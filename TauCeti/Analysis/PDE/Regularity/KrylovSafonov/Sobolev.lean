@@ -104,6 +104,11 @@ nonnegative, with `∑ᵢⱼ aⁱʲ ∂ᵢ∂ⱼu ≤ f` almost everywhere in `B
 of `ū` over every compact subset of `B(c, R)`, hence over `B(c, R)`, for `y ∈ B(c, R)`; the
 continuity of `ū` on `closedBall c R` gives the points of the sphere.
 
+The power decay is stated for Lebesgue measure, for which a dyadic cube of side `ℓ` has measure
+`ℓⁿ`. In all the other estimates the Sobolev spaces, the norms and the almost-everywhere statements
+are with respect to an arbitrary additive Haar measure `μ` on `ℝⁿ`, and the constants depend on `μ`
+as well.
+
 ## The argument
 
 Given `ζ > 0`, take a smooth `w` with `ū / (1 + 3 ζ) ≤ w ≤ (ū + 2 ζ) / (1 + 3 ζ)` on
@@ -281,13 +286,15 @@ theorem exists_volume_setOf_le_inter_dyadicCube_le_rpow_mul_of_wkp
   rintro y ⟨hy1, hy2⟩
   exact ⟨(div_le_div_of_nonneg_right hy1 hσ.le).trans (hwū y (hQ hy2)).1, hy2⟩
 
+variable {mu : Measure (EuclideanSpace ℝ ι)} [mu.IsAddHaarMeasure]
+
 /-- **The local maximum principle for strong subsolutions** (Gilbarg–Trudinger, Theorem 9.20,
-without lower-order terms). Let `p > 0` and `κ` be given. There is a constant `C`, depending only
-on the dimension `n ≥ 1`, on `κ` and on `p`, with the following property. Let `Ω` be an open set
-containing `closedBall c R`, let the coefficient matrix `a` be uniformly elliptic on `B = B(c, R)`
-with constants `λ ≤ Λ ≤ κ λ`, and let `u ∈ W^{2,n}(Ω)` have a representative `ū` continuous on
-`Ω`, with `∑ᵢⱼ aⁱʲ ∂ᵢ∂ⱼu ≥ f` almost everywhere in `B` for the weak Hessian and `f⁻ ∈ Lⁿ(B)`. Then
-for every `x ∈ B(c, R / 2)`,
+without lower-order terms). Let `p > 0` and `κ` be given. There is a constant `C`, depending only on
+the dimension `n ≥ 1`, on `κ`, on `p` and on the additive Haar measure `μ`, with the following
+property. Let `Ω` be an open set containing `closedBall c R`, let the coefficient matrix `a` be
+uniformly elliptic on `B = B(c, R)` with constants `λ ≤ Λ ≤ κ λ`, and let `u ∈ W^{2,n}(Ω)` have a
+representative `ū` continuous on `Ω`, with `∑ᵢⱼ aⁱʲ ∂ᵢ∂ⱼu ≥ f` almost everywhere in `B` for the weak
+Hessian and `f⁻ ∈ Lⁿ(B)`. Then for every `x ∈ B(c, R / 2)`,
 
 `ū x ≤ C (R^(-n/p) ‖ū⁺‖_{Lᵖ(B)} + R ‖f⁻‖_{Lⁿ(B)} / λ)`.
 
@@ -299,20 +306,20 @@ theorem exists_le_mul_rpow_mul_eLpNorm_posPart_add_of_wkp
     ∃ C : ℝ, 0 < C ∧
       ∀ ⦃lam Lam R : ℝ⦄ ⦃c : EuclideanSpace ℝ ι⦄ ⦃Ω : Opens (EuclideanSpace ℝ ι)⦄
         ⦃a : EuclideanSpace ℝ ι → Matrix ι ι ℝ⦄ ⦃ū f : EuclideanSpace ℝ ι → ℝ⦄
-        (u : Wkp volume Ω (Fintype.card ι) 2), closedBall c R ⊆ Ω →
+        (u : Wkp mu Ω (Fintype.card ι) 2), closedBall c R ⊆ Ω →
         UniformlyEllipticOn (ball c R) a lam Lam → Lam ≤ κ * lam →
-        ContinuousOn ū Ω → (Wkp.value 2 u : EuclideanSpace ℝ ι → ℝ) =ᵐ[volume.restrict Ω] ū →
-        (∀ᵐ x ∂volume.restrict (ball c R),
+        ContinuousOn ū Ω → (Wkp.value 2 u : EuclideanSpace ℝ ι → ℝ) =ᵐ[mu.restrict Ω] ū →
+        (∀ᵐ x ∂mu.restrict (ball c R),
           f x ≤ ∑ i, ∑ j, a x i j * Wkp.iteratedGradient 1 u x (EuclideanSpace.single j 1) i) →
-        MemLp (fun x ↦ (f x)⁻) (Fintype.card ι) (volume.restrict (ball c R)) →
+        MemLp (fun x ↦ (f x)⁻) (Fintype.card ι) (mu.restrict (ball c R)) →
         ∀ x ∈ ball c (R / 2), ū x ≤ C * (R ^ (-(Fintype.card ι : ℝ) / p) *
-          (eLpNorm (fun y ↦ (ū y)⁺) (ENNReal.ofReal p) (volume.restrict (ball c R))).toReal +
+          (eLpNorm (fun y ↦ (ū y)⁺) (ENNReal.ofReal p) (mu.restrict (ball c R))).toReal +
           R / lam * (eLpNorm (fun y ↦ (f y)⁻) (Fintype.card ι)
-            (volume.restrict (ball c R))).toReal) := by
+            (mu.restrict (ball c R))).toReal) := by
   have : Nonempty ι := Fintype.card_pos_iff.1 (by
     have h : (1 : ℝ≥0∞) ≤ Fintype.card ι := Fact.out
     exact_mod_cast h)
-  obtain ⟨C, hC, H⟩ := exists_le_mul_rpow_mul_eLpNorm_posPart_add (ι := ι) (κ := κ) hp
+  obtain ⟨C, hC, H⟩ := exists_le_mul_rpow_mul_eLpNorm_posPart_add (mu := mu) (κ := κ) hp
   refine ⟨C, hC, fun lam Lam R c Ω a ū f u hRΩ ha hLam hcont hū hsub hf x hx ↦ ?_⟩
   set n := Fintype.card ι
   have hR : 0 < R := by linarith [pos_of_mem_ball hx]
@@ -320,7 +327,7 @@ theorem exists_le_mul_rpow_mul_eLpNorm_posPart_add_of_wkp
   set B := C * (R / lam) + 1 with hBdef
   have hB : 0 < B := by positivity
   -- `ū⁺` is continuous on the closed ball, so it lies in `Lᵖ(B)`.
-  have hūp : MemLp (fun y ↦ (ū y)⁺) (ENNReal.ofReal p) (volume.restrict (ball c R)) :=
+  have hūp : MemLp (fun y ↦ (ū y)⁺) (ENNReal.ofReal p) (mu.restrict (ball c R)) :=
     ContinuousOn.memLp_restrict_of_subset_isCompact
       (continuous_posPart.comp_continuousOn (hcont.mono hRΩ)) (isCompact_closedBall c R)
       measurableSet_ball ball_subset_closedBall _
@@ -333,29 +340,29 @@ theorem exists_le_mul_rpow_mul_eLpNorm_posPart_add_of_wkp
       ((ae_restrict_mem measurableSet_ball).mono fun x hx ↦ ha.abs_apply_le hx) hsub
       (div_pos hε hB)
   have hw2 : ContDiff ℝ 2 w := contDiff_infty.1 hw 2
-  have hgf : eLpNorm (fun x ↦ (f x)⁻) n (volume.restrict (ball c R)) +
+  have hgf : eLpNorm (fun x ↦ (f x)⁻) n (mu.restrict (ball c R)) +
       ENNReal.ofReal (ε / B) ≠ ⊤ := ENNReal.add_ne_top.2 ⟨hf.eLpNorm_ne_top, ENNReal.ofReal_ne_top⟩
   have hcl := H ha hLam hw2.continuous.continuousOn hw2.contDiffOn hwg
     ((memLp_iff_eLpNorm_of_ne_zero (Nat.cast_ne_zero.2 Fintype.card_ne_zero)).2
       (hg.trans_lt hgf.lt_top)) x hx
   -- `w⁺ ≤ ū⁺` on the ball, and the right-hand side of `w` is within `ε / B` of `f⁻` in `Lⁿ`.
-  have hwp : (eLpNorm (fun y ↦ (w y)⁺) (ENNReal.ofReal p) (volume.restrict (ball c R))).toReal ≤
-      (eLpNorm (fun y ↦ (ū y)⁺) (ENNReal.ofReal p) (volume.restrict (ball c R))).toReal := by
+  have hwp : (eLpNorm (fun y ↦ (w y)⁺) (ENNReal.ofReal p) (mu.restrict (ball c R))).toReal ≤
+      (eLpNorm (fun y ↦ (ū y)⁺) (ENNReal.ofReal p) (mu.restrict (ball c R))).toReal := by
     refine ENNReal.toReal_mono hūp.eLpNorm_ne_top (eLpNorm_mono_ae
       (continuous_posPart.comp hw2.continuous).aestronglyMeasurable ?_)
     filter_upwards [ae_restrict_mem measurableSet_ball] with y hy
     rw [Real.norm_of_nonneg (posPart_nonneg _), Real.norm_of_nonneg (posPart_nonneg _)]
     exact posPart_mono (hwū y (ball_subset_closedBall hy)).2
-  have hgF : (eLpNorm (fun x ↦ (g x)⁻) n (volume.restrict (ball c R))).toReal ≤
-      (eLpNorm (fun x ↦ (f x)⁻) n (volume.restrict (ball c R))).toReal + ε / B := by
+  have hgF : (eLpNorm (fun x ↦ (g x)⁻) n (mu.restrict (ball c R))).toReal ≤
+      (eLpNorm (fun x ↦ (f x)⁻) n (mu.restrict (ball c R))).toReal + ε / B := by
     refine (ENNReal.toReal_mono hgf hg).trans_eq ?_
     rw [ENNReal.toReal_add hf.eLpNorm_ne_top ENNReal.ofReal_ne_top,
       ENNReal.toReal_ofReal (div_pos hε hB).le]
   have hux : ū x ≤ w x + ε / B := by
     linarith [(hwū x (ball_subset_closedBall (ball_subset_ball (by linarith) hx))).1]
   calc ū x ≤ C * (R ^ (-(n : ℝ) / p) *
-          (eLpNorm (fun y ↦ (ū y)⁺) (ENNReal.ofReal p) (volume.restrict (ball c R))).toReal +
-          R / lam * ((eLpNorm (fun y ↦ (f y)⁻) n (volume.restrict (ball c R))).toReal +
+          (eLpNorm (fun y ↦ (ū y)⁺) (ENNReal.ofReal p) (mu.restrict (ball c R))).toReal +
+          R / lam * ((eLpNorm (fun y ↦ (f y)⁻) n (mu.restrict (ball c R))).toReal +
             ε / B)) + ε / B := by
         refine hux.trans (add_le_add_left (hcl.trans ?_) _)
         gcongr
@@ -374,24 +381,25 @@ private theorem exists_holderOnWith_of_closedBall_subset [Fact (1 ≤ (Fintype.c
     ∃ (α : ℝ≥0) (C : ℝ), 0 < α ∧ α ≤ 1 ∧ 0 < C ∧
       ∀ ⦃lam Lam r M : ℝ⦄ ⦃x₀ : EuclideanSpace ℝ ι⦄ ⦃Ω : Opens (EuclideanSpace ℝ ι)⦄
         ⦃a : EuclideanSpace ℝ ι → Matrix ι ι ℝ⦄ ⦃ū f : EuclideanSpace ℝ ι → ℝ⦄
-        (u : Wkp volume Ω (Fintype.card ι) 2), 0 < r → closedBall x₀ (2 * r) ⊆ Ω →
+        (u : Wkp mu Ω (Fintype.card ι) 2), 0 < r → closedBall x₀ (2 * r) ⊆ Ω →
         UniformlyEllipticOn (ball x₀ (2 * r)) a lam Lam → Lam ≤ κ * lam → ContinuousOn ū Ω →
-        (Wkp.value 2 u : EuclideanSpace ℝ ι → ℝ) =ᵐ[volume.restrict Ω] ū →
+        (Wkp.value 2 u : EuclideanSpace ℝ ι → ℝ) =ᵐ[mu.restrict Ω] ū →
         (∀ x ∈ ball x₀ (2 * r), |ū x| ≤ M) →
-        (∀ᵐ x ∂volume.restrict (ball x₀ (2 * r)),
+        (∀ᵐ x ∂mu.restrict (ball x₀ (2 * r)),
           |∑ i, ∑ j, a x i j * Wkp.iteratedGradient 1 u x (EuclideanSpace.single j 1) i| ≤ f x) →
-        MemLp f (Fintype.card ι) (volume.restrict (ball x₀ (2 * r))) →
+        MemLp f (Fintype.card ι) (mu.restrict (ball x₀ (2 * r))) →
         HolderOnWith (C * r ^ (-(α : ℝ)) * (M + r * (eLpNorm f (Fintype.card ι)
-          (volume.restrict (ball x₀ (2 * r)))).toReal / lam)).toNNReal α ū (ball x₀ r) := by
+          (mu.restrict (ball x₀ (2 * r)))).toReal / lam)).toNNReal α ū (ball x₀ r) := by
   have : Nonempty ι := Fintype.card_pos_iff.1 (by
     have h : (1 : ℝ≥0∞) ≤ Fintype.card ι := Fact.out
     exact_mod_cast h)
-  obtain ⟨α, C, hα0, hα1, hC, H⟩ := exists_holderOnWith_of_abs_sum_mul_fderiv_fderiv_le (ι := ι) hκ
+  obtain ⟨α, C, hα0, hα1, hC, H⟩ :=
+    exists_holderOnWith_of_abs_sum_mul_fderiv_fderiv_le (mu := mu) hκ
   refine ⟨α, C, hα0, hα1, hC, ?_⟩
   intro lam Lam r M x₀ Ω a ū f u hr hΩ ha hLam hcont hū hM hu hf
   set n := Fintype.card ι
   set B := ball x₀ (2 * r)
-  set F := (eLpNorm f n (volume.restrict B)).toReal
+  set F := (eLpNorm f n (mu.restrict B)).toReal
   have hlam : 0 < lam := ha.pos
   have hF : 0 ≤ F := ENNReal.toReal_nonneg
   have hM0 : 0 ≤ M := (abs_nonneg _).trans (hM x₀ (mem_ball_self (by linarith)))
@@ -405,7 +413,7 @@ private theorem exists_holderOnWith_of_closedBall_subset [Fact (1 ≤ (Fintype.c
       (ENNReal.natCast_ne_top n) u hcont hū (isCompact_closedBall x₀ (2 * r)) hΩ
       ball_subset_closedBall
       ((ae_restrict_mem measurableSet_ball).mono fun z hz ↦ ha.abs_apply_le hz) hu hη
-  have hgF : eLpNorm g n (volume.restrict B) ≤ ENNReal.ofReal (F + η) := by
+  have hgF : eLpNorm g n (mu.restrict B) ≤ ENNReal.ofReal (F + η) := by
     rw [ENNReal.ofReal_add hF hη.le, ENNReal.ofReal_toReal hf.eLpNorm_ne_top]
     exact hg
   have hvM : ∀ z ∈ B, |v z| ≤ M + η := fun z hz ↦ by
@@ -429,11 +437,11 @@ private theorem exists_holderOnWith_of_closedBall_subset [Fact (1 ≤ (Fintype.c
           exact hxy y hy
     _ = _ := by ring
 
-/-- **The interior Hölder estimate of Krylov and Safonov for strong solutions**
-(Gilbarg–Trudinger, Corollary 9.24; Caffarelli–Cabré, Proposition 4.10). Let `κ > 0`. There are
-`0 < α ≤ 1` and `C > 0`, depending only on the dimension `n ≥ 1` and on `κ`, with the following
-property. Let `a` be uniformly elliptic on `B(x₀, 2 r)` with constants `λ ≤ Λ ≤ κ λ`, let `Ω` be an
-open set containing `B(x₀, 2 r)`, and let `u ∈ W^{2,n}(Ω)` satisfy `|u| ≤ M` and
+/-- **The interior Hölder estimate of Krylov and Safonov for strong solutions** (Gilbarg–Trudinger,
+Corollary 9.24; Caffarelli–Cabré, Proposition 4.10). Let `κ > 0`. There are `0 < α ≤ 1` and `C > 0`,
+depending only on the dimension `n ≥ 1`, on `κ` and on the additive Haar measure `μ`, with the
+following property. Let `a` be uniformly elliptic on `B(x₀, 2 r)` with constants `λ ≤ Λ ≤ κ λ`, let
+`Ω` be an open set containing `B(x₀, 2 r)`, and let `u ∈ W^{2,n}(Ω)` satisfy `|u| ≤ M` and
 `|∑ᵢⱼ aⁱʲ ∂ᵢ∂ⱼu| ≤ f` almost everywhere in `B(x₀, 2 r)`, for the weak Hessian and some
 `f ∈ Lⁿ(B(x₀, 2 r))`. Then the precise representative `ū` of `u` is `α`-Hölder on `B(x₀, r)` with
 constant `C r^(-α) (M + r ‖f‖_{Lⁿ(B(x₀, 2 r))} / λ)`.
@@ -444,21 +452,21 @@ theorem exists_holderOnWith_preciseRepresentative_of_abs_sum_mul_iteratedGradien
     ∃ (α : ℝ≥0) (C : ℝ), 0 < α ∧ α ≤ 1 ∧ 0 < C ∧
       ∀ ⦃lam Lam r M : ℝ⦄ ⦃x₀ : EuclideanSpace ℝ ι⦄ ⦃Ω : Opens (EuclideanSpace ℝ ι)⦄
         ⦃a : EuclideanSpace ℝ ι → Matrix ι ι ℝ⦄ ⦃f : EuclideanSpace ℝ ι → ℝ⦄
-        (u : Wkp volume Ω (Fintype.card ι) 2), 0 < r → ball x₀ (2 * r) ⊆ Ω →
+        (u : Wkp mu Ω (Fintype.card ι) 2), 0 < r → ball x₀ (2 * r) ⊆ Ω →
         UniformlyEllipticOn (ball x₀ (2 * r)) a lam Lam → Lam ≤ κ * lam →
-        (∀ᵐ x ∂volume.restrict (ball x₀ (2 * r)), |Wkp.value 2 u x| ≤ M) →
-        (∀ᵐ x ∂volume.restrict (ball x₀ (2 * r)),
+        (∀ᵐ x ∂mu.restrict (ball x₀ (2 * r)), |Wkp.value 2 u x| ≤ M) →
+        (∀ᵐ x ∂mu.restrict (ball x₀ (2 * r)),
           |∑ i, ∑ j, a x i j * Wkp.iteratedGradient 1 u x (EuclideanSpace.single j 1) i| ≤ f x) →
-        MemLp f (Fintype.card ι) (volume.restrict (ball x₀ (2 * r))) →
+        MemLp f (Fintype.card ι) (mu.restrict (ball x₀ (2 * r))) →
         HolderOnWith (C * r ^ (-(α : ℝ)) * (M + r * (eLpNorm f (Fintype.card ι)
-          (volume.restrict (ball x₀ (2 * r)))).toReal / lam)).toNNReal α
-          (MeasureTheory.preciseRepresentative volume (Wkp.value 2 u)) (ball x₀ r) := by
-  obtain ⟨α, C, hα0, hα1, hC, H⟩ := exists_holderOnWith_of_closedBall_subset (ι := ι) hκ
+          (mu.restrict (ball x₀ (2 * r)))).toReal / lam)).toNNReal α
+          (MeasureTheory.preciseRepresentative mu (Wkp.value 2 u)) (ball x₀ r) := by
+  obtain ⟨α, C, hα0, hα1, hC, H⟩ := exists_holderOnWith_of_closedBall_subset (mu := mu) hκ
   refine ⟨α, (C + 2) * 4 ^ (α : ℝ), hα0, hα1, by positivity, ?_⟩
   intro lam Lam r M x₀ Ω a f u hr hΩ ha hLam hM hu hf
   set B := ball x₀ (2 * r)
-  set ū := MeasureTheory.preciseRepresentative volume (Wkp.value 2 u)
-  set Q := M + r * (eLpNorm f (Fintype.card ι) (volume.restrict B)).toReal / lam
+  set ū := MeasureTheory.preciseRepresentative mu (Wkp.value 2 u)
+  set Q := M + r * (eLpNorm f (Fintype.card ι) (mu.restrict B)).toReal / lam
   have hlam : 0 < lam := ha.pos
   have hMū (x : EuclideanSpace ℝ ι) (hx : x ∈ B) : |ū x| ≤ M :=
     Wkp.abs_preciseRepresentative_le (finrank_euclideanSpace_lt_two_mul_card (ι := ι)) u isOpen_ball
@@ -505,14 +513,13 @@ theorem exists_holderOnWith_preciseRepresentative_of_abs_sum_mul_iteratedGradien
     rw [Real.dist_eq]
     nlinarith [abs_sub (ū x) (ū y), mul_nonneg hC.le hQd]
 
-/-- **The interior Hölder estimate of Krylov and Safonov for strong solutions**
-(Gilbarg–Trudinger, Corollary 9.24). Let `κ > 0`. There are `0 < α ≤ 1` and `C > 0`, depending
-only on the dimension `n ≥ 1` and on `κ`, with the following property. Let `a` be uniformly
-elliptic on `B(x₀, 2 r)` with constants `λ ≤ Λ ≤ κ λ`, let `Ω` be an open set containing
-`B(x₀, 2 r)`, and let `u ∈ W^{2,n}(Ω)` be a strong solution of `∑ᵢⱼ aⁱʲ ∂ᵢ∂ⱼu = f` in
-`B(x₀, 2 r)`, with `f ∈ Lⁿ(B(x₀, 2 r))` and `|u| ≤ M` almost everywhere there. Then the precise
-representative `ū` of `u` is `α`-Hölder on `B(x₀, r)` with constant
-`C r^(-α) (M + r ‖f‖_{Lⁿ(B(x₀, 2 r))} / λ)`.
+/-- **The interior Hölder estimate of Krylov and Safonov for strong solutions** (Gilbarg–Trudinger,
+Corollary 9.24). Let `κ > 0`. There are `0 < α ≤ 1` and `C > 0`, depending only on the dimension
+`n ≥ 1`, on `κ` and on the additive Haar measure `μ`, with the following property. Let `a` be
+uniformly elliptic on `B(x₀, 2 r)` with constants `λ ≤ Λ ≤ κ λ`, let `Ω` be an open set containing
+`B(x₀, 2 r)`, and let `u ∈ W^{2,n}(Ω)` be a strong solution of `∑ᵢⱼ aⁱʲ ∂ᵢ∂ⱼu = f` in `B(x₀, 2 r)`,
+with `f ∈ Lⁿ(B(x₀, 2 r))` and `|u| ≤ M` almost everywhere there. Then the precise representative `ū`
+of `u` is `α`-Hölder on `B(x₀, r)` with constant `C r^(-α) (M + r ‖f‖_{Lⁿ(B(x₀, 2 r))} / λ)`.
 
 The coefficients need no regularity, not even measurability, and need not be symmetric. -/
 theorem exists_holderOnWith_preciseRepresentative_of_sum_mul_iteratedGradient_eq
@@ -520,17 +527,17 @@ theorem exists_holderOnWith_preciseRepresentative_of_sum_mul_iteratedGradient_eq
     ∃ (α : ℝ≥0) (C : ℝ), 0 < α ∧ α ≤ 1 ∧ 0 < C ∧
       ∀ ⦃lam Lam r M : ℝ⦄ ⦃x₀ : EuclideanSpace ℝ ι⦄ ⦃Ω : Opens (EuclideanSpace ℝ ι)⦄
         ⦃a : EuclideanSpace ℝ ι → Matrix ι ι ℝ⦄ ⦃f : EuclideanSpace ℝ ι → ℝ⦄
-        (u : Wkp volume Ω (Fintype.card ι) 2), 0 < r → ball x₀ (2 * r) ⊆ Ω →
+        (u : Wkp mu Ω (Fintype.card ι) 2), 0 < r → ball x₀ (2 * r) ⊆ Ω →
         UniformlyEllipticOn (ball x₀ (2 * r)) a lam Lam → Lam ≤ κ * lam →
-        (∀ᵐ x ∂volume.restrict (ball x₀ (2 * r)), |Wkp.value 2 u x| ≤ M) →
-        (∀ᵐ x ∂volume.restrict (ball x₀ (2 * r)),
+        (∀ᵐ x ∂mu.restrict (ball x₀ (2 * r)), |Wkp.value 2 u x| ≤ M) →
+        (∀ᵐ x ∂mu.restrict (ball x₀ (2 * r)),
           ∑ i, ∑ j, a x i j * Wkp.iteratedGradient 1 u x (EuclideanSpace.single j 1) i = f x) →
-        MemLp f (Fintype.card ι) (volume.restrict (ball x₀ (2 * r))) →
+        MemLp f (Fintype.card ι) (mu.restrict (ball x₀ (2 * r))) →
         HolderOnWith (C * r ^ (-(α : ℝ)) * (M + r * (eLpNorm f (Fintype.card ι)
-          (volume.restrict (ball x₀ (2 * r)))).toReal / lam)).toNNReal α
-          (MeasureTheory.preciseRepresentative volume (Wkp.value 2 u)) (ball x₀ r) := by
+          (mu.restrict (ball x₀ (2 * r)))).toReal / lam)).toNNReal α
+          (MeasureTheory.preciseRepresentative mu (Wkp.value 2 u)) (ball x₀ r) := by
   obtain ⟨α, C, hα0, hα1, hC, H⟩ :=
-    exists_holderOnWith_preciseRepresentative_of_abs_sum_mul_iteratedGradient_le (ι := ι) hκ
+    exists_holderOnWith_preciseRepresentative_of_abs_sum_mul_iteratedGradient_le (mu := mu) hκ
   refine ⟨α, C, hα0, hα1, hC, fun lam Lam r M x₀ Ω a f u hr hΩ ha hLam hM heq hf ↦ ?_⟩
   rw [← eLpNorm_norm f hf.aestronglyMeasurable]
   exact H u hr hΩ ha hLam hM (heq.mono fun x hx ↦ hx.symm ▸ (Real.norm_eq_abs _).ge) hf.norm
@@ -577,28 +584,28 @@ private theorem exists_toReal_eLpNorm_le_mul_rpow_mul_add_of_wkp
     ∃ p C : ℝ, 0 < p ∧ 0 < C ∧
       ∀ ⦃lam Lam R : ℝ⦄ ⦃c : EuclideanSpace ℝ ι⦄ ⦃Ω : Opens (EuclideanSpace ℝ ι)⦄
         ⦃a : EuclideanSpace ℝ ι → Matrix ι ι ℝ⦄ ⦃ū f : EuclideanSpace ℝ ι → ℝ⦄
-        (u : Wkp volume Ω (Fintype.card ι) 2), closedBall c R ⊆ Ω →
+        (u : Wkp mu Ω (Fintype.card ι) 2), closedBall c R ⊆ Ω →
         UniformlyEllipticOn (ball c R) a lam Lam → Lam ≤ κ * lam →
-        ContinuousOn ū Ω → (Wkp.value 2 u : EuclideanSpace ℝ ι → ℝ) =ᵐ[volume.restrict Ω] ū →
+        ContinuousOn ū Ω → (Wkp.value 2 u : EuclideanSpace ℝ ι → ℝ) =ᵐ[mu.restrict Ω] ū →
         (∀ x ∈ closedBall c R, 0 ≤ ū x) →
-        (∀ᵐ x ∂volume.restrict (ball c R),
+        (∀ᵐ x ∂mu.restrict (ball c R),
           |∑ i, ∑ j, a x i j * Wkp.iteratedGradient 1 u x (EuclideanSpace.single j 1) i| ≤ f x) →
-        MemLp f (Fintype.card ι) (volume.restrict (ball c R)) →
+        MemLp f (Fintype.card ι) (mu.restrict (ball c R)) →
         ∀ y ∈ ball c (R / 4),
           (eLpNorm ū (ENNReal.ofReal p)
-              (volume.restrict (ball c (R / (16 * √(Fintype.card ι)))))).toReal ≤
+              (mu.restrict (ball c (R / (16 * √(Fintype.card ι)))))).toReal ≤
             C * R ^ ((Fintype.card ι : ℝ) / p) * (ū y + R / lam *
-              (eLpNorm f (Fintype.card ι) (volume.restrict (ball c R))).toReal) := by
+              (eLpNorm f (Fintype.card ι) (mu.restrict (ball c R))).toReal) := by
   obtain ⟨p, C, hp, hC, H⟩ :=
-    exists_eLpNorm_le_mul_rpow_mul_add_eLpNorm_posPart_of_wkp (ι := ι) hκ
+    exists_eLpNorm_le_mul_rpow_mul_add_eLpNorm_posPart_of_wkp (mu := mu) hκ
   refine ⟨p, C, hp, hC, fun lam Lam R c Ω a ū f u hRΩ ha hLam hcont hū hnonneg habs hf y hy ↦ ?_⟩
   have hR : 0 < R := by linarith [pos_of_mem_ball hy]
   have hlam : 0 < lam := ha.pos
   have huy : 0 ≤ ū y := hnonneg y (ball_subset_closedBall (ball_subset_ball (by linarith) hy))
   have hweak := H u hRΩ ha hLam hcont hū hnonneg (habs.mono fun x hx ↦ le_of_abs_le hx) y hy
   -- `f ≥ |∑ᵢⱼ aⁱʲ ∂ᵢ∂ⱼu| ≥ 0` almost everywhere on the ball, so `f⁺ = f` there.
-  have hfpos : eLpNorm (fun x ↦ (f x)⁺) (Fintype.card ι) (volume.restrict (ball c R)) =
-      ENNReal.ofReal (eLpNorm f (Fintype.card ι) (volume.restrict (ball c R))).toReal := by
+  have hfpos : eLpNorm (fun x ↦ (f x)⁺) (Fintype.card ι) (mu.restrict (ball c R)) =
+      ENNReal.ofReal (eLpNorm f (Fintype.card ι) (mu.restrict (ball c R))).toReal := by
     rw [ENNReal.ofReal_toReal hf.eLpNorm_ne_top]
     exact eLpNorm_congr_ae <| habs.mono fun x hx ↦ posPart_eq_self.2 ((abs_nonneg _).trans hx)
   rw [hfpos, ← ENNReal.ofReal_mul (div_pos hR hlam).le, ← ENNReal.ofReal_add huy (by positivity),
@@ -613,25 +620,25 @@ private theorem exists_le_mul_rpow_mul_toReal_eLpNorm_add_of_wkp
     ∃ C : ℝ, 0 < C ∧
       ∀ ⦃lam Lam R : ℝ⦄ ⦃c : EuclideanSpace ℝ ι⦄ ⦃Ω : Opens (EuclideanSpace ℝ ι)⦄
         ⦃a : EuclideanSpace ℝ ι → Matrix ι ι ℝ⦄ ⦃ū f : EuclideanSpace ℝ ι → ℝ⦄
-        (u : Wkp volume Ω (Fintype.card ι) 2), 0 < R → closedBall c R ⊆ Ω →
+        (u : Wkp mu Ω (Fintype.card ι) 2), 0 < R → closedBall c R ⊆ Ω →
         UniformlyEllipticOn (ball c R) a lam Lam → Lam ≤ κ * lam →
-        ContinuousOn ū Ω → (Wkp.value 2 u : EuclideanSpace ℝ ι → ℝ) =ᵐ[volume.restrict Ω] ū →
+        ContinuousOn ū Ω → (Wkp.value 2 u : EuclideanSpace ℝ ι → ℝ) =ᵐ[mu.restrict Ω] ū →
         (∀ x ∈ ball c R, 0 ≤ ū x) →
-        (∀ᵐ x ∂volume.restrict (ball c R),
+        (∀ᵐ x ∂mu.restrict (ball c R),
           |∑ i, ∑ j, a x i j * Wkp.iteratedGradient 1 u x (EuclideanSpace.single j 1) i| ≤ f x) →
-        MemLp f (Fintype.card ι) (volume.restrict (ball c R)) →
+        MemLp f (Fintype.card ι) (mu.restrict (ball c R)) →
         ū c ≤ C * (R ^ (-(Fintype.card ι : ℝ) / p) *
-          (eLpNorm ū (ENNReal.ofReal p) (volume.restrict (ball c R))).toReal +
-          R / lam * (eLpNorm f (Fintype.card ι) (volume.restrict (ball c R))).toReal) := by
-  obtain ⟨C, hC, H⟩ := exists_le_mul_rpow_mul_eLpNorm_posPart_add_of_wkp (ι := ι) (κ := κ) hp
+          (eLpNorm ū (ENNReal.ofReal p) (mu.restrict (ball c R))).toReal +
+          R / lam * (eLpNorm f (Fintype.card ι) (mu.restrict (ball c R))).toReal) := by
+  obtain ⟨C, hC, H⟩ := exists_le_mul_rpow_mul_eLpNorm_posPart_add_of_wkp (mu := mu) (κ := κ) hp
   refine ⟨C, hC, fun lam Lam R c Ω a ū f u hR hRΩ ha hLam hcont hū hnonneg habs hf ↦ ?_⟩
   -- `f ≥ |∑ᵢⱼ aⁱʲ ∂ᵢ∂ⱼu| ≥ 0` almost everywhere on the ball, so `(-f)⁻ = f` there; and `ū⁺ = ū`
   -- on the ball.
-  have hfneg : (fun x ↦ (-f x)⁻) =ᵐ[volume.restrict (ball c R)] f :=
+  have hfneg : (fun x ↦ (-f x)⁻) =ᵐ[mu.restrict (ball c R)] f :=
     habs.mono fun x hx ↦ by
       simp only [negPart_neg, posPart_eq_self.2 ((abs_nonneg _).trans hx)]
-  have hupos : eLpNorm (fun x ↦ (ū x)⁺) (ENNReal.ofReal p) (volume.restrict (ball c R)) =
-      eLpNorm ū (ENNReal.ofReal p) (volume.restrict (ball c R)) :=
+  have hupos : eLpNorm (fun x ↦ (ū x)⁺) (ENNReal.ofReal p) (mu.restrict (ball c R)) =
+      eLpNorm ū (ENNReal.ofReal p) (mu.restrict (ball c R)) :=
     eLpNorm_congr_ae <| ae_restrict_of_forall_mem measurableSet_ball fun x hx ↦
       posPart_eq_self.2 (hnonneg x hx)
   have h := H u hRΩ ha hLam hcont hū (f := fun x ↦ -f x)
@@ -639,30 +646,31 @@ private theorem exists_le_mul_rpow_mul_toReal_eLpNorm_add_of_wkp
     (mem_ball_self (half_pos hR))
   rwa [hupos, eLpNorm_congr_ae hfneg] at h
 
-/-- **The Harnack inequality at a fixed scale, for strong solutions.** There is `C ≥ 1`,
-depending only on the dimension and on `κ`, such that if `u ∈ W^{2,n}(Ω)` has a representative
-`ū` continuous on `Ω ⊇ B(x₀, 2 r)` and nonnegative on `B(x₀, 2 r)`, with `|∑ᵢⱼ aⁱʲ ∂ᵢ∂ⱼu| ≤ f`
-almost everywhere in `B(x₀, 2 r)`, then `ū(z) ≤ C (ū(w) + r ‖f‖_{Lⁿ(B(x₀, 2 r))} / λ)` for all
-`z, w ∈ B(x₀, r)` at distance at most `r / 5`. -/
+/-- **The Harnack inequality at a fixed scale, for strong solutions.** There is `C ≥ 1`, depending
+only on the dimension, on `κ` and on the additive Haar measure `μ`, such that if `u ∈ W^{2,n}(Ω)`
+has a representative `ū` continuous on `Ω ⊇ B(x₀, 2 r)` and nonnegative on `B(x₀, 2 r)`, with
+`|∑ᵢⱼ aⁱʲ ∂ᵢ∂ⱼu| ≤ f` almost everywhere in `B(x₀, 2 r)`, then
+`ū(z) ≤ C (ū(w) + r ‖f‖_{Lⁿ(B(x₀, 2 r))} / λ)` for all `z, w ∈ B(x₀, r)` at distance at most
+`r / 5`. -/
 private theorem exists_le_mul_add_of_dist_le_div_five_of_wkp
     [Fact (1 ≤ (Fintype.card ι : ℝ≥0∞))] {κ : ℝ} (hκ : 0 < κ) :
     ∃ C : ℝ, 1 ≤ C ∧
       ∀ ⦃lam Lam r : ℝ⦄ ⦃x₀ : EuclideanSpace ℝ ι⦄ ⦃Ω : Opens (EuclideanSpace ℝ ι)⦄
         ⦃a : EuclideanSpace ℝ ι → Matrix ι ι ℝ⦄ ⦃ū f : EuclideanSpace ℝ ι → ℝ⦄
-        (u : Wkp volume Ω (Fintype.card ι) 2), ball x₀ (2 * r) ⊆ Ω →
+        (u : Wkp mu Ω (Fintype.card ι) 2), ball x₀ (2 * r) ⊆ Ω →
         UniformlyEllipticOn (ball x₀ (2 * r)) a lam Lam → Lam ≤ κ * lam →
-        ContinuousOn ū Ω → (Wkp.value 2 u : EuclideanSpace ℝ ι → ℝ) =ᵐ[volume.restrict Ω] ū →
+        ContinuousOn ū Ω → (Wkp.value 2 u : EuclideanSpace ℝ ι → ℝ) =ᵐ[mu.restrict Ω] ū →
         (∀ x ∈ ball x₀ (2 * r), 0 ≤ ū x) →
-        (∀ᵐ x ∂volume.restrict (ball x₀ (2 * r)),
+        (∀ᵐ x ∂mu.restrict (ball x₀ (2 * r)),
           |∑ i, ∑ j, a x i j * Wkp.iteratedGradient 1 u x (EuclideanSpace.single j 1) i| ≤ f x) →
-        MemLp f (Fintype.card ι) (volume.restrict (ball x₀ (2 * r))) →
+        MemLp f (Fintype.card ι) (mu.restrict (ball x₀ (2 * r))) →
         ∀ z ∈ ball x₀ r, ∀ w ∈ ball x₀ r, dist z w ≤ r / 5 → ū z ≤ C * (ū w + r *
-          (eLpNorm f (Fintype.card ι) (volume.restrict (ball x₀ (2 * r)))).toReal / lam) := by
+          (eLpNorm f (Fintype.card ι) (mu.restrict (ball x₀ (2 * r)))).toReal / lam) := by
   have : Nonempty ι := Fintype.card_pos_iff.1 (by
     have h : (1 : ℝ≥0∞) ≤ Fintype.card ι := Fact.out
     exact_mod_cast h)
-  obtain ⟨p, Cw, hp, hCw, HW⟩ := exists_toReal_eLpNorm_le_mul_rpow_mul_add_of_wkp (ι := ι) hκ
-  obtain ⟨Cl, hCl, HL⟩ := exists_le_mul_rpow_mul_toReal_eLpNorm_add_of_wkp (ι := ι) (κ := κ) hp
+  obtain ⟨p, Cw, hp, hCw, HW⟩ := exists_toReal_eLpNorm_le_mul_rpow_mul_add_of_wkp (mu := mu) hκ
+  obtain ⟨Cl, hCl, HL⟩ := exists_le_mul_rpow_mul_toReal_eLpNorm_add_of_wkp (mu := mu) (κ := κ) hp
   set n : ℝ := (Fintype.card ι : ℝ)
   set s : ℝ := 16 * √n
   have hs : 16 ≤ s := by linarith [Real.one_le_sqrt.2 (Nat.one_le_cast.2 Fintype.card_pos : 1 ≤ n)]
@@ -671,9 +679,9 @@ private theorem exists_le_mul_add_of_dist_le_div_five_of_wkp
   have hr : 0 < r := pos_of_mem_ball hz
   have hlam : 0 < lam := ha.pos
   have huw : 0 ≤ ū w := hnonneg w (ball_subset_ball (by linarith) hw)
-  set F := (eLpNorm f (Fintype.card ι) (volume.restrict (ball x₀ (2 * r)))).toReal
+  set F := (eLpNorm f (Fintype.card ι) (mu.restrict (ball x₀ (2 * r)))).toReal
   have hF : ∀ {t}, t ⊆ ball x₀ (2 * r) →
-      (eLpNorm f (Fintype.card ι) (volume.restrict t)).toReal ≤ F := fun ht ↦
+      (eLpNorm f (Fintype.card ι) (mu.restrict t)).toReal ≤ F := fun ht ↦
     ENNReal.toReal_mono hf.eLpNorm_ne_top (eLpNorm_mono_measure _ (Measure.restrict_mono ht le_rfl))
   -- The balls about `z`: `B(z, r / s) ⊆ closedBall z r ⊆ B(x₀, 2 r)`.
   have hsub : closedBall z r ⊆ ball x₀ (2 * r) := fun v hv ↦ by
@@ -695,11 +703,12 @@ private theorem exists_le_mul_add_of_dist_le_div_five_of_wkp
 
 /-- **The Harnack inequality of Krylov and Safonov for strong solutions** (Gilbarg–Trudinger,
 Corollary 9.25; Caffarelli–Cabré, Theorem 4.3). For every `κ` there is `C > 0`, depending only on
-the dimension `n ≥ 1` and on `κ`, with the following property. Let `Ω ⊇ B(x₀, 2 r)` be open, let
-`a` be uniformly elliptic on `B(x₀, 2 r)` with constants `λ ≤ Λ ≤ κ λ`, and let `u ∈ W^{2,n}(Ω)` be
-nonnegative almost everywhere in `B(x₀, 2 r)`, with `|∑ᵢⱼ aⁱʲ ∂ᵢ∂ⱼu| ≤ f` almost everywhere there
-for the weak Hessian, where `f ∈ Lⁿ(B(x₀, 2 r))`. Then the precise representative `ū` of `u`, which
-is continuous on `Ω` and agrees with `u` almost everywhere, satisfies, for all `x, y ∈ B(x₀, r)`,
+the dimension `n ≥ 1`, on `κ` and on the additive Haar measure `μ`, with the following property. Let
+`Ω ⊇ B(x₀, 2 r)` be open, let `a` be uniformly elliptic on `B(x₀, 2 r)` with constants
+`λ ≤ Λ ≤ κ λ`, and let `u ∈ W^{2,n}(Ω)` be nonnegative almost everywhere in `B(x₀, 2 r)`, with
+`|∑ᵢⱼ aⁱʲ ∂ᵢ∂ⱼu| ≤ f` almost everywhere there for the weak Hessian, where `f ∈ Lⁿ(B(x₀, 2 r))`. Then
+the precise representative `ū` of `u`, which is continuous on `Ω` and agrees with `u` almost
+everywhere, satisfies, for all `x, y ∈ B(x₀, r)`,
 
 `ū(x) ≤ C (ū(y) + r ‖f‖_{Lⁿ(B(x₀, 2 r))} / λ)`.
 
@@ -709,27 +718,27 @@ theorem exists_preciseRepresentative_le_mul_add_of_abs_sum_mul_iteratedGradient_
     ∃ C : ℝ, 0 < C ∧
       ∀ ⦃lam Lam r : ℝ⦄ ⦃x₀ : EuclideanSpace ℝ ι⦄ ⦃Ω : Opens (EuclideanSpace ℝ ι)⦄
         ⦃a : EuclideanSpace ℝ ι → Matrix ι ι ℝ⦄ ⦃f : EuclideanSpace ℝ ι → ℝ⦄
-        (u : Wkp volume Ω (Fintype.card ι) 2), ball x₀ (2 * r) ⊆ Ω →
+        (u : Wkp mu Ω (Fintype.card ι) 2), ball x₀ (2 * r) ⊆ Ω →
         UniformlyEllipticOn (ball x₀ (2 * r)) a lam Lam → Lam ≤ κ * lam →
-        (∀ᵐ x ∂volume.restrict (ball x₀ (2 * r)), 0 ≤ Wkp.value 2 u x) →
-        (∀ᵐ x ∂volume.restrict (ball x₀ (2 * r)),
+        (∀ᵐ x ∂mu.restrict (ball x₀ (2 * r)), 0 ≤ Wkp.value 2 u x) →
+        (∀ᵐ x ∂mu.restrict (ball x₀ (2 * r)),
           |∑ i, ∑ j, a x i j * Wkp.iteratedGradient 1 u x (EuclideanSpace.single j 1) i| ≤ f x) →
-        MemLp f (Fintype.card ι) (volume.restrict (ball x₀ (2 * r))) →
-        ∀ x ∈ ball x₀ r, ∀ y ∈ ball x₀ r, preciseRepresentative volume (Wkp.value 2 u) x ≤
-          C * (preciseRepresentative volume (Wkp.value 2 u) y + r *
-            (eLpNorm f (Fintype.card ι) (volume.restrict (ball x₀ (2 * r)))).toReal / lam) := by
+        MemLp f (Fintype.card ι) (mu.restrict (ball x₀ (2 * r))) →
+        ∀ x ∈ ball x₀ r, ∀ y ∈ ball x₀ r, preciseRepresentative mu (Wkp.value 2 u) x ≤
+          C * (preciseRepresentative mu (Wkp.value 2 u) y + r *
+            (eLpNorm f (Fintype.card ι) (mu.restrict (ball x₀ (2 * r)))).toReal / lam) := by
   -- For `κ ≤ 0` no coefficients satisfy `0 < λ ≤ Λ ≤ κ λ`.
   rcases le_or_gt κ 0 with hκ | hκ
   · refine ⟨1, one_pos, fun lam Lam r x₀ Ω a f u _ ha hLam _ _ _ ↦ absurd hLam ?_⟩
     have := ha.pos
     nlinarith [ha.le]
-  obtain ⟨C₀, hC₀, H⟩ := exists_le_mul_add_of_dist_le_div_five_of_wkp (ι := ι) hκ
+  obtain ⟨C₀, hC₀, H⟩ := exists_le_mul_add_of_dist_le_div_five_of_wkp (mu := mu) hκ
   refine ⟨10 * C₀ ^ 10, by positivity, ?_⟩
   intro lam Lam r x₀ Ω a f u hΩ ha hLam hnonneg habs hf x hx y hy
-  set ū := preciseRepresentative volume (Wkp.value 2 u : EuclideanSpace ℝ ι → ℝ)
+  set ū := preciseRepresentative mu (Wkp.value 2 u : EuclideanSpace ℝ ι → ℝ)
   have hcont : ContinuousOn ū Ω :=
     Wkp.continuousOn_preciseRepresentative (finrank_euclideanSpace_lt_two_mul_card (ι := ι)) u
-  have hū : (Wkp.value 2 u : EuclideanSpace ℝ ι → ℝ) =ᵐ[volume.restrict Ω] ū :=
+  have hū : (Wkp.value 2 u : EuclideanSpace ℝ ι → ℝ) =ᵐ[mu.restrict Ω] ū :=
     Wkp.ae_eq_preciseRepresentative 2 u
   -- `ū ≥ 0` on the ball: there it is continuous and nonnegative almost everywhere.
   have hū0 : ∀ z ∈ ball x₀ (2 * r), 0 ≤ ū z := fun _ ↦
@@ -738,7 +747,7 @@ theorem exists_preciseRepresentative_le_mul_add_of_abs_sum_mul_iteratedGradient_
       (fun _ hK _ ↦ ⟨Ω, u, hK.trans hΩ, EventuallyEq.rfl⟩) hnonneg
   have hr : 0 < r := pos_of_mem_ball hx
   have hlam : 0 < lam := ha.pos
-  set F := (eLpNorm f (Fintype.card ι) (volume.restrict (ball x₀ (2 * r)))).toReal
+  set F := (eLpNorm f (Fintype.card ι) (mu.restrict (ball x₀ (2 * r)))).toReal
   -- Chain the fixed-scale estimate along the segment from `x` to `y`, cut into ten pieces.
   have hxy : dist x y ≤ (10 : ℕ) * (r / 5) := by
     have := dist_triangle_right x y x₀
@@ -755,10 +764,10 @@ theorem exists_preciseRepresentative_le_mul_add_of_abs_sum_mul_iteratedGradient_
       nlinarith [mul_nonneg hC10 huy]
 
 /-- **The Harnack inequality of Krylov and Safonov for strong solutions** (Gilbarg–Trudinger,
-Corollary 9.25). For every `κ` there is `C > 0`, depending only on the dimension `n ≥ 1` and on
-`κ`, with the following property. Let `Ω ⊇ B(x₀, 2 r)` be open, let `a` be uniformly elliptic on
-`B(x₀, 2 r)` with constants `λ ≤ Λ ≤ κ λ`, and let `u ∈ W^{2,n}(Ω)` be a strong solution of
-`∑ᵢⱼ aⁱʲ ∂ᵢ∂ⱼu = f` in `B(x₀, 2 r)`, nonnegative almost everywhere there, where
+Corollary 9.25). For every `κ` there is `C > 0`, depending only on the dimension `n ≥ 1`, on `κ` and
+on the additive Haar measure `μ`, with the following property. Let `Ω ⊇ B(x₀, 2 r)` be open, let `a`
+be uniformly elliptic on `B(x₀, 2 r)` with constants `λ ≤ Λ ≤ κ λ`, and let `u ∈ W^{2,n}(Ω)` be a
+strong solution of `∑ᵢⱼ aⁱʲ ∂ᵢ∂ⱼu = f` in `B(x₀, 2 r)`, nonnegative almost everywhere there, where
 `f ∈ Lⁿ(B(x₀, 2 r))`. Then the precise representative `ū` of `u` satisfies, for all
 `x, y ∈ B(x₀, r)`,
 
@@ -770,28 +779,28 @@ theorem exists_preciseRepresentative_le_mul_add_of_sum_mul_iteratedGradient_eq
     ∃ C : ℝ, 0 < C ∧
       ∀ ⦃lam Lam r : ℝ⦄ ⦃x₀ : EuclideanSpace ℝ ι⦄ ⦃Ω : Opens (EuclideanSpace ℝ ι)⦄
         ⦃a : EuclideanSpace ℝ ι → Matrix ι ι ℝ⦄ ⦃f : EuclideanSpace ℝ ι → ℝ⦄
-        (u : Wkp volume Ω (Fintype.card ι) 2), ball x₀ (2 * r) ⊆ Ω →
+        (u : Wkp mu Ω (Fintype.card ι) 2), ball x₀ (2 * r) ⊆ Ω →
         UniformlyEllipticOn (ball x₀ (2 * r)) a lam Lam → Lam ≤ κ * lam →
-        (∀ᵐ x ∂volume.restrict (ball x₀ (2 * r)), 0 ≤ Wkp.value 2 u x) →
-        (∀ᵐ x ∂volume.restrict (ball x₀ (2 * r)),
+        (∀ᵐ x ∂mu.restrict (ball x₀ (2 * r)), 0 ≤ Wkp.value 2 u x) →
+        (∀ᵐ x ∂mu.restrict (ball x₀ (2 * r)),
           ∑ i, ∑ j, a x i j * Wkp.iteratedGradient 1 u x (EuclideanSpace.single j 1) i = f x) →
-        MemLp f (Fintype.card ι) (volume.restrict (ball x₀ (2 * r))) →
-        ∀ x ∈ ball x₀ r, ∀ y ∈ ball x₀ r, preciseRepresentative volume (Wkp.value 2 u) x ≤
-          C * (preciseRepresentative volume (Wkp.value 2 u) y + r *
-            (eLpNorm f (Fintype.card ι) (volume.restrict (ball x₀ (2 * r)))).toReal / lam) := by
+        MemLp f (Fintype.card ι) (mu.restrict (ball x₀ (2 * r))) →
+        ∀ x ∈ ball x₀ r, ∀ y ∈ ball x₀ r, preciseRepresentative mu (Wkp.value 2 u) x ≤
+          C * (preciseRepresentative mu (Wkp.value 2 u) y + r *
+            (eLpNorm f (Fintype.card ι) (mu.restrict (ball x₀ (2 * r)))).toReal / lam) := by
   obtain ⟨C, hC, H⟩ :=
-    exists_preciseRepresentative_le_mul_add_of_abs_sum_mul_iteratedGradient_le (ι := ι) κ
+    exists_preciseRepresentative_le_mul_add_of_abs_sum_mul_iteratedGradient_le (mu := mu) κ
   refine ⟨C, hC, fun lam Lam r x₀ Ω a f u hΩ ha hLam hnonneg heq hf ↦ ?_⟩
   rw [← eLpNorm_norm f hf.aestronglyMeasurable]
   exact H u hΩ ha hLam hnonneg (heq.mono fun x hx ↦ hx ▸ (Real.norm_eq_abs _).ge) hf.norm
 
 /-- **The Harnack inequality of Krylov and Safonov, almost everywhere** (Gilbarg–Trudinger,
 Corollary 9.25; Caffarelli–Cabré, Theorem 4.3). For every `κ` there is `C > 0`, depending only on
-the dimension `n ≥ 1` and on `κ`, with the following property. Let `Ω ⊇ B(x₀, 2 r)` be open, let
-`a` be uniformly elliptic on `B(x₀, 2 r)` with constants `λ ≤ Λ ≤ κ λ`, and let `u ∈ W^{2,n}(Ω)` be
-nonnegative almost everywhere in `B(x₀, 2 r)`, with `|∑ᵢⱼ aⁱʲ ∂ᵢ∂ⱼu| ≤ f` almost everywhere there
-for the weak Hessian, where `f ∈ Lⁿ(B(x₀, 2 r))`. Then for almost every `x` and almost every `y`
-in `B(x₀, r)`,
+the dimension `n ≥ 1`, on `κ` and on the additive Haar measure `μ`, with the following property. Let
+`Ω ⊇ B(x₀, 2 r)` be open, let `a` be uniformly elliptic on `B(x₀, 2 r)` with constants
+`λ ≤ Λ ≤ κ λ`, and let `u ∈ W^{2,n}(Ω)` be nonnegative almost everywhere in `B(x₀, 2 r)`, with
+`|∑ᵢⱼ aⁱʲ ∂ᵢ∂ⱼu| ≤ f` almost everywhere there for the weak Hessian, where `f ∈ Lⁿ(B(x₀, 2 r))`. Then
+for almost every `x` and almost every `y` in `B(x₀, r)`,
 
 `u(x) ≤ C (u(y) + r ‖f‖_{Lⁿ(B(x₀, 2 r))} / λ)`.
 
@@ -801,25 +810,25 @@ theorem exists_ae_value_le_mul_add_of_abs_sum_mul_iteratedGradient_le
     ∃ C : ℝ, 0 < C ∧
       ∀ ⦃lam Lam r : ℝ⦄ ⦃x₀ : EuclideanSpace ℝ ι⦄ ⦃Ω : Opens (EuclideanSpace ℝ ι)⦄
         ⦃a : EuclideanSpace ℝ ι → Matrix ι ι ℝ⦄ ⦃f : EuclideanSpace ℝ ι → ℝ⦄
-        (u : Wkp volume Ω (Fintype.card ι) 2), ball x₀ (2 * r) ⊆ Ω →
+        (u : Wkp mu Ω (Fintype.card ι) 2), ball x₀ (2 * r) ⊆ Ω →
         UniformlyEllipticOn (ball x₀ (2 * r)) a lam Lam → Lam ≤ κ * lam →
-        (∀ᵐ x ∂volume.restrict (ball x₀ (2 * r)), 0 ≤ Wkp.value 2 u x) →
-        (∀ᵐ x ∂volume.restrict (ball x₀ (2 * r)),
+        (∀ᵐ x ∂mu.restrict (ball x₀ (2 * r)), 0 ≤ Wkp.value 2 u x) →
+        (∀ᵐ x ∂mu.restrict (ball x₀ (2 * r)),
           |∑ i, ∑ j, a x i j * Wkp.iteratedGradient 1 u x (EuclideanSpace.single j 1) i| ≤ f x) →
-        MemLp f (Fintype.card ι) (volume.restrict (ball x₀ (2 * r))) →
-        ∀ᵐ x ∂volume.restrict (ball x₀ r), ∀ᵐ y ∂volume.restrict (ball x₀ r),
+        MemLp f (Fintype.card ι) (mu.restrict (ball x₀ (2 * r))) →
+        ∀ᵐ x ∂mu.restrict (ball x₀ r), ∀ᵐ y ∂mu.restrict (ball x₀ r),
           Wkp.value 2 u x ≤ C * (Wkp.value 2 u y +
-            r * (eLpNorm f (Fintype.card ι) (volume.restrict (ball x₀ (2 * r)))).toReal / lam) := by
+            r * (eLpNorm f (Fintype.card ι) (mu.restrict (ball x₀ (2 * r)))).toReal / lam) := by
   obtain ⟨C, hC, H⟩ :=
-    exists_preciseRepresentative_le_mul_add_of_abs_sum_mul_iteratedGradient_le (ι := ι) κ
+    exists_preciseRepresentative_le_mul_add_of_abs_sum_mul_iteratedGradient_le (mu := mu) κ
   refine ⟨C, hC, fun lam Lam r x₀ Ω a f u hΩ ha hLam hnonneg habs hf ↦ ?_⟩
   -- On `B(x₀, r)`, `u` agrees almost everywhere with its precise representative, for which the
   -- inequality holds at every pair of points.
   have hr : ball x₀ r ⊆ ball x₀ (2 * r) := fun y hy ↦ by
     have := mem_ball.1 hy
     exact mem_ball.2 (by linarith [dist_nonneg (x := y) (y := x₀)])
-  have hū : ∀ᵐ x ∂volume.restrict (ball x₀ r),
-      x ∈ ball x₀ r ∧ Wkp.value 2 u x = preciseRepresentative volume (Wkp.value 2 u) x := by
+  have hū : ∀ᵐ x ∂mu.restrict (ball x₀ r),
+      x ∈ ball x₀ r ∧ Wkp.value 2 u x = preciseRepresentative mu (Wkp.value 2 u) x := by
     filter_upwards [ae_restrict_mem measurableSet_ball, ae_restrict_of_ae_restrict_of_subset
       (hr.trans hΩ) (Wkp.ae_eq_preciseRepresentative 2 u)] with x hx hxū
     exact ⟨hx, hxū⟩
@@ -829,11 +838,12 @@ theorem exists_ae_value_le_mul_add_of_abs_sum_mul_iteratedGradient_le
   exact H u hΩ ha hLam hnonneg habs hf x hx.1 y hy.1
 
 /-- **The Harnack inequality of Krylov and Safonov for strong solutions, almost everywhere**
-(Gilbarg–Trudinger, Corollary 9.25). For every `κ` there is `C > 0`, depending only on the
-dimension `n ≥ 1` and on `κ`, with the following property. Let `Ω ⊇ B(x₀, 2 r)` be open, let `a` be
-uniformly elliptic on `B(x₀, 2 r)` with constants `λ ≤ Λ ≤ κ λ`, and let `u ∈ W^{2,n}(Ω)` be a
-strong solution of `∑ᵢⱼ aⁱʲ ∂ᵢ∂ⱼu = f` in `B(x₀, 2 r)`, nonnegative almost everywhere there, where
-`f ∈ Lⁿ(B(x₀, 2 r))`. Then for almost every `x` and almost every `y` in `B(x₀, r)`,
+(Gilbarg–Trudinger, Corollary 9.25). For every `κ` there is `C > 0`, depending only on the dimension
+`n ≥ 1`, on `κ` and on the additive Haar measure `μ`, with the following property. Let
+`Ω ⊇ B(x₀, 2 r)` be open, let `a` be uniformly elliptic on `B(x₀, 2 r)` with constants
+`λ ≤ Λ ≤ κ λ`, and let `u ∈ W^{2,n}(Ω)` be a strong solution of `∑ᵢⱼ aⁱʲ ∂ᵢ∂ⱼu = f` in `B(x₀, 2 r)`,
+nonnegative almost everywhere there, where `f ∈ Lⁿ(B(x₀, 2 r))`. Then for almost every `x` and
+almost every `y` in `B(x₀, r)`,
 
 `u(x) ≤ C (u(y) + r ‖f‖_{Lⁿ(B(x₀, 2 r))} / λ)`.
 
@@ -843,16 +853,16 @@ theorem exists_ae_value_le_mul_add_of_sum_mul_iteratedGradient_eq
     ∃ C : ℝ, 0 < C ∧
       ∀ ⦃lam Lam r : ℝ⦄ ⦃x₀ : EuclideanSpace ℝ ι⦄ ⦃Ω : Opens (EuclideanSpace ℝ ι)⦄
         ⦃a : EuclideanSpace ℝ ι → Matrix ι ι ℝ⦄ ⦃f : EuclideanSpace ℝ ι → ℝ⦄
-        (u : Wkp volume Ω (Fintype.card ι) 2), ball x₀ (2 * r) ⊆ Ω →
+        (u : Wkp mu Ω (Fintype.card ι) 2), ball x₀ (2 * r) ⊆ Ω →
         UniformlyEllipticOn (ball x₀ (2 * r)) a lam Lam → Lam ≤ κ * lam →
-        (∀ᵐ x ∂volume.restrict (ball x₀ (2 * r)), 0 ≤ Wkp.value 2 u x) →
-        (∀ᵐ x ∂volume.restrict (ball x₀ (2 * r)),
+        (∀ᵐ x ∂mu.restrict (ball x₀ (2 * r)), 0 ≤ Wkp.value 2 u x) →
+        (∀ᵐ x ∂mu.restrict (ball x₀ (2 * r)),
           ∑ i, ∑ j, a x i j * Wkp.iteratedGradient 1 u x (EuclideanSpace.single j 1) i = f x) →
-        MemLp f (Fintype.card ι) (volume.restrict (ball x₀ (2 * r))) →
-        ∀ᵐ x ∂volume.restrict (ball x₀ r), ∀ᵐ y ∂volume.restrict (ball x₀ r),
+        MemLp f (Fintype.card ι) (mu.restrict (ball x₀ (2 * r))) →
+        ∀ᵐ x ∂mu.restrict (ball x₀ r), ∀ᵐ y ∂mu.restrict (ball x₀ r),
           Wkp.value 2 u x ≤ C * (Wkp.value 2 u y +
-            r * (eLpNorm f (Fintype.card ι) (volume.restrict (ball x₀ (2 * r)))).toReal / lam) := by
-  obtain ⟨C, hC, H⟩ := exists_ae_value_le_mul_add_of_abs_sum_mul_iteratedGradient_le (ι := ι) κ
+            r * (eLpNorm f (Fintype.card ι) (mu.restrict (ball x₀ (2 * r)))).toReal / lam) := by
+  obtain ⟨C, hC, H⟩ := exists_ae_value_le_mul_add_of_abs_sum_mul_iteratedGradient_le (mu := mu) κ
   refine ⟨C, hC, fun lam Lam r x₀ Ω a f u hΩ ha hLam hnonneg heq hf ↦ ?_⟩
   rw [← eLpNorm_norm f hf.aestronglyMeasurable]
   exact H u hΩ ha hLam hnonneg (heq.mono fun x hx ↦ hx ▸ (Real.norm_eq_abs _).ge) hf.norm
@@ -878,16 +888,16 @@ private theorem exists_wkp_of_wkpLoc [Fact (1 ≤ (Fintype.card ι : ℝ≥0∞)
     {x₀ : EuclideanSpace ℝ ι} {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ}
     {u : EuclideanSpace ℝ ι → ℝ} (P : EuclideanSpace ℝ ι → ℝ → Prop) (hsr : s < r)
     (hloc : ∀ K ⊆ ball x₀ (2 * r), IsCompact K → ∃ (V : Opens (EuclideanSpace ℝ ι))
-      (v : Wkp volume V (Fintype.card ι) 2), K ⊆ V ∧
-      (Wkp.value 2 v : EuclideanSpace ℝ ι → ℝ) =ᵐ[volume.restrict V] u ∧
-      ∀ᵐ x ∂volume.restrict ((V : Set (EuclideanSpace ℝ ι)) ∩ ball x₀ (2 * r)),
+      (v : Wkp mu V (Fintype.card ι) 2), K ⊆ V ∧
+      (Wkp.value 2 v : EuclideanSpace ℝ ι → ℝ) =ᵐ[mu.restrict V] u ∧
+      ∀ᵐ x ∂mu.restrict ((V : Set (EuclideanSpace ℝ ι)) ∩ ball x₀ (2 * r)),
         P x (∑ i, ∑ j, a x i j * Wkp.iteratedGradient 1 v x (EuclideanSpace.single j 1) i)) :
-    ∃ (V : Opens (EuclideanSpace ℝ ι)) (v : Wkp volume V (Fintype.card ι) 2),
+    ∃ (V : Opens (EuclideanSpace ℝ ι)) (v : Wkp mu V (Fintype.card ι) 2),
       ball x₀ (2 * s) ⊆ V ∧ ball x₀ (2 * s) ⊆ ball x₀ (2 * r) ∧
-      (Wkp.value 2 v : EuclideanSpace ℝ ι → ℝ) =ᵐ[volume.restrict (ball x₀ (2 * s))] u ∧
-      (∀ᵐ x ∂volume.restrict (ball x₀ (2 * s)),
+      (Wkp.value 2 v : EuclideanSpace ℝ ι → ℝ) =ᵐ[mu.restrict (ball x₀ (2 * s))] u ∧
+      (∀ᵐ x ∂mu.restrict (ball x₀ (2 * s)),
         P x (∑ i, ∑ j, a x i j * Wkp.iteratedGradient 1 v x (EuclideanSpace.single j 1) i)) ∧
-      EqOn (preciseRepresentative volume (Wkp.value 2 v)) (preciseRepresentative volume u)
+      EqOn (preciseRepresentative mu (Wkp.value 2 v)) (preciseRepresentative mu u)
         (ball x₀ (2 * s)) := by
   have hK : closedBall x₀ (2 * s) ⊆ ball x₀ (2 * r) := closedBall_subset_ball (by linarith)
   obtain ⟨V, v, hKV, hvu, hv⟩ := hloc _ hK (isCompact_closedBall _ _)
@@ -908,25 +918,25 @@ private theorem exists_eLpNorm_ball_le_of_lt_of_wkpLoc
         ⦃f u : EuclideanSpace ℝ ι → ℝ⦄,
         UniformlyEllipticOn (ball c (2 * R)) a lam Lam → Lam ≤ κ * lam →
         (∀ K ⊆ ball c (2 * R), IsCompact K → ∃ (V : Opens (EuclideanSpace ℝ ι))
-          (v : Wkp volume V (Fintype.card ι) 2), K ⊆ V ∧
-          (Wkp.value 2 v : EuclideanSpace ℝ ι → ℝ) =ᵐ[volume.restrict V] u ∧
-          ∀ᵐ x ∂volume.restrict ((V : Set (EuclideanSpace ℝ ι)) ∩ ball c (2 * R)),
+          (v : Wkp mu V (Fintype.card ι) 2), K ⊆ V ∧
+          (Wkp.value 2 v : EuclideanSpace ℝ ι → ℝ) =ᵐ[mu.restrict V] u ∧
+          ∀ᵐ x ∂mu.restrict ((V : Set (EuclideanSpace ℝ ι)) ∩ ball c (2 * R)),
             ∑ i, ∑ j, a x i j * Wkp.iteratedGradient 1 v x (EuclideanSpace.single j 1) i ≤
               f x) →
-        (∀ᵐ x ∂volume.restrict (ball c (2 * R)), 0 ≤ u x) → 0 < s → s < R →
+        (∀ᵐ x ∂mu.restrict (ball c (2 * R)), 0 ≤ u x) → 0 < s → s < R →
         ∀ z ∈ closedBall c s,
-          eLpNorm (preciseRepresentative volume u) (ENNReal.ofReal p)
-              (volume.restrict (ball c s)) ≤
+          eLpNorm (preciseRepresentative mu u) (ENNReal.ofReal p)
+              (mu.restrict (ball c s)) ≤
             ENNReal.ofReal (C * R ^ ((Fintype.card ι : ℝ) / p)) *
-              (ENNReal.ofReal (preciseRepresentative volume u z) + ENNReal.ofReal (R / lam) *
-                eLpNorm (fun x ↦ (f x)⁺) (Fintype.card ι) (volume.restrict (ball c (2 * R)))) := by
+              (ENNReal.ofReal (preciseRepresentative mu u z) + ENNReal.ofReal (R / lam) *
+                eLpNorm (fun x ↦ (f x)⁺) (Fintype.card ι) (mu.restrict (ball c (2 * R)))) := by
   obtain ⟨p, C, hp, hC, H⟩ :=
-    exists_eLpNorm_ball_le_mul_rpow_mul_add_eLpNorm_posPart_of_wkp (ι := ι) hκ
+    exists_eLpNorm_ball_le_mul_rpow_mul_add_eLpNorm_posPart_of_wkp (mu := mu) hκ
   refine ⟨p, C, hp, hC, fun lam Lam R s c a f u ha hLam hloc hnonneg hs0 hsR z hz ↦ ?_⟩
   have hlam : 0 < lam := ha.pos
   obtain ⟨V, v, hBV, hBB, hvu, hv, hū⟩ := exists_wkp_of_wkpLoc (fun x t ↦ t ≤ f x) hsR hloc
-  set w := preciseRepresentative volume (Wkp.value 2 v : EuclideanSpace ℝ ι → ℝ)
-  have hw : (Wkp.value 2 v : EuclideanSpace ℝ ι → ℝ) =ᵐ[volume.restrict V] w :=
+  set w := preciseRepresentative mu (Wkp.value 2 v : EuclideanSpace ℝ ι → ℝ)
+  have hw : (Wkp.value 2 v : EuclideanSpace ℝ ι → ℝ) =ᵐ[mu.restrict V] w :=
     Wkp.ae_eq_preciseRepresentative 2 v
   have hwcont : ContinuousOn w V :=
     Wkp.continuousOn_preciseRepresentative (finrank_euclideanSpace_lt_two_mul_card (ι := ι)) v
@@ -941,20 +951,21 @@ private theorem exists_eLpNorm_ball_le_of_lt_of_wkpLoc
   have h := H v hBV (ha.mono_set hBB) hLam hwcont hw hw0 hv z hz
   rw [hū (hsub hz), eLpNorm_congr_ae (ae_restrict_of_forall_mem measurableSet_ball
     fun x hx ↦ hū (hsub (ball_subset_closedBall hx)))] at h
-  have hE : eLpNorm (fun x ↦ (f x)⁺) (Fintype.card ι) (volume.restrict (ball c (2 * s))) ≤
-      eLpNorm (fun x ↦ (f x)⁺) (Fintype.card ι) (volume.restrict (ball c (2 * R))) :=
+  have hE : eLpNorm (fun x ↦ (f x)⁺) (Fintype.card ι) (mu.restrict (ball c (2 * s))) ≤
+      eLpNorm (fun x ↦ (f x)⁺) (Fintype.card ι) (mu.restrict (ball c (2 * R))) :=
     eLpNorm_mono_measure _ (Measure.restrict_mono hBB le_rfl)
   refine h.trans ?_
   gcongr
 
 /-- **The weak Harnack inequality of Krylov and Safonov for local strong supersolutions**
 (Gilbarg–Trudinger, Theorem 9.22). For every `κ` there are `p > 0` and `C > 0`, depending only on
-the dimension `n ≥ 1` and on `κ`, with the following property. Let `a` be uniformly elliptic on
-`B(c, 2 R)` with constants `λ ≤ Λ ≤ κ λ`, and let `u ∈ W^{2,n}_loc(B(c, 2 R))` be nonnegative almost
-everywhere in `B(c, 2 R)`, with `∑ᵢⱼ aⁱʲ ∂ᵢ∂ⱼu ≤ f` almost everywhere there for the weak Hessian:
-every compact `K ⊆ B(c, 2 R)` lies in an open set `V` carrying some `v ∈ W^{2,n}(V)` with value `u`
-almost everywhere on `V`, and `∑ᵢⱼ aⁱʲ ∂ᵢ∂ⱼv ≤ f` almost everywhere on `V ∩ B(c, 2 R)`. Then the
-precise representative `ū` of `u` satisfies, for every `y ∈ closedBall c R`,
+the dimension `n ≥ 1`, on `κ` and on the additive Haar measure `μ`, with the following property. Let
+`a` be uniformly elliptic on `B(c, 2 R)` with constants `λ ≤ Λ ≤ κ λ`, and let
+`u ∈ W^{2,n}_loc(B(c, 2 R))` be nonnegative almost everywhere in `B(c, 2 R)`, with
+`∑ᵢⱼ aⁱʲ ∂ᵢ∂ⱼu ≤ f` almost everywhere there for the weak Hessian: every compact `K ⊆ B(c, 2 R)` lies
+in an open set `V` carrying some `v ∈ W^{2,n}(V)` with value `u` almost everywhere on `V`, and
+`∑ᵢⱼ aⁱʲ ∂ᵢ∂ⱼv ≤ f` almost everywhere on `V ∩ B(c, 2 R)`. Then the precise representative `ū` of `u`
+satisfies, for every `y ∈ closedBall c R`,
 
 `‖ū‖_{Lᵖ(B(c, R))} ≤ C R^(n / p) (ū(y) + R ‖f⁺‖_{Lⁿ(B(c, 2 R))} / λ)`.
 
@@ -967,33 +978,33 @@ theorem exists_eLpNorm_ball_le_mul_rpow_mul_add_eLpNorm_posPart_of_wkpLoc
         ⦃f u : EuclideanSpace ℝ ι → ℝ⦄,
         UniformlyEllipticOn (ball c (2 * R)) a lam Lam → Lam ≤ κ * lam →
         (∀ K ⊆ ball c (2 * R), IsCompact K → ∃ (V : Opens (EuclideanSpace ℝ ι))
-          (v : Wkp volume V (Fintype.card ι) 2), K ⊆ V ∧
-          (Wkp.value 2 v : EuclideanSpace ℝ ι → ℝ) =ᵐ[volume.restrict V] u ∧
-          ∀ᵐ x ∂volume.restrict ((V : Set (EuclideanSpace ℝ ι)) ∩ ball c (2 * R)),
+          (v : Wkp mu V (Fintype.card ι) 2), K ⊆ V ∧
+          (Wkp.value 2 v : EuclideanSpace ℝ ι → ℝ) =ᵐ[mu.restrict V] u ∧
+          ∀ᵐ x ∂mu.restrict ((V : Set (EuclideanSpace ℝ ι)) ∩ ball c (2 * R)),
             ∑ i, ∑ j, a x i j * Wkp.iteratedGradient 1 v x (EuclideanSpace.single j 1) i ≤
               f x) →
-        (∀ᵐ x ∂volume.restrict (ball c (2 * R)), 0 ≤ u x) →
+        (∀ᵐ x ∂mu.restrict (ball c (2 * R)), 0 ≤ u x) →
         ∀ y ∈ closedBall c R,
-          eLpNorm (preciseRepresentative volume u) (ENNReal.ofReal p)
-              (volume.restrict (ball c R)) ≤
+          eLpNorm (preciseRepresentative mu u) (ENNReal.ofReal p)
+              (mu.restrict (ball c R)) ≤
             ENNReal.ofReal (C * R ^ ((Fintype.card ι : ℝ) / p)) *
-              (ENNReal.ofReal (preciseRepresentative volume u y) + ENNReal.ofReal (R / lam) *
-                eLpNorm (fun x ↦ (f x)⁺) (Fintype.card ι) (volume.restrict (ball c (2 * R)))) := by
+              (ENNReal.ofReal (preciseRepresentative mu u y) + ENNReal.ofReal (R / lam) *
+                eLpNorm (fun x ↦ (f x)⁺) (Fintype.card ι) (mu.restrict (ball c (2 * R)))) := by
   -- For `κ ≤ 0` no coefficients satisfy `0 < λ ≤ Λ ≤ κ λ`.
   rcases le_or_gt κ 0 with hκ | hκ
   · refine ⟨1, 1, one_pos, one_pos, fun lam Lam R c a f u ha hLam _ _ ↦ absurd hLam ?_⟩
     have := ha.pos
     nlinarith [ha.le]
-  obtain ⟨p, C, hp, hC, H⟩ := exists_eLpNorm_ball_le_of_lt_of_wkpLoc (ι := ι) hκ
+  obtain ⟨p, C, hp, hC, H⟩ := exists_eLpNorm_ball_le_of_lt_of_wkpLoc (mu := mu) hκ
   refine ⟨p, C, hp, hC, fun lam Lam R c a f u ha hLam hloc hnonneg y hy ↦ ?_⟩
   -- For `R ≤ 0` the ball `B(c, R)` is empty.
   rcases le_or_gt R 0 with hR | hR
   · rw [ball_eq_empty.2 hR, Measure.restrict_empty, eLpNorm_measure_zero]
     exact zero_le
-  set ū := preciseRepresentative volume u
+  set ū := preciseRepresentative mu u
   set D := ENNReal.ofReal (C * R ^ ((Fintype.card ι : ℝ) / p))
   set T := ENNReal.ofReal (R / lam) *
-    eLpNorm (fun x ↦ (f x)⁺) (Fintype.card ι) (volume.restrict (ball c (2 * R)))
+    eLpNorm (fun x ↦ (f x)⁺) (Fintype.card ι) (mu.restrict (ball c (2 * R)))
   -- `ū` is continuous on `closedBall c R ⊆ B(c, 3 R / 2)`, where it is the precise representative
   -- of some `v ∈ W^{2,n}(V)`.
   have hcont : ContinuousOn ū (closedBall c R) := by
@@ -1004,7 +1015,7 @@ theorem exists_eLpNorm_ball_le_mul_rpow_mul_add_eLpNorm_posPart_of_wkpLoc
       (closedBall_subset_ball (by linarith))
   -- The bound at `z ∈ B(c, R)`: a compact subset of `B(c, R)` lies in some `B(c, s)`, `s < R`, and
   -- `s` may be taken with `z ∈ closedBall c s`.
-  have hball : ∀ z ∈ ball c R, eLpNorm ū (ENNReal.ofReal p) (volume.restrict (ball c R)) ≤
+  have hball : ∀ z ∈ ball c R, eLpNorm ū (ENNReal.ofReal p) (mu.restrict (ball c R)) ≤
       D * (ENNReal.ofReal (ū z) + T) := by
     intro z hz
     refine eLpNorm_restrict_le_of_forall_isCompact isOpen_ball ENNReal.ofReal_ne_top
@@ -1025,14 +1036,14 @@ theorem exists_eLpNorm_ball_le_mul_rpow_mul_add_eLpNorm_posPart_of_wkpLoc
   exact le_on_closure hball continuousOn_const hg hy
 
 /-- **The interior Hölder estimate of Krylov and Safonov for local strong solutions**
-(Gilbarg–Trudinger, Corollary 9.24). For every `κ` there are `0 < α ≤ 1` and `C > 0`, depending
-only on the dimension `n ≥ 1` and on `κ`, with the following property. Let `a` be uniformly elliptic
-on `B(x₀, 2 r)` with constants `λ ≤ Λ ≤ κ λ`, and let `u ∈ W^{2,n}_loc(B(x₀, 2 r))` satisfy
-`|u| ≤ M` and `|∑ᵢⱼ aⁱʲ ∂ᵢ∂ⱼu| ≤ f` almost everywhere in `B(x₀, 2 r)`, for the weak Hessian and some
-`f ∈ Lⁿ(B(x₀, 2 r))`: every compact `K ⊆ B(x₀, 2 r)` lies in an open set `V` carrying some
-`v ∈ W^{2,n}(V)` with value `u` almost everywhere on `V`, and `|∑ᵢⱼ aⁱʲ ∂ᵢ∂ⱼv| ≤ f` almost
-everywhere on `V ∩ B(x₀, 2 r)`. Then the precise representative `ū` of `u` is `α`-Hölder on
-`B(x₀, r)` with constant `C r^(-α) (M + r ‖f‖_{Lⁿ(B(x₀, 2 r))} / λ)`.
+(Gilbarg–Trudinger, Corollary 9.24). For every `κ` there are `0 < α ≤ 1` and `C > 0`, depending only
+on the dimension `n ≥ 1`, on `κ` and on the additive Haar measure `μ`, with the following property.
+Let `a` be uniformly elliptic on `B(x₀, 2 r)` with constants `λ ≤ Λ ≤ κ λ`, and let
+`u ∈ W^{2,n}_loc(B(x₀, 2 r))` satisfy `|u| ≤ M` and `|∑ᵢⱼ aⁱʲ ∂ᵢ∂ⱼu| ≤ f` almost everywhere in
+`B(x₀, 2 r)`, for the weak Hessian and some `f ∈ Lⁿ(B(x₀, 2 r))`: every compact `K ⊆ B(x₀, 2 r)`
+lies in an open set `V` carrying some `v ∈ W^{2,n}(V)` with value `u` almost everywhere on `V`, and
+`|∑ᵢⱼ aⁱʲ ∂ᵢ∂ⱼv| ≤ f` almost everywhere on `V ∩ B(x₀, 2 r)`. Then the precise representative `ū` of
+`u` is `α`-Hölder on `B(x₀, r)` with constant `C r^(-α) (M + r ‖f‖_{Lⁿ(B(x₀, 2 r))} / λ)`.
 
 The coefficients need no regularity, not even measurability, and need not be symmetric. -/
 theorem exists_holderOnWith_preciseRepresentative_of_abs_sum_mul_iteratedGradient_le_of_wkpLoc
@@ -1042,16 +1053,16 @@ theorem exists_holderOnWith_preciseRepresentative_of_abs_sum_mul_iteratedGradien
         ⦃f u : EuclideanSpace ℝ ι → ℝ⦄,
         UniformlyEllipticOn (ball x₀ (2 * r)) a lam Lam → Lam ≤ κ * lam →
         (∀ K ⊆ ball x₀ (2 * r), IsCompact K → ∃ (V : Opens (EuclideanSpace ℝ ι))
-          (v : Wkp volume V (Fintype.card ι) 2), K ⊆ V ∧
-          (Wkp.value 2 v : EuclideanSpace ℝ ι → ℝ) =ᵐ[volume.restrict V] u ∧
-          ∀ᵐ x ∂volume.restrict ((V : Set (EuclideanSpace ℝ ι)) ∩ ball x₀ (2 * r)),
+          (v : Wkp mu V (Fintype.card ι) 2), K ⊆ V ∧
+          (Wkp.value 2 v : EuclideanSpace ℝ ι → ℝ) =ᵐ[mu.restrict V] u ∧
+          ∀ᵐ x ∂mu.restrict ((V : Set (EuclideanSpace ℝ ι)) ∩ ball x₀ (2 * r)),
             |∑ i, ∑ j, a x i j * Wkp.iteratedGradient 1 v x (EuclideanSpace.single j 1) i| ≤
               f x) →
-        (∀ᵐ x ∂volume.restrict (ball x₀ (2 * r)), |u x| ≤ M) →
-        MemLp f (Fintype.card ι) (volume.restrict (ball x₀ (2 * r))) →
+        (∀ᵐ x ∂mu.restrict (ball x₀ (2 * r)), |u x| ≤ M) →
+        MemLp f (Fintype.card ι) (mu.restrict (ball x₀ (2 * r))) →
         HolderOnWith (C * r ^ (-(α : ℝ)) * (M + r * (eLpNorm f (Fintype.card ι)
-          (volume.restrict (ball x₀ (2 * r)))).toReal / lam)).toNNReal α
-          (preciseRepresentative volume u) (ball x₀ r) := by
+          (mu.restrict (ball x₀ (2 * r)))).toReal / lam)).toNNReal α
+          (preciseRepresentative mu u) (ball x₀ r) := by
   -- For `κ ≤ 0` no coefficients satisfy `0 < λ ≤ Λ ≤ κ λ`.
   rcases le_or_gt κ 0 with hκ | hκ
   · refine ⟨1, 1, one_pos, le_rfl, one_pos, fun lam Lam r M x₀ a f u ha hLam _ _ _ ↦
@@ -1059,10 +1070,10 @@ theorem exists_holderOnWith_preciseRepresentative_of_abs_sum_mul_iteratedGradien
     have := ha.pos
     nlinarith [ha.le]
   obtain ⟨α, C, hα0, hα1, hC, H⟩ :=
-    exists_holderOnWith_preciseRepresentative_of_abs_sum_mul_iteratedGradient_le (ι := ι) hκ
+    exists_holderOnWith_preciseRepresentative_of_abs_sum_mul_iteratedGradient_le (mu := mu) hκ
   refine ⟨α, C, hα0, hα1, hC, fun lam Lam r M x₀ a f u ha hLam hloc hM hf ↦ ?_⟩
-  set F := (eLpNorm f (Fintype.card ι) (volume.restrict (ball x₀ (2 * r)))).toReal
-  set ū := preciseRepresentative volume u
+  set F := (eLpNorm f (Fintype.card ι) (mu.restrict (ball x₀ (2 * r)))).toReal
+  set ū := preciseRepresentative mu u
   have hlam : 0 < lam := ha.pos
   -- The bound with constant `C s^(-α) Q`, `Q = M + r F / λ`, between points of `B(x₀, s)`.
   have hs : ∀ s, 0 < s → s < r → ∀ x ∈ ball x₀ s, ∀ y ∈ ball x₀ s,
@@ -1078,7 +1089,7 @@ theorem exists_holderOnWith_preciseRepresentative_of_abs_sum_mul_iteratedGradien
     rw [hū (hsub hx), hū (hsub hy)] at h
     refine h.trans (mul_le_mul_of_nonneg_right (NNReal.coe_le_coe.2 <|
       Real.toNNReal_le_toNNReal ?_) (by positivity))
-    have hF : (eLpNorm f (Fintype.card ι) (volume.restrict (ball x₀ (2 * s)))).toReal ≤ F :=
+    have hF : (eLpNorm f (Fintype.card ι) (mu.restrict (ball x₀ (2 * s)))).toReal ≤ F :=
       ENNReal.toReal_mono hf.eLpNorm_ne_top
         (eLpNorm_mono_measure f (Measure.restrict_mono hBB le_rfl))
     exact mul_le_mul_of_nonneg_left ((add_le_add_iff_left M).2 <| div_le_div_of_nonneg_right
@@ -1103,14 +1114,14 @@ theorem exists_holderOnWith_preciseRepresentative_of_abs_sum_mul_iteratedGradien
     (mem_ball.2 ((le_max_right _ _).trans_lt hs'.1))
 
 /-- **The interior Hölder estimate of Krylov and Safonov for local strong solutions**
-(Gilbarg–Trudinger, Corollary 9.24). For every `κ` there are `0 < α ≤ 1` and `C > 0`, depending
-only on the dimension `n ≥ 1` and on `κ`, with the following property. Let `a` be uniformly elliptic
-on `B(x₀, 2 r)` with constants `λ ≤ Λ ≤ κ λ`, and let `u ∈ W^{2,n}_loc(B(x₀, 2 r))` be a strong
-solution of `∑ᵢⱼ aⁱʲ ∂ᵢ∂ⱼu = f` in `B(x₀, 2 r)`, with `f ∈ Lⁿ(B(x₀, 2 r))` and `|u| ≤ M` almost
-everywhere there: every compact `K ⊆ B(x₀, 2 r)` lies in an open set `V` carrying some
-`v ∈ W^{2,n}(V)` with value `u` almost everywhere on `V`, and `∑ᵢⱼ aⁱʲ ∂ᵢ∂ⱼv = f` almost
-everywhere on `V ∩ B(x₀, 2 r)`. Then the precise representative `ū` of `u` is `α`-Hölder on
-`B(x₀, r)` with constant `C r^(-α) (M + r ‖f‖_{Lⁿ(B(x₀, 2 r))} / λ)`.
+(Gilbarg–Trudinger, Corollary 9.24). For every `κ` there are `0 < α ≤ 1` and `C > 0`, depending only
+on the dimension `n ≥ 1`, on `κ` and on the additive Haar measure `μ`, with the following property.
+Let `a` be uniformly elliptic on `B(x₀, 2 r)` with constants `λ ≤ Λ ≤ κ λ`, and let
+`u ∈ W^{2,n}_loc(B(x₀, 2 r))` be a strong solution of `∑ᵢⱼ aⁱʲ ∂ᵢ∂ⱼu = f` in `B(x₀, 2 r)`, with
+`f ∈ Lⁿ(B(x₀, 2 r))` and `|u| ≤ M` almost everywhere there: every compact `K ⊆ B(x₀, 2 r)` lies in
+an open set `V` carrying some `v ∈ W^{2,n}(V)` with value `u` almost everywhere on `V`, and
+`∑ᵢⱼ aⁱʲ ∂ᵢ∂ⱼv = f` almost everywhere on `V ∩ B(x₀, 2 r)`. Then the precise representative `ū` of
+`u` is `α`-Hölder on `B(x₀, r)` with constant `C r^(-α) (M + r ‖f‖_{Lⁿ(B(x₀, 2 r))} / λ)`.
 
 The coefficients need no regularity, not even measurability, and need not be symmetric. -/
 theorem exists_holderOnWith_preciseRepresentative_of_sum_mul_iteratedGradient_eq_of_wkpLoc
@@ -1120,34 +1131,34 @@ theorem exists_holderOnWith_preciseRepresentative_of_sum_mul_iteratedGradient_eq
         ⦃f u : EuclideanSpace ℝ ι → ℝ⦄,
         UniformlyEllipticOn (ball x₀ (2 * r)) a lam Lam → Lam ≤ κ * lam →
         (∀ K ⊆ ball x₀ (2 * r), IsCompact K → ∃ (V : Opens (EuclideanSpace ℝ ι))
-          (v : Wkp volume V (Fintype.card ι) 2), K ⊆ V ∧
-          (Wkp.value 2 v : EuclideanSpace ℝ ι → ℝ) =ᵐ[volume.restrict V] u ∧
-          ∀ᵐ x ∂volume.restrict ((V : Set (EuclideanSpace ℝ ι)) ∩ ball x₀ (2 * r)),
+          (v : Wkp mu V (Fintype.card ι) 2), K ⊆ V ∧
+          (Wkp.value 2 v : EuclideanSpace ℝ ι → ℝ) =ᵐ[mu.restrict V] u ∧
+          ∀ᵐ x ∂mu.restrict ((V : Set (EuclideanSpace ℝ ι)) ∩ ball x₀ (2 * r)),
             ∑ i, ∑ j, a x i j * Wkp.iteratedGradient 1 v x (EuclideanSpace.single j 1) i =
               f x) →
-        (∀ᵐ x ∂volume.restrict (ball x₀ (2 * r)), |u x| ≤ M) →
-        MemLp f (Fintype.card ι) (volume.restrict (ball x₀ (2 * r))) →
+        (∀ᵐ x ∂mu.restrict (ball x₀ (2 * r)), |u x| ≤ M) →
+        MemLp f (Fintype.card ι) (mu.restrict (ball x₀ (2 * r))) →
         HolderOnWith (C * r ^ (-(α : ℝ)) * (M + r * (eLpNorm f (Fintype.card ι)
-          (volume.restrict (ball x₀ (2 * r)))).toReal / lam)).toNNReal α
-          (preciseRepresentative volume u) (ball x₀ r) := by
+          (mu.restrict (ball x₀ (2 * r)))).toReal / lam)).toNNReal α
+          (preciseRepresentative mu u) (ball x₀ r) := by
   obtain ⟨α, C, hα0, hα1, hC, H⟩ :=
     exists_holderOnWith_preciseRepresentative_of_abs_sum_mul_iteratedGradient_le_of_wkpLoc
-      (ι := ι) κ
+      (mu := mu) κ
   refine ⟨α, C, hα0, hα1, hC, fun lam Lam r M x₀ a f u ha hLam hloc hM hf ↦ ?_⟩
   rw [← eLpNorm_norm f hf.aestronglyMeasurable]
   refine H ha hLam (fun K hK hKc ↦ ?_) hM hf.norm
   obtain ⟨V, v, hKV, hvu, hv⟩ := hloc K hK hKc
   exact ⟨V, v, hKV, hvu, hv.mono fun x hx ↦ hx ▸ (Real.norm_eq_abs _).ge⟩
 
-/-- **The Harnack inequality of Krylov and Safonov for local strong solutions**
-(Gilbarg–Trudinger, Corollary 9.25). For every `κ` there is `C > 0`, depending only on the
-dimension `n ≥ 1` and on `κ`, with the following property. Let `a` be uniformly elliptic on
+/-- **The Harnack inequality of Krylov and Safonov for local strong solutions** (Gilbarg–Trudinger,
+Corollary 9.25). For every `κ` there is `C > 0`, depending only on the dimension `n ≥ 1`, on `κ` and
+on the additive Haar measure `μ`, with the following property. Let `a` be uniformly elliptic on
 `B(x₀, 2 r)` with constants `λ ≤ Λ ≤ κ λ`, and let `u ∈ W^{2,n}_loc(B(x₀, 2 r))` be nonnegative
 almost everywhere in `B(x₀, 2 r)`, with `|∑ᵢⱼ aⁱʲ ∂ᵢ∂ⱼu| ≤ f` almost everywhere there for the weak
-Hessian, where `f ∈ Lⁿ(B(x₀, 2 r))`: every compact `K ⊆ B(x₀, 2 r)` lies in an open set `V`
-carrying some `v ∈ W^{2,n}(V)` with value `u` almost everywhere on `V`, and
-`|∑ᵢⱼ aⁱʲ ∂ᵢ∂ⱼv| ≤ f` almost everywhere on `V ∩ B(x₀, 2 r)`. Then the precise representative `ū`
-of `u` satisfies, for all `x, y ∈ B(x₀, r)`,
+Hessian, where `f ∈ Lⁿ(B(x₀, 2 r))`: every compact `K ⊆ B(x₀, 2 r)` lies in an open set `V` carrying
+some `v ∈ W^{2,n}(V)` with value `u` almost everywhere on `V`, and `|∑ᵢⱼ aⁱʲ ∂ᵢ∂ⱼv| ≤ f` almost
+everywhere on `V ∩ B(x₀, 2 r)`. Then the precise representative `ū` of `u` satisfies, for all
+`x, y ∈ B(x₀, r)`,
 
 `ū(x) ≤ C (ū(y) + r ‖f‖_{Lⁿ(B(x₀, 2 r))} / λ)`.
 
@@ -1159,18 +1170,18 @@ theorem exists_preciseRepresentative_le_mul_add_of_abs_sum_mul_iteratedGradient_
         ⦃f u : EuclideanSpace ℝ ι → ℝ⦄,
         UniformlyEllipticOn (ball x₀ (2 * r)) a lam Lam → Lam ≤ κ * lam →
         (∀ K ⊆ ball x₀ (2 * r), IsCompact K → ∃ (V : Opens (EuclideanSpace ℝ ι))
-          (v : Wkp volume V (Fintype.card ι) 2), K ⊆ V ∧
-          (Wkp.value 2 v : EuclideanSpace ℝ ι → ℝ) =ᵐ[volume.restrict V] u ∧
-          ∀ᵐ x ∂volume.restrict ((V : Set (EuclideanSpace ℝ ι)) ∩ ball x₀ (2 * r)),
+          (v : Wkp mu V (Fintype.card ι) 2), K ⊆ V ∧
+          (Wkp.value 2 v : EuclideanSpace ℝ ι → ℝ) =ᵐ[mu.restrict V] u ∧
+          ∀ᵐ x ∂mu.restrict ((V : Set (EuclideanSpace ℝ ι)) ∩ ball x₀ (2 * r)),
             |∑ i, ∑ j, a x i j * Wkp.iteratedGradient 1 v x (EuclideanSpace.single j 1) i| ≤
               f x) →
-        (∀ᵐ x ∂volume.restrict (ball x₀ (2 * r)), 0 ≤ u x) →
-        MemLp f (Fintype.card ι) (volume.restrict (ball x₀ (2 * r))) →
-        ∀ x ∈ ball x₀ r, ∀ y ∈ ball x₀ r, preciseRepresentative volume u x ≤
-          C * (preciseRepresentative volume u y + r *
-            (eLpNorm f (Fintype.card ι) (volume.restrict (ball x₀ (2 * r)))).toReal / lam) := by
+        (∀ᵐ x ∂mu.restrict (ball x₀ (2 * r)), 0 ≤ u x) →
+        MemLp f (Fintype.card ι) (mu.restrict (ball x₀ (2 * r))) →
+        ∀ x ∈ ball x₀ r, ∀ y ∈ ball x₀ r, preciseRepresentative mu u x ≤
+          C * (preciseRepresentative mu u y + r *
+            (eLpNorm f (Fintype.card ι) (mu.restrict (ball x₀ (2 * r)))).toReal / lam) := by
   obtain ⟨C, hC, H⟩ :=
-    exists_preciseRepresentative_le_mul_add_of_abs_sum_mul_iteratedGradient_le (ι := ι) κ
+    exists_preciseRepresentative_le_mul_add_of_abs_sum_mul_iteratedGradient_le (mu := mu) κ
   refine ⟨C, hC, fun lam Lam r x₀ a f u ha hLam hloc hnonneg hf x hx y hy ↦ ?_⟩
   have hlam : 0 < lam := ha.pos
   -- Both points lie in a ball `B(x₀, s)` with `s < r`, where the estimate above applies.
@@ -1185,22 +1196,22 @@ theorem exists_preciseRepresentative_le_mul_add_of_abs_sum_mul_iteratedGradient_
         rwa [hz])
     hv (hf.mono_measure (Measure.restrict_mono hBB le_rfl)) x hxs y hys
   rw [hū (hsub hxs), hū (hsub hys)] at h
-  have hF : (eLpNorm f (Fintype.card ι) (volume.restrict (ball x₀ (2 * s)))).toReal ≤
-      (eLpNorm f (Fintype.card ι) (volume.restrict (ball x₀ (2 * r)))).toReal :=
+  have hF : (eLpNorm f (Fintype.card ι) (mu.restrict (ball x₀ (2 * s)))).toReal ≤
+      (eLpNorm f (Fintype.card ι) (mu.restrict (ball x₀ (2 * r)))).toReal :=
     ENNReal.toReal_mono hf.eLpNorm_ne_top
       (eLpNorm_mono_measure f (Measure.restrict_mono hBB le_rfl))
   refine h.trans (mul_le_mul_of_nonneg_left ((add_le_add_iff_left _).2 ?_) hC.le)
   exact div_le_div_of_nonneg_right
     (mul_le_mul hsr.le hF ENNReal.toReal_nonneg (by linarith)) hlam.le
 
-/-- **The Harnack inequality of Krylov and Safonov for local strong solutions**
-(Gilbarg–Trudinger, Corollary 9.25). For every `κ` there is `C > 0`, depending only on the
-dimension `n ≥ 1` and on `κ`, with the following property. Let `a` be uniformly elliptic on
+/-- **The Harnack inequality of Krylov and Safonov for local strong solutions** (Gilbarg–Trudinger,
+Corollary 9.25). For every `κ` there is `C > 0`, depending only on the dimension `n ≥ 1`, on `κ` and
+on the additive Haar measure `μ`, with the following property. Let `a` be uniformly elliptic on
 `B(x₀, 2 r)` with constants `λ ≤ Λ ≤ κ λ`, and let `u ∈ W^{2,n}_loc(B(x₀, 2 r))` be a strong
 solution of `∑ᵢⱼ aⁱʲ ∂ᵢ∂ⱼu = f` in `B(x₀, 2 r)`, nonnegative almost everywhere there, where
 `f ∈ Lⁿ(B(x₀, 2 r))`: every compact `K ⊆ B(x₀, 2 r)` lies in an open set `V` carrying some
-`v ∈ W^{2,n}(V)` with value `u` almost everywhere on `V`, and `∑ᵢⱼ aⁱʲ ∂ᵢ∂ⱼv = f` almost
-everywhere on `V ∩ B(x₀, 2 r)`. Then the precise representative `ū` of `u` satisfies, for all
+`v ∈ W^{2,n}(V)` with value `u` almost everywhere on `V`, and `∑ᵢⱼ aⁱʲ ∂ᵢ∂ⱼv = f` almost everywhere
+on `V ∩ B(x₀, 2 r)`. Then the precise representative `ū` of `u` satisfies, for all
 `x, y ∈ B(x₀, r)`,
 
 `ū(x) ≤ C (ū(y) + r ‖f‖_{Lⁿ(B(x₀, 2 r))} / λ)`.
@@ -1213,19 +1224,19 @@ theorem exists_preciseRepresentative_le_mul_add_of_sum_mul_iteratedGradient_eq_o
         ⦃f u : EuclideanSpace ℝ ι → ℝ⦄,
         UniformlyEllipticOn (ball x₀ (2 * r)) a lam Lam → Lam ≤ κ * lam →
         (∀ K ⊆ ball x₀ (2 * r), IsCompact K → ∃ (V : Opens (EuclideanSpace ℝ ι))
-          (v : Wkp volume V (Fintype.card ι) 2), K ⊆ V ∧
-          (Wkp.value 2 v : EuclideanSpace ℝ ι → ℝ) =ᵐ[volume.restrict V] u ∧
-          ∀ᵐ x ∂volume.restrict ((V : Set (EuclideanSpace ℝ ι)) ∩ ball x₀ (2 * r)),
+          (v : Wkp mu V (Fintype.card ι) 2), K ⊆ V ∧
+          (Wkp.value 2 v : EuclideanSpace ℝ ι → ℝ) =ᵐ[mu.restrict V] u ∧
+          ∀ᵐ x ∂mu.restrict ((V : Set (EuclideanSpace ℝ ι)) ∩ ball x₀ (2 * r)),
             ∑ i, ∑ j, a x i j * Wkp.iteratedGradient 1 v x (EuclideanSpace.single j 1) i =
               f x) →
-        (∀ᵐ x ∂volume.restrict (ball x₀ (2 * r)), 0 ≤ u x) →
-        MemLp f (Fintype.card ι) (volume.restrict (ball x₀ (2 * r))) →
-        ∀ x ∈ ball x₀ r, ∀ y ∈ ball x₀ r, preciseRepresentative volume u x ≤
-          C * (preciseRepresentative volume u y + r *
-            (eLpNorm f (Fintype.card ι) (volume.restrict (ball x₀ (2 * r)))).toReal / lam) := by
+        (∀ᵐ x ∂mu.restrict (ball x₀ (2 * r)), 0 ≤ u x) →
+        MemLp f (Fintype.card ι) (mu.restrict (ball x₀ (2 * r))) →
+        ∀ x ∈ ball x₀ r, ∀ y ∈ ball x₀ r, preciseRepresentative mu u x ≤
+          C * (preciseRepresentative mu u y + r *
+            (eLpNorm f (Fintype.card ι) (mu.restrict (ball x₀ (2 * r)))).toReal / lam) := by
   obtain ⟨C, hC, H⟩ :=
     exists_preciseRepresentative_le_mul_add_of_abs_sum_mul_iteratedGradient_le_of_wkpLoc
-      (ι := ι) κ
+      (mu := mu) κ
   refine ⟨C, hC, fun lam Lam r x₀ a f u ha hLam hloc hnonneg hf ↦ ?_⟩
   rw [← eLpNorm_norm f hf.aestronglyMeasurable]
   refine H ha hLam (fun K hK hKc ↦ ?_) hnonneg hf.norm

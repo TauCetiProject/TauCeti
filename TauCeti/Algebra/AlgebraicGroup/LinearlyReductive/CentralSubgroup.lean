@@ -9,6 +9,8 @@ public import TauCeti.Algebra.AlgebraicGroup.Center.Basic
 public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Reductive.Basic
 public import TauCeti.Algebra.AlgebraicGroup.LinearlyReductive
+public import TauCeti.Algebra.Bialgebra.GroupLike.Map
+import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Central
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Central.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.Reductive.CompleteReducibility
 import TauCeti.Algebra.Coalgebra.Comodule.LinearlyReductive.Cocentral
@@ -44,6 +46,10 @@ when it is a torus, and this file says nothing about the center there.
   linearly reductive affine group is of multiplicative type.
 * `TauCeti.linearlyReductiveCommHopfAlgProperty.multiplicativeType_of_isCocomm`: a commutative
   linearly reductive affine group is of multiplicative type.
+* `TauCeti.linearlyReductiveCommHopfAlgProperty.span_groupLike_quotient_centerDefiningIdeal_eq_top`:
+  over an algebraically closed field the center is diagonalizable.
+* `exists_mapGroupLike_mkQuotient_centerDefiningIdeal_eq_pow`, in the same namespace: over an
+  algebraically closed field a positive power of every character of the center extends to the group.
 * `TauCeti.reductiveCommHopfAlgProperty.multiplicativeType_center`: the center of a reductive
   group over a field of characteristic zero is of multiplicative type.
 
@@ -116,6 +122,33 @@ theorem multiplicativeType_of_isCocomm [_root_.Coalgebra.IsCocomm k H]
   (multiplicativeTypeCommHopfAlgProperty k).prop_of_iso
     (FiniteTypeCommHopfAlgCat.quotientBotIso H)
     (hH.multiplicativeType_quotient (HopfIdeal.isCentral_bot_iff_isCocomm.mpr inferInstance))
+
+section IsAlgClosed
+
+variable [IsAlgClosed k] {G : _root_.CommHopfAlgCat.{v} k}
+
+/-- **The center of a linearly reductive affine group over an algebraically closed field is
+diagonalizable**: its coordinate algebra is spanned by its characters. -/
+theorem span_groupLike_quotient_centerDefiningIdeal_eq_top
+    (hG : linearlyReductiveCommHopfAlgProperty k G) :
+    Submodule.span k (Set.range (GroupLike.val (R := k)
+      (A := CommHopfAlgCat.quotient G (CommHopfAlgCat.centerDefiningIdeal G)))) = ⊤ :=
+  Subcoalgebra.groupLikeSetSpan_eq_top_iff_span_eq_top.1
+    ((CommHopfAlgCat.isCentral_centerDefiningIdeal G).groupLikeSetSpan_quotient_eq_top hG)
+
+/-- **A positive power of every character of the center of a linearly reductive affine group
+extends to the group**, over an algebraically closed field. -/
+theorem exists_mapGroupLike_mkQuotient_centerDefiningIdeal_eq_pow
+    (hG : linearlyReductiveCommHopfAlgProperty k G) (ψ : GroupLike k
+      (CommHopfAlgCat.quotient G (CommHopfAlgCat.centerDefiningIdeal G))) :
+    ∃ n, 0 < n ∧ ∃ χ : GroupLike k G, (CommHopfAlgCat.mkQuotient G
+      (CommHopfAlgCat.centerDefiningIdeal G)).hom.mapGroupLike χ = ψ ^ n :=
+  BialgHom.exists_mapGroupLike_eq_pow (CommHopfAlgCat.mkQuotient_surjective G _)
+    (by simpa only [CommHopfAlgCat.hom_mkQuotient, HopfIdeal.kerOfSurjective_mkBialgHom] using
+      CommHopfAlgCat.isCentral_centerDefiningIdeal G)
+    hG.span_groupLike_quotient_centerDefiningIdeal_eq_top ψ
+
+end IsAlgClosed
 
 end linearlyReductiveCommHopfAlgProperty
 

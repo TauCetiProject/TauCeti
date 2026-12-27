@@ -13,7 +13,7 @@ public import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Cofiltered
 # Existence of cofiltered limits of schemes with affine transition maps
 
 A cofiltered diagram `D : I ⥤ Scheme` with affine transition maps has a limit (Stacks,
-Lemma 32.2.1 (01YW)). A diagram of affine schemes has a limit, the spectrum of the colimit of the
+Lemma 32.2.2 (01YX)). A diagram of affine schemes has a limit, the spectrum of the colimit of the
 rings of global sections, because Mathlib's `AffineScheme` has limits and the inclusion
 `AffineScheme.forgetToScheme` preserves them. In general, fix a member `Dᵢ` and a locally
 directed open cover of `Dᵢ` by affine schemes `Uᵤ`, such as the cover by all affine opens. The
@@ -284,7 +284,7 @@ end AffineTransitionLimit
 
 /-- A cofiltered diagram of schemes with affine transition maps has a limit. It is glued from the
 affine limits `lim_j Dⱼ ×_{Dᵢ} U` over the affine opens `U` of any member `Dᵢ`. Stacks,
-Lemma 32.2.1 (01YW). -/
+Lemma 32.2.2 (01YX). -/
 instance hasLimit_of_isAffineHom [IsCofiltered I] : HasLimit D :=
   let i : I := IsCofiltered.nonempty.some
   have (U : (D.obj i).directedAffineCover.I₀) : IsAffine ((D.obj i).directedAffineCover.X U) :=

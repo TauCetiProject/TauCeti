@@ -25,6 +25,8 @@ same way the Wronskians of `V(a, z)` with `U(a, −z)`, `V(a, −z)` and `U(−a
 * `TauCeti.parabolicCylinderU_mul_deriv_parabolicCylinderV_sub`:
   `𝒲{U(a, z), V(a, z)} = √(2/π)` (DLMF 12.2.10); in particular `U(a, ·)` and `V(a, ·)` are
   linearly independent for every `a`.
+* `TauCeti.eq_parabolicCylinderU_add_parabolicCylinderV_of_wronskian`: every entire solution of
+  Weber's equation is a combination of `U(a, ·)` and `V(a, ·)`, with Wronskians as coefficients.
 * `TauCeti.parabolicCylinderU_mul_deriv_parabolicCylinderU_neg_sub`:
   `𝒲{U(a, z), U(a, −z)} = √(2π)/Γ(½ + a)` (DLMF 12.2.11); at the poles of `Γ(½ + a)` both sides
   are `0`.
@@ -123,6 +125,24 @@ theorem parabolicCylinderU_mul_deriv_parabolicCylinderV_sub (a z : ℂ) :
   linear_combination (π * ((B⁻¹ * A⁻¹) ^ 2 + (C⁻¹ * D⁻¹) ^ 2)) * hπ +
     (B⁻¹ * A⁻¹ * π + cos (π * (a / 2 + 1 / 4))) * q₁ +
     (C⁻¹ * D⁻¹ * π + sin (π * (a / 2 + 1 / 4))) * q₂ + sin_sq_add_cos_sq (π * (a / 2 + 1 / 4))
+
+/-- **`U` and `V` are a fundamental pair**: an entire solution `f` of Weber's equation
+(DLMF 12.2.2) with parameter `a` is the combination of `U(a, ·)` and `V(a, ·)` with coefficients
+`𝒲{f, V}(w)/√(2/π)` and `𝒲{U, f}(w)/√(2/π)`, with the Wronskians `𝒲{f, g} = f g′ − f′ g` taken at
+any one point `w`. -/
+theorem eq_parabolicCylinderU_add_parabolicCylinderV_of_wronskian {a : ℂ} {f : ℂ → ℂ}
+    (hf : Differentiable ℂ f) (hode : ∀ z, deriv^[2] f z = (z ^ 2 / 4 + a) * f z) (w z : ℂ) :
+    f z = (f w * deriv (parabolicCylinderV a) w - deriv f w * parabolicCylinderV a w) /
+          Real.sqrt (2 / π) * parabolicCylinderU a z +
+        (parabolicCylinderU a w * deriv f w - deriv (parabolicCylinderU a) w * f w) /
+          Real.sqrt (2 / π) * parabolicCylinderV a z := by
+  have h : (Real.sqrt (2 / π) : ℂ) ≠ 0 := ofReal_ne_zero.2 (by positivity)
+  have hW := wronskian_mul_eq_add_of_weber_ode hf (differentiable_parabolicCylinderU a)
+    (differentiable_parabolicCylinderV a) hode (deriv_deriv_parabolicCylinderU a)
+    (deriv_deriv_parabolicCylinderV a) w z
+  rw [parabolicCylinderU_mul_deriv_parabolicCylinderV_sub] at hW
+  field_simp
+  linear_combination hW
 
 /-- **DLMF 12.2.11**: the Wronskian of `U(a, z)` and `U(a, −z)` is
 `𝒲{U(a, z), U(a, −z)} = √(2π)/Γ(½ + a)`, for all complex `a` and `z`; at the poles of

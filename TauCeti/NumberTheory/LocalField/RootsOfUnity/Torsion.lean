@@ -32,6 +32,10 @@ a principal unit.
 
 * `TauCeti.mem_pPowerRootsOfUnity_of_mem_unitFiltration_one`: a principal unit of finite order
   is a root of unity of `p`-power order.
+* `TauCeti.isOfFinOrder_iff_mem_pPowerRootsOfUnity`: a principal unit has finite order exactly
+  when it is a root of unity of `p`-power order.
+* `TauCeti.mem_torsion_unitFiltration_one_iff`: the torsion subgroup of `U(K,1)` is
+  `μ_{p^∞}(K)`.
 * `TauCeti.rootsOfUnity_le_rootsOfUnity_natCard_residueField_sub_one`: `μ_m(K) ≤ μ_{q-1}(K)` for
   `m` prime to `p`.
 * `TauCeti.dvd_natCard_residueField_sub_one`: if `K` contains the `m`-th roots of unity for an `m`
@@ -42,6 +46,7 @@ a principal unit.
   prime-to-`p` part and its `p`-part, which intersect trivially
   (`TauCeti.disjoint_rootsOfUnity_natCard_residueField_sub_one_pPowerRootsOfUnity`).
 * `TauCeti.torsionUnitsEquivProd`: the isomorphism `μ(K) ≃* μ_{q-1}(K) × μ_{p^∞}(K)`.
+* `TauCeti.finite_pPowerRootsOfUnity_ringChar`: `μ_{p^∞}(K)` is finite, in every characteristic.
 * `TauCeti.finite_torsion_units` and `TauCeti.natCard_torsion_units`: `μ(K)` is finite, of order
   `(q - 1) · #μ_{p^∞}(K)`.
 * `TauCeti.torsion_units_eq_rootsOfUnity_of_natCast_eq_zero`: in equal characteristic,
@@ -84,6 +89,25 @@ theorem mem_pPowerRootsOfUnity_of_mem_unitFiltration_one {x : Kˣ}
   exact Subgroup.disjoint_def.mp
     (disjoint_rootsOfUnity_unitFiltration_one_of_isUnit (isUnit_natCast_iff_not_dvd.2 hm))
     hroot (pow_mem hx _)
+
+variable {K} in
+/-- A principal unit has finite order exactly when it is a root of unity of `p`-power order, `p`
+being the residue characteristic. -/
+theorem isOfFinOrder_iff_mem_pPowerRootsOfUnity (p : ℕ) [CharP 𝓀[K] p] {u : Kˣ}
+    (hu : u ∈ unitFiltration K 1) : IsOfFinOrder u ↔ u ∈ pPowerRootsOfUnity p K := by
+  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
+  · simpa [ringChar.eq 𝓀[K] p] using mem_pPowerRootsOfUnity_of_mem_unitFiltration_one hu h
+  · obtain ⟨k, hk⟩ := (mem_pPowerRootsOfUnity_iff p K u).1 h
+    exact isOfFinOrder_iff_pow_eq_one.2
+      ⟨p ^ k, pow_pos (CharP.char_is_prime 𝓀[K] p).pos k, hk⟩
+
+variable {K} in
+/-- The torsion subgroup of the principal units is the group of `p`-power roots of unity, `p`
+being the residue characteristic. -/
+theorem mem_torsion_unitFiltration_one_iff (p : ℕ) [CharP 𝓀[K] p] (u : unitFiltration K 1) :
+    u ∈ CommGroup.torsion (unitFiltration K 1) ↔ (u : Kˣ) ∈ pPowerRootsOfUnity p K := by
+  rw [CommGroup.mem_torsion, ← Submonoid.isOfFinOrder_coe]
+  exact isOfFinOrder_iff_mem_pPowerRootsOfUnity p u.property
 
 variable {K} in
 /-- The roots of unity of order prime to the residue characteristic are Teichmüller
@@ -200,19 +224,20 @@ theorem coe_torsionUnitsEquivProd_symm_apply
     ((torsionUnitsEquivProd K).symm y : Kˣ) = y.1 * y.2 :=
   (rfl)
 
+/-- A nonarchimedean local field has only finitely many roots of unity of `p`-power order, for `p`
+the residue characteristic. -/
+instance finite_pPowerRootsOfUnity_ringChar : Finite (pPowerRootsOfUnity (ringChar 𝓀[K]) K) := by
+  have hp := CharP.prime_ringChar 𝓀[K]
+  by_cases hpK : ((ringChar 𝓀[K] : ℕ) : K) = 0
+  · rw [pPowerRootsOfUnity_eq_bot_of_natCast_eq_zero hp hpK]
+    infer_instance
+  · have : Fact (ringChar 𝓀[K]).Prime := ⟨hp⟩
+    exact finite_pPowerRootsOfUnity hpK
+
 /-- A nonarchimedean local field has only finitely many roots of unity. -/
 instance finite_torsion_units : Finite (CommGroup.torsion Kˣ) := by
   have : Finite (rootsOfUnity (Nat.card 𝓀[K] - 1) K) :=
     .of_equiv _ (rootsOfUnityAlgebraMulEquivUnitsResidueField 𝒪[K] K).symm.toEquiv
-  have : Finite (pPowerRootsOfUnity (ringChar 𝓀[K]) K) := by
-    have hp := CharP.prime_ringChar 𝓀[K]
-    by_cases hpK : ((ringChar 𝓀[K] : ℕ) : K) = 0
-    · have : CharP K (ringChar 𝓀[K]) := (CharP.charP_iff_prime_eq_zero hp).2 hpK
-      have : ExpChar K (ringChar 𝓀[K]) := .prime hp
-      rw [pPowerRootsOfUnity_eq_bot]
-      infer_instance
-    · have : Fact (ringChar 𝓀[K]).Prime := ⟨hp⟩
-      exact finite_pPowerRootsOfUnity hpK
   exact .of_equiv _ (torsionUnitsEquivProd K).symm.toEquiv
 
 /-- **The order of `μ(K)`.** A nonarchimedean local field has `(q - 1) · #μ_{p^∞}(K)` roots of
@@ -229,9 +254,7 @@ variable {K} in
 theorem torsion_units_eq_rootsOfUnity_of_natCast_eq_zero
     (hpK : ((ringChar 𝓀[K] : ℕ) : K) = 0) :
     CommGroup.torsion Kˣ = rootsOfUnity (Nat.card 𝓀[K] - 1) K := by
-  have hp := CharP.prime_ringChar 𝓀[K]
-  have : CharP K (ringChar 𝓀[K]) := (CharP.charP_iff_prime_eq_zero hp).2 hpK
-  have : ExpChar K (ringChar 𝓀[K]) := .prime hp
-  rw [torsion_units_eq_rootsOfUnity_sup_pPowerRootsOfUnity, pPowerRootsOfUnity_eq_bot, sup_bot_eq]
+  rw [torsion_units_eq_rootsOfUnity_sup_pPowerRootsOfUnity,
+    pPowerRootsOfUnity_eq_bot_of_natCast_eq_zero (CharP.prime_ringChar 𝓀[K]) hpK, sup_bot_eq]
 
 end TauCeti

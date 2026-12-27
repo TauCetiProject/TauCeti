@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Ring.Associator
+public import Mathlib.Algebra.Ring.Equiv
 public import Mathlib.CategoryTheory.Monoidal.Braided.Basic
 public import Mathlib.CategoryTheory.Monoidal.Preadditive
 public import TauCeti.CategoryTheory.GrothendieckGroup.Split
@@ -47,6 +48,8 @@ which is a separate matter and is not proved here; nothing below assumes semisim
 * `TauCeti.SplitK0.liftRingHom`: the ring homomorphism induced by a multiplicative, unit-preserving
   biproduct-additive invariant.
 * `TauCeti.SplitK0.mapRingHomOfIso`: the ring homomorphism induced by an additive functor that
+  preserves the tensor unit and tensor products up to unspecified isomorphism.
+* `TauCeti.SplitK0.mapRingEquivOfIso`: the ring isomorphism induced by an equivalence whose functor
   preserves the tensor unit and tensor products up to unspecified isomorphism.
 * `TauCeti.SplitK0.mapRingHom`: the ring homomorphism induced by a monoidal additive functor.
 
@@ -303,6 +306,53 @@ lemma mapRingHomOfIso_of (X : C) :
   rw [← AddMonoidHom.coe_ofClass, mapRingHomOfIso_toAddMonoidHom, map_of]
 
 end OfIso
+
+section EquivOfIso
+
+variable (e : C ≌ D) (hone : Nonempty (e.functor.obj (𝟙_ C) ≅ 𝟙_ D))
+  (hmul : ∀ X Y : C, Nonempty (e.functor.obj (X ⊗ Y) ≅ e.functor.obj X ⊗ e.functor.obj Y))
+
+-- `hone` and `hmul` enter only the proof of multiplicativity, so they are included explicitly.
+include hone hmul in
+/-- The ring isomorphism of split Grothendieck groups induced by an equivalence of categories whose
+functor preserves the tensor unit and tensor products up to isomorphism: the equivalence invariance
+`TauCeti.SplitK0.mapEquiv`, which is multiplicative because it agrees with
+`TauCeti.SplitK0.mapRingHomOfIso`. -/
+noncomputable def mapRingEquivOfIso : SplitK0 C ≃+* SplitK0 D :=
+  { mapEquiv e with
+    map_mul' x y := by
+      -- An equivalence preserves binary products, so its functor is additive.
+      have : e.functor.Additive := Functor.additive_of_preserves_binary_products _
+      -- As an additive map, `mapEquiv e` is the functorial map, which underlies the ring
+      -- homomorphism `mapRingHomOfIso`.
+      have h : ∀ z, mapEquiv e z = mapRingHomOfIso e.functor hone hmul z := fun z ↦
+        DFunLike.congr_fun
+          ((mapEquiv_toAddMonoidHom e).trans (mapRingHomOfIso_toAddMonoidHom _ hone hmul).symm) z
+      simp only [AddEquiv.toEquiv_eq_coe, Equiv.toFun_as_coe, EquivLike.coe_coe]
+      rw [h, h, h, map_mul] }
+
+/-- The additive equivalence underlying `TauCeti.SplitK0.mapRingEquivOfIso` is the equivalence
+invariance `TauCeti.SplitK0.mapEquiv`. -/
+@[simp]
+lemma mapRingEquivOfIso_toAddEquiv :
+    ((mapRingEquivOfIso e hone hmul : SplitK0 C ≃+* SplitK0 D) : SplitK0 C ≃+ SplitK0 D) =
+      mapEquiv e :=
+  (rfl)
+
+/-- The induced ring isomorphism takes the class of an object to the class of its image. -/
+@[simp]
+lemma mapRingEquivOfIso_of (X : C) :
+    mapRingEquivOfIso e hone hmul (of X) = of (e.functor.obj X) :=
+  mapEquiv_of e X
+
+/-- The inverse of the induced ring isomorphism takes the class of an object to the class of its
+image under the inverse equivalence. -/
+@[simp]
+lemma mapRingEquivOfIso_symm_of (Y : D) :
+    (mapRingEquivOfIso e hone hmul).symm (of Y) = of (e.inverse.obj Y) :=
+  mapEquiv_symm_of e Y
+
+end EquivOfIso
 
 /-- The ring homomorphism of split Grothendieck groups induced by a monoidal additive functor:
 the functorial additive map `TauCeti.SplitK0.map`, which the comparison isomorphisms of `F` make

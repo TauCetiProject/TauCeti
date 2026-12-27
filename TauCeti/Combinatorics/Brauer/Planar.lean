@@ -66,6 +66,8 @@ since a strand starting strictly between them crosses the cap.
   strands.
 * `TauCeti.BrauerDiagram.IsPlanar.composeDiagram`: the composite of two planar Brauer diagrams is
   planar.
+* `TauCeti.TLDiagram.toBrauerDiagram_eq_rowMatching`: the Brauer diagram of a diagram `k → k` is its
+  matching read row by row.
 * `TauCeti.TLDiagram.toBrauerDiagram_id`, `TauCeti.TLDiagram.toBrauerDiagram_verticalReflect`,
   `TauCeti.TLDiagram.toBrauerDiagram_reflect`: the comparison carries the identity and the two
   reflections to their Brauer counterparts.
@@ -165,15 +167,6 @@ theorem card_isPlanar (k : ℕ) : Fintype.card {D : BrauerDiagram k // D.IsPlana
   rw [← Fintype.card_congr (PlanarMatching.brauerDiagramEquiv k), ← Nat.card_eq_fintype_card]
   exact PerfectMatching.card_isNoncrossingMatching_eq_catalan (by simp [two_mul])
 
-/-- Two Brauer diagrams are equal when they join the same positions of the counterclockwise
-numbering. -/
-private theorem ext_finSumFinRevEquiv {D D' : BrauerDiagram k}
-    (h : ∀ y, finSumFinRevEquiv k k (k + k) rfl (D.val y) =
-      finSumFinRevEquiv k k (k + k) rfl (D'.val y)) : D = D' :=
-  by
-    ext y
-    exact (finSumFinRevEquiv k k (k + k) rfl).injective (h y)
-
 end BrauerDiagram
 
 /-! ### The Brauer diagram of a Temperley–Lieb diagram -/
@@ -190,14 +183,18 @@ are forgotten. -/
 def toBrauerDiagram (x : TLDiagram n n) : BrauerDiagram n :=
   PlanarMatching.brauerDiagramEquiv n x.matching
 
+/-- The Brauer diagram of a diagram `n → n` is its matching read row by row, the case `m = n` of
+`TauCeti.TLDiagram.rowMatching`. -/
+theorem toBrauerDiagram_eq_rowMatching (x : TLDiagram n n) : x.toBrauerDiagram = x.rowMatching := by
+  rw [toBrauerDiagram, PlanarMatching.coe_brauerDiagramEquiv_apply, rowMatching_def]
+
 /-- The Brauer diagram of `x` joins two boundary points exactly when `x` joins their positions
 in the counterclockwise numbering. -/
 @[simp]
 theorem finSumFinRevEquiv_toBrauerDiagram_val (x : TLDiagram n n) (y : Fin n ⊕ Fin n) :
     finSumFinRevEquiv n n (n + n) rfl (x.toBrauerDiagram.val y) =
       x.matching.val.val (finSumFinRevEquiv n n (n + n) rfl y) := by
-  rw [toBrauerDiagram, PlanarMatching.coe_brauerDiagramEquiv_apply,
-    PerfectMatching.congr_val_apply, Equiv.symm_symm, Equiv.apply_symm_apply]
+  rw [toBrauerDiagram_eq_rowMatching, finSumFinRevEquiv_rowMatching_val]
 
 /-- The Brauer diagram of a Temperley–Lieb diagram is planar. -/
 @[simp]
@@ -209,7 +206,7 @@ same Brauer diagram exactly when they have the same matching. -/
 @[simp]
 theorem toBrauerDiagram_eq_toBrauerDiagram_iff {x y : TLDiagram n n} :
     x.toBrauerDiagram = y.toBrauerDiagram ↔ x.matching = y.matching := by
-  rw [toBrauerDiagram, toBrauerDiagram, ← Subtype.ext_iff, Equiv.apply_eq_iff_eq]
+  simp only [toBrauerDiagram_eq_rowMatching, rowMatching_eq_rowMatching_iff]
 
 /-- **The image of the comparison is the planar Brauer diagrams**. -/
 theorem exists_toBrauerDiagram_eq_iff {D : BrauerDiagram n} :
@@ -220,19 +217,15 @@ theorem exists_toBrauerDiagram_eq_iff {D : BrauerDiagram n} :
 /-- The identity diagram has the identity permutation diagram as its Brauer diagram. -/
 @[simp]
 theorem toBrauerDiagram_id (n : ℕ) : (id n).toBrauerDiagram = permToBrauer 1 := by
-  refine ext_finSumFinRevEquiv fun y => ?_
-  rw [finSumFinRevEquiv_toBrauerDiagram_val, id_matching_val, Fin.revPerm_apply,
-    ← finSumFinRevEquiv_swap]
-  rcases y with i | j <;> simp [Equiv.Perm.one_def]
+  ext y
+  rw [toBrauerDiagram_eq_rowMatching, id_rowMatching_val, permToBrauer_one_val_apply]
 
 /-- **Vertical reflection is the reflection `TauCeti.BrauerDiagram.flip`** of Brauer diagrams. -/
 @[simp]
 theorem toBrauerDiagram_verticalReflect (x : TLDiagram n n) :
     (verticalReflect n n x).toBrauerDiagram = x.toBrauerDiagram.flip := by
-  refine ext_finSumFinRevEquiv fun y => ?_
-  rw [finSumFinRevEquiv_toBrauerDiagram_val, flip_val, finSumFinRevEquiv_swap,
-    finSumFinRevEquiv_toBrauerDiagram_val, finSumFinRevEquiv_swap]
-  simp
+  ext y
+  simp only [toBrauerDiagram_eq_rowMatching, verticalReflect_rowMatching_val, flip_val]
 
 /-- **Horizontal reflection relabels both rows by `Fin.rev`**: the mirror image of a diagram in
 the vertical axis of the rectangle. -/
@@ -240,14 +233,7 @@ the vertical axis of the rectangle. -/
 theorem toBrauerDiagram_reflect (x : TLDiagram n n) :
     (reflect n n x).toBrauerDiagram = x.toBrauerDiagram.relabel Fin.revPerm Fin.revPerm := by
   have hrev : ⇑(Fin.revPerm : Perm (Fin n)) = Fin.rev := funext Fin.revPerm_apply
-  refine ext_finSumFinRevEquiv fun y => ?_
-  obtain ⟨y, rfl⟩ : ∃ y', Sum.map Fin.revPerm Fin.revPerm y' = y :=
-    ⟨Sum.map Fin.revPerm Fin.revPerm y, by rcases y with i | j <;> simp⟩
-  rw [relabel_val_map, hrev, finSumFinRevEquiv_toBrauerDiagram_val, finSumFinRevEquiv_map_rev,
-    finSumFinRevEquiv_map_rev, finSumFinRevEquiv_toBrauerDiagram_val]
-  simp only [matching_reflect, PlanarMatching.coe_rotate_pow_apply,
-    PlanarMatching.coe_reflect_apply, PerfectMatching.congr_trans]
-  exact PerfectMatching.congr_val_apply_apply _ _ _
+  ext (i | j) <;> simp [toBrauerDiagram_eq_rowMatching, hrev]
 
 end TLDiagram
 

@@ -470,8 +470,7 @@ isomorphism of the spaces of values of the conditions with `g' ∘ e₁ = ψ ∘
 signs of the canonical orientations of `B` relative to `g` and of `B'` relative to `g'` agree.
 The isomorphisms carry one canonical orientation to the other
 (`TauCeti.IsComplexLinearMap.map_detLineCongr_canonicalDetLineOrientation`), along which complex
-signs are natural (`Module.Ray.complexAugmentationSign_map_detLineCongr`), and `ψ` does not change
-them (`Module.Ray.complexAugmentationSign_restrictScalars_comp`). -/
+signs are natural (`Module.Ray.complexAugmentationSign_map_detLineCongr_of_equiv`). -/
 theorem IsComplexLinearMap.complexAugmentationSign_canonicalDetLineOrientation_congr
     (hA : IsComplexLinearMap J J' (A : E →ₗ[ℝ] F)) (hAF : A.IsFredholm)
     (hK : IsCompactOperator ⇑(B - A)) (hA' : IsComplexLinearMap J₁ J₁' (A' : E' →ₗ[ℝ] F'))
@@ -483,9 +482,7 @@ theorem IsComplexLinearMap.complexAugmentationSign_canonicalDetLineOrientation_c
     (hA'.canonicalDetLineOrientation hA'F hK').complexAugmentationSign g' =
       (hA.canonicalDetLineOrientation hAF hK).complexAugmentationSign g := by
   rw [← hA.map_detLineCongr_canonicalDetLineOrientation hAF hK hA' hA'F hK' e₁ e₂ he₁ he₂ hAe hBe,
-    ← Module.Ray.complexAugmentationSign_restrictScalars_comp ψ,
-    Module.Ray.complexAugmentationSign_map_detLineCongr _ _ _
-      (g := (ψ.toLinearMap.restrictScalars ℝ) ∘ₗ g) hg]
+    Module.Ray.complexAugmentationSign_map_detLineCongr_of_equiv _ _ _ ψ hg]
 
 /-- **Complex signs of canonical orientations multiply over direct sums.** Let `A` and `A'` be
 Fredholm operators intertwining almost complex structures, `B` and `B'` operators with `B - A`

@@ -76,6 +76,9 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 * `trajectorySign_eq_neg_of_notMem_orbit`: two different trajectories leaving a critical point of
   index `1` carry opposite signs, measured against the orientations of the empty basis at their
   ends.
+* `indexOneTrajectorySign_eq_augmentationSign_mul_trajectorySign`: the sign of a trajectory from a
+  critical point of index `1` to one `q` of index `0`, measured against the positive orientation at
+  `q`, is its sign for the orientation data times the augmentation sign of `q`.
 * `finsum_mem_indexOneTrajectorySign`: the signs of the trajectories from a critical point `p` of
   index `1` to one `q` of index `0`, measured against the orientation data at `p`
   (`indexOneTrajectorySign`), add up to the augmentation sign of `q` times the boundary
@@ -434,6 +437,18 @@ theorem indexOneTrajectorySign_def
 
 variable {hX 𝔬}
 
+/-- **The sign of an index-one trajectory against the chosen orientations.** The sign of a
+trajectory from `p` to a critical point `q` of index `0`, measured against the positive orientation
+at `q`, is its sign for the orientations `𝔬` times the augmentation sign of `q`. -/
+theorem indexOneTrajectorySign_eq_augmentationSign_mul_trajectorySign
+    (p : {p : criticalPoints 𝓘(ℝ, E) f // manifoldMorseIndex 𝓘(ℝ, E) f p = 1})
+    (q : {q : criticalPoints 𝓘(ℝ, E) f // manifoldMorseIndex 𝓘(ℝ, E) f q = 0}) (y : M) :
+    hX.indexOneTrajectorySign 𝔬 p q y =
+      𝔬.augmentationSign q.val * hX.trajectorySign (𝔬.chart p.val) (𝔬.chart q.val)
+        (𝔬.orientation p.val) (𝔬.orientation q.val) (by rw [p.property, q.property]) y := by
+  rw [𝔬.augmentationSign_of_morseIndex_eq_zero q.property, indexOneTrajectorySign_def]
+  exact (signBasis_mul_trajectorySign _ _).symm
+
 /-- The signs of the trajectories from `p` to a critical point `q` of index `0`, measured against
 the positive orientation at `q`, add up to the boundary coefficient of `q` in the boundary of `p`
 times the augmentation sign of `q`. -/
@@ -444,12 +459,10 @@ theorem finsum_mem_indexOneTrajectorySign
       𝔬.augmentationSign q.val * hX.signedMorseBoundaryCoeff 𝔬 p.val q.val := by
   have hpq : manifoldMorseIndex 𝓘(ℝ, E) f p.val = manifoldMorseIndex 𝓘(ℝ, E) f q.val + 1 := by
     rw [p.property, q.property]
-  rw [𝔬.augmentationSign_of_morseIndex_eq_zero q.property,
-    signedMorseBoundaryCoeff_of_morseIndex_eq_add_one hpq, signedTrajectoryCount_def,
+  rw [signedMorseBoundaryCoeff_of_morseIndex_eq_add_one hpq, signedTrajectoryCount_def,
     mul_finsum_mem]
-  exact finsum_mem_congr rfl fun y _ ↦ by
-    rw [indexOneTrajectorySign_def]
-    exact (signBasis_mul_trajectorySign _ _).symm
+  exact finsum_mem_congr rfl fun y _ ↦
+    indexOneTrajectorySign_eq_augmentationSign_mul_trajectorySign p q y
 
 end IndexOne
 

@@ -37,7 +37,9 @@ external parameters for families expressed in Cayley coordinates. In operator-no
 the path is the rational expression `TauCeti.cayleyPathFormula` in its two endpoints, which
 commutes with algebra isomorphisms, and hence with conjugation by linear isomorphisms
 intertwining the endpoints, and is smooth jointly in the parameter and both endpoints wherever
-its denominators are invertible.
+its denominators are invertible. If the second endpoint is the conjugate `(1 + C)⁻¹ A (1 + C)` of
+the first by an element `C` anticommuting with it, then `C` is its Cayley coordinate and the point
+at parameter `b` is the conjugate by `1 + b C` (`TauCeti.one_add_smul_mul_cayleyPathFormula`).
 Over a manifold of parameters, `SymplecticForm.Compatible.contMDiffAt_cayleyEquiv_symm` shows
 that the inverse chart preserves smoothness, and conversely
 `SymplecticForm.Tames.contMDiffAt_cayley` shows that the forward chart sends a smooth family of
@@ -78,6 +80,29 @@ theorem map_cayleyPathFormula {S F : Type*} [Ring S] [Algebra ℝ S] [EquivLike 
     f (cayleyPathFormula b A B) = cayleyPathFormula b (f A) (f B) := by
   simp only [cayleyPathFormula_def, map_mul, map_add, map_one, map_smul, map_sub, map_ringInverse,
     map_cayleyFormula]
+
+/-- **The conjugation relation along the Cayley path.** Let `A` be a square root of `-1`. If `C`
+anticommutes with `A` and `(1 + C) B = A (1 + C)`, then the point `B_b` at parameter `b` of the
+Cayley segment from `A` to `B` satisfies `(1 + b C) B_b = A (1 + b C)`, provided that the two
+denominators of the segment are invertible. -/
+theorem one_add_smul_mul_cayleyPathFormula {A B C : R} {b : ℝ} (hA : A * A = -1)
+    (hu : IsUnit (1 - A * B)) (hb : IsUnit (1 - b • cayleyFormula A B))
+    (hC : C * A = -(A * C)) (h : (1 + C) * B = A * (1 + C)) :
+    (1 + b • C) * cayleyPathFormula b A B = A * (1 + b • C) := by
+  -- `C (1 - A B) = -(1 + A B)`, so `C` is the Cayley coordinate of `B` relative to `A`.
+  have hK : cayleyFormula A B = C := by
+    rw [cayleyFormula_def, ← neg_mul, eq_comm, Ring.eq_mul_inverse_iff_mul_eq _ _ _ hu,
+      ← sub_eq_zero]
+    have e : C * (1 - A * B) - -(1 + A * B) =
+        -((C * A + A * C) * B) + A * ((1 + C) * B - A * (1 + C)) + (A * A + 1) * (1 + C) := by
+      noncomm_ring
+    rw [e, hC, neg_add_cancel, sub_eq_zero.2 h, hA, neg_add_cancel]
+    noncomm_ring
+  rw [hK] at hb
+  have hbC : b • C * A = -(A * (b • C)) := by rw [smul_mul_assoc, hC, mul_smul_comm, smul_neg]
+  have hAu := isUnit_of_mul_self_eq_neg_one hA
+  rw [cayleyPathFormula_def, hK, ← cayleyParam_eq_mul_mul_inverse hAu hbC]
+  exact one_add_mul_cayleyParam ((isUnit_one_add_iff_isUnit_one_sub hAu hbC).2 hb)
 
 omit [Algebra ℝ R] in
 /-- The first denominator `1 - A B` of the Cayley path expression is invertible after applying a

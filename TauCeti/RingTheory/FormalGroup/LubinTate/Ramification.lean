@@ -97,16 +97,11 @@ theorem norm_neg_eq_of_adjoin_eq_top (hπ : Irreducible π) (hf : IsLubinTatePol
 /-- **`π` is a norm from `K(t)`.** If `t` is a root of the `m`-th iterate of a Lubin–Tate
 polynomial for a uniformizer `π`, but not of the `(m - 1)`-st, and `t` generates `L` over `K`, then
 every `ϖ ∈ Kˣ` equal to `π` lies in the norm group `N_{L/K}(Lˣ)`. -/
-theorem mem_normGroup_of_adjoin_eq_top [Module.Finite K L] (hπ : Irreducible π)
+theorem mem_normGroup_of_adjoin_eq_top (hπ : Irreducible π)
     (hf : IsLubinTatePolynomial π q f) (ht : aeval t (f.comp^[m] X) = 0)
     (ht' : aeval t (f.comp^[m - 1] X) ≠ 0) (hgen : K⟮t⟯ = ⊤) {ϖ : Kˣ}
-    (hϖ : (ϖ : K) = algebraMap O K π) : ϖ ∈ normGroup K L := by
-  have ht₀ : t ≠ 0 := by
-    rintro rfl
-    exact ht' (hf.aeval_zero_iterate _)
-  exact mem_normGroup_iff.mpr
-    ⟨Units.mk0 (-t) (neg_ne_zero.mpr ht₀), by
-      rw [Units.val_mk0, hϖ, norm_neg_eq_of_adjoin_eq_top hπ hf ht ht' hgen]⟩
+    (hϖ : (ϖ : K) = algebraMap O K π) : ϖ ∈ normGroup K L :=
+  mem_normGroup_of_norm_eq ((norm_neg_eq_of_adjoin_eq_top hπ hf ht ht' hgen).trans hϖ.symm)
 
 end Norm
 

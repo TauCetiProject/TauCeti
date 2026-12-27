@@ -43,6 +43,12 @@ monic rational minimal polynomial does not satisfy the identity.
 * `Polynomial.IsPrimitive.gaussNorm_map_eq_one`: a primitive integer polynomial has Gauss norm `1`
   at every nonarchimedean absolute value.
 * `Polynomial.gaussNorm_X_sub_C`: the Gauss norm of `X - C b` is `max c (v b)`.
+* `Polynomial.le_gaussNorm_of_coeff_ne_zero`: each nonzero coefficient, weighted by its power of
+  the radius, is a lower bound for the Gauss norm at any real parameter.
+* `Polynomial.one_le_gaussNorm_X_pow_mul_C_sub_one`: over a nontrivial ring, the Gauss norm of
+  `X ^ n * C a - 1` is at least one for positive `n`, for any real parameter `c`.
+* `Polynomial.one_le_norm_pow_mul_algebraMap_sub_one_of_gaussNorm_le_norm_aeval`: the same bound
+  holds after evaluation if the norm of each value dominates the Gauss norm at `c`.
 * `Polynomial.gaussNorm_multiset_prod`: the Gauss norm is multiplicative over finite products.
 * `Polynomial.gaussNorm_comp_le`: composing with a polynomial of Gauss norm at most `c` at
   radius `c` does not increase the Gauss norm of radius `c`.
@@ -77,6 +83,16 @@ variable {R F : Type*} [Semiring R] [FunLike F R ℝ] [ZeroHomClass F R ℝ] (v 
 @[simp]
 theorem gaussNorm_X : (X : R[X]).gaussNorm v c = v 1 * c := by
   rw [← monomial_one_one_eq_X, gaussNorm_monomial, pow_one]
+
+omit [ZeroHomClass F R ℝ] in
+/-- A nonzero coefficient contributes its weighted value to the Gauss norm at every real parameter,
+even when the weights of odd powers are negative. If `v` is nonnegative with `v 0 = 0` and `0 ≤ c`,
+the bound holds for every coefficient, by `Polynomial.le_gaussNorm`. -/
+theorem le_gaussNorm_of_coeff_ne_zero {f : R[X]} {i : ℕ} (hi : f.coeff i ≠ 0) :
+    v (f.coeff i) * c ^ i ≤ f.gaussNorm v c := by
+  have h := mem_support_iff.mpr hi
+  rw [gaussNorm, dite_eq_left (show f.support.Nonempty from ⟨i, h⟩), Finset.le_sup'_iff]
+  exact ⟨i, h, le_rfl⟩
 
 end Semiring
 
@@ -125,6 +141,14 @@ theorem gaussNorm_X_sub_C (hc : 0 ≤ c) (b : R) :
   · have h := le_gaussNorm v (X - C b) hc 0
     simpa using h
 
+/-- Over a nontrivial ring with an absolute value, the Gauss norm of
+`X ^ n * C a - 1` is at least one for every positive `n` and every real parameter `c`. -/
+theorem one_le_gaussNorm_X_pow_mul_C_sub_one {n : ℕ} (hn : 0 < n) (a : R) :
+    1 ≤ (X ^ n * C a - 1).gaussNorm v c := by
+  have h := le_gaussNorm_of_coeff_ne_zero v c (f := X ^ n * C a - 1) (i := 0)
+    (by simp [hn.ne'.symm])
+  simpa [hn.ne'.symm] using h
+
 /-- **Gauss's lemma at a nonarchimedean absolute value.** A primitive polynomial with integer
 coefficients has Gauss norm of radius one equal to `1` at every nonarchimedean absolute value,
 in any characteristic. -/
@@ -140,6 +164,17 @@ end Ring
 section CommRing
 
 variable {R : Type*} [CommRing R] {v : AbsoluteValue R ℝ} {c : ℝ}
+
+/-- Let `R` be a nontrivial commutative ring with an absolute value. If the norm of each
+polynomial evaluated at `x` dominates its Gauss norm at `c`, then every scalar multiple
+of a positive power of `x` differs from `1` by an element of norm at least one. -/
+theorem one_le_norm_pow_mul_algebraMap_sub_one_of_gaussNorm_le_norm_aeval
+    [Nontrivial R] {A : Type*} [Ring A] [Norm A] [Algebra R A] {x : A}
+    (hx : ∀ f : R[X], f.gaussNorm v c ≤ ‖aeval x f‖)
+    {n : ℕ} (hn : 0 < n) (a : R) :
+    1 ≤ ‖x ^ n * algebraMap R A a - 1‖ := by
+  have h := one_le_gaussNorm_X_pow_mul_C_sub_one (v := v) (c := c) hn a
+  simpa only [map_sub, map_mul, map_pow, aeval_X, aeval_C, map_one] using h.trans (hx _)
 
 /-- At a nonarchimedean absolute value, the Gauss norm of nonnegative radius of a finite product is
 the product of the Gauss norms. -/

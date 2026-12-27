@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.MonoidAlgebra.Basic
 public import Mathlib.Algebra.Polynomial.Laurent
 public import Mathlib.Data.Int.Cast.Lemmas
+import TauCeti.Algebra.Algebra.Hom
 
 /-!
 # Laurent polynomial maps and evaluation
@@ -18,7 +19,8 @@ coefficient homomorphism. The lemmas `LaurentPolynomial.mapAlgHom_C` and
 `LaurentPolynomial.mapRingHom_C` and `LaurentPolynomial.mapRingHom_T` for ring homomorphisms;
 ring homomorphisms also commute with the inversion `T ↦ T⁻¹`
 (`LaurentPolynomial.mapRingHom_invert`), and the inversion negates `T 1 - T (-1)`
-(`LaurentPolynomial.invert_T_one_sub_T_neg_one`).
+(`LaurentPolynomial.invert_T_one_sub_T_neg_one`). Laurent inversion is its own inverse,
+so it can serve as the scalar twist in a semilinear equivalence.
 
 Mathlib's `LaurentPolynomial.eval₂` substitutes a unit of a *commutative* semiring into a Laurent
 polynomial.  The Laurent coefficient ring of graded `K`-theory has to act on abelian groups, so it
@@ -71,6 +73,8 @@ every `R[T;T⁻¹]`-module. That automorphism is what a shift-compatible invaria
   case `n = -1`); `AlgHom.apply_laurentPolynomial_C_self` is the form for a ring mapping to itself.
 * `TauCeti.laurentEval_comp_mapDomainAlgHom_mulRight`: evaluating after `T ↦ Tⁿ` is evaluating
   at the `n`-th power.
+* `TauCeti.comp_laurentEval`: evaluation at a unit is natural in the target algebra;
+  `RingHom.map_laurentEval` is the form for a ring homomorphism and integral coefficients.
 * `TauCeti.laurentEval_eq_eval₂`: over a commutative target, this evaluation is Mathlib's
   `LaurentPolynomial.eval₂`.
 * `LaurentPolynomial.hom_eval₂`: a ring homomorphism commutes with `LaurentPolynomial.eval₂`.
@@ -87,6 +91,8 @@ every `R[T;T⁻¹]`-module. That automorphism is what a shift-compatible invaria
   `a`; over `ℤ`, by integer scalar multiplication.
 * `TauCeti.map_smul_eq_laurentEval_smul`: a linear map turning `T` into a unit turns every
   Laurent scalar into its value at that unit.
+* `LinearMap.map_smul_of_map_T_one_smul`: compatibility with a Laurent algebra map can be
+  checked on the variable.
 -/
 
 public section
@@ -102,6 +108,12 @@ theorem invert_toSemilinearMap_apply (p : R[T;T⁻¹]) :
     (invert (R := R)).toRingEquiv.toRingHom.toSemilinearMap p = invert p := by
   rw [RingHom.toSemilinearMap_apply, RingHom.toFun_eq_coe, RingEquiv.toRingHom_eq_coe,
     RingHom.coe_coe, AlgEquiv.coe_toRingEquiv]
+
+/-- Laurent inversion is its own inverse, so it can twist scalars in both directions
+of a semilinear equivalence. -/
+instance : RingHomInvPair (invert (R := R)).toRingEquiv.toRingHom
+    (invert (R := R)).toRingEquiv.toRingHom :=
+  ⟨RingHom.ext fun p ↦ involutive_invert p, RingHom.ext fun p ↦ involutive_invert p⟩
 
 /-- A map of Laurent coefficient algebras maps constant Laurent polynomials coefficientwise. -/
 @[simp]
@@ -354,6 +366,16 @@ theorem comp_laurentEval {B : Type*} [Semiring B] [Algebra R B] (g : A →ₐ[R]
     g.comp (laurentEval u) = laurentEval (Units.map (g : A →* B) u) :=
   laurentEval_unique _ _ <| by simp
 
+/-- **A ring homomorphism commutes with the evaluation of integral Laurent polynomials**: it sends
+the value at `u` to the value at the image of `u`. The `ℤ`-algebra structures are arbitrary. For
+algebra homomorphisms and general coefficients see `TauCeti.comp_laurentEval`. -/
+@[simp]
+theorem _root_.RingHom.map_laurentEval {A B : Type*} [Ring A] [Ring B] [Algebra ℤ A] [Algebra ℤ B]
+    (f : A →+* B) (u : Aˣ) (p : ℤ[T;T⁻¹]) :
+    f (laurentEval u p) = laurentEval (Units.map (f : A →* B) u) p := by
+  have h : Units.map (f : A →* B) u = Units.map (f.toIntAlgHom' : A →* B) u := Units.ext (by simp)
+  rw [h, ← comp_laurentEval, AlgHom.comp_apply, RingHom.coe_toIntAlgHom']
+
 /-- **Evaluating after the involution `T ↦ T⁻¹` is evaluating at the inverse unit.** -/
 @[simp]
 theorem laurentEval_invert (u : Aˣ) (p : R[T;T⁻¹]) :
@@ -464,6 +486,14 @@ theorem map_smul_eq_laurentEval_smul (ε : Sˣ) (f : N →ₗ[R] A)
   | C_mul_T n a =>
       rw [mul_smul, laurentPolynomialC_smul]
       simp [hT, mul_smul, algebraMap_smul]
+
+/-- An `R`-linear map respects all Laurent scalars through `φ` if it respects the action
+of the Laurent variable. The target algebra need not be commutative. -/
+theorem _root_.LinearMap.map_smul_of_map_T_one_smul (f : N →ₗ[R] A) (φ : R[T;T⁻¹] →ₐ[R] S)
+    (hf : ∀ x, f ((T 1 : R[T;T⁻¹]) • x) = φ (T 1) • f x) (p : R[T;T⁻¹]) (x : N) :
+    f (p • x) = φ p • f x := by
+  rw [map_smul_eq_laurentEval_smul (laurentEvalEquiv.symm φ) f
+    (fun y => by rw [laurentEvalEquiv_symm_apply, hf]), laurentEval_laurentEvalEquiv_symm]
 
 end ScalarCompatibility
 
