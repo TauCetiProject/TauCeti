@@ -10,6 +10,7 @@ import TauCeti.AlgebraicTopology.SimplicialSet.CellAttachment
 import TauCeti.AlgebraicTopology.SimplicialSet.Realization.FilteredColimit
 import TauCeti.AlgebraicTopology.SimplicialSet.Subcomplex
 import TauCeti.AlgebraicTopology.SimplicialSet.WeakHomotopyEquivalence.MappingSpace
+import TauCeti.CategoryTheory.Adhesive.Basic
 import TauCeti.CategoryTheory.Subfunctor.Pullback
 
 /-!
@@ -61,7 +62,7 @@ private lemma weakEquivalence_snd_of_finite
     have pt := (IsPullback.of_hasPullback p (t ≫ i ≫ s)).of_right' (.of_hasPullback p (i ≫ s))
     have pi := (IsPullback.of_hasPullback p (i ≫ s)).of_right' (.of_hasPullback p s)
     have pb := (IsPullback.of_hasPullback p (b ≫ s)).of_right' (.of_hasPullback p s)
-    obtain ⟨g, _, pι, sq'⟩ := exists_isPushout_of_isPullback sq pi pb pt
+    obtain ⟨g, _, pι, sq'⟩ := Adhesive.exists_isPushout_of_isPullback sq pi pb pt
     have := hbdry (t ≫ i ≫ s)
     have := hA (i ≫ s)
     have := hp (b ≫ s)

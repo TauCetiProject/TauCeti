@@ -22,7 +22,8 @@ In `TopCat`, the span uses universe lifts of `C₀` and `A` to the universe of `
 The inclusions of `A` and `B` are closed embeddings (`TauCeti.GraphOfSpaces.segmentInl`,
 `TauCeti.GraphOfSpaces.segmentInr`), every slice of the cylinder at an interior height is a copy of
 `C₀` (`TauCeti.GraphOfSpaces.isEmbedding_segment_cylinder_false`), and these pieces cover the double
-mapping cylinder (`TauCeti.GraphOfSpaces.segment_ind`).
+mapping cylinder (`TauCeti.GraphOfSpaces.segment_ind`). A map of spans gives a morphism of graphs of
+spaces (`TauCeti.GraphOfSpaces.segmentHom`), and so a map of double mapping cylinders.
 -/
 
 public section
@@ -31,7 +32,7 @@ open CategoryTheory CategoryTheory.Limits Topology unitInterval
 
 namespace TauCeti.GraphOfSpaces
 
-universe u v w
+universe u v w u' v'
 
 variable {A B : Type u} {C₀ : Type v}
   [TopologicalSpace A] [TopologicalSpace B] [TopologicalSpace C₀]
@@ -98,6 +99,54 @@ theorem segment_ind {motive : (segment f g).TotalSpace → Prop}
   induction x using TotalSpace.ind with
   | vertex v p => cases v; exacts [inl p, inr p]
   | edge e p => cases e; exacts [cylinder p, segment_cylinder_true f g p ▸ cylinder _]
+
+section Hom
+
+variable {A' B' : Type u'} {C₀' : Type v'} [TopologicalSpace A'] [TopologicalSpace B']
+  [TopologicalSpace C₀'] {f g} {f' : C(C₀', A')} {g' : C(C₀', B')}
+  {φA : C(A, A')} {φB : C(B, B')} {φC : C(C₀, C₀')}
+
+/-- The morphism of graphs of spaces over the segment given by a map of spans. The induced map of
+double mapping cylinders is `(segmentHom hf hg).totalMap`. -/
+def segmentHom (hf : φA.comp f = f'.comp φC) (hg : φB.comp g = g'.comp φC) :
+    Hom (segment f g) (segment f' g') where
+  vertexMap
+    | false => φA
+    | true => φB
+  edgeMap _ := φC
+  -- The darts `false` and `true` attach by `g` and `f`, by the definition of `segment`.
+  map_ω
+    | false => DFunLike.congr_fun hg
+    | true => DFunLike.congr_fun hf
+
+variable (hf : φA.comp f = f'.comp φC) (hg : φB.comp g = g'.comp φC)
+
+@[simp] theorem segmentHom_vertexMap_false : (segmentHom hf hg).vertexMap false = φA := (rfl)
+
+@[simp] theorem segmentHom_vertexMap_true : (segmentHom hf hg).vertexMap true = φB := (rfl)
+
+@[simp] theorem segmentHom_edgeMap (y : SerreGraph.segment.GeomEdge) :
+    (segmentHom hf hg).edgeMap y = φC := (rfl)
+
+/-! The general lemmas on `Hom.totalMap` are stated for the vertex spaces of `segment f g`, which
+are `A` and `B` only after reduction of a `cond`, so `simp` needs the following forms. -/
+
+@[simp] theorem totalMap_segmentHom_vertexIncl_false (a : A) :
+    (segmentHom hf hg).totalMap ((segment f g).vertexIncl false a) =
+      (segment f' g').vertexIncl false (φA a) :=
+  Hom.totalMap_vertexIncl ..
+
+@[simp] theorem totalMap_segmentHom_vertexIncl_true (b : B) :
+    (segmentHom hf hg).totalMap ((segment f g).vertexIncl true b) =
+      (segment f' g').vertexIncl true (φB b) :=
+  Hom.totalMap_vertexIncl ..
+
+@[simp] theorem totalMap_segmentHom_cylinder_false (x : C₀ × I) :
+    (segmentHom hf hg).totalMap ((segment f g).cylinder false x) =
+      (segment f' g').cylinder false (φC x.1, x.2) :=
+  Hom.totalMap_cylinder ..
+
+end Hom
 
 /-- The map from the mapping cylinder of `g` into the total space, carrying the free end
 to its image under `f` in the first vertex space. -/

@@ -26,8 +26,11 @@ homotopy equivalence from the classifying space of `CostructuredArrow F d` to th
 `CostructuredArrow F d'`, by composition with `g`. Dually, the comparison map
 `CategoryTheory.Functor.structuredArrowToHomotopyFiber` is a weak homotopy equivalence if all the
 functors `StructuredArrow d' F ⥤ StructuredArrow d F` induce weak homotopy equivalences. The
-hypothesis cannot be omitted: for the inclusion of `0` into the ordered category `0 < 1`, there are
-no arrows from `1` to an object in the image, while the homotopy fibre over `1` is contractible.
+hypotheses cannot be omitted. For the first form, let `F` be the inclusion of `1` into the ordered
+category `0 < 1`: there are no arrows from an object in the image to `0`, so `CostructuredArrow F 0`
+is empty, while the homotopy fibre over `0` is contractible. For the dual form, let `F` be the
+inclusion of `0`: then `StructuredArrow 1 F` is empty, while the homotopy fibre over `1` is
+contractible.
 
 As in Quillen's proof, we use the category `Comma F (𝟭 D)` of all arrows `F c ⟶ d`. The functor
 `c ↦ (c, F c, 𝟙)` from `C` to it is a left adjoint, so `BF` may be replaced by the map induced by
@@ -223,12 +226,20 @@ private lemma isWeakHomotopyEquivalence_costructuredArrowToHomotopyFiber_snd_com
   · obtain rfl := Subsingleton.elim (SSet.toTopPoint (SSet.yonedaEquiv (𝟙 Δ[0]))) b'
     refine (SSet.toTop_map_toTopPoint _ _).trans ?_
     rw [← SSet.yonedaEquiv_comp, Category.id_comp]
-    exact congrArg SSet.toTopPoint (SSet.yonedaEquiv.apply_symm_apply _)
+    refine (congrArg SSet.toTopPoint (SSet.yonedaEquiv.apply_symm_apply _)).trans ?_
+    -- `vertex d` is the point of the string `nerveEquiv.symm d`, which is `mk₀ d` by definition.
+    rfl
   · refine (val_costructuredArrowToHomotopyFiber_snd F d p).trans
       (Prod.ext ?_ rfl)
     have h := commaFiber_comp_preRight (F := F) (ComposableArrows.mk₀ d) (𝟭 D) ⊤
-    exact (congrArg (fun K : CostructuredArrow F d ⥤ Comma F (𝟭 D) ↦ K.classifyingSpaceMap p)
-      h.symm).trans (by rw [Functor.classifyingSpaceMap_comp]; rfl)
+    refine (congrArg (fun K : CostructuredArrow F d ⥤ Comma F (𝟭 D) ↦ K.classifyingSpaceMap p)
+      h.symm).trans ?_
+    rw [Functor.classifyingSpaceMap_comp]
+    -- The right-hand side is the value at `p` of the composite of `α` and of the map of nerves in
+    -- `isHomotopyCartesian_nerveMap_snd`. The two sides differ in the category in which `p` is
+    -- taken, `CostructuredArrow F d` or `CostructuredArrow F ((mk₀ d ⋙ 𝟭 D).obj ⊤)`. These agree
+    -- because `(mk₀ d).obj ⊤` is `d` by definition, which cannot be rewritten in the type of `p`.
+    rfl
 
 /-- **Quillen's Theorem B**: if the functors `CostructuredArrow F d ⥤ CostructuredArrow F d'` given
 by composition with the arrows `d ⟶ d'` of `D` induce weak homotopy equivalences of classifying

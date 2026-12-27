@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Topology.ContinuousMap.CodRestrict
 public import TauCeti.Topology.Homotopy.HomotopyGroup.HomotopyEquiv
 public import TauCeti.Topology.Homotopy.HomotopyGroup.LoopSpace
 
@@ -70,6 +71,10 @@ equivalence, is `ContinuousMap.IsWeakHomotopyEquivalence.homotopyEquiv` in
   `ContinuousMap.isWeakHomotopyEquivalence_of_contractibleSpace`: every map between path-connected
   spaces with trivial positive-dimensional homotopy groups (in particular, between contractible
   spaces) is a weak homotopy equivalence.
+* `ContinuousMap.isWeakHomotopyEquivalence_const_prodMk_id`: a slice of a product with a
+  contractible space is a weak homotopy equivalence.
+* `Topology.IsEmbedding.isWeakHomotopyEquivalence_codRestrict`: an embedding is a weak homotopy
+  equivalence onto its image.
 * `ContinuousMap.IsWeakHomotopyEquivalence.forall_surjective_map_iff_of_comp_eq`,
   `ContinuousMap.IsWeakHomotopyEquivalence.forall_injective_map_iff_of_comp_eq`: in a square
   `g ∘ i = j ∘ f` with `f` and `g` weak homotopy equivalences, `j` induces surjections
@@ -552,6 +557,14 @@ theorem isWeakHomotopyEquivalence_of_contractibleSpace [ContractibleSpace X] [Co
     (f : C(X, Y)) : f.IsWeakHomotopyEquivalence :=
   f.isWeakHomotopyEquivalence_of_subsingleton_homotopyGroup
 
+/-- If `X` is contractible, the slice `y ↦ (x, y) : Y → X × Y` is a weak homotopy equivalence. -/
+theorem isWeakHomotopyEquivalence_const_prodMk_id [ContractibleSpace X] (x : X) :
+    ((const Y x).prodMk (.id Y)).IsWeakHomotopyEquivalence := by
+  convert ((HomotopyEquiv.prodContractibleAt Y x).trans
+    (Homeomorph.prodComm Y X).toHomotopyEquiv).isWeakHomotopyEquivalence using 1
+  ext : 1
+  simp
+
 end ContinuousMap
 
 /-- **A homeomorphism is a weak homotopy equivalence.** -/
@@ -569,3 +582,13 @@ theorem Homeomorph.isWeakHomotopyEquivalence_comp_comp_iff {X Y X' Y' : Type*}
     (eY.toContinuousMap.comp (f.comp eX.toContinuousMap)).IsWeakHomotopyEquivalence ↔
       f.IsWeakHomotopyEquivalence :=
   eX.isWeakHomotopyEquivalence.comp_comp_iff eY.isWeakHomotopyEquivalence
+
+/-- An embedding with image `U` is a weak homotopy equivalence onto `U`. -/
+theorem Topology.IsEmbedding.isWeakHomotopyEquivalence_codRestrict {X Y : Type*}
+    [TopologicalSpace X] [TopologicalSpace Y] {f : C(X, Y)} (hf : IsEmbedding f) {U : Set Y}
+    (hU : Set.range f = U) (h : ∀ x, f x ∈ U) :
+    (f.codRestrict U h).IsWeakHomotopyEquivalence := by
+  subst hU
+  convert hf.toHomeomorph.isWeakHomotopyEquivalence using 1
+  ext x
+  simp

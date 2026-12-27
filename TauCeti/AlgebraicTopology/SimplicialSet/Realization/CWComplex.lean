@@ -52,7 +52,8 @@ Under this CW structure:
   (`SSet.range_toTop_map_eq_toTopCWSubcomplex`) and has the homotopy extension property
   (`SSet.hasHomotopyExtensionProperty_range_toTop_map`);
 * every compact subset of `|X|` is contained in the realization of a finite simplicial subcomplex
-  (`SSet.exists_finite_subcomplex_of_isCompact`).
+  (`SSet.exists_finite_subcomplex_of_isCompact`), which can be chosen to contain the image of a
+  given map from a finite simplicial set (`SSet.exists_finite_subcomplex_of_isCompact_of_hom`).
 
 ## References
 
@@ -593,27 +594,6 @@ theorem hasHomotopyExtensionProperty_range_toTop_map {X Y : SSet.{u}} (i : X ⟶
   rwa [← range_toTop_map_eq_toTopCWSubcomplex, Homeomorph.Set.univ_apply,
     Set.image_preimage_eq_range_inter, Subtype.range_coe, Set.univ_inter] at h
 
-/-- Geometric realization is compatible with preimages: if `P` is the pullback of `q : X ⟶ Y` along
-`i : K ⟶ Y`, then the image of `|P|` in `|X|` is the preimage under `|q|` of the image of `|K|` in
-`|Y|`. -/
-theorem range_toTop_map_of_isPullback {P X Y K : SSet.{u}} {a : P ⟶ X} {c : P ⟶ K} {q : X ⟶ Y}
-    {i : K ⟶ Y} (sq : IsPullback a c q i) :
-    Set.range (toTop.map a) = toTop.map q ⁻¹' Set.range (toTop.map i) := by
-  ext y
-  refine ⟨?_, fun ⟨z, hz⟩ ↦ ?_⟩
-  · rintro ⟨z, rfl⟩
-    exact ⟨toTop.map c z, by simp only [← ConcreteCategory.comp_apply, ← Functor.map_comp, sq.w]⟩
-  · obtain ⟨n, x, w, -, hw, rfl⟩ := exists_toTopObjMk_weights_ne_zero y
-    obtain ⟨m, x', w', -, hw', rfl⟩ := exists_toTopObjMk_weights_ne_zero z
-    rw [toTop_map_toTopObjMk, toTop_map_toTopObjMk] at hz
-    obtain ⟨k, x₀, π', π, _, -, hx', hx, -⟩ := exists_map_eq_of_toTopObjMk_eq hw' hw hz
-    have := isSplitEpi_of_epi π'
-    have h : q.app _ x = i.app _ (K.map (π ≫ section_ π').op x') := by
-      rw [NatTrans.naturality_apply, ← hx', ← hx, ← ConcreteCategory.comp_apply,
-        ← Functor.map_comp, ← op_comp, Category.assoc, IsSplitEpi.id, Category.comp_id]
-    obtain ⟨p, hp, -⟩ := Types.exists_of_isPullback (sq.map ((evaluation _ _).obj _)) _ _ h
-    exact ⟨toTopObjMk p w, by rw [toTop_map_toTopObjMk]; exact congrArg (toTopObjMk · w) hp⟩
-
 /-- **Compact subsets of geometric realizations lie in finite simplicial subcomplexes.**
 For any compact subset `K ⊆ |X|`, there is a finite subcomplex `A : X.Subcomplex` (`SSet.Finite A`)
 whose realization contains `K`. -/
@@ -639,6 +619,20 @@ theorem exists_finite_subcomplex_of_isCompact {X : SSet.{u}} {K : Set |X|} (hK :
       ⟨⟨n, i⟩, ha⟩ _ (Subcomplex.mem_ofSimplex_obj _)
   rw [← Subcomplex.coe_toTopCWSubcomplex, ← A.toTopCWSubcomplex.union, Set.empty_union]
   exact Set.mem_iUnion₂.2 ⟨n, ⟨i, hiA⟩, hyi⟩
+
+/-- A compact subset of `|X|` and the image of a map `f : Y ⟶ X` from a finite simplicial set, for
+instance a vertex of `X`, lie in a common finite subcomplex. -/
+theorem exists_finite_subcomplex_of_isCompact_of_hom {X Y : SSet.{u}} [Y.Finite] {K : Set |X|}
+    (hK : IsCompact K) (f : Y ⟶ X) : ∃ A : X.Subcomplex, SSet.Finite A ∧
+      (∃ g : Y ⟶ A, g ≫ A.ι = f) ∧ K ⊆ Set.range (toTop.map A.ι) := by
+  obtain ⟨A, _, hA⟩ := exists_finite_subcomplex_of_isCompact hK
+  refine ⟨A ⊔ Subcomplex.range f, ?_, ⟨Subcomplex.toRange f ≫ Subcomplex.homOfLE le_sup_right,
+    by simp⟩, hA.trans ?_⟩
+  · rw [sup_eq_iSup, finite_iSup_iff]
+    rintro (_ | _)
+    exacts [finite_range f, ‹SSet.Finite A›]
+  · rw [← Subcomplex.homOfLE_ι (le_sup_left : A ≤ _), Functor.map_comp, TopCat.coe_comp]
+    exact Set.range_comp_subset_range _ _
 
 end SSet
 

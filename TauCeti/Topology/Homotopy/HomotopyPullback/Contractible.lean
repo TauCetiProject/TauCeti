@@ -51,8 +51,6 @@ contractible `B'` is homotopy-cartesian exactly when `E'` is a homotopy fibre of
 * `TauCeti.isHomotopyCartesian_iff_map_comp_of_section`,
   `TauCeti.isHomotopyCartesian_iff_of_subsingleton`: the criterion for a given contraction of `p'`,
   and over a one-point corner.
-* `ContinuousMap.isWeakHomotopyEquivalence_const_prodMk_id`: a slice of a product with a
-  contractible space is a weak homotopy equivalence.
 * `ContinuousMap.Homotopy.isHomotopyCartesian_iff_toMappingPathFiber`,
   `TauCeti.isHomotopyCartesian_iff_toMappingPathFiber`,
   `CategoryTheory.CommSq.isHomotopyCartesian_iff_toMappingPathFiber`: the criterion over a
@@ -71,15 +69,7 @@ open ContinuousMap unitInterval
 
 universe u
 
-/-! ### Slices and sections over contractible spaces -/
-
-/-- If `X` is contractible, the slice `y ↦ (x, y) : Y → X × Y` is a weak homotopy equivalence. -/
-theorem ContinuousMap.isWeakHomotopyEquivalence_const_prodMk_id {X Y : Type*}
-    [TopologicalSpace X] [TopologicalSpace Y] [ContractibleSpace X] (x : X) :
-    ((ContinuousMap.const Y x).prodMk (.id Y)).IsWeakHomotopyEquivalence := by
-  obtain ⟨e⟩ := ContractibleSpace.hequiv_unit X
-  exact ((e.prodCongr (.refl Y)).trans
-    (Homeomorph.punitProd Y).toHomotopyEquiv).isWeakHomotopyEquivalence.of_postcomp .id
+/-! ### Sections over contractible spaces -/
 
 /-- If `K` is contractible, every section of the projection from the homotopy fibre of `f : B → K`
 to `B` is a weak homotopy equivalence. -/

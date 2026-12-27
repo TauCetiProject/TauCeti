@@ -8,7 +8,6 @@ module
 public import TauCeti.Topology.ContinuousMap.CodRestrict
 public import TauCeti.Topology.ContinuousMap.RestrictPreimage
 public import TauCeti.Topology.Homotopy.HomotopyPullback.Cartesian
-import TauCeti.Topology.Homotopy.HomotopyPullback.Contractible
 import TauCeti.Topology.UnitInterval.Contractible
 
 /-!
@@ -329,14 +328,6 @@ theorem isHomotopyCartesian_restrictPreimage_comp_inclusion_iff_of_homotopy
       (congrArg q (ContinuousMap.coe_codRestrict_apply _ _ hFW x)).trans <|
         (hF x).trans (ContinuousMap.coe_codRestrict_apply _ _ hF' _).symm)
     (ContinuousMap.comp_eq_comp_horiz hsq h₂) _).symm
-
-/-- An embedding with image `U` is a weak homotopy equivalence onto `U`. -/
-theorem _root_.Topology.IsEmbedding.isWeakHomotopyEquivalence_codRestrict (hι : IsEmbedding ι)
-    {U : Set D} (hU : range ι = U) (h : ∀ m, ι m ∈ U) :
-    (ι.codRestrict U h).IsWeakHomotopyEquivalence := by
-  subst hU
-  convert hι.toHomeomorph.isWeakHomotopyEquivalence using 1
-  exact ContinuousMap.ext fun m ↦ Subtype.ext (ContinuousMap.coe_codRestrict_apply _ _ h m)
 
 /-- Let `A` be a subset of the target of `q : D → D'`, and suppose that `ι' : M' → A` and
 `ι : M → q⁻¹(A)` are weak homotopy equivalences. The square from `q⁻¹(A) → D` to `A → D'` is

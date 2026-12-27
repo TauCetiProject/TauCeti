@@ -90,7 +90,7 @@ private theorem exists_inverse_mappingCylinder_homotopyEquiv (hi : IsEmbedding i
       obtain ⟨c, rfl⟩ := (MappingCylinder.inclHomeomorph i.hom).surjective x
       simp [e]
   refine ⟨G, fun c ↦ ?_, hG₁, hG₂⟩
-  have h' : hi.toHomeomorph c = ⟨i c, c, rfl⟩ := rfl
+  have h' : hi.toHomeomorph c = ⟨i c, c, rfl⟩ := Subtype.ext (hi.toHomeomorph_apply_coe c)
   rw [hG ⟨i c, c, rfl⟩]
   simp [e, ← h']
 
@@ -127,8 +127,10 @@ theorem isWeakHomotopyEquivalence_segmentToPushout (h : IsPushout i a j k) (hi :
             Set.range (MappingCylinder.incl i.hom) := by
           rw [← ULift.up_surjective.range_comp]
           exact congrArg Set.range (funext fun c ↦ segmentSpanRight_apply i.hom c)
-        rw [hrange]
-        exact (hsm ▸ hG₁.comp_continuousMap m :))
+        have hm := hG₁.comp_continuousMap m
+        rw [ContinuousMap.comp_id] at hm
+        rw [hrange, TopCat.hom_ofHom, hsm, ContinuousMap.id_comp]
+        exact hm)
     exact ⟨H.toHomotopy⟩
   · obtain ⟨H⟩ := h.homotopicRel_of_homotopicRel_comp_inl
       (f := (segmentToPushout h).comp s.hom) (g := .id _) (fun x ↦
@@ -138,8 +140,10 @@ theorem isWeakHomotopyEquivalence_segmentToPushout (h : IsPushout i a j k) (hi :
           rw [MappingCylinder.homotopyEquiv_toFun]
           exact ContinuousMap.ext fun b ↦
             (congrArg (segmentToPushout h) (hjs b)).trans (DFunLike.congr_fun hπm (G b))
-        rw [hsj]
-        exact hG₂.comp_continuousMap j.hom)
+        have hj := hG₂.comp_continuousMap j.hom
+        rw [ContinuousMap.comp_id] at hj
+        rw [hsj, ContinuousMap.id_comp]
+        exact hj)
     exact ⟨H.toHomotopy⟩
 
 end GraphOfSpaces
@@ -164,7 +168,7 @@ theorem isHomotopyCartesian_of_isPushout {C A B P C' A' B' P' : TopCat.{u}}
   have w := isWeakHomotopyEquivalence_segmentToPushout h hi hB
   have w' := isWeakHomotopyEquivalence_segmentToPushout h' hi' hB'
   have hcomm : π.hom.comp (segmentToPushout h) =
-      (segmentToPushout h').comp (segmentMap sa.hom_comp_eq si.hom_comp_eq) := by
+      (segmentToPushout h').comp (segmentHom sa.hom_comp_eq si.hom_comp_eq).totalMap := by
     refine ContinuousMap.ext fun x ↦ ?_
     induction x using segment_ind with
     | inl x => simpa using ConcreteCategory.congr_hom sk.w x
@@ -176,9 +180,9 @@ theorem isHomotopyCartesian_of_isPushout {C A B P C' A' B' P' : TopCat.{u}}
   rw [CommSq.isHomotopyCartesian_iff] at hsa hsi
   rw [CommSq.isHomotopyCartesian_iff, CommSq.isHomotopyCartesian_iff]
   have hD := (isHomotopyCartesian_iff_top_of_bot hcomm w').2 w
-  exact ⟨((isHomotopyCartesian_segmentMap_segmentInr hsa hsi).paste_horiz hD).congr_horiz
+  exact ⟨((isHomotopyCartesian_totalMap_segmentHom_segmentInr hsa hsi).paste_horiz hD).congr_horiz
       (by ext; simp) (by ext; simp) _,
-    ((isHomotopyCartesian_segmentMap_segmentInl hsa hsi).paste_horiz hD).congr_horiz
+    ((isHomotopyCartesian_totalMap_segmentHom_segmentInl hsa hsi).paste_horiz hD).congr_horiz
       (by ext; simp) (by ext; simp) _⟩
 
 end TauCeti

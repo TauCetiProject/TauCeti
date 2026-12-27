@@ -49,7 +49,10 @@ As an application, the homotopies of classifying spaces induced by natural trans
 vertical composition: the homotopy induced by `η` followed by the one induced by `θ` is homotopic,
 relative to the ends, to the one induced by `η ≫ θ`
 (`CategoryTheory.NatTrans.classifyingSpaceHomotopy_trans_homotopic`). The composable pair is a
-functor `[2] × C ⥤ D`, and `B([2] × C)` is the product of a contractible space with `BC`.
+functor `[2] × C ⥤ D`, and `B([2] × C)` is the product of a contractible space with `BC`. The
+homotopies between the slices of `B(W × C)` given by the arrows of a category `W`
+(`CategoryTheory.NatTrans.sectHom`) are constant in the second factor
+(`CategoryTheory.NatTrans.snd_sectHom`).
 
 ## References
 
@@ -277,48 +280,63 @@ universe v
 
 variable {C D : Type u} [Category.{v} C] [Category.{v} D]
 
-/-- The transformation between two inclusions of `C` into `[2] × C` given by an arrow of `[2]`. -/
-private abbrev sectHom (C : Type u) [Category.{v} C] {a b : Fin 3} (h : a ≤ b) :
-    CategoryTheory.Prod.sectR a C ⟶ CategoryTheory.Prod.sectR b C where
-  app X := CategoryTheory.Prod.mkHom (homOfLE h) (𝟙 X)
+section SectHom
 
-/-- The homotopies between the inclusions of `BC` into `B([2] × C)` lie over the identity of
-`BC`. -/
-private lemma snd_sectHom {a b : Fin 3} (h : a ≤ b) (t : I) (p : classifyingSpace C) :
-    mapOfFunctor (CategoryTheory.Prod.snd (Fin 3) C)
+variable {W : Type u₁} [Category.{v₁} W] (C : Type u₂) [Category.{v₂} C]
+
+/-- An arrow `h : w ⟶ w'` of `W` gives a transformation between the inclusions of `C` in `W × C` as
+the slices at `w` and at `w'`. -/
+@[expose, simps]
+def sectHom {w w' : W} (h : w ⟶ w') :
+    CategoryTheory.Prod.sectR w C ⟶ CategoryTheory.Prod.sectR w' C where
+  app X := CategoryTheory.Prod.mkHom h (𝟙 X)
+
+/-- Followed by the projection to `C`, the transformation `sectHom C h` is the identity. -/
+@[simp]
+lemma whiskerRight_sectHom_snd {w w' : W} (h : w ⟶ w') :
+    Functor.whiskerRight (sectHom C h) (CategoryTheory.Prod.snd W C) = 𝟙 (𝟭 C) :=
+  -- Both functors are the identity of `C` and both transformations have identity components.
+  rfl
+
+/-- The homotopies between the inclusions of `BC` into `B(W × C)` lie over the identity of `BC`.
+Here the universes of `C` are at least those of `W`, so that `C` and `W × C` have the same
+universes. -/
+lemma snd_sectHom {C : Type (max u₁ u₂)} [Category.{max v₁ v₂} C] {w w' : W} (h : w ⟶ w') (t : I)
+    (p : classifyingSpace C) :
+    mapOfFunctor (CategoryTheory.Prod.snd W C)
       ((sectHom C h).classifyingSpaceHomotopy (t, p)) = p := by
   rw [mapOfFunctor_eq_classifyingSpaceMap]
   refine (classifyingSpaceHomotopy_whiskerRight_apply _ _ t p).symm.trans ?_
-  -- Both functors are the identity of `C` and both transformations have identity components.
-  have : Functor.whiskerRight (sectHom C h) (CategoryTheory.Prod.snd (Fin 3) C) = 𝟙 (𝟭 C) := rfl
-  rw [this]
+  rw [whiskerRight_sectHom_snd]
   refine (DFunLike.congr_fun (classifyingSpaceHomotopy_id (𝟭 C)) (t, p)).trans ?_
   simp
+
+end SectHom
 
 /-- The composition law for the universal pair of transformations, into `[2] × C`. In
 `B([2] × C) ≃ₜ B[2] × BC` all homotopies are constant in the second factor, and the first factor is
 contractible. -/
 private lemma sectHom_trans_homotopic :
-    ((sectHom C (a := 0) (b := 1) (by simp)).classifyingSpaceHomotopy.trans
-      (sectHom C (a := 1) (b := 2) (by simp)).classifyingSpaceHomotopy).Homotopic
-      (sectHom C (a := 0) (b := 2) (by simp)).classifyingSpaceHomotopy := by
+    ((sectHom C (homOfLE (by simp) : (0 : Fin 3) ⟶ 1)).classifyingSpaceHomotopy.trans
+      (sectHom C (homOfLE (by simp) : (1 : Fin 3) ⟶ 2)).classifyingSpaceHomotopy).Homotopic
+      (sectHom C (homOfLE (by simp) : (0 : Fin 3) ⟶ 2)).classifyingSpaceHomotopy := by
   let e := prodHomeomorph (Fin 3) C (.inl WeaklyLocallyCompactSpace.locallyCompactSpace)
   let q : C(classifyingSpace (Fin 3 × C), classifyingSpace (Fin 3)) :=
     mapOfFunctor (CategoryTheory.Prod.fst (Fin 3) C)
   obtain ⟨K, h₀, h₁⟩ := ContinuousMap.Homotopy.homotopic_iff_exists.1 <|
     ContinuousMap.Homotopy.homotopic_of_contractibleSpace
       ((ContinuousMap.Homotopy.refl q).comp
-        ((sectHom C (a := 0) (b := 1) (by simp)).classifyingSpaceHomotopy.trans
-          (sectHom C (a := 1) (b := 2) (by simp)).classifyingSpaceHomotopy))
+        ((sectHom C (homOfLE (by simp) : (0 : Fin 3) ⟶ 1)).classifyingSpaceHomotopy.trans
+          (sectHom C (homOfLE (by simp) : (1 : Fin 3) ⟶ 2)).classifyingSpaceHomotopy))
       ((ContinuousMap.Homotopy.refl q).comp
-        (sectHom C (a := 0) (b := 2) (by simp)).classifyingSpaceHomotopy)
+        (sectHom C (homOfLE (by simp) : (0 : Fin 3) ⟶ 2)).classifyingSpaceHomotopy)
   have he (z : classifyingSpace (Fin 3 × C)) (p : classifyingSpace C)
       (hz : mapOfFunctor (CategoryTheory.Prod.snd (Fin 3) C) z = p) : e.symm (q z, p) = z := by
     rw [Homeomorph.symm_apply_eq, prodHomeomorph_apply, prodMap_apply, hz]
   have hv (b : Fin 3) (p : classifyingSpace C) :
       mapOfFunctor (CategoryTheory.Prod.snd (Fin 3) C)
         ((CategoryTheory.Prod.sectR b C).classifyingSpaceMap p) = p := by
-    simpa using snd_sectHom (C := C) (le_refl b) 0 p
+    simpa using snd_sectHom.{0, 0, u, v} (𝟙 b) 0 p
   refine .of_continuous (fun x ↦ e.symm (K (x.1, x.2.1, x.2.2), x.2.2))
     (e.symm.continuous.comp ((K.continuous.comp (by fun_prop)).prodMk (by fun_prop)))
     (fun s p ↦ ?_) (fun s p ↦ ?_) (fun t p ↦ ?_) (fun t p ↦ ?_)
@@ -327,9 +345,9 @@ private lemma sectHom_trans_homotopic :
   · simp only [h₀]
     refine he _ p ?_
     rw [ContinuousMap.Homotopy.trans_apply]
-    split_ifs <;> exact snd_sectHom _ _ _
+    split_ifs <;> exact snd_sectHom.{0, 0, u, v} _ _ _
   · simp only [h₁]
-    exact he _ p (snd_sectHom _ _ _)
+    exact he _ p (snd_sectHom.{0, 0, u, v} _ _ _)
 
 /-- **Vertical composition.** For natural transformations `η : F ⟶ G` and `θ : G ⟶ H`, the homotopy
 of classifying spaces induced by `η` followed by the one induced by `θ` is homotopic, relative to
@@ -343,7 +361,7 @@ theorem classifyingSpaceHomotopy_trans_homotopic {F G H : C ⥤ D} (η : F ⟶ G
     -- By definition `Prod.sectR b C` is `((Functor.const C).obj b).prod' (𝟭 C)`, and composition
     -- with `𝟭 C` does not change a functor.
     Functor.const_obj_prod'_comp_uncurry_obj _ b (𝟭 C)
-  have hσ {a b : Fin 3} (h : a ≤ b) {F' G' : C ⥤ D} (η' : F' ⟶ G')
+  have hσ {a b : Fin 3} (h : a ⟶ b) {F' G' : C ⥤ D} (η' : F' ⟶ G')
       (hF : CategoryTheory.Prod.sectR a C ⋙ Φ = F')
       (hG : CategoryTheory.Prod.sectR b C ⋙ Φ = G')
       (h' : Functor.whiskerRight (sectHom C h) Φ = eqToHom hF ≫ η' ≫ eqToHom hG.symm)
@@ -353,9 +371,9 @@ theorem classifyingSpaceHomotopy_trans_homotopic {F G H : C ⥤ D} (η : F ⟶ G
     rw [← classifyingSpaceHomotopy_whiskerRight_apply]
     subst hF hG
     simp [h']
-  have h₀₁ := hσ (a := 0) (b := 1) (by simp) η (hs 0) (hs 1) (by ext; simp [Φ])
-  have h₁₂ := hσ (a := 1) (b := 2) (by simp) θ (hs 1) (hs 2) (by ext; simp [Φ])
-  have h₀₂ := hσ (a := 0) (b := 2) (by simp) (η ≫ θ) (hs 0) (hs 2)
+  have h₀₁ := hσ (a := 0) (b := 1) (homOfLE (by simp)) η (hs 0) (hs 1) (by ext; simp [Φ])
+  have h₁₂ := hσ (a := 1) (b := 2) (homOfLE (by simp)) θ (hs 1) (hs 2) (by ext; simp [Φ])
+  have h₀₂ := hσ (a := 0) (b := 2) (homOfLE (by simp)) (η ≫ θ) (hs 0) (hs 2)
     (by ext; simp [Φ, ComposableArrows.Precomp.map])
   obtain ⟨K, hK₀, hK₁⟩ :=
     ContinuousMap.Homotopy.homotopic_iff_exists.1 (sectHom_trans_homotopic (C := C))

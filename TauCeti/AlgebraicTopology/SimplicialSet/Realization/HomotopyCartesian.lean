@@ -9,8 +9,10 @@ public import TauCeti.AlgebraicTopology.SimplicialSet.WeakEquivalence
 public import TauCeti.Topology.Homotopy.HomotopyPullback.Cartesian
 import TauCeti.AlgebraicTopology.GraphOfSpaces.Segment.Pushout
 import TauCeti.AlgebraicTopology.SimplicialSet.CellAttachment
+import TauCeti.AlgebraicTopology.SimplicialSet.Realization.Basic
 import TauCeti.AlgebraicTopology.SimplicialSet.Realization.CWComplex
 import TauCeti.AlgebraicTopology.SimplicialSet.Realization.PiZero
+import TauCeti.CategoryTheory.Adhesive.Basic
 import TauCeti.Topology.Homotopy.HomotopyPullback.OpenCover
 import TauCeti.Topology.Homotopy.HomotopyPullback.Pasting
 
@@ -112,7 +114,7 @@ private lemma FiberwiseWeak.vertexCartesian_of_finite (K : SSet.{u}) [K.Finite] 
     have pi := IsPullback.of_hasPullback q i
     have pb := IsPullback.of_hasPullback q b
     have pt := IsPullback.of_hasPullback (pullback.snd q i) t
-    obtain ⟨g, _, pg, sq'⟩ := exists_isPushout_of_isPullback sq pi pb pt
+    obtain ⟨g, _, pg, sq'⟩ := Adhesive.exists_isPushout_of_isPullback sq pi pb pt
     -- Over a simplex, the inclusions of the fibre and of the vertex are weak equivalences.
     have hΔ : VertexCartesian (pullback.snd q b) := by
       intro v F f c h
@@ -146,23 +148,6 @@ private lemma FiberwiseWeak.vertexCartesian_of_finite (K : SSet.{u}) [K.Finite] 
     · exact key pi hA' hB _ (hlift _ hx.symm)
     · exact key pb hΔ hD _ (hlift _ hx.symm)
 
-/-- A compact subset of `|S|` and a vertex of `S` lie in a common finite subcomplex. -/
-private lemma exists_finite_subcomplex_of_isCompact_of_vertex {C : Set |S|} (hC : IsCompact C)
-    (v : Δ[0] ⟶ S) : ∃ B : S.Subcomplex, SSet.Finite B ∧ (∃ w : Δ[0] ⟶ B, w ≫ B.ι = v) ∧
-      C ⊆ Set.range (toTop.map B.ι) := by
-  obtain ⟨B₀, _, hB₀⟩ := exists_finite_subcomplex_of_isCompact hC
-  refine ⟨B₀ ⊔ Subcomplex.ofSimplex (yonedaEquiv v), ?_, ⟨yonedaEquiv.symm ⟨yonedaEquiv v,
-    (le_sup_right : _ ≤ B₀ ⊔ _) _ (Subcomplex.mem_ofSimplex_obj _)⟩, yonedaEquiv.injective ?_⟩,
-    hB₀.trans ?_⟩
-  · rw [show B₀ ⊔ Subcomplex.ofSimplex _ = _ from sup_eq_iSup _ _, finite_iSup_iff]
-    rintro (_ | _)
-    exacts [inferInstanceAs (SSet.Finite (Subcomplex.ofSimplex _)), ‹SSet.Finite B₀›]
-  · -- The inclusion of a subcomplex sends a simplex to its underlying simplex, by definition.
-    rw [yonedaEquiv_comp, Equiv.apply_symm_apply]
-    rfl
-  · rw [← Subcomplex.homOfLE_ι (le_sup_left : B₀ ≤ _), Functor.map_comp, TopCat.coe_comp]
-    exact Set.range_comp_subset_range _ _
-
 /-- The condition on the fibres implies that the pullback squares along the vertices are
 homotopy-cartesian: every compact subset of `|S|` lies in the realization of a finite subcomplex. -/
 private lemma FiberwiseWeak.vertexCartesian {q : X ⟶ S} (hq : FiberwiseWeak q) :
@@ -170,16 +155,16 @@ private lemma FiberwiseWeak.vertexCartesian {q : X ⟶ S} (hq : FiberwiseWeak q)
   intro v F f c h
   have hv : Mono v := stdSimplex.isTerminalObj₀.mono_from v
   have hf : Mono f := (MorphismProperty.monomorphisms SSet.{u}).of_isPullback h.flip hv
-  have wv := IsEmbedding.isWeakHomotopyEquivalence_codRestrict (ι := (toTop.map v).hom)
+  have wv := IsEmbedding.isWeakHomotopyEquivalence_codRestrict (f := (toTop.map v).hom)
     (isClosedEmbedding_toTop_map v).isEmbedding rfl Set.mem_range_self
-  have wf := IsEmbedding.isWeakHomotopyEquivalence_codRestrict (ι := (toTop.map f).hom)
+  have wf := IsEmbedding.isWeakHomotopyEquivalence_codRestrict (f := (toTop.map f).hom)
     (isClosedEmbedding_toTop_map f).isEmbedding (range_toTop_map_of_isPullback h)
     fun x ↦ (range_toTop_map_of_isPullback h).subset (Set.mem_range_self x)
   rw [CommSq.isHomotopyCartesian_iff,
     ← isHomotopyCartesian_restrictPreimage_comp_inclusion_iff_of_eq_univ
     (h.toCommSq.map toTop).hom_comp_eq (Set.subset_univ _) rfl wf wv]
   refine isHomotopyCartesian_restrictPreimage_comp_inclusion_of_forall_isCompact _ fun C _ hC ↦ ?_
-  obtain ⟨B, _, ⟨w, hw⟩, hCB⟩ := exists_finite_subcomplex_of_isCompact_of_vertex hC v
+  obtain ⟨B, _, ⟨w, hw⟩, hCB⟩ := exists_finite_subcomplex_of_isCompact_of_hom hC v
   have hvB : Set.range (toTop.map v) ⊆ Set.range (toTop.map B.ι) := by
     rw [← hw, Functor.map_comp, TopCat.coe_comp]
     exact Set.range_comp_subset_range _ _
@@ -187,10 +172,10 @@ private lemma FiberwiseWeak.vertexCartesian {q : X ⟶ S} (hq : FiberwiseWeak q)
   -- The base change to `B` is covered by the finite case.
   have pB := IsPullback.of_hasPullback q B.ι
   have hf' : Mono (pullback.fst q B.ι) := inferInstance
-  have wB := IsEmbedding.isWeakHomotopyEquivalence_codRestrict (ι := (toTop.map B.ι).hom)
+  have wB := IsEmbedding.isWeakHomotopyEquivalence_codRestrict (f := (toTop.map B.ι).hom)
     (isClosedEmbedding_toTop_map B.ι).isEmbedding rfl Set.mem_range_self
   have wY := IsEmbedding.isWeakHomotopyEquivalence_codRestrict
-    (ι := (toTop.map (pullback.fst q B.ι)).hom) (isClosedEmbedding_toTop_map _).isEmbedding
+    (f := (toTop.map (pullback.fst q B.ι)).hom) (isClosedEmbedding_toTop_map _).isEmbedding
     (range_toTop_map_of_isPullback pB)
     fun x ↦ (range_toTop_map_of_isPullback pB).subset (Set.mem_range_self x)
   have h₁ : IsPullback f c q (w ≫ B.ι) := by rwa [hw]

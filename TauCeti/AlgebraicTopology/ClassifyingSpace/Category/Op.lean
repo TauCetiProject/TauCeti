@@ -153,68 +153,58 @@ section Slide
 
 variable (C) {W : Type u} [Category.{v} W] {w w' : W}
 
-/-- An arrow `h : w ⟶ w'` of `W` gives a transformation between the inclusions of `C` in `W × C` as
-the slices at `w` and at `w'`. -/
-private def slideTransformation (h : w ⟶ w') : Prod.sectR w C ⟶ Prod.sectR w' C where
-  app c := (h, 𝟙 c)
-
 /-- Every transformation between functors out of `C` is obtained from the transformation given by an
 arrow of a category `W`, by a functor out of `W × C`. We take for `W` the ordered category `0 < 1`,
 lifted to the universes of `C`. -/
 private lemma exists_eq_whiskerRight_slide {F G : C ⥤ D} (η : F ⟶ G) :
     ∃ (W : Type u) (_ : Category.{v} W) (w w' : W) (h : w ⟶ w') (H : W × C ⥤ D)
       (hF : Prod.sectR w C ⋙ H = F) (hG : Prod.sectR w' C ⋙ H = G),
-      η = eqToHom hF.symm ≫ Functor.whiskerRight (slideTransformation C h) H ≫ eqToHom hG := by
+      η = eqToHom hF.symm ≫ Functor.whiskerRight (NatTrans.sectHom C h) H ≫ eqToHom hG := by
   let _ : Category (ULift.{u} (Fin 2)) := uliftCategory (Fin 2)
   let R : ULiftHom.{v} (ULift.{u} (Fin 2)) ⥤ Fin 2 := ULiftHom.down ⋙ ULift.downFunctor
   let H : ULiftHom.{v} (ULift.{u} (Fin 2)) × C ⥤ D :=
     Functor.uncurry.obj (R ⋙ ComposableArrows.mk₁ η)
   let w (i : Fin 2) : ULiftHom.{v} (ULift.{u} (Fin 2)) := ULiftHom.objUp ⟨i⟩
   let h : w 0 ⟶ w 1 := ULiftHom.up.map (ULift.upFunctor.map (homOfLE (by simp)))
-  -- `H` sends `(w 0, X)` to `F.obj X` and `(w 1, X)` to `G.obj X` by definition, and is given on
-  -- morphisms by the components of `𝟙 F`, `η` and `𝟙 G`.
-  have hF : Prod.sectR (w 0) C ⋙ H = F :=
-    CategoryTheory.Functor.ext (fun _ ↦ rfl) fun X Y f ↦ by
-      change (𝟙 F : F ⟶ F).app X ≫ F.map f = 𝟙 _ ≫ F.map f ≫ 𝟙 _
-      simp
-  have hG : Prod.sectR (w 1) C ⋙ H = G :=
-    CategoryTheory.Functor.ext (fun _ ↦ rfl) fun X Y f ↦ by
-      change (𝟙 G : G ⟶ G).app X ≫ G.map f = 𝟙 _ ≫ G.map f ≫ 𝟙 _
-      simp
+  -- `Prod.sectR w C` is `((Functor.const C).obj w).prod' (𝟭 C)` by definition, and `R ⋙ mk₁ η`
+  -- sends `w 0` to `F` and `w 1` to `G`.
+  have hF : Prod.sectR (w 0) C ⋙ H = F := Functor.const_obj_prod'_comp_uncurry_obj _ (w 0) (𝟭 C)
+  have hG : Prod.sectR (w 1) C ⋙ H = G := Functor.const_obj_prod'_comp_uncurry_obj _ (w 1) (𝟭 C)
   refine ⟨_, inferInstance, w 0, w 1, h, H, hF, hG, ?_⟩
   ext c
-  rw [NatTrans.comp_app, NatTrans.comp_app, eqToHom_app, eqToHom_app]
-  change _ = 𝟙 _ ≫ (η.app c ≫ G.map (𝟙 c)) ≫ 𝟙 _
-  simp
+  rw [NatTrans.comp_app, eqToHom_app]
+  -- This `eqToHom` is the identity: `H` sends `(w 0, c)` to `F.obj c` by definition.
+  refine .trans ?_ (Category.id_comp _).symm
+  simp [H, R, h, w]
 
 /-- The homotopy of the transformation given by an arrow of `W` is reversed by passing to opposite
 categories. Points of `B(W × C)` are determined by their projections to `BW`, where the homotopy
 traces the edge path of the arrow, and to `BC`, where it is constant. -/
 private lemma opHomeomorph_slide (h : w ⟶ w') (t : I) (p : classifyingSpace Cᵒᵖ) :
-    opHomeomorph (W × C) ((NatTrans.op (slideTransformation C h)).classifyingSpaceHomotopy (t, p)) =
-      (slideTransformation C h).classifyingSpaceHomotopy (σ t, opHomeomorph C p) := by
+    opHomeomorph (W × C) ((NatTrans.op (NatTrans.sectHom C h)).classifyingSpaceHomotopy (t, p)) =
+      (NatTrans.sectHom C h).classifyingSpaceHomotopy (σ t, opHomeomorph C p) := by
   apply (prodMap_bijective (C := W) (D := C)).injective
-  simp only [prodMap_apply, mapOfFunctor_eq_classifyingSpaceMap]
-  refine Prod.ext_iff.2 ⟨?_, ?_⟩
+  rw [prodMap_apply, prodMap_apply]
+  refine Prod.ext ?_ ?_
   · -- The first components of the transformation are `h`, and the second ones are identities.
-    have hfst : Functor.whiskerRight (slideTransformation C h) (CategoryTheory.Prod.fst W C) =
+    have hfst : Functor.whiskerRight (NatTrans.sectHom C h) (CategoryTheory.Prod.fst W C) =
         (Functor.const C).map h := rfl
+    simp only [mapOfFunctor_eq_classifyingSpaceMap]
     refine (opHomeomorph_classifyingSpaceMap_op _ _).symm.trans ?_
     rw [← NatTrans.classifyingSpaceHomotopy_whiskerRight_apply,
       ← NatTrans.classifyingSpaceHomotopy_whiskerRight_apply, hfst]
     refine (congrArg _ (NatTrans.classifyingSpaceHomotopy_const_map_apply h.op t p)).trans ?_
     refine (opHomeomorph_edge h t).trans ?_
     exact (NatTrans.classifyingSpaceHomotopy_const_map_apply h (σ t) (opHomeomorph C p)).symm
-  · have hsnd : Functor.whiskerRight (slideTransformation C h) (CategoryTheory.Prod.snd W C) =
-        𝟙 (𝟭 C) := rfl
-    have hsnd' : Functor.whiskerRight (NatTrans.op (slideTransformation C h))
+  · -- The second components of the transformation and of its opposite are identities.
+    have hsnd : Functor.whiskerRight (NatTrans.op (NatTrans.sectHom C h))
         (CategoryTheory.Prod.snd W C).op = 𝟙 (𝟭 Cᵒᵖ) := rfl
-    refine (opHomeomorph_classifyingSpaceMap_op _ _).symm.trans ?_
-    refine .trans ?_ (NatTrans.classifyingSpaceHomotopy_whiskerRight_apply _ _ _ _)
-    rw [← NatTrans.classifyingSpaceHomotopy_whiskerRight_apply, hsnd, hsnd']
-    refine (congrArg (opHomeomorph C) (DFunLike.congr_fun
-      (NatTrans.classifyingSpaceHomotopy_id (𝟭 Cᵒᵖ)) (t, p))).trans <| .trans ?_
-      (DFunLike.congr_fun (NatTrans.classifyingSpaceHomotopy_id (𝟭 C)) (σ t, _)).symm
+    refine .trans ?_ (NatTrans.snd_sectHom.{u, v, u, v} h (σ t) (opHomeomorph C p)).symm
+    simp only [mapOfFunctor_eq_classifyingSpaceMap]
+    refine (opHomeomorph_classifyingSpaceMap_op _ _).symm.trans (congrArg (opHomeomorph C) ?_)
+    rw [← NatTrans.classifyingSpaceHomotopy_whiskerRight_apply, hsnd]
+    refine (DFunLike.congr_fun
+      (NatTrans.classifyingSpaceHomotopy_id (𝟭 Cᵒᵖ)) (t, p)).trans ?_
     simp
 
 end Slide
