@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Complex.Circle
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.LinearAlgebra.CrossProduct
 public import TauCeti.Analysis.InnerProductSpace.SpecialOrthogonal
+import Mathlib.Topology.Algebra.Star.Unitary
 import TauCeti.Analysis.Complex.Circle.Basic
 
 /-!
@@ -85,6 +86,12 @@ theorem mem_axisRotationGroup_iff {g : unitary (ℝ³ →L[ℝ] ℝ³)} :
         (g : ℝ³ →L[ℝ] ℝ³).det = 1 := by
   rw [axisRotationGroup_def, Subgroup.mem_inf, mem_specialOrthogonalGroup_iff,
     MulAction.mem_stabilizer_iff, Submonoid.smul_def, ContinuousLinearMap.smul_def]
+
+/-- The rotations about the first axis form a topological group, for the operator norm topology. -/
+instance : IsTopologicalGroup axisRotationGroup :=
+  have : ContinuousStar (ℝ³ →L[ℝ] ℝ³) := NormedStarGroup.to_continuousStar (E := ℝ³ →L[ℝ] ℝ³)
+  have : IsTopologicalGroup (unitary (ℝ³ →L[ℝ] ℝ³)) := inferInstance
+  inferInstance
 
 section Coordinates
 
