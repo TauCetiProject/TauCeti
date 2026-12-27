@@ -37,6 +37,10 @@ meant for locally profinite groups: a group with no compact open subgroup impose
 * `Representation.IsAdmissible.comp`: the restriction of an admissible representation along a
   continuous open homomorphism, in particular to an open subgroup
   (`Representation.IsAdmissible.comp_openSubgroup`), is admissible.
+* `Representation.IsAdmissible.finite_invariants_of_comp_continuous`,
+  `Representation.IsAdmissible.of_comp_isCoinducing`: over a noetherian ring, finiteness of
+  invariants descends along continuous homomorphisms when the source has coinitial compact
+  open subgroups. For the coinduced topology, smoothness and hence admissibility descend too.
 * `Representation.IsAdmissible.comp_of_image_subset`: over a noetherian ring, the restriction
   along a continuous homomorphism `φ : H →* G` is admissible when every compact open subgroup of
   `H` acts by all the operators of some compact open subgroup of `G`.
@@ -218,6 +222,35 @@ theorem IsAdmissible.comp [IsAdmissible ρ] {H : Type*} [Group H] [TopologicalSp
   have := IsAdmissible.finite_invariants (ρ := ρ) U' hU'
   rw [invariants_comp_comp_subtype]
   exact this
+
+/-- Suppose the pullback along a continuous homomorphism is admissible and every
+open subgroup of the source contains a compact open subgroup. Over a noetherian
+coefficient ring, the invariants of any open subgroup of the target are finitely
+generated, even when the subgroup is not compact. -/
+theorem IsAdmissible.finite_invariants_of_comp_continuous [IsNoetherianRing A]
+    {H : Type*} [Group H] [TopologicalSpace H] {φ : H →* G} (hφ : Continuous φ)
+    [IsAdmissible (ρ.comp φ)] (hH : IsCoinitial {B : OpenSubgroup H | IsCompact (B : Set H)})
+    (U : OpenSubgroup G) :
+    Module.Finite A (invariants (ρ.comp U.toSubgroup.subtype)) := by
+  obtain ⟨B, hB, hBU⟩ := hH (U.comap φ hφ)
+  have := IsAdmissible.finite_invariants (ρ := ρ.comp φ) B hB
+  have hinv : invariants (ρ.comp U.toSubgroup.subtype) ≤
+      invariants ((ρ.comp φ).comp B.toSubgroup.subtype) := by
+    intro v hv
+    rw [mem_invariants_comp_subtype_iff, stabilizer_comp]
+    exact (OpenSubgroup.toSubgroup_le.mpr hBU).trans
+      (Subgroup.comap_mono (mem_invariants_comp_subtype_iff.mp hv))
+  exact Module.Finite.of_injective (Submodule.inclusion hinv) (Submodule.inclusion_injective _)
+
+/-- Admissibility descends through a homomorphism inducing the coinduced topology
+when the coefficients are noetherian and compact open subgroups of the source
+are coinitial among open subgroups. -/
+theorem IsAdmissible.of_comp_isCoinducing [IsNoetherianRing A] {H : Type*}
+    [Group H] [TopologicalSpace H] {φ : H →* G} (hφ : Topology.IsCoinducing φ)
+    [IsAdmissible (ρ.comp φ)] (hH : IsCoinitial {B : OpenSubgroup H | IsCompact (B : Set H)}) :
+    IsAdmissible ρ :=
+  isAdmissible_iff.mpr ⟨IsSmooth.of_comp_isCoinducing hφ,
+    fun U _ ↦ finite_invariants_of_comp_continuous (ρ := ρ) hφ.continuous hH U⟩
 
 /-- Admissibility is unchanged by a topological isomorphism of acting groups. -/
 @[simp]

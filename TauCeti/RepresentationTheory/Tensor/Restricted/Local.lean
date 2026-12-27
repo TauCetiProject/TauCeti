@@ -103,23 +103,20 @@ theorem IsAdmissible.finite_invariants_of_restrictedTensor_comp
   have hs : ∀ i, IsSmooth (ρ i) := IsSmooth.of_restrictedTensor_comp (hw := hw) hp
   obtain ⟨f, hf, hn⟩ := exists_forall_ne_zero R (w := w)
   let L := Function.update (fun i ↦ (ρ i).stabilizer (f i)) j J.toSubgroup
-  let U := (integralSubgroupOf K L).comap p
-  have ho : IsOpen (U : Set D) := (isOpen_level (hw := hw) f hf j J).preimage hp.continuous
-  obtain ⟨B, hB, hBU⟩ := hD ⟨U, ho⟩
-  rw [Set.mem_ofPred_eq] at hB
-  have hBU' : B.toSubgroup ≤ U := OpenSubgroup.toSubgroup_le.mpr hBU
-  let σ := (restrictedTensor ρ w hw).comp p
-  have := IsAdmissible.finite_invariants (ρ := σ) B hB
+  let U : OpenSubgroup (Πʳ i, [G i, K i]) :=
+    ⟨integralSubgroupOf K L, isOpen_level (hw := hw) f hf j J⟩
+  let σ := restrictedTensor ρ w hw
+  have := finite_invariants_of_comp_continuous (ρ := σ) hp.continuous hD U
   let P := invariants ((ρ j).comp J.toSubgroup.subtype)
-  let Q := invariants (σ.comp B.toSubgroup.subtype)
+  let Q := invariants (σ.comp U.toSubgroup.subtype)
   have hm (x : W j) (hx : x ∈ P) : tprodUpdate R f hf j x ∈ Q := by
     refine (mem_invariants _ _).mpr fun g ↦ ?_
-    have hg : p g.val ∈ integralSubgroupOf K L := Subgroup.mem_comap.mp (hBU' g.property)
+    have hg : g.val ∈ integralSubgroupOf K L := g.property
     rw [mem_integralSubgroupOf] at hg
     rw [tprodUpdate_apply]
     apply restrictedTensor_tprod_eq_self
     intro i
-    have hi : p g.val i ∈ L i := hg i
+    have hi : g.val i ∈ L i := hg i
     dsimp only [L] at hi
     by_cases e : i = j
     · subst i
