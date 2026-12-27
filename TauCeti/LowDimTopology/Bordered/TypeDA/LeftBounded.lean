@@ -1,0 +1,104 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.LowDimTopology.Bordered.TypeDA.Identity
+
+/-!
+# Left bounded type `DA` bimodules
+
+Forgetting the right action of a type `DA` bimodule `P = ^B P_A` leaves a type `D` structure over
+`B`: the operation `δ¹₁ : P → B ⊗ P` with no algebra input, whose structure equation is the
+structure relation of `P` of length zero (`TauCeti.TypeDAStructure.toTypeD`). The bimodule is
+**left bounded** (`TauCeti.TypeDAStructure.IsLeftBounded`) when this type `D` structure is bounded,
+that is, when the iterates of `δ¹₁` vanish from some length on.
+
+Lipshitz, Ozsváth and Thurston ask that, for each number `n` of algebra inputs, the iterated
+operations `P ⊗ A^{⊗ n} → B^{⊗ k} ⊗ P` vanish for all large `k`. That follows from the case
+`n = 0` taken as the definition here: at most `n` of the `k` operations have an input, so for `k`
+large some long run of consecutive operations has none. This is
+`TauCeti.TypeDAStructure.IsLeftBounded.exists_ungradedMatrixAct_blockMatrix_eq_zero`, in
+`TauCeti.LowDimTopology.Bordered.TypeA.BoxTypeDA`, where it makes the box tensor product `M ⊠ P`
+finite for every type `A` module `M` over `B`, with no bound on the operations of `M`.
+
+Left boundedness does not bound the number of inputs of the operations of `P`, and the vanishing
+of the operations of `P` from some arity on does not make `P` left bounded.
+
+## Main definitions
+
+* `TauCeti.TypeDAStructure.toTypeD`: the type `D` structure underlying a type `DA` bimodule.
+* `TauCeti.TypeDAStructure.IsLeftBounded`: left bounded type `DA` bimodules.
+
+## Main results
+
+* `TauCeti.TypeDAStructure.isLeftBounded_of_lt`: a bimodule whose operation `δ¹₁` strictly
+  increases a height is left bounded.
+* `TauCeti.TypeDAStructure.isLeftBounded_identity`: the identity bimodule is left bounded.
+
+## References
+
+* R. Lipshitz, P. S. Ozsváth and D. P. Thurston, *Bimodules in bordered Heegaard Floer homology*,
+  Geom. Topol. **19** (2015), 525–724, [arXiv:1003.0598](https://arxiv.org/abs/1003.0598), §2.2
+  (boundedness of bimodules) and §2.3 (box tensor products under one-sided boundedness).
+-/
+
+public section
+
+namespace TauCeti.TypeDAStructure
+
+variable {R A B : Type*} [CommRing R] [Ring A] [Algebra R A] [Ring B] [Algebra R B]
+  {dA : A →ₗ[R] A} {dB : B →ₗ[R] B} {S : Type*} {ιB : S → B} {Y : Type*} [Fintype Y]
+  (P : TypeDAStructure dA dB ιB Y)
+
+/-- The **type `D` structure underlying a type `DA` bimodule** `P = ^B P_A`: the generators and
+idempotents of `P` with the operation `δ¹₁` with no algebra input. Its structure equation is the
+structure relation of `P` of length zero. -/
+def toTypeD : TypeDStructure dB ιB Y where
+  idem := P.idem
+  coeff := P.coeff 0 Fin.elim0
+  idem_mul_coeff := P.idem_mul_coeff 0 _
+  coeff_mul_idem := P.coeff_mul_idem 0 _
+  map_coeff_add_coeff_mul_coeff := by
+    have h := P.stasheff 0 Fin.elim0
+    rw [ungradedStasheffMul_zero, ungradedStasheffDiff_def, Fin.sum_univ_zero, add_zero, add_zero,
+      typeDAComp_def, Fin.sum_univ_one, add_comm] at h
+    convert h using 3 <;> exact P.coeff_congr rfl fun l => l.elim0
+
+@[simp]
+theorem toTypeD_idem : P.toTypeD.idem = P.idem :=
+  (rfl)
+
+@[simp]
+theorem toTypeD_coeff : P.toTypeD.coeff = P.coeff 0 Fin.elim0 :=
+  (rfl)
+
+variable [DecidableEq Y]
+
+/-- A type `DA` bimodule is **left bounded** when its underlying type `D` structure is bounded:
+the iterates of the operation `δ¹₁` with no algebra input vanish from some length on. -/
+def IsLeftBounded : Prop :=
+  P.toTypeD.IsBounded
+
+theorem isLeftBounded_iff : P.IsLeftBounded ↔ P.toTypeD.IsBounded :=
+  Iff.rfl
+
+/-- A type `DA` bimodule whose operation `δ¹₁` strictly increases a height on the generators is
+left bounded. -/
+theorem isLeftBounded_of_lt (g : Y → ℕ) (hg : ∀ a y y', P.coeff 0 a y y' ≠ 0 → g y < g y') :
+    P.IsLeftBounded :=
+  P.toTypeD.isBounded_of_lt g fun y y' => hg _ y y'
+
+/-- A type `DA` bimodule with `δ¹₁ = 0` is left bounded. -/
+theorem isLeftBounded_of_coeff_zero_eq_zero (h : P.coeff 0 = 0) : P.IsLeftBounded :=
+  P.isLeftBounded_of_lt 0 fun _ _ _ hne => absurd (by rw [h]; rfl) hne
+
+/-- **The identity bimodule is left bounded**: its only operation has one algebra input. -/
+theorem isLeftBounded_identity {d : A →ₗ[R] A} {ι : S → A} [Fintype S] [DecidableEq S] [CharP R 2]
+    (hd : IsUngradedDGAlgebra d) (hι : ∀ s, d (ι s) = 0) (hιι : ∀ s, ι s * ι s = ι s)
+    (hsum : ∑ s, ι s = 1) : (identity ι hd hι hιι hsum).IsLeftBounded :=
+  isLeftBounded_of_coeff_zero_eq_zero _ (identity_coeff_eq_zero hd hι hιι hsum zero_ne_one)
+
+end TauCeti.TypeDAStructure
