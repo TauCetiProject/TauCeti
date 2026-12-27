@@ -35,10 +35,10 @@ restriction of `σ` to `E**` lies in `Φ**` exactly when `σ ∘ τ` lies in `Φ
 * the double reflex recovers the original embedded field, `E** = τ(E)`, exactly when `Φ` is
   primitive (`TauCeti.CMType.isPrimitive_iff_reflexField_reflexType_eq_fieldRange`).
 
-These results identify the fields `F₀` and `E**`. We do not state separately that the types agree,
-that is, that the isomorphism `F₀ ≅ E**` given by `τ` carries the primitive type on `F₀` to `Φ**`.
-This follows from the membership criterion, since every embedding of `E**` extends to an
-automorphism of `ℂ`.
+The types agree as well: `Φ` is induced by `Φ**` along any lift `E** → E` of the inclusion
+`E** ⊆ ℂ` through `τ` (`TauCeti.CMType.induced_reflexType_reflexType_eq`), and for primitive `Φ`
+there is such a lift that is an isomorphism `E** ≅ E`, so the double reflex recovers `(E, Φ)`
+(`TauCeti.CMType.IsPrimitive.exists_ringEquiv_induced_reflexType_reflexType_eq`).
 
 Since the reflex type is defined through automorphisms of `ℂ` rather than through a chosen finite
 Galois closure `L` of `E`, none of these statements depends on such a choice.
@@ -50,6 +50,8 @@ Galois closure `L` of `E`, none of these statements depends on such a choice.
   primitive core of `(E, Φ)` is `τ⁻¹(E**)`.
 * `TauCeti.CMType.isPrimitive_iff_reflexField_reflexType_eq_fieldRange`: `Φ` is primitive exactly
   when `E** = τ(E)`.
+* `TauCeti.CMType.IsPrimitive.exists_ringEquiv_induced_reflexType_reflexType_eq`: for primitive
+  `Φ`, the double reflex `(E**, Φ**)` is isomorphic to `(E, Φ)` over `τ`.
 
 ## References
 
@@ -93,9 +95,8 @@ theorem isPrimitive_reflexType (Φ : CMType E) (τ : E →+* ℂ) : (Φ.reflexTy
 
 /-- **The double reflex is the primitive core.** A subfield `F` of `E` carries a primitive CM type
 inducing `Φ` exactly when `F = τ⁻¹(E**)`, where `E**` is the reflex field of the reflex type `Φ*`.
-This identifies the field only. That `τ` carries the primitive type to the double reflex `Φ**` is
-not part of the statement; it follows from
-`TauCeti.CMType.comp_val_mem_reflexType_reflexType_iff`. -/
+The double reflex `Φ**` induces `Φ` along any lift `E** → E` of the inclusion through `τ`
+(`TauCeti.CMType.induced_reflexType_reflexType_eq`). -/
 theorem exists_isPrimitive_induced_eq_iff_eq_comap_reflexField_reflexType (Φ : CMType E)
     (τ : E →+* ℂ) (F : IntermediateField ℚ E) :
     (∃ Φ₀ : CMType F, Φ₀.induced (algebraMap F E) = Φ ∧ Φ₀.IsPrimitive) ↔
@@ -113,9 +114,9 @@ theorem exists_isPrimitive_induced_eq_iff_eq_comap_reflexField_reflexType (Φ : 
   exact ⟨Φ₁, hΦ₁, hprim⟩
 
 /-- **The double reflex recovers the field of a primitive type.** A CM type `Φ` on `E` is
-primitive exactly when the reflex field `E**` of its reflex type `Φ*` is all of `τ(E)`. This
-identifies the field only. That `Φ**` then corresponds to `Φ` under `τ` is not part of the
-statement; it follows from `TauCeti.CMType.comp_val_mem_reflexType_reflexType_iff`. -/
+primitive exactly when the reflex field `E**` of its reflex type `Φ*` is all of `τ(E)`. The
+corresponding isomorphism of pairs `(E**, Φ**) ≅ (E, Φ)` is
+`TauCeti.CMType.IsPrimitive.exists_ringEquiv_induced_reflexType_reflexType_eq`. -/
 theorem isPrimitive_iff_reflexField_reflexType_eq_fieldRange (Φ : CMType E) (τ : E →+* ℂ) :
     Φ.IsPrimitive ↔ (Φ.reflexType τ).reflexField = τ.toRatAlgHom.fieldRange := by
   rw [isPrimitive_iff]
@@ -125,6 +126,23 @@ theorem isPrimitive_iff_reflexField_reflexType_eq_fieldRange (Φ : CMType E) (τ
     exact IntermediateField.mem_comap.mp (eq_top_iff.mp htop IntermediateField.mem_top)
   · refine eq_top_iff.mpr (le_trans ?_ (comap_reflexField_reflexType_le hF τ))
     rw [h, AlgHom.fieldRange_eq_map, IntermediateField.comap_map]
+
+/-- **The double reflex recovers a primitive pair.** If `Φ` is primitive, then the inclusion
+`E** ⊆ ℂ` lifts through `τ` to an isomorphism `e : E** ≅ E`, and `Φ` is induced by the double
+reflex `Φ**` along `e`. -/
+theorem IsPrimitive.exists_ringEquiv_induced_reflexType_reflexType_eq {Φ : CMType E}
+    (hΦ : Φ.IsPrimitive) (τ : E →+* ℂ) :
+    ∃ e : (Φ.reflexType τ).reflexField ≃+* E,
+      τ.comp e = ((Φ.reflexType τ).reflexField.val : (Φ.reflexType τ).reflexField →+* ℂ) ∧
+      ((Φ.reflexType τ).reflexType (Φ.reflexField.val : Φ.reflexField →+* ℂ)).induced e = Φ := by
+  obtain ⟨j, hj, hind⟩ := Φ.exists_induced_reflexType_reflexType_eq τ
+  -- Since `E** = τ(E)`, every `x : E` is `j` of `τ x`.
+  have hsurj : Function.Surjective j := fun x ↦ by
+    have hx : τ x ∈ (Φ.reflexType τ).reflexField := by
+      rw [(isPrimitive_iff_reflexField_reflexType_eq_fieldRange Φ τ).mp hΦ]
+      exact ⟨x, rfl⟩
+    exact ⟨⟨τ x, hx⟩, τ.injective (RingHom.congr_fun hj ⟨τ x, hx⟩)⟩
+  exact ⟨RingEquiv.ofBijective j ⟨j.injective, hsurj⟩, hj, hind⟩
 
 end Field
 

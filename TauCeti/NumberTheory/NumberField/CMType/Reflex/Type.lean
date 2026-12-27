@@ -49,6 +49,9 @@ and `Φ*` depends only on the component of `Φ` there.
   `TauCeti.CMType.exists_induced_comap_reflexField_reflexType_eq`: the preimage under `τ` of the
   reflex field of `Φ*` lies in every subfield from which `Φ` is induced, and `Φ` is induced
   from it.
+* `TauCeti.CMType.induced_reflexType_reflexType_eq`,
+  `TauCeti.CMType.exists_induced_reflexType_reflexType_eq`: `Φ` is induced by the double reflex
+  along any lift `E** → E` of the inclusion `E** ⊆ ℂ` through `τ`, and such a lift exists.
 * `TauCeti.CMType.comp_inclusion_mem_reflexType_iff`: on a field `k` containing `φ(E)` for all
   `φ ∈ Φ`, an embedding `ρ` restricts into `Φ*` exactly when `ρ ∘ φ = τ` for some `φ ∈ Φ`.
 * `TauCeti.CMType.coe_reflexType_of_coe_eq_singleton`: if `Φ = {φ}`, as for an imaginary quadratic
@@ -216,6 +219,36 @@ theorem exists_induced_comap_reflexField_reflexType_eq {E : Type*} [Field E] [Nu
   simp only [RingHom.comp_apply, AlgHom.coe_toRingHom, IntermediateField.coe_val]
   rw [← hx']
   exact h'
+
+/-- **The double reflex induces `Φ`.** If `j : E** → E` lifts the inclusion `E** ⊆ ℂ` through `τ`,
+then `Φ` is induced along `j` by the double reflex `Φ**`, the reflex type of `Φ*` for the inclusion
+`E* ⊆ ℂ`. Such a `j` exists by `TauCeti.CMType.exists_induced_reflexType_reflexType_eq`. -/
+theorem induced_reflexType_reflexType_eq {E : Type*} [Field E] [NumberField E]
+    [StarCompCommute E] (Φ : CMType E) {τ : E →+* ℂ} {j : (Φ.reflexType τ).reflexField →+* E}
+    (hj : τ.comp j = ((Φ.reflexType τ).reflexField.val : (Φ.reflexType τ).reflexField →+* ℂ)) :
+    ((Φ.reflexType τ).reflexType (Φ.reflexField.val : Φ.reflexField →+* ℂ)).induced j = Φ := by
+  ext φ
+  obtain ⟨ρ, rfl⟩ := RingHom.exists_ringEquiv_comp_eq_of_isAlgebraic τ φ
+  rw [mem_induced, RingHom.comp_assoc, hj, comp_val_mem_reflexType_reflexType_iff]
+
+/-- **The double reflex induces `Φ` along a lift of `τ`.** Since `E** ⊆ τ(E)`
+(`TauCeti.CMType.reflexField_reflexType_le`), the inclusion `E** ⊆ ℂ` lifts through `τ` to some
+`j : E** → E`, and `Φ` is induced along `j` by the double reflex `Φ**`. -/
+theorem exists_induced_reflexType_reflexType_eq {E : Type*} [Field E] [NumberField E]
+    [StarCompCommute E] (Φ : CMType E) (τ : E →+* ℂ) :
+    ∃ j : (Φ.reflexType τ).reflexField →+* E,
+      τ.comp j = ((Φ.reflexType τ).reflexField.val : (Φ.reflexType τ).reflexField →+* ℂ) ∧
+      ((Φ.reflexType τ).reflexType (Φ.reflexField.val : Φ.reflexField →+* ℂ)).induced j = Φ := by
+  let j : (Φ.reflexType τ).reflexField →+* E :=
+    (τ.toRatAlgHom.equivFieldRange.symm : τ.toRatAlgHom.fieldRange →+* E).comp
+      (IntermediateField.inclusion (Φ.reflexField_reflexType_le τ)).toRingHom
+  have hj : τ.comp j = ((Φ.reflexType τ).reflexField.val : (Φ.reflexType τ).reflexField →+* ℂ) := by
+    ext y
+    have h := congrArg Subtype.val (τ.toRatAlgHom.equivFieldRange.apply_symm_apply
+      (IntermediateField.inclusion (Φ.reflexField_reflexType_le τ) y))
+    rw [AlgHom.equivFieldRange_apply_coe, RingHom.toRatAlgHom_apply] at h
+    exact h
+  exact ⟨j, hj, Φ.induced_reflexType_reflexType_eq hj⟩
 
 /-- **The reflex type of a one-element type.** If `Φ = {φ}`, as on an imaginary quadratic field,
 then its reflex type with respect to `φ` consists of the inclusion `E* ⊆ ℂ`. -/
