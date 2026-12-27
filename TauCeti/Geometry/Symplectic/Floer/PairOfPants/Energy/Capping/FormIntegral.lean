@@ -369,11 +369,14 @@ private theorem exists_forall_norm_setIntegral_capping_plane_le (hω : ω.IsNond
   have hAm : MeasurableSet (ψ ⁻¹' A) := hA.preimage hψ.continuous.measurable
   have himg : ψ '' (ψ ⁻¹' A) = A :=
     image_preimage_eq A (rightInverse_realChart_plumbingMap q L).surjective
-  have hht (w : ℝ × ℝ) (hw : ψ w ∈ A) := fst_positiveEndCoord_realChart_plumbingMap hq (hAS hw)
+  have hw₀ (w : ℝ × ℝ) (hw : ψ w ∈ A) :=
+    equivRealProdCLM_symm_ne_zero_of_realChart_plumbingMap_mem (hAS hw)
+  have hht (w : ℝ × ℝ) (hw : ψ w ∈ A) :=
+    fst_positiveEndCoord_realChart_plumbingMap hq L (hw₀ w hw)
   have hwL (w : ℝ × ℝ) (hw : ψ w ∈ A) :
       inf.endSign * (inf.endCoord (Complex.equivRealProdCLM.symm w)).re ≤ L / 2 := by
     rw [endSign_inf, neg_one_mul]
-    linarith [hAL _ hw, (hht w hw).2]
+    linarith [hAL _ hw, hht w hw]
   have hud (w : ℝ × ℝ) (hw : ψ w ∈ A) : MDifferentiableAt 𝓘(ℝ, ℝ × ℝ) I u (ψ w) :=
     hu.mdifferentiableAt (isOpen_thricePuncturedSphereReal.mem_nhds (hAS hw))
   have hdet (w : ℝ × ℝ) : |(fderiv ℝ ψ w).det| = (fderiv ℝ ψ w).det :=
@@ -385,8 +388,8 @@ private theorem exists_forall_norm_setIntegral_capping_plane_le (hω : ω.IsNond
     (fun w hw ↦ (hud w hw).comp w (hψd w).mdifferentiableAt)
     (fun w hw ↦ ω.isComplexLinearMap_perturbedMFDeriv_comp_realChart_plumbingMap_single_inf hq hH
       hHs₁ hL (hwL w hw) (hud w hw) (hfl w hw (by rw [fst_positiveEndCoord]; exact hwL w hw))) ?_
-  · rw [mem_preimage, mem_closedBall_zero_iff, ← not_lt, ← lt_neg_re_endCoord_inf_iff (hht w hw).1]
-    linarith [hAT _ hw, (hht w hw).2]
+  · rw [mem_preimage, mem_closedBall_zero_iff, ← not_lt, ← lt_neg_re_endCoord_inf_iff (hw₀ w hw)]
+    linarith [hAT _ hw, hht w hw]
   · rw [← lintegral_ofReal_image_eq_lintegral_ofReal_of_eq_abs_det_mul hAm hinj
       (fun w _ ↦ hψd w) fun w hw ↦ ?_, himg]
     · exact hE

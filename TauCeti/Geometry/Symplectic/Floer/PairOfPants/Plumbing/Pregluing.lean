@@ -138,21 +138,24 @@ theorem positiveEndChart_eq_realChart_plumbingMap {q : Puncture} (hq : q ≠ inf
     ← endChart_add_eq_realChart_plumbingMap]
   simp
 
-/-- **Heights in the plumbing chart.** If the image `ψ_L(w)` of `w` under the plumbing chart of an
-input `q` lies on the pair of pants, then `w` is not the pole of the plane, and the height of
-`ψ_L(w)` on the end `q` is `L` plus the real part of the end coordinate of `w` at `∞`, that is, `L`
-minus the height of `w` on the end of the plane. -/
-theorem fst_positiveEndCoord_realChart_plumbingMap {q : Puncture} {L : ℝ} (hq : q ≠ inf)
+/-- If the image of `w` under the plumbing chart of the end `q` lies on the pair of pants, then `w`
+is not the pole of the plane, which the chart sends to the center of the end. -/
+theorem equivRealProdCLM_symm_ne_zero_of_realChart_plumbingMap_mem {q : Puncture} {L : ℝ}
     {w : ℝ × ℝ} (hw : realChart (q.plumbingMap L) w ∈ thricePuncturedSphereReal) :
-    Complex.equivRealProdCLM.symm w ≠ 0 ∧
-      (positiveEndCoord q (realChart (q.plumbingMap L) w)).1 =
-        (inf.endCoord (Complex.equivRealProdCLM.symm w)).re + L := by
-  have hw₀ : Complex.equivRealProdCLM.symm w ≠ 0 := fun h ↦ by
-    refine Puncture.ne_endCenter (mem_thricePuncturedSphereReal_iff.1 hw) q ?_
-    rw [TauCeti.Complex.equivRealProdCLM_symm_realChart, h, Puncture.plumbingMap_zero]
-  refine ⟨hw₀, ?_⟩
+    Complex.equivRealProdCLM.symm w ≠ 0 := fun h ↦ by
+  refine Puncture.ne_endCenter (mem_thricePuncturedSphereReal_iff.1 hw) q ?_
+  rw [TauCeti.Complex.equivRealProdCLM_symm_realChart, h, Puncture.plumbingMap_zero]
+
+/-- **Heights in the plumbing chart.** For an input `q` and a point `w` other than the pole of the
+plane, the height on the end `q` of the image of `w` under the plumbing chart of neck length `L` is
+`L` plus the real part of the end coordinate of `w` at `∞`, that is, `L` minus the height of `w` on
+the end of the plane. -/
+theorem fst_positiveEndCoord_realChart_plumbingMap {q : Puncture} (hq : q ≠ inf) (L : ℝ)
+    {w : ℝ × ℝ} (hw : Complex.equivRealProdCLM.symm w ≠ 0) :
+    (positiveEndCoord q (realChart (q.plumbingMap L) w)).1 =
+      (inf.endCoord (Complex.equivRealProdCLM.symm w)).re + L := by
   rw [fst_positiveEndCoord, Puncture.endSign_eq_one hq, one_mul,
-    TauCeti.Complex.equivRealProdCLM_symm_realChart, Puncture.re_endCoord_plumbingMap q L hw₀]
+    TauCeti.Complex.equivRealProdCLM_symm_realChart, Puncture.re_endCoord_plumbingMap q L hw]
 
 /-- **The plumbing law read in the inserted pair of pants.** The end chart of an input `q`, read
 through the inverse `z ↦ (z - c_q) / ψ'` of the plumbing map of neck length `L`, is the end chart of
