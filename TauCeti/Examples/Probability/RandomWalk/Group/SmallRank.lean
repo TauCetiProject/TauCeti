@@ -8,6 +8,7 @@ module
 public import TauCeti.Probability.MarkovChain.Harmonic
 public import TauCeti.Probability.RandomWalk.Group.AvezEntropy
 public import TauCeti.Probability.RandomWalk.Group.FreeGroup.Speed
+import Mathlib.Analysis.Complex.ExponentialBounds
 import Mathlib.SetTheory.Cardinal.Free
 import TauCeti.Examples.Probability.RandomWalk.Group.FundamentalInequality
 import TauCeti.Probability.RandomWalk.Group.FreeGroup.SmallTime
@@ -123,7 +124,7 @@ example :
     countablePartitionEntropy ((freeWalkStep (Fin 2)).mconvolutionPower 2) id =
       ENNReal.ofReal (7 / 2 * log 2) := by
   rw [countablePartitionEntropy_mconvolutionPower_two_freeWalkStep, Fintype.card_fin,
-    show (2 * (2 : ℕ) : ℝ) = 2 ^ 2 by norm_num, log_pow]
+    show (2 * (2 : ℕ) : ℝ) = 4 by norm_num, log_four_eq]
   congr 1
   norm_num
   ring
@@ -131,8 +132,7 @@ example :
 /-- The entropy after two steps lies strictly between `log 4`, the entropy of one step, and its
 double. -/
 example : log 4 < 7 / 2 * log 2 ∧ 7 / 2 * log 2 < 2 * log 4 := by
-  have h : log 4 = 2 * log 2 := by
-    rw [show (4 : ℝ) = 2 ^ 2 by norm_num, log_pow, Nat.cast_ofNat]
+  rw [log_four_eq]
   constructor <;> linarith [log_pos one_lt_two]
 
 end RankTwo
