@@ -24,8 +24,8 @@ import TauCeti.Topology.Covering.Homeomorph
 A *pointed cover* of a plane set `Ω` at `a ∈ Ω` is a holomorphic map `F` of the unit disc onto
 `Ω` with `F 0 = a` that is a topological covering map `Complex.UnitDisc → Ω`. Since the disc is
 simply connected, such an `F` is a universal cover of `Ω`. This file records the comparison
-theory of these covers, which holds for every `Ω` admitting one; the existence of a pointed cover
-of a hyperbolic plane domain is the uniformization theorem and is not proved here.
+theory of these covers, which holds for every `Ω` admitting one. Existence is the subject of
+`TauCeti.Analysis.Complex.Conformal.PointedCover.Existence`, which treats bounded domains.
 
 The cover is stored as a scalar function `ℂ → ℂ`, so that `deriv` and the other one-variable
 tools apply to it directly. Off the unit disc it takes the base value `a`, so a pointed cover is
