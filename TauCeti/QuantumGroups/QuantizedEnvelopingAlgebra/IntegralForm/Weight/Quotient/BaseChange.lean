@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Weight.Quotient
+import TauCeti.LinearAlgebra.TensorProduct.BaseChange
 import TauCeti.RingTheory.TensorProduct.Quotient
 
 /-!
@@ -122,14 +123,10 @@ theorem weightQuotientBaseChangeEquiv_symm_mk_specializedMap {μ : X}
 theorem weightQuotientBaseChangeEquiv_symm_specializedMap_smul {μ : X}
     (u : IntegralFormBaseChange D R) (y : WeightQuotient D S μ) :
     (weightQuotientBaseChangeEquiv D R S μ).symm (specializedMap D R S u • y) =
-      (Algebra.lsmul R R _ u).baseChange S ((weightQuotientBaseChangeEquiv D R S μ).symm y) := by
-  obtain ⟨z, rfl⟩ := (weightQuotientBaseChangeEquiv D R S μ).surjective y
-  rw [LinearEquiv.symm_apply_eq, LinearEquiv.symm_apply_apply]
-  induction z using TensorProduct.inductionOn with
-  | tmul s x =>
-    rw [LinearMap.baseChange_tmul, Algebra.lsmul_coe, weightQuotientBaseChangeEquiv_tmul_smul]
-  | add z z' hz hz' =>
-    rw [LinearEquiv.map_add, smul_add, hz, hz', LinearMap.map_add, LinearEquiv.map_add]
+      (Algebra.lsmul R R _ u).baseChange S ((weightQuotientBaseChangeEquiv D R S μ).symm y) :=
+  let e := weightQuotientBaseChangeEquiv D R S μ
+  e.symm_apply_apply_eq_baseChange e (Algebra.lsmul R R _ u)
+    (Algebra.lsmul S S _ (specializedMap D R S u)) (fun s x => by simp [e]) y
 
 /-- The inverse of the base-change isomorphism maps `1_μ` to `1 ⊗ 1_μ`. -/
 @[simp]

@@ -8,6 +8,7 @@ module
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Weight.Quotient.BaseChange
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Weight.Quotient.Spanning
 import TauCeti.Algebra.Module.GradedModule.BaseChange
+import TauCeti.LinearAlgebra.TensorProduct.BaseChange
 import TauCeti.LinearAlgebra.TensorProduct.Quotient.BaseChange
 import TauCeti.RingTheory.Spectrum.Prime.Semicontinuity
 
@@ -167,15 +168,10 @@ theorem quotientWeightsOutsideBaseChangeEquiv_symm_specializedMap_smul (μ : X) 
     (u : IntegralFormBaseChange D R) (y : WeightQuotient D A μ ⧸ weightsOutside D A μ S) :
     (quotientWeightsOutsideBaseChangeEquiv D R A μ S).symm (specializedMap D R A u • y) =
       (Algebra.lsmul R R _ u).baseChange A
-        ((quotientWeightsOutsideBaseChangeEquiv D R A μ S).symm y) := by
-  obtain ⟨z, rfl⟩ := (quotientWeightsOutsideBaseChangeEquiv D R A μ S).surjective y
-  rw [LinearEquiv.symm_apply_eq, LinearEquiv.symm_apply_apply]
-  induction z using TensorProduct.inductionOn with
-  | tmul a x =>
-    rw [LinearMap.baseChange_tmul, Algebra.lsmul_coe,
-      quotientWeightsOutsideBaseChangeEquiv_tmul_smul]
-  | add z z' hz hz' =>
-    rw [LinearEquiv.map_add, smul_add, hz, hz', LinearMap.map_add, LinearEquiv.map_add]
+        ((quotientWeightsOutsideBaseChangeEquiv D R A μ S).symm y) :=
+  let e := quotientWeightsOutsideBaseChangeEquiv D R A μ S
+  e.symm_apply_apply_eq_baseChange e (Algebra.lsmul R R _ u)
+    (Algebra.lsmul A A _ (specializedMap D R A u)) (fun a x => by simp [e]) y
 
 /-- **The dimension of a finite truncation does not drop under specialization.** If the parameter of
 `L` is a specialization of the parameter of `K`, then the truncation of `U_K 1_μ` to a finite set of

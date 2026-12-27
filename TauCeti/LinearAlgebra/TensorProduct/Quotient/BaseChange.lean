@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.TensorProduct.Quotient
+import TauCeti.LinearAlgebra.TensorProduct.BaseChange
 
 /-!
 # Base change of the quotient by a submodule over an algebra
@@ -65,11 +66,9 @@ theorem baseChangeQuotientEquiv_tmul_mk
     (s : S) (x : M) :
     N.baseChangeQuotientEquiv e h (s ⊗ₜ Submodule.Quotient.mk x) =
       Submodule.Quotient.mk (e (s ⊗ₜ x)) := by
-  rw [baseChangeQuotientEquiv, LinearEquiv.trans_apply, AlgebraTensorModule.congr_tmul,
-    LinearEquiv.refl_apply, Submodule.Quotient.restrictScalarsEquiv_symm_mk,
-    LinearEquiv.trans_apply, AlgebraTensorModule.tensorQuotientEquiv_apply_tmul,
-    LinearEquiv.trans_apply, Submodule.Quotient.equiv_apply, Submodule.mapQ_apply,
-    LinearEquiv.coe_toLinearMap, Submodule.Quotient.restrictScalarsEquiv_mk]
+  -- `restrictScalars_self` would rewrite the submodule in the type of `tensorQuotientEquiv`, after
+  -- which its application lemma no longer matches.
+  simp [baseChangeQuotientEquiv, -LinearMap.restrictScalars_self]
 
 /-- The inverse sends the class of `y` to the image of `e.symm y` under `S ⊗ M → S ⊗ (M ⧸ N)`. -/
 @[simp]
@@ -77,13 +76,7 @@ theorem baseChangeQuotientEquiv_symm_mk
     (h : ((N.restrictScalars R).baseChange S).map e.toLinearMap = N'.restrictScalars S) (y : M') :
     (N.baseChangeQuotientEquiv e h).symm (Submodule.Quotient.mk y) =
       (N.mkQ.restrictScalars R).baseChange S (e.symm y) := by
-  rw [LinearEquiv.symm_apply_eq]
-  obtain ⟨z, rfl⟩ := e.surjective y
-  rw [LinearEquiv.symm_apply_apply]
-  induction z using TensorProduct.inductionOn with
-  | tmul s x =>
-    rw [LinearMap.baseChange_tmul, LinearMap.restrictScalars_apply, mkQ_apply,
-      baseChangeQuotientEquiv_tmul_mk]
-  | add z z' hz hz' => rw [map_add, map_add, map_add, Submodule.Quotient.mk_add, hz, hz']
+  simpa using e.symm_apply_apply_eq_baseChange (N.baseChangeQuotientEquiv e h)
+    (N.mkQ.restrictScalars R) (N'.mkQ.restrictScalars S) (fun s x => by simp) y
 
 end Submodule
