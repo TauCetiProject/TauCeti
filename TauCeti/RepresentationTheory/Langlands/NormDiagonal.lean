@@ -14,6 +14,7 @@ import TauCeti.Analysis.Complex.Sqrt.OfReal
 import TauCeti.LinearAlgebra.Matrix.Diagonal
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Diagonal.Basic
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Transvection
+import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.ModularGroup
 
 /-!
 # The norm diagonal in the Langlands group
@@ -38,7 +39,7 @@ namespace TauCeti.Langlands
 
 open scoped MatrixGroups
 
-open Matrix Matrix.SpecialLinearGroup
+open _root_.Matrix _root_.Matrix.SpecialLinearGroup
 
 /-- An element of the positive units is positive. -/
 private theorem pos (r : Units.posSubgroup ℝ) : 0 < (r.val : ℝ) :=
@@ -98,6 +99,14 @@ theorem normDiagonal_injective : Function.Injective normDiagonal := by
 @[simp]
 theorem normDiagonal_eq_one_iff (r : Units.posSubgroup ℝ) : normDiagonal r = 1 ↔ r = 1 :=
   map_eq_one_iff normDiagonal normDiagonal_injective
+
+/-- The Weyl representative exchanges the two diagonal entries of the norm diagonal. -/
+theorem modularGroup_S_conj_normDiagonal (r : Units.posSubgroup ℝ) :
+    (ModularGroup.S : SL(2, ℂ)) * normDiagonal r * (ModularGroup.S : SL(2, ℂ))⁻¹ =
+      (normDiagonal r)⁻¹ := by
+  apply Matrix.SpecialLinearGroup.S_mul_mul_S_inv_of_isSymm
+  rw [normDiagonal_apply, diag2nUnit_coe]
+  exact isSymm_diagonal _
 
 /-- Conjugation by the norm diagonal scales the upper matrix unit by the norm. -/
 theorem normDiagonal_conj_upper (r : Units.posSubgroup ℝ) :

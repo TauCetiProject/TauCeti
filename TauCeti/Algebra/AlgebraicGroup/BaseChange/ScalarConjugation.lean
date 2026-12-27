@@ -96,15 +96,10 @@ theorem scalarConj_innerConjugation (σ : K ≃ₐ[k] K)
   apply WithConv.toConv_injective
   rw [BialgHom.scalarConj_toAlgHom, AlgHom.toConv_scalarConj,
     SemilinearAut.toPointsAut_standard_eq_scalarActionOnPoints]
-  simp only [_root_.CommHopfAlgCat.hom_comp, _root_.CommHopfAlgCat.hom_ofHom]
-  have conjugate (p : HopfAlgebra.points (H := baseChange (K := K) H) (CommAlgCat.of K K))
-      (φ : K ⊗[k] H →ₐc[K] K ⊗[k] G) :
-      toConv (φ.comp ((baseChange (K := K) H).innerConjugationIso p).hom.hom).toAlgHom =
-        AlgHom.mapValue (Algebra.ofId K (K ⊗[k] G)) p * toConv φ.toAlgHom *
-          (AlgHom.mapValue (Algebra.ofId K (K ⊗[k] G)) p)⁻¹ := by
-    rw [BialgHom.comp_toAlgHom, _root_.CommHopfAlgCat.innerConjugationIso_hom_toAlgHom]
-    exact HopfAlgebra.comp_pointConjugationAlgHom p (toConv φ.toAlgHom)
-  rw [conjugate, conjugate]
+  simp only [_root_.CommHopfAlgCat.hom_comp, _root_.CommHopfAlgCat.hom_ofHom,
+    _root_.CommHopfAlgCat.innerConjugationIso_hom_hom]
+  rw [HopfAlgebra.toConv_comp_pointConjugationBialgEquiv,
+    HopfAlgebra.toConv_comp_pointConjugationBialgEquiv]
   have hσ : Function.Semiconj (Algebra.ofId K (K ⊗[k] G)) σ
       (ScalarAut.toAlgAut σ) := by
     intro r
