@@ -132,6 +132,15 @@ theorem IsHomogeneousAtInfinity.of_forall (h : ∀ x, mvfderiv I F x (Z x) = α 
     IsHomogeneousAtInfinity Z α F :=
   Eventually.of_forall h
 
+/-- A compactly supported function is homogeneous at infinity of every degree. -/
+theorem _root_.HasCompactSupport.isHomogeneousAtInfinity (hF : HasCompactSupport F)
+    (Z : (x : M) → TangentSpace I x) (α : ℝ) : IsHomogeneousAtInfinity Z α F := by
+  refine isHomogeneousAtInfinity_iff_exists_isCompact.mpr ⟨_, hF.isCompact, ?_⟩
+  intro x hx
+  have h := notMem_tsupport_iff_eventuallyEq.mp hx
+  rw [h.mvfderiv_eq, h.eq_of_nhds]
+  simp
+
 /-- On a noncompact manifold a nonzero constant is homogeneous at infinity only of degree `0`:
 `Z c = 0`, which is `α c` only for `α = 0`. -/
 theorem isHomogeneousAtInfinity_const_iff [NoncompactSpace M] {c : ℝ} (hc : c ≠ 0) :
