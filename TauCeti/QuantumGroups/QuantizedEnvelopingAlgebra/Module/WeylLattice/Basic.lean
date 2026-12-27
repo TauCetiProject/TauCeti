@@ -77,7 +77,8 @@ every commutative `A`-algebra `R`, `R ⊗_A V_A(λ)` is an `R ⊗_A U_A`-module 
 Checks: `V_A(0) = A v_0` for every `K` (`weylLattice_zero`). When `A → K` is injective, `U_A` acts
 on `V_A(0)` by its counit (`smul_eq_integralFormCounit_smul_of_mem_weylLattice_zero`), and in rank
 one, with `⟨λ, hᵢ⟩ = n ≥ 0`, `V_A(λ)` is free over `A` with basis `Fᵢ^(j) v_λ`, `0 ≤ j ≤ n`, for
-every pair of lattices `X`, `Y` (`weylLatticeBasisOfSubsingleton`), with examples for `A₁` on
+every pair of lattices `X`, `Y` (`weylLatticeBasisOfSubsingleton`, and
+`weylLatticeModuleBasisOfSubsingleton` for `V_A(λ)` as a `U_A`-module), with examples for `A₁` on
 `X = ℤω` and on `X = ℤω ⊕ ℤ`. When `⟨λ, hᵢ⟩ = 0` for every `i`, in particular for every `λ ∈ X`
 when there are no simple roots, `V_A(λ) = A v_λ` for every `K`
 (`weylLattice_eq_span_of_coweight_eq_zero`), which is free of rank one when `A → K` is injective
@@ -893,6 +894,22 @@ theorem coe_weylLatticeBasisOfSubsingleton_apply (i : ι) {n : ℕ} (hn : D.cowe
     (weylLatticeBasisOfSubsingleton (K := K) i hn j : IrreducibleIntegrable D v lam) =
       quantumDividedPower (v ^ D.symmetrizer i) (f D v i) j • highestVector D v lam := by
   simp [weylLatticeBasisOfSubsingleton, Basis.span_apply]
+
+/-- The basis `weylLatticeBasisOfSubsingleton`, as a basis of the `U_A`-module `V_A(λ)` with its
+structure of `ℤ[v, v⁻¹]`-module, instead of the `ℤ[v, v⁻¹]`-submodule of `V(λ)`. -/
+noncomputable def weylLatticeModuleBasisOfSubsingleton (i : ι) {n : ℕ}
+    (hn : D.coweight lam i = n) : Basis (Fin (n + 1)) ℤ[T;T⁻¹] (weylLattice D K lam) :=
+  (weylLatticeBasisOfSubsingleton i hn).map
+    ((Submodule.restrictScalarsEquiv ℤ[T;T⁻¹] _ _ (weylLattice D K lam)).restrictScalars ℤ[T;T⁻¹])
+
+@[simp]
+theorem coe_weylLatticeModuleBasisOfSubsingleton_apply (i : ι) {n : ℕ}
+    (hn : D.coweight lam i = n) (j : Fin (n + 1)) :
+    (weylLatticeModuleBasisOfSubsingleton (K := K) i hn j : IrreducibleIntegrable D v lam) =
+      quantumDividedPower (v ^ D.symmetrizer i) (f D v i) j • highestVector D v lam := by
+  rw [weylLatticeModuleBasisOfSubsingleton, Basis.map_apply, LinearEquiv.restrictScalars_apply]
+  -- `Submodule.restrictScalarsEquiv` does not change the underlying vector.
+  exact coe_weylLatticeBasisOfSubsingleton_apply i hn j
 
 end RankOne
 

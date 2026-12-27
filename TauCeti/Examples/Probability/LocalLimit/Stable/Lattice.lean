@@ -17,6 +17,8 @@ import TauCeti.Probability.LocalLimit.RealLattice
 /-!
 # Examples for the lattice local limit theorem in a stable domain of attraction
 
+* Integer summands attracted to a law that is not a point mass have a maximal span, so the theorem
+  needs no assumption on the span.
 * The limit density is the density `stablePDFReal α β s m` of a stable law of positive scale.
 * For summands with finite variance, norming constants `√n` and centering constants `n E[X 0]`, the
   limit density is the normal density.
@@ -31,6 +33,20 @@ open scoped NNReal
 namespace TauCeti.Examples.LocalLimitStableLattice
 
 variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
+
+/-- The local limit theorem without an assumption on the span: the law of `X 0` has a maximal span
+`d`, on some coset `c + dℤ`, and the theorem holds for this `c` and this `d`. -/
+example [IsProbabilityMeasure P] {X : ℕ → Ω → ℤ} (hindep : iIndepFun X P)
+    (hident : ∀ i, IdentDistrib (X i) (X 0) P P) {a b : ℕ → ℝ} (ha : ∀ᶠ n in atTop, 0 < a n)
+    {ν : Measure ℝ} [IsProbabilityMeasure ν] (hν : ¬ IsDegenerate ν)
+    (hconv : TendstoInDistribution (fun n ω ↦ (∑ i ∈ Finset.range n, (X i ω : ℝ) - b n) / a n)
+      atTop id (fun _ ↦ P) ν) :
+    ∃ (c : ℤ) (d : ℕ), (P.map (X 0)).HasMaximalSpan c d ∧
+      ∀ ε > 0, ∀ᶠ n : ℕ in atTop, ∀ k : ℤ, (d : ℤ) ∣ k - n * c →
+        |a n / d * P.real {ω | ∑ i ∈ Finset.range n, X i ω = k} -
+          ν.charFunDensity ((k - b n) / a n)| ≤ ε := by
+  obtain ⟨c, d, hspan⟩ := hconv.exists_hasMaximalSpan hident hν
+  exact ⟨c, d, hspan, hindep.localLimit_stable_lattice hident hspan ha hν hconv⟩
 
 /-- The local limit theorem with the limit density written as that of a stable law. -/
 example [IsProbabilityMeasure P] {X : ℕ → Ω → ℤ} (hindep : iIndepFun X P)
