@@ -8,7 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Normal.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.Restriction.Basic
 public import TauCeti.Topology.EMetricSpace.Component
-import TauCeti.Geometry.Manifold.ContMDiff.Subtype
+import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Escape
 import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Gauss.Distance
 import TauCeti.Geometry.Manifold.Riemannian.Isometry.Exponential
 
@@ -52,40 +52,22 @@ private theorem mem_expDomain_of_mfderiv_subtype_val_mem (h : IsNormalDomain I M
     (hW : riemannianExp I M (p : M) '' U ⊆ W) {v : TangentSpace I p}
     (hv : mfderiv I I (Subtype.val : W → M) p v ∈ U) : v ∈ expDomain I W p := by
   set w := mfderiv I I (Subtype.val : W → M) p v
-  -- The times at which the ray through `w` lies in `U` contain an open interval around `[0, 1]`.
-  have hopen : IsOpen {t : ℝ | t • w ∈ U} :=
-    h.isOpen.preimage (continuous_id.smul continuous_const)
-  obtain ⟨a, ha, haU⟩ := exists_Ioc_subset_of_mem_nhds
-    (hopen.mem_nhds (show (0 : ℝ) • w ∈ U by rw [zero_smul]; exact h.zero_mem)) ⟨-1, by simp⟩
-  obtain ⟨b, hb, hbU⟩ := exists_Ico_subset_of_mem_nhds
-    (hopen.mem_nhds (show (1 : ℝ) • w ∈ U by rwa [one_smul])) ⟨2, by simp⟩
-  have hray (t : ℝ) (ht : t ∈ Ioo a b) : t • w ∈ U := by
-    rcases le_total t 0 with h0 | h0
-    · exact haU ⟨ht.1, h0⟩
-    · rcases le_total t 1 with h1 | h1
-      · exact h.smul_mem hv h0 h1
-      · exact hbU ⟨h1, ht.2⟩
-  let γ := maximalGeodesic I M (p : M) w
-  have hγW (t : ℝ) (ht : t ∈ Ioo a b) : γ t ∈ W := by
-    rw [show γ t = riemannianExp I M (p : M) (t • w) from (riemannianExp_smul _ _ _).symm]
-    exact hW (mem_image_of_mem _ (hray t ht))
-  have hsub : Ioo a b ⊆ geodesicInterval I M (p : M) w := fun t ht ↦
-    mem_geodesicInterval_iff_smul_mem_expDomain.2 (h.subset_expDomain (hray t ht))
-  -- Read the radial geodesic as a curve in `W`.
-  classical
-  let η : ℝ → W := fun t ↦ if ht : t ∈ Ioo a b then ⟨γ t, hγW t ht⟩ else p
-  have heq : EqOn ((Subtype.val : W → M) ∘ η) γ (Ioo a b) := fun t ht ↦ by
-    simp only [comp_apply, η, ht, ↓reduceDIte]
-  have h0 : (0 : ℝ) ∈ Ioo a b := ⟨ha, zero_lt_one.trans hb⟩
-  have hf := IsLocalRiemannianIsometry.subtype_val (I := I) W
-  have hγ : IsGeodesicCurveOnFrom I ((Subtype.val : W → M) ∘ η) (Ioo a b) (p : M) w :=
-    ((isGeodesicCurveOnFrom_maximalGeodesic (p : M) w).mono (uniqueDiffOn_Ioo a b) hsub h0).congr
-      heq
-  have hη : ContMDiffOn 𝓘(ℝ, ℝ) I 2 η (Ioo a b) :=
-    (ContMDiffOn.subtypeVal_comp_iff W η _).1 hγ.isGeodesicCurveOn.contMDiffOn
-  have hηp : η 0 = p := Subtype.ext ((heq h0).trans (maximalGeodesic_zero _ _))
-  exact mem_expDomain_iff.2 (mem_geodesicInterval_iff.2
-    ⟨η, a, b, (hf.isGeodesicCurveOnFrom_comp_iff hη hηp).1 hγ, ⟨ha.trans zero_lt_one, hb⟩⟩)
+  have hU (t : ℝ) (ht : t ∈ Icc (0 : ℝ) 1) : t • w ∈ U := h.smul_mem hv ht.1 ht.2
+  -- The radial geodesic of `M` over `[0, 1]` has compact image, which lies in `W`. The geodesic of
+  -- `W` stays in this image, so it is defined at time `1`.
+  let S : Set M := (fun t : ℝ ↦ riemannianExp I M (p : M) (t • w)) '' Icc 0 1
+  have hS : IsCompact S :=
+    isCompact_Icc.image_of_continuousOn <| (continuousOn_riemannianExp (p : M)).comp
+      (continuous_id.smul continuous_const).continuousOn fun t ht ↦ h.subset_expDomain (hU t ht)
+  have hSW : S ⊆ range (Subtype.val : W → M) := by
+    rintro _ ⟨t, ht, rfl⟩
+    exact ⟨⟨_, hW (mem_image_of_mem _ (hU t ht))⟩, rfl⟩
+  have hSc : IsCompact ((Subtype.val : W → M) ⁻¹' S) :=
+    (Topology.IsInducing.subtypeVal.isCompact_preimage_iff hSW).2 hS
+  refine mem_expDomain_iff.2
+    (mem_geodesicInterval_of_isCompact_of_mapsTo_Ico hSc zero_le_one fun t ht ↦ ?_)
+  exact ⟨t, Ico_subset_Icc_self ht.1, (riemannianExp_smul _ _ _).trans
+    ((IsLocalRiemannianIsometry.subtype_val W).maximalGeodesic_mfderiv_of_mem ht.2)⟩
 
 /-- **Normal domains of open submanifolds.** Let `U` be a normal domain of `M` at a point `p` of
 the open set `W`, with `exp_p(U) ⊆ W`. Then `U`, read in the tangent space of `W` at `p`, is a
