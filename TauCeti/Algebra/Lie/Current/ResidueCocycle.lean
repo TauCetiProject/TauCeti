@@ -140,6 +140,20 @@ theorem residueProductPairing_smul_left_eq_smul_right (f : R⸨X⸩) (u v : curr
   simp only [residueProductPairing_apply_eq_coeff_baseChange, map_smul, LinearMap.smul_apply]
 
 variable {R L} in
+/-- The residue product pairing of the images of two currents under a linear map of coefficient
+modules is their pairing for the pulled back form. -/
+theorem residueProductPairing_linearMap_baseChange {V : Type*} [AddCommGroup V] [Module R V]
+    (Ψ : LinearMap.BilinForm R V) (f : L →ₗ[R] V) (u v : currentAlgebra R L) :
+    residueProductPairing R V Ψ (f.baseChange R⸨X⸩ u) (f.baseChange R⸨X⸩ v) =
+      residueProductPairing R L (Ψ.compl₁₂ f f) u v := by
+  induction u using TensorProduct.inductionOn with
+  | add u₁ u₂ h₁ h₂ => simp only [map_add, LinearMap.add_apply, h₁, h₂]
+  | tmul g x =>
+    induction v using TensorProduct.inductionOn with
+    | add v₁ v₂ h₁ h₂ => simp only [map_add, h₁, h₂]
+    | tmul g' y => simp
+
+variable {R L} in
 /-- The residue pairing of `X⁻¹ ⊗ x` with `X ⊗ y` exceeds that of `1 ⊗ x` with `1 ⊗ y` by
 `Φ(x, y)`. -/
 lemma residuePairing_single_neg_one_sub (x y : L) :
