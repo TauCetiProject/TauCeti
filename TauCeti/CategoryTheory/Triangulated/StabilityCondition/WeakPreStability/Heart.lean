@@ -77,7 +77,7 @@ semistable objects of `A` and their phases. This slicing has t-structure `t` at 
 * Tom Bridgeland, *Stability conditions on triangulated categories*, Ann. of Math. 166 (2007),
   Proposition 5.3.
 * `derived-alg-geo-lean`, https://github.com/chris-dare-dev/derived-alg-geo-lean, at commit
-  `0f72cbc2` (MIT licence), two files of the folder
+  `0f72cbc2` (MIT licence), three files, of which two are in the folder
   `DerivedAlgGeo/CategoryTheory/Triangulated/StabilityCondition/Weak/`. In `Heart/Equivalence.lean`,
   `weakStabilityFunctionOnHeart` is followed by
   `TauCeti.WeakPreStabilityCondition.heartWeakStabilityFunction`,
@@ -88,8 +88,9 @@ semistable objects of `A` and their phases. This slicing has t-structure `t` at 
   `weakStabilityFunctionOnHeart_zeroCharge_iff` by
   `TauCeti.WeakPreStabilityCondition.zeroCharge_heartWeakStabilityFunction_iff`. In
   `Basic/ChargeRay.lean`, `WeakStabilityFunction.ambientPhasePredicate_charge_ray` is the ray
-  condition for the slicing of a pair. The statements and proofs here are redone on Tau Ceti's
-  slicings and filtrations.
+  condition for the slicing of a pair. In `DerivedAlgGeo/Analysis/Complex/PhaseGeometry.lean`,
+  `arg_add_le_max` is followed by `Complex.arg_add_le_max`. The statements and proofs here are
+  redone on Tau Ceti's slicings and filtrations.
 -/
 
 public section
@@ -175,10 +176,17 @@ lemma heartWeakStabilityFunction_def :
       fun _ ↦ σ.arg_Z_pos_of_heart :=
   (rfl)
 
+/-- The central charge of the weak stability function on the heart is the composite of the map
+`K₀(A) →+ K₀(C)` for the heart `A`, of `v` and of `Z`. -/
+@[simp]
+lemma heartWeakStabilityFunction_centralCharge :
+    σ.heartWeakStabilityFunction.centralCharge =
+      (σ.Z.comp v).comp (σ.slicing.tStructure 0).heartToTriangulatedK0 := by
+  rw [heartWeakStabilityFunction_def, TStructure.weakStabilityFunction_centralCharge]
+
 variable (X : (σ.slicing.tStructure 0).heart.FullSubcategory)
 
 /-- The central charge of an object `X` of the heart is `Z(v[X])`. -/
-@[simp]
 lemma heartWeakStabilityFunction_centralCharge_of :
     σ.heartWeakStabilityFunction.centralCharge (AbelianK0.of X) =
       σ.Z (v (TriangulatedK0.of X.obj)) := by
@@ -205,6 +213,7 @@ theorem phase_heartWeakStabilityFunction_of_mem {φ : ℝ} (hX : σ.slicing.P φ
 on the heart. -/
 theorem isSemistable_heartWeakStabilityFunction_of_mem {φ : ℝ} (hX : σ.slicing.P φ X.obj)
     (hX' : ¬ IsZero X.obj) : σ.heartWeakStabilityFunction.IsSemistable X := by
+  -- `(ObjectProperty.ι _).obj X` is `X.obj` by definition (`ObjectProperty.ι_obj`).
   refine WeakStabilityFunction.isSemistable_iff.2
     ⟨mt (ObjectProperty.ι _).map_isZero hX', fun Y i _ hY ↦ ?_⟩
   rw [← WeakStabilityFunction.phase_le_phase_iff,
