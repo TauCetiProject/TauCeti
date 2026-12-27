@@ -26,19 +26,11 @@ namespace TauCeti.AlgebraTwist
 
 variable {k : Type*} [CommRing k] (φ : k →+* k) (A : Type*) [CommRing A] [Algebra k A]
 
-/-- The structure map of the twist is that of the base change `Coeff φ ⊗[k] A`, up to the
-isomorphisms `Coeff.ringEquiv` and `tensorEquiv`. -/
-private theorem algebraMap_eq_comp :
-    algebraMap k (AlgebraTwist φ A) =
-      ((tensorEquiv φ A : Coeff φ ⊗[k] A →+* AlgebraTwist φ A).comp
-        (algebraMap (Coeff φ) (Coeff φ ⊗[k] A))).comp (Coeff.ringEquiv φ : k →+* Coeff φ) :=
-  RingHom.ext fun μ ↦ by simp [Algebra.TensorProduct.algebraMap_apply, Algebra.smul_def]
-
 /-- The twist of a formally étale algebra is formally étale. -/
 instance [Algebra.FormallyEtale k A] : Algebra.FormallyEtale k (AlgebraTwist φ A) := by
   have h : (algebraMap (Coeff φ) (Coeff φ ⊗[k] A)).FormallyEtale :=
     RingHom.formallyEtale_algebraMap.mpr inferInstance
-  rw [← RingHom.formallyEtale_algebraMap, algebraMap_eq_comp]
+  rw [← RingHom.formallyEtale_algebraMap, algebraMap_eq_tensorEquiv_comp]
   exact .comp (RingHom.Etale.of_bijective (Coeff.ringEquiv φ).bijective).formallyEtale
     (h.comp (RingHom.Etale.of_bijective (tensorEquiv φ A).bijective).formallyEtale)
 
@@ -46,7 +38,7 @@ instance [Algebra.FormallyEtale k A] : Algebra.FormallyEtale k (AlgebraTwist φ 
 instance [Algebra.Etale k A] : Algebra.Etale k (AlgebraTwist φ A) := by
   have h : (algebraMap (Coeff φ) (Coeff φ ⊗[k] A)).Etale :=
     RingHom.etale_algebraMap.mpr inferInstance
-  rw [← RingHom.etale_algebraMap, algebraMap_eq_comp]
+  rw [← RingHom.etale_algebraMap, algebraMap_eq_tensorEquiv_comp]
   exact ((RingHom.Etale.of_bijective (tensorEquiv φ A).bijective).comp h).comp
     (.of_bijective (Coeff.ringEquiv φ).bijective)
 

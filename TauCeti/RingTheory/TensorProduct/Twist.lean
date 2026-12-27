@@ -238,9 +238,17 @@ private theorem mk_apply (a : A) : mk φ A a = tensorEquiv φ A (1 ⊗ₜ a) :=
 theorem tensorEquiv_symm_mk (a : A) : (tensorEquiv φ A).symm (mk φ A a) = 1 ⊗ₜ a :=
   (rfl)
 
-private theorem algebraMap_apply (μ : k) :
-    algebraMap k (AlgebraTwist φ A) μ = tensorEquiv φ A (Coeff.of μ ⊗ₜ 1) :=
+/-- The structure map of the twist is that of the base change `Coeff φ ⊗[k] A`, up to the
+isomorphisms `Coeff.ringEquiv` and `tensorEquiv`. -/
+theorem algebraMap_eq_tensorEquiv_comp :
+    algebraMap k (AlgebraTwist φ A) =
+      ((tensorEquiv φ A : Coeff φ ⊗[k] A →+* AlgebraTwist φ A).comp
+        (algebraMap (Coeff φ) (Coeff φ ⊗[k] A))).comp (Coeff.ringEquiv φ : k →+* Coeff φ) :=
   (rfl)
+
+private theorem algebraMap_apply (μ : k) :
+    algebraMap k (AlgebraTwist φ A) μ = tensorEquiv φ A (Coeff.of μ ⊗ₜ 1) := by
+  simp [algebraMap_eq_tensorEquiv_comp, Algebra.TensorProduct.algebraMap_apply]
 
 /-- The element `λ • mk a` of the twist is `λ ⊗ a`. -/
 theorem smul_mk_eq_tensorEquiv (μ : k) (a : A) :
