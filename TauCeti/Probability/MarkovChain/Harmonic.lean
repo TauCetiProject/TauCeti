@@ -5,14 +5,19 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Probability.Kernel.Lazy
 public import TauCeti.Probability.MarkovChain.MarkovProperty
 public import Mathlib.Probability.Kernel.Irreducible
 public import Mathlib.Probability.Martingale.Convergence
 public import TauCeti.Probability.Process.Tail.ShiftInvariant
+public import TauCeti.Probability.MarkovChain.Recurrence
 import TauCeti.MeasureTheory.Measure.ZeroOne
+import TauCeti.Probability.Kernel.Invariance
+import TauCeti.Probability.MarkovChain.Invariant
+import TauCeti.Probability.MarkovChain.Stationary
 
 /-!
-# Bounded harmonic functions and shift-invariant functions of a Markov chain
+# Harmonic functions of a Markov chain
 
 Let `κ` be a Markov kernel on a measurable space `α` and write `ℙₓ` for the law
 `markovChainLaw (dirac x) κ` of the chain started at `x`, on path space `ℕ → α` with coordinate
@@ -23,14 +28,19 @@ constant.
 
 This file sets up the correspondence between harmonic functions and functions on path space that
 are measurable for the invariant σ-algebra `MeasurableSpace.invariants (shift α)`
-of the shift.
+of the shift. It also proves that the harmonic functions of an irreducible chain are constant when
+they are bounded and the chain has a recurrent state, or when they are integrable for a nonzero
+finite invariant measure; as a consequence, solutions of the Poisson equation integrable for such a
+measure are unique up to a constant.
 
 * For an invariant `f` integrable from every start, the function `x ↦ 𝔼ₓ f` is harmonic
   (`ProbabilityTheory.Kernel.isHarmonic_integral_of_measurable_invariants`), and for every finite
   initial measure for which `f` is integrable, `𝔼_{X n} f → f` almost surely
   (`ProbabilityTheory.Kernel.ae_tendsto_integral_markovChainLaw_of_measurable_invariants`): by the
   Markov property `𝔼_{X n} f` is the conditional expectation of `f` given `X 0, …, X n`, so this is
-  Lévy's upward theorem.
+  Lévy's upward theorem. More generally, if for every `n` a tail function `f` is the function `F n`
+  of the path seen from time `n`, then `𝔼_{X n} (F n) → f` almost surely
+  (`ProbabilityTheory.Kernel.ae_tendsto_integral_markovChainLaw_of_comp_shift_iterate_eq`).
 * For a measurable harmonic `u`, the process `u (X n)` is a martingale as soon as it is integrable
   (`ProbabilityTheory.Kernel.IsHarmonic.martingale`). If `u` is bounded, it converges almost surely
   to `limsup u (X n)` (`ProbabilityTheory.Kernel.IsHarmonic.ae_tendsto_limsup`), an invariant
@@ -56,6 +66,21 @@ of the shift.
   for the converse, as the identity kernel shows: its invariant σ-algebra is trivial
   (`ProbabilityTheory.Kernel.markovChainLaw_id_eq_zero_or_eq_one`), but it does not have the
   Liouville property (`ProbabilityTheory.Kernel.not_hasLiouvilleProperty_id`).
+* For a kernel irreducible with respect to the counting measure and with an invariant probability
+  `π` (or, after normalizing, a nonzero finite invariant measure), every `π`-integrable harmonic
+  function is constant (`ProbabilityTheory.Kernel.Invariant.exists_eq_const_of_isHarmonic`).
+  Started from `π`, the martingale `u (X n)` has the law of `u` under `π` at every time, so it is
+  bounded in `L¹` and converges almost surely; the chain visits every state infinitely often, so
+  the limit is the value of `u` at every state. Two `π`-integrable solutions of the same Poisson
+  equation `g y - ∫ g ∂(κ y) = f y` therefore differ by a constant
+  (`ProbabilityTheory.Kernel.Invariant.exists_eq_add_const_of_sub_integral_eq`). For bounded
+  harmonic functions the same argument works from any starting state, so a kernel irreducible with
+  respect to the counting measure and with one recurrent state has the Liouville property
+  (`ProbabilityTheory.Kernel.IsRecurrent.hasLiouvilleProperty`); in particular, so does one with a
+  nonzero finite invariant measure (`ProbabilityTheory.Kernel.Invariant.hasLiouvilleProperty`).
+* A kernel and its lazy version `lazyKernel κ` have the same measurable harmonic functions
+  (`ProbabilityTheory.Kernel.isHarmonic_lazyKernel_iff`), so one has the Liouville property exactly
+  when the other does (`ProbabilityTheory.Kernel.hasLiouvilleProperty_lazyKernel_iff`).
 
 ## References
 
@@ -126,6 +151,29 @@ theorem IsHarmonic.neg (hu : κ.IsHarmonic u) : κ.IsHarmonic (-u) :=
 theorem IsHarmonic.const_smul (hu : κ.IsHarmonic u) (c : ℝ) : κ.IsHarmonic (c • u) :=
   fun x => by simp only [Pi.smul_apply, integral_smul, ← hu x]
 
+/-- **A kernel and its lazy version have the same measurable harmonic functions**: averaging `u`
+with its one-step mean gives `u` back exactly when the one-step mean is `u`. -/
+@[simp]
+theorem isHarmonic_lazyKernel_iff (hu : Measurable u) :
+    (lazyKernel κ).IsHarmonic u ↔ κ.IsHarmonic u := by
+  simp only [isHarmonic_iff]
+  refine forall_congr' fun x => ?_
+  have hd : Integrable u (Measure.dirac x) := integrable_dirac' hu.stronglyMeasurable (by simp)
+  rw [lazyKernel_apply, integral_smul_measure]
+  by_cases hi : Integrable u (κ x)
+  · rw [integral_add_measure hd hi, integral_dirac' _ _ hu.stronglyMeasurable]
+    simp only [ENNReal.toReal_inv, ENNReal.toReal_ofNat, smul_eq_mul]
+    constructor <;> intro h <;> linarith
+  · -- Where `u` is not integrable, both conditions read `u x = 0`.
+    rw [integral_undef hi, integral_undef fun h => hi (integrable_add_measure.1 h).2, smul_zero]
+
+/-- A kernel has the Liouville property exactly when its lazy version does. -/
+@[simp]
+theorem hasLiouvilleProperty_lazyKernel_iff :
+    (lazyKernel κ).HasLiouvilleProperty ↔ κ.HasLiouvilleProperty := by
+  simp only [hasLiouvilleProperty_iff]
+  exact forall₃_congr fun _ hu _ => by rw [isHarmonic_lazyKernel_iff hu]
+
 /-- A measurable harmonic function, integrable for every `n`-step law from a state `x`, is its own
 average `n` steps ahead from `x`. -/
 theorem IsHarmonic.integral_pow_apply (hu : κ.IsHarmonic u)
@@ -190,6 +238,34 @@ theorem isHarmonic_measureReal_of_measurableSet_invariants {A : Set (ℕ → α)
     isHarmonic_integral_of_measurable_invariants (κ := κ) (f := A.indicator 1)
       (measurable_const.indicator hA) fun x => (integrable_const 1).indicator hAm
 
+/-- **Lévy's upward theorem for tail functions.** Let `f` be a function on path space which for
+every `n` is a measurable function `F n` of the path seen from time `n`, and which is integrable
+for the chain with finite initial measure `ν`. Then the expectation `𝔼_{X n} (F n)` of `F n` for the
+chain restarted at the time-`n` state converges to `f` almost surely for the chain with initial
+measure `ν`. By `TauCeti.Probability.measurable_pathTail_iff_exists_comp_shift_iterate_eq` the
+functions `f` of this form are those measurable for the tail σ-algebra. -/
+theorem ae_tendsto_integral_markovChainLaw_of_comp_shift_iterate_eq {f : (ℕ → α) → ℝ}
+    {F : ℕ → (ℕ → α) → ℝ} (hF : ∀ n, Measurable (F n)) (hFf : ∀ n, F n ∘ (shift α)^[n] = f)
+    (ν : Measure α) [IsFiniteMeasure ν] (hfi : Integrable f (markovChainLaw ν κ)) :
+    ∀ᵐ ω ∂markovChainLaw ν κ, Tendsto
+      (fun n => ∫ ω', F n ω' ∂markovChainLaw (Measure.dirac (ω n)) κ) atTop (𝓝 (f ω)) := by
+  set P := markovChainLaw ν κ
+  have hfm : Measurable f := hFf 0 ▸ hF 0
+  -- By the Markov property `𝔼_{X n} (F n)` is the conditional expectation of
+  -- `F n ∘ shift^[n] = f` given `X 0, …, X n`.
+  have hce : ∀ n, P[f | Filtration.piLE n] =ᵐ[P]
+      fun ω => ∫ ω', F n ω' ∂markovChainLaw (Measure.dirac (ω n)) κ := fun n => by
+    have h := Measure.condExp_shift_iterate_markovChainLaw ν κ n (f := F n) (by
+      rw [← Measure.markovChainLaw_map_shift_iterate, integrable_map_measure
+        (hF n).aestronglyMeasurable (measurable_shift_iterate n).aemeasurable, hFf n]
+      exact hfi)
+    rwa [← Function.comp_def (F n), hFf n] at h
+  have hlevy := hfi.tendsto_ae_condExp (ℱ := Filtration.piLE) (by
+    rw [Filtration.iSup_piLE]
+    exact hfm.stronglyMeasurable)
+  filter_upwards [ae_all_iff.2 hce, hlevy] with ω hω htends
+  exact htends.congr hω
+
 /-- **Lévy's upward theorem for invariant functions.** For a function `f` on path space that is
 measurable for the shift-invariant σ-algebra and integrable for the chain with finite initial
 measure `ν`, the expectation `𝔼_{X n} f` of `f` for the chain restarted at the time-`n` state
@@ -198,25 +274,10 @@ theorem ae_tendsto_integral_markovChainLaw_of_measurable_invariants {f : (ℕ �
     (hf : Measurable[MeasurableSpace.invariants (shift α)] f) (ν : Measure α) [IsFiniteMeasure ν]
     (hfi : Integrable f (markovChainLaw ν κ)) :
     ∀ᵐ ω ∂markovChainLaw ν κ,
-      Tendsto (fun n => ∫ ω', f ω' ∂markovChainLaw (Measure.dirac (ω n)) κ) atTop (𝓝 (f ω)) := by
-  set P := markovChainLaw ν κ
-  have hfm : Measurable f := hf.mono (MeasurableSpace.invariants_le _) le_rfl
-  -- By the Markov property `𝔼_{X n} f` is the conditional expectation of `f ∘ shift^[n] = f`
-  -- given `X 0, …, X n`.
-  have hiter : ∀ n, f ∘ (shift α)^[n] = f :=
-    Function.iterate_invariant (MeasurableSpace.comp_eq_of_measurable_invariants hf)
-  have hce : ∀ n, P[f | Filtration.piLE n] =ᵐ[P]
-      fun ω => ∫ ω', f ω' ∂markovChainLaw (Measure.dirac (ω n)) κ := fun n => by
-    have h := Measure.condExp_shift_iterate_markovChainLaw ν κ n (f := f) (by
-      rw [← Measure.markovChainLaw_map_shift_iterate, integrable_map_measure
-        hfm.aestronglyMeasurable (measurable_shift_iterate n).aemeasurable, hiter n]
-      exact hfi)
-    rwa [← Function.comp_def f, hiter n] at h
-  have hlevy := hfi.tendsto_ae_condExp (ℱ := Filtration.piLE) (by
-    rw [Filtration.iSup_piLE]
-    exact hfm.stronglyMeasurable)
-  filter_upwards [ae_all_iff.2 hce, hlevy] with ω hω htends
-  exact htends.congr hω
+      Tendsto (fun n => ∫ ω', f ω' ∂markovChainLaw (Measure.dirac (ω n)) κ) atTop (𝓝 (f ω)) :=
+  ae_tendsto_integral_markovChainLaw_of_comp_shift_iterate_eq (F := fun _ => f)
+    (fun _ => hf.mono (MeasurableSpace.invariants_le _) le_rfl)
+    (Function.iterate_invariant (MeasurableSpace.comp_eq_of_measurable_invariants hf)) ν hfi
 
 namespace IsHarmonic
 
@@ -420,5 +481,85 @@ theorem not_hasLiouvilleProperty_id [MeasurableSingletonClass α] [Nontrivial α
     measurable_one.indicator (measurableSet_singleton a)
   have := h _ hu ⟨1, fun x => by by_cases hx : x = a <;> simp [hx]⟩ (isHarmonic_id _) a b
   simp [Ne.symm hab] at this
+
+section InvariantProbability
+
+variable [MeasurableSingletonClass α] [IsIrreducible Measure.count κ] {μ : Measure α}
+
+/-- **Integrable harmonic functions are constant.** Let `κ` be irreducible with respect to the
+counting measure, with a nonzero finite invariant measure `μ`, for instance an invariant
+probability. Every `μ`-integrable harmonic function of `κ` is constant.
+
+Aperiodicity is not needed, and boundedness is not assumed. For the simple symmetric random walk on
+`ℤ`, which has no nonzero finite invariant measure, the identity is harmonic and not constant. -/
+theorem Invariant.exists_eq_const_of_isHarmonic [IsFiniteMeasure μ] [NeZero μ]
+    (hμ : κ.Invariant μ) (hu : κ.IsHarmonic u) (hui : Integrable u μ) : ∃ c, u = fun _ => c := by
+  have := countable_of_isIrreducible_count (κ := κ)
+  have hum : Measurable u := measurable_of_countable u
+  -- Normalize `μ` to an invariant probability `π`.
+  set π := (μ Set.univ)⁻¹ • μ
+  have hπ : κ.Invariant π := hμ.smul _
+  replace hui : Integrable u π := hui.smul_measure (ENNReal.inv_ne_top.2 (NeZero.ne _))
+  set P := markovChainLaw π κ
+  -- Started from `π`, the chain has law `π` at every time, so `u (X n)` has the law of `u`.
+  have hid : ∀ n, IdentDistrib (fun ω : ℕ → α => u (ω n)) u P π := fun n =>
+    ⟨(hum.comp (measurable_pi_apply n)).aemeasurable, hum.aemeasurable, by
+      rw [← hπ.markovChainLaw_map_eval_of_stationary n, Measure.map_map hum (measurable_pi_apply n)]
+      rfl⟩
+  have hint : ∀ n, Integrable (fun ω : ℕ → α => u (ω n)) P := fun n => (hid n).integrable_iff.2 hui
+  have hnorm : ∀ n, eLpNorm (fun ω : ℕ → α => u (ω n)) 1 P = eLpNorm u 1 π := fun n =>
+    (hid n).eLpNorm_eq 1
+  -- So the martingale `u (X n)` is bounded in `L¹`, and converges almost surely.
+  have hbdd : ⨆ n, eLpNorm (fun ω : ℕ → α => u (ω n)) 1 P < ∞ := by
+    simpa only [hnorm, ciSup_const] using (memLp_one_iff_integrable.2 hui).eLpNorm_lt_top
+  have hconv := (hu.martingale hum π hint).submartingale.ae_tendsto_limitProcess hbdd
+  obtain ⟨ω₀, -⟩ := hconv.exists
+  -- Every state is recurrent, so almost every path visits every state infinitely often.
+  have hrec := (hπ.isPositiveRecurrent (ω₀ 0)).isRecurrent.ae_forall_infinite_setOf_eq π
+  obtain ⟨ω, hlim, hinf⟩ := (hconv.and hrec).exists
+  exact ⟨_, funext fun y => tendsto_nhds_unique_of_frequently_eq tendsto_const_nhds hlim
+    ((Nat.frequently_atTop_iff_infinite.2 (hinf y)).mono fun n hn => by rw [hn])⟩
+
+/-- **An irreducible recurrent chain has the Liouville property.** A kernel irreducible with
+respect to the counting measure and with a recurrent state has only constant bounded measurable
+harmonic functions. Started from any state, `u (X n)` converges almost surely, and the chain visits
+every state infinitely often, so the limit is the value of `u` at every state. -/
+theorem IsRecurrent.hasLiouvilleProperty {x : α} (hx : κ.IsRecurrent x) :
+    κ.HasLiouvilleProperty := by
+  rintro u hum hub hu y z
+  obtain ⟨ω, hlim, hinf⟩ := ((hu.ae_tendsto_limsup hum hub (Measure.dirac x)).and
+    (hx.ae_forall_infinite_setOf_eq _)).exists
+  have h : ∀ w, u w = limsup (fun n => u (ω n)) atTop := fun w =>
+    tendsto_nhds_unique_of_frequently_eq tendsto_const_nhds hlim
+      ((Nat.frequently_atTop_iff_infinite.2 (hinf w)).mono fun n hn => by rw [hn])
+  rw [h y, h z]
+
+/-- **A chain irreducible with respect to the counting measure, with a nonzero finite invariant
+measure, has the Liouville property**: its bounded measurable harmonic functions are constant. -/
+theorem Invariant.hasLiouvilleProperty [IsFiniteMeasure μ] [NeZero μ] (hμ : κ.Invariant μ) :
+    κ.HasLiouvilleProperty := by
+  rintro u hum hub hu x
+  exact (hμ.isPositiveRecurrent_of_apply_singleton_pos
+    (hμ.apply_singleton_pos_of_ne_zero (NeZero.ne μ) x)).isRecurrent.hasLiouvilleProperty u hum
+    hub hu x
+
+/-- **Integrable solutions of the Poisson equation are unique up to a constant.** Let `κ` be
+irreducible with respect to the counting measure, with a nonzero finite invariant measure `μ`, for
+instance an invariant probability. If two `μ`-integrable functions `g₁` and `g₂` satisfy
+`g₁ y - ∫ g₁ ∂(κ y) = g₂ y - ∫ g₂ ∂(κ y)` at every state `y`, as two solutions of the same Poisson
+equation do, then they differ by a constant. -/
+theorem Invariant.exists_eq_add_const_of_sub_integral_eq [IsFiniteMeasure μ] [NeZero μ]
+    (hμ : κ.Invariant μ) {g₁ g₂ : α → ℝ} (h₁ : Integrable g₁ μ) (h₂ : Integrable g₂ μ)
+    (h : ∀ y, g₁ y - ∫ z, g₁ z ∂κ y = g₂ y - ∫ z, g₂ z ∂κ y) :
+    ∃ c, g₁ = fun y => g₂ y + c := by
+  -- Both are integrable for every row, so their difference is harmonic.
+  have hi : ∀ {g : α → ℝ}, Integrable g μ → ∀ y, Integrable g (κ y) := fun hg y =>
+    hμ.integrable_apply (hμ.apply_singleton_pos_of_ne_zero (NeZero.ne μ) y).ne' hg
+  obtain ⟨c, hc⟩ := hμ.exists_eq_const_of_isHarmonic (u := g₁ - g₂) (fun y => by
+    rw [integral_sub' (hi h₁ y) (hi h₂ y), Pi.sub_apply]
+    linarith [h y]) (h₁.sub h₂)
+  exact ⟨c, funext fun y => by linarith [congrFun hc y, Pi.sub_apply g₁ g₂ y]⟩
+
+end InvariantProbability
 
 end ProbabilityTheory.Kernel

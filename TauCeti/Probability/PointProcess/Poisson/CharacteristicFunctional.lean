@@ -28,7 +28,8 @@ integrable against `N`. Then
 where the integrand on the right is integrable because `|exp (i y) - 1| ≤ 2 min (|y|, 1)`. No
 σ-finiteness of `Λ` is assumed. Applied to `u f` for real `u`, this is the characteristic
 function of `∫ f dN`. When `f` is also `Λ`-integrable, multiplying by `exp (-i ∫ f dΛ)` gives the
-characteristic function of the compensated integral `∫ f dN - ∫ f dΛ`. For the jumps of a Lévy
+characteristic function of the compensated integral `∫ f dN - ∫ f dΛ`, whose exponent is the
+integral of the compensated integrand `exp (i f) - 1 - i f`. For the jumps of a Lévy
 process this covers jumps of size in `(ε, 1]` for each `ε > 0`; the full compensated sum of the
 small jumps needs a further limit `ε → 0`.
 
@@ -36,6 +37,9 @@ small jumps needs a further limit `ε → 0`.
 
 * `TauCeti.Probability.IsPoissonRandomMeasure.integral_cexp_integral`: the characteristic
   functional `𝔼 exp (i ∫ f dN) = exp (∫ (exp (i f) - 1) dΛ)`.
+* `TauCeti.Probability.IsPoissonRandomMeasure.integral_cexp_integral_sub_integral`: the
+  compensated form `𝔼 exp (i (∫ f dN - ∫ f dΛ)) = exp (∫ (exp (i f) - 1 - i f) dΛ)`, for `f`
+  integrable against `Λ`.
 
 ## Implementation notes
 
@@ -120,5 +124,20 @@ theorem IsPoissonRandomMeasure.integral_cexp_integral (h : IsPoissonRandomMeasur
     _ = cexp (∫ x, (cexp (I * f x) - 1) ∂Λ) := by
         congr 1
         exact integral_congr_ae (hfg.mono fun x (hx : f x = g x) ↦ by simp only [hx])
+
+/-- **The compensated characteristic functional.** For a Poisson random measure `N` with
+intensity `Λ` and `f` integrable against `Λ`,
+`𝔼 exp (i (∫ f dN - ∫ f dΛ)) = exp (∫ (exp (i f) - 1 - i f) dΛ)`. -/
+theorem IsPoissonRandomMeasure.integral_cexp_integral_sub_integral
+    (h : IsPoissonRandomMeasure P N Λ) (hf : Integrable f Λ) :
+    ∫ ω, cexp (I * ((∫ x, f x ∂N ω) - ∫ x, f x ∂Λ : ℝ)) ∂P =
+      cexp (∫ x, (cexp (I * f x) - 1 - I * f x) ∂Λ) := by
+  have hfin : ∫⁻ x, min ‖f x‖ₑ 1 ∂Λ < ∞ :=
+    (lintegral_mono fun x ↦ min_le_left _ _).trans_lt hf.hasFiniteIntegral
+  have hint : Integrable (fun x ↦ I * (f x : ℂ)) Λ := hf.ofReal.const_mul I
+  rw [integral_sub (hf.aestronglyMeasurable.integrable_cexp_I_mul_sub_one hfin) hint,
+    integral_const_mul, integral_complex_ofReal, Complex.exp_sub,
+    ← h.integral_cexp_integral hf.aestronglyMeasurable hfin, ← integral_div]
+  simp only [ofReal_sub, mul_sub, Complex.exp_sub]
 
 end TauCeti.Probability

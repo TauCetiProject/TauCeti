@@ -11,6 +11,8 @@ public import Mathlib.LinearAlgebra.Projection
 public import Mathlib.RingTheory.Finiteness.Defs
 import Mathlib.RingTheory.Finiteness.Projective
 import TauCeti.LinearAlgebra.Dual.Basic
+import TauCeti.LinearAlgebra.Finsupp.LinearCombination
+import TauCeti.LinearAlgebra.Finsupp.Supported
 
 /-!
 # Complements of submodules of projective modules
@@ -24,7 +26,10 @@ cokernel has complemented range and kernel, and every linear form on a submodule
 quotient extends to the ambient module; for linear maps with any target see
 `LinearMap.lcomp_surjective_of_exact_of_projective`. In the other direction, a linear map out of a
 finitely generated projective module along which every linear form extends has a left inverse, found
-by writing the module as a retract of `Rⁿ` and extending the `n` coordinate forms.
+by writing the module as a retract of `Rⁿ` and extending the `n` coordinate forms. Similarly, a
+linear map from a finitely generated module into a projective module is fixed by an endomorphism
+of the target factoring through `Rⁿ`, since its image lies in finitely many coordinates of a free
+module of which the target is a retract.
 
 ## Main results
 
@@ -45,6 +50,8 @@ by writing the module as a retract of `Rⁿ` and extending the `n` coordinate fo
   with projective quotient.
 * `LinearMap.exists_leftInverse_of_surjective_comp`: a linear map out of a finitely generated
   projective module along which every linear form extends has a left inverse.
+* `LinearMap.exists_comp_comp_eq_self_of_projective`: a linear map from a finitely generated
+  module into a projective module `P` is fixed by an endomorphism `P → Rⁿ → P`.
 -/
 
 public section
@@ -131,3 +138,24 @@ theorem LinearMap.exists_leftInverse_of_surjective_comp {R M N : Type*} [Semirin
     ext x i
     exact LinearMap.congr_fun (hψ i) x
   exact ⟨π ∘ₗ LinearMap.pi ψ, by rw [LinearMap.comp_assoc, hσ, hπσ]⟩
+
+/-- **A map from a finitely generated module into a projective module factors through `Rⁿ`**: it
+is fixed by an endomorphism of the target that factors through a finite free module `Fin n → R`
+in the universe of the ring. The target is a retract of `P →₀ R`, and the image of the source
+lies in the coordinates of one finite set. -/
+theorem LinearMap.exists_comp_comp_eq_self_of_projective {R M P : Type*} [Semiring R]
+    [AddCommMonoid M] [Module R M] [AddCommMonoid P] [Module R P] [Module.Finite R M]
+    [Module.Projective R P] (f : M →ₗ[R] P) :
+    ∃ (n : ℕ) (b : P →ₗ[R] Fin n → R) (a : (Fin n → R) →ₗ[R] P), (a ∘ₗ b) ∘ₗ f = f := by
+  classical
+  obtain ⟨s, hs⟩ := Module.projective_def'.mp ‹Module.Projective R P›
+  obtain ⟨T, hT⟩ := (s ∘ₗ f).exists_finset_support_subset
+  let e := T.equivFin
+  refine ⟨T.card, LinearMap.pi fun i ↦ FunLike.evalLinearMap R (P →₀ R) (e.symm i : P) ∘ₗ s,
+    Fintype.linearCombination R fun i ↦ (e.symm i : P), LinearMap.ext fun x ↦ ?_⟩
+  calc _ = ∑ t : T, s (f x) t • (t : P) := by
+        simpa [Fintype.linearCombination_apply] using
+          e.symm.sum_comp fun t : T ↦ s (f x) t • (t : P)
+    _ = Finsupp.linearCombination R _root_.id (s (f x)) :=
+        (Finsupp.linearCombination_eq_sum_coe_of_support_subset (v := _root_.id) (hT x)).symm
+    _ = f x := LinearMap.congr_fun hs (f x)
