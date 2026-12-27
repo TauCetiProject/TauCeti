@@ -142,7 +142,7 @@ theorem memLp_prod_pow_partialCorrelationGram_pi_betaMeasure
   let _ (ij : strictLowerTriangle p) : IsProbabilityMeasure (betaMeasure (a ij) (a ij)) :=
     isProbabilityMeasureBeta (ha ij) (ha ij)
   refine MemLp.of_bound (by fun_prop) 1 ?_
-  filter_upwards [ae_abs_lt_one_pi_centered_betaMeasure ha] with z hz
+  filter_upwards [ae_abs_lt_one_pi_centered_betaMeasure] with z hz
   have hz' : ∀ ij, |z ij| ≤ 1 := fun ij ↦ (hz ij).le
   rw [Real.norm_eq_abs, Finset.abs_prod]
   refine Finset.prod_le_one₀ (fun _ _ ↦ abs_nonneg _) fun ij _ ↦ ?_
@@ -165,15 +165,14 @@ theorem integrable_prod_pow_partialCorrelationGram_pi_betaMeasure
 `partialCorrelationGram` agrees almost everywhere with its expansion into coordinate and residual
 powers. -/
 theorem prod_pow_partialCorrelationGram_ae_eq_sum_prod_pi_betaMeasure
-    {a : strictLowerTriangle p → ℝ} (ha : ∀ ij, 0 < a ij)
-    (n : Fin p × Fin p → ℕ) :
+    {a : strictLowerTriangle p → ℝ} (n : Fin p × Fin p → ℕ) :
     (fun z ↦ ∏ ij, partialCorrelationGram z ij.1 ij.2 ^ n ij) =ᵐ[
       Measure.pi fun ij ↦ (betaMeasure (a ij) (a ij)).map (fun x ↦ -1 + 2 * x)]
       fun z ↦ ∑ c : mulTransposeExpansionChoice n,
         ∏ ij, z ij ^ mulTransposeExpansionPower c ij.val *
           (1 - z ij ^ 2) ^
             partialCorrelationCholeskyMonomialResidualPower (mulTransposeExpansionPower c) ij := by
-  filter_upwards [ae_abs_lt_one_pi_centered_betaMeasure ha] with z hz
+  filter_upwards [ae_abs_lt_one_pi_centered_betaMeasure] with z hz
   exact prod_pow_partialCorrelationGram_eq_sum_prod (fun ij ↦ (hz ij).le) n
 
 /-- The expectation of every natural monomial in the entries of the Gram matrix of independent

@@ -164,13 +164,16 @@ theorem integral_prod_pow_mul_one_sub_sq_rpow_map_centered_betaMeasure {ι : Typ
   exact Finset.prod_congr rfl fun i _ ↦
     integral_pow_mul_one_sub_sq_rpow_map_centered_betaMeasure (ha i) (hr i) (n i)
 
-/-- Centered symmetric Beta variables lie in the open unit cube almost surely. -/
+/-- Centered symmetric Beta variables lie in the open unit cube almost surely. The shapes are
+arbitrary: for every real shape the density vanishes outside the unit interval. -/
 theorem ae_abs_lt_one_pi_centered_betaMeasure {ι : Type*} [Fintype ι]
-    {a : ι → ℝ} (ha : ∀ ij, 0 < a ij) :
+    {a : ι → ℝ} :
     ∀ᵐ z ∂(Measure.pi fun ij ↦
       (betaMeasure (a ij) (a ij)).map (fun x ↦ -1 + 2 * x)), ∀ ij, |z ij| < 1 := by
-  have (ij : ι) : IsProbabilityMeasure (betaMeasure (a ij) (a ij)) :=
-    isProbabilityMeasureBeta (ha ij) (ha ij)
+  -- the affine equivalence `x ↦ -1 + 2 * x` preserves `σ`-finiteness
+  have (ij : ι) : SigmaFinite ((betaMeasure (a ij) (a ij)).map (fun x : ℝ ↦ -1 + 2 * x)) :=
+    ((MeasurableEquiv.mulLeft₀ (2 : ℝ) two_ne_zero).trans
+      (MeasurableEquiv.addLeft (-1))).measurableEmbedding.sigmaFinite_map
   apply ae_all_iff.2
   intro ij
   apply (Measure.tendsto_eval_ae_ae (α := fun _ ↦ ℝ) (μ := fun ij ↦
