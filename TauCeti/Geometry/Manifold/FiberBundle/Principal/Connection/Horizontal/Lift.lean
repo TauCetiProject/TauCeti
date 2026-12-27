@@ -171,13 +171,13 @@ theorem mfderiv_op_smul_rightEvolution_mem_horizontalDistribution (hA : IsConnec
   have : ContMDiffMul IG 2 G := ContMDiffMul.of_le (n := ∞) (by norm_num)
   -- The curve `g u = E u * g₀` solves the group equation `g' = (a u)^R (g)`.
   have hmd : MDifferentiableAt 𝓘(ℝ, ℝ) IG (fun u ↦ rightEvolution IG G a s u * g₀) t :=
-    mdifferentiableAt_mul_right.comp t (hasMFDerivAt_rightEvolution ha s t).mdifferentiableAt
+    mdifferentiableAt_mul_right.comp t (ha.hasMFDerivAt_rightEvolution s t).mdifferentiableAt
   -- Read `a t` in the Lie algebra, where the lemmas on right-invariant fields are stated.
   set w : GroupLieAlgebra IG G := a t
   have hg1 : mfderiv 𝓘(ℝ, ℝ) IG (fun u ↦ rightEvolution IG G a s u * g₀) t 1 =
       mulRightInvariantVectorField w (rightEvolution IG G a s t * g₀) := by
     have h := ((mdifferentiableAt_mul_right (I := IG) (a := g₀)).hasMFDerivAt.comp t
-      (hasMFDerivAt_rightEvolution ha s t)).mfderiv
+      (ha.hasMFDerivAt_rightEvolution s t)).mfderiv
     -- The curve is `(· * g₀) ∘ E`, and the chain rule leaves `d(R_{g₀}) (1 • (a t)^R (E t))`.
     rw [show (fun u ↦ rightEvolution IG G a s u * g₀) = (· * g₀) ∘ rightEvolution IG G a s
       from rfl, h]

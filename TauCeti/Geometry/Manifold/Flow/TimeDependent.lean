@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.Flow.Basic
 public import TauCeti.Geometry.Manifold.VectorField.Suspension
 import Mathlib.Geometry.Manifold.Algebra.LieGroup
 import TauCeti.Geometry.Manifold.Flow.Diffeomorph
+import TauCeti.Geometry.Manifold.IntegralCurve.Monotone
 import TauCeti.Geometry.Manifold.MFDeriv.Translation
 import TauCeti.Topology.Order.Interval.Basic
 
@@ -243,6 +244,20 @@ theorem exists_Ioo_of_mem_timeDependentFlowDomain (h : ((s, t), x) ∈ timeDepen
   rw [mem_timeDependentFlowDomain, mem_flowDomain]
   exact hγ.subset_maximalIntegralCurveInterval h0 hγ0 ⟨by linarith [hu.1], by linarith [hu.2]⟩
 
+/-- Along any integral curve of the suspension through `(s, x)` at zero, the clock at elapsed
+time `τ` is `s + τ`. -/
+theorem _root_.IsMIntegralCurveOn.fst_timeDependentSuspensionField {γ : ℝ → ℝ × M}
+    {S : Set ℝ} {τ : ℝ} (hγ : IsMIntegralCurveOn γ (timeDependentSuspensionField X) S)
+    (hS : IsPreconnected S) (h0 : 0 ∈ S) (hγ0 : γ 0 = (s, x)) (hτ : τ ∈ S) :
+    (γ τ).1 = s + τ := by
+  have hv (u : ℝ) (_ : u ∈ S) : mvfderiv (𝓘(ℝ, ℝ).prod I) Prod.fst (γ u)
+      (timeDependentSuspensionField X (γ u)) = (1 : ℝ) := by
+    rw [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply,
+      mfderiv_fst]
+    exact timeDependentSuspensionField_fst X _
+  simpa [hγ0] using hγ.apply_eq_add_smul_of_mvfderiv_apply_eq hS
+    (fun _ _ ↦ mdifferentiableAt_fst) hv h0 hτ
+
 /-- **The clock of the suspension runs at unit speed.** Along the maximal integral curve of the
 suspension through `(s, x)`, the time coordinate at flow time `τ` is `s + τ`. -/
 theorem fst_flowOf_timeDependentSuspensionField {τ : ℝ}
@@ -250,22 +265,8 @@ theorem fst_flowOf_timeDependentSuspensionField {τ : ℝ}
     (flowOf (timeDependentSuspensionField X) τ (s, x)).1 = s + τ := by
   obtain ⟨γ, a, b, hγ, hγ0, h0, hτab, heq⟩ :=
     exists_isMIntegralCurveOn_maximalIntegralCurve_eq (mem_flowDomain.1 hτ)
-  -- On the open interval `Ioo a b`, the clock coordinate minus the flow time has derivative zero.
-  have hderiv (u : ℝ) (hu : u ∈ Ioo a b) : HasDerivAt (fun r ↦ (γ r).1 - r) 0 u := by
-    have hc := (hγ.isMIntegralCurveAt (Ioo_mem_nhds hu.1 hu.2)).hasMFDerivAt
-    -- A `HasDerivAt` statement is by definition a `HasFDerivAt` statement with derivative
-    -- `smulRight 1`, and the clock velocity lies in `TangentSpace 𝓘(ℝ, ℝ) _`, which is `ℝ`.
-    have hfst : HasDerivAt (fun r ↦ (γ r).1) (timeDependentSuspensionField X (γ u)).1 u :=
-      hasMFDerivAt_iff_hasFDerivAt.1 hc.fst_curve
-    rw [timeDependentSuspensionField_fst] at hfst
-    have h := hfst.sub (hasDerivAt_id' u)
-    rwa [sub_self] at h
-  have hconst := isOpen_Ioo.is_const_of_deriv_eq_zero isPreconnected_Ioo
-    (fun u hu ↦ (hderiv u hu).differentiableAt.differentiableWithinAt)
-    (fun u hu ↦ (hderiv u hu).deriv) hτab h0
-  rw [hγ0] at hconst
   rw [flowOf_apply, heq]
-  linarith
+  exact hγ.fst_timeDependentSuspensionField isPreconnected_Ioo h0 hγ0 hτab
 
 /-- **The flow of the suspension** through `(s, x)` reaches the point
 `(t, timeDependentFlowOf X s t x)` after time `t - s`. -/

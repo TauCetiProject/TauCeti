@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Geometry.Manifold.Flow.TimeDependent
 import TauCeti.Geometry.Manifold.Flow.Related
-import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Basic
 
 /-!
 # Naturality of time-dependent flows under related maps
@@ -18,8 +17,8 @@ gives a map `Prod.map id f` relating their suspensions. Thus wherever the flow o
 at `x`, the flow of `Y` is defined at `f x` (`MDifferentiable.mem_timeDependentFlowDomain`).
 This uses neither regularity of the fields nor uniqueness of solutions.
 
-For a Hausdorff `C¹` target manifold, suppose `Y` is jointly `C¹` at each point `(u, f x)`.
-Then `f` intertwines the two flows,
+For a Hausdorff `C¹` target manifold, suppose `Y` is jointly `C¹` at `(u, f x)` for `u` between
+`s` and `t`. Then `f` intertwines the two flows,
 
 `f (φ^X_{s,t} x) = φ^Y_{s,t} (f x)`,
 
@@ -58,17 +57,6 @@ variable {E H M E' H' M' : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [To
   {X : ℝ → (x : M) → TangentSpace I x} {Y : ℝ → (y : M') → TangentSpace I' y} {f : M → M'}
   {s t : ℝ} {x : M}
 
-/-- Fixing the clock turns a map relating two time-dependent fields into one relating their
-suspensions. -/
-theorem mfderiv_prodMap_timeDependentSuspensionField (hf : MDifferentiable I I' f)
-    (hXY : ∀ u x, mfderiv I I' f x (X u x) = Y u (f x)) (p : ℝ × M) :
-    mfderiv (𝓘(ℝ, ℝ).prod I) (𝓘(ℝ, ℝ).prod I') (Prod.map id f) p
-      (timeDependentSuspensionField X p) =
-        timeDependentSuspensionField Y (Prod.map id f p) := by
-  rw [mfderiv_prodMap mdifferentiableAt_id (hf p.2), mfderiv_id,
-    timeDependentSuspensionField_def, timeDependentSuspensionField_def]
-  exact Prod.ext rfl (hXY p.1 p.2)
-
 /-- **Related maps preserve the domain of time-dependent flows.** Wherever the flow of `X`
 from time `s` to time `t` is defined at `x`, the flow of `Y` is defined at `f x`. No regularity
 of either field is needed. -/
@@ -84,23 +72,27 @@ variable [T2Space M'] [IsManifold I' 1 M']
 
 /-- **Naturality of time-dependent flows, including times outside both domains.** It suffices
 that whenever the flow of `Y` runs from `s` to `t` at `f x`, the flow of `X` does so at `x`.
-Only the target field needs to be jointly `C¹`, and only at points `(u, f z)`. -/
+Only the target field needs to be jointly `C¹`, at `(u, f z)` for `u` between `s` and `t`. -/
 theorem apply_timeDependentFlowOf_of_mem_imp (hf : MDifferentiable I I' f)
-    (hY : ∀ u z, ContMDiffAt (𝓘(ℝ, ℝ).prod I') I'.tangent 1
+    (hY : ∀ u ∈ uIcc s t, ∀ z, ContMDiffAt (𝓘(ℝ, ℝ).prod I') I'.tangent 1
       (fun p : ℝ × M' ↦ (⟨p.2, Y p.1 p.2⟩ : TangentBundle I' M')) (u, f z))
     (hXY : ∀ u x, mfderiv I I' f x (X u x) = Y u (f x))
     (h : ((s, t), f x) ∈ timeDependentFlowDomain Y → ((s, t), x) ∈ timeDependentFlowDomain X) :
     f (timeDependentFlowOf X s t x) = timeDependentFlowOf Y s t (f x) := by
   rw [timeDependentFlowOf_def, timeDependentFlowOf_def]
   rw [TauCeti.mem_timeDependentFlowDomain, TauCeti.mem_timeDependentFlowDomain] at h
-  exact congrArg Prod.snd ((mdifferentiable_id.prodMap hf).apply_flowOf_of_mem_imp
-    (fun p ↦ contMDiffWithinAt_timeDependentSuspensionField (hY p.1 p.2))
+  refine congrArg Prod.snd ((mdifferentiable_id.prodMap hf).apply_flowOf_of_contMDiffAt_along ?_
     (hf.mfderiv_prodMap_timeDependentSuspensionField hXY) h)
+  intro γ hγ hγ₀ u hu
+  refine contMDiffWithinAt_timeDependentSuspensionField (hY (γ u).1 ?_ (γ u).2)
+  rw [hγ.fst_timeDependentSuspensionField isPreconnected_uIcc left_mem_uIcc hγ₀ hu]
+  simpa only [image_const_add_uIcc, add_zero, add_sub_cancel] using
+    mem_image_of_mem (s + ·) hu
 
 /-- **Time-dependent flows of related fields are intertwined** wherever the flow of `X` is
-defined. The target field need only be jointly `C¹` at points in the image of `Prod.map id f`. -/
+defined. The target field need only be jointly `C¹` at `(u, f z)` for `u` between `s` and `t`. -/
 theorem apply_timeDependentFlowOf (hf : MDifferentiable I I' f)
-    (hY : ∀ u z, ContMDiffAt (𝓘(ℝ, ℝ).prod I') I'.tangent 1
+    (hY : ∀ u ∈ uIcc s t, ∀ z, ContMDiffAt (𝓘(ℝ, ℝ).prod I') I'.tangent 1
       (fun p : ℝ × M' ↦ (⟨p.2, Y p.1 p.2⟩ : TangentBundle I' M')) (u, f z))
     (hXY : ∀ u x, mfderiv I I' f x (X u x) = Y u (f x))
     (h : ((s, t), x) ∈ timeDependentFlowDomain X) :

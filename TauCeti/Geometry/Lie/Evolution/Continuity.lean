@@ -263,8 +263,8 @@ theorem tendsto_rightEvolution {ι : Type*} {l : Filter ι} {a : ι → ℝ → 
   wlog hst : s ≤ t generalizing s t
   · -- Evolving backwards is inverting.
     refine ((this (uIcc_comm s t ▸ h) (le_of_not_ge hst)).inv.congr' ?_).trans_eq ?_
-    · filter_upwards [ha] with i hi using (rightEvolution_symm hi t s).symm
-    · rw [rightEvolution_symm ha₀ t s]
+    · filter_upwards [ha] with i hi using (hi.rightEvolution_symm t s).symm
+    · rw [ha₀.rightEvolution_symm t s]
   rw [uIcc_of_le hst] at h
   set e := rightEvolution I G a₀ s
   -- It suffices that `e t⁻¹ * E t`, a solution with coefficient `Ad (e u)⁻¹ (a i u - a₀ u)`,
@@ -274,7 +274,7 @@ theorem tendsto_rightEvolution {ι : Type*} {l : Filter ι} {a : ι → ℝ → 
   have hAd : ContinuousOn (fun u ↦
       ‖(show E →L[ℝ] E from Lie.adjointContinuousLinearMap (I := I) (e u)⁻¹)‖) (Icc s t) :=
     fun u _ ↦ ((Lie.contMDiff_adjointContinuousLinearMap (I := I) (G := G)).continuous.continuousAt
-      |>.comp (hasMFDerivAt_rightEvolution ha₀ s u).continuousAt.inv).norm.continuousWithinAt
+      |>.comp (ha₀.hasMFDerivAt_rightEvolution s u).continuousAt.inv).norm.continuousWithinAt
   obtain ⟨C, hC⟩ := isCompact_Icc.bddAbove_image hAd
   refine tendsto_iff_forall_eventually_mem.2 fun U hU ↦ ?_
   obtain ⟨δ, hδ, hδU⟩ := exists_pos_forall_mem_of_hasMFDerivAt_mulRightInvariantVectorField
@@ -284,7 +284,7 @@ theorem tendsto_rightEvolution {ι : Type*} {l : Filter ι} {a : ι → ℝ → 
   refine hδU (fun u ↦ Lie.adjointContinuousLinearMap (I := I) (e u)⁻¹ (a i u - a₀ u))
     (fun u ↦ (e u)⁻¹ * rightEvolution I G (a i) s u) s t le_rfl (by simp [e])
     (fun u _ ↦ hasMFDerivAt_inv_mul_of_hasMFDerivAt_mulRightInvariantVectorField
-      (hasMFDerivAt_rightEvolution ha₀ s u) (hasMFDerivAt_rightEvolution hi s u))
+      (ha₀.hasMFDerivAt_rightEvolution s u) (hi.hasMFDerivAt_rightEvolution s u))
     (fun u hu ↦ ?_) t (right_mem_Icc.2 hst)
   have h₁ : ‖a i u - a₀ u‖ ≤ δ / (|C| + 1) := by
     simpa [dist_eq_norm, norm_sub_rev] using (hiδ u hu).le

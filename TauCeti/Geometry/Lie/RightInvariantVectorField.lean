@@ -375,6 +375,19 @@ theorem contMDiff_mulRightInvariantVectorFieldEquiv_symm {m n : ℕ∞ω} [LieGr
 
 end TauCeti
 
+/-- Local regularity of the time-dependent right-invariant field. It suffices for the
+coefficient to be `C^m` at the time in question. -/
+theorem ContDiffAt.contMDiffAt_mulRightInvariantVectorField_comp {m n : ℕ∞ω}
+    [ContMDiffMul I n G] {a : 𝕜 → E} {u : 𝕜} (ha : ContDiffAt 𝕜 m a u) (hmn : m + 1 ≤ n)
+    (g : G) :
+    let _ : IsManifold I 1 G := IsManifold.of_le (le_add_self.trans hmn)
+    ContMDiffAt (𝓘(𝕜, 𝕜).prod I) I.tangent m
+      (fun p : 𝕜 × G ↦
+        (⟨p.2, mulRightInvariantVectorField (I := I) (a p.1) p.2⟩ : TangentBundle I G)) (u, g) := by
+  intro
+  exact (contMDiff_mulRightInvariantVectorField_modelSpace hmn).contMDiffAt.comp _
+    ((ha.contMDiffAt.comp _ contMDiffAt_fst).prodMk contMDiffAt_snd)
+
 /-- For a `C^m` curve `a` in the Lie algebra and multiplication of class `C^n`, `m + 1 ≤ n`, the
 time-dependent vector field `(t, g) ↦ (a t)^R g` is jointly `C^m`. -/
 theorem contMDiff_mulRightInvariantVectorField_comp {m n : ℕ∞ω} [ContMDiffMul I n G]
@@ -383,9 +396,8 @@ theorem contMDiff_mulRightInvariantVectorField_comp {m n : ℕ∞ω} [ContMDiffM
     ContMDiff (𝓘(𝕜, 𝕜).prod I) I.tangent m
       (fun p : 𝕜 × G ↦
         (⟨p.2, mulRightInvariantVectorField (I := I) (a p.1) p.2⟩ : TangentBundle I G)) := by
-  intro
-  exact (contMDiff_mulRightInvariantVectorField_modelSpace hmn).comp
-    ((ha.contMDiff.comp contMDiff_fst).prodMk contMDiff_snd)
+  intro _ p
+  exact ha.contDiffAt.contMDiffAt_mulRightInvariantVectorField_comp hmn p.2
 
 /-- Differentiating a smooth vector-valued function along a right-invariant vector field gives a
 smooth function. -/

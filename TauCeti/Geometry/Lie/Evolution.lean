@@ -30,7 +30,7 @@ the vector fields `X t = (a t)^R`.
 
 This file proves that the group equation has **global solutions**: every solution extends to all
 times, from every initial time and point
-(`TauCeti.isCompleteVectorField_timeDependentSuspensionField_mulRightInvariantVectorField`). An
+(`ContDiff.isCompleteVectorField_timeDependentSuspensionField_mulRightInvariantVectorField`). An
 arbitrary time-dependent vector field need not have this property, as `x' = x²` on `ℝ` shows; here
 it comes from right invariance. Right translation by `k` carries `(a t)^R` to itself, so it carries
 solutions to solutions. Whether the flow from `s` reaches `t` is independent of the initial point,
@@ -42,13 +42,13 @@ open subset of `ℝ`, which is all of `ℝ`. No compactness of `G` and no bound 
 The solution from `1` at time `s` is the **right evolution** `TauCeti.rightEvolution I G a s t` of
 `a`. Every solution is a right translate of it: the time-dependent flow of `X` from `s` to `t` is
 left multiplication by `rightEvolution I G a s t`
-(`TauCeti.timeDependentFlowOf_mulRightInvariantVectorField`), and a solution `γ` of the group
+(`ContDiffOn.timeDependentFlowOf_mulRightInvariantVectorField`), and a solution `γ` of the group
 equation on an open interval containing `s` and `t` satisfies
-`γ t = rightEvolution I G a s t * γ s` (`TauCeti.eq_rightEvolution_mul_of_hasMFDerivAt`). The
+`γ t = rightEvolution I G a s t * γ s` (`ContDiffOn.eq_rightEvolution_mul_of_hasMFDerivAt`). The
 evolution satisfies the cocycle law
 `rightEvolution I G a t u * rightEvolution I G a s t = rightEvolution I G a s u`
-(`TauCeti.rightEvolution_mul_rightEvolution`), so `rightEvolution I G a t s` is the inverse of
-`rightEvolution I G a s t` (`TauCeti.rightEvolution_symm`), and it is jointly `C^n` in both times
+(`ContDiff.rightEvolution_mul_rightEvolution`), so `rightEvolution I G a t s` is the inverse of
+`rightEvolution I G a s t` (`ContDiff.rightEvolution_symm`), and it is jointly `C^n` in both times
 when `a` is `C^n` and multiplication is `C^(n + 1)`, for `1 ≤ n` finite or `∞`
 (`TauCeti.contMDiff_rightEvolution`), and also in a parameter on which `a` depends jointly `C^n`
 (`TauCeti.contMDiff_rightEvolution_param`), by the smooth dependence of flows on parameters.
@@ -78,13 +78,13 @@ is only continuous, and that case, like the horizontal lifts themselves, is not 
 
 ## Main results
 
-* `TauCeti.isCompleteVectorField_timeDependentSuspensionField_mulRightInvariantVectorField`:
+* `ContDiff.isCompleteVectorField_timeDependentSuspensionField_mulRightInvariantVectorField`:
   the time-dependent flow of `t ↦ (a t)^R` is defined for all times.
-* `TauCeti.timeDependentFlowOf_mulRightInvariantVectorField`: that flow is left multiplication by
+* `ContDiffOn.timeDependentFlowOf_mulRightInvariantVectorField`: that flow is left multiplication by
   the right evolution.
-* `TauCeti.hasMFDerivAt_rightEvolution`, `TauCeti.eq_rightEvolution_mul_of_hasMFDerivAt`: the
+* `ContDiff.hasMFDerivAt_rightEvolution`, `ContDiffOn.eq_rightEvolution_mul_of_hasMFDerivAt`: the
   right evolution solves the group equation, and every solution is a right translate of it.
-* `TauCeti.rightEvolution_mul_rightEvolution`, `TauCeti.rightEvolution_symm`: the cocycle law.
+* `ContDiff.rightEvolution_mul_rightEvolution`, `ContDiff.rightEvolution_symm`: the cocycle law.
 * `TauCeti.contMDiff_rightEvolution`: smooth dependence on both times.
 * `TauCeti.contMDiff_rightEvolution_param`: smooth dependence on a parameter and both times.
 * `TauCeti.exists_pos_forall_rightEvolution_mem`: the right evolution of a coefficient which is
@@ -109,18 +109,18 @@ noncomputable section
 open Set Function
 open scoped ContDiff Manifold Topology
 
-namespace TauCeti
-
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
   {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [Group G]
+
+namespace TauCeti
 
 variable (I G) in
 /-- The **right evolution** of a curve `a` in the Lie algebra: the value at time `t` of the solution
 of the group equation `g' = dR_g (a t)` with `g s = 1`. For a `C¹` curve `a` on a Lie group modelled
 on a complete space without boundary, this solution exists for all times
-(`TauCeti.hasMFDerivAt_rightEvolution`) and is unique
-(`TauCeti.eq_rightEvolution_mul_of_hasMFDerivAt`). In general it is the value at `1` of the
+(`ContDiff.hasMFDerivAt_rightEvolution`) and is unique
+(`ContDiffOn.eq_rightEvolution_mul_of_hasMFDerivAt`). In general it is the value at `1` of the
 time-dependent flow of `t ↦ (a t)^R`, which equals `1` where that flow is undefined. -/
 def rightEvolution (a : ℝ → E) (s t : ℝ) : G :=
   timeDependentFlowOf (fun u x ↦ mulRightInvariantVectorField (I := I) (G := G) (a u) x) s t 1
@@ -151,24 +151,30 @@ theorem mem_timeDependentFlowDomain_mulRightInvariantVectorField_iff_one [ContMD
       (fun u z ↦ mfderiv_mul_right_mulRightInvariantVectorField (I := I) (a u) z k) h
   exact ⟨fun h ↦ by simpa using hmul g⁻¹ h, fun h ↦ by simpa using hmul g h⟩
 
+end TauCeti
+
+open TauCeti
+
 section Evolution
 
-variable [ContMDiffMul I 2 G] [T2Space G] {a : ℝ → E} (ha : ContDiff ℝ 1 a) {s t : ℝ}
+variable [ContMDiffMul I 2 G] [T2Space G] {a : ℝ → E}
 
-include ha
+namespace ContDiffOn
+
+variable {s t : ℝ} {S : Set ℝ} (ha : ContDiffOn ℝ 1 a S) (hS : ∀ u ∈ uIcc s t, S ∈ 𝓝 u)
+include ha hS
 
 /-- **The flow of the group equation is left multiplication by the right evolution.** This
-holds even without completeness, since right translation preserves the domain in both directions
-and the flow fixes the initial point outside the domain. -/
+requires only a `C¹` coefficient near the time segment. It holds even without completeness, since
+right translation preserves the domain and the flow fixes the initial point outside it. -/
 theorem timeDependentFlowOf_mulRightInvariantVectorField (g : G) :
     timeDependentFlowOf (fun u x ↦ mulRightInvariantVectorField (I := I) (a u) x) s t g =
       rightEvolution I G a s t * g := by
-  have hX := contMDiff_mulRightInvariantVectorField_comp (I := I) (G := G) (n := 2)
-    (by norm_num) ha
   have hf : MDifferentiable I I (· * g) := contMDiff_mul_right.mdifferentiable one_ne_zero
   have hXY (u : ℝ) (x : G) := mfderiv_mul_right_mulRightInvariantVectorField (I := I) (a u) x g
   have h := hf.apply_timeDependentFlowOf_of_mem_imp (s := s) (t := t) (x := 1)
-    (fun _ _ ↦ hX.contMDiffAt) hXY
+    (fun u hu _ ↦ (ha.contDiffAt (hS u hu)).contMDiffAt_mulRightInvariantVectorField_comp
+      (n := 2) (by norm_num) _) hXY
     (mem_timeDependentFlowDomain_mulRightInvariantVectorField_iff_one (a := a)).mp
   simpa [rightEvolution_def] using h.symm
 
@@ -180,13 +186,17 @@ theorem eq_rightEvolution_mul_of_hasMFDerivAt {γ : ℝ → G} {b₁ b₂ : ℝ}
       ((1 : ℝ →L[ℝ] ℝ).smulRight (mulRightInvariantVectorField (I := I) (a u) (γ u))))
     (hs : s ∈ Ioo b₁ b₂) (ht : t ∈ Ioo b₁ b₂) :
     γ t = rightEvolution I G a s t * γ s := by
-  rw [← timeDependentFlowOf_mulRightInvariantVectorField ha,
+  rw [← ha.timeDependentFlowOf_mulRightInvariantVectorField hS,
     timeDependentFlowOf_eq_of_hasMFDerivAt
-      (fun _ _ ↦
-        (contMDiff_mulRightInvariantVectorField_comp (n := 2) (by norm_num) ha).contMDiffAt)
-      hγ hs ht]
+      (fun u hu ↦ (ha.contDiffAt (hS u hu)).contMDiffAt_mulRightInvariantVectorField_comp
+        (n := 2) (by norm_num) _) hγ hs ht]
 
-variable [BoundarylessManifold I G] [CompleteSpace E]
+end ContDiffOn
+
+namespace ContDiff
+
+variable [BoundarylessManifold I G] [CompleteSpace E] (ha : ContDiff ℝ 1 a)
+include ha
 
 /-- **The group equation has global solutions.** For a `C¹` curve `a` in the Lie algebra of a Lie
 group modelled on a complete space without boundary, the suspension of the time-dependent field
@@ -224,8 +234,8 @@ theorem mem_timeDependentFlowDomain_mulRightInvariantVectorField (s t : ℝ) (g 
     ((s, t), g) ∈
       timeDependentFlowDomain fun u x ↦ mulRightInvariantVectorField (I := I) (a u) x :=
   mem_timeDependentFlowDomain.2 <|
-    (isCompleteVectorField_timeDependentSuspensionField_mulRightInvariantVectorField
-      ha).mem_flowDomain _ _
+    ha.isCompleteVectorField_timeDependentSuspensionField_mulRightInvariantVectorField
+      |>.mem_flowDomain _ _
 
 /-- **The right evolution solves the group equation**: its velocity at time `t` is
 `dR_g (a t)` at its value `g`. -/
@@ -235,24 +245,28 @@ theorem hasMFDerivAt_rightEvolution (s t : ℝ) :
         (mulRightInvariantVectorField (I := I) (a t) (rightEvolution I G a s t))) :=
   hasMFDerivAt_timeDependentFlowOf
     (contMDiff_mulRightInvariantVectorField_comp (n := 2) (by norm_num) ha)
-    (mem_timeDependentFlowDomain_mulRightInvariantVectorField ha s t 1)
+    (ha.mem_timeDependentFlowDomain_mulRightInvariantVectorField s t 1)
 
 /-- **The cocycle law.** Evolving from time `s` to time `t` and then from `t` to `u` is evolving
 from `s` to `u`. -/
 theorem rightEvolution_mul_rightEvolution (s t u : ℝ) :
     rightEvolution I G a t u * rightEvolution I G a s t = rightEvolution I G a s u := by
-  rw [← timeDependentFlowOf_mulRightInvariantVectorField ha]
+  rw [← ha.contDiffOn.timeDependentFlowOf_mulRightInvariantVectorField (fun _ _ ↦ Filter.univ_mem)]
   simp only [rightEvolution_def]
   exact timeDependentFlowOf_trans
-    (isCompleteVectorField_timeDependentSuspensionField_mulRightInvariantVectorField ha)
+    ha.isCompleteVectorField_timeDependentSuspensionField_mulRightInvariantVectorField
     (contMDiff_mulRightInvariantVectorField_comp (n := 2) (by norm_num) ha) s t u 1
 
 /-- Evolving backwards from time `t` to time `s` inverts evolving from `s` to `t`. -/
 theorem rightEvolution_symm (s t : ℝ) :
     rightEvolution I G a t s = (rightEvolution I G a s t)⁻¹ := by
-  rw [eq_inv_iff_mul_eq_one, rightEvolution_mul_rightEvolution ha, rightEvolution_self]
+  rw [eq_inv_iff_mul_eq_one, ha.rightEvolution_mul_rightEvolution, rightEvolution_self]
+
+end ContDiff
 
 end Evolution
+
+namespace TauCeti
 
 /-- **Smooth dependence of the right evolution on the times.** For a `C^n` curve `a` in the Lie
 algebra, `1 ≤ n`, of a Lie group modelled on a complete space without boundary whose multiplication
@@ -265,7 +279,7 @@ theorem contMDiff_rightEvolution [CompleteSpace E] [T2Space G] [BoundarylessMani
   have : IsManifold I n G := IsManifold.of_le (n := n + 1) le_self_add
   have hX := contMDiff_mulRightInvariantVectorField_comp (I := I) (G := G) le_rfl ha
   have hflow := contMDiff_timeDependentFlowOf
-    (isCompleteVectorField_timeDependentSuspensionField_mulRightInvariantVectorField
+    (ContDiff.isCompleteVectorField_timeDependentSuspensionField_mulRightInvariantVectorField
       (I := I) (G := G) (ha.of_le (by exact_mod_cast hn))) hn hX
   exact hflow.comp (contMDiff_id.prodMk contMDiff_const)
 
@@ -296,7 +310,7 @@ theorem contMDiff_rightEvolution_param [CompleteSpace E] [T2Space G] [Boundaryle
     (ha.comp (contDiff_const.prodMk contDiff_id)).of_le (by exact_mod_cast hn)
   have hflow := contMDiffAt_timeDependentFlowOf_param
     (X := fun c u x ↦ mulRightInvariantVectorField (I := I) (G := G) (a c u) x) (a₀ := p.1) hn hX
-    (mem_timeDependentFlowDomain_mulRightInvariantVectorField hac p.2.1 p.2.2 (1 : G))
+    (hac.mem_timeDependentFlowDomain_mulRightInvariantVectorField p.2.1 p.2.2 (1 : G))
   exact hflow.comp p (contMDiffAt_fst.prodMk (contMDiffAt_snd.prodMk contMDiffAt_const))
 
 section SmallCoefficient
@@ -324,12 +338,12 @@ theorem exists_pos_forall_rightEvolution_mem [T2Space G] [BoundarylessManifold I
     mvfderiv I f (E' u) (mulRightInvariantVectorField (I := I) (a u) (E' u))
   have hf' (u : ℝ) : HasDerivAt (fun u ↦ f (E' u)) (f' u) u :=
     Manifold.hasDerivAt_comp_curve (f.contMDiff.mdifferentiable (by simp) (E' u))
-      (hasMFDerivAt_rightEvolution ha s u)
+      (ha.hasMFDerivAt_rightEvolution s u)
   have hf'c : Continuous f' :=
     ((f.contMDiff.contMDiff_mvfderiv_apply (m := 0) (by simp)).comp
       (contMDiff_mulRightInvariantVectorField_modelSpace (n := ∞) (by simp))).continuous.comp
       (ha.continuous.prodMk (continuous_iff_continuousAt.2 fun u ↦
-        (hasMFDerivAt_rightEvolution ha s u).continuousAt))
+        (ha.hasMFDerivAt_rightEvolution s u).continuousAt))
   have hint : ∫ u in s..t, f' u = f (E' t) - f 1 := by
     rw [intervalIntegral.integral_eq_sub_of_hasDerivAt (fun u _ ↦ hf' u)
       (hf'c.intervalIntegrable s t)]
@@ -364,8 +378,8 @@ theorem rightEvolution_const (v : GroupLieAlgebra I G) (s t : ℝ) :
     rightEvolution I G (fun _ ↦ v) s t = mulInvariantExp (I := I) ((t - s) • v) := by
   have : ContMDiffMul I 2 G := ContMDiffMul.of_le (I := I) (G := G) (n := minSmoothness ℝ 3)
     (by norm_num)
-  have h := eq_rightEvolution_mul_of_hasMFDerivAt (I := I) (G := G) (s := s) (t := t)
-    (b₁ := min s t - 1) (b₂ := max s t + 1) contDiff_const
+  have h := ContDiffOn.eq_rightEvolution_mul_of_hasMFDerivAt (I := I) (G := G) (s := s) (t := t)
+    (b₁ := min s t - 1) (b₂ := max s t + 1) contDiffOn_const (fun _ _ ↦ Filter.univ_mem)
     (fun u _ ↦ (isMIntegralCurve_mulInvariantIntegralCurve_one_mulRightInvariantVectorField
       (I := I) v).comp_add (-s) u)
     ⟨by linarith [min_le_left s t], by linarith [le_max_left s t]⟩

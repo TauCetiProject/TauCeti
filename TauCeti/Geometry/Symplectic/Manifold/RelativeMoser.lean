@@ -575,7 +575,7 @@ theorem exists_diffeomorph_fix_eventually_mpullback_eq_of_cutoff {σ₀ σ₁ : 
   · -- The flow of a natural field commutes with the symmetry.
     rw [hΦ]
     exact ((g.mdifferentiable (by simp)).apply_timeDependentFlowOf
-      (fun _ _ ↦ hX₁.contMDiffAt)
+      (fun _ _ _ ↦ hX₁.contMDiffAt)
       (mfderiv_moserField hinv g hg₀ hg₁ hgβ hgρ)
       ((timeDependentFlowDomain_eq_univ hc).symm ▸ mem_univ _)).symm
   -- The trajectories starting near `K` stay, up to time `1`, where `ρ = 1` near each point.
@@ -698,7 +698,7 @@ theorem exists_partialDiffeomorph_fix_mpullback_eq_of_mextDeriv_eq_sub
       (hgX g hg₀ hg₁ hgβ) (hsrc.1 hx))
   · rw [hΦ]
     exact ((g.mdifferentiable (by simp)).apply_timeDependentFlowOf
-      (fun _ _ ↦ hX₁.contMDiffAt)
+      (fun _ _ _ ↦ hX₁.contMDiffAt)
       (hgX g hg₀ hg₁ hgβ) (hsrc.1 hx)).symm
 
 open TopologicalSpace in
