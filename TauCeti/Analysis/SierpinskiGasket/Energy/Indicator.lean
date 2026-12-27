@@ -49,14 +49,14 @@ number of neighbours of `x`, times the square of the factor. Both sides vanish w
 vertex of level `m`. -/
 theorem energy_single (m : ℕ) (x : Plane) (t : ℝ) :
     energy m (Pi.single x t) = (5 / 3) ^ m * (neighbors m x).card * t ^ 2 := by
-  classical
   have h : energy m (Pi.single x 1) = (5 / 3) ^ m * (neighbors m x).card := by
     by_cases hx : x ∈ vertices m
-    · have hs : (fun y : vertices m ↦ (Pi.single x 1 : Plane → ℝ) y) = Pi.single ⟨x, hx⟩ 1 :=
-        Function.update_comp_eq_of_injective' (0 : Plane → ℝ) Subtype.val_injective ⟨x, hx⟩ 1
-      rw [← energyForm_self, energyForm_single_left_of_mem hx, hs, Matrix.mulVec_single_one,
-        Matrix.col_apply, levelNetwork_laplacian, Matrix.smul_apply,
-        SimpleGraph.lapMatrix_apply_self, degree_levelGraph, smul_eq_mul]
+    · rw [← energyForm_self, energyForm_single_left_of_mem hx,
+        levelNetwork_laplacian_mulVec_eq_sum_neighbors _ hx,
+        Finset.sum_congr rfl fun y hy ↦ by
+          rw [Pi.single_eq_same, Pi.single_eq_of_ne (ne_of_mem_of_not_mem hy
+            (notMem_neighbors_self m x)), sub_zero],
+        Finset.sum_const, nsmul_one]
     · have hn : neighbors m x = ∅ :=
         Finset.eq_empty_of_forall_notMem fun _ hy ↦ hx (mem_vertices_of_mem_neighbors hy)
       rw [← energyForm_self, energyForm_single_left_of_notMem hx, hn, Finset.card_empty,

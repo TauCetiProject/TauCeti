@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.SierpinskiGasket.Barycentric
 public import TauCeti.Analysis.SierpinskiGasket.Energy.Limit
-import TauCeti.Analysis.Convex.Midpoint.Basic
 import TauCeti.Analysis.SierpinskiGasket.Renormalisation
 
 /-!
@@ -71,8 +70,8 @@ private theorem energy_quadratic_comp_cellMap (r s t u v : ℝ) (m : ℕ) (i : F
         ((2 * t * β + s * α) / 4 + v / 2)) := by
   refine (congrArg (energy m) (funext fun x ↦ ?_)).trans (energy_add_const m _
     ((r * α ^ 2 + s * (α * β) + t * β ^ 2) / 4 + (u * α + v * β) / 2))
-  simp only [Function.comp_apply, quadratic_apply, cellMap_apply, AffineMap.map_midpoint,
-    midpoint_eq_add_div_two, hα, hβ]
+  rw [coord_cornerBasis_corner] at hα hβ
+  simp only [Function.comp_apply, quadratic_apply, coord_cornerBasis_cellMap, hα, hβ]
   ring
 
 /-- **The level energies of a quadratic function.** The level energies of
