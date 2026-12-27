@@ -9,6 +9,7 @@ public import TauCeti.LinearAlgebra.RootSystem.LongestElement
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Levi
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Vector
 import TauCeti.GroupTheory.Coxeter.LongestElement
+import TauCeti.LinearAlgebra.RootSystem.InvariantForm.Basic
 import TauCeti.LinearAlgebra.RootSystem.Weyl.Group
 
 /-!
@@ -24,8 +25,9 @@ The main points are:
 
 * `W_J` permutes the roots of the unipotent radical, hence fixes `2ρ_J^u`
   (`TauCeti.smul_twoParabolicWeylVector`).
-* The simple coroots of `M_J` pair to `0` with `2ρ_J^u`
-  (`TauCeti.coroot'_twoParabolicWeylVector`). For the dual root pairing this says that the
+* The coroots of `M_J` pair to `0` with `2ρ_J^u`
+  (`TauCeti.coroot'_twoParabolicWeylVector`), so the reflections in the roots of `M_J` fix it
+  (`TauCeti.reflection_twoParabolicWeylVector`). For the dual root pairing this says that the
   cocharacter `2ρ^∨ - 2ρ_J^∨` is central in the Levi subgroup.
 * If `J ⊆ J'`, then `2ρ_J^u` is the sum of `2ρ_{J'}^u` and of the unipotent-radical roots of `P_J`
   which are roots of `M_{J'}` (`TauCeti.twoParabolicWeylVector_add_sum_leviRoots`). In particular
@@ -139,20 +141,6 @@ theorem twoParabolicWeylVector_add_sum_posRoots_leviRoots :
 
 variable [IsDomain R] [P.IsCrystallographic] [P.IsReduced]
 
-variable {J} in
-/-- **The simple coroots of the Levi subgroup vanish on the parabolic Weyl vector.** -/
-theorem coroot'_twoParabolicWeylVector {j : b.support} (hj : j ∈ J) :
-    P.coroot' j (twoParabolicWeylVector P b J) = 0 := by
-  have hfix : P.reflection j (twoParabolicWeylVector P b J) = twoParabolicWeylVector P b J := by
-    rw [twoParabolicWeylVector_def, map_sum]
-    simp_rw [← root_reflectionPerm]
-    refine Finset.sum_equiv (P.reflectionPerm j) (fun i ↦ ?_) fun _ _ ↦ rfl
-    rw [mem_unipotentRootsFinset, mem_unipotentRootsFinset]
-    exact ⟨reflectionPerm_mem_unipotentRoots hj, fun h ↦ by
-      simpa only [P.reflectionPerm_involutive j i] using reflectionPerm_mem_unipotentRoots hj h⟩
-  rw [reflection_apply, sub_eq_self] at hfix
-  simpa [root_coroot'_eq_pairing] using congrArg (P.coroot' j) hfix
-
 /-- **The Weyl group of the Levi subgroup fixes the parabolic Weyl vector.** -/
 theorem smul_twoParabolicWeylVector {w : P.weylGroup}
     (hw : w ∈ (weylCoxeterSystem P b).parabolic J) :
@@ -162,6 +150,35 @@ theorem smul_twoParabolicWeylVector {w : P.weylGroup}
   exact Finset.sum_equiv (P.weylGroupToPerm w) (fun i ↦ by
     rw [mem_unipotentRootsFinset, mem_unipotentRootsFinset,
       weylGroupToPerm_mem_unipotentRoots_iff P b J hw]) fun _ _ ↦ rfl
+
+variable {J} in
+/-- **The coroots of the Levi subgroup vanish on the parabolic Weyl vector.** For a simple root of
+`J`, apply this to `TauCeti.coe_mem_leviRoots`.
+
+Not `@[simp]`, for the same reason as `TauCeti.coroot'_twoWeylVector`. The `simp`-usable form is
+`TauCeti.reflection_twoParabolicWeylVector` below. -/
+theorem coroot'_twoParabolicWeylVector {i : ι} (hi : i ∈ leviRoots P b J) :
+    P.coroot' i (twoParabolicWeylVector P b J) = 0 := by
+  have := Fintype.ofFinite ι
+  -- For an invariant form, a coroot vanishes on `x` exactly when its root is orthogonal to `x`,
+  -- and the roots of the Levi subgroup are linear combinations of the simple roots of `J`.
+  let B := P.toInvariantForm
+  have hker : Submodule.span R (P.root '' (Subtype.val '' J)) ≤
+      LinearMap.ker (B.form (twoParabolicWeylVector P b J)) := by
+    rw [Submodule.span_le]
+    rintro _ ⟨_, ⟨j, hj, rfl⟩, rfl⟩
+    have hfix := ofIdx_smul_eq_self_iff.mp <| weylCoxeterSystem_simple P b j ▸
+      smul_twoParabolicWeylVector P b J ((weylCoxeterSystem P b).simple_mem_parabolic hj)
+    simpa [hfix] using B.two_mul_apply_root (twoParabolicWeylVector P b J) j
+  simpa [LinearMap.mem_ker.mp (hker (mem_leviRoots.mp hi)), B.ne_zero i] using
+    B.two_mul_apply_root (twoParabolicWeylVector P b J) i
+
+variable {J} in
+/-- **The reflections in the roots of the Levi subgroup fix the parabolic Weyl vector.** -/
+@[simp]
+theorem reflection_twoParabolicWeylVector {i : ι} (hi : i ∈ leviRoots P b J) :
+    P.reflection i (twoParabolicWeylVector P b J) = twoParabolicWeylVector P b J :=
+  P.reflection_apply_eq_self_iff.mpr (coroot'_twoParabolicWeylVector P b hi)
 
 open scoped Classical in
 variable {P b J} in
