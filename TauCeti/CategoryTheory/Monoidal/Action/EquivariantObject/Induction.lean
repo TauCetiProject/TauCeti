@@ -25,7 +25,8 @@ adjoint of the functor that forgets the equivariant structure of an equivariant 
 * `TauCeti.EquivariantObject.inductionForgetAdjunction`: induction is left adjoint to the
   forgetful functor.
 
-The action functors of a group are equivalences, so they preserve these coproducts.
+The summand inclusions `inductionι` and their naturality only require a monoid action.
+For a group, the action functors are equivalences, so they preserve these coproducts.
 
 ## References
 
@@ -41,16 +42,11 @@ namespace TauCeti.EquivariantObject
 
 open CategoryTheory Limits MonoidalCategory MonoidalLeftAction
 
-variable {G : Type*} [Group G] {C : Type*} [Category* C] [MonoidalLeftAction (Discrete G) C]
+variable {G : Type*} {C : Type*} [Category* C]
 
-/-- The action functors of a group are equivalences. -/
-@[local instance]
-private lemma isEquivalence_actionLeft (c : Discrete G) : (actionLeft C c).IsEquivalence :=
-  actionLeftEquivalence_functor C c.as ▸ (actionLeftEquivalence C c.as).isEquivalence_functor
+section Summands
 
-section Induction
-
-variable [HasCoproductsOfShape G C]
+variable [Monoid G] [MonoidalLeftAction (Discrete G) C] [HasCoproductsOfShape G C]
 
 /-- The inclusion of the summand of `c` in the coproduct of all twists of `X`. -/
 def inductionι (X : C) (c : Discrete G) : c ⊙ₗ X ⟶ ∐ fun g : G ↦ Discrete.mk g ⊙ₗ X :=
@@ -72,6 +68,31 @@ lemma actionHomLeft_inductionι (X : C) {c c' : Discrete G} (f : c ⟶ c') :
     f ⊵ₗ X ≫ inductionι X c' = inductionι X c := by
   obtain rfl := obj_ext_of_isDiscrete f
   simp [Subsingleton.elim f (𝟙 c)]
+
+/-- The inclusions of the summands are natural in the object. -/
+@[reassoc (attr := simp)]
+lemma inductionι_map {X Y : C} (f : X ⟶ Y) (c : Discrete G) :
+    inductionι X c ≫ Limits.Sigma.map (fun g : G ↦ Discrete.mk g ⊴ₗ f) = c ⊴ₗ f ≫ inductionι Y c :=
+  Sigma.ι_map _ _
+
+/-- The components of the morphism from the coproduct of all twists of `X` given by `f : X ⟶ Y`. -/
+private lemma inductionι_desc {X : C} (Y : EquivariantObject G C) (f : X ⟶ Y.obj)
+    (c : Discrete G) :
+    inductionι X c ≫ Sigma.desc (fun g : G ↦ Discrete.mk g ⊴ₗ f ≫ (Y.iso ⟨g⟩).hom) =
+      c ⊴ₗ f ≫ (Y.iso c).hom :=
+  Sigma.ι_comp_desc _ _
+
+end Summands
+
+section Induction
+
+variable [Group G] [MonoidalLeftAction (Discrete G) C] [HasCoproductsOfShape G C]
+
+/-- The action equivalence preserves the coproduct of all twists of `X`. -/
+local instance (c : Discrete G) (X : C) :
+    PreservesColimit (Discrete.functor (fun g : G ↦ Discrete.mk g ⊙ₗ X)) (actionLeft C c) := by
+  rw [← actionLeftEquivalence_functor C c.as]
+  infer_instance
 
 /-- The coproduct of all twists of `X` is isomorphic to its twist by `c`: the summand of `c'` goes
 to the summand of `c ⊗ c'`. -/
@@ -99,12 +120,6 @@ private lemma actionHomRight_inductionι_hom_ext {X Y : C} (c : Discrete G)
   exact Cofan.IsColimit.hom_ext (isColimitOfHasCoproductOfPreservesColimit (actionLeft C c)
     fun g : G ↦ Discrete.mk g ⊙ₗ X) _ _ fun g ↦ h ⟨g⟩
 
-/-- The inclusions of the summands are natural in the object. -/
-@[reassoc (attr := simp)]
-lemma inductionι_map {X Y : C} (f : X ⟶ Y) (c : Discrete G) :
-    inductionι X c ≫ Limits.Sigma.map (fun g : G ↦ Discrete.mk g ⊴ₗ f) = c ⊴ₗ f ≫ inductionι Y c :=
-  Sigma.ι_map _ _
-
 variable (G C) in
 -- Exposed: users of this definition reduce its objects and morphisms definitionally.
 /-- The induction functor for an action of a group `G` on a category with coproducts indexed by
@@ -131,8 +146,12 @@ def induction : C ⥤ EquivariantObject G C where
         have h := congr(c ⊴ₗ $(inductionι_map f c'))
         simp only [actionHomRight_comp] at h
         simp [reassoc_of% h] }
-  map_id X := hom_ext (inductionι_hom_ext fun c ↦ by dsimp; simp)
-  map_comp f g := hom_ext (inductionι_hom_ext fun c ↦ by dsimp; rw [inductionι_map]; simp)
+  map_id X := by
+    apply hom_ext
+    simp only [id_hom, actionHomRight_id, Limits.Sigma.map_id]
+  map_comp f g := by
+    apply hom_ext
+    simp only [comp_hom, actionHomRight_comp, Limits.Sigma.map_comp_map]
 
 /-- For an equivariant object `Y`, a morphism from the coproduct of all twists of `X` to `Y` that is
 compatible with the action is determined by its component at the unit. -/
@@ -143,13 +162,6 @@ private lemma inductionι_comp_eq {X : C} {Y : EquivariantObject G C}
   rw [← cancel_epi ((ρ_ c).hom ⊵ₗ X), actionHomLeft_inductionι_assoc]
   simp only [rightUnitor_actionHom, actionHomRight_comp, Category.assoc, hφ,
     inductionι_inductionIso_hom_assoc, actionHomRight_hom_inv_assoc, Iso.hom_inv_id_assoc]
-
-/-- The components of the morphism from the coproduct of all twists of `X` given by `f : X ⟶ Y`. -/
-private lemma inductionι_desc {X : C} (Y : EquivariantObject G C) (f : X ⟶ Y.obj)
-    (c : Discrete G) :
-    inductionι X c ≫ Sigma.desc (fun g : G ↦ Discrete.mk g ⊴ₗ f ≫ (Y.iso ⟨g⟩).hom) =
-      c ⊴ₗ f ≫ (Y.iso c).hom :=
-  Sigma.ι_comp_desc _ _
 
 /-- The morphism from the coproduct of all twists of `X` given by `f : X ⟶ Y` is compatible with
 the action. -/
@@ -195,6 +207,21 @@ lemma inductionι_inductionHomEquiv_symm_hom (X : C) (Y : EquivariantObject G C)
     inductionι X c ≫ ((inductionHomEquiv X Y).symm f).hom = c ⊴ₗ f ≫ (Y.iso c).hom :=
   inductionι_desc Y f c
 
+/-- The component formula for the inverse bijection after postcomposition in `C`. -/
+@[simp]
+lemma inductionι_inductionHomEquiv_symm_hom_assoc (X : C) (Y : EquivariantObject G C)
+    (f : X ⟶ Y.obj) (c : Discrete G) {Z : C} (h : Y.obj ⟶ Z) :
+    inductionι X c ≫ ((inductionHomEquiv X Y).symm f).hom ≫ h =
+      c ⊴ₗ f ≫ (Y.iso c).hom ≫ h := by
+  -- The middle object is definitionally the coproduct, so specify the maps for associativity.
+  calc
+    _ = (inductionι X c ≫ ((inductionHomEquiv X Y).symm f).hom) ≫ h :=
+      (Category.assoc (inductionι X c) ((inductionHomEquiv X Y).symm f).hom h).symm
+    _ = (c ⊴ₗ f ≫ (Y.iso c).hom) ≫ h :=
+      congrArg (· ≫ h) (inductionι_inductionHomEquiv_symm_hom X Y f c)
+    _ = _ := Category.assoc _ _ _
+
+/-- The inverse bijection is natural in the source. -/
 private lemma inductionHomEquiv_symm_comp {X' X : C} {Y : EquivariantObject G C} (f : X' ⟶ X)
     (g : X ⟶ Y.obj) :
     (inductionHomEquiv X' Y).symm (f ≫ g) =
