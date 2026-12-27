@@ -6,11 +6,16 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Action.Monoidal
+import TauCeti.CategoryTheory.Action.Monoidal
+public import TauCeti.CategoryTheory.Monoidal.Rigid.Functor
 public import TauCeti.CategoryTheory.Monoidal.Rigid.Drinfeld
 public import TauCeti.CategoryTheory.Monoidal.Rigid.OfEquivalence
 
 /-!
 # Duals of actions on underlying objects
+
+For an exact pairing of group actions, the second action is the right mate of the inverse first
+action under the forgotten pairing. This uses no rigidity assumption on the target.
 
 For a right rigid monoidal category `V` and a group `H`, Mathlib makes `Action V H` right rigid by
 pulling the right duals of the functor category `SingleObj H ⥤ V` back along the equivalence
@@ -27,6 +32,7 @@ isomorphism of an action is that of its underlying object.
 
 ## Main results
 
+* `Action.ρ_eq_rightMate`: the inverse mate formula for any exact pairing of actions;
 * `Action.evaluation_hom`: the underlying morphism of `ε_ X Xᘁ` is `ε_ X.V X.Vᘁ`;
 * `Action.coevaluation_hom`: the underlying morphism of `η_ X Xᘁ` is `η_ X.V X.Vᘁ`;
 * `Action.leftEvaluation_hom`, `Action.leftCoevaluation_hom`: the same for the pairing
@@ -38,6 +44,32 @@ isomorphism of an action is that of its underlying object.
 public section
 
 open CategoryTheory MonoidalCategory TauCeti
+
+namespace Action
+
+variable {V : Type*} [Category* V] [MonoidalCategory V] {H : Type*} [Group H]
+
+/-- For an exact pairing of group actions, the second action is the right mate of the
+inverse first action with respect to the pairing on underlying objects. -/
+theorem ρ_eq_rightMate (M N : Action V H) [ExactPairing M N] (y : H) :
+    (N.ρ y).asHom =
+      let p := (forget V H).mapExactPairing M N
+      ExactPairing.rightMate p p (M.ρ y⁻¹).asHom := by
+  let p : ExactPairing M.V N.V := (forget V H).mapExactPairing M N
+  let : ExactPairing M.V N.V := p
+  apply ExactPairing.rightHom_ext (X := M.V) (Y := N.V)
+  have hmate : ExactPairing.rightMate p p (M.ρ y⁻¹).asHom ▷ M.V ≫ ε_ M.V N.V =
+      N.V ◁ (M.ρ y⁻¹).asHom ≫ ε_ M.V N.V :=
+    ExactPairing.rightMate_comp_evaluation p p (M.ρ y⁻¹).asHom
+  refine Eq.trans ?_ hmate.symm
+  have he : ε_ M.V N.V = (ε_ M N).hom :=
+    ((forget V H).mapExactPairing_evaluation M N).trans (by simp)
+  rw [he]
+  have h := ρ_comp_tensorUnit_hom (ε_ M N) y
+  rw [tensor_ρ, tensorHom_def', Category.assoc] at h
+  exact (Iso.eq_inv_comp (whiskerLeftIso N.V (M.ρAut y).asIso)).2 h
+
+end Action
 
 namespace Action
 

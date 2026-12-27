@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Action.Limits
-import TauCeti.CategoryTheory.Monoidal.Rigid.Functor
+import TauCeti.CategoryTheory.Action.Rigid
 import TauCeti.CategoryTheory.Monoidal.Rigid.TripleContraction
 public import TauCeti.CategoryTheory.Action.External
 public import TauCeti.CategoryTheory.Action.Monoidal
@@ -192,16 +192,8 @@ theorem coefficient_externalProduct_sumElim_eq_mul_inv_mul (a : A ⟶ M.V) (b : 
     exact ((forget V (I → G)).mapExactPairing_evaluation M N).trans (by simp)
   have hc : η_ M.V M.Vᘁ = (η_ M N).hom := by
     exact ((forget V (I → G)).mapExactPairing_coevaluation M N).trans (by simp)
-  have hm : (N.ρ y).asHom = (M.ρ y⁻¹).asHomᘁ := by
-    apply ExactPairing.rightHom_ext (X := M.V) (Y := M.Vᘁ)
-    rw [rightAdjointMate_comp_evaluation, he]
-    have h := ρ_comp_tensorUnit_hom (ε_ M N) y
-    rw [tensor_ρ] at h
-    let : IsIso (M.ρ y).asHom :=
-      (CategoryTheory.isUnit_iff_isIso _).mp ((Group.isUnit y).map M.ρ)
-    rw [← cancel_epi (M.Vᘁ ◁ (M.ρ y).asHom), ← Category.assoc, ← tensorHom_def', h]
-    simp only [← Category.assoc, ← whiskerLeft_comp, ← End.mul_asHom, ← map_mul,
-      inv_mul_cancel, map_one, End.one_asHom, whiskerLeft_id, Category.id_comp]
+  have hm : (N.ρ y).asHom = (M.ρ y⁻¹).asHomᘁ :=
+    (ρ_eq_rightMate M N y).trans (TauCeti.rightAdjointMate_eq_rightMate (M.ρ y⁻¹).asHom).symm
   rw [coefficient_def, coefficient_def, externalProduct_ρ, Sum.elim_comp_inl, Sum.elim_comp_inr]
   rw [externalProduct_ρ, Sum.elim_comp_inl, Sum.elim_comp_inr, hm]
   rw [← he, ← hc]
