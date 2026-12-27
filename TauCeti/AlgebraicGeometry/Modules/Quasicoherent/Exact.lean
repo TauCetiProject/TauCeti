@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.Modules.AffineGlobalSections
 public import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Kernels
 import TauCeti.Algebra.Category.ModuleCat.Kernels
 import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.GeneratingSections
+import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Images
 import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.WeakSerre
 import TauCeti.LinearAlgebra.Exact
 
@@ -16,11 +17,12 @@ import TauCeti.LinearAlgebra.Exact
 # Exactness of quasicoherent modules and their sections over affine opens
 
 Over an affine open of an arbitrary scheme, taking sections carries a complex
-`M₁ ⟶ M₂ ⟶ M₃` of quasicoherent module sheaves that is exact in the category of all module
-sheaves to an exact sequence of modules. Sections are left exact
-(`AlgebraicGeometry.Scheme.Modules.exact_app_of_mono`), the kernel of `M₂ ⟶ M₃` is
-quasicoherent, and an epimorphism between quasicoherent modules is surjective on sections over
-an affine open (`AlgebraicGeometry.Scheme.Modules.Hom.app_surjective_of_epi_of_isAffineOpen`);
+`M₁ ⟶ M₂ ⟶ M₃` of module sheaves with `M₁` and `M₂` quasicoherent that is exact in the category of
+all module sheaves to an exact sequence of modules. Sections are left exact
+(`AlgebraicGeometry.Scheme.Modules.exact_app_of_mono`), the kernel of `M₂ ⟶ M₃` is quasicoherent,
+since it is the image of `M₁ ⟶ M₂`, and an epimorphism between quasicoherent modules is surjective
+on sections over an affine open
+(`AlgebraicGeometry.Scheme.Modules.Hom.app_surjective_of_epi_of_isAffineOpen`);
 applied to the map from `M₁` onto that kernel, this gives exactness in the middle. In particular
 sections over an affine open take short exact sequences of module sheaves with quasicoherent end
 terms to short exact sequences of modules
@@ -58,16 +60,20 @@ namespace AlgebraicGeometry.Scheme.Modules
 variable {X : Scheme.{u}}
 
 /-- Sections over an affine open are exact on quasicoherent modules: a complex
-`M₁ ⟶ M₂ ⟶ M₃` of quasicoherent module sheaves that is exact in the ambient category of module
-sheaves gives an exact sequence of sections over every affine open. -/
+`M₁ ⟶ M₂ ⟶ M₃` of module sheaves, with `M₁` and `M₂` quasicoherent, that is exact in the ambient
+category of module sheaves gives an exact sequence of sections over every affine open. -/
 theorem exact_app_of_isAffineOpen {S : ShortComplex X.Modules} (hS : S.Exact)
-    [S.X₁.IsQuasicoherent] [S.X₂.IsQuasicoherent] [S.X₃.IsQuasicoherent] (U : X.Opens)
-    (hU : IsAffineOpen U) : Function.Exact (S.f.app U) (S.g.app U) := by
+    [S.X₁.IsQuasicoherent] [S.X₂.IsQuasicoherent] (U : X.Opens) (hU : IsAffineOpen U) :
+    Function.Exact (S.f.app U) (S.g.app U) := by
   -- Sections are left exact: a section killed by `S.g` comes from the kernel of `S.g`.
   let K : ShortComplex X.Modules := ShortComplex.mk (kernel.ι S.g) S.g (kernel.condition S.g)
   have hK : Function.Exact ((kernel.ι S.g).app U) (S.g.app U) :=
     exact_app_of_mono (ShortComplex.exact_of_f_is_kernel K (kernelIsKernel S.g)) U
-  -- The map from `S.X₁` to the quasicoherent kernel is an epimorphism, hence surjective on `U`.
+  -- The kernel of `S.g` is the image of `S.f`, so it is quasicoherent.
+  have : (kernel S.g).IsQuasicoherent :=
+    (SheafOfModules.isQuasicoherent X.ringCatSheaf).prop_of_iso
+      (hS.isLimitImage'.conePointUniqueUpToIso (limit.isLimit _)) (isQuasicoherent_image S.f)
+  -- The map from `S.X₁` to the kernel is an epimorphism, hence surjective on `U`.
   have : Epi (kernel.lift S.g S.f S.zero) := hS.epi_kernelLift
   have hf : ⇑(S.f.app U) = (kernel.ι S.g).app U ∘ (kernel.lift S.g S.f S.zero).app U := by
     rw [← ConcreteCategory.coe_comp, ← Hom.comp_app, kernel.lift_ι]

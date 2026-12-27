@@ -29,11 +29,12 @@ no legs is an equivalence. So shtukas with no legs over a geometric point are th
 the stack of vector bundles on `X`. For `X` the spectrum of `k` this is a form of Lang's theorem for
 `GL_r`.
 
-Full faithfulness does not need `X` to be proper, and it holds for the spectrum of every
-`k`-algebra whose spectrum is connected. Essential surjectivity fails without properness. For
-`X = 𝔾_m` with coordinate `x`, the trivial line bundle with the Frobenius isomorphism given by
-multiplication by `x` is a shtuka with no legs. A section `∑ cᵢ xⁱ` fixed by the Frobenius satisfies
-`cᵢ₊₁ = cᵢ ^ q` for all `i`, so it is zero, and the shtuka does not come from a line bundle on `X`.
+Full faithfulness does not need `X` to be proper. The functor is faithful for every nonempty `S`,
+and it is full if `S` is the spectrum of a `k`-algebra and is connected. Essential surjectivity
+fails without properness. For `X = 𝔾_m` with coordinate `x`, the trivial line bundle with the
+Frobenius isomorphism given by multiplication by `x` is a shtuka with no legs. A section `∑ cᵢ xⁱ`
+fixed by the Frobenius satisfies `cᵢ₊₁ = cᵢ ^ q` for all `i`, so it is zero, and the shtuka does not
+come from a line bundle on `X`.
 
 ## Main definitions
 
@@ -47,11 +48,13 @@ multiplication by `x` is a shtuka with no legs. A section `∑ cᵢ xⁱ` fixed 
 ## Main results
 
 * `TauCeti.AlgebraicGeometry.NoLegShtuka.full_ofBundle` and
-  `TauCeti.AlgebraicGeometry.NoLegShtuka.faithful_ofBundle`: full faithfulness.
+  `TauCeti.AlgebraicGeometry.NoLegShtuka.faithful_ofBundle`: the functor is full over an affine
+  base with connected spectrum, and faithful over every nonempty base.
 * `TauCeti.AlgebraicGeometry.NoLegShtuka.isEquivalence_ofBundle`: the equivalence over a geometric
   point, for `X` proper.
 * `TauCeti.AlgebraicGeometry.NoLegShtuka.isConstantRank_ofBundle_obj_iff`: the functor preserves
-  and reflects the rank, so the equivalence restricts to bundles and shtukas of rank `r`.
+  and reflects the rank over a nonempty base, so the equivalence restricts to bundles and shtukas of
+  rank `r`.
 
 ## References
 
@@ -123,18 +126,34 @@ def ofBundle : FiniteLocallyFreeSheaf X ⥤ NoLegShtuka ha f S :=
           h := (FiniteLocallyFreeSheaf.pullbackCompIsoOfEq _).hom.naturality u } }
     fun E ↦ (isNoLegShtuka_iff _).mpr inferInstance
 
+variable {ha f}
+
+/-- Over a nonempty base `S`, a morphism of vector bundles on `X` is determined by the morphism of
+the shtukas over `S`. -/
+instance faithful_ofBundle [Nonempty S.left] : (ofBundle ha f S).Faithful where
+  map_injective {E E'} u v huv := by
+    have : Surjective S.hom := ⟨Function.surjective_to_subsingleton _⟩
+    exact (FiniteLocallyFreeSheaf.pullback _).map_injective congr(($huv).hom.f)
+
+/-- Over a nonempty base `S`, a vector bundle on `X` has rank `r` if and only if the shtuka over `S`
+that it defines has rank `r`. -/
+theorem isConstantRank_ofBundle_obj_iff [Nonempty S.left] (E : FiniteLocallyFreeSheaf X) (r : ℕ) :
+    FiniteLocallyFreeSheaf.isConstantRank _ r ((ofBundle ha f S).obj E).obj.a ↔
+      FiniteLocallyFreeSheaf.isConstantRank X r E := by
+  have : Surjective S.hom := ⟨Function.surjective_to_subsingleton _⟩
+  have h := E.forall_rank_eq_iff_forall_pullback_of_jointlySurjective
+    (fun _ : Unit ↦ pullback.snd S.hom f) (fun x ↦ ⟨(), Scheme.Hom.surjective _ x⟩) r
+  rw [FiniteLocallyFreeSheaf.isConstantRank_iff, FiniteLocallyFreeSheaf.isConstantRank_iff, h,
+    ofBundle_obj_obj_a, forall_const]
+
 section Spec
 
-variable {ha f} {Ω : Type u}
-
-section CommRing
-
-variable [CommRing Ω] [Algebra k Ω]
+variable {Ω : Type u}
 
 /-- Let `Ω` be a `k`-algebra with connected spectrum. A morphism between the shtukas over `Spec Ω`
 defined by vector bundles `E` and `E'` on `X` comes from a morphism `E ⟶ E'`. No hypothesis on `X`
 is needed. -/
-instance full_ofBundle [PreconnectedSpace (PrimeSpectrum Ω)] :
+instance full_ofBundle [CommRing Ω] [Algebra k Ω] [PreconnectedSpace (PrimeSpectrum Ω)] :
     (ofBundle ha f (Over.mk (Spec.algebraMap k Ω))).Full where
   map_surjective {E E'} β := by
     let : X.Over (Spec (.of k)) := ⟨f⟩
@@ -143,33 +162,6 @@ instance full_ofBundle [PreconnectedSpace (PrimeSpectrum Ω)] :
     obtain ⟨u, hu⟩ := FiniteLocallyFreeSheaf.exists_pullback_map_eq_of_partialFrobenius (Ω := Ω) ha
       (IsPullback.of_hasPullback _ f).flip β.hom.f β.hom.h
     exact ⟨u, ObjectProperty.hom_ext _ (Endofunctor.Algebra.ext hu)⟩
-
-/-- For a nonzero `k`-algebra `Ω`, a morphism of vector bundles on `X` is determined by the morphism
-of the shtukas over `Spec Ω`. -/
-instance faithful_ofBundle [Nontrivial Ω] :
-    (ofBundle ha f (Over.mk (Spec.algebraMap k Ω))).Faithful where
-  map_injective {E E'} u v huv := by
-    have : Flat (Over.mk (Spec.algebraMap k Ω)).hom :=
-      inferInstanceAs (Flat (Spec.algebraMap k Ω))
-    have : Surjective (Over.mk (Spec.algebraMap k Ω)).hom :=
-      inferInstanceAs (Surjective (Spec.algebraMap k Ω))
-    exact (FiniteLocallyFreeSheaf.pullback _).map_injective congr(($huv).hom.f)
-
-/-- For a nonzero `k`-algebra `Ω`, a vector bundle on `X` has rank `r` if and only if the shtuka
-over `Spec Ω` that it defines has rank `r`. -/
-theorem isConstantRank_ofBundle_obj_iff [Nontrivial Ω] (E : FiniteLocallyFreeSheaf X) (r : ℕ) :
-    FiniteLocallyFreeSheaf.isConstantRank _ r
-        ((ofBundle ha f (Over.mk (Spec.algebraMap k Ω))).obj E).obj.a ↔
-      FiniteLocallyFreeSheaf.isConstantRank X r E := by
-  have : Surjective (Over.mk (Spec.algebraMap k Ω)).hom :=
-    inferInstanceAs (Surjective (Spec.algebraMap k Ω))
-  have h := E.forall_rank_eq_iff_forall_pullback_of_jointlySurjective
-    (fun _ : Unit ↦ pullback.snd (Over.mk (Spec.algebraMap k Ω)).hom f)
-    (fun x ↦ ⟨(), Scheme.Hom.surjective _ x⟩) r
-  rw [FiniteLocallyFreeSheaf.isConstantRank_iff, FiniteLocallyFreeSheaf.isConstantRank_iff, h,
-    ofBundle_obj_obj_a, forall_const]
-
-end CommRing
 
 /-- **Existence.** Let `X` be proper over `k` and let `Ω` be a separably closed extension of
 `k`. Every shtuka with no legs over `Spec Ω` is defined by a vector bundle on `X`. -/
@@ -189,6 +181,10 @@ and let `Ω` be a separably closed extension of `k`. Pullback to `Spec Ω × X` 
 from the vector bundles on `X` to the shtukas with no legs over `Spec Ω`. -/
 instance isEquivalence_ofBundle [Field Ω] [IsSepClosed Ω] [Algebra k Ω] [IsProper f] :
     (ofBundle ha f (Over.mk (Spec.algebraMap k Ω))).IsEquivalence where
+  faithful :=
+    have : Nonempty (Over.mk (Spec.algebraMap k Ω)).left :=
+      inferInstanceAs (Nonempty (Spec (.of Ω)))
+    inferInstance
 
 end Spec
 

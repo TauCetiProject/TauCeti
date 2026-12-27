@@ -32,7 +32,8 @@ Let `K` be a finite field with `q` elements, `X` a scheme over `K`, `Ω` a `K`-a
 `φ^* g^* E ≅ g^* E`. This file proves that a coherent sheaf `M` on `P` with an isomorphism
 `ψ : φ^* M ≅ M` comes from `X` in this way, if `X` is proper and `Ω` is a separably closed field,
 and that the morphisms `E ⟶ E'` are the morphisms `g^* E ⟶ g^* E'` compatible with the
-partial Frobenius. The second statement holds for every `X` and every `Ω` with connected spectrum.
+partial Frobenius, if `E'` is quasi-coherent. The second statement holds for every `X` and every `Ω`
+with connected spectrum.
 
 The isomorphism `ψ` induces an endomorphism of `g_* M`, which sends a section `s` to `ψ (φ^* s)`
 (`AlgebraicGeometry.Scheme.Modules.pushforwardEnd`). On sections over an affine open it is
@@ -49,9 +50,11 @@ these morphisms has finite dimension since `P` is proper over `Ω`.
 ## Main results
 
 * `AlgebraicGeometry.Scheme.Modules.pushforwardEnd_pullbackCompIsoOfEq_app_eq_self_iff`: the
-  sections of `g^* E` fixed by the partial Frobenius are the sections of `E`.
+  sections of `g^* E` fixed by the partial Frobenius are the sections of `E`, if `E` is
+  quasi-coherent and the spectrum of `Ω` is connected.
 * `AlgebraicGeometry.Scheme.Modules.exists_pullback_map_eq_of_partialFrobenius`: morphisms
-  compatible with the partial Frobenius come from `X`.
+  `g^* E ⟶ g^* E'` compatible with the partial Frobenius come from `X`, if `E'` is quasi-coherent
+  and the spectrum of `Ω` is connected.
 * `AlgebraicGeometry.Scheme.Modules.exists_pullback_iso_of_partialFrobenius`: coherent sheaves with
   a Frobenius isomorphism come from `X`, if `X` is proper and `Ω` is separably closed.
 
@@ -161,7 +164,8 @@ private theorem mono_shortComplex_f [Nontrivial Ω] (E : X.Modules) [E.IsQuasico
     U.property.isQuasiSeparated
   rwa [← funext fun t ↦ shortComplex_f_app_apply ha H E U.val t] at h
 
-/-- The complex `E ⟶ g_* g^* E ⟶ g_* g^* E` is exact: the partial Frobenius fixes only `E`. -/
+/-- For `E` quasi-coherent and `Ω` with connected spectrum, the complex
+`E ⟶ g_* g^* E ⟶ g_* g^* E` is exact: the partial Frobenius fixes only `E`. -/
 private theorem exact_shortComplex [PreconnectedSpace (PrimeSpectrum Ω)] (E : X.Modules)
     [E.IsQuasicoherent] : (shortComplex ha H E).Exact := by
   have : IsAffineHom g := MorphismProperty.of_isPullback H.flip inferInstance
@@ -172,8 +176,10 @@ private theorem exact_shortComplex [PreconnectedSpace (PrimeSpectrum Ω)] (E : X
   rw [← pushforwardEnd_sub_id_app_apply_eq_zero_iff] at h
   rwa [← funext fun t ↦ shortComplex_f_app_apply ha H E U.val t] at h
 
-/-- The sections of a pullback `g^* E` over `g⁻¹ U` that are fixed by the partial Frobenius are the
-pullbacks of the sections of `E` over `U`. -/
+/-- **Fixed sections of the partial Frobenius.** Let `P = X ×_K Spec Ω` for a finite field `K` and a
+`K`-algebra `Ω` with connected spectrum, and let `E` be a quasi-coherent sheaf on `X`. For every
+open `U` of `X`, the sections of `g^* E` over `g⁻¹ U` that are fixed by the partial Frobenius are
+the pullbacks of the sections of `E` over `U`. -/
 theorem pushforwardEnd_pullbackCompIsoOfEq_app_eq_self_iff [PreconnectedSpace (PrimeSpectrum Ω)]
     (E : X.Modules) [E.IsQuasicoherent] (U : X.Opens) (s : Γ((pullback g).obj E, g ⁻¹ᵁ U)) :
     (pushforwardEnd (partialFrobenius_fst H ha)
@@ -302,8 +308,8 @@ private theorem linearIndependent_sectionsEnd_comp [M.IsQuasicoherent] [IsIso ψ
   have hv' : LinearIndependent Ω
       ((partialFrobenius H ha).pullbackSections M (g ⁻¹ᵁ U) ∘ v) := by
     let := σ.toAlgebra
-    exact (partialFrobenius H ha).linearIndependent_pullbackSections_of_isQuasiSeparated M hφ
-      hU'.isCompact hU'.isQuasiSeparated hv
+    exact (partialFrobenius H ha).linearIndependent_pullbackSections_of_isCompact M hφ
+      hU'.isCompact hv
   -- Restriction from `φ⁻¹ g⁻¹ U` to `g⁻¹ U` is bijective, since these opens are equal, and `ψ` is
   -- bijective on sections.
   have e : g ⁻¹ᵁ U ≤ partialFrobenius H ha ⁻¹ᵁ g ⁻¹ᵁ U := by
