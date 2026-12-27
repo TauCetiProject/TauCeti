@@ -106,6 +106,26 @@ theorem isPullback_baseChangeMap (φ : T' ⟶ T) :
   rw [baseChangeMap_def]
   exact Over.isPullback_pullback_map_left f φ
 
+/-- Base change in stages: the base change of `T ×_S X` along `φ : T' ⟶ T` is `T' ×_S X`. -/
+def pullbackFstBaseChangeIso (φ : T' ⟶ T) :
+    pullback φ.left (pullback.fst T.hom f) ≅ pullback T'.hom f :=
+  (IsPullback.of_hasPullback φ.left (pullback.fst T.hom f)).isoIsPullback _ _
+    (isPullback_baseChangeMap f φ).flip
+
+/-- Under `pullbackFstBaseChangeIso`, the map `φ × id_X` is the projection to `T ×_S X`. -/
+@[reassoc (attr := simp)]
+theorem pullbackFstBaseChangeIso_hom_comp_baseChangeMap (φ : T' ⟶ T) :
+    (pullbackFstBaseChangeIso f φ).hom ≫ baseChangeMap f φ =
+      pullback.snd φ.left (pullback.fst T.hom f) :=
+  IsPullback.isoIsPullback_hom_snd _ _ _ _
+
+/-- `pullbackFstBaseChangeIso` is compatible with the projections to `T'`. -/
+@[reassoc (attr := simp)]
+theorem pullbackFstBaseChangeIso_hom_fst (φ : T' ⟶ T) :
+    (pullbackFstBaseChangeIso f φ).hom ≫ pullback.fst T'.hom f =
+      pullback.fst φ.left (pullback.fst T.hom f) :=
+  IsPullback.isoIsPullback_hom_fst _ _ _ _
+
 open MonoidalCategory in
 /-- For `X = R.left`, the morphism `φ × id_X` is the right whiskering of `φ` with `R` in
 `Over S`. -/

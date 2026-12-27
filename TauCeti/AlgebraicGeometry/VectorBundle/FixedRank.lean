@@ -33,7 +33,8 @@ morphisms; it only changes which equivalent rank-one condition is bundled with t
   rank `r` at one point, as a sheaf of fixed rank `r`;
 * `FiniteLocallyFreeSheaf.FixedRank.pullback`: pullback of fixed-rank sheaves, with its identity
   and composition comparisons `FixedRank.pullbackId` and `FixedRank.pullbackComp`, and
-  `FixedRank.pullbackFreeIso` identifying the pullback of a free sheaf;
+  `FixedRank.pullbackFreeIso` identifying the pullback of a free sheaf. It is an equivalence along
+  an isomorphism of schemes (`FixedRank.pullback_isEquivalence_of_isIso`);
 * `FiniteLocallyFreeSheaf.pullbackFixedRank`: the pullback of a finite locally free sheaf along a
   morphism into the locus where it has rank `r`, as a sheaf of fixed rank `r`;
 * `FiniteLocallyFreeSheaf.FixedRank.twist`: the twist `E ⊗ L` of a fixed-rank sheaf by an
@@ -231,6 +232,14 @@ theorem pullbackComp_inv_app_hom {Y Z : Scheme.{u}} (f : X ⟶ Y) (g : Y ⟶ Z)
         (FiniteLocallyFreeSheaf.pullbackComp f g).inv.app E.obj ≫
         eqToHom (by simp only [Functor.comp_obj, pullback_obj_obj]) :=
   ((Category.id_comp _).trans (congrArg _ (Category.comp_id _))).symm
+
+/-- Pullback of fixed-rank sheaves along an isomorphism of schemes is an equivalence. -/
+instance pullback_isEquivalence_of_isIso {Y : Scheme.{u}} (f : X ⟶ Y) [IsIso f] :
+    (pullback (r := r) f).IsEquivalence where
+  faithful := inferInstanceAs (ObjectProperty.lift _ _ _).Faithful
+  full := inferInstanceAs (ObjectProperty.lift _ _ _).Full
+  essSurj := ⟨fun E ↦ ⟨(pullback (inv f)).obj E, ⟨(pullbackComp f (inv f)).app E ≪≫
+    eqToIso (by rw [IsIso.hom_inv_id]) ≪≫ (pullbackId X r).app E⟩⟩⟩
 
 /-- On the empty scheme every sheaf of modules is zero, so there is exactly one morphism between any
 two finite locally free sheaves of fixed rank `r`. -/

@@ -37,7 +37,9 @@ For lattices in a vector space, chains of modifications along ideals are the sub
 * `TauCeti.AlgebraicGeometry.ModificationChain.pullback`: pullback along a morphism of schemes;
 * `TauCeti.AlgebraicGeometry.ModificationChain.pullbackId`,
   `TauCeti.AlgebraicGeometry.ModificationChain.pullbackComp`: compatibility with identities and
-  composites.
+  composites;
+* `TauCeti.AlgebraicGeometry.ModificationChain.pullbackEquivOfIso`: pullback along an isomorphism of
+  schemes is an equivalence.
 
 ## References
 
@@ -361,6 +363,33 @@ def pullbackComp (f : Z ⟶ Y) {W' : Fin k → Z.Opens} (h : ∀ j, W j ≤ g �
     (h' : ∀ j, W' j ≤ f ⁻¹ᵁ W j) (C : ModificationChain n U) (j : Fin (k + 1)) :
     ((pullbackComp (n := n) g f h h').inv.app C).app j =
       (FiniteLocallyFreeSheaf.pullbackComp f g).inv.app (C.bundle j).obj := (rfl)
+
+/-- Pullback along two equal morphisms gives isomorphic chains. -/
+private def pullbackCongr {g g' : Y ⟶ X} (hg : g = g') (h : ∀ j, W j ≤ g ⁻¹ᵁ U j) :
+    pullback (n := n) g h ≅ pullback g' fun j ↦ hg ▸ h j :=
+  eqToIso (by subst hg; rfl)
+
+/-- Pulling back along `f` and then along a retraction `g` of `f` does nothing to a chain. -/
+private def pullbackCompIsoId {f : X ⟶ Y} {g : Y ⟶ X} (hfg : f ≫ g = 𝟙 X)
+    (h : ∀ j, W j ≤ g ⁻¹ᵁ U j) (h' : ∀ j, U j ≤ f ⁻¹ᵁ W j) :
+    pullback (n := n) g h ⋙ pullback f h' ≅ 𝟭 _ :=
+  pullbackComp g f h h' ≪≫ pullbackCongr hfg _ ≪≫ pullbackId (fun j ↦ le_refl (U j)) ≪≫ restrictRefl
+
+/-- Pullback along an isomorphism `e : Y ≅ X` is an equivalence between the chains on `X` modified
+along `U_j` and the chains on `Y` modified along the preimages of the `U_j`. -/
+def pullbackEquivOfIso (e : Y ≅ X) (h : ∀ j, W j = e.hom ⁻¹ᵁ U j) :
+    ModificationChain n U ≌ ModificationChain n W :=
+  have h' (j : Fin k) : U j = e.inv ⁻¹ᵁ W j := by
+    rw [h j, ← Scheme.Hom.comp_preimage, e.inv_hom_id, Scheme.Hom.id_preimage]
+  .mk (pullback e.hom fun j ↦ (h j).le) (pullback e.inv fun j ↦ (h' j).le)
+    (pullbackCompIsoId e.inv_hom_id _ _).symm (pullbackCompIsoId e.hom_inv_id _ _)
+
+@[simp] lemma pullbackEquivOfIso_functor (e : Y ≅ X) (h : ∀ j, W j = e.hom ⁻¹ᵁ U j) :
+    (pullbackEquivOfIso (n := n) e h).functor = pullback e.hom fun j ↦ (h j).le := (rfl)
+
+@[simp] lemma pullbackEquivOfIso_inverse (e : Y ≅ X) (h : ∀ j, W j = e.hom ⁻¹ᵁ U j) :
+    (pullbackEquivOfIso (n := n) e h).inverse = pullback e.inv fun j ↦ by
+      rw [h j, ← Scheme.Hom.comp_preimage, e.inv_hom_id, Scheme.Hom.id_preimage] := (rfl)
 
 end Pullback
 
