@@ -194,7 +194,8 @@ noncomputable def isColimit : IsColimit (cocone (κ₁ := κ₁) (κ₂ := κ₂
       (fun q ↦ ι p (singleton (κ₁ := κ₁) (κ₂ := κ₂) j) j (by simp) ≫ q)
       (hm (singleton (κ₁ := κ₁) (κ₂ := κ₂) j)))
 
-/-- The restricted colimit is `κ₂`-presentable when all original stages are. -/
+/-- In a locally small category, the colimit over a `κ₁`-filtered subset of cardinality `< κ₂` is
+`κ₂`-presentable when all stages of the presentation are. -/
 lemma isCardinalPresentable_colimit [LocallySmall.{w} C]
     [∀ j, IsCardinalPresentable (p.diag.obj j) κ₂]
     (A : Subtype (Cardinal.SharplyLT.IsCardinalFilteredAndHasCardinalLT κ₁ κ₂ J)) :

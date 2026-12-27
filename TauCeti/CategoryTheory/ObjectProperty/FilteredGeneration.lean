@@ -89,8 +89,10 @@ theorem le_cardinalInd_inf_of_le_ind (P P₀ : ObjectProperty C) (κ : Cardinal.
         hpres _ (p.prop_diag_obj (F.obj j))
     exact FilteredSubsetPresentation.isCardinalPresentable_colimit p' A
 
-/-- Small `κ₁`-filtered generation and closure under `κ₁`-filtered colimits give a `cardinalInd`
-presentation by presentable objects at some regular cardinal. -/
+/-- Let `C` be an accessible category with `κ₁`-filtered colimits, and `P` a property closed under
+these colimits with a small `κ₁`-filtered generator. Then, for some regular cardinal `κ` at which
+`C` is accessible, `P` consists of the `κ`-filtered colimits of a property `Q` of `κ`-presentable
+objects. -/
 theorem exists_cardinalInd_eq_of_hasSmallFilteredGenerator (P : ObjectProperty C)
     [IsAccessibleCategory.{w} C] [P.IsClosedUnderCardinalFilteredColimits κ₁]
     (h : P.HasSmallFilteredGenerator κ₁) :
@@ -115,8 +117,8 @@ theorem exists_cardinalInd_eq_of_hasSmallFilteredGenerator (P : ObjectProperty C
           P κ₁ J }
     exact ObjectProperty.cardinalInd_le_iff.2 inf_le_left
 
-/-- A property closed under `κ₁`-filtered colimits and having a small `κ₁`-filtered generator is
-accessible. -/
+/-- In an accessible category with `κ₁`-filtered colimits, the full subcategory on a property that
+is closed under these colimits and has a small `κ₁`-filtered generator is accessible. -/
 theorem isAccessibleCategory_of_hasSmallFilteredGenerator (P : ObjectProperty C)
     [IsAccessibleCategory.{w} C] [P.IsClosedUnderCardinalFilteredColimits κ₁]
     (h : P.HasSmallFilteredGenerator κ₁) :
