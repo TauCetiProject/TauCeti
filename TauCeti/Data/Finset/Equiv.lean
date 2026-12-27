@@ -14,6 +14,9 @@ import Mathlib.Data.Set.Finite.Basic
 
 Relabelling indices transports complements and the range of a family restricted to a finset.
 
+For `s ⊆ t ⊆ u`, the difference `u \ s` is the disjoint union of `u \ t` and `t \ s`
+(`Equiv.Finset.sdiffSum`).
+
 Two ordered pairs of finite subsets with equal individual and intersection cardinalities
 lie in the same permutation orbit. This gives the
 pair transitivity used to show that intersection counts of fixed-cardinality subsets
@@ -28,6 +31,49 @@ theorem Equiv.compl_finsetCongr {α β : Type*} [Fintype α] [Fintype β] [Decid
     (e.finsetCongr s)ᶜ = (sᶜ).map e.toEmbedding := by
   ext
   simp
+
+namespace Equiv
+
+variable {α : Type*} [DecidableEq α] {s t u : Finset α}
+
+/-- For `s ⊆ t ⊆ u`, the elements of `u \ s` are those of `u \ t` together with those of
+`t \ s`. -/
+@[expose] def Finset.sdiffSum (hst : s ⊆ t) (htu : t ⊆ u) : ↥(u \ t) ⊕ ↥(t \ s) ≃ ↥(u \ s) :=
+  (Equiv.Finset.union _ _ (disjoint_sdiff_self_left.mono_right Finset.sdiff_subset)).trans
+    (Finset.equivOfEq (Finset.sdiff_union_sdiff_cancel htu hst))
+
+/-- On `u \ t`, the equivalence `Equiv.Finset.sdiffSum` is the inclusion into `u \ s`. -/
+@[simp]
+theorem Finset.sdiffSum_inl (hst : s ⊆ t) (htu : t ⊆ u) (x : ↥(u \ t)) :
+    Finset.sdiffSum hst htu (.inl x) =
+      ⟨x, Finset.sdiff_subset_sdiff subset_rfl hst x.property⟩ :=
+  rfl
+
+/-- On `t \ s`, the equivalence `Equiv.Finset.sdiffSum` is the inclusion into `u \ s`. -/
+@[simp]
+theorem Finset.sdiffSum_inr (hst : s ⊆ t) (htu : t ⊆ u) (x : ↥(t \ s)) :
+    Finset.sdiffSum hst htu (.inr x) =
+      ⟨x, Finset.sdiff_subset_sdiff htu subset_rfl x.property⟩ :=
+  rfl
+
+/-- The inverse of `Equiv.Finset.sdiffSum` sends an element of `t` to the summand `t \ s`. -/
+@[simp]
+theorem Finset.sdiffSum_symm_apply_of_mem (hst : s ⊆ t) (htu : t ⊆ u) {x : ↥(u \ s)}
+    (hx : x.val ∈ t) :
+    (Finset.sdiffSum hst htu).symm x =
+      .inr ⟨x, Finset.mem_sdiff.2 ⟨hx, (Finset.mem_sdiff.1 x.property).2⟩⟩ := by
+  simp [Equiv.symm_apply_eq]
+
+/-- The inverse of `Equiv.Finset.sdiffSum` sends an element outside `t` to the summand
+`u \ t`. -/
+@[simp]
+theorem Finset.sdiffSum_symm_apply_of_notMem (hst : s ⊆ t) (htu : t ⊆ u) {x : ↥(u \ s)}
+    (hx : x.val ∉ t) :
+    (Finset.sdiffSum hst htu).symm x =
+      .inl ⟨x, Finset.mem_sdiff.2 ⟨(Finset.mem_sdiff.1 x.property).1, hx⟩⟩ := by
+  simp [Equiv.symm_apply_eq]
+
+end Equiv
 
 namespace Finset
 
