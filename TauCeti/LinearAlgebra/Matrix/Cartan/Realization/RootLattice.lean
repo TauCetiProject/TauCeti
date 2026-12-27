@@ -134,11 +134,7 @@ theorem exists_linearCombination_intCast_eq {φ : Dual K H} (hφ : φ ∈ R.root
 /-- An element of the root lattice proportional to a simple root is an integral multiple of it. -/
 theorem exists_intCast_eq_of_smul_root_mem_rootLattice (i : I) {c : K}
     (h : c • R.root i ∈ R.rootLattice) : ∃ k : ℤ, c = k := by
-  obtain ⟨f, hf⟩ := R.exists_linearCombination_intCast_eq h
-  refine ⟨f i, ?_⟩
-  have := R.root_linearIndependent (hf.trans
-    (by simp : _ = Finsupp.linearCombination K R.root (Finsupp.single i c)))
-  simpa using (DFunLike.congr_fun this i).symm
+  exact R.root_linearIndependent.exists_algebraMap_eq_of_smul_mem_span h
 
 /-- An element of the positive root cone is a nonnegative integral combination of the simple roots,
 written with coefficients in `K`. -/

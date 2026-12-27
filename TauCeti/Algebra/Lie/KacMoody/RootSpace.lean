@@ -318,6 +318,18 @@ theorem induction_rootSpace {C : PresentedLieAlgebra R → Prop}
     rw [iSup_rootSpace_rootLattice_eq_top]; trivial
   exact Submodule.iSup_induction _ (motive := C) hx (fun α x hx => h α α.property x hx) h0 hadd
 
+/-- Reduction of a property closed under zero and addition in each variable to pairs of root
+vectors with weights in the root lattice. -/
+theorem induction_rootSpace₂
+    {C : PresentedLieAlgebra R → PresentedLieAlgebra R → Prop}
+    (zero_left : ∀ y, C 0 y) (zero_right : ∀ x, C x 0)
+    (add_left : ∀ x x' y, C x y → C x' y → C (x + x') y)
+    (add_right : ∀ x y y', C x y → C x y' → C x (y + y'))
+    (h : ∀ α ∈ R.rootLattice, ∀ x ∈ rootSpace R α,
+      ∀ β ∈ R.rootLattice, ∀ y ∈ rootSpace R β, C x y) (x y) : C x y :=
+  induction_rootSpace R (zero_left y) (fun x x' => add_left x x' y)
+    (fun α hα x hx => induction_rootSpace R (zero_right x) (add_right x) (h α hα x hx) y) x
+
 /-- The root spaces indexed by `Module.Dual K H` span `PresentedLieAlgebra R`. -/
 theorem iSup_rootSpace_eq_top : (⨆ α : Module.Dual K H, rootSpace R α) = ⊤ := by
   rw [eq_top_iff, ← iSup_rootSpace_rootLattice_eq_top R]
