@@ -578,7 +578,8 @@ variable {P : X → Type*} [TopologicalSpace (TotalSpace G P)] [∀ b, Topologic
 
 /-- **The holonomy of the pulled back flat connection is `ρ`.** Let `Ψ` be a smooth map from the
 total space of a principal `G`-bundle `P` over `X` to the flat bundle of `ρ`, equivariant for the
-right actions on the orbit of `y₀` and preserving the fibres, sending `y₀` to `[e₀, 1]` over the
+right actions on the orbit of `y₀` and preserving the fibres. Suppose the pullback form's leaf
+projection is a quotient covering for the right `G`-action and `Ψ` sends `y₀` to `[e₀, 1]` over the
 constant-path point `e₀` of the universal cover. Then the holonomy representation of the pullback
 by `Ψ` of the flat connection of `ρ`, based at `y₀`, is `ρ`. -/
 theorem holonomy_mpullback_flatConnection
