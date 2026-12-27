@@ -22,7 +22,6 @@ class of an infinitesimal weight to the Hodge–Tate coefficient field.
 public section
 
 open CategoryTheory
-open scoped TensorProduct
 
 namespace TauCeti.CocharacterClass
 
@@ -59,8 +58,8 @@ theorem baseChange_map {H : CommHopfAlgCat.{u} R} (f : H ⟶ G) (C : Cocharacter
     baseChange S (map f C) = map (CommHopfAlgCat.baseChangeMap (K := S) f) (baseChange S C) := by
   refine induction_on C fun μ ↦ ?_
   rw [map_ofHom, baseChange_ofHom, baseChange_ofHom, map_ofHom, CommHopfAlgCat.hom_comp,
-    BialgHom.baseChangeCocharacter_comp]
-  rfl
+    BialgHom.baseChangeCocharacter_comp, ← CommHopfAlgCat.hom_baseChangeMap,
+    CommHopfAlgCat.ofHom_comp, CommHopfAlgCat.ofHom_hom]
 
 /-- Extending a class through `S` agrees with extending it directly to `K` after identifying
 the two base changes of the group by the canonical isomorphism. -/
@@ -76,9 +75,8 @@ theorem map_baseChangeTowerIso_inv_baseChange (K : Type u) [CommRing K] [Algebra
   rw [CommHopfAlgCat.hom_comp, CommHopfAlgCat.hom_ofHom, CommHopfAlgCat.hom_ofHom,
     CommHopfAlgCat.hom_ofHom]
   refine BialgHom.coe_toAlgHom_injective (Algebra.TensorProduct.ext_ring (AlgHom.ext fun x ↦ ?_))
-  change (μ.hom.baseChangeCocharacter S).baseChangeCocharacter K
-    ((CommHopfAlgCat.baseChangeTowerIso (E := S) R K G).inv.hom (1 ⊗ₜ[R] x)) =
-      μ.hom.baseChangeCocharacter K (1 ⊗ₜ[R] x)
+  simp only [AlgHom.comp_apply, AlgHom.restrictScalars_apply,
+    Algebra.TensorProduct.includeRight_apply, BialgHom.coe_toAlgHom, BialgHom.comp_apply]
   rw [CommHopfAlgCat.baseChangeTowerIso_inv_apply]
   ext n
   simp [IsScalarTower.algebraMap_apply R S K]
