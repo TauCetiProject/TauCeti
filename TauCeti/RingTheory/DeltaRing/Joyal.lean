@@ -443,6 +443,16 @@ theorem joyalEquiv_apply (P : MvPolynomial (S × ℕ) ℤ) :
   simp only [← joyalEquiv_X, aeval_def]
   exact (eval₂Hom_X _ (joyalEquiv p S : MvPolynomial (S × ℕ) ℤ →+* FreeDeltaRing p S) P).symm
 
+/-- In the Joyal coordinates, the generator `x_{s,n} = δ^[n] x_{s,0}` of the free `δ`-ring is the
+polynomial `Eₙ` in the variables `X_{s,i}`. -/
+@[simp]
+theorem joyalEquiv_symm_X (s : S) (n : ℕ) :
+    (joyalEquiv p S).symm (X s n) =
+      rename (Prod.mk s) (TauCeti.WittVector.iterateDeltaPolynomial p n) := by
+  rw [RingEquiv.symm_apply_eq, joyalEquiv_apply, aeval_rename]
+  simpa [Function.comp_def] using
+    iterate_delta_eq_aeval_joyalDelta (p := p) n (X s 0 : FreeDeltaRing p S)
+
 variable (p S) in
 /-- The elements `δₙ x_{s,0}` of the free `δ`-ring are algebraically independent over `ℤ`. -/
 theorem algebraicIndependent_joyalDelta_X :
