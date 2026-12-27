@@ -25,6 +25,8 @@ faithful components if and only if `(X, R)` is the restriction of `(X', R')` alo
 * `TauCeti.CategoryTheory.GroupoidObject.Hom.toPseudofunctorMap`: the induced strong transformation,
   compatible with identities and composites (`Hom.toPseudofunctorMapId`,
   `Hom.toPseudofunctorMapComp`).
+* `TauCeti.CategoryTheory.GroupoidObject.Hom.ofObjectsCompToPseudofunctorMapIso`: it is compatible
+  with the inclusions of the sections of `X` and `X'`.
 * `TauCeti.CategoryTheory.GroupoidObject.Hom.isLocallyEssSurj_toPseudofunctorMap`: it is locally
   essentially surjective if `X ⟶ X'` is locally surjective.
 * `TauCeti.CategoryTheory.GroupoidObject.Hom.exists_covering_homR_eq`: if it is a relative gerbe,

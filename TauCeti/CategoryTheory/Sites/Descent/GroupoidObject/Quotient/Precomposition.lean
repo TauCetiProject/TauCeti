@@ -27,6 +27,8 @@ is the compatibility of quotient stacks with base change.
 ## Main declarations
 
 * `TauCeti.Stack.quotient.mapAlong J K P F`: the morphism `[X'/R'] ⟶ P^*[X/R]` induced by `F`.
+* `TauCeti.Stack.quotient.πCompMapAlongIso`: it is compatible with the projections from `X'` and
+  `X`.
 * `TauCeti.Stack.quotient.mapAlongToObjFunctorIso`: its value on the image of a section of `X'`.
 * `TauCeti.Stack.quotient.isEquivalence_mapAlong_app`,
   `TauCeti.Stack.quotient.mapAlongEquivalence`: it is an equivalence if `F` is a local equivalence
@@ -169,8 +171,8 @@ lemma mapAlong_def : mapAlong J K P F = desc K (toPrecompQuotient J P F) :=
   (rfl)
 
 /-- **Compatibility with the projections.** The composite of `mapAlong` with the projection
-`X' ⟶ [X'/R']` is the morphism `X' ⟶ P^*X` given by `F` followed by the restriction of the projection
-`X ⟶ [X/R]`. -/
+`X' ⟶ [X'/R']` is the morphism `X' ⟶ P^*X` given by `F` followed by the restriction of the
+projection `X ⟶ [X/R]`. -/
 def πCompMapAlongIso :
     π K G' ≫ mapAlong J K P F ≅ ofPresheafMap F.homX ≫ ofPresheafPrecomp P G.X ≫
       P.op.toPseudofunctor.whiskerLeft (π J G) :=
@@ -188,6 +190,12 @@ def mapAlongToObjFunctorIso {T : D} (x : G'.X.obj (op T)) :
         (⟨F.homX.app (op T) x⟩ : Fiber G (op (P.obj T))) :=
   (Cat.Hom.toNatIso (StrongTrans.isoApp (πCompMapAlongIso J K P F) (.mk (op T)))).app
     ((ofPresheaf.objEquiv (op T)).symm x)
+
+lemma mapAlongToObjFunctorIso_def {T : D} (x : G'.X.obj (op T)) :
+    mapAlongToObjFunctorIso J K P F x =
+      (Cat.Hom.toNatIso (StrongTrans.isoApp (πCompMapAlongIso J K P F) (.mk (op T)))).app
+        ((ofPresheaf.objEquiv (op T)).symm x) :=
+  (rfl)
 
 /-- **The restriction of a quotient stack is the quotient stack of the restriction.** If `F` is a
 local equivalence from `G'` to the restriction of `G` along a cocontinuous functor `P`, then the

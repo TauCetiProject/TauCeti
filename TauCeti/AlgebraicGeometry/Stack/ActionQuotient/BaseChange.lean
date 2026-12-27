@@ -28,6 +28,8 @@ commutes with base change. No flatness is assumed: neither of `E` over `S`, nor 
 
 * `CategoryTheory.Over.addActionQuotient.baseChange g h`: the morphism from `[C'/E']` to the base
   change of `[C/E]`.
+* `CategoryTheory.Over.addActionQuotient.πCompBaseChangeIso`: it is compatible with the projections
+  from `C'` and `C`.
 * `CategoryTheory.Over.addActionQuotient.baseChangePointIso`: it sends the image of a point `t` of
   `C'` to the image of the point `q t` of `C`.
 * `CategoryTheory.Over.addActionQuotient.baseChangeEquivalence`: it is an equivalence if the squares
@@ -74,13 +76,28 @@ lemma baseChange_def (h : IsCompatibleAlong p q) : baseChange g h =
       (Over.map g) (actionGroupoid.homPrecomp h) :=
   (rfl)
 
-/-- **Compatibility with the projections.** The morphism `baseChange` sends the image in `[C'/E']`
-of a point `t` of `C'` over `T` to the image in `[C/E]` of the point `T ⟶ C' ⟶ C`. -/
+/-- **Compatibility with the projections.** The composite `C' ⟶ [C'/E'] ⟶ g^*[C/E]` is the
+morphism `C' ⟶ g^*C` given by `q`, followed by the base change of the projection `C ⟶ [C/E]`. -/
+def πCompBaseChangeIso (h : IsCompatibleAlong p q) :
+    π E' C' ≫ baseChange g h ≅ ofPresheafMap (actionGroupoid.homPrecomp h).homX ≫
+      ofPresheafPrecomp (Over.map g) (yoneda.obj C) ≫
+        (Over.map g).op.toPseudofunctor.whiskerLeft (π E C) :=
+  TauCeti.Stack.quotient.πCompMapAlongIso (Scheme.fppfTopology.over S)
+    (Scheme.fppfTopology.over S') (Over.map g) (actionGroupoid.homPrecomp h)
+
+/-- The component of `πCompBaseChangeIso` at a point: the morphism `baseChange` sends the image in
+`[C'/E']` of a point `t` of `C'` over `T` to the image in `[C/E]` of the point `T ⟶ C' ⟶ C`. -/
 def baseChangePointIso (h : IsCompatibleAlong p q) {T : Over S'} (t : T ⟶ C') :
     ((baseChange g h).app (.mk (op T))).toFunctor.obj (point t) ≅
       point (E := E) ((Over.map g).map t ≫ q) :=
-  TauCeti.Stack.quotient.mapAlongToObjFunctorIso (Scheme.fppfTopology.over S)
-    (Scheme.fppfTopology.over S') (Over.map g) (actionGroupoid.homPrecomp h) t
+  (Cat.Hom.toNatIso (StrongTrans.isoApp (πCompBaseChangeIso g h) (.mk (op T)))).app
+    ((ofPresheaf.objEquiv (op T)).symm t)
+
+lemma baseChangePointIso_def (h : IsCompatibleAlong p q) {T : Over S'} (t : T ⟶ C') :
+    baseChangePointIso g h t =
+      (Cat.Hom.toNatIso (StrongTrans.isoApp (πCompBaseChangeIso g h) (.mk (op T)))).app
+        ((ofPresheaf.objEquiv (op T)).symm t) :=
+  (rfl)
 
 /-- **Quotient stacks commute with base change.** If `E'` and `C'` are the base changes of `E` and
 `C` along `g : S' ⟶ S`, compatibly with the group structures and the actions, then `[C'/E']` is the

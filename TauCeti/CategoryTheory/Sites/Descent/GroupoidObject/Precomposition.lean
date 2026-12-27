@@ -24,6 +24,8 @@ file gives the strong transformation between them which is the identity on fibre
   the restriction of the pseudofunctor of `G` to the pseudofunctor of the restriction of `G`.
 * `TauCeti.CategoryTheory.GroupoidObject.precompToPseudofunctorEquivalence P G`: it is an
   equivalence.
+* `TauCeti.CategoryTheory.GroupoidObject.ofPresheafPrecompCompPrecompToPseudofunctorIso P G`: it is
+  compatible with the inclusions of the sections of `X`.
 
 ## References
 
