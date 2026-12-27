@@ -69,8 +69,7 @@ theorem AlgEquiv.map_cyclic_generator {K A B X : Type*} [CommSemiring K] [Semiri
     obtain ⟨c, hc, hu⟩ := hbasis z
     have hsum (d : Fin n → X) : e (∑ i, f (d i) * (u : A) ^ (i : ℕ)) =
         ∑ i, e (f (d i)) * (Units.map (e : A →* B) u : B) ^ (i : ℕ) := by
-      simp only [map_sum, map_mul, map_pow, Units.coe_map]
-      rfl
+      simp
     refine ⟨c, (hsum c).symm.trans (congrArg e hc), fun d hd ↦ hu d ?_⟩
     exact e.injective ((hsum d).trans hd)
 

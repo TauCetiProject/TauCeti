@@ -174,10 +174,13 @@ theorem exists_isCyclic_algHom_forall_exists_generator (K : Type u) [Field K] [N
   obtain ⟨a, u, -, hconj, hpow, hbasis⟩ := hsplit.exists_cyclic_generator_of_algHom
     (by rw [hL, Algebra.deg_sq]) hg₀ f₀
   rw [hKL] at hpow hbasis
-  refine ⟨Units.map (algebraMap K₀ K) a, Units.map (ψ : D₀ →* D) u, ?_⟩
+  refine ⟨Units.map (algebraMap K₀ K).toMonoidHom a, Units.map (ψ : D₀ →* D) u, ?_⟩
   rw [IsScalarTower.algebraMap_apply K₀ K D₀] at hpow
-  simpa only [AlgHom.comp_apply, AlgEquiv.coe_toAlgHom, hf, Units.coe_map,
-    AlgEquiv.restrictScalars_apply] using!
+  -- The monoid hom underlying the ring hom has the same function by definition.
+  have ha : (Units.map (algebraMap K₀ K).toMonoidHom a : K) = algebraMap K₀ K a :=
+    Units.coe_map (algebraMap K₀ K).toMonoidHom a
+  simpa only [AlgHom.comp_apply, AlgEquiv.coe_toAlgHom, hf, ha,
+    AlgEquiv.restrictScalars_apply] using
     ψ.map_cyclic_generator hconj hpow hbasis
 
 end TauCeti.ClassFieldTheory
