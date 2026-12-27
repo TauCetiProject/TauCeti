@@ -7,7 +7,6 @@ module
 
 public import Mathlib.GroupTheory.FreeGroup.Basic
 public import Mathlib.GroupTheory.SemidirectProduct
-import Mathlib.Data.Set.Finite.Lattice
 import TauCeti.GroupTheory.FreeGroup.Basic
 
 /-!
