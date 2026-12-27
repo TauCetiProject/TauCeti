@@ -22,7 +22,8 @@ for the inclusion `E* ⊆ ℂ` is the **double reflex** `Φ**`, a CM type on the
 
 Membership in the double reflex is read off from `Φ` itself: for an automorphism `σ` of `ℂ`, the
 restriction of `σ` to `E**` lies in `Φ**` exactly when `σ ∘ τ` lies in `Φ`
-(`TauCeti.CMType.comp_val_mem_reflexType_reflexType_iff`). From this:
+(`TauCeti.CMType.comp_val_mem_reflexType_reflexType_iff`, in
+`TauCeti.NumberTheory.NumberField.CMType.Reflex.Type`). From this:
 
 * the reflex type `Φ*` is primitive (`TauCeti.CMType.isPrimitive_reflexType`);
 * if `Φ` is induced from a subfield `F` of `E`, then `E** ⊆ τ(F)`
@@ -44,7 +45,6 @@ Galois closure `L` of `E`, none of these statements depends on such a choice.
 
 ## Main results
 
-* `TauCeti.CMType.comp_val_mem_reflexType_reflexType_iff`: membership in the double reflex.
 * `TauCeti.CMType.isPrimitive_reflexType`: the reflex type is primitive.
 * `TauCeti.CMType.exists_isPrimitive_induced_eq_iff_eq_comap_reflexField_reflexType`: the
   primitive core of `(E, Φ)` is `τ⁻¹(E**)`.
@@ -59,22 +59,6 @@ Galois closure `L` of `E`, none of these statements depends on such a choice.
 public section
 
 namespace TauCeti.CMType
-
-section General
-
-variable {E : Type*} [CommRing E] [Algebra ℚ E] [FiniteDimensional ℚ E] [StarCompCommute E]
-
-/-- **Membership in the double reflex.** The restriction of an automorphism `σ` of `ℂ` to the
-reflex field `E**` of the reflex type `Φ*` lies in the reflex type of `Φ*` for the inclusion
-`E* ⊆ ℂ` exactly when `σ ∘ τ` lies in `Φ`. -/
-theorem comp_val_mem_reflexType_reflexType_iff {Φ : CMType E} {τ : E →+* ℂ} {σ : RingAut ℂ} :
-    (σ : ℂ →+* ℂ).comp
-        ((Φ.reflexType τ).reflexField.val : (Φ.reflexType τ).reflexField →+* ℂ) ∈
-      (Φ.reflexType τ).reflexType (Φ.reflexField.val : Φ.reflexField →+* ℂ) ↔
-      (σ : ℂ →+* ℂ).comp τ ∈ Φ := by
-  rw [comp_val_mem_reflexType_iff, comp_val_mem_reflexType_iff, RingEquiv.symm_symm]
-
-end General
 
 section Field
 
@@ -106,35 +90,6 @@ theorem isPrimitive_reflexType (Φ : CMType E) (τ : E →+* ℂ) : (Φ.reflexTy
     simp [hx]
   rw [eq_top_iff]
   exact fun x _ ↦ (IntermediateField.mem_lift x).mp (hle x.property)
-
-/-- If `Φ` is induced from a subfield `F` of `E`, then `τ⁻¹(E**) ⊆ F`. -/
-private theorem comap_reflexField_reflexType_le {Φ : CMType E} {F : IntermediateField ℚ E}
-    (hF : ∃ Φ₀ : CMType F, Φ₀.induced (algebraMap F E) = Φ) (τ : E →+* ℂ) :
-    (Φ.reflexType τ).reflexField.comap τ.toRatAlgHom ≤ F :=
-  ((IntermediateField.gc_map_comap τ.toRatAlgHom).monotone_u
-    (reflexField_reflexType_le_map hF τ)).trans (IntermediateField.comap_map _ F).le
-
-/-- **`Φ` is induced from the preimage of the double reflex field.** The CM type `Φ` is induced
-from the subfield `τ⁻¹(E**)` of `E`, where `E**` is the reflex field of the reflex type `Φ*`. -/
-theorem exists_induced_comap_reflexField_reflexType_eq (Φ : CMType E) (τ : E →+* ℂ) :
-    ∃ Φ₀ : CMType ((Φ.reflexType τ).reflexField.comap τ.toRatAlgHom),
-      Φ₀.induced (algebraMap _ E) = Φ := by
-  refine (exists_induced_algebraMap_eq_iff Φ).mpr fun φ ψ h ↦ ?_
-  obtain ⟨ρ₁, rfl⟩ := RingHom.exists_ringEquiv_comp_eq_of_isAlgebraic τ φ
-  obtain ⟨ρ₂, rfl⟩ := RingHom.exists_ringEquiv_comp_eq_of_isAlgebraic τ ψ
-  -- `ρ₁` and `ρ₂` agree on `E** ⊆ τ(E)`, so they restrict to the same element of `Φ**`.
-  refine comp_val_mem_reflexType_reflexType_iff.symm.trans
-    (Iff.trans (Eq.to_iff (congrArg (· ∈ _) (RingHom.ext fun y ↦ ?_)))
-      comp_val_mem_reflexType_reflexType_iff)
-  obtain ⟨x, hx⟩ := Φ.reflexField_reflexType_le τ y.property
-  have hx' : τ x = y := (τ.toRatAlgHom_apply x).symm.trans hx
-  have hmem : x ∈ (Φ.reflexType τ).reflexField.comap τ.toRatAlgHom := by
-    simp [hx']
-  have h' : (ρ₁ : ℂ →+* ℂ) (τ x) = (ρ₂ : ℂ →+* ℂ) (τ x) := by
-    simpa only [RingHom.comp_apply, IntermediateField.algebraMap_apply] using h ⟨x, hmem⟩
-  simp only [RingHom.comp_apply, AlgHom.coe_toRingHom, IntermediateField.coe_val]
-  rw [← hx']
-  exact h'
 
 /-- **The double reflex is the primitive core.** A subfield `F` of `E` carries a primitive CM type
 inducing `Φ` exactly when `F = τ⁻¹(E**)`, where `E**` is the reflex field of the reflex type `Φ*`.

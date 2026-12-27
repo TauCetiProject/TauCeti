@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.CMType.Reflex.IsCM
-import TauCeti.NumberTheory.NumberField.CMType.Primitive.Basic
 import TauCeti.FieldTheory.Galois.FixedField
 import TauCeti.FieldTheory.IsAlgClosed.AlgebraicEmbedding
 import TauCeti.FieldTheory.IsAlgClosed.Automorphism
@@ -43,7 +42,13 @@ and `Φ*` depends only on the component of `Φ` there.
 * `TauCeti.CMType.reflexType_comp`: `Φ*` for the embedding `σ ∘ τ` is `σΦ*`.
 * `TauCeti.CMType.reflexField_reflexType_le_map`: if `Φ` is induced from a subfield `F` of `E`, then
   the reflex field of `Φ*` lies in `τ(F)`.
+* `TauCeti.CMType.comp_val_mem_reflexType_reflexType_iff`: membership in the double reflex, the
+  reflex type of `Φ*` for the inclusion `E* ⊆ ℂ`, is read off from `Φ`.
 * `TauCeti.CMType.reflexField_reflexType_le`: the reflex field of `Φ*` lies in `τ(E)`.
+* `TauCeti.CMType.comap_reflexField_reflexType_le`,
+  `TauCeti.CMType.exists_induced_comap_reflexField_reflexType_eq`: the preimage under `τ` of the
+  reflex field of `Φ*` lies in every subfield from which `Φ` is induced, and `Φ` is induced
+  from it.
 * `TauCeti.CMType.comp_inclusion_mem_reflexType_iff`: on a field `k` containing `φ(E)` for all
   `φ ∈ Φ`, an embedding `ρ` restricts into `Φ*` exactly when `ρ ∘ φ = τ` for some `φ ∈ Φ`.
 * `TauCeti.CMType.coe_reflexType_of_coe_eq_singleton`: if `Φ = {φ}`, as for an imaginary quadratic
@@ -109,6 +114,16 @@ theorem comp_comp_val_mem_reflexType_iff {Φ : CMType E} {τ : E →+* ℂ} {σ 
   rw [mem_reflexType_iff (σ := ρ.trans σ) fun x ↦ by simp, RingEquiv.symm_trans,
     RingEquiv.toRingHom_trans, RingHom.comp_assoc]
 
+/-- **Membership in the double reflex.** The restriction of an automorphism `σ` of `ℂ` to the
+reflex field `E**` of the reflex type `Φ*` lies in the reflex type of `Φ*` for the inclusion
+`E* ⊆ ℂ` exactly when `σ ∘ τ` lies in `Φ`. -/
+theorem comp_val_mem_reflexType_reflexType_iff {Φ : CMType E} {τ : E →+* ℂ} {σ : RingAut ℂ} :
+    (σ : ℂ →+* ℂ).comp
+        ((Φ.reflexType τ).reflexField.val : (Φ.reflexType τ).reflexField →+* ℂ) ∈
+      (Φ.reflexType τ).reflexType (Φ.reflexField.val : Φ.reflexField →+* ℂ) ↔
+      (σ : ℂ →+* ℂ).comp τ ∈ Φ := by
+  rw [comp_val_mem_reflexType_iff, comp_val_mem_reflexType_iff, RingEquiv.symm_symm]
+
 /-- The inclusion `E* ⊆ ℂ` lies in the reflex type exactly when `τ` lies in `Φ`. -/
 @[simp]
 theorem val_mem_reflexType_iff {Φ : CMType E} {τ : E →+* ℂ} :
@@ -170,6 +185,37 @@ theorem reflexField_reflexType_le {E : Type*} [Field E] [Algebra ℚ E] [FiniteD
     (Φ.reflexType τ).reflexField ≤ τ.toRatAlgHom.fieldRange := by
   rw [AlgHom.fieldRange_eq_map]
   exact reflexField_reflexType_le_map (exists_induced_top_eq Φ) τ
+
+/-- If `Φ` is induced from a subfield `F` of `E`, then `τ⁻¹(E**) ⊆ F`. -/
+theorem comap_reflexField_reflexType_le {E : Type*} [Field E] [Algebra ℚ E]
+    [FiniteDimensional ℚ E] [StarCompCommute E] {Φ : CMType E} {F : IntermediateField ℚ E}
+    (hF : ∃ Φ₀ : CMType F, Φ₀.induced (algebraMap F E) = Φ) (τ : E →+* ℂ) :
+    (Φ.reflexType τ).reflexField.comap τ.toRatAlgHom ≤ F :=
+  ((IntermediateField.gc_map_comap τ.toRatAlgHom).monotone_u
+    (reflexField_reflexType_le_map hF τ)).trans (IntermediateField.comap_map _ F).le
+
+/-- **`Φ` is induced from the preimage of the double reflex field.** The CM type `Φ` is induced
+from the subfield `τ⁻¹(E**)` of `E`, where `E**` is the reflex field of the reflex type `Φ*`. -/
+theorem exists_induced_comap_reflexField_reflexType_eq {E : Type*} [Field E] [NumberField E]
+    [StarCompCommute E] (Φ : CMType E) (τ : E →+* ℂ) :
+    ∃ Φ₀ : CMType ((Φ.reflexType τ).reflexField.comap τ.toRatAlgHom),
+      Φ₀.induced (algebraMap _ E) = Φ := by
+  refine (exists_induced_algebraMap_eq_iff Φ).mpr fun φ ψ h ↦ ?_
+  obtain ⟨ρ₁, rfl⟩ := RingHom.exists_ringEquiv_comp_eq_of_isAlgebraic τ φ
+  obtain ⟨ρ₂, rfl⟩ := RingHom.exists_ringEquiv_comp_eq_of_isAlgebraic τ ψ
+  -- `ρ₁` and `ρ₂` agree on `E** ⊆ τ(E)`, so they restrict to the same element of `Φ**`.
+  refine comp_val_mem_reflexType_reflexType_iff.symm.trans
+    (Iff.trans (Eq.to_iff (congrArg (· ∈ _) (RingHom.ext fun y ↦ ?_)))
+      comp_val_mem_reflexType_reflexType_iff)
+  obtain ⟨x, hx⟩ := Φ.reflexField_reflexType_le τ y.property
+  have hx' : τ x = y := (τ.toRatAlgHom_apply x).symm.trans hx
+  have hmem : x ∈ (Φ.reflexType τ).reflexField.comap τ.toRatAlgHom := by
+    simp [hx']
+  have h' : (ρ₁ : ℂ →+* ℂ) (τ x) = (ρ₂ : ℂ →+* ℂ) (τ x) := by
+    simpa only [RingHom.comp_apply, IntermediateField.algebraMap_apply] using h ⟨x, hmem⟩
+  simp only [RingHom.comp_apply, AlgHom.coe_toRingHom, IntermediateField.coe_val]
+  rw [← hx']
+  exact h'
 
 /-- **The reflex type of a one-element type.** If `Φ = {φ}`, as on an imaginary quadratic field,
 then its reflex type with respect to `φ` consists of the inclusion `E* ⊆ ℂ`. -/
