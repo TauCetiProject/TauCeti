@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Lie.OfAssociative
+public import Mathlib.Combinatorics.Colex
 public import TauCeti.LinearAlgebra.ExteriorAlgebra.Contraction
 import Mathlib.Tactic.LinearCombination
+import TauCeti.Combinatorics.Colex
 
 /-!
 # Exterior creation and contraction in the coordinates of an exterior basis
@@ -53,6 +55,13 @@ and `ιⱼ εᵢ` reduces to a diagonal term plus commutators
 (`TauCeti.sum_creation_contraction_of_anticommutator`).
 For an orthonormal basis of a Euclidean space the standard pairing is the induced inner product on
 `⋀ M`, so `ιᵢ` is the adjoint of `εᵢ`.
+
+For a basis indexed by any linear order, finite or not, the file also describes left multiplication
+by an arbitrary vector in coordinates (`Module.Basis.exteriorAlgebra_repr_ι_mul_eq_sum`), the span
+of the exterior basis vectors it involves (`Module.Basis.ι_mul_mem_span_exteriorAlgebra_image`), and
+its effect on leading terms for the colexicographic order on index sets
+(`Module.Basis.ι_mul_sub_smul_mem_span_exteriorAlgebra_image`). Every nonzero element has a leading
+term for this order (`Module.Basis.exists_exteriorAlgebra_repr_ne_zero_and_forall_lt`).
 
 Coordinate vectors are what one differentiates: a differential form on `ℝⁿ` is a function with
 values in the coordinate space `Finset (Fin n) → ℝ`, a finite-dimensional normed space, and the
@@ -105,6 +114,79 @@ theorem exteriorAlgebra_repr_ι_mul (i : I) (x : _root_.ExteriorAlgebra R M) (s 
     · rfl
     · have : insert i t ≠ s := fun h ↦ hi (h ▸ Finset.mem_insert_self i t)
       simp [this]
+
+/-- **The coordinates of a left exterior multiplication**: the `s`-coordinate of `ι m * x` in
+`b.ExteriorAlgebra` is the Laplace expansion `∑_{i ∈ s} ± mᵢ x_{s ∖ i}`. -/
+theorem exteriorAlgebra_repr_ι_mul_eq_sum (m : M) (x : _root_.ExteriorAlgebra R M) (s : Finset I) :
+    b.ExteriorAlgebra.repr (_root_.ExteriorAlgebra.ι R m * x) s =
+      ∑ i ∈ s, basisEraseSign i s • (b.repr m i * b.ExteriorAlgebra.repr x (s.erase i)) := by
+  classical
+  rw [← b.linearCombination_repr m]
+  generalize b.repr m = c
+  induction c using Finsupp.induction_linear with
+  | zero => simp
+  | add c c' hc hc' =>
+    simp only [map_add, add_mul, add_apply, hc, hc', smul_add, Finset.sum_add_distrib]
+  | single i r =>
+    simp [exteriorAlgebra_repr_ι_mul, Finsupp.single_apply, mul_smul_comm]
+
+/-- **Products of vectors and exterior basis vectors.** If `m` is a combination of the basis vectors
+`b i` with `i ∈ J`, and `x` is a combination of the exterior basis vectors indexed by `T`, then
+`m ∧ x` is a combination of the exterior basis vectors indexed by the sets `insert i t` with
+`i ∈ J`, `t ∈ T` and `i ∉ t`. -/
+theorem ι_mul_mem_span_exteriorAlgebra_image {J : Set I} {T U : Set (Finset I)}
+    (h : ∀ i ∈ J, ∀ t ∈ T, i ∉ t → insert i t ∈ U) {m : M} (hm : m ∈ Submodule.span R (b '' J))
+    {x : _root_.ExteriorAlgebra R M} (hx : x ∈ Submodule.span R (b.ExteriorAlgebra '' T)) :
+    _root_.ExteriorAlgebra.ι R m * x ∈ Submodule.span R (b.ExteriorAlgebra '' U) := by
+  have hle : (Submodule.span R (b '' J)).map (_root_.ExteriorAlgebra.ι R) *
+      Submodule.span R (b.ExteriorAlgebra '' T) ≤ Submodule.span R (b.ExteriorAlgebra '' U) := by
+    rw [Submodule.map_span, Submodule.span_mul_span, Submodule.span_le]
+    rintro _ ⟨_, ⟨_, ⟨i, hi, rfl⟩, rfl⟩, _, ⟨t, ht, rfl⟩, rfl⟩
+    simp only [TauCeti.ExteriorAlgebra.ι_mul_basis]
+    split_ifs with hit
+    · exact zero_mem _
+    · rw [Units.smul_def]
+      exact zsmul_mem (Submodule.subset_span (Set.mem_image_of_mem _ (h i hi t ht hit))) _
+  exact hle (Submodule.mul_mem_mul (Submodule.mem_map_of_mem hm) hx)
+
+/-- **Leading terms of exterior products.** Order the exterior basis vectors by the colexicographic
+order on their indices. If `m` has leading term `c • b i` and `x` has leading term
+`d • b.ExteriorAlgebra s`, where `i ∉ s`, then `m ∧ x` has leading term
+`± (c * d) • b.ExteriorAlgebra (insert i s)`. -/
+theorem ι_mul_sub_smul_mem_span_exteriorAlgebra_image {s : Finset I} {i : I} (hi : i ∉ s)
+    {m : M} {c d : R} (hm : m - c • b i ∈ Submodule.span R (b '' Set.Iio i))
+    {x : _root_.ExteriorAlgebra R M} (hx : x - d • b.ExteriorAlgebra s ∈
+      Submodule.span R (b.ExteriorAlgebra '' {t | toColex t < toColex s})) :
+    _root_.ExteriorAlgebra.ι R m * x -
+        (c * d) • basisEraseSign i (insert i s) • b.ExteriorAlgebra (insert i s) ∈
+      Submodule.span R (b.ExteriorAlgebra '' {t | toColex t < toColex (insert i s)}) := by
+  have hxs : x ∈ Submodule.span R (b.ExteriorAlgebra '' {t | toColex t ≤ toColex s}) := by
+    rw [← sub_add_cancel x (d • b.ExteriorAlgebra s)]
+    exact add_mem (Submodule.span_mono (Set.image_mono fun t ht ↦
+        (le_of_lt ht : toColex t ≤ toColex s)) hx)
+      (Submodule.smul_mem _ _ (Submodule.subset_span ⟨s, le_refl (toColex s), rfl⟩))
+  have h₁ := b.ι_mul_mem_span_exteriorAlgebra_image
+    (U := {t | toColex t < toColex (insert i s)})
+    (fun j hj t ht _ ↦ Finset.Colex.toColex_insert_lt_toColex_insert_of_lt hj hi ht) hm hxs
+  have h₂ := b.ι_mul_mem_span_exteriorAlgebra_image (J := {i})
+    (U := {t | toColex t < toColex (insert i s)})
+    (by rintro _ rfl t ht -; exact Finset.Colex.toColex_insert_lt_toColex_insert hi ht)
+    (Submodule.smul_mem _ c (Submodule.subset_span (Set.mem_image_of_mem b rfl))) hx
+  convert add_mem h₁ h₂ using 1
+  have hlead : _root_.ExteriorAlgebra.ι R (c • b i) * d • b.ExteriorAlgebra s =
+      (c * d) • basisEraseSign i (insert i s) • b.ExteriorAlgebra (insert i s) := by
+    simp [TauCeti.ExteriorAlgebra.ι_mul_basis, hi, smul_smul, mul_comm]
+  rw [← hlead, map_sub, sub_mul, mul_sub, sub_add_sub_cancel]
+
+/-- **Existence of leading terms.** A nonzero element of the exterior algebra has a largest index,
+for the colexicographic order, at which its coordinate in `b.ExteriorAlgebra` is nonzero. -/
+theorem exists_exteriorAlgebra_repr_ne_zero_and_forall_lt {x : _root_.ExteriorAlgebra R M}
+    (hx : x ≠ 0) : ∃ s, b.ExteriorAlgebra.repr x s ≠ 0 ∧
+      ∀ t, toColex s < toColex t → b.ExteriorAlgebra.repr x t = 0 := by
+  obtain ⟨s, hs, hmax⟩ := Finset.exists_max_image (b.ExteriorAlgebra.repr x).support toColex
+    (Finsupp.support_nonempty_iff.2 (b.ExteriorAlgebra.repr.map_ne_zero_iff.2 hx))
+  exact ⟨s, Finsupp.mem_support_iff.1 hs, fun t ht ↦
+    Finsupp.notMem_support_iff.1 fun h ↦ (hmax t h).not_gt ht⟩
 
 end Repr
 

@@ -9,6 +9,8 @@ public import Mathlib.RingTheory.HopkinsLevitzki
 public import Mathlib.RingTheory.Length
 public import Mathlib.LinearAlgebra.Dual.Defs
 public import Mathlib.Algebra.Module.Torsion.Basic
+public import Mathlib.RingTheory.LocalRing.MaximalIdeal.Defs
+import Mathlib.RingTheory.LocalRing.Quotient
 import TauCeti.Algebra.Module.LinearMap.FiniteLength
 
 /-!
@@ -23,7 +25,9 @@ generated module over a commutative ring `A` killed by an ideal `I` with `A ⧸ 
 a finitely generated `ϖ^n`-torsion module over a discrete valuation ring with uniformiser `ϖ`, has
 finite length over `A` (`TauCeti.isFiniteLength_of_isTorsionBySet`). Conversely, for
 a finite-length module `N` over a commutative ring `A`, the quotient `A ⧸ Module.annihilator A N` is
-an Artinian ring (`TauCeti.isArtinianRing_quotient_annihilator`).
+an Artinian ring (`TauCeti.isArtinianRing_quotient_annihilator`); over a local ring it is
+therefore killed by a power of the maximal ideal
+(`IsFiniteLength.exists_maximalIdeal_pow_le_annihilator`).
 -/
 
 public section
@@ -97,3 +101,15 @@ theorem isArtinianRing_quotient_annihilator {A N : Type*} [CommRing A] [AddCommG
   exact isArtinian_of_tower A (M := A ⧸ Module.annihilator A N) this
 
 end TauCeti
+
+namespace IsFiniteLength
+
+/-- A finite-length module over a local ring is killed by a power of the maximal ideal: the
+quotient of the ring by its annihilator is Artinian, so its maximal ideal is nilpotent. -/
+theorem exists_maximalIdeal_pow_le_annihilator {A N : Type*} [CommRing A] [IsLocalRing A]
+    [AddCommGroup N] [Module A N] (hfl : IsFiniteLength A N) :
+    ∃ n : ℕ, IsLocalRing.maximalIdeal A ^ n ≤ Module.annihilator A N := by
+  have := TauCeti.isArtinianRing_quotient_annihilator hfl
+  exact IsLocalRing.exists_maximalIdeal_pow_le_of_isArtinianRing_quotient _
+
+end IsFiniteLength
