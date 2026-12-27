@@ -30,8 +30,11 @@ representatives, so the direct-limit criterion
 hereditary (`FirstOrder.Language.exists_isFraisseLimit_representativeClass`).
 
 The chain is built one step at a time. The extension requests at a stage `F c` are the pairs of an
-index `k` and an embedding `F c ↪ F k`; there are countably many, by Mathlib's
-`FirstOrder.Language.Structure.FG.countable_embedding`, and they are enumerated once and for all.
+index `k` and an embedding `F c ↪ F k`; there are countably many, since `κ` and each type of
+embeddings `F c ↪ F k` are countable by hypothesis, and they are enumerated once and for all.
+`FirstOrder.Language.exists_isFraisseLimit_representativeClass` supplies the latter hypothesis for
+finitely generated representatives, which are countable in a countable language, by Mathlib's
+`FirstOrder.Language.Structure.FG.countable_embedding`.
 Step `n` reads `n` as the pair `(i, m)` (`Nat.unpair`), so that `i ≤ n`, and handles the `m`-th
 request at stage `i`: the stage `F (s n)` and the target of the request are amalgamated over
 `F (s i)`, along the transition map and the request, and the amalgam is then jointly embedded with

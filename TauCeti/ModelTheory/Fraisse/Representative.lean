@@ -173,12 +173,13 @@ theorem representativeClass_countable_quotient [Countable I] :
 
 /-- **Countable representatives.** A nonempty class of structures that is invariant under
 isomorphism and has countably many isomorphism classes is the isomorphism closure of a sequence of
-structures. The representatives are Mathlib's chosen representatives `Quotient.out` of the
-isomorphism classes, so no decision procedure for isomorphism is involved. -/
+structures. -/
 theorem exists_representativeClass_eq {K : Set (Bundled.{w} L.Structure)}
     (hK : ∀ M N : Bundled.{w} L.Structure, Nonempty (M ≃[L] N) → M ∈ K → N ∈ K)
     (hcount : (Quotient.mk' '' K).Countable) (hne : K.Nonempty) :
     ∃ G : ℕ → Bundled.{w} L.Structure, representativeClass G = K := by
+  -- The representatives are Mathlib's chosen representatives `Quotient.out` of the isomorphism
+  -- classes, so no decision procedure for isomorphism is involved.
   obtain ⟨q, hq⟩ := hcount.exists_eq_range (hne.image _)
   have hmem n : (q n).out ∈ K := by
     obtain ⟨M, hM, hMq⟩ : q n ∈ Quotient.mk' '' K := hq ▸ Set.mem_range_self n
