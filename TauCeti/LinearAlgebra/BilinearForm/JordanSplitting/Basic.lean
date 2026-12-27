@@ -12,6 +12,7 @@ public import Mathlib.RingTheory.Flat.Basic
 public import Mathlib.RingTheory.DiscreteValuationRing.Basic
 public import TauCeti.LinearAlgebra.BilinearForm.Modular
 import TauCeti.Algebra.DirectSum.Internal
+import TauCeti.LinearAlgebra.BilinearForm.Isometry.Basic
 import TauCeti.Algebra.Module.Submodule.Finite
 import Mathlib.LinearAlgebra.Dimension.Localization
 import Mathlib.LinearAlgebra.FreeModule.PID
@@ -185,11 +186,8 @@ theorem IsJordanSplitting.map_isometryEquiv {M' : Type*} [AddCommMonoid M'] [Mod
     {B' : BilinForm R M'} {π : R} {N : ℕ → Submodule R M} (h : B.IsJordanSplitting π N)
     (e : B.IsometryEquiv B') :
     B'.IsJordanSplitting π (fun i ↦ (N i).map e.toLinearEquiv.toLinearMap) := by
-  have he : LinearMap.BilinForm.congr e.toLinearEquiv B = B' := LinearMap.ext₂ fun x y ↦ by
-    obtain ⟨x, rfl⟩ := e.toLinearEquiv.surjective x
-    obtain ⟨y, rfl⟩ := e.toLinearEquiv.surjective y
-    rw [congr_apply, LinearEquiv.symm_apply_apply, LinearEquiv.symm_apply_apply]
-    exact (e.map_app y x).symm
+  have he : LinearMap.BilinForm.congr e.toLinearEquiv B = B' :=
+    congr_eq_iff.2 fun x y ↦ e.map_app y x
   have h' := h.congr e.toLinearEquiv
   rwa [he] at h'
 
@@ -593,7 +591,8 @@ theorem IsJordanSplitting.degree_ranks_eq_finrank [IsLocalRing R] [Module.Flat R
   rw [← TauCeti.finsum_finrank_eq_finrank_of_isInternal h.isInternal,
     finsum_eq_sum_of_support_subset _ (s := h.ranks.support) fun i hi ↦ by simpa using hi,
     Finsupp.degree_apply]
-  simp only [ranks_apply]
+  · simp only [ranks_apply]
+  · exact h.ranks.support.finite_toSet.subset fun i hi ↦ h.mem_support_ranks_iff.mpr hi
 
 /-- **A modular form has only one Jordan splitting.** Over a local domain, every Jordan splitting
 of a `π ^ i`-modular form on a finite flat module, with respect to a nonzero non-unit `π`, is the

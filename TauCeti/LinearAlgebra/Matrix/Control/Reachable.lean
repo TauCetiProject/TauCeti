@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
 public import Mathlib.LinearAlgebra.Matrix.Rank
+import TauCeti.LinearAlgebra.Matrix.Range
 import TauCeti.LinearAlgebra.Matrix.RowCol
 
 /-!
@@ -45,6 +46,10 @@ rank `N`.
   (`Matrix.range_mulVecLin_ctrbMatrix`) so is that of the controllability matrix.
 * `Matrix.rank_extendedCtrbMatrix`: with at least `Fintype.card n` block columns, the rank of the
   extended controllability matrix is the dimension of the reachable subspace.
+* `Matrix.exists_extendedCtrbMatrix_mul_eq_mul`: at such horizons, right multiplication
+  implements a time shift.
+* `Matrix.isControllable_of_rank_extendedCtrbMatrix`: full row rank at any horizon suffices
+  for controllability.
 * `Matrix.isControllable_iff_rank_ctrbMatrix`: the Kalman rank condition.
 * `Matrix.reachableSubspace_replicateCol`: for a single input `b`, the reachable subspace is the
   span of the vectors `A ^ j b` with `j < Fintype.card n`.
@@ -310,6 +315,16 @@ theorem reachableSubspace_replicateCol (b : n → R) :
   refine iSup_congr fun j => ?_
   rw [← replicateCol_mulVec, range_mulVecLin_replicateCol]
 
+/-- When `t ≥ Fintype.card n` the columns span the reachable subspace, so right
+multiplication by a matrix `D` can shift all the blocks forward by one step. -/
+theorem exists_extendedCtrbMatrix_mul_eq_mul {t : ℕ} (ht : Fintype.card n ≤ t) :
+    ∃ D, extendedCtrbMatrix A B t * D = A * extendedCtrbMatrix A B t := by
+  apply exists_mul_eq_of_range_le
+  intro j
+  rw [range_mulVecLin_extendedCtrbMatrix A B ht, col_mul_eq_mulVec_col]
+  exact mulVec_mem_reachableSubspace_of_mem
+    (range_mulVecLin_extendedCtrbMatrix_le_reachableSubspace t (col_mem_range_mulVecLin _ j))
+
 end CommRing
 
 section Field
@@ -322,6 +337,17 @@ theorem isControllable_iff_rank_ctrbMatrix :
     IsControllable A B ↔ (ctrbMatrix A B).rank = Fintype.card n := by
   rw [rank_ctrbMatrix, isControllable_iff, ← finrank_fintype_fun_eq_card (R := K)]
   exact ⟨fun h => by rw [h, finrank_top], Submodule.eq_top_of_finrank_eq⟩
+
+variable {A B}
+
+/-- Full row rank of a controllability matrix at any horizon implies controllability. -/
+theorem isControllable_of_rank_extendedCtrbMatrix {t : ℕ}
+    (h : Fintype.card n ≤ (extendedCtrbMatrix A B t).rank) : IsControllable A B := by
+  rw [isControllable_iff_rank_ctrbMatrix]
+  refine le_antisymm (rank_le_card_height _) (h.trans ?_)
+  rw [rank_ctrbMatrix, ← finrank_range_mulVecLin]
+  exact Submodule.finrank_mono (range_mulVecLin_extendedCtrbMatrix_le_reachableSubspace
+    (A := A) (B := B) t)
 
 end Field
 

@@ -44,6 +44,9 @@ elements of a finite set lowers its `Set.ncard` by two (`Set.ncard_sdiff_pair_ad
 naturals containing `0` has one more element, in `ℕ∞`, than the set of indices whose successor lies
 in it (`Set.encard_preimage_succ_add_one`).
 
+A subset of a partial order with finitely many elements in every `[c, ∞)` is determined by the
+numbers of its elements in these sets (`Set.eq_of_forall_encard_inter_Ici_eq`).
+
 The points of the range of a map `φ` into a sigma type that lie in the fibre over `i` are counted
 by the arguments that `φ` maps into that fibre, provided `φ` is injective on those arguments
 (`Set.ncard_preimage_sigmaMk_range`),
@@ -933,3 +936,34 @@ theorem Set.sum_natCard_notMem {ι β : Type*} [Finite ι] [Fintype β] (T : ι 
     ∑ b, Nat.card {i // b ∉ T i} = (Fintype.card β - k) * Nat.card ι := by
   rw [← Finset.card_univ]
   exact Finset.sum_natCard_notMem_of_subset _ T (fun _ => by simp) hT
+
+/-- A subset of a partial order with finitely many elements in every `[c, ∞)` is determined by the
+numbers of its elements in these sets. -/
+theorem Set.eq_of_forall_encard_inter_Ici_eq {α : Type*} [PartialOrder α] {S T : Set α}
+    (hS : ∀ c, (S ∩ Set.Ici c).Finite)
+    (h : ∀ c, (S ∩ Set.Ici c).encard = (T ∩ Set.Ici c).encard) : S = T := by
+  have hT (c : α) : (T ∩ Set.Ici c).Finite :=
+    Set.encard_ne_top_iff.mp ((h c).symm.trans_ne (Set.encard_ne_top_iff.mpr (hS c)))
+  -- If `S` and `T` agree above `b`, then `b ∈ S` implies `b ∈ T`.
+  have key {S T : Set α} {b : α} (hS : (S ∩ Set.Ici b).Finite)
+      (h : (S ∩ Set.Ici b).encard = (T ∩ Set.Ici b).encard) (hb : ∀ c, b < c → (c ∈ S ↔ c ∈ T))
+      (hbS : b ∈ S) : b ∈ T := by
+    by_contra hbT
+    have hsub : T ∩ Set.Ici b ⊆ S ∩ Set.Ici b := fun c hc ↦
+      ⟨(hb c (hc.2.lt_of_ne fun hbc ↦ hbT (hbc ▸ hc.1))).mpr hc.1, hc.2⟩
+    have hbT' : b ∈ T ∩ Set.Ici b := by
+      rw [(hS.subset hsub).eq_of_subset_of_encard_le hsub h.le]
+      exact ⟨hbS, Set.self_mem_Ici⟩
+    exact hbT hbT'.1
+  ext a
+  by_contra ha
+  -- Take a maximal `b ≥ a` which lies in only one of the two sets.
+  have hfin : ({c | ¬ (c ∈ S ↔ c ∈ T)} ∩ Set.Ici a).Finite := by
+    refine ((hS a).union (hT a)).subset fun c ⟨hc, hac⟩ ↦ ?_
+    by_cases hcS : c ∈ S
+    · exact .inl ⟨hcS, hac⟩
+    · exact .inr ⟨by_contra fun hcT ↦ hc (iff_of_false hcS hcT), hac⟩
+  obtain ⟨b, hb⟩ := hfin.exists_maximal ⟨a, ha, Set.self_mem_Ici⟩
+  have hagree (c : α) (hbc : b < c) : c ∈ S ↔ c ∈ T :=
+    by_contra fun hc ↦ hb.not_gt ⟨hc, hb.prop.2.trans hbc.le⟩ hbc
+  exact hb.prop.1 ⟨key (hS b) (h b) hagree, key (hT b) (h b).symm fun c hc ↦ (hagree c hc).symm⟩
