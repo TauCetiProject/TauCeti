@@ -7,8 +7,10 @@ module
 
 public import TauCeti.RingTheory.WittVector.Ramified.IntervalRing.Map
 
-import TauCeti.Algebra.Group.Pow
-import TauCeti.Analysis.SpecificLimits.DoublingGrowth
+import Mathlib.Topology.Algebra.InfiniteSum.Nonarchimedean
+import TauCeti.Algebra.Group.Action.Pow
+import TauCeti.Algebra.Group.Units.Basic
+import TauCeti.RingTheory.Robba.Basic
 
 /-!
 # The Teichmüller series attached to the Lubin–Tate universal cover
@@ -23,10 +25,10 @@ universal cover with the global sections of `O(1)` on the relative Fargues–Fon
 This file proves two results on annuli needed for that comparison. The global
 isomorphism remains outside its scope.
 
-* `TauCeti.RamifiedWittVector.summable_zpow_mul_teichmuller_intervalRing`
+* `IsPowMul.summable_zpow_mul_teichmuller_intervalRing`
   proves summability in the interval ring for positive exponents `r, s` and
   value `0 < c < 1` of `π`.
-* `TauCeti.RamifiedWittVector.intervalRingFrobenius_tsum_zpow_mul_teichmuller`
+* `IsPowMul.intervalRingFrobenius_tsum_zpow_mul_teichmuller`
   gives the eigenvalue `π` under the Frobenius from `[q r, q s]` to `[r, s]`.
 
 ## References
@@ -39,7 +41,7 @@ public section
 
 namespace TauCeti.RamifiedWittVector
 
-open IsLocalRing Filter Topology
+open IsLocalRing Filter
 
 variable {O : Type*} [CommRing O] [IsLocalRing O] {π : O} {A : Type*}
   [Finite (ResidueField O)] [Fact (maximalIdeal O = Ideal.span {π})]
@@ -61,61 +63,37 @@ local notation "u" =>
 
 variable (x : ℤ → A)
 
-/-- The negative part `∑ₙ π⁻ⁿ [x (-n)]` is summable in the interval ring if
-`x (-n) = x 0 ^ (q ^ n)` for all natural numbers `n` and `‖[x 0]‖ < 1`. -/
-private theorem summable_zpow_neg_mul_teichmuller_intervalRing
-    (hneg : ∀ n : ℕ, x (-(n : ℤ)) = x 0 ^ (q ^ n))
-    (ht : ‖τ (x 0)‖ < 1) :
-    Summable fun n : ℕ ↦ ((u ^ (-(n : ℤ)) : Bˣ) : B) * τ (x (-(n : ℤ))) := by
-  -- The negative tail uses the exact norm of a single term and a geometric majorant.
-  have hq : 1 < q := Finite.one_lt_card
-  have hpos (n : ℕ) : 0 < q ^ n := pow_pos (zero_lt_one.trans hq) _
-  have hn := isPowMul_norm_intervalRing hpow hπ hc hr hs
-  have hg := summable_geometric_of_lt_one hc.1.le hc.2
-  have he := TauCeti.tendsto_pow_mul_pow_pow_atTop_nhds_zero (c ^ 2)⁻¹
-    ((abs_norm _).trans_lt ht) hq
-  apply hg.of_norm_bounded_eventually_nat
-  filter_upwards [he.eventually (gt_mem_nhds zero_lt_one)] with n h
-  have hbound : ((c ^ 2)⁻¹) ^ n * ‖τ (x 0)‖ ^ (q ^ n) ≤ 1 := h.le
-  rw [inv_pow, inv_mul_le_iff₀ (pow_pos (pow_pos hc.1 2) n), mul_one] at hbound
-  apply le_of_mul_le_mul_left _ (pow_pos hc.1 n)
-  have hu : ((u ^ (n : ℤ) : Bˣ) : B) = algebraMap O B π ^ n := by
-    rw [zpow_natCast, Units.val_pow_eq_pow_val, IsUnit.unit_spec]
-  rw [← norm_algebraMap_self_pow_mul_intervalRing, ← hu, ← mul_assoc, ← Units.val_mul]
-  rw [zpow_neg, mul_inv_cancel, Units.val_one, one_mul]
-  have hnorm : ‖τ (x 0) ^ (q ^ n)‖ = ‖τ (x 0)‖ ^ (q ^ n) := hn _ (hpos n)
-  rw [hneg, map_pow, hnorm]
-  simpa only [sq, mul_pow] using hbound
-
 /-- If `x (i + 1) ^ q = x i` for all `i` and `f (x 0) < 1`, the Teichmüller series
 `∑ᵢ πⁱ [x i]` over `i : ℤ` is summable in the interval ring. -/
-theorem summable_zpow_mul_teichmuller_intervalRing
+theorem _root_.IsPowMul.summable_zpow_mul_teichmuller_intervalRing
     (hx : ∀ i, x (i + 1) ^ q = x i) (hx₀ : f (x 0) < 1) :
     Summable fun i : ℤ ↦ ((u ^ i : Bˣ) : B) * τ (x i) := by
   have hq : 1 < q := Finite.one_lt_card
-  have hpos (n : ℕ) : 0 < q ^ n := pow_pos (zero_lt_one.trans hq) _
-  have hx' : ∀ i, x i ^ q = x (i - 1) := fun i ↦ by simpa using hx (i - 1)
-  have hrec := TauCeti.apply_sub_mul_eq_pow_of_pow_eq (d := 1) hx'
   have ht : ‖τ (x 0)‖ < 1 := by
     rw [MonoidHom.comp_apply, RingHom.coe_toMonoidHom, norm_teichmuller_intervalRing]
     exact max_lt (Real.rpow_lt_one (apply_nonneg f _) hx₀ hr)
       (Real.rpow_lt_one (apply_nonneg f _) hx₀ hs)
-  have hn := isPowMul_norm_intervalRing hpow hπ hc hr hs
-  have hg := summable_geometric_of_lt_one hc.1.le hc.2
-  rw [summable_int_iff_summable_nat_and_neg]
-  constructor
-  · apply hg.of_norm_bounded
-    intro n
-    rw [zpow_natCast, Units.val_pow_eq_pow_val, IsUnit.unit_spec,
-      norm_algebraMap_self_pow_mul_intervalRing]
-    refine mul_le_of_le_one_right (pow_nonneg hc.1.le _) ?_
-    have h := hn.apply_le_max_one_apply_pow (hpos n).ne' (τ (x n))
-    have hroot : x n ^ (q ^ n) = x 0 := by simpa using (hrec n n).symm
-    rw [← map_pow, hroot, max_eq_left ht.le] at h
-    exact h
-  · refine summable_zpow_neg_mul_teichmuller_intervalRing hpow hπ hc hr hs x ?_ ht
-    intro n
-    simpa using hrec 0 n
+  have ha : (fun i ↦ τ (x i)) ∈ TauCeti.annularCoeff B 0 := by
+    refine TauCeti.mem_annularCoeff_of_pow_eq (d := 1)
+      (isPowMul_norm_intervalRing hpow hπ hc hr hs) hq ?_ ?_
+    · intro i
+      rw [← map_pow]
+      simpa using congrArg τ (hx (i - 1))
+    · intro j
+      rw [Subsingleton.elim j 0]
+      exact ht
+  have hscale (y : B) : ‖u • y‖ = Units.mk0 c hc.1.ne' • ‖y‖ := by
+    rw [Units.smul_def, Units.smul_def, smul_eq_mul, smul_eq_mul, IsUnit.unit_spec]
+    exact norm_algebraMap_self_mul_intervalRing hpow hπ hc hr hs y
+  apply NonarchimedeanAddGroup.summable_of_tendsto_cofinite_zero
+  rw [tendsto_zero_iff_norm_tendsto_zero]
+  refine (TauCeti.laurentConvergesAt_iff.mp
+    (TauCeti.mem_annularCoeff.mp ha c hc.1 hc.1 hc.2)).congr' (Eventually.of_forall ?_)
+  intro i
+  have h := TauCeti.apply_zpow_smul (f := fun y : B ↦ ‖y‖) (a := u)
+    (b := Units.mk0 c hc.1.ne') hscale i (τ (x i))
+  rw [Units.smul_def, Units.smul_def, smul_eq_mul, smul_eq_mul, Units.val_zpow_eq_zpow_val] at h
+  exact (mul_comm _ _).trans h.symm
 
 local notation "hr'" => (mul_pos (Nat.cast_pos.mpr Nat.card_pos) hr : 0 < (q : ℝ) * r)
 local notation "hs'" => (mul_pos (Nat.cast_pos.mpr Nat.card_pos) hs : 0 < (q : ℝ) * s)
@@ -128,23 +106,18 @@ local notation "τ'" => MonoidHom.comp (RingHom.toMonoidHom (algebraMap Wᵇ B')
 
 /-- The Frobenius on the rescaled interval sends the Teichmüller series to `π` times the
 series on the original interval. -/
-theorem intervalRingFrobenius_tsum_zpow_mul_teichmuller
+theorem _root_.IsPowMul.intervalRingFrobenius_tsum_zpow_mul_teichmuller
     (hx : ∀ i, x (i + 1) ^ q = x i) (hx₀ : f (x 0) < 1) :
     intervalRingFrobenius hpow hπ hc hr hs (∑' i : ℤ, ((u' ^ i : B'ˣ) : B') * τ' (x i)) =
       algebraMap O B π * ∑' i : ℤ, ((u ^ i : Bˣ) : B) * τ (x i) := by
   let g := intervalRingFrobenius hpow hπ hc hr hs
-  have hu : Units.map (g : B' →* B) u' = u := by
-    apply Units.ext
-    rw [Units.coe_map, AlgHom.coe_toMonoidHom, IsUnit.unit_spec, IsUnit.unit_spec]
-    exact g.commutes π
-  have h := summable_zpow_mul_teichmuller_intervalRing hpow hπ hc hr hs x hx hx₀
-  rw [(summable_zpow_mul_teichmuller_intervalRing hpow hπ hc hr' hs' x hx hx₀).map_tsum g
+  have h := hpow.summable_zpow_mul_teichmuller_intervalRing hπ hc hr hs x hx hx₀
+  rw [(hpow.summable_zpow_mul_teichmuller_intervalRing hπ hc hr' hs' x hx hx₀).map_tsum g
     continuous_intervalRingFrobenius, ← h.tsum_mul_left]
   refine (Equiv.addRight (1 : ℤ)).tsum_eq _ |>.symm.trans ?_
   refine tsum_congr fun i ↦ ?_
-  have hui (j : ℤ) : g ((u' ^ j : B'ˣ) : B') = ((u ^ j : Bˣ) : B) := by
-    rw [← AlgHom.coe_toMonoidHom g, ← Units.coe_map, map_zpow, hu]
-  rw [Equiv.coe_addRight, map_mul, hui]
+  rw [Equiv.coe_addRight, map_mul,
+    Units.map_val_zpow (g := g) («u» := u') (v := u) (g.commutes π)]
   simp only [MonoidHom.comp_apply, RingHom.coe_toMonoidHom]
   rw [intervalRingFrobenius_algebraMap, boundedFrobenius_boundedTeichmuller, hx]
   rw [zpow_add, zpow_one, Units.val_mul, IsUnit.unit_spec]
