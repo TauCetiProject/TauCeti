@@ -250,6 +250,14 @@ theorem symm_initialPart_apply (t : I) (p : I × M) :
   refine (Φ.symm_reparam_apply _ p).trans ?_
   simp
 
+/-- The inverse total diffeomorphism of the initial part up to the time `t` sends `(s, x)` to
+`(s, φ_{t s}⁻¹ x)`. This is the simp normal form of `symm_initialPart_apply`. -/
+@[simp]
+theorem initialPart_toDiffeomorph_symm_apply (t : I) (p : I × M) :
+    (Φ.initialPart t).toDiffeomorph.symm p = (p.1, (Φ.toDiffeomorph.symm (t * p.1, p.2)).2) :=
+  Prod.ext ((Φ.initialPart t).fst_symm_apply p)
+    (by rw [← symm_apply, ← symm_apply, symm_initialPart_apply])
+
 /-- The time slices of the initial part up to the time `t` are `φ_{t s}`. -/
 @[simp]
 theorem timeSlice_initialPart (t s : I) : (Φ.initialPart t).timeSlice s = Φ.timeSlice (t * s) :=
