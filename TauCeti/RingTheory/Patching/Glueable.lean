@@ -7,7 +7,9 @@ module
 
 public import TauCeti.RingTheory.Patching.Data
 public import TauCeti.RingTheory.Patching.GlueingPair
+public import Mathlib.CategoryTheory.ObjectProperty.EpiMono
 public import Mathlib.CategoryTheory.ObjectProperty.Retract
+import Mathlib.Algebra.Category.ModuleCat.EpiMono
 import Mathlib.RingTheory.Localization.BaseChange
 
 /-!
@@ -35,7 +37,8 @@ Exactness in the middle also makes `M[f^∞] → (R' ⊗[R] M)[f^∞]` surjectiv
 Flat modules are glueable (Stacks, Tag 0BNX), and so is every module without `f`-power
 torsion, for instance every module on which `f` acts injectively or every module over `R` when
 `f` is a unit. A submodule of a glueable module is glueable, so glueable modules form a full
-subcategory of `ModuleCat R` that is closed under retracts and isomorphisms.
+subcategory of `ModuleCat R` that is closed under subobjects, and hence under retracts and
+isomorphisms.
 
 ## Main definitions
 
@@ -129,12 +132,15 @@ glueable for `(R → R', f)`. -/
 theorem glueableModules_iff {M : ModuleCat.{v} R} : glueableModules R' f M ↔ IsGlueable R' f M :=
   (Iff.rfl)
 
-/-- A retract of a glueable module is glueable. In particular the glueable modules are closed
+/-- A subobject of a glueable module is glueable. In particular the glueable modules are closed
 under isomorphisms. -/
+instance : (glueableModules R' f : ObjectProperty (ModuleCat.{v} R)).IsClosedUnderSubobjects where
+  prop_of_mono g _ hN := glueableModules_iff.mpr <|
+    (glueableModules_iff.mp hN).of_injective ((ModuleCat.mono_iff_injective g).mp ‹_›)
+
+/-- A retract of a glueable module is glueable, since it is a subobject. -/
 instance : (glueableModules R' f : ObjectProperty (ModuleCat.{v} R)).IsStableUnderRetracts where
-  of_retract r hN := glueableModules_iff.mpr <| (glueableModules_iff.mp hN).of_injective
-    (g := r.i.hom) (Function.LeftInverse.injective (g := r.r.hom) fun x ↦ by
-      rw [← ModuleCat.comp_apply, r.retract, ModuleCat.id_apply])
+  of_retract r hN := (glueableModules R' f).prop_of_mono r.i hN
 
 end Category
 
