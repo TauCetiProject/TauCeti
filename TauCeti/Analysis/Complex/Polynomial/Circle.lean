@@ -9,13 +9,14 @@ public import Mathlib.Analysis.Complex.Polynomial.Basic
 public import Mathlib.Analysis.Complex.Circle
 public import TauCeti.Analysis.Complex.Polynomial.ConjugateReflection
 -- Proof-only: derivatives of polynomials and of conjugates, sums over `Icc (-n) n`, split
--- polynomials and the circle (`z * conj z = 1`, its infinitude and `Circle.exp` with its
--- derivative).
+-- polynomials, the circle (`z * conj z = 1`, its infinitude and `Circle.exp` with its
+-- derivative) and the cosine polynomial `p (cos θ)`.
 import Mathlib.Analysis.Calculus.Deriv.Polynomial
 import Mathlib.Analysis.Calculus.Deriv.Star
 import TauCeti.Algebra.BigOperators.Intervals
 import TauCeti.Algebra.Polynomial.Splits
 import TauCeti.Analysis.Complex.Circle.Basic
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.TrigPoly
 
 /-!
 # Complex polynomials on the unit circle
@@ -252,35 +253,29 @@ polynomial `∑_{|k| ≤ n} a k z ^ k` with real coefficients. -/
 theorem exists_sum_mul_zpow_eq_eval_re {n : ℕ} {S : ℝ[X]} (hS : S.natDegree ≤ n) :
     ∃ a : ℤ → ℝ, ∀ z : Circle,
       ∑ k ∈ Finset.Icc (-(n : ℤ)) n, (a k : ℂ) * (z : ℂ) ^ k = ((S.eval (z : ℂ).re : ℝ) : ℂ) := by
-  -- on the circle `z ^ n * S (Re z)` is a polynomial `A` in `z`, as `2 * z * Re z = z ^ 2 + 1`
-  let A : ℝ[X] := ∑ k ∈ Finset.range (n + 1),
-    C (S.coeff k) * ((C (1 / 2) * (X ^ 2 + 1)) ^ k * X ^ (n - k))
-  have hA : A.natDegree < 2 * n + 1 := by
-    refine Nat.lt_succ_of_le (natDegree_sum_le_of_forall_le _ _ fun k hk ↦ ?_)
-    have hk := Finset.mem_range.1 hk
-    calc _ ≤ k * 2 + (n - k) := by compute_degree
-      _ ≤ 2 * n := by omega
-  have hAz (z : Circle) : aeval (z : ℂ) A = (z : ℂ) ^ n * ((S.eval (z : ℂ).re : ℝ) : ℂ) := by
-    have hz : (1 / 2 : ℂ) * ((z : ℂ) ^ 2 + 1) = z * (z : ℂ).re := by
-      linear_combination (z : ℂ) / 2 * Circle.coe_add_inv_coe z -
-        (1 / 2 : ℂ) * mul_inv_cancel₀ (Circle.coe_ne_zero z)
-    rw [eval_eq_sum_range' (Nat.lt_succ_of_le hS), Complex.ofReal_sum, Finset.mul_sum, map_sum]
-    refine Finset.sum_congr rfl fun k hk ↦ ?_
-    have hk : n = k + (n - k) := by have := Finset.mem_range.1 hk; omega
-    simp only [map_mul, map_pow, map_add, aeval_C, aeval_X, map_one, Complex.coe_algebraMap,
-      Complex.ofReal_mul, Complex.ofReal_pow]
-    rw [show ((1 / 2 : ℝ) : ℂ) = 1 / 2 by push_cast; rfl, hz]
-    conv_rhs => rw [hk, pow_add]
+  -- `S (cos θ)` is the cosine polynomial with the Chebyshev coefficients `c k` of `S`; each
+  -- `cos (k θ)` with `k ≠ 0` is shared equally between the frequencies `k` and `-k`
+  let c := TauCeti.chebyshevCoeff fun x ↦ S.eval x
+  refine ⟨fun k ↦ if k = 0 then c 0 else c k.natAbs / 2, fun z ↦ ?_⟩
+  obtain ⟨θ, rfl⟩ := Circle.exp_surjective z
+  have hre (t : ℝ) : (Circle.exp t : ℂ).re = Real.cos t := by
+    rw [Circle.coe_exp, Complex.exp_ofReal_mul_I_re]
+  have hcos (k : ℕ) : (Circle.exp θ : ℂ) ^ k + ((Circle.exp θ : ℂ) ^ k)⁻¹ =
+      2 * (Real.cos (k * θ) : ℂ) := by
+    rw [← Circle.coe_pow, ← Circle.exp_natCast_mul, Circle.coe_add_inv_coe, hre]
+  -- fold the sum over `[-n, n]` at `0`, and compare the terms at `k + 1` and at `0`
+  rw [hre, eval_cos_eq_cosinePolynomial hS, TauCeti.cosinePolynomial_def, ← add_left_inj,
+    Finset.sum_Icc_eq_add_sum_range, ← Finset.sum_add_distrib, Finset.sum_range_succ',
+    Finset.sum_range_succ', Complex.ofReal_add, Complex.ofReal_sum, add_assoc]
+  congr 1
+  · refine Finset.sum_congr rfl fun k _ ↦ ?_
+    have hk : ((k + 1 : ℕ) : ℤ) ≠ 0 := by omega
+    simp only [neg_eq_zero, hk, ite_false, Int.natAbs_neg, Int.natAbs_natCast, zpow_neg,
+      zpow_natCast]
+    rw [← mul_add, hcos]
+    push_cast
     ring
-  refine ⟨fun j ↦ A.coeff (j + n).toNat, fun z ↦ ?_⟩
-  have hz0 := Circle.coe_ne_zero z
-  refine mul_left_cancel₀ (pow_ne_zero n hz0) ?_
-  rw [← hAz, aeval_eq_sum_range' hA, Finset.sum_Icc_neg_natCast_eq_sum_range, Finset.mul_sum]
-  refine Finset.sum_congr rfl fun k _ ↦ ?_
-  beta_reduce
-  rw [zpow_sub₀ hz0, zpow_natCast, zpow_natCast, sub_add_cancel, Int.toNat_natCast,
-    Complex.real_smul]
-  field_simp
+  · simp [c]
 
 end Polynomial
 
