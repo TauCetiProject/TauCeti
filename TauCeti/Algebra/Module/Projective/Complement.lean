@@ -22,11 +22,11 @@ isomorphic to the complement. Conversely, the kernel of a surjection onto a proj
 complement, the image of a section. Hence a linear map into a projective module with projective
 cokernel has complemented range and kernel, and every linear form on a submodule with projective
 quotient extends to the ambient module; for linear maps with any target see
-`LinearMap.lcomp_surjective_of_exact_of_projective`. So a linear map into an `R`-algebra containing
-`R` that is `R`-valued on such a submodule agrees there with a linear form. In the other direction,
-a linear map out of a finitely generated projective module along which every linear form extends
-has a left inverse, found by writing the module as a retract of `Rⁿ` and extending the `n`
-coordinate forms.
+`LinearMap.lcomp_surjective_of_exact_of_projective`. So a linear map that takes values in the range
+of an injective linear map `j` on such a submodule agrees there with `j` composed with a linear map
+on the ambient module. In the other direction, a linear map out of a finitely generated projective
+module along which every linear form extends has a left inverse, found by writing the module as a
+retract of `Rⁿ` and extending the `n` coordinate forms.
 
 ## Main results
 
@@ -45,9 +45,8 @@ coordinate forms.
   projective cokernel has complemented range and kernel.
 * `Submodule.dualRestrict_surjective_of_projective_quotient`: linear forms extend from a submodule
   with projective quotient.
-* `Submodule.exists_forall_algebraMap_apply_eq_of_projective_quotient`: a linear map into an
-  `R`-algebra that is `R`-valued on a submodule with projective quotient agrees there with a linear
-  form.
+* `Submodule.exists_forall_apply_eq_of_projective_quotient`: a linear map that takes values in the
+  range of an injection `j` on a submodule with projective quotient agrees there with `j ∘ f`.
 * `LinearMap.exists_leftInverse_of_surjective_comp`: a linear map out of a finitely generated
   projective module along which every linear form extends has a left inverse.
 -/
@@ -121,21 +120,22 @@ theorem Submodule.dualRestrict_surjective_of_projective_quotient {R M : Type*} [
     Function.Surjective W.dualRestrict :=
   Submodule.dualRestrict_surjective_of_isComplemented W.isComplemented_of_projective_quotient
 
-/-- **Linear forms that are integral on a submodule with projective quotient.** Let `W` be a
-submodule of `M` with projective quotient and `A` an `R`-algebra containing `R`. A linear map
-`g : M → A` that takes values in `R` on `W` agrees on `W` with a linear form on `M`. -/
-theorem Submodule.exists_forall_algebraMap_apply_eq_of_projective_quotient {R A M : Type*}
-    [CommRing R] [Semiring A] [Algebra R A] [AddCommGroup M] [Module R M] {W : Submodule R M}
-    [Module.Projective R (M ⧸ W)] (hA : Function.Injective (algebraMap R A)) {g : M →ₗ[R] A}
-    (hg : ∀ w ∈ W, g w ∈ Set.range (algebraMap R A)) :
-    ∃ f : Module.Dual R M, ∀ w ∈ W, algebraMap R A (f w) = g w := by
-  -- Restrict `g` to an `R`-valued form on `W` and extend it to `M`.
-  have hgW (w : W) : g (W.subtype w) ∈ LinearMap.range (Algebra.linearMap R A) := hg w w.property
-  obtain ⟨f, hf⟩ := dualRestrict_surjective_of_projective_quotient (W := W)
-    (LinearMap.restrictScalarsRange W.subtype (Algebra.linearMap R A) hA g hgW)
+/-- **Lifting maps along an injection from a submodule with projective quotient.** Let `W` be a
+submodule of `M` with projective quotient and `j : P → N` an injective linear map. A linear map
+`g : M → N` that takes values in the range of `j` on `W` agrees on `W` with `j ∘ f` for a linear
+map `f : M → P`. -/
+theorem Submodule.exists_forall_apply_eq_of_projective_quotient {R M N P : Type*} [Ring R]
+    [AddCommGroup M] [Module R M] [AddCommMonoid N] [Module R N] [AddCommMonoid P] [Module R P]
+    {W : Submodule R M} [Module.Projective R (M ⧸ W)] {j : P →ₗ[R] N}
+    (hj : Function.Injective j) {g : M →ₗ[R] N} (hg : ∀ w ∈ W, g w ∈ LinearMap.range j) :
+    ∃ f : M →ₗ[R] P, ∀ w ∈ W, j (f w) = g w := by
+  -- Lift `g` on `W` through `j` and extend the lift from the complemented submodule `W` to `M`.
+  have hgW (w : W) : (g ∘ₗ W.subtype) w ∈ LinearMap.range j := hg w w.property
+  obtain ⟨f, hf⟩ := LinearMap.surjective_comp_subtype_of_isComplemented
+    W.isComplemented_of_projective_quotient ((g ∘ₗ W.subtype).codLift j hj hgW)
   refine ⟨f, fun w hw ↦ ?_⟩
-  have h := LinearMap.restrictScalarsRange_apply W.subtype (Algebra.linearMap R A) hA g hgW ⟨w, hw⟩
-  rwa [← hf, dualRestrict_apply] at h
+  have h := LinearMap.congr_fun (LinearMap.comp_codLift (g ∘ₗ W.subtype) j hj hgW) ⟨w, hw⟩
+  rwa [← hf] at h
 
 /-- **A linear map along which every linear form extends has a left inverse**, when its source is
 finitely generated projective. -/

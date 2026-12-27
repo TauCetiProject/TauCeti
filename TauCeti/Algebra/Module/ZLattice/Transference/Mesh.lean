@@ -9,8 +9,8 @@ public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.NumberTheory.NumberField.Basic
 import Mathlib.LinearAlgebra.Matrix.Dual
 import TauCeti.Algebra.Module.Projective.Complement
+import TauCeti.Algebra.Module.ZLattice.RationalSubspace
 import TauCeti.Algebra.Module.ZLattice.Transference.Euclidean
-import TauCeti.LinearAlgebra.Quotient.Basic
 import TauCeti.NumberTheory.NumberField.RingOfIntegers.BoundedConjugates
 
 /-!
@@ -66,16 +66,6 @@ variable {I : Type*} [Fintype I]
 
 namespace ZLattice
 
-/-- The integer points of a complex subspace `V` of `ℂ^I`, as a subgroup of `ℤ^I`. Their
-quotient is torsion-free (`Submodule.isTorsionFree_quotient_comap_restrictScalars`). -/
-private abbrev intPoints (V : Submodule ℂ (I → ℂ)) : Submodule ℤ (I → ℤ) :=
-  (V.restrictScalars ℤ).comap (LinearMap.compLeft (Algebra.linearMap ℤ ℂ) I)
-
-omit [Fintype I] in
-private theorem mem_intPoints {V : Submodule ℂ (I → ℂ)} {c : I → ℤ} :
-    c ∈ intPoints V ↔ (fun i ↦ (c i : ℂ)) ∈ V := by
-  simp [intPoints, LinearMap.compLeft, Function.comp_def]
-
 /-- The vectors `z / D + Q d` of the mesh, as a `ℤ`-linear map of the pair `(z, d)`. -/
 private noncomputable def meshMap (D Q : ℕ) : (I → ℤ) × (I → ℤ) →ₗ[ℤ] EuclideanSpace ℝ I :=
   (WithLp.linearEquiv 2 ℤ (I → ℝ)).symm.toLinearMap ∘ₗ
@@ -98,7 +88,7 @@ private theorem exists_forall_abs_le_forall_lt_abs_sub {S T : Submodule ℂ (I �
     ∃ y : I → ℝ, (∀ i, |y i| ≤ H) ∧ (∀ k : ℤ, 1 / 8 < |∑ i, y i * Y i - k|) ∧
       ∀ z d : I → ℤ, (fun i ↦ (z i : ℂ)) ∈ S → (fun i ↦ (d i : ℂ)) ∈ T →
         ∃ m : ℤ, ∑ i, y i * (z i / D + Q * d i) = m := by
-  set Γ := ((intPoints S).prod (intPoints T)).map (meshMap (I := I) D Q)
+  set Γ := (S.intPoints.prod T.intPoints).map (meshMap (I := I) D Q)
   -- Transference in sup norms, applied to the mesh `Γ`, gives the dual vector `y`.
   obtain ⟨y, hyΓ, hyH, hyY⟩ : ∃ y ∈ dual Γ, (∀ i, |y i| ≤ H) ∧
       ∀ k : ℤ, 1 / 8 < |⟪y, WithLp.toLp 2 Y⟫ - k| := by
@@ -109,7 +99,7 @@ private theorem exists_forall_abs_le_forall_lt_abs_sub {S T : Submodule ℂ (I �
     refine (hvY i).not_gt ?_
     rwa [meshMap_apply, sub_add_eq_sub_sub]
   refine ⟨y, hyH, fun k ↦ by simpa [PiLp.inner_apply, mul_comm] using hyY k, fun z d hz hd ↦ ?_⟩
-  have hzd : (z, d) ∈ (intPoints S).prod (intPoints T) := ⟨mem_intPoints.2 hz, mem_intPoints.2 hd⟩
+  have hzd : (z, d) ∈ S.intPoints.prod T.intPoints := ⟨mem_intPoints.2 hz, mem_intPoints.2 hd⟩
   obtain ⟨m, hm⟩ := mem_dual.1 hyΓ _ (Submodule.mem_map_of_mem hzd)
   refine ⟨m, Eq.trans ?_ hm⟩
   simp [PiLp.inner_apply, meshMap_apply, mul_comm]
@@ -124,8 +114,8 @@ private theorem exists_int_forall_sum_mul_eq {T : Submodule ℂ (I → ℂ)} {g 
   classical
   -- The form `d ↦ g ⬝ d` on `ℤ^I` is integral on the integer points of `T`, whose quotient is
   -- torsion-free, hence free and projective; so it agrees there with an integral form.
-  obtain ⟨ψ, hψ⟩ := Submodule.exists_forall_algebraMap_apply_eq_of_projective_quotient
-    (W := intPoints T) (FaithfulSMul.algebraMap_injective ℤ ℝ)
+  obtain ⟨ψ, hψ⟩ := Submodule.exists_forall_apply_eq_of_projective_quotient
+    (W := T.intPoints) (j := Algebra.linearMap ℤ ℝ) (FaithfulSMul.algebraMap_injective ℤ ℝ)
     (g := (dotProductEquiv ℝ I g).restrictScalars ℤ ∘ₗ LinearMap.compLeft (Algebra.linearMap ℤ ℝ) I)
     fun d hd ↦ by
       obtain ⟨m, hm⟩ := hg d (mem_intPoints.1 hd)

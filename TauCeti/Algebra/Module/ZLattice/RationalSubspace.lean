@@ -15,6 +15,7 @@ import Mathlib.LinearAlgebra.FreeModule.PID
 import Mathlib.LinearAlgebra.LinearIndependent.BaseChange
 import Mathlib.RingTheory.Localization.Integer
 import TauCeti.LinearAlgebra.Matrix.MulVec.Basic
+import TauCeti.LinearAlgebra.Quotient.Basic
 
 /-!
 # The lattice of integral points of a rational subspace
@@ -22,11 +23,13 @@ import TauCeti.LinearAlgebra.Matrix.MulVec.Basic
 For a subspace `V` of `ℚ^ι`, the integral points `V ∩ ℤ^ι` form a full lattice in the real span
 of `V` inside the Euclidean space `ℝ^ι`. The lattice is the whole intersection `V ∩ ℤ^ι`, which
 is saturated in `ℤ^ι`, and a `ℤ`-basis of it is a `ℚ`-basis of `V` and an `ℝ`-basis of the real
-span.
+span. The integral points are defined for a submodule of `K^ι` over any ring `K`, and they are
+saturated, with torsion-free quotient, over any division ring of characteristic zero.
 
 ## Main definitions
 
-* `Submodule.intPoints V`: the integral points `V ∩ ℤ^ι`, as a `ℤ`-submodule of `ℤ^ι`.
+* `Submodule.intPoints V`: the integral points `V ∩ ℤ^ι` of a submodule `V` of `K^ι`, as a
+  `ℤ`-submodule of `ℤ^ι`.
 * `Submodule.realSpan V`: the real span of `V` in the Euclidean space `ℝ^ι`.
 * `Submodule.intLattice V`: the points of `V.realSpan` with integral coordinates, as a
   `ℤ`-submodule of `V.realSpan`.
@@ -38,7 +41,9 @@ span.
 * `Matrix.intPoints_ker_mulVecLin`: the integral points of a rational matrix kernel are its
   integral kernel.
 * `Submodule.toLp_mem_realSpan_iff`: the rational points of `V.realSpan` are the points of `V`.
-* `Submodule.mem_intPoints_of_smul_mem`: the integral points of `V` are saturated in `ℤ^ι`.
+* `Submodule.mem_intPoints_of_smul_mem`: the integral points of `V` are saturated in `ℤ^ι`, and
+  the instance `Submodule.isTorsionFree_quotient_intPoints` says that `ℤ^ι` modulo them is
+  torsion-free.
 * `Submodule.gcd_eq_one_of_mem_intPoints`: a primitive integral point of `V` has coprime
   coordinates.
 * `Submodule.gcd_intPointsEquivIntLattice_symm_eq_one`: a primitive vector of `V.intLattice`
@@ -74,27 +79,33 @@ open Module Set
 
 namespace Submodule
 
-variable {ι : Type*}
+variable {ι K : Type*}
 
-/-- The integral points of a subspace `V` of `ℚ^ι`: the tuples `z : ι → ℤ` whose image in `ℚ^ι`
+/-- The integral points of a submodule `V` of `K^ι`: the tuples `z : ι → ℤ` whose image in `K^ι`
 lies in `V`. -/
-def intPoints (V : Submodule ℚ (ι → ℚ)) : Submodule ℤ (ι → ℤ) :=
-  (V.restrictScalars ℤ).comap ((Algebra.linearMap ℤ ℚ).compLeft ι)
+def intPoints [Ring K] (V : Submodule K (ι → K)) : Submodule ℤ (ι → ℤ) :=
+  (V.restrictScalars ℤ).comap ((Algebra.linearMap ℤ K).compLeft ι)
 
-/-- An integral tuple is an integral point of `V` when its image in `ℚ^ι` lies in `V`. -/
+/-- An integral tuple is an integral point of `V` when its image in `K^ι` lies in `V`. -/
 @[simp]
-theorem mem_intPoints {V : Submodule ℚ (ι → ℚ)} {z : ι → ℤ} :
-    z ∈ V.intPoints ↔ (fun i ↦ (z i : ℚ)) ∈ V :=
+theorem mem_intPoints [Ring K] {V : Submodule K (ι → K)} {z : ι → ℤ} :
+    z ∈ V.intPoints ↔ (fun i ↦ (z i : K)) ∈ V :=
   Iff.rfl
 
 /-- The integral points of `V` form a saturated submodule of `ℤ^ι`: if a nonzero multiple of `z`
 is an integral point of `V`, so is `z`. -/
-theorem mem_intPoints_of_smul_mem {V : Submodule ℚ (ι → ℚ)} {c : ℤ} {z : ι → ℤ} (hc : c ≠ 0)
-    (h : c • z ∈ V.intPoints) : z ∈ V.intPoints := by
+theorem mem_intPoints_of_smul_mem [DivisionRing K] [CharZero K] {V : Submodule K (ι → K)} {c : ℤ}
+    {z : ι → ℤ} (hc : c ≠ 0) (h : c • z ∈ V.intPoints) : z ∈ V.intPoints := by
   rw [mem_intPoints] at h ⊢
-  convert V.smul_mem (c : ℚ)⁻¹ h using 1
+  convert V.smul_mem (c : K)⁻¹ h using 1
   ext i
   simp [hc]
+
+/-- The quotient of `ℤ^ι` by the integral points of a subspace of `K^ι` is torsion-free, since
+these points are saturated. -/
+instance isTorsionFree_quotient_intPoints [DivisionRing K] [CharZero K] (V : Submodule K (ι → K)) :
+    IsTorsionFree ℤ ((ι → ℤ) ⧸ V.intPoints) :=
+  isTorsionFree_quotient_iff.mpr fun _ _ hc h ↦ mem_intPoints_of_smul_mem hc.ne_zero h
 
 /-- **A primitive integral point has coprime coordinates.** If an integral point `z` of `V` is not
 a proper integral multiple of another integral point of `V`, the gcd of its coordinates is `1`:
