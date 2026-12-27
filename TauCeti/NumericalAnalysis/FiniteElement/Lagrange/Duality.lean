@@ -73,7 +73,7 @@ theorem exists_aubinNitsche {d : ℕ} [NeZero d] {Ω : Opens (EuclideanSpace ℝ
     let M := T n
     have hΩ : M.domainOpens = Ω := hT n
     subst Ω
-    obtain ⟨I, hmem, _, hzero, herr⟩ := hSZ M (fun i ↦ by
+    obtain ⟨I, hmem, -, hzero, herr, -⟩ := hSZ M (fun i ↦ by
       rw [Affine.Simplex.cellDiam_def, Affine.Simplex.cellInball_def]
       exact isShapeRegular_iff.mp hσ n i) (hstars n)
     have h := huh.norm_value_sub_le_of_hasAdjointH2Regularity hLam hAm
