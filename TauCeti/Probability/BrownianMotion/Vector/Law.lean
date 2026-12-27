@@ -8,16 +8,21 @@ module
 public import TauCeti.Probability.BrownianMotion.Vector.InnerProduct
 
 import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Basic
+import TauCeti.Probability.Distributions.Gaussian.NullSets
 import TauCeti.Probability.RandomField.GaussianField.Basic
 
 /-!
-# Uniqueness in law of vector Brownian motion
+# The law of vector Brownian motion
 
 A pre-Brownian motion in a finite-dimensional real inner-product space is a centered Gaussian
 process whose covariance is prescribed, so its law is determined
 (`TauCeti.Probability.IsPreBrownian.map_eq_map`). The statement is about the path observed at an
 arbitrary family of times: the whole path, a finite set of times, or a sequence of times. The
 measurability of the random path is automatic for countably many times.
+
+At a positive time the law of the position is absolutely continuous with respect to Lebesgue
+measure, for every starting point
+(`TauCeti.Probability.IsPreBrownian.map_const_add_absolutelyContinuous_volume`).
 
 ## References
 
@@ -47,5 +52,16 @@ theorem IsPreBrownian.map_eq_map (hW : IsPreBrownian W P) (hW' : IsPreBrownian W
     (hW'.isGaussianProcess.comp_right u)
     (fun _ _ ↦ (hW.integral_inner _ _).trans (hW'.integral_inner _ _).symm)
     fun _ _ _ _ ↦ (hW.covariance_inner _ _ _ _).trans (hW'.covariance_inner _ _ _ _).symm
+
+/-- The law of `x + W t` at a time `t > 0` is absolutely continuous with respect to Lebesgue
+measure, for every starting point `x`. -/
+theorem IsPreBrownian.map_const_add_absolutelyContinuous_volume (hW : IsPreBrownian W P) {t : ℝ≥0}
+    (ht : 0 < t) (x : E) : P.map (fun ω ↦ x + W t ω) ≪ volume := by
+  have h := (quasiMeasurePreserving_add_smul_stdGaussian x
+    (Real.sqrt_ne_zero'.2 (NNReal.coe_pos.2 ht))).absolutelyContinuous.trans
+      stdGaussian_absolutelyContinuous_volume
+  rwa [← Function.comp_def (x + ·) (√(t : ℝ) • ·), ← Measure.map_map (by fun_prop) (by fun_prop),
+    ← (hW.hasLaw_eval t).map_eq, AEMeasurable.map_map_of_aemeasurable (by fun_prop)
+      (hW.aemeasurable t)] at h
 
 end TauCeti.Probability
