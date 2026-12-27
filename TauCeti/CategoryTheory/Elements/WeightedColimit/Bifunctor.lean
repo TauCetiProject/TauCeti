@@ -12,7 +12,7 @@ public import Mathlib.CategoryTheory.Limits.Shapes.End
 public import Mathlib.CategoryTheory.Limits.Shapes.Products
 public import TauCeti.CategoryTheory.Elements.WeightedColimit.BaseChange
 public import TauCeti.CategoryTheory.Elements.WeightedColimit.Basic
-import Mathlib.CategoryTheory.Limits.Final
+public import Mathlib.CategoryTheory.Limits.Final
 
 /-!
 # Weighted colimits as a bifunctor
@@ -31,6 +31,7 @@ sending `W : Bᵒᵖ ⥤ Type w` and `X` to the weighted colimit `W ∗_B X`.
 
 ## Main definitions
 
+* `TauCeti.weightedColimObj`: the colimit functor for a single weight.
 * `TauCeti.weightedColim`: the weighted colimit bifunctor. Its value on maps
   is `CategoryTheory.Functor.Elements.mapWeightedColimit` along the identity functor.
 * `TauCeti.weightedColimFlipObjIso`: for a fixed presheaf it is
@@ -71,24 +72,31 @@ variable {C : Type*} [Category* C] {A : Type*} [Category* A]
 
 section Bifunctor
 
+/-- Colimits for a fixed weight, functorial in the presheaf. Only the colimits for this
+weight are required. -/
+@[expose, implicit_reducible, simps]
+def weightedColimObj (W : C ⥤ Type w) [∀ P : Cᵒᵖ ⥤ A, HasColimit ((π W).op ⋙ P)] :
+    (Cᵒᵖ ⥤ A) ⥤ A where
+  obj P := colimit ((π W).op ⋙ P)
+  map {P Q} φ := mapWeightedColimit (P := P) (Q := Q) (𝟭 C) (𝟙 W) φ
+  map_id _ := mapWeightedColimit_id
+  map_comp φ ψ := by
+    simpa only [Category.id_comp] using
+      (mapWeightedColimit_id_comp_mapWeightedColimit_id (𝟙 W) (𝟙 W) φ ψ).symm
+
 variable [∀ (W : C ⥤ Type w) (P : Cᵒᵖ ⥤ A), HasColimit ((π W).op ⋙ P)]
 
 variable (C A) in
 /-- The weighted colimit bifunctor. Its value at a weight `W` and a presheaf `P` is the colimit of
 `P` over the opposite of the category of elements of `W`, and it acts on maps of weights and of
 presheaves by `mapWeightedColimit` along the identity functor. -/
-@[expose, implicit_reducible, simps]
+@[expose, implicit_reducible, simps obj map_app]
 def weightedColim : (C ⥤ Type w) ⥤ (Cᵒᵖ ⥤ A) ⥤ A where
-  obj W :=
-    { obj P := colimit ((π W).op ⋙ P)
-      map {P Q} φ := mapWeightedColimit (P := P) (Q := Q) (𝟭 C) (𝟙 W) φ
-      map_id _ := mapWeightedColimit_id
-      map_comp φ ψ := by
-        simpa only [Category.id_comp] using
-          (mapWeightedColimit_id_comp_mapWeightedColimit_id (𝟙 W) (𝟙 W) φ ψ).symm }
+  obj W := weightedColimObj (A := A) W
   map {W V} α :=
     { app P := mapWeightedColimit (W := W) (V := V) (𝟭 C) α (𝟙 P)
       naturality P Q φ := by
+        simp only [weightedColimObj_map]
         simpa only [Category.id_comp, Category.comp_id] using
           (mapWeightedColimit_id_comp_mapWeightedColimit_id (𝟙 W) α φ (𝟙 Q)).trans
             (by simpa only [Category.id_comp, Category.comp_id] using
@@ -203,14 +211,14 @@ end Coyoneda
 
 section Const
 
-variable [∀ (W : C ⥤ Type w) (P : Cᵒᵖ ⥤ A), HasColimit ((π W).op ⋙ P)]
+
 variable [HasColimitsOfShape Cᵒᵖ A]
 
 variable (C A) in
 /-- The colimit weighted by the constant weight at a point is the colimit, naturally in the
 presheaf. -/
 def weightedColimObjConstIso :
-    (weightedColim C A).obj ((Functor.const C).obj PUnit.{w + 1}) ≅ colim :=
+    weightedColimObj (A := A) ((Functor.const C).obj PUnit.{w + 1}) ≅ colim :=
   NatIso.ofComponents
     (fun P ↦ Final.colimitIso (π ((Functor.const C).obj PUnit.{w + 1})).op P) fun {P Q} φ ↦ by
       apply colimit.hom_ext
@@ -240,13 +248,14 @@ end Const
 
 section Preservation
 
-variable [∀ (W : C ⥤ Type w) (P : Cᵒᵖ ⥤ A), HasColimit ((π W).op ⋙ P)]
-variable {J : Type*} [Category* J] {X : J ⥤ Cᵒᵖ ⥤ A} (W : C ⥤ Type w) (t : Cocone X)
+
+variable {J : Type*} [Category* J] {X : J ⥤ Cᵒᵖ ⥤ A} (W : C ⥤ Type w)
+  [∀ P : Cᵒᵖ ⥤ A, HasColimit ((π W).op ⋙ P)] (t : Cocone X)
 variable (ht : ∀ c : Cᵒᵖ, IsColimit (((evaluation Cᵒᵖ A).obj c).mapCocone t))
 
 /-- The cocone on the values at `c` induced by an element of the weight at `c` and a cocone on
 weighted colimits. -/
-private def evaluationCocone (s : Cocone (X ⋙ (weightedColim C A).obj W)) (c : C) (x : W.obj c) :
+private def evaluationCocone (s : Cocone (X ⋙ weightedColimObj (A := A) W)) (c : C) (x : W.obj c) :
     Cocone (X ⋙ (evaluation Cᵒᵖ A).obj (op c)) where
   pt := s.pt
   ι.app j := colimit.ι ((π W).op ⋙ X.obj j) (op (W.elementsMk c x)) ≫ s.ι.app j
@@ -257,7 +266,7 @@ private def evaluationCocone (s : Cocone (X ⋙ (weightedColim C A).obj W)) (c :
       (s.ι.app j)).symm.trans ?_
     exact (congrArg (_ ≫ ·) (s.w f)).trans (Category.comp_id _).symm
 
-private theorem map_comp_desc_evaluationCocone (s : Cocone (X ⋙ (weightedColim C A).obj W))
+private theorem map_comp_desc_evaluationCocone (s : Cocone (X ⋙ weightedColimObj (A := A) W))
     {c d : C} (g : c ⟶ d) (x : W.obj c) :
     t.pt.map g.op ≫ (ht (op c)).desc (evaluationCocone W s c x) =
       (ht (op d)).desc (evaluationCocone W s d (W.map g x)) := by
@@ -272,14 +281,14 @@ private theorem map_comp_desc_evaluationCocone (s : Cocone (X ⋙ (weightedColim
 /-- The colimit weighted by a fixed weight sends pointwise colimits of presheaves to colimits. The
 analogous statement in the weight is `isColimitMapCoconeColimitWithWeight`. -/
 def isColimitMapCoconeWeightedColimObj :
-    IsColimit (((weightedColim C A).obj W).mapCocone t) where
+    IsColimit ((weightedColimObj (A := A) W).mapCocone t) where
   desc s := weightedColimitDesc (fun c x ↦ (ht (op c)).desc (evaluationCocone W s c x))
     fun _ _ g x ↦ map_comp_desc_evaluationCocone W t ht s g x
   fac s j := by
     apply colimit.hom_ext
     intro a
     -- The mapped cocone leg acts by the identity on the weight, fixing the element a.
-    simp only [Functor.mapCocone_ι_app, weightedColim_obj_map]
+    simp only [Functor.mapCocone_ι_app, weightedColimObj_map]
     refine (ι_mapWeightedColimit_id_assoc (𝟙 W) (t.ι.app j) a _).trans ?_
     refine (congrArg (_ ≫ ·) (ι_weightedColimitDesc _ _ _)).trans ?_
     exact (ht (op a.unop.obj)).fac (evaluationCocone W s _ _) j
@@ -290,17 +299,23 @@ def isColimitMapCoconeWeightedColimObj :
     refine (ht (op a.unop.obj)).uniq (evaluationCocone W s _ _) _ fun j ↦ ?_
     -- Evaluating the j-th cocone leg gives (t.ι.app j).app (op a.unop.obj).
     -- The identity transformation on W preserves a.unop.val.
-    simp only [Functor.mapCocone_ι_app, weightedColim_obj_map] at hm
+    simp only [Functor.mapCocone_ι_app, weightedColimObj_map] at hm
     refine (ι_mapWeightedColimit_id_assoc (𝟙 W) (t.ι.app j) a m).symm.trans ?_
     exact congrArg (colimit.ι ((π W).op ⋙ X.obj j) a ≫ ·) (hm j)
 
 /-- Weighted colimits are cocontinuous in the presheaf. -/
-instance [HasColimitsOfShape J A] : PreservesColimitsOfShape J ((weightedColim C A).obj W) where
+instance [HasColimitsOfShape J A] : PreservesColimitsOfShape J (weightedColimObj (A := A) W) where
   preservesColimit := ⟨fun ht ↦
     ⟨isColimitMapCoconeWeightedColimObj W _ fun c ↦
       isColimitOfPreserves ((evaluation Cᵒᵖ A).obj c) ht⟩⟩
 
 end Preservation
+
+/-- Evaluating the bifunctor at a weight preserves colimits in the presheaf variable. -/
+instance {J : Type*} [Category* J] [HasColimitsOfShape J A]
+    [∀ (V : C ⥤ Type w) (P : Cᵒᵖ ⥤ A), HasColimit ((π V).op ⋙ P)] (W : C ⥤ Type w) :
+    PreservesColimitsOfShape J ((weightedColim C A).obj W) :=
+  inferInstanceAs (PreservesColimitsOfShape J (weightedColimObj (A := A) W))
 
 section Adjunction
 
@@ -351,12 +366,12 @@ private def weightedColimitHomEquiv (W : C ⥤ Type w) (P : Cᵒᵖ ⥤ A) [HasC
     refine Pi.hom_ext _ _ fun x ↦ ?_
     simp
 
-variable [∀ (W : C ⥤ Type w) (P : Cᵒᵖ ⥤ A), HasColimit ((π W).op ⋙ P)]
+variable (W : C ⥤ Type w) [∀ P : Cᵒᵖ ⥤ A, HasColimit ((π W).op ⋙ P)]
 
 /-- The colimit weighted by `W` is left adjoint to the functor sending `M` to the presheaf of powers
 of `M` by the values of `W`. -/
-def weightedColimObjAdjunction (W : C ⥤ Type w) :
-    (weightedColim C A).obj W ⊣ powerPresheaf A W :=
+def weightedColimObjAdjunction :
+    weightedColimObj (A := A) W ⊣ powerPresheaf A W :=
   Adjunction.mkOfHomEquiv
     { homEquiv P M := weightedColimitHomEquiv W P M
       homEquiv_naturality_left_symm f g := by
@@ -373,7 +388,7 @@ def weightedColimObjAdjunction (W : C ⥤ Type w) :
 /-- The adjunct of a map out of the weighted colimit has as its factor at `x : W.obj c` the
 restriction of that map along the inclusion at `x`. -/
 @[reassoc]
-theorem weightedColimObjAdjunction_homEquiv_app_π (W : C ⥤ Type w) {P : Cᵒᵖ ⥤ A} {M : A}
+theorem weightedColimObjAdjunction_homEquiv_app_π {P : Cᵒᵖ ⥤ A} {M : A}
     (f : colimit ((π W).op ⋙ P) ⟶ M) (c : Cᵒᵖ) (x : W.obj c.unop) :
     ((weightedColimObjAdjunction W).homEquiv P M f).app c ≫ Pi.π (fun _ : W.obj c.unop ↦ M) x =
       colimit.ι ((π W).op ⋙ P) (op (W.elementsMk c.unop x)) ≫ f := by
@@ -381,7 +396,7 @@ theorem weightedColimObjAdjunction_homEquiv_app_π (W : C ⥤ Type w) {P : Cᵒ�
 
 /-- The inverse adjunct restricts to the corresponding projection at each element. -/
 @[reassoc]
-theorem ι_weightedColimObjAdjunction_homEquiv_symm (W : C ⥤ Type w) {P : Cᵒᵖ ⥤ A} {M : A}
+theorem ι_weightedColimObjAdjunction_homEquiv_symm {P : Cᵒᵖ ⥤ A} {M : A}
     (g : P ⟶ (powerPresheaf A W).obj M) (a : W.Elementsᵒᵖ) :
     colimit.ι ((π W).op ⋙ P) a ≫ ((weightedColimObjAdjunction W).homEquiv P M).symm g =
       g.app (op a.unop.obj) ≫ Pi.π (fun _ : W.obj a.unop.obj ↦ M) a.unop.val := by
