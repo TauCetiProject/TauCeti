@@ -60,8 +60,9 @@ variable {K G : Sheaf J GrpCat.{w}} {i : K ⟶ G} {P : Torsor G} {U : C}
 /-- The lattice of differences between the sections of a lattice `L` and a section `p` of the
 torsor: the lattice in the trivial torsor whose sections are the `g` with `g • p ∈ L`. -/
 def sdiv (L : Lattice i P U) (p : P.sheaf.obj.obj (op U)) : Lattice i (trivial G) U where
-  -- The sections of `trivial G` are, by its exposed definition, those of `G`, and the binders `g`
-  -- below read them in this way.
+  -- The sections of `trivial G` and their restrictions are, by its exposed definition, those of
+  -- `G`, and the binders `g` below read them in this way. The action is rewritten with
+  -- `trivial_smul`.
   carrier V f := {g : G.obj.obj (op V) | g • P.sheaf.obj.map f.op p ∈ L.carrier f}
   map_mem := by
     intro V W f a (g : G.obj.obj (op V)) hg
@@ -70,11 +71,13 @@ def sdiv (L : Lattice i P U) (p : P.sheaf.obj.obj (op U)) : Lattice i (trivial G
     exact h
   smul_mem := by
     intro V f k (g : G.obj.obj (op V)) hg
-    have := L.smul_mem f k hg
-    rwa [← mul_smul] at this
+    have h : (i.hom.app (op V) k * g) • P.sheaf.obj.map f.op p ∈ L.carrier f := by
+      rw [mul_smul]
+      exact L.smul_mem f k hg
+    exact Set.mem_of_eq_of_mem (trivial_smul _ g) h
   exists_smul_eq V f g g' hg hg' := by
     obtain ⟨k, hk⟩ := L.exists_smul_eq f hg hg'
-    exact ⟨k, P.smul_left_injective _ ((mul_smul _ _ _).trans hk)⟩
+    exact ⟨k, (trivial_smul _ g).trans (P.smul_left_injective _ ((mul_smul _ _ _).trans hk))⟩
   exists_mem_nonempty := by
     obtain ⟨S, hS, hne⟩ := L.exists_mem_nonempty
     refine ⟨S, hS, fun V f hf ↦ ?_⟩

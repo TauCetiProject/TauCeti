@@ -10,6 +10,7 @@ public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.Torsor.Lattice.L
 public import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 public import TauCeti.Topology.Algebra.Group.CompactOpenSubgroup
 import TauCeti.Topology.Algebra.Group.OpenSubgroup.Limit
+import TauCeti.Topology.Algebra.Group.Quotient.Basic
 public import TauCeti.Topology.Algebra.Group.Quotient.RightRel
 
 /-!
@@ -183,7 +184,7 @@ lemma quotientMapOfLE_apply_eq_of_forall_carrier_subset {H H' : Subgroup G} {V :
     (hφ' : ∀ ⦃W : C⦄ (f : W ⟶ V) (g : C(F.obj W, G)),
       g ∈ L'.carrier f ↔ φ'.comp (F.map f).hom = invCoset H' g) (x : F.obj V) :
     Subgroup.quotientMapOfLE hH (φ x) = φ' x := by
-  let q : C(G ⧸ H, G ⧸ H') := ⟨Subgroup.quotientMapOfLE hH, continuous_id.quotient_map' _⟩
+  let q : C(G ⧸ H, G ⧸ H') := ⟨Subgroup.quotientMapOfLE hH, Subgroup.continuous_quotientMapOfLE hH⟩
   -- Both maps are given locally by the inverse of a section of `L`.
   obtain ⟨S, hS, hne⟩ := L.exists_mem_nonempty
   refine ContinuousMap.congr_fun (f := q.comp φ)
