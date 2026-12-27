@@ -13,18 +13,19 @@ import Mathlib.RingTheory.HahnSeries.Valuation
 /-!
 # The Laurent expansion and principal part of `Δ⁻¹`
 
-The inverse of the discriminant is a weak modular form of weight `-12`. At period `N` its
-Laurent expansion starts with `q⁻ᴺ`, with leading coefficient `1`. At period `1`, write
-`Δ = q U`, where `U = (qExpansion 1 Δ).divXPowOrder = 1 - 24 q + 252 q² + ⋯`.
+The inverse of the discriminant is a weak modular form of weight `-12`. At positive natural
+period `N` its Laurent expansion starts with `q⁻ᴺ`, with leading coefficient `1`. At period `1`,
+write `Δ = q U`, where `U = (qExpansion 1 Δ).divXPowOrder = 1 - 24 q + 252 q² + ⋯`.
 The power-series inverse recurrence gives `U⁻¹ = 1 + 24 q + 324 q² + ⋯`. Hence
 `Δ⁻¹ = q⁻¹ U⁻¹` has inclusive principal part `q⁻¹ + 24`, and its coefficient of `q` is `324`.
 These are precisely the coefficients used in *Modular Forms Part II*, §§6.4–6.5.
 
 ## Main results
 
-* `TauCeti.ModularForm.orderTop_laurentQExpansion_inv_discriminant`: `Δ⁻¹` has order `-N`.
-* `TauCeti.ModularForm.laurentQExpansion_inv_discriminant_coeff_neg`: its leading coefficient
-  is `1`.
+* `TauCeti.ModularForm.orderTop_laurentQExpansion_inv_discriminant`: `Δ⁻¹` has order `-N` at
+  every natural period `N`.
+* `TauCeti.ModularForm.laurentQExpansion_inv_discriminant_coeff_neg`: at positive natural
+  period `N`, its leading coefficient is `1`.
 * `TauCeti.ModularForm.laurentQExpansion_one_inv_discriminant_coeff_zero`: its constant
   coefficient at period `1` is `24`.
 * `TauCeti.ModularForm.laurentQExpansion_one_inv_discriminant_coeff_one`: its coefficient of
@@ -46,7 +47,9 @@ namespace TauCeti.ModularForm
 
 variable {N : ℕ} [NeZero N]
 
-/-- **`Δ⁻¹` has a pole of order `N` at period `N`.** -/
+omit [NeZero N] in
+/-- **`Δ⁻¹` has a pole of order `N` at natural period `N`.** At period zero the expansion is a
+nonzero constant, of order `0`. -/
 @[simp]
 theorem orderTop_laurentQExpansion_inv_discriminant :
     (laurentQExpansion N discriminant⁻¹).orderTop = (-(N : ℤ) : ℤ) := by
@@ -63,16 +66,15 @@ theorem orderTop_laurentQExpansion_inv_discriminant :
 theorem laurentQExpansion_inv_discriminant_coeff_neg :
     (laurentQExpansion N discriminant⁻¹).coeff (-(N : ℤ)) = 1 := by
   have hΔ := analyticAt_cuspFunction_discriminant (N := N)
-  rw [laurentQExpansion_inv hΔ.meromorphicAt]
   have horder : (laurentQExpansion N discriminant).order = (N : ℤ) := by
     rw [laurentQExpansion_of_analyticAt hΔ, PowerSeries.order_coe,
       qExpansion_natCast_discriminant_order]
     simp
-  rw [show (-(N : ℤ) : ℤ) = (laurentQExpansion N discriminant)⁻¹.order by
+  rw [laurentQExpansion_inv hΔ.meromorphicAt,
+    show (-(N : ℤ) : ℤ) = (laurentQExpansion N discriminant)⁻¹.order by
       rw [HahnSeries.order_inv, horder],
-    ← HahnSeries.leadingCoeff_eq, HahnSeries.leadingCoeff_inv, HahnSeries.leadingCoeff_eq,
-    horder, laurentQExpansion_of_analyticAt hΔ]
-  simp
+    ← HahnSeries.leadingCoeff_eq, HahnSeries.leadingCoeff_inv,
+    leadingCoeff_laurentQExpansion_discriminant, inv_one]
 
 /-! ### The normalized discriminant and its inverse recurrence -/
 
