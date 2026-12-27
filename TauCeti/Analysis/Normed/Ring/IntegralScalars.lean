@@ -27,6 +27,8 @@ whose coordinates in a finite basis `b` are integral at `place`; for orthogonal 
   valuation `x ↦ ‖place x‖`.
 * The instances `RingHom.valuationRing_integralScalarSubring` and
   `RingHom.isFractionRing_integralScalarSubring`.
+* `RingHom.isUnit_integralScalarSubring_iff`: an integral scalar `x` is a unit if and only if
+  `‖place x‖ = 1`.
 * `TauCeti.isFullLattice_coordinateIntegralSubmodule`: the coordinate-integral vectors of a finite
   basis form a full lattice.
 -/
@@ -59,6 +61,12 @@ instance valuationRing_integralScalarSubring : ValuationRing place.integralScala
 /-- A field is the fraction field of the integral scalars of each of its places. -/
 instance isFractionRing_integralScalarSubring : IsFractionRing place.integralScalarSubring F :=
   place.integers_integralScalarSubring.isFractionRing
+
+/-- An integral scalar `x` of a place of a field is a unit if and only if `‖place x‖ = 1`. -/
+theorem isUnit_integralScalarSubring_iff {x : place.integralScalarSubring} :
+    IsUnit x ↔ ‖place (x : F)‖ = 1 := by
+  simpa [← NNReal.coe_inj, Algebra.algebraMap_ofSubsemiring_apply] using
+    place.integers_integralScalarSubring.isUnit_iff_valuation_eq_one (x := x)
 
 end RingHom
 

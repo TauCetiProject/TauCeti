@@ -227,7 +227,7 @@ lemma toOverHom_lift {A B C : AbelianVariety K} (f : C ⟶ A) (g : C ⟶ B) :
   by simp [lift]
 
 /-- The first projection of a pairing is its first component. -/
-@[simp]
+@[reassoc (attr := simp)]
 lemma lift_fst {A B C : AbelianVariety K} (f : C ⟶ A) (g : C ⟶ B) :
     lift f g ≫ fst A B = f := by
   apply Hom.toOverHom_injective
@@ -236,7 +236,7 @@ lemma lift_fst {A B C : AbelianVariety K} (f : C ⟶ A) (g : C ⟶ B) :
   simp
 
 /-- The second projection of a pairing is its second component. -/
-@[simp]
+@[reassoc (attr := simp)]
 lemma lift_snd {A B C : AbelianVariety K} (f : C ⟶ A) (g : C ⟶ B) :
     lift f g ≫ snd A B = g := by
   apply Hom.toOverHom_injective
@@ -516,6 +516,19 @@ binary analogue of `TauCeti.AlgebraicGeometry.AbelianVariety.finset_prod_π_comp
 lemma fst_comp_lift_mul_snd_comp_lift (A B : AbelianVariety K) :
     fst A B ≫ lift (𝟙 A) 1 * snd A B ≫ lift 1 (𝟙 B) = 𝟙 (prod A B) := by
   apply hom_ext <;> simp
+
+/-- A homomorphism through a product splits as the pointwise product of its two passages through
+the factors: `f ≫ g = (f ≫ fst) ≫ (x ↦ (x, 0)) ≫ g * (f ≫ snd) ≫ (y ↦ (0, y)) ≫ g`. -/
+lemma comp_eq_mul {A B C D : AbelianVariety K} (f : C ⟶ prod A B) (g : prod A B ⟶ D) :
+    f ≫ g = (f ≫ fst A B) ≫ lift (𝟙 A) 1 ≫ g * (f ≫ snd A B) ≫ lift 1 (𝟙 B) ≫ g := by
+  conv_lhs => rw [← Category.id_comp g, ← fst_comp_lift_mul_snd_comp_lift]
+  simp only [Hom.mul_comp, Hom.comp_mul, Category.assoc]
+
+/-- A homomorphism into a product is the pointwise product of its two components, each followed
+by the inclusion of its factor. -/
+lemma eq_mul {A B C : AbelianVariety K} (f : C ⟶ prod A B) :
+    f = (f ≫ fst A B) ≫ lift (𝟙 A) 1 * (f ≫ snd A B) ≫ lift 1 (𝟙 B) := by
+  simpa using comp_eq_mul f (𝟙 _)
 
 /-- The automorphism of `prod A A` that fixes the first coordinate and adds it to the second. -/
 def shearMulRight (A : AbelianVariety K) : prod A A ≅ prod A A :=

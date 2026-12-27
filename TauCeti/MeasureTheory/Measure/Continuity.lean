@@ -38,7 +38,9 @@ then most of any set `Y`, in measure, lies in `G n` for all `n` beyond some `N`,
 almost every path of a family `f t` is bounded above, the set where the whole path lies below `n`
 has measure tending to the total mass. Finally, a bound on the measure of an event which increases
 with a countable set of indices, and which is the union of its values on the finite subsets, follows
-from the same bound for these finite subsets.
+from the same bound for these finite subsets. Continuity from below also holds along a countably
+generated filter: the measure of the complement of the intersection of its members is the supremum
+of the measures of their complements.
 
 In a densely ordered target, a uniform bound on the distribution function over a set of levels
 also holds at its greatest lower bound, by `exists_lt_lt_measure_setOf_lt`.
@@ -67,6 +69,7 @@ also holds at its greatest lower bound, by `exists_lt_lt_measure_setOf_lt`.
   monotonically on a countable set of indices follows from the same bound for its finite subsets.
 * `TauCeti.tendsto_measure_setOf_forall_le_natCast`: if almost every path `t ↦ f t x` is bounded
   above, the measure of `{x | ∀ t, f t x ≤ n}` tends to `μ univ` as `n → ∞`.
+* `TauCeti.measure_compl_ker`: `μ l.kerᶜ = ⨆ s ∈ l, μ sᶜ` for a countably generated filter `l`.
 -/
 
 @[expose] public section
@@ -272,5 +275,17 @@ theorem tendsto_measure_setOf_forall_le_natCast {T R : Type*} [Semiring R] [Part
   obtain ⟨N, hN⟩ := exists_nat_ge b
   filter_upwards [eventually_ge_atTop N] with n hn t
   exact (hb ⟨t, rfl⟩).trans (hN.trans (Nat.mono_cast hn))
+
+/-- **Continuity from below along a filter.** For a countably generated filter `l`, the complement
+of the intersection `l.ker` of the members of `l` has measure the supremum of the measures of the
+complements of the members of `l`. No measurability is needed. -/
+theorem measure_compl_ker {l : Filter X} [l.IsCountablyGenerated] :
+    μ l.kerᶜ = ⨆ s ∈ l, μ sᶜ := by
+  refine le_antisymm ?_
+    (iSup₂_le fun s hs ↦ measure_mono (compl_subset_compl.2 (sInter_subset_of_mem hs)))
+  obtain ⟨s, hs⟩ := l.exists_antitone_basis
+  have hker : l.kerᶜ = ⋃ n, (s n)ᶜ := by simp [hs.toHasBasis.ker]
+  rw [hker, Monotone.measure_iUnion fun m n hmn ↦ compl_subset_compl.2 (hs.antitone hmn)]
+  exact iSup_le fun n ↦ le_iSup₂_of_le (s n) (hs.mem n) le_rfl
 
 end TauCeti
