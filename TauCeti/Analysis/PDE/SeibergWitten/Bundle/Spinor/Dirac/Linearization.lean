@@ -428,7 +428,7 @@ private theorem norm_halfSpinorDiracOperator_I_smul_le
 
 /-- **The Dirac operator of `c(θ♯) (i ψ)`**, paired with a positive spinor `φ`. -/
 private theorem re_inner_halfSpinorDiracOperator_cliffordMul_I_smul
-    (hA' : IsConnectionForm A') (θ : SmoothForm IB B ℝ 1)
+    (θ : SmoothForm IB B ℝ 1)
     {ψ : ∀ y, s.halfSpinorBundle o hQ b ρ hρ 1 y}
     {x : B} (hψ : MDifferentiableAt IB (IB.prod 𝓘(ℝ, o.HalfSpinModel hQ b ρ hρ 1))
       (fun y ↦ TotalSpace.mk' (o.HalfSpinModel hQ b ρ hρ 1) y (ψ y)) x)
@@ -445,7 +445,7 @@ private theorem re_inner_halfSpinorDiracOperator_cliffordMul_I_smul
       ((contMDiff_smulIEquiv_bundle (n := 1) x).mdifferentiableAt one_ne_zero).clm_bundle_apply hψ
   have hsymm : (⟪Complex.I • ψ x, φ⟫_ℂ).re = (⟪φ, Complex.I • ψ x⟫_ℂ).re :=
     inner_re_symm (𝕜 := ℂ) _ _
-  rw [s.halfSpinorDiracOperator_cliffordMul_metricDual hs hA' θ hχ,
+  rw [s.halfSpinorDiracOperator_cliffordMul_metricDual hs A' θ hχ,
     covariantDerivative_I_smul s hs hψ, hsymm]
   simp only [_root_.map_smul, inner_sub_right, inner_add_right, inner_neg_right, inner_smul_right,
     inner_smul_right_eq_smul, Complex.sub_re, Complex.add_re, Complex.neg_re, Complex.smul_re,
@@ -472,7 +472,7 @@ gauge-fixed linearization at `(A, ψ)`, with weight `1 / 4` on the gauge row, is
 
 The last two terms have the same integral. -/
 private theorem pointwise_estimate (h₂ : finrank ℂ (positiveHalfSpinors o ρ) = 2)
-    (hA' : IsConnectionForm A') (θ : SmoothForm IB B ℝ 1)
+    (θ : SmoothForm IB B ℝ 1)
     {ψ : ∀ y, s.halfSpinorBundle o hQ b ρ hρ 1 y} (φ : ∀ y, s.halfSpinorBundle o hQ b ρ hρ 1 y)
     {x : B} (hψ : MDifferentiableAt IB (IB.prod 𝓘(ℝ, o.HalfSpinModel hQ b ρ hρ 1))
       (fun y ↦ TotalSpace.mk' (o.HalfSpinModel hQ b ρ hρ 1) y (ψ y)) x) {κ : ℝ}
@@ -510,7 +510,7 @@ private theorem pointwise_estimate (h₂ : finrank ℂ (positiveHalfSpinors o ρ
     gcongr
     refine (Complex.abs_re_le_norm _).trans ((norm_inner_le_norm _ _).trans_eq ?_)
     rw [norm_smul, Complex.norm_I, one_mul]
-  rw [re_inner_halfSpinorDiracOperator_cliffordMul_I_smul s hs hA' θ hψ,
+  rw [re_inner_halfSpinorDiracOperator_cliffordMul_I_smul s hs θ hψ,
     SeibergWitten.gaugeAdjoint_apply, curvatureRow_apply]
   exact pointwise_estimate_aux
     (norm_sub_twoFormEquiv_symm_quadraticTwoFormPolarBundle_sq s h₂ _ _ _) hR₃ (sq_nonneg _)
@@ -556,7 +556,7 @@ private theorem contMDiff_cliffordRestriction_mextDeriv
       θ.contMDiff_metricDual).const_smul_section (a := (2 : ℝ)))).add_section
     (hdiv.smul_section hψ))).congr fun y ↦ ?_
   congr 1
-  have h := s.halfSpinorDiracOperator_cliffordMul_metricDual hs hA' θ
+  have h := s.halfSpinorDiracOperator_cliffordMul_metricDual hs A' θ
     ((hψ y).mdifferentiableAt (by simp))
   have key {G : Type _} [AddCommGroup G] [Module ℂ G] (p q r t : G) :
       t = Complex.I • (-p - q - r - Complex.I • t + p + q + r) := by
@@ -689,7 +689,7 @@ theorem mul_integral_norm_sq_le_integral_gaugeFixedLinearization
     _ ≤ _ := by
         refine integral_mono ((hN.const_mul _).add hTi)
           (integrable_gaugeFixedLinearization s hs h₂ hA' θ hψ hφ) fun x ↦ le_trans ?_
-          (pointwise_estimate s hs h₂ hA' θ φ ((hψ x).mdifferentiableAt (by simp)) (hκ x))
+          (pointwise_estimate s hs h₂ θ φ ((hψ x).mdifferentiableAt (by simp)) (hκ x))
         dsimp only
         gcongr
         exact hm x

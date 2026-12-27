@@ -353,6 +353,12 @@ theorem mulCircle_comp_inl :
     (mulCircle Q hQ).comp (MonoidHom.inl _ _) = MonoidHom.id _ :=
   MonoidHom.noncommCoprod_comp_inl _ _ _
 
+/-- On the circle factor, multiplication by the central circle is its inclusion:
+`(1, w) ↦ 1 [1, w] = [1, w]`. -/
+theorem mulCircle_comp_inr :
+    (mulCircle Q hQ).comp (MonoidHom.inr _ _) = ofCircle Q hQ :=
+  MonoidHom.noncommCoprod_comp_inr _ _ _
+
 /-- Multiplication by the central circle does not change the rotation. -/
 @[simp]
 theorem toSpecialOrthogonal_mulCircle (g : spinCGroup Q hQ × Circle) :

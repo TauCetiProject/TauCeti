@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Manifold.DifferentialForm.MapCoeff
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection
 import TauCeti.Geometry.Lie.Adjoint.Smooth
 import TauCeti.Geometry.Manifold.DifferentialForm.Regularity
@@ -101,6 +102,11 @@ Uniqueness is the previous paragraph. For the abelian group `U(1)` these are the
   potential `a` along `σ`.
 * `TauCeti.PrincipalBundle.existsUnique_isConnectionForm_mpullback_eq`: local potentials which
   transform correctly glue to a unique connection form.
+* `TauCeti.ManifoldTotalSpace.mpullback_fiberwiseMap_section_apply` and
+  `TauCeti.ManifoldTotalSpace.mpullback_apply_of_mpullback_eq_mapCoeff`: for a smooth fibrewise map
+  `f : P → Q`, the local potential along `f ∘ s` of a one-form `A'` on `Q` is the potential of
+  `f^* A'` along `s`, so it is `N (s^* A)` if `f^* A' = N ∘ A`. These hold for all smooth fibre
+  bundles.
 
 ## References
 
@@ -116,7 +122,70 @@ noncomputable section
 
 open Bundle Function Manifold MulOpposite Set
 open scoped ContDiff Manifold Topology
-open TauCeti.ManifoldTotalSpace (proj proj_homeomorph proj_smul)
+open TauCeti.ManifoldTotalSpace (fiberwiseMap fiberwiseMap_homeomorph homeomorph proj
+  proj_homeomorph proj_smul)
+
+namespace TauCeti.ManifoldTotalSpace
+
+section LocalPotential
+
+/-! ### Local potentials along the image of a section
+
+These statements use only the smooth fibre bundles, not the actions of the structure groups. -/
+
+variable {B F F' : Type*}
+  {EB : Type*} [NormedAddCommGroup EB] [NormedSpace ℝ EB]
+  {HB : Type*} [TopologicalSpace HB] {IB : ModelWithCorners ℝ EB HB}
+  [TopologicalSpace B] [ChartedSpace HB B] [IsManifold IB ∞ B]
+  {EF : Type*} [NormedAddCommGroup EF] [NormedSpace ℝ EF]
+  {HF : Type*} [TopologicalSpace HF] {IF : ModelWithCorners ℝ EF HF}
+  [TopologicalSpace F] [ChartedSpace HF F] [IsManifold IF ∞ F]
+  {P : B → Type*} [TopologicalSpace (TotalSpace F P)] [∀ b, TopologicalSpace (P b)]
+  [FiberBundle F P] [ContMDiffFiberBundle ∞ F P IB IF]
+  {EF' : Type*} [NormedAddCommGroup EF'] [NormedSpace ℝ EF']
+  {HF' : Type*} [TopologicalSpace HF'] {IF' : ModelWithCorners ℝ EF' HF'}
+  [TopologicalSpace F'] [ChartedSpace HF' F'] [IsManifold IF' ∞ F']
+  {Q : B → Type*} [TopologicalSpace (TotalSpace F' Q)] [∀ b, TopologicalSpace (Q b)]
+  [FiberBundle F' Q] [ContMDiffFiberBundle ∞ F' Q IB IF']
+  {V W : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [NormedAddCommGroup W] [NormedSpace ℝ W]
+  {f : ∀ b, P b → Q b}
+  {hf : ContMDiff (IB.prod IF) (IB.prod IF') ∞ (fiberwiseMap (F := F) (F' := F') f)}
+
+/-- **The local potential along `f ∘ s`.** For a section `s` of `P` differentiable at `b`, the
+pullback of a form `η` on `Q` along the section `f ∘ s` of `Q` is, at `b`, the pullback along `s`
+of `f^* η`. -/
+theorem mpullback_fiberwiseMap_section_apply
+    (η : SmoothForm (IB.prod IF') (ManifoldTotalSpace F' Q) V 1) {s : ∀ b, P b} {b : B}
+    (hs : MDifferentiableAt IB (IB.prod IF) (fun y ↦ homeomorph F P ⟨y, s y⟩) b) :
+    mpullback (F := V) IB (IB.prod IF') (fun y ↦ homeomorph F' Q ⟨y, f y (s y)⟩) η.val b =
+      mpullback (F := V) IB (IB.prod IF) (fun y ↦ homeomorph F P ⟨y, s y⟩)
+        (SmoothForm.mpullback _ hf η).val b := by
+  have hfun : (fun y ↦ homeomorph F' Q ⟨y, f y (s y)⟩) =
+      fiberwiseMap (F := F) (F' := F') f ∘ fun y ↦ homeomorph F P ⟨y, s y⟩ :=
+    funext fun y ↦ (fiberwiseMap_homeomorph f ⟨y, s y⟩).symm
+  rw [hfun, mpullback_comp_at hs ((hf _).mdifferentiableAt (by simp)),
+    SmoothForm.coe_mpullback]
+
+/-- **Local potentials of related forms.** Let `f : P → Q` be a smooth fibrewise map, and let `A`
+on `P` and `A'` on `Q` be one-forms with `f^* A' = N ∘ A` for a continuous linear map `N` of the
+coefficients. For a section `s` of `P` differentiable at `b`, the local potential of `A'` along
+`f ∘ s` at `b` is `N` applied to the local potential of `A` along `s`. -/
+theorem mpullback_apply_of_mpullback_eq_mapCoeff
+    {A' : SmoothForm (IB.prod IF') (ManifoldTotalSpace F' Q) V 1}
+    {A : SmoothForm (IB.prod IF) (ManifoldTotalSpace F P) W 1} {N : W →L[ℝ] V}
+    (h : SmoothForm.mpullback _ hf A' = SmoothForm.mapCoeff N A) {s : ∀ b, P b} {b : B}
+    (hs : MDifferentiableAt IB (IB.prod IF) (fun y ↦ homeomorph F P ⟨y, s y⟩) b)
+    (v : TangentSpace IB b) :
+    TauCeti.mpullback (F := V) IB (IB.prod IF') (fun y ↦ homeomorph F' Q ⟨y, f y (s y)⟩)
+        A'.val b ![v] =
+      N (TauCeti.mpullback (F := W) IB (IB.prod IF) (fun y ↦ homeomorph F P ⟨y, s y⟩)
+        A.val b ![v]) := by
+  rw [mpullback_fiberwiseMap_section_apply (hf := hf) A' hs, h, SmoothForm.coe_mapCoeff,
+    TauCeti.mpullback_mapCoeff, RoughForm.mapCoeff_apply]
+
+end LocalPotential
+
+end TauCeti.ManifoldTotalSpace
 
 namespace TauCeti.PrincipalBundle
 

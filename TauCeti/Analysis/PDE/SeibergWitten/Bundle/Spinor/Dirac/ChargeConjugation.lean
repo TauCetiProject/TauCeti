@@ -125,7 +125,7 @@ for a section `ψ` of `W^ε(s)` differentiable at `x`,
 theorem halfSpinorDiracOperator_chargeConj_halfSpinorBundleChargeConjEquiv {δ δ' : ℂ}
     (hε : starRingEnd ℂ ε = ε') (hδ : δ = -ε) (hδ' : δ' = -ε')
     (hcov : CovariantDerivative.IsMetricCompatible (V := fun x : B ↦ TangentSpace IB x) cov)
-    (hA' : IsConnectionForm A') (hA'' : IsConnectionForm A'')
+    (hA'' : IsConnectionForm A'')
     (hA'A'' : SmoothForm.mpullback _ ((contMDiff_fiberwiseMap_inl_spinCDetCircleBundle
         (R := s.chargeConj.P) 4 hpos).comp (s.contMDiff_fiberwiseMap_chargeConjInl)) A'' =
       -SmoothForm.mpullback _ (contMDiff_fiberwiseMap_inl_spinCDetCircleBundle (R := s.P) 4 hpos)
@@ -145,7 +145,7 @@ theorem halfSpinorDiracOperator_chargeConj_halfSpinorBundleChargeConjEquiv {δ �
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   rw [s.covariantDerivative_halfSpinorBundleChargeConjEquiv hs
       (cov.orthonormalFrameConnectionForm (EuclideanSpace ℝ (Fin 4)) hcov) A' hs' A'' hε
-      (by apply CovariantDerivative.isConnectionForm_orthonormalFrameConnectionForm) hA' hA''
+      (by apply CovariantDerivative.isConnectionForm_orthonormalFrameConnectionForm) hA''
       hA'A'' hψ,
     cliffordMul_halfSpinorBundleChargeConjEquiv]
 
