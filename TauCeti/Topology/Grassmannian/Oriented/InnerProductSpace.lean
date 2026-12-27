@@ -437,6 +437,7 @@ theorem orientation_positiveZero : (positiveZero E).orientation = positiveOrient
   (rfl)
 
 /-- Every empty frame selects the canonical orientation. -/
+@[simp]
 theorem ofStiefel_zero (v : stiefel E 0) : ofStiefel v = positiveZero E := by
   rw [ofStiefel_def, ofLinearIndependent_def, Basis.orientation_isEmpty]
   exact ext (by rw [plane_eq_bot, plane_eq_bot])
@@ -447,7 +448,7 @@ theorem exists_eq_ofStiefel_or_eq_neg (p : OrientedGrassmannian E k) :
     ∃ v : stiefel E k, p = ofStiefel v ∨ p = -ofStiefel v := by
   cases k with
   | zero =>
-    exact ⟨⟨![], mem_stiefel_iff.2 (by simp [Orthonormal, Pairwise])⟩,
+    exact ⟨⟨![], mem_stiefel_iff.2 (Orthonormal.of_isEmpty _)⟩,
       eq_or_eq_neg_of_plane_eq (by rw [plane_eq_bot, plane_eq_bot])⟩
   | succ k =>
     obtain ⟨v, rfl⟩ := ofStiefel_surjective p
@@ -462,8 +463,7 @@ def boolHomeomorphZero (E : Type*) [NormedAddCommGroup E] [InnerProductSpace ℝ
   Homeomorph.ofDiscrete (Equiv.ofBijective
     (fun b : Bool ↦ if b then positiveZero E else -positiveZero E) (by
       constructor
-      · intro a b
-        cases a <;> cases b <;> simp [neg_ne_self, (neg_ne_self (positiveZero E)).symm]
+      · exact Bool.injective_iff.mpr (neg_ne_self (positiveZero E))
       · intro p
         rcases eq_or_eq_neg_of_plane_eq (p := p) (q := positiveZero E)
           (by rw [plane_eq_bot, plane_eq_bot]) with h | h
@@ -502,9 +502,7 @@ instance : Finite (OrientedGrassmannian E 0) :=
 instance [FiniteDimensional ℝ E] : CompactSpace (OrientedGrassmannian E k) := by
   cases k with
   | zero => infer_instance
-  | succ k =>
-    exact ⟨by simpa [ofStiefel_surjective.range_eq] using
-      isCompact_range (continuous_ofStiefel (E := E) (k := k + 1))⟩
+  | succ k => exact ofStiefel_surjective.compactSpace continuous_ofStiefel
 
 end OrientedGrassmannian
 

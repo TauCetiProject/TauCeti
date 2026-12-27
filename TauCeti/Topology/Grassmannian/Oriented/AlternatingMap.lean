@@ -95,7 +95,7 @@ theorem orientedValue_ofStiefel (φ : E [⋀^Fin k]→L[ℝ] F) (v : stiefel E k
     φ.orientedValue (ofStiefel v) = φ v := by
   by_cases hk : k = 0
   · subst k
-    rw [ofStiefel_zero, orientedValue_positiveZero, Subsingleton.elim (v : Fin 0 → E) ![]]
+    simp
   · have : NeZero k := ⟨hk⟩
     simp only [orientedValue, dite_eq_right hk]
     exact φ.apply_eq_apply_of_ofStiefel_eq (Function.surjInv_eq ofStiefel_surjective (ofStiefel v))
@@ -139,7 +139,8 @@ theorem add_orientedValue [ContinuousAdd F] (φ ψ : E [⋀^Fin k]→L[ℝ] F)
 
 /-- The value of a scalar multiple of a form is the scalar multiple of the value. -/
 @[simp]
-theorem smul_orientedValue [ContinuousConstSMul ℝ F] (c : ℝ) (φ : E [⋀^Fin k]→L[ℝ] F)
+theorem smul_orientedValue {S : Type*} [Monoid S] [DistribMulAction S F]
+    [ContinuousConstSMul S F] [SMulCommClass ℝ S F] (c : S) (φ : E [⋀^Fin k]→L[ℝ] F)
     (p : OrientedGrassmannian E k) :
     (c • φ).orientedValue p = c • φ.orientedValue p := by
   obtain ⟨v, rfl | rfl⟩ := exists_eq_ofStiefel_or_eq_neg p <;> simp
