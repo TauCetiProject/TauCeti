@@ -214,7 +214,7 @@ private theorem nnvolume_prod_Ioc_smallJumpShell_lt_top (hn : ν (smallJumpShell
   exact ENNReal.mul_lt_top ENNReal.coe_lt_top hn
 
 /-- The mark is integrable against `Leb ⊗ ν` on `(0, t] × S_n` when `ν (S_n) < ∞`. -/
-private theorem integrableOn_snd_Ioc_prod_smallJumpShell (hn : ν (smallJumpShell n) < ∞)
+theorem integrableOn_snd_Ioc_prod_smallJumpShell (hn : ν (smallJumpShell n) < ∞)
     (t : ℝ≥0) :
     IntegrableOn (fun p : ℝ≥0 × ℝ ↦ p.2) (Ioc 0 t ×ˢ smallJumpShell n) (nnvolume.prod ν) := by
   refine IntegrableOn.of_bound (nnvolume_prod_Ioc_smallJumpShell_lt_top hn t)
