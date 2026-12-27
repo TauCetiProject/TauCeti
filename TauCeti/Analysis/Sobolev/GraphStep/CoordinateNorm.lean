@@ -173,12 +173,6 @@ theorem toPiLpAddHom_injective [Finite ι] :
   simp only [hu, Pi.zero_apply, norm_zero, Finset.sum_const_zero, mul_zero] at h
   rw [norm_le_zero_iff.1 h, map_zero]
 
-/-- The scalar field `𝕜` of `X` acts on the Sobolev space through the weak partial derivatives:
-`c • u` is the element with weak partial derivatives `c • ∂ᵅu`. This is the action of
-`TauCeti.sobolevGraphNormedSpace` on the graph (`TauCeti.SobolevCoordinateSpace.ofGraph_smul`). -/
-instance : SMul 𝕜 (SobolevCoordinateSpace μ Ω p X b k) :=
-  ⟨fun c u => Function.invFun (toPiLpAddHom b k) (c • toPiLpAddHom b k u)⟩
-
 variable {𝕜} in
 /-- Multiplying the weak partial derivatives by `c` gives the weak partial derivatives of an
 element of the graph. -/
@@ -189,14 +183,21 @@ private theorem toPiLpAddHom_ofGraphAdd_smul [FiniteDimensional ℝ E] (c : 𝕜
   rw [toPiLpAddHom_ofGraphAdd, toPiLpAddHom_ofGraphAdd, graphToPiLp_apply, graphToPiLp_apply,
     sobolevGraphCoordinatesL_smul, WithLp.toLp_smul]
 
+/-- The scalar field `𝕜` of `X` acts on the Sobolev space through the weak partial derivatives:
+`c • u` is the element with weak partial derivatives `c • ∂ᵅu`. This is the action of
+`TauCeti.sobolevGraphNormedSpace` on the graph (`TauCeti.SobolevCoordinateSpace.ofGraph_smul`). -/
+instance [Finite ι] : SMul 𝕜 (SobolevCoordinateSpace μ Ω p X b k) :=
+  ⟨fun c u => Classical.choose (p := fun v => toPiLpAddHom b k v = c • toPiLpAddHom b k u) <| by
+    have := Module.Finite.of_basis b
+    obtain ⟨u, rfl⟩ := (ofGraphAdd b k).surjective u
+    exact ⟨_, toPiLpAddHom_ofGraphAdd_smul b k c u⟩⟩
+
 variable {𝕜} in
 /-- The weak partial derivatives of `c • u` are `c • ∂ᵅu`. -/
 @[simp]
 theorem toPiLpAddHom_smul [Finite ι] (c : 𝕜) (u : SobolevCoordinateSpace μ Ω p X b k) :
-    toPiLpAddHom b k (c • u) = c • toPiLpAddHom b k u := by
-  have := Module.Finite.of_basis b
-  obtain ⟨u, rfl⟩ := (ofGraphAdd b k).surjective u
-  exact Function.invFun_eq ⟨_, toPiLpAddHom_ofGraphAdd_smul b k c u⟩
+    toPiLpAddHom b k (c • u) = c • toPiLpAddHom b k u :=
+  Classical.choose_spec (p := fun v => toPiLpAddHom b k v = c • toPiLpAddHom b k u) _
 
 instance [Finite ι] : Module 𝕜 (SobolevCoordinateSpace μ Ω p X b k) :=
   (toPiLpAddHom_injective b k).module 𝕜 (toPiLpAddHom b k) (toPiLpAddHom_smul b k)
