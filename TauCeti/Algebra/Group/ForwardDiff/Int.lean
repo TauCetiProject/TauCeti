@@ -151,11 +151,8 @@ given on all of `ℤ` by a polynomial of degree at most `d` if and only if `Δ^(
 theorem exists_polynomial_iff_fwdDiff_int_of_isUnit_factorial (f : ℤ → R) (d : ℕ)
     (hd : IsUnit (d.factorial : R)) :
     (∃ p : R[X], p.natDegree ≤ d ∧ ∀ n : ℤ, f n = p.eval (n : R)) ↔ Δ_[1]^[d + 1] f = 0 := by
-  have hpoly {p : R[X]} (hp : p.natDegree ≤ d) :
-      Δ_[1]^[d + 1] (fun n : ℤ ↦ p.eval (n : R)) = 0 := by
-    ext n
-    simpa [fwdDiff_iter_eval_eq_zero_of_natDegree_lt (Nat.lt_succ_iff.2 hp)] using
-      fwdDiff_iter_comp_addMonoidHom (Int.castAddHom R) p.eval 1 (d + 1) n
+  have hpoly {p : R[X]} (hp : p.natDegree ≤ d) :=
+    fwdDiff_iter_eval_intCast_eq_zero_of_natDegree_lt (Nat.lt_succ_iff.2 hp)
   refine ⟨fun ⟨p, hp, hfp⟩ ↦ funext hfp ▸ hpoly hp, fun hf ↦ ?_⟩
   obtain ⟨p, hp, hfp⟩ := exists_eq_eval_natCast_of_fwdDiff_iter_eq_zero (f := fun n : ℕ ↦ f n) hd <|
     funext fun n ↦ by

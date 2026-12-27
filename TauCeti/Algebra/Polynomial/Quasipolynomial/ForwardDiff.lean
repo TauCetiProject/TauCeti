@@ -26,6 +26,8 @@ it is a polynomial function, by the criterion for polynomial functions on `ℤ`.
 
 * `TauCeti.fwdDiff_iter_eval_constituent_eq_zero`: a quasipolynomial of quasiperiod `N` with
   constituents of degree less than `m` is annihilated by `Δ_[N]^[m]`.
+* `TauCeti.mem_fwdDiffNilpotentSubring_of_mem_quasipolynomials`: over every commutative ring, a
+  function of quasiperiod `N` is annihilated by some iterate of `Δ_[N]`.
 * `TauCeti.exists_quasipolynomial_iff_fwdDiff`: over a `ℚ`-algebra, the functions annihilated by
   `Δ_[N]^[d + 1]` are the quasipolynomials of quasiperiod `N` with constituents of degree at most
   `d`.
@@ -71,6 +73,19 @@ theorem fwdDiff_iter_eval_constituent_eq_zero {c : ZMod N → R[X]} {m : ℕ}
   rw [← h]
   refine Finset.sum_congr rfl fun k _ ↦ ?_
   simp [p, mul_comm, add_comm]
+
+/-- A quasipolynomial of quasiperiod `N` is annihilated by some iterate of the difference with step
+`N`. The converse over a `ℚ`-algebra is
+`TauCeti.mem_quasipolynomials_iff_mem_fwdDiffNilpotentSubring`. -/
+theorem mem_fwdDiffNilpotentSubring_of_mem_quasipolynomials {f : ℤ → R}
+    (hf : f ∈ quasipolynomials R N) : f ∈ fwdDiffNilpotentSubring R (N : ℤ) := by
+  rw [mem_fwdDiffNilpotentSubring]
+  rcases eq_or_ne N 0 with rfl | hN
+  · exact ⟨1, by ext; simp [fwdDiff]⟩
+  have : NeZero N := ⟨hN⟩
+  obtain ⟨c, hc⟩ := mem_quasipolynomials_iff.1 hf
+  exact ⟨_, funext hc ▸ fwdDiff_iter_eval_constituent_eq_zero fun a ↦
+    Nat.lt_succ_iff.2 (Finset.le_sup (f := fun a ↦ (c a).natDegree) (Finset.mem_univ a))⟩
 
 /-- When `N` and `d!` are units in the commutative ring `R`, a function `f : ℤ → R` is a
 quasipolynomial of quasiperiod `N` with constituents of degree at most `d` if and only if
@@ -121,19 +136,11 @@ theorem exists_quasipolynomial_iff_fwdDiff (f : ℤ → R) (N d : ℕ) :
 by some iterate of the difference with step `N`. -/
 theorem mem_quasipolynomials_iff_mem_fwdDiffNilpotentSubring {f : ℤ → R} :
     f ∈ quasipolynomials R N ↔ f ∈ fwdDiffNilpotentSubring R (N : ℤ) := by
-  rw [mem_fwdDiffNilpotentSubring]
-  constructor
-  · intro hf
-    rcases eq_or_ne N 0 with rfl | hN
-    · exact ⟨1, by ext; simp [fwdDiff]⟩
-    have : NeZero N := ⟨hN⟩
-    obtain ⟨c, hc⟩ := mem_quasipolynomials_iff.1 hf
-    exact ⟨_, funext hc ▸ fwdDiff_iter_eval_constituent_eq_zero fun a ↦
-      Nat.lt_succ_iff.2 (Finset.le_sup (f := fun a ↦ (c a).natDegree) (Finset.mem_univ a))⟩
-  · rintro ⟨m, hm⟩
-    obtain ⟨c, -, hc⟩ := (exists_quasipolynomial_iff_fwdDiff f N m).2
-      (fwdDiff_iter_eq_zero_of_le hm m.le_succ)
-    exact mem_quasipolynomials_iff.2 ⟨c, hc⟩
+  refine ⟨mem_fwdDiffNilpotentSubring_of_mem_quasipolynomials, fun hf ↦ ?_⟩
+  obtain ⟨m, hm⟩ := mem_fwdDiffNilpotentSubring.1 hf
+  obtain ⟨c, -, hc⟩ := (exists_quasipolynomial_iff_fwdDiff f N m).2
+    (fwdDiff_iter_eq_zero_of_le hm m.le_succ)
+  exact mem_quasipolynomials_iff.2 ⟨c, hc⟩
 
 end Algebra
 

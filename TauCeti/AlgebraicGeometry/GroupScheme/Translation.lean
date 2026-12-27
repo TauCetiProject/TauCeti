@@ -5,6 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.AlgebraicGeometry.Morphisms.UniversallyClosed
+public import Mathlib.AlgebraicGeometry.Morphisms.UniversallyOpen
 public import Mathlib.AlgebraicGeometry.Pullbacks
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.Over
 public import TauCeti.CategoryTheory.Endomorphism
@@ -18,6 +20,10 @@ of `G` over `S`, and forgetting the structure morphism gives an automorphism `t_
 `G`. This file packages `x ↦ t_x` as a group homomorphism from the `S`-points of `G` to the
 automorphisms of the underlying scheme of `G`, and shows that it is injective.
 
+More generally, a point `σ` of `G` with values in an `S`-scheme `T` gives the translation
+`(g, t) ↦ σ(t) * g` from `G × T` to `G`. It is an open map when `T` is universally open over `S`,
+and a closed map when `T` is universally closed over `S`.
+
 ## Main declarations
 
 * `TauCeti.AlgebraicGeometry.leftTranslationAut G`: the left translations of `G` by its
@@ -25,6 +31,9 @@ automorphisms of the underlying scheme of `G`, and shows that it is injective.
   `leftTranslationAut_apply_asIso_hom` computing them.
 * `TauCeti.AlgebraicGeometry.leftTranslationAut_injective`: distinct `S`-points give distinct
   translations.
+* `TauCeti.AlgebraicGeometry.isOpenMap_mul_fst` and
+  `TauCeti.AlgebraicGeometry.isClosedMap_mul_fst`: translation by a `T`-point is open,
+  respectively closed, when `T` is universally open, respectively universally closed, over `S`.
 -/
 
 public section
@@ -58,5 +67,28 @@ theorem leftTranslationAut_apply_asIso_hom (x : 𝟙_ (Over S) ⟶ G) :
 theorem leftTranslationAut_injective : Function.Injective (leftTranslationAut G) := by
   unfold leftTranslationAut
   exact ((Over.forget S).mapAut_injective G).comp leftTranslationHom_injective
+
+/-- If `T` is universally open over `S` (for example, if `S` is the spectrum of a field),
+translation `(g, t) ↦ σ(t) * g` by a `T`-point `σ` of `G` is an open map `G × T ⟶ G`: it is the
+first projection, which is universally open, after the automorphism
+`TauCeti.leftTranslationProd σ`. -/
+theorem isOpenMap_mul_fst {T : Over S} [UniversallyOpen T.hom] (σ : T ⟶ G) :
+    IsOpenMap ((snd G T ≫ σ) * fst G T).left := by
+  have : UniversallyOpen (fst G T).left := by
+    rw [Over.fst_left]
+    infer_instance
+  rw [← leftTranslationProd_hom_fst σ, Over.comp_left]
+  exact Scheme.Hom.isOpenMap _
+
+/-- If `T` is universally closed over `S` (for example finite or proper), translation
+`(g, t) ↦ σ(t) * g` by a `T`-point `σ` of `G` is a closed map `G × T ⟶ G`: it is the first
+projection, which is universally closed, after the automorphism `TauCeti.leftTranslationProd σ`. -/
+theorem isClosedMap_mul_fst {T : Over S} [UniversallyClosed T.hom] (σ : T ⟶ G) :
+    IsClosedMap ((snd G T ≫ σ) * fst G T).left := by
+  have : UniversallyClosed (fst G T).left := by
+    rw [Over.fst_left]
+    infer_instance
+  rw [← leftTranslationProd_hom_fst σ, Over.comp_left]
+  exact Scheme.Hom.isClosedMap _
 
 end TauCeti.AlgebraicGeometry

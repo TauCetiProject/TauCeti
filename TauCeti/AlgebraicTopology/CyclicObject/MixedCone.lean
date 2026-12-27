@@ -48,6 +48,8 @@ Everything is graded by `ℤ`, with zero terms in negative degrees.
 
 ## Main results
 
+* `TauCeti.PrecyclicObject.quasiIso_mixedConeMap`: a morphism inducing quasi-isomorphisms of the
+  Hochschild and bar complexes induces a quasi-isomorphism of mixed cones.
 * `TauCeti.CyclicObject.quasiIso_mixedConeComparison`: the comparison is a quasi-isomorphism.
 * `TauCeti.CyclicObject.mixedConeComparison_naturality`: it is natural.
 
@@ -330,6 +332,20 @@ noncomputable def mixedConeFunctor : PrecyclicObject C ⥤ MixedComplex C where
   map_comp := mixedConeMap_comp
 
 end MixedCone
+
+section QuasiIso
+
+variable {C : Type u} [Category.{v} C] [Abelian C] {X Y : PrecyclicObject C}
+
+/-- A morphism of precyclic objects which induces quasi-isomorphisms of the Hochschild complexes
+`(X, b)` and of the bar complexes `(X, b')` induces a quasi-isomorphism of mixed cones. -/
+lemma quasiIso_mixedConeMap (f : X ⟶ Y) [QuasiIso (hochschildComplexMap f)]
+    [QuasiIso (barComplexMap f)] : MixedComplex.quasiIso C (mixedConeMap f) := by
+  -- The extensions by zero of the two maps are quasi-isomorphisms by instance search.
+  rw [mixedConeMap]
+  exact MixedComplex.quasiIso_cofiberMap ..
+
+end QuasiIso
 
 end PrecyclicObject
 

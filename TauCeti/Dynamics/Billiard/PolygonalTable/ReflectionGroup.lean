@@ -32,7 +32,8 @@ The table is *rational* when the group is finite.
 At a vertex of a simple polygon, the turning angle `q_j π` between the two sides and the interior
 angle `α` satisfy `α ≡ π ∓ q_j π` modulo `2π`, with `-` when the vertices are listed
 counterclockwise and `+` when they are listed clockwise. Either way `α / π` and `q_j` have the same
-denominator.
+denominator. The criterion and the order in terms of the interior angles are in
+`TauCeti.Dynamics.Billiard.PolygonalTable.ReflectionGroup.InteriorAngle`.
 
 ## References
 

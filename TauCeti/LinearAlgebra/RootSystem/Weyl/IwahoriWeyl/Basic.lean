@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Affine.Component
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.ExtendedAffine.Semidirect
+import TauCeti.LinearAlgebra.RootSystem.Indivisible
 
 /-!
 # The Iwahori–Weyl group of a root datum: the length-zero subgroup
@@ -44,6 +45,8 @@ translations by the central cocharacters. If there are no roots, `Ω` is the who
   `RootPairing.affineWeylGroup_sup_componentAlcoveStabilizer`: `W_aff ∩ Ω = 1` and
   `W_aff ⊔ Ω = N ⋊ W`.
 * `RootPairing.componentAlcoveStabilizer_eq_of_isEmpty`: for a torus `Ω` is the whole group.
+* `RootPairing.bijOn_quotientMk_apply_zero_componentAlcoveStabilizer`: every class in `N / Q∨` is
+  the class of the translation part of exactly one element of `Ω`.
 
 ## References
 
@@ -237,6 +240,22 @@ noncomputable def componentAlcoveStabilizerEquivQuotient :
 theorem componentAlcoveStabilizerEquivQuotient_apply (ω : P.componentAlcoveStabilizer b) :
     P.componentAlcoveStabilizerEquivQuotient b ω = .ofAdd (Submodule.Quotient.mk (ω.val 0)) :=
   componentAlcoveStabilizerToQuotient_apply b ω
+
+omit [P.IsReduced] in
+/-- **Every class in `N / Q∨` is the class of the translation part of exactly one element of `Ω`.**
+This is `RootPairing.componentAlcoveStabilizerEquivQuotient` for `Ω` as a subset of `N ⋊ W`. -/
+theorem bijOn_quotientMk_apply_zero_componentAlcoveStabilizer :
+    BijOn (fun f : P.extendedAffineWeylGroup ↦
+        (Submodule.Quotient.mk (f.val 0) : N ⧸ P.corootSpan ℤ))
+      {f | f.val ∈ P.componentAlcoveStabilizer b} univ := by
+  have := b.isReduced
+  refine ⟨mapsTo_univ _ _, fun f hf g hg hfg ↦ ?_, fun q _ ↦ ?_⟩
+  · have := (P.componentAlcoveStabilizerEquivQuotient b).injective (a₁ := ⟨_, hf⟩) (a₂ := ⟨_, hg⟩)
+      (by simpa using hfg)
+    exact Subtype.ext congr(($this).val)
+  · obtain ⟨ω, hω⟩ := (P.componentAlcoveStabilizerEquivQuotient b).surjective (.ofAdd q)
+    exact ⟨Subgroup.inclusion (componentAlcoveStabilizer_le_extendedAffineWeylGroup b) ω,
+      ω.property, by simpa using hω⟩
 
 /-- **The inverse of `W_aff ⋊ Ω ≃* N ⋊ W`**: the `Ω`-component of `f` is the element of `Ω` whose
 translation part is congruent to that of `f` modulo `Q∨`. -/

@@ -10,6 +10,7 @@ public import TauCeti.Algebra.Lie.Current.CentralExtension
 public import TauCeti.Algebra.Lie.Current.Topology
 public import TauCeti.Algebra.Lie.Extension.Topology
 public import TauCeti.Algebra.Lie.Abelian
+import TauCeti.LinearAlgebra.Submodule.Compl
 
 /-!
 # Canonical splittings over nonnegative-order currents
@@ -68,6 +69,24 @@ theorem mem_orderExtensionLieSubalgebra (n : ℕ) (v : E) :
 theorem orderExtensionLieSubalgebra_antitone :
     Antitone (orderExtensionLieSubalgebra Φ hΦ hΦs) :=
   fun _ _ h _ hu ↦ orderLieSubalgebra_antitone R L h hu
+
+/-- **The polynomial currents of order below `n`**, embedded with central coordinate zero, are a
+complement of the central preimage of the currents of order at least `n`. -/
+theorem isCompl_map_truncSubmodule_orderExtensionLieSubalgebra (n : ℕ) :
+    IsCompl ((truncSubmodule R L n).map ((ofProdLinearEquiv c).toLinearMap ∘ₗ
+        LinearMap.inl R C (TrivialLieModule R C R)))
+      (orderExtensionLieSubalgebra Φ hΦ hΦs n : Submodule R E) := by
+  have hord : (orderExtensionLieSubalgebra Φ hΦ hΦs n : Submodule R E) =
+      ((orderSubmodule R L n).prod ⊤).map (ofProdLinearEquiv c).toLinearMap := by
+    ext x
+    obtain ⟨⟨u, z⟩, rfl⟩ := (ofProd c).surjective x
+    trans u ∈ orderSubmodule R L n
+    · simp
+    · rw [← coe_ofProdLinearEquiv]
+      simp [Submodule.mem_map_equiv]
+  rw [hord, Submodule.map_comp, Submodule.map_inl]
+  exact Submodule.isCompl_map _
+    ((isCompl_truncSubmodule_orderSubmodule R L n).prod isCompl_bot_top)
 
 /-- The residue cocycle vanishes on every nonnegative-order current subalgebra. -/
 theorem twoCocycleOfBilinear_eq_zero_of_mem_orderLieSubalgebra (n : ℕ)

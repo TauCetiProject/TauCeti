@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Eigenspace.Basic
+public import Mathlib.LinearAlgebra.Quotient.Basic
 import Mathlib.LinearAlgebra.Eigenspace.Minpoly
 import Mathlib.Tactic.LinearCombination
 import TauCeti.LinearAlgebra.Eigenspace.Quadratic
@@ -26,7 +27,14 @@ separating the weights is available.
 The two `pow_sub_smul_one` lemmas serve the situation where the ambient subspace is an arbitrary
 `f`-invariant submodule `N` rather than a sum of the summands. If `u + w ∈ N`, where `f u = ν • u`
 and `(f - μ • 1) ^ k` kills `w`, then applying `(f - μ • 1) ^ k` stays inside `N` and leaves
-`(ν - μ) ^ k • u`; so `u ∈ N` as soon as `ν - μ` is a unit.
+`(ν - μ) ^ k • u`; so `u ∈ N` as soon as `ν - μ` is a unit. Over a field, the same holds for any
+finite sum of generalized eigenvectors for distinct eigenvalues lying in `N`: each of them lies in
+`N` (`Submodule.mem_of_sum_mem_maxGenEigenspace`). Indeed, the quotient map onto `V ⧸ N` sends
+generalized eigenvectors of `f` to generalized eigenvectors of the endomorphism `f` induces on the
+quotient, and generalized eigenspaces for distinct eigenvalues are independent
+(`Module.End.independent_maxGenEigenspace`). No finiteness of the dimension is assumed, unlike
+Mathlib's `Submodule.inf_iSup_genEigenspace`, so the statement applies to polynomial rings and
+their ideals, on which a derivation acts with infinite-dimensional generalized eigenspaces.
 
 ## Main results
 
@@ -34,6 +42,9 @@ and `(f - μ • 1) ^ k` kills `w`, then applying `(f - μ • 1) ^ k` stays ins
   `f - μ • 1`.
 * `Module.End.pow_sub_smul_one_apply_of_apply_eq_smul`: an eigenvector of `f` of eigenvalue `ν` is
   scaled by `(ν - μ) ^ k` under `(f - μ • 1) ^ k`.
+* `Submodule.mem_of_sum_mem_maxGenEigenspace`: over a field, an `f`-invariant submodule contains
+  every component of a sum of generalized eigenvectors of `f`, for distinct eigenvalues, lying in
+  it.
 * `Module.End.biSup_inf_genEigenspace_eq_of_mem`: a summand whose scalar is attained only by
   itself is cut out of the sum by the corresponding generalized eigenspace.
 * `Module.End.inf_eigenspace_eq_bot_of_forall_apply_eq_zero`: a subspace killed by `f` meets the
@@ -217,3 +228,28 @@ theorem inf_eigenspace_eq_span_singleton {K V : Type*} [Field K] [AddCommGroup V
   exact Submodule.mem_span_singleton.mpr ⟨μ⁻¹ * a, by rw [mul_smul, hab, inv_smul_smul₀ hμ]⟩
 
 end Module.End
+
+section Field
+
+variable {k : Type*} [Field k] [Module k V]
+
+/-- **An invariant submodule contains the components of its sums of generalized eigenvectors.**
+Let `p` be mapped into itself by an endomorphism `f` of a vector space. If a finite sum
+`∑ j ∈ s, x j`, with each `x j` a generalized eigenvector of `f` for the eigenvalue `g j` and the
+`g j` pairwise distinct, lies in `p`, then so does every `x j`. -/
+theorem Submodule.mem_of_sum_mem_maxGenEigenspace {ι : Type*} (p : Submodule k V)
+    {f : Module.End k V} (hp : ∀ x ∈ p, f x ∈ p) {g : ι → k} {s : Finset ι}
+    (hg : Set.InjOn g s) {x : ι → V} (hx : ∀ j ∈ s, x j ∈ f.maxGenEigenspace (g j))
+    (hs : ∑ j ∈ s, x j ∈ p) {j : ι} (hj : j ∈ s) : x j ∈ p := by
+  have hle : p ≤ p.comap f := fun x hx ↦ hp x hx
+  let F : Module.End k (V ⧸ p) := p.mapQ p f hle
+  rw [← Submodule.Quotient.mk_eq_zero]
+  refine (iSupIndep_iff_finsetSum_eq_zero_imp_eq_zero _).mp
+    (F.independent_maxGenEigenspace.comp (f := fun i : s ↦ g i)
+      fun a b h ↦ Subtype.ext (hg a.property b.property h))
+    s.attach (fun i ↦ p.mkQ (x i)) (fun i _ ↦ ?_) ?_ ⟨j, hj⟩ (s.mem_attach _)
+  · exact Module.End.mapsTo_genEigenspace_of_comp p.mkQ (p.mapQ_mkQ p f) (g i) ⊤ (hx i i.property)
+  · rw [← map_sum, Finset.sum_attach s x, mkQ_apply, Quotient.mk_eq_zero]
+    exact hs
+
+end Field

@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Combinatorics.SimpleGraph.IsolatedCount
 public import TauCeti.Probability.Combinatorics.BinomialRandomGraph.Basic
 import TauCeti.Algebra.BigOperators.Finset.OffDiagonal
 import TauCeti.Combinatorics.SimpleGraph.Basic
+import TauCeti.Combinatorics.SimpleGraph.NeighborSetWindow
 import TauCeti.MeasureTheory.Integral.Bochner.Finset
 import TauCeti.Probability.Combinatorics.BinomialRandomGraph.ExtensionWitness
 import TauCeti.Probability.Combinatorics.BinomialRandomGraph.IsolatedCount
@@ -27,7 +29,11 @@ the first two moments of the counts of isolated vertices and of vertices of degr
   `p ^ (#S + #T) * (1 - p) ^ ((n - 2 - #S) + (n - 2 - #T) + 1)`, and adjacent with neighbourhoods
   `S ∪ {w}, T ∪ {u}` with probability `p ^ (#S + #T + 1) * (1 - p) ^ ((n - 2 - #S) + (n - 2 - #T))`.
   Each of these events prescribes the status of every pair at `u` or `w`, so these are finite edge
-  pattern probabilities.
+  pattern probabilities. Both cases are also stated at once: for `S ∌ u` and `T ∌ w` that agree on
+  whether `u` and `w` are adjacent, the neighbourhoods are `S` and `T` with probability
+  `p ^ k * (1 - p) ^ (2 n - 3 - k)`, where `k` is the number of pairs joining `u` to `S` or `w` to
+  `T`. This is read off the window of the `2 n - 3` pairs containing `u` or `w`, see
+  `TauCeti.Combinatorics.SimpleGraph.NeighborSetWindow`.
 * The number `X` of isolated vertices has mean `μ = n (1 - p) ^ (n - 1)` and variance
   `μ (1 - (1 - p) ^ (n - 1)) + n (n - 1) p (1 - p) ^ (2 n - 3)`.
 * The number `D_v` of neighbours of degree one of a vertex `v`, that is the number of vertices whose
@@ -46,10 +52,17 @@ two counts is `D_I` plus the indicator that `I` is not isolated.
 
 * `SimpleGraph.binomialRandom_real_setOf_neighborSet_eq_and_neighborSet_eq` and
   `SimpleGraph.binomialRandom_real_setOf_neighborSet_eq_insert_and_neighborSet_eq_insert`: the
-  joint law of two neighbourhoods;
+  joint law of two neighbourhoods, of nonadjacent and of adjacent vertices;
+* `SimpleGraph.binomialRandom_real_setOf_neighborSet_eq_and_neighborSet_eq_of_mem_iff_mem`: the
+  joint law of two neighbourhoods that agree on whether the two vertices are adjacent;
 * `SimpleGraph.integral_sum_indicator_isIsolated` and
   `SimpleGraph.variance_sum_indicator_isIsolated`: the mean and the variance of the number of
   isolated vertices;
+* `SimpleGraph.variance_isolatedCount` and `SimpleGraph.variance_isolatedCount_pos`: the factored
+  form of this variance on at least two vertices, stated for `SimpleGraph.isolatedCount`, and its
+  positivity for `0 < p < 1`;
+* `SimpleGraph.card_sq_mul_le_variance_isolatedCount`: the lower bound
+  `n² p (1 - p) ^ (2 n - 3)` on this variance;
 * `SimpleGraph.integral_sum_indicator_neighborSet_eq_singleton` and
   `SimpleGraph.integral_sq_sum_indicator_neighborSet_eq_singleton`: the first two moments of the
   number of neighbours of degree one of a vertex;
@@ -219,6 +232,45 @@ theorem binomialRandom_real_setOf_neighborSet_eq_insert_and_neighborSet_eq_inser
     Finset.card_insert_of_notMem (mk_notMem_pairIn hwS huT), card_pairIn huw hwS,
     card_pairOut huw huS hwS huT hwT]
 
+/-- The pairs containing `u` are non-diagonal. -/
+private theorem coe_incidenceFinset_top_subset [DecidableEq V] (u : V) :
+    ((⊤ : SimpleGraph V).incidenceFinset u : Set (Sym2 V)) ⊆ Sym2.diagSetᶜ := by
+  rw [coe_incidenceFinset]
+  exact (incidenceSet_subset _ u).trans (edgeSet_subset_compl_diagSet _)
+
+/-- The pairs joining `u` to a finite set `s ∌ u` contain `u`. -/
+private theorem map_mkEmbedding_subset_incidenceFinset_top [DecidableEq V] {u : V} {s : Finset V}
+    (hu : u ∉ s) : s.map (Sym2.mkEmbedding u) ⊆ (⊤ : SimpleGraph V).incidenceFinset u := by
+  rw [← Finset.coe_subset, Finset.coe_map, coe_incidenceFinset]
+  exact image_mkEmbedding_subset_incidenceSet_top hu
+
+/-- **Joint neighbourhood laws.** In `G(V, p)` the neighbour sets of two distinct vertices `u` and
+`v` are given finite sets `s ∌ u` and `t ∌ v`, which agree on whether `u` and `v` are adjacent,
+with probability `p ^ k * (1 - p) ^ (2 |V| - 3 - k)`, where `k` is the number of pairs joining `u`
+to `s` or `v` to `t`. -/
+theorem binomialRandom_real_setOf_neighborSet_eq_and_neighborSet_eq_of_mem_iff_mem [DecidableEq V]
+    {u v : V} (huv : u ≠ v) {s t : Finset V} (hu : u ∉ s) (hv : v ∉ t) (hst : v ∈ s ↔ u ∈ t) :
+    G(V, p).real {G | G.neighborSet u = s ∧ G.neighborSet v = t} =
+      (p : ℝ) ^ #(s.map (Sym2.mkEmbedding u) ∪ t.map (Sym2.mkEmbedding v)) *
+        (1 - p : ℝ) ^ (2 * Fintype.card V - 3 -
+          #(s.map (Sym2.mkEmbedding u) ∪ t.map (Sym2.mkEmbedding v))) := by
+  have hS : (((⊤ : SimpleGraph V).incidenceFinset u ∪ (⊤ : SimpleGraph V).incidenceFinset v :
+      Finset (Sym2 V)) : Set (Sym2 V)) ⊆ Sym2.diagSetᶜ := by
+    rw [Finset.coe_union]
+    exact Set.union_subset (coe_incidenceFinset_top_subset u) (coe_incidenceFinset_top_subset v)
+  have hI : (⊤ : SimpleGraph V).incidenceSet u ∪ (⊤ : SimpleGraph V).incidenceSet v =
+      ↑((⊤ : SimpleGraph V).incidenceFinset u ∪ (⊤ : SimpleGraph V).incidenceFinset v) := by
+    rw [Finset.coe_union, coe_incidenceFinset, coe_incidenceFinset]
+  have hA : Sym2.mkEmbedding u '' ↑s ∪ Sym2.mkEmbedding v '' ↑t =
+      ↑(s.map (Sym2.mkEmbedding u) ∪ t.map (Sym2.mkEmbedding v)) := by
+    rw [Finset.coe_union, Finset.coe_map, Finset.coe_map]
+  simp_rw [neighborSet_eq_and_neighborSet_eq_iff_edgeSet_inter_incidenceSet_top _ huv
+    (s := s) (t := t) (by simpa only [Finset.mem_coe] using hst), hI, hA]
+  rw [binomialRandom_real_setOf_edgeSet_inter_eq p hS
+    (Finset.union_subset_union (map_mkEmbedding_subset_incidenceFinset_top hu)
+      (map_mkEmbedding_subset_incidenceFinset_top hv)),
+    card_incidenceFinset_top_union huv]
+
 /-! ### Isolated vertices -/
 
 /-- Two distinct vertices of `G(V, p)` on `n` vertices are both isolated with probability
@@ -276,6 +328,53 @@ theorem variance_sum_indicator_isIsolated :
     · rw [← pow_add, ← pow_succ, show n + 2 - 1 + (n + 2 - 1) = 2 * (n + 2) - 3 + 1 by omega,
         sub_self, mul_zero]
   linear_combination -key
+
+/-- **The variance of the isolated-vertex count**, factored: on `n ≥ 2` vertices, with mean
+`μ = n (1 - p) ^ (n - 1)`, the number of isolated vertices of `G(V, p)` has variance
+`μ (1 + (n p - 1) (1 - p) ^ (n - 2))`. -/
+theorem variance_isolatedCount [Nontrivial V] :
+    Var[fun G ↦ (G.isolatedCount : ℝ); G(V, p)] =
+      Fintype.card V * (1 - p : ℝ) ^ (Fintype.card V - 1) *
+        (1 + (Fintype.card V * p - 1) * (1 - p : ℝ) ^ (Fintype.card V - 2)) := by
+  simp_rw [isolatedCount_eq_sum_indicator]
+  rw [variance_sum_indicator_isIsolated]
+  obtain ⟨n, hn⟩ := Nat.exists_eq_add_of_le' (Fintype.one_lt_card (α := V))
+  rw [hn, show n + 2 - 1 = n + 1 by omega, show n + 2 - 2 = n by omega,
+    show 2 * (n + 2) - 3 = n + 1 + n by omega]
+  push_cast
+  ring
+
+/-- The number of isolated vertices of `G(V, p)` has positive variance when there are at least two
+vertices and `0 < p < 1`. -/
+theorem variance_isolatedCount_pos [Nontrivial V] (hp₀ : 0 < (p : ℝ)) (hp₁ : (p : ℝ) < 1) :
+    0 < Var[fun G ↦ (G.isolatedCount : ℝ); G(V, p)] := by
+  simp_rw [isolatedCount_eq_sum_indicator]
+  rw [variance_sum_indicator_isIsolated]
+  have hn : (1 : ℝ) < Fintype.card V := by exact_mod_cast Fintype.one_lt_card (α := V)
+  have hr : (1 - p : ℝ) ^ (Fintype.card V - 1) < 1 :=
+    pow_lt_one₀ (sub_nonneg.2 hp₁.le) (sub_lt_self 1 hp₀)
+      (Nat.sub_ne_zero_of_lt Fintype.one_lt_card)
+  have := sub_pos.2 hp₁
+  have := sub_pos.2 hn
+  have := sub_pos.2 hr
+  positivity
+
+/-- A lower bound on the variance of the number of isolated vertices of `G(V, p)` on `n ≥ 2`
+vertices: `n² p (1 - p) ^ (2 n - 3) ≤ Var X`. -/
+theorem card_sq_mul_le_variance_isolatedCount [Nontrivial V] :
+    (Fintype.card V : ℝ) ^ 2 * p * (1 - p : ℝ) ^ (2 * Fintype.card V - 3) ≤
+      Var[fun G ↦ (G.isolatedCount : ℝ); G(V, p)] := by
+  rw [variance_isolatedCount]
+  have hr₀ : 0 ≤ 1 - (p : ℝ) := one_sub_nonneg p
+  have hr : 0 ≤ 1 - (1 - p : ℝ) ^ (Fintype.card V - 2) :=
+    sub_nonneg.2 (pow_le_one₀ hr₀ (sub_le_self 1 (unitInterval.nonneg p)))
+  have hexp : 2 * Fintype.card V - 3 = Fintype.card V - 1 + (Fintype.card V - 2) := by
+    have := Fintype.one_lt_card (α := V)
+    omega
+  rw [hexp, pow_add]
+  have h : 0 ≤ (Fintype.card V : ℝ) * (1 - p : ℝ) ^ (Fintype.card V - 1) *
+      (1 - (1 - p : ℝ) ^ (Fintype.card V - 2)) := by positivity
+  linear_combination h
 
 /-! ### Vertices of degree one -/
 

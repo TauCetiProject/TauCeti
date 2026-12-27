@@ -6,7 +6,7 @@ Authors: Claude
 module
 
 public import Mathlib.Analysis.Complex.Polynomial.Basic
-public import TauCeti.FieldTheory.Galois.AlgebraDescent
+public import TauCeti.FieldTheory.Galois.Algebra.Descent
 import TauCeti.Algebra.MvPolynomial.Map
 import TauCeti.Algebra.Ring.Semireal
 import TauCeti.RingTheory.Ideal.Quotient.Operations

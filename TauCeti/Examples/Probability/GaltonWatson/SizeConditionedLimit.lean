@@ -20,19 +20,22 @@ import TauCeti.Topology.UnitInterval.Half
 
 Worked cases of `MeasureTheory.Measure.tendsto_integral_sizeConditionedLaw`, the convergence in
 distribution of the critical Bienaymé–Galton–Watson (BGW) tree conditioned to have `n` vertices to
-Kesten's tree, and of its hypotheses.
+Kesten's tree, and of its hypotheses, and of
+`MeasureTheory.Measure.tendsto_integral_cond_le_vertexCount`, for the tree conditioned to have at
+least `n` vertices.
 
 * The uniform plane tree with `n` vertices converges to Kesten's tree of the geometric law of
   parameter `½`. Its root has `k` children with probability tending to `k 2 ^ (-k-1)`.
 * The uniform full binary tree, with offspring law `½ δ₀ + ½ δ₂` of span `2`: the limit is along the
-  odd sizes.
+  odd sizes. Conditioned to have at least `n` vertices, the tree converges along all `n`.
 * A critical law with `ν {k}` proportional to `k ^ (-5/2)` for `k ≥ 2`: its variance is infinite,
-  and the theorem applies to it.
+  and the theorem applies to it, for the tree with `n` vertices or at least `n` vertices.
 * Poisson offspring of any mean `r > 0`: the conditioned trees converge to Kesten's tree of the
   Poisson law of mean `1`. For `r ≠ 1` this is not Kesten's tree of the Poisson law of mean `r`, so
   the mean of the offspring law has to be `1` in the theorem.
-* The point mass at `1`: every conditioned law is zero, while Kesten's tree is the ray, so this law
-  has to be excluded.
+* The point mass at `1`: the law conditioned to have exactly `n` vertices is zero for every `n`,
+  while Kesten's tree is the ray, so this law has to be excluded. Conditioned to have at least `n`
+  vertices, the tree is the ray, and the convergence holds.
 * The law `½ δ₀ + ½ δ₁`, of mean `½`: the tree conditioned to have `n` vertices is the path, which
   converges to the ray. This law has no critical tilt, so the theorem on simply generated trees does
   not apply to it.
@@ -94,6 +97,12 @@ example (g : LocallyFiniteTree →ᵇ ℝ) :
   simpa only [offspringSpan_binary] using
     tendsto_integral_sizeConditionedLaw binary offspringMean_binary (by simp) g
 
+-- Conditioned to have at least `n` vertices, the tree converges along all `n`, odd or even.
+example (g : LocallyFiniteTree →ᵇ ℝ) :
+    Tendsto (fun n : ℕ ↦ ∫ T, g T ∂(bgwLaw binary)[|{T : LocallyFiniteTree |
+      (n : ℕ∞) ≤ T.vertexCount}]) atTop (𝓝 (∫ T, g T ∂kestenLaw binary)) :=
+  tendsto_integral_cond_le_vertexCount binary offspringMean_binary g
+
 /-! ### A critical law of infinite variance -/
 
 -- The second moment of `heavyLaw` is infinite, by `ConditionedOffspring.lintegral_sq_heavyLaw`.
@@ -102,6 +111,11 @@ example (g : LocallyFiniteTree →ᵇ ℝ) :
       (𝓝 (∫ T, g T ∂kestenLaw heavyLaw)) := by
   simpa only [offspringSpan_heavyLaw, one_mul] using
     tendsto_integral_sizeConditionedLaw heavyLaw offspringMean_heavyLaw (by simp) g
+
+example (g : LocallyFiniteTree →ᵇ ℝ) :
+    Tendsto (fun n : ℕ ↦ ∫ T, g T ∂(bgwLaw heavyLaw)[|{T : LocallyFiniteTree |
+      (n : ℕ∞) ≤ T.vertexCount}]) atTop (𝓝 (∫ T, g T ∂kestenLaw heavyLaw)) :=
+  tendsto_integral_cond_le_vertexCount heavyLaw offspringMean_heavyLaw g
 
 /-! ### Poisson offspring, critical or not -/
 
@@ -140,13 +154,20 @@ example {r : ℝ≥0} (hr : r ≠ 0) (hr1 : r ≠ 1) : ¬∀ g : LocallyFiniteTr
 
 /-! ### The point mass at `1` -/
 
--- For `ν = δ₁` every conditioned law is zero, while Kesten's tree is the ray, so the hypothesis
--- `ν {1} ≠ 1` cannot be dropped.
+-- For `ν = δ₁` the law conditioned to have `n` vertices is zero for every `n`, while Kesten's tree
+-- is the ray, so the hypothesis `ν {1} ≠ 1` cannot be dropped.
 example : ¬∀ g : LocallyFiniteTree →ᵇ ℝ,
     Tendsto (fun j : ℕ ↦ ∫ t, g t.toLocallyFinite ∂(dirac 1).sizeConditionedLaw
       ((dirac 1).offspringSpan * j + 1)) atTop (𝓝 (∫ T, g T ∂kestenLaw (dirac 1))) := by
   intro h
   simpa [sizeConditionedLaw_eq_zero_of_apply_singleton_zero_eq_zero] using h 1
+
+-- Conditioned to have at least `n` vertices, the tree is the ray for every `n`, as is Kesten's
+-- tree, so the theorem for this conditioning does not exclude `δ₁`.
+example (g : LocallyFiniteTree →ᵇ ℝ) :
+    Tendsto (fun n : ℕ ↦ ∫ T, g T ∂(bgwLaw (dirac 1))[|{T : LocallyFiniteTree |
+      (n : ℕ∞) ≤ T.vertexCount}]) atTop (𝓝 (∫ T, g T ∂kestenLaw (dirac 1))) :=
+  tendsto_integral_cond_le_vertexCount (dirac 1) (by simp) g
 
 /-! ### Offspring numbers `0` and `1` -/
 
