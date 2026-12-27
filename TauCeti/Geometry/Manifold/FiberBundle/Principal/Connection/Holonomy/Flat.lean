@@ -47,8 +47,10 @@ and horizontal
 (`WithHorizontalLeafTopology.continuousOn_mk_of_mfderiv_mem_horizontalDistribution`, in the
 namespace `TauCeti.PrincipalBundle`), and so is a horizontal local section over any open
 set (`TauCeti.PrincipalBundle.WithHorizontalLeafTopology.continuousOn_mk`).
-Hence the lift of a continuous path given by covering space theory, which is parallel transport
-along continuous paths, is the horizontal lift whenever the path is `C²`
+For a principal connection, a horizontal lift that projects to a continuous path on `[0, 1]`
+is the lift of that path through the leaf covering
+(`TauCeti.PrincipalBundle.WithHorizontalLeafTopology.liftPath_apply_eq_mk_horizontalLift_of_proj`).
+With a complete group model this applies to all `C²` paths
 (`TauCeti.PrincipalBundle.WithHorizontalLeafTopology.liftPath_apply_eq_mk_horizontalLift`).
 This is the principal-bundle counterpart of the covering space of local primitives of a closed
 one-form, `TauCeti.PrimitiveSpace`.
@@ -87,13 +89,15 @@ homotopy invariance of holonomy along differentiable loops of a flat connection 
 
 * `TauCeti.PrincipalBundle.WithHorizontalLeafTopology.isQuotientCoveringMap_proj`: for a flat
   connection, the leaf projection is a quotient covering for the action of `Gᵐᵒᵖ`.
-* `TauCeti.PrincipalBundle.WithHorizontalLeafTopology.liftPath_apply_eq_mk_horizontalLift`:
-  lifting a `C²` path through the covering is horizontal lift.
+* `TauCeti.PrincipalBundle.WithHorizontalLeafTopology.liftPath_apply_eq_mk_horizontalLift_of_proj`:
+  the path lift through the covering agrees with a projecting horizontal lift on `[0, 1]`.
+* `WithHorizontalLeafTopology.coe_monodromyPerm_ofCurve_of_proj_horizontalLift`, in the namespace
+  `TauCeti.PrincipalBundle`: the monodromy of a loop sends a point to the endpoint of a
+  projecting horizontal lift.
 * `TauCeti.PrincipalBundle.WithHorizontalLeafTopology.holonomy_op_smul`: the holonomy
   representation changes by conjugation with the point of the fibre.
-* `WithHorizontalLeafTopology.holonomy_fromPath_eq_principalBundle_holonomy`, in the namespace
-  `TauCeti.PrincipalBundle`: on a `C²` loop, the holonomy representation is the holonomy of the
-  horizontal lift.
+* `TauCeti.PrincipalBundle.WithHorizontalLeafTopology.holonomy_fromPath_of_proj_horizontalLift`:
+  a horizontal lift projecting to a loop computes the representation at its starting point.
 * `TauCeti.PrincipalBundle.WithHorizontalLeafTopology.holonomy_ofCurve`: the holonomy of a `C²`
   loop is the value of the holonomy representation at its loop class.
 * `TauCeti.PrincipalBundle.WithHorizontalLeafTopology.holonomySet_subset_range_holonomy`: every
@@ -382,27 +386,36 @@ end Flat
 
 section Transport
 
-variable [PrincipalBundle G P] [CompleteSpace EG]
+variable [PrincipalBundle G P]
+
+/-- If the leaf projection of a principal connection is a covering, a horizontal lift that
+projects to a continuous path `γ` on `[0, 1]` is the covering lift of `γ` there. -/
+theorem liftPath_apply_eq_mk_horizontalLift_of_proj (hA : IsConnectionForm A)
+    (hp : IsCoveringMap (proj : WithHorizontalLeafTopology A → B)) {γ : C(I, B)} {c : ℝ → B}
+    {x₀ : ManifoldTotalSpace G P} (hx₀ : γ 0 = proj (⟨x₀⟩ : WithHorizontalLeafTopology A))
+    (hproj : ∀ t : I, ManifoldTotalSpace.proj G P (horizontalLift A c 0 x₀ t) = γ t) (t : I) :
+    hp.liftPath γ ⟨x₀⟩ hx₀ t = ⟨horizontalLift A c 0 x₀ t⟩ := by
+  have hcont :
+      Continuous fun t : I ↦ (⟨horizontalLift A c 0 x₀ t⟩ : WithHorizontalLeafTopology A) :=
+    (continuous_mk_of_isHorizontalMap hA (mdifferentiable_horizontalLift A c 0 x₀)
+      (isHorizontalMap_horizontalLift A c 0 x₀)).comp continuous_subtypeVal
+  have h := (hp.eq_liftPath_iff hx₀ (Γ := fun t : I ↦ ⟨horizontalLift A c 0 x₀ t⟩)).2
+    ⟨hcont, funext hproj, by simp⟩
+  exact (congrFun h t).symm
 
 /-- **Lifting a `C²` path through the leaf covering is horizontal lift.** Consider a principal
 connection with complete group model. If the leaf projection is a covering map, the lift of a
 path `γ` agreeing on `[0, 1]` with a `C²` curve `c`, starting at `x₀` over `c 0`, is the
 horizontal lift of `c` through `x₀`. So the lift of continuous paths through this covering extends
 parallel transport from `C²` paths to continuous ones. -/
-theorem liftPath_apply_eq_mk_horizontalLift (hA : IsConnectionForm A)
+theorem liftPath_apply_eq_mk_horizontalLift [CompleteSpace EG] (hA : IsConnectionForm A)
     (hp : IsCoveringMap (proj : WithHorizontalLeafTopology A → B)) {γ : C(I, B)} {c : ℝ → B}
     (hc : ContMDiff 𝓘(ℝ, ℝ) IB 2 c) (hγc : ∀ t : I, γ t = c t) {x₀ : ManifoldTotalSpace G P}
     (hx₀ : γ 0 = proj (⟨x₀⟩ : WithHorizontalLeafTopology A)) (t : I) :
     hp.liftPath γ ⟨x₀⟩ hx₀ t = ⟨horizontalLift A c 0 x₀ t⟩ := by
   have hx₀c : ManifoldTotalSpace.proj G P x₀ = c 0 := by simpa [hγc] using hx₀.symm
-  have hcont :
-      Continuous fun t : I ↦ (⟨horizontalLift A c 0 x₀ t⟩ : WithHorizontalLeafTopology A) :=
-    (continuous_mk_of_isHorizontalMap hA (mdifferentiable_horizontalLift A c 0 x₀)
-      (isHorizontalMap_horizontalLift A c 0 x₀)).comp continuous_subtypeVal
-  have h := (hp.eq_liftPath_iff hx₀ (Γ := fun t : I ↦ ⟨horizontalLift A c 0 x₀ t⟩)).2
-    ⟨hcont, funext fun t ↦ by simp [hA.proj_horizontalLift hc hx₀c, hγc],
-      by simp⟩
-  exact (congrFun h t).symm
+  exact liftPath_apply_eq_mk_horizontalLift_of_proj hA hp hx₀
+    (fun u ↦ (hA.proj_horizontalLift hc hx₀c u).trans (hγc u).symm) t
 
 end Transport
 
@@ -491,33 +504,66 @@ theorem holonomy_op_smul
 
 end Holonomy
 
-/-! ### Comparison with the holonomy of `C²` loops -/
+/-! ### Comparison with horizontal lifts -/
 
 section Comparison
 
-variable [PrincipalBundle G P] [CompleteSpace EG]
+variable [PrincipalBundle G P]
+
+/-- If the horizontal lift of `c` through `x₀` projects to a loop `γ` on `[0, 1]`, the holonomy
+representation of the quotient leaf covering of the principal connection takes the class of `γ` to
+the holonomy of `c` from time `0` to time `1`. -/
+theorem holonomy_fromPath_of_proj_horizontalLift (hA : IsConnectionForm A)
+    (hp : IsQuotientCoveringMap (proj : WithHorizontalLeafTopology A → B) Gᵐᵒᵖ) {b : B}
+    {x₀ : ManifoldTotalSpace G P} (hx₀ : ManifoldTotalSpace.proj G P x₀ = b) {γ : Path b b}
+    {c : ℝ → B} (hproj : ∀ t : I, ManifoldTotalSpace.proj G P (horizontalLift A c 0 x₀ t) = γ t) :
+    holonomy hp x₀ hx₀ (FundamentalGroup.fromPath (.mk γ)) =
+      PrincipalBundle.holonomy A c 0 1 x₀ := by
+  have hγ₀ : γ.toContinuousMap 0 = proj (⟨x₀⟩ : WithHorizontalLeafTopology A) :=
+    (γ.source.trans hx₀.symm).trans (proj_mk x₀).symm
+  have h := (holonomy_eq_iff hp hx₀ (γ := γ) (hp.isCoveringMap.liftPath_lifts _ _ hγ₀)
+    (hp.isCoveringMap.liftPath_zero _ _ hγ₀)).1 rfl
+  rw [liftPath_apply_eq_mk_horizontalLift_of_proj hA hp.isCoveringMap hγ₀ hproj,
+    Set.Icc.coe_one] at h
+  exact (holonomy_eq_of_horizontalLift_eq (congrArg toTotalSpace h)).symm
 
 /-- **On `C²` loops the holonomy representation is the holonomy of horizontal lifts.** Suppose
 the group model is complete and the leaf projection of the principal connection is a quotient
 covering for the right action of `G`. If a loop `γ` at `b` agrees on `[0, 1]` with a `C²` curve `c`,
 the holonomy representation at `x₀` over `b` takes the class of `γ` to
 `TauCeti.PrincipalBundle.holonomy A c 0 1 x₀`. -/
-theorem holonomy_fromPath_eq_principalBundle_holonomy (hA : IsConnectionForm A)
+theorem holonomy_fromPath_eq_principalBundle_holonomy [CompleteSpace EG]
+    (hA : IsConnectionForm A)
     (hp : IsQuotientCoveringMap (proj : WithHorizontalLeafTopology A → B) Gᵐᵒᵖ) {b : B}
     {x₀ : ManifoldTotalSpace G P} (hx₀ : ManifoldTotalSpace.proj G P x₀ = b) {γ : Path b b}
     {c : ℝ → B} (hc : ContMDiff 𝓘(ℝ, ℝ) IB 2 c) (hγc : ∀ t : I, γ t = c t) :
     holonomy hp x₀ hx₀ (FundamentalGroup.fromPath (.mk γ)) =
       PrincipalBundle.holonomy A c 0 1 x₀ := by
-  have hγ₀ : γ.toContinuousMap 0 = proj (⟨x₀⟩ : WithHorizontalLeafTopology A) :=
-    (γ.source.trans hx₀.symm).trans (proj_mk x₀).symm
   have h₀ : b = c 0 := by simpa using hγc 0
-  have h₁ : b = c 1 := by simpa using hγc 1
-  rw [holonomy_eq_iff hp hx₀ (hp.isCoveringMap.liftPath_lifts _ _ hγ₀)
-    (hp.isCoveringMap.liftPath_zero _ _ hγ₀),
-    liftPath_apply_eq_mk_horizontalLift hA hp.isCoveringMap hc hγc hγ₀, Set.Icc.coe_one,
-    horizontalLift_eq_op_holonomy_smul (h₁.symm.trans h₀)]
+  exact holonomy_fromPath_of_proj_horizontalLift hA hp hx₀ fun u ↦
+    (hA.proj_horizontalLift hc (hx₀.trans h₀) u).trans (hγc u).symm
 
-omit [CompleteSpace EG] in
+/-- For a principal connection whose leaf projection is a covering, the monodromy of the class
+of a continuous loop sends `x₀` to the endpoint of the horizontal lift through `x₀` if the lift
+projects to the loop on the interval. -/
+theorem coe_monodromyPerm_ofCurve_of_proj_horizontalLift (hA : IsConnectionForm A)
+    (hp : IsCoveringMap (proj : WithHorizontalLeafTopology A → B)) {b : B}
+    {x₀ : ManifoldTotalSpace G P} (hx₀ : ManifoldTotalSpace.proj G P x₀ = b) {γ : ℝ → B}
+    (hγ : Continuous γ) {s t : ℝ} (hs : γ s = b) (ht : γ t = b)
+    (hproj : ∀ u : I, ManifoldTotalSpace.proj G P (horizontalLift A γ s x₀ (s + u * (t - s))) =
+      γ (s + u * (t - s))) :
+    (hp.monodromyPerm b (FundamentalGroup.ofCurve hγ hs ht) ⟨⟨x₀⟩, (proj_mk x₀).trans hx₀⟩ :
+      WithHorizontalLeafTopology A) = ⟨horizontalLift A γ s x₀ t⟩ := by
+  have hcont := continuous_mk_of_isHorizontalMap hA (mdifferentiable_horizontalLift A γ s x₀)
+    (isHorizontalMap_horizontalLift A γ s x₀)
+  let Γ : C(I, WithHorizontalLeafTopology A) :=
+    ⟨fun u ↦ ⟨horizontalLift A γ s x₀ (s + u * (t - s))⟩,
+      hcont.comp (show Continuous fun u : I ↦ s + u * (t - s) by fun_prop)⟩
+  rw [IsCoveringMap.coe_monodromyPerm, FundamentalGroup.ofCurve_eq_fromPath]
+  refine (hp.monodromy_eq_apply_one (Γ := Γ) ?_ (by simp [Γ])).trans (by simp [Γ])
+  funext u
+  simpa only [Γ, comp_apply, ContinuousMap.coe_mk, proj_mk, Path.ofLine_apply] using hproj u
+
 /-- **Covering holonomy from an explicit lift.** Suppose the leaf projection of a principal
 connection is a quotient covering. If the horizontal lift projects to the continuous loop on the
 interval, its restriction to that interval computes the holonomy representation. -/
@@ -529,23 +575,16 @@ theorem holonomy_ofCurve_of_proj_horizontalLift (hA : IsConnectionForm A)
       γ (s + u * (t - s))) :
     holonomy hp x₀ hx₀ (FundamentalGroup.ofCurve hγ hs ht) =
       PrincipalBundle.holonomy A γ s t x₀ := by
-  have hcont := continuous_mk_of_isHorizontalMap hA (mdifferentiable_horizontalLift A γ s x₀)
-    (isHorizontalMap_horizontalLift A γ s x₀)
-  let Γ : C(I, WithHorizontalLeafTopology A) :=
-    ⟨fun u ↦ ⟨horizontalLift A γ s x₀ (s + u * (t - s))⟩,
-      hcont.comp (show Continuous fun u : I ↦ s + u * (t - s) by fun_prop)⟩
-  rw [FundamentalGroup.ofCurve_eq_fromPath]
-  refine (holonomy_eq_iff hp hx₀ (Γ := Γ) ?_ (by simp [Γ])).2 ?_
-  · funext u
-    simpa only [Γ, comp_apply, ContinuousMap.coe_mk, proj_mk, Path.ofLine_apply] using hproj u
-  · simp [Γ, horizontalLift_eq_op_holonomy_smul (ht.trans hs.symm)]
+  rw [holonomy_eq_iff_coe_monodromyPerm_eq hp hx₀,
+    coe_monodromyPerm_ofCurve_of_proj_horizontalLift hA hp.isCoveringMap hx₀ hγ hs ht hproj,
+    horizontalLift_eq_op_holonomy_smul (ht.trans hs.symm)]
 
 /-- **The holonomy representation at the loop class of a `C²` curve.** Suppose the group model
 is complete and the leaf projection of the principal connection `A` is a quotient covering for
 the right action of `G`. Let `γ` be a `C²` curve with `γ s = b` and `γ t = b`. The representation at
 `x₀` over `b` sends the class of the affine reparametrization of `γ` over `[0, 1]` to the holonomy
 `TauCeti.PrincipalBundle.holonomy A γ s t x₀` of `γ` from time `s` to time `t`. -/
-theorem holonomy_ofCurve (hA : IsConnectionForm A)
+theorem holonomy_ofCurve [CompleteSpace EG] (hA : IsConnectionForm A)
     (hp : IsQuotientCoveringMap (proj : WithHorizontalLeafTopology A → B) Gᵐᵒᵖ) {b : B}
     {x₀ : ManifoldTotalSpace G P} (hx₀ : ManifoldTotalSpace.proj G P x₀ = b) {γ : ℝ → B}
     (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ) {s t : ℝ} (hs : γ s = b) (ht : γ t = b) :
@@ -554,7 +593,6 @@ theorem holonomy_ofCurve (hA : IsConnectionForm A)
   holonomy_ofCurve_of_proj_horizontalLift hA hp hx₀ hγ.continuous hs ht
     (fun _ ↦ hA.proj_horizontalLift hγ (hx₀.trans hs.symm) _)
 
-omit [CompleteSpace EG] in
 /-- **Every holonomy of a `C²` loop is a value of the holonomy representation.** Suppose the
 leaf projection of the principal connection `A` is a quotient covering for the right action of
 `G`. A projecting lift gives the value at the loop class by

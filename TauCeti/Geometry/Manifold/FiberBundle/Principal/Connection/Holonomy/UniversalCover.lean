@@ -312,18 +312,13 @@ theorem holonomy_eq_holonomy_of_homotopic (hA : IsConnectionForm A)
     (hc' : MDifferentiable 𝓘(ℝ, ℝ) IB c') (hγc : ∀ t : I, γ t = c t) (hγc' : ∀ t : I, γ' t = c' t) :
     PrincipalBundle.holonomy A c 0 1 x₀ = PrincipalBundle.holonomy A c' 0 1 x₀ := by
   have hp := isQuotientCoveringMap_proj hA hF
-  have key {γ : Path b b} {c : ℝ → B} (hc : MDifferentiable 𝓘(ℝ, ℝ) IB c)
-      (hγc : ∀ t : I, γ t = c t) :
-      WithHorizontalLeafTopology.holonomy hp x₀ hx₀ (FundamentalGroup.fromPath (.mk γ)) =
-        holonomy A c 0 1 x₀ := by
-    have h₀ : c 0 = b := by simpa using (hγc 0).symm
-    have h₁ : c 1 = b := by simpa using (hγc 1).symm
-    rw [← hA.holonomy_ofCurve_of_flat hF hx₀ hc h₀ h₁,
-      FundamentalGroup.ofCurve_eq_fromPath]
-    congr 3
-    ext t
-    simp [Path.ofLine, hγc t]
-  rw [← key hc hγc, ← key hc' hγc', Path.Homotopic.Quotient.eq.2 h]
+  have h₀ : b = c 0 := by simpa using hγc 0
+  have h₀' : b = c' 0 := by simpa using hγc' 0
+  rw [← WithHorizontalLeafTopology.holonomy_fromPath_of_proj_horizontalLift hA hp hx₀ (γ := γ)
+        (fun u ↦ (hA.proj_horizontalLift_of_flat hF hc (hx₀.trans h₀) u).trans (hγc u).symm),
+      ← WithHorizontalLeafTopology.holonomy_fromPath_of_proj_horizontalLift hA hp hx₀ (γ := γ')
+        (fun u ↦ (hA.proj_horizontalLift_of_flat hF hc' (hx₀.trans h₀') u).trans (hγc' u).symm),
+      Path.Homotopic.Quotient.eq.2 h]
 
 end IsConnectionForm
 
