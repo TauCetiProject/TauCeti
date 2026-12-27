@@ -78,6 +78,8 @@ process from its increment laws, rather than merely identifying its separate one
 * `MeasureTheory.Measure.markovChainLaw_multiplicativeWalk_map_eval`: the law at time `n` from `a`
   is `(μ.mconvolutionPower n).map (a * ·)` (additive form
   `MeasureTheory.Measure.markovChainLaw_additiveWalk_map_eval`).
+* `MeasureTheory.Measure.infinitePi_map_prod_reverse_ofFn`: the product of `n` independent
+  increments in decreasing order has the same law `μ.mconvolutionPower n`.
 
 ## References
 
@@ -490,6 +492,25 @@ theorem markovChainLaw_multiplicativeWalk_map_eval (μ : Measure α) [IsProbabil
     (markovChainLaw (Measure.dirac a) μ.multiplicativeWalk).map (fun u => u n) =
       (μ.mconvolutionPower n).map (a * ·) := by
   rw [markovChainLaw_map_eval, dirac_bind (Kernel.measurable _), multiplicativeWalk_pow_apply]
+
+/-- **The order of the factors does not affect the law at one time.** For independent increments
+`g₀, g₁, …` with common law `μ`, the product `g_{n-1} * ⋯ * g₀` in decreasing order has the law
+`μ.mconvolutionPower n`, like the position `g₀ * ⋯ * g_{n-1}` at time `n` of the walk started
+at `1` (`markovChainLaw_multiplicativeWalk_map_eval`). The monoid need not be commutative. -/
+theorem infinitePi_map_prod_reverse_ofFn (μ : Measure α) [IsProbabilityMeasure μ] (n : ℕ) :
+    (infinitePi fun _ : ℕ => μ).map (fun u => (List.ofFn fun i : Fin n => u i).reverse.prod) =
+      μ.mconvolutionPower n := by
+  -- Reversing the first `n` increments does not change their joint law.
+  let e : ℕ → ℕ := fun i => if i < n then n - 1 - i else i
+  have he : Function.Injective e := fun i j hij => by grind
+  have h := TauCeti.Probability.hasLaw_markovChainLaw_prod_ofFn (U := fun i (u : ℕ → α) => u (e i))
+    ((TauCeti.Probability.iIndepFun_eval_infinitePi fun _ : ℕ => μ).precomp he)
+    (fun i => ⟨(measurable_pi_apply (e i)).aemeasurable, infinitePi_map_eval _ (e i)⟩) 1
+  have hrev (u : ℕ → α) : (List.ofFn fun i : Fin n => u i).reverse =
+      List.ofFn fun i : Fin n => u (e i) :=
+    List.ext_getElem (by simp) fun i hi _ => by grind
+  simpa [Function.comp_def, hrev, markovChainLaw_multiplicativeWalk_map_eval] using
+    ((hasLaw_map (measurable_pi_apply n).aemeasurable).comp h).map_eq
 
 end Monoid
 
