@@ -226,15 +226,6 @@ private theorem jsCorner_cons_length (a b : α) (ws bs : PlaneForest α) (v : Li
       (jsCorner (node a bs) v).modifyHead (· + 1) := by
   rw [jsCorner, dite_eq_right (lt_irrefl _)]
 
-private theorem jsCorner_ne_zero_cons (t : PlaneTree α) (v u : List ℕ) :
-    jsCorner t v ≠ 0 :: u := by
-  unfold jsCorner
-  split
-  · split_ifs
-    · simp
-    · cases jsCorner _ _ <;> simp
-  · simp
-
 /-- The recursion for the images of the children `ws` of the first black vertex, numbered from `i`:
 the walk around these trees, at its even steps. The function `F` stands for `jsCorner` and `G` for
 the prefix `1`. -/
@@ -532,7 +523,7 @@ private theorem exists_eq_apply_jsCorner (t : PlaneTree α) {ℓ' : List ℕ →
         rw [jsCorner_cons_length, hg v hv]
         rcases hc : jsCorner (node a bs) v with _ | ⟨_ | i, u⟩
         · simpa using hnil
-        · exact absurd hc (jsCorner_ne_zero_cons _ _ _)
+        · exact absurd (exists_jsCorner_eq_iff.1 ⟨v, hv, hc⟩).1 (zero_cons_notMem_vertices _ _)
         · simp
       · rw [List.getElem?_eq_none (by simp; omega)] at hs
         simp at hs
@@ -663,21 +654,15 @@ together with the correspondence of labellings
 with `n` edges to the bridge-labelled trees with `n` edges. -/
 noncomputable def labelledMobileEquivBridgeLabelledTree (n : ℕ) :
     LabelledMobile n ≃ BridgeLabelledTree n :=
-  Equiv.ofBijective
-    (fun x ↦ ⟨(x.val.1.jsWhite,
-      (x.val.1.mobileLabellingEquivBridgeLabelling ⟨x.val.2, x.property.2⟩).val),
-      by simpa using x.property.1, Subtype.property _⟩) <| by
-    refine ⟨?_, ?_⟩
-    · rintro ⟨⟨t, ℓ⟩, ht, hℓ⟩ ⟨⟨t', ℓ'⟩, ht', hℓ'⟩ h
-      obtain ⟨h₁, h₂⟩ := Prod.mk.inj (congrArg Subtype.val h)
-      obtain rfl := jsWhite_injective h₁
-      have := t.mobileLabellingEquivBridgeLabelling.injective (Subtype.ext h₂)
-      exact Subtype.ext (Prod.ext rfl (congrArg Subtype.val this))
-    · rintro ⟨⟨s, ℓ⟩, hs, hℓ⟩
-      obtain ⟨t, rfl⟩ := jsWhite_surjective s
-      refine ⟨⟨(t, (t.mobileLabellingEquivBridgeLabelling.symm ⟨ℓ, hℓ⟩).val),
-        by simpa using hs, Subtype.property _⟩, Subtype.ext (Prod.ext rfl ?_)⟩
-      simp
+  -- A tree of the right size with a labelling is a dependent pair, for both kinds of labellings.
+  let split (P : PlaneTree Unit → (List ℕ → ℤ) → Prop) :=
+    ((Equiv.sigmaEquivProd (PlaneTree Unit) (List ℕ → ℤ)).symm.subtypeEquiv
+      (p := fun x : PlaneTree Unit × (List ℕ → ℤ) ↦ x.1.size = n + 1 ∧ P x.1 x.2)
+      fun _ ↦ Iff.rfl).trans
+      (Equiv.subtypeSigmaEquivSigma (p := fun t ↦ t.size = n + 1))
+  (split IsMobileLabelling).trans <|
+    (Equiv.sigmaCongr ((Equiv.ofBijective _ jsWhite_bijective).subtypeEquiv fun t ↦ by simp)
+      fun t ↦ t.val.mobileLabellingEquivBridgeLabelling).trans (split IsBridgeLabelling).symm
 
 /-- The tree of the bridge-labelled tree of a labelled mobile is the Janson–Stefánsson tree. -/
 @[simp] theorem labelledMobileEquivBridgeLabelledTree_apply_coe_fst {n : ℕ} (x : LabelledMobile n) :
