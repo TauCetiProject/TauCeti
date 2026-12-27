@@ -37,7 +37,7 @@ public section
 
 namespace TauCeti
 
-open Matrix IntegralLattice Module
+open Matrix IntegralLattice
 
 /-- The plumbing-to-Bourbaki relabelling: `0,2,3,4,5,6,7,1`. -/
 def e8PlumbingRootPermutation : Fin 8 ≃ Fin 8 :=
@@ -72,7 +72,7 @@ theorem e8PlumbingRootEquiv_single (i : Fin 8) :
   apply congrArg typeE₈CoordinateEquiv
   ext j
   simp [LinearEquiv.piCongrLeft, LinearEquiv.piCongrLeft', Pi.single_apply,
-    Equiv.apply_eq_iff_eq_symm_apply]
+    Equiv.eq_symm_apply]
 
 /-- Equality of the forms, on all vectors, with the orientation-reversal sign. -/
 theorem integralForm_e8PlumbingRootEquiv (x y : Fin 8 → ℤ) :
@@ -83,6 +83,7 @@ theorem integralForm_e8PlumbingRootEquiv (x y : Fin 8 → ℤ) :
         -e8Plumbing.intersectionForm := by
     apply LinearMap.BilinForm.ext_basis (Pi.basisFun ℤ (Fin 8))
     intro i j
+    simp only [LinearMap.compl₁₂_apply, Pi.basisFun_apply, LinearMap.neg_apply]
     change typeE₈RootLattice.integralForm
       (e8PlumbingRootEquiv (Pi.single i 1)) (e8PlumbingRootEquiv (Pi.single j 1)) =
         -e8Plumbing.intersectionForm (Pi.single i 1) (Pi.single j 1)
@@ -124,12 +125,26 @@ def e8PlumbingPrincipalMatrix (k : ℕ) (hk : k ≤ 8) : Matrix (Fin k) (Fin k) 
 theorem e8PlumbingPrincipalMatrix_neg_eq_A (k : ℕ) (hk : k ≤ 7) :
     -e8PlumbingPrincipalMatrix k (hk.trans (by decide)) = CartanMatrix.A k := by
   ext i j
-  simp only [e8PlumbingPrincipalMatrix, Matrix.neg_apply, Matrix.submatrix_apply,
-    PlumbingGraph.intersectionMatrix_apply, e8Plumbing_weight, e8Plumbing_adj,
-    CartanMatrix.A, Matrix.of_apply, Fin.ext_iff, Fin.val_castLE]
-  have hi := i.isLt
-  have hj := j.isLt
-  split_ifs <;> omega
+  by_cases hij : i = j
+  · subst j
+    simp [e8PlumbingPrincipalMatrix, PlumbingGraph.intersectionMatrix_diag,
+      e8Plumbing_weight, CartanMatrix.A]
+  · have hc : Fin.castLE (hk.trans (by decide : 7 ≤ 8)) i ≠
+        Fin.castLE (hk.trans (by decide : 7 ≤ 8)) j :=
+      (Fin.castLE_injective _).ne hij
+    have ha : e8Plumbing.toSimpleGraph.Adj
+        (Fin.castLE (hk.trans (by decide : 7 ≤ 8)) i)
+        (Fin.castLE (hk.trans (by decide : 7 ≤ 8)) j) ↔
+        i.val + 1 = j.val ∨ j.val + 1 = i.val := by
+      rw [e8Plumbing_adj]
+      norm_num only [Fin.ext_iff, Fin.val_castLE, Fin.val_natCast]
+      have hi := i.isLt
+      have hj := j.isLt
+      omega
+    simp only [e8PlumbingPrincipalMatrix, Matrix.neg_apply, Matrix.submatrix_apply,
+      PlumbingGraph.intersectionMatrix_apply_of_ne hc, ha, CartanMatrix.A,
+      Matrix.of_apply, if_neg hij]
+    split_ifs <;> norm_num
 
 /-- The positive leading determinants, including the empty block. -/
 theorem e8PlumbingPrincipalMatrix_neg_det (k : ℕ) (hk : k ≤ 7) :
@@ -222,9 +237,9 @@ theorem integralForm_e8PlumbingCovectorRootEquiv (k x : Fin 8 → ℤ) :
       (e8PlumbingRootEquiv.symm.dualMap ((Pi.basisFun ℤ (Fin 8)).toDualEquiv k)))
     (e8PlumbingRootEquiv x) = _
   rw [LinearMap.apply_symm_toPerfPair_self, LinearEquiv.dualMap_apply,
-    LinearEquiv.symm_apply_apply, Basis.toDualEquiv_apply]
+    LinearEquiv.symm_apply_apply, _root_.Module.Basis.toDualEquiv_apply]
   rw [← (Pi.basisFun ℤ (Fin 8)).sum_repr x, map_sum]
-  simp [Basis.toDual_apply_left, mul_comm]
+  simp [_root_.Module.Basis.toDual_apply_left, mul_comm]
 
 /-- The representing vector is unique for evaluation on all marked lattice vectors. -/
 theorem e8PlumbingCovectorRootEquiv_unique (k : Fin 8 → ℤ) (w : typeE₈RootLattice)
