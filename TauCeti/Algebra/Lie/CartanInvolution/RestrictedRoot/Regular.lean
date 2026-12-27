@@ -38,11 +38,14 @@ abelian subspaces of `𝔭` to the statement that every element of `𝔭` is `K_
   span `𝔤₀`, the nonzero eigenspaces of `ad H` for some `H ∈ 𝔞` are restricted root spaces.
 * `Submodule.ker_ad_eq_restrictedRootSpace_zero`: if the restricted root spaces span `𝔤₀`, the
   centralizer of a regular `H` is `𝔤_0`.
-* `LieEquiv.IsCartanInvolution.ker_ad_eq_restrictedRootSpace_zero`: the same for an abelian
-  subspace of `𝔭` of a Cartan involution.
+* `LieEquiv.IsReductiveCartanInvolution.ker_ad_eq_restrictedRootSpace_zero`: the same for an abelian
+  subspace of `𝔭` of a reductive Cartan involution of a finite-dimensional Lie algebra, and
+  `LieEquiv.IsCartanInvolution.ker_ad_eq_restrictedRootSpace_zero` for a Cartan involution.
 * `LieEquiv.IsMaximalAbelianInP.ker_ad_inf_cartanP_eq`: for `𝔞` maximal abelian in `𝔭` and `H`
   regular, `Z_𝔭(H) = 𝔞`; `LieEquiv.IsMaximalAbelianInP.exists_ker_ad_inf_cartanP_eq` gives such an
-  `H`.
+  `H`. For a reductive Cartan involution these are
+  `LieEquiv.IsReductiveCartanInvolution.ker_ad_inf_cartanP_eq` and
+  `LieEquiv.IsReductiveCartanInvolution.exists_ker_ad_inf_cartanP_eq`.
 * `LieEquiv.IsCartanInvolution.isMaximalAbelianInP_iff_exists_ker_ad_inf_cartanP_eq`: an abelian
   subspace of `𝔭` is maximal exactly when it is the centralizer in `𝔭` of one of its elements.
 * `LieEquiv.exists_eq_setOf_restrictedRoots_pos_iff`: the sets of restricted roots positive at a
@@ -133,6 +136,38 @@ namespace LieEquiv
 
 open Submodule
 
+namespace IsReductiveCartanInvolution
+
+variable {L : Type*} [LieRing L] [LieAlgebra ℝ L] [FiniteDimensional ℝ L] {θ : L ≃ₗ⁅ℝ⁆ L}
+  {𝔞 : Submodule ℝ L}
+
+/-- **The centralizer of a regular element.** For a reductive Cartan involution `θ` of a
+finite-dimensional real Lie algebra, an abelian subspace `𝔞` of `𝔭` and `H ∈ 𝔞` on which no
+restricted root vanishes, the centralizer `ker (ad H)` of `H` is the centralizer `𝔤_0` of `𝔞`. -/
+theorem ker_ad_eq_restrictedRootSpace_zero (hθ : θ.IsReductiveCartanInvolution)
+    (h𝔞 : 𝔞 ≤ θ.cartanP) (hab : ∀ x ∈ 𝔞, ∀ y ∈ 𝔞, ⁅x, y⁆ = 0) {H : 𝔞}
+    (hH : ∀ μ ∈ 𝔞.restrictedRoots, μ H ≠ 0) :
+    LinearMap.ker (ad ℝ L (H : L)) = 𝔞.restrictedRootSpace 0 :=
+  Submodule.ker_ad_eq_restrictedRootSpace_zero (hθ.iSup_restrictedRootSpace_eq_top h𝔞 hab) hH
+
+/-- **A regular element determines `𝔞`.** For a reductive Cartan involution `θ` of a
+finite-dimensional real Lie algebra, a maximal abelian subspace `𝔞` of `𝔭` and `H ∈ 𝔞` on which no
+restricted root vanishes, the centralizer of `H` in `𝔭` is `𝔞`. -/
+theorem ker_ad_inf_cartanP_eq (hθ : θ.IsReductiveCartanInvolution) (h𝔞 : θ.IsMaximalAbelianInP 𝔞)
+    {H : 𝔞} (hH : ∀ μ ∈ 𝔞.restrictedRoots, μ H ≠ 0) :
+    LinearMap.ker (ad ℝ L (H : L)) ⊓ θ.cartanP = 𝔞 := by
+  rw [hθ.ker_ad_eq_restrictedRootSpace_zero h𝔞.le_cartanP
+    (fun _ hx _ hy ↦ h𝔞.lie_eq_zero hx hy) hH, h𝔞.restrictedRootSpace_zero_inf_cartanP]
+
+/-- For a reductive Cartan involution `θ` of a finite-dimensional real Lie algebra, a maximal
+abelian subspace `𝔞` of `𝔭` is the centralizer in `𝔭` of one of its elements. -/
+theorem exists_ker_ad_inf_cartanP_eq (hθ : θ.IsReductiveCartanInvolution)
+    (h𝔞 : θ.IsMaximalAbelianInP 𝔞) : ∃ H ∈ 𝔞, LinearMap.ker (ad ℝ L H) ⊓ θ.cartanP = 𝔞 := by
+  obtain ⟨H, hH⟩ := 𝔞.exists_forall_restrictedRoots_apply_ne_zero
+  exact ⟨H, H.property, hθ.ker_ad_inf_cartanP_eq h𝔞 hH⟩
+
+end IsReductiveCartanInvolution
+
 namespace IsCartanInvolution
 
 variable {L : Type*} [LieRing L] [LieAlgebra ℝ L] {θ : L ≃ₗ⁅ℝ⁆ L} {𝔞 : Submodule ℝ L}
@@ -143,7 +178,8 @@ centralizer `𝔤_0` of `𝔞`. -/
 theorem ker_ad_eq_restrictedRootSpace_zero (hθ : θ.IsCartanInvolution) (h𝔞 : 𝔞 ≤ θ.cartanP)
     (hab : ∀ x ∈ 𝔞, ∀ y ∈ 𝔞, ⁅x, y⁆ = 0) {H : 𝔞} (hH : ∀ μ ∈ 𝔞.restrictedRoots, μ H ≠ 0) :
     LinearMap.ker (ad ℝ L (H : L)) = 𝔞.restrictedRootSpace 0 :=
-  Submodule.ker_ad_eq_restrictedRootSpace_zero (hθ.iSup_restrictedRootSpace_eq_top h𝔞 hab) hH
+  have := hθ.finiteDimensional
+  hθ.isReductiveCartanInvolution.ker_ad_eq_restrictedRootSpace_zero h𝔞 hab hH
 
 end IsCartanInvolution
 
@@ -156,17 +192,16 @@ subspace `𝔞` of `𝔭` and `H ∈ 𝔞` on which no restricted root vanishes,
 `𝔭` is `𝔞`. -/
 theorem ker_ad_inf_cartanP_eq (h𝔞 : θ.IsMaximalAbelianInP 𝔞) (hθ : θ.IsCartanInvolution) {H : 𝔞}
     (hH : ∀ μ ∈ 𝔞.restrictedRoots, μ H ≠ 0) :
-    LinearMap.ker (ad ℝ L (H : L)) ⊓ θ.cartanP = 𝔞 := by
-  rw [hθ.ker_ad_eq_restrictedRootSpace_zero h𝔞.le_cartanP
-    (fun _ hx _ hy ↦ h𝔞.lie_eq_zero hx hy) hH, h𝔞.restrictedRootSpace_zero_inf_cartanP]
+    LinearMap.ker (ad ℝ L (H : L)) ⊓ θ.cartanP = 𝔞 :=
+  have := hθ.finiteDimensional
+  hθ.isReductiveCartanInvolution.ker_ad_inf_cartanP_eq h𝔞 hH
 
 /-- For a Cartan involution `θ`, a maximal abelian subspace `𝔞` of `𝔭` is the centralizer in `𝔭`
 of one of its elements, any element on which no restricted root vanishes. -/
 theorem exists_ker_ad_inf_cartanP_eq (h𝔞 : θ.IsMaximalAbelianInP 𝔞) (hθ : θ.IsCartanInvolution) :
-    ∃ H ∈ 𝔞, LinearMap.ker (ad ℝ L H) ⊓ θ.cartanP = 𝔞 := by
+    ∃ H ∈ 𝔞, LinearMap.ker (ad ℝ L H) ⊓ θ.cartanP = 𝔞 :=
   have := hθ.finiteDimensional
-  obtain ⟨H, hH⟩ := 𝔞.exists_forall_restrictedRoots_apply_ne_zero
-  exact ⟨H, H.property, h𝔞.ker_ad_inf_cartanP_eq hθ hH⟩
+  hθ.isReductiveCartanInvolution.exists_ker_ad_inf_cartanP_eq h𝔞
 
 end IsMaximalAbelianInP
 
