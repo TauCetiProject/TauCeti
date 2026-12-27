@@ -86,28 +86,16 @@ theorem mapCommutativeSquares_hFunctor (F : C ⥤ D) : F.mapCommutativeSquares.h
 theorem mapCommutativeSquares_vFunctor (F : C ⥤ D) : F.mapCommutativeSquares.vFunctor = F :=
   rfl
 
-/-- Two strict double functors into a double category of commutative squares are equal as soon as
-they agree on objects and on edges, since a boundary carries at most one commutative square. -/
-theorem _root_.TauCeti.StrictDoubleFunctor.ext_commutativeSquares {O : Type*} {H V : Category O}
-    {A : StrictDoubleCategory O H V} {G G' : StrictDoubleFunctor A (commutativeSquares D)}
-    (h_obj : ∀ a, G.obj a = G'.obj a)
-    (h_hMap : ∀ {a b : O} (f : Edge H a b), G.hMap f ≍ G'.hMap f)
-    (h_vMap : ∀ {a b : O} (f : Edge V a b), G.vMap f ≍ G'.vMap f) : G = G' :=
-  StrictDoubleFunctor.hext h_obj h_hMap h_vMap fun {a b c d p q l r} _ ↦ by
-    have := DoubleCategoryStruct.cell_eq_of_heq (commutativeSquares D).toDoubleCategoryStruct
-      (h_obj a) (h_obj b) (h_obj c) (h_obj d) (h_hMap p) (h_hMap q) (h_vMap l) (h_vMap r)
-    exact Subsingleton.helim this _ _
-
 /-- `Sq` sends the identity functor to the identity double functor. -/
 @[simp]
 theorem mapCommutativeSquares_id :
     (𝟭 C).mapCommutativeSquares = StrictDoubleFunctor.id (commutativeSquares C) :=
-  StrictDoubleFunctor.ext_commutativeSquares (fun _ ↦ rfl) (fun _ ↦ HEq.rfl) (fun _ ↦ HEq.rfl)
+  StrictDoubleFunctor.ext_of_subsingleton_cell (fun _ ↦ rfl) (fun _ ↦ HEq.rfl) (fun _ ↦ HEq.rfl)
 
 /-- `Sq` sends a composite of functors to the composite of double functors. -/
 @[simp]
 theorem mapCommutativeSquares_comp (F : C ⥤ D) (G : D ⥤ E) :
     (F ⋙ G).mapCommutativeSquares = F.mapCommutativeSquares.comp G.mapCommutativeSquares :=
-  StrictDoubleFunctor.ext_commutativeSquares (fun _ ↦ rfl) (fun _ ↦ HEq.rfl) (fun _ ↦ HEq.rfl)
+  StrictDoubleFunctor.ext_of_subsingleton_cell (fun _ ↦ rfl) (fun _ ↦ HEq.rfl) (fun _ ↦ HEq.rfl)
 
 end CategoryTheory.Functor
