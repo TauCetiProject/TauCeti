@@ -102,7 +102,7 @@ private lemma exists_isPullback_specialFiberToReesSpec (U : Y.AffineZariskiSite)
   have h₁ : IsPullback q (q ≫ c ≫ I.deformationSpaceToBase) (c ≫ I.deformationSpaceToAffineLine)
       (AffineSpace.zeroSection (ULift.{u} Unit) Y) := by
     rw [deformationSpaceChart_toAffineLine]
-    exact AffineSpace.isPullback_homOfVector_zero (n := ULift.{u} Unit) (fun _ ↦ t)
+    exact AffineSpace.isPullback_homOfVector_zeroSection (n := ULift.{u} Unit) (fun _ ↦ t)
       (by rw [Set.range_const]) (c ≫ I.deformationSpaceToBase)
   let l := pullback.lift (f := I.deformationSpaceToAffineLine)
     (g := AffineSpace.zeroSection (ULift.{u} Unit) Y) (q ≫ c)

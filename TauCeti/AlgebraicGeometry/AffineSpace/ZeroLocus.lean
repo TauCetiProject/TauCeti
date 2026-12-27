@@ -7,6 +7,7 @@ module
 
 public import Mathlib.AlgebraicGeometry.AffineSpace
 public import Mathlib.AlgebraicGeometry.Morphisms.ClosedImmersion
+import TauCeti.AlgebraicGeometry.AffineSpace.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.Separated
 
 /-!
@@ -25,7 +26,7 @@ along the zero section of affine space is `Spec (A ⧸ I)`, for the ideal `I` ge
 * `AlgebraicGeometry.AffineSpace.zeroSection`: the zero section `Y ⟶ 𝔸(n; Y)`, with
   `zeroSection_over`, `zeroSection_appTop_coord` and `zeroSection_map`.
 * `AlgebraicGeometry.AffineSpace.isClosedImmersion_zeroSection`: it is a closed immersion.
-* `AlgebraicGeometry.AffineSpace.isPullback_homOfVector_zero`: the cartesian square.
+* `AlgebraicGeometry.AffineSpace.isPullback_homOfVector_zeroSection`: the cartesian square.
 -/
 
 public section
@@ -80,8 +81,8 @@ end ZeroSection
 /-- **The zero locus of functions is the preimage of the zero section.** For elements `tᵢ` of a ring
 `A` which generate the ideal `I`, and a morphism `f : Spec A ⟶ Y`, the base change of the morphism
 `Spec A ⟶ 𝔸(n; Y)` given by `f` and `t` along the zero section is `Spec (A ⧸ I)`. -/
-theorem isPullback_homOfVector_zero {n A : Type u} [CommRing A] (t : n → A) {I : Ideal A}
-    (hI : Ideal.span (Set.range t) = I) {Y : Scheme.{u}} (f : Spec (.of A) ⟶ Y) :
+theorem isPullback_homOfVector_zeroSection {n A : Type u} [CommRing A] (t : n → A)
+    {I : Ideal A} (hI : Ideal.span (Set.range t) = I) {Y : Scheme.{u}} (f : Spec (.of A) ⟶ Y) :
     IsPullback (Spec.map (CommRingCat.ofHom (Ideal.Quotient.mk I)))
       (Spec.map (CommRingCat.ofHom (Ideal.Quotient.mk I)) ≫ f)
       (homOfVector f fun i ↦ (Scheme.ΓSpecIso (.of A)).inv (t i))
@@ -92,26 +93,18 @@ theorem isPullback_homOfVector_zero {n A : Type u} [CommRing A] (t : n → A) {I
   let π := CommRingCat.ofHom (Ideal.Quotient.mk I)
   have hπ : IsClosedImmersion (Spec.map π) :=
     .spec_of_surjective _ Ideal.Quotient.mk_surjective
-  have ht (i : n) : (Spec.map π).appTop ((Scheme.ΓSpecIso (.of A)).inv (t i)) = 0 := by
-    refine (ConcreteCategory.congr_hom (Scheme.ΓSpecIso_inv_naturality π) (t i)).symm.trans ?_
-    have h : Ideal.Quotient.mk I (t i) = 0 :=
-      Ideal.Quotient.eq_zero_iff_mem.mpr (Ideal.subset_span ⟨i, rfl⟩)
-    exact (congrArg (Scheme.ΓSpecIso (.of (A ⧸ I))).inv.hom h).trans (map_zero _)
   refine ⟨⟨?_⟩, ⟨PullbackCone.isLimitAux' _ fun s ↦ ?_⟩⟩
-  · rw [comp_homOfVector, comp_homOfVector, Category.comp_id]
-    congr 1
-    exact funext fun i ↦ (ht i).trans (map_zero _).symm
+  · rw [specMap_comp_homOfVector π f t, comp_homOfVector, Category.comp_id, homOfVector_inj]
+    refine ⟨rfl, funext fun i ↦ ?_⟩
+    have ht : π (t i) = 0 :=
+      Ideal.Quotient.eq_zero_iff_mem.mpr (Ideal.subset_span ⟨i, rfl⟩)
+    rw [ht, map_zero, map_zero]
   · -- A morphism to `Spec A` on which the `tᵢ` vanish factors through `Spec (A ⧸ I)`.
     have hs := s.condition
-    rw [comp_homOfVector, comp_homOfVector, Category.comp_id] at hs
-    have hs₁ : s.fst ≫ f = s.snd := by
-      have h := congrArg (· ≫ 𝔸(n; Y) ↘ Y) hs
-      simpa only [homOfVector_over] using h
-    have hs₂ (i : n) : s.fst.appTop ((Scheme.ΓSpecIso (.of A)).inv (t i)) = 0 := by
-      have h := congrArg (fun g ↦ Scheme.Hom.appTop g (coord Y i)) hs
-      dsimp only at h
-      rw [homOfVector_appTop_coord, homOfVector_appTop_coord] at h
-      exact h.trans (map_zero _)
+    rw [comp_homOfVector, comp_homOfVector, Category.comp_id, homOfVector_inj] at hs
+    obtain ⟨hs₁, hs₂⟩ := hs
+    have hs₂ (i : n) : s.fst.appTop ((Scheme.ΓSpecIso (.of A)).inv (t i)) = 0 :=
+      (congrFun hs₂ i).trans (map_zero _)
     have hker : I ≤ RingHom.ker ((Scheme.ΓSpecIso (.of A)).inv ≫ s.fst.appTop).hom :=
       Ideal.span_le.mpr (Set.range_subset_iff.mpr hs₂)
     have hl : s.fst.liftQuotient I hker ≫ Spec.map π = s.fst := s.fst.liftQuotient_comp I hker

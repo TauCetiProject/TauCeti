@@ -296,7 +296,7 @@ lemma deformationSpaceSectionsIso_hom_naturality {U V : Y.AffineZariskiSite} (i 
 
 /-- The functions pulled back from `U` correspond to the scalars of the extended Rees algebra. -/
 @[simp]
-lemma deformationSpaceSectionsIso_hom_app (U : Y.AffineZariskiSite) (r : Γ(Y, U.toOpens)) :
+lemma deformationSpaceSectionsIso_hom_toBase_app (U : Y.AffineZariskiSite) (r : Γ(Y, U.toOpens)) :
     (I.deformationSpaceSectionsIso U).hom (I.deformationSpaceToBase.app U.toOpens r) =
       algebraMap _ (I.idealOn U).extendedReesAlgebra r :=
   ConcreteCategory.congr_hom (toBase_app_relativeGluingDataSectionsIso_hom
@@ -354,7 +354,7 @@ theorem comap_deformationSpaceToBase_le :
     (Ideal.extendedReesAlgebra.C_mul_T_one_mul_tInv _).symm.trans (mul_comm _ _)
   refine ⟨e.symm at', e.injective ?_⟩
   rw [map_mul, e.apply_symm_apply]
-  exact (I.deformationSpaceSectionsIso_hom_app U' a).trans (h.trans
+  exact (I.deformationSpaceSectionsIso_hom_toBase_app U' a).trans (h.trans
     (congrArg (· * at') (I.deformationSpaceSectionsIso_hom_parameter U').symm))
 
 end
