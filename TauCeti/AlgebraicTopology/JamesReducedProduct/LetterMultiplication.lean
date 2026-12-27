@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicTopology.JamesReducedProduct.Homology
+public import TauCeti.AlgebraicTopology.JamesReducedProduct.Homology.Basic
 import TauCeti.AlgebraicTopology.JamesReducedProduct.Colimit
 
 /-!

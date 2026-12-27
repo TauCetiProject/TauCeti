@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.JamesReducedProduct.Colimit
-public import TauCeti.AlgebraicTopology.JamesReducedProduct.Homology
+public import TauCeti.AlgebraicTopology.JamesReducedProduct.Homology.Basic
 public import TauCeti.CategoryTheory.GradedObject.MonObj
 public import TauCeti.CategoryTheory.Monoidal.TensorAlgebra.Basic
 import TauCeti.Algebra.Homology.ShortComplex.Splitting

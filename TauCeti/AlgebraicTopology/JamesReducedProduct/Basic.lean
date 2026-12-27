@@ -73,10 +73,9 @@ or connectivity hypothesis:
 * `TauCeti.JamesReducedProduct.continuous_prod_iff`: a map out of `J X × K`, for `K` locally
   compact, is continuous if and only if its composites with the maps `S × K → J X × K` induced by
   the continuous families of words `S → Xⁿ` over compact Hausdorff spaces `S` are.
-* `TauCeti.JamesReducedProduct.continuous_mul`,
-  `TauCeti.JamesReducedProduct.continuous_mul_compactlyGenerated`: the multiplication of `J X` is
-  continuous on compactly generated spaces, in particular on the compactly generated product
-  `k(J X × J X)`, so `J X` is an instance of `TauCeti.KContinuousMul`.
+* `TauCeti.JamesReducedProduct.continuous_mul`: the multiplication of `J X` is continuous on
+  compactly generated spaces, in particular on the compactly generated product `k(J X × J X)`, so
+  `J X` is an instance of `TauCeti.KContinuousMul`.
 * `TauCeti.JamesReducedProduct.range_mk`: the image of `Xʳ` is the set of reduced words of length
   at most `r`.
 * `TauCeti.JamesReducedProduct.isClosed_filtration`,
@@ -773,19 +772,14 @@ protected theorem continuous_mul {Z : Type v} [TopologicalSpace Z] [UCompactlyGe
   continuous_from_uCompactlyGeneratedSpace _ fun _ h =>
     (continuous_mul_right (hg.comp h.continuous)).comp ((hf.comp h.continuous).prodMk continuous_id)
 
-/-- The multiplication `k(J X × J X) → J X` is continuous on the compactly generated product. -/
-theorem continuous_mul_compactlyGenerated :
-    Continuous[TopologicalSpace.compactlyGenerated.{u}
-      (JamesReducedProduct X x₀ × JamesReducedProduct X x₀), _] fun p => p.1 * p.2 :=
-  continuous_from_compactlyGenerated _ fun _ g =>
-    JamesReducedProduct.continuous_mul (continuous_fst.comp g.continuous)
-      (continuous_snd.comp g.continuous)
-
-/-- The James reduced product is a monoid in compactly generated spaces. It is a topological monoid
+/-- The James reduced product is a monoid in compactly generated spaces: the multiplication
+`k(J X × J X) → J X` is continuous on the compactly generated product. It is a topological monoid
 whenever its square `J X × J X` is compactly generated
 (`TauCeti.KContinuousMul.continuousMul`). -/
 instance : KContinuousMul (JamesReducedProduct X x₀) :=
-  ⟨continuous_mul_compactlyGenerated⟩
+  ⟨continuous_from_compactlyGenerated _ fun _ g =>
+    JamesReducedProduct.continuous_mul (continuous_fst.comp g.continuous)
+      (continuous_snd.comp g.continuous)⟩
 
 /-- Left and right translations by a reduced word are continuous. -/
 instance : SeparatelyContinuousMul (JamesReducedProduct X x₀) where
