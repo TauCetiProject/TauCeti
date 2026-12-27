@@ -37,13 +37,14 @@ If `a ⌈A r⌉₊ ∼ r`, then as `r → ∞`, uniformly over all `n ≡ r (mod
 
 `(A r / d) P(|F_r| = n) - h(n / A r) → 0`, where `h(t) = t ^ (-(1 + 1 / α)) g(-t ^ (-1 / α))`.
 
-In continuous time, by Kendall's identity, `h` is the density of the first passage time at `-1` of
-the stable Lévy process whose value at time `1` has density `g`. The first cases are the following.
+If `1 < α ≤ 2`, then `h` is a probability density: in continuous time, by Kendall's identity, it is
+the density of the first passage time at `-1` of the stable Lévy process whose value at time `1` has
+density `g`. The first cases are the following.
 
-* If the generating function of `ν` is `w + c (1 - w) ^ α + o(|1 - w| ^ α)`, then `A r = r ^ α` and
-  `g = stableDensity α c`.
-* If `ν` is critical of finite variance `σ² > 0`, then `A r = r²`, `g` is the density of `N(0, σ²)`
-  and `h` is the density of the Lévy law of location `0` and scale `1 / σ²`.
+* If the generating function of `ν` is `w + c (1 - w) ^ α + o(|1 - w| ^ α)` as `w → 1` on the unit
+  circle, with `α > 1` and `c ≠ 0`, then one can take `A r = r ^ α` and `g = stableDensity α c`.
+* If `ν` is critical of finite variance `σ² > 0`, then one can take `A r = r²`, `g` is the density
+  of `N(0, σ²)` and `h` is the density of the Lévy law of location `0` and scale `1 / σ²`.
 
 As `n → ∞`, the estimate of `TauCeti.Probability.GaltonWatson.LocalLimit.DomainOfAttraction` has an
 error proportional to `r`, and is informative for `r` at most of the order of `a n`. This file also
@@ -52,8 +53,10 @@ tends to `0` as `n → ∞`.
 
 The interesting case is `1 < α ≤ 2`. With the centering `n` the limit law is strictly stable, so for
 the index `1` it would be a Cauchy law, which has two heavy tails and is not the limit of sums of
-offspring numbers. If `α < 1`, then `g` vanishes on `(-∞, 0]`, so that `h = 0`, and the estimates
-say that `P(|F_r| = n)` is `o(1 / A r)` or `o(1 / n)`.
+offspring numbers. If `α < 1`, then `g` vanishes on `(-∞, 0]`, so that `h = 0` is not a probability
+density, and the estimates only say that `P(|F_r| = n)` is `o(1 / A r)` or `o(1 / n)`, uniformly.
+In this case a tree is infinite with positive probability, so that `P(|F_r| < ∞) → 0` as `r → ∞`,
+and `|F_r| / A r` does not converge in distribution to a stable law.
 
 ## Proof
 
@@ -69,10 +72,11 @@ larger, then `r / a n` is close to `(n / A r) ^ (-1 / α)`, since `a` is regular
 `1 / α`. If `n` is of smaller order, then by Potter's bounds `A r / n` is at most a power of
 `r / a n`, and the exponential bound shows that both terms are small.
 
-The size `|T|` of one tree is in general not integrable, and `|F_r|` is a sum of `r` independent
-copies of it. So the estimate as `r → ∞` can also be seen as the local limit theorem for this sum,
-with a limit of index `1 / α`. The proof here does not need the tail of `|T|` up to a constant
-factor `1 + o(1)`, and identifies the limit density.
+If `1 < α ≤ 2`, the size `|T|` of one tree is almost surely finite but not integrable, and `|F_r|`
+is a sum of `r` independent copies of it. So in this case the estimate as `r → ∞` can also be seen
+as the local limit theorem for this sum, with a stable limit law of index `1 / α`. The proof here
+does not need the tail of `|T|` up to a constant factor `1 + o(1)`, and identifies the limit
+density.
 
 ## Main results
 
@@ -85,7 +89,7 @@ factor `1 + o(1)`, and identifies the limit density.
 * `ProbabilityTheory.iIndepFun.exists_eventually_le_mul_bgwLaw_real_lt_vertexCount`:
   `P(|T| > n)` is at least of order `1 / a n`.
 * `MeasureTheory.Measure.localLimit_bgwForestLaw_sum_vertexCount_atTop_of_isLittleO`: the case of an
-  expansion of the generating function, with the scale `r ^ α`.
+  expansion of the generating function with `α > 1` and `c ≠ 0`, with the scale `r ^ α`.
 * `MeasureTheory.Measure.localLimit_bgwForestLaw_sum_vertexCount_levyPDFReal`: the case of a
   critical law of finite variance, with the Lévy limit.
 
@@ -96,7 +100,8 @@ factor `1 + o(1)`, and identifies the limit density.
   `n → ∞` with `r` of the order of the norming constants.
 * I. A. Ibragimov and Yu. V. Linnik, *Independent and Stationary Sequences of Random Variables*,
   Wolters–Noordhoff, 1971, Theorem 4.2.1, p. 121, for the local limit theorem for sums of
-  independent integer variables in a stable domain of attraction, such as `|F_r|`.
+  independent integer variables in a stable domain of attraction, such as `|F_r|` when
+  `1 < α ≤ 2`.
 * I. Kortchemski, *random-trees-lean* v1.0.1, github.com/igor-kortchemski/random-trees-lean, module
   `BGW.StableTrees.ForestLocalLimitLocal`, theorem `BGW.StableTrees.forestLocalLimit_uniform`: an
   earlier Lean formalization of a local limit theorem for forests, uniform over `n` of the order of
@@ -719,8 +724,8 @@ distribution to a stable law `μ` of index `α`, with continuous density `g`. Le
 asymptotic inverse of `a`, in the sense that `a ⌈A r⌉₊ ∼ r` as `r → ∞`. Then the total number of
 vertices `|F_r|` of `r` independent BGW trees satisfies, uniformly over the `n ≡ r (mod d)`,
 `(A r / d) P(|F_r| = n) - h(n / A r) → 0` as `r → ∞`, where
-`h(t) = t ^ (-(1 + 1 / α)) g(-t ^ (-1 / α))` for `t > 0`, and `h(0) = 0`. For the norming
-`a n = n ^ (1 / α)` one can take `A r = r ^ α`. -/
+`h(t) = t ^ (-(1 + 1 / α)) g(-t ^ (-1 / α))` for `t > 0`, and `h(0) = 0`. If `α < 1`, then
+`h = 0`. For the norming `a n = n ^ (1 / α)` one can take `A r = r ^ α`. -/
 theorem localLimit_bgwForestLaw_sum_vertexCount_atTop (hindep : iIndepFun ξ P)
     (hlaw : ∀ i, HasLaw (ξ i) ν P) (ha : ∀ᶠ n in atTop, 0 < a n) (hμ : IsStableLawWithIndex α μ)
     (hconv : TendstoInDistribution (fun n ω ↦ (∑ i ∈ Finset.range n, (ξ i ω : ℝ) - n) / a n)
