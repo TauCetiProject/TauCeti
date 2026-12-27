@@ -236,10 +236,14 @@ variable [MeasurableSpace X] {E F : Setoid X} {G : SetRel X X} {Y : Set X}
 /-- The pairs `(F, Y)` of Miller's recursion, called *stages* here: `F` is a smooth equivalence
 relation above `E`, and `Y` is a Borel set whose complement is covered by countably many Borel sets
 independent for `F ∩ G`. -/
-private structure IsStage (E : Setoid X) (G : SetRel X X) (F : Setoid X) (Y : Set X) : Prop where
+structure IsStage (E : Setoid X) (G : SetRel X X) (F : Setoid X) (Y : Set X) : Prop where
+  /-- Every class of `E` stays in one class of `F`. -/
   le : E ≤ F
+  /-- The current equivalence relation is smooth. -/
   isSmooth : F.IsSmooth
+  /-- The remaining set is measurable. -/
   measurableSet : MeasurableSet Y
+  /-- The removed points admit a countable cover by measurable independent sets. -/
   exists_cover : ∃ 𝓑 : Set (Set X), 𝓑.Countable ∧
     (∀ B ∈ 𝓑, MeasurableSet B ∧ SetRel.IsIndependent {q ∈ G | F q.1 q.2} B) ∧ Yᶜ ⊆ ⋃₀ 𝓑
 
@@ -259,7 +263,7 @@ private theorem IsStage.mono_left {F' : Setoid X} (h : IsStage E G F Y) (hE : E 
     fun B hB' => ⟨(hB B hB').1, (hB B hB').2.mono_left (sep_subset_sep hF)⟩, hcov⟩
 
 /-- Stages are closed under countable intersections. -/
-private theorem isStage_iInf {ι : Type*} [Countable ι] {F : ι → Setoid X} {Y : ι → Set X}
+theorem isStage_iInf {ι : Type*} [Countable ι] {F : ι → Setoid X} {Y : ι → Set X}
     (h : ∀ i, IsStage E G (F i) (Y i)) : IsStage E G (⨅ i, F i) (⋂ i, Y i) := by
   choose 𝓑 hc hB hcov using fun i => (h i).exists_cover
   refine ⟨le_iInf fun i => (h i).le, Setoid.isSmooth_iInf fun i => (h i).isSmooth,
@@ -270,7 +274,7 @@ private theorem isStage_iInf {ι : Type*} [Countable ι] {F : ι → Setoid X} {
     exact iUnion_mono hcov
 
 /-- Removing from `Y` a Borel set independent for `F ∩ G` keeps a stage. -/
-private theorem IsStage.diff (h : IsStage E G F Y) {B : Set X} (hB : MeasurableSet B)
+theorem IsStage.diff (h : IsStage E G F Y) {B : Set X} (hB : MeasurableSet B)
     (hBi : SetRel.IsIndependent {q ∈ G | F q.1 q.2} B) : IsStage E G F (Y \ B) := by
   obtain ⟨𝓑, hc, h𝓑, hcov⟩ := h.exists_cover
   refine ⟨h.le, h.isSmooth, h.measurableSet.diff hB, insert B 𝓑, hc.insert B, ?_, ?_⟩
@@ -280,7 +284,7 @@ private theorem IsStage.diff (h : IsStage E G F Y) {B : Set X} (hB : MeasurableS
     exact union_subset_union_right B hcov
 
 /-- A stage `(F, ∅)` gives a countable Borel coloring of `F ∩ G`. -/
-private theorem IsStage.hasCountableBorelColoring (h : IsStage E G F ∅) :
+theorem IsStage.hasCountableBorelColoring (h : IsStage E G F ∅) :
     SetRel.HasCountableBorelColoring {q ∈ G | F q.1 q.2} := by
   obtain ⟨𝓑, hc, h𝓑, hcov⟩ := h.exists_cover
   rw [compl_empty, univ_subset_iff] at hcov
@@ -288,22 +292,33 @@ private theorem IsStage.hasCountableBorelColoring (h : IsStage E G F ∅) :
 
 /-- A global approximation is *refutable* when some stage leaves it without a compatible local
 approximation. -/
-private def IsRefutable (S : Data X) (E : Setoid X) (G : SetRel X X)
+def IsRefutable (S : Data X) (E : Setoid X) (G : SetRel X X)
     (p : GlobalApproximation n) : Prop :=
   ∃ F Y, IsStage E G F Y ∧ S.localApproximations p F Y = ∅
 
-variable [TopologicalSpace X] [T2Space X] [BorelSpace X] {p : GlobalApproximation n}
+variable {p : GlobalApproximation n}
 
-/-- Let `X` be a Hausdorff space, `S.point` continuous and surjective, every `S.edge k` continuous,
+/-- Refutability is witnessed by a stage with no compatible local approximation. -/
+theorem isRefutable_iff :
+    S.IsRefutable E G p ↔ ∃ F Y, IsStage E G F Y ∧ S.localApproximations p F Y = ∅ :=
+  Iff.rfl
+
+variable [TopologicalSpace X] [T2Space X] [BorelSpace X]
+
+/-- Let `X` be a Hausdorff space, `S.point` continuous, every `S.edge k` continuous,
 and `G` analytic. At an index whose two words agree and whose edges cover `G`, an approximation
 that is terminal for some stage is refutable. -/
-private theorem IsStage.isRefutable_of_word_eq (h : IsStage E G F Y) (hpoint : Continuous S.point)
-    (hsurj : Function.Surjective S.point) (hedge : ∀ k, Continuous (S.edge k))
+theorem IsStage.isRefutable_of_word_eq (h : IsStage E G F Y) (hpoint : Continuous S.point)
+    (hedge : ∀ k, Continuous (S.edge k))
     (hG : AnalyticSet G) (hp : S.IsTerminal p F Y) (hw : (S.word n).2 = (S.word n).1)
     (hGn : G ⊆ range (S.edge n)) : S.IsRefutable E G p := by
   have hF := h.isSmooth.measurableSet_setOf
-  obtain ⟨B, hBm, hAB, hB⟩ := SetRel.exists_measurableSet_isIndependent_superset
-    (hG.inter (hF.analyticSet_of_continuous_surjective_prod hpoint hsurj hpoint hsurj))
+  have hFG : AnalyticSet {q ∈ G | F q.1 q.2} := by
+    have hm : MeasurableSet[borel (X × X)] {q : X × X | F q.1 q.2} :=
+      prod_le_borel_prod _ hF
+    borelize (X × X)
+    exact hG.inter_measurableSet hm
+  obtain ⟨B, hBm, hAB, hB⟩ := SetRel.exists_measurableSet_isIndependent_superset hFG
     (analyticSet_fstPoints hpoint hedge hF h.measurableSet) (hp.isIndependent_fstPoints hw hGn)
   refine ⟨F, Y \ B, h.diff hBm hB, eq_empty_of_forall_notMem fun l hl => ?_⟩
   exact ((mem_localApproximations_iff.1 hl).2.2.2 _).2 (hAB (mem_fstPoints_iff.2
@@ -312,7 +327,7 @@ private theorem IsStage.isRefutable_of_word_eq (h : IsStage E G F Y) (hpoint : C
 /-- Let `X` be a Hausdorff space, `S.point` and every `S.edge k` continuous, and `E` analytic. At an
 index whose edges cover the graph of `E`, an approximation that is terminal for some stage is
 refutable. -/
-private theorem IsStage.isRefutable_of_subset_range (h : IsStage E G F Y)
+theorem IsStage.isRefutable_of_subset_range (h : IsStage E G F Y)
     (hpoint : Continuous S.point) (hedge : ∀ k, Continuous (S.edge k))
     (hE : AnalyticSet {q : X × X | E q.1 q.2}) (hp : S.IsTerminal p F Y)
     (hEn : {q : X × X | E q.1 q.2} ⊆ range (S.edge n)) : S.IsRefutable E G p := by
@@ -320,23 +335,22 @@ private theorem IsStage.isRefutable_of_subset_range (h : IsStage E G F Y)
   obtain ⟨C, hCm, hCinv, hAC, hBC⟩ := E.exists_invariant_measurableSet_separating hE
     (analyticSet_fstPoints hpoint hedge hF h.measurableSet)
     (analyticSet_sndPoints hpoint hedge hF h.measurableSet) (hp.disjoint_image_quotientMk hEn h.le)
-  have hEC : E ≤ Setoid.ker (· ∈ C) := fun x y hxy => Setoid.ker_def.2 <| propext <| by
-    rw [← hCinv, mem_preimage, mem_preimage, Quotient.sound hxy]
-  refine ⟨F ⊓ Setoid.ker (· ∈ C), Y, h.mono_left (le_inf h.le hEC) inf_le_left
-    (h.isSmooth.inf_ker (measurable_mem.2 hCm)), eq_empty_of_forall_notMem fun l hl => ?_⟩
-  -- the points of `l` at the two words of index `n` are separated by `C`
-  have hl' := localApproximations_mono (F' := F) inf_le_left Subset.rfl hl
-  have hrel := (mem_localApproximations_iff.1 hl).2.2.1 (S.word n).1 (S.word n).2
-  have hiff := Setoid.ker_def.1 hrel.2
-  exact disjoint_left.1 hBC (hiff ▸ hAC (mem_fstPoints_iff.2 ⟨l, hl', rfl⟩))
+  obtain ⟨F', hEF', hF', hs, hrel⟩ := h.isSmooth.exists_refinement_of_invariant h.le
+    (fun _ : Unit => hCm) (fun _ => hCinv)
+  refine ⟨F', Y, h.mono_left hEF' hF' hs, eq_empty_of_forall_notMem fun l hl => ?_⟩
+  -- The points of `l` at the two words of index `n` are separated by `C`.
+  have hl' := localApproximations_mono hF' Subset.rfl hl
+  have hxy := (mem_localApproximations_iff.1 hl).2.2.1 (S.word n).1 (S.word n).2
+  have hiff := ((hrel _ _).1 hxy).2 ()
+  exact disjoint_left.1 hBC (hiff.mp (hAC (mem_fstPoints_iff.2 ⟨l, hl', rfl⟩)))
     (mem_sndPoints_iff.2 ⟨l, hl', rfl⟩)
 
-/-- Let `X` be a Hausdorff space, `S.point` continuous and surjective, every `S.edge k` continuous,
+/-- Let `X` be a Hausdorff space, `S.point` continuous, every `S.edge k` continuous,
 and `E` and `G` analytic. Suppose that at every index either the two words agree and the edges cover
 `G`, or the edges cover the graph of `E`. Then an approximation all of whose one-step extensions are
 refutable is refutable. -/
 private theorem isRefutable_of_forall_extends (hpoint : Continuous S.point)
-    (hsurj : Function.Surjective S.point) (hedge : ∀ k, Continuous (S.edge k))
+    (hedge : ∀ k, Continuous (S.edge k))
     (hE : AnalyticSet {q : X × X | E q.1 q.2}) (hG : AnalyticSet G)
     (hS : ∀ n, ((S.word n).2 = (S.word n).1 ∧ G ⊆ range (S.edge n)) ∨
       {q : X × X | E q.1 q.2} ⊆ range (S.edge n))
@@ -350,7 +364,7 @@ private theorem isRefutable_of_forall_extends (hpoint : Continuous S.point)
     subset_empty_iff.1 <| hempty ⟨q, hq⟩ ▸
       localApproximations_mono (iInf_le F ⟨q, hq⟩) (iInter_subset Y ⟨q, hq⟩)
   rcases hS n with ⟨hw, hGn⟩ | hEn
-  · exact hstage.isRefutable_of_word_eq hpoint hsurj hedge hG hterm hw hGn
+  · exact hstage.isRefutable_of_word_eq hpoint hedge hG hterm hw hGn
   · exact hstage.isRefutable_of_subset_range hpoint hedge hE hterm hEn
 
 /-- **The local G₀ dichotomy for parametrizing data.** Let `E` be an analytic equivalence relation
@@ -387,7 +401,7 @@ theorem exists_isSmooth_hasCountableBorelColoring_or_exists_continuous
         ∃ q : {q : GlobalApproximation (n + 1) // ¬ S.IsRefutable E G q},
           q.val.Extends p.val := by
       by_contra! h
-      exact p.property (isRefutable_of_forall_extends hpoint hsurj hedge hE hG hS fun q hq =>
+      exact p.property (isRefutable_of_forall_extends hpoint hedge hE hG hS fun q hq =>
         by_contra fun hq' => h ⟨q, hq'⟩ hq)
     choose next hnext using hstep
     let p (n : ℕ) : {p : GlobalApproximation n // ¬ S.IsRefutable E G p} :=

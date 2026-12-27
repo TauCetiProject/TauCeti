@@ -5,12 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.SetTheory.Descriptive.LocalGZero.Approximation
-public import TauCeti.SetTheory.Descriptive.BorelReducibility
+public import TauCeti.SetTheory.Descriptive.LocalGZero.Dichotomy
 import TauCeti.SetTheory.Cardinal.AlephOne
-import TauCeti.SetTheory.Descriptive.InvariantSeparation
-import TauCeti.SetTheory.Descriptive.LocalGZero.Dichotomy
-import TauCeti.MeasureTheory.Constructions.Polish.Analytic
 
 /-!
 # The derivative in the local G₀ dichotomy
@@ -60,67 +56,22 @@ structure Stage [MeasurableSpace X] (E : Setoid X) (G : SetRel X X) where
   F : Setoid X
   /-- The remaining points. -/
   Y : Set X
-  /-- Every class of `E` stays in one class of `F`. -/
-  le : E ≤ F
-  /-- Smoothness of the current relation. -/
-  smooth : F.IsSmooth
-  /-- The remaining set is measurable. -/
-  measurableSet : MeasurableSet Y
-  /-- The points removed so far admit a countable cover by measurable independent sets. -/
-  cover : ∃ B : Set (Set X), B.Countable ∧
-    (∀ b ∈ B, MeasurableSet b ∧ SetRel.IsIndependent {q ∈ G | F q.1 q.2} b) ∧ Yᶜ ⊆ ⋃₀ B
+  /-- The relation and remaining set satisfy the stage conditions. -/
+  isStage : Data.IsStage E G F Y
+
+/-- At a countable limit take both intersections. The empty intersection gives the
+initial stage `(⊤, univ)`. -/
+private noncomputable def Stage.intersect [MeasurableSpace X] {ι : Type*} [Countable ι]
+    (s : ι → Stage E G) : Stage E G where
+  F := ⨅ i, (s i).F
+  Y := ⋂ i, (s i).Y
+  isStage := Data.isStage_iInf fun i => (s i).isStage
 
 namespace Data
 
 section Derivative
 
 variable [TopologicalSpace X] [T2Space X] [MeasurableSpace X] [BorelSpace X]
-
-private theorem exists_even_removal (hX : Continuous S.point)
-    (hedge : ∀ k, Continuous (S.edge k)) (hG : AnalyticSet G)
-    (heven : ∀ k, Even k → (S.word k).2 = (S.word k).1 ∧ G ⊆ range (S.edge k))
-    (s : Stage E G) :
-    ∃ B : Set (Set X), B.Countable ∧
-      (∀ b ∈ B, MeasurableSet b ∧ SetRel.IsIndependent {q ∈ G | s.F q.1 q.2} b) ∧
-      ∀ {n} (p : GlobalApproximation n), Even n → S.IsTerminal p s.F s.Y →
-        S.fstPoints p s.F s.Y ⊆ ⋃₀ B := by
-  -- The product σ-algebra is contained in the Borel σ-algebra of the product topology.
-  have hFG : AnalyticSet {q ∈ G | s.F q.1 q.2} := by
-    have hF : MeasurableSet[borel (X × X)] {q : X × X | s.F q.1 q.2} :=
-      prod_le_borel_prod _ s.smooth.measurableSet_setOf
-    borelize (X × X)
-    exact hG.inter_measurableSet hF
-  let P := {p : Σ n, GlobalApproximation n // Even p.1 ∧ S.IsTerminal p.2 s.F s.Y}
-  choose B hBm hAB hBi using fun p : P =>
-    SetRel.exists_measurableSet_isIndependent_superset hFG
-      (analyticSet_fstPoints hX hedge s.smooth.measurableSet_setOf s.measurableSet)
-      (p.property.2.isIndependent_fstPoints (heven _ p.property.1).1 (heven _ p.property.1).2)
-  refine ⟨range B, countable_range B, forall_mem_range.2 fun p => ⟨hBm p, hBi p⟩, ?_⟩
-  intro n p hn hp
-  let i : P := ⟨⟨n, p⟩, hn, hp⟩
-  exact (hAB i).trans (subset_sUnion_of_mem (mem_range_self i))
-
-private theorem exists_odd_refinement (hX : Continuous S.point)
-    (hedge : ∀ k, Continuous (S.edge k)) (hE : AnalyticSet {q : X × X | E q.1 q.2})
-    (hodd : ∀ k, Odd k → {q : X × X | E q.1 q.2} ⊆ range (S.edge k))
-    (s : Stage E G) :
-    ∃ F' : Setoid X, E ≤ F' ∧ F' ≤ s.F ∧ F'.IsSmooth ∧
-      ∀ {n} (p : GlobalApproximation n), Odd n → S.IsTerminal p s.F s.Y →
-        ∀ x ∈ S.fstPoints p s.F s.Y, ∀ y ∈ S.sndPoints p s.F s.Y, ¬ F' x y := by
-  let P := {p : Σ n, GlobalApproximation n // Odd p.1 ∧ S.IsTerminal p.2 s.F s.Y}
-  have hsep (p : P) : ∃ C, MeasurableSet C ∧ Quotient.mk E ⁻¹' (Quotient.mk E '' C) = C ∧
-      S.fstPoints p.val.2 s.F s.Y ⊆ C ∧ Disjoint C (S.sndPoints p.val.2 s.F s.Y) := by
-    refine E.exists_invariant_measurableSet_separating hE ?_ ?_
-      (p.property.2.disjoint_image_quotientMk (hodd _ p.property.1) s.le)
-    · exact analyticSet_fstPoints hX hedge s.smooth.measurableSet_setOf s.measurableSet
-    · exact analyticSet_sndPoints hX hedge s.smooth.measurableSet_setOf s.measurableSet
-  choose C hCm hCi hAC hCB using hsep
-  obtain ⟨F', hEF', hF', hs, hrel⟩ := s.smooth.exists_refinement_of_invariant s.le hCm hCi
-  refine ⟨F', hEF', hF', hs, ?_⟩
-  intro n p hn hp x hx y hy hxy
-  let i : P := ⟨⟨n, p⟩, hn, hp⟩
-  have he := ((hrel x y).1 hxy).2 i
-  exact disjoint_left.1 (hCB i) (he.1 (hAC i hx)) hy
 
 /-- **Miller's derivative step** (Lemmas 7 and 9). There is a refinement at which no
 previously terminal approximation has a compatible local approximation. The edge
@@ -133,27 +84,23 @@ theorem exists_derivative (hX : Continuous S.point) (hedge : ∀ k, Continuous (
     ∃ t : Stage E G, t.F ≤ s.F ∧ t.Y ⊆ s.Y ∧
       ∀ {n} (p : GlobalApproximation n), S.IsTerminal p s.F s.Y →
         S.localApproximations p t.F t.Y = ∅ := by
-  obtain ⟨B, hBc, hB, hrem⟩ := exists_even_removal hX hedge hG heven s
-  obtain ⟨F', hEF', hF', hs, hsep⟩ := exists_odd_refinement hX hedge hE hodd s
-  have hBm := MeasurableSet.sUnion hBc fun b hb => (hB b hb).1
-  refine ⟨⟨F', s.Y \ ⋃₀ B, hEF', hs, s.measurableSet.diff hBm, ?_⟩, hF', sdiff_subset, ?_⟩
-  · -- Keep every member of the old cover.
-    obtain ⟨A, hAc, hA, hcov⟩ := s.cover
-    refine ⟨A ∪ B, hAc.union hBc, fun b hb => ?_, ?_⟩
-    · obtain ⟨hm, hi⟩ : MeasurableSet b ∧ SetRel.IsIndependent {q ∈ G | s.F q.1 q.2} b :=
-        hb.elim (hA b) (hB b)
-      refine ⟨hm, SetRel.IsIndependent.mono_left ?_ hi⟩
-      exact fun _ h => ⟨h.1, hF' h.2⟩
-    · rw [Set.compl_sdiff, sUnion_union, union_comm (⋃₀ B)]
-      exact union_subset_union hcov Subset.rfl
-  · intro n p hp
-    refine eq_empty_iff_forall_notMem.2 fun l hl => ?_
-    have hl' := localApproximations_mono hF' sdiff_subset hl
-    have hx := mem_fstPoints_iff.2 ⟨l, hl', rfl⟩
-    have hcompat := mem_localApproximations_iff.1 hl
-    rcases Nat.even_or_odd n with hn | hn
-    · exact (hcompat.2.2.2 _).2 (hrem p hn hp hx)
-    · exact hsep p hn hp _ hx _ (mem_sndPoints_iff.2 ⟨l, hl', rfl⟩) (hcompat.2.2.1 _ _)
+  let P := ↥(S.terminalSet s.F s.Y)
+  have href (p : P) : S.IsRefutable E G p.val.2 := by
+    have hp := mem_terminalSet_iff.1 p.property
+    rcases Nat.even_or_odd p.val.1 with hn | hn
+    · obtain ⟨hw, hGn⟩ := heven _ hn
+      exact s.isStage.isRefutable_of_word_eq hX hedge hG hp hw hGn
+    · exact s.isStage.isRefutable_of_subset_range hX hedge hE hp (hodd _ hn)
+  choose F Y hFY hempty using fun p => isRefutable_iff.1 (href p)
+  -- Include the input stage even when there are no terminal approximations.
+  let t : Option P → Stage E G := fun i => i.elim s fun p => ⟨F p, Y p, hFY p⟩
+  refine ⟨Stage.intersect t, iInf_le (fun i => (t i).F) none,
+    iInter_subset (fun i => (t i).Y) none, ?_⟩
+  intro n p hp
+  let i : P := ⟨⟨n, p⟩, mem_terminalSet_iff.2 hp⟩
+  exact subset_empty_iff.1 <| (localApproximations_mono
+    (iInf_le (fun j => (t j).F) (some i))
+    (iInter_subset (fun j => (t j).Y) (some i))).trans (hempty i).subset
 
 end Derivative
 
@@ -181,25 +128,6 @@ open Ordinal Cardinal Order
 namespace Stage
 
 variable [MeasurableSpace X]
-
-/-- At a countable limit take both intersections. The empty intersection gives the
-initial stage `(⊤, univ)`. -/
-private noncomputable def intersect {ι : Type*} [Countable ι] (s : ι → Stage E G) :
-    Stage E G where
-  F := ⨅ i, (s i).F
-  Y := ⋂ i, (s i).Y
-  le := le_iInf fun i => (s i).le
-  smooth := Setoid.isSmooth_iInf fun i => (s i).smooth
-  measurableSet := MeasurableSet.iInter fun i => (s i).measurableSet
-  cover := by
-    choose B hBc hB hcov using fun i => (s i).cover
-    refine ⟨⋃ i, B i, countable_iUnion hBc, ?_, ?_⟩
-    · intro b hb
-      obtain ⟨i, hi⟩ := mem_iUnion.1 hb
-      refine ⟨(hB i b hi).1, SetRel.IsIndependent.mono_left ?_ (hB i b hi).2⟩
-      exact fun _ h => ⟨h.1, iInf_le (fun j => (s j).F) i h.2⟩
-    · rw [compl_iInter, sUnion_iUnion]
-      exact iUnion_mono hcov
 
 variable (d : Stage E G → Stage E G)
 
@@ -264,14 +192,9 @@ theorem IsTerminal.hasCountableBorelColoring [MeasurableSpace X] {s : Stage E G}
   -- The remaining set is independent, so it completes the cover of its complement.
   have hi := h.isIndependent_fstPoints (Subsingleton.elim _ _) hG
   rw [fstPoints_zero, hsurj.range_eq, inter_univ] at hi
-  obtain ⟨B, hBc, hB, hcov⟩ := s.cover
-  refine SetRel.hasCountableBorelColoring_iff_exists_countable.2
-    ⟨insert s.Y B, hBc.insert _, ?_, ?_⟩
-  · rintro b (rfl | hb)
-    · exact ⟨s.measurableSet, hi⟩
-    · exact hB b hb
-  · rw [sUnion_insert]
-    exact eq_univ_of_forall fun x => or_iff_not_imp_left.2 fun hx => hcov hx
+  have hstage := s.isStage.diff s.isStage.measurableSet hi
+  rw [Set.sdiff_self] at hstage
+  exact hstage.hasCountableBorelColoring
 
 /-- The nonterminal branch of the stable stage. Miller's Lemma 10 ensures that a
 nonterminal approximation has a nonterminal one-step extension. -/
