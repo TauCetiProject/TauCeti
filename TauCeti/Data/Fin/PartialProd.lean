@@ -42,6 +42,8 @@ index.
   tuple are constantly `1` (`0`).
 * `Fin.partialProd_snoc`, `Fin.partialSum_snoc`: appending an entry to a tuple appends one partial
   product (sum).
+* `Fin.partialProd_append_castLE`, `Fin.partialSum_append_castLE`: the first partial products (sums)
+  of a concatenation of two tuples are those of the first tuple.
 * `Fin.partialProd_eq_prod_range`, `Fin.partialSum_eq_sum_range`: the partial products (sums) of
   the first terms of a sequence are products (sums) over `Finset.range`.
 * `Fin.partialProd_const`, `Fin.partialSum_const`: the partial products (sums) of a constant tuple
@@ -103,6 +105,19 @@ theorem partialProd_const {M : Type*} [Monoid M] {n : ℕ} (x : M) (i : Fin (n +
 theorem partialProd_fin_zero {M : Type*} [Monoid M] (f : Fin 0 → M) : partialProd f = 1 := by
   ext i
   simp [fin_one_eq_zero i]
+
+/-- The first partial products of a concatenation of two tuples are those of the first tuple. -/
+@[to_additive (attr := simp) /-- The first partial sums of a concatenation of two tuples are those
+of the first tuple. -/]
+theorem partialProd_append_castLE {M : Type*} [Monoid M] {m n : ℕ} (f : Fin m → M) (g : Fin n → M)
+    (h : m + 1 ≤ m + n + 1) (i : Fin (m + 1)) :
+    partialProd (append f g) (castLE h i) = partialProd f i := by
+  induction i using Fin.induction with
+  | zero => simp
+  | succ i ih =>
+    have hs : castLE h i.succ = (castAdd n i).succ := rfl
+    have hc : castLE h i.castSucc = (castAdd n i).castSucc := rfl
+    rw [hs, partialProd_succ, ← hc, ih, append_left, partialProd_succ]
 
 /-- The partial products of a tuple with one more entry appended are those of the tuple, followed
 by the product of the last of them with the new entry. -/
