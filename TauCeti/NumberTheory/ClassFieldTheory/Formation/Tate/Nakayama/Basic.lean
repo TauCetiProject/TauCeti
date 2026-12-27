@@ -35,6 +35,10 @@ fundamental class of the layer without a change of sign.
 * `ClassFormation.tateNakayamaIso`: the Tate–Nakayama equivalence for flat integral coefficients.
 * `ClassFormation.tateNakayamaIso_naturality`: compatibility with maps of the coefficient
   representations.
+* `ClassFormation.tateNakayamaCohomologyIso`: in positive target degrees, the same isomorphism with
+  values in ordinary group cohomology.
+* `ClassFormation.tateNakayamaCohomologyIso_naturality`: its compatibility with maps of the
+  coefficient representations.
 
 ## References
 
@@ -110,5 +114,49 @@ theorem tateNakayamaIso_naturality (cf : ClassFormation F) (L : NormalLayer G)
     cf.tateNakayamaIso L N r ((tateCohomologyFunctor r).map f x) =
       (tateCohomologyFunctor (r + 2)).map (f ▷ L.rep F) (cf.tateNakayamaIso L M r x) := by
   simp only [tateNakayamaIso_apply, TateCohomology.cup_map_left]
+
+/-! ### Values in ordinary cohomology -/
+
+variable (cf : ClassFormation F) (L : NormalLayer G) (M : Rep ℤ L.Gal) [Module.Flat ℤ M]
+
+/-- The bijectivity of the cup product with the fundamental class, with a free name for the target
+degree. -/
+private theorem cup_bijective (r n : ℤ) (h : r + 2 = n) :
+    Function.Bijective fun x : tateCohomology M r ↦
+      TateCohomology.cup M (L.rep F) r 2 n h x ((L.tateHIsoH F 2).inv (cf.fundamentalClass L)) := by
+  subst h
+  exact funext (cf.tateNakayamaIso_apply L M r) ▸ (cf.tateNakayamaIso L M r).bijective
+
+/-- **The Tate–Nakayama isomorphism with values in ordinary cohomology.** In a positive degree
+`n = r + 2`, cup product with the fundamental class identifies the Tate cohomology of `M` in degree
+`r` with the ordinary cohomology of `M ⊗ C` in degree `n`. -/
+def tateNakayamaCohomologyIso (r : ℤ) (n : ℕ) [NeZero n] (h : r + 2 = n) :
+    tateCohomology M r ≅ groupCohomology (M ⊗ L.rep F) n :=
+  (LinearEquiv.ofBijective
+    ((LinearMap.applyₗ (R := ℤ) ((L.tateHIsoH F 2).inv (cf.fundamentalClass L))).comp
+      (TateCohomology.cup M (L.rep F) r 2 n h))
+    (cf.cup_bijective L M r n h)).toModuleIso ≪≫
+    (_root_.TateCohomology.isoGroupCohomology n).app (M ⊗ L.rep F)
+
+/-- The isomorphism `tateNakayamaCohomologyIso` is cup product with the fundamental class. -/
+theorem tateNakayamaCohomologyIso_apply (r : ℤ) (n : ℕ) [NeZero n] (h : r + 2 = n)
+    (x : tateCohomology M r) :
+    (cf.tateNakayamaCohomologyIso L M r n h).hom x =
+      (_root_.TateCohomology.isoGroupCohomology n).hom.app (M ⊗ L.rep F)
+        (TateCohomology.cup M (L.rep F) r 2 n h x
+          ((L.tateHIsoH F 2).inv (cf.fundamentalClass L))) :=
+  (rfl)
+
+/-- The isomorphism `tateNakayamaCohomologyIso` is natural in the coefficients. -/
+theorem tateNakayamaCohomologyIso_naturality {M N : Rep ℤ L.Gal} [Module.Flat ℤ M]
+    [Module.Flat ℤ N] (f : M ⟶ N) (r : ℤ) (n : ℕ) [NeZero n] (h : r + 2 = n)
+    (x : tateCohomology M r) :
+    (cf.tateNakayamaCohomologyIso L N r n h).hom ((tateCohomologyFunctor r).map f x) =
+      (groupCohomology.functor ℤ L.Gal n).map (f ▷ L.rep F)
+        ((cf.tateNakayamaCohomologyIso L M r n h).hom x) := by
+  rw [tateNakayamaCohomologyIso_apply, tateNakayamaCohomologyIso_apply,
+    TateCohomology.cup_map_left]
+  exact NatTrans.naturality_apply (_root_.TateCohomology.isoGroupCohomology n).hom
+    (f ▷ L.rep F) _
 
 end TauCeti.ClassFieldTheory.ClassFormation
