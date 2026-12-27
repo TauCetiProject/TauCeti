@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Sobolev.Conformal.Evaluation
 public import TauCeti.Geometry.Symplectic.Floer.Transversality.Conformal.W1p
 public import TauCeti.Geometry.Symplectic.Floer.Transversality.Parametric.Conformal
+import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import TauCeti.Analysis.Fredholm.ClosedRange
 import TauCeti.Analysis.Fredholm.Constraint
 import TauCeti.Analysis.Fredholm.LevelSet.Constraint
@@ -35,18 +36,23 @@ statements for perturbations of the Hamiltonian term `K_s`.
   partition of the marked points by equality, evaluation takes every possible value, and for
   distinct points the pairs fill `Lᵖ × V^κ`. Finitely many variations suffice
   (`exists_hamiltonianVariations_range_prod_pointEval_sup_span_range_prod_bot_eq`).
-* **Incidence conditions.** Let `g : V^κ → G` be a map to a finite-dimensional space, whose level
-  through the values of the reference map `w` is the incidence condition, with derivative there
-  mapping the tuples which agree at coinciding points onto `G`. Near `w`, for all weights `c`
-  outside a nowhere dense set, every solution of the Floer equation of
-  `(J, K_s + ∑ cᵢ δKᵢ, K_t)` satisfying the incidence condition is regular for the constrained
-  problem: the linearized Floer operator together with the linearized incidence condition is onto
+* **Incidence conditions.** Let `w` be a reference map with `D_w` Fredholm, and let the classes
+  `dᵢ ∈ Lᵖ` of variations `δKᵢ` of `K_s` complete the operator `ξ ↦ (D_w ξ, (ξ (z i))ᵢ)` to one of
+  largest possible range, as the previous statement provides. Let `g : V^κ → G` be a map to a
+  finite-dimensional space, whose level through the values of `w` is the incidence condition, with
+  derivative there mapping the tuples which agree at coinciding points onto `G`. Near `w`, for all
+  weights `c` outside a nowhere dense set, every zero of the perturbed section at `c` satisfying the
+  incidence condition is regular for the constrained problem: the linearized Floer operator of
+  `(J, K_s + ∑ cᵢ δKᵢ, K_t)` together with the linearized incidence condition is onto
   `Lᵖ × G`. When the index of `D_w` is at most `dim G`, as for rigid constrained configurations, the
   sections need only be `C¹`
   (`exists_mem_nhds_isNowhereDense_forall_surjective_fderiv_floerConformalSection_prod`); in
   general they are to be `Cⁿ` with `n > max (index D_w - dim G, 0)`
   (`exists_mem_nhds_isNowhereDense_forall_surjective_fderiv_floerConformalSection_prod`
   `_of_contDiff`).
+  When `w` solves the Floer equation of `(J, K_s, K_t)` and `dᵢ` is the class of
+  `-ρ^(-1/2) X_{δKᵢ}(w)`, the zeros of the perturbed section at `c` are the solutions of the Floer
+  equation of `(J, K_s + ∑ cᵢ δKᵢ, K_t)` near `w`.
 
 All of these are in the namespace `TauCeti.SymplecticForm`.
 
@@ -100,7 +106,7 @@ operator on conformal jets be essentially bounded, and let the range of
 the graph of `u` over a nonempty open set `O ⊆ U`, and let `z i` be finitely many points of `U`,
 possibly with repetitions. Then the pairs `(D_u ξ + d, (ξ (z i))ᵢ)`, with `d` in the span of the
 Hamiltonian variations supported in `W`, are exactly the pairs `(g, a)` for which `a` agrees at
-coinciding points (`LinearMap.mem_range_funLeft_iff`). For distinct points these are all pairs. -/
+coinciding points, that is, `a.FactorsThrough z`. For distinct points these are all pairs. -/
 theorem range_prod_pointEval_sup_span_conformalHamiltonianVariationsOn_prod_bot_eq
     [UniformConvexSpace V] (hρ : HasBoundedGeometry U ρ) (hp : 2 < p) (hpt : p ≠ ∞)
     (hUc : IsPreconnected U) (hz : ∀ i, z i ∈ U)
@@ -122,6 +128,8 @@ theorem range_prod_pointEval_sup_span_conformalHamiltonianVariationsOn_prod_bot_
   -- and it is closed as the preimage of the range of `D_u` with evaluation.
   have : FiniteDimensional ℝ (Lp V p (areaMeasure U ρ) ⧸ D.range) := hDf
   have := ContinuousLinearMap.finiteDimensional_quotient_range_prod D (pointEval p hρ z)
+  have : FiniteDimensional ℝ (ConformalSobolev.W1p V U ρ p ⧸ (pointEval p hρ z).ker) :=
+    Submodule.CoFG.ker _
   have hSc : IsClosed (((pointEval p hρ z).ker.map
       (D : ConformalSobolev.W1p V U ρ p →ₗ[ℝ] Lp V p (areaMeasure U ρ)) :
       Submodule ℝ (Lp V p (areaMeasure U ρ))) : Set (Lp V p (areaMeasure U ρ))) := by
@@ -146,7 +154,7 @@ theorem range_prod_pointEval_sup_span_conformalHamiltonianVariationsOn_prod_bot_
       hρ.isWeight.isOpen (hZ.isClosed.preimage continuous_subtypeVal)
       (hZ.preimage Subtype.val_injective.injOn).isDiscrete) sdiff_subset
     (measure_mono_null (by simp) (hZ.measure_zero volume)) hJ hJJ hKs hKt hu hM hSc
-    (ContinuousLinearMap.finiteDimensional_quotient_map_ker D _)
+    inferInstance
     (fun ξ hξ ↦ Submodule.mem_map_of_mem (LinearMap.mem_ker.2 (hev ξ hξ)))
     hO hOne hOU hW
 
@@ -183,8 +191,8 @@ theorem exists_hamiltonianVariations_range_prod_pointEval_sup_span_range_prod_bo
   rw [← range_pointEval hρ hp hpt hz] at h ⊢
   have : FiniteDimensional ℝ
       (Lp V p (areaMeasure U ρ) ⧸ (ω.floerConformalW1pOperator U ρ p J Ks Kt u).range) := hDf
-  have := ContinuousLinearMap.finiteDimensional_quotient_map_ker
-    (ω.floerConformalW1pOperator U ρ p J Ks Kt u) (pointEval p hρ z)
+  have : FiniteDimensional ℝ (ConformalSobolev.W1p V U ρ p ⧸ (pointEval p hρ z).ker) :=
+    Submodule.CoFG.ker _
   obtain ⟨n, d, hdT, hd⟩ := Submodule.exists_fin_sup_span_range_eq_top
     (LinearMap.range_prod_sup_prod_bot_eq_iff.1 h)
   choose δK hδK using fun i ↦ mem_conformalHamiltonianVariationsOn_iff.1 (hdT i)

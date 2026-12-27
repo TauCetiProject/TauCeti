@@ -46,7 +46,8 @@ over any nonempty open subset `O` of `U`, detect the whole cokernel of `D_u` on 
   of finite codimension containing `D_u ξ` for the test sections `ξ` supported in a connected open
   set `Ω ⊆ U` of full measure, such as the complement of finitely many points
   (`sup_span_conformalHamiltonianVariationsOn_eq_top_of_forall_toW1p_mem`, in the same namespace).
-  This gives the surjectivity of `D_u` with side conditions at these points.
+  This gives the surjectivity of the universal operator, `D_u` together with the Hamiltonian
+  variations, under side conditions at these points.
 * **Finitely many variations and their classes.** Equivalently, there are smooth variations
   `δK₁, …, δKₙ` of compact support in `W` whose classes `dᵢ` of `-ρ^(-1/2) X_{δKᵢ}(u)` span
   `Lᵖ(U, ρ ds dt; V)` together with the range of `D_u`

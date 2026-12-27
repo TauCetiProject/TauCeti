@@ -66,6 +66,30 @@ theorem ker_prod_le_ker_left (f : M →ₗ[R] M₂) (g : M →ₗ[R] M₃) : ker
 theorem ker_prod_le_ker_right (f : M →ₗ[R] M₂) (g : M →ₗ[R] M₃) : ker (f.prod g) ≤ ker g :=
   (ker_prod f g).trans_le inf_le_right
 
+/-- The vectors `x` with `(x, 0)` in the range of the augmented map `f.prod g` are the values of `f`
+on the kernel of `g`. -/
+theorem comap_inl_range_prod (f : M →ₗ[R] M₂) (g : M →ₗ[R] M₃) :
+    (range (f.prod g)).comap (inl R M₂ M₃) = (ker g).map f := by
+  ext x
+  simp [and_comm]
+
+/-- **Weakening the side conditions of an augmented map.** Suppose that the range of `f.prod g` and
+`T × 0` together span `M₂ × N`, and that `k` maps `N` onto its target. Then the range of
+`f.prod (k ∘ g)` and `T × 0` together span everything. -/
+theorem range_prod_comp_sup_prod_bot_eq_top {P : Type*} [AddCommMonoid P] [Module R P]
+    {f : M →ₗ[R] M₂} {g : M →ₗ[R] M₃} {T : Submodule R M₂} {N : Submodule R M₃}
+    {k : M₃ →ₗ[R] P} (h : range (f.prod g) ⊔ T.prod ⊥ = (⊤ : Submodule R M₂).prod N)
+    (hk : N.map k = ⊤) :
+    range (f.prod (k ∘ₗ g)) ⊔ T.prod ⊥ = ⊤ := by
+  refine Submodule.eq_top_iff'.2 fun ⟨x, y⟩ ↦ ?_
+  obtain ⟨n, hn, rfl⟩ : y ∈ N.map k := hk ▸ trivial
+  have hx : (x, n) ∈ range (f.prod g) ⊔ T.prod ⊥ := h ▸ ⟨trivial, hn⟩
+  obtain ⟨_, ⟨m, rfl⟩, ⟨t, b⟩, ⟨ht, hb⟩, hmt⟩ := Submodule.mem_sup.1 hx
+  obtain rfl : b = 0 := hb
+  exact Submodule.mem_sup.2 ⟨_, mem_range_self _ m, (t, 0), ⟨ht, rfl⟩, Prod.ext
+    (by simpa using congrArg Prod.fst hmt)
+    (by simpa using congrArg (fun q : M₂ × M₃ ↦ k q.2) hmt)⟩
+
 section Ring
 
 variable {R : Type*} [Ring R] {G B A C : Type*} [AddCommGroup G] [Module R G] [AddCommGroup B]
@@ -87,13 +111,6 @@ theorem range_prod_eq_prod_top_range (h : d₁ ∘ₗ d₀ = 0) (hP : Function.S
     range (P.prod d₁) = (⊤ : Submodule R A).prod (range d₁) := by
   rw [range_prod_eq (ker_sup_ker_eq_top_of_surjective_comp h hP),
     range_eq_top.2 (Function.Surjective.of_comp (f := P) hP)]
-
-/-- The vectors `x` with `(x, 0)` in the range of the augmented map `f.prod g` are the values of `f`
-on the kernel of `g`. -/
-theorem comap_inl_range_prod (f : B →ₗ[R] A) (g : B →ₗ[R] C) :
-    (range (f.prod g)).comap (inl R A C) = (ker g).map f := by
-  ext x
-  simp [and_comm]
 
 /-- **The range of an augmented map, up to a subspace of the first factor.** The range of
 `f.prod g` and `T × 0` together span `A × range g`, the largest possible subspace, exactly when the
@@ -119,21 +136,6 @@ theorem range_prod_sup_prod_bot_eq_iff {f : B →ₗ[R] A} {g : B →ₗ[R] C}
       refine Submodule.mem_sup.2 ⟨_, mem_range_self _ (m + k), (t, 0), ⟨ht, rfl⟩, Prod.ext ?_ ?_⟩
       · simp [add_assoc, hkt]
       · simp [mem_ker.1 hk]
-
-/-- **Weakening the side conditions of an augmented map.** Suppose that the range of `f.prod g` and
-`T × 0` together span `A × N`, and that `k` maps `N` onto its target. Then the range of
-`f.prod (k ∘ g)` and `T × 0` together span everything. -/
-theorem range_prod_comp_sup_prod_bot_eq_top {P : Type*} [AddCommGroup P] [Module R P]
-    {f : B →ₗ[R] A} {g : B →ₗ[R] C} {T : Submodule R A} {N : Submodule R C} {k : C →ₗ[R] P}
-    (h : range (f.prod g) ⊔ T.prod ⊥ = (⊤ : Submodule R A).prod N) (hk : N.map k = ⊤) :
-    range (f.prod (k ∘ₗ g)) ⊔ T.prod ⊥ = ⊤ := by
-  refine Submodule.eq_top_iff'.2 fun ⟨x, y⟩ ↦ ?_
-  obtain ⟨n, hn, rfl⟩ : y ∈ N.map k := hk ▸ trivial
-  have hx : (x, n) ∈ range (f.prod g) ⊔ T.prod ⊥ := h ▸ ⟨trivial, hn⟩
-  obtain ⟨_, ⟨m, rfl⟩, ⟨t, b⟩, ⟨ht, hb⟩, hmt⟩ := Submodule.mem_sup.1 hx
-  obtain rfl : b = 0 := hb
-  exact Submodule.mem_sup.2 ⟨_, mem_range_self _ m, (t, 0), ⟨ht, rfl⟩, Prod.ext
-    (by simpa using congrArg Prod.fst hmt) (by simpa using congrArg (fun q : A × C ↦ k q.2) hmt)⟩
 
 /-- **The relations between two injective linear maps are the intersection of their ranges**: for
 injective `f` and `g`, a pair `(x, y)` with `f x + g y = 0` is determined by the vector

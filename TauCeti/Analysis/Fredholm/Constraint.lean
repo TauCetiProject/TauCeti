@@ -15,7 +15,6 @@ import TauCeti.Analysis.Normed.Operator.Banach
 import TauCeti.Analysis.Normed.Operator.Surjective
 import TauCeti.LinearAlgebra.Exact
 import TauCeti.LinearAlgebra.Prod
-import TauCeti.LinearAlgebra.Prod.Ker
 
 /-!
 # Linearizations extended by finitely many constraints
@@ -60,8 +59,6 @@ line of the extended operator is read off this sequence in
 * **Dimensions.** The kernel shrinks by the rank of the constraint map on `ker D`
   (`ContinuousLinearMap.finrank_ker_prod_add_finrank_range_domRestrict`), and the cokernel grows
   by its corank (`ContinuousLinearMap.finrank_quotient_range_prod_add_finrank_range_domRestrict`).
-  In particular `D (ker L)` has finite codimension when the range of `D` does
-  (`ContinuousLinearMap.finiteDimensional_quotient_map_ker`).
   Hence imposing the constraints lowers the index by `dim G`
   (`ContinuousLinearMap.index_prod`), whether or not the extended operator is onto; for an
   incidence condition with a subspace `N`, where the constraint space is `G ⧸ N`, this is the
@@ -341,18 +338,6 @@ constraint space are. -/
 theorem finiteDimensional_quotient_range_prod [FiniteDimensional 𝕜 (F ⧸ D.range)]
     [FiniteDimensional 𝕜 G] : FiniteDimensional 𝕜 ((F × G) ⧸ (D.prod L).range) :=
   (exact_constraintToCoker_cokerProdHom D L).moduleFinite
-
-/-- The values of `D` on the solutions of finitely many constraints have finite codimension when the
-range of `D` does. -/
-theorem finiteDimensional_quotient_map_ker [FiniteDimensional 𝕜 (F ⧸ D.range)]
-    [FiniteDimensional 𝕜 G] : FiniteDimensional 𝕜 (F ⧸ L.ker.map (D : E →ₗ[𝕜] F)) := by
-  have := finiteDimensional_quotient_range_prod D L
-  -- These values are the preimage of the range of the extended operator in the first factor.
-  have h : L.ker.map (D : E →ₗ[𝕜] F) =
-      LinearMap.ker ((D.prod L).range.mkQ ∘ₗ LinearMap.inl 𝕜 F G) := by
-    rw [LinearMap.ker_comp, Submodule.ker_mkQ, coe_prod, LinearMap.comap_inl_range_prod]
-  exact Module.Finite.of_injective (Submodule.liftQ _ _ h.le)
-    (LinearMap.ker_eq_bot.1 (Submodule.ker_liftQ_eq_bot' _ _ h))
 
 /-- The constraints enlarge the cokernel of `D` by the corank of the constraint map on `ker D`. -/
 theorem finrank_quotient_range_prod_add_finrank_range_domRestrict

@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Sobolev.Conformal.W1p
-public import TauCeti.LinearAlgebra.Pi.FunLeft
 import TauCeti.Geometry.Manifold.PartitionOfUnity.LocallyConstant
 
 /-!
@@ -25,7 +24,7 @@ the linearization of the evaluation of maps at marked points.
   exactly the tuples which agree at coinciding points
   (`TauCeti.ConformalSobolev.range_pointEval`): the range depends only on the partition of the
   index set according to equality of the points. For distinct points the evaluation map is onto
-  (`TauCeti.ConformalSobolev.surjective_pointEval`).
+  (`TauCeti.ConformalSobolev.pointEval_surjective`).
 
 ## References
 
@@ -84,8 +83,8 @@ theorem pointEval_toW1p (hρ : HasBoundedGeometry U ρ) (hp : 2 < p) (hpt : p �
 
 /-- **The range of the evaluation map.** For `2 < p < ∞` and a finite family of points of `U`,
 possibly with repetitions, the values of the evaluation map on `W^{1,p}_0(U, V)` are exactly the
-tuples of the form `(f (z i))ᵢ`, that is, those which agree at coinciding points
-(`LinearMap.mem_range_funLeft_iff`). -/
+tuples of the form `(f (z i))ᵢ`, that is, those which agree at coinciding points (the tuples `a`
+with `a.FactorsThrough z`). -/
 theorem range_pointEval [Finite κ] (hρ : HasBoundedGeometry U ρ) (hp : 2 < p) (hpt : p ≠ ∞)
     {z : κ → ℝ × ℝ} (hz : ∀ i, z i ∈ U) :
     (pointEval (V := V) p hρ z).range = (LinearMap.funLeft ℝ V z).range := by
@@ -100,7 +99,7 @@ theorem range_pointEval [Finite κ] (hρ : HasBoundedGeometry U ρ) (hp : 2 < p)
 
 /-- **Evaluation at distinct points is onto.** For `2 < p < ∞` and finitely many distinct points
 of `U`, the evaluation map on `W^{1,p}_0(U, V)` is onto `V^κ`. -/
-theorem surjective_pointEval [Finite κ] (hρ : HasBoundedGeometry U ρ) (hp : 2 < p) (hpt : p ≠ ∞)
+theorem pointEval_surjective [Finite κ] (hρ : HasBoundedGeometry U ρ) (hp : 2 < p) (hpt : p ≠ ∞)
     {z : κ → ℝ × ℝ} (hz : ∀ i, z i ∈ U) (hzi : Injective z) :
     Surjective (pointEval (V := V) p hρ z) :=
   LinearMap.range_eq_top.1 ((range_pointEval hρ hp hpt hz).trans
