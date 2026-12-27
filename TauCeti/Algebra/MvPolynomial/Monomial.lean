@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.MvPolynomial.Equiv
 import Mathlib.RingTheory.MvPolynomial.WeightedHomogeneous
+import TauCeti.Data.Finsupp.Multiset
 
 /-!
 # Monomials in multivariate polynomial rings
@@ -91,8 +92,7 @@ repeated occurrences of a variable according to its multiplicity. -/
 theorem aeval_monomial_toFinsupp {R : Type*} [CommSemiring R] [Algebra A R] [DecidableEq ι]
     (x : ι → R) (m : Multiset ι) (c : A) :
     aeval x (monomial m.toFinsupp c) = algebraMap A R c * (m.map x).prod := by
-  simp only [aeval_monomial, Finsupp.prod, Finset.prod_multiset_map_count,
-    Multiset.toFinsupp_support, Multiset.toFinsupp_apply]
+  rw [aeval_monomial, ← Finsupp.prod_map_toMultiset, Multiset.toFinsupp_toMultiset]
 
 /-- The binomial theorem for a linear form in two variables, as a sum of monomials:
 `(x Xᵢ + y Xⱼ)ⁿ = ∑ₗ C(n, l) xˡ yⁿ⁻ˡ Xᵢˡ Xⱼⁿ⁻ˡ`. -/
