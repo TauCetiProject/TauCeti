@@ -21,8 +21,9 @@ isomorphisms and with every base change. Locally on the base `E` has a Weierstra
 invariant differential trivializes `ω`. On curves with an equation the rule becomes a function `f`
 of marked Weierstrass curves with values in `A`, and compatibility with isomorphisms becomes the
 weight law `f(C • (E, α)) = u⁻ᵏ f(E, α)` for the changes of variables `C = (u, r, s, t)`. This is
-the definition used here (`TauCeti.IsWeakArithmeticForm`); its comparison with rules valued in
-`ω^{⊗k}` on all elliptic curves is not part of this file.
+the definition used here (`TauCeti.IsWeakArithmeticForm`); for `k ≥ 0` it is equivalent
+to the definition by rules valued in `ω^{⊗k}` on all elliptic curves
+(`TauCeti.AlgebraicGeometry.ModuliProblem.weaklyHolomorphicForms.weakArithmeticFormsEquiv`).
 
 No condition is imposed at the cusps: the values on Tate curves are not required to be integral
 power series in `q`. The word *weak* records this, as it does for `TauCeti.IsWeakForm` over the

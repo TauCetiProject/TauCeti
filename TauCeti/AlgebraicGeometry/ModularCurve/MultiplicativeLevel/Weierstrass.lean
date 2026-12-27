@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.VariableChange.Geom
+public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.VariableChange.Hom
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.Pointed.Basic
 public import TauCeti.AlgebraicGeometry.ModularCurve.MultiplicativeLevel.PrimitiveRoot
 import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.ExactOrder.Comparison
@@ -24,6 +25,10 @@ along a pullback square of elliptic curves (`MuMarkedWeierstrassCurve.pullback`)
   the orbits are the isomorphism classes of marked curves over `A` which have an equation;
 * a ring homomorphism `φ : A →+* B` gives the base change `(E, α).map φ`, functorially in `φ` and
   compatibly with changes of variables.
+
+These generate all pullbacks: the pullback of `(E, α)` along the morphism of curves over `Spec φ`
+given by a change of variables `C` is `C • (E, α).map φ`
+(`MuMarkedWeierstrassCurve.pullback_eq_smul_map`).
 
 Over a base with a primitive section `ζ` of `μ_N`, a marking is the same as a point of exact order
 `N`, the image of `ζ` (`MuMarkedWeierstrassCurve.ofSection`,
@@ -248,6 +253,28 @@ theorem map_variableChange (C : VariableChange A) : (C • X).map φ = C.map φ 
       (.of_horiz_isIso ⟨by simp⟩) (by simp)).symm
   refine pullback_congr _ _ _ _ _ (X.curve.map_variableChange C φ).symm ?_
   simp [projModelVariableChangeIso_hom_projModelBaseChange]
+
+variable {X φ} in
+/-- **Pullbacks of marked curves are base changes followed by changes of variables.** A morphism `g`
+from the elliptic curve of `V` to that of `X` over `Spec φ` is given by a change of variables `C`
+with `C • X.curve.map φ = V` (`WeierstrassCurve.existsUnique_eq_projModelHom`); the pullback of `X`
+along `g` is `C • X.map φ`. -/
+theorem pullback_eq_smul_map {V : WeierstrassCurve B} [V.IsElliptic]
+    {g : V.toEllipticCurveGeom.carrier ⟶ X.curve.toEllipticCurveGeom.carrier}
+    {f : Spec (.of B) ⟶ Spec (.of A)}
+    (hg : IsPullback g V.toEllipticCurveGeom.structureMap X.curve.toEllipticCurveGeom.structureMap
+      f) (h0 : V.toEllipticCurveGeom.zero ≫ g = f ≫ X.curve.toEllipticCurveGeom.zero)
+    {C : VariableChange B} (hC : C • X.curve.map φ = V)
+    (h : g ≫ X.curve.toEllipticCurveGeomIso.hom =
+      V.toEllipticCurveGeomIso.hom ≫ projModelHom φ C hC) :
+    X.pullback V hg h0 = C • X.map φ := by
+  rw [smul_def, map_def]
+  refine Eq.trans ?_ (X.pullback_pullback (W := X.curve.map φ) (V := C • X.curve.map φ)
+    (i := (toEllipticCurveGeomVariableChangeIso rfl).hom) (j := 𝟙 _) _ _
+    (.of_horiz_isIso ⟨by simp⟩) (by simp)).symm
+  refine pullback_congr _ _ _ _ _ hC.symm ?_
+  rw [h, projModelHom_def]
+  simp
 
 end Map
 

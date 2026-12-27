@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.Chart
 public import TauCeti.AlgebraicGeometry.LineBundle.Cocycle.Generator
+public import TauCeti.AlgebraicGeometry.LineBundle.NonvanishingLocus.Triviality
 
 /-!
 # The invariant differential line of an elliptic curve
@@ -49,6 +50,8 @@ restriction of `ω_{E/S}` to the base of `c` (`EllipticCurveGeom.chartDifferenti
 
 * `TauCeti.AlgebraicGeometry.EllipticCurveGeom.nonempty_toDescentData_invariantDifferentialLine_iso`
   (on the chart bases, the descent datum of `ω_{E/S}` is the twist of that of `𝒪_S`).
+* `TauCeti.AlgebraicGeometry.EllipticCurveGeom.nonvanishingLocus_chartDifferential`: the
+  differential `ω_c` vanishes nowhere.
 * `TauCeti.AlgebraicGeometry.EllipticCurveGeom.bigSectionsRestrictLE_chartDifferential`: the
   transition formula `ω_{c₁} = u ω_{c₂}`.
 
@@ -166,6 +169,15 @@ theorem isIso_unitHomEquivTop_symm_chartDifferential
         E.invariantDifferentialLine.obj).unitHomEquivTop.symm (E.chartDifferential c)) := by
   rw [chartDifferential_def]
   exact UnitCocycle.isIso_unitHomEquivTop_symm_generator _ c
+
+/-- The invariant differential of a chart vanishes nowhere. -/
+@[simp]
+theorem nonvanishingLocus_chartDifferential
+    (c : PointedWeierstrassChart E.structureMap E.zero) :
+    ((Scheme.Modules.pullback c.baseMap).obj E.invariantDifferentialLine.obj).nonvanishingLocus
+      (E.chartDifferential c) = ⊤ :=
+  Scheme.Modules.isIso_unitHomEquivTop_symm_iff_nonvanishingLocus_eq_top.mp
+    (E.isIso_unitHomEquivTop_symm_chartDifferential c)
 
 /-- **The invariant differentials of two charts.** Over a scheme `Y` with maps `f₁` and `f₂` to the
 bases of `c₁` and `c₂` agreeing over `S`, the restrictions of the invariant differentials satisfy

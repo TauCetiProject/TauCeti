@@ -25,6 +25,9 @@ the expected ones.
 * `AlgebraicGeometry.Scheme.Modules.baseChangeHom_pullbackId_hom_app` and
   `AlgebraicGeometry.Scheme.Modules.baseChangeHom_pullbackComp_inv_app_comp`: the values on the
   comparisons `(𝟙 S)^* M ≅ M` and on composites `(f' ≫ f)^* M ≅ f'^* f^* M ⟶ f'^* N ⟶ N'`.
+* `AlgebraicGeometry.Scheme.Modules.pullbackSectionsLE_pullbackId_hom_app` and
+  `AlgebraicGeometry.Scheme.Modules.pullbackId_hom_app_baseChangeHom_app`: the comparison between
+  sections of `M` and sections of `(𝟙 S)^* M`, that is, sections of `M` over the final `S`-scheme.
 -/
 
 public section
@@ -94,6 +97,31 @@ theorem baseChangeHom_pullbackId_hom_app {Y : Scheme.{u}} (q : Y ⟶ S) :
     baseChangeHom ((pullbackId S).hom.app M) q =
       (pullbackCongr (Category.comp_id q)).hom.app M := by
   rw [baseChangeHom_def, ← pullbackComp_id_hom, Iso.inv_hom_id_app_assoc]
+
+/-- Reading a section `x` of `(𝟙 S)^* M` as a section of `M` and pulling it back along
+`b : S' ⟶ S` is restricting `x` along `b`, as a morphism of `S`-schemes. -/
+theorem pullbackSectionsLE_pullbackId_hom_app (b : S' ⟶ S)
+    (x : Γ((pullback (𝟙 S)).obj M, ⊤)) :
+    b.pullbackSectionsLE M ⊤ ⊤ b.preimage_top.ge (((pullbackId S).hom.app M).app ⊤ x) =
+      bigSectionsRestrictLE M b (Category.comp_id b) ⊤ ⊤ b.preimage_top.ge x := by
+  rw [bigSectionsRestrictLE_apply, pullbackComp_id_hom]
+  exact (Hom.pullbackSectionsLE_naturality b _ ⊤ ⊤ b.preimage_top.ge ((pullbackId S).hom.app M)
+    x).symm
+
+/-- Over the final `S'`-scheme, `baseChangeHom θ` is `θ`, through the identifications
+`(𝟙 S' ≫ f)^* M ≅ f^* M` and `(𝟙 S')^* N ≅ N`. -/
+theorem pullbackId_hom_app_baseChangeHom_app (θ : (pullback f).obj M ⟶ N)
+    (x : Γ((pullback (𝟙 S' ≫ f)).obj M, ⊤)) :
+    ((pullbackId S').hom.app N).app ⊤ ((baseChangeHom θ (𝟙 S')).app ⊤ x) =
+      θ.app ⊤ (((pullbackCongr (Category.id_comp f)).hom.app M).app ⊤ x) := by
+  have key : baseChangeHom θ (𝟙 S') ≫ (pullbackId S').hom.app N =
+      (pullbackCongr (Category.id_comp f)).hom.app M ≫ θ := by
+    have h : (pullback (𝟙 S')).map θ ≫ (pullbackId S').hom.app N =
+        (pullbackId S').hom.app _ ≫ θ := (pullbackId S').hom.naturality θ
+    rw [baseChangeHom_def, Category.assoc, h, ← cancel_epi ((pullbackComp (𝟙 S') f).hom.app M),
+      Iso.hom_inv_id_app_assoc]
+    simp [pullbackComp_id_left_hom_app, pullbackCongr]
+  exact congr($(key).app ⊤ x)
 
 /-- The morphism `baseChangeHom` of a composite `(f' ≫ f)^* M ≅ f'^* f^* M ⟶ f'^* N ⟶ N'` is the
 composite of those of `θ` and `θ'`. -/

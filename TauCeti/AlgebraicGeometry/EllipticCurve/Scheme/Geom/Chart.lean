@@ -50,6 +50,8 @@ an elliptic curve (`EllipticCurveGeom.ofArrows_baseMap_mem_fpqcTopology`).
   `PointedWeierstrassChart.toProjModel_projModelBaseChange_modelIso_inv_toBase`: the morphism
   `toProjModel` lies over `Y ⟶ Spec Γ(Y, ⊤)` and, through the restriction of `X` to the base of
   the chart, over `a : P ⟶ X` and `p ≫ f : P ⟶ c.base`.
+* `TauCeti.AlgebraicGeometry.PointedWeierstrassChart.eq_toProjModel`: it is determined by its
+  composites to `Spec Γ(Y, ⊤)` and to `X`.
 * `TauCeti.AlgebraicGeometry.PointedWeierstrassChart.isPullback_toProjModel`: `P` is the base change
   of the projective model along `Y ⟶ Spec Γ(Y, ⊤)`.
 * `TauCeti.AlgebraicGeometry.PointedWeierstrassChart.comp_toProjModel` and
@@ -190,6 +192,18 @@ theorem toProjModel_projModelBaseChange_modelIso_inv_toBase :
 theorem toProjModel_projModelOver :
     c.toProjModel hP φ hφ ≫ (c.equation.map φ).projModelOver = p ≫ Y.toSpecΓ :=
   IsPullback.lift_snd _ _ _ _
+
+/-- The morphism `c.toProjModel hP φ hφ` is the only one over `Y ⟶ Spec Γ(Y, ⊤)` which lies over
+`a : P ⟶ X`. -/
+theorem eq_toProjModel {n : P ⟶ (c.equation.map φ).projModel}
+    (hn : n ≫ (c.equation.map φ).projModelOver = p ≫ Y.toSpecΓ)
+    (hna : n ≫ c.equation.projModelBaseChange φ ≫ c.modelIso.inv ≫ c.toTotal = a) :
+    n = c.toProjModel hP φ hφ := by
+  refine (c.equation.isPullback_projModelBaseChange φ).hom_ext ?_ (by simp [hn])
+  refine c.isPullback_modelIso_inv_toTotal.hom_ext ?_ ?_
+  · simp only [Category.assoc, hna, toProjModel_projModelBaseChange_modelIso_inv_toTotal]
+  · simp only [Category.assoc, (c.equation.isPullback_projModelBaseChange φ).w, reassoc_of% hn,
+      toProjModel_projModelOver_assoc]
 
 /-- A base change `P` of `X` along `f ≫ c.baseMap` is the base change along `Y ⟶ Spec Γ(Y, ⊤)` of
 the projective model of the equation of `c` with coefficients extended to `Γ(Y, ⊤)`, through
