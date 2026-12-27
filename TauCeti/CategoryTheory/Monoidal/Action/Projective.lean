@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Linear.Finite.Adjunction
+public import TauCeti.CategoryTheory.Monoidal.Action.Basic
 public import TauCeti.CategoryTheory.Monoidal.Action.Pairing
 public import TauCeti.CategoryTheory.Monoidal.Action.RigidAdjunction
 public import TauCeti.CategoryTheory.Monoidal.Rigid.Projective
@@ -91,14 +92,13 @@ since it kills the regular representation and not the trivial one.
 * `TauCeti.IsExactModule.enoughProjectives` and `TauCeti.IsExactModule.enoughInjectives`;
 * `TauCeti.IsExactModule.injective_of_projective`, `TauCeti.IsExactModule.projective_of_injective`
   and `TauCeti.IsExactModule.projective_iff_injective`;
-* `CategoryTheory.MonoidalCategory.MonoidalLeftAction.faithful_actionLeft_of_epi`: an object of `C`
-  mapping epimorphically onto the unit acts by a faithful functor;
 * `TauCeti.IsExactModule.shortExact_map_of_laxLeftLinear`,
   `TauCeti.IsExactModule.preservesFiniteLimits_of_laxLeftLinear` and
-  `TauCeti.IsExactModule.preservesFiniteColimits_of_laxLeftLinear`: module functors out of an exact
-  module category are exact;
-* `TauCeti.IsExactModule.isLeftAdjoint_of_laxLeftLinear`: between finite linear categories, they
-  have right adjoints.
+  `TauCeti.IsExactModule.preservesFiniteColimits_of_laxLeftLinear`: lax left-linear additive
+  functors out of an exact module category over a rigid monoidal category with enough projectives
+  are exact, provided that the functors `actionRight C n` of the target preserve epimorphisms;
+* `TauCeti.IsExactModule.isLeftAdjoint_of_laxLeftLinear`: under the same hypotheses, a `k`-linear
+  such functor between finite linear categories has a right adjoint.
 
 ## Implementation notes
 
@@ -125,25 +125,6 @@ open CategoryTheory Limits MonoidalCategory
 open scoped MonoidalLeftAction
 
 universe v₁ v₂ v₃ u₁ u₂ u₃
-
-namespace CategoryTheory.MonoidalCategory.MonoidalLeftAction
-
-variable {C : Type u₁} [Category.{v₁} C] [MonoidalCategory C]
-  {M : Type u₂} [Category.{v₂} M] [MonoidalLeftAction C M]
-
-/-- If `π : P ⟶ 𝟙_ C` is an epimorphism and every functor `actionRight C m` preserves epimorphisms,
-then the action functor of `P` is faithful: a morphism `f : a ⟶ b` is determined by `P ⊴ₗ f`. -/
-theorem faithful_actionLeft_of_epi {P : C} (π : P ⟶ 𝟙_ C) [Epi π]
-    [∀ m : M, (actionRight C m).PreservesEpimorphisms] : (actionLeft M P).Faithful where
-  map_injective {a b} f g h := by
-    have : Epi (π ⊵ₗ a) := (actionRight C a).map_epi π
-    -- Both sides of `(π ⊵ₗ a ≫ (λₗ a).hom) ≫ f = P ⊴ₗ f ≫ π ⊵ₗ b ≫ (λₗ b).hom` determine `f`.
-    rw [← cancel_epi ((π ⊵ₗ a) ≫ (λₗ a).hom), Category.assoc, Category.assoc,
-      actionUnitIso_hom_naturality, actionUnitIso_hom_naturality, ← action_exchange_assoc,
-      ← action_exchange_assoc]
-    exact h =≫ _
-
-end CategoryTheory.MonoidalCategory.MonoidalLeftAction
 
 namespace TauCeti
 
@@ -296,7 +277,7 @@ theorem shortExact_map_of_laxLeftLinear {S : ShortComplex M} (hS : S.ShortExact)
     (S.map F).ShortExact := by
   obtain ⟨P, π, _, _⟩ : ∃ (P : C) (π : P ⟶ 𝟙_ C), Projective P ∧ Epi π :=
     ⟨_, Projective.π (𝟙_ C), inferInstance, inferInstance⟩
-  have := MonoidalLeftAction.faithful_actionLeft_of_epi (M := N) π
+  have := MonoidalLeftAction.faithful_actionLeft_of_epi (D := N) π
   -- `P ⊙ₗ S` is short exact with projective third term, hence split, and so is its image by `F`.
   have : Projective (S.map (MonoidalLeftAction.actionLeft M P)).X₃ := projective_actionObj P S.X₃
   have hPS := hS.map_of_exact (MonoidalLeftAction.actionLeft M P)
