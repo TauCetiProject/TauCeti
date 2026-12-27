@@ -15,7 +15,9 @@ import TauCeti.RingTheory.Perfection
 
 Over an integral perfectoid ring, both `θ_r` and `θ'_r` are surjective at every length.
 More generally, over a `p`-adically complete ring, `θ_r` is surjective whenever Fontaine's
-scalar map `θ` is surjective and its kernel contains a distinguished element `ξ`.
+scalar map `θ` is surjective and its kernel contains a distinguished element `ξ`, or whenever
+`θ` is surjective and `V(1)` lifts along `θ_(s+1)` for every `s < r`. The lifts cannot be
+omitted: for `R = ℤ_p` the map `θ` is the identity, but `V(1)` is not in the image of `θ_2`.
 
 After lifting the zeroth coordinate, the error is a Verschiebung. The fact that
 `θ_(r+1)(ξ)` is the Verschiebung of a unit lets us lift this error from length `r`,
@@ -87,6 +89,29 @@ theorem surjective_finiteFontaineTheta_of_isDistinguished
     obtain ⟨y, rfl⟩ := ih b
     refine ⟨ξ * (frobeniusEquiv p R♭).symm y + x, ?_⟩
     rw [map_add, ← verschiebung_mul_finiteFontaineTheta he.symm, hv, sub_add_cancel]
+
+/-- If `θ` is surjective and, for every `s < r`, the element `V(1) ∈ W_(s+1)(R)` lies in the
+image of `θ_(s+1)`, then `θ_r` is surjective. -/
+theorem surjective_finiteFontaineTheta_of_exists_verschiebung_one
+    (hs : Function.Surjective (fontaineTheta R p)) {r : ℕ}
+    (hV : ∀ s < r, ∃ l, finiteFontaineTheta R p (s + 1) l = TruncatedWittVector.verschiebung s 1) :
+    Function.Surjective (finiteFontaineTheta R p r) := by
+  induction r with
+  | zero => exact fun _ ↦ ⟨0, TruncatedWittVector.ext fun i ↦ Fin.elim0 i⟩
+  | succ r ih =>
+    -- Match the zeroth coordinate using `θ`, then write the difference as a Verschiebung.
+    intro w
+    obtain ⟨x, hx⟩ := hs (w.coeff 0)
+    have hw : (w - finiteFontaineTheta R p (r + 1) x).coeff 0 = 0 := by
+      rw [← TruncatedWittVector.constantCoeff_apply, map_sub]
+      simp only [TruncatedWittVector.constantCoeff_apply, coeff_zero_finiteFontaineTheta, hx,
+        sub_self]
+    obtain ⟨v, hv⟩ :=
+      TruncatedWittVector.coeff_zero_eq_zero_iff_exists_verschiebung.mp hw
+    obtain ⟨y, rfl⟩ := ih (fun s hsr ↦ hV s (hsr.trans r.lt_succ_self)) v
+    obtain ⟨l, hl⟩ := hV r r.lt_succ_self
+    refine ⟨l * (frobeniusEquiv p R♭).symm y + x, ?_⟩
+    rw [map_add, ← verschiebung_finiteFontaineTheta hl, hv, sub_add_cancel]
 
 end TauCeti.WittVector
 

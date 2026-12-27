@@ -36,8 +36,9 @@ ends of the set of times that belong to it) enter every statement as hypotheses,
   equilibrium `(γ / δ, α / β)`, and its sublevel sets in the open quadrant are compact;
 * consequently, for positive parameters, from every point of the open quadrant there is exactly
   one solution defined for all times;
-* Volterra's principle: if a solution returns to its starting point at time `T`, the averages of
-  `x` and `y` over `[0, T]` are the equilibrium values `γ / δ` and `α / β`.
+* Volterra's principle: if a solution whose coordinates are both nonzero at time `0` returns to its
+  starting point at a time `T ≠ 0`, the averages of `x` and `y` over `[0, T]` are the equilibrium
+  values `γ / δ` and `α / β`.
 
 The statements about a single solution hold for all real parameters (Volterra's principle needs
 `β ≠ 0` and `δ ≠ 0`), and on every order-connected set of times, such as `[0, ∞)`, `[0, T)` or

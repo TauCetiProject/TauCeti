@@ -72,8 +72,8 @@ All in the namespace `TauCeti.IsRootPlaneDecomposition`, except the one written 
 * `chamberMap_eq_chamberMap_iff`: the fibres of `μ₊` are the preimages of coadjoint orbits.
 * `continuous_chamberMap`: `μ₊` is continuous.
 * `isClosed_setOf_apply_eq_chamberMap`: the points `x` with `μ x = B (μ₊ x)` form a closed set.
-* `chamberMap_smul`, `range_chamberMap`: for an equivariant map, `μ₊` is invariant and its image
-  is `μ(M) ∩ t*₊`.
+* `chamberMap_smul`, `range_chamberMap`, `range_coe_chamberMap`: for an equivariant map, `μ₊` is
+  invariant and its image is `μ(M) ∩ t*₊`.
 * `exists_apply_smul_eq_chamberMap`: for an equivariant map, some translate `g • x` has
   `μ (g • x) = B (μ₊ x)`.
 * `preimage_chamberMap_singleton`, `isPreconnected_preimage_chamberMap_singleton`: the fibres of
@@ -296,6 +296,17 @@ theorem range_chamberMap [MulAction G M]
   · rintro ⟨x, hx⟩
     exact ⟨x, (hD.chamberMap_eq_iff hT hB hsep hF ht hX).mpr
       (hx ▸ (coadjointRepresentation ℝ I G).orbitRel.refl _)⟩
+
+/-- **The image of the chamber map, in `t`.** For a coadjoint-equivariant map `μ`, the values of
+`μ₊`, read in `t`, are the points `q` of the closed chamber whose covectors `B q` are values of
+`μ`. -/
+theorem range_coe_chamberMap [MulAction G M]
+    (hμ : ∀ (g : G) (x : M), μ (g • x) = coadjointRepresentation ℝ I G g (μ x)) :
+    range (fun y ↦ ((hD.chamberMap hT hB hsep hF ht hX μ y : closedChamber α X) : t)) =
+      {q : t | q ∈ closedChamber α X ∧ B (q : GroupLieAlgebra I G) ∈ range μ} := by
+  rw [range_comp' Subtype.val, hD.range_chamberMap hT hB hsep hF ht hX hμ]
+  ext q
+  simp [and_comm]
 
 /-- **The fibres of the chamber map are saturated fibres.** For a coadjoint-equivariant map `μ`,
 the fibre of `μ₊` over a point `p` of the closed chamber is the saturation `G · μ⁻¹(B p)` of the

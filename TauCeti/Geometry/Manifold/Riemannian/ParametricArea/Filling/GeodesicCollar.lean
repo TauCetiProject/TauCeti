@@ -171,7 +171,7 @@ theorem contMDiffAt_geodesicCollar
   have hd := hnormal (u (dir xU)) (huW (dir xU))
   have hp := hd.mem_image_riemannianExp_ball_of_edist_lt subset_rfl (hclose (dir xU))
   have hgeo := contMDiffAt_riemannianExp_smul_riemannianLog hWo hnormal (huW (dir xU)) hp
-    (hd.subset_expDomain (hd.smul_mem (riemannianLog_mem hp) ht.1 ht.2))
+    (hd.smul_riemannianLog_mem_expDomain hp ht)
   apply (contMDiffAt_subtype_iff (x := xU)).1
   have hpair := (hu.comp hdir).contMDiffAt.prodMk ((hv.comp hdir).contMDiffAt (x := xU))
   exact ((hgeo.of_le (by simp)).comp xU (hpair.prodMk htime)).congr_of_eventuallyEq

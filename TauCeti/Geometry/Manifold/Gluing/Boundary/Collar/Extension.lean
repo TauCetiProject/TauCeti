@@ -40,7 +40,11 @@ regular sublevel in a manifold without boundary, with its own smooth structure.
   `M` and the cylinder cover `M⁺` and meet exactly along `∂M = ∂M × {0}`.
 * `TauCeti.SmoothCollar.isManifold_extension`: `M⁺` is a manifold without boundary.
 * `TauCeti.SmoothCollar.isSmoothEmbedding_extension_inl`: `M → M⁺` is a smooth embedding.
+* `TauCeti.SmoothCollar.isLocalDiffeomorph_extension_inl_interior`: the interior of `M` is included
+  in `M⁺` by a local diffeomorphism.
 * `TauCeti.SmoothCollar.bicollar_mem_range_inl_iff`: `c⁺ (q, t) ∈ M` exactly when `t ≥ 0`.
+* `TauCeti.SmoothCollar.exists_inl_interior_eq_or_bicollar_eq`: every point of `M⁺` lies in the
+  interior of `M` or is `c⁺ (q, t)` for some `t ≤ 0`.
 * `TauCeti.SmoothCollar.exists_isSeamDefiningFunction_extension`,
   `TauCeti.SmoothCollar.exists_isSeamDefiningFunction_extension_of_compactSpace`: the existence of
   seam defining functions.
@@ -125,6 +129,22 @@ theorem inl_eq_inr_iff {x : M} {p : (𝓡∂ (n + 1)).boundary M × normalIioOpe
   rw [inl_eq_pushout_inl, inr_eq_pushout_inr, BoundaryPushout.inl_eq_inr_iff]
   exact exists_congr fun _ ↦ by rw [coe_halfOpenCylinderBoundaryHomeomorph_apply, eq_comm]
 
+/-- The half-open cylinder `∂M × [0, 1)` is a closed subspace of the collar extension of `M`. -/
+theorem isClosedEmbedding_inr : IsClosedEmbedding (inr (n := n) (M := M)) :=
+  BoundaryPushout.isClosedEmbedding_inr _
+
+/-- Every point of the collar extension of `M` is a point of `M` or a point of the cylinder off its
+zero slice. -/
+theorem exists_inl_eq_or_inr_eq (z : CollarExtension n M) :
+    (∃ x, inl x = z) ∨ ∃ p : (𝓡∂ (n + 1)).boundary M × normalIioOpens 1,
+      p.2 ≠ normalIioOpensZero one_pos ∧ inr p = z := by
+  rcases range_inl_union_range_inr.ge (mem_univ z) with h | ⟨p, rfl⟩
+  · exact .inl h
+  · by_cases hp : p.2 = normalIioOpensZero one_pos
+    · refine .inl ⟨p.1, ?_⟩
+      rw [inl_boundary_eq_inr, ← hp]
+    · exact .inr ⟨p, hp, rfl⟩
+
 /-- The collar extension of a second-countable manifold with boundary is second countable. -/
 instance instSecondCountableTopology [SecondCountableTopology M] :
     SecondCountableTopology (CollarExtension n M) := by
@@ -158,6 +178,15 @@ theorem isSmoothEmbedding_extension_inl (hk : 1 ≤ k) :
     Manifold.IsSmoothEmbedding (𝓡∂ (n + 1)) (𝓡 (n + 1)) k (CollarExtension.inl (n := n) (M := M)) :=
   BoundaryPushout.isSmoothEmbedding_inl c (halfOpenCylinder k)
     (halfOpenCylinderBoundaryDiffeomorph k) hk
+
+/-- The interior of `M` is included in the collar extension of `M` by a `C^k` local
+diffeomorphism. -/
+theorem isLocalDiffeomorph_extension_inl_interior :
+    letI := c.extensionChartedSpace
+    IsLocalDiffeomorph (𝓡 (n + 1)) (𝓡 (n + 1)) k
+      (((𝓡∂ (n + 1)).interior M).domRestrict (CollarExtension.inl (n := n) (M := M))) :=
+  BoundaryPushout.isLocalDiffeomorph_inl_interior c (halfOpenCylinder k)
+    (halfOpenCylinderBoundaryDiffeomorph k)
 
 /-- **The bicollar** `c⁺ : ∂M × (-1, 1) → M⁺` of the boundary of `M` in the collar extension: the
 seam collar of the collar `c` of `M` and the product collar of the cylinder. -/
@@ -219,6 +248,23 @@ theorem range_inl_union_range_bicollar :
   · refine .inr ⟨(q, BoundaryPushout.negDepthOfNormal t), ?_⟩
     rw [c.bicollar_of_nonpos (by simpa using (t : EuclideanHalfSpace 1).property),
       BoundaryPushout.depthNeg_negDepthOfNormal]
+
+/-- **Every point of the collar extension lies in the interior of `M` or on the bicollar at a
+nonpositive depth.** -/
+theorem exists_inl_interior_eq_or_bicollar_eq (z : CollarExtension n M) :
+    (∃ x ∈ (𝓡∂ (n + 1)).interior M, CollarExtension.inl x = z) ∨
+      ∃ p, (p.2 : ℝ) ≤ 0 ∧ c.bicollar p = z := by
+  rcases c.range_inl_union_range_bicollar.ge (mem_univ z) with ⟨x, rfl⟩ | ⟨p, rfl⟩
+  · by_cases hx : x ∈ (𝓡∂ (n + 1)).interior M
+    · exact .inl ⟨x, hx, rfl⟩
+    · have hx : x ∈ (𝓡∂ (n + 1)).boundary M := by
+        rwa [← (𝓡∂ (n + 1)).compl_interior]
+      refine .inr ⟨(⟨x, hx⟩, ⟨0, by norm_num⟩), le_rfl, ?_⟩
+      rw [c.bicollar_of_nonneg le_rfl, BoundaryPushout.depthPos_of_nonpos le_rfl, c.apply_zero]
+  · by_cases hp : (p.2 : ℝ) ≤ 0
+    · exact .inr ⟨p, hp, rfl⟩
+    · exact .inl ⟨_, BoundaryPushout.apply_depthPos_mem_interior c (not_le.1 hp),
+        (c.bicollar_of_nonneg (not_le.1 hp).le).symm⟩
 
 end SmoothCollar
 

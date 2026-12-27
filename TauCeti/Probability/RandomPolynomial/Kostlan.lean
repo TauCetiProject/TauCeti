@@ -13,6 +13,7 @@ public import TauCeti.Analysis.InnerProductSpace.FubiniStudy.Chart
 public import TauCeti.Data.Nat.Choose.Multinomial
 import Mathlib.Analysis.Calculus.FDeriv.Pow
 import TauCeti.Probability.Distributions.Gaussian.Multivariate
+import TauCeti.Probability.RandomPolynomial.Nonvanishing
 
 /-!
 # The covariance kernel of Kostlan polynomials
@@ -50,6 +51,8 @@ positive definite with determinant `(1 + ‖t‖²)^{-(m+1)}`.
   gradient is `q d M(t)`.
 * `ProbabilityTheory.HasLaw.covariance_sum_mul_monomial_kostlanWeight`: a random polynomial
   with coefficient law `N(μ, diag w)` has covariance `(1 + ⟨s, t⟩)^d`.
+* `TauCeti.ae_forall_sum_mul_monomial_ne_zero_of_degree_eq_zero`: a random polynomial of degree
+  `0` with coefficient law `N(μ, diag w)` almost surely has no zeros.
 
 ## References
 
@@ -222,5 +225,23 @@ theorem _root_.ProbabilityTheory.HasLaw.covariance_sum_mul_monomial_kostlanWeigh
     ← sum_kostlanWeight_mul_monomial_mul_monomial]
   simp only [toLpLin_toLp, PiLp.inner_apply, mulVec_diagonal, RCLike.inner_apply, conj_trivial]
   exact Finset.sum_congr rfl fun j _ ↦ by ring
+
+/-- A random polynomial of degree `0` whose coefficient vector has law `N(μ, diag w)`, `w` the
+Kostlan weights (a Kostlan polynomial has `μ = 0`), almost surely has no zeros: it is a nonzero
+constant. -/
+theorem ae_forall_sum_mul_monomial_ne_zero_of_degree_eq_zero (hd : d = 0)
+    {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
+    {μ : EuclideanSpace ℝ (MultiIndex m d)} {a : Ω → EuclideanSpace ℝ (MultiIndex m d)}
+    (ha : HasLaw a (multivariateGaussian μ (diagonal kostlanWeight)) P) :
+    ∀ᵐ ω ∂P, ∀ t, ∑ j, a ω j * j.monomial t ≠ 0 := by
+  subst hd
+  have hj (j : MultiIndex m 0) (t : EuclideanSpace ℝ (Fin m)) : j.monomial t = 1 := by
+    simp [MultiIndex.monomial_apply]
+  have hne : Nonempty (MultiIndex m 0) := ⟨⟨0, by simp⟩⟩
+  have h := ae_forall_mem_sum_mul_ne_zero (B := Set.univ) (φ := fun j ↦ j.monomial) (v := 1)
+    (PosSemidef.diagonal fun j ↦ (kostlanWeight_pos j).le) ha (fun j t _ ↦ hj j t) (by
+      simpa [dotProduct, mulVec_diagonal] using
+        Finset.sum_pos (fun j _ ↦ kostlanWeight_pos j) Finset.univ_nonempty)
+  simpa using h
 
 end TauCeti
