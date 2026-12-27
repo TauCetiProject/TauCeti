@@ -24,8 +24,8 @@ in order to conclude that `D²u` does. This file removes that condition, for any
 coefficients `A` with such a theorem: a local `W^{2,p}` strong solution of `L u = f` with
 `f ∈ L^q_loc(Ω)`, `q < ∞`, lies in `W^{2,q}(U)` for every open `U` with compact closure in `Ω`, and
 solves the equation there
-(`TauCeti.PDE.exists_finset_forall_exists_wkp_value_ae_eq_and_ae_traceCLM_eq_of_interior_gain`). The
-theorem for `A` is needed only at finitely many exponents `t`, which depend on `p`, `q` and the
+(`PDE.exists_finset_forall_exists_wkp_value_ae_eq_and_ae_traceCLM_comp_add_inner_add_mul_eq`).
+The theorem for `A` is needed only at finitely many exponents `t`, which depend on `p`, `q` and the
 dimension alone. So it may hold only for `A` close to a regular coefficient, up to a tolerance
 depending on `t`.
 
@@ -79,7 +79,7 @@ strong solution of `tr (A ∘ D²u) + ⟪b, ∇u⟫ + c u = f` on `Ω`, that is,
 agrees almost everywhere with a `W^{2,p}` function solving the equation, then on every open `U` with
 compact closure in `Ω` it agrees almost everywhere with some `v ∈ W^{2,q}(U)` solving the equation.
 No integrability of `u` or `∇u` beyond `W^{2,p}` is assumed. -/
-theorem exists_finset_forall_exists_wkp_value_ae_eq_and_ae_traceCLM_eq_of_interior_gain
+theorem exists_finset_forall_exists_wkp_value_ae_eq_and_ae_traceCLM_comp_add_inner_add_mul_eq
     (hq_top : q ≠ ⊤) :
     ∃ S : Finset ℝ≥0∞, (∀ t ∈ S, p ≤ t ∧ t ≤ q) ∧
       ∀ {Omega : Opens E} {A : E → E →L[ℝ] E} {b : E → E} {c f u : E → ℝ},

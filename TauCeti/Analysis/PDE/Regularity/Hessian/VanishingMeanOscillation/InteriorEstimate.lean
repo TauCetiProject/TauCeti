@@ -50,7 +50,7 @@ of vanishing mean oscillation; here a small modulus at the one radius `16 R` is 
 * **Integrability.** On `B_R` the coefficient agrees with one that is elliptic everywhere and has
   small mean oscillation on all balls
   (`TauCeti.PDE.UniformlyEllipticOn.exists_bmoSeminorm_le_and_eqOn_ball`). The bootstrap
-  `TauCeti.PDE.exists_finset_forall_exists_wkp_value_ae_eq_and_ae_traceCLM_eq_of_interior_gain`
+  `PDE.exists_finset_forall_exists_wkp_value_ae_eq_and_ae_traceCLM_comp_add_inner_add_mul_eq`
   passes from `p` to `q` through finitely many exponents known in advance. Each asks for its own
   bound of the mean oscillation, and `δ` is the smallest of them.
 * **Estimate.** Let `Φ(σ)` be the left side on `B_{σR}`, now finite for `σ < 1`. For `σ < τ` the
@@ -370,7 +370,7 @@ theorem exists_wkp_value_ae_eq_ball_of_vmoModulus_le_of_le_mul (hp : 1 < p) (hp_
         ∃ v : Wkp (volume : Measure 𝔼) ⟨ball x₀ r, isOpen_ball⟩ q 2,
           Wkp.value 2 v =ᵐ[volume.restrict (ball x₀ r)] Wkp.value 2 u := by
   obtain ⟨S, hS, H⟩ :=
-    exists_finset_forall_exists_wkp_value_ae_eq_and_ae_traceCLM_eq_of_interior_gain (E := 𝔼)
+    exists_finset_forall_exists_wkp_value_ae_eq_and_ae_traceCLM_comp_add_inner_add_mul_eq (E := 𝔼)
       (p := p) (q := q) hq_top
   obtain ⟨δ, hδ, Hδ⟩ := exists_forall_mem_finset_exists_wkp_value_ae_eq (n := n) hp hp_top ratio S
     fun t ht => ⟨(hS t ht).1, ne_top_of_le_ne_top hq_top (hS t ht).2⟩

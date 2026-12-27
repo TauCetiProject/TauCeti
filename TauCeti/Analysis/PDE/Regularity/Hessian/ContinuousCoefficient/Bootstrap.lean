@@ -17,7 +17,7 @@ For continuous, elliptic principal coefficients and locally bounded lower-order 
 strong solution gains integrability locally up to the exponent of the forcing. The interior gain
 near a point assumes that the value and the first derivative already have the larger exponent
 (`TauCeti.exists_wkp_value_ae_eq_of_trace_comp_iteratedGradient_eq_of_continuousOn`); the bootstrap
-(`TauCeti.PDE.exists_finset_forall_exists_wkp_value_ae_eq_and_ae_traceCLM_eq_of_interior_gain`)
+(`PDE.exists_finset_forall_exists_wkp_value_ae_eq_and_ae_traceCLM_comp_add_inner_add_mul_eq`)
 removes that assumption and gives native Sobolev representatives on relatively compact open
 subdomains.
 
@@ -60,8 +60,8 @@ theorem strongSolution_interiorW2pUpgrade
         traceCLM ℝ E (a y ∘L Wkp.iteratedGradient 1 v y) +
           ⟪b y, Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 v) y⟫_ℝ + c y * Wkp.value 2 v y = f y := by
   obtain ⟨S, hS, H⟩ :=
-    PDE.exists_finset_forall_exists_wkp_value_ae_eq_and_ae_traceCLM_eq_of_interior_gain (E := E)
-      (p := p) (q := q) hq_top
+    PDE.exists_finset_forall_exists_wkp_value_ae_eq_and_ae_traceCLM_comp_add_inner_add_mul_eq
+      (E := E) (p := p) (q := q) hq_top
   refine H (fun t ht _ V _ hVΩ w g hg hw hgw heq x hx ↦ ?_) hb hc hf hu hUc hUΩ
   obtain ⟨hpt, htq⟩ := hS t ht
   have hVΩ' : (V : Set E) ⊆ Ω := subset_closure.trans hVΩ

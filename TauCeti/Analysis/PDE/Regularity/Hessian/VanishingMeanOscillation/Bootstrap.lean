@@ -42,7 +42,7 @@ file proves that the regularity of a strong solution of `L u = f` is governed by
 
 The interior theorem of `Hessian/VanishingMeanOscillation/Regularity.lean` assumes in addition that
 `u` and `∇u` lie in `L^q(Ω)`, and that `A` is elliptic on all of `F`. The bootstrap
-(`TauCeti.PDE.exists_finset_forall_exists_wkp_value_ae_eq_and_ae_traceCLM_eq_of_interior_gain`)
+(`PDE.exists_finset_forall_exists_wkp_value_ae_eq_and_ae_traceCLM_comp_add_inner_add_mul_eq`)
 removes the first assumption. The second is removed by replacing `A`, near a compact subset of `Ω`,
 by a coefficient elliptic everywhere (`TauCeti.MemVMO.exists_memVMO_forall_inner_and_eqOn`). On
 balls, the estimate that goes with this regularity is in
@@ -97,7 +97,7 @@ theorem exists_wkp_value_ae_eq_and_ae_traceCLM_comp_add_inner_add_mul_eq_of_memV
       ∀ᵐ y ∂volume.restrict (U : Set F), traceCLM ℝ F (A y ∘L Wkp.iteratedGradient 1 v y) +
         ⟪b y, Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 v) y⟫_ℝ + c y * Wkp.value 2 v y = f y := by
   obtain ⟨S, hS, H⟩ :=
-    exists_finset_forall_exists_wkp_value_ae_eq_and_ae_traceCLM_eq_of_interior_gain (E := F)
+    exists_finset_forall_exists_wkp_value_ae_eq_and_ae_traceCLM_comp_add_inner_add_mul_eq (E := F)
       (p := p) (q := q) hq_top
   refine H (fun t ht _ V hVc hVΩ w g hg hw hgw heq x hx => ?_) hb hc hf hu hUc hUΩ
   obtain ⟨hpt, htq⟩ := hS t ht
