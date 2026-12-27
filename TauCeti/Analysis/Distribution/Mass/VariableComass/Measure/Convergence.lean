@@ -44,7 +44,7 @@ private theorem restrict_massMeasureOfLinearEquivField_le_smul_of_isOpen
     (T : Test →L[ℝ] ℝ) (B : E → F ≃L[ℝ] G)
     (hB' : ContDiffOn ℝ n (fun x ↦ (B x).symm.toContinuousLinearMap) Ω)
     {U : Set E} (hU : IsOpen U) {c : ℝ≥0} (hc : 0 < c)
-    (hcomp : ∀ x ∈ U, ∀ v, ‖v‖ ≤ (c : ℝ) * ‖B x v‖) :
+    (hcomp : ∀ x ∈ U ∩ (Ω : Set E), ∀ v, ‖v‖ ≤ (c : ℝ) * ‖B x v‖) :
     (massMeasureOfLinearEquivField B hB' T).restrict (Subtype.val ⁻¹' U) ≤
       c • (massMeasure T).restrict (Subtype.val ⁻¹' U) := by
   by_cases hT : HasLocallyFiniteMass T
@@ -62,7 +62,7 @@ private theorem restrict_massMeasureOfLinearEquivField_le_smul_of_isOpen
   rw [← heq, smul_apply, ENNReal.smul_def, smul_eq_mul,
     massMeasureOfLinearEquivField_preimage_coe hT B hB' (hO.inter hU),
     massMeasure_preimage_coe hT (hO.inter hU), ← localMassWithComass_normSeminorm]
-  exact localMassWithComass_le_mul hc T fun x hx v ↦ by simpa using hcomp x hx.2 v
+  exact localMassWithComass_le_mul hc T fun x hx v ↦ by simpa using hcomp x ⟨hx.1.2, hx.2⟩ v
 
 /-- A bound of the reference norm by the comass on a set gives the same upper bound for
 the restricted comass mass measure in terms of the reference mass measure. -/
@@ -98,7 +98,7 @@ theorem restrict_massMeasureOfLinearEquivField_le_smul
   have h : (massMeasureOfLinearEquivField B hB' T).restrict V ≤ d • (massMeasure T).restrict V :=
     restrict_massMeasureOfLinearEquivField_le_smul_of_isOpen T B hB'
       (Ω.isOpen.isOpenMap_subtypeVal _ hO) (c := d) (hc.trans hcd) (by
-      rintro _ ⟨x, hx, rfl⟩ v
+      rintro _ ⟨⟨x, hx, rfl⟩, _⟩ v
       simpa using ((B x).symm.toContinuousLinearMap.le_opNorm (B x v)).trans
         (mul_le_mul_of_nonneg_right hx.le (norm_nonneg _)))
   have hh := Measure.restrict_mono (subset_rfl (a := A)) h

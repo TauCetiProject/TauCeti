@@ -41,7 +41,7 @@ local notation "Test" => 𝓓^{n}(Ω, F)
 variable [MeasurableSpace E] [BorelSpace E]
 
 /-- The mass measure of `T` for the varying comass `v ↦ ‖B x v‖` at `x`, that is
-`fun x ↦ comassOfContinuousLinearMap (B x)`. It is defined as the ordinary mass measure
+`fun x ↦ (B x : F →L[ℝ] G).comass`. It is defined as the ordinary mass measure
 `massMeasure (mapLinearEquivField B hB' T)` of the transported distribution on `G`-valued
 tests. When `T` has locally finite mass, it agrees on open sets with the comass local mass
 `localMassWithComass`: see `Distribution.massMeasureOfLinearEquivField_preimage_coe`. -/
@@ -61,6 +61,23 @@ theorem massMeasureOfLinearEquivField_def (B : E → F ≃L[ℝ] G)
     (hB' : ContDiffOn ℝ n (fun x ↦ (B x).symm.toContinuousLinearMap) Ω) :
     massMeasureOfLinearEquivField B hB' (0 : Test →L[ℝ] ℝ) = 0 := by
   simp [massMeasureOfLinearEquivField_def]
+
+/-- Real scalar multiplication scales the comass mass measure by the norm of the scalar. -/
+@[simp] theorem massMeasureOfLinearEquivField_smul (B : E → F ≃L[ℝ] G)
+    (hB' : ContDiffOn ℝ n (fun x ↦ (B x).symm.toContinuousLinearMap) Ω)
+    (a : ℝ) (T : Test →L[ℝ] ℝ) :
+    massMeasureOfLinearEquivField B hB' (a • T) =
+      ‖a‖ₑ • massMeasureOfLinearEquivField B hB' T := by
+  rw [massMeasureOfLinearEquivField_def, map_smul, massMeasure_smul,
+    massMeasureOfLinearEquivField_def]
+
+/-- Negating a distribution preserves its comass mass measure. -/
+@[simp] theorem massMeasureOfLinearEquivField_neg (B : E → F ≃L[ℝ] G)
+    (hB' : ContDiffOn ℝ n (fun x ↦ (B x).symm.toContinuousLinearMap) Ω)
+    (T : Test →L[ℝ] ℝ) :
+    massMeasureOfLinearEquivField B hB' (-T) = massMeasureOfLinearEquivField B hB' T := by
+  rw [massMeasureOfLinearEquivField_def, map_neg, massMeasure_neg,
+    massMeasureOfLinearEquivField_def]
 
 /-- Comass mass measures are regular. -/
 instance (B : E → F ≃L[ℝ] G)
@@ -83,7 +100,7 @@ theorem massMeasureOfLinearEquivField_preimage_coe [CompleteSpace G] {T : Test �
     (hB' : ContDiffOn ℝ n (fun x ↦ (B x).symm.toContinuousLinearMap) Ω)
     {U : Set E} (hU : IsOpen U) :
     massMeasureOfLinearEquivField B hB' T (Subtype.val ⁻¹' U) =
-      localMassWithComass (fun x ↦ comassOfContinuousLinearMap (B x : F →L[ℝ] G)) T U := by
+      localMassWithComass (fun x ↦ (B x : F →L[ℝ] G).comass) T U := by
   rw [massMeasureOfLinearEquivField_def,
     massMeasure_preimage_coe (hT.mapLinearEquivField B hB') hU,
     localMass_mapLinearEquivField B hB']
@@ -95,7 +112,7 @@ theorem eq_massMeasureOfLinearEquivField_of_preimage_coe [CompleteSpace G]
     (hB' : ContDiffOn ℝ n (fun x ↦ (B x).symm.toContinuousLinearMap) Ω)
     (ν : Measure Ω) [ν.OuterRegular]
     (h : ∀ U : Set E, IsOpen U → ν (Subtype.val ⁻¹' U) =
-      localMassWithComass (fun x ↦ comassOfContinuousLinearMap (B x : F →L[ℝ] G)) T U) :
+      localMassWithComass (fun x ↦ (B x : F →L[ℝ] G).comass) T U) :
     ν = massMeasureOfLinearEquivField B hB' T := by
   refine eq_massMeasure_of_preimage_coe (hT.mapLinearEquivField B hB') ν fun U hU ↦ ?_
   rw [h U hU, localMass_mapLinearEquivField B hB']

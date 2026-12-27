@@ -6,7 +6,7 @@ Authors: Riccardo Brasca, The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Distribution.Mass.Basic
-public import TauCeti.Analysis.Distribution.TestFunction.SmulLeft
+public import TauCeti.Analysis.Distribution.SmulLeft
 public import TauCeti.Analysis.Calculus.ContinuousLinearMapInverse
 
 /-!
@@ -51,7 +51,7 @@ variable {p q : E → Seminorm ℝ F} {U : Set E}
 theorem localMassWithComass_le_mul [NormedSpace ℝ V]
     {𝓕 : Type*} [FunLike 𝓕 Test V] [LinearMapClass 𝓕 ℝ Test V]
     {c : ℝ≥0} (hc : 0 < c) (L : 𝓕)
-    (h : ∀ x ∈ U, ∀ v, q x v ≤ (c : ℝ) * p x v) :
+    (h : ∀ x ∈ U ∩ (Ω : Set E), ∀ v, q x v ≤ (c : ℝ) * p x v) :
     localMassWithComass p L U ≤ (c : ℝ≥0∞) * localMassWithComass q L U := by
   refine localMassWithComass_le_iff.2 fun φ hφ hφp ↦ ?_
   have hc' : 0 < (c : ℝ) := by exact_mod_cast hc
@@ -59,10 +59,14 @@ theorem localMassWithComass_le_mul [NormedSpace ℝ V]
   have hψ : tsupport ψ ⊆ U :=
     (tsupport_smul_subset_right (fun _ : E ↦ (c : ℝ)⁻¹) (φ : E → F)).trans hφ
   have hψq (x : E) (hx : x ∈ U) : q x (ψ x) ≤ 1 := by
+    by_cases hxΩ : x ∈ Ω
+    swap
+    · have hz : ψ x = 0 := image_eq_zero_of_notMem_tsupport (fun h ↦ hxΩ (ψ.tsupport_subset h))
+      simp [hz]
     simp only [ψ, smul_apply]
     rw [map_smul_eq_mul, Real.norm_of_nonneg (inv_nonneg.mpr hc'.le), inv_mul_le_iff₀ hc',
       mul_one]
-    exact (h x hx _).trans (mul_le_of_le_one_right hc'.le (hφp x hx))
+    exact (h x ⟨hx, hxΩ⟩ _).trans (mul_le_of_le_one_right hc'.le (hφp x hx))
   have hs : (c : ℝ) • ψ = φ := by
     rw [smul_smul, mul_inv_cancel₀ hc'.ne', one_smul]
   calc
@@ -76,72 +80,11 @@ theorem localMassWithComass_le_mul [NormedSpace ℝ V]
 
 /-- The comass on `F` obtained by pulling back the norm of `G` along a continuous linear
 map, `v ↦ ‖B v‖`. -/
-def comassOfContinuousLinearMap (B : F →L[ℝ] G) : Seminorm ℝ F :=
+def _root_.ContinuousLinearMap.comass (B : F →L[ℝ] G) : Seminorm ℝ F :=
   (normSeminorm ℝ G).comp B.toLinearMap
 
-@[simp] theorem comassOfContinuousLinearMap_apply (B : F →L[ℝ] G) (v : F) :
-    comassOfContinuousLinearMap B v = ‖B v‖ := (rfl)
-
-/-- Precompose a distribution with the inverse of the pointwise linear equivalence defining
-the comass, giving a distribution on `G`-valued test functions. -/
-def mapLinearEquivField [NormedSpace ℝ V] (B : E → F ≃L[ℝ] G)
-    (hB' : ContDiffOn ℝ n (fun x ↦ (B x).symm.toContinuousLinearMap) Ω)
-    (T : Test →L[ℝ] V) : 𝓓^{n}(Ω, G) →L[ℝ] V :=
-  T ∘L applyFieldCLM (fun x ↦ (B x).symm.toContinuousLinearMap) hB'
-
-/-- Evaluation of the transported distribution on a test function. -/
-@[simp] theorem mapLinearEquivField_apply [NormedSpace ℝ V] (B : E → F ≃L[ℝ] G)
-    (hB' : ContDiffOn ℝ n (fun x ↦ (B x).symm.toContinuousLinearMap) Ω)
-    (T : Test →L[ℝ] V) (φ : 𝓓^{n}(Ω, G)) :
-    mapLinearEquivField B hB' T φ =
-      T (applyFieldCLM (fun x ↦ (B x).symm.toContinuousLinearMap) hB' φ) := (rfl)
-
-/-- Transporting the zero distribution gives the zero distribution. -/
-@[simp] theorem mapLinearEquivField_zero [NormedSpace ℝ V] (B : E → F ≃L[ℝ] G)
-    (hB' : ContDiffOn ℝ n (fun x ↦ (B x).symm.toContinuousLinearMap) Ω) :
-    mapLinearEquivField B hB' (0 : Test →L[ℝ] V) = 0 := by
-  ext φ
-  simp
-
-section Linearity
-
-variable [NormedSpace ℝ V] (B : E → F ≃L[ℝ] G)
-  (hB' : ContDiffOn ℝ n (fun x ↦ (B x).symm.toContinuousLinearMap) Ω)
-  (S T : Test →L[ℝ] V)
-
-/-- Transport through a smooth field commutes with addition of distributions. -/
-@[simp] theorem mapLinearEquivField_add :
-    mapLinearEquivField B hB' (S + T) =
-      mapLinearEquivField B hB' S + mapLinearEquivField B hB' T := rfl
-
-/-- Transport through a smooth field commutes with subtraction of distributions. -/
-@[simp] theorem mapLinearEquivField_sub :
-    mapLinearEquivField B hB' (S - T) =
-      mapLinearEquivField B hB' S - mapLinearEquivField B hB' T := rfl
-
-/-- Transport through a smooth field commutes with negation of distributions. -/
-@[simp] theorem mapLinearEquivField_neg :
-    mapLinearEquivField B hB' (-T) = -mapLinearEquivField B hB' T := rfl
-
-/-- Transport through a smooth field commutes with scalar multiplication of distributions. -/
-@[simp] theorem mapLinearEquivField_smul (c : ℝ) :
-    mapLinearEquivField B hB' (c • T) = c • mapLinearEquivField B hB' T := rfl
-
-end Linearity
-
-/-- Transporting by a field and then its inverse recovers the original distribution. The hypothesis
-`hB` follows from smoothness of `B`, by `ContinuousLinearEquiv.symm_symm`. -/
-@[simp] theorem mapLinearEquivField_symm_mapLinearEquivField [NormedSpace ℝ V]
-    (B : E → F ≃L[ℝ] G)
-    (hB : ContDiffOn ℝ n (fun x ↦ (B x).symm.symm.toContinuousLinearMap) Ω)
-    (hB' : ContDiffOn ℝ n (fun x ↦ (B x).symm.toContinuousLinearMap) Ω)
-    (T : Test →L[ℝ] V) :
-    mapLinearEquivField (fun x ↦ (B x).symm) hB (mapLinearEquivField B hB' T) = T := by
-  ext φ
-  rw [mapLinearEquivField_apply, mapLinearEquivField_apply]
-  refine congrArg T ?_
-  ext x
-  simp
+@[simp] theorem _root_.ContinuousLinearMap.comass_apply (B : F →L[ℝ] G) (v : F) :
+    B.comass v = ‖B v‖ := (rfl)
 
 /-- The local mass of the transported distribution is bounded above by the local mass with
 the pulled-back comass. Only smoothness of the inverse field is needed for this direction. -/
@@ -149,7 +92,7 @@ theorem localMass_mapLinearEquivField_le [NormedSpace ℝ V] (B : E → F ≃L[�
     (hB' : ContDiffOn ℝ n (fun x ↦ (B x).symm.toContinuousLinearMap) Ω)
     (T : Test →L[ℝ] V) (U : Set E) :
     localMass (mapLinearEquivField B hB' T) U ≤
-      localMassWithComass (fun x ↦ comassOfContinuousLinearMap (B x : F →L[ℝ] G)) T U := by
+      localMassWithComass (fun x ↦ (B x : F →L[ℝ] G).comass) T U := by
   refine localMass_le_iff.2 fun φ hφ hn ↦ ?_
   rw [mapLinearEquivField_apply]
   exact enorm_le_localMassWithComass ((tsupport_applyFieldCLM_subset _ _ φ).trans hφ)
@@ -162,18 +105,16 @@ theorem localMass_mapLinearEquivField [NormedSpace ℝ V] [CompleteSpace G]
     (hB' : ContDiffOn ℝ n (fun x ↦ (B x).symm.toContinuousLinearMap) Ω)
     (T : Test →L[ℝ] V) (U : Set E) :
     localMass (mapLinearEquivField B hB' T) U =
-      localMassWithComass (fun x ↦ comassOfContinuousLinearMap (B x : F →L[ℝ] G)) T U := by
+      localMassWithComass (fun x ↦ (B x : F →L[ℝ] G).comass) T U := by
   let L := applyFieldCLM (fun x ↦ (B x).toContinuousLinearMap)
     (TauCeti.contDiffOn_toContinuousLinearMap_of_contDiffOn_symm B hB')
   have hL (φ : Test) : tsupport (L φ) ⊆ tsupport φ := tsupport_applyFieldCLM_subset _ _ _
   refine le_antisymm (localMass_mapLinearEquivField_le B hB' T U)
     (localMassWithComass_le_iff.2 fun φ hφ hn ↦ ?_)
-  have hLφ (x : E) : ‖L φ x‖ ≤ 1 := by
-    by_cases hx : x ∈ U
-    · simpa [L] using hn x hx
-    · rw [image_eq_zero_of_notMem_tsupport (fun h ↦ hx (hφ ((hL φ) h))), norm_zero]
-      exact zero_le_one
-  have h := enorm_le_localMass (f := mapLinearEquivField B hB' T) ((hL φ).trans hφ) hLφ
+  have h := enorm_le_localMassWithComass (p := fun _ ↦ normSeminorm ℝ G)
+    (T := mapLinearEquivField B hB' T) ((hL φ).trans hφ)
+    (fun x hx ↦ by simpa [L] using hn x hx)
+  rw [localMassWithComass_normSeminorm] at h
   rw [mapLinearEquivField_apply] at h
   simpa only [L, applyFieldCLM_symm_applyFieldCLM] using h
 
@@ -182,14 +123,14 @@ upper bound on the local mass by the reference mass. -/
 theorem exists_localMassWithComass_le_mul_localMass [NormedSpace ℝ V]
     {𝓕 : Type*} [FunLike 𝓕 Test V] [LinearMapClass 𝓕 ℝ Test V]
     (B : E → F ≃L[ℝ] G) {U : Set E}
-    (hB' : ∃ C : ℝ, ∀ x ∈ U, ‖(B x).symm.toContinuousLinearMap‖ ≤ C) :
+    (hB' : ∃ C : ℝ, ∀ x ∈ U ∩ (Ω : Set E), ‖(B x).symm.toContinuousLinearMap‖ ≤ C) :
     ∃ c : ℝ≥0, 0 < c ∧ ∀ T : 𝓕,
-      localMassWithComass (fun x ↦ comassOfContinuousLinearMap (B x : F →L[ℝ] G)) T U ≤
+      localMassWithComass (fun x ↦ (B x : F →L[ℝ] G).comass) T U ≤
         (c : ℝ≥0∞) * localMass T U := by
   obtain ⟨C, hC⟩ := hB'
   let c : ℝ≥0 := C.toNNReal + 1
   have hc : 0 < c := by positivity
-  have hcomp (x : E) (hx : x ∈ U) (v : F) : ‖v‖ ≤ (c : ℝ) * ‖B x v‖ := by
+  have hcomp (x : E) (hx : x ∈ U ∩ (Ω : Set E)) (v : F) : ‖v‖ ≤ (c : ℝ) * ‖B x v‖ := by
     calc
       ‖v‖ = ‖(B x).symm (B x v)‖ := by rw [ContinuousLinearEquiv.symm_apply_apply]
       _ ≤ ‖(B x).symm.toContinuousLinearMap‖ * ‖B x v‖ :=
@@ -210,11 +151,14 @@ theorem HasLocallyFiniteMass.mapLinearEquivField [NormedSpace ℝ V]
   rw [hasLocallyFiniteMass_iff_localMass_ne_top] at hT ⊢
   intro K hK hKΩ
   obtain ⟨c, -, hcomp⟩ := exists_localMassWithComass_le_mul_localMass
-    (𝓕 := Test →L[ℝ] V) B (hK.exists_bound_of_continuousOn (hB'.continuousOn.mono hKΩ))
+    (𝓕 := Test →L[ℝ] V) B (by
+      obtain ⟨C, hC⟩ := hK.exists_bound_of_continuousOn (hB'.continuousOn.mono hKΩ)
+      exact ⟨C, fun x hx ↦ hC x hx.1⟩)
   exact ne_top_of_le_ne_top (ENNReal.mul_ne_top ENNReal.coe_ne_top (hT K hK hKΩ))
     ((localMass_mapLinearEquivField_le B hB' T K).trans (hcomp T))
 
 /-- The transformation by an invertible field preserves and reflects locally finite mass. -/
+@[simp]
 theorem hasLocallyFiniteMass_mapLinearEquivField_iff [NormedSpace ℝ V] [CompleteSpace G]
     (B : E → F ≃L[ℝ] G)
     (hB' : ContDiffOn ℝ n (fun x ↦ (B x).symm.toContinuousLinearMap) Ω)
