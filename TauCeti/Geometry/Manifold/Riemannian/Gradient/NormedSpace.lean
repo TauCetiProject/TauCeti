@@ -155,8 +155,9 @@ theorem _root_.LinearMap.IsSymmetric.norm_mgradient_inner_apply_self_model_space
     norm_smul, Real.norm_two]
 
 /-- **A linear field with a Lyapunov form is gradient-like in the flat metric.** Let `S` be
-symmetric and `c ‖v‖² ≤ ⟪S (A v), v⟫` for all `v`, with `c > 0`. Then the field `Z x = A x` satisfies
-`dφ(Z) ≥ δ (|Z|² + |dφ|²)` for the quadratic function `φ x = ⟪S x, x⟫ / 2` and some `δ > 0`. -/
+symmetric and `c ‖v‖² ≤ ⟪S (A v), v⟫` for all `v`, with `c > 0`. Then the field `Z x = A x`
+satisfies `dφ(Z) ≥ δ (|Z|² + |dφ|²)` for the quadratic function `φ x = ⟪S x, x⟫ / 2` and some
+`δ > 0`. -/
 theorem _root_.LinearMap.IsSymmetric.exists_pos_forall_mul_le_mvfderiv_inner_apply_self_div_two
     {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F] [FiniteDimensional ℝ F]
     {S A : F →L[ℝ] F} (hS : (S : F →ₗ[ℝ] F).IsSymmetric) {c : ℝ} (hc : 0 < c)
