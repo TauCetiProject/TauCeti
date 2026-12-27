@@ -89,6 +89,9 @@ perfect `δ`-ring, to a `p`-adically separated `δ`-ring are `δ`-maps
   `TauCeti.DeltaRing.coeff_zero_toWittVector`, `TauCeti.DeltaRing.coeff_one_toWittVector` and
   `TauCeti.DeltaRing.ghostComponent_toWittVector`; `TauCeti.DeltaRing.IsDeltaMap.map_toWittVector`:
   it is natural for `δ`-maps.
+* `TauCeti.DeltaRing.coeff_zero_iterate_delta_toWittVector`: the zeroth coordinate of
+  `δ^[n] (w x)` is `δ^[n] x`; `TauCeti.DeltaRing.toWittVector_eq_teichmuller`: `w x` is the
+  Teichmüller representative of `x` if `δ x = 0`.
 * `TauCeti.WittVector.deltaLift`: the universal property of the cofree `δ`-ring `W(R)`,
   `(A →+* R) ≃` the `δ`-maps `A → W(R)`; `TauCeti.WittVector.isDeltaMap_ext`: `δ`-maps into
   `W(R)` with the same zeroth coordinate are equal; `WittVector.map_constantCoeff_toWittVector`:
@@ -501,6 +504,14 @@ theorem coeff_one_toWittVector (a : A) : (toWittVector p A a).coeff 1 = delta p 
   rw [← _root_.WittVector.coeff_zero_delta, ← (isDeltaMap_toWittVector p A).map_delta,
     coeff_zero_toWittVector]
 
+/-- The zeroth coordinates of the iterates of `δ` on the image of `x` under the canonical `δ`-map
+`A → W(A)` are the iterates `δ^[n] x`. -/
+@[simp]
+theorem coeff_zero_iterate_delta_toWittVector (n : ℕ) (x : A) :
+    ((delta p)^[n] (toWittVector p A x)).coeff 0 = (delta p)^[n] x := by
+  rw [← Function.Semiconj.iterate_right (isDeltaMap_toWittVector p A).map_delta n x,
+    coeff_zero_toWittVector]
+
 /-- The `n`-th ghost component of the unit `A → W(A)` of the cofree `δ`-ring is the `n`-th iterate
 of the Frobenius lift: `wₙ(w a) = φⁿ a`. -/
 @[simp]
@@ -511,6 +522,19 @@ theorem ghostComponent_toWittVector (n : ℕ) (a : A) :
   induction n generalizing a with
   | zero => simp [ghostComponent_apply]
   | succ n ih => rw [← ghostComponent_frobenius, ← hφ, ih, Function.iterate_succ_apply]
+
+variable {p}
+
+/-- The canonical `δ`-map `A → W(A)` sends an element of rank one, that is with `δ x = 0`, to its
+Teichmüller representative. -/
+theorem toWittVector_eq_teichmuller {x : A} (hx : delta p x = 0) :
+    toWittVector p A x = teichmuller p x := by
+  refine TauCeti.WittVector.eq_of_forall_coeff_zero_iterate_delta fun n ↦ ?_
+  cases n with
+  | zero => simp
+  | succ n =>
+    rw [Function.iterate_succ_apply, Function.iterate_succ_apply, delta_teichmuller_wittVector,
+      ← (isDeltaMap_toWittVector p A).map_delta, hx, map_zero]
 
 end DeltaRing
 
