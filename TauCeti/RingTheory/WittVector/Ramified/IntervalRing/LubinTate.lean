@@ -7,20 +7,27 @@ module
 
 public import TauCeti.RingTheory.WittVector.Ramified.IntervalRing.Map
 
-import TauCeti.RingTheory.Perfection
+import TauCeti.Algebra.Group.Pow
+import TauCeti.Analysis.SpecificLimits.DoublingGrowth
 
 /-!
-# The Lubin–Tate series on relative period annuli
+# The Teichmüller series attached to the Lubin–Tate universal cover
 
 Let `O` be a local ring with finite residue field of cardinality `q` and maximal ideal generated
 by a nonzerodivisor `π`. Let `A` be a commutative `O`-algebra with `π = 0` and a
 power-multiplicative ring seminorm `f`. For a family `x : ℤ → A` with `x (i + 1) ^ q = x i`
 and `f (x 0) < 1`, take the series `∑ᵢ πⁱ [x i]` with Teichmüller representatives.
 
-* `TauCeti.RamifiedWittVector.summable_lubinTateSeries` proves summability in the interval ring
-  for any positive exponents `r, s` and value `0 < c < 1` of `π`.
-* `TauCeti.RamifiedWittVector.intervalRingFrobenius_tsum_lubinTateSeries` gives the eigenvalue
-  `π` under the Frobenius from `[q r, q s]` to `[r, s]` under the same hypotheses.
+In Proposition II.2.2, Fargues and Scholze use this series to identify the Lubin–Tate
+universal cover with the global sections of `O(1)` on the relative Fargues–Fontaine curve.
+This file proves two results on annuli needed for that comparison. The global
+isomorphism remains outside its scope.
+
+* `TauCeti.RamifiedWittVector.summable_zpow_mul_teichmuller_intervalRing`
+  proves summability in the interval ring for positive exponents `r, s` and
+  value `0 < c < 1` of `π`.
+* `TauCeti.RamifiedWittVector.intervalRingFrobenius_tsum_zpow_mul_teichmuller`
+  gives the eigenvalue `π` under the Frobenius from `[q r, q s]` to `[r, s]`.
 
 ## References
 
@@ -54,8 +61,9 @@ local notation "u" =>
 
 variable (x : ℤ → A)
 
-/-- The negative tail is dominated by a geometric series after finitely many terms. -/
-private theorem summable_lubinTateSeries_neg
+/-- The negative part `∑ₙ π⁻ⁿ [x (-n)]` is summable in the interval ring if
+`x (-n) = x 0 ^ (q ^ n)` for all natural numbers `n` and `‖[x 0]‖ < 1`. -/
+private theorem summable_zpow_neg_mul_teichmuller_intervalRing
     (hneg : ∀ n : ℕ, x (-(n : ℤ)) = x 0 ^ (q ^ n))
     (ht : ‖τ (x 0)‖ < 1) :
     Summable fun n : ℕ ↦ ((u ^ (-(n : ℤ)) : Bˣ) : B) * τ (x (-(n : ℤ))) := by
@@ -64,15 +72,12 @@ private theorem summable_lubinTateSeries_neg
   have hpos (n : ℕ) : 0 < q ^ n := pow_pos (zero_lt_one.trans hq) _
   have hn := isPowMul_norm_intervalRing hpow hπ hc hr hs
   have hg := summable_geometric_of_lt_one hc.1.le hc.2
-  obtain ⟨d, hd⟩ := exists_pow_lt_of_lt_one (pow_pos hc.1 2) ht
-  have hq' : 1 < (q : ℝ) := by exact_mod_cast hq
-  have he := (isLittleO_coe_const_pow_of_one_lt (R := ℝ) hq').const_mul_left (d : ℝ)
+  have he := TauCeti.tendsto_pow_mul_pow_pow_atTop_nhds_zero (c ^ 2)⁻¹
+    ((abs_norm _).trans_lt ht) hq
   apply hg.of_norm_bounded_eventually_nat
-  filter_upwards [he.eventuallyLE] with n hn'
-  have hdn : d * n ≤ q ^ n := by
-    simp only [Real.norm_eq_abs, abs_of_nonneg (by positivity : 0 ≤ (d : ℝ) * n),
-      abs_of_nonneg (by positivity : 0 ≤ (q : ℝ) ^ n)] at hn'
-    exact_mod_cast hn'
+  filter_upwards [he.eventually (gt_mem_nhds zero_lt_one)] with n h
+  have hbound : ((c ^ 2)⁻¹) ^ n * ‖τ (x 0)‖ ^ (q ^ n) ≤ 1 := h.le
+  rw [inv_pow, inv_mul_le_iff₀ (pow_pos (pow_pos hc.1 2) n), mul_one] at hbound
   apply le_of_mul_le_mul_left _ (pow_pos hc.1 n)
   have hu : ((u ^ (n : ℤ) : Bˣ) : B) = algebraMap O B π ^ n := by
     rw [zpow_natCast, Units.val_pow_eq_pow_val, IsUnit.unit_spec]
@@ -80,22 +85,17 @@ private theorem summable_lubinTateSeries_neg
   rw [zpow_neg, mul_inv_cancel, Units.val_one, one_mul]
   have hnorm : ‖τ (x 0) ^ (q ^ n)‖ = ‖τ (x 0)‖ ^ (q ^ n) := hn _ (hpos n)
   rw [hneg, map_pow, hnorm]
-  calc
-    _ ≤ ‖τ (x 0)‖ ^ (d * n) := pow_le_pow_of_le_one (norm_nonneg _) ht.le hdn
-    _ ≤ (c ^ 2) ^ n := by
-      rw [pow_mul]
-      exact pow_le_pow_left₀ (pow_nonneg (norm_nonneg _) _) hd.le _
-    _ = c ^ n * c ^ n := by rw [sq, mul_pow]
+  simpa only [sq, mul_pow] using hbound
 
-/-- The positive and negative tails of the Lubin–Tate series converge on each annulus. -/
-theorem summable_lubinTateSeries (hx : ∀ i, x (i + 1) ^ q = x i) (hx₀ : f (x 0) < 1) :
+/-- If `x (i + 1) ^ q = x i` for all `i` and `f (x 0) < 1`, the Teichmüller series
+`∑ᵢ πⁱ [x i]` over `i : ℤ` is summable in the interval ring. -/
+theorem summable_zpow_mul_teichmuller_intervalRing
+    (hx : ∀ i, x (i + 1) ^ q = x i) (hx₀ : f (x 0) < 1) :
     Summable fun i : ℤ ↦ ((u ^ i : Bˣ) : B) * τ (x i) := by
   have hq : 1 < q := Finite.one_lt_card
   have hpos (n : ℕ) : 0 < q ^ n := pow_pos (zero_lt_one.trans hq) _
-  have hxpow (i : ℤ) (n : ℕ) : x (i + n) ^ (q ^ n) = x i := by
-    have hstep (k : ℕ) : x (i + ↑(k + 1)) ^ q = x (i + k) := by
-      rw [Nat.cast_succ, ← add_assoc, hx]
-    simpa using TauCeti.pow_pow_of_succ_pow_eq (t := fun k ↦ x (i + k)) (p := q) hstep 0 n
+  have hx' : ∀ i, x i ^ q = x (i - 1) := fun i ↦ by simpa using hx (i - 1)
+  have hrec := TauCeti.apply_sub_mul_eq_pow_of_pow_eq (d := 1) hx'
   have ht : ‖τ (x 0)‖ < 1 := by
     rw [MonoidHom.comp_apply, RingHom.coe_toMonoidHom, norm_teichmuller_intervalRing]
     exact max_lt (Real.rpow_lt_one (apply_nonneg f _) hx₀ hr)
@@ -110,12 +110,12 @@ theorem summable_lubinTateSeries (hx : ∀ i, x (i + 1) ^ q = x i) (hx₀ : f (x
       norm_algebraMap_self_pow_mul_intervalRing]
     refine mul_le_of_le_one_right (pow_nonneg hc.1.le _) ?_
     have h := hn.apply_le_max_one_apply_pow (hpos n).ne' (τ (x n))
-    have hroot : x n ^ (q ^ n) = x 0 := by simpa using hxpow 0 n
+    have hroot : x n ^ (q ^ n) = x 0 := by simpa using (hrec n n).symm
     rw [← map_pow, hroot, max_eq_left ht.le] at h
     exact h
-  · refine summable_lubinTateSeries_neg hpow hπ hc hr hs x ?_ ht
+  · refine summable_zpow_neg_mul_teichmuller_intervalRing hpow hπ hc hr hs x ?_ ht
     intro n
-    simpa using (hxpow (-(n : ℤ)) n).symm
+    simpa using hrec 0 n
 
 local notation "hr'" => (mul_pos (Nat.cast_pos.mpr Nat.card_pos) hr : 0 < (q : ℝ) * r)
 local notation "hs'" => (mul_pos (Nat.cast_pos.mpr Nat.card_pos) hs : 0 < (q : ℝ) * s)
@@ -126,9 +126,9 @@ local notation "u'" =>
 local notation "τ'" => MonoidHom.comp (RingHom.toMonoidHom (algebraMap Wᵇ B'))
   (boundedTeichmuller _ _ hπ)
 
-/-- The Frobenius on the rescaled interval sends the Lubin–Tate series to `π` times the
+/-- The Frobenius on the rescaled interval sends the Teichmüller series to `π` times the
 series on the original interval. -/
-theorem intervalRingFrobenius_tsum_lubinTateSeries
+theorem intervalRingFrobenius_tsum_zpow_mul_teichmuller
     (hx : ∀ i, x (i + 1) ^ q = x i) (hx₀ : f (x 0) < 1) :
     intervalRingFrobenius hpow hπ hc hr hs (∑' i : ℤ, ((u' ^ i : B'ˣ) : B') * τ' (x i)) =
       algebraMap O B π * ∑' i : ℤ, ((u ^ i : Bˣ) : B) * τ (x i) := by
@@ -137,8 +137,8 @@ theorem intervalRingFrobenius_tsum_lubinTateSeries
     apply Units.ext
     rw [Units.coe_map, AlgHom.coe_toMonoidHom, IsUnit.unit_spec, IsUnit.unit_spec]
     exact g.commutes π
-  have h := summable_lubinTateSeries hpow hπ hc hr hs x hx hx₀
-  rw [(summable_lubinTateSeries hpow hπ hc hr' hs' x hx hx₀).map_tsum g
+  have h := summable_zpow_mul_teichmuller_intervalRing hpow hπ hc hr hs x hx hx₀
+  rw [(summable_zpow_mul_teichmuller_intervalRing hpow hπ hc hr' hs' x hx hx₀).map_tsum g
     continuous_intervalRingFrobenius, ← h.tsum_mul_left]
   refine (Equiv.addRight (1 : ℤ)).tsum_eq _ |>.symm.trans ?_
   refine tsum_congr fun i ↦ ?_
