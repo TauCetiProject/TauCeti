@@ -35,7 +35,7 @@ identically distributed real random variables converge in distribution to a stab
 * `TauCeti.IsRegularlyVarying.eventually_forall_le_mul_rpow_mul_of_natCeil`: their case `m ≥ n`,
   `a m ≤ C (m / n) ^ σ a n` for all large `n`, when `σ > ρ` and `C > 1`.
   `TauCeti.IsRegularlyVarying.eventually_forall_rpow_mul_le_of_natCeil` is the lower bound
-  `(m / n) ^ σ a n ≤ C a m`, when `σ < ρ`.
+  `(m / n) ^ σ a n ≤ C a m`, when `σ < ρ` and `C > 1`.
 * `TauCeti.IsRegularlyVarying.exists_forall_abs_div_le_of_natCeil`: Potter's bounds for
   `|a m / a n|` and all `m, n ≥ 1`, when `ε > 0`, with some constant `C > 0`.
 * `TauCeti.IsRegularlyVarying.eventually_rpow_le_and_le_rpow_of_natCeil`: `a n` lies between
@@ -46,11 +46,13 @@ identically distributed real random variables converge in distribution to a stab
 * `TauCeti.IsRegularlyVarying.tendsto_atTop_of_natCeil` and
   `TauCeti.IsRegularlyVarying.summable_inv_of_natCeil`: `a n → ∞` when `ρ > 0`, and `∑ 1 / a n`
   converges when `ρ > 1`.
-* `Filter.Tendsto.tendsto_atTop_of_natCeil_div`,
-  `TauCeti.IsRegularlyVarying.tendsto_natCast_div_of_natCeil_div` and
+* `Filter.Tendsto.tendsto_atTop_of_natCeil_div`: for any sequence `a`, if `a ⌈A r⌉₊ / r` has a
+  nonzero limit as `r → ∞`, then `A r → ∞`.
+* `TauCeti.IsRegularlyVarying.tendsto_natCast_div_of_natCeil_div` and
   `TauCeti.IsRegularlyVarying.isLittleO_rpow_natCast_div_of_natCeil_div`: for an asymptotic inverse
-  `A` of `a`, in the sense that `a ⌈A r⌉₊ ∼ r`, the ratio `r / a n` is compared with
-  `(A r / n) ^ ρ`.
+  `A` of `a`, in the sense that `a ⌈A r⌉₊ ∼ r`, the ratio `r / a n` is compared with powers of
+  `A r / n` as `n → ∞`. If `A r / n → s` and `ρ > 0`, then `r / a n → s ^ ρ`. If `A r / n → ∞`, then
+  `(A r / n) ^ σ = o(r / a n)` for every `σ < ρ`.
 
 ## References
 

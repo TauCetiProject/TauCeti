@@ -47,9 +47,11 @@ norming is a power of `n` and the constants are explicit: see
 For the total number of vertices `|F_r|` of `r` independent BGW trees, the estimate is uniform in
 `r`, and allows an arbitrary centering `b n` of `Sₙ`: for every `ε > 0`,
 `|(a n / d) · n · P(|F_r| = n) - r g((n - r - b n) / a n)| ≤ ε r` for large `n` and all
-`r ≡ n (mod d)`. In `TauCeti.Probability.GaltonWatson.LocalLimit.ManyAncestors`, for the
-centering `b n = n`, the error `ε r` is improved to `ε a n`, uniformly over `r`, and the case
-`r → ∞`, uniformly in `n`, is treated.
+`r ≡ n (mod d)`. For the centering `b n = n`,
+`TauCeti.Probability.GaltonWatson.LocalLimit.ManyAncestors` has the complementary estimate with
+error `ε a n` in place of `ε r`, which is sharper when `r` is large compared with `a n` and weaker
+when `r` is small compared with `a n`, for instance for fixed `r`. It also treats the case `r → ∞`,
+uniformly in `n`.
 
 ## Proof
 

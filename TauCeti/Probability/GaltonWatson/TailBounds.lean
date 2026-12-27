@@ -11,7 +11,6 @@ import TauCeti.Analysis.Asymptotics.RegularVariation.Sequence
 import TauCeti.Analysis.PSeries.Tail
 import TauCeti.Analysis.Real.SumInvSqrt
 import TauCeti.MeasureTheory.Measure.Dirac
-import TauCeti.MeasureTheory.Measure.Real
 import TauCeti.Probability.GaltonWatson.GenerationSize
 import TauCeti.Probability.GaltonWatson.LocalLimit.Basic
 import TauCeti.Probability.GaltonWatson.VertexCount
