@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.Padics.Complex.TateTwist
 public import TauCeti.RepresentationTheory.Invariants.Generalized
 
+import Mathlib.GroupTheory.GroupAction.Blocks
 import TauCeti.FieldTheory.Galois.Basic
 import TauCeti.FieldTheory.Galois.FixedField
 import TauCeti.GroupTheory.GroupAction.Orbit.Card
@@ -15,6 +16,7 @@ import TauCeti.NumberTheory.Padics.AlgebraicClosure.Galois
 import TauCeti.NumberTheory.Padics.Complex.FixedPoints
 import TauCeti.NumberTheory.Padics.Complex.FrobeniusResidue
 import TauCeti.NumberTheory.Padics.Complex.PreTilt.Basic
+import TauCeti.RepresentationTheory.Invariants
 import TauCeti.RingTheory.WittVector.ArtinSchreier.Basic
 
 /-!
@@ -66,16 +68,14 @@ private theorem smul_sum_cyclotomic_orbit {z c : ℂ_[p]}
       (∑ x ∈ hfin.toFinset, x) + hfin.toFinset.card • c := by
   let f (x : ℂ_[p]) := g • x - c
   have hm : Set.MapsTo f (MulAction.orbit H₀ z) (MulAction.orbit H₀ z) := by
-    rintro _ ⟨h, rfl⟩
-    let t : H₀ := ⟨g * h.val * g⁻¹, Subgroup.Normal.conj_mem _ h.property g⟩
-    have he : t.val * g = g * h.val := by simp [t]
-    have hm : t.val • (g • z - c) ∈ MulAction.orbit H₀ z :=
-      MulAction.mem_orbit_of_mem_orbit (α := ℂ_[p]) t hg
-    have ht : t.val • (g • z) = g • (h.val • z) := by
-      rw [← algEquiv_mul_smul, he, algEquiv_mul_smul]
-    have heq : t.val • (g • z - c) = f (h.val • z) := by
-      rw [algEquiv_smul_sub, ht, hc]
-    exact heq ▸ hm
+    intro x hx
+    obtain ⟨t, ht⟩ : g • x ∈ MulAction.orbit H₀ (g • z) := by
+      rw [← MulAction.smul_orbit_eq_orbit_smul H₀ z g]
+      exact Set.smul_mem_smul_set hx
+    have hm := MulAction.mem_orbit_of_mem_orbit (α := ℂ_[p]) t hg
+    dsimp only at ht
+    rw [Subgroup.smul_def t (g • z)] at ht
+    simpa only [Subgroup.smul_def, algEquiv_smul_sub, ht, hc, f] using hm
   have hi : Function.Injective f := by
     intro x y h
     have h' : g • x = g • y := sub_left_injective h
@@ -89,12 +89,12 @@ private theorem smul_sum_cyclotomic_orbit {z c : ℂ_[p]}
 
 variable [FiniteDimensional ℚ_[p] K]
 
-/-- A Galois difference in the completed cyclotomic tower over any finite K cannot be one.
-Averaging the finite orbit over the rational cyclotomic tower reduces this to Tate's
-normalized trace bound over ℚ_p. -/
-theorem smul_sub_ne_one_of_fixed_by_cyclotomic_kernel_of_finiteDimensional
+/-- Let K be a finite extension of ℚ_p. If z in ℂ_p is fixed by the kernel of the
+cyclotomic character of G_K, then σ • z − z ≠ 1 for every σ in G_K. -/
+theorem smul_sub_ne_one_of_forall_smul_eq
     (σ : Gₖ) {z : ℂ_[p]} (hz : ∀ τ ∈ Hₖ, τ • z = z) :
     σ • z - z ≠ 1 := by
+  -- Average the finite orbit to apply Tate's normalized trace bound over ℚ_p.
   have hfin : (MulAction.orbit H₀ z).Finite := by
     apply (MulAction.finite_orbit_iff_finiteIndex_stabilizer (G := H₀) z).mpr
     apply Subgroup.finiteIndex_of_le (H := K.fixingSubgroup.subgroupOf H₀)
@@ -104,9 +104,9 @@ theorem smul_sub_ne_one_of_fixed_by_cyclotomic_kernel_of_finiteDimensional
     have ht' : t ∈ Hₖ := by
       have he := congrArg AlgEquiv.toRingEquiv ht
       rw [AlgEquiv.toRingEquiv_restrictScalars] at he
-      have hq : padicAlgClContinuousCyclotomicCharacter p ℚ_[p] τ.val = 1 := τ.property
-      suffices padicAlgClContinuousCyclotomicCharacter p K t = 1 from this
-      simpa only [TauCeti.padicAlgClContinuousCyclotomicCharacter_apply, he] using hq
+      have hq := MonoidHom.mem_ker.mp τ.property
+      rw [MonoidHom.mem_ker]
+      simpa [he] using hq
     have h := hz t ht'
     rw [← algEquiv_restrictScalars_smul (R := ℚ_[p]), ht] at h
     exact h
@@ -126,7 +126,7 @@ theorem smul_sub_ne_one_of_fixed_by_cyclotomic_kernel_of_finiteDimensional
     dsimp only [a, s]
     rw [algEquiv_smul_mul, algEquiv_smul_inv, hcard,
       smul_sum_cyclotomic_orbit hfin g hz' (fun _ ↦ algEquiv_smul_zero _), smul_zero, add_zero]
-  apply smul_sub_ne_one_of_fixed_by_cyclotomic_kernel (σ.restrictScalars ℚ_[p]) ha
+  apply smul_sub_ne_one_of_forall_smul_eq_ratPadic (σ.restrictScalars ℚ_[p]) ha
   rw [← algEquiv_restrictScalars_smul (R := ℚ_[p])] at h
   have hm : σ.restrictScalars ℚ_[p] • z - 1 ∈ MulAction.orbit H₀ z := by
     rw [sub_eq_iff_eq_add.mp h, add_sub_cancel_left]
@@ -144,28 +144,30 @@ theorem mem_genInvariants_quotientToInvariants_iff_mem_range
     {x : invariants ((ρₖ).comp N.subtype)} :
     x ∈ ((ρₖ).quotientToInvariants N).genInvariants ↔
       (x : ℂ_[p]) ∈ Set.range fun a : K ↦ ((a : PadicAlgCl p) : ℂ_[p]) := by
-  rw [mem_genInvariants_quotientToInvariants_iff, ← fixedPoints_algEquiv_eq_range]
-  refine ⟨fun hx ↦ ?_, fun hx ↦ (ρₖ).invariants_le_genInvariants hx⟩
-  obtain ⟨n, hn⟩ := (ρₖ).mem_genInvariants_iff.mp hx
-  clear hx
-  induction n generalizing x with
-  | zero =>
-    have h : (x : ℂ_[p]) = 0 := by simpa using hn
-    exact fun g ↦ by rw [h, algEquiv_smul_zero]
-  | succ n ih =>
-    intro g
-    let y := (ρₖ).toInvariants N g x - x
-    have hy : (y : ℂ_[p]) = g • (x : ℂ_[p]) - x := rfl
-    have hfix : ∀ σ : Gₖ, σ • (y : ℂ_[p]) = y :=
-      ih (x := y) ((ρₖ).mem_genInvariantsFiltration_succ_iff.mp hn g)
+  have hfixed (v : invariants ((ρₖ).comp N.subtype)) :
+      v ∈ ((ρₖ).quotientToInvariants N).invariants ↔ ∀ g : Gₖ, g • v.val = v.val := by
+    rw [mem_invariants, QuotientGroup.forall_mk]
+    simp only [Subtype.ext_iff, coe_quotientToInvariants_mk_apply, ofDistribMulAction_apply_apply]
+  have heq : ((ρₖ).quotientToInvariants N).genInvariants =
+      ((ρₖ).quotientToInvariants N).invariants := by
+    apply (genInvariants_eq_invariants_iff _).mpr
+    intro v hv
+    refine (hfixed v).mpr fun g ↦ ?_
+    let y := ((ρₖ).quotientToInvariants N) (g : (Gₖ) ⧸ N) v - v
+    have hy : y.val = g • v.val - v.val := by
+      simp only [y, Submodule.coe_sub, coe_quotientToInvariants_mk_apply,
+        ofDistribMulAction_apply_apply]
+    have hfix := (hfixed y).mp (hv g)
     by_contra hne
-    have hny : (y : ℂ_[p]) ≠ 0 := by rw [hy]; exact sub_ne_zero.mpr hne
-    apply smul_sub_ne_one_of_fixed_by_cyclotomic_kernel_of_finiteDimensional g
-      (z := x.val * y.val⁻¹)
+    have hny : y.val ≠ 0 := by rw [hy]; exact sub_ne_zero.mpr hne
+    apply smul_sub_ne_one_of_forall_smul_eq g (z := v.val * y.val⁻¹)
     · intro τ hτ
-      have ht : τ • x.val = x.val := x.property ⟨τ, hN hτ⟩
+      have ht : τ • v.val = v.val := by
+        simpa only [MonoidHom.comp_apply, Subgroup.subtype_apply, ofDistribMulAction_apply_apply]
+          using (mem_invariants _ _).mp v.property ⟨τ, hN hτ⟩
       rw [algEquiv_smul_mul, ht, algEquiv_smul_inv, hfix]
     · rw [algEquiv_smul_mul, algEquiv_smul_inv, hfix, ← sub_mul, ← hy, mul_inv_cancel₀ hny]
+  rw [heq, hfixed, ← fixedPoints_algEquiv_eq_range, MulAction.mem_fixedPoints]
 
 /-- In every nonzero Tate twist even the full generalized invariant submodule vanishes. -/
 @[simp]
@@ -195,8 +197,7 @@ private theorem exists_padicConstants_eq_galois_sub {w : 𝕎} (hw : frobenius w
   apply TauCeti.WittVector.frobenius_eq_self_iff.mp
   rw [map_sub, ← WittVector.map_frobenius, hw, map_add, map_one, add_sub_add_right_eq_sub]
 
-/-- An inverse Frobenius lift of degree n translates the Witt period by −n.
-The residue specialization detects the difference because it is a p-adic constant. -/
+/-- If φ(w) = w + 1 and g⁻¹ lifts the p^n-power Frobenius, then g translates w by −n. -/
 private theorem galois_sub_eq_neg_natCast {w : 𝕎} (hw : frobenius w = w + 1)
     {n : ℕ} {g : G₀}
     (hg : (NormedField.valuation (K := PadicAlgCl p)).valuationSubring.IsFrob
@@ -212,6 +213,7 @@ private theorem galois_sub_eq_neg_natCast {w : 𝕎} (hw : frobenius w = w + 1)
     | succ m ih =>
       rw [Function.iterate_succ_apply', ih, map_add, hu, map_natCast, Nat.cast_succ]
       ac_rfl
+  -- Residue specialization detects the difference because it is a p-adic constant.
   have hr := map_residue_iterate_frobenius_galoisEquiv hg w
   rw [← RingEquiv.toRingHom_eq_coe] at hr
   rw [hi n, map_add, map_natCast] at hr
@@ -224,7 +226,7 @@ private theorem galois_sub_eq_neg_natCast {w : 𝕎} (hw : frobenius w = w + 1)
 
 /-- There is an additive period in ℂ_p with all second differences zero and a nonzero
 first difference over K. -/
-theorem exists_smul_sub_invariant_not_fixed :
+theorem exists_forall_smul_smul_sub_eq_and_exists_smul_ne :
     ∃ x : ℂ_[p], (∀ g h : Gₖ, h • (g • x - x) = g • x - x) ∧
       ∃ g : Gₖ, g • x ≠ x := by
   obtain ⟨w, hw⟩ := WittVector.surjective_frobenius_sub_mul (1 : 𝕎) 1
@@ -258,12 +260,13 @@ theorem invariants_lt_genInvariantsFiltration_two :
   refine lt_iff_le_not_ge.mpr ⟨?_, ?_⟩
   · rw [← genInvariantsFiltration_one]
     exact (ρₖ).monotone_genInvariantsFiltration (by decide)
-  · obtain ⟨x, hx, g, hg⟩ := exists_smul_sub_invariant_not_fixed (K := K)
+  · obtain ⟨x, hx, g, hg⟩ := exists_forall_smul_smul_sub_eq_and_exists_smul_ne (K := K)
     intro h
     have hx₂ : x ∈ (ρₖ).genInvariantsFiltration (1 + 1) := by
       rw [mem_genInvariantsFiltration_succ_iff, genInvariantsFiltration_one]
-      exact hx
-    exact hg (h hx₂ g)
+      simpa only [mem_invariants, ofDistribMulAction_apply_apply] using hx
+    apply hg
+    simpa only [ofDistribMulAction_apply_apply] using (mem_invariants _ _).mp (h hx₂) g
 
 end Unramified
 

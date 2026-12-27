@@ -142,6 +142,12 @@ theorem apply_mem_genInvariantsFiltration_iff (f : IntertwiningMap ρ σ)
   | succ n ih =>
     simp only [mem_genInvariantsFiltration_succ_iff, ← f.isIntertwining, ← map_sub, ih]
 
+/-- An equivariant injection preserves and reflects generalized invariants. -/
+theorem apply_mem_genInvariants_iff (f : IntertwiningMap ρ σ)
+    (hf : Function.Injective f) {v : V} :
+    f v ∈ σ.genInvariants ↔ v ∈ ρ.genInvariants := by
+  simp only [mem_genInvariants_iff, f.apply_mem_genInvariantsFiltration_iff hf]
+
 end IntertwiningMap
 
 /-- A surjection of acting monoids does not change the difference filtration. -/
@@ -154,6 +160,11 @@ theorem genInvariantsFiltration_comp_of_surjective {H : Type*} [Monoid H] (f : H
     ext v
     simp only [mem_genInvariantsFiltration_succ_iff, ih, MonoidHom.comp_apply]
     rw [hf.forall]
+
+/-- A surjection of acting monoids preserves the generalized invariant submodule. -/
+theorem genInvariants_comp_of_surjective {H : Type*} [Monoid H] (f : H →* G)
+    (hf : Function.Surjective f) : genInvariants (ρ.comp f) = ρ.genInvariants := by
+  simp only [genInvariants_def, ρ.genInvariantsFiltration_comp_of_surjective f hf]
 
 end
 
@@ -196,18 +207,25 @@ theorem genInvariants_eq_bot_iff : ρ.genInvariants = ⊥ ↔ ρ.invariants = �
   refine (ρ.genInvariants_eq_invariants_iff.mpr fun v hv ↦ ?_).trans h
   exact (ρ.mem_invariants v).mpr fun g ↦ sub_eq_zero.mp (by simpa [h] using hv g)
 
-/-- Generalized invariants under the quotient on H-fixed vectors are exactly
-the H-fixed generalized invariants under G. -/
-theorem mem_genInvariants_quotientToInvariants_iff (H : Subgroup G) [H.Normal]
-    {v : invariants (ρ.comp H.subtype)} :
-    v ∈ (ρ.quotientToInvariants H).genInvariants ↔ (v : V) ∈ ρ.genInvariants := by
-  simp only [mem_genInvariants_iff]
-  refine exists_congr fun n ↦ ?_
+/-- On H-fixed vectors the quotient action gives the same filtration at every step. -/
+@[simp]
+theorem mem_genInvariantsFiltration_quotientToInvariants_iff (H : Subgroup G) [H.Normal]
+    {n : ℕ} {v : invariants (ρ.comp H.subtype)} :
+    v ∈ (ρ.quotientToInvariants H).genInvariantsFiltration n ↔
+      (v : V) ∈ ρ.genInvariantsFiltration n := by
   rw [← genInvariantsFiltration_comp_of_surjective _ (QuotientGroup.mk' H)
     (QuotientGroup.mk'_surjective H)]
   symm
   exact (ρ.quotientToInvariants_lift H).apply_mem_genInvariantsFiltration_iff
     (Submodule.injective_subtype _) (v := v)
+
+/-- Generalized invariants under the quotient on H-fixed vectors are exactly
+the H-fixed generalized invariants under G. -/
+@[simp]
+theorem mem_genInvariants_quotientToInvariants_iff (H : Subgroup G) [H.Normal]
+    {v : invariants (ρ.comp H.subtype)} :
+    v ∈ (ρ.quotientToInvariants H).genInvariants ↔ (v : V) ∈ ρ.genInvariants := by
+  simp only [mem_genInvariants_iff, mem_genInvariantsFiltration_quotientToInvariants_iff]
 
 end Group
 
