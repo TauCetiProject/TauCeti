@@ -94,6 +94,14 @@ private theorem besselSourceMap_apply
     V.besselSourceMap Y ψ ρ t φ = V.besselSourceFn Y ψ (adelicFunction ρ t φ.val.val) := by
   simp [besselSourceMap]
 
+omit [MeasurableSpace (V.besselGroup Y)] [BorelSpace (V.besselGroup Y)] in
+private theorem besselSourceMap_smul (a : ℂ) :
+    V.besselSourceMap Y ψ ρ (a • t) = a • V.besselSourceMap Y ψ ρ t := by
+  ext φ r
+  rw [LinearMap.smul_apply, Pi.smul_apply, besselSourceMap_apply, besselSourceMap_apply,
+    besselSourceFn_apply, besselSourceFn_apply, adelicFunction_apply, adelicFunction_apply,
+    LinearMap.smul_apply, smul_eq_mul, smul_eq_mul, mul_left_comm]
+
 include hm hψc hψ ht in
 private theorem integrable_besselSourceMap_mul_conj
     (φ : ((standard E X).algebraicModularForms ρ).toSubmodule) (y : V.BoundedAutomorphicFunction) :
@@ -130,6 +138,7 @@ def besselPeriod : ((standard E X).algebraicModularForms ρ).toSubmodule →ₗ[
         integral_const_mul])
 
 /-- The Bessel period of `φ` against `y` is `∫_{[R]} 𝒲_φ(r) conj(y(r g)) dr`. -/
+@[simp]
 theorem besselPeriod_apply (φ : ((standard E X).algebraicModularForms ρ).toSubmodule)
     (y : V.BoundedAutomorphicFunction) :
     V.besselPeriod Y η hm hψc hψ ht g φ y =
@@ -215,15 +224,12 @@ change of the Haar measure on `R(𝔸)` can be absorbed in `t`. -/
 theorem besselPoincareMap_smul (a : ℂ) :
     V.besselPoincareMap Y η hm hψc hψ (t := a • t) (fun v ↦ (ht v).const_smul a) g μ e K ν =
       a • V.besselPoincareMap Y η hm hψc hψ ht g μ e K ν := by
-  refine ((V.eq_besselPoincareMap_iff Y η hm hψc hψ _ g μ e K ν _).2 fun φ y ↦ ?_).symm
-  have hW (r : V.besselGroup Y) : V.besselSourceFn Y ψ (adelicFunction ρ (a • t) φ.val.val) r =
-      a * V.besselSourceFn Y ψ (adelicFunction ρ t φ.val.val) r := by
-    rw [besselSourceFn_apply, besselSourceFn_apply, adelicFunction_apply, adelicFunction_apply,
-      LinearMap.smul_apply, smul_eq_mul, mul_left_comm]
-  rw [LinearMap.smul_apply, Submodule.coe_smul, map_smul,
-    peterssonForm_besselPoincareMap, besselPeriod_apply, besselPeriod_apply, smul_eq_mul,
-    ← integral_const_mul]
-  simp only [hW, mul_assoc]
+  let B := (V.peterssonForm (V.rationalPoints.cutoffMeasure ν)).domRestrict₁₂
+    (V.formsOfTypeOfLevel μ e K) (V.formsOfTypeOfLevel μ e K)
+  have : B.IsPosDef := V.isPosDef_domRestrict_peterssonForm ν _
+  have : FiniteDimensional ℂ (PairingSpace B) := Module.Finite.equiv (PairingSpace.equiv B)
+  simp only [besselPoincareMap, besselSourceMap_smul]
+  rw [poincareMapOfPeriod_smul, LinearMap.comp_smul]
 
 /-! ### Forms of another level -/
 
