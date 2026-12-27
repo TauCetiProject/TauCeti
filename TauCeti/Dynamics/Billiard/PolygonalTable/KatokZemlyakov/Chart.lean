@@ -43,8 +43,6 @@ translations. The reflection group may be infinite in this file.
 
 ## Main results
 
-* `TauCeti.PolygonalTable.sideLineReflection_eq_add_of_mem_side`: the translation part
-  `x₀ - σ_S x₀` of `ρ_S` does not depend on the point `x₀` of the side.
 * `TauCeti.PolygonalTable.exists_isSideNhd_ball`: small discs about a point of the relative interior
   of a side are such sets.
 * `TauCeti.PolygonalTable.sideChart_point`, `TauCeti.PolygonalTable.sideChart_point_mul_reflection`:
@@ -63,25 +61,6 @@ open Set Topology Filter Metric ComplexConjugate
 namespace TauCeti.PolygonalTable
 
 variable {T : PolygonalTable}
-
-/-! ### Reflections in the sides -/
-
-/-- **The translation part of the reflection in a side**: for every point `x₀` of the side `S`, the
-reflection in the line through `S` is `z ↦ σ_S z + (x₀ - σ_S x₀)`. In particular `x₀ - σ_S x₀` does
-not depend on `x₀`. -/
-theorem sideLineReflection_eq_add_of_mem_side {s : T.Side} {x₀ : ℂ} (hx₀ : x₀ ∈ T.side s) (z : ℂ) :
-    sideLineReflection s z = Billiard.sideReflection s.direction z +
-      (x₀ - Billiard.sideReflection s.direction x₀) := by
-  have h := sideLineReflection_eq_self hx₀
-  rw [sideLineReflection_apply, map_sub] at h ⊢
-  linear_combination h
-
-/-- The reflection in the line through a side changes the sign of the signed distance. -/
-theorem sideHeight_sideLineReflection {s : T.Side} {p : ℂ} (hp : p ∈ T.side s) (z : ℂ) :
-    sideHeight s p (sideLineReflection s z) = -sideHeight s p z := by
-  rw [sideHeight_def, sideHeight_def, sideLineReflection_eq_add_of_mem_side hp,
-    show ∀ a b : ℂ, a + (p - b) - p = a - b from fun a b => by ring, ← map_sub,
-    Billiard.im_conj_mul_sideReflection]
 
 /-! ### Developing functions -/
 
@@ -128,16 +107,6 @@ theorem IsDevelopingOn.mono {f : T.KatokZemlyakovSurface → ℂ} {V W : Set T.K
   isOpen := hW
   continuousOn := h.continuousOn.mono hWV
   exists_finite := let ⟨C, hC, hf⟩ := h.exists_finite; ⟨C, hC, fun k x hx => hf k x (hWV hx)⟩
-
-/-- A function on an open subset of the surface is continuous if it is continuous on every
-copy. -/
-private theorem continuousOn_of_forall_point {f : T.KatokZemlyakovSurface → ℂ}
-    {V : Set T.KatokZemlyakovSurface} (hV : IsOpen V)
-    (h : ∀ k, ContinuousOn (fun x => f (T.mirrorStructure.point k x))
-      (T.mirrorStructure.point k ⁻¹' V)) : ContinuousOn f V := by
-  refine (continuousOn_open_iff hV).2 fun t ht => ?_
-  exact T.mirrorStructure.isOpen_unfolding_iff.2 fun k =>
-    (h k).isOpen_inter_preimage (T.mirrorStructure.isOpen_unfolding_iff.1 hV k) ht
 
 /-! ### The chart on a copy of the interior -/
 
@@ -223,6 +192,7 @@ theorem interiorChart_point (g k : T.reflectionGroup) (x : T.carrier) :
 
 /-- The point `[k, x]` lies in the copy `g` of the interior exactly when `k = g` and `x` is an
 interior point of the table. -/
+@[simp]
 theorem point_mem_source_interiorChart {g k : T.reflectionGroup} {x : T.carrier} :
     T.mirrorStructure.point k x ∈ (interiorChart g).source ↔
       k = g ∧ (x : ℂ) ∈ interior T.carrier := by
@@ -286,9 +256,8 @@ theorem exists_isSideNhd_ball {s : T.Side} {p : ℂ} (hp : p ∈ T.sideInterior 
     exact le_total _ _
   · have h := (hh _ (hsub h₂ (hρ hw))).2.1 hwT'
     rw [sideHeight_sideLineReflection hps, mul_neg, neg_nonneg] at h
-    have hwf : w ∈ frontier T.carrier := by
-      rw [T.isClosed_carrier.frontier_eq]
-      exact ⟨hwT, fun hi => ((hh w (hsub h₂ hw)).1.1 hi).not_ge h⟩
+    have hwf : w ∈ frontier T.carrier :=
+      (mem_frontier_iff_notMem_interior hwT).2 fun hi => ((hh w (hsub h₂ hw)).1.1 hi).not_ge h
     rw [sideInterior_eq_side_sdiff_vertexSet]
     exact ⟨hf ⟨hsub h₁ hw, hwf⟩, hv (hsub (min_le_right _ _) hw)⟩
 
@@ -466,7 +435,7 @@ private theorem isOpen_sideSource (hW : IsSideNhd s W) : IsOpen (sideSource g s 
 
 private theorem continuousOn_sideFun (hW : IsSideNhd s W) :
     ContinuousOn (sideFun g s) (sideSource g s W) := by
-  refine continuousOn_of_forall_point (isOpen_sideSource hW) fun k => ?_
+  refine (T.mirrorStructure.continuousOn_unfolding_iff (isOpen_sideSource hW)).2 fun k => ?_
   by_cases hk : k = g
   · subst hk
     simp only [sideFun_point]
@@ -524,6 +493,7 @@ noncomputable def sideChart (g : T.reflectionGroup) (hW : IsSideNhd s W) :
 
 /-- The domain of the chart at a side `S` consists of the points `[g, x]` with `x ∈ W` and the
 points `[g σ_S, x]` with `ρ_S x ∈ W`. -/
+@[simp]
 theorem point_mem_source_sideChart (hW : IsSideNhd s W) {x : T.carrier} :
     T.mirrorStructure.point k x ∈ (sideChart g hW).source ↔ (k = g ∧ (x : ℂ) ∈ W) ∨
       (k = g * T.mirrorStructure.reflection s ∧ sideLineReflection s x ∈ W) :=

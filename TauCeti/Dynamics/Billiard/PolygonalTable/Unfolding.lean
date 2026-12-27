@@ -107,6 +107,30 @@ theorem sideLineReflection_apply (s : T.Side) (z : ℂ) :
   rwa [linearIsometryEquiv_sideLineReflection, vadd_eq_add, vadd_eq_add, sub_add_cancel,
     sideLineReflection_eq_self s.start_mem_side, add_comm] at h
 
+/-- **The translation part of the reflection in a side**: for every point `x₀` of the side `S`, the
+reflection in the line through `S` is `z ↦ σ_S z + (x₀ - σ_S x₀)`. In particular `x₀ - σ_S x₀` does
+not depend on `x₀`. -/
+theorem sideLineReflection_eq_add_of_mem_side {s : T.Side} {x₀ : ℂ} (hx₀ : x₀ ∈ T.side s) (z : ℂ) :
+    sideLineReflection s z = Billiard.sideReflection s.direction z +
+      (x₀ - Billiard.sideReflection s.direction x₀) := by
+  have h := sideLineReflection_eq_self hx₀
+  rw [sideLineReflection_apply, map_sub] at h ⊢
+  linear_combination h
+
+/-- The reflection in the line through a side changes the sign of the signed distance. -/
+theorem sideHeight_sideLineReflection {s : T.Side} {p : ℂ} (hp : p ∈ T.side s) (z : ℂ) :
+    sideHeight s p (sideLineReflection s z) = -sideHeight s p z := by
+  rw [sideHeight_def, sideHeight_def, sideLineReflection_eq_add_of_mem_side hp,
+    show ∀ a b : ℂ, a + (p - b) - p = a - b from fun a b => by ring, ← map_sub,
+    Billiard.im_conj_mul_sideReflection]
+
+/-- The side reflection `σ_S`, the linear part of `ρ_S`, fixes the difference of two points of the
+side. -/
+theorem sideReflection_sub_eq_self {s : T.Side} {x y : ℂ} (hx : x ∈ T.side s) (hy : y ∈ T.side s) :
+    Billiard.sideReflection s.direction (x - y) = x - y :=
+  (Billiard.sideReflection_eq_self_iff _ _).2 <|
+    (sideHeight_def _ _ _).symm.trans (sideHeight_eq_zero_of_mem_side hy hx)
+
 variable (T)
 
 /-- The **unfolding group** of a polygonal table: the group of affine isometries of the plane

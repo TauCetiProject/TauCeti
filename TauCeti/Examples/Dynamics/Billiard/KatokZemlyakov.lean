@@ -20,8 +20,10 @@ angle `2π`: they are regular points of the flat structure.
 
 ## Main results
 
+* `TauCeti.Examples.KatokZemlyakov.interiorAngle_lShape_eq_or`: every interior angle of the L-shaped
+  hexagon is `π / 2` or `3π / 2`.
 * `TauCeti.Examples.KatokZemlyakov.existsUnique_interiorAngle_lShape`: exactly one interior angle of
-  the L-shaped hexagon is not `π / 2`, and it is `3π / 2`.
+  the L-shaped hexagon is `3π / 2`.
 * `TauCeti.Examples.KatokZemlyakov.exists_coneAngle_lShape`: the cone angles of the surface.
 
 ## References
@@ -103,7 +105,7 @@ theorem exists_coneAngle_lShape :
     push_cast
     ring
   have hcount := ncard_setOf_proj_eq_mul (x := ⟨_, hc j₀⟩) (T.vertexSet_subset_frontier (hv j₀))
-    two_ne_zero (by decide) h₀
+    (by decide) h₀
   rw [natCard_reflectionGroup_lShape] at hcount
   obtain ⟨q, hq⟩ := ncard_eq_one.1 (show {p : T.KatokZemlyakovSurface |
     T.mirrorStructure.proj p = ⟨_, hc j₀⟩}.ncard = 1 by lia)
@@ -116,7 +118,7 @@ theorem exists_coneAngle_lShape :
   refine ⟨⟨T.mirrorStructure.point 1 ⟨_, hc j₀⟩, by
     rw [conePoints_translationSurface, point_mem_vertexPoints]
     exact hv j₀⟩, ?_, ?_⟩
-  · rw [coneAngle_translationSurface_of_interiorAngle_eq (m := 3) (n := 2) two_ne_zero (by decide)
+  · rw [coneAngle_translationSurface_of_interiorAngle_eq (m := 3) (n := 2) (by decide)
       (by rw [hproj]; exact h₀)]
     push_cast
     ring
@@ -134,7 +136,7 @@ theorem exists_coneAngle_lShape :
         refine hne (Subtype.ext ?_)
         exact (hmem _ (MirrorStructure.proj_point _ _ _)).trans (hmem _ hproj).symm
       have hα := (interiorAngle_lShape_eq_or j).resolve_right fun h => hjj (huniq j h)
-      rw [coneAngle_translationSurface_of_interiorAngle_eq (m := 1) (n := 2) two_ne_zero
+      rw [coneAngle_translationSurface_of_interiorAngle_eq (m := 1) (n := 2)
         (by decide) (by
           rw [MirrorStructure.proj_point]
           refine hα.trans ?_

@@ -79,6 +79,11 @@ theorem vertexMultiplicity_eq {v : ℂ} {m n : ℕ} (hn : n ≠ 0) (hmn : m.Copr
   rw [Int.cast_natCast, Int.cast_natCast] at this
   rw [this, Int.natAbs_natCast]
 
+/-- The multiplicity is `0` if the interior angle is not a rational multiple of `π`. -/
+theorem vertexMultiplicity_eq_zero {v : ℂ} (h : ¬ ∃ q : ℚ, T.interiorAngle v = q * π) :
+    T.vertexMultiplicity v = 0 := by
+  rw [vertexMultiplicity, dite_eq_right h]
+
 /-- The interior angle at a vertex, or another point of the frontier, of a rational table is
 `π m / n` in lowest terms, where `m > 0` is the multiplicity of the point. -/
 theorem exists_interiorAngle_eq_vertexMultiplicity [Finite T.reflectionGroup] {v : ℂ}
@@ -128,9 +133,9 @@ noncomputable def translationSurface : TranslationSurface T.KatokZemlyakovSurfac
     induction p using MirrorStructure.Unfolding.induction_on with
     | point g x =>
       have hx := T.vertexSet_subset_frontier (point_mem_vertexPoints.1 hp)
-      obtain ⟨-, n, hn, hmn, hα⟩ := exists_interiorAngle_eq_vertexMultiplicity hx
+      obtain ⟨-, n, -, hmn, hα⟩ := exists_interiorAngle_eq_vertexMultiplicity hx
       rw [MirrorStructure.proj_point]
-      exact exists_isConeChart g hx hn hmn hα
+      exact exists_isConeChart g hx hmn hα
 
 /-- The cone points of the Katok–Zemlyakov surface are the vertex points. -/
 @[simp]
@@ -138,6 +143,7 @@ theorem conePoints_translationSurface : T.translationSurface.conePoints = T.vert
   (rfl)
 
 /-- The multiplicity of a cone point is the multiplicity of the vertex below it. -/
+@[simp]
 theorem multiplicity_translationSurface (p : T.translationSurface.conePoints) :
     T.translationSurface.multiplicity p =
       T.vertexMultiplicity (T.mirrorStructure.proj (p : T.KatokZemlyakovSurface)) :=
@@ -148,30 +154,40 @@ variable {T}
 /-- **The multiplicity of a cone point over a vertex with interior angle `π m / n`**, in lowest
 terms, is `m`. -/
 theorem multiplicity_translationSurface_of_interiorAngle_eq {p : T.translationSurface.conePoints}
-    {m n : ℕ} (hn : n ≠ 0) (hmn : m.Coprime n)
+    {m n : ℕ} (hmn : m.Coprime n)
     (hα : T.interiorAngle (T.mirrorStructure.proj (p : T.KatokZemlyakovSurface)) = π * m / n) :
     T.translationSurface.multiplicity p = m := by
+  have hn : n ≠ 0 := by
+    rintro rfl
+    have hp : (p : T.KatokZemlyakovSurface) ∈ T.vertexPoints := by
+      rw [← conePoints_translationSurface]
+      exact p.property
+    simpa [hα] using (interiorAngle_mem_Ioo
+      (T.vertexSet_subset_frontier (mem_vertexPoints_iff.1 hp))).1
   rw [multiplicity_translationSurface, vertexMultiplicity_eq hn hmn hα]
 
 /-- **The cone angle over a vertex with interior angle `π m / n`**, in lowest terms, is `2π m`. -/
 theorem coneAngle_translationSurface_of_interiorAngle_eq {p : T.translationSurface.conePoints}
-    {m n : ℕ} (hn : n ≠ 0) (hmn : m.Coprime n)
+    {m n : ℕ} (hmn : m.Coprime n)
     (hα : T.interiorAngle (T.mirrorStructure.proj (p : T.KatokZemlyakovSurface)) = π * m / n) :
     T.translationSurface.coneAngle p = 2 * π * m := by
   rw [TranslationSurface.coneAngle_def,
-    multiplicity_translationSurface_of_interiorAngle_eq hn hmn hα]
+    multiplicity_translationSurface_of_interiorAngle_eq hmn hα]
 
 omit [Finite T.reflectionGroup] in
 /-- **The number of cone points over a vertex.** Over a vertex, or another point of the frontier,
 with interior angle `π m / n` in lowest terms, there are `|G| / (2n)` points of the surface. -/
 theorem ncard_setOf_proj_eq_mul {x : T.carrier} (hx : (x : ℂ) ∈ frontier T.carrier) {m n : ℕ}
-    (hn : n ≠ 0) (hmn : m.Coprime n) (hα : T.interiorAngle x = π * m / n) :
+    (hmn : m.Coprime n) (hα : T.interiorAngle x = π * m / n) :
     {p : T.KatokZemlyakovSurface | T.mirrorStructure.proj p = x}.ncard * (2 * n) =
       Nat.card T.reflectionGroup := by
   obtain ⟨u, ρ, h⟩ := exists_isVertexNhd hx
-  rw [← h.natCard_isotropy hn hmn hα, ← T.mirrorStructure.card_fiber_mul_card_isotropy x,
-    ← Nat.card_coe_set_eq]
-  rfl
+  have hfib : {p : T.KatokZemlyakovSurface | T.mirrorStructure.proj p = x} =
+      T.mirrorStructure.proj ⁻¹' {x} := by
+    ext p
+    rw [mem_ofPred_eq, mem_preimage, mem_singleton_iff]
+  rw [hfib, ← h.natCard_isotropy hmn hα, ← T.mirrorStructure.card_fiber_mul_card_isotropy x,
+    Nat.card_coe_set_eq]
 
 /-- A developing function differs from the translation charts of the surface locally by a
 constant. -/
@@ -180,26 +196,11 @@ theorem IsDevelopingOn.exists_eventuallyEq_chartAt_translationSurface
     {q : ↥T.translationSurface.conePointsᶜ} (hq : ↑q ∈ V) :
     ∃ c : ℂ, (fun y : ↥T.translationSurface.conePointsᶜ => f y) =ᶠ[𝓝 q]
       fun y => c + chartAt ℂ q y :=
+  -- By definition, `conePoints` and `translationAtlas` of `translationSurface` are `vertexPoints`
+  -- and `chartedSpaceComplVertexPoints`, so this is the statement for the complement
+  -- of the vertex points. The equality `conePoints_translationSurface` cannot be used to rewrite,
+  -- since the type `↥conePointsᶜ` and its charted space structure depend on `conePoints`.
   hf.exists_eventuallyEq_chartAt hq
-
-omit [Finite T.reflectionGroup] in
-/-- The domain of a regular chart contains no vertex point. -/
-theorem notMem_vertexPoints_of_mem_source {e : OpenPartialHomeomorph T.KatokZemlyakovSurface ℂ}
-    (he : e ∈ T.regularCharts) {p : T.KatokZemlyakovSurface} (hp : p ∈ e.source) :
-    p ∉ T.vertexPoints := by
-  induction p using MirrorStructure.Unfolding.induction_on with
-  | point k x =>
-    rw [point_mem_vertexPoints]
-    intro hx
-    have hi : (x : ℂ) ∉ interior T.carrier := fun hi =>
-      Set.disjoint_left.1 disjoint_interior_frontier hi (T.vertexSet_subset_frontier hx)
-    have hs (s : T.Side) : (x : ℂ) ∉ T.sideInterior s := fun hs =>
-      Set.disjoint_left.1 (T.disjoint_sideInterior_vertexSet s) hs hx
-    obtain ⟨g, rfl⟩ | ⟨g, s, W, hW, rfl⟩ := mem_regularCharts_iff.1 he
-    · exact hi (point_mem_source_interiorChart.1 hp).2
-    · obtain ⟨-, h⟩ | ⟨-, h⟩ := (point_mem_source_sideChart hW).1 hp
-      · exact (hW.mem_interior_or_mem_sideInterior h x.property).elim hi (hs s)
-      · exact (hW.mem_interior_or_mem_sideInterior_of_reflection h x.property).elim hi (hs s)
 
 /-- **The charts on the copies of the interior of the table and at its sides are translation charts
 of the surface.** -/
@@ -211,6 +212,10 @@ theorem exists_mem_maximalAtlas_translationSurface
         e.source ∧
       EqOn (e'.liftOpenEmbedding
           T.translationSurface.isOpen_compl_conePoints.isOpenEmbedding_subtypeVal) e e.source := by
+  -- By definition, `conePoints` and `translationAtlas` of `translationSurface` are `vertexPoints`
+  -- and `chartedSpaceComplVertexPoints`, so the goal is the statement for the complement
+  -- of the vertex points. The equality `conePoints_translationSurface` cannot be used to rewrite,
+  -- since the type `↥conePointsᶜ` and its charted space structure depend on `conePoints`.
   refine ⟨T.restrictChart e, mem_maximalAtlas_of_mem_regularCharts he, ?_, fun p hp => ?_⟩
   · refine ((T.restrictChart e).liftOpenEmbedding_source
       T.isOpen_compl_vertexPoints.isOpenEmbedding_subtypeVal).trans ?_

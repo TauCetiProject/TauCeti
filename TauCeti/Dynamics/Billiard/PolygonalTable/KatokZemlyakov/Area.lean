@@ -98,9 +98,8 @@ theorem area_translationSurface_image_point (g : T.reflectionGroup) (A : Set T.c
     T.translationSurface.area (T.mirrorStructure.point g '' A) = volume (Subtype.val '' A) := by
   set I : Set T.carrier := {x | (x : ℂ) ∈ interior T.carrier}
   -- Both sides do not change if `A` is replaced by its points in the interior of the table.
-  have hfr {x : T.carrier} (hx : x ∉ I) : (x : ℂ) ∈ frontier T.carrier := by
-    rw [T.isClosed_carrier.frontier_eq]
-    exact ⟨x.property, hx⟩
+  have hfr {x : T.carrier} (hx : x ∉ I) : (x : ℂ) ∈ frontier T.carrier :=
+    (mem_frontier_iff_notMem_interior x.property).2 hx
   have h₁ : T.translationSurface.area (T.mirrorStructure.point g '' (A \ I)) = 0 := by
     refine measure_mono_null ?_ T.area_translationSurface_setOf_mem_frontier
     rintro _ ⟨x, hx, rfl⟩
@@ -138,8 +137,8 @@ theorem area_translationSurface_univ :
       by_cases hx : (x : ℂ) ∈ interior T.carrier
       · exact .inl (mem_iUnion.2 ⟨g, point_mem_source_interiorChart.2 ⟨rfl, hx⟩⟩)
       · refine .inr ?_
-        rw [mem_ofPred_eq, MirrorStructure.proj_point, T.isClosed_carrier.frontier_eq]
-        exact ⟨x.property, hx⟩
+        rw [mem_ofPred_eq, MirrorStructure.proj_point]
+        exact (mem_frontier_iff_notMem_interior x.property).2 hx
   have hdisj : Pairwise (Function.onFun Disjoint
       fun g : T.reflectionGroup => (interiorChart g).source) := by
     refine fun g k hgk => Set.disjoint_left.2 fun p hp hp' => hgk ?_

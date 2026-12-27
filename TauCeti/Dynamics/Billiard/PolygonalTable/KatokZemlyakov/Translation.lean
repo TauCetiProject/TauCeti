@@ -56,11 +56,16 @@ def vertexPoints : Set T.KatokZemlyakovSurface :=
 
 variable {T}
 
+/-- A point of the surface is a vertex point exactly when it lies over a vertex of the table. -/
+theorem mem_vertexPoints_iff {p : T.KatokZemlyakovSurface} :
+    p ∈ T.vertexPoints ↔ (T.mirrorStructure.proj p : ℂ) ∈ T.vertexSet :=
+  Iff.rfl
+
 /-- The point `[g, x]` is a vertex point exactly when `x` is a vertex of the table. -/
 @[simp]
 theorem point_mem_vertexPoints {g : T.reflectionGroup} {x : T.carrier} :
     T.mirrorStructure.point g x ∈ T.vertexPoints ↔ (x : ℂ) ∈ T.vertexSet := by
-  rw [vertexPoints, mem_ofPred_eq, MirrorStructure.proj_point]
+  rw [mem_vertexPoints_iff, MirrorStructure.proj_point]
 
 variable (T)
 
@@ -132,13 +137,29 @@ theorem exists_mem_regularCharts {q : T.KatokZemlyakovSurface} (hq : q ∉ T.ver
     rw [point_mem_vertexPoints] at hq
     by_cases hx : (x : ℂ) ∈ interior T.carrier
     · exact ⟨_, interiorChart_mem_regularCharts g, point_mem_source_interiorChart.2 ⟨rfl, hx⟩⟩
-    · have hf : (x : ℂ) ∈ frontier T.carrier := by
-        rw [T.isClosed_carrier.frontier_eq]
-        exact ⟨x.property, hx⟩
-      obtain ⟨s, hs, -⟩ := T.existsUnique_mem_sideInterior hf hq
+    · obtain ⟨s, hs, -⟩ :=
+        T.existsUnique_mem_sideInterior ((mem_frontier_iff_notMem_interior x.property).2 hx) hq
       obtain ⟨r, hr, hW⟩ := exists_isSideNhd_ball hs
       exact ⟨_, sideChart_mem_regularCharts g hW,
         (point_mem_source_sideChart hW).2 (.inl ⟨rfl, Metric.mem_ball_self hr⟩)⟩
+
+/-- The domain of a regular chart contains no vertex point. -/
+theorem notMem_vertexPoints_of_mem_source {e : OpenPartialHomeomorph T.KatokZemlyakovSurface ℂ}
+    (he : e ∈ T.regularCharts) {p : T.KatokZemlyakovSurface} (hp : p ∈ e.source) :
+    p ∉ T.vertexPoints := by
+  induction p using MirrorStructure.Unfolding.induction_on with
+  | point k x =>
+    rw [point_mem_vertexPoints]
+    intro hx
+    have hi : (x : ℂ) ∉ interior T.carrier := fun hi =>
+      Set.disjoint_left.1 disjoint_interior_frontier hi (T.vertexSet_subset_frontier hx)
+    have hs (s : T.Side) : (x : ℂ) ∉ T.sideInterior s := fun hs =>
+      Set.disjoint_left.1 (T.disjoint_sideInterior_vertexSet s) hs hx
+    obtain ⟨g, rfl⟩ | ⟨g, s, W, hW, rfl⟩ := mem_regularCharts_iff.1 he
+    · exact hi (point_mem_source_interiorChart.1 hp).2
+    · obtain ⟨-, h⟩ | ⟨-, h⟩ := (point_mem_source_sideChart hW).1 hp
+      · exact (hW.mem_interior_or_mem_sideInterior h x.property).elim hi (hs s)
+      · exact (hW.mem_interior_or_mem_sideInterior_of_reflection h x.property).elim hi (hs s)
 
 variable (T) in
 /-- The restriction of a chart of the surface to the complement of the vertex points. -/
