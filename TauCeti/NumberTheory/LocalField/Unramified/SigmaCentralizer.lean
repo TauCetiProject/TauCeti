@@ -6,30 +6,40 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.SigmaCentralizer.Decent
+public import TauCeti.Algebra.AlgebraicGroup.SigmaCentralizer.Representable
 public import TauCeti.NumberTheory.LocalField.Unramified.Frobenius
 
 /-!
-# The algebraic `σ`-centralizer of a decent point over `Breve E`
+# The algebraic `σ`-centralizer of a point over `Breve E`
 
 Let `E` be a nonarchimedean local field, `Breve E` the completion of its maximal unramified
-extension, `σ` the Frobenius, `E_r ⊆ Breve E` the unramified extension of `E` of degree `r`, and `ϖ`
-a unit of `E` whose valuation is not `1`, for instance a uniformizer. Let `G = Spec H` be an affine
-group over `E` and let `b ∈ G(Breve E)` be decent of period `r` for `ϖ`. Then `b` is the image of a
-decent point `b₀` of `G(E_r)`, and the functor
+extension and `σ` the Frobenius. Let `G = Spec H` be an affine group over `E` and let
+`b ∈ G(Breve E)`. The functor
 
 `J_b : A ↦ {g ∈ G(A ⊗[E] Breve E) | b σ(g) = g b}`
 
-of `E`-algebras `A` is represented by an affine group over `E`, the `σ`-centralizer of `b₀`. It is
-of finite type if `G` is.
+of `E`-algebras `A` is represented by an affine group over `E`, the algebraic `σ`-centralizer of
+`b`. It is of finite type if `G` is. This holds for every `b`, because the field fixed by `σ` is `E`
+(`TauCeti.CommHopfAlgCat.twistedCentralizer`).
+
+For decent `b` there is a description over a finite extension. Let `E_r ⊆ Breve E` be the unramified
+extension of `E` of degree `r` and `ϖ` a unit of `E` whose valuation is not `1`, for instance a
+uniformizer. If `b` is decent of period `r` for `ϖ`, then `b` is the image of a decent point `b₀` of
+`G(E_r)`, and `J_b` is the `σ`-centralizer of `b₀` for the finite extension `E_r / E`.
 
 ## Main definitions and results
 
+* `TauCeti.MaxUnramifiedCompletion.sigmaCentralizer`: the `σ`-centralizer of a point `b` of
+  `G(Breve E)`, as an affine group over `E`.
+* `TauCeti.MaxUnramifiedCompletion.sigmaCentralizerPointsMulEquiv`: it represents the functor `J_b`.
 * `TauCeti.MaxUnramifiedCompletion.exists_isDecentPoint_mapValue_eq`: decent points of period `r`
   come from points of `G(E_r)` that are decent of period `r`, with a cocharacter over `E_r`.
 * `TauCeti.MaxUnramifiedCompletion.frobeniusCentralizer`: the `σ`-centralizer of a point `b₀` of
   `G(E_r)`, as an affine group over `E`.
 * `TauCeti.MaxUnramifiedCompletion.frobeniusCentralizerPointsMulEquiv`: if the image `b` of `b₀` is
   decent of period `r` for `ϖ`, then this affine group represents the functor `J_b` above.
+* `TauCeti.MaxUnramifiedCompletion.sigmaCentralizerIsoFrobeniusCentralizer`: in this case it is
+  isomorphic to the `σ`-centralizer of `b`.
 
 ## References
 
@@ -78,6 +88,50 @@ theorem exists_isDecentPoint_mapValue_eq {b : WithConv (H →ₐ[E] Breve E)}
     (by ext; simp)
 
 end Descent
+
+section Representability
+
+variable {E H : Type u} [Field E] [ValuativeRel E] [TopologicalSpace E]
+  [IsNonarchimedeanLocalField E] [Ring H] [HopfAlgebra E H] (b : WithConv (H →ₐ[E] Breve E))
+
+/-- **The algebraic `σ`-centralizer of a point of `G(Breve E)`.** For an affine group `G = Spec H`
+over a nonarchimedean local field `E` and any `b ∈ G(Breve E)`, this is the affine group over `E`
+whose points over an `E`-algebra `A` are the `g ∈ G(A ⊗[E] Breve E)` with `g b = b σ(g)`
+(`sigmaCentralizerPointsMulEquiv`). -/
+-- The body is exposed so that the results on `CommHopfAlgCat.twistedCentralizer`, such as the
+-- closed embedding of its base change, apply to this group.
+@[expose] noncomputable def sigmaCentralizer : _root_.CommHopfAlgCat.{u} E :=
+  CommHopfAlgCat.twistedCentralizer (σ := (frobenius E : Breve E →ₐ[E] Breve E))
+    (fun _ ↦ frobenius_eq_self_iff.1) b
+
+/-- The affine group `sigmaCentralizer b` is the general construction
+`TauCeti.CommHopfAlgCat.twistedCentralizer` for the Frobenius of `Breve E` and the point `b`. -/
+theorem sigmaCentralizer_def : sigmaCentralizer b =
+    CommHopfAlgCat.twistedCentralizer (σ := (frobenius E : Breve E →ₐ[E] Breve E))
+      (fun _ ↦ frobenius_eq_self_iff.1) b := (rfl)
+
+/-- The `σ`-centralizer of `b` is of finite type if `G` is. -/
+instance finiteType_sigmaCentralizer [Algebra.FiniteType E H] :
+    Algebra.FiniteType E (sigmaCentralizer b) :=
+  CommHopfAlgCat.finiteType_twistedCentralizer _ b
+
+/-- **The `σ`-centralizer of every point of `G(Breve E)` is representable.** The points of
+`sigmaCentralizer b` over an `E`-algebra `A` are the `g ∈ G(A ⊗[E] Breve E)` with
+`g b = b σ(g)`. -/
+noncomputable def sigmaCentralizerPointsMulEquiv (A : Type u) [CommRing A] [Algebra E A] :
+    WithConv (sigmaCentralizer b →ₐ[E] A) ≃*
+      AlgHom.twistedCentralizerBaseChange (frobenius E : Breve E →ₐ[E] Breve E) A b :=
+  CommHopfAlgCat.twistedCentralizerPointsMulEquiv _ b A
+
+/-- The identification `sigmaCentralizerPointsMulEquiv` is natural in the `E`-algebra `A`. -/
+theorem mapValue_sigmaCentralizerPointsMulEquiv {A B : Type u} [CommRing A] [Algebra E A]
+    [CommRing B] [Algebra E B] (φ : A →ₐ[E] B) (x : WithConv (sigmaCentralizer b →ₐ[E] A)) :
+    AlgHom.mapValue (Algebra.TensorProduct.map φ (.id E (Breve E)))
+        (sigmaCentralizerPointsMulEquiv b A x : WithConv (H →ₐ[E] A ⊗[E] Breve E)) =
+      sigmaCentralizerPointsMulEquiv b B (AlgHom.mapValue φ x) :=
+  CommHopfAlgCat.mapValue_twistedCentralizerPointsMulEquiv _ b φ x
+
+end Representability
 
 variable {E H : Type u} [Field E] [ValuativeRel E] [TopologicalSpace E]
   [IsNonarchimedeanLocalField E] [CommRing H] [HopfAlgebra E H] {r : ℕ} {ϖ : Eˣ}
@@ -161,6 +215,17 @@ theorem mapValue_frobeniusCentralizerPointsMulEquiv {A : Type v} {B : Type w} [C
       frobeniusCentralizerPointsMulEquiv h hϖ B (AlgHom.mapValue φ x) := by
   rw [frobeniusCentralizerPointsMulEquiv, frobeniusCentralizerPointsMulEquiv]
   exact h.mapValue_sigmaCentralizerPointsMulEquiv _ _ _ _ φ x
+
+/-- If `b₀` is a point of `G(E_r)` whose image `b` in `G(Breve E)` is decent of period `r` for a
+unit of `E` whose valuation is not `1`, then the `σ`-centralizer of `b` is isomorphic to the
+`σ`-centralizer of `b₀` for the finite extension `E_r / E`. -/
+noncomputable def sigmaCentralizerIsoFrobeniusCentralizer :
+    sigmaCentralizer (AlgHom.mapValue (unramifiedExtensionEmbedding E r) b₀) ≅
+      frobeniusCentralizer b₀ :=
+  CommHopfAlgCat.twistedCentralizerIsoOfPoints _ _ _
+    (fun A ↦ (frobeniusCentralizerPointsMulEquiv h hϖ A).trans
+      (.subgroupCongr (AlgHom.twistedCentralizerBaseChange_eq_fixedSubgroup _ _).symm))
+    fun φ x ↦ mapValue_frobeniusCentralizerPointsMulEquiv h hϖ φ.hom x
 
 end Points
 
