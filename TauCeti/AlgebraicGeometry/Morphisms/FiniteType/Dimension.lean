@@ -1,0 +1,112 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.AlgebraicGeometry.Noetherian
+public import TauCeti.AlgebraicGeometry.Morphisms.Dominant
+import TauCeti.AlgebraicGeometry.AffineScheme.Height
+import TauCeti.RingTheory.KrullDimension.DimensionInequality
+import TauCeti.Topology.KrullDimension.Basic
+
+/-!
+# Dimension does not grow along generically algebraic morphisms of finite type
+
+Let `f : X ⟶ Y` be a dominant morphism locally of finite type between integral schemes, with `Y`
+locally Noetherian, such that the function field `K(X)` is algebraic over `K(Y)`. Then every point
+`x` of `X` has coheight at most that of `f x`, the Krull dimension of the local ring
+`𝒪_{X,x}` being at most that of `𝒪_{Y,f x}`
+(`AlgebraicGeometry.Scheme.Hom.coheight_le_coheight_apply_of_isAlgebraic`), so `dim X ≤ dim Y`
+(`AlgebraicGeometry.Scheme.Hom.topologicalKrullDim_le_of_isAlgebraic`). On affine charts
+`Spec B ⟶ Spec A` this is the dimension inequality `ht Q ≤ ht (Q ∩ A)` for the algebraic
+extension `A ⊆ B` of finite type (`Ideal.height_le_height_under_of_isAlgebraic`).
+
+Modifications of integral schemes are the main instance; see
+`TauCeti.AlgebraicGeometry.IsModification.topologicalKrullDim_le`.
+
+## Main results
+
+* `AlgebraicGeometry.Scheme.Hom.coheight_le_coheight_apply_of_isAlgebraic`: the coheight of a point
+  is at most the coheight of its image.
+* `AlgebraicGeometry.Scheme.Hom.topologicalKrullDim_le_of_isAlgebraic`: the dimension of the
+  source is at most that of the target.
+
+## References
+
+* [The Stacks Project, Lemma 10.113.1 (02IJ)](https://stacks.math.columbia.edu/tag/02IJ), the
+  dimension inequality.
+* H. Matsumura, *Commutative Ring Theory*, Theorem 15.5.
+-/
+
+public section
+
+open CategoryTheory Order
+
+universe u
+
+namespace AlgebraicGeometry.Scheme.Hom
+
+variable {X Y : Scheme.{u}} (f : X ⟶ Y)
+
+/-- **The dimension inequality for generically algebraic morphisms.** Let `f : X ⟶ Y` be a
+dominant morphism locally of finite type between integral schemes, with `Y` locally Noetherian and
+`K(X)` algebraic over `K(Y)`. Then the coheight of every point of `X`, the Krull dimension of its
+local ring, is at most the coheight of its image. -/
+theorem coheight_le_coheight_apply_of_isAlgebraic [IsIntegral X] [IsIntegral Y]
+    [IsLocallyNoetherian Y] [LocallyOfFiniteType f] [IsDominant f]
+    (hf : letI := f.functionFieldMap.hom.toAlgebra
+      Algebra.IsAlgebraic Y.functionField X.functionField) (x : X) :
+    coheight x ≤ coheight (f x) := by
+  let _ := f.functionFieldMap.hom.toAlgebra
+  obtain ⟨V, hV, hxV, -⟩ := exists_isAffineOpen_mem_and_subset (x := f x) (U := ⊤) trivial
+  obtain ⟨U, hU, hxU, hUV⟩ := exists_isAffineOpen_mem_and_subset (U := f ⁻¹ᵁ V) hxV
+  replace hUV : U ≤ f ⁻¹ᵁ V := hUV
+  have : Nonempty U := ⟨⟨x, hxU⟩⟩
+  have : Nonempty V := ⟨⟨f x, hxV⟩⟩
+  -- The chart `Γ(Y, V) ⟶ Γ(X, U)`: an injective homomorphism of finite type from a Noetherian
+  -- ring to a domain.
+  algebraize [(f.appLE V U hUV).hom]
+  have : IsNoetherianRing Γ(Y, V) := IsLocallyNoetherian.component_noetherian ⟨V, hV⟩
+  have : FaithfulSMul Γ(Y, V) Γ(X, U) :=
+    (faithfulSMul_iff_algebraMap_injective _ _).mpr (f.appLE_injective_of_isDominant V U hUV)
+  have : Algebra.FiniteType Γ(Y, V) Γ(X, U) :=
+    HasRingHomProperty.appLE @LocallyOfFiniteType f inferInstance ⟨V, hV⟩ ⟨U, hU⟩ hUV
+  -- It is algebraic, because the function fields are its fraction fields.
+  let _ : Algebra Γ(Y, V) X.functionField :=
+    ((algebraMap Y.functionField X.functionField).comp
+      (algebraMap Γ(Y, V) Y.functionField)).toAlgebra
+  have : IsScalarTower Γ(Y, V) Y.functionField X.functionField := .of_algebraMap_eq' rfl
+  have : IsScalarTower Γ(Y, V) Γ(X, U) X.functionField := .of_algebraMap_eq' <| by
+    have h := congrArg CommRingCat.Hom.hom (f.appLE_germToFunctionField V U hUV)
+    simp only [CommRingCat.hom_comp] at h
+    exact h.symm
+  have := functionField_isFractionRing_of_isAffineOpen Y V hV
+  have := functionField_isFractionRing_of_isAffineOpen X U hU
+  have : Module.IsTorsionFree Γ(Y, V) X.functionField :=
+    .trans_faithfulSMul Γ(Y, V) Γ(X, U) X.functionField
+  have : Algebra.IsAlgebraic Γ(Y, V) Γ(X, U) :=
+    (IsFractionRing.isAlgebraic_iff' Γ(Y, V) Γ(X, U) X.functionField).mpr
+      ((IsFractionRing.comap_isAlgebraic_iff (K := Y.functionField)).mpr hf)
+  -- The prime of `x` contracts to the prime of `f x`, and heights are coheights on both charts.
+  have hcontract : (hU.primeIdealOf ⟨x, hxU⟩).asIdeal.under Γ(Y, V) =
+      (hV.primeIdealOf ⟨f x, hxV⟩).asIdeal :=
+    congrArg PrimeSpectrum.asIdeal (IsAffineOpen.comap_primeIdealOf_appLE V hV U hU hUV hxU)
+  rw [← hU.height_primeIdealOf ⟨x, hxU⟩, ← hV.height_primeIdealOf ⟨f x, hxV⟩, ← hcontract]
+  exact Ideal.height_le_height_under_of_isAlgebraic _
+
+/-- **Dimension does not grow along generically algebraic morphisms.** Let `f : X ⟶ Y` be a
+dominant morphism locally of finite type between integral schemes, with `Y` locally Noetherian and
+`K(X)` algebraic over `K(Y)`. Then `dim X ≤ dim Y`. -/
+theorem topologicalKrullDim_le_of_isAlgebraic [IsIntegral X] [IsIntegral Y]
+    [IsLocallyNoetherian Y] [LocallyOfFiniteType f] [IsDominant f]
+    (hf : letI := f.functionFieldMap.hom.toAlgebra
+      Algebra.IsAlgebraic Y.functionField X.functionField) :
+    topologicalKrullDim X ≤ topologicalKrullDim Y := by
+  rw [TauCeti.topologicalKrullDim_eq_iSup_coheight]
+  exact iSup_le fun x ↦ (WithBot.coe_le_coe.mpr
+    (f.coheight_le_coheight_apply_of_isAlgebraic hf x)).trans
+      (TauCeti.coheight_le_topologicalKrullDim (f x))
+
+end AlgebraicGeometry.Scheme.Hom

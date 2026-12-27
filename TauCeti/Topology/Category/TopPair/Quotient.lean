@@ -11,6 +11,7 @@ public import Mathlib.Topology.Separation.Regular
 public import TauCeti.Topology.Category.TopCat.ClosedEmbedding
 
 import TauCeti.Topology.Category.TopCat.DisjointOpens
+import TauCeti.Topology.Category.TopCat.Pushout
 import TauCeti.Topology.Category.TopPair
 
 /-!
@@ -171,18 +172,8 @@ lemma continuous_ordinaryPairQuotient_iff (P : TopPair.{u}) {Y : Type v}
 /-- The ambient space and added point together map onto the quotient by a quotient map. -/
 lemma isQuotientMap_ordinaryPairQuotient (P : TopPair.{u}) :
     IsQuotientMap (Sum.elim P.ordinaryPairQuotientπ
-      (fun _ : PUnit.{u + 1} ↦ P.ordinaryPairQuotientBasepoint)) := by
-  refine isQuotientMap_iff_isClosed.2 ⟨?_, ?_⟩
-  · intro z
-    obtain ⟨x, rfl⟩ | rfl := P.exists_ordinaryPairQuotientπ_or_eq_basepoint z
-    · exact ⟨Sum.inl x, rfl⟩
-    · exact ⟨Sum.inr PUnit.unit, rfl⟩
-  · intro s
-    have sq : IsPushout P.map (quotientPointMap P)
-        P.ordinaryPairQuotientπ (quotientPointIncl P) := IsPushout.of_hasPushout _ _
-    refine (TauCeti.TopCat.isClosed_iff_of_isPushout sq s).trans ?_
-    simp only [isClosed_sum_iff]
-    constructor <;> intro h <;> exact ⟨h.1, h.2⟩
+      (fun _ : PUnit.{u + 1} ↦ P.ordinaryPairQuotientBasepoint)) :=
+  TauCeti.TopCat.isQuotientMap_sumElim_of_isPushout P.isPushout_ordinaryPairQuotient
 
 /-- When the subspace is nonempty, the collapse map alone is a quotient map: the added point is
 then the image of any point of the subspace. -/

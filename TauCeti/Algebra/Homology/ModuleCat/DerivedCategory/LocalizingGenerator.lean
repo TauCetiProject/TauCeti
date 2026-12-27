@@ -26,7 +26,7 @@ the affine case of Stacks, Theorem 36.15.3 (Tag 09IS).
 
 public section
 
-open CategoryTheory Limits
+open CategoryTheory Limits DerivedCategory
 
 universe u
 
@@ -37,8 +37,8 @@ variable (R : Type u) [Ring R] [HasDerivedCategory.{u} (ModuleCat.{u} R)]
 /-- The localizing closure of the regular `R`-module in degree zero is the whole unbounded
 derived category, for every chosen model with Hom types in the universe of `R`. -/
 theorem localizingClosure_singleton_ring_eq_top :
-    (ObjectProperty.singleton ((DerivedCategory.singleFunctor (ModuleCat.{u} R) 0).obj
-      (ModuleCat.of R R))).localizingClosure = ⊤ := by
+    (ObjectProperty.singleton
+      ((singleFunctor (ModuleCat R) 0).obj (ModuleCat.of R R))).localizingClosure = ⊤ := by
   refine top_unique ?_
   rw [← ObjectProperty.IsSeparating.localizingClosure_map_singleFunctor_eq_top
     (ModuleCat.isSeparator.{u} R)]
