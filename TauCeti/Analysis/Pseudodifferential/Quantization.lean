@@ -70,10 +70,9 @@ frequency derivative of its Fourier transform.
   `TauCeti.quantizeSchwartzValue_eq_fourierMultiplierCLM` and
   `TauCeti.quantizeSchwartzValue_inner_eq_lineDerivOp`: for complete `V`
   and `W`, the quantization of `1` is the identity, a position-only coefficient acts by
-  multiplication, and `ξ ↦ ⟪ξ, v⟫` quantizes to `-i ∂_v`. For any `V`, a scalar frequency-only
-  coefficient of temperate growth gives Mathlib's Fourier multiplier
-  `SchwartzMap.fourierMultiplierCLM` rescaled by `2π`. In particular the differential symbol of
-  `∂_v` is `i ⟪ξ, v⟫`.
+  multiplication, and `ξ ↦ ⟪ξ, v⟫` quantizes to `-i ∂_v`, so that the differential symbol of
+  `∂_v` is `i ⟪ξ, v⟫`. For any `V`, a scalar frequency-only coefficient of temperate growth gives
+  Mathlib's Fourier multiplier `SchwartzMap.fourierMultiplierCLM` rescaled by `2π`.
 * `TauCeti.quantizeSchwartzValue_arrowCongr`: the quantization is compatible with isomorphisms
   `V ≃L[ℂ] V'` and `W ≃L[ℂ] W'` of the coefficient spaces.
 * `TauCeti.quantizeSchwartzValue_eq_integral_smul_fourierInv`: if the frequency slice of `a` at
