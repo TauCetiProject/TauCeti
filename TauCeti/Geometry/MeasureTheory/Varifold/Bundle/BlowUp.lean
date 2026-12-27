@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Normal.Basic
 public import TauCeti.Geometry.MeasureTheory.Varifold.Bundle.Convergence
 public import TauCeti.Geometry.MeasureTheory.Varifold.Bundle.Pushforward.Euclidean
 import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Gauss.Distance
+import TauCeti.MeasureTheory.Constructions.BorelSpace.Basic
 
 /-!
 # Blow-ups of a varifold on a Riemannian manifold in normal coordinates
@@ -145,9 +146,9 @@ theorem normalBlowUp_restrict [MeasurableSpace M] [BorelSpace M] (h : IsNormalDo
   have hO := h.isOpen_image
   have hφ := contMDiffOn_smul_riemannianLog h r
   have hUA : MeasurableSet (U ∩ riemannianExp I M x ⁻¹' A) := by
-    rw [← Subtype.image_preimage_coe]
-    exact (MeasurableEmbedding.subtypeVal h.isOpen.measurableSet).measurableSet_image.2
-      (h.isLocalDiffeomorphOn.contMDiffOn.continuousOn.domRestrict.measurable hA)
+    rw [inter_comm]
+    exact h.isLocalDiffeomorphOn.contMDiffOn.continuousOn.measurableSet_preimage_inter
+      h.isOpen.measurableSet hA
   have hs : MeasurableSet ((fun w : TangentSpace I x ↦ r • w) ⁻¹'
       (U ∩ riemannianExp I M x ⁻¹' A)) := (measurable_const_smul r) hUA
   have hset : riemannianExp I M x '' U ∩ A = riemannianExp I M x '' U ∩

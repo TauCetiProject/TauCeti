@@ -14,6 +14,7 @@ import TauCeti.Analysis.InnerProductSpace.NormDet.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.Coordinates
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Geometry.MeasureTheory.Varifold.Bundle.Convergence
+import TauCeti.MeasureTheory.Constructions.BorelSpace.Basic
 import TauCeti.Topology.VectorBundle.Coordinates
 import TauCeti.Topology.VectorBundle.Hom
 import TauCeti.Topology.VectorBundle.Trivial
@@ -37,7 +38,9 @@ role.
 ## Main declarations
 
 * `TauCeti.grassmannBundle.euclideanJacobian`: the Jacobian `J_S φ(y)` at a point `(y, S)` of
-  `G_k(M)`, and `TauCeti.grassmannBundle.euclideanImage`, the pair `(φ y, dφ_y S)`.
+  `G_k(M)`, and `TauCeti.grassmannBundle.euclideanImage`, the pair `(φ y, dφ_y S)`. Both are
+  continuous at the planes over `O` (`TauCeti.grassmannBundle.continuousAt_euclideanJacobian`,
+  `TauCeti.grassmannBundle.continuousAt_euclideanImage`).
 * `TauCeti.grassmannBundle.eventually_abs_euclideanJacobian_sub_one_lt`: near a point where `dφ` is
   an isometry the Jacobian is close to `1`, uniformly in the plane.
 * `TauCeti.grassmannBundle.euclideanPushforward`: the push-forward `φ_# (V⌞O)`.
@@ -262,6 +265,23 @@ theorem continuousAt_euclideanJacobian (hO : IsOpen O) (hφ : ContMDiffOn I 𝓘
   exact ((continuous_jacobian (A := restrictDeriv I φ O) (continuous_toTop_comp_val hφ)
     (continuousAt_inCoordinates_restrictDeriv hO hφ)).congr jacobian_restrictDeriv).continuousAt
 
+/-- The image `(φ y, dφ_y S)` of a plane under a map which is `C¹` on the open set `O` depends
+continuously on the plane, at the planes over `O` along which the Jacobian does not vanish. -/
+theorem continuousAt_euclideanImage (hO : IsOpen O) (hφ : ContMDiffOn I 𝓘(ℝ, F) 1 φ O)
+    {p : {p : grassmannBundle E (TangentSpace I : M → Type _) k // euclideanJacobian I φ p ≠ 0}}
+    (hp : proj p.val ∈ O) : ContinuousAt (euclideanImage I φ) p := by
+  obtain ⟨p, hJ⟩ := p
+  obtain ⟨p, rfl⟩ := (range_inclusion O).ge hp
+  have hι := (isOpenEmbedding_inclusion (F := E) (E := (TangentSpace I : M → Type _)) (k := k)
+    O hO).restrictPreimage {q | euclideanJacobian I φ q ≠ 0}
+  refine (hι.continuousAt_iff (x := ⟨p, hJ⟩)).1 ?_
+  have hc := (trivialHomeomorph (⊤ : Opens F) F k).continuous.comp
+    (continuous_imagePlane (A := restrictDeriv I φ O) (continuous_toTop_comp_val hφ)
+      (continuousAt_inCoordinates_restrictDeriv hO hφ))
+  exact ((hc.comp (continuous_subtypeVal.subtype_mk fun q ↦
+    (jacobian_restrictDeriv q.val).trans_ne q.property)).congr fun q ↦
+      trivialHomeomorph_imagePlane_restrictDeriv _).continuousAt
+
 /-- **The Jacobian is uniformly close to `1` near a point with isometric differential**: if `φ` is
 `C¹` at `x` and `dφ_x` is an isometry, then `J_S φ(y) → 1` as `y → x`, uniformly in the `k`-planes
 `S` at `y`. -/
@@ -407,9 +427,8 @@ theorem weight_euclideanPushforward_apply {s : Set F} (hs : MeasurableSet s) :
   borelize M
   have hs' : MeasurableSet (Subtype.val ⁻¹' s : Set (⊤ : Opens F)) := measurable_subtypeVal hs
   have hOs : MeasurableSet (O ∩ φ ⁻¹' s) := by
-    rw [← Subtype.image_preimage_coe]
-    exact (MeasurableEmbedding.subtypeVal hO.measurableSet).measurableSet_image.2
-      (hφ.continuousOn.domRestrict.measurable hs)
+    rw [inter_comm]
+    exact hφ.continuousOn.measurableSet_preimage_inter hO.measurableSet hs
   have hm : MeasurableSet (proj ⁻¹' (O ∩ φ ⁻¹' s) :
       Set (grassmannBundle E (TangentSpace I : M → Type _) k)) := measurable_proj hOs
   rw [Euclidean.weight_apply hs, ← lintegral_indicator_one (measurable_fst hs'),
@@ -545,7 +564,7 @@ theorem tendsto_integral_euclideanPushforward
   have := hO.locallyCompactSpace
   let e := trivialHomeomorph (⊤ : Opens F) F k
   let g : C_c(grassmannBundle F (Trivial (⊤ : Opens F) F) k, ℝ) :=
-    ⟨⟨f ∘ e, f.continuous.comp e.continuous⟩, f.hasCompactSupport.comp_homeomorph e⟩
+    f.comp e.toCocompactMap
   have hg : tsupport g = e ⁻¹' tsupport f := tsupport_comp_eq_preimage f e
   simp only [euclideanPushforward]
   simp_rw [(trivialHomeomorph (⊤ : Opens F) F k).measurableEmbedding.integral_map]
