@@ -13,9 +13,9 @@ import TauCeti.Analysis.Meromorphic.Divisor
 import TauCeti.NumberTheory.DirichletCharacter.Quadratic
 import TauCeti.NumberTheory.DirichletCharacter.Quadratic.FundamentalDiscriminant
 import TauCeti.NumberTheory.Multiquadratic.FundamentalDiscriminant.OfSquarefree
+import TauCeti.NumberTheory.Multiquadratic.Quadratic.Discriminant
 import TauCeti.NumberTheory.NumberField.Quadratic.Model
 import TauCeti.NumberTheory.LFunctions.DedekindZeta.Completed
-import TauCeti.NumberTheory.LSeries.RiemannZeta.Meromorphic
 import TauCeti.NumberTheory.LSeries.RiemannZeta.RiemannHypothesis
 
 /-!
@@ -40,20 +40,6 @@ open LFunctions Multiquadratic
 
 variable {K : Type*} [Field K] [NumberField K] (hK : finrank ℚ K = 2)
 
-/-- The orders of the Riemann zeta function and of the quadratic factor add
-at every point, including the pole and any shared zero. -/
-theorem LFunctions.meromorphicOrderAt_dedekindZetaC_of_finrank_eq_two (s : ℂ) :
-    meromorphicOrderAt (dedekindZetaC K) s = meromorphicOrderAt riemannZeta s +
-      meromorphicOrderAt (DirichletCharacter.LFunction
-        (fundamentalDiscriminantCharCast ℂ (discr K)
-          (@isFundamentalDiscr_discr K _ _ ⟨hK⟩))) s := by
-  rw [meromorphicOrderAt_congr (dedekindZetaC_eventuallyEq_riemannZeta_mul_LFunction hK s),
-    ← fundamentalDiscriminantCharCast_int, fundamentalDiscriminantCharCast_ringHomComp]
-  exact meromorphicOrderAt_mul (meromorphic_riemannZeta s)
-    ((DirichletCharacter.differentiable_LFunction (by
-      rw [Ne, fundamentalDiscriminantCharCast_eq_one_iff]
-      exact discr_ne_one (by omega))).analyticAt s).meromorphicAt
-
 /-- ERH for a quadratic field is exactly RH together with GRH for its
 quadratic discriminant character. The two factors may have common zeros. -/
 theorem dedekindERH_iff_of_finrank_eq_two :
@@ -77,7 +63,8 @@ theorem dedekindERH_iff_of_finrank_eq_two :
   · rintro ⟨hζ, hχ⟩ s hs h
     exact ((hz s hs).mp h).elim (fun h0 ↦ hζ s h0 hs) fun h0 ↦ hχ s h0 hs
 
-/-- Realize the character using the squarefree radicand of its discriminant. -/
+/-- ERH for all quadratic fields implies GRH for every primitive quadratic Dirichlet
+character. -/
 private theorem dirichletGRH_of_forall_quadratic_of_isPrimitive
     (h : ∀ (F : Type) [Field F] [NumberField F], finrank ℚ F = 2 → DedekindERH F)
     {N : ℕ} [NeZero N] {χ : DirichletCharacter ℂ N}
@@ -87,7 +74,7 @@ private theorem dirichletGRH_of_forall_quadratic_of_isPrimitive
   by_cases h1 : D = 1
   · have hχ := hp.eq_one_iff.mpr (by simp [h1])
     rw [hχ, dirichletGRH_one_iff]
-    have : Fact (¬ IsSquare (-1 : ℤ)) := ⟨fun ⟨x, hx⟩ ↦ by nlinarith [sq_nonneg x]⟩
+    have : Fact (¬ IsSquare (-1 : ℤ)) := ⟨not_isSquare_of_neg neg_one_lt_zero⟩
     let F := QuadraticAlgebra ℚ ((-1 : ℤ) : ℚ) 0
     have hF : finrank ℚ F = 2 := QuadraticAlgebra.finrank_eq_two _ _
     exact ((dedekindERH_iff_of_finrank_eq_two hF).mp (h F hF)).1
@@ -95,16 +82,12 @@ private theorem dirichletGRH_of_forall_quadratic_of_isPrimitive
   obtain ⟨d, hd, heq⟩ := hD.existsUnique_squarefree_fundamentalDiscriminant_eq.exists
   have : Fact (¬ IsSquare d) := ⟨fun hsq ↦ h1 (by
     rw [← heq, hd.isSquare_int_iff_eq_one.mp hsq]
-    exact fundamentalDiscriminant_of_mod_four_eq_one (by decide))⟩
+    exact fundamentalDiscriminant_one)⟩
   let F := QuadraticAlgebra ℚ (d : ℚ) 0
   have hF : finrank ℚ F = 2 := QuadraticAlgebra.finrank_eq_two _ _
-  have hdisc : discr F = D := by
-    rw [← heq]
-    by_cases hd4 : d % 4 = 1
-    · rw [fundamentalDiscriminant_of_mod_four_eq_one hd4]
-      exact QuadraticAlgebra.discr_eq_of_mod_four_eq_one hd hd4
-    · rw [fundamentalDiscriminant_of_mod_four_ne_one hd4]
-      exact QuadraticAlgebra.discr_eq_four_mul_of_mod_four_ne_one hd hd4
+  have hdisc : discr F = D :=
+    (discr_eq_fundamentalDiscriminant QuadraticAlgebra.minpoly_integralSqrt_omega
+      QuadraticAlgebra.adjoin_integralSqrt_omega hd).trans heq
   clear heq
   subst D
   have heqχ : χ = fundamentalDiscriminantCharCast ℂ (discr F) hD := by
