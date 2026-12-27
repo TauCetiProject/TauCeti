@@ -14,10 +14,10 @@ import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.LocalConvergence.Basic
 # Local functions of the Ising configurations
 
 A function of the Ising configurations is *local* when it depends on the spins at finitely many
-sites. Local functions are closed under negation, finite sums, subtraction and the spin flip, are
-integrable against every finite measure, and their integrals converge along measures that converge
-on cylinder events to a finite measure. These observables are used to compare the plus and minus
-states.
+sites. Local functions are closed under negation, constant multiples, finite sums, subtraction and
+the spin flip, are integrable against every finite measure, and their integrals converge along
+measures that converge on cylinder events to a finite measure. These observables are used to compare
+the plus and minus states.
 
 ## Main definitions
 
@@ -80,6 +80,11 @@ theorem IsLocal.sum {ι : Type*} {s : Finset ι} {f : ι → IsingConfig d → �
     (hf : ∀ i ∈ s, IsLocal (f i)) : IsLocal (∑ i ∈ s, f i) :=
   Finset.sum_induction _ IsLocal (fun _ _ ↦ IsLocal.add) (isLocal_const 0) hf
 
+/-- A constant multiple of a local function is local. -/
+theorem IsLocal.const_smul (c : ℝ) (hf : IsLocal f) : IsLocal (c • f) := by
+  obtain ⟨Λ, hΛ⟩ := hf
+  exact ⟨Λ, fun ω ω' hω ↦ congrArg (c • ·) (hΛ ω ω' hω)⟩
+
 /-- A local function of the flipped spins is local. -/
 theorem IsLocal.comp_spinFlip (hf : IsLocal f) : IsLocal (f ∘ spinFlip) := by
   obtain ⟨Λ, hΛ⟩ := hf
@@ -112,9 +117,8 @@ theorem IsLocal.exists_eq_sub_antitone (hf : IsLocal f) :
   have hk : Antitone k := fun _ _ h ↦
     mul_le_mul_of_nonneg_left (Finset.sum_le_sum fun i _ ↦ antitone_indicator_plusOn {i} h) hC0
   have hkloc : IsLocal k := by
-    obtain ⟨Δ, hΔ⟩ := IsLocal.sum (s := Λ) fun i _ ↦ isLocal_indicator_plusOn (d := d) {i}
-    refine ⟨Δ, fun ω ω' h ↦ congrArg (2 * C * ·) ?_⟩
-    simpa only [Finset.sum_apply] using hΔ ω ω' h
+    simpa only [k, n, Pi.smul_def, Finset.sum_apply, smul_eq_mul] using
+      (IsLocal.sum (s := Λ) fun i _ ↦ isLocal_indicator_plusOn (d := d) {i}).const_smul (2 * C)
   refine ⟨f + k, k, fun ω ω' h ↦ ?_, hloc.add hkloc, hk, hkloc, (add_sub_cancel_right f k).symm⟩
   by_cases heq : ∀ i ∈ Λ, ω.val i = ω'.val i
   · exact add_le_add (hΛ ω ω' heq).ge (hk h)
