@@ -29,6 +29,11 @@ the finitely many exceptional members of a family for which a uniform tail bound
 * `TauCeti.isTightMeasureSet_of_forall_exists_isCompact_closure`: a set of measures is tight if
   countably many events of arbitrarily small mass can be removed so that what remains is relatively
   compact.
+* `TauCeti.isTightMeasureSet_of_forall_exists_finset_compl_closedBall_le`: in a complete
+  pseudometric space, a set of measures is tight if for every `r > 0` and `ε > 0` finitely many
+  closed `r`-balls leave mass at most `ε` uniformly.
+* `TauCeti.isTightMeasureSet_of_finite_of_isTightMeasureSet_singleton`: a finite set of
+  individually tight measures is tight in any topological space.
 * `TauCeti.isTightMeasureSet_of_finite`: a finite set of finite measures is tight.
 * `TauCeti.isTightMeasureSet_range_of_finite`: a family of finite measures indexed by a finite type
   has tight range.
@@ -89,16 +94,51 @@ theorem isTightMeasureSet_of_forall_exists_isCompact_closure {ι β : Type*} [Co
     _ ≤ ∑' i, ε i := tsum_le_tsum (hBS P hP)
     _ ≤ η := hsum.le
 
-/-- **A finite set of finite measures is tight.** Singletons are tight and tightness is closed
-under unions; the empty case routes through an arbitrary singleton, as Mathlib has no dedicated
-empty-set tightness lemma. -/
-theorem isTightMeasureSet_of_finite {S : Set (Measure α)} (hS : S.Finite)
-    (hfin : ∀ ν ∈ S, IsFiniteMeasure ν) : IsTightMeasureSet S := by
+/-- **Tightness from uniform finite closed-ball covers.** In a complete pseudometric space, a set
+`S` of measures is tight if for every radius `r > 0` and tolerance `ε > 0` there is a finite set
+`F` whose closed `r`-balls leave mass at most `ε` under every measure in `S`. -/
+theorem isTightMeasureSet_of_forall_exists_finset_compl_closedBall_le {β : Type*}
+    [MeasurableSpace β] [PseudoMetricSpace β] [CompleteSpace β] {S : Set (Measure β)}
+    (h : ∀ r > 0, ∀ ε : ℝ≥0∞, 0 < ε →
+      ∃ F : Finset β, ∀ μ ∈ S, μ (⋃ x ∈ F, Metric.closedBall x r)ᶜ ≤ ε) :
+    IsTightMeasureSet S := by
+  refine isTightMeasureSet_of_forall_exists_isCompact_closure (ι := ℕ) fun ε hε ↦ ?_
+  choose F hF using fun m : ℕ ↦ h ((m : ℝ) + 1)⁻¹ (by positivity) (ε m) (hε m)
+  refine ⟨fun m ↦ (⋃ x ∈ F m, Metric.closedBall x ((m : ℝ) + 1)⁻¹)ᶜ, fun μ hμ m ↦ hF m μ hμ, ?_⟩
+  have hclosed : IsClosed (⋂ m : ℕ, ⋃ x ∈ F m, Metric.closedBall x ((m : ℝ) + 1)⁻¹) :=
+    isClosed_iInter fun m ↦
+      (F m).finite_toSet.isClosed_biUnion fun _ _ ↦ Metric.isClosed_closedBall
+  have hcomp : IsCompact (⋂ m : ℕ, ⋃ x ∈ F m, Metric.closedBall x ((m : ℝ) + 1)⁻¹) := by
+    refine isCompact_iff_totallyBounded_isComplete.2 ⟨Metric.totallyBounded_iff.2 fun r hr ↦ ?_,
+      hclosed.isComplete⟩
+    obtain ⟨m, hm⟩ := exists_nat_one_div_lt hr
+    rw [one_div] at hm
+    exact ⟨(F m : Set β), (F m).finite_toSet,
+      (iInter_subset _ m).trans (iUnion₂_mono fun _ _ ↦ Metric.closedBall_subset_ball hm)⟩
+  have heqset : (⋃ m : ℕ, (⋃ x ∈ F m, Metric.closedBall x ((m : ℝ) + 1)⁻¹)ᶜ)ᶜ =
+      ⋂ m : ℕ, ⋃ x ∈ F m, Metric.closedBall x ((m : ℝ) + 1)⁻¹ := by
+    simp [compl_iUnion]
+  rw [heqset, hclosed.closure_eq]
+  exact hcomp
+
+omit [TopologicalSpace.IsCompletelyPseudoMetrizableSpace α] [SecondCountableTopology α]
+  [BorelSpace α] in
+/-- **A finite set of individually tight measures is tight** in any topological space. -/
+theorem isTightMeasureSet_of_finite_of_isTightMeasureSet_singleton {S : Set (Measure α)}
+    (hS : S.Finite) (htight : ∀ ν ∈ S, IsTightMeasureSet {ν}) : IsTightMeasureSet S := by
   induction S, hS using Set.Finite.induction_on with
-  | empty => exact (isTightMeasureSet_singleton (μ := (0 : Measure α))).subset (empty_subset _)
+  | empty =>
+      exact isTightMeasureSet_iff_exists_isCompact_measure_compl_le.2 fun _ _ ↦
+        ⟨∅, isCompact_empty, fun _ h ↦ h.elim⟩
   | @insert ν S _ _ ih =>
-      have := hfin ν (mem_insert _ _)
-      exact isTightMeasureSet_singleton.union (ih fun ρ hρ ↦ hfin ρ (mem_insert_of_mem _ hρ))
+      exact (htight ν (mem_insert _ _)).union (ih fun ρ hρ ↦ htight ρ (mem_insert_of_mem _ hρ))
+
+/-- **A finite set of finite measures is tight.** -/
+theorem isTightMeasureSet_of_finite {S : Set (Measure α)} (hS : S.Finite)
+    (hfin : ∀ ν ∈ S, IsFiniteMeasure ν) : IsTightMeasureSet S :=
+  isTightMeasureSet_of_finite_of_isTightMeasureSet_singleton hS fun ν hν ↦
+    have := hfin ν hν
+    isTightMeasureSet_singleton
 
 /-- **A family of finite measures indexed by a finite type has tight range.** -/
 theorem isTightMeasureSet_range_of_finite {ι : Type*} [Finite ι] (μ : ι → Measure α)

@@ -45,7 +45,9 @@ subspace of `ℓ^∞(T)` (`TauCeti.BoundedFn.isClosed_uniformContinuousSet`,
 `TauCeti.BoundedFn.zero_mem_uniformContinuousSet`, `TauCeti.BoundedFn.add_mem_uniformContinuousSet`,
 `TauCeti.BoundedFn.smul_mem_uniformContinuousSet`), coincides with uniform continuity when
 `ρ = dist` (`TauCeti.BoundedFn.mem_uniformContinuousSet_dist_iff`), and is separable whenever
-`(T, ρ)` is totally bounded (`TauCeti.BoundedFn.isSeparable_uniformContinuousSet`). On any
+`(T, ρ)` is totally bounded (`TauCeti.BoundedFn.isSeparable_uniformContinuousSet`). For any finite
+type `ι` and map `π : T → ι`, `TauCeti.BoundedFn.precompCLM π` is the continuous linear
+precomposition map `(ι → ℝ) →L[ℝ] ℓ^∞(T)`. On any
 totally bounded subset `K ⊆ ℓ^∞(T)`, finitely many coordinates approximate every coordinate
 simultaneously (`TauCeti.BoundedFn.exists_finset_forall_abs_sub_lt_of_totallyBounded`).
 
@@ -517,23 +519,43 @@ theorem isClosed_uniformContinuousSet (ρ : T → T → ℝ) : IsClosed (uniform
   refine ⟨δ, hδ, fun s t hρ ↦ ?_⟩
   linarith [lp.infty_abs_apply_sub_apply_le z w s t, hst s t hρ]
 
+/-- Precomposition by `π : T → ι` as a continuous linear map `(ι → ℝ) →L[ℝ] ℓ^∞(T)` for a finite
+index type `ι`. -/
+noncomputable def precompCLM {ι : Type*} [Fintype ι] (π : T → ι) :
+    (ι → ℝ) →L[ℝ] BoundedFn T :=
+  LinearMap.mkContinuous
+    { toFun := fun v ↦ ⟨fun t ↦ v (π t), memℓp_infty ⟨‖v‖, by
+        rintro _ ⟨t, rfl⟩
+        exact norm_le_pi_norm v (π t)⟩⟩
+      map_add' := fun _ _ ↦ by ext t; simp
+      map_smul' := fun _ _ ↦ by ext t; simp }
+    1 fun v ↦ by
+      rw [one_mul]
+      refine lp.norm_le_of_forall_le (norm_nonneg v) fun t ↦ ?_
+      exact norm_le_pi_norm v (π t)
+
+/-- Evaluation of `TauCeti.BoundedFn.precompCLM`. -/
+@[simp]
+theorem precompCLM_apply {ι : Type*} [Fintype ι] (π : T → ι) (v : ι → ℝ) (t : T) :
+    precompCLM π v t = v (π t) := by
+  simp [precompCLM]
+
+/-- `TauCeti.BoundedFn.precompCLM` is non-expansive. -/
+theorem norm_precompCLM_apply_le {ι : Type*} [Fintype ι] (π : T → ι) (v : ι → ℝ) :
+    ‖precompCLM π v‖ ≤ ‖v‖ :=
+  lp.norm_le_of_forall_le (norm_nonneg v) fun t ↦ by
+    simpa [precompCLM_apply] using norm_le_pi_norm v (π t)
+
 /-- When `(T, ρ)` is totally bounded, `UC(T, ρ)` is separable in `ℓ^∞(T)`. -/
 theorem isSeparable_uniformContinuousSet {ρ : T → T → ℝ}
     (htb : ∀ δ > 0, ∃ S : Finset T, ∀ t, ∃ s ∈ S, ρ s t < δ) :
     IsSeparable (uniformContinuousSet ρ) := by
   choose S hS using fun k : ℕ ↦ htb ((k : ℝ) + 1)⁻¹ (by positivity)
   choose π hπS hπρ using fun k t ↦ hS k t
-  let f (k : ℕ) (v : S k → ℝ) : BoundedFn T :=
-    ⟨fun t ↦ v ⟨π k t, hπS k t⟩, memℓp_infty ⟨‖v‖, by
-      rintro _ ⟨t, rfl⟩
-      exact norm_le_pi_norm v _⟩⟩
-  have hf_cont (k : ℕ) : Continuous (f k) :=
-    (LipschitzWith.of_dist_le_mul (K := 1) fun v w ↦ by
-      rw [NNReal.coe_one, one_mul, dist_eq_norm, dist_eq_norm]
-      refine lp.norm_le_of_forall_le (norm_nonneg _) fun t ↦ ?_
-      simpa [f] using norm_le_pi_norm (v - w) ⟨π k t, hπS k t⟩).continuous
+  let f (k : ℕ) : (S k → ℝ) →L[ℝ] BoundedFn T :=
+    precompCLM fun t ↦ (⟨π k t, hπS k t⟩ : S k)
   have hsep_union : IsSeparable (⋃ k : ℕ, range (f k)) :=
-    isSeparable_iUnion.2 fun k ↦ isSeparable_range (hf_cont k)
+    isSeparable_iUnion.2 fun k ↦ isSeparable_range (f k).continuous
   refine hsep_union.closure.mono fun z hz ↦ Metric.mem_closure_iff.2 fun ε hε ↦ ?_
   obtain ⟨δ, hδ, hst⟩ := hz (ε / 2) (half_pos hε)
   obtain ⟨k, hk⟩ := exists_nat_one_div_lt hδ
@@ -542,6 +564,7 @@ theorem isSeparable_uniformContinuousSet {ρ : T → T → ℝ}
   rw [dist_eq_norm]
   refine (lp.norm_le_of_forall_le (half_pos hε).le fun t ↦ ?_).trans_lt (half_lt_self hε)
   rw [FunLike.coe_sub, Pi.sub_apply, Real.norm_eq_abs, abs_sub_comm]
+  simp only [f, precompCLM_apply]
   exact (hst (π k t) t ((hπρ k t).trans hk)).le
 
 /-- A finite set of bounded functions on `T` induces a totally bounded set of evaluation vectors,
