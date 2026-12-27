@@ -15,9 +15,9 @@ public import TauCeti.Algebra.Coalgebra.Comodule.Finite.ScalarExtension.BaseChan
 Let `H` be a bialgebra over a commutative semiring `R`, and let `A` be a commutative `R`-algebra.
 This file compares the finite comodules over `A ⊗[R] H` with the scalar extensions `A ⊗[R] V` of
 finite comodules `V` over `H`. If `H` is projective over `R`, each finite comodule over `A ⊗[R] H`
-is a quotient of such a scalar extension. If `H` is also a commutative Hopf algebra with a
-normalized left invariant integral, each finite comodule over `A ⊗[R] H` that is projective over `A`
-is a retract of such a scalar extension, by Maschke's theorem over `A ⊗[R] H`
+is a quotient of such a scalar extension. If `H` is also a Hopf algebra with a normalized
+left invariant integral, each finite comodule over `A ⊗[R] H` that is projective over `A` is a
+retract of such a scalar extension, by Maschke's theorem over `A ⊗[R] H`
 (`TauCeti.Comodule.Hom.exists_rightInverse_of_surjective`).
 
 Instead of projectivity of `H`, it is enough that `H` is flat over `R` and that each element of the
@@ -84,7 +84,7 @@ theorem exists_surjective_baseChange [Semiring H] [Bialgebra R H] [Module.Projec
 
 section Integral
 
-variable [CommSemiring H] [HopfAlgebra R H] {φ : H →ₗ[R] R}
+variable [Semiring H] [HopfAlgebra R H] {φ : H →ₗ[R] R}
 
 /-- **Finite projective comodules are retracts of scalar extensions.** Let `H` be flat over `R` with
 a left invariant integral `φ` such that `φ 1 = 1`. Let `M` be a comodule over `A ⊗[R] H` that is

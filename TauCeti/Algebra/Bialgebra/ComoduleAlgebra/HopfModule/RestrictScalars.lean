@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.HopfModule.Maschke
+public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.HopfModule.Free.Basic
+public import TauCeti.Algebra.Coalgebra.Comodule.Cofree.Integral
 public import TauCeti.Algebra.Coalgebra.Comodule.RestrictScalars
 
 /-!
@@ -17,14 +18,18 @@ Let `H` be a bialgebra over `R` and let `A` be a commutative `R`-algebra. A como
 module for the trivial coaction on `A`. Geometrically, a representation over `A` of the group
 `G = Spec H` is a `G`-equivariant module on `Spec A`, on which `G` acts trivially.
 
-The results on relative Hopf modules then apply to representations over `A`. This file records two
-of them. If `H` is projective over `R` and `M` is finitely generated over `A`, then `M` is a
-quotient of the scalar extension of a representation over `R` that is finitely generated. For this
-it is enough that `H` is flat over `R` and that each element of `M` lies in a subcomodule that is
-finitely generated over `R`. If `H` has a normalized left invariant integral, every morphism of
+The results on relative Hopf modules then apply to representations over `A`. If `H` is projective
+over `R` and `M` is finitely generated over `A`, then `M` is a quotient of the scalar extension of a
+representation over `R` that is finitely generated. For this it is enough that `H` is flat over `R`
+and that each element of `M` lies in a subcomodule that is finitely generated over `R`.
+
+If `H` is a Hopf algebra with a normalized left invariant integral, every morphism of
 `A ⊗[R] H`-comodules with an `A`-linear right inverse splits. In particular, every surjection onto a
 comodule that is projective over `A` splits. The integral is one over `R`, and no condition on `A`
-is needed.
+is needed. The right inverse is averaged over `H`. The average is `A`-linear because `A` acts by
+endomorphisms of the restricted comodule. So `H` need not be commutative, in contrast to
+`TauCeti.IsRelativeHopfModule.exists_equivariant_rightInverse`, where the coaction on `A` can be
+nontrivial.
 
 ## Main results
 
@@ -137,14 +142,14 @@ end Bialgebra
 
 section Maschke
 
-variable {R A H M N : Type*} [CommSemiring R] [CommSemiring A] [Algebra R A] [CommSemiring H]
+variable {R A H M N : Type*} [CommSemiring R] [CommSemiring A] [Algebra R A] [Semiring H]
   [HopfAlgebra R H] [AddCommMonoid M] [Module A M] [Comodule A (A ⊗[R] H) M]
   [AddCommMonoid N] [Module A N] [Comodule A (A ⊗[R] H) N] {φ : H →ₗ[R] R}
 
-/-- **Maschke's theorem over a scalar extension.** Let `H` be a commutative Hopf algebra over `R`
-with a left invariant integral `φ` such that `φ 1 = 1`, and let `A` be a commutative `R`-algebra. A
-morphism of `A ⊗[R] H`-comodules which has an `A`-linear right inverse has a right inverse which is
-a morphism of comodules. -/
+/-- **Maschke's theorem over a scalar extension.** Let `H` be a Hopf algebra over `R` with a left
+invariant integral `φ` such that `φ 1 = 1`, and let `A` be a commutative `R`-algebra. A morphism of
+`A ⊗[R] H`-comodules which has an `A`-linear right inverse has a right inverse which is a morphism
+of comodules. -/
 theorem Hom.exists_rightInverse (hφ : φ.IsLeftInvariantIntegral) (h1 : φ 1 = 1)
     (g : Hom A (A ⊗[R] H) M N) {s : N →ₗ[A] M} (hs : g.toLinearMap ∘ₗ s = .id) :
     ∃ t : Hom A (A ⊗[R] H) N M, g.comp t = Hom.id A (A ⊗[R] H) N := by
@@ -154,23 +159,42 @@ theorem Hom.exists_rightInverse (hφ : φ.IsLeftInvariantIntegral) (h1 : φ 1 = 
   have : IsScalarTower R A N := .of_compHom R A N
   let := Comodule.restrictScalars (R := R) (A := A) (C := H) (M := M)
   let := Comodule.restrictScalars (R := R) (A := A) (C := H) (M := N)
-  let := ComoduleAlgebra.trivial (R := R) (H := H) (A := A)
-  have hA := ComoduleAlgebra.trivial_coact_apply (R := R) (H := H) (A := A)
-  have := isRelativeHopfModule_restrictScalars_of_coact_eq (M := M) hA
-  have := isRelativeHopfModule_restrictScalars_of_coact_eq (M := N) hA
-  have hg' (m : M) : coact (R := R) (C := H) (g.toLinearMap m) =
+  have hg (m : M) : coact (R := R) (C := H) (g.toLinearMap m) =
       (g.toLinearMap.restrictScalars R).rTensor H (coact m) := by
     simpa only [Hom.restrictScalars_toLinearMap, Hom.restrictScalars_apply, LinearMap.rTensor_def,
       Hom.coe_toLinearMap] using ((g.restrictScalars (R := R)).map_coact_apply m).symm
-  obtain ⟨t, ht, ht'⟩ :=
-    IsRelativeHopfModule.exists_equivariant_rightInverse hφ h1 hg' hs
-  simp only [Comodule.restrictScalars_coact] at ht'
-  refine ⟨.ofRestrictScalars t ht', Hom.toLinearMap_injective ?_⟩
-  rw [Hom.comp_toLinearMap, Hom.ofRestrictScalars_toLinearMap, ht, Hom.id_toLinearMap]
+  -- The average of `s` is linear over `A`, because `a • ·` respects the coaction of `M`.
+  let t : N →ₗ[A] M :=
+    { toFun n := integralRetraction M φ ((s.restrictScalars R).rTensor H (coact n))
+      map_add' x y := by simp only [map_add]
+      map_smul' a n := by
+        have h := integralRetraction_rTensor (φ := φ) (g := Algebra.lsmul R R M a)
+          (fun m ↦ by
+            rw [Algebra.lsmul_apply, Comodule.restrictScalars_coact, restrictScalarsCoact_smul,
+              TensorProduct.AlgebraTensorModule.smul_eq_lsmul_rTensor])
+          ((s.restrictScalars R).rTensor H (coact n))
+        rw [Algebra.lsmul_apply, ← TensorProduct.AlgebraTensorModule.smul_eq_lsmul_rTensor] at h
+        rw [RingHom.id_apply, ← h, Comodule.restrictScalars_coact, restrictScalarsCoact_smul,
+          ← TensorProduct.AlgebraTensorModule.coe_rTensor, map_smul] }
+  -- This unfolds the definition of `t`.
+  have ht : t.restrictScalars R = integralRetraction M φ ∘ₗ (s.restrictScalars R).rTensor H ∘ₗ
+      coact (R := R) (C := H) (M := N) := rfl
+  refine ⟨.ofRestrictScalars t fun n ↦ ?_, Hom.ext fun n ↦ ?_⟩
+  · rw [ht, ← Comodule.restrictScalars_coact, ← Comodule.restrictScalars_coact,
+      ← coact_integralRetraction_rTensor_coact hφ]
+    exact congrArg (coact (R := R) (C := H)) (LinearMap.congr_fun ht n)
+  · have hgs : g.toLinearMap.restrictScalars R ∘ₗ s.restrictScalars R = .id := by
+      rw [← LinearMap.restrictScalars_comp, hs, LinearMap.restrictScalars_id]
+    have h := integralRetraction_rTensor (φ := φ) (g := g.toLinearMap.restrictScalars R) hg
+      ((s.restrictScalars R).rTensor H (coact n))
+    rw [← LinearMap.rTensor_comp_apply, hgs, LinearMap.rTensor_id_apply,
+      integralRetraction_coact, h1, one_smul] at h
+    rw [Hom.comp_apply, Hom.ofRestrictScalars_apply, Hom.id_apply]
+    exact (congrArg g (LinearMap.congr_fun ht n)).trans h.symm
 
-/-- Let `H` be a commutative Hopf algebra over `R` with a left invariant integral `φ` such that
-`φ 1 = 1`, and let `A` be a commutative `R`-algebra. A surjection of `A ⊗[R] H`-comodules onto a
-comodule that is projective over `A` has a right inverse which is a morphism of comodules. -/
+/-- Let `H` be a Hopf algebra over `R` with a left invariant integral `φ` such that `φ 1 = 1`, and
+let `A` be a commutative `R`-algebra. A surjection of `A ⊗[R] H`-comodules onto a comodule that is
+projective over `A` has a right inverse which is a morphism of comodules. -/
 theorem Hom.exists_rightInverse_of_surjective [Module.Projective A N]
     (hφ : φ.IsLeftInvariantIntegral) (h1 : φ 1 = 1) (g : Hom A (A ⊗[R] H) M N)
     (hg : Function.Surjective g) :
