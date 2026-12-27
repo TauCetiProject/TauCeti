@@ -59,6 +59,8 @@ torsion summand. For `Z = Spec k` mapping to the origin, `g⁻¹(U)` is empty, a
   reduced schemes.
 * `AlgebraicGeometry.Scheme.Modules.existsUnique_comp_nashModificationToBase_eq_of_dense`: the
   universal property for reduced schemes.
+* `AlgebraicGeometry.Scheme.Modules.isIso_nashModificationLift_of_existsUnique`: the universal
+  property characterizes the Nash modification with its universal quotient.
 
 ## References
 
@@ -380,6 +382,49 @@ theorem existsUnique_comp_nashModificationToBase_eq_of_dense {Z : Scheme.{u}} [I
   have := Opens.isDominant_ι hD
   have := IsSchemeTheoreticallyDominant.of_isDominant (g ⁻¹ᵁ U).ι
   exact existsUnique_comp_nashModificationToBase_eq F r U hF hr g q hq
+
+/-- **The universal property characterizes the Nash modification.** Let `X₁` be a reduced scheme and
+`p : X₁ ⟶ X` a morphism for which `p⁻¹(U)` is dense, and `q₁ : p^* F ⟶ Q₁` a locally free quotient
+of rank `r`. If `(X₁, p, q₁)` has the universal property of the Nash modification of `F` along a
+reduced open `U`, for reduced test schemes, then the lift `X₁ ⟶ N(X, F, r, U)` defined by `q₁` is an
+isomorphism. It is the only morphism over `X`, by
+`AlgebraicGeometry.Scheme.Modules.nashModification_hom_ext`. -/
+theorem isIso_nashModificationLift_of_existsUnique [IsReduced U] {X₁ : Scheme.{u}} [IsReduced X₁]
+    (p : X₁ ⟶ X) (hD : Dense (p ⁻¹ᵁ U : Set X₁)) [IsSchemeTheoreticallyDominant (p ⁻¹ᵁ U).ι]
+    {Q₁ : FiniteLocallyFreeSheaf X₁} (q₁ : (pullback p).obj F ⟶ Q₁.obj) [Epi q₁]
+    (hq₁ : ∀ x, Q₁.rank x = r)
+    (H : ∀ {Z : Scheme.{u}} [IsReduced Z] (g : Z ⟶ X), Dense (g ⁻¹ᵁ U : Set Z) →
+      ∀ {Q : FiniteLocallyFreeSheaf Z} (q : (pullback g).obj F ⟶ Q.obj) [Epi q],
+        (∀ x, Q.rank x = r) → ∃! l : Z ⟶ X₁, ∃ hl : l ≫ p = g,
+          ∃ e : Q.obj ≅ (pullback l).obj Q₁.obj, q ≫ e.hom = (pullbackCongr hl.symm).hom.app F ≫
+            (pullbackComp l p).inv.app F ≫ (pullback l).map q₁) :
+    IsIso (nashModificationLift F r U hF hr p q₁ hq₁) := by
+  -- Compatibility with the quotients is automatic for a morphism over `X`.
+  have hcompat {Z : Scheme.{u}} [IsReduced Z] (g : Z ⟶ X) (hg : Dense (g ⁻¹ᵁ U : Set Z))
+      {Q : FiniteLocallyFreeSheaf Z} (q : (pullback g).obj F ⟶ Q.obj) [Epi q]
+      (hq : ∀ x, Q.rank x = r) (l : Z ⟶ X₁) (hl : l ≫ p = g) :
+      ∃ e : Q.obj ≅ (pullback l).obj Q₁.obj, q ≫ e.hom = (pullbackCongr hl.symm).hom.app F ≫
+        (pullbackComp l p).inv.app F ≫ (pullback l).map q₁ := by
+    have hQ : Scheme.Modules.isFiniteLocallyFree Z ((pullback l).obj Q₁.obj) := by
+      rw [← FiniteLocallyFreeSheaf.pullback_obj_obj]
+      exact ((FiniteLocallyFreeSheaf.pullback l).obj Q₁).property
+    exact (existsUnique_iso_comp_eq_of_dense F r U hF hr g hg q hq (Q' := ⟨_, hQ⟩)
+      ((pullbackCongr hl.symm).hom.app F ≫ (pullbackComp l p).inv.app F ≫ (pullback l).map q₁)
+      fun x ↦ (FiniteLocallyFreeSheaf.rank_mk_pullback_obj_apply _ _ _ _).trans (hq₁ _)).exists
+  let π := nashModificationToBase F r U hF hr
+  obtain ⟨s, ⟨hs, -⟩, -⟩ := H π (dense_preimage_nashModificationToBase F r U hF hr)
+    (nashModificationQuotientπ F r U hF hr) (rank_nashModificationQuotient F r U hF hr)
+  have hl := nashModificationLift_toBase F r U hF hr p q₁ hq₁
+  have : IsSchemeTheoreticallyDominant (π ⁻¹ᵁ U).ι :=
+    have := Opens.isDominant_ι (dense_preimage_nashModificationToBase F r U hF hr)
+    .of_isDominant _
+  refine ⟨s, (H p hD q₁ hq₁).unique ?_ ?_, nashModification_hom_ext F r U hF hr π ?_ ?_⟩
+  · have h : (nashModificationLift F r U hF hr p q₁ hq₁ ≫ s) ≫ p = p := by
+      rw [Category.assoc, hs, hl]
+    exact ⟨h, hcompat p hD q₁ hq₁ _ h⟩
+  · exact ⟨Category.id_comp p, hcompat p hD q₁ hq₁ _ (Category.id_comp p)⟩
+  · rw [Category.assoc, hl, hs]
+  · exact Category.id_comp π
 
 end
 

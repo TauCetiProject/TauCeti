@@ -42,7 +42,10 @@ image of a scheme-theoretically dominant morphism is its whole target
 scheme-theoretically dense in the other, have the same scheme-theoretic closure
 (`AlgebraicGeometry.Scheme.Opens.ker_ι_eq_of_isSchemeTheoreticallyDominant`). The inclusion of a
 dense open `V` of a reduced open `U` is scheme-theoretically dominant
-(`AlgebraicGeometry.Opens.isSchemeTheoreticallyDominant_homOfLE`). If `a : U ⟶ T` precomposed with
+(`AlgebraicGeometry.Opens.isSchemeTheoreticallyDominant_homOfLE`), and so is the inclusion of any
+open containing the image of a scheme-theoretically dominant morphism
+(`AlgebraicGeometry.Scheme.Opens.isSchemeTheoreticallyDominant_ι_of_range_subset`).
+If `a : U ⟶ T` precomposed with
 a scheme-theoretically dominant morphism factors through `b : A ⟶ T`, then the kernel of `b` lies
 in that of `a` (`AlgebraicGeometry.Scheme.Hom.ker_le_ker_of_comp_eq`).
 
@@ -81,6 +84,16 @@ theorem _root_.AlgebraicGeometry.IsSchemeTheoreticallyDominant.of_comp
     IsSchemeTheoreticallyDominant g := by
   constructor
   exact eq_bot_iff.mpr ((Scheme.Hom.le_ker_comp f g).trans (f ≫ g).ker_eq_bot.le)
+
+/-- An open containing the image of a scheme-theoretically dominant morphism is scheme-theoretically
+dense. -/
+theorem _root_.AlgebraicGeometry.Scheme.Opens.isSchemeTheoreticallyDominant_ι_of_range_subset
+    {V : X.Opens} (f : W ⟶ X) [IsSchemeTheoreticallyDominant f] (h : Set.range f ⊆ V) :
+    IsSchemeTheoreticallyDominant V.ι :=
+  have h' : Set.range f ⊆ Set.range V.ι := by rwa [Scheme.Opens.range_ι]
+  have : IsSchemeTheoreticallyDominant (IsOpenImmersion.lift V.ι f h' ≫ V.ι) := by
+    rwa [IsOpenImmersion.lift_fac]
+  .of_comp (IsOpenImmersion.lift V.ι f h') V.ι
 
 /-- Precomposition with a scheme-theoretically dominant morphism does not change the kernel. -/
 theorem _root_.AlgebraicGeometry.Scheme.Hom.ker_comp_of_isSchemeTheoreticallyDominant

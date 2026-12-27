@@ -30,6 +30,8 @@ subscheme. Over a field `k`, the rank of `Ω_{X/k}` at a smooth point `x` is the
 ## Main declarations
 
 * `TauCeti.AlgebraicGeometry.smoothLocusOfDim`: the smooth locus of dimension `d`.
+* `TauCeti.AlgebraicGeometry.locallyOfFinitePresentation_opens_over`: opens of a scheme locally of
+  finite presentation over `Spec R` are again locally of finite presentation.
 * `TauCeti.AlgebraicGeometry.smoothLocusOfDim_eq_top_iff`: `X_sm^{(d)}` is all of `X` exactly
   when `X` is smooth of relative dimension `d` over `Spec R`.
 * `TauCeti.AlgebraicGeometry.smoothOfRelativeDimension_smoothLocusOfDim` and
@@ -81,6 +83,13 @@ noncomputable section
 variable (R : Type u) [CommRing R]
 
 variable (X : Scheme.{u}) [X.Over (Spec (.of R))] [LocallyOfFinitePresentation (X ↘ Spec (.of R))]
+
+/-- An open subscheme of a scheme locally of finite presentation over `Spec R` is locally of finite
+presentation over `Spec R`. -/
+instance locallyOfFinitePresentation_opens_over (U : X.Opens) :
+    LocallyOfFinitePresentation (U.toScheme ↘ Spec (.of R)) := by
+  rw [← HomIsOver.comp_over (f := U.ι) (S := Spec (.of R))]
+  infer_instance
 
 /-- The **smooth locus of dimension `d`** of a scheme `X` locally of finite presentation over
 `Spec R`: the open subscheme of points of the smooth locus of `X ⟶ Spec R` at which the finite
@@ -235,9 +244,6 @@ variable {R X} in
 smooth locus of dimension `d`. -/
 theorem smoothOfRelativeDimension_iff_le_smoothLocusOfDim {d : ℕ} {U : X.Opens} :
     SmoothOfRelativeDimension d (U.toScheme ↘ Spec (.of R)) ↔ U ≤ smoothLocusOfDim R X d := by
-  have : LocallyOfFinitePresentation (U.toScheme ↘ Spec (.of R)) := by
-    rw [← HomIsOver.comp_over (f := U.ι) (S := Spec (.of R))]
-    infer_instance
   rw [← smoothLocusOfDim_eq_top_iff, ← preimage_smoothLocusOfDim_eq R X U.ι d, ← top_le_iff]
   exact ⟨fun h x hx ↦ h (Set.mem_univ (⟨x, hx⟩ : U)), fun h x _ ↦ h x.property⟩
 
