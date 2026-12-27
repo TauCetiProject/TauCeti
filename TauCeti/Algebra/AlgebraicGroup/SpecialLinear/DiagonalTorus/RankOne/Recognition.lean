@@ -279,7 +279,7 @@ theorem eq_bot_iff_forall_groupLike_eq_one (h2 : (2 : k) ≠ 0)
     have hinj := injective_of_forall_groupLike_eq_one h2 h
       (q := (CommHopfAlgCat.mkQuotient (coordinateHopfAlgebra k 2) I).hom) fun y hy ↦
         hI ((CommHopfAlgCat.mkQuotient_eq_zero_iff _ _ _).mp hy)
-    refine le_bot_iff.mp fun y hy ↦ HopfIdeal.mem_bot.mpr <| hinj ?_
-    rw [map_zero, (CommHopfAlgCat.mkQuotient_eq_zero_iff _ _ _).mpr hy]
+    rw [CommHopfAlgCat.hom_mkQuotient] at hinj
+    rwa [← HopfIdeal.ker_mkBialgHom I, HopfIdeal.ker_eq_bot_iff]
 
 end TauCeti.SpecialLinear

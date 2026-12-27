@@ -493,9 +493,10 @@ theorem torusNormalizerLift_unique {B : Type w} [Ring B] [HopfAlgebra k B]
         (Pi.basisFun k (Fin 2)) i 1) = 0)
     (g : diagonalTorusNormalizerCoordinateHopfAlgebra k →ₐc[k] B)
     (hg : g.comp (torusNormalizerRestrict k) = f) : g = torusNormalizerLift f hf := by
-  ext y
-  obtain ⟨x, rfl⟩ := torusNormalizerRestrict_surjective k y
-  rw [torusNormalizerLift_torusNormalizerRestrict, ← hg, BialgHom.comp_apply]
+  rw [torusNormalizerRestrict, CommHopfAlgCat.hom_mkQuotient] at hg
+  -- As in `torusNormalizerLift_comp_torusNormalizerRestrict`, the source of `g` is the quotient
+  -- only by definition.
+  exact Bialgebra.Quotient.liftBialgHom_unique _ f _ g hg
 
 /-- **A point of `SL₂` factors through the normalizer of the diagonal torus** exactly when its
 matrix `[[a, b], [c, d]]` satisfies `a b = 0` and `c d = 0`. -/
