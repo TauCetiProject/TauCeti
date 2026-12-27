@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Normed.Unbundled.RingSeminorm
 public import TauCeti.RingTheory.Huber.PowerBounded
 public import TauCeti.RingTheory.Valuation.Continuous.TopologicallyNilpotent
 
@@ -29,16 +28,11 @@ The argument is Wedhorn's. Suppose `1 < v a`. Archimedeanness gives `n` with
 topologically nilpotent, so `a ^ n * b` is topologically nilpotent, and continuity forces
 `v (a ^ n * b) < 1`. The two bounds are incompatible, so no such `a` exists.
 
-The same bound holds for a continuous multiplicative seminorm on a topological ring that is not
-necessarily commutative; its values are real numbers, so no archimedean hypothesis is needed.
-
 ## Main results
 
 * `Valuation.IsContinuous.le_one_of_isPowerBounded`: Proposition 7.41. Stated in the
   `Valuation.IsContinuous` namespace so it is reachable by dot notation on the continuity
   hypothesis, alongside `Valuation.IsContinuous.lt_one_of_isTopologicallyNilpotent`.
-* `TauCeti.Huber.apply_le_one_of_isPowerBounded`: the analogue for a continuous multiplicative
-  seminorm that does not vanish at some topologically nilpotent element.
 
 ## References
 
@@ -91,30 +85,3 @@ theorem IsContinuous.le_one_of_isPowerBounded {v : Valuation A Γ₀}
     ((ha.pow n).isTopologicallyNilpotent_mul hb)))
 
 end Valuation
-
-namespace TauCeti.Huber
-
-open Filter Topology
-
-variable {A : Type*} [Ring A] [TopologicalSpace A]
-
-/-- A continuous multiplicative seminorm that is nonzero at some topologically nilpotent element is
-at most one on every power-bounded element. -/
-theorem apply_le_one_of_isPowerBounded {p : MulRingSeminorm A} (hp : Continuous p) {b : A}
-    (hb : IsTopologicallyNilpotent b) (hb0 : p b ≠ 0) {a : A} (ha : IsPowerBounded a) :
-    p a ≤ 1 := by
-  have hU : {x | p x < 1} ∈ 𝓝 (0 : A) :=
-    (isOpen_lt hp continuous_const).mem_nhds (by simp)
-  obtain ⟨V, hV, hVU⟩ := isBounded_iff.1 (isPowerBounded_iff.1 ha) _ hU
-  obtain ⟨m, hm⟩ := (hb.eventually_mem hV).exists
-  have hpos : 0 < p (b ^ m) := by
-    rw [map_pow p]
-    exact pow_pos ((apply_nonneg p b).lt_of_ne' hb0) m
-  by_contra! h
-  obtain ⟨n, hn⟩ := pow_unbounded_of_one_lt (p (b ^ m))⁻¹ h
-  have hlt : p (b ^ m * a ^ n) < 1 := hVU (Set.mul_mem_mul hm ⟨n, rfl⟩)
-  rw [map_mul, map_pow p a] at hlt
-  rw [inv_lt_iff_one_lt_mul₀' hpos] at hn
-  exact hn.not_gt hlt
-
-end TauCeti.Huber

@@ -74,6 +74,9 @@ instance : MulRingSeminormClass (BerkovichSpectrum A ϖ) A ℝ where
   map_one α := map_one α.toMulRingSeminorm
   map_mul α := map_mul α.toMulRingSeminorm
 
+instance : NonarchimedeanHomClass (BerkovichSpectrum A ϖ) A ℝ where
+  map_add_le_max α := α.isNonarchimedean_toFun
+
 @[simp]
 theorem coe_toMulRingSeminorm (α : BerkovichSpectrum A ϖ) : ⇑α.toMulRingSeminorm = α :=
   (rfl)
@@ -127,12 +130,12 @@ theorem continuous_eval (a : A) : Continuous fun α : BerkovichSpectrum A ϖ ↦
 instance : T2Space (BerkovichSpectrum A ϖ) :=
   isEmbedding_coe.t2Space
 
-/-- A point of the Berkovich spectrum at the pseudouniformiser of a norm datum of radius `1 / 2`
-is bounded by the norm of the datum. -/
+/-- If `ϖ` is the pseudouniformiser of a norm datum of radius `1 / 2`, a point of the Berkovich
+spectrum at `ϖ` is bounded by the norm of the datum. -/
 theorem apply_le_tateNorm {A : Type*} [CommRing A] [TopologicalSpace A] [IsTopologicalRing A]
-    (d : TateNormDatum A) (hd : d.radius = 1 / 2)
-    (α : BerkovichSpectrum A (d.pseudoUniformizer : A)) (x : A) : α x ≤ tateNorm d x :=
-  le_tateNorm d (p := α.toMulRingSeminorm) α.continuous (by simp [hd]) x
+    {ϖ : A} (d : TateNormDatum A) (hϖ : (d.pseudoUniformizer : A) = ϖ) (hd : d.radius = 1 / 2)
+    (α : BerkovichSpectrum A ϖ) (x : A) : α x ≤ tateNorm d x :=
+  le_tateNorm d α.continuous (by rw [hϖ, apply_eq_one_half, hd]) x
 
 end BerkovichSpectrum
 

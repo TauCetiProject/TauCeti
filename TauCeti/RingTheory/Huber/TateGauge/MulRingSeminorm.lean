@@ -9,7 +9,7 @@ public import TauCeti.RingTheory.Huber.TateGauge.NormDatum
 
 import TauCeti.Algebra.Group.Units.Hom
 import TauCeti.Analysis.Normed.Unbundled.MulRingSeminorm.Smoothing
-import TauCeti.RingTheory.Huber.Continuous.PowerBounded
+import TauCeti.RingTheory.Huber.PowerBounded.MulRingSeminorm
 
 /-!
 # Multiplicative seminorms below the Tate gauge
@@ -61,13 +61,13 @@ theorem exists_mulRingSeminorm_le_tateGauge (hϖ : (ϖ : A) ∈ A₀)
 
 /-- A continuous multiplicative seminorm whose value at the pseudouniformiser of a norm datum is
 the radius of the datum is bounded by the norm of the datum. -/
-theorem le_tateNorm [TopologicalSpace A] [IsTopologicalRing A] (d : TateNormDatum A)
-    {p : MulRingSeminorm A} (hp : Continuous p) (hϖ : p d.pseudoUniformizer = d.radius) (x : A) :
-    p x ≤ tateNorm d x := by
+theorem le_tateNorm [TopologicalSpace A] [IsTopologicalRing A] {F : Type*} [FunLike F A ℝ]
+    [MulRingSeminormClass F A ℝ] (d : TateNormDatum A) {p : F} (hp : Continuous p)
+    (hϖ : p d.pseudoUniformizer = d.radius) (x : A) : p x ≤ tateNorm d x := by
   refine le_of_forall_gt fun t ht ↦ ?_
   obtain ⟨n, hn, hnt⟩ := (tateNorm_lt_iff d).1 ht
   have h1 : p (((d.pseudoUniformizer ^ (-n) : Aˣ) : A) * x) ≤ 1 :=
-    apply_le_one_of_isPowerBounded hp d.isTopologicallyNilpotent_pseudoUniformizer
+    hp.apply_le_one_of_isPowerBounded d.isTopologicallyNilpotent_pseudoUniformizer
       (hϖ.trans_ne d.radius_pos.ne') (d.isBounded_ringOfDefinition.isPowerBounded_of_mem hn)
   refine lt_of_le_of_lt ?_ hnt
   calc p x = p ((d.pseudoUniformizer ^ n : Aˣ) : A) *
