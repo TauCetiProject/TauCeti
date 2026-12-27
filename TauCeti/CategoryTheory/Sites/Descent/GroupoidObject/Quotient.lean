@@ -47,6 +47,8 @@ of the statements below needs this, except for `isEquivalence_desc_app`.
 * `TauCeti.Stack.quotient.desc J ψ`, `TauCeti.Stack.quotient.unitCompDescIso J ψ`,
   `TauCeti.Stack.quotient.existsUnique_desc`: the factorisation of a strong transformation from the
   prestack of `G` to a stack, and its uniqueness.
+* `TauCeti.Stack.quotient.fullyFaithfulDescApp`: the factorisation of a fully faithful strong
+  transformation is fully faithful.
 * `TauCeti.Stack.quotient.isEquivalence_desc_app`: the factorisation is an equivalence if the given
   strong transformation is fully faithful and locally essentially surjective and `[X/R]` is a stack.
 * `TauCeti.Stack.quotient.coconeEquivalence J G H`: strong transformations `[X/R] ⟶ H` are the same
@@ -198,6 +200,13 @@ theorem isEquivalence_desc_app [(quotient J G).IsStack J]
     (hψ : ∀ U : C, (ψ.app (.mk (op U))).toFunctor.FullyFaithful) (U : C) :
     ((desc J ψ).app (.mk (op U))).toFunctor.IsEquivalence :=
   isEquivalence_stackificationLift_app.{w, w, w} J ψ hψ U
+
+/-- If `ψ` is a fully faithful strong transformation from the prestack of `G` to a stack, then
+`desc J ψ` is fully faithful on fibres. -/
+def fullyFaithfulDescApp (ψ : toPseudofunctor.{max (w + 1) u v} G ⟶ H)
+    (hψ : ∀ U : C, (ψ.app (.mk (op U))).toFunctor.FullyFaithful) (U : C) :
+    ((desc J ψ).app (.mk (op U))).toFunctor.FullyFaithful :=
+  fullyFaithfulStackificationLiftApp.{w, w, w} J ψ hψ U
 
 /-- The factorisation of the underlying strong transformation `h : X ⟶ H` of a cocone through the
 projection `π : X ⟶ [X/R]`. -/
