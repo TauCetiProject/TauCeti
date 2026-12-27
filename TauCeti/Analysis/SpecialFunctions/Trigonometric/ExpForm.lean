@@ -30,6 +30,8 @@ of the sine addition formula, and writes
 * `Complex.one_sub_exp_mul_I`: `1 − e^{iθ} = −2i e^{iθ/2} sin(θ/2)`.
 * `Complex.one_sub_exp_two_mul_I_mul`, `Complex.one_add_exp_two_mul_I_mul`:
   `1 − e^{2iθ} = −2i e^{iθ} sin θ` and `1 + e^{2iθ} = 2 e^{iθ} cos θ`.
+* `Complex.geom_sum_exp_two_mul_I_mul_mul_sin`:
+  `(1 + e^{2iθ} + ⋯ + e^{2i(k-1)θ}) sin θ = e^{i(k-1)θ} sin kθ`.
 * `Complex.sin_add_mul_sin_sub_div_sin_sq`, `Complex.cos_add_mul_cos_sub_div_cos_sq`:
   `sin(a + z) sin(a − z) / sin² a = (1 − u e^{2iz}) (1 − u e^{−2iz}) / (1 − u)²` with `u = e^{2ia}`,
   and its cosine counterpart.
@@ -149,6 +151,24 @@ theorem one_add_exp_two_mul_I_mul (θ : ℂ) :
     show I * (θ + π / 2) = I * θ + π / 2 * I by ring, exp_add _ (π / 2 * I),
     exp_pi_div_two_mul_I, sin_add_pi_div_two] at h
   linear_combination h - 2 * exp (I * θ) * cos θ * I_sq
+
+/-- The geometric sum of `e^{2iθ}` in terms of sines:
+`(1 + e^{2iθ} + ⋯ + e^{2i(k-1)θ}) sin θ = e^{i(k-1)θ} sin kθ`. -/
+theorem geom_sum_exp_two_mul_I_mul_mul_sin (θ : ℂ) (k : ℕ) :
+    (∑ j ∈ Finset.range k, exp (2 * I * θ) ^ j) * sin θ =
+      exp (I * ((k - 1) * θ)) * sin (k * θ) := by
+  induction k with
+  | zero => simp
+  | succ k ih =>
+    have h₁ : exp (2 * I * θ) ^ k = exp (I * (k * θ)) * exp (I * (k * θ)) := by
+      rw [← exp_natCast_mul, ← exp_add]
+      ring_nf
+    have h₂ : exp (I * ((k - 1) * θ)) = exp (I * (k * θ)) * exp (-θ * I) := by
+      rw [← exp_add]
+      ring_nf
+    rw [Finset.sum_range_succ, add_mul, ih, h₁, h₂, Nat.cast_succ, add_sub_cancel_right,
+      add_mul (k : ℂ), one_mul, sin_add, mul_comm I, exp_mul_I, exp_mul_I, cos_neg, sin_neg]
+    ring
 
 /-- The sine factor `sin(a + z) sin(a − z) / sin² a` written through `u = e^{2ia}`:
 it is `(1 − u e^{2iz}) (1 − u e^{−2iz}) / (1 − u)²`. Both sides vanish where `sin a = 0`. -/
