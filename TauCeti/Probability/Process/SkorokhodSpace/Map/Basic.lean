@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Probability.Process.SkorokhodSpace.Topology
 import TauCeti.Probability.Process.SkorokhodSpace.Convergence
+import TauCeti.Probability.Process.SkorokhodSpace.Evaluation
 import TauCeti.Topology.Order.Cadlag
 import TauCeti.Topology.Order.Cadlag.Jumps
 import TauCeti.Topology.UniformSpace.UniformConvergence.Comp
@@ -140,15 +141,10 @@ theorem _root_.Topology.IsEmbedding.cadlagMap (hf : IsEmbedding f) : IsEmbedding
 paths with values in a closed set has its values in that set. -/
 theorem _root_.Topology.IsClosedEmbedding.cadlagMap (hf : IsClosedEmbedding f) :
     IsClosedEmbedding (map f) := by
-  refine ⟨hf.isEmbedding.cadlagMap, isClosed_iff_forall_filter.2 fun y l _ hl hy ↦ ?_⟩
-  -- After time changes, the values of the paths converge at every time.
-  obtain ⟨r, -, hr⟩ := tendsto_iff_exists_orderIso_tendstoLocallyUniformly.1 (tendsto_id'.2 hy)
-  have hmem (t : ℝ≥0) : y t ∈ range f := by
-    refine hf.isClosed_range.mem_of_tendsto
-      (hr.tendstoLocallyUniformlyOn.tendsto_at (mem_univ t)) ?_
-    filter_upwards [le_principal_iff.1 hl]
-    rintro _ ⟨x, rfl⟩
-    exact ⟨x (r _ t), (map_apply x hf.continuous _).symm⟩
+  refine ⟨hf.isEmbedding.cadlagMap, isClosed_of_closure_subset fun y hy ↦ ?_⟩
+  have hmem : ∀ t, y t ∈ range f :=
+    closure_minimal (range_subset_iff.2 fun x t ↦ ⟨x t, (map_apply x hf.continuous t).symm⟩)
+      hf.isClosed_range.cadlag_setOf_forall_apply_mem hy
   choose x hx using hmem
   have hfx : f ∘ x = y := funext hx
   have hxc : IsCadlag x := (hf.isInducing.isCadlag_comp_iff hf.isClosed_range).1 (hfx ▸ y.isCadlag)
