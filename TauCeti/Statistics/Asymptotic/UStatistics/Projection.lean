@@ -155,6 +155,9 @@ theorem memLp_and_degenerate_uStatistic_kernel (P : Measure E)
   have hgi (j' : Fin m) : Integrable (fun z : Fin m → E ↦ g (z j'))
       (Measure.pi fun _ : Fin m ↦ P) :=
     (hg2.comp_measurePreserving (measurePreserving_eval _ j')).integrable one_le_two
+  have hgz (j' : Fin m) : ∫ z, g (z j') ∂(Measure.pi fun _ : Fin m ↦ P) = 0 :=
+    ((measurePreserving_eval (fun _ : Fin m ↦ P) j').hasLaw.integral_comp
+      hg2.aestronglyMeasurable).trans hg0
   have hpt (z : Fin m → E) : h (j₀.insertNth a z) - θ -
       ∑ j, g ((j₀.insertNth a z : Fin (m + 1) → E) j) =
       (h (Fin.cons a z) - θ - g a) - ∑ j', g (z j') := by
@@ -164,12 +167,11 @@ theorem memLp_and_degenerate_uStatistic_kernel (P : Measure E)
   simp_rw [hpt]
   rw [integral_sub (f := fun z ↦ h (Fin.cons a z) - θ - g a)
       ((ha.sub (integrable_const θ)).sub (integrable_const _))
-      (integrable_finsetSum _ fun j' _ ↦ hgi j'),
-    integral_sum_pi (μ := fun _ : Fin m ↦ P) (f := fun _ ↦ g) fun _ ↦ hg2.integrable one_le_two,
-    integral_sub (f := fun z ↦ h (Fin.cons a z) - θ)
+      (integrable_finsetSum _ fun j' _ ↦ hgi j'), integral_finsetSum _ fun j' _ ↦ hgi j',
+    Finset.sum_eq_zero fun j' _ ↦ hgz j', integral_sub (f := fun z ↦ h (Fin.cons a z) - θ)
       (ha.sub (integrable_const θ)) (integrable_const _),
     integral_sub ha (integrable_const θ), hg a]
-  simp [hg0]
+  simp
 
 /-! ### The Hájek projection -/
 

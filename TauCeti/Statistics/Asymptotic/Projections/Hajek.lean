@@ -146,11 +146,18 @@ coordinates, `E T̂ = E T`. -/
 theorem integral_hajekProjection (P : ∀ i, Measure (α i)) [∀ i, IsProbabilityMeasure (P i)]
     {T : (∀ i, α i) → ℝ} (hT : Integrable T (Measure.pi P)) :
     ∫ x, hajekProjection P T x ∂(Measure.pi P) = ∫ x, T x ∂(Measure.pi P) := by
-  rw [funext (hajekProjection_def P T), integral_sub
-    (integrable_finsetSum _ fun i _ ↦ integrable_comp_eval (integrable_integral_update P i hT))
-    (integrable_const _), integral_sum_pi fun i ↦ integrable_integral_update P i hT]
-  simp only [integral_integral_update_pi_swap P _ hT, integral_const, probReal_univ,
-    Finset.sum_const, Finset.card_univ, nsmul_eq_mul, smul_eq_mul]
+  have hc (i : ι) : Integrable (fun x : ∀ i, α i ↦ ∫ y, T (update y i (x i)) ∂(Measure.pi P))
+      (Measure.pi P) :=
+    (measurePreserving_eval P i).integrable_comp_of_integrable (integrable_integral_update P i hT)
+  -- Each conditional expectation `E(T | Xᵢ)` has mean `E T`.
+  have hmean (i : ι) : ∫ x, ∫ y, T (update y i (x i)) ∂(Measure.pi P) ∂(Measure.pi P) =
+      ∫ x, T x ∂(Measure.pi P) := by
+    rw [integral_comp_eval (integrable_integral_update P i hT).aestronglyMeasurable,
+      integral_integral_update_pi_swap P i hT, probReal_univ, one_smul]
+  rw [funext (hajekProjection_def P T), integral_sub (integrable_finsetSum _ fun i _ ↦ hc i)
+    (integrable_const _), integral_finsetSum _ fun i _ ↦ hc i]
+  simp only [hmean, integral_const, probReal_univ, Finset.sum_const, Finset.card_univ,
+    nsmul_eq_mul, smul_eq_mul]
   ring
 
 /-- A sum of integrable functions of one coordinate each is its own Hájek projection. -/
@@ -158,11 +165,13 @@ theorem hajekProjection_sum_comp_eval (P : ∀ i, Measure (α i))
     [∀ i, IsProbabilityMeasure (P i)] {f : ∀ i, α i → ℝ} (hf : ∀ i, Integrable (f i) (P i))
     (x : ∀ i, α i) :
     hajekProjection P (fun y ↦ ∑ i, f i (y i)) x = ∑ i, f i (x i) := by
+  have hev : ∀ j, Integrable (fun y : ∀ i, α i ↦ f j (y j)) (Measure.pi P) := fun j ↦
+    (measurePreserving_eval P j).integrable_comp_of_integrable (hf j)
   have hint : ∀ i j, Integrable (fun y : ∀ i, α i ↦ f j (update y i (x i) j)) (Measure.pi P) := by
     intro i j
     rcases eq_or_ne j i with rfl | hji
     · simp
-    · simpa [update_of_ne hji] using integrable_comp_eval (hf j)
+    · simpa [update_of_ne hji] using hev j
   -- Integrating out every coordinate but `i` leaves `f i (x i)` and the means of the others.
   have hterm : ∀ i j, ∫ y, f j (update y i (x i) j) ∂(Measure.pi P) =
       ∫ a, f j a ∂(P j) + if j = i then f j (x j) - ∫ a, f j a ∂(P j) else 0 := by
@@ -171,7 +180,8 @@ theorem hajekProjection_sum_comp_eval (P : ∀ i, Measure (α i))
     · simp
     · simp [hji, integral_comp_eval (hf j).aestronglyMeasurable]
   simp_rw [hajekProjection_eq_integral_add_sum, integral_finsetSum _ fun j _ ↦ hint _ j,
-    integral_sum_pi hf, hterm, Finset.sum_add_distrib]
+    integral_finsetSum _ fun j _ ↦ hev j, hterm, Finset.sum_add_distrib,
+    integral_comp_eval (hf _).aestronglyMeasurable]
   simp [Finset.sum_sub_distrib]
 
 /-- For `1 ≤ p`, the Hájek projection of a statistic in `Lᵖ` of a product of finite measures is

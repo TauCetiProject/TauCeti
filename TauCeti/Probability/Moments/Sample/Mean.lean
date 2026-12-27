@@ -11,7 +11,6 @@ public import TauCeti.Analysis.Convex.FiniteMean
 public import Mathlib.Probability.Moments.Variance
 public import Mathlib.Probability.HasLaw
 import TauCeti.MeasureTheory.Integral.Bochner.CauchySchwarz
-import TauCeti.MeasureTheory.Integral.Pi
 
 /-!
 # Second moments of sample means
@@ -235,9 +234,11 @@ expectation `∫ f dν`. -/
 theorem integral_finiteMean_pi [NormedSpace ℝ E] {f : M → E} (hf : Integrable f ν) :
     ∫ z, finiteMean ℝ (fun i ↦ f (z i)) ∂(Measure.pi fun _ : ι ↦ ν) = ∫ x, f x ∂ν := by
   have hr : (Fintype.card ι : ℝ) ≠ 0 := Nat.cast_ne_zero.2 Fintype.card_ne_zero
+  have heval (i : ι) : ∫ z, f (z i) ∂(Measure.pi fun _ : ι ↦ ν) = ∫ x, f x ∂ν :=
+    integral_comp_eval hf.aestronglyMeasurable
   simp only [finiteMean_eq_inv_smul_sum]
-  rw [integral_smul, integral_sum_pi (μ := fun _ : ι ↦ ν) (fun _ ↦ hf)]
-  simp only [sum_const, card_univ, smul_smul, ← Nat.cast_smul_eq_nsmul ℝ,
+  rw [integral_smul, integral_finsetSum _ fun i _ ↦ integrable_comp_eval hf]
+  simp only [heval, sum_const, card_univ, smul_smul, ← Nat.cast_smul_eq_nsmul ℝ,
     inv_mul_cancel₀ hr, one_smul]
 
 /-- **The sample mean of a nonnegative function is unbiased.** For `g : M → ℝ≥0∞` that is

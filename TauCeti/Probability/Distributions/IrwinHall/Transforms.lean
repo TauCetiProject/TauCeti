@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Probability.Distributions.IrwinHall.Basic
 import TauCeti.Probability.Moments.ConvolutionPower
+import Mathlib.MeasureTheory.Integral.Pi
 import Mathlib.Probability.Moments.Variance
 
 /-!
@@ -51,12 +52,15 @@ theorem integrable_pow_irwinHallMeasure (n k : ℕ) :
 @[simp]
 theorem integral_id_irwinHallMeasure (n : ℕ) :
     ∫ x, x ∂irwinHallMeasure n = (n : ℝ) / 2 := by
+  rw [← Fintype.card_fin n, ← map_sum_pi_uniformMeasure_zero_one,
+    integral_map (by fun_prop) (by fun_prop)]
   have hint : Integrable id (uniformMeasure 0 1) := by
     apply integrable_of_mem_interior_integrableExpSet
     simp
-  rw [irwinHallMeasure_def, Measure.integral_id_convolutionPower hint, nsmul_eq_mul,
-    integral_id_uniformMeasure zero_lt_one]
-  ring
+  have hcoord (i : Fin n) : Integrable (fun x : Fin n → ℝ ↦ x i)
+      (Measure.pi fun _ : Fin n ↦ uniformMeasure 0 1) := integrable_eval hint
+  rw [integral_finsetSum _ (fun i _ ↦ hcoord i)]
+  simp [integral_eval, integral_id_uniformMeasure zero_lt_one, div_eq_mul_inv]
 
 /-- The variance of an Irwin–Hall law is its order divided by twelve. -/
 @[simp]

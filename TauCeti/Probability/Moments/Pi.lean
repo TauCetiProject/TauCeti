@@ -11,7 +11,6 @@ public import Mathlib.Probability.Moments.IntegrableExpMul
 public import Mathlib.Probability.Moments.Variance
 public import Mathlib.Data.Nat.Choose.Multinomial
 import TauCeti.MeasureTheory.Constructions.Pi
-import TauCeti.MeasureTheory.Integral.Pi
 
 /-!
 # Moments and moment-generating functions of sums under a product measure
@@ -129,8 +128,9 @@ theorem meas_ge_le_sum_variance_div_sq_pi [∀ i, IsProbabilityMeasure (μ i)] {
   have hmemLp : MemLp (fun x : ∀ i, E i ↦ ∑ j, f j (x j)) 2 (Measure.pi μ) := by
     rw [hsum]
     exact memLp_finsetSum' _ fun j _ ↦ (hf j).comp_measurePreserving (measurePreserving_eval μ j)
-  have hmean : ∫ x, ∑ j, f j (x j) ∂Measure.pi μ = ∑ j, ∫ a, f j a ∂μ j :=
-    integral_sum_pi fun j ↦ (hf j).integrable one_le_two
+  have hmean : ∫ x, ∑ j, f j (x j) ∂Measure.pi μ = ∑ j, ∫ a, f j a ∂μ j := by
+    rw [integral_finsetSum _ fun j _ ↦ integrable_comp_eval ((hf j).integrable one_le_two)]
+    exact Finset.sum_congr rfl fun j _ ↦ integral_comp_eval (hf j).aestronglyMeasurable
   have h := meas_ge_le_variance_div_sq hmemLp ht
   rwa [hmean, hsum, variance_sum_pi hf] at h
 

@@ -12,7 +12,6 @@ public import TauCeti.Probability.Distributions.Gaussian.Isotropic
 public import TauCeti.Probability.Distributions.StudentT.ChiSquared
 
 import Mathlib.MeasureTheory.SpecificCodomains.WithLp
-import TauCeti.MeasureTheory.Integral.Pi
 import TauCeti.Probability.Distributions.Gaussian.Affine
 import TauCeti.Probability.Distributions.Gaussian.Moments
 import TauCeti.Probability.Moments.Sample.Mean
@@ -27,10 +26,10 @@ law for the residual sum of squares. Normalizing the mean by the estimated stand
 then gives Student's statistic.
 
 The mean and variance of the Gaussian sample mean (`TauCeti.integral_finiteMean_gaussianSample`
-and `TauCeti.variance_finiteMean_gaussianSample`) follow from the general independent-sample
-moment identities `TauCeti.integral_finiteMean_pi` and `TauCeti.variance_finiteMean_pi`, and
-`TauCeti.integral_sum_prodMk_sum_sq_pi_gaussianReal` computes the mean of the pair
-`(∑ i, x i, ∑ i, x i ^ 2)` in `WithLp 2 (ℝ × ℝ)`.
+and `TauCeti.variance_finiteMean_gaussianSample`), as well as the mean
+`TauCeti.integral_sum_prodMk_sum_sq_pi_gaussianReal` of the pair `(∑ i, x i, ∑ i, x i ^ 2)` in
+`WithLp 2 (ℝ × ℝ)`, follow from the general independent-sample moment identities
+`TauCeti.integral_finiteMean_pi` and `TauCeti.variance_finiteMean_pi`.
 
 ## References
 
@@ -132,12 +131,11 @@ theorem integral_sum_prodMk_sum_sq_pi_gaussianReal (m : ℝ) (v : ℝ≥0) :
     ∫ x : ι → ℝ, WithLp.toLp 2 (∑ i, x i, ∑ i, x i ^ 2)
         ∂(Measure.pi fun _ : ι ↦ gaussianReal m v) =
       WithLp.toLp 2 (Fintype.card ι * m, Fintype.card ι * (v + m ^ 2)) := by
-  have h1 : Integrable (fun y : ℝ ↦ y) (gaussianReal m v) :=
-    (memLp_id_gaussianReal 1).integrable le_rfl
-  have h2 : Integrable (fun y : ℝ ↦ y ^ 2) (gaussianReal m v) :=
-    (memLp_id_gaussianReal 2).integrable_sq
+  rcases isEmpty_or_nonempty ι with _ | _
+  · simp
   have hT : Integrable (fun y : ℝ ↦ WithLp.toLp 2 (y, y ^ 2)) (gaussianReal m v) :=
-    Integrable.of_fst_of_snd_prodLp ⟨h1, h2⟩
+    Integrable.of_fst_of_snd_prodLp
+      ⟨(memLp_id_gaussianReal 1).integrable le_rfl, (memLp_id_gaussianReal 2).integrable_sq⟩
   have hsingle : ∫ y : ℝ, WithLp.toLp 2 (y, y ^ 2) ∂gaussianReal m v =
       WithLp.toLp 2 (m, v + m ^ 2) := by
     apply WithLp.ofLp_injective
@@ -146,11 +144,10 @@ theorem integral_sum_prodMk_sum_sq_pi_gaussianReal (m : ℝ) (v : ℝ≥0) :
       exact integral_id_gaussianReal
     · rw [WithLp.ofLp_snd, snd_integral_withLp hT]
       exact Probability.integral_sq_gaussianReal m v
-  simp_rw [prod_mk_sum, WithLp.toLp_sum]
-  rw [integral_sum_pi (μ := fun _ : ι ↦ gaussianReal m v) (fun _ ↦ hT)]
-  simp only [hsingle, Finset.sum_const, Finset.card_univ]
+  simp_rw [prod_mk_sum, WithLp.toLp_sum, sum_eq_card_smul_finiteMean (R := ℝ)]
+  rw [integral_smul, integral_finiteMean_pi hT, hsingle]
   apply WithLp.ofLp_injective
-  ext <;> simp [nsmul_eq_mul, mul_add]
+  ext <;> simp [mul_add]
 
 end TauCeti
 

@@ -11,7 +11,6 @@ public import TauCeti.Probability.Finance.DiscreteTime.CoxRossRubinstein
 import Mathlib.MeasureTheory.Measure.LevyConvergence
 import TauCeti.Analysis.Real.Sqrt
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Sinc
-import TauCeti.MeasureTheory.Integral.Pi
 import TauCeti.Probability.Distributions.Bernoulli.Basic
 
 /-!
@@ -124,9 +123,11 @@ with up-probability `p`, where `x = σ √(T / N)`. -/
 theorem integral_crrLogReturn (hN : N ≠ 0) (hp : p ∈ Set.Icc 0 1) :
     ∫ ω, crrLogReturn r σ T N ω ∂crrMeasure N p = N * (σ * √(T / N)) * (2 * p - 1) := by
   simp only [crrLogReturn_eq_sum hN, crrMeasure_eq_pi hp]
-  rw [integral_sum_pi (μ := fun _ : Fin N ↦ bernoulliMeasure true false ⟨p, hp⟩)
-    (f := fun _ y ↦ if y then σ * √(T / N) else -(σ * √(T / N))) fun _ ↦ .of_finite]
-  simp only [integral_bernoulliMeasure, Finset.sum_const, Finset.card_fin, nsmul_eq_mul,
+  rw [integral_finsetSum _ fun _ _ ↦ .of_finite]
+  have hstep (k : Fin N) := integral_comp_eval (i := k)
+    (μ := fun _ : Fin N ↦ bernoulliMeasure true false ⟨p, hp⟩)
+    (f := fun y : Bool ↦ if y then σ * √(T / N) else -(σ * √(T / N))) .of_discrete
+  simp only [hstep, integral_bernoulliMeasure, Finset.sum_const, Finset.card_fin, nsmul_eq_mul,
     smul_eq_mul, ite_true, Bool.false_eq_true, ite_false]
   ring
 

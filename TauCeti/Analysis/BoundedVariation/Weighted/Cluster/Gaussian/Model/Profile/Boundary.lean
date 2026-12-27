@@ -11,7 +11,6 @@ import Mathlib.Probability.Distributions.Gaussian.Fernique
 import TauCeti.Analysis.BoundedVariation.Weighted.Cluster.Gaussian.Model.MeasureMap.Diffeomorph
 import TauCeti.Analysis.BoundedVariation.Weighted.Cluster.Gaussian.Model.Transport
 import TauCeti.MeasureTheory.Constructions.Pi
-import TauCeti.MeasureTheory.Integral.Pi
 import TauCeti.MeasureTheory.Measure.Haar.InnerProductSpace
 import TauCeti.Probability.Distributions.Gaussian.NullSets
 import TauCeti.Probability.Distributions.Gaussian.Projection
@@ -368,9 +367,8 @@ private theorem weightMoment_eq_modelProfile {u : Fin q → ℝ} (hu : ∀ i, 0 
   have hae : ∀ᵐ g ∂gaussianPi q, g ∈ ⋃ i, weightCell u i :=
     mem_ae_iff.2 ((prob_compl_eq_zero_iff hU).2 ((ENNReal.toReal_eq_one_iff _).1 hone))
   rw [Measure.restrict_eq_self_of_ae_mem hae, integral_const_mul,
-    integral_sum_pi (μ := fun _ : Fin q => gaussianReal 0 1) (f := fun _ x => x) fun _ =>
-      IsGaussian.integrable_id]
-  simp
+    integral_finsetSum _ fun j _ => hint j]
+  simp [integral_eval]
 
 /-! ### Weights with zero entries -/
 

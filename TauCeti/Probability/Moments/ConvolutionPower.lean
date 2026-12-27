@@ -11,7 +11,6 @@ public import Mathlib.MeasureTheory.Integral.Pi
 public import Mathlib.Probability.Moments.Covariance
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
 import TauCeti.MeasureTheory.Group.Convolution.Subadditive
-import TauCeti.MeasureTheory.Integral.Pi
 import Mathlib.Analysis.MeanInequalities
 import Mathlib.Analysis.MeanInequalitiesPow
 
@@ -106,7 +105,9 @@ theorem integral_norm_rpow_convolutionPower_le {p : ℝ} (hp : 1 ≤ p)
             simpa using Real.rpow_sum_le_const_mul_sum_rpow_of_nonneg
               Finset.univ (f := fun i : Fin n ↦ ‖x i‖) hp (fun _ _ ↦ norm_nonneg _)
     _ = _ := by
-      rw [integral_const_mul, TauCeti.integral_sum_pi (μ := fun _ : Fin n ↦ μ) (fun _ ↦ hrpow)]
+      rw [integral_const_mul, integral_finsetSum _ (fun i _ ↦ heval i)]
+      simp_rw [integral_comp_eval (μ := fun _ : Fin n ↦ μ)
+        (f := fun x : E ↦ ‖x‖ ^ p) hrpow.aestronglyMeasurable]
       simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul,
         ← mul_assoc]
       congr 1
@@ -142,13 +143,28 @@ theorem integral_id_convolutionPower (hμ : Integrable id μ) (n : ℕ) :
   rw [← hlaw.integral_comp (f := fun x : E ↦ x)
     (integrable_id_convolutionPower hμ n).aestronglyMeasurable]
   simp only [Function.comp_apply]
-  rw [TauCeti.integral_sum_pi (μ := fun _ : Fin n ↦ μ) (f := fun _ x ↦ x) (fun _ ↦ hμ)]
-  simp
+  rw [integral_finsetSum _ (fun i _ ↦ integrable_eval (i := i) (μ := fun _ : Fin n ↦ μ) hμ)]
+  simp [integral_comp_eval (μ := fun _ : Fin n ↦ μ) (f := fun x : E ↦ x)
+    hμ.aestronglyMeasurable]
 
 end Normed
 
 variable {E : Type*} [AddCommMonoid E] [Module ℝ E] [TopologicalSpace E]
   [MeasurableSpace E] [OpensMeasurableSpace E] [MeasurableAdd₂ E]
+
+/-- The mean of a linear observable under a convolution power is the number of summands
+times its mean under `μ`. Only the observed first moment needs to be finite. -/
+@[simp]
+theorem integral_continuousLinearMap_convolutionPower (μ : Measure E) [IsProbabilityMeasure μ]
+    (L : E →L[ℝ] ℝ) (hL : Integrable L μ) (n : ℕ) :
+    ∫ x, L x ∂μ.convolutionPower n = (n : ℝ) * ∫ x, L x ∂μ := by
+  have hlaw := μ.hasLaw_sum_pi_convolutionPower n
+  rw [← hlaw.integral_comp (f := L) (by fun_prop)]
+  simp only [Function.comp_apply, _root_.map_sum]
+  rw [integral_finsetSum _ (fun i _ ↦
+    integrable_comp_eval (μ := fun _ : Fin n ↦ μ) hL)]
+  simp_rw [integral_comp_eval (μ := fun _ : Fin n ↦ μ) (f := L) (by fun_prop)]
+  simp
 
 /-- Covariances of linear observables add under convolution powers. Only the two observed
 second moments need be finite. -/
@@ -228,13 +244,5 @@ theorem variance_addMonoidHom_convolutionPower (hμ : MemLp f 2 μ) (n : ℕ) :
     (ContinuousLinearMap.id ℝ ℝ) h h n
 
 end AddMonoidHom
-
-/-- The mean of a linear observable under a convolution power is the number of summands
-times its mean under `μ`. Only the observed first moment needs to be finite. -/
-@[simp]
-theorem integral_continuousLinearMap_convolutionPower (μ : Measure E) [IsProbabilityMeasure μ]
-    (L : E →L[ℝ] ℝ) (hL : Integrable L μ) (n : ℕ) :
-    ∫ x, L x ∂μ.convolutionPower n = (n : ℝ) * ∫ x, L x ∂μ :=
-  integral_addMonoidHom_convolutionPower L.toAddMonoidHom L.continuous.measurable hL n
 
 end MeasureTheory.Measure
