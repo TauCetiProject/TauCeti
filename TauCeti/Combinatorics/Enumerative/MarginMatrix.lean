@@ -42,6 +42,8 @@ types are counted by finite matrices.
   agree.
 * `TauCeti.card_marginMatrices`: its cardinality is that of the subtype of such matrices.
 * `TauCeti.finite_setOf_hasMarginals`: there are finitely many such matrices.
+* `TauCeti.finite_setOf_isSymm_and_forall_sum_eq`: there are finitely many symmetric matrices with
+  given row sums.
 * `TauCeti.card_marginMatrices_comp_equiv`: the cardinality does not depend on the labels of the
   rows and columns.
 * `TauCeti.card_marginMatrices_comm`: the cardinality is symmetric in the row and column sums.
@@ -127,6 +129,13 @@ theorem finite_setOf_hasMarginals (r : ι → M) (c : κ → M) :
     {A : Matrix ι κ M | A.HasMarginals r c}.Finite := by
   classical
   exact (marginMatrices r c).finite_toSet.subset fun _ => mem_marginMatrices.2
+
+omit [DecidableEq ι] [DecidableEq M] in
+/-- There are finitely many symmetric matrices with given row sums, over an additive commutative
+monoid in which every element has finitely many decompositions as a sum of two elements. -/
+theorem finite_setOf_isSymm_and_forall_sum_eq (r : ι → M) :
+    {A : Matrix ι ι M | A.IsSymm ∧ ∀ i, ∑ j, A i j = r i}.Finite :=
+  (finite_setOf_hasMarginals r r).subset fun _ hA => hA.1.hasMarginals_iff.2 hA.2
 
 /-- Relabelling the rows and the columns does not change the number of matrices with given row and
 column sums. -/

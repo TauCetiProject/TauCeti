@@ -36,7 +36,7 @@ example : symmetricMagicCount 3 1 = 4 := by
 
 -- `S_3(2) = 11`.
 example : symmetricMagicCount 3 2 = 11 := by
-  rw [symmetricMagicCount_eq_card_filter, marginMatrices_def]
+  rw [← card_filter_isSymm_marginMatrices_const (Fintype.card_fin 3), marginMatrices_def]
   decide +kernel
 
 -- With line sum `2`, only the all-ones matrix of size `2` has positive entries.

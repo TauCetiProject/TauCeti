@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Convex.DoublyStochasticMatrix
 public import Mathlib.LinearAlgebra.Matrix.Permutation
 public import TauCeti.Combinatorics.Enumerative.MarginMatrix
 import Mathlib.Data.Fintype.Perm
+import TauCeti.Data.Matrix.Positive
 import TauCeti.GroupTheory.Perm.LevelMatrix
 import TauCeti.LinearAlgebra.Matrix.Permutation
 
@@ -43,8 +44,8 @@ same holds for symmetric magic squares.
 ## Main results
 
 * `TauCeti.card_marginMatrices_const`: `H_n(r)` counts the magic squares with any labels.
-* `TauCeti.finite_setOf_isSymm_and_forall_sum_eq`: there are finitely many symmetric magic squares
-  with a given line sum. For all magic squares this is `TauCeti.finite_setOf_hasMarginals`.
+* `TauCeti.card_filter_isSymm_marginMatrices_const`: `S_n(r)` counts the symmetric magic squares
+  with any labels.
 * `TauCeti.positiveMagicCount_eq`, `TauCeti.positiveSymmetricMagicCount_eq`: the counts of the
   magic squares with positive entries.
 * `Matrix.inv_smul_map_natCast_mem_doublyStochastic_iff`: for `r ≠ 0`, the matrix `A` is a magic
@@ -140,7 +141,7 @@ theorem mem_symmetricMagicSquares :
     A ∈ symmetricMagicSquares ι ↔ A.IsSymm ∧ ∃ r, ∀ i, ∑ j, A i j = r :=
   mem_symmetricMagicSquares_iff.trans <|
     and_congr_right fun hA => mem_magicSquares.trans <|
-      exists_congr fun _ => hA.hasMarginals_const_iff
+      exists_congr fun _ => hA.hasMarginals_iff
 
 /-- The symmetric magic squares form a submonoid of the magic squares. -/
 theorem symmetricMagicSquares_le_magicSquares : symmetricMagicSquares ι ≤ magicSquares ι :=
@@ -220,33 +221,31 @@ theorem card_marginMatrices_const {ι κ : Type*} [Fintype ι] [DecidableEq ι] 
     ← card_marginMatrices_comp_equiv (Fintype.equivFinOfCardEq hι) (Fintype.equivFinOfCardEq hκ)]
   simp only [Function.comp_def]
 
-/-- `S_n(r)` as the number of symmetric matrices in the finite set of all matrices with row and
-column sums `r`. -/
-theorem symmetricMagicCount_eq_card_filter (n r : ℕ) :
-    symmetricMagicCount n r =
-      #{A ∈ marginMatrices (fun _ : Fin n => r) (fun _ : Fin n => r) | A.IsSymm} := by
+/-- `S_n(r)` is the number of symmetric matrices of natural numbers with all row and column sums
+equal to `r`, for any type of `n` labels. -/
+theorem card_filter_isSymm_marginMatrices_const {ι : Type*} [Fintype ι] [DecidableEq ι] {n : ℕ}
+    (hι : Fintype.card ι = n) (r : ℕ) :
+    #{A ∈ marginMatrices (fun _ : ι => r) (fun _ : ι => r) | A.IsSymm} =
+      symmetricMagicCount n r := by
   rw [symmetricMagicCount_def, ← Nat.card_eq_finsetCard]
-  refine Nat.card_congr (Equiv.subtypeEquivRight fun A => ?_)
-  rw [mem_filter, mem_marginMatrices, and_comm]
-  exact and_congr_left fun hA => hA.hasMarginals_const_iff.symm
-
-/-- There are finitely many symmetric matrices of natural numbers with all row sums equal to `r`. -/
-theorem finite_setOf_isSymm_and_forall_sum_eq (ι : Type*) [Fintype ι] (r : ℕ) :
-    {A : Matrix ι ι ℕ | A.IsSymm ∧ ∀ i, ∑ j, A i j = r}.Finite :=
-  (finite_setOf_hasMarginals (fun _ : ι => r) fun _ : ι => r).subset
-    fun _ hA => hA.1.hasMarginals_const_iff.2 hA.2
+  let e := Fintype.equivFinOfCardEq hι
+  refine Nat.card_congr ((reindex e e).subtypeEquiv fun A => ?_)
+  rw [mem_filter, mem_marginMatrices, and_comm, ← isSymm_reindex_iff e]
+  refine and_congr_right fun hA => ?_
+  rw [← hA.hasMarginals_iff (a := fun _ => r), reindex_apply]
+  exact (hasMarginals_submatrix_equiv e.symm e.symm (a := fun _ => r) (b := fun _ => r)).symm
 
 /-- There are at most as many symmetric magic squares as magic squares. -/
 theorem symmetricMagicCount_le_magicCount (n r : ℕ) :
     symmetricMagicCount n r ≤ magicCount n r := by
-  rw [symmetricMagicCount_eq_card_filter,
+  rw [← card_filter_isSymm_marginMatrices_const (Fintype.card_fin n),
     ← card_marginMatrices_const (Fintype.card_fin n) (Fintype.card_fin n)]
   exact card_filter_le _ _
 
 /-- There is a symmetric magic square of every size and line sum, a multiple of the identity
 matrix. -/
 theorem symmetricMagicCount_pos (n r : ℕ) : 0 < symmetricMagicCount n r := by
-  rw [symmetricMagicCount_eq_card_filter, card_pos]
+  rw [← card_filter_isSymm_marginMatrices_const (Fintype.card_fin n), card_pos]
   refine ⟨diagonal fun _ => r, mem_filter.2 ⟨mem_marginMatrices.2 ?_, isSymm_diagonal _⟩⟩
   simp [diagonal_apply]
 
@@ -255,23 +254,6 @@ theorem magicCount_pos (n r : ℕ) : 0 < magicCount n r :=
   (symmetricMagicCount_pos n r).trans_le (symmetricMagicCount_le_magicCount n r)
 
 /-! ### Magic squares with positive entries -/
-
-/-- **Positive matrices**: adding `1` to every entry is a bijection from the matrices of natural
-numbers onto those with positive entries. So the matrices with positive entries that satisfy a
-condition `P` are as many as the matrices `A` for which `A` with `1` added to every entry satisfies
-`P`. -/
-theorem natCard_and_forall_pos {ι κ : Type*} (P : Matrix ι κ ℕ → Prop) :
-    Nat.card {A : Matrix ι κ ℕ // P A ∧ ∀ i j, 0 < A i j} =
-      Nat.card {A : Matrix ι κ ℕ // P (A + of fun _ _ => 1)} := by
-  have hsub {A : Matrix ι κ ℕ} (hA : ∀ i j, 0 < A i j) :
-      (of fun i j => A i j - 1) + (of fun _ _ => 1) = A := by
-    ext i j
-    simpa using Nat.sub_add_cancel (hA i j)
-  exact Nat.card_congr
-    { toFun A := ⟨of fun i j => A.val i j - 1, by rw [hsub A.property.2]; exact A.property.1⟩
-      invFun A := ⟨A.val + of fun _ _ => 1, A.property, by simp⟩
-      left_inv A := Subtype.ext (hsub A.property.2)
-      right_inv A := by ext; simp }
 
 /-- A row with `n` positive entries has sum at least `n`. -/
 private theorem le_of_forall_pos {n r : ℕ} {A : Matrix (Fin n) (Fin n) ℕ}
@@ -354,7 +336,7 @@ theorem magicCount_one_right (n : ℕ) : magicCount n 1 = n.factorial := by
 /-- `S_n(1)` is the number of permutations of `n` elements that are their own inverse. -/
 theorem symmetricMagicCount_one_right (n : ℕ) :
     symmetricMagicCount n 1 = #{σ : Equiv.Perm (Fin n) | σ⁻¹ = σ} := by
-  rw [symmetricMagicCount_eq_card_filter]
+  rw [← card_filter_isSymm_marginMatrices_const (Fintype.card_fin n)]
   refine (card_nbij (fun σ => σ.permMatrix ℕ) (fun σ hσ => ?_)
     Equiv.Perm.permMatrix_injective.injOn fun A hA => ?_).symm
   · rw [mem_coe, mem_filter_univ] at hσ
@@ -419,7 +401,8 @@ theorem magicCount_two_left (r : ℕ) : magicCount 2 r = r + 1 := by
 /-- `S_2(r) = r + 1`: every magic square of size `2` is symmetric. -/
 @[simp]
 theorem symmetricMagicCount_two_left (r : ℕ) : symmetricMagicCount 2 r = r + 1 := by
-  rw [symmetricMagicCount_eq_card_filter, filter_true_of_mem fun A hA => ?_,
+  rw [← card_filter_isSymm_marginMatrices_const (Fintype.card_fin 2),
+    filter_true_of_mem fun A hA => ?_,
     card_marginMatrices_const (Fintype.card_fin 2) (Fintype.card_fin 2), magicCount_two_left]
   obtain ⟨a, -, rfl⟩ := hasMarginals_const_fin_two_iff.1 (mem_marginMatrices.1 hA)
   exact IsSymm.ext fun i j => by fin_cases i <;> fin_cases j <;> simp

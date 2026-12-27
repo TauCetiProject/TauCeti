@@ -26,9 +26,10 @@ entry's unit cost splits into a row price and a column price.
 Transposing a matrix exchanges its marginals (`Matrix.hasMarginals_transpose`), and relabelling the
 rows and columns relabels them (`Matrix.hasMarginals_submatrix_equiv`). The marginals of a sum of
 matrices are the sums of their marginals (`Matrix.HasMarginals.add`), so adding a constant to every
-entry shifts them (`Matrix.hasMarginals_add_const_iff`). The matrix of a bijection
-has unit marginals (`Equiv.hasMarginals_toMatrix_toPEquiv`). The marginals of a finitely supported
-function on a product, read as a matrix, are its push-forwards along the two projections
+entry shifts them (`Matrix.hasMarginals_add_const_iff`). The column sums of a symmetric matrix are
+its row sums (`Matrix.IsSymm.hasMarginals_iff`). The matrix of a bijection has unit marginals
+(`Equiv.hasMarginals_toMatrix_toPEquiv`). The marginals of a finitely supported function on a
+product, read as a matrix, are its push-forwards along the two projections
 (`Matrix.hasMarginals_of_iff_mapDomain`).
 
 Over a monoid such as `ℕ`, in which nonzero elements do not add up to zero, a finitely supported
@@ -115,10 +116,10 @@ theorem hasMarginals_add_const_iff [AddCommMonoid R] [IsRightCancelAdd R] {P : M
       (fun j => b j + Fintype.card ι • c) ↔ P.HasMarginals a b :=
   HasMarginals.add_iff_left (Q := of fun _ _ => c) (by simp)
 
-/-- The row and column sums of a symmetric matrix are all equal to `r` as soon as its row sums
-are. -/
-theorem IsSymm.hasMarginals_const_iff [AddCommMonoid R] {P : Matrix ι ι R} (hP : P.IsSymm)
-    {r : R} : P.HasMarginals (fun _ => r) (fun _ => r) ↔ ∀ i, ∑ j, P i j = r := by
+/-- The column sums of a symmetric matrix are its row sums, so it has row and column sums `a` as
+soon as it has row sums `a`. -/
+theorem IsSymm.hasMarginals_iff [AddCommMonoid R] {P : Matrix ι ι R} (hP : P.IsSymm)
+    {a : ι → R} : P.HasMarginals a a ↔ ∀ i, ∑ j, P i j = a i := by
   simp only [hasMarginals_def, hP.apply, and_self]
 
 /-- A function on `ι × κ`, as a matrix, has row sums `a` and column sums `b` exactly when these are
