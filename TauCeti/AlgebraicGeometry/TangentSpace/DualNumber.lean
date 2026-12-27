@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.Scheme.SectionValue
 public import TauCeti.AlgebraicGeometry.StructureSheaf.Stalk.BaseAlgebra
 public import TauCeti.AlgebraicGeometry.TangentSpace.Map
 public import TauCeti.RingTheory.LocalRing.DualNumber
+import TauCeti.RingTheory.TrivSqZeroExt
 
 /-!
 # The tangent vector of a point with values in the dual numbers
@@ -34,6 +35,8 @@ Zariski tangent space, by `TauCeti.AlgebraicGeometry.zariskiTangentSpaceEquivDua
   vanishes exactly when the values at `y` of all regular functions near `x` lie in `k`.
 * `AlgebraicGeometry.Scheme.Hom.ext_of_dualNumberTangentVector_eq`: `y` is determined by `x` and its
   tangent vector.
+* `AlgebraicGeometry.Scheme.Hom.exists_dualNumberTangentVector_eq`: at a point with residue field
+  `k`, every tangent vector is that of a `k[ε]`-point.
 -/
 
 public section
@@ -105,6 +108,19 @@ theorem ext_of_dualNumberTangentVector_eq {y y' : Spec (.of k[ε]) ⟶ X} [y.IsO
     (Scheme.preimage_eq_top_of_closedPoint_mem _ (h'.symm ▸ hx)) fun s ↦ ?_
   rw [← y.dualNumberStalkAlgHom_germ h hx s, ← y'.dualNumberStalkAlgHom_germ h' hx s,
     AlgHom.dualNumberDerivative_injective H]
+
+/-- **Every tangent vector comes from a `k[ε]`-point**: at a point `x` with residue field `k`, every
+functional on `𝔪_x ⧸ 𝔪_x ^ 2` is the tangent vector of a morphism `Spec k[ε] ⟶ X` over `Spec k`
+taking the closed point to `x`, which is unique by `ext_of_dualNumberTangentVector_eq`. -/
+theorem exists_dualNumberTangentVector_eq {x : X}
+    (hx : Function.Surjective (algebraMap k (X.residueField x)))
+    (v : Module.Dual k (ZariskiCotangentSpace X x)) :
+    ∃ (y : Spec (.of k[ε]) ⟶ X) (_ : y.IsOver (Spec (.of k)))
+      (h : y (specClosedPoint (.of k[ε])) = x), y.dualNumberTangentVector h = v := by
+  obtain ⟨φ, rfl⟩ := AlgHom.exists_dualNumberDerivative_eq
+    ((X.algebraMap_residueField_surjective_iff k x).mp hx) v
+  obtain ⟨y, hy, h, rfl⟩ := Scheme.exists_stalkAlgHom_eq φ
+  exact ⟨y, hy, h, by rw [dualNumberTangentVector, dualNumberStalkAlgHom]⟩
 
 /-- **The tangent map on tangent vectors of `k[ε]`-points**: the tangent map of `g : X ⟶ Y` takes
 the tangent vector of `y` to the tangent vector of `y ≫ g`. -/
