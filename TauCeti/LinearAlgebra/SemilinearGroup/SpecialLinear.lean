@@ -81,11 +81,9 @@ variable {K V} in
 
 /-- `SL(V)` is the image of Mathlib's `SpecialLinearGroup K V`. -/
 theorem range_specialLinearGroup_eq_specialLinearInt :
-    ((linearToInt K V).comp SpecialLinearGroup.toLinearEquiv).range = specialLinearInt K V := by
-  ext f
-  simp only [MonoidHom.mem_range, MonoidHom.comp_apply, SpecialLinearGroup.toLinearEquiv_eq_coe,
-    mem_specialLinearInt_iff]
-  exact ⟨fun ⟨g, hg⟩ ↦ ⟨g.val, g.property, hg⟩, fun ⟨g, hg, h⟩ ↦ ⟨⟨g, hg⟩, h⟩⟩
+    ((linearToInt K V).comp SpecialLinearGroup.toLinearEquiv).range = specialLinearInt K V :=
+  -- `SpecialLinearGroup K V` and the kernel of the determinant are by definition the same subtype.
+  (linearToInt K V).domRestrict_range (K := (LinearEquiv.det : (V ≃ₗ[K] V) →* Kˣ).ker)
 
 variable {K} in
 /-- On `n → K` the group `SL(V)` consists of the maps `v ↦ A *ᵥ v` for the matrices `A` of

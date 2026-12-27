@@ -23,7 +23,7 @@ the nonzero vectors, and its normalizer is `ΓL₁(K)`, the group of the maps `x
 For the normalizer of `Eˣ` among the `F`-linear automorphisms of a field extension `E` of `F`, see
 `TauCeti.mem_normalizer_lmulUnitsRange_iff`.
 
-An element that normalizes a group `H` of additive automorphisms also normalizes the centralizer
+An element that normalizes a set `H` of additive automorphisms also normalizes the centralizer
 of `H`. Hence if only the scalars commute with `H`, every additive automorphism normalizing `H` is
 semilinear (`TauCeti.normalizer_le_semilinearGroup`). This bounds the normalizers of the
 classical linear groups inside all additive automorphisms.
@@ -149,11 +149,10 @@ theorem normalizer_scalarInt :
 
 variable {K V}
 
-/-- If only the scalars commute with a group `H` of additive automorphisms of `V`, then every
+/-- If only the scalars commute with a set `H` of additive automorphisms of `V`, then every
 additive automorphism that normalizes `H` is semilinear. -/
-theorem normalizer_le_semilinearGroup {H : Subgroup (V ≃ₗ[ℤ] V)}
-    (hH : centralizer (H : Set (V ≃ₗ[ℤ] V)) = scalarInt K V) :
-    normalizer (H : Set (V ≃ₗ[ℤ] V)) ≤ semilinearGroup K V := by
+theorem normalizer_le_semilinearGroup {H : Set (V ≃ₗ[ℤ] V)}
+    (hH : centralizer H = scalarInt K V) : normalizer H ≤ semilinearGroup K V := by
   rw [← normalizer_scalarInt, ← hH]
   exact le_normalizer_of_normal_subgroupOf (centralizer_le_normalizer _)
 
