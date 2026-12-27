@@ -127,6 +127,24 @@ theorem exists_openPartialHomeomorph_tendstoContDiffAt_symm_of_flatSeam [Complet
 
 /-! ### Immersion normal form at a flat seam -/
 
+/-- If `D : E → F` is injective and its range is not contained in the hyperplane `ker σ`, then the
+range has a complement `C` inside `ker σ`, and `(x, c) ↦ D x + c` is an equivalence `E × C ≃ F`. -/
+private theorem exists_equiv_prod_ker_of_injective [FiniteDimensional ℝ F] {σ : F →L[ℝ] ℝ}
+    {D : E →L[ℝ] F} (hinj : Function.Injective D) {v : E} (hv : σ (D v) ≠ 0) :
+    ∃ (C : Submodule ℝ F) (L : (E × C) ≃L[ℝ] F),
+      (∀ c : C, σ c = 0) ∧ ∀ p : E × C, L p = D p.1 + p.2 := by
+  have : FiniteDimensional ℝ E := FiniteDimensional.of_injective D.toLinearMap hinj
+  have hcod : Codisjoint σ.ker D.range := by
+    rw [codisjoint_iff, eq_top_iff,
+      ← LinearMap.span_singleton_sup_ker_eq_top (σ : F →ₗ[ℝ] ℝ) hv, sup_comm]
+    exact sup_le_sup_left
+      ((Submodule.span_singleton_le_iff_mem _ _).2 (LinearMap.mem_range_self _ v)) _
+  obtain ⟨C, hCK, hC⟩ := hcod.exists_isCompl
+  exact ⟨C, D.coprodSubtypeLEquivOfIsCompl hC.symm
+    (LinearMap.ker_eq_bot (f := (D : E →ₗ[ℝ] F)).2 hinj),
+    fun c ↦ LinearMap.mem_ker.1 (hCK c.property),
+    fun p ↦ by simp [ContinuousLinearMap.coprodSubtypeLEquivOfIsCompl]⟩
+
 /-- **Immersion normal form at a flat seam.** Let `f : E → F` be `Cⁿ`, `n ≥ 1`, on an open set
 `s`, into a finite-dimensional space, and send the seam `ρ = 0` in `s` into the seam `σ = 0`.
 At a seam point `x₀` where `Df` is injective with positive transverse derivative `σ (Df v)`,
@@ -147,18 +165,7 @@ theorem exists_openPartialHomeomorph_apply_eq_of_flatSeam [FiniteDimensional ℝ
   have hfd : HasFDerivAt f D x₀ :=
     ((hf.differentiableOn hn').differentiableAt (hs.mem_nhds hx₀)).hasFDerivAt
   have hD := hfd.apply_eq_mul_of_flatSeam hv (hs.mem_nhds hx₀) hρ₀ hseam
-  -- A complement `C` of the range of `D` inside the hyperplane `ker σ`.
-  have hcod : Codisjoint σ.ker D.range := by
-    rw [codisjoint_iff, eq_top_iff,
-      ← LinearMap.span_singleton_sup_ker_eq_top (σ : F →ₗ[ℝ] ℝ) hpos.ne', sup_comm]
-    exact sup_le_sup_left
-      ((Submodule.span_singleton_le_iff_mem _ _).2 (LinearMap.mem_range_self _ v)) _
-  obtain ⟨C, hCK, hC⟩ := hcod.exists_isCompl
-  have hσC (c : C) : σ c = 0 := LinearMap.mem_ker.1 (hCK c.property)
-  let L := D.coprodSubtypeLEquivOfIsCompl hC.symm
-    (LinearMap.ker_eq_bot (f := (D : E →ₗ[ℝ] F)).2 hinj)
-  have hL (p : E × C) : L p = D p.1 + p.2 := by
-    simp [L, ContinuousLinearMap.coprodSubtypeLEquivOfIsCompl]
+  obtain ⟨C, L, hσC, hL⟩ := exists_equiv_prod_ker_of_injective hinj hpos.ne'
   -- The map `Ψ (x, c) = f x + c` has invertible derivative `L` at `(x₀, 0)`.
   let Ψ : E × C → F := fun p ↦ f p.1 + p.2
   have hΨ : ContDiffOn ℝ n Ψ (Prod.fst ⁻¹' s) :=
