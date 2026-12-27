@@ -15,7 +15,6 @@ import TauCeti.Algebra.AlgebraicGroup.Cocharacter.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Cocharacter
 import TauCeti.Algebra.Bialgebra.BaseChange
 import TauCeti.Algebra.Bialgebra.GroupLike.Evaluation
-import TauCeti.Algebra.Bialgebra.MonoidAlgebra.Equiv
 import TauCeti.Algebra.Bialgebra.MonoidAlgebra.GroupLike
 import TauCeti.Algebra.Coalgebra.Comodule.Weight.BaseChange
 import TauCeti.Algebra.Group.TypeTags.IntDual
