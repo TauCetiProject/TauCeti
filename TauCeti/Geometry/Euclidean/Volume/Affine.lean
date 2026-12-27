@@ -82,17 +82,28 @@ theorem AffineMap.setIntegral_euclideanHausdorffMeasure_image (f : P →ᵃ[ℝ]
     rw [setIntegral_measure_zero _ (by rw [f.euclideanHausdorffMeasure_image, hz,
       ENNReal.ofReal_zero, zero_mul]), hz, zero_smul]
 
-/-- Change of variables for intrinsic volume on a subset of an affine subspace. -/
-theorem AffineEquiv.setIntegral_euclideanHausdorffMeasure_image (e : P ≃ᵃ[ℝ] Q)
-    {T : AffineSubspace ℝ P} {s : Set P} (hs : s ⊆ T) (u : Q → G) :
-    (∫ y in e '' s, u y ∂μHE[finrank ℝ T.direction]) =
-      (e.linear.toLinearMap.domRestrict T.direction).normDet •
-        ∫ x in s, u (e x) ∂μHE[finrank ℝ T.direction] := by
-  have he : MeasurableEmbedding e := (toContinuousAffineEquiv e).toHomeomorph.measurableEmbedding
-  have hm := e.toAffineMap.euclideanHausdorffMeasure_restrict_image hs
-  rw [coe_toAffineMap, linear_toAffineMap] at hm
-  rw [hm, integral_smul_measure, ENNReal.toReal_ofReal (LinearMap.normDet_nonneg _),
-    he.integral_map]
+omit [FiniteDimensional ℝ E]
+
+open MeasureTheory.Measure in
+/-- Change of variables for intrinsic volume on a subset of a finite-dimensional
+affine subspace. Only the restriction of the linear part to its direction matters. -/
+theorem AffineMap.setIntegral_euclideanHausdorffMeasure_image_of_subset (f : P →ᵃ[ℝ] Q)
+    {T : AffineSubspace ℝ P} [FiniteDimensional ℝ T.direction] {s : Set P} (hs : s ⊆ T)
+    (g : Q → G) :
+    (∫ y in f '' s, g y ∂μHE[finrank ℝ T.direction]) =
+      (f.linear.domRestrict T.direction).normDet •
+        ∫ x in s, g (f x) ∂μHE[finrank ℝ T.direction] := by
+  rcases isEmpty_or_nonempty T with hT | hT
+  · simp [eq_empty_of_forall_notMem fun x hx ↦ hT.false ⟨x, hs hx⟩]
+  have hs' : s ⊆ range (Subtype.val : T → P) := by rwa [Subtype.range_coe]
+  have hv : MeasurableEmbedding (Subtype.val : T → P) :=
+    MeasurableEmbedding.subtypeVal T.isClosed_of_finiteDimensional.measurableSet
+  have h := (f.comp T.subtype).setIntegral_euclideanHausdorffMeasure_image (Subtype.val ⁻¹' s) g
+  rw [coe_comp, T.coe_subtype, image_comp, image_preimage_eq_of_subset hs', comp_linear,
+    T.subtype_linear, ← LinearMap.domRestrict] at h
+  rw [← restrict_restrict_of_subset hs', ← isometry_subtypeVal.map_euclideanHausdorffMeasure,
+    hv.restrict_map, hv.integral_map]
+  simpa only [Function.comp_apply] using h
 
 /-- Equality of integrals for intrinsic volume on a simplex is invariant under
 affine change of variables, including for a simplex of positive codimension. -/
@@ -111,6 +122,6 @@ theorem Affine.Simplex.setIntegral_comp_affineEquiv_eq_iff {n : ℕ} (K : Simple
     intro x y h
     rw [LinearMap.domRestrict_apply, LinearMap.domRestrict_apply, LinearEquiv.coe_toLinearMap] at h
     exact Subtype.ext (e.linear.injective h)
-  have h := e.setIntegral_euclideanHausdorffMeasure_image (G := G) hs
-  rw [hdim] at h
+  have h := e.toAffineMap.setIntegral_euclideanHausdorffMeasure_image_of_subset (G := G) hs
+  rw [AffineEquiv.coe_toAffineMap, AffineEquiv.linear_toAffineMap, hdim] at h
   rw [h u, h v, smul_right_inj hdet]
