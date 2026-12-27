@@ -66,8 +66,8 @@ two counts is `D_I` plus the indicator that `I` is not isolated.
   form of this variance on at least two vertices, stated for `SimpleGraph.isolatedCount`, and its
   positivity for `0 < p < 1`;
 * `SimpleGraph.variance_isolatedCount_le` and
-  `SimpleGraph.exp_neg_one_mul_min_le_variance_isolatedCount`: up to constant factors this variance
-  is the smaller of the mean `μ` and `n ^ 2 p`;
+  `SimpleGraph.exp_neg_one_mul_min_le_variance_isolatedCount`: for `n ≥ 2`, up to constant factors
+  this variance is the smaller of the mean `μ` and `n ^ 2 p`;
 * `SimpleGraph.tendsto_variance_isolatedCount_atTop_iff`: it tends to infinity exactly when both
   `μ` and `n ^ 2 p` do;
 * `SimpleGraph.isTheta_variance_isolatedCount`: it is of order `n ^ (2 - α)` when `n ^ α p` tends
@@ -373,10 +373,9 @@ zero. -/
 @[simp]
 theorem variance_isolatedCount_of_subsingleton [Subsingleton V] :
     Var[fun G ↦ (G.isolatedCount : ℝ); G(V, p)] = 0 := by
-  have hconst : (fun G : SimpleGraph V ↦ (G.isolatedCount : ℝ)) =
-      fun _ ↦ ((⊥ : SimpleGraph V).isolatedCount : ℝ) :=
-    funext fun G ↦ by rw [Subsingleton.elim G ⊥]
-  simp [hconst, variance_eq_integral aemeasurable_const]
+  rw [eq_const_of_subsingleton (fun G : SimpleGraph V ↦ (G.isolatedCount : ℝ)) ⊥,
+    ← Function.const_def, variance_eq_integral aemeasurable_const]
+  simp
 
 /-- The variance of the number of isolated vertices of `G(V, p)` is at most twice the mean
 `n (1 - p) ^ (n - 1)`, and at most twice `n ^ 2 p`. -/

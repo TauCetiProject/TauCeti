@@ -60,11 +60,14 @@ independent trials, they are at most `1`, and this gives `e₂ + 2 e₁ + 1 - r 
 
 * `TauCeti.Probability.wassersteinEDist_isolatedCount_le`: the normal approximation, with the
   explicit bound above.
-* `TauCeti.Probability.wassersteinEDist_isolatedCount_le_six_div`: the bound `6 / s`.
+* `TauCeti.Probability.sizeBias_bound_isolatedCount_le_six_div`: this explicit bound is at most
+  `6 / s`.
+* `TauCeti.Probability.wassersteinEDist_isolatedCount_le_six_div`: the normal approximation, with
+  the bound `6 / s`.
 * `TauCeti.Probability.tendsto_wassersteinEDist_isolatedCount`: convergence to the normal law when
   the variance tends to infinity.
 * `TauCeti.Probability.exists_eventually_wassersteinEDist_isolatedCount_le_rpow`: the rate
-  `n ^ (α / 2 - 1)` when `n ^ α p` tends to a positive constant.
+  `n ^ (α / 2 - 1)` when `n ^ α p` tends to a positive constant for some `α ≥ 1`.
 
 ## References
 
@@ -357,6 +360,30 @@ private theorem sizeBias_bound_le_six_div {n s ρ K S W : ℝ} (hn : 0 < n) (hs 
   calc _ ≤ 2 / s + 4 / s := add_le_add hfirst hsecond
     _ = 6 / s := by ring
 
+/-- **The explicit bound for isolated vertices is at most `6 / s`.** On `n ≥ 2` vertices, let `s²`
+be the variance of the number of isolated vertices of `G(V, p)`, with `s > 0`. Then the bound of
+`TauCeti.Probability.wassersteinEDist_isolatedCount_le`, with `μ`, `e₁`, `e₂` and `V₁` as there, is
+at most `6 / s`. The constant depends neither on `n` nor on `p`. -/
+theorem sizeBias_bound_isolatedCount_le_six_div [Nontrivial V] {s : ℝ} (hs : 0 < s)
+    (hvar : s ^ 2 = Fintype.card V * (1 - p : ℝ) ^ (Fintype.card V - 1) *
+      (1 + (Fintype.card V * p - 1) * (1 - p : ℝ) ^ (Fintype.card V - 2))) :
+    let n : ℝ := Fintype.card V
+    let r : ℝ := 1 - p
+    let μ : ℝ := n * r ^ (Fintype.card V - 1)
+    let e₁ : ℝ := (n - 1) * p * r ^ (Fintype.card V - 2)
+    let e₂ : ℝ := e₁ + (n - 1) * (n - 2) * p ^ 2 * r ^ (2 * Fintype.card V - 5)
+    let V₁ : ℝ := n * e₁ * (1 - e₁) + n * (n - 1) *
+      (p * r ^ (2 * Fintype.card V - 4) +
+        (n - 2) ^ 2 * p ^ 2 * r ^ (2 * Fintype.card V - 5) - e₁ ^ 2)
+    μ / s ^ 2 * √(2 / π) * (√2 / n) * √(V₁ + s ^ 2) +
+      μ / s ^ 3 * (e₂ + 2 * e₁ + 1 - r ^ (Fintype.card V - 1)) ≤ 6 / s := by
+  obtain ⟨m, hm⟩ := Nat.exists_eq_add_of_le' (Fintype.one_lt_card (α := V))
+  rw [hm, show m + 2 - 1 = m + 1 by omega, show m + 2 - 2 = m by omega] at hvar ⊢
+  have hr₀ : (0 : ℝ) ≤ 1 - p := one_sub_nonneg p
+  exact sizeBias_bound_le_six_div (by positivity) hs (pow_nonneg hr₀ _)
+    (pow_le_one₀ hr₀ (sub_le_self 1 (unitInterval.nonneg p))) hvar.symm
+    (secondMoment_increment_le m) (pow_mul_variance_leafCount_le m)
+
 /-- **Normal approximation of the number of isolated vertices, with error `6 / s`.** The constant
 depends neither on the number of vertices nor on `p`. Let `X` be the number of
 isolated vertices of `G(V, p)` on `n` vertices, with mean `μ = n (1 - p) ^ (n - 1)` and variance
@@ -371,13 +398,8 @@ theorem wassersteinEDist_isolatedCount_le_six_div {s : ℝ} (hs : 0 < s)
   · rw [variance_isolatedCount_of_subsingleton] at hvar
     exact absurd hvar (pow_pos hs 2).ne
   rw [variance_isolatedCount] at hvar
-  refine (wassersteinEDist_isolatedCount_le p hs hvar.symm).trans (ENNReal.ofReal_le_ofReal ?_)
-  obtain ⟨m, hm⟩ := Nat.exists_eq_add_of_le' (Fintype.one_lt_card (α := V))
-  rw [hm, show m + 2 - 1 = m + 1 by omega, show m + 2 - 2 = m by omega] at hvar ⊢
-  have hr₀ : (0 : ℝ) ≤ 1 - p := one_sub_nonneg p
-  exact sizeBias_bound_le_six_div (by positivity) hs (pow_nonneg hr₀ _)
-    (pow_le_one₀ hr₀ (sub_le_self 1 (unitInterval.nonneg p))) hvar
-    (secondMoment_increment_le m) (pow_mul_variance_leafCount_le m)
+  exact (wassersteinEDist_isolatedCount_le p hs hvar.symm).trans
+    (ENNReal.ofReal_le_ofReal (sizeBias_bound_isolatedCount_le_six_div hs hvar.symm))
 
 /-- **Asymptotic normality of the number of isolated vertices.** Along any filter, if the variance
 of the number `X` of isolated vertices of `G(V, p)` tends to infinity, then the law of `X`, centred
