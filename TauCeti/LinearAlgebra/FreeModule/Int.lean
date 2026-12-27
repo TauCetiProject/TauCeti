@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.FreeModule.Finite.CardQuotient
 public import Mathlib.LinearAlgebra.FreeModule.Finite.Quotient
+import Mathlib.LinearAlgebra.Charpoly.BaseChange
 import Mathlib.GroupTheory.FiniteAbelian.Basic
 import TauCeti.GroupTheory.Index.Inverse
 import Mathlib.LinearAlgebra.Dimension.Localization
@@ -43,6 +44,9 @@ generated (`AddSubgroup.finite_int`). On a subgroup `H` of any additive group id
 `f (1, 0)`, `f (0, 1)` match those of `φ` (`AddMonoidHom.domRestrict_eq_iff_of_addEquiv_prod_int`).
 
 ## Main results
+
+* `LinearMap.index_range_smul_sub_one`: the index of the image of `q • τ - 1` is the
+  absolute determinant and is prime to every prime divisor of `q`.
 
 * `LinearMap.exists_comp_eq_nsmul_id_of_injective`: an injective map between finitely generated
   abelian groups of equal rank has an inverse up to multiplication by a nonzero natural
@@ -151,6 +155,33 @@ theorem index_range_eq_natAbs_det_toMatrix {ι : Type*} [Fintype ι] [DecidableE
   simp only [toMatrix_apply, Module.Basis.toMatrix_apply, Module.Basis.map_apply]
   -- the `j`-th basis vector of the image is `f (b j)`, coerced through `AddSubgroup`
   exact congr(c.repr $(LinearEquiv.ofInjective_apply f (h := hf) (b j)) i)
+
+/-- For an endomorphism `τ` of a finite free abelian group, the image of `q • τ - 1` has
+index `|det (q • τ - 1)|`. If a prime `p` divides `q`, this index is prime to `p`.
+In the cocharacter lattice of a torus, `q • τ` is the action of a twisted Frobenius. -/
+theorem index_range_smul_sub_one [Module.Free ℤ M] [Module.Finite ℤ M]
+    (τ : Module.End ℤ M) {p q : ℕ} (hp : p.Prime) (hq : p ∣ q) :
+    (range (q • τ - 1)).toAddSubgroup.index = (q • τ - 1).det.natAbs ∧
+      p.Coprime (range (q • τ - 1)).toAddSubgroup.index := by
+  let b := Module.Free.chooseBasis ℤ M
+  have hindex := index_range_eq_natAbs_det_toMatrix b b (q • τ - 1)
+  rw [det_toMatrix] at hindex
+  refine ⟨hindex, ?_⟩
+  rw [hindex, hp.coprime_iff_not_dvd, ← Int.natCast_dvd, ← ZMod.intCast_zmod_eq_zero_iff_dvd]
+  let : Fact p.Prime := ⟨hp⟩
+  have hq' : (q : ZMod p) = 0 := (ZMod.natCast_eq_zero_iff q p).mpr hq
+  -- The integer cast is the algebra map used by `det_baseChange`.
+  change algebraMap ℤ (ZMod p) (q • τ - 1).det ≠ 0
+  rw [← det_baseChange (A := ZMod p), baseChange_sub, baseChange_one]
+  rw [← Nat.cast_smul_eq_nsmul ℤ, baseChange_smul, Nat.cast_smul_eq_nsmul]
+  rw [← Nat.cast_smul_eq_nsmul (ZMod p), hq']
+  rw [zero_smul]
+  let V := TensorProduct ℤ (ZMod p) M
+  have h : (0 : Module.End (ZMod p) V) - 1 = (-1 : ZMod p) • LinearMap.id := by
+    ext x
+    simp
+  rw [h, det_smul, det_id, mul_one]
+  exact ((isUnit_one : IsUnit (1 : ZMod p)).neg.pow _).ne_zero
 
 end LinearMap
 
