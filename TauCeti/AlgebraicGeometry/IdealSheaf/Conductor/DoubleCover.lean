@@ -35,14 +35,15 @@ schematic dominance ensure that the contracted ideal has regular local equations
 public section
 
 open CategoryTheory
+open TauCeti.AlgebraicGeometry (exists_isAffineOpen_free_finrank_preimage)
 
 namespace AlgebraicGeometry.Scheme.Hom
 
 universe u
 
-variable {X' X Y : Scheme.{u}} (g : X' ⟶ X) (f : X ⟶ Y) [IsFinite g]
+variable {X' X Y : Scheme.{u}} (g : X' ⟶ X) (f : X ⟶ Y)
 
-private lemma exists_algHom_ideal_comap_conductor [IsAffineHom f] (U : Y.affineOpens) :
+private lemma exists_algHom_ideal_comap_conductor [IsFinite g] [IsAffineHom f] (U : Y.affineOpens) :
     let := (f.app U).hom.toAlgebra
     let := ((g ≫ f).app U).hom.toAlgebra
     ∃ φ : Γ(X, f ⁻¹ᵁ U) →ₐ[Γ(Y, U)] Γ(X', (g ≫ f) ⁻¹ᵁ U),
@@ -54,12 +55,14 @@ private lemma exists_algHom_ideal_comap_conductor [IsAffineHom f] (U : Y.affineO
   exact ⟨{ (g.app (f ⁻¹ᵁ U)).hom with commutes' := fun _ ↦ rfl }, rfl,
     g.ideal_comap_conductor ⟨_, U.property.preimage f⟩⟩
 
-/-- If the source of a finite morphism is a finite flat double cover of the base
+/-- If the source of a morphism is a finite flat double cover of the base
 and its target is affine over the base, the source conductor is pulled back from
 its contraction to the base. -/
 theorem comap_map_comap_conductor_of_finrank_eq_two [IsAffineHom f] [IsFinite (g ≫ f)]
     [Flat (g ≫ f)] (h : ∀ y, (g ≫ f).finrank y = 2) :
+    let := IsFinite.of_comp g f
     ((g.conductor.comap g).map (g ≫ f)).comap (g ≫ f) = g.conductor.comap g := by
+  intro _
   have := (g ≫ f).locallyOfFinitePresentation_of_finrank_eq h
   choose U hyU _ hb using fun y ↦ exists_isAffineOpen_free_finrank_preimage
     (fun _ : Unit ↦ Over.mk (g ≫ f)) (by
@@ -80,7 +83,7 @@ theorem comap_map_comap_conductor_of_finrank_eq_two [IsAffineHom f] [IsFinite (g
     obtain ⟨hfree, hrank⟩ := hb'
     exact φ.range.map_comap_conductor_of_finrank_eq_two (hrank.trans (h y))
 
-variable [IsFinite f] [Flat f] [Flat (g ≫ f)] [IsSchemeTheoreticallyDominant g]
+variable [IsFinite g] [IsFinite f] [Flat f] [Flat (g ≫ f)] [IsSchemeTheoreticallyDominant g]
 
 /-- For a schematically dominant map between finite flat double covers, the
 contraction to the base of the source conductor defines an effective Cartier divisor. -/

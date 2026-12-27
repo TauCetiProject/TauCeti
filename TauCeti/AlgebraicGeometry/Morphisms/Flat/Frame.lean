@@ -22,9 +22,9 @@ the same ring. We use simultaneous frames of the direct images of the structure 
 
 public section
 
-open CategoryTheory MonoidalCategory TauCeti.AlgebraicGeometry
+open AlgebraicGeometry CategoryTheory MonoidalCategory
 
-namespace AlgebraicGeometry.Scheme.Hom
+namespace TauCeti.AlgebraicGeometry
 
 universe u
 
@@ -46,14 +46,14 @@ theorem exists_isAffineOpen_free_finrank_preimage {Y : Scheme.{u}} {ι : Type*} 
   obtain ⟨U, hU, hyU, hUW, hb⟩ := FiniteLocallyFreeSheaf.exists_isAffineOpen_basis_sections_pi E hy
   refine ⟨⟨U, hU⟩, hyU, hUW, fun i ↦ ?_⟩
   have : Nonempty U := ⟨⟨y, hyU⟩⟩
-  have hE : (E i).obj = (Modules.pushforward (F i).hom).obj (𝟙_ (F i).left.Modules) :=
+  have hE : (E i).obj = (Scheme.Modules.pushforward (F i).hom).obj (𝟙_ (F i).left.Modules) :=
     FiniteLocallyFreeSheaf.pushforward_obj_obj _ _
   have hbi := hb i
   rw [hE] at hbi
   let := ((F i).hom.app U).hom.toAlgebra
-  let b := hbi.some.map (Modules.pushforwardUnitSectionsLinearEquiv (F i).hom U)
+  let b := hbi.some.map (Scheme.Modules.pushforwardUnitSectionsLinearEquiv (F i).hom U)
   refine ⟨Module.Free.of_basis b, ?_⟩
   rw [Module.finrank_eq_card_basis b, Fintype.card_fin]
   exact FiniteLocallyFreeSheaf.rank_pushforward_unit_apply _ _
 
-end AlgebraicGeometry.Scheme.Hom
+end TauCeti.AlgebraicGeometry
