@@ -76,8 +76,8 @@ variable (M : Type v) [AddCommGroup M] [Module R₀ᵐᵒᵖ M] [Module.Finite R
 example (n : ℤ) :
     toOverHom (serreTensorRegularIso ρ).inv ≫ (serreTensorEndAction ρ R₀ n).asHom.hom.hom.hom ≫
       toOverHom (serreTensorRegularIso ρ).hom = B.mulBy n := by
-  rw [serreTensorEndAction_intCast_apply_asHom_hom_hom_hom, mulBy_comp, ← Category.assoc, ← toOverHom_comp,
-    Iso.inv_hom_id, toOverHom_id, Category.id_comp]
+  rw [serreTensorEndAction_intCast_apply_asHom_hom_hom_hom, mulBy_comp, ← Category.assoc,
+    ← toOverHom_comp, Iso.inv_hom_id, toOverHom_id, Category.id_comp]
 
 /-- The zero map of the module induces the zero homomorphism. -/
 example : serreTensorEndAction ρ M 0 = 0 :=
