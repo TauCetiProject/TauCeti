@@ -25,11 +25,17 @@ This adapts the proof of `LinearMap.exists_ne_zero_isFixedPt_of_iterate_ne_zero_
 `TauCeti.FieldTheory.Frobenius.FixedPoints`: the term `-1` in `d₀` is new.
 The polynomial `Dₙ - X` has derivative `-1`, so it is separable and has a root in `k`.
 
+The same holds if `F` is semilinear for the inverse of the `q`-power Frobenius. By induction on the
+dimension, one can assume that `F` is surjective. Then it has a section which is semilinear for the
+Frobenius.
+
 For `F x = a x ^ q` on `k` this is the Artin–Schreier equation `a x ^ q - x = v`.
 
 ## Main results
 
 * `LinearMap.surjective_sub_id_iterateFrobenius`: the map `x ↦ F x - x` is surjective.
+* `LinearMap.surjective_sub_id_of_pow_eq`: the same for a map which is semilinear for the inverse of
+  the `q`-power Frobenius.
 
 ## References
 
@@ -39,7 +45,7 @@ For `F x = a x ^ q` on `k` this is the Artin–Schreier equation `a x ^ q - x = 
 
 public section
 
-open Finset Function Polynomial Submodule
+open Finset Function Module Polynomial Submodule
 
 namespace LinearMap
 
@@ -79,5 +85,37 @@ theorem surjective_sub_id_iterateFrobenius (hf : f ≠ 0)
   rw [← sum_companion_mulVec_smul F ha, ← Finset.sum_sub_distrib, Fin.sum_univ_succ]
   simp [Matrix.companion_mulVec_apply_zero, Matrix.companion_mulVec_apply_succ, hlast, hD0, hDsucc,
     _root_.iterateFrobenius_def, ← sub_smul]
+
+/-- **Solvability of `F x - x = v`, for the inverse of the Frobenius.** Over a separably closed
+field of characteristic `p`, let `F` be an endomorphism of a finite-dimensional space which is
+semilinear for an endomorphism `τ` of the field with `τ c ^ p ^ f = c`, where `f ≠ 0`. Then
+`x ↦ F x - x` is surjective. -/
+theorem surjective_sub_id_of_pow_eq (hf : f ≠ 0) {τ : k →+* k} (hτ : ∀ c, τ c ^ p ^ f = c)
+    (F : V →ₛₗ[τ] V) : Surjective fun x ↦ F x - x := by
+  have hτ' (c : k) : τ (c ^ p ^ f) = c := by rw [map_pow, hτ]
+  have : RingHomSurjective τ := ⟨fun c ↦ ⟨_, hτ' c⟩⟩
+  induction hn : finrank k V using Nat.strong_induction_on generalizing V with
+  | _ n ih =>
+  intro v
+  by_cases hF : range F = ⊤
+  · -- a section `G` of `F` is semilinear for the Frobenius, and `x = G w` for `G w - w = -v`
+    let b := finBasis k V
+    choose w hw using fun i ↦ range_eq_top.1 hF (b i)
+    let G : V →ₛₗ[_root_.iterateFrobenius k p f] V :=
+      { toFun x := ∑ i, _root_.iterateFrobenius k p f (b.repr x i) • w i
+        map_add' x y := by simp [add_smul, Finset.sum_add_distrib]
+        map_smul' c x := by simp [mul_smul, Finset.smul_sum] }
+    have hG (x : V) : F (G x) = x := by
+      simp [G, hw, _root_.iterateFrobenius_def, hτ', b.sum_repr]
+    obtain ⟨x, hx⟩ := surjective_sub_id_iterateFrobenius hf G (-v)
+    exact ⟨G x, by beta_reduce at hx ⊢; rw [hG, ← neg_sub, hx, neg_neg]⟩
+  · -- the range of `F` contains `F v`, and `F` acts on it
+    obtain ⟨⟨w, _⟩, hw⟩ := ih _ (hn ▸ finrank_lt hF)
+      (F.restrict fun x (_ : x ∈ range F) ↦ mem_range_self F x) rfl ⟨F v, mem_range_self F v⟩
+    refine ⟨w - v, ?_⟩
+    have hw : F w - w = F v := congrArg Subtype.val hw
+    beta_reduce
+    rw [map_sub, ← hw]
+    abel
 
 end LinearMap
