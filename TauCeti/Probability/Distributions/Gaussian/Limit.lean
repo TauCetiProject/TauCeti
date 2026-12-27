@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Def
+public import Mathlib.Probability.Moments.Covariance
 
 import Mathlib.MeasureTheory.Constructions.BorelSpace.Metrizable
 import Mathlib.MeasureTheory.Function.ConvergenceInDistribution
@@ -30,8 +31,10 @@ Consequently an almost sure limit of random vectors with Gaussian laws has a Gau
 Gaussian processes is a Gaussian process (`ProbabilityTheory.isGaussianProcess_of_ae_tendsto`). No
 moment assumption is made on the limit, and the variances of almost surely converging real Gaussian
 variables converge to the variance of the limit
-(`ProbabilityTheory.tendsto_variance_of_ae_tendsto`). This is how sums of Gaussian series, such as
-random power series with independent Gaussian coefficients, are shown to be Gaussian processes.
+(`ProbabilityTheory.tendsto_variance_of_ae_tendsto`), as do the covariances of jointly Gaussian
+pairs (`ProbabilityTheory.tendsto_covariance_of_ae_tendsto`). This is how sums of Gaussian series,
+such as random power series with independent Gaussian coefficients, are shown to be Gaussian
+processes.
 
 ## Implementation notes
 
@@ -176,6 +179,33 @@ theorem tendsto_variance_of_ae_tendsto [l.NeBot] [l.IsCountablyGenerated] {X : �
   rw [← variance_id_map hY, h, variance_id_gaussianReal]
   refine (NNReal.tendsto_coe.2 hv).congr fun n ↦ ?_
   rw [← variance_id_map (hX n).aemeasurable, Real.coe_toNNReal _ (variance_nonneg _ _)]
+
+/-- **Covariances of almost sure limits of Gaussian pairs.** If the real random variables `X n` and
+`Y n` are jointly Gaussian for each `n` and converge almost surely to `X₀` and `Y₀`, then their
+covariances converge to the covariance of `X₀` and `Y₀`. -/
+theorem tendsto_covariance_of_ae_tendsto [l.NeBot] [l.IsCountablyGenerated] {X Y : ι → Ω → ℝ}
+    {X₀ Y₀ : Ω → ℝ} (hXY : ∀ n, HasGaussianLaw (fun ω ↦ (X n ω, Y n ω)) P)
+    (hX : ∀ᵐ ω ∂P, Tendsto (fun n ↦ X n ω) l (𝓝 (X₀ ω)))
+    (hY : ∀ᵐ ω ∂P, Tendsto (fun n ↦ Y n ω) l (𝓝 (Y₀ ω))) :
+    Tendsto (fun n ↦ cov[X n, Y n; P]) l (𝓝 cov[X₀, Y₀; P]) := by
+  obtain ⟨n₀⟩ := l.nonempty_of_neBot
+  have := (hXY n₀).isProbabilityMeasure
+  -- The covariance is a combination of the variances of `X`, `Y` and `X + Y`.
+  have hcov {U V : Ω → ℝ} (h : HasGaussianLaw (fun ω ↦ (U ω, V ω)) P) :
+      cov[U, V; P] = (Var[U + V; P] - Var[U; P] - Var[V; P]) / 2 := by
+    rw [variance_add h.fst.memLp_two h.snd.memLp_two]
+    ring
+  have hlim := hX.and hY
+  have h₀ : HasGaussianLaw (fun ω ↦ (X₀ ω, Y₀ ω)) P :=
+    hasGaussianLaw_of_ae_tendsto hXY
+      ((aemeasurable_of_tendsto_metrizable_ae l (fun n ↦ (hXY n).fst.aemeasurable) hX).prodMk
+        (aemeasurable_of_tendsto_metrizable_ae l (fun n ↦ (hXY n).snd.aemeasurable) hY))
+      (hlim.mono fun ω hω ↦ hω.1.prodMk_nhds hω.2)
+  simp_rw [hcov (hXY _), hcov h₀]
+  exact (((tendsto_variance_of_ae_tendsto (fun n ↦ (hXY n).add)
+    (hlim.mono fun ω hω ↦ hω.1.add hω.2)).sub
+    (tendsto_variance_of_ae_tendsto (fun n ↦ (hXY n).fst) hX)).sub
+    (tendsto_variance_of_ae_tendsto (fun n ↦ (hXY n).snd) hY)).div_const 2
 
 /-- **Almost sure limits of Gaussian processes are Gaussian.** If Gaussian processes `X n` converge
 almost surely to `Y t` at every index `t`, then `Y` is a Gaussian process. The processes need not be
