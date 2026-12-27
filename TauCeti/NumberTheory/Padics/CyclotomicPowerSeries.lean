@@ -7,6 +7,8 @@ module
 
 public import Mathlib.RingTheory.PowerSeries.Expand
 public import TauCeti.NumberTheory.Padics.BinomialSeries
+public import TauCeti.RingTheory.PowerSeries.Frobenius.Basis
+import TauCeti.RingTheory.PowerSeries.Basic
 import TauCeti.RingTheory.PowerSeries.Binomial.Basic
 import TauCeti.RingTheory.PowerSeries.OneAddXPow
 
@@ -57,6 +59,8 @@ of `𝒪`.
   no zero divisors.
 * `TauCeti.continuous_cyclotomicSubst`: `(a, f) ↦ γ_a(f)` is jointly continuous.
 * `TauCeti.map_cyclotomicSubst`: `γ_a` commutes with `ℤ_p`-algebra maps on coefficients.
+* `TauCeti.cyclotomicFrobenius_eq_frobeniusSubst_comp_map`: `φ` applies `σ` to the coefficients and
+  then `PowerSeries.frobeniusSubst`.
 * `TauCeti.cyclotomicFrobenius_X`, `TauCeti.cyclotomicFrobenius_C`,
   `TauCeti.cyclotomicFrobenius_X_eq_X_mul`: the values of `φ` on `X` and on constants, and the
   factorization `φ(X) = X q`.
@@ -235,6 +239,14 @@ theorem cyclotomicFrobenius_apply (f : O⟦X⟧) :
     cyclotomicFrobenius p σ f = (map (σ : O →+* O) f).subst ((1 + X) ^ p - 1 : O⟦X⟧) := by
   rw [cyclotomicFrobenius_eq_cyclotomicSubst, cyclotomicSubst_natCast_apply]
 
+/-- `φ_σ` applies `σ` to the coefficients, then the Frobenius substitution
+`f ↦ f ((1 + X) ^ p - 1)`. -/
+theorem cyclotomicFrobenius_eq_frobeniusSubst_comp_map :
+    cyclotomicFrobenius p σ =
+      (frobeniusSubst O p : O⟦X⟧ →+* O⟦X⟧).comp (map (σ : O →+* O)) := by
+  ext f : 1
+  simp [cyclotomicFrobenius_apply, frobeniusSubst_apply]
+
 @[simp]
 theorem cyclotomicFrobenius_X : cyclotomicFrobenius p σ X = (1 + X) ^ p - 1 := by
   simp [cyclotomicFrobenius_eq_cyclotomicSubst, binomialSeries_nat]
@@ -247,11 +259,7 @@ theorem cyclotomicFrobenius_C (c : O) : cyclotomicFrobenius p σ (C c) = C (σ c
 @[simp]
 theorem constantCoeff_cyclotomicFrobenius (f : O⟦X⟧) :
     constantCoeff (cyclotomicFrobenius p σ f) = σ (constantCoeff f) := by
-  rw [cyclotomicFrobenius_apply]
-  refine (constantCoeff_subst_of_constantCoeff_zero (S := O)
-    (show constantCoeff ((1 + X) ^ p - 1 : O⟦X⟧) = 0 by simp) _).trans ?_
-  rw [Algebra.algebraMap_self, RingHom.id_apply, ← coeff_zero_eq_constantCoeff_apply, coeff_map,
-    coeff_zero_eq_constantCoeff_apply, AlgHom.coe_toRingHom]
+  simp [cyclotomicFrobenius_eq_frobeniusSubst_comp_map]
 
 /-- `φ(X) = X q` with `q = ∑_{i < p} (1 + X) ^ i`, a series with constant coefficient `p`. -/
 theorem cyclotomicFrobenius_X_eq_X_mul :
@@ -284,15 +292,10 @@ theorem map_cyclotomicFrobenius {k : Type*} [CommRing k] [CharP k p] (π : O →
   have hπσ : map π (map (σ : O →+* O) f) = map (frobenius k p) (map π f) := by
     ext n
     simp [hσ, frobenius_def]
-  -- In characteristic `p`, the substituted series `(1 + X) ^ p - 1` reduces to `X ^ p`, so the
-  -- reduced substitution is `expand p`.
-  have hX : map π (binomialSeries O (p : ℤ_[p]) - 1) = X ^ p := by
-    simpa [binomialSeries_nat] using one_add_X_pow_sub_one_eq_X_pow p k 1
-  have hs : map π (cyclotomicFrobenius p σ f) =
-      (map π (map (σ : O →+* O) f)).subst (X ^ p : k⟦X⟧) := by
-    rw [← hX, cyclotomicFrobenius_eq_cyclotomicSubst, cyclotomicSubst_apply]
-    exact PowerSeries.map_subst (hasSubst_binomialSeries_sub_one _) _
-  rw [hs, hπσ, ← expand_apply p (Fact.out : p.Prime).ne_zero, ← map_expand, map_frobenius_expand]
+  -- In characteristic `p`, the Frobenius substitution is `expand p`.
+  rw [cyclotomicFrobenius_eq_frobeniusSubst_comp_map, RingHom.comp_apply, RingHom.coe_coe,
+    map_frobeniusSubst, frobeniusSubst_eq_expand p (CharP.cast_eq_zero k p), hπσ, ← map_expand,
+    map_frobenius_expand]
 
 /-- `X` is not in the image of the Frobenius when `p` is not a unit of `O`: the linear coefficient
 of `φ(f)` is `p σ(f₁)`. -/
