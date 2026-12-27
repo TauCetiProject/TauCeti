@@ -20,9 +20,9 @@ acting on each graded piece `F i / F (i + 1)` by a scalar `c i`, that is,
 `i < m`. Then the generalized `a`-eigenspace of `f` is the step `F m`, and `(f - a) ^ k` already
 kills it (`Module.End.maxGenEigenspace_eq_of_apply_sub_smul_mem`,
 `Module.End.genEigenspace_eq_of_apply_sub_smul_mem`). The pieces `F i / F (i + 1)` with `i < m`
-contribute nothing: on them `f - a` differs from `f - c i` by the unit `a - c i`, so `f - a`
-cannot carry a vector outside `F m` into `F m`
-(`Module.End.maxGenEigenspace_inf_le_of_apply_sub_smul_mem_nat`). In particular every
+contribute nothing: on them `f - a` differs from `f - c i` by the unit `a - c i`, so a generalized
+`a`-eigenvector in `F i` lies in `F (i + 1)`, and hence, step by step, in `F m`
+(`Module.End.maxGenEigenspace_le_of_apply_sub_smul_mem`). In particular every
 endomorphism commuting with `f` preserves `F m`
 (`Module.End.mapsTo_of_commute_of_apply_sub_smul_mem`).
 
