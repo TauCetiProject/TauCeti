@@ -10,6 +10,7 @@ public import TauCeti.RepresentationTheory.Quiver.PathAlgebra.Monomial.Basis
 import Mathlib.LinearAlgebra.Dual.Basis
 import TauCeti.Algebra.Algebra.Subalgebra.Lattice
 import TauCeti.Combinatorics.Quiver.Path.Factor
+import TauCeti.RingTheory.TwoSidedIdeal.Span
 
 /-!
 # Return arrows of a monomial algebra
@@ -129,28 +130,29 @@ theorem inr_coord_mem_span_iff (h : IsMonomialIdeal I) (S : Set (SurvivingPath I
   · intro hp
     by_contra! hS
     -- If no chosen path contains `p`, the ideal vanishes on the class of `p`.
-    have hz (x : T) (hx : x ∈ TwoSidedIdeal.span
-        ((fun m => inr (h.quotientBasis.coord m)) '' S)) : x.snd (h.quotientBasis p) = 0 := by
-      rw [TwoSidedIdeal.mem_span_iff_mem_addSubgroup_closure] at hx
-      induction hx using AddSubgroup.closure_induction with
-      | zero => simp
-      | add _ _ _ _ ha hb => simp only [snd_add, LinearMap.add_apply, ha, hb, add_zero]
-      | neg _ _ ha => simp only [snd_neg, LinearMap.neg_apply, ha, neg_zero]
-      | mem _ hx =>
-        obtain ⟨_, ⟨a, -, _, ⟨m, hm, rfl⟩, rfl⟩, b, -, rfl⟩ := hx
-        obtain ⟨u, hu⟩ := Ideal.Quotient.mk_surjective a.fst
-        obtain ⟨v, hv⟩ := Ideal.Quotient.mk_surjective b.fst
-        -- Multiplying a dual on both sides tests the opposite product on the original path.
-        simp only [snd_mul_linearMap_apply, fst_mul, fst_inr, mul_zero, zero_mul,
-          map_zero, zero_add, add_zero, snd_inr]
-        simp only [h.quotientBasis_apply, Ideal.Quotient.mk_eq_mk, ← hu, ← hv, ← map_mul,
-          Basis.coord_apply, h.quotientBasis_repr_ideal_mk]
-        by_contra hne
-        have hmem : v * ofPath p.val * u ∈ TwoSidedIdeal.span (ofPath '' {p.val}) :=
-          TwoSidedIdeal.mul_mem_right _ _ _ (TwoSidedIdeal.mul_mem_left _ _ _
-            (TwoSidedIdeal.subset_span ⟨p.val, rfl, rfl⟩))
-        exact hS m hm (mem_span_ofPath_iff.mp hmem (Finsupp.mem_support_iff.mpr hne))
-    have he := hz _ hp
+    let ev := (Dual.eval k A (h.quotientBasis p)).toAddMonoidHom.comp
+      (sndHom A (Dual k A)).toAddMonoidHom
+    have mem_ker (x : T) : x ∈ ev.ker ↔ x.snd (h.quotientBasis p) = 0 := by
+      simp [AddMonoidHom.mem_ker, ev]
+    have hz :
+        (TwoSidedIdeal.span ((fun m => (inr (h.quotientBasis.coord m) : T)) '' S) : Set T) ⊆
+          ev.ker := by
+      refine TauCeti.TwoSidedIdeal.coe_span_subset_addSubgroup_iff.mpr ?_
+      rintro a _ ⟨m, hm, rfl⟩ b
+      rw [mem_ker]
+      obtain ⟨u, hu⟩ := Ideal.Quotient.mk_surjective a.fst
+      obtain ⟨v, hv⟩ := Ideal.Quotient.mk_surjective b.fst
+      -- Multiplying a dual on both sides tests the opposite product on the original path.
+      simp only [snd_mul_linearMap_apply, fst_mul, fst_inr, mul_zero, zero_mul,
+        map_zero, zero_add, add_zero, snd_inr]
+      simp only [h.quotientBasis_apply, Ideal.Quotient.mk_eq_mk, ← hu, ← hv, ← map_mul,
+        Basis.coord_apply, h.quotientBasis_repr_ideal_mk]
+      by_contra hne
+      have hmem : v * ofPath p.val * u ∈ TwoSidedIdeal.span (ofPath '' {p.val}) :=
+        TwoSidedIdeal.mul_mem_right _ _ _ (TwoSidedIdeal.mul_mem_left _ _ _
+          (TwoSidedIdeal.subset_span ⟨p.val, rfl, rfl⟩))
+      exact hS m hm (mem_span_ofPath_iff.mp hmem (Finsupp.mem_support_iff.mpr hne))
+    have he := (mem_ker _).mp (hz hp)
     rw [snd_inr, Basis.coord_apply, Basis.repr_self, Finsupp.single_eq_same] at he
     apply p.property
     rw [← one_smul k (ofPath p.val), he, zero_smul]
