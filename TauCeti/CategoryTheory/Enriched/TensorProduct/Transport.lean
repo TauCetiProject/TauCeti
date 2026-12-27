@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Enriched.Basic
-public import TauCeti.CategoryTheory.Enriched.TensorProduct
+public import TauCeti.CategoryTheory.Enriched.TensorProduct.Basic
 
 /-!
 # Enrichment change of base and tensor products
