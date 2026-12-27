@@ -8,6 +8,9 @@ module
 public import Mathlib.Analysis.Convex.Integral
 public import Mathlib.MeasureTheory.Function.L2Space
 public import TauCeti.Analysis.Convex.SupportFunction
+public import TauCeti.MeasureTheory.Constructions.BorelSpace.Fell.Basic
+import Mathlib.MeasureTheory.Function.SpecialFunctions.Inner
+import TauCeti.Probability.RandomClosedSet.Selection.Basic
 
 /-!
 # Integrable selections and the selection expectation
@@ -21,7 +24,7 @@ expectation) of `X` is the closure of the set of means of its integrable selecti
 (`MeasureTheory.Measure.selectionExpectation`). For a random closed set this is the standard
 notion of expectation of a random set.
 
-This file develops the part of the theory that needs no measurability of `X`:
+The first part of the file needs no measurability of `X`:
 
 * the integrable selections are monotone in `X`, depend only on the almost-everywhere class of
   `X`, are *decomposable* (gluing two selections along a measurable set gives a selection), and
@@ -38,6 +41,24 @@ This file develops the part of the theory that needs no measurability of `X`:
   `X` in direction `u`, provided `x ↦ ⟪x, u⟫` is almost surely bounded above on `X ω` and
   `ω ↦ h_{X ω}(u)` is integrable.
 
+The second part is about a random closed set `Z : Ω → Closeds E`, a map measurable for the Fell
+σ-algebra `TauCeti.fellMeasurableSpace` (used here as a local instance), and rests on the
+measurable selections of `TauCeti.Probability.RandomClosedSet.Selection.Basic`.
+
+In a locally compact, second-countable normed group, the **fundamental selection theorem** holds:
+an almost surely nonempty, integrably bounded random closed set has a measurable integrable
+selection (`MeasureTheory.Measure.exists_measurable_mem_integrableSelections`), so its selection
+expectation is nonempty.
+
+In a proper real inner product space, the support function `h_{Z ω}(u)` of a random closed set is
+measurable in `ω`, and integrable when `Z` is integrably bounded. Choosing from a Castaing
+representation, measurably in `ω`, a point of `Z ω` whose inner product with `u` comes close to
+`h_{Z ω}(u)` gives integrable selections whose means approach the mean support function in
+direction `u`. Together with the inequality
+`MeasureTheory.Measure.realSupportFunction_selectionExpectation_le`, this shows that the support
+function of the selection expectation is the mean support function,
+`h_{E Z}(u) = E h_Z(u)`.
+
 ## Main declarations
 
 * `MeasureTheory.Measure.integrableSelections P X`, `MeasureTheory.Measure.IsIntegrablyBounded P X`
@@ -48,11 +69,21 @@ This file develops the part of the theory that needs no measurability of `X`:
 * `MeasureTheory.Measure.convex_selectionExpectation_of_ae_convex`.
 * `MeasureTheory.Measure.selectionExpectation_const`: `E K = closure K` for convex `K`.
 * `MeasureTheory.Measure.realSupportFunction_selectionExpectation_le`: `h_{E X} ≤ E h_X`.
+* `MeasureTheory.Measure.exists_measurable_mem_integrableSelections`: the fundamental selection
+  theorem.
+* `TauCeti.RandomClosedSet.measurable_realSupportFunction` and
+  `TauCeti.RandomClosedSet.integrable_realSupportFunction`: the support function in a fixed
+  direction is measurable, and integrable for an integrably bounded random closed set.
+* `MeasureTheory.Measure.realSupportFunction_selectionExpectation`: `h_{E Z}(u) = E h_Z(u)`.
+* `MeasureTheory.Measure.selectionExpectation_spec`: the selection expectation of an almost surely
+  nonempty, integrably bounded random closed set is nonempty and compact, and its support function
+  is the integrable mean support function.
 
 ## References
 
 * I. Molchanov, *Theory of Random Sets*, 2nd ed., Springer, Probability Theory and Stochastic
-  Modelling 87, 2017, §2.1.2: Definition 2.1.21, Proposition 2.1.25 and Theorem 2.1.35.
+  Modelling 87, 2017, Theorem 1.4.1, p. 77, and §2.1.2: Definition 2.1.21, Proposition 2.1.25 and
+  Theorem 2.1.35, p. 247.
 -/
 
 public section
@@ -308,6 +339,233 @@ theorem realSupportFunction_selectionExpectation_le (hne : (P.selectionExpectati
   rw [selectionExpectation_def, Set.realSupportFunction_closure]
   rw [selectionExpectation_def, closure_nonempty_iff] at hne
   exact (Set.realSupportFunction_le_iff hne ⟨_, forall_mem_image.2 hmeans⟩).2 hmeans
+
+end InnerProductSpace
+
+end MeasureTheory.Measure
+
+/-! ### Random closed sets -/
+
+open MeasureTheory TopologicalSpace
+open scoped Topology
+
+attribute [local instance] TauCeti.fellMeasurableSpace
+
+namespace TauCeti.RandomClosedSet
+
+variable {Ω : Type*} [MeasurableSpace Ω]
+
+section Normed
+
+variable {E : Type*} [NormedAddCommGroup E] [LocallyCompactSpace E] [SecondCountableTopology E]
+  {P : Measure Ω} {Z : Ω → Closeds E}
+
+/-- In a locally compact, second-countable normed group, the supremum of the norms of the points of
+a random closed set is a measurable function. -/
+theorem measurable_biSup_eNorm (hZ : Measurable Z) :
+    Measurable fun ω ↦ ⨆ x ∈ (Z ω : Set E), ‖x‖ₑ :=
+  (measurable_fell_biSup continuous_eNorm.lowerSemicontinuous).comp hZ
+
+/-- An integrably bounded random closed set lies almost surely in the closed ball about `0` whose
+radius is the supremum of the norms of its points, converted to a real number by
+`ENNReal.toReal`. -/
+theorem ae_subset_closedBall_of_isIntegrablyBounded (hZ : Measurable Z)
+    (hb : P.IsIntegrablyBounded fun ω ↦ (Z ω : Set E)) :
+    ∀ᵐ ω ∂P, (Z ω : Set E) ⊆ closedBall 0 (⨆ x ∈ (Z ω : Set E), ‖x‖ₑ).toReal := by
+  filter_upwards [ae_lt_top' (measurable_biSup_eNorm hZ).aemeasurable
+    (Measure.isIntegrablyBounded_iff.1 hb).ne] with ω hω x hx
+  rw [mem_closedBall_zero_iff, ← toReal_eNorm]
+  exact ENNReal.toReal_mono hω.ne (le_biSup (fun y : E ↦ ‖y‖ₑ) hx)
+
+end Normed
+
+section InnerProductSpace
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [ProperSpace E]
+  {P : Measure Ω} {Z : Ω → Closeds E}
+
+/-- In a proper real inner product space, the support function `h_{Z ω}(u)` of a random closed
+set in a fixed direction `u` is a measurable function of `ω`. -/
+theorem measurable_realSupportFunction (hZ : Measurable Z) (u : E) :
+    Measurable fun ω ↦ (Z ω : Set E).realSupportFunction u := by
+  simp only [Set.realSupportFunction_def, supportFunction_apply, innerₗ_apply_apply]
+  have hc : Continuous fun x : E ↦ ((⟪x, u⟫ : ℝ) : EReal) :=
+    continuous_coe_real_ereal.comp (continuous_id.inner continuous_const)
+  exact measurable_ereal_toReal.comp ((measurable_fell_biSup hc.lowerSemicontinuous).comp hZ)
+
+/-- In a proper real inner product space, the support function `h_{Z ω}(u)` of an integrably
+bounded random closed set in a fixed direction `u` is integrable in `ω`. -/
+theorem integrable_realSupportFunction (hZ : Measurable Z)
+    (hb : P.IsIntegrablyBounded fun ω ↦ (Z ω : Set E)) (u : E) :
+    Integrable (fun ω ↦ (Z ω : Set E).realSupportFunction u) P := by
+  refine Integrable.mono' ((integrable_toReal_of_lintegral_ne_top
+    (measurable_biSup_eNorm hZ).aemeasurable
+    (Measure.isIntegrablyBounded_iff.1 hb).ne).mul_const ‖u‖)
+    (measurable_realSupportFunction hZ u).aestronglyMeasurable ?_
+  filter_upwards [ae_subset_closedBall_of_isIntegrablyBounded hZ hb] with ω hω
+  simpa only [Set.realSupportFunction_zero_right, sub_zero, Real.norm_eq_abs] using
+    Set.abs_realSupportFunction_sub_le_of_subset_closedBall hω ENNReal.toReal_nonneg u 0
+
+end InnerProductSpace
+
+end TauCeti.RandomClosedSet
+
+namespace MeasureTheory.Measure
+
+open TauCeti.RandomClosedSet
+
+variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
+
+section Normed
+
+variable {E : Type*} [NormedAddCommGroup E] [LocallyCompactSpace E] [SecondCountableTopology E]
+  [MeasurableSpace E] [BorelSpace E] {Z : Ω → Closeds E}
+
+/-- **The fundamental selection theorem.** In a locally compact, second-countable normed group,
+an almost surely nonempty, integrably bounded random closed set has a measurable integrable
+selection. -/
+theorem exists_measurable_mem_integrableSelections (hZ : Measurable Z)
+    (hne : ∀ᵐ ω ∂P, (Z ω : Set E).Nonempty) (hb : P.IsIntegrablyBounded fun ω ↦ (Z ω : Set E)) :
+    ∃ ξ : Ω → E, Measurable ξ ∧ ξ ∈ P.integrableSelections fun ω ↦ (Z ω : Set E) := by
+  obtain ⟨ξ, hξm, hξ⟩ := exists_measurable_mem_of_nonempty hZ
+  exact ⟨ξ, hξm, mem_integrableSelections_iff.2
+    ⟨hb.integrable hξm.aestronglyMeasurable (hne.mono hξ), hne.mono hξ⟩⟩
+
+/-- In a locally compact, second-countable real normed space, the selection expectation of an
+almost surely nonempty, integrably bounded random closed set is nonempty. -/
+theorem selectionExpectation_nonempty [NormedSpace ℝ E] (hZ : Measurable Z)
+    (hne : ∀ᵐ ω ∂P, (Z ω : Set E).Nonempty) (hb : P.IsIntegrablyBounded fun ω ↦ (Z ω : Set E)) :
+    (P.selectionExpectation fun ω ↦ (Z ω : Set E)).Nonempty := by
+  obtain ⟨ξ, -, hξ⟩ := exists_measurable_mem_integrableSelections hZ hne hb
+  exact selectionExpectation_nonempty_iff.2 ⟨ξ, hξ⟩
+
+end Normed
+
+section InnerProductSpace
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [ProperSpace E]
+  [MeasurableSpace E] [BorelSpace E] {Z : Ω → Closeds E}
+
+/-- Given an integrable selection `ξ₀` of an almost surely nonempty, integrably bounded random
+closed set `Z`, a direction `u` and `δ > 0`, there is an integrable selection `η` with
+`h_{Z ω}(u) - δ (h_{Z ω}(u) - ⟪ξ₀ ω, u⟫) ≤ ⟪η ω, u⟫` almost surely. -/
+private theorem exists_mem_integrableSelections_ae_le_inner (hZ : Measurable Z)
+    (hne : ∀ᵐ ω ∂P, (Z ω : Set E).Nonempty) (hb : P.IsIntegrablyBounded fun ω ↦ (Z ω : Set E))
+    {ξ₀ : Ω → E} (hξ₀m : Measurable ξ₀) (hξ₀ : ξ₀ ∈ P.integrableSelections fun ω ↦ (Z ω : Set E))
+    (u : E) {δ : ℝ} (hδ : 0 < δ) :
+    ∃ η ∈ P.integrableSelections (fun ω ↦ (Z ω : Set E)), ∀ᵐ ω ∂P,
+      (Z ω : Set E).realSupportFunction u -
+        δ * ((Z ω : Set E).realSupportFunction u - ⟪ξ₀ ω, u⟫) ≤ ⟪η ω, u⟫ := by
+  classical
+  obtain ⟨ξ, hξm, hξ⟩ := exists_measurable_closure_range_eq hZ
+  -- `η ω` will be the first of the candidates `ξ₀ ω, ξ 0 ω, ξ 1 ω, …` that meets the bound
+  set ζ : ℕ → Ω → E := fun n ↦ if n = 0 then ξ₀ else ξ (n - 1)
+  have hζm (n : ℕ) : Measurable (ζ n) := by
+    by_cases hn : n = 0
+    · simpa only [ζ, hn, ↓reduceIte] using hξ₀m
+    · simpa only [ζ, hn, ↓reduceIte] using hξm (n - 1)
+  set t : Ω → ℝ := fun ω ↦ (Z ω : Set E).realSupportFunction u -
+    δ * ((Z ω : Set E).realSupportFunction u - ⟪ξ₀ ω, u⟫)
+  have htm : Measurable t := (measurable_realSupportFunction hZ u).sub
+    (((measurable_realSupportFunction hZ u).sub hξ₀m.inner_const).const_mul δ)
+  -- the first candidate meeting the bound, or the first one if none does
+  set p : ℕ → Ω → Prop := fun n ω ↦ t ω ≤ ⟪ζ n ω, u⟫ ∨ ∀ m, ¬ t ω ≤ ⟪ζ m ω, u⟫
+  have hpm (n : ℕ) : MeasurableSet {ω | p n ω} := by
+    simp only [p, ofPred_or, ofPred_forall, not_le]
+    exact (measurableSet_le htm (hζm n).inner_const).union
+      (.iInter fun m ↦ measurableSet_lt (hζm m).inner_const htm)
+  have hpe (ω : Ω) : ∃ n, p n ω := by
+    by_cases h : ∃ m, t ω ≤ ⟪ζ m ω, u⟫
+    · obtain ⟨m, hm⟩ := h
+      exact ⟨m, .inl hm⟩
+    · exact ⟨0, .inr fun m hm ↦ h ⟨m, hm⟩⟩
+  -- almost surely, every candidate lies in `Z ω` and one of them meets the bound
+  have hgood : ∀ᵐ ω ∂P, (∀ n, ζ n ω ∈ (Z ω : Set E)) ∧ ∃ n, t ω ≤ ⟪ζ n ω, u⟫ := by
+    filter_upwards [hne, (mem_integrableSelections_iff.1 hξ₀).2,
+      ae_subset_closedBall_of_isIntegrablyBounded hZ hb]
+      with ω hω hξ₀ω hωb
+    have hmem (n : ℕ) : ξ n ω ∈ (Z ω : Set E) := hξ ω hω ▸ subset_closure (mem_range_self n)
+    refine ⟨fun n ↦ ?_, ?_⟩
+    · by_cases hn : n = 0
+      · simpa only [ζ, hn, ↓reduceIte] using hξ₀ω
+      · simpa only [ζ, hn, ↓reduceIte] using hmem (n - 1)
+    have hbdd : BddAbove ((fun x ↦ ⟪x, u⟫) '' (Z ω : Set E)) :=
+      (isCompact_closedBall _ _).bddAbove_image (by fun_prop) |>.mono (image_mono hωb)
+    rcases (Set.le_realSupportFunction hξ₀ω hbdd).eq_or_lt with heq | hlt
+    · exact ⟨0, by simp only [t, ζ, ↓reduceIte, ← heq, sub_self, mul_zero, sub_zero, le_rfl]⟩
+    · have htlt : t ω < (Z ω : Set E).realSupportFunction u := by
+        simp only [t]
+        nlinarith
+      rw [← hξ ω hω, Set.realSupportFunction_closure, Set.realSupportFunction_eq_sSup] at htlt
+      obtain ⟨_, ⟨_, ⟨n, rfl⟩, rfl⟩, hn⟩ := exists_lt_of_lt_csSup ((range_nonempty _).image _) htlt
+      exact ⟨n + 1, by simpa only [ζ, n.succ_ne_zero, ↓reduceIte, Nat.add_sub_cancel] using hn.le⟩
+  have hηm : Measurable fun ω ↦ ζ (Nat.find (hpe ω)) ω := Measurable.find hζm hpm hpe
+  refine ⟨fun ω ↦ ζ (Nat.find (hpe ω)) ω, mem_integrableSelections_iff.2
+    ⟨hb.integrable hηm.aestronglyMeasurable ?_, ?_⟩, ?_⟩ <;> filter_upwards [hgood] with ω hω
+  · exact hω.1 _
+  · exact hω.1 _
+  · obtain ⟨n, hn⟩ := hω.2
+    exact (Nat.find_spec (hpe ω)).resolve_right fun h ↦ h n hn
+
+/-- **The support function of the selection expectation.** In a proper real inner product space,
+the support function of the selection expectation of an almost surely nonempty, integrably bounded
+random closed set `Z` is the mean support function: `h_{E Z}(u) = E h_Z(u)`. -/
+theorem realSupportFunction_selectionExpectation (hZ : Measurable Z)
+    (hne : ∀ᵐ ω ∂P, (Z ω : Set E).Nonempty) (hb : P.IsIntegrablyBounded fun ω ↦ (Z ω : Set E))
+    (u : E) :
+    (P.selectionExpectation fun ω ↦ (Z ω : Set E)).realSupportFunction u =
+      ∫ ω, (Z ω : Set E).realSupportFunction u ∂P := by
+  have hi := integrable_realSupportFunction hZ hb u
+  have hbdd : ∀ᵐ ω ∂P, BddAbove ((fun x ↦ ⟪x, u⟫) '' (Z ω : Set E)) := by
+    filter_upwards [ae_subset_closedBall_of_isIntegrablyBounded hZ hb] with ω hω
+    exact (isCompact_closedBall _ _).bddAbove_image (by fun_prop) |>.mono (image_mono hω)
+  refine le_antisymm
+    (realSupportFunction_selectionExpectation_le (selectionExpectation_nonempty hZ hne hb) hbdd hi)
+    ?_
+  obtain ⟨ξ₀, hξ₀m, hξ₀⟩ := exists_measurable_mem_integrableSelections hZ hne hb
+  have hi₀ : Integrable (fun ω ↦ ⟪ξ₀ ω, u⟫) P := by
+    simpa only [real_inner_comm] using (mem_integrableSelections_iff.1 hξ₀).1.const_inner u
+  -- the mean support function is at most `h_{E Z}(u) + δ c` for every `δ > 0`
+  obtain ⟨c, hc⟩ : ∃ c, c = ∫ ω, (Z ω : Set E).realSupportFunction u ∂P - ∫ ω, ⟪ξ₀ ω, u⟫ ∂P :=
+    ⟨_, rfl⟩
+  have hle (δ : ℝ) (hδ : 0 < δ) :
+      ∫ ω, (Z ω : Set E).realSupportFunction u ∂P - δ * c ≤
+        (P.selectionExpectation fun ω ↦ (Z ω : Set E)).realSupportFunction u := by
+    obtain ⟨η, hη, hηu⟩ :=
+      exists_mem_integrableSelections_ae_le_inner hZ hne hb hξ₀m hξ₀ u hδ
+    have hηi := (mem_integrableSelections_iff.1 hη).1
+    have hi' : Integrable
+        (fun ω ↦ δ * ((Z ω : Set E).realSupportFunction u - ⟪ξ₀ ω, u⟫)) P :=
+      (hi.sub hi₀).const_mul δ
+    have hint : ∫ ω, (Z ω : Set E).realSupportFunction u ∂P - δ * c ≤ ⟪∫ ω, η ω ∂P, u⟫ := by
+      rw [real_inner_comm, ← integral_inner hηi, hc, ← integral_sub hi hi₀, ← integral_const_mul,
+        ← integral_sub hi hi']
+      refine integral_mono_ae (hi.sub hi') (hηi.const_inner u) ?_
+      filter_upwards [hηu] with ω hω
+      simpa only [real_inner_comm u] using hω
+    exact hint.trans (Set.le_realSupportFunction (integral_mem_selectionExpectation hη)
+      ((isCompact_selectionExpectation hb).bddAbove_image (by fun_prop)))
+  have hlim : Tendsto (fun n : ℕ ↦
+      ∫ ω, (Z ω : Set E).realSupportFunction u ∂P - (1 / ((n : ℝ) + 1)) * c) atTop
+      (𝓝 (∫ ω, (Z ω : Set E).realSupportFunction u ∂P)) := by
+    simpa only [zero_mul, sub_zero] using
+      tendsto_const_nhds.sub (tendsto_one_div_add_atTop_nhds_zero_nat.mul_const c)
+  exact le_of_tendsto' hlim fun n ↦ hle _ Nat.one_div_pos_of_nat
+
+/-- **The selection expectation of a random closed set.** In a proper real inner product space,
+the selection expectation of an almost surely nonempty, integrably bounded random closed set `Z`
+is nonempty and compact, and in every direction `u` the support function `h_{Z ω}(u)` is
+integrable and its mean is the support function of the selection expectation. -/
+theorem selectionExpectation_spec (hZ : Measurable Z) (hne : ∀ᵐ ω ∂P, (Z ω : Set E).Nonempty)
+    (hb : P.IsIntegrablyBounded fun ω ↦ (Z ω : Set E)) :
+    (P.selectionExpectation fun ω ↦ (Z ω : Set E)).Nonempty ∧
+      IsCompact (P.selectionExpectation fun ω ↦ (Z ω : Set E)) ∧
+      ∀ u, Integrable (fun ω ↦ (Z ω : Set E).realSupportFunction u) P ∧
+        (P.selectionExpectation fun ω ↦ (Z ω : Set E)).realSupportFunction u =
+          ∫ ω, (Z ω : Set E).realSupportFunction u ∂P :=
+  ⟨selectionExpectation_nonempty hZ hne hb, isCompact_selectionExpectation hb,
+    fun u ↦ ⟨integrable_realSupportFunction hZ hb u,
+      realSupportFunction_selectionExpectation hZ hne hb u⟩⟩
 
 end InnerProductSpace
 
