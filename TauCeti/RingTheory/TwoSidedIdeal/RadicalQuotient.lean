@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Order.RelSeries
 public import TauCeti.RingTheory.Jacobson.Semilocal
+public import TauCeti.RingTheory.Jacobson.TNilpotent
 public import TauCeti.RingTheory.Semisimple.RegularIsotypicComponent
 import Mathlib.Data.Set.Card
 import TauCeti.RingTheory.Ideal.Idempotent.Reduction
@@ -19,7 +20,7 @@ is determined by the isotypic components it contains. The correspondence
 `OrderIso.setIsotypicComponents` turns strict increases in the quotient into
 strict increases of finite supports. Hence the number of simple classes bounds
 the length of any series with this property, including strict chains of
-idempotent ideals when the radical is nilpotent.
+idempotent ideals when the radical is left T-nilpotent.
 -/
 
 public section
@@ -47,6 +48,22 @@ theorem mem_radicalQuotientSupport_iff {c : isotypicComponents B B} :
     c ∈ I.radicalQuotientSupport ↔
       c.val ≤ I.asIdeal.map (Ideal.Quotient.mk (Ring.jacobson A)) := by
   rw [radicalQuotientSupport_def, Set.mem_ofPred_eq]
+
+/-- The zero ideal contains no isotypic component in the radical quotient. -/
+@[simp]
+theorem radicalQuotientSupport_bot :
+    (⊥ : TwoSidedIdeal A).radicalQuotientSupport = ∅ := by
+  refine Set.eq_empty_iff_forall_notMem.mpr fun c hc ↦ ?_
+  rw [mem_radicalQuotientSupport_iff, bot_asIdeal, Ideal.map_bot] at hc
+  exact (bot_lt_isotypicComponents c.property).not_ge hc
+
+/-- The image of the whole ring contains every isotypic component. -/
+@[simp]
+theorem radicalQuotientSupport_top :
+    (⊤ : TwoSidedIdeal A).radicalQuotientSupport = Set.univ := by
+  refine Set.eq_univ_of_forall fun c ↦ ?_
+  rw [mem_radicalQuotientSupport_iff, top_asIdeal, Ideal.map_top]
+  exact le_top
 
 variable [IsSemilocalRing A]
 
@@ -83,10 +100,10 @@ theorem _root_.RelSeries.length_le_card_simpleSubmoduleClasses_of_map_jacobson_l
   exact (Nat.le_add_left s.length t.head).trans
     (t.head_add_length_le_nat.trans (Set.ncard_le_card (s.last.radicalQuotientSupport)))
 
-/-- The simple-class bound also holds for any strict chain of idempotent ideals
-when the radical is nilpotent. Only the upper term of each step needs idempotence. -/
+/-- Over a semilocal ring with left T-nilpotent radical, the simple-class bound holds
+for strict chains of ideals whose upper term at each step is idempotent. -/
 theorem _root_.LTSeries.length_le_card_simpleSubmoduleClasses
-    (s : LTSeries (TwoSidedIdeal A)) (hn : IsNilpotent (Ring.jacobson A))
+    (s : LTSeries (TwoSidedIdeal A)) (hn : IsLeftTNilpotent (Ring.jacobson A : Set A))
     (hi : ∀ i : Fin s.length, (s i.succ).asIdeal * (s i.succ).asIdeal = (s i.succ).asIdeal) :
     s.length ≤ Nat.card (SimpleSubmoduleClasses B B) := by
   apply RelSeries.length_le_card_simpleSubmoduleClasses_of_map_jacobson_lt

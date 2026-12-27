@@ -6,17 +6,19 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
-import TauCeti.RingTheory.Ideal.Operations
+public import TauCeti.RingTheory.Jacobson.TNilpotent
 
 /-!
 # Comparing idempotent ideals in quotients
 
 An idempotent layer `L = J / I` of a strict inclusion stays nonzero after
-reduction modulo `K` if `L (image of K) L = 0`. For nilpotent `K`, reduction reflects containment
-of an idempotent left ideal in a two-sided ideal.
+reduction modulo `K` if `L (image of K) L = 0`. For left T-nilpotent `K`, reduction
+reflects containment of an idempotent left ideal in a two-sided ideal.
 -/
 
 public section
+
+open TauCeti
 
 namespace Ideal
 
@@ -45,24 +47,29 @@ theorem map_quotientMk_lt_of_mul_self_eq_of_mul_mul_eq_bot [Ring A]
   rwa [sup_comm]
 
 /-- An idempotent left ideal contained in the sum of a two-sided ideal and a
-nilpotent left ideal is already contained in the two-sided ideal. -/
+left T-nilpotent left ideal is already contained in the two-sided ideal. -/
 theorem le_of_mul_self_eq_of_le_sup [Semiring A] {I J K : Ideal A} [J.IsTwoSided]
-    (hi : I * I = I) (hk : IsNilpotent K) (h : I ≤ J ⊔ K) : I ≤ J := by
-  have aux (n : ℕ) : I ≤ (J ⊔ K) ^ n := by
-    induction n with
-    | zero => simp [Submodule.pow_zero, Ideal.one_eq_top]
-    | succ n ih =>
-      rw [Submodule.pow_succ]
-      exact hi.ge.trans (Ideal.mul_mono ih h)
-  obtain ⟨n, hn⟩ := hk
-  simpa only [hn, Ideal.zero_eq_bot, sup_bot_eq] using
-    (aux n).trans (Ideal.sup_pow_le_sup_pow_right J K n)
+    (hi : I * I = I) (hk : IsLeftTNilpotent (K : Set A)) (h : I ≤ J ⊔ K) : I ≤ J := by
+  let M := I ⊔ J
+  have hJ : J ≤ M := le_sup_right
+  -- The submodule K • M is superfluous in M, so it suffices to show K * M ⊔ J = M.
+  refine (le_sup_left : I ≤ M).trans (Submodule.comap_subtype_eq_top.mp ?_)
+  refine hk.isSuperfluous_smul_top.eq_top_of_sup_eq_top ?_
+  apply Submodule.map_injective_of_injective M.subtype_injective
+  rw [Submodule.map_sup, Submodule.map_smul'', Submodule.map_subtype_top,
+    Ideal.smul_eq_mul, Submodule.map_comap_subtype, inf_eq_right.mpr hJ]
+  refine le_antisymm (sup_le Ideal.mul_le_right hJ) (sup_le ?_ le_sup_right)
+  calc
+    I = I * I := hi.symm
+    _ ≤ (J ⊔ K) * M := Ideal.mul_mono h le_sup_left
+    _ = J * M ⊔ K * M := Ideal.sup_mul _ _ _
+    _ ≤ K * M ⊔ J := sup_le (Ideal.mul_le_left.trans le_sup_right) le_sup_left
 
-/-- Reduction modulo a nilpotent ideal reflects inclusion of an idempotent
+/-- Reduction modulo a left T-nilpotent ideal reflects inclusion of an idempotent
 left ideal in any two-sided ideal. -/
 theorem map_quotientMk_le_map_quotientMk_iff_of_mul_self_eq [Ring A]
     {I J K : Ideal A} [J.IsTwoSided] [K.IsTwoSided]
-    (hi : I * I = I) (hk : IsNilpotent K) :
+    (hi : I * I = I) (hk : IsLeftTNilpotent (K : Set A)) :
     I.map (Quotient.mk K) ≤ J.map (Quotient.mk K) ↔ I ≤ J := by
   rw [map_le_iff_le_comap, comap_map_quotientMk, sup_comm]
   exact ⟨le_of_mul_self_eq_of_le_sup hi hk, fun h ↦ h.trans le_sup_left⟩
