@@ -271,7 +271,7 @@ theorem extendSlice_mem_normalizer (u : LaurentCoordinateAlgebra ν K) :
       F (evalFirstOrder c κ A (vectorFieldDerivation K 𝔤 1 x + ⁅A, x⁆) (extendSlice c hκb t p u)) =
         algebraMap K R (evalConnection c κ A (extendSlice c hκb t p u)) := by
     have hr : F DualNumber.eps ^ 2 = 0 := by
-      rw [← map_pow, sq, DualNumber.eps_mul_eps, map_zero]
+      rw [← map_pow, DualNumber.eps_pow_two, map_zero]
     have hx' : vectorFieldDerivation K 𝔤 1 x + ⁅A, x⁆ =
         ⁅-x, A⁆ - vectorFieldDerivation K 𝔤 1 (-x) := by
       rw [map_neg, neg_lie, lie_skew, sub_neg_eq_add, add_comm]

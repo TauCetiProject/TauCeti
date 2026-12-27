@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Lie.Current.HamiltonianReduction.Basic
-import Mathlib.Algebra.Polynomial.Taylor
+import TauCeti.Algebra.DualNumber.Polynomial
 import TauCeti.LinearAlgebra.PolynomialFamily
 
 /-!
@@ -294,13 +294,11 @@ theorem evalConnection_expGauge_of_mem_normalizer
       curve_algebraMap hxn, hext, Algebra.algebraMap_self_apply, Algebra.algebraMap_self_apply]
   -- Its derivative vanishes, because `g` is invariant to first order.
   have hG'₀ (s : K) : G.derivative.eval s = 0 := by
-    have hε : (DualNumber.eps : DualNumber K) ^ 2 = 0 := by rw [sq, DualNumber.eps_mul_eps]
     have hsx : s • x ∈ 𝔫.baseChange K⸨X⸩ := by
       rw [← algebraMap_smul K⸨X⸩ s x]
       exact (𝔫.baseChange K⸨X⸩).smul_mem _ hx
     have h := hG (algebraMap K (DualNumber K) s + DualNumber.eps)
-    rw [Polynomial.aeval_add_of_sq_eq_zero _ _ _ hε, Polynomial.aeval_algebraMap_apply,
-      Polynomial.aeval_algebraMap_apply, curve_algebraMap_add hxn s hε,
+    rw [curve_algebraMap_add hxn s DualNumber.eps_pow_two,
       ← AlgHom.id_apply (R := K) (DualNumber.eps : DualNumber K),
       evalConnection_map_add_smul_map, AlgHom.comp_apply,
       evalFirstOrder_vectorFieldDerivation_add_lie_of_mem_normalizer b hκ hκs hg
