@@ -205,7 +205,8 @@ theorem isRightAdjoint_ι_of_isTerminal [P.Nonempty]
   obtain ⟨Z, hZ⟩ := P.exists_prop_of_nonempty
   intro X _
   refine (P.leftAdjointObjIsDefined_ι_iff).2 ⟨Z, (h Z hZ).from X, hZ, fun Y hY ↦ ?_⟩
-  exact ⟨fun _ _ _ ↦ (h Y hY).hom_ext _ _, fun f ↦ ⟨(h Y hY).from Z, (h Y hY).hom_ext _ f⟩⟩
+  let : ∀ W : C, Unique (W ⟶ Y) := isTerminalEquivUnique _ Y (h Y hY)
+  exact Unique.bijective
 
 end Partial
 
