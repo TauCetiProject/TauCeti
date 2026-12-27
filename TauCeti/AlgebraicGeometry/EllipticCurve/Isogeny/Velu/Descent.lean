@@ -7,10 +7,15 @@ module
 
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.FunctionField.Galois.Basic
 public import TauCeti.AlgebraicGeometry.EllipticCurve.GaloisDescent
-public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Velu.Equation
+public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Velu.Isogeny
+public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.BaseChange.Basic
+-- Proof-only: the function-field criterion for descending an isogeny.
+import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Descent
+-- Proof-only: base change preserves the degree.
+import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.BaseChange.Degree
 
 /-!
-# Galois descent of Vélu's quotient curve
+# Galois descent of Vélu's quotient curve and isogeny
 
 Let `W` be an elliptic curve over `F`, let `K/F` be a field extension, and let `Φ` be a finite
 subgroup of `W(K)`. Vélu's construction produces the quotient curve `veluCurve W_K Φ` over `K`,
@@ -26,6 +31,13 @@ quotient curve shows that `σ` fixes its coefficients. When `K/F` is Galois, pos
 for instance a separable closure of `F`, a subgroup `Φ` stable under the whole Galois group thus
 has a quotient curve defined over `F`.
 
+The Vélu isogeny `W_K → W_K / Φ` descends as well. Its function-field pullback sends the
+coordinates of the quotient to Vélu's coordinates, which `σ` fixes, so the pullback commutes with
+the Galois actions on both function fields, and the descent criterion
+`TauCeti.Isogeny.existsUnique_map_eq_iff_galoisEquivariant` applies. A Galois-stable finite
+subgroup `Φ` of `W(K)` is therefore the kernel, after base change to `K`, of an isogeny over `F`
+of degree `#Φ`.
+
 The subgroup `Φ` is typed as in `WeierstrassCurve.Affine.veluCurve`, inside the points of
 `(W⁄K)⁄K`. The Galois action is stated on the points of `W⁄K` and transported along
 `WeierstrassCurve.Affine.Point.equivBaseChangeSelf`.
@@ -40,6 +52,8 @@ The subgroup `Φ` is typed as in `WeierstrassCurve.Affine.veluCurve`, inside the
 * `WeierstrassCurve.exists_baseChange_eq_veluCurve`: for a Galois extension `K/F` and a
   Galois-stable finite subgroup `Φ` of `W(K)`, the quotient curve `veluCurve W_K Φ` is the base
   change of a Weierstrass curve over `F`.
+* `WeierstrassCurve.exists_isogeny_degree_eq_ker_map_eq`: in the same situation, `Φ` is the kernel
+  of the base change to `K` of an isogeny over `F` of degree `#Φ` onto an elliptic curve.
 
 ## References
 
@@ -159,6 +173,38 @@ theorem exists_baseChange_eq_veluCurve [IsGalois F K]
       Affine.Point.equivBaseChangeSelf _ (Multiplicative.toAdd (W.pointGaloisAction σ) P) ∈ Φ) :
     ∃ V : WeierstrassCurve F, V⁄K = Affine.veluCurve (W⁄K).toAffine Φ :=
   (mem_range_baseChange_iff_fixed _).mpr fun σ ↦ map_veluCurve W Φ (hΦ σ)
+
+/-- **Galois descent of the Vélu isogeny.** For a Galois extension `K/F`, possibly infinite, and
+a finite subgroup `Φ` of `W(K)` stable under every automorphism of `K/F`, there is an isogeny
+`ψ : W → V` over `F` onto an elliptic curve, of degree `#Φ`, whose base change to `K` has kernel
+`Φ`. -/
+theorem exists_isogeny_degree_eq_ker_map_eq [IsGalois F K]
+    (hΦ : ∀ σ : K ≃ₐ[F] K, ∀ P : (W⁄K).toAffine.Point, Affine.Point.equivBaseChangeSelf _ P ∈ Φ →
+      Affine.Point.equivBaseChangeSelf _ (Multiplicative.toAdd (W.pointGaloisAction σ) P) ∈ Φ) :
+    ∃ (V : WeierstrassCurve F) (_ : V.IsElliptic) (ψ : TauCeti.Isogeny W.toAffine V.toAffine),
+      ψ.degree = Nat.card Φ ∧ (ψ.map (algebraMap F K)).ker = Φ := by
+  obtain ⟨V, hV⟩ := exists_baseChange_eq_veluCurve W Φ hΦ
+  have hdeg := Affine.degree_veluIsogeny (W⁄K).toAffine Φ
+  have hker := Affine.ker_veluIsogeny (W⁄K).toAffine Φ
+  have hX := Affine.fieldPullback_veluIsogeny_genericX (W⁄K).toAffine Φ
+  have hY := Affine.fieldPullback_veluIsogeny_genericY (W⁄K).toAffine Φ
+  have hV' : (Affine.veluCurve (W⁄K).toAffine Φ).IsElliptic := inferInstance
+  -- Replace the quotient curve by `V⁄K`, keeping the facts about the Vélu isogeny `χ`.
+  generalize Affine.veluIsogeny (W⁄K).toAffine Φ = χ at hdeg hker hX hY
+  generalize Affine.veluCurve (W⁄K).toAffine Φ = U at χ hV hV' hX hY
+  subst hV
+  have : V.IsElliptic := (isElliptic_map_iff (algebraMap F K)).mp hV'
+  -- The pullback of `χ` commutes with the Galois actions: check it on constants and coordinates.
+  have hχ (σ : K ≃ₐ[F] K) (z : (V⁄K).toAffine.FunctionField) :
+      W.functionFieldGaloisAction σ (χ.fieldPullback z) =
+        χ.fieldPullback (V.functionFieldGaloisAction σ z) :=
+    RingHom.congr_fun (Affine.FunctionField.ringHom_ext
+      (f := (W.functionFieldGaloisAction σ).toRingHom.comp χ.fieldPullback.toRingHom)
+      (g := χ.fieldPullback.toRingHom.comp (V.functionFieldGaloisAction σ).toRingHom)
+      (fun a ↦ by simp) (by simp [hX, functionFieldGaloisAction_veluX W Φ (hΦ σ)])
+      (by simp [hY, functionFieldGaloisAction_veluY W Φ (hΦ σ)])) z
+  obtain ⟨ψ, rfl, -⟩ := (TauCeti.Isogeny.existsUnique_map_eq_iff_galoisEquivariant W V χ).mpr hχ
+  exact ⟨V, this, ψ, (TauCeti.Isogeny.degree_map ψ _).symm.trans hdeg, hker⟩
 
 end WeierstrassCurve
 
