@@ -10,6 +10,7 @@ public import Mathlib.Topology.Order.Cadlag
 public import TauCeti.Order.LeftStep
 public import TauCeti.Probability.StochasticIntegral.Extension.Basic
 import TauCeti.Algebra.Order.BigOperators.Sum.Spacings
+import TauCeti.MeasureTheory.Function.LpSeminorm.Truncation
 import TauCeti.Probability.Process.Predictable.Basic
 import TauCeti.Probability.Process.SimpleProcess.LeftStep
 import TauCeti.Topology.Order.LeftStep
@@ -122,22 +123,19 @@ theorem indist_sum_leftStep (hI : IsElementaryIntegralExtension B X 𝓕 P I S)
       B (Y (D.leftStep d) ω) (X d ω - X (D.leftStep d) ω) := by
   -- Truncate `Y` at height `n` and the time at `T n`: the integrands are then simple processes.
   obtain ⟨T, hT⟩ := exists_seq_tendsto (atTop : Filter ι)
-  let Z (n : ℕ) (t : ι) (ω : Ω) : E := if ‖Y t ω‖ ≤ n then Y t ω else 0
+  let Z (n : ℕ) (t : ι) : Ω → E := {ω | ‖Y t ω‖ ≤ n}.indicator (Y t)
   have hZ (n : ℕ) : StronglyAdapted 𝓕 (Z n) := fun t ↦
-    .ite (measurableSet_le (hY t).norm.measurable measurable_const) (hY t) stronglyMeasurable_const
-  have hZn (n : ℕ) (t : ι) (ω : Ω) : ‖Z n t ω‖ ≤ n := by
-    by_cases h : ‖Y t ω‖ ≤ n <;> simp [Z, h]
-  have hZY (n : ℕ) (t : ι) (ω : Ω) : ‖Z n t ω‖ ≤ ‖Y t ω‖ := by
-    by_cases h : ‖Y t ω‖ ≤ n <;> simp [Z, h]
+    (hY t).indicator (measurableSet_le (hY t).norm.measurable measurable_const)
   have hZlim (t : ι) (ω : Ω) : ∀ᶠ n in atTop, Z n t ω = Y t ω := by
     filter_upwards [tendsto_natCast_atTop_atTop.eventually_ge_atTop ‖Y t ω‖] with n hn
-    exact ite_eq_left hn
+    exact indicator_of_mem hn _
   choose V hV hV₀ hVX using fun n ↦
-    SimpleProcess.exists_eq_comp_leftStep (F := F) (G := G) (hZ n) (hZn n) D (T n)
+    SimpleProcess.exists_eq_comp_leftStep (F := F) (G := G) (hZ n)
+      (fun t ↦ norm_indicator_setOf_norm_le_le (Y t) n.cast_nonneg) D (T n)
   have h_le (n : ℕ) (t : ι) (ω : Ω) : ‖V n t ω‖ ≤ ‖Y (D.leftStep t) ω‖ := by
     rcases le_or_gt t (T n) with ht | ht
     · rw [hV n t ht]
-      exact hZY n _ ω
+      exact norm_indicator_le_norm_self _ _
     · simp [hV₀ n t ht]
   have h_lim (t : ι) (ω : Ω) : Tendsto (fun n ↦ V n t ω) atTop (𝓝 (Y (D.leftStep t) ω)) := by
     refine tendsto_const_nhds.congr' ?_
@@ -193,9 +191,8 @@ omit [NormedSpace ℝ E] [(atTop : Filter ι).IsCountablyGenerated] in
 private theorem bddAbove_norm_image_Iic_of_isCadlag [TopologicalSpace ι]
     [CompactIccSpace ι] {f : ι → E} (hf : IsCadlag f) (t : ι) :
     BddAbove ((fun s ↦ ‖f s‖) '' Iic t) := by
-  obtain ⟨C, hC⟩ :=
-    (isBounded_image_of_isCadlag_of_isCompact hf (isCompact_Icc (a := ⊥) (b := t))).exists_norm_le
-  exact ⟨C, forall_mem_image.2 fun s hs ↦ hC _ ⟨s, ⟨bot_le, hs⟩, rfl⟩⟩
+  simpa only [image_image] using (isBounded_image_of_isCadlag_of_isCompact hf
+    (Icc_bot (a := t) ▸ isCompact_Icc)).bddAbove_norm
 
 /-- **Riemann sums of càdlàg processes.** For an adapted process `Y` with càdlàg paths and left
 values `Y'`, the Riemann sums of `Y` along finite sets which are eventually fine converge to the
@@ -267,12 +264,6 @@ section Square
 variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F] {X X' : ι → Ω → F}
   {I : (ι → Ω → F) → ι → Ω → ℝ} {S : Set (ι → Ω → F)}
 
-omit [(atTop : Filter ι).IsCountablyGenerated] in
-/-- The real inner product, as a continuous bilinear map, is symmetric. -/
-private theorem flip_innerSL_real : (innerSL ℝ : F →L[ℝ] F →L[ℝ] ℝ).flip = innerSL ℝ := by
-  ext x y
-  simp
-
 /-- The sum of the squared increments of `X` along `D` is given by the integral of the step process
 of `X` along `D`: it is `‖X t‖² - ‖X ⊥‖² - 2 ∫ ⟪X (D.leftStep ·), dX⟫`, up to
 indistinguishability. -/
@@ -283,7 +274,7 @@ theorem indist_sum_norm_sub_leftStep_sq
       fun t ω ↦ ‖X t ω‖ ^ 2 - ‖X ⊥ ω‖ ^ 2 - 2 * I (fun t ↦ X (D.leftStep t)) t ω := by
   filter_upwards [hI.indist_sum_leftStep hX D hXS] with ω hω t
   have h := sum_map_sub_leftStep_sub_leftStep (innerSL ℝ) D (X · ω) (X · ω) t
-  rw [flip_innerSL_real, ← hω t] at h
+  rw [flip_innerSL_real F, ← hω t] at h
   simpa only [innerSL_apply_apply ℝ, real_inner_self_eq_norm_sq, sub_sub, two_mul, add_assoc]
     using h
 
@@ -301,7 +292,7 @@ theorem tendstoUcp_sum_norm_sub_leftStep_sq
         ‖X d ω - X ((D n).leftStep d) ω‖ ^ 2)
       (fun t ω ↦ ‖X t ω‖ ^ 2 - ‖X ⊥ ω‖ ^ 2 - 2 * I X' t ω) := by
   have hJ := hI
-  rw [← flip_innerSL_real] at hJ
+  rw [← flip_innerSL_real F] at hJ
   have h := hI.tendstoUcp_sum_sub_leftStep_sub_leftStep hS hJ hS hX hXb hbot hX' hX hXb hbot hX' hD
   simpa only [innerSL_apply_apply ℝ, real_inner_self_eq_norm_sq, sub_sub, two_mul, add_assoc]
     using h

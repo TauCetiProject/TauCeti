@@ -46,7 +46,7 @@ theorem integral_apply_eq_sum_leftStep {B : E →L[ℝ] F →L[ℝ] G} (V : Simp
     (V ●[B] X) t ω = ∑ d ∈ insert t (D.filter (· < t)),
       B (V d ω) (X d ω - X (D.leftStep d) ω) := by
   have h := D.sum_sub_leftStep (fun s ↦ (V ●[B] X) s ω) t
-  rw [show (V ●[B] X) ⊥ ω = 0 by simp [integral_apply], sub_zero] at h
+  rw [integral_bot, Pi.zero_apply, sub_zero] at h
   refine h.symm.trans (Finset.sum_congr rfl fun d hd ↦ ?_)
   have hdt : d ≤ t := by
     rcases Finset.mem_insert.1 hd with rfl | hd
