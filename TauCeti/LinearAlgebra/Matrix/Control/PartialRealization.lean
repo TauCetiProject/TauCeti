@@ -8,6 +8,7 @@ module
 public import TauCeti.LinearAlgebra.Matrix.Control.BlockHankel
 import TauCeti.LinearAlgebra.Matrix.Control.Observability
 import TauCeti.LinearAlgebra.Matrix.InnerInverse
+import TauCeti.LinearAlgebra.Matrix.Range
 import TauCeti.LinearAlgebra.Matrix.Rank.Factorization
 
 /-!
@@ -74,13 +75,11 @@ private theorem mul_eq_of_rank_rows {q : Type*} [Fintype q]
   have hk : LinearMap.ker H.mulVecLin = LinearMap.ker Y.mulVecLin := by
     subst H
     exact ker_mulVecLin_submatrix_eq_of_rank_eq hr
-  apply col_injective
-  funext j
-  rw [Matrix.mul_assoc, col_mul_eq_mulVec_col, ← sub_eq_zero]
-  rw [show Y.col j = Y *ᵥ Pi.single j 1 from (mulVec_single_one Y j).symm]
-  rw [← Matrix.mulVec_sub, ← mulVecLin_apply, ← LinearMap.mem_ker, ← hk,
-    LinearMap.mem_ker, mulVecLin_apply, Matrix.mulVec_sub, ← col_mul_eq_mulVec_col,
-    ← Matrix.mul_assoc, hz, mulVec_single_one, sub_self]
+  have hzero : Y * (1 - Z * H) = 0 :=
+    mul_eq_zero_iff_range_mulVecLin_le_ker.mpr
+      ((range_mulVecLin_one_sub_mul_of_mul_mul_eq_self hz).trans hk).le
+  rw [Matrix.mul_sub, Matrix.mul_one, ← Matrix.mul_assoc, sub_eq_zero] at hzero
+  exact hzero.symm
 
 variable [Fintype p] {n r : ℕ} {D : ℕ → Matrix p m K}
 
@@ -90,12 +89,6 @@ private theorem exists_inner_factors {H : Matrix p m K} (hr : H.rank ≤ r) :
   obtain ⟨U, L, hL⟩ := H.exists_mul_mul_eq_self_of_rank_le hr
   exact ⟨G * U, L, by rw [Matrix.mul_assoc H, Matrix.mul_assoc (G * U),
     Matrix.mul_assoc G, ← Matrix.mul_assoc U, hL, ← Matrix.mul_assoc, hG]⟩
-
-omit [Field K] [Fintype m] [Fintype p] in
-private theorem hankel_apply {s t : ℕ} (M : ℕ → Matrix p m K)
-    (x : Fin s × p) (y : Fin t × m) :
-    blockHankelMatrix M s t x y = M (x.1 + y.1) x.2 y.2 :=
-  blockHankelMatrix_apply M s t x.1 x.2 y.1 y.2
 
 private def sampleRow (D : ℕ → Matrix p m K) (n i : ℕ) : Matrix p (Fin n × m) K :=
   of fun a y => D (i + y.1) a y.2
@@ -113,19 +106,22 @@ private theorem sampleRow_mul_mul_sampleCol
   rcases h with ⟨hi, hj⟩ | ⟨hi, hj⟩
   · have e := mul_eq_of_rank_rows (Y := blockHankelMatrix D (n + 1) n)
       (H := blockHankelMatrix D n n) (f := fun x => (x.1.castSucc, x.2))
-      (by ext; simp [hankel_apply]) hr.symm hz
+      (by ext ⟨i, a⟩ ⟨j, b⟩; simp) hr.symm hz
     ext a b
-    simpa only [sampleRow, sampleCol, of_apply, Matrix.mul_apply, hankel_apply] using
+    simpa only [sampleRow, sampleCol, of_apply, Matrix.mul_apply, Fintype.sum_prod_type,
+      blockHankelMatrix_apply] using
       congrFun (congrFun e (⟨i, Nat.lt_succ_of_le hi⟩, a)) (⟨j, hj⟩, b)
   · have ht := mul_eq_of_rank_rows (Y := (blockHankelMatrix D n (n + 1))ᵀ)
       (H := (blockHankelMatrix D n n)ᵀ) (Z := Zᵀ) (f := fun y => (y.1.castSucc, y.2))
-      (by ext; simp [hankel_apply, add_comm]) (by rw [rank_transpose, rank_transpose, hc])
+      (by ext ⟨i, a⟩ ⟨j, b⟩; simp [add_comm])
+      (by rw [rank_transpose, rank_transpose, hc])
       (by simpa only [transpose_mul, Matrix.mul_assoc] using congrArg Matrix.transpose hz)
     have e := congrArg Matrix.transpose ht
     simp only [transpose_mul, transpose_transpose] at e
     rw [Matrix.mul_assoc]
     ext a b
-    simpa only [sampleRow, sampleCol, of_apply, Matrix.mul_apply, hankel_apply] using
+    simpa only [sampleRow, sampleCol, of_apply, Matrix.mul_apply, Fintype.sum_prod_type,
+      blockHankelMatrix_apply] using
       congrFun (congrFun e (⟨i, hi⟩, a)) (⟨j, Nat.lt_succ_of_le hj⟩, b)
 
 omit [Fintype m] [Fintype p] in
@@ -146,15 +142,15 @@ private theorem exists_prefix_of_rank_stable [Finite m] [Finite p]
     ext a ⟨j, b⟩
     have e := sampleRow_mul_mul_sampleCol hr hc hz (i := i) (j := j.val + 1)
       (.inr ⟨hi, j.isLt⟩)
-    simpa only [sampleRow, sampleCol, T, hankel_apply, of_apply, Matrix.mul_apply,
-      Nat.add_assoc, Nat.add_comm 1] using congrFun (congrFun e a) b
+    simpa only [sampleRow, sampleCol, T, of_apply, Matrix.mul_apply, Fintype.sum_prod_type,
+      blockHankelMatrix_apply, Nat.add_assoc, Nat.add_comm 1] using congrFun (congrFun e a) b
   have hcol (j : ℕ) (hj : j < n) :
       T * (S * L) * sampleCol D n j = sampleCol D n (j + 1) := by
     ext ⟨i, a⟩ b
     have e := sampleRow_mul_mul_sampleCol hr hc hz (i := i.val + 1) (j := j)
       (.inl ⟨i.isLt, hj⟩)
-    simpa only [sampleRow, sampleCol, T, hankel_apply, of_apply, Matrix.mul_apply,
-      Nat.add_assoc, Nat.add_comm 1] using congrFun (congrFun e a) b
+    simpa only [sampleRow, sampleCol, T, of_apply, Matrix.mul_apply, Fintype.sum_prod_type,
+      blockHankelMatrix_apply, Nat.add_assoc, Nat.add_comm 1] using congrFun (congrFun e a) b
   have hC (i : ℕ) (hi : i ≤ n) : sampleRow D n 0 * S * A ^ i = sampleRow D n i * S := by
     induction i with
     | zero => rw [pow_zero, Matrix.mul_one]
