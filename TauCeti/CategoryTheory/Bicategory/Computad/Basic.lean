@@ -440,6 +440,15 @@ theorem lift_mapComp {a b c : S.Obj} (p : Path a b) (q : Path b c) :
   rw [PrelaxFunctor.map₂_eqToHom]
   rfl
 
+/-- The composition comparison on two generating arrows is the identity. -/
+theorem lift_mapComp_arrow {x y z : S.Obj}
+    (e : x ⟶ y) (e' : y ⟶ z) :
+    I.lift.mapComp (Free.ofPath e.toPath)
+      (Free.ofPath e'.toPath) = Iso.refl _ := by
+  refine (I.lift_mapComp _ _).trans (Iso.ext ?_)
+  exact (Category.id_comp _).trans
+    (congrArg Iso.hom (Path.evalComp_toPath_toPath (I.map e) (I.map e')))
+
 @[simp]
 theorem lift_obj (a : S.Obj) : I.lift.obj ⟨a⟩ = I.obj a := rfl
 

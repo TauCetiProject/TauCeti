@@ -183,14 +183,6 @@ section Interpretation
 
 variable {C : Type u₁} [Bicategory.{w₁, v₁} C]
 
-private theorem lift_mapComp_arrow (J : (computad D).Interpretation C) {x y z : Weight D}
-    (e : x ⟶ y) (e' : y ⟶ z) :
-    J.lift.mapComp (Free.ofPath (S := computad D) (.cons .nil e))
-      (Free.ofPath (S := computad D) (.cons .nil e')) = Iso.refl _ := by
-  refine (J.lift_mapComp _ _).trans (Iso.ext ?_)
-  exact (Category.id_comp _).trans
-    (congrArg Iso.hom (Path.evalComp_toPath_toPath (J.map e) (J.map e')))
-
 private theorem conj_refl {a b : C} {f g : a ⟶ b} {i : f ≅ f} {j : g ≅ g} (hi : i = Iso.refl _)
     (hj : j = Iso.refl _) {η θ : f ⟶ g} (h : η = θ) : i.inv ≫ η ≫ j.hom = θ := by
   subst hi hj h
@@ -203,17 +195,23 @@ variable [∀ a b : C, Preadditive (a ⟶ b)] [∀ a b : C, Linear k (a ⟶ b)]
 generators sends the generating family to the family which corresponds to the interpretation. -/
 theorem freeFamily_map_linearLift (J : (computad D).Interpretation C) :
     (freeFamily D k).map (J.linearLift k) = familyEquiv D C J := by
+  have hcomp {x y z : Weight D} (e : x ⟶ y) (e' : y ⟶ z) :
+      (J.linearLift k).mapComp (LinearFree.ofPath k e.toPath) (LinearFree.ofPath k e'.toPath) =
+        Iso.refl _ :=
+    (Linearization.lift_mapComp (R := k) J.lift _ _).trans (J.lift_mapComp_arrow e e')
+  have hid (x : Weight D) : (J.linearLift k).mapId ⟨⟨x⟩⟩ = Iso.refl _ :=
+    (Linearization.lift_mapId (R := k) J.lift _).trans (J.lift_mapId x)
   refine Family.ext rfl HEq.rfl HEq.rfl (heq_of_eq ?_) (heq_of_eq ?_) (heq_of_eq ?_) (heq_of_eq ?_)
   · funext i x y h
     exact (Linearization.lift_map₂_embedding_map₂ _ _).trans (J.lift_map₂_cell _)
   · funext i j x y y' z hj hi hi' hj'
-    exact conj_refl (lift_mapComp_arrow J _ _) (lift_mapComp_arrow J _ _)
+    exact conj_refl ((hcomp _ _)) ((hcomp _ _))
       ((Linearization.lift_map₂_embedding_map₂ _ _).trans (J.lift_map₂_cell _))
   · funext i x y h
-    exact conj_refl (J.lift_mapId _) (lift_mapComp_arrow J _ _)
+    exact conj_refl (hid _) ((hcomp _ _))
       ((Linearization.lift_map₂_embedding_map₂ _ _).trans (J.lift_map₂_cell _))
   · funext i x y h
-    exact conj_refl (lift_mapComp_arrow J _ _) (J.lift_mapId _)
+    exact conj_refl ((hcomp _ _)) (hid _)
       ((Linearization.lift_map₂_embedding_map₂ _ _).trans (J.lift_map₂_cell _))
 
 end Interpretation
@@ -252,16 +250,13 @@ def invertedMatrix : Inversion D → CellMatrix k (computad D)
     .of (p := .cons (.cons .nil (arrowF D _ hi)) (arrowE D _ hj))
       (q := .cons (.cons .nil (arrowE D _ hj')) (arrowF D _ hi'))
       ((freeFamily D k).sideways hi hj hj' hi')
-  | .rho i (y := y) h h' =>
-    { ι := Unit ⊕ Fin (-D.coroot i y).toNat
-      κ := Unit ⊕ Fin (D.coroot i y).toNat
-      source := Sum.elim (fun _ ↦ .cons (.cons .nil (arrowF D i h)) (arrowE D i h)) fun _ ↦ .nil
-      target := Sum.elim (fun _ ↦ .cons (.cons .nil (arrowE D i h')) (arrowF D i h')) fun _ ↦ .nil
-      entry := fun
-        | .inl _, .inl _ => (freeFamily D k).sideways h h h' h'
-        | .inl _, .inr r => (freeFamily D k).dotCounit i h r
-        | .inr r, .inl _ => (freeFamily D k).unitDot i h' r
-        | .inr _, .inr _ => 0 }
+  | .rho i h h' =>
+    let G := freeFamily D k
+    { ι := (G.rhoSource i h).ι
+      κ := (G.rhoTarget i h').ι
+      source := (G.rhoSource i h).X
+      target := (G.rhoTarget i h').X
+      entry := G.rho i h h' }
 
 section Transport
 
@@ -270,7 +265,8 @@ variable {C : Type u₁} [Bicategory.{w₁, v₁} C] [∀ a b : C, Preadditive (
 
 /-- A pseudofunctor inverts the first kind of matrices exactly when the sideways crossings of the
 images of the generators are invertible. -/
-theorem isIso_map_invertedMatrix_sideways_iff {i j : I} (hij : i ≠ j) {x x' y y' : X}
+theorem _root_.CategoryTheory.Pseudofunctor.isIso_map_invertedMatrix_sideways_iff
+    {i j : I} (hij : i ≠ j) {x x' y y' : X}
     (hi : x + D.root i = y) (hj : x + D.root j = x') (hj' : y + D.root j = y')
     (hi' : x' + D.root i = y') :
     IsIso ((invertedMatrix D k (.sideways hij hi hj hj' hi')).map Φ.toPrelaxFunctor) ↔
@@ -280,22 +276,29 @@ theorem isIso_map_invertedMatrix_sideways_iff {i j : I} (hij : i ≠ j) {x x' y 
 
 /-- A pseudofunctor inverts the second kind of matrices exactly when the matrices `ρ` of the images
 of the generators are invertible. -/
-theorem isIso_map_invertedMatrix_rho_iff [Φ.toPrelaxFunctor.LocallyAdditive] (i : I) {x y z : X}
-    (h : x + D.root i = y) (h' : y + D.root i = z) :
+theorem _root_.CategoryTheory.Pseudofunctor.isIso_map_invertedMatrix_rho_iff
+    (i : I) {x y z : X} (h : x + D.root i = y) (h' : y + D.root i = z) :
     IsIso ((invertedMatrix D k (.rho i h h')).map Φ.toPrelaxFunctor) ↔
       IsIso (((freeFamily D k).map Φ).rho i h h') := by
-  rw [Family.isIso_rho_map_iff]
   refine Mat_.isIso_iff_of_equiv
     (M := ⟨_, fun a ↦ Φ.map (LinearFree.ofPath k ((invertedMatrix D k (.rho i h h')).source a))⟩)
     (N := ⟨_, fun a ↦ Φ.map (LinearFree.ofPath k ((invertedMatrix D k (.rho i h h')).target a))⟩)
-    (M' := (Φ.mapFunctor _ _).mapMatrix.obj ((freeFamily D k).rhoSource i h))
-    (N' := (Φ.mapFunctor _ _).mapMatrix.obj ((freeFamily D k).rhoTarget i h'))
+    (M' := ((freeFamily D k).map Φ).rhoSource i h)
+    (N' := ((freeFamily D k).map Φ).rhoTarget i h')
     (Equiv.refl (Unit ⊕ Fin (-D.coroot i y).toNat)) (Equiv.refl (Unit ⊕ Fin (D.coroot i y).toNat))
-    (fun | Sum.inl _ => Iso.refl _ | Sum.inr _ => Iso.refl _)
-    (fun | Sum.inl _ => Iso.refl _ | Sum.inr _ => Iso.refl _) ?_
-  rintro (_ | r) (_ | s) <;>
-    exact (Category.comp_id _).trans
-      ((CellMatrix.map_apply _ _ _ _).trans (Category.id_comp _).symm)
+    (fun | Sum.inl _ => Φ.mapComp _ _ | Sum.inr _ => Φ.mapId _)
+    (fun | Sum.inl _ => Φ.mapComp _ _ | Sum.inr _ => Φ.mapId _) ?_
+  rintro (_ | r) (_ | t)
+  · erw [CellMatrix.map_apply]
+    exact (Iso.inv_comp_eq _).1 ((freeFamily D k).map_sideways Φ h h h' h').symm
+  · erw [CellMatrix.map_apply]
+    exact (Iso.inv_comp_eq _).1 ((freeFamily D k).map_dotCounit Φ i h t).symm
+  · erw [CellMatrix.map_apply]
+    exact (Iso.inv_comp_eq _).1 ((freeFamily D k).map_unitDot Φ i h' r).symm
+  · -- The two identity blocks never occur together.
+    have hr := r.isLt
+    have ht := t.isLt
+    omega
 
 variable [∀ a b : C, Linear k (a ⟶ b)] [Φ.toPrelaxFunctor.LocallyLinear k]
 
@@ -305,7 +308,6 @@ to invertible matrices. -/
 theorem isAction_freeFamily_map_iff : ((freeFamily D k).map Φ).IsAction P ↔
     (∀ ⦃x y : (computad D).LinearFree k⦄ ⦃f g : x ⟶ y⦄, ∀ ζ ∈ relations D P f g, Φ.map₂ ζ = 0) ∧
       ∀ j, IsIso ((invertedMatrix D k j).map Φ.toPrelaxFunctor) := by
-  have : Φ.toPrelaxFunctor.LocallyAdditive := PrelaxFunctor.LocallyLinear.toLocallyAdditive k
   have key : ((freeFamily D k).map Φ).Satisfies P ↔
       ∀ ⦃x y : (computad D).LinearFree k⦄ ⦃f g : x ⟶ y⦄, ∀ ζ ∈ relations D P f g,
         Φ.map₂ ζ = 0 := by
@@ -319,13 +321,13 @@ theorem isAction_freeFamily_map_iff : ((freeFamily D k).map Φ).IsAction P ↔
   constructor
   · refine fun h ↦ ⟨key.1 h.satisfies, ?_⟩
     rintro (⟨hij, hi, hj, hj', hi'⟩ | ⟨i, h₁, h₂⟩)
-    · exact (isIso_map_invertedMatrix_sideways_iff Φ hij hi hj hj' hi').2
+    · exact (Φ.isIso_map_invertedMatrix_sideways_iff hij hi hj hj' hi').2
         (h.isIso_sideways hij hi hj hj' hi')
-    · exact (isIso_map_invertedMatrix_rho_iff Φ i h₁ h₂).2 (h.isIso_rho i h₁ h₂)
+    · exact (Φ.isIso_map_invertedMatrix_rho_iff i h₁ h₂).2 (h.isIso_rho i h₁ h₂)
   · exact fun h ↦ ⟨key.2 h.1,
       fun hij _ _ _ _ hi hj hj' hi' ↦
-        (isIso_map_invertedMatrix_sideways_iff Φ hij hi hj hj' hi').1 (h.2 _),
-      fun i _ _ _ h₁ h₂ ↦ (isIso_map_invertedMatrix_rho_iff Φ i h₁ h₂).1 (h.2 _)⟩
+        (Φ.isIso_map_invertedMatrix_sideways_iff hij hi hj hj' hi').1 (h.2 _),
+      fun i _ _ _ h₁ h₂ ↦ (Φ.isIso_map_invertedMatrix_rho_iff i h₁ h₂).1 (h.2 _)⟩
 
 end Transport
 
@@ -416,6 +418,12 @@ defined by an action. -/
 def lift {G : Family D C} (hG : G.IsAction P) : KacMoodyTwoCategory D P ⥤ᵖ C :=
   Interpretation.presentedLift ((interpretationEquiv D P C).symm ⟨G, hG⟩).property
 
+/-- The lift of an action is the presented lift of its corresponding interpretation. -/
+theorem lift_def {G : Family D C} (hG : G.IsAction P) :
+    lift hG = Interpretation.presentedLift ((interpretationEquiv D P C).symm ⟨G, hG⟩).property := by
+  unfold lift
+  rfl
+
 instance lift_locallyLinear {G : Family D C} (hG : G.IsAction P) :
     (lift hG).toPrelaxFunctor.LocallyLinear k :=
   inferInstanceAs ((Interpretation.presentedLift
@@ -446,8 +454,16 @@ theorem strictPseudofunctorEquiv_apply_val
     (strictPseudofunctorEquiv D P C Ψ).val = (generators D P).map Ψ.val.toPseudofunctor := by
   obtain ⟨J, rfl⟩ := (presentedInterpretationEquiv C _).surjective Ψ
   simp only [strictPseudofunctorEquiv, Equiv.trans_apply, Equiv.symm_apply_apply,
-    presentedInterpretationEquiv_apply_val]
+    presentedInterpretationEquiv_apply_val, Interpretation.strictPresentedLift_toPseudofunctor]
   exact (generators_map_presentedLift J).symm
+
+/-- For a strict target, the strict lift of an action has the same underlying pseudofunctor as
+the lift into an arbitrary locally linear bicategory. -/
+theorem strictPseudofunctorEquiv_symm_toPseudofunctor (G : {G : Family D C // G.IsAction P}) :
+    ((strictPseudofunctorEquiv D P C).symm G).val.toPseudofunctor = lift G.property := by
+  rw [strictPseudofunctorEquiv, Equiv.symm_trans_apply, Equiv.symm_symm,
+    presentedInterpretationEquiv_apply_val, Interpretation.strictPresentedLift_toPseudofunctor,
+    lift_def]
 
 /-- The strict pseudofunctor which corresponds to an action sends the generators to the action. -/
 @[simp]
@@ -455,16 +471,68 @@ theorem generators_map_strictPseudofunctorEquiv_symm (G : {G : Family D C // G.I
     (generators D P).map ((strictPseudofunctorEquiv D P C).symm G).val.toPseudofunctor = G.val := by
   rw [← strictPseudofunctorEquiv_apply_val, Equiv.apply_symm_apply]
 
+end UniversalProperty
+
+private theorem heq_transport_cell {H : Type*} [Category* H] {a a' b b' : H}
+    (ha : a' = a) (hb : b = b') (η : a ⟶ b) :
+    HEq (eqToHom ha ≫ η ≫ eqToHom hb) η :=
+  (eqToHom_comp_heq _ _).trans (comp_eqToHom_heq _ _)
+
+private theorem strictFree_ext {C : Type u₁} [Bicategory.{w₁, v₁} C]
+    [∀ a b : C, Preadditive (a ⟶ b)] [∀ a b : C, Linear k (a ⟶ b)]
+    {F F' : StrictPseudofunctor ((computad D).LinearFree k) C}
+    [F.toPrelaxFunctor.LocallyLinear k] [F'.toPrelaxFunctor.LocallyLinear k]
+    (hF : (freeFamily D k).map F.toPseudofunctor = (freeFamily D k).map F'.toPseudofunctor) :
+    F = F' := by
+  apply StrictPseudofunctor.ext
+  apply Linearization.prelaxFunctor_ext (R := k)
+  have h : (Linearization.embedding k).comp F = (Linearization.embedding k).comp F' := by
+    refine Free.strictPseudofunctor_ext (fun a ↦ congrArg (fun G ↦ G.obj a) hF) ?_ ?_
+    · intro a b e
+      cases e with
+      | E i h => exact congr_arg_heq (fun G ↦ G.E i h) hF
+      | F i h => exact congr_arg_heq (fun G ↦ G.F i h) hF
+    · intro a b p q α
+      cases α with
+      | dot i h => exact congr_arg_heq (fun G ↦ G.dot i h) hF
+      | crossing hj hi hi' hj' =>
+        have hc := congr_arg_heq (fun G ↦ G.crossing hj hi hi' hj') hF
+        erw [Family.map_crossing, Family.map_crossing] at hc
+        simp only [F.mapComp_eq_eqToIso, F'.mapComp_eq_eqToIso,
+          eqToIso.hom, eqToIso.inv] at hc
+        exact (heq_transport_cell _ _ _).symm.trans (hc.trans (heq_transport_cell _ _ _))
+      | unit i h =>
+        have hc := congr_arg_heq (fun G ↦ G.unit i h) hF
+        erw [Family.map_unit, Family.map_unit] at hc
+        simp only [F.mapId_eq_eqToIso, F'.mapId_eq_eqToIso,
+          F.mapComp_eq_eqToIso, F'.mapComp_eq_eqToIso, eqToIso.hom, eqToIso.inv] at hc
+        exact (heq_transport_cell _ _ _).symm.trans (hc.trans (heq_transport_cell _ _ _))
+      | counit i h =>
+        have hc := congr_arg_heq (fun G ↦ G.counit i h) hF
+        erw [Family.map_counit, Family.map_counit] at hc
+        simp only [F.mapId_eq_eqToIso, F'.mapId_eq_eqToIso,
+          F.mapComp_eq_eqToIso, F'.mapComp_eq_eqToIso, eqToIso.hom, eqToIso.inv] at hc
+        exact (heq_transport_cell _ _ _).symm.trans (hc.trans (heq_transport_cell _ _ _))
+  exact congrArg (fun F : StrictPseudofunctor (computad D).Free C ↦ F.toPrelaxFunctor) h
+
 /-- Locally linear strict pseudofunctors out of the Kac–Moody `2`-category are equal if they agree
 on the generators. No condition on the generators adjoined as inverses is needed. -/
-theorem strictPseudofunctor_ext {Ψ Ψ' : StrictPseudofunctor (KacMoodyTwoCategory D P) C}
-    [hΨ : Ψ.toPrelaxFunctor.LocallyLinear k] [hΨ' : Ψ'.toPrelaxFunctor.LocallyLinear k]
+theorem strictPseudofunctor_ext {P : KLR.Parameters A k} {C : Type u₁} [Bicategory.{w₁, v₁} C]
+    [∀ a b : C, Preadditive (a ⟶ b)] [∀ a b : C, Linear k (a ⟶ b)]
+    {Ψ Ψ' : StrictPseudofunctor (KacMoodyTwoCategory D P) C}
+    [Ψ.toPrelaxFunctor.LocallyLinear k] [Ψ'.toPrelaxFunctor.LocallyLinear k]
     (h : (generators D P).map Ψ.toPseudofunctor = (generators D P).map Ψ'.toPseudofunctor) :
-    Ψ = Ψ' :=
-  congrArg Subtype.val ((strictPseudofunctorEquiv D P C).injective (a₁ := ⟨Ψ, hΨ⟩)
-    (a₂ := ⟨Ψ', hΨ'⟩) (Subtype.ext (by simpa only [strictPseudofunctorEquiv_apply_val] using h)))
-
-end UniversalProperty
+    Ψ = Ψ' := by
+  refine Presented.strictPseudofunctor_ext_of_adjoinInversesFunctor_comp
+    (invertedMatrix D k) (relations D P) (F := Ψ) (G := Ψ') ?_
+  let G := freeFamily D k
+  have hcomp (F : StrictPseudofunctor (KacMoodyTwoCategory D P) C) :
+      G.map ((ofFree D P).comp F).toPseudofunctor = (generators D P).map F.toPseudofunctor :=
+    (congrArg G.map (StrictPseudofunctor.comp_toPseudofunctor (ofFree D P) F)).trans
+      ((G.map_map (ofFree D P).toPseudofunctor F.toPseudofunctor).symm.trans
+        (congrArg (fun K : Family D (KacMoodyTwoCategory D P) ↦ K.map F.toPseudofunctor)
+          (generators_def (D := D) P).symm))
+  exact strictFree_ext ((hcomp Ψ).trans (h.trans (hcomp Ψ').symm))
 
 end KacMoodyTwoCategory
 

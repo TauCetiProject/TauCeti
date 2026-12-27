@@ -501,6 +501,39 @@ theorem map₂_cell_inr (j : J) (k : (M j).κ) (i : (M j).ι) :
 
 end Restriction
 
+variable {C : Type u₂} [Bicategory.{w₂, v₂} C] [∀ a b : C, Preadditive (a ⟶ b)] in
+/-- Locally linear strict pseudofunctors out of the presentation with inverses adjoined are
+determined by their restrictions to the original free linear 2-category. -/
+theorem strictPseudofunctor_ext_of_adjoinInversesFunctor_comp
+    [∀ a b : C, Linear R (a ⟶ b)]
+    {F G : StrictPseudofunctor ((adjoinInverses M).Presented (adjoinInversesRelations M rels)) C}
+    [F.toPrelaxFunctor.LocallyLinear R] [G.toPrelaxFunctor.LocallyLinear R]
+    (h : ((quotientFunctor rels).comp (adjoinInversesFunctor M rels)).comp F =
+      ((quotientFunctor rels).comp (adjoinInversesFunctor M rels)).comp G) : F = G := by
+  refine strictPseudofunctor_ext (R := R) (fun a ↦ congrArg (fun K ↦ K.obj ⟨⟨a⟩⟩) h)
+    (fun e ↦ congr_arg_heq (fun K ↦ K.map (LinearFree.ofPath R e.toPath)) h) ?_
+  intro a b p q α
+  cases α with
+  | inl α =>
+    have hα := congr_arg_heq (fun K ↦ K.map₂ (LinearFree.cell R α)) h
+    change HEq
+      (F.map₂ ((adjoinInversesFunctor M rels).map₂ (cell rels α)))
+      (G.map₂ ((adjoinInversesFunctor M rels).map₂ (cell rels α))) at hα
+    rwa [adjoinInversesFunctor_map₂_cell] at hα
+  | inr α =>
+    obtain ⟨j, k, i⟩ := α
+    have := PrelaxFunctor.LocallyLinear.toLocallyAdditive (F := F.toPrelaxFunctor) R
+    have := PrelaxFunctor.LocallyLinear.toLocallyAdditive (F := G.toPrelaxFunctor) R
+    rw [map₂_cell_inr M rels F, map₂_cell_inr M rels G]
+    let T := {K : StrictPseudofunctor (S.LinearFree R) C //
+      IsIso ((M j).map K.toPrelaxFunctor)}
+    have hT : (⟨_, isIso_map_adjoinInversesFunctor_comp M rels F j⟩ : T) =
+        ⟨_, isIso_map_adjoinInversesFunctor_comp M rels G j⟩ :=
+      Subtype.ext (by simpa only [StrictPseudofunctor.comp_assoc] using h)
+    exact congr_arg_heq (fun K : T ↦
+      letI := K.property
+      inv ((M j).map K.val.toPrelaxFunctor) k i) hT
+
 variable {M rels} in
 /-- The strict pseudofunctor induced by an interpretation satisfying the relations with inverses
 adjoined restricts to the one induced by the restricted interpretation. -/

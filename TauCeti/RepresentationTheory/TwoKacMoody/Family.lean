@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Bicategory.Adjunction.Mate
-public import Mathlib.CategoryTheory.Linear.Basic
 public import TauCeti.CategoryTheory.Preadditive.Mat
 public import TauCeti.LinearAlgebra.Matrix.Cartan.KacMoodyRootDatum
 public import TauCeti.RepresentationTheory.KLR.BraidPolynomial
@@ -105,16 +104,23 @@ namespace Family
 variable {D : KacMoodyRootDatum A X} {C : Type u₁} [Bicategory.{w₁, v₁} C] (G : Family D C)
 
 /-- The crossing of the two leftmost of three strands, `EᵢEⱼEₗ1_x ⟶ EⱼEᵢEₗ1_x`. -/
-@[expose]
 def crossingLeft {i j l : I} {x x' y y' z : X} (hl : x + D.root l = x') (hj : x' + D.root j = y)
     (hi : y + D.root i = z) (hi' : x' + D.root i = y') (hj' : y' + D.root j = z) :
     (G.E l hl ≫ G.E j hj) ≫ G.E i hi ⟶ (G.E l hl ≫ G.E i hi') ≫ G.E j hj' :=
   (α_ _ _ _).hom ≫ G.E l hl ◁ G.crossing hj hi hi' hj' ≫ (α_ _ _ _).inv
 
+/-- The defining formula for `crossingLeft`. -/
+theorem crossingLeft_def {i j l : I} {x x' y y' z : X} (hl : x + D.root l = x')
+    (hj : x' + D.root j = y) (hi : y + D.root i = z) (hi' : x' + D.root i = y')
+    (hj' : y' + D.root j = z) :
+    G.crossingLeft hl hj hi hi' hj' =
+      (α_ _ _ _).hom ≫ G.E l hl ◁ G.crossing hj hi hi' hj' ≫ (α_ _ _ _).inv := by
+  unfold crossingLeft
+  rfl
+
 /-- The sideways crossing `σ : EⱼFᵢ1_y ⟶ FᵢEⱼ1_y`, which is
 `(FᵢEⱼε) ∘ (FᵢτFᵢ) ∘ (ηEⱼFᵢ)` for the crossing `τ : EᵢEⱼ ⟶ EⱼEᵢ`, the unit `η` and the
 counit `ε`. -/
-@[expose]
 def sideways {i j : I} {x x' y y' : X} (hi : x + D.root i = y) (hj : x + D.root j = x')
     (hj' : y + D.root j = y') (hi' : x' + D.root i = y') :
     G.F i hi ≫ G.E j hj ⟶ G.E j hj' ≫ G.F i hi' :=
@@ -122,17 +128,39 @@ def sideways {i j : I} {x x' y y' : X} (hi : x + D.root i = y) (hj : x + D.root 
     G.crossing hj hi' hi hj' ▷ G.F i hi' ≫ (α_ _ _ _).hom) ≫ (α_ _ _ _).inv ≫
       G.counit i hi ▷ (G.E j hj' ≫ G.F i hi') ≫ (λ_ _).hom
 
+/-- The defining formula for `sideways`. -/
+theorem sideways_def {i j : I} {x x' y y' : X} (hi : x + D.root i = y) (hj : x + D.root j = x')
+    (hj' : y + D.root j = y') (hi' : x' + D.root i = y') :
+    G.sideways hi hj hj' hi' =
+      G.F i hi ◁ ((ρ_ _).inv ≫ G.E j hj ◁ G.unit i hi' ≫ (α_ _ _ _).inv ≫
+      G.crossing hj hi' hi hj' ▷ G.F i hi' ≫ (α_ _ _ _).hom) ≫ (α_ _ _ _).inv ≫
+        G.counit i hi ▷ (G.E j hj' ≫ G.F i hi') ≫ (λ_ _).hom := by
+  unfold sideways
+  rfl
+
 /-- The counit `EᵢFᵢ1_y ⟶ 1_y` preceded by `r` dots on the strand `Eᵢ`. -/
-@[expose]
 def dotCounit (i : I) {x y : X} (h : x + D.root i = y) (r : ℕ) :
     G.F i h ≫ G.E i h ⟶ 𝟙 (G.obj y) :=
   G.F i h ◁ (End.of (G.dot i h) ^ r).asHom ≫ G.counit i h
 
+/-- The defining formula for `dotCounit`. -/
+theorem dotCounit_def (i : I) {x y : X} (h : x + D.root i = y) (r : ℕ) :
+    G.dotCounit i h r =
+      G.F i h ◁ (End.of (G.dot i h) ^ r).asHom ≫ G.counit i h := by
+  unfold dotCounit
+  rfl
+
 /-- The unit `1_x ⟶ FᵢEᵢ1_x` followed by `r` dots on the strand `Eᵢ`. -/
-@[expose]
 def unitDot (i : I) {x y : X} (h : x + D.root i = y) (r : ℕ) :
     𝟙 (G.obj x) ⟶ G.E i h ≫ G.F i h :=
   G.unit i h ≫ (End.of (G.dot i h) ^ r).asHom ▷ G.F i h
+
+/-- The defining formula for `unitDot`. -/
+theorem unitDot_def (i : I) {x y : X} (h : x + D.root i = y) (r : ℕ) :
+    G.unitDot i h r =
+      G.unit i h ≫ (End.of (G.dot i h) ^ r).asHom ▷ G.F i h := by
+  unfold unitDot
+  rfl
 
 @[simp]
 theorem dotCounit_zero (i : I) {x y : X} (h : x + D.root i = y) :
@@ -153,22 +181,51 @@ variable {k : Type w} [CommRing k] (P : KLR.Parameters A k)
 
 /-- The value at the dots of the two strands of `EᵢEⱼ1_x` of a polynomial in two variables, the
 first for the left strand `Eᵢ` and the second for the right strand `Eⱼ`. -/
-@[expose]
 noncomputable def evalDots₂ {i j : I} {x y z : X} (hj : x + D.root j = y) (hi : y + D.root i = z)
     (p : MvPolynomial (Fin 2) k) : G.E j hj ≫ G.E i hi ⟶ G.E j hj ≫ G.E i hi :=
   (orderedProdEval ![End.of (G.E j hj ◁ G.dot i hi), End.of (G.dot j hj ▷ G.E i hi)] p).asHom
+
+/-- The defining formula for `evalDots₂`. -/
+theorem evalDots₂_def {i j : I} {x y z : X} (hj : x + D.root j = y) (hi : y + D.root i = z)
+    (p : MvPolynomial (Fin 2) k) :
+    G.evalDots₂ hj hi p =
+      (orderedProdEval ![End.of (G.E j hj ◁ G.dot i hi),
+        End.of (G.dot j hj ▷ G.E i hi)] p).asHom := by
+  unfold evalDots₂
+  rfl
 
 /-- The value at the dots of the three strands of `EᵢEⱼEₗ1_x` of a polynomial in three variables,
 the first for the left strand `Eᵢ`, the second for the right strand `Eₗ` and the third for the
 middle strand `Eⱼ`. This is the order of the variables of
 `TauCeti.KLR.Parameters.braidPolynomial`. -/
-@[expose]
 noncomputable def evalDots₃ {i j l : I} {x y y' z : X} (hl : x + D.root l = y)
     (hj : y + D.root j = y') (hi : y' + D.root i = z) (p : MvPolynomial (Fin 3) k) :
     (G.E l hl ≫ G.E j hj) ≫ G.E i hi ⟶ (G.E l hl ≫ G.E j hj) ≫ G.E i hi :=
   (orderedProdEval ![End.of ((G.E l hl ≫ G.E j hj) ◁ G.dot i hi),
     End.of ((G.dot l hl ▷ G.E j hj) ▷ G.E i hi),
     End.of ((G.E l hl ◁ G.dot j hj) ▷ G.E i hi)] p).asHom
+
+/-- The defining formula for `evalDots₃`. -/
+theorem evalDots₃_def {i j l : I} {x y y' z : X} (hl : x + D.root l = y)
+    (hj : y + D.root j = y') (hi : y' + D.root i = z) (p : MvPolynomial (Fin 3) k) :
+    G.evalDots₃ hl hj hi p =
+      (orderedProdEval ![End.of ((G.E l hl ≫ G.E j hj) ◁ G.dot i hi),
+      End.of ((G.dot l hl ▷ G.E j hj) ▷ G.E i hi),
+      End.of ((G.E l hl ◁ G.dot j hj) ▷ G.E i hi)] p).asHom := by
+  unfold evalDots₃
+  rfl
+
+@[simp]
+theorem evalDots₂_zero {i j : I} {x y z : X} (hj : x + D.root j = y)
+    (hi : y + D.root i = z) :
+    G.evalDots₂ hj hi (0 : MvPolynomial (Fin 2) k) = 0 := by
+  simp [evalDots₂]
+
+@[simp]
+theorem evalDots₃_zero {i j l : I} {x y y' z : X} (hl : x + D.root l = y)
+    (hj : y + D.root j = y') (hi : y' + D.root i = z) :
+    G.evalDots₃ hl hj hi (0 : MvPolynomial (Fin 3) k) = 0 := by
+  simp [evalDots₃]
 
 /-- The relations of the Kac–Moody `2`-category which do not involve inverses, as pairs of parallel
 `2`-morphisms built from a Kac–Moody family: the quiver Hecke relations (Brundan's (1.2)–(1.4)) and

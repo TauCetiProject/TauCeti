@@ -7,6 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Bicategory.Functor.Pseudofunctor
 public import Mathlib.CategoryTheory.Functor.Currying
+public import Mathlib.CategoryTheory.Endomorphism
 
 /-!
 # Extensionality, composition, underlying lax functors, and pullbacks for pseudofunctors
@@ -193,6 +194,38 @@ theorem map₂_associator_inv (H : B ⥤ᵖ C) {a b c d : B}
   rw [e]
   simp only [Iso.trans_inv, Iso.symm_inv, whiskerLeftIso_inv, whiskerRightIso_inv,
     Category.assoc]
+
+section Comparisons
+
+variable (Φ : B ⥤ᵖ C) {a b c d e : B}
+
+/-- The comparison isomorphism for a composite of three `1`-morphisms. -/
+abbrev mapComp₃ (f : a ⟶ b) (g : b ⟶ c) (h : c ⟶ d) :
+    Φ.map ((f ≫ g) ≫ h) ≅ (Φ.map f ≫ Φ.map g) ≫ Φ.map h :=
+  Φ.mapComp (f ≫ g) h ≪≫ whiskerRightIso (Φ.mapComp f g) (Φ.map h)
+
+/-- The left whiskering of a cell between composites, with both composites left-associated. -/
+theorem map₂_whiskerLeft_assoc (f : a ⟶ b) {g : b ⟶ c} {h : c ⟶ d} {g' : b ⟶ e} {h' : e ⟶ d}
+    (τ : g ≫ h ⟶ g' ≫ h') :
+    (α_ _ _ _).hom ≫ Φ.map f ◁ ((Φ.mapComp _ _).inv ≫ Φ.map₂ τ ≫ (Φ.mapComp _ _).hom) ≫
+        (α_ _ _ _).inv =
+      (mapComp₃ Φ f g h).inv ≫ Φ.map₂ ((α_ _ _ _).hom ≫ f ◁ τ ≫ (α_ _ _ _).inv) ≫
+        (mapComp₃ Φ f g' h').hom := by
+  simp [Φ.map₂_iso_inv]
+
+/-- The right whiskering of a cell between composites, with the triple comparisons. -/
+theorem map₂_whiskerRight_assoc {f : a ⟶ b} {g : b ⟶ c} {f' : a ⟶ e} {g' : e ⟶ c}
+    (τ : f ≫ g ⟶ f' ≫ g') (h : c ⟶ d) :
+    ((Φ.mapComp _ _).inv ≫ Φ.map₂ τ ≫ (Φ.mapComp _ _).hom) ▷ Φ.map h =
+      (mapComp₃ Φ f g h).inv ≫ Φ.map₂ (τ ▷ h) ≫ (mapComp₃ Φ f' g' h).hom := by
+  simp
+
+/-- Mapping a power of a 2-endomorphism agrees with taking the power of its image. -/
+theorem asHom_pow_map₂ {f : a ⟶ b} (η : f ⟶ f) (r : ℕ) :
+    (End.of (Φ.map₂ η) ^ r).asHom = Φ.map₂ (End.of η ^ r).asHom :=
+  congrArg End.asHom (map_pow ((Φ.mapFunctor a b).mapEnd f) (End.of η) r).symm
+
+end Comparisons
 
 variable (F : B ⥤ᵖ C)
 

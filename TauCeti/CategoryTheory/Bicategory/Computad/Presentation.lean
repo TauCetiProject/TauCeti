@@ -168,6 +168,11 @@ abbrev strictPresentedLift [Bicategory.Strict C] (h : I.Satisfies rels) :
     simpa only [Linearization.strictLift_toPseudofunctor, Interpretation.strictLift_toPseudofunctor]
       using I.satisfies_iff_span_le.1 h)
 
+/-- Forgetting strictness of the lift induced by an interpretation gives its pseudofunctor lift. -/
+theorem strictPresentedLift_toPseudofunctor [Bicategory.Strict C] (h : I.Satisfies rels) :
+    (strictPresentedLift h).toPseudofunctor = presentedLift h :=
+  TwoIdeal.strictLift_toPseudofunctor _ _ _
+
 /-- The strict pseudofunctor induced on the presented `2`-category takes the value of the one
 induced on the free linear `2`-category on the class of a `2`-morphism. -/
 theorem strictPresentedLift_map₂_quotientFunctor_map₂ [Bicategory.Strict C]

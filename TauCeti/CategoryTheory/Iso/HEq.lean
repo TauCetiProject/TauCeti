@@ -43,6 +43,12 @@ theorem trans_eqToIso_heq {C : Type*} [Category* C]
     HEq (σ ≪≫ eqToIso hT) σ :=
   Iso.hext _ _ rfl hT.symm (comp_eqToHom_heq σ.hom hT)
 
+/-- Prepending an equality isomorphism does not change an isomorphism heterogeneously. -/
+theorem eqToIso_trans_heq {C : Type*} [Category* C]
+    {S₁ S₂ T : C} (hS : S₁ = S₂) (σ : S₂ ≅ T) :
+    HEq (eqToIso hS ≪≫ σ) σ :=
+  Iso.hext _ _ hS rfl (eqToHom_comp_heq σ.hom hS)
+
 /-- Heterogeneous equality of isomorphisms with identified endpoints implies heterogeneous
  equality of their forward morphisms. -/
 theorem hom_heq_of_heq {C : Type*} [Category* C]

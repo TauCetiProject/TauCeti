@@ -8,6 +8,7 @@ module
 public import Mathlib.CategoryTheory.Bicategory.Functor.StrictPseudofunctor
 public import TauCeti.CategoryTheory.Bicategory.Basic
 public import TauCeti.CategoryTheory.Bicategory.Functor.Prelax
+import TauCeti.CategoryTheory.Iso.HEq
 
 /-!
 # Forgetful projections, extensionality, unitors and reflection of strictness for strict 2-functors
@@ -127,18 +128,15 @@ theorem section_comp_eq_comp_retraction
 
 open Bicategory
 
-private theorem map₂Iso_eqToIso_trans_heq (G : B ⥤ᵖ C) {a b : B} {f g : a ⟶ b} (h : f = g)
-    {l : G.obj a ⟶ G.obj b} (i : G.map g ≅ l) : HEq (G.map₂Iso (eqToIso h) ≪≫ i) i := by
-  subst h
-  exact heq_of_eq (Iso.ext ((congrArg (· ≫ i.hom) (G.map₂_id f)).trans (Category.id_comp _)))
-
 /-- The unit comparisons of a pseudofunctor `G` precomposed with a strict 2-functor `F` are those of
 `G`, up to the equality `F.map (𝟙 a) = 𝟙 (F.obj a)`. -/
 theorem comp_mapId_heq {D : Type u₃} [Bicategory.{w₃, v₃} D] (F : StrictPseudofunctor B C)
     (G : C ⥤ᵖ D) (a : B) :
     HEq ((F.toPseudofunctor.comp G).mapId a) (G.mapId (F.obj a)) :=
   (heq_of_eq (congrArg (fun j ↦ G.map₂Iso j ≪≫ G.mapId (F.obj a))
-    (F.mapId_eq_eqToIso a))).trans (map₂Iso_eqToIso_trans_heq G _ _)
+    (F.mapId_eq_eqToIso a))).trans (by
+      rw [PrelaxFunctor.map₂Iso_eqToIso]
+      exact Iso.eqToIso_trans_heq _ _)
 
 /-- The composition comparisons of a pseudofunctor `G` precomposed with a strict 2-functor `F` are
 those of `G`, up to the equality `F.map (f ≫ g) = F.map f ≫ F.map g`. -/
@@ -146,7 +144,9 @@ theorem comp_mapComp_heq {D : Type u₃} [Bicategory.{w₃, v₃} D] (F : Strict
     (G : C ⥤ᵖ D) {a b c : B} (f : a ⟶ b) (g : b ⟶ c) :
     HEq ((F.toPseudofunctor.comp G).mapComp f g) (G.mapComp (F.map f) (F.map g)) :=
   (heq_of_eq (congrArg (fun j ↦ G.map₂Iso j ≪≫ G.mapComp (F.map f) (F.map g))
-    (F.mapComp_eq_eqToIso f g))).trans (map₂Iso_eqToIso_trans_heq G _ _)
+    (F.mapComp_eq_eqToIso f g))).trans (by
+      rw [PrelaxFunctor.map₂Iso_eqToIso]
+      exact Iso.eqToIso_trans_heq _ _)
 
 /-- A strict 2-functor preserves left whiskering up to heterogeneous equality. -/
 theorem map₂_whisker_left_heq (F : StrictPseudofunctor B C) {a b c : B}

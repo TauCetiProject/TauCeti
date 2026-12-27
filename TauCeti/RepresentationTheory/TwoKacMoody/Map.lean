@@ -7,6 +7,8 @@ module
 
 public import TauCeti.CategoryTheory.Bicategory.Linear.Functor
 public import TauCeti.RepresentationTheory.TwoKacMoody.Family
+public import TauCeti.CategoryTheory.Bicategory.Functor.Pseudofunctor
+import TauCeti.CategoryTheory.Bicategory.Adjunction.Pseudofunctor
 import TauCeti.CategoryTheory.Linear.Conj
 
 /-!
@@ -14,11 +16,10 @@ import TauCeti.CategoryTheory.Linear.Conj
 
 A pseudofunctor `Φ : C ⥤ᵖ C'` sends a Kac–Moody family `G` in `C` to one in `C'`, whose crossings,
 units and counits are the images of those of `G` composed with the comparison isomorphisms of `Φ`.
-This file shows that every construction with Kac–Moody families which enters the definition of the
-Kac–Moody `2`-category commutes with this operation, up to the comparison isomorphisms. It follows
-that the relations hold in the image as soon as `Φ` identifies their two sides, and that a linear
-pseudofunctor sends actions of the Kac–Moody `2`-category to actions. In particular the images of
-the generators under a linear pseudofunctor out of the Kac–Moody `2`-category form an action.
+For a locally linear pseudofunctor, the relations hold in the image exactly when it identifies
+the two sides of each relation. Sideways crossings commute with any pseudofunctor up to its
+comparisons, and matrices `ρ` commute with locally additive pseudofunctors up to the corresponding
+isomorphisms of summands. Thus a locally linear pseudofunctor sends actions to actions.
 
 ## Main definitions
 
@@ -28,10 +29,10 @@ the generators under a linear pseudofunctor out of the Kac–Moody `2`-category 
 
 * `TauCeti.TwoKacMoody.Family.map_map`: compatibility with composition of pseudofunctors.
 * `TauCeti.TwoKacMoody.Family.map_satisfies_iff`: the image of `G` satisfies the relations exactly
-  when `Φ` identifies the two sides of each relation of `G`.
+  when the locally linear `Φ` identifies the two sides of each relation of `G`.
 * `TauCeti.TwoKacMoody.Family.isIso_sideways_map_iff`,
   `TauCeti.TwoKacMoody.Family.isIso_rho_map_iff`: the same for the invertibility of the sideways
-  crossings and of the matrices `ρ`.
+  crossings and, for locally additive `Φ`, of the matrices `ρ`.
 * `TauCeti.TwoKacMoody.Family.IsAction.map`: linear pseudofunctors preserve actions.
 
 ## References
@@ -73,118 +74,19 @@ section Coherence
 
 variable (Φ : C ⥤ᵖ C') {a b c d e : C}
 
-/-- The comparison isomorphism for a composite of three `1`-morphisms. -/
-private abbrev mapComp₃ (f : a ⟶ b) (g : b ⟶ c) (h : c ⟶ d) :
-    Φ.map ((f ≫ g) ≫ h) ≅ (Φ.map f ≫ Φ.map g) ≫ Φ.map h :=
-  Φ.mapComp (f ≫ g) h ≪≫ whiskerRightIso (Φ.mapComp f g) (Φ.map h)
-
 private theorem conj_eq_conj_iff {f f' : a ⟶ b} {g g' : a ⟶ b} (i : f ≅ f') (j : g ≅ g')
     {η θ : f ⟶ g} : i.inv ≫ η ≫ j.hom = i.inv ≫ θ ≫ j.hom ↔ η = θ := by
   simp
 
-section Comp
-
-variable {C'' : Type u₃} [Bicategory.{w₃, v₃} C''] (Ψ : C' ⥤ᵖ C'')
-
-/-! The comparison isomorphisms of `Φ.comp Ψ` unfold to the images under `Ψ` of those of `Φ`,
-followed by those of `Ψ`; this is the final `rfl` in the next three proofs. -/
-
-private theorem map_crossing_aux {f : a ⟶ b} {g : b ⟶ c} {f' : a ⟶ d} {g' : d ⟶ c}
-    (τ : f ≫ g ⟶ f' ≫ g') :
-    (Ψ.mapComp _ _).inv ≫ Ψ.map₂ ((Φ.mapComp _ _).inv ≫ Φ.map₂ τ ≫ (Φ.mapComp _ _).hom) ≫
-        (Ψ.mapComp _ _).hom =
-      ((Φ.comp Ψ).mapComp _ _).inv ≫ (Φ.comp Ψ).map₂ τ ≫ ((Φ.comp Ψ).mapComp _ _).hom := by
-  refine Eq.trans (b := (((Ψ.mapComp _ _).inv ≫ Ψ.map₂ (Φ.mapComp _ _).inv) ≫
-    Ψ.map₂ (Φ.map₂ τ) ≫ Ψ.map₂ (Φ.mapComp _ _).hom ≫ (Ψ.mapComp _ _).hom)) ?_ rfl
-  simp
-
-private theorem map_unit_aux {f : a ⟶ b} {g : b ⟶ a} (η : 𝟙 a ⟶ f ≫ g) :
-    (Ψ.mapId _).inv ≫ Ψ.map₂ ((Φ.mapId _).inv ≫ Φ.map₂ η ≫ (Φ.mapComp _ _).hom) ≫
-        (Ψ.mapComp _ _).hom =
-      ((Φ.comp Ψ).mapId _).inv ≫ (Φ.comp Ψ).map₂ η ≫ ((Φ.comp Ψ).mapComp _ _).hom := by
-  refine Eq.trans (b := (((Ψ.mapId _).inv ≫ Ψ.map₂ (Φ.mapId _).inv) ≫
-    Ψ.map₂ (Φ.map₂ η) ≫ Ψ.map₂ (Φ.mapComp _ _).hom ≫ (Ψ.mapComp _ _).hom)) ?_ rfl
-  simp
-
-private theorem map_counit_aux {f : a ⟶ b} {g : b ⟶ a} (ε : g ≫ f ⟶ 𝟙 b) :
-    (Ψ.mapComp _ _).inv ≫ Ψ.map₂ ((Φ.mapComp _ _).inv ≫ Φ.map₂ ε ≫ (Φ.mapId _).hom) ≫
-        (Ψ.mapId _).hom =
-      ((Φ.comp Ψ).mapComp _ _).inv ≫ (Φ.comp Ψ).map₂ ε ≫ ((Φ.comp Ψ).mapId _).hom := by
-  refine Eq.trans (b := (((Ψ.mapComp _ _).inv ≫ Ψ.map₂ (Φ.mapComp _ _).inv) ≫
-    Ψ.map₂ (Φ.map₂ ε) ≫ Ψ.map₂ (Φ.mapId _).hom ≫ (Ψ.mapId _).hom)) ?_ rfl
-  simp
-
-end Comp
-
-private theorem isIso_conj_iff {f f' : a ⟶ b} {g g' : a ⟶ b} (i : f ≅ f') (j : g ≅ g')
-    (η : f ⟶ g) : IsIso (i.inv ≫ η ≫ j.hom) ↔ IsIso η := by
-  rw [isIso_comp_left_iff, isIso_comp_right_iff]
-
-private theorem map_sideways_aux {f : a ⟶ b} {f' : b ⟶ a} {g : a ⟶ c} {g' : b ⟶ d} {h : c ⟶ d}
-    {h' : d ⟶ c} (η : 𝟙 c ⟶ h ≫ h') (τ : g ≫ h ⟶ f ≫ g') (ε : f' ≫ f ⟶ 𝟙 b) :
-    Φ.map f' ◁ ((ρ_ _).inv ≫ Φ.map g ◁ ((Φ.mapId _).inv ≫ Φ.map₂ η ≫ (Φ.mapComp _ _).hom) ≫
-      (α_ _ _ _).inv ≫ ((Φ.mapComp _ _).inv ≫ Φ.map₂ τ ≫ (Φ.mapComp _ _).hom) ▷ Φ.map h' ≫
-        (α_ _ _ _).hom) ≫ (α_ _ _ _).inv ≫
-          ((Φ.mapComp _ _).inv ≫ Φ.map₂ ε ≫ (Φ.mapId _).hom) ▷ (Φ.map g' ≫ Φ.map h') ≫
-            (λ_ _).hom =
-      (Φ.mapComp _ _).inv ≫ Φ.map₂ (f' ◁ ((ρ_ _).inv ≫ g ◁ η ≫ (α_ _ _ _).inv ≫ τ ▷ h' ≫
-        (α_ _ _ _).hom) ≫ (α_ _ _ _).inv ≫ ε ▷ (g' ≫ h') ≫ (λ_ _).hom) ≫
-          (Φ.mapComp _ _).hom := by
-  have h₁ : (Φ.mapComp f' g).inv ≫ (ρ_ _).inv ≫ Φ.map (f' ≫ g) ◁ (Φ.mapId c).inv ≫
-      (Φ.mapComp f' g).hom ▷ Φ.map (𝟙 c) = (ρ_ _).inv ≫ (Φ.map f' ≫ Φ.map g) ◁ (Φ.mapId c).inv := by
-    rw [whisker_exchange]
-    simp
-  have h₂ : Φ.map (𝟙 b) ◁ (Φ.mapComp g' h').inv ≫ (Φ.mapId b).hom ▷ Φ.map (g' ≫ h') ≫
-      (λ_ _).hom ≫ (Φ.mapComp g' h').hom =
-        (Φ.mapId b).hom ▷ (Φ.map g' ≫ Φ.map h') ≫ (λ_ _).hom := by
-    rw [whisker_exchange_assoc]
-    simp
-  simp [Φ.map₂_iso_inv, h₂, reassoc_of% h₁]
-
-private theorem map_whiskerLeft_aux (f : a ⟶ b) {g : b ⟶ c} {h : c ⟶ d} {g' : b ⟶ e} {h' : e ⟶ d}
-    (τ : g ≫ h ⟶ g' ≫ h') :
-    (α_ _ _ _).hom ≫ Φ.map f ◁ ((Φ.mapComp _ _).inv ≫ Φ.map₂ τ ≫ (Φ.mapComp _ _).hom) ≫
-        (α_ _ _ _).inv =
-      (mapComp₃ Φ f g h).inv ≫ Φ.map₂ ((α_ _ _ _).hom ≫ f ◁ τ ≫ (α_ _ _ _).inv) ≫
-        (mapComp₃ Φ f g' h').hom := by
-  simp [Φ.map₂_iso_inv]
-
-private theorem map_whiskerRight_aux {f : a ⟶ b} {g : b ⟶ c} {f' : a ⟶ e} {g' : e ⟶ c}
-    (τ : f ≫ g ⟶ f' ≫ g') (h : c ⟶ d) :
-    ((Φ.mapComp _ _).inv ≫ Φ.map₂ τ ≫ (Φ.mapComp _ _).hom) ▷ Φ.map h =
-      (mapComp₃ Φ f g h).inv ≫ Φ.map₂ (τ ▷ h) ≫ (mapComp₃ Φ f' g' h).hom := by
-  simp
-
-private theorem map_leftZigzag_aux {f : a ⟶ b} {g : b ⟶ a} (η : 𝟙 a ⟶ f ≫ g) (ε : g ≫ f ⟶ 𝟙 b) :
-    leftZigzag ((Φ.mapId _).inv ≫ Φ.map₂ η ≫ (Φ.mapComp _ _).hom)
-        ((Φ.mapComp _ _).inv ≫ Φ.map₂ ε ≫ (Φ.mapId _).hom) = (λ_ _).hom ≫ (ρ_ _).inv ↔
-      Φ.map₂ (leftZigzag η ε) = Φ.map₂ ((λ_ _).hom ≫ (ρ_ _).inv) := by
-  rw [← conj_eq_conj_iff (Φ.mapComp (𝟙 a) f ≪≫ whiskerRightIso (Φ.mapId a) (Φ.map f))
-    (Φ.mapComp f (𝟙 b) ≪≫ whiskerLeftIso (Φ.map f) (Φ.mapId b))]
-  apply Eq.congr <;> simp [bicategoricalComp, Φ.map₂_iso_inv]
-
-private theorem map_rightZigzag_aux {f : a ⟶ b} {g : b ⟶ a} (η : 𝟙 a ⟶ f ≫ g)
-    (ε : g ≫ f ⟶ 𝟙 b) :
-    rightZigzag ((Φ.mapId _).inv ≫ Φ.map₂ η ≫ (Φ.mapComp _ _).hom)
-        ((Φ.mapComp _ _).inv ≫ Φ.map₂ ε ≫ (Φ.mapId _).hom) = (ρ_ _).hom ≫ (λ_ _).inv ↔
-      Φ.map₂ (rightZigzag η ε) = Φ.map₂ ((ρ_ _).hom ≫ (λ_ _).inv) := by
-  rw [← conj_eq_conj_iff (Φ.mapComp g (𝟙 a) ≪≫ whiskerLeftIso (Φ.map g) (Φ.mapId a))
-    (Φ.mapComp (𝟙 b) g ≪≫ whiskerRightIso (Φ.mapId b) (Φ.map g))]
-  apply Eq.congr <;> simp [bicategoricalComp, Φ.map₂_iso_inv]
-
-private theorem asHom_pow_map₂ {f : a ⟶ b} (η : f ⟶ f) (r : ℕ) :
-    (End.of (Φ.map₂ η) ^ r).asHom = Φ.map₂ (End.of η ^ r).asHom :=
-  congrArg End.asHom (map_pow ((Φ.mapFunctor a b).mapEnd f) (End.of η) r).symm
-
 private theorem map_dotCounit_aux {f : a ⟶ b} {g : b ⟶ a} (δ : f ⟶ f) (ε : g ≫ f ⟶ 𝟙 b) (r : ℕ) :
     Φ.map g ◁ (End.of (Φ.map₂ δ) ^ r).asHom ≫ (Φ.mapComp _ _).inv ≫ Φ.map₂ ε ≫ (Φ.mapId _).hom =
       (Φ.mapComp _ _).inv ≫ Φ.map₂ (g ◁ (End.of δ ^ r).asHom ≫ ε) ≫ (Φ.mapId _).hom := by
-  simp [asHom_pow_map₂]
+  simp [Φ.asHom_pow_map₂]
 
 private theorem map_unitDot_aux {f : a ⟶ b} {g : b ⟶ a} (δ : f ⟶ f) (η : 𝟙 a ⟶ f ≫ g) (r : ℕ) :
     ((Φ.mapId _).inv ≫ Φ.map₂ η ≫ (Φ.mapComp _ _).hom) ≫ (End.of (Φ.map₂ δ) ^ r).asHom ▷ Φ.map g =
       (Φ.mapId _).inv ≫ Φ.map₂ (η ≫ (End.of δ ^ r).asHom ▷ g) ≫ (Φ.mapComp _ _).hom := by
-  simp [asHom_pow_map₂]
+  simp [Φ.asHom_pow_map₂]
 
 section Linear
 
@@ -218,9 +120,9 @@ private theorem map_evalDots₃_aux {f : a ⟶ b} {g : b ⟶ c} {h : c ⟶ d} (�
     (orderedProdEval ![End.of ((Φ.map f ≫ Φ.map g) ◁ Φ.map₂ δ),
         End.of ((Φ.map₂ β ▷ Φ.map g) ▷ Φ.map h),
         End.of ((Φ.map f ◁ Φ.map₂ γ) ▷ Φ.map h)] p).asHom =
-      (mapComp₃ Φ f g h).inv ≫ Φ.map₂ (orderedProdEval ![End.of ((f ≫ g) ◁ δ),
-        End.of ((β ▷ g) ▷ h), End.of ((f ◁ γ) ▷ h)] p).asHom ≫ (mapComp₃ Φ f g h).hom :=
-  asHom_orderedProdEval_conj Φ (mapComp₃ Φ f g h) _ _ (fun r ↦ by
+      (Φ.mapComp₃ f g h).inv ≫ Φ.map₂ (orderedProdEval ![End.of ((f ≫ g) ◁ δ),
+        End.of ((β ▷ g) ▷ h), End.of ((f ◁ γ) ▷ h)] p).asHom ≫ (Φ.mapComp₃ f g h).hom :=
+  asHom_orderedProdEval_conj Φ (Φ.mapComp₃ f g h) _ _ (fun r ↦ by
     fin_cases r
     · simp [Φ.map₂_whisker_left (f ≫ g), whisker_exchange, -comp_whiskerLeft]
     · simp
@@ -286,19 +188,19 @@ private theorem map_braid_left_aux (τ₁ : p₂ ≫ p₃ ⟶ q₂ ≫ q₃) (τ
     (τ₃ : r₂ ≫ q₃ ⟶ s₂ ≫ s₃) :
     left₃ (Φ.map p₁) (mapCross Φ τ₁) ≫ mapCross Φ τ₂ ▷ Φ.map q₃ ≫
         left₃ (Φ.map r₁) (mapCross Φ τ₃) =
-      (mapComp₃ Φ _ _ _).inv ≫ Φ.map₂ (left₃ p₁ τ₁ ≫ τ₂ ▷ q₃ ≫ left₃ r₁ τ₃) ≫
-        (mapComp₃ Φ _ _ _).hom := by
-  simp only [left₃, mapCross, map_whiskerLeft_aux, map_whiskerRight_aux, Category.assoc,
-    Iso.hom_inv_id_assoc, Φ.map₂_comp]
+      (Φ.mapComp₃ _ _ _).inv ≫ Φ.map₂ (left₃ p₁ τ₁ ≫ τ₂ ▷ q₃ ≫ left₃ r₁ τ₃) ≫
+        (Φ.mapComp₃ _ _ _).hom := by
+  simp only [left₃, mapCross, Pseudofunctor.map₂_whiskerLeft_assoc,
+    Pseudofunctor.map₂_whiskerRight_assoc, Category.assoc, Iso.hom_inv_id_assoc, Φ.map₂_comp]
 
 omit [∀ a b : C, Preadditive (a ⟶ b)] [∀ a b : C', Preadditive (a ⟶ b)] in
 private theorem map_braid_right_aux (τ₁ : p₁ ≫ p₂ ⟶ t₁ ≫ t₂) (τ₂ : t₂ ≫ p₃ ⟶ u₂ ≫ s₃)
     (τ₃ : t₁ ≫ u₂ ⟶ r₁ ≫ s₂) :
     mapCross Φ τ₁ ▷ Φ.map p₃ ≫ left₃ (Φ.map t₁) (mapCross Φ τ₂) ≫ mapCross Φ τ₃ ▷ Φ.map s₃ =
-      (mapComp₃ Φ _ _ _).inv ≫ Φ.map₂ (τ₁ ▷ p₃ ≫ left₃ t₁ τ₂ ≫ τ₃ ▷ s₃) ≫
-        (mapComp₃ Φ _ _ _).hom := by
-  simp only [left₃, mapCross, map_whiskerLeft_aux, map_whiskerRight_aux, Category.assoc,
-    Iso.hom_inv_id_assoc, Φ.map₂_comp]
+      (Φ.mapComp₃ _ _ _).inv ≫ Φ.map₂ (τ₁ ▷ p₃ ≫ left₃ t₁ τ₂ ≫ τ₃ ▷ s₃) ≫
+        (Φ.mapComp₃ _ _ _).hom := by
+  simp only [left₃, mapCross, Pseudofunctor.map₂_whiskerLeft_assoc,
+    Pseudofunctor.map₂_whiskerRight_assoc, Category.assoc, Iso.hom_inv_id_assoc, Φ.map₂_comp]
 
 omit [∀ a b : C, Preadditive (a ⟶ b)] [∀ a b : C', Preadditive (a ⟶ b)] in
 private theorem braid_aux (τ₁ : p₂ ≫ p₃ ⟶ q₂ ≫ q₃) (τ₂ : p₁ ≫ q₂ ⟶ r₁ ≫ r₂)
@@ -345,19 +247,58 @@ theorem map_map {C'' : Type u₃} [Bicategory.{w₃, v₃} C''] (Ψ : C' ⥤ᵖ 
     (G.map Φ).map Ψ = G.map (Φ.comp Ψ) := by
   refine Family.ext rfl HEq.rfl HEq.rfl HEq.rfl (heq_of_eq ?_) (heq_of_eq ?_) (heq_of_eq ?_)
   · funext i j x y y' z hj hi hi' hj'
-    exact map_crossing_aux Φ Ψ _
+    simp only [map_crossing, Pseudofunctor.comp_map₂, Pseudofunctor.comp_mapComp_inv,
+      Pseudofunctor.comp_mapComp_hom]
+    erw [Ψ.map₂_comp, Ψ.map₂_comp]
+    repeat erw [Category.assoc]
+    rfl
   · funext i x y h
-    exact map_unit_aux Φ Ψ _
+    simp only [map_unit, Pseudofunctor.comp_map₂, Pseudofunctor.comp_mapId_inv,
+      Pseudofunctor.comp_mapComp_hom]
+    erw [Ψ.map₂_comp, Ψ.map₂_comp]
+    repeat erw [Category.assoc]
+    rfl
   · funext i x y h
-    exact map_counit_aux Φ Ψ _
+    simp only [map_counit, Pseudofunctor.comp_map₂, Pseudofunctor.comp_mapComp_inv,
+      Pseudofunctor.comp_mapId_hom]
+    erw [Ψ.map₂_comp, Ψ.map₂_comp]
+    repeat erw [Category.assoc]
+    rfl
+
+/-- The identity pseudofunctor fixes a Kac–Moody family. -/
+@[simp]
+theorem map_id : G.map (Pseudofunctor.id C) = G := by
+  refine Family.ext rfl HEq.rfl HEq.rfl HEq.rfl (heq_of_eq ?_) (heq_of_eq ?_) (heq_of_eq ?_)
+  · funext i j x y y' z hj hi hi' hj'
+    simp only [map_crossing, Pseudofunctor.id_mapComp, Iso.refl_inv, Iso.refl_hom]
+    exact (Category.id_comp _).trans (Category.comp_id _)
+  · funext i x y h
+    simp only [map_unit, Pseudofunctor.id_mapComp, Pseudofunctor.id_mapId,
+      Iso.refl_inv, Iso.refl_hom]
+    exact (Category.id_comp _).trans (Category.comp_id _)
+  · funext i x y h
+    simp only [map_counit, Pseudofunctor.id_mapComp, Pseudofunctor.id_mapId,
+      Iso.refl_inv, Iso.refl_hom]
+    exact (Category.id_comp _).trans (Category.comp_id _)
+
+/-- The left crossing of a mapped family is the mapped left crossing, with comparison maps. -/
+theorem map_crossingLeft {i j l : I} {x x' y y' z : X} (hl : x + D.root l = x')
+    (hj : x' + D.root j = y) (hi : y + D.root i = z) (hi' : x' + D.root i = y')
+    (hj' : y' + D.root j = z) :
+    (G.map Φ).crossingLeft hl hj hi hi' hj' =
+      (Φ.mapComp₃ _ _ _).inv ≫ Φ.map₂ (G.crossingLeft hl hj hi hi' hj') ≫
+        (Φ.mapComp₃ _ _ _).hom := by
+  rw [crossingLeft_def, crossingLeft_def]
+  exact Φ.map₂_whiskerLeft_assoc (G.E l hl) (G.crossing hj hi hi' hj')
 
 /-- The sideways crossing of the image of a family is the image of the sideways crossing, up to the
 comparison isomorphisms. -/
 theorem map_sideways {i j : I} {x x' y y' : X} (hi : x + D.root i = y) (hj : x + D.root j = x')
     (hj' : y + D.root j = y') (hi' : x' + D.root i = y') :
     (G.map Φ).sideways hi hj hj' hi' =
-      (Φ.mapComp _ _).inv ≫ Φ.map₂ (G.sideways hi hj hj' hi') ≫ (Φ.mapComp _ _).hom :=
-  map_sideways_aux Φ (G.unit i hi') (G.crossing hj hi' hi hj') (G.counit i hi)
+      (Φ.mapComp _ _).inv ≫ Φ.map₂ (G.sideways hi hj hj' hi') ≫ (Φ.mapComp _ _).hom := by
+  rw [sideways_def, sideways_def]
+  exact Φ.map₂_mate_pasting (G.unit i hi') (G.crossing hj hi' hi hj') (G.counit i hi)
 
 /-- A sideways crossing of the image of a family is invertible exactly when the image of the
 sideways crossing is. -/
@@ -365,21 +306,27 @@ theorem isIso_sideways_map_iff {i j : I} {x x' y y' : X} (hi : x + D.root i = y)
     (hj : x + D.root j = x') (hj' : y + D.root j = y') (hi' : x' + D.root i = y') :
     IsIso ((G.map Φ).sideways hi hj hj' hi') ↔ IsIso (Φ.map₂ (G.sideways hi hj hj' hi')) := by
   rw [map_sideways]
-  exact isIso_conj_iff (Φ.mapComp _ _) (Φ.mapComp _ _) _
+  let sourceIso := Φ.mapComp (G.F i hi) (G.E j hj)
+  let targetIso := Φ.mapComp (G.E j hj') (G.F i hi')
+  let η := Φ.map₂ (G.sideways hi hj hj' hi')
+  exact (isIso_comp_left_iff sourceIso.inv (η ≫ targetIso.hom)).trans
+    (isIso_comp_right_iff η targetIso.hom)
 
 /-- The dotted counits of the image of a family are the images of the dotted counits, up to the
 comparison isomorphisms. -/
 theorem map_dotCounit (i : I) {x y : X} (h : x + D.root i = y) (r : ℕ) :
     (G.map Φ).dotCounit i h r =
-      (Φ.mapComp _ _).inv ≫ Φ.map₂ (G.dotCounit i h r) ≫ (Φ.mapId _).hom :=
-  map_dotCounit_aux Φ (G.dot i h) (G.counit i h) r
+      (Φ.mapComp _ _).inv ≫ Φ.map₂ (G.dotCounit i h r) ≫ (Φ.mapId _).hom := by
+  rw [dotCounit_def, dotCounit_def]
+  exact map_dotCounit_aux Φ (G.dot i h) (G.counit i h) r
 
 /-- The dotted units of the image of a family are the images of the dotted units, up to the
 comparison isomorphisms. -/
 theorem map_unitDot (i : I) {x y : X} (h : x + D.root i = y) (r : ℕ) :
     (G.map Φ).unitDot i h r =
-      (Φ.mapId _).inv ≫ Φ.map₂ (G.unitDot i h r) ≫ (Φ.mapComp _ _).hom :=
-  map_unitDot_aux Φ (G.dot i h) (G.unit i h) r
+      (Φ.mapId _).inv ≫ Φ.map₂ (G.unitDot i h r) ≫ (Φ.mapComp _ _).hom := by
+  rw [unitDot_def, unitDot_def]
+  exact map_unitDot_aux Φ (G.dot i h) (G.unit i h) r
 
 section Satisfies
 
@@ -388,52 +335,89 @@ variable {k : Type w} [CommRing k] {P : KLR.Parameters A k}
   [∀ a b : C', Preadditive (a ⟶ b)] [∀ a b : C', Linear k (a ⟶ b)]
   [Φ.toPrelaxFunctor.LocallyLinear k]
 
+/-- Evaluating at two dots commutes with a locally linear pseudofunctor up to comparison. -/
+theorem map_evalDots₂ {i j : I} {x y z : X} (hj : x + D.root j = y) (hi : y + D.root i = z)
+    (p : MvPolynomial (Fin 2) k) :
+    (G.map Φ).evalDots₂ hj hi p =
+      (Φ.mapComp _ _).inv ≫ Φ.map₂ (G.evalDots₂ hj hi p) ≫ (Φ.mapComp _ _).hom := by
+  rw [evalDots₂_def, evalDots₂_def]
+  exact map_evalDots₂_aux Φ (G.dot j hj) (G.dot i hi) p
+
+/-- Evaluating at three dots commutes with a locally linear pseudofunctor up to comparison. -/
+theorem map_evalDots₃ {i j l : I} {x y y' z : X} (hl : x + D.root l = y)
+    (hj : y + D.root j = y') (hi : y' + D.root i = z) (p : MvPolynomial (Fin 3) k) :
+    (G.map Φ).evalDots₃ hl hj hi p =
+      (Φ.mapComp₃ _ _ _).inv ≫ Φ.map₂ (G.evalDots₃ hl hj hi p) ≫ (Φ.mapComp₃ _ _ _).hom := by
+  rw [evalDots₃_def, evalDots₃_def]
+  exact map_evalDots₃_aux Φ (G.dot l hl) (G.dot j hj) (G.dot i hi) p
+
+private theorem map₂_eq_of_map_satisfies (h : (G.map Φ).Satisfies P)
+    {a b : C} {f g : a ⟶ b} {η θ : f ⟶ g} (hr : G.Rel P η θ) : Φ.map₂ η = Φ.map₂ θ := by
+  have : Φ.toPrelaxFunctor.LocallyAdditive := PrelaxFunctor.LocallyLinear.toLocallyAdditive k
+  cases hr with
+  | dot_crossing_of_ne hij hj hi hi' hj' =>
+    exact (dot_crossing_aux Φ ..).1 (h.eq_of_rel (.dot_crossing_of_ne hij hj hi hi' hj'))
+  | dot_crossing_self i h₁ h₂ =>
+    exact (dot_crossing_self_aux Φ ..).1 (h.eq_of_rel (.dot_crossing_self i h₁ h₂))
+  | crossing_dot_of_ne hij hj hi hi' hj' =>
+    exact (crossing_dot_aux Φ ..).1 (h.eq_of_rel (.crossing_dot_of_ne hij hj hi hi' hj'))
+  | crossing_dot_self i h₁ h₂ =>
+    exact (crossing_dot_self_aux Φ ..).1 (h.eq_of_rel (.crossing_dot_self i h₁ h₂))
+  | crossing_crossing hj hi hi' hj' =>
+    rw [evalDots₂_def]
+    apply (crossing_crossing_aux Φ ..).1
+    have hr := h.eq_of_rel (.crossing_crossing hj hi hi' hj')
+    rw [evalDots₂_def] at hr
+    exact hr
+  | braid_of_ne hil hl hj hi hlj hjl hli hil' hji hij hjli hilj hijl =>
+    simp only [crossingLeft_def]
+    apply (braid_aux Φ ..).1
+    have hr := h.eq_of_rel (.braid_of_ne hil hl hj hi hlj hjl hli hil' hji hij hjli hilj hijl)
+    simp only [crossingLeft_def] at hr
+    exact hr
+  | braid_self i j hi hj hii hij hji hiij hiji =>
+    simp only [crossingLeft_def, evalDots₃_def]
+    apply (braid_self_aux Φ ..).1
+    have hr := h.eq_of_rel (.braid_self i j hi hj hii hij hji hiij hiji)
+    simp only [crossingLeft_def, evalDots₃_def] at hr
+    exact hr
+  | left_triangle i h₁ =>
+    exact (Φ.map_leftZigzag_iff ..).1 (h.eq_of_rel (.left_triangle i h₁))
+  | right_triangle i h₁ =>
+    exact (Φ.map_rightZigzag_iff ..).1 (h.eq_of_rel (.right_triangle i h₁))
+
 /-- The image of a family under a linear pseudofunctor `Φ` satisfies the quiver Hecke and adjunction
 relations exactly when `Φ` identifies the two sides of each of these relations for the family. -/
 theorem map_satisfies_iff : (G.map Φ).Satisfies P ↔
     ∀ ⦃a b : C⦄ ⦃f g : a ⟶ b⦄ ⦃η θ : f ⟶ g⦄, G.Rel P η θ → Φ.map₂ η = Φ.map₂ θ := by
   have : Φ.toPrelaxFunctor.LocallyAdditive := PrelaxFunctor.LocallyLinear.toLocallyAdditive k
-  refine ⟨fun h _ _ _ _ _ _ hr ↦ ?_, fun h ↦ (satisfies_iff _ _).2 fun _ _ _ _ _ _ hr ↦ ?_⟩
-  · cases hr with
-    | dot_crossing_of_ne hij hj hi hi' hj' =>
-      exact (dot_crossing_aux Φ ..).1 (h.eq_of_rel (.dot_crossing_of_ne hij hj hi hi' hj'))
-    | dot_crossing_self i h₁ h₂ =>
-      exact (dot_crossing_self_aux Φ ..).1 (h.eq_of_rel (.dot_crossing_self i h₁ h₂))
-    | crossing_dot_of_ne hij hj hi hi' hj' =>
-      exact (crossing_dot_aux Φ ..).1 (h.eq_of_rel (.crossing_dot_of_ne hij hj hi hi' hj'))
-    | crossing_dot_self i h₁ h₂ =>
-      exact (crossing_dot_self_aux Φ ..).1 (h.eq_of_rel (.crossing_dot_self i h₁ h₂))
-    | crossing_crossing hj hi hi' hj' =>
-      exact (crossing_crossing_aux Φ ..).1 (h.eq_of_rel (.crossing_crossing hj hi hi' hj'))
-    | braid_of_ne hil hl hj hi hlj hjl hli hil' hji hij hjli hilj hijl =>
-      exact (braid_aux Φ ..).1 (h.eq_of_rel
-        (.braid_of_ne hil hl hj hi hlj hjl hli hil' hji hij hjli hilj hijl))
-    | braid_self i j hi hj hii hij hji hiij hiji =>
-      exact (braid_self_aux Φ ..).1 (h.eq_of_rel (.braid_self i j hi hj hii hij hji hiij hiji))
-    | left_triangle i h₁ =>
-      exact (map_leftZigzag_aux Φ ..).1 (h.eq_of_rel (.left_triangle i h₁))
-    | right_triangle i h₁ =>
-      exact (map_rightZigzag_aux Φ ..).1 (h.eq_of_rel (.right_triangle i h₁))
-  · cases hr with
-    | dot_crossing_of_ne hij hj hi hi' hj' =>
-      exact (dot_crossing_aux Φ ..).2 (h (.dot_crossing_of_ne hij hj hi hi' hj'))
-    | dot_crossing_self i h₁ h₂ =>
-      exact (dot_crossing_self_aux Φ ..).2 (h (.dot_crossing_self i h₁ h₂))
-    | crossing_dot_of_ne hij hj hi hi' hj' =>
-      exact (crossing_dot_aux Φ ..).2 (h (.crossing_dot_of_ne hij hj hi hi' hj'))
-    | crossing_dot_self i h₁ h₂ =>
-      exact (crossing_dot_self_aux Φ ..).2 (h (.crossing_dot_self i h₁ h₂))
-    | crossing_crossing hj hi hi' hj' =>
-      exact (crossing_crossing_aux Φ ..).2 (h (.crossing_crossing hj hi hi' hj'))
-    | braid_of_ne hil hl hj hi hlj hjl hli hil' hji hij hjli hilj hijl =>
-      exact (braid_aux Φ ..).2 (h
-        (.braid_of_ne hil hl hj hi hlj hjl hli hil' hji hij hjli hilj hijl))
-    | braid_self i j hi hj hii hij hji hiij hiji =>
-      exact (braid_self_aux Φ ..).2 (h (.braid_self i j hi hj hii hij hji hiij hiji))
-    | left_triangle i h₁ =>
-      exact (map_leftZigzag_aux Φ ..).2 (h (.left_triangle i h₁))
-    | right_triangle i h₁ =>
-      exact (map_rightZigzag_aux Φ ..).2 (h (.right_triangle i h₁))
+  refine ⟨fun h _ _ _ _ _ _ hr ↦ G.map₂_eq_of_map_satisfies Φ h hr,
+    fun h ↦ (satisfies_iff _ _).2 fun _ _ _ _ _ _ hr ↦ ?_⟩
+  cases hr with
+  | dot_crossing_of_ne hij hj hi hi' hj' =>
+    exact (dot_crossing_aux Φ ..).2 (h (.dot_crossing_of_ne hij hj hi hi' hj'))
+  | dot_crossing_self i h₁ h₂ =>
+    exact (dot_crossing_self_aux Φ ..).2 (h (.dot_crossing_self i h₁ h₂))
+  | crossing_dot_of_ne hij hj hi hi' hj' =>
+    exact (crossing_dot_aux Φ ..).2 (h (.crossing_dot_of_ne hij hj hi hi' hj'))
+  | crossing_dot_self i h₁ h₂ =>
+    exact (crossing_dot_self_aux Φ ..).2 (h (.crossing_dot_self i h₁ h₂))
+  | crossing_crossing hj hi hi' hj' =>
+    have hr := h (.crossing_crossing hj hi hi' hj')
+    rw [evalDots₂_def] at hr ⊢
+    exact (crossing_crossing_aux Φ ..).2 hr
+  | braid_of_ne hil hl hj hi hlj hjl hli hil' hji hij hjli hilj hijl =>
+    have hr := h (.braid_of_ne hil hl hj hi hlj hjl hli hil' hji hij hjli hilj hijl)
+    simp only [crossingLeft_def] at hr ⊢
+    exact (braid_aux Φ ..).2 hr
+  | braid_self i j hi hj hii hij hji hiij hiji =>
+    have hr := h (.braid_self i j hi hj hii hij hji hiij hiji)
+    simp only [crossingLeft_def, evalDots₃_def] at hr ⊢
+    exact (braid_self_aux Φ ..).2 hr
+  | left_triangle i h₁ =>
+    exact (Φ.map_leftZigzag_iff ..).2 (h (.left_triangle i h₁))
+  | right_triangle i h₁ =>
+    exact (Φ.map_rightZigzag_iff ..).2 (h (.right_triangle i h₁))
 
 end Satisfies
 
@@ -442,8 +426,8 @@ section Rho
 variable [∀ a b : C, Preadditive (a ⟶ b)] [∀ a b : C', Preadditive (a ⟶ b)]
   [Φ.toPrelaxFunctor.LocallyAdditive]
 
-/-- The matrix `ρ` of the image of a family is invertible exactly when the entrywise image of the
-matrix `ρ` of the family is invertible. -/
+/-- Under a locally additive pseudofunctor, the matrix `ρ` of the image family is invertible
+exactly when the entrywise image of the original matrix `ρ` is invertible. -/
 theorem isIso_rho_map_iff (i : I) {x y z : X} (h : x + D.root i = y) (h' : y + D.root i = z) :
     IsIso ((G.map Φ).rho i h h') ↔
       IsIso ((Φ.mapFunctor _ _).mapMatrix.map (G.rho i h h')) := by

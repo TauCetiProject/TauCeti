@@ -50,6 +50,34 @@ open Bicategory
 variable {B : Type u₁} [Bicategory.{w₁, v₁} B]
   {C : Type u₂} [Bicategory.{w₂, v₂} C] (F : B ⥤ᵖ C)
 
+section
+
+variable (Φ : B ⥤ᵖ C) {a b c d : B}
+
+/-- Transport a mate-shaped pasting of a unit, a square and a counit through a pseudofunctor. -/
+theorem map₂_mate_pasting {f : a ⟶ b} {f' : b ⟶ a} {g : a ⟶ c} {g' : b ⟶ d} {h : c ⟶ d}
+    {h' : d ⟶ c} (η : 𝟙 c ⟶ h ≫ h') (τ : g ≫ h ⟶ f ≫ g') (ε : f' ≫ f ⟶ 𝟙 b) :
+    Φ.map f' ◁ ((ρ_ _).inv ≫ Φ.map g ◁ ((Φ.mapId _).inv ≫ Φ.map₂ η ≫ (Φ.mapComp _ _).hom) ≫
+      (α_ _ _ _).inv ≫ ((Φ.mapComp _ _).inv ≫ Φ.map₂ τ ≫ (Φ.mapComp _ _).hom) ▷ Φ.map h' ≫
+        (α_ _ _ _).hom) ≫ (α_ _ _ _).inv ≫
+          ((Φ.mapComp _ _).inv ≫ Φ.map₂ ε ≫ (Φ.mapId _).hom) ▷ (Φ.map g' ≫ Φ.map h') ≫
+            (λ_ _).hom =
+      (Φ.mapComp _ _).inv ≫ Φ.map₂ (f' ◁ ((ρ_ _).inv ≫ g ◁ η ≫ (α_ _ _ _).inv ≫ τ ▷ h' ≫
+        (α_ _ _ _).hom) ≫ (α_ _ _ _).inv ≫ ε ▷ (g' ≫ h') ≫ (λ_ _).hom) ≫
+          (Φ.mapComp _ _).hom := by
+  have h₁ : (Φ.mapComp f' g).inv ≫ (ρ_ _).inv ≫ Φ.map (f' ≫ g) ◁ (Φ.mapId c).inv ≫
+      (Φ.mapComp f' g).hom ▷ Φ.map (𝟙 c) = (ρ_ _).inv ≫ (Φ.map f' ≫ Φ.map g) ◁ (Φ.mapId c).inv := by
+    rw [whisker_exchange]
+    simp
+  have h₂ : Φ.map (𝟙 b) ◁ (Φ.mapComp g' h').inv ≫ (Φ.mapId b).hom ▷ Φ.map (g' ≫ h') ≫
+      (λ_ _).hom ≫ (Φ.mapComp g' h').hom =
+        (Φ.mapId b).hom ▷ (Φ.map g' ≫ Φ.map h') ≫ (λ_ _).hom := by
+    rw [whisker_exchange_assoc]
+    simp
+  simp [Φ.map₂_iso_inv, h₂, reassoc_of% h₁]
+
+end
+
 /-- Pseudofunctors preserve conjugate pairs for the full mapped adjunctions. -/
 @[simp]
 theorem conjugateEquiv_map₂ {a b : B} {l₁ l₂ : a ⟶ b} {r₁ r₂ : b ⟶ a}

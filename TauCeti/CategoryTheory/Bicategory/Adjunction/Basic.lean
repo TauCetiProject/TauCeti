@@ -402,6 +402,29 @@ theorem rightZigzag_map₂ (η : 𝟙 a ⟶ f ≫ g) (ε : g ≫ f ⟶ 𝟙 b) :
         (P.mapId b).hom ▷ P.map g := by
   simp [rightZigzag, bicategoricalComp, P.map₂_iso_inv]
 
+/-- The mapped left triangle holds exactly when the pseudofunctor identifies the two sides. -/
+theorem map_leftZigzag_iff {f : a ⟶ b} {g : b ⟶ a} (η : 𝟙 a ⟶ f ≫ g) (ε : g ≫ f ⟶ 𝟙 b) :
+    leftZigzag ((P.mapId _).inv ≫ P.map₂ η ≫ (P.mapComp _ _).hom)
+        ((P.mapComp _ _).inv ≫ P.map₂ ε ≫ (P.mapId _).hom) = (λ_ _).hom ≫ (ρ_ _).inv ↔
+      P.map₂ (leftZigzag η ε) = P.map₂ ((λ_ _).hom ≫ (ρ_ _).inv) := by
+  rw [P.leftZigzag_map₂]
+  conv_rhs =>
+    rw [← cancel_epi ((whiskerRightIso (P.mapId a) (P.map f)).inv ≫ (P.mapComp (𝟙 a) f).inv),
+      ← cancel_mono ((P.mapComp f (𝟙 b)).hom ≫ (whiskerLeftIso (P.map f) (P.mapId b)).hom)]
+  simp [P.map₂_iso_inv]
+
+/-- The mapped right triangle holds exactly when the pseudofunctor identifies the two sides. -/
+theorem map_rightZigzag_iff {f : a ⟶ b} {g : b ⟶ a} (η : 𝟙 a ⟶ f ≫ g)
+    (ε : g ≫ f ⟶ 𝟙 b) :
+    rightZigzag ((P.mapId _).inv ≫ P.map₂ η ≫ (P.mapComp _ _).hom)
+        ((P.mapComp _ _).inv ≫ P.map₂ ε ≫ (P.mapId _).hom) = (ρ_ _).hom ≫ (λ_ _).inv ↔
+      P.map₂ (rightZigzag η ε) = P.map₂ ((ρ_ _).hom ≫ (λ_ _).inv) := by
+  rw [P.rightZigzag_map₂]
+  conv_rhs =>
+    rw [← cancel_epi ((whiskerLeftIso (P.map g) (P.mapId a)).inv ≫ (P.mapComp g (𝟙 a)).inv),
+      ← cancel_mono ((P.mapComp (𝟙 b) g).hom ≫ (whiskerRightIso (P.mapId b) (P.map g)).hom)]
+  simp [P.map₂_iso_inv]
+
 /-- Reflect an adjunction with given unit and counit lifts along a pseudofunctor faithful on
 the two hom-categories from `a` to `b` and from `b` to `a`. The comparison isomorphisms
 account for preservation of identities and composition up to isomorphism. -/
