@@ -10,12 +10,13 @@ public import TauCeti.RingTheory.MvPolynomial.Matrix.Coordinates
 import Mathlib.RingTheory.Noetherian.Basic
 
 /-!
-# A finite-dimensional translation space for a polynomial
+# A finitely generated translation module
 
-The right translates of a polynomial in matrix coordinates lie in a fixed
-finitely generated module. Restrict the translations to a submonoid on which
-the polynomial vanishes. Their span is stable under right translation by
-the submonoid, and each function in the span vanishes on the submonoid.
+Suppose a polynomial in matrix coordinates vanishes on a submonoid `U`
+and is nonzero at `y`. There is a finitely generated module of functions
+that vanish on `U`, with some function nonzero at `y`. The module is stable
+under right translation by `U`. Each left translate of a function in this
+module has degree at most the total degree of the original polynomial.
 
 ## References
 
@@ -74,8 +75,8 @@ theorem exists_vanishing_translation_space {U : Submonoid G} {y : G}
       obtain ⟨v, rfl⟩ := h
       simpa only [R, Submonoid.coe_mul, mul_assoc] using hR (⟨u, hu⟩ * v)
     | zero => exact V.zero_mem
-    | add _ _ _ _ h k => exact V.add_mem h k
-    | smul r _ _ h => exact V.smul_mem r h
+    | add _ _ _ _ h k => simpa only [Pi.add_def] using V.add_mem h k
+    | smul r _ _ h => simpa only [Pi.smul_def] using V.smul_mem r h
   · intro f a
     exact leftTranslate_mem_polynomialsDegLEVia (hle f.property) a
 

@@ -59,12 +59,16 @@ theorem translate_mem_polynomialsDegLEVia
   rw [← Nat.mul_one d]
   apply comp_mem_polynomialsDegLEVia (e := 1) hf (fun g ↦ a * g * b)
   rintro ⟨i, j⟩
+  have hscale (r : 𝕜) {φ : G → 𝕜} (hφ : φ ∈ polynomialsDegLEVia (matrixCoordinates ρ) 1) :
+      (fun g ↦ r * φ g) ∈ polynomialsDegLEVia (matrixCoordinates ρ) 1 := by
+    simpa only [Pi.smul_def, smul_eq_mul] using
+      (polynomialsDegLEVia (matrixCoordinates ρ) 1).smul_mem r hφ
   simp only [matrixCoordinates_mul_apply, mul_comm _ (matrixCoordinates ρ b _)]
   refine sum_mem_polynomialsDegLEVia _ fun k _ ↦ ?_
-  refine (polynomialsDegLEVia (matrixCoordinates ρ) 1).smul_mem (matrixCoordinates ρ b (k, j)) ?_
+  refine hscale (matrixCoordinates ρ b (k, j)) ?_
   refine sum_mem_polynomialsDegLEVia _ fun l _ ↦ ?_
-  refine (polynomialsDegLEVia (matrixCoordinates ρ) 1).smul_mem (matrixCoordinates ρ a (i, l)) ?_
-  exact coord_mem_polynomialsDegLEVia (c := matrixCoordinates ρ) (l, k)
+  exact hscale (matrixCoordinates ρ a (i, l))
+    (coord_mem_polynomialsDegLEVia (c := matrixCoordinates ρ) (l, k))
 
 end
 

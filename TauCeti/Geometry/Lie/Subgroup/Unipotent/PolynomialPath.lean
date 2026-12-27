@@ -13,9 +13,10 @@ import TauCeti.Topology.Algebra.Group.Connected
 /-!
 # Polynomial paths in a connected unipotent subgroup
 
-Near the identity the exponential gives polynomial paths in the subgroup.
-The endpoints of products of such paths form a submonoid. Connectedness
-makes this submonoid the entire group.
+Every element of a connected closed unipotent subgroup of the real general
+linear group is the endpoint of a polynomial path in the subgroup from the
+identity. Consequently, an algebraic set that contains a neighborhood of the
+identity in the subgroup contains the entire subgroup.
 
 ## References
 
@@ -50,10 +51,11 @@ theorem exists_polynomial_path_of_isClosed_unipotent
     one_mem' := ⟨fun _ ↦ 1, 0, continuous_const, rfl, rfl, IsPolynomialPath.const _⟩
     mul_mem' := by
       rintro _ _ ⟨f, d, hf, hf₀, hf₁, hp⟩ ⟨g, e, hg, hg₀, hg₁, hq⟩
-      simp only [TauCeti.matrixCoordinates_def] at hp hq ⊢
-      exact ⟨fun t ↦ f t * g t, d + e, hf.mul hg, by simp only [hf₀, hg₀, one_mul],
-        by simp only [hf₁, hg₁], IsPolynomialPath.matrix_mul
-          (M := fun t ↦ (f t).val.val) (N := fun t ↦ (g t).val.val) hp hq⟩ }
+      refine ⟨fun t ↦ f t * g t, d + e, hf.mul hg, by simp only [hf₀, hg₀, one_mul],
+        by simp only [hf₁, hg₁], ?_⟩
+      simp only [TauCeti.matrixCoordinates_def, Subgroup.subtype_apply, Subgroup.coe_mul,
+        Units.val_mul] at hp hq ⊢
+      exact IsPolynomialPath.matrix_mul hp hq }
   suffices hS : S = ⊤ by
     have hu : u ∈ S := by rw [hS]; exact Submonoid.mem_top _
     simpa only [S, Submonoid.mem_mk, Subsemigroup.mem_mk, Set.mem_ofPred_eq] using hu

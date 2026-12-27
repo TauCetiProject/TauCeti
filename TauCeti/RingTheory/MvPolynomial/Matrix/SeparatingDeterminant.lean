@@ -12,10 +12,13 @@ import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 /-!
 # A polynomial that separates a point from an algebraic subgroup
 
-Choose interpolation points for a space of functions that vanish on the
-subgroup. Include the inverse of the point to separate. The interpolation
-matrix has determinant one at the identity and a zero row at the point.
-Right translation by the subgroup multiplies this determinant by a scalar.
+Let `g` be a point outside an algebraic subgroup `U`. There is a polynomial
+function `p` in matrix coordinates with `p 1 = 1` and `p g = 0` such that
+`p (x * u) = p x * p u` for all `x` and all `u ∈ U`.
+
+The proof uses the determinant of an interpolation matrix for functions that
+vanish on `U`. The matrix has determinant one at the identity and a zero row
+at `g`.
 
 ## References
 
@@ -73,6 +76,6 @@ theorem exists_separating_semiInvariant {U : Subgroup G} {g : G}
       simp only [M, Matrix.of_apply]
       rw [← mul_assoc]
       exact hi f (x i * a)
-    rw [he, he, he, hm, Matrix.det_mul]
+    simp only [he, hm, Matrix.det_mul]
 
 end TauCeti

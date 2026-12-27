@@ -15,6 +15,9 @@ import Mathlib.Algebra.Polynomial.Roots
 /-!
 # Polynomial characters of unipotent subgroups
 
+Over any field, a polynomial character of a subgroup with unipotent image
+is trivial.
+
 In characteristic zero, a polynomial on the powers of a unipotent matrix gives a
 polynomial in the exponent. For a character, the values at opposite powers multiply
 to one. Both polynomials must therefore be constant. In characteristic `p > 0`, a
@@ -47,13 +50,12 @@ theorem exists_polynomial_eval_unipotent_pow {M : Type*} [Monoid M] [CharZero K]
   obtain ⟨d, hd⟩ := hu
   let F (ij : ι × ι) := newtonPolyPow d (ρ u).val (Matrix.entryAddMonoidHom K ij.1 ij.2)
   refine ⟨MvPolynomial.aeval F p, fun n ↦ ?_⟩
-  have hC : (Polynomial.evalRingHom (n : K)).comp Polynomial.C = RingHom.id K := by ext; simp
   have hF : (fun s ↦ Polynomial.eval (n : K) (F s)) = matrixCoordinates ρ (u ^ n) := by
     ext ij
     rw [matrixCoordinates_def, map_pow, Units.val_pow_eq_pow_val]
     exact eval_newtonPolyPow_natCast hd (Matrix.entryAddMonoidHom K ij.1 ij.2) n
-  rw [MvPolynomial.aeval_def, Polynomial.algebraMap_eq, MvPolynomial.polynomial_eval_eval₂, hC,
-    MvPolynomial.eval₂_id, hF]
+  simp only [MvPolynomial.aeval_def, Polynomial.algebraMap_eq, MvPolynomial.polynomial_eval_eval₂,
+    Polynomial.evalRingHom, Polynomial.eval₂RingHom_comp_C, MvPolynomial.eval₂_id, hF]
 
 variable {G : Type*} [Group G] {ρ : G →* Matrix.GeneralLinearGroup ι K}
 
@@ -72,9 +74,9 @@ theorem eval_eq_one_of_unipotent_character {U : Subgroup G}
       apply Polynomial.eq_of_infinite_eval_eq
       apply (Set.infinite_range_of_injective (Nat.cast_injective (R := K))).mono
       rintro _ ⟨n, rfl⟩
-      rw [Set.mem_ofPred_eq]
-      rw [Polynomial.eval_mul, hq, hr, ← hm _ (U.pow_mem hu n) _ (U.pow_mem (U.inv_mem hu) n),
-        inv_pow, mul_inv_cancel, h1, Polynomial.eval_one]
+      simp only [Set.mem_ofPred_eq, Polynomial.eval_mul, hq, hr, Polynomial.eval_one]
+      simpa only [inv_pow, mul_inv_cancel, h1] using
+        (hm _ (U.pow_mem hu n) _ (U.pow_mem (U.inv_mem hu) n)).symm
     have hc := Polynomial.eq_C_of_natDegree_eq_zero
       (Polynomial.natDegree_eq_zero_of_isUnit (IsUnit.of_mul_eq_one r he))
     have hq₀ := hq 0

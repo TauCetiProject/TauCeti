@@ -65,6 +65,12 @@ def weights : Fin n → ℤ :=
 theorem weights_apply (i : Fin n) : weights n i = (n : ℤ) - 1 - (i : ℤ) :=
   (rfl)
 
+/-- The difference of two standard upper-triangular weights is the difference of the indices in
+the opposite order. -/
+theorem weights_sub_weights (i j : Fin n) : weights n i - weights n j = (j : ℤ) - i := by
+  rw [weights_apply, weights_apply]
+  omega
+
 /-- The standard weights decrease precisely when the row index increases. -/
 theorem weights_lt_weights_iff (i j : Fin n) : weights n i < weights n j ↔ j < i := by
   simp [weights]
