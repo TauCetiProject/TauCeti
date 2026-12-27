@@ -15,7 +15,8 @@ import TauCeti.Analysis.Real.Sqrt
 
 The square root on the nonnegative half-line separates two ways of reflecting boundedness.
 Every bounded set has bounded preimage, but no single bound works for the diameters of
-preimages of all unit intervals.
+preimages of all unit intervals. Consecutive squares grow arbitrarily far apart, while their
+square roots stay one unit apart.
 -/
 
 public section
@@ -24,22 +25,21 @@ namespace NNReal
 
 open scoped NNReal
 
-/-- The square root sends pairs at distance at most `R` to pairs at distance at most `√R`. -/
+/-- The square root on the nonnegative half-line is bornologous. -/
 theorem bornologous_sqrt : Metric.Bornologous sqrt := by
   rw [Metric.bornologous_iff]
   refine fun R => ⟨Real.sqrt R, fun x y h => ?_⟩
-  rw [dist_eq, Real.coe_sqrt, Real.coe_sqrt]
+  rw [dist_eq] at h ⊢
+  rw [Real.coe_sqrt, Real.coe_sqrt]
   exact (Real.abs_sqrt_sub_sqrt_le x y).trans (Real.sqrt_le_sqrt h)
 
-/-- The preimage of a bounded set under the square root is bounded by the square of
-any upper bound for the set. -/
+/-- The preimage of a bounded set under the square root is bounded. -/
 theorem isBounded_preimage_sqrt {s : Set ℝ≥0} (hs : Bornology.IsBounded s) :
-    Bornology.IsBounded (sqrt ⁻¹' s) := by
-  obtain ⟨b, hb⟩ := hs.bddAbove
-  exact (OrderBot.bddBelow _).isBounded ⟨b ^ 2, fun _ hx => sqrt_le_iff_le_sq.mp (hb hx)⟩
+    Bornology.IsBounded (sqrt ⁻¹' s) :=
+  (OrderBot.bddBelow _).isBounded (sqrt.bddAbove_preimage.mpr hs.bddAbove)
 
-/-- Consecutive squares have square roots one unit apart, yet their own separation
-is unbounded. Thus the square root fails to be a coarse embedding. -/
+/-- The square root fails to be a coarse embedding because it does not reflect uniform
+bounds on distances. -/
 theorem not_isCoarseEmbedding_sqrt : ¬ Metric.IsCoarseEmbedding sqrt := by
   intro h
   obtain ⟨R, hR⟩ := h.exists_dist_le 1
