@@ -35,6 +35,8 @@ along the identification of right `A`-modules with bimodules over the trivial mo
 This file records the structure of these functors:
 
 * they depend functorially on `V` (`Bimod.rightModTensorFunctor`);
+* for fixed `V`, they preserve coequalizers (`Bimod.rightModTensorIsColimit` and
+  `Bimod.preservesCoequalizers_rightModTensor`);
 * tensoring with `V` and then with `W` is tensoring with `V ⊗_B W`
   (`Bimod.rightModTensorCompIso`), and tensoring with the regular bimodule `A` is the identity
   (`Bimod.rightModTensorRegularIso`);
@@ -719,19 +721,19 @@ private theorem rightModTensor_balance_desc
     {M₁ M : Mod Cᴹᵒᵖ (mop A.X)} (p : M₁ ⟶ M) {Z : C}
     (k : unmop M₁.X ⊗ V.X ⟶ Z) (d : unmop M.X ⊗ V.X ⟶ Z)
     (hd : p.hom.unmop ▷ V.X ≫ d = k)
-    (hk : γ[mop A.X, M₁.X].unmop ▷ V.X ≫ k =
+    (hk : γ[mop A.X,M₁.X].unmop ▷ V.X ≫ k =
       (α_ (unmop M₁.X) A.X V.X).hom ≫ unmop M₁.X ◁ V.actLeft ≫ k)
     [Epi ((p.hom.unmop ▷ A.X) ▷ V.X)] :
-    γ[mop A.X, M.X].unmop ▷ V.X ≫ d =
+    γ[mop A.X,M.X].unmop ▷ V.X ≫ d =
       (α_ (unmop M.X) A.X V.X).hom ≫ unmop M.X ◁ V.actLeft ≫ d := by
   apply (cancel_epi ((p.hom.unmop ▷ A.X) ▷ V.X)).1
-  have hlinear : p.hom.unmop ▷ A.X ≫ γ[mop A.X, M.X].unmop =
-      γ[mop A.X, M₁.X].unmop ≫ p.hom.unmop := by
-    have h : γ[mop A.X, M₁.X] ≫ p.hom =
-        mop A.X ◁ p.hom ≫ γ[mop A.X, M.X] := IsModHom.smul_hom (f := p.hom)
+  have hlinear : p.hom.unmop ▷ A.X ≫ γ[mop A.X,M.X].unmop =
+      γ[mop A.X,M₁.X].unmop ≫ p.hom.unmop := by
+    have h : γ[mop A.X,M₁.X] ≫ p.hom =
+        mop A.X ◁ p.hom ≫ γ[mop A.X,M.X] := IsModHom.smul_hom (f := p.hom)
     exact (congrArg Quiver.Hom.unmop h).symm
   calc
-    _ = γ[mop A.X, M₁.X].unmop ▷ V.X ≫ k := by
+    _ = γ[mop A.X,M₁.X].unmop ▷ V.X ≫ k := by
       rw [← comp_whiskerRight_assoc, hlinear, comp_whiskerRight_assoc, hd]
     _ = (α_ (unmop M₁.X) A.X V.X).hom ≫ unmop M₁.X ◁ V.actLeft ≫ k := hk
     _ = _ := by rw [associator_naturality_left_assoc, ← whisker_exchange_assoc, hd]
@@ -768,7 +770,6 @@ noncomputable def rightModTensorIsColimit
         exact rightModTensorπ_condition_assoc V M₁ s.π))
   have fac (s) : ((rightModTensor V).map p).hom.unmop ≫ descend s = s.π := by
     apply rightModTensor_hom_ext V
-    change rightModTensorπ V M₁ ≫ ((rightModTensor V).map p).hom.unmop ≫ _ = _
     rw [rightModTensorπ_map_hom_assoc]
     dsimp only [descend]
     rw [rightModTensorπ_rightModTensorDesc]
