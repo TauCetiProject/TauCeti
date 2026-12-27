@@ -21,9 +21,12 @@ abelian groups, since the free solid abelian group on `S` is the dual of `Locall
 
 ## Main definitions
 
-* `TauCeti.locallyConstantProdAlgEquiv`: the Künneth isomorphism.
+* `TauCeti.locallyConstantTensorAlgEquiv`: the Künneth isomorphism for compact spaces over a
+  commutative semiring.
 
 ## References
+
+* Mathlib's `Algebra.TensorProduct.algEquivOfLinearEquivTensorProduct`.
 
 * [P. Scholze, *Lectures on condensed mathematics*, Proposition 6.3 and Example 6.4](
   https://www.math.uni-bonn.de/people/scholze/Condensed.pdf)
@@ -37,45 +40,30 @@ namespace TauCeti
 
 variable (R : Type*) [CommSemiring R] (X Y : Type*) [TopologicalSpace X] [TopologicalSpace Y]
 
-/-- The algebra map sending `f ⊗ₜ g` to the function `(x, y) ↦ f x * g y`. -/
-private def locallyConstantProdAlgHom :
-    LocallyConstant X R ⊗[R] LocallyConstant Y R →ₐ[R] LocallyConstant (X × Y) R :=
-  Algebra.TensorProduct.lift (LocallyConstant.comapₐ R ⟨Prod.fst, continuous_fst⟩)
-    (LocallyConstant.comapₐ R ⟨Prod.snd, continuous_snd⟩) fun _ _ => Commute.all _ _
-
-/-- The algebra map is given on pure tensors by the product of the values. -/
-private theorem locallyConstantProdAlgHom_tmul_apply (f : LocallyConstant X R)
-    (g : LocallyConstant Y R) (p : X × Y) :
-    locallyConstantProdAlgHom R X Y (f ⊗ₜ g) p = f p.1 * g p.2 := by
-  simp [locallyConstantProdAlgHom]
-
-/-- The algebra map is bijective for compact spaces. -/
-private theorem locallyConstantProdAlgHom_bijective [CompactSpace X] [CompactSpace Y] :
-    Function.Bijective (locallyConstantProdAlgHom R X Y) := by
-  -- The map is the composite of the base change equivalence over `X` and uncurrying.
-  let e : LocallyConstant X R ⊗[R] LocallyConstant Y R ≃ₗ[R] LocallyConstant (X × Y) R :=
-    TensorProduct.comm R _ _ ≪≫ₗ locallyConstantScalarRight R R (LocallyConstant Y R) X ≪≫ₗ
-      (LocallyConstant.curryLinearEquiv R).symm
-  have h : (locallyConstantProdAlgHom R X Y).toLinearMap = e.toLinearMap := by
-    refine TensorProduct.ext' fun f g => ?_
-    ext ⟨x, y⟩
-    simp [e, locallyConstantProdAlgHom_tmul_apply]
-  rw [← AlgHom.coe_toLinearMap, h]
-  exact e.bijective
-
 /-- The **Künneth formula** for locally constant functions on compact spaces: the functions
 `(x, y) ↦ f x * g y` identify the tensor product with the functions on the product. -/
-noncomputable def locallyConstantProdAlgEquiv [CompactSpace X] [CompactSpace Y] :
+noncomputable def locallyConstantTensorAlgEquiv [CompactSpace X] [CompactSpace Y] :
     LocallyConstant X R ⊗[R] LocallyConstant Y R ≃ₐ[R] LocallyConstant (X × Y) R :=
-  .ofBijective (locallyConstantProdAlgHom R X Y) (locallyConstantProdAlgHom_bijective R X Y)
+  Algebra.TensorProduct.algEquivOfLinearEquivTensorProduct
+    (TensorProduct.comm R _ _ ≪≫ₗ locallyConstantScalarRight R R (LocallyConstant Y R) X ≪≫ₗ
+      (LocallyConstant.curryLinearEquiv R).symm)
+    (by
+      intro f₁ f₂ g₁ g₂
+      ext ⟨x, y⟩
+      simp [mul_mul_mul_comm])
+    (by
+      ext ⟨x, y⟩
+      simp)
 
 variable {R X Y}
 
-/-- `locallyConstantProdAlgEquiv` sends `f ⊗ₜ g` to the function `(x, y) ↦ f x * g y`. -/
+/-- `locallyConstantTensorAlgEquiv` sends `f ⊗ₜ g` to the function `(x, y) ↦ f x * g y`. -/
 @[simp]
-theorem locallyConstantProdAlgEquiv_tmul_apply [CompactSpace X] [CompactSpace Y]
+theorem locallyConstantTensorAlgEquiv_tmul_apply [CompactSpace X] [CompactSpace Y]
     (f : LocallyConstant X R) (g : LocallyConstant Y R) (p : X × Y) :
-    locallyConstantProdAlgEquiv R X Y (f ⊗ₜ g) p = f p.1 * g p.2 :=
-  locallyConstantProdAlgHom_tmul_apply R X Y f g p
+    locallyConstantTensorAlgEquiv R X Y (f ⊗ₜ g) p = f p.1 * g p.2 := by
+  obtain ⟨x, y⟩ := p
+  simp [locallyConstantTensorAlgEquiv,
+    Algebra.TensorProduct.algEquivOfLinearEquivTensorProduct_apply]
 
 end TauCeti
