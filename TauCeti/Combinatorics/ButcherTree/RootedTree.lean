@@ -11,7 +11,6 @@ public import TauCeti.Order.SuccPred.Sigma
 public import TauCeti.Order.SuccPred.Tree
 public import Mathlib.Basic.Finite.Sigma
 public import Mathlib.Data.Fintype.WithTopBot
-public import Mathlib.SetTheory.Cardinal.NatCard
 
 /-!
 # Butcher trees as finite orders
@@ -133,14 +132,7 @@ end OrderedTree
 
 namespace ButcherTree
 
-/-- Two finite rooted trees represent the same class when their ancestry orders are
-isomorphic. -/
-def finiteRootedTreeSetoid : Setoid {T : RootedTree.{0} // Finite T} where
-  r T U := Nonempty (T.val ≃o U.val)
-  iseqv := ⟨fun _ ↦ ⟨OrderIso.refl _⟩, fun ⟨e⟩ ↦ ⟨e.symm⟩, fun ⟨e⟩ ⟨f⟩ ↦ ⟨e.trans f⟩⟩
-
-@[simp] theorem finiteRootedTreeSetoid_r {T U : {T : RootedTree.{0} // Finite T}} :
-    finiteRootedTreeSetoid.r T U ↔ Nonempty (T.val ≃o U.val) := (Iff.rfl)
+open RootedTree (finiteRootedTreeSetoid finiteRootedTreeSetoid_r)
 
 private theorem class_out_mk (τ : OrderedTree) :
     Quotient.mk finiteRootedTreeSetoid (mk τ).out.toFiniteRootedTree =
@@ -196,6 +188,6 @@ end ButcherTree
       ButcherTree.mk τ = ButcherTree.mk υ := by
   rw [← ButcherTree.equivFiniteRootedTree.apply_eq_iff_eq,
     ButcherTree.equivFiniteRootedTree_mk, ButcherTree.equivFiniteRootedTree_mk,
-    Quotient.eq, ButcherTree.finiteRootedTreeSetoid_r]
+    Quotient.eq, RootedTree.finiteRootedTreeSetoid_r]
 
 end TauCeti

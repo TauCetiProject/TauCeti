@@ -26,6 +26,15 @@ instance SubRootedTree.instFinite {T : RootedTree} [Finite T] : Finite (SubRoote
 
 namespace RootedTree
 
+/-- Two finite rooted trees represent the same class when their ancestry orders are
+isomorphic. -/
+def finiteRootedTreeSetoid : Setoid {T : RootedTree.{0} // Finite T} where
+  r T U := Nonempty (T.val ≃o U.val)
+  iseqv := ⟨fun _ ↦ ⟨OrderIso.refl _⟩, fun ⟨e⟩ ↦ ⟨e.symm⟩, fun ⟨e⟩ ⟨f⟩ ↦ ⟨e.trans f⟩⟩
+
+@[simp] theorem finiteRootedTreeSetoid_r {T U : {T : RootedTree.{0} // Finite T}} :
+    finiteRootedTreeSetoid.r T U ↔ Nonempty (T.val ≃o U.val) := (Iff.rfl)
+
 variable {T : RootedTree}
 
 /-- The root lies outside every immediate subtree. Thus on finite trees the number of
