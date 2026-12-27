@@ -384,6 +384,8 @@ theorem katzOdaConnecting_mk (z : (isDGAlgebra R S).cycles) (ω' : ExteriorAlgeb
   obtain rfl : ExteriorAlgebra.map (KaehlerDifferential.map k R S S) ω' = z := hmap
   rw [katzOdaConnecting, LinearMap.coe_mk, AddHom.coe_mk, IsDGAlgebra.cohomologyEquivRegular_mk,
     IsDGRightModule.cohomologyEquivHomology_mk]
+  refine (congrArg (katzOdaδ k R S)
+    (LinearMap.homologyπ_apply (extDeriv R S) extDeriv_comp_extDeriv _).symm).trans ?_
   exact LinearMap.homologyδ_homologyπ (π := koszulQuotientTwoToRelDeRhamₛₗ k R S)
     (a := (Submodule.Quotient.mk ⟨extDeriv k S ω',
       extDeriv_mem_koszulFiltration_one_of_map_eq k R S ((IsDGAlgebra.mem_cycles _).mp hz) rfl⟩ :
