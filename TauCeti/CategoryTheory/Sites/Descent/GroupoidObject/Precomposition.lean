@@ -110,6 +110,16 @@ lemma precompToPseudofunctorEquivalence_hom :
     (precompToPseudofunctorEquivalence.{w'} P G).hom = precompToPseudofunctor.{w'} P G :=
   (rfl)
 
+/-- The unit and the counit of `precompToPseudofunctorEquivalence` have the same underlying arrows:
+the inverse of the unit at `x` is the counit at the image of `x`. -/
+lemma precompToPseudofunctorEquivalence_unit_inv_as_app_toNatTrans_app_arr
+    (a : LocallyDiscrete Dᵒᵖ) (x : (P.op.toPseudofunctor.comp (toPseudofunctor.{w'} G)).obj a) :
+    (((precompToPseudofunctorEquivalence.{w'} P G).unit.inv.as.app a).toNatTrans.app x).arr =
+      (((precompToPseudofunctorEquivalence.{w'} P G).counit.hom.as.app a).toNatTrans.app
+        (((precompToPseudofunctor.{w'} P G).app a).toFunctor.obj x)).arr :=
+  (precompToPseudofunctor_app_map_arr P G a _).symm.trans <| congrArg Fiber.Hom.arr
+    (((precompToPseudofunctor.{w'} P G).app a).toFunctor.asEquivalence.counit_app_functor x).symm
+
 /-- The naturality isomorphisms of `precompToPseudofunctor` are identity arrows. -/
 lemma precompToPseudofunctor_naturality_hom_app_arr {a b : LocallyDiscrete Dᵒᵖ} (f : a ⟶ b)
     (x : (P.op.toPseudofunctor.comp (toPseudofunctor.{w'} G)).obj a) :

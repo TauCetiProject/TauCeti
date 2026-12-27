@@ -105,6 +105,9 @@ def ofPresheafMapCompPrecompIso {P : D ⥤ C} {X V : Cᵒᵖ ⥤ Type w} {X' V' 
   let W := P.op.toPseudofunctor.whiskerLeft π
   let i : a ≫ c ≅ d ≫ f := ofPresheafMapCompIsoOfEq.{w'} w
   let j : f ≫ r ≅ r' ≫ v₂ := ofPresheafPrecompNatIso.{w'} P v
+  -- `P.op.toPseudofunctor.whiskerLeft v₁ ≫ P.op.toPseudofunctor.whiskerLeft π` and
+  -- `P.op.toPseudofunctor.whiskerLeft (v₁ ≫ π)` agree by definition: both have the components
+  -- `v₁.app (P U) ≫ π.app (P U)` and the same naturality isomorphisms.
   let k : v₂ ≫ W ≅ P.op.toPseudofunctor.whiskerLeft (v₁ ≫ π) := Iso.refl _
   let z : (a ≫ π') ≫ b ≅ d ≫ r' ≫ v₂ ≫ W := Bicategory.pasteThreeSquaresIso e i j
   z ≪≫ Bicategory.whiskerLeftIso d (Bicategory.whiskerLeftIso r' k)
@@ -135,6 +138,10 @@ lemma ofPresheafMapCompPrecompIso_hom_as_app_toNatTrans_app {P : D ⥤ C}
   rw [ofPresheafMapCompPrecompIso]
   refine Eq.trans ?_ (h.trans ?_)
   · rw [Iso.trans_hom, StrongTrans.homCategory_comp_as_app, Bicategory.pasteThreeSquaresIso_hom]
+    -- The last factor is the component of `d ◁ (r' ◁ k)`. As `k` is an identity whose source and
+    -- target agree only by definition, `Bicategory.whiskerLeft_id` does not rewrite it, but its
+    -- component at `x` unfolds to an identity of `H (P U)`. The other factors are the components of
+    -- the pasting of `e`, `i` and `j`, which are computed componentwise by definition, as in `h`.
     exact Category.comp_id (obj := H.obj (.mk (P.op.obj U))) _
   · exact congrArg ((e.hom.as.app (.mk U)).toNatTrans.app _ ≫ ·)
       (congrArg (π.app (.mk (P.op.obj U))).toFunctor.map

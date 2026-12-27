@@ -19,6 +19,8 @@ families of functions.
 * `AlgebraicGeometry.AffineSpace.asOverMap n g`: the projection `𝔸ⁿ_Y ⟶ 𝔸ⁿ_X`.
 * `AlgebraicGeometry.AffineSpace.homAsOverEquiv_map_comp_asOverMap`: on points, it does not change
   the functions.
+* `AlgebraicGeometry.AffineSpace.map_zero_comp_asOverMap`, `map_one_comp_asOverMap`,
+  `map_add_comp_asOverMap`, `map_mul_comp_asOverMap`: on points, it is a ring homomorphism.
 -/
 
 public section
@@ -63,6 +65,37 @@ lemma map_zero_comp_asOverMap (T : Over Y) :
   ext1 i
   rw [homAsOverEquiv_map_comp_asOverMap, ← homAsOverRingEquiv_apply, ← homAsOverRingEquiv_apply,
     map_zero, map_zero]
+
+open scoped CommRingObj in
+/-- The projection `𝔸ⁿ_Y ⟶ 𝔸ⁿ_X` maps the unit section to the unit section. -/
+@[simp]
+lemma map_one_comp_asOverMap (T : Over Y) :
+    (Over.map g).map (1 : T ⟶ 𝔸(n; Y).asOver Y) ≫ asOverMap n g = 1 := by
+  apply (homAsOverEquiv _).injective
+  ext1 i
+  rw [homAsOverEquiv_map_comp_asOverMap, homAsOverEquiv_one, homAsOverEquiv_one]
+
+open scoped CommRingObj in
+/-- The projection `𝔸ⁿ_Y ⟶ 𝔸ⁿ_X` is multiplicative on points. -/
+@[simp]
+lemma map_mul_comp_asOverMap {T : Over Y} (a b : T ⟶ 𝔸(n; Y).asOver Y) :
+    (Over.map g).map (a * b) ≫ asOverMap n g =
+      ((Over.map g).map a ≫ asOverMap n g) * ((Over.map g).map b ≫ asOverMap n g) := by
+  apply (homAsOverEquiv _).injective
+  ext1 i
+  rw [homAsOverEquiv_map_comp_asOverMap, homAsOverEquiv_mul, homAsOverEquiv_mul, Pi.mul_apply,
+    Pi.mul_apply, homAsOverEquiv_map_comp_asOverMap, homAsOverEquiv_map_comp_asOverMap]
+
+open scoped CommRingObj in
+/-- The projection `𝔸ⁿ_Y ⟶ 𝔸ⁿ_X` is additive on points. -/
+@[simp]
+lemma map_add_comp_asOverMap {T : Over Y} (a b : T ⟶ 𝔸(n; Y).asOver Y) :
+    (Over.map g).map (a + b) ≫ asOverMap n g =
+      ((Over.map g).map a ≫ asOverMap n g) + ((Over.map g).map b ≫ asOverMap n g) := by
+  apply (homAsOverEquiv _).injective
+  ext1 i
+  rw [homAsOverEquiv_map_comp_asOverMap, homAsOverEquiv_add, homAsOverEquiv_add, Pi.add_apply,
+    Pi.add_apply, homAsOverEquiv_map_comp_asOverMap, homAsOverEquiv_map_comp_asOverMap]
 
 end
 

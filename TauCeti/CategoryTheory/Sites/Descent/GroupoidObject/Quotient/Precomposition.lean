@@ -28,7 +28,7 @@ is the compatibility of quotient stacks with base change.
 
 * `TauCeti.Stack.quotient.mapAlong J K P F`: the morphism `[X'/R'] ⟶ P^*[X/R]` induced by `F`.
 * `TauCeti.Stack.quotient.πCompMapAlongIso`: it is compatible with the projections from `X'` and
-  `X`.
+  `X`, with its components `TauCeti.Stack.quotient.πCompMapAlongIso_hom_as_app_toNatTrans_app`.
 * `TauCeti.Stack.quotient.mapAlongToObjFunctorIso`: its value on the image of a section of `X'`.
 * `TauCeti.Stack.quotient.isEquivalence_mapAlong_app`,
   `TauCeti.Stack.quotient.mapAlongEquivalence`: it is an equivalence if `F` is a local equivalence
@@ -87,8 +87,60 @@ def ofObjectsCompToPrecompIso :
     α_ _ _ _ ≪≫ whiskerLeftIso _ (α_ _ _ _ ≪≫ whiskerLeftIso _ (α_ _ _ _ ≪≫
       whiskerLeftIso _ u ≪≫ ρ_ _))
 
+omit [HasPullbacks C] [(toPseudofunctor.{max (w + 1) u v} G).IsPrestack J] in
+/-- The component of `ofObjectsCompToPrecompIso` at a section `x` of `X'` has the same underlying
+arrow of `G` as the counit of `precompToPseudofunctorEquivalence P G` at the section `F x` of `X`.
+The object `toPrecomp P F x` is given by the inverse of this equivalence, so it is isomorphic, and
+not equal, to the section `F x`. -/
+lemma ofObjectsCompToPrecompIso_hom_as_app_toNatTrans_app_arr {a : LocallyDiscrete Dᵒᵖ}
+    (x : (ofPresheaf.{max (w + 1) u v} G'.X).obj a) :
+    (((ofObjectsCompToPrecompIso P F).hom.as.app a).toNatTrans.app x).arr =
+      (((precompToPseudofunctorEquivalence.{max (w + 1) u v} P G).counit.hom.as.app
+        a).toNatTrans.app
+          (⟨F.homX.app a.as (ofPresheaf.objEquiv a.as x)⟩ : Fiber (G.precomp P) a.as)).arr := by
+  let E := precompToPseudofunctorEquivalence.{max (w + 1) u v} P G
+  have hE := precompToPseudofunctorEquivalence_hom.{max (w + 1) u v} P G
+  let y : (P.op.toPseudofunctor.comp (toPseudofunctor.{max (w + 1) u v} G)).obj a :=
+    ((ofPresheafMap.{max (w + 1) u v} F.homX ≫ ofPresheafPrecomp P G.X ≫
+      P.op.toPseudofunctor.whiskerLeft (ofObjects G)).app a).toFunctor.obj x
+  -- the image of `y` in the prestack of `G.precomp P` is the section `F x`
+  have hy : ((precompToPseudofunctor.{max (w + 1) u v} P G).app a).toFunctor.obj y =
+      (⟨F.homX.app a.as (ofPresheaf.objEquiv a.as x)⟩ : Fiber (G.precomp P) a.as) :=
+    Fiber.ext (precompToPseudofunctor_app_obj_as P G a y)
+  -- the composite of the first two factors is an identity arrow
+  have hx := F.toPseudofunctorMap_app_toFunctor_obj_as
+    (((ofObjects.{max (w + 1) u v} G').app a).toFunctor.obj x)
+  have h₁ : (F.ofObjectsCompToPseudofunctorMapIso.hom.as.app a).toNatTrans.app x ≫
+      ((ofPresheafPrecompCompPrecompToPseudofunctorIso P G).inv.as.app a).toNatTrans.app
+        (((ofPresheafMap.{max (w + 1) u v} F.homX).app a).toFunctor.obj x) =
+      eqToHom (Fiber.ext (hx.trans (precompToPseudofunctor_app_obj_as P G a y).symm)) :=
+    Fiber.hom_ext <| (toPseudofunctor_comp_arr_of_left (G := G.precomp P) _
+      (F.ofObjectsCompToPseudofunctorMapIso_hom_as_app_toNatTrans_app_arr x |>.trans
+        (congrArg ((G.precomp P).e.app a.as) hx.symm))).trans <|
+      (ofPresheafPrecompCompPrecompToPseudofunctorIso_inv_as_app_toNatTrans_app_arr P G _).trans <|
+        (congrArg ((G.precomp P).e.app a.as) hx.symm).trans
+          (toPseudofunctor_eqToHom_arr (G := G.precomp P) _).symm
+  have h₂ := Cat.whiskerRight_comp_cancel_app
+    (F.ofObjectsCompToPseudofunctorMapIso.hom.as.app a)
+    ((ofPresheafPrecompCompPrecompToPseudofunctorIso P G).inv.as.app a)
+    ((whiskerRightIso (eqToIso hE.symm) E.inv ≪≫ E.unit.symm).hom.as.app a) x
+  -- the remaining factor is the inverse of the unit of `E` at `y`
+  have h₃ := E.whiskerRightIso_eqToIso_trans_unit_symm_hom_as_app_toNatTrans_app hE a y
+  rw [ofObjectsCompToPrecompIso]
+  refine (congrArg Fiber.Hom.arr h₂).trans ?_
+  refine (toPseudofunctor_comp_arr_of_left (G := G) _ ((congrArg Fiber.Hom.arr
+    ((congrArg (E.inv.app a).toFunctor.map h₁).trans (eqToHom_map _ _))).trans
+      (toPseudofunctor_eqToHom_arr (G := G) _))).trans ?_
+  refine (congrArg Fiber.Hom.arr h₃).trans ?_
+  refine (toPseudofunctor_comp_arr_of_left (G := G) _ ((congrArg Fiber.Hom.arr
+    (eqToHom_map _ _)).trans (toPseudofunctor_eqToHom_arr (G := G) _))).trans ?_
+  exact (precompToPseudofunctorEquivalence_unit_inv_as_app_toNatTrans_app_arr P G a y).trans
+    (congrArg (fun z ↦ ((E.counit.hom.as.app a).toNatTrans.app z).arr) hy)
+
 /-- The strong transformation from the prestack of `G'` to the restriction along `P` of the quotient
-stack `[X/R]`, induced by a morphism `F` from `G'` to the restriction of `G`. -/
+stack `[X/R]`, induced by a morphism `F` from `G'` to the restriction of `G`. It is exposed so that
+the component formula `πCompMapAlongIso_hom_as_app_toNatTrans_app` typechecks. -/
+@[expose]
 def toPrecompQuotient :
     toPseudofunctor.{max (w + 1) u v} G' ⟶ P.op.toPseudofunctor.comp (quotient J G) :=
   toPrecomp P F ≫ P.op.toPseudofunctor.whiskerLeft (unit J G)
@@ -107,12 +159,11 @@ lemma nonempty_fullyFaithful_toPrecompQuotient_app (hF : F.IsRestriction) (U : D
     ((precompToPseudofunctorEquivalence P G).inv.app (.mk (op U))).toFunctor)).comp
       (Stackification.Obj.fullyFaithfulToObjFunctor.{w} J (toPseudofunctor G) (P.obj U))⟩
 
-variable {F} in
-/-- If `F` is a local equivalence and `P` is cocontinuous, then `toPrecompQuotient J P F` is locally
-essentially surjective. -/
-lemma isLocallyEssSurj_toPrecompQuotient [P.IsCocontinuous K J] (hF : F.IsLocalEquivalence K) :
+/-- If the strong transformation induced by `F` is locally essentially surjective and `P` is
+cocontinuous, then `toPrecompQuotient J P F` is locally essentially surjective. -/
+lemma isLocallyEssSurj_toPrecompQuotient [P.IsCocontinuous K J]
+    [(F.toPseudofunctorMap.{max (w + 1) u v}).IsLocallyEssSurj K] :
     (toPrecompQuotient J P F).IsLocallyEssSurj K := by
-  have h₁ := ((F.isLocalEquivalence_iff.{max (w + 1) u v} K).1 hF).2
   have h₂ : (precompToPseudofunctorEquivalence.{max (w + 1) u v} P G).inv.IsLocallyEssSurj K :=
     StrongTrans.isLocallyEssSurj_of_essSurj _ fun U ↦
       ((precompToPseudofunctorEquivalence P G).isEquivalence_inv_app _).essSurj
@@ -138,6 +189,14 @@ def unitCompMapAlongIso :
 lemma mapAlong_def : mapAlong J K P F = desc K (toPrecompQuotient J P F) :=
   (rfl)
 
+/-- The isomorphism `unitCompMapAlongIso` is `unitCompDescIso`, up to the identification
+`mapAlong_def`. -/
+lemma unitCompMapAlongIso_def : unitCompMapAlongIso J K P F =
+    whiskerLeftIso (unit K G') (eqToIso (mapAlong_def J K P F)) ≪≫
+      unitCompDescIso K (toPrecompQuotient J P F) :=
+  Iso.ext ((congrArg (· ≫ _) (Bicategory.whiskerLeft_id (unit K G') _)).trans
+    (Category.id_comp _)).symm
+
 /-- **Compatibility with the projections.** The composite of `mapAlong` with the projection
 `X' ⟶ [X'/R']` is the morphism `X' ⟶ P^*X` given by `F` followed by the restriction of the
 projection `X ⟶ [X/R]`. -/
@@ -147,6 +206,28 @@ def πCompMapAlongIso :
   α_ _ _ _ ≪≫ whiskerLeftIso (ofObjects G') (unitCompMapAlongIso J K P F) ≪≫ (α_ _ _ _).symm ≪≫
     whiskerRightIso (ofObjectsCompToPrecompIso P F) (P.op.toPseudofunctor.whiskerLeft (unit J G)) ≪≫
     α_ _ _ _ ≪≫ whiskerLeftIso _ (α_ _ _ _)
+
+/-- The isomorphism `πCompMapAlongIso` as the composite of its factors. -/
+lemma πCompMapAlongIso_def : πCompMapAlongIso J K P F =
+    α_ _ _ _ ≪≫ whiskerLeftIso (ofObjects G') (unitCompMapAlongIso J K P F) ≪≫ (α_ _ _ _).symm ≪≫
+      whiskerRightIso (ofObjectsCompToPrecompIso P F)
+        (P.op.toPseudofunctor.whiskerLeft (unit J G)) ≪≫
+      α_ _ _ _ ≪≫ whiskerLeftIso _ (α_ _ _ _) :=
+  (rfl)
+
+/-- The component of `πCompMapAlongIso` at a section `x` of `X'` is that of `unitCompMapAlongIso` at
+the object `x` of the prestack of `G'`, followed by the image in the quotient stack of the component
+of `ofObjectsCompToPrecompIso` at `x`. -/
+lemma πCompMapAlongIso_hom_as_app_toNatTrans_app {a : LocallyDiscrete Dᵒᵖ}
+    (x : (ofPresheaf.{max (w + 1) u v} G'.X).obj a) :
+    ((πCompMapAlongIso J K P F).hom.as.app a).toNatTrans.app x =
+      ((unitCompMapAlongIso J K P F).hom.as.app a).toNatTrans.app
+          (((ofObjects G').app a).toFunctor.obj x) ≫
+        ((unit J G).app (P.op.toPseudofunctor.obj a)).toFunctor.map
+          (((ofObjectsCompToPrecompIso P F).hom.as.app a).toNatTrans.app x) := by
+  rw [πCompMapAlongIso_def]
+  exact Cat.whiskerLeft_comp_whiskerRight_app ((unitCompMapAlongIso J K P F).hom.as.app a)
+    ((ofObjectsCompToPrecompIso P F).hom.as.app a) x
 
 /-- The morphism `mapAlong` sends the image of a section `x` of `X'` over `T` to the image of the
 section `F x` of `X` over `P.obj T`. This is the component at `x` of `πCompMapAlongIso`. -/
@@ -171,7 +252,8 @@ functors `[X'/R'] ⟶ P^*[X/R]` on fibres are equivalences, provided `[X'/R']` i
 theorem isEquivalence_mapAlong_app [(quotient K G').IsStack K] [P.IsCocontinuous K J]
     (hF : F.IsLocalEquivalence K) (U : D) :
     ((mapAlong J K P F).app (.mk (op U))).toFunctor.IsEquivalence :=
-  have := isLocallyEssSurj_toPrecompQuotient J K P hF
+  have := ((F.isLocalEquivalence_iff.{max (w + 1) u v} K).1 hF).2
+  have := isLocallyEssSurj_toPrecompQuotient J K P F
   isEquivalence_desc_app K (toPrecompQuotient J P F)
     (fun V ↦ (nonempty_fullyFaithful_toPrecompQuotient_app J P hF.isRestriction V).some) U
 

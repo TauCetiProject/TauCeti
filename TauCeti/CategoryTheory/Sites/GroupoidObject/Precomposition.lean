@@ -87,12 +87,8 @@ sends a point `x` of `X'` to `P.map x ≫ q`, and an arrow `(e, x)` to
 @[expose]
 def homPrecomp (h : IsCompatibleAlong p q) :
     GroupoidObject.Hom (actionGroupoid E' X') ((actionGroupoid E X).precomp P) where
+  homX := yonedaMap P X' ≫ P.op.whiskerLeft (yoneda.map q)
   -- As for `actionGroupoid`, `show` unfolds sections of representable presheaves to morphisms.
-  homX :=
-    { app U := ↾fun x : unop U ⟶ X' ↦ P.map x ≫ q
-      naturality U V φ := by
-        ext (x : unop U ⟶ X')
-        exact show P.map (φ.unop ≫ x) ≫ q = P.map φ.unop ≫ P.map x ≫ q by simp }
   homR :=
     { app U := ↾fun r : unop U ⟶ E' ⊗ X' ↦
         lift (P.map (r ≫ fst E' X') ≫ p) (P.map (r ≫ snd E' X') ≫ q)

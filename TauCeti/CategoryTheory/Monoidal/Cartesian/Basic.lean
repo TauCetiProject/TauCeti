@@ -48,15 +48,14 @@ variable {C : Type u} [Category.{v} C] [CartesianMonoidalCategory C] {D : Type u
 to the morphism `P.obj T ⟶ 𝟙_ C`. It is exposed so that statements about the values of strong
 transformations induced by it typecheck. -/
 @[expose]
-def unitPrecomp : yoneda.obj (𝟙_ D) ⟶ P.op ⋙ yoneda.obj (𝟙_ C) where
-  app T := ↾fun _ ↦ toUnit (P.obj T.unop)
-  naturality _ _ _ := by ext; exact toUnit_unique (X := P.obj _) _ _
+def unitPrecomp : yoneda.obj (𝟙_ D) ⟶ P.op ⋙ yoneda.obj (𝟙_ C) :=
+  yonedaMap P (𝟙_ D) ≫ P.op.whiskerLeft (yoneda.map (toUnit (P.obj (𝟙_ D))))
 
 /-- The value of `unitPrecomp`. It is not a `simp` lemma because `simp` unfolds the sections of
 representable presheaves in its left-hand side. -/
 lemma unitPrecomp_app {T : D} (t : T ⟶ 𝟙_ D) :
     P.unitPrecomp.app (op T) t = toUnit (P.obj T) :=
-  (rfl)
+  toUnit_unique _ _
 
 end UnitPrecomp
 

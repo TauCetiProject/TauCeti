@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Monoidal.Cartesian.Action
+public import TauCeti.CategoryTheory.Monoidal.Cartesian.Mod
 public import TauCeti.CategoryTheory.Monoidal.Cartesian.SMulVAddDistrib
 
 /-!
@@ -22,9 +23,9 @@ The main example is the functor `Over.map g : Over Y ⥤ Over X` for a morphism 
 does not preserve products, with `G'` and `X'` the base changes of `G` and `X`. There a point of
 `G'` over `T ⟶ Y` is the same as a point of `G` over the composite `T ⟶ Y ⟶ X`. If the points of
 `X'` over `T` inject in this way into the points of `X` over `P.obj T`, there is at most one action
-of `G'` on `X'` which is compatible with that of `G`. If they are the points of `X` over `P.obj T`,
-`G` is a group object and `p` is multiplicative on points, then such an action exists: the
-pulled-back action.
+of `G'` on `X'` which is compatible with that of `G`. If they are the points of `X` over `P.obj T`
+and `p` is unital and multiplicative on points, then such an action exists: the pulled-back action.
+If `G` is a group object, a morphism which is multiplicative on points is unital.
 
 ## Main declarations
 
@@ -43,7 +44,7 @@ public section
 
 universe v₁ v u₁ u
 
-open CategoryTheory MonoidalCategory CartesianMonoidalCategory
+open CategoryTheory MonoidalCategory CartesianMonoidalCategory Opposite
 open scoped MonObj AddMonObj
 
 namespace TauCeti.CategoryTheory
@@ -117,75 +118,66 @@ lemma IsCompatibleAlong.map_one [MonObj G'] [ModObj G' X'] [GrpObj G] [ModObj G 
 
 section OfBijective
 
-variable [MonObj G'] [GrpObj G] [ModObj G X] {p : P.obj G' ⟶ G} {q : P.obj X' ⟶ X}
+variable [MonObj G'] [MonObj G] [ModObj G X] {p : P.obj G' ⟶ G} {q : P.obj X' ⟶ X}
 
-/-- The action morphism of the pulled-back action `ofBijective`. -/
-@[to_additive AddModObj.ofBijectiveVAdd
-/-- The action morphism of the pulled-back action `ofBijective`. -/]
-private noncomputable def ofBijectiveSMul (p : P.obj G' ⟶ G)
-    (hq : ∀ T : D, Function.Bijective fun x : T ⟶ X' ↦ P.map x ≫ q) : G' ⊗ X' ⟶ X' :=
-  ((hq _).2 ((P.map (fst G' X') ≫ p) • (P.map (snd G' X') ≫ q))).choose
+/-- The homomorphism from the points of `G'` over `T` to the points of `G` over `P.obj T` given by a
+morphism `p : P.obj G' ⟶ G` which is unital and multiplicative on points. -/
+@[to_additive AddModObj.pointsHom
+/-- The homomorphism from the points of `G'` over `T` to the points of `G` over `P.obj T` given by a
+morphism `p : P.obj G' ⟶ G` which preserves zero and is additive on points. -/]
+private def pointsHom (h1 : ∀ {T : D}, P.map (1 : T ⟶ G') ≫ p = 1)
+    (hp : ∀ {T : D} (a b : T ⟶ G'), P.map (a * b) ≫ p = (P.map a ≫ p) * (P.map b ≫ p)) (T : D) :
+    (T ⟶ G') →* (P.obj T ⟶ G) where
+  toFun a := P.map a ≫ p
+  map_one' := h1
+  map_mul' := hp
 
-omit [MonObj G'] in
-/-- The action of `G` on the images of the components of a point `f` of `G' ⊗ X'` is the image of
-`f` under the action morphism of the pulled-back action. -/
-@[to_additive AddModObj.map_comp_ofBijectiveVAdd_comp
-/-- The action of `G` on the images of the components of a point `f` of `G' ⊗ X'` is the image of
-`f` under the action morphism of the pulled-back action. -/]
-private lemma map_comp_ofBijectiveSMul_comp (p : P.obj G' ⟶ G)
-    (hq : ∀ T : D, Function.Bijective fun x : T ⟶ X' ↦ P.map x ≫ q) {T : D} (f : T ⟶ G' ⊗ X') :
-    P.map (f ≫ ofBijectiveSMul p hq) ≫ q =
-      (P.map (f ≫ fst G' X') ≫ p) • (P.map (f ≫ snd G' X') ≫ q) := by
-  have h : P.map (ofBijectiveSMul p hq) ≫ q = _ :=
-    ((hq _).2 ((P.map (fst G' X') ≫ p) • (P.map (snd G' X') ≫ q))).choose_spec
-  simp [h, Hom.smul_def, comp_lift_assoc]
+/-- If the points of `X'` over `T` are the points of `X` over `P.obj T`, then `X'` represents the
+restriction along `P` of the presheaf represented by `X`. -/
+private noncomputable def representableByOfBijective
+    (hq : ∀ T : D, Function.Bijective fun x : T ⟶ X' ↦ P.map x ≫ q) :
+    (P.op ⋙ yoneda.obj X).RepresentableBy X' where
+  homEquiv {T} := Equiv.ofBijective (fun x : T ⟶ X' ↦ P.map x ≫ q) (hq T)
+  homEquiv_comp f x := show P.map (f ≫ x) ≫ q = P.map f ≫ P.map x ≫ q by simp
 
-/-- **The pulled-back action.** If `p : P.obj G' ⟶ G` is multiplicative on points and the points of
-`X'` over `T` are the points of `X` over `P.obj T`, through `q : P.obj X' ⟶ X`, then the action of
-`G` on `X` induces an action of `G'` on `X'`. It is the unique action for which `p` and `q` are
-compatible (`CategoryTheory.ModObj.ext_of_isCompatibleAlong`). -/
+/-- **The pulled-back action.** If `p : P.obj G' ⟶ G` is unital and multiplicative on points and the
+points of `X'` over `T` are the points of `X` over `P.obj T`, through `q : P.obj X' ⟶ X`, then the
+action of `G` on `X` induces an action of `G'` on `X'`. It is the unique action for which `p` and
+`q` are compatible (`CategoryTheory.ModObj.ext_of_isCompatibleAlong`). If `G` is a group object, the
+first hypothesis follows from the second (`map_one_comp_of_map_mul_comp`). -/
 @[to_additive (attr := implicit_reducible) AddModObj.ofBijective
-/-- **The pulled-back action.** If `p : P.obj G' ⟶ G` is additive on points and the points of `X'`
-over `T` are the points of `X` over `P.obj T`, through `q : P.obj X' ⟶ X`, then the action of `G` on
-`X` induces an action of `G'` on `X'`. It is the unique action for which `p` and `q` are compatible
-(`CategoryTheory.AddModObj.ext_of_isCompatibleAlong`). -/]
-noncomputable def ofBijective
+/-- **The pulled-back action.** If `p : P.obj G' ⟶ G` preserves zero and is additive on points and
+the points of `X'` over `T` are the points of `X` over `P.obj T`, through `q : P.obj X' ⟶ X`, then
+the action of `G` on `X` induces an action of `G'` on `X'`. It is the unique action for which `p`
+and `q` are compatible (`CategoryTheory.AddModObj.ext_of_isCompatibleAlong`). If `G` is a group
+object, the first hypothesis follows from the second (`map_zero_comp_of_map_add_comp`). -/]
+noncomputable def ofBijective (h1 : ∀ {T : D}, P.map (1 : T ⟶ G') ≫ p = 1)
     (hp : ∀ {T : D} (a b : T ⟶ G'), P.map (a * b) ≫ p = (P.map a ≫ p) * (P.map b ≫ p))
-    (hq : ∀ T : D, Function.Bijective fun x : T ⟶ X' ↦ P.map x ≫ q) : ModObj G' X' where
-  smul := ofBijectiveSMul p hq
-  one_smul := by
-    apply (hq _).1
-    simp only [selfLeftAction_actionHomLeft, selfLeftAction_actionUnitIso]
-    rw [map_comp_ofBijectiveSMul_comp, whiskerRight_fst, whiskerRight_snd, leftUnitor_hom,
-      toUnit_unique (fst _ _) (toUnit _), ← Hom.one_def, map_one_comp_of_map_mul_comp hp, one_smul]
-  mul_smul := by
-    apply (hq _).1
-    simp only [selfLeftAction_actionHomLeft, selfLeftAction_actionHomRight,
-      selfLeftAction_actionAssocIso, selfLeftAction_actionObj, ← Category.assoc,
-      map_comp_ofBijectiveSMul_comp]
-    have h : (α_ G' G' X').hom ≫ snd G' (G' ⊗ X') = lift (fst _ _ ≫ snd _ _) (snd _ _) := by
-      ext <;> simp
-    have h' : fst (G' ⊗ G') X' ≫ μ[G'] = (fst _ _ ≫ fst _ _) * (fst _ _ ≫ snd _ _) := by
-      rw [Hom.mul_def, ← comp_lift, lift_fst_snd, Category.comp_id]
-    simp only [Category.assoc, whiskerRight_fst, whiskerRight_snd, whiskerLeft_fst,
-      whiskerLeft_snd, h', hp, associator_hom_fst, reassoc_of% h, map_comp_ofBijectiveSMul_comp,
-      lift_fst, lift_snd, mul_smul]
+    (hq : ∀ T : D, Function.Bijective fun x : T ⟶ X' ↦ P.map x ≫ q) : ModObj G' X' :=
+  letI (T : D) : MulAction (T ⟶ G') ((P.op ⋙ yoneda.obj X).obj (op T)) :=
+    MulAction.compHom (P.obj T ⟶ X) (pointsHom h1 hp T)
+  TauCeti.ModObj.ofRepresentableBy G'
+    (fun T T' f m (x : P.obj T ⟶ X) ↦
+      show P.map f ≫ ((P.map m ≫ p) • x) = (P.map (f ≫ m) ≫ p) • (P.map f ≫ x) by
+        simp [Hom.smul_def, comp_lift_assoc])
+    (representableByOfBijective hq)
 
 /-- The morphisms `p` and `q` are compatible with the action of `G` on `X` and the pulled-back
-action `ofBijective hp hq` of `G'` on `X'`. -/
+action `ofBijective h1 hp hq` of `G'` on `X'`. -/
 @[to_additive AddModObj.isCompatibleAlong_ofBijective
 /-- The morphisms `p` and `q` are compatible with the action of `G` on `X` and the pulled-back
-action `ofBijective hp hq` of `G'` on `X'`. -/]
-lemma isCompatibleAlong_ofBijective
+action `ofBijective h1 hp hq` of `G'` on `X'`. -/]
+lemma isCompatibleAlong_ofBijective (h1 : ∀ {T : D}, P.map (1 : T ⟶ G') ≫ p = 1)
     (hp : ∀ {T : D} (a b : T ⟶ G'), P.map (a * b) ≫ p = (P.map a ≫ p) * (P.map b ≫ p))
     (hq : ∀ T : D, Function.Bijective fun x : T ⟶ X' ↦ P.map x ≫ q) :
-    letI := ofBijective hp hq
+    letI := ofBijective h1 hp hq
     IsCompatibleAlong p q :=
-  letI := ofBijective hp hq
+  letI := ofBijective h1 hp hq
   { map_mul := hp
-    map_smul a x := by
-      have h := map_comp_ofBijectiveSMul_comp p hq (lift a x)
-      rwa [lift_fst, lift_snd] at h }
+    map_smul a x :=
+      letI (T : D) : MulAction (T ⟶ G') ((P.op ⋙ yoneda.obj X).obj (op T)) :=
+        MulAction.compHom (P.obj T ⟶ X) (pointsHom h1 hp T)
+      TauCeti.ModObj.homEquiv_smul_ofRepresentableBy _ (representableByOfBijective hq) a x }
 
 end OfBijective
 

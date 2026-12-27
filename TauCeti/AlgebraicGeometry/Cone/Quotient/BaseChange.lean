@@ -93,7 +93,9 @@ points of the latter over `T ⟶ Y` are the points of the former over `T ⟶ Y �
 @[implicit_reducible]
 def pullbackAction : AddModObj 𝕍((QuasicoherentSheaf.pullback g).obj F)
     𝐒((GradedQuasicoherentAlgebra.pullback g).obj A) :=
-  AddModObj.ofBijective (map_add_comp_relativeSpecSymmetricAlgebraPullbackFst g F)
+  AddModObj.ofBijective (AddModObj.map_zero_comp_of_map_add_comp
+      (map_add_comp_relativeSpecSymmetricAlgebraPullbackFst g F))
+    (map_add_comp_relativeSpecSymmetricAlgebraPullbackFst g F)
     (bijective_map_comp_gradedRelativeSpecPullbackFst A g)
 
 /-- The projections from the base changes of `𝕍(F)` and of the cone are compatible with the
@@ -102,7 +104,11 @@ lemma isCompatibleAlong_pullbackAction :
     letI := pullbackAction F A g
     IsCompatibleAlong (relativeSpecSymmetricAlgebraPullbackFst g F)
       (gradedRelativeSpecPullbackFst A g) :=
-  AddModObj.isCompatibleAlong_ofBijective _ _
+  AddModObj.isCompatibleAlong_ofBijective
+    (AddModObj.map_zero_comp_of_map_add_comp
+      (map_add_comp_relativeSpecSymmetricAlgebraPullbackFst g F))
+    (map_add_comp_relativeSpecSymmetricAlgebraPullbackFst g F)
+    (bijective_map_comp_gradedRelativeSpecPullbackFst A g)
 
 variable {F A g} in
 /-- An action which is compatible with the given action of `𝕍(F)` is the pulled-back action. -/
@@ -208,6 +214,8 @@ private lemma vertexπCompBaseChangeIso_hom_as_app_toNatTrans_app [IsIso A.obj.t
   rw [Over.addActionQuotient.baseChangePointIso_def, Iso.app_hom, Cat.Hom.toNatIso_hom,
     StrongTrans.isoApp_hom]
   refine key.trans (congrArg (_ ≫ ·) ?_)
+  rw [ofPresheaf.homMk_eq_eqToHom]
+  -- `point t` is by definition the value of the projection `π` at the section `t`
   exact eqToHom_map _ _
 
 /-- **Compatibility with the vertices.** The composite `Y ⟶ [g^* C / g^* E] ⟶ g^* [C/E]` of the
@@ -241,23 +249,6 @@ lemma baseChangeVertexIso_hom [IsIso A.obj.toMon.one] (T : Over Y) :
         (map_toUnit_comp_gradedRelativeSpecVertex_comp_gradedRelativeSpecPullbackFst A g T)) :=
   (rfl)
 
-/-- The components of an invertible modification `i` between strong transformations into `Cat`,
-composed with equalities of its source and of its target. The composite `e` and the endpoints `y`
-and `z` of the component `k` of `i` are arguments with defining equations, so that the lemma applies
-by unification without unfolding the strong transformations. -/
-private lemma eqToIso_whiskerRight_trans_trans_eqToIso_hom_as_app_toNatTrans_app
-    {K : Type*} [Bicategory K] {F₁ F₂ F₃ : K ⥤ᵖ Cat.{u, u + 1}} {a a' : F₁ ⟶ F₂} {b : F₂ ⟶ F₃}
-    {c c' : F₁ ⟶ F₃} {e : a ≫ b ≅ c} {i : a' ≫ b ≅ c'} (ha : a = a') (hc : c' = c)
-    (he : e = Bicategory.whiskerRightIso (eqToIso ha) b ≪≫ i ≪≫ eqToIso hc) (U : K) (x : F₁.obj U)
-    {y : F₂.obj U} (hy : (a.app U).toFunctor.obj x = y) (hy' : (a'.app U).toFunctor.obj x = y)
-    {z : F₃.obj U} (hz : z = (c.app U).toFunctor.obj x) (hz' : (c'.app U).toFunctor.obj x = z)
-    (k : (b.app U).toFunctor.obj y ⟶ z)
-    (hk : (i.hom.as.app U).toNatTrans.app x =
-      (b.app U).toFunctor.map (eqToHom hy') ≫ k ≫ eqToHom hz'.symm) :
-    (e.hom.as.app U).toNatTrans.app x = (b.app U).toFunctor.map (eqToHom hy) ≫ k ≫ eqToHom hz := by
-  subst ha hc he hy hz'
-  simpa using hk
-
 /-- The value of `vertexCompBaseChangeIso` on the fibre over `T` is `baseChangeVertexIso`, up to the
 identifications `vertex_app_obj` of the values of the vertices. -/
 theorem vertexCompBaseChangeIso_hom_as_app_toNatTrans_app [IsIso A.obj.toMon.one] (T : Over Y) :
@@ -268,7 +259,7 @@ theorem vertexCompBaseChangeIso_hom_as_app_toNatTrans_app [IsIso A.obj.toMon.one
           eqToHom (vertex_app_obj F A ((Over.map g).obj T)).symm := by
   have hk := vertexπCompBaseChangeIso_hom_as_app_toNatTrans_app h T
   rw [← baseChangeVertexIso_hom] at hk
-  exact eqToIso_whiskerRight_trans_trans_eqToIso_hom_as_app_toNatTrans_app
+  exact StrongTrans.eqToIso_whiskerRight_trans_trans_eqToIso_hom_as_app_toNatTrans_app
     (i := vertexπCompBaseChangeIso h) (vertex_def _ _) (by rw [← vertex_def])
     (by rw [vertexCompBaseChangeIso]) (.mk (op T)) ((ofPresheaf.objEquiv (op T)).symm (toUnit T))
     (vertex_app_obj _ _ T) rfl (vertex_app_obj F A ((Over.map g).obj T)).symm rfl
