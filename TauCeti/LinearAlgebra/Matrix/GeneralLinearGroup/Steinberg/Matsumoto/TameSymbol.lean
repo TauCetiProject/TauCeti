@@ -28,7 +28,7 @@ and `ord_w r = e · ord_v r` for `r ∈ F`, the composite `K₂(F) → K₂(E) �
 
 The convention is that of `Valuation.tameSymbol`, so `∂_v{u, t} = res u` and `∂_v{t, u} = res u⁻¹`.
 The boundary of Weibel's *K-book*, Lemma III.6.3, is `{f, g} ↦ ∂_v{g, f}`, the inverse of this one
-(`Valuation.inv_algebraicK2TameSymbolHom_steinbergSymbol`).
+(`Valuation.tameSymbol_swap`).
 
 ## Main definitions
 
@@ -84,12 +84,6 @@ theorem algebraicK2TameSymbolHom_equivAlgebraicK2 (x : SymbolGroup F) :
 theorem algebraicK2TameSymbolHom_steinbergSymbol (f g : Fˣ) (h : Commute f g) :
     algebraicK2TameSymbolHom v (steinbergSymbol f g h) = v.tameSymbol f g := by
   simpa using algebraicK2TameSymbolHom_equivAlgebraicK2 v (SymbolGroup.symbol f g)
-
-/-- The boundary of Weibel's *K-book*, which sends `{f, g}` to `∂_v{g, f}`, is the inverse of the
-tame symbol. -/
-theorem inv_algebraicK2TameSymbolHom_steinbergSymbol (f g : Fˣ) (h : Commute f g) :
-    (algebraicK2TameSymbolHom v (steinbergSymbol f g h))⁻¹ = v.tameSymbol g f := by
-  rw [algebraicK2TameSymbolHom_steinbergSymbol, v.tameSymbol_swap f g]
 
 /-- The tame symbol kills the Steinberg symbol of two units of the valuation ring. -/
 theorem algebraicK2TameSymbolHom_steinbergSymbol_coe_coe (u w : v.valuationSubring.unitGroup)

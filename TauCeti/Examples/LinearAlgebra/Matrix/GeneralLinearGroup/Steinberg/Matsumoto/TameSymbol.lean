@@ -54,9 +54,9 @@ example : (tame5 (steinbergSymbol (u 2) (u 5) (.all _ _)) : ZMod 5) = 2 := tame5
 example : (tame5 (steinbergSymbol (u 5) (u 2) (.all _ _)) : ZMod 5) = 3 := by
   have h : tame5 (steinbergSymbol (u 5) (u 2) (.all _ _)) =
       (tame5 (steinbergSymbol (u 2) (u 5) (.all _ _)))⁻¹ := by
-    rw [MonoidHom.comp_apply, MonoidHom.comp_apply, ← map_inv,
-      Valuation.inv_algebraicK2TameSymbolHom_steinbergSymbol,
-      Valuation.algebraicK2TameSymbolHom_steinbergSymbol]
+    rw [MonoidHom.comp_apply, MonoidHom.comp_apply,
+      Valuation.algebraicK2TameSymbolHom_steinbergSymbol,
+      Valuation.algebraicK2TameSymbolHom_steinbergSymbol, Valuation.tameSymbol_swap, map_inv]
   rw [h, Units.val_inv_eq_inv_val, tame5_two_five]
   exact inv_eq_of_mul_eq_one_right (by decide)
 
