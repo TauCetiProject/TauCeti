@@ -36,12 +36,12 @@ namespace TauCeti.FramedHermitianSpace
 
 variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {ι : Type*} [Fintype ι]
   [DecidableEq ι] {s : ι → ℤˣ} (V : FramedHermitianSpace E s)
-  {W : Type*} [NormedAddCommGroup W] [InnerProductSpace ℂ W]
-  (ρ : Representation ℂ (infiniteAdelicUnitaryGroup E s) W)
 
 section Coordinates
 
-variable (K : Subgroup (finiteAdelicUnitaryGroup E ι)) (χ : K →* ℂ) {J : Type*}
+variable {W : Type*} [AddCommMonoid W] [Module ℂ W]
+  (ρ : Representation ℂ (infiniteAdelicUnitaryGroup E s) W)
+  (K : Subgroup (finiteAdelicUnitaryGroup E ι)) (χ : K →* ℂ) {J : Type*}
 
 local notation "Classes" => DoubleCoset.Quotient
   (V.finiteRationalPoints : Set (finiteAdelicUnitaryGroup E ι))
@@ -51,14 +51,28 @@ local notation "Forms" => V.algebraicModularFormsOfLevel ρ K χ
 /-- Coefficient coordinates of the values at the chosen finite adelic class representatives. -/
 def levelClassCoord (e : W →ₗ[ℂ] (J → ℂ)) : Forms →ₗ[ℂ] (Classes × J → ℂ) :=
   LinearMap.pi fun i ↦ ((LinearMap.proj i.2).comp e).comp
-    ((PiLp.projₗ 2 _ i.1).comp (V.levelClassEval ρ K χ))
+    (((LinearMap.proj i.1.out).comp
+      (Representation.coindV V.finiteRationalEmbedding (V.coefficientRep ρ)).subtype).comp
+      (V.algebraicModularFormsOfLevel ρ K χ).subtype)
 
 /-- The `(q, j)` coordinate is the `j`th coefficient of the value at `q.out`. -/
 @[simp] theorem levelClassCoord_apply (e : W →ₗ[ℂ] (J → ℂ))
     (f : Forms) (q : Classes) (j : J) :
-    V.levelClassCoord ρ K χ e f (q, j) = e (f.val.val q.out) j := by
-  simp only [levelClassCoord, LinearMap.pi_apply, LinearMap.comp_apply, LinearMap.proj_apply,
-    PiLp.projₗ_apply, levelClassEval_apply]
+    V.levelClassCoord ρ K χ e f (q, j) = e (f.val.val q.out) j := (rfl)
+
+end Coordinates
+
+variable {W : Type*} [NormedAddCommGroup W] [InnerProductSpace ℂ W]
+  (ρ : Representation ℂ (infiniteAdelicUnitaryGroup E s) W)
+
+section InnerProduct
+
+variable (K : Subgroup (finiteAdelicUnitaryGroup E ι)) (χ : K →* ℂ) {J : Type*}
+
+local notation "Classes" => DoubleCoset.Quotient
+  (V.finiteRationalPoints : Set (finiteAdelicUnitaryGroup E ι))
+  (K : Set (finiteAdelicUnitaryGroup E ι))
+local notation "Forms" => V.algebraicModularFormsOfLevel ρ K χ
 
 /-- The class inner product has block diagonal Gram matrix, with one coefficient Gram matrix
 per class. No positivity condition on the whole coordinate space is needed for this identity. -/
@@ -78,7 +92,7 @@ theorem levelClassInnerProductSpace_inner_eq_dotProduct
   simpa only [Pi.star_def, levelClassCoord_apply] using
     hinner (f.val.val q.out) (g.val.val q.out)
 
-end Coordinates
+end InnerProduct
 
 variable {T J U : Type*} [One T] [Fintype J] [AddCommMonoid U] [Module ℂ U]
   (K : T → Subgroup (finiteAdelicUnitaryGroup E ι)) (χ : ∀ t, K t →* ℂ)
