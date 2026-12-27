@@ -20,14 +20,17 @@ This file provides operations on an existing group extension.
 
 * `GroupExtension.card_fiber_rightHom`: every fiber of the projection has the cardinality of the
   kernel term.
+* `GroupExtension.rightHom_eq_one_iff`: an element of the total group projects to `1` exactly
+  when it comes from the kernel term.
 * `GroupExtension.index_range_inl`: the image of the kernel term has index the cardinality of the
   quotient term, and `GroupExtension.finiteIndex_range_inl`: it has finite index if the quotient
   term is finite.
 * `GroupExtension.exists_eq_inl_mul_of_rightHom_eq`: elements with the same image in the quotient
   term differ by an element of the kernel term.
 * `GroupExtension.Section.mk_section_bijective`: the values of a section represent the cosets of
-  the image
-  of the kernel term.
+  the image of the kernel term.
+* `GroupExtension.inl_surjective`: if the quotient term is trivial, the inclusion of the kernel
+  term is surjective.
 * `GroupExtension.relabelKer`: relabels the kernel term of a group extension.
 * `GroupExtension.relabelQuotient`: relabels the quotient term of a group extension.
 * `GroupExtension.relabel`: relabels both the kernel and quotient terms of a group extension.
@@ -57,6 +60,13 @@ universe u v w
 namespace GroupExtension
 
 variable {N : Type u} {E : Type v} {G : Type w} [Group N] [Group E] [Group G]
+
+/-- An element of the total group projects to `1` exactly when it comes from the kernel. -/
+@[to_additive /-- An element of the total group projects to `0` exactly when it comes from the
+kernel. -/]
+theorem rightHom_eq_one_iff (S : GroupExtension N E G) {e : E} :
+    S.rightHom e = 1 ↔ ∃ n, S.inl n = e := by
+  rw [← MonoidHom.mem_ker, ← S.range_inl_eq_ker_rightHom, MonoidHom.mem_range]
 
 /-- Evaluating the underlying section of a splitting agrees with evaluating the splitting. -/
 @[simp]
@@ -119,6 +129,16 @@ theorem Section.mk_section_bijective {S : GroupExtension N E G} (σ : S.Section)
   convert Function.bijective_id
   ext g
   simp [quotientRangeInlEquivRight]
+
+/-- If the quotient term of a group extension is trivial, the inclusion of the kernel term is
+surjective. -/
+@[to_additive
+  /-- If the quotient term of an additive group extension is trivial, the inclusion of the kernel
+  term is surjective. -/]
+theorem inl_surjective (S : GroupExtension N E G) [Subsingleton G] : Function.Surjective S.inl :=
+  fun w ↦ by
+    rw [← MonoidHom.mem_range, S.range_inl_eq_ker_rightHom, MonoidHom.mem_ker]
+    exact Subsingleton.elim _ _
 
 /-- Relabel the kernel term of a group extension along a multiplicative equivalence. -/
 @[to_additive /-- Relabel the kernel term of an additive group extension along an additive
