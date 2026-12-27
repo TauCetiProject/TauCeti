@@ -152,12 +152,9 @@ theorem isZero_frameSpectralSequenceFirstPageX_of_lt [Nontrivial R] {m : Type u}
     [DecidableEq m] {p : ℕ} (h : Fintype.card m < p) (q : ℕ) :
     IsZero ((((frameSystem R m).chainComplex k).groupHyperhomologySpectralSequence.page 2).X
       (-(q : ℤ) - 2 * p, p)) := by
-  have : IsEmpty ((frameSystem R m).carrier p) := by
-    rw [frameSystem_carrier]
-    exact isEmpty_unimodularFrames_of_card_lt (by simpa using h)
   refine IsZero.of_iso ?_ (HomologicalComplex.groupHyperhomologySpectralSequenceFirstPageXIso _ p q)
   exact (groupHomology.functor k _ q).map_isZero
-    ((Rep.isZero_ofMulAction_of_isEmpty).of_iso ((frameSystem R m).chainComplexXIso k p))
+    (isZero_frameSystem_chainComplex_X_of_card_lt k h)
 
 /-- **Vanishing of the abutment in the stable range.** Over a ring of Bass stable range at most `r`,
 the group hyperhomology of `GL(Rᵐ)` with coefficients in the augmented frame complex of `Rᵐ`

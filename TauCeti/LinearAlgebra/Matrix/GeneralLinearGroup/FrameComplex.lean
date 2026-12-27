@@ -87,6 +87,8 @@ range of degrees, for rings satisfying Bass's stable range condition, is in
 * `TauCeti.ColumnSystem.chainComplex_exactAt_of_exists_vecCons_mem`: exactness in degree `p` when
   every finite set of members with `p` columns has a vector prepending to each of them as a member,
   the cone on that vector contracting the cycles supported there.
+* `TauCeti.isZero_frameSystem_chainComplex_X_of_card_lt`: over a nontrivial commutative ring, the
+  complex of frames vanishes in the degrees above the rank.
 * `TauCeti.face_standardUnimodularFrame`: the faces of a standard frame are translates of a
   standard frame by permutation matrices.
 * `TauCeti.affineFrameSystem_chainComplex_exactAt_one`: the frames in `Rᵐ + e_*` form a connected
@@ -567,6 +569,16 @@ def frameSystem : ColumnSystem (MonoidHom.id (GL m R)) where
 theorem frameSystem_carrier (p : ℕ) :
     (frameSystem R m).carrier p = unimodularFrames R m (Fin p) :=
   (rfl)
+
+/-- Over a nontrivial commutative ring the augmented complex of frames of `Sᵐ` vanishes in the
+degrees above the rank `card m`, there being no frames with more than `card m` columns. -/
+theorem isZero_frameSystem_chainComplex_X_of_card_lt (k : Type w) [Ring k] {S : Type*} [CommRing S]
+    [Nontrivial S] {p : ℕ} (h : Fintype.card m < p) :
+    IsZero (((frameSystem S m).chainComplex k).X p) := by
+  have : IsEmpty ((frameSystem S m).carrier p) := by
+    rw [frameSystem_carrier]
+    exact isEmpty_unimodularFrames_of_card_lt (by simpa using h)
+  exact Rep.isZero_ofMulAction_of_isEmpty.of_iso ((frameSystem S m).chainComplexXIso k p)
 
 /-- The stabiliser of a frame in `GL m S` is that of its underlying matrix, on which `GL m S`
 acts by left multiplication. -/

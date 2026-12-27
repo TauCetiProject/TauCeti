@@ -69,14 +69,15 @@ private theorem omitSymbol_last {n : ℕ} (f : Fin (n + 1) → Fˣ) :
     Function.comp_def]
   congr 2
 
-/-- The `i`-th term of the exchange identity for `n + 1` entries, `i ≤ n`, for the scalars `lᵢ = x`
-and `lₙ₊₁ = y`, with `d = x - y` and `e = y - x`: the last entry `b e` splits off, and the two-entry
-identity for `x` and `y` separates `x` from `y`. -/
+/-- Let `f` be a tuple with last entry `b e` and let `s` be the symbol of its other entries, the
+`i`-th one omitted. For `d = x - y` and `e = y - x`, the symbol of `f` with its `i`-th entry omitted,
+multiplied by `{x}`, is `s {d} {y} - s {x} ({b} + {y})`. -/
 private theorem omitSymbol_castSucc_mul_ofUnit {n : ℕ} (i : Fin n) (f : Fin (n + 1) → Fˣ)
     {b x y d e : Fˣ} (hf : f (Fin.last n) = b * e) (hd : (x : F) - y = d) (he : (y : F) - x = e) :
     omitSymbol i.castSucc f * ofUnit x =
       omitSymbol i (fun k ↦ f k.castSucc) * ofUnit d * ofUnit y -
         omitSymbol i (fun k ↦ f k.castSucc) * ofUnit x * (ofUnit b + ofUnit y) := by
+  -- the last entry `b e` splits off, and the two-entry identity separates `x` from `y`
   have hx := ofUnit_mul_ofUnit_eq_sub_of_sub_eq hd he
   have hy := ofUnit_mul_ofUnit_comm b x
   rw [omitSymbol_castSucc, hf, ofUnit_mul]
@@ -84,14 +85,14 @@ private theorem omitSymbol_castSucc_mul_ofUnit {n : ℕ} (i : Fin n) (f : Fin (n
   rw [hx, hy]
   noncomm_ring
 
-/-- The exchange identity, with the omitted entries written as factors `1`. By induction on `n`:
-the two-entry identity for `lᵢ` and the last entry `lₙ` splits each term, and the resulting pieces
-are the identities for the first `n` entries, once with the scalars `lᵢ` and once with the scalars
-`lᵢ - lₙ`. -/
+/-- The exchange identity, with the omitted entries written as factors `1`. -/
 private theorem symbol_ofFn_mul_sub_symbol_ofFn_eq_sum_omitSymbol {n : ℕ} (a l : Fin n → Fˣ)
     (u : Fin n → Fin n → Fˣ) (hu : ∀ i k, k ≠ i → (u i k : F) = l k - l i) :
     symbol (List.ofFn (l * a)) - symbol (List.ofFn a) =
       ∑ i : Fin n, (-1 : ℤ) ^ (n + 1 + i : ℕ) • (omitSymbol i (a * u i) * ofUnit (l i)) := by
+  -- the two-entry identity for `lᵢ` and the last entry of `l` splits each term, and the pieces are
+  -- the identities for the first `n` entries, with the scalars `lᵢ` and with their differences from
+  -- the last entry of `l`
   induction n with
   | zero => simp
   | succ n ih =>

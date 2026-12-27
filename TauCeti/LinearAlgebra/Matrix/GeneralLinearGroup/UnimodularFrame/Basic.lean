@@ -136,6 +136,12 @@ theorem mul_units_mem_unimodularFrames [Fintype k] {A : Matrix n k R}
 
 variable [DecidableEq n]
 
+/-- A square matrix is a unimodular frame exactly when it is invertible, over every ring for which
+one-sided inverses of square matrices are two-sided, for instance a commutative ring. -/
+theorem mem_unimodularFrames_iff_isUnit [IsStablyFiniteRing R] {A : Matrix n n R} :
+    A ∈ unimodularFrames R n n ↔ IsUnit A :=
+  mem_unimodularFrames_iff.trans isUnit_iff_exists_inv'.symm
+
 /-- The standard frame `(e_(f a))_a` of an injective `f : k → n`, the columns `f` of the identity
 matrix, is a unimodular frame. -/
 theorem submatrix_one_mem_unimodularFrames {f : k → n} (hf : Function.Injective f) :
@@ -270,11 +276,6 @@ theorem isEmpty_unimodularFrames_of_card_lt [Nontrivial R] [Fintype k]
     have hrank := B.rank_mul_le_left A
     rw [hB, rank_one] at hrank
     exact h.not_ge (hrank.trans B.rank_le_card_width)⟩
-
-/-- A square matrix over a commutative ring is a unimodular frame exactly when it is invertible. -/
-theorem mem_unimodularFrames_iff_isUnit {A : Matrix n n R} :
-    A ∈ unimodularFrames R n n ↔ IsUnit A :=
-  mem_unimodularFrames_iff.trans isUnit_iff_exists_inv'.symm
 
 /-- Frames are stable under the action of the general linear group. -/
 theorem smul_mem_unimodularFrames (g : GL n R) {A : Matrix n k R}

@@ -68,7 +68,7 @@ theorem ofMulActionCoinvariantsEquiv_symm_single (x : X) (r : k) :
 
 section Lift
 
-variable {M : Type*} [AddCommGroup M] [Module k M]
+variable {k G X M : Type*} [CommRing k] [Monoid G] [MulAction G X] [AddCommGroup M] [Module k M]
 
 /-- The linear map out of the coinvariants of `k[X]` determined by a function on `X` which is
 constant on the orbits of `G`. -/
