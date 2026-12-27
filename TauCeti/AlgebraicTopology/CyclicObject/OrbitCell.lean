@@ -250,19 +250,30 @@ theorem quasiIso_orbitCellHom (h : ∀ m, m + 1 = n → Subsingleton (X.toSimpli
   have hp : Function.minimalPeriod (X.t n).asHom.toFun y ≠ 0 := by
     rintro hp
     simp [hp] at hi
+  -- The operator `1 - T` below acts on a reduced free module, which agrees with the term of
+  -- `X.map (reducedFree k)` only by definition, so this formula for it does not apply by rewriting.
+  have hT := (X.map (reducedFree k)).toPrecyclic.one_sub_cyclicOperator_asHom_hom n
+  have hr := congrArg LinearMap.range hT
+  have hk := congrArg LinearMap.ker hT
   refine (MixedComplex.quasiIso _).comp_mem _ _ (MixedComplex.quasiIso_doubleMap _ _ _ _ _ _ _ _
     (fun x hx ↦ ?_) (fun z ↦ ?_) (fun x _ hx ↦ ?_) fun z hz ↦ ?_)
     (quasiIso_doubleToMixedComplex _ n (fun m hm ↦ have := h m hm; isZero_map_reducedFree_obj k)
       (X.isCompl_range_extraDegeneracy_degenerateChains k hs hs') fun m hm ↦ ?_)
-  -- The morphisms of `orbitCellHom` are given by linear maps, whose values on `x : k` are the
-  -- multiples by `x` below, and the operator `1 - T` and the degenerate chains of
-  -- `X.map (reducedFree k)` are those of the reduced free modules, all by definition.
-  · obtain ⟨c, hc⟩ := (hc.smul_mem_range_one_sub_iff hp hε (a := x)).1 hx
-    exact ⟨c, hc.symm⟩
-  · exact hc.exists_sub_smul_mem_range_one_sub z
-  · exact (hc.smul_sum_pow_apply_eq_zero_iff hp (a := x)).1 hx
-  · exact (hc.mem_ker_one_sub_iff hε (x := z)).1 hz
+  · simp only [ModuleCat.hom_ofHom, LinearMap.toSpanSingleton_apply] at hx
+    obtain ⟨c, rfl⟩ := (hc.smul_mem_range_one_sub_iff hp hε).1 (hr.le hx)
+    exact ⟨c, by simp only [ModuleCat.hom_ofHom, LinearMap.lsmul_apply, smul_eq_mul]⟩
+  · obtain ⟨a, ha⟩ := hc.exists_sub_smul_mem_range_one_sub z
+    refine ⟨a, ?_⟩
+    simp only [ModuleCat.hom_ofHom, LinearMap.toSpanSingleton_apply]
+    exact hr.ge ha
+  · simp only [ModuleCat.hom_ofHom, LinearMap.toSpanSingleton_apply] at hx
+    exact (hc.smul_sum_pow_apply_eq_zero_iff hp).1 hx
+  · obtain ⟨a, ha, haz⟩ := (hc.mem_ker_one_sub_iff hε).1 (hk.le hz)
+    refine ⟨a, ?_, ?_⟩
+    · simpa only [ModuleCat.hom_ofHom, LinearMap.lsmul_apply, smul_eq_mul] using ha
+    · simpa only [ModuleCat.hom_ofHom, LinearMap.toSpanSingleton_apply] using haz
   · obtain ⟨m, rfl⟩ : ∃ l, m = l + 1 := ⟨m - 1, by omega⟩
+    -- The terms of `X.map (reducedFree k)` are the reduced free modules by definition.
     exact SimplicialObject.degenerateChains_comp_reducedFree_eq_top k X.toSimplicial
       (hd m (by omega))
 

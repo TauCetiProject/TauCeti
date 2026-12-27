@@ -64,8 +64,8 @@ noncomputable abbrev cyclicOperatorDouble : MixedComplex C :=
 
 variable [HasBinaryBiproducts C]
 
-/-- If `Xₙ₋₁ = 0`, then the two copies of `Xₙ` in the mixed cone of `X` form the two-term mixed
-complex `cyclicOperatorDouble`. -/
+/-- If `Xₙ₋₁ = 0`, the morphism from the two-term mixed complex `cyclicOperatorDouble` to the mixed
+cone of `X`, given by the inclusions of the two copies of `Xₙ` in the degrees `n` and `n + 1`. -/
 noncomputable def doubleToMixedCone (h : ∀ m, m + 1 = n → IsZero (X.obj m)) :
     X.cyclicOperatorDouble n ⟶ X.mixedCone :=
   -- The casts `((n + 1 : ℕ) : ℤ)` and `(n : ℤ) + 1` agree by definition.
@@ -142,9 +142,9 @@ lemma cyclicOperator_extraDegeneracy_mem_degenerateChains (x : X.toSimplicial _�
       X.toSimplicial.degenerateChains (n + 1) := by
   have h : (X.extraDegeneracy n ≫ (X.toPrecyclic.cyclicOperator (n + 1)).asHom) x =
       (-1 : ℤ) ^ (n + 1) • X.toSimplicial.σ 0 ((X.t n).asHom x) := by
-    rw [PrecyclicObject.cyclicOperator_asHom, Preadditive.comp_zsmul]
-    -- The multiples of a morphism of modules are those of its underlying linear map by definition.
-    exact congr((-1 : ℤ) ^ (n + 1) • $(ConcreteCategory.congr_hom (X.extraDegeneracy_comp_t n) x))
+    rw [PrecyclicObject.cyclicOperator_asHom, Preadditive.comp_zsmul, toPrecyclic_t,
+      X.extraDegeneracy_comp_t]
+    simp only [ModuleCat.hom_zsmul, LinearMap.smul_apply, ModuleCat.comp_apply]
   rw [← ModuleCat.comp_apply, h]
   exact zsmul_mem (X.toSimplicial.σ_mem_degenerateChains _ _) _
 
@@ -183,10 +183,8 @@ private lemma isIso_extraDegeneracy_comp_normalization_f
       (X.normalization).f (n + 1)) x = (X.normalization).f (n + 1) (X.extraDegeneracy n x) := by
     have hx := (X.normalization_f_apply_eq_zero_iff _ _).2
       (X.cyclicOperator_extraDegeneracy_mem_degenerateChains n x)
-    rw [ModuleCat.comp_apply, ModuleCat.comp_apply, End.sub_asHom, End.one_asHom]
-    -- The identity and the difference of morphisms of modules are those of linear maps by
-    -- definition.
-    exact (map_sub ((X.normalization).f (n + 1)).hom _ _).trans (by rw [hx]; exact sub_zero _)
+    simp only [ModuleCat.comp_apply, PrecyclicObject.one_sub_cyclicOperator_asHom_hom,
+      LinearMap.sub_apply, one_apply_eq_self, map_sub, hx, sub_zero]
   refine (ConcreteCategory.isIso_iff_bijective _).2 ⟨?_, fun y ↦ ?_⟩
   · refine (injective_iff_map_eq_zero (ModuleCat.Hom.hom _)).2 fun x hx ↦ ?_
     have hx' := (X.normalization_f_apply_eq_zero_iff _ _).1 ((hT x).symm.trans hx)

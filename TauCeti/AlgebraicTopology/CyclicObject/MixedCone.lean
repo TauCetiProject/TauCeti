@@ -47,7 +47,8 @@ Everything is graded by `ℤ`, with zero terms in negative degrees.
   the mixed complex of a cyclic object is that of its simplicial object, and Connes' operator on it.
   For modules, it sends the class of a cycle `c` to the class of `(1 - T) s N c`
   (`TauCeti.CyclicObject.homologyB_homologyπ`).
-* `TauCeti.CyclicObject.mixedConeComparison`: the comparison between the two.
+* `TauCeti.CyclicObject.mixedConeComparison`: the comparison from the mixed cone of a cyclic object
+  to its mixed complex.
 * `TauCeti.CyclicObject.mixedConeHomologyIso`: the homology of the mixed cone of a cyclic object is
   that of its Hochschild complex.
 
