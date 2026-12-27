@@ -8,9 +8,8 @@ module
 public import Mathlib.RingTheory.Grassmannian
 import TauCeti.Algebra.Module.Projective.Complement
 import TauCeti.Algebra.Module.Projective.Preimage
-import TauCeti.Algebra.Module.PseudoCoherent.RegularSequence
 import TauCeti.Algebra.Module.Submodule.Quotient.Basic
-import TauCeti.Algebra.Regular.SMul
+import TauCeti.LinearAlgebra.Span.Basic
 import TauCeti.LinearAlgebra.TensorProduct.Quotient
 import TauCeti.RingTheory.Flat.QuotientIdeal
 import TauCeti.RingTheory.Grassmannian.BaseChange
@@ -160,19 +159,16 @@ theorem projective_comapMkQ [Projective A M] [Projective A I]
   exact Projective.of_split i p hp
 
 /-- The kernel `x.comapMkQ` of a point `x` of the Grassmannian of `M ⧸ ϖ M` is a finite projective
-module when `M` is and `ϖ` is a nonzerodivisor of `A`, since its cokernel is finite projective over
-`A ⧸ (ϖ)`, hence of projective dimension at most one over `A`. -/
+module when `M` is and `ϖ` is a nonzerodivisor of `A`, since then `(ϖ)` is free of rank one. -/
 theorem finite_projective_comapMkQ [Module.Finite A M] [Module.Projective A M] {ϖ : A}
     (hϖ : ϖ ∈ nonZeroDivisors A)
     (x : Grassmannian (A ⧸ Ideal.span {ϖ}) (M ⧸ Ideal.span {ϖ} • (⊤ : Submodule A M)) k) :
     Module.Finite A x.comapMkQ ∧ Module.Projective A x.comapMkQ := by
-  obtain ⟨g, hg, hker⟩ := x.exists_surjective_ker_eq_comapMkQ
-  have h : TauCeti.Module.IsFPD A
-      ((M ⧸ Ideal.span {ϖ} • (⊤ : Submodule A M)) ⧸ x.toSubmodule) (0 + 1) :=
-    .trans .of_projective (TauCeti.Module.isFPD_quotient_span_singleton
-      ((TauCeti.isSMulRegular_iff_mem_nonZeroDivisors ϖ).mpr hϖ))
-  rw [TauCeti.Module.IsFPD.succ_iff_ker hg, hker] at h
-  exact TauCeti.Module.IsFPD.zero_iff.mp h
+  have : Projective A (Ideal.span {ϖ} : Ideal A) :=
+    .of_equiv (LinearEquiv.toSpanSingletonOfInjective ϖ
+      (isRegular_iff_mem_nonZeroDivisors.mpr hϖ).right)
+  exact ⟨Module.Finite.iff_fg.mpr (x.fg_comapMkQ (Submodule.fg_span_singleton ϖ)),
+    x.projective_comapMkQ⟩
 
 section OfSMulTopLE
 

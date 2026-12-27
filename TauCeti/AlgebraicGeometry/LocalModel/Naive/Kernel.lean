@@ -140,10 +140,11 @@ theorem kernelChain_of_comp {A' B' : Type u} [CommRing A'] [CommRing B']
   exact modification_map _ hsq h hker
 
 variable [Module.Invertible B (RingHom.ker (algebraMap B A))]
-  [Module.Finite R M] [Module.Projective R M] (b : β) [(D.form b).IsPerfPair]
+  [Module.Finite A (A ⊗[R] M)] [Module.Projective A (A ⊗[R] M)] (b : β)
+  [((D.form b).baseChangePairing A).IsPerfPair] [((D.form b).baseChangePairing B).IsPerfPair]
 
-/-- **Duality of the modified chain.** For a perfect pairing between two lattices of the
-segment and half-rank quotients, the modification of the first is the dual of the
+/-- **Duality of the modified chain.** If the pairing is perfect over `A` and `B` and
+the quotients have half rank, the modification of the first lattice is the dual of the
 modification of the second with values in the divisor ideal. -/
 noncomputable def kernelChainDuality (h : Function.Surjective (algebraMap B A))
     (hr : ∀ p, Module.rankAtStalk (R := A) (A ⊗[R] M) p = D.rank + D.rank) :

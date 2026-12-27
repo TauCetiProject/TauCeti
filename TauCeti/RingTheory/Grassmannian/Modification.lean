@@ -12,6 +12,7 @@ public import TauCeti.RingTheory.Grassmannian.SMulTop
 import TauCeti.LinearAlgebra.Dual.Rank
 import TauCeti.LinearAlgebra.TensorProduct.Quotient
 import TauCeti.RingTheory.Grassmannian.BaseChange
+import TauCeti.RingTheory.Ideal.Colon
 
 /-!
 # Elementary modifications from Grassmannian points
@@ -142,10 +143,10 @@ theorem modification_eq_iff (h : Function.Surjective (algebraMap B A))
   have hm (x : B ⊗[R] M) :
       (IsScalarTower.toAlgHom R B A).toLinearMap.rTensor M x ∈ (baseChangeMkQ A L).ker ↔
         x ∈ L := by
-    rw [LinearMap.mem_ker, baseChangeMkQ_rTensor, ← mk_apply,
-      ← LinearMap.mem_ker, ker_mk_one_of_surjective h, ← Submodule.mem_comap,
-      Submodule.comap_smul_top_of_surjective _ _ L.mkQ_surjective, Submodule.ker_mkQ,
-      sup_eq_right.mpr hL]
+    have hinj := (mk_one_bijective_of_ker_le_annihilator h
+      (Submodule.le_annihilator_quotient_iff.mpr hL)).injective
+    rw [LinearMap.mem_ker, baseChangeMkQ_rTensor, ← mk_apply, LinearMap.map_eq_zero_iff _ hinj]
+    exact Submodule.Quotient.mk_eq_zero L
   constructor
   · intro e
     ext x
@@ -163,8 +164,8 @@ theorem modification_eq_comapMkQ {I : Ideal B} (e : (B ⧸ I) ≃ₐ[R] A)
     N.modification B = ((reductionEquiv I).symm (map e.symm.toAlgHom N)).comapMkQ := by
   ext x
   rw [mem_modification_iff, ← rTensor_mem_reductionEquiv, Equiv.apply_symm_apply,
-    ← rTensor_mem_map_iff_of_injective (f := e.symm.toAlgHom) e.symm.injective,
-    ← LinearMap.rTensor_comp_apply, ← AlgHom.comp_toLinearMap, he]
+    ← he, AlgHom.comp_toLinearMap, LinearMap.rTensor_comp_apply]
+  exact (rTensor_mem_map_iff_of_injective e.symm.injective).symm
 
 private theorem exists_modification_eq_comapMkQ (h : Function.Surjective (algebraMap B A)) :
     ∃ x : G(k, (B ⊗[R] M) ⧸ RingHom.ker (algebraMap B A) • (⊤ : Submodule B (B ⊗[R] M));
@@ -233,26 +234,30 @@ theorem mem_modification_iff_forall_pairing_mem
     mem_toSubmodule_orthogonal]
   constructor
   · intro H x hx
+    apply RingHom.mem_ker.mpr
     have he := H _ (N.mem_modification_iff.mp hx)
     rwa [LinearMap.baseChangePairing_rTensor_rTensor, IsScalarTower.coe_toAlgHom'] at he
   · intro H x hx
     obtain ⟨z, rfl⟩ := LinearMap.rTensor_surjective M
       (g := (IsScalarTower.toAlgHom R B A).toLinearMap) h x
     rw [LinearMap.baseChangePairing_rTensor_rTensor, IsScalarTower.coe_toAlgHom']
-    exact H z (N.mem_modification_iff.mpr hx)
+    exact RingHom.mem_ker.mp (H z (N.mem_modification_iff.mpr hx))
 
-variable [Module.Finite R M'] [Projective R M'] [ω.IsPerfPair]
+variable [Module.Finite A (A ⊗[R] M)] [Projective A (A ⊗[R] M)]
+  [(ω.baseChangePairing A).IsPerfPair] [(ω.baseChangePairing B).IsPerfPair]
   [Module.Invertible B (RingHom.ker (algebraMap B A))]
 
 /-- The ideal-valued pairing of the modifications is perfect in both arguments whenever
-the original pairing is perfect and the quotient ranks are complementary. -/
+the pairing is perfect over `A` and `B` and the quotient ranks are complementary. -/
 theorem bijective_modificationPairing (h : Function.Surjective (algebraMap B A))
     (hr : ∀ p, rankAtStalk (R := A) (A ⊗[R] M) p = k + l) :
     Function.Bijective (modificationPairing B N P ω hNP) ∧
       Function.Bijective (modificationPairing B N P ω hNP).flip := by
-  have : Projective R M := .of_equiv ω.toPerfPair.symm
-  have : Module.Finite R M := .equiv ω.toPerfPair.symm
-  have : ω.flip.IsPerfPair := LinearMap.IsPerfPair.flip ‹ω.IsPerfPair›
+  have : (ω.flip.baseChangePairing A).IsPerfPair := by
+    rw [← LinearMap.flip_baseChangePairing]
+    exact LinearMap.IsPerfPair.flip inferInstance
+  have : Projective A (A ⊗[R] M') := .of_equiv (ω.baseChangePairing A).flip.toPerfPair.symm
+  have : Module.Finite A (A ⊗[R] M') := .equiv (ω.baseChangePairing A).flip.toPerfPair.symm
   have hr' (p) : rankAtStalk (R := A) (A ⊗[R] M') p = l + k := by
     rw [rankAtStalk_eq_of_equiv (ω.baseChangePairing A).flip.toPerfPair,
       TauCeti.Module.rankAtStalk_dual, hr, Nat.add_comm]

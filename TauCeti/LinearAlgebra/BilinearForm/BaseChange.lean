@@ -18,6 +18,7 @@ public import Mathlib.Algebra.Order.Algebra
 import Mathlib.Algebra.Ring.Hom.InjSurj
 import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
 import TauCeti.LinearAlgebra.BilinearForm.TensorProduct
+import TauCeti.LinearAlgebra.PerfectPairing.BaseChange
 
 /-!
 # Bilinear forms and base change
@@ -140,12 +141,8 @@ theorem baseChange_rTensor_rTensor {A' : Type*} [CommSemiring A'] [Algebra R A']
     (B : LinearMap.BilinForm R M) (x y : A ⊗[R] M) :
     B.baseChange A' (f.toLinearMap.rTensor M x) (f.toLinearMap.rTensor M y) =
       f (B.baseChange A x y) := by
-  induction x using TensorProduct.inductionOn with
-  | add x₁ x₂ hx₁ hx₂ => simp only [map_add, LinearMap.add_apply, hx₁, hx₂]
-  | tmul a m =>
-    induction y using TensorProduct.inductionOn with
-    | add y₁ y₂ hy₁ hy₂ => simp only [map_add, hy₁, hy₂]
-    | tmul a' m' => simp [map_mul]
+  rw [baseChange_eq_baseChangePairing, baseChange_eq_baseChangePairing]
+  exact B.baseChangePairing_rTensor_rTensor f x y
 
 /-- **Transitivity of base change of bilinear forms**: along a tower `R → A → A'`, the iterated base
 change of `B` is its base change to `A'`, under `A' ⊗[A] (A ⊗[R] M) ≃ A' ⊗[R] M`. -/
