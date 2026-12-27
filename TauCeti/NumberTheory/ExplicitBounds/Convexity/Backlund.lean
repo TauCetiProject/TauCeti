@@ -234,18 +234,14 @@ theorem norm_riemannZeta_le_log_sub_of_one_le_re {s : ℂ} (hσ : 1 ≤ s.re) (h
       Real.log_pow, Nat.cast_ofNat]
   have hlog2 := Real.log_two_gt_d9
   have hT1 : 1 / T ≤ 1 / 50 := by gcongr
-  calc ‖∑ n ∈ Finset.Icc 1 N, (n : ℂ) ^ (-s) + (a : ℂ) ^ (1 - s) / (s - 1) -
-        I / 2 * ((1 / Real.sin (Real.pi * ϑ) - 1 / (Real.pi * ϑ) : ℝ) : ℂ) * (a : ℂ) ^ (-s) + E‖
-      ≤ ‖∑ n ∈ Finset.Icc 1 N, (n : ℂ) ^ (-s)‖ + ‖(a : ℂ) ^ (1 - s) / (s - 1)‖ +
-        ‖I / 2 * ((1 / Real.sin (Real.pi * ϑ) - 1 / (Real.pi * ϑ) : ℝ) : ℂ) * (a : ℂ) ^ (-s)‖ +
-          ‖E‖ := by
-        refine (norm_add_le _ _).trans (add_le_add_left ((norm_sub_le _ _).trans
-          (add_le_add_left (norm_add_le _ _) _)) _) |>.trans_eq ?_
-        ring
-    _ ≤ 1 + Real.log (T / 4) + 1 / T + 1 / 11 + (9 / 8 + 11 / 10) / 144 := by
-        gcongr
-    _ ≤ Real.log T - 0.048 := by
-        rw [hlog]; linarith
+  set P := ∑ n ∈ Finset.Icc 1 N, (n : ℂ) ^ (-s)
+  set Q := (a : ℂ) ^ (1 - s) / (s - 1)
+  set R := I / 2 * ((1 / Real.sin (Real.pi * ϑ) - 1 / (Real.pi * ϑ) : ℝ) : ℂ) * (a : ℂ) ^ (-s)
+  -- the triangle inequality `‖P + Q - R + E‖ ≤ ‖P‖ + ‖Q‖ + ‖R‖ + ‖E‖`
+  have h₁ := norm_add_le (P + Q - R) E
+  have h₂ := norm_sub_le (P + Q) R
+  have h₃ := norm_add_le P Q
+  linarith
 
 /-- **Backlund's bound on the line one**: for `1 ≤ Re s` and `50 ≤ |Im s|`,
 `‖ζ(s)‖ ≤ log |Im s|`. -/
