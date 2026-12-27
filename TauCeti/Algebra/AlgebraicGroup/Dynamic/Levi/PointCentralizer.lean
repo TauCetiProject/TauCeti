@@ -168,6 +168,7 @@ instance smooth_quotient_pointCentralizer_singleton_pointsHom {K H : Type*} [Fie
     Algebra.Smooth K (H ⧸ (HopfIdeal.pointCentralizer {pointsHom K l u}).toIdeal) := by
   rw [pointCentralizer_singleton_pointsHom_eq_centralizerHopfIdeal l fun n hn ↦
     (sub_ne_zero.2 (Ne.symm (Units.val_eq_one.not.2 hn))).isUnit]
-  exact ⟨inferInstance, Algebra.FinitePresentation.quotient (centralizerHopfIdeal_toIdeal_fg _)⟩
+  exact (smoothCommHopfAlgProperty_iff _).mp <|
+    smoothCommHopfAlgProperty_quotient_centralizerHopfIdeal (H := FiniteTypeCommHopfAlgCat.of K H) _
 
 end TauCeti.Cocharacter

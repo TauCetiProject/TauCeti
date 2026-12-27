@@ -80,13 +80,8 @@ If `H` is a Noetherian ring, then `H ⧸ I` is isomorphic to `H` if and only if 
 theorem nonempty_quotient_iso_iff [IsNoetherianRing H] : Nonempty (quotient H I ≅ H) ↔ I = ⊥ := by
   refine ⟨fun ⟨e⟩ ↦ ?_, fun h ↦ h ▸ ⟨quotientBotIso H⟩⟩
   -- The composite `H ⟶ H ⧸ I ≅ H` is a surjective endomorphism, hence injective, with kernel `I`.
-  have hinj : Function.Injective (mkQuotient H I ≫ e.hom).hom :=
-    RingHom.injective_of_surjective_of_isNoetherianRing
-      (f := ((mkQuotient H I ≫ e.hom).hom : H →+* H)) (mkQuotient_comp_hom_surjective e)
-  rw [← kerOfSurjective_mkQuotient_comp_hom e, eq_bot_iff]
-  intro x hx
-  rw [HopfIdeal.mem_kerOfSurjective] at hx
-  rw [HopfIdeal.mem_bot]
-  exact (map_eq_zero_iff _ hinj).1 hx
+  rw [← kerOfSurjective_mkQuotient_comp_hom e, HopfIdeal.kerOfSurjective_eq_bot_iff]
+  exact RingHom.injective_of_surjective_of_isNoetherianRing
+    ((mkQuotient H I ≫ e.hom).hom : H →+* H) (mkQuotient_comp_hom_surjective e)
 
 end CommHopfAlgCat

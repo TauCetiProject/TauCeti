@@ -107,9 +107,8 @@ theorem baseChangePointsMulEquiv_mem_quotientPointsSubgroup_pointCentralizer_iff
         {(AlgHom.mapValue (IsScalarTower.toAlgHom R K A) γ : WithConv (H →ₐ[R] A))} := by
   have h : AlgHom.mapValue (Algebra.ofId K A) (AlgHom.baseChangePointsMulEquiv (k := R) γ) =
       AlgHom.baseChangePointsMulEquiv (k := R) (K := K)
-        (AlgHom.mapValue (IsScalarTower.toAlgHom R K A) γ) := by
-    refine WithConv.ofConv_injective (Algebra.TensorProduct.ext_ring (AlgHom.ext fun x ↦ ?_))
-    simp [Algebra.ofId_apply]
+        (AlgHom.mapValue (IsScalarTower.toAlgHom R K A) γ) :=
+    AlgHom.mapValue_baseChangePointsMulEquiv (Algebra.ofId K A) γ
   rw [mem_quotientPointsSubgroup_pointCentralizer_iff, Set.forall_mem_singleton,
     Subgroup.mem_centralizer_singleton_iff, h, Commute.symm_iff]
   exact commute_map_iff (AlgHom.baseChangePointsMulEquiv (k := R) (K := K)).injective

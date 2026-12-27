@@ -13,6 +13,7 @@ public import TauCeti.NumberTheory.LocalField.Unramified.Frobenius
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.Levi.PointCentralizer
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Iso
 import TauCeti.Algebra.AlgebraicGroup.Smooth.BaseChange
+import TauCeti.RingTheory.TensorProduct.Maps
 
 /-!
 # The algebraic `σ`-centralizer of a decent point over `Breve E`
@@ -184,13 +185,6 @@ section BaseChange
 
 variable {l : Breve E ⊗[E] H →ₐc[Breve E] LaurentPolynomial (Breve E)}
 
-omit [ValuativeRel unr[E, r]] [TopologicalSpace unr[E, r]] [IsNonarchimedeanLocalField unr[E, r]]
-  [ValuativeExtension E unr[E, r]] in
-/-- The unramified extension `E_r / E` is a finite étale torsor under its automorphism group. -/
-private theorem isFiniteEtaleTorsor :
-    Algebra.IsFiniteEtaleTorsor (unr[E, r] ≃ₐ[E] unr[E, r]) E unr[E, r] :=
-  Algebra.IsFiniteEtaleTorsor.iff_isGaloisGroup.2 inferInstance
-
 /-- If the image of `b₀` is decent of period `r` with cocharacter `l`, for a unit `π`, then the norm
 of `b₀` is `l(π)`. The number of factors is written as the order of the Frobenius of `E_r`. -/
 private theorem twistedNorm_orderOf_eq {π : (Breve E)ˣ}
@@ -211,7 +205,6 @@ theorem smooth_frobeniusCentralizer [Algebra.Smooth E H] {π : (Breve E)ˣ}
     (h : IsDecentPoint (frobenius E) π
       (AlgHom.mapValue (unramifiedExtensionEmbedding E r) b₀) r l) :
     Algebra.Smooth E (frobeniusCentralizer b₀) := by
-  have := isFiniteEtaleTorsor (E := E) (r := r)
   -- Over `Breve E` the group becomes the centralizer of the point `l(π)`.
   let i := CommHopfAlgCat.sigmaCentralizerBaseChangeIso (T := Breve E)
     (unramifiedExtensionEmbedding E r) (fun _ ↦ rfl) (mem_zpowers_frobeniusAlgEquiv _ _) b₀
@@ -257,7 +250,6 @@ noncomputable def frobeniusCentralizerBaseChangeIso :
       _root_.CommHopfAlgCat.quotient (.of (Breve E) (Breve E ⊗[E] H))
         (BialgHom.centralizerHopfIdeal (R := Breve E) (H := Breve E ⊗[E] H)
           (newtonHom (AlgHom.mapValue (unramifiedExtensionEmbedding E r) b₀))) :=
-  haveI := isFiniteEtaleTorsor (E := E) (r := r)
   CommHopfAlgCat.sigmaCentralizerBaseChangeIso (T := Breve E) (unramifiedExtensionEmbedding E r)
     (fun _ ↦ rfl) (mem_zpowers_frobeniusAlgEquiv _ _) b₀ (pointCentralizer_twistedNorm_eq hπ hϖ h)
 
@@ -275,13 +267,8 @@ theorem mapDomain_mkQuotient_comp_frobeniusCentralizerBaseChangeIso_inv {A : Typ
             (IsScalarTower.toAlgHom E (Breve E) A))
           (frobeniusCentralizerPointsMulEquiv h (hϖ ▸ hπ.isUniformizer_valuation.val_lt_one.ne) A
             ((AlgHom.baseChangePointsMulEquiv (k := E)).symm y))) := by
-  have hmap : (Algebra.TensorProduct.productMap (.id E A)
-        (IsScalarTower.toAlgHom E (Breve E) A)).comp
-      (Algebra.TensorProduct.map (.id E A) (unramifiedExtensionEmbedding E r)) =
-      Algebra.TensorProduct.productMap (.id E A)
-        ((IsScalarTower.toAlgHom E (Breve E) A).comp (unramifiedExtensionEmbedding E r)) := by
-    ext <;> simp
-  rw [coe_frobeniusCentralizerPointsMulEquiv, AlgHom.mapValue_mapValue, hmap]
+  rw [coe_frobeniusCentralizerPointsMulEquiv, AlgHom.mapValue_mapValue,
+    AlgHom.productMap_comp_lTensor]
   unfold frobeniusCentralizerBaseChangeIso
   exact (CommHopfAlgCat.mapDomain_mkQuotient_comp_sigmaCentralizerBaseChangeIso_inv
     (T := Breve E) ..).trans (CommHopfAlgCat.coe_sigmaCentralizerBaseChangePointsMulEquiv ..)
@@ -298,7 +285,7 @@ theorem nonempty_baseChange_frobeniusCentralizer_iso_iff_isBasic [Algebra.Finite
   have : IsNoetherianRing (Breve E ⊗[E] H) :=
     Algebra.FiniteType.isNoetherianRing (Breve E) (Breve E ⊗[E] H)
   let i := frobeniusCentralizerBaseChangeIso hπ hϖ h
-  calc _ ↔ _ := ⟨fun ⟨e⟩ ↦ ⟨i.symm ≪≫ e⟩, fun ⟨e⟩ ↦ ⟨i ≪≫ e⟩⟩
+  calc _ ↔ _ := i.isoCongrLeft.nonempty_congr
     _ ↔ _ := _root_.CommHopfAlgCat.nonempty_quotient_iso_iff (H := .of (Breve E) (Breve E ⊗[E] H))
     _ ↔ _ := BialgHom.centralizerHopfIdeal_eq_bot_iff_isCentralPoint (R := Breve E)
       (H := Breve E ⊗[E] H) _

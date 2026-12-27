@@ -121,10 +121,8 @@ theorem smooth_baseChange_of_obj {H : FiniteTypeCommHopfAlgCat.{u, v} k}
 /-- Smoothness of a finite-type affine group scheme is preserved and reflected by faithfully flat
 extension of the base ring, in particular by every extension of a base field. -/
 theorem smooth_baseChange_iff [Module.FaithfullyFlat k K] {H : FiniteTypeCommHopfAlgCat.{u, v} k} :
-    Algebra.Smooth K (baseChange (K := K) H) ↔ Algebra.Smooth k H := by
-  refine ⟨fun hH ↦ ?_, fun _ ↦ smooth_baseChange_of_obj (Algebra.Smooth.baseChange k H.obj K)⟩
-  let _ : Algebra.Smooth K (K ⊗[k] H.obj) := smooth_baseChange_obj hH
-  exact Algebra.Smooth.of_smooth_tensorProduct_of_faithfullyFlat (R := k) (S := H.obj) K
+    Algebra.Smooth K (baseChange (K := K) H) ↔ Algebra.Smooth k H :=
+  CommHopfAlgCat.smooth_baseChange_iff (H := H.obj)
 
 end FiniteTypeCommHopfAlgCat
 

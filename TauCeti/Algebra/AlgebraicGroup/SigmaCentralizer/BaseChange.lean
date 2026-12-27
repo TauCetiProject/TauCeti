@@ -122,9 +122,9 @@ theorem mapValue_sigmaCentralizerBaseChangePointsMulEquiv {B : Type v} [CommRing
         (map (φ.restrictScalars R) (.id R S)) := by
     ext <;> simp
   rw [coe_sigmaCentralizerBaseChangePointsMulEquiv, coe_sigmaCentralizerBaseChangePointsMulEquiv,
-    AlgHom.baseChangePointsMulEquiv_symm_mapValue, ← mapValue_sigmaCentralizerPointsMulEquiv,
-    AlgHom.mapValue_mapValue, ← h, ← AlgHom.mapValue_mapValue, ← MulEquiv.symm_apply_eq,
-    AlgHom.baseChangePointsMulEquiv_symm_mapValue, MulEquiv.symm_apply_apply]
+    AlgHom.mapValue_baseChangePointsMulEquiv, AlgHom.baseChangePointsMulEquiv_symm_mapValue,
+    ← mapValue_sigmaCentralizerPointsMulEquiv, AlgHom.mapValue_mapValue, AlgHom.mapValue_mapValue,
+    h]
 
 end Points
 
