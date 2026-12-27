@@ -15,9 +15,9 @@ import TauCeti.CategoryTheory.EffectiveEpi.Colimit
 # Equality at a filtered stage for a quasicompact source
 
 The theorem `TauCeti.Topos.IsQuasicompact.exists_map_eq_of_comp_ι_app_eq` gives the
-injectivity step for sections of filtered colimits of sheaves of sets. For a filtered
-diagram and a stage `i`, it assumes that the target category has equalizers and colimits
-of shape `Under i`, and that the colimit functor for this shape preserves equalizers.
+injectivity step for sections of filtered colimits of sheaves of sets. The index category may be
+filtered or empty. The given stage `i` witnesses nonemptiness. The target category must have
+equalizers and colimits of shape `Under i`. These colimits must preserve equalizers.
 The equalizers of the two maps after each transition from `i` cover the source. A finite
 subcover suffices, so one transition makes the maps agree on the entire source.
 -/
@@ -35,7 +35,7 @@ variable {C : Type u} [Category.{v} C]
 /-- Two maps from a quasicompact object to a stage of a filtered diagram that agree
 in the colimit agree after some transition out of that stage. -/
 theorem IsQuasicompact.exists_map_eq_of_comp_ι_app_eq {X : C} (hX : IsQuasicompact X)
-    [HasEqualizers C] {K : Type v} [Category.{v} K] [IsFiltered K]
+    [HasEqualizers C] {K : Type v} [Category.{v} K] [IsFilteredOrEmpty K]
     {F : K ⥤ C} {c : Cocone F} (hc : IsColimit c) {i : K}
     [HasColimitsOfShape (Under i) C]
     [PreservesLimitsOfShape WalkingParallelPair (colim (J := Under i) (C := C))]

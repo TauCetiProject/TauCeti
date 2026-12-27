@@ -113,6 +113,7 @@ In an ultrametric ring with multiplicative seminorm, if `‖x + y‖ ≤ 1` and 
 * `TauCeti.norm_one_add_pow_eq_one`: if `‖2‖ = 1` and `‖q‖ < 1`, then `‖1 + q ^ m‖ = 1` for
   every `m`; `TauCeti.one_le_norm_one_add_inv_pow_mul_pow`: if `‖q‖ < 1` and `n < k`, then
   `1 ≤ ‖1 + (q ^ k)⁻¹ * q ^ n‖`.
+* `TauCeti.unitsBallSubgroup` and `TauCeti.mem_unitsBallSubgroup`: units near one.
 * `TauCeti.norm_mul_sub_one_le` and `TauCeti.norm_mul_sub_one_lt`: binary multiplication bounds
   near `1` (closed for `0 ≤ B ≤ 1`, strict for `0 < ε ≤ 1`) over any ultrametric seminormed ring
   (without commutativity).
@@ -726,6 +727,24 @@ theorem norm_mul_sub_one_lt {R : Type*} [SeminormedRing R] [IsUltrametricDist R]
     {ε : ℝ} (hε : ε ≤ 1) (ha : ‖a - 1‖ < ε) (hb : ‖b - 1‖ < ε) : ‖a * b - 1‖ < ε :=
   (norm_mul_sub_one_le ((max_le ha.le hb.le).trans hε) (le_max_left _ _)
     (le_max_right _ _)).trans_lt (max_lt ha hb)
+
+/-- Units at distance less than `r` from one form a subgroup for `0 < r ≤ 1`. -/
+def unitsBallSubgroup (K : Type*) [SeminormedRing K] [IsUltrametricDist K]
+    {r : ℝ} (hr₀ : 0 < r) (hr₁ : r ≤ 1) : Subgroup Kˣ where
+  carrier := {u | ‖(u : K) - 1‖ < r}
+  mul_mem' {u v} hu hv := by simpa using norm_mul_sub_one_lt hr₁ hu hv
+  one_mem' := by simpa using hr₀
+  inv_mem' {u} hu := by
+    have he := norm_one_add_mul_of_norm_lt_one (hu.trans_le hr₁) ((↑u⁻¹ : K) - 1)
+    simp only [add_comm 1 ((u : K) - 1), sub_add_cancel, mul_sub, Units.mul_inv, mul_one] at he
+    exact he.symm.trans_lt ((norm_sub_rev _ _).trans_lt hu)
+
+/-- Membership in the unit ball subgroup is the strict distance bound at one. -/
+@[simp]
+theorem mem_unitsBallSubgroup {K : Type*} [SeminormedRing K] [IsUltrametricDist K]
+    {r : ℝ} {hr₀ : 0 < r} {hr₁ : r ≤ 1} {u : Kˣ} :
+    u ∈ unitsBallSubgroup K hr₀ hr₁ ↔ ‖(u : K) - 1‖ < r :=
+  Iff.rfl
 
 /-- In an ultrametric normed ring, the group law `a ⊕ b = a + b + a b` keeps the closed ball of
 radius `ε ≤ 1` about `0`, since `a ⊕ b = (1 + a) (1 + b) - 1`. -/
