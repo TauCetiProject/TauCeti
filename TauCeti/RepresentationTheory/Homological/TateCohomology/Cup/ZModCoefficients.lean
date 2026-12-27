@@ -455,10 +455,9 @@ theorem cupMul_zmodNormKernelClass_zmodPeriodicityClass (hn : n ∣ Nat.card G) 
   have he : (tateCohomologyFunctor (-1)).map f (zmodNormKernelClass dvd_rfl) =
       zmodNormKernelClass hn := by
     rw [zmodNormKernelClass_def, zmodNormKernelClass_def]
-    have h := HNegOneπ_comp_map_apply (e := MulEquiv.refl G) (N := Rep.trivial ℤ G (ZMod n)) f
-      ⟨1, mem_ker_norm_trivial_zmod dvd_rfl 1⟩
-    rw [map_refl] at h
-    exact h.trans (congrArg _ (Subtype.ext ((mapKerNorm_apply_coe _ _).trans hf)))
+    exact (HNegOneπ_comp_tateCohomologyFunctor_map_apply (N := Rep.trivial ℤ G (ZMod n)) f
+      ⟨1, mem_ker_norm_trivial_zmod dvd_rfl 1⟩).trans
+        (congrArg _ (Subtype.ext ((mapKerNorm_apply_coe _ _).trans hf)))
   have hb : (tateCohomologyFunctor 1).map f (zmodCharacterClass hg dvd_rfl) =
       zmodCharacterClass hg hn := by
     rw [zmodCharacterClass_def, zmodCharacterClass_def]

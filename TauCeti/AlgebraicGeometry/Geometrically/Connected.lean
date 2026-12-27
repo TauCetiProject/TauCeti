@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicGeometry.Geometrically.Connected
+public import Mathlib.AlgebraicGeometry.Morphisms.UniversallyClosed
 import Mathlib.AlgebraicGeometry.Morphisms.Integral
 import Mathlib.AlgebraicGeometry.PullbackCarrier
 import Mathlib.AlgebraicGeometry.ResidueField
@@ -28,6 +29,10 @@ section of its structure morphism, is geometrically connected. The rational poin
 separable quadratic extension `L` of `k`, the connected scheme `Spec L` becomes two points over
 `L`. Smooth connected schemes with a rational point are therefore geometrically integral
 (`TauCeti.AlgebraicGeometry.Smooth.geometricallyIntegral_of_section`).
+
+Over a general base, a universally closed morphism `X ⟶ S` with a section, such that a point `s` of
+`S` has a single preimage, has connected base change to every scheme `T` over `S` with a point over
+`s` to which all points of `T` specialize.
 
 Finally, it proves that geometric connectedness descends along surjective morphisms: if `f ≫ g`
 is geometrically connected and `f` is surjective, then `g` is geometrically connected. In
@@ -55,6 +60,8 @@ geometrically connected, so `X_M` is connected, and it surjects onto `X_K`.
   base change along some surjective morphism to `S` is.
 * `TauCeti.connectedSpace_pullback_of_isIso`: the base change of an isomorphism along a morphism
   with connected source is connected.
+* `AlgebraicGeometry.connectedSpace_of_isPullback_of_section`: connectedness of base changes of a
+  universally closed morphism with a section.
 * `AlgebraicGeometry.GeometricallyConnected.of_comp_surjective`: if `f ≫ g` is geometrically
   connected and `f` is surjective, then `g` is geometrically connected. In particular a retract of
   a geometrically connected scheme over `S` is geometrically connected over `S`.
@@ -175,6 +182,35 @@ end RationalPoint
 end TauCeti
 
 namespace AlgebraicGeometry
+
+/-- **Connected base change from a section.** Let `f : X ⟶ S` be universally closed
+with a section `e`, and let `s : S` be a point whose only preimage is `e s`. If `g : T ⟶ S` sends
+`t₀` to `s` and every point of `T` specializes to `t₀`, then the base change of `X` to `T` is
+connected. -/
+theorem connectedSpace_of_isPullback_of_section {X S T P : Scheme.{u}} {f : X ⟶ S}
+    [UniversallyClosed f] {e : S ⟶ X} (he : e ≫ f = 𝟙 S) {s : S}
+    (hs : ∀ x, f x = s → x = e s) {g : T ⟶ S} {t₀ : T} (ht₀ : g t₀ = s) (ht : ∀ t, t ⤳ t₀)
+    {p : P ⟶ X} {q : P ⟶ T} (h : IsPullback p q f g) : ConnectedSpace P := by
+  -- The fibre of `q` over `t₀` is the single point `e' t₀`, for the induced section `e'` of `q`.
+  let e' : T ⟶ P := h.lift (g ≫ e) (𝟙 T) (by simp [he])
+  have he' (y : P) (hy : q y = t₀) : y = e' t₀ := by
+    have hpy : p y = e s := hs _ (by
+      rw [← Scheme.Hom.comp_apply, h.w, Scheme.Hom.comp_apply, hy, ht₀])
+    have h' : IsPullback e' g p e :=
+      .of_right (by simpa [e', he] using IsPullback.of_horiz_isIso (fst := 𝟙 T) (f := g) ⟨by simp⟩)
+        (by simp [e']) h.flip
+    obtain ⟨t, rfl, -⟩ := Scheme.exists_preimage_of_isPullback h' y s hpy
+    rw [← hy, ← Scheme.Hom.comp_apply e' q, h.lift_snd]
+    simp
+  have : UniversallyClosed q := MorphismProperty.of_isPullback h ‹_›
+  -- Every point of `P` specializes to that point, as `q` is closed.
+  have key (y : P) : y ⤳ e' t₀ := by
+    obtain ⟨z, hz, hzt⟩ := q.isClosedMap.specializingMap (ht (q y))
+    exact he' z hzt ▸ hz
+  refine { isPreconnected_univ := isPreconnected_of_forall (e' t₀) fun y _ ↦ ?_
+           toNonempty := ⟨e' t₀⟩ }
+  exact ⟨closure {y}, Set.subset_univ _, specializes_iff_mem_closure.mp (key y),
+    subset_closure (Set.mem_singleton y), isPreconnected_singleton.closure⟩
 
 /-- **Geometric connectedness descends along surjections.** If `f ≫ g` is geometrically connected
 and `f` is surjective, then `g` is geometrically connected: every geometric fibre of `g` is the

@@ -30,6 +30,7 @@ are obtained by corestricting along this isomorphism from the multiplicative wei
 
 ## Main definitions
 
+* `TauCeti.Comodule.addMonoidCoeff R ι i`: the coefficient at `i`, as a linear functional on `R[ι]`.
 * `TauCeti.Comodule.addWeightSpace R ι V i`: the weight submodule of the vectors coacting as
   `v ↦ v ⊗ single i 1`.
 * `DirectSum.IsInternal.addMonoidAlgebraComodule`: the comodule structure of an internal direct
@@ -60,6 +61,15 @@ open scoped TensorProduct
 namespace TauCeti.Comodule
 
 variable (R : Type*) (ι : Type*) (V : Type*) [CommSemiring R] [AddCommMonoid V] [Module R V]
+
+/-- The coefficient functional at an element of an additive monoid algebra. -/
+noncomputable def addMonoidCoeff (i : ι) : AddMonoidAlgebra R ι →ₗ[R] R :=
+  FunLike.evalLinearMap R (ι →₀ R) i ∘ₗ (AddMonoidAlgebra.coeffLinearEquiv R).toLinearMap
+
+@[simp]
+theorem addMonoidCoeff_apply (i : ι) (x : AddMonoidAlgebra R ι) :
+    addMonoidCoeff R ι i x = x.coeff i := by
+  simp [addMonoidCoeff]
 
 section WeightSpace
 
