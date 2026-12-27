@@ -267,7 +267,7 @@ theorem exists_coeff_npowRec_eq_pow [Monoid F] (t : CoordTensor F ι) (n : ℕ)
   induction n with
   | zero =>
     rw [npowRec]
-    exact ⟨fun _ => ⟨0, Nat.one_pos⟩, by rw [coeff_one, pow_zero]⟩
+    exact ⟨fun _ => ⟨0, by simp⟩, by rw [coeff_one, pow_zero]⟩
   | succ n ih =>
     obtain ⟨y, hy⟩ := ih
     rw [npowRec]

@@ -177,7 +177,7 @@ theorem not_exists_coeff_npowRec_eq_add_of_trivial_of_apply_eq_zero
   have hZ0 : Z = 0 := hH.coeff_eq_zero_of_trivial_of_add_le_nsmul hHT (by positivity) hZ
   rw [hZ0, add_zero] at hEZ
   have hT : T.coeff ≠ 0 := fun h => by simp [(hH.eq_bot_iff S T).mpr h] at hHT
-  obtain ⟨x, hx⟩ := Function.ne_iff.mp hT
+  obtain ⟨x, hx : T.coeff x ≠ 0⟩ := Function.ne_iff.mp hT
   obtain ⟨y, hy⟩ := exists_coeff_npowRec_eq_pow T k x
   -- At some infinite place `w`, the entry `E_y = T_x ^ k` has `|E_y|_w ≥ 1 > 2^(-α k)`.
   obtain ⟨σ, hσ⟩ := exists_ringHom_one_le_norm (hTi x) hx
@@ -223,7 +223,7 @@ theorem heightInequality_of_trivial_of_apply_eq_zero
   intro s β δ hδ h
   obtain ⟨k, hks, hk⟩ := (h.and_eventually (eventually_ge_atTop 1)).exists
   have hT : T.coeff ≠ 0 := fun h => by simp [(hH.eq_bot_iff S T).mpr h] at hHT
-  obtain ⟨x₀, hx₀⟩ := Function.ne_iff.mp hT
+  obtain ⟨x₀, hx₀ : T.coeff x₀ ≠ 0⟩ := Function.ne_iff.mp hT
   have : Nonempty (∀ p, Fin (T.dim p)) := ⟨x₀⟩
   have hβ (v) (hv : v ∈ s) : logb 2 (⨆ x, normAbs (.inl v) (T.coeff x)) ≤ β v := by
     obtain ⟨Z, hZ, hZx⟩ := hks v hv

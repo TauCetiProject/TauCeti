@@ -218,7 +218,7 @@ theorem coeff_eq_zero_of_trivial_of_add_le_nsmul (hF : IsFlexiblePrice AbsoluteV
   by_contra hU
   rw [hT, nsmul_zero] at h
   have h0 : (c : WithBot ℝ) ≤ 0 := (le_add_of_nonneg_left (hF.nonneg_of_trivial hU)).trans h
-  exact hc.not_ge (WithBot.coe_le_coe.mp h0)
+  exact hc.not_ge (WithBot.coe_le_zero.mp h0)
 
 omit hF in
 /-- For the trivial absolute value, a flexible price vanishes on nonzero tensors with all legs at
