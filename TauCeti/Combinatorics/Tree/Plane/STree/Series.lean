@@ -10,6 +10,7 @@ public import TauCeti.Combinatorics.Tree.Plane.DegreeSeries
 import TauCeti.RingTheory.PowerSeries.Lagrange.PlaneForest
 import TauCeti.RingTheory.PowerSeries.CoeffProd
 import TauCeti.Combinatorics.Tree.Plane.Enumeration
+import TauCeti.Algebra.Polynomial.Coeff.Finsum
 import TauCeti.Data.List.Finite
 import Mathlib.Data.Fintype.Fin
 import TauCeti.Combinatorics.Enumerative.StarsAndBars
@@ -91,14 +92,16 @@ open scoped Classical in
 private theorem prod_map_coeff_C_X_add_degreeSeries (w : List ℕ) :
     (w.map fun d ↦ coeff d (C Polynomial.X + degreeSeries R[X] (S \ {0}))).prod =
       if ∀ d ∈ w, d = 0 ∨ d ∈ S then Polynomial.X ^ w.count 0 else 0 := by
-  induction w with
-  | nil => simp
-  | cons d w ih =>
-    rw [List.map_cons, List.prod_cons, ih]
-    by_cases hd : d = 0
-    · subst d
-      simp [pow_succ', mul_ite]
-    · by_cases hs : d ∈ S <;> simp [hd, hs, coeff_C]
+  split
+  · rename_i hw
+    rw [List.prod_map_eq_pow_single 0]
+    · simp
+    · intro d hd hmem
+      simp [hd, (hw d hmem).resolve_left hd, coeff_C]
+  · rename_i hw
+    push Not at hw
+    obtain ⟨d, hmem, hd, hs⟩ := hw
+    exact List.prod_eq_zero (List.mem_map.mpr ⟨d, hmem, by simp [hd, hs, coeff_C]⟩)
 
 -- The same coefficient extraction applies to the degrees of trees and to unrestricted words.
 private theorem coeff_finsum_mem_prod_map_C_X_add_degreeSeries {α : Type*}
@@ -107,19 +110,21 @@ private theorem coeff_finsum_mem_prod_map_C_X_add_degreeSeries {α : Type*}
       coeff d (C Polynomial.X + degreeSeries R[X] (S \ {0}))).prod).coeff m =
       (Nat.card {a // a ∈ A ∧ (∀ d ∈ w a, d = 0 ∨ d ∈ S) ∧ (w a).count 0 = m} : R) := by
   classical
-  rw [finsum_mem_eq_finite_toFinset_sum _ hA, Polynomial.finsetSum_coeff]
-  let p := fun a ↦ (∀ d ∈ w a, d = 0 ∨ d ∈ S) ∧ (w a).count 0 = m
-  have hfin : {a | a ∈ A ∧ p a}.Finite := hA.subset fun _ ha ↦ ha.1
-  have hf : hfin.toFinset = hA.toFinset.filter p := by ext; simp
-  rw [← Set.coe_ofPred, Nat.card_coe_set_eq, Set.ncard_eq_toFinset_card _ hfin, hf,
-    ← Finset.sum_boole]
-  refine Finset.sum_congr rfl fun a _ ↦ ?_
-  rw [prod_map_coeff_C_X_add_degreeSeries]
-  split
-  · rename_i ha
-    simp only [Polynomial.coeff_X_pow, @eq_comm ℕ m, and_iff_right ha]
-  · rename_i ha
-    simp [ha]
+  let B := {a | ∀ d ∈ w a, d = 0 ∨ d ∈ S}
+  have hprod : (fun a ↦ ((w a).map fun d ↦
+      coeff d (C Polynomial.X + degreeSeries R[X] (S \ {0}))).prod) =
+      B.indicator (fun a ↦ Polynomial.X ^ (w a).count 0) := by
+    funext a
+    rw [prod_map_coeff_C_X_add_degreeSeries]
+    by_cases ha : ∀ d ∈ w a, d = 0 ∨ d ∈ S
+    · rw [ite_eq_left ha, Set.indicator_of_mem (show a ∈ B from ha)]
+    · rw [ite_eq_right ha, Set.indicator_of_notMem (show a ∉ B from ha)]
+  rw [finsum_mem_def, hprod, Set.indicator_indicator, ← finsum_mem_def,
+    ← Set.coe_ofPred, Nat.card_coe_set_eq]
+  simpa only [Int.toNat_natCast, Int.natCast_inj, Set.mem_inter_iff,
+    B, Set.mem_ofPred_eq, and_assoc] using
+    Polynomial.coeff_finsum_mem_X_pow_toNat (R := R) (hA.inter_of_left B)
+      (fun a ↦ ((w a).count 0 : ℤ)) (fun _ _ ↦ by simp) m
 
 end Series
 
