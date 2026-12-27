@@ -47,14 +47,6 @@ variable {Ω Ω' ι κ 𝕜 E : Type*} [MeasurableSpace Ω] [MeasurableSpace Ω'
   {μ : Measure Ω} {ν : Measure Ω'} {p q : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ q)]
   {a : ι → Lp 𝕜 p μ} {b : κ → Lp 𝕜 q ν}
 
-/-- An expansion in elementary tensors converges in the ambient space exactly when it
-converges in the closed span. -/
-private theorem hasSum_iff_chaosTerm (x : ι → E) (F : firstChaos a E) :
-    HasSum (fun i ↦ (toSpanSingleton 𝕜 (x i)).compLp (a i)) (F : Lp E p μ) ↔
-      HasSum (fun i ↦ chaosTerm a i (x i)) F := by
-  simp only [← coe_chaosTerm]
-  exact Topology.IsInducing.subtypeVal.hasSum_iff (g := (firstChaos a E).subtype) _ F
-
 /-- **Comparable finite sums give isomorphic closed spans.** Consider the closed spans
 of the elementary tensors `a i ⊗ x` in `Lᵖ(μ; E)` and `b k ⊗ x` in `L^q(ν; E)`, and let `e` match
 the two index sets. If the norms of finite sums with the same vector coefficients are bounded by
@@ -98,7 +90,7 @@ theorem exists_continuousLinearEquiv_of_norm_sum_compLp_toSpanSingleton_le [Comp
   · have hT (i : ι) : T (chaosTerm a i (x i)) = chaosTerm b (e i) (x i) := by
       rw [← firstChaos.synthesis_single, LinearEquiv.extend_eq, Finsupp.domLCongr_single,
         firstChaos.synthesis_single]
-    rw [hasSum_iff_chaosTerm, hasSum_iff_chaosTerm, ← T.hasSum', ← e.hasSum_iff]
+    rw [firstChaos.hasSum_coe_iff a, firstChaos.hasSum_coe_iff b, ← T.hasSum', ← e.hasSum_iff]
     simp only [hT, Function.comp_def, Equiv.symm_apply_apply]
 
 end TauCeti
