@@ -6,10 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Hamiltonian.EulerLagrange
-public import Mathlib.Analysis.RCLike.Extend
-public import Mathlib.Analysis.Complex.Basic
 import Mathlib.Analysis.InnerProductSpace.Calculus
-import Mathlib.Tactic.Ring
 
 /-!
 # The scalar Legendre map in an electromagnetic potential
@@ -42,26 +39,29 @@ open Complex (I)
 namespace TauCeti.ScalarElectrodynamics
 
 /-- The complex momentum representing a real canonical covector. -/
-def momentum (p : StrongDual ℝ ℂ) : ℂ :=
-  (p.extendRCLike 1 : ℂ) / 2
+def momentum : StrongDual ℝ ℂ ≃ₗ[ℝ] ℂ :=
+  (StrongDual.extendRCLikeₗ (𝕜 := ℂ)).trans <|
+    (ContinuousLinearMap.toSpanSingletonLE ℂ ℝ ℂ).symm.trans
+      ((Units.mk0 (2 : ℂ) two_ne_zero).mulRightLinearEquiv ℝ).symm
+
+private theorem momentum_eq_extend (p : StrongDual ℝ ℂ) :
+    momentum p = (p.extendRCLike 1 : ℂ) / 2 := by
+  simp [momentum, StrongDual.extendRCLikeₗ_apply, div_eq_mul_inv]
 
 theorem momentum_eq (p : StrongDual ℝ ℂ) :
     momentum p = ((p 1 : ℂ) - I * (p I : ℂ)) / 2 := by
-  simp [momentum, StrongDual.extendRCLike_apply]
+  simp [momentum_eq_extend, StrongDual.extendRCLike_apply]
 
-@[simp]
-theorem momentum_zero : momentum 0 = 0 := by
-  simp [momentum_eq]
+@[simp] theorem momentum_zero : momentum 0 = 0 :=
+  map_zero momentum
 
-theorem momentum_add (p q : StrongDual ℝ ℂ) :
-    momentum (p + q) = momentum p + momentum q := by
-  simp [momentum_eq]
-  ring
+@[simp] theorem momentum_add (p q : StrongDual ℝ ℂ) :
+    momentum (p + q) = momentum p + momentum q :=
+  map_add momentum p q
 
-theorem momentum_smul (r : ℝ) (p : StrongDual ℝ ℂ) :
-    momentum (r • p) = r • momentum p := by
-  simp [momentum_eq, Complex.real_smul]
-  ring
+@[simp↓] theorem momentum_smul (r : ℝ) (p : StrongDual ℝ ℂ) :
+    momentum (r • p) = r • momentum p :=
+  map_smul momentum r p
 
 /-- The real canonical pairing in complex coordinates. -/
 theorem apply_eq_two_mul_re (p : StrongDual ℝ ℂ) (h : ℂ) :
@@ -69,6 +69,7 @@ theorem apply_eq_two_mul_re (p : StrongDual ℝ ℂ) (h : ℂ) :
   let L : StrongDual ℂ ℂ := p.extendRCLike
   have hr : (L h).re = p h := StrongDual.re_extendRCLike_apply (𝕜 := ℂ) p h
   have hl : L h = 2 * (momentum p * h) := by
+    rw [momentum_eq_extend]
     calc
       L h = L (h • (1 : ℂ)) := by rw [smul_eq_mul, mul_one]
       _ = h * L 1 := map_smul L h 1
@@ -82,10 +83,8 @@ theorem momentum_pairing (p : StrongDual ℝ ℂ) (h : ℂ) :
     momentum p * h + conj (momentum p) * conj h = (p h : ℂ) := by
   rw [← map_mul, Complex.add_conj, apply_eq_two_mul_re]
 
-theorem momentum_injective : Function.Injective momentum := by
-  intro p q hp
-  ext h
-  rw [apply_eq_two_mul_re, apply_eq_two_mul_re q, hp]
+theorem momentum_injective : Function.Injective momentum :=
+  momentum.injective
 
 /-- The doubled Riesz covector has the conjugate complex coordinate. -/
 @[simp]
@@ -95,9 +94,8 @@ theorem momentum_two_smul_innerSL (z : ℂ) :
   apply Complex.ext <;> simp [two_smul, Complex.mul_re, Complex.mul_im]
 
 /-- Every prescribed complex momentum is realized by a real covector. -/
-theorem momentum_surjective : Function.Surjective momentum := by
-  intro π
-  exact ⟨2 • innerSL ℝ (conj π), by simp⟩
+theorem momentum_surjective : Function.Surjective momentum :=
+  momentum.surjective
 
 /-- The canonical charge density with the coupling constant removed. -/
 def charge (φ π : ℂ) : ℝ := 2 * (φ * π).im
@@ -107,8 +105,9 @@ theorem charge_def (φ π : ℂ) : charge φ π = 2 * (φ * π).im :=
 
 theorem charge_eq (φ π : ℂ) :
     (charge φ π : ℂ) = I * (conj φ * conj π - φ * π) := by
-  rw [charge_def, ← map_mul, ← neg_sub, Complex.sub_conj, mul_neg, mul_left_comm I,
-    Complex.I_mul_I, mul_neg_one, neg_neg]
+  rw [charge_def, ← map_mul]
+  apply Complex.ext <;> simp
+  ring
 
 /-- A covariant derivative in one coordinate direction. The supplied derivative is
 the ordinary derivative, and the potential component is covariant. -/
@@ -154,7 +153,7 @@ theorem hasFDerivAt_lagrangian (φ v : ℂ) :
     (hd.sub_const (∑ i, ‖covariantDeriv e (A i) φ (u i)‖ ^ 2)).sub_const (m ^ 2 * ‖φ‖ ^ 2)
 
 /-- The complex momentum is the conjugate of the covariant time derivative. -/
-theorem momentum_linearLegendreMap (φ v : ℂ) :
+@[simp↓] theorem momentum_linearLegendreMap (φ v : ℂ) :
     momentum (linearLegendreMap (lagrangian e m a A u) (φ, v)).2 =
       conj (covariantDeriv e a φ v) := by
   rw [linearLegendreMap_snd, (hasFDerivAt_lagrangian e m a A u φ v).fderiv,
@@ -190,10 +189,9 @@ theorem legendreHamiltonian_eq (φ : ℂ) (p : StrongDual ℝ ℂ) :
       ‖momentum p‖ ^ 2 + e * a * charge φ (momentum p) +
         (∑ i, ‖covariantDeriv e (A i) φ (u i)‖ ^ 2) + m ^ 2 * ‖φ‖ ^ 2 := by
   rw [legendreHamiltonian_apply, lagrangian_apply, covariantDeriv_velocity, Complex.norm_conj]
-  change p (velocity e a (φ, p)) - _ = _
+  dsimp only
   rw [apply_eq_two_mul_re, velocity_apply, mul_sub, Complex.mul_conj', Complex.sub_re,
     ← Complex.ofReal_pow, Complex.ofReal_re]
-  dsimp only
   simp only [charge, Complex.mul_re, Complex.mul_im, Complex.ofReal_re, Complex.ofReal_im,
     Complex.I_re, Complex.I_im]
   ring

@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Hamiltonian.ScalarElectrodynamics.Legendre
-import Mathlib.Tactic.Ring
 
 /-!
 # The interaction correction in scalar electrodynamics

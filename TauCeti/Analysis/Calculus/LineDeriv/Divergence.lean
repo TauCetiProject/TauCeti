@@ -158,7 +158,7 @@ theorem integral_trace_fderiv_eq_zero_of_hasCompactSupport {F : E → E}
 
 /-- A compactly supported `C¹` vector field has integrable divergence of integral zero
 with respect to any additive Haar measure. -/
-theorem integrable_trace_fderiv_and_integral_eq_zero_of_hasCompactSupport
+theorem _root_.ContDiff.integrable_trace_fderiv_and_integral_eq_zero_of_hasCompactSupport
     {W : E → E} (hW : ContDiff ℝ 1 W) (hc : HasCompactSupport W) :
     Integrable (fun x ↦ LinearMap.trace ℝ E (fderiv ℝ W x : E →ₗ[ℝ] E)) μ ∧
       ∫ x, LinearMap.trace ℝ E (fderiv ℝ W x : E →ₗ[ℝ] E) ∂μ = 0 := by

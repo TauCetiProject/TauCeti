@@ -9,7 +9,6 @@ public import Mathlib.Analysis.InnerProductSpace.Calculus
 public import Mathlib.LinearAlgebra.Trace
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 public import TauCeti.MeasureTheory.Constructions.HaarToSphere
-import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 import TauCeti.Analysis.Calculus.FDeriv.Integrable.Basic
 import TauCeti.Analysis.Normed.Group.CompactSupport
 import TauCeti.Analysis.InnerProductSpace.NormPow
@@ -17,6 +16,7 @@ import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.Trace
 import TauCeti.Analysis.Sobolev.WeakDeriv.Interval
 import TauCeti.MeasureTheory.Group.Integral
 import TauCeti.Analysis.Normed.MulAction
+import TauCeti.Topology.Algebra.Module.Trace
 
 /-!
 # The divergence theorem on a ball and on a spherical shell
@@ -307,5 +307,60 @@ theorem tendsto_flux_sphere_of_integrable_trace_fderiv (c : E) {V : E → E}
   have ht := (aecover_ball (μ := μ) (x := c) tendsto_id).integral_tendsto_of_countably_generated hi
   exact ht.congr' ((eventually_ge_atTop 0).mono fun _ hr ↦
     setIntegral_ball_trace_fderiv c hr fun _ _ ↦ hV.contDiffAt)
+
+variable {P : E → E} {R k : ℝ}
+
+omit [MeasurableSpace E] [BorelSpace E] in
+/-- A Coulomb tail has zero divergence outside the closed ball of radius `max R 0`.
+No regularity of the field inside that ball is needed for compact support. -/
+theorem hasCompactSupport_trace_fderiv_of_coulomb
+    (ht : ∀ x, R < ‖x‖ → P x = k • (‖x‖ ^ (-(finrank ℝ E : ℝ)) • x)) :
+    HasCompactSupport fun x ↦ LinearMap.trace ℝ E (fderiv ℝ P x : E →ₗ[ℝ] E) := by
+  refine .of_support_subset_isCompact (isCompact_closedBall 0 (max R 0)) ?_
+  intro x hx
+  rw [mem_closedBall, dist_zero_right]
+  by_contra! h
+  obtain ⟨hr, hpos⟩ := max_lt_iff.mp h
+  have he : P =ᶠ[𝓝 x] k • (fun y : E ↦ ‖y‖ ^ (-(finrank ℝ E : ℝ)) • y) :=
+    (continuous_norm.continuousAt.eventually (lt_mem_nhds hr)).mono ht
+  have hd := (hasFDerivAt_norm_rpow_smul_self_of_ne (-(finrank ℝ E : ℝ))
+    (norm_pos_iff.mp hpos)).const_smul k
+  apply Function.mem_support.mp hx
+  rw [he.fderiv_eq, hd.fderiv,
+    ContinuousLinearMap.toLinearMap_smul, map_smul, trace_rpow_smul_id_add_smulRight]
+  simp
+
+/-- The integral of the divergence of a `C¹` vector field with a Coulomb tail is the
+tail coefficient times the surface area of the unit sphere for the chosen Haar measure. -/
+theorem integral_trace_fderiv_of_coulomb (hP : ContDiff ℝ 1 P)
+    (ht : ∀ x, R < ‖x‖ → P x = k • (‖x‖ ^ (-(finrank ℝ E : ℝ)) • x)) :
+    Integrable (fun x ↦ LinearMap.trace ℝ E (fderiv ℝ P x : E →ₗ[ℝ] E)) μ ∧
+      (∫ x, LinearMap.trace ℝ E (fderiv ℝ P x : E →ₗ[ℝ] E) ∂μ) =
+        k * (finrank ℝ E : ℝ) * μ.real (ball (0 : E) 1) := by
+  have hi : Integrable (fun x ↦ LinearMap.trace ℝ E (fderiv ℝ P x : E →ₗ[ℝ] E)) μ :=
+    (continuous_trace.comp (hP.continuous_fderiv one_ne_zero)).integrable_of_hasCompactSupport
+      (hasCompactSupport_trace_fderiv_of_coulomb ht)
+  refine ⟨hi, tendsto_nhds_unique (tendsto_flux_sphere_of_integrable_trace_fderiv 0 hP hi) ?_⟩
+  refine tendsto_const_nhds.congr' ?_
+  filter_upwards [eventually_gt_atTop (max R 0)] with r hr
+  obtain ⟨hrR, hr₀⟩ := max_lt_iff.mp hr
+  have h (θ : sphere (0 : E) 1) : ⟪P (0 + r • (θ : E)), θ⟫ =
+      k * (r ^ finrank ℝ E)⁻¹ * r := by
+    have hn : ‖(θ : E)‖ = 1 := norm_eq_of_mem_sphere θ
+    have hnr := norm_smul_of_mem_sphere hr₀.le θ
+    rw [zero_add, ht _ (hnr.symm ▸ hrR), hnr, Real.rpow_neg hr₀.le]
+    simp [real_inner_smul_left, hn, mul_assoc]
+  simp_rw [h]
+  rw [integral_const, Measure.toSphere_real_apply_univ, smul_eq_mul]
+  by_cases hn : finrank ℝ E = 0
+  · simp [hn]
+  have hp := pow_sub_one_mul hn r
+  have hr' : r ^ finrank ℝ E ≠ 0 := pow_ne_zero _ hr₀.ne'
+  calc
+    _ = k * finrank ℝ E * μ.real (ball (0 : E) 1) *
+        (r ^ finrank ℝ E * (r ^ finrank ℝ E)⁻¹) := by rw [mul_inv_cancel₀ hr', mul_one]
+    _ = _ := by
+      rw [← hp]
+      ring
 
 end TauCeti

@@ -6,10 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Hamiltonian.ScalarElectrodynamics.Legendre
-public import Mathlib.Analysis.InnerProductSpace.PiL2
-import Mathlib.Analysis.InnerProductSpace.Dual
 import Mathlib.Analysis.InnerProductSpace.Calculus
-import Mathlib.Tactic.Ring
 
 /-!
 # The singular scalar–Maxwell Legendre map
@@ -127,9 +124,25 @@ theorem linearLegendreMap_coupledLagrangian_snd_apply (q v h : Q) :
   ring
 
 /-- The primary constraint holds before imposing any equations of motion. -/
-theorem linearLegendreMap_coupledLagrangian_snd_apply_temporal_eq_zero (q v : Q) :
+@[simp↓] theorem linearLegendreMap_coupledLagrangian_snd_apply_temporal_eq_zero (q v : Q) :
     (linearLegendreMap (coupledLagrangian e m u da dA) (q, v)).2 (0, 1, 0) = 0 := by
   rw [linearLegendreMap_coupledLagrangian_snd_apply]
+  simp
+
+/-- The scalar component of the coupled momentum is the scalar Legendre covector. -/
+@[simp↓] theorem scalarPart_linearLegendreMap_coupledLagrangian_snd (q v : Q) :
+    scalarPart (linearLegendreMap (coupledLagrangian e m u da dA) (q, v)).2 =
+      (linearLegendreMap (lagrangian e m q.2.1 q.2.2 u) (q.1, v.1)).2 := by
+  ext h
+  rw [scalarPart_apply, linearLegendreMap_coupledLagrangian_snd_apply]
+  simp
+
+/-- The electric component is the spatial velocity minus the temporal gradient. -/
+@[simp↓] theorem electricPart_linearLegendreMap_coupledLagrangian_snd (q v : Q) :
+    electricPart (linearLegendreMap (coupledLagrangian e m u da dA) (q, v)).2 = v.2.2 - da := by
+  apply ext_inner_right ℝ
+  intro h
+  rw [inner_electricPart, linearLegendreMap_coupledLagrangian_snd_apply]
   simp
 
 /-- A full description of each fibre. There is no condition on `v.2.1`. -/
@@ -141,14 +154,9 @@ theorem linearLegendreMap_coupledLagrangian_snd_eq_iff (q v : Q) (p : StrongDual
   · intro hp
     have hs : (linearLegendreMap (lagrangian e m q.2.1 q.2.2 u) (q.1, v.1)).2 =
         scalarPart p := by
-      ext h
-      rw [scalarPart_apply, ← hp, linearLegendreMap_coupledLagrangian_snd_apply]
-      simp
+      rw [← hp, scalarPart_linearLegendreMap_coupledLagrangian_snd]
     have he : v.2.2 - da = electricPart p := by
-      apply ext_inner_right ℝ
-      intro h
-      rw [inner_electricPart, ← hp, linearLegendreMap_coupledLagrangian_snd_apply]
-      simp
+      rw [← hp, electricPart_linearLegendreMap_coupledLagrangian_snd]
     refine ⟨hp ▸ linearLegendreMap_coupledLagrangian_snd_apply_temporal_eq_zero e m u da dA q v,
       ?_, sub_eq_iff_eq_add.mp he⟩
     have hq : linearLegendreMap (lagrangian e m q.2.1 q.2.2 u) (q.1, v.1) =
@@ -181,8 +189,8 @@ derivative of the temporal potential have the same image. -/
 theorem not_injective_linearLegendreMap_coupledLagrangian :
     ¬Function.Injective (linearLegendreMap (coupledLagrangian e m u da dA)) := by
   intro hinj
-  obtain ⟨v, hv, h⟩ := (exists_velocity_iff e m u da dA 0 0 0).mpr rfl
-  obtain ⟨w, hw, h'⟩ := (exists_velocity_iff e m u da dA 0 0 1).mpr rfl
+  obtain ⟨v, hv, h⟩ := (exists_velocity_iff e m u da dA 0 0 0).mpr (zero_apply _)
+  obtain ⟨w, hw, h'⟩ := (exists_velocity_iff e m u da dA 0 0 1).mpr (zero_apply _)
   have : v = w := congrArg Prod.snd (hinj (h.trans h'.symm))
   exact zero_ne_one (hv.symm.trans ((congrArg (fun x : Q ↦ x.2.1) this).trans hw))
 

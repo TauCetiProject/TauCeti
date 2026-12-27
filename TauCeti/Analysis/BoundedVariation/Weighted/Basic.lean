@@ -356,8 +356,8 @@ theorem integral_trace_fderiv_sub_fderiv_mul_exp_neg_eq_zero (hW : ContDiff ℝ 
       Real.exp (-W x) = 0 := by
   have hY : ContDiff ℝ 1 fun y => Real.exp (-W y) • X y := hW.neg.exp.smul hX
   have hYc : HasCompactSupport fun y => Real.exp (-W y) • X y := hXc.smul_left
-  refine Eq.trans ?_ (integrable_trace_fderiv_and_integral_eq_zero_of_hasCompactSupport
-    (μ := volume) hY hYc).2
+  refine Eq.trans ?_ (hY.integrable_trace_fderiv_and_integral_eq_zero_of_hasCompactSupport
+    (μ := volume) hYc).2
   congr 1 with x
   rw [trace_fderiv_exp_neg_smul (hW.differentiable one_ne_zero x)
     (hX.differentiable one_ne_zero x)]

@@ -6,25 +6,24 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Hamiltonian.ScalarElectrodynamics.Maxwell
-public import Mathlib.Analysis.Calculus.Gradient.Basic
 public import TauCeti.MeasureTheory.Integral.DivergenceTheorem.Ball
 import TauCeti.Geometry.Symplectic.Hamiltonian.ScalarElectrodynamics.Interaction
 import TauCeti.Analysis.Calculus.FDeriv.Smul
 import TauCeti.Analysis.Calculus.LineDeriv.Divergence
 import TauCeti.Analysis.Distribution.TestFunction.Integral
-import Mathlib.Tactic.Ring
 
 /-!
 # Gauss law from the scalar–Maxwell Hamiltonian
 
 On Euclidean space the temporal potential enters the density through the
 canonical charge and the pairing of the electric momentum with its gradient.
-Changing the potential by `h` adds `h (e j⁰ − div P) + div (h P)`. Compact
-support of the **product** removes the divergence from the integral. In
-particular all smooth compactly supported variations detect precisely
-Gauss law. The scalar field and spatial potential are held fixed, so no
-regularity of those fields beyond the stated hypotheses on the densities
-is used in the variation.
+Changing the potential by `h` adds `h (e j⁰ − div P) + div (h P)`. In the integral
+the background potential need only be differentiable almost everywhere.
+For `C¹` variations and electric momentum, compact support of the **product**
+removes the divergence term. With integrable background density and continuous
+Gauss residual, smooth compactly supported variations detect Gauss law.
+The scalar field and spatial potential are held fixed. The variation needs no
+regularity of those fields beyond the stated hypotheses on the densities.
 
 On constrained data the total charge in a ball is the flux of the electric
 momentum. For integrable charge this gives the flux at infinity, which can
@@ -45,19 +44,26 @@ variable {ι : Type*}
 
 local notation "V" => EuclideanSpace ℝ ι
 
-/-- Residual of Gauss law for the canonical charge and electric momentum. -/
-def gauss (e : ℝ) (φ : V → ℂ) (p : V → StrongDual ℝ ℂ) (P : V → V) (x : V) : ℝ :=
-  e * charge (φ x) (momentum (p x)) - LinearMap.trace ℝ V (fderiv ℝ P x : V →ₗ[ℝ] V)
+/-- Residual of Gauss law. The divergence is the sum of the spatial diagonal derivatives. -/
+def gauss [Finite ι] (e : ℝ) (φ : V → ℂ) (p : V → StrongDual ℝ ℂ) (P : V → V) (x : V) : ℝ :=
+  letI := Fintype.ofFinite ι
+  e * charge (φ x) (momentum (p x)) -
+    ∑ i, fderiv ℝ P x (EuclideanSpace.basisFun ι ℝ i) i
 
-theorem gauss_apply (e : ℝ) (φ : V → ℂ) (p : V → StrongDual ℝ ℂ) (P : V → V) (x : V) :
+theorem gauss_apply [Finite ι] (e : ℝ) (φ : V → ℂ) (p : V → StrongDual ℝ ℂ) (P : V → V) (x : V) :
     gauss e φ p P x = e * charge (φ x) (momentum (p x)) -
-      LinearMap.trace ℝ V (fderiv ℝ P x : V →ₗ[ℝ] V) :=
-  (rfl)
+      LinearMap.trace ℝ V (fderiv ℝ P x : V →ₗ[ℝ] V) := by
+  classical
+  let _ : Fintype ι := Fintype.ofFinite ι
+  rw [gauss, LinearMap.trace_eq_matrix_trace ℝ (EuclideanSpace.basisFun ι ℝ).toBasis]
+  simp only [Matrix.trace, Matrix.diag_apply, LinearMap.toMatrix_apply,
+    OrthonormalBasis.coe_toBasis, OrthonormalBasis.coe_toBasis_repr_apply,
+    EuclideanSpace.basisFun_repr, ContinuousLinearMap.coe_coe]
 
-theorem gauss_eq_zero_iff (e : ℝ) (φ : V → ℂ) (p : V → StrongDual ℝ ℂ) (P : V → V) :
+theorem gauss_eq_zero_iff [Finite ι] (e : ℝ) (φ : V → ℂ) (p : V → StrongDual ℝ ℂ) (P : V → V) :
     gauss e φ p P = 0 ↔ ∀ x, e * charge (φ x) (momentum (p x)) =
       LinearMap.trace ℝ V (fderiv ℝ P x : V →ₗ[ℝ] V) := by
-  simp only [funext_iff, gauss, Pi.zero_apply, sub_eq_zero]
+  simp only [funext_iff, gauss_apply, Pi.zero_apply, sub_eq_zero]
 
 variable [Fintype ι]
 variable (e m : ℝ) (φ : EuclideanSpace ℝ ι → ℂ) (A : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι)
@@ -88,7 +94,7 @@ theorem sliceDensity_add {x : V} (ha : DifferentiableAt ℝ a x)
         LinearMap.trace ℝ V (fderiv ℝ (fun y ↦ h y • P y) x : V →ₗ[ℝ] V) := by
   rw [sliceDensity_apply, sliceDensity_apply, hamiltonianDensity_apply,
     hamiltonianDensity_apply, Pi.add_apply, inner_gradient_right, inner_gradient_right,
-    fderiv_add ha hh, add_apply, trace_fderiv_smul hh hP, gauss]
+    fderiv_add ha hh, add_apply, trace_fderiv_smul hh hP, gauss_apply]
   simp only [conj_trivial]
   have ht := legendreHamiltonian_sub_temporal e m (a x) (A x)
     (fun i ↦ fderiv ℝ φ x (EuclideanSpace.basisFun ι ℝ i)) (φ x) (p x) (h x)
@@ -97,30 +103,34 @@ theorem sliceDensity_add {x : V} (ha : DifferentiableAt ℝ a x)
 
 variable {μ : Measure (EuclideanSpace ℝ ι)} [μ.IsAddHaarMeasure]
 
-/-- The integral of the Hamiltonian changes by the Gauss pairing whenever the
-initial density and pairing are integrable and the flux term has compact support.
-In particular the perturbed density is then integrable. -/
-theorem integral_sliceDensity_add (ha : Differentiable ℝ a) (hh : ContDiff ℝ 1 h)
+/-- For an almost everywhere differentiable potential `a` and `C¹` fields `h` and `P`,
+the Hamiltonian changes by the Gauss pairing if the initial density and pairing are
+integrable and the flux has compact support. The perturbed density is then integrable. -/
+theorem integral_sliceDensity_add (ha : ∀ᵐ x ∂μ, DifferentiableAt ℝ a x) (hh : ContDiff ℝ 1 h)
     (hP : ContDiff ℝ 1 P) (hc : HasCompactSupport (fun y ↦ h y • P y))
     (hi : Integrable (sliceDensity e m φ A p P a) μ)
     (hg : Integrable (fun x ↦ h x * gauss e φ p P x) μ) :
     Integrable (sliceDensity e m φ A p P (a + h)) μ ∧
       (∫ x, sliceDensity e m φ A p P (a + h) x ∂μ) =
         (∫ x, sliceDensity e m φ A p P a x ∂μ) + ∫ x, h x * gauss e φ p P x ∂μ := by
-  obtain ⟨hd, hz⟩ := integrable_trace_fderiv_and_integral_eq_zero_of_hasCompactSupport
-    (μ := μ) (W := fun x ↦ h x • P x) (hh.smul hP) hc
-  have heq (x : V) := sliceDensity_add e m φ A p P (ha x)
-    (hh.differentiable one_ne_zero x) (hP.differentiable one_ne_zero x)
+  obtain ⟨hd, hz⟩ := ContDiff.integrable_trace_fderiv_and_integral_eq_zero_of_hasCompactSupport
+    (μ := μ) (W := fun y ↦ h y • P y) (hh.smul hP) hc
+  have heq : sliceDensity e m φ A p P (a + h) =ᵐ[μ]
+      fun x ↦ sliceDensity e m φ A p P a x + h x * gauss e φ p P x +
+        LinearMap.trace ℝ V (fderiv ℝ (fun y ↦ h y • P y) x : V →ₗ[ℝ] V) := by
+    filter_upwards [ha] with x hx
+    exact sliceDensity_add e m φ A p P hx
+      (hh.differentiable one_ne_zero x) (hP.differentiable one_ne_zero x)
   have hf : Integrable (fun x ↦ sliceDensity e m φ A p P a x + h x * gauss e φ p P x) μ :=
     hi.add hg
-  refine ⟨(hf.add hd).congr (.of_forall fun x ↦ (heq x).symm), ?_⟩
-  simp_rw [heq]
+  refine ⟨(hf.add hd).congr heq.symm, ?_⟩
+  rw [integral_congr_ae heq]
   rw [integral_add hf hd, hz, add_zero, integral_add hi hg]
 
 /-- First variation in the temporal potential, at fixed canonical momenta.
 The result holds at every parameter because the dependence is affine. -/
-theorem hasDerivAt_integral_sliceDensity (ha : Differentiable ℝ a) (hh : ContDiff ℝ 1 h)
-    (hP : ContDiff ℝ 1 P) (hc : HasCompactSupport (fun y ↦ h y • P y))
+theorem hasDerivAt_integral_sliceDensity (ha : ∀ᵐ x ∂μ, DifferentiableAt ℝ a x)
+    (hh : ContDiff ℝ 1 h) (hP : ContDiff ℝ 1 P) (hc : HasCompactSupport (fun y ↦ h y • P y))
     (hi : Integrable (sliceDensity e m φ A p P a) μ)
     (hg : Integrable (fun x ↦ h x * gauss e φ p P x) μ) (s : ℝ) :
     HasDerivAt (fun t : ℝ ↦ ∫ x, sliceDensity e m φ A p P (a + t • h) x ∂μ)
@@ -140,9 +150,10 @@ theorem hasDerivAt_integral_sliceDensity (ha : Differentiable ℝ a) (hh : ContD
   simpa only [one_mul] using ((hasDerivAt_id' s).mul_const
     (∫ x, h x * gauss e φ p P x ∂μ)).const_add (∫ x, sliceDensity e m φ A p P a x ∂μ)
 
-/-- **Gauss constraint.** Stationarity in all compactly supported smooth
-temporal variations is equivalent to Gauss law on the slice. -/
-theorem stationary_iff_gauss_eq_zero (ha : Differentiable ℝ a) (hP : ContDiff ℝ 1 P)
+/-- **Gauss constraint.** With integrable background density and continuous Gauss residual,
+stationarity in all compactly supported smooth temporal variations is equivalent to Gauss law
+for almost everywhere differentiable `a` and `C¹` electric momentum. -/
+theorem stationary_iff_gauss_eq_zero (ha : ∀ᵐ x ∂μ, DifferentiableAt ℝ a x) (hP : ContDiff ℝ 1 P)
     (hi : Integrable (sliceDensity e m φ A p P a) μ) (hg : Continuous (gauss e φ p P)) :
     (∀ h : V → ℝ, ContDiff ℝ ∞ h → HasCompactSupport h →
       HasDerivAt (fun t : ℝ ↦ ∫ x, sliceDensity e m φ A p P (a + t • h) x ∂μ) 0 0) ↔
@@ -160,7 +171,7 @@ theorem stationary_iff_gauss_eq_zero (ha : Differentiable ℝ a) (hP : ContDiff 
 
 /-- Under Gauss law on a ball, its total charge equals the flux of the electric
 momentum through its bounding sphere, written as an integral on the unit sphere. -/
-theorem integral_charge_ball (c : V) {r : ℝ} (hr : 0 ≤ r)
+theorem integral_mul_charge_ball (c : V) {r : ℝ} (hr : 0 ≤ r)
     (hP : ∀ x ∈ closedBall c r, ContDiffAt ℝ 1 P x) (hg : ∀ x ∈ ball c r, gauss e φ p P x = 0) :
     ∫ x in ball c r, e * charge (φ x) (momentum (p x)) ∂μ =
       r ^ (finrank ℝ V - 1) * ∫ θ : sphere (0 : V) 1, ⟪P (c + r • (θ : V)), θ⟫ ∂μ.toSphere := by
@@ -179,11 +190,11 @@ theorem tendsto_flux (hP : ContDiff ℝ 1 P) (hg : gauss e φ p P = 0)
   exact tendsto_flux_sphere_of_integrable_trace_fderiv c hP hi
 
 /-- Compact electric data satisfying Gauss law must have zero total charge. -/
-theorem integral_charge_eq_zero (hP : ContDiff ℝ 1 P) (hc : HasCompactSupport P)
+theorem integral_mul_charge_eq_zero (hP : ContDiff ℝ 1 P) (hc : HasCompactSupport P)
     (hg : gauss e φ p P = 0) :
     Integrable (fun x ↦ e * charge (φ x) (momentum (p x))) μ ∧
       ∫ x, e * charge (φ x) (momentum (p x)) ∂μ = 0 := by
   simp_rw [(gauss_eq_zero_iff e φ p P).mp hg]
-  exact integrable_trace_fderiv_and_integral_eq_zero_of_hasCompactSupport hP hc
+  exact hP.integrable_trace_fderiv_and_integral_eq_zero_of_hasCompactSupport hc
 
 end TauCeti.ScalarElectrodynamics
