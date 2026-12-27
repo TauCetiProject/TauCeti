@@ -9,6 +9,8 @@ public import Mathlib.RingTheory.Valuation.Discrete.IsDiscreteValuationRing
 public import Mathlib.RingTheory.DedekindDomain.Ideal.Lemmas
 import Mathlib.RingTheory.DedekindDomain.Factorization
 import TauCeti.RingTheory.UniqueFactorizationDomain.FactorSet
+import TauCeti.RingTheory.UniqueFactorizationDomain.NormalizedFactors
+import TauCeti.RingTheory.Ideal.Maps
 import TauCeti.RingTheory.Ideal.Quotient.Coprime
 
 /-!
@@ -192,6 +194,19 @@ theorem count_factors_map_of_ringEquiv (e : R ≃+* R') {p I : Ideal R} :
         (mt (irreducible_iff_prime.mp) hp')),
       Associates.count_reducible (mt Associates.irreducible_mk.mp (mt irreducible_iff_prime.mp hp))]
     rfl
+
+open _root_.IsDedekindDomain UniqueFactorizationMonoid in
+/-- The number of times `Ideal.map e p` occurs among the normalized factors of `Ideal.map e I`,
+for a ring isomorphism `e`, is the number of times `p` occurs among those of `I`. Both sides are
+`0` when `p` is not prime or `I = ⊥`. -/
+@[simp]
+theorem count_normalizedFactors_map_of_ringEquiv [DecidableEq (Ideal R)] [DecidableEq (Ideal R')]
+    (e : R ≃+* R') (p I : Ideal R) :
+    (normalizedFactors (I.map (e : R →+* R'))).count (p.map (e : R →+* R')) =
+      (normalizedFactors I).count p := by
+  rw [← e.idealMapMulEquiv_apply I, ← e.idealMapMulEquiv_apply p,
+    normalizedFactors_map_mulEquiv fun J ↦ by rw [normalize_eq, normalize_eq],
+    Multiset.count_map_eq_count' e.idealMapMulEquiv _ e.idealMapMulEquiv.injective]
 
 end RingEquivDedekind
 

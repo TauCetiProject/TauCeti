@@ -35,11 +35,17 @@ an analytification of `⨆ i, W i`. No finiteness, separatedness or noetherian h
   exhibits the complex analytic space `B` as the analytification of the open subset `W` of `S`.
 * `TauCeti.ComplexAnalyticSpace.IsAnalytificationOn.representableBy`: an analytification of all of
   `S` represents `T ↦ Hom_ℂ(T, S)`.
+* `TauCeti.ComplexAnalyticSpace.IsAnalytificationOn.uniqueUpToIso`: the canonical isomorphism
+  over `S` between two analytifications of the same open subset.
 
 ## Main results
 
 * `TauCeti.ComplexAnalyticSpace.IsAnalytificationOn.restrict`: if `B` is the analytification of `W`
   and `W' ≤ W`, then the open subspace of `B` over `W'` is the analytification of `W'`.
+* `TauCeti.ComplexAnalyticSpace.IsAnalytificationOn.isOpenImmersion_of_comp_eq` and
+  `TauCeti.ComplexAnalyticSpace.IsAnalytificationOn.range_eq_preimage_of_comp_eq`: if `B` and `C`
+  are the analytifications of `W` and `W'`, then a morphism `C ⟶ B` over `S` is an open immersion
+  onto the preimage of `W'`.
 * `TauCeti.ComplexAnalyticSpace.exists_isAnalytificationOn_iSup`: if every `W i` has an
   analytification, then so does `⨆ i, W i`.
 * `TauCeti.ComplexAnalyticSpace.rightAdjointObjIsDefined_of_isOpenImmersion`: an open subspace of a
@@ -87,11 +93,11 @@ structure IsAnalytificationOn (φ : B.obj ⟶ S) (W : Opens S.left) : Prop where
 
 namespace IsAnalytificationOn
 
-variable {φ : B.obj ⟶ S} {W : Opens S.left}
+variable {φ : B.obj ⟶ S} {W W' : Opens S.left} {C : ComplexAnalyticSpace.{u}} {ψ : C.obj ⟶ S}
 
 /-- **Analytifications restrict to open subsets.** If `φ : B ⟶ S` is the analytification of `W`,
 then the open subspace of `B` over a smaller open subset `W'` is the analytification of `W'`. -/
-theorem restrict (h : IsAnalytificationOn φ W) {W' : Opens S.left} (hW : W' ≤ W) :
+theorem restrict (h : IsAnalytificationOn φ W) (hW : W' ≤ W) :
     IsAnalytificationOn ((B.ofRestrict ((Opens.map φ.left.base).obj W')).hom ≫ φ) W' where
   range_subset := range_ofRestrict_comp_subset φ W'
   hom_ext T a b hab := by
@@ -111,6 +117,84 @@ theorem restrict (h : IsAnalytificationOn φ W) {W' : Opens S.left} (hW : W' ≤
     obtain ⟨m, rfl⟩ : ∃ m, m ≫ B.ofRestrict ((Opens.map φ.left.base).obj W') = l :=
       ⟨restrictLift l hl, restrictLift_comp_ofRestrict l hl⟩
     exact ⟨m, (Category.assoc _ _ _).symm⟩
+
+/-- **Uniqueness of analytifications.** Two analytifications of the same open subset of `S` are
+canonically isomorphic; the isomorphism lies over `S` (`uniqueUpToIso_hom_comp`,
+`uniqueUpToIso_inv_comp`). -/
+def uniqueUpToIso (h : IsAnalytificationOn φ W) (h' : IsAnalytificationOn ψ W) : B ≅ C where
+  hom := (h'.exists_hom φ h.range_subset).choose
+  inv := (h.exists_hom ψ h'.range_subset).choose
+  hom_inv_id := h.hom_ext _ _ <| by
+    simp [(h.exists_hom ψ h'.range_subset).choose_spec,
+      (h'.exists_hom φ h.range_subset).choose_spec]
+  inv_hom_id := h'.hom_ext _ _ <| by
+    simp [(h.exists_hom ψ h'.range_subset).choose_spec,
+      (h'.exists_hom φ h.range_subset).choose_spec]
+
+/-- The isomorphism between two analytifications of `W` commutes with the morphisms to `S`. -/
+@[reassoc (attr := simp)]
+theorem uniqueUpToIso_hom_comp (h : IsAnalytificationOn φ W) (h' : IsAnalytificationOn ψ W) :
+    (h.uniqueUpToIso h').hom.hom ≫ ψ = φ :=
+  (h'.exists_hom φ h.range_subset).choose_spec
+
+/-- The inverse of the isomorphism between two analytifications of `W` commutes with the morphisms
+to `S`. -/
+@[reassoc (attr := simp)]
+theorem uniqueUpToIso_inv_comp (h : IsAnalytificationOn φ W) (h' : IsAnalytificationOn ψ W) :
+    (h.uniqueUpToIso h').inv.hom ≫ φ = ψ :=
+  (h.exists_hom ψ h'.range_subset).choose_spec
+
+/-- If `B` is the analytification of `W` and `C` that of a smaller open subset `W'`, then a
+morphism `l : C ⟶ B` over `S` is the identification of `C` with the open subspace of `B` over `W'`,
+followed by the inclusion. -/
+theorem uniqueUpToIso_restrict_hom_comp_ofRestrict (h : IsAnalytificationOn φ W)
+    (h' : IsAnalytificationOn ψ W') (hW : W' ≤ W) (l : C ⟶ B) (hl : l.hom ≫ φ = ψ) :
+    (h'.uniqueUpToIso (h.restrict hW)).hom ≫ B.ofRestrict ((Opens.map φ.left.base).obj W') = l :=
+  h.hom_ext _ _ <| by
+    rw [ObjectProperty.FullSubcategory.comp_hom, Category.assoc, uniqueUpToIso_hom_comp, hl]
+
+/-- An analytification `ψ : C ⟶ S` of `W'` whose image lies in `W` is also the analytification of
+`W ⊓ W'`. -/
+theorem inf_of_range_subset (h' : IsAnalytificationOn ψ W')
+    (hr : Set.range ψ.left.base ⊆ (W : Set S.left)) : IsAnalytificationOn ψ (W ⊓ W') where
+  range_subset := Set.subset_inter hr h'.range_subset
+  hom_ext := h'.hom_ext
+  exists_hom _ f hf := h'.exists_hom f (hf.trans Set.inter_subset_right)
+
+/-- If `l : C ⟶ B` is a morphism over `S` between the analytifications of `W'` and `W`, then `C` is
+also the analytification of `W ⊓ W'`. -/
+private theorem inf_of_comp_eq (h : IsAnalytificationOn φ W) (h' : IsAnalytificationOn ψ W')
+    (l : C ⟶ B) (hl : l.hom ≫ φ = ψ) : IsAnalytificationOn ψ (W ⊓ W') :=
+  h'.inf_of_range_subset <| by
+    rw [← hl, Over.comp_left]
+    exact (LocallyRingedSpace.range_comp_base_subset _ _).trans h.range_subset
+
+/-- A morphism `C ⟶ B` over `S` between the analytifications of open subsets `W'` and `W` of `S` is
+an open immersion. Its image is the preimage of `W'` (`range_eq_preimage_of_comp_eq`). -/
+theorem isOpenImmersion_of_comp_eq (h : IsAnalytificationOn φ W)
+    (h' : IsAnalytificationOn ψ W') (l : C ⟶ B) (hl : l.hom ≫ φ = ψ) :
+    LocallyRingedSpace.IsOpenImmersion l.hom.left := by
+  rw [← h.uniqueUpToIso_restrict_hom_comp_ofRestrict (h.inf_of_comp_eq h' l hl) inf_le_left l hl,
+    ObjectProperty.FullSubcategory.comp_hom, Over.comp_left]
+  infer_instance
+
+/-- The image of a morphism `C ⟶ B` over `S` between the analytifications of open subsets `W'` and
+`W` of `S` is the preimage of `W'` in `B`. -/
+theorem range_eq_preimage_of_comp_eq (h : IsAnalytificationOn φ W)
+    (h' : IsAnalytificationOn ψ W') (l : C ⟶ B) (hl : l.hom ≫ φ = ψ) :
+    Set.range l.hom.left.base = φ.left.base ⁻¹' (W' : Set S.left) := by
+  have h'' := h.inf_of_comp_eq h' l hl
+  have hW : φ.left.base ⁻¹' ((W ⊓ W' : Opens S.left) : Set S.left) =
+      φ.left.base ⁻¹' (W' : Set S.left) :=
+    Set.ext fun x ↦ and_iff_right (h.range_subset ⟨x, rfl⟩)
+  rw [← h.uniqueUpToIso_restrict_hom_comp_ofRestrict h'' inf_le_left l hl,
+    ObjectProperty.FullSubcategory.comp_hom, Over.comp_left, ← hW]
+  -- The isomorphism of underlying locally ringed spaces, with inverse the left factor.
+  let e := (IsComplexAnalyticSpace.ι ⋙ Over.forget _).mapIso
+    (h''.uniqueUpToIso (h.restrict inf_le_left)).symm
+  have he : (h''.uniqueUpToIso (h.restrict inf_le_left)).hom.hom.left = e.inv := by
+    rw [Functor.mapIso_inv, Iso.symm_inv, Functor.comp_map, ObjectProperty.ι_map, Over.forget_map]
+  rw [he, LocallyRingedSpace.range_iso_inv_comp, range_ofRestrict_hom_left_base, Opens.map_coe]
 
 /-- A morphism of locally ringed spaces which factors through the analytification of `W` has image
 in `W`. -/

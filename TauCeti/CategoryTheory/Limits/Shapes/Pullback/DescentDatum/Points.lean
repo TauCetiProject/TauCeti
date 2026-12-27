@@ -64,6 +64,11 @@ variable {Z Z' : C} {s s' : Z ⟶ S'} {e : Z ⟶ X.left}
 theorem smul_def (h : s ≫ p = e ≫ X.hom ≫ p) : D.smul s e h = pullback.lift s e h ≫ D.act :=
   (rfl)
 
+/-- The action of a descent datum is the action of the universal point of its action space on the
+universal point of `X`. -/
+theorem act_eq_smul : D.act = D.smul (pullback.fst _ _) (pullback.snd _ _) pullback.condition := by
+  rw [smul_def, pullback.lift_fst_snd, Category.id_comp]
+
 /-- The point `s · e` lies over `s`. -/
 @[reassoc (attr := simp)]
 theorem smul_hom (h : s ≫ p = e ≫ X.hom ≫ p) : D.smul s e h ≫ X.hom = s := by

@@ -18,6 +18,8 @@ import TauCeti.Order.Chain
 A base adapted to a finite chain of subsets of the ground set can be chosen one layer at a
 time. At each member `F`, restrict to `F` and contract the union of all strictly earlier members.
 This union is the predecessor of `F`, or the empty set at the first step.
+The layer of a nonempty member is nonempty (`Matroid.flagMinor_ground_nonempty`), so if the
+chain does not contain `∅`, every layer is nonempty.
 
 `Matroid.flagInitial_eq_disjointSigma` identifies the initial matroid with the direct sum of
 these minors when the chain contains the ground set. Adjoining the ground set leaves the
@@ -52,6 +54,23 @@ theorem flagMinor_def (M : Matroid α) (𝓕 : Finset (Set α)) (F : 𝓕) :
 @[simp] theorem flagMinor_ground (M : Matroid α) (𝓕 : Finset (Set α)) (F : 𝓕) :
     (M.flagMinor 𝓕 F).E = F.val \ ⋃₀ (↑𝓕 ∩ Iio F.val) := by
   rw [flagMinor_def, contract_ground, restrict_ground_eq]
+
+/-- In a chain of sets, the layer of a nonempty member is nonempty: the member strictly
+contains the union of the members strictly below it. -/
+theorem flagMinor_ground_nonempty (M : Matroid α) (h𝓕 : IsChain (· ⊆ ·) (𝓕 : Set (Set α)))
+    {F : 𝓕} (hF : F.val.Nonempty) : (M.flagMinor 𝓕 F).E.Nonempty := by
+  rw [flagMinor_ground]
+  have hc := h𝓕.mono (inter_subset_left (t := Iio F.val))
+  rcases hc.sSup_eq_bot_or_mem (𝓕.finite_toSet.inter_of_left _) with h | h
+  · rw [Set.sSup_eq_sUnion, Set.bot_eq_empty] at h
+    rwa [h, sdiff_empty]
+  · rw [Set.sSup_eq_sUnion] at h
+    exact nonempty_of_ssubset h.2
+
+/-- The layer `M|F / pred(F)` of a finite member `F` of `𝓕` is finite. -/
+theorem flagMinor_finite (M : Matroid α) {F : 𝓕} (hF : F.val.Finite) :
+    (M.flagMinor 𝓕 F).Finite :=
+  ⟨by simpa using hF.sdiff⟩
 
 private theorem flagMinor_ground_eq_disjointed [LocallyFiniteOrderBot 𝓕]
     (M : Matroid α) (F : 𝓕) :

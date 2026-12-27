@@ -83,6 +83,9 @@ loops, so `W^{1,q}` measures the derivative in `s` only.
   completions `W_u` and `L_u`, with the test functions
   `TauCeti.DegenerateEndWeight.toWeightedSobolev` and `TauCeti.DegenerateEndWeight.toWeightedLp`
   dense in them.
+* `TauCeti.DegenerateEndWeight.weightedSobolevComponent`,
+  `TauCeti.DegenerateEndWeight.weightedLpComponent`: the components of the elements of `W_u` and
+  `L_u`, as continuous linear maps into `L^q(ℝ, E)`.
 * `TauCeti.DegenerateEndWeight.derivCLM`: the derivative `∂_s : W_u → L_u`.
 * `TauCeti.DegenerateEndWeight.ofVelocity`: the tail weight and the longitudinal projections of a
   trajectory.
@@ -421,6 +424,55 @@ theorem denseRange_toWeightedLp : DenseRange (w.toWeightedLp q) := by
   intro x hx
   rw [← Set.range_comp]
   exact (w.mem_weightedLp_iff q).1 hx
+
+/-- The components of the elements of `W_u`, as continuous linear maps into `L^q(ℝ, E)`. -/
+def weightedSobolevComponent (i : Fin 3) :
+    w.weightedSobolev q →L[ℝ] Lp E q (volume : Measure ℝ) :=
+  PiLp.proj 1 (fun _ : Fin 3 ↦ Lp E q (volume : Measure ℝ)) i ∘L (w.weightedSobolev q).subtypeL
+
+/-- The `i`-th component of an element of `W_u`. -/
+@[simp]
+theorem weightedSobolevComponent_apply (i : Fin 3) (x : w.weightedSobolev q) :
+    w.weightedSobolevComponent q i x =
+      (x : PiLp 1 fun _ : Fin 3 ↦ Lp E q (volume : Measure ℝ)) i :=
+  (rfl)
+
+/-- The first component of a test function in `W_u` is the class of `σ^{1/2} ξ`. -/
+theorem weightedSobolevComponent_zero_toWeightedSobolev (ξ : 𝓓ℝ) :
+    w.weightedSobolevComponent q 0 (w.toWeightedSobolev q ξ) = toLpℝ q (w.sqrtWeightSMul ξ) := by
+  simp
+
+/-- The second component of a test function in `W_u` is the class of `(σ^{1/2} ξ)'`. -/
+theorem weightedSobolevComponent_one_toWeightedSobolev (ξ : 𝓓ℝ) :
+    w.weightedSobolevComponent q 1 (w.toWeightedSobolev q ξ) =
+      toLpℝ q (∂ₛ (w.sqrtWeightSMul ξ)) := by
+  simp
+
+/-- The third component of a test function in `W_u` is the class of `σ (P ξ)'`. -/
+theorem weightedSobolevComponent_two_toWeightedSobolev (ξ : 𝓓ℝ) :
+    w.weightedSobolevComponent q 2 (w.toWeightedSobolev q ξ) =
+      toLpℝ q (w.weightSMul (∂ₛ (w.projApply ξ))) := by
+  simp
+
+/-- The components of the elements of `L_u`, as continuous linear maps into `L^q(ℝ, E)`. -/
+def weightedLpComponent (i : Fin 2) : w.weightedLp q →L[ℝ] Lp E q (volume : Measure ℝ) :=
+  PiLp.proj 1 (fun _ : Fin 2 ↦ Lp E q (volume : Measure ℝ)) i ∘L (w.weightedLp q).subtypeL
+
+/-- The `i`-th component of an element of `L_u`. -/
+@[simp]
+theorem weightedLpComponent_apply (i : Fin 2) (y : w.weightedLp q) :
+    w.weightedLpComponent q i y = (y : PiLp 1 fun _ : Fin 2 ↦ Lp E q (volume : Measure ℝ)) i :=
+  (rfl)
+
+/-- The first component of a test function in `L_u` is the class of `σ^{1/2} η`. -/
+theorem weightedLpComponent_zero_toWeightedLp (η : 𝓓ℝ) :
+    w.weightedLpComponent q 0 (w.toWeightedLp q η) = toLpℝ q (w.sqrtWeightSMul η) := by
+  simp
+
+/-- The second component of a test function in `L_u` is the class of `σ P η`. -/
+theorem weightedLpComponent_one_toWeightedLp (η : 𝓓ℝ) :
+    w.weightedLpComponent q 1 (w.toWeightedLp q η) = toLpℝ q (w.weightSMul (w.projApply η)) := by
+  simp
 
 /-! ### The embedding of `W_u` in `L^q` -/
 

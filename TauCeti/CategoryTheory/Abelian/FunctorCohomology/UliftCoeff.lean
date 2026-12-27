@@ -12,7 +12,7 @@ public import Mathlib.CategoryTheory.Abelian.FunctorCategory
 public import Mathlib.CategoryTheory.Limits.Preserves.FunctorCategory
 public import Mathlib.CategoryTheory.Preadditive.AdditiveFunctor
 public import TauCeti.Algebra.Category.Grp.Adjunctions
-public import TauCeti.Algebra.Homology.Ext.EquivFor
+public import TauCeti.Algebra.Homology.Ext.EquivFor.Basic
 public import TauCeti.CategoryTheory.Subfunctor.RelativeFree
 public import TauCeti.CategoryTheory.Subfunctor.Ulift
 import TauCeti.Algebra.Homology.Ext.Map.DegreeZero
@@ -41,6 +41,9 @@ with `relativeFreeMap`, so excision at the large universe applies to raised clas
 * `CategoryTheory.Functor.uliftCoeffZeroIso`: raising to the universe of the coefficients changes
   nothing.
 * `CategoryTheory.Functor.uliftCoeffFreeIso`: the raised `ℤ[V]` is `ℤ[V ⋙ uliftFunctor]`.
+* `CategoryTheory.Subfunctor.uliftCoeffFreeSubIso`: the raised `ℤ[U]` is `ℤ[U.ulift]`, compatibly
+  with `ℤ[U] ⟶ ℤ[V]`
+  (`CategoryTheory.Subfunctor.uliftCoeff_map_whiskerRight_ι_comp_uliftCoeffFreeIso_hom`).
 * `CategoryTheory.Subfunctor.uliftCoeffRelFreeIso`: the raised `ℤ[V] / ℤ[U]` is
   `ℤ[V ⋙ uliftFunctor] / ℤ[U.ulift]`.
 
@@ -139,15 +142,16 @@ namespace Subfunctor
 
 variable {C : Type u} [Category.{v} C] {V V' : C ⥤ Type s}
 
-/-- The comparison isomorphism on `ℤ[U]` used to raise `ℤ[V] / ℤ[U]`. -/
-private noncomputable def uliftCoeffFreeSubIso (U : Subfunctor V) :
+/-- Raising the coefficients of `ℤ[U]` gives `ℤ[U.ulift]`, for a subfunctor `U` of `V`. -/
+noncomputable def uliftCoeffFreeSubIso (U : Subfunctor V) :
     (Functor.uliftCoeff.{w} C).obj (U.toFunctor ⋙ AddCommGrpCat.free) ≅
       (U.ulift.{w}).toFunctor ⋙ AddCommGrpCat.free :=
   Functor.uliftCoeffFreeIso U.toFunctor ≪≫
     Functor.isoWhiskerRight U.uliftToFunctorIso.symm AddCommGrpCat.free
 
 /-- Raising `ℤ[U] ⟶ ℤ[V]` gives `ℤ[U.ulift] ⟶ ℤ[V ⋙ uliftFunctor]`. -/
-private lemma uliftCoeff_map_whiskerRight_ι_comp_uliftCoeffFreeIso_hom (U : Subfunctor V) :
+@[reassoc]
+lemma uliftCoeff_map_whiskerRight_ι_comp_uliftCoeffFreeIso_hom (U : Subfunctor V) :
     (Functor.uliftCoeff.{w} C).map (Functor.whiskerRight U.ι AddCommGrpCat.free) ≫
         (Functor.uliftCoeffFreeIso V).hom =
       (uliftCoeffFreeSubIso.{w} U).hom ≫

@@ -8,7 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.GroupLikeLine
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Preadditive
-public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Matrix
+public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Matrix.Basic
 import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Tensor.Product
 import TauCeti.LinearAlgebra.BilinearMap.Multilinear
 import TauCeti.LinearAlgebra.Determinant.Cons
@@ -42,18 +42,9 @@ variable {R : Type u} [CommRing R] {C : Type v} [CommRing C] [Bialgebra R C]
   {M : Type u} [AddCommGroup M] [Module R M] [Comodule R C M] [Module.Finite R M]
   (b : Basis (Fin 2) R M) {d : GroupLike R C}
 
-/-- The linear map `1 ↦ b₁ ⊗ b₀ - b₀ ⊗ b₁`. -/
-private noncomputable def cupLinear : R →ₗ[R] M ⊗[R] M :=
-  LinearMap.toSpanSingleton R _ (b 1 ⊗ₜ b 0 - b 0 ⊗ₜ b 1)
-
 /-- The linear form `v ⊗ w ↦ v₀ w₁ - v₁ w₀`, the determinant in the basis `b`. -/
 private noncomputable def capLinear : M ⊗[R] M →ₗ[R] R :=
   TensorProduct.lift b.det.toMultilinearMap.toBilinMap
-
-omit [Module.Finite R M] in
-private theorem cupLinear_apply (r : R) :
-    cupLinear b r = r • (b 1 ⊗ₜ b 0 - b 0 ⊗ₜ b 1) := by
-  simp [cupLinear]
 
 omit [Module.Finite R M] in
 private theorem capLinear_tmul (v w : M) :
@@ -105,10 +96,7 @@ private theorem map_cap_coact (h : (Comodule.coefficientMatrix (C := C) b).det =
 rank two comodule `M` to `M ⊗ M`. -/
 noncomputable def detLineCup (h : (Comodule.coefficientMatrix (C := C) b).det = d) :
     d.line ⟶ (of M ⊗ of M : FGComoduleCat.{u, v, u} R C) :=
-  letI : Comodule R C R := Comodule.groupLike d
-  ofHom { cupLinear b with
-    map_coact := LinearMap.ext_ring <| by
-      simpa [Comodule.groupLike_coact_apply, cupLinear_apply] using (coact_cup_one h).symm }
+  (ofHom (d.lineHom _ (coact_cup_one h)) :)
 
 /-- **The determinant cap** `v ⊗ w ↦ v₀ w₁ - v₁ w₀`, from `M ⊗ M` to the line of the determinant `d`
 of a rank two comodule `M`. -/
@@ -120,13 +108,14 @@ noncomputable def detLineCap (h : (Comodule.coefficientMatrix (C := C) b).det = 
       simpa [Comodule.groupLike_coact_apply, capLinear_tmul, TensorProduct.sub_tmul] using
         map_cap_coact h i j }
 
--- The morphisms `detLineCup` and `detLineCap` are the maps `cupLinear b` and `capLinear b`, wrapped
--- as morphisms of finitely generated comodules. The next three proofs use this.
+-- The morphisms `detLineCup` and `detLineCap` are `GroupLike.lineHom` and the map `capLinear b`,
+-- wrapped as morphisms of finitely generated comodules. The next three proofs use this.
 
 @[simp]
 theorem detLineCup_apply (h : (Comodule.coefficientMatrix (C := C) b).det = d) (r : R) :
     detLineCup h r = r • (b 1 ⊗ₜ[R] b 0 - b 0 ⊗ₜ[R] b 1) :=
-  cupLinear_apply b r
+  (d.lineHom_apply _ (coact_cup_one h) r).trans <|
+    congrArg (· • (b 1 ⊗ₜ[R] b 0 - b 0 ⊗ₜ[R] b 1)) (d.lineEquiv_apply r)
 
 @[simp]
 theorem detLineCap_tmul (h : (Comodule.coefficientMatrix (C := C) b).det = d) (v w : M) :
@@ -137,8 +126,8 @@ theorem detLineCap_tmul (h : (Comodule.coefficientMatrix (C := C) b).det = d) (v
 @[reassoc (attr := simp)]
 theorem detLineCup_comp_detLineCap (h : (Comodule.coefficientMatrix (C := C) b).det = d) :
     detLineCup h ≫ detLineCap h = (-2 : R) • 𝟙 d.line := by
-  have hc : capLinear b (cupLinear b 1) = (-2 : R) • (1 : R) := by
-    rw [cupLinear_apply, one_smul, map_sub, capLinear_tmul, capLinear_tmul]
+  have hc : capLinear b (detLineCup h (1 : R)) = (-2 : R) • (1 : R) := by
+    rw [detLineCup_apply, one_smul, map_sub, capLinear_tmul, capLinear_tmul]
     simp only [Basis.repr_self, Finsupp.single_apply]
     norm_num
   exact hom_ext_toLinearMap (LinearMap.ext_ring hc)

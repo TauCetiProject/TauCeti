@@ -297,6 +297,16 @@ theorem AtWorstNodalOfRelativeDimensionOne.syntomic
     (P := @SyntomicOfRelativeDimension 1) (f ∣_ U.val) e.hom]
   exact he.syntomic
 
+/-- The singular subscheme of a nodal relative curve over an affine base is unramified over it. -/
+theorem _root_.AlgebraicGeometry.Scheme.unramified_singularLocus_subschemeι_comp
+    {R : Type u} [CommRing R] (X : Scheme.{u}) [X.Over (Spec (.of R))]
+    (hnodal : AtWorstNodalOfRelativeDimensionOne (X ↘ Spec (.of R))) :
+    letI := hnodal.syntomic
+    Unramified ((X.singularLocus R).subschemeι ≫ (X ↘ Spec (.of R))) :=
+  -- Composing the structure morphism with the identity of the base is definitionally itself.
+  ((atWorstNodalOfRelativeDimensionOne_iff_of_iso_spec _ (Iso.refl _)).mp
+    hnodal).unramified_singularLocus
+
 /-- A nodal curve over a field has Krull dimension at most one. -/
 theorem _root_.AlgebraicGeometry.Scheme.topologicalKrullDim_le_one_of_atWorstNodal
     {K : Type u} [Field K] (X : Scheme.{u}) [X.Over (Spec (.of K))]
@@ -384,10 +394,8 @@ theorem _root_.AlgebraicGeometry.Scheme.formallyUnramified_quotient_singularLocu
   let : SyntomicOfRelativeDimension 1 (X ↘ Spec (.of R)) := hnodal.syntomic
   let : Algebra R Γ(X, U) := ((X.baseRingToStructurePresheaf R).app (op U.val)).hom.toAlgebra
   set I := X.singularLocus R
-  have hAffine : AffineAtWorstNodalOfRelativeDimensionOne (X ↘ Spec (.of R)) :=
-    (atWorstNodalOfRelativeDimensionOne_iff_of_iso_spec _ (Iso.refl _)).mp hnodal
   have hu : FormallyUnramified (I.subschemeι ≫ (X ↘ Spec (.of R))) :=
-    hAffine.unramified_singularLocus.toFormallyUnramified
+    (X.unramified_singularLocus_subschemeι_comp hnodal).toFormallyUnramified
   -- The ring map from `Γ(Spec R, ⊤)` to the functions on the singular subscheme over `U`.
   have hP : ((I.subschemeι ≫ (X ↘ Spec (.of R))).appLE ⊤ (I.subschemeι ⁻¹ᵁ U)
       (by simp)).hom.FormallyUnramified :=
