@@ -126,13 +126,11 @@ theorem fundamentalVectorField_mem_fixedTangentSubspace_of_mulInvariantExp_mem_n
   have hk : MDifferentiableAt I' I' (fun y : M ↦ k • y) x :=
     (ContMDiffSMul.contMDiff_const_smul (I := I) (n := ∞) (k : G)).mdifferentiableAt (by simp)
   -- Differentiate `k • γ t = γ t` at `t = 0`, where `γ` is an integral curve of `ξ_M`.
-  have h0 : mulInvariantExp (I := I) ((0 : ℝ) • ξ) • x = x := by
-    rw [zero_smul, mulInvariantExp_zero, one_smul]
-  -- The velocity lies in `T_{exp (0 • ξ) • x} M`, which like `T_x M` is the model space `E'`.
-  have hγ := (isMIntegralCurve_mulInvariantExp_smul_smul (I := I) (I' := I') ξ x 0).congr_mfderiv
-    (congrArg (fun y ↦ (1 : ℝ →L[ℝ] ℝ).smulRight (fundamentalVectorField I' ξ y : E')) h0)
+  have horbit := ContMDiffSMul.mdifferentiableAt_smul_const
+    (I := I) (I' := I') (n := ∞) (by simp) x (1 : G)
+  have hγ := hasMFDerivAt_mulInvariantExp_smul_smul_zero horbit ξ
   rw [← funext hfix] at hγ
-  exact mfderiv_fundamentalVectorField_eq_of_hasMFDerivAt hk hγ
+  exact mfderiv_fundamentalVectorField_eq_of_hasMFDerivAt hk horbit hγ
 
 omit [FiniteDimensional ℝ E] in
 variable (I) in

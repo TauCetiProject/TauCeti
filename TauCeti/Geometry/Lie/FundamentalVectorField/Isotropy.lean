@@ -221,6 +221,7 @@ theorem mfderiv_fundamentalVectorField_eq_isotropyLinearization {f : M → E'} {
       isotropyLinearization I' p ξ (f x) := by
   -- Along `t ↦ exp (t ξ) • x`, the map `f` is `t ↦ d(exp (t ξ))_p (f x)`.
   exact mfderiv_fundamentalVectorField_eq_of_hasDerivAt hf
+    (ContMDiffSMul.mdifferentiableAt_smul_const (n := ∞) (by simp) x 1)
     ((hasDerivAt_mfderiv_mulInvariantExp_smul_smul_apply ξ (f x)).congr_of_eventuallyEq
       (.of_forall fun _ ↦ hequiv _))
 

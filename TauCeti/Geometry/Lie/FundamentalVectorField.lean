@@ -15,6 +15,7 @@ public import TauCeti.Geometry.Manifold.VectorField.Regularity
 import Mathlib.Geometry.Manifold.Instances.Icc
 import Mathlib.Geometry.Manifold.IntegralCurve.ExistUnique
 import TauCeti.Geometry.Manifold.MFDeriv.Prod
+import TauCeti.Geometry.Manifold.MFDeriv.Translation
 import TauCeti.Geometry.Manifold.VectorField.Related
 
 /-!
@@ -80,8 +81,10 @@ constructions, such as the defining equation `d⟨μ, ξ⟩ = ι_{ξ_M} ω` of a
   `f : M × N → N'` equivariant in its first argument sends `(ξ_M, 0)` to `ξ_N'`.
 * `TangentBundle.mfderiv_proj_fundamentalVectorField`: the fundamental vector field `ξ_{TM}` of the
   tangent-lifted action covers `ξ_M`.
-* `TauCeti.isMIntegralCurve_mulInvariantExp_smul_smul`: the curve `t ↦ exp(t ξ) • x` is an
-  integral curve of `ξ_M`, so `ξ_M` generates the flow `(t, x) ↦ exp(t ξ) • x`.
+* `TauCeti.hasMFDerivAt_mulInvariantExp_smul_smul_zero` and
+  `TauCeti.isMIntegralCurve_mulInvariantExp_smul_smul`: the initial velocity of
+  `t ↦ exp(t ξ) • x` is `ξ_M(x)` if the orbit map is differentiable at the identity. When this
+  holds along the orbit the curve solves the equation of `ξ_M` at every time.
 * `TauCeti.isMIntegralCurve_mulInvariantIntegralCurve_one_mulRightInvariantVectorField`: the
   one-parameter subgroup `t ↦ exp (t v)` is an integral curve of the right-invariant field `v^R`.
 * `TauCeti.mfderiv_fundamentalVectorField_eq_of_hasMFDerivAt`: a map between manifolds sends
@@ -602,7 +605,10 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E']
   {H' : Type*} [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'}
   {M : Type*} [TopologicalSpace M] [ChartedSpace H' M] [MulAction G M]
-  [ContMDiffSMul I I' 1 G M]
+
+section Equivariance
+
+variable [ContMDiffSMul I I' 1 G M]
 
 /-- **Equivariance of fundamental vector fields.** The derivative of `y ↦ g • y` carries the
 fundamental vector field of `ξ` to that of `Ad_g ξ`. -/
@@ -641,42 +647,47 @@ theorem tangentRepresentation_fundamentalVectorField [LieGroup I 1 G] {x : M}
     (fun y ↦ (fundamentalVectorField I' (Lie.adjointContinuousLinearMap
         (g : G) ξ) y : E')) g.property)
 
-/-- **The exponential flow.** For every `x`, the curve `t ↦ exp(t ξ) • x` is an integral curve of
-the fundamental vector field `ξ_M`. -/
-theorem isMIntegralCurve_mulInvariantExp_smul_smul [CompleteSpace E]
-    [LieGroup I (minSmoothness ℝ 3) G] [T2Space G] [BoundarylessManifold I G]
-    (ξ : GroupLieAlgebra I G) (x : M) :
-    IsMIntegralCurve (fun t : ℝ => mulInvariantExp (t • ξ) • x) (fundamentalVectorField I' ξ) := by
-  have horbit (y : M) (h : G) : MDifferentiableAt I I' (fun k : G => k • y) h :=
-    (ContMDiffSMul.contMDiff_smul_const (n := 1) y).mdifferentiableAt one_ne_zero
+end Equivariance
+
+section ExponentialOrbit
+
+variable [CompleteSpace E] [LieGroup I (minSmoothness ℝ 3) G] [T2Space G]
+  [BoundarylessManifold I G]
+
+/-- **Initial velocity of an exponential orbit.** If the orbit map through `x` is differentiable
+at the identity, the curve `t ↦ exp(t ξ) • x` has initial velocity `ξ_M(x)`. -/
+theorem hasMFDerivAt_mulInvariantExp_smul_smul_zero {x : M}
+    (horbit : MDifferentiableAt I I' (fun k : G ↦ k • x) 1)
+    (ξ : GroupLieAlgebra I G) :
+    HasMFDerivAt 𝓘(ℝ, ℝ) I' (fun t : ℝ ↦ mulInvariantExp (t • ξ) • x) 0
+      ((1 : ℝ →L[ℝ] ℝ).smulRight (fundamentalVectorField I' ξ x)) := by
+  have h : MDifferentiableAt I I' (fun k : G ↦ k • x) (mulInvariantExp ((0 : ℝ) • ξ)) := by
+    simpa using horbit
+  refine (h.hasMFDerivAt.comp (0 : ℝ)
+    (hasMFDerivAt_mulInvariantExp_smul_zero ξ)).congr_mfderiv ?_
+  refine ContinuousLinearMap.ext_ring ?_
+  -- The tangent spaces at `exp(0 ξ) • x` and at `x` are both modelled on `E'`.
+  change mfderiv I I' (fun k : G ↦ k • x) (mulInvariantExp ((0 : ℝ) • ξ)) ((1 : ℝ) • ξ) =
+    (1 : ℝ) • (fundamentalVectorField I' ξ x : E')
+  rw [one_smul, one_smul]
+  exact congrArg (fun k ↦ (mfderiv I I' (fun g : G ↦ g • x) k ξ : E'))
+    (by simp : mulInvariantExp ((0 : ℝ) • ξ) = 1)
+
+/-- **The exponential flow.** If the orbit maps along `t ↦ exp(t ξ) • x` are differentiable at
+the identity, this curve is an integral curve of the fundamental vector field `ξ_M`. -/
+theorem isMIntegralCurve_mulInvariantExp_smul_smul (ξ : GroupLieAlgebra I G) (x : M)
+    (horbit : ∀ t : ℝ, MDifferentiableAt I I' (fun k : G ↦ k • mulInvariantExp (t • ξ) • x) 1) :
+    IsMIntegralCurve (fun t : ℝ ↦ mulInvariantExp (t • ξ) • x) (fundamentalVectorField I' ξ) := by
   intro t
   set y := mulInvariantExp (t • ξ) • x
-  /- Near time `t` the curve is `s ↦ exp((s - t) ξ) • y`: the exponential line, shifted by `t`,
-  followed by the orbit map of `y`. -/
-  have hshift : HasMFDerivAt 𝓘(ℝ, ℝ) 𝓘(ℝ, ℝ) (fun s : ℝ => s - t) t
-      (ContinuousLinearMap.id ℝ ℝ) :=
-    ((hasFDerivAt_id t).sub_const t).hasMFDerivAt
-  have hline := hasMFDerivAt_mulInvariantExp_smul (I := I) (G := G) ξ (t - t)
-  have hcurve := (horbit y (mulInvariantExp ((t - t) • ξ))).hasMFDerivAt.comp t
-    (hline.comp (f := fun s : ℝ => s - t) t hshift)
-  have hfun : ((fun g : G => g • y) ∘ (fun s : ℝ => mulInvariantExp (s • ξ)) ∘
-      fun s : ℝ => s - t) = fun s : ℝ => mulInvariantExp (s • ξ) • x := by
-    funext s
-    simp only [comp_apply, y, ← mul_smul, ← mulInvariantExp_add_smul, sub_add_cancel]
-  rw [hfun] at hcurve
-  refine hcurve.congr_mfderiv ?_
-  -- At the shifted time the exponential line is at the identity, where the left-invariant field
-  -- is its generator; the point is generalized so that no dependent rewrite is needed.
-  have key : ∀ e : G, e = 1 → mfderiv I I' (fun h : G => h • y) e (mulInvariantVectorField ξ e) =
-      fundamentalVectorField I' ξ y := by
-    rintro e rfl
-    rw [mulInvariantVectorField_one]
-    rfl
-  refine ContinuousLinearMap.ext_ring ?_
-  -- Both sides evaluate `smulRight 1 v` at `1`, which is definitionally `1 • v`.
-  exact ((congrArg (mfderiv I I' (fun h : G => h • y) (mulInvariantExp ((t - t) • ξ)))
-    (one_smul ℝ _)).trans (key (mulInvariantExp ((t - t) • ξ)) (by simp))).trans
-      (one_smul ℝ _).symm
+  have h : HasMFDerivAt 𝓘(ℝ, ℝ) I' (fun s : ℝ ↦ mulInvariantExp (s • ξ) • y) (t + -t)
+      ((1 : ℝ →L[ℝ] ℝ).smulRight (fundamentalVectorField I' ξ y)) := by
+    rw [add_neg_cancel]
+    exact hasMFDerivAt_mulInvariantExp_smul_smul_zero (horbit t) ξ
+  refine h.comp_add_right.congr_of_eventuallyEq (Filter.Eventually.of_forall fun s ↦ ?_)
+  simp [y, ← mul_smul, ← mulInvariantExp_add_smul]
+
+end ExponentialOrbit
 
 /-- **One-parameter subgroups are integral curves of right-invariant fields.** The one-parameter
 subgroup `t ↦ exp (t v)`, the integral curve through `1` of the left-invariant field `v^L`, is also
@@ -688,18 +699,19 @@ theorem isMIntegralCurve_mulInvariantIntegralCurve_one_mulRightInvariantVectorFi
     IsMIntegralCurve (mulInvariantIntegralCurve v 1) (mulRightInvariantVectorField (I := I) v) := by
   have : ContMDiffMul I 1 G := ContMDiffMul.of_le (n := minSmoothness ℝ 3) (by norm_num)
   have h := isMIntegralCurve_mulInvariantExp_smul_smul (I' := I) v (1 : G)
+    (fun _ ↦ mdifferentiableAt_mul_right)
   simpa only [smul_eq_mul, mul_one, mulInvariantExp_smul,
     fundamentalVectorField_eq_mulRightInvariantVectorField] using h
 
 /-- **Fundamental vector fields are read off along the exponential flow.** If `f : M → N` is
-differentiable at `x` and the curve `t ↦ f (exp (t ξ) • x)` has velocity `v` at `t = 0`, then the
-differential of `f` at `x` sends `ξ_M(x)` to `v`. -/
+differentiable at `x` and the orbit map of `x` is differentiable at the identity, the velocity of
+`t ↦ f (exp (t ξ) • x)` at `t = 0` is the image of `ξ_M(x)` under the differential of `f` at `x`. -/
 theorem mfderiv_fundamentalVectorField_eq_of_hasMFDerivAt [CompleteSpace E]
     [LieGroup I (minSmoothness ℝ 3) G] [T2Space G] [BoundarylessManifold I G]
     {F HN : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [TopologicalSpace HN]
     {J : ModelWithCorners ℝ F HN} {N : Type*} [TopologicalSpace N] [ChartedSpace HN N]
     {f : M → N} {x : M} (hf : MDifferentiableAt I' J f x) {ξ : GroupLieAlgebra I G}
-    {v : TangentSpace J (f x)}
+    {v : TangentSpace J (f x)} (horbit : MDifferentiableAt I I' (fun k : G ↦ k • x) 1)
     (hv : HasMFDerivAt 𝓘(ℝ, ℝ) J (fun t : ℝ ↦ f (mulInvariantExp (t • ξ) • x)) 0
       ((1 : ℝ →L[ℝ] ℝ).smulRight v)) :
     mfderiv I' J f x (fundamentalVectorField I' ξ x) = v := by
@@ -707,7 +719,7 @@ theorem mfderiv_fundamentalVectorField_eq_of_hasMFDerivAt [CompleteSpace E]
     rw [zero_smul, mulInvariantExp_zero, one_smul]
   -- Differentiate `t ↦ f (exp (t ξ) • x)` at `t = 0` along the integral curve of `ξ_M`.
   have hcomp := (hx ▸ hf).hasMFDerivAt.comp 0
-    (isMIntegralCurve_mulInvariantExp_smul_smul (I := I) (I' := I') ξ x 0)
+    (hasMFDerivAt_mulInvariantExp_smul_smul_zero horbit ξ)
   have hd := congrArg (fun T ↦ T (1 : ℝ)) (hcomp.mfderiv.symm.trans hv.mfderiv)
   beta_reduce at hd
   rw [hx] at hd
@@ -720,15 +732,17 @@ theorem mfderiv_fundamentalVectorField_eq_of_hasMFDerivAt [CompleteSpace E]
   exact e₁.symm.trans (hd.trans e₂)
 
 /-- **Fundamental vector fields are read off along the exponential flow, for maps to a normed
-space.** If `f : M → F` is differentiable at `x` and `t ↦ f (exp (t ξ) • x)` has derivative `v` at
-`t = 0`, then the differential of `f` at `x` sends `ξ_M(x)` to `v`. -/
+space.** If `f : M → F` is differentiable at `x` and the orbit map of `x` is differentiable at the
+identity, the derivative of `t ↦ f (exp (t ξ) • x)` at `t = 0` is the image of `ξ_M(x)` under the
+differential of `f` at `x`. -/
 theorem mfderiv_fundamentalVectorField_eq_of_hasDerivAt [CompleteSpace E]
     [LieGroup I (minSmoothness ℝ 3) G] [T2Space G] [BoundarylessManifold I G]
     {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {f : M → F} {x : M}
     (hf : MDifferentiableAt I' 𝓘(ℝ, F) f x) {ξ : GroupLieAlgebra I G} {v : F}
+    (horbit : MDifferentiableAt I I' (fun k : G ↦ k • x) 1)
     (hv : HasDerivAt (fun t : ℝ ↦ f (mulInvariantExp (t • ξ) • x)) v 0) :
     mfderiv I' 𝓘(ℝ, F) f x (fundamentalVectorField I' ξ x) = v :=
-  mfderiv_fundamentalVectorField_eq_of_hasMFDerivAt hf hv.hasFDerivAt.hasMFDerivAt
+  mfderiv_fundamentalVectorField_eq_of_hasMFDerivAt hf horbit hv.hasFDerivAt.hasMFDerivAt
 
 end Real
 
@@ -751,6 +765,7 @@ theorem mulInvariantExp_smul_smul_eq_iff [IsManifold I' 1 M] [T2Space M]
     (∀ t : ℝ, mulInvariantExp (I := I) (t • ξ) • x = x) ↔ fundamentalVectorField I' ξ x = 0 := by
   have : ContMDiffSMul I I' 1 G M := ContMDiffSMul.of_le (M := M) one_le_two
   have hcurve := isMIntegralCurve_mulInvariantExp_smul_smul (I' := I') ξ x
+    (fun _ ↦ ContMDiffSMul.mdifferentiableAt_smul_const (n := 1) one_ne_zero _ 1)
   constructor
   · -- If the integral curve is constant, its velocity `ξ_M(x)` at time `0` vanishes.
     intro h

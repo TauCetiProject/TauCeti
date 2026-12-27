@@ -9,7 +9,7 @@ public import TauCeti.Geometry.Lie.FundamentalVectorField
 public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap
 
 import TauCeti.Geometry.Lie.Exponential.Generation
-import TauCeti.Geometry.Manifold.GroupAction.InvariantForm
+import TauCeti.Geometry.Lie.FundamentalVectorField.Flow
 import TauCeti.Geometry.Symplectic.Hamiltonian.CommutingFlow
 
 /-!
@@ -62,11 +62,13 @@ theorem SmoothTwoForm.IsMomentMap.mpullback_smul_of_mem_connectedComponent
   have hexp (X : LeftInvariantDerivation I G) : lieExp X ∈ S := by
     rw [mem, lieExp_eq_mulInvariantExp]
     generalize leftInvariantDerivationEquivGroupLieAlgebra _ X = Z
-    have : ContMDiffSMul I I' 1 G M := ContMDiffSMul.of_le (M := M) ENat.LEInfty.out
-    have hc := isCompleteVectorField_fundamentalVectorField (I' := I') (M := M) Z
+    have horbit (y : M) : MDifferentiableAt I I' (fun k : G ↦ k • y) 1 :=
+      ContMDiffSMul.mdifferentiableAt_smul_const (n := ∞) (by simp) y 1
+    have hc := isCompleteVectorField_fundamentalVectorField horbit Z
     have hv := contMDiff_fundamentalVectorField (I' := I') (M := M) (m := 1) (n := ∞) (by simp) Z
     have hflow : globalFlow _ hv hc 1 = fun x : M ↦ mulInvariantExp Z • x := by
-      simpa only [one_smul] using funext (globalFlow_fundamentalVectorField Z hv hc 1)
+      funext x
+      simpa only [one_smul] using globalFlow_fundamentalVectorField Z hv hc 1 x (fun _ ↦ horbit _)
     have hX := h.isHamiltonianVectorField Z
     rw [InfinitesimalAction.fundamental_apply] at hX
     have hpres := hX.mpullback_globalFlow hσ ((h.contMDiff Z).of_le (by simp)) hc hv 1

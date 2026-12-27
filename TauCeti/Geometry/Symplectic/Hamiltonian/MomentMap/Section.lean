@@ -200,17 +200,13 @@ theorem mfderiv_torusAngleMap_inl {s : P → M} {U : Set P} (hU : IsOpen U)
     refine (congrArg (torusAngleMap I G s) ?_).trans
       (mulInvariantExp_smul_torusAngleMap (I := I) (G := G) s (t • Y) X c).symm
     simp [add_comm]
-  have hflow (ξ : GroupLieAlgebra I G) (z : M) : HasMFDerivAt 𝓘(ℝ, ℝ) I'
-      (fun t : ℝ ↦ mulInvariantExp (I := I) (G := G) (t • ξ) • z) 0
-      ((1 : ℝ →L[ℝ] ℝ).smulRight (fundamentalVectorField (I := I) (G := G) I' ξ z)) := by
-    have h := isMIntegralCurve_mulInvariantExp_smul_smul (I := I) (G := G) (I' := I') ξ z 0
-    beta_reduce at h
-    rw [zero_smul, mulInvariantExp_zero, one_smul] at h
-    exact h
+  have hflow := hasMFDerivAt_mulInvariantExp_smul_smul_zero (G := G) (I := I) (I' := I')
+    (ContMDiffSMul.mdifferentiableAt_smul_const (n := ∞) (by simp) (torusAngleMap I G s (X, c)) 1)
+    (Y : GroupLieAlgebra I G)
   rw [← hline, hcurve]
   -- `smulRight 1 u` is a map into a tangent space, where `smulRight_apply` does not match; its
   -- value at `1` is definitionally `1 • u`.
-  exact (congrArg (fun L ↦ L (1 : ℝ)) (hflow Y (torusAngleMap I G s (X, c))).mfderiv).trans
+  exact (congrArg (fun L ↦ L (1 : ℝ)) hflow.mfderiv).trans
     (one_smul ℝ _)
 
 omit [FiniteDimensional ℝ E'] [IsManifold I' ∞ M] in
