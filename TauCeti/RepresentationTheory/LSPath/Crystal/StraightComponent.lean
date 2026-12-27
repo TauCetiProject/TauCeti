@@ -84,6 +84,7 @@ theorem isStrict_toPathHom : (toPathHom σ hlam hr hF).IsStrict :=
 /-- Drawing the paths is an embedding. -/
 theorem isEmbedding_toPathHom : (toPathHom σ hlam hr hF).IsEmbedding := by
   refine KashiwaraCrystal.Hom.isEmbedding_iff.2 ⟨fun π => by simp, fun π ρ h => ?_⟩
+  rw [toPathHom_apply, toPathHom_apply] at h
   refine toPLPath_injective_of_compatible (F := fun j => F (σ.toEquiv.symm j)) hlam
     (fun j x => ?_) (congrArg Subtype.val (Option.some_injective _ h))
   rw [hF, ← σ.coroot'_apply, σ.apply_toEquiv_symm_apply]
@@ -103,8 +104,8 @@ def toPathComponentIso :
 /-- The isomorphism, followed by the inclusion of the component, is `toPathHom`. -/
 @[simp]
 theorem some_toPathComponentIso_apply (π : LSPath P b lam) :
-    some (toPathComponentIso σ hlam hr hF π).val = toPathHom σ hlam hr hF π :=
-  KashiwaraCrystal.Hom.IsStrict.some_componentIso_apply _ _ _ _ π
+    some (toPathComponentIso σ hlam hr hF π).val = toPathHom σ hlam hr hF π := by
+  rw [toPathComponentIso, KashiwaraCrystal.Hom.IsStrict.some_componentIso_apply]
 
 /-- The isomorphism sends a Lakshmibai–Seshadri path to the path that it describes in `V`. -/
 @[simp]
