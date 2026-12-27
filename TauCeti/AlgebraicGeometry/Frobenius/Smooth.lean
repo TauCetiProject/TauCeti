@@ -17,18 +17,21 @@ import TauCeti.AlgebraicGeometry.Morphisms.Flat.Rank
 
 Let `p` be a prime, `S` a scheme in which `p` vanishes and `π : X ⟶ S` a smooth morphism. The
 relative Frobenius `F_{X/S} : X ⟶ X^{(p)} = X ×_{S, F_S} S` is finite, flat and locally of finite
-presentation, that is, finite locally free. If `π` is smooth of relative dimension `n`, then
-`F_{X/S}` has constant rank `p ^ n`. For the affine line this is the basis `1, t, …, t ^ (p - 1)`
-of `𝒪_S[t]` over `𝒪_S[t ^ p]`; in particular the rank is `p`, not `1`, even though `F_{X/S}` is a
-homeomorphism.
+presentation, that is, finite locally free. Finiteness and local finite presentation need only that
+`π` is locally of finite presentation (`AlgebraicGeometry.Scheme.Hom.isFinite_relativeFrobenius`,
+`AlgebraicGeometry.Scheme.Hom.locallyOfFinitePresentation_relativeFrobenius`); this file proves
+flatness, and that `F_{X/S}` has constant rank `p ^ n` if `π` is smooth of relative dimension `n`.
+For the affine line this is the basis `1, t, …, t ^ (p - 1)` of `𝒪_S[t]` over `𝒪_S[t ^ p]`; in
+particular the rank is `p`, not `1`, even though `F_{X/S}` is a homeomorphism.
 
 Near every point, a smooth morphism is étale over an affine space `𝔸(Fin n; S)`
 (`AlgebraicGeometry.Smooth.exists_etale_affineSpace`). The open subschemes `V` of `X` carrying
 such étale coordinates cover `X`, and their Frobenius twists `V^{(p)}` cover `X^{(p)}`. Over
 `V^{(p)}` the relative Frobenius of `X` is that of `V`, because `V ⟶ X` is étale
 (`AlgebraicGeometry.Scheme.Hom.isPullback_relativeFrobenius_of_etale`), and the relative Frobenius
-of a scheme étale over `𝔸(Fin n; S)` is finite locally free of rank `p ^ n`
-(`AlgebraicGeometry.AffineSpace.finrank_relativeFrobenius_of_etale`).
+of a scheme étale over `𝔸(Fin n; S)` is flat of rank `p ^ n`
+(`AlgebraicGeometry.AffineSpace.flat_relativeFrobenius_of_etale`,
+`AlgebraicGeometry.AffineSpace.finrank_relativeFrobenius_of_etale`).
 
 ## Main results
 
@@ -119,10 +122,7 @@ variable (p) (n : ℕ)
 /-- **The iterated relative Frobenius of a smooth morphism is flat.** -/
 instance flat_iterateRelativeFrobenius_of_smooth : Flat (π.iterateRelativeFrobenius p hS n) := by
   induction n with
-  | zero =>
-    have : IsIso (π.iterateRelativeFrobenius p hS 0) :=
-      .of_isIso_fac_right (π.iterateRelativeFrobenius_zero p hS)
-    infer_instance
+  | zero => infer_instance
   | succ n ih => rw [iterateRelativeFrobenius_succ]; infer_instance
 
 omit [Smooth π] in
@@ -133,10 +133,7 @@ theorem finrank_iterateRelativeFrobenius_of_smoothOfRelativeDimension (d : ℕ)
     (π.iterateRelativeFrobenius p hS n).finrank = fun _ ↦ p ^ (d * n) := by
   have : Smooth π := SmoothOfRelativeDimension.smooth d π
   induction n with
-  | zero =>
-    have : IsIso (π.iterateRelativeFrobenius p hS 0) :=
-      .of_isIso_fac_right (π.iterateRelativeFrobenius_zero p hS)
-    simpa using! Scheme.Hom.finrank_eq_one_of_isIso (π.iterateRelativeFrobenius p hS 0)
+  | zero => simpa using! Scheme.Hom.finrank_eq_one_of_isIso (π.iterateRelativeFrobenius p hS 0)
   | succ n ih =>
     funext x
     obtain ⟨y, rfl⟩ := (π.iterateFrobeniusTwistSuccIso p hS n).hom.surjective x

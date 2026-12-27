@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.CyclicSubgroup.Basic
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.Frobenius.Isogeny
+import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.Hom.Basic
 import TauCeti.AlgebraicGeometry.Frobenius.Thickening
 import TauCeti.AlgebraicGeometry.GroupScheme.ClosedSubgroup.BaseChange
 
@@ -30,6 +31,8 @@ characteristic `p`. No hypothesis is made on the fibres of `E` or on the base.
 
 ## Main results
 
+* `TauCeti.AlgebraicGeometry.EllipticCurveGeom.iterateRelativeFrobenius_succ_left`: `F^(n+1)` is
+  `F^n` followed by the relative Frobenius of `E^{(p^n)}`.
 * `TauCeti.AlgebraicGeometry.EllipticCurveGeom.isogenyOfDegree_iterateRelativeFrobenius`: it is an
   isogeny of degree `p ^ n`.
 * `TauCeti.AlgebraicGeometry.EllipticCurveGeom.ker_kernel_ι_iterateRelativeFrobenius`: its kernel is
@@ -62,13 +65,23 @@ noncomputable def iterateRelativeFrobenius :
   S.iterateRelativeFrobeniusCommGrpHom p hS n E.toCommGrp ≫
     (E.baseChangeCommGrpIso (S.iterateFrobenius p hS n)).inv
 
+/-- The `n`-fold relative Frobenius is that of the commutative group scheme of `E`, followed by the
+comparison of its `n`-th Frobenius twist with the canonical elliptic base change. -/
+theorem iterateRelativeFrobenius_eq_iterateRelativeFrobeniusCommGrpHom_comp :
+    E.iterateRelativeFrobenius p hS n = S.iterateRelativeFrobeniusCommGrpHom p hS n E.toCommGrp ≫
+      (E.baseChangeCommGrpIso (S.iterateFrobenius p hS n)).inv :=
+  (rfl)
+
 /-- The underlying map of the `n`-fold relative Frobenius is that of the scheme `E` over `S`,
 followed by the comparison with the canonical elliptic base change. -/
 theorem iterateRelativeFrobenius_left :
     (E.iterateRelativeFrobenius p hS n).hom.hom.hom.left =
       E.structureMap.iterateRelativeFrobenius p hS n ≫
         (E.baseChangeIso (S.iterateFrobenius p hS n)).inv := by
-  simp [iterateRelativeFrobenius]
+  simp only [iterateRelativeFrobenius_eq_iterateRelativeFrobeniusCommGrpHom_comp, Over.mk_left,
+    CommGrp.comp_hom, Grp.comp', Mon.comp_hom', Over.comp_left,
+    Scheme.iterateRelativeFrobeniusCommGrpHom_hom_hom_hom_left, Over.mk_hom,
+    baseChangeCommGrpIso_inv_left]
   -- `rfl`: both sides are now the same composite, except that its middle object is the scheme
   -- underlying `(Over.pullback _).mapCommGrp.obj E.toCommGrp` on the left and `pullback _ _` on the
   -- right. These agree by definition, and `simp` cannot rewrite an object which the types of the
@@ -84,6 +97,14 @@ theorem iterateRelativeFrobenius_left_baseChangeIso_hom :
       E.structureMap.iterateRelativeFrobenius p hS n := by
   simp [iterateRelativeFrobenius_left]
 
+/-- The zeroth iterate is the identity, under the projection of the base change of `E` along `F_S^0`
+to `E`. -/
+@[reassoc]
+theorem iterateRelativeFrobenius_zero_left_baseChangeIso_hom_fst :
+    (E.iterateRelativeFrobenius p hS 0).hom.hom.hom.left ≫
+        (E.baseChangeIso (S.iterateFrobenius p hS 0)).hom ≫ pullback.fst _ _ = 𝟙 E.carrier := by
+  simp
+
 /-- The first iterate is the relative Frobenius of `E`, under the canonical identification of the
 base changes of `E` along `F_S^1` and `F_S`. -/
 @[reassoc]
@@ -93,6 +114,23 @@ theorem iterateRelativeFrobenius_one_left_baseChangeMap :
       (E.relativeFrobenius p hS).hom.hom.hom.left := by
   rw [← cancel_mono (E.baseChangeIso (S.frobenius p hS)).hom]
   ext <;> simp
+
+/-- The `(n + 1)`-fold relative Frobenius of `E` is the `n`-fold one followed by the relative
+Frobenius of the twist `E^{(p^n)}`, under the canonical comparison
+`(E^{(p^n)})^{(p)} ⟶ E^{(p^(n+1))}` of base changes of `E`. -/
+theorem iterateRelativeFrobenius_succ_left :
+    (E.iterateRelativeFrobenius p hS (n + 1)).hom.hom.hom.left =
+      (E.iterateRelativeFrobenius p hS n).hom.hom.hom.left ≫
+        ((E.baseChange (S.iterateFrobenius p hS n)).relativeFrobenius p hS).hom.hom.hom.left ≫
+          baseChangeLift (h := 𝟙 S) (E.isPullback_baseChange (S.iterateFrobenius p hS (n + 1)))
+            (((E.baseChange (S.iterateFrobenius p hS n)).isPullback_baseChange
+              (S.frobenius p hS)).paste_horiz (E.isPullback_baseChange _)).toCommSq
+            (by rw [Category.id_comp, Scheme.iterateFrobenius_succ,
+              Scheme.frobenius_naturality hS hS]) := by
+  apply (E.isPullback_baseChange (S.iterateFrobenius p hS (n + 1))).hom_ext
+  · simp [Scheme.iterateFrobenius_succ,
+      Scheme.frobenius_naturality _ (Scheme.natCast_eq_zero_of_hom E.structureMap hS)]
+  · simp [hom_hom_hom_left_comp_structureMap]
 
 /-- The `n`-fold relative Frobenius is a finite flat surjective homomorphism. -/
 instance isIsogeny_iterateRelativeFrobenius : IsIsogeny (E.iterateRelativeFrobenius p hS n) := by

@@ -128,12 +128,10 @@ theorem natCast_eq_zero (h : E.IsSupersingular N) (hN : N ≠ 1) : (N : K) = 0 :
       Scheme.Hom.ker_eq_vanishingIdeal_closure_range E.zero]
     refine congrArg _ (TopologicalSpace.Closeds.ext (hsupp.trans ?_))
     exact E.zero.isClosedEmbedding.isClosed_range.closure_eq.symm
-  have hr := finrank_torsion_hom E (n := N) (by exact_mod_cast NeZero.ne N) default
-  have hr' : ((E.torsionι N).left.ker.subschemeι ≫ E.structureMap).finrank default = 1 := by
-    rw [hker, Scheme.Hom.finrank_ker_comp_eq_one_of_comp_eq_id E.zero E.zero_comp, Pi.one_apply]
-  rw [subschemeι_ker_torsionι_left_structureMap, Scheme.Hom.finrank_comp_left_of_isIso, hr,
-    Int.natAbs_natCast] at hr'
-  exact hN (by simpa using hr')
+  have hr := E.finrank_ker_torsionι_left (n := N) (by exact_mod_cast NeZero.ne N) default
+  rw [hker, Scheme.Hom.finrank_ker_comp_eq_one_of_comp_eq_id E.zero E.zero_comp, Pi.one_apply,
+    Int.natAbs_natCast] at hr
+  exact hN (by simpa using hr.symm)
 
 /-- **A closed subscheme of a connected `E[N]` is a multiple of the origin**: its ideal sheaf is
 the power of that of the zero section whose exponent is the rank of the subscheme over the field.
@@ -148,9 +146,9 @@ theorem eq_ker_zero_pow_finrank (h : E.IsSupersingular N) (hI : (E.torsionι N).
 /-- **A connected `E[N]` is `N ^ 2 [0]`**, as a closed subscheme of `E`. -/
 theorem ker_torsionι_left (h : E.IsSupersingular N) :
     (E.torsionι N).left.ker = E.zero.ker ^ N ^ 2 := by
-  have hr := finrank_torsion_hom E (n := N) (by exact_mod_cast NeZero.ne N) default
-  rw [h.eq_ker_zero_pow_finrank le_rfl default, subschemeι_ker_torsionι_left_structureMap,
-    Scheme.Hom.finrank_comp_left_of_isIso, hr, Int.natAbs_natCast]
+  have hr := E.finrank_ker_torsionι_left (n := N) (by exact_mod_cast NeZero.ne N) default
+  rw [Int.natAbs_natCast] at hr
+  exact hr ▸ h.eq_ker_zero_pow_finrank le_rfl default
 
 omit [NeZero N] in
 /-- **If `E[N]` is connected, a finite subgroup scheme of order `N` is `N [0]`.** It is killed by
