@@ -39,6 +39,14 @@ the part of the total space of `V` over the domain of chart `i` by `E × F`: the
 * `TauCeti.FiniteBundleAtlas.totalSpaceChart_transition_coordChangeL`: the change of bundle chart.
 * `TauCeti.FiniteBundleAtlas.isLocalDiffeomorphAt_totalSpaceChart`: the bundle charts are local
   diffeomorphisms over the chart images.
+* `TauCeti.FiniteBundleAtlas.totalSpaceChart_coord`,
+  `TauCeti.FiniteBundleAtlas.continuousOn_totalSpaceChart`,
+  `TauCeti.FiniteBundleAtlas.contMDiffAt_totalSpaceChart`: the bundle charts carry the readings of
+  sections back to the sections, and are continuous and `C^n`, over the part of the chart target
+  over which the bundle is trivialized.
+* `TauCeti.FiniteBundleAtlas.extend_chartAt_mk_chart_symm`,
+  `TauCeti.FiniteBundleAtlas.mk_mem_chartAt_source`: a section read in the chart of the total space
+  over chart `i`, and the vectors in the source of that chart.
 -/
 
 public section
@@ -126,7 +134,59 @@ theorem totalSpaceChart_chart_coord {s : Π x, V x} {i : Fin A.n} {x : M} (hx : 
   rw [A.coord_chart s hx]
   exact A.totalSpaceChart_chart_triv (y := ⟨x, s x⟩) hx
 
+/-- The bundle chart `i` carries the reading of a section at `y` back to the section, at every `y`
+over which `V` is trivialized in chart `i`. -/
+theorem totalSpaceChart_coord {i : Fin A.n} (s : ∀ x, V x) {y : E}
+    (hy : (A.chart i).symm y ∈ (A.triv i).baseSet) :
+    A.totalSpaceChart i (y, A.coord i s y) = ⟨(A.chart i).symm y, s ((A.chart i).symm y)⟩ := by
+  rw [totalSpaceChart_def, A.coord_def, (A.triv i).symm_apply_apply_mk hy]
+
+/-- The bundle chart `i` is continuous over the part of the target of chart `i` over which `V` is
+trivialized. -/
+theorem continuousOn_totalSpaceChart (i : Fin A.n) :
+    ContinuousOn (A.totalSpaceChart i)
+      (((A.chart i).target ∩ (A.chart i).symm ⁻¹' (A.triv i).baseSet) ×ˢ univ) := by
+  have h : ContinuousOn (fun z : E × F ↦ ((A.chart i).symm z.1, z.2))
+      (((A.chart i).target ∩ (A.chart i).symm ⁻¹' (A.triv i).baseSet) ×ˢ univ) :=
+    ((A.chart i).continuousOn_symm.comp continuousOn_fst
+      (mapsTo_fst_prod.mono_right inter_subset_left)).prodMk continuousOn_snd
+  exact ((A.triv i).continuousOn_symm.comp h fun z hz ↦ ⟨hz.1.2, mem_univ _⟩).congr
+    fun z _ ↦ A.totalSpaceChart_def i z
+
+/-- The vectors over the points of the source of chart `i` over which `V` is trivialized lie in the
+source of the chart of the total space at the zero vector over the centre of chart `i`, for the
+model `ModelProd E F`. -/
+theorem mk_mem_chartAt_source (i : Fin A.n) {x : M} (hx : x ∈ (A.chart i).source)
+    (hxb : x ∈ (A.triv i).baseSet) (v : V x) :
+    TotalSpace.mk' F x v ∈
+      (chartAt (ModelProd E F) (⟨A.center i, 0⟩ : TotalSpace F V)).source := by
+  have h₁ := (A.triv i).coe_fst' (x := ⟨x, v⟩) hxb
+  simp only [FiberBundle.chartedSpace_chartAt, mfld_simps]
+  exact ⟨(A.triv i).mem_source.2 hxb, by rwa [h₁]⟩
+
 end Chart
+
+section ExtendedChart
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {M : Type*} [TopologicalSpace M]
+  [ChartedSpace E M] {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {V : M → Type*}
+  [TopologicalSpace (TotalSpace F V)] [∀ x, TopologicalSpace (V x)] [∀ x, Zero (V x)]
+  [FiberBundle F V] (A : FiniteBundleAtlas E M F V)
+
+/-- The extended chart of the total space at the zero vector over the centre of chart `i` reads the
+section `s` over the point with coordinate `y` in chart `i` as `(y, A.coord i s y)`, at every `y`
+over which `V` is trivialized in chart `i`. -/
+theorem extend_chartAt_mk_chart_symm (s : ∀ x, V x) (i : Fin A.n) {y : E}
+    (hy : y ∈ (A.chart i).target) (hyb : (A.chart i).symm y ∈ (A.triv i).baseSet) :
+    (chartAt (ModelProd E F) (⟨A.center i, 0⟩ : TotalSpace F V)).extend (𝓘(ℝ, E).prod 𝓘(ℝ, F))
+      (TotalSpace.mk' F ((A.chart i).symm y) (s ((A.chart i).symm y))) = (y, A.coord i s y) := by
+  have h₁ := (A.triv i).coe_fst' (x := ⟨(A.chart i).symm y, s ((A.chart i).symm y)⟩) hyb
+  refine Prod.ext ?_ ?_
+  · simp only [FiberBundle.chartedSpace_chartAt, mfld_simps]
+    rw [h₁, (A.chart i).right_inv hy]
+  · simp only [FiberBundle.chartedSpace_chartAt, A.coord_def, mfld_simps]
+
+end ExtendedChart
 
 /-! ### Changes of bundle chart -/
 
@@ -183,6 +243,35 @@ theorem isLocalDiffeomorphAt_totalSpaceChart {i : Fin A.n} {p : E × F} (hp : p.
   exact A.totalSpaceChart_eq_chartAt_symm hp'.1
 
 end Smooth
+
+section ContMDiff
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {M : Type*} [TopologicalSpace M]
+  [ChartedSpace E M] {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {V : M → Type*}
+  [TopologicalSpace (TotalSpace F V)] [∀ x, AddCommGroup (V x)] [∀ x, Module ℝ (V x)]
+  [∀ x, TopologicalSpace (V x)] [FiberBundle F V] [VectorBundle ℝ F V]
+  (A : FiniteBundleAtlas E M F V)
+
+/-- The bundle chart `i` of a `C^n` vector bundle is `C^n` at the points over the part of the target
+of chart `i` over which `V` is trivialized. -/
+theorem contMDiffAt_totalSpaceChart {n : ℕ∞ω} [IsManifold 𝓘(ℝ, E) n M]
+    [ContMDiffVectorBundle n F V 𝓘(ℝ, E)] {i : Fin A.n} {z : E × F}
+    (hz : z.1 ∈ (A.chart i).target) (hzb : (A.chart i).symm z.1 ∈ (A.triv i).baseSet) :
+    ContMDiffAt 𝓘(ℝ, E × F) (𝓘(ℝ, E).prod 𝓘(ℝ, F)) n (A.totalSpaceChart i) z := by
+  have h₁ : ContMDiffAt 𝓘(ℝ, E × F) (𝓘(ℝ, E).prod 𝓘(ℝ, F)) n
+      (fun z : E × F ↦ ((A.chart i).symm z.1, z.2)) z :=
+    (((contMDiffOn_chart_symm (I := 𝓘(ℝ, E)) (n := n) (x := A.center i)).contMDiffAt
+      ((A.chart i).open_target.mem_nhds hz)).comp _ contDiff_fst.contMDiff.contMDiffAt).prodMk
+        contDiff_snd.contMDiff.contMDiffAt
+  have h₂ := (((A.triv i).contMDiffOn_symm (IB := 𝓘(ℝ, E)) (n := n)).contMDiffAt
+    ((A.triv i).open_target.mem_nhds ((A.triv i).mem_target.2 hzb))).comp z h₁
+  refine h₂.congr_of_eventuallyEq ?_
+  have ho := (((A.chart i).isOpen_inter_preimage_symm (A.triv i).open_baseSet).prod
+    (isOpen_univ (X := F))).mem_nhds (x := z) ⟨⟨hz, hzb⟩, mem_univ _⟩
+  filter_upwards [ho] with z' hz'
+  exact (A.totalSpaceChart_def i z').trans ((A.triv i).mk_symm hz'.1.2 z'.2)
+
+end ContMDiff
 
 end FiniteBundleAtlas
 

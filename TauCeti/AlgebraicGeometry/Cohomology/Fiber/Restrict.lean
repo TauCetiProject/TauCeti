@@ -19,9 +19,9 @@ The fibre cohomology finranks of the pullback of a quasi-coherent sheaf to the p
 of an affine open agree with those of the original family. The chart is the canonical
 `preimageOverAffineOpen`; the comparison uses `IsPullback.fiberCohomologyFinrank_baseChange`.
 The same comparison computes the finrank using the concrete fibre over the ideal residue field.
-For proper families with base-flat coefficients over a locally Noetherian base, the preimage
-of an affine open has a Noetherian chart ring, is compact and separated, has base-flat
-coefficient stalks and has finite cohomology in every degree.
+For proper families over a locally Noetherian base with finitely presented coefficients that are
+base-flat over an affine open, the preimage of this open has a Noetherian chart ring, is compact
+and separated, has base-flat coefficient stalks and has finite cohomology in every degree.
 -/
 
 public section
@@ -72,13 +72,14 @@ theorem fiberCohomologyFinrank_eq_finrank_cohomology_pullback_preimageOverAffine
   rw [← fiberCohomologyFinrank_pullback_preimageOverAffineOpen f hU M n p]
   exact Scheme.Modules.fiberCohomologyFinrank_eq_finrank_cohomology_pullback _ p n
 
-/-- On the preimage of an affine open of a locally Noetherian base, properness and base-flat
-finitely presented coefficients give a Noetherian chart ring, a compact separated scheme,
-flat pulled-back coefficient stalks and finite cohomology in every degree. -/
+/-- On the preimage of an affine open `U` of a locally Noetherian base, properness and finitely
+presented coefficients with base-flat stalks at the points over `U` give a Noetherian chart ring, a
+compact separated scheme, flat pulled-back coefficient stalks and finite cohomology in every
+degree. -/
 theorem isNoetherianRing_compactSpace_isSeparated_flat_finite_cohomology_preimageOverAffineOpen
     {X S : Scheme.{u}} (f : X ⟶ S) [IsProper f] [IsLocallyNoetherian S]
     (M : X.Modules) [M.IsFinitePresentation] {U : S.Opens} (hU : IsAffineOpen U)
-    (hM : ∀ x : X,
+    (hM : ∀ x : X, f x ∈ U →
       letI : Module (S.presheaf.stalk (f x)) (M.presheaf.stalk x) :=
         Module.compHom _ (f.stalkMap x).hom
       Module.Flat (S.presheaf.stalk (f x)) (M.presheaf.stalk x)) :
@@ -95,7 +96,8 @@ theorem isNoetherianRing_compactSpace_isSeparated_flat_finite_cohomology_preimag
   exact ⟨IsLocallyNoetherian.component_noetherian ⟨U, hU⟩,
     isCompact_iff_compactSpace.mp (f.isCompact_preimage hU.isCompact),
     Scheme.IsSeparated.of_isSeparated (f ∣_ U),
-    fun x ↦ (M.flat_stalk_iff_flat_stalk_pullback_preimageOverAffineOpen f hU x).mp (hM _),
+    fun x ↦ (M.flat_stalk_iff_flat_stalk_pullback_preimageOverAffineOpen f hU x).mp
+      (hM _ x.property),
     f.finite_cohomology_preimageOverAffineOpen M hU⟩
 
 end AlgebraicGeometry.Scheme.Hom

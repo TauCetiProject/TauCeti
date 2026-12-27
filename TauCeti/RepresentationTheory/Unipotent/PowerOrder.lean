@@ -180,14 +180,14 @@ theorem IsIrreducible.finrank_eq_one_of_isPGroup {ρ : Representation k G V} (h 
 
 /-- **A normal `p`-subgroup acts trivially on a finite-dimensional irreducible representation** in
 exponential characteristic `p`. Neither the group nor the subgroup is assumed finite. For a finite
-subgroup, `Representation.IsIrreducible.comp_eq_trivial_of_isPGroup` does not ask the representation
-to be finite-dimensional. -/
+subgroup, `Representation.comp_eq_trivial_of_isPGroup_of_isSimpleOrder` does not ask the
+representation to be finite-dimensional. -/
 theorem IsIrreducible.le_ker_of_isPGroup {ρ : Representation k G V} (h : ρ.IsIrreducible)
     {N : Subgroup G} [N.Normal] (hN : IsPGroup p N) : N ≤ ρ.ker := by
   have := h.nontrivial
   have := Submodule.nontrivial_iff_ne_bot.2
     (invariants_ne_bot_of_isPGroup hN (ρ.comp N.subtype))
-  exact isGeneratedByInvariants_iff_le_ker.1 (ρ.isGeneratedByInvariants_of_isIrreducible N)
+  exact isGeneratedByInvariants_iff_le_ker.1 (ρ.isGeneratedByInvariants_of_isSimpleOrder N)
 
 omit [FiniteDimensional k V] in
 /-- A `p`-subgroup acts trivially in any one-dimensional representation in exponential
