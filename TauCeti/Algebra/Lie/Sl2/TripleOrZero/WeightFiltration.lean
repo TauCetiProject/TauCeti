@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Lie.Sl2.TripleOrZero.Spectrum
+import TauCeti.LinearAlgebra.Eigenspace.DiagonalBasis
 import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Basic
 import TauCeti.LinearAlgebra.Eigenspace.Transport
 
@@ -57,6 +58,11 @@ convention `∑_(j ≥ i) M_j` would give `3, 2, 2, 1, 1`.
   `dim M_i`.
 * `TauCeti.finrank_weightFiltration_eq_iff_finrank_eigenspace_eq`: two filtrations have the same
   dimension in every degree exactly when the eigenspaces at every integer have the same dimension.
+* `TauCeti.weightFiltration_eq_span_image_of_apply_basis`,
+  `TauCeti.weightFiltration_eq_top_iff_of_apply_basis` and
+  `TauCeti.finrank_weightFiltration_eq_natCard_of_apply_basis`: if `h` acts diagonally in a basis
+  with integer eigenvalues, the `i`-th step is spanned by the basis vectors of eigenvalue at most
+  `i`, and its dimension counts them.
 * `TauCeti.weightFiltration_eq_bot_iff` and `TauCeti.IsSl2TripleOrZero.weightFiltration_eq_top_iff`:
   the `i`-th step vanishes exactly when `h` has no eigenvalue `j ≤ i`, and is everything exactly
   when it has no eigenvalue `j > i`;
@@ -293,6 +299,53 @@ theorem disjoint_weightFiltration_eigenspace {i j : ℤ} (hij : i < j) :
     Int.cast_injective).disjoint_biSup (y := Set.Iic i) (x := j) (by simpa using hij)).symm
 
 end Domain
+
+/-! ### An element diagonal in a basis -/
+
+section Basis
+
+variable {K L M ι : Type*} [CommRing K] [IsDomain K] [CharZero K] [LieRing L] [LieAlgebra K L]
+  [AddCommGroup M] [Module K M] [LieRingModule L M] [LieModule K L M] {h : L}
+  (v : Basis ι K M) {n : ι → ℤ}
+
+/-- **The filtration of an element diagonal in a basis.** If `h` acts on each vector of the basis
+`v` by an integer `n k`, the `i`-th step is spanned by the basis vectors with `n k ≤ i`. -/
+theorem weightFiltration_eq_span_image_of_apply_basis
+    (hv : ∀ k, toEnd K L M h (v k) = (n k : K) • v k) (i : ℤ) :
+    weightFiltration K h M i = Submodule.span K (v '' {k | n k ≤ i}) := by
+  refine le_antisymm (weightFiltration_le_iff.2 fun j hj ↦ ?_) (Submodule.span_le.2 ?_)
+  · rw [v.eigenspace_eq_span_image hv]
+    refine Submodule.span_mono (Set.image_mono fun k hk ↦ ?_)
+    have hk : n k = j := by exact_mod_cast (hk : ((n k : ℤ) : K) = (j : K))
+    exact (hk.trans_le hj : n k ≤ i)
+  · rintro _ ⟨k, hk, rfl⟩
+    exact eigenspace_le_weightFiltration hk (Module.End.mem_eigenspace_iff.2 (hv k))
+
+/-- **When the filtration of a diagonal element is everything.** If `h` acts on each vector of
+the basis `v` by an integer `n k`, the `i`-th step is the whole module exactly when `n k ≤ i` for
+every `k`. -/
+theorem weightFiltration_eq_top_iff_of_apply_basis
+    (hv : ∀ k, toEnd K L M h (v k) = (n k : K) • v k) (i : ℤ) :
+    weightFiltration K h M i = ⊤ ↔ ∀ k, n k ≤ i := by
+  rw [weightFiltration_eq_span_image_of_apply_basis v hv]
+  refine ⟨fun htop k ↦ ?_, fun hle ↦ ?_⟩
+  · have hk : v k ∈ Submodule.span K (v '' {k | n k ≤ i}) := htop ▸ Submodule.mem_top
+    simpa using v.mem_span_image.1 hk
+  · rw [show {k | n k ≤ i} = Set.univ from Set.eq_univ_of_forall hle, Set.image_univ, v.span_eq]
+
+/-- **The dimensions of the filtration of a diagonal element count basis vectors.** If `h` acts
+on each vector of the basis `v` by an integer `n k`, the `i`-th step has dimension the number of
+`k` with `n k ≤ i`. When there are infinitely many such `k` both sides are `0`. -/
+theorem finrank_weightFiltration_eq_natCard_of_apply_basis
+    (hv : ∀ k, toEnd K L M h (v k) = (n k : K) • v k) (i : ℤ) :
+    finrank K (weightFiltration K h M i) = Nat.card {k // n k ≤ i} := by
+  have hli : LinearIndependent K (v ∘ ((↑) : {k // n k ≤ i} → ι)) :=
+    v.linearIndependent.comp _ Subtype.val_injective
+  rw [weightFiltration_eq_span_image_of_apply_basis v hv, ← Subtype.range_coe_subtype,
+    ← Set.range_comp, finrank, rank_span hli]
+  exact Nat.card_range_of_injective hli.injective
+
+end Basis
 
 section Field
 
