@@ -12,7 +12,6 @@ public import TauCeti.RingTheory.Finiteness.Cardinality
 public import TauCeti.RingTheory.Ideal.Span.Basic
 public import Mathlib.RingTheory.Ideal.Quotient.HasFiniteQuotients.Basic
 import TauCeti.Algebra.GroupAction.Equiv
-import TauCeti.Algebra.Module.Torsion.Powers
 import TauCeti.NumberTheory.Padics.Module
 import TauCeti.RingTheory.AdicCompletion.Basic
 
@@ -77,8 +76,9 @@ theorem padicCompletionEquivBidual_apply_of_eval_eq (x : PadicCompletion p A) (f
   let h : (𝔭).FG := Submodule.fg_span_singleton _
   have hχ : (padicCharacterEquiv p A f).val ∈
       Submodule.torsionBySet ℤ (CharacterModule A) ↑(𝔭 ^ n) := by
-    rw [mem_torsionBySet_pow_iff, ← Submodule.coe_smul_of_tower, ← map_nsmul, hf,
-      map_zero, Submodule.coe_zero]
+    rw [Ideal.span_singleton_pow, Submodule.torsionBySet_ideal_span_singleton_eq,
+      Submodule.mem_torsionBy_iff, ← Nat.cast_pow, Nat.cast_smul_eq_nsmul ℤ,
+      ← Submodule.coe_smul_of_tower, ← map_nsmul, hf, map_zero, Submodule.coe_zero]
   apply (ratCirclePrimaryEquivPadicQuotient p).symm.injective
   apply Subtype.ext
   rw [coe_ratCirclePrimaryEquivPadicQuotient_symm_padicCompletionEquivBidual_apply p A h,

@@ -10,6 +10,7 @@ public import TauCeti.NumberTheory.Padics.PadicInt.AdicCompletion
 public import TauCeti.NumberTheory.Padics.RingHoms
 public import TauCeti.RingTheory.AdicCompletion.InitialTopology
 import TauCeti.RingTheory.AdicCompletion.Basic
+import TauCeti.RingTheory.Ideal.Operations
 
 /-!
 # The p-adic completion of an abelian group as a topological module
@@ -49,8 +50,8 @@ variable {p : ℕ} {A : Type*} [AddCommGroup A]
 /-- The quotient tower vanishes exactly for groups divisible by `p`. -/
 theorem subsingleton_iff_surjective_nsmul :
     Subsingleton (PadicCompletion p A) ↔ Function.Surjective (fun x : A ↦ p • x) := by
-  rw [AdicCompletion.subsingleton_iff, Submodule.ideal_span_singleton_smul]
-  simp [Submodule.eq_top_iff', Submodule.mem_smul_pointwise_iff_exists, Function.Surjective]
+  simp only [AdicCompletion.subsingleton_iff, Submodule.eq_top_iff',
+    Submodule.mem_span_singleton_smul_top_iff, Nat.cast_smul_eq_nsmul ℤ, Function.Surjective]
 
 /-- Every reduction of a group divisible by `p` is trivial. -/
 theorem subsingleton_quotient_span_pow_smul_top_of_surjective_nsmul
