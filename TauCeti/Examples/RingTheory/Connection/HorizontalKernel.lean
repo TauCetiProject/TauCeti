@@ -9,8 +9,10 @@ public import Mathlib.RingTheory.AdjoinRoot
 public import TauCeti.RingTheory.Connection.Quotient
 import Mathlib.Algebra.DualNumber
 import Mathlib.Algebra.Module.Torsion.Basic
+import TauCeti.LinearAlgebra.TensorProduct.Torsion
 import TauCeti.RingTheory.AdjoinRoot.Basic
 import TauCeti.RingTheory.Derivation.Basic
+import TauCeti.RingTheory.Derivation.TrivSqZeroExt
 
 /-!
 # The kernel of a horizontal map need not admit a connection
@@ -73,11 +75,11 @@ private theorem tmul_D_ne_zero [Nontrivial k] (hn : n ≠ 0) :
     simp [v]
   -- the derivative at `0`, a derivation from `B` to `k`, on which `x` acts as zero
   let D₀ : Derivation k (B k n) k :=
-    .mk' ((TrivSqZeroExt.sndHom k k).comp φ.toLinearMap) fun a b ↦ by simp [hv, mul_comm]
+    (derivationToTrivSqZeroExtEquivLift k (B k n) k).symm ⟨φ, AlgHom.ext fun _ ↦ rfl⟩
   let ψ := D₀.liftKaehlerDifferential
   have hψ : ψ (D k (B k n) (x k n)) = 1 := by
     rw [Derivation.liftKaehlerDifferential_comp_D]
-    simp [D₀, φ, toDualNumber_x]
+    simp [D₀, derivationToTrivSqZeroExtEquivLift_symm_apply, φ, toDualNumber_x]
   -- `b x ^ n ⊗ ω ↦ b ψ(ω)` is well defined
   have hle : Ideal.torsionOf (B k n) (B k n) (x k n ^ n) ≤
       LinearMap.ker (LinearMap.toSpanSingleton (B k n) _ ψ) := by
@@ -100,10 +102,8 @@ private theorem tmul_D_ne_zero [Nontrivial k] (hn : n ≠ 0) :
 public theorem isEmpty_moduleConnection [Nontrivial k] (hn : n ≠ 0) :
     IsEmpty (ModuleConnection (D k (B k n)) (I k n)) := by
   refine ⟨fun c ↦ tmul_D_ne_zero k n hn ?_⟩
-  have h0 (z : I k n ⊗[B k n] Ω[B k n⁄k]) : x k n • z = 0 := by
-    induction z with
-    | add a b ha hb => rw [smul_add, ha, hb, add_zero]
-    | tmul a b => rw [smul_tmul', x_smul_eq_zero, zero_tmul]
+  have h0 : Module.IsTorsionBy (B k n) (I k n ⊗[B k n] Ω[B k n⁄k]) (x k n) :=
+    isTorsionBy_tensorProduct_left fun m ↦ x_smul_eq_zero k n m
   have h := c.leibniz (x k n) ⟨x k n ^ n, Ideal.mem_span_singleton_self _⟩
   rwa [x_smul_eq_zero, h0, map_zero, zero_add, eq_comm] at h
 
