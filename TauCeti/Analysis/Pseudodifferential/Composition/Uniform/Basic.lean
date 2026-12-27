@@ -74,16 +74,14 @@ side `∑ⱼ Op(p # aⱼ) u (x) = Op(c) u (x)` by dominated convergence in the f
   the composition**. The symbol `c = p.uniformSharp a ha` of `Op(p) ∘ Op(a)` satisfies
   `c ∼ ∑ₖ sharpTerm p a k` with remainders `c - ∑_{k < N} sharpTerm p a k` of order `m' + m - N`
   whose estimates are uniform in the position.
-* `TauCeti.Symbol.IsUniformFamily.exists_norm_mixedDeriv_uniformSharp_sub_sum_sharpTerm_le`: for
-  families `pᵢ` and `aᵢ` of symbols whose estimates have common constants, so do the estimates of
-  the remainders. The bounds of the remainders by finitely many constants of `p` and `a` are deduced
-  in `TauCeti.Analysis.Pseudodifferential.Composition.Uniform.Continuity`.
 * `TauCeti.Symbol.uniformSharpRemainder` and
   `TauCeti.Symbol.uniformSharp_eq_sum_sharpTerm_add_uniformSharpRemainder`: the remainder
   `R_N(p, a)`, a uniform symbol of order `m' + m - N`, and the expansion
   `p # a = ∑_{k < N} sharpTerm p a k + R_N(p, a)`. It is bilinear, agrees with
   `TauCeti.Symbol.sharpRemainder` when `a` has compact spatial support, satisfies the Leibniz rules
-  and preserves common constants (`TauCeti.Symbol.IsUniformFamily.uniformSharpRemainder`).
+  and preserves common constants (`TauCeti.Symbol.IsUniformFamily.uniformSharpRemainder`). The
+  bounds of the remainders by finitely many constants of `p` and `a` are deduced in
+  `TauCeti.Analysis.Pseudodifferential.Composition.Uniform.Continuity`.
 
 ## The expansion
 
@@ -516,13 +514,11 @@ theorem IsUniform.isUniformAsymptoticSum_uniformSharp {p : Symbol n W U m'} (hp 
   hp.isUniformAsymptoticSum_sharpTerm_of_comp_eq ha (hp.uniformSharp ha)
     (quantizeUniformCLM_uniformSharp hp ha).symm
 
-/-- **The remainders of the composition expansion on bounded families.** Let `pᵢ` and `aᵢ` be
-uniform families of symbols of orders `m'` and `m` (`TauCeti.Symbol.IsUniformFamily`). Then, for
-every `N`, the estimates of order `m' + m - N` of the remainders
-`pᵢ # aᵢ - ∑_{k < N} sharpTerm pᵢ aᵢ k` hold with constants independent of the position and of
-`i`. -/
-theorem IsUniformFamily.exists_norm_mixedDeriv_uniformSharp_sub_sum_sharpTerm_le {ι : Type*}
-    {p : ι → Symbol n W U m'} (hp : IsUniformFamily p) {a : ι → Symbol n V W m}
+/-- The estimates behind `TauCeti.Symbol.IsUniformFamily.uniformSharpRemainder`: for uniform
+families `pᵢ` and `aᵢ`, the estimates of order `m' + m - N` of
+`pᵢ # aᵢ - ∑_{k < N} sharpTerm pᵢ aᵢ k` have common constants. -/
+private theorem IsUniformFamily.exists_norm_mixedDeriv_uniformSharp_sub_sum_sharpTerm_le
+    {ι : Type*} {p : ι → Symbol n W U m'} (hp : IsUniformFamily p) {a : ι → Symbol n V W m}
     (ha : IsUniformFamily a) (N : ℕ) (α β : List (Fin n)) :
     ∃ C, ∀ i x ξ, ‖mixedDeriv α β (((p i).uniformSharp (a i) (ha.isUniform i)).coefficient -
       ∑ k ∈ Finset.range N, ((p i).sharpTerm (a i) k).coefficient) x ξ‖ ≤
