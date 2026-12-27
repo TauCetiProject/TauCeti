@@ -415,9 +415,9 @@ theorem coe_functionFieldEquiv [Fact (Irreducible W.equationPolynomial)]
 @[simp]
 theorem functionFieldHom_one [Fact (Irreducible W.equationPolynomial)] :
     (1 : CoordChange k g).functionFieldHom (one_smul _ W) = AlgHom.id k W.FunctionField := by
-  have h1 : mobiusAut (1 : GL (Fin 2) k) = 1 := (mobiusAut_eq_one_iff 1).mpr (Subgroup.one_mem _)
   obtain ⟨_, hφ⟩ := (1 : CoordChange k g).exists_functionFieldHom_eq (AlgHom.id k W.FunctionField)
-    (fun r ↦ by rw [one_M, h1, AlgEquiv.one_apply, AlgHom.id_apply]) (by simp) (by rw [one_smul])
+    (fun r ↦ by rw [one_M, mobiusAut_one, AlgEquiv.one_apply, AlgHom.id_apply]) (by simp)
+    (by rw [one_smul])
   exact hφ
 
 /-- **A product of changes of coordinates induces the composite homomorphism.** With the
@@ -430,13 +430,10 @@ theorem functionFieldHom_mul {W'' : Model k g} [Fact (Irreducible W'.equationPol
       (γ'.functionFieldHom h').comp (γ.functionFieldHom h) := by
   set φ := γ.functionFieldHom h
   set φ' := γ'.functionFieldHom h'
-  have hcomp : (mobiusAut γ.M).trans (mobiusAut γ'.M) = mobiusAut (γ' * γ).M :=
-    TauCeti.RatFunc.algEquiv_ext (by
-      rw [AlgEquiv.trans_apply, mobiusAut_X, mobiusAut_mobius, mobiusAut_X, mul_M])
   have hA (r : RatFunc k) : φ'.comp φ (algebraMap (RatFunc k) W.FunctionField r) =
       algebraMap (RatFunc k) W''.FunctionField (mobiusAut (γ' * γ).M r) := by
-    rw [AlgHom.comp_apply, functionFieldHom_algebraMap, functionFieldHom_algebraMap, ← hcomp,
-      AlgEquiv.trans_apply]
+    rw [AlgHom.comp_apply, functionFieldHom_algebraMap, functionFieldHom_algebraMap,
+      mobiusAut_mobiusAut, mul_M]
   -- With `m' = φ' x'` and `D' = c' x'' + d'`, the denominator of `γ' * γ` is `D' (c m' + d)`.
   set D₂ := algebraMap k W''.FunctionField ((γ'.M : Matrix (Fin 2) (Fin 2) k) 1 0) * W''.genX +
     algebraMap k W''.FunctionField ((γ'.M : Matrix (Fin 2) (Fin 2) k) 1 1)
