@@ -75,9 +75,10 @@ variable {a b : ℕ} (F : I → MvPolynomial.homogeneousSubmodule J R a)
 for the variables of forms `G` of degree `b`. They define the composite `[G] ∘ [F]`
 (`AlgebraicGeometry.Proj.rationalMapOfForms_comp`). -/
 def compForms (F : I → 𝒜 a) (G : K → ℬ b) : K → 𝒜 (a * b) := fun k ↦
-  ⟨MvPolynomial.aeval (fun i ↦ (F i : MvPolynomial J R)) (G k : MvPolynomial I R), by
-    simpa [mul_comm] using (((MvPolynomial.mem_homogeneousSubmodule b _).mp
-      (G k).property).isWeightedHomogeneous_const a).aeval_mem fun i ↦ (F i).property⟩
+  ⟨MvPolynomial.aeval (fun i ↦ (F i : MvPolynomial J R)) (G k : MvPolynomial I R),
+    (MvPolynomial.mem_homogeneousSubmodule _ _).mpr
+      (((MvPolynomial.mem_homogeneousSubmodule b _).mp (G k).property).aeval _
+        fun i ↦ (MvPolynomial.mem_homogeneousSubmodule a _).mp (F i).property)⟩
 
 @[simp]
 theorem coe_compForms (k : K) :
