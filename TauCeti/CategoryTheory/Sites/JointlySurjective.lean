@@ -15,9 +15,9 @@ Mathlib's `Types.jointlySurjectivePrecoverage.comap F` declares a family of maps
 it is jointly surjective after applying a functor `F : C ⥤ Type u`
 (`Presieve.ofArrows_mem_comap_jointlySurjectivePrecoverage_iff`). This file shows that joint
 surjectivity of a family under `F` depends on `F` only up to natural isomorphism
-(`CategoryTheory.Iso.forall_exists_mem_range_map_iff`). When this precoverage is stable under base
-change, it also describes the covering sieves of the topology that it generates: they are the
-jointly surjective ones
+(`CategoryTheory.Iso.forall_exists_mem_range_map_iff`). When `C` has pullbacks and this precoverage
+is stable under base change, it also describes the covering sieves of the topology that it
+generates: they are the jointly surjective ones
 (`CategoryTheory.Types.mem_toGrothendieck_comap_jointlySurjectivePrecoverage_iff`), and a family
 generates a covering sieve exactly when it is jointly surjective
 (`CategoryTheory.Types.ofArrows_mem_toGrothendieck_comap_jointlySurjectivePrecoverage_iff`).
@@ -52,8 +52,9 @@ open Limits
 variable {C : Type*} [Category* C] [HasPullbacks C] {F : C ⥤ Type u}
   [(jointlySurjectivePrecoverage.comap F).IsStableUnderBaseChange] {X : C}
 
-/-- A sieve covers for the topology of jointly surjective families under `F` exactly when the
-images of its maps under `F` exhaust the target. -/
+/-- When `C` has pullbacks and the precoverage of jointly surjective families under `F` is stable
+under base change, a sieve covers for the topology it generates exactly when the images of its maps
+under `F` exhaust the target. -/
 theorem mem_toGrothendieck_comap_jointlySurjectivePrecoverage_iff {S : Sieve X} :
     S ∈ (jointlySurjectivePrecoverage.comap F).toGrothendieck X ↔
       ∀ x : F.obj X, ∃ (Y : C) (f : Y ⟶ X), S f ∧ x ∈ Set.range (F.map f) := by
@@ -63,8 +64,9 @@ theorem mem_toGrothendieck_comap_jointlySurjectivePrecoverage_iff {S : Sieve X} 
   obtain ⟨Y, f, hf, hx⟩ := (Presieve.mem_comap_jointlySurjectivePrecoverage_iff _).1 hR x
   exact ⟨Y, f, hle _ _ hf, hx⟩
 
-/-- A family of maps generates a covering sieve for the topology of jointly surjective families
-under `F` exactly when it is jointly surjective under `F`. -/
+/-- When `C` has pullbacks and the precoverage of jointly surjective families under `F` is stable
+under base change, a family of maps generates a covering sieve for the topology it generates exactly
+when it is jointly surjective under `F`. -/
 theorem ofArrows_mem_toGrothendieck_comap_jointlySurjectivePrecoverage_iff {ι : Type*}
     {Y : ι → C} {f : ∀ i, Y i ⟶ X} :
     Sieve.ofArrows Y f ∈ (jointlySurjectivePrecoverage.comap F).toGrothendieck X ↔

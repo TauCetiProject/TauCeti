@@ -22,7 +22,6 @@ finite limits (`TauCeti.CategoryTheory.Action.Smooth.Limits`).
 
 ## Main declarations
 
-* `Action.SmoothSet.forgetToType G`: the underlying set of a smooth `G`-set.
 * `Action.SmoothSet.jointlySurjectivePretopology G`: the jointly surjective pretopology.
 * `Action.SmoothSet.mem_jointlySurjectivePretopology_iff` and
   `Action.SmoothSet.ofArrows_mem_jointlySurjectivePretopology_iff`: a presieve or a family covers
@@ -44,11 +43,6 @@ open CategoryTheory Limits
 namespace Action.SmoothSet
 
 variable (G : Type u) [Group G] [TopologicalSpace G]
-
-/-- The underlying set of a smooth `G`-set. -/
--- An `abbrev`, so that instances for the two composed functors apply to it.
-abbrev forgetToType : SmoothSet G ⥤ Type u :=
-  (isSmooth G).ι ⋙ Action.forget (Type u) G
 
 /-- The jointly surjective pretopology on smooth `G`-sets. -/
 noncomputable def jointlySurjectivePretopology : Pretopology (SmoothSet G) :=

@@ -21,6 +21,7 @@ orbit of a smooth `G`-set is finite.
 
 * `Action.isSmooth G`: the `G`-sets whose stabilizers are open.
 * `Action.SmoothSet G`: the category of smooth `G`-sets.
+* `Action.SmoothSet.forgetToType G`: the underlying set of a smooth `G`-set.
 * `Action.isSmooth G` is closed under isomorphisms.
 * `Action.isSmooth.finite_orbit`: for compact `G`, orbits in a smooth `G`-set are finite.
 -/
@@ -42,6 +43,11 @@ def isSmooth : ObjectProperty (Action (Type u) G) :=
 
 /-- The category of smooth `G`-sets: sets with an action of `G` whose stabilizers are open. -/
 abbrev SmoothSet : Type (u + 1) := (isSmooth G).FullSubcategory
+
+/-- The underlying set of a smooth `G`-set. -/
+-- An `abbrev`, so that instances for the two composed functors apply to it.
+abbrev SmoothSet.forgetToType : SmoothSet G ⥤ Type u :=
+  (isSmooth G).ι ⋙ Action.forget (Type u) G
 
 variable {G}
 

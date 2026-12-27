@@ -8,7 +8,9 @@ module
 public import Mathlib.CategoryTheory.Action.Limits
 public import Mathlib.CategoryTheory.ObjectProperty.FiniteLimits
 public import TauCeti.CategoryTheory.Action.Smooth.Basic
+import Mathlib.CategoryTheory.Adjunction.Evaluation
 import Mathlib.CategoryTheory.Limits.ConcreteCategory.Basic
+import Mathlib.CategoryTheory.Limits.Types.Colimits
 import Mathlib.CategoryTheory.Limits.Types.Limits
 import TauCeti.GroupTheory.GroupAction.Hom
 
@@ -58,33 +60,15 @@ instance [SeparatelyContinuousMul G] (J : Type*) [Category* J] :
     (isSmooth G).IsClosedUnderColimitsOfShape J where
   colimitsOfShape_le := by
     rintro X ⟨p, hp⟩
-    have hopen (g : G) (x : X.V) (hx : IsOpen (MulAction.stabilizer G x : Set G)) :
-        IsOpen (MulAction.stabilizer G (g • x) : Set G) := by
-      have h : (MulAction.stabilizer G (g • x) : Set G) =
-          (fun k ↦ g⁻¹ * k * g) ⁻¹' MulAction.stabilizer G x := by
-        ext k
-        simp [mul_smul, inv_smul_eq_iff]
-      rw [h]
-      exact hx.preimage ((continuous_mul_const g).comp (continuous_const_mul g⁻¹))
-    -- Two invariant functions on `X`: whether the stabilizer is open, and the constant `True`.
-    -- They agree on the image of each `p.diag.obj j`, so they are equal.
-    let χ : X ⟶ Action.trivial G (ULift.{u} Prop) :=
-      { hom := TypeCat.ofHom fun x ↦ ⟨IsOpen (MulAction.stabilizer G x : Set G)⟩
-        comm g := by
-          ext x : 3
-          exact congrArg ULift.up <| propext
-            ⟨fun h ↦ by simpa using hopen g⁻¹ (g • x) h, hopen g x⟩ }
-    let τ : X ⟶ Action.trivial G (ULift.{u} Prop) :=
-      { hom := TypeCat.ofHom fun _ ↦ ⟨True⟩
-        comm g := rfl }
-    have h : χ = τ := p.isColimit.hom_ext fun j ↦ by
-      refine Action.hom_ext _ _ ?_
-      ext y : 3
-      have hle := (p.ι.app j).toMulActionHom.stabilizer_le_of_apply_eq (x := y) rfl
-      rw [Hom.toMulActionHom_apply] at hle
-      exact congrArg ULift.up (eq_true (Subgroup.isOpen_mono hle ((isSmooth_iff _).1 (hp j) y)))
-    exact (isSmooth_iff X).2 fun x ↦
-      of_eq_true (congrArg ULift.down (ConcreteCategory.congr_hom (congrArg Hom.hom h) x))
+    have : (Action.forget (Type u) G).IsLeftAdjoint :=
+      Functor.isLeftAdjoint_of_iso (functorCategoryEquivalenceCompEvaluation (Type u) G)
+    refine (isSmooth_iff X).2 fun x ↦ ?_
+    -- Every point of `X` is the image of a point `y` of some `p.diag.obj j`.
+    obtain ⟨j, y, rfl⟩ := Types.jointly_surjective_of_isColimit
+      (isColimitOfPreserves (Action.forget (Type u) G) p.isColimit) x
+    have hle := (p.ι.app j).toMulActionHom.stabilizer_le_of_apply_eq (x := y) rfl
+    rw [Hom.toMulActionHom_apply] at hle
+    exact Subgroup.isOpen_mono hle ((isSmooth_iff _).1 (hp j) y)
 
 /-- Smooth `G`-sets are closed under finite colimits. -/
 instance [SeparatelyContinuousMul G] : (isSmooth G).IsClosedUnderFiniteColimits where

@@ -75,11 +75,6 @@ noncomputable abbrev jointlySurjectiveTopology :
 
 variable {G}
 
-private instance isStableUnderBaseChange_comap_fiberFunctor :
-    (Types.jointlySurjectivePrecoverage.comap (fiberFunctor G)).IsStableUnderBaseChange :=
-  isStableUnderBaseChange_comap_jointlySurjectivePrecoverage _ fun _ _ _ ↦
-    (isIso_iff_bijective _).1 inferInstance |>.2
-
 /-- A sieve covers for the jointly surjective topology exactly when its maps are jointly
 surjective on underlying sets. -/
 theorem mem_jointlySurjectiveTopology_iff {S : ContAction FintypeCat.{u} G} {R : Sieve S} :
