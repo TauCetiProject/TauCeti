@@ -8,19 +8,22 @@ module
 public import Mathlib.CategoryTheory.Preadditive.Injective.Preserves
 public import Mathlib.CategoryTheory.Preadditive.Projective.Preserves
 public import TauCeti.RepresentationTheory.Smooth.CompactInduction.Frobenius
+public import TauCeti.RepresentationTheory.Smooth.Induction
 public import TauCeti.RepresentationTheory.Smooth.Invariants.Representable
 public import TauCeti.Topology.Algebra.Group.Profinite.UnitProOrder
 import Mathlib.Algebra.Category.ModuleCat.EpiMono
 import TauCeti.RepresentationTheory.Smooth.CompactInduction.Trivial
 import TauCeti.RepresentationTheory.Smooth.Invariants.Exact
+import TauCeti.RepresentationTheory.Smooth.Res.Exact
 
 /-!
 # Projective and injective smooth representations
 
 Let `G` be a topological group. This file gives the basic projective objects of the category
 `SmoothRep A G` of smooth representations, and shows how projective and injective objects move
-between `G` and an open subgroup `H`: restriction to `H` preserves injective objects and
-`c-Ind_H^G` preserves projective objects.
+between `G` and a subgroup `H`: smooth induction `Ind_H^G` preserves injective objects, and if `H`
+is open then restriction to `H` preserves injective objects and `c-Ind_H^G` preserves projective
+objects. The smooth part of an injective representation is injective among smooth representations.
 
 For an open subgroup `U` of `G` and a commutative ring `A`, the permutation representation
 `A[G ⧸ U]` represents the functor of `U`-invariants, so it is projective exactly when taking
@@ -29,6 +32,10 @@ For an open subgroup `U` of `G` and a commutative ring `A`, the permutation repr
 
 ## Main results
 
+* `TauCeti.SmoothRep.preservesInjectiveObjects_smoothPart`: taking smooth vectors preserves
+  injective objects.
+* `TauCeti.SmoothRep.preservesInjectiveObjects_indFunctor`: smooth induction preserves injective
+  objects.
 * `TauCeti.SmoothRep.preservesInjectiveObjects_resFunctor`: restriction to an open subgroup
   preserves injective objects.
 * `TauCeti.SmoothRep.preservesProjectiveObjects_cIndFunctor`: compact induction from an open
@@ -59,6 +66,27 @@ universe u v w v'
 namespace TauCeti.SmoothRep
 
 variable {G : Type v} [Group G] [TopologicalSpace G] [SeparatelyContinuousMul G]
+
+section RightAdjoints
+
+variable (A : Type u)
+
+/-- **The smooth part of an injective representation is injective** in the category of smooth
+representations: taking smooth vectors is right adjoint to the inclusion, which preserves
+monomorphisms. -/
+instance preservesInjectiveObjects_smoothPart [Ring A] :
+    (smoothPart.{w} A G).PreservesInjectiveObjects :=
+  Functor.preservesInjectiveObjects_of_adjunction_of_preservesMonomorphisms
+    (smoothPartAdjunction A G)
+
+/-- **Smooth induction from any subgroup preserves injective objects**, being right adjoint to
+restriction, which preserves monomorphisms. -/
+instance preservesInjectiveObjects_indFunctor [CommRing A] (H : Subgroup G) :
+    (indFunctor.{u, v, w} A H).PreservesInjectiveObjects :=
+  Functor.preservesInjectiveObjects_of_adjunction_of_preservesMonomorphisms
+    (resIndAdjunction A H)
+
+end RightAdjoints
 
 section OpenSubgroup
 

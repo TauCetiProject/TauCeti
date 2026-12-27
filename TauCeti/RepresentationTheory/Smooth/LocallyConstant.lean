@@ -34,6 +34,8 @@ functions is `TauCeti.compactlySupportedRep`.
 
 * `TauCeti.locallyConstantRep R G X M`: the translation representation of `G` on
   `LocallyConstant X M`.
+* `TauCeti.locallyConstantRepConst R G X M`: the inclusion of the constant functions, as an
+  intertwining map from the trivial representation.
 * `TauCeti.locallyConstantRepComap R M φ hφ`: pullback along a continuous equivariant map, as an
   intertwining map.
 * `TauCeti.locallyConstantRepQuotientComap R M h`: pullback along `G ⧸ H → G ⧸ K` for `H ≤ K`.
@@ -104,6 +106,19 @@ theorem locallyConstantRep_apply_of_subsingleton [Subsingleton X] (g : G)
 instance isTrivial_locallyConstantRep [Subsingleton X] :
     (locallyConstantRep R G X M).IsTrivial where
   out g := LinearMap.ext (locallyConstantRep_apply_of_subsingleton g)
+
+variable (R G X M) in
+/-- The inclusion of the constant functions, as an intertwining map from the trivial
+representation of `G` on `M` to the translation representation. -/
+def locallyConstantRepConst :
+    (Representation.trivial R G M).IntertwiningMap (locallyConstantRep R G X M) where
+  toLinearMap := LocallyConstant.constₗ R
+  isIntertwining' g := LinearMap.ext fun m ↦ (locallyConstantRep_apply_const (R := R) g m).symm
+
+@[simp]
+theorem locallyConstantRepConst_apply (m : M) :
+    locallyConstantRepConst R G X M m = LocallyConstant.const X m :=
+  (rfl)
 
 section Comap
 
