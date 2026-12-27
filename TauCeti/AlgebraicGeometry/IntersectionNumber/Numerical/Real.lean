@@ -39,8 +39,8 @@ extension of the degree.
 
 * `TauCeti.AlgebraicGeometry.LineBundleClass.formalEulerIntersectionForm`: the form on formal
   combinations, with the formula `formalEulerIntersectionForm_apply`, and the self-intersections
-  `formalEulerIntersectionForm_add` of a sum and `formalEulerIntersectionForm_single_add_single` of
-  a combination of two classes.
+  `formalEulerIntersectionForm_apply_add_self` of a sum and
+  `formalEulerIntersectionForm_single_add_single` of a combination of two classes.
 * `TauCeti.AlgebraicGeometry.LineBundleClass.realEulerIntersectionForm`: the form on
   `Pic(X) ⊗ ℝ`, with its value `realEulerIntersectionForm_tmul` at pure tensors.
 * `TauCeti.AlgebraicGeometry.LineBundleClass.realEulerIntersectionForm_formalToRealPicard`: the
@@ -112,7 +112,7 @@ theorem formalEulerIntersectionForm_eq_zero_of_lt [IsProper (X ↘ Spec (.of k))
 
 /-- The self-intersection of a sum `ω + η` of two formal combinations is
 `(ω²) + 2 (ω · η) + (η²)`. -/
-theorem formalEulerIntersectionForm_add (ω η : LineBundleClass X →₀ ℝ) :
+theorem formalEulerIntersectionForm_apply_add_self (ω η : LineBundleClass X →₀ ℝ) :
     formalEulerIntersectionForm k (fun _ : Fin 2 ↦ ω + η) =
       formalEulerIntersectionForm k ![ω, ω] + 2 * formalEulerIntersectionForm k ![ω, η] +
         formalEulerIntersectionForm k ![η, η] := by
@@ -137,7 +137,7 @@ theorem formalEulerIntersectionForm_single_add_single (a b : LineBundleClass X) 
       funext (Fin.forall_fin_two.mpr ⟨rfl, rfl⟩)
     rw [hcd, formalEulerIntersectionForm_single]
     simp
-  rw [formalEulerIntersectionForm_add, h, h, h]
+  rw [formalEulerIntersectionForm_apply_add_self, h, h, h]
   ring
 
 /-- **Degrees on curves.** Let `i : C ⟶ Z` be a morphism from a scheme over `k` which is separated
