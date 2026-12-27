@@ -14,7 +14,6 @@ public import TauCeti.RingTheory.MvPolynomial.Localization.Rename
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Elementary
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.FundamentalTheorem
 
-import TauCeti.GroupTheory.GroupAction.Closure
 import TauCeti.GroupTheory.Perm.AdjacentSwap.Closure
 
 /-!
@@ -209,16 +208,19 @@ theorem mem_symmetricLaurentSubalgebra_iff_rename_adjacent_swap_eq {n : ℕ} {R 
     p ∈ symmetricLaurentSubalgebra (Fin n) R S ↔
       ∀ i : Fin (n - 1),
         laurentRenameEquiv R S (Equiv.swap (⟨i, by omega⟩ : Fin n) ⟨i + 1, by omega⟩) p = p := by
-  let action : MulAction (Equiv.Perm (Fin n)) S :=
-    { smul := fun e x ↦ laurentRenameEquiv R S e x
-      one_smul := fun x ↦ show laurentRenameEquiv R S 1 x = x by simp
-      mul_smul := fun e e' x ↦ show
-        laurentRenameEquiv R S (e * e') x = laurentRenameEquiv R S e (laurentRenameEquiv R S e' x)
-        by simp }
   rw [mem_symmetricLaurentSubalgebra]
-  simpa only [Set.forall_mem_range, HSMul.hSMul, SMul.smul, action] using
-    (Submonoid.forall_smul_eq_self_iff_of_closure_eq_top
-      (Equiv.Perm.mclosure_swap_adjacent n) (x := p))
+  constructor
+  · exact fun hp i ↦ hp _
+  · intro hp w
+    have hw := (Equiv.Perm.mclosure_swap_adjacent n).ge (Submonoid.mem_top w)
+    induction hw using Submonoid.closure_induction with
+    | mem w hw =>
+      obtain ⟨i, rfl⟩ := hw
+      exact hp i
+    | one => rw [laurentRenameEquiv, localizationRenameEquiv_one, AlgEquiv.coe_refl, id_eq]
+    | mul a b _ _ ha hb =>
+      unfold laurentRenameEquiv at ha hb ⊢
+      rw [localizationRenameEquiv_mul, AlgEquiv.trans_apply, hb, ha]
 
 /-! ### Symmetric Laurent polynomials in the elementary symmetric polynomials -/
 
