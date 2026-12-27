@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Normed.Module.UMD.DirectSum
-public import TauCeti.Analysis.Normed.Module.UMD.Hilbert
+public import TauCeti.Analysis.Normed.Module.UMD.Hilbert.Basic
 import TauCeti.Analysis.Normed.Lp.PiLp.Basic
 import TauCeti.Analysis.Normed.Lp.PiLp.LpEquiv
 import TauCeti.Analysis.Normed.Module.UMD.ChangeExponent.Binary

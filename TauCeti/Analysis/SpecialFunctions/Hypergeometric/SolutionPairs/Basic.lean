@@ -62,7 +62,8 @@ value of the constant for these pairs.
 * `TauCeti.hypergeometricEquation_comp_one_sub_iff`: `z ↦ 1 − z` maps the solutions of 15.10.1
   for `(a, b, a + b − c + 1)` to those for `(a, b, c)`.
 * `Complex.regularizedGaussHGFun_one_sub_ode`,
-  `Complex.one_sub_cpow_mul_regularizedGaussHGFun_one_sub_ode`: the solutions at `1`.
+  `Complex.one_sub_cpow_mul_regularizedGaussHGFun_one_sub_ode`: the solutions at `1`;
+  `Complex.ordinaryHypergeometric_one_sub_ode` is the first one without regularization.
 * `Complex.wronskian_regularizedGaussHGFun_one_sub`,
   `Complex.wronskian_regularizedGaussHGFun_one_sub_ne_zero_iff`,
   `Complex.wronskian_ordinaryHypergeometric_one_sub`: the Wronskian at `1`.
@@ -365,6 +366,23 @@ theorem regularizedGaussHGFun_one_sub_ode (a b c : ℂ) {z : ℂ} (hz : ‖1 - z
         deriv (fun w => regularizedGaussHGFun a b (a + b - c + 1) (1 - w)) z -
       a * b * regularizedGaussHGFun a b (a + b - c + 1) (1 - z) = 0 :=
   TauCeti.hypergeometricEquation_comp_one_sub_iff.mpr (regularizedGaussHGFun_ode a b _ hz)
+
+/-- The first solution at `1` without regularization: where `‖1 − z‖ < 1` and `a + b − c + 1` is
+not a nonpositive integer, `w = ₂F₁(a, b; a + b − c + 1; 1 − z)` satisfies the hypergeometric
+equation for `(a, b, c)`. -/
+theorem ordinaryHypergeometric_one_sub_ode (a b c : ℂ) (hc : ∀ k : ℕ, a + b - c + 1 ≠ -k) {z : ℂ}
+    (hz : ‖1 - z‖ < 1) :
+    z * (1 - z) * deriv^[2] (fun w => ordinaryHypergeometric a b (a + b - c + 1) (1 - w)) z +
+      (c - (a + b + 1) * z) *
+        deriv (fun w => ordinaryHypergeometric a b (a + b - c + 1) (1 - w)) z -
+      a * b * ordinaryHypergeometric a b (a + b - c + 1) (1 - z) = 0 := by
+  have hw : (fun w => ordinaryHypergeometric a b (a + b - c + 1) (1 - w)) =
+      fun w => Gamma (a + b - c + 1) * regularizedGaussHGFun a b (a + b - c + 1) (1 - w) :=
+    funext fun w => (Gamma_mul_regularizedGaussHGFun hc).symm
+  have h := regularizedGaussHGFun_one_sub_ode a b c hz
+  rw [Function.iterate_succ_apply, Function.iterate_one] at h ⊢
+  rw [hw, ← Gamma_mul_regularizedGaussHGFun hc, deriv_const_mul_field', deriv_const_mul_field']
+  linear_combination Gamma (a + b - c + 1) * h
 
 /-- The second solution at `1`, `(1 − z)^{c−a−b} 𝐅(c − a, c − b; c − a − b + 1; 1 − z)`, is
 holomorphic where `1 − z` lies in the slit unit disk. -/

@@ -71,6 +71,7 @@ Hermitian row orthogonality.
   displayed ordinary table is a character table of `SL(2, 3)`.
 * `TauCeti.irreducibleCharacters_specialLinearTwoThree`: the irreducible complex characters of
   `SL(2, 3)` are the seven embedded rows.
+* `TauCeti.specialLinearTwoThreeCharacter_injective`: the seven embedded rows are distinct.
 * `TauCeti.specialLinearTwoThreeCharacter_one`: the value of an embedded row at `1` is its degree.
 
 ## References
@@ -534,6 +535,19 @@ theorem irreducibleCharacters_specialLinearTwoThree :
       Set.range specialLinearTwoThreeCharacter :=
   ClassData.IsExactCharacterTableSpec.irreducibleCharacters_eq_range
     isCyclotomicCharacterTableSpec_specialLinearTwoThree _ Cyclotomic.complexEmbedding_star
+
+/-- The rows of the character table of `SL(2, 3)` are distinct: their values at the element `t` of
+order three are `1, ω, ω², 0, -1, -ω, -ω²`. -/
+theorem specialLinearTwoThreeCharacter_injective :
+    Function.Injective specialLinearTwoThreeCharacter := by
+  have htable : ∀ i j : SpecialLinearTwoThreeClassIndex,
+      specialLinearTwoThreeExactCharacterTable i ⟨3, by decide⟩ =
+        specialLinearTwoThreeExactCharacterTable j ⟨3, by decide⟩ → i = j := by
+    simp only [specialLinearTwoThreeExactCharacterTable_apply]
+    decide +kernel
+  refine fun i j hij ↦ htable i j (Cyclotomic.complexEmbedding_injective ?_)
+  simpa only [specialLinearTwoThreeCharacter_apply, ClassData.index_rep] using
+    congrFun hij (specialLinearTwoThreeClassData.rep ⟨3, by decide⟩)
 
 /-- Every embedded row of the exact table is an irreducible character of `SL(2, 3)`. -/
 theorem specialLinearTwoThreeCharacter_mem_irreducibleCharacters

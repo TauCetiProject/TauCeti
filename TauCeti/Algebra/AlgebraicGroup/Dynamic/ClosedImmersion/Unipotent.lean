@@ -18,11 +18,10 @@ so descends to a cocharacter `λ_Z` of `Z` on `H ⧸ I`. The dynamic unipotent s
 `Z` is then the scheme-theoretic intersection `Z ∩ U_G(λ)`, cut out by `I ⊔ J` where `J` cuts out
 `U_G(λ)`. This file records that identification as an isomorphism of coordinate Hopf algebras.
 
-Properties of dynamic unipotent subgroups therefore pass to such intersections. If `Z` is smooth of
-finite type over a Noetherian ring then `Z ∩ U_G(λ)` is smooth, whatever `G` is. If `Z` is of
-finite type over a field then `Z ∩ U_G(λ)` is geometrically connected, with no smoothness
-assumption on `Z` or `G`. A typical `Z` is the centralizer of a subgroup of a torus containing the
-image of `λ`.
+Properties of dynamic unipotent subgroups therefore pass to such intersections. If `Z` is smooth
+then `Z ∩ U_G(λ)` is smooth, whatever `G` is. If `Z` is of finite type over a field then
+`Z ∩ U_G(λ)` is geometrically connected, with no smoothness assumption on `Z` or `G`. A typical
+`Z` is the centralizer of a subgroup of a torus containing the image of `λ`.
 
 ## Main declarations
 
@@ -111,9 +110,9 @@ theorem mkQuotient_comp_mkQuotient_comp_quotientSupUnipotentDefiningHopfIdealIso
     Category.assoc, Iso.hom_inv_id, Category.comp_id]
 
 /-- **`Z ∩ U_G(λ)` is smooth when `Z` is.** If `λ` factors through a closed subgroup `Z` which is
-smooth of finite type over a Noetherian ring, then so is `Z ∩ U_G(λ)`. No smoothness of `G` is
+smooth over the base ring, then so is `Z ∩ U_G(λ)`. No smoothness of `G` is
 needed. -/
-theorem smoothCommHopfAlgProperty_quotient_sup_unipotentDefiningHopfIdeal [IsNoetherianRing R]
+theorem smoothCommHopfAlgProperty_quotient_sup_unipotentDefiningHopfIdeal
     {I : HopfIdeal R H} {l : H →ₐc[R] LaurentPolynomial R}
     (hI : I.toIdeal ≤ RingHom.ker l.toAlgHom.toRingHom)
     (hZ : smoothCommHopfAlgProperty R (CommHopfAlgCat.quotient H I)) :

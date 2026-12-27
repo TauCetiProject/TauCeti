@@ -37,8 +37,12 @@ characteristic: multiplication by `q` is injective on such torsion.
   `X² + X + 1` is not `𝔽₂`, and one with a root of `X² + 1` is not `𝔽₃`.
 * `TauCeti.FiniteField.forall_pow_add_one_eq_self_iff_dvd`: in a finite field `F`, every element
   satisfies `x ^ (i + 1) = x` exactly when `#F - 1 ∣ i`.
+* `FiniteField.pow_card_sub_one`: `x ^ (q - 1) = if x ≠ 0 then 1 else 0` in a finite field with
+  `q` elements.
 * `TauCeti.FiniteField.forall_pow_pow_eq_self_iff_dvd`: in a field with `p ^ n` elements, `1 < p`,
   every element is fixed by `x ↦ x ^ p ^ m` exactly when `n ∣ m`.
+* `TauCeti.FiniteField.pow_natCard_module`: scalars of a finite vector space `V` satisfy
+  `c ^ Nat.card V = c`.
 * `TauCeti.FiniteField.card_sub_one_dvd_card_sub_one`: in a finite extension `F'/F` of finite
   fields, `#F - 1 ∣ #F' - 1`.
 * `TauCeti.FiniteField.natCast_natCard_units_ne_zero`: the order of `Kˣ` is nonzero in `K` if `Kˣ`
@@ -48,6 +52,11 @@ characteristic: multiplication by `q` is injective on such torsion.
   of its unit group.
 * `TauCeti.FiniteField.card_div_two_eq_mul_card_div_two`: in a finite extension `F'/F` of finite
   fields of odd order, `#F' / 2 = ((#F' - 1) / (#F - 1)) * (#F / 2)`.
+
+## References
+
+* `FiniteField.pow_card_sub_one` is adapted from B. Braams, `lean-POLY`, file
+  `POLY/FiniteField/ChevalleyWarning.lean`, <https://github.com/bjbraams/lean-POLY>.
 -/
 
 public section
@@ -141,6 +150,16 @@ theorem forall_pow_add_one_eq_self_iff_dvd {i : ℕ} :
     · exact pow_eq_self_of_pow_sub_one_eq_one i.succ_ne_zero
         (by simpa using congrArg Units.val (h (Units.mk0 x hx)))
 
+/-- In a finite field with `q` elements, `x ^ (q - 1)` is `1` for `x ≠ 0` and `0` for `x = 0`;
+this is the shape of Mathlib's `ZMod.pow_card_sub_one` for an arbitrary finite field. -/
+theorem _root_.FiniteField.pow_card_sub_one {K : Type*} [GroupWithZero K] [Fintype K]
+    [DecidableEq K] (x : K) :
+    x ^ (Fintype.card K - 1) = if x ≠ 0 then 1 else 0 := by
+  split_ifs with hx
+  · exact FiniteField.pow_card_sub_one_eq_one x hx
+  · have := Fintype.one_lt_card (α := K)
+    rw [not_not.mp hx, zero_pow (by omega)]
+
 omit [Finite F] in
 /-- In a field with `p ^ n` elements, where `1 < p`, every element is fixed by `x ↦ x ^ p ^ m`
 exactly when `n ∣ m`. This is `TauCeti.FiniteField.forall_pow_add_one_eq_self_iff_dvd` at
@@ -151,6 +170,18 @@ theorem forall_pow_pow_eq_self_iff_dvd {p n m : ℕ} (hp : 1 < p) (hF : Nat.card
   have : Finite F := finite_of_natCard_eq_pow (by lia) hF
   rw [← Nat.pow_sub_one_dvd_pow_sub_one_iff hp, ← hF, ← forall_pow_add_one_eq_self_iff_dvd,
     Nat.sub_add_cancel (Nat.one_le_pow _ _ (by lia))]
+
+/-- For a finite vector space `V` over a field `K`, every scalar is fixed by the power map of
+exponent `Nat.card V`. If `V ≠ 0` then `K` is finite and `Nat.card V` is a power of its order. The
+case `V = K` is `TauCeti.pow_natCard`. -/
+theorem pow_natCard_module {K : Type*} [Field K] (V : Type*) [AddCommGroup V] [Module K V]
+    [Finite V] (c : K) : c ^ Nat.card V = c := by
+  rcases subsingleton_or_nontrivial V with _ | _
+  · simp
+  obtain ⟨v, hv⟩ := exists_ne (0 : V)
+  have : Finite K := .of_injective _ (smul_left_injective K hv)
+  have := Fintype.ofFinite K
+  rw [Module.natCard_eq_pow_finrank (K := K), Nat.card_eq_fintype_card, FiniteField.pow_card_pow]
 
 /-! ### The order of a finite field extension -/
 

@@ -16,6 +16,7 @@ import Mathlib.LinearAlgebra.Contraction
 import Mathlib.RingTheory.Flat.Equalizer
 import Mathlib.RingTheory.Localization.BaseChange
 import TauCeti.LinearAlgebra.TensorProduct.Basis
+import TauCeti.LinearAlgebra.TensorProduct.Hom
 import TauCeti.LinearAlgebra.TensorProduct.ScalarExtension
 import TauCeti.RingTheory.Ideal.Operations
 
@@ -96,6 +97,10 @@ is faithful, as recorded by `IsBaseChange.toDual_ne_zero`.
   `baseChangeEvaluation`.
 * `IsBaseChange.toDualBaseChange_tmul_tmul`: the value of Mathlib's comparison
   `IsBaseChange.toDualBaseChange` on two pure tensors, in simp normal form.
+* `Module.Basis.baseChange_dualBasis`: the canonical dual comparison transports the
+  scalar extension of the dual basis to the dual of the scalar-extended basis.
+* `LinearEquiv.dualMapSymmOfBaseChange`: the inverse dual of an equivalence of scalar
+  extensions, transported to the scalar extensions of the coefficient duals.
 
 ## References
 
@@ -609,7 +614,15 @@ namespace IsBaseChange
 
 variable {R A V W : Type*} [CommSemiring R] [CommSemiring A] [Algebra R A]
   [AddCommMonoid V] [Module R V] [AddCommMonoid W] [Module R W] [Module A W]
-  [IsScalarTower R A W] [FaithfulSMul R A] {j : V →ₗ[R] W}
+  [IsScalarTower R A W] {j : V →ₗ[R] W}
+
+/-- The dual map of a base change of a finite projective module is a base change.
+This is the scalar-target case of `IsBaseChange.linearMapLeftRight_of_projective`. -/
+theorem dual_of_finite_projective (h : IsBaseChange A j) [Module.Finite R V]
+    [Module.Projective R V] : IsBaseChange A h.toDual :=
+  h.linearMapLeftRight_of_projective (IsBaseChange.linearMap R A)
+
+variable [FaithfulSMul R A]
 
 /-- A nonzero dual element remains nonzero under a faithful extension of scalars. -/
 theorem toDual_ne_zero (h : IsBaseChange A j) (s : Module.Dual R V) (hs : s ≠ 0) :
@@ -634,6 +647,48 @@ theorem toDualBaseChange_tmul_tmul [Module.Free R V] [Module.Finite R V] (a : A)
   rw [TensorProduct.tmul_eq_smul_one_tmul b, map_smul, h, smul_eq_mul, mul_left_comm, mul_assoc]
 
 end IsBaseChange
+
+namespace Module.Basis
+
+variable {R A M ι : Type*} [CommSemiring R] [CommSemiring A] [Algebra R A]
+  [AddCommMonoid M] [Module R M] [Module.Free R M] [Module.Finite R M]
+  [Finite ι] [DecidableEq ι]
+
+/-- The canonical dual comparison transports the scalar extension of the dual basis to the dual
+of the scalar-extended basis. -/
+theorem baseChange_dualBasis (b : Basis ι R M) :
+    (b.dualBasis.baseChange A).map (TensorProduct.isBaseChange R M A).toDualBaseChange =
+      (b.baseChange A).dualBasis := by
+  ext i : 1
+  apply (b.baseChange A).ext
+  intro j
+  simp [Algebra.algebraMap_eq_smul_one]
+
+end Module.Basis
+
+namespace LinearEquiv
+
+variable {R A M N : Type*} [CommSemiring R] [CommSemiring A] [Algebra R A]
+  [AddCommMonoid M] [Module R M] [Module.Free R M] [Module.Finite R M]
+  [AddCommMonoid N] [Module R N] [Module.Free R N] [Module.Finite R N]
+
+/-- The inverse dual of an equivalence of scalar-extended finite free modules, transported
+to the scalar extensions of the coefficient duals by the canonical dual comparisons. -/
+noncomputable def dualMapSymmOfBaseChange (e : A ⊗[R] M ≃ₗ[A] A ⊗[R] N) :
+    A ⊗[R] Module.Dual R M ≃ₗ[A] A ⊗[R] Module.Dual R N :=
+  (((TensorProduct.isBaseChange R M A).toDualBaseChange.trans e.symm.dualMap).trans
+    (TensorProduct.isBaseChange R N A).toDualBaseChange.symm)
+
+/-- Under the canonical dual comparison, the transported inverse dual acts by precomposition
+with the inverse equivalence. -/
+@[simp]
+theorem toDualBaseChange_dualMapSymmOfBaseChange_apply (e : A ⊗[R] M ≃ₗ[A] A ⊗[R] N)
+    (φ : A ⊗[R] Module.Dual R M) (x : A ⊗[R] N) :
+    (TensorProduct.isBaseChange R N A).toDualBaseChange (e.dualMapSymmOfBaseChange φ) x =
+      (TensorProduct.isBaseChange R M A).toDualBaseChange φ (e.symm x) := by
+  simp [dualMapSymmOfBaseChange]
+
+end LinearEquiv
 
 namespace TensorProduct
 
