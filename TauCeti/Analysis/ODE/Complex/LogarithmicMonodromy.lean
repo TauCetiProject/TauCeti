@@ -7,8 +7,6 @@ module
 
 public import TauCeti.Analysis.Complex.Conformal.Continuation.Log
 public import TauCeti.Analysis.Normed.Operator.Exponential
-import Mathlib.Analysis.Calculus.Deriv.Inverse
-import Mathlib.Analysis.Calculus.Deriv.Shift
 import Mathlib.Analysis.Complex.CauchyIntegral
 
 /-!
