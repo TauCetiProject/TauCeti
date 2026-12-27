@@ -32,6 +32,7 @@ quasi-isomorphism modulo `a` is a quasi-isomorphism modulo every positive power 
   out of `K` killing `a K`.
 * `HomologicalComplex.quotSMulTopMap`: the chain map `K / a K ⟶ L / a L` induced by a chain map
   `K ⟶ L`.
+* `HomologicalComplex.quotSMulTopFunctor`: reduction modulo `a` as a functor.
 * `HomologicalComplex.quotSMulTopShortComplex`: the sequence `K / n₁ K ⟶ K / n₁ n₂ K ⟶ K / n₂ K`.
 
 ## Main results
@@ -188,6 +189,15 @@ lemma quotSMulTopMap_id : quotSMulTopMap a (𝟙 K) = 𝟙 _ :=
 lemma quotSMulTopMap_comp (φ : K ⟶ L) (ψ : L ⟶ M) :
     quotSMulTopMap a (φ ≫ ψ) = quotSMulTopMap a φ ≫ quotSMulTopMap a ψ :=
   quotSMulTop_hom_ext (by simp)
+
+variable (c a) in
+/-- Reduction modulo `a`, `K ↦ K / a K`, as an endofunctor of homological complexes of abelian
+groups. -/
+@[expose, simps]
+noncomputable def quotSMulTopFunctor :
+    HomologicalComplex AddCommGrpCat.{u} c ⥤ HomologicalComplex AddCommGrpCat.{u} c where
+  obj K := K.quotSMulTop a
+  map φ := quotSMulTopMap a φ
 
 end Map
 
