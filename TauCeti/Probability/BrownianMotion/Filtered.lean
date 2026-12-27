@@ -13,6 +13,7 @@ import TauCeti.Analysis.Normed.Group.Real
 import TauCeti.Probability.Independence.Filtration
 import TauCeti.Probability.Independence.WithDensity
 import TauCeti.Probability.Distributions.Gaussian.Moments
+import TauCeti.Topology.MetricSpace.Pseudo.Constructions
 
 /-!
 # Pre-Brownian motion relative to a filtration
@@ -275,10 +276,9 @@ theorem lintegral_enorm_sub_sq (hB : IsPreBrownianReal B P) (s t : ℝ≥0) :
     ∫⁻ ω, ‖B t ω - B s ω‖ₑ ^ 2 ∂P = ENNReal.ofReal (dist s t) := by
   wlog hst : s ≤ t generalizing s t
   · simpa only [eNorm_sub_rev, dist_comm] using this t s (le_of_not_ge hst)
-  have hd : dist s t = t - s := by
-    rw [dist_comm, NNReal.dist_eq, abs_of_nonneg (sub_nonneg.2 (NNReal.coe_le_coe.2 hst))]
-  rw [hd, ← hB.integral_sq_sub_of_le hst, ofReal_integral_eq_lintegral_ofReal
-    (hB.integrable_pow_sub s t 2) (ae_of_all _ fun _ ↦ sq_nonneg _)]
+  rw [NNReal.dist_eq_sub_of_le hst, ← hB.integral_sq_sub_of_le hst,
+    ofReal_integral_eq_lintegral_ofReal (hB.integrable_pow_sub s t 2)
+      (ae_of_all _ fun _ ↦ sq_nonneg _)]
   exact lintegral_congr fun ω ↦ Real.enorm_sq_eq_ofReal_sq _
 
 /-- The fourth moment of a Brownian increment is three times the squared elapsed time, in either

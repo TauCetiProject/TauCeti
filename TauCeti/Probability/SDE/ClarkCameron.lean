@@ -9,7 +9,6 @@ public import TauCeti.Probability.BrownianMotion.Integral.Ito.Basic
 public import TauCeti.Probability.BrownianMotion.Vector.Basic
 import TauCeti.Algebra.BigOperators.Field
 import TauCeti.Algebra.BigOperators.Finset.BlockSum
-import TauCeti.Algebra.BigOperators.Finset.Periodic
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.Probability.BrownianMotion.Enlargement
 import TauCeti.Probability.BrownianMotion.Integral.Ito.BrownianIntegrand
@@ -60,19 +59,6 @@ namespace TauCeti.Probability
 
 variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {ℱ : Filtration ℝ≥0 mΩ} {P : Measure Ω}
 
-private theorem sum_range_mul_mod_add (M N : ℕ) (a b : ℝ) :
-    ∑ i ∈ range (M * N), (a * (i % M : ℕ) + b) = N * (a * (M * (M - 1) / 2) + M * b) := by
-  have hper : Function.Periodic (fun i ↦ a * (i % M : ℕ) + b) M := fun i ↦ by simp
-  have hsum := sum_range_mul_eq_nsmul_of_periodic hper 0 N
-  simp only [zero_add] at hsum
-  rw [hsum, sum_congr rfl fun k hk ↦ by rw [Nat.mod_eq_of_lt (mem_range.1 hk)], sum_add_distrib,
-    ← mul_sum, sum_range_natCast, sum_const, card_range, nsmul_eq_mul, nsmul_eq_mul]
-
-private theorem natCast_mul_mul_div {M : ℕ} (hM : 0 < M) (n : ℕ) (h : ℝ≥0) :
-    ((M * n : ℕ) : ℝ≥0) * (h / M) = n * h := by
-  have hM' : (M : ℝ≥0) ≠ 0 := by exact_mod_cast hM.ne'
-  push_cast; field_simp
-
 /-- The weight on the `i`-th fine step, a combination of values of `V` in the surrounding coarse
 step, has second moment linear in the position `i % M` of the fine step in the coarse one. -/
 private theorem integral_sq_riemannWeight {V : ℝ≥0 → Ω → ℝ} (hV : IsPreBrownianReal V P)
@@ -83,10 +69,11 @@ private theorem integral_sq_riemannWeight {V : ℝ≥0 → Ω → ℝ} (hV : IsP
   have hMR : (M : ℝ) ≠ 0 := by exact_mod_cast hM.ne'
   have hi : (i : ℝ) = M * (i / M : ℕ) + (i % M : ℕ) := by
     exact_mod_cast (Nat.div_add_mod i M).symm
+  have hgrid (n : ℕ) : ((M * n : ℕ) : ℝ≥0) * (h / M) = n * h := by push_cast; field_simp
   have h₁ : ((i / M : ℕ) : ℝ≥0) * h ≤ i * (h / M) := by
-    rw [← natCast_mul_mul_div hM]; gcongr; exact Nat.mul_div_le i M
+    rw [← hgrid]; gcongr; exact Nat.mul_div_le i M
   have h₂ : (i : ℝ≥0) * (h / M) ≤ (i / M + 1 : ℕ) * h := by
-    refine le_trans ?_ (natCast_mul_mul_div hM (i / M + 1) h).le
+    refine le_trans ?_ (hgrid (i / M + 1)).le
     gcongr; exact (Nat.lt_mul_div_succ i hM).le
   rw [hV.integral_sq_sub_add_mul_sub h₁ h₂]
   push_cast [hi]
@@ -115,7 +102,8 @@ private theorem integral_sq_riemannSum_sub {V W : ℝ≥0 → Ω → ℝ} (hV : 
         (W ((i + 1 : ℕ) * (h / M)) ω - W (i * (h / M)) ω) := by
     rw [sum_range_mul_sub_div_mul_sub M N (fun i ↦ V (i * (h / M)) ω) (w · ω)
       (fun i ↦ W (i * (h / M)) ω)]
-    simp only [w, natCast_mul_mul_div hM]
+    have hgrid (n : ℕ) : ((M * n : ℕ) : ℝ≥0) * (h / M) = n * h := by push_cast; field_simp
+    simp only [w, hgrid]
   have hV₂ (t : ℝ≥0) : MemLp (V t) 2 P := hV.memLp_eval t (by simp)
   have hVc (t : ℝ≥0) :
       StronglyMeasurable[.comap (fun ω t ↦ V t ω) inferInstance] (V t) :=
@@ -155,9 +143,9 @@ private theorem tendsto_eLpNorm_riemannSum_sub {V W H I : ℝ≥0 → Ω → ℝ
     Tendsto (fun m : ℕ ↦ eLpNorm ((fun ω ↦ ∑ i ∈ range ((m + 1) * N),
       V (i * (h / (m + 1 : ℕ))) ω * (W ((i + 1 : ℕ) * (h / (m + 1 : ℕ))) ω -
         W (i * (h / (m + 1 : ℕ))) ω)) - I (N * h)) 2 P) atTop (𝓝 0) := by
-  have hbound (m : ℕ) := hI.eLpNorm_sum_mul_sub_sub_sq_le hW hV hVs hH
+  have hbound (m : ℕ) := hI.eLpNorm_sum_mul_sub_sub_sq_le hW hV hH
     (T := N * h) (δ := h / (m + 1 : ℕ)) (n := (m + 1) * N) (τ := fun i ↦ i * (h / (m + 1 : ℕ)))
-    (Monotone.monotoneOn (fun i j hij ↦ by gcongr) _) (by simp)
+    (fun _ _ ↦ hVs _) (Monotone.monotoneOn (fun i j hij ↦ by gcongr) _) (by simp)
     (by push_cast; field_simp) (fun j _ ↦ by push_cast; rw [add_one_mul])
   have hzero : Tendsto (fun m : ℕ ↦ ((h / (m + 1 : ℕ) : ℝ≥0) : ℝ≥0∞) * (N * h : ℝ≥0)) atTop
       (𝓝 0) := by
@@ -189,10 +177,7 @@ theorem integral_sq_itoIntegral_sub_sum_mul_sub_of_indepFun {V W H I : ℝ≥0 �
         (V (n * h) ω + θ * (V ((n + 1 : ℕ) * h) ω - V (n * h) ω)) *
           (W ((n + 1 : ℕ) * h) ω - W (n * h) ω)) ^ 2 ∂P =
       N * (h : ℝ) ^ 2 * (((1 - θ) ^ 2 + θ ^ 2) / 2) := by
-  have hVs : StronglyAdapted ℱ V := fun t ↦ (hVa t).stronglyMeasurable
-  have hVm (t : ℝ≥0) : StronglyMeasurable (V t) := (hVs t).mono (ℱ.le t)
-  have hWm (t : ℝ≥0) : StronglyMeasurable (W t) :=
-    ((hW.adapted t).mono (ℱ.le t) le_rfl).stronglyMeasurable
+  have hVs := hVa.stronglyAdapted
   have hint := hV.brownianIntegrable_of_ae_eq hI.isStronglyPredictable hH
   let R (m : ℕ) (ω : Ω) : ℝ := ∑ i ∈ range ((m + 1) * N), V (i * (h / (m + 1 : ℕ))) ω *
     (W ((i + 1 : ℕ) * (h / (m + 1 : ℕ))) ω - W (i * (h / (m + 1 : ℕ))) ω)
@@ -211,7 +196,9 @@ theorem integral_sq_itoIntegral_sub_sum_mul_sub_of_indepFun {V W H I : ℝ≥0 �
   have hval (m : ℕ) : ∫ ω, ‖(R m - S) ω‖ ^ 2 ∂P =
       N * (h : ℝ) ^ 2 * ((1 - 2 * θ) * (1 - 1 / (m + 1 : ℕ)) / 2 + θ ^ 2) := by
     simp only [Real.norm_eq_abs, sq_abs]
-    exact integral_sq_riemannSum_sub hV hW.toIsPreBrownianReal hVm hWm hind θ N h m.succ_pos
+    exact integral_sq_riemannSum_sub hV hW.toIsPreBrownianReal
+      (fun t ↦ hVs.stronglyMeasurable (i := t))
+      (fun t ↦ hW.adapted.stronglyAdapted.stronglyMeasurable (i := t)) hind θ N h m.succ_pos
   simp_rw [hval] at hlim
   have hlim' : Tendsto (fun m : ℕ ↦
       N * (h : ℝ) ^ 2 * ((1 - 2 * θ) * (1 - 1 / (m + 1 : ℕ)) / 2 + θ ^ 2)) atTop

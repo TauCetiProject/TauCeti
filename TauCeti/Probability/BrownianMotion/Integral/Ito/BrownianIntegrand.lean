@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Probability.BrownianMotion.Integral.Ito.Basic
 import TauCeti.Probability.BrownianMotion.Integral.Ito.RiemannSum
+import TauCeti.Topology.MetricSpace.Pseudo.Constructions
 
 /-!
 # Itô integrals with a Brownian integrand
@@ -58,26 +59,24 @@ theorem _root_.ProbabilityTheory.IsPreBrownianReal.brownianIntegrable_of_ae_eq
 namespace IsItoIntegral
 
 /-- **Mean-square error of left-point Riemann sums with a Brownian integrand.** Let `V` be a
-pre-Brownian motion adapted to the filtration of `W`, and `I` the Itô integral against `W` of a
-predictable version `H` of `V`. On a grid of `[0, T]` with mesh at most `δ`, the left-point Riemann
-sum of `∫_(0, T] V dW` has mean-square error at most `δ T`. -/
+pre-Brownian motion and `I` the Itô integral against `W` of a predictable version `H` of `V`. On a
+grid of `[0, T]` with mesh at most `δ`, at whose points `V` is measurable for the filtration of `W`,
+the left-point Riemann sum of `∫_(0, T] V dW` has mean-square error at most `δ T`. -/
 theorem eLpNorm_sum_mul_sub_sub_sq_le (hI : IsItoIntegral ℱ P W H I)
     (hW : IsFilteredPreBrownianReal ℱ W P) (hV : IsPreBrownianReal V P)
-    (hVa : StronglyAdapted ℱ V)
     (hHV : ∀ T, Function.uncurry V =ᵐ[(timeMeasure T).prod P] Function.uncurry H)
-    {T δ : ℝ≥0} {n : ℕ} {τ : ℕ → ℝ≥0} (hτ : MonotoneOn τ (Set.Iic n)) (h0 : τ 0 = 0)
+    {T δ : ℝ≥0} {n : ℕ} {τ : ℕ → ℝ≥0} (hVa : ∀ j < n, StronglyMeasurable[ℱ (τ j)] (V (τ j)))
+    (hτ : MonotoneOn τ (Set.Iic n)) (h0 : τ 0 = 0)
     (hn : τ n = T) (hδ : ∀ j < n, τ (j + 1) ≤ τ j + δ) :
     eLpNorm (fun ω ↦ ∑ j ∈ range n, V (τ j) ω * (W (τ (j + 1)) ω - W (τ j) ω) - I T ω) 2 P ^ 2 ≤
       δ * T := by
   refine hI.eLpNorm_sum_mul_sub_sub_sq_le_of_lintegral_sq_le hW
     (hV.brownianIntegrable_of_ae_eq hI.isStronglyPredictable hHV) (hHV T) hτ h0 hn
-    (fun j _ ↦ hVa (τ j)) (fun j _ ↦ hV.memLp_eval _ (by simp)) fun j hj t ht ↦ ?_
-  rw [hV.lintegral_enorm_sub_sq, dist_comm, ← ENNReal.ofReal_coe_nnreal]
-  refine ENNReal.ofReal_le_ofReal ?_
-  have h1 : (t : ℝ) ≤ τ j + δ := by exact_mod_cast ht.2.trans (hδ j hj)
-  have h2 : (τ j : ℝ) < t := by exact_mod_cast ht.1
-  rw [NNReal.dist_eq, abs_le]
-  constructor <;> linarith [δ.coe_nonneg]
+    hVa (fun j _ ↦ hV.memLp_eval _ (by simp)) fun j hj t ht ↦ ?_
+  rw [hV.lintegral_enorm_sub_sq, dist_comm, NNReal.dist_eq_sub_of_le ht.1.le,
+    ← ENNReal.ofReal_coe_nnreal]
+  exact ENNReal.ofReal_le_ofReal
+    (sub_le_iff_le_add'.2 (by exact_mod_cast ht.2.trans (hδ j hj)))
 
 end IsItoIntegral
 

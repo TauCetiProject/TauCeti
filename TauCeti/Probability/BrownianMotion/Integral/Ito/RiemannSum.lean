@@ -44,8 +44,10 @@ integrals against `I`, hence Itô integrals against `W`
 (`TauCeti.Probability.IsItoIntegral.simpleGains`). Their error is the Itô integral of the error of
 the left-sampled holdings times `H`, whose energy tends to zero along almost every path.
 
-If the mean-square distance of the integrand at a time `t` from its value at the left endpoint of
-the cell of `t` is at most `c`, the mean-square error on `[0, T]` is at most `c T`
+Against `W` itself there is a bound for the mean-square error. Let the integrand be
+Brownian-integrable, and let its values at the left endpoints of the cells be adapted and square
+integrable. If its mean-square distance at a time `t` from its value at the left endpoint of the
+cell of `t` is at most `c`, the mean-square error on `[0, T]` is at most `c T`
 (`TauCeti.Probability.IsItoIntegral.eLpNorm_sum_mul_sub_sub_sq_le_of_lintegral_sq_le`).
 
 ## References
