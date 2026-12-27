@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.DifferentialForm.SelfDual
-public import TauCeti.Geometry.Manifold.FiberBundle.Associated.EquivariantMap
 public import TauCeti.Geometry.Manifold.VectorBundle.SpinC.Connection.ConjugateDeterminant
 
 /-!
@@ -128,16 +127,6 @@ theorem selfDualTwoFormBundleChargeConjEquiv_symm_mk_chargeConjInl (s : SpinCStr
       AssociatedBundle.mk SpinC p α := by
   rw [chargeConjInl_def, Extend.inl_def, selfDualTwoFormBundleChargeConjEquiv_symm_mk, one_smul]
 
-/-- The inverse identification of self-dual two-forms is the map of associated bundles over the
-canonical map `[p, h] ↦ p · χ(h)` from the charge conjugate back to `s`. -/
-private theorem selfDualTwoFormBundleChargeConjEquiv_symm_mk_eq (s : SpinCStructure F E 4) {x : X}
-    (q : s.chargeConj.P x) (α : TwoFormModel.selfDual o hQ b) :
-    (s.selfDualTwoFormBundleChargeConjEquiv o hQ b x).symm (AssociatedBundle.mk SpinC q α) =
-      AssociatedBundle.mk SpinC (s.ofChargeConj x q) α := by
-  obtain ⟨p, h, rfl⟩ := Extend.exists_mk (P := s.P) (ρ := χ) (hρ := hχ) (b := x) q
-  refine (s.selfDualTwoFormBundleChargeConjEquiv_symm_mk p h α).trans ?_
-  rw [ofChargeConj_mk, AssociatedBundle.mk_smul, TwoFormModel.chargeConj_smul_selfDual]
-
 /-- **The identification is the identity on two-forms**: `κ` carries the self-dual part of a
 two-form `η` on `E x` in `Λ⁺_s x` to its self-dual part in `Λ⁺_{s'} x`. -/
 theorem selfDualPartForm_chargeConj (s : SpinCStructure F E 4) {x : X} [FiniteDimensional ℝ (E x)]
@@ -179,40 +168,48 @@ variable (o hQ b) in
 four and its charge conjugate, as a linear equivalence of smooth sections. -/
 def selfDualChargeConjSection :
     Cₛ^∞⟮IB; Λ⁺, s.selfDualTwoFormBundle o hQ b⟯ ≃ₗ[ℝ]
-      Cₛ^∞⟮IB; Λ⁺, s.chargeConj.selfDualTwoFormBundle o hQ b⟯ where
-  toFun η := ⟨fun x ↦ s.selfDualTwoFormBundleChargeConjEquiv o hQ b x (η x),
-    ContMDiff.associatedBundle_of_apply_mk_eq_mk (f := id)
-      (Ψ := fun x ↦ s.selfDualTwoFormBundleChargeConjEquiv o hQ b x)
-      s.contMDiff_fiberwiseMap_chargeConjInl contDiff_id
-      (fun _ p α ↦ s.selfDualTwoFormBundleChargeConjEquiv_mk p α) η.contMDiff⟩
-  invFun η := ⟨fun x ↦ (s.selfDualTwoFormBundleChargeConjEquiv o hQ b x).symm (η x),
-    ContMDiff.associatedBundle_of_apply_mk_eq_mk (f := id)
-      (Ψ := fun x ↦ (s.selfDualTwoFormBundleChargeConjEquiv o hQ b x).symm)
-      s.contMDiff_fiberwiseMap_ofChargeConj contDiff_id
-      (fun _ q α ↦ s.selfDualTwoFormBundleChargeConjEquiv_symm_mk_eq q α) η.contMDiff⟩
-  map_add' _ _ := ContMDiffSection.ext fun x ↦
-    (s.selfDualTwoFormBundleChargeConjEquiv o hQ b x).map_add _ _
-  map_smul' c _ := ContMDiffSection.ext fun x ↦
-    (s.selfDualTwoFormBundleChargeConjEquiv o hQ b x).map_smul c _
-  left_inv _ := ContMDiffSection.ext fun x ↦
-    (s.selfDualTwoFormBundleChargeConjEquiv o hQ b x).symm_apply_apply _
-  right_inv _ := ContMDiffSection.ext fun x ↦
-    (s.selfDualTwoFormBundleChargeConjEquiv o hQ b x).apply_symm_apply _
+      Cₛ^∞⟮IB; Λ⁺, s.chargeConj.selfDualTwoFormBundle o hQ b⟯ :=
+  -- On total spaces, `κ` and its inverse are the smooth identification of the bundles associated to
+  -- the extension `s.chargeConj.P` of `s.P` and its inverse.
+  ContMDiffSection.mapEquiv
+    (fun x ↦ (s.selfDualTwoFormBundleChargeConjEquiv o hQ b x).toLinearEquiv)
+    (((ManifoldTotalSpace.contMDiff_homeomorph_symm (n := ∞) (IB := IB) (F := Λ⁺)
+        (E := AssociatedBundle SpinC (Extend s.P χ hχ) Λ⁺)).comp
+      ((Extend.associatedDiffeomorph (IF := 𝓘(ℝ, Λ⁺)) χ hχ
+          (fun g α ↦ (TwoFormModel.chargeConj_smul_selfDual g α).symm)).symm.contMDiff.comp
+        (ManifoldTotalSpace.contMDiff_homeomorph (n := ∞) (IB := IB) (F := Λ⁺)
+          (E := s.selfDualTwoFormBundle o hQ b)))).congr fun z ↦ by
+      rw [Function.comp_apply, Function.comp_apply, Extend.associatedDiffeomorph_symm_apply,
+        Homeomorph.symm_apply_apply, Extend.associatedHomeomorph_symm_apply]
+      exact congrArg (TotalSpace.mk z.proj) (congrFun
+        (Extend.coe_associatedContinuousLinearEquiv_symm (𝕜 := ℝ) (P := s.P) χ hχ _ z.proj) z.snd))
+    (((ManifoldTotalSpace.contMDiff_homeomorph_symm (n := ∞) (IB := IB) (F := Λ⁺)
+        (E := s.selfDualTwoFormBundle o hQ b)).comp
+      ((Extend.associatedDiffeomorph (IF := 𝓘(ℝ, Λ⁺)) χ hχ
+          (fun g α ↦ (TwoFormModel.chargeConj_smul_selfDual g α).symm)).contMDiff.comp
+        (ManifoldTotalSpace.contMDiff_homeomorph (n := ∞) (IB := IB) (F := Λ⁺)
+          (E := AssociatedBundle SpinC (Extend s.P χ hχ) Λ⁺)))).congr fun z ↦ by
+      rw [Function.comp_apply, Function.comp_apply, Extend.associatedDiffeomorph_apply,
+        Homeomorph.symm_apply_apply, Extend.associatedHomeomorph_apply]
+      exact congrArg (TotalSpace.mk z.proj) (congrFun
+        (Extend.coe_associatedContinuousLinearEquiv (𝕜 := ℝ) (P := s.P) χ hχ _ z.proj) z.snd))
 
 /-- The identification of smooth self-dual two-forms is taken pointwise. -/
 @[simp]
 theorem selfDualChargeConjSection_apply (η : Cₛ^∞⟮IB; Λ⁺, s.selfDualTwoFormBundle o hQ b⟯) (x : X) :
     s.selfDualChargeConjSection o hQ b η x =
       s.selfDualTwoFormBundleChargeConjEquiv o hQ b x (η x) :=
-  (rfl)
+  ContMDiffSection.mapEquiv_apply _ _ _ η x
 
 /-- The inverse identification of smooth self-dual two-forms is taken pointwise. -/
 @[simp]
 theorem selfDualChargeConjSection_symm_apply
     (η : Cₛ^∞⟮IB; Λ⁺, s.chargeConj.selfDualTwoFormBundle o hQ b⟯) (x : X) :
     (s.selfDualChargeConjSection o hQ b).symm η x =
-      (s.selfDualTwoFormBundleChargeConjEquiv o hQ b x).symm (η x) :=
-  (rfl)
+      (s.selfDualTwoFormBundleChargeConjEquiv o hQ b x).symm (η x) := by
+  obtain ⟨η, rfl⟩ := (s.selfDualChargeConjSection o hQ b).surjective η
+  rw [LinearEquiv.symm_apply_apply, selfDualChargeConjSection_apply,
+    ContinuousLinearEquiv.symm_apply_apply]
 
 end Smooth
 

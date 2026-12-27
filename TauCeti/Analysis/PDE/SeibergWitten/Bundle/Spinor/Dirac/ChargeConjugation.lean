@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.Spinor.Dirac.DifferentialOperator
 public import TauCeti.Geometry.Manifold.FiberBundle.Associated.EquivariantMap
 public import TauCeti.Geometry.Manifold.VectorBundle.SpinC.Connection.ConjugateDeterminant
+import Mathlib.Analysis.Normed.Affine.MazurUlam
 
 /-!
 # Charge conjugation intertwines the `Spinᶜ` Dirac operators
@@ -141,30 +142,26 @@ conjugate, `ε' = conj ε`, as a real-linear equivalence. -/
 def halfSpinorChargeConjSection (hε : starRingEnd ℂ ε = ε') :
     Cₛ^∞⟮IB; o.HalfSpinModel hQ b ρ hρ ε, s.halfSpinorBundle o hQ b ρ hρ ε⟯ ≃ₗ[ℝ]
       Cₛ^∞⟮IB; o.HalfSpinModel hQ b ρ' hρ' ε',
-        s.chargeConj.halfSpinorBundle o hQ b ρ' hρ' ε'⟯ where
-  toFun ψ := ⟨fun x ↦ s.halfSpinorBundleChargeConjEquiv o hQ b hρ hρ' j hj hε x (ψ x),
-    ContMDiff.associatedBundle_of_apply_mk_eq_mk
+        s.chargeConj.halfSpinorBundle o hQ b ρ' hρ' ε'⟯ :=
+  -- The real-linear equivalences of fibres underlying `Θ`, by Mazur–Ulam, transport smooth sections
+  -- because `Θ` and its inverse act on frames by `[p, φ] ↦ [[p, 1], j φ]` and
+  -- `[q, φ] ↦ [q · χ, j⁻¹ φ]`.
+  ContMDiffSection.mapEquiv
+    (fun x ↦ ((s.halfSpinorBundleChargeConjEquiv o hQ b hρ hρ' j hj hε x).toIsometryEquiv
+      |>.toRealLinearIsometryEquivOfMapZero
+        (map_zero (s.halfSpinorBundleChargeConjEquiv o hQ b hρ hρ' j hj hε x))).toLinearEquiv)
+    (ContMDiff.associatedBundle_of_apply_mk_eq_mk
       (f := Orientation.HalfSpinModel.conjEquiv hρ hρ' j hj hε)
       (Ψ := fun x ↦ s.halfSpinorBundleChargeConjEquiv o hQ b hρ hρ' j hj hε x)
       s.contMDiff_fiberwiseMap_chargeConjInl
       (Orientation.HalfSpinModel.contDiff_conjEquiv hρ hρ' j hj hε)
-      (fun _ p φ ↦ s.halfSpinorBundleChargeConjEquiv_mk o hQ b hρ hρ' j hj hε p φ) ψ.contMDiff⟩
-  invFun ψ := ⟨fun x ↦ (s.halfSpinorBundleChargeConjEquiv o hQ b hρ hρ' j hj hε x).symm (ψ x),
-    ContMDiff.associatedBundle_of_apply_mk_eq_mk
+      (fun _ p φ ↦ s.halfSpinorBundleChargeConjEquiv_mk o hQ b hρ hρ' j hj hε p φ) contMDiff_id)
+    (ContMDiff.associatedBundle_of_apply_mk_eq_mk
       (f := (Orientation.HalfSpinModel.conjEquiv hρ hρ' j hj hε).symm)
       (Ψ := fun x ↦ (s.halfSpinorBundleChargeConjEquiv o hQ b hρ hρ' j hj hε x).symm)
       s.contMDiff_fiberwiseMap_ofChargeConj
       (Orientation.HalfSpinModel.contDiff_conjEquiv_symm hρ hρ' j hj hε)
-      (fun _ q φ ↦ s.halfSpinorBundleChargeConjEquiv_symm_mk_eq hε q φ) ψ.contMDiff⟩
-  map_add' _ _ := ContMDiffSection.ext fun x ↦
-    (s.halfSpinorBundleChargeConjEquiv o hQ b hρ hρ' j hj hε x).map_add _ _
-  map_smul' c ψ := ContMDiffSection.ext fun x ↦
-    map_real_smul (s.halfSpinorBundleChargeConjEquiv o hQ b hρ hρ' j hj hε x)
-      (s.halfSpinorBundleChargeConjEquiv o hQ b hρ hρ' j hj hε x).continuous c (ψ x)
-  left_inv _ := ContMDiffSection.ext fun x ↦
-    (s.halfSpinorBundleChargeConjEquiv o hQ b hρ hρ' j hj hε x).symm_apply_apply _
-  right_inv _ := ContMDiffSection.ext fun x ↦
-    (s.halfSpinorBundleChargeConjEquiv o hQ b hρ hρ' j hj hε x).apply_symm_apply _
+      (fun _ q φ ↦ s.halfSpinorBundleChargeConjEquiv_symm_mk_eq hε q φ) contMDiff_id)
 
 /-- Charge conjugation of smooth spinors is taken pointwise. -/
 @[simp]
@@ -172,7 +169,7 @@ theorem halfSpinorChargeConjSection_apply (hε : starRingEnd ℂ ε = ε')
     (ψ : Cₛ^∞⟮IB; o.HalfSpinModel hQ b ρ hρ ε, s.halfSpinorBundle o hQ b ρ hρ ε⟯) (x : X) :
     s.halfSpinorChargeConjSection o hQ b hρ hρ' j hj hε ψ x =
       s.halfSpinorBundleChargeConjEquiv o hQ b hρ hρ' j hj hε x (ψ x) :=
-  (rfl)
+  ContMDiffSection.mapEquiv_apply _ _ _ ψ x
 
 /-- The inverse of charge conjugation of smooth spinors is taken pointwise. -/
 @[simp]
@@ -180,8 +177,10 @@ theorem halfSpinorChargeConjSection_symm_apply (hε : starRingEnd ℂ ε = ε')
     (ψ : Cₛ^∞⟮IB; o.HalfSpinModel hQ b ρ' hρ' ε',
       s.chargeConj.halfSpinorBundle o hQ b ρ' hρ' ε'⟯) (x : X) :
     (s.halfSpinorChargeConjSection o hQ b hρ hρ' j hj hε).symm ψ x =
-      (s.halfSpinorBundleChargeConjEquiv o hQ b hρ hρ' j hj hε x).symm (ψ x) :=
-  (rfl)
+      (s.halfSpinorBundleChargeConjEquiv o hQ b hρ hρ' j hj hε x).symm (ψ x) := by
+  obtain ⟨ψ, rfl⟩ := (s.halfSpinorChargeConjSection o hQ b hρ hρ' j hj hε).surjective ψ
+  rw [LinearEquiv.symm_apply_apply, halfSpinorChargeConjSection_apply,
+    LinearIsometryEquiv.symm_apply_apply]
 
 end Section
 

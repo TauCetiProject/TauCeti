@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Extension
 public import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Equivariant
 public import TauCeti.Geometry.Manifold.VectorBundle.SpinC.Connection.Uniqueness
 public import TauCeti.Topology.VectorBundle.SpinStructure.ChargeConjugation
+import Mathlib.Analysis.Normed.Affine.MazurUlam
 
 /-!
 # The `Spinᶜ` connection of the charge conjugate
@@ -371,9 +372,12 @@ theorem covariantDerivative_halfSpinorBundleChargeConjEquiv (hε : starRingEnd �
           (s.connectionForm hs A A') ψ x v) := by
   -- `j`, as a real-linear map of the model half-spinors, is equivariant along `χ`.
   let L : o.HalfSpinModel hQ b ρ hρ ε →L[ℝ] o.HalfSpinModel hQ b ρ' hρ' ε' :=
-    (Orientation.HalfSpinModel.conjContinuousLinearEquiv hρ hρ' j hj hε).toContinuousLinearMap
+    ((Orientation.HalfSpinModel.conjEquiv (o := o) (hQ := hQ) (b := b) hρ hρ' j hj hε)
+      |>.toIsometryEquiv.toRealLinearIsometryEquivOfMapZero
+        (map_zero (Orientation.HalfSpinModel.conjEquiv hρ hρ' j hj hε)))
+      |>.toContinuousLinearEquiv.toContinuousLinearMap
   have hL : ∀ ψ, L ψ = Orientation.HalfSpinModel.conjEquiv hρ hρ' j hj hε ψ :=
-    congrFun (Orientation.HalfSpinModel.coe_conjContinuousLinearEquiv hρ hρ' j hj hε)
+    congrFun (IsometryEquiv.coe_toRealLinearIsometryEquivOfMapZero _ _)
   refine AssociatedBundle.covariantDerivative_comp_of_apply_mk_eq_mk χ₄
     ((contMDiff_realChargeConj 4 hpos).mdifferentiableAt (by simp)) s.chargeConjInl
     s.contMDiff_fiberwiseMap_chargeConjInl L (fun g ψ ↦ ?_)
