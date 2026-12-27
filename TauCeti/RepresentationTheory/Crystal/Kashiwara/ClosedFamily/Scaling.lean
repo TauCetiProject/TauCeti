@@ -237,7 +237,7 @@ private theorem fWord_eq_some_and_notMem_of_fWord_tensor_eq_some {j : ι}
       rw [List.mem_append, List.mem_singleton, not_or]
       refine ⟨hjw, ?_⟩
       rintro rfl
-      rw [hc.φ_eq_coweight, (hc.isSeminormal lam).ε_eq_zero_of_fWord_eq_some
+      rw [hc.φ_eq_coweight, (hc.isSeminormal lam).isUpperSeminormal.ε_eq_zero_of_fWord_eq_some
         (hc.exists_fWord_eq_some lam) hjw hw] at hle
       exact hj.not_ge (by exact_mod_cast hle)
 
@@ -253,8 +253,10 @@ private theorem scalesTo_of_replicate {k : ι} {r : ℕ} {x : B lam} {x' : B' (m
     rw [(c lam).ε_of_iterate_f_eq_some hx, (c' (m • lam)).ε_of_iterate_f_eq_some hx',
       hc.ε_eq_zero, hc'.ε_eq_zero, zero_add, zero_add, ← nsmul_one, mul_nsmul, nsmul_one]
   · have hi (n : ℕ) : i ∉ List.replicate n k := fun h => hik (List.eq_of_mem_replicate h)
-    rw [(hc.isSeminormal _).ε_eq_zero_of_fWord_eq_some (hc.exists_fWord_eq_some _) (hi _) hx,
-      (hc'.isSeminormal _).ε_eq_zero_of_fWord_eq_some (hc'.exists_fWord_eq_some _) (hi _) hx',
+    rw [(hc.isSeminormal _).isUpperSeminormal.ε_eq_zero_of_fWord_eq_some
+        (hc.exists_fWord_eq_some _) (hi _) hx,
+      (hc'.isSeminormal _).isUpperSeminormal.ε_eq_zero_of_fWord_eq_some
+        (hc'.exists_fWord_eq_some _) (hi _) hx',
       smul_zero]
 
 /-- The main case of the induction: a word `w = k w₀` of length `n + 1` with a letter
