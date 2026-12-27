@@ -18,6 +18,7 @@ import Mathlib.MeasureTheory.Function.LpSpace.InfiniteSum
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
 import TauCeti.Analysis.Analytic.OfScalars
 import TauCeti.Analysis.Normed.Lp.L2Norm
+import TauCeti.Analysis.SpecificLimits.Normed
 
 /-!
 # Infinite sums in `Lᵖ`: pointwise behaviour and absolutely convergent series in `L^r`
@@ -222,18 +223,6 @@ theorem ae_hasSum_iteratedDeriv_tsum_mul_pow {a : ℕ → α → ℝ} (ha : ∀ 
   exact TauCeti.hasSum_iteratedDeriv_tsum_mul_pow _
     ((Real.eNorm_eq_ofReal_abs t ▸ ht).trans_le hR') j
 
-/-- Shifting the coefficients by one preserves the summability of `∑ k, c k r ^ (2 k)` for all
-`r < R`. -/
-private theorem summable_succ_mul_pow {c : ℕ → ℝ} {R : ℝ≥0∞}
-    (hR : ∀ r : ℝ≥0, (r : ℝ≥0∞) < R → Summable fun k ↦ c k * (r : ℝ) ^ (2 * k)) (r : ℝ≥0)
-    (hr : (r : ℝ≥0∞) < R) : Summable fun k ↦ c (k + 1) * (r : ℝ) ^ (2 * k) := by
-  rcases eq_or_ne r 0 with rfl | hr0
-  · exact summable_of_ne_finset_zero (s := {0}) fun k hk ↦ by simp_all
-  · refine (((summable_nat_add_iff 1).2 (hR r hr)).mul_right ((r : ℝ) ^ 2)⁻¹).congr fun k ↦ ?_
-    have hr0' : (r : ℝ) ≠ 0 := by exact_mod_cast hr0
-    field_simp
-    ring
-
 /-- **The constant coefficient of a power series with square-integrable coefficients splits off.**
 If the real functions `a (k + 1)` are square-integrable and
 `∑ k, ∫ a k ² r ^ (2 k) < ∞` for every `r < R`, then at almost every point `x`,
@@ -244,7 +233,11 @@ theorem ae_tsum_mul_pow_eq_add_tsum_succ {a : ℕ → α → ℝ} (ha : ∀ k, M
       Summable fun k ↦ (∫ x, a k x ^ 2 ∂μ) * (r : ℝ) ^ (2 * k)) :
     ∀ᵐ x ∂μ, ∀ t : ℝ, ENNReal.ofReal |t| < R →
       ∑' k, a k x * t ^ k = a 0 x + ∑' k, a (k + 1) x * t ^ (k + 1) := by
-  filter_upwards [ae_summable_mul_pow ha (summable_succ_mul_pow hR)] with x hx t ht
+  have hR' (r : ℝ≥0) (hr : (r : ℝ≥0∞) < R) :
+      Summable fun k ↦ (∫ x, a (k + 1) x ^ 2 ∂μ) * (r : ℝ) ^ (2 * k) := by
+    simp only [pow_mul] at hR ⊢
+    exact TauCeti.summable_succ_mul_pow_iff.2 (hR r hr)
+  filter_upwards [ae_summable_mul_pow ha hR'] with x hx t ht
   have hs : Summable fun k ↦ a (k + 1) x * t ^ (k + 1) := by
     simpa only [pow_succ, mul_assoc] using (hx t ht).mul_right t
   simpa using ((summable_nat_add_iff (f := fun k ↦ a k x * t ^ k) 1).1 hs).tsum_eq_zero_add
@@ -286,7 +279,8 @@ theorem ae_map_analyticOnNhd_tsum_mul_pow_succ {a : ℕ → α → ℝ} (ha : �
     integral_map hmeas ((measurable_pi_apply k).pow_const 2).aestronglyMeasurable
   have hsum (r : ℝ≥0) (hr : (r : ℝ≥0∞) < R) :
       Summable fun k ↦ (∫ y : ℕ → ℝ, y k ^ 2 ∂μ.map fun x k ↦ a (k + 1) x) * (r : ℝ) ^ (2 * k) := by
-    simpa only [hsq] using summable_succ_mul_pow hR r hr
+    simp only [hsq, pow_mul] at hR ⊢
+    exact TauCeti.summable_succ_mul_pow_iff.2 (hR r hr)
   filter_upwards [ae_analyticOnNhd_tsum_mul_pow hy hsum] with y hy
   have hfac (t : ℝ) : ∑' k, y k * t ^ (k + 1) = t * ∑' k, y k * t ^ k := by
     rw [← tsum_mul_left]

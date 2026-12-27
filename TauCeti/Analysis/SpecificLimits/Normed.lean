@@ -29,7 +29,8 @@ test. In any seminormed ring, the shifted polynomial-geometric terms `(n + c) ^ 
 zero whenever `‖r‖ < 1`, which absorbs polynomial growth after shifting an index; under the same
 hypothesis `‖r‖ < 1`, in any normed ring with summable geometric series, the series
 `∑ (n + c) ^ k * r ^ n` is summable. Summability of `∑ n * f n * r ^ n` and `∑ f n * r ^ n`
-yields summability of `∑ (n + 1) * f n * r ^ (n + 1)`. On the closed unit ball away from `1`, the
+yields summability of `∑ (n + 1) * f n * r ^ (n + 1)`. Shifting the coefficients of a power series
+by one does not change its summability at a point. On the closed unit ball away from `1`, the
 geometric partial sums are bounded by `2 / ‖x - 1‖`, so over a real normed division algebra the
 Cesàro means `N⁻¹ ∑_{i < N} xⁱ` of the geometric sequence tend to zero. **Dirichlet's test**
 holds for coefficients of bounded variation tending to zero: their products with a sequence of
@@ -306,6 +307,18 @@ theorem summable_add_one_mul_pow_succ {R : Type*} [CommSemiring R] [TopologicalS
   refine ((hnf.mul_left r).add (hf.mul_left r)).congr fun n => ?_
   rw [pow_succ r n]
   ring
+
+/-- Shifting the coefficients of a power series by one does not change its summability at a point
+`x`, including `x = 0`, where both series are summable. -/
+theorem summable_succ_mul_pow_iff {K : Type*} [DivisionRing K] [TopologicalSpace K]
+    [IsTopologicalRing K] {c : ℕ → K} {x : K} :
+    (Summable fun k ↦ c (k + 1) * x ^ k) ↔ Summable fun k ↦ c k * x ^ k := by
+  rcases eq_or_ne x 0 with rfl | hx
+  · have h (b : ℕ → K) : Summable fun k ↦ b k * (0 : K) ^ k :=
+      summable_of_ne_finset_zero (s := {0}) fun k hk ↦ by simp_all
+    exact iff_of_true (h _) (h c)
+  · rw [← summable_nat_add_iff (f := fun k ↦ c k * x ^ k) 1, ← summable_mul_right_iff hx]
+    simp only [pow_succ, mul_assoc]
 
 /-- On the closed unit ball of a normed division ring, away from `1`, the partial sums of the
 geometric series `∑ xⁱ` are bounded by `2 / ‖x - 1‖`. These are the bounded partial sums fed to

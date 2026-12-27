@@ -143,9 +143,9 @@ private theorem hasSum_covariance_iteratedDeriv_zero_one {c : ℕ → ℝ≥0}
     HasSum (fun k ↦ (c k : ℝ) * (k * s ^ (k - 1) * (k * t ^ (k - 1))))
       cov[fun ω ↦ deriv (fun x ↦ ∑' k, a k ω * x ^ k) s,
         fun ω ↦ deriv (fun x ↦ ∑' k, a k ω * x ^ k) t; P] := by
-  have hsq (k : ℕ) : ∫ ω, a k ω ^ 2 ∂P = c k := by simpa using (ha k).integral_sq_gaussianReal
   have h (i j : ℕ) := hasSum_covariance_iteratedDeriv_randomPowerSeries
-    (fun k ↦ (ha k).hasGaussianLaw) hind (by simpa only [hsq] using hc) i j hs ht
+    (fun k ↦ (ha k).hasGaussianLaw) hind
+    (fun r hr ↦ (summable_integral_sq_mul_iff_of_hasLaw_gaussianReal ha _).2 (hc r hr)) i j hs ht
   simp only [(ha _).variance_gaussianReal] at h
   have h00 := h 0 0
   have h01 := h 0 1

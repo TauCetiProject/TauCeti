@@ -61,7 +61,9 @@ Applied to `bᵢ = f(xᵢ)` and `Y = f(S)`, these describe the scalar projection
 
 For a power series `∑ k, a k * t ^ k` whose second moments satisfy `∑ k, E[a k ²] r ^ (2 k) < ∞`
 for every `r < R`, the series converges almost surely, for all `|t| < R` at once
-(`MeasureTheory.ae_summable_mul_pow`); independence is not needed for this. For independent
+(`MeasureTheory.ae_summable_mul_pow`); independence is not needed for this. For centred Gaussian
+coefficients the condition can be checked on the variances
+(`TauCeti.Probability.summable_integral_sq_mul_iff_of_hasLaw_gaussianReal`). For independent
 centred Gaussian coefficients `a k` of variances `c k`, the sum is therefore a Gaussian process on
 `{t | |t| < R}` with covariance `∑ k, c k (s t) ^ k`
 (`TauCeti.Probability.randomPowerSeries_isGaussianProcess`). Random power series of this kind are
@@ -372,18 +374,18 @@ theorem hasSum_covariance_tsum_mul [Countable ι] (ha : ∀ k, HasGaussianLaw (a
   · rw [hadd]
     ring
 
+/-- For centred Gaussian variables `a k` of variances `c k`, a weighted series of the second moments
+is summable if and only if the series of the variances with the same weights is. With the weights
+`r ^ (2 * k)` this gives the moment condition for the random power series `∑ k, a k * t ^ k`. -/
+theorem summable_integral_sq_mul_iff_of_hasLaw_gaussianReal {c : ι → ℝ≥0}
+    (ha : ∀ k, HasLaw (a k) (gaussianReal 0 (c k)) P) (b : ι → ℝ) :
+    (Summable fun k ↦ (∫ ω, a k ω ^ 2 ∂P) * b k) ↔ Summable fun k ↦ (c k : ℝ) * b k := by
+  have hsq (k : ι) : ∫ ω, a k ω ^ 2 ∂P = c k := by simpa using (ha k).integral_sq_gaussianReal
+  simp only [hsq]
+
 end Series
 
 section PowerSeries
-
-/-- For centred Gaussian coefficients the variances are the second moments. -/
-private theorem summable_integral_sq_mul_pow {a : ℕ → Ω → ℝ} {c : ℕ → ℝ≥0}
-    (ha : ∀ k, HasLaw (a k) (gaussianReal 0 (c k)) P) {R : ℝ≥0∞}
-    (hc : ∀ r : ℝ≥0, (r : ℝ≥0∞) < R → Summable fun k ↦ (c k : ℝ) * (r : ℝ) ^ (2 * k)) :
-    ∀ r : ℝ≥0, (r : ℝ≥0∞) < R →
-      Summable fun k ↦ (∫ ω, a k ω ^ 2 ∂P) * (r : ℝ) ^ (2 * k) := by
-  have hsq (k : ℕ) : ∫ ω, a k ω ^ 2 ∂P = c k := by simpa using (ha k).integral_sq_gaussianReal
-  simpa only [hsq] using hc
 
 /-- **Gaussian random power series.** Let `a k` be independent with laws `N(0, c k)`, and let
 `R ∈ [0, ∞]` be such that `∑ k, c k r ^ (2 k) < ∞` for every `r < R`. Then almost surely
@@ -400,7 +402,8 @@ theorem randomPowerSeries_isGaussianProcess {a : ℕ → Ω → ℝ} {c : ℕ �
         ∑' k, (c k : ℝ) * (s * t) ^ k := by
   have hG (k : ℕ) : HasGaussianLaw (a k) P := (ha k).hasGaussianLaw
   have := hind.isProbabilityMeasure
-  have h1 := ae_summable_mul_pow (fun k ↦ (hG k).memLp_two) (summable_integral_sq_mul_pow ha hc)
+  have h1 := ae_summable_mul_pow (fun k ↦ (hG k).memLp_two) fun r hr ↦
+    (summable_integral_sq_mul_iff_of_hasLaw_gaussianReal ha _).2 (hc r hr)
   refine ⟨h1, (hind.isGaussianProcess_of_hasGaussianLaw hG).tsum_mul
     fun t ↦ h1.mono fun ω hω ↦ hω t t.property, fun s t hs ht ↦ ?_⟩
   refine ((hasSum_covariance_tsum_mul hG hind (h1.mono fun ω hω ↦ hω s hs)
