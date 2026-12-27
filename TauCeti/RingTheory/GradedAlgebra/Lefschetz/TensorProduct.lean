@@ -85,24 +85,6 @@ def tensorClass (ℓ₁ : G₁.piece 1) (ℓ₂ : G₂.piece 1) : (G₁.tensorPr
 
 end TensorClass
 
-section Factor
-
-variable {K R : Type*} [CommRing K] [CommRing R] [Algebra K R] {A : ℕ → Submodule K R}
-  {ℓ : A 1} {deg : R →ₗ[K] K} {r : ℕ} [SetLike.GradedMul A] {ι : ℕ → Type*}
-  {v : ∀ i, ι i → primitive ℓ r i}
-
-/-- For a family `v` of primitive vectors that is orthogonal for the signed forms, the degree of
-`ℓ ^ n * v x * v y` in the top degree `r` vanishes for `x ≠ y`. -/
-private theorem deg_pow_mul_mul_eq_zero
-    (hv : ∀ i, 2 * i ≤ r → Pairwise fun j j' ↦ form ℓ deg r i (v i j) (v i j') = 0)
-    {x y : Σ i, ι i} (hxy : x ≠ y) (hx : 2 * x.1 ≤ r) (hy : 2 * y.1 ≤ r) {n : ℕ}
-    (hn : n + x.1 + y.1 = r) :
-    deg ((ℓ : R) ^ n * (((v x.1 x.2 : A x.1) : R) * ((v y.1 y.2 : A y.1) : R))) = 0 := by
-  have := deg_powMul_mul_powMul_eq_zero ℓ deg hv hxy hx hy (Nat.le_add_left x.1 n) le_rfl hn
-  simpa [mul_assoc] using this
-
-end Factor
-
 section Block
 
 variable {K R₁ R₂ : Type*} [CommRing K] [CommRing R₁] [CommRing R₂] [Algebra K R₁]
@@ -201,8 +183,12 @@ private theorem deg_blockMap_mul_blockMap_monomial_of_ne
   obtain ⟨⟨q, t⟩, ⟨q', t'⟩⟩ := k'
   by_cases he : (⟨p, s⟩ : Σ i, ι₁ i) = ⟨q, t⟩
   · have he' : (⟨p', s'⟩ : Σ i, ι₂ i) ≠ ⟨q', t'⟩ := fun he' ↦ hkk' (by rw [he, he'])
-    rw [deg_pow_mul_mul_eq_zero hv₂ he' hk₂ hk₂' (by dsimp at *; omega), mul_zero]
-  · rw [deg_pow_mul_mul_eq_zero hv₁ he hk₁ hk₁' (by dsimp at *; omega), zero_mul]
+    refine mul_eq_zero_of_right _ ?_
+    simpa [mul_assoc] using deg_powMul_mul_powMul_eq_zero ℓ₂ deg₂ hv₂ he' hk₂ hk₂'
+      (Nat.le_add_left p' (β + δ)) le_rfl (by dsimp at *; omega)
+  · refine mul_eq_zero_of_left ?_ _
+    simpa [mul_assoc] using deg_powMul_mul_powMul_eq_zero ℓ₁ deg₁ hv₁ he hk₁ hk₁'
+      (Nat.le_add_left p (α + γ)) le_rfl (by dsimp at *; omega)
 
 /-- On a single block, the degree pairing in complementary degrees is the degree pairing of the
 truncated algebra, scaled by `(-1) ^ (p₁ + p₂) * Q₁ (v₁, v₁) * Q₂ (v₂, v₂)`, on monomials. -/
@@ -228,8 +214,12 @@ private theorem deg_blockMap_mul_blockMap_monomial
   rcases lt_or_ge r₂ (β + δ + (k.2.1 + k.2.1)) with h₂ | h₂
   · rw [pow_mul_eq_zero_of_eq_bot hA₂ hm₂ h₂, map_zero, mul_zero, ite_eq_right (by omega),
       mul_zero]
-  rw [deg_pow_mul_mul_eq_neg_one_pow_mul_form (r := r₁) (by omega),
-    deg_pow_mul_mul_eq_neg_one_pow_mul_form (r := r₂) (by omega), ite_eq_left (by omega), pow_add]
+  have e₁ := deg_powMul_mul_powMul ℓ₁ deg₁ (r := r₁) (Nat.le_add_left _ (α + γ)) le_rfl (by omega)
+    (v₁ k.1.1 k.1.2 : G₁.piece k.1.1) (v₁ k.1.1 k.1.2)
+  have e₂ := deg_powMul_mul_powMul ℓ₂ deg₂ (r := r₂) (Nat.le_add_left _ (β + δ)) le_rfl (by omega)
+    (v₂ k.2.1 k.2.2 : G₂.piece k.2.1) (v₂ k.2.1 k.2.2)
+  simp only [coe_powMul, Nat.add_sub_cancel, Nat.sub_self, pow_zero, one_mul, mul_assoc] at e₁ e₂
+  rw [e₁, e₂, ite_eq_left (by omega), pow_add]
   ring
 
 /-- Blocks of distinct pairs of primitive vectors are orthogonal for the degree pairing in

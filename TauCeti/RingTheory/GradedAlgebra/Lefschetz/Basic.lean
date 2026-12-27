@@ -213,14 +213,6 @@ theorem form_def (r q : ℕ) :
   simp only [form_def, LinearMap.smul_apply, smul_eq_mul, domRestrict₁₂_apply, compr₂_apply,
     LinearMap.mul_apply', LinearMap.comp_apply, mulLeft_apply]
 
-variable {ℓ deg} in
-/-- In the top degree `r = n + 2 * q`, the degree of `ℓ ^ n * (x * y)` for `x` and `y` of degree `q`
-is `(-1) ^ q` times their signed form. -/
-theorem deg_pow_mul_mul_eq_neg_one_pow_mul_form {n : ℕ} (hn : n + q + q = r) (x y : A q) :
-    deg ((ℓ : R) ^ n * ((x : R) * y)) = (-1) ^ q * form ℓ deg r q x y := by
-  rw [form_apply, show r - 2 * q = n by omega, ← mul_assoc ((-1 : K) ^ q), ← mul_pow]
-  simp
-
 variable {deg} in
 /-- In the middle degree the signed form is independent of the degree-one class. -/
 theorem form_eq_of_two_mul_eq (h : 2 * q = r) (ℓ ℓ' : A 1) :

@@ -200,7 +200,7 @@ def evalMul (e₁ e₂ w : R) (h₁ : e₁ ^ (a + 1) * w = 0) (h₂ : e₂ ^ (b 
     (Submodule.Quotient.restrictScalarsEquiv K (ideal K a b)).symm.toLinearMap
 
 /-- `evalMul` sends the class of a polynomial `p` to `p (e₁, e₂) * w`. -/
-theorem evalMul_mk (h₁ : e₁ ^ (a + 1) * w = 0) (h₂ : e₂ ^ (b + 1) * w = 0)
+@[simp] theorem evalMul_mk (h₁ : e₁ ^ (a + 1) * w = 0) (h₂ : e₂ ^ (b + 1) * w = 0)
     (p : MvPolynomial (Fin 2) K) :
     evalMul K a b e₁ e₂ w h₁ h₂ (Ideal.Quotient.mk _ p) = aeval ![e₁, e₂] p * w := by
   rw [evalMul, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, ← Ideal.Quotient.mk_eq_mk,
@@ -208,7 +208,7 @@ theorem evalMul_mk (h₁ : e₁ ^ (a + 1) * w = 0) (h₂ : e₂ ^ (b + 1) * w = 
     AlgHom.toLinearMap_apply, LinearMap.mulRight_apply]
 
 /-- `evalMul` sends the monomial `x ^ i * y ^ j` to `e₁ ^ i * e₂ ^ j * w`. -/
-theorem evalMul_x_pow_mul_y_pow (h₁ : e₁ ^ (a + 1) * w = 0)
+@[simp] theorem evalMul_x_pow_mul_y_pow (h₁ : e₁ ^ (a + 1) * w = 0)
     (h₂ : e₂ ^ (b + 1) * w = 0) (i j : ℕ) :
     evalMul K a b e₁ e₂ w h₁ h₂ (x ^ i * y ^ j) = e₁ ^ i * e₂ ^ j * w := by
   rw [x_def, y_def, ← map_pow, ← map_pow, ← map_mul, evalMul_mk]
@@ -317,8 +317,7 @@ theorem eq_of_mem_grading {M : Type*} [AddCommMonoid M] [Module K M] {m : ℕ}
     {f g : TruncatedBivariate K a b →ₗ[K] M}
     (h : ∀ i ≤ m, f (x ^ i * y ^ (m - i)) = g (x ^ i * y ^ (m - i)))
     {t : TruncatedBivariate K a b} (ht : t ∈ grading K a b m) : f t = g t := by
-  rw [← span_x_pow_mul_y_pow] at ht
-  refine (Submodule.span_le (p := LinearMap.eqLocus f g)).mpr ?_ ht
+  refine LinearMap.eqOn_span ?_ ((span_x_pow_mul_y_pow m).ge ht)
   rintro _ ⟨i, rfl⟩
   exact h i (by have := Finset.mem_Icc.mp i.property; omega)
 
