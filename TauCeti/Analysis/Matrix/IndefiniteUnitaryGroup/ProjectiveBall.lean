@@ -51,8 +51,8 @@ that the projective ball inherits from `B` is that of an open subset of projecti
 
 ## Main results
 
-* `TauCeti.smul_sumElim_one_ballOfPositive` and `TauCeti.exists_ball_smul_sumElim_one_eq`: a
-  positive vector is a multiple of the lift `(1, w)` of a point `w` of the ball.
+* `TauCeti.smul_sumElim_one_ballOfPositive`: a positive vector is a multiple of the lift `(1, w)` of
+  a point `w` of the ball.
 * `TauCeti.ballHomeomorphProjectiveBall_ballOfPositive` and `TauCeti.ballOfPositive_eq_iff`: the
   point of the ball given by `z` corresponds to the line `[z]`, and it is the only point `w` such
   that `z` is a nonzero multiple of `(1, w)`.
@@ -600,13 +600,6 @@ theorem continuous_ballOfPositive :
   (ballHomeomorphProjectiveBall 𝕜 q).symm.continuous.comp
     ((continuous_mk continuous_subtypeVal _).subtype_mk _)
 
-/-- A positive vector `z` is the multiple `z₀ • (1, w)` of the lift of a point `w` of the ball. -/
-theorem exists_ball_smul_sumElim_one_eq {z : Fin 1 ⊕ q → 𝕜}
-    (hz : 0 < RCLike.re (indefiniteForm (Fin 1) q 𝕜 z z)) :
-    z (Sum.inl 0) ≠ 0 ∧ ∃ w : ball (0 : EuclideanSpace 𝕜 q) 1,
-      z (Sum.inl 0) • Sum.elim (1 : Fin 1 → 𝕜) (w : EuclideanSpace 𝕜 q).ofLp = z :=
-  ⟨apply_inl_ne_zero_of_re_indefiniteForm_self_pos hz, _, smul_sumElim_one_ballOfPositive z hz⟩
-
 /-- The lift `(1, w)` of a point of the ball is positive. -/
 theorem re_indefiniteForm_sumElim_one_self_pos (w : ball (0 : EuclideanSpace 𝕜 q) 1) :
     0 < RCLike.re (indefiniteForm (Fin 1) q 𝕜
@@ -620,7 +613,9 @@ theorem re_indefiniteForm_sumElim_one_self_pos (w : ball (0 : EuclideanSpace �
 theorem re_indefiniteForm_self_neg_of_apply_eq_zero {p z : Fin 1 ⊕ q → 𝕜}
     (hp : 0 < RCLike.re (indefiniteForm (Fin 1) q 𝕜 p p)) (h : indefiniteForm (Fin 1) q 𝕜 p z = 0)
     (hz : z ≠ 0) : RCLike.re (indefiniteForm (Fin 1) q 𝕜 z z) < 0 := by
-  obtain ⟨h0, w, hw⟩ := exists_ball_smul_sumElim_one_eq hp
+  have h0 := apply_inl_ne_zero_of_re_indefiniteForm_self_pos hp
+  have hw := smul_sumElim_one_ballOfPositive p hp
+  set w := ballOfPositive p hp
   let z' : EuclideanSpace 𝕜 q := WithLp.toLp 2 fun i ↦ z (Sum.inr i)
   -- Up to scaling `p = (1, w)`, so that `z₀ = ⟪w, z'⟫` with `‖w‖ < 1`.
   have hz0 : z (Sum.inl 0) = inner 𝕜 (w : EuclideanSpace 𝕜 q) z' := by
