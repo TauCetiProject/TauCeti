@@ -247,6 +247,7 @@ theorem exists_pos_mul_measure_ball_le_measure_ball_inter
   obtain ⟨δ, hδ, hball⟩ := hΩ.exists_ball_subset_inter_ball hK hR
   refine ⟨Real.toNNReal (δ ^ finrank ℝ F), by simp [hδ], fun x hx r hr hrR ↦ ?_⟩
   obtain ⟨y, hy⟩ := hball x hx r hr hrR
+  rw [ENNReal.ofNNReal_toNNReal]
   exact μ.ofReal_pow_mul_addHaar_ball_le hδ fun _ ↦ ⟨y, hy.trans (inter_comm _ _).subset⟩
 
 /-- **The measure density property of a Lipschitz domain.** For a Lipschitz domain `Ω` with
