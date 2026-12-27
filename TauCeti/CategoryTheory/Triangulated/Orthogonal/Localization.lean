@@ -9,7 +9,6 @@ public import Mathlib.CategoryTheory.Triangulated.Orthogonal
 public import TauCeti.CategoryTheory.Localization.EssSurj
 import Mathlib.CategoryTheory.Adjunction.Unique
 import Mathlib.CategoryTheory.Limits.FullSubcategory
-import TauCeti.CategoryTheory.ObjectProperty.Orthogonal
 
 /-!
 # Verdier quotients computed by orthogonal subcategories
@@ -48,8 +47,6 @@ unbounded derived categories.
   adjoint and local smallness from decomposition triangles.
 * `CategoryTheory.ObjectProperty.preservesColimitsOfShape_of_adjunction_of_rightOrthogonal`: the
   right adjoint preserves the colimits under which the right orthogonal is closed.
-* `CategoryTheory.ObjectProperty.rightOrthogonal_shiftClosure_map_eq_isZero_of_isEquivalence`: `L`
-  preserves generators.
 
 ## References
 
@@ -123,32 +120,16 @@ theorem rightOrthogonalAdjunction_counit [(P.rightOrthogonal.ι ⋙ L).IsEquival
   ext Y
   simp [rightOrthogonalAdjunction]
 
-section Equivalence
-
-variable (P) [(P.rightOrthogonal.ι ⋙ L).IsEquivalence]
-include P
-
+variable (P) in
+include P in
 /-- Let `L` be a localization with respect to `P.trW` that restricts to an equivalence on the right
 orthogonal of `P`. If the right orthogonal is closed under colimits of shape `J`, then every right
 adjoint of `L` preserves these colimits. -/
-theorem preservesColimitsOfShape_of_adjunction_of_rightOrthogonal {R : D ⥤ C} (adj : L ⊣ R)
+theorem preservesColimitsOfShape_of_adjunction_of_rightOrthogonal
+    [(P.rightOrthogonal.ι ⋙ L).IsEquivalence] {R : D ⥤ C} (adj : L ⊣ R)
     (J : Type*) [Category* J] [HasColimitsOfShape J C]
     [P.rightOrthogonal.IsClosedUnderColimitsOfShape J] : PreservesColimitsOfShape J R :=
   preservesColimitsOfShape_of_natIso ((rightOrthogonalAdjunction P L).rightAdjointUniq adj)
-
-/-- Let `L` be a localization with respect to `P.trW` that restricts to an equivalence on the right
-orthogonal of `P`. If only the zero objects of `C` receive no nonzero morphism from the shifts of
-the objects of `G`, then the same holds in the localization for the images of the objects of
-`G`. -/
-theorem rightOrthogonal_shiftClosure_map_eq_isZero_of_isEquivalence [Preadditive D] [HasShift D ℤ]
-    [L.CommShift ℤ] {G : ObjectProperty C} (hG : (G.shiftClosure ℤ).rightOrthogonal = IsZero) :
-    ((G.map L).shiftClosure ℤ).rightOrthogonal = IsZero :=
-  le_antisymm (((rightOrthogonalAdjunction P
-    L).rightOrthogonal_shiftClosure_map_le_isZero_iff hG.le).2 fun Y hY ↦
-      (IsZero.iff_id_eq_zero Y).2 (Functor.map_injective _ (hY.eq_of_src _ _)))
-    fun _ hY _ f _ ↦ hY.eq_of_tgt f 0
-
-end Equivalence
 
 section Decomposition
 
