@@ -5,11 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.MorphismProperty.Factorization
-public import Mathlib.CategoryTheory.Monad.Basic
 public import Mathlib.CategoryTheory.Presentable.LocallyPresentable
-import Mathlib.CategoryTheory.Presentable.Comma
-import TauCeti.CategoryTheory.Comma.Arrow.Accessible
+public import TauCeti.CategoryTheory.Monad.OverCodomain.Basic
+public import TauCeti.CategoryTheory.MorphismProperty.Factorization
+import TauCeti.CategoryTheory.MorphismProperty.Factorization.Accessible
 
 /-!
 # Algebraic weak factorization systems
@@ -24,7 +23,8 @@ coherent choices of lifts.
 The comultiplication and the multiplication are transformations of functors on arrows, but one half
 of each is trivial: the domain component of the comultiplication and the codomain component of the
 multiplication are identities. So the data beyond the functorial factorization are the middle
-components `Z f ⟶ Z i_f` and `Z p_f ⟶ Z f`, and the canonical transformation is formed by these.
+components `Z f ⟶ Z i_f` and `Z p_f ⟶ Z f`, and the canonical transformation is formed by these:
+two systems with the same functorial factorization and the same middle components are equal.
 
 ## Main definitions
 
@@ -36,6 +36,10 @@ components `Z f ⟶ Z i_f` and `Z p_f ⟶ Z f`, and the canonical transformation
 
 ## Main results
 
+* `AlgebraicWFS.isOverDomain_toComonad`, `AlgebraicWFS.isOverCodomain_toMonad`: the comonad is over
+  the domain and the monad is over the codomain.
+* `AlgebraicWFS.ext_of_middle`: an algebraic weak factorization system is determined by its
+  functorial factorization and the middle components of its comultiplication and multiplication.
 * `AlgebraicWFS.IsAccessible.isAccessible_toMonad` and
   `AlgebraicWFS.IsAccessible.isAccessible_toComonad`: the monad and the comonad of an accessible
   algebraic weak factorization system are accessible functors on the arrow category.
@@ -92,28 +96,11 @@ structure AlgebraicWFS (L R : MorphismProperty C) where
 
 namespace AlgebraicWFS
 
-attribute [reassoc] left_counit right_counit coassoc left_unit right_unit assoc Δ_point Δ_copoint
-  Δ_μ Δ_δ
+attribute [reassoc (attr := simp)] left_counit right_counit coassoc left_unit right_unit
+attribute [reassoc] assoc Δ_point Δ_copoint Δ_μ Δ_δ
+attribute [simp] Δ_left Δ_right
 
 variable {L R : MorphismProperty C} (A : AlgebraicWFS L R)
-
-/-- The domain component of the comultiplication is an identity. -/
-@[simp]
-lemma δ_app_left (f : Arrow C) : (A.δ.app f).left = 𝟙 f.left := by
-  -- The domain component of the left counit law; the copoint has identity domain components.
-  have h : (A.δ.app f).left ≫ ((copoint A.fact).app ((lFun A.fact).obj f)).left = 𝟙 f.left :=
-    congrArg (fun k ↦ k.left) (A.left_counit f)
-  rw [copoint_app_left] at h
-  exact (Category.comp_id _).symm.trans h
-
-/-- The codomain component of the multiplication is an identity. -/
-@[simp]
-lemma μ_app_right (f : Arrow C) : (A.μ.app f).right = 𝟙 f.right := by
-  -- The codomain component of the left unit law; the point has identity codomain components.
-  have h : ((point A.fact).app ((rFun A.fact).obj f)).right ≫ (A.μ.app f).right = 𝟙 f.right :=
-    congrArg (fun k ↦ k.right) (A.left_unit f)
-  rw [point_app_right] at h
-  exact (Category.id_comp _).symm.trans h
 
 /-- The comonad on the arrow category whose underlying functor takes the first factor. -/
 @[expose]
@@ -153,6 +140,104 @@ lemma toMonad_η : A.toMonad.η = A.fact.point := rfl
 @[simp]
 lemma toMonad_μ : A.toMonad.μ = A.μ := rfl
 
+/-- The comonad of an algebraic weak factorization system is over the domain. -/
+lemma isOverDomain_toComonad : A.toComonad.IsOverDomain where
+  obj_left _ := rfl
+  ε_app_left f := copoint_app_left A.fact f
+
+/-- The monad of an algebraic weak factorization system is over the codomain. -/
+lemma isOverCodomain_toMonad : A.toMonad.IsOverCodomain where
+  obj_right _ := rfl
+  η_app_right f := point_app_right A.fact f
+
+/-- The domain component of the comultiplication is an identity. -/
+@[simp]
+lemma δ_app_left (f : Arrow C) : (A.δ.app f).left = 𝟙 f.left :=
+  -- `i_{i_f}` and `f` have the same domain by definition, so the `eqToHom` in the general lemma is
+  -- an identity by definition.
+  A.isOverDomain_toComonad.δ_app_left f
+
+/-- The codomain component of the multiplication is an identity. -/
+@[simp]
+lemma μ_app_right (f : Arrow C) : (A.μ.app f).right = 𝟙 f.right :=
+  -- `p_{p_f}` and `f` have the same codomain by definition, so the `eqToHom` in the general lemma
+  -- is an identity by definition.
+  A.isOverCodomain_toMonad.μ_app_right f
+
+/-! ### The middle components of the comultiplication and the multiplication -/
+
+/-- The left counit law on the middle component of the comultiplication. -/
+@[reassoc (attr := simp)]
+lemma δ_app_right_p_app (f : Arrow C) :
+    (A.δ.app f).right ≫ A.fact.p.app ((lFun A.fact).obj f) = 𝟙 (A.fact.Z.obj f) := by
+  have h := congr(($(A.left_counit f)).right)
+  rwa [Arrow.comp_right, copoint_app_right] at h
+
+/-- The right counit law on the middle component of the comultiplication. -/
+@[reassoc (attr := simp)]
+lemma δ_app_right_Z_map_copoint (f : Arrow C) :
+    (A.δ.app f).right ≫ A.fact.Z.map ((copoint A.fact).app f) = 𝟙 (A.fact.Z.obj f) := by
+  have h := congr(($(A.right_counit f)).right)
+  rwa [Arrow.comp_right, lFun_map_right] at h
+
+/-- The coassociativity law on the middle component of the comultiplication. -/
+@[reassoc]
+lemma δ_app_right_Z_map_δ (f : Arrow C) :
+    (A.δ.app f).right ≫ A.fact.Z.map (A.δ.app f) =
+      (A.δ.app f).right ≫ (A.δ.app ((lFun A.fact).obj f)).right := by
+  have h := congr(($(A.coassoc f)).right)
+  rwa [Arrow.comp_right, Arrow.comp_right, lFun_map_right] at h
+
+/-- The left unit law on the middle component of the multiplication. -/
+@[reassoc (attr := simp)]
+lemma i_app_μ_app_left (f : Arrow C) :
+    A.fact.i.app ((rFun A.fact).obj f) ≫ (A.μ.app f).left = 𝟙 (A.fact.Z.obj f) := by
+  have h := congr(($(A.left_unit f)).left)
+  rwa [Arrow.comp_left, point_app_left] at h
+
+/-- The right unit law on the middle component of the multiplication. -/
+@[reassoc (attr := simp)]
+lemma Z_map_point_μ_app_left (f : Arrow C) :
+    A.fact.Z.map ((point A.fact).app f) ≫ (A.μ.app f).left = 𝟙 (A.fact.Z.obj f) := by
+  have h := congr(($(A.right_unit f)).left)
+  rwa [Arrow.comp_left, rFun_map_left] at h
+
+/-- The associativity law on the middle component of the multiplication. -/
+@[reassoc]
+lemma Z_map_μ_μ_app_left (f : Arrow C) :
+    A.fact.Z.map (A.μ.app f) ≫ (A.μ.app f).left =
+      (A.μ.app ((rFun A.fact).obj f)).left ≫ (A.μ.app f).left := by
+  have h := congr(($(A.assoc f)).left)
+  rwa [Arrow.comp_left, Arrow.comp_left, rFun_map_left] at h
+
+/-- An algebraic weak factorization system is determined by its functorial factorization and the
+middle components of its comultiplication and multiplication. The equalities of middle components
+are heterogeneous because the middle objects depend on the factorization; for two systems with the
+same `fact` they are ordinary equalities. -/
+theorem ext_of_middle {A B : AlgebraicWFS L R} (h : A.fact = B.fact)
+    (hδ : ∀ f, HEq (A.δ.app f).right (B.δ.app f).right)
+    (hμ : ∀ f, HEq (A.μ.app f).left (B.μ.app f).left) : A = B := by
+  have hA := A.δ_app_left
+  have hB := B.δ_app_left
+  have hA' := A.μ_app_right
+  have hB' := B.μ_app_right
+  obtain ⟨F, δ, μ, _, _, _, _, _, _, Δ, hΔl, hΔr, _, _, _, _⟩ := A
+  obtain ⟨F', δ', μ', _, _, _, _, _, _, Δ', hΔl', hΔr', _, _, _, _⟩ := B
+  obtain rfl : F = F' := h
+  obtain rfl : δ = δ' := by
+    ext f
+    · exact (hA f).trans (hB f).symm
+    · exact eq_of_heq (hδ f)
+  obtain rfl : μ = μ' := by
+    ext f
+    · exact eq_of_heq (hμ f)
+    · exact (hA' f).trans (hB' f).symm
+  obtain rfl : Δ = Δ' := by
+    ext f
+    · exact (hΔl f).trans (hΔl' f).symm
+    · exact (hΔr f).trans (hΔr' f).symm
+  rfl
+
 /-- An algebraic weak factorization system is accessible when its base category is locally
 presentable and the middle-object functor of its factorization is accessible. -/
 structure IsAccessible : Prop where
@@ -170,22 +255,16 @@ arrow category. -/
 theorem isAccessible_toMonad (h : A.IsAccessible.{w}) :
     A.toMonad.toFunctor.IsAccessible.{w} := by
   have := h.isLocallyPresentable
-  -- The domain of `p_f` is the middle object of `f`, and its codomain is the codomain of `f`.
-  have : (A.toMonad.toFunctor ⋙ Arrow.leftFunc).IsAccessible.{w} := h.isAccessible_Z
-  have : (A.toMonad.toFunctor ⋙ Arrow.rightFunc).IsAccessible.{w} :=
-    inferInstanceAs (Arrow.rightFunc : Arrow C ⥤ C).IsAccessible
-  exact Arrow.isAccessible_of_comp _
+  have := h.isAccessible_Z
+  exact A.fact.isAccessible_rFun
 
 /-- The comonad of an accessible algebraic weak factorization system is an accessible functor on
 the arrow category. -/
 theorem isAccessible_toComonad (h : A.IsAccessible.{w}) :
     A.toComonad.toFunctor.IsAccessible.{w} := by
   have := h.isLocallyPresentable
-  -- The domain of `i_f` is the domain of `f`, and its codomain is the middle object of `f`.
-  have : (A.toComonad.toFunctor ⋙ Arrow.leftFunc).IsAccessible.{w} :=
-    inferInstanceAs (Arrow.leftFunc : Arrow C ⥤ C).IsAccessible
-  have : (A.toComonad.toFunctor ⋙ Arrow.rightFunc).IsAccessible.{w} := h.isAccessible_Z
-  exact Arrow.isAccessible_of_comp _
+  have := h.isAccessible_Z
+  exact A.fact.isAccessible_lFun
 
 end IsAccessible
 
