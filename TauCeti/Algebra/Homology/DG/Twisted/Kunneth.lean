@@ -9,7 +9,7 @@ public import TauCeti.Algebra.Homology.DG.Twisted.Coefficients
 public import TauCeti.Algebra.Homology.DG.Twisted.Filtration
 public import TauCeti.Algebra.Homology.DG.Twisted.TrivialAction
 public import TauCeti.Algebra.Homology.ModuleCat.GradedMatrix
-public import TauCeti.Algebra.Homology.ModuleCat.Tensor
+public import TauCeti.Algebra.Homology.ModuleCat.Tensor.Basic
 public import TauCeti.Algebra.Homology.Monoidal.Homology.Kunneth.Basic
 public import TauCeti.Algebra.Homology.Semisimple
 

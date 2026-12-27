@@ -20,10 +20,10 @@ and the corresponding coefficient action. The subgroup map uses inverse conjugat
 
 The construction is functorial in `g`, hence gives the expected `G`-action.  When `g` belongs to
 `N`, the induced map is the identity: the conjugate of a cocycle minus the original is the
-principal cocycle attached to `c g`. The file records the algebraic degree-one and degree-two
-components of the corresponding bar homotopy and specializes their identities to continuous
-cocycles, including the degree-two cocycle identity that expresses the conjugation difference as
-a coboundary.
+principal cocycle attached to `c g`. So the action descends to `G ⧸ N` (`quotientMk_smul_H1`).
+The file records the algebraic degree-one and degree-two components of the corresponding bar
+homotopy and specializes their identities to continuous cocycles, including the degree-two cocycle
+identity that expresses the conjugation difference as a coboundary.
 
 A continuous `N`-equivariant coefficient map `f` with `f (g • m) = k • g • f m` intertwines the
 two conjugation actions of `g` up to the same factor `k` (`explicitCoeff1_smul_of_map_smul`). This
@@ -344,6 +344,19 @@ theorem smul_eq_self_of_mem (N : Subgroup G) [N.Normal] (g : N) (x : H1 N M) :
   change explicitConj1 (M := M) N (g : G) x = x
   rw [explicitConj1_eq_id_of_mem]
   rfl
+
+/-- The conjugation action of `G ⧸ N` on `H¹(N, M)`: conjugation by `g ∈ G` depends only on the
+coset of `g`, since `N` acts trivially on its own cohomology. -/
+noncomputable instance instDistribMulActionQuotientH1 (N : Subgroup G) [N.Normal] :
+    DistribMulAction (G ⧸ N) (H1 N M) :=
+  DistribMulAction.compHom _ <| QuotientGroup.lift N (DistribMulAction.toAddMonoidEnd G (H1 N M))
+    fun n hn => MonoidHom.mem_ker.2 <| AddMonoidHom.ext fun x => smul_eq_self_of_mem N ⟨n, hn⟩ x
+
+/-- The class of `g` in `G ⧸ N` acts on `H¹(N, M)` as `g` does. -/
+@[simp]
+theorem quotientMk_smul_H1 (N : Subgroup G) [N.Normal] (g : G) (x : H1 N M) :
+    (g : G ⧸ N) • x = g • x :=
+  (rfl)
 
 /-- **Coefficient maps intertwine conjugation up to a twist.** If a continuous `N`-equivariant
 coefficient map `f : M → M'` satisfies `f (g • m) = k • g • f m`, then the map it induces on

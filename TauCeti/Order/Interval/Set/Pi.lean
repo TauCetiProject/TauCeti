@@ -17,8 +17,9 @@ import Mathlib.Order.Interval.Set.Pi
 # Closed intervals in `pi`-space
 
 The interval `Icc x y` of `Π i, π i` is order isomorphic to the product of the intervals
-`Icc (x i) (y i)` (`Pi.iccOrderIso`), and the principal ideal `Iic x` to the product of the
-principal ideals `Iic (x i)` (`Pi.iicOrderIso`), both by restriction to coordinates.
+`Icc (x i) (y i)` (`Pi.iccOrderIso`), the principal ideal `Iic x` to the product of the principal
+ideals `Iic (x i)` (`Pi.iicOrderIso`), and the principal filter `Ici x` to the product of the
+principal filters `Ici (x i)` (`Pi.iciOrderIso`), all by restriction to coordinates.
 
 A point `x` of the box `Icc a b` in `Π i, π i` stays in the box obtained by replacing `b i`
 with `s ≥ x i`, or by replacing `a i` with `s ≤ x i`. Only the indicated comparison with
@@ -148,6 +149,23 @@ theorem coe_iicOrderIso_apply (z : Set.Iic x) (i : ι) :
 @[simp]
 theorem coe_iicOrderIso_symm_apply (z : ∀ i, Set.Iic (x i)) :
     ((iicOrderIso x).symm z : ∀ i, π i) = fun i ↦ (z i : π i) :=
+  OrderIso.Set.coe_univPi_symm_apply _ z
+
+/-- The principal filter of `x` in a dependent product is order isomorphic to the product of the
+principal filters of the coordinates `x i`, by restriction to coordinates. -/
+def iciOrderIso : Set.Ici x ≃o ∀ i, Set.Ici (x i) :=
+  (Set.orderIsoOfEq _ _ (Set.pi_univ_Ici x).symm).trans (OrderIso.Set.univPi _)
+
+/-- The `i`-th component of the image of `z ≥ x` under `Pi.iciOrderIso` is `z i`. -/
+@[simp]
+theorem coe_iciOrderIso_apply (z : Set.Ici x) (i : ι) :
+    (iciOrderIso x z i : π i) = (z : ∀ i, π i) i :=
+  OrderIso.Set.coe_univPi_apply _ _ i
+
+/-- The inverse of `Pi.iciOrderIso` assembles the coordinates into a point above `x`. -/
+@[simp]
+theorem coe_iciOrderIso_symm_apply (z : ∀ i, Set.Ici (x i)) :
+    ((iciOrderIso x).symm z : ∀ i, π i) = fun i ↦ (z i : π i) :=
   OrderIso.Set.coe_univPi_symm_apply _ z
 
 end Pi

@@ -38,6 +38,8 @@ among the constants `(c, 0)` the best one is the first coordinate of the average
   `M ∫ ‖f - ⨍ f‖² = M ∫ ‖f‖² - ‖∫ f‖²` for a finite measure of total mass `M`.
 * `MeasureTheory.MemLp.integral_norm_sub_sq_le_iff_dist_average_eq_infDist` characterizes the
   best constants in a set as its nearest points to the average for a nonzero finite measure.
+* `MeasureTheory.MemLp.isMinOn_integral_dist_sq_iff_eq_average`: for a nonzero finite measure, the
+  average is the only point minimizing the mean squared distance.
 * `TauCeti.setIntegral_norm_sub_setAverage_sq_le_add_of_subset`: the decay of the square mean
   oscillation from `t` to `s ⊆ t` passes from a comparison function `H` to `f`.
 * `TauCeti.setIntegral_norm_sub_starProjection_setAverage_sq_le`: for `f` almost everywhere
@@ -303,5 +305,14 @@ theorem integral_norm_sub_sq_le_iff_dist_average_eq_infDist [IsFiniteMeasure P] 
   simp only [hle]
   simpa only [mem_nearestPoints_iff, and_iff_right hp] using
     (mem_nearestPoints_iff_forall_dist_le (K := S) (x := ⨍ ω, X ω ∂P) (y := p)).symm
+
+/-- **In a Hilbert space the centre of mass is the average.** For a square-integrable `X` with
+respect to a nonzero finite measure `P`, the point minimizing the mean squared distance to `X` is
+`⨍ ω, X ω ∂P`. -/
+theorem isMinOn_integral_dist_sq_iff_eq_average [IsFiniteMeasure P] [NeZero P] (hX : MemLp X 2 P) :
+    IsMinOn (fun q ↦ ∫ ω, dist q (X ω) ^ 2 ∂P) Set.univ p ↔ p = ⨍ ω, X ω ∂P := by
+  have h := hX.integral_norm_sub_sq_le_iff_dist_average_eq_infDist (Set.mem_univ p)
+  rw [infDist_zero_of_mem (Set.mem_univ _), dist_eq_zero, eq_comm] at h
+  simpa only [isMinOn_univ_iff, Set.mem_univ, true_imp_iff, dist_comm _ (X _), dist_eq_norm] using h
 
 end MeasureTheory.MemLp

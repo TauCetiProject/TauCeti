@@ -25,11 +25,11 @@ is unramified over the integral closure of `A` in `K₁`, then adjoining a `d`-t
 * `L₁(β)/K₁(β)` is finite and unramified over that integral closure.
 
 Thus the existence of one unramified Kummer witness implies existence at every positive
-multiple of its exponent. This is implication (2) ⇒ (3) of Stacks, Lemma 15.116.7
+multiple of its exponent. This is implication (2) ⇒ (3) of Stacks, Lemma 15.117.7
 (Tag 0EXW). In fact this implication needs no invertibility condition on either exponent:
 the original and enlarged root extractions may be wild. The unramifiedness follows from
-base change (Stacks, Lemma 15.116.9), and the integral closures are identified using the
-Kummer DVR theorem (Stacks, Lemma 15.116.2).
+base change (Stacks, Lemma 15.117.9), and the integral closures are identified using the
+Kummer DVR theorem (Stacks, Lemma 15.117.2).
 
 The constructions use the canonical integral closure of `A` in the enlarged field, rather
 than an iterated integral closure. The inclusion `L₁ → L₁(β)` retains any original extension

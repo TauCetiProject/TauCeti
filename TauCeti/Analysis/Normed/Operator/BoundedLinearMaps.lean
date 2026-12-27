@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Operator.BoundedLinearMaps
+import Mathlib.Analysis.Normed.Operator.Prod
 
 /-!
 # Bounded bilinear maps and bounded scalar actions over a normed ring
@@ -25,7 +26,8 @@ The evaluation action of bounded operators on a seminormed space is bounded
 A fibrewise linear change of coordinates `(x, v) ↦ (x, e x v)`, with `e` continuous at `a`, tends
 to `(a, 0)` at `(a, 0)` (`ContinuousAt.tendsto_prodMk_clm_apply`). Along a bounded family of
 vectors, operators whose difference tends to zero in norm have the same limits of evaluations
-(`ContinuousLinearMap.tendsto_apply_of_tendsto_norm_sub`).
+(`ContinuousLinearMap.tendsto_apply_of_tendsto_norm_sub`). Operators into a product converge when
+their two components do (`Filter.Tendsto.clm_prod`).
 
 Bounded operators act jointly continuously on their domain for the operator norm topology
 (`IsBoundedSMul.continuousSMul`), and so does every submonoid of them, such as a
@@ -123,5 +125,13 @@ theorem ContinuousLinearMap.tendsto_apply_of_tendsto_norm_sub {𝕜 ι E F : Typ
     squeeze_zero_norm' (ha.mono fun i hi ↦ (D i - T i).le_opNorm_of_le hi)
       (by simpa using hDT.mul_const m)
   simpa using h.add hT
+
+/-- Continuous linear maps into a product converge along a filter when their two components do. -/
+theorem Filter.Tendsto.clm_prod {𝕜 ι E F G : Type*} [NontriviallyNormedField 𝕜]
+    [SeminormedAddCommGroup E] [NormedSpace 𝕜 E] [SeminormedAddCommGroup F] [NormedSpace 𝕜 F]
+    [SeminormedAddCommGroup G] [NormedSpace 𝕜 G] {l : Filter ι} {A : ι → E →L[𝕜] F}
+    {B : ι → E →L[𝕜] G} {A₀ : E →L[𝕜] F} {B₀ : E →L[𝕜] G} (hA : Tendsto A l (𝓝 A₀))
+    (hB : Tendsto B l (𝓝 B₀)) : Tendsto (fun n ↦ (A n).prod (B n)) l (𝓝 (A₀.prod B₀)) :=
+  ((ContinuousLinearMap.prodₗᵢ 𝕜).continuous.tendsto (A₀, B₀)).comp (hA.prodMk_nhds hB)
 
 end

@@ -58,14 +58,6 @@ namespace Model
 
 variable {P : PreFSymbols R N}
 
-/-- The entries of a standard fusion vector. -/
-private theorem simpleTensorBasis_apply_default (a b c : ι) (i : Fin (N.N a b c))
-    (w : (simple P a ⊗ simple P b).basis c) :
-    simpleTensorBasis (P := P) a b c i c w default =
-      if w = ⟨a, b, default, default, i⟩ then 1 else 0 := by
-  have h := congrFun (homSimpleEquiv_simpleTensorBasis (P := P) a b c i) w
-  rwa [homSimpleEquiv_apply, simpleTensorIndexEquiv_apply, Pi.single_apply] at h
-
 /-- The standard left composite `(φ^{ab→e}_i ▷ c) ≫ φ^{ec→d}_j` is the coordinate vector of the
 basis vector `((a, b, i), c, j)` of `(simple a ⊗ simple b) ⊗ simple c` in grade `d`. -/
 theorem homSimpleEquiv_simpleTensorBasis_whiskerRight_comp (a b c d e : ι)
@@ -88,7 +80,7 @@ theorem homSimpleEquiv_simpleTensorBasis_whiskerRight_comp (a b c d e : ι)
   by_cases he : e' = e
   · subst he
     by_cases hi : i' = i <;> by_cases hj : j' = j <;>
-      simp [simpleTensorBasis_apply_default, hi, hj]
+      simp [hi, hj]
   · simp [he]
 
 /-- The standard right composite `(a ◁ φ^{bc→f}_k) ≫ φ^{af→d}_l` is the coordinate vector of the
@@ -114,7 +106,7 @@ theorem homSimpleEquiv_whiskerLeft_simpleTensorBasis_comp (a b c d f : ι)
   by_cases hf : f' = f
   · subst hf
     by_cases hk : k' = k <;> by_cases hl : l' = l <;>
-      simp [simpleTensorBasis_apply_default, hk, hl]
+      simp [hk, hl]
   · simp [hf]
 
 /-- **The composite rule for the standard bases.** In the model of pre-F-symbols `P`, the left
