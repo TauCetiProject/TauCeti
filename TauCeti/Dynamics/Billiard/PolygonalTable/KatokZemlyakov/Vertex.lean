@@ -8,11 +8,11 @@ module
 public import TauCeti.Dynamics.Billiard.PolygonalTable.InteriorAngle
 public import TauCeti.Dynamics.Billiard.PolygonalTable.KatokZemlyakov
 public import TauCeti.Dynamics.Billiard.Wedge
+import Mathlib.Topology.Perfect
 import TauCeti.Algebra.Order.Ring.Abs.Sign
 import TauCeti.Algebra.Ring.Int.Parity
 import TauCeti.Analysis.Complex.Angle
 import TauCeti.Dynamics.Billiard.PolygonalTable.HalfDisc
-import TauCeti.Topology.Algebra.Module.AddSMul
 
 /-!
 # The copies of a polygonal table around a vertex
@@ -43,6 +43,8 @@ with total angle `2n · α = 2π m`.
 * `TauCeti.PolygonalTable.IsVertexRadius.isotropy_eq_bot_of_abs_lt`,
   `TauCeti.PolygonalTable.IsVertexRadius.mem_isotropy_iff_eq_one_or_eq_conjReflection`:
   the isotropy groups of the other points of such a disc.
+* `TauCeti.PolygonalTable.ncard_setOf_proj_eq_mul`: the number of points of the surface over a
+  vertex with angle `π m / n`, times `2n`, is the order of the reflection group.
 
 ## References
 
@@ -243,17 +245,11 @@ private theorem exists_sideReflection_eq (h : T.IsVertexRadius v u α ρ) {t : T
     (ht : v ∈ T.side t) : ∃ ε : ℤ, (ε = 1 ∨ ε = -1) ∧
       Billiard.sideReflection t.direction = conjReflection (u ^ 2 * Circle.exp (ε * α)) := by
   -- a point of the side in the disc, other than `v`
-  obtain ⟨z, hz, hzb, hzv⟩ : ∃ z ∈ T.side t, z ∈ ball v ρ ∧ z ≠ v := by
-    obtain ⟨e, he, hev⟩ : ∃ e ∈ T.side t, e ≠ v := by
-      by_cases hs : t.start = v
-      · exact ⟨t.finish, t.finish_mem_side, hs ▸ (Side.start_ne_finish T t).symm⟩
-      · exact ⟨t.start, t.start_mem_side, hs⟩
-    have hT := (tendsto_add_smul_nhdsGT_nhdsNE (R := ℝ) (c := v) (sub_ne_zero.2 hev))
-    obtain ⟨a, hab, hav, ha⟩ := ((hT.eventually (nhdsWithin_le_nhds (ball_mem_nhds v h.pos))).and
-      ((hT.eventually self_mem_nhdsWithin).and (Ioo_mem_nhdsGT one_pos))).exists
-    refine ⟨_, ?_, hab, hav⟩
-    rw [side_eq_segment] at ht he ⊢
-    exact (convex_segment _ _).add_smul_sub_mem ht he ⟨ha.1.le, ha.2.le⟩
+  obtain ⟨z, ⟨hzb, hz⟩, hzv⟩ : ∃ z ∈ ball v ρ ∩ T.side t, z ≠ v := by
+    rw [side_eq_segment] at ht ⊢
+    exact preperfect_iff_nhds.1 ((convex_segment _ _).isPreconnected.preperfect_of_nontrivial
+      ⟨_, left_mem_segment ℝ _ _, _, right_mem_segment ℝ _ _, t.start_ne_finish⟩) v ht _
+      (ball_mem_nhds v h.pos)
   have hzT := T.side_subset_carrier t hz
   have hzi : z ∉ interior T.carrier := fun hi =>
     Set.disjoint_left.1 disjoint_interior_frontier hi (T.side_subset_frontier t hz)
@@ -332,11 +328,8 @@ theorem natCard_isotropy (h : T.IsVertexRadius v u α ρ) {m n : ℕ} (hmn : m.C
       have h₁ : f i = f j := congrArg Subtype.val hij
       have h₂ : (2 * n : ℤ) ∣ ((i : ℕ) : ℤ) - ((j : ℕ) : ℤ) :=
         (wedgeIsometry_eq_iff u hn hmn hα).1 (by rw [← hfw, h₁, hfw])
-      have h₃ := Int.eq_zero_of_abs_lt_dvd h₂ (by
-        have := i.isLt
-        have := j.isLt
-        rw [abs_lt]
-        lia)
+      have h₃ := Int.eq_zero_of_abs_lt_dvd h₂
+        (by exact_mod_cast Int.abs_sub_lt_of_lt_lt j.isLt i.isLt)
       exact Fin.ext (by exact_mod_cast sub_eq_zero.1 h₃)
     · rintro ⟨k, hk⟩
       obtain ⟨j, hj⟩ := h.mem_isotropy_iff_exists_wedgeIsometry.1 hk
@@ -346,9 +339,20 @@ theorem natCard_isotropy (h : T.IsVertexRadius v u α ρ) {m n : ℕ} (hmn : m.C
       refine ⟨⟨(j % (2 * n)).toNat, by lia⟩, Subtype.ext (Subtype.ext ?_)⟩
       refine (hfw _).trans (Eq.trans ?_ hj.symm)
       rw [wedgeIsometry_eq_iff u hn hmn hα, Int.toNat_of_nonneg h₁]
-      exact ⟨-(j / (2 * n)), by have := Int.emod_add_mul_ediv j (2 * n); linear_combination this⟩
+      exact Int.modEq_iff_dvd.1 (Int.mod_modEq j (2 * n)).symm
   rw [← Nat.card_congr (Equiv.ofBijective _ hbij), Nat.card_fin]
 
 end IsVertexRadius
+
+/-- **The number of points of the surface over a vertex.** Over a vertex, or another point of the
+frontier, with interior angle `π m / n` in lowest terms, there are `|G| / (2n)` points of the
+surface. -/
+theorem ncard_setOf_proj_eq_mul {x : T.carrier} (hx : (x : ℂ) ∈ frontier T.carrier) {m n : ℕ}
+    (hmn : m.Coprime n) (hα : T.interiorAngle x = π * m / n) :
+    {p : T.KatokZemlyakovSurface | T.mirrorStructure.proj p = x}.ncard * (2 * n) =
+      Nat.card T.reflectionGroup := by
+  obtain ⟨u, ρ, h⟩ := exists_isVertexRadius hx
+  rw [← preimage_singleton, ← h.natCard_isotropy hmn hα,
+    ← T.mirrorStructure.card_fiber_mul_card_isotropy x, Nat.card_coe_set_eq]
 
 end TauCeti.PolygonalTable

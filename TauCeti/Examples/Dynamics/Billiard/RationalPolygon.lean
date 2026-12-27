@@ -282,10 +282,7 @@ theorem existsUnique_interiorAngle_lShape : ∃! j : Fin lShapeSimplePolygon.num
     have h₃ : ((Finset.univ.filter fun j => β j = 3 * π / 2).card : ℝ) = 1 :=
       mul_right_cancel₀ Real.pi_ne_zero (by linear_combination h₂ + π / 2 * hn)
     exact_mod_cast h₃
-  obtain ⟨j, hj⟩ := Finset.card_eq_one.1 hcard
-  have hmem (i) : β i = 3 * π / 2 ↔ i = j := by
-    rw [← Finset.mem_singleton (a := j), ← hj, Finset.mem_filter, and_iff_right (Finset.mem_univ i)]
-  exact ⟨j, (hmem j).2 rfl, fun i hi => (hmem i).1 hi⟩
+  exact (Fintype.existsUnique_iff_card_one fun j => β j = 3 * π / 2).2 hcard
 
 /-- The reflection group of the L-shaped hexagon is finite. -/
 instance finite_reflectionGroup_lShape :

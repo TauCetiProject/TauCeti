@@ -13,6 +13,7 @@ import TauCeti.Algebra.Order.Ring.Abs.Sign
 import TauCeti.Algebra.Ring.Int.Parity
 import TauCeti.Algebra.Ring.Int.Units
 import TauCeti.Analysis.Complex.Angle
+import TauCeti.Analysis.SpecialFunctions.Complex.Arg
 import TauCeti.Topology.Separation.InvFunOn
 
 /-!
@@ -337,7 +338,7 @@ private theorem coneInv_mul_exp (h : T.IsVertexRadius v u α ρ) {m n : ℕ} (hm
   have hr := pow_div_mem_Icc hm hs
   have hr' : s ^ m / m ∈ Ico 0 ρ := ⟨hr.1, hr.2.trans_lt (half_lt_self h.pos)⟩
   have hnorm : ‖(s : ℂ) * Circle.exp θ‖ = s := by
-    rw [norm_mul, Circle.norm_coe, mul_one, Complex.norm_real, Real.norm_of_nonneg hs.1]
+    rw [Circle.coe_exp, Complex.norm_ofReal_mul_exp_mul_I hs.1]
   rw [coneInv, hnorm, turn_eq_turn_iff h hn hmn hα hr' hr']
   refine ⟨rfl, ?_⟩
   rcases hs.1.eq_or_lt with rfl | hs0
@@ -366,7 +367,8 @@ private theorem injOn_coneInv (h : T.IsVertexRadius v u α ρ) {m n : ℕ} (hm :
   rcases h₂ with h₂ | ⟨l, hl⟩
   · have : ‖ζ‖ = 0 := by simpa [hm] using h₂
     exact (norm_eq_zero.1 this).trans (norm_eq_zero.1 (hnorm.symm.trans this)).symm
-  · rw [Complex.eq_norm_mul_exp_arg ζ, Complex.eq_norm_mul_exp_arg ζ', hnorm]
+  · rw [← Complex.norm_mul_exp_arg_mul_I ζ, ← Complex.norm_mul_exp_arg_mul_I ζ', hnorm,
+      ← Circle.coe_exp, ← Circle.coe_exp]
     congr 2
     refine Circle.exp_eq_exp.2 ⟨-l, mul_left_cancel₀ hm' ?_⟩
     push_cast
@@ -386,14 +388,14 @@ private theorem continuousOn_coneInv (h : T.IsVertexRadius v u α ρ) {m n : ℕ
     exact ⟨by nlinarith [hm0, hp.2.1], by nlinarith [hm0, hp.2.2]⟩
   have : CompactSpace K := isCompact_iff_compactSpace.1 (isCompact_Icc.prod isCompact_Icc)
   let q (p : K) : closedBall (0 : ℂ) (min 1 (ρ / 2)) := ⟨p.val.1 * Circle.exp p.val.2, by
-    rw [mem_closedBall_zero_iff, norm_mul, Circle.norm_coe, mul_one, Complex.norm_real,
-      Real.norm_of_nonneg p.property.1.1]
+    rw [mem_closedBall_zero_iff, Circle.coe_exp,
+      Complex.norm_ofReal_mul_exp_mul_I p.property.1.1]
     exact p.property.1.2⟩
   have hq : IsQuotientMap q := by
     refine .of_surjective_continuous (fun ζ => ?_) (by fun_prop)
     exact ⟨⟨(‖(ζ : ℂ)‖, (ζ : ℂ).arg), ⟨norm_nonneg _, mem_closedBall_zero_iff.1 ζ.property⟩,
       (Complex.neg_pi_lt_arg _).le, Complex.arg_le_pi _⟩,
-      Subtype.ext (Complex.eq_norm_mul_exp_arg _).symm⟩
+      Subtype.ext (Complex.norm_mul_exp_arg_mul_I _)⟩
   rw [continuousOn_iff_continuous_domRestrict, hq.continuous_iff]
   exact hcont.domRestrict.congr fun p => (coneInv_mul_exp h hm hn hmn hα p.property.1 p.val.2).symm
 
@@ -425,17 +427,10 @@ private theorem point_mem_image_coneInv (h : T.IsVertexRadius v u α ρ) {m n : 
     have hsR : (r * m) ^ (m⁻¹ : ℝ) < min 1 (ρ / 2) :=
       lt_of_pow_lt_pow_left₀ m hR.le (by rwa [hpow])
     refine ⟨((r * m) ^ (m⁻¹ : ℝ) : ℝ) * Circle.exp (t / m), ?_, ?_⟩
-    · rw [mem_ball_zero_iff, norm_mul, Circle.norm_coe, mul_one, Complex.norm_real,
-        Real.norm_of_nonneg hs0]
+    · rw [mem_ball_zero_iff, Circle.coe_exp, Complex.norm_ofReal_mul_exp_mul_I hs0]
       exact hsR
     · rw [coneInv_mul_exp h hm hn hmn hα ⟨hs0, hsR.le⟩, hpow, mul_div_cancel_right₀ _ hm'.ne',
         mul_div_cancel₀ _ hm'.ne', ht]
-
-private theorem invFunOn_coneInv (h : T.IsVertexRadius v u α ρ) {m n : ℕ} (hm : m ≠ 0)
-    (hn : n ≠ 0) (hmn : m.Coprime n) (hα : α = π * m / n) {ζ : ℂ}
-    (hζ : ζ ∈ ball (0 : ℂ) (min 1 (ρ / 2))) :
-    Function.invFunOn (coneInv h m) (closedBall 0 (min 1 (ρ / 2))) (coneInv h m ζ) = ζ :=
-  (injOn_coneInv h hm hn hmn hα).leftInvOn_invFunOn (ball_subset_closedBall hζ)
 
 private theorem isOpen_image_coneInv (h : T.IsVertexRadius v u α ρ) {m n : ℕ} (hm : m ≠ 0)
     (hn : n ≠ 0) (hmn : m.Coprime n) (hα : α = π * m / n) :
@@ -451,30 +446,19 @@ private theorem isOpen_image_coneInv (h : T.IsVertexRadius v u α ρ) {m n : ℕ
 
 private theorem continuousOn_invFunOn_coneInv (h : T.IsVertexRadius v u α ρ) {m n : ℕ} (hm : m ≠ 0)
     (hn : n ≠ 0) (hmn : m.Coprime n) (hα : α = π * m / n) :
-    ContinuousOn (Function.invFunOn (coneInv h m) (closedBall 0 (min 1 (ρ / 2))))
-      (coneInv h m '' ball 0 (min 1 (ρ / 2))) := by
-  refine ((continuousOn_coneInv h hm hn hmn hα).continuousOn_invFunOn_image_of_isCompact
-    (isCompact_closedBall _ _) subset_rfl (injOn_coneInv h hm hn hmn hα) ?_).mono
-    (image_mono ball_subset_closedBall)
-  rw [sdiff_self, image_empty]
-  exact Set.empty_disjoint _
+    ContinuousOn (Function.invFunOn (coneInv h m) (ball 0 (min 1 (ρ / 2))))
+      (coneInv h m '' ball 0 (min 1 (ρ / 2))) :=
+  have hinj := injOn_coneInv h hm hn hmn hα
+  (continuousOn_coneInv h hm hn hmn hα).continuousOn_invFunOn_image_of_isCompact
+    (isCompact_closedBall _ _) ball_subset_closedBall (hinj.mono ball_subset_closedBall)
+    (disjoint_sdiff_left.image hinj sdiff_subset ball_subset_closedBall)
 
 /-- **The cone chart at the copy `1`**, the inverse of `coneInv` on an open disc. -/
 private noncomputable def coneChart (h : T.IsVertexRadius v u α ρ) {m n : ℕ} (hm : m ≠ 0)
     (hn : n ≠ 0) (hmn : m.Coprime n) (hα : α = π * m / n) :
     OpenPartialHomeomorph T.KatokZemlyakovSurface ℂ where
-  toFun := Function.invFunOn (coneInv h m) (closedBall 0 (min 1 (ρ / 2)))
-  invFun := coneInv h m
-  source := coneInv h m '' ball 0 (min 1 (ρ / 2))
-  target := ball 0 (min 1 (ρ / 2))
-  map_source' := by
-    rintro _ ⟨ζ, hζ, rfl⟩
-    rwa [invFunOn_coneInv h hm hn hmn hα hζ]
-  map_target' := fun ζ hζ => mem_image_of_mem _ hζ
-  left_inv' := by
-    rintro _ ⟨ζ, hζ, rfl⟩
-    rw [invFunOn_coneInv h hm hn hmn hα hζ]
-  right_inv' := fun ζ hζ => invFunOn_coneInv h hm hn hmn hα hζ
+  toPartialEquiv := (InjOn.toPartialEquiv (coneInv h m) (ball 0 (min 1 (ρ / 2)))
+    ((injOn_coneInv h hm hn hmn hα).mono ball_subset_closedBall)).symm
   open_source := isOpen_image_coneInv h hm hn hmn hα
   open_target := isOpen_ball
   continuousOn_toFun := continuousOn_invFunOn_coneInv h hm hn hmn hα
@@ -496,13 +480,13 @@ private theorem exists_chart_vertex (h : T.IsVertexRadius v u α ρ) {m n : ℕ}
   · rintro k x ⟨ζ, hζ, hζx⟩
     have hφ : coneChart h hm hn hmn hα (T.mirrorStructure.point k x) = ζ := by
       rw [← hζx]
-      exact invFunOn_coneInv h hm hn hmn hα hζ
+      exact (coneChart h hm hn hmn hα).right_inv hζ
     have hr := pow_div_mem_Icc hm ⟨norm_nonneg ζ, by simpa using ball_subset_closedBall hζ⟩
     have hr' := hr.2.trans_lt (half_lt_self h.pos)
     obtain ⟨h₁, h₂, h₃⟩ := of_turn_eq_point h ⟨hr.1, hr'⟩ hζx
     refine ⟨h₂, by rwa [mem_ball_iff_norm, h₁], ?_⟩
     rw [hφ, h₃]
-    conv_lhs => rw [Complex.eq_norm_mul_exp_arg ζ]
+    conv_lhs => rw [← Complex.norm_mul_exp_arg_mul_I ζ, ← Circle.coe_exp]
     rw [mul_pow, ← Circle.coe_pow, ← Circle.exp_nsmul, nsmul_eq_mul]
     push_cast
     ring

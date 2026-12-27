@@ -13,7 +13,7 @@ import Mathlib.Topology.OpenPartialHomeomorph.Constructions
 # The translation atlas of the Katok–Zemlyakov surface
 
 The points of the Katok–Zemlyakov surface `S_P` over the vertices of the table `P` are its *vertex
-points*. On their complement the charts of
+points* (`TauCeti.PolygonalTable.vertexPoints`). On their complement the charts of
 `TauCeti.Dynamics.Billiard.PolygonalTable.KatokZemlyakov.Chart` form an atlas: `x ↦ g x` on the copy
 `g` of the interior, and the union of a half-disc in the copy `g` and one in the copy `g σ_S` around
 the points over the side `S`. Its transition maps are locally translations. The reflection group of
@@ -21,7 +21,6 @@ the table may be infinite.
 
 ## Main definitions
 
-* `TauCeti.PolygonalTable.vertexPoints`: the points of the surface over the vertices of the table.
 * `TauCeti.PolygonalTable.regularCharts`: the charts on the copies of the interior and at the sides.
 * `TauCeti.PolygonalTable.chartedSpaceComplVertexPoints`: the atlas on the complement of the vertex
   points.
@@ -47,59 +46,6 @@ open Set Topology Filter
 namespace TauCeti.PolygonalTable
 
 variable (T : PolygonalTable)
-
-/-! ### The vertex points -/
-
-/-- The **vertex points** of the Katok–Zemlyakov surface: the points over the vertices of the
-table. -/
-def vertexPoints : Set T.KatokZemlyakovSurface :=
-  {p | (T.mirrorStructure.proj p : ℂ) ∈ T.vertexSet}
-
-variable {T}
-
-/-- A point of the surface is a vertex point exactly when it lies over a vertex of the table. -/
-theorem mem_vertexPoints_iff {p : T.KatokZemlyakovSurface} :
-    p ∈ T.vertexPoints ↔ (T.mirrorStructure.proj p : ℂ) ∈ T.vertexSet :=
-  Iff.rfl
-
-/-- The point `[g, x]` is a vertex point exactly when `x` is a vertex of the table. -/
-@[simp]
-theorem point_mem_vertexPoints {g : T.reflectionGroup} {x : T.carrier} :
-    T.mirrorStructure.point g x ∈ T.vertexPoints ↔ (x : ℂ) ∈ T.vertexSet := by
-  rw [mem_vertexPoints_iff, MirrorStructure.proj_point]
-
-/-- Relabelling the copies preserves the vertex points. -/
-@[simp]
-theorem smul_mem_vertexPoints {h : T.reflectionGroup} {p : T.KatokZemlyakovSurface} :
-    h • p ∈ T.vertexPoints ↔ p ∈ T.vertexPoints := by
-  rw [mem_vertexPoints_iff, mem_vertexPoints_iff, MirrorStructure.proj_smul]
-
-variable (T)
-
-/-- The set of vertex points is closed. -/
-theorem isClosed_vertexPoints : IsClosed T.vertexPoints :=
-  T.finite_vertexSet.isClosed.preimage
-    (continuous_subtypeVal.comp T.mirrorStructure.continuous_proj)
-
-/-- The complement of the vertex points is open. -/
-theorem isOpen_compl_vertexPoints : IsOpen T.vertexPointsᶜ :=
-  T.isClosed_vertexPoints.isOpen_compl
-
-/-- The Katok–Zemlyakov surface of a rational table has finitely many vertex points. -/
-theorem finite_vertexPoints [Finite T.reflectionGroup] : T.vertexPoints.Finite := by
-  have hfin : {x : T.carrier | (x : ℂ) ∈ T.vertexSet}.Finite :=
-    T.finite_vertexSet.preimage Subtype.val_injective.injOn
-  refine ((finite_univ (α := T.reflectionGroup)).image2 T.mirrorStructure.point hfin).subset ?_
-  intro p hp
-  induction p using MirrorStructure.Unfolding.induction_on with
-  | point g x => exact ⟨g, mem_univ g, x, point_mem_vertexPoints.1 hp, rfl⟩
-
-/-- There are points of the surface that are not vertex points. -/
-instance instNonemptyComplVertexPoints : Nonempty ↥T.vertexPointsᶜ := by
-  obtain ⟨w, hw⟩ := T.nonempty_interior
-  refine ⟨T.mirrorStructure.point 1 ⟨w, interior_subset hw⟩, fun h => ?_⟩
-  exact Set.disjoint_left.1 disjoint_interior_frontier hw
-    (T.vertexSet_subset_frontier (point_mem_vertexPoints.1 h))
 
 /-! ### The translation atlas -/
 

@@ -9,6 +9,7 @@ public import TauCeti.Dynamics.Billiard.PolygonalTable.HalfDisc
 public import TauCeti.Dynamics.Billiard.PolygonalTable.KatokZemlyakov
 public import TauCeti.Dynamics.Billiard.PolygonalTable.Unfolding
 public import Mathlib.Topology.OpenPartialHomeomorph.Basic
+import TauCeti.Topology.Discrete
 
 /-!
 # Developing the Katok–Zemlyakov surface into the plane
@@ -98,12 +99,10 @@ theorem IsDevelopingOn.exists_eventuallyEq_add {f f' : T.KatokZemlyakovSurface �
     | point k x => exact ⟨_, hf k x hy, _, hf' k x hy', by ring⟩
   have hcont : ContinuousAt (fun y => f y - f' y) q :=
     (h.continuousOn.continuousAt hV).sub (h'.continuousOn.continuousAt hV')
-  have hU : (Set.image2 (· - ·) C C' \ {f q - f' q})ᶜ ∈ 𝓝 (f q - f' q) :=
-    (hfin.subset sdiff_subset).isClosed.isOpen_compl.mem_nhds fun h => h.2 rfl
   refine ⟨f q - f' q, ?_⟩
-  filter_upwards [hV, hV', hcont.preimage_mem_nhds hU] with y hy hy' hyU
-  have : f y - f' y = f q - f' q := by_contra fun hne => hyU ⟨hval y hy hy', hne⟩
-  linear_combination this
+  filter_upwards [hcont.tendsto.eventually_eq_of_isDiscrete (hval q hq hq')
+    (by filter_upwards [hV, hV'] with y using hval y) hfin.isDiscrete] with y hy
+  linear_combination hy
 
 /-- A developing function is developing on every smaller open set. -/
 theorem IsDevelopingOn.mono {f : T.KatokZemlyakovSurface → ℂ} {V W : Set T.KatokZemlyakovSurface}

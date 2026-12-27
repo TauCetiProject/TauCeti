@@ -117,10 +117,6 @@ theorem norm_mul_mul_exp_arg_div_mul_I (w : ℂ) (u : Circle) :
   rw [norm_div, Circle.norm_coe, div_one] at h
   rw [mul_left_comm, h, mul_div_cancel₀ _ u.coe_ne_zero]
 
-/-- Polar coordinates about `0`, with the angle as an element of the circle. -/
-theorem eq_norm_mul_exp_arg (ζ : ℂ) : ζ = ‖ζ‖ * Circle.exp ζ.arg := by
-  rw [Circle.coe_exp, norm_mul_exp_arg_mul_I]
-
 /-- A point `z` has polar coordinates `r = ‖z - v‖` and `β = arg ((z - v) / u)` about `v`, with
 respect to the direction `u`. -/
 theorem eq_add_norm_mul_exp_arg (v z : ℂ) (u : Circle) :

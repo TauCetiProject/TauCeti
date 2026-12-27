@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Dynamics.Billiard.PolygonalTable.KatokZemlyakov.Surface
 public import TauCeti.Examples.Dynamics.Billiard.RationalPolygon
+import TauCeti.Dynamics.Billiard.PolygonalTable.KatokZemlyakov.Vertex
 
 /-!
 # The Katok–Zemlyakov surface of the L-shaped hexagon
