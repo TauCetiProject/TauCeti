@@ -275,15 +275,6 @@ theorem exists_orderIso_tendstoLocallyUniformly_of_tendsto (h : Tendsto x l (�
       ⟨Iic (t + 1), Iic_mem_nhds (lt_add_one t),
         tendstoUniformlyOn_iff_tendsto_iSup_edist.2 (hx (t + 1))⟩
 
-/-- If the inverses of time changes `r i` tend uniformly to the identity, then `r i t → t` for every
-time `t`. -/
-private theorem _root_.TendstoUniformly.tendsto_orderIso_apply_of_symm {r : ι → ℝ≥0 ≃o ℝ≥0}
-    (hr : TendstoUniformly (fun i ↦ ⇑(r i).symm) id l) (t : ℝ≥0) :
-    Tendsto (fun i ↦ r i t) l (𝓝 t) := by
-  refine EMetric.tendsto_nhds.2 fun ε hε ↦ ?_
-  filter_upwards [EMetric.tendstoUniformly_iff.1 hr ε hε] with i hi
-  simpa using hi (r i t)
-
 /-- **Aligned times.** If `x i → y` in the J1 topology, some time changes `r i`, tending to the
 identity together with their inverses, make the value `x i u` close to the value of `y` at the time
 `r i u`, as `i` and `u → t` vary. -/
@@ -296,8 +287,10 @@ theorem _root_.Filter.Tendsto.exists_orderIso_tendsto_edist_cadlag_apply (h : Te
   have hσ : Tendsto (fun p : ι × ℝ≥0 ↦ (r p.1).symm p.2) (l ×ˢ 𝓝 t) (𝓝 t) :=
     tendsto_snd.congr_uniformity
       (tendstoLocallyUniformly_iff_forall_tendsto.1 hr.tendstoLocallyUniformly t)
-  refine ⟨hr.tendsto_orderIso_apply_of_symm t, hσ,
-    ENNReal.tendsto_nhds_zero.2 fun ε hε ↦ ?_⟩
+  have hrt : Tendsto (fun i ↦ r i t) l (𝓝 t) := by
+    simpa only [id_eq] using hr.tendsto_apply_of_eventually_apply_eq
+      (.of_forall fun i ↦ (r i).symm_apply_apply t)
+  refine ⟨hrt, hσ, ENNReal.tendsto_nhds_zero.2 fun ε hε ↦ ?_⟩
   have h := (tendstoLocallyUniformly_iff_forall_tendsto.1 hx t).comp (tendsto_fst.prodMk hσ)
   filter_upwards [h.eventually (edist_mem_uniformity hε)] with p hp
   simpa only [Function.comp_apply, OrderIso.apply_symm_apply, edist_comm] using hp.le
@@ -341,7 +334,9 @@ theorem tendsto_iff_exists_orderIso_tendstoLocallyUniformly :
   constructor
   · intro h
     obtain ⟨r, hr, hx⟩ := exists_orderIso_tendstoLocallyUniformly_of_tendsto h
-    exact ⟨r, hr.tendsto_orderIso_apply_of_symm, hx⟩
+    refine ⟨r, fun t ↦ ?_, hx⟩
+    simpa only [id_eq] using hr.tendsto_apply_of_eventually_apply_eq
+      (.of_forall fun i ↦ (r i).symm_apply_apply t)
   · rintro ⟨r, hr, hx⟩
     exact tendsto_of_tendsto_orderIso hr fun T ↦ tendstoUniformlyOn_iff_tendsto_iSup_edist.1 <|
       tendstoLocallyUniformly_iff_forall_isCompact.1 hx _ (Icc_bot (a := T) ▸ isCompact_Icc)
