@@ -98,7 +98,7 @@ theorem exists_isLocallyAt_extendBundleDistributionCLM_iff
           ∀ u x, IsLocallyAt R
               ((sectionPseudodifferentialCLM P hP).extendBundleDistributionCLM u) x ↔
             IsLocallyAt R (sectionPseudodifferentialDualCLM Q hQ (e u)) x := by
-  obtain ⟨Q, hQ, hσ, ϕ, hϕ, ψ, hψ, hPu⟩ :=
+  obtain ⟨Q, hQ, hσ, ϕ, hϕ, ψ, hψ, -, -, hPu⟩ :=
     exists_extendBundleDistributionCLM_sectionPseudodifferentialCLM_eq hP
   refine ⟨Q, hQ, fun h ↦ by
     simpa only [isSectionClassicalElliptic_iff, isSectionClassicalEllipticAt_iff, hσ] using h, _,
