@@ -5,11 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.CategoryTheory.Linear.Finite.Adjunction
 public import TauCeti.CategoryTheory.Monoidal.Action.Pairing
+public import TauCeti.CategoryTheory.Monoidal.Action.RigidAdjunction
 public import TauCeti.CategoryTheory.Monoidal.Rigid.Projective
+public import Mathlib.Algebra.Homology.ShortComplex.ExactFunctor
 public import Mathlib.Algebra.Homology.ShortComplex.ShortExact
 public import Mathlib.CategoryTheory.Abelian.Basic
 import TauCeti.CategoryTheory.Adjunction.Injective
+import Mathlib.CategoryTheory.Abelian.ShortExact
 
 /-!
 # Exact module categories
@@ -44,6 +48,18 @@ and injective objects of an exact module category over a rigid monoidal category
   epimorphisms and monomorphisms is projective if and only if it is injective
   (`TauCeti.IsExactModule.projective_iff_injective`), extending the quasi-Frobenius property
   `TauCeti.RigidCategory.projective_iff_injective` of the regular action.
+* A lax left-linear additive functor `F` out of an exact module category over a rigid monoidal
+  category with enough projectives is exact, provided that the functors `actionRight C n` of the
+  target preserve epimorphisms (`TauCeti.IsExactModule.shortExact_map_of_laxLeftLinear`,
+  `TauCeti.IsExactModule.preservesFiniteLimits_of_laxLeftLinear`,
+  `TauCeti.IsExactModule.preservesFiniteColimits_of_laxLeftLinear`). For a short exact sequence `S`
+  and a projective object `P` mapping onto the unit, `P ⊙ₗ S` splits because `P ⊙ₗ S.X₃` is
+  projective, so `F` sends it to a split short exact sequence, which the lineators identify with
+  `P ⊙ₗ F(S)`. The functor `P ⊙ₗ -` of the target is exact, and it is faithful
+  (`CategoryTheory.MonoidalCategory.MonoidalLeftAction.faithful_actionLeft_of_epi`), so it reflects
+  short exact sequences. Between finite linear categories such a linear functor therefore has a
+  right adjoint (`TauCeti.IsExactModule.isLeftAdjoint_of_laxLeftLinear`); when `F` is left-linear,
+  this right adjoint is again left-linear by `CategoryTheory.Adjunction.rightAdjointLeftLinear`.
 
 For a single object `m`, the assumptions on the `C` variable are only made for that object, as
 `(actionRight C m).PreservesEpimorphisms` and `(actionRight C m).PreservesMonomorphisms`. They
@@ -53,6 +69,11 @@ functor to vector spaces, which kills projective representations. This action is
 path algebra has a projective module that is not injective and an injective module that is not
 projective; the action functors of nonzero modules do not preserve the epimorphism from the
 regular representation onto the trivial one, nor the monomorphism in the other direction.
+
+Likewise the exactness of module functors needs the assumption on the target: in characteristic
+two, the semisimplification functor from the representations of the cyclic group of order two to
+vector spaces is a module functor out of the regular, exact, module category, but it is not exact,
+since it kills the regular representation and not the trivial one.
 
 ## Main declarations
 
@@ -69,7 +90,15 @@ regular representation onto the trivial one, nor the monomorphism in the other d
   object;
 * `TauCeti.IsExactModule.enoughProjectives` and `TauCeti.IsExactModule.enoughInjectives`;
 * `TauCeti.IsExactModule.injective_of_projective`, `TauCeti.IsExactModule.projective_of_injective`
-  and `TauCeti.IsExactModule.projective_iff_injective`.
+  and `TauCeti.IsExactModule.projective_iff_injective`;
+* `CategoryTheory.MonoidalCategory.MonoidalLeftAction.faithful_actionLeft_of_epi`: an object of `C`
+  mapping epimorphically onto the unit acts by a faithful functor;
+* `TauCeti.IsExactModule.shortExact_map_of_laxLeftLinear`,
+  `TauCeti.IsExactModule.preservesFiniteLimits_of_laxLeftLinear` and
+  `TauCeti.IsExactModule.preservesFiniteColimits_of_laxLeftLinear`: module functors out of an exact
+  module category are exact;
+* `TauCeti.IsExactModule.isLeftAdjoint_of_laxLeftLinear`: between finite linear categories, they
+  have right adjoints.
 
 ## Implementation notes
 
@@ -87,7 +116,7 @@ instances with such hypotheses make failing searches time out instead of failing
 ## References
 
 * [P. Etingof, S. Gelaki, D. Nikshych, V. Ostrik, *Tensor categories*][egno15], Definition 7.5.1,
-  Lemma 7.6.1, Lemma 7.6.3 and Corollary 7.6.4
+  Lemma 7.6.1, Lemma 7.6.3, Corollary 7.6.4 and Proposition 7.6.9
 -/
 
 public section
@@ -95,7 +124,26 @@ public section
 open CategoryTheory Limits MonoidalCategory
 open scoped MonoidalLeftAction
 
-universe v₁ v₂ u₁ u₂
+universe v₁ v₂ v₃ u₁ u₂ u₃
+
+namespace CategoryTheory.MonoidalCategory.MonoidalLeftAction
+
+variable {C : Type u₁} [Category.{v₁} C] [MonoidalCategory C]
+  {M : Type u₂} [Category.{v₂} M] [MonoidalLeftAction C M]
+
+/-- If `π : P ⟶ 𝟙_ C` is an epimorphism and every functor `actionRight C m` preserves epimorphisms,
+then the action functor of `P` is faithful: a morphism `f : a ⟶ b` is determined by `P ⊴ₗ f`. -/
+theorem faithful_actionLeft_of_epi {P : C} (π : P ⟶ 𝟙_ C) [Epi π]
+    [∀ m : M, (actionRight C m).PreservesEpimorphisms] : (actionLeft M P).Faithful where
+  map_injective {a b} f g h := by
+    have : Epi (π ⊵ₗ a) := (actionRight C a).map_epi π
+    -- Both sides of `(π ⊵ₗ a ≫ (λₗ a).hom) ≫ f = P ⊴ₗ f ≫ π ⊵ₗ b ≫ (λₗ b).hom` determine `f`.
+    rw [← cancel_epi ((π ⊵ₗ a) ≫ (λₗ a).hom), Category.assoc, Category.assoc,
+      actionUnitIso_hom_naturality, actionUnitIso_hom_naturality, ← action_exchange_assoc,
+      ← action_exchange_assoc]
+    exact h =≫ _
+
+end CategoryTheory.MonoidalCategory.MonoidalLeftAction
 
 namespace TauCeti
 
@@ -231,6 +279,62 @@ theorem projective_iff_injective [RigidCategory C] [EnoughProjectives C] [Abelia
   ⟨fun _ ↦ injective_of_projective C m, fun _ ↦ projective_of_injective C m⟩
 
 end Enough
+
+section ModuleFunctor
+
+variable {N : Type u₃} [Category.{v₃} N] [MonoidalLeftAction C N]
+variable (C) [RigidCategory C] [EnoughProjectives C] [Abelian M] [IsExactModule C M] [Abelian N]
+  [∀ n : N, (MonoidalLeftAction.actionRight C n).PreservesEpimorphisms]
+  (F : M ⥤ N) [F.Additive] [F.LaxLeftLinear C]
+
+include C
+
+/-- A lax left-linear additive functor `F` out of an exact module category over a rigid monoidal
+category with enough projectives sends short exact sequences to short exact sequences, provided
+that the functors `actionRight C n` of the target preserve epimorphisms. -/
+theorem shortExact_map_of_laxLeftLinear {S : ShortComplex M} (hS : S.ShortExact) :
+    (S.map F).ShortExact := by
+  obtain ⟨P, π, _, _⟩ : ∃ (P : C) (π : P ⟶ 𝟙_ C), Projective P ∧ Epi π :=
+    ⟨_, Projective.π (𝟙_ C), inferInstance, inferInstance⟩
+  have := MonoidalLeftAction.faithful_actionLeft_of_epi (M := N) π
+  -- `P ⊙ₗ S` is short exact with projective third term, hence split, and so is its image by `F`.
+  have : Projective (S.map (MonoidalLeftAction.actionLeft M P)).X₃ := projective_actionObj P S.X₃
+  have hPS := hS.map_of_exact (MonoidalLeftAction.actionLeft M P)
+  have := Functor.LaxLeftLinear.isIso_μₗ_of_exactPairing F P Pᘁ
+  -- The lineators identify `P ⊙ₗ F(S)` with `F(P ⊙ₗ S)`, and `P ⊙ₗ -` reflects short exactness.
+  -- Each lineator is elaborated at its own type `P ⊙ₗ F.obj _ ⟶ F.obj (P ⊙ₗ _)`, by the `:`
+  -- ascription, so that its `IsIso` instance is found; the components of `ShortComplex.isoMk` are
+  -- stated through the functor `actionLeft N P` instead.
+  refine ShortExact.reflects_shortExact_of_faithful (MonoidalLeftAction.actionLeft N P) <|
+    ShortComplex.shortExact_of_iso (Iso.symm ?_) (hPS.splittingOfProjective.map F).shortExact
+  exact ShortComplex.isoMk (asIso (Functor.LaxLeftLinear.μₗ F P S.X₁) :)
+    (asIso (Functor.LaxLeftLinear.μₗ F P S.X₂) :) (asIso (Functor.LaxLeftLinear.μₗ F P S.X₃) :)
+    (Functor.LaxLeftLinear.μₗ_naturality_right F P S.f).symm
+    (Functor.LaxLeftLinear.μₗ_naturality_right F P S.g).symm
+
+/-- A lax left-linear additive functor out of an exact module category over a rigid monoidal
+category with enough projectives preserves finite limits, provided that the functors
+`actionRight C n` of the target preserve epimorphisms. -/
+theorem preservesFiniteLimits_of_laxLeftLinear : PreservesFiniteLimits F := by
+  have h := (Functor.exact_tfae F).out 1 4
+  exact (h.1 fun _ hS ↦ shortExact_map_of_laxLeftLinear C F hS).left
+
+/-- A lax left-linear additive functor out of an exact module category over a rigid monoidal
+category with enough projectives preserves finite colimits, provided that the functors
+`actionRight C n` of the target preserve epimorphisms. -/
+theorem preservesFiniteColimits_of_laxLeftLinear : PreservesFiniteColimits F := by
+  have h := (Functor.exact_tfae F).out 1 4
+  exact (h.1 fun _ hS ↦ shortExact_map_of_laxLeftLinear C F hS).right
+
+/-- A lax left-linear, `k`-linear functor from a finite exact module category over a rigid monoidal
+category with enough projectives to a finite module category whose functors `actionRight C n`
+preserve epimorphisms has a right adjoint. -/
+theorem isLeftAdjoint_of_laxLeftLinear {k : Type*} [Field k] [Linear k M] [Linear k N]
+    [F.Linear k] (hM : IsFiniteLinear k M) (hN : IsFiniteLinear k N) : F.IsLeftAdjoint :=
+  have := preservesFiniteColimits_of_laxLeftLinear C F
+  hM.isLeftAdjoint_of_preservesFiniteColimits hN F
+
+end ModuleFunctor
 
 end IsExactModule
 
