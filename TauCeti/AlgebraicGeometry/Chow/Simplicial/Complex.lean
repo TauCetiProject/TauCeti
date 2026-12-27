@@ -38,15 +38,16 @@ admissibility: the two equations have no common zero of codimension one on the c
 admissible cycle, so that the intersections with them commute.
 
 In the coordinate `t_1` on the `1`-simplex, `∂_0` is the fibre at `1` and `∂_1` the fibre at `0`
-(`AlgebraicGeometry.AffineSpace.simplexMap_succAbove_zero` and
-`AlgebraicGeometry.AffineSpace.simplexMap_succAbove_last`), so the differential in degree one is the
-fibre at `1` minus the fibre at `0`.
+(`Chow.coe_simplicialFace_zero` and `Chow.coe_simplicialFace_last`), so the differential in degree
+one is the fibre at `1` minus the fibre at `0`.
 
 ## Main declarations
 
 * `Chow.simplicialFace` and `Chow.simplicialCyclesDegen`: the faces and degeneracies of simplicial
   cycles;
 * `Chow.map_simplicialFace`: the pushforward of `∂_i α` to the larger simplex is `t_i · α`;
+* `Chow.coe_simplicialFace_zero` and `Chow.coe_simplicialFace_last`: the first face is the fibre at
+  `1` of the first coordinate, and the last face is the fibre at `0` of the last one;
 * `Chow.simplicialCycleModule`: the simplicial abelian group of face-admissible cycles;
 * `Chow.simplicialCycleComplex`: Bloch's cycle complex;
 * `Chow.simplicialCycleComplexXZeroEquiv`: in degree zero it is the group of cycles on `X`.
@@ -145,6 +146,28 @@ lemma coe_simplicialFace (i : Fin (n + 2)) (α : simplicialCycles X j (n + 1)) :
     (simplicialFace k j i α : AlgebraicCycle _ ℤ) =
       principalRestriction (simplexMap X i.succAbove) (simplexCoord X (n + 1) i) α.val :=
   (rfl)
+
+/-- **The first face is the fibre at `1`**: forgetting admissibility, `∂_0` is the restriction of
+cycles to the face `x_1 = 1` of the cube. -/
+theorem coe_simplicialFace_zero (α : simplicialCycles X j (n + 1)) :
+    (simplicialFace k j 0 α : AlgebraicCycle _ ℤ) =
+      principalRestriction (cubeFace X 0 1) (cubeFaceEquation X 0 1) α.val := by
+  have h : cubeFaceEquation X (0 : Fin (n + 1)) 1 = -1 * simplexCoord X (n + 1) 0 := by
+    rw [cubeFaceEquation_def, simplexCoord_zero, map_one]
+    ring
+  ext y
+  rw [coe_simplicialFace, principalRestriction_apply, principalRestriction_apply, h,
+    principalIntersection_mul_of_isUnit_left isUnit_one.neg, simplexMap_succAbove_zero]
+
+/-- **The last face is the fibre at `0`**: forgetting admissibility, `∂_{n+1}` is the restriction of
+cycles to the face `x_{n+1} = 0` of the cube. -/
+theorem coe_simplicialFace_last (α : simplicialCycles X j (n + 1)) :
+    (simplicialFace k j (Fin.last (n + 1)) α : AlgebraicCycle _ ℤ) =
+      principalRestriction (cubeFace X (Fin.last n) 0) (cubeFaceEquation X (Fin.last n) 0)
+        α.val := by
+  ext y
+  rw [coe_simplicialFace, principalRestriction_apply, principalRestriction_apply,
+    cubeFaceEquation_def, map_zero, sub_zero, simplexCoord_last, simplexMap_succAbove_last]
 
 /-- **Faces as intersections.** The pushforward of `∂_i α` along the inclusion of the face is the
 intersection `t_i · α`. -/
@@ -336,9 +359,8 @@ lemma simplicialCycleComplex_d_apply [IsLocallyNoetherian X] (α : simplicialCyc
       (-1 : ℤ) ^ (i : ℕ) • β) (simplicialCycleModule_δ_apply k i α)
 
 /-- In degree one the differential is `∂_0 - ∂_1`. In the coordinate `t_1` on the `1`-simplex this
-is the fibre at `1` minus the fibre at `0`: the two faces of the simplex are the faces `x_1 = 1` and
-`x_1 = 0` of the cube, by `AlgebraicGeometry.AffineSpace.simplexMap_succAbove_zero` and
-`AlgebraicGeometry.AffineSpace.simplexMap_succAbove_last`. -/
+is the fibre at `1` minus the fibre at `0`, by `Chow.coe_simplicialFace_zero` and
+`Chow.coe_simplicialFace_last`. -/
 lemma simplicialCycleComplex_d_one_apply [IsLocallyNoetherian X] (α : simplicialCycles X j 1) :
     (simplicialCycleComplex k X j).d 1 0 α =
       (simplicialFace k j 0 α - simplicialFace k j 1 α : simplicialCycles X j 0) :=

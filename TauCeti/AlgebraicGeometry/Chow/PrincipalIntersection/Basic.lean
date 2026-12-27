@@ -58,6 +58,7 @@ lengths over the two-dimensional local ring `𝒪_z`
 * `Chow.principalIntersection`: the additive map `α ↦ f · α` on cycles;
 * `Chow.principalIntersection_single_apply`: the coefficients of `f · [W]` are the orders of
   vanishing of `f|_W`;
+* `Chow.principalIntersection_mul_of_isUnit_left`: `(u f) · α = f · α` for a unit `u`;
 * `Chow.principalIntersection_indicator_specializes_apply`: the coefficient of `f · α` at `x` only
   depends on the points of `α` specializing to `x`;
 * `Chow.map_principalIntersection`: the projection formula `i_* (i^* f · α) = f · i_* α` for a
@@ -318,6 +319,29 @@ theorem principalIntersection_mul {f g : Γ(X, ⊤)} {α : AlgebraicCycle X ℤ}
 theorem principalIntersection_zero : principalIntersection (0 : Γ(X, ⊤)) = 0 := by
   ext1 α
   exact principalIntersection_eq_zero fun v _ ↦ by simp
+
+/-- Multiplying a function by a unit does not change the intersections with it. -/
+theorem principalIntersection_mul_of_isUnit_left {u : Γ(X, ⊤)} (hu : IsUnit u) (f : Γ(X, ⊤)) :
+    principalIntersection (u * f) = principalIntersection f := by
+  classical
+  have hu' (x : X) : x ∈ X.basicOpen u := by rw [X.basicOpen_of_isUnit hu]; trivial
+  have h0 (α : AlgebraicCycle X ℤ) : principalIntersection u α = 0 := by
+    ext x
+    exact Function.notMem_support.mp fun hx ↦ support_principalIntersection_subset u α hx (hu' x)
+  -- It suffices to intersect with the closure of a single point `v`.
+  suffices h : ∀ v : X, principalIntersection (u * f) (Function.locallyFinsuppWithin.single v 1) =
+      principalIntersection f (Function.locallyFinsuppWithin.single v 1) by
+    ext α x
+    simp_rw [principalIntersection_apply _ α, h]
+  intro v
+  have hs (w : X) (hw : w ∈ (Function.locallyFinsuppWithin.single v (1 : ℤ)).support) : w = v := by
+    by_contra h
+    exact hw (by simp [Function.locallyFinsuppWithin.single_apply, h])
+  by_cases hv : v ∈ X.basicOpen f
+  · rw [principalIntersection_mul (fun w _ ↦ hu' w) fun w hw ↦ hs w hw ▸ hv, h0, zero_add]
+  · have huf : v ∉ X.basicOpen (u * f) := fun h ↦ hv ((Scheme.basicOpen_mul ..).le h).2
+    rw [principalIntersection_eq_zero fun w hw ↦ hs w hw ▸ huf,
+      principalIntersection_eq_zero fun w hw ↦ hs w hw ▸ hv]
 
 /-- The projection formula `map_principalIntersection` for a single point. -/
 private lemma principalIntersection_single_apply_map [DecidableEq X] {Y : Scheme.{u}}

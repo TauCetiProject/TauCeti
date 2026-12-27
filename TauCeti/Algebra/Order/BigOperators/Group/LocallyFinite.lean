@@ -8,17 +8,19 @@ module
 public import Mathlib.Algebra.Order.BigOperators.Group.LocallyFinite
 
 /-!
-# Sums over the principal order filters and ideals of a partial order
+# Products and sums over the principal order filters and ideals of a partial order
 
 In a partial order whose principal order filters `Ici x` are finite, a function with values in a
-cancellative commutative monoid is determined by its sums over all `Ici x`. The dual statement
-concerns finite principal order ideals `Iic x`. This is the uniqueness part of Möbius inversion; no
-subtraction, and no Möbius function, is needed for it.
+cancellative commutative monoid is determined by its products, or sums, over all `Ici x`. The dual
+statement concerns finite principal order ideals `Iic x`. For sums this is the uniqueness part of
+Möbius inversion; no subtraction, and no Möbius function, is needed for it.
 
 ## Main results
 
-* `TauCeti.eq_of_forall_sum_Ici_eq`: a function is determined by its sums over all `Ici x`.
-* `TauCeti.eq_of_forall_sum_Iic_eq`: a function is determined by its sums over all `Iic x`.
+* `TauCeti.eq_of_forall_prod_Ici_eq`, `TauCeti.eq_of_forall_sum_Ici_eq`: a function is determined by
+  its products, or sums, over all `Ici x`.
+* `TauCeti.eq_of_forall_prod_Iic_eq`, `TauCeti.eq_of_forall_sum_Iic_eq`: a function is determined by
+  its products, or sums, over all `Iic x`.
 -/
 
 public section
@@ -27,28 +29,32 @@ open Finset
 
 namespace TauCeti
 
-variable {α M : Type*} [PartialOrder α] [AddCancelCommMonoid M] {f g : α → M}
+variable {α M : Type*} [PartialOrder α] [CancelCommMonoid M] {f g : α → M}
 
-/-- **Uniqueness in Möbius inversion**: two functions on a partial order with finite principal order
-filters `Ici x`, with values in a cancellative commutative monoid, agree if their sums over all
-`Ici x` agree. -/
-theorem eq_of_forall_sum_Ici_eq [LocallyFiniteOrderTop α]
-    (h : ∀ x, ∑ y ∈ Ici x, f y = ∑ y ∈ Ici x, g y) : f = g := by
+/-- Two functions on a partial order with finite principal order filters `Ici x`, with values in a
+cancellative commutative monoid, agree if their products over all `Ici x` agree. -/
+@[to_additive /-- **Uniqueness in Möbius inversion**: two functions on a partial order with finite
+principal order filters `Ici x`, with values in a cancellative commutative monoid, agree if their
+sums over all `Ici x` agree. -/]
+theorem eq_of_forall_prod_Ici_eq [LocallyFiniteOrderTop α]
+    (h : ∀ x, ∏ y ∈ Ici x, f y = ∏ y ∈ Ici x, g y) : f = g := by
   funext x
   induction x using WellFoundedGT.induction with
   | _ x ih =>
     have hx := h x
-    rw [← add_sum_Ioi_eq_sum_Ici, ← add_sum_Ioi_eq_sum_Ici,
-      sum_congr rfl fun y hy ↦ ih y (mem_Ioi.mp hy)] at hx
-    exact add_right_cancel hx
+    rw [← mul_prod_Ioi_eq_prod_Ici, ← mul_prod_Ioi_eq_prod_Ici,
+      prod_congr rfl fun y hy ↦ ih y (mem_Ioi.mp hy)] at hx
+    exact mul_right_cancel hx
 
-/-- **Uniqueness in Möbius inversion**, dual form: two functions on a partial order with finite
-principal order ideals `Iic x`, with values in a cancellative commutative monoid, agree if their
-sums over all `Iic x` agree. -/
-theorem eq_of_forall_sum_Iic_eq [LocallyFiniteOrderBot α]
-    (h : ∀ x, ∑ y ∈ Iic x, f y = ∑ y ∈ Iic x, g y) : f = g := by
+/-- Two functions on a partial order with finite principal order ideals `Iic x`, with values in a
+cancellative commutative monoid, agree if their products over all `Iic x` agree. -/
+@[to_additive /-- **Uniqueness in Möbius inversion**, dual form: two functions on a partial order
+with finite principal order ideals `Iic x`, with values in a cancellative commutative monoid, agree
+if their sums over all `Iic x` agree. -/]
+theorem eq_of_forall_prod_Iic_eq [LocallyFiniteOrderBot α]
+    (h : ∀ x, ∏ y ∈ Iic x, f y = ∏ y ∈ Iic x, g y) : f = g := by
   have H : f ∘ OrderDual.ofDual = g ∘ OrderDual.ofDual :=
-    eq_of_forall_sum_Ici_eq (OrderDual.forall.mpr fun x ↦ by simpa [Ici_toDual] using h x)
+    eq_of_forall_prod_Ici_eq (OrderDual.forall.mpr fun x ↦ by simpa [Ici_toDual] using h x)
   exact OrderDual.ofDual.surjective.injective_comp_right H
 
 end TauCeti
