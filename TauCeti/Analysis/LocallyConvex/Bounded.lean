@@ -41,6 +41,20 @@ public section
 open Set
 open scoped Pointwise
 
+open Bornology in
+variable {K E : Type*} [NontriviallyNormedField K] [AddCommGroup E] [Module K E]
+  {s t : Set E} in
+/-- A balanced set absorbs another set precisely when a single nonzero scalar
+multiple contains it. -/
+theorem Balanced.absorbs_iff_exists_smul (hs : Balanced K s) :
+    Absorbs K s t ↔ ∃ a : K, a ≠ 0 ∧ t ⊆ a • s := by
+  constructor
+  · intro h
+    obtain ⟨a, ha, ha₀⟩ := (h.eventually.and (eventually_ne_cobounded 0)).exists
+    exact ⟨a, ha₀, ha⟩
+  · rintro ⟨a, -, ha⟩
+    exact .of_norm ⟨‖a‖, fun _ h ↦ ha.trans (hs.smul_mono h)⟩
+
 namespace Bornology
 
 section Prod

@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.LocallyConvex.Barrelled
 public import TauCeti.Analysis.LocallyConvex.LatticeGauge.Topology
 public import TauCeti.Topology.Algebra.Module.LinearTopology.Equicontinuity
-import TauCeti.Analysis.Normed.Field.Radii
+import TauCeti.Analysis.Normed.Field.Basic
 
 /-!
 # Barrelled spaces over a nonarchimedean field
@@ -93,7 +93,7 @@ theorem isNonarchimedeanBarrelled_iff :
       (p.mem_closedBall_self zero_le_one))
   · intro h L hc ha
     rw [L.isOpen_iff_continuous_latticeGauge ha]
-    have hb := L.balanced_unitClosedBall
+    have hb := L.balanced
     have hadd : (L : Set E) + L ⊆ L := add_subset_iff.mpr fun _ hx _ hy ↦ L.add_mem hx hy
     have hcont := h (latticeGaugeSeminorm K hb hadd ha)
     rw [coe_latticeGaugeSeminorm] at hcont
@@ -112,41 +112,48 @@ end TauCeti
 
 namespace TauCeti.IsNonarchimedeanBarrelled
 
-variable {K E F ι : Type*} [NontriviallyNormedField K] [IsUltrametricDist K]
-  [AddCommGroup E] [Module K E] [AddCommGroup F] [Module K F]
+variable {K₁ K₂ E F ι : Type*} [NontriviallyNormedField K₁] [NontriviallyNormedField K₂]
+  [IsUltrametricDist K₁] [IsUltrametricDist K₂] {σ : K₁ →+* K₂} [RingHomIsometric σ]
+  [AddCommGroup E] [Module K₁ E] [AddCommGroup F] [Module K₂ F]
 
 /-- **Lattice Banach–Steinhaus.** For a pointwise bounded family on a barrelled space,
 the common inverse image of any open lattice is open. This local form only needs
 pointwise absorption by the specified lattice. -/
 theorem isOpen_iInter_preimage [TopologicalSpace E] [TopologicalSpace F]
     [SeparatelyContinuousAdd F]
-    (hE : IsNonarchimedeanBarrelled K E) {f : ι → E →L[K] F}
-    {L : Submodule (Subring.unitClosedBall K) F} (hL : IsOpen (L : Set F))
-    (h : ∀ x, Absorbs K (L : Set F) (range fun i ↦ f i x)) :
+    (hE : IsNonarchimedeanBarrelled K₁ E) {f : ι → E →SL[σ] F}
+    {L : Submodule (Subring.unitClosedBall K₂) F} (hL : IsOpen (L : Set F))
+    (h : ∀ x, Absorbs K₂ (L : Set F) (range fun i ↦ f i x)) :
     IsOpen (⋂ i, (f i) ⁻¹' (L : Set F)) := by
-  let P := ⨅ i, L.comap ((f i).toLinearMap.restrictScalars (Subring.unitClosedBall K))
-  have hP : (P : Set E) = ⋂ i, (f i) ⁻¹' (L : Set F) := by
-    simp only [P, Submodule.coe_iInf, Submodule.comap_coe, LinearMap.coe_restrictScalars,
-      ContinuousLinearMap.coe_coe]
-  rw [← hP]
-  apply hE
-  · rw [hP]
-    exact isClosed_iInter fun i ↦ (L.toAddSubgroup.isClosed_of_isOpen hL).preimage (f i).continuous
-  · rw [absorbent_iff_inv_smul, hP]
+  refine hE { carrier := ⋂ i, (f i) ⁻¹' (L : Set F)
+              zero_mem' := by simp
+              add_mem' := ?_
+              smul_mem' := ?_ } ?_ ?_
+  · intro x y hx hy
+    simp only [mem_iInter, mem_preimage, map_add] at hx hy ⊢
+    exact fun i ↦ L.add_mem (hx i) (hy i)
+  · intro a x hx
+    simp only [mem_iInter, mem_preimage, Subring.smul_def, map_smulₛₗ] at hx ⊢
+    exact fun i ↦ L.balanced.smul_mem
+      (RingHomIsometric.norm_map.trans_le (Subring.mem_unitClosedBall.mp a.property)) (hx i)
+  · exact isClosed_iInter fun i ↦ (L.toAddSubgroup.isClosed_of_isOpen hL).preimage (f i).continuous
+  · rw [← Submodule.carrier_eq_coe, absorbent_iff_inv_smul]
+    dsimp only
     intro x
-    filter_upwards [eventually_cobounded_mapsTo (h x)] with a ha
-    simp only [mem_iInter, mem_preimage, map_smul]
+    have hσ := σ.isometry.antilipschitzWith.tendsto_cobounded
+    filter_upwards [hσ.eventually (eventually_cobounded_mapsTo (h x))] with a ha
+    simp only [mem_iInter, mem_preimage, map_smulₛₗ, map_inv₀]
     exact fun i ↦ ha (mem_range_self i)
 
-/-- **Nonarchimedean Banach–Steinhaus.** Every pointwise bounded family of continuous
-linear maps from a space satisfying the closed lattice condition to a nonarchimedean
-locally convex space is uniformly equicontinuous. -/
+/-- **Nonarchimedean Banach–Steinhaus.** Over an isometric field homomorphism, every pointwise
+bounded family of continuous semilinear maps from a space satisfying the closed lattice
+condition to a nonarchimedean locally convex space is uniformly equicontinuous. -/
 theorem banach_steinhaus [UniformSpace E] [UniformSpace F] [IsUniformAddGroup E]
-    [IsUniformAddGroup F] [IsLinearTopology (Subring.unitClosedBall K) F]
-    (hE : IsNonarchimedeanBarrelled K E) {f : ι → E →L[K] F}
-    (h : ∀ x, IsVonNBounded K (range fun i ↦ f i x)) :
+    [IsUniformAddGroup F] [IsLinearTopology (Subring.unitClosedBall K₂) F]
+    (hE : IsNonarchimedeanBarrelled K₁ E) {f : ι → E →SL[σ] F}
+    (h : ∀ x, IsVonNBounded K₂ (range fun i ↦ f i x)) :
     UniformEquicontinuous ((↑) ∘ f) := by
-  rw [uniformEquicontinuous_iff_isOpen_iInter_preimage (Subring.unitClosedBall K)]
+  rw [uniformEquicontinuous_iff_isOpen_iInter_preimage (Subring.unitClosedBall K₂)]
   exact fun L hL ↦ hE.isOpen_iInter_preimage hL fun x ↦ h x (hL.mem_nhds L.zero_mem)
 
 end TauCeti.IsNonarchimedeanBarrelled

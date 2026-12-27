@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Topology.Algebra.Equicontinuity
 public import Mathlib.Topology.Algebra.LinearTopology
+import TauCeti.Topology.Algebra.Equicontinuity
 
 /-!
 # Equicontinuity into a linearly topologized module
@@ -20,7 +21,7 @@ public section
 
 open Filter Set Topology
 
-variable {R E F ι H : Type*} [Ring R] [AddCommGroup E] [AddCommGroup F] [Module R F]
+variable {R E F ι H : Type*} [Ring R] [AddGroup E] [AddCommGroup F] [Module R F]
   [UniformSpace E] [UniformSpace F] [IsUniformAddGroup E] [IsUniformAddGroup F]
   [FunLike H E F] [AddMonoidHomClass H E F]
 
@@ -34,15 +35,16 @@ theorem TauCeti.uniformEquicontinuous_iff_isOpen_iInter_preimage [IsLinearTopolo
   have hb := (IsLinearTopology.hasBasis_open_submodule (M := F) R).uniformity_of_nhds_zero
   constructor
   · intro hf L hL
-    have h := hb.equicontinuousAt_iff_right.mp (hf.equicontinuous 0) L hL
-    rw [isOpen_iff_mem_nhds]
-    intro x hx
-    rw [← map_add_left_nhds_zero, mem_map]
-    filter_upwards [h] with y hy
-    simp only [mem_iInter, mem_preimage, SetLike.mem_coe] at hx ⊢
-    intro i
-    rw [map_add]
-    exact L.add_mem (hx i) (by simpa using hy i)
+    let P : AddSubgroup E := ⨅ i, L.toAddSubgroup.comap (f i : E →+ F)
+    have hP : (P : Set E) = ⋂ i, (f i) ⁻¹' (L : Set F) := by
+      simp only [P, AddSubgroup.coe_iInf, AddSubgroup.coe_comap, Submodule.coe_toAddSubgroup,
+        AddMonoidHom.coe_ofClass]
+    rw [← hP]
+    apply P.isOpen_of_mem_nhds (g := 0)
+    rw [hP]
+    have h := (hf.equicontinuous 0).eventually_forall_apply_mem (hL.mem_nhds L.zero_mem)
+    filter_upwards [h] with x hx
+    exact mem_iInter.mpr hx
   · intro h
     apply uniformEquicontinuous_of_equicontinuousAt_zero f
     rw [hb.equicontinuousAt_iff_right]

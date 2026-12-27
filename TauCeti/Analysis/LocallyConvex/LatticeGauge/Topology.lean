@@ -7,8 +7,8 @@ module
 
 public import Mathlib.Topology.Algebra.LinearTopology
 public import TauCeti.Analysis.LocallyConvex.LatticeGauge.Basic
-public import TauCeti.Analysis.Normed.Ring.Ultra
-import TauCeti.Analysis.Normed.Module.Seminorm.Nonarchimedean
+public import TauCeti.Analysis.Normed.Module.Seminorm.Nonarchimedean
+import TauCeti.Analysis.LocallyConvex.Bounded
 
 /-!
 # Open lattices and nonarchimedean seminorms
@@ -35,47 +35,6 @@ open Bornology Filter Set Topology
 open scoped Pointwise
 
 universe v
-
-section UnitBall
-
-variable {K E : Type*} [SeminormedRing K] [NormOneClass K] [IsUltrametricDist K]
-  [AddCommGroup E] [Module K E]
-
-/-- Submodules over the closed unit ball of the scalars are balanced. -/
-theorem Submodule.balanced_unitClosedBall (L : Submodule (Subring.unitClosedBall K) E) :
-    Balanced K (L : Set E) := by
-  refine balanced_iff_smul_mem.mpr fun a ha x hx ↦ ?_
-  simpa only [Subring.smul_def, SetLike.mem_coe] using
-    L.smul_mem (⟨a, Subring.mem_unitClosedBall.mpr ha⟩ : Subring.unitClosedBall K) hx
-
-namespace Seminorm
-
-/-- A closed ball about zero for a nonarchimedean seminorm is a submodule over
-the closed unit ball of the scalars. -/
-def closedBallSubmodule (p : Seminorm K E) (hp : IsNonarchimedean p) {r : ℝ} (hr : 0 ≤ r) :
-    Submodule (Subring.unitClosedBall K) E where
-  carrier := p.closedBall 0 r
-  zero_mem' := p.mem_closedBall_self hr
-  add_mem' {x y} hx hy := p.mem_closedBall_zero.mpr <|
-    (hp x y).trans (max_le (p.mem_closedBall_zero.mp hx) (p.mem_closedBall_zero.mp hy))
-  smul_mem' c _ hx := by
-    rw [Subring.smul_def]
-    exact (p.balanced_closedBall_zero r).smul_mem (Subring.mem_unitClosedBall.mp c.property) hx
-
-variable {p : Seminorm K E} {hp : IsNonarchimedean p} {r : ℝ} {hr : 0 ≤ r}
-
-@[simp]
-theorem coe_closedBallSubmodule :
-    (p.closedBallSubmodule hp hr : Set E) = p.closedBall 0 r :=
-  (rfl)
-
-@[simp]
-theorem mem_closedBallSubmodule {x : E} : x ∈ p.closedBallSubmodule hp hr ↔ p x ≤ r := by
-  rw [← SetLike.mem_coe, coe_closedBallSubmodule, mem_closedBall_zero]
-
-end Seminorm
-
-end UnitBall
 
 section Seminorms
 
@@ -128,7 +87,7 @@ theorem _root_.Submodule.isOpen_iff_continuous_latticeGauge [IsTopologicalAddGro
     [ContinuousConstSMul K E] (L : Submodule (Subring.unitClosedBall K) E)
     (ha : Absorbent K (L : Set E)) :
     IsOpen (L : Set E) ↔ Continuous (latticeGauge K (L : Set E)) := by
-  rw [L.balanced_unitClosedBall.continuous_latticeGauge_iff
+  rw [L.balanced.continuous_latticeGauge_iff
     (add_subset_iff.mpr fun _ hx _ hy ↦ L.add_mem hx hy) ha]
   exact ⟨fun h ↦ h.mem_nhds L.zero_mem, L.toAddSubgroup.isOpen_of_mem_nhds⟩
 
@@ -138,7 +97,7 @@ variable (K E) [IsTopologicalAddGroup E] [ContinuousSMul K E]
 convex space. No single lattice has to be bounded. -/
 theorem withSeminorms_openLatticeGauge [IsLinearTopology (Subring.unitClosedBall K) E] :
     WithSeminorms fun L : {L : Submodule (Subring.unitClosedBall K) E // IsOpen (L : Set E)} ↦
-      latticeGaugeSeminorm K L.val.balanced_unitClosedBall
+      latticeGaugeSeminorm K L.val.balanced
         (add_subset_iff.mpr fun _ hx _ hy ↦ L.val.add_mem hx hy)
         (absorbent_nhds_zero (L.property.mem_nhds L.val.zero_mem)) := by
   apply SeminormFamily.withSeminorms_of_hasBasis
@@ -146,7 +105,7 @@ theorem withSeminorms_openLatticeGauge [IsLinearTopology (Subring.unitClosedBall
     (fun L hL ↦ ?_) (fun U hU ↦ ?_)
   · refine ⟨_, SeminormFamily.basisSets_singleton_mem _ ⟨L, hL⟩ one_pos, fun x hx ↦ ?_⟩
     rw [id, Seminorm.mem_ball_zero, coe_latticeGaugeSeminorm] at hx
-    exact mem_of_latticeGauge_lt_one L.balanced_unitClosedBall
+    exact mem_of_latticeGauge_lt_one L.balanced
       (absorbent_nhds_zero (hL.mem_nhds L.zero_mem)) hx
   · apply (IsLinearTopology.hasBasis_open_submodule (Subring.unitClosedBall K)).mem_iff.mp
     refine SeminormFamily.basisSets_mem_nhds _ (fun L ↦ ?_) U hU
@@ -164,7 +123,7 @@ theorem isLinearTopology_iff_exists_withSeminorms :
   · intro h
     refine ⟨_, _, withSeminorms_openLatticeGauge K E, fun L ↦ ?_⟩
     rw [coe_latticeGaugeSeminorm]
-    exact isNonarchimedean_latticeGauge L.val.balanced_unitClosedBall
+    exact isNonarchimedean_latticeGauge L.val.balanced
       (add_subset_iff.mpr fun _ hx _ hy ↦ L.val.add_mem hx hy)
       (absorbent_nhds_zero (L.property.mem_nhds L.val.zero_mem))
   · rintro ⟨ι, p, hp, hna⟩
@@ -175,18 +134,7 @@ end TauCeti
 section Bounded
 
 variable {K E : Type*} [NontriviallyNormedField K] [AddCommGroup E] [Module K E]
-  {s t : Set E}
-
-/-- A balanced set absorbs another set precisely when a single nonzero scalar
-multiple contains it. -/
-theorem Balanced.absorbs_iff_exists_smul (hs : Balanced K s) :
-    Absorbs K s t ↔ ∃ a : K, a ≠ 0 ∧ t ⊆ a • s := by
-  constructor
-  · intro h
-    obtain ⟨a, ha, ha₀⟩ := (h.eventually.and (eventually_ne_cobounded 0)).exists
-    exact ⟨a, ha₀, ha⟩
-  · rintro ⟨a, -, ha⟩
-    exact .of_norm ⟨‖a‖, fun _ h ↦ ha.trans (hs.smul_mono h)⟩
+  {s : Set E}
 
 /-- Von Neumann boundedness in a nonarchimedean locally convex space is tested by
 a single dilation of each open lattice. -/
@@ -196,6 +144,6 @@ theorem TauCeti.isVonNBounded_iff_forall_isOpen_submodule [IsUltrametricDist K]
       ∃ a : K, a ≠ 0 ∧ s ⊆ a • (L : Set E) := by
   rw [(IsLinearTopology.hasBasis_open_submodule (Subring.unitClosedBall K)).isVonNBounded_iff]
   exact forall_congr' fun L ↦ forall_congr' fun _ ↦
-    L.balanced_unitClosedBall.absorbs_iff_exists_smul
+    L.balanced.absorbs_iff_exists_smul
 
 end Bounded
