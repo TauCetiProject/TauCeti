@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Probability.RandomClosedSet.Capacity
 import Mathlib.MeasureTheory.Constructions.KolmogorovExtension
+import TauCeti.Algebra.BigOperators.Finset.Powerset
+import TauCeti.Data.Finset.Powerset
 import TauCeti.MeasureTheory.Constructions.Pi.InclusionExclusion
 import TauCeti.MeasureTheory.Measure.AESubset
 import TauCeti.Topology.Compactness.LocallyCompact
@@ -92,19 +94,20 @@ private theorem atom_nonneg [TopologicalSpace E] {T : Set E → ℝ}
     0 ≤ allTrueAtom (fun A ↦ 1 - T (⋃ i ∈ A, K i)) B := by
   have h := sum_finset_nonneg_of_alternating halt (B.isCompact_biUnion fun i _ ↦ hK i)
     (C := fun i : {i // i ∉ B} ↦ K i) fun i ↦ hK i
-  rw [allTrueAtom_def]
-  refine h.trans_eq (Finset.sum_nbij' (fun J ↦ B ∪ J.map (.subtype _))
-    (fun U ↦ (U \ B).subtype (· ∉ B)) (by simp) (by simp) (fun J _ ↦ ?_) (fun U hU ↦ ?_)
-    fun J _ ↦ ?_)
-  · ext i
-    simp [i.property]
-  · rw [Finset.subtype_map_of_mem fun i hi ↦ (Finset.mem_sdiff.1 hi).2,
-      Finset.union_sdiff_of_subset (Finset.mem_filter.1 hU).2]
-  · have hd : Disjoint B (J.map (.subtype _)) :=
-      Finset.disjoint_left.2 fun i hiB hiJ ↦ J.property_of_mem_map_subtype hiJ hiB
-    rw [Finset.union_sdiff_left, Finset.sdiff_eq_self_of_disjoint hd.symm, Finset.card_map]
-    simp only [zsmul_eq_mul, Int.cast_pow, Int.cast_neg, Int.cast_one, Finset.set_biUnion_union,
-      Finset.map_eq_image, Finset.set_biUnion_finset_image, Function.Embedding.coe_subtype]
+  have hIcc : Finset.Icc B Finset.univ = Finset.univ.filter (B ⊆ ·) := by
+    rw [Finset.Icc_eq_filter_powerset, Finset.powerset_univ]
+  rw [allTrueAtom_def, ← hIcc, Finset.sum_Icc_eq_sum_powerset_sdiff (Finset.subset_univ B),
+    Finset.sdiff_eq_filter, ← Finset.univ_map_subtype, Finset.powerset_map,
+    Finset.powerset_univ, Finset.sum_map]
+  refine h.trans_eq (Finset.sum_congr rfl fun J _ ↦ ?_)
+  have hd : Disjoint B (J.map (.subtype _)) :=
+    Finset.disjoint_left.2 fun i hiB hiJ ↦ J.property_of_mem_map_subtype hiJ hiB
+  -- The underlying embedding of `mapEmbedding` acts by `Finset.map`.
+  erw [Finset.mapEmbedding_apply]
+  rw [Finset.union_sdiff_left,
+    Finset.sdiff_eq_self_of_disjoint hd.symm, Finset.card_map]
+  simp only [zsmul_eq_mul, Int.cast_pow, Int.cast_neg, Int.cast_one, Finset.set_biUnion_union,
+    Finset.map_eq_image, Finset.set_biUnion_finset_image, Function.Embedding.coe_subtype]
 
 /-! ### The law on `ℕ → Bool` -/
 
@@ -121,7 +124,8 @@ private theorem exists_law_allTrue [TopologicalSpace E] {T : Set E → ℝ} (hT0
   let p (I : Finset ℕ) := allTrueLaw fun A : Finset I ↦ 1 - T (⋃ i ∈ A, K i)
   have hp (I : Finset ℕ) (A : Finset I) :
       p I (FullShift.cylinder A (fun _ ↦ true)) = ENNReal.ofReal (1 - T (⋃ i ∈ A, K i)) :=
-    allTrueLaw_cylinder_true (atom_nonneg halt (K := fun i : I ↦ K i) fun i ↦ hK i) A
+    allTrueLaw_cylinder_true A fun B _ ↦
+      atom_nonneg halt (K := fun i : I ↦ K i) (fun i ↦ hK i) B
   have (I : Finset ℕ) : IsProbabilityMeasure (p I) :=
     ⟨by simpa [FullShift.cylinder, hT0] using hp I ∅⟩
   have hproj : IsProjectiveMeasureFamily (α := fun _ : ℕ ↦ Bool) p := by
@@ -141,13 +145,13 @@ private theorem exists_law_allTrue [TopologicalSpace E] {T : Set E → ℝ} (hT0
     -- The embedding `e` does not change the underlying indices.
     rfl
   refine ⟨projectiveLimit p hproj, inferInstance, fun A ↦ ?_⟩
-  have hpre : A.restrict (π := fun _ : ℕ ↦ Bool) ⁻¹'
-      FullShift.cylinder (Finset.univ : Finset A) (fun _ ↦ true) =
+  have hpre : MeasureTheory.cylinder (α := fun _ : ℕ ↦ Bool) A
+      (FullShift.cylinder (Finset.univ : Finset A) (fun _ ↦ true)) =
       FullShift.cylinder A (fun _ ↦ true) := by
     ext b
     simp [FullShift.mem_cylinder]
-  rw [← hpre, ← Measure.map_apply A.measurable_restrict (FullShift.measurableSet_cylinder _ _),
-    isProjectiveLimit_projectiveLimit hproj A, hp]
+  rw [← hpre, (isProjectiveLimit_projectiveLimit hproj).measure_cylinder A
+    (FullShift.measurableSet_cylinder _ _), hp]
   congr 3
   ext x
   simp

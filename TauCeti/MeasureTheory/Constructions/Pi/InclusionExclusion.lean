@@ -61,10 +61,10 @@ theorem allTrueLaw_def {α : Type*} [Fintype α] [DecidableEq α] (a : Finset α
       ∑ B : Finset α, ENNReal.ofReal (allTrueAtom a B) • Measure.dirac (fun i ↦ decide (i ∈ B)) :=
   (rfl)
 
-/-- **Inclusion–exclusion.** If all atoms `allTrueAtom a B` are nonnegative, the law
+/-- **Inclusion–exclusion.** If the atoms indexed by supersets of `A` are nonnegative,
 `allTrueLaw a` gives the all-true cylinder on `A` the mass `a A`. -/
 theorem allTrueLaw_cylinder_true {α : Type*} [Fintype α] [DecidableEq α] {a : Finset α → ℝ}
-    (h : ∀ B, 0 ≤ allTrueAtom a B) (A : Finset α) :
+    (A : Finset α) (h : ∀ B, A ⊆ B → 0 ≤ allTrueAtom a B) :
     allTrueLaw a (FullShift.cylinder A (fun _ ↦ true)) = ENNReal.ofReal (a A) := by
   have hmem (B : Finset α) :
       (fun i ↦ decide (i ∈ B)) ∈ FullShift.cylinder A (fun _ ↦ true) ↔ A ⊆ B := by
@@ -73,7 +73,8 @@ theorem allTrueLaw_cylinder_true {α : Type*} [Fintype α] [DecidableEq α] {a :
     Measure.dirac_apply' _ (FullShift.measurableSet_cylinder _ _), smul_eq_mul]
   classical
   simp only [Set.indicator_apply, hmem, Pi.one_apply, mul_ite, mul_one, mul_zero]
-  rw [← Finset.sum_filter, ← ENNReal.ofReal_sum_of_nonneg fun B _ ↦ h B,
+  rw [← Finset.sum_filter,
+    ← ENNReal.ofReal_sum_of_nonneg fun B hB ↦ h B (Finset.mem_filter.mp hB).2,
     (Finset.sum_superset_eq_iff (allTrueAtom a) a).2 (fun _ ↦ rfl) A]
 
 end TauCeti
