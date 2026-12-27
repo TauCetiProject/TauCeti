@@ -139,6 +139,18 @@ theorem exists_basis_apply_eq_smul [FiniteDimensional K V] {f : End K V}
   rw [Basis.reindex_apply]
   exact mem_eigenspace_iff.1 (hint.collectedBasis_mem _ (e.symm i))
 
+/-- If the eigenspaces of `f` span and each lies in the corresponding eigenspace of `g`
+under a scalar map `a`, the characteristic roots of `g` are those of `f` mapped by `a`. -/
+theorem roots_charpoly_eq_map_of_eigenspace_le [FiniteDimensional K V] {f g : End K V}
+    (a : K → K) (hf : ⨆ μ : K, f.eigenspace μ = ⊤)
+    (hfg : ∀ μ, f.eigenspace μ ≤ g.eigenspace (a μ)) :
+    g.charpoly.roots = f.charpoly.roots.map a := by
+  obtain ⟨b, d, hb⟩ := exists_basis_apply_eq_smul hf
+  have hg i : g (b i) = a (d i) • b i :=
+    mem_eigenspace_iff.mp (hfg (d i) (mem_eigenspace_iff.mpr (hb i)))
+  rw [LinearMap.roots_charpoly_of_apply_eq_smul b hg,
+    LinearMap.roots_charpoly_of_apply_eq_smul b hb, Multiset.map_map, Function.comp_def]
+
 /-- An endomorphism `f` with `f ^ n = 1` of a finite-dimensional space over a field containing a
 primitive `n`-th root of unity is diagonal in some basis, with eigenvalues `n`-th roots of
 unity. -/

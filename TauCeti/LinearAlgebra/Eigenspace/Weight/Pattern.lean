@@ -9,8 +9,10 @@ public import Mathlib.Analysis.Normed.Field.Basic
 public import Mathlib.Analysis.Real.Sqrt
 public import Mathlib.LinearAlgebra.Dual.Defs
 public import Mathlib.LinearAlgebra.GeneralLinearGroup.Basic
+public import Mathlib.LinearAlgebra.Trace
 public import Mathlib.LinearAlgebra.TensorProduct.Decomposition
 public import TauCeti.LinearAlgebra.Eigenspace.EigenPart.Basic
+import Mathlib.Algebra.DirectSum.LinearMap
 import TauCeti.LinearAlgebra.Charpoly.Dual
 import TauCeti.LinearAlgebra.Dimension.DirectSum
 import TauCeti.LinearAlgebra.Dimension.Prod
@@ -18,6 +20,7 @@ import TauCeti.LinearAlgebra.Dimension.TensorProduct
 import TauCeti.LinearAlgebra.End.Prod
 import TauCeti.LinearAlgebra.Eigenspace.GeneralLinearGroup
 import TauCeti.LinearAlgebra.Eigenspace.TensorProduct.Basic
+import TauCeti.LinearAlgebra.Eigenspace.Trace
 import TauCeti.LinearAlgebra.Eigenspace.Transport
 import TauCeti.LinearAlgebra.Submodule.Prod.Basic
 import TauCeti.LinearAlgebra.TensorProduct.Decomposition
@@ -282,6 +285,33 @@ theorem finsum_weightPattern [FiniteDimensional K V] {q : ℝ} (hq₀ : 0 < q) (
     ∑ᶠ i, A.weightPattern q i = finrank K V := by
   have h := isInternal_normEigenspace_zpow hq₀ hq₁ hA
   exact TauCeti.finsum_finrank_eq_finrank_of_isInternal h
+
+/-- For positive `q ≠ 1`, if the norm eigenspaces of `A` at powers of `√q` span and `B`
+acts on the degree-`i` summand by the scalar `c i`, the trace of `B` is the sum of those
+scalars weighted by the weight pattern of `A`. -/
+theorem trace_eq_finsum_weightPattern_of_le_eigenspace [FiniteDimensional K V] {q : ℝ}
+    (hq₀ : 0 < q) (hq₁ : q ≠ 1) {A B : End K V} (c : ℤ → K)
+    (hA : ⨆ i : ℤ, A.normEigenspace (√q ^ i) = ⊤)
+    (hle : ∀ i : ℤ, A.normEigenspace (√q ^ i) ≤ B.eigenspace (c i)) :
+    LinearMap.trace K V B = ∑ᶠ i : ℤ, (A.weightPattern q i : K) * c i := by
+  classical
+  let N (i : ℤ) := A.normEigenspace (√q ^ i)
+  have hd := isInternal_normEigenspace_zpow hq₀ hq₁ hA
+  have hfin : {i | N i ≠ ⊥}.Finite :=
+    WellFoundedGT.finite_ne_bot_of_iSupIndep hd.submodule_iSupIndep
+  have hstable (i : ℤ) : Set.MapsTo B (N i) (N i) :=
+    fun _ hx ↦ (mem_eigenspace_iff.mp (hle i hx)) ▸ (N i).smul_mem _ hx
+  rw [LinearMap.trace_eq_sum_trace_restrict' hd hfin hstable,
+    finsum_eq_sum_of_support_subset _ (s := hfin.toFinset)]
+  · refine Finset.sum_congr rfl fun i _ ↦ ?_
+    rw [trace_restrict_eq_mul_finrank_of_le_maxGenEigenspace
+      ((hle i).trans eigenspace_le_maxGenEigenspace) (hstable i), mul_comm]
+    rfl
+  · intro i hi
+    refine Finset.mem_coe.mpr (hfin.mem_toFinset.mpr ?_)
+    intro hbot
+    have hz : A.weightPattern q i = 0 := Submodule.finrank_eq_zero.mpr hbot
+    exact hi (by simp only [hz, Nat.cast_zero, zero_mul])
 
 /-- **Weight patterns add under direct sums.** -/
 @[simp]

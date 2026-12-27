@@ -7,14 +7,13 @@ module
 
 public import Mathlib.Analysis.Complex.Norm
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Basic
-public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.RealPart.Basic
+public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.RealPart.Point
+public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Semisimple
 public import TauCeti.Algebra.AlgebraicGroup.Representation.SemisimplePoint.Diagonalizable
 public import TauCeti.Algebra.AlgebraicGroup.Representation.WeightPattern
-import Mathlib.Algebra.DirectSum.LinearMap
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import Mathlib.Analysis.Normed.Ring.Basic
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.RealPart.Eigenvalue
-import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Semisimple
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.Points
 import TauCeti.Algebra.AlgebraicGroup.Hopf.PointConjugation
 import TauCeti.Algebra.AlgebraicGroup.Representation.Tannaka.PointFaithful
@@ -30,8 +29,8 @@ closure of the powers of the point (`IsSemisimplePoint.diagonalizableHom`) using
 character of its eigenvalue group. This
 constructs the positive factor of torus polar decomposition for any semisimple point of an
 affine group over ℂ, and the eigenspace condition characterizes it uniquely. For a
-semisimple `q`-geometric point, the trace of its positive real part in a representation
-is the sum of the powers of `√q` weighted by the weight pattern.
+semisimple `q`-geometric point with `0 < q` and `q ≠ 1`, the trace of its positive real part
+in a representation is the sum of the powers of `√q` weighted by the weight pattern.
 
 ## References
 
@@ -148,25 +147,20 @@ theorem existsUnique_positiveRealPart (hs : IsSemisimplePoint s) :
     fun _ hr ↦ hr.unique hs.isPositiveRealPart_positiveRealPart hs⟩
 
 open DiagonalizableGroup in
-/-- The image of the positive factor of torus polar decomposition satisfies the eigenspace
-condition in the ambient group. This applies to any diagonalizable subgroup. -/
-theorem isPositiveRealPart_mapDomain_realPoint {X : Type*} [CommGroup X]
-    (π : H →ₐc[ℂ] MonoidAlgebra ℂ X) (t : WithConv (MonoidAlgebra ℂ X →ₐ[ℂ] ℂ))
-    {q : ℝ} (hq₀ : 0 < q) (hq₁ : q ≠ 1) :
-    IsPositiveRealPart (BialgHom.mapDomain π t)
-      (BialgHom.mapDomain π (toConv (point (R := ℂ)
-        (realPoint q
-          (realPart (.id ℂ) q (charOfPoint t.ofConv)))))) := by
+/-- If a power of a complex point has real part `ν` after dividing by the exponent, the image
+of `q ^ ν` satisfies the positive real part condition for the original point. -/
+theorem isPositiveRealPart_mapDomain_realPoint_of_hasRealPart {X : Type*} [Group X]
+    {π : H →ₐc[ℂ] MonoidAlgebra ℂ X} {q : ℝ} (hq₀ : 0 < q) (hq₁ : q ≠ 1)
+    {ν : Additive X →+ ℝ} (h : HasRealPart (.id ℂ) q π s ν) :
+    IsPositiveRealPart s (BialgHom.mapDomain π (toConv (point (R := ℂ) (realPoint q ν)))) := by
   intro M _ _ _ _ μ v hv
   by_cases hv₀ : v = 0
   · simp [hv₀]
-  have he : (Comodule.basePointsRepresentation M (BialgHom.mapDomain π t)).HasEigenvector μ v :=
-    ⟨hv, hv₀⟩
+  have he : (Comodule.basePointsRepresentation M s).HasEigenvector μ v := ⟨hv, hv₀⟩
   have hμ₀ := norm_pos_iff.mpr (Comodule.ne_zero_of_hasEigenvalue_basePointsRepresentation
     (End.hasEigenvalue_of_hasEigenvector he))
-  let ν := realPart (.id ℂ) q (charOfPoint t.ofConv)
   let positiveFactor := toConv (point (R := ℂ) (realPoint q ν))
-  have hμ := (hasRealPart_mapDomain (.id ℂ) q π t).eigenspace_le μ hv
+  have hμ := h.eigenspace_le μ hv
   have hval (x : X) (hx : ν (.ofMul x) = Real.logb q ‖μ‖)
       (w : M) (hw : w ∈ weightSpace M π.toCoalgHom x) :
       Comodule.basePointsRepresentation M (BialgHom.mapDomain π positiveFactor) w =
@@ -180,57 +174,104 @@ theorem isPositiveRealPart_mapDomain_realPoint {X : Type*} [CommGroup X]
     (fun x ↦ Submodule.eqOn_iSup_iff.mpr fun hx w hw ↦ hval x ?_ w hw)) hμ
   simpa only [Set.mem_ofPred_eq, RingHom.id_apply] using hx
 
+section Diagonalizable
+
+open DiagonalizableGroup
+
+/-- The positive factor of a diagonalizable point satisfies the eigenspace condition
+after mapping into the ambient group. -/
+theorem isPositiveRealPart_mapDomain_realPoint {X : Type*} [Group X]
+    (π : H →ₐc[ℂ] MonoidAlgebra ℂ X) (t : WithConv (MonoidAlgebra ℂ X →ₐ[ℂ] ℂ))
+    {q : ℝ} (hq₀ : 0 < q) (hq₁ : q ≠ 1) :
+    IsPositiveRealPart (BialgHom.mapDomain π t)
+      (BialgHom.mapDomain π (toConv (point (R := ℂ)
+        (realPoint q (realPart (.id ℂ) q (charOfPoint t.ofConv)))))) :=
+  isPositiveRealPart_mapDomain_realPoint_of_hasRealPart hq₀ hq₁ (hasRealPart_mapDomain _ q π t)
+
+/-- The positive real part of a point on a diagonalizable subgroup is the image of its
+positive factor in polar decomposition. -/
+theorem positiveRealPart_mapDomain_realPoint {X : Type*} [CommGroup X]
+    (π : H →ₐc[ℂ] MonoidAlgebra ℂ X) (t : WithConv (MonoidAlgebra ℂ X →ₐ[ℂ] ℂ))
+    {q : ℝ} (hq₀ : 0 < q) (hq₁ : q ≠ 1) :
+    ((DiagonalizableGroup.isSemisimplePoint t).mapDomain π).positiveRealPart =
+      BialgHom.mapDomain π (toConv (point (R := ℂ)
+        (realPoint q (realPart (.id ℂ) q (charOfPoint t.ofConv))))) :=
+  IsPositiveRealPart.unique (IsSemisimplePoint.isPositiveRealPart_positiveRealPart _)
+    (isPositiveRealPart_mapDomain_realPoint π t hq₀ hq₁)
+    ((DiagonalizableGroup.isSemisimplePoint t).mapDomain π)
+
+/-- A character evaluated at the positive real part of a diagonalizable point is the
+absolute value of its evaluation at the original point. -/
+@[simp]
+theorem positiveRealPart_apply_single {X : Type} [CommGroup X]
+    (t : WithConv (MonoidAlgebra ℂ X →ₐ[ℂ] ℂ)) (x : X) :
+    (DiagonalizableGroup.isSemisimplePoint t).positiveRealPart.ofConv (MonoidAlgebra.single x 1) =
+      (‖t.ofConv (MonoidAlgebra.single x 1)‖ : ℂ) := by
+  have h := positiveRealPart_mapDomain_realPoint (BialgHom.id ℂ (MonoidAlgebra ℂ X)) t
+    (q := 2) zero_lt_two (by norm_num)
+  have he : (DiagonalizableGroup.isSemisimplePoint t).positiveRealPart =
+      toConv (point (R := ℂ) (realPoint 2 (realPart (.id ℂ) 2 (charOfPoint t.ofConv)))) := by
+    simpa [BialgHom.mapDomain_apply] using h
+  rw [← charOfPoint_apply_coe _ x, ← charOfPoint_apply_coe t.ofConv x,
+    he, ofConv_toConv, charOfPoint_point, coe_realPoint_apply zero_lt_two]
+  exact congrArg Complex.ofReal
+    (norm_apply_eq_rpow_realPart (RingHom.id ℂ) zero_lt_two (by norm_num)
+      (charOfPoint t.ofConv) x).symm
+
+/-- On a fixed diagonalizable subgroup, taking the positive real part preserves multiplication
+after mapping into the ambient group. -/
+theorem positiveRealPart_mapDomain_mul {X : Type*} [CommGroup X]
+    (π : H →ₐc[ℂ] MonoidAlgebra ℂ X)
+    (t u : WithConv (MonoidAlgebra ℂ X →ₐ[ℂ] ℂ)) :
+    ((DiagonalizableGroup.isSemisimplePoint (t * u)).mapDomain π).positiveRealPart =
+      ((DiagonalizableGroup.isSemisimplePoint t).mapDomain π).positiveRealPart *
+        ((DiagonalizableGroup.isSemisimplePoint u).mapDomain π).positiveRealPart := by
+  simp only [positiveRealPart_mapDomain_realPoint π _ (q := 2) zero_lt_two (by norm_num),
+    charOfPoint_convMul, realPart_mul, realPoint_add, ← map_mul]
+  apply congrArg (BialgHom.mapDomain π)
+  apply (pointsMulEquiv (R := ℂ) (A := ℂ) (G := X)).injective
+  simp only [map_mul, pointsMulEquiv_apply, charOfPoint_point]
+
+end Diagonalizable
+
+/-- The positive real part of the identity is the identity. -/
+@[simp]
+theorem positiveRealPart_one :
+    (isSemisimplePoint_one (k := ℂ) (H := H) (K := ℂ)).positiveRealPart = 1 := by
+  apply IsPositiveRealPart.unique (IsSemisimplePoint.isPositiveRealPart_positiveRealPart _)
+    _ isSemisimplePoint_one
+  intro M _ _ _ _ μ x hx
+  by_cases hx₀ : x = 0
+  · simp [hx₀]
+  have hμ : μ = 1 := smul_left_injective ℂ hx₀
+    (by simpa using (End.mem_eigenspace_iff.mp hx).symm)
+  simp [hμ]
+
 /-- The eigenvalues of a positive real part are the norms of the original eigenvalues, with
 multiplicities. -/
 theorem IsPositiveRealPart.roots_charpoly_eq_map_norm (hr : IsPositiveRealPart s r)
     (hs : IsSemisimplePoint s) (M : Type) [AddCommGroup M] [Module ℂ M] [Comodule ℂ H M]
     [Module.Finite ℂ M] :
     (Comodule.basePointsRepresentation M r).charpoly.roots =
-      (Comodule.basePointsRepresentation M s).charpoly.roots.map (fun z ↦ (‖z‖ : ℂ)) := by
-  obtain ⟨b, d, hb⟩ := End.exists_basis_apply_eq_smul
+      (Comodule.basePointsRepresentation M s).charpoly.roots.map (fun z ↦ (‖z‖ : ℂ)) :=
+  End.roots_charpoly_eq_map_of_eigenspace_le _
     (hs.isSemisimple_basePointsRepresentation (M := M)).iSup_eigenspace_eq_top
-  have hbr i : Comodule.basePointsRepresentation M r (b i) = (‖d i‖ : ℂ) • b i :=
-    hr M (d i) (b i) (End.mem_eigenspace_iff.mpr (hb i))
-  rw [LinearMap.roots_charpoly_of_apply_eq_smul b hbr,
-    LinearMap.roots_charpoly_of_apply_eq_smul b hb, Multiset.map_map, Function.comp_def]
+    (isPositiveRealPart_iff.mp hr M)
 
-/-- The trace of a positive real part is the sum of the norms of the original eigenvalues,
-counted by the weight pattern of a semisimple `q`-geometric point. -/
+/-- For a semisimple `q`-geometric point with `0 < q` and `q ≠ 1`, the trace of its positive
+real part is the sum of powers of `√q` weighted by the weight pattern. -/
 theorem IsPositiveRealPart.trace_eq_finsum_weightPattern (hr : IsPositiveRealPart s r)
     (hs : IsSemisimplePoint s) {q : ℝ} (hq₀ : 0 < q) (hq₁ : q ≠ 1)
     (hg : IsGeometricPoint q s) (M : Type) [AddCommGroup M] [Module ℂ M] [Comodule ℂ H M]
     [Module.Finite ℂ M] :
     LinearMap.trace ℂ M (Comodule.basePointsRepresentation M r) =
       ∑ᶠ i : ℤ, ((Comodule.basePointsRepresentation M s).weightPattern q i : ℂ) *
-        (√q ^ i : ℝ) := by
-  classical
-  let A := Comodule.basePointsRepresentation M s
-  let B := Comodule.basePointsRepresentation M r
-  let N : ℤ → Submodule ℂ M := fun i ↦ A.normEigenspace (√q ^ i)
-  have htop : ⨆ i, N i = ⊤ := End.iSup_normEigenspace_zpow_eq_top_iff.mpr
-    ⟨(hs.isSemisimple_basePointsRepresentation (M := M)).iSup_eigenspace_eq_top,
-      (isGeometricPoint_iff_basePointsRepresentation.mp hg) M⟩
-  have hd := End.isInternal_normEigenspace_zpow hq₀ hq₁ htop
-  have hfin : {i | N i ≠ ⊥}.Finite :=
-    WellFoundedGT.finite_ne_bot_of_iSupIndep hd.submodule_iSupIndep
-  have hle (i : ℤ) : N i ≤ B.eigenspace (↑(√q ^ i : ℝ) : ℂ) :=
-    hr.normEigenspace_le_eigenspace M _
-  have hstable (i : ℤ) : Set.MapsTo B (N i) (N i) :=
-    fun _ hx ↦ (End.mem_eigenspace_iff.mp (hle i hx)) ▸ (N i).smul_mem _ hx
-  have hscalar (i : ℤ) : B.restrict (hstable i) =
-      (↑(√q ^ i : ℝ) : ℂ) • LinearMap.id := by
-    ext x
-    exact End.mem_eigenspace_iff.mp (hle i x.property)
-  have hdim (i : ℤ) : (Comodule.basePointsRepresentation M s).weightPattern q i =
-      finrank ℂ (N i) := A.weightPattern_def q i
-  rw [LinearMap.trace_eq_sum_trace_restrict' hd hfin hstable,
-    finsum_eq_sum_of_support_subset _ (s := hfin.toFinset)]
-  · refine Finset.sum_congr rfl fun i _ ↦ ?_
-    simp only [hscalar, map_smul, LinearMap.trace_id, smul_eq_mul, hdim, mul_comm, N]
-  · intro i hi
-    refine Finset.mem_coe.mpr (hfin.mem_toFinset.mpr ?_)
-    intro hbot
-    have hz : finrank ℂ (N i) = 0 := Submodule.finrank_eq_zero.mpr hbot
-    exact hi (by simp only [hdim, hz, Nat.cast_zero, zero_mul])
+        (√q ^ i : ℝ) :=
+  End.trace_eq_finsum_weightPattern_of_le_eigenspace hq₀ hq₁
+    (fun i ↦ ((√q ^ i : ℝ) : ℂ))
+    (End.iSup_normEigenspace_zpow_eq_top_iff.mpr
+      ⟨(hs.isSemisimple_basePointsRepresentation (M := M)).iSup_eigenspace_eq_top,
+        (isGeometricPoint_iff_basePointsRepresentation.mp hg) M⟩)
+    (fun _ ↦ hr.normEigenspace_le_eigenspace M _)
 
 end TauCeti.HopfAlgebra
