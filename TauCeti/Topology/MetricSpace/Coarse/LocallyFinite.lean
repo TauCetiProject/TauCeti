@@ -11,14 +11,15 @@ public import Mathlib.Topology.MetricSpace.IsometricSMul
 public import Mathlib.Topology.MetricSpace.Pseudo.Pi
 import Mathlib.Analysis.Normed.Group.Uniform
 import Mathlib.Order.Interval.Set.Infinite
+import TauCeti.Data.Set.Card
 
 /-!
 # Uniform local finiteness
 
 A pseudometric space is uniformly locally finite if the cardinalities of its closed balls
 of each fixed radius have a common finite bound. We use extended cardinalities, so infinite
-balls cannot satisfy the bound. This property descends along injective maps with uniform
-control of ball images, including injective Lipschitz maps.
+balls cannot satisfy the bound. This property descends along maps with uniformly bounded
+fiber cardinalities and uniform control of ball images, including injective Lipschitz maps.
 Finite products preserve uniform local finiteness for the supremum metric.
 For groups with a left-invariant distance it suffices to check finiteness of the balls at the
 identity. In particular the integers are uniformly locally finite, whereas the reals are not.
@@ -60,24 +61,33 @@ theorem IsUniformlyLocallyFinite.finite_of_isBounded (h : IsUniformlyLocallyFini
   obtain ⟨r, hr⟩ := hs.subset_closedBall x
   exact (h.finite_closedBall x r).subset hr
 
-/-- An injective map with uniform control of ball images transfers uniform local finiteness
-from its target to its source. -/
-theorem IsUniformlyLocallyFinite.of_injective_mapsTo_closedBall (h : IsUniformlyLocallyFinite Y)
-    {f : X → Y} (hinj : Function.Injective f)
+/-- Uniform control of ball images and fiber sizes transfers uniform local finiteness.
+A source ball is covered by the fibers above the corresponding target ball. -/
+theorem IsUniformlyLocallyFinite.of_mapsTo_closedBall (h : IsUniformlyLocallyFinite Y)
+    {f : X → Y} {m : ℕ} (hm : ∀ y, (f ⁻¹' {y}).encard ≤ m)
     (hf : ∀ r : ℝ, ∃ s : ℝ, ∀ x, MapsTo f (closedBall x r) (closedBall (f x) s)) :
     IsUniformlyLocallyFinite X := by
-  rw [isUniformlyLocallyFinite_iff]
-  intro r
+  refine isUniformlyLocallyFinite_iff.mpr fun r => ?_
   obtain ⟨s, hs⟩ := hf r
   obtain ⟨n, hn⟩ := isUniformlyLocallyFinite_iff.mp h s
-  exact ⟨n, fun x => (encard_le_encard_of_injOn (hs x) hinj.injOn).trans (hn (f x))⟩
+  refine ⟨n * m, fun x => ?_⟩
+  have ht := h.finite_closedBall (f x) s
+  have hsub : closedBall x r ⊆ ⋃ y ∈ ht.toFinset, f ⁻¹' {y} := by
+    rw [Finset.set_biUnion_preimage_singleton, ht.coe_toFinset]
+    exact hs x
+  have hcard : ht.toFinset.card ≤ n := by
+    simpa only [ht.encard_eq_coe_toFinset_card, ENat.natCast_le_natCast] using hn (f x)
+  exact (encard_le_encard hsub).trans (Finset.set_encard_biUnion_le_mul hcard (fun y _ => hm y))
 
 /-- An injective Lipschitz map into a uniformly locally finite space transfers uniform
 local finiteness to its source. -/
 theorem IsUniformlyLocallyFinite.of_injective_lipschitzWith (h : IsUniformlyLocallyFinite Y)
     {f : X → Y} {K : NNReal} (hinj : Function.Injective f) (hf : LipschitzWith K f) :
     IsUniformlyLocallyFinite X :=
-  h.of_injective_mapsTo_closedBall hinj fun r => ⟨K * r, fun x => hf.mapsTo_closedBall x r⟩
+  h.of_mapsTo_closedBall (m := 1) (fun y => by
+    rw [Nat.cast_one, encard_le_one_iff_subsingleton]
+    exact (Set.subsingleton_singleton.preimage hinj))
+    fun r => ⟨K * r, fun x => hf.mapsTo_closedBall x r⟩
 
 /-- A finite product of uniformly locally finite spaces is uniformly locally finite
 for the supremum metric. -/
