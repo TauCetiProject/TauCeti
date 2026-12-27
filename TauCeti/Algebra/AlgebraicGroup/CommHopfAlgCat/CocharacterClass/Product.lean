@@ -209,13 +209,24 @@ theorem fieldOfDefinition_eq_iSup_map_includeFactor
   fieldOfDefinition_eq_iSup_map_includeFactor_of_isOpen H fun _ ↦ isOpen_stabilizer _
 
 /-- For prescribed factor classes the product has exactly their compositum as reflex field. -/
-@[simp↓]
+@[simp]
 theorem fieldOfDefinition_baseChangeIteratedTensorProductEquiv_symm
     (X : ∀ i, CocharacterClass (baseChange (K := K) (H i))) :
     ((baseChangeIteratedTensorProductEquiv H).symm X).fieldOfDefinition =
       ⨆ i, (X i).fieldOfDefinition :=
   fieldOfDefinition_baseChangeIteratedTensorProductEquiv_symm_of_isOpen H
     fun i ↦ isOpen_stabilizer (X i)
+
+/-- The reflex field of a product of explicit cocharacters is the compositum of the
+reflex fields of their classes. -/
+@[simp]
+theorem fieldOfDefinition_ofHom_baseChangeIteratedTensorProductIso_hom_comp
+    (μ : ∀ i, baseChange (K := K) (H i) ⟶ CommHopfAlgCat.of K (LaurentPolynomial K)) :
+    (ofHom ((baseChangeIteratedTensorProductIso K H).hom ≫
+      iteratedTensorProductDesc K _ μ)).fieldOfDefinition =
+      ⨆ i, (ofHom (μ i)).fieldOfDefinition := by
+  rw [← baseChangeIteratedTensorProductEquiv_symm_ofHom,
+    fieldOfDefinition_baseChangeIteratedTensorProductEquiv_symm]
 
 end Field
 
