@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicTopology.Cohomology.BaseChange
 public import TauCeti.AlgebraicTopology.Cohomology.InjectiveMap
 public import TauCeti.AlgebraicTopology.Cohomology.IntegralCup.ULift
 public import TauCeti.AlgebraicTopology.Cohomology.LerayHirsch.ComplexProjective
@@ -12,6 +13,7 @@ public import TauCeti.Topology.VectorBundle.Orientation.Complex.FirstChernClass
 public import TauCeti.Topology.VectorBundle.Projectivization.DirectSum
 public import TauCeti.Topology.VectorBundle.Projectivization.ModelChange
 import TauCeti.AlgebraicTopology.Cellular.ComplexProjective.Cohomology.HopfLine
+import TauCeti.AlgebraicTopology.Cohomology.BaseChange.Bockstein
 import TauCeti.AlgebraicTopology.Cohomology.Point
 import TauCeti.Topology.ComplexProjectiveSpace.Hopf.Principal
 import TauCeti.Topology.ComplexProjectiveSpace.Hopf.Tautological
@@ -58,6 +60,9 @@ change of the model space `V`. The real analogue, with coefficients in `𝔽₂`
   class restricts to a generator on every fibre.
 * `TauCeti.ProjectiveBundle.lerayHirsch_singularCohomologyPow_complexLineClass_bijective`: the
   Leray–Hirsch theorem for the powers of the line class.
+* `TauCeti.ProjectiveBundle.singularCohomologyRingCoefficientMap_complexLineClass_ne_zero`: the
+  reduction mod `2` of the line class is not zero in rank at least two, over a nonempty compact
+  base.
 * `TauCeti.ProjectiveBundle.singularCohomologyInjective_projHom_complex`: over a compact base, the
   projection `P(E) → B` is injective on integral cohomology in positive rank.
 * `TauCeti.ProjectiveBundle.complexLineClass_eq_singularCohomologyMap_projHom`: for a line bundle
@@ -270,6 +275,39 @@ theorem lerayHirsch_singularCohomologyPow_complexLineClass_bijective [CompactSpa
           ((mul_comm _ _).trans i.property.2)) :=
   lerayHirsch_singularCohomologyPow_bijective_complex hN (complexLineClass F E V)
     span_singularCohomologyMap_fiberι_complexLineClass_eq_top n
+
+/-- The reduction mod `2` of the line class of a complex projective bundle is not zero, for a bundle
+of rank at least two over a nonempty compact base. -/
+theorem singularCohomologyRingCoefficientMap_complexLineClass_ne_zero [CompactSpace B]
+    [Nonempty B] (h : 1 < finrank ℂ F) :
+    (TopCat.of _).singularCohomologyRingCoefficientMap (Int.castRingHom (ZMod 2)) 2
+      (complexLineClass F E V) ≠ 0 := by
+  intro h0
+  obtain ⟨b, hb⟩ := ((TopCat.of _).singularCohomologyRingCoefficientMap_eq_zero_iff
+    (Int.castRingHom (ZMod 2)) (ZMod.ringHom_surjective _) (r := 2)
+    (mem_nonZeroDivisors_of_ne_zero two_ne_zero) (ZMod.ker_intCastRingHom 2)).1 h0
+  obtain ⟨N, hN⟩ := Nat.exists_eq_add_one_of_ne_zero (by omega : finrank ℂ F ≠ 0)
+  have hLH := lerayHirsch_singularCohomologyPow_complexLineClass_bijective (E := E) (V := V) hN 2
+  obtain ⟨ξ, hξ⟩ := hLH.2 b
+  let j : Σ pq : {pq : ℕ × ℕ // pq.1 + pq.2 = 2}, {i : ℕ // i ≤ N ∧ 2 * i = pq.val.1} :=
+    ⟨⟨(2, 0), rfl⟩, ⟨1, by omega, rfl⟩⟩
+  have hj := TopCat.lerayHirsch_lof (projHom ℂ F E V) 2
+    (fun d (i : {i : ℕ // i ≤ N ∧ 2 * i = d}) ↦
+        TopCat.singularCohomologyPow (complexLineClass F E V) i.val
+          ((mul_comm _ _).trans i.property.2)) 2 0 rfl ⟨1, by omega, rfl⟩
+    (TopCat.of B).singularCohomologyZeroOne
+  rw [singularCohomologyMap_singularCohomologyZeroOne,
+    TopCat.singularCup_singularCohomologyZeroOne_left, TopCat.singularCohomologyPow_one] at hj
+  -- `a = b + b`, so the coordinate `1` of `a` at `a¹` is twice the coordinate of `b`.
+  have hj' := congrArg (fun x ↦ x j) (hLH.1 (hj.trans ((hb.trans (two_smul ℤ b)).trans
+    ((congrArg₂ (· + ·) hξ hξ).symm.trans (map_add _ ξ ξ).symm))))
+  simp only [DirectSum.lof_eq_of] at hj'
+  obtain ⟨m, hm⟩ : ∃ m : ℤ, singularCohomologyZeroEval (Classical.arbitrary B) (ξ j) = m :=
+    ⟨_, rfl⟩
+  have h1 := congrArg (singularCohomologyZeroEval (Classical.arbitrary B))
+    ((DirectSum.of_eq_same j _).symm.trans (hj'.trans (DirectSum.add_apply ξ ξ j)))
+  rw [singularCohomologyZeroEval_singularCohomologyZeroOne, map_add, hm] at h1
+  omega
 
 /-- **The projection of a complex projectivization is injective on integral cohomology.** For a
 complex vector bundle `E` of positive rank over a compact base `B`, the projection `P(E) → B`
