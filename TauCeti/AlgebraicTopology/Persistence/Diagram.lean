@@ -62,6 +62,9 @@ their barcodes.
   across a positive gap.
 * `TauCeti.rectMeasure_eq_zero_of_eq_bot_or_eq_top`: a rectangle whose second coordinate is `⊥`
   or whose third coordinate is `⊤` has measure `0`.
+* `TauCeti.IntervalDecomposition.rectMeasure_eq_encard`: for a `q`-tame module with an interval
+  decomposition, the measure of `[a, b] × [c, d]` counts the intervals containing `b` and `c` but
+  neither `a` nor `d`.
 * `TauCeti.IntervalDecomposition.rectMeasure_le_rectMeasure`: for a `q`-tame module with an
   interval decomposition, rectangle measures shrink with the rectangle.
 * `TauCeti.rankDiagram_eq_encard_of_decomposition`: **the diagram of a decomposition**: for a
@@ -505,19 +508,31 @@ private theorem rankE_eq_encard (D : IntervalDecomposition R V) {s t : EReal} (h
       rw [rankE_coe_coe, rankInv_eq_encard_of_decomposition D (EReal.coe_le_coe_iff.1 hst)]
       simp
 
-/-- For a `q`-tame module with an interval decomposition, the rectangle measure of
-`[a, b] × [c, d]` counts the intervals containing `b` and `c` but neither `a` nor `d`. -/
-private theorem rectMeasure_eq_encard (hV : IsQTame V) (D : IntervalDecomposition R V)
-    (hJ : ∀ j, (Real.toEReal '' D.I j).OrdConnected) {a b c d : EReal} (hab : a ≤ b) (hbc : b < c)
-    (hcd : c ≤ d) :
+/-- For a `q`-tame module with an interval decomposition and `a ≤ b ≤ c ≤ d`, the rectangle
+measure of `[a, b] × [c, d]` counts the intervals containing `b` and `c` but neither `a` nor `d`. -/
+theorem IntervalDecomposition.rectMeasure_eq_encard (D : IntervalDecomposition R V)
+    (hV : IsQTame V) {a b c d : EReal} (hab : a ≤ b) (hbc : b ≤ c) (hcd : c ≤ d) :
     rectMeasure V a b c d =
       {j | b ∈ Real.toEReal '' D.I j ∧ c ∈ Real.toEReal '' D.I j ∧
         a ∉ Real.toEReal '' D.I j ∧ d ∉ Real.toEReal '' D.I j}.encard := by
-  have h := Set.encard_mem_mem_notMem_notMem_add hJ hab hbc.le hcd
-  rw [← rankE_eq_encard D hbc.le, ← rankE_eq_encard D (hab.trans (hbc.le.trans hcd)),
-    ← rankE_eq_encard D (hab.trans hbc.le), ← rankE_eq_encard D (hbc.le.trans hcd)] at h
-  have hfin : rankE V a c + rankE V b d ≠ ⊤ := (ENat.add_lt_top.2
-    ⟨hV.rankE_lt_top (hab.trans_lt hbc), hV.rankE_lt_top (hbc.trans_le hcd)⟩).ne
+  -- if `a = c` or `b = d`, the rectangle is degenerate and both sides vanish
+  rcases (hab.trans hbc).lt_or_eq with hac | rfl
+  swap
+  · obtain rfl := le_antisymm hab hbc
+    rw [rectMeasure_def, tsub_self, eq_comm, Set.encard_eq_zero, Set.eq_empty_iff_forall_notMem]
+    exact fun j h ↦ h.2.2.1 h.1
+  rcases (hbc.trans hcd).lt_or_eq with hbd | rfl
+  swap
+  · obtain rfl := le_antisymm hbc hcd
+    rw [rectMeasure_def, add_comm (rankE V a _), tsub_self, eq_comm, Set.encard_eq_zero,
+      Set.eq_empty_iff_forall_notMem]
+    exact fun j h ↦ h.2.2.2 h.1
+  have h := Set.encard_mem_mem_notMem_notMem_add (fun j ↦ (D.ordConnected j).image_real_toEReal)
+    hab hbc hcd
+  rw [← rankE_eq_encard D hbc, ← rankE_eq_encard D (hab.trans (hbc.trans hcd)),
+    ← rankE_eq_encard D (hab.trans hbc), ← rankE_eq_encard D (hbc.trans hcd)] at h
+  have hfin : rankE V a c + rankE V b d ≠ ⊤ :=
+    (ENat.add_lt_top.2 ⟨hV.rankE_lt_top hac, hV.rankE_lt_top hbd⟩).ne
   rw [rectMeasure_def, ← h, (ENat.addLECancellable_iff_ne_top.2 hfin).add_tsub_cancel_right]
 
 /-- **Rectangle measures shrink with the rectangle.** For a `q`-tame module with an interval
@@ -529,8 +544,8 @@ theorem IntervalDecomposition.rectMeasure_le_rectMeasure (D : IntervalDecomposit
     (hbc : b < c) (hc : c ≤ c') (hcd : c' ≤ d') (hd : d' ≤ d) :
     rectMeasure V a' b' c' d' ≤ rectMeasure V a b c d := by
   have hJ (j : D.ι) := (D.ordConnected j).image_real_toEReal
-  rw [rectMeasure_eq_encard hV D hJ hab (hb.trans_lt (hbc.trans_le hc)) hcd,
-    rectMeasure_eq_encard hV D hJ (ha.trans (hab.trans hb)) hbc (hc.trans (hcd.trans hd))]
+  rw [D.rectMeasure_eq_encard hV hab (hb.trans (hbc.le.trans hc)) hcd,
+    D.rectMeasure_eq_encard hV (ha.trans (hab.trans hb)) hbc.le (hc.trans (hcd.trans hd))]
   refine Set.encard_le_encard fun j ⟨hb', hc', ha', hd'⟩ ↦ ⟨?_, ?_, fun haJ ↦ ?_, fun hdJ ↦ ?_⟩
   · exact (hJ j).out hb' hc' ⟨hb, (hbc.trans_le hc).le⟩
   · exact (hJ j).out hb' hc' ⟨hb.trans (hbc.le), hc⟩
@@ -550,7 +565,7 @@ theorem rankDiagram_eq_encard_of_decomposition (hV : IsQTame V) (D : IntervalDec
   set J : D.ι → Set EReal := fun j ↦ Real.toEReal '' D.I j
   -- the measure of each rectangle counts the intervals lying across it
   have hmeas (r : Rect p q) : rectMeasure V r.a r.b r.c r.d = {j | Rect.Across (J j) r}.encard :=
-    rectMeasure_eq_encard hV D hJ r.a_le_b r.hbc r.c_le_d
+    D.rectMeasure_eq_encard hV r.a_le_b r.hbc.le r.c_le_d
   -- the intervals lying across every rectangle are those with endpoints `p` and `q`
   have hinter : ⋂ r : Rect p q, {j | Rect.Across (J j) r} =
       {j | lowerEnd (D.I j) = p ∧ upperEnd (D.I j) = q} := by
