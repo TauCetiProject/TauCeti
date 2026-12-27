@@ -7,7 +7,7 @@ module
 
 public import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
 public import TauCeti.Algebra.Algebra.Dihedral
-public import TauCeti.FieldTheory.FunctionField.Hyperelliptic.Genus.Basic
+public import TauCeti.FieldTheory.FunctionField.Hyperelliptic.Genus.XPowSubOne
 import TauCeti.FieldTheory.Kummer.Dihedral
 import TauCeti.FieldTheory.RatFunc.Mobius
 import TauCeti.RingTheory.RootsOfUnity.FourthAndSixth
@@ -38,7 +38,8 @@ on `x` by `x ↦ ζ x` sends `y` to `ε y` with `ε² = 1`, one acting by `x ↦
 `F`), and the solutions of `ε² = ± 1` are the fourth roots of unity. Over a field containing a
 primitive `2n`-th root of unity and a square root of `-1` this is a group of order `8n`.
 
-For `n = 3` the field `y² = x⁶ - 1` has genus `2`. Over a field containing a primitive sixth root
+For `n = 3` the field `y² = x⁶ - 1` has genus `2`
+(`TauCeti.genus_eq_of_sq_eq_X_pow_sub_one`). Over a field containing a primitive sixth root
 of unity and a square root `i` of `-1`, such as `ℚ(ζ₁₂)` or `ℂ`, its automorphisms `x ↦ ζ x`,
 `y ↦ ± y` and `x ↦ ζ / x`, `y ↦ ± i y / x³` (among them `x ↦ 1 / x`, `y ↦ i y / x³`) form a group
 of order `24`
@@ -61,7 +62,6 @@ below the Hurwitz bound `84 (g - 1) = 84`.
   `|μ₂ₙ(k)| · |μ₄(k)|` elements.
 * `IsPrimitiveRoot.natCard_algEquivSubgroupDihedralOn_of_sq_eq_X_pow_sub_one`: with a primitive
   `2n`-th and a primitive fourth root of unity in `k`, it has `8n` elements.
-* `TauCeti.genus_eq_of_sq_eq_X_pow_sub_one`: `y² = x²ⁿ - 1` has genus `n - 1`.
 * `IsPrimitiveRoot.natCard_algEquivSubgroupDihedralOn_eq_twenty_four_of_sq_eq_X_pow_six_sub_one`:
   the genus-two field `y² = x⁶ - 1` has a group of `24` automorphisms.
 
@@ -119,11 +119,10 @@ private theorem sq_eq_X_pow_sub_one :
 omit [Algebra k F] [IsScalarTower k (RatFunc k) F] in
 include hn hy in
 private theorem gen_ne_zero : y ≠ 0 := by
-  rintro rfl
-  have h := hy
-  rw [zero_pow two_ne_zero, eq_comm, map_eq_zero_iff _ (algebraMap (RatFunc k) F).injective,
-    map_eq_zero_iff _ (IsFractionRing.injective k[X] (RatFunc k))] at h
-  exact (squarefree_X_pow_sub_one hn).ne_zero h
+  apply ne_zero_pow two_ne_zero
+  rw [hy]
+  exact (_root_.map_ne_zero _).mpr
+    (RatFunc.algebraMap_ne_zero (squarefree_X_pow_sub_one hn).ne_zero)
 
 omit [Algebra k F] [IsScalarTower k (RatFunc k) F] in
 private theorem X_ne_zero : algebraMap (RatFunc k) F RatFunc.X ≠ 0 :=
@@ -405,14 +404,6 @@ theorem natCard_algEquivSubgroupDihedralOn_of_sq_eq_X_pow_sub_one :
     exact ⟨p, Subtype.ext hp⟩
 
 end Model
-
-/-- **The genus of `y² = x²ⁿ - 1`** is `n - 1` when `2n ≠ 0` in `k`. -/
-theorem genus_eq_of_sq_eq_X_pow_sub_one (hn : (2 * n : k) ≠ 0) (hgen : (RatFunc k)⟮y⟯ = ⊤)
-    (hy : y ^ 2 = algebraMap (RatFunc k) F (algebraMap k[X] (RatFunc k) (X ^ (2 * n) - 1))) :
-    genus k F = n - 1 := by
-  rw [genus_eq_of_sq_eq (left_ne_zero_of_mul hn) (squarefree_X_pow_sub_one hn)
-    (natDegree_X_pow_sub_one_pos hn) hgen hy, natDegree_X_pow_sub_one]
-  omega
 
 end TauCeti
 

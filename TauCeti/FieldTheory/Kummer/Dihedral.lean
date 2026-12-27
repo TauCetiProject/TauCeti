@@ -212,17 +212,15 @@ include hy hgen hm hw in
 `K`: applying `σ` to the coefficients of the irreducible polynomial `X ^ m - a` gives the
 irreducible `X ^ m - σ(a)`, so `w` has degree `m`. -/
 theorem adjoin_simple_eq_top_of_pow_eq_map : K⟮w⟯ = ⊤ := by
+  have : FiniteDimensional K L := Module.finite_of_finrank_pos (hm ▸ NeZero.pos m)
   have hirr : Irreducible (X ^ m - C a) :=
-    minpoly_eq_X_pow_sub_C_of_finrank_eq hy hgen hm ▸
-      minpoly.irreducible (isIntegral_of_pow_eq hy)
+    hm ▸ irreducible_X_pow_sub_C_of_root_adjoin_eq_top (hm ▸ hy) hgen
   have hirr' : Irreducible (X ^ m - C (σ a)) := by
     simpa using hirr.map (mapEquiv σ)
   have hmin : minpoly K w = X ^ m - C (σ a) :=
     (minpoly.eq_of_irreducible_of_monic hirr' (by simp [hw])
       (monic_X_pow_sub_C _ (NeZero.ne m))).symm
-  have : FiniteDimensional K L := Module.finite_of_finrank_pos (hm ▸ NeZero.pos m)
-  refine IntermediateField.eq_of_le_of_finrank_eq le_top ?_
-  rw [adjoin.finrank (isIntegral_of_pow_eq hw), hmin, natDegree_X_pow_sub_C, finrank_top', hm]
+  rw [Field.primitive_element_iff_minpoly_natDegree_eq, hmin, natDegree_X_pow_sub_C, hm]
 
 end
 

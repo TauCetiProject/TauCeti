@@ -6,8 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.RootsOfUnity.Basic
-import Mathlib.Tactic.Ring
-import Mathlib.Tactic.TermCongr
 
 /-!
 # Algebra automorphisms acting on an element by `x ↦ ζ x^{± 1}`
