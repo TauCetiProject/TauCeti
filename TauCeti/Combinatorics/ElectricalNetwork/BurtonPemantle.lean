@@ -35,9 +35,15 @@ it contains `S₂`.
 * `TauCeti.ElectricalNetwork.integral_ust_prod_add_eq_det`: the transfer-current theorem in
   generating form.
 * `TauCeti.ElectricalNetwork.ust_real_forall_mem_eq_det`: the transfer-current theorem.
+* `TauCeti.ElectricalNetwork.ust_real_forall_mem_iff_eq_det`: the probability that exactly the
+  prescribed ones among given distinct edges lie in the tree, as a determinant.
+* `TauCeti.ElectricalNetwork.ust_real_forall_notMem_eq_det`: the probability that the tree avoids
+  distinct edges `e₁, …, e_k` is `det (1 - Y(e_i, e_j))`.
 * `TauCeti.ElectricalNetwork.ust_real_mem`: the edge probabilities `P(e ∈ T) = Y(e, e)`.
 * `TauCeti.ElectricalNetwork.ust_real_mem_and_mem`: the case of two edges,
   `P(e, f ∈ T) = P(e ∈ T) P(f ∈ T) - Y(e, f) Y(f, e)`.
+* `TauCeti.ElectricalNetwork.ust_real_mem_and_mem_and_mem`: the case of three edges, as a `3 × 3`
+  determinant.
 * `TauCeti.ElectricalNetwork.ust_real_union_subset_le`: disjoint edge sets are negatively
   correlated, on every network.
 
@@ -221,6 +227,53 @@ theorem ust_real_forall_mem_eq_det (hN : N.graph.Connected) {e : ι → V × V}
   refine integral_congr_ae (.of_forall fun T => ?_)
   simp [Set.indicator_apply, prod_boole]
 
+/-- **Mixed events of the weighted uniform spanning tree.** On a connected network, for ordered
+pairs `e i` with distinct underlying unordered pairs, the probability that the weighted uniform
+spanning tree contains `e i` exactly for the indices `i` with `p i` is the determinant of the matrix
+whose row `i` is the row of the transfer-current matrix `Y = (Y(e i, e j))` if `p i`, and the row of
+`1 - Y` otherwise. Orientations are arbitrary, and loops and pairs of conductance `0` are
+allowed. -/
+theorem ust_real_forall_mem_iff_eq_det (hN : N.graph.Connected) {e : ι → V × V}
+    (he : Function.Injective fun i => s((e i).1, (e i).2)) (p : ι → Prop) [DecidablePred p] :
+    N.ust.real {T | ∀ i, s((e i).1, (e i).2) ∈ T ↔ p i} =
+      (Matrix.of fun i j => if p i then N.transferCurrent (e i) (e j)
+        else (1 : Matrix ι ι ℝ) i j - N.transferCurrent (e i) (e j)).det := by
+  classical
+  -- Take `t i = 0` if `p i` and `t i = -1` otherwise, and change the sign of the latter factors.
+  let ε (i : ι) : ℝ := if p i then 1 else -1
+  let t (i : ι) : ℝ := if p i then 0 else -1
+  have hmat : (Matrix.of fun i j => if p i then N.transferCurrent (e i) (e j)
+      else (1 : Matrix ι ι ℝ) i j - N.transferCurrent (e i) (e j)) =
+      Matrix.of fun i j => ε i *
+        (Matrix.of (fun i j => N.transferCurrent (e i) (e j)) + diagonal t) i j := by
+    ext i j
+    by_cases hi : p i <;> rcases eq_or_ne i j with rfl | hij <;>
+      simp [ε, t, *]
+    ring
+  rw [hmat, det_mul_column, ← N.integral_ust_prod_add_eq_det hN he, ← integral_const_mul,
+    ← integral_indicator_one (Set.toFinite _).measurableSet]
+  refine integral_congr_ae (.of_forall fun T => ?_)
+  dsimp only
+  rw [← prod_mul_distrib, Set.indicator_apply]
+  have hfactor (i : ι) : ε i * ((if s((e i).1, (e i).2) ∈ T then 1 else 0) + t i) =
+      if s((e i).1, (e i).2) ∈ T ↔ p i then 1 else 0 := by
+    by_cases hi : p i <;> by_cases hT : s((e i).1, (e i).2) ∈ T <;> simp [ε, t, hi, hT]
+  simp [hfactor, prod_boole]
+
+/-- **Avoiding edges.** On a connected network, for ordered pairs `e i` with distinct underlying
+unordered pairs, the probability that the weighted uniform spanning tree contains none of them is
+`det (1 - (Y(e i, e j)))`. Orientations are arbitrary, and loops and pairs of conductance `0` are
+allowed. -/
+theorem ust_real_forall_notMem_eq_det (hN : N.graph.Connected) {e : ι → V × V}
+    (he : Function.Injective fun i => s((e i).1, (e i).2)) :
+    N.ust.real {T | ∀ i, s((e i).1, (e i).2) ∉ T} =
+      (1 - Matrix.of fun i j => N.transferCurrent (e i) (e j)).det := by
+  have h := N.ust_real_forall_mem_iff_eq_det hN he fun _ => False
+  simp only [iff_false, ite_false] at h
+  refine h.trans (congrArg det ?_)
+  ext i j
+  rw [of_apply, Matrix.sub_apply, of_apply]
+
 /-- **Edge probabilities of the weighted uniform spanning tree.** For every ordered pair `e`,
 `P(e ∈ T) = Y(e, e)`, which is `c(e) R(e.1 ↔ e.2)`
 (`TauCeti.ElectricalNetwork.transferCurrent_self`). No connectivity is needed: on a disconnected
@@ -230,6 +283,13 @@ theorem ust_real_mem (e : V × V) :
   classical
   simp only [ust_real_apply, Set.mem_ofPred_eq, transferCurrent_self,
     ← sum_prod_edgeCond_mem_div]
+
+/-- On a connected network, the weighted uniform spanning tree avoids an ordered pair `e` with
+probability `1 - Y(e, e)`. -/
+theorem ust_real_notMem (hN : N.graph.Connected) (e : V × V) :
+    N.ust.real {T | s(e.1, e.2) ∉ T} = 1 - N.transferCurrent e e := by
+  have := N.isProbabilityMeasure_ust hN
+  rw [← ust_real_mem, ← probReal_compl_eq_one_sub (Set.toFinite _).measurableSet, Set.compl_ofPred]
 
 /-- **Two edges of the weighted uniform spanning tree.** For ordered pairs `e` and `f` with
 distinct underlying unordered pairs, `P(e, f ∈ T) = P(e ∈ T) P(f ∈ T) - Y(e, f) Y(f, e)`. No
@@ -243,6 +303,21 @@ theorem ust_real_mem_and_mem {e f : V × V} (hef : s(e.1, e.2) ≠ s(f.1, f.2)) 
       fin_cases i <;> fin_cases j <;> simp_all [eq_comm]
     simpa [Fin.forall_fin_two, det_fin_two, ust_real_mem] using h
   · simp [N.ust_eq_zero_of_not_connected hN, N.transferCurrent_eq_zero_of_not_connected hN]
+
+/-- **Three edges of the weighted uniform spanning tree.** For ordered pairs `e`, `f` and `g` with
+distinct underlying unordered pairs, the probability that the tree contains all three is the
+determinant of their transfer-current matrix. No connectivity is needed: on a disconnected network
+both sides are `0`. -/
+theorem ust_real_mem_and_mem_and_mem {e f g : V × V} (hef : s(e.1, e.2) ≠ s(f.1, f.2))
+    (heg : s(e.1, e.2) ≠ s(g.1, g.2)) (hfg : s(f.1, f.2) ≠ s(g.1, g.2)) :
+    N.ust.real {T | s(e.1, e.2) ∈ T ∧ s(f.1, f.2) ∈ T ∧ s(g.1, g.2) ∈ T} =
+      (Matrix.of fun i j => N.transferCurrent (![e, f, g] i) (![e, f, g] j)).det := by
+  by_cases hN : N.graph.Connected
+  · have h := N.ust_real_forall_mem_eq_det hN (e := ![e, f, g]) fun i j h => by
+      fin_cases i <;> fin_cases j <;> simp_all [eq_comm]
+    simpa [Fin.forall_fin_succ] using h
+  · simp [N.ust_eq_zero_of_not_connected hN, N.transferCurrent_eq_zero_of_not_connected hN,
+      det_fin_three]
 
 /-- **Negative correlation of disjoint edge sets.** On every network, for disjoint finite sets `S₁`
 and `S₂` of unordered pairs, the probability that the weighted uniform spanning tree contains
