@@ -10,7 +10,7 @@ public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.QuadraticTwoForm
 public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.Spinor.Dirac.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.Laplacian
 public import TauCeti.Geometry.Manifold.Riemannian.OneForm.Basic
-import TauCeti.Analysis.PDE.SeibergWitten.Bundle.SmoothHalfSpinor
+import TauCeti.Analysis.PDE.SeibergWitten.Bundle.SmoothHalfSpinor.Basic
 import TauCeti.Geometry.Manifold.Riemannian.Codifferential.LeviCivita
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Dirac.VectorField
 import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic

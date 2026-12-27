@@ -12,7 +12,7 @@ public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.Spinor.Dirac.OneForm
 public import TauCeti.Analysis.PDE.SeibergWitten.GaugeLaplacian
 import TauCeti.Analysis.PDE.SeibergWitten.Bundle.DifferentialForm.SelfDual
 import TauCeti.Analysis.PDE.SeibergWitten.Bundle.SelfDualQuadraticTwoForm
-import TauCeti.Analysis.PDE.SeibergWitten.Bundle.SmoothHalfSpinor
+import TauCeti.Analysis.PDE.SeibergWitten.Bundle.SmoothHalfSpinor.Basic
 import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Support
 import TauCeti.Geometry.Manifold.VectorBundle.Complexification
 import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.HilbertSchmidt

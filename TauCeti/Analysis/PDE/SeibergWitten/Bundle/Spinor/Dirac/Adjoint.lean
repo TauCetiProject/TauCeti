@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.Spinor.Dirac.Basic
 import TauCeti.Analysis.InnerProductSpace.Complex.Basic
-import TauCeti.Analysis.PDE.SeibergWitten.Bundle.SmoothHalfSpinor
+import TauCeti.Analysis.PDE.SeibergWitten.Bundle.SmoothHalfSpinor.Basic
 import TauCeti.MeasureTheory.Integral.ContinuousMap
 
 /-!

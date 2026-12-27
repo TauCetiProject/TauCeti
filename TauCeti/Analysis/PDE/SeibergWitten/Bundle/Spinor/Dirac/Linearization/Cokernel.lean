@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.Spinor.Dirac.Linearization.Basic
 import TauCeti.Analysis.PDE.SeibergWitten.Bundle.DifferentialForm.SelfDual
-import TauCeti.Analysis.PDE.SeibergWitten.Bundle.SmoothHalfSpinor
+import TauCeti.Analysis.PDE.SeibergWitten.Bundle.SmoothHalfSpinor.Basic
 import TauCeti.Geometry.Manifold.Riemannian.FormMetric
 import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Support
 import TauCeti.MeasureTheory.Integral.ContinuousMap
@@ -116,14 +116,6 @@ local instance instFactFinrankTangentSpaceCokernel (x : B) :
     Fact (finrank ℝ (TangentSpace IB x) = 4) :=
   ⟨(Fact.out : finrank ℝ (EuclideanSpace ℝ (Fin 4)) = finrank ℝ EB).symm.trans
     finrank_euclideanSpace_fin⟩
-
-/-- The Hodge star of two-vectors of the tangent space at `x`, for the orientation induced by
-`s`. -/
-local notation "⋆[" s ", " x "]" =>
-  Orientation.hodgeStar (OrthonormalFrameLift.fiberOrientation (s : SpinCStructure _ _ 4)
-    (Orientation.map (Fin 4) b.repr.toLinearEquiv o) x)
-    (Eq.symm (Fact.out : finrank ℝ (TangentSpace IB x) = 4) :
-      2 + 2 = finrank ℝ (TangentSpace IB x))
 
 /-- The exterior derivative `dθ` of a smooth one-form at `x`, as a two-vector. -/
 local notation "d♯[" θ ", " x "]" => LinearEquiv.symm (alternatingFormEquiv (TangentSpace IB x) 2)
@@ -315,23 +307,14 @@ variable [IB.Boundaryless] [CompactSpace B] [MeasurableSpace B] [BorelSpace B]
 
 omit [Fact (finrank ℝ (EuclideanSpace ℝ (Fin 4)) = finrank ℝ EB)] [T2Space B] [SigmaCompactSpace B]
   [ContinuousFiberNorm EB (fun x : B ↦ TangentSpace IB x)] [IB.Boundaryless] [CompactSpace B]
-  [MeasurableSpace B] [BorelSpace B] in
-/-- The squared norm of a smooth two-form, read as a field of two-vectors, is continuous. -/
-private theorem continuous_norm_alternatingFormEquiv_symm_sq (β : SmoothForm IB B ℝ 2) :
-    Continuous fun x ↦ ‖b♯[β, x]‖ ^ 2 := by
-  have hβ : IsSmoothForm IB 0 β.val := β.isSmoothForm.of_le (by simp)
-  exact (hβ.continuous_alternatingFormInner hβ).congr fun x ↦ by
-    rw [alternatingFormInner_apply, real_inner_self_eq_norm_sq]
-
-omit [Fact (finrank ℝ (EuclideanSpace ℝ (Fin 4)) = finrank ℝ EB)] [T2Space B] [SigmaCompactSpace B]
-  [ContinuousFiberNorm EB (fun x : B ↦ TangentSpace IB x)] [IB.Boundaryless] [CompactSpace B]
   [MeasurableSpace B] [BorelSpace B] [ContMDiffFiberBundle ∞ SpinC s.P IB IC] in
 /-- The function `4 f² + ‖β‖² / 2 + ‖χ‖²` of a smooth triple is continuous. -/
 private theorem continuous_norm_sq_triple {f : B → ℝ} (hf : ContMDiff IB 𝓘(ℝ) ∞ f)
     (β : SmoothForm IB B ℝ 2) {χ : ∀ y, s.halfSpinorBundle o hQ b ρ hρ (-1) y}
     (hχ : Smooth[-1] χ) : Continuous fun x ↦ 4 * f x ^ 2 + ‖b♯[β, x]‖ ^ 2 / 2 + ‖χ x‖ ^ 2 :=
   ((continuous_const.mul (hf.continuous.pow 2)).add
-    ((continuous_norm_alternatingFormEquiv_symm_sq β).div_const 2)).add
+    ((β.isSmoothForm.of_le (by simp)).continuous_norm_alternatingFormEquiv_symm_sq.div_const
+      2)).add
       (s.continuous_norm_sq_halfSpinorBundle hχ)
 
 omit [IB.Boundaryless] in
@@ -352,7 +335,8 @@ private theorem integrable_inner_gaugeFixedLinearization (hA' : IsConnectionForm
     Manifold.continuous_divergence (θ.contMDiff_metricDual.of_le (by simp))
   exact (((hf.continuous.mul ((continuous_const.mul hdiv).add
     (continuous_const.mul hf.continuous))).add
-      (((continuous_norm_alternatingFormEquiv_symm_sq β).div_const 2).sub
+      (((β.isSmoothForm.of_le (by simp)).continuous_norm_alternatingFormEquiv_symm_sq.div_const
+        2).sub
         (s.continuous_re_inner_halfSpinorBundle hφ
           (s.contMDiff_cliffordRestriction_alternatingFormEquiv_symm hs
             (mextDerivₗ IB 1 θ) hψ)))).add
