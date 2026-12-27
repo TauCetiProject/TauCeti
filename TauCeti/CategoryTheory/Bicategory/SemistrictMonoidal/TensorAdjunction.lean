@@ -49,11 +49,11 @@ theorem tensorAdjunction_left_triangle (af : f ⊣ f') (ag : g ⊣ g') :
         (tensorLeftMap a g ≫ tensorRightMap f d) ◁ (tensorator f' g').inv)
       ((tensorator f' g').hom ▷ (tensorLeftMap a g ≫ tensorRightMap f d) ≫
         (tensorAdjunctionComposite af ag).counit) =
-      (λ_ (tensorLeftMap a g ≫ tensorRightMap f d)).hom ≫ (ρ_ (tensorLeftMap a g ≫ tensorRightMap f d)).inv := by
+      (λ_ (tensorLeftMap a g ≫ tensorRightMap f d)).hom ≫
+        (ρ_ (tensorLeftMap a g ≫ tensorRightMap f d)).inv := by
   let l := (tensorLeftMap a g ≫ tensorRightMap f d)
   let adj := tensorAdjunctionComposite af ag
   let e := tensorator f' g'
-
   calc
     _ = adj.unit ▷ l ⊗≫ l ◁ ((e.inv ≫ e.hom) ▷ l) ⊗≫ l ◁ adj.counit := by
       bicategory
@@ -70,17 +70,18 @@ theorem tensorAdjunction_right_triangle (af : f ⊣ f') (ag : g ⊣ g') :
       ((tensorator f' g').hom ▷ (tensorLeftMap a g ≫ tensorRightMap f d) ≫
         (tensorAdjunctionComposite af ag).counit) =
       (ρ_ (tensorLeftMap b g' ≫ tensorRightMap f' c)).hom ≫
-      (λ_ (tensorLeftMap b g' ≫ tensorRightMap f' c)).inv := by
+        (λ_ (tensorLeftMap b g' ≫ tensorRightMap f' c)).inv := by
   let l := (tensorLeftMap a g ≫ tensorRightMap f d)
+  let r := tensorRightMap f' d ≫ tensorLeftMap a g'
+  let s := tensorLeftMap b g' ≫ tensorRightMap f' c
   let adj := tensorAdjunctionComposite af ag
   let e := tensorator f' g'
-
   calc
     _ = s ◁ adj.unit ⊗≫ ((s ≫ l) ◁ e.inv ≫ (e.hom ▷ l) ▷ s) ⊗≫
         adj.counit ▷ s := by
       unfold rightZigzag
       bicategory
-    _ = (s ◁ adj.unit ≫ e.hom ▷ (f ≫ r)) ⊗≫
+    _ = (s ◁ adj.unit ≫ e.hom ▷ (l ≫ r)) ⊗≫
         ((r ≫ l) ◁ e.inv ≫ adj.counit ▷ s) := by
       rw [whisker_exchange (e.hom ▷ l) e.inv]
       bicategory
