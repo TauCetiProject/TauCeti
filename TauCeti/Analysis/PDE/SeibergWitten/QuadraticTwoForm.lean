@@ -53,6 +53,8 @@ rank.
   `‖q(ψ)‖² = ‖ψ‖⁴ / 8`; in particular `q(ψ) = 0` only for `ψ = 0`
   (`quadraticTwoForm_eq_zero_iff`).
 * `inner_quadraticTwoForm_eq_re_inner`: `⟪q(ψ), ω⟫ = Re⟪ψ, C(iω) ψ⟫ / 4` for every two-form `ω`.
+* `inner_apply_apply_eq_four_mul_inner_quadraticTwoForm`: read in a Clifford frame, the
+  Clifford two-form `⟪s, c(u) c(w) J s⟫` of a positive spinor is `4 ⟪q(χ₀), τ u ∧ τ w⟫`.
 * `cliffordRestriction_quadraticTwoFormPolar`: `C(i q'(ψ, φ)) = φψ* + ψφ* - Re⟪ψ, φ⟫ Id`.
 * `quadraticTwoForm_add`: `q(ψ + φ) = q(ψ) + q(φ) + q'(ψ, φ)`.
 * `inner_quadraticTwoFormPolar_eq_re_inner`: `⟪q'(ψ, φ), x⟫ = Re⟪φ, C(i x) ψ⟫ / 2` for every
@@ -264,6 +266,38 @@ theorem inner_quadraticTwoForm_eq_re_inner (ω : ⋀[ℝ]^2 V) (ψ : positiveHal
   have h := inner_quadraticTwoForm_eq_re_inner_of_hodgeStar_eq_self o ρ hQ hkl hplus ψ
   rw [hC, real_inner_smul_right, inner_add_right, hq] at h
   linarith
+
+variable {o ρ} in
+include hQ in
+/-- **The Clifford two-form in a Clifford frame is `4` times the quadratic map.** Let a map
+`τ : T → V` and an isometry `κ : S → W` carry the bilinear map `c` to Clifford multiplication,
+`κ (c v s) = c(τ v) (κ s)`, and `J` to multiplication by `i`. For a positive half-spinor `χ₀ = κ s`,
+`⟪s, c(u) c(w) J s⟫ = 4 ⟪q(χ₀), τ u ∧ τ w⟫`. -/
+theorem inner_apply_apply_eq_four_mul_inner_quadraticTwoForm {T S : Type*} [NormedAddCommGroup T]
+    [InnerProductSpace ℝ T] [NormedAddCommGroup S] [InnerProductSpace ℝ S]
+    {c : T →L[ℝ] S →L[ℝ] S} {J : S →L[ℝ] S} {τ : T → V} {κ : S →ₗᵢ[ℝ] W}
+    (hκc : ∀ v s, κ (c v s) = ρ (ι Q (τ v)) (κ s)) (hκJ : ∀ s, κ (J s) = Complex.I • κ s)
+    {s : S} {χ₀ : positiveHalfSpinors o ρ} (hs : κ s = χ₀) (u w : T) :
+    ⟪s, c u (c w (J s))⟫ =
+      4 * ⟪(quadraticTwoForm o ρ hkl χ₀ : ⋀[ℝ]^2 V), exteriorPower.ιMulti ℝ 2 ![τ u, τ w]⟫ := by
+  let : InnerProductSpace ℝ W := InnerProductSpace.rclikeToReal ℂ W
+  -- In the frame, the left side is the real part of `⟪χ₀, i c(τ u) c(τ w) χ₀⟫`.
+  have hframe : ⟪s, c u (c w (J s))⟫ =
+      (⟪(χ₀ : W), Complex.I • ρ (ι Q (τ u) * ι Q (τ w)) χ₀⟫_ℂ).re := by
+    rw [← κ.inner_map_map, hκc, hκc, hκJ, hs, real_inner_eq_re_inner ℂ, map_smul, map_smul,
+      ← mul_apply_eq_comp, ← map_mul, RCLike.re_to_complex]
+  -- The product of two generators is their bivector plus a real multiple of the identity.
+  have hsplit (a b : V) (χ : W) : ρ (ι Q a * ι Q b) χ =
+      ρ (bivector Q a b) χ + (⅟(2 : ℝ) * QuadraticMap.polar Q a b) • χ := by
+    rw [ι_mul_ι_eq_bivector_add, map_add, LinearMap.add_apply, map_smul, AlgHom.commutes,
+      LinearMap.smul_apply, Module.algebraMap_end_apply, smul_smul]
+  -- The real multiple contributes the real part of a multiple of `i |χ₀|²`, which is zero.
+  have hsymm (t : ℝ) : (⟪(χ₀ : W), Complex.I • t • (χ₀ : W)⟫_ℂ).re = 0 := by
+    rw [← Complex.coe_smul, inner_smul_right, inner_smul_right, inner_self_eq_norm_sq_to_K]
+    simp [← Complex.ofReal_pow]
+  rw [hframe, inner_quadraticTwoForm_eq_re_inner o ρ hQ hkl, mul_div_cancel₀ _ four_ne_zero,
+    Submodule.coe_inner, coe_cliffordRestriction_apply, bivectorExterior_apply_ιMulti, hsplit,
+    smul_add, inner_add_right, Complex.add_re, hsymm, add_zero]
 
 /-! ### Polarization and derivative -/
 

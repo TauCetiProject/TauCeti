@@ -125,6 +125,8 @@ symplectic form), the `Ω`-component integrates to zero over the manifold
 
 * `TauCeti.SeibergWitten.norm_roughLaplacian_add_smul_add_smul_le_of_diracOperator_eq_zero`:
   Taubes's vector equation at a point, as a bound on `∇'*∇'χ + (r / 4) (|χ|² - 1) χ + (r / 2) β`.
+* `TauCeti.SeibergWitten.forall_norm_roughLaplacian_add_smul_add_smul_le`: the same bound at
+  every point, for a solution read in Clifford frames.
 * `TauCeti.SeibergWitten.norm_sq_le_one_add_div_of_diracOperator_eq_zero`: `|χ|² ≤ 1 + O(r⁻¹)`,
   and so `|χ|² ≤ 2` and `|P χ|² ≤ 2` once `r ≥ C² + 8 C`
   (`TauCeti.SeibergWitten.norm_sq_le_two_of_diracOperator_eq_zero`,
@@ -334,7 +336,7 @@ theorem nonneg_of_two_mul_finrank_mul_add_add_le (x : M) {C : ℝ}
 omit [IsContMDiffRiemannianBundle I ∞ F V] hcov hP hPadj hPP hPJ hP₁ hP₂ in
 /-- **The vector equation everywhere.** Under the hypotheses of this section,
 `|∇'*∇'χ + (r / 4) (|χ|² - 1) χ + (r / 2) (χ - P χ)| ≤ (K + (√2 / 2) K_η) |χ|` at every point. -/
-private theorem forall_norm_roughLaplacian_add_smul_add_smul_le :
+theorem forall_norm_roughLaplacian_add_smul_add_smul_le :
     haveI := contMDiffCovariantDerivative_addOneForm_smulRightOneForm
       (inferInstance : ContMDiffCovariantDerivative cov ∞) θ hJs
     ∀ y, ‖(cov.addOneForm (smulRightOneForm θ J)).roughLaplacian (leviCivitaConnection I M) σ y +
