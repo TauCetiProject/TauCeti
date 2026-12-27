@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Algebra.BigOperators.Intervals
 public import Mathlib.Data.Finset.Lattice.Fold
-import Mathlib.Algebra.Order.Group.Defs
 import Mathlib.Algebra.Order.Group.OrderIso
 import Mathlib.Algebra.Order.Monoid.Unbundled.MinMax
 import Mathlib.Tactic.Abel
@@ -35,7 +34,7 @@ Write `S n = ∑ i ∈ range n, ξ i` for the walk of the increments, so that `S
 * `TauCeti.lindley_eq_max_sup'`: **Lindley's pathwise identity**. For `w ≥ 0`,
   `lindley w ξ n` is the maximum of `w + S n` and of the sums `ξ k + ... + ξ (n - 1)` over
   `0 ≤ k ≤ n`. The second term is `lindley 0 ξ n` (`TauCeti.lindley_zero_left_eq_sup'`), which
-  is also the running maximum of the reversed increments
+  is also the running maximum of the partial sums of the reversed increments
   (`TauCeti.lindley_zero_left_eq_sup'_sum_range_reflect`).
 * `TauCeti.lindley_solves_skorokhod_and_unique`: the **discrete Skorokhod problem**. For `w ≥ 0`
   the recursion is the unique nonnegative `z = w + S + l` with a regulator `l` that starts at
@@ -184,8 +183,8 @@ theorem lindley_eq_max_sup' {w : α} (hw : 0 ≤ w) (ξ : ℕ → α) (n : ℕ) 
         ((range (n + 1)).sup' nonempty_range_add_one fun k ↦ ∑ i ∈ Ico k n, ξ i) := by
   rw [lindley_eq_max_lindley_zero_left hw, lindley_zero_left_eq_sup']
 
-/-- The Lindley recursion started at `0` is the running maximum of the reversed increments:
-the maximum over `0 ≤ m ≤ n` of `ξ (n - 1) + ... + ξ (n - m)`. -/
+/-- The Lindley recursion started at `0` is the running maximum of the partial sums of the reversed
+increments: the maximum over `0 ≤ m ≤ n` of `ξ (n - 1) + ... + ξ (n - m)`. -/
 theorem lindley_zero_left_eq_sup'_sum_range_reflect (ξ : ℕ → α) (n : ℕ) :
     lindley 0 ξ n =
       (range (n + 1)).sup' nonempty_range_add_one fun m ↦ ∑ j ∈ range m, ξ (n - 1 - j) := by
