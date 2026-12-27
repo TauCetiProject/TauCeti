@@ -41,6 +41,7 @@ semilinear map `u⁻¹ φ` of `Oⁿ` lifting a basis of fixed vectors over the r
 
 ## Main results
 
+* `TauCeti.IsLocalRing.prime_of_residue_eq_pow`: the existence of a lift `φ` forces `p` to be prime.
 * `TauCeti.IsLocalRing.exists_minimalPeriod_eq`: `φ` has elements of every minimal period `n ≥ 1`.
 * `TauCeti.IsLocalRing.exists_minimalPeriod_eq_of_injective`: so does every extension of `φ` to a
   ring containing `O`.
@@ -66,6 +67,17 @@ open Function IsLocalRing Matrix
 open scoped MatrixGroups
 
 namespace TauCeti.IsLocalRing
+
+/-- If an endomorphism `φ` of a local ring lifts the `p ^ f`-power map of the residue field, where
+`p` is the characteristic of the residue field and `f ≠ 0`, then `p` is prime, that is, the residue
+field does not have characteristic zero. -/
+theorem prime_of_residue_eq_pow {O : Type*} [CommRing O] [IsLocalRing O] {p f : ℕ}
+    [CharP (ResidueField O) p] {φ : O →+* O} (hf : f ≠ 0)
+    (hφ : ∀ x, residue O (φ x) = residue O x ^ p ^ f) : p.Prime := by
+  refine (CharP.char_is_prime_or_zero (ResidueField O) p).resolve_right ?_
+  -- if `p = 0`, then `φ 0` reduces to `0 ^ 0 = 1`
+  rintro rfl
+  simpa [hf] using hφ 0
 
 variable {O : Type*} [CommRing O] [IsLocalRing O] {p f : ℕ} [Fact p.Prime]
   [CharP (ResidueField O) p] [IsAlgClosed (ResidueField O)] [IsAdicComplete (maximalIdeal O) O]
@@ -131,11 +143,7 @@ entrywise on matrices. For every `u ∈ GLₙ(O)` there is `x ∈ GLₙ(O)` with
 theorem exists_generalLinearGroup_map_eq_mul {n : Type*} [Fintype n] [DecidableEq n]
     (h𝔪 : (maximalIdeal O).FG) (hf : f ≠ 0) (hφ : ∀ x, residue O (φ x) = residue O x ^ p ^ f)
     (u : GL n O) : ∃ x : GL n O, GeneralLinearGroup.map φ x = u * x := by
-  -- `p ≠ 0`, since otherwise `φ 0` would reduce to `0 ^ 0 = 1`
-  have hp : p ≠ 0 := by
-    rintro rfl
-    simpa [hf] using hφ 0
-  have : Fact p.Prime := ⟨(CharP.char_is_prime_or_zero (ResidueField O) p).resolve_right hp⟩
+  have : Fact p.Prime := ⟨prime_of_residue_eq_pow hf hφ⟩
   -- the semilinear map `x ↦ u⁻¹ φ(x)` of `Oⁿ`, whose fixed vectors are the columns of a solution
   let Ψ : (n → O) →ₛₗ[φ] (n → O) := (↑u⁻¹ : Matrix n n O).mulVecSemilinear φ
   have hΨ (B : Matrix n n O) (i j : n) : Ψ (B.col j) i = ((↑u⁻¹ : Matrix n n O) * B.map φ) i j := by

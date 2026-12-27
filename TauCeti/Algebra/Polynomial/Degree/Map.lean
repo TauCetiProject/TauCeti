@@ -16,8 +16,9 @@ is how the zero pattern of finitely many coefficients fixes the degrees of speci
 polynomials, for instance at two points of a base set on which a projection set used in
 cylindrical algebraic decomposition is sign-invariant.
 
-At the other extreme, a ring homomorphism sending every coefficient of a monic polynomial below
-the leading one to zero maps it to `X ^ p.natDegree`
+At the other extreme, a ring homomorphism `φ` sending every coefficient of `p` below the leading
+one to zero maps `p` to `φ p.leadingCoeff * X ^ p.natDegree`
+(`Polynomial.map_eq_C_mul_X_pow_of_map_coeff_eq_zero`), which is `X ^ p.natDegree` for monic `p`
 (`Polynomial.Monic.map_eq_X_pow_of_map_coeff_eq_zero`). Conversely, a ring homomorphism mapping
 a polynomial to `X ^ n` sends every coefficient other than the `n`-th to zero
 (`Polynomial.map_coeff_eq_zero_of_map_eq_X_pow`).
@@ -58,15 +59,21 @@ theorem natDegree_map_eq_of_map_coeff_eq_zero_iff
     (p.map φ).natDegree = (p.map ψ).natDegree :=
   natDegree_eq_of_degree_eq (degree_map_eq_of_map_coeff_eq_zero_iff h)
 
+/-- If `φ` sends every coefficient of `p` below the leading one to zero, then `p.map φ` is the
+monomial `φ p.leadingCoeff * X ^ p.natDegree`. -/
+theorem map_eq_C_mul_X_pow_of_map_coeff_eq_zero (h : ∀ i < p.natDegree, φ (p.coeff i) = 0) :
+    p.map φ = C (φ p.leadingCoeff) * X ^ p.natDegree := by
+  ext i
+  rcases lt_trichotomy i p.natDegree with hi | rfl | hi
+  · simp [h i hi, hi.ne]
+  · simp
+  · simp [coeff_eq_zero_of_natDegree_lt hi, hi.ne']
+
 /-- If `φ` sends every coefficient of the monic polynomial `p` below the leading one to zero, then
 `p.map φ = X ^ p.natDegree`. -/
 theorem Monic.map_eq_X_pow_of_map_coeff_eq_zero (hp : p.Monic)
     (h : ∀ i < p.natDegree, φ (p.coeff i) = 0) : p.map φ = X ^ p.natDegree := by
-  ext i
-  rcases lt_trichotomy i p.natDegree with hi | rfl | hi
-  · simp [h i hi, hi.ne]
-  · simp [hp]
-  · simp [coeff_eq_zero_of_natDegree_lt hi, hi.ne']
+  rw [map_eq_C_mul_X_pow_of_map_coeff_eq_zero h, hp.leadingCoeff, map_one, C_1, one_mul]
 
 /-- If `φ` maps `p` to `X ^ n`, then `φ` sends every coefficient of `p` other than the `n`-th to
 zero. For monic `p` and `n = p.natDegree`, this is the converse of
