@@ -78,11 +78,14 @@ is a pointed CW complex: the CW structure is carried along the homeomorphism. -/
 lemma isPointedCW_of_homeomorph {X Y : BasedTopologicalSpace.{u}} (hX : isPointedCW X)
     (e : X.carrier ≃ₜ Y.carrier) (he : e X.basepoint = Y.basepoint) : isPointedCW Y := by
   obtain ⟨_, _, h⟩ := hX
-  let := e.cwComplex
+  have hC : e '' univ = univ := image_univ_of_surjective e.surjective
+  have hD : e '' ∅ = ∅ := image_empty _
+  let _ : RelCWComplex (univ : Set Y.carrier) ∅ := e.isClosedEmbedding.relCWComplex hC hD
+  let _ : CWComplex (univ : Set Y.carrier) := RelCWComplex.toCWComplex _
   have : T2Space Y.carrier := e.symm.isEmbedding.t2Space
   refine ⟨inferInstance, inferInstance, ?_⟩
   -- The `0`-skeleton of `Y` is the image of that of `X`.
-  rw [← SetLike.mem_coe, e.coe_skeletonLT_cwComplex 1, ← he]
+  rw [← SetLike.mem_coe, e.isClosedEmbedding.coe_skeletonLT_relCWComplex hC hD 1, ← he]
   exact mem_image_of_mem e h
 
 /-- A wedge sum of pointed CW complexes is a pointed CW complex. -/
