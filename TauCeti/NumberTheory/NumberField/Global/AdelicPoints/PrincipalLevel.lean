@@ -153,14 +153,12 @@ theorem exists_sub_counit_eq_mul_of_mem_principalLevel {N : Ideal R} {c : R}
       algebraMap R (v.adicCompletion K) (Coalgebra.counit a) =
         algebraMap R (v.adicCompletion K) c * y := by
   obtain ⟨x, hx, hxa⟩ := (mem_principalLevel_iff e).mp hg a
-  obtain ⟨y, rfl⟩ := Ideal.mem_span_singleton'.mp
-    ((completedIdeal_mono K hN).trans_eq (completedIdeal_span_singleton (K := K) c) hx)
-  have hR (r : R) :
-      algebraMap R (FiniteAdeleRing R K) r v = algebraMap R (v.adicCompletion K) r := by
-    rw [IsScalarTower.algebraMap_apply R K (FiniteAdeleRing R K), algebraMap_apply_eq_algebraMap,
-      ← IsScalarTower.algebraMap_apply]
-  refine ⟨⟨(y : FiniteAdeleRing R K) v, mem_integralAdeles.mp y.property v⟩, ?_⟩
-  simpa [mul_comm, hR] using congrArg (fun z : FiniteAdeleRing R K ↦ z v) hxa
+  obtain ⟨y, hy⟩ := exists_apply_eq_mul_of_mem_completedIdeal hN hx v
+  refine ⟨y, hy ▸ ?_⟩
+  simpa [-FiniteAdeleRing.algebraMap_apply, algebraMap_apply_eq_algebraMap,
+    IsScalarTower.algebraMap_apply R K (FiniteAdeleRing R K),
+    IsScalarTower.algebraMap_apply R K (v.adicCompletion K)]
+    using congrArg (fun z : FiniteAdeleRing R K ↦ z v) hxa
 
 /-! ### Reduction of integral points -/
 

@@ -12,7 +12,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Symplectic.Similitude
 public import TauCeti.LinearAlgebra.SymplecticOLattice.Matrix
 public import TauCeti.LinearAlgebra.SymplecticOLattice.Similitude
 import TauCeti.Algebra.Group.Subgroup.Map
-import TauCeti.Algebra.AlgebraicGroup.Hopf.IntPoints
+import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.PointsIso
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Order
 import TauCeti.LinearAlgebra.Matrix.ToLin
 import TauCeti.LinearAlgebra.TensorProduct.Basis
@@ -323,21 +323,14 @@ theorem eq_coordinateIso_hom_of_forall_coordinatePoints {φ : L.coordinate b' �
           ((CommHopfAlgCat.Hom.mapPointsFunctor φ).app (CommAlgCat.of ℤ R) f) =
         L.coordinatePoints b R f) :
     φ = (L.coordinateIso b b').hom := by
-  have key (R : Type) [CommRing R]
-      (f : HopfAlgebra.points (R := ℤ) (H := L.coordinate b) (CommAlgCat.of ℤ R)) :
-      (CommHopfAlgCat.Hom.mapPointsFunctor φ).app (CommAlgCat.of ℤ R) f =
-        (CommHopfAlgCat.Hom.mapPointsFunctor (L.coordinateIso b b').hom).app
-          (CommAlgCat.of ℤ R) f :=
-    (L.coordinatePoints b' R).injective
-      ((hφ R f).trans (L.coordinatePoints_coordinateIso b b' f).symm)
-  refine CommHopfAlgCat.Hom.ext (DFunLike.ext _ _ fun h ↦ ?_)
-  -- Evaluate at the generic point, the identity of the coordinate ring. `coordinatePoints` uses the
-  -- `ℤ`-algebra structure that the target has as a ring, so the identity is transported to it.
-  have := DFunLike.congr_fun (congrArg ofConv (key (L.coordinate b)
-    (AlgHom.intPointsCongr _ _ (toConv (AlgHom.id ℤ (L.coordinate b)))))) h
-  rwa [CommHopfAlgCat.Hom.mapPointsFunctor_app_apply_apply,
-    CommHopfAlgCat.Hom.mapPointsFunctor_app_apply_apply, AlgHom.intPointsCongr_apply,
-    AlgHom.intPointsCongr_apply] at this
+  refine CommHopfAlgCat.hom_ext_of_apply_points (fun _ ↦ id) (fun _ ↦ Function.injective_id) ?_
+  rintro @⟨A, _, iA⟩ f
+  -- `coordinatePoints` uses the `ℤ`-algebra structure that `A` has as a ring.
+  obtain rfl := Subsingleton.elim iA (Ring.toIntAlgebra A)
+  have h := (L.coordinatePoints b' A).injective
+    ((hφ A f).trans (L.coordinatePoints_coordinateIso b b' f).symm)
+  rwa [CommHopfAlgCat.Hom.mapPointsFunctor_app_apply,
+    CommHopfAlgCat.Hom.mapPointsFunctor_app_apply] at h
 
 /-- The change of basis from a basis to itself is the identity. -/
 @[simp]
