@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.FieldTheory.RatFunc.AsPolynomial
+public import Mathlib.RingTheory.PowerSeries.Inverse
 public import TauCeti.Combinatorics.Enumerative.Descent.Class
-public import TauCeti.Combinatorics.Enumerative.ExponentialFormula
 public import TauCeti.RingTheory.Polynomial.GaussianBinomial.Basic
 import TauCeti.Combinatorics.Enumerative.Eulerian
 import TauCeti.GroupTheory.Perm.Parabolic.Poincare
@@ -33,9 +33,8 @@ power series
   (∑_(n ≥ 1) xⁿ/[n]_q!) (∑_(n ≥ 0) x^(kn)/[kn]_q!)⁻¹`,
 
 where `[n]_q!` is the q-factorial. This applies to an indeterminate `q`, and to `q = 1` in
-characteristic zero, where the left side is the exponential generating function of the numbers of
-these permutations with the signs `(-1)^⌊(n-1)/k⌋`. For `q = 1` and lengths divisible by `k`,
-`TauCeti.egf_betaDescent_mul_egf_neg_one_pow` gives the generating function in reciprocal form.
+characteristic zero. The case `q = 1`, which counts these permutations by their size alone, is in
+`TauCeti.Combinatorics.Enumerative.Descent.Periodic`.
 
 The product `[n kj]_q f_(n-kj,k)(q)` counts by inversions the permutations of `Fin n` that increase
 on the first `k j` positions and whose descent positions beyond `k j` are the multiples of `k`
@@ -53,12 +52,9 @@ first for `j - 1`, so the alternating sum telescopes, and only the identity perm
 * `TauCeti.periodicDescentPoly_eq_one_of_le`, `TauCeti.periodicDescentPoly_one_right`: the values
   for `n ≤ k` and for `k = 1`.
 * `TauCeti.sum_gaussianBinomial_periodicDescentPoly`: the identity in `ℤ[X]`, with its values
-  in any ring (`TauCeti.sum_gaussianBinomial_aeval_periodicDescentPoly`) and at `q = 1`
-  (`TauCeti.sum_neg_one_pow_div_mul_choose_mul_betaDescent`).
+  in any ring (`TauCeti.sum_gaussianBinomial_aeval_periodicDescentPoly`).
 * `TauCeti.mk_aeval_periodicDescentPoly_div_qFactorial`: Stanley's identity of power series, with
-  the cases of an indeterminate (`TauCeti.mk_algebraMap_periodicDescentPoly_div_qFactorial`) and of
-  `q = 1` (`TauCeti.egf_neg_one_pow_div_mul_betaDescent`), the latter also over every `ℚ`-algebra,
-  as a product (`TauCeti.egf_neg_one_pow_div_mul_betaDescent_mul_egf`).
+  the case of an indeterminate (`TauCeti.mk_algebraMap_periodicDescentPoly_div_qFactorial`).
 
 ## References
 
@@ -278,15 +274,6 @@ theorem sum_gaussianBinomial_aeval_periodicDescentPoly {A : Type*} [Ring A] (q :
   simpa only [map_sum, map_mul, map_pow, map_neg, map_one, map_gaussianBinomial, aeval_X] using
     congrArg (aeval q) (sum_gaussianBinomial_periodicDescentPoly hk hn)
 
-/-- **Periodic descent classes counted by size**: for `k, n ≥ 1`,
-`∑_(j ≥ 0, k j < n) (-1)^⌊(n - k j - 1)/k⌋ (n choose k j) β_(n-kj) = 1`, where `β_m` is the number
-of permutations of `Fin m` whose descent positions, counted from `1`, are the multiples of `k` in
-`{1, …, m - 1}`. -/
-theorem sum_neg_one_pow_div_mul_choose_mul_betaDescent (hk : 1 ≤ k) (hn : 1 ≤ n) :
-    ∑ j ∈ range n with k * j < n, (-1 : ℤ) ^ ((n - k * j - 1) / k) * n.choose (k * j) *
-      betaDescent (n - k * j) {i ∈ Icc 1 (n - k * j - 1) | k ∣ i} = 1 := by
-  simpa using sum_gaussianBinomial_aeval_periodicDescentPoly (1 : ℤ) hk hn
-
 /-! ### Generating functions -/
 
 /-- **The generating function of the periodic descent classes** (Stanley, *Enumerative
@@ -353,43 +340,5 @@ theorem mk_algebraMap_periodicDescentPoly_div_qFactorial (K : Type*) [CommRing K
   refine mk_aeval_periodicDescentPoly_div_qFactorial (K := RatFunc K) (fun n ↦ ?_) k
   rw [← RatFunc.algebraMap_X, ← map_qFactorial (algebraMap K[X] (RatFunc K))]
   exact RatFunc.algebraMap_ne_zero (qFactorial_X_ne_zero n)
-
-/-- **The signed exponential generating function of the periodic descent classes**: over every
-`ℚ`-algebra,
-`(∑_(n ≥ 1) (-1)^⌊(n-1)/k⌋ β_n xⁿ/n!) (∑_(n ≥ 0) x^(kn)/(kn)!) = e^x - 1`, where `β_n` is the
-number of permutations of `Fin n` whose descent positions, counted from `1`, are the multiples of
-`k` in `{1, …, n - 1}`. For `k = 0` the second series is `1`. -/
-theorem egf_neg_one_pow_div_mul_betaDescent_mul_egf (A : Type*) [Ring A] [Algebra ℚ A] (k : ℕ) :
-    egf (fun n ↦ if n = 0 then (0 : A) else (-1) ^ ((n - 1) / k) *
-        betaDescent n {i ∈ Icc 1 (n - 1) | k ∣ i}) * egf (fun n ↦ if k ∣ n then (1 : A) else 0) =
-      PowerSeries.exp A - 1 := by
-  -- Over `ℚ` this is the case `q = 1` of the identity for a general `q`.
-  have h : egf (fun n ↦ if n = 0 then (0 : ℚ) else (-1) ^ ((n - 1) / k) *
-        betaDescent n {i ∈ Icc 1 (n - 1) | k ∣ i}) * egf (fun n ↦ if k ∣ n then (1 : ℚ) else 0) =
-      PowerSeries.exp ℚ - 1 := by
-    have h := mk_aeval_periodicDescentPoly_div_qFactorial (K := ℚ) (q := 1)
-      (fun n ↦ by simpa using n.factorial_ne_zero) k
-    rw [PowerSeries.eq_mul_inv_iff_mul_eq (by simp)] at h
-    simp only [qFactorial_base_one, aeval_one_periodicDescentPoly] at h
-    have hexp : PowerSeries.exp ℚ - 1 =
-        PowerSeries.mk fun n ↦ if n = 0 then (0 : ℚ) else (n.factorial : ℚ)⁻¹ := by
-      ext n
-      cases n <;> simp [PowerSeries.coeff_exp, PowerSeries.coeff_one]
-    have hegf (a : ℕ → ℚ) : egf a = PowerSeries.mk fun n ↦ a n / n.factorial := by
-      ext n
-      simp [div_eq_inv_mul]
-    simpa only [hexp, hegf, ite_div, zero_div, one_div] using h
-  simpa [apply_ite (algebraMap ℚ A)] using
-    congrArg (PowerSeries.map (algebraMap ℚ A)) h
-
-/-- The identity `TauCeti.egf_neg_one_pow_div_mul_betaDescent_mul_egf` over a field, solved for the
-signed generating function of the periodic descent classes:
-`∑_(n ≥ 1) (-1)^⌊(n-1)/k⌋ β_n xⁿ/n! = (e^x - 1) (∑_(n ≥ 0) x^(kn)/(kn)!)⁻¹`. -/
-theorem egf_neg_one_pow_div_mul_betaDescent {K : Type*} [Field K] [Algebra ℚ K] (k : ℕ) :
-    egf (fun n ↦ if n = 0 then (0 : K) else (-1) ^ ((n - 1) / k) *
-        betaDescent n {i ∈ Icc 1 (n - 1) | k ∣ i}) =
-      (PowerSeries.exp K - 1) * (egf fun n ↦ if k ∣ n then (1 : K) else 0)⁻¹ := by
-  rw [PowerSeries.eq_mul_inv_iff_mul_eq (by simp)]
-  exact egf_neg_one_pow_div_mul_betaDescent_mul_egf K k
 
 end TauCeti
