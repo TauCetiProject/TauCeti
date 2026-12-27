@@ -170,7 +170,8 @@ theorem firstOrder_monicSerreOperator_frobeniusCuspSolution_eq_zero
   have hU : ∀ j : Fin 1,
       HasFPowerSeriesOnBall (firstOrderEulerCoeff β j) (ofScalars ℂ (u j)) 0 r := by
     intro j
-    fin_cases j
+    have hj : j = 0 := Subsingleton.elim _ _
+    subst j
     rw [funext fun q ↦ firstOrderEulerCoeff_apply β 0 q]
     exact hβ
   have hqr' : ‖Complex.exp (τ.cuspLogCoordinate)‖ₑ < r := by
