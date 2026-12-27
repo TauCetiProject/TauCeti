@@ -495,7 +495,7 @@ theorem hasDerivAt_jacobiThetaOne_zero {τ : ℂ} (hτ : 0 < τ.im) :
   simp only [mul_zero, Complex.exp_zero, qTheta_one, sub_zero]
   linear_combination (2 * cexp (π * I * τ / 4) * (∏' n : ℕ, (1 - Q ^ (n + 1))) ^ 3) * I_sq
 
-/-- Jacobi’s derivative identity (DLMF 20.4.2): `θ₁′(0|τ) = θ₂(0|τ) θ₃(0|τ) θ₄(0|τ)`.
+/-- Jacobi’s derivative identity (DLMF 20.4.6): `θ₁′(0|τ) = θ₂(0|τ) θ₃(0|τ) θ₄(0|τ)`.
 For `τ.im ≤ 0` both sides are zero by the convention for the theta functions. -/
 theorem deriv_jacobiThetaOne_zero (τ : ℂ) :
     deriv (jacobiThetaOne · τ) 0 =
