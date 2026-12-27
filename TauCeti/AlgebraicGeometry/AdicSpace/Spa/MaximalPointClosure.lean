@@ -48,7 +48,7 @@ variable [TopologicalSpace A] [IsTopologicalRing A] [Huber.IsTateRing A] {Aplus 
 
 /-- Over a Tate ring a strict inequality at a point of `Spa(A, A⁺)` holds at each of its
 specializations, since these have the same support. -/
-private theorem valuation_lt_of_specializes {a b : A} {x y : spa Aplus} (h : x ⤳ y)
+private theorem valuation_lt_of_specializes_of_isTateRing {a b : A} {x y : spa Aplus} (h : x ⤳ y)
     (hab : x.val.valuation a < x.val.valuation b) : y.val.valuation a < y.val.valuation b :=
   have h' := (subtype_specializes_iff _ _).mp h
   valuation_lt_of_specializes_of_supp_eq h'
@@ -78,8 +78,8 @@ theorem exists_mem_spaRationalFamily_notMem_closure {x y : spa Aplus}
     val_preimage_rationalSubset_mem_spaRationalFamily_of_isUnit_mem Aplus (u := π ^ k) (by simp)
       (hπ.isUnit.pow k), fun w hw ↦ ?_, fun hcl ↦ ?_⟩
   · have hxw : x ⤳ w := specializes_iff_mem_closure.mpr hw
-    have hP := valuation_lt_of_specializes hxw hPQ
-    have hk' := valuation_lt_of_specializes hxw ((valuation_lt_iff _ _ _).mpr hk)
+    have hP := valuation_lt_of_specializes_of_isTateRing hxw hPQ
+    have hk' := valuation_lt_of_specializes_of_isTateRing hxw ((valuation_lt_iff _ _ _).mpr hk)
     refine (mem_rationalSubset_iff _ _ _ _).mpr ⟨w.property, fun t ht ↦ ?_, fun h0 ↦ ?_⟩
     · rw [← valuation_le_iff]
       rcases Finset.mem_insert.mp ht with rfl | ht
@@ -87,7 +87,7 @@ theorem exists_mem_spaRationalFamily_notMem_closure {x y : spa Aplus}
       · exact Finset.mem_singleton.mp ht ▸ hk'.le
     · rw [← valuation_le_iff, map_zero] at h0
       exact (zero_le.trans_lt hP).not_ge h0
-  · have hyQ := valuation_lt_of_specializes hzy hQP
+  · have hyQ := valuation_lt_of_specializes_of_isTateRing hzy hQP
     obtain ⟨w, hwW, hwN⟩ := mem_closure_iff.mp hcl _
       ((isOpen_basicOpen Q (π * P)).preimage continuous_subtypeVal)
       ((mem_basicOpen_iff_valuation _ _ _).mpr ⟨hyQ.le, (zero_le.trans_lt hyQ).ne'⟩)
