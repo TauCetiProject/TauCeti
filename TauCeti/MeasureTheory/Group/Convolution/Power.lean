@@ -282,17 +282,6 @@ theorem map_convolutionPower {β : Type*} [MeasurableSpace β] [AddMonoid β]
       rw [convolutionPower_succ, convolutionPower_succ,
         map_conv_addMonoidHom f hf, ih]
 
-/-- Reading `Multiplicative β` as `β` carries multiplicative convolution to additive convolution. -/
-private theorem map_toAdd_mconv {β : Type*} [MeasurableSpace β] [AddMonoid β] [MeasurableAdd₂ β]
-    (μ ν : Measure (Multiplicative β)) [SFinite ν] :
-    (μ ∗ₘ ν).map Multiplicative.toAdd =
-      μ.map Multiplicative.toAdd ∗ ν.map Multiplicative.toAdd := by
-  -- The σ-algebra of `Multiplicative β` is by definition that of `β`.
-  have htoAdd : Measurable (Multiplicative.toAdd : Multiplicative β → β) := measurable_toAdd
-  rw [mconv, conv, map_prod_map _ _ htoAdd htoAdd, map_map htoAdd measurable_mul,
-    map_map measurable_add (htoAdd.prodMap htoAdd)]
-  simp only [Function.comp_def, Prod.map_fst, Prod.map_snd, toAdd_mul]
-
 /-- A measurable map `f` from a multiplicative monoid to an additive one with
 `f (x * y) = f x + f y`, given as a homomorphism to `Multiplicative β`, transports multiplicative
 convolution powers to the additive convolution powers of the pushforward measure. -/
