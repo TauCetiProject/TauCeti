@@ -22,20 +22,21 @@ import TauCeti.Algebra.Lie.Reductive.Toral
 # Root spaces of a reductive group are lines
 
 Let `T` be a split maximal torus of a reductive group `G` over a field of characteristic zero.
-The adjoint action of `T` decomposes `Lie G` into weight spaces. This file
-proves that the weight space of the trivial character is `Lie T` and that every root space is
-one-dimensional. The proofs pass to an algebraic closure, using scalar extension of weight spaces
-and of the Lie algebra of `T`.
+The adjoint action of `T` decomposes `Lie G` into weight spaces. This file proves that the weight
+space of the trivial character is `Lie T`, that every root space is one-dimensional, and that twice
+a root is not a root. The proofs pass to an algebraic closure, using scalar extension of weight
+spaces and of the Lie algebra of `T`.
 
 The Lie algebra of `G` is reductive, and `Lie T` is the sum of its centre and a Cartan subalgebra
 of its derived algebra, by the criterion of `LieHom.exists_isCartanSubalgebra_eq_comap`: tangent
 vectors commuting with `T` that are semisimple in a faithful representation of `G` belong to
-`Lie T`. Both statements then follow from the corresponding facts for semisimple Lie algebras.
+`Lie T`. All three statements then follow from the corresponding facts for semisimple Lie algebras.
 
 ## Main declarations
 
 * `TauCeti.SplitMaximalTorus.mem_adjointWeightSpace_one_iff`: the zero weight space is `Lie T`.
 * `TauCeti.SplitMaximalTorus.finrank_adjointWeightSpace_eq_one`: root spaces are one-dimensional.
+* `TauCeti.SplitMaximalTorus.sq_notMem_nontrivialAdjointWeights`: twice a root is not a root.
 
 ## References
 
@@ -224,5 +225,45 @@ theorem finrank_adjointWeightSpace_eq_one
   refine (T.baseChange K).finrank_adjointWeightSpace_eq_one_of_isAlgClosed
     (hH.baseChange (K := K)) ?_
   rwa [T.nontrivialAdjointWeights_baseChange K]
+
+private theorem sq_notMem_nontrivialAdjointWeights_of_isAlgClosed
+    (hH : reductiveCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.of k H))
+    (T : SplitMaximalTorus k H r) {α : SplitTorus.characterGroup (ULift.{u} (Fin r))}
+    (hα : α ∈ Derivation.nontrivialAdjointWeights T.coordinateMap.hom) :
+    α ^ 2 ∉ Derivation.nontrivialAdjointWeights T.coordinateMap.hom := by
+  intro hα₂
+  have := hH.hasCentralRadical_dual_cotangentSpace
+  obtain ⟨C, hC, hTC⟩ := T.exists_cartan hH
+  rw [Derivation.mem_nontrivialAdjointWeights] at hα hα₂
+  obtain ⟨x, hx, hx₀⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hα.2
+  obtain ⟨y, hy, hy₀⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hα₂.2
+  obtain ⟨e, he⟩ := SplitTorus.exists_derivation_ne_zero (R := k) (B := k) hα.1
+  refine hy₀ (C.eq_zero_of_forall_exists_lie_eq_two_mul_smul hx₀ (fun z hz ↦ ?_)
+    (t := Derivation.cotangentDualLieEquiv.symm (derivationComp (B := k) T.coordinateMap.hom e))
+    ?_ ?_)
+  · rw [← hTC, mem_toral_iff] at hz
+    obtain ⟨d, rfl⟩ := hz
+    refine ⟨_, Derivation.lie_cotangentDualLieEquiv_symm_derivationComp_of_mem_adjointWeightSpace
+      d hx, ?_⟩
+    rw [Derivation.lie_cotangentDualLieEquiv_symm_derivationComp_of_mem_adjointWeightSpace d hy,
+      Derivation.algEquivSelf_apply_single_pow, Nat.cast_ofNat]
+  · rw [← hTC, mem_toral_iff]
+    exact ⟨e, rfl⟩
+  · rw [Derivation.lie_cotangentDualLieEquiv_symm_derivationComp_of_mem_adjointWeightSpace e hx]
+    exact smul_ne_zero he hx₀
+
+omit [IsAlgClosed k] in
+/-- **Twice a root of a reductive group is not a root**, for a split maximal torus over a field of
+characteristic zero. Characters are written multiplicatively, so this says that `α ^ 2` is not a
+root if `α` is one. -/
+theorem sq_notMem_nontrivialAdjointWeights
+    (hH : reductiveCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.of k H))
+    (T : SplitMaximalTorus k H r) {α : SplitTorus.characterGroup (ULift.{u} (Fin r))}
+    (hα : α ∈ Derivation.nontrivialAdjointWeights T.coordinateMap.hom) :
+    α ^ 2 ∉ Derivation.nontrivialAdjointWeights T.coordinateMap.hom := by
+  let K := AlgebraicClosure k
+  rw [← T.nontrivialAdjointWeights_baseChange K] at hα ⊢
+  exact (T.baseChange K).sq_notMem_nontrivialAdjointWeights_of_isAlgClosed
+    (hH.baseChange (K := K)) hα
 
 end TauCeti.SplitMaximalTorus
