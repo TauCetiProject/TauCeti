@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.InnerProductSpace.GramSchmidtOrtho
+public import Mathlib.LinearAlgebra.UnitaryGroup
 public import TauCeti.LinearAlgebra.Matrix.Hessenberg.Basic
 public import TauCeti.LinearAlgebra.Matrix.Krylov
 import TauCeti.Analysis.InnerProductSpace.GramSchmidt.Ortho
@@ -55,6 +56,7 @@ iterates are computed from the small Hessenberg matrix `H⁺_m`.
 * `Matrix.span_lanczosVec`: the first `j` Arnoldi vectors span `K_j(A, b)`.
 * `Matrix.lanczosVec_ne_zero_iff`: `q_j ≠ 0` exactly when `j` is below the grade of `b`.
 * `Matrix.conjTranspose_arnoldiBasis_mul_arnoldiBasis`: `Q_mᴴ Q_m = 1` when `dim K_m(A, b) = m`.
+* `Matrix.arnoldiBasis_mem_unitary`: a square Arnoldi basis is unitary at full grade.
 * `Matrix.arnoldiBasis_mulVec_conjTranspose_mulVec`: `Q_m Q_mᴴ v = v` for `v ∈ K_m(A, b)`.
 * `Matrix.exists_krylovColumns_eq_arnoldiBasis_mul`: the Krylov matrix is `Q_m R_m` with `R_m`
   upper triangular with positive diagonal.
@@ -281,6 +283,12 @@ theorem conjTranspose_arnoldiBasis_mul_arnoldiBasis {m : ℕ}
   · subst h
     exact star_lanczosVec_dotProduct_self (lanczosVec_ne_zero_of_finrank_krylov_eq hm i.is_lt)
   · exact star_lanczosVec_dotProduct_lanczosVec_of_ne (Fin.val_injective.ne h)
+
+/-- At full grade the square Arnoldi basis is unitary. -/
+theorem arnoldiBasis_mem_unitary {n : ℕ} (A : Matrix (Fin n) (Fin n) 𝕜) {b : Fin n → 𝕜}
+    (hb : Module.finrank 𝕜 (krylov A b n) = n) :
+    arnoldiBasis A b n ∈ unitary (Matrix (Fin n) (Fin n) 𝕜) := by
+  exact Matrix.mem_unitaryGroup_iff'.mpr (conjTranspose_arnoldiBasis_mul_arnoldiBasis hb)
 
 /-- Every vector of `K_m(A, b)` is the sum of its components along the first `m` Arnoldi
 vectors. -/
