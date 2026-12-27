@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.InnerProductSpace.Equiangular.Basic
-import Mathlib.LinearAlgebra.Dimension.Finrank
 import TauCeti.Combinatorics.SimpleGraph.SeidelMatrix.Integrality
 import TauCeti.LinearAlgebra.Eigenspace.Quadratic
 
@@ -20,17 +19,19 @@ whenever `n > 0` (`TauCeti.IsEquiangular.eq_card_div_finrank_span_of_gram_mul_gr
 `G * (G - c I) = 0` in terms of the Seidel matrix `S` of the sign graph yields the quadratic
 relation `(S - ρ I)(S + α⁻¹ I) = 0` with `ρ = (n - r) / (α r)`.
 
-Since `-α⁻¹` has multiplicity `n - r` (`TauCeti.IsEquiangular.finrank_eigenspace_seidelMatrix`),
-the complementary eigenspace at `ρ` has multiplicity `r`. When `n ≠ 2 r`, the two multiplicities
-differ, so any eigenvalue among `ρ` and `-α⁻¹` with multiplicity at least `2` is an odd integer.
-The ambient inner product space need not be finite-dimensional.
+Since the eigenspace of `-α⁻¹` has dimension `n - r`
+(`TauCeti.IsEquiangular.finrank_eigenspace_seidelMatrix`), the complementary eigenspace at `ρ` has
+dimension `r` (so `ρ` is an eigenvalue whenever the family is nonempty). When `n ≠ 2 r`, the two
+multiplicities differ, so any eigenvalue among `ρ` and `-α⁻¹` with multiplicity at least `2` is an
+odd integer. The ambient inner product space need not be finite-dimensional.
 
 ## Main results
 
 * `TauCeti.IsEquiangular.seidelMatrix_sub_mul_add_inv_eq_zero_of_gram_mul_gram`:
   `(S - ((n - r) / (α * r)) • 1) * (S + α⁻¹ • 1) = 0`.
 * `TauCeti.IsEquiangular.finrank_eigenspace_seidelMatrix_of_gram_mul_gram`:
-  `(n - r) / (α * r)` has multiplicity `r` as a Seidel eigenvalue.
+  the eigenspace of `S` at `(n - r) / (α * r)` has dimension `r` (so it is an eigenvalue when the
+  family is nonempty).
 * `TauCeti.IsEquiangular.exists_odd_intCast_eq_div_of_gram_mul_gram`: when `r ≥ 2` and `n ≠ 2 r`,
   `(n - r) / (α * r)` is an odd integer.
 * `TauCeti.IsEquiangular.exists_odd_intCast_eq_neg_inv_of_gram_mul_gram`: when `r + 1 < n` and
@@ -77,8 +78,8 @@ theorem IsEquiangular.seidelMatrix_sub_mul_add_inv_eq_zero_of_gram_mul_gram
   have h1 : (signGraph x).seidelMatrix ℝ - ((c - 1) / α) • 1 = α⁻¹ • (gram ℝ x - c • 1) := by
     rw [hx.seidelMatrix_sub_smul_one_eq hα ((c - 1) / α),
       show 1 + α * ((c - 1) / α) = c by field_simp [hα]; ring]
-  rw [hρ, h1, hx.seidelMatrix_add_inv_smul_one_eq hα, smul_mul_smul_comm, sub_mul, smul_mul_assoc,
-    one_mul, hG, sub_self, smul_zero]
+  rw [hρ, h1, hx.seidelMatrix_add_inv_smul_one_eq hα, smul_mul_smul_comm]
+  simp [sub_mul, hG]
 
 private theorem IsEquiangular.seidelMatrix_sub_mul_sub_neg_inv_eq_zero_of_gram_mul_gram
     (hx : IsEquiangular ℝ x α) (hα : α ≠ 0) {c : ℝ}
@@ -90,8 +91,9 @@ private theorem IsEquiangular.seidelMatrix_sub_mul_sub_neg_inv_eq_zero_of_gram_m
   simpa [sub_neg_eq_add] using hx.seidelMatrix_sub_mul_add_inv_eq_zero_of_gram_mul_gram hα hG
 
 /-- If the Gram matrix of a real equiangular family of `n` unit vectors with nonzero angle `α`,
-spanning a subspace of dimension `r`, satisfies `G * G = c • G`, then the Seidel matrix of its sign
-graph has `(n - r) / (α * r)` as an eigenvalue of multiplicity `r`. -/
+spanning a subspace of dimension `r`, satisfies `G * G = c • G`, then the eigenspace of the Seidel
+matrix of its sign graph at `(n - r) / (α * r)` has dimension `r` (so `(n - r) / (α * r)` is an
+eigenvalue whenever the family is nonempty). -/
 theorem IsEquiangular.finrank_eigenspace_seidelMatrix_of_gram_mul_gram
     (hx : IsEquiangular ℝ x α) (hα : α ≠ 0) {c : ℝ}
     (hG : gram ℝ x * gram ℝ x = c • gram ℝ x) :

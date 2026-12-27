@@ -9,10 +9,9 @@ public import Mathlib.LinearAlgebra.Eigenspace.Basic
 public import Mathlib.LinearAlgebra.Trace
 -- Proof-only: kernels of coprime polynomials in an endomorphism.
 import Mathlib.Algebra.Polynomial.RingDivision
-import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
-import Mathlib.LinearAlgebra.Projection
 import Mathlib.Tactic.Module
 import TauCeti.LinearAlgebra.End.Aeval
+import TauCeti.LinearAlgebra.Trace.Submodule
 
 /-!
 # Endomorphisms annihilated by a split quadratic
@@ -175,20 +174,12 @@ theorem trace_eq_of_sub_smul_one_mul_eq_zero
     LinearMap.trace K V f =
       (Module.finrank K (f.eigenspace ρ₁) : K) * ρ₁ +
         (Module.finrank K (f.eigenspace ρ₂) : K) * ρ₂ := by
-  set e := Submodule.prodEquivOfIsCompl _ _
-    (isCompl_eigenspace_of_sub_smul_one_mul_eq_zero h (sub_ne_zero.mpr hρ).isUnit)
-  have hfe : f ∘ₗ e.toLinearMap =
-      e.toLinearMap ∘ₗ LinearMap.prodMap (ρ₁ • LinearMap.id) (ρ₂ • LinearMap.id) := by
-    refine LinearMap.prod_ext (LinearMap.ext fun x ↦ ?_) (LinearMap.ext fun y ↦ ?_)
-    · simp [e, mem_eigenspace_iff.mp x.property]
-    · simp [e, mem_eigenspace_iff.mp y.property]
-  have hconj : f = e.conj (LinearMap.prodMap (ρ₁ • LinearMap.id) (ρ₂ • LinearMap.id)) := by
-    rw [LinearEquiv.conj_apply, ← hfe]
-    ext v
-    simp
-  rw [congrArg (LinearMap.trace K V) hconj, LinearMap.trace_conj', LinearMap.trace_prodMap',
-    map_smul, map_smul, LinearMap.trace_id, LinearMap.trace_id, smul_eq_mul, smul_eq_mul,
-    mul_comm ρ₁, mul_comm ρ₂]
+  rw [LinearMap.trace_eq_trace_restrict_add_trace_restrict
+      (isCompl_eigenspace_of_sub_smul_one_mul_eq_zero h (sub_ne_zero.mpr hρ).isUnit) f
+      (f.mem_invtSubmodule_iff_forall_mem_of_mem.mp (eigenspace_mem_invtSubmodule f ρ₁))
+      (f.mem_invtSubmodule_iff_forall_mem_of_mem.mp (eigenspace_mem_invtSubmodule f ρ₂)),
+    restrict_eigenspace, restrict_eigenspace]
+  simp [mul_comm]
 
 end Field
 

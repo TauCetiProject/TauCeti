@@ -9,12 +9,12 @@ public import Mathlib.Algebra.Algebra.Rat
 public import Mathlib.LinearAlgebra.Eigenspace.Basic
 public import TauCeti.Combinatorics.SimpleGraph.SeidelMatrix.Basic
 import Mathlib.Algebra.GCDMonoid.IntegrallyClosed
-import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.Basic
 import TauCeti.Combinatorics.SimpleGraph.SeidelMatrix.TwoGraph
 import TauCeti.LinearAlgebra.Eigenspace.Quadratic
 import TauCeti.LinearAlgebra.Matrix.Charpoly.IntegralEigenvalue
+import TauCeti.LinearAlgebra.Matrix.ToLin
 
 /-!
 # Integrality and multiplicities of Seidel eigenvalues
@@ -119,12 +119,6 @@ theorem exists_odd_intCast_eq_of_card_lt_two_mul_finrank_eigenspace_seidelMatrix
 
 end SingleEigenvalue
 
-private theorem mulVecLin_sub_smul_one_mul_eq_zero {V K : Type*} [Fintype V] [DecidableEq V]
-    [CommRing K] {M : Matrix V V K} {ρ₁ ρ₂ : K}
-    (h : (M - ρ₁ • 1) * (M - ρ₂ • 1) = 0) :
-    (M.mulVecLin - ρ₁ • 1) * (M.mulVecLin - ρ₂ • 1) = 0 := by
-  simpa [End.one_eq_id, End.mul_eq_comp] using congr(mulVecLin $h)
-
 section TwoEigenvalues
 
 variable {V K : Type*} [Fintype V] [DecidableEq V] [Field K] (G : SimpleGraph V)
@@ -164,14 +158,11 @@ theorem exists_intCast_eq_of_seidelMatrix_sub_smul_one_mul_eq_zero [CharZero K]
     ∃ k : ℤ, ρ₁ = k := by
   rcases le_or_gt (Fintype.card V) 1 with hn | hn
   · -- On at most one vertex `S = 0`, so every eigenvalue is `0`.
-    obtain ⟨v, hv⟩ := hρ₁.exists_hasEigenvector
     have hS0 : G.seidelMatrix K = 0 := by
       ext u w
       have : u = w := Fintype.card_le_one_iff.mp hn u w
       simp [this]
-    have hv0 : ρ₁ • v = 0 := by
-      simpa [hS0] using hv.apply_eq_smul.symm
-    exact ⟨0, by simpa using (smul_eq_zero.mp hv0).resolve_right hv.2⟩
+    exact ⟨0, by simpa using (hρ₁.isNilpotent_of_isNilpotent (by simp [hS0])).eq_zero⟩
   have hρ : ρ₁ ≠ ρ₂ := fun e ↦ hne (by rw [e])
   obtain ⟨u, v, huv⟩ := Fintype.one_lt_card_iff.mp hn
   set m₁ := finrank K (End.eigenspace (G.seidelMatrix K).mulVecLin ρ₁)
