@@ -21,6 +21,7 @@ import TauCeti.RingTheory.AlgebraicIndependent.TranscendenceBasis
 import TauCeti.RingTheory.LocalRing.Frobenius.Lift
 import TauCeti.RingTheory.Valuation.Basic
 import TauCeti.RingTheory.Valuation.ValuativeRel.Frobenius
+import TauCeti.RingTheory.Valuation.ZPow
 
 /-!
 # Frobenius congruence, fixed fields, and transcendence of `Breve E`
@@ -73,12 +74,16 @@ transcendence degree over both `E` and `E^{ur}`.
   `TauCeti.MaxUnramifiedCompletion.fixedPoints_integerFrobenius`,
   `TauCeti.MaxUnramifiedCompletion.fixedPoints_frobenius_pow`: the fixed field of `σ` is `E`, its
   integral fixed ring is `𝒪[E]`, and the fixed field of `σ^n` (`n ≠ 0`) is `E_n`.
+* `TauCeti.MaxUnramifiedCompletion.eq_zero_of_frobenius_pow_eq_zpow_mul`: a power of `σ` has no
+  eigenvector with eigenvalue `ϖ ^ n`, for `n ≠ 0` and a unit `ϖ` of `E` of valuation `≠ 1`.
 * `TauCeti.MaxUnramifiedCompletion.periodicPts_frobenius`: the periodic points of `σ` are the
   elements of `E^{ur}`.
 * `TauCeti.MaxUnramifiedCompletion.coe_fixedFieldFrobeniusPowEquiv_symm_frobeniusAlgEquiv`: the
   isomorphism of the field fixed by `σ^n` with `E_n` carries `σ` to the arithmetic Frobenius of
   `E_n / E`. This gives the coefficient field in the cyclic presentation of the endomorphism algebra
   of a standard isocrystal over `Breve E`.
+* `TauCeti.MaxUnramifiedCompletion.frobenius_pow_apply_of_pow_natCard_pow_eq_self`: `σ^m` raises the
+  roots of `X^{q^n} − X` in `Breve E`, for `n ≠ 0`, to the `q^m`-th power.
 * `TauCeti.MaxUnramifiedCompletion.isAlgebraic_iff_mem_range_coe`,
   `TauCeti.MaxUnramifiedCompletion.exists_transcendental`,
   `TauCeti.MaxUnramifiedCompletion.not_isAlgebraic`: the elements of `Breve E` algebraic over `E`
@@ -352,8 +357,7 @@ theorem frobenius_pow_coe (n : ℕ) (x : Unramified E) :
 `n`.** -/
 theorem fixedPoints_frobenius_pow {n : ℕ} (hn : n ≠ 0) :
     {x : Breve E | (frobenius E ^ n) x = x} =
-      Set.range ((↑) ∘ IntermediateField.inclusion
-        (unramifiedExtension_le_maximalUnramifiedExtension E (AlgebraicClosure E) n)) := by
+      Set.range (unramifiedExtensionEmbedding E n) := by
   let L := unramifiedExtension E (AlgebraicClosure E) n
   let := finiteIntermediateFieldValuativeRel E (AlgebraicClosure E) L
   let := finiteIntermediateFieldTopology E (AlgebraicClosure E) L
@@ -398,8 +402,21 @@ theorem fixedPoints_frobenius_pow {n : ℕ} (hn : n ≠ 0) :
     rw [natCard_residueField E L, IsUnramified.inertiaDegree_eq_finrank,
       finrank_unramifiedExtension hn]
   ext x
+  simp only [Set.mem_range, unramifiedExtensionEmbedding_apply]
   exact ValuativeExtension.eq_self_iff_mem_range_algebraMap_of_valuation_sub_pow_lt_one
     hsurjL σL (fun _ hz ↦ hcardL ▸ frobenius_pow_congr n hz) x
+
+/-- Let `ϖ` be a unit of `E` whose valuation is not `1`. A power of the Frobenius of `Breve E` has
+no eigenvector with eigenvalue `ϖ ^ n` for `n ≠ 0`: if `σ ^ r c = ϖ ^ n c`, then `c = 0`. -/
+theorem eq_zero_of_frobenius_pow_eq_zpow_mul {ϖ : Eˣ} (hϖ : valuation E ϖ ≠ 1) (r : ℕ)
+    (n : ℤ) (hn : n ≠ 0) (c : Breve E) (hc : (frobenius E ^ r) c =
+      ((Units.map (algebraMap E (Breve E) : E →* Breve E) ϖ ^ n : (Breve E)ˣ) : Breve E) * c) :
+    c = 0 := by
+  refine (valuation (Breve E)).eq_zero_of_apply_eq_zpow_mul (σ := ⇑(frobenius E ^ r))
+    (fun x ↦ ?_) ?_ hn hc
+  · rw [frobenius_eq_galAction, ← map_pow, galAction_valuation_eq]
+  · rw [Units.coe_map, MonoidHom.coe_ofClass]
+    exact (Valuation.HasExtension.val_map_eq_one_iff (valuation E) (valuation (Breve E)) _).not.2 hϖ
 
 variable (E) in
 /-- **The periodic points of Frobenius on `Breve E` are the elements of `E^{ur}`.** -/
@@ -412,7 +429,7 @@ theorem periodicPts_frobenius :
       rwa [Set.mem_ofPred_eq, AlgEquiv.coe_pow]
     rw [fixedPoints_frobenius_pow hn.ne'] at hmem
     obtain ⟨z, rfl⟩ := hmem
-    exact ⟨_, rfl⟩
+    exact ⟨_, (unramifiedExtensionEmbedding_apply E _ z).symm⟩
   · rintro ⟨y, rfl⟩
     obtain ⟨n, hn, hy⟩ := (Algebra.IsAlgebraic.isAlgebraic (R := E)
       y).exists_pow_apply_eq_self_of_algEquiv (unramifiedFrobenius E)
@@ -428,7 +445,6 @@ theorem fieldRange_unramifiedExtensionEmbedding {n : ℕ} (hn : n ≠ 0) :
       fixedField (Subgroup.zpowers (frobenius E ^ n)) := by
   ext x
   rw [mem_fixedField_zpowers_iff, AlgHom.mem_fieldRange]
-  simp only [unramifiedExtensionEmbedding_apply]
   exact (Set.ext_iff.1 (fixedPoints_frobenius_pow hn) x).symm
 
 variable (E) in
@@ -490,6 +506,28 @@ theorem isAlgebraic_iff_mem_range_coe {x : Breve E} :
     obtain ⟨p, hp0, hpy⟩ := Algebra.IsAlgebraic.isAlgebraic (R := E) y
     refine ⟨p, hp0, ?_⟩
     rw [← coe_toAlgHom, Polynomial.aeval_algHom_apply, hpy, map_zero]
+
+/-- **The equation of the powers of Frobenius on `Breve E`.** The `m`-th power of Frobenius raises
+every root of `X^{q^n} − X` in `Breve E`, for `n ≠ 0`, to the `q^m`-th power. -/
+theorem frobenius_pow_apply_of_pow_natCard_pow_eq_self {x : Breve E} {n : ℕ} (hn : n ≠ 0)
+    (hx : x ^ Nat.card 𝓀[E] ^ n = x) (m : ℕ) :
+    (frobenius E ^ m) x = x ^ Nat.card 𝓀[E] ^ m := by
+  have halg : IsAlgebraic E x :=
+    ⟨.X ^ Nat.card 𝓀[E] ^ n - .X, Polynomial.X_pow_sub_X_ne_zero
+      (Nat.one_lt_pow hn Finite.one_lt_card), by simp [hx]⟩
+  obtain ⟨ζ, rfl⟩ := isAlgebraic_iff_mem_range_coe.mp halg
+  have hpow (k : ℕ) : ((ζ ^ k : Unramified E) : Breve E) = (ζ : Breve E) ^ k := by
+    rw [← Completion.coeRingHom_apply, map_pow, Completion.coeRingHom_apply]
+  rw [← hpow] at hx ⊢
+  rw [frobenius_pow_coe, maximalUnramifiedFrobenius_pow_apply_of_pow_natCard_pow_eq_self hn
+    (Completion.coe_injective _ hx)]
+
+/-- **The equation of Frobenius on the roots of `X^{q^n} − X` in `Breve E`.** Frobenius raises
+them to the `q`-th power, for `n ≠ 0`. These roots lie in `E^{ur}`; for elements that are given
+in `E^{ur}` this is `frobenius_coe_of_pow_natCard_pow_eq_self`. -/
+theorem frobenius_apply_of_pow_natCard_pow_eq_self {x : Breve E} {n : ℕ} (hn : n ≠ 0)
+    (hx : x ^ Nat.card 𝓀[E] ^ n = x) : frobenius E x = x ^ Nat.card 𝓀[E] := by
+  simpa using frobenius_pow_apply_of_pow_natCard_pow_eq_self hn hx 1
 
 variable (E) in
 /-- **`Breve E` contains elements transcendental over `E` in every characteristic.** -/

@@ -12,6 +12,7 @@ public import Mathlib.Topology.Algebra.Module.Determinant
 public import TauCeti.Geometry.Manifold.ExtChartAt
 import Mathlib.Geometry.Manifold.ContMDiff.Atlas
 import TauCeti.Geometry.Manifold.ExtChartAt.ExtendCoordChange
+import TauCeti.Geometry.Manifold.MFDeriv.Basic
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Basic
 
 /-!
@@ -40,6 +41,8 @@ chart, as in Morse theory, are identified with the zeros of `mvfderiv`.
   - `TauCeti.hasMFDerivAt_extChartAt_self`, `TauCeti.mfderiv_extChartAt_eq_id`, and
     `TauCeti.hasMFDerivAt_extChartAt_symm_self`: the preferred extended chart (and, without
     boundary, its inverse) has the identity as its derivative at its centre.
+  - `TauCeti.injective_mfderiv_of_eventuallyEq_comp_extChartAt`: a map agreeing near `x` with
+    `g ∘ extChartAt I x` has injective differential at `x` when `g` does at the chart image of `x`.
   - `TauCeti.mfderiv_extChartAt_comp_self` and `TauCeti.mvfderiv_extChartAt_comp_apply_self`: hence
     a map read in the preferred chart at the image of `x` has derivative `mfderiv` at `x`.
   - `HasMFDerivAt.hasFDerivAt_extChartAt_comp_of_eq`: a map from a normed space, read in the
@@ -54,7 +57,8 @@ chart, as in Morse theory, are identified with the zeros of `mvfderiv`.
     image of the point, with derivative there its manifold derivative.
 * **Charts of the maximal atlas**:
   - `TauCeti.mdifferentiable_of_mem_maximalAtlas` and `TauCeti.isInvertible_mvfderiv_extend`:
-    differentiability and invertibility of the differential for charts of the `C¹` maximal atlas.
+    differentiability and invertibility of the differential for charts of the `C¹` maximal atlas,
+    with `TauCeti.isInvertible_mvfderiv_extChartAt` for the preferred charts.
   - `ModelWithCorners.det_fderiv_extendCoordChange_ne_zero`,
     `OpenPartialHomeomorph.mdifferentiableAt_extend_symm_of_mem_interior`,
     `OpenPartialHomeomorph.mfderivWithin_extend_symm_of_mem_interior`, and
@@ -232,6 +236,18 @@ theorem mfderiv_extChartAt_eq_id (x : M) :
     mfderiv I 𝓘(𝕜, E) (extChartAt I x) x = ContinuousLinearMap.id 𝕜 E :=
   (hasMFDerivAt_extChartAt_self x).mfderiv
 
+/-- A map agreeing near `x` with `g ∘ φ`, for the extended chart `φ` at `x` and a map `g` on the
+model space with injective differential at `φ x`, has injective differential at `x`: the
+differential of `φ` at its own centre `x` is the identity, also when the charts of `M` are not
+smoothly compatible. -/
+theorem injective_mfderiv_of_eventuallyEq_comp_extChartAt {x : M} {f : M → M'} {g : E → M'}
+    (hg : Function.Injective (mfderiv 𝓘(𝕜, E) I' g (extChartAt I x x)))
+    (hev : f =ᶠ[𝓝 x] g ∘ extChartAt I x) : Function.Injective (mfderiv I I' f x) := by
+  rw [hev.mfderiv_eq, ContinuousLinearMap.coe_comp]
+  refine (tangentSpaceCast _ _ _).injective.comp (injective_mfderiv_comp hg ?_)
+  rw [mfderiv_extChartAt_eq_id]
+  exact Function.injective_id
+
 /-- Read in the preferred extended chart at `f x`, a map `f` continuous at `x` has at `x` the
 derivative `mfderiv I I' f x`, since the chart has the identity as derivative at its centre. Where
 `f` is not differentiable, both derivatives are `0` by convention. The two derivatives take values
@@ -306,6 +322,14 @@ theorem isInvertible_mvfderiv_extend {x : M} {e : OpenPartialHomeomorph M H}
   unfold mvfderiv
   exact ContinuousLinearMap.IsInvertible.comp ⟨NormedSpace.fromTangentSpace (e.extend I x), rfl⟩
     (isInvertible_mfderiv_extend he hx)
+
+/-- The derivative of the preferred extended chart at `x₀`, read as a map into the model space, is
+invertible at every point of the chart source. -/
+theorem isInvertible_mvfderiv_extChartAt [IsManifold I 1 M] {x₀ x : M}
+    (hx : x ∈ (extChartAt I x₀).source) : (mvfderiv I (extChartAt I x₀) x).IsInvertible := by
+  rw [extChartAt_source] at hx
+  rw [extChartAt]
+  exact isInvertible_mvfderiv_extend (IsManifold.chart_mem_maximalAtlas x₀) hx
 
 end TauCeti
 
