@@ -17,7 +17,7 @@ This file establishes two structural characterizations of the multiplier algebra
 C⋆-algebra (complementing `DoubleCentralizer.ofUnitalAlgEquiv`,
 `DoubleCentralizer.coeStarAlgEquiv`, `DoubleCentralizer.ofUnitalLinearIsometryEquiv`, and the
 canonical essential ideal `DoubleCentralizer.coeTwoSidedIdeal` in
-`TauCeti.Analysis.Normed.Algebra.Multiplier.Basic`):
+`TauCeti.Analysis.CStarAlgebra.Multiplier.Corona.Basic`):
 
 1. **Universal property among essential ideal extensions**
    (`NonUnitalStarAlgHom.idealToMultiplier`).
