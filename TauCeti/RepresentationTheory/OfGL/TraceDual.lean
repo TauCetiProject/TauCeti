@@ -9,10 +9,8 @@ public import Mathlib.RingTheory.Trace.Defs
 public import TauCeti.Algebra.Lie.GeneralLinear.TraceForm
 public import TauCeti.RepresentationTheory.OfGL
 import Mathlib.FieldTheory.Finite.Trace
-import TauCeti.Algebra.CharP.LinearMaps
 import TauCeti.Algebra.Lie.SpecialLinear.TraceForm
-import TauCeti.Algebra.Module.ZMod.Dual
-import TauCeti.LinearAlgebra.BilinearForm.Transfer
+import TauCeti.RingTheory.Trace.Dual
 
 /-!
 # The trace form on `ad⁰` with values in the prime field
@@ -33,12 +31,11 @@ for any commutative `ZMod p`-algebra `k`. When the matrix size `n` is nonzero in
 residual Galois representation when the base field contains the `p`-th roots of unity.
 
 The pairing is the transfer `LinearMap.compBilinForm` of the trace form of trace-zero matrices
-along `Algebra.trace (ZMod p) k`. Injectivity combines the nondegeneracy of the trace form of
-trace-zero matrices (`LieAlgebra.SpecialLinear.traceForm_nondegenerate`) with the fact that transfer
-along the nonzero trace of `k` over `ZMod p` preserves left separation
-(`LinearMap.separatingLeft_compBilinForm_iff`). Bijectivity then follows by counting, since an
-elementary abelian `p`-group has as many homomorphisms to `ZMod p` as elements
-(`TauCeti.natCard_addMonoidHom_zmod`).
+along `Algebra.trace (ZMod p) k`. Bijectivity composes three existing equivalences: the trace
+duality of `sl n k` with its `k`-linear dual (`LieAlgebra.SpecialLinear.traceDuality`), the
+identification of `k`-linear and `ZMod p`-linear duals through the perfect trace of `k` over
+`ZMod p` (`LinearMap.dualTransferEquiv`), and the identification of `ZMod p`-linear maps with
+additive homomorphisms (`AddMonoidHom.toZModLinearMapEquiv`).
 
 ## Main definitions
 
@@ -106,26 +103,19 @@ matrices to `ZMod p` is `Y ↦ Tr_{k/𝔽_p} (tr (X Y))` for exactly one trace-z
 theorem adZeroTraceDual_bijective [Fact p.Prime] [Finite k] (hn : (Fintype.card n : k) ≠ 0) :
     Function.Bijective (adZeroTraceDual (n := n) (k := k) p) := by
   classical
-  have hp : (p : k) = 0 := by
-    rw [← map_natCast (algebraMap (ZMod p) k), ZMod.natCast_self, map_zero]
-  have hnr : IsLeftRegular (Fintype.card n : k) := (isUnit_iff_ne_zero.2 hn).isRegular.left
-  -- The trace form of `k`-valued trace-zero matrices is left-separating, as `sl n k` is.
-  have hB : ((traceBilinForm k n).restrict (LinearMap.ker (traceLinearMap n k k))).SeparatingLeft :=
-    fun Z hZ ↦ by
-      have h0 : (⟨Z, LieAlgebra.SpecialLinear.mem_sl_iff.2 (LinearMap.mem_ker.1 Z.property)⟩ :
-          LieAlgebra.SpecialLinear.sl n k) = 0 :=
-        (LieAlgebra.SpecialLinear.traceForm_nondegenerate k n hnr).1 _ fun Y ↦ by
-          simpa [traceBilinForm_apply] using
-            hZ ⟨Y, LinearMap.mem_ker.2 (LieAlgebra.SpecialLinear.mem_sl_iff.1 Y.property)⟩
-      exact Subtype.ext (congrArg Subtype.val h0)
-  refine Function.Injective.bijective_of_nat_card_le (fun X X' hXX' ↦ ?_) ?_
-  · -- Transfer along the nonzero trace of `k / 𝔽_p` keeps the form left-separating.
-    rw [← sub_eq_zero]
-    refine (LinearMap.separatingLeft_compBilinForm_iff (Algebra.trace_ne_zero (ZMod p) k)).2 hB
-      _ fun Y ↦ ?_
-    change adZeroTraceDual p (X - X') Y = 0
-    rw [map_sub, sub_apply, hXX', sub_self]
-  · rw [natCard_addMonoidHom_zmod (Module.nsmul_eq_zero_of_natCast_eq_zero hp)]
+  let := invertibleOfNonzero hn
+  have h : ⇑(adZeroTraceDual (n := n) (k := k) p) = (AddMonoidHom.toZModLinearMapEquiv p).symm ∘
+      (Algebra.trace (ZMod p) k).dualTransferEquiv ∘
+        (LieAlgebra.SpecialLinear.traceDuality k n).toEquiv := by
+    ext X Y
+    rw [adZeroTraceDual_apply]
+    change _ = (Algebra.trace (ZMod p) k).dualTransferEquiv
+      (LieAlgebra.SpecialLinear.traceDuality k n ⟨X, X.property⟩) ⟨Y, Y.property⟩
+    rw [LinearMap.dualTransferEquiv_apply, LieAlgebra.SpecialLinear.traceDuality_apply]
+  rw [h]
+  exact (AddMonoidHom.toZModLinearMapEquiv p).symm.bijective.comp
+    ((Algebra.trace (ZMod p) k).dualTransferEquiv.bijective.comp
+      (LieAlgebra.SpecialLinear.traceDuality k n).toEquiv.bijective)
 
 end Field
 
