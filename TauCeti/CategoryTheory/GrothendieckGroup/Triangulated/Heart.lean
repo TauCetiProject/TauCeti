@@ -181,8 +181,6 @@ private lemma heartEulerChar_obj (ht : ∀ X, t.bounded X) (X : C) {s : Finset �
 private lemma lift_heartEulerChar_comp_heartToTriangulatedK0 (ht : ∀ X, t.bounded X) :
     (TriangulatedK0.lift (heartEulerChar ht)).comp t.heartToTriangulatedK0 = AddMonoidHom.id _ :=
   AbelianK0.hom_ext fun X ↦ by
-    have := ((t.mem_heart_iff X.obj).1 X.property).1
-    have := ((t.mem_heart_iff X.obj).1 X.property).2
     rw [AddMonoidHom.comp_apply, heartToTriangulatedK0_of, TriangulatedK0.lift_of,
       heartEulerChar_obj t ht _ (s := {0}) fun n hn ↦
         t.isZero_homologyZero_shift_obj_of_ne X.obj 0 n (Finset.notMem_singleton.1 hn)]

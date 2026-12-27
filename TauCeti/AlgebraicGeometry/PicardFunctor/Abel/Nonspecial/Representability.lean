@@ -11,7 +11,9 @@ public import TauCeti.AlgebraicGeometry.Hilbert.Curve.RelativeDivisor
 public import TauCeti.AlgebraicGeometry.PicardFunctor.Abel.Basic
 public import TauCeti.AlgebraicGeometry.PicardFunctor.Abel.Nonspecial.Locus
 import TauCeti.AlgebraicGeometry.Hilbert.Curve.Geometry
+import TauCeti.AlgebraicGeometry.Morphisms.OpenImmersion
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.StandardSmooth
+import TauCeti.AlgebraicGeometry.PicardFunctor.Abel.Degree
 import TauCeti.AlgebraicGeometry.PicardFunctor.Abel.Nonspecial.Divisor
 
 /-!
@@ -80,14 +82,6 @@ private abbrev divisorRep :
 private def universalAbelClass : (relativePicardPresheaf f).obj (op (divisorScheme k X)) :=
   (abelMap f).app (op (divisorScheme k X)) (ULift.up ((divisorRep k X).homEquiv (𝟙 _)).val)
 
-private theorem map_universalAbelClass {T : Over (Spec (.of k))} (a : T ⟶ divisorScheme k X) :
-    (relativePicardPresheaf f).map a.op (universalAbelClass k X) =
-      (abelMap f).app (op T) (ULift.up ((divisorRep k X).homEquiv a).val) := by
-  refine (relativePicardPresheaf_map_abelMap_app f a _).trans ?_
-  rw [(divisorRep k X).homEquiv_eq a]
-  -- The value of the pullback of a divisor of degree the genus is the pullback of its value.
-  rfl
-
 /-- The open subset of the Hilbert scheme where the universal divisor is nonspecial. -/
 private def nonspecialDivisorOpens : (divisorScheme k X).left.Opens :=
   ⟨relativePicardRankOneNonspecialLocus f (universalAbelClass k X),
@@ -153,7 +147,8 @@ theorem map_nonspecialDivisorClass_eq_abelMap {T : Over (Spec (.of k))}
       (abelMap f).app (op T) (ULift.up
         ((relativeEffectiveCartierDegreeSubfunctorRepresentableByHilbert f (X.genus k)).homEquiv
           (a ≫ nonspecialDivisorSchemeι k X)).val) :=
-  (map_nonspecialDivisorClass k X a).trans (map_universalAbelClass k X _)
+  (map_nonspecialDivisorClass k X a).trans
+    (relativePicardPresheaf_map_abelMap_homEquiv_id f (divisorRep k X) _)
 
 /-- The universal nonspecial divisor class is nonspecial at every point. -/
 @[simp]
@@ -188,13 +183,12 @@ theorem exists_map_nonspecialDivisorClass_eq {T : Over (Spec (.of k))}
     existsUnique_abelMap_app_eq_of_relativePicardRankOneNonspecialLocus_eq_univ hx
   let b : T ⟶ divisorScheme k X := (divisorRep k X).homEquiv.symm D
   have hb : (relativePicardPresheaf f).map b.op (universalAbelClass k X) = x := by
-    rw [map_universalAbelClass, Equiv.apply_symm_apply, hD]
+    rw [universalAbelClass, relativePicardPresheaf_map_abelMap_homEquiv_id,
+      Equiv.apply_symm_apply, hD]
   have hr := (locus_eq_univ_iff k X b).1 (hb ▸ hx)
-  let a : T ⟶ nonspecialDivisorScheme k X :=
-    Over.homMk (IsOpenImmersion.lift (nonspecialDivisorSchemeι k X).left b.left hr) (by
-      rw [← Over.w (nonspecialDivisorSchemeι k X), IsOpenImmersion.lift_fac_assoc, Over.w b])
+  let a := (overHomEquivOfIsOpenImmersion (nonspecialDivisorSchemeι k X)).symm ⟨b, hr⟩
   have ha : a ≫ nonspecialDivisorSchemeι k X = b :=
-    Over.OverMorphism.ext (IsOpenImmersion.lift_fac _ _ hr)
+    overHomEquivOfIsOpenImmersion_symm_comp _ _
   exact ⟨a, by rw [map_nonspecialDivisorClass, ha, hb]⟩
 
 /-- On a smooth proper geometrically connected curve over a field, the scheme of nonspecial divisors

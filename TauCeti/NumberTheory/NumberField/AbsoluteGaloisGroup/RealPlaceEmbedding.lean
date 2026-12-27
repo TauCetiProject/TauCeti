@@ -92,16 +92,14 @@ theorem nonempty (hc : IsComplexConjugation w c) :
     letI := (embedding_of_isReal hc.isReal).toAlgebra
     Nonempty (RealPlaceEmbedding hc) := by
   let := (embedding_of_isReal hc.isReal).toAlgebra
-  exact nonempty_iff.mpr rfl
+  exact nonempty_iff.mpr (RingHom.algebraMap_toAlgebra _)
 
 /-- Precompose the extension by a Galois automorphism over the ground field. -/
 def comp (σ : absoluteGaloisGroup K) : RealPlaceEmbedding (hc.inv_mul_mul σ) where
   embedding := h.embedding.comp (absoluteGaloisGroup.toAlgEquiv σ)
   isConj := h.isConj.comp σ
   embedding_algebraMap x := by
-    rw [RingHom.comp_apply]
-    exact (congrArg h.embedding ((absoluteGaloisGroup.toAlgEquiv σ).commutes x)).trans
-      (h.embedding_algebraMap x)
+    rw [RingHom.comp_apply, RingHom.coe_coe, AlgEquiv.commutes, h.embedding_algebraMap]
   algebraMap_eq := h.algebraMap_eq
 
 theorem comp_embedding (σ : absoluteGaloisGroup K) :
@@ -111,8 +109,7 @@ theorem comp_embedding (σ : absoluteGaloisGroup K) :
 @[simp]
 theorem comp_embedding_apply (σ : absoluteGaloisGroup K) (x : AlgebraicClosure K) :
     (h.comp σ).embedding x = h.embedding (absoluteGaloisGroup.toAlgEquiv σ x) := by
-  rw [comp_embedding, RingHom.comp_apply]
-  rfl
+  rw [comp_embedding, RingHom.comp_apply, RingHom.coe_coe]
 
 variable {d : absoluteGaloisGroup K} {hd : IsComplexConjugation w d}
 
@@ -121,8 +118,10 @@ of the algebraic closure over the ground field. -/
 theorem existsUnique_comp (h' : RealPlaceEmbedding hd) :
     ∃! σ : absoluteGaloisGroup K, (h.comp σ).embedding = h'.embedding := by
   have : CharZero K := w.embedding.charZero
-  have he : h.embedding.comp (algebraMap K _) = h'.embedding.comp (algebraMap K _) :=
-    RingHom.ext fun x ↦ (h.embedding_algebraMap x).trans (h'.embedding_algebraMap x).symm
+  have he : h.embedding.comp (algebraMap K _) = h'.embedding.comp (algebraMap K _) := by
+    apply RingHom.ext
+    intro x
+    rw [RingHom.comp_apply, RingHom.comp_apply, h.embedding_algebraMap, h'.embedding_algebraMap]
   obtain ⟨σ, hσ⟩ := NumberField.ComplexEmbedding.exists_comp_symm_eq_of_comp_eq
     (k := K) h.embedding h'.embedding he
   let g := absoluteGaloisGroup.toAlgEquiv.symm σ.symm

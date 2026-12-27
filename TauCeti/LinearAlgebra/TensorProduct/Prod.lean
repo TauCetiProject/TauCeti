@@ -40,6 +40,8 @@ the product of its base changes to `A` and to `B`.
   `A ⊗[R] (P × Q) ≃ P` and `B ⊗[R] (P × Q) ≃ Q`.
 * `TensorProduct.equivProdOfBijective`: if `R → A × B` is bijective, then
   `M ≃ (A ⊗[R] M) × (B ⊗[R] M)` for every `R`-module `M`.
+* `LinearEquiv.prodCongrOfBaseChange`: a product of equivalences of scalar extensions,
+  transported to the scalar extensions of the coefficient products.
 * `TensorProduct.prodRight_rTensor`: `TensorProduct.prodRight` commutes with `f.rTensor` for a
   linear map `f` of the left factor.
 * `TensorProduct.prod_lTensor_injective_iff`: `f.lTensor N` and `g.lTensor N` are jointly injective
@@ -243,3 +245,34 @@ theorem prod_lTensor_injective_iff (f : M₁ →ₗ[R] M₂) (g : M₁ →ₗ[R]
 end LTensor
 
 end TensorProduct
+
+namespace LinearEquiv
+
+variable {R S M N M' N' : Type*} [CommSemiring R] [Semiring S] [Algebra R S]
+  [AddCommMonoid M] [Module R M] [AddCommMonoid N] [Module R N]
+  [AddCommMonoid M'] [Module R M'] [AddCommMonoid N'] [Module R N']
+
+/-- The product of two equivalences of scalar-extended modules, regarded as an equivalence
+between the scalar extensions of the coefficient products. -/
+def prodCongrOfBaseChange (e : S ⊗[R] M ≃ₗ[S] S ⊗[R] N)
+    (f : S ⊗[R] M' ≃ₗ[S] S ⊗[R] N') : S ⊗[R] (M × M') ≃ₗ[S] S ⊗[R] (N × N') :=
+  ((TensorProduct.prodRight R S S M M').trans (e.prodCongr f)).trans
+    (TensorProduct.prodRight R S S N N').symm
+
+/-- Under tensor-product distributivity, the product comparison acts componentwise. -/
+theorem prodCongrOfBaseChange_apply (e : S ⊗[R] M ≃ₗ[S] S ⊗[R] N)
+    (f : S ⊗[R] M' ≃ₗ[S] S ⊗[R] N') (x : S ⊗[R] (M × M')) :
+    e.prodCongrOfBaseChange f x =
+      (TensorProduct.prodRight R S S N N').symm
+        (Prod.map e f (TensorProduct.prodRight R S S M M' x)) := by
+  simp [prodCongrOfBaseChange, LinearEquiv.prodCongr_apply, Prod.map]
+
+/-- Distributing the target of the transported product comparison evaluates it componentwise. -/
+@[simp]
+theorem prodRight_prodCongrOfBaseChange_apply (e : S ⊗[R] M ≃ₗ[S] S ⊗[R] N)
+    (f : S ⊗[R] M' ≃ₗ[S] S ⊗[R] N') (x : S ⊗[R] (M × M')) :
+    TensorProduct.prodRight R S S N N' (e.prodCongrOfBaseChange f x) =
+      Prod.map e f (TensorProduct.prodRight R S S M M' x) := by
+  rw [prodCongrOfBaseChange_apply, LinearEquiv.apply_symm_apply]
+
+end LinearEquiv

@@ -115,8 +115,9 @@ def realContinuousAlgEquiv : ℝ ≃A[K] w.Completion where
 
 @[simp]
 theorem realContinuousAlgEquiv_apply (x : ℝ) :
-    realContinuousAlgEquiv hw he x = ofReal w x :=
-  (ringEquivRealOfIsReal hw).symm_apply_eq.mpr (extensionEmbeddingOfIsReal_ofReal hw x).symm
+    realContinuousAlgEquiv hw he x = ofReal w x := by
+  change (ringEquivRealOfIsReal hw).symm x = ofReal w x
+  rw [RingEquiv.symm_apply_eq, ringEquivRealOfIsReal_apply, extensionEmbeddingOfIsReal_ofReal]
 
 @[simp]
 theorem realContinuousAlgEquiv_symm_apply (x : w.Completion) :
