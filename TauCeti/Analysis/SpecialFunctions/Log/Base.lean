@@ -39,7 +39,6 @@ at least one. These intervals support dyadic decompositions and convergence esti
 * `Real.lt_pow_natFloor_logb_add_one`: `x < b ^ (⌊logb b x⌋₊ + 1)` for `1 < b` and `0 < x`.
 * `Real.le_pow_natCeil_logb`: `x ≤ b ^ ⌈logb b x⌉₊` for `1 < b`.
 * `Real.natFloor_logb_add_one_mul_log_le`: `(⌊logb b x⌋₊ + 1) * log b ≤ log x + log b` for `1 ≤ x`.
-* `Real.neg_log_div_log_eq_logb_inv`: `-log x / log b = logb b x⁻¹`.
 * `Real.one_div_pow_floor_add_one_lt`: `(1 / b) ^ (⌊-log x / log b⌋₊ + 1) < x` for `1 < b` and
   `0 < x`.
 * `Real.one_div_pow_ceil_le`: `(1 / b) ^ ⌈logb b x⁻¹⌉₊ ≤ x` for `1 < b` and `0 < x`.
@@ -163,14 +162,10 @@ theorem natFloor_logb_add_one_mul_log_le (b : ℝ) (hx : 1 ≤ x) :
   · exact (mul_nonpos_of_nonneg_of_nonpos (Nat.cast_nonneg _) hb).trans (log_nonneg hx)
   · exact (le_div_iff₀ hb).1 (Nat.floor_le (div_nonneg (log_nonneg hx) hb.le))
 
-/-- The ratio `-log x / log b` is the logarithm of `x⁻¹` to the base `b`. -/
-theorem neg_log_div_log_eq_logb_inv (x b : ℝ) : -log x / log b = logb b x⁻¹ := by
-  rw [← log_inv, log_div_log]
-
 /-- For `b > 1` and `0 < x`, `(1 / b) ^ (⌊-log x / log b⌋₊ + 1)` is less than `x`. -/
 theorem one_div_pow_floor_add_one_lt (hx : 0 < x) (hb : 1 < b) :
     (1 / b) ^ (⌊-log x / log b⌋₊ + 1) < x := by
-  rw [neg_log_div_log_eq_logb_inv, one_div, inv_pow,
+  rw [← log_inv, log_div_log, one_div, inv_pow,
     inv_lt_comm₀ (pow_pos (zero_lt_one.trans hb) _) hx]
   exact lt_pow_natFloor_logb_add_one hb (inv_pos.2 hx)
 

@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Measure.Real
 public import TauCeti.InformationTheory.Coding.PrefixCode
 public import TauCeti.InformationTheory.LabelEntropy
+import TauCeti.Algebra.Order.Archimedean.Basic
 import TauCeti.Algebra.Order.Floor.Semifield
 import TauCeti.Analysis.MeanInequalities.LogSum
 import TauCeti.Analysis.SpecialFunctions.Log.Base
@@ -221,16 +222,9 @@ theorem exists_isPrefixCode_length_eq_floor_add_one [Fintype α] {p : ι → ℝ
     · simp only [q, hb, ite_false]
       exact Real.one_div_pow_floor_add_one_lt ((hp0 b).lt_of_ne' hb) hD
   -- The values with `p a = 0` get words of a length `M` that fit in the remaining room.
-  obtain ⟨M, hM⟩ := exists_pow_lt_of_lt_one
-    (div_pos (sub_pos.2 hq1) (by positivity : (0 : ℝ) < Fintype.card ι + 1))
-    ((div_lt_one (by linarith)).2 hD)
-  rw [lt_div_iff₀ (by positivity)] at hM
+  obtain ⟨M, hM⟩ := TauCeti.exists_div_pow_lt (Fintype.card ι : ℝ) hD (sub_pos.2 hq1)
   have hK : ∑ a, (1 / (Fintype.card α : ℝ)) ^ (if p a = 0 then M else
       ⌊-Real.log (p a) / Real.log (Fintype.card α)⌋₊ + 1) ≤ 1 := by
-    have hι : (Fintype.card ι : ℝ) * (1 / Fintype.card α) ^ M ≤
-        (1 / Fintype.card α) ^ M * (Fintype.card ι + 1) := by
-      rw [mul_comm]
-      exact mul_le_mul_of_nonneg_left (by linarith) (pow_nonneg hD0.le _)
     calc _ ≤ ∑ a, (q a + (1 / (Fintype.card α : ℝ)) ^ M) := sum_le_sum fun a _ ↦ by
           by_cases ha : p a = 0
           · simp [q, ha]
@@ -238,7 +232,7 @@ theorem exists_isPrefixCode_length_eq_floor_add_one [Fintype α] {p : ι → ℝ
             exact le_add_of_nonneg_right (pow_nonneg hD0.le _)
       _ = ∑ a, q a + Fintype.card ι * (1 / (Fintype.card α : ℝ)) ^ M := by
           rw [sum_add_distrib, sum_const, card_univ, nsmul_eq_mul]
-      _ ≤ 1 := by linarith
+      _ ≤ 1 := by rw [one_div_pow, mul_one_div]; linarith
   obtain ⟨c, hc, hlen⟩ := exists_isPrefixCode_length_eq (α := α) _ hK
   exact ⟨c, hc, fun a ha ↦ by simp only [hlen, ha, ite_false]⟩
 
@@ -368,8 +362,8 @@ theorem exists_isPrefixCode_log_mul_expectedLength_le (hX : Measurable X)
   · simp [ha]
   have h := natFloor_logb_add_one_mul_log_le (Fintype.card α)
     ((one_le_inv₀ (measureReal_nonneg.lt_of_ne' ha)).2 (measureReal_le_one (μ := μ)))
-  rw [Real.log_inv] at h
-  rw [hlen a ha, Real.neg_log_div_log_eq_logb_inv, Nat.cast_add_one]
+  rw [← Real.log_div_log, Real.log_inv] at h
+  rw [hlen a ha, Nat.cast_add_one]
   exact mul_nonneg measureReal_nonneg (sub_nonneg.2 h)
 
 end Measurable
