@@ -13,9 +13,9 @@ import TauCeti.Topology.Order.LeftRightLim
 # Examples: negative jumps of càdlàg paths
 
 The path `-1_{[1, ∞)}` is càdlàg with a negative jump at time `1`: its left limit is `0` and its
-value at `1` is `-1`, and the last increment of every nonempty grid is `-1`. The path
-`1_{[1, ∞)}` has no negative jump and satisfies the criterion
-`IsCadlag.forall_leftLim_le_iff_eventually`.
+value at `1` is `-1`, and its last increment over the uniform grid `i / n`, `i ≤ n`, of `[0, 1]`
+is `-1` for every `n > 0`. The path `1_{[1, ∞)}` has no negative jump in `(0, 1]` and satisfies the
+grid criterion of `IsCadlag.forall_leftLim_le_iff_eventually` on `[0, 1]`.
 -/
 
 public section
@@ -25,8 +25,8 @@ open scoped NNReal Topology
 
 namespace TauCeti.Examples.CadlagNegativeJumps
 
-/-- `-1_{[1, ∞)}` is càdlàg, fails the no-negative-jump condition, and its last grid increment
-is `-1` for every `n > 0`. -/
+/-- `-1_{[1, ∞)}` is càdlàg, fails the no-negative-jump condition on `(0, 1]`, and its last
+increment over the uniform grid `i / n`, `i ≤ n`, of `[0, 1]` is `-1` for every `n > 0`. -/
 example : IsCadlag (fun t : ℝ≥0 ↦ if (1 : ℝ≥0) ≤ t then (-1 : ℝ) else 0) ∧
     ¬ (∀ t ∈ Ioc (0 : ℝ≥0) 1,
       Function.leftLim (fun t : ℝ≥0 ↦ if (1 : ℝ≥0) ≤ t then (-1 : ℝ) else 0) t ≤
@@ -56,7 +56,8 @@ example : IsCadlag (fun t : ℝ≥0 ↦ if (1 : ℝ≥0) ≤ t then (-1 : ℝ) e
     rw [ite_eq_left le_rfl, ite_eq_right (not_le.mpr h2)]
     norm_num
 
-/-- `1_{[1, ∞)}` is càdlàg, has no negative jump, and satisfies the grid criterion. -/
+/-- `1_{[1, ∞)}` is càdlàg, has no negative jump in `(0, 1]`, and satisfies the grid criterion on
+the uniform grids `i / n`, `i ≤ n`, of `[0, 1]`. -/
 example : IsCadlag (fun t : ℝ≥0 ↦ if (1 : ℝ≥0) ≤ t then (1 : ℝ) else 0) ∧
     (∀ t ∈ Ioc (0 : ℝ≥0) 1,
       Function.leftLim (fun t : ℝ≥0 ↦ if (1 : ℝ≥0) ≤ t then (1 : ℝ) else 0) t ≤

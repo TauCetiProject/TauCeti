@@ -9,6 +9,7 @@ public import Mathlib.Topology.Instances.NNReal.Lemmas
 public import Mathlib.Topology.Order.Cadlag
 import Mathlib.Analysis.SpecificLimits.Basic
 import TauCeti.Topology.Instances.NNReal.UniformGrid
+import TauCeti.Topology.Order.Cadlag
 import TauCeti.Topology.Order.Cadlag.Jumps
 
 /-!
@@ -44,23 +45,18 @@ theorem eventually_forall_neg_lt_sub (hf : IsCadlag f) {N : ℕ}
     (hj : ∀ t ∈ Ioc 0 (N : ℝ≥0), Function.leftLim f t ≤ f t) {ε : ℝ} (hε : 0 < ε) :
     ∀ᶠ n : ℕ in atTop, ∀ i < N * n, -ε < f ((i + 1) / n : ℝ≥0) - f (i / n) := by
   obtain ⟨δ, hδpos, hδ⟩ := hf.exists_pos_forall_neg_lt_sub (S := (0 : ℝ≥0)) (T := N) hj hε
-  have hev : ∀ᶠ n : ℕ in atTop, 1 ≤ n ∧ (n : ℝ)⁻¹ < δ :=
-    (eventually_ge_atTop 1).and <|
-      (tendsto_inv_atTop_nhds_zero_nat (𝕜 := ℝ)).eventually_lt_const hδpos
-  filter_upwards [hev] with n hn i hi
+  filter_upwards [(tendsto_inv_atTop_nhds_zero_nat (𝕜 := ℝ)).eventually_lt_const hδpos]
+    with n hn i hi
   have huv : (i / n : ℝ≥0) ≤ ((i + 1) / n : ℝ≥0) := by
     apply NNReal.coe_le_coe.1
     push_cast
     exact div_le_div_of_nonneg_right (by norm_num) (Nat.cast_nonneg n)
   have hi' : (i + 1 : ℝ≥0) ≤ (N : ℝ≥0) * (n : ℝ≥0) := by
     exact_mod_cast hi
-  have hn0 : (0 : ℝ≥0) < (n : ℝ≥0) := by exact_mod_cast (show 0 < n by omega)
-  have hvT : ((i + 1) / n : ℝ≥0) ≤ N := by
-    rw [div_le_iff₀ hn0]
-    exact hi'
+  have hvT : ((i + 1) / n : ℝ≥0) ≤ N := NNReal.div_le_of_le_mul hi'
   have hdist : dist ((i + 1) / n : ℝ≥0) (i / n : ℝ≥0) = (n : ℝ)⁻¹ :=
     NNReal.dist_add_one_div_div i n
-  exact hδ (i / n : ℝ≥0) ((i + 1) / n : ℝ≥0) zero_le huv hvT (hdist.trans_lt hn.2)
+  exact hδ (i / n : ℝ≥0) ((i + 1) / n : ℝ≥0) zero_le huv hvT (hdist.trans_lt hn)
 
 /-- If `0 < N` and the increments of a càdlàg real path over the uniform grids of `[0, N]` are
 bounded below by `-ε` along a frequent set of grid sizes, then `-ε ≤ f t - f.leftLim t` for every
@@ -70,21 +66,13 @@ theorem neg_le_sub_leftLim_of_frequently (hf : IsCadlag f) {N : ℕ} (hN : 0 < N
       ∀ i < N * n, -ε ≤ f ((i + 1) / n : ℝ≥0) - f (i / n))
     {t : ℝ≥0} (ht : t ≤ N) : -ε ≤ f t - Function.leftLim f t := by
   rcases eq_or_lt_of_le (zero_le : (0 : ℝ≥0) ≤ t) with rfl | ht0
-  · have hbot : IsBot (0 : ℝ≥0) := fun b => (zero_le : (0 : ℝ≥0) ≤ b)
-    have hleft : Function.leftLim f (0 : ℝ≥0) = f 0 :=
-      leftLim_eq_of_isBot (f := f) (a := (0 : ℝ≥0)) hbot
-    rw [hleft, sub_self]
-    have hinv : Tendsto (fun n : ℕ ↦ (1 : ℝ≥0) / n) atTop (𝓝[≥] (0 : ℝ≥0)) :=
-      tendsto_nhdsWithin_iff.2 ⟨tendsto_one_div_atTop_nhds_zero_nat (𝕜 := ℝ≥0),
-        Eventually.of_forall fun _ => (zero_le : (0 : ℝ≥0) ≤ _)⟩
-    have hf_right : Tendsto f (𝓝[≥] 0) (𝓝 (f 0)) :=
-      continuousWithinAt_Ioi_iff_Ici.1 (hf.isRightContinuous 0)
+  · rw [leftLim_eq_of_isBot isBot_zero]
     have hfreq : ∃ᶠ n : ℕ in atTop, -ε ≤ f ((1 : ℝ≥0) / n) - f 0 := by
       refine (h.and_eventually (eventually_gt_atTop 0)).mono fun n hn => ?_
       simpa using hn.1 0 (Nat.mul_pos hN hn.2)
-    have hlim : Tendsto (fun n : ℕ ↦ f ((1 : ℝ≥0) / n) - f 0) atTop (𝓝 0) := by
-      simpa only [Function.comp_apply, sub_self] using (hf_right.comp hinv).sub
-        (tendsto_const_nhds : Tendsto (fun _ : ℕ ↦ f 0) atTop (𝓝 (f 0)))
+    have hlim : Tendsto (fun n : ℕ ↦ f ((1 : ℝ≥0) / n) - f 0) atTop (𝓝 (f 0 - f 0)) :=
+      (((hf.isRightContinuous 0).continuousAt_of_isBot isBot_zero).tendsto.comp
+        tendsto_one_div_atTop_nhds_zero_nat).sub_const (f 0)
     exact ge_of_tendsto_of_frequently hlim hfreq
   · obtain ⟨i, hi, hlow, hhigh⟩ := NNReal.exists_tendsto_grid_div ht0 ht
     have hf_right : Tendsto f (𝓝[≥] t) (𝓝 (f t)) :=

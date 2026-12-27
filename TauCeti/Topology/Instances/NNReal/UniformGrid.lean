@@ -165,23 +165,20 @@ theorem eventually_exists_le_div_mem (N : ℕ) :
         ∃ i ≤ N * n, s ≤ (i : ℝ≥0) / (n : ℝ≥0) ∧ (i : ℝ≥0) / (n : ℝ≥0) ∈ U := by
   intro s hs U hU
   obtain ⟨V, hV, hVU⟩ := mem_nhdsWithin_iff_exists_mem_nhds_inter.1 hU
-  have hceil : Tendsto (fun n : ℕ ↦ (⌈s * (n : ℝ≥0)⌉₊ : ℝ≥0) / (n : ℝ≥0)) atTop (𝓝 s) := by
-    have h := (tendsto_ceilGrid_atTop s).comp (tendsto_sub_atTop_nat 1)
-    refine h.congr' ?_
-    filter_upwards [eventually_ge_atTop 1] with n hn
-    rw [Function.comp_apply, ceilGrid_def, Nat.sub_add_cancel hn, mul_comm (n : ℝ≥0) s]
-  filter_upwards [hceil.eventually hV, eventually_ge_atTop 1] with n hVn hn
-  have hn0 : (0 : ℝ≥0) < (n : ℝ≥0) := by exact_mod_cast hn
-  have hbound : ⌈s * (n : ℝ≥0)⌉₊ ≤ N * n := by
-    have hsN : s * (n : ℝ≥0) ≤ (N * n : ℕ) := by
-      simpa [Nat.cast_mul] using mul_le_mul_of_nonneg_right hs.2 (Nat.cast_nonneg n)
-    exact Nat.ceil_le.2 hsN
-  have hsu : s ≤ (⌈s * (n : ℝ≥0)⌉₊ : ℝ≥0) / (n : ℝ≥0) := by
-    rw [le_div_iff₀' hn0, mul_comm (n : ℝ≥0) s]
-    exact Nat.le_ceil _
-  have hxN : (⌈s * (n : ℝ≥0)⌉₊ : ℝ≥0) / (n : ℝ≥0) ≤ N :=
-    NNReal.div_le_of_le_mul (by exact_mod_cast hbound)
-  exact ⟨⌈s * (n : ℝ≥0)⌉₊, hbound, hsu, hVU ⟨hVn, ⟨by positivity, hxN⟩, hsu⟩⟩
+  -- At the shifted index `m + 1`, the least grid point at or after `s` is `ceilGrid m s`.
+  rw [← map_add_atTop_eq_nat 1, eventually_map]
+  filter_upwards [(tendsto_ceilGrid_atTop s).eventually hV] with m hm
+  have hbound : ⌈((m + 1 : ℕ) : ℝ≥0) * s⌉₊ ≤ N * (m + 1) := by
+    refine Nat.ceil_le.2 ?_
+    rw [Nat.cast_mul, mul_comm]
+    gcongr
+    exact hs.2
+  have hle : ceilGrid m s ≤ N := by
+    rw [ceilGrid_def]
+    exact NNReal.div_le_of_le_mul (by exact_mod_cast hbound)
+  refine ⟨_, hbound, ?_⟩
+  rw [← ceilGrid_def]
+  exact ⟨le_ceilGrid m s, hVU ⟨hm, ⟨zero_le, hle⟩, le_ceilGrid m s⟩⟩
 
 /-- For a time `t ∈ (0, N]` there is a sequence of grid indices, eventually below `N * n`, whose
 grid points `i n / n` approach `t` from below and `(i n + 1) / n` approach `t` from above. -/
