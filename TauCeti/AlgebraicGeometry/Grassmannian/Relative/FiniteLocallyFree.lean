@@ -50,7 +50,7 @@ statements follow from the affine ones.
 
 That `Z` is a closed subgroup scheme of the base change of `G` to `L` is
 `CategoryTheory.Over.grassmannianUniversalSubgroup`. Its compatibility with base change on `X` is
-not treated here.
+`CategoryTheory.Over.isPullback_pullbackGrassmannianHopfIdealLocusFamilyMap`.
 
 ## Main definitions
 

@@ -48,8 +48,10 @@ scalar extension of that of `G ×_X Spec Γ(X, U)`. This is the composite of the
 comparison along `Spec Γ(Y, V) ⟶ Spec Γ(X, U)` (`CategoryTheory.Over.pullbackBialgEquiv`) with the
 coordinate comparison for an iterated base change (`CategoryTheory.Over.pullbackCompBialgEquiv`).
 
-The compatibility of the universal subgroup over `L`
-(`CategoryTheory.Over.grassmannianUniversalSubgroup`) with base change is not treated here.
+The compatibility of the universal family over `L` with base change is
+`CategoryTheory.Over.isPullback_pullbackGrassmannianHopfIdealLocusFamilyMap`; that of the
+universal subgroup over `L` (`CategoryTheory.Over.grassmannianUniversalSubgroup`), with its group
+structure, is not treated here.
 
 ## Main definitions
 
