@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Topology.MetricSpace.IsometricSMul
 public import TauCeti.Topology.MetricSpace.Coarse.Close
 public import TauCeti.Topology.MetricSpace.Length.Ray
+import Mathlib.Topology.MetricSpace.Closeds
 
 /-!
 # Asymptotic geodesic rays and the visual boundary
@@ -87,22 +87,31 @@ def AsymptoticRays (ρ σ : ℝ≥0 → X) : Prop := hausdorffEDist (range ρ) (
 /-- Two rays are asymptotic if and only if their images are at finite Hausdorff distance. -/
 theorem asymptoticRays_def : AsymptoticRays ρ σ ↔ hausdorffEDist (range ρ) (range σ) ≠ ∞ := .rfl
 
+/-- Being asymptotic is an equivalence relation: it is the pullback along `Set.range` of the
+relation of being at finite distance for the Hausdorff extended distance on `Set X`. -/
+theorem asymptoticRays_equivalence : Equivalence (AsymptoticRays (X := X)) := by
+  let _ : PseudoEMetricSpace (Set X) := .hausdorff
+  -- By definition, `edistLtTopSetoid` relates two sets if their extended distance is `< ∞`, and
+  -- this distance is `hausdorffEDist`; Mathlib has no lemma for either.
+  have h : AsymptoticRays (X := X) = edistLtTopSetoid.comap range :=
+    funext₂ fun _ _ ↦ propext (asymptoticRays_def.trans lt_top_iff_ne_top.symm)
+  exact h ▸ (edistLtTopSetoid.comap range).iseqv
+
 /-- Every ray is asymptotic to itself. -/
 @[simp]
-theorem AsymptoticRays.refl (ρ : ℝ≥0 → X) : AsymptoticRays ρ ρ := by simp [asymptoticRays_def]
+theorem AsymptoticRays.refl (ρ : ℝ≥0 → X) : AsymptoticRays ρ ρ := asymptoticRays_equivalence.refl ρ
 
 /-- Being asymptotic is symmetric. -/
-theorem AsymptoticRays.symm (h : AsymptoticRays ρ σ) : AsymptoticRays σ ρ := by
-  rwa [asymptoticRays_def, hausdorffEDist_comm]
+theorem AsymptoticRays.symm (h : AsymptoticRays ρ σ) : AsymptoticRays σ ρ :=
+  asymptoticRays_equivalence.symm h
 
 /-- Being asymptotic is symmetric. -/
 theorem asymptoticRays_comm : AsymptoticRays ρ σ ↔ AsymptoticRays σ ρ := ⟨.symm, .symm⟩
 
 /-- Being asymptotic is transitive. -/
 theorem AsymptoticRays.trans (h : AsymptoticRays ρ σ) (h' : AsymptoticRays σ τ) :
-    AsymptoticRays ρ τ := by
-  rw [asymptoticRays_def] at h h' ⊢
-  exact ne_top_of_le_ne_top (ENNReal.add_ne_top.2 ⟨h, h'⟩) hausdorffEDist_triangle
+    AsymptoticRays ρ τ :=
+  asymptoticRays_equivalence.trans h h'
 
 /-- Rays at uniformly bounded distance are asymptotic. -/
 theorem CoarselyClose.asymptoticRays (h : CoarselyClose ρ σ) : AsymptoticRays ρ σ :=
@@ -135,9 +144,8 @@ theorem _root_.Isometry.asymptoticRays_comp_iff (hf : Isometry f) :
 /-! ### The visual boundary -/
 
 /-- Asymptoty is an equivalence relation on the geodesic rays of a pseudometric space. -/
-def asymptoticSetoid (X : Type*) [PseudoMetricSpace X] : Setoid {ρ : ℝ≥0 → X // Isometry ρ} where
-  r ρ σ := AsymptoticRays ρ.val σ.val
-  iseqv := ⟨fun ρ ↦ .refl ρ.val, .symm, .trans⟩
+def asymptoticSetoid (X : Type*) [PseudoMetricSpace X] : Setoid {ρ : ℝ≥0 → X // Isometry ρ} :=
+  .comap Subtype.val ⟨AsymptoticRays, asymptoticRays_equivalence⟩
 
 /-- Two geodesic rays are related by `Metric.asymptoticSetoid` if and only if they are
 asymptotic. -/

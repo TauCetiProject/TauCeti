@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.MetricSpace.HausdorffDistance
-public import Mathlib.Topology.MetricSpace.Isometry
 public import Mathlib.Analysis.Complex.Trigonometric
 
 /-!
@@ -82,8 +81,8 @@ theorem coarselyClose_const_iff (y : Y) :
   simp only [CoarselyClose, CloseWith, isBounded_iff_subset_closedBall y,
     Set.range_subset_iff, mem_closedBall]
 
-/-- The images of two maps within distance `C` of one another are at Hausdorff distance at most
-`C`. -/
+/-- The images of two maps within distance `C` of one another are at extended Hausdorff distance at
+most `ENNReal.ofReal C`, the nonnegative part of `C`. For an empty source `C` may be negative. -/
 theorem CloseWith.hausdorffEDist_range_le (hfg : CloseWith C f g) :
     hausdorffEDist (Set.range f) (Set.range g) ≤ ENNReal.ofReal C := by
   refine hausdorffEDist_le_of_mem_edist ?_ ?_ <;> rintro _ ⟨x, rfl⟩

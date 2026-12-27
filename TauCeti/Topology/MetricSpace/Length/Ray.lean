@@ -55,10 +55,10 @@ theorem _root_.Isometry.dist_apply_le_two_mul_dist_add {ρ σ : ℝ≥0 → X} (
     (hσ : Isometry σ) (s t : ℝ≥0) :
     dist (ρ t) (σ t) ≤ 2 * dist (ρ t) (σ s) + dist (ρ 0) (σ 0) := by
   -- The times `s` and `t` differ by at most `d(ρ t, σ s) + d(ρ 0, σ 0)`.
-  have hst : dist (σ s) (σ t) = |(s : ℝ) - t| := by rw [hσ.dist_eq, NNReal.dist_eq]
-  have hs := dist_apply_of_mem_basedMinimizingRays (mem_basedMinimizingRays.2 ⟨rfl, hσ⟩) s
-  have ht := dist_apply_of_mem_basedMinimizingRays (mem_basedMinimizingRays.2 ⟨rfl, hρ⟩) t
-  grind [dist_triangle (ρ t) (σ s) (σ t), dist_triangle4 (ρ 0) (σ 0) (σ s) (ρ t),
-    dist_triangle4 (σ 0) (ρ 0) (ρ t) (σ s), dist_comm]
+  have hst := dist_dist_dist_le (ρ t) (ρ 0) (σ s) (σ 0)
+  rw [dist_apply_of_mem_basedMinimizingRays (mem_basedMinimizingRays.2 ⟨rfl, hρ⟩),
+    dist_apply_of_mem_basedMinimizingRays (mem_basedMinimizingRays.2 ⟨rfl, hσ⟩),
+    NNReal.isometry_coe.dist_eq, ← hσ.dist_eq] at hst
+  linarith [dist_triangle_right (ρ t) (σ t) (σ s)]
 
 end TauCeti

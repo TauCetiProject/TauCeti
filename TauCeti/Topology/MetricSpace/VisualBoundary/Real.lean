@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Topology.MetricSpace.Hyperbolic.Boundary.Real
 public import TauCeti.Topology.MetricSpace.VisualBoundary.GromovBoundary
 
 /-!
