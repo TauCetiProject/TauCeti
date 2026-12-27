@@ -44,17 +44,17 @@ variable {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y] {D : CartanDatum ι 
 theorem tensor_e_eq_none_iff_e_eq_none_and_ε_le_pairing (hc : c.IsSeminormal)
     (hd : d.IsUpperSeminormal) {i : ι} {x : B₁ × B₂} : (c.tensor d).e i x = none ↔
       c.e i x.1 = none ∧ d.ε i x.2 ≤ (D.pairing (c.wt x.1) (D.coroot i) : WithBot ℤ) := by
-  rw [← Prod.mk.eta (p := x), tensor_e_eq_none_iff hc hd]
+  rw [← Prod.mk.eta (p := x), tensor_e_eq_none_iff (hc.zero_le_φ i x.1) hd]
   refine and_congr_right fun h => ?_
   rw [hc.isUpperSeminormal.φ_eq_pairing_of_e_eq_none h]
 
-/-- For seminormal crystals, `fᵢ (b₁ ⊗ b₂) = 0` exactly when `fᵢ b₂ = 0` and
-`φᵢ b₁ ≤ -⟨wt b₂, hᵢ⟩`. -/
-theorem tensor_f_eq_none_iff_f_eq_none_and_φ_le_neg_pairing (hc : c.IsSeminormal)
+/-- If the second crystal is seminormal and the dual of the first one is upper seminormal, then
+`fᵢ (b₁ ⊗ b₂) = 0` exactly when `fᵢ b₂ = 0` and `φᵢ b₁ ≤ -⟨wt b₂, hᵢ⟩`. For a seminormal first
+crystal the condition on its dual holds by `IsSeminormal.dual`. -/
+theorem tensor_f_eq_none_iff_f_eq_none_and_φ_le_neg_pairing (hc : c.dual.IsUpperSeminormal)
     (hd : d.IsSeminormal) {i : ι} {x : B₁ × B₂} : (c.tensor d).f i x = none ↔
       d.f i x.2 = none ∧ c.φ i x.1 ≤ ((-D.pairing (d.wt x.2) (D.coroot i) : ℤ) : WithBot ℤ) := by
-  have h := tensor_e_eq_none_iff_e_eq_none_and_ε_le_pairing hd.dual
-    hc.dual.isUpperSeminormal (i := i) (x := x.swap)
+  have h := tensor_e_eq_none_iff_e_eq_none_and_ε_le_pairing hd.dual hc (i := i) (x := x.swap)
   have h1 := (StrictIso.dualTensor c d).e_apply (i := i) (x := x)
   rw [StrictIso.dualTensor_apply, dual_e] at h1
   rw [h1, Option.map_eq_none_iff] at h
@@ -68,10 +68,11 @@ theorem forall_tensor_e_eq_none_iff (hc : c.IsSeminormal) (hd : d.IsUpperSeminor
       ∀ i, d.ε i x.2 ≤ (D.pairing (c.wt x.1) (D.coroot i) : WithBot ℤ) := by
   simp only [tensor_e_eq_none_iff_e_eq_none_and_ε_le_pairing hc hd, forall_and]
 
-/-- **The lowest elements of a tensor product of seminormal crystals**: `b₁ ⊗ b₂` is lowest if and
-only if `b₂` is lowest and `φᵢ b₁ ≤ -⟨wt b₂, hᵢ⟩` for every `i`. -/
-theorem forall_tensor_f_eq_none_iff (hc : c.IsSeminormal) (hd : d.IsSeminormal) {x : B₁ × B₂} :
-    (∀ i, (c.tensor d).f i x = none) ↔ (∀ i, d.f i x.2 = none) ∧
+/-- **The lowest elements of a tensor product of crystals**: if the second crystal is seminormal and
+the dual of the first one is upper seminormal, then `b₁ ⊗ b₂` is lowest if and only if `b₂` is
+lowest and `φᵢ b₁ ≤ -⟨wt b₂, hᵢ⟩` for every `i`. -/
+theorem forall_tensor_f_eq_none_iff (hc : c.dual.IsUpperSeminormal) (hd : d.IsSeminormal)
+    {x : B₁ × B₂} : (∀ i, (c.tensor d).f i x = none) ↔ (∀ i, d.f i x.2 = none) ∧
       ∀ i, c.φ i x.1 ≤ ((-D.pairing (d.wt x.2) (D.coroot i) : ℤ) : WithBot ℤ) := by
   simp only [tensor_f_eq_none_iff_f_eq_none_and_φ_le_neg_pairing hc hd, forall_and]
 
