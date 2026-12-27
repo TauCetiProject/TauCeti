@@ -13,8 +13,9 @@ import TauCeti.Computability.Simple.Lowness
 These examples exercise the public interface of the finite-injury construction of
 `TauCeti.lowSimpleSet` [S, VII.1.1] from a downstream module, without unfolding the stage machine:
 
-* the reservoir: every entry of `P_i` exceeds `2 * i`, so `0` never enters, and at most `n` of the
-  numbers `0, …, 2 * n` enter, which keeps the complement infinite;
+* the reservoir: every entry of the set was enumerated by some `P_i` and exceeds `2 * i`, so `0`
+  never enters, and at most `n` of the numbers `0, …, 2 * n` enter, which keeps the complement
+  infinite;
 * a positive requirement `P_i` whose `W_i` has no element above `2 * i`, for instance an empty
   `W_i`, never acts; the set is nevertheless simple, since simplicity only concerns infinite `W_i`;
 * finite injury: every number injuring `N_e` is the witness of an action of some `P_i` with
@@ -36,10 +37,10 @@ open Filter TauCeti TauCeti.LowSimple TauCeti.RestrainedSimple TauCeti.Priority
 /-! ### The reservoir -/
 
 -- Every entry of the low simple set was enumerated by some `P_i`, and exceeds `2 * i`.
-example {x : ℕ} (hx : x ∈ lowSimpleSet) : ∃ i, 2 * i < x := by
+example {x : ℕ} (hx : x ∈ lowSimpleSet) : ∃ i, x ∈ enumeratedBy diagUse i ∧ 2 * i < x := by
   rw [lowSimpleSet_eq_stageLimit, mem_stageLimit_stage] at hx
   obtain ⟨i, hi⟩ := hx
-  exact ⟨i, lt_of_mem_enumeratedBy hi⟩
+  exact ⟨i, hi, lt_of_mem_enumeratedBy hi⟩
 
 -- The number `0` never enters the low simple set.
 example : 0 ∉ lowSimpleSet := by
