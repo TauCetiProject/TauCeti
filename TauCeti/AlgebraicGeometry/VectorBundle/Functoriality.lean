@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicGeometry.Modules.Pullback.Congr
 public import TauCeti.AlgebraicGeometry.VectorBundle.FiniteLocallyFree
 import TauCeti.AlgebraicGeometry.Modules.Pullback.Coherence
+import TauCeti.AlgebraicGeometry.Modules.Pullback.Flat
 
 /-!
 # Functorial pullback of finite locally free sheaves
@@ -15,7 +17,8 @@ Pulling back a finite locally free sheaf along the identity is naturally isomorp
 original sheaf; `pullbackIsoIdOfEq` is this comparison for a morphism equal to the identity.
 Pullback along a composite is naturally isomorphic to successive pullback, and
 `pullbackCompIsoOfEq` is this comparison for a commutative triangle `f ≫ g = h`. The pullback of
-the structure sheaf is the structure sheaf.
+the structure sheaf is the structure sheaf. Pullback along a flat surjective morphism is faithful
+(`FiniteLocallyFreeSheaf.faithful_pullback_of_flat`).
 Comparison around a commutative square gives the data needed for base-change naturality
 of the vector-bundle equivalence.
 
@@ -57,6 +60,14 @@ theorem mem_essImage_pullback_iff_exists {f : X ⟶ Y} {E : FiniteLocallyFreeShe
       ⟨((pullbackCompιIso f).app F).symm ≪≫ (Scheme.Modules.isFiniteLocallyFree X).ι.mapIso e⟩⟩
   · rintro ⟨F, hF, ⟨e⟩⟩
     exact ⟨⟨F, hF⟩, ⟨ObjectProperty.isoMk _ ((pullbackCompιIso f).app ⟨F, hF⟩ ≪≫ e)⟩⟩
+
+/-- Pullback of finite locally free sheaves along a flat surjective morphism is faithful. -/
+instance faithful_pullback_of_flat (f : X ⟶ Y) [Flat f] [Surjective f] :
+    (pullback f).Faithful where
+  map_injective {E F} u v huv := by
+    replace huv := congr(($huv).hom)
+    rw [pullback_map_hom, pullback_map_hom, cancel_epi, cancel_mono] at huv
+    exact ObjectProperty.hom_ext _ ((Scheme.Modules.pullback f).map_injective huv)
 
 /-- Pullback along the identity is naturally isomorphic to the identity functor on finite locally
 free sheaves. -/
@@ -183,6 +194,28 @@ theorem pullbackCompIsoOfEq_inv_app {f : X ⟶ Y} {g : Y ⟶ Z} {h : X ⟶ Z} (w
 theorem pullbackCompIsoOfEq_rfl (f : X ⟶ Y) (g : Y ⟶ Z) :
     pullbackCompIsoOfEq (rfl : f ≫ g = f ≫ g) = pullbackComp f g := by
   simp [pullbackCompIsoOfEq_def]
+
+/-- On underlying modules, `pullbackCompIsoOfEq` is the comparison
+`Scheme.Modules.pullbackCompIsoOfEq`, up to the object transports for the pullbacks. -/
+theorem pullbackCompIsoOfEq_hom_app_hom {f : X ⟶ Y} {g : Y ⟶ Z} {h : X ⟶ Z} (w : f ≫ g = h)
+    (E : FiniteLocallyFreeSheaf Z) :
+    ((pullbackCompIsoOfEq w).hom.app E).hom =
+      eqToHom (by simp only [Functor.comp_obj, pullback_obj_obj]) ≫
+        (Scheme.Modules.pullbackCompIsoOfEq w).hom.app E.obj ≫
+          eqToHom (pullback_obj_obj h E).symm := by
+  subst w
+  simp
+
+/-- On underlying modules, the inverse of `pullbackCompIsoOfEq` is the inverse of
+`Scheme.Modules.pullbackCompIsoOfEq`, up to the object transports for the pullbacks. -/
+theorem pullbackCompIsoOfEq_inv_app_hom {f : X ⟶ Y} {g : Y ⟶ Z} {h : X ⟶ Z} (w : f ≫ g = h)
+    (E : FiniteLocallyFreeSheaf Z) :
+    ((pullbackCompIsoOfEq w).inv.app E).hom =
+      eqToHom (pullback_obj_obj h E) ≫
+        (Scheme.Modules.pullbackCompIsoOfEq w).inv.app E.obj ≫
+          eqToHom (by simp only [Functor.comp_obj, pullback_obj_obj]) := by
+  subst w
+  simp
 
 /-- Pullback of finite locally free sheaves along a morphism `g = 𝟙 X` is isomorphic to the
 identity. -/

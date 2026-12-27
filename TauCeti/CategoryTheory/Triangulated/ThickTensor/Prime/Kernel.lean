@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.Monoidal.TensorZeroDivisor
+public import TauCeti.CategoryTheory.Monoidal.TensorZeroDivisor.Basic
 public import TauCeti.CategoryTheory.Triangulated.ThickTensor.Prime.Basic
 
 /-!
