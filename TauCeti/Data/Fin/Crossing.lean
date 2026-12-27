@@ -24,6 +24,10 @@ A nondecreasing path `0 = x₀ ≤ x₁ ≤ ⋯ ≤ xₖ = n` cuts a tuple `a₁
 possibly empty, blocks between the `xⱼ`; these two statements say that each input lies in
 exactly one block.
 
+A monotone path in finitely many values that is long enough stays at one value along a window of
+any prescribed length (`Monotone.exists_forall_apply_add_eq`): a cut of `a₁, …, aₙ` into many blocks
+has a long run of empty ones.
+
 For a tuple in any type, a path whose values at two steps `i ≤ j` differ changes value at some
 step between them (`Fin.exists_le_castSucc_and_succ_le_and_ne`).
 -/
@@ -57,6 +61,35 @@ theorem Monotone.eq_of_castSucc_le_and_lt_succ {α : Type*} [Preorder α] {k : �
   rcases lt_or_gt_of_ne hne with hlt | hlt
   · exact lt_irrefl c ((h.2.trans_le (hf (Fin.succ_le_castSucc_iff.mpr hlt))).trans_le h'.1)
   · exact lt_irrefl c ((h'.2.trans_le (hf (Fin.succ_le_castSucc_iff.mpr hlt))).trans_le h.1)
+
+/-- **A long monotone path is constant along a window.** A monotone path of length at least
+`(m + 1) * K` in the `m + 1` values `0, …, m` takes the same value at `K + 1` consecutive points. -/
+theorem Monotone.exists_forall_apply_add_eq {k m K : ℕ} {f : Fin (k + 1) → Fin (m + 1)}
+    (hf : Monotone f) (hk : (m + 1) * K ≤ k) :
+    ∃ (s : ℕ) (hs : s + K ≤ k), ∀ (l : ℕ) (hl : l ≤ K),
+      f ⟨s + l, by omega⟩ = f ⟨s, by omega⟩ := by
+  by_contra! h
+  have hbound (j : ℕ) (hj : j ≤ m + 1) :
+      j ≤ (f ⟨j * K, by have := Nat.mul_le_mul_right K hj; omega⟩ : ℕ) := by
+    induction j with
+    | zero => exact Nat.zero_le _
+    | succ j ih =>
+      have hjK : j * K + K ≤ k := by
+        have := Nat.mul_le_mul_right K hj
+        rw [Nat.succ_mul] at this
+        omega
+      obtain ⟨l, hl, hne⟩ := h (j * K) hjK
+      have h₁ : f ⟨j * K, by omega⟩ < f ⟨j * K + l, by omega⟩ :=
+        lt_of_le_of_ne (hf (Fin.le_def.mpr (by simp))) hne.symm
+      have h₂ : f ⟨j * K + l, by omega⟩ ≤ f ⟨(j + 1) * K, by rw [Nat.succ_mul]; omega⟩ :=
+        hf (Fin.le_def.mpr (by simp only [Nat.succ_mul]; omega))
+      have := ih (by omega)
+      rw [Fin.lt_def] at h₁
+      rw [Fin.le_def] at h₂
+      omega
+  have := hbound (m + 1) le_rfl
+  have := (f ⟨(m + 1) * K, by omega⟩).isLt
+  omega
 
 namespace Fin
 
