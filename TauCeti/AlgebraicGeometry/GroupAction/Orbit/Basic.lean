@@ -167,6 +167,13 @@ theorem image_orbit (x : 𝟙_ (Over S) ⟶ X) (f : X ⟶ Y) [IsModHom G f] :
   simpa only [orbit, Over.comp_left, Scheme.Hom.comp_base, TopCat.coe_comp,
     Set.range_comp] using congrArg (fun k : G.left ⟶ Y.left ↦ Set.range k) h
 
+/-- Under an equivariant morphism whose underlying map is a closed embedding, for example an
+equivariant closed immersion, an orbit is closed exactly when its image orbit is closed. -/
+theorem isClosed_orbit_comp_iff (x : 𝟙_ (Over S) ⟶ X) (f : X ⟶ Y) [IsModHom G f]
+    (hf : Topology.IsClosedEmbedding f.left) :
+    IsClosed (orbit G (x ≫ f)) ↔ IsClosed (orbit G x) := by
+  rw [← image_orbit, hf.isClosed_iff_image_isClosed]
+
 /-- Base change along any morphism of base schemes takes the geometric orbit of a section to the
 preimage of the original orbit under the first projection. -/
 @[simp]

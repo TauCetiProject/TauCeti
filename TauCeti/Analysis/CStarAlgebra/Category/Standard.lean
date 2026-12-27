@@ -52,6 +52,8 @@ positive element `T ≫ dagger T` squares to the identity.
 
 ## Main declarations
 
+* `CategoryTheory.ExactPairing.exists_isStandard_of_surjective`: over a unit with scalar
+  endomorphisms, a dualizable object with scalar endomorphisms has a standard solution;
 * `CategoryTheory.ExactPairing.IsStandard.dagger_rightMate`: mates of endomorphisms with respect to
   a standard pairing commute with the dagger;
 * `CategoryTheory.ExactPairing.rightDualIso_hom_comp_dagger`,
@@ -174,6 +176,15 @@ theorem exists_pos_isStandard_rescale (P : ExactPairing X Y)
       (P.rescale (Units.mk0 (r : ℂ) (by exact_mod_cast hr.ne'))).IsStandard := by
   obtain ⟨r, hr, h⟩ := P.exists_pos_norm_coevaluation_eq_norm_evaluation_rescale
   exact ⟨r, hr, (_root_.CategoryTheory.ExactPairing.isStandard_iff_norm_eq _ hUnit hX).2 h⟩
+
+/-- A dualizable object with scalar endomorphisms has a standard solution of the conjugate
+equations, provided the tensor unit also has scalar endomorphisms. -/
+theorem exists_isStandard_of_surjective [HasRightDual X]
+    (hUnit : Function.Surjective (algebraMap ℂ (End (𝟙_ C))))
+    (hX : Function.Surjective (algebraMap ℂ (End X))) :
+    ∃ (Y : C) (Q : ExactPairing X Y), Q.IsStandard :=
+  let ⟨_, _, hQ⟩ := (HasRightDual.exact : ExactPairing X Xᘁ).exists_pos_isStandard_rescale hUnit hX
+  ⟨_, _, hQ⟩
 
 section Mate
 

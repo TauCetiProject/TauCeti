@@ -34,6 +34,10 @@ translation by an element of smaller valuation. These give the displacement orde
 uniformizers in wildly ramified Artin--Schreier extensions. Finally, for `1 < q` the value of
 `x ^ q - x` is `v x` when `v x < 1` and `v x ^ q` when `1 < v x`.
 
+Over a commutative ring, for a prime `p` and `v (y - 1) ≤ 1`, the binomial coefficients of
+`y ^ p = (1 + (y - 1)) ^ p` give `v (y ^ p - 1 - (y - 1) ^ p) ≤ v p * v (y - 1)`
+(`Valuation.map_pow_sub_one_sub_pow_le`).
+
 Over a commutative ring, for a prime `p` with `v p < 1`, `w < p`, `v y ^ p ≤ v p ^ w`,
 `v d ≤ D`, `D ≠ 0` and `D ^ (p - 1) < v p ^ w`, `Valuation.map_add_pow_sub_pow_lt` gives the
 estimate `v ((y + d) ^ p - y ^ p) < v p ^ w * D`, so `x ↦ x ^ p / (-p) ^ w` contracts small
@@ -148,6 +152,22 @@ section CommRing
 
 variable {R Γ₀ : Type*} [CommRing R] [LinearOrderedCommMonoidWithZero Γ₀] {v : Valuation R Γ₀}
   {p : ℕ}
+
+variable (v) in
+/-- For a prime `p` and `v (y - 1) ≤ 1`, the binomial coefficients `p.choose i`, `0 < i < p`, are
+multiples of `p`, so `y ^ p - 1` and `(y - 1) ^ p` differ by at most `v p * v (y - 1)`. -/
+theorem map_pow_sub_one_sub_pow_le (hp : p.Prime) {y : R} (hy : v (y - 1) ≤ 1) :
+    v (y ^ p - 1 - (y - 1) ^ p) ≤ v (p : R) * v (y - 1) := by
+  have h := add_pow_prime_eq hp (1 : R) (y - 1)
+  rw [add_sub_cancel] at h
+  have hy' : y ^ p - 1 - (y - 1) ^ p = p * (y - 1) *
+      ∑ k ∈ Finset.Ioo 0 p, 1 ^ (k - 1) * (y - 1) ^ (p - k - 1) * ((p.choose k / p : ℕ) : R) := by
+    rw [h]
+    ring
+  rw [hy', map_mul, map_mul]
+  refine mul_le_of_le_one_right' (v.map_sum_le fun k _ ↦ ?_)
+  rw [one_pow, one_mul, map_mul, map_pow]
+  exact mul_le_one (pow_le_one hy _) (v.map_natCast_le_one _)
 
 /-- The bound on the cross terms of `(y + d) ^ p`: if `M ^ p ≤ v p ^ w` with `w < p` (and
 `v p ^ w ≠ 0`, guaranteed by `D ^ (p - 1) < v p ^ w`), then `v p * M ^ (p - 1) < v p ^ w`. -/
