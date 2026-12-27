@@ -48,8 +48,9 @@ theorem shortExact_dual {S : ShortComplex (FGComoduleCat.{u, v, w} R H)} (hS : S
       (ShortComplex.mk _ _ w).ShortExact := by
   obtain ⟨hg, hgf, hf⟩ := LinearMap.shortExact_dualMap_iff
     (f := S.f.hom.toLinearMap) (g := S.g.hom.toLinearMap).mpr ((shortExact_iff S).mp hS)
-  rw [← ofHom_dualMap_toLinearMap, ← ofHom_dualMap_toLinearMap] at hgf
-  rw [← ofHom_dualMap_toLinearMap] at hg hf
+  rw [← Comodule.Hom.dualMap_toLinearMap, ← Comodule.Hom.dualMap_toLinearMap] at hgf
+  rw [← Comodule.Hom.dualMap_toLinearMap] at hg hf
+  -- The linear map underlying `ofHom h` is that of `h`, by definition.
   exact ⟨hom_ext_toLinearMap hgf.linearMap_comp_eq_zero, (shortExact_iff _).mpr ⟨hg, hgf, hf⟩⟩
 
 end TauCeti.FGComoduleCat

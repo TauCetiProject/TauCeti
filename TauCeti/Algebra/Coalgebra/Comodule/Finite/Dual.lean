@@ -19,7 +19,6 @@ coaction constructed in `TauCeti.Algebra.Coalgebra.Comodule.Dual`.
 ## Main declarations
 
 * `TauCeti.FGComoduleCat.dual`: the dual comodule.
-* `TauCeti.FGComoduleCat.ofHom_dualMap_toLinearMap`: the linear map underlying a transpose.
 * `TauCeti.FGComoduleCat.dualMapIso`: the transpose of an isomorphism.
 
 ## References
@@ -85,15 +84,6 @@ theorem forget₂_semimoduleCat_dual_obj (M : FGComoduleCat.{u, v, w} k H) [Modu
 section Transpose
 
 variable {k H} {M N : FGComoduleCat.{u, v, w} k H} [Module.Projective k M] [Module.Projective k N]
-
-/-- The linear map underlying the transpose `N* ⟶ M*` of a morphism `f : M ⟶ N` is the transpose of
-the linear map underlying `f`. -/
--- Not a `simp` lemma: `simp` proves it from `Comodule.Hom.dualMap_toLinearMap`.
-theorem ofHom_dualMap_toLinearMap (f : M ⟶ N) :
-    (ofHom f.hom.dualMap : dual k H N ⟶ dual k H M).hom.toLinearMap =
-      f.hom.toLinearMap.dualMap :=
-  -- The linear map underlying `ofHom g` is that of `g` by definition.
-  Comodule.Hom.dualMap_toLinearMap f.hom
 
 /-- The transpose of an isomorphism of finitely generated projective comodules. -/
 noncomputable def dualMapIso (e : M ≅ N) : dual k H N ≅ dual k H M where
