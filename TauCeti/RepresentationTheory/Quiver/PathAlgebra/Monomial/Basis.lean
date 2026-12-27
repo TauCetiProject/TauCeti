@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 import Mathlib.Data.Fintype.Lattice
+import Mathlib.RingTheory.Finiteness.Cardinality
 import TauCeti.Combinatorics.Quiver.Path.Factor
 public import Mathlib.LinearAlgebra.FreeModule.StrongRankCondition
 import TauCeti.RepresentationTheory.Quiver.PathAlgebra.Coordinates
@@ -39,6 +40,13 @@ def SurvivingPath.IsMaximal [Semiring k] {I : Ideal (pathAlgebra k Q)}
   ∀ m : SurvivingPath I, m.val ∈ Quiver.TotalPath.pathsContaining {p.val} →
     m.val.2.2.length ≤ p.val.2.2.length
 
+/-- Maximality means that containment cannot increase the length of a surviving path. -/
+theorem SurvivingPath.isMaximal_def [Semiring k] {I : Ideal (pathAlgebra k Q)}
+    (p : SurvivingPath I) :
+    p.IsMaximal ↔ ∀ m : SurvivingPath I, m.val ∈ Quiver.TotalPath.pathsContaining {p.val} →
+      m.val.2.2.length ≤ p.val.2.2.length :=
+  Iff.rfl
+
 /-- A surviving path is maximal precisely when both flanking paths in every
 surviving extension have length zero. -/
 theorem SurvivingPath.isMaximal_iff [Semiring k] {I : Ideal (pathAlgebra k Q)}
@@ -46,7 +54,7 @@ theorem SurvivingPath.isMaximal_iff [Semiring k] {I : Ideal (pathAlgebra k Q)}
     p.IsMaximal ↔ ∀ (m : SurvivingPath I) (l : _root_.Quiver.Path m.val.1 p.val.1)
       (r : _root_.Quiver.Path p.val.2.1 m.val.2.1),
       m.val.2.2 = (l.comp p.val.2.2).comp r → l.length = 0 ∧ r.length = 0 := by
-  simp only [SurvivingPath.IsMaximal, Quiver.TotalPath.mem_pathsContaining_iff,
+  simp only [SurvivingPath.isMaximal_def, Quiver.TotalPath.mem_pathsContaining_iff,
     Set.mem_singleton_iff, exists_eq_left]
   constructor
   · intro h m l r he
@@ -81,6 +89,18 @@ noncomputable def IsMonomialIdeal.quotientBasis (h : IsMonomialIdeal I) :
     ext x
     rw [mem_ker_pathCoords_iff, Submodule.restrictScalars_mem, h.mem_iff]
     simp only [Set.mem_ofPred_eq, not_not])
+
+/-- A module-finite monomial quotient has only finitely many surviving paths.
+Over the zero ring no path survives. -/
+theorem IsMonomialIdeal.finite_survivingPath (h : IsMonomialIdeal I)
+    [Module.Finite k (pathAlgebra k Q ⧸ I)] : Finite (SurvivingPath I) := by
+  cases subsingleton_or_nontrivial k with
+  | inl hk =>
+    have := Module.subsingleton k (pathAlgebra k Q)
+    have : IsEmpty (SurvivingPath I) :=
+      ⟨fun p => p.property (by rw [Subsingleton.elim (ofPath p.val) 0]; exact I.zero_mem)⟩
+    infer_instance
+  | inr hk => exact Module.Finite.finite_basis h.quotientBasis
 
 /-- The surviving-path basis reads the original coordinate of a quotient representative. -/
 @[simp]

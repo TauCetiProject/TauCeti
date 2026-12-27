@@ -1223,17 +1223,10 @@ theorem pathAlgebraBasis_repr_mul_ofArrow_toPath_comp {i j t : Q} (a : i ⟶ j)
       intro he
       exact h (congrArg (fun x : Quiver.TotalPath Q => x.1) he).symm
 
-/-- The simp-normal form of `TauCeti.PathAlgebra.pathAlgebraBasis_repr_mul_ofArrow_toPath_comp`, in
-which `TauCeti.PathAlgebra.ofArrow_eq_ofPath` has written the arrow as its length-one path. -/
-theorem pathAlgebraBasis_repr_mul_ofPath_toPath_toPath_comp {i j t : Q} (a : i ⟶ j)
-    (q : _root_.Quiver.Path j t) (f : pathAlgebra k Q) :
-    (pathAlgebraBasis k Q).repr (f * ofPath ⟨i, j, a.toPath⟩) ⟨i, t, a.toPath.comp q⟩ =
-      (pathAlgebraBasis k Q).repr f ⟨j, t, q⟩ :=
-  pathAlgebraBasis_repr_mul_ofArrow_toPath_comp a q f
-
 /-- Left multiplication by a path appends it to the path indexing a coefficient. -/
 @[simp]
-theorem pathAlgebraBasis_repr_ofPath_mul_comp {a b c : Q} (r : _root_.Quiver.Path b c)
+theorem _root_.Quiver.Path.pathAlgebraBasis_repr_ofPath_mul_comp
+    {a b c : Q} (r : _root_.Quiver.Path b c)
     (p : _root_.Quiver.Path a b) (f : pathAlgebra k Q) :
     (pathAlgebraBasis k Q).repr (ofPath ⟨b, c, r⟩ * f) ⟨a, c, p.comp r⟩ =
       (pathAlgebraBasis k Q).repr f ⟨a, b, p⟩ := by
@@ -1248,7 +1241,8 @@ theorem pathAlgebraBasis_repr_ofPath_mul_comp {a b c : Q} (r : _root_.Quiver.Pat
 
 /-- Right multiplication by a path prepends it to the path indexing a coefficient. -/
 @[simp]
-theorem pathAlgebraBasis_repr_mul_ofPath_comp {a b c : Q} (l : _root_.Quiver.Path a b)
+theorem _root_.Quiver.Path.pathAlgebraBasis_repr_mul_ofPath_comp
+    {a b c : Q} (l : _root_.Quiver.Path a b)
     (p : _root_.Quiver.Path b c) (f : pathAlgebra k Q) :
     (pathAlgebraBasis k Q).repr (f * ofPath ⟨a, b, l⟩) ⟨a, c, l.comp p⟩ =
       (pathAlgebraBasis k Q).repr f ⟨b, c, p⟩ := by

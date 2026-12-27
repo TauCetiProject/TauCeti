@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.TrivSqZeroExt.Dual.Basic
 public import TauCeti.RepresentationTheory.Quiver.PathAlgebra.Monomial.Basis
 import Mathlib.LinearAlgebra.Dual.Basis
-import Mathlib.RingTheory.Finiteness.Cardinality
+import TauCeti.Algebra.Algebra.Subalgebra.Lattice
 
 /-!
 # Return arrows of a monomial algebra
@@ -45,26 +45,6 @@ variable [CommRing k] {I : Ideal (pathAlgebra k Q)} [I.IsTwoSided]
 
 local notation "A" => pathAlgebra k Q ⧸ I
 
-/-- The left action on a dual path tests for a prescribed prefix. -/
-theorem IsMonomialIdeal.snd_inl_mul_inr_coord_apply
-    (h : IsMonomialIdeal I) (m : SurvivingPath I)
-    (l x : Quiver.TotalPath Q) [Decidable (x.mul? l = some m.val)] :
-    (inl (Ideal.Quotient.mk I (ofPath l)) * inr (h.quotientBasis.coord m) :
-      TrivSqZeroExt A (Dual k A)).snd (Ideal.Quotient.mk I (ofPath x)) =
-      if x.mul? l = some m.val then 1 else 0 := by
-  rw [inl_mul_inr, snd_inr, TauCeti.DualBimodule.smul_linearMap_apply,
-    h.coord_mul_mk_ofPath]
-
-/-- The right action on a dual path tests for a prescribed suffix. -/
-theorem IsMonomialIdeal.snd_inr_coord_mul_inl_apply
-    (h : IsMonomialIdeal I) (m : SurvivingPath I)
-    (r x : Quiver.TotalPath Q) [Decidable (r.mul? x = some m.val)] :
-    (inr (h.quotientBasis.coord m) * inl (Ideal.Quotient.mk I (ofPath r)) :
-      TrivSqZeroExt A (Dual k A)).snd (Ideal.Quotient.mk I (ofPath x)) =
-      if r.mul? x = some m.val then 1 else 0 := by
-  rw [inr_mul_inl, snd_inr, TauCeti.DualBimodule.op_smul_linearMap_apply,
-    MulOpposite.unop_op, h.coord_mul_mk_ofPath]
-
 /-- If `m` traverses `l`, then `p`, then `r`, multiplying its dual by the classes of
 `l` on the left and `r` on the right gives the dual of `p`. -/
 theorem IsMonomialIdeal.inl_mul_inr_coord_mul_inl (h : IsMonomialIdeal I)
@@ -79,13 +59,13 @@ theorem IsMonomialIdeal.inl_mul_inr_coord_mul_inl (h : IsMonomialIdeal I)
   apply LinearMap.ext
   intro x
   obtain ⟨f, rfl⟩ := Ideal.Quotient.mk_surjective x
-  rw [TauCeti.DualBimodule.op_smul_linearMap_apply, TauCeti.DualBimodule.smul_linearMap_apply,
-    MulOpposite.unop_op, ← map_mul, ← map_mul, Basis.coord_apply, Basis.coord_apply,
-    h.quotientBasis_repr_ideal_mk, h.quotientBasis_repr_ideal_mk]
+  simp only [TauCeti.DualBimodule.op_smul_linearMap_apply,
+    TauCeti.DualBimodule.smul_linearMap_apply, MulOpposite.unop_op, ← map_mul,
+    Basis.coord_apply, h.quotientBasis_repr_ideal_mk]
   obtain ⟨⟨_, _, _⟩, _⟩ := m
   dsimp only at hm ⊢
-  rw [hm]
-  rw [mul_assoc, pathAlgebraBasis_repr_ofPath_mul_comp, pathAlgebraBasis_repr_mul_ofPath_comp]
+  rw [hm, mul_assoc, r.pathAlgebraBasis_repr_ofPath_mul_comp (k := k),
+    l.pathAlgebraBasis_repr_mul_ofPath_comp (k := k)]
 
 /-- For a module-finite monomial quotient, the old vertices and arrows together with
 the return arrows `inr (h.quotientBasis.coord m)` for maximal surviving paths `m`
@@ -104,27 +84,15 @@ theorem IsMonomialIdeal.adjoin_vertexIdempotents_union_arrows_union_coord
     Set.range fun e : Σ a b : Q, a ⟶ b => (ofArrow e.2.2 : pathAlgebra k Q)
   let S := Algebra.adjoin k (φ '' X ∪
     (fun p => inr (h.quotientBasis.coord p)) '' {p | SurvivingPath.IsMaximal p})
-  have hX : Algebra.adjoin k X ≤ S.comap φ :=
-    Algebra.adjoin_le fun x hx => Algebra.subset_adjoin (Or.inl ⟨x, hx, rfl⟩)
+  have hrange : φ.range ≤ S := by
+    rw [← Algebra.adjoin_image_eq_range φ adjoin_vertexIdempotents_union_arrows]
+    exact Algebra.adjoin_mono Set.subset_union_left
   have old (x : A) : inl x ∈ S := by
     obtain ⟨f, rfl⟩ := Ideal.Quotient.mk_surjective x
-    have hf : f ∈ S.comap φ := by
-      apply hX
-      unfold X
-      rw [adjoin_vertexIdempotents_union_arrows]
-      exact Algebra.mem_top
-    rw [Subalgebra.mem_comap] at hf
     -- The composite sends a representative to the left inclusion of its class.
     change φ f ∈ S
-    exact hf
-  have : Finite (SurvivingPath I) := by
-    cases subsingleton_or_nontrivial k with
-    | inl hk =>
-      have := Module.subsingleton k (pathAlgebra k Q)
-      have : IsEmpty (SurvivingPath I) :=
-        ⟨fun p => p.property (by rw [Subsingleton.elim (ofPath p.val) 0]; exact I.zero_mem)⟩
-      infer_instance
-    | inr hk => exact Module.Finite.finite_basis h.quotientBasis
+    exact hrange (φ.mem_range_self f)
+  have : Finite (SurvivingPath I) := h.finite_survivingPath
   have coord (p : SurvivingPath I) : inr (h.quotientBasis.coord p) ∈ S := by
     obtain ⟨m, hm, hp⟩ := p.exists_isMaximal
     obtain ⟨_, rfl, l, r, he⟩ := Quiver.TotalPath.mem_pathsContaining_iff.mp hp
