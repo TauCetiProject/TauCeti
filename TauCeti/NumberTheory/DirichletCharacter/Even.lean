@@ -106,7 +106,8 @@ theorem odd_of_forall_map_apply_eq_val [NoZeroDivisors R] {F : Type*} [CommRing 
     (hω : ∀ a : ZMod ℓ, red (ω a) = a.val) : ω.Odd := by
   have : Fact (2 < ℓ) := ⟨(Fact.out : ℓ.Prime).two_le.lt_of_ne' hℓ⟩
   refine ω.even_or_odd.resolve_left fun h ↦ CharP.neg_one_ne_one F ℓ ?_
-  simpa [show ω (-1) = 1 from h, ZMod.cast_neg_one] using (hω (-1)).symm
+  rw [DirichletCharacter.Even] at h
+  simpa [h, ZMod.cast_neg_one] using (hω (-1)).symm
 
 /-- Above level two there is an odd Dirichlet character: since `-1 ≠ 1` modulo `n`, some
 character separates them, and its value at `-1` is then `-1`. -/

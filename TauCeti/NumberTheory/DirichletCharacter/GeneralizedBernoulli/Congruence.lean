@@ -22,7 +22,8 @@ and modulo `N` it is a character sum:
 Indeed `Nⁿ Bₙ(x / N) = ∑ᵢ (n choose i) Bᵢ xⁿ⁻ⁱ Nⁱ`, and by von Staudt–Clausen every term with
 `i ≥ 1` is integral at the primes dividing `N` and divisible by `N` (`B₁ = -1/2` needs `N` odd).
 Since the denominators of the Bernoulli numbers contain other primes, the congruence is stated
-after multiplying by a natural number `D ≡ 1` modulo `N`, as an identity in `A`.
+after multiplying by a natural number `D ≡ 1` modulo `N`, as an identity in `R`: `D N Bₙ,χ` is
+the image of the element `∑ₐ χ(a) aⁿ + N w` of `A`.
 
 At an odd prime `ℓ`, let `red : A → F` be a ring homomorphism to a ring of characteristic `ℓ` and
 `ω` a character lifting reduction modulo `ℓ`, that is `red (ω a) = a`, such as the Teichmüller

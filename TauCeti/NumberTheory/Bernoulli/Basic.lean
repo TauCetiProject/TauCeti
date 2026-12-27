@@ -79,11 +79,12 @@ theorem exists_intCast_eq_primorial_mul_bernoulli {i k : ℕ} (hi : i ≤ k) :
   linear_combination (primorial (k + 1) : ℚ) * (hz - hb)
 
 /-- **Denominators of Bernoulli numbers away from `N`.** For `N k : ℕ`, some `P` prime to `N`
-makes every `P N Bᵢ` with `i ≤ k` an integer: the primorial `Pₖ₊₁` clears the denominators of
-`B₀, …, Bₖ`, and it is squarefree, so dividing it by its common divisor with `N` leaves a factor
-prime to `N`. -/
+makes every `P N Bᵢ` with `i ≤ k` an integer. In particular `N Bᵢ` is integral at the primes
+dividing `N`. -/
 theorem exists_coprime_forall_exists_intCast_eq_mul_bernoulli (N k : ℕ) :
     ∃ P : ℕ, P.Coprime N ∧ ∀ i ≤ k, ∃ z : ℤ, (z : ℚ) = P * N * bernoulli i := by
+  -- The primorial `Pₖ₊₁` clears the denominators of `B₀, …, Bₖ`, and it is squarefree, so
+  -- dividing it by its common divisor with `N` leaves a factor prime to `N`.
   obtain ⟨Q, hQ⟩ : ∃ Q, Q = primorial (k + 1) := ⟨_, rfl⟩
   have hg' : (Nat.gcd Q N : ℚ) ≠ 0 :=
     Nat.cast_ne_zero.mpr (Nat.gcd_ne_zero_left (hQ ▸ (primorial_pos (k + 1)).ne'))

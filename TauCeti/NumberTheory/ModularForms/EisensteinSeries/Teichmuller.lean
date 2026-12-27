@@ -64,7 +64,8 @@ private theorem one_apply_neg_one_mul_ringHomComp_inv_pow_apply_neg_one (hℓ : 
     (hω : ∀ a : ZMod ℓ, red (ω a) = a.val) {i : ℕ} (hi0 : i ≠ 0) :
     (1 : DirichletCharacter ℂ 1) (-1) *
         ((ω ^ i)⁻¹).ringHomComp (algebraMap (integralClosure ℤ ℂ) ℂ) (-1) = (-1) ^ (i : ℤ) := by
-  have hodd : ω (-1) = -1 := DirichletCharacter.odd_of_forall_map_apply_eq_val hℓ red hω
+  have hodd := DirichletCharacter.odd_of_forall_map_apply_eq_val hℓ red hω
+  rw [DirichletCharacter.Odd] at hodd
   simp [MulChar.one_apply (isUnit_of_subsingleton _), MulChar.inv_apply',
     MulChar.pow_apply' _ hi0, hodd]
 
