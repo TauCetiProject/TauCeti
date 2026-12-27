@@ -12,15 +12,17 @@ public import TauCeti.LinearAlgebra.TensorCoalgebra.EnergyLoss
 # Morphisms of `A∞` algebras of finite energy loss
 
 Let `F` and `G` be real-indexed energy filtrations of the carriers of `A∞` algebras `A` and `B`.
-An `A∞` morphism `f : A ⟶ B` has **loss** `C = (C k)ₖ` when each of its components lowers energy by
-at most `C k`:
+An `A∞` morphism `f : A ⟶ B` has **loss** `C = (C k)ₖ` when each of its suspended Taylor
+components lowers energy by at most `C k`: for the suspended component `f_k` of arity `k`,
 
 `ν(f_k(a₁, …, a_k)) ≥ ν(a₁) + ⋯ + ν(a_k) - C k`
 
-(`TauCeti.AInfinityHom.HasLoss`). Equivalently, `f_k` maps the tensor power of the filtration into
-the target filtration shifted by `C k`. Loss zero is the usual condition on a filtered
-`A∞` morphism. A positive loss is what comparison maps between Floer complexes built from
-different Hamiltonians have: their components lower the action filtration by a bounded amount.
+(`TauCeti.AInfinityHom.HasLoss`). Equivalently, the suspended `f_k` maps the tensor power of the
+filtration into the target filtration shifted by `C k`. When every `F c` is a graded submodule,
+the unsuspended components satisfy the same bound (see below). Loss zero is the usual condition
+on a filtered `A∞` morphism. A positive loss is what comparison maps between Floer complexes built
+from different Hamiltonians have: their components lower the action filtration by a bounded
+amount.
 
 The definition is stated on the suspended Taylor map; it is the homogeneity of the suspended
 components for the real gradings by `F` and `G`, of degree `-C k`
@@ -46,8 +48,8 @@ identity has loss zero (`TauCeti.AInfinityHom.hasLoss_id`).
 
 * `TauCeti.AInfinityHom.hasLoss_iff_isHomogeneous_suspendedComponent`: loss `C` is homogeneity of
   degree `-C k` of the suspended components.
-* `TauCeti.AInfinityHom.HasLoss.isHomogeneous_component`: the unsuspended components lower energy
-  by at most the loss.
+* `TauCeti.AInfinityHom.HasLoss.isHomogeneous_component`: when the source filtration is by graded
+  submodules, the unsuspended components lower energy by at most the loss.
 * `TauCeti.AInfinityHom.HasLoss.linearPart_mem`: the linear part lowers energy by at most `C 1`.
 * `TauCeti.AInfinityHom.hasLoss_id`: the identity has loss zero.
 * `TauCeti.AInfinityHom.HasLoss.comp`: composites have the loss `TauCeti.compositeLoss C' C`.

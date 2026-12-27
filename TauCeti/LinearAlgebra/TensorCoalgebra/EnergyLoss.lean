@@ -123,7 +123,9 @@ theorem compositeLoss_two : compositeLoss C' C 2 = max (C' 1 + C 2) (C' 2 + (C 1
   · simpa using le_compositeLoss (C' := C') (C := C) (Composition.single 2 two_pos)
   · simpa using le_compositeLoss (C' := C') (C := C) (Composition.ones 2)
 
-/-- Composing two morphisms of loss zero gives loss zero. -/
+/-- The composite loss of two zero losses is zero (so, via
+`TauCeti.ReducedTensorWords.HasLoss.comp_coalgHom`, composites of loss-zero maps have loss
+zero). -/
 @[simp]
 theorem compositeLoss_zero_zero : compositeLoss 0 0 = 0 := by
   funext n
@@ -270,10 +272,18 @@ theorem HasLoss.coalgHom_subword_mem {f : ReducedTensorWords R M →ₗ[R] N} (h
         ∑ j ∈ range d, E (a + j) + ∑ j ∈ range (b - d), E (a + d + j) := by
       rw [← sum_range_add_sum_Ico _ hd.le, sum_Ico_eq_sum_range]
       simp only [add_assoc]
+    -- The cut `(d) ++ c` has one more block than `c`, the first block having length `d`.
+    have hblocks : (((Composition.single d hd0).append c).cast
+        (by omega : d + (b - d) = b)).blocks = d :: c.blocks := by
+      rw [Composition.cast_blocks, Composition.append_blocks, Composition.single_blocks,
+        List.singleton_append]
+    have hlen : (((Composition.single d hd0).append c).cast
+        (by omega : d + (b - d) = b)).length = c.length + 1 := by
+      rw [Composition.length, hblocks, List.length_cons]
+    rw [hlen]
     refine energyFiltration_antitone _ (le_of_eq ?_)
       (prepend_mem_energyFiltration (hblock d hd0 hd.le) hw)
-    simp only [Composition.cast, Composition.append, Composition.single_blocks, List.cons_append,
-      List.nil_append, List.map_cons, List.sum_cons, hsum]
+    rw [hblocks, List.map_cons, List.sum_cons, hsum]
     ring
 
 /-- **The energy bound of a coalgebra morphism.** If the Taylor components `f` have loss `C`, then
