@@ -284,7 +284,9 @@ theorem cfc_log_rpow [IsSemitopologicalRing A] [T2Space A] {a : A} (ha : 0 ≤ a
   rw [CFC.rpow_eq_cfc_real ha, ← cfc_comp' Real.log (· ^ s) a hg hf, ← cfc_smul s _ a hlog]
   refine cfc_congr fun x hx ↦ ?_
   rcases (hS x hx).eq_or_lt with rfl | hx
-  · rcases eq_or_ne s 0 with rfl | hs <;> simp [*]
+  · rcases eq_or_ne s 0 with rfl | hs
+    · simp
+    · simp [Real.zero_rpow hs]
   · rw [Real.log_rpow hx, smul_eq_mul]
 
 end TauCeti
