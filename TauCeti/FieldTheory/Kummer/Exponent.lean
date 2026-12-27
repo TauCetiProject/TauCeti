@@ -14,6 +14,9 @@ import TauCeti.Data.ZMod.Two
 import TauCeti.FieldTheory.Kummer.Degree
 import TauCeti.FieldTheory.KrullTopology
 import TauCeti.LinearAlgebra.BilinearMap.Multilinear
+import TauCeti.LinearAlgebra.ExteriorPower.Basic
+import TauCeti.LinearAlgebra.ExteriorPower.Square
+import TauCeti.RingTheory.RootsOfUnity.Basic
 
 /-!
 # Exponents of the Kummer pairing
@@ -49,10 +52,14 @@ The multiplicative counterpart of `κ σ a` for a fixed root, with values in the
 
 ## Main results
 
-* `IsPrimitiveRoot.algebraMap_units`: a primitive root of unity among the units of `L` stays
-  primitive in `E`.
+* `IsPrimitiveRoot.apply_mul_eq_add_of_forall_apply_eq`: exponents `u σ` with
+  `σ y = ζ ^ u σ * y` for some `y ≠ 0` are additive in `σ`.
 * `IsPrimitiveRoot.apply_eq_rootHom_kummerExponent_mul`: the defining property
   `σ x = ζ ^ κ σ a * x`, and `IsPrimitiveRoot.kummerExponent_eq_iff`: its uniqueness.
+* `IsPrimitiveRoot.kummerExponent_eq_iff_restrictNormalHom`,
+  `IsPrimitiveRoot.kummerExponent_restrictNormalHom`,
+  `IsPrimitiveRoot.kummerExteriorPairing_restrictNormalHom`: the exponents and the pairing can be
+  computed in a normal subextension containing the roots involved.
 * `IsPrimitiveRoot.isLocallyConstant_kummerExponent`: `κ σ a` is locally constant in `σ`.
 * `IsPrimitiveRoot.kummerExteriorPairing_swap`: exchanging `σ` and `τ` changes the sign.
 * `IsPrimitiveRoot.isConnectingCocycle_mul_kummerExteriorPairing_add`,
@@ -72,12 +79,6 @@ public section
 open Additive TauCeti
 
 namespace IsPrimitiveRoot
-
-/-- A primitive `n`-th root of unity among the units of a field remains primitive in every
-extension. -/
-theorem algebraMap_units {L E : Type*} [Field L] [CommRing E] [Nontrivial E] [Algebra L E] {n : ℕ}
-    {ζ : Lˣ} (hζ : IsPrimitiveRoot ζ n) : IsPrimitiveRoot (algebraMap L E ζ) n :=
-  (coe_units_iff.2 hζ).map_of_injective (algebraMap L E).injective
 
 variable {F L E : Type*} [CommRing F] [Field L] [Field E] [Algebra F L] [Algebra F E] [Algebra L E]
   [IsScalarTower F L E] {n : ℕ} [NeZero n] {ζ : Lˣ}
@@ -106,6 +107,31 @@ private theorem eq_of_rootHom_mul_eq (hζ : IsPrimitiveRoot ζ n) {k l : ZMod n}
   hζ.rootHom_injective <| toMul.injective <| Units.ext <| (algebraMap L E).injective <|
     mul_right_cancel₀ hx h
 
+/-- If every `σ ∈ Gal(E/L)` multiplies some `y ≠ 0` by `ζ ^ u σ`, the exponents `u σ` are additive
+in `σ`. -/
+theorem apply_mul_eq_add_of_forall_apply_eq (hζ : IsPrimitiveRoot ζ n) {y : E} (hy : y ≠ 0)
+    {u : Gal(E/L) → ZMod n} (hu : ∀ σ, σ y = algebraMap L E ((hζ.rootHom (u σ)).toMul : Lˣ) * y)
+    (σ τ : Gal(E/L)) : u (σ * τ) = u σ + u τ := by
+  refine eq_of_rootHom_mul_eq hζ hy ?_
+  rw [← hu, AlgEquiv.mul_apply, hu τ, map_mul, AlgEquiv.commutes, hu σ, map_add, toMul_add,
+    Units.val_mul, map_mul]
+  ring
+
+/-- The exponent chosen from `exists_kummerExponent` is additive in the unit `a`. -/
+private theorem choose_exists_kummerExponent_mul (hζ : IsPrimitiveRoot ζ n)
+    (hE : ∀ a : F, IsUnit a → ∃ x : E, x ^ n = algebraMap F E a) (σ : Gal(E/L)) (a b : Fˣ) :
+    (exists_kummerExponent hζ hE σ (a * b)).choose =
+      (exists_kummerExponent hζ hE σ a).choose + (exists_kummerExponent hζ hE σ b).choose := by
+  obtain ⟨x, hx⟩ := hE a a.isUnit
+  obtain ⟨y, hy⟩ := hE b b.isUnit
+  have hxy : (x * y) ^ n = algebraMap F E (a * b : Fˣ) := by
+    rw [mul_pow, hx, hy, Units.val_mul, map_mul]
+  refine eq_of_rootHom_mul_eq hζ (ne_zero_of_pow_eq_algebraMap hxy) ?_
+  rw [← (exists_kummerExponent hζ hE σ (a * b)).choose_spec _ hxy, map_mul,
+    (exists_kummerExponent hζ hE σ a).choose_spec _ hx,
+    (exists_kummerExponent hζ hE σ b).choose_spec _ hy, map_add, toMul_add, Units.val_mul, map_mul]
+  ring
+
 /-- The **Kummer exponent**: for a primitive `n`-th root of unity `ζ ∈ Lˣ` and an extension `E/L`
 in which every unit of `F` has an `n`-th root, the biadditive map `(σ, a) ↦ κ σ a ∈ ℤ/n` with
 `σ x = ζ ^ κ σ a * x` for every `n`-th root `x ∈ E` of `a`
@@ -113,22 +139,12 @@ in which every unit of `F` has an `n`-th root, the biadditive map `(σ, a) ↦ �
 noncomputable def kummerExponent (hζ : IsPrimitiveRoot ζ n)
     (hE : ∀ a : F, IsUnit a → ∃ x : E, x ^ n = algebraMap F E a) :
     Additive Gal(E/L) →+ Additive Fˣ →+ ZMod n :=
-  have spec (σ : Gal(E/L)) (a : Fˣ) := (exists_kummerExponent hζ hE σ a).choose_spec
-  .mk' (fun σ ↦ .mk' (fun a ↦ (exists_kummerExponent hζ hE σ.toMul a.toMul).choose) fun a b ↦ by
-    obtain ⟨x, hx⟩ := hE a.toMul a.toMul.isUnit
-    obtain ⟨y, hy⟩ := hE b.toMul b.toMul.isUnit
-    have hxy : (x * y) ^ n = algebraMap F E (a + b).toMul := by
-      rw [mul_pow, hx, hy, toMul_add, Units.val_mul, map_mul]
-    refine eq_of_rootHom_mul_eq hζ (ne_zero_of_pow_eq_algebraMap hxy) ?_
-    rw [← spec _ _ _ hxy, map_mul, spec _ _ _ hx, spec _ _ _ hy, map_add, toMul_add,
-      Units.val_mul, map_mul, mul_mul_mul_comm]) fun σ τ ↦ by
-    refine AddMonoidHom.ext fun a ↦ ?_
-    obtain ⟨x, hx⟩ := hE a.toMul a.toMul.isUnit
-    refine eq_of_rootHom_mul_eq hζ (ne_zero_of_pow_eq_algebraMap hx) ?_
-    rw [add_apply, AddMonoidHom.mk'_apply, AddMonoidHom.mk'_apply,
-      AddMonoidHom.mk'_apply, ← spec _ _ _ hx, toMul_add, AlgEquiv.mul_apply, spec τ.toMul _ _ hx,
-      map_mul, AlgEquiv.commutes, spec σ.toMul _ _ hx, map_add, toMul_add, Units.val_mul, map_mul,
-      mul_left_comm, mul_assoc]
+  .mk' (fun σ ↦ .mk' (fun a ↦ (exists_kummerExponent hζ hE σ.toMul a.toMul).choose) fun a b ↦
+      choose_exists_kummerExponent_mul hζ hE σ.toMul a.toMul b.toMul) fun σ τ ↦
+    AddMonoidHom.ext fun a ↦ by
+      obtain ⟨x, hx⟩ := hE a.toMul a.toMul.isUnit
+      exact hζ.apply_mul_eq_add_of_forall_apply_eq (ne_zero_of_pow_eq_algebraMap hx)
+        (fun σ ↦ (exists_kummerExponent hζ hE σ a.toMul).choose_spec x hx) σ.toMul τ.toMul
 
 section kummerExponent
 
@@ -154,6 +170,35 @@ theorem kummerExponent_eq_zero_iff {σ : Gal(E/L)} {a : Fˣ} {x : E}
     (hx : x ^ n = algebraMap F E a) :
     hζ.kummerExponent hE (ofMul σ) (ofMul a) = 0 ↔ σ x = x := by
   rw [kummerExponent_eq_iff hζ hE hx, map_zero, toMul_zero, Units.val_one, map_one, one_mul]
+
+/-- **The Kummer exponent in a subextension.** Let `K` be an intermediate field of `E/L`, normal
+over `L`, that contains an `n`-th root `x` of `a`. The Kummer exponent `κ σ a` is the unique `k`
+such that the restriction of `σ` to `K` multiplies `x` by `ζ ^ k`. -/
+theorem kummerExponent_eq_iff_restrictNormalHom {K : IntermediateField L E} [Normal L K]
+    {σ : Gal(E/L)} {a : Fˣ} {x : K} (hx : (x : E) ^ n = algebraMap F E a) {k : ZMod n} :
+    hζ.kummerExponent hE (ofMul σ) (ofMul a) = k ↔
+      AlgEquiv.restrictNormalHom K σ x = algebraMap L K ((hζ.rootHom k).toMul : Lˣ) * x := by
+  rw [kummerExponent_eq_iff hζ hE hx, ← (algebraMap K E).injective.eq_iff, map_mul,
+    ← IsScalarTower.algebraMap_apply, IntermediateField.algebraMap_apply,
+    IntermediateField.algebraMap_apply, AlgEquiv.restrictNormalHom_apply]
+
+/-- **Restriction of the Kummer exponent.** Let `K` be an intermediate field of `E/L`, normal over
+`L`, and let `F' → F` be a homomorphism of rings over `L` such that every unit of `F'` has an
+`n`-th root in `K`. On units of `F'`, the Kummer exponents of `σ ∈ Gal(E/L)` and of its restriction
+to `K` agree. -/
+theorem kummerExponent_restrictNormalHom {F' : Type*} [CommRing F'] [Algebra F' L]
+    {K : IntermediateField L E} [Normal L K] [Algebra F' K] [IsScalarTower F' L K]
+    (hK : ∀ a : F', IsUnit a → ∃ x : K, x ^ n = algebraMap F' K a) {f : F' →+* F}
+    (hf : (algebraMap F L).comp f = algebraMap F' L) (σ : Gal(E/L)) (a : Additive F'ˣ) :
+    hζ.kummerExponent hK (ofMul (AlgEquiv.restrictNormalHom K σ)) a =
+      hζ.kummerExponent hE (ofMul σ) ((Units.map (f : F' →* F)).toAdditive a) := by
+  obtain ⟨x, hx⟩ := hK a.toMul a.toMul.isUnit
+  have hx' : (x : E) ^ n = algebraMap F E (Units.map (f : F' →* F) a.toMul) := by
+    have h := congrArg (algebraMap K E) hx
+    rwa [map_pow, IsScalarTower.algebraMap_apply F' L K, ← IsScalarTower.algebraMap_apply L K E,
+      ← hf, RingHom.comp_apply, ← IsScalarTower.algebraMap_apply F L E] at h
+  exact ((kummerExponent_eq_iff_restrictNormalHom hζ hE hx').2
+    (apply_eq_rootHom_kummerExponent_mul hζ hK _ hx)).symm
 
 /-- The Kummer exponent `κ σ a` is locally constant in `σ`. -/
 theorem isLocallyConstant_kummerExponent (a : Additive Fˣ) :
@@ -207,11 +252,27 @@ theorem kummerExteriorPairing_ιMulti (σ τ : Gal(E/L)) (a b : Additive Fˣ) :
 /-- Exchanging the two automorphisms changes the sign of the pairing. -/
 theorem kummerExteriorPairing_swap (σ τ : Gal(E/L)) (z : ⋀[ℤ]^2 (Additive Fˣ)) :
     hζ.kummerExteriorPairing hE τ σ z = -hζ.kummerExteriorPairing hE σ τ z := by
-  have : hζ.kummerExteriorPairing hE τ σ = -hζ.kummerExteriorPairing hE σ τ := by
-    ext v
-    rw [← FinVec.etaExpand_eq v]
-    simp [FinVec.etaExpand, FinVec.map, FinVec.seq]
+  have : hζ.kummerExteriorPairing hE τ σ = -hζ.kummerExteriorPairing hE σ τ :=
+    exteriorPower.linearMap_ext_ιMulti_two fun a b ↦ by simp
   rw [this, LinearMap.neg_apply]
+
+/-- **Restriction of the Kummer pairing.** In the situation of
+`IsPrimitiveRoot.kummerExponent_restrictNormalHom`, the pairing of the restrictions of `σ` and `τ`
+to `K` on `⋀² F'ˣ` is the pairing of `σ` and `τ` on the image in `⋀² Fˣ`. -/
+theorem kummerExteriorPairing_restrictNormalHom {F' : Type*} [CommRing F'] [Algebra F' L]
+    {K : IntermediateField L E} [Normal L K] [Algebra F' K] [IsScalarTower F' L K]
+    (hK : ∀ a : F', IsUnit a → ∃ x : K, x ^ n = algebraMap F' K a) {f : F' →+* F}
+    (hf : (algebraMap F L).comp f = algebraMap F' L) (σ τ : Gal(E/L))
+    (ω : ⋀[ℤ]^2 (Additive F'ˣ)) :
+    hζ.kummerExteriorPairing hK (AlgEquiv.restrictNormalHom K σ) (AlgEquiv.restrictNormalHom K τ)
+        ω =
+      hζ.kummerExteriorPairing hE σ τ
+        (exteriorPower.map 2 (Units.map (f : F' →* F)).toAdditive.toIntLinearMap ω) := by
+  rw [← LinearMap.comp_apply]
+  refine DFunLike.congr_fun (exteriorPower.linearMap_ext_ιMulti_two fun a b ↦ ?_) ω
+  rw [LinearMap.comp_apply, exteriorPower.map_apply_ιMulti_two]
+  simp only [kummerExteriorPairing_ιMulti, kummerExponent_restrictNormalHom hζ hE hK hf,
+    AddMonoidHom.coe_toIntLinearMap]
 
 /-- The cocycle `(σ, τ) ↦ ζ ^ (⟨σ, τ⟩(0) / 2)` arises from the trivial power class. -/
 theorem isConnectingCocycle_one_kummerExteriorPairing_zero :

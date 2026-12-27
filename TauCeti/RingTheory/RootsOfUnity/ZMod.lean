@@ -67,7 +67,8 @@ their additive homomorphisms to `ZMod n`.
 * `IsPrimitiveRoot.zmodEquivRootsOfUnity_symm_apply_zpow` and
   `IsPrimitiveRoot.zmodEquivRootsOfUnity_symm_apply_pow`: its inverse sends `ζ ^ i` back to `i`.
 * `IsPrimitiveRoot.rootHom`: the same map `i ↦ ζ ^ i`, for a cyclic `μ_k` (as over a domain), with
-  values in all of `Additive Mˣ`; it is injective (`IsPrimitiveRoot.rootHom_injective`) with image
+  values in all of `Additive Mˣ` (`IsPrimitiveRoot.coe_toMul_rootHom`: its value at `t` is
+  `ζ ^ t.val`); it is injective (`IsPrimitiveRoot.rootHom_injective`) with image
   the `k`-torsion (`IsPrimitiveRoot.exists_rootHom_eq`).
 * `IsPrimitiveRoot.rootsOfUnityToRatAddCircle`: the injection `μ_k → ℚ/ℤ`, `ζ ^ i ↦ i / k`, and
   `IsPrimitiveRoot.rootsOfUnityToRatAddCircle_eq_iff`: it sends `η` to `i / k` exactly when
@@ -298,6 +299,12 @@ theorem rootHom_intCast (h : IsPrimitiveRoot ζ k) (i : ℤ) :
 theorem rootHom_natCast (h : IsPrimitiveRoot ζ k) (i : ℕ) :
     h.rootHom (i : ZMod k) = i • Additive.ofMul ζ := by
   simpa using h.rootHom_intCast i
+
+/-- The element of `M` underlying the value of `rootHom` at `t` is `ζ ^ t.val`. -/
+theorem coe_toMul_rootHom (h : IsPrimitiveRoot ζ k) (t : ZMod k) :
+    ((h.rootHom t).toMul : M) = (ζ : M) ^ t.val := by
+  conv_lhs => rw [← ZMod.natCast_zmod_val t]
+  rw [h.rootHom_natCast, toMul_nsmul, toMul_ofMul, Units.val_pow_eq_pow_val]
 
 /-- `rootHom` sends the class of `1` to `ζ`. -/
 @[simp]

@@ -20,6 +20,8 @@ public import TauCeti.RingTheory.RootsOfUnity.ZMod
 import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
 -- Non-public: the nonvanishing of `n` in `Kˢ` is used only inside a proof.
 import TauCeti.Algebra.Algebra.NatCast
+-- Non-public: that units of `K` are fixed by `G_K` is used only inside proofs.
+import TauCeti.Algebra.Algebra.Units.Action
 -- Non-public: lifting a unit of `Kˢ` lying in `K` to a unit of `K` is used only inside a proof.
 import TauCeti.Algebra.Group.Units.Basic
 
@@ -410,13 +412,6 @@ theorem kummerShortExact_proj (hn : IsUnit (n : K)) :
 
 variable {K}
 
-/-- A unit of the base field is fixed by the absolute Galois group after mapping into the
-separable closure. -/
-theorem smul_units_map_algebraMap (g : AbsoluteGaloisGroup K) (a : Kˣ) :
-    g • Units.map (algebraMap K (SeparableClosure K)).toMonoidHom a =
-      Units.map (algebraMap K (SeparableClosure K)).toMonoidHom a :=
-  Units.ext (AlgEquiv.commutes g (a : K))
-
 /-- **A unit of `Kˢ` fixed by the whole Galois group comes from `Kˣ`.** This is the fixed-field
 theorem for the separable closure read on units: `InfiniteGalois.mem_range_algebraMap_iff_fixed`
 supplies a base-field preimage of the unit, and `TauCeti.mem_range_iff_exists_units_map_eq`
@@ -440,7 +435,7 @@ theorem mem_H0_unitsCoeff_iff {u : UnitsCoeff K} :
   · rintro ⟨a, ha⟩ σ
     refine Additive.toMul.injective ?_
     rw [Additive.toMul_smul, ← ha]
-    exact smul_units_map_algebraMap σ a
+    exact AlgEquiv.smul_units_map_algebraMap σ a
 
 variable (K)
 
@@ -494,7 +489,7 @@ theorem mem_H0_kummerCoeff_iff {x : KummerCoeff K n} :
     apply Additive.toMul.injective
     apply Subtype.ext
     simp only [Additive.toMul_smul, rootsOfUnity.coe_smul, ← ha]
-    exact smul_units_map_algebraMap σ a
+    exact AlgEquiv.smul_units_map_algebraMap σ a
 
 variable (K)
 

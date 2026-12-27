@@ -11,6 +11,7 @@ public import Mathlib.Topology.LocallyConstant.Basic
 public import TauCeti.Algebra.Group.PowerClassGroup.Basic
 import Mathlib.FieldTheory.Galois.Infinite
 import Mathlib.FieldTheory.Galois.Profinite
+import TauCeti.Algebra.Algebra.Units.Action
 import TauCeti.FieldTheory.GaloisCohomology.Hilbert90
 import TauCeti.FieldTheory.Kummer.Degree
 import TauCeti.FieldTheory.KrullTopology
@@ -89,12 +90,6 @@ theorem isConnectingCocycle_iff {x : powerClassQuotient Eˣ n} {c : Gal(E/L) →
         ∀ σ τ, v σ * σ • v τ = v (σ * τ) * Units.map (algebraMap L E : L →* E) (c σ τ) :=
   Iff.rfl
 
-/-- The Galois group fixes the units of the base field. -/
-private theorem smul_unitsMap (σ : Gal(E/L)) (a : Lˣ) :
-    σ • Units.map (algebraMap L E : L →* E) a = Units.map (algebraMap L E : L →* E) a := by
-  ext
-  simp
-
 namespace IsConnectingCocycle
 
 variable {x y : powerClassQuotient Eˣ n} {c d : Gal(E/L) → Gal(E/L) → Lˣ}
@@ -126,7 +121,7 @@ theorem mul_coboundary (hx : IsConnectingCocycle n x c) {w : Gal(E/L) → Lˣ}
   refine ⟨u, fun σ ↦ v σ * Units.map (algebraMap L E : L →* E) (w σ),
     hv.mul (hw.comp _), rfl, fun σ ↦ ?_, fun σ τ ↦ ?_⟩
   · rw [hu, mul_pow, ← map_pow, hwn, map_one, mul_one]
-  · rw [smul_mul', smul_unitsMap, mul_mul_mul_comm, hc]
+  · rw [smul_mul', AlgEquiv.smul_units_map_algebraMap, mul_mul_mul_comm, hc]
     dsimp only
     rw [map_mul, map_div, map_mul, mul_mul_mul_comm (v (σ * τ)) _ _ (_ / _),
       mul_div_cancel]
@@ -137,7 +132,8 @@ theorem one_of_mem_range (hx : x ∈ (powerClassMap n (Units.map (algebraMap L E
   obtain ⟨y, rfl⟩ := hx
   obtain ⟨a, rfl⟩ := powerClassHom_surjective Lˣ n y
   exact ⟨Units.map (algebraMap L E : L →* E) a, 1, .const 1, by simp,
-    fun σ ↦ by rw [smul_unitsMap, Pi.one_apply, one_pow, mul_one], fun σ τ ↦ by simp⟩
+    fun σ ↦ by rw [AlgEquiv.smul_units_map_algebraMap, Pi.one_apply, one_pow, mul_one],
+    fun σ τ ↦ by simp⟩
 
 /-- Two cocycles arising from the same power class differ by the coboundary of a function `w` with
 values in the `n`-th roots of unity of `L`, which has an explicit description in terms of `v`. -/
@@ -172,8 +168,9 @@ private theorem exists_eq_mul_coboundary_aux [NeZero n] [HasEnoughRootsOfUnity L
     have key : v (σ * τ) * Units.map (algebraMap L E : L →* E) (c σ τ) * (σ * τ) • h =
         Units.map (algebraMap L E : L →* E) (w σ * w τ) *
           (h * (v' (σ * τ) * Units.map (algebraMap L E : L →* E) (d σ τ))) := by
-      rw [← hc, ← hd, mul_smul, mul_assoc, ← smul_mul', hw, smul_mul', smul_unitsMap,
-        smul_mul', mul_left_comm, ← mul_assoc (v σ), hw, map_mul]
+      rw [← hc, ← hd, mul_smul, mul_assoc, ← smul_mul', hw, smul_mul',
+        AlgEquiv.smul_units_map_algebraMap, smul_mul', mul_left_comm, ← mul_assoc (v σ), hw,
+        map_mul]
       ac_rfl
     rw [mul_right_comm, hw] at key
     rw [map_mul, map_div]

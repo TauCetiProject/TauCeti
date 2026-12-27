@@ -7,8 +7,9 @@ module
 
 public import TauCeti.FieldTheory.Kummer.Exponent
 public import TauCeti.RingTheory.BlochGroup.Exterior
-public import TauCeti.RingTheory.BlochGroup.KummerHom
+public import TauCeti.RingTheory.BlochGroup.Kummer.Hom
 public import TauCeti.RingTheory.BlochGroup.ModifiedBloch.Exterior
+public import TauCeti.RingTheory.RootsOfUnity.Basic
 import TauCeti.Algebra.Ring.CyclicDilog.ConnectingCocycle
 import TauCeti.FieldTheory.Kummer.Degree
 
@@ -34,13 +35,19 @@ On the exterior Bloch group, and so on the Bloch group, the cocycle is trivial, 
 Hilbert 90 lets the values descend to classes of elements of `Lˣ`. If `Gal(E/L)` is commutative,
 the vanishing of all the pairings `⟨σ, τ⟩(δ z)` is also necessary for descent. The same holds for
 the Kummer homomorphism on the extended pre-Bloch group, for formal combinations of points of the
-projective line and the projective exterior Bloch group; there the degenerate symbols have values
-`1` and `P_ζ(0) = [D_ζ(1)⁻¹]`, a class of an element of `Lˣ`, and boundary zero.
+projective line and the projective exterior Bloch group; there the degenerate symbols
+`[1]`, `[0]` and `[∞]` have values `1`, `P_ζ(0) = [D_ζ(1)⁻¹]` and `P_ζ(0)⁻¹`. These are classes of
+elements of `Lˣ`, and the three symbols have boundary zero.
 
-The symbol computation holds in any extension containing the `n`-th roots of `X` and of `1 - X`,
-for instance a finite one. For a subextension `K` of `E` that is normal over `L`, the Kummer
-exponents of `σ ∈ Gal(E/L)` and of its restriction to `K` agree on elements with roots in `K`, and
-the cocycles computed in `K` inflate to `E` (`TauCeti.IsConnectingCocycle.inflation`).
+The computation for one symbol holds in any extension containing the `n`-th roots of `X` and of
+`1 - X`, for instance a finite one. It is compatible with restriction to such witnesses. Let `K` be
+a subextension of `E` that is normal over `L`. The cocycles computed in `K` inflate to `E`
+(`TauCeti.IsConnectingCocycle.inflation`), and the Kummer exponents of `σ ∈ Gal(E/L)` can be read
+off from its restriction to `K` on elements with roots in `K`
+(`IsPrimitiveRoot.kummerExponent_eq_iff_restrictNormalHom`). If `K` contains the `n`-th roots of the
+units of a subring `F'` of `F`, the cocycle of `z ∈ P(F')` computed in `K`
+inflates to the cocycle of the image of `z` in `P(F)`
+(`TauCeti.preBloch.kummerExteriorPairing_boundary_restrictNormalHom`).
 
 ## Main results
 
@@ -48,13 +55,18 @@ the cocycles computed in `K` inflate to `E` (`TauCeti.IsConnectingCocycle.inflat
   `(σ, τ) ↦ ζ ^ (⟨σ, τ⟩(u ∧ v) / 2)`.
 * `TauCeti.preBloch.isConnectingCocycle_kummerHom`: the cocycle of the value at `z ∈ P(F)` is
   `(σ, τ) ↦ ζ ^ (⟨σ, τ⟩(δ z) / 2)`.
-* `TauCeti.preBloch.mem_range_kummerHom_of_mem_exteriorBlochGroup`,
-  `TauCeti.preBloch.mem_range_kummerHom_of_mem_blochGroup`: descent on the exterior Bloch group and
-  on the Bloch group.
-* `TauCeti.preBloch.mem_range_kummerHom_iff`: for commutative `Gal(E/L)`, the descent criterion.
+* `TauCeti.preBloch.kummerExteriorPairing_boundary_restrictNormalHom`,
+  `TauCeti.preBloch.isConnectingCocycle_kummerHom_map`: the cocycle computed in a normal
+  subextension inflates to the cocycle in `E`.
+* `TauCeti.preBloch.kummerHom_mem_range_powerClassMap_of_mem_exteriorBlochGroup`,
+  `TauCeti.preBloch.kummerHom_mem_range_powerClassMap_of_mem_blochGroup`: descent on the exterior
+  Bloch group and on the Bloch group.
+* `TauCeti.preBloch.kummerHom_mem_range_powerClassMap_iff`: for commutative `Gal(E/L)`, the
+  descent criterion.
 * `TauCeti.extendedPreBloch.isConnectingCocycle_kummerHom_mk`,
-  `TauCeti.extendedPreBloch.mem_range_kummerHom_of_mem_projExteriorBlochGroup`,
-  `TauCeti.extendedPreBloch.mem_range_kummerHom_mk_iff`: the same on the projective line.
+  `TauCeti.extendedPreBloch.kummerHom_mem_range_powerClassMap_of_mem_projExteriorBlochGroup`,
+  `TauCeti.extendedPreBloch.kummerHom_mk_mem_range_powerClassMap_iff`: the same on the projective
+  line.
 
 ## References
 
@@ -112,7 +124,7 @@ is the image in `⋀² Fˣ` of the boundary of `z` and `⟨σ, τ⟩` is the Kum
 theorem isConnectingCocycle_kummerHom (hn : Odd n) (hζ : IsPrimitiveRoot ζ n)
     (hE : ∀ a : F, IsUnit a → ∃ x : E, x ^ n = algebraMap F E a) (z : preBloch F) :
     IsConnectingCocycle n
-      (kummerHom (hζ.algebraMap_units (E := E)).pow_eq_one hE z).toMul fun σ τ ↦
+      (kummerHom (hζ.algebraMap_units (A := E)).pow_eq_one hE z).toMul fun σ τ ↦
       (hζ.rootHom (2⁻¹ * hζ.kummerExteriorPairing hE σ τ
         (toExterior ℤ _ (boundary F z)))).toMul := by
   have hζ' : algebraMap L E ζ ^ n = 1 := hζ.algebraMap_units.pow_eq_one
@@ -133,17 +145,48 @@ theorem isConnectingCocycle_kummerHom (hn : Odd n) (hζ : IsPrimitiveRoot ζ n)
   refine eq_top_of_forall_preBlochSymbol_mem fun X hX ↦ ?_
   obtain ⟨hX0, hX1⟩ := mem_exceptionalUnits.1 hX
   have huv : (hX0.unit : F) + hX1.unit = 1 := by simp
-  change IsConnectingCocycle _ _ _
+  simp only [H, AddSubgroup.mem_mk, AddSubmonoid.mem_mk, AddSubsemigroup.mem_mk,
+    Set.mem_ofPred_eq]
   rw [kummerHom_preBlochSymbol _ _ hX, toMul_ofMul, ← hX0.unit_spec,
     toExterior_boundary_preBlochSymbol_coe huv]
   exact isConnectingCocycle_kummerValueOfPow hn hζ hE huv
 
+/-- **Restriction to a subextension.** Let `K` be an intermediate field of `E/L`, normal over `L`,
+and let `f : F' → F` be a homomorphism of rings over `L` such that every unit of `F'` has an `n`-th
+root in `K`. For `z ∈ P(F')`, the pairing of the restrictions of `σ, τ ∈ Gal(E/L)` to `K` with the
+boundary of `z` is the pairing of `σ` and `τ` with the boundary of the image of `z` in `P(F)`. -/
+theorem kummerExteriorPairing_boundary_restrictNormalHom (hζ : IsPrimitiveRoot ζ n)
+    (hE : ∀ a : F, IsUnit a → ∃ x : E, x ^ n = algebraMap F E a) {F' : Type*} [CommRing F']
+    [Algebra F' L] {K : IntermediateField L E} [Normal L K] [Algebra F' K] [IsScalarTower F' L K]
+    (hK : ∀ a : F', IsUnit a → ∃ x : K, x ^ n = algebraMap F' K a) {f : F' →+* F}
+    (hf : (algebraMap F L).comp f = algebraMap F' L) (σ τ : Gal(E/L)) (z : preBloch F') :
+    hζ.kummerExteriorPairing hK (AlgEquiv.restrictNormalHom K σ) (AlgEquiv.restrictNormalHom K τ)
+        (toExterior ℤ _ (boundary F' z)) =
+      hζ.kummerExteriorPairing hE σ τ (toExterior ℤ _ (boundary F (map f z))) := by
+  rw [hζ.kummerExteriorPairing_restrictNormalHom hE hK hf, boundary_map, toExterior_map]
+
+/-- **Compatibility with finite witnesses.** In the situation of
+`TauCeti.preBloch.kummerExteriorPairing_boundary_restrictNormalHom`, with `n` odd, the inflation of
+the connecting cocycle of `z ∈ P(F')` computed in `K` arises from the value of the Kummer
+homomorphism at the image of `z` in `P(F)`. -/
+theorem isConnectingCocycle_kummerHom_map (hn : Odd n) (hζ : IsPrimitiveRoot ζ n)
+    (hE : ∀ a : F, IsUnit a → ∃ x : E, x ^ n = algebraMap F E a) {F' : Type*} [CommRing F']
+    [Algebra F' L] {K : IntermediateField L E} [Normal L K] [Algebra F' K] [IsScalarTower F' L K]
+    (hK : ∀ a : F', IsUnit a → ∃ x : K, x ^ n = algebraMap F' K a) {f : F' →+* F}
+    (hf : (algebraMap F L).comp f = algebraMap F' L) (z : preBloch F') :
+    IsConnectingCocycle n
+      (kummerHom (hζ.algebraMap_units (A := E)).pow_eq_one hE (map f z)).toMul fun σ τ ↦
+      (hζ.rootHom (2⁻¹ * hζ.kummerExteriorPairing hK (AlgEquiv.restrictNormalHom K σ)
+        (AlgEquiv.restrictNormalHom K τ) (toExterior ℤ _ (boundary F' z)))).toMul := by
+  simpa only [kummerExteriorPairing_boundary_restrictNormalHom hζ hE hK hf] using
+    isConnectingCocycle_kummerHom hn hζ hE (map f z)
+
 /-- **Descent on the exterior Bloch group.** For odd `n` and a Galois extension `E/L`, the Kummer
 homomorphism sends the exterior Bloch group of `F` to classes of elements of `Lˣ`. -/
-theorem mem_range_kummerHom_of_mem_exteriorBlochGroup [IsGalois L E] (hn : Odd n)
+theorem kummerHom_mem_range_powerClassMap_of_mem_exteriorBlochGroup [IsGalois L E] (hn : Odd n)
     (hζ : IsPrimitiveRoot ζ n) (hE : ∀ a : F, IsUnit a → ∃ x : E, x ^ n = algebraMap F E a)
     {z : preBloch F} (hz : z ∈ exteriorBlochGroup F) :
-    (kummerHom (hζ.algebraMap_units (E := E)).pow_eq_one hE z).toMul ∈
+    (kummerHom (hζ.algebraMap_units (A := E)).pow_eq_one hE z).toMul ∈
       (powerClassMap n (Units.map (algebraMap L E : L →* E))).range :=
   hζ.mem_range_of_isConnectingCocycle_kummerExteriorPairing hE
     (isConnectingCocycle_kummerHom hn hζ hE z) fun σ τ ↦ by
@@ -151,20 +194,22 @@ theorem mem_range_kummerHom_of_mem_exteriorBlochGroup [IsGalois L E] (hn : Odd n
 
 /-- **Descent on the Bloch group.** For odd `n` and a Galois extension `E/L`, the Kummer
 homomorphism sends the Bloch group of `F` to classes of elements of `Lˣ`. -/
-theorem mem_range_kummerHom_of_mem_blochGroup [IsGalois L E] (hn : Odd n)
+theorem kummerHom_mem_range_powerClassMap_of_mem_blochGroup [IsGalois L E] (hn : Odd n)
     (hζ : IsPrimitiveRoot ζ n) (hE : ∀ a : F, IsUnit a → ∃ x : E, x ^ n = algebraMap F E a)
     {z : preBloch F} (hz : z ∈ blochGroup F) :
-    (kummerHom (hζ.algebraMap_units (E := E)).pow_eq_one hE z).toMul ∈
+    (kummerHom (hζ.algebraMap_units (A := E)).pow_eq_one hE z).toMul ∈
       (powerClassMap n (Units.map (algebraMap L E : L →* E))).range :=
-  mem_range_kummerHom_of_mem_exteriorBlochGroup hn hζ hE (blochGroup_le_exteriorBlochGroup F hz)
+  kummerHom_mem_range_powerClassMap_of_mem_exteriorBlochGroup hn hζ hE
+    (blochGroup_le_exteriorBlochGroup F hz)
 
 /-- **The descent criterion.** For odd `n` and a Galois extension `E/L` with commutative group, the
 value of the Kummer homomorphism at `z ∈ P(F)` is the class of an element of `Lˣ` exactly when the
 image `δ z` of the boundary of `z` in `⋀² Fˣ` pairs to zero with all `σ, τ ∈ Gal(E/L)`. -/
-theorem mem_range_kummerHom_iff [IsGalois L E] [IsMulCommutative Gal(E/L)] (hn : Odd n)
-    (hζ : IsPrimitiveRoot ζ n) (hE : ∀ a : F, IsUnit a → ∃ x : E, x ^ n = algebraMap F E a)
+theorem kummerHom_mem_range_powerClassMap_iff [IsGalois L E] [IsMulCommutative Gal(E/L)]
+    (hn : Odd n) (hζ : IsPrimitiveRoot ζ n)
+    (hE : ∀ a : F, IsUnit a → ∃ x : E, x ^ n = algebraMap F E a)
     (z : preBloch F) :
-    (kummerHom (hζ.algebraMap_units (E := E)).pow_eq_one hE z).toMul ∈
+    (kummerHom (hζ.algebraMap_units (A := E)).pow_eq_one hE z).toMul ∈
       (powerClassMap n (Units.map (algebraMap L E : L →* E))).range ↔
       ∀ σ τ, hζ.kummerExteriorPairing hE σ τ (toExterior ℤ _ (boundary F z)) = 0 :=
   hζ.mem_range_iff_of_isConnectingCocycle_kummerExteriorPairing hE hn
@@ -191,7 +236,7 @@ theorem isConnectingCocycle_kummerHom_mk (hn : Odd n) (hζ : IsPrimitiveRoot ζ 
     (hE : ∀ a : F, IsUnit a → ∃ x : E, x ^ n = algebraMap F E a)
     (α : FreeAddCommGroup (OnePoint F)) :
     IsConnectingCocycle n
-      (kummerHom hn (hζ.algebraMap_units (E := E)).pow_eq_one hE (mk F α)).toMul fun σ τ ↦
+      (kummerHom hn (hζ.algebraMap_units (A := E)).pow_eq_one hE (mk F α)).toMul fun σ τ ↦
       (hζ.rootHom (2⁻¹ * hζ.kummerExteriorPairing hE σ τ (projExteriorBoundary F α))).toMul := by
   have hζ' : algebraMap L E ζ ^ n = 1 := hζ.algebraMap_units.pow_eq_one
   have h0 : IsConnectingCocycle n (kummerValue n (algebraMap L E ζ) 0) fun σ τ ↦
@@ -229,10 +274,10 @@ theorem isConnectingCocycle_kummerHom_mk (hn : Odd n) (hζ : IsPrimitiveRoot ζ 
 /-- **Descent on the projective exterior Bloch group.** For odd `n` and a Galois extension `E/L`,
 the Kummer homomorphism of the extended pre-Bloch group sends the projective exterior Bloch group of
 `F` to classes of elements of `Lˣ`. -/
-theorem mem_range_kummerHom_of_mem_projExteriorBlochGroup [IsGalois L E] (hn : Odd n)
+theorem kummerHom_mem_range_powerClassMap_of_mem_projExteriorBlochGroup [IsGalois L E] (hn : Odd n)
     (hζ : IsPrimitiveRoot ζ n) (hE : ∀ a : F, IsUnit a → ∃ x : E, x ^ n = algebraMap F E a)
     {z : extendedPreBloch F} (hz : z ∈ projExteriorBlochGroup F) :
-    (kummerHom hn (hζ.algebraMap_units (E := E)).pow_eq_one hE z).toMul ∈
+    (kummerHom hn (hζ.algebraMap_units (A := E)).pow_eq_one hE z).toMul ∈
       (powerClassMap n (Units.map (algebraMap L E : L →* E))).range := by
   obtain ⟨α, hα, rfl⟩ := mem_projExteriorBlochGroup.1 hz
   exact hζ.mem_range_of_isConnectingCocycle_kummerExteriorPairing hE
@@ -242,10 +287,11 @@ theorem mem_range_kummerHom_of_mem_projExteriorBlochGroup [IsGalois L E] (hn : O
 commutative group, the value of the Kummer homomorphism at the class of `α ∈ ℤ[ℙ¹(F)]` is the class
 of an element of `Lˣ` exactly when the exterior boundary of `α` pairs to zero with all
 `σ, τ ∈ Gal(E/L)`. -/
-theorem mem_range_kummerHom_mk_iff [IsGalois L E] [IsMulCommutative Gal(E/L)] (hn : Odd n)
-    (hζ : IsPrimitiveRoot ζ n) (hE : ∀ a : F, IsUnit a → ∃ x : E, x ^ n = algebraMap F E a)
+theorem kummerHom_mk_mem_range_powerClassMap_iff [IsGalois L E] [IsMulCommutative Gal(E/L)]
+    (hn : Odd n) (hζ : IsPrimitiveRoot ζ n)
+    (hE : ∀ a : F, IsUnit a → ∃ x : E, x ^ n = algebraMap F E a)
     (α : FreeAddCommGroup (OnePoint F)) :
-    (kummerHom hn (hζ.algebraMap_units (E := E)).pow_eq_one hE (mk F α)).toMul ∈
+    (kummerHom hn (hζ.algebraMap_units (A := E)).pow_eq_one hE (mk F α)).toMul ∈
       (powerClassMap n (Units.map (algebraMap L E : L →* E))).range ↔
       ∀ σ τ, hζ.kummerExteriorPairing hE σ τ (projExteriorBoundary F α) = 0 :=
   hζ.mem_range_iff_of_isConnectingCocycle_kummerExteriorPairing hE hn
