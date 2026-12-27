@@ -17,11 +17,11 @@ components (`Submodule.piRing_component_eq_of_fg`). The finite list of generator
 the local linear combinations to be assembled without taking a topological closure.
 
 For an adelic group containing a product subgroup of finite index, each coset is a product
-of sets. Over local rings, uniformly bounded ranks of the finite free local spans suffice
-for the span of such a finite union to be finitely generated. The equality in
-`TauCeti.span_iUnion_univ_pi_eq_piRing` gives the algebraic
-product comparison used in Richard and Yafaev, *Generalised André-Pink-Zannier conjecture
-for Shimura varieties of abelian type*, proof of Theorem 4.7, p. 261.
+of sets. The equality in `TauCeti.span_iUnion_univ_pi_eq_piRing` reduces the algebraic
+product comparison in Richard and Yafaev, *Generalised André-Pink-Zannier conjecture
+for Shimura varieties of abelian type*, proof of Theorem 4.7, p. 261, to a finite decomposition
+into products over local rings whose factor spans are finite flat with ranks uniformly
+bounded within each product.
 -/
 
 public section
@@ -70,13 +70,13 @@ theorem exists_span_range_eq_span_univ_pi (s : ∀ i, Set (M i)) {n : ℕ}
 
 end Semiring
 
-/-- Over local rings, a product of sets whose spans are finite free of uniformly bounded
+/-- Over local rings, a product of sets whose spans are finite flat of uniformly bounded
 rank has finitely generated span. The ambient modules need not be finite or free. -/
 theorem fg_span_univ_pi_of_finrank_le {ι : Type*} {R : ι → Type*} {M : ι → Type*}
     [∀ i, CommRing (R i)] [∀ i, IsLocalRing (R i)] [∀ i, AddCommGroup (M i)]
     [∀ i, Module (R i) (M i)] (s : ∀ i, Set (M i))
     [∀ i, Module.Finite (R i) (span (R i) (s i))]
-    [∀ i, Module.Free (R i) (span (R i) (s i))]
+    [∀ i, Module.Flat (R i) (span (R i) (s i))]
     {n : ℕ} (h : ∀ i, Module.finrank (R i) (span (R i) (s i)) ≤ n) :
     (span (∀ i, R i) (univ.pi s)).FG := by
   rcases (univ.pi s).eq_empty_or_nonempty with hempty | ⟨x, hx⟩
@@ -89,14 +89,14 @@ theorem fg_span_univ_pi_of_finrank_le {ι : Type*} {R : ι → Type*} {M : ι �
   exact fun i ↦ Set.Nonempty.exists_span_range_eq_of_finrank_le ⟨x i, hx i (mem_univ i)⟩ (h i)
 
 /-- The algebraic span of a finite union of products is the product of its projected
-spans if, for each product, the local spans are finite free of bounded rank over local
-rings. The bound can vary between products. In particular this applies to a finite
-coset decomposition into translates of a product subgroup. -/
+spans if, for each product, the local spans are finite flat of bounded rank over local
+rings. The bound can vary between products. For a finite union of cosets of a
+product subgroup, these conditions must hold for the spans of the factor cosets. -/
 theorem span_iUnion_univ_pi_eq_piRing {ι J : Type*} [Finite J]
     {R : ι → Type*} {M : ι → Type*} [∀ i, CommRing (R i)] [∀ i, IsLocalRing (R i)]
     [∀ i, AddCommGroup (M i)] [∀ i, Module (R i) (M i)] (s : J → ∀ i, Set (M i))
     [∀ j i, Module.Finite (R i) (span (R i) (s j i))]
-    [∀ j i, Module.Free (R i) (span (R i) (s j i))]
+    [∀ j i, Module.Flat (R i) (span (R i) (s j i))]
     (h : ∀ j, ∃ n, ∀ i, Module.finrank (R i) (span (R i) (s j i)) ≤ n) :
     span (∀ i, R i) (⋃ j, univ.pi (s j)) =
       piRing fun i ↦ span (R i) (eval i '' (⋃ j, univ.pi (s j))) := by
