@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-import Mathlib.Algebra.Order.Star.Real
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
+import TauCeti.Analysis.Real.Sqrt
 import TauCeti.LinearAlgebra.Matrix.Hankel.RepresentingMeasure
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
+import TauCeti.Probability.Distributions.Rademacher.Basic
 
 /-!
 # Uniqueness and nonuniqueness for truncated Hamburger moments
@@ -27,13 +29,8 @@ namespace TauCeti
 example :
     ∃! μ : Measure ℝ, RepresentsUpTo μ (fun k => if Even k then 1 else 0) 4 := by
   let m : ℕ → ℝ := fun k => if Even k then 1 else 0
-  have h := ((represents_dirac (-1)).add (represents_dirac 1)).smul
-    (c := ENNReal.ofReal (1 / 2)) ENNReal.ofReal_ne_top
-  have hm : (1 / 2 : ℝ) • ((fun k : ℕ => (-1 : ℝ) ^ k) + fun k => (1 : ℝ) ^ k) = m := by
-    funext k
-    simp [m, smul_eq_mul, neg_one_pow_eq_ite]
-    split <;> norm_num
-  rw [ENNReal.toReal_ofReal (by norm_num), hm] at h
+  have h : Represents Probability.rademacherMeasure m := represents_iff.mpr fun k =>
+    ⟨Probability.integrable_pow_rademacherMeasure k, Probability.integral_pow_rademacherMeasure k⟩
   have hd : (hankelMatrix m 3).det = 0 := by
     apply Matrix.det_zero_of_row_eq (by decide : (0 : Fin 3) ≠ 2)
     ext j
@@ -51,8 +48,7 @@ example (d : ℕ) (hd : d ≤ 5) :
   have hu : Represents μ m := by
     refine represents_iff.mpr fun k => ⟨(continuous_id.pow k).integrableOn_Icc, ?_⟩
     dsimp only [μ, m]
-    rw [integral_Icc_eq_integral_Ioc, ← intervalIntegral.integral_of_le zero_le_one,
-      integral_pow]
+    rw [TauCeti.intervalIntegral.integral_Icc_eq_intervalIntegral zero_le_one, integral_pow]
     simp
   -- The three-point Gauss rule has sixth moment 57/400 instead of 1/7.
   let ν := ENNReal.ofReal (5 / 18) • (Measure.dirac (1 / 2 - Real.sqrt 15 / 10) +
@@ -66,8 +62,8 @@ example (d : ℕ) (hd : d ≤ 5) :
     refine representsUpTo_iff.mpr fun k hk => ⟨h.integrable_pow k, ?_⟩
     dsimp only [ν]
     rw [h.integral_pow]
-    have hs (n : ℕ) : Real.sqrt 15 ^ (2 * n) = 15 ^ n := by
-      rw [pow_mul, Real.sq_sqrt (by norm_num)]
+    have hs (n : ℕ) : Real.sqrt 15 ^ (2 * n) = 15 ^ n :=
+      (Real.pow_eq_sqrt_pow_two_mul (by norm_num : (0 : ℝ) ≤ 15) n).symm
     interval_cases k <;> norm_num [m, smul_eq_mul] <;> ring_nf <;>
       norm_num [show Real.sqrt 15 ^ 4 = 15 ^ 2 from hs 2,
         show Real.sqrt 15 ^ 6 = 15 ^ 3 from hs 3, Real.sq_sqrt]
