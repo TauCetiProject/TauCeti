@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Algebra.Homology.CochainComplexOpposite
 public import Mathlib.Algebra.Homology.QuasiIso
-import TauCeti.Algebra.Homology.HomologicalComplex.Basic
+import TauCeti.Algebra.Homology.Embedding.Restriction.Surjective
 
 /-!
 # The regraded opposite of a chain complex
@@ -18,12 +18,13 @@ complex along `n ↦ -n`, it has the opposite of `K₋ₙ` in degree `n`. This g
 counterpart for chain complexes of Mathlib's `CochainComplex.opEquivalence`. It preserves and
 reflects quasi-isomorphisms (`ChainComplex.quasiIsoAt_opEquivalence_map_iff`,
 `ChainComplex.quasiIso_opEquivalence_map_iff`), and exchanges monomorphisms and epimorphisms on
-homology (`ChainComplex.mono_homologyMap_opEquivalence_map_iff`).
+homology (`ChainComplex.mono_homologyMap_opEquivalence_map_iff`,
+`ChainComplex.epi_homologyMap_opEquivalence_map_iff`).
 -/
 
 public section
 
-open CategoryTheory Opposite Limits HomologicalComplex
+open CategoryTheory Opposite Limits HomologicalComplex ComplexShape
 
 namespace ChainComplex
 
@@ -38,52 +39,60 @@ noncomputable def opEquivalence : (ChainComplex C ℤ)ᵒᵖ ≌ ChainComplex C�
 
 variable {C}
 
-/-- The map of regraded opposite complexes induced by a chain map `f` is a quasi-isomorphism in
-degree `i` if and only if `f` is one in degree `-i`. -/
-@[simp]
-theorem quasiIsoAt_opEquivalence_map_iff [CategoryWithHomology C] {K L : ChainComplex C ℤ}
-    (f : K ⟶ L) (i : ℤ) :
-    QuasiIsoAt ((opEquivalence C).functor.map f.op) i ↔ QuasiIsoAt f (-i) := by
-  rw [quasiIsoAt_iff' _ (i + 1) i (i - 1) (by simp) (by simp),
-    quasiIsoAt_iff' _ (-(i - 1)) (-i) (-(i + 1)) (by simp; omega) (by simp; omega)]
-  -- The first three-term complex is the opposite of the second with its terms reversed.
-  exact ShortComplex.quasiIso_opMap_iff
-    ((shortComplexFunctor' C _ (-(i - 1)) (-i) (-(i + 1))).map f)
-
-/-- The map of regraded opposite complexes induced by a chain map `f` is a quasi-isomorphism if and
-only if `f` is one. -/
-@[simp]
-theorem quasiIso_opEquivalence_map_iff [CategoryWithHomology C] {K L : ChainComplex C ℤ}
-    (f : K ⟶ L) : QuasiIso ((opEquivalence C).functor.map f.op) ↔ QuasiIso f := by
-  simp only [quasiIso_iff, quasiIsoAt_opEquivalence_map_iff]
-  exact (Equiv.neg ℤ).forall_congr fun _ ↦ Iff.rfl
+/-- On homology, the map of regraded opposite complexes induced by a chain map `f` is the opposite
+of the map induced by `f`. -/
+private noncomputable def homologyMapOpEquivalenceIso [CategoryWithHomology C]
+    {K L : ChainComplex C ℤ} (f : K ⟶ L) (i : ℤ) :
+    Arrow.mk (homologyMap ((opEquivalence C).functor.map f.op) i) ≅
+      Arrow.mk (homologyMap f (-i)).op :=
+  -- The regraded opposite is by definition the restriction of the opposite along `n ↦ -n`.
+  Arrow.isoMk
+    (restrictionHomologyIsoOfSurjective embeddingDownIntUpInt neg_surjective L.op i (-i) rfl ≪≫
+      L.homologyOp (-i))
+    (restrictionHomologyIsoOfSurjective embeddingDownIntUpInt neg_surjective K.op i (-i) rfl ≪≫
+      K.homologyOp (-i)) <| by
+    have h := homologyMap_restrictionMap_restrictionHomologyIsoOfSurjective_hom
+      embeddingDownIntUpInt neg_surjective ((opFunctor C (.down ℤ)).map f.op) i (-i) rfl =≫
+        (K.homologyOp (-i)).hom
+    rw [Category.assoc, Category.assoc, homologyOp_hom_naturality] at h
+    rw [Iso.trans_hom, Iso.trans_hom, Category.assoc]
+    exact h.symm
 
 /-- The map of regraded opposite complexes induced by a chain map `f` is a monomorphism on homology
 in degree `i` if and only if `f` is an epimorphism on homology in degree `-i`. -/
 @[simp]
 theorem mono_homologyMap_opEquivalence_map_iff [CategoryWithHomology C] {K L : ChainComplex C ℤ}
     (f : K ⟶ L) (i : ℤ) :
-    Mono (homologyMap ((opEquivalence C).functor.map f.op) i) ↔ Epi (homologyMap f (-i)) := by
-  let φ := (shortComplexFunctor' C _ (-(i - 1)) (-i) (-(i + 1))).map f
-  have h : Epi (homologyMap f (-i)) ↔ Epi (ShortComplex.homologyMap φ) :=
-    (MorphismProperty.epimorphisms C).arrow_mk_iso_iff <|
-      Arrow.isoMk (K.homologyIsoSc' _ _ _ (by simp; omega) (by simp; omega))
-        (L.homologyIsoSc' _ _ _ (by simp; omega) (by simp; omega))
-        (homologyMap_comp_homologyIsoSc'_hom ..).symm
-  have h' : Mono (homologyMap ((opEquivalence C).functor.map f.op) i) ↔
-      Mono (ShortComplex.homologyMap ((shortComplexFunctor' Cᵒᵖ _ (i + 1) i (i - 1)).map
-        ((opEquivalence C).functor.map f.op))) :=
-    (MorphismProperty.monomorphisms Cᵒᵖ).arrow_mk_iso_iff <|
-      Arrow.isoMk (homologyIsoSc' _ (i + 1) i (i - 1) (by simp) (by simp))
-        (homologyIsoSc' _ (i + 1) i (i - 1) (by simp) (by simp))
-        (homologyMap_comp_homologyIsoSc'_hom ..).symm
-  have hφ : Mono (ShortComplex.homologyMap (ShortComplex.opMap φ)) ↔
-      Mono (ShortComplex.homologyMap φ).op :=
-    (MorphismProperty.monomorphisms Cᵒᵖ).arrow_mk_iso_iff <|
-      Arrow.isoMk (ShortComplex.homologyOpIso _) (ShortComplex.homologyOpIso _)
-        (ShortComplex.homologyOpIso_hom_naturality φ).symm
-  rw [h, h', ← op_mono_iff]
-  -- The first three-term complex is the opposite of the second with its terms reversed.
-  exact hφ
+    Mono (homologyMap ((opEquivalence C).functor.map f.op) i) ↔ Epi (homologyMap f (-i)) :=
+  ((MorphismProperty.monomorphisms Cᵒᵖ).arrow_mk_iso_iff (homologyMapOpEquivalenceIso f i)).trans
+    (op_mono_iff _)
+
+/-- The map of regraded opposite complexes induced by a chain map `f` is an epimorphism on homology
+in degree `i` if and only if `f` is a monomorphism on homology in degree `-i`. -/
+@[simp]
+theorem epi_homologyMap_opEquivalence_map_iff [CategoryWithHomology C] {K L : ChainComplex C ℤ}
+    (f : K ⟶ L) (i : ℤ) :
+    Epi (homologyMap ((opEquivalence C).functor.map f.op) i) ↔ Mono (homologyMap f (-i)) :=
+  ((MorphismProperty.epimorphisms Cᵒᵖ).arrow_mk_iso_iff (homologyMapOpEquivalenceIso f i)).trans
+    (op_epi_iff _)
+
+/-- The map of regraded opposite complexes induced by a chain map `f` is a quasi-isomorphism in
+degree `i` if and only if `f` is one in degree `-i`. -/
+@[simp]
+theorem quasiIsoAt_opEquivalence_map_iff [CategoryWithHomology C] {K L : ChainComplex C ℤ}
+    (f : K ⟶ L) (i : ℤ) :
+    QuasiIsoAt ((opEquivalence C).functor.map f.op) i ↔ QuasiIsoAt f (-i) := by
+  rw [quasiIsoAt_iff_isIso_homologyMap, quasiIsoAt_iff_isIso_homologyMap]
+  exact ((MorphismProperty.isomorphisms Cᵒᵖ).arrow_mk_iso_iff
+    (homologyMapOpEquivalenceIso f i)).trans (isIso_op_iff _)
+
+/-- The map of regraded opposite complexes induced by a chain map `f` is a quasi-isomorphism if and
+only if `f` is one. -/
+@[simp]
+theorem quasiIso_opEquivalence_map_iff [CategoryWithHomology C] {K L : ChainComplex C ℤ}
+    (f : K ⟶ L) : QuasiIso ((opEquivalence C).functor.map f.op) ↔ QuasiIso f :=
+  -- The regraded opposite is by definition the restriction of the opposite along `n ↦ -n`.
+  (quasiIso_restrictionMap_iff_of_surjective embeddingDownIntUpInt neg_surjective
+    ((opFunctor C (.down ℤ)).map f.op)).trans (quasiIso_opFunctor_map_iff f)
 
 end ChainComplex
