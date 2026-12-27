@@ -26,6 +26,8 @@ along the faithfully flat extension by Mathlib's
 
 ## Main declarations
 
+* `TauCeti.CommHopfAlgCat.smooth_baseChange_iff`: smoothness of an affine group is equivalent to
+  smoothness of its faithfully flat base change.
 * `TauCeti.CommHopfAlgCat.smooth_quotient_baseChangeHopfIdeal`: the base change of a smooth closed
   subgroup is smooth.
 * `TauCeti.smoothCommHopfAlgProperty_quotient_baseChange_iff`: smoothness of a closed subgroup is
@@ -55,6 +57,14 @@ section Quotient
 
 variable {k : Type u} {K : Type w} [CommRing k] [CommRing K] [Algebra k K]
 variable {H : _root_.CommHopfAlgCat.{v} k}
+
+/-- Smoothness of an affine group is preserved and reflected by faithfully flat extension of the
+base ring. The version for bundled finite-type coordinate rings is
+`FiniteTypeCommHopfAlgCat.smooth_baseChange_iff`. -/
+theorem CommHopfAlgCat.smooth_baseChange_iff [Module.FaithfullyFlat k K] :
+    Algebra.Smooth K (CommHopfAlgCat.baseChange (K := K) H) ↔ Algebra.Smooth k H :=
+  ⟨fun h ↦ have : Algebra.Smooth K (K ⊗[k] H) := h
+    Algebra.Smooth.of_smooth_tensorProduct_of_faithfullyFlat K, fun _ ↦ inferInstance⟩
 
 /-- The base change of a smooth closed subgroup is smooth. -/
 instance CommHopfAlgCat.smooth_quotient_baseChangeHopfIdeal (J : HopfIdeal k H)
