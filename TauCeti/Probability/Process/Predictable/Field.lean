@@ -17,7 +17,6 @@ import TauCeti.MeasureTheory.Measure.Prod
 import TauCeti.MeasureTheory.Measure.Typeclasses.SFinite
 import TauCeti.Probability.Independence.Basic
 import TauCeti.Probability.Process.AccumulatedEnergy
-import TauCeti.Probability.Process.Filtration.Progressive
 
 /-!
 # Predictable random fields and their energy

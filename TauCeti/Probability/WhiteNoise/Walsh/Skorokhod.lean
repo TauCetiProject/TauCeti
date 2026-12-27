@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Probability.Malliavin.Skorokhod
 public import TauCeti.Probability.WhiteNoise.Walsh.Basic
+import TauCeti.Analysis.InnerProductSpace.HilbertBasis.Basic
 import TauCeti.MeasureTheory.Function.Lp.Duality
 import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
 import TauCeti.MeasureTheory.Function.LpSeminorm.CompareExp
@@ -25,12 +26,14 @@ agree when both are at hand: if `g` is predictable of finite mean energy, for a 
 carries no information beyond the noise up to the present, then its coordinates are Skorokhod
 integrable and the integral is the Walsh integral of `g`.
 
-For a functional `F` of the noise up to the time `a` and a deterministic `f` that vanishes up to
-`a`, both integrals of `F f` are `F W(f)`, and `F` need not be square integrable. The Skorokhod
-integral only needs `F` to be a functional of the noise on a set of times disjoint from the support
-of `f`. The Walsh integral needs the time order: if `f ≠ 0` on `(0, T] × E` and `F` is the
-indicator of `W(k) > 0`, for `k ≠ 0` supported after `T`, then no predictable field agrees with
-`F f`.
+Let `F` be an integrable functional of the noise up to the time `a`, known to the filtration at `a`,
+and let `f` be deterministic and vanish up to `a`. Then both integrals of `F f` are `F W(f)`, and
+`F` need not be square integrable. The Walsh integral does not need `F` to be integrable. The
+Skorokhod integral does, but beyond that it only needs `F` to be a functional of the noise on a set
+of times disjoint from the support of `f`. The Walsh integral needs the time order: if `f ≠ 0` on
+`(0, T] × E` and `F` is a functional of the noise after `T` that is not almost surely constant, such
+as the indicator of `W(k) > 0` for `k ≠ 0` supported after `T`, then no predictable field agrees
+with `F f`.
 
 ## Main results
 
@@ -42,8 +45,10 @@ indicator of `W(k) > 0`, for `k ≠ 0` supported after `T`, then no predictable 
   functional of the noise on some times and a deterministic function supported in other times.
 * `TauCeti.IsWalshIntegral.ae_eq_of_isSkorokhodIntegral_mul`: a Walsh and a Skorokhod integral of a
   past functional times a deterministic function of the future agree almost surely.
-* `TauCeti.IsSpaceTimeWhiteNoise.not_isWalshIntegral_of_ae_eq_indicator_mul`: without the time order
-  the Walsh integral need not exist.
+* `TauCeti.IsSpaceTimeWhiteNoise.not_isWalshIntegral_of_ae_eq_mul`: without the time order the Walsh
+  integral need not exist.
+* `TauCeti.IsSpaceTimeWhiteNoise.not_isWalshIntegral_of_ae_eq_indicator_mul`: the case where the
+  functional of the future is the indicator of `W k > 0`.
 
 ## References
 
@@ -160,8 +165,11 @@ private theorem isSkorokhodIntegral_step (hW : IsIsonormal W P)
       (timeSlab_mono (Ioc_subset_Ioc (by simp) (by gcongr; exact min_le_right _ _)) hψ),
       ← integral_const_mul]
     refine integral_congr_ae ?_
-    filter_upwards [timeTensor_min_indicatorConstLp_ae_eq t₀ r r' T hA hνA] with z hz
-    rw [hz]
+    filter_upwards [timeTensor_min_ae_eq t₀ r r' T (indicatorConstLp 2 hA hνA 1),
+      Measure.quasiMeasurePreserving_snd.ae (indicatorConstLp_coeFn (p := 2) (hs := hA)
+        (hμs := hνA) (c := (1 : ℝ)))] with z hz hzA
+    rw [hz, hzA]
+    simp only [Pi.one_def]
     ring
   · filter_upwards [hW.cylindricalWiener_sub_ae_eq t₀ (min_le_min_right T hr)
       (indicatorConstLp 2 hA hνA 1)] with ω hω
@@ -278,10 +286,7 @@ theorem ae_eq_of_isSkorokhodIntegral_mul [SigmaFinite ν] {a : ℝ≥0} {F : Ω 
   have hfφ : ∀ᵐ z ∂(Probability.timeMeasure T).prod ν, f z.1 z.2 = φ (t₀ + z.1, z.2) := by
     filter_upwards [(quasiMeasurePreserving_add_timeMeasure_prod ν t₀ T).ae
       (mem_timeSlab_iff.1 hφ)] with z hz
-    by_cases hza : z.1 ∈ Ioi a
-    · exact indicator_of_mem hza _
-    · rw [hz fun h ↦ hza (by simpa using h.1)]
-      exact indicator_of_notMem hza _
+    exact indicator_apply_eq_self.2 fun h ↦ hz fun h' ↦ h (by simpa using h'.1)
   have hFf := hW.isWalshIntegral_mul_deterministic hF
     (timeSlab_mono (Ioc_subset_Ioc_left (by simp)) hφ) hf
     (fun s y hs ↦ indicator_of_notMem (notMem_Ioi.2 hs) _) hfφ
@@ -297,10 +302,7 @@ theorem ae_eq_of_isSkorokhodIntegral_mul [SigmaFinite ν] {a : ℝ≥0} {F : Ω 
     filter_upwards [hS₀, hW.isLinearRandomField.apply_zero] with ω h₁ h₂
     simp [h₁, h₂]
   · -- some coordinate of `φ` is not zero, so `F` is integrable
-    obtain ⟨n, hn⟩ : ∃ n, ⟪e n, φ⟫ ≠ 0 := by
-      by_contra! h
-      refine hφ₀ ((LinearIsometryEquiv.map_eq_zero_iff e.repr).1 (lp.ext (funext fun n ↦ ?_)))
-      simp [e.repr_apply_apply, h n]
+    obtain ⟨n, hn⟩ := e.exists_inner_ne_zero hφ₀
     have hFint : Integrable F P := by
       simpa [hn] using (hS.integrable_integrand n).mul_const ⟪e n, φ⟫⁻¹
     exact (hW.toIsIsonormal.isSkorokhodIntegral_mul_of_mem_timeSlab e
@@ -309,26 +311,38 @@ theorem ae_eq_of_isSkorokhodIntegral_mul [SigmaFinite ν] {a : ℝ≥0} {F : Ω 
 end IsWalshIntegral
 
 /-- **The Walsh integral needs the time order.** Let `φ ≠ 0` be supported in the times
-`(t₀, t₀ + T]`, let `k ≠ 0` be supported in the times after `t₀ + T`, and let `F` be the indicator
-of the event `W k > 0`. By `TauCeti.IsIsonormal.isSkorokhodIntegral_mul_of_mem_timeSlab`, the
-product `F φ` has the Skorokhod integral `F W(φ)`. But no field that agrees with `F φ` almost
-everywhere has a Walsh integral up to `T`, because none is predictable. -/
-theorem IsSpaceTimeWhiteNoise.not_isWalshIntegral_of_ae_eq_indicator_mul
+`(t₀, t₀ + T]`, and let `F` be a functional of the noise after `t₀ + T` that is not almost surely
+constant. Then no field that agrees with `F φ` almost everywhere has a Walsh integral up to `T`,
+because none is predictable. But if `F` is integrable, then `F φ` has the Skorokhod integral
+`F W(φ)`, by `TauCeti.IsIsonormal.isSkorokhodIntegral_mul_of_mem_timeSlab`. -/
+theorem IsSpaceTimeWhiteNoise.not_isWalshIntegral_of_ae_eq_mul
     (hW : IsSpaceTimeWhiteNoise ℱ t₀ W P) (hφ : φ ∈ timeSlab ν (Ioc t₀ (t₀ + T))) (hφ₀ : φ ≠ 0)
-    {k : Lp ℝ 2 ((volume : Measure ℝ).prod ν)} (hk : k ∈ timeSlab ν (Ioi (t₀ + T))) (hk₀ : k ≠ 0)
+    {F : Ω → ℝ} (hF : Measurable[Probability.blockSigma W (timeSlab ν (Ioi (t₀ + T)))] F)
+    (hFc : ∀ c, ¬ F =ᵐ[P] fun _ ↦ c)
     (hg : ∀ᵐ ω ∂P, ∀ᵐ z ∂(Probability.timeMeasure T).prod ν,
-      g z.1 z.2 ω = {ω | 0 < W k ω}.indicator 1 ω * φ (t₀ + z.1, z.2)) :
+      g z.1 z.2 ω = F ω * φ (t₀ + z.1, z.2)) :
     ¬ IsWalshIntegral ℱ t₀ W P T g I := fun hI ↦ by
   have hne : ¬ (fun z : ℝ≥0 × E ↦ φ (t₀ + z.1, z.2)) =ᵐ[(Probability.timeMeasure T).prod ν] 0 :=
     fun h ↦ hφ₀ <| by
       have h' := eLpNorm_add_timeMeasure_prod hφ
       rw [eLpNorm_congr_ae h, eLpNorm_zero] at h'
       exact eNorm_eq_zero.1 h'.symm
-  have hind : Indep (.comap ({ω | 0 < W k ω}.indicator 1 : Ω → ℝ) inferInstance) (ℱ T) P := by
-    refine indep_of_indep_of_le_left (hW.indep_blockSigma_Ioi T) (Measurable.comap_le ?_)
-    refine Measurable.indicator ?_ (Probability.measurable_blockSigma_of_mem hk measurableSet_Ioi)
-    exact measurable_const
-  obtain ⟨c, hc⟩ := hI.isPredictableField.exists_ae_eq_const_of_indep hind hne hg
-  exact hW.toIsIsonormal.not_ae_eq_const_indicator_pos hk₀ c hc
+  obtain ⟨c, hc⟩ := hI.isPredictableField.exists_ae_eq_const_of_indep
+    (indep_of_indep_of_le_left (hW.indep_blockSigma_Ioi T) hF.comap_le) hne hg
+  exact hFc c hc
+
+/-- Let `φ ≠ 0` be supported in the times `(t₀, t₀ + T]`, let `k ≠ 0` be supported in the times
+after `t₀ + T`, and let `F` be the indicator of the event `W k > 0`. Then no field that agrees with
+`F φ` almost everywhere has a Walsh integral up to `T`. -/
+theorem IsSpaceTimeWhiteNoise.not_isWalshIntegral_of_ae_eq_indicator_mul
+    (hW : IsSpaceTimeWhiteNoise ℱ t₀ W P) (hφ : φ ∈ timeSlab ν (Ioc t₀ (t₀ + T))) (hφ₀ : φ ≠ 0)
+    {k : Lp ℝ 2 ((volume : Measure ℝ).prod ν)} (hk : k ∈ timeSlab ν (Ioi (t₀ + T))) (hk₀ : k ≠ 0)
+    (hg : ∀ᵐ ω ∂P, ∀ᵐ z ∂(Probability.timeMeasure T).prod ν,
+      g z.1 z.2 ω = {ω | 0 < W k ω}.indicator 1 ω * φ (t₀ + z.1, z.2)) :
+    ¬ IsWalshIntegral ℱ t₀ W P T g I := by
+  refine hW.not_isWalshIntegral_of_ae_eq_mul hφ hφ₀ (.indicator ?_
+    (Probability.measurable_blockSigma_of_mem hk measurableSet_Ioi))
+    (hW.toIsIsonormal.not_ae_eq_const_indicator_pos hk₀) hg
+  exact measurable_const
 
 end TauCeti

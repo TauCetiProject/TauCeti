@@ -329,10 +329,7 @@ theorem eLpNorm_add_timeMeasure_prod {t₀ : ℝ} {T : ℝ≥0}
       ‖φ‖ₑ := by
   have h₀ : (Ioc t₀ (t₀ + T) ×ˢ univ).indicator φ =ᵐ[(volume : Measure ℝ).prod ν] φ := by
     filter_upwards [mem_timeSlab_iff.1 hφ] with z hz
-    by_cases h : z.1 ∈ Ioc t₀ (t₀ + T)
-    · exact indicator_of_mem (mk_mem_prod h (mem_univ _)) _
-    · rw [hz h]
-      exact indicator_of_notMem (fun hz' : z ∈ Ioc t₀ (t₀ + T) ×ˢ univ ↦ h hz'.1) _
+    exact indicator_apply_eq_self.2 fun h ↦ hz fun h' ↦ h ⟨h', mem_univ _⟩
   rw [Lp.eNorm_def, ← eLpNorm_congr_ae h₀,
     eLpNorm_indicator_eq_eLpNorm_restrict (measurableSet_Ioc.prod .univ).nullMeasurableSet]
   exact eLpNorm_comp_measurePreserving (Lp.aestronglyMeasurable φ).restrict
@@ -352,24 +349,22 @@ theorem integral_add_timeMeasure_prod_mul {t₀ : ℝ} {T : ℝ≥0}
   · filter_upwards [mem_timeSlab_iff.1 hψ] with z hz hzs
     rw [hz fun h ↦ hzs ⟨h, mem_univ _⟩, inner_zero_right]
 
-/-- The values of `1_{(t₀ + r, t₀ + r']} ⊗ 1_A` with times counted from `t₀`, for an interval
-clipped at the horizon `T`. -/
-theorem timeTensor_min_indicatorConstLp_ae_eq (t₀ : ℝ) (r r' T : ℝ≥0) {A : Set E}
-    (hA : MeasurableSet A) (hνA : ν A ≠ ∞) :
+/-- The values of `1_{(t₀ + r, t₀ + r']} ⊗ φ` with times counted from `t₀`, for an interval clipped
+at the horizon `T`. -/
+theorem timeTensor_min_ae_eq (t₀ : ℝ) (r r' T : ℝ≥0) (φ : Lp ℝ 2 ν) :
     ∀ᵐ z ∂(Probability.timeMeasure T).prod ν,
-      timeTensor ν (t₀ + (min r T : ℝ≥0)) (t₀ + (min r' T : ℝ≥0)) (indicatorConstLp 2 hA hνA 1)
-        (t₀ + z.1, z.2) = (Ioc r r').indicator 1 z.1 * A.indicator 1 z.2 := by
+      timeTensor ν (t₀ + (min r T : ℝ≥0)) (t₀ + (min r' T : ℝ≥0)) φ (t₀ + z.1, z.2) =
+        (Ioc r r').indicator 1 z.1 * φ z.2 := by
   filter_upwards [(quasiMeasurePreserving_add_timeMeasure_prod ν t₀ T).ae
-    (coeFn_timeTensor (t₀ + (min r T : ℝ≥0)) (t₀ + (min r' T : ℝ≥0)) (indicatorConstLp 2 hA hνA 1)),
-    Measure.quasiMeasurePreserving_snd.ae (indicatorConstLp_coeFn (p := 2) (hs := hA) (hμs := hνA)
-      (c := (1 : ℝ))), Probability.ae_mem_Ioc_timeMeasure_prod ν T] with z hz hzA hzT
+    (coeFn_timeTensor (t₀ + (min r T : ℝ≥0)) (t₀ + (min r' T : ℝ≥0)) φ),
+    Probability.ae_mem_Ioc_timeMeasure_prod ν T] with z hz hzT
   have hiff : t₀ + (z.1 : ℝ) ∈ Ioc (t₀ + (min r T : ℝ≥0)) (t₀ + (min r' T : ℝ≥0)) ↔
       z.1 ∈ Ioc r r' := by
     simp only [mem_Ioc, add_lt_add_iff_left, add_le_add_iff_left, NNReal.coe_lt_coe,
       NNReal.coe_le_coe, min_lt_iff, le_min_iff, hzT.2, hzT.2.not_gt, or_false, and_true]
-  rw [hz, hzA]
+  rw [hz]
   by_cases hs : z.1 ∈ Ioc r r'
-  · simp only [indicator_of_mem hs, indicator_of_mem (hiff.2 hs), one_mul, Pi.one_def]
+  · simp only [indicator_of_mem hs, indicator_of_mem (hiff.2 hs), Pi.one_apply, one_mul]
   · simp only [indicator_of_notMem hs, indicator_of_notMem (mt hiff.1 hs), zero_mul]
 
 end ElapsedTime

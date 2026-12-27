@@ -70,9 +70,11 @@ private theorem exists_mem_timeSlab_of_mem_elementaryWalsh_bot (hW : IsIsonormal
         with ω h₁ h₂
       simp only [martingaleMeasure_eq_cylindricalWiener]
       rw [h₁, Pi.smul_apply, ← h₂, Pi.sub_apply, smul_eq_mul]
-    · filter_upwards [timeTensor_min_indicatorConstLp_ae_eq t₀ r r' T hA hνA,
-        hq.ae (Lp.coeFn_smul c ψ)] with z h₁ h₂
-      rw [h₂, Pi.smul_apply, h₁, smul_eq_mul]
+    · filter_upwards [timeTensor_min_ae_eq t₀ r r' T (indicatorConstLp 2 hA hνA 1),
+        Measure.quasiMeasurePreserving_snd.ae (indicatorConstLp_coeFn (p := 2) (hs := hA)
+          (hμs := hνA) (c := (1 : ℝ))), hq.ae (Lp.coeFn_smul c ψ)] with z h₁ hA₁ h₂
+      rw [h₂, Pi.smul_apply, h₁, hA₁, smul_eq_mul]
+      simp only [Pi.one_def]
       ring
   | zero =>
     refine ⟨0, zero_mem _, hW.isLinearRandomField.apply_zero.symm, fun ω ↦ ?_⟩
