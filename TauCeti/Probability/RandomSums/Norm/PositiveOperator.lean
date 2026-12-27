@@ -19,15 +19,16 @@ Let `D : Lᵖ(μ; ℝ) → L^q(μ'; ℝ)` be a positive operator, `1 ≤ p < ∞
 independent coefficients `zᵢ` in `𝕜 = ℝ` or `ℂ` with a common law `ν` and a random moment
 `1 ≤ r ≤ ∞`, write `H(a)` for the `Lʳ` norm of `∑ i, zᵢ aᵢ`, that is
 `MeasureTheory.Measure.lawNorm ν r a`. The mixed norm of a finite tuple `f₁, …, fₙ` of functions in
-`Lᵖ(μ)` is the `Lᵖ(μ)` norm of `s ↦ H(f₁(s), …, fₙ(s))`.
+`Lᵖ(μ)` is the `Lᵖ(μ)` norm of `s ↦ H(f₁(s), …, fₙ(s))`, and similarly for `L^q(μ')`.
 
-* `ContinuousLinearMap.IsPositiveOnLp.eLpNorm_lawNorm_ofReal_apply_le`: applying `D` to every
-  member of a tuple of real functions multiplies the mixed norm by at most `‖D‖`, for every law
-  with finite `r`-th moment. No relation between `p`, `q` and `r` is needed.
-* `ContinuousLinearMap.IsPositiveOnLp.eLpNorm_lawNorm_apply_le_of_ae_norm_le`: for a
-  field-symmetric law with finite `r`-th moment, such as signs, phases or, for `r < ∞`, standard
-  Gaussians, the same bound holds for `𝕜`-valued functions when a different operator `Tᵢ` is
-  applied to each `fᵢ`, provided that `|Tᵢ φ| ≤ D |φ|` almost everywhere for every `φ`.
+* `ContinuousLinearMap.IsPositiveOnLp.eLpNorm_lawNorm_ofReal_apply_le`: for a tuple of real
+  functions, the mixed norm of `D f₁, …, D fₙ` over `L^q(μ')` is at most `‖D‖` times the mixed norm
+  of `f₁, …, fₙ` over `Lᵖ(μ)`, for every law with finite `r`-th moment. No relation between `p`, `q`
+  and `r` is needed.
+* `ContinuousLinearMap.IsPositiveOnLp.eLpNorm_lawNorm_le_of_ae_norm_le`: for a field-symmetric law
+  with finite `r`-th moment, such as signs, phases or, for `r < ∞`, standard Gaussians, the mixed
+  norm of a tuple `g₁, …, gₙ` of `𝕜`-valued functions in `L^q(μ')` is at most `‖D‖` times that of
+  `f₁, …, fₙ`, provided that `|gᵢ| ≤ D |fᵢ|` almost everywhere for every `i`.
 
 The first estimate is the norm bound for the extension of `D` to functions with values in the
 Banach space `Lʳ` of the coefficients, applied to `∑ i, fᵢ ⊗ zᵢ`. The second follows from it by the
@@ -60,9 +61,8 @@ private theorem eNorm_tensorToLp_sum_tmul_synthesisLp [Fact (1 ≤ r)] [Decidabl
   set L := synthesisLp (X := 𝕜) fun i : ι ↦
     hr.comp_measurePreserving (measurePreserving_eval (fun _ : ι ↦ ν) i)
   have hL (c : ι → ℝ) : ∑ i, c i • L (Pi.single i 1) = L fun i ↦ (c i : 𝕜) := by
-    simp_rw [RCLike.real_smul_eq_coe_smul (K := 𝕜), ← map_smul, ← _root_.map_sum,
-      ← Pi.single_smul, smul_eq_mul, mul_one]
-    rw [Finset.univ_sum_single fun i ↦ (c i : 𝕜)]
+    simp_rw [RCLike.real_smul_eq_coe_smul (K := 𝕜), ← map_smul, ← _root_.map_sum]
+    rw [← pi_eq_sum_univ' fun i ↦ (c i : 𝕜)]
   simp only [_root_.map_sum, Lp.tensorToLp_tmul]
   rw [Lp.eNorm_def, ← eLpNorm_eNorm _ (Lp.aestronglyMeasurable _)]
   refine eLpNorm_congr_ae ?_
@@ -74,8 +74,9 @@ variable [Fact (1 ≤ p)] [Fact (1 ≤ q)] {D : Lp ℝ p μ →L[ℝ] Lp ℝ q �
 
 /-- **Positive operators bound mixed random norms.** Let `D : Lᵖ(μ; ℝ) → L^q(μ'; ℝ)` be a positive
 operator, `p < ∞`, and let `ν` be a probability law on `𝕜` with finite `r`-th moment,
-`1 ≤ r ≤ ∞`. Applying `D` to every member of a finite tuple of real functions multiplies the
-`Lᵖ(μ)` norm of the pointwise `r`-th random norms by at most `‖D‖`. -/
+`1 ≤ r ≤ ∞`. For a finite tuple of real functions `fᵢ` in `Lᵖ(μ)`, the `L^q(μ')` norm of the
+pointwise `r`-th random norms of the tuple `D fᵢ` is at most `‖D‖` times the `Lᵖ(μ)` norm of the
+pointwise `r`-th random norms of the tuple `fᵢ`. -/
 theorem IsPositiveOnLp.eLpNorm_lawNorm_ofReal_apply_le (hD : D.IsPositiveOnLp) (hp : p ≠ ∞)
     (hr₁ : 1 ≤ r) (hr : MemLp id r ν) (f : ι → Lp ℝ p μ) :
     eLpNorm (fun t ↦ lawNorm ν r fun i ↦ (D (f i) t : 𝕜)) q μ' ≤
@@ -97,24 +98,25 @@ theorem IsPositiveOnLp.eLpNorm_lawNorm_ofReal_apply_le (hD : D.IsPositiveOnLp) (
   exact eNorm_le_iff_norm_le.2 (hD.norm_tensorExtension_le hp)
 
 /-- **Domination by a positive operator.** Let `D : Lᵖ(μ; ℝ) → L^q(μ'; ℝ)` be positive, `p < ∞`,
-and let `Tᵢ : Lᵖ(μ) → L^q(μ')` be finitely many operators over `𝕜` with `|Tᵢ φ| ≤ D |φ|` almost
-everywhere for every `φ`. For a field-symmetric probability law with finite `r`-th moment,
-`1 ≤ r ≤ ∞`, applying `Tᵢ` to the `i`-th member of a tuple multiplies the `Lᵖ(μ)` norm of the
-pointwise `r`-th random norms by at most `‖D‖`. -/
-theorem IsPositiveOnLp.eLpNorm_lawNorm_apply_le_of_ae_norm_le (hD : D.IsPositiveOnLp)
+and let `fᵢ` in `Lᵖ(μ)` and `gᵢ` in `L^q(μ')` be finite tuples of `𝕜`-valued functions with
+`|gᵢ| ≤ D |fᵢ|` almost everywhere for every `i`. For a field-symmetric probability law with finite
+`r`-th moment, `1 ≤ r ≤ ∞`, the `L^q(μ')` norm of the pointwise `r`-th random norms of the tuple
+`gᵢ` is at most `‖D‖` times the `Lᵖ(μ)` norm of the pointwise `r`-th random norms of the tuple
+`fᵢ`. -/
+theorem IsPositiveOnLp.eLpNorm_lawNorm_le_of_ae_norm_le (hD : D.IsPositiveOnLp)
     (hp : p ≠ ∞) (hν : SymmetricLaw 𝕜 id ν) (hr₁ : 1 ≤ r) (hr : MemLp id r ν)
-    {T : ι → Lp 𝕜 p μ →L[𝕜] Lp 𝕜 q μ'}
-    (hT : ∀ i φ, ∀ᵐ t ∂μ', ‖T i φ t‖ ≤ D (Lp.normLp φ) t) (f : ι → Lp 𝕜 p μ) :
-    eLpNorm (fun t ↦ lawNorm ν r fun i ↦ T i (f i) t) q μ' ≤
+    {f : ι → Lp 𝕜 p μ} {g : ι → Lp 𝕜 q μ'}
+    (hfg : ∀ i, ∀ᵐ t ∂μ', ‖g i t‖ ≤ D (Lp.normLp (f i)) t) :
+    eLpNorm (fun t ↦ lawNorm ν r fun i ↦ g i t) q μ' ≤
       ‖D‖ₑ * eLpNorm (fun s ↦ lawNorm ν r fun i ↦ f i s) p μ := by
   -- The random norm of a scalar tuple is monotone in the moduli of the entries.
   have hmono {a b : ι → 𝕜} (hab : ∀ i, ‖a i‖ ≤ ‖b i‖) : lawNorm ν r a ≤ lawNorm ν r b := by
     simpa only [smul_eq_mul, mul_one] using lawNorm_smul_mono hν hr₁ hab (1 : ι → 𝕜)
-  calc eLpNorm (fun t ↦ lawNorm ν r fun i ↦ T i (f i) t) q μ'
+  calc eLpNorm (fun t ↦ lawNorm ν r fun i ↦ g i t) q μ'
       ≤ eLpNorm (fun t ↦ lawNorm ν r fun i ↦ (D (Lp.normLp (f i)) t : 𝕜)) q μ' := by
         refine eLpNorm_mono_eNorm_ae (measurable_lawNorm_apply fun i ↦
           Lp.stronglyMeasurable _).aestronglyMeasurable ?_
-        filter_upwards [ae_all_iff.2 fun i ↦ hT i (f i)] with t ht
+        filter_upwards [ae_all_iff.2 hfg] with t ht
         simp only [eNorm_eq_self]
         exact hmono fun i ↦ (ht i).trans (by simpa using le_abs_self _)
     _ ≤ ‖D‖ₑ * eLpNorm (fun s ↦ lawNorm ν r fun i ↦ (Lp.normLp (f i) s : 𝕜)) p μ :=

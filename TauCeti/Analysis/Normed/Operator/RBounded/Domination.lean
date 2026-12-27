@@ -11,15 +11,15 @@ public import TauCeti.Probability.RandomSums.MomentBound.Basic
 import TauCeti.Probability.RandomSums.Bochner
 import TauCeti.Probability.RandomSums.Norm.PositiveOperator
 import TauCeti.Probability.RandomSums.Norm.Semicontinuity
-import TauCeti.Probability.RandomSums.Norm.Sign
+import TauCeti.Probability.RandomSums.Norm.Symmetric
 
 /-!
 # Family bounds of operators dominated by a positive operator
 
-Let `D : Lᵖ(μ; ℝ) → L^q(μ'; ℝ)` be a positive operator between real Lebesgue spaces over arbitrary
+Let `D : Lᵖ(μ; ℝ) → L^q(μ'; ℝ)` be a bounded operator between real Lebesgue spaces over arbitrary
 measure spaces, `1 ≤ p, q < ∞`, and let `𝕜 = ℝ` or `ℂ`. A family `F` of operators
 `Lᵖ(μ; 𝕜) → L^q(μ'; 𝕜)` is dominated by `D` if `|T φ| ≤ D |φ|` almost everywhere, for every
-`T ∈ F` and every `φ`.
+`T ∈ F` and every `φ`. If `F` is nonempty, this forces `D` to be positive.
 
 Take a field-symmetric coefficient law, such as signs, phases or standard Gaussians, and suppose
 that the `q`-th moment norm of every *scalar* random sum with this law is at most `A` times its
@@ -64,33 +64,34 @@ section Real
 variable {D : Lp ℝ p μ →L[ℝ] Lp ℝ q μ'}
 
 /-- **Domination by a positive operator.** Let `1 ≤ p, q < ∞` and let
-`D : Lᵖ(μ; ℝ) → L^q(μ'; ℝ)` be a positive operator. If every operator `T` of a family satisfies
+`D : Lᵖ(μ; ℝ) → L^q(μ'; ℝ)` be a bounded operator. If every operator `T` of a family satisfies
 `|T φ| ≤ D |φ|` almost everywhere, for all `φ`, then the bound of the family with output moment `q`
 and input moment `p` is at most `A * ‖D‖`, where `A` compares the `q`-th and `p`-th moments of
-scalar random sums. The coefficient law is any field-symmetric probability law. -/
+scalar random sums. The coefficient law is any field-symmetric probability law. Positivity of `D`
+is not assumed: it follows from the domination as soon as the family is nonempty. -/
 theorem familyBound_le_mul_of_ae_norm_le (hν : SymmetricLaw 𝕜 id ν) (hp : p ≠ ∞) (hq : q ≠ ∞)
-    (hA : MomentBound ν 𝕜 q p A) (hD : D.IsPositiveOnLp)
+    (hA : MomentBound ν 𝕜 q p A)
     (hF : ∀ T ∈ F, ∀ φ, ∀ᵐ t ∂μ', ‖T φ t‖ ≤ D (Lp.normLp φ) t) :
     familyBound ν q p F ≤ A * ‖D‖ₑ := by
+  rcases F.eq_empty_or_nonempty with rfl | ⟨T₀, hT₀⟩
+  · simp
+  -- Testing one dominated operator on nonnegative functions shows that `D` is positive.
+  have hD : D.IsPositiveOnLp := isPositiveOnLp_iff.2 fun g hg ↦ by
+    filter_upwards [hF T₀ hT₀ (Lp.ofRealLI 𝕜 p μ g)] with t ht
+    rw [Lp.normLp_ofRealLI, abs_of_nonneg ((Lp.coeFn_nonneg g).1 hg)] at ht
+    exact (norm_nonneg _).trans ht
   refine familyBound_le_of_forall_of_ne_top fun k T hT f hf ↦ ?_
-  -- The scalar moments are finite, unless every input vanishes.
-  by_cases hν' : MemLp id q ν
-  swap
-  · have := hν.isNegInvariant
-    have h0 (i : Fin k) : f i = 0 := by
-      by_contra hi
-      refine hν' ((memLp_iff_eLpNorm_of_pos (zero_lt_one.trans_le Fact.out)).2
-        (hA.eLpNorm_id_le.trans_lt (ENNReal.mul_lt_top ENNReal.coe_lt_top ?_)))
-      have h := lawNorm_comp_embedding_le (ν := ν) (p := p) Fact.out
-        (⟨fun _ ↦ i, Function.injective_of_subsingleton _⟩ : Unit ↪ Fin k) f
-      rw [lawNorm_of_subsingleton ()] at h
-      exact ENNReal.lt_top_of_mul_ne_top_left (ne_top_of_le_ne_top hf h) (eNorm_ne_zero.2 hi)
-    simp [h0, ← Pi.zero_def]
+  by_cases hf₀ : f = 0
+  · simp [hf₀, ← Pi.zero_def]
+  -- Since `f ≠ 0` has finite random norm, the scalar moments are finite.
+  have hν' : MemLp id q ν := (memLp_iff_eLpNorm_of_pos (zero_lt_one.trans_le Fact.out)).2
+    (hA.eLpNorm_id_le.trans_lt (ENNReal.mul_lt_top ENNReal.coe_lt_top
+      (lt_top_iff_ne_top.2 fun h ↦ hf (lawNorm_eq_top hν Fact.out h hf₀))))
   calc lawNorm ν q (fun i ↦ T i (f i))
       = eLpNorm (fun t ↦ lawNorm ν q fun i ↦ T i (f i) t) q μ' :=
         lawNorm_Lp_eq_eLpNorm_lawNorm hq _
     _ ≤ ‖D‖ₑ * eLpNorm (fun s ↦ lawNorm ν q fun i ↦ f i s) p μ :=
-        hD.eLpNorm_lawNorm_apply_le_of_ae_norm_le hp hν Fact.out hν' (fun i ↦ hF _ (hT i)) f
+        hD.eLpNorm_lawNorm_le_of_ae_norm_le hp hν Fact.out hν' fun i ↦ hF _ (hT i) (f i)
     _ ≤ ‖D‖ₑ * (A * eLpNorm (fun s ↦ lawNorm ν p fun i ↦ f i s) p μ) := by
         gcongr
         refine eLpNorm_le_mul_eLpNorm_of_ae_le_mul'' p (measurable_lawNorm_apply fun i ↦
@@ -99,15 +100,16 @@ theorem familyBound_le_mul_of_ae_norm_le (hν : SymmetricLaw 𝕜 id ν) (hp : p
     _ = A * ‖D‖ₑ * lawNorm ν p f := by
         rw [lawNorm_Lp_eq_eLpNorm_lawNorm hp, ← mul_assoc, mul_comm ‖D‖ₑ]
 
-/-- For `1 ≤ q ≤ p < ∞` no moment comparison is needed: a family dominated by a positive operator
-`D : Lᵖ(μ; ℝ) → L^q(μ'; ℝ)` has bound at most `‖D‖`, with output moment `q` and input moment `p`.
-In particular this holds at equal exponents. -/
+/-- For `1 ≤ q ≤ p < ∞` and a field-symmetric probability law, no moment comparison is needed: a
+family with `|T φ| ≤ D |φ|` almost everywhere for all its members `T` and all `φ`, where
+`D : Lᵖ(μ; ℝ) → L^q(μ'; ℝ)` is a bounded operator, has bound at most `‖D‖`, with output moment `q`
+and input moment `p`. In particular this holds at equal exponents. -/
 theorem familyBound_le_eNorm_of_ae_norm_le (hν : SymmetricLaw 𝕜 id ν) (hqp : q ≤ p) (hp : p ≠ ∞)
-    (hD : D.IsPositiveOnLp) (hF : ∀ T ∈ F, ∀ φ, ∀ᵐ t ∂μ', ‖T φ t‖ ≤ D (Lp.normLp φ) t) :
+    (hF : ∀ T ∈ F, ∀ φ, ∀ᵐ t ∂μ', ‖T φ t‖ ≤ D (Lp.normLp φ) t) :
     familyBound ν q p F ≤ ‖D‖ₑ := by
   have hA : MomentBound ν 𝕜 q p 1 := momentBound_iff.2 fun _ _ ↦ by
     simpa using eLpNorm_le_eLpNorm_of_exponent_le hqp
-  simpa using familyBound_le_mul_of_ae_norm_le hν hp (ne_top_of_le_ne_top hp hqp) hA hD hF
+  simpa using familyBound_le_mul_of_ae_norm_le hν hp (ne_top_of_le_ne_top hp hqp) hA hF
 
 /-- **Kernels dominated by a common kernel.** Let `1 ≤ p, q < ∞` and let
 `D : Lᵖ(μ; ℝ) → L^q(μ'; ℝ)` be the integral operator with kernel `K`. If every operator of a
@@ -121,17 +123,7 @@ theorem familyBound_le_mul_of_ae_norm_kernel_le {K : R → S → ℝ} (hν : Sym
     (hF : ∀ T ∈ F, ∃ k : R → S → 𝕜, (∀ᵐ t ∂μ', ∀ᵐ s ∂μ, ‖k t s‖ ≤ K t s) ∧
       ∀ φ, ∀ᵐ t ∂μ', T φ t = ∫ s, k t s * φ s ∂μ) :
     familyBound ν q p F ≤ A * ‖D‖ₑ := by
-  rcases F.eq_empty_or_nonempty with rfl | ⟨T₀, hT₀⟩
-  · simp
-  -- A dominating kernel is nonnegative, so `D` is a positive operator.
-  obtain ⟨k₀, hk₀, -⟩ := hF T₀ hT₀
-  have hpos : D.IsPositiveOnLp := isPositiveOnLp_iff.2 fun φ hφ ↦ by
-    filter_upwards [hD φ, hk₀] with t ht hK
-    rw [ht.2]
-    refine integral_nonneg_of_ae ?_
-    filter_upwards [hK, hφ] with s hs hφs
-    exact mul_nonneg ((norm_nonneg _).trans hs) hφs
-  refine familyBound_le_mul_of_ae_norm_le hν hp hq hA hpos fun T hT φ ↦ ?_
+  refine familyBound_le_mul_of_ae_norm_le hν hp hq hA fun T hT φ ↦ ?_
   obtain ⟨k, hk, hTk⟩ := hF T hT
   filter_upwards [hD (Lp.normLp φ), hk, hTk φ] with t ht hkt hTt
   rw [ht.2, hTt]
@@ -154,7 +146,8 @@ variable {U : Lp 𝕜 p μ →L[𝕜] Lp 𝕜 q μ'}
 `U : Lᵖ(μ) → L^q(μ')` be a positive operator over `𝕜 = ℝ` or `ℂ`. If every operator `T` of a family
 satisfies `|T φ| ≤ |U |φ||` almost everywhere, for all `φ`, then the bound of the family with
 output moment `q` and input moment `p` is at most `A * ‖U‖`, where `A` compares the `q`-th and
-`p`-th moments of scalar random sums. -/
+`p`-th moments of scalar random sums. The coefficient law is any field-symmetric probability
+law. -/
 theorem familyBound_le_mul_of_ae_norm_le_norm_apply (hν : SymmetricLaw 𝕜 id ν) (hp : p ≠ ∞)
     (hq : q ≠ ∞) (hA : MomentBound ν 𝕜 q p A) (hU : U.IsPositiveOnLp)
     (hF : ∀ T ∈ F, ∀ φ, ∀ᵐ t ∂μ', ‖T φ t‖ ≤ ‖U (Lp.ofRealLI 𝕜 p μ (Lp.normLp φ)) t‖) :
@@ -162,7 +155,7 @@ theorem familyBound_le_mul_of_ae_norm_le_norm_apply (hν : SymmetricLaw 𝕜 id 
   obtain ⟨D, hD, hDU, hres⟩ := hU.exists_real_restriction
   have hnorm : ‖D‖ₑ = ‖U‖ₑ := by rw [← ofReal_norm, hDU, ofReal_norm]
   rw [← hnorm]
-  refine familyBound_le_mul_of_ae_norm_le hν hp hq hA hD fun T hT φ ↦ ?_
+  refine familyBound_le_mul_of_ae_norm_le hν hp hq hA fun T hT φ ↦ ?_
   filter_upwards [hF T hT φ, Lp.coeFn_ofRealLI (𝕜 := 𝕜) (D (Lp.normLp φ)),
     hD.ae_nonneg ((Lp.coeFn_nonneg _).2 (Lp.normLp_nonneg φ))] with t ht hDt h0
   rwa [← hres, hDt, RCLike.norm_ofReal, abs_of_nonneg h0] at ht

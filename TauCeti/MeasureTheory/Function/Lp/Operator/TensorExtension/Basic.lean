@@ -860,11 +860,8 @@ theorem IsPositiveOnLp.exists_real_restriction (hT : T.IsPositiveOnLp) :
       ∀ g, Lp.ofRealLI 𝕜 q ν (D g) = T (Lp.ofRealLI 𝕜 p μ g) := by
   refine ⟨reRestrict T, hT.isPositiveOnLp_reRestrict, norm_reRestrict_le.antisymm ?_,
     fun g ↦ Lp.ext ?_⟩
-  · refine opNorm_le_bound _ (norm_nonneg _) fun φ ↦ ?_
-    calc ‖T φ‖ ≤ ‖reRestrict T (Lp.normLp φ)‖ := Lp.norm_le_norm_of_ae_le (by
-          filter_upwards [hT.ae_norm_le_reRestrict φ] with t ht
-          exact ht.trans (Real.le_norm_self _))
-      _ ≤ ‖reRestrict T‖ * ‖φ‖ := (le_opNorm _ _).trans_eq (by rw [Lp.norm_normLp])
+  · exact opNorm_le_bound _ (norm_nonneg _) fun φ ↦
+      norm_le_of_ae_norm_le (hT.ae_norm_le_reRestrict φ)
   · have hle := hT.ae_le_of_ae_le (φ := Lp.ofRealLI 𝕜 p μ g)
       (ψ := Lp.ofRealLI 𝕜 p μ (Lp.normLp g)) (by
         filter_upwards [Lp.coeFn_ofRealLI (𝕜 := 𝕜) g, Lp.coeFn_ofRealLI_normLp (𝕜 := 𝕜) g]
