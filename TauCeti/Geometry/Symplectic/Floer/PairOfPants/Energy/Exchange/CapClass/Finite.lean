@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Manifold
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.Exchange.CapClass
 import TauCeti.Geometry.Symplectic.Floer.Cap.Asymptotic.PairOfPants.Finite
+import TauCeti.Geometry.Symplectic.Floer.Cap.Finite
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.Exchange.FormIntegral
 import TauCeti.Topology.Instances.Real.Periodic
 
@@ -264,15 +265,8 @@ theorem finite_setOf_pantsGlue_comp_exchangeMap_vsub_area_lt_of_floer
   choose B hB using fun q ↦ (hH q).exists_bound_of_continuous_uncurry one_ne_zero
     (hHs q).continuous
   -- It suffices that every set of solutions of area less than `L` glues to finitely many classes.
-  have key {f : ι → SphericalCapClass a ch γ}
-      (hf : ∀ N : Set ι, (∀ i ∈ N, PeriodGroup.area _ _ (f i -ᵥ κ) < L) →
-        (range fun i : N ↦ f i).Finite) :
-      {A | (∃ i, f i -ᵥ κ = A) ∧ PeriodGroup.area _ _ A < L}.Finite := by
-    refine ((hf {i | PeriodGroup.area _ _ (f i -ᵥ κ) < L} fun _ hi ↦ hi).image (· -ᵥ κ)).subset ?_
-    rintro _ ⟨⟨i, rfl⟩, hi⟩
-    exact ⟨_, ⟨⟨i, hi⟩, rfl⟩, rfl⟩
   -- This holds as their energy is at most a constant.
-  refine key fun N hN ↦ ?_
+  refine SphericalCapClass.finite_setOf_vsub_area_lt fun N hN ↦ ?_
   refine hω.finite_range_pantsGlue_comp_exchangeMap_of_floer (V := V) (c := fun i : N ↦ c i)
     (u := fun i : N ↦ u i) hC hC₀₁ hH hHs hJ hJt hJe hJe' hiso (fun i ↦ hc i) (fun i ↦ hu i)
     (fun i ↦ hfloer i) (E₀ := SphericalCapClass.action hσ hdσ ha₀ (H .zero) hc₀ κ₀ +

@@ -32,6 +32,11 @@ glued caps of the solutions of the Floer equation of bounded energy have bounded
 closed two-form, so they represent finitely many cap classes, as the finiteness condition on the
 coefficients of the Floer operations over a Novikov ring requires.
 
+Relative to a fixed cap class, finiteness of a family of cap classes gives finiteness of the classes
+of the period group that it represents below an area level
+(`TauCeti.Floer.SphericalCapClass.finite_setOf_vsub_area_lt`), the form in which the coefficients of
+the Floer operations use it.
+
 ## References
 
 * H. Hofer and D. A. Salamon, *Floer homology and Novikov rings*, in The Floer Memorial Volume,
@@ -46,6 +51,23 @@ open Set CategoryTheory AlgebraicTopology HomotopyGroup
 open scoped _root_.Manifold
 
 namespace TauCeti.Floer.SphericalCapClass
+
+/-- **Finitely many classes below an area level.** Let `f i` be cap classes of `γ`, and `κ` a cap
+class of `γ`. If every set of indices `i` for which the class `f i -ᵥ κ` has area less than `L`
+gives only finitely many cap classes `f i`, then only finitely many classes of area less than `L`
+in the period group are of the form `f i -ᵥ κ`. -/
+theorem finite_setOf_vsub_area_lt {M : Type} {ι : Type*} [TopologicalSpace M]
+    {a : ((singularHomologyFunctor (ModuleCat.{0} ℤ) 2).obj (ModuleCat.of ℤ ℤ)).obj
+      (TopCat.of M) →+ ℝ}
+    {c : ((singularHomologyFunctor (ModuleCat.{0} ℤ) 2).obj (ModuleCat.of ℤ ℤ)).obj
+      (TopCat.of M) →+ ℤ}
+    {y : M} {γ : Path y y} {f : ι → SphericalCapClass a c γ} {κ : SphericalCapClass a c γ} {L : ℝ}
+    (hf : ∀ N : Set ι, (∀ i ∈ N, PeriodGroup.area _ _ (f i -ᵥ κ) < L) →
+      (range fun i : N ↦ f i).Finite) :
+    {A : SphericalPeriodGroup a c | (∃ i, f i -ᵥ κ = A) ∧ PeriodGroup.area _ _ A < L}.Finite := by
+  refine ((hf {i | PeriodGroup.area _ _ (f i -ᵥ κ) < L} fun _ hi ↦ hi).image (· -ᵥ κ)).subset ?_
+  rintro _ ⟨⟨i, rfl⟩, hi⟩
+  exact ⟨_, ⟨⟨i, hi⟩, rfl⟩, rfl⟩
 
 -- De Rham's theorem is available for model spaces in `Type`.
 variable {E HM : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
