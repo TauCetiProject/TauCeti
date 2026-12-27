@@ -134,7 +134,7 @@ namespace TauCeti
 private noncomputable def diamondOpAux (k : ℤ) (g : ↥(Gamma0 N)) :
     ModularForm ((Gamma1 N).map (mapGL ℝ)) k →ₗ[ℂ] ModularForm ((Gamma1 N).map (mapGL ℝ)) k :=
   ModularForm.normalizerSlashₗ (g := mapGL ℝ (g : SL(2, ℤ))) (by simp)
-    (inv_mem_iff.mp (Subgroup.conjAct_pointwise_smul_iff.mp (Gamma1_map_inv_conjAct_eq g)))
+    (mapGL_mem_normalizer_Gamma1_map ℝ g)
 
 /-- Slash-transport for `Γ₁(N)`-invariant functions: if `f` is invariant under
 `(Gamma1 N).map (mapGL ℝ)` and `Gamma0Map N g₁ = Gamma0Map N g₂`, then
@@ -213,7 +213,7 @@ lemma diamondOpHom_apply (k : ℤ) (d : (ZMod N)ˣ) :
 private noncomputable def diamondOpCuspAux (k : ℤ) (g : ↥(Gamma0 N)) :
     CuspForm ((Gamma1 N).map (mapGL ℝ)) k →ₗ[ℂ] CuspForm ((Gamma1 N).map (mapGL ℝ)) k :=
   CuspForm.normalizerSlashₗ (g := mapGL ℝ (g : SL(2, ℤ))) (by simp)
-    (inv_mem_iff.mp (Subgroup.conjAct_pointwise_smul_iff.mp (Gamma1_map_inv_conjAct_eq g)))
+    (mapGL_mem_normalizer_Gamma1_map ℝ g)
 
 -- Well-definedness for the cusp-form diamond operator.
 private theorem diamondOpCuspAux_eq_of_Gamma0Map_eq (k : ℤ) (g₁ g₂ : ↥(Gamma0 N))
