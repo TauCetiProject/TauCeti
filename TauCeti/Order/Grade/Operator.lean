@@ -19,12 +19,13 @@ import TauCeti.Order.Grade
 /-!
 # Raising, lowering and grading operators on a graded order
 
-Let `α` be an `ℕ`-graded order and `K` a ring. The functions `α → K` form a free module with
-basis vectors `e_x = Pi.single x 1`, and the linear-algebraic approach to Sperner theory studies
-operators on this module that move each basis vector one level up or one level down:
+Let `α` be an `ℕ`-graded order and `K` a ring. The functions `α → K` contain the vectors
+`e_x = Pi.single x 1`, which are a basis when `α` is finite, and the linear-algebraic approach to
+Sperner theory studies operators on this module that move each basis vector one level up or one
+level down:
 
-* `Module.End.IsOrderRaising U`: every `U e_x` is a combination of the `e_y` with `x ⋖ y`;
-* `Module.End.IsOrderLowering D`: every `D e_x` is a combination of the `e_y` with `y ⋖ x`;
+* `Module.End.IsOrderRaising U`: every `U e_x` is supported on the `y` with `x ⋖ y`;
+* `Module.End.IsOrderLowering D`: every `D e_x` is supported on the `y` with `y ⋖ x`;
 * `TauCeti.gradeOp K α R`, for a natural number `R`: the diagonal operator multiplying `e_x`
   by `2 * grade ℕ x - R`.
 
@@ -35,9 +36,10 @@ use the shape of the operators: on a finite graded order, a raising operator rai
 of `gradeOp K α R` by `2` and a lowering operator lowers it by `2`. Both relations need `α` to be
 finite: on an infinite order, an operator that kills every finitely supported vector is vacuously
 order-raising and order-lowering, but need not satisfy them. Over a domain of characteristic zero
-the eigenspaces of `gradeOp K α R` are exactly the spans of the levels, the submodules
-`TauCeti.piDegreePiece K (fun _ ↦ K) (grade ℕ) i` of vectors supported on the level of grade
-`i`; this is how statements about `sl₂`-eigenspaces become statements about the levels of `α`.
+the eigenspaces of `gradeOp K α R` are exactly the submodules
+`TauCeti.piDegreePiece K (fun _ ↦ K) (grade ℕ) i` of vectors supported on the level of grade `i`,
+which for finite `α` are the spans of the levels; this is how statements about `sl₂`-eigenspaces
+become statements about the levels of `α`.
 
 ## Main results
 
