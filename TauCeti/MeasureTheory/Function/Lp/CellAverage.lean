@@ -8,6 +8,7 @@ module
 public import TauCeti.MeasureTheory.Function.Lp.Indicator
 public import TauCeti.MeasureTheory.Function.Lp.Restriction
 public import TauCeti.MeasureTheory.Integral.Average
+import TauCeti.MeasureTheory.Function.Lp.Integral.Disjoint
 
 /-!
 # Averaging over the cells of a finite partition in `Lᵖ`
@@ -111,11 +112,7 @@ theorem coeFn_cellAverageLp (f : Lp E p μ) :
     cellAverageLp 𝕜 p μ hs hμs f =ᵐ[μ]
       fun x ↦ ∑ i, (s i).indicator (fun _ ↦ ⨍ y in s i, f y ∂μ) x := by
   rw [cellAverageLp_apply]
-  filter_upwards [Lp.coeFn_fun_finsetSum Finset.univ
-      fun i ↦ indicatorConstLp p (hs i) (hμs i) (⨍ y in s i, f y ∂μ),
-    ae_all_iff.2 fun i ↦ indicatorConstLp_coeFn (p := p) (hs := hs i) (hμs := hμs i)
-      (c := ⨍ y in s i, f y ∂μ)] with x h₁ h₂
-  simp only [h₁, h₂]
+  exact coeFn_finsetSum_indicatorConstLp Finset.univ hs hμs _
 
 /-- The cell average does not depend on the exponent: almost everywhere equal classes at two
 exponents have almost everywhere equal cell averages. -/
@@ -144,7 +141,7 @@ theorem eNorm_cellAverageLp_le (hd : Pairwise (Function.onFun Disjoint s)) (f : 
       rw [← eNorm_le_iff_norm_le, Lp.eNorm_def]
       exact enorm_setAverage_le_eLpNorm_top.trans (eLpNorm_mono_measure _ Measure.restrict_le_self)
     rw [eNorm_le_iff_norm_le]
-    simpa using norm_sum_indicatorConstLp_le (p := ∞) hs hμs hd (MeasurableSet.iUnion hs) hU
+    simpa using norm_sum_indicatorConstLp_le (p := ∞) hs hμs hd hU
       (subset_iUnion s) (norm_nonneg f) hci
   -- For finite `p`, the `p`-th powers of the bounds on the disjoint cells add up.
   have hp₀ : p ≠ 0 := (zero_lt_one.trans_le Fact.out).ne'
@@ -238,13 +235,7 @@ family. -/
 theorem setIntegral_cellAverageLp (hd : Pairwise (Function.onFun Disjoint s)) (f : Lp E p μ)
     (j : ι) :
     ∫ x in s j, cellAverageLp 𝕜 p μ hs hμs f x ∂μ = ∫ x in s j, f x ∂μ := by
-  have hae : ∀ᵐ x ∂μ.restrict (s j), cellAverageLp 𝕜 p μ hs hμs f x = ⨍ y in s j, f y ∂μ := by
-    filter_upwards [ae_restrict_of_ae (coeFn_cellAverageLp (𝕜 := 𝕜) hs hμs f),
-      ae_restrict_mem (hs j)] with x h₁ hx
-    have hne (i : ι) (hi : i ≠ j) : x ∉ s i := fun hxi ↦ Set.disjoint_left.1 (hd hi) hxi hx
-    rw [h₁, Finset.sum_eq_single j (fun i _ hi ↦ by simp [hne i hi]) (by simp)]
-    simp [hx]
-  rw [integral_congr_ae hae, setIntegral_const]
+  rw [cellAverageLp_apply, setIntegral_sum_indicatorConstLp hs hμs hd]
   exact measure_smul_setAverage (fun x ↦ f x) (hμs j)
 
 section NontriviallyNormedField

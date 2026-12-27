@@ -44,6 +44,10 @@ concatenation of `f` and `g` to the concatenation of two relative cubes at a com
 class is the product of their classes (`TauCeti.RelHomotopyGroup.mul_spec`), and transport to `b`
 is a homomorphism (`TauCeti.RelHomotopyGroup.transport_mul`).
 
+The deformations themselves need no assumption on `B`, and are stated separately
+(`TauCeti.RelGenLoop.exists_homotopicWith_transAt`, `TauCeti.homotopicWith_cubeSymmAt`,
+`TauCeti.RelGenLoop.exists_homotopicWith_const`).
+
 ## Main definitions and results
 
 * `TauCeti.RelHomotopyGroup.pairClass`: the class of a map of pairs into a simply connected
@@ -69,6 +73,69 @@ open scoped unitInterval
 namespace TauCeti
 
 variable {N : Type v}
+
+/-! ### Deforming concatenations into relative cubes -/
+
+namespace RelGenLoop
+
+variable {Y : TopCat.{u}} {B : Set Y}
+
+/-- A map of pairs with values in `B` is homotopic, through maps of pairs, to a constant relative
+cube. -/
+theorem exists_homotopicWith_const {g : C(I × (I^N), Y)} (h : range g ⊆ B) :
+    ∃ y : B, g.HomotopicWith (const : RelGenLoop N ⟨TopPair.ofSubset B, y⟩).val
+      fun f ↦ MapsTo f (Cube.prodBoundary N) B := by
+  -- Contracting the cube deforms `g` into a constant map, through maps with values in `B`.
+  obtain ⟨y, hy⟩ : ∃ y : B, (y : Y) = g (1, fun _ ↦ 0) := ⟨⟨_, h ⟨_, rfl⟩⟩, rfl⟩
+  exact ⟨y, ⟨{
+    toFun := fun q ↦ g (openBoxContractionTo (fun _ ↦ 0) q.1 q.2)
+    continuous_toFun := g.continuous.comp (continuous_openBoxContractionTo _)
+    map_zero_left := fun w ↦ by simp [openBoxContractionTo_zero]
+    map_one_left := fun w ↦ by
+      simp only [openBoxContractionTo_one]
+      exact hy.symm.trans (const_apply (X := ⟨TopPair.ofSubset B, y⟩) w).symm
+    prop' := fun _ _ _ ↦ h ⟨_, rfl⟩ }⟩⟩
+
+variable [DecidableEq N]
+
+/-- **Deforming a concatenation of maps of pairs into relative cubes.** Let `f` and `g` be maps of
+pairs `(I × I^N, ∂(I × I^N)) → (Y, B)` such that the face `t j = 1` of `f` agrees with the face
+`t j = 0` of `g`. Then `f` and `g` are homotopic, through maps of pairs, to relative cubes `p` and
+`q` at a common point of `B` whose concatenation is homotopic, through maps of pairs, to that of
+`f` and `g`. -/
+theorem exists_homotopicWith_transAt [Finite N] (j : N) {f g : C(I × (I^N), Y)}
+    (hf : MapsTo f (Cube.prodBoundary N) B) (hg : MapsTo g (Cube.prodBoundary N) B)
+    (h : ∀ s t, f (s, Function.update t j 1) = g (s, Function.update t j 0)) :
+    ∃ (y : B) (p q : RelGenLoop N ⟨TopPair.ofSubset B, y⟩),
+      (f.HomotopicWith p.val fun f ↦ MapsTo f (Cube.prodBoundary N) B) ∧
+      (g.HomotopicWith q.val fun f ↦ MapsTo f (Cube.prodBoundary N) B) ∧
+      (cubeTransAt j f g h).HomotopicWith (transAt j p q).val
+        fun f ↦ MapsTo f (Cube.prodBoundary N) B := by
+  -- Deform `f` and `g` into relative cubes by contracting their open boxes onto the points of
+  -- their top faces on the common face.
+  have hJ (c : I^N) := exists_homotopyWith_relGenLoop_of_openBox (Y := Y) (B := B)
+    (openBoxContractionTo c)
+    (continuous_openBoxContractionTo c) (openBoxContractionTo_zero c)
+    (fun hz t ↦ openBoxContractionTo_mem_prodBoundary c hz t)
+    (fun _ ↦ openBoxContractionTo_one c _)
+  obtain ⟨y, hy, p, F, hF⟩ := hJ (Function.update cubeCenter j 1) f hf
+  obtain ⟨y', hy', q, G, hG⟩ := hJ (Function.update cubeCenter j 0) g hg
+  obtain rfl : y = y' := Subtype.ext (hy.trans ((h 1 cubeCenter).trans hy'.symm))
+  -- The two deformations agree on the common face at all times.
+  have hFG (t s : I) (z : I^N) : F.toContinuousMap (t, (s, Function.update z j 1)) =
+      G.toContinuousMap (t, (s, Function.update z j 0)) := by
+    have hb (e : I) (he : e = 0 ∨ e = 1) : Function.update z j e ∈ Cube.boundary N :=
+      ⟨j, by rwa [Function.update_self]⟩
+    rw [hF t (.inr (hb 1 (.inr rfl))), hG t (.inr (hb 0 (.inl rfl))),
+      openBoxContractionTo_update, openBoxContractionTo_update]
+    exact h _ _
+  -- Glue them into a homotopy through maps of pairs from the concatenation of `f` and `g` to the
+  -- concatenation of the two relative cubes.
+  exact ⟨y, p, q, ⟨F⟩, ⟨G⟩, (congrArg (fun k ↦ (cubeTransAt j f g h).HomotopicWith k
+    fun f ↦ MapsTo f (Cube.prodBoundary N) B) (coe_transAt j p q)).mpr
+      (homotopicWith_cubeTransAt F G hFG)⟩
+
+end RelGenLoop
 
 /-! ### The class of a map of pairs -/
 
@@ -155,17 +222,7 @@ variable [Finite N] {b : B} {g : C(I × (I^N), Y)} {hg : MapsTo g (Cube.prodBoun
 theorem pairClass_eq_default_of_range_subset {b : B} (h : range g ⊆ B) :
     pairClass b g hg = default := by
   have := Fintype.ofFinite N
-  -- Contracting the cube deforms `g` into a constant map, through maps with values in `B`.
-  obtain ⟨y, hy⟩ : ∃ y : B, (y : Y) = g (1, fun _ ↦ 0) := ⟨⟨_, h ⟨_, rfl⟩⟩, rfl⟩
-  have hc : g.HomotopicWith (RelGenLoop.const : RelGenLoop N ⟨TopPair.ofSubset B, y⟩).val
-      fun f ↦ MapsTo f (Cube.prodBoundary N) B :=
-    ⟨{ toFun := fun q ↦ g (openBoxContractionTo (fun _ ↦ 0) q.1 q.2)
-       continuous_toFun := g.continuous.comp (continuous_openBoxContractionTo _)
-       map_zero_left := fun w ↦ by simp [openBoxContractionTo_zero]
-       map_one_left := fun w ↦ by
-         simp only [openBoxContractionTo_one]
-         exact hy.symm.trans (RelGenLoop.const_apply (X := ⟨TopPair.ofSubset B, y⟩) w).symm
-       prop' := fun _ _ _ ↦ h ⟨_, rfl⟩ }⟩
+  obtain ⟨y, hc⟩ := RelGenLoop.exists_homotopicWith_const h
   rw [pairClass_eq_transport_mk _ hc (PathConnectedSpace.somePath y b), ← default_eq]
   exact transport_default (X := ⟨TopPair.ofSubset B, y⟩) _
 
@@ -181,35 +238,11 @@ theorem pairClass_cubeTransAt (j : N) {f g : C(I × (I^N), Y)}
     (hfg : MapsTo (cubeTransAt j f g h) (Cube.prodBoundary N) B) :
     pairClass b (cubeTransAt j f g h) hfg = pairClass b g hg * pairClass b f hf := by
   have := Fintype.ofFinite N
-  -- Deform `f` and `g` into relative cubes by contracting their open boxes onto the points of
-  -- their top faces on the common face.
-  have hJ (c : I^N) := exists_homotopyWith_relGenLoop_of_openBox (Y := Y) (B := B)
-    (openBoxContractionTo c)
-    (continuous_openBoxContractionTo c) (openBoxContractionTo_zero c)
-    (fun hz t ↦ openBoxContractionTo_mem_prodBoundary c hz t)
-    (fun _ ↦ openBoxContractionTo_one c _)
-  obtain ⟨y, hy, p, F, hF⟩ := hJ (Function.update cubeCenter j 1) f hf
-  obtain ⟨y', hy', q, G, hG⟩ := hJ (Function.update cubeCenter j 0) g hg
-  obtain rfl : y = y' := Subtype.ext (hy.trans ((h 1 cubeCenter).trans hy'.symm))
-  -- The two deformations agree on the common face at all times.
-  have hFG (t s : I) (z : I^N) : F.toContinuousMap (t, (s, Function.update z j 1)) =
-      G.toContinuousMap (t, (s, Function.update z j 0)) := by
-    have hb (e : I) (he : e = 0 ∨ e = 1) : Function.update z j e ∈ Cube.boundary N :=
-      ⟨j, by rwa [Function.update_self]⟩
-    rw [hF t (.inr (hb 1 (.inr rfl))), hG t (.inr (hb 0 (.inl rfl))),
-      openBoxContractionTo_update, openBoxContractionTo_update]
-    exact h _ _
-  -- Glue them into a homotopy through maps of pairs from the concatenation of `f` and `g` to the
-  -- concatenation of the two relative cubes.
-  have hpq : (cubeTransAt j f g h).HomotopicWith (RelGenLoop.transAt j p q).val
-      fun f ↦ MapsTo f (Cube.prodBoundary N) B :=
-    (congrArg (fun k ↦ (cubeTransAt j f g h).HomotopicWith k
-      fun f ↦ MapsTo f (Cube.prodBoundary N) B) (RelGenLoop.coe_transAt j p q)).mpr
-        (homotopicWith_cubeTransAt F G hFG)
+  obtain ⟨y, p, q, hfp, hgq, hpq⟩ := RelGenLoop.exists_homotopicWith_transAt j hf hg h
   let γ := PathConnectedSpace.somePath y b
   rw [pairClass_eq_transport_mk _ hpq γ, ← mul_spec]
   exact (transport_mul (X := ⟨TopPair.ofSubset B, y⟩) γ _ _).trans (congrArg₂ (· * ·)
-    (pairClass_eq_transport_mk _ ⟨G⟩ γ).symm (pairClass_eq_transport_mk _ ⟨F⟩ γ).symm)
+    (pairClass_eq_transport_mk _ hgq γ).symm (pairClass_eq_transport_mk _ hfp γ).symm)
 
 /-- **The class of a reversed map of pairs.** Reversing a map of pairs
 `(I × I^N, ∂(I × I^N)) → (Y, B)` into a simply connected subspace `B` along a direction `j` inverts
@@ -219,24 +252,11 @@ theorem pairClass_cubeSymmAt (j : N) {g : C(I × (I^N), Y)}
     (hg' : MapsTo (cubeSymmAt j g) (Cube.prodBoundary N) B) :
     pairClass b (cubeSymmAt j g) hg' = (pairClass b g hg)⁻¹ := by
   have := Fintype.ofFinite N
-  obtain ⟨y, -, p, ⟨G⟩⟩ := exists_homotopicWith_relGenLoop g hg
-  -- Reversing a homotopy from `g` to `p` gives a homotopy from the reversal of `g` to that of `p`.
-  let H := G.toContinuousMap.comp ((ContinuousMap.id I).prodMap (cubeSymmAt j (.id _)))
-  have hH (t : I) (w : I × I^N) :
-      H (t, w) = G.toContinuousMap (t, (w.1, fun i ↦ if i = j then σ (w.2 j) else w.2 i)) :=
-    congrArg (fun x ↦ G.toContinuousMap (t, x)) (cubeSymmAt_apply j (.id _) w)
-  have hp : (cubeSymmAt j g).HomotopicWith (RelGenLoop.symmAt j p).val
-      fun f ↦ MapsTo f (Cube.prodBoundary N) B :=
-    ⟨{ toContinuousMap := H
-       map_zero_left := fun w ↦
-         (hH 0 w).trans ((G.map_zero_left _).trans (cubeSymmAt_apply j g w).symm)
-       map_one_left := fun w ↦ (hH 1 w).trans ((G.map_one_left _).trans <| by
-         rw [RelGenLoop.coe_symmAt]
-         exact (cubeSymmAt_apply j _ w).symm)
-       prop' := fun t ↦ (mapsTo_cubeSymmAt (j := j) (G.prop t)).congr fun w _ ↦
-         (cubeSymmAt_apply j _ w).trans (hH t w).symm }⟩
+  obtain ⟨y, -, p, hgp⟩ := exists_homotopicWith_relGenLoop g hg
   let γ := PathConnectedSpace.somePath y b
-  rw [pairClass_eq_transport_mk _ hp γ, ← inv_spec, pairClass_eq_transport_mk _ ⟨G⟩ γ]
+  have hsymm := homotopicWith_cubeSymmAt j hgp
+  rw [← RelGenLoop.coe_symmAt] at hsymm
+  rw [pairClass_eq_transport_mk _ hsymm γ, ← inv_spec, pairClass_eq_transport_mk _ hgp γ]
   exact (mulEquivOfPath_apply (X := ⟨TopPair.ofSubset B, y⟩) γ _).symm.trans
     ((map_inv _ _).trans
       (congrArg (·⁻¹) (mulEquivOfPath_apply (X := ⟨TopPair.ofSubset B, y⟩) γ _)))

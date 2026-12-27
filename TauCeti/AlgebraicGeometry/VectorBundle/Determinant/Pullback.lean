@@ -45,6 +45,8 @@ identification `rank (f^* E) = rank E ∘ f` (`FiniteLocallyFreeSheaf.rank_pullb
   composition isomorphisms of pullback;
 * `FiniteLocallyFreeSheaf.pullbackDetIso f E`: the isomorphism `f^* (det E) ≅ det (f^* E)` of
   invertible sheaves, for `E` of locally constant rank;
+* `FiniteLocallyFreeSheaf.pullbackDetIsoOfIso f e`: for an isomorphism `e : f^* E ≅ E'`, the
+  isomorphism `f^* (det E) ≅ det E'`;
 * `FiniteLocallyFreeSheaf.pullbackDetIsoDeterminant f E hE`: for `f` landing in the locus where
   `E` has rank `r`, the isomorphism `f^* (det E) ≅ ⋀ʳ (f^* E)`.
 
@@ -184,6 +186,105 @@ theorem pullbackDetIso_inv_hom (f : X ⟶ Y) (E : FiniteLocallyFreeSheaf Y) :
           rw [det_obj, rank_pullback, FiniteLocallyFreeSheaf.pullback_obj_obj, Functor.comp_obj]) ≫
         inv ((pullbackLocallyConstantExteriorPowerComparison f E.rank).app E.obj) ≫
         eqToHom (by rw [InvertibleSheaf.pullback_obj_obj, det_obj, Functor.comp_obj]) :=
+  (rfl)
+
+/-- Pullback exterior-power naturality, with the degrees on the source and target identified. -/
+private theorem pullbackExteriorPower_naturality_of_rank_eq (f : X ⟶ Y)
+    {a b : LocallyConstant Y ℕ} {a' b' : LocallyConstant X ℕ}
+    (h : a = b) (ha : a' = a.comap f.base.hom) (hb : b' = b.comap f.base.hom)
+    {M N : Y.Modules} (φ : M ⟶ N) :
+    (Scheme.Modules.pullback f).map ((AlgebraicGeometry.locallyConstantExteriorPower a).map φ ≫
+        eqToHom (congrArg (fun r ↦ (AlgebraicGeometry.locallyConstantExteriorPower r).obj N) h)) ≫
+      (pullbackLocallyConstantExteriorPowerComparison f b).app N ≫
+      eqToHom (congrArg (fun r ↦ (AlgebraicGeometry.locallyConstantExteriorPower r).obj
+        ((Scheme.Modules.pullback f).obj N)) hb.symm) =
+    (pullbackLocallyConstantExteriorPowerComparison f a).app M ≫
+      eqToHom (congrArg (fun r ↦ (AlgebraicGeometry.locallyConstantExteriorPower r).obj
+        ((Scheme.Modules.pullback f).obj M)) ha.symm) ≫
+      (AlgebraicGeometry.locallyConstantExteriorPower a').map ((Scheme.Modules.pullback f).map φ) ≫
+      eqToHom (congrArg (fun r ↦ (AlgebraicGeometry.locallyConstantExteriorPower r).obj
+        ((Scheme.Modules.pullback f).obj N)) (ha.trans ((congrArg
+          (fun r : LocallyConstant Y ℕ ↦ r.comap f.base.hom) h).trans hb.symm))) := by
+  subst b a' b'
+  simpa only [Functor.comp_map, Functor.map_id, eqToHom_refl, Category.id_comp,
+    Category.comp_id] using
+    (pullbackLocallyConstantExteriorPowerComparison f a).naturality φ
+
+private theorem pullbackDet_obj (f : X ⟶ Y) (E : FiniteLocallyFreeSheaf Y) :
+    ((InvertibleSheaf.pullback f).obj E.det).obj =
+      (Scheme.Modules.pullback f).obj
+        ((AlgebraicGeometry.locallyConstantExteriorPower E.rank).obj E.obj) :=
+  (InvertibleSheaf.pullback_obj_obj f E.det).trans
+    (congrArg (Scheme.Modules.pullback f).obj (det_obj E))
+
+private theorem detPullback_obj (f : X ⟶ Y) (F : FiniteLocallyFreeSheaf Y) :
+    (AlgebraicGeometry.locallyConstantExteriorPower ((pullback f).obj F).rank).obj
+      ((Scheme.Modules.pullback f).obj F.obj) = ((pullback f).obj F).det.obj :=
+  (congrArg (AlgebraicGeometry.locallyConstantExteriorPower ((pullback f).obj F).rank).obj
+    (pullback_obj_obj f F).symm).trans (det_obj ((pullback f).obj F)).symm
+
+private theorem pullbackDetMap_comp_comparison (f : X ⟶ Y) {E F : FiniteLocallyFreeSheaf Y}
+    (φ : E ⟶ F) (h : E.rank = F.rank) :
+    ((InvertibleSheaf.pullback f).map (detMap φ h)).hom ≫ (pullbackDetIso f F).hom.hom =
+      eqToHom (pullbackDet_obj f E) ≫
+        ((Scheme.Modules.pullback f).map
+          ((AlgebraicGeometry.locallyConstantExteriorPower E.rank).map φ.hom ≫
+            eqToHom (congrArg
+              (fun r ↦ (AlgebraicGeometry.locallyConstantExteriorPower r).obj F.obj) h)) ≫
+          (pullbackLocallyConstantExteriorPowerComparison f F.rank).app F.obj ≫
+          eqToHom (congrArg (fun r ↦ (AlgebraicGeometry.locallyConstantExteriorPower r).obj
+          ((Scheme.Modules.pullback f).obj F.obj)) (rank_pullback f F).symm)) ≫
+        eqToHom (detPullback_obj f F) := by
+  simp only [InvertibleSheaf.pullback_map, detMap_hom, pullbackDetIso_hom_hom,
+    Category.assoc, Functor.map_comp, eqToHom_map, eqToHom_trans_assoc, eqToHom_trans]
+
+private theorem comparison_comp_pullbackDetMap (f : X ⟶ Y) {E F : FiniteLocallyFreeSheaf Y}
+    (φ : E ⟶ F) (h : E.rank = F.rank) :
+    (pullbackDetIso f E).hom.hom ≫ (detMap ((FiniteLocallyFreeSheaf.pullback f).map φ)
+        ((rank_pullback f E).trans ((congrArg
+          (fun r : LocallyConstant Y ℕ ↦ r.comap f.base.hom) h).trans
+          (rank_pullback f F).symm))).hom =
+      eqToHom (pullbackDet_obj f E) ≫
+        ((pullbackLocallyConstantExteriorPowerComparison f E.rank).app E.obj ≫
+          eqToHom (congrArg (fun r ↦ (AlgebraicGeometry.locallyConstantExteriorPower r).obj
+            ((Scheme.Modules.pullback f).obj E.obj)) (rank_pullback f E).symm) ≫
+          (AlgebraicGeometry.locallyConstantExteriorPower ((pullback f).obj E).rank).map
+            ((Scheme.Modules.pullback f).map φ.hom) ≫
+          eqToHom (congrArg (fun r ↦ (AlgebraicGeometry.locallyConstantExteriorPower r).obj
+            ((Scheme.Modules.pullback f).obj F.obj)) ((rank_pullback f E).trans
+              ((congrArg (fun r : LocallyConstant Y ℕ ↦ r.comap f.base.hom) h).trans
+                (rank_pullback f F).symm)))) ≫ eqToHom (detPullback_obj f F) := by
+  simp only [pullbackDetIso_hom_hom, detMap_hom, FiniteLocallyFreeSheaf.pullback_map_hom,
+    Category.assoc, Functor.map_comp, eqToHom_map, eqToHom_trans_assoc, eqToHom_trans]
+
+/-- The determinant comparison for pullback is natural for maps of equal-rank bundles. -/
+@[reassoc]
+theorem pullbackDetIso_naturality (f : X ⟶ Y) {E F : FiniteLocallyFreeSheaf Y}
+    (φ : E ⟶ F) (h : E.rank = F.rank) :
+    (InvertibleSheaf.pullback f).map (detMap φ h) ≫ (pullbackDetIso f F).hom =
+      (pullbackDetIso f E).hom ≫ detMap ((FiniteLocallyFreeSheaf.pullback f).map φ)
+        ((rank_pullback f E).trans ((congrArg
+          (fun r : LocallyConstant Y ℕ ↦ r.comap f.base.hom) h).trans
+          (rank_pullback f F).symm)) := by
+  apply ObjectProperty.hom_ext
+  have hs := congrArg (fun k ↦ eqToHom (pullbackDet_obj f E) ≫ k ≫ eqToHom (detPullback_obj f F))
+    (pullbackExteriorPower_naturality_of_rank_eq f h (rank_pullback f E) (rank_pullback f F) φ.hom)
+  exact (pullbackDetMap_comp_comparison f φ h).trans
+    (hs.trans (comparison_comp_pullbackDetMap f φ h).symm)
+
+/-- The determinant of an isomorphism `e : f^* E ≅ E'` of finite locally free sheaves, as an
+isomorphism `f^* (det E) ≅ det E'`: the comparison `pullbackDetIso` followed by the determinant
+congruence of `e`. -/
+def pullbackDetIsoOfIso (f : X ⟶ Y) {E : FiniteLocallyFreeSheaf Y} {E' : FiniteLocallyFreeSheaf X}
+    (e : (FiniteLocallyFreeSheaf.pullback f).obj E ≅ E') :
+    (InvertibleSheaf.pullback f).obj (det E) ≅ det E' :=
+  pullbackDetIso f E ≪≫ detCongr e
+
+/-- `pullbackDetIsoOfIso f e` is the comparison `pullbackDetIso` followed by the determinant of
+`e`. -/
+lemma pullbackDetIsoOfIso_def (f : X ⟶ Y) {E : FiniteLocallyFreeSheaf Y}
+    {E' : FiniteLocallyFreeSheaf X} (e : (FiniteLocallyFreeSheaf.pullback f).obj E ≅ E') :
+    pullbackDetIsoOfIso f e = pullbackDetIso f E ≪≫ detCongr e :=
   (rfl)
 
 /-- **The determinant over a locus of constant rank.** For a morphism `f : X ⟶ Y` such that `E` has

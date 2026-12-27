@@ -9,6 +9,7 @@ public import Mathlib.NumberTheory.NumberField.Cyclotomic.Galois
 public import Mathlib.RingTheory.DedekindDomain.AdicValuation.Valuation
 public import Mathlib.RingTheory.Ideal.Pointwise
 public import TauCeti.NumberTheory.NumberField.PowerResidueSymbol.StickelbergerPhi.Basic
+import Mathlib.NumberTheory.AddCharacter.Trace
 import Mathlib.NumberTheory.NumberField.Cyclotomic.Ideal
 import Mathlib.NumberTheory.RamificationInertia.Galois
 import Mathlib.RingTheory.DedekindDomain.AdicValuation.Ramification
@@ -16,9 +17,12 @@ import Mathlib.RingTheory.Ideal.Int
 import TauCeti.NumberTheory.GaussSum.Stickelberger
 import TauCeti.NumberTheory.NumberField.Cyclotomic.Ramification
 import TauCeti.NumberTheory.NumberField.Cyclotomic.Splitting
-import TauCeti.NumberTheory.NumberField.Ideal.IntegersRat
+import TauCeti.RingTheory.DedekindDomain.AdicValuation.Basic
+import TauCeti.RingTheory.DedekindDomain.AdicValuation.Ramification.Basic
+import TauCeti.RingTheory.Ideal.LiesOver
 import TauCeti.RingTheory.Ideal.Norm.Galois
 import TauCeti.RingTheory.Ideal.Pointwise
+import TauCeti.RingTheory.RamificationInertia.Inertia
 
 /-!
 # Stickelberger's relation
@@ -159,9 +163,7 @@ private theorem intValuation_smul_stickelbergerPhi_of_liesOver (hm : 2 ≤ m) {p
   let _ := Ideal.Quotient.field P
   let _ : Fintype (𝓞 K ⧸ P) := Fintype.ofFinite _
   -- The residue field `𝓞 K ⧸ P` has `q = p ^ f` elements, `f` the order of `p` modulo `m`.
-  have : CharP (𝓞 K ⧸ P) p := (CharP.charP_iff_prime_eq_zero hp).mpr <| by
-    rw [← map_natCast (Ideal.Quotient.mk P), Ideal.Quotient.eq_zero_iff_mem]
-    simpa using (mem_of_liesOver P (span {(p : ℤ)}) (p : ℤ)).1 (mem_span_singleton_self _)
+  have := P.charP_quotient_of_liesOver_span_int p
   let _ : Algebra (ZMod p) (𝓞 K ⧸ P) := ZMod.algebra _ p
   have hq : p ^ inertiaDeg P ℤ = absNorm P := pow_inertiaDeg p P
   have hPm : (absNorm P).Coprime m :=
@@ -169,26 +171,17 @@ private theorem intValuation_smul_stickelbergerPhi_of_liesOver (hm : 2 ≤ m) {p
   have hcard : Fintype.card (𝓞 K ⧸ P) = absNorm P := by
     rw [absNorm_eq_natCard, Nat.card_eq_fintype_card]
   have hfin : Module.finrank (ZMod p) (𝓞 K ⧸ P) = orderOf (p : ZMod m) := by
-    have h := Module.card_eq_pow_finrank (K := ZMod p) (V := 𝓞 K ⧸ P)
-    rw [ZMod.card, hcard, ← hq] at h
-    rw [← inertiaDeg_eq_of_not_dvd p K P hpm]
-    exact (Nat.pow_right_injective hp.two_le h).symm
+    rw [← inertiaDeg_eq_finrank_zmod, inertiaDeg_eq_of_not_dvd p K P hpm]
   -- The Teichmüller character `ω` at `w`, and `χ_P` through `ω`.
   have : w.asIdeal.LiesOver (span {(p : ℤ)}) := LiesOver.trans w.asIdeal P (span {(p : ℤ)})
   have : HasEnoughRootsOfUnity (𝓞 L) (Fintype.card (𝓞 K ⧸ P) - 1) := hcard ▸ ‹_›
   obtain ⟨ω, hω⟩ := exists_mulChar_mk_eq w.asIdeal (algebraMap (𝓞 K ⧸ P) (𝓞 L ⧸ w.asIdeal))
   have hχ := powerResidueSymbol_ringHomComp_eq_pow P w.asIdeal hPm hω
   -- The additive character `ψ(x) = ζ ^ Tr(x)`.
-  let ψ := (AddChar.zmodChar p hζ.pow_eq_one).compAddMonoidHom
-    (Algebra.trace (ZMod p) (𝓞 K ⧸ P)).toAddMonoidHom
-  have hψ (x : 𝓞 K ⧸ P) : ψ x = ζ ^ (Algebra.trace (ZMod p) (𝓞 K ⧸ P) x).val := by
-    simp [ψ, AddChar.zmodChar_apply]
-  have hψp : ψ.IsPrimitive := by
-    refine AddChar.IsPrimitive.of_ne_one fun h ↦ ?_
-    obtain ⟨x, hx⟩ := Algebra.trace_surjective (ZMod p) (𝓞 K ⧸ P) 1
-    have := hψ x
-    rw [h, one_apply, hx, ZMod.val_one, pow_one] at this
-    exact hζ.ne_one hp.one_lt this.symm
+  let ψ := AddChar.traceChar (𝓞 K ⧸ P) hζ
+  have hψ (x : 𝓞 K ⧸ P) : ψ x = ζ ^ (Algebra.trace (ZMod p) (𝓞 K ⧸ P) x).val :=
+    AddChar.traceChar_apply hζ x
+  have hψp : ψ.IsPrimitive := AddChar.isPrimitive_traceChar hζ
   -- `σ(Φ(P)) = g(ω⁻¹ ^ ((q - 1) / m · c), ψ) ^ m` in `𝓞 L`; its valuation at `w` is given by
   -- Stickelberger's congruence.
   have htr := apply_stickelbergerPhi_eq_gaussSum_pow P hPm hm
@@ -202,7 +195,8 @@ private theorem intValuation_smul_stickelbergerPhi_of_liesOver (hm : 2 ≤ m) {p
   rw [← htr, hfin] at hval
   -- Descend from `w` to `P`, which is unramified over `p`: `v(p) = exp(-1)`.
   have hvp : v.intValuation (p : 𝓞 K) = WithZero.exp (-1) := by
-    rw [v.intValuation_natCast_eq_exp_neg_ramificationIdx, ← hPdef,
+    rw [v.intValuation_natCast_eq_exp_neg_ramificationIdx
+      (Nat.cast_ne_zero.mpr hp.ne_zero), ← hPdef,
       ramificationIdx_eq_of_not_dvd p K P hpm, Nat.cast_one]
   rw [← MulSemiringAction.toRingEquiv_apply_apply]
   refine IsDedekindDomain.HeightOneSpectrum.intValuation_eq_exp_neg_of_intValuation_map_eq

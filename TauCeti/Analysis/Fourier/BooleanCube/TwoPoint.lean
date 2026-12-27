@@ -13,6 +13,7 @@ import Mathlib.Analysis.MeanInequalities
 import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 import TauCeti.Algebra.Order.Ring.Abs
 import TauCeti.Analysis.Analytic.Binomial
+import TauCeti.Analysis.Asymptotics.SecondOrder
 import TauCeti.Analysis.Convex.Majorization
 import TauCeti.Analysis.Normed.Module.Convex
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
@@ -473,25 +474,13 @@ theorem isLittleO_twoPointNorm_one_sub {p : ℝ} (hp : p ≠ 0) :
       Ring.choose_zero_right, Ring.choose_one_right, TauCeti.Ring.choose_two_right, hF_def,
       abs_of_pos ht₁, abs_of_pos ht₂, ← sub_eq_add_neg]
     ring
-  -- Hence `w = F - 1` is `O(t ^ 2)`, and `F ^ p⁻¹ = (1 + w) ^ p⁻¹` is `1 + w / p + O(w ^ 2)`.
-  have h32 : (fun t : ℝ ↦ t ^ 3) =o[𝓝 0] fun t ↦ t ^ 2 :=
-    Asymptotics.isLittleO_pow_pow (by norm_num)
-  have hw : (fun t ↦ F t - 1) =O[𝓝 0] fun t ↦ t ^ 2 :=
-    ((hF.trans h32.isBigO).add ((Asymptotics.isBigO_refl (fun t : ℝ ↦ t ^ 2) _).const_mul_left
-      (p * (p - 1) / 2))).congr_left fun t ↦ by ring
-  have hw₀ : Tendsto (fun t ↦ F t - 1) (𝓝 0) (𝓝 0) :=
-    hw.trans_tendsto (by simpa using (continuous_pow 2).tendsto (0 : ℝ))
-  have hw2 : (fun t ↦ (F t - 1) ^ 2) =o[𝓝 0] fun t ↦ t ^ 2 :=
-    (hw.pow 2).trans_isLittleO ((Asymptotics.isLittleO_pow_pow (𝕜 := ℝ) (m := 2) (n := 4)
-      (by norm_num)).congr_left fun t ↦ by ring)
-  have hroot : (fun t ↦ (1 + (F t - 1)) ^ p⁻¹ - (1 + p⁻¹ * (F t - 1))) =o[𝓝 0]
-      fun t ↦ t ^ 2 := by
-    refine (((hbin p⁻¹ 2).comp_tendsto hw₀).trans_isLittleO hw2).congr_left fun t ↦ ?_
-    simp [Finset.sum_range_succ]
-  refine (hroot.add ((hF.trans_isLittleO h32).const_mul_left p⁻¹)).congr_left fun t ↦ ?_
-  simp only [twoPointNorm_def, add_sub_cancel, hF_def]
+  -- Hence `twoPointNorm p 1 t = F t ^ p⁻¹` is `1 + p⁻¹ * (p (p - 1) / 2 * t ^ 2) + o(t ^ 2)`.
+  refine ((hF.trans_isLittleO (Asymptotics.isLittleO_pow_pow (by norm_num) :
+      (fun t : ℝ ↦ t ^ 3) =o[𝓝 0] fun t ↦ t ^ 2)).rpow_sub_one_add_mul
+    ((Asymptotics.isBigO_refl (fun t : ℝ ↦ t ^ 2) _).const_mul_left (p * (p - 1) / 2))
+    (by simpa using (continuous_pow 2).tendsto (0 : ℝ)) p⁻¹).congr_left fun t ↦ ?_
+  simp only [twoPointNorm_def, hF_def]
   field_simp
-  ring
 
 /-- **Sharpness of Bonami's two-point inequality.** For `1 ≤ p ≤ q` and `0 ≤ ρ`, the noise
 operator `a + b x ↦ a + ρ b x` on functions of one uniform random sign `x` is a contraction from
@@ -506,22 +495,10 @@ theorem twoPointNorm_mul_le_iff {p q ρ : ℝ} (hp : 1 ≤ p) (hpq : p ≤ q) (h
     have hρ₁ : ρ ≤ 1 := by
       simpa [twoPointNorm_zero_left hq₀, twoPointNorm_zero_left hp₀, abs_of_nonneg hρ] using h 0 1
     refine ⟨hρ₁, ?_⟩
-    -- Otherwise the second-order expansions at `a = 1` and `b = t` contradict `h` for small `t`.
-    by_contra! hlt
-    set c := (ρ ^ 2 * (q - 1) - (p - 1)) / 2 with hc
-    have hc₀ : 0 < c := by linarith
-    have hρt : Tendsto (fun t : ℝ ↦ ρ * t) (𝓝 0) (𝓝 0) := by
-      simpa using ((continuous_const_mul ρ).tendsto (0 : ℝ))
-    have he := (((isLittleO_twoPointNorm_one_sub hq₀).comp_tendsto hρt).trans_isBigO
-      (((Asymptotics.isBigO_refl (fun t : ℝ ↦ t ^ 2) _).const_mul_left (ρ ^ 2)).congr_left
-        fun t ↦ by simp [mul_pow])).sub (isLittleO_twoPointNorm_one_sub hp₀)
-    obtain ⟨t, ht, ht₀⟩ := ((he.def (half_pos hc₀)).filter_mono nhdsWithin_le_nhds |>.and
-      (self_mem_nhdsWithin : {t : ℝ | t ≠ 0} ∈ 𝓝[≠] 0)).exists
-    have hct : 0 < c * t ^ 2 := mul_pos hc₀ (sq_pos_of_ne_zero ht₀)
-    simp only [Function.comp_apply, Real.norm_eq_abs, abs_pow, sq_abs] at ht
-    have hle := h 1 t
-    have := (abs_le.1 ht).1
-    nlinarith
+    -- Compare the second-order expansions at `a = 1` and `b = ρ t`, `b = t`.
+    have := (isLittleO_twoPointNorm_one_sub hp₀).sq_mul_le_of_le
+      (isLittleO_twoPointNorm_one_sub hq₀) (.of_forall fun t ↦ h 1 t)
+    linarith
   · rintro ⟨hρ₁, hρq⟩ a b
     have hq₁ : 1 ≤ q := by linarith
     rcases hq₁.eq_or_lt with rfl | hq₁

@@ -9,7 +9,8 @@ public import Mathlib.NumberTheory.NumberField.Discriminant.Basic
 public import TauCeti.NumberTheory.NumberField.LocalGlobal.Discriminant
 import TauCeti.NumberTheory.NumberField.Discriminant.Relative
 import TauCeti.NumberTheory.NumberField.Ideal.IntegersRat
-import TauCeti.RingTheory.DedekindDomain.AdicValuation.RamificationIndex
+import TauCeti.NumberTheory.Padics.HeightOneSpectrum.Norm
+import TauCeti.RingTheory.DedekindDomain.AdicValuation.Ramification.Index
 
 /-!
 # The root discriminant of a Galois number field from its completions

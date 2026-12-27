@@ -6,9 +6,18 @@ Authors: The Tau Ceti contributors, Axel Delaval, Zhiyuan Zhang, Leheng Chen
 module
 
 public import Mathlib.Topology.Sequences
+import Mathlib.Analysis.SpecificLimits.Basic
 
 /-!
-# Blow-up of a sequence of functions on a compact set
+# Compactness by sequences
+
+## Relative compactness
+
+A subset of a pseudometrizable space has compact closure as soon as each of its sequences has a
+convergent subsequence, whose limit need not lie in the subset
+(`TauCeti.isCompact_closure_of_forall_exists_tendsto_subseq`).
+
+## Blow-up of a sequence of functions on a compact set
 
 Let `g k` take values in a directed preorder. If each function is bounded above on a
 sequentially compact set `C` and the values are strictly cofinal there
@@ -26,6 +35,8 @@ This is how blow-up points are located in compactness arguments for sequences of
 
 ## Main results
 
+* `TauCeti.isCompact_closure_of_forall_exists_tendsto_subseq`: a sequential criterion for relative
+  compactness.
 * `IsSeqCompact.exists_strictMono_tendsto_atTop`: sequentially compact blow-up extraction.
 * `IsCompact.exists_strictMono_tendsto_atTop`: on a compact set in a first-countable space,
   functions with values in a directed preorder, each bounded above and with strictly cofinal
@@ -43,6 +54,25 @@ public section
 open Filter Set Topology
 
 variable {X : Type*} [TopologicalSpace X]
+
+/-- In a pseudometrizable space, a set in which every sequence has a convergent subsequence, with a
+limit that need not lie in the set, has compact closure. -/
+theorem TauCeti.isCompact_closure_of_forall_exists_tendsto_subseq
+    [TopologicalSpace.PseudoMetrizableSpace X] {s : Set X}
+    (h : ∀ u : ℕ → X, (∀ n, u n ∈ s) →
+      ∃ a, ∃ φ : ℕ → ℕ, StrictMono φ ∧ Tendsto (u ∘ φ) atTop (𝓝 a)) :
+    IsCompact (closure s) := by
+  let := TopologicalSpace.pseudoMetrizableSpacePseudoMetric X
+  refine IsSeqCompact.isCompact fun y hy ↦ ?_
+  -- Approximate each `y n` by a point of `s`, up to `1 / (n + 1)`.
+  have (n : ℕ) : ∃ b ∈ s, dist (y n) b < 1 / ((n : ℝ) + 1) :=
+    Metric.mem_closure_iff.1 (hy n) _ Nat.one_div_pos_of_nat
+  choose u hu hdist using this
+  obtain ⟨a, φ, hφ, ha⟩ := h u hu
+  refine ⟨a, mem_closure_of_tendsto ha (Eventually.of_forall fun n ↦ hu (φ n)), φ, hφ,
+    ha.congr_dist ?_⟩
+  exact squeeze_zero (fun _ ↦ dist_nonneg) (fun n ↦ (dist_comm _ _).trans_le (hdist (φ n)).le)
+    (tendsto_one_div_add_atTop_nhds_zero_nat.comp hφ.tendsto_atTop)
 
 /-- **Blow-up along a subsequence.** Let `g k` be functions each bounded above on a sequentially
 compact set `C`, with values in a directed preorder and strictly cofinal values on `C`.

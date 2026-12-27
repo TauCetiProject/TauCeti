@@ -31,8 +31,11 @@ the reverse direction uses Goldstine's theorem.
 
 With Šmulian's theorem (`TauCeti.tendsto_subseq_toWeakSpace_of_isCompact_closure`), every bounded
 sequence in a reflexive real or complex normed space has a weakly convergent subsequence
-(`TauCeti.tendsto_subseq_toWeakSpace_of_isBounded`), and every norm-bounded, sequentially weakly
-closed subset is weakly compact (`TauCeti.isCompact_toWeakSpace_of_isBounded_of_isSeqClosed`).
+(`TauCeti.tendsto_subseq_toWeakSpace_of_isBounded`), so a bounded sequence with a single weak
+sequential cluster point converges weakly to it
+(`TauCeti.tendsto_toWeakSpace_of_isBounded_of_forall_subseq`), and every norm-bounded,
+sequentially weakly closed subset is weakly compact
+(`TauCeti.isCompact_toWeakSpace_of_isBounded_of_isSeqClosed`).
 Consequently a bounded operator from a reflexive seminormed space into a normed space maps closed
 balls to norm-closed sets (`ContinuousLinearMap.isClosed_image_closedBall`).
 
@@ -130,6 +133,20 @@ theorem tendsto_subseq_toWeakSpace_of_isBounded (hF : Surjective (inclusionInDou
       Tendsto (fun n ↦ toWeakSpace 𝕜 F (u (φ n))) atTop (𝓝 (toWeakSpace 𝕜 F x)) :=
   tendsto_subseq_toWeakSpace_of_isCompact_closure (isCompact_closure_toWeakSpace_of_isBounded hF hu)
     mem_range_self
+
+/-- In a reflexive real or complex normed space, a norm-bounded sequence all of whose weakly
+convergent subsequences converge weakly to `x` converges weakly to `x`. -/
+theorem tendsto_toWeakSpace_of_isBounded_of_forall_subseq
+    (hF : Surjective (inclusionInDoubleDual 𝕜 F)) {u : ℕ → F} (hu : IsBounded (range u)) {x : F}
+    (h : ∀ (φ : ℕ → ℕ) (y : F), StrictMono φ →
+      Tendsto (fun n ↦ toWeakSpace 𝕜 F (u (φ n))) atTop (𝓝 (toWeakSpace 𝕜 F y)) → y = x) :
+    Tendsto (fun n ↦ toWeakSpace 𝕜 F (u n)) atTop (𝓝 (toWeakSpace 𝕜 F x)) := by
+  -- Every subsequence has a weakly convergent further subsequence, whose limit must be `x`.
+  refine tendsto_of_subseq_tendsto fun ns hns ↦ ?_
+  obtain ⟨χ, -, hχ⟩ := strictMono_subseq_of_tendsto_atTop hns
+  obtain ⟨y, ψ, hψ, hy⟩ := tendsto_subseq_toWeakSpace_of_isBounded hF
+    (hu.subset (range_comp_subset_range (ns ∘ χ) u))
+  exact ⟨χ ∘ ψ, h (ns ∘ χ ∘ ψ) y (hχ.comp hψ) hy ▸ hy⟩
 
 /-- In a reflexive real or complex normed space, every norm-bounded, sequentially weakly closed
 subset is weakly compact. -/

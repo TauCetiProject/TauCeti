@@ -5,28 +5,36 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Category.Grp.AB
+public import Mathlib.Algebra.Homology.ShortComplex.ExactFunctor
 public import Mathlib.CategoryTheory.Adjunction.Mates
 public import Mathlib.CategoryTheory.Limits.Preserves.FunctorCategory
 public import Mathlib.CategoryTheory.Preadditive.AdditiveFunctor
+public import Mathlib.CategoryTheory.Sites.Abelian
 public import Mathlib.CategoryTheory.Sites.Continuous
 public import Mathlib.CategoryTheory.Sites.EpiMono
 public import Mathlib.CategoryTheory.Sites.Limits
 public import Mathlib.CategoryTheory.Sites.PreservesLocallyBijective
+public import TauCeti.CategoryTheory.Sites.Abelian.LocallySurjective
+public import TauCeti.CategoryTheory.Sites.Linear
 
 /-!
 # Exactness properties of the pushforward along a continuous functor
 
 Let `u : C ⥤ D` be a continuous functor from a site `(C, J)` to a site `(D, K)`. The pushforward
 `u.sheafPushforwardContinuous A J K`, sending a sheaf `F` on `D` to `F ∘ u` on `C`, is additive
-when `A` is preadditive, and preserves limits of any shape `I` that `A` has (in particular finite
-limits and sequential limits), since limits of sheaves are computed on the underlying presheaves.
+when `A` is preadditive, linear when `A` is linear, and preserves limits of any shape `I` that `A`
+has (in particular finite limits and sequential limits), since limits of sheaves are computed on the
+underlying presheaves.
 
 When `u` is moreover cocontinuous (`u.IsCocontinuous J K`), precomposition with `u.op` preserves
 locally surjective morphisms (`CategoryTheory.Presheaf.isLocallySurjective_whisker`), so
 `u.sheafPushforwardContinuous` preserves local surjectivity, and hence preserves epimorphisms of
 `Type w`-valued sheaves when `K` admits sheafification (`[HasSheafify K (Type w)]`), and of
 `A`-valued sheaves under `[J.HasSheafCompose (forget A)]` and the standard hypotheses on `(D, K)`
-and `A` identifying epimorphisms in `Sheaf K A` with locally surjective morphisms.
+and `A` identifying epimorphisms in `Sheaf K A` with locally surjective morphisms. On abelian
+sheaves it then preserves finite colimits, so it is exact
+(`CategoryTheory.Functor.preservesFiniteColimits_sheafPushforwardContinuous_addCommGrpCat`).
 
 Pushforward along natural transformations of continuous functors is contravariant
 (`CategoryTheory.Functor.sheafPushforwardContinuousNatTrans_comp`). For adjunctions of continuous
@@ -51,6 +59,15 @@ variable {C : Type*} [Category* C] {D : Type*} [Category* D] (u : C ⥤ D)
 /-- The pushforward of sheaves along a continuous functor is additive. -/
 instance [Preadditive A] : (u.sheafPushforwardContinuous A J K).Additive where
   map_add := rfl
+
+/-- The pushforward of sheaves along a continuous functor is linear. -/
+instance sheafPushforwardContinuous_linear (R : Type*) [Semiring R] [Preadditive A]
+    [CategoryTheory.Linear R A] : (u.sheafPushforwardContinuous A J K).Linear R where
+  map_smul f r := by
+    ext X
+    -- Both sides are computed sectionwise: at `X` they are the value of `r • f` at `u.obj X`.
+    rw [Sheaf.Hom.smul_hom, NatTrans.app_smul]
+    exact congrArg (NatTrans.app · (u.op.obj X)) (Sheaf.Hom.smul_hom r f)
 
 /-- The pushforward of sheaves along a continuous functor preserves limits of any shape that `A`
 has, since limits of sheaves are computed on the underlying presheaves. -/
@@ -107,6 +124,20 @@ instance preservesEpimorphisms_sheafPushforwardContinuous
   preserves φ _ := by
     have : Sheaf.IsLocallySurjective φ := (Sheaf.isLocallySurjective_iff_epi' (φ := φ)).2 ‹_›
     infer_instance
+
+/-- If `u` is both continuous and cocontinuous, the pushforward of abelian sheaves along `u`
+preserves finite colimits: it preserves finite limits, and epimorphisms because they are locally
+surjective. -/
+instance preservesFiniteColimits_sheafPushforwardContinuous_addCommGrpCat [u.IsCocontinuous J K]
+    [HasSheafify J AddCommGrpCat.{w}] [HasSheafify K AddCommGrpCat.{w}] :
+    PreservesFiniteColimits (u.sheafPushforwardContinuous AddCommGrpCat.{w} J K) := by
+  have : (u.sheafPushforwardContinuous AddCommGrpCat.{w} J K).PreservesEpimorphisms :=
+    ⟨fun φ _ ↦ by
+      have := Sheaf.isLocallySurjective_of_epi_addCommGrp φ
+      infer_instance⟩
+  have := Functor.preservesHomology_of_preservesEpis_and_kernels
+    (u.sheafPushforwardContinuous AddCommGrpCat.{w} J K)
+  exact Functor.preservesFiniteColimits_of_preservesHomology _
 
 end CategoryTheory.Functor
 

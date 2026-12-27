@@ -7,6 +7,7 @@ module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.FlatRank
 public import TauCeti.AlgebraicGeometry.GroupScheme.Kernel.Basic
+import TauCeti.AlgebraicGeometry.Morphisms.FinitePresentation.Basic
 
 /-!
 # Finite flat commutative group schemes
@@ -32,6 +33,7 @@ affine base, see `TauCeti.FiniteLocallyFreeCommAffineGroupSchemeCat`.
   of schemes, with `grpMk_baseChange` identifying its group object with the image of that of `G`
   under `(Over.pullback f).mapGrp`. The functor `baseChangeFunctor` bundles base change on
   objects and homomorphisms.
+  `baseChangeIdIso` identifies base change along the identity with the original group.
 * `TauCeti.AlgebraicGeometry.FiniteFlatCommGroupScheme.ofGrp`: a commutative group object of
   `Over S` with finite locally free structure morphism, as a finite flat group scheme.
 * `TauCeti.AlgebraicGeometry.FiniteFlatCommGroupScheme.ofKernel`: the scheme-theoretic kernel of a
@@ -134,6 +136,23 @@ theorem homMk_comp_homMk {S : Scheme.{u}} {G H K : FiniteFlatCommGroupScheme S}
 theorem hom_ext {S : Scheme.{u}} {G H : FiniteFlatCommGroupScheme S} (f g : G ⟶ H)
     (h : f.hom = g.hom) : f = g :=
   InducedCategory.hom_ext h
+
+/-- A homomorphism of finite flat group schemes is finite. -/
+instance isFinite_hom_hom_hom_left {S : Scheme.{u}} {G H : FiniteFlatCommGroupScheme S}
+    (f : G ⟶ H) : IsFinite f.hom.hom.hom.left :=
+  have : IsFinite (f.hom.hom.hom.left ≫ H.structureMap) := by
+    rw [show f.hom.hom.hom.left ≫ H.structureMap = G.structureMap from Over.w f.hom.hom.hom]
+    infer_instance
+  .of_comp _ H.structureMap
+
+/-- A homomorphism of finite flat group schemes is locally of finite presentation. -/
+instance locallyOfFinitePresentation_hom_hom_hom_left {S : Scheme.{u}}
+    {G H : FiniteFlatCommGroupScheme S} (f : G ⟶ H) :
+    LocallyOfFinitePresentation f.hom.hom.hom.left :=
+  have : LocallyOfFinitePresentation (f.hom.hom.hom.left ≫ H.structureMap) := by
+    rw [show f.hom.hom.hom.left ≫ H.structureMap = G.structureMap from Over.w f.hom.hom.hom]
+    infer_instance
+  locallyOfFinitePresentation_of_comp _ H.structureMap
 
 /-- The identity homomorphism has the identity as its underlying group-object map. -/
 @[simp]
@@ -305,6 +324,12 @@ theorem baseChangeFunctor_map_hom {S T : Scheme.{u}} (f : T ⟶ S)
         eqToHom (H.grpMk_baseChange f).symm :=
   (rfl)
 
+-- On the chosen pullbacks both endpoint identifications are reflexive.
+private theorem map_grp {S T : Scheme.{u}} (f : T ⟶ S)
+    {G H : FiniteFlatCommGroupScheme S} (a : G ⟶ H) :
+    ((baseChangeFunctor f).map a).hom = (Over.pullback f).mapGrp.map a.hom :=
+  (baseChangeFunctor_map_hom f a).trans (eq_conj_eqToHom _).symm
+
 /-- Base change commutes with forgetting to group objects over the base. -/
 noncomputable def baseChangeFunctorCompToGrpIso {S T : Scheme.{u}} (f : T ⟶ S) :
     baseChangeFunctor f ⋙ toGrp T ≅ toGrp S ⋙ (Over.pullback f).mapGrp :=
@@ -324,6 +349,34 @@ theorem baseChangeFunctorCompToGrpIso_inv_app {S T : Scheme.{u}} (f : T ⟶ S)
     (G : FiniteFlatCommGroupScheme S) :
     (baseChangeFunctorCompToGrpIso f).inv.app G = eqToHom (G.grpMk_baseChange f).symm :=
   (rfl)
+
+/-- Base change along the identity of the base recovers the original group scheme. -/
+noncomputable def baseChangeIdIso {S : Scheme.{u}} (G : FiniteFlatCommGroupScheme S) :
+    G.baseChange (𝟙 S) ≅ G :=
+  isoMk ((Functor.mapGrpNatIso Over.pullbackId ≪≫ Functor.mapGrpIdIso).app (Grp.mk G.toOver))
+
+/-- The forward group map of the identity base change comes from the pullback comparison. -/
+@[simp]
+theorem baseChangeIdIso_hom_hom {S : Scheme.{u}} (G : FiniteFlatCommGroupScheme S) :
+    G.baseChangeIdIso.hom.hom = eqToHom (G.grpMk_baseChange (𝟙 S)) ≫
+      (Functor.mapGrpNatIso Over.pullbackId ≪≫ Functor.mapGrpIdIso).hom.app (Grp.mk G.toOver) :=
+  -- The chosen pullback makes grpMk_baseChange reflexive, so its transport is the identity.
+  (congrArg (fun p ↦ p.hom)
+    (isoMk_hom (G := G.baseChange (𝟙 _)) (H := G)
+      ((Functor.mapGrpNatIso Over.pullbackId ≪≫ Functor.mapGrpIdIso).app (Grp.mk G.toOver)))).trans
+    (Category.id_comp _).symm
+
+/-- The inverse group map of the identity base change comes from the pullback comparison. -/
+@[simp]
+theorem baseChangeIdIso_inv_hom {S : Scheme.{u}} (G : FiniteFlatCommGroupScheme S) :
+    G.baseChangeIdIso.inv.hom =
+      (Functor.mapGrpNatIso Over.pullbackId ≪≫ Functor.mapGrpIdIso).inv.app (Grp.mk G.toOver) ≫
+        eqToHom (G.grpMk_baseChange (𝟙 S)).symm :=
+  -- The chosen pullback makes grpMk_baseChange reflexive, so its transport is the identity.
+  (congrArg (fun p ↦ p.hom)
+    (isoMk_inv (G := G.baseChange (𝟙 _)) (H := G)
+      ((Functor.mapGrpNatIso Over.pullbackId ≪≫ Functor.mapGrpIdIso).app (Grp.mk G.toOver)))).trans
+    (Category.comp_id _).symm
 
 /-- A commutative group object of `Over S` whose structure morphism is finite, flat, and locally
 of finite presentation, as a finite locally free commutative group scheme over `S`. Its group

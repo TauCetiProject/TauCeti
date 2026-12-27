@@ -7,7 +7,7 @@ module
 
 public import TauCeti.NumberTheory.ArithmeticDirichletSeries.EulerProduct.Basic
 public import TauCeti.NumberTheory.ArithmeticDirichletSeries.Trivial
-import TauCeti.NumberTheory.NumberField.Ideal.IntegersRat
+import TauCeti.NumberTheory.Padics.HeightOneSpectrum.Norm
 
 /-!
 # Local Euler factors and Dedekind zeta coefficients from residue degrees
@@ -67,7 +67,7 @@ theorem normCoeff_one_apply_prime_pow_eq_prod_ofPowerSeries (K : Type*) [Field K
       (Ideal.absNorm v.asIdeal : 𝓞 K) ∈ Q.asIdeal → Q ∈ Finset.univ.image toSpec := by
     intro Q hQ
     have hdvd : Q.asIdeal ∣ Ideal.map (algebraMap (𝓞 ℚ) (𝓞 K)) v.asIdeal := by
-      rw [Ideal.dvd_iff_le, ← Rat.RingOfIntegers.ideal_span_absNorm_eq_self v.asIdeal,
+      rw [Ideal.dvd_iff_le, ← Rat.IsIntegralClosure.ideal_span_absNorm_eq_self v.asIdeal,
         Ideal.map_span, Set.image_singleton, map_natCast, Ideal.span_singleton_le_iff_mem]
       exact hQ
     exact Finset.mem_image.mpr ⟨e ⟨Q, hdvd⟩, Finset.mem_univ _, by simp [toSpec]⟩
@@ -124,7 +124,7 @@ theorem dedekindZetaCoeff_eq_of_forall_map_inertiaDeg_eq
       IdealArithmeticFunction.isMultiplicative_one.normCoeff _
       IdealArithmeticFunction.isMultiplicative_one.normCoeff]
     intro p k hp
-    obtain ⟨v, hv⟩ := Rat.HeightOneSpectrum.exists_absNorm_eq hp
+    obtain ⟨v, hv⟩ := Rat.HeightOneSpectrum.exists_absNorm_eq (𝓞 ℚ) hp
     rw [← hv, normCoeff_one_apply_prime_pow_eq_prod_ofPowerSeries,
       normCoeff_one_apply_prime_pow_eq_prod_ofPowerSeries, h v]
   have hn_eq := congrArg (fun f : ArithmeticFunction ℂ ↦ f n) hfun

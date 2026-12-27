@@ -59,10 +59,7 @@ theorem exists_steadyState_riccatiMap (A : Matrix n n ℝ) (C : Matrix p n ℝ)
     simpa only [conjTranspose_eq_transpose_of_trivial] using posSemidef_conjTranspose_mul_self Gᵀ
   obtain ⟨P, hlim⟩ := hQ.exists_tendsto_riccatiMap_iterate_zero hR hL.isTopologicallyNilpotent
   obtain ⟨hP, hfix⟩ := posSemidef_and_riccatiMap_eq_of_tendsto_iterate hQ hR PosSemidef.zero hlim
-  -- Stabilizability supplies the observer for the same regulator.
-  have hobs : ∃ F : Matrix q n ℝ, IsTopologicallyNilpotent ((Aᵀ)ᵀ + (Gᵀ)ᵀ * F) := by
-    simpa only [transpose_transpose, isSchurStable_iff_isTopologicallyNilpotent] using
-      (isSchurStabilizable_iff A G).mp hs
+  have hobs := (isSchurDetectable_transpose A G).mpr hs
   refine ⟨P, ⟨hP, ?_⟩, ?_, ?_, ?_⟩
   · simpa only [transpose_transpose] using hfix
   · intro P' hP' hfix'
@@ -70,9 +67,9 @@ theorem exists_steadyState_riccatiMap (A : Matrix n n ℝ) (C : Matrix p n ℝ)
       (by simpa only [transpose_transpose] using hfix') hfix
   · intro P₀ hP₀
     simpa only [transpose_transpose] using
-      tendsto_riccatiMap_iterate_of_detectable hP hP₀ hR hobs hfix
+      tendsto_riccatiMap_iterate Aᵀ Cᵀ Gᵀ R hR hobs hP hfix hP₀
   · rw [← isSchurStable_transpose,
       transpose_mul_one_sub_kalmanGain_mul A C hP.isHermitian.isSymm hR.isHermitian.isSymm]
-    exact isSchurStable_add_mul_lqrGain hP hR hobs hfix
+    exact isSchurStable_add_mul_lqrGain Aᵀ Cᵀ Gᵀ R hR hobs hP hfix
 
 end Matrix

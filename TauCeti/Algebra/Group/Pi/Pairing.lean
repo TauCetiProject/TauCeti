@@ -46,6 +46,16 @@ theorem piPairing_apply_single [DecidableEq ι] (x : ∀ i, M i) (i : ι) (y : N
   rw [piPairing_apply, Finset.sum_eq_single_of_mem i (Finset.mem_univ i)
     fun j _ hj ↦ by rw [Pi.single_eq_of_ne hj, map_zero], Pi.single_eq_same]
 
+/-- Pairing an element supported at the index `i` is the pairing at `i`. -/
+theorem piPairing_single_apply [DecidableEq ι] (i : ι) (x : M i) (y : ∀ i, N i) :
+    piPairing e (Pi.single i x) y = e i x (y i) := by
+  rw [piPairing_apply, Finset.sum_eq_single_of_mem i (Finset.mem_univ i)
+    fun j _ hj ↦ by rw [Pi.single_eq_of_ne hj, map_zero, zero_apply], Pi.single_eq_same]
+
+/-- Exchanging the arguments of the sum of pairings gives the sum of the exchanged pairings. -/
+theorem piPairing_flip : (piPairing e).flip = piPairing fun i ↦ (e i).flip :=
+  AddMonoidHom.ext fun y ↦ AddMonoidHom.ext fun x ↦ by simp
+
 /-- The sum of pairings with bijective left adjoints has bijective left adjoint. -/
 theorem piPairing_bijective (he : ∀ i, Function.Bijective (e i)) :
     Function.Bijective (piPairing e) := by

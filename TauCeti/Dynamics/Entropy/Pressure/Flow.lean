@@ -11,6 +11,7 @@ public import Mathlib.Topology.ContinuousMap.Basic
 public import TauCeti.Dynamics.Entropy.Pressure
 public import TauCeti.Dynamics.Flow.Basic
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
+import TauCeti.Dynamics.Entropy.Pressure.Perturbation
 
 /-!
 # Topological pressure of continuous flows
@@ -37,10 +38,14 @@ flow pressure is the topological entropy of the time-`1` map.
 * `TauCeti.intervalIntegrable_comp_flow`: `s ↦ F (ϕ s x)` is interval integrable.
 * `TauCeti.intervalIntegral_comp_flow_add`: orbit integrals split at an intermediate time.
 * `TauCeti.continuous_flowTimeOnePotential`: `F₁` is continuous.
+* `TauCeti.flowTimeOnePotential_add`, `TauCeti.flowTimeOnePotential_eq_of_coboundary`: `F₁` is
+  additive in `F`, and is a coboundary for the time-`1` map if `F` is one for the flow.
 * `TauCeti.birkhoffSum_flowTimeOnePotential`: `birkhoffSum (ϕ 1) F₁ n x = ∫ s in 0..n, F (ϕ s x)`.
 * `TauCeti.flowTopologicalPressure_zero`: `flowTopologicalPressure ϕ 0 = coverEntropy (ϕ 1) univ`.
 * `TauCeti.flowTopologicalPressure_mono`, `TauCeti.flowTopologicalPressure_add_const`:
   monotonicity in the potential and `P(ϕ, F + c) = P(ϕ, F) + c`.
+* `TauCeti.flowTopologicalPressure_add_coboundary`: on a compact space, adding a flow coboundary to
+  the potential does not change the pressure.
 * `TauCeti.intervalIntegral_comp_timeChange`, `TauCeti.flowTimeOnePotential_timeChange`: orbit
   integrals of `c • F` for the time change `t ↦ ϕ (c * t)` are orbit integrals of `F` for `ϕ` over
   segments `c` times as long.
@@ -83,6 +88,30 @@ theorem intervalIntegrable_comp_flow {E : Type*} [NormedAddCommGroup E] (F : C(X
     {μ : MeasureTheory.Measure ℝ} [MeasureTheory.IsLocallyFiniteMeasure μ] (a b : ℝ) :
     IntervalIntegrable (fun s ↦ F (ϕ s x)) μ a b :=
   (F.continuous.comp' (ϕ.continuous_eval_const x)).intervalIntegrable a b
+
+/-- The time-`1` potential is additive in the potential. -/
+@[simp]
+theorem flowTimeOnePotential_add (F G : C(X, ℝ)) :
+    flowTimeOnePotential ϕ (F + G) = flowTimeOnePotential ϕ F + flowTimeOnePotential ϕ G := by
+  ext x
+  simp only [flowTimeOnePotential_def, Pi.add_apply, add_apply]
+  exact integral_add (intervalIntegrable_comp_flow ϕ F x _ _)
+    (intervalIntegrable_comp_flow ϕ G x _ _)
+
+/-- The time-`1` potential of a constant is that constant. -/
+@[simp]
+theorem flowTimeOnePotential_const (c : ℝ) :
+    flowTimeOnePotential ϕ (ContinuousMap.const X c) = fun _ ↦ c := by
+  ext x
+  simp [flowTimeOnePotential_def]
+
+/-- If `G` is a coboundary for the flow, in the sense that a continuous `u` has
+`u (ϕ t x) - u x = ∫ s in 0..t, G (ϕ s x)`, then the time-`1` potential of `G` is a coboundary for
+the time-`1` map. -/
+theorem flowTimeOnePotential_eq_of_coboundary {u G : C(X, ℝ)}
+    (h : ∀ (t : ℝ) (x : X), u (ϕ t x) - u x = ∫ s in (0 : ℝ)..t, G (ϕ s x)) :
+    flowTimeOnePotential ϕ G = u ∘ ϕ 1 - u :=
+  funext fun x ↦ (h 1 x).symm
 
 /-- The integral of `F` along the flow line from `x` over `[0, a + b]` splits at time `a`, with
 the second integral taken along the flow line from `ϕ a x`. -/
@@ -157,11 +186,25 @@ theorem flowTopologicalPressure_add_const (c : ℝ) :
     flowTopologicalPressure ϕ (F + ContinuousMap.const X c) = flowTopologicalPressure ϕ F + c := by
   have : flowTimeOnePotential ϕ (F + ContinuousMap.const X c) =
       fun x ↦ flowTimeOnePotential ϕ F x + c := by
-    funext x
-    simp only [flowTimeOnePotential_def, add_apply, ContinuousMap.const_apply]
-    rw [integral_add (intervalIntegrable_comp_flow ϕ F x _ _) intervalIntegrable_const]
-    simp
+    rw [flowTimeOnePotential_add, flowTimeOnePotential_const, Pi.add_def]
   rw [flowTopologicalPressure_def, this, topologicalPressure_add_const, flowTopologicalPressure_def]
+
+/-- The pressure of a continuous potential for a flow on a nonempty compact space is not `⊥`. -/
+theorem flowTopologicalPressure_ne_bot [CompactSpace X] [Nonempty X] :
+    flowTopologicalPressure ϕ F ≠ ⊥ := by
+  rw [flowTopologicalPressure_def]
+  exact topologicalPressure_ne_bot_of_nonempty (ϕ 1)
+    ⟨flowTimeOnePotential ϕ F, continuous_flowTimeOnePotential ϕ F⟩
+
+variable {ϕ} in
+/-- Adding to the potential a flow coboundary `G`, whose orbit integrals are the increments of a
+continuous function `ψ`, does not change the pressure of a flow on a compact space. -/
+theorem flowTopologicalPressure_add_coboundary [CompactSpace X] {ψ G : C(X, ℝ)}
+    (hψ : ∀ (t : ℝ) (x : X), ψ (ϕ t x) - ψ x = ∫ s in (0 : ℝ)..t, G (ϕ s x)) :
+    flowTopologicalPressure ϕ (F + G) = flowTopologicalPressure ϕ F := by
+  rw [flowTopologicalPressure_def, flowTimeOnePotential_add,
+    flowTimeOnePotential_eq_of_coboundary ϕ hψ, topologicalPressure_add_coboundary_continuousMap,
+    flowTopologicalPressure_def]
 
 /-- For the trivial flow the time-`1` potential is `F` itself. -/
 @[simp]

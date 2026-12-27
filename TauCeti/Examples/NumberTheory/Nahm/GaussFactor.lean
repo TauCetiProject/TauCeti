@@ -56,9 +56,7 @@ theorem nahmGaussFactor_one_two (a : ℤ) :
 
 /-- The Gauss factor of `Q(n) = n² / 2` vanishes at `1 / 3`. -/
 example : nahmGaussFactor (1 : Matrix (Fin 1) (Fin 1) ℚ) 0 0 2 1 3 = 0 := by
-  -- The lemma is stated for `ZMod (2 * 1)`, which reduces to `ZMod 2`.
-  have h : stdAddChar (1 : ZMod 2) = -1 := by simpa using stdAddChar_natCast_self 1
-  rw [nahmGaussFactor_one_two, Int.cast_one, h]
+  rw [nahmGaussFactor_one_two, Int.cast_one, stdAddChar_one_zmod_two]
   norm_num
 
 /-- The modulus `4` gives the same value. -/

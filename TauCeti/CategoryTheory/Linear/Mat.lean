@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.Finiteness.Basic
 public import TauCeti.CategoryTheory.Linear.Biproduct
 public import TauCeti.CategoryTheory.Preadditive.Mat
+public import TauCeti.CategoryTheory.Preadditive.SingleObj
 
 /-!
 # Linear structure on the matrix category
@@ -17,14 +18,18 @@ finite families of objects of `C` and whose morphisms are matrices of morphisms 
 preadditive structure only. This file shows that an `R`-linear structure on `C` also passes to
 `Mat_ C`, with scalars acting entrywise on matrices.
 
-The embedding `Mat_.embedding C` is then `R`-linear, and so are the functor
-`F.mapMat_ : Mat_ C ⥤ Mat_ D` and, when `D` has finite biproducts, the extensions
-`Mat_.lift F : Mat_ C ⥤ D` and `F.liftToBiproducts : Mat_ C ⥤ D` of an `R`-linear functor
-`F : C ⥤ D`.
+The embedding `Mat_.embedding C` is then `R`-linear, and so are the functors
+`F.mapMat_ : Mat_ C ⥤ Mat_ D` and `F.mapMatrix : Mat_ C ⥤ Mat_ D` and, when `D` has finite
+biproducts, the extensions `Mat_.lift F : Mat_ C ⥤ D` and `F.liftToBiproducts : Mat_ C ⥤ D` of an
+`R`-linear functor `F : C ⥤ D`.
 
 Together with the linear structure on `Karoubi C` (`TauCeti/CategoryTheory/Linear/Karoubi.lean`),
 this makes the additive and idempotent envelope `Karoubi (Mat_ C)` of an `R`-linear category
 `R`-linear.
+
+For an algebra `A` over a commutative semiring `S`, the endomorphism algebra of an object `X` of
+`Mat_ (SingleObj A)` is the matrix algebra `Matrix X.ι X.ι A`
+(`CategoryTheory.Mat_.singleObjEndAlgEquiv`).
 
 ## Main results
 
@@ -32,8 +37,11 @@ this makes the additive and idempotent envelope `Karoubi (Mat_ C)` of an `R`-lin
   linear in their entry (`CategoryTheory.Mat_.single_smul`).
 * The instance `CategoryTheory.Linear R (Mat_ C)`.
 * The instance `Module.Finite R (M ⟶ N)` in `Mat_ C` when the Hom modules of `C` are finite.
-* The instances `(Mat_.embedding C).Linear R`, `F.mapMat_.Linear R`, `(Mat_.lift F).Linear R`
-  and `F.liftToBiproducts.Linear R` for an `R`-linear functor `F`.
+* The instances `(Mat_.embedding C).Linear R`, `F.mapMat_.Linear R`,
+  `F.mapMatrix.Linear R`, `(Mat_.lift F).Linear R` and `F.liftToBiproducts.Linear R` for an
+  `R`-linear functor `F`.
+* `CategoryTheory.Mat_.singleObjEndAlgEquiv : End X ≃ₐ[S] Matrix X.ι X.ι A` for an object `X` of
+  `Mat_ (SingleObj A)`.
 -/
 
 public section
@@ -42,10 +50,10 @@ namespace CategoryTheory
 
 open Limits
 
-universe w v₁ u₁ u₂
+universe w v₁ v₂ u₁ u₂
 
 variable {C : Type u₁} [Category.{v₁} C] [Preadditive C]
-  {R : Type w} [Semiring R] [Linear R C]
+  {R : Type w} [Semiring R] [CategoryTheory.Linear R C]
 
 namespace Mat_
 
@@ -84,16 +92,29 @@ instance : Linear R (Mat_ C) where
 /-- The embedding of `C` into `Mat_ C` as one-by-one matrices is `R`-linear. -/
 instance : (embedding C).Linear R where
 
-variable {D : Type u₂} [Category.{v₁} D] [Preadditive D] [Linear R D]
+end Mat_
 
-/-- The functor induced on matrix categories by an `R`-linear functor is `R`-linear. -/
-instance (F : C ⥤ D) [F.Additive] [F.Linear R] : F.mapMat_.Linear R where
+/-- The functor `F.mapMatrix : Mat_ C ⥤ Mat_ D` induced by an `R`-linear functor `F`, which
+allows independent morphism universes for `C` and `D`, is `R`-linear. -/
+instance Functor.mapMatrix_linear {D : Type u₂} [Category.{v₂} D] [Preadditive D]
+    [CategoryTheory.Linear R D] (F : C ⥤ D) [F.Additive] [F.Linear R] :
+    F.mapMatrix.Linear R where
   map_smul f r := by
     ext i j
-    -- `F.mapMat_` applies `F.map` entrywise (`Functor.mapMat__map`), and scalars act entrywise
-    -- (`Mat_.smul_apply`). Neither lemma rewrites here, since the types of `i` and `j` mention
-    -- `F.mapMat_.obj`, so the goal is closed up to these two definitional unfoldings.
+    -- `F.mapMatrix` applies `F.map` entrywise (`Functor.mapMatrix_map_apply`), and scalars
+    -- act entrywise (`Mat_.smul_apply`). Neither lemma rewrites here, since the types of `i` and
+    -- `j` mention `F.mapMatrix.obj`, so the goal is closed up to these two definitional
+    -- unfoldings.
     exact (F.map_smul r (f i j) :)
+
+/-- The functor induced on matrix categories by an `R`-linear functor is `R`-linear. This is the
+case of `Functor.mapMatrix_linear` with equal morphism universes, since `F.mapMat_` and
+`F.mapMatrix` act in the same way on objects and morphisms. -/
+instance {D : Type u₂} [Category.{v₁} D] [Preadditive D] [Linear R D] (F : C ⥤ D) [F.Additive]
+    [F.Linear R] : F.mapMat_.Linear R :=
+  inferInstanceAs (F.mapMatrix.Linear R)
+
+namespace Mat_
 
 variable {E : Type u₁} [Category.{v₁} E] [Preadditive E] [Linear R E]
 
@@ -129,3 +150,30 @@ instance liftToBiproducts_linear (F : C ⥤ E) [F.Additive] [F.Linear R] :
     exact biproduct.matrix_smul r _
 
 end CategoryTheory.Functor
+
+namespace CategoryTheory.Mat_
+
+variable {A : Type*} [Ring A] (S : Type*) [CommSemiring S] [Algebra S A]
+
+/-- **The endomorphism algebra of an object `X` of `Mat_ (SingleObj A)` is the matrix algebra
+`Matrix X.ι X.ι A`**, through `Mat_.singleObjHomEquiv`. -/
+noncomputable def singleObjEndAlgEquiv (X : Mat_ (SingleObj A)) : End X ≃ₐ[S] Matrix X.ι X.ι A where
+  __ := End.addEquiv.trans singleObjHomEquiv
+  map_mul' _ _ := by simp
+  -- Scalars act entrywise on `Mat_ (SingleObj A)`, and on its entries as on `A`.
+  map_smul' _ _ := by ext; simp
+
+/-- `Mat_.singleObjEndAlgEquiv` sends an endomorphism to the matrix of its underlying morphism. -/
+@[simp]
+theorem singleObjEndAlgEquiv_apply (X : Mat_ (SingleObj A)) (f : End X) :
+    singleObjEndAlgEquiv S X f = singleObjHomEquiv f.asHom :=
+  (rfl)
+
+/-- The inverse of `Mat_.singleObjEndAlgEquiv` sends a matrix to the endomorphism with that
+matrix. -/
+@[simp]
+theorem singleObjEndAlgEquiv_symm_apply (X : Mat_ (SingleObj A)) (x : Matrix X.ι X.ι A) :
+    (singleObjEndAlgEquiv S X).symm x = End.of (singleObjHomEquiv.symm x) :=
+  (rfl)
+
+end CategoryTheory.Mat_

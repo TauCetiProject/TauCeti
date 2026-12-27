@@ -133,6 +133,11 @@ lemma isEquivalence_mk'_edge_iff (e : Edge x₀ x₁) :
     (mk' e.edge).IsEquivalence ↔ e.IsEquivalence :=
   isEquivalence_iff_of_edge_eq (mk'_edge e.edge)
 
+/-- A map of simplicial sets preserves the `1`-simplices that are equivalences. -/
+lemma IsEquivalence.mk'_app {s : X _⦋1⦌} (hs : (mk' s).IsEquivalence) (f : X ⟶ Y) :
+    (mk' (f.app _ s)).IsEquivalence :=
+  (isEquivalence_iff_of_edge_eq (e := (mk' s).map f) (e' := mk' (f.app _ s)) rfl).1 (hs.map f)
+
 /-- Transporting an edge along equalities of its endpoints does not change whether it is an
 equivalence. -/
 @[simp]
@@ -333,7 +338,7 @@ lemma range_le_core_iff_isEquivalence_yonedaEquiv (f : Δ[1] ⟶ X) :
 lemma image_core_le (f : X ⟶ Y) : X.core.image f ≤ Y.core := by
   rw [le_core_iff]
   rintro _ ⟨s, hs, rfl⟩
-  exact (isEquivalence_iff_of_edge_eq (by simp)).1 (((edge_mem_core_iff (mk' s)).1 hs).map f)
+  exact ((edge_mem_core_iff (mk' s)).1 hs).mk'_app f
 
 /-- The map `X.core ⟶ Y.core` induced by a map of simplicial sets `f : X ⟶ Y`. -/
 def core.map (f : X ⟶ Y) : (X.core : SSet.{u}) ⟶ (Y.core : SSet.{u}) :=
@@ -402,8 +407,7 @@ lemma eqToHom_core_ι (h : X = Y) :
 /-- Every map from a Kan complex into `X` factors through `X.core`. -/
 lemma range_le_core_of_kanComplex [KanComplex Y] (f : Y ⟶ X) :
     Subcomplex.range f ≤ X.core :=
-  (range_le_core_iff f).2 fun y ↦
-    (isEquivalence_iff_of_edge_eq (by simp)).1 ((isEquivalence_of_kanComplex (mk' y)).map f)
+  (range_le_core_iff f).2 fun y ↦ (isEquivalence_of_kanComplex (mk' y)).mk'_app f
 
 /-- Every Kan complex contained in `X` lies in the core of `X`. -/
 lemma le_core_of_kanComplex (A : X.Subcomplex) [KanComplex (A : SSet)] : A ≤ X.core := by

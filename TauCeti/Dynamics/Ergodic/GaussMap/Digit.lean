@@ -21,6 +21,9 @@ denominator `n` of Mathlib's continued fraction `GenContFract.of v` is `none` wh
 of `Int.fract v` is `0`, and is that digit otherwise. On an irrational `x ∈ [0, 1]` each digit is
 positive.
 
+If `Int.fract v` is fixed by `y ↦ (a + y)⁻¹` for a natural number `a`, the digits of
+`Int.fract v` are all `a`.
+
 ## Main definitions
 
 * `Real.gaussDigit`: the digit `⌊(T^[n] x)⁻¹⌋₊` of `x` at the index `n`.
@@ -41,6 +44,8 @@ positive.
   digit otherwise.
 * `Real.partQuot_eq_gaussDigit_fract`: the partial quotient `Real.partQuot v n` is the digit `n`
   of `Int.fract v`.
+* `Real.partQuot_eq_of_inv_natCast_add_fract_eq_fract`: the fixed-point equation
+  `(a + Int.fract v)⁻¹ = Int.fract v` gives `v.partQuot n = a` for every `n`.
 * `Real.partDens_get?_eq_some_gaussDigit_fract_of_not_terminatedAt`,
   `Real.partDens_get?_eq_some_gaussDigit_of_not_terminatedAt`: before the continued fraction
   of `v` terminates, its partial denominator `n` is `some` of the digit `n` of `Int.fract v`,
@@ -144,6 +149,18 @@ theorem partQuot_eq_gaussDigit_fract (v : ℝ) (n : ℕ) :
   split_ifs at hn with h0
   · rw [partQuot_def, hn, Option.getD_none, Nat.floor_zero, h0]
   · rw [partQuot_def, hn, Option.getD_some, Nat.floor_natCast]
+
+/-- If `Int.fract x` is fixed by `y ↦ (a + y)⁻¹`, then every partial quotient after the
+integer part is `a`. This includes `a = 0` for integral `x`, with zero digits after termination. -/
+theorem partQuot_eq_of_inv_natCast_add_fract_eq_fract {x : ℝ} {a : ℕ}
+    (h : (a + Int.fract x)⁻¹ = Int.fract x) (n : ℕ) : x.partQuot n = a := by
+  have hx : Int.fract x ∈ Set.Ico (0 : ℝ) 1 := ⟨Int.fract_nonneg x, Int.fract_lt_one x⟩
+  have hfix : gaussMap (Int.fract x) = Int.fract x := by
+    simpa only [Int.cast_natCast, h] using gaussMap_inv_intCast_add a hx
+  have hd := gaussDigit_iterate_gaussMap (Int.fract x) n 0
+  rw [Function.iterate_fixed hfix, zero_add] at hd
+  rw [partQuot_eq_gaussDigit_fract, ← hd]
+  simpa only [h] using gaussDigit_inv_natCast_add_zero a hx
 
 /-- If the continued fraction of `v` has not terminated at `n`, its partial denominator `n` is
 `some` of the digit `n` of `Int.fract v`. -/

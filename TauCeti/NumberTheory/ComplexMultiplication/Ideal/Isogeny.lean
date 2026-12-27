@@ -10,8 +10,8 @@ import TauCeti.Algebra.Algebra.Operations
 import TauCeti.NumberTheory.ComplexMultiplication.LatticeClass
 import TauCeti.NumberTheory.NumberField.Global.Orders.Quadratic.Basic
 import TauCeti.Data.ZMod.Cyclic
+import TauCeti.RingTheory.FractionalIdeal.Operations
 import TauCeti.RingTheory.FractionalIdeal.Projective
-import TauCeti.RingTheory.Localization.Submodule
 import TauCeti.RingTheory.PicardGroup.Quotient
 import Mathlib.Algebra.Order.Monoid.Unbundled.Units
 
@@ -119,7 +119,7 @@ private theorem ker_kerParam :
     (kerParam hL hM hIJ).ker = (𝔫 • (⊤ : Submodule O.toSubalgebra J)).toAddSubgroup := by
   ext x
   have hsub : I.coeToSubmodule = 𝔫 • J.coeToSubmodule := by
-    rw [hIJ, coeToSubmodule_mul, coeToSubmodule_coeIdeal, IsLocalization.coeSubmodule_mul_eq_smul]
+    rw [hIJ, coeToSubmodule_coeIdeal_mul]
   simp only [AddMonoidHom.mem_ker, Subtype.ext_iff, coe_kerParam, ZeroMemClass.coe_zero,
     PeriodPair.weierstrassPoint_eq_zero_iff, Submodule.mem_toAddSubgroup,
     Submodule.mem_smul_top_iff, ← hsub, mem_coeToSubmodule]

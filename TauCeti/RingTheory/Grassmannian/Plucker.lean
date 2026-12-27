@@ -6,10 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.Grassmannian.Basic
+public import TauCeti.RingTheory.Grassmannian.BaseChange
 public import TauCeti.LinearAlgebra.ExteriorPower.BaseChange
 public import TauCeti.LinearAlgebra.ExteriorPower.Basic
 public import Mathlib.RingTheory.PicardGroup
 import TauCeti.LinearAlgebra.ExteriorPower.Invertible
+import TauCeti.LinearAlgebra.TensorProduct.Kernel
 
 /-!
 # The Plücker map on points of the Grassmannian
@@ -35,9 +37,15 @@ span `⋀ᵏ (A ⊗[R] M)`; equality then holds because comparable points of a G
 
 ## Main results
 
+* `Module.Grassmannian.toSubmodule_plucker_of_ker_eq`: if `N` is the kernel of `φ : X ↠ P`, its
+  Plücker point is the kernel of `⋀ᵏ φ`.
 * `Module.Grassmannian.toSubmodule_plucker_ofSurjective`: the Plücker point of the kernel of
   `φ : X ↠ P` is the kernel of `⋀ᵏ φ`.
 * `Module.Grassmannian.pluckerBaseChange_map`: naturality in the algebra.
+* `Module.Grassmannian.plucker_grassmannianCongr`: the Plücker point of the transport of a point
+  along a linear equivalence.
+* `Module.Grassmannian.pluckerBaseChange_baseChange`: the Plücker point commutes with extending a
+  point from `R` to an `R`-algebra.
 -/
 public section
 
@@ -71,19 +79,42 @@ theorem toSubmodule_plucker (N : G(k, X; R)) :
     (plucker N).toSubmodule = LinearMap.ker (exteriorPower.map k N.toSubmodule.mkQ) := by
   simp [plucker]
 
+/-- If `N` is the kernel of a surjection `φ : X → P`, the Plücker point of `N` is the kernel of
+`⋀ᵏ φ`. -/
+theorem toSubmodule_plucker_of_ker_eq {P : Type*} [AddCommGroup P] [Module R P] (N : G(k, X; R))
+    (φ : X →ₗ[R] P) (hφ : Function.Surjective φ) (h : LinearMap.ker φ = N.toSubmodule) :
+    (plucker N).toSubmodule = LinearMap.ker (exteriorPower.map k φ) := by
+  have hφe : φ = (φ.quotKerEquivOfSurjective hφ).toLinearMap ∘ₗ (LinearMap.ker φ).mkQ := by
+    ext x
+    simp
+  rw [toSubmodule_plucker, ← h]
+  conv_rhs => rw [hφe, exteriorPower.map_comp, ← LinearEquiv.exteriorPower_toLinearMap,
+    LinearEquiv.ker_comp]
+
 /-- The Plücker point of the kernel of a surjection `φ : X → P` onto a finite projective module of
 constant rank `k` is the kernel of `⋀ᵏ φ`. -/
 theorem toSubmodule_plucker_ofSurjective {P : Type*} [AddCommGroup P] [Module R P]
     [Module.Finite R P] [Module.Projective R P] (φ : X →ₗ[R] P) (hφ : Function.Surjective φ)
     (hP : ∀ p, rankAtStalk (R := R) P p = k) :
-    (plucker (ofSurjective φ hφ hP)).toSubmodule = LinearMap.ker (exteriorPower.map k φ) := by
-  set e := φ.quotKerEquivOfSurjective hφ
-  have hφe : φ = e.toLinearMap ∘ₗ (LinearMap.ker φ).mkQ := by
-    ext x
-    simp [e]
-  rw [toSubmodule_plucker, toSubmodule_ofSurjective]
-  conv_rhs => rw [hφe, exteriorPower.map_comp, ← LinearEquiv.exteriorPower_toLinearMap,
-    LinearMap.ker_comp, LinearEquiv.ker, Submodule.comap_bot]
+    (plucker (ofSurjective φ hφ hP)).toSubmodule = LinearMap.ker (exteriorPower.map k φ) :=
+  toSubmodule_plucker_of_ker_eq _ φ hφ (toSubmodule_ofSurjective φ hφ hP).symm
+
+/-- The Plücker point of the transport of `N` along a linear equivalence `e` is the transport of the
+Plücker point of `N` along the exterior power of `e`. -/
+theorem plucker_grassmannianCongr {X' : Type v} [AddCommGroup X'] [Module R X'] (e : X ≃ₗ[R] X')
+    (N : G(k, X; R)) :
+    plucker (e.grassmannianCongr N) = (e.exteriorPower k).grassmannianCongr (plucker N) := by
+  have hs : Function.Surjective (N.toSubmodule.mkQ ∘ₗ e.symm.toLinearMap) :=
+    N.toSubmodule.mkQ_surjective.comp e.symm.surjective
+  have hker : LinearMap.ker (N.toSubmodule.mkQ ∘ₗ e.symm.toLinearMap) =
+      (e.grassmannianCongr N).toSubmodule := by
+    rw [LinearMap.ker_comp, Submodule.ker_mkQ, LinearEquiv.toSubmodule_grassmannianCongr_apply,
+      Submodule.map_equiv_eq_comap_symm]
+  ext : 1
+  rw [toSubmodule_plucker_of_ker_eq _ _ hs hker, exteriorPower.map_comp, LinearMap.ker_comp,
+    ← toSubmodule_plucker, LinearEquiv.toSubmodule_grassmannianCongr_apply,
+    Submodule.map_equiv_eq_comap_symm, LinearEquiv.exteriorPower_symm,
+    LinearEquiv.exteriorPower_toLinearMap]
 
 end Plucker
 
@@ -96,6 +127,13 @@ variable {R : Type u} [CommRing R] {M : Type v} [AddCommGroup M] [Module R M] {k
 read in `A ⊗[R] ⋀ᵏ M` through the base change isomorphism `⋀ᵏ_A (A ⊗[R] M) ≃ A ⊗[R] ⋀ᵏ M`. -/
 noncomputable def pluckerBaseChange (N : G(k, A ⊗[R] M; A)) : G(1, A ⊗[R] ⋀[R]^k M; A) :=
   (exteriorPower.baseChangeEquiv R M A k).symm.grassmannianCongr (plucker N)
+
+/-- The Plücker point over an `R`-algebra `A` is the transport of the Plücker point of `N` along the
+base change isomorphism of exterior powers. -/
+theorem pluckerBaseChange_def (N : G(k, A ⊗[R] M; A)) :
+    pluckerBaseChange N =
+      (exteriorPower.baseChangeEquiv R M A k).symm.grassmannianCongr (plucker N) :=
+  (rfl)
 
 /-- The Plücker point over `A` is the image of the kernel of
 `⋀ᵏ_A (A ⊗[R] M) → ⋀ᵏ_A ((A ⊗[R] M) ⧸ N)` in `A ⊗[R] ⋀ᵏ M`. -/
@@ -114,10 +152,8 @@ private theorem map_mkQ_rTensor_ιMulti (f : A →ₐ[R] B) (N : G(k, A ⊗[R] M
         (f.toLinearMap.rTensor (⋀[R]^k M) ((exteriorPower.baseChangeEquiv R M A k).symm
           (exteriorPower.ιMulti A k fun i ↦ (1 : A) ⊗ₜ[R] m i)))) =
       exteriorPower.ιMulti B k fun i ↦ (map f N).toSubmodule.mkQ ((1 : B) ⊗ₜ[R] m i) := by
-  have hA := exteriorPower.baseChangeEquiv_symm_ιMulti_tmul (R := R) (S := A) (fun _ ↦ (1 : A)) m
-  simp only [Finset.prod_const_one] at hA
-  rw [hA, LinearMap.rTensor_tmul, AlgHom.toLinearMap_apply, map_one,
-    exteriorPower.baseChangeEquiv_tmul_ιMulti, one_smul,
+  rw [exteriorPower.baseChangeEquiv_symm_ιMulti_one_tmul, LinearMap.rTensor_tmul,
+    AlgHom.toLinearMap_apply, map_one, exteriorPower.baseChangeEquiv_tmul_ιMulti, one_smul,
     exteriorPower.map_apply_ιMulti, Function.comp_def]
 
 /-- The key step of `pluckerBaseChange_map`: the image under `f` of a vector of the Plücker point of
@@ -188,6 +224,34 @@ theorem pluckerBaseChange_map (f : A →ₐ[R] B) (N : G(k, A ⊗[R] M; A)) :
   obtain ⟨x, hx, rfl⟩ := hy
   rw [SetLike.mem_coe, toSubmodule_pluckerBaseChange, Submodule.mem_map_equiv, LinearMap.mem_ker]
   exact map_mkQ_rTensor_eq_zero f N hx
+
+variable (A) in
+/-- **The Plücker point of an extended point.** For a point `N` of `G(k, M; R)`, the Plücker point
+over an `R`-algebra `A` of the extension of `N` to `A` is the extension to `A` of the Plücker point
+of `N`. -/
+@[simp]
+theorem pluckerBaseChange_baseChange (N : G(k, M; R)) :
+    pluckerBaseChange (N.baseChange A) = (plucker N).baseChange A := by
+  have hmap : (exteriorPower.baseChangeEquiv R _ A k).symm.toLinearMap ∘ₗ
+        exteriorPower.map k (N.toSubmodule.mkQ.baseChange A) =
+      (exteriorPower.map k N.toSubmodule.mkQ).baseChange A ∘ₗ
+        (exteriorPower.baseChangeEquiv R M A k).symm.toLinearMap :=
+    LinearMap.ext (TauCeti.exteriorPower.baseChangeEquiv_symm_map A k N.toSubmodule.mkQ)
+  have hker : LinearMap.ker (N.toSubmodule.mkQ.baseChange A) = (N.baseChange A).toSubmodule := by
+    rw [toSubmodule_baseChange, LinearMap.ker_baseChange_of_surjective A _
+      N.toSubmodule.mkQ_surjective, Submodule.ker_mkQ]
+  -- the Plücker point of `N.baseChange A` is the preimage of the extension of that of `N`
+  have hplucker : (plucker (N.baseChange A)).toSubmodule =
+      ((plucker N).toSubmodule.baseChange A).comap
+        (exteriorPower.baseChangeEquiv R M A k).symm.toLinearMap := by
+    rw [toSubmodule_plucker_of_ker_eq _ _
+        (LinearMap.baseChange_surjective A N.toSubmodule.mkQ_surjective) hker,
+      ← LinearEquiv.ker_comp (exteriorPower.baseChangeEquiv R _ A k).symm, hmap,
+      LinearMap.ker_comp, LinearMap.ker_baseChange_of_surjective A _
+        (exteriorPower.map_surjective N.toSubmodule.mkQ_surjective), toSubmodule_plucker]
+  ext : 1
+  rw [pluckerBaseChange_def, LinearEquiv.toSubmodule_grassmannianCongr_apply, hplucker,
+    Submodule.map_comap_eq_of_surjective (LinearEquiv.surjective _), toSubmodule_baseChange]
 
 end BaseChange
 

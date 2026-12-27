@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.InnerProductSpace.RankOne
+public import Mathlib.Analysis.InnerProductSpace.Projection.Basic
 public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Invertible
-import Mathlib.Analysis.InnerProductSpace.Projection.Basic
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.RankOneUpdate
 
 /-!
@@ -37,6 +37,8 @@ The update is defined for continuous linear maps `B : E →L[𝕜] F` from an in
 
 * `TauCeti.broydenUpdate_apply_self`: the secant equation `B₊ s = y` for `s ≠ 0`.
 * `TauCeti.broydenUpdate_apply_of_inner_eq_zero`: `B₊ x = B x` for `x` orthogonal to `s`.
+* `TauCeti.broydenUpdate_eq_comp_add`: `B₊` is `B` composed with the orthogonal projection onto
+  `(𝕜 ∙ s)ᗮ`, plus `y s* / ‖s‖²`.
 * `TauCeti.norm_broydenUpdate_sub`: `‖B₊ - B‖ = ‖y - B s‖ / ‖s‖`.
 * `TauCeti.norm_broydenUpdate_sub_le`: the least-change property, `‖B₊ - B‖ ≤ ‖X - B‖` for every
   `X` with `X s = y`.
@@ -45,6 +47,9 @@ The update is defined for continuous linear maps `B : E →L[𝕜] F` from an in
   invertible if and only if `⟪s, B⁻¹ y⟫ ≠ 0`.
 * `TauCeti.broydenStep_snd_apply_sub`: the secant equation along a step of Broyden's method,
   `B₊ (x₊ - x) = f x₊ - f x`, which holds also when the step is zero.
+* `TauCeti.apply_broydenStep_fst_sub`: the quasi-Newton equation `B (x₊ - x) = -f x` for an
+  invertible `B`.
+* `TauCeti.broydenStep_of_not_isInvertible`: a step from a non-invertible `B` changes nothing.
 
 ## References
 
@@ -108,6 +113,16 @@ theorem broydenUpdate_apply_of_inner_eq_zero (B : E →L[𝕜] F) {s x : E} (y :
     (h : inner 𝕜 s x = 0) : broydenUpdate B s y x = B x := by
   rw [broydenUpdate_apply, h, mul_zero, zero_smul, add_zero]
 
+/-- Broyden's update is `B` on the orthogonal complement of the step plus the normalized rank-one
+operator of `y` and `s`: `B₊ = B ∘ pr_(sᗮ) + y s* / ‖s‖²`, where `pr_(sᗮ)` is the orthogonal
+projection onto `(𝕜 ∙ s)ᗮ`. -/
+theorem broydenUpdate_eq_comp_add (B : E →L[𝕜] F) (s : E) (y : F) :
+    broydenUpdate B s y = B ∘L (𝕜 ∙ s)ᗮ.starProjection + rankOneDivNormSq 𝕜 y s := by
+  ext v
+  simp [broydenUpdate_apply, rankOneDivNormSq_apply, Submodule.starProjection_orthogonal_val,
+    Submodule.starProjection_singleton, div_eq_inv_mul, smul_sub]
+  abel
+
 /-- The change of Broyden's update is the normalized rank-one operator of `y - B s` and `s`. -/
 @[simp]
 theorem broydenUpdate_sub_self (B : E →L[𝕜] F) (s : E) (y : F) :
@@ -134,33 +149,22 @@ theorem broydenUpdate_sub (B A : E →L[𝕜] F) (s : E) (y : F) :
   rw [broydenUpdate_def, broydenUpdate_def, sub_apply, sub_sub_sub_cancel_right,
     add_sub_right_comm]
 
+/-- Composing with a continuous linear map `L` on the left commutes with Broyden's update:
+`L ∘ B₊` is the update of `L ∘ B` for the same step `s` and the difference `L y`. -/
+theorem comp_broydenUpdate {G : Type*} [NormedAddCommGroup G] [NormedSpace 𝕜 G] (L : F →L[𝕜] G)
+    (B : E →L[𝕜] F) (s : E) (y : F) :
+    L ∘L broydenUpdate B s y = broydenUpdate (L ∘L B) s (L y) := by
+  ext v
+  simp only [ContinuousLinearMap.comp_apply, broydenUpdate_apply, map_add, map_smul, map_sub]
+
 /-- The operator norm of Broyden's update is at most `‖B‖ + ‖y‖ / ‖s‖`: the update acts as `B` on
 the orthogonal complement of `s` and sends `s` to `y`. For `s = 0` the bound is `‖B‖ ≤ ‖B‖`. -/
 theorem norm_broydenUpdate_le (B : E →L[𝕜] F) (s : E) (y : F) :
     ‖broydenUpdate B s y‖ ≤ ‖B‖ + ‖y‖ / ‖s‖ := by
-  rcases eq_or_ne s 0 with rfl | hs
-  · simp
-  refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun v ↦ ?_
-  -- With `P` the orthogonal projection onto `𝕜 ∙ s`, `P v = c s` and `B₊ v = B (v - P v) + c y`.
-  set c : 𝕜 := ((‖s‖ : 𝕜) ^ 2)⁻¹ * inner 𝕜 s v with hc_def
-  have hP : (𝕜 ∙ s).starProjection v = c • s := by
-    rw [Submodule.starProjection_singleton, div_eq_inv_mul, RCLike.ofReal_pow]
-  have hv : broydenUpdate B s y v = B (((𝕜 ∙ s)ᗮ).starProjection v) + c • y := by
-    rw [broydenUpdate_apply, ← hc_def, Submodule.starProjection_orthogonal_val, hP, map_sub,
-      map_smul, smul_sub]
-    abel
-  have hc : ‖c‖ * ‖s‖ ≤ ‖v‖ := by
-    rw [← norm_smul, ← hP]
-    exact Submodule.norm_starProjection_apply_le _ v
-  have hc' : ‖c‖ ≤ ‖v‖ / ‖s‖ := (le_div_iff₀ (norm_pos_iff.2 hs)).2 hc
-  rw [hv]
-  calc ‖B (((𝕜 ∙ s)ᗮ).starProjection v) + c • y‖ ≤ ‖B‖ * ‖v‖ + ‖v‖ / ‖s‖ * ‖y‖ := by
-        refine norm_add_le_of_le ((B.le_opNorm _).trans ?_) ?_
-        · gcongr
-          exact Submodule.norm_starProjection_apply_le _ v
-        · rw [norm_smul]
-          gcongr
-    _ = (‖B‖ + ‖y‖ / ‖s‖) * ‖v‖ := by ring
+  rw [broydenUpdate_eq_comp_add, ← norm_rankOneDivNormSq (𝕜 := 𝕜) y s]
+  refine (norm_add_le _ _).trans (add_le_add_left ?_ _)
+  exact (ContinuousLinearMap.opNorm_comp_le _ _).trans
+    (mul_le_of_le_one_right (norm_nonneg _) (Submodule.starProjection_norm_le _))
 
 /-- **Invertibility of Broyden's update.** For an invertible `B` and a nonzero step `s`, the
 update `B₊` is invertible if and only if `⟪s, B⁻¹ y⟫ ≠ 0`. -/
@@ -215,6 +219,26 @@ theorem broydenStep_snd_apply_sub (f : E → F) (p : E × (E →L[𝕜] F)) :
   · rw [h, neg_zero, map_zero, sub_zero, sub_self]
   · rw [broydenUpdate_apply_self _ _ (neg_ne_zero.2 h)]
 
+/-- The new map of a step of Broyden's method is Broyden's update of `B` for the step
+`x₊ - x` and the difference `f x₊ - f x`. -/
+theorem broydenStep_snd_eq_broydenUpdate (f : E → F) (p : E × (E →L[𝕜] F)) :
+    (broydenStep f p).2 =
+      broydenUpdate p.2 ((broydenStep f p).1 - p.1) (f (broydenStep f p).1 - f p.1) := by
+  rw [broydenStep_snd, broydenStep_fst, sub_sub_cancel_left]
+
+/-- **The quasi-Newton equation**: for an invertible `B`, the step of Broyden's method from
+`(x, B)` solves `B (x₊ - x) = -f x`. -/
+theorem apply_broydenStep_fst_sub (f : E → F) {p : E × (E →L[𝕜] F)} (hB : p.2.IsInvertible) :
+    p.2 ((broydenStep f p).1 - p.1) = -f p.1 := by
+  rw [broydenStep_fst, sub_sub_cancel_left, map_neg, hB.self_apply_inverse]
+
+/-- A step of Broyden's method from a pair `(x, B)` with `B` not invertible leaves the pair
+unchanged, since `B⁻¹ = 0`. -/
+theorem broydenStep_of_not_isInvertible (f : E → F) {p : E × (E →L[𝕜] F)}
+    (hB : ¬p.2.IsInvertible) : broydenStep f p = p := by
+  rw [broydenStep_def, ContinuousLinearMap.inverse_of_not_isInvertible hB]
+  simp
+
 /-- The Broyden iterates `(x_k, B_k)` of `f` from the pair `(x₀, B₀)`. -/
 def broydenSeq (f : E → F) (x₀ : E) (B₀ : E →L[𝕜] F) (k : ℕ) : E × (E →L[𝕜] F) :=
   (broydenStep f)^[k] (x₀, B₀)
@@ -235,5 +259,12 @@ theorem broydenSeq_zero (f : E → F) (x₀ : E) (B₀ : E →L[𝕜] F) :
 theorem broydenSeq_succ (f : E → F) (x₀ : E) (B₀ : E →L[𝕜] F) (k : ℕ) :
     broydenSeq f x₀ B₀ (k + 1) = broydenStep f (broydenSeq f x₀ B₀ k) := by
   rw [broydenSeq_def, Function.iterate_succ_apply', ← broydenSeq_def]
+
+/-- The Broyden iterates from `(x₀, B₀)` after `m` steps are the Broyden iterates from the
+`m`-th pair `(x_m, B_m)`. -/
+theorem broydenSeq_add (f : E → F) (x₀ : E) (B₀ : E →L[𝕜] F) (k m : ℕ) :
+    broydenSeq f x₀ B₀ (k + m) =
+      broydenSeq f (broydenSeq f x₀ B₀ m).1 (broydenSeq f x₀ B₀ m).2 k := by
+  rw [broydenSeq_def, broydenSeq_def, broydenSeq_def, Function.iterate_add_apply]
 
 end TauCeti

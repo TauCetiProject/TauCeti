@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Homology.SquareZero
 public import TauCeti.LowDimTopology.Heegaard.Knot.LinkSurgery
 public import TauCeti.RingTheory.MvPowerSeries.LinearMap
 import Mathlib.Algebra.Field.ZMod
@@ -41,7 +42,18 @@ generator. Every map is the polynomial map read over power series
   `TauCeti.HeegaardRegionSystem.toMvPowerSeries_aevalFullDifferential_comp_linkSurgeryVerticalMap`),
   onto exactly when `s` is at least every Alexander grading
   (`TauCeti.HeegaardRegionSystem.toMvPowerSeries_linkSurgeryVerticalMap_surjective_iff`): over
-  power series as over polynomials, a monomial `U^{a(x)}` is invertible only when it is `1`.
+  power series as over polynomials, a monomial `U^{a(x)}` is invertible only when it is `1`. For
+  such `s` it is therefore a quasi-isomorphism
+  (`TauCeti.HeegaardRegionSystem.homologyMap_toMvPowerSeries_linkSurgeryVerticalMap_bijective`).
+* **The horizontal map.** The completed vertical map for `-A` and `-s`, which multiplies the
+  coordinate at `x` by `U^{b(x)} = ∏_q U_q ^ max(s_q - A_q(x), 0)`, is a chain map into the
+  completed minus complex of the diagram pointed at the `z`'s
+  (`toMvPowerSeries_aevalFullDifferential_comp_linkSurgeryVerticalMap_neg`),
+  onto exactly when `s` is at most every Alexander grading
+  (`TauCeti.HeegaardRegionSystem.toMvPowerSeries_linkSurgeryVerticalMap_neg_surjective_iff`), and
+  then a quasi-isomorphism (`homologyMap_toMvPowerSeries_linkSurgeryVerticalMap_neg_bijective`).
+  The completed minus differentials pointed at the `w`'s and at the `z`'s square to zero together
+  (`toMvPowerSeries_aevalFullDifferential_comp_self_eq_zero_comm`).
 * **Inclusions.** For `s ≤ s'`, the completed inclusion `𝔄⁻(H, s) → 𝔄⁻(H, s')` multiplies the
   coordinate at `x` by `U^{a_s(x) - a_{s'}(x)}`
   (`TauCeti.HeegaardRegionSystem.toMvPowerSeries_linkSurgeryInclusion_apply`). It is an injective
@@ -146,6 +158,13 @@ theorem toMvPowerSeries_linkSurgeryVerticalMap_surjective_iff :
   · rw [linkSurgeryVerticalMap_eq_id h, LinearMap.toMvPowerSeries_id]
     exact Function.surjective_id
 
+/-- **Small `s`.** The completed horizontal map, the completed vertical map for `-A` and `-s`, is
+onto exactly when `s` is at most every Alexander grading. -/
+theorem toMvPowerSeries_linkSurgeryVerticalMap_neg_surjective_iff :
+    Function.Surjective (H.linkSurgeryVerticalMap (-A) (-s)).toMvPowerSeries ↔
+      ∀ q x, s q ≤ A q x := by
+  simp [toMvPowerSeries_linkSurgeryVerticalMap_surjective_iff]
+
 end VerticalMap
 
 /-! ### The completed inclusions -/
@@ -232,6 +251,20 @@ theorem toMvPowerSeries_aevalFullDifferential_comp_linkSurgeryVerticalMap
   rw [← LinearMap.toMvPowerSeries_comp, ← LinearMap.toMvPowerSeries_comp,
     aevalFullDifferential_comp_linkSurgeryVerticalMap hA]
 
+/-- **The completed horizontal map is a chain map.** For an Alexander multigrading `A`, the
+completed horizontal map, the completed vertical map for `-A` and `-s`, intertwines the completed
+differential of `𝔄⁻(H, s)` with the completed minus differential of the diagram pointed at the
+`z`'s, the variables of the `z`'s of each component `q` identified with `U_q`. -/
+theorem toMvPowerSeries_aevalFullDifferential_comp_linkSurgeryVerticalMap_neg
+    (hA : ∀ {x y : H.Generator} {D : Region → ℤ}, H.IsDomainBetween x y D →
+      ∀ q, A q x - A q y = H.componentAlexanderMultiplicity ws zs D q) :
+    (H.aevalFullDifferential χ (componentVariable zs)).toMvPowerSeries ∘ₗ
+        (H.linkSurgeryVerticalMap (-A) (-s)).toMvPowerSeries =
+      (H.linkSurgeryVerticalMap (-A) (-s)).toMvPowerSeries ∘ₗ
+        (H.linkSurgeryDifferential χ ws A s).toMvPowerSeries := by
+  rw [← LinearMap.toMvPowerSeries_comp, ← LinearMap.toMvPowerSeries_comp,
+    aevalFullDifferential_comp_linkSurgeryVerticalMap_neg hA]
+
 /-- **The completed differential squares to zero exactly when the completed minus differential
 does.** For an Alexander multigrading `A`, the completed differential of `𝔄⁻(H, s)` squares to zero
 exactly when the completed minus differential of the diagram pointed at the `w`'s does. -/
@@ -245,6 +278,20 @@ theorem toMvPowerSeries_linkSurgeryDifferential_comp_self_eq_zero_iff
   rw [← LinearMap.toMvPowerSeries_comp, ← LinearMap.toMvPowerSeries_comp,
     LinearMap.toMvPowerSeries_eq_zero_iff, LinearMap.toMvPowerSeries_eq_zero_iff]
   exact linkSurgeryDifferential_comp_self_eq_zero_iff hA
+
+/-- **The completed minus differentials pointed at the `z`'s and at the `w`'s square to zero
+together.** For an Alexander multigrading `A`, the completed minus differential of the diagram
+pointed at the `z`'s squares to zero exactly when that of the diagram pointed at the `w`'s does. -/
+theorem toMvPowerSeries_aevalFullDifferential_comp_self_eq_zero_comm
+    (hA : ∀ {x y : H.Generator} {D : Region → ℤ}, H.IsDomainBetween x y D →
+      ∀ q, A q x - A q y = H.componentAlexanderMultiplicity ws zs D q) :
+    (H.aevalFullDifferential χ (componentVariable zs)).toMvPowerSeries ∘ₗ
+        (H.aevalFullDifferential χ (componentVariable zs)).toMvPowerSeries = 0 ↔
+      (H.aevalFullDifferential χ (componentVariable ws)).toMvPowerSeries ∘ₗ
+        (H.aevalFullDifferential χ (componentVariable ws)).toMvPowerSeries = 0 := by
+  rw [← LinearMap.toMvPowerSeries_comp, ← LinearMap.toMvPowerSeries_comp,
+    LinearMap.toMvPowerSeries_eq_zero_iff, LinearMap.toMvPowerSeries_eq_zero_iff]
+  exact aevalFullDifferential_comp_self_eq_zero_comm hA
 
 omit [DecidableEq Basepoint] in
 /-- **The completed differential squares to zero** whenever the full differential does. -/
@@ -268,6 +315,42 @@ theorem toMvPowerSeries_linkSurgeryDifferential_comp_linkSurgeryInclusion [Finit
         (H.linkSurgeryDifferential χ ws A s).toMvPowerSeries := by
   rw [← LinearMap.toMvPowerSeries_comp, ← LinearMap.toMvPowerSeries_comp,
     linkSurgeryDifferential_comp_linkSurgeryInclusion hA h]
+
+/-- **The completed vertical map is a quasi-isomorphism for large `s`.** For an Alexander
+multigrading `A` with the completed minus differential of the diagram pointed at the `w`'s squaring
+to zero, and `s` at least every Alexander grading, the completed vertical map from `𝔄⁻(H, s)` to
+the completed minus complex induces a bijection on homology: it is an isomorphism of complexes. -/
+theorem homologyMap_toMvPowerSeries_linkSurgeryVerticalMap_bijective
+    (hA : ∀ {x y : H.Generator} {D : Region → ℤ}, H.IsDomainBetween x y D →
+      ∀ q, A q x - A q y = H.componentAlexanderMultiplicity ws zs D q)
+    (hd : (H.aevalFullDifferential χ (componentVariable ws)).toMvPowerSeries ∘ₗ
+      (H.aevalFullDifferential χ (componentVariable ws)).toMvPowerSeries = 0)
+    (hs : ∀ q x, A q x ≤ s q) :
+    Function.Bijective (LinearMap.homologyMap (H.linkSurgeryVerticalMap A s).toMvPowerSeries
+      ((toMvPowerSeries_linkSurgeryDifferential_comp_self_eq_zero_iff hA).mpr hd) hd
+      (toMvPowerSeries_aevalFullDifferential_comp_linkSurgeryVerticalMap hA).symm) :=
+  LinearMap.homologyMap_bijective_of_bijective _ _ _ _
+    ⟨toMvPowerSeries_linkSurgeryVerticalMap_injective,
+      toMvPowerSeries_linkSurgeryVerticalMap_surjective_iff.mpr hs⟩
+
+/-- **The completed horizontal map is a quasi-isomorphism for small `s`.** For an Alexander
+multigrading `A` with the completed minus differential of the diagram pointed at the `w`'s squaring
+to zero (so that the one pointed at the `z`'s does too), and `s` at most every Alexander grading,
+the completed horizontal map from `𝔄⁻(H, s)` to the completed minus complex of the diagram pointed
+at the `z`'s induces a bijection on homology: it is an isomorphism of complexes. -/
+theorem homologyMap_toMvPowerSeries_linkSurgeryVerticalMap_neg_bijective
+    (hA : ∀ {x y : H.Generator} {D : Region → ℤ}, H.IsDomainBetween x y D →
+      ∀ q, A q x - A q y = H.componentAlexanderMultiplicity ws zs D q)
+    (hd : (H.aevalFullDifferential χ (componentVariable ws)).toMvPowerSeries ∘ₗ
+      (H.aevalFullDifferential χ (componentVariable ws)).toMvPowerSeries = 0)
+    (hs : ∀ q x, s q ≤ A q x) :
+    Function.Bijective (LinearMap.homologyMap (H.linkSurgeryVerticalMap (-A) (-s)).toMvPowerSeries
+      ((toMvPowerSeries_linkSurgeryDifferential_comp_self_eq_zero_iff hA).mpr hd)
+      ((toMvPowerSeries_aevalFullDifferential_comp_self_eq_zero_comm hA).mpr hd)
+      (toMvPowerSeries_aevalFullDifferential_comp_linkSurgeryVerticalMap_neg hA).symm) :=
+  LinearMap.homologyMap_bijective_of_bijective _ _ _ _
+    ⟨toMvPowerSeries_linkSurgeryVerticalMap_injective,
+      toMvPowerSeries_linkSurgeryVerticalMap_neg_surjective_iff.mpr hs⟩
 
 end ChainMap
 

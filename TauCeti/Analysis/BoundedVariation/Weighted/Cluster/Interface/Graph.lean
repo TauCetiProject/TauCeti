@@ -14,7 +14,7 @@ import TauCeti.Analysis.BoundedVariation.Weighted.ZeroPerimeter
 
 The **interface graph** of a cluster `Ω` (`TauCeti.Cluster.interfaceGraph`) has the indices of
 the cells as vertices, with an edge `{i, j}` whenever `i ≠ j` and the interface area `A_ij` is
-nonzero. For a `C¹` weight in dimension `n ≥ 2`, if every cell has positive measure the interface
+nonzero. For a `C¹` weight, if every cell has positive measure the interface
 graph is connected (`TauCeti.Cluster.interfaceGraph_connected`): the cells reachable from one
 cell form a union `U` with `P_μ(U) = Σ_{i ∈ S, j ∉ S} A_ij = 0`, so `U` is null or conull
 (`TauCeti.volume_eq_zero_or_volume_compl_eq_zero_of_weightedPerimeter_eq_zero`), which forces
@@ -31,7 +31,7 @@ public section
 
 noncomputable section
 
-open MeasureTheory Set Module
+open MeasureTheory Set
 
 namespace TauCeti
 
@@ -50,9 +50,9 @@ theorem interfaceGraph_adj {Ω : Cluster W q} {i j : Fin q} :
     Ω.interfaceGraph.Adj i j ↔ i ≠ j ∧ Ω.interfaceArea i j ≠ 0 := by
   rw [interfaceGraph, SimpleGraph.fromRel_adj, Ω.interfaceArea_comm j i, or_self]
 
-/-- **The interface graph is connected.** For a `C¹` weight in dimension `n ≥ 2`, if every cell
-of a cluster has positive weighted measure, then its interface graph is connected. -/
-theorem interfaceGraph_connected (hW : ContDiff ℝ 1 W) (hn : 2 ≤ finrank ℝ E) [NeZero q]
+/-- **The interface graph is connected.** For a `C¹` weight, if every cell of a cluster has positive
+weighted measure, then its interface graph is connected. -/
+theorem interfaceGraph_connected (hW : ContDiff ℝ 1 W) [NeZero q]
     (Ω : Cluster W q) (hpos : ∀ i, weightedMeasure W (Ω.cell i) ≠ 0) :
     Ω.interfaceGraph.Connected := by
   classical
@@ -63,7 +63,7 @@ theorem interfaceGraph_connected (hW : ContDiff ℝ 1 W) (hn : 2 ≤ finrank ℝ
   have hmem {k : Fin q} : k ∈ S ↔ Ω.interfaceGraph.Reachable 0 k := by simp [hS]
   -- No interface joins a cell of `S` to a cell outside `S`.
   have h0 : weightedPerimeter W ⊤ (⋃ i ∈ S, Ω.cell i) = 0 := by
-    rw [Ω.weightedPerimeter_biUnion_cell_eq_sum_interfaceArea hW hn]
+    rw [Ω.weightedPerimeter_biUnion_cell_eq_sum_interfaceArea hW]
     refine Finset.sum_eq_zero fun i hi => Finset.sum_eq_zero fun k hk => ?_
     by_contra hne
     rw [Finset.mem_compl, hmem] at hk

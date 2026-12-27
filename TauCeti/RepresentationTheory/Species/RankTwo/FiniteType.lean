@@ -78,6 +78,13 @@ theorem rank_right_lt_card_indecomposable (h : M.FiniteLeft)
       Nat.card_le_card_of_injective _ hinj
   exact Nat.not_succ_le_self m hc
 
+/-- In finite type the number of indecomposable classes is positive, since it includes
+the sink simple even when the arrow vanishes. -/
+theorem card_indecomposable_pos (h : M.FiniteLeft)
+    (hf : Finite (M.IndecomposableClasses h)) : 0 < Nat.card (M.IndecomposableClasses h) := by
+  have : Nonempty (M.IndecomposableClasses h) := ⟨toSkeleton ⟨_, indecomposable_atSink⟩⟩
+  exact Nat.card_pos
+
 /-- A representation-finite left-finite arrow is finite on the right. -/
 theorem finiteRight_of_finite_indecomposable (h : M.FiniteLeft)
     (hf : Finite (M.IndecomposableClasses h)) : M.FiniteRight :=

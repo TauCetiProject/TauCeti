@@ -21,8 +21,8 @@ nonreduced rings and rings of bad characteristic, and across all isogeny types.
 
 * `TauCeti.DynkinType.ChevalleyDatum.rootCoordinateMap_surjective`: the ambient `GL` coordinate
   map of every root of `D` is unconditionally surjective over `ℤ`.
-* `TauCeti.DynkinType.ChevalleyDatum.chevalleyRootSubgroupToralCoordinateMap_surjective`:
-  every factored root coordinate map of `D` is unconditionally surjective over `ℤ`.
+* `TauCeti.DynkinType.ChevalleyDatum.rootSubgroupCoordinateMap_surjective`: the coordinate
+  map `ℤ[G_D] → ℤ[𝔾ₐ]` of every root subgroup of `D` is unconditionally surjective over `ℤ`.
 * `TauCeti.DynkinType.ChevalleyDatum.isClosedImmersion_rootSubgroup`: every root morphism
   `D.rootSubgroup γ : 𝔾ₐ ⟶ D.groupScheme` is unconditionally a closed immersion over `ℤ`.
 * `TauCeti.DynkinType.ChevalleyDatum.rootSubgroupPoints_injective`: every root subgroup of `D`
@@ -168,21 +168,11 @@ theorem rootCoordinateMap_surjective (γ : Fin t.numRoots) :
   exact (CommHopfAlgCat.isClosedImmersion_eqToHom_comp_hopfSpec_map_comp_eqToHom_iff
     (AdditiveGroup.groupScheme_def ℤ) (GeneralLinear.groupScheme_def ℤ D.dim) _).1 hc
 
-/-- The factored root coordinate map of every root of a Chevalley datum is unconditionally
-surjective over `ℤ`. -/
-theorem chevalleyRootSubgroupToralCoordinateMap_surjective (γ : Fin t.numRoots) :
-    Function.Surjective
-      (chevalleyRootSubgroupToralCoordinateMap D.representation D.lattice
-        D.representation_mem_lattice D.isNilpotent_representation_rootGenerator
-        D.basis D.coordinateWeight γ).hom := by
-  have h := mkQuotient_comp_chevalleyRootSubgroupToralCoordinateMap D.representation
-    D.lattice D.representation_mem_lattice D.isNilpotent_representation_rootGenerator
-    D.basis D.coordinateWeight γ
-  rw [CommHopfAlgCat.liftQuotient_unique _ _
-    (kostantToralDefiningIdeal_toIdeal_le_ker_kostantRootSubgroupCoordinateMap D.representation
-      D.lattice D.representation_mem_lattice D.isNilpotent_representation_rootGenerator
-      D.basis D.coordinateWeight γ) _ h]
-  exact CommHopfAlgCat.liftQuotient_surjective_of_surjective _ _ _
+/-- The coordinate map of every root subgroup of a Chevalley datum is surjective over `ℤ`. -/
+theorem rootSubgroupCoordinateMap_surjective (γ : Fin t.numRoots) :
+    Function.Surjective (D.rootSubgroupCoordinateMap γ).hom := by
+  rw [rootSubgroupCoordinateMap_def]
+  exact chevalleyRootSubgroupToralCoordinateMap_surjective_of_surjective _ _ _ _ _ _ _
     (D.rootCoordinateMap_surjective γ)
 
 /-- Every root morphism of a Chevalley datum is a closed immersion over `ℤ`.
@@ -190,9 +180,9 @@ In particular this is scheme-theoretic, including in bad characteristic and afte
 base change, and does not require generation of all group points by root subgroups. -/
 instance isClosedImmersion_rootSubgroup (γ : Fin t.numRoots) :
     IsClosedImmersion (D.rootSubgroup γ).hom.hom.left := by
-  rw [D.rootSubgroup_def, chevalleyRootSubgroupToToral_def]
+  rw [D.rootSubgroup_eq_eqToHom_comp_hopfSpec_map]
   exact (CommHopfAlgCat.isClosedImmersion_eqToHom_comp_hopfSpec_map_iff _ _).2
-    (D.chevalleyRootSubgroupToralCoordinateMap_surjective γ)
+    (D.rootSubgroupCoordinateMap_surjective γ)
 
 /-- Every root subgroup of a Chevalley datum is injective over every commutative ring, including
 nonreduced rings and rings of small characteristic. -/
