@@ -46,9 +46,8 @@ normal at the points outside the open subscheme
 dominant open immersion, `T` is normal at the points outside `W`, and `T` is integral over `Y`, then
 `T` is the relative normalization of `Y` in `W` when the composite is quasi-compact
 (`Hom.isIso_normalizationDesc_of_isOpenImmersion`).
-A lift through an integral morphism on such an open extends uniquely
-(`Hom.existsUnique_extension_of_isOpenImmersion`). Applied to the inverse image of the
-isomorphism locus, this gives `Hom.existsUnique_lift_of_dense_preimage_isoLocus`.
+Applying this normalization criterion over the isomorphism locus gives a unique lift
+through an integral morphism (`Hom.existsUnique_comp_eq_of_dense_preimage_isoLocus`).
 
 ## References
 
@@ -207,21 +206,9 @@ theorem Hom.isIso_normalizationDesc_of_isOpenImmersion {W T Y : Scheme.{u}}
     ← Hom.normalizationCompIntegralIso_inv]
   infer_instance
 
-/-- Let `j : U ⟶ X` be a dominant quasi-compact open immersion with integrally closed
-local domains outside its image. A lift of `j ≫ f` through an integral morphism `q` extends
-uniquely to a lift of `f`. -/
-theorem Hom.existsUnique_extension_of_isOpenImmersion {U X Y S : Scheme.{u}}
-    (j : U ⟶ X) [IsOpenImmersion j] [IsDominant j] [QuasiCompact j]
-    (hX : ∀ x ∉ Set.range j, IsDomain (X.presheaf.stalk x) ∧
-      IsIntegrallyClosed (X.presheaf.stalk x))
-    (f : X ⟶ S) (q : Y ⟶ S) [IsIntegralHom q] (g : U ⟶ Y) (hg : g ≫ q = j ≫ f) :
-    ∃! a : X ⟶ Y, a ≫ q = f ∧ j ≫ a = g := by
-  have := j.isIso_fromNormalization_of_isOpenImmersion hX
-  exact j.existsUnique_comp_eq_of_isIso_fromNormalization q f g hg
-
 /-- If the inverse image of the isomorphism locus of an integral morphism is dense
 and quasi-compact over the source, normality outside this open suffices for unique lifting. -/
-theorem Hom.existsUnique_lift_of_dense_preimage_isoLocus {X Y S : Scheme.{u}}
+theorem Hom.existsUnique_comp_eq_of_dense_preimage_isoLocus {X Y S : Scheme.{u}}
     (q : Y ⟶ S) [IsIntegralHom q] (f : X ⟶ S)
     [QuasiCompact (f ⁻¹ᵁ q.isoLocus).ι] (hd : Dense (f ⁻¹ᵁ q.isoLocus : Set X))
     (hX : ∀ x ∉ (f ⁻¹ᵁ q.isoLocus : Set X), IsDomain (X.presheaf.stalk x) ∧
@@ -230,8 +217,9 @@ theorem Hom.existsUnique_lift_of_dense_preimage_isoLocus {X Y S : Scheme.{u}}
   let U := f ⁻¹ᵁ q.isoLocus
   have := Opens.isDominant_ι hd
   have hr : Set.range (U.ι ≫ f) ⊆ q.isoLocus := Set.range_subset_iff.mpr fun x ↦ x.property
-  obtain ⟨a, ha, hu⟩ := U.ι.existsUnique_extension_of_isOpenImmersion
-    (by simpa only [Scheme.Opens.range_ι, U] using hX) f q
+  have := U.ι.isIso_fromNormalization_of_isOpenImmersion
+    (by simpa only [Scheme.Opens.range_ι, U] using hX)
+  obtain ⟨a, ha, hu⟩ := U.ι.existsUnique_comp_eq_of_isIso_fromNormalization q f
     (q.liftOfRangeSubsetIsoLocus _ hr) (q.liftOfRangeSubsetIsoLocus_comp _ hr)
   exact ⟨a, ha.1, fun b hb ↦ hu b ⟨hb,
     q.eq_liftOfRangeSubsetIsoLocus hr _ (by rw [Category.assoc, hb])⟩⟩

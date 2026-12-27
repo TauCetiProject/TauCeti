@@ -31,11 +31,11 @@ open TauCeti.AlgebraicGeometry.IsModification
 
 /-- A modification with normal source lifts uniquely through an integral modification
 if the inclusion of the inverse image of the isomorphism locus is quasi-compact. -/
-theorem existsUnique_lift_of_isNormalScheme_of_isModification [IsNormalScheme X]
+theorem existsUnique_comp_eq_of_isNormalScheme_of_isModification [IsNormalScheme X]
     (f : X ⟶ S) (q : Y ⟶ S) [IsModification f] [IsModification q] [IsIntegralHom q]
     [QuasiCompact (f ⁻¹ᵁ q.isoLocus).ι] :
     ∃! a : X ⟶ Y, a ≫ q = f :=
-  q.existsUnique_lift_of_dense_preimage_isoLocus f
+  q.existsUnique_comp_eq_of_dense_preimage_isoLocus f
     (IsModification.dense_preimage inferInstance (dense_isoLocus q))
     (fun _ _ ↦ ⟨inferInstance, inferInstance⟩)
 
@@ -47,9 +47,9 @@ theorem existsUnique_iso_of_isNormalScheme_of_isModification [IsNormalScheme X] 
     [QuasiCompact (f ⁻¹ᵁ q.isoLocus).ι] [QuasiCompact (q ⁻¹ᵁ f.isoLocus).ι] :
     ∃! a : X ≅ Y, a.hom ≫ q = f := by
   obtain ⟨a, ha, hu⟩ :=
-    f.existsUnique_lift_of_isNormalScheme_of_isModification q
+    f.existsUnique_comp_eq_of_isNormalScheme_of_isModification q
   obtain ⟨b, hb, -⟩ :=
-    q.existsUnique_lift_of_isNormalScheme_of_isModification f
+    q.existsUnique_comp_eq_of_isNormalScheme_of_isModification f
   have hab : a ≫ b = 𝟙 X :=
     f.ext_of_dense_preimage_isoLocus (by rw [Category.assoc, hb, ha, Category.id_comp])
       (by rw [Category.assoc, hb, ha]; exact (witness_isoLocus f).dense_preimage)
