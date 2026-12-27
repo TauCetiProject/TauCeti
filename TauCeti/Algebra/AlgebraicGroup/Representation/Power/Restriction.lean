@@ -9,7 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Diagonal
 public import TauCeti.Algebra.AlgebraicGroup.Representation.Power.Diagonal
 public import TauCeti.Algebra.AlgebraicGroup.Representation.Power.Inflation
 import TauCeti.Algebra.Coalgebra.Comodule.Finite.Corestrict.Exact
-import TauCeti.Algebra.Coalgebra.Comodule.Finite.SumOfUnits
+import TauCeti.Algebra.Coalgebra.Comodule.Finite.Projective.Trivial
 
 /-!
 # Restriction of representations of the powers of an affine group to a subgroup
@@ -143,11 +143,6 @@ theorem exists_apply_one_eq (M : PowerRep R K I) (m : M.obj) :
             (Comodule.coact (R := R) (C := tensorPower R K I) m))) = m ⊗ₜ[R] 1
     rw [← LinearMap.lTensor_comp_apply, ← LinearMap.lTensor_comp_apply]
     exact h1
-  refine ⟨ObjectProperty.homMk (FGComoduleCat.ofFixed (Y := V.obj)
-    fixedSubcomodule_tensorUnit_eq_top (LinearMap.toSpanSingleton R V.obj m) fun r ↦
-      SMulMemClass.smul_mem (s := Comodule.fixedSubcomodule R N V.obj) r
-        (Comodule.mem_fixedSubcomodule.mpr hm)), ?_⟩
-  exact (LinearMap.congr_fun (FGComoduleCat.ofFixed_hom_toLinearMap _ _ _) _).trans
-    (LinearMap.toSpanSingleton_apply_one R V.obj m)
+  exact ⟨ofInvariant (V := V) m hm, ofInvariant_apply_one (V := V) m hm⟩
 
 end CommHopfAlgCat

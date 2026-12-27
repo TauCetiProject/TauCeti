@@ -9,7 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.ConstantGroup.SplitExtension.Normal
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Projective.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Symmetric
 public import TauCeti.CategoryTheory.Monoidal.Functor.RepresentingPoint
-import TauCeti.Algebra.Coalgebra.Comodule.Finite.SumOfUnits
+import TauCeti.Algebra.Coalgebra.Comodule.Finite.Projective.Trivial
 
 /-!
 # The representing point of a split extension
@@ -62,20 +62,16 @@ variable (hC : IsRegularCoaction p) (hn : ∀ x, f (p x) = algebraMap R D (eval 
 the regular representation of `Q` to `N`. The hypothesis `hn` says that `N` has the image `1` in
 `Q`. -/
 noncomputable def point : 𝟙_ _ ⟶ (corestrictProjective f.toCoalgHom).obj (groupAlgebraRep R Q C) :=
-  ObjectProperty.homMk <| FGComoduleCat.ofFixed fixedSubcomodule_tensorUnit_eq_top
-    (LinearMap.toSpanSingleton R R[Q] (MonoidAlgebra.single 1 1)) fun r ↦ by
-      refine SMulMemClass.smul_mem (s := Comodule.fixedSubcomodule R D
-        ((corestrictProjective f.toCoalgHom).obj (groupAlgebraRep R Q C)).obj) r ?_
+  ofInvariant (V := (corestrictProjective f.toCoalgHom).obj (groupAlgebraRep R Q C))
+    (MonoidAlgebra.single 1 (1 : R) : R[Q]) <| by
       have h1 := hC.lTensor_coact_single (g := (f : C →ₐ[R] D)) hn 1
-      rw [one_mul] at h1
-      exact Comodule.mem_fixedSubcomodule.mpr h1
+      rwa [one_mul] at h1
 
 /-- The morphism `point` sends `1` to the element `1` of the group. -/
 -- Not `simp`: `simp` first rewrites the application of `toLinearMap`.
 theorem point_apply_one :
     (hC.point hn).hom.hom.toLinearMap (1 : R) = (MonoidAlgebra.single 1 (1 : R) : R[Q]) :=
-  (LinearMap.congr_fun (FGComoduleCat.ofFixed_hom_toLinearMap _ _ _) _).trans
-    (LinearMap.toSpanSingleton_apply_one R R[Q] _)
+  ofInvariant_apply_one _ _
 
 /-- The insertion of `point` sends `v` to `v ⊗ 1`. -/
 theorem tensorPoint_point_apply (V : (FGComoduleCat.isProjective.{u, u, u} R C).FullSubcategory)
