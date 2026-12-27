@@ -510,15 +510,14 @@ private theorem IsBallFamily.exists_norm_mixedDeriv_adjointRemainder_le_rpow
         C * (1 + ‖ξ‖ ^ 2) ^ ((m - N - β.length) / 2) := by
   obtain ⟨s, C, hC0, hC⟩ := exists_norm_mixedDeriv_adjointRemainder_le_sum_seminorm (V := V)
     (W := W) (m := m) r N α β
-  choose D hD using isUniformFamily_iff.1 hc.isUniformFamily
-  refine ⟨C * ∑ p ∈ s, max (D p.1 p.2) 0, mul_nonneg hC0 (Finset.sum_nonneg fun _ _ ↦
-    le_max_right _ _), fun i x ξ ↦ ?_⟩
+  choose D hD0 hD using hc.isUniformFamily.exists_nonneg_norm_mixedDeriv_le
+  refine ⟨C * ∑ p ∈ s, D p.1 p.2, mul_nonneg hC0 (Finset.sum_nonneg fun p _ ↦ hD0 p.1 p.2),
+    fun i x ξ ↦ ?_⟩
   refine (hC ⟨closedBall (z i) r, isCompact_closedBall _ _⟩ (z i) subset_rfl (c i)
     (hc.hasCompactSpatialSupport i) (fun y hy η ↦ hc.coefficient_eq_zero i y η
       (not_le.1 fun h ↦ hy (mem_closedBall.2 h))) x ξ).trans ?_
   gcongr with p
-  exact seminorm_le_bound _ _ _ _ (le_max_right _ _) fun y _ η ↦
-    (hD p.1 p.2 i y η).trans (by gcongr; exact le_max_left _ _)
+  exact seminorm_le_bound _ _ _ _ (hD0 p.1 p.2) fun y _ η ↦ hD p.1 p.2 i y η
 
 /-- **The remainders decay away from the centres.** For a ball family `c` of order `m`, every mixed
 derivative `∂ₓ^α ∂_ξ^β` of the remainder `cᵢ* - ∑_{k < N} adjointTerm cᵢ k` is bounded by

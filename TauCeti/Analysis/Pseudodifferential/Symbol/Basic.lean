@@ -247,6 +247,16 @@ theorem IsUniform.exists_bound_coefficient {a : Symbol n V W m} (ha : a.IsUnifor
   obtain ⟨C, hC0, hC⟩ := ha [] []
   exact ⟨C, hC0, fun x ξ ↦ by simpa [mixedDeriv_nil_nil] using hC x ξ⟩
 
+/-- Finitely many of the constants of a uniform symbol have a common bound. -/
+theorem IsUniform.exists_forall_mem_norm_mixedDeriv_le {a : Symbol n V W m} (ha : a.IsUniform)
+    (s : Finset (List (Fin n) × List (Fin n))) :
+    ∃ A : ℝ, 0 ≤ A ∧ ∀ i ∈ s, ∀ x ξ, ‖mixedDeriv i.1 i.2 a.coefficient x ξ‖ ≤
+      A * (1 + ‖ξ‖ ^ 2) ^ ((m - i.2.length) / 2) := by
+  choose D hD0 hD using fun i : List (Fin n) × List (Fin n) ↦ isUniform_iff.1 ha i.1 i.2
+  refine ⟨∑ i ∈ s, D i, Finset.sum_nonneg fun i _ ↦ hD0 i, fun i hi x ξ ↦ (hD i x ξ).trans ?_⟩
+  gcongr
+  exact Finset.single_le_sum (fun i _ ↦ hD0 i) hi
+
 section Module
 
 instance : Zero (Symbol n V W m) where

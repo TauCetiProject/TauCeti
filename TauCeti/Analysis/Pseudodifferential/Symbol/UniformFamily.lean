@@ -86,16 +86,6 @@ theorem IsUniformFamily.comp {a : ι → Symbol n V W m} (ha : IsUniformFamily a
   let ⟨C, hC⟩ := ha α β
   ⟨C, fun k ↦ hC (f k)⟩
 
-/-- Finitely many of the constants of a uniform symbol have a common bound. -/
-theorem IsUniform.exists_forall_mem_norm_mixedDeriv_le {a : Symbol n V W m} (ha : a.IsUniform)
-    (s : Finset (List (Fin n) × List (Fin n))) :
-    ∃ A : ℝ, 0 ≤ A ∧ ∀ i ∈ s, ∀ x ξ, ‖mixedDeriv i.1 i.2 a.coefficient x ξ‖ ≤
-      A * (1 + ‖ξ‖ ^ 2) ^ ((m - i.2.length) / 2) := by
-  choose D hD0 hD using fun i : List (Fin n) × List (Fin n) ↦ isUniform_iff.1 ha i.1 i.2
-  refine ⟨∑ i ∈ s, D i, Finset.sum_nonneg fun i _ ↦ hD0 i, fun i hi x ξ ↦ (hD i x ξ).trans ?_⟩
-  gcongr
-  exact Finset.single_le_sum (fun i _ ↦ hD0 i) hi
-
 /-- The members of a uniform family are bounded by `C ⟨ξ⟩ ^ m` with a common constant. -/
 theorem IsUniformFamily.exists_bound_coefficient {a : ι → Symbol n V W m}
     (ha : IsUniformFamily a) :
