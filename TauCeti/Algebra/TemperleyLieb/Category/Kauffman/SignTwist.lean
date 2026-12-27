@@ -63,21 +63,15 @@ theorem signFunctorOfAddEqZero_map_kauffmanBraiding_one_one :
       (s : R) • ((A.kauffmanBraiding hA).braiding (of 1) (of 1)).hom := by
   have hinv : ((s⁻¹ : Rˣ) : R) = -s :=
     Units.inv_eq_of_mul_eq_one_right (by linear_combination -hs)
-  have key : (signFunctorOfAddEqZero h).map
-      (((s * A : Rˣ) : R) • 𝟙 (of 2) + (↑(s * A)⁻¹ : R) • (cap ≫ cup)) =
-        (s : R) • ((A : R) • 𝟙 (of 2) + (↑A⁻¹ : R) • (cap ≫ cup)) := by
-    -- The sign functor sends `of 2` to `of 2` (`signFunctorOfAddEqZero_obj_of`).
-    have hid : (signFunctorOfAddEqZero h).map (𝟙 (of 2)) = 𝟙 (of 2) :=
-      (signFunctorOfAddEqZero h).map_id (of 2)
-    have he : (signFunctorOfAddEqZero h).map (cap ≫ cup : (of 2 : TLCat R δ) ⟶ of 2) =
-        -(cap ≫ cup) := by
-      rw [CategoryTheory.Functor.map_comp, signFunctorOfAddEqZero_map_cap,
-        signFunctorOfAddEqZero_map_cup, Preadditive.neg_comp]
-    rw [Functor.map_add, Functor.map_smul, Functor.map_smul, hid, he, mul_inv, Units.val_mul,
-      Units.val_mul, hinv, smul_add, smul_smul, smul_smul, smul_neg, neg_mul, neg_smul, neg_neg]
+  have key : signEquivOfAddEqZero h 2 (crossing δ ((s * A : Rˣ) : R) (↑(s * A)⁻¹ : R) 0) =
+      (s : R) • crossing δ' (A : R) (↑A⁻¹ : R) 0 := by
+    rw [signEquivOfAddEqZero_crossing, crossing_def, crossing_def, smul_add, smul_smul, smul_smul,
+      mul_inv, Units.val_mul, Units.val_mul, hinv, neg_mul, neg_neg]
+  rw [Units.kauffmanBraiding_one_one_eq_crossing _ 0,
+    Units.kauffmanBraiding_one_one_eq_crossing hA 0]
   -- `of 2` is `of 1 ⊗ of 1`, by definition (`tensorObj_of`).
-  exact (congrArg (signFunctorOfAddEqZero h).map (Units.kauffmanBraiding_one_one _)).trans
-    (key.trans (congrArg ((s : R) • ·) (Units.kauffmanBraiding_one_one hA).symm))
+  refine (signFunctorOfAddEqZero_map_asHom_toTLAlg h _).trans ?_
+  rw [key, map_smul, End.smul_asHom]
 
 /-- **The sign functor into the parity twist is braided**, from the Kauffman braiding at `s * A` to
 the braiding of the parity twist given by the Kauffman braiding at `A` and by `s`, for

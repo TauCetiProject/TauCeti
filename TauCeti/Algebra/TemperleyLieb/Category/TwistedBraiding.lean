@@ -31,7 +31,8 @@ objects.
 * `TauCeti.TLCat.parityTwistBraidedCategory`: the braiding of the twist.
 * `TauCeti.TLCat.parityTwistBraidedCategory_braiding_hom_of_even_left`,
   `TauCeti.TLCat.parityTwistBraidedCategory_braiding_hom_of_even_right`,
-  `TauCeti.TLCat.parityTwistBraidedCategory_braiding_hom_of_odd`: its values.
+  `TauCeti.TLCat.parityTwistBraidedCategory_braiding_hom_of_odd`: its values. The lemmas with `inv`
+  for `hom` give the values of the inverse.
 * `TauCeti.TLCat.parityTwistBraidedCategory_braiding_comp_braiding_of_odd`: its square on two odd
   objects, for a symmetric braiding of `TLCat R δ`.
 
@@ -69,11 +70,6 @@ private theorem oddScalar_mul (s t : R) (n m : ℕ) :
 
 private theorem oddScalar_one (n m : ℕ) : oddScalar (1 : R) n m = 1 := by
   simp [oddScalar]
-
-private theorem neg_one_pow_eq_ite (n : ℕ) : (-1 : R) ^ n = if Even n then 1 else -1 := by
-  split_ifs with h
-  · exact h.neg_one_pow
-  · exact (Nat.not_even_iff_odd.mp h).neg_one_pow
 
 /-- The hexagon identity for the scalars: `(n, m) ↦ oddScalar s n m` and the 3-cocycle
 `(-1) ^ (a * b * c)` form an abelian 3-cocycle of `ℤ/2`. -/
@@ -213,6 +209,28 @@ theorem parityTwistBraidedCategory_braiding_hom_of_odd {X Y : TLCat R δ} (hX : 
     (hY : Odd Y.as) :
     ((parityTwistBraidedCategory δ hs).braiding X Y).hom = s • (β_ X Y).hom := by
   rw [parityTwistBraidedCategory_braiding_hom, ite_eq_right (by simp [hX, hY])]
+
+/-- The inverse braiding of the parity twist is that of `TLCat R δ` if the first object is even. -/
+theorem parityTwistBraidedCategory_braiding_inv_of_even_left {X : TLCat R δ} (hX : Even X.as)
+    (Y : TLCat R δ) : ((parityTwistBraidedCategory δ hs).braiding X Y).inv = (β_ X Y).inv := by
+  rw [parityTwistBraidedCategory_braiding_inv, ite_eq_left (.inl hX)]
+  -- The scalar action of the twist is that of `TLCat R δ`, by definition.
+  exact one_smul R (β_ X Y).inv
+
+/-- The inverse braiding of the parity twist is that of `TLCat R δ` if the second object is even. -/
+theorem parityTwistBraidedCategory_braiding_inv_of_even_right (X : TLCat R δ) {Y : TLCat R δ}
+    (hY : Even Y.as) :
+    ((parityTwistBraidedCategory δ hs).braiding X Y).inv = (β_ X Y).inv := by
+  rw [parityTwistBraidedCategory_braiding_inv, ite_eq_left (.inr hY)]
+  -- The scalar action of the twist is that of `TLCat R δ`, by definition.
+  exact one_smul R (β_ X Y).inv
+
+/-- The inverse braiding of the parity twist on two odd objects is `-s` times that of
+`TLCat R δ`. -/
+theorem parityTwistBraidedCategory_braiding_inv_of_odd {X Y : TLCat R δ} (hX : Odd X.as)
+    (hY : Odd Y.as) :
+    ((parityTwistBraidedCategory δ hs).braiding X Y).inv = -s • (β_ X Y).inv := by
+  rw [parityTwistBraidedCategory_braiding_inv, ite_eq_right (by simp [hX, hY])]
 
 /-- **When `2` is invertible, the braiding of the parity twist is that of the twist by the
 involution `parity`**, `TauCeti.AssociatorTwist.ofInvolutionBraidedCategory`: this is the formula
