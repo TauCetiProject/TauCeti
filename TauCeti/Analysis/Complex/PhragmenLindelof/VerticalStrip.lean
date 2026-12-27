@@ -183,11 +183,13 @@ Phragmén–Lindelöf principle on that strip, in the form taken by Mathlib's
 `PhragmenLindelof.vertical_strip`: as `|Im z| → ∞` inside `a < Re z < b`, the function is
 `O(exp (B' exp (c |Im z|)))` for some `c < π / (b - a)`. -/
 theorem exists_isBigO_exp_exp_of_isBigO_exp_rpow {E : Type*} [Norm E] {f : ℂ → E} {a b : ℝ}
-    (hab : a < b) {A B : ℝ}
+    {A B : ℝ}
     (hg : f =O[cobounded ℂ ⊓ 𝓟 (re ⁻¹' Ioo a b)] (fun w ↦ Real.exp (B * ‖w‖ ^ A))) :
     ∃ c < Real.pi / (b - a), ∃ B' : ℝ,
       f =O[comap (_root_.abs ∘ im) atTop ⊓ 𝓟 (re ⁻¹' Ioo a b)]
         fun z ↦ Real.exp (B' * Real.exp (c * |z.im|)) := by
+  rcases le_or_gt b a with hab | hab
+  · exact ⟨Real.pi / (b - a) - 1, sub_one_lt _, 0, by simp [Ioo_eq_empty (not_lt.2 hab)]⟩
   let l := comap (fun w : ℂ ↦ |w.im|) atTop ⊓ 𝓟 (re ⁻¹' Ioo a b)
   have ht : Tendsto (fun w : ℂ ↦ |w.im|) l atTop := tendsto_comap.mono_left inf_le_left
   have hn : Tendsto (fun w : ℂ ↦ ‖w‖) l atTop :=
@@ -212,10 +214,8 @@ theorem vertical_strip_of_isBigO_exp_rpow
     (hb : ∀ w : ℂ, w.re = b → ‖f w‖ ≤ C)
     (hz : z.re ∈ Icc a b) : ‖f z‖ ≤ C := by
   obtain ⟨A, B, hg⟩ := hg
-  rcases eq_or_lt_of_le (hz.1.trans hz.2) with rfl | hab
-  · exact ha z (le_antisymm hz.2 hz.1)
   exact _root_.PhragmenLindelof.vertical_strip hd
-    (exists_isBigO_exp_exp_of_isBigO_exp_rpow hab hg) ha hb hz.1 hz.2
+    (exists_isBigO_exp_exp_of_isBigO_exp_rpow hg) ha hb hz.1 hz.2
 
 /-- Constant edge bounds interpolate geometrically for a function of finite order on a
 strip. Unlike the bounded three-lines theorem, no interior bound is required as input. On the line
