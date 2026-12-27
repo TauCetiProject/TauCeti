@@ -30,7 +30,7 @@ the corresponding fibre of `E`:
 `⋀² (E x) ≃ Λ²_s x`,  `α ↦ [p, ⋀² κ_p α]`
 
 (`TauCeti.SpinCStructure.twoFormEquiv`), where `κ_p : E x ≃ V` is the linear isometry of a point
-`p` of `P` over `x` (`TauCeti.SpinCStructure.vectorFrame`). The class does not depend on `p`
+`p` of `P` over `x` (`TauCeti.OrthonormalFrameLift.vectorFrame`). The class does not depend on `p`
 (`TauCeti.SpinCStructure.twoFormEquiv_apply`): changing `p` to `p • g` replaces `κ_p` by
 `π(g)⁻¹ κ_p`, and `[p • g, v] = [p, g • v]`.
 
