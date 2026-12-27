@@ -497,7 +497,7 @@ theorem holonomy_mpullback (hA' : IsConnectionForm A')
     holonomy (SmoothForm.mpullback f hf A') γ s t p = holonomy A' (h ∘ γ) s t (f p) :=
   ((hA'.mpullback hf hfg).holonomy_apply_of_mfderiv_mem hA' (hf.mdifferentiable (by simp))
     (φ := id) (fun g ↦ hfg g p) hfh
-    (mfderiv_mem_horizontalDistribution_of_mem_mpullback hf) hγ hp hts).symm
+    hf.mfderiv_mem_horizontalDistribution_of_mem_mpullback hγ hp hts).symm
 
 end Naturality
 
@@ -523,7 +523,7 @@ theorem holonomy_mpullback_gaugeMap (hA : IsConnectionForm A) {u : ManifoldTotal
     have hd := contMDiff_gaugeMap (contMDiff_of_mem_gaugeGroup v.property)
     have he := apply_horizontalLift_of_proj_of_mfderiv_mem (h := id) hD
       (hd.mdifferentiable (by simp)) (proj_gaugeMap (v : ManifoldTotalSpace G P → G))
-      (mfderiv_mem_horizontalDistribution_of_mem_mpullback hd) hq t
+      hd.mfderiv_mem_horizontalDistribution_of_mem_mpullback hq t
     rw [id_comp] at he
     exact (holonomy_apply_of_horizontalLift_eq (φ := id)
       (fun g ↦ gaugeMap_op_smul (apply_op_smul_of_mem_gaugeGroup v.property) g q) he hts).symm

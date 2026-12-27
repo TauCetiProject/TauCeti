@@ -608,7 +608,7 @@ theorem apply_horizontalLift_mpullback
     f (horizontalLift (SmoothForm.mpullback f hf A') γ s p t) =
       horizontalLift A' (h ∘ γ) s (f p) t :=
   (hA'.mpullback hf hfg).apply_horizontalLift_of_mfderiv_mem hA' (hf.mdifferentiable (by simp)) hfh
-    (mfderiv_mem_horizontalDistribution_of_mem_mpullback hf) hγ hp t
+    hf.mfderiv_mem_horizontalDistribution_of_mem_mpullback hγ hp t
 
 /-- Suppose the source group model is complete and a smooth fibrewise map `f` satisfies
 `f^* A' = D ∘ A` for a continuous linear map `D` and connection forms `A` and `A'`.
@@ -630,7 +630,8 @@ theorem fiberwiseMap_horizontalLift
       horizontalLift A' γ s (fiberwiseMap (F := G) (F' := H) f p) t := by
   by_cases hp : proj G P p = γ s
   · exact hA.apply_horizontalLift_of_mfderiv_mem (h := id) hA' (hf.mdifferentiable (by simp))
-      (proj_fiberwiseMap f) (mfderiv_fiberwiseMap_mem_horizontalDistribution hAA') hγ hp t
+      (proj_fiberwiseMap f) (hf.mfderiv_mem_horizontalDistribution_of_mpullback_eq_mapCoeff hAA')
+      hγ hp t
   · rw [horizontalLift_of_proj_ne A γ s p hp, horizontalLift_of_proj_ne A' γ s _
       (fun h ↦ hp ((proj_fiberwiseMap f p).symm.trans h))]
 
