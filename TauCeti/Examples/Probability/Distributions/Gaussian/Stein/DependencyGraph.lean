@@ -11,8 +11,7 @@ import Mathlib.Probability.Independence.Integration
 import TauCeti.Analysis.Real.Sqrt.DecimalBounds
 import TauCeti.Analysis.SpecialFunctions.Gaussian.DecimalBounds
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
-import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.KantorovichRubinstein
-import TauCeti.Probability.Distributions.Gaussian.Moments
+import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.Gaussian.Real
 import TauCeti.Probability.Distributions.Rademacher.SecondMoment
 import TauCeti.Probability.Independence.DisjointBlocks
 import TauCeti.Probability.Independence.InfinitePi
@@ -340,18 +339,10 @@ theorem ofReal_sub_le_wassersteinEDist_signPair [Nonempty κ] (hξ : iIndepFun �
   have hSm : AEMeasurable (fun ω ↦ ∑ i, signPair ξ i ω) P :=
     Finset.aemeasurable_fun_sum _ fun i _ ↦ aemeasurable_signPair hm i
   have hW : AEMeasurable (fun ω ↦ (∑ i, signPair ξ i ω) / s) P := hSm.div_const s
-  have hSint : Integrable (fun ω ↦ ∑ i, signPair ξ i ω) P :=
-    integrable_finsetSum _ fun i _ ↦ (memLp_signPair hlaw i).integrable (by norm_num)
-  -- weak duality with the `1`-Lipschitz function `-|x|`
-  have hlip : LipschitzWith 1 (fun x : ℝ ↦ -|x|) := by
-    simp_rw [← Real.norm_eq_abs]
-    exact lipschitzWith_one_norm.neg
-  have hint : Integrable (fun x : ℝ ↦ -|x|) (P.map fun ω ↦ (∑ i, signPair ξ i ω) / s) :=
-    (integrable_map_measure (by fun_prop) hW).2 ((hSint.div_const s).abs.neg)
-  have hd := ofReal_integral_sub_integral_le_wassersteinEDist_one hlip hint
-    (integrable_abs_gaussianReal 0 1).neg
-  rw [integral_map hW (by fun_prop), integral_neg, integral_neg,
-    show ∫ x, |x| ∂gaussianReal 0 1 = √(2 / π) by simpa using integral_abs_gaussianReal 1] at hd
+  -- weak duality with the `1`-Lipschitz function `|x|`
+  have hd := ofReal_sqrt_sub_integral_abs_le_wassersteinEDist_gaussianReal
+    (P.map fun ω ↦ (∑ i, signPair ξ i ω) / s) 1
+  rw [integral_map hW (by fun_prop), NNReal.coe_one, mul_one] at hd
   refine le_trans (ENNReal.ofReal_le_ofReal ?_) hd
   -- `E |∑ Xᵢ / s| ≤ √m / √(2m) = 1/√2`
   have hle : ∫ ω, |(∑ i, signPair ξ i ω) / s| ∂P ≤ 1 / √2 := by

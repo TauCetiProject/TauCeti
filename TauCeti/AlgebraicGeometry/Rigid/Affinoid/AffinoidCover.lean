@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Rigid.Affinoid.RationalCover
-import TauCeti.CategoryTheory.Sites.IsSheafFor
 
 /-!
 # Gluing on affinoid covers with a rational refinement
@@ -23,8 +22,8 @@ A finite rational refinement suffices to glue compatible sections on an affinoid
 
 * [Bosch, Güntzer, Remmert, *Non-Archimedean Analysis*][bosch-guntzer-remmert], §8.2.1/1.
 * S. Bosch, *Lectures on Formal and Rigid Geometry*, Lecture Notes in Mathematics 2105, §4.3.
-* `TauCeti.AffinoidSubdomain.isSheafFor_ofArrows_of_isRationalDomain` uses the same descent
-  argument for a standard refinement of a rational cover.
+* `TauCeti.AffinoidSubdomain.isSheafFor_ofArrows_of_refinement` supplies the descent
+  argument for any finite affinoid refinement on which gluing holds.
 -/
 
 public section
@@ -47,16 +46,7 @@ theorem isSheafFor_ofArrows_of_rationalRefinement
     (hV : ∀ j, IsRationalDomain K (V j : Set (MaximalSpectrum A)))
     (hcov : ∀ x, ∃ j, x ∈ V j) (href : ∀ j, ∃ i, V j ≤ U i) :
     (Presieve.ofArrows U fun _ ↦ homOfLE le_top).IsSheafFor (presheaf ⋙ forget (CommAlgCat K)) := by
-  refine Presieve.isSheafFor_ofArrows_of_factorsThru _
-    (fun i ↦ Presieve.ofArrows (fun j ↦ U i ⊓ V j) fun _ ↦ homOfLE inf_le_left)
-    (fun i ↦ isSeparatedFor_of_finite_cover _ (fun _ ↦ inf_le_left)
-      (fun x hx ↦ (hcov x).imp fun _ hj ↦ (mem_inf _ _ x).mpr ⟨hx, hj⟩) _
-      fun j ↦ Presieve.ofArrows.mk j)
-    (isSheafFor_ofArrows_of_isRationalDomain V hV hcov) ?_ fun i ↦ ?_
-  · rintro _ _ ⟨j⟩
-    obtain ⟨i, hij⟩ := href j
-    exact ⟨U i, homOfLE hij, _, Presieve.ofArrows.mk i, Subsingleton.elim _ _⟩
-  · rintro _ _ ⟨j⟩
-    exact ⟨V j, homOfLE inf_le_right, _, Presieve.ofArrows.mk j, Subsingleton.elim _ _⟩
+  exact isSheafFor_ofArrows_of_refinement U V hcov href
+    (isSheafFor_ofArrows_of_isRationalDomain V hV hcov)
 
 end TauCeti.AffinoidSubdomain
