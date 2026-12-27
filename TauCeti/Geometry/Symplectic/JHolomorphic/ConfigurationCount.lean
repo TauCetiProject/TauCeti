@@ -129,6 +129,8 @@ intersections are inputs here; the geometric theorems supplying them are separat
 * `TauCeti.mul_apply_self_le_apply_of_mem_compatibleConfigurations`,
   `TauCeti.neg_one_le_apply_of_mem_compatibleConfigurations`: the bound at a candidate met
   nonnegatively by all others.
+* `TauCeti.apply_eq_zero_of_mem_compatibleConfigurations`: if the class of a configuration not
+  containing such a candidate is orthogonal to it, so is every component.
 * `TauCeti.apply_eq_mul_apply_self_of_mem_compatibleConfigurations`,
   `TauCeti.apply_self_sub_apply_canonical_eq_sum_of_mem_compatibleConfigurations`,
   `TauCeti.apply_self_sub_apply_canonical_eq_sum_filter_of_mem_compatibleConfigurations`,
@@ -709,6 +711,19 @@ theorem apply_nonneg_of_mem_compatibleConfigurations {S : ι}
     (hpos : ∀ c ∈ s, c ≠ S → 0 ≤ B (cls c) (cls S))
     (hl : l ∈ compatibleConfigurations r cls s A) (hS : l S = 0) : 0 ≤ B A (cls S) := by
   simpa [hS] using mul_apply_self_le_apply_of_mem_compatibleConfigurations hpos hl
+
+/-- If every candidate other than `S` meets `S` nonnegatively, as positivity of intersections
+gives for distinct pseudoholomorphic images, and the class `A` of a configuration not containing `S`
+has intersection number zero with `S`, then so has every component of the configuration. -/
+theorem apply_eq_zero_of_mem_compatibleConfigurations {S : ι}
+    (hpos : ∀ c ∈ s, c ≠ S → 0 ≤ B (cls c) (cls S)) (hA : B A (cls S) = 0)
+    (hl : l ∈ compatibleConfigurations r cls s A) (hlS : S ∉ l.support) {c : ι}
+    (hc : c ∈ l.support) : B (cls c) (cls S) = 0 := by
+  have hne : ∀ b ∈ l.support, b ≠ S := fun b hb h ↦ hlS (h ▸ hb)
+  rw [apply_eq_sum_of_mem_compatibleConfigurations hl, Finset.sum_eq_zero_iff_of_nonneg fun b hb ↦
+    mul_nonneg (Int.natCast_nonneg _) (hpos b ((mem_compatibleConfigurations.1 hl).1 hb)
+      (hne b hb))] at hA
+  exact (mul_eq_zero.1 (hA c hc)).resolve_left (mod_cast Finsupp.mem_support_iff.1 hc)
 
 /-- Let `S` be a candidate of self-intersection at least `-1`, such as a pseudoholomorphic
 exceptional sphere, which every other candidate meets nonnegatively. Then the class of a

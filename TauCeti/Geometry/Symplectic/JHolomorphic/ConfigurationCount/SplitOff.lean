@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.JHolomorphic.ConfigurationCount
-import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import TauCeti.Algebra.BigOperators.Finsupp.Basic
 
 /-!
@@ -21,15 +20,16 @@ number is zero.
 
 Let `A` be a class with `A · [S] = 0`. Then the configurations in the class `A + k • [S]` are those
 in the class `A` with `S` added in multiplicity `k`
-(`TauCeti.bijOn_add_single_compatibleConfigurations`), so for `k ≠ 0` the weighted count in the
-class `A + k • [S]` is `w S k` times that in the class `A`
-(`TauCeti.configurationCount_add_nsmul_eq_mul`).
+(`TauCeti.bijOn_add_single_compatibleConfigurations`), so for `k ≠ 0` and weights in a commutative
+semiring without zero divisors, the weighted count in the class `A + k • [S]` is `w S k` times that
+in the class `A` (`TauCeti.configurationCount_add_nsmul_eq_mul`).
 
 Indeed, `(A + k • [S]) · [S] = k ([S] · [S])`. If `S` is a component, the other components are
 compatible with it, so they have intersection number zero with it, and the multiplicity of `S` is
 `k` (`TauCeti.apply_eq_of_mem_compatibleConfigurations_add_nsmul`). If it is not, then
 `k ([S] · [S])` is nonnegative, so `k = 0`. In particular, `S` does not occur in a configuration in
-the class `A` (`TauCeti.notMem_support_of_mem_compatibleConfigurations`).
+the class `A`; for this it suffices that `S` has nonzero square
+(`TauCeti.notMem_support_of_mem_compatibleConfigurations`).
 
 No positivity of area is assumed, and the classes may contain infinitely many configurations.
 
@@ -48,19 +48,6 @@ open LinearMap (BilinForm)
 
 variable {ι H R : Type*} [AddCommGroup H] {B : BilinForm ℤ H} {r : ι → ι → Prop} {cls : ι → H}
   {s : Set ι} {S : ι} {A : H} {l : ι →₀ ℕ}
-
-/-- **Configurations in a class orthogonal to `S`.** Let every candidate other than `S` meet `S`
-nonnegatively. If `A · [S] = 0` and `S` does not occur in a configuration in the class `A`, then
-every component of the configuration has intersection number zero with `S`. -/
-theorem apply_eq_zero_of_mem_compatibleConfigurations
-    (hpos : ∀ c ∈ s, c ≠ S → 0 ≤ B (cls c) (cls S)) (hA : B A (cls S) = 0)
-    (hl : l ∈ compatibleConfigurations r cls s A) (hlS : S ∉ l.support) {c : ι}
-    (hc : c ∈ l.support) : B (cls c) (cls S) = 0 := by
-  have hne : ∀ b ∈ l.support, b ≠ S := fun b hb h ↦ hlS (h ▸ hb)
-  rw [apply_eq_sum_of_mem_compatibleConfigurations hl, Finset.sum_eq_zero_iff_of_nonneg fun b hb ↦
-    mul_nonneg (Int.natCast_nonneg _) (hpos b ((mem_compatibleConfigurations.1 hl).1 hb)
-      (hne b hb))] at hA
-  exact (mul_eq_zero.1 (hA c hc)).resolve_left (mod_cast Finsupp.mem_support_iff.1 hc)
 
 /-- **The multiplicity of a candidate of negative square.** Let `S` have negative square, let every
 other candidate meet `S` nonnegatively, and let those compatible with `S` have intersection number
@@ -83,15 +70,15 @@ theorem apply_eq_of_mem_compatibleConfigurations_add_nsmul (hS : B (cls S) (cls 
     rw [Finsupp.notMem_support_iff.1 hlS]
     omega
 
-/-- **A candidate of negative square does not occur in a class orthogonal to it.** Under the
-hypotheses of `TauCeti.apply_eq_of_mem_compatibleConfigurations_add_nsmul`, `S` does not occur in a
-configuration in the class `A`. -/
-theorem notMem_support_of_mem_compatibleConfigurations (hS : B (cls S) (cls S) < 0)
-    (hpos : ∀ c ∈ s, c ≠ S → 0 ≤ B (cls c) (cls S))
+/-- **A candidate of nonzero square does not occur in a class orthogonal to it.** Let `S` have
+nonzero square, and let the candidates compatible with `S` have intersection number zero with it.
+If `A · [S] = 0`, then `S` does not occur in a configuration in the class `A`. -/
+theorem notMem_support_of_mem_compatibleConfigurations (hS : B (cls S) (cls S) ≠ 0)
     (hr : ∀ c ∈ s, c ≠ S → r c S → B (cls c) (cls S) = 0) (hA : B A (cls S) = 0)
-    (hl : l ∈ compatibleConfigurations r cls s A) : S ∉ l.support :=
-  Finsupp.notMem_support_iff.2 <|
-    apply_eq_of_mem_compatibleConfigurations_add_nsmul (k := 0) hS hpos hr hA (by simpa using hl)
+    (hl : l ∈ compatibleConfigurations r cls s A) : S ∉ l.support := fun hlS ↦ by
+  have h := apply_eq_mul_apply_self_of_mem_compatibleConfigurations hr hl hlS
+  rw [hA, eq_comm, mul_eq_zero] at h
+  exact h.elim (fun h ↦ Finsupp.mem_support_iff.1 hlS (mod_cast h)) hS
 
 /-- **Splitting off a candidate of negative square.** Let `S` be a candidate of negative square
 which every other candidate meets nonnegatively, and let a candidate other than `S` be compatible
@@ -107,12 +94,13 @@ theorem bijOn_add_single_compatibleConfigurations [Std.Symm r] (hSs : S ∈ s)
   have hr' : ∀ c ∈ s, c ≠ S → r c S → B (cls c) (cls S) = 0 := fun c hc hcS ↦ (hr c hc hcS).1
   refine ⟨fun l hl ↦ ?_, (add_left_injective _).injOn, fun l hl ↦ ⟨l.erase S, ?_, ?_⟩⟩
   · have hl' := mem_compatibleConfigurations.1 hl
-    have hlS := notMem_support_of_mem_compatibleConfigurations hS hpos hr' hA hl
+    have hlS := notMem_support_of_mem_compatibleConfigurations hS.ne hr' hA hl
     have hrS : ∀ c ∈ l.support, c ≠ S → r c S := fun c hc hcS ↦
       (hr c (hl'.1 hc) hcS).2 (apply_eq_zero_of_mem_compatibleConfigurations hpos hA hl hlS hc)
     have hsub : ((l + Finsupp.single S k).support : Set ι) ⊆ insert S (l.support : Set ι) := by
-      intro c hc
-      by_cases hcS : c = S <;> simp_all
+      rw [← Finsupp.update_eq_add_single (Finsupp.notMem_support_iff.1 hlS), ← Finset.coe_insert,
+        Finset.coe_subset]
+      exact Finsupp.support_update_subset (f := l) (a := S) (b := k)
     refine mem_compatibleConfigurations.2
       ⟨hsub.trans (Set.insert_subset hSs hl'.1), Set.Pairwise.mono hsub ?_, ?_⟩
     · exact hl'.2.1.insert fun c hc hcS ↦ ⟨symm (hrS c hc hcS.symm), hrS c hc hcS.symm⟩
@@ -130,8 +118,9 @@ theorem bijOn_add_single_compatibleConfigurations [Std.Symm r] (hSs : S ∈ s)
       Finsupp.erase_add_single]
 
 /-- **The count splits off a candidate of negative square.** Under the hypotheses of
-`TauCeti.bijOn_add_single_compatibleConfigurations`, the weighted count in the class `A + k • cls S`
-with `k ≠ 0` is the weight `w S k` times the weighted count in the class `A`. -/
+`TauCeti.bijOn_add_single_compatibleConfigurations`, and for weights in a commutative semiring
+without zero divisors, the weighted count in the class `A + k • cls S` with `k ≠ 0` is the weight
+`w S k` times the weighted count in the class `A`. -/
 theorem configurationCount_add_nsmul_eq_mul [Std.Symm r] [CommSemiring R] [NoZeroDivisors R]
     {w : ι → ℕ → R} (hSs : S ∈ s) (hS : B (cls S) (cls S) < 0)
     (hpos : ∀ c ∈ s, c ≠ S → 0 ≤ B (cls c) (cls S))
@@ -141,6 +130,6 @@ theorem configurationCount_add_nsmul_eq_mul [Std.Symm r] [CommSemiring R] [NoZer
   rw [configurationCount_def, configurationCount_def]
   exact Finsupp.finsum_mem_prod_eq_mul_of_bijOn_add_single hk w
     (bijOn_add_single_compatibleConfigurations hSs hS hpos hr hA k) fun _ ↦
-      notMem_support_of_mem_compatibleConfigurations hS hpos (fun c hc hcS ↦ (hr c hc hcS).1) hA
+      notMem_support_of_mem_compatibleConfigurations hS.ne (fun c hc hcS ↦ (hr c hc hcS).1) hA
 
 end TauCeti

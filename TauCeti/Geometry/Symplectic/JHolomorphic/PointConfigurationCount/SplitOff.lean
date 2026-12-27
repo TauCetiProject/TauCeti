@@ -21,12 +21,13 @@ class with `A · [S] = 0`.
 
 * If none of the points lies on `S`, the point configurations in the class `A + k • [S]` are those
   in the class `A` with `S` added in multiplicity `k`
-  (`TauCeti.bijOn_add_single_pointConfigurations`), and for `k ≠ 0` the weighted count in the class
-  `A + k • [S]` is `w S k` times that in the class `A`
-  (`TauCeti.pointConfigurationCount_add_nsmul_eq_mul`).
+  (`TauCeti.bijOn_add_single_pointConfigurations`), and for `k ≠ 0` and weights in a commutative
+  semiring without zero divisors, the weighted count in the class `A + k • [S]` is `w S k` times
+  that in the class `A` (`TauCeti.pointConfigurationCount_add_nsmul_eq_mul`).
 * If one of the points lies on `S`, and images compatible with `S` have no point in common with it,
   there is no point configuration in the class `A`
-  (`TauCeti.pointConfigurations_eq_empty_of_mem`).
+  (`TauCeti.pointConfigurations_eq_empty_of_mem`). For this it suffices that `S` has nonzero
+  square.
 
 ## References
 
@@ -45,11 +46,11 @@ variable {ι H P R : Type*} [AddCommGroup H] {B : BilinForm ℤ H} {r : ι → �
   {pts : ι → Finset P} {s : Set ι} {S : ι} {A : H}
 
 /-- **No point configurations through a point of an orthogonal candidate.** Let `S` be a candidate
-of negative square which every other candidate meets nonnegatively. Let a candidate other than `S`
+of nonzero square which every other candidate meets nonnegatively. Let a candidate other than `S`
 be compatible with `S` exactly when its intersection number with `S` is zero, and let it then have
 no point in common with `S`. If `A · [S] = 0` and one of the points lies on `S`, there is no point
 configuration in the class `A`. -/
-theorem pointConfigurations_eq_empty_of_mem (hS : B (cls S) (cls S) < 0)
+theorem pointConfigurations_eq_empty_of_mem (hS : B (cls S) (cls S) ≠ 0)
     (hpos : ∀ c ∈ s, c ≠ S → 0 ≤ B (cls c) (cls S))
     (hr : ∀ c ∈ s, c ≠ S → (r c S ↔ B (cls c) (cls S) = 0))
     (hpts : ∀ c ∈ s, c ≠ S → r c S → Disjoint (pts c) (pts S)) (hA : B A (cls S) = 0) {p : P}
@@ -57,8 +58,8 @@ theorem pointConfigurations_eq_empty_of_mem (hS : B (cls S) (cls S) < 0)
   refine Set.eq_empty_iff_forall_notMem.2 fun l hl ↦ ?_
   obtain ⟨hl, hcov⟩ := mem_pointConfigurations.1 hl
   obtain ⟨c, hc, hpc⟩ := hcov p
-  have hlS := notMem_support_of_mem_compatibleConfigurations hS hpos
-    (fun c hc hcS ↦ (hr c hc hcS).1) hA hl
+  have hlS := notMem_support_of_mem_compatibleConfigurations hS (fun c hc hcS ↦ (hr c hc hcS).1) hA
+    hl
   have hcS : c ≠ S := fun h ↦ hlS (h ▸ hc)
   have hcs : c ∈ s := (mem_compatibleConfigurations.1 hl).1 hc
   exact Finset.disjoint_left.1 (hpts c hcs hcS ((hr c hcs hcS).2
@@ -82,16 +83,13 @@ theorem bijOn_add_single_pointConfigurations [Std.Symm r] (hSs : S ∈ s)
     refine exists_congr fun c ↦ and_congr_left fun hp ↦ ?_
     have hcS : c ≠ S := fun h ↦ by simp [h, hpts] at hp
     simp [hcS]
-  refine ⟨fun l hl ↦ ?_, hbij.injOn.mono pointConfigurations_subset, fun l hl ↦ ?_⟩
-  · rw [mem_pointConfigurations] at hl ⊢
-    exact ⟨hbij.mapsTo hl.1, fun p ↦ (hcov l p).2 (hl.2 p)⟩
-  · rw [mem_pointConfigurations] at hl
-    obtain ⟨m, hm, rfl⟩ := hbij.surjOn hl.1
-    exact ⟨m, mem_pointConfigurations.2 ⟨hm, fun p ↦ (hcov m p).1 (hl.2 p)⟩, rfl⟩
+  rw [pointConfigurations_eq_inter, pointConfigurations_eq_inter]
+  exact hbij.inter_mapsTo (fun l hl p ↦ (hcov l p).2 (hl p)) fun l hl p ↦ (hcov l p).1 (hl.2 p)
 
 /-- **The count through points splits off a candidate of negative square.** Under the hypotheses of
-`TauCeti.bijOn_add_single_pointConfigurations`, the weighted count through the points in the class
-`A + k • cls S` with `k ≠ 0` is the weight `w S k` times the count in the class `A`. -/
+`TauCeti.bijOn_add_single_pointConfigurations`, and for weights in a commutative semiring without
+zero divisors, the weighted count through the points in the class `A + k • cls S` with `k ≠ 0` is
+the weight `w S k` times the count in the class `A`. -/
 theorem pointConfigurationCount_add_nsmul_eq_mul [Std.Symm r] [CommSemiring R] [NoZeroDivisors R]
     {w : ι → ℕ → R} (hSs : S ∈ s) (hS : B (cls S) (cls S) < 0)
     (hpos : ∀ c ∈ s, c ≠ S → 0 ≤ B (cls c) (cls S))
@@ -102,7 +100,7 @@ theorem pointConfigurationCount_add_nsmul_eq_mul [Std.Symm r] [CommSemiring R] [
   rw [pointConfigurationCount_def, pointConfigurationCount_def]
   exact Finsupp.finsum_mem_prod_eq_mul_of_bijOn_add_single hk w
     (bijOn_add_single_pointConfigurations hSs hS hpos hr hpts hA k) fun _ hl ↦
-      notMem_support_of_mem_compatibleConfigurations hS hpos (fun c hc hcS ↦ (hr c hc hcS).1) hA
+      notMem_support_of_mem_compatibleConfigurations hS.ne (fun c hc hcS ↦ (hr c hc hcS).1) hA
         (pointConfigurations_subset hl)
 
 end TauCeti
