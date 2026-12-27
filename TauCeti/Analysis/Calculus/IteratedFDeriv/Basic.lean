@@ -338,7 +338,7 @@ theorem norm_iteratedFDeriv_le_of_finite_range {g : E → F} (hg : (Set.range g)
     funext y
     by_cases hd : DifferentiableAt 𝕜 g y
     · have hconst : g =ᶠ[𝓝 y] fun _ ↦ g y := by
-        have hs : (Set.range g \ {g y}).Finite := hg.subset Set.diff_subset
+        have hs : (Set.range g \ {g y}).Finite := hg.subset Set.sdiff_subset
         filter_upwards [hd.continuousAt (hs.isClosed.isOpen_compl.mem_nhds (by simp))] with z hz
         by_contra h
         exact hz ⟨Set.mem_range_self z, h⟩
