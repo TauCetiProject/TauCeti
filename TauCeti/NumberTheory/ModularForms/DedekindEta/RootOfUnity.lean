@@ -98,6 +98,11 @@ theorem dedekindPhase_def (m : ℕ) (ζ : ℂ) :
     dedekindPhase m ζ = (√(m : ℝ) : ℂ)⁻¹ * cexp ((∑ r ∈ range m, (r : ℂ) * log (1 - ζ ^ r)) / m) :=
   (rfl)
 
+/-- At `m = 0` the normalising factor `m^(-1/2)` is `0`, so the phase is `0`. -/
+@[simp]
+theorem dedekindPhase_zero (ζ : ℂ) : dedekindPhase 0 ζ = 0 := by
+  simp [dedekindPhase_def]
+
 /-- At `m = 1` the sum in the exponent is empty after its zero term, so the phase is `1`. -/
 @[simp]
 theorem dedekindPhase_one (ζ : ℂ) : dedekindPhase 1 ζ = 1 := by
@@ -245,7 +250,7 @@ theorem tprod_one_sub_exp_mul_pow_eq {a u : ℤ} {m : ℕ} (hau : a * u ≡ 1 [Z
           (Real.exp (-(4 * π ^ 2 / (m * ε))) : ℂ)) ^ (n + 1)) := by
   -- At `m = 0` both sides are zero: the factors on the left and the phase on the right vanish.
   rcases eq_or_ne m 0 with rfl | hm
-  · simp [dedekindPhase_def, tprod_of_exists_eq_zero]
+  · simp [tprod_of_exists_eq_zero]
   obtain ⟨v, hv⟩ : ∃ v : ℤ, a * u + m * v = 1 := by
     obtain ⟨k, hk⟩ := hau.dvd
     exact ⟨k, by linarith⟩

@@ -232,11 +232,7 @@ theorem IsCoprime.natCast_mul_dedekindSum_eq_sum_range {K : Type*} [Field K] [Li
   have hc' : (c : K) ≠ 0 := by exact_mod_cast hc
   rw [hdc.dedekindSum_eq, Rat.cast_sum, mul_sum]
   -- The zero term on the right vanishes, and `Ioo 0 c` over `ℤ` matches `Ioo 0 c` over `ℕ`.
-  rw [← sum_subset (s₁ := Ioo 0 c) (fun r hr ↦ mem_range.2 (mem_Ioo.1 hr).2)
-    (fun r _ hr ↦ by
-      rcases eq_or_ne r 0 with rfl | hr0
-      · simp
-      · exact absurd (mem_Ioo.2 ⟨Nat.pos_of_ne_zero hr0, by simp_all⟩) hr)]
+  rw [← TauCeti.sum_Ioo_eq_sum_range c _ (by simp)]
   refine sum_nbij' Int.toNat (↑) (fun r hr ↦ ?_) (fun r hr ↦ ?_) (fun r hr ↦ ?_)
     (fun r _ ↦ by simp) (fun r hr ↦ ?_)
   · simp only [mem_Ioo] at hr ⊢
@@ -315,20 +311,16 @@ theorem dedekindSum_two_right (d : ℤ) : dedekindSum d 2 = 0 :=
 /-- For coprime natural arguments, `s(h, c) = ∑_{r < c} (r / c) ((h r mod c) / c - 1/2)`. -/
 private theorem dedekindSum_natCast {h c : ℕ} (hhc : h.Coprime c) :
     dedekindSum h c = ∑ r ∈ range c, ((r : ℚ) / c) * (((h * r % c : ℕ) : ℚ) / c - 1 / 2) := by
-  rw [(Nat.isCoprime_iff_coprime.mpr hhc).dedekindSum_eq,
-    ← sum_Ioo_eq_sum_range c _ (by simp)]
-  refine sum_nbij' Int.toNat Nat.cast (fun r hr ↦ ?_) (fun r hr ↦ ?_) (fun r hr ↦ ?_)
-    (fun r _ ↦ ?_) (fun r hr ↦ ?_)
-  · simp only [mem_Ioo] at hr ⊢; omega
-  · simp only [mem_Ioo] at hr ⊢; omega
-  · simp only [mem_Ioo] at hr ⊢; omega
+  rcases eq_or_ne c 0 with rfl | hc
   · simp
-  · simp only [mem_Ioo] at hr
-    lift r to ℕ using hr.1.le
-    simp only [Int.toNat_natCast, Int.cast_natCast]
-    rw [← Int.fract_div_natCast_eq_div_natCast_mod]
-    push_cast
-    rfl
+  have hc' : (c : ℚ) ≠ 0 := by exact_mod_cast hc
+  have hsum := (Nat.isCoprime_iff_coprime.mpr hhc).natCast_mul_dedekindSum_eq_sum_range (K := ℚ)
+  rw [Rat.cast_id] at hsum
+  rw [eq_div_of_mul_eq hc' ((mul_comm _ _).trans hsum), sum_div]
+  refine sum_congr rfl fun r _ ↦ ?_
+  rw [← Int.fract_div_natCast_eq_div_natCast_mod]
+  push_cast
+  ring
 
 /-- **Modular-inverse symmetry of Dedekind sums** (Apostol, Theorem 3.6(c)): if
 `d * d' ≡ 1 [ZMOD c]`, then `s(d, c) = s(d', c)`. -/
