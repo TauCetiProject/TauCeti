@@ -9,7 +9,7 @@ public import TauCeti.Dynamics.Entropy.Pressure
 public import TauCeti.Dynamics.SymbolicDynamics.FiniteType.RuelleOperator
 import Mathlib.Analysis.SpecialFunctions.Log.ENNRealLogExp
 import TauCeti.Dynamics.BirkhoffSum.Basic
-import TauCeti.Topology.UniformSpace.DiscreteUniformity
+import TauCeti.Dynamics.SymbolicDynamics.FiniteType.Cylinder
 
 /-!
 # Pressure and the eigenvalue of the Ruelle operator
@@ -82,17 +82,13 @@ section Uniformity
 
 variable [UniformSpace α] [DiscreteUniformity α]
 
-private theorem sftAgree_mem_uniformity (c : ℕ) : sftAgree A c ∈ 𝓤 (sftOneSided A) := by
-  rw [uniformity_subtype]
-  exact preimage_mem_comap (Pi.hasBasis_uniformity_of_discreteUniformity.mem_of_mem (finite_Iio c))
+private theorem sftAgree_mem_uniformity (c : ℕ) : sftAgree A c ∈ 𝓤 (sftOneSided A) :=
+  setOf_forall_lt_apply_eq_mem_uniformity c
 
 private theorem exists_sftAgree_subset {U : SetRel (sftOneSided A) (sftOneSided A)}
-    (hU : U ∈ 𝓤 (sftOneSided A)) : ∃ c, sftAgree A c ⊆ U := by
-  rw [uniformity_subtype] at hU
-  obtain ⟨V, hV, hVU⟩ := mem_comap.1 hU
-  obtain ⟨S, hS, hSV⟩ := Pi.hasBasis_uniformity_of_discreteUniformity.mem_iff.1 hV
-  obtain ⟨c, hc⟩ := hS.bddAbove
-  exact ⟨c + 1, fun p hp ↦ hVU (hSV fun i hi ↦ hp i (Nat.lt_succ_of_le (hc hi)))⟩
+    (hU : U ∈ 𝓤 (sftOneSided A)) : ∃ c, sftAgree A c ⊆ U :=
+  let ⟨c, hc⟩ := exists_forall_lt_apply_eq_mem_of_mem_uniformity hU
+  ⟨c, fun p hp ↦ hc p.1 p.2 hp⟩
 
 variable [Fintype α] {φ : C(sftOneSided A, ℝ)}
 

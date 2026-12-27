@@ -41,6 +41,8 @@ all of `L²` in each variable.
 
 * `TauCeti.norm_observableCorrelation_le`: the correlation of observables bounded by `M` and `N` is
   at most `2 M N`.
+* `TauCeti.norm_observableCorrelation_add_I_mul_le`: a bound `b` for the correlations of the real
+  and imaginary parts of two observables gives the bound `4 b` for the observables.
 * `TauCeti.mixingAlong_iff_tendsto_observableCorrelation`: the `L²` correlation test for mixing
   along a filter, and `TauCeti.mixingAlong_of_tendsto_observableCorrelation_of_dense_span`: it
   suffices to test a set with dense span.
@@ -183,6 +185,41 @@ theorem observableCorrelation_ofReal (f g : X → ℝ) :
       ((∫ x, f (S x) * g x ∂μ - (∫ x, f x ∂μ) * ∫ x, g x ∂μ : ℝ) : ℂ) := by
   simp only [observableCorrelation, Complex.conj_ofReal, ← Complex.ofReal_mul,
     integral_complex_ofReal, Complex.ofReal_sub]
+
+/-- **Correlations of complex observables from those of real ones.** If the four correlations of
+the real observables `u`, `v` with `p`, `q` are at most `b`, then the correlation of `u + i v` and
+`p + i q` is at most `4 b`. -/
+theorem norm_observableCorrelation_add_I_mul_le [IsFiniteMeasure μ] (hS : MeasurePreserving S μ μ)
+    {u v p q : X → ℝ} (hu : MemLp u 2 μ) (hv : MemLp v 2 μ) (hp : MemLp p 2 μ) (hq : MemLp q 2 μ)
+    {b : ℝ} (hb : ∀ f ∈ ({u, v} : Set (X → ℝ)), ∀ g ∈ ({p, q} : Set (X → ℝ)),
+      |∫ x, f (S x) * g x ∂μ - (∫ x, f x ∂μ) * ∫ x, g x ∂μ| ≤ b) :
+    ‖observableCorrelation μ S (fun x ↦ u x + Complex.I * v x) fun x ↦ p x + Complex.I * q x‖ ≤
+      4 * b := by
+  have hI {f : X → ℝ} (hf : MemLp f 2 μ) : MemLp (fun x ↦ Complex.I * f x) 2 μ :=
+    hf.ofReal.const_mul Complex.I
+  have h1 {f : X → ℂ} (hf : MemLp f 2 μ) : Integrable f μ := hf.integrable one_le_two
+  have h2 {f g : X → ℂ} (hf : MemLp f 2 μ) (hg : MemLp g 2 μ) :
+      Integrable (fun x ↦ f (S x) * conj (g x)) μ :=
+    (hf.comp_measurePreserving hS).integrable_mul hg.star
+  have hreal {f g : X → ℝ} (hf : f ∈ ({u, v} : Set (X → ℝ))) (hg : g ∈ ({p, q} : Set (X → ℝ))) :
+      ‖observableCorrelation μ S (fun x ↦ f x) fun x ↦ g x‖ ≤ b := by
+    rw [observableCorrelation_ofReal, Complex.norm_real]
+    exact hb f hf g hg
+  have hright {f : X → ℝ} (hf : f ∈ ({u, v} : Set (X → ℝ))) (hf' : MemLp f 2 μ) :
+      ‖observableCorrelation μ S (fun x ↦ f x) fun x ↦ p x + Complex.I * q x‖ ≤ b + b := by
+    have h := observableCorrelation_add_right (S := S) (f := fun x ↦ (f x : ℂ))
+      (h1 hp.ofReal) (h1 (hI hq)) (h2 hf'.ofReal hp.ofReal) (h2 hf'.ofReal (hI hq))
+    rw [observableCorrelation_const_mul_right] at h
+    refine (congrArg norm h).trans_le ((norm_add_le _ _).trans (add_le_add (hreal hf (by simp)) ?_))
+    rw [norm_mul, RCLike.norm_conj, Complex.norm_I, one_mul]
+    exact hreal hf (by simp)
+  have hpq := hp.ofReal.add (hI hq)
+  have h := observableCorrelation_add_left (h1 hu.ofReal) (h1 (hI hv)) (h2 hu.ofReal hpq)
+    (h2 (hI hv) hpq)
+  rw [observableCorrelation_const_mul_left] at h
+  refine (congrArg norm h).trans_le ((norm_add_le _ _).trans ?_)
+  rw [norm_mul, Complex.norm_I, one_mul]
+  exact (add_le_add (hright (by simp) hu) (hright (by simp) hv)).trans_eq (by ring)
 
 /-- Exchanging the observables and inverting the map conjugates the correlation. -/
 theorem observableCorrelation_swap {S' : X → X} (hS : MeasurePreserving S μ μ)
