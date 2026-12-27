@@ -76,36 +76,42 @@ open WeierstrassCurve WeierstrassCurve.Affine
 
 namespace TauCeti.Isogeny.Hom
 
-variable {F K : Type*} [Field F] [Field K] [Algebra F K] (W : WeierstrassCurve F) [W.IsElliptic]
+section General
+
+variable {F K : Type*} [Field F] [Field K] [Algebra F K]
+variable {W₁ W₂ : WeierstrassCurve F} [W₁.IsElliptic] [W₂.IsElliptic]
 
 /-- **Conjugation acts on the differential scalar through the automorphism**: `[f^σ] = σ([f])`
 (compare Silverman, *Advanced Topics*, II.2.2(a)). -/
 @[simp]
-theorem differentialScalar_galoisConj (f : Hom (W⁄K).toAffine (W⁄K).toAffine)
+theorem differentialScalar_galoisConj (f : Hom (W₁⁄K).toAffine (W₂⁄K).toAffine)
     (σ : K ≃ₐ[F] K) :
-    (f.galoisConj W W σ).differentialScalar = σ f.differentialScalar := by
-  apply smul_left_injective K (invariantDifferential_ne_zero (W⁄K).toAffine)
+    (f.galoisConj W₁ W₂ σ).differentialScalar = σ f.differentialScalar := by
+  apply smul_left_injective K (invariantDifferential_ne_zero (W₁⁄K).toAffine)
   dsimp only
   rw [← pullbackDifferential_invariantDifferential_eq_differentialScalar_smul]
   rcases eq_zero_or_exists_ofIsogeny f with rfl | ⟨φ, rfl⟩
   · simp
   rw [galoisConj_ofIsogeny, pullbackDifferential_ofIsogeny]
-  refine Isogeny.pullbackDifferential_galoisConj_invariantDifferential_eq_smul W W φ σ ?_
+  refine Isogeny.pullbackDifferential_galoisConj_invariantDifferential_eq_smul W₁ W₂ φ σ ?_
   rw [← pullbackDifferential_ofIsogeny,
     pullbackDifferential_invariantDifferential_eq_differentialScalar_smul]
+
+/-- In characteristic zero a morphism is fixed by `σ` exactly when its differential scalar is. -/
+theorem galoisConj_eq_self_iff [CharZero F]
+    {f : Hom (W₁⁄K).toAffine (W₂⁄K).toAffine} {σ : K ≃ₐ[F] K} :
+    f.galoisConj W₁ W₂ σ = f ↔ σ f.differentialScalar = f.differentialScalar := by
+  have : CharZero K := charZero_of_injective_algebraMap (algebraMap F K).injective
+  rw [← (differentialScalar_injective (W₁ := (W₁⁄K).toAffine)
+      (W₂ := (W₂⁄K).toAffine)).eq_iff, differentialScalar_galoisConj]
+
+end General
+
+variable {F K : Type*} [Field F] [Field K] [Algebra F K] (W : WeierstrassCurve F) [W.IsElliptic]
 
 section CharZero
 
 variable [CharZero F]
-
-/-- In characteristic zero an endomorphism is fixed by `σ` exactly when its differential scalar
-is. -/
-theorem galoisConj_eq_self_iff {f : Hom (W⁄K).toAffine (W⁄K).toAffine} {σ : K ≃ₐ[F] K} :
-    f.galoisConj W W σ = f ↔
-      σ (endDifferentialRingHom (W⁄K) f) = endDifferentialRingHom (W⁄K) f := by
-  have : CharZero K := charZero_of_injective_algebraMap (algebraMap F K).injective
-  rw [← (differentialScalar_injective (W₁ := (W⁄K).toAffine) (W₂ := (W⁄K).toAffine)).eq_iff,
-    differentialScalar_galoisConj, WeierstrassCurve.endDifferentialRingHom_apply]
 
 /-- **Every conjugate of an endomorphism is itself or its dual**, in characteristic zero. -/
 theorem galoisConj_eq_or_eq_dual (f : Hom (W⁄K).toAffine (W⁄K).toAffine) (σ : K ≃ₐ[F] K) :
@@ -182,8 +188,12 @@ theorem index_ker_galoisAction_eq_two [Algebra.IsInvariant F K (K ≃ₐ[F] K)]
     by_contra! h
     exact hf (Algebra.IsInvariant.isInvariant (G := K ≃ₐ[F] K) _ fun σ ↦
       (AlgEquiv.smul_def σ _).trans (h σ))
-  have hσ₀H : σ₀ ∉ (galoisAction K W).ker := fun h ↦
-    hσ₀ ((galoisConj_eq_self_iff W).mp ((mem_ker_galoisAction W).mp h f))
+  have hσ₀H : σ₀ ∉ (galoisAction K W).ker := fun h ↦ by
+    have hfix : σ₀ f.differentialScalar = f.differentialScalar :=
+      (galoisConj_eq_self_iff.mp ((mem_ker_galoisAction W).mp h f))
+    exact hσ₀ (by
+      rw [WeierstrassCurve.endDifferentialRingHom_apply]
+      exact hfix)
   exact Subgroup.index_eq_two_of_mul_mem
     (fun _ _ ↦ mul_mem_ker_galoisAction_of_notMem W) hσ₀H
 

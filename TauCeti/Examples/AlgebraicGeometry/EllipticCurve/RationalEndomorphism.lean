@@ -15,10 +15,13 @@ public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Hom.RationalEndomo
 /-!
 # Examples of differential scalars of endomorphisms
 
-Checks on the curve `y² = x³ - x`:
+Checks on differential scalars of endomorphisms:
 
-* The differential scalars of `0`, `1` and `-2` are the expected integers, and `-2` has
-  degree `4`.
+* For any elliptic curve over `ℚ`, the differential scalars of `0`, `1` and `-2` are the
+  expected integers, and `-2` has degree `4`.
+
+For the curve `y² = x³ - x`:
+
 * Over `ℚ(i)`, the Gaussian endomorphism has differential scalar `i`, so it is not
   multiplication by an integer.
 * The Gaussian endomorphism over `ℚ(i)` is not the base change of an endomorphism over `ℚ`.

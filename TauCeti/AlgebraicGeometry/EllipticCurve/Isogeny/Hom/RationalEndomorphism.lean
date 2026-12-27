@@ -35,8 +35,6 @@ that statement about fields is not formalised here.
 
 * `WeierstrassCurve.intEndRingEquiv`: for an elliptic curve over a formally real field, the
   ring equivalence `ℤ ≃+* Hom E E`.
-* `WeierstrassCurve.intEndRingEquiv_symm_apply`: the inverse sends an endomorphism to its
-  integer scalar.
 
 ## Main results
 
@@ -44,8 +42,10 @@ that statement about fields is not formalised here.
   differential scalar lies in a formally real field is an integer.
 * `WeierstrassCurve.intCastRingHom_bijective_of_isFormallyReal`: the endomorphisms of an elliptic
   curve over a formally real field are the integers.
-* `WeierstrassCurve.differentialScalar_eq_intEndRingEquiv_symm`: the inverse of
-  `intEndRingEquiv` is the differential scalar, read as an integer.
+* `WeierstrassCurve.intCast_intEndRingEquiv_symm_apply`: an endomorphism `f` is multiplication by
+  the integer `W.intEndRingEquiv.symm f`.
+* `WeierstrassCurve.differentialScalar_eq_intCast_intEndRingEquiv_symm`: the differential scalar of
+  an endomorphism is the integer `W.intEndRingEquiv.symm f`, read in the field.
 
 ## References
 
@@ -106,19 +106,20 @@ noncomputable def intEndRingEquiv {K : Type*} [Field K] [IsFormallyReal K]
   RingEquiv.ofBijective (Int.castRingHom (Hom W.toAffine W.toAffine))
     (intCastRingHom_bijective_of_isFormallyReal W)
 
-/-- The inverse of `intEndRingEquiv` is multiplication by the integer scalar. -/
+/-- An endomorphism `f` is multiplication by the integer `W.intEndRingEquiv.symm f`. -/
 @[simp]
-theorem intEndRingEquiv_symm_apply {K : Type*} [Field K] [IsFormallyReal K]
+theorem intCast_intEndRingEquiv_symm_apply {K : Type*} [Field K] [IsFormallyReal K]
     (W : WeierstrassCurve K) [W.IsElliptic] (f : Hom W.toAffine W.toAffine) :
     ((W.intEndRingEquiv.symm f : ℤ) : Hom W.toAffine W.toAffine) = f := by
   simpa using W.intEndRingEquiv.apply_symm_apply f
 
-/-- The inverse of `intEndRingEquiv` is the differential scalar, read as an integer. -/
-theorem differentialScalar_eq_intEndRingEquiv_symm {K : Type*} [Field K] [IsFormallyReal K]
-    (W : WeierstrassCurve K) [W.IsElliptic] (f : Hom W.toAffine W.toAffine) :
+/-- The differential scalar is the integer `W.intEndRingEquiv.symm f`, read in the field. -/
+theorem differentialScalar_eq_intCast_intEndRingEquiv_symm {K : Type*} [Field K]
+    [IsFormallyReal K] (W : WeierstrassCurve K) [W.IsElliptic]
+    (f : Hom W.toAffine W.toAffine) :
     f.differentialScalar = ((W.intEndRingEquiv.symm f : ℤ) : K) := by
   exact (WeierstrassCurve.Affine.differentialScalar_eq_intCast_iff W.toAffine f
-    (W.intEndRingEquiv.symm f : ℤ)).mpr (W.intEndRingEquiv_symm_apply f).symm
+    (W.intEndRingEquiv.symm f : ℤ)).mpr (W.intCast_intEndRingEquiv_symm_apply f).symm
 
 end WeierstrassCurve
 
