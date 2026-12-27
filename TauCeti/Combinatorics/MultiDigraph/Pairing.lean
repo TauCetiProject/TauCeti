@@ -136,11 +136,11 @@ theorem card_outNeighborFinset_inter_le_two_mul :
 @[simp]
 theorem internalPairs_outNeighborFinset_inter :
     D.internalPairs ((ofRotationMap D.val).outNeighborFinset S ∩ S) = D.internalPairs S := by
-  refine (internalPairs_mono inter_subset_right).antisymm fun e he ↦ ?_
-  obtain ⟨heD, heS⟩ := mem_internalPairs.1 he
-  refine mem_internalPairs.2 ⟨heD, fun x hx ↦ mem_inter.2 ⟨?_, heS x hx⟩⟩
-  rw [mem_outNeighborFinset_iff_exists_mem_internalPairs D (heS x hx)]
-  exact ⟨x.2, D.eq_mk_of_mem_edgeFinset heD hx ▸ he⟩
+  apply eq_of_subset_of_card_le (internalPairs_mono inter_subset_right)
+  have h := congrArg card
+    (interedges_inter_outNeighborFinset_ofRotationMap D.val D.prop.involutive S)
+  rw [← two_mul_card_internalPairs, ← two_mul_card_internalPairs] at h
+  omega
 
 end Neighborhood
 

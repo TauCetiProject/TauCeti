@@ -38,8 +38,7 @@ theorem two_mul_le_card_filter_iff :
       rw [mem_filter] at hx
       simp [hx]
     obtain ⟨T, hT, ht, hmap⟩ :=
-      exists_subset_card_eq_two_mul_of_mapsTo hclosed
-        (fun x _ ↦ M.apply_apply x) (fun x _ ↦ M.apply_ne x) hm
+      exists_subset_card_eq_two_mul_of_mapsTo hclosed (fun x _ ↦ M.apply_apply x) hm
     let f : T → T := Subtype.map M.val hmap
     have hf : Function.Involutive f := Subtype.map_involutive hmap M.prop.involutive
     have hne : ∀ x, f x ≠ x := fun x h ↦ M.apply_ne x (congrArg Subtype.val h)

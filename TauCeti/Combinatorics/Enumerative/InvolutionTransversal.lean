@@ -144,35 +144,6 @@ theorem map_mem_sdiff_pair [DecidableEq α]
   · rw [← hinvol x hxS, h]
   · rw [← hinvol x hxS, h, hinvol a ha]
 
-open Finset in
-/-- From a union of at least `m` pairs one can select exactly `m` whole pairs. -/
-theorem exists_subset_card_eq_two_mul_of_mapsTo {m : ℕ}
-    (hS : ∀ x ∈ S, f x ∈ S) (hinvol : ∀ x ∈ S, f (f x) = x) (hfree : ∀ x ∈ S, f x ≠ x)
-    (hm : 2 * m ≤ #S) : ∃ T ⊆ S, #T = 2 * m ∧ ∀ x ∈ T, f x ∈ T := by
-  classical
-  induction m generalizing S with
-  | zero => exact ⟨∅, by simp⟩
-  | succ m ih =>
-    obtain ⟨a, ha⟩ := card_pos.mp (by omega : 0 < #S)
-    have hpair : ({a, f a} : Finset α) ⊆ S :=
-      insert_subset ha (singleton_subset_iff.mpr (hS a ha))
-    have hc := card_pair (hfree a ha).symm
-    have hrest : 2 * m ≤ #(S \ {a, f a}) := by
-      rw [card_sdiff_of_subset hpair, hc]
-      omega
-    obtain ⟨T, hT, ht, hclosed⟩ := ih
-      (fun _ hx ↦ map_mem_sdiff_pair hS hinvol ha hx)
-      (fun x hx ↦ hinvol x (sdiff_subset hx)) (fun x hx ↦ hfree x (sdiff_subset hx)) hrest
-    refine ⟨T ∪ {a, f a}, union_subset (hT.trans sdiff_subset) hpair, ?_, ?_⟩
-    · rw [card_union_of_disjoint (sdiff_disjoint.mono_left hT), ht, hc, Nat.mul_succ]
-    · intro x hx
-      rcases mem_union.mp hx with hx | hx
-      · exact mem_union_left _ (hclosed x hx)
-      · simp only [mem_insert, mem_singleton] at hx
-        rcases hx with rfl | rfl
-        · simp
-        · simp [hinvol a ha]
-
 /-- Adjoining an element `c` of the orbit `{a, f a}` to a transversal of `S \ {a, f a}` gives a
 transversal of `S`. -/
 private lemma isInvolutionTransversal_insert_of_sdiff_pair [DecidableEq α]
@@ -300,6 +271,48 @@ theorem ncard_setOf_isInvolutionTransversal (hmaps : ∀ a ∈ S, f a ∈ S)
     have hhalf : ((S \ {a, f a}).card + 2) / 2 = (S \ {a, f a}).card / 2 + 1 := by omega
     rw [hhalf, pow_succ]
     omega
+
+open Finset in
+/-- An involution on a finite set admits an invariant subset of every even size
+up to the size of the set, even if the involution has fixed points. -/
+theorem exists_subset_card_eq_two_mul_of_mapsTo {m : ℕ}
+    (hS : ∀ x ∈ S, f x ∈ S) (hinvol : ∀ x ∈ S, f (f x) = x)
+    (hm : 2 * m ≤ #S) : ∃ T ⊆ S, #T = 2 * m ∧ ∀ x ∈ T, f x ∈ T := by
+  classical
+  let A := S.filter fun x ↦ f x ≠ x
+  have hAS : A ⊆ S := filter_subset _ _
+  have hA : ∀ x ∈ A, f x ∈ A := by
+    intro x hx
+    obtain ⟨hxS, hne⟩ := mem_filter.mp hx
+    exact mem_filter.mpr ⟨hS x hxS, by rw [hinvol x hxS]; exact hne.symm⟩
+  -- Any extension of the moved points inside S adds only fixed points.
+  by_cases h : #A ≤ 2 * m
+  · obtain ⟨T, hAT, hTS, ht⟩ := exists_subsuperset_card_eq hAS h hm
+    refine ⟨T, hTS, ht, fun x hx ↦ ?_⟩
+    by_cases he : f x = x
+    · exact he.symm ▸ hx
+    · exact hAT (hA x (mem_filter.mpr ⟨hTS hx, he⟩))
+  -- Otherwise select m representatives of two-element orbits and add their partners.
+  have hi : ∀ x ∈ A, f (f x) = x := fun x hx ↦ hinvol x (hAS hx)
+  obtain ⟨R, hR⟩ : ∃ R, IsInvolutionTransversal f A R := by
+    apply Set.nonempty_of_ncard_ne_zero (s := {R | IsInvolutionTransversal f A R})
+    rw [ncard_setOf_isInvolutionTransversal hA hi (fun _ hx ↦ (mem_filter.mp hx).2)]
+    exact pow_ne_zero _ (by decide)
+  have := hR.two_mul_card hA hi
+  obtain ⟨U, hUR, hu⟩ := exists_subset_card_eq (by omega : m ≤ #R)
+  have hUS := hUR.trans (hR.subset.trans hAS)
+  have hT : IsInvolutionTransversal f (U ∪ U.image f) U :=
+    isInvolutionTransversal_of_cover (fun x hx ↦ hinvol x (hUS hx)) subset_union_left
+      (fun _ hx hf ↦ hR.map_notMem_of_mem (hUR hx) (hUR hf)) (by simp)
+  have hTS : U ∪ U.image f ⊆ S :=
+    union_subset hUS (image_subset_iff.mpr fun x hx ↦ hS x (hUS hx))
+  have hclosed : ∀ x ∈ U ∪ U.image f, f x ∈ U ∪ U.image f := by
+    intro x hx
+    by_cases hxU : x ∈ U
+    · exact mem_union_right _ (mem_image_of_mem f hxU)
+    · exact mem_union_left _ (hT.map_mem_of_notMem hx hxU)
+  refine ⟨_, hTS, ?_, hclosed⟩
+  rw [← hT.two_mul_card hclosed (fun x hx ↦ hinvol x (hTS hx)), hu]
 
 /-! ### Transversals with prescribed fibre counts -/
 
