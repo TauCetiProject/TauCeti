@@ -83,9 +83,9 @@ theorem isVectorBundleOfRank_pullback_cokernel_cotangentMap (j : X ⟶ Q) (h : n
     (FixedRank.cotangentCokernel R p n r).isVectorBundleOfRank_obj_obj
 
 include R in
-/-- **The rank of the conormal sheaf in a smooth tower.** If `p : Q ⟶ P` is smooth of relative
-dimension `r` and `i = j ≫ p`, the conormal sheaf of `j` has rank `c + r` when that of `i` has rank
-`c`. -/
+/-- **The rank of the conormal sheaf in a smooth tower.** Let `P` and `Q` be smooth over `Spec R` of
+relative dimensions `n` and `n + r`, let `p : Q ⟶ P` be smooth and let `i = j ≫ p`. The conormal
+sheaf of `j` has rank `c + r` when that of `i` has rank `c`. -/
 theorem isVectorBundleOfRank_conormal_of_comp_eq {i : X ⟶ P} {j : X ⟶ Q} [IsImmersion i]
     [IsImmersion j] {c d : ℕ} (hi : isVectorBundleOfRank X c i.conormalModule)
     (h : j ≫ p = i) (hr : n + r = m) (hd : c + r = d) :

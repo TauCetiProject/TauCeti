@@ -25,15 +25,19 @@ Let `i : X ⟶ Y` and `i' : X ⟶ Y'` be immersions over `Spec R`, with ideals `
 
 `0 ⟶ I/I² ⟶ I'/I'² ⟶ i'^* Ω_{Y'/Y} ⟶ 0` and `0 ⟶ i^* Ω_{Y/R} ⟶ i'^* Ω_{Y'/R} ⟶ i'^* Ω_{Y'/Y} ⟶ 0`
 
-are short exact. No regularity of the immersions is assumed. The second sequence is the pullback of
-the cotangent sequence of `p`. The first is checked on affine opens, where it is the statement
-about conormal modules of `A → P → B` with `A → B` surjective and `P` smooth over `A` proved in
+are short exact. No regularity of the immersions is assumed, and the exactness of
+`I/I² ⟶ I'/I'² ⟶ i'^* Ω_{Y'/Y} ⟶ 0` does not need `p` to be smooth. The second sequence is the
+pullback of the cotangent sequence of `p`. The first is checked on affine opens, where it is the
+statement about conormal modules of `A → P → B` with `A → B` surjective proved in
 `TauCeti.RingTheory.Kaehler.Conormal.Tower`.
 
 ## Main declarations
 
 * `AlgebraicGeometry.Scheme.Hom.conormalRelativeDifferential`: the morphism
   `I'/I'² ⟶ i'^* Ω_{Y'/Y}` that sends the class of `f` to the pullback of `df`.
+* `AlgebraicGeometry.Scheme.Hom.exact_conormalHom` and
+  `AlgebraicGeometry.Scheme.Hom.epi_conormalRelativeDifferential`: the first sequence is right
+  exact, for an arbitrary morphism `p`.
 * `AlgebraicGeometry.Scheme.Hom.shortExact_conormalHom`: the first sequence is short exact.
 * `AlgebraicGeometry.Scheme.Hom.shortExact_pullbackCotangentMap`: the second sequence is short
   exact.
@@ -100,21 +104,12 @@ private theorem conormalMk_eq_zero_iff_of_eq [IsImmersion i] (hW : IsAffineOpen 
   subst hV
   exact i.conormalMk_eq_zero_iff hW hWc f
 
-private theorem ker_appLE_of_eq (hV : V = i ⁻¹ᵁ W) :
-    RingHom.ker (i.appLE W V hV.le).hom = RingHom.ker (i.app W).hom := by
-  subst hV
-  rw [Scheme.Hom.app_eq_appLE]
-
-private theorem mem_ker_appLE_sq_iff_of_eq (hV : V = i ⁻¹ᵁ W) (a : Γ(Y, W)) :
-    a ∈ RingHom.ker (i.appLE W V hV.le).hom ^ 2 ↔ a ∈ RingHom.ker (i.app W).hom ^ 2 := by
-  rw [ker_appLE_of_eq hV]
-
 private theorem appLE_surjective_of_eq [IsImmersion i] (hW : IsAffineOpen W)
     (hWc : W ≤ i.coborderRange) (hV : V = i ⁻¹ᵁ W) :
     Function.Surjective (i.appLE W V hV.le) := by
-  subst hV
-  have h := i.app_surjective_of_le_coborderRange hW hWc
-  rwa [Scheme.Hom.app_eq_appLE] at h
+  refine (i.appLE_congr hV.le rfl hV (fun f ↦ Function.Surjective f)).mpr ?_
+  rw [Scheme.Hom.appLE_eq_app]
+  exact i.app_surjective_of_le_coborderRange hW hWc
 
 /-- `conormalHom` on the class of `a`, in terms of the restriction of `p^♯ a` to a smaller open. -/
 private theorem conormalHom_app_conormalMk_appLE [IsImmersion i] [IsImmersion i'] (h : i' ≫ p = i)
@@ -222,21 +217,22 @@ private theorem conormalHom_app_injective [Smooth p] (h : i' ≫ p = i) (hW : Is
   let : Algebra Γ(Y', W') Γ(X, V) := (i'.appLE W' V hV'.le).hom.toAlgebra
   let : Algebra Γ(Y, W) Γ(X, V) := (i.appLE W V hV.le).hom.toAlgebra
   have : IsScalarTower Γ(Y, W) Γ(Y', W') Γ(X, V) := .of_algebraMap_eq fun a ↦
-    (appLE_appLE_of_comp_eq h hWW' hV.le hV'.le a).symm
+    (appLE_appLE_of_comp_eq h hWW' hV'.le hV.le a).symm
   have : Algebra.Smooth Γ(Y, W) Γ(Y', W') :=
     HasRingHomProperty.appLE @Smooth p ‹_› ⟨W, hW⟩ ⟨W', hW'⟩ hWW'
   have key (x : Γ(i.conormalModule, V)) (hx : (conormalHom h).app V x = 0) : x = 0 := by
     obtain ⟨a, rfl⟩ := conormalMk_surjective_of_eq hW hWc hV x
     have ha : p.appLE W W' hWW' a.val ∈ RingHom.ker (i'.app W').hom := by
-      rw [← ker_appLE_of_eq hV']
-      exact (appLE_appLE_of_comp_eq h hWW' hV.le hV'.le a.val).trans
-        ((ker_appLE_of_eq hV).ge a.property)
+      rw [← i'.ker_appLE_of_eq hV']
+      exact (appLE_appLE_of_comp_eq h hWW' hV'.le hV.le a.val).trans
+        ((i.ker_appLE_of_eq hV).ge a.property)
     rw [conormalHom_app_conormalMk_appLE h hWW' hV.le hV'.le a ha] at hx
     refine (conormalMk_eq_zero_iff_of_eq hW hWc hV a).mpr ?_
-    refine (mem_ker_appLE_sq_iff_of_eq hV _).mp ?_
-    exact KaehlerDifferential.mem_ker_sq_of_algebraMap_mem_ker_sq (P := Γ(Y', W'))
-      (appLE_surjective_of_eq hW hWc hV) ((mem_ker_appLE_sq_iff_of_eq hV' _).mpr
-        ((conormalMk_eq_zero_iff_of_eq hW' hWc' hV' _).mp hx))
+    have hx' := (conormalMk_eq_zero_iff_of_eq hW' hWc' hV' _).mp hx
+    exact Ideal.pow_right_mono (i.ker_appLE_of_eq hV).le 2
+      (KaehlerDifferential.mem_ker_sq_of_algebraMap_mem_ker_sq (P := Γ(Y', W'))
+        (appLE_surjective_of_eq hW hWc hV)
+        (Ideal.pow_right_mono (i'.ker_appLE_of_eq hV').ge 2 hx'))
   intro x y hxy
   exact sub_eq_zero.mp (key _ (by rw [map_sub, hxy, sub_self]))
 
@@ -249,25 +245,25 @@ private theorem exists_conormalHom_app_eq (h : i' ≫ p = i) (hW : IsAffineOpen 
   let : Algebra Γ(Y', W') Γ(X, V) := (i'.appLE W' V hV'.le).hom.toAlgebra
   let : Algebra Γ(Y, W) Γ(X, V) := (i.appLE W V hV.le).hom.toAlgebra
   have : IsScalarTower Γ(Y, W) Γ(Y', W') Γ(X, V) := .of_algebraMap_eq fun a ↦
-    (appLE_appLE_of_comp_eq h hWW' hV.le hV'.le a).symm
+    (appLE_appLE_of_comp_eq h hWW' hV'.le hV.le a).symm
   have hVa : IsAffineOpen V := hV ▸ hW.preimage_of_isImmersion i hWc
   obtain ⟨e, he⟩ := exists_equiv_sections_pullback_cokernel R i' p hW hW' hVa hWW' hV'.le
   obtain ⟨b, rfl⟩ := conormalMk_surjective_of_eq hW' hWc' hV' y
   rw [conormalRelativeDifferential_app_conormalMk] at hy
   have hb : b.val ∈ RingHom.ker (algebraMap Γ(Y', W') Γ(X, V)) :=
-    (ker_appLE_of_eq hV').ge b.property
+    (i'.ker_appLE_of_eq hV').ge b.property
   obtain ⟨a, ha, hab⟩ := KaehlerDifferential.exists_mem_ker_sub_algebraMap_mem_ker_sq
     (appLE_surjective_of_eq hW hWc hV) hb (e.injective ((he _).trans (hy.trans (map_zero e).symm)))
-  have ha' : a ∈ RingHom.ker (i.app W).hom := (ker_appLE_of_eq hV).le ha
+  have ha' : a ∈ RingHom.ker (i.app W).hom := (i.ker_appLE_of_eq hV).le ha
   have hpa : p.appLE W W' hWW' a ∈ RingHom.ker (i'.app W').hom := by
-    rw [← ker_appLE_of_eq hV']
-    exact (appLE_appLE_of_comp_eq h hWW' hV.le hV'.le a).trans ha
+    rw [← i'.ker_appLE_of_eq hV']
+    exact (appLE_appLE_of_comp_eq h hWW' hV'.le hV.le a).trans ha
   refine ⟨i.conormalMk W V hV.le ⟨a, ha'⟩, ?_⟩
   rw [conormalHom_app_conormalMk_appLE h hWW' hV.le hV'.le _ hpa]
   refine (sub_eq_zero.mp ?_).symm
   rw [← map_sub]
   exact (conormalMk_eq_zero_iff_of_eq hW' hWc' hV' _).mpr
-    ((mem_ker_appLE_sq_iff_of_eq hV' _).mp hab)
+    (Ideal.pow_right_mono (i'.ker_appLE_of_eq hV').le 2 hab)
 
 private theorem conormalRelativeDifferential_app_surjective (h : i' ≫ p = i) (hW : IsAffineOpen W)
     (hW' : IsAffineOpen W') (hWW' : W' ≤ p ⁻¹ᵁ W) (hWc : W ≤ i.coborderRange)
@@ -277,36 +273,63 @@ private theorem conormalRelativeDifferential_app_surjective (h : i' ≫ p = i) (
   let : Algebra Γ(Y', W') Γ(X, V) := (i'.appLE W' V hV'.le).hom.toAlgebra
   let : Algebra Γ(Y, W) Γ(X, V) := (i.appLE W V hV.le).hom.toAlgebra
   have : IsScalarTower Γ(Y, W) Γ(Y', W') Γ(X, V) := .of_algebraMap_eq fun a ↦
-    (appLE_appLE_of_comp_eq h hWW' hV.le hV'.le a).symm
+    (appLE_appLE_of_comp_eq h hWW' hV'.le hV.le a).symm
   have hVa : IsAffineOpen V := hV ▸ hW.preimage_of_isImmersion i hWc
   obtain ⟨e, he⟩ := exists_equiv_sections_pullback_cokernel R i' p hW hW' hVa hWW' hV'.le
   intro z
   obtain ⟨y, rfl⟩ := e.surjective z
   obtain ⟨b, hb, rfl⟩ := KaehlerDifferential.exists_mem_ker_one_tmul_D_eq
     (appLE_surjective_of_eq hW hWc hV) y
-  exact ⟨i'.conormalMk W' V hV'.le ⟨b, (ker_appLE_of_eq hV').le hb⟩,
+  exact ⟨i'.conormalMk W' V hV'.le ⟨b, (i'.ker_appLE_of_eq hV').le hb⟩,
     (conormalRelativeDifferential_app_conormalMk R W' V hV'.le _).trans (he b).symm⟩
 
 end Affine
 
+/-- The preimages in `X` of the affine opens of `Y` and `Y'` over which the conormal sequence is
+computed. -/
+private def towerBasis (i : X ⟶ Y) [IsImmersion i] (i' : X ⟶ Y') [IsImmersion i'] (p : Y' ⟶ Y) :
+    Set X.Opens :=
+  {V | ∃ (W : Y.Opens) (W' : Y'.Opens), IsAffineOpen W ∧ IsAffineOpen W' ∧ W' ≤ p ⁻¹ᵁ W ∧
+    W ≤ i.coborderRange ∧ W' ≤ i'.coborderRange ∧ V = i ⁻¹ᵁ W ∧ V = i' ⁻¹ᵁ W'}
+
+omit [Y.Over (Spec (.of R))] [Y'.Over (Spec (.of R))] [p.IsOver (Spec (.of R))] in
+private theorem isBasis_towerBasis (h : i' ≫ p = i) : Opens.IsBasis (towerBasis i i' p) := by
+  refine Opens.isBasis_iff_nbhd.mpr fun {U x} hx ↦ ?_
+  obtain ⟨W, W', hW, hW', h₁, h₂, h₃, h₄, h₅, h₆⟩ := exists_affine_nhds h x U hx
+  exact ⟨_, ⟨W, W', hW, hW', h₁, h₂, h₃, rfl, h₄⟩, h₅, h₆⟩
+
+/-- Let `i : X ⟶ Y` and `i' : X ⟶ Y'` be immersions and let `p : Y' ⟶ Y` be a morphism with
+`i' ≫ p = i`, over `Spec R`. The sequence `I/I² ⟶ I'/I'² ⟶ i'^* Ω_{Y'/Y}` is exact. -/
+theorem exact_conormalHom (h : i' ≫ p = i) :
+    (ShortComplex.mk (conormalHom h) (conormalRelativeDifferential R i' p)
+      (conormalHom_comp_conormalRelativeDifferential R h)).Exact := by
+  refine ShortComplex.exact_of_isBasis_sectionsFunctor _ (isBasis_towerBasis h) ?_
+  rintro V ⟨W, W', hW, hW', hWW', hWc, hWc', hV, hV'⟩
+  exact (ShortComplex.moduleCat_exact_iff _).mpr
+    (exists_conormalHom_app_eq R h hW hW' hWW' hWc hWc' hV hV')
+
+/-- Let `i : X ⟶ Y` and `i' : X ⟶ Y'` be immersions and let `p : Y' ⟶ Y` be a morphism with
+`i' ≫ p = i`, over `Spec R`. The morphism `I'/I'² ⟶ i'^* Ω_{Y'/Y}` is an epimorphism. -/
+theorem epi_conormalRelativeDifferential (h : i' ≫ p = i) :
+    Epi (conormalRelativeDifferential R i' p) := by
+  refine Scheme.Modules.Hom.epi_of_surjective_app_of_isBasis _
+    (B := fun V : towerBasis i i' p ↦ V.val)
+    (by rw [Subtype.range_val]; exact isBasis_towerBasis h) ?_
+  rintro ⟨V, W, W', hW, hW', hWW', hWc, -, hV, hV'⟩
+  exact conormalRelativeDifferential_app_surjective R h hW hW' hWW' hWc hV hV'
+
 /-- **The conormal sequence of a smooth tower.** Let `i : X ⟶ Y` and `i' : X ⟶ Y'` be immersions
 and let `p : Y' ⟶ Y` be a smooth morphism with `i' ≫ p = i`, over `Spec R`. The conormal sheaves of
-`i` and `i'` are related by the short exact sequence `0 ⟶ I/I² ⟶ I'/I'² ⟶ i'^* Ω_{Y'/Y} ⟶ 0`. -/
+`i` and `i'` are related by the short exact sequence `0 ⟶ I/I² ⟶ I'/I'² ⟶ i'^* Ω_{Y'/Y} ⟶ 0`.
+Smoothness of `p` is only used for the injectivity of the first map: see `exact_conormalHom` and
+`epi_conormalRelativeDifferential` for the rest. -/
 theorem shortExact_conormalHom [Smooth p] (h : i' ≫ p = i) :
     (ShortComplex.mk (conormalHom h) (conormalRelativeDifferential R i' p)
       (conormalHom_comp_conormalRelativeDifferential R h)).ShortExact := by
-  refine ShortComplex.shortExact_of_isBasis_app _ (B := {V | ∃ (W : Y.Opens) (W' : Y'.Opens),
-    IsAffineOpen W ∧ IsAffineOpen W' ∧ W' ≤ p ⁻¹ᵁ W ∧ W ≤ i.coborderRange ∧
-      W' ≤ i'.coborderRange ∧ i ⁻¹ᵁ W = i' ⁻¹ᵁ W' ∧ V = i ⁻¹ᵁ W}) ?_ ?_ ?_ ?_
-  · refine Opens.isBasis_iff_nbhd.mpr fun {U x} hx ↦ ?_
-    obtain ⟨W, W', hW, hW', h₁, h₂, h₃, h₄, h₅, h₆⟩ := exists_affine_nhds h x U hx
-    exact ⟨_, ⟨W, W', hW, hW', h₁, h₂, h₃, h₄, rfl⟩, h₅, h₆⟩
-  · rintro V ⟨W, W', hW, hW', hWW', hWc, hWc', hVV', hV⟩
-    exact conormalHom_app_injective h hW hW' hWW' hWc hWc' hV (hV.trans hVV')
-  · rintro V ⟨W, W', hW, hW', hWW', hWc, hWc', hVV', hV⟩ y hy
-    exact exists_conormalHom_app_eq R h hW hW' hWW' hWc hWc' hV (hV.trans hVV') y hy
-  · rintro V ⟨W, W', hW, hW', hWW', hWc, -, hVV', hV⟩
-    exact conormalRelativeDifferential_app_surjective R h hW hW' hWW' hWc hV (hV.trans hVV')
+  refine .mk' (exact_conormalHom R h) ?_ (epi_conormalRelativeDifferential R h)
+  refine Scheme.Modules.Hom.mono_of_injective_app_of_isBasis _ (isBasis_towerBasis h) ?_
+  rintro V ⟨W, W', hW, hW', hWW', hWc, hWc', hV, hV'⟩
+  exact conormalHom_app_injective h hW hW' hWW' hWc hWc' hV hV'
 
 omit [IsImmersion i] [IsImmersion i'] in
 /-- For a smooth morphism `p : Y' ⟶ Y` over `Spec R` and morphisms `i : X ⟶ Y`, `i' : X ⟶ Y'` with

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.VectorBundle.Determinant.ShortExact.Basic
+public import TauCeti.CategoryTheory.Monoidal.TensorIso
 import TauCeti.AlgebraicGeometry.LineBundle.Dual
 
 /-!
@@ -15,19 +16,20 @@ Let `0 → C → C' → E → 0` and `0 → W → W' → E → 0` be short exact
 same third term, where `C`, `W` and `E` are finite locally free of constant rank. For an
 `𝒪_X`-module `L`, an isomorphism `L ⊗ det C ≅ det W` induces an isomorphism `L ⊗ det C' ≅ det W'`:
 tensor with `det E` and use the determinant comparisons
-`FiniteLocallyFreeSheaf.exteriorPowerShortExactIso`. This construction commutes with isomorphisms of
-`L`, and it is transitive for two-step filtrations with the same subquotients.
+`FiniteLocallyFreeSheaf.exteriorPowerShortExactIso`. This is `TauCeti.extendTensorIso` for the
+determinants. The construction commutes with isomorphisms of `L`, and it is transitive for two-step
+filtrations with the same subquotients.
 
 Since `det C` is invertible, two modules `L₁` and `L₂` with isomorphisms `L₁ ⊗ det C ≅ K` and
-`L₂ ⊗ det C ≅ K` are canonically isomorphic.
+`L₂ ⊗ det C ≅ K` are canonically isomorphic, by `TauCeti.isoOfTensorIso`.
 
 ## Main declarations
 
 * `TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.extendDeterminantIso`: the induced isomorphism,
   with its transitivity
   `TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.extendDeterminantIso_trans`.
-* `TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.isoOfTensorDeterminantIso`: the isomorphism
-  `L₁ ≅ L₂` that intertwines two given isomorphisms.
+* `TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.isEquivalence_tensorRight_exteriorPower`:
+  tensoring with `det C` is an equivalence.
 
 ## References
 
@@ -41,44 +43,6 @@ open CategoryTheory MonoidalCategory AlgebraicGeometry
 universe u
 
 namespace TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf
-
-section Monoidal
-
-variable {𝒞 : Type*} [Category* 𝒞] [MonoidalCategory 𝒞] {L L₂ T K E T' K' : 𝒞}
-
-/-- The isomorphism `L ⊗ T' ≅ L ⊗ T ⊗ E ≅ K ⊗ E ≅ K'`. -/
-private def extendIso (γ : T ⊗ E ≅ T') (κ : K ⊗ E ≅ K') (e : L ⊗ T ≅ K) : L ⊗ T' ≅ K' :=
-  whiskerLeftIso L γ.symm ≪≫ (α_ _ _ _).symm ≪≫ whiskerRightIso e E ≪≫ κ
-
-private theorem whiskerLeft_comp_extendIso_hom (γ : T ⊗ E ≅ T') (κ : K ⊗ E ≅ K')
-    (e : L ⊗ T ≅ K) :
-    L ◁ γ.hom ≫ (extendIso γ κ e).hom = (α_ _ _ _).inv ≫ e.hom ▷ E ≫ κ.hom := by
-  simp [extendIso]
-
-private theorem extendIso_whiskerRightIso (γ : T ⊗ E ≅ T') (κ : K ⊗ E ≅ K') (θ : L ≅ L₂)
-    (e : L₂ ⊗ T ≅ K) :
-    extendIso γ κ (whiskerRightIso θ T ≪≫ e) = whiskerRightIso θ T' ≪≫ extendIso γ κ e := by
-  ext1
-  simp [extendIso, ← whisker_exchange_assoc]
-
-private theorem extendIso_trans {P Q G T₁ T₂ K₁ K₂ : 𝒞} {γ₁ : T ⊗ P ≅ T₁} {γ₂ : T₁ ⊗ Q ≅ T₂}
-    {γ₃ : T ⊗ G ≅ T₂} {κ₁ : K ⊗ P ≅ K₁} {κ₂ : K₁ ⊗ Q ≅ K₂} {κ₃ : K ⊗ G ≅ K₂} {g : P ⊗ Q ≅ G}
-    (hγ : γ₁.hom ▷ Q ≫ γ₂.hom = (α_ _ _ _).hom ≫ T ◁ g.hom ≫ γ₃.hom)
-    (hκ : κ₁.hom ▷ Q ≫ κ₂.hom = (α_ _ _ _).hom ≫ K ◁ g.hom ≫ κ₃.hom) (e : L ⊗ T ≅ K) :
-    extendIso γ₂ κ₂ (extendIso γ₁ κ₁ e) = extendIso γ₃ κ₃ e := by
-  have h₁ := congrArg (fun f ↦ f ▷ Q) (whiskerLeft_comp_extendIso_hom γ₁ κ₁ e)
-  ext1
-  -- Compare after the isomorphism `L ⊗ (T ⊗ P) ⊗ Q ≅ L ⊗ T₂`.
-  rw [← cancel_epi (L ◁ (γ₁.hom ▷ Q ≫ γ₂.hom)),
-    ← cancel_epi (α_ L (T ⊗ P) Q).hom]
-  conv_rhs => rw [hγ, whiskerLeft_comp, whiskerLeft_comp, Category.assoc, Category.assoc,
-    whiskerLeft_comp_extendIso_hom]
-  rw [whiskerLeft_comp, Category.assoc, whiskerLeft_comp_extendIso_hom]
-  simp only [comp_whiskerRight, whisker_assoc, Category.assoc] at h₁
-  rw [reassoc_of% h₁, hκ, associator_inv_naturality_right_assoc, whisker_exchange_assoc]
-  simp
-
-end Monoidal
 
 noncomputable section
 
@@ -120,7 +84,7 @@ and use the determinants of the extensions. -/
 def extendDeterminantIso (hC : (ShortComplex.mk a b hab).ShortExact)
     (hW : (ShortComplex.mk s t hst).ShortExact) (hc : c + r = c') (hn : n + r = n')
     (e : L ⊗ D[c,C.obj.obj] ≅ D[n,W.obj.obj]) : L ⊗ D[c',C'] ≅ D[n',W'] :=
-  extendIso (exteriorPowerShortExactIsoOfEq hC hc) (exteriorPowerShortExactIsoOfEq hW hn) e
+  extendTensorIso (exteriorPowerShortExactIsoOfEq hC hc) (exteriorPowerShortExactIsoOfEq hW hn) e
 
 /-- The defining square of `extendDeterminantIso`. -/
 @[reassoc]
@@ -129,7 +93,7 @@ theorem whiskerLeft_comp_extendDeterminantIso_hom (hC : (ShortComplex.mk a b hab
     (e : L ⊗ D[c,C.obj.obj] ≅ D[n,W.obj.obj]) :
     L ◁ (exteriorPowerShortExactIsoOfEq hC hc).hom ≫ (extendDeterminantIso hC hW hc hn e).hom =
       (α_ _ _ _).inv ≫ e.hom ▷ D[r,E.obj.obj] ≫ (exteriorPowerShortExactIsoOfEq hW hn).hom :=
-  whiskerLeft_comp_extendIso_hom _ _ e
+  whiskerLeft_comp_extendTensorIso_hom _ _ e
 
 /-- `extendDeterminantIso` commutes with changing the line `L` by an isomorphism. -/
 theorem extendDeterminantIso_whiskerRightIso {L₂ : X.Modules}
@@ -137,7 +101,7 @@ theorem extendDeterminantIso_whiskerRightIso {L₂ : X.Modules}
     (hc : c + r = c') (hn : n + r = n') (θ : L ≅ L₂) (e : L₂ ⊗ D[c,C.obj.obj] ≅ D[n,W.obj.obj]) :
     extendDeterminantIso hC hW hc hn (whiskerRightIso θ _ ≪≫ e) =
       whiskerRightIso θ _ ≪≫ extendDeterminantIso hC hW hc hn e :=
-  extendIso_whiskerRightIso _ _ θ e
+  extendTensorIso_whiskerRightIso _ _ θ e
 
 end Push
 
@@ -183,63 +147,19 @@ theorem extendDeterminantIso_trans (hC₁ : (ShortComplex.mk a₁ b₁ hab₁).S
     (e : L ⊗ D[c,C.obj.obj] ≅ D[n,W.obj.obj]) :
     extendDeterminantIso hC₂ hW₂ hc₂ hn₂ (extendDeterminantIso hC₁ hW₁ hc₁ hn₁ e) =
       extendDeterminantIso hC₃ hW₃ hc₃ hn₃ e :=
-  extendIso_trans (associativity_ofEq hC₁ hC₂ hC₃ hG hr hc₁ hc₂ hc₃ ha hb hab)
+  extendTensorIso_trans (associativity_ofEq hC₁ hC₂ hC₃ hG hr hc₁ hc₂ hc₃ ha hb hab)
     (associativity_ofEq hW₁ hW₂ hW₃ hG hr hn₁ hn₂ hn₃ hs ht hst) e
 
 end Tower
 
-section Compare
-
-variable {n : ℕ} {C : FixedRank X n} {K L₁ L₂ L₃ : X.Modules}
-
-variable (C) in
-/-- Tensoring on the right with the determinant of a vector bundle is an equivalence. -/
-private theorem isEquivalence_tensorRight_exteriorPower :
-    (tensorRight D[n,C.obj.obj]).IsEquivalence := by
-  have h : (tensorRight ((determinant X n).obj C).obj).IsEquivalence := inferInstance
-  rwa [determinant_obj_obj] at h
-
-/-- Modules `L₁` and `L₂` with isomorphisms `L₁ ⊗ det C ≅ K` and `L₂ ⊗ det C ≅ K`, for a vector
-bundle `C`, are isomorphic: the isomorphism is the one that intertwines the two given ones. -/
-def isoOfTensorDeterminantIso (e₁ : L₁ ⊗ D[n,C.obj.obj] ≅ K) (e₂ : L₂ ⊗ D[n,C.obj.obj] ≅ K) :
-    L₁ ≅ L₂ :=
-  haveI := isEquivalence_tensorRight_exteriorPower C
-  (tensorRight D[n,C.obj.obj]).preimageIso (e₁ ≪≫ e₂.symm)
-
-/-- `isoOfTensorDeterminantIso` intertwines the two given isomorphisms. -/
-@[simp]
-theorem whiskerRightIso_isoOfTensorDeterminantIso (e₁ : L₁ ⊗ D[n,C.obj.obj] ≅ K)
-    (e₂ : L₂ ⊗ D[n,C.obj.obj] ≅ K) :
-    whiskerRightIso (isoOfTensorDeterminantIso e₁ e₂) D[n,C.obj.obj] ≪≫ e₂ = e₁ := by
-  have := isEquivalence_tensorRight_exteriorPower C
-  have h : (isoOfTensorDeterminantIso e₁ e₂).hom ▷ D[n,C.obj.obj] = e₁.hom ≫ e₂.inv :=
-    (tensorRight D[n,C.obj.obj]).map_preimage _
-  ext1
-  rw [Iso.trans_hom, whiskerRightIso_hom, h, Category.assoc, Iso.inv_hom_id, Category.comp_id]
-
-/-- `isoOfTensorDeterminantIso` is the only isomorphism that intertwines the two given ones. -/
-theorem eq_isoOfTensorDeterminantIso {e₁ : L₁ ⊗ D[n,C.obj.obj] ≅ K} {e₂ : L₂ ⊗ D[n,C.obj.obj] ≅ K}
-    {θ : L₁ ≅ L₂} (h : whiskerRightIso θ D[n,C.obj.obj] ≪≫ e₂ = e₁) :
-    θ = isoOfTensorDeterminantIso e₁ e₂ := by
-  have := isEquivalence_tensorRight_exteriorPower C
-  have h' := h.trans (whiskerRightIso_isoOfTensorDeterminantIso e₁ e₂).symm
-  ext1
-  refine (tensorRight D[n,C.obj.obj]).map_injective ?_
-  exact (cancel_mono e₂.hom).mp (congrArg Iso.hom h')
-
-/-- The comparisons of three modules compose. -/
-theorem isoOfTensorDeterminantIso_trans (e₁ : L₁ ⊗ D[n,C.obj.obj] ≅ K)
-    (e₂ : L₂ ⊗ D[n,C.obj.obj] ≅ K) (e₃ : L₃ ⊗ D[n,C.obj.obj] ≅ K) :
-    isoOfTensorDeterminantIso e₁ e₂ ≪≫ isoOfTensorDeterminantIso e₂ e₃ =
-      isoOfTensorDeterminantIso e₁ e₃ := by
-  refine eq_isoOfTensorDeterminantIso ?_
-  have h₁ := whiskerRightIso_isoOfTensorDeterminantIso e₁ e₂
-  have h₂ := whiskerRightIso_isoOfTensorDeterminantIso e₂ e₃
-  conv_rhs => rw [← h₁, ← h₂]
-  ext1
-  simp
-
-end Compare
+/-- Tensoring on the right with the determinant `⋀ⁿ M` of a vector bundle `M` of rank `n` is an
+equivalence. Two modules `L₁` and `L₂` with isomorphisms `L₁ ⊗ ⋀ⁿ M ≅ K` and `L₂ ⊗ ⋀ⁿ M ≅ K` are
+therefore canonically isomorphic, by `TauCeti.isoOfTensorIso`. -/
+theorem isEquivalence_tensorRight_exteriorPower {n : ℕ} {M : X.Modules}
+    (h : Scheme.Modules.isVectorBundleOfRank X n M) : (tensorRight D[n,M]).IsEquivalence := by
+  have h' : (tensorRight ((determinant X n).obj (.ofIsVectorBundleOfRank h)).obj).IsEquivalence :=
+    inferInstance
+  rwa [determinant_obj_obj, FixedRank.ofIsVectorBundleOfRank_obj_obj] at h'
 
 end
 

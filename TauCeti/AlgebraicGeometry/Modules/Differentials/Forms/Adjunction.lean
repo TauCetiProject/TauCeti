@@ -185,15 +185,7 @@ def adjunctionLineBundleIsoDifferentialForms :
   let C := (determinant I.subscheme c).obj hI.conormal
   let K := (determinant I.subscheme n).obj (FixedRank.relativeDifferentials R I.subscheme n)
   let L := (InvertibleSheaf.pullback i).obj (det (FiniteLocallyFreeSheaf.relativeDifferentials R X))
-  have hX : FiniteLocallyFreeSheaf.relativeDifferentials R X =
-      (FixedRank.relativeDifferentials R X (c + n)).obj :=
-    ObjectProperty.FullSubcategory.ext <| by
-      rw [FiniteLocallyFreeSheaf.relativeDifferentials_obj, FixedRank.relativeDifferentials_obj_obj]
-  have hD : (FixedRank.relativeDifferentials R I.subscheme n).obj =
-      FiniteLocallyFreeSheaf.relativeDifferentials R I.subscheme :=
-    ObjectProperty.FullSubcategory.ext <| by
-      rw [FixedRank.relativeDifferentials_obj_obj, FiniteLocallyFreeSheaf.relativeDifferentials_obj]
-  let eX := eqToIso (congrArg det hX) ≪≫
+  let eX := eqToIso (congrArg det (FixedRank.relativeDifferentials_obj R X (c + n)).symm) ≪≫
     detIsoDeterminant (FixedRank.relativeDifferentials R X (c + n))
   let e := (InvertibleSheaf.pullback i).mapIso eX ≪≫
     (hI.determinantConormalSequenceIso R).symm
@@ -206,7 +198,7 @@ def adjunctionLineBundleIsoDifferentialForms :
     ρ_ K.obj ≪≫
     (ObjectProperty.ι _).mapIso
       ((detIsoDeterminant (FixedRank.relativeDifferentials R I.subscheme n)).symm ≪≫
-        eqToIso (congrArg det hD)) ≪≫
+        eqToIso (congrArg det (FixedRank.relativeDifferentials_obj R I.subscheme n))) ≪≫
     (differentialFormsIsoDet R I.subscheme n).symm
 
 end AlgebraicGeometry.Scheme.Hom.IsRegularImmersion

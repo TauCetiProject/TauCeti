@@ -19,10 +19,11 @@ import TauCeti.Topology.Sets.Opens
 /-!
 # Exactness of module sheaves on an open basis
 
-A short complex of module sheaves is exact, or short exact, if it is so on sections over every
-member of an open basis. Applied to the affine basis, this detects exactness of a complex in any
-degree from the global sections of its restrictions to affine opens. The converse need not hold,
-since taking sections is only left exact.
+A short complex of module sheaves is exact if it is exact on sections over every member of an
+open basis. Applied to the affine basis, this detects exactness of a complex in any degree from
+the global sections of its restrictions to affine opens. The converse need not hold, since
+taking sections is only left exact. In particular, a morphism that is injective on sections over an
+open basis is a monomorphism.
 
 A map of complexes of module sheaves is a quasi-isomorphism if its restriction to each member
 of an open cover is a quasi-isomorphism. In particular, it suffices to check every affine open.
@@ -47,24 +48,15 @@ theorem _root_.CategoryTheory.ShortComplex.exact_of_isBasis_sectionsFunctor
   intro U hU
   exact (ShortComplex.moduleCat_exact_iff _).1 (h U hU)
 
-/-- A short complex of module sheaves is short exact if its sections over every member of an open
-basis form a short exact sequence. The converse need not hold, since taking sections is only left
-exact. -/
-theorem _root_.CategoryTheory.ShortComplex.shortExact_of_isBasis_app
-    (S : ShortComplex X.Modules) {B : Set X.Opens} (hB : TopologicalSpace.Opens.IsBasis B)
-    (hf : ∀ U ∈ B, Function.Injective (S.f.app U))
-    (hfg : ∀ U ∈ B, ∀ y, S.g.app U y = 0 → ∃ x, S.f.app U x = y)
-    (hg : ∀ U ∈ B, Function.Surjective (S.g.app U)) : S.ShortExact := by
-  have h₁ : S.Exact := S.exact_of_isBasis_sectionsFunctor hB fun U hU ↦
-    (ShortComplex.moduleCat_exact_iff _).mpr (hfg U hU)
-  have h₂ : Mono S.f := by
-    let T : ShortComplex X.Modules := ShortComplex.mk (0 : S.X₁ ⟶ S.X₁) S.f zero_comp
-    refine (T.exact_iff_mono rfl).mp (T.exact_of_isBasis_sectionsFunctor hB fun U hU ↦
-      (ShortComplex.moduleCat_exact_iff _).mpr fun x hx ↦ ⟨0, ?_⟩)
-    exact (map_zero _).trans (hf U hU (hx.trans (map_zero _).symm)).symm
-  have h₃ : Epi S.g := Scheme.Modules.Hom.epi_of_surjective_app_of_isBasis S.g
-    (B := fun U : B ↦ U.val) (by rwa [Subtype.range_val]) fun U ↦ hg _ U.property
-  exact .mk' h₁ h₂ h₃
+/-- A morphism of module sheaves that is injective on sections over every member of an open basis is
+a monomorphism. -/
+theorem _root_.AlgebraicGeometry.Scheme.Modules.Hom.mono_of_injective_app_of_isBasis
+    {M N : X.Modules} (φ : M ⟶ N) {B : Set X.Opens} (hB : TopologicalSpace.Opens.IsBasis B)
+    (h : ∀ U ∈ B, Function.Injective (φ.app U)) : Mono φ := by
+  let S : ShortComplex X.Modules := ShortComplex.mk (0 : M ⟶ M) φ zero_comp
+  refine (S.exact_iff_mono rfl).mp (S.exact_of_isBasis_sectionsFunctor hB fun U hU ↦
+    (ShortComplex.moduleCat_exact_iff _).mpr fun x hx ↦ ⟨0, ?_⟩)
+  exact (map_zero _).trans (h U hU (hx.trans (map_zero _).symm)).symm
 
 /-- A short complex is exact if its additive groups of sections are exact on all opens
 contained in a member of an open cover. -/

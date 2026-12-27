@@ -34,6 +34,9 @@ checks that a morphism is an immersion over opens covering its range. With it, a
 immersion if the target has opens with affine preimages covering the source, on which the maps
 of functions are surjective (`AlgebraicGeometry.IsImmersion.of_surjective_appLE`).
 
+Over an affine open in which the source of an immersion is closed, all functions on the source lift
+(`Scheme.Hom.app_surjective_of_le_coborderRange`).
+
 The construction uses Mathlib's `Scheme.Hom.liftCoborder`, `IsOpenImmersion.lift`,
 `IsClosedImmersion.lift`, and the ideal-sheaf formula `Scheme.Hom.ker_comp`, through
 `Scheme.Hom.ker_comp_of_isSchemeTheoreticallyDominant`.
@@ -293,6 +296,26 @@ theorem AlgebraicGeometry.IsAffineOpen.preimage_of_isImmersion
     (by simpa only [AlgebraicGeometry.Scheme.Opens.opensRange_ι] using hU')
   rw [← f.liftCoborder_ι, AlgebraicGeometry.Scheme.Hom.comp_preimage]
   exact hA.preimage f.liftCoborder
+
+/-- Let `i : X ⟶ Y` be an immersion and let `W` be an affine open of `Y` in which `X` is closed.
+Every function on `i⁻¹ W` is the pullback of a function on `W`. -/
+theorem AlgebraicGeometry.Scheme.Hom.app_surjective_of_le_coborderRange
+    {X Y : AlgebraicGeometry.Scheme} (i : X ⟶ Y) [AlgebraicGeometry.IsImmersion i] {W : Y.Opens}
+    (hWa : AlgebraicGeometry.IsAffineOpen W) (hW : W ≤ i.coborderRange) :
+    Function.Surjective (i.app W) := by
+  have hW' : W ≤ i.coborderRange.ι.opensRange := by
+    rwa [AlgebraicGeometry.Scheme.Opens.opensRange_ι]
+  have := i.coborderRange.ι.isIso_app W hW'
+  -- `i.app W` followed by restriction along an equality of opens is the pullback along the
+  -- inclusion and then along the closed immersion `i.liftCoborder`.
+  have h := AlgebraicGeometry.Scheme.Hom.congr_app i.liftCoborder_ι W
+  rw [AlgebraicGeometry.Scheme.Hom.comp_app] at h
+  intro b
+  obtain ⟨a, ha⟩ := i.liftCoborder.app_surjective _ (hWa.preimage_of_isOpenImmersion _ hW')
+    (X.presheaf.map (eqToHom (congrArg (· ⁻¹ᵁ W) i.liftCoborder_ι)).op b)
+  obtain ⟨c, rfl⟩ := (ConcreteCategory.bijective_of_isIso (i.coborderRange.ι.app W)).2 a
+  exact ⟨c, (ConcreteCategory.bijective_of_isIso (X.presheaf.map _)).1
+    ((ConcreteCategory.congr_hom h c).symm.trans ha)⟩
 
 /-- An immersion transfers a finite affine neighbourhood contained in its coborder from the
  target. The source neighbourhood can be chosen inside a prescribed open. -/

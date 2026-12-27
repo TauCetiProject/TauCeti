@@ -290,7 +290,6 @@ theorem exists_chowModification_of_finite_irreducibleComponents
     rw [this]
     infer_instance
   -- The graph of `i'` over `X` is an immersion whose first component `p` is proper.
-  have : IsImmersion (pullback.lift p i' h) := .pullbackLift_right h
   have : UniversallyClosed (pullback.lift p i' h ≫
       pullback.fst f (Proj.toSpecCoeff (homogeneousSubmodule σ R))) := by
     rw [pullback.lift_fst]

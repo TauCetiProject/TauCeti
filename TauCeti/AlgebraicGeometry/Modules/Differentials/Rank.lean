@@ -227,6 +227,15 @@ def FiniteLocallyFreeSheaf.FixedRank.relativeDifferentials : FiniteLocallyFreeSh
     (FiniteLocallyFreeSheaf.isConstantRank_iff _ n).mpr
       (FiniteLocallyFreeSheaf.rank_relativeDifferentials_apply R n)⟩
 
+/-- The finite locally free sheaf underlying
+`FiniteLocallyFreeSheaf.FixedRank.relativeDifferentials R X n` is
+`FiniteLocallyFreeSheaf.relativeDifferentials R X`. -/
+lemma FiniteLocallyFreeSheaf.FixedRank.relativeDifferentials_obj :
+    haveI := SmoothOfRelativeDimension.smooth n (X ↘ Spec (.of R))
+    (FiniteLocallyFreeSheaf.FixedRank.relativeDifferentials R X n).obj =
+      FiniteLocallyFreeSheaf.relativeDifferentials R X :=
+  (rfl)
+
 /-- The underlying sheaf of `FiniteLocallyFreeSheaf.FixedRank.relativeDifferentials R X n` is
 `Ω_{X/R}`. -/
 @[simp]

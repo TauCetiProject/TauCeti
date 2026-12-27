@@ -342,7 +342,6 @@ theorem Scheme.Opens.isClosedImmersion_pullbackLift_inf {X Y S : Scheme.{u}} (V 
   have : UniversallyClosed graph := by
     rw [hgraph]
     infer_instance
-  have : IsImmersion graph := .pullbackLift_right _
   exact IsClosedImmersion.of_isPreimmersion graph graph.isClosedMap.isClosed_range
 
 /-- A section of any morphism is an immersion. -/

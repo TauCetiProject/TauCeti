@@ -11,7 +11,8 @@ public import Mathlib.AlgebraicGeometry.Morphisms.Immersion
 # Immersions into fibre products
 
 A morphism `(f, g) : X ⟶ Y ×_S Z` into a fibre product of schemes is an immersion as soon as one of
-its components is.
+its components is. Both statements are instances: the equation `f ≫ s = g ≫ t` is part of the term
+`pullback.lift f g w`.
 
 ## Main results
 
@@ -30,13 +31,13 @@ namespace AlgebraicGeometry.IsImmersion
 variable {X Y Z S : Scheme.{u}} {f : X ⟶ Y} {g : X ⟶ Z} {s : Y ⟶ S} {t : Z ⟶ S}
 
 /-- A morphism into a fibre product is an immersion if its first component is. -/
-theorem pullbackLift_left [IsImmersion f] (w : f ≫ s = g ≫ t) :
+instance pullbackLift_left [IsImmersion f] (w : f ≫ s = g ≫ t) :
     IsImmersion (pullback.lift f g w) := by
   have : IsImmersion (pullback.lift f g w ≫ pullback.fst s t) := by rwa [pullback.lift_fst]
   exact .of_comp _ (pullback.fst s t)
 
 /-- A morphism into a fibre product is an immersion if its second component is. -/
-theorem pullbackLift_right [IsImmersion g] (w : f ≫ s = g ≫ t) :
+instance pullbackLift_right [IsImmersion g] (w : f ≫ s = g ≫ t) :
     IsImmersion (pullback.lift f g w) := by
   have : IsImmersion (pullback.lift f g w ≫ pullback.snd s t) := by rwa [pullback.lift_snd]
   exact .of_comp _ (pullback.snd s t)
