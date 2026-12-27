@@ -24,12 +24,12 @@ and each level set of `a cos x + b sin x` is countable unless `a = b = 0`
 (`Real.countable_setOf_mul_cos_add_mul_sin_eq`). Since an interval of positive length is
 uncountable, the complement of such a level set, or of a countable union of them, is dense.
 
-The zero set is explicit: unless `a = b = 0`, the function `a cos x + b sin x` has exactly two zeros
-in `[0, 2π)`, at distance `π` (`Real.encard_setOf_mul_cos_add_mul_sin_eq_zero`).
-
 This is the form in which a one-parameter family of `2 × 2` matrices such as `θ ↦ R(θ) A`, with
 `R(θ)` a rotation, has trace avoiding a prescribed countable set of values for all but countably
 many parameters.
+
+Unless `a = b = 0`, the function `a cos x + b sin x` has exactly two zeros in `[0, 2π)`
+(`Real.encard_setOf_mul_cos_add_mul_sin_eq_zero`).
 -/
 
 public section
