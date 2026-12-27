@@ -10,6 +10,7 @@ public import Mathlib.Data.Finsupp.Multiset
 public import TauCeti.Analysis.MvPolynomial.L1Norm
 import Mathlib.Algebra.MvPolynomial.CommRing
 import Mathlib.Data.Int.Interval
+import TauCeti.Algebra.MvPolynomial.Eval
 import TauCeti.Algebra.MvPolynomial.Monomial
 import TauCeti.RingTheory.MvPolynomial.RestrictTotalDegree
 
@@ -105,7 +106,8 @@ theorem HasSize.rename (hp : p.HasSize g) (f : σ → τ) : (rename f p).HasSize
   exact hasSize_iff.mpr ⟨(totalDegree_rename_le f p).trans hd,
     (l1Norm_rename_le f p).trans hc⟩
 
-private theorem natAbs_coeff_le_of_hasSize (hp : p.HasSize g) (m : σ →₀ ℕ) :
+/-- Each coefficient of a polynomial of size at most `g` has absolute value at most `2^g`. -/
+theorem HasSize.natAbs_coeff_le (hp : p.HasSize g) (m : σ →₀ ℕ) :
     (p.coeff m).natAbs ≤ 2 ^ g := by
   have h := (norm_coeff_le_l1Norm p m).trans (hasSize_iff.mp hp).2
   rw [Int.norm_eq_abs, ← Int.cast_abs, Int.abs_eq_natAbs, Int.cast_natCast] at h
@@ -120,7 +122,7 @@ theorem finite_setOf_hasSize [Finite σ] (g : ℕ) :
   intro p hp
   refine ⟨(hasSize_iff.mp hp).1, fun m ↦ abs_le.mp ?_⟩
   rw [Int.abs_eq_natAbs, Int.ofNat_le]
-  exact natAbs_coeff_le_of_hasSize hp m
+  exact hp.natAbs_coeff_le m
 
 private theorem sum_signed_monomials_bounds [DecidableEq σ]
     {terms : Multiset (ℤ × Multiset σ)} (hterms : ∀ t ∈ terms, t.1.natAbs = 1 ∧ t.2.card ≤ g) :
@@ -151,8 +153,7 @@ theorem hasSize_iff_exists_sum_signed_monomials [DecidableEq σ] :
     intro hp
     obtain ⟨hd, hc⟩ := hasSize_iff.mp hp
     let piece (m : σ →₀ ℕ) : Multiset (ℤ × Multiset σ) :=
-      Multiset.replicate (p.coeff m).natAbs
-        (if 0 ≤ p.coeff m then 1 else -1, m.toMultiset)
+      Multiset.replicate (p.coeff m).natAbs ((p.coeff m).sign, m.toMultiset)
     refine ⟨∑ m ∈ p.support, piece m, ?_, ?_, ?_⟩
     · simp only [l1Norm_eq_sum_abs_coeff, ← Int.cast_abs, Int.abs_eq_natAbs,
         Int.cast_natCast, ← Nat.cast_sum] at hc
@@ -161,16 +162,13 @@ theorem hasSize_iff_exists_sum_signed_monomials [DecidableEq σ] :
     · intro t ht
       obtain ⟨m, hm, ht⟩ := Multiset.mem_sum.mp ht
       rw [Multiset.eq_of_mem_replicate ht]
-      refine ⟨by split <;> rfl, ?_⟩
+      refine ⟨Int.natAbs_sign_of_ne_zero (mem_support_iff.mp hm), ?_⟩
       rw [Finsupp.card_toMultiset]
       exact (le_totalDegree hm).trans hd
     · have hpiece (m : σ →₀ ℕ) : ((piece m).map mon).sum = monomial m (p.coeff m) := by
         simp only [piece, Multiset.map_replicate, Multiset.sum_replicate, mon,
           Finsupp.toMultiset_toFinsupp]
-        rw [← map_nsmul, nsmul_eq_mul]
-        split_ifs with h
-        · rw [mul_one, ← Int.eq_natAbs_of_nonneg h]
-        · rw [mul_neg_one, Int.ofNat_natAbs_of_nonpos (le_of_not_ge h), neg_neg]
+        rw [← map_nsmul, nsmul_eq_mul, mul_comm, Int.sign_mul_natAbs]
       calc
         p = ∑ m ∈ p.support, monomial m (p.coeff m) := p.as_sum
         _ = ∑ m ∈ p.support, ((piece m).map mon).sum :=
@@ -263,7 +261,7 @@ theorem hasSizeOver_empty_iff :
   constructor
   · intro ha
     obtain ⟨p, hp, rfl⟩ := hasSizeOver_iff.mp ha
-    refine ⟨p.constantCoeff, natAbs_coeff_le_of_hasSize hp 0, ?_⟩
+    refine ⟨p.constantCoeff, hp.natAbs_coeff_le 0, ?_⟩
     have hz : (Subtype.val : (∅ : Set R) → R) = 0 := by
       funext i
       exact False.elim i.property
@@ -276,23 +274,21 @@ theorem hasSizeOver_range_iff {x : σ → R} :
     HasSizeOver g (Set.range x) a ↔ ∃ p : MvPolynomial σ ℤ, p.HasSize g ∧ aeval x p = a := by
   constructor
   · intro ha
-    classical
     obtain ⟨p, hp, rfl⟩ := hasSizeOver_iff.mp ha
-    choose j hj using fun i : Set.range x ↦ i.property
-    exact ⟨rename j p, hp.rename j, (aeval_rename _ _ _).trans
-      (congrArg (fun y : Set.range x → R ↦ aeval y p) (funext hj))⟩
+    exact ⟨rename (Set.rangeSplitting x) p, hp.rename _, by
+      rw [aeval_rename, Set.comp_rangeSplitting]⟩
   · rintro ⟨p, hp, rfl⟩
     exact hasSizeOver_aeval hp x Set.mem_range_self
 
 /-- A ring homomorphism maps the elements of size at most `g` over `S` onto the elements of size
 at most `g` over its image of `S`. -/
-theorem image_setOf_hasSizeOver (f : R →+* A) (g : ℕ) (S : Set R) :
+theorem _root_.RingHom.image_setOf_hasSizeOver (f : R →+* A) (g : ℕ) (S : Set R) :
     f '' {a | HasSizeOver g S a} = {b | HasSizeOver g (f '' S) b} := by
   ext b
   simp only [Set.image_eq_range (f : R → A) S, Set.mem_ofPred, hasSizeOver_range_iff]
   have he (p : MvPolynomial S ℤ) :
       f (aeval (Subtype.val : S → R) p) = aeval (fun i : S ↦ f i) p :=
-    comp_aeval_apply (f := (Subtype.val : S → R)) f.toIntAlgHom p
+    comp_aeval_apply_int f Subtype.val p
   constructor
   · rintro ⟨a, ha, rfl⟩
     obtain ⟨p, hp, rfl⟩ := hasSizeOver_iff.mp ha
@@ -304,7 +300,7 @@ theorem image_setOf_hasSizeOver (f : R →+* A) (g : ℕ) (S : Set R) :
 theorem HasSizeOver.map (ha : HasSizeOver g S a) (f : R →+* A) :
     HasSizeOver g (f '' S) (f a) := by
   have hm : f a ∈ f '' {v | HasSizeOver g S v} := ⟨a, ha, rfl⟩
-  rw [image_setOf_hasSizeOver] at hm
+  rw [f.image_setOf_hasSizeOver g S] at hm
   exact Set.mem_ofPred.mp hm
 
 /-- Expressions in just the variables are the images of bounded-size integer polynomials under
@@ -374,7 +370,7 @@ theorem isRelationOfSize_iff_exists_aeval {y : σ → R} {p : MvPolynomial σ R}
         aeval (Sum.elim Subtype.val y) q := by
     calc
       _ = aeval (fun i ↦ eval y (Sum.elim (fun s : S ↦ C (s : R)) X i)) q :=
-        comp_aeval_apply (f := Sum.elim (fun s : S ↦ C (s : R)) X) (eval y).toIntAlgHom q
+        comp_aeval_apply_int (eval y) (Sum.elim (fun s : S ↦ C (s : R)) X) q
       _ = _ := by
         refine congrArg (fun x : S ⊕ σ → R ↦ aeval x q) (funext fun i ↦ ?_)
         cases i <;> simp
@@ -423,7 +419,7 @@ theorem isRelationOfSize_empty_iff {y : σ → R} {p : MvPolynomial σ R} :
       ∃ q : MvPolynomial σ ℤ, q.HasSize g ∧ map (Int.castRingHom R) q = p ∧ aeval y q = 0 := by
   rw [isRelationOfSize_iff, Set.image_empty, Set.empty_union, hasSizeOver_range_X_iff]
   have he (q : MvPolynomial σ ℤ) : eval y (map (Int.castRingHom R) q) = aeval y q := by
-    rw [eval_map, aeval_def, RingHom.ext_int (Int.castRingHom R) (algebraMap ℤ R)]
+    rw [eval_map, aeval_eq_eval₂_intCastRingHom]
   constructor
   · rintro ⟨⟨q, hq, rfl⟩, hy⟩
     exact ⟨q, hq, rfl, he q ▸ hy⟩
