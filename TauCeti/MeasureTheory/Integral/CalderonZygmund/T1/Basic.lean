@@ -415,7 +415,7 @@ end HasOffDiagKernel
 
 /-- Let `η` have compact support and be `1` on `ball x (2 * r)`, and let `tsupport g ⊆ ball x r`.
 Then `g = 0` or `V` is finite-dimensional. -/
-private theorem eq_zero_or_finiteDimensional_of_tsupport_subset_ball {x : V} {r : ℝ}
+theorem eq_zero_or_finiteDimensional_of_tsupport_subset_ball {x : V} {r : ℝ}
     {η g : 𝓢(V, ℂ)} (hηc : HasCompactSupport η) (hη : ∀ y ∈ ball x (2 * r), η y = 1)
     (hg : tsupport g ⊆ ball x r) : g = 0 ∨ FiniteDimensional ℝ V := by
   -- In infinite dimension `η = 0`, so `ball x r` is empty.

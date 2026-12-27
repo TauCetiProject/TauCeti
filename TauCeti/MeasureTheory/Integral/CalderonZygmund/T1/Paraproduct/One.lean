@@ -6,12 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.Integral.CalderonZygmund.T1.Pairing.Limit
-import Mathlib.Algebra.BigOperators.Group.Finset.Interval
 import Mathlib.Order.Filter.AtTopBot.Interval
 import TauCeti.Analysis.Distribution.SchwartzSpace.Convolution.ApproximateIdentity
 import TauCeti.Analysis.Distribution.SchwartzSpace.Convolution.Dilate
 import TauCeti.Analysis.Distribution.SchwartzSpace.Convolution.Integral
 import TauCeti.Analysis.Distribution.SchwartzSpace.Convolution.Scalar
+import TauCeti.Analysis.Distribution.SchwartzSpace.ReproducingFormula
 import TauCeti.Analysis.Distribution.TemperedDistribution.Regularization
 import TauCeti.MeasureTheory.Integral.CalderonZygmund.T1.Pairing.Continuity
 import TauCeti.MeasureTheory.Integral.CalderonZygmund.T1.Pairing.OneBMO
@@ -101,24 +101,16 @@ private theorem exists_sum_integral_mul_convolution_eq_sub (hBc : ∀ f, Continu
   obtain ⟨χ, u, hχc, hχ, hu⟩ := hK.exists_cutoff_clm_apply_eq_pairingOne hBc
     (volume.addHaar_closedBall_le_mul_ofReal_rpow (0 : V)) (ρ + 1 + 2 * 2 ^ (J : ℤ))
   refine ⟨χ, hχc, hχ, ?_⟩
-  obtain ⟨S, hS⟩ : ∃ S : ℤ → 𝓢(V, ℂ), ∀ j, S j = convolution (lsmul ℂ ℂ)
-      (|((2 : ℝ) ^ j) ^ finrank ℝ V| • Φ.dilate (zpow_ne_zero j two_ne_zero)) g :=
-    ⟨_, fun _ ↦ rfl⟩
-  have huS {j : ℤ} (hj : -J ≤ j) : pairingOne B K volume 0 χ (S j) = u (S j) := by
-    refine (hu _ ?_).symm
-    rw [hS]
-    exact (tsupport_schwartzMap_convolution_abs_pow_finrank_smul_dilate_subset_of_pos hΦs hg
+  have huΦ {j : ℤ} (hj : -J ≤ j) := hu _ <|
+    (tsupport_schwartzMap_convolution_abs_pow_finrank_smul_dilate_subset_of_pos hΦs hg
       (h2 j)).trans (closedBall_subset_ball (by linarith [hinv hj, h2 J]))
-  have hd {c d : ℝ} (hc : c ≠ 0) (hcd : c = d) : |c ^ finrank ℝ V| • Φ.dilate hc =
-      |d ^ finrank ℝ V| • Φ.dilate (hcd ▸ hc) := by subst hcd; rfl
-  have h2j (j : ℤ) : 2 * (2 : ℝ) ^ j = 2 ^ (j + 1) := by
-    rw [← zpow_one_add₀ two_ne_zero, add_comm]
-  have hstep (j : ℤ) := hrep (zpow_ne_zero j (two_ne_zero (α := ℝ))) g
-  simp only [hd _ (h2j _), ← hS] at hstep
   have hterm {j : ℤ} (hj : -J ≤ j) : ∫ x, b j x * convolution (lsmul ℂ ℂ)
       (|((2 : ℝ) ^ j) ^ finrank ℝ V| • θ.dilate (zpow_ne_zero j two_ne_zero)) g x =
-        u (S (j + 1)) - u (S j) := by
-    rw [← map_sub, hstep, convolution_left_comm, ← ContinuousLinearMap.coe_coe u,
+        u (convolution (lsmul ℂ ℂ)
+          (|((2 : ℝ) ^ j) ^ finrank ℝ V| • θ.dilate (zpow_ne_zero j two_ne_zero))
+          (convolution (lsmul ℂ ℂ)
+            (|((2 : ℝ) ^ j) ^ finrank ℝ V| • ψ.dilate (zpow_ne_zero j two_ne_zero)) g)) := by
+    rw [convolution_left_comm, ← ContinuousLinearMap.coe_coe u,
       LinearMap.apply_convolution_eq_integral_smul u.toLinearMap u.continuous]
     refine integral_congr_ae (.of_forall fun x ↦ ?_)
     beta_reduce
@@ -134,9 +126,9 @@ private theorem exists_sum_integral_mul_convolution_eq_sub (hBc : ∀ f, Continu
         linarith [hinv hj])
     rw [ContinuousLinearMap.coe_coe, hu _ hs]
     exact hbT j x 0 _ χ hχc hχ hs
-  rw [Finset.sum_congr rfl fun j hj ↦ hterm (Finset.mem_Ico.1 hj).1, ← hS, ← hS, huS (by omega),
-    huS le_rfl]
-  simpa only [neg_sub_neg] using Finset.sum_Ico_int_sub J fun j ↦ -u (S j)
+  rw [Finset.sum_congr rfl fun j hj ↦ hterm (Finset.mem_Ico.1 hj).1, ← map_sum,
+    sum_Ico_convolution_dilate_two_zpow_eq_sub (fun hc ↦ hrep hc g) (by omega), map_sub,
+    huΦ (by omega), huΦ le_rfl]
 
 /-- The low frequencies `Φ_t ⋆ g`, `t → 0`, do not contribute to `⟨T1, g⟩`, by the `BMO` condition
 on `T1`. -/

@@ -8,6 +8,7 @@ module
 public import TauCeti.MeasureTheory.Integral.CalderonZygmund.T1.Basic
 import TauCeti.Analysis.Distribution.SchwartzSpace.Cutoff
 import TauCeti.Analysis.Distribution.SchwartzSpace.Lp.Continuity
+import TauCeti.Analysis.Distribution.SchwartzSpace.Subsingleton
 import TauCeti.MeasureTheory.Integral.CalderonZygmund.T1.Cancellative
 import TauCeti.MeasureTheory.Integral.CalderonZygmund.T1.Paraproduct.Exists
 import TauCeti.MeasureTheory.Measure.Lebesgue.EqHaar
@@ -52,14 +53,10 @@ private theorem exists_norm_apply_le_of_subsingleton [Subsingleton V] :
     ∃ D : ℝ≥0, ∀ {B : 𝓢(V, ℂ) →ₗ[ℂ] 𝓢(V, ℂ) →ₗ[ℂ] ℂ} {N : ℕ} {C_W : ℝ},
       HasWeakBoundedness B N C_W → ∀ f g : 𝓢(V, ℂ),
         ‖B f g‖ ≤ D * C_W * (eLpNorm f 2).toReal * (eLpNorm g 2).toReal := by
-  obtain ⟨s, hs, hn⟩ : ∃ s : ℝ, 0 < s ∧ ∀ f : 𝓢(V, ℂ), (eLpNorm f 2).toReal = ‖f 0‖ * s := by
-    refine ⟨(volume (Set.univ : Set V) ^ (1 / (2 : ENNReal).toReal)).toReal, ENNReal.toReal_pos
-      (ENNReal.rpow_pos (isOpen_univ.measure_pos volume Set.univ_nonempty)
-        (measure_ne_top _ _)).ne'
-      (ENNReal.rpow_ne_top_of_nonneg (by positivity) (measure_ne_top _ _)), fun f ↦ ?_⟩
-    have h : ⇑f = fun _ ↦ f 0 := funext fun x ↦ congrArg f (Subsingleton.elim x 0)
-    refine (congrArg (fun u : V → ℂ ↦ (eLpNorm u 2 volume).toReal) h).trans ?_
-    rw [eLpNorm_const _ two_ne_zero (NeZero.ne _), ENNReal.toReal_mul, toReal_eNorm]
+  obtain ⟨C, hC⟩ : ∃ C, ∀ f : 𝓢(V, ℂ), ‖f 0‖ ≤ C * (eLpNorm f 2).toReal := by
+    simpa only [toLpCLM_apply, norm_toLp] using exists_norm_le_of_subsingleton
+      (L := toLpCLM ℂ ℂ 2 (volume : Measure V)) (injective_toLp two_ne_zero volume)
+      (T := fun f ↦ f 0) fun _ _ ↦ rfl
   -- Every function is a multiple of the constant `1`, a normalized bump.
   obtain ⟨e, he⟩ : ∃ e : 𝓢(V, ℂ), ∀ x, e x = 1 :=
     ⟨(⟨1, 2, one_pos, one_lt_two⟩ : ContDiffBump (0 : V)).cutoffAt 0 one_ne_zero, fun x ↦ by
@@ -74,18 +71,20 @@ private theorem exists_norm_apply_le_of_subsingleton [Subsingleton V] :
     ext x
     rw [Subsingleton.elim x 0]
     simp [he]
-  obtain ⟨D, hD⟩ : ∃ D : ℝ≥0, (D : ℝ) = (s * s)⁻¹ :=
-    ⟨(s * s)⁻¹.toNNReal, Real.coe_toNNReal _ (by positivity)⟩
-  refine ⟨D, fun {B N C_W} hW f g ↦ ?_⟩
+  have hC' (f : 𝓢(V, ℂ)) : ‖f 0‖ ≤ ‖C‖₊ * (eLpNorm f 2).toReal :=
+    (hC f).trans (by gcongr; exact Real.le_norm_self C)
+  refine ⟨‖C‖₊ * ‖C‖₊, fun {B N C_W} hW f g ↦ ?_⟩
   have h := hW.norm_le 0 1 e e (hbump N) (hbump N)
   rw [one_pow, mul_one] at h
   have hB : ‖B f g‖ = ‖f 0‖ * ‖g 0‖ * ‖B e e‖ := by
     conv_lhs => rw [hf f, hf g]
     simp only [map_smul, LinearMap.smul_apply, norm_smul]
     ring
-  rw [hB, hn, hn, hD]
-  calc ‖f 0‖ * ‖g 0‖ * ‖B e e‖ ≤ ‖f 0‖ * ‖g 0‖ * C_W := by gcongr
-    _ = _ := by field_simp
+  calc ‖B f g‖ = ‖f 0‖ * ‖g 0‖ * ‖B e e‖ := hB
+    _ ≤ (‖C‖₊ * (eLpNorm f 2).toReal) * (‖C‖₊ * (eLpNorm g 2).toReal) * C_W := by
+      gcongr
+      exacts [hC' f, hC' g]
+    _ = _ := by push_cast; ring
 
 /-- If `P1 = T1` and `Q*1 = 0`, then `S1 = 0` for the form `S = B - P - Q.flip`. -/
 private theorem pairingOne_sub_sub_flip_eq_zero {B P Q : 𝓢(V, ℂ) →ₗ[ℂ] 𝓢(V, ℂ) →ₗ[ℂ] ℂ}

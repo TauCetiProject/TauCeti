@@ -24,7 +24,7 @@ open scoped ENNReal SchwartzMap
 
 namespace TauCeti
 
-variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
+variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
   [MeasurableSpace V] [BorelSpace V] {B : 𝓢(V, ℂ) →ₗ[ℂ] 𝓢(V, ℂ) →ₗ[ℂ] ℂ} {K : V → V → ℂ}
   {μ : Measure V} [μ.IsAddHaarMeasure] {A R M : ℝ} {x₀ : V} {η g : 𝓢(V, ℂ)}
 
@@ -38,6 +38,9 @@ theorem HasPairingOneBMO.norm_pairingOne_le (hT : HasPairingOneBMO B K μ A) (hR
     ‖pairingOne B K μ x₀ η g‖ ≤
       |A| * √(μ.real (ball (0 : V) 1)) * (R ^ finrank ℝ V * M) := by
   have hM0 : 0 ≤ M := (norm_nonneg _).trans (hM x₀)
+  obtain rfl | hV := eq_zero_or_finiteDimensional_of_tsupport_subset_ball hηc hη hg
+  · rw [pairingOne_zero_right, norm_zero]
+    positivity
   have hpow : √R ^ finrank ℝ V * √R ^ finrank ℝ V = R ^ finrank ℝ V := by
     rw [← mul_pow, Real.mul_self_sqrt hR]
   have hsqrt : √(R ^ finrank ℝ V) = √R ^ finrank ℝ V := by

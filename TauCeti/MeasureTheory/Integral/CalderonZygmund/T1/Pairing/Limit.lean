@@ -46,7 +46,7 @@ and `∫ g = 0`, and let `η` have compact support and be `1` on `ball x₀ (2 *
 compact support, are at most `M` in norm, and are `1` on every given ball eventually along `l`, then
 `B (F a) g` tends to `pairingOne B K μ x₀ η g` along `l`. -/
 theorem HasOffDiagKernel.tendsto_apply_pairingOne {V : Type*} [NormedAddCommGroup V]
-    [NormedSpace ℝ V] [FiniteDimensional ℝ V] [MeasurableSpace V] [BorelSpace V]
+    [NormedSpace ℝ V] [MeasurableSpace V] [OpensMeasurableSpace V]
     {B : 𝓢(V, ℂ) →ₗ[ℂ] 𝓢(V, ℂ) →ₗ[ℂ] ℂ} {K : V → V → ℂ} {μ : Measure V} {n δ r M : ℝ} {C A : ℝ≥0}
     {x₀ : V} {η g : 𝓢(V, ℂ)} (hB : HasOffDiagKernel B K μ) (hK : IsStandardKernel K n C δ)
     (hμ : ∀ x ρ, 0 < ρ → μ (closedBall x ρ) ≤ A * ENNReal.ofReal (ρ ^ n))
@@ -55,6 +55,8 @@ theorem HasOffDiagKernel.tendsto_apply_pairingOne {V : Type*} [NormedAddCommGrou
     [l.IsCountablyGenerated] {F : α → 𝓢(V, ℂ)} (hFc : ∀ᶠ a in l, HasCompactSupport (F a))
     (hFM : ∀ᶠ a in l, ∀ y, ‖F a y‖ ≤ M) (hF1 : ∀ R, ∀ᶠ a in l, ∀ y ∈ ball (0 : V) R, F a y = 1) :
     Tendsto (fun a ↦ B (F a) g) l (𝓝 (pairingOne B K μ x₀ η g)) := by
+  obtain rfl | hV := eq_zero_or_finiteDimensional_of_tsupport_subset_ball hηc hη hg
+  · simpa only [map_zero, pairingOne_zero_right] using tendsto_const_nhds
   have : IsLocallyFiniteMeasure μ := ⟨fun x ↦ ⟨closedBall x 1, closedBall_mem_nhds x one_pos,
     (hμ x 1 one_pos).trans_lt (by finiteness)⟩⟩
   have hgi := g.continuous.integrable_of_hasCompactSupport (μ := μ) (.of_tsupport_subset_ball hg)
