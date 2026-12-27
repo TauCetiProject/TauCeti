@@ -7,7 +7,6 @@ module
 
 public import Mathlib.MeasureTheory.Measure.ProbabilityMeasure
 public import TauCeti.Combinatorics.Tree.Plane.Graph.Basic
-public import TauCeti.Data.List.AddressDist
 public import TauCeti.MeasureTheory.MeasurableSpace.List
 public import TauCeti.Probability.Distributions.Uniform.Finite.Basic
 

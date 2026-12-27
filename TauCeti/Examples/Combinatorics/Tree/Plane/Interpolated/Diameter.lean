@@ -64,16 +64,19 @@ example (t : PlaneTree Unit) {a : ℝ} (ha : 0 ≤ a) :
   · rw [height_scaledTreeClass, abs_of_nonneg ha, height_codedTreeClass_smul ha,
       height_codedTreeClass fun s ↦ by simpa using t.contourFunction_nonneg s,
       contourFunction_apply_zero, sub_zero, iSup_contourFunction]
-  · rw [diam_codedTreeClass, iSup_codingDist_smul_contourFunction t ha]
+  · rw [diam_codedTreeClass, iSup_codingDist_smul ha, iSup_codingDist_contourFunction]
     simp [abs_of_nonneg ha]
 
 variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} {b : Ω → C(I, ℝ)} {ν : Measure ℕ}
 
-/-- If the contour function of the tree conditioned to have `n` vertices, divided by `√n`, converges
-in distribution to `(2 / σ) V b`, then the height and the diameter of this tree, divided by `√n`,
-converge jointly to `(2 / σ) max (V b)` and `(2 / σ) max d_{V b}`. Here `b` can be any random path.
-(In Lean `2 / σ` is `0` when the variance is zero or infinite: the hypothesis then says that the
-limit of the contour functions is `0`.) -/
+/-- Suppose that the integrals of the bounded continuous functions of the contour function of the
+tree conditioned to have `n` vertices, divided by `√n`, converge to those of `(2 / σ) V b`. Then the
+integrals of the bounded continuous functions of the height and the diameter of this tree, divided
+by `√n`, converge to those of `(2 / σ) max (V b)` and `(2 / σ) max d_{V b}`. Here `b` can be any
+function with values in the paths, and `P` any measure. When `P` and the conditioned laws are
+probability measures and `V b` is almost everywhere measurable, these are convergences in
+distribution. (In Lean `2 / σ` is `0` when the variance is zero or infinite: the integrand in the
+limit of the hypothesis is then the constant `F 0`, the value of `F` at the zero path.) -/
 theorem tendsto_integral_height_diam_sizeConditionedLaw
     (h : ∀ F : C(I, ℝ) →ᵇ ℝ, Tendsto
       (fun n : ℕ ↦ ∫ t, F ((√n)⁻¹ • t.contourFunction) ∂ν.sizeConditionedLaw n) atTop
