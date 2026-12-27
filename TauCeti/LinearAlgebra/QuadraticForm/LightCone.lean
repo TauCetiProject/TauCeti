@@ -66,6 +66,9 @@ modulo torsion. If `B x x > 0`, or if `B_K` is nondegenerate, `x` has infinite o
   positive cone.
 * `QuadraticForm.polar_pos_iff_polar_pos`: under the same hypotheses, that sign tells the two
   components of the positive cone apart.
+* `LinearMap.BilinForm.apply_self_nonpos_of_sigPos_le_one`: a symmetric bilinear form with
+  positive index at most one is negative semidefinite on the orthogonal complement of every vector
+  of positive square.
 * `LinearMap.BilinForm.exists_mem_baseChange_one_tmul_ne_zero_of_pos`,
   `LinearMap.BilinForm.exists_mem_baseChange_one_tmul_ne_zero_of_nonneg`: for the scalar extension
   `B_K` of a symmetric integral form, a class `x` with `B x x > 0`, or of infinite order with
@@ -216,6 +219,23 @@ theorem polar_pos_iff_polar_pos (hQ : Q.Nondegenerate) (hsig : sigPos Q ≤ 1) {
   linarith
 
 end QuadraticForm
+
+/-- **Negativity off a positive vector when the positive index is one.** Let `B` be a symmetric
+bilinear form with positive index of inertia at most one, and let `B h h > 0`. Then `B` is negative
+semidefinite on the orthogonal complement of `h`: `B d d ≤ 0` whenever `B d h = 0`. This is the
+hypothesis of the lemmas in `TauCeti.LinearAlgebra.BilinearForm.HodgeIndex`. -/
+theorem LinearMap.BilinForm.apply_self_nonpos_of_sigPos_le_one {K M : Type*} [Field K]
+    [LinearOrder K] [IsStrictOrderedRing K] [AddCommGroup M] [Module K M] [FiniteDimensional K M]
+    {B : LinearMap.BilinForm K M} (hB : B.IsSymm) (hsig : sigPos B.toQuadraticMap ≤ 1) {h d : M}
+    (hh : 0 < B h h) (hd : B d h = 0) : B d d ≤ 0 := by
+  have hh0 : h ≠ 0 := by
+    rintro rfl
+    simp at hh
+  refine QuadraticForm.apply_nonpos_of_mem_orthogonal (Q := B.toQuadraticMap) (P := K ∙ h)
+    (posDef_restrict_span_singleton hh) (by rwa [finrank_span_singleton hh0]) ?_
+  refine LinearMap.BilinForm.mem_orthogonal_iff.mpr fun w hw ↦ ?_
+  obtain ⟨c, rfl⟩ := Submodule.mem_span_singleton.mp hw
+  simp [LinearMap.BilinMap.polar_toQuadraticMap, hd, hB.eq h d]
 
 /-! ### Scalar extensions of integral forms -/
 

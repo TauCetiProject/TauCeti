@@ -10,11 +10,18 @@ public import TauCeti.AlgebraicTopology.Cohomology.CompactSupport.Duality.Coeffi
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Orientation.Smooth
 public import TauCeti.Geometry.Manifold.Morse.CWModel
 public import TauCeti.Geometry.Manifold.SmoothSingular.DeRham.Equiv
+import TauCeti.AlgebraicTopology.Cellular.EulerCharacteristic.Cohomology
 import TauCeti.AlgebraicTopology.Cellular.EulerCharacteristic.Manifold
 import TauCeti.Geometry.Manifold.DeRham.DegreeZero
+import TauCeti.Geometry.Manifold.DeRham.PoincarePairing.Duality
 
 /-!
 # De Rham Betti numbers of closed oriented manifolds
+
+The de Rham cohomology of a compact smooth manifold without boundary is finite-dimensional in every
+degree (`TauCeti.finiteDimensional_deRhamCohomology_of_compactSpace`), since the manifold has finite
+CW type. With an orientation, Poincaré duality makes the Betti numbers of complementary degrees
+equal (`TauCeti.Manifold.Orientation.finrank_deRhamCohomology_eq_finrank_deRhamCohomology`).
 
 Let `M` be a compact Hausdorff smooth manifold without boundary, of dimension `n + 1`, with a
 smooth orientation `o`. The de Rham theorem (`TauCeti.deRhamEquiv`) identifies the de Rham
@@ -46,6 +53,10 @@ over the surface, `H¹_dR(M) / 2π H¹(M; ℤ) ≅ (ℝ / 2πℤ)^(2g)`.
 
 ## Main results
 
+* `TauCeti.finiteDimensional_deRhamCohomology_of_compactSpace`: the de Rham cohomology of a compact
+  manifold is finite-dimensional.
+* `TauCeti.Manifold.Orientation.finrank_deRhamCohomology_eq_finrank_deRhamCohomology`: on a compact
+  oriented manifold of dimension `k + l`, `dim Hᵏ_dR(M) = dim Hˡ_dR(M)`.
 * `TauCeti.Manifold.Orientation.finrank_deRhamCohomology_eq_finrank_singularHomology`: on a closed
   oriented manifold of dimension `n + 1`, `dim Hᵖ_dR(M) = dim H_q(M; ℝ)` for `p + q = n + 1`.
 * `TauCeti.Manifold.Orientation.finrank_deRhamCohomology_one_eq_two_mul_genus`: on a closed
@@ -64,6 +75,32 @@ noncomputable section
 
 open AlgebraicTopology CategoryTheory Module
 open scoped Manifold ContDiff
+
+namespace TauCeti
+
+/-- **The de Rham cohomology of a compact manifold is finite-dimensional** in every degree. The
+manifold is without boundary, and no orientation or metric is needed. -/
+theorem finiteDimensional_deRhamCohomology_of_compactSpace {E H M : Type} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [FiniteDimensional ℝ E] [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+    [I.Boundaryless] [TopologicalSpace M] [ChartedSpace H M] [T2Space M] [CompactSpace M]
+    [IsManifold I ∞ M] (k : ℕ) : FiniteDimensional ℝ (deRhamCohomology I M k) := by
+  have := FiniteCWType.of_isManifold M I
+  have := finite_singularCohomology_of_finiteCWType M ℝ k
+  exact Module.Finite.equiv (deRhamEquiv I M k).symm
+
+/-- **Poincaré duality for de Rham Betti numbers.** On a compact oriented manifold of dimension
+`k + l` without boundary, `dim Hᵏ_dR(M) = dim Hˡ_dR(M)`. -/
+theorem Manifold.Orientation.finrank_deRhamCohomology_eq_finrank_deRhamCohomology {E H M : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E] [TopologicalSpace H]
+    {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M] [T2Space M]
+    [CompactSpace M] [IsManifold I ∞ M] [BoundarylessManifold I M] {k l : ℕ}
+    (o : Manifold.Orientation I M (Fin (k + l))) :
+    finrank ℝ (deRhamCohomology I M k) = finrank ℝ (deRhamCohomology I M l) := by
+  rw [(LinearEquiv.ofBijective _ (bijective_poincarePairing o)).finrank_eq,
+    Subspace.dual_finrank_eq, (LinearEquiv.ofBijective _
+      (compactlySupportedDeRhamCohomology.toDeRhamCohomology_bijective I (M := M) l)).finrank_eq]
+
+end TauCeti
 
 namespace TauCeti.Manifold.Orientation
 

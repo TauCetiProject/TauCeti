@@ -31,6 +31,8 @@ Seiberg–Witten deformation complex and the chamber structure of the Seiberg–
   (`TauCeti.deRhamCohomology.isSymm_intersectionForm`).
 * It is nondegenerate in every middle degree, by Poincaré duality
   (`TauCeti.deRhamCohomology.intersectionForm_nondegenerate`).
+* It vanishes on the classes pulled back along a smooth map to a manifold of dimension less than
+  `k + k` (`TauCeti.deRhamCohomology.intersectionForm_map_map_of_finrank_lt`).
 
 For `k = 1` on a closed oriented surface it is the reduced Atiyah–Bott form
 `TauCeti.deRhamCohomology.atiyahBottForm`.
@@ -109,5 +111,21 @@ theorem intersectionForm_nondegenerate : (intersectionForm o).Nondegenerate := b
       rw [← intersectionForm_toDeRhamCohomology, hx, map_zero, LinearMap.zero_apply])
   refine ⟨hleft, fun y hy ↦ hleft y fun x ↦ ?_⟩
   rw [intersectionForm_swap, hy, mul_zero]
+
+/-- **Classes pulled back from a manifold of smaller dimension are orthogonal.** If `f : M → N` is a
+smooth map and `dim N < k + k`, the intersection form of `M` vanishes on the image of
+`f^* : H^k_dR(N) → H^k_dR(M)`: a product of pullbacks is the pullback of a form of degree
+`k + k` on `N`, which is zero. -/
+theorem intersectionForm_map_map_of_finrank_lt {E' H' N : Type*} [NormedAddCommGroup E']
+    [NormedSpace ℝ E'] [FiniteDimensional ℝ E'] [TopologicalSpace H'] {J : ModelWithCorners ℝ E' H'}
+    [TopologicalSpace N] [ChartedSpace H' N] [IsManifold J ∞ N] {f : M → N} (hf : ContMDiff I J ∞ f)
+    (hN : Module.finrank ℝ E' < k + k) (x y : deRhamCohomology J N k) :
+    intersectionForm o (map f hf k x) (map f hf k y) = 0 := by
+  obtain ⟨φ, rfl⟩ := mk_surjective J k x
+  obtain ⟨ψ, rfl⟩ := mk_surjective J k y
+  rw [map_mk, map_mk, intersectionForm_mk, ← SmoothForm.coe_wedge, closedForms.coe_mpullback,
+    closedForms.coe_mpullback, ← SmoothForm.mpullback_wedge,
+    SmoothForm.eq_zero_of_finrank_lt hN (SmoothForm.wedge φ.val ψ.val), map_zero]
+  exact integralTopForm_zero _
 
 end TauCeti.deRhamCohomology
