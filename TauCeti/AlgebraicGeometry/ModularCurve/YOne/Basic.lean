@@ -38,11 +38,9 @@ bases factors through the locus where `(0, 0)` has naive exact order `N`, the su
 `[Γ₁(N)]` is represented by the restriction `EllObj.yOne B N` of the universal Tate normal form to
 `Y₁(N)` (`ModuliProblem.gammaOneNaiveRepresentableBy`): `Y₁(N)` is a fine moduli scheme. When `N`
 is invertible on `B`, it is a closed subscheme of `B × Spec ℤ[A, B][Δ⁻¹]`
-(`EllObj.isClosedImmersion_yOneι_base`), so it is affine over `B`
-(`EllObj.isAffineHom_yOne_structureMap`), and affine when `B` is, for example for
-`B = Spec ℤ[1/N]`. It is then also smooth over `B` (`EllObj.smooth_yOne_structureMap`): the point
-`(0, 0)` embeds `Y₁(N)` as a retract, over `B`, of the scheme of points of naive exact order `N`
-on the universal Tate normal form, the representing scheme of the naive problem `[Γ₁(N)]`
+(`EllObj.isClosedImmersion_yOneι_base`), and smooth over `B` (`EllObj.smooth_yOne_structureMap`):
+the point `(0, 0)` embeds `Y₁(N)` as a retract, over `B`, of the scheme of points of naive exact
+order `N` on the universal Tate normal form, the representing scheme of the naive problem `[Γ₁(N)]`
 (`ModuliProblem.gammaOneNaiveRelRepData`), which is finite étale over the smooth `B`-scheme
 `B × Spec ℤ[A, B][Δ⁻¹]`; the retraction classifies the tautological point.
 
@@ -81,8 +79,8 @@ The hypothesis `N ≥ 4` is what makes the Tate normal form apply: for `N ≤ 3`
   universal Tate normal form in `Ell/B`.
 * `TauCeti.AlgebraicGeometry.ModuliProblem.gammaOneNaiveRepresentableBy`: for `N ≥ 4`, the naive
   moduli problem `[Γ₁(N)]` over `Ell/B` is represented by `EllObj.yOne B N`.
-* `TauCeti.AlgebraicGeometry.EllObj.isAffineHom_yOne_structureMap`: `Y₁(N)` is affine over `B`
-  when `N` is invertible on `B`.
+* `TauCeti.AlgebraicGeometry.EllObj.isClosedImmersion_yOneι_base`: `Y₁(N)` is a closed subscheme of
+  `B × Spec ℤ[A, B][Δ⁻¹]` when `N` is invertible on `B`.
 * `TauCeti.AlgebraicGeometry.EllObj.existsUnique_hom_yOne`: for `N ≥ 4`, a point of naive exact
   order `N` on an object of `Ell/B` is the pullback of `(0, 0)` along exactly one arrow to
   `EllObj.yOne B N`.
@@ -158,11 +156,14 @@ condition is a condition at the points of `S`.
 * `TauCeti.AlgebraicGeometry.UniversalTate.exists_comp_yOneι_eq_iff`: the morphisms to the base
   factoring through `Y₁(N)` are those along which `N • (0, 0)` vanishes and no `k • (0, 0)`,
   `0 < k < N`, meets the zero section.
+* `TauCeti.AlgebraicGeometry.UniversalTate.yOne_hom_ext`: a point of `Y₁(N)` over a commutative ring
+  is determined by its coordinates.
+* `TauCeti.AlgebraicGeometry.UniversalTate.exists_comp_yOneι_eq_SpecMap_iff_isOfNaiveExactOrder`:
+  over any commutative ring `R`, a morphism `Spec R ⟶ Spec ℤ[A, B][Δ⁻¹]` factors through `Y₁(N)`
+  exactly when `(0, 0)` has naive exact order `N` on the corresponding Tate normal form.
 * `TauCeti.AlgebraicGeometry.UniversalTate.isAffine_yOne`: `Y₁(N)` is an affine scheme.
 * `TauCeti.AlgebraicGeometry.EllipticCurveGeom.existsUnique_yOne`: for `N ≥ 4`, `Y₁(N)` is a fine
   moduli scheme for points of exact order `N` in every fibre.
-* `TauCeti.AlgebraicGeometry.EllipticCurveGeom.IsOfNaiveExactOrder.isTatePoint`: for `N ≥ 4`, a
-  point of naive exact order `N` is a Tate point.
 * `TauCeti.AlgebraicGeometry.EllipticCurveGeom.exists_yOne_iff`: the pullback of `(0, 0)` along a
   morphism to `Y₁(N)` has exact order `N` in every fibre, and these are all such points.
 * `TauCeti.AlgebraicGeometry.EllipticCurveGeom.existsUnique_yOne_of_isFiberwiseInjective`: the
@@ -371,12 +372,46 @@ theorem exists_comp_yOneι_eq_iff_of_isPullback
   · exact ht s k hk hkN ((pow_left_apply_eq_zero_iff_of_isPullback hg h₀ hP k s).mp hs)
   · exact hk k hk' hkN s ((pow_left_apply_eq_zero_iff_of_isPullback hg h₀ hP k s).mpr hs)
 
-/-- For `N ≥ 4`, a point of naive exact order `N` is a Tate point. -/
-theorem IsOfNaiveExactOrder.isTatePoint {N : ℕ} (hP : E.IsOfNaiveExactOrder P N) (hN : 4 ≤ N) :
-    E.IsTatePoint P := by
-  have : NeZero N := ⟨by omega⟩
-  exact isTatePoint_of_forall_pow_left_ne_zero hN fun k hk hkN ↦
-    (isEmpty_equalizer_one_iff _).mp ((isOfNaiveExactOrder_iff_forall_lt.mp hP).2 k hk hkN)
+end TauCeti.AlgebraicGeometry.EllipticCurveGeom
+
+namespace TauCeti.AlgebraicGeometry.UniversalTate
+
+open WeierstrassCurve WeierstrassCurve.UniversalTate
+
+/-- An `R`-point `f` of `Y₁(N)`, for a commutative ring `R`, is determined by its coordinates: the
+images of `A` and `B` under the ring homomorphism `ℤ[A, B][Δ⁻¹] →+* R` of `f ≫ yOneι N`. -/
+theorem yOne_hom_ext {R : Type u} [CommRing R] {N : ℕ} {f f' : Spec (.of R) ⟶ yOne.{u} N}
+    (h₁ : (Spec.preimage (f ≫ yOneι N)).hom curveULift.a₁ =
+      (Spec.preimage (f' ≫ yOneι N)).hom curveULift.a₁)
+    (h₃ : (Spec.preimage (f ≫ yOneι N)).hom curveULift.a₃ =
+      (Spec.preimage (f' ≫ yOneι N)).hom curveULift.a₃) : f = f' := by
+  rw [← cancel_mono (yOneι N), ← Spec.preimage_inj, CommRingCat.hom_ext_iff]
+  exact ringHom_ext_uLift h₁ h₃
+
+/-- **Points of `Y₁(N)` over an affine base.** Let `φ : ℤ[A, B][Δ⁻¹] →+* R` be a homomorphism to a
+commutative ring `R` and `W` the Tate normal form over `R` with coefficients `φ(A)` and `φ(B)`. The
+morphism `Spec φ` factors through `Y₁(N)` exactly when the point `(0, 0)` of `W` has naive exact
+order `N`. -/
+theorem exists_comp_yOneι_eq_SpecMap_iff_isOfNaiveExactOrder {R : Type u} [CommRing R]
+    {φ : ULift.{u} UniversalTate.Ring →+* R} {W : WeierstrassCurve R} [W.IsElliptic]
+    (hW : curveULift.map φ = W) (h : W.toAffine.Equation 0 0) (N : ℕ) [NeZero N] :
+    (∃ f : Spec (.of R) ⟶ yOne.{u} N, f ≫ yOneι N = Spec.map (CommRingCat.ofHom φ)) ↔
+      W.toEllipticCurveGeom.IsOfNaiveExactOrder (W.affineSection h) N := by
+  subst hW
+  rw [EllipticCurveGeom.exists_comp_yOneι_eq_iff_of_isPullback
+    (isPullback_toEllipticCurveGeomIso_hom_projModelBaseChange curveULift φ)
+    (zero_toEllipticCurveGeomIso_hom_projModelBaseChange curveULift φ)
+    (affineSection_zero_left_comp_projModelBaseChange φ h) N,
+    EllipticCurveGeom.isOfNaiveExactOrder_iff_forall_lt]
+  simp only [EllipticCurveGeom.isEmpty_equalizer_one_iff]
+
+end TauCeti.AlgebraicGeometry.UniversalTate
+
+namespace TauCeti.AlgebraicGeometry.EllipticCurveGeom
+
+open WeierstrassCurve UniversalTate
+
+variable {S : Scheme.{u}} {E : EllipticCurveGeom S} {P : 𝟙_ (Over S) ⟶ Over.mk E.structureMap}
 
 /-- **`Y₁(N)` is a fine moduli scheme for points of exact order `N`.** Let `N ≥ 4` and let `P` be
 an `S`-point of an elliptic curve `E` over `S` with `N • P = 0` such that none of
@@ -564,21 +599,6 @@ theorem isClosedImmersion_yOneι_base : IsClosedImmersion (yOneι B N).base := b
   rw [yOneι_base]
   exact EllipticCurveGeom.isClosedImmersion_naiveExactOrderPreimageι _ _
     (natCast_residueField_universalTate_ne_zero B N hN)
-
-/-- **`Y₁(N)` is affine over `B`** when `N` is invertible on `B`: it is a closed subscheme of
-`B × Spec ℤ[A, B][Δ⁻¹]`. -/
-theorem isAffineHom_yOne_structureMap : IsAffineHom (yOne B N).structureMap := by
-  have : IsAffineHom (prod.fst : B ⨯ Spec (.of (ULift.{u} UniversalTate.Ring)) ⟶ B) :=
-    MorphismProperty.of_isPullback (IsPullback.of_hasBinaryProduct' _ _).flip inferInstance
-  have := isClosedImmersion_yOneι_base B N hN
-  rw [yOne_structureMap]
-  infer_instance
-
-/-- `Y₁(N)` is affine when `B` is and `N` is invertible on `B`, for example for
-`B = Spec ℤ[1/N]`. -/
-theorem isAffine_yOne_base [IsAffine B] : IsAffine (yOne B N).base :=
-  have := isAffineHom_yOne_structureMap B N hN
-  isAffine_of_isAffineHom (yOne B N).structureMap
 
 omit hN
 

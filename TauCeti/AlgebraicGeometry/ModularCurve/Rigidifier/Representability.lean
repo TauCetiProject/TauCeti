@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.ModularCurve.ModuliProblem.IsoClasses
 public import TauCeti.AlgebraicGeometry.ModularCurve.Rigidifier.Quotient
-import TauCeti.AlgebraicGeometry.ModularCurve.YOne.Basic
+import TauCeti.AlgebraicGeometry.ModularCurve.YOne.BaseChange
 import TauCeti.AlgebraicGeometry.Morphisms.Affine.TargetLocal
 import TauCeti.AlgebraicGeometry.Sites.Big.Representability
 
@@ -250,7 +250,6 @@ private theorem IsRigid.exists_isAffine_isoClasses_representableBy_of_natCast_ne
     (hN : ∀ b : B, (N : B.residueField b) ≠ 0) :
     ∃ M : Over B, IsAffine M.left ∧ Nonempty (P.isoClasses.RepresentableBy M) := by
   have : NeZero N := ⟨by omega⟩
-  have := EllObj.isAffine_yOne_base B N hN
   have het := gammaOneNaiveRelRepData (B := B) (N := N) |>.hasProperty_iff.1
     (hasProperty_etale_gammaOneNaiveRelRepData hN)
   exact hP.exists_isAffine_isoClasses_representableBy D hD (gammaOneNaiveRelRepData (N := N))

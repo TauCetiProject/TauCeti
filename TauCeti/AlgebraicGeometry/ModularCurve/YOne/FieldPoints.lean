@@ -44,9 +44,6 @@ coefficients of the Tate normal form of `(W, P)`.
 
 ## Main results
 
-* `TauCeti.AlgebraicGeometry.UniversalTate.exists_comp_yOneι_eq_SpecMap_iff_isOfNaiveExactOrder`:
-  over any commutative ring `R`, a morphism `Spec R ⟶ Spec ℤ[A, B][Δ⁻¹]` factors through `Y₁(N)`
-  exactly when `(0, 0)` has naive exact order `N` on the corresponding Tate normal form.
 * `TauCeti.AlgebraicGeometry.UniversalTate.exists_comp_yOneι_eq_SpecMap_iff`: a morphism
   `Spec F ⟶ Spec ℤ[A, B][Δ⁻¹]` factors through `Y₁(N)` exactly when the images of `A` and `B` are
   the coefficients of an elliptic Tate normal form on which `(0, 0)` has exact order `N`.
@@ -73,28 +70,6 @@ open CategoryTheory Limits AlgebraicGeometry MonoidalCategory MonObj TauCeti.Alg
   WeierstrassCurve WeierstrassCurve.UniversalTate
 
 namespace TauCeti.AlgebraicGeometry.UniversalTate
-
-/-- **Points of `Y₁(N)` over an affine base.** Let `φ : ℤ[A, B][Δ⁻¹] →+* R` be a homomorphism to a
-commutative ring `R` and `W` the Tate normal form over `R` with coefficients `φ(A)` and `φ(B)`. The
-morphism `Spec φ` factors through `Y₁(N)` exactly when the point `(0, 0)` of `W` has naive exact
-order `N`. -/
-theorem exists_comp_yOneι_eq_SpecMap_iff_isOfNaiveExactOrder {R : Type u} [CommRing R]
-    {φ : ULift.{u} UniversalTate.Ring →+* R} {W : WeierstrassCurve R} [W.IsElliptic]
-    (hW : curveULift.map φ = W) (h : W.toAffine.Equation 0 0) (N : ℕ) [NeZero N] :
-    (∃ f : Spec (.of R) ⟶ yOne.{u} N, f ≫ yOneι N = Spec.map (CommRingCat.ofHom φ)) ↔
-      W.toEllipticCurveGeom.IsOfNaiveExactOrder (W.affineSection h) N := by
-  subst hW
-  have hP := EllipticCurveGeom.pointsPullback_left_comp
-    (isPullback_toEllipticCurveGeomIso_hom_projModelBaseChange curveULift φ)
-    (zero_toEllipticCurveGeomIso_hom_projModelBaseChange curveULift φ) pointHom
-  have hs : (curveULift.map φ).affineSection (equation_curveULift_zero.map φ) =
-      (curveULift.map φ).affineSection h := (affineSection_inj _).mpr (by simp)
-  rw [pointHom_def, pointsPullback_affineSection, ← pointHom_def, hs] at hP
-  rw [EllipticCurveGeom.exists_comp_yOneι_eq_iff_of_isPullback
-    (isPullback_toEllipticCurveGeomIso_hom_projModelBaseChange curveULift φ)
-    (zero_toEllipticCurveGeomIso_hom_projModelBaseChange curveULift φ) hP N,
-    EllipticCurveGeom.isOfNaiveExactOrder_iff_forall_lt]
-  simp only [EllipticCurveGeom.isEmpty_equalizer_one_iff]
 
 variable {F : Type u} [Field F] [DecidableEq F]
 
@@ -149,8 +124,7 @@ private theorem yOnePointsFun_injective :
     Function.Injective (yOnePointsFun (F := F) (N := N)) := by
   intro f f' h
   simp only [yOnePointsFun, Subtype.mk.injEq, Prod.mk.injEq] at h
-  have := ringHom_ext_uLift h.1 h.2
-  rwa [← CommRingCat.hom_ext_iff, Spec.preimage_inj, cancel_mono] at this
+  exact yOne_hom_ext h.1 h.2
 
 -- Retain the classifying factorization when choosing the inverse point.
 private theorem exists_yOnePointsFun_preimage
@@ -228,18 +202,13 @@ private theorem base_comp_snd_eq_of_smul_eq {W V : WeierstrassCurve F} [W.IsElli
     rw [Iso.comp_inv_eq, affineSection_left_toEllipticCurveGeomVariableChangeIso_hom]
     congr 1
     simp [← hx, ← hy]
-  have hP' := EllipticCurveGeom.pointsPullback_left_comp
-    (curveULift.isPullback_toEllipticCurveGeomIso_hom_projModelBaseChange φ)
-    (curveULift.zero_toEllipticCurveGeomIso_hom_projModelBaseChange φ) pointHom
-  have hP₀ : (curveULift.map φ).affineSection (equation_curveULift_zero.map φ) =
-      (curveULift.map φ).affineSection h'.1 := by simp
-  rw [pointHom_def, pointsPullback_affineSection, hP₀] at hP'
   obtain ⟨h₁, h₂, h₃⟩ := EllipticCurveGeom.isTatePoint_iff.mp hT
   have := (W.toEllipticCurveGeom.existsUnique_tateNormalForm_curveGeom
     (EllipticCurveGeom.left_comp_structureMap _) h₁ h₂ h₃).unique ⟨hg, h₀, hk⟩
       (y₂ := (_, e.inv ≫ _)) ⟨he.paste_horiz
         (curveULift.isPullback_toEllipticCurveGeomIso_hom_projModelBaseChange φ), by
-          simp [reassoc_of% he₀], by rw [reassoc_of% hP, hP', pointHom_def, Category.id_comp]⟩
+          simp [reassoc_of% he₀], by rw [reassoc_of% hP,
+            affineSection_zero_left_comp_projModelBaseChange, Category.id_comp]⟩
   rw [← EllObj.homProdCurveEquiv_apply_fst]
   exact (congrArg Prod.fst this).trans (Category.id_comp _)
 

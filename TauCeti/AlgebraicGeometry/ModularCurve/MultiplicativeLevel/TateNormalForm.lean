@@ -89,7 +89,14 @@ theorem ofYOnePoint_eq_ofSection {W : WeierstrassCurve A} [W.IsElliptic]
   obtain rfl : (Spec.preimage (f ≫ yOneι N)).hom = φ := by
     rw [hf, Spec.preimage_map, CommRingCat.hom_ofHom]
   subst hW
-  rfl
+  rw [ofYOnePoint]
+
+-- The marked curve of `f` as a value of `ofSection`, with the point given by affine coordinates.
+private theorem exists_ofYOnePoint_eq_ofSection (f : Spec (.of A) ⟶ yOne.{u} N) :
+    ∃ (h : (curveULift.map (Spec.preimage (f ≫ yOneι N)).hom).toAffine.Equation 0 0)
+      (hP : EllipticCurveGeom.IsOfExactOrder _ (affineSection _ h) N),
+        ofYOnePoint hζ f = ofSection hζ _ (affineSection _ h) hP :=
+  ⟨_, _, by rw [ofYOnePoint]⟩
 
 /-- Every Tate normal form on which `(0, 0)` has exact order `N`, marked by that point, is the
 marked curve of a point of `Y₁(N)`. -/
@@ -108,8 +115,21 @@ coordinates of `f`. -/
 @[simp]
 theorem ofYOnePoint_curve (f : Spec (.of A) ⟶ yOne.{u} N) : (ofYOnePoint hζ f).curve =
     tateNormalForm ((Spec.preimage (f ≫ yOneι N)).hom curveULift.a₁)
-      ((Spec.preimage (f ≫ yOneι N)).hom curveULift.a₃) :=
-  map_curveULift _
+      ((Spec.preimage (f ≫ yOneι N)).hom curveULift.a₃) := by
+  rw [ofYOnePoint, ofSection_curve, map_curveULift]
+
+/-- The marking of the marked curve of `f` carries `ζ` to the point `(0, 0)`. -/
+@[simp]
+theorem comp_ofYOnePoint_marking (f : Spec (.of A) ⟶ yOne.{u} N) :
+    ζ ≫ (ofYOnePoint hζ f).marking ≫ (ofYOnePoint hζ f).curve.toEllipticCurveGeom.torsionι N =
+      (ofYOnePoint hζ f).curve.affineSection (x := 0) (y := 0) (by simp) := by
+  obtain ⟨h, hP, hf⟩ := exists_ofYOnePoint_eq_ofSection hζ f
+  have key {X : MuMarkedWeierstrassCurve A N} (hX : X = ofSection hζ _ _ hP)
+      (h' : X.curve.toAffine.Equation 0 0) :
+      ζ ≫ X.marking ≫ X.curve.toEllipticCurveGeom.torsionι N = X.curve.affineSection h' := by
+    subst hX
+    exact comp_ofSection_marking hζ _ _ hP
+  exact key hf _
 
 /-- The marked curves of `f` for equal primitive sections are equal. -/
 theorem ofYOnePoint_congr {ζ' : 𝟙_ (Over (Spec (.of A))) ⟶ (mu (Spec (.of A)) N).X}
@@ -123,11 +143,17 @@ theorem ofYOnePoint_injective : Function.Injective (ofYOnePoint (N := N) hζ) :=
   intro f f' h
   have hW := congrArg curve h
   rw [ofYOnePoint_curve, ofYOnePoint_curve] at hW
-  rw [← cancel_mono (yOneι N), ← Spec.preimage_inj, CommRingCat.hom_ext_iff]
-  exact ringHom_ext_uLift (by simpa using congrArg a₁ hW) (by simpa using congrArg a₃ hW)
+  exact yOne_hom_ext (by simpa using congrArg a₁ hW) (by simpa using congrArg a₃ hW)
+
+/-- Points of `Y₁(N)` with the same marked curve are equal. -/
+@[simp]
+theorem ofYOnePoint_inj {f f' : Spec (.of A) ⟶ yOne.{u} N} :
+    ofYOnePoint hζ f = ofYOnePoint hζ f' ↔ f = f' :=
+  (ofYOnePoint_injective hζ).eq_iff
 
 /-- **Base change**: the base change along `φ` of the marked curve of `f` is the marked curve of the
 image of `f` in the `B`-points of `Y₁(N)`. -/
+@[simp]
 theorem map_ofYOnePoint (f : Spec (.of A) ⟶ yOne.{u} N) (φ : A →+* B) :
     (ofYOnePoint hζ f).map φ = ofYOnePoint (hζ.pullback (Spec.map (CommRingCat.ofHom φ)))
       (Spec.map (CommRingCat.ofHom φ) ≫ f) := by
@@ -169,8 +195,10 @@ private theorem existsUnique_smul_ofSection_eq_ofYOnePoint {W : WeierstrassCurve
         (hp : p.1 • ofSection hζ W (W.affineSection h) hP = ofYOnePoint hζ p.2) :
         p.1 = toTateNormalForm hψ₂ hΨ₃ := by
       have hC := congrArg curve hp
-      have hrt := (smul_ofSection_affineSection_eq_iff hζ hC h (by simp) hP _).mp hp
-      rw [ofYOnePoint_curve] at hC
+      rw [smul_curve, ofSection_curve, ofYOnePoint_curve] at hC
+      obtain ⟨h', hP', hf⟩ := exists_ofYOnePoint_eq_ofSection hζ p.2
+      have hrt := (smul_ofSection_affineSection_eq_iff hζ (hC.trans (map_curveULift _).symm) h h'
+        hP hP').mp (hp.trans hf)
       exact eq_toTateNormalForm hψ₂ hΨ₃ (by simpa using hrt.1) (by simpa using hrt.2) hC
     intro p q hp hq
     have hpq := (key p hp).trans (key q hq).symm
@@ -250,13 +278,14 @@ private theorem mul_inv_smul_smul (C : VariableChange A) (X : MuMarkedWeierstras
   rw [mul_smul, inv_smul_smul, toTateNormalForm_smul]
 
 /-- The change of variables to Tate normal form for `C • X` is the one for `X` after `C⁻¹`. -/
+@[simp]
 theorem toTateNormalForm_variableChange (C : VariableChange A) (X : MuMarkedWeierstrassCurve A N) :
     (C • X).toTateNormalForm hζ hN = X.toTateNormalForm hζ hN * C⁻¹ :=
   ((smul_eq_ofYOnePoint_iff hζ hN).mp (mul_inv_smul_smul hζ hN C X)).1.symm
 
 /-- The point of `Y₁(N)` given by a marked curve does not change under changes of variables. -/
 @[simp]
-theorem toYOnePoint_smul (C : VariableChange A) (X : MuMarkedWeierstrassCurve A N) :
+theorem toYOnePoint_variableChange (C : VariableChange A) (X : MuMarkedWeierstrassCurve A N) :
     (C • X).toYOnePoint hζ hN = X.toYOnePoint hζ hN :=
   ((smul_eq_ofYOnePoint_iff hζ hN).mp (mul_inv_smul_smul hζ hN C X)).2.symm
 
@@ -267,7 +296,7 @@ theorem toYOnePoint_eq_iff {X Y : MuMarkedWeierstrassCurve A N} :
   refine ⟨fun h ↦ ⟨(Y.toTateNormalForm hζ hN)⁻¹ * X.toTateNormalForm hζ hN, ?_⟩, ?_⟩
   · rw [mul_smul, inv_smul_eq_iff, toTateNormalForm_smul, toTateNormalForm_smul, h]
   · rintro ⟨C, rfl⟩
-    exact (toYOnePoint_smul hζ hN C X).symm
+    exact (toYOnePoint_variableChange hζ hN C X).symm
 
 private theorem map_smul_map (φ : A →+* B) (X : MuMarkedWeierstrassCurve A N) :
     (X.toTateNormalForm hζ hN).map φ • X.map φ =
@@ -276,12 +305,14 @@ private theorem map_smul_map (φ : A →+* B) (X : MuMarkedWeierstrassCurve A N)
   rw [← map_variableChange, toTateNormalForm_smul, map_ofYOnePoint]
 
 /-- The change of variables to Tate normal form commutes with base change. -/
+@[simp]
 theorem toTateNormalForm_map (φ : A →+* B) (X : MuMarkedWeierstrassCurve A N) :
     (X.map φ).toTateNormalForm (hζ.pullback (Spec.map (CommRingCat.ofHom φ))) hN =
       (X.toTateNormalForm hζ hN).map φ :=
   ((smul_eq_ofYOnePoint_iff _ hN).mp (map_smul_map hζ hN φ X)).1.symm
 
 /-- The point of `Y₁(N)` given by a marked curve commutes with base change. -/
+@[simp]
 theorem toYOnePoint_map (φ : A →+* B) (X : MuMarkedWeierstrassCurve A N) :
     (X.map φ).toYOnePoint (hζ.pullback (Spec.map (CommRingCat.ofHom φ))) hN =
       Spec.map (CommRingCat.ofHom φ) ≫ X.toYOnePoint hζ hN :=

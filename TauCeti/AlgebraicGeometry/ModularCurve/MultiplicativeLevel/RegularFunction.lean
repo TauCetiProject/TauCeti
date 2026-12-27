@@ -8,6 +8,8 @@ module
 public import TauCeti.AlgebraicGeometry.ModularCurve.MultiplicativeLevel.TateNormalForm
 public import TauCeti.AlgebraicGeometry.ModularCurve.MultiplicativeLevel.WeakArithmeticForm
 public import TauCeti.AlgebraicGeometry.Scheme.SectionValue
+import TauCeti.AlgebraicGeometry.Scheme.SpecOver
+import TauCeti.Topology.Algebra.PointTopology.Scheme.Basic
 
 /-!
 # Weak arithmetic modular forms are regular functions on `Y₁(N)`
@@ -21,10 +23,10 @@ Every `μ_N`-marked curve `X` over a `K`-algebra `A` has a unique Tate normal fo
 of variables `C`, with scale `u`, and an `A`-point `x` of `Y₁(N)_K`. A regular function `t` on
 `Y₁(N)_K` defines the rule
 
-`X ↦ u ^ k * t(x)` (`TauCeti.ofRegularFunction`),
+`X ↦ u ^ k * t(x)` (`TauCeti.regularFunctionRule`),
 
 which is a weak arithmetic modular form of weight `k`. The main result
-`TauCeti.IsWeakArithmeticForm.existsUnique_ofRegularFunction_eq` says that every weak arithmetic
+`TauCeti.IsWeakArithmeticForm.existsUnique_regularFunctionRule_eq` says that every weak arithmetic
 modular form of weight `k` is the rule of exactly one `t`. The reason is that `Y₁(N)_K` is affine,
 `Y₁(N)_K = Spec R`: a form has a value `t ∈ R` at the marked curve of the tautological `R`-point,
 and since every marked curve is, up to a change of variables, a base change of that one, `t`
@@ -37,15 +39,15 @@ form: the rule of `t = 1` in weight `k` takes the value `1` at every Tate normal
 
 * `TauCeti.MuMarkedWeierstrassCurve.toProdYOnePoint`: the point of `Y₁(N)_K` given by a marked curve
   over a `K`-algebra.
-* `TauCeti.ofRegularFunction`: the rule of weight `k` of a regular function.
-* `TauCeti.regularFunctionEquivWeakArithmeticForms`: the additive isomorphism from the regular
-  functions on `Y₁(N)_K` to the weak arithmetic modular forms of weight `k`.
+* `TauCeti.regularFunctionRule`: the rule of weight `k` of a regular function.
+* `TauCeti.regularFunctionEquivWeakArithmeticForms`: the `K`-linear isomorphism from the
+  regular functions on `Y₁(N)_K` to the weak arithmetic modular forms of weight `k`.
 
 ## Main results
 
-* `TauCeti.isWeakArithmeticForm_ofRegularFunction`: the rule of a regular function is a weak
+* `TauCeti.isWeakArithmeticForm_regularFunctionRule`: the rule of a regular function is a weak
   arithmetic modular form.
-* `TauCeti.IsWeakArithmeticForm.existsUnique_ofRegularFunction_eq`: every weak arithmetic modular
+* `TauCeti.IsWeakArithmeticForm.existsUnique_regularFunctionRule_eq`: every weak arithmetic modular
   form is the rule of exactly one regular function.
 
 ## References
@@ -98,12 +100,13 @@ theorem toProdYOnePoint_snd (X : MuMarkedWeierstrassCurve A N) :
 
 /-- The point of `Y₁(N)_K` given by a marked curve does not change under changes of variables. -/
 @[simp]
-theorem toProdYOnePoint_smul (C : VariableChange A) (X : MuMarkedWeierstrassCurve A N) :
+theorem toProdYOnePoint_variableChange (C : VariableChange A) (X : MuMarkedWeierstrassCurve A N) :
     (C • X).toProdYOnePoint hζ hN = X.toProdYOnePoint hζ hN := by
   ext1 <;> simp
 
 /-- The change of variables to Tate normal form, for the pullbacks of a section `ζ` over `K`,
 commutes with homomorphisms of `K`-algebras. -/
+@[simp]
 theorem toTateNormalForm_map_algHom (φ : A →ₐ[K] B) (X : MuMarkedWeierstrassCurve A N) :
     (X.map (φ : A →+* B)).toTateNormalForm (hζ.pullback (Spec.map (CommRingCat.ofHom
       (algebraMap K B)))) hN = (X.toTateNormalForm (hζ.pullback (Spec.map (CommRingCat.ofHom
@@ -112,6 +115,7 @@ theorem toTateNormalForm_map_algHom (φ : A →ₐ[K] B) (X : MuMarkedWeierstras
     (toTateNormalForm_map (hζ.pullback _) hN _ X)
 
 /-- The point of `Y₁(N)_K` given by a marked curve commutes with homomorphisms of `K`-algebras. -/
+@[simp]
 theorem toProdYOnePoint_map (φ : A →ₐ[K] B) (X : MuMarkedWeierstrassCurve A N) :
     (X.map (φ : A →+* B)).toProdYOnePoint hζ hN =
       Spec.map (CommRingCat.ofHom (φ : A →+* B)) ≫ X.toProdYOnePoint hζ hN := by
@@ -138,15 +142,15 @@ end MuMarkedWeierstrassCurve
 /-- **The rule of weight `k` of a regular function** `t` on `Y₁(N)_K`, for `N ≥ 4`: its value at a
 marked curve `X` over a `K`-algebra is `u ^ k * t(x)`, for `u` the scale of the change of variables
 from `X` to its Tate normal form and `x` the point of `Y₁(N)_K` given by `X`. -/
-noncomputable def ofRegularFunction (k : ℤ) (t : Γ(Spec (.of K) ⨯ yOne.{u} N, ⊤))
+noncomputable def regularFunctionRule (k : ℤ) (t : Γ(Spec (.of K) ⨯ yOne.{u} N, ⊤))
     (A : CommAlgCat.{u} K) (X : MuMarkedWeierstrassCurve A N) : A :=
   ↑((X.toTateNormalForm (hζ.pullback (Spec.map (CommRingCat.ofHom (algebraMap K A)))) hN).u ^ k) *
     (X.toProdYOnePoint hζ hN).sectionValue t
 
 /-- The defining formula of the rule of a regular function. -/
-theorem ofRegularFunction_apply (t : Γ(Spec (.of K) ⨯ yOne.{u} N, ⊤))
+theorem regularFunctionRule_apply (t : Γ(Spec (.of K) ⨯ yOne.{u} N, ⊤))
     (A : CommAlgCat.{u} K) (X : MuMarkedWeierstrassCurve A N) :
-    ofRegularFunction hζ hN k t A X = ↑((X.toTateNormalForm (hζ.pullback (Spec.map
+    regularFunctionRule hζ hN k t A X = ↑((X.toTateNormalForm (hζ.pullback (Spec.map
       (CommRingCat.ofHom (algebraMap K A)))) hN).u ^ k) *
         (X.toProdYOnePoint hζ hN).sectionValue t :=
   (rfl)
@@ -154,93 +158,122 @@ theorem ofRegularFunction_apply (t : Γ(Spec (.of K) ⨯ yOne.{u} N, ⊤))
 /-- At the marked curve of an `A`-point of `Y₁(N)`, the rule of `t` takes the value of `t` at that
 point, in every weight. -/
 @[simp]
-theorem ofRegularFunction_ofYOnePoint (t : Γ(Spec (.of K) ⨯ yOne.{u} N, ⊤))
+theorem regularFunctionRule_ofYOnePoint (t : Γ(Spec (.of K) ⨯ yOne.{u} N, ⊤))
     (A : CommAlgCat.{u} K) (f : Spec (.of A) ⟶ yOne.{u} N) :
-    ofRegularFunction hζ hN k t A (ofYOnePoint (hζ.pullback (Spec.map
+    regularFunctionRule hζ hN k t A (ofYOnePoint (hζ.pullback (Spec.map
       (CommRingCat.ofHom (algebraMap K A)))) f) =
         (prod.lift (Spec.map (CommRingCat.ofHom (algebraMap K A))) f).sectionValue t := by
-  simp [ofRegularFunction_apply, VariableChange.one_def]
+  simp [regularFunctionRule_apply, VariableChange.one_def]
 
 /-- Over `K` itself, the rule of `t` takes at the marked curve of a point of `Y₁(N)` the value of
 `t` at that point. -/
 @[simp]
-theorem ofRegularFunction_ofYOnePoint_self (t : Γ(Spec (.of K) ⨯ yOne.{u} N, ⊤))
+theorem regularFunctionRule_ofYOnePoint_self (t : Γ(Spec (.of K) ⨯ yOne.{u} N, ⊤))
     (f : Spec (.of K) ⟶ yOne.{u} N) :
-    ofRegularFunction hζ hN k t (.of K K) (ofYOnePoint hζ f) =
+    regularFunctionRule hζ hN k t (.of K K) (ofYOnePoint hζ f) =
       (prod.lift (𝟙 _) f).sectionValue t := by
-  have h : Spec.map (CommRingCat.ofHom (algebraMap K K)) = 𝟙 _ := by
-    rw [Algebra.algebraMap_self, CommRingCat.ofHom_id, Spec.map_id]
-  rw [← h, ← ofRegularFunction_ofYOnePoint hζ hN t (.of K K)]
+  have h := _root_.AlgebraicGeometry.Spec.map_algebraMap_self K
+  rw [← h, ← regularFunctionRule_ofYOnePoint hζ hN t (.of K K)]
   exact congrArg _ (ofYOnePoint_congr _ (by rw [h, muSectionPullback_id]) _)
 
 /-- The rule of a sum of regular functions is the sum of the rules. -/
 @[simp]
-theorem ofRegularFunction_add (s t : Γ(Spec (.of K) ⨯ yOne.{u} N, ⊤)) :
-    ofRegularFunction hζ hN k (s + t) =
-      ofRegularFunction hζ hN k s + ofRegularFunction hζ hN k t := by
+theorem regularFunctionRule_add (s t : Γ(Spec (.of K) ⨯ yOne.{u} N, ⊤)) :
+    regularFunctionRule hζ hN k (s + t) =
+      regularFunctionRule hζ hN k s + regularFunctionRule hζ hN k t := by
   ext A X
-  simp only [ofRegularFunction_apply, Pi.add_apply, Scheme.Hom.sectionValue_add, mul_add]
+  simp only [regularFunctionRule_apply, Pi.add_apply, Scheme.Hom.sectionValue_add, mul_add]
+
+/-- The rule of the function `0` is `0`. -/
+@[simp]
+theorem regularFunctionRule_zero :
+    regularFunctionRule hζ hN k (0 : Γ(Spec (.of K) ⨯ yOne.{u} N, ⊤)) = 0 := by
+  ext A X
+  simp [regularFunctionRule_apply]
+
+/-- The rule of the negative of a regular function is the negative of the rule. -/
+@[simp]
+theorem regularFunctionRule_neg (t : Γ(Spec (.of K) ⨯ yOne.{u} N, ⊤)) :
+    regularFunctionRule hζ hN k (-t) = -regularFunctionRule hζ hN k t := by
+  ext A X
+  simp [regularFunctionRule_apply]
+
+/-- The rule of a difference of regular functions is the difference of the rules. -/
+@[simp]
+theorem regularFunctionRule_sub (s t : Γ(Spec (.of K) ⨯ yOne.{u} N, ⊤)) :
+    regularFunctionRule hζ hN k (s - t) =
+      regularFunctionRule hζ hN k s - regularFunctionRule hζ hN k t := by
+  ext A X
+  simp [regularFunctionRule_apply, mul_sub]
 
 /-- The rule of a product of regular functions is the product of the rules, the weights adding. -/
-theorem ofRegularFunction_mul (s t : Γ(Spec (.of K) ⨯ yOne.{u} N, ⊤)) :
-    ofRegularFunction hζ hN (k + l) (s * t) =
-      ofRegularFunction hζ hN k s * ofRegularFunction hζ hN l t := by
+theorem regularFunctionRule_mul (s t : Γ(Spec (.of K) ⨯ yOne.{u} N, ⊤)) :
+    regularFunctionRule hζ hN (k + l) (s * t) =
+      regularFunctionRule hζ hN k s * regularFunctionRule hζ hN l t := by
   ext A X
-  simp only [ofRegularFunction_apply, Pi.mul_apply, Scheme.Hom.sectionValue_mul, zpow_add,
+  simp only [regularFunctionRule_apply, Pi.mul_apply, Scheme.Hom.sectionValue_mul, zpow_add,
     Units.val_mul]
   ring
 
 /-- In weight zero, the rule of the function `1` is the constant rule `1`. -/
 @[simp]
-theorem ofRegularFunction_one :
-    ofRegularFunction hζ hN 0 (1 : Γ(Spec (.of K) ⨯ yOne.{u} N, ⊤)) = 1 := by
+theorem regularFunctionRule_one :
+    regularFunctionRule hζ hN 0 (1 : Γ(Spec (.of K) ⨯ yOne.{u} N, ⊤)) = 1 := by
   ext A X
-  simp [ofRegularFunction_apply, Scheme.Hom.sectionValue_one _ (Scheme.Hom.preimage_top _)]
+  simp [regularFunctionRule_apply, Scheme.Hom.sectionValue_one _ (Scheme.Hom.preimage_top _)]
 
-/-- Multiplying a regular function by the constant function `c`, for `c : K`, multiplies its rule
-by `c`. -/
-theorem ofRegularFunction_const_mul (c : K) (t : Γ(Spec (.of K) ⨯ yOne.{u} N, ⊤)) :
-    ofRegularFunction hζ hN k ((prod.fst : Spec (.of K) ⨯ yOne.{u} N ⟶ _).appTop
-      ((Scheme.ΓSpecIso (.of K)).inv c) * t) = c • ofRegularFunction hζ hN k t := by
+/-- The rule is `K`-linear in the regular function, for the `K`-algebra structure on the regular
+functions given by the projection `Y₁(N)_K ⟶ Spec K`. -/
+@[simp]
+theorem regularFunctionRule_smul (c : K) (t : Γ(Spec (.of K) ⨯ yOne.{u} N, ⊤)) :
+    letI := (prod.fst : Spec (.of K) ⨯ yOne.{u} N ⟶ _).sectionsAlgebra ⊤
+    regularFunctionRule hζ hN k (c • t) = c • regularFunctionRule hζ hN k t := by
+  let := (prod.fst : Spec (.of K) ⨯ yOne.{u} N ⟶ _).sectionsAlgebra ⊤
   ext A X
   have hc : (X.toProdYOnePoint hζ hN).sectionValue
-      ((prod.fst : Spec (.of K) ⨯ yOne.{u} N ⟶ _).appTop ((Scheme.ΓSpecIso (.of K)).inv c)) =
-        algebraMap K A c :=
-    (Scheme.Hom.sectionValue_app_ΓSpecIso_inv _ prod.fst c).trans <| by
-      rw [X.toProdYOnePoint_fst hζ hN, Spec.preimage_map, CommRingCat.hom_ofHom]
-  simp only [ofRegularFunction_apply, Pi.smul_apply, Scheme.Hom.sectionValue_mul, Algebra.smul_def]
-  rw [hc]
+      (algebraMap K Γ(Spec (.of K) ⨯ yOne.{u} N, ⊤) c) = algebraMap K A c := by
+    rw [Scheme.Hom.algebraMap_sections, CommRingCat.comp_apply]
+    exact (SchemePointTopology.Points.sectionValue_appLE ⟨_, X.toProdYOnePoint_fst hζ hN⟩ _
+      (Scheme.Hom.preimage_top _) _).trans (by rw [Iso.inv_hom_id_apply])
+  simp only [regularFunctionRule_apply, Pi.smul_apply, Algebra.smul_def,
+    Scheme.Hom.sectionValue_mul, hc]
   ring
 
 /-- **The rule of a regular function is a weak arithmetic modular form** of weight `k`, for every
 integer `k`. -/
-theorem isWeakArithmeticForm_ofRegularFunction (k : ℤ) (t : Γ(Spec (.of K) ⨯ yOne.{u} N, ⊤)) :
-    IsWeakArithmeticForm k (ofRegularFunction hζ hN k t) where
+theorem isWeakArithmeticForm_regularFunctionRule (k : ℤ) (t : Γ(Spec (.of K) ⨯ yOne.{u} N, ⊤)) :
+    IsWeakArithmeticForm k (regularFunctionRule hζ hN k t) where
   hasWeight A := hasWeight_iff.mpr fun C X ↦ by
-    simp only [ofRegularFunction_apply, toTateNormalForm_variableChange, toProdYOnePoint_smul,
-      VariableChange.mul_def, VariableChange.inv_def, mul_zpow, inv_zpow', Units.val_mul]
+    simp only [regularFunctionRule_apply, toTateNormalForm_variableChange,
+      toProdYOnePoint_variableChange, VariableChange.mul_def, VariableChange.inv_def, mul_zpow,
+      inv_zpow', Units.val_mul]
     ring
   apply_map {A B} φ X := by
-    rw [ofRegularFunction_apply, toTateNormalForm_map_algHom hζ, toProdYOnePoint_map,
-      Scheme.Hom.sectionValue_specMap_comp _ _ (Scheme.Hom.preimage_top _), ofRegularFunction_apply,
-      map_mul]
+    rw [regularFunctionRule_apply, toTateNormalForm_map_algHom hζ, toProdYOnePoint_map,
+      Scheme.Hom.sectionValue_specMap_comp _ _ (Scheme.Hom.preimage_top _),
+      regularFunctionRule_apply, map_mul]
     congr 1
-    simp only [VariableChange.map, ← map_zpow, Units.coe_map]
-    -- both sides are the image of `u ^ k` under `φ`, as a monoid homomorphism and as an algebra one
-    rfl
+    simp only [VariableChange.map, ← map_zpow, Units.coe_map, MonoidHom.coe_ofClass,
+      RingHom.coe_coe]
 
 /-! ### Every form is the rule of a regular function -/
 
 variable (K N) in
 omit [NeZero N] in
--- `Y₁(N)_K` is affine, so it is the spectrum of a `K`-algebra.
+-- `Y₁(N)_K` is affine, so it is the spectrum of the `K`-algebra of its regular functions.
 private theorem exists_isIso_specMap_eq : ∃ (R : CommAlgCat.{u} K)
     (e : Spec (.of R) ⟶ Spec (.of K) ⨯ yOne.{u} N),
-      IsIso e ∧ e ≫ prod.fst = Spec.map (CommRingCat.ofHom (algebraMap K R)) := by
-  let Y : Scheme.{u} := Spec (.of K) ⨯ yOne.{u} N
-  let α : K →+* Γ(Y, ⊤) := (Spec.preimage (Y.isoSpec.inv ≫ prod.fst)).hom
-  let := α.toAlgebra
-  exact ⟨.of K Γ(Y, ⊤), Y.isoSpec.inv, inferInstance, (Spec.map_preimage _).symm⟩
+      IsIso e ∧ e ≫ prod.fst = Spec.map (CommRingCat.ofHom (algebraMap K R)) ∧
+        Function.Bijective (e.sectionValue (U := ⊤)) := by
+  let π : Spec (.of K) ⨯ yOne.{u} N ⟶ Spec (.of K) := prod.fst
+  let := π.sectionsAlgebra ⊤
+  have hY := isAffineOpen_top (Spec (.of K) ⨯ yOne.{u} N)
+  have : IsIso hY.fromSpec := by
+    rw [IsAffineOpen.fromSpec_top]
+    infer_instance
+  -- the ring underlying `CommAlgCat.of K Γ(Y₁(N)_K, ⊤)` is `Γ(Y₁(N)_K, ⊤)` by definition
+  exact ⟨.of K Γ(Spec (.of K) ⨯ yOne.{u} N, ⊤), hY.fromSpec, this, π.fromSpec_toSpec hY,
+    funext (Scheme.Hom.sectionValue_fromSpec hY) ▸ Function.bijective_id⟩
 
 -- For an isomorphism `e : Spec R ≅ Y₁(N)_K` over `K`, every marked curve over a `K`-algebra `A` has
 -- as Tate normal form a base change of the marked curve of the `R`-point `e` of `Y₁(N)_K`.
@@ -254,82 +287,78 @@ private theorem exists_map_ofYOnePoint_eq {R : CommAlgCat.{u} K}
         (e ≫ prod.snd)).map (φ : R →+* A) =
           X.toTateNormalForm (hζ.pullback (Spec.map (CommRingCat.ofHom (algebraMap K A)))) hN •
             X := by
-  obtain ⟨ψ, hψ⟩ := Spec.map_surjective (X.toProdYOnePoint hζ hN ≫ inv e)
-  have hψe : Spec.map ψ ≫ e = X.toProdYOnePoint hζ hN := by simp [hψ]
-  have hK : ψ.hom.comp (algebraMap K R) = algebraMap K A := by
-    refine congrArg CommRingCat.Hom.hom (Spec.map_injective (?_ :
-      Spec.map (CommRingCat.ofHom (algebraMap K R) ≫ ψ) =
-        Spec.map (CommRingCat.ofHom (algebraMap K A))))
-    rw [Spec.map_comp, ← he, reassoc_of% hψe, toProdYOnePoint_fst]
-  -- the homomorphism of the point of `Y₁(N)_K` given by `X`, as a homomorphism of `K`-algebras
-  let φ : R →ₐ[K] A := { ψ.hom with commutes' := fun c ↦ DFunLike.congr_fun hK c }
-  refine ⟨φ, hψe, ?_⟩
-  have hφ : Spec.map (CommRingCat.ofHom (φ : R →+* A)) ≫ e ≫ prod.snd =
-      X.toYOnePoint (hζ.pullback (Spec.map (CommRingCat.ofHom (algebraMap K A)))) hN := by
-    rw [← toProdYOnePoint_snd hζ, ← hψe, Category.assoc]
-    -- the ring homomorphism underlying `φ` is `ψ`
-    rfl
-  rw [MuMarkedWeierstrassCurve.toTateNormalForm_smul, map_ofYOnePoint, hφ]
+  obtain ⟨φ, hφ⟩ := AlgebraicGeometry.exists_algHom_SpecMap_eq (R := K)
+    (X.toProdYOnePoint hζ hN ≫ inv e) (by
+      rw [Spec.algebraMap, ← he, Category.assoc, IsIso.inv_hom_id_assoc, toProdYOnePoint_fst])
+  have hφe : Spec.map (CommRingCat.ofHom (φ : R →+* A)) ≫ e = X.toProdYOnePoint hζ hN := by
+    rw [← AlgHom.toRingHom_eq_coe, hφ, Category.assoc, IsIso.inv_hom_id, Category.comp_id]
+  refine ⟨φ, hφe, ?_⟩
+  rw [MuMarkedWeierstrassCurve.toTateNormalForm_smul, map_ofYOnePoint, reassoc_of% hφe,
+    toProdYOnePoint_snd]
   exact ofYOnePoint_congr _ (muSectionPullback_algebraMap ζ φ) _
 
 /-- **Weak arithmetic modular forms are regular functions on `Y₁(N)`.** Let `K` be a commutative
 ring with a primitive section of `μ_N`, for `N ≥ 4`. Every weak arithmetic modular form of weight
 `k` on `Γ₁(N)` over `K` is the rule of weight `k` of exactly one regular function on `Y₁(N)_K`. -/
-theorem IsWeakArithmeticForm.existsUnique_ofRegularFunction_eq
+theorem IsWeakArithmeticForm.existsUnique_regularFunctionRule_eq
     {f : ∀ A : CommAlgCat.{u} K, MuMarkedWeierstrassCurve A N → A}
-    (hf : IsWeakArithmeticForm k f) : ∃! t, ofRegularFunction hζ hN k t = f := by
-  obtain ⟨R, e, _, he⟩ := exists_isIso_specMap_eq K N
-  have : IsIso e.appTop := inferInstanceAs (IsIso (e.app ⊤))
-  have hbij : Function.Bijective (e.sectionValue (U := ⊤)) := by
-    rw [funext e.sectionValue_top]
-    exact (ConcreteCategory.bijective_of_isIso (Scheme.ΓSpecIso (.of R)).hom).comp
-      (ConcreteCategory.bijective_of_isIso e.appTop)
+    (hf : IsWeakArithmeticForm k f) : ∃! t, regularFunctionRule hζ hN k t = f := by
+  obtain ⟨R, e, _, he, hbij⟩ := exists_isIso_specMap_eq K N
   -- the universal marked curve
   let U : MuMarkedWeierstrassCurve R N := ofYOnePoint (hζ.pullback (Spec.map
     (CommRingCat.ofHom (algebraMap K R)))) (e ≫ prod.snd)
-  have hU (t) : ofRegularFunction hζ hN k t R U = e.sectionValue t := by
-    rw [ofRegularFunction_ofYOnePoint, ← he, ← prod.comp_lift, prod.lift_fst_snd, Category.comp_id]
+  have hU (t) : regularFunctionRule hζ hN k t R U = e.sectionValue t := by
+    rw [regularFunctionRule_ofYOnePoint, ← he, ← prod.comp_lift, prod.lift_fst_snd,
+      Category.comp_id]
   obtain ⟨t, ht⟩ := hbij.surjective (f R U)
   refine ⟨t, ?_, fun t' ht' ↦ hbij.injective (by rw [ht, ← hU, ht'])⟩
   ext A X
   obtain ⟨φ, hφ, hX⟩ := exists_map_ofYOnePoint_eq hζ hN he A X
-  rw [ofRegularFunction_apply, ← hφ, Scheme.Hom.sectionValue_specMap_comp _ _
-    (Scheme.Hom.preimage_top _), ht, (hf.hasWeight A).apply_of_smul_eq hX.symm, hf.apply_map]
-  -- both sides are `u ^ k * φ (f R U)`
-  rfl
+  rw [regularFunctionRule_apply, ← hφ, Scheme.Hom.sectionValue_specMap_comp _ _
+    (Scheme.Hom.preimage_top _), ht, (hf.hasWeight A).apply_of_smul_eq hX.symm, hf.apply_map,
+    CommRingCat.ofHom_apply, RingHom.coe_coe]
 
 /-- A regular function is determined by its rule of weight `k`. -/
-theorem ofRegularFunction_injective (k : ℤ) :
-    Function.Injective (ofRegularFunction (N := N) hζ hN k) := fun _ t h ↦
-  have ht := isWeakArithmeticForm_ofRegularFunction hζ hN k t
-  (ht.existsUnique_ofRegularFunction_eq hζ hN).unique h rfl
+theorem regularFunctionRule_injective (k : ℤ) :
+    Function.Injective (regularFunctionRule (N := N) hζ hN k) := fun _ t h ↦
+  have ht := isWeakArithmeticForm_regularFunctionRule hζ hN k t
+  (ht.existsUnique_regularFunctionRule_eq hζ hN).unique h rfl
+
+/-- Regular functions with the same rule of weight `k` are equal. -/
+@[simp]
+theorem regularFunctionRule_inj {s t : Γ(Spec (.of K) ⨯ yOne.{u} N, ⊤)} :
+    regularFunctionRule hζ hN k s = regularFunctionRule hζ hN k t ↔ s = t :=
+  (regularFunctionRule_injective hζ hN k).eq_iff
 
 /-- **The weak arithmetic modular forms of weight `k` as regular functions on `Y₁(N)_K`**: the
-additive isomorphism which sends a regular function to its rule of weight `k`, for `N ≥ 4`. It
-carries multiplication by the constant function `c` to multiplication by `c`
-(`TauCeti.ofRegularFunction_const_mul`). -/
+`K`-linear isomorphism which sends a regular function to its rule of weight `k`, for `N ≥ 4`. The
+regular functions are a `K`-algebra through the projection `Y₁(N)_K ⟶ Spec K`. -/
 noncomputable def regularFunctionEquivWeakArithmeticForms (k : ℤ) :
-    Γ(Spec (.of K) ⨯ yOne.{u} N, ⊤) ≃+ weakArithmeticForms K N k :=
-  .mk' (.ofBijective (fun t ↦ (⟨ofRegularFunction hζ hN k t, mem_weakArithmeticForms.mpr
-      (isWeakArithmeticForm_ofRegularFunction hζ hN k t)⟩ : weakArithmeticForms K N k))
-    ⟨fun _ _ h ↦ ofRegularFunction_injective hζ hN k (congrArg Subtype.val h), fun f ↦
-      have ⟨t, ht, _⟩ := (mem_weakArithmeticForms.mp f.property).existsUnique_ofRegularFunction_eq
+    letI := (prod.fst : Spec (.of K) ⨯ yOne.{u} N ⟶ _).sectionsAlgebra ⊤
+    Γ(Spec (.of K) ⨯ yOne.{u} N, ⊤) ≃ₗ[K] weakArithmeticForms K N k :=
+  letI := (prod.fst : Spec (.of K) ⨯ yOne.{u} N ⟶ _).sectionsAlgebra ⊤
+  .ofBijective
+    { toFun t := ⟨regularFunctionRule hζ hN k t, mem_weakArithmeticForms.mpr
+        (isWeakArithmeticForm_regularFunctionRule hζ hN k t)⟩
+      map_add' s t := Subtype.ext (regularFunctionRule_add hζ hN s t)
+      map_smul' c t := Subtype.ext (regularFunctionRule_smul hζ hN c t) }
+    ⟨fun _ _ h ↦ regularFunctionRule_injective hζ hN k (congrArg Subtype.val h), fun f ↦
+      have ⟨t, ht, _⟩ := (mem_weakArithmeticForms.mp f.property).existsUnique_regularFunctionRule_eq
         hζ hN
-      ⟨t, Subtype.ext ht⟩⟩)
-    fun s t ↦ Subtype.ext (ofRegularFunction_add hζ hN s t)
+      ⟨t, Subtype.ext ht⟩⟩
 
 /-- The weak arithmetic modular form attached to `t` is the rule of `t`. -/
 @[simp]
 theorem coe_regularFunctionEquivWeakArithmeticForms_apply (t : Γ(Spec (.of K) ⨯ yOne.{u} N, ⊤)) :
     (regularFunctionEquivWeakArithmeticForms hζ hN k t : ∀ A : CommAlgCat.{u} K,
-      MuMarkedWeierstrassCurve A N → A) = ofRegularFunction hζ hN k t :=
+      MuMarkedWeierstrassCurve A N → A) = regularFunctionRule hζ hN k t :=
   (rfl)
 
 /-- The rule of the regular function attached to a weak arithmetic modular form is that form. -/
 @[simp]
-theorem ofRegularFunction_regularFunctionEquivWeakArithmeticForms_symm
+theorem regularFunctionRule_regularFunctionEquivWeakArithmeticForms_symm
     (f : weakArithmeticForms K N k) :
-    ofRegularFunction hζ hN k ((regularFunctionEquivWeakArithmeticForms hζ hN k).symm f) = f := by
-  rw [← coe_regularFunctionEquivWeakArithmeticForms_apply, AddEquiv.apply_symm_apply]
+    regularFunctionRule hζ hN k ((regularFunctionEquivWeakArithmeticForms hζ hN k).symm f) = f := by
+  rw [← coe_regularFunctionEquivWeakArithmeticForms_apply, LinearEquiv.apply_symm_apply]
 
 end TauCeti

@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.ModularCurve.Comparison
 public import TauCeti.CategoryTheory.Yoneda
 import TauCeti.AlgebraicGeometry.ModularCurve.ModuliProblem.Lifts
 import TauCeti.AlgebraicGeometry.ModularCurve.Rigidifier.LevelThree.Basic
+import TauCeti.AlgebraicGeometry.ModularCurve.YOne.BaseChange
 import TauCeti.AlgebraicGeometry.Scheme.CoefficientInvertibility
 
 /-!
@@ -163,7 +164,6 @@ theorem exists_representableBy_gammaNaive (h3 : 3 ≤ N) :
     let Z := gammaNaiveRelRepData.lifts gammaOneNaiveRelRepData
       (gammaNaiveToGammaOneNaive _ N) (R.homEquiv (𝟙 U))
     obtain ⟨hfin, het⟩ : IsFinite Z.hom ∧ Etale Z.hom := isFinite_and_etale_lifts_gammaNaive hN _
-    have haff : IsAffineHom U.structureMap := EllObj.isAffineHom_yOne_structureMap _ N hN
     have hsm : SmoothOfRelativeDimension 1 U.structureMap :=
       EllObj.smoothOfRelativeDimension_one_yOne_structureMap _ N hN h4
     refine ⟨_, ⟨gammaNaiveRepresentableByOfBasicOpen

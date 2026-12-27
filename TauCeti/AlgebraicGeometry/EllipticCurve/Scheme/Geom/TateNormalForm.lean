@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.AffineSection
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.Glue
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.TateNormalForm
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.BaseChange.Points
+public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.NaiveExactOrder.Basic
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.NaiveLevel
 import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.BaseChange
 
@@ -79,6 +80,8 @@ schemes in an arbitrary universe the universal Tate normal form is read over its
   point of a Weierstrass curve exactly when `ψ₂(x, y)` and `Ψ₃(x)` are units.
 * `TauCeti.AlgebraicGeometry.EllipticCurveGeom.IsFiberwiseInjective.isTatePoint`: for `N ≥ 4`,
   the point `P = φ 1` of a naive `[Γ₁(N)]`-structure `φ` is a Tate point.
+* `TauCeti.AlgebraicGeometry.EllipticCurveGeom.IsOfNaiveExactOrder.isTatePoint`: for `N ≥ 4`, a
+  point of naive exact order `N` is a Tate point.
 * `TauCeti.AlgebraicGeometry.EllipticCurveGeom.isTatePoint_iff_of_isPullback` and
   `TauCeti.AlgebraicGeometry.EllipticCurveGeom.IsTatePoint.pointsPullback`: Tate points of a base
   change, and their stability under base change.
@@ -786,6 +789,13 @@ theorem IsFiberwiseInjective.isTatePoint {N : ℕ} (h4 : 4 ≤ N)
   have : NeZero N := ⟨by omega⟩
   exact isTatePoint_of_forall_pow_left_ne_zero h4 (isFiberwiseInjective_zmod_iff.mp hφ)
 
+/-- For `N ≥ 4`, a point of naive exact order `N` is a Tate point. -/
+theorem IsOfNaiveExactOrder.isTatePoint {N : ℕ} {P : 𝟙_ (Over S) ⟶ Over.mk E.structureMap}
+    (hP : E.IsOfNaiveExactOrder P N) (hN : 4 ≤ N) : E.IsTatePoint P := by
+  have : NeZero N := ⟨by omega⟩
+  exact isTatePoint_of_forall_pow_left_ne_zero hN fun k hk hkN ↦
+    (isEmpty_equalizer_one_iff _).mp ((isOfNaiveExactOrder_iff_forall_lt.mp hP).2 k hk hkN)
+
 /-- **The conditions of the Tate normal form are necessary.** An `S`-point `P` of an elliptic curve
 `E` over `S` is the pullback of the point `(0, 0)` of the universal Tate normal form along a
 cartesian morphism from `E` carrying the zero section to the zero section exactly when it is a
@@ -860,6 +870,20 @@ end EllipticCurveGeom
 namespace UniversalTate
 
 open MonoidalCategory
+
+/-- **Base change of the point `(0, 0)`**: for `φ : ℤ[A, B][Δ⁻¹] →+* R`, the point `(0, 0)` of the
+Tate normal form over `R` with coefficients `φ(A)` and `φ(B)` lies over the point `(0, 0)` of the
+universal Tate normal form. -/
+theorem affineSection_zero_left_comp_projModelBaseChange {R : Type u} [CommRing R]
+    (φ : ULift.{u} UniversalTate.Ring →+* R) [(curveULift.map φ).IsElliptic]
+    (h : (curveULift.map φ).toAffine.Equation 0 0) :
+    ((curveULift.map φ).affineSection h).left ≫ (curveULift.map φ).toEllipticCurveGeomIso.hom ≫
+      curveULift.projModelBaseChange φ ≫ curveULift.toEllipticCurveGeomIso.inv =
+        Spec.map (CommRingCat.ofHom φ) ≫ pointHom.left := by
+  have hs : (curveULift.map φ).affineSection h =
+      (curveULift.map φ).affineSection (equation_curveULift_zero.map φ) := by simp
+  rw [hs, ← pointsPullback_affineSection, pointHom_def]
+  exact EllipticCurveGeom.pointsPullback_left_comp _ _ _
 
 /-- The point `(0, 0)` of the universal Tate normal form is a Tate point: none of `(0, 0)`,
 `2 (0, 0)` and `3 (0, 0)` meets the zero section. -/

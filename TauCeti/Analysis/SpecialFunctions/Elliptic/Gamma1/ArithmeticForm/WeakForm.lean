@@ -29,7 +29,7 @@ values on families too.
 ## The proof
 
 Weak arithmetic modular forms are the rules `X ↦ u ^ k * t(x)` of the regular functions `t` on
-`Y₁(N)_ℂ` (`TauCeti.IsWeakArithmeticForm.existsUnique_ofRegularFunction_eq`). At `(E_z, α_z)` the
+`Y₁(N)_ℂ` (`TauCeti.IsWeakArithmeticForm.existsUnique_regularFunctionRule_eq`). At `(E_z, α_z)` the
 scale `u` is that of the Tate normal form of `(E_z, 1 / N)`, and `x` is the point `u₁(z)`.
 
 *Injectivity.* The points `u₁(z)` separate the regular functions on `Y₁(N)_ℂ`.
@@ -59,18 +59,18 @@ variable {N : ℕ} [NeZero N] {k : ℤ}
   {f g : ∀ A : CommAlgCat.{0} ℂ, MuMarkedWeierstrassCurve A N → A}
 
 -- The value at `(E_z, α_z)` of the rule of a regular function `t` on `Y₁(N)_ℂ`.
-private theorem ofRegularFunction_muMarkedWeierstrassCurve (hN : 4 ≤ N)
+private theorem regularFunctionRule_muMarkedWeierstrassCurve (hN : 4 ≤ N)
     (t : Γ(complexYOne N, ⊤)) (z : ℍ) :
-    ofRegularFunction (Complex.isPrimitiveRoot_exp N (NeZero.ne N)).isPrimitiveSection hN k t
+    regularFunctionRule (Complex.isPrimitiveRoot_exp N (NeZero.ne N)).isPrimitiveSection hN k t
         (.of ℂ ℂ) (z.muMarkedWeierstrassCurve N) =
       (z.pointedWeierstrassCurve N).tateNormalFormScale ^ k *
         (complexYOnePoint hN z).sectionValue t := by
   have hζ := (Complex.isPrimitiveRoot_exp N (NeZero.ne N)).isPrimitiveSection
-  have hw := ((isWeakArithmeticForm_ofRegularFunction hζ hN k t).hasWeight (.of ℂ ℂ)).comp
+  have hw := ((isWeakArithmeticForm_regularFunctionRule hζ hN k t).hasWeight (.of ℂ ℂ)).comp
     (ofPoint hζ)
   rw [muMarkedWeierstrassCurve_def]
   refine (hw.eq_tateNormalFormScale_zpow_mul hN _).trans ?_
-  rw [Function.comp_apply, ofPoint_exactOrderOfTateNormalForm, ofRegularFunction_ofYOnePoint_self,
+  rw [Function.comp_apply, ofPoint_exactOrderOfTateNormalForm, regularFunctionRule_ofYOnePoint_self,
     ← exactOrderToComplexYOne_pointedWeierstrassCurve hN z]
   congr 2
   ext1
@@ -82,11 +82,11 @@ with the same avatar agree on the marked curves over every `ℂ`-algebra. -/
 theorem IsWeakArithmeticForm.eq_of_analyticAvatar_eq (hN : 4 ≤ N) (hf : IsWeakArithmeticForm k f)
     (hg : IsWeakArithmeticForm k g) (h : analyticAvatar k f = analyticAvatar k g) : f = g := by
   have hζ := (Complex.isPrimitiveRoot_exp N (NeZero.ne N)).isPrimitiveSection
-  obtain ⟨s, rfl, -⟩ := hf.existsUnique_ofRegularFunction_eq hζ hN
-  obtain ⟨t, rfl, -⟩ := hg.existsUnique_ofRegularFunction_eq hζ hN
+  obtain ⟨s, rfl, -⟩ := hf.existsUnique_regularFunctionRule_eq hζ hN
+  obtain ⟨t, rfl, -⟩ := hg.existsUnique_regularFunctionRule_eq hζ hN
   refine congrArg _ (eq_of_sectionValue_complexYOnePoint_eq hN fun z ↦ ?_)
   have hz := congrFun (hf.apply_eq_of_analyticAvatar_eq hg h) (z.muMarkedWeierstrassCurve N)
-  rwa [ofRegularFunction_muMarkedWeierstrassCurve, ofRegularFunction_muMarkedWeierstrassCurve,
+  rwa [regularFunctionRule_muMarkedWeierstrassCurve, regularFunctionRule_muMarkedWeierstrassCurve,
     mul_right_inj' (zpow_ne_zero k (tateNormalFormScale_pointedWeierstrassCurve_ne_zero hN z))]
     at hz
 
@@ -99,10 +99,10 @@ theorem IsWeakForm.exists_analyticAvatar_eq (hN : 4 ≤ N) {F : ℍ → ℂ}
       IsWeakArithmeticForm k f ∧ analyticAvatar k f = F := by
   have hζ := (Complex.isPrimitiveRoot_exp N (NeZero.ne N)).isPrimitiveSection
   obtain ⟨t, ht⟩ := hF.exists_eq_tateNormalFormScale_zpow_mul_sectionValue hN
-  refine ⟨(2 * Real.pi * I : ℂ) ^ k • ofRegularFunction hζ hN k t,
-    (isWeakArithmeticForm_ofRegularFunction hζ hN k t).smul _, funext fun z ↦ ?_⟩
+  refine ⟨(2 * Real.pi * I : ℂ) ^ k • regularFunctionRule hζ hN k t,
+    (isWeakArithmeticForm_regularFunctionRule hζ hN k t).smul _, funext fun z ↦ ?_⟩
   rw [analyticAvatar_smul, Pi.smul_apply, analyticAvatar_apply,
-    ofRegularFunction_muMarkedWeierstrassCurve, ← ht, smul_eq_mul, ← mul_assoc,
+    regularFunctionRule_muMarkedWeierstrassCurve, ← ht, smul_eq_mul, ← mul_assoc,
     ← zpow_add₀ two_pi_I_ne_zero, add_neg_cancel, zpow_zero, one_mul]
 
 /-- **The analytic comparison.** For `N ≥ 4` and every integer `k`, the analytic avatar is an
