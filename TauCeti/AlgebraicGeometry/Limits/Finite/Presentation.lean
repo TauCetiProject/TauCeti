@@ -645,8 +645,8 @@ theorem exists_map_op_homMk_eq_of_representableBy {i : I} [CompactSpace (D.obj i
     (pullback.snd Z.hom e) (pullback.lift a.left (c.π.app i) (Over.w a)) (pullback.lift_snd _ _ _)
   refine ⟨j, g, r.homEquiv (Over.homMk (b ≫ pullback.fst _ _)
     (by simp [pullback.condition, reassoc_of% hbg])), ?_⟩
-  rw [← r.homEquiv_comp, ← Equiv.apply_symm_apply r.homEquiv x]
-  congr 1
+  apply r.homEquiv.symm.injective
+  rw [← r.comp_homEquiv_symm, Equiv.symm_apply_apply]
   ext
   simp [reassoc_of% hb, a]
 
@@ -670,8 +670,7 @@ theorem exists_map_op_homMk_eq_map_op_homMk_of_representableBy {j : I} [CompactS
   let u' := r.homEquiv.symm y'
   have huu' : c.π.app j ≫ u.left = c.π.app j ≫ u'.left := by
     have := congrArg r.homEquiv.symm h
-    rw [← Equiv.apply_symm_apply r.homEquiv y, ← Equiv.apply_symm_apply r.homEquiv y',
-      ← r.homEquiv_comp, ← r.homEquiv_comp, Equiv.symm_apply_apply, Equiv.symm_apply_apply] at this
+    rw [← r.comp_homEquiv_symm, ← r.comp_homEquiv_symm] at this
     simpa using congrArg CommaMorphism.left this
   -- Restrict to the members over `Dⱼ`, all of which map to `T` through `Dⱼ`.
   let t : Over.forget j ⋙ D ⟶ (Functor.const _).obj T :=
@@ -681,10 +680,8 @@ theorem exists_map_op_homMk_eq_map_op_homMk_of_representableBy {j : I} [CompactS
     t Z.hom _ ((Functor.Initial.isLimitWhiskerEquiv (Over.forget j) c).symm hc)
     (i := Over.mk (𝟙 j)) u.left u'.left (by simp [t, u]) (by simp [t, u']) huu'
   have hk : g.left = k.hom := by simpa using Over.w g
-  refine ⟨k.left, k.hom, ?_⟩
-  rw [← Equiv.apply_symm_apply r.homEquiv y, ← Equiv.apply_symm_apply r.homEquiv y',
-    ← r.homEquiv_comp, ← r.homEquiv_comp]
-  congr 1
+  refine ⟨k.left, k.hom, r.homEquiv.symm.injective ?_⟩
+  rw [← r.comp_homEquiv_symm, ← r.comp_homEquiv_symm]
   ext
   simpa [← hk] using hg
 

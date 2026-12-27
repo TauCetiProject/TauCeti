@@ -18,8 +18,8 @@ Let `S = lim Dⱼ` be the limit of a cofiltered diagram of schemes with affine t
 let `𝒫` be a moduli problem over `Ell/B` which is relatively representable by schemes locally of
 finite presentation over the bases, for instance the naive full level problem `[Γ(N)]`
 (`ModuliProblem.hasProperty_locallyOfFinitePresentation_gammaNaiveRelRepData`). This file shows
-that the `𝒫`-structures on elliptic curves over `S` are the colimit of the `𝒫`-structures over the
-`Dⱼ`.
+that `𝒫`-structures on elliptic curves over `S` come from some `Dⱼ`, and that `𝒫`-structures on a
+curve defined at a stage which agree over `S` agree at a later stage.
 
 * For an object `X = (E/T)` of `Ell/B` and a morphism `Dᵢ ⟶ T` from a quasi-compact
   quasi-separated member, every `𝒫`-structure on the base change `E_S` comes from a
@@ -37,9 +37,10 @@ that the `𝒫`-structures on elliptic curves over `S` are the colimit of the `�
 The `𝒫`-structures over `T` correspond to morphisms to the representing scheme, so these are
 instances of the spreading out of morphisms to schemes locally of finite presentation
 (`CategoryTheory.Limits.IsLimit.exists_map_op_homMk_eq_of_representableBy` and
-`CategoryTheory.Limits.IsLimit.exists_map_op_homMk_eq_map_op_homMk_of_representableBy`). No
-hypothesis is placed on the level beyond relative representability: it need not be invertible on
-the base, and the bases may be nonreduced.
+`CategoryTheory.Limits.IsLimit.exists_map_op_homMk_eq_map_op_homMk_of_representableBy`). Beyond
+relative representability by schemes locally of finite presentation (resp. locally of finite type),
+nothing is assumed of `𝒫`: no level need be invertible on the base, and the bases may be
+nonreduced.
 
 ## Main results
 
@@ -139,17 +140,13 @@ theorem exists_map_op_eq_of_isLimit (hR : R.HasProperty @LocallyOfFinitePresenta
       total := gt
       isPullback := hgt
       zero_total := hz }
-  -- `f₀` identifies `(E/S)` with the base change of `X` along `S ⟶ Dᵢ`
-  let f₁ := EllObj.Hom.lift (X.baseChangeFunctorHom (Over.mk (c.π.app i ≫ 𝟙 (D.obj i)))) f₀
-    (𝟙 _) (by
-      simp only [EllObj.baseChangeFunctorHom_base, Over.mk_hom]
-      exact (Category.id_comp _).trans (Category.comp_id _))
-  -- the morphism of bases of `f₁` is the identity of `S` (`EllObj.Hom.lift_base`)
-  have hf₁ : f₁.base = 𝟙 _ := EllObj.Hom.lift_base _ _ _ _
-  have : IsIso f₁ := (EllObj.isIso_iff_isIso_base _ _).2 (by rw [hf₁]; exact IsIso.id _)
+  -- `f₀` identifies `(E/S)` with the base change of `X` along `S ⟶ Dᵢ`, written as
+  -- `S ⟶ Dᵢ ⟶ Dᵢ` to match the fibre statement
+  let ι := EllObj.isoBaseChange f₀ ≪≫ X.baseChangeFunctor.mapIso
+    (Over.isoMk (Iso.refl _) : Over.mk (c.π.app i) ≅ Over.mk (c.π.app i ≫ 𝟙 (D.obj i)))
   -- the transported structure spreads out from `S` to some `Dⱼ` over `Dᵢ`
   obtain ⟨j, g, a', ha'⟩ := R.exists_map_baseChangeFunctor_map_eq_of_isLimit hR hc X
-    (𝟙 (D.obj i)) (P.map (inv f₁).op a)
+    (𝟙 (D.obj i)) (P.map ι.inv.op a)
   let f₂ := X.baseChangeFunctor.map (Over.homMk (c.π.app j) (c.w_assoc g (𝟙 (D.obj i))) :
     Over.mk (c.π.app i ≫ 𝟙 (D.obj i)) ⟶ Over.mk (D.map g ≫ 𝟙 (D.obj i)))
   refine ⟨j, g ≫ ti, E'.baseChange (D.map g ≫ 𝟙 (D.obj i)), ?_⟩
@@ -157,15 +154,18 @@ theorem exists_map_op_eq_of_isLimit (hR : R.HasProperty @LocallyOfFinitePresenta
   -- it is the object `⟨D.obj j, (D.map g ≫ 𝟙) ≫ D.map ti ≫ b, E'.baseChange _⟩` by the definition
   -- of `EllObj.baseChangeFunctor`
   rw [show D.map (g ≫ ti) ≫ b = (D.map g ≫ 𝟙 (D.obj i)) ≫ D.map ti ≫ b by simp]
-  -- the morphisms of bases of `f₁` and `f₂` are `𝟙 S` and `S ⟶ Dⱼ` (`EllObj.Hom.lift_base`,
-  -- `EllObj.baseChangeFunctor_map_base`)
-  refine ⟨f₁ ≫ f₂, a', ?_, ?_⟩
-  · exact (EllObj.comp_base f₁ f₂).trans (by rw [hf₁]; exact Category.id_comp _)
-  · calc P.map (f₁ ≫ f₂).op a' = P.map f₁.op (P.map f₂.op a') :=
-          Functor.map_comp_apply P f₂.op f₁.op a'
-      _ = P.map f₁.op (P.map (inv f₁).op a) := congrArg (P.map f₁.op) ha'
+  -- the morphisms of bases of `ι.hom` and `f₂` are `𝟙 S` and `S ⟶ Dⱼ`
+  -- (`EllObj.isoBaseChange_hom_base`, `EllObj.baseChangeFunctor_map_base`)
+  refine ⟨ι.hom ≫ f₂, a', ?_, ?_⟩
+  · have hι : ι.hom.base = 𝟙 _ := by
+      simp only [ι, Iso.trans_hom, EllObj.comp_base, EllObj.isoBaseChange_hom_base]
+      -- the second factor is typed over a base which is `S` by definition, so `simp` cannot finish
+      exact Category.id_comp _
+    exact (EllObj.comp_base ι.hom f₂).trans (by rw [hι]; exact Category.id_comp _)
+  · calc P.map (ι.hom ≫ f₂).op a' = P.map ι.hom.op (P.map f₂.op a') :=
+          Functor.map_comp_apply P f₂.op ι.hom.op a'
+      _ = P.map ι.hom.op (P.map ι.inv.op a) := congrArg (P.map ι.hom.op) ha'
       _ = a := by
-        rw [← Functor.map_comp_apply, ← op_comp, IsIso.hom_inv_id, op_id,
-          Functor.map_id_apply]
+        rw [← Functor.map_comp_apply, ← op_comp, Iso.hom_inv_id, op_id, Functor.map_id_apply]
 
 end TauCeti.AlgebraicGeometry.ModuliProblem.RelRepData
