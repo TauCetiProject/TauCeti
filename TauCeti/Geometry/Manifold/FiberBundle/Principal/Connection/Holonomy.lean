@@ -437,18 +437,18 @@ theorem _root_.TauCeti.PrincipalBundle.holonomy_apply_of_horizontalLift_eq
 
 /-- **Holonomy along a horizontal map.** Let `f` be as in
 `TauCeti.PrincipalBundle.IsConnectionForm.apply_horizontalLift_of_mfderiv_mem`, and equivariant
-along a homomorphism `φ : G →* H`. Suppose the source group model is complete, `γ` is a `C²` path
-with `γ t = γ s` and `p` lies over `γ s`. Then the holonomy of `A'` along `h ∘ γ` based at `f p`
-is the image under `φ` of the holonomy of `A` along `γ` based at `p`. -/
+along a homomorphism `φ : G →* H` on the orbit of `p`. Suppose the source group model is complete
+and `γ` is a `C²` path with `γ t = γ s` and `p` lies over `γ s`. Then the holonomy of `A'` along
+`h ∘ γ` based at `f p` is the image under `φ` of the holonomy of `A` along `γ` based at `p`. -/
 theorem holonomy_apply_of_mfderiv_mem (hA : IsConnectionForm A) (hA' : IsConnectionForm A')
     (hf : MDifferentiable (IB.prod IG) (IB'.prod IH) f) {φ : G →* H}
-    (hfφ : ∀ (g : G) (x : ManifoldTotalSpace G P), f (op g • x) = op (φ g) • f x)
+    (hfφ : ∀ g : G, f (op g • p) = op (φ g) • f p)
     (hfh : ∀ x, proj H Q (f x) = h (proj G P x))
     (hfA : ∀ x, ∀ v ∈ horizontalDistribution A x,
       mfderiv (IB.prod IG) (IB'.prod IH) f x v ∈ horizontalDistribution A' (f x))
     (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ) (hp : proj G P p = γ s) (hts : γ t = γ s) :
     holonomy A' (h ∘ γ) s t (f p) = φ (holonomy A γ s t p) :=
-  holonomy_apply_of_horizontalLift_eq (φ := φ) (fun g ↦ hfφ g p)
+  holonomy_apply_of_horizontalLift_eq (φ := φ) hfφ
     (hA.apply_horizontalLift_of_mfderiv_mem hA' hf hfh hfA hγ hp t) hts
 
 end Hom
@@ -498,7 +498,7 @@ theorem holonomy_mpullback (hA' : IsConnectionForm A')
     holonomy (SmoothForm.mpullback f hf A') γ s t p = holonomy A' (h ∘ γ) s t (f p) := by
   rw [(hA'.mpullback hf hfg).holonomy_apply_of_mfderiv_mem hA' (hf.mdifferentiable (by simp))
     (φ := MonoidHom.id G)
-    (fun g x ↦ by rw [MonoidHom.id_apply, hfg]) hfh
+    (fun g ↦ by rw [MonoidHom.id_apply, hfg]) hfh
     (mfderiv_mem_horizontalDistribution_of_mem_mpullback hf) hγ hp hts, MonoidHom.id_apply]
 
 end Naturality

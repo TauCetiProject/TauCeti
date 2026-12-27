@@ -164,7 +164,9 @@ theorem holonomy_ofCurve_eq (h : IsFlatCompanion β β' A A' f φ N r) {c : ℝ 
       φ (holonomy A c s t x₀) := by
   rw [WithHorizontalLeafTopology.holonomy_ofCurve h.isConnectionForm' hp hx₀
     (hc.mdifferentiable two_ne_zero) hs ht]
-  exact h.isConnectionForm.holonomy_fiberwiseMap h.isConnectionForm' h.mpullback_eq h.map_op_smul hc
+  exact h.isConnectionForm.holonomy_fiberwiseMap (φ := φ) h.isConnectionForm' h.mpullback_eq
+    (fun g ↦ ManifoldTotalSpace.fiberwiseMap_smul (f := fun a : Gᵐᵒᵖ ↦ op (φ a.unop))
+      (fun b p a ↦ h.map_op_smul b p a.unop) (op g) x₀) hc
 
 variable [IB.Boundaryless] [FiniteDimensional ℝ EB] [T2Space B]
 

@@ -136,20 +136,19 @@ theorem fiberwiseMap_horizontalLift (hA : IsConnectionForm A) (hA' : IsConnectio
       (fun h ↦ hp ((proj_fiberwiseMap f p).symm.trans h))]
 
 /-- **Holonomy along an equivariant map.** Suppose the source group model is complete and a
-smooth fibrewise map `f` equivariant along `φ` satisfies `f^* A' = D ∘ A` for a continuous linear
-map `D` and connection forms `A` and `A'`. The holonomy of `A'` along a `C²` path based at `f(p)` is
-the image under `φ` of the holonomy of `A` based at `p`. -/
+smooth fibrewise map `f` equivariant along `φ` on the orbit of `p` satisfies `f^* A' = D ∘ A` for a
+continuous linear map `D` and connection forms `A` and `A'`. The holonomy of `A'` along a `C²` path
+based at `f(p)` is the image under `φ` of the holonomy of `A` based at `p`. -/
 theorem holonomy_fiberwiseMap (hA : IsConnectionForm A) (hA' : IsConnectionForm A')
     (hAA' : SmoothForm.mpullback _ hf A' =
       SmoothForm.mapCoeff D A)
-    (hfφ : ∀ b (p : P b) (g : G), f b (op g • p) = op (φ g) • f b p)
+    (hfφ : ∀ g : G, fiberwiseMap f (op g • p) =
+      op (φ g) • fiberwiseMap (F := G) (F' := H) f p)
     (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ) :
     holonomy A' γ s t (fiberwiseMap (F := G) (F' := H) f p) = φ (holonomy A γ s t p) := by
   by_cases hts : γ t = γ s
-  · refine holonomy_apply_of_horizontalLift_eq (φ := φ) (fun g ↦ ?_)
+  · exact holonomy_apply_of_horizontalLift_eq (φ := φ) hfφ
       (hA.fiberwiseMap_horizontalLift hA' hAA' hγ t) hts
-    exact ManifoldTotalSpace.fiberwiseMap_smul (f := fun a : Gᵐᵒᵖ ↦ op (φ a.unop))
-      (fun b p a ↦ hfφ b p a.unop) (op g) p
   · rw [holonomy_eq_one_of_ne hts, holonomy_eq_one_of_ne hts, map_one]
 
 /-- **Horizontal periods along a smooth fibrewise map.** Suppose both group models are complete
