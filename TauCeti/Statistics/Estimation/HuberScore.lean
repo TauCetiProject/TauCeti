@@ -59,6 +59,10 @@ theorem huberScore_of_abs_le {k x : ℝ} (h : |x| ≤ k) : huberScore k x = x :=
 theorem huberScore_of_le_neg {k x : ℝ} (h : x ≤ -k) : huberScore k x = -k :=
   max_eq_left (min_le_of_right_le h)
 
+/-- For `k ≤ 0`, the Huber score is constantly `-k`. -/
+theorem huberScore_of_nonpos {k : ℝ} (hk : k ≤ 0) (x : ℝ) : huberScore k x = -k := by
+  rw [huberScore_def, max_eq_left ((min_le_left k x).trans (by linarith))]
+
 /-- For `k ≥ 0`, the Huber score is `k` at and above `k`. -/
 theorem huberScore_of_ge {k x : ℝ} (hk : 0 ≤ k) (h : k ≤ x) : huberScore k x = k := by
   rw [huberScore_def, min_eq_left h, max_eq_right (by linarith)]
@@ -95,8 +99,7 @@ theorem hasDerivAt_huberScore_of_abs_lt {k x : ℝ} (hx : |x| < k) :
 theorem hasDerivAt_huberScore_of_lt_abs {k x : ℝ} (hx : k < |x|) :
     HasDerivAt (huberScore k) 0 x := by
   rcases lt_or_ge k 0 with hk | hk
-  · have hconst : huberScore k = fun _ ↦ -k := funext fun y ↦ by
-      rw [huberScore_def, max_eq_left ((min_le_left k y).trans (by linarith))]
+  · have hconst : huberScore k = fun _ ↦ -k := funext (huberScore_of_nonpos hk.le)
     rw [hconst]
     exact hasDerivAt_const x (-k)
   · rcases lt_abs.1 hx with hgt | hlt
@@ -112,8 +115,7 @@ point (at `±k`, `deriv` vanishes by convention without asserting differentiabil
 theorem deriv_huberScore (k : ℝ) : deriv (huberScore k) = (Ioo (-k) k).indicator 1 := by
   ext x
   rcases le_or_gt k 0 with hk | hk
-  · have hconst : huberScore k = fun _ ↦ -k := funext fun y ↦ by
-      rw [huberScore_def, max_eq_left ((min_le_left k y).trans (by linarith))]
+  · have hconst : huberScore k = fun _ ↦ -k := funext (huberScore_of_nonpos hk)
     rw [hconst, deriv_const, Ioo_eq_empty (by linarith), indicator_empty]
   · have hEq : huberScore k = fun y ↦ max 0 (min (y + k) (2 * k)) - k := funext fun y ↦ by
       rw [huberScore_def, two_mul, min_add_add_right, min_comm y k,

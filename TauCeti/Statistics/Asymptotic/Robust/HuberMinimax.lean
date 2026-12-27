@@ -16,6 +16,7 @@ import TauCeti.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.MeasureTheory.Integral.Bochner.CauchySchwarz
 import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.AbsolutelyContinuousFun
+import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Convex
 import TauCeti.MeasureTheory.Measure.WithDensity
 import TauCeti.MeasureTheory.VectorMeasure.RadonNikodymProperty.AbsolutelyContinuousCurve
 import TauCeti.Probability.Distributions.Gaussian.Basic
@@ -644,7 +645,7 @@ theorem integral_sq_huberScore_huberLeastFavorableMeasure (ε : ℝ) {k : ℝ} (
     ∫ x, huberScore k x ^ 2 ∂huberLeastFavorableMeasure ε k =
       (huberLeastFavorableMeasure ε k).real (Ioo (-k) k) := by
   rcases hk.eq_or_lt with rfl | hkpos
-  · simp [huberScore_def]
+  · simp [huberScore_of_nonpos le_rfl]
   have : IsFiniteMeasure (huberLeastFavorableMeasure ε k) :=
     isFiniteMeasure_huberLeastFavorableMeasure ε hkpos
   have hac : ∀ a b, AbsolutelyContinuousOnInterval (huberScore k) a b := fun _ _ ↦
@@ -728,13 +729,11 @@ theorem huber_minimax {ε k : ℝ} (hk : 0 < k)
   have hε := mem_Ioo_of_huber_cutoff_eq hk hkeq
   have hden_pos := measureReal_Ioo_huberLeastFavorableMeasure_pos hε.2 hk
   have hden_le : (huberLeastFavorableMeasure ε k).real (Ioo (-k) k) ≤ G.real (Ioo (-k) k) := by
-    rw [measureReal_Ioo_huberLeastFavorableMeasure hε.2.le k, measureReal_def, measureReal_def]
-    simp only [G, add_apply, smul_apply, smul_eq_mul]
-    rw [ENNReal.toReal_add (ENNReal.mul_ne_top ENNReal.ofReal_ne_top (measure_ne_top _ _))
-      (ENNReal.mul_ne_top ENNReal.ofReal_ne_top (measure_ne_top _ _)),
-      ENNReal.toReal_mul, ENNReal.toReal_mul, ENNReal.toReal_ofReal (sub_pos.2 hε.2).le,
-      ENNReal.toReal_ofReal hε.1.le]
-    linarith [mul_nonneg hε.1.le (ENNReal.toReal_nonneg (a := H (Ioo (-k) k)))]
+    rw [measureReal_Ioo_huberLeastFavorableMeasure hε.2.le k]
+    dsimp only [G]
+    rw [TauCeti.MeasureTheory.measureReal_smul_add_smul_apply,
+      ENNReal.toReal_ofReal (sub_pos.2 hε.2).le, ENNReal.toReal_ofReal hε.1.le]
+    linarith [mul_nonneg hε.1.le (measureReal_nonneg (μ := H) (s := Ioo (-k) k))]
   exact div_le_div₀ (integral_nonneg fun _ ↦ sq_nonneg _)
     (integral_sq_huberScore_le_leastFavorable hk hkeq H) (pow_pos hden_pos 2)
     (pow_le_pow_left₀ hden_pos.le hden_le 2)
@@ -770,14 +769,14 @@ theorem huber_minimax_le_of_absolutelyContinuous (ε k : ℝ) {ψ : ℝ → ℝ}
   rcases lt_trichotomy k 0 with hkneg | rfl | hkpos
   · have hnotint : ¬ Integrable (fun x ↦ huberScore k x ^ 2) (huberLeastFavorableMeasure ε k) := by
       have heq : (fun x ↦ huberScore k x ^ 2) = fun _ ↦ k ^ 2 := funext fun x ↦ by
-        rw [huberScore_def, max_eq_left ((min_le_left k x).trans (by linarith)), neg_sq]
+        rw [huberScore_of_nonpos hkneg.le, neg_sq]
       rw [heq, integrable_const_iff]
       push Not
       exact ⟨pow_ne_zero 2 hkneg.ne,
         not_isFiniteMeasure_huberLeastFavorableMeasure_of_neg hε hkneg⟩
     rw [integral_undef hnotint, inv_zero]
     exact div_nonneg (integral_nonneg fun _ ↦ sq_nonneg _) (sq_nonneg _)
-  · have hzero : ∀ x, huberScore 0 x ^ 2 = 0 := fun x ↦ by simp [huberScore_def]
+  · have hzero : ∀ x, huberScore 0 x ^ 2 = 0 := fun x ↦ by simp [huberScore_of_nonpos le_rfl]
     simp only [hzero, integral_zero, inv_zero]
     exact div_nonneg (integral_nonneg fun _ ↦ sq_nonneg _) (sq_nonneg _)
   · have : IsFiniteMeasure (huberLeastFavorableMeasure ε k) :=
