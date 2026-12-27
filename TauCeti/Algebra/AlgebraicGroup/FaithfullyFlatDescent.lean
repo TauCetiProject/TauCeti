@@ -31,6 +31,10 @@ flat level.
 
 * `TauCeti.AlgHom.descentSubgroup`: the subgroup of `B`-points satisfying the
   equalizer condition over `B ⊗[A] B`.
+* `TauCeti.AlgHom.mem_descentSubgroup_iff_mapValue_eq`: a `B`-point satisfies that condition exactly
+  when its images under the two maps `B ⇉ B ⊗[A] B` are equal as points.
+* `TauCeti.AlgHom.includeLeft_comp_toAlgHom_eq_includeRight_comp_toAlgHom`: the two maps
+  `B ⇉ B ⊗[A] B` agree on `A`, as homomorphisms of `R`-algebras.
 * `TauCeti.AlgHom.faithfullyFlatDescentMulEquiv`: `A`-points are equivalent to that descent
   subgroup.
 
@@ -60,11 +64,13 @@ section Semiring
 variable [CommSemiring A] [Semiring B] [Algebra R A] [Algebra R B] [Algebra A B]
 variable [IsScalarTower R A B]
 
-private noncomputable def faithfullyFlatDescentLeft : B →ₐ[R] (B ⊗[A] B) :=
-  (includeLeft : B →ₐ[A] (B ⊗[A] B)).restrictScalars R
-
-private noncomputable def faithfullyFlatDescentRight : B →ₐ[R] (B ⊗[A] B) :=
-  (includeRight : B →ₐ[A] (B ⊗[A] B)).restrictScalars R
+/-- The two maps `B ⇉ B ⊗[A] B` agree on `A`, as homomorphisms of `R`-algebras. -/
+theorem includeLeft_comp_toAlgHom_eq_includeRight_comp_toAlgHom :
+    ((includeLeft : B →ₐ[A] B ⊗[A] B).restrictScalars R).comp (IsScalarTower.toAlgHom R A B) =
+      ((includeRight : B →ₐ[A] B ⊗[A] B).restrictScalars R).comp
+        (IsScalarTower.toAlgHom R A B) :=
+  _root_.AlgHom.ext fun a ↦ ((includeLeft : B →ₐ[A] B ⊗[A] B).commutes a).trans
+    ((includeRight : B →ₐ[A] B ⊗[A] B).commutes a).symm
 
 end Semiring
 
@@ -80,13 +86,16 @@ A point `f : H →ₐ[R] B` belongs to this subgroup exactly when its two postco
 convolution in the value algebra. -/
 noncomputable def descentSubgroup :
     Subgroup (WithConv (H →ₐ[R] B)) :=
-  MonoidHom.eqLocus (AlgHom.mapValue (H := H) (faithfullyFlatDescentLeft (R := R) A (B := B)))
-    (AlgHom.mapValue (H := H) (faithfullyFlatDescentRight (R := R) A (B := B)))
+  MonoidHom.eqLocus
+    (AlgHom.mapValue (H := H) ((includeLeft : B →ₐ[A] B ⊗[A] B).restrictScalars R))
+    (AlgHom.mapValue (H := H) ((includeRight : B →ₐ[A] B ⊗[A] B).restrictScalars R))
 
-private theorem mem_descentSubgroup_iff_maps (f : WithConv (H →ₐ[R] B)) :
+/-- The descent equalizer condition as an equality of points: the images of `f` under the two maps
+`B ⇉ B ⊗[A] B` are equal. -/
+theorem mem_descentSubgroup_iff_mapValue_eq (f : WithConv (H →ₐ[R] B)) :
     f ∈ descentSubgroup (R := R) (H := H) A B ↔
-      AlgHom.mapValue (H := H) (faithfullyFlatDescentLeft (R := R) A (B := B)) f =
-        AlgHom.mapValue (H := H) (faithfullyFlatDescentRight (R := R) A (B := B)) f :=
+      AlgHom.mapValue (H := H) ((includeLeft : B →ₐ[A] B ⊗[A] B).restrictScalars R) f =
+        AlgHom.mapValue (H := H) ((includeRight : B →ₐ[A] B ⊗[A] B).restrictScalars R) f :=
   Iff.rfl
 
 /-- Pointwise form of the descent equalizer condition. -/
@@ -95,10 +104,9 @@ theorem mem_descentSubgroup_iff_apply (f : WithConv (H →ₐ[R] B)) :
     f ∈ descentSubgroup (R := R) (H := H) A B ↔
       ∀ h, (includeLeft (R := A) (S := A) (A := B) (B := B)) (f h) =
         (includeRight (R := A) (A := B) (B := B)) (f h) := by
-  rw [mem_descentSubgroup_iff_maps]
+  rw [mem_descentSubgroup_iff_mapValue_eq]
   simp only [AlgHom.mapValue_apply, WithConv.toConv_injective.eq_iff, DFunLike.ext_iff,
-    AlgHom.comp_apply, faithfullyFlatDescentLeft, faithfullyFlatDescentRight,
-    AlgHom.coe_restrictScalars']
+    AlgHom.comp_apply, AlgHom.coe_restrictScalars']
 
 private noncomputable def faithfullyFlatDescentHom :
     WithConv (H →ₐ[R] A) →* descentSubgroup (R := R) (H := H) A B :=

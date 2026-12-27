@@ -39,6 +39,9 @@ binary cubic form an invariant of its `GL₂`-orbit.
   (total degree, multiplicity in `p`) of the irreducible factors of `p`.
 * `MvPolynomial.factorizationType_of_isUnit`, `Associated.factorizationType_eq`: units have the
   empty factorization type, and associated polynomials have the same one.
+* `MvPolynomial.factorizationType_C_mul_of_isUnit` and, over a field,
+  `MvPolynomial.factorizationType_C_mul`: a unit (nonzero) constant factor does not change the
+  factorization type.
 * `MvPolynomial.factorizationType_mul`: the type of a product of relatively prime polynomials is
   the sum of their types.
 * `MvPolynomial.factorizationType_pow_of_irreducible`: `qⁿ` has the type `{(deg q, n)}` for `q`
@@ -175,6 +178,11 @@ theorem _root_.Associated.factorizationType_eq {p q : MvPolynomial σ R} (h : As
     factorizationType p = factorizationType q := by
   rw [factorizationType, factorizationType, Associates.mk_eq_mk_iff_associated.mpr h]
 
+/-- Multiplying by a unit constant does not change the factorization type. -/
+theorem factorizationType_C_mul_of_isUnit {c : R} (hc : IsUnit c) (p : MvPolynomial σ R) :
+    factorizationType (C c * p) = factorizationType p :=
+  (associated_unit_mul_left _ _ (hc.map C)).factorizationType_eq
+
 /-- The factorization type of a product of two relatively prime polynomials is the sum of their
 factorization types. -/
 theorem factorizationType_mul {p q : MvPolynomial σ R} (h : IsRelPrime p q) :
@@ -249,5 +257,10 @@ theorem pos_fst_of_mem_factorizationType {K : Type*} [Field K] {p : MvPolynomial
   rw [h0] at hirr
   refine hirr.not_isUnit ((Ne.isUnit fun hc ↦ hirr.ne_zero ?_).map C)
   rw [hc, C_0]
+
+/-- Over a field, multiplying by a nonzero constant does not change the factorization type. -/
+theorem factorizationType_C_mul {K : Type*} [Field K] {c : K} (hc : c ≠ 0)
+    (p : MvPolynomial σ K) : factorizationType (C c * p) = factorizationType p :=
+  factorizationType_C_mul_of_isUnit hc.isUnit p
 
 end MvPolynomial

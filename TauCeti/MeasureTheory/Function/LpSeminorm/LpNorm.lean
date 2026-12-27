@@ -51,6 +51,8 @@ For a right-invariant measure on an additive group, translation does not change 
 On a finite type with measurable singletons and a finite measure, the `Lᵖ` norm for `0 < p < ∞`
 is the finite sum `(∑ x, μ {x} ‖f x‖ ^ p) ^ (1 / p)`
 (`MeasureTheory.lpNorm_eq_sum_norm_rpow_toReal`).
+The `Lᵖ` norm of a point mass `Pi.single x a` for `0 < p < ∞` is `‖a‖ * μ {x} ^ (1 / p)`
+(`MeasureTheory.lpNorm_single`).
 For a probability measure, `lpNorm f p μ` is monotone in `p` up to any exponent at which `f` is
 in `Lᵖ` (`MeasureTheory.lpNorm_le_lpNorm_of_exponent_le`).
 
@@ -66,6 +68,9 @@ norm of scalar multiples of composed functions
 (`MeasureTheory.tendsto_lpNorm_smul_comp_of_tendsto_integral`). This applies to arbitrary
 measures and index filters and requires only eventual strong measurability of the products.
 
+An `eLpNorm` bound by a finite constant `C` gives both `f ∈ Lᵖ(μ)` and
+`lpNorm f p μ ≤ C.toReal` (`MeasureTheory.memLp_and_lpNorm_le_of_eLpNorm_le`).
+
 An almost everywhere bound `‖g x‖ ≤ β` bounds the real `L^∞` norm,
 `(eLpNorm g ⊤ μ).toReal ≤ max β 0` (`MeasureTheory.toReal_eLpNorm_top_le_max_of_ae_bound`).
 -/
@@ -79,6 +84,14 @@ namespace MeasureTheory
 
 variable {α F G : Type*} {m : MeasurableSpace α} [NormedAddCommGroup F] [NormedAddCommGroup G]
   {p : ℝ≥0∞} {μ : Measure α}
+
+/-- An `eLpNorm` bound by a finite constant `C` puts `f` in `Lᵖ(μ)`, for `p ≠ 0`, and bounds its
+real-valued norm: `lpNorm f p μ ≤ C.toReal`. -/
+theorem memLp_and_lpNorm_le_of_eLpNorm_le {f : α → F} {C : ℝ≥0∞} (hp : p ≠ 0) (hC : C ≠ ⊤)
+    (hf : eLpNorm f p μ ≤ C) : MemLp f p μ ∧ lpNorm f p μ ≤ C.toReal := by
+  refine ⟨(memLp_iff_eLpNorm_of_ne_zero hp).2 (hf.trans_lt hC.lt_top), ?_⟩
+  rw [← toReal_eLpNorm]
+  exact ENNReal.toReal_mono hC hf
 
 /-- **A pointwise bound bounds `lpNorm`.** If `g ∈ Lᵖ(μ)` and `‖f x‖ ≤ c ‖g x‖` for almost every
 `x`, then `lpNorm f p μ ≤ c * lpNorm g p μ`. -/
@@ -239,6 +252,20 @@ theorem lpNorm_two_eq_sqrt_integral_norm_sq {f : α → F} (hf : AEStronglyMeasu
     ENNReal.toReal_ofNat, Real.sqrt_eq_rpow]
   norm_num
 
+/-- For a positive finite exponent, the logarithm of the norm is the logarithm of its moment
+divided by the exponent. The identity also respects the zero and nonintegrable conventions for
+the real-valued norm and the Bochner integral. -/
+theorem log_lpNorm_eq_log_integral_norm_rpow_div {f : α → F}
+    (hf : AEStronglyMeasurable f μ) {p : ℝ} (hp : 0 < p) :
+    Real.log (lpNorm f (.ofReal p) μ) = Real.log (∫ x, ‖f x‖ ^ p ∂μ) / p := by
+  rw [lpNorm_eq_integral_norm_rpow_toReal (by simpa using hp) ENNReal.ofReal_ne_top hf,
+    ENNReal.toReal_ofReal hp.le]
+  have hnonneg : 0 ≤ ∫ x, ‖f x‖ ^ p ∂μ := integral_nonneg fun _ ↦ by positivity
+  rcases hnonneg.eq_or_lt with hzero | hpos
+  · simp [← hzero, hp.ne']
+  · rw [Real.log_rpow hpos]
+    ring
+
 /-- **Cauchy–Schwarz for pointwise norms.** The integral of the product of the norms of two
 square-integrable functions is bounded by the product of their `L²` norms. -/
 theorem MemLp.integral_norm_mul_norm_le_lpNorm_mul_lpNorm {f : α → F} {g : α → G}
@@ -275,6 +302,14 @@ theorem lpNorm_eq_sum_norm_rpow_toReal [Fintype α] [MeasurableSingletonClass α
     lpNorm f p μ = (∑ x, μ.real {x} * ‖f x‖ ^ p.toReal) ^ p.toReal⁻¹ := by
   rw [lpNorm_eq_integral_norm_rpow_toReal hp₀ hp .of_discrete, integral_fintype .of_finite]
   simp only [smul_eq_mul]
+
+/-- **`lpNorm` of a point mass.** For `0 < p < ∞`, the function with value `a` at `x` and `0`
+elsewhere has `Lᵖ` norm `‖a‖ * μ {x} ^ (1 / p)`. If `μ {x} = ∞`, both sides are `0`. -/
+theorem lpNorm_single [DecidableEq α] [MeasurableSingletonClass α] (hp₀ : p ≠ 0) (hp : p ≠ ∞)
+    (x : α) (a : F) : lpNorm (Pi.single x a) p μ = ‖a‖ * μ.real {x} ^ p.toReal⁻¹ := by
+  rw [← Set.indicator_singleton x fun _ => a, ← toReal_eLpNorm,
+    eLpNorm_indicator_const (measurableSet_singleton x).nullMeasurableSet hp₀ hp,
+    ENNReal.toReal_mul, toReal_eNorm, ← ENNReal.toReal_rpow, measureReal_def, one_div]
 
 /-- For a probability measure, `lpNorm f p μ` is monotone in the exponent `p` up to an exponent
 `q` with `f ∈ L^q(μ)`: the real-valued form of `MeasureTheory.eLpNorm_le_eLpNorm_of_exponent_le`.

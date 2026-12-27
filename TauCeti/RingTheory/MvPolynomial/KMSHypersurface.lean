@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.MvPolynomial.Equiv
-public import Mathlib.RingTheory.Ideal.Quotient.Defs
+public import Mathlib.LinearAlgebra.FreeModule.Basic
+public import Mathlib.RingTheory.Ideal.Quotient.Operations
 public import Mathlib.RingTheory.Ideal.Span
 import Mathlib.Algebra.Polynomial.Eval.Irreducible
+import Mathlib.RingTheory.AdjoinRoot
 import Mathlib.RingTheory.Localization.FractionRing
 import Mathlib.RingTheory.Polynomial.UniqueFactorization
 import Mathlib.Tactic.LinearCombination
@@ -52,6 +54,10 @@ coordinate algebra.
   `(1 - yⁿ) zⁿ = 1 - xⁿ`.
 * `TauCeti.finSuccEquiv_kmsRelation`, `TauCeti.monic_finSuccEquiv_kmsRelation`: the relation is
   `xⁿ - (1 - zⁿ + yⁿ zⁿ)` in `x` over `R[y, z]`, monic for `n > 0`.
+* `TauCeti.kmsRelation_dvd_map_iff`: divisibility by the relation is reflected by injective
+  maps of coefficient rings.
+* `TauCeti.free_quotient_span_kmsRelation`: the coordinate algebra is a free module over the
+  coefficient ring, for every commutative ring and every `n`.
 * `TauCeti.irreducible_kmsRelation`: irreducibility over a domain in which `n ≠ 0`.
 * `TauCeti.prime_kmsRelation`, `TauCeti.isDomain_quotient_span_kmsRelation`: primality, and the
   coordinate algebra is a domain, over a domain in which `n ≠ 0`.
@@ -120,6 +126,35 @@ theorem monic_finSuccEquiv_kmsRelation {n : ℕ} (hn : 0 < n) :
     (finSuccEquiv R 2 (kmsRelation R n)).Monic := by
   rw [finSuccEquiv_kmsRelation]
   exact Polynomial.monic_X_pow_sub_C _ hn.ne'
+
+/-- **Descent of divisibility by the relation.** For an injective map `φ` of coefficient rings, a
+polynomial `g` is divisible by the relation as soon as its image under `φ` is, because the
+relation is monic in `x`. -/
+theorem kmsRelation_dvd_map_iff {S : Type*} [CommRing S] {φ : R →+* S}
+    (hφ : Function.Injective φ) {n : ℕ} {g : MvPolynomial (Fin 3) R} :
+    kmsRelation S n ∣ map φ g ↔ kmsRelation R n ∣ g := by
+  rcases n.eq_zero_or_pos with rfl | hn
+  · simp only [kmsRelation_zero, zero_dvd_iff]
+    exact map_eq_zero_iff _ (map_injective φ hφ)
+  rw [← map_dvd_iff (finSuccEquiv S 2), ← map_dvd_iff (finSuccEquiv R 2), ← map_kmsRelation φ,
+    finSuccEquiv_map, finSuccEquiv_map]
+  exact Polynomial.map_dvd_map _ (map_injective φ hφ) (monic_finSuccEquiv_kmsRelation hn)
+
+/-- The coordinate algebra `R[x, y, z] ⧸ (xⁿ - 1 + zⁿ - yⁿ zⁿ)` is a free `R`-module: for `n > 0`
+it is free over `R[y, z]`, because the relation is monic in `x`. In particular it is torsion-free
+over `ℤ` when `R` is. -/
+instance free_quotient_span_kmsRelation (n : ℕ) :
+    Module.Free R (MvPolynomial (Fin 3) R ⧸ Ideal.span {kmsRelation R n}) := by
+  rcases n.eq_zero_or_pos with rfl | hn
+  · rw [kmsRelation_zero, Ideal.span_singleton_zero]
+    exact Module.Free.of_equiv (AlgEquiv.quotientBot R (MvPolynomial (Fin 3) R)).symm.toLinearEquiv
+  set f := finSuccEquiv R 2 (kmsRelation R n)
+  have : Module.Free (MvPolynomial (Fin 2) R) (AdjoinRoot f) :=
+    (monic_finSuccEquiv_kmsRelation hn).free_adjoinRoot
+  have : Module.Free R (AdjoinRoot f) := Module.Free.trans (S := MvPolynomial (Fin 2) R)
+  let e : (MvPolynomial (Fin 3) R ⧸ Ideal.span {kmsRelation R n}) ≃ₐ[R] AdjoinRoot f :=
+    Ideal.quotientEquivAlg _ _ (finSuccEquiv R 2) (by simp [Ideal.map_span, f])
+  exact Module.Free.of_equiv e.symm.toLinearEquiv
 
 section Domain
 

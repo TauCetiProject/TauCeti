@@ -72,7 +72,9 @@ a Morse function to itself. Such a cocycle is determined up to a parametrized co
 augmentations at the critical points of index `0`: if, at every such point `z`,
 `∑ w, ε(ν(z, w)) ε(Γ(w)) = r ε(Γ(z))`, it is joined to `r` times the identity cocycle
 (`TauCeti.IsAdaptedPseudoGradient.nonempty_parametrizedCocycle_smul_refl_of_augment_eq`, from
-`TauCeti.BrownModel.exists_rowFiniteParametrizedCocycle_smul_refl_of_augmentation_eq`).
+`TauCeti.BrownModel.exists_rowFiniteParametrizedCocycle_smul_refl_of_augmentation_eq`). When the
+DG Morse complex is a Brown model and the grading `ind` is nonnegative, such a scalar `r` exists and
+is unique (`TauCeti.IsAdaptedPseudoGradient.existsUnique_sum_augment_eq_mul`).
 
 ## Main definitions
 
@@ -99,10 +101,14 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`, over any coefficient ring:
 * `nonempty_parametrizedCocycle_smul_refl_of_augment_eq`: on a Morse Brown model, a continuation
   cocycle from the Barraud–Cornea cocycle to itself scaling the augmentations at the critical
   points of index `0` by `r` is joined to `r` times the identity cocycle.
+* `existsUnique_sum_augment_eq_mul`: on a Morse Brown model whose grading `ind` is nonnegative,
+  every such continuation cocycle scales these augmentations by exactly one `r`.
 
 In the namespace `TauCeti.IsAdaptedPseudoGradient.IsMorseSmaleMap`, over a coefficient ring whose
 only unit is `1`, for chains of fundamental classes:
 
+* `sum_augment_chain_mul_augment_chain_eq_one_of_isRepresenting`: the chains of `T` leaving a
+  minimum, followed by the Latour cells of the minima of `f₁`, have total augmentation `1`.
 * `augment_chain_eq_sum_augment_mul_of_isRepresenting`: the chains at the minima satisfy the
   condition.
 * `augmentation_morseBrownModel_comparison_eq`: the direct cocycle preserves the augmentations at
@@ -372,6 +378,42 @@ include h
 
 omit [Countable ι] [DecidableEq (criticalPoints 𝓘(ℝ, E) f₀)] in
 include h₀ h₁ hf₀ in
+/-- **The chains leaving a minimum, followed by the Latour cells of the minima, have augmentation
+`1`.** Over a coefficient ring whose only unit is `1`, such as `ZMod 2`, let the cell chain system
+`Γ₁` represent classes of the Latour cells of `f₁` that are fundamental at the critical points of
+index `0`, and the continuation chain system `T` along the Morse–Smale map `φ` represent
+fundamental classes of the continuation spaces. Then at every critical point `x` of index `0` of
+`f₀`, `∑ r, ε(T(x, r)) ε(Γ₁(r)) = 1`: the only nonzero term is that of the minimum `r₀` of `f₁`
+whose stable manifold contains `φ x`, and both of its factors are `1`. -/
+theorem sum_augment_chain_mul_augment_chain_eq_one_of_isRepresenting [Subsingleton Rˣ]
+    (hT : T.IsRepresenting
+      (N := fun (x : criticalPoints 𝓘(ℝ, E) f₀) (y : criticalPoints 𝓘(ℝ, E') f₁) ↦
+        TopCat.of (hX₀.morseContinuationSpace φ hX₁ hf₁ c₀ c₁ x y))
+      (fun x y ↦ hX₀.morseContinuationSpaceBoundary φ hX₁ hf₁ c₀ c₁ x y) μT)
+    (hμT : ∀ (x : criticalPoints 𝓘(ℝ, E) f₀) (y : criticalPoints 𝓘(ℝ, E') f₁),
+      (manifoldMorseIndex 𝓘(ℝ, E') f₁ y : ℤ) ≤ manifoldMorseIndex 𝓘(ℝ, E) f₀ x →
+        IsFundamentalClassRel (μT x y))
+    (hμ₁ : ∀ x : criticalPoints 𝓘(ℝ, E') f₁, manifoldMorseIndex 𝓘(ℝ, E') f₁ x = 0 →
+      IsFundamentalClassRel (μ₁ x))
+    (hΓ₁ : CellChainSystem.IsRepresenting
+      (U := fun x : criticalPoints 𝓘(ℝ, E') f₁ ↦ TopCat.of (hX₁.morseLatourCell c₁ x))
+      (fun x ↦ hX₁.morseLatourCellBoundary c₁ x) Γ₁ μ₁)
+    {x : criticalPoints 𝓘(ℝ, E) f₀} (hx : manifoldMorseIndex 𝓘(ℝ, E) f₀ x = 0) :
+    ∑ r, NormalizedCubicalChain.augment _ R (T.chain x r 0) *
+        NormalizedCubicalChain.augment _ R (Γ₁.chain r 0) = 1 := by
+  obtain ⟨r₀, hr₀, -⟩ :=
+    h.existsUnique_nonempty_morseContinuationSpace_of_manifoldMorseIndex_eq_zero h₀ h₁ hf₀
+      (hf₁ := hf₁) (c₀ := c₀) (c₁ := c₁) hx
+  have hxr₀ := (h.nonempty_morseContinuationSpace_iff_of_manifoldMorseIndex_eq_zero h₀ h₁ hf₀
+    hx).1 hr₀
+  have hr := h.manifoldMorseIndex_le_of_nonempty_morseContinuationSpace h₀ h₁ hf₀ hr₀
+  rw [h.sum_augment_chain_mul_eq_of_mem_stableSet h₀ h₁ hf₀ hc₀ hc₁ T hx hxr₀,
+    h₁.augment_chain_eq_one_of_isRepresenting hf₁ hc₁ hμ₁ hΓ₁ (by omega), mul_one]
+  exact isUnit_iff_eq_one.1 (h.isUnit_augment_chain_of_isRepresenting h₀ h₁ hf₀ hc₀ hc₁ T hT hx
+    hxr₀ (hμT x r₀ (by exact_mod_cast hr)))
+
+omit [Countable ι] [DecidableEq (criticalPoints 𝓘(ℝ, E) f₀)] in
+include h₀ h₁ hf₀ in
 /-- **The chains at the minima of fundamental classes satisfy the degree-zero condition.** Over a
 coefficient ring whose only unit is `1`, such as `ZMod 2`, let the cell chain systems `Γ₀` and
 `Γ₁` represent classes of the Latour cells of `f₀` and `f₁` that are fundamental at the critical
@@ -402,17 +444,9 @@ theorem augment_chain_eq_sum_augment_mul_of_isRepresenting [Subsingleton Rˣ]
     NormalizedCubicalChain.augment _ R (Γ₀.chain x 0) =
       ∑ r, NormalizedCubicalChain.augment _ R (T.chain x r 0) *
         NormalizedCubicalChain.augment _ R (Γ₁.chain r 0) := by
-  obtain ⟨r₀, hr₀, -⟩ :=
-    h.existsUnique_nonempty_morseContinuationSpace_of_manifoldMorseIndex_eq_zero h₀ h₁ hf₀
-      (hf₁ := hf₁) (c₀ := c₀) (c₁ := c₁) hx
-  have hxr₀ := (h.nonempty_morseContinuationSpace_iff_of_manifoldMorseIndex_eq_zero h₀ h₁ hf₀
-    hx).1 hr₀
-  have hr := h.manifoldMorseIndex_le_of_nonempty_morseContinuationSpace h₀ h₁ hf₀ hr₀
   rw [h₀.augment_chain_eq_one_of_isRepresenting hf₀ hc₀ hμ₀ hΓ₀ hx,
-    h.sum_augment_chain_mul_eq_of_mem_stableSet h₀ h₁ hf₀ hc₀ hc₁ T hx hxr₀,
-    h₁.augment_chain_eq_one_of_isRepresenting hf₁ hc₁ hμ₁ hΓ₁ (by omega), mul_one]
-  exact (isUnit_iff_eq_one.1 (h.isUnit_augment_chain_of_isRepresenting h₀ h₁ hf₀ hc₀ hc₁ T hT hx
-    hxr₀ (hμT x r₀ (by exact_mod_cast hr)))).symm
+    h.sum_augment_chain_mul_augment_chain_eq_one_of_isRepresenting h₀ h₁ hf₀ hf₁ hc₀ hc₁ T Γ₁ hT
+      hμT hμ₁ hΓ₁ hx]
 
 /-- **The direct cocycle preserves the augmentations at the minima.** Over a coefficient ring whose
 only unit is `1`, such as `ZMod 2`, let the cell chain systems `Γ₀` and `Γ₁` represent classes of
@@ -568,6 +602,24 @@ private theorem exists_rowFiniteParametrizedCocycle_smul_refl_of_cocycle_eq {P :
   subst hm
   exact 𝓜.exists_rowFiniteParametrizedCocycle_smul_refl_of_augmentation_eq ν r hε
 
+/-- The scalar by which a continuation cocycle along the identity from a Brown model to itself
+multiplies the augmentations (`TauCeti.BrownModel.existsUnique_augmentation_eq_mul`), for the
+cocycle of the model given up to an equation `𝓜.cocycle = m`. -/
+private theorem existsUnique_augmentation_eq_mul_of_cocycle_eq {P : Type u} {ind : P → ℤ}
+    (𝓜 : BrownModel Y y₀ K R P ind)
+    {m : RowFiniteTwistingCocycle (R := R) (A := loopChainAlgebra Y y₀ R)
+      (cubicalChainGrading (MooreLoopSpace Y y₀) R)
+      (cubicalChainDifferential (MooreLoopSpace Y y₀) R) P ind}
+    (hm : 𝓜.cocycle = m) (hind : ∀ x, 0 ≤ ind x)
+    (ν : RowFiniteContinuationCocycle
+      (m.map (loopChainMap R (.id Y) (ContinuousMap.id_apply y₀))) m) :
+    ∃! r : R, ∀ x, ind x = 0 →
+      cubicalChainModuleAugmentation (MoorePathFrom Y y₀) K R
+          (Finsupp.linearCombination (loopChainAlgebra Y y₀ R) 𝓜.comparison (ν.ν x)) =
+        r * cubicalChainModuleAugmentation (MoorePathFrom Y y₀) K R (𝓜.comparison x) := by
+  subst hm
+  exact 𝓜.existsUnique_augmentation_eq_mul 𝓜 hind ν
+
 include K Γ hε in
 /-- **A continuation cocycle of the Morse Brown model to itself scaling the augmentations is a
 multiple of the identity.** Let the DG Morse complex of `f` with coefficients in the loop chains be
@@ -608,6 +660,39 @@ theorem nonempty_parametrizedCocycle_smul_refl_of_augment_eq
       ContinuationCocycle.refl_ν, Pi.smul_apply, FunLike.coe_smul,
       Finsupp.single_apply]
     exact congrArg _ (if_congr eq_comm rfl rfl)
+
+omit [DecidableEq (criticalPoints 𝓘(ℝ, E) f)] in
+include hε in
+/-- **A continuation cocycle of the Morse Brown model to itself scales the augmentations.** Let the
+DG Morse complex of `f` with coefficients in the loop chains be a Brown model, through a cell chain
+system `Γ` on the Latour cells, for a grading with nonnegative indices. For every continuation
+cocycle `ν` from the Barraud–Cornea cocycle to itself there is exactly one scalar `r` with
+`∑ w, ε(ν z w) ε(Γ(w)) = r ε(Γ(z))` at every critical point `z` of index `0`, the condition of
+`nonempty_parametrizedCocycle_smul_refl_of_augment_eq`. -/
+theorem existsUnique_sum_augment_eq_mul (hind : ∀ z, 0 ≤ ind z)
+    (ν : ContinuationCocycle (hX.barraudCorneaCocycle hf hdense hθ hc S)
+      (hX.barraudCorneaCocycle hf hdense hθ hc S)) :
+    ∃! r : R, ∀ z, ind z = 0 →
+      ∑ w, loopChainAugmentation Y y₀ R (ν.ν z w) *
+          NormalizedCubicalChain.augment _ R (Γ.chain w 0) =
+        r * NormalizedCubicalChain.augment _ R (Γ.chain z 0) := by
+  classical
+  have hm : (hX.barraudCorneaCocycle hf hdense hθ hc S).map
+      (loopChainMap R (.id Y) (ContinuousMap.id_apply y₀)) =
+        hX.barraudCorneaCocycle hf hdense hθ hc S := by
+    rw [loopChainMap_id, TwistingCocycle.map_id]
+  have h := existsUnique_augmentation_eq_mul_of_cocycle_eq K
+    (hX.morseBrownModel h hf hc hdense hθ K Γ hε) (morseBrownModel_cocycle ..) hind
+    (ν.toRowFiniteOfMap hm)
+  simp only [morseBrownModel_comparison,
+    CellChainSystem.cubicalChainModuleAugmentation_evaluatedChain] at h
+  convert h using 6 with r z
+  -- Each term is the augmentation of an entry of `ν` times that of an evaluated Latour cell.
+  rw [Finsupp.linearCombination_apply, Finsupp.sum_fintype _ _ (by simp), map_sum]
+  refine Finset.sum_congr rfl fun w _ ↦ ?_
+  rw [cubicalChainModuleAugmentation_smul, ← loopChainAugmentation_def,
+    ContinuationCocycle.toRowFiniteOfMap_ν, ContinuationCocycle.toRowFinite_ν,
+    CellChainSystem.cubicalChainModuleAugmentation_evaluatedChain]
 
 end BrownModel
 

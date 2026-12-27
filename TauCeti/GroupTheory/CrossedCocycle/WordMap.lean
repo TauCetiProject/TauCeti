@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.GroupTheory.CrossedCocycle.FreeGroup
+public import TauCeti.GroupTheory.CrossedCocycle.FreeGroup.Basic
 
 /-!
 # Twisted word maps in generator coordinates

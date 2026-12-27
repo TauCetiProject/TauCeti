@@ -11,6 +11,7 @@ public import TauCeti.Combinatorics.Young.Rect.Partitions
 public import Mathlib.RingTheory.MvPolynomial.Symmetric.FundamentalTheorem
 import Mathlib.RingTheory.PowerSeries.Inverse
 import Mathlib.RingTheory.MvPolynomial.Tower
+import TauCeti.RingTheory.MvPolynomial.Symmetric.FundamentalTheorem
 
 /-!
 # Nonequivariant circle algebras
@@ -60,10 +61,8 @@ private theorem grassmannian_factorization :
     intro n
     cases n with
     | zero =>
-      have h0 : symmetricHsymm (Fin a) R 0 = 1 :=
-        Subtype.ext ((coe_symmetricHsymm 0).trans (hsymm_zero _ _))
       simp only [PowerSeries.coeff_mk, Polynomial.coeff_coe, chernPolynomial_coeff_zero,
-        pow_zero, h0, map_one, one_mul]
+        pow_zero, symmetricHsymm_zero, map_one, one_mul]
     | succ n =>
       by_cases hn : n < N - a
       · simpa only [PowerSeries.coeff_mk, Polynomial.coeff_coe] using
@@ -99,11 +98,8 @@ private def symmetricToNonequivariant : symmetricSubalgebra (Fin a) R →ₐ[R]
 @[simp] private theorem symmetricToNonequivariant_esymm (i : Fin a) :
     symmetricToNonequivariant R N a (symmetricEsymm (Fin a) R (i.val + 1)) =
       Specialization.c a (fun _ : Fin N ↦ (0 : R)) i := by
-  have he : symmetricEsymm (Fin a) R (i.val + 1) =
-      ⟨esymm (Fin a) R (i.val + 1), esymm_isSymmetric _ _ _⟩ :=
-    Subtype.ext (coe_symmetricEsymm (i.val + 1))
   simp only [symmetricToNonequivariant, AlgHom.comp_apply, AlgEquiv.coe_toAlgHom,
-    he, esymmAlgEquiv_symm_apply, aeval_X]
+    esymmAlgEquiv_symm_symmetricEsymm, aeval_X]
 
 private theorem signed_hsymm_series_eq_chern_b (ha : a ≤ N) :
     PowerSeries.mk (fun n ↦ (-1 : Nonequivariant R N a) ^ n *
@@ -150,17 +146,9 @@ private theorem fromNonequivariant_symmetricTo (p : symmetricSubalgebra (Fin a) 
     fromNonequivariant R N a (symmetricToNonequivariant R N a p) =
       grassmannianProjection R N a p := by
   have h : (fromNonequivariant R N a).comp (symmetricToNonequivariant R N a) =
-      grassmannianProjection R N a := by
-    apply (AlgHom.cancel_right
-      (f := (esymmAlgEquiv (n := a) (Fin a) R (by simp)).toAlgHom)
-      (esymmAlgEquiv (n := a) (Fin a) R (by simp)).surjective).mp
-    ext i
-    have hi : esymmAlgHom (Fin a) R a (X i) =
-        symmetricEsymm (Fin a) R (i.val + 1) := by
-      apply Subtype.ext
-      simp [esymmAlgHom_apply, coe_symmetricEsymm]
-    simp only [AlgHom.comp_apply, AlgEquiv.coe_toAlgHom, esymmAlgEquiv_apply, hi,
-      symmetricToNonequivariant_esymm, fromNonequivariant, Specialization.lift_c]
+      grassmannianProjection R N a := symmetricSubalgebra_algHom_ext fun r hr ↦ by
+    rw [AlgHom.comp_apply, symmetricToNonequivariant_esymm R N a ⟨r, by simpa using hr⟩,
+      fromNonequivariant, Specialization.lift_c]
   exact AlgHom.congr_fun h p
 
 namespace Nonequivariant

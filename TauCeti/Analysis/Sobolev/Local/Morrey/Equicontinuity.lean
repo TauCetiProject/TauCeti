@@ -27,7 +27,7 @@ namespace TauCeti
 /-- **Uniform local Morrey estimate.** Continuous maps on a planar open set with a common
 `Lᵖ` bound on their weak derivatives are equicontinuous for `p > 2`. -/
 theorem equicontinuousOn_of_hasWeakFDerivOn_eLpNorm_le
-    {ι F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
+    {ι F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
     {Ω : Opens ℂ} {p : ℝ≥0∞} (hp : 2 < p) {u : ι → ℂ → F} {D : ι → ℂ → ℂ →L[ℝ] F}
     (hc : ∀ i, ContinuousOn (u i) Ω) (hD : ∀ i, HasWeakFDerivOn volume Ω (u i) (D i))
     {B : ℝ≥0}
@@ -42,6 +42,7 @@ theorem equicontinuousOn_of_hasWeakFDerivOn_eLpNorm_le
   let a : ℝ := ((1 - 2 / p : ℝ≥0∞).toNNReal : ℝ)
   have ha : 0 < a := NNReal.coe_pos.2 (ENNReal.toNNReal_one_sub_div_pos hp)
   have hrep (i : ι) : EqOn (preciseRepresentative volume (u i)) (u i) Ω :=
+    have := (hD i).completeSpace
     eqOn_preciseRepresentative_of_continuousOn Ω.isOpen
       ((hu i).memLpLoc.locallyIntegrableOn (one_le_two.trans hp.le) Ω.isOpen.isLocallyClosed)
       EventuallyEq.rfl (hc i)

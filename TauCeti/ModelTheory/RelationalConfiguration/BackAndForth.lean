@@ -147,6 +147,23 @@ theorem bfEquivSetoid_anti : Antitone (bfEquivSetoid L V : Ordinal.{o} → _) :=
   fun α β hαβ c d h =>
     @BFEquiv.mono L _ V V c.toStructure d.toStructure 0 Fin.elim0 Fin.elim0 α β h hαβ
 
+/-- A single back-and-forth class at depth `β` meets exactly one class at each depth
+`α ≤ β`, even when it meets many isomorphism classes. -/
+theorem mk_quotient_comap_bfEquivSetoid_bfClass (c : RelationalConfiguration L V)
+    {α β : Ordinal.{o}} (h : α ≤ β) :
+    Cardinal.mk (Quotient ((bfEquivSetoid L V α).comap
+      (Subtype.val : {d | bfEquivSetoid L V β c d} → _))) = 1 := by
+  let K := {d | bfEquivSetoid L V β c d}
+  have : Nonempty (Quotient ((bfEquivSetoid L V α).comap (Subtype.val : K → _))) :=
+    ⟨Quotient.mk _ ⟨c, (bfEquivSetoid L V β).refl c⟩⟩
+  have : Subsingleton (Quotient ((bfEquivSetoid L V α).comap (Subtype.val : K → _))) := by
+    apply Quotient.subsingleton_iff.mpr
+    apply top_unique
+    intro x y _
+    exact bfEquivSetoid_anti h ((bfEquivSetoid L V β).trans'
+      ((bfEquivSetoid L V β).symm' x.property) y.property)
+  exact Cardinal.mk_eq_one _
+
 /-- Lifting the ordinal depth across universes does not change `bfEquivSetoid`. -/
 @[simp]
 theorem bfEquivSetoid_lift (α : Ordinal.{o}) :

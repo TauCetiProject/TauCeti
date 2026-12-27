@@ -43,7 +43,7 @@ the nondegeneracy of `ω_L`, which is known on boundaryless tangent bundles.
 
 For a Riemannian metric, given by the ambient Riemannian bundle instance, the Levi-Civita
 connection is Mathlib's `CovariantDerivative.leviCivitaConnection`, so the Lagrangian vector field
-of `½ ‖v‖²` is the geodesic spray `TauCeti.Manifold.geodesicSpray`
+of `½ ‖v‖²` is its geodesic spray `CovariantDerivative.geodesicSpray`
 (`TauCeti.hamiltonianVectorField_lagrangianEnergy_eq_geodesicSpray`). The Hamiltonian of this
 hyperregular Lagrangian is the kinetic energy `‖p‖² / 2` of covectors
 (`TauCeti.IsHyperregularLagrangian.hamiltonian_eq_kineticEnergy`, in
@@ -348,7 +348,7 @@ end Manifold.ContMDiffNondegenerateMetric
 
 section Riemannian
 
-open _root_.TauCeti.Manifold
+open _root_.TauCeti.Manifold CovariantDerivative
 
 variable [FiniteDimensional ℝ E] [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
   [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
@@ -367,12 +367,12 @@ theorem hamiltonianVectorField_lagrangianEnergy_eq_geodesicSpray :
         (ContMDiffNondegenerateMetric.ofRiemannianBundle I M).contMDiff_mechanicalLagrangian_zero)
         (lagrangianEnergy
           (mechanicalLagrangian (ContMDiffNondegenerateMetric.ofRiemannianBundle I M) 0)) =
-      geodesicSpray I M := by
+      (leviCivitaConnection I M).geodesicSpray := by
   funext z
   rw [(ContMDiffNondegenerateMetric.isLeviCivitaConnection_ofRiemannianBundle_leviCivitaConnection
       I M).hamiltonianVectorField_lagrangianEnergy_mechanicalLagrangian_zero
       (Module.finBasis ℝ E) z,
-    geodesicSpray_apply]
+    CovariantDerivative.geodesicSpray_apply]
   -- The two sides differ only in the smoothness instances through which the Levi-Civita
   -- connection of the Riemannian metric is elaborated.
   rfl
@@ -399,7 +399,7 @@ theorem mfderiv_legendreMap_geodesicSpray
     (z : TangentBundle I M) :
     mfderiv I.tangent (I.prod 𝓘(ℝ, E →L[ℝ] ℝ))
         (legendreMap (mechanicalLagrangian (ContMDiffNondegenerateMetric.ofRiemannianBundle I M) 0))
-        z (geodesicSpray I M z) =
+        z ((leviCivitaConnection I M).geodesicSpray z) =
       (CotangentBundle.symplecticForm I M).hamiltonianVectorField
         (CotangentBundle.kineticEnergy I M)
         (legendreMap (mechanicalLagrangian (ContMDiffNondegenerateMetric.ofRiemannianBundle I M) 0)
@@ -421,7 +421,7 @@ theorem isMIntegralCurveOn_legendreMap_comp_iff_geodesicSpray
           (mechanicalLagrangian (ContMDiffNondegenerateMetric.ofRiemannianBundle I M) 0) ∘ γ)
         ((CotangentBundle.symplecticForm I M).hamiltonianVectorField
           (CotangentBundle.kineticEnergy I M)) s ↔
-      IsMIntegralCurveOn γ (geodesicSpray I M) s := by
+      IsMIntegralCurveOn γ (leviCivitaConnection I M).geodesicSpray s := by
   have : CompleteSpace E := FiniteDimensional.completeSpace ℝ E
   have h := ContMDiffNondegenerateMetric.isHyperregularLagrangian_mechanicalLagrangian
     (ContMDiffNondegenerateMetric.ofRiemannianBundle I M) 0
@@ -487,7 +487,7 @@ flow, including their initial-point junk values outside the common maximal domai
 theorem legendreMap_flowOf_geodesicSpray (t : ℝ) (z : TangentBundle I M) :
     legendreMap
         (mechanicalLagrangian (ContMDiffNondegenerateMetric.ofRiemannianBundle I M) 0)
-        (flowOf (geodesicSpray I M) t z) =
+        (flowOf (leviCivitaConnection I M).geodesicSpray t z) =
       flowOf ((CotangentBundle.symplecticForm I M).hamiltonianVectorField
         (CotangentBundle.kineticEnergy I M)) t
         (legendreMap
@@ -506,7 +506,7 @@ theorem flowOf_kineticEnergy (t : ℝ) (p : CotangentBundle I M) :
     flowOf ((CotangentBundle.symplecticForm I M).hamiltonianVectorField
         (CotangentBundle.kineticEnergy I M)) t p =
       legendreMap (mechanicalLagrangian (ContMDiffNondegenerateMetric.ofRiemannianBundle I M) 0)
-        (flowOf (geodesicSpray I M) t
+        (flowOf (leviCivitaConnection I M).geodesicSpray t
           (TotalSpace.mk' E p.proj (Riemannian.Tensor.rieszDual (I := I) p.proj p.snd))) := by
   rw [legendreMap_flowOf_geodesicSpray,
     legendreMap_mechanicalLagrangian_ofRiemannianBundle_rieszDual]

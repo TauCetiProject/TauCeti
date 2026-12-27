@@ -230,6 +230,24 @@ theorem toBasedLoop_apply (f : C(Circle, X)) (t : I) :
     f.toBasedLoop t = f (TauCeti.unitToCircle t) :=
   (rfl)
 
+/-- The loop `t ↦ f(θ e^{2πit})` at `f θ` of a free loop `f : S¹ → X`, started at the point `θ` of
+the circle. For `θ = 1` it is `ContinuousMap.toBasedLoop` (`ContinuousMap.toBasedLoopAt_one`). -/
+def toBasedLoopAt (f : C(Circle, X)) (θ : Circle) : Path (f θ) (f θ) where
+  toFun t := f (θ * TauCeti.unitToCircle t)
+  continuous_toFun := by fun_prop
+  source' := by simp
+  target' := by simp
+
+@[simp]
+theorem toBasedLoopAt_apply (f : C(Circle, X)) (θ : Circle) (t : I) :
+    f.toBasedLoopAt θ t = f (θ * TauCeti.unitToCircle t) :=
+  (rfl)
+
+/-- The loop of a free loop started at `1` is its loop at `f 1`. -/
+theorem toBasedLoopAt_one (f : C(Circle, X)) : f.toBasedLoopAt 1 = f.toBasedLoop := by
+  ext t
+  simp
+
 /-- A free loop is recovered from its loop at `f 1` by `Path.toCircle`. -/
 @[simp]
 theorem toBasedLoop_toCircle (f : C(Circle, X)) : f.toBasedLoop.toCircle = f := by

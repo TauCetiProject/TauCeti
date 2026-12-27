@@ -75,9 +75,7 @@ private theorem norm_le_of_mem_unstable (h : IsFlowHyperbolicSet I g Λ) {x : M}
   let D := g.toDiffeomorph hg t
   have hD : ⇑D = g t := Flow.coe_toDiffeomorph hg t
   have hDs : ⇑D.symm = g (-t) := Flow.coe_toDiffeomorph_symm hg t
-  have hw : mfderiv I I (g t) x u ∈ S.unstable (g t x) := by
-    rw [← S.map_unstable x hx t]
-    exact Submodule.mem_map_of_mem hu
+  have hw : mfderiv I I (g t) x u ∈ S.unstable (g t x) := S.mfderiv_mem_unstable t hu
   have hb := S.norm_unstable_le (g t x) (h.isInvariant t hx) t ht _ hw
   rw [← hDs, ← hD] at hb
   rw [← hD]
@@ -196,8 +194,7 @@ theorem mem_unstable_sup_span_iff_exists_bound (h : IsFlowHyperbolicSet I g Λ) 
     v ∈ S.unstable x ⊔ Submodule.span ℝ {g.generator I x} ↔
       ∃ B : ℝ, ∀ t : ℝ, 0 ≤ t → ‖mfderiv I I (g (-t)) x v‖ ≤ B := by
   have := S.reverse.mem_stable_sup_span_iff_exists_bound h.reverse hx v
-  rwa [reverse_stable, Flow.generator_reverse, ← Set.neg_singleton, Submodule.span_neg,
-    Flow.coe_reverse] at this
+  rwa [reverse_stable, Flow.span_generator_reverse, Flow.coe_reverse] at this
 
 /-- **Characterisation of `E^u`.** A tangent vector at `x ∈ Λ` is unstable exactly when
 `|Dg^(−t) v| → 0` as `t → ∞`. -/

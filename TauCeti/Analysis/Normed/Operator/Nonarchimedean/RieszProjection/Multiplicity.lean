@@ -7,9 +7,9 @@ module
 
 public import TauCeti.Analysis.Normed.Operator.Nonarchimedean.RieszProjection.Splitting
 public import TauCeti.Analysis.Normed.Operator.Nonarchimedean.Idempotent
-public import TauCeti.Algebra.Ring.SpectralIdempotent
 public import TauCeti.LinearAlgebra.Charpoly.Nilpotent
 public import TauCeti.RingTheory.PowerSeries.Entire.GoodZero
+import TauCeti.Algebra.Ring.Idempotent.Units
 
 /-!
 # Multiplicity of a Fredholm zero and the Riesz summand

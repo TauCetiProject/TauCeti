@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.Projection.FiniteDimensional
 import TauCeti.Analysis.InnerProductSpace.CompleteSquare
+import TauCeti.Analysis.InnerProductSpace.Projection.Basic
 import TauCeti.Analysis.InnerProductSpace.Projection.Dimension
 
 /-!
@@ -36,6 +37,10 @@ unit vector `w` orthogonal to `v` and its negative `-w`.
 
 ## Main results
 
+* `TauCeti.disjoint_orthogonal_span_singleton_of_inner_ne_zero`: the integer line through a
+  vector pairing nontrivially with the normal is disjoint from the hyperplane.
+* `TauCeti.disjoint_inf_orthogonal_span_singleton_of_inner_ne_zero`: the same line is disjoint
+  from the perpendicular section of any additive subgroup.
 * `LinearMap.range_eq_orthogonal_span_singleton_of_finrank_add_one`: the range of an injective
   codimension-one map is the hyperplane orthogonal to any nonzero normal vector.
 * `TauCeti.exists_leftInverse_inner_eq_zero_of_finrank_eq`: maps `L : W → E` with values
@@ -58,6 +63,9 @@ unit vector `w` orthogonal to `v` and its negative `-w`.
   projections onto a line, multiplied by the squared norm of its spanning vector, equals the
   product of the two pairings with that vector.
 * `TauCeti.starProjection_singleton_self`: the projection onto the line `𝕜 ∙ x` fixes `x`.
+* `TauCeti.norm_sq_eq_norm_sq_orthogonalProjectionOnto_orthogonal_singleton_add`: Pythagoras for
+  the projections onto the hyperplane `(𝕜 ∙ w)ᗮ` and onto the line `𝕜 ∙ w`,
+  `‖v‖² = ‖P v‖² + ‖⟪w, v⟫‖² / ‖w‖²`.
 * `TauCeti.inner_starProjection_orthogonal_singleton_eq_zero`,
   `TauCeti.inner_starProjection_orthogonal_singleton_smul_eq_zero`: the projection onto
   `(𝕜 ∙ v)ᗮ`, or onto `(𝕜 ∙ c v)ᗮ` for `c ≠ 0`, is orthogonal to `v`.
@@ -95,6 +103,26 @@ theorem LinearMap.range_eq_orthogonal_span_singleton_of_finrank_add_one {𝕜 V 
     omega
 
 namespace TauCeti
+
+open Submodule in
+/-- The integer line through a vector with nonzero pairing meets the perpendicular hyperplane
+only at zero. -/
+theorem disjoint_orthogonal_span_singleton_of_inner_ne_zero {𝕜 E : Type*}
+    [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E] {w z : E}
+    (h : ⟪w, z⟫_𝕜 ≠ 0) :
+    Disjoint ((𝕜 ∙ w)ᗮ.restrictScalars ℤ) (ℤ ∙ z) := by
+  apply Disjoint.mono_right (span_le_restrictScalars ℤ 𝕜 {z})
+  rw [disjoint_restrictScalars_iff]
+  exact disjoint_span_singleton_of_notMem fun hz ↦
+    h (mem_orthogonal_singleton_iff_inner_right.mp hz)
+
+/-- If `z` pairs nontrivially with `w`, its integer span is disjoint from the section of
+any additive subgroup perpendicular to `w`. -/
+theorem disjoint_inf_orthogonal_span_singleton_of_inner_ne_zero {𝕜 E : Type*}
+    [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E] {L : Submodule ℤ E} {w z : E}
+    (h : ⟪w, z⟫_𝕜 ≠ 0) :
+    Disjoint (L ⊓ (𝕜 ∙ w)ᗮ.restrictScalars ℤ) (ℤ ∙ z) :=
+  (disjoint_orthogonal_span_singleton_of_inner_ne_zero h).mono_left inf_le_right
 
 variable {𝕜 W E : Type*} [RCLike 𝕜] [NormedAddCommGroup W] [NormedSpace 𝕜 W]
   [FiniteDimensional 𝕜 W] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E]
@@ -229,6 +257,17 @@ multiple `r • x`. -/
 @[simp]
 theorem starProjection_singleton_self (x : E) : (𝕜 ∙ x).starProjection x = x :=
   Submodule.starProjection_eq_self_iff.2 (Submodule.mem_span_singleton_self x)
+
+/-- **Pythagoras along a line.** The squared norm of `v` is the squared norm of its projection
+onto the hyperplane `(𝕜 ∙ w)ᗮ` plus `‖⟪w, v⟫‖² / ‖w‖²`, the squared norm of its projection onto
+the line `𝕜 ∙ w`. For `w = 0` both sides are `‖v‖²`. -/
+theorem norm_sq_eq_norm_sq_orthogonalProjectionOnto_orthogonal_singleton_add (w v : E) :
+    ‖v‖ ^ 2 = ‖(𝕜 ∙ w)ᗮ.orthogonalProjectionOnto v‖ ^ 2 + ‖⟪w, v⟫_𝕜‖ ^ 2 / ‖w‖ ^ 2 := by
+  have hline : ‖(𝕜 ∙ w).orthogonalProjectionOnto v‖ = ‖⟪w, v⟫_𝕜‖ / ‖w‖ := by
+    simpa only [Submodule.starProjection_apply, Submodule.norm_coe] using
+      Submodule.norm_starProjection_singleton (𝕜 := 𝕜) w v
+  rw [Submodule.norm_sq_eq_add_norm_sq_projection v (𝕜 ∙ w), hline, div_pow]
+  exact add_comm _ _
 
 variable (𝕜)
 

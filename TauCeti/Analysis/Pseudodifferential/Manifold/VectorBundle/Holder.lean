@@ -8,13 +8,14 @@ module
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Besov
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Besov.BundleDistribution
 public import TauCeti.Geometry.Manifold.VectorBundle.Holder.Little.Extension
-import TauCeti.Analysis.Normed.Operator.Banach
 import TauCeti.Analysis.Calculus.ContDiff.Bounds
 import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Schwartz
 import TauCeti.Analysis.Holder.OpenSet.Comp.Left
 import TauCeti.Analysis.Holder.OpenSet.Cutoff
 import TauCeti.Analysis.Holder.Zygmund.Schwartz
+import TauCeti.Analysis.Normed.Ring.PseudoUniformizer
 import TauCeti.Geometry.Manifold.VectorBundle.FiniteBundleAtlas.Cutoff
+import TauCeti.Topology.Algebra.OpenMapping.FSpace
 
 /-!
 # Hölder estimates for pseudodifferential operators between bundles

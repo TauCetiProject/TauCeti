@@ -40,6 +40,7 @@ The same grouping applies to the complex embeddings of a single number field: an
 ## Main results
 
 * `NumberField.InfinitePlace.mem_placesOver`: `w ∈ v.placesOver L ↔ w.LiesOver v`.
+* `NumberField.InfinitePlace.mult_smul`: `m_{σ • w} = m_w` for `σ` in `Aut(L/K)`.
 * `NumberField.InfinitePlace.mult_dvd_mult_of_liesOver`: `m_v ∣ m_w` for `w ∣ v`.
 * `NumberField.InfinitePlace.prod_placesOver_pow_mult_eq_apply_norm`:
   `∏_{w ∣ v} w(y) ^ m_w = v(N_{L/K} y) ^ m_v`.
@@ -50,6 +51,8 @@ The same grouping applies to the complex embeddings of a single number field: an
   `NumberField.InfinitePlace.placesAbove L S` of `L` above a finite set `S` of places of `K`.
 * `NumberField.InfinitePlace.prod_comp_mk`: `∏_φ g(w_φ) = ∏_w g(w) ^ m_w` over the complex
   embeddings `φ` of a number field.
+* `NumberField.InfinitePlace.prod_mult_pow_mult`: `∏_w m_w ^ m_w = 4 ^ r₂` for a number field with
+  `r₂` complex places.
 
 ## References
 
@@ -71,6 +74,12 @@ variable {K L : Type*} [Field K] [Field L] [Algebra K L]
 theorem mem_placesOver {v : InfinitePlace K} {w : InfinitePlace L} :
     w ∈ v.placesOver L ↔ w.LiesOver v :=
   Iff.rfl
+
+/-- The multiplicity of an infinite place is invariant under `Aut(L/K)`: `σ • w` is real exactly
+when `w` is. -/
+@[simp]
+theorem mult_smul (σ : L ≃ₐ[K] L) (w : InfinitePlace L) : (σ • w).mult = w.mult := by
+  rw [mult, mult, isReal_smul_iff]
 
 /-- The multiplicity of an infinite place divides the multiplicity of every infinite place above
 it: a complex place has only complex places above it. -/
@@ -211,5 +220,16 @@ theorem prod_comp_mk {M : Type*} [CommMonoid M] (g : InfinitePlace K → M) :
   refine Finset.prod_congr rfl fun w _ ↦ ?_
   rw [Finset.prod_congr rfl fun φ hφ ↦ congrArg g (Finset.mem_filter.1 hφ).2, Finset.prod_const,
     card_filter_mk_eq]
+
+variable (K) in
+/-- The multiplicities of the infinite places satisfy `∏_w m_w ^ m_w = 4 ^ r₂`: a real place
+contributes `1 ^ 1` and a complex place `2 ^ 2`. -/
+theorem prod_mult_pow_mult (R : Type*) [CommSemiring R] :
+    ∏ w : InfinitePlace K, (w.mult : R) ^ w.mult = 4 ^ nrComplexPlaces K := by
+  classical
+  rw [prod_eq_prod_mul_prod]
+  simp only [mult_isReal, mult_isComplex, Nat.cast_one, one_pow, Finset.prod_const_one, one_mul,
+    Finset.prod_const, Finset.card_univ, nrComplexPlaces]
+  norm_num
 
 end NumberField.InfinitePlace

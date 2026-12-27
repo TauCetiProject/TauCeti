@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.LeftCapping.Cylinder
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.LocalPerturbation
 import TauCeti.Geometry.Symplectic.Floer.Linearization.LinearHamiltonian
+import TauCeti.MeasureTheory.Function.LpSeminorm.ContinuousOn
 
 /-!
 # The capped surface read as a cylinder, along maps solving the Floer equation off a compact set
@@ -239,8 +240,8 @@ private theorem memLp_correctionCoeff
     by_cases hzK : z ∈ K
     · rw [indicator_of_mem hzK]
     · rw [indicator_of_notMem hzK, h0 z ⟨hz, hzK⟩]
-  exact (memLp_indicator_of_continuousOn_of_norm_le hK.measurableSet hK.measure_lt_top.ne hE
-    hC).ae_eq hEK.symm
+  exact (memLp_indicator_of_continuousOn_of_norm_le hK.measurableSet.nullMeasurableSet
+    hK.measure_lt_top.ne hE hC).ae_eq hEK.symm
 
 /-- **The corrected coefficient field is essentially bounded.** -/
 private theorem memLp_floerConformalJetCoeff_corrected

@@ -42,6 +42,8 @@ diffeomorphism `F` built from the two rulings into a symplectomorphism.
   `σ ⊕ τ` are `(∫ σ, ∫ τ)`.
 * `TauCeti.sub_prod_mem_exactForms_iff_integralTopForm_mpullback_eq`: a closed two-form is
   cohomologous to `σ ⊕ τ` exactly when its ruling periods are `∫ σ` and `∫ τ`.
+* `TauCeti.sub_prod_mem_exactForms_of_eq_on_ruling_spheres`: a closed two-form equal to `σ ⊕ τ`
+  along the two ruling spheres through a point is cohomologous to it.
 * `TauCeti.sub_prod_smul_fubiniStudyForm_mem_exactForms_iff_integralTopForm_mpullback_eq`: a
   closed two-form is cohomologous to `ω_{a,b}` exactly when its ruling periods are `a` and `b`.
 * `TauCeti.mpullback_sub_prod_mem_exactForms`: the pullback of a split form `σ ⊕ τ` along a
@@ -119,6 +121,25 @@ theorem sub_prod_mem_exactForms_iff_integralTopForm_mpullback_eq (p : OnePoint �
   rw [← h.1, ← h.2]
   exact sub_mem_exactForms_iff_integralTopForm_mpullback_eq p ⟨β, hβ.mem_closedForms⟩
     ⟨σ.prod τ, hστ⟩
+
+/-- **A closed form equal to a split form along two ruling spheres is cohomologous to it.** If a
+closed two-form `β` on `S² × S²` equals `σ ⊕ τ` at every point of the horizontal sphere `S² × {p.2}`
+and of the vertical sphere `{p.1} × S²` through a point `p`, then `β - σ ⊕ τ` is exact: the two
+forms have the same ruling periods. -/
+theorem sub_prod_mem_exactForms_of_eq_on_ruling_spheres (p : OnePoint ℂ × OnePoint ℂ)
+    {β : SmoothTwoForm (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) (OnePoint ℂ × OnePoint ℂ)} (hβ : β.IsClosed)
+    (σ τ : SmoothTwoForm 𝓘(ℝ, ℂ) (OnePoint ℂ))
+    (h₁ : ∀ z, β.val (z, p.2) = (σ.prod τ).val (z, p.2))
+    (h₂ : ∀ w, β.val (p.1, w) = (σ.prod τ).val (p.1, w)) :
+    β - σ.prod τ ∈ exactForms (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) (OnePoint ℂ × OnePoint ℂ) 2 := by
+  have hω := SmoothTwoForm.isClosed_prod_of_finrank_le Complex.finrank_real_complex.le
+    Complex.finrank_real_complex.le σ τ
+  have h := (sub_prod_mem_exactForms_iff_integralTopForm_mpullback_eq p hω σ τ).1
+    (by simp only [sub_self, zero_mem])
+  rw [sub_prod_mem_exactForms_iff_integralTopForm_mpullback_eq p hβ σ τ,
+    SmoothForm.mpullback_eq_of_forall_apply_eq _ h₁,
+    SmoothForm.mpullback_eq_of_forall_apply_eq _ h₂]
+  exact h
 
 /-- **A closed two-form on `S² × S²` is cohomologous to `ω_{a,b}` exactly when its ruling periods
 are the areas `a` and `b`**: for the split form `ω_{a,b} = pr₁^*(a • ω_FS) + pr₂^*(b • ω_FS)` of the

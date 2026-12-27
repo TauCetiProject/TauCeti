@@ -7,8 +7,10 @@ module
 
 public import Mathlib.MeasureTheory.Function.ConditionalExpectation.Real
 public import Mathlib.Order.Filter.Extr
+import Mathlib.MeasureTheory.Function.ConditionalExpectation.PullOut
 import TauCeti.MeasureTheory.Function.ConditionalExpectation
 import TauCeti.MeasureTheory.Function.ConditionalExpectation.CondexpL2
+import TauCeti.MeasureTheory.Function.L2Space
 import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
 import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
 
@@ -22,11 +24,12 @@ integrable functions and a finite measure this gives the Pythagorean identity
 `∫ ‖f - g‖² = ∫ ‖f - μ[g | m]‖² + ∫ ‖μ[g | m] - g‖²`
 
 for every square integrable `m`-measurable `f`, so `μ[g | m]` is the best `L²` approximation of
-`g` by `m`-measurable functions. Written with lower integrals of `‖·‖ₑ ^ 2`, the identity holds in
-`[0, ∞]` for every integrable `g` and every `m`-measurable `f`, with no square integrability: the
-left side is infinite exactly when one of the two terms on the right is. Mathlib states the
-projection property for classes in `L²` with `MeasureTheory.condExpL2`; these are the forms for
-functions and the pointwise conditional expectation `μ[g | m]`, which is how least-squares
+`g` by `m`-measurable functions. The identity already holds almost everywhere conditionally on `m`,
+with `μ[· | m]` in place of the integrals. Written with lower integrals of `‖·‖ₑ ^ 2`, the identity
+holds in `[0, ∞]` for every integrable `g` and every `m`-measurable `f`, with no square
+integrability: the left side is infinite exactly when one of the two terms on the right is. Mathlib
+states the projection property for classes in `L²` with `MeasureTheory.condExpL2`; these are the
+forms for functions and the pointwise conditional expectation `μ[g | m]`, which is how least-squares
 objectives in probability are written.
 
 Such an identity typically shows that a least-squares objective in `g(Y)` is the mean squared
@@ -37,6 +40,8 @@ minimizers are exactly the functions equal to `k` almost everywhere for the law 
 
 * `TauCeti.MeasureTheory.integral_inner_sub_condExp`: the residual of the conditional expectation
   is orthogonal to every `m`-measurable function.
+* `TauCeti.MeasureTheory.condExp_norm_sub_sq_ae_eq_add_condExp`: the conditional Pythagorean
+  identity `μ[‖f - g‖² | m] = ‖f - μ[g | m]‖² + μ[‖μ[g | m] - g‖² | m]`.
 * `TauCeti.MeasureTheory.integral_norm_sub_sq_eq_add_condExp`: the Pythagorean identity for the
   conditional expectation.
 * `TauCeti.MeasureTheory.forall_integral_norm_sub_sq_le_iff_ae_eq_condExp`: a square integrable
@@ -76,6 +81,46 @@ theorem integral_inner_sub_condExp (hm : m ≤ mΩ) [SigmaFinite (μ.trim hm)] {
     ∫ ω, inner ℝ (f ω) (g ω - μ[g | m] ω) ∂μ = 0 :=
   integral_bilin_sub_condExp (innerSL ℝ) hm hf hg
 
+/-- **Conditional Pythagoras identity.** For a finite measure, a square integrable `g` and a square
+integrable a.e. `m`-measurable `f`, with values in a real inner product space,
+`μ[‖f - g‖² | m] = ‖f - μ[g | m]‖² + μ[‖μ[g | m] - g‖² | m]` almost everywhere. For `f = 0` this
+splits the conditional second moment of `g` into the squared norm of its conditional mean and its
+conditional variance. -/
+theorem condExp_norm_sub_sq_ae_eq_add_condExp [IsFiniteMeasure μ] (hm : m ≤ mΩ) {f g : Ω → E}
+    (hf : AEStronglyMeasurable[m] f μ) (hf₂ : MemLp f 2 μ) (hg : MemLp g 2 μ) :
+    μ[fun ω ↦ ‖f ω - g ω‖ ^ 2 | m] =ᵐ[μ]
+      fun ω ↦ ‖f ω - μ[g | m] ω‖ ^ 2 + μ[fun ω ↦ ‖μ[g | m] ω - g ω‖ ^ 2 | m] ω := by
+  have hc : MemLp (μ[g | m]) 2 μ := hg.condExp one_le_two
+  have ha : MemLp (fun ω ↦ f ω - μ[g | m] ω) 2 μ := hf₂.sub hc
+  have hb : MemLp (g - μ[g | m]) 2 μ := hg.sub hc
+  have ham : AEStronglyMeasurable[m] (fun ω ↦ f ω - μ[g | m] ω) μ :=
+    hf.sub stronglyMeasurable_condExp.aestronglyMeasurable
+  have hab : Integrable (fun ω ↦ inner ℝ (f ω - μ[g | m] ω) ((g - μ[g | m]) ω)) μ :=
+    ha.integrable_inner hb
+  have hsplit : (fun ω ↦ ‖f ω - g ω‖ ^ 2) = (fun ω ↦ ‖f ω - μ[g | m] ω‖ ^ 2) +
+      (-2 : ℝ) • (fun ω ↦ inner ℝ (f ω - μ[g | m] ω) ((g - μ[g | m]) ω)) +
+      fun ω ↦ ‖μ[g | m] ω - g ω‖ ^ 2 := by
+    ext ω
+    have h := norm_sub_sq_real (f ω - μ[g | m] ω) (g ω - μ[g | m] ω)
+    rw [sub_sub_sub_cancel_right, norm_sub_rev (g ω)] at h
+    simp only [Pi.add_apply, Pi.smul_apply, Pi.sub_apply, smul_eq_mul]
+    linear_combination h
+  have h₁ := ha.integrable_norm_pow two_ne_zero
+  have h₂ := hab.smul (-2 : ℝ)
+  -- The first term is `m`-measurable, and the cross term vanishes since `μ[g - μ[g | m] | m] = 0`.
+  have hfirst : μ[fun ω ↦ ‖f ω - μ[g | m] ω‖ ^ 2 | m] =ᵐ[μ] fun ω ↦ ‖f ω - μ[g | m] ω‖ ^ 2 :=
+    condExp_of_aestronglyMeasurable' hm ((continuous_norm.pow 2).comp_aestronglyMeasurable ham) h₁
+  have hcross : μ[fun ω ↦ inner ℝ (f ω - μ[g | m] ω) ((g - μ[g | m]) ω) | m] =ᵐ[μ] 0 := by
+    filter_upwards [condExp_bilin_of_aestronglyMeasurable_left (innerSL ℝ) ham hab
+      (hb.integrable one_le_two), condExp_sub_condExp (μ := μ) m g] with ω h₃ h₄
+    exact h₃.trans (by simp [h₄])
+  rw [hsplit]
+  filter_upwards [condExp_add (h₁.add h₂) ((hc.sub hg).integrable_norm_pow two_ne_zero) m,
+    condExp_add h₁ h₂ m, hfirst, hcross, condExp_smul (-2 : ℝ)
+      (fun ω ↦ inner ℝ (f ω - μ[g | m] ω) ((g - μ[g | m]) ω)) m] with ω h₃ h₄ h₅ h₆ h₇
+  simp only [Pi.add_apply, Pi.smul_apply, Pi.zero_apply, smul_eq_mul] at h₃ h₄ h₆ h₇
+  linear_combination h₃ + h₄ + h₅ + h₇ - 2 * h₆
+
 /-- **Pythagoras for the conditional expectation.** For a finite measure, a square integrable `g`
 and a square integrable a.e. `m`-measurable `f`, with values in a real inner product space,
 `∫ ‖f - g‖² = ∫ ‖f - μ[g | m]‖² + ∫ ‖μ[g | m] - g‖²`. So `μ[g | m]` minimizes the mean squared
@@ -84,27 +129,10 @@ theorem integral_norm_sub_sq_eq_add_condExp [IsFiniteMeasure μ] (hm : m ≤ mΩ
     (hf : AEStronglyMeasurable[m] f μ) (hf₂ : MemLp f 2 μ) (hg : MemLp g 2 μ) :
     ∫ ω, ‖f ω - g ω‖ ^ 2 ∂μ =
       ∫ ω, ‖f ω - μ[g | m] ω‖ ^ 2 ∂μ + ∫ ω, ‖μ[g | m] ω - g ω‖ ^ 2 ∂μ := by
-  have hc : MemLp (μ[g | m]) 2 μ := hg.condExp one_le_two
-  have ha : MemLp (fun ω ↦ f ω - μ[g | m] ω) 2 μ := hf₂.sub hc
-  have hb : MemLp (fun ω ↦ μ[g | m] ω - g ω) 2 μ := hc.sub hg
-  have hab : Integrable (fun ω ↦ inner ℝ (f ω - μ[g | m] ω) (μ[g | m] ω - g ω)) μ :=
-    memLp_one_iff_integrable.1 <| ha.of_bilin (fun u v ↦ inner ℝ u v) 1 hb continuous_inner
-      (.of_forall fun ω ↦ by simpa using nnNorm_inner_le_nnNorm _ _)
-  -- The cross term vanishes because `f - μ[g | m]` is `m`-measurable.
-  have hcross : ∫ ω, inner ℝ (f ω - μ[g | m] ω) (μ[g | m] ω - g ω) ∂μ = 0 := by
-    have h := integral_inner_sub_condExp hm (f := fun ω ↦ f ω - μ[g | m] ω)
-      (hf.sub stronglyMeasurable_condExp.aestronglyMeasurable) (hg.integrable one_le_two)
-    simp_rw [← neg_sub (g _), inner_neg_right, integral_neg, h, neg_zero]
-  have hsplit (ω : Ω) : ‖f ω - g ω‖ ^ 2 = ‖f ω - μ[g | m] ω‖ ^ 2 +
-      2 * inner ℝ (f ω - μ[g | m] ω) (μ[g | m] ω - g ω) + ‖μ[g | m] ω - g ω‖ ^ 2 := by
-    rw [← norm_add_sq_real, sub_add_sub_cancel]
-  have h₁ := ha.integrable_norm_pow two_ne_zero
-  have h₂ := hab.const_mul 2
-  have h₁₂ : Integrable (fun ω ↦ ‖f ω - μ[g | m] ω‖ ^ 2 +
-      2 * inner ℝ (f ω - μ[g | m] ω) (μ[g | m] ω - g ω)) μ := h₁.add h₂
-  simp_rw [hsplit]
-  rw [integral_add h₁₂ (hb.integrable_norm_pow two_ne_zero), integral_add h₁ h₂,
-    integral_const_mul, hcross, mul_zero, add_zero]
+  have h : Integrable (fun ω ↦ ‖f ω - μ[g | m] ω‖ ^ 2) μ :=
+    (hf₂.sub (hg.condExp one_le_two)).integrable_norm_pow two_ne_zero
+  rw [← integral_condExp hm, integral_congr_ae (condExp_norm_sub_sq_ae_eq_add_condExp hm hf hf₂ hg),
+    integral_add h integrable_condExp, integral_condExp hm]
 
 /-- **The conditional expectation is the unique best `L²` approximation.** For a finite measure and
 a square integrable `g` with values in a real inner product space, a square integrable a.e.

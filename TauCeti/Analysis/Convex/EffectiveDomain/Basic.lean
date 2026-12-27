@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Convex.Function
+public import Mathlib.Analysis.Convex.Quasiconvex
 public import Mathlib.Topology.Instances.Real.Lemmas
 public import Mathlib.Topology.Semicontinuity.Defs
 import TauCeti.Analysis.Convex.Prod
@@ -24,6 +24,7 @@ For a function `f : E → EReal` with convex real epigraph, the effective domain
 
 * `TauCeti.convex_epigraph_iff` — convexity of the real epigraph, unfolded into a bound at convex
   combinations;
+* `Convex.quasiconvexOn_of_convex_epigraph` — a function with convex real epigraph is quasiconvex;
 * `TauCeti.le_coe_of_convex_epigraph` — the epigraph gives a convex-combination bound;
 * `Convex.apply_add_smul_le_of_convex_epigraph` and
   `Convex.apply_add_smul_eq_bot_of_convex_epigraph` — along a ray the function lies below its
@@ -35,6 +36,9 @@ For a function `f : E → EReal` with convex real epigraph, the effective domain
 * `Convex.apply_ne_bot_of_lowerSemicontinuousAt` — a function with convex real epigraph that is
   finite and lower semicontinuous at one point is nowhere `⊥`;
 * `TauCeti.convex_setOf_ne_top` — the effective domain is convex;
+* `TauCeti.setOf_iInf_add_comp_add_ne_top` — the effective domain of the value function
+  `y ↦ ⨅ x, f x + g (A x + y)` is `dom g - A '' dom f` when neither `f` nor `g` takes the
+  value `⊥`;
 * `TauCeti.convexOn_toReal` and `TauCeti.convexOn_univ_toReal` — the real representative is
   convex on the effective domain, hence on all of `E` when `f` is finite;
 * `TauCeti.convex_epigraph_coe_mul_iff` — scaling by a positive real preserves convexity of the
@@ -67,6 +71,15 @@ theorem convex_epigraph_iff :
   refine ⟨fun hf x y r s hx hy a b ha hb hab ↦ ?_, fun hf ⟨x, r⟩ hx ⟨y, s⟩ hy a b ha hb hab ↦ ?_⟩
   · simpa using hf (x := (x, r)) (y := (y, s)) hx hy ha hb hab
   · simpa using hf hx hy ha hb hab
+
+/-- A function `f : E → EReal` with convex real epigraph is quasiconvex: every sublevel set
+`{x | f x ≤ c}` with `c : EReal` is convex. The values `⊥` and `⊤` are allowed. -/
+theorem _root_.Convex.quasiconvexOn_of_convex_epigraph (hf : Convex ℝ {p : E × ℝ | f p.1 ≤ p.2}) :
+    QuasiconvexOn ℝ univ f := by
+  refine quasiconvexOn_iff_le_max.2 ⟨convex_univ, fun x _ y _ a b ha hb hab ↦
+    EReal.le_of_forall_lt_iff_le.1 fun t ht ↦ ?_⟩
+  obtain ⟨hx, hy⟩ := max_lt_iff.1 ht
+  simpa only [← add_mul, hab, one_mul] using convex_epigraph_iff.1 hf hx.le hy.le ha hb hab
 
 /-- A convex real epigraph bounds the value at a convex combination by the corresponding
 combination of the real representatives of its endpoint values. -/
@@ -156,6 +169,24 @@ closed under convex combinations. -/
 theorem convex_setOf_ne_top (hf : Convex ℝ {p : E × ℝ | f p.1 ≤ p.2}) :
     Convex ℝ {x | f x ≠ ⊤} := fun _ hx _ hy _ _ ha hb hab =>
   ne_top_of_le_ne_top (EReal.coe_ne_top _) (le_coe_of_convex_epigraph hf hx hy ha hb hab)
+
+open scoped Pointwise in
+omit [AddCommMonoid E] [SMul ℝ E] in
+/-- **The effective domain of a value function.** If neither `f : E → EReal` nor `g : F → EReal`
+takes the value `⊥`, then for every map `A : E → F` the effective domain of the value function
+`y ↦ ⨅ x, f x + g (A x + y)` is `{z | g z ≠ ⊤} - A '' {x | f x ≠ ⊤}`. -/
+theorem setOf_iInf_add_comp_add_ne_top {F : Type*} [AddCommGroup F] {g : F → EReal} (A : E → F)
+    (hbf : ∀ x, f x ≠ ⊥) (hbg : ∀ z, g z ≠ ⊥) :
+    {y | ⨅ x, f x + g (A x + y) ≠ ⊤} = {z | g z ≠ ⊤} - A '' {x | f x ≠ ⊤} := by
+  ext y
+  simp only [ne_eq, iInf_eq_top, not_forall, mem_ofPred_eq, Set.mem_sub, mem_image]
+  constructor
+  · rintro ⟨x, hx⟩
+    obtain ⟨hfx, hgx⟩ := (EReal.add_ne_top_iff_ne_top₂ (hbf x) (hbg _)).1 hx
+    exact ⟨A x + y, hgx, A x, ⟨x, hfx, rfl⟩, add_sub_cancel_left _ _⟩
+  · rintro ⟨z, hz, _, ⟨x, hx, rfl⟩, rfl⟩
+    refine ⟨x, (EReal.add_ne_top_iff_ne_top₂ (hbf x) (hbg _)).2 ⟨hx, ?_⟩⟩
+    rwa [add_sub_cancel]
 
 /-- **The real representative of a convex function.** If `f : E → EReal` has convex real epigraph
 and never takes the value `⊥`, then `x ↦ (f x).toReal` is convex on the effective domain

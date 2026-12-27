@@ -19,17 +19,22 @@ import Mathlib.Data.Nat.Cast.Order.Basic
 A positive integer weight bounds a word's length by its total weight. If the
 letters of weight at most the cutoff are finite, the words are finite as well.
 This file also shows that any duplicate-free list over a finite type can be extended
-to a duplicate-free list covering every element.
+to a duplicate-free list covering every element, and that only finitely many words have a given
+multiset of letters.
 
 ## Main results
 
 * `TauCeti.finite_setOf_sum_map_le`: a finite cutoff alphabet gives finitely many words
   below the same positive integer-weight cutoff.
 * `TauCeti.finite_setOf_sum_map_le_nat`: the finite-cutoff theorem for positive natural weights.
+* `TauCeti.finite_setOf_length_eq_and_sum_le`: there are finitely many words of natural numbers of
+  a given length and bounded sum.
 * `List.finite_setOf_sum_map_snd_add_one_le`: words in pairs of a finite label and a
   natural number have finite cutoffs when each weight is the second entry plus one.
 * `List.Nodup.exists_append_forall_mem`: completes a duplicate-free list over a finite type to a
   duplicate-free list containing every element.
+* `Function.Injective.finite_coe_multiset_eq`: an injective family of words has finitely many words
+  with a given multiset of letters.
 * `Set.Finite.nodup_blocks`: a finite set of lists admits finitely many records
   formed by placing one duplicate-free label block in each gap.
 -/
@@ -80,6 +85,14 @@ theorem finite_setOf_sum_map_le_nat {α : Type*} {s : Set α} (w : α → ℕ) (
   rw [Nat.cast_list_sum, List.map_map] at hcast
   exact ⟨hs, hcast⟩
 
+/-- There are finitely many words of natural numbers of length `n` with sum at most `m`. -/
+theorem finite_setOf_length_eq_and_sum_le (n m : ℕ) :
+    {l : List ℕ | l.length = n ∧ l.sum ≤ m}.Finite := by
+  refine (finite_setOf_sum_map_le_nat (s := Set.univ) (· + 1) (m + n) (fun a _ ↦ a.succ_pos)
+    ((Set.finite_le_nat (m + n)).subset fun a ha ↦ (Nat.le_succ a).trans ha.2)).subset ?_
+  rintro l ⟨rfl, hl⟩
+  simpa [List.sum_map_add] using hl
+
 end TauCeti
 
 namespace List
@@ -109,6 +122,14 @@ theorem Nodup.exists_append_forall_mem {ι : Type*} [Finite ι] {l : List ι} (h
   exact ⟨all.diff l, hperm.nodup_iff.2 hall, fun i ↦ hperm.mem_iff.2 (hmem i)⟩
 
 end List
+
+/-- For an injective family `g` of words, only finitely many `g b` have a given multiset `M` of
+letters, since `M` has finitely many orderings. -/
+theorem Function.Injective.finite_coe_multiset_eq {α β : Type*} {g : β → List α}
+    (hg : Function.Injective g) (M : Multiset α) : Finite {b // (g b : Multiset α) = M} :=
+  Set.Finite.to_subtype (s := {b | (g b : Multiset α) = M}) <|
+    (M.lists.finite_toSet.preimage hg.injOn).subset fun b hb ↦
+      (Multiset.mem_lists_iff M (g b)).2 (Eq.symm hb)
 
 /-- A finite set of lists admits finitely many records with one duplicate-free block
 of labels before, between, and after its entries, over a finite label type.

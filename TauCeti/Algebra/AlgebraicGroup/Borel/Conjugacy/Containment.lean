@@ -60,7 +60,7 @@ theorem IsBorelOverAlgClosed.exists_isMaximalTorus_ge
     (hB : IsBorelOverAlgClosed k H B) :
     ∃ I : HopfIdeal k H, B ≤ I ∧ IsMaximalTorus k H.obj I := by
   obtain ⟨I, hI⟩ := exists_isMaximalTorus H
-  have htorus := (isMaximalTorus_iff k H.obj I).mp hI |>.1
+  have htorus := hI.torus
   obtain ⟨g, hg⟩ := hB.exists_le_conjugate_of_isBorelCandidate
     (torusCommHopfAlgProperty.isBorelCandidate htorus)
   exact ⟨I.conjugate g, hg, hI.conjugate g⟩

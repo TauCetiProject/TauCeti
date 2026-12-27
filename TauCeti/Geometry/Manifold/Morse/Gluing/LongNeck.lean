@@ -246,7 +246,7 @@ private theorem mem_iUnion_unstableSet_inter_stableSet_prod_iff {β : M × M} :
         β.2 ∈ hX₁.flow.unstableSet q ∩ hX₂.flow.stableSet r := by
   simp only [mem_iUnion, mem_prod]
   refine ⟨fun ⟨q, hq⟩ ↦ ⟨q, hq⟩, fun ⟨q, hq⟩ ↦ ⟨⟨q, ?_⟩, hq⟩⟩
-  exact mem_criticalPoints_iff_mfderiv_eq_zero.2 (hX₁.mfderiv_eq_zero_of_mem_stableSet hq.1.2)
+  exact hX₁.mem_criticalPoints_of_mem_stableSet hq.1.2
 
 include h₀₁ h₁₂ h₀ h₁ h₂ hf₀ hf₁ hf₂ in
 /-- **The number of configurations broken at the middle.** For `ind p ≤ ind r`, the pairs `(x, b)`

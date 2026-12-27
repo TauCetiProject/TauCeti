@@ -40,6 +40,11 @@ Moore–Penrose inverse
 (`ContinuousLinearMap.HasGeneralizedInverse.isMoorePenroseInverse_generalizedInverse`, in
 `TauCeti.Analysis.InnerProductSpace.MoorePenrose`).
 
+Conversely, the range and the kernel of every reflexive generalized inverse `S` of `T` are
+topological complements of the kernel and of the range of `T`, and `S` is the generalized inverse
+attached to them. So reflexive generalized inverses of `T` correspond exactly to pairs of
+topological complements of the kernel and of the range.
+
 ## Main definitions
 
 * `ContinuousLinearMap.HasGeneralizedInverse.coreEquiv`: the restriction of `T` to a topological
@@ -61,6 +66,10 @@ Moore–Penrose inverse
   inverse has range `C` and kernel `Q`.
 * `ContinuousLinearMap.HasGeneralizedInverse.generalizedInverse_eq_zero_iff`: the attached
   generalized inverse vanishes exactly when `T` does.
+* `ContinuousLinearMap.isTopCompl_of_reflexive`: the range and the kernel of a reflexive
+  generalized inverse are topological complements of the kernel and of the range.
+* `ContinuousLinearMap.eq_generalizedInverse_of_reflexive`: a reflexive
+  generalized inverse is the generalized inverse attached to its range and its kernel.
 
 ## References
 
@@ -97,6 +106,14 @@ theorem apply_projectionOntoL_apply_of_comp_comp_eq_self {S : F →L[R] E} (hTS 
   obtain ⟨x, rfl⟩ := hy
   rw [Submodule.coe_projectionOntoL_apply, T.apply_projectionL_ker hC.symm]
   simpa using congr($hTS x)
+
+/-- The range and the kernel of a reflexive generalized inverse `S` of `T`, that is
+`T ∘L S ∘L T = T` and `S ∘L T ∘L S = S`, are topological complements of the kernel and of the
+range of `T`. -/
+theorem isTopCompl_of_reflexive [ContinuousSub F] {S : F →L[R] E} (hTS : T ∘L S ∘L T = T)
+    (hST : S ∘L T ∘L S = S) : T.ker.IsTopCompl S.range ∧ S.ker.IsTopCompl T.range :=
+  ⟨range_comp_of_comp_comp_eq_self hST ▸ isTopCompl_ker_range_comp_of_comp_comp_eq_self hTS,
+    ker_comp_of_comp_comp_eq_self hST ▸ isTopCompl_ker_comp_range_of_comp_comp_eq_self hTS⟩
 
 namespace HasGeneralizedInverse
 
@@ -250,5 +267,24 @@ theorem generalizedInverse_eq_zero_iff : hT.generalizedInverse hC hQ = 0 ↔ T =
     rw [← (hT.generalizedInverse_spec hC hQ).2.1, zero_comp, comp_zero]
 
 end HasGeneralizedInverse
+
+/-- A reflexive generalized inverse `S` of `T` is the generalized inverse attached to its range
+and its kernel, which are topological complements of the kernel and of the range of `T`
+(`ContinuousLinearMap.isTopCompl_of_reflexive`). -/
+theorem eq_generalizedInverse_of_reflexive [ContinuousSub F] {S : F →L[R] E}
+    (hTS : T ∘L S ∘L T = T) (hST : S ∘L T ∘L S = S) :
+    S = HasGeneralizedInverse.generalizedInverse ⟨S, hTS⟩ (isTopCompl_of_reflexive hTS hST).1
+      (isTopCompl_of_reflexive hTS hST).2 := by
+  -- Name the proofs in the statement: `rw` does not see the anonymous constructor as a proof of
+  -- `T.HasGeneralizedInverse`.
+  generalize_proofs _ hT hC hQ
+  ext y
+  -- `S` vanishes on the component of `y` in its kernel, and `S y` lies in `C = S.range`.
+  rw [HasGeneralizedInverse.generalizedInverse_apply,
+    HasGeneralizedInverse.coreEquiv_symm_apply hT hC hTS,
+    Submodule.coe_projectionOntoL_apply, Submodule.coe_projectionOntoL_apply,
+    S.apply_projectionL_ker hQ.symm]
+  exact ((Submodule.projectionL_eq_self_iff hC.symm _).2
+    (LinearMap.mem_range_self (S : F →ₗ[R] E) y)).symm
 
 end ContinuousLinearMap

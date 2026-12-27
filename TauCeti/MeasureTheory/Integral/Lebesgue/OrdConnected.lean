@@ -7,7 +7,9 @@ module
 
 public import Mathlib.MeasureTheory.Integral.Lebesgue.Basic
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Real
+public import Mathlib.MeasureTheory.Measure.Typeclasses.NullSingletonClass
 import Mathlib.MeasureTheory.Measure.WithDensity
+import TauCeti.MeasureTheory.Integral.Lebesgue.Cumulative
 
 /-!
 # Lebesgue integrals over intervals of the real line
@@ -18,8 +20,8 @@ many closed intervals whose endpoints lie in `J` and are rational or endpoints o
 particular, a common bound for the integrals over the closed subintervals bounds the integral over
 `J`, for any measure and without any measurability assumption on `J` or on the integrand.
 
-The integrals over two adjacent closed intervals add up to the integral over their union if the
-common endpoint is not an atom.
+The integrals over two adjacent closed intervals, or over the steps of a uniform grid, add up to
+the integral over their union if the common endpoints are not atoms.
 
 ## Main statements
 
@@ -27,6 +29,9 @@ common endpoint is not an atom.
   `s ≤ t` in `J`.
 * `TauCeti.setLIntegral_Icc_add_setLIntegral_Icc`: `∫_{[a, b]} g + ∫_{[b, c]} g = ∫_{[a, c]} g`
   for `a ≤ b ≤ c` in a linear order, if `μ {b} = 0`.
+* `TauCeti.sum_range_setLIntegral_Icc_natCast_mul`:
+  `∑_{j < n} ∫_{[j k, (j + 1) k]} g = ∫_{[0, n k]} g` for a measure on `ℝ` vanishing on
+  singletons, from the half-open version `TauCeti.sum_setLIntegral_Ioc_adjacent_intervals`.
 -/
 
 public section
@@ -104,5 +109,24 @@ theorem setLIntegral_Icc_add_setLIntegral_Icc {α : Type*} [LinearOrder α] [Top
   have hd : Disjoint (Icc a b) (Ioc b c) :=
     Set.disjoint_left.2 fun x (h1 : x ∈ Icc a b) (h2 : x ∈ Ioc b c) ↦ (not_lt.2 h1.2) h2.1
   rw [h, ← lintegral_union measurableSet_Ioc hd, Icc_union_Ioc_eq_Icc hab hbc]
+
+/-- Lower integrals over the steps `[j k, (j + 1) k]`, `j < n`, of a uniform grid of step `k`
+add up to the lower integral over `[0, n k]`, for a measure on `ℝ` vanishing on singletons. (For
+`k < 0` all these intervals but `[0, 0]` are empty.) -/
+theorem sum_range_setLIntegral_Icc_natCast_mul {μ : Measure ℝ} [NullSingletonClass μ]
+    {g : ℝ → ℝ≥0∞} {k : ℝ} (n : ℕ) :
+    ∑ j ∈ Finset.range n, ∫⁻ x in Icc (j * k) ((j + 1) * k), g x ∂μ =
+      ∫⁻ x in Icc 0 (n * k), g x ∂μ := by
+  rcases le_or_gt 0 k with hk | hk
+  · have hIcc (a b : ℝ) : ∫⁻ x in Icc a b, g x ∂μ = ∫⁻ x in Ioc a b, g x ∂μ :=
+      setLIntegral_congr Ioc_ae_eq_Icc.symm
+    simpa only [hIcc, Nat.cast_add, Nat.cast_one, Nat.cast_zero, zero_mul] using
+      sum_setLIntegral_Ioc_adjacent_intervals (μ := μ) (f := g) (a := fun j : ℕ ↦ (j : ℝ) * k)
+        (fun i j hij ↦ mul_le_mul_of_nonneg_right (Nat.cast_le.2 hij) hk) n
+  · have h (j : ℕ) : Icc ((j : ℝ) * k) ((j + 1) * k) = ∅ := Icc_eq_empty_of_lt (by linarith)
+    rcases n with _ | n
+    · simp
+    · rw [Icc_eq_empty_of_lt (by push_cast; nlinarith [(n.cast_nonneg : (0 : ℝ) ≤ n)])]
+      simp [h]
 
 end TauCeti

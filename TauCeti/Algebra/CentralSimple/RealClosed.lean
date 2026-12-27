@@ -412,7 +412,6 @@ theorem nonempty_algEquiv_quaternion_of_finrank_eq_four (D : Type*) [Ring D] [Is
       j_mul_i := by rw [hanti']; simp }
   -- `ℍ[R]` is a simple ring, its `j`-square `-1` and discriminant `-4` being nonzero, so its maps
   -- to `D` are injective.
-  have : Invertible (2 : R) := invertibleOfNonzero two_ne_zero
   have : IsSimpleRing ℍ[R] := QuaternionAlgebra.isSimpleRing_of_j_sq_mul_discr_ne_zero (by
     rw [QuadraticAlgebra.discr_def]
     norm_num)

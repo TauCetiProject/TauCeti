@@ -31,10 +31,11 @@ interpretation and no ordering of the increments is claimed.
 
 This file gives the two definitions and the facts that hold at a single point, with no measure:
 the characterisation of `lyapunovSum` by its defining limit, the degrees `0` and beyond the
-dimension, the invariance along an orbit through invertible operators, and the sum of all
-exponents of a constant generator. The existence of the limit almost everywhere under
-integrability of `log⁺ ‖A‖` and `log⁺ ‖A⁻¹‖` (the Furstenberg–Kesten theorem) and the ordering
-of the exponents are not proved here.
+dimension, the invariance along an orbit through invertible operators, the sum of all
+exponents of a constant generator, and the order of the exponents at a point where the cocycle is
+invertible and the relevant limits exist. The existence of the limits almost everywhere under
+integrability of `log⁺ ‖A‖` and `log⁺ ‖A⁻¹‖` (the Furstenberg–Kesten theorem) is not proved
+here.
 
 ## Conventions
 
@@ -62,6 +63,10 @@ of the exponents are not proved here.
   exist together and are equal.
 * `TauCeti.lyapunovSum_const_finrank`: for a constant generator `B`, the growth rate in the top
   degree, which is the sum of all the exponents, is `log |det B|`.
+* `TauCeti.lyapunovExponent_succ_le`: where the cocycle is invertible and the growth rates
+  exist, consecutive exponents are in decreasing order.
+* `TauCeti.antitoneOn_lyapunovExponent_of_tendsto`: the resulting order on all indices below
+  the dimension.
 
 ## References
 
@@ -193,5 +198,44 @@ theorem lyapunovExponent_eq_zero_of_finrank_lt (A : Ω → E →L[ℝ] E) (T : �
 theorem lyapunovExponent_apply (hx : IsUnit (A x)) :
     lyapunovExponent A T i (T x) = lyapunovExponent A T i x := by
   rw [lyapunovExponent_def, lyapunovExponent_def, lyapunovSum_apply hx, lyapunovSum_apply hx]
+
+/-! ### Order of the exponents -/
+
+/-- **Order of consecutive exponents.** Suppose that the cocycle is invertible at every time along
+the orbit of `x`, that `i + 1 < dim E`, and that the growth rates in the degrees `i`, `i + 1` and
+`i + 2` exist. Then the exponent of index `i + 1` is at most that of index `i`: the log-concavity
+`‖⋀ⁱB‖ ‖⋀ⁱ⁺²B‖ ≤ ‖⋀ⁱ⁺¹B‖²` of the volume growth passes to the limit. -/
+theorem lyapunovExponent_succ_le (hx : ∀ n, IsUnit (cocycle A T n x))
+    (hi : i + 1 < finrank ℝ E)
+    (h₀ : Tendsto (fun n : ℕ ↦ (n : ℝ)⁻¹ * Real.log (wedgeNorm i (cocycle A T n x))) atTop
+      (𝓝 (lyapunovSum A T i x)))
+    (h₁ : Tendsto (fun n : ℕ ↦ (n : ℝ)⁻¹ * Real.log (wedgeNorm (i + 1) (cocycle A T n x))) atTop
+      (𝓝 (lyapunovSum A T (i + 1) x)))
+    (h₂ : Tendsto (fun n : ℕ ↦ (n : ℝ)⁻¹ * Real.log (wedgeNorm (i + 2) (cocycle A T n x))) atTop
+      (𝓝 (lyapunovSum A T (i + 2) x))) :
+    lyapunovExponent A T (i + 1) x ≤ lyapunovExponent A T i x := by
+  have hle : lyapunovSum A T i x + lyapunovSum A T (i + 2) x ≤
+      2 * lyapunovSum A T (i + 1) x := by
+    refine le_of_tendsto_of_tendsto' (h₀.add h₂) (h₁.const_mul 2) fun n ↦ ?_
+    have hrank :
+        finrank ℝ (LinearMap.range ((cocycle A T n x : E →L[ℝ] E) : E →ₗ[ℝ] E)) = finrank ℝ E :=
+      LinearMap.finrank_range_of_inj (isHomeomorph_of_isUnit (hx n)).injective
+    rw [← mul_add, mul_left_comm]
+    exact mul_le_mul_of_nonneg_left
+      (log_wedgeNorm_add_log_wedgeNorm_le (by rw [hrank]; omega)) (inv_nonneg.2 n.cast_nonneg)
+  simp only [lyapunovExponent_def, add_assoc, Nat.reduceAdd]
+  linarith
+
+/-- Where the cocycle is invertible and the volume growth rates through the top degree
+exist, the Lyapunov exponents decrease on the indices below the dimension. -/
+theorem antitoneOn_lyapunovExponent_of_tendsto (hx : ∀ n, IsUnit (cocycle A T n x))
+    (hlim : ∀ k ≤ finrank ℝ E, ∃ l,
+      Tendsto (fun n : ℕ ↦ (n : ℝ)⁻¹ * Real.log (wedgeNorm k (cocycle A T n x))) atTop (𝓝 l)) :
+    AntitoneOn (fun i ↦ lyapunovExponent A T i x) (Set.Iio (finrank ℝ E)) := by
+  have h k (hk : k ≤ finrank ℝ E) := tendsto_lyapunovSum_iff.2 (hlim k hk)
+  refine antitoneOn_of_add_one_le Set.ordConnected_Iio fun i _ _ hi ↦ ?_
+  rw [Set.mem_Iio] at hi
+  exact lyapunovExponent_succ_le hx hi (h i (by omega)) (h (i + 1) (by omega))
+    (h (i + 2) (by omega))
 
 end TauCeti

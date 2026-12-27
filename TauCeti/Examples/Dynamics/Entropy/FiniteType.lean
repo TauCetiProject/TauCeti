@@ -47,6 +47,17 @@ theorem sftTransitionMatrix_goldenMean : sftTransitionMatrix ℝ goldenMean = !!
   ext i j
   fin_cases i <;> fin_cases j <;> simp [goldenMean]
 
+/-- The vector `(φ, 1)` is an eigenvector of the golden-mean matrix, with eigenvalue the golden
+ratio. -/
+theorem sftTransitionMatrix_goldenMean_mulVec :
+    sftTransitionMatrix ℝ goldenMean *ᵥ ![φ, 1] = φ • ![φ, 1] := by
+  rw [sftTransitionMatrix_goldenMean]
+  ext i
+  fin_cases i
+  · simp [Matrix.mulVec, dotProduct, Fin.sum_univ_two]
+    nlinarith [goldenRatio_sq]
+  · simp [Matrix.mulVec, dotProduct, Fin.sum_univ_two]
+
 /-- The spectral radius of the golden-mean matrix is the golden ratio. -/
 theorem spectralRadius_goldenMean :
     spectralRadius ℝ (sftTransitionMatrix ℝ goldenMean) = ENNReal.ofReal φ := by
@@ -55,15 +66,9 @@ theorem spectralRadius_goldenMean :
     fin_cases i
     · exact goldenRatio_pos
     · exact one_pos
-  have hMv : sftTransitionMatrix ℝ goldenMean *ᵥ ![φ, 1] = φ • ![φ, 1] := by
-    rw [sftTransitionMatrix_goldenMean]
-    ext i
-    fin_cases i
-    · simp [Matrix.mulVec, dotProduct, Fin.sum_univ_two]
-      nlinarith [goldenRatio_sq]
-    · simp [Matrix.mulVec, dotProduct, Fin.sum_univ_two]
   rw [Matrix.spectralRadius_real_eq_of_nonneg (sftTransitionMatrix_nonneg _),
-    Matrix.spectralRadius_eq_of_mulVec_eq_smul (sftTransitionMatrix_nonneg _) hv hMv]
+    Matrix.spectralRadius_eq_of_mulVec_eq_smul (sftTransitionMatrix_nonneg _) hv
+      sftTransitionMatrix_goldenMean_mulVec]
 
 /-- The golden-mean shift, with matrix `!![1, 1; 1, 0]`, has topological entropy
 `log ((1 + √5) / 2)`. -/

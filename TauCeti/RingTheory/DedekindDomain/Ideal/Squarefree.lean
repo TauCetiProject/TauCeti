@@ -25,6 +25,11 @@ and this product is squarefree.
 * `IsDedekindDomain.HeightOneSpectrum.prod_asIdeal_le_asIdeal_iff`: `∏_{w ∈ s} 𝔭_w ≤ 𝔭_v`
   exactly when `v ∈ s`.
 * `IsDedekindDomain.HeightOneSpectrum.squarefree_prod_asIdeal`: `∏_{w ∈ s} 𝔭_w` is squarefree.
+* `Ideal.isRadical_of_squarefree`: a squarefree ideal is radical.
+* `Ideal.exists_heightOneSpectrum_notMem_of_squarefree`: an element outside a squarefree ideal
+  lies outside one of its prime divisors.
+* `IsDedekindDomain.HeightOneSpectrum.exists_one_add_mul_sub_mem_and_mul_mem`: for `r ∉ v`, every
+  residue modulo `v` is that of some `1 + c r` with `c r` in the other primes of a finite set.
 
 ## Squarefree conductors supported on a set of primes
 
@@ -78,6 +83,43 @@ theorem squarefree_prod_asIdeal (s : Finset (HeightOneSpectrum R)) :
   Finset.squarefree_prod_of_pairwise_isCoprime (fun v _ _ _ hvw ↦
     v.prime.irreducible.isRelPrime_iff_not_dvd.2 (asIdeal_dvd_asIdeal_iff.not.2 hvw))
     fun v _ ↦ v.prime.squarefree
+
+/-- In a Dedekind domain a squarefree ideal is radical. -/
+theorem _root_.Ideal.isRadical_of_squarefree {I : Ideal R} (hI : Squarefree I) : I.IsRadical := by
+  rintro r ⟨n, hn⟩
+  rw [← Ideal.span_singleton_le_iff_mem, ← Ideal.dvd_iff_le]
+  refine hI.isRadical n _ ?_
+  rwa [Ideal.dvd_iff_le, Ideal.span_singleton_pow, Ideal.span_singleton_le_iff_mem]
+
+/-- In a Dedekind domain, an element outside a squarefree ideal `I` lies outside some height-one
+prime containing `I`. -/
+theorem _root_.Ideal.exists_heightOneSpectrum_notMem_of_squarefree {I : Ideal R}
+    (hI : Squarefree I) {r : R} (hr : r ∉ I) :
+    ∃ v : HeightOneSpectrum R, I ≤ v.asIdeal ∧ r ∉ v.asIdeal := by
+  by_contra! h
+  have hI0 : I ≠ ⊥ := by simpa using hI.ne_zero
+  rw [← (Ideal.isRadical_of_squarefree hI).radical, ← Ideal.iInf_heightOneSpectrum_eq_radical hI0,
+    Ideal.mem_iInf] at hr
+  exact hr fun v ↦ h v v.property
+
+/-- For a finite set `Q` of height-one primes, a height-one prime `v` and `r ∉ v`, every `y` is
+congruent modulo `v` to an element `1 + c r` with `c r` in every other prime of `Q`. -/
+theorem exists_one_add_mul_sub_mem_and_mul_mem (Q : Finset (HeightOneSpectrum R)) {r : R}
+    (hr : r ∉ v.asIdeal) (y : R) :
+    ∃ c : R, 1 + c * r - y ∈ v.asIdeal ∧ ∀ w ∈ Q, w ≠ v → c * r ∈ w.asIdeal := by
+  classical
+  -- an element `e` of the other primes of `Q` that is not in `v`, and an inverse `t` of `e r`
+  -- modulo `v`
+  obtain ⟨e, he, hev⟩ := not_le_iff_exists_mem_notMem.1
+    ((prod_asIdeal_le_asIdeal_iff (s := Q.erase v)).not.2 (Finset.notMem_erase v Q))
+  obtain ⟨t, i, hi, hti⟩ := v.isMaximal.exists_inv (x := e * r)
+    fun h ↦ (v.isPrime.mem_or_mem h).elim hev hr
+  refine ⟨t * (y - 1) * e, ?_, fun w hw hwv ↦ ?_⟩
+  · have : 1 + t * (y - 1) * e * r - y = -((y - 1) * i) := by linear_combination (y - 1) * hti
+    rw [this]
+    exact neg_mem (Ideal.mul_mem_left _ _ hi)
+  · exact Ideal.mul_mem_right _ _ (Ideal.mul_mem_left _ _
+      (prod_asIdeal_le_asIdeal_iff.2 (Finset.mem_erase.2 ⟨hwv, hw⟩) he))
 
 end IsDedekindDomain.HeightOneSpectrum
 

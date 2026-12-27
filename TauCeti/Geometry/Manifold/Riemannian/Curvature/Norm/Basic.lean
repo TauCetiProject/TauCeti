@@ -10,15 +10,16 @@ public import TauCeti.Geometry.Manifold.Riemannian.Scaling
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Sectional.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Metric
 import TauCeti.Geometry.Manifold.IsManifold.Basic
+import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.FourTensor.Regularity
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Polarization
 
 /-!
 # Bounds and scaling for the full Riemann curvature norm
 
-The full Riemann curvature norm of a smooth metric satisfies `|Rm(c g)| = c⁻¹ |Rm(g)|` for
-positive constants `c`. Consequently, any compact set admits arbitrarily large constant metric
-rescalings whose full curvature norm is below a prescribed positive threshold. On a compact
-manifold this gives a global curvature normalization.
+The full Riemann curvature norm of a smooth metric is continuous and satisfies
+`|Rm(c g)| = c⁻¹ |Rm(g)|` for positive constants `c`. Consequently, any compact set admits
+arbitrarily large constant metric rescalings whose full curvature norm is below a prescribed
+positive threshold. On a compact manifold this gives a global curvature normalization.
 
 A constant-curvature metric in dimension at least two has full curvature norm bounded below
 by the absolute value of its sectional curvature. The exact squared norm at a point with
@@ -137,6 +138,11 @@ theorem riemannCurvatureNorm_rescale_const {c : ℝ} (hc : 0 < c) (x : M) :
     (mul_nonneg (inv_nonneg.mpr hc.le) (g.riemannCurvatureNorm_nonneg x))).mp
   rw [g.riemannCurvatureNorm_sq_rescale_const hc, mul_pow]
 
+/-- The full Riemann curvature norm of a smooth metric is continuous. -/
+theorem continuous_riemannCurvatureNorm : Continuous g.riemannCurvatureNorm := by
+  let _ : RiemannianBundle (TangentSpace I : M → Type _) := ⟨g.toRiemannianMetric⟩
+  exact (CovariantDerivative.leviCivitaConnection I M).continuous_riemannCurvatureNorm
+
 /-- The full Riemann curvature norm of a smooth metric has a uniform positive bound on every
 compact set. -/
 theorem exists_riemannCurvatureNorm_le_of_isCompact {K : Set M} (hK : IsCompact K) :
@@ -187,9 +193,10 @@ theorem riemannCurvatureNorm_eq_zero_of_finrank_le_one (x : M) (hd : finrank ℝ
   let : RiemannianBundle (TangentSpace I : M → Type _) := ⟨g.toRiemannianMetric⟩
   have hdim : finrank ℝ (TangentSpace I x) ≤ 1 := by
     rwa [VectorBundle.finrank_eq ℝ E (TangentSpace I) x]
-  have hcurv := curvatureTensor_eq_zero_of_finrank_le_one (leviCivitaConnection I M) x hdim
+  have hcurv := curvatureTensor_eq_zero_of_finrank_le_one
+    (CovariantDerivative.leviCivitaConnection I M) x hdim
   simpa only [mul_zero] using riemannCurvatureNorm_le_finrank_sq_mul_of_norm_curvatureTensor_le
-    (leviCivitaConnection I M) x (C := 0)
+    (CovariantDerivative.leviCivitaConnection I M) x (C := 0)
       (fun u v w ↦ by simp [hcurv])
 
 open CovariantDerivative Module in
@@ -224,7 +231,7 @@ theorem IsConstantCurvatureTensor.riemannCurvatureNorm_sq
       (finrank ℝ E : ℝ) * ((finrank ℝ E - 1 : ℕ) : ℝ) * (2 * κ ^ 2) := by
   rw [g.riemannCurvatureNorm_def]
   let : RiemannianBundle (TangentSpace I : M → Type _) := ⟨g.toRiemannianMetric⟩
-  exact (leviCivitaConnection I M).riemannCurvatureNorm_sq_of_curvatureTensor_eq x
-    (h.curvatureTensor_eq g κ x)
+  exact (CovariantDerivative.leviCivitaConnection I M).riemannCurvatureNorm_sq_of_curvatureTensor_eq
+    x (h.curvatureTensor_eq g κ x)
 
 end Bundle.ContMDiffRiemannianMetric

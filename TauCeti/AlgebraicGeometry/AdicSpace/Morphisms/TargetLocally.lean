@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.AdicSpace.PreAdicSpace.Adic
 public import TauCeti.AlgebraicGeometry.AdicSpace.PreAdicSpace.Comap
+import TauCeti.AlgebraicGeometry.AdicSpace.Pullback.OpenImmersion
 
 /-!
 # Morphisms of adic spaces locally on the target induced by morphisms of Huber pairs
@@ -35,6 +36,8 @@ target: it descends along open covers of the target.
   weaker target-local property, with the same neighbourhoods.
 * `TauCeti.AdicSpace.targetLocally_of_iSup_eq_top`: every target-local property descends along
   open covers of the target.
+* `TauCeti.AdicSpace.targetLocally_of_forall_exists_isPullback`: every target-local property can
+  be tested after base change along open immersions covering the target.
 * `TauCeti.AdicSpace.targetLocally_presentationLimitPreAdicSpaceComap`: the morphism
   `Spa(B, B⁺) ⟶ Spa(A, A⁺)` induced by a morphism of Huber pairs satisfying `Q` is
   target-locally `Q`.
@@ -299,6 +302,34 @@ for every property `Q` of morphisms of Huber pairs. -/
 instance targetLocally_respectsIso : MorphismProperty.RespectsIso (@targetLocally.{u} Q) :=
   MorphismProperty.RespectsIso.mk _ (fun e _ hf ↦ targetLocally_iso_hom_comp e hf)
     (fun e _ hf ↦ targetLocally_comp_iso_hom e hf)
+
+/-- **Target-local properties can be tested after base change along open immersions covering the
+target**: if every point of `Y` lies in the image of an open immersion along which the base change
+of `q : X ⟶ Y` is target-locally `Q`, then `q` is target-locally `Q`. -/
+theorem targetLocally_of_forall_exists_isPullback {q : X ⟶ Y}
+    (h : ∀ y : Y.obj, ∃ (V W : AdicSpace.{u}) (j : W ⟶ X) (q₀ : W ⟶ V) (i : V ⟶ Y),
+      PreAdicSpace.IsOpenImmersion i.hom ∧ y ∈ Set.range i.hom.base ∧ IsPullback j q₀ q i ∧
+        targetLocally Q q₀) : targetLocally Q q := by
+  choose V W j q₀ i hi hy hpb hq₀ using h
+  let O (y : Y.obj) : Opens Y.obj := ⟨Set.range (i y).hom.base, (hi y).base_open.isOpen_range⟩
+  refine targetLocally_of_iSup_eq_top O
+    (eq_top_iff.mpr fun y _ ↦ Opens.mem_iSup.mpr ⟨y, hy y⟩) fun y ↦ ?_
+  let e : V y ≅ Y.restrict (O y) :=
+    ObjectProperty.isoMk PreAdicSpace.isAdic
+      (IsOpenImmersion.isoRestrictOfRangeEq (i y).hom (O := O y) rfl)
+  have he : e.hom ≫ Y.ofRestrict (O y) = i y := by
+    ext1
+    rw [ObjectProperty.FullSubcategory.comp_hom, ofRestrict_hom]
+    exact IsOpenImmersion.isoRestrictOfRangeEq_hom_ofRestrict (i y).hom (O := O y) rfl
+  have hpb' : IsPullback (j y) (q₀ y ≫ e.hom) q (Y.ofRestrict (O y)) :=
+    (hpb y).of_iso (.refl _) (.refl _) e (.refl _) (by simp) (by simp) (by simp) (by simp [he])
+  -- the restriction of `q` over the image of `i y` is the base change of `q` along `i y`
+  have hq : ObjectProperty.homMk (q.hom.restrictPreimage (O y)) = restrictPreimage q (O y) := by
+    ext1
+    rw [ObjectProperty.homMk_hom, restrictPreimage_hom]
+  rw [hq, ← (isPullback_restrictPreimage q (O y)).flip.isoIsPullback_hom_snd _ _ hpb']
+  exact MorphismProperty.RespectsIso.precomp (@targetLocally.{u} Q) _ _
+    (MorphismProperty.RespectsIso.postcomp (@targetLocally.{u} Q) _ _ (hq₀ y))
 
 /-- **Identities**: if every point of `X` has an open neighbourhood `V ≅ Spa(A, A⁺)`, with
 `(A, A⁺)` complete and Hausdorff and `Q` holding for the identity of `(A, A⁺)`, then the identity

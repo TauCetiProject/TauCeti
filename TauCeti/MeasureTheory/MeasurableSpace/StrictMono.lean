@@ -6,14 +6,16 @@ Authors: Codex
 module
 
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Order
+import TauCeti.MeasureTheory.Constructions.BorelSpace.Order
 
 /-!
 # Measurable sets of strictly increasing families
 
 Strictly increasing families indexed by a countable preorder, such as finite tuples or
 sequences, form a measurable set, as do those whose entries all lie in a given measurable
-set. The values lie in a preorder whose order is closed for a second-countable topology, as
-for the real numbers. These sets describe ordered regions in products.
+set. It suffices that the pairs `(a, b)` with `a < b` form a measurable set. This holds for a
+preorder whose order is closed for a second-countable topology, as for the real numbers. These sets
+describe ordered regions in products.
 -/
 
 public section
@@ -22,20 +24,26 @@ open Set
 
 namespace TauCeti
 
-variable {ι α : Type*} [Preorder ι] [Countable ι] [Preorder α] [TopologicalSpace α]
-  [OrderClosedTopology α] [SecondCountableTopology α] [MeasurableSpace α]
+variable {ι α : Type*} [Preorder ι] [Countable ι] [Preorder α] [MeasurableSpace α]
+
+/-- Strictly increasing families indexed by a countable preorder form a measurable set, as soon as
+the pairs `(a, b)` of values with `a < b` do. -/
+theorem measurableSet_setOf_strictMono_of_measurableSet_lt
+    (hlt : MeasurableSet {p : α × α | p.1 < p.2}) : MeasurableSet {x : ι → α | StrictMono x} := by
+  have h (i j : ι) : MeasurableSet {x : ι → α | x i < x j} := by
+    simpa only [preimage_ofPred_eq] using
+      hlt.preimage ((measurable_pi_apply (X := fun _ ↦ α) i).prodMk (measurable_pi_apply j))
+  simp only [StrictMono, ofPred_forall]
+  exact .iInter fun i => .iInter fun j => .iInter fun _ => h i j
+
+variable [TopologicalSpace α] [OrderClosedTopology α] [SecondCountableTopology α]
   [OpensMeasurableSpace α]
 
 /-- Strictly increasing families indexed by a countable preorder form a measurable set. -/
 theorem measurableSet_setOf_strictMono :
-    MeasurableSet {x : ι → α | StrictMono x} := by
-  -- `x i < x j` holds on the closed set `x i ≤ x j` minus the closed set `x j ≤ x i`.
-  have hlt (i j : ι) : MeasurableSet {x : ι → α | x i < x j} := by
-    simp only [lt_iff_le_not_ge, ofPred_and, ← compl_ofPred]
-    exact (isClosed_le (continuous_apply i) (continuous_apply j)).measurableSet.inter
-      (isClosed_le (continuous_apply j) (continuous_apply i)).measurableSet.compl
-  simp only [StrictMono, ofPred_forall]
-  exact .iInter fun i => .iInter fun j => .iInter fun _ => hlt i j
+    MeasurableSet {x : ι → α | StrictMono x} :=
+  measurableSet_setOf_strictMono_of_measurableSet_lt
+    (measurableSet_lt_of_preorder measurable_fst measurable_snd)
 
 /-- Strictly increasing families with every entry in a measurable set `s` form a measurable
 set. -/

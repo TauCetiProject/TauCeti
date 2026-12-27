@@ -77,6 +77,12 @@ permutation `σ` with `F ≤ H.comap σ`; when `H` has no more edges than `F`, i
   has at most as many edges as `G`, the labelled copies of `G` in `H` are the isomorphisms
   `G ≃g H`; in particular those of `G` in itself are its automorphisms.
 * `SimpleGraph.natCard_iso_self_pos`: a graph on a finite vertex type has an automorphism.
+
+The bijections `V ≃ W` relabel a graph `G` on `V` as the graphs on `W` isomorphic to `G`, and each
+of these arises once for every automorphism of `G`.
+
+* `SimpleGraph.natCard_nonempty_iso_mul_natCard_iso_self`: the number of graphs on `W` isomorphic to
+  `G`, times the number of automorphisms of `G`, is the number of bijections `V ≃ W`.
 -/
 
 public section
@@ -440,5 +446,29 @@ theorem natCard_iso_self_pos [Finite V] (G : SimpleGraph V) : 0 < Nat.card (G �
   labelledCopyCount_self G ▸ labelledCopyCount_pos.2 .rfl
 
 end SameVertices
+
+/-! ### Labelled graphs isomorphic to a given graph -/
+
+omit [Fintype V] [Fintype W] in
+/-- **Counting the labellings of a graph.** The number of graphs on `W` isomorphic to a graph `G` on
+`V`, times the number of automorphisms of `G`, is the number of bijections `V ≃ W`. No finiteness is
+assumed: `Nat.card` is `0` on infinite types. -/
+theorem natCard_nonempty_iso_mul_natCard_iso_self (G : SimpleGraph V) :
+    Nat.card {H : SimpleGraph W // Nonempty (G ≃g H)} * Nat.card (G ≃g G) = Nat.card (V ≃ W) := by
+  -- the bijection `e` relabels `G` as the graph `G.comap e.symm`
+  let relabel (e : V ≃ W) : {H : SimpleGraph W // Nonempty (G ≃g H)} :=
+    ⟨G.comap e.symm, ⟨(Iso.comap e.symm G).symm⟩⟩
+  -- the bijections that relabel `G` as `H` are the isomorphisms `G ≃g H`
+  let fiberEquiv (H : {H : SimpleGraph W // Nonempty (G ≃g H)}) :
+      {e : V ≃ W // relabel e = H} ≃ (G ≃g H.val) :=
+    { toFun := fun e => ⟨e.val, by simp [← e.property, relabel]⟩
+      invFun := fun f => ⟨f.toEquiv, Subtype.ext f.symm.toEmbedding.comap_eq⟩
+      left_inv := fun _ => rfl
+      right_inv := fun _ => rfl }
+  rw [← Nat.card_prod]
+  exact Nat.card_congr <| (Equiv.sigmaEquivProd _ _).symm.trans <|
+    (Equiv.sigmaCongrRight fun H =>
+      (fiberEquiv H).trans (RelIso.relIsoCongr (.refl _) H.property.some.symm)).symm.trans
+      (Equiv.sigmaFiberEquiv relabel)
 
 end SimpleGraph

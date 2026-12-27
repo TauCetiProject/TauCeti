@@ -11,6 +11,7 @@ public import Mathlib.Analysis.InnerProductSpace.Calculus
 public import Mathlib.Analysis.SpecialFunctions.SmoothTransition
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import TauCeti.Analysis.Calculus.CoordinateDeriv
+import TauCeti.Analysis.Normed.Module.Ball
 import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Bounds
 import Mathlib.Analysis.Normed.Module.RCLike.Real
 import Mathlib.Topology.Order.IntermediateValue
@@ -208,10 +209,8 @@ theorem exists_bound_iteratedFDeriv [ProperSpace E] (k : ℕ) :
   exact χ.iteratedFDeriv_eq_zero_of_two_le_norm hk (by simpa using hξ : 2 < ‖ξ‖).le
 
 /-- The dilated cutoff `ξ ↦ χ (t⁻¹ • ξ)` vanishes on the closed ball of radius `t`. -/
-theorem apply_inv_smul_eq_zero {t : ℝ} (ht : 0 < t) {ξ : E} (hξ : ‖ξ‖ ≤ t) : χ (t⁻¹ • ξ) = 0 :=
-  χ.apply_eq_zero_of_norm_le_one <| by
-    rw [norm_smul, Real.norm_of_nonneg (inv_nonneg.2 ht.le)]
-    exact inv_mul_le_one_of_le₀ hξ ht.le
+theorem apply_inv_smul_eq_zero {t : ℝ} {ξ : E} (hξ : ‖ξ‖ ≤ t) : χ (t⁻¹ • ξ) = 0 :=
+  χ.apply_eq_zero_of_norm_le_one (norm_inv_smul_le_one_of_norm_le (hξ.trans (le_abs_self _)))
 
 /-- The dilated cutoff `ξ ↦ χ (t⁻¹ • ξ)` equals `1` outside the open ball of radius `2 * t`. -/
 theorem apply_inv_smul_eq_one {t : ℝ} (ht : 0 < t) {ξ : E} (hξ : 2 * t ≤ ‖ξ‖) :
@@ -229,18 +228,17 @@ theorem finsum_smul_eq_sum {t : ℕ → ℝ} (ht : ∀ j : ℕ, (j : ℝ) + 1 �
   rw [Finset.coe_range, Set.mem_Iio]
   by_contra hjJ
   have hJj : (J : ℝ) ≤ j := by exact_mod_cast not_lt.1 hjJ
-  have htj : 0 < t j := by linarith [ht j, (Nat.cast_nonneg j : (0 : ℝ) ≤ j)]
-  exact hj (by simp only [χ.apply_inv_smul_eq_zero htj (by linarith [ht j]), zero_smul])
+  have hξt : ‖ξ‖ ≤ t j := by linarith [ht j]
+  exact hj (by simp only [χ.apply_inv_smul_eq_zero hξt, zero_smul])
 
 /-- Every iterated derivative of the dilated cutoff `ξ ↦ χ (t⁻¹ • ξ)` vanishes on the closed ball
 of radius `t`. -/
-theorem iteratedFDeriv_comp_inv_smul_eq_zero (k : ℕ) {t : ℝ} (ht : 0 < t) {ξ : E}
+theorem iteratedFDeriv_comp_inv_smul_eq_zero (k : ℕ) {t : ℝ} {ξ : E}
     (hξ : ‖ξ‖ ≤ t) : iteratedFDeriv ℝ k (fun η => χ (t⁻¹ • η)) ξ = 0 := by
   rw [iteratedFDeriv_comp_const_smul _ χ.contDiff]
   dsimp only
-  rw [χ.iteratedFDeriv_eq_zero_of_norm_le_one k, smul_zero]
-  rw [norm_smul, Real.norm_of_nonneg (inv_nonneg.2 ht.le)]
-  exact inv_mul_le_one_of_le₀ hξ ht.le
+  rw [χ.iteratedFDeriv_eq_zero_of_norm_le_one k
+    (norm_inv_smul_le_one_of_norm_le (hξ.trans (le_abs_self _))), smul_zero]
 
 /-- If `k = 0` or `‖ξ / R‖ < 2`, then `|R⁻¹|^k ≤ |R⁻¹|^k ⟨2R⟩^k ⟨ξ⟩^(-k)`: below the radius
 `2 |R|` the weight `⟨ξ⟩^(-k)` is bounded below by `⟨2R⟩^(-k)`, and for `R = 0` both sides vanish. -/

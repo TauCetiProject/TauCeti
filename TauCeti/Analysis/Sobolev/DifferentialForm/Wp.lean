@@ -13,6 +13,7 @@ import TauCeti.Analysis.Distribution.TestFunction.Lp
 import TauCeti.Analysis.Normed.Lp.ProdLp
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.MeasureTheory.Function.Lp.Norm
+import TauCeti.Topology.Algebra.Module.Alternating.TopDegree
 
 /-!
 # Sobolev spaces of differential forms
@@ -274,6 +275,22 @@ theorem norm_le_norm_value_add_norm_extDeriv (u : WpForm μ Ω p k) :
     rw [one_mul, one_mul, hv, hd]
     exact WithLp.prod_norm_le_norm_fst_add_norm_snd _
   simpa using Lp.norm_le_add_of_ae_norm_le zero_le_one zero_le_one hle
+
+/-- In top degree and above, the weak exterior derivative vanishes. -/
+theorem extDeriv_eq_zero_of_finrank_le (hk : Module.finrank ℝ V ≤ k) (u : WpForm μ Ω p k) :
+    extDeriv u = 0 := by
+  refine Lp.eq_zero_iff_ae_eq_zero.2 (Filter.Eventually.of_forall fun x ↦ ?_)
+  rw [Pi.zero_apply]
+  apply Covector.ext
+  rw [Covector.ofCovector_zero]
+  exact ContinuousAlternatingMap.eq_zero_of_finrank_lt _ (by simpa using Nat.lt_succ_of_le hk)
+
+/-- In top degree and above, the `Lᵖ` norm of the form equals its graph norm. -/
+theorem norm_value_of_finrank_le (hk : Module.finrank ℝ V ≤ k) (u : WpForm μ Ω p k) :
+    ‖value u‖ = ‖u‖ := by
+  refine le_antisymm (norm_value_le u) ?_
+  simpa only [extDeriv_eq_zero_of_finrank_le hk u, norm_zero, add_zero] using
+    norm_le_norm_value_add_norm_extDeriv u
 
 /-- At `p = 2`, the squared graph norm is the sum of the squared norms of the form and of its
 weak exterior derivative. -/

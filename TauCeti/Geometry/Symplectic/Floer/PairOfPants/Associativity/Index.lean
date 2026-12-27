@@ -9,6 +9,8 @@ public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Associativity
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.MovingEnds.ConleyZehnder
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.MovingEnds.Index
 import TauCeti.Analysis.InnerProductSpace.Calculus
+import TauCeti.Analysis.ODE.PeriodicOrbitLimit
+import TauCeti.Analysis.SpecialFunctions.Exp.Limits
 
 /-!
 # The index along the associativity family
@@ -52,7 +54,10 @@ exactly when `CZ(y 0) + CZ(y 1) + CZ(y 2) + CZ(y_∞) = 2n`. The same formula ho
 solve the Floer equation of the family far out on the ends and converge there to the orbits, with
 slice defects tending to zero, as solutions of the family do
 (`isFredholm_floerConformalSobolevOperator_associativityPerturbation_and_index_eq_sum_of_tendsto`,
-from `isFredholm_floerConformalSobolevOperator_and_index_eq_sum_of_movingEnds_of_tendsto`).
+from `isFredholm_floerConformalSobolevOperator_and_index_eq_sum_of_movingEnds_of_tendsto`). In
+particular it holds along maps converging to the orbits in `C¹` at an exponential rate, as Floer
+solutions at nondegenerate orbits do
+(`isFredholm_floerConformalSobolevOperator_associativityPerturbation_and_index_eq_sum_of_exp`).
 
 ## References
 
@@ -329,5 +334,112 @@ theorem
     (fun ζ hζ ↦ hFout ζ ((le_max_left R 1).trans_lt hζ)) hux hδ huxout hδout
   rw [Fintype.card_fin] at h
   exact ⟨h.1, h.2.trans (by norm_num)⟩
+
+/-- **The index along the associativity family, for ends converging exponentially.** Let `F`,
+`K_τ = TauCeti.Floer.associativityPerturbation H Hout G G' L τ`, `y i`, `y_∞` and `u` be as in
+`isFredholm_floerConformalSobolevOperator_associativityPerturbation_and_index_eq_sum_of_tendsto`,
+except that instead of the uniform convergence of the loops and slice defects, `u` converges to the
+orbits in `C¹` at an exponential rate: `‖u(ψ_i(s, t)) - y_i(t)‖` and the distance from
+`d(u ∘ ψ_i)(s, t)` to `(σ, τ') ↦ τ' X_{H i t}(y_i(t))` are at most `C_i e^{-κ_i s}` on
+`t ∈ [0, 1]` for all large `s`, in the chart `ψ_i = realChart (z ↦ c_τ i + a_τ i φ₀(z))` of the
+input end `i`, and likewise on the output end, read in the positive end chart `φ'_∞`, with the end
+Hamiltonian `t ↦ -Hout(-t)`. Then the realization `D_u : W^{1,2}_0 → L²` of the linearized Floer
+operator of `K_τ` with the complex structure `i` along `u` is Fredholm of index
+`CZ(H 0, y 0) + CZ(H 1, y 1) + CZ(H 2, y 2) + CZ(-Hout(-·), y_∞) - 2n`. -/
+theorem
+    isFredholm_floerConformalSobolevOperator_associativityPerturbation_and_index_eq_sum_of_exp
+    {H : Fin 3 → ℝ → F → ℝ} (hH : ∀ i, Periodic (H i) 1) (hHs : ∀ i, ContDiff ℝ 3 (uncurry (H i)))
+    {Λ : Fin 3 → ℝ≥0}
+    (hX : ∀ i, LipschitzWith (Λ i) ((imInnerSymplecticForm F).timeDependentHamiltonianSuspension
+      (H i)))
+    {y : Fin 3 → ℝ → F}
+    (hy : ∀ i t, HasDerivAt (y i) ((imInnerSymplecticForm F).hamiltonianVectorField (H i t)
+      (y i t)) t)
+    (hyp : ∀ i, Periodic (y i) 1)
+    (hnd : ∀ i, IsNondegenerateFixedPt 𝓘(ℝ, F)
+      ((imInnerSymplecticForm F).timeDependentHamiltonianFlow (H i) (hX i) 0 1) (y i 0))
+    {Hout : ℝ → F → ℝ} (hHout : Periodic Hout 1) (hHouts : ContDiff ℝ 3 (uncurry Hout))
+    {Λout : ℝ≥0}
+    (hXout : LipschitzWith Λout
+      ((imInnerSymplecticForm F).timeDependentHamiltonianSuspension fun t y ↦ -Hout (-t) y))
+    {yout : ℝ → F}
+    (hyout : ∀ t, HasDerivAt yout
+      ((imInnerSymplecticForm F).hamiltonianVectorField (fun y ↦ -Hout (-t) y) (yout t)) t)
+    (hyoutp : Periodic yout 1)
+    (hndout : IsNondegenerateFixedPt 𝓘(ℝ, F)
+      ((imInnerSymplecticForm F).timeDependentHamiltonianFlow (fun t y ↦ -Hout (-t) y) hXout 0 1)
+        (yout 0))
+    {G G' : ℝ → F → ℝ} (hG : Periodic G 1) (hGs : ContDiff ℝ 2 (uncurry G))
+    (hG' : Periodic G' 1) (hG's : ContDiff ℝ 2 (uncurry G')) {L : ℝ} (hL : 4 < L) (τ : ℝ)
+    {u : ℝ × ℝ → F}
+    (hu : ContDiffOn ℝ 1 u
+      {z | ∀ i, equivRealProdCLM.symm z ≠ associativityCenter (Real.exp (-(2 * π * L)) / 4) τ i})
+    {R : ℝ}
+    (hF : ∀ i (ζ : ℝ × ℝ), R < ζ.1 → IsComplexLinearMap (AlmostComplexStructure.product ℝ)
+      (AlmostComplexStructure.ofComplexModule F)
+      ((imInnerSymplecticForm F).perturbedFDeriv
+        (fun z x ↦ associativityPerturbation H Hout G G' L τ (equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ associativityPerturbation H Hout G G' L τ (equivRealProdCLM.symm z) x I) u
+        (realChart (fun z ↦ associativityCenter (Real.exp (-(2 * π * L)) / 4) τ i +
+          associativityScale (Real.exp (-(2 * π * L)) / 4) τ i * zero.cylindricalEndLift z) ζ) :
+        ℝ × ℝ →ₗ[ℝ] F))
+    (hFout : ∀ ζ : ℝ × ℝ, R < ζ.1 → IsComplexLinearMap (AlmostComplexStructure.product ℝ)
+      (AlmostComplexStructure.ofComplexModule F)
+      ((imInnerSymplecticForm F).perturbedFDeriv
+        (fun z x ↦ associativityPerturbation H Hout G G' L τ (equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ associativityPerturbation H Hout G G' L τ (equivRealProdCLM.symm z) x I) u
+        (positiveEndChart inf ζ) : ℝ × ℝ →ₗ[ℝ] F))
+    {C κ : Fin 3 → ℝ} (hκ : ∀ i, 0 < κ i)
+    (hux : ∀ i, ∀ᶠ s in atTop, ∀ t ∈ Icc (0 : ℝ) 1,
+      ‖(u ∘ realChart fun z ↦ associativityCenter (Real.exp (-(2 * π * L)) / 4) τ i +
+          associativityScale (Real.exp (-(2 * π * L)) / 4) τ i * zero.cylindricalEndLift z)
+          (s, t) - y i t‖ ≤ C i * Real.exp (-(κ i * s)))
+    (hdux : ∀ i, ∀ᶠ s in atTop, ∀ t ∈ Icc (0 : ℝ) 1,
+      ‖fderiv ℝ (u ∘ realChart fun z ↦ associativityCenter (Real.exp (-(2 * π * L)) / 4) τ i +
+          associativityScale (Real.exp (-(2 * π * L)) / 4) τ i * zero.cylindricalEndLift z)
+          (s, t) - (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight
+          ((imInnerSymplecticForm F).hamiltonianVectorField (H i t) (y i t))‖ ≤
+        C i * Real.exp (-(κ i * s)))
+    {Cout κout : ℝ} (hκout : 0 < κout)
+    (huxout : ∀ᶠ s in atTop, ∀ t ∈ Icc (0 : ℝ) 1,
+      ‖(u ∘ positiveEndChart inf) (s, t) - yout t‖ ≤ Cout * Real.exp (-(κout * s)))
+    (hduxout : ∀ᶠ s in atTop, ∀ t ∈ Icc (0 : ℝ) 1,
+      ‖fderiv ℝ (u ∘ positiveEndChart inf) (s, t) - (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight
+        ((imInnerSymplecticForm F).hamiltonianVectorField (fun y ↦ -Hout (-t) y) (yout t))‖ ≤
+        Cout * Real.exp (-(κout * s))) :
+    ((imInnerSymplecticForm F).floerConformalSobolevOperator
+      {z | ∀ i, equivRealProdCLM.symm z ≠ associativityCenter (Real.exp (-(2 * π * L)) / 4) τ i}
+      (movingEndsWeight (associativityCenter (Real.exp (-(2 * π * L)) / 4) τ))
+      (fun _ _ ↦ (AlmostComplexStructure.ofComplexModule F).toLinearMap.toContinuousLinearMap)
+      (fun z x ↦ associativityPerturbation H Hout G G' L τ (equivRealProdCLM.symm z) x 1)
+      (fun z x ↦ associativityPerturbation H Hout G G' L τ (equivRealProdCLM.symm z) x I)
+      u).IsFredholm ∧
+    (((imInnerSymplecticForm F).floerConformalSobolevOperator
+      {z | ∀ i, equivRealProdCLM.symm z ≠ associativityCenter (Real.exp (-(2 * π * L)) / 4) τ i}
+      (movingEndsWeight (associativityCenter (Real.exp (-(2 * π * L)) / 4) τ))
+      (fun _ _ ↦ (AlmostComplexStructure.ofComplexModule F).toLinearMap.toContinuousLinearMap)
+      (fun z x ↦ associativityPerturbation H Hout G G' L τ (equivRealProdCLM.symm z) x 1)
+      (fun z x ↦ associativityPerturbation H Hout G G' L τ (equivRealProdCLM.symm z) x I)
+      u).index : ℝ) =
+      ∑ i, (imInnerSymplecticForm F).orbitConleyZehnderIndex ((hHs i).of_le (by norm_num))
+          (continuous_iff_continuousAt.2 fun t ↦ (hy i t).continuousAt) +
+        (imInnerSymplecticForm F).orbitConleyZehnderIndex (H := fun t y ↦ -Hout (-t) y)
+          (hHouts.uncurry_neg_comp_neg.of_le (by norm_num))
+          (continuous_iff_continuousAt.2 fun t ↦ (hyout t).continuousAt) -
+        2 * Module.finrank ℂ F := by
+  -- Exponential convergence makes the loops converge uniformly, with slice defects tending to
+  -- zero, on every end.
+  have hend (i : Fin 3) := tendstoUniformlyOn_and_sliceDefect_of_norm_sub_le
+    ((imInnerSymplecticForm F).contDiff_hamiltonianVectorField_uncurry (n := 1)
+      ((hHs i).of_le (by norm_num))).continuous
+    (hy i) (tendsto_const_mul_exp_neg_mul_atTop (C i) (hκ i)) (hux i) (hdux i)
+  have hendout := tendstoUniformlyOn_and_sliceDefect_of_norm_sub_le
+    ((imInnerSymplecticForm F).contDiff_hamiltonianVectorField_uncurry (n := 1)
+      (hHouts.uncurry_neg_comp_neg.of_le (by norm_num))).continuous
+    hyout (tendsto_const_mul_exp_neg_mul_atTop Cout hκout) huxout hduxout
+  exact
+    isFredholm_floerConformalSobolevOperator_associativityPerturbation_and_index_eq_sum_of_tendsto
+      hH hHs hX hy hyp hnd hHout hHouts hXout hyout hyoutp hndout hG hGs hG' hG's hL τ hu hF hFout
+      (fun i ↦ (hend i).1) (fun i ↦ (hend i).2) hendout.1 hendout.2
 
 end TauCeti.SymplecticForm
