@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Algebra.Category.ModuleCat.Products
 public import TauCeti.Algebra.Homology.DG.Twisted.RowFinite.Coefficients
-public import TauCeti.Algebra.Homology.DG.Module.Right.Shifted
+public import TauCeti.Algebra.Homology.DG.Twisted.SpectralSequence.Splitting
 
 /-!
 # Twisted complexes whose cocycle acts by zero on the coefficients
