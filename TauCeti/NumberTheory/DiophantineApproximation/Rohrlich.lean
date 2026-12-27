@@ -46,9 +46,10 @@ pairs satisfying the congruences form a subgroup of `ℤ²` all of whose nonzero
 least a constant times `q`. For `c < 1 / 2`, cut the box of side `q ^ d` into cells of side
 `q ^ c`. The difference `w` of two counted pairs in one cell is short and satisfies the
 congruences, so by the first bound its linear form vanishes at some `p`. Its determinant with
-either pair is then at most `2 q ^ (c + d)`, too small to be a nonzero multiple of `q`, so that
-pair lies on the same line through the origin and is excluded. Hence each cell contains at most
-one counted pair. For `c ≥ 1 / 2` we have `d < 1 / 2`, and the first bound applies.
+either pair is then at most `2 q ^ (c + d)`, below the lower bound `q ∏_{p ∈ P} max ‖α_p‖ ‖β_p‖`
+that every nonzero determinant satisfies, so it vanishes; that pair then lies on the same line
+through the origin and is excluded. Hence each cell contains at most one counted pair. For
+`c ≥ 1 / 2` we have `d < 1 / 2`, and the first bound applies.
 
 ## Main definitions and results
 
@@ -146,6 +147,13 @@ theorem rohrlichSet_unit_mul (γ : (p : Nat.Primes) → ℤ_[p]ˣ) :
 theorem rohrlichCount_unit_mul (γ : (p : Nat.Primes) → ℤ_[p]ˣ) :
     rohrlichCount P (fun p ↦ γ p * α p) (fun p ↦ γ p * β p) q t = rohrlichCount P α β q t := by
   rw [rohrlichCount, rohrlichSet_unit_mul, rohrlichCount]
+
+/-- If `α_p = β_p = 0` for some `p ∈ P`, no pair is counted. -/
+private theorem rohrlichCount_eq_zero_of_eq_zero {p : Nat.Primes} (hp : p ∈ P) (hαp : α p = 0)
+    (hβp : β p = 0) : rohrlichCount P α β q t = 0 := by
+  rw [rohrlichCount, Set.ncard_eq_zero finite_rohrlichSet, Set.eq_empty_iff_forall_notMem]
+  rintro x ⟨-, -, hx⟩
+  exact (hx p hp).2 (by rw [hαp, hβp, mul_zero, mul_zero, sub_zero])
 
 /-! ### Proof of Rohrlich's first bound -/
 
@@ -350,10 +358,7 @@ theorem rohrlichCount_eq_zero (P : Finset Nat.Primes) (α β : (p : Nat.Primes) 
   -- If some `(α_p, β_p)` vanishes, no pair is counted.
   by_cases hzero : ∃ p ∈ P, α p = 0 ∧ β p = 0
   · obtain ⟨p, hp, hαp, hβp⟩ := hzero
-    refine ⟨0, fun q _ _ ↦ ?_⟩
-    rw [rohrlichCount, Set.ncard_eq_zero finite_rohrlichSet, Set.eq_empty_iff_forall_notMem]
-    rintro x ⟨-, -, hx⟩
-    exact (hx p hp).2 (by rw [hαp, hβp, mul_zero, mul_zero, sub_zero])
+    exact ⟨0, fun q _ _ ↦ rohrlichCount_eq_zero_of_eq_zero hp hαp hβp⟩
   have hne : ∀ p ∈ P, α p ≠ 0 ∨ β p ≠ 0 := fun p hp ↦ by
     by_contra h
     exact hzero ⟨p, hp, by simpa [not_or] using h⟩
@@ -520,11 +525,7 @@ theorem rohrlichCount_le_sq (P : Finset Nat.Primes) (α β : (p : Nat.Primes) �
   by_cases hzero : ∃ p ∈ P, α p = 0 ∧ β p = 0
   · obtain ⟨p, hp, hαp, hβp⟩ := hzero
     refine ⟨0, fun q _ _ ↦ ?_⟩
-    have h0 : rohrlichCount P α β q ((q : ℝ) ^ d) = 0 := by
-      rw [rohrlichCount, Set.ncard_eq_zero finite_rohrlichSet, Set.eq_empty_iff_forall_notMem]
-      rintro x ⟨-, -, hx⟩
-      exact (hx p hp).2 (by rw [hαp, hβp, mul_zero, mul_zero, sub_zero])
-    rw [h0, Nat.cast_zero]
+    rw [rohrlichCount_eq_zero_of_eq_zero hp hαp hβp, Nat.cast_zero]
     positivity
   have hκ : 0 < ∏ p ∈ P, max ‖α p‖ ‖β p‖ := prod_pos fun p hp ↦ by
     by_contra h
