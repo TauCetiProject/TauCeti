@@ -497,13 +497,12 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
 include h hf hc hdense
 
 omit [Countable ι] hc hdense in
-/-- **A fundamental class gives every rigid trajectory a unit coefficient.** For critical points
+/-- **A fundamental class gives every rigid trajectory a unit coefficient.** For points
 `x` and `y` with `ind x ≤ ind y + 1`, the trajectory space `L(x, y)` is discrete with empty
 boundary: for `ind x = ind y + 1` it is the finite set of rigid trajectories. If a chain `a`
 represents a fundamental class of `L(x, y)` relative to its boundary with coefficients in `k`, its
 `0`-dimensional part gives every trajectory a unit coefficient. -/
-theorem isUnit_zeroEquiv_apply_of_isFundamentalClassRel (k : Type) [CommRing k]
-    {x y : criticalPoints 𝓘(ℝ, E) f}
+theorem isUnit_zeroEquiv_apply_of_isFundamentalClassRel (k : Type) [CommRing k] {x y : M}
     (hxy : manifoldMorseIndex 𝓘(ℝ, E) f x ≤ manifoldMorseIndex 𝓘(ℝ, E) f y + 1)
     {μ : ((TopPair.ofSubset (X := TopCat.of (hX.morseBrokenTrajectorySpace c x y))
       (hX.morseBrokenTrajectorySpaceBoundary c x y)).cubicalChainComplex k).homology

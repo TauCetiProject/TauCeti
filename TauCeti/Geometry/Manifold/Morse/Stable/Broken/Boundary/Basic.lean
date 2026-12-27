@@ -300,7 +300,7 @@ include h hf in
 /-- **The unbroken trajectories are dense in `L(x, y)`.** Every broken trajectory is a limit of
 unbroken ones by gluing
 (`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.morseBrokenTrajectoryRecords_subset_closure`). -/
-theorem dense_compl_morseBrokenTrajectorySpaceBoundary (x y : criticalPoints 𝓘(ℝ, E) f) :
+theorem dense_compl_morseBrokenTrajectorySpaceBoundary (x y : M) :
     Dense (hX.morseBrokenTrajectorySpaceBoundary c x y)ᶜ := by
   intro b
   obtain ⟨hxy, hb⟩ := mem_morseBrokenTrajectorySpace.1 b.property
