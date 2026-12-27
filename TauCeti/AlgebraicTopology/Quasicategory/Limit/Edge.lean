@@ -252,18 +252,13 @@ theorem isLimit_iff_isEquivalence_edge (hx : L.IsInitialVertex x) {p : L ⟶ C} 
     slice.IsLimit p c ↔ (slice.edge c x).IsEquivalence := by
   -- Restriction to `x` is a trivial fibration, since the inclusion of `x` is left anodyne.
   have hj := slice.rlp_map_of_leftAnodyneExtensions p hx.leftAnodyneExtensions_const
-  rw [slice.isLimit_iff, ← isTerminalVertex_app_iff_of_rlp_monomorphisms hj,
+  rw [slice.isLimit_iff, ← isTerminalVertex_iff_of_rlp_monomorphisms hj,
     ← slice.isLimit_iff, slice.isLimit_map_const_iff_isEquivalence_edge]
 
 /-- A diagram in a quasicategory on a simplicial set with an initial vertex has a limit cone. -/
-theorem exists_isLimit (hx : L.IsInitialVertex x) (p : L ⟶ C) : ∃ c, slice.IsLimit p c := by
-  have hj := slice.rlp_map_of_leftAnodyneExtensions p hx.leftAnodyneExtensions_const
-  obtain ⟨c, hc⟩ : ∃ c, slice.IsLimit ((const x : Δ[0] ⟶ L) ≫ p) c := by
-    rw [const_comp]
-    exact slice.exists_isLimit_const _
-  obtain ⟨d, rfl⟩ := exists_app_eq_of_rlp hj c
-  rw [slice.isLimit_iff, isTerminalVertex_app_iff_of_rlp_monomorphisms hj] at hc
-  exact ⟨d, (slice.isLimit_iff d).2 hc⟩
+theorem exists_isLimit (hx : L.IsInitialVertex x) (p : L ⟶ C) : ∃ c, slice.IsLimit p c :=
+  (slice.exists_isLimit_iff_exists_isColimit_op p).2
+    (((isInitialVertex_iff_isTerminalVertex_op x).1 hx).exists_isColimit (opFunctor.map p))
 
 /-- Limits indexed by a simplicial set `L` with an initial vertex are absolute, dually to
 `SSet.IsTerminalVertex.isColimit_map`: every map `H : C ⟶ D` of quasicategories sends a limit cone

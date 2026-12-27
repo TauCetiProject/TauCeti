@@ -254,10 +254,13 @@ lemma homotopyClass₂_id :
 /-- Composing with the class of a constant homotopy `J` does not change the class of `H`. The two
 ends `g` and `h` of `J` are only propositionally equal, so the statement compares underlying
 maps. -/
-lemma homotopyClass₂_comp_eq_of_h_eq (hg : g = h) (H : Homotopy f.hom g.hom)
+lemma homotopyClass₂_comp_eq_of_h_eq (H : Homotopy f.hom g.hom)
     (J : Homotopy g.hom h.hom) (hJ : J.h = CartesianMonoidalCategory.fst _ _ ≫ h.hom)
     (K : Homotopy f.hom h.hom) (hK : H.h = K.h) :
     homotopyClass₂ H ≫ homotopyClass₂ J = homotopyClass₂ K := by
+  have hg : g = h := by
+    ext1
+    rw [← H.h₁, hK, K.h₁]
   subst hg
   obtain rfl : H = K := RelativeMorphism.Homotopy.ext hK
   rw [homotopyClass₂_eq_id J hJ, Category.comp_id]

@@ -66,9 +66,6 @@ private theorem nonempty_adjunction_of_isLimit_pointwiseCone {C : QCat.{u}}
   let A : QCat.{u} := ⟨(S : SSet), inferInstance⟩
   let ι' : A ⟶ C := ObjectProperty.homMk S.ι
   let L' : C ⟶ A := ObjectProperty.homMk L
-  have hLL' : L' ≫ ι' ≫ L' = L' := by
-    ext1; exact (congrArg (L ≫ ·) hL).trans (Category.comp_id L)
-  have hι' : ι' ≫ L' ≫ ι' = ι' := by ext1; exact hLι
   let ε : Homotopy (S.ι ≫ L) (𝟙 (S : SSet)) :=
     .mk' (fst _ _) (by simpa using hL.symm) (by simp)
   -- The left triangle: `η ≫ L` and the constant homotopy of `L` agree on `A`.
@@ -87,9 +84,9 @@ private theorem nonempty_adjunction_of_isLimit_pointwiseCone {C : QCat.{u}}
   -- definitionally unital and associative, and `L'.hom` and `ι'.hom` unfold to `L` and `S.ι`.
   refine ⟨.ofHomotopies (F := L') (G := ι') η ε ?_ ?_⟩
   · exact (homotopyClass₂_comp_eq_of_h_eq (f := L') (g := L' ≫ ι' ≫ L')
-      hLL' _ _ ((precomp_h ε L).trans (whiskerRight_fst _ _)) K
+      _ _ ((precomp_h ε L).trans (whiskerRight_fst _ _)) K
       (postcomp_h η L)).trans hK
-  · exact (homotopyClass₂_comp_eq_of_h_eq (f := ι') (g := ι' ≫ L' ≫ ι') hι' _ _
+  · exact (homotopyClass₂_comp_eq_of_h_eq (f := ι') (g := ι' ≫ L' ≫ ι') _ _
       (postcomp_h ε S.ι) K' ((precomp_h η S.ι).trans hη)).trans
         (homotopyClass₂_eq_id (f := ι') K' rfl)
 

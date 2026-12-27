@@ -40,7 +40,7 @@ example (v₁ v₂ : V) (w₁ w₂ : W) :
       CompletedTensor.toCompletion A V W (v₁ ⊗ₜ[A] w₁ - v₂ ⊗ₜ[A] w₂) := by
   simp
 
-variable [IsTopologicalRing A] [IsTopologicalAddGroup V] [IsTopologicalAddGroup W]
+variable [IsTopologicalAddGroup V] [IsTopologicalAddGroup W]
 
 /-- Negating both factors sends `v ⊗ w` back to `v ⊗ w`. -/
 example (v : V) (w : W) :

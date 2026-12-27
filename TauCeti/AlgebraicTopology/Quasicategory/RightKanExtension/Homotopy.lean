@@ -21,8 +21,9 @@ category of `Fun(B, D)` is unique.
 
 * `SSet.exists_homotopy_whiskerRight_ι_eq`: the existence of the extension, under the hypotheses
   above on `B`, `D`, `S` and `G'`.
-* `SSet.homMk_ihomEdgeEquiv_symm_eq_of_whiskerRight_ι_eq`: its uniqueness in the homotopy category,
-  under the same hypotheses.
+* `SSet.homMk_eq_of_homMk_map_pre_eq`: the restriction determines the class of an extension
+  in the homotopy category.
+* `SSet.homMk_ihomEdgeEquiv_symm_eq_of_whiskerRight_ι_eq`: the case of equal restrictions.
 
 ## References
 
@@ -80,27 +81,20 @@ theorem exists_homotopy_whiskerRight_ι_eq {S : B.Subcomplex}
   exact (congrArg yonedaEquiv.symm (ihomEdgeEquiv_symm_apply_edge _ _ α)).trans
     (Equiv.symm_apply_apply _ _)
 
-/-- **Homotopies into a right Kan extension are determined by their restriction.** Let `S` be a
-subcomplex of a quasicategory `B` and `G'` a map to a quasicategory `D` all of whose pointwise cones
-along `S` are limit cones. Two homotopies from a map `G` to `G'` represent the same morphism in the
-homotopy category of `Fun(B, D)` if their restrictions to `S` are equal. -/
-theorem homMk_ihomEdgeEquiv_symm_eq_of_whiskerRight_ι_eq {S : B.Subcomplex}
-    (hG' : ∀ b, slice.IsLimit _ (comma.pointwiseCone S.ι b G' rfl)) {β β' : Homotopy G G'}
-    (h : S.ι ▷ Δ[1] ≫ β.h = S.ι ▷ Δ[1] ≫ β'.h) :
-    HomotopyCategory.homMk ((ihomEdgeEquiv _ _).symm β) =
-      HomotopyCategory.homMk ((ihomEdgeEquiv _ _).symm β') := by
-  let e := (ihomEdgeEquiv _ _).symm β
-  let e' := (ihomEdgeEquiv _ _).symm β'
-  have he : ((pre S.ι).app D).app _ e.edge = ((pre S.ι).app D).app _ e'.edge := by
-    rw [ihomEdgeEquiv_symm_apply_edge, ihomEdgeEquiv_symm_apply_edge, ← yonedaEquiv_comp,
-      ← yonedaEquiv_comp, curry_pre_app, curry_pre_app, h]
-  -- The faces of the required triangle are `β`, `β'` and the identity of `G`.
+/-- Two edges into a right Kan extension have the same class in the homotopy category
+if their restrictions represent the same morphism. -/
+theorem homMk_eq_of_homMk_map_pre_eq {S : B.Subcomplex}
+    (hG' : ∀ b, slice.IsLimit _ (comma.pointwiseCone S.ι b G' rfl))
+    {e e' : Edge ((ihomObj₀Equiv B D).symm G) ((ihomObj₀Equiv B D).symm G')}
+    (h : HomotopyCategory.homMk (e.map ((pre S.ι).app D)) =
+      HomotopyCategory.homMk (e'.map ((pre S.ι).app D))) :
+    HomotopyCategory.homMk e = HomotopyCategory.homMk e' := by
+  obtain ⟨s⟩ := (HomotopyCategory.homMk_eq_homMk_iff _ _).1 h
+  -- Lift the triangle witnessing equality of the restricted classes with this boundary.
   have hf := boundary.isCompatible_edges (.id _) e e'
   have h₀ : boundary.ι 0 ≫ hf.desc = yonedaEquiv.symm e.edge := hf.ι_desc 0
   have h₁ : boundary.ι 1 ≫ hf.desc = yonedaEquiv.symm e'.edge := hf.ι_desc 1
   have h₂ : boundary.ι 2 ≫ hf.desc = yonedaEquiv.symm (Edge.id _).edge := hf.ι_desc 2
-  -- On `S` this boundary bounds the degenerate triangle on the common restriction.
-  let s := Edge.CompStruct.idComp (e.map ((pre S.ι).app D))
   have w : hf.desc ≫ (pre S.ι).app D = ∂Δ[2].ι ≫ yonedaEquiv.symm s.simplex := by
     rw [boundary.eq_ι_comp_iff, Equiv.apply_symm_apply]
     intro j
@@ -110,7 +104,7 @@ theorem homMk_ihomEdgeEquiv_symm_eq_of_whiskerRight_ι_eq {S : B.Subcomplex}
       rw [yonedaEquiv_comp, Equiv.apply_symm_apply, Edge.map_edge]
     · refine Eq.trans ?_ s.d₁.symm
       refine (congrArg yonedaEquiv ((reassoc_of% h₁) _)).trans ?_
-      rw [yonedaEquiv_comp, Equiv.apply_symm_apply, Edge.map_edge, he]
+      rw [yonedaEquiv_comp, Equiv.apply_symm_apply, Edge.map_edge]
     · refine Eq.trans ?_ s.d₂.symm
       refine (congrArg yonedaEquiv ((reassoc_of% h₂) _)).trans ?_
       rw [yonedaEquiv_comp, Equiv.apply_symm_apply, ← Edge.map_edge, Edge.map_id]
@@ -128,5 +122,21 @@ theorem homMk_ihomEdgeEquiv_symm_eq_of_whiskerRight_ι_eq {S : B.Subcomplex}
   · rw [h₂, Equiv.apply_symm_apply]
   · rw [h₀, Equiv.apply_symm_apply]
   · rw [h₁, Equiv.apply_symm_apply]
+
+/-- **Homotopies into a right Kan extension are determined by their restriction.** Let `S` be a
+subcomplex of a quasicategory `B` and `G'` a map to a quasicategory `D` all of whose pointwise cones
+along `S` are limit cones. Two homotopies from a map `G` to `G'` represent the same morphism in the
+homotopy category of `Fun(B, D)` if their restrictions to `S` are equal. -/
+theorem homMk_ihomEdgeEquiv_symm_eq_of_whiskerRight_ι_eq {S : B.Subcomplex}
+    (hG' : ∀ b, slice.IsLimit _ (comma.pointwiseCone S.ι b G' rfl)) {β β' : Homotopy G G'}
+    (h : S.ι ▷ Δ[1] ≫ β.h = S.ι ▷ Δ[1] ≫ β'.h) :
+    HomotopyCategory.homMk ((ihomEdgeEquiv _ _).symm β) =
+      HomotopyCategory.homMk ((ihomEdgeEquiv _ _).symm β') := by
+  apply homMk_eq_of_homMk_map_pre_eq (G := G) hG'
+  apply congrArg HomotopyCategory.homMk
+  apply Edge.ext
+  rw [Edge.map_edge, Edge.map_edge, ihomEdgeEquiv_symm_apply_edge,
+    ihomEdgeEquiv_symm_apply_edge, ← yonedaEquiv_comp, ← yonedaEquiv_comp, curry_pre_app,
+    curry_pre_app, h]
 
 end SSet
