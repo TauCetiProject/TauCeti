@@ -74,6 +74,13 @@ coefficientwise image. -/
   exact ProjectiveLattice.toSubmodule_baseChange (Submonoid.powers (PowerSeries.X : A⟦X⟧))
     (.finitePow (Fin n) (.linearMap A⸨X⸩ B⸨X⸩)) Λ
 
+/-- The coefficientwise image of a vector of a lattice lies in the base change of the lattice. -/
+theorem mapRingHom_mem_latticeMap {A B : CommAlgCat.{u} R} (f : A ⟶ B)
+    {Λ : ProjectiveLattice A⟦X⟧ A⸨X⸩ (Fin n → A⸨X⸩)} {v : Fin n → A⸨X⸩} (hv : v ∈ Λ) :
+    (fun i ↦ HahnSeries.mapRingHom f.hom.toRingHom (v i)) ∈ latticeMap n f Λ := by
+  rw [← ProjectiveLattice.mem_toSubmodule, toSubmodule_latticeMap]
+  exact Submodule.subset_span ⟨v, hv, rfl⟩
+
 /-- Base change preserves the lattice bound. -/
 theorem isBounded_latticeMap {A B : CommAlgCat.{u} R} (f : A ⟶ B)
     {Λ : ProjectiveLattice A⟦X⟧ A⸨X⸩ (Fin n → A⸨X⸩)} {N : ℕ} (hΛ : Λ.IsBounded N) :
@@ -181,7 +188,39 @@ theorem latticeMap_map_algebraMap_smul {A B : CommAlgCat.{u} R} (f : A ⟶ B)
     map_diagGL, LaurentSeries.algebraMap_isUnit_X_unit_eq_unitX, map_zpow,
     LaurentSeries.map_mapRingHom_unitX]
 
-variable (R)
+variable {n}
+
+/-- A matrix over `R⸨X⸩` has the same image over `B` directly and through an algebra map `A → B`. -/
+@[simp] theorem map_mapRingHom_map_mapRingHom_algebraMap {A B : CommAlgCat.{u} R} (f : A ⟶ B)
+    (g : GL (Fin n) R⸨X⸩) :
+    GeneralLinearGroup.map (HahnSeries.mapRingHom (f.hom : A →+* B))
+        (GeneralLinearGroup.map (HahnSeries.mapRingHom (algebraMap R A)) g) =
+      GeneralLinearGroup.map (HahnSeries.mapRingHom (algebraMap R B)) g := by
+  have hf : HahnSeries.mapRingHom (Γ := ℤ) (algebraMap R B) =
+      (HahnSeries.mapRingHom (f.hom : A →+* B)).comp (HahnSeries.mapRingHom (algebraMap R A)) := by
+    rw [← HahnSeries.mapRingHom_comp]
+    exact congrArg _ f.hom.comp_algebraMap.symm
+  rw [hf, GeneralLinearGroup.map_comp, MonoidHom.comp_apply]
+
+/-- Translation of lattices by a matrix `g ∈ GLₙ(R⸨X⸩)` over the base ring, as an endomorphism of
+the lattice functor. -/
+noncomputable def latticeTranslation (g : GL (Fin n) R⸨X⸩) :
+    latticeFunctor R n ⟶ latticeFunctor R n where
+  app A := ↾fun Λ ↦ GeneralLinearGroup.map (HahnSeries.mapRingHom (algebraMap R A)) g • Λ
+  naturality A B f := by
+    apply ConcreteCategory.hom_ext
+    intro Λ
+    exact ((latticeMap_smul n f _ Λ).trans
+      (congrArg (· • _) (map_mapRingHom_map_mapRingHom_algebraMap f g))).symm
+
+/-- The translation by `g` acts on the `A`-points through the image of `g` in `GLₙ(A⸨X⸩)`. -/
+@[simp] theorem latticeTranslation_app (g : GL (Fin n) R⸨X⸩) (A : CommAlgCat.{u} R)
+    (Λ : (latticeFunctor R n).obj A) :
+    dsimp% (latticeTranslation g).app A Λ =
+      GeneralLinearGroup.map (HahnSeries.mapRingHom (algebraMap R A)) g • Λ :=
+  (rfl)
+
+variable (R n)
 
 /-- The standard lattice gives a point of the lattice functor, natural in the coefficient ring. -/
 noncomputable def latticeFunctorStandard :

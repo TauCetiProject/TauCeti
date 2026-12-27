@@ -74,11 +74,7 @@ private theorem latticeMap_mul_transvectionUnit_smul_standard (g : GL (Fin n) R�
       (GeneralLinearGroup.map (HahnSeries.mapRingHom (algebraMap R B)) g *
         transvectionUnit hij (HahnSeries.single (-m) (f.hom a))) •
           standard B⟦X⟧ B⸨X⸩ (Fin n) := by
-  have hf : HahnSeries.mapRingHom (Γ := ℤ) (algebraMap R B) =
-      (HahnSeries.mapRingHom f.hom.toRingHom).comp (HahnSeries.mapRingHom (algebraMap R A)) := by
-    rw [← HahnSeries.mapRingHom_comp]
-    exact congrArg _ f.hom.comp_algebraMap.symm
-  simp [hf]
+  simp
 
 /-- **The root curve** through the lattice `g R⟦X⟧ⁿ` in the direction of the root `eᵢ - eⱼ`: the
 morphism from the affine line over `R` to the lattice functor of `GL_n` which sends `a ∈ A` to the

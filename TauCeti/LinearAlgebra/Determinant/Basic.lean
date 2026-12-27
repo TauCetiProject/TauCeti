@@ -74,8 +74,11 @@ linear maps `X` and `Y` between two free modules of finite rank, possibly of dif
   linear functionals gives the determinant of their evaluation matrix.
 * `Matrix.detRowAlternating_compLinearMap_pi_apply`: the same evaluation in multilinear-map
   vocabulary after precomposition with the family of functionals.
-* `TauCeti.det_mem_of_mem_span`: ideal membership of evaluation determinants extends from
+* `TauCeti.det_mem_of_mem_span`: membership of evaluation determinants in a submodule extends from
   a set of rows to its linear span.
+* `MultilinearMap.map_add_smul_of_mul_self_eq_zero`,
+  `Matrix.det_add_smul_of_mul_self_eq_zero`: the values of a multilinear map and of the determinant
+  at `x + e y` for `e * e = 0`.
 * `Matrix.sum_det_updateRow_mul_row`: Jacobi's formula for a determinant, in row form.
 * `Matrix.det_mul_column_intCast`: scaling every row `i` of an integer matrix by `d i`
   multiplies the determinant by `∏ i, d i`, over any commutative ring.
@@ -631,23 +634,37 @@ end Matrix
 
 namespace TauCeti
 
-/-- If an ideal contains all evaluation determinants whose rows lie in a set, it also contains
-those whose rows lie in the linear span of that set. The row and functional families may be
-indexed by any finite type. -/
-theorem det_mem_of_mem_span {ι R F : Type*} [Fintype ι] [DecidableEq ι] [CommRing R]
-    [AddCommGroup F] [Module R F] {s : Set F} {I : Ideal R} (f : ι → Dual R F) {v : ι → F}
-    (hv : ∀ i, v i ∈ Submodule.span R s)
-    (h : ∀ w : ι → F, (∀ i, w i ∈ s) → (Matrix.of fun i j ↦ f j (w i)).det ∈ I) :
-    (Matrix.of fun i j ↦ f j (v i)).det ∈ I := by
-  rw [← Matrix.detRowAlternating_compLinearMap_pi_apply]
-  refine Submodule.span_le.2 ?_ <|
-    MultilinearMap.map_mem_span_image_pi
-      (Matrix.detRowAlternating.compLinearMap (LinearMap.pi f)).toMultilinearMap (fun _ ↦ s) hv
+/-- If a submodule contains all evaluation determinants whose rows lie in a set, it also contains
+those whose rows lie in the linear span of that set. Here the span and the submodule are taken over
+a semiring `S` which may be smaller than the ring `R` of the determinants; for `S = R` the submodule
+is an ideal. The row and functional families may be indexed by any finite type. -/
+theorem det_mem_of_mem_span {ι S R F : Type*} [Fintype ι] [DecidableEq ι] [CommSemiring S]
+    [CommRing R] [Algebra S R] [AddCommMonoid F] [Module S F] {s : Set F} {P : Submodule S R}
+    (f : ι → F →ₗ[S] R) {v : ι → F} (hv : ∀ i, v i ∈ Submodule.span S s)
+    (h : ∀ w : ι → F, (∀ i, w i ∈ s) → (Matrix.of fun i j ↦ f j (w i)).det ∈ P) :
+    (Matrix.of fun i j ↦ f j (v i)).det ∈ P := by
+  refine Submodule.span_le.2 ?_ <| MultilinearMap.map_mem_span_image_pi
+    ((Matrix.detRowAlternating.toMultilinearMap.restrictScalars S).compLinearMap
+      fun _ ↦ LinearMap.pi f) (fun _ ↦ s) hv
   rintro _ ⟨w, hw, rfl⟩
-  rw [Matrix.detRowAlternating_compLinearMap_pi_apply]
   exact h w fun i ↦ hw i trivial
 
 end TauCeti
+
+/-- **First-order expansion of a multilinear map.** If `e * e = 0`, then
+`f (x + e y) = f x + e ∑ᵢ f (x₁, …, yᵢ, …, xₙ)`, where the sum is `MultilinearMap.linearDeriv`. -/
+theorem MultilinearMap.map_add_smul_of_mul_self_eq_zero {ι R N : Type*} {M : ι → Type*}
+    [CommRing R] [∀ i, AddCommGroup (M i)] [∀ i, Module R (M i)] [AddCommGroup N] [Module R N]
+    [Fintype ι] [DecidableEq ι] (f : (Π i, M i) →ₘₗ[R] N) {e : R} (he : e * e = 0)
+    (x y : ∀ i, M i) : f (x + e • y) = f x + e • f.linearDeriv x y := by
+  rw [f.map_add_eq_map_add_linearDeriv_add, map_smul, add_eq_left]
+  refine Finset.sum_eq_zero fun s hs ↦ ?_
+  have hp : s.piecewise (e • y) x = s.piecewise (fun i ↦ e • s.piecewise y x i)
+      (s.piecewise y x) := by
+    ext1 i
+    by_cases hi : i ∈ s <;> simp [Finset.piecewise_eq_of_mem, Finset.piecewise_eq_of_notMem, hi]
+  rw [hp, f.map_piecewise_smul (fun _ ↦ e), Finset.prod_const,
+    pow_eq_zero_of_le (Finset.mem_filter.mp hs).2 (by simpa [sq] using he), zero_smul]
 
 namespace Matrix
 
@@ -684,6 +701,15 @@ theorem sum_det_updateRow_mul_row {ι : Type*} [DecidableEq ι] [Fintype ι] {R 
   refine Finset.sum_congr rfl fun σ _ => ?_
   rw [← Finset.mul_sum, ← Finset.sum_mul, Equiv.sum_comp (σ⁻¹ : Equiv.Perm ι) d]
   ring
+
+/-- **First-order expansion of the determinant.** If `e * e = 0`, then `det (P + e Q)` is `det P`
+plus `e` times the sum over the rows of the determinants of `P` with that row replaced by the row of
+`Q`. -/
+theorem det_add_smul_of_mul_self_eq_zero {ι R : Type*} [Fintype ι] [DecidableEq ι] [CommRing R]
+    {e : R} (he : e * e = 0) (P Q : Matrix ι ι R) :
+    (P + e • Q).det = P.det + e * ∑ i, (P.updateRow i (Q i)).det :=
+  (detRowAlternating.toMultilinearMap.map_add_smul_of_mul_self_eq_zero he P Q).trans
+    <| congrArg (P.det + e * ·) (detRowAlternating.toMultilinearMap.linearDeriv_apply P Q)
 
 /-- **The determinant of a scaled integer matrix.** Scaling every row `i` of an integer
 matrix `M` by `d i`, with the entries cast into a commutative ring `R`, multiplies the

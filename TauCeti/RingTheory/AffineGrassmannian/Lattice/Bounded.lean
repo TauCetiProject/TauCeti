@@ -52,6 +52,8 @@ form a scalar tower `R → R⟦X⟧ → R⸨X⸩` by an instance of `TauCeti.Rin
 ## Main declarations
 
 * `TauCeti.LaurentSeries.piLattice R ι a`: the lattice `X ^ a R⟦X⟧^ι`.
+* `TauCeti.ProjectiveLattice.mem_diagonal_X_iff`: membership in the lattice `diag(X ^ a) R⟦X⟧^ι`
+  through the orders of the coordinates.
 * `TauCeti.ProjectiveLattice.IsBounded N Λ`: `X ^ N R⟦X⟧^ι ⊆ Λ ⊆ X ^ (-N) R⟦X⟧^ι`; this is
   `TauCeti.ProjectiveLattice.IsBoundedBy (X ^ N) Λ`
   (`TauCeti.ProjectiveLattice.isBounded_iff_isBoundedBy`).
@@ -90,16 +92,46 @@ noncomputable abbrev piLattice (a : ℤ) : Submodule R⟦X⟧ (ι → R⸨X⸩) 
 
 variable {ι}
 
+/-- Membership in the diagonal lattice `diag(X ^ a) R⟦X⟧^ι` of a cocharacter `a`: the coordinate `i`
+has vanishing coefficients below `a i`. -/
+theorem mem_diagonalLattice_X_iff {a : ι → ℤ} {v : ι → R⸨X⸩} :
+    v ∈ diagonalLattice a
+        (IsLocalization.Away.algebraMap_isUnit (PowerSeries.X : R⟦X⟧) (S := R⸨X⸩)) ↔
+      ∀ i, v i ∈ TauCeti.LaurentSeries.lattice R R (a i) := by
+  simp only [mem_diagonalLattice, algebraMap_isUnit_X_unit_eq_unitX, val_unitX_zpow,
+    mem_lattice_iff_exists, LaurentSeries.coe_algebraMap]
+  exact forall_congr' fun i ↦ exists_congr fun _ ↦ eq_comm
+
 /-- Membership in `X ^ a R⟦X⟧^ι`, the lattice of the constant cocharacter `a`: every coordinate has
 vanishing coefficients below `a`. -/
 theorem mem_piLattice_iff {a : ℤ} {v : ι → R⸨X⸩} :
     v ∈ piLattice R ι a ↔
-      ∀ i, v i ∈ TauCeti.LaurentSeries.lattice R R a := by
-  simp only [mem_diagonalLattice, algebraMap_isUnit_X_unit_eq_unitX, val_unitX_zpow,
-    mem_lattice_iff_exists, LaurentSeries.coe_algebraMap]
-  exact forall_congr' fun i ↦ ⟨fun ⟨b, hb⟩ ↦ ⟨b, hb.symm⟩, fun ⟨b, hb⟩ ↦ ⟨b, hb.symm⟩⟩
+      ∀ i, v i ∈ TauCeti.LaurentSeries.lattice R R a :=
+  mem_diagonalLattice_X_iff
 
 end TauCeti.LaurentSeries
+
+namespace TauCeti.ProjectiveLattice
+
+variable {R ι : Type*} [CommRing R] [Fintype ι] [DecidableEq ι]
+
+/-- A vector lies in `diag(X ^ a) R⟦X⟧^ι` exactly when its coordinate `i` has vanishing coefficients
+below `a i`. -/
+theorem mem_diagonal_X_iff {a : ι → ℤ} {v : ι → R⸨X⸩} :
+    v ∈ diagonal a (IsLocalization.Away.algebraMap_isUnit (PowerSeries.X : R⟦X⟧) (S := R⸨X⸩)) ↔
+      ∀ i, v i ∈ TauCeti.LaurentSeries.lattice R R (a i) := by
+  rw [← mem_toSubmodule, toSubmodule_diagonal, LaurentSeries.mem_diagonalLattice_X_iff]
+
+/-- The vector `X ^ a i • eᵢ` lies in the lattice `diag(X ^ a) R⟦X⟧^ι`. -/
+theorem single_mem_diagonal_X (a : ι → ℤ) (i : ι) :
+    Pi.single i (HahnSeries.single (a i) 1) ∈
+      diagonal a (IsLocalization.Away.algebraMap_isUnit (PowerSeries.X : R⟦X⟧) (S := R⸨X⸩)) := by
+  refine mem_diagonal_X_iff.mpr fun j ↦ ?_
+  rcases eq_or_ne j i with rfl | h
+  · simp
+  · simp [h]
+
+end TauCeti.ProjectiveLattice
 
 namespace TauCeti.LaurentSeries
 
