@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.FormalScheme.Coherent
+public import TauCeti.AlgebraicGeometry.FormalScheme.Coherent.Basic
 public import TauCeti.AlgebraicGeometry.FormalScheme.FormalSupport
 
 import TauCeti.CategoryTheory.ObjectProperty.Extensions

@@ -16,7 +16,7 @@ public import TauCeti.AlgebraicGeometry.Modules.Pullback.BaseChange
 public import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Stalk
 public import TauCeti.AlgebraicGeometry.Scheme.CodimensionOnePoint
 public import TauCeti.AlgebraicGeometry.Scheme.Stalk.Subring
-public import TauCeti.AlgebraicGeometry.VectorBundle.GenericFiber
+public import TauCeti.AlgebraicGeometry.VectorBundle.GenericFiber.Basic
 public import TauCeti.AlgebraicGeometry.VectorBundle.Stalk
 import TauCeti.RingTheory.TensorProduct.IsBaseChange
 
@@ -648,6 +648,11 @@ theorem modifiedLattice_def (x : X) :
   rw [modifiedLattice_eq_modelLattice, modelLattice_def,
     ModuleCat.fullSubcategory_toLinearEquiv_restrictScalars, Iso.symm_hom]
 
+/-- The modified lattice as the image of the target lattice under the inverse gauge. -/
+theorem coe_modifiedLattice (x : X) :
+    (modifiedLattice g x : Set _) = g.inv.hom '' (F.localLattice x : Set _) := by
+  rw [modifiedLattice_def, Submodule.map_coe, LinearMap.coe_restrictScalars]
+
 /-- The modified lattice remains full in the original generic fiber. -/
 instance isFullLattice_modifiedLattice (x : X) :
     (modifiedLattice g x).IsFullLattice X.functionField := by
@@ -670,14 +675,16 @@ theorem exists_common_lattice (x : X) :
   let a := Units.mk0 (r : X.functionField) (mt ZeroMemClass.coe_eq_zero.mp hr)
   let e := (LinearEquiv.smulOfUnit (M := ((genericFiber X).obj E).obj) a).restrictScalars
     (X.stalkSubring x)
-  refine ⟨a • E.localLattice x, ?_, inferInstance, ?_, ?_, fun h' ↦ (h h').elim⟩
-  · exact Module.Free.of_equiv ((E.localLattice x).equivMapOfInjective e.toLinearMap e.injective)
-  · rw [← SetLike.coe_subset_coe]
-    erw [Submodule.coe_pointwise_smul a (E.localLattice x), Set.smul_set_subset_iff]
-    exact fun _ hw ↦ (E.localLattice x).smul_mem r hw
-  · rw [← SetLike.coe_subset_coe]
-    erw [Submodule.coe_pointwise_smul a (E.localLattice x), Set.smul_set_subset_iff]
-    exact hrM
+  have hle {N : Submodule (X.stalkSubring x) ((genericFiber X).obj E).obj}
+      (hN : ∀ w ∈ E.localLattice x, r • w ∈ N) : a • E.localLattice x ≤ N := by
+    intro v hv
+    obtain ⟨w, hw, rfl⟩ := (Submodule.mem_smul_pointwise_iff_exists v a (E.localLattice x)).mp hv
+    -- The unit a acts through its value in the function field, the image of r.
+    rw [Units.smul_def]
+    exact hN w hw
+  refine ⟨a • E.localLattice x, ?_, inferInstance,
+    hle (fun _ hw ↦ (E.localLattice x).smul_mem r hw), hle hrM, fun h' ↦ (h h').elim⟩
+  exact Module.Free.of_equiv ((E.localLattice x).equivMapOfInjective e.toLinearMap e.injective)
 
 @[simp] theorem mem_modifiedLattice_iff (x : X) (v : ((genericFiber X).obj E).obj) :
     v ∈ modifiedLattice g x ↔ g.hom.hom v ∈ F.localLattice x := by
@@ -715,6 +722,17 @@ theorem modifiedLattice_symm_le_iff (x : X) :
     modifiedLattice (Iso.refl ((genericFiber X).obj E)) x = E.localLattice x := by
   ext
   simp
+
+/-- The inverse image of the target lattice commutes with pullback by a scheme isomorphism. -/
+theorem modifiedLattice_pullbackGenericIso {Y : Scheme.{u}} [IsIntegral Y]
+    (e : Y ≅ X) (y : Y) :
+    modifiedLattice (pullbackGenericIso e.hom g) y =
+      (modifiedLattice g (e.hom y)).map (pullbackGenericSemilinearStalkOfIso e E y) := by
+  rw [modifiedLattice_def, modifiedLattice_def, localLattice_pullback_of_iso]
+  apply SetLike.coe_injective
+  simp only [Submodule.map_coe, LinearMap.coe_restrictScalars, Set.image_image,
+    pullbackGenericSemilinearStalkOfIso_apply, pullbackGenericIso_inv_hom,
+    pullbackGenericMap_apply_semilinear]
 
 variable (h : (genericFiber X).obj F ≅ (genericFiber X).obj H)
 

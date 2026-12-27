@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.DifferentialForm.Wedge.Smooth.OneForm
 public import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Exterior
-public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CovariantDerivative.CoulombGauge
+public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CovariantDerivative.Coulomb.Gauge
 
 /-!
 # Weakly flat connections in Coulomb gauge are smooth

@@ -62,6 +62,9 @@ factor uniquely, `F` divides `g`, and as `F` is monic it divides `g` over `R`.
 * `TauCeti.CycloCompletion.fromPoly_injective_iff`: the polynomial map is injective exactly when
   `S` contains a positive order or `R` is the zero ring. It is injective whenever the completion is
   nontrivial (`TauCeti.CycloCompletion.fromPoly_injective_of_nontrivial`).
+* `TauCeti.CycloCompletion.algebraMap_injective_of_nontrivial`,
+  `TauCeti.CycloCompletion.isDomain_of_isDomain_cycloCompletion`: if `R[q]^S` is nontrivial, then
+  `R` embeds in it, and if `R[q]^S` is a domain, so is `R`.
 * `TauCeti.CycloCompletion.subsingleton_iff`: the completion is the zero ring exactly when `R` is
   or `S` contains no positive order.
 * `TauCeti.CycloCompletion.isUnit_fromPoly_iff`,
@@ -282,6 +285,16 @@ theorem fromPoly_injective_of_nontrivial [Nontrivial (CycloCompletion R S)] :
   by_contra! hS
   exact not_subsingleton (CycloCompletion R S)
     (subsingleton_of_subset_zero fun n hn ↦ Nat.le_zero.mp (hS n hn))
+
+/-- If `R[q]^S` is nontrivial, for instance a domain, then `R` embeds in it. -/
+theorem algebraMap_injective_of_nontrivial [Nontrivial (CycloCompletion R S)] :
+    Function.Injective (algebraMap R (CycloCompletion R S)) := fun a b hab ↦
+  C_injective <| fromPoly_injective_of_nontrivial (S := S) <| by rw [fromPoly_C, fromPoly_C, hab]
+
+/-- If `R[q]^S` is a domain, so is `R`, which embeds in it. -/
+theorem isDomain_of_isDomain_cycloCompletion (S : Set ℕ) [IsDomain (CycloCompletion R S)] :
+    IsDomain R :=
+  (algebraMap_injective_of_nontrivial (S := S)).isDomain _
 
 /-! ### The finite quotient theorem -/
 

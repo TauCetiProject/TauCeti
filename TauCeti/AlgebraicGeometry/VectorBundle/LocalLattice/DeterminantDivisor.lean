@@ -5,8 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Module.Lattice.LengthIndex
-public import TauCeti.AlgebraicGeometry.VectorBundle.LocalLattice.Basic
+public import TauCeti.AlgebraicGeometry.VectorBundle.LocalLattice.Smith
 public import TauCeti.AlgebraicGeometry.WeilDivisor.Scheme.Principal
 import TauCeti.AlgebraicGeometry.Modules.Stalk.Exact
 import TauCeti.AlgebraicGeometry.VectorBundle.LocalLattice.RegularLocus
@@ -62,6 +61,13 @@ noncomputable def determinantDivisor : SchemeWeilDivisor X :=
     WeilDivisor.coeff (determinantDivisor g) p =
       (F.localLattice p).lengthIndex (modifiedLattice g.symm p) := by
   rw [WeilDivisor.coeff_eq_apply, determinantDivisor, Finsupp.ofSupportFinite_coe]
+
+/-- At a DVR stalk the coefficient of the determinant divisor is the sum of the
+local Smith exponents, with negative exponents contributing poles. -/
+theorem coeff_determinantDivisor_eq_sum_smithExponents (p : CodimensionOnePoint X)
+    [IsDiscreteValuationRing (X.presheaf.stalk (p : X))] :
+    WeilDivisor.coeff (determinantDivisor g) p = (smithExponents g p).sum := by
+  rw [coeff_determinantDivisor, lengthIndex_modifiedLattice_symm_eq_sum_smithExponents]
 
 @[simp] theorem determinantDivisor_mapIso (φ : E ≅ F) :
     determinantDivisor ((genericFiber X).mapIso φ) = 0 := by
@@ -201,6 +207,41 @@ theorem existsUnique_genericFiber_mapIso_eq_iff_weightedDegree_eq_zero
     rw [← coeff_determinantDivisor_eq_zero_iff g p (hg p), hd, WeilDivisor.coeff_zero]
 
 end
+
+section Pullback
+
+variable {Y : Scheme.{u}} [IsIntegral Y]
+
+/-- An isomorphism of schemes transports the local lattice and preserves its index
+relative to any submodule of the generic fiber. -/
+theorem lengthIndex_localLattice_pullback (e : Y ≅ X)
+    (E : FiniteLocallyFreeSheaf X) (y : Y)
+    (L : Submodule (X.stalkSubring (e.hom y)) ((genericFiber X).obj E).obj) :
+    (((pullback e.hom).obj E).localLattice y).lengthIndex
+      (L.map (pullbackGenericSemilinearStalkOfIso e E y)) =
+      (E.localLattice (e.hom y)).lengthIndex L := by
+  let := RingHomInvPair.of_ringEquiv (Scheme.stalkSubringEquivOfIso e y)
+  let := RingHomInvPair.of_ringEquiv (Scheme.stalkSubringEquivOfIso e y).symm
+  have hi : Function.Injective (pullbackGenericSemilinearStalkOfIso e E y) := by
+    simpa only [Function.Injective, pullbackGenericSemilinearStalkOfIso_apply] using
+      pullbackGenericSemilinear_injective e.hom E
+  rw [localLattice_pullback_of_iso, Submodule.lengthIndex_map hi]
+
+/-- Determinant divisors commute with pullback along an isomorphism of schemes. -/
+@[simp]
+theorem determinantDivisor_pullbackGenericIso [NoetherianSpace X] [NoetherianSpace Y] (e : Y ≅ X)
+    {E F : FiniteLocallyFreeSheaf X}
+    (g : (genericFiber X).obj E ≅ (genericFiber X).obj F) :
+    determinantDivisor (pullbackGenericIso e.hom g) = WeilDivisor.pullback
+      (CodimensionOnePoint.isoCongr e).injective (determinantDivisor g) := by
+  apply WeilDivisor.ext
+  intro p
+  rw [WeilDivisor.coeff_pullback, coeff_determinantDivisor, coeff_determinantDivisor,
+    CodimensionOnePoint.coe_isoCongr_apply, ← pullbackGenericIso_symm,
+    modifiedLattice_pullbackGenericIso,
+    lengthIndex_localLattice_pullback]
+
+end Pullback
 
 variable [IsNoetherian X]
 
