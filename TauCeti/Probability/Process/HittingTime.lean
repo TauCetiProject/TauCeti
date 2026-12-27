@@ -55,6 +55,10 @@ stays in `[a, b]` thereafter) and hits `{a, b}` when that exit is finite.
 Likewise, a continuous path in a pseudometric space starting in a closed ball lies on the sphere at
 its first exit from the open ball, when that exit is finite.
 
+A continuous path in a pseudometric space which starts at a distance at least `r` from a point stays
+at such a distance up to and including its first entrance into the closed ball of radius `r` about
+that point.
+
 Without topology or path-continuity hypotheses, post-composition and negation (including negated
 shifted processes over a `SubtractionCommMonoid`) pull target sets back through preimages,
 indistinguishable processes have a.e. equal hitting times, and entrance into a union of two sets
@@ -316,6 +320,16 @@ theorem Continuous.ge_of_le_hittingAfter_Iic {a t : ι} {C : β} (hX : Continuou
     (hat : a ≤ t) (hstart : C ≤ X a ω)
     (ht : (t : WithTop ι) ≤ Function.hittingAfter (X · ω) (Set.Iic C) a) : C ≤ X t ω :=
   hX.le_of_le_hittingAfter_Ici (β := βᵒᵈ) hat hstart ht
+
+/-- A continuous path in a pseudometric space which starts at a distance at least `r` from `c` stays
+at such a distance up to and including its first entrance into the closed ball of radius `r` about
+`c`. -/
+theorem Continuous.le_dist_of_le_hittingAfter_closedBall [PseudoMetricSpace E] {Y : ι → Ω → E}
+    {a t : ι} {c : E} {r : ℝ} (hY : Continuous (Y · ω)) (hat : a ≤ t) (hstart : r ≤ dist (Y a ω) c)
+    (ht : (t : WithTop ι) ≤ Function.hittingAfter (Y · ω) (closedBall c r) a) :
+    r ≤ dist (Y t ω) c :=
+  Continuous.ge_of_le_hittingAfter_Iic (X := fun s ω ↦ dist (Y s ω) c)
+    (hY.dist continuous_const) hat hstart ht
 
 /-- A continuous ordered-valued path starting at or below `C` hits `{C}` at the same time as it
 hits `[C, ∞)`. -/
