@@ -122,6 +122,11 @@ Small pieces of product-measure theory with no `L²` or inner-product content.
   unchanged.
 * `TauCeti.norm_integral_mul_le_of_mean`: if `m` is the mean of a family `W θ` over a probability
   space, a bound `‖∫ h, G h * W θ h ∂μ‖ ≤ M` for almost every `θ` passes to `‖∫ h, G h * m h ∂μ‖`.
+* `MeasureTheory.setIntegral_eq_integral_setIntegral_prodMk_left` is Fubini's theorem on a
+  measurable subset `s` of a product, integrating over the vertical slices `Prod.mk x ⁻¹' s`, and
+  `MeasureTheory.IntegrableOn.integrable_setIntegral_prodMk_left` is the integrability of the slice
+  integrals; `MeasureTheory.integral_measureReal_prodMk_left` integrates the measures of the slices
+  of a set of finite measure to its measure.
 
 ## References
 
@@ -1054,6 +1059,38 @@ theorem _root_.Filter.EventuallyEq.integral_prod_left [SFinite ν] [NormedSpace 
     {g : α × β → E} (h : f =ᵐ[μ.prod ν] g) :
     (fun x ↦ ∫ y, f (x, y) ∂ν) =ᵐ[μ] fun x ↦ ∫ y, g (x, y) ∂ν :=
   (Measure.ae_ae_eq_curry_of_prod h).mono fun _ h' ↦ integral_congr_ae h'
+
+/-- The integral over a vertical slice of a measurable set `s` is the integral of the
+corresponding slice of the indicator of `s`. -/
+private theorem integral_indicator_prodMk [NormedSpace ℝ E] {s : Set (α × β)}
+    (hs : MeasurableSet s) (x : α) :
+    ∫ y, s.indicator f (x, y) ∂ν = ∫ y in Prod.mk x ⁻¹' s, f (x, y) ∂ν := by
+  rw [← integral_indicator (measurable_prodMk_left hs)]
+  exact integral_congr_ae (ae_of_all _ fun y ↦ (Set.indicator_comp_right (Prod.mk x)).symm)
+
+/-- **Fubini's theorem on a measurable set**: the integral over a measurable subset `s` of a product
+is the integral of the integrals over its vertical slices `Prod.mk x ⁻¹' s`. -/
+theorem setIntegral_eq_integral_setIntegral_prodMk_left [SFinite μ] [SFinite ν] [NormedSpace ℝ E]
+    (f : α × β → E) {s : Set (α × β)} (hs : MeasurableSet s) (hf : IntegrableOn f s (μ.prod ν)) :
+    ∫ z in s, f z ∂μ.prod ν = ∫ x, ∫ y in Prod.mk x ⁻¹' s, f (x, y) ∂ν ∂μ := by
+  rw [← integral_indicator hs, integral_prod _ ((integrable_indicator_iff hs).mpr hf)]
+  simp_rw [integral_indicator_prodMk hs]
+
+/-- The integrals of an integrable function over the vertical slices `Prod.mk x ⁻¹' s` of a
+measurable subset of a product form an integrable function of `x`. -/
+theorem IntegrableOn.integrable_setIntegral_prodMk_left [SFinite ν] [NormedSpace ℝ E]
+    {s : Set (α × β)} (hf : IntegrableOn f s (μ.prod ν)) (hs : MeasurableSet s) :
+    Integrable (fun x ↦ ∫ y in Prod.mk x ⁻¹' s, f (x, y) ∂ν) μ := by
+  simpa only [integral_indicator_prodMk hs] using
+    ((integrable_indicator_iff hs).mpr hf).integral_prod_left
+
+/-- **Cavalieri's principle**: the measures of the vertical slices `Prod.mk x ⁻¹' s` of a
+measurable set of finite measure in a product integrate to its measure. -/
+theorem integral_measureReal_prodMk_left [SFinite ν] {s : Set (α × β)} (hs : MeasurableSet s)
+    (h2s : μ.prod ν s ≠ ⊤) : ∫ x, ν.real (Prod.mk x ⁻¹' s) ∂μ = (μ.prod ν).real s := by
+  simp only [measureReal_def]
+  rw [integral_toReal (measurable_measure_prodMk_left hs).aemeasurable
+    (Measure.ae_measure_lt_top hs h2s), Measure.prod_apply hs]
 
 end MeasureTheory
 
