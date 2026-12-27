@@ -47,6 +47,8 @@ ideals, and the trivial subgroup is cut out by the augmentation ideal.
   `Lie B` makes a root positive.
 * `TauCeti.SplitMaximalTorus.lieSubalgebra_eq_sup_iSup_isPositiveRoot`: `Lie B` is spanned by
   `Lie T` and the positive root spaces.
+* `TauCeti.SplitMaximalTorus.IsPositiveRoot.eq_zero_of_mem_lieSubalgebra_unipotentRadical`: if
+  `-α` is a positive root of `B`, then `Lie N` contains no nonzero vector of weight `α`.
 * `TauCeti.SplitMaximalTorus.IsPositiveRoot.not_neg`: a connected solvable subgroup containing
   the split maximal torus has no pair of opposite positive roots.
 * `TauCeti.SplitMaximalTorus.lieSubalgebra_unipotentRadical`: `Lie N` is the sum of the positive
@@ -165,6 +167,34 @@ theorem IsPositiveRoot.cotangentLinearEquiv_mem_lieSubalgebra_unipotentRadical
   have h := LieSubalgebra.smul_mem _ c⁻¹ hmem
   rwa [← map_smul, inv_smul_smul₀ hc] at h
 
+/-- Let `B` be a closed subgroup of a reductive group over an algebraically closed field of
+characteristic zero. If `-α` is a positive root of `B`, then the Lie algebra of the unipotent
+radical of `B` contains no nonzero vector of weight `α`. -/
+theorem IsPositiveRoot.eq_zero_of_mem_lieSubalgebra_unipotentRadical
+    (hH : reductiveCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.of k H))
+    {T : SplitMaximalTorus k H r} {B : HopfIdeal k H} {α : ULift.{u} (Fin r) →₀ ℤ}
+    (hα : T.IsPositiveRoot B (-α)) {x : Dual k (Bialgebra.CotangentSpace k H)}
+    (hx : x ∈ Derivation.adjointWeightSpace T.coordinateMap.hom (Multiplicative.ofAdd α))
+    (hxB : Derivation.cotangentLinearEquiv (B := k) x ∈
+      (HopfIdeal.unipotentRadical (G := FiniteTypeCommHopfAlgCat.of k H) B).lieSubalgebra
+        (B := k)) : x = 0 := by
+  by_contra hx₀
+  obtain ⟨hw, hαB⟩ := (T.isPositiveRoot_iff B (-α)).mp hα
+  have hα₀ : α ≠ 0 := by
+    rintro rfl
+    exact ((Derivation.mem_nontrivialAdjointWeights ..).mp hw).1 (by rw [neg_zero, ofAdd_zero])
+  obtain ⟨y, hy, hxy⟩ := T.exists_mem_adjointWeightSpace_neg_lie_ne_zero hH hα₀ hx hx₀
+  -- The bracket is a nonzero vector of weight zero, so it is tangent to the torus.
+  have h₁ : ⁅x, y⁆ ∈ Derivation.adjointWeightSpace T.coordinateMap.hom 1 :=
+    mul_inv_cancel (Multiplicative.ofAdd α) ▸ Derivation.lie_mem_adjointWeightSpace_mul hx hy
+  have hU := neg_mem (HopfIdeal.lie_mem_lieSubalgebra_unipotentRadical
+    (G := FiniteTypeCommHopfAlgCat.of k H) (hαB y hy) hxB)
+  rw [lie_skew, ← Derivation.cotangentLinearEquiv_bracket] at hU
+  exact hxy ((map_eq_zero_iff _ (LinearEquiv.injective _)).mp (Submodule.disjoint_def.mp
+    (HopfIdeal.disjoint_lieSubalgebra_unipotentRadical (G := FiniteTypeCommHopfAlgCat.of k H) B
+      (splitTorusCommHopfAlgProperty.groupLikeSpanned k _ T.splitTorus_quotient)) _ hU
+    ((T.mem_adjointWeightSpace_one_iff hH).mp h₁)))
+
 /-- In a reductive group over an algebraically closed field of characteristic zero, a connected
 solvable subgroup containing the split maximal torus has no pair of opposite positive roots. -/
 theorem IsPositiveRoot.not_neg
@@ -176,21 +206,10 @@ theorem IsPositiveRoot.not_neg
       (FiniteTypeCommHopfAlgCat.quotient (FiniteTypeCommHopfAlgCat.of k H) B →ₐ[k] k))]
     {α : ULift.{u} (Fin r) →₀ ℤ} (hα : T.IsPositiveRoot B α) : ¬ T.IsPositiveRoot B (-α) := by
   intro hα'
-  have hw := (Derivation.mem_nontrivialAdjointWeights ..).mp ((T.isPositiveRoot_iff B α).mp hα).1
-  obtain ⟨x, hx, hx₀⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hw.2
-  obtain ⟨y, hy, hxy⟩ := T.exists_mem_adjointWeightSpace_neg_lie_ne_zero hH
-    (fun h ↦ hw.1 (ofAdd_eq_one.mpr h)) hx hx₀
-  have h₁ : ⁅x, y⁆ ∈ Derivation.adjointWeightSpace T.coordinateMap.hom 1 := by
-    have h := Derivation.lie_mem_adjointWeightSpace_mul (β := (Multiplicative.ofAdd α)⁻¹) hx hy
-    rwa [mul_inv_cancel] at h
-  have hU := LieSubalgebra.lie_mem _
-    (hα.cotangentLinearEquiv_mem_lieSubalgebra_unipotentRadical hBT hx)
-    (hα'.cotangentLinearEquiv_mem_lieSubalgebra_unipotentRadical hBT hy)
-  rw [← Derivation.cotangentLinearEquiv_bracket] at hU
-  exact hxy ((map_eq_zero_iff _ (LinearEquiv.injective _)).mp (Submodule.disjoint_def.mp
-    (HopfIdeal.disjoint_lieSubalgebra_unipotentRadical (G := FiniteTypeCommHopfAlgCat.of k H) B
-      (splitTorusCommHopfAlgProperty.groupLikeSpanned k _ T.splitTorus_quotient)) _ hU
-    ((T.mem_adjointWeightSpace_one_iff hH).mp h₁)))
+  obtain ⟨x, hx, hx₀⟩ := Submodule.exists_mem_ne_zero_of_ne_bot
+    ((Derivation.mem_nontrivialAdjointWeights ..).mp ((T.isPositiveRoot_iff B α).mp hα).1).2
+  exact hx₀ (hα'.eq_zero_of_mem_lieSubalgebra_unipotentRadical hH hx
+    (hα.cotangentLinearEquiv_mem_lieSubalgebra_unipotentRadical hBT hx))
 
 /-- **The Lie algebra of the unipotent radical is the sum of the positive root spaces.** Here `B`
 is a connected solvable closed subgroup, for example a Borel subgroup, of a reductive group, and

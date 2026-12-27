@@ -46,8 +46,10 @@ contains `T`.
 
 ## Main declarations
 
-* `TauCeti.SplitMaximalTorus.isPositiveRoot_parabolicDefiningHopfIdeal_cocharacter_iff`: the
-  positive roots of `P(ψ)` are the roots `α` with `⟨α, ψ⟩ ≥ 0`.
+* `TauCeti.SplitMaximalTorus.isPositiveRoot_parabolicDefiningHopfIdeal_cocharacter_iff` and
+  `TauCeti.SplitMaximalTorus.isPositiveRoot_leviDefiningHopfIdeal_cocharacter_iff`: the positive
+  roots of `P(ψ)` are the roots `α` with `⟨α, ψ⟩ ≥ 0`, and those of `Z(ψ)` the roots with
+  `⟨α, ψ⟩ = 0`.
 * `TauCeti.SplitMaximalTorus.leviDefiningHopfIdeal_cocharacter_eq_definingIdeal`: `Z(ψ) = T` for
   regular `ψ`.
 * `TauCeti.SplitMaximalTorus.isBorelOverAlgClosed_parabolicDefiningHopfIdeal_cocharacter`: `P(ψ)`
@@ -74,24 +76,24 @@ namespace SplitMaximalTorus
 
 variable {k : Type u} [Field k] {H : CommHopfAlgCat.{u} k} [Algebra.FiniteType k H] {r : ℕ}
 
-/-- **The positive roots of a dynamic parabolic subgroup**: a root `α` is positive for `P(ψ)`
-exactly when `⟨α, ψ⟩ ≥ 0`. -/
-theorem isPositiveRoot_parabolicDefiningHopfIdeal_cocharacter_iff (T : SplitMaximalTorus k H r)
-    (ψ : Multiplicative (ULift.{u} (Fin r) →₀ ℤ) →* Multiplicative ℤ)
+/-- If the Lie algebra of a closed subgroup `B` is the sum of the adjoint weight spaces of the
+characters satisfying `p`, then the positive roots of `B` are the roots satisfying `p`. -/
+theorem isPositiveRoot_iff_of_lieSubalgebra_toSubmodule_eq (T : SplitMaximalTorus k H r)
+    {B : HopfIdeal k H} {p : Multiplicative (ULift.{u} (Fin r) →₀ ℤ) → Prop}
+    (hB : (B.lieSubalgebra (B := k)).toSubmodule =
+      (⨆ (χ) (_ : p χ), Derivation.adjointWeightSpace T.coordinateMap.hom χ).map
+        (Derivation.cotangentLinearEquiv (R := k) (A := H) (B := k)).toLinearMap)
     {α : ULift.{u} (Fin r) →₀ ℤ} :
-    T.IsPositiveRoot (parabolicDefiningHopfIdeal (T.coordinateMap.hom.cocharacter ψ)) α ↔
+    T.IsPositiveRoot B α ↔
       Multiplicative.ofAdd α ∈ Derivation.nontrivialAdjointWeights T.coordinateMap.hom ∧
-        0 ≤ DiagonalizableGroup.pairing (Multiplicative.ofAdd α) ψ := by
+        p (Multiplicative.ofAdd α) := by
   rw [isPositiveRoot_iff]
   refine and_congr_right fun hw ↦ ?_
   have hmem (x : Dual k (Bialgebra.CotangentSpace k H)) :
-      Derivation.cotangentLinearEquiv (B := k) x ∈
-          (parabolicDefiningHopfIdeal (T.coordinateMap.hom.cocharacter ψ)).lieSubalgebra (B := k) ↔
-        x ∈ ⨆ (χ) (_ : 0 ≤ DiagonalizableGroup.pairing χ ψ),
-          Derivation.adjointWeightSpace T.coordinateMap.hom χ := by
-    rw [← LieSubalgebra.mem_toSubmodule,
-      BialgHom.lieSubalgebra_parabolicDefiningHopfIdeal_cocharacter_toSubmodule,
-      Submodule.mem_map_equiv, LinearEquiv.symm_apply_apply]
+      Derivation.cotangentLinearEquiv (B := k) x ∈ B.lieSubalgebra (B := k) ↔
+        x ∈ ⨆ (χ) (_ : p χ), Derivation.adjointWeightSpace T.coordinateMap.hom χ := by
+    rw [← LieSubalgebra.mem_toSubmodule, hB, Submodule.mem_map_equiv,
+      LinearEquiv.symm_apply_apply]
   refine ⟨fun h ↦ by_contra fun hα ↦ ?_, fun h x hx ↦
     (hmem x).mpr (Submodule.mem_iSup_of_mem _ (Submodule.mem_iSup_of_mem h hx))⟩
   obtain ⟨x, hx, hx₀⟩ := Submodule.exists_mem_ne_zero_of_ne_bot
@@ -99,9 +101,30 @@ theorem isPositiveRoot_parabolicDefiningHopfIdeal_cocharacter_iff (T : SplitMaxi
   -- `isInternal_adjointWeightSpace` is stated with classical decidable equality of characters.
   let _ := Classical.decEq (SplitTorus.characterGroup (ULift.{u} (Fin r)))
   have hdisj := (Derivation.isInternal_adjointWeightSpace
-    T.coordinateMap.hom).submodule_iSupIndep.disjoint_biSup
-      (y := {χ | 0 ≤ DiagonalizableGroup.pairing χ ψ}) hα
+    T.coordinateMap.hom).submodule_iSupIndep.disjoint_biSup (y := {χ | p χ}) hα
   exact hx₀ (Submodule.disjoint_def.mp hdisj x hx ((hmem x).mp (h x hx)))
+
+/-- **The positive roots of a dynamic parabolic subgroup**: a root `α` is positive for `P(ψ)`
+exactly when `⟨α, ψ⟩ ≥ 0`. -/
+theorem isPositiveRoot_parabolicDefiningHopfIdeal_cocharacter_iff (T : SplitMaximalTorus k H r)
+    (ψ : Multiplicative (ULift.{u} (Fin r) →₀ ℤ) →* Multiplicative ℤ)
+    {α : ULift.{u} (Fin r) →₀ ℤ} :
+    T.IsPositiveRoot (parabolicDefiningHopfIdeal (T.coordinateMap.hom.cocharacter ψ)) α ↔
+      Multiplicative.ofAdd α ∈ Derivation.nontrivialAdjointWeights T.coordinateMap.hom ∧
+        0 ≤ DiagonalizableGroup.pairing (Multiplicative.ofAdd α) ψ :=
+  T.isPositiveRoot_iff_of_lieSubalgebra_toSubmodule_eq
+    (BialgHom.lieSubalgebra_parabolicDefiningHopfIdeal_cocharacter_toSubmodule _ ψ)
+
+/-- **The positive roots of a dynamic Levi subgroup**: the root space of a root `α` lies in the Lie
+algebra of `Z(ψ)` exactly when `⟨α, ψ⟩ = 0`. -/
+theorem isPositiveRoot_leviDefiningHopfIdeal_cocharacter_iff (T : SplitMaximalTorus k H r)
+    (ψ : Multiplicative (ULift.{u} (Fin r) →₀ ℤ) →* Multiplicative ℤ)
+    {α : ULift.{u} (Fin r) →₀ ℤ} :
+    T.IsPositiveRoot (leviDefiningHopfIdeal (T.coordinateMap.hom.cocharacter ψ)) α ↔
+      Multiplicative.ofAdd α ∈ Derivation.nontrivialAdjointWeights T.coordinateMap.hom ∧
+        DiagonalizableGroup.pairing (Multiplicative.ofAdd α) ψ = 0 :=
+  T.isPositiveRoot_iff_of_lieSubalgebra_toSubmodule_eq
+    (BialgHom.lieSubalgebra_leviDefiningHopfIdeal_cocharacter_toSubmodule _ ψ)
 
 variable [CharZero k]
 
