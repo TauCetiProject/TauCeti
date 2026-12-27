@@ -151,7 +151,7 @@ theorem Ad_rotation_H (θ : ℝ) :
   ext i j
   fin_cases i <;> fin_cases j <;> simp [coe_rotation, Matrix.mul_apply, Fin.sum_univ_two] <;> ring
 
-/-- The function `θ ↦ tr (Ad (rotation θ) S * H)` is `2 sin 2θ`, with maximum at `θ = π / 4`. -/
+/-- The function `θ ↦ tr (Ad (rotation θ) S * H)` is `2 sin 2θ`. -/
 theorem trace_Ad_rotation_S_mul_H (θ : ℝ) :
     ((toSl 2 (Ad (I := 𝓘(ℝ, Model (Fin 2) ℝ)) (rotation θ) S) : Matrix (Fin 2) (Fin 2) ℝ) *
       (toSl 2 H : Matrix (Fin 2) (Fin 2) ℝ)).trace = 2 * Real.sin (2 * θ) := by
@@ -159,7 +159,7 @@ theorem trace_Ad_rotation_S_mul_H (θ : ℝ) :
   simp [trace_fin_two]
   ring
 
-/-- **The maximizer**: `Ad (rotation (π / 4)) S = H`. -/
+/-- **Moving `S` to `H`**: `Ad (rotation (π / 4)) S = H`. -/
 theorem Ad_rotation_pi_div_four_S :
     Ad (I := 𝓘(ℝ, Model (Fin 2) ℝ)) (rotation (π / 4)) S = H := by
   rw [Ad_rotation_S, show 2 * (π / 4) = π / 2 by ring, Real.sin_pi_div_two, Real.cos_pi_div_two,

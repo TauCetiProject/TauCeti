@@ -49,8 +49,9 @@ It uses `TauCeti.Lie.hasDerivAt_tangentAd_mulInvariantExp_smul_apply_zero` for `
   `lieInvariant_averageAdjointBilinForm`: group and infinitesimal invariance.
 * `TauCeti.Lie.averageAdjointBilinForm_eq_self` and `averageAdjointBilinForm_eq_self_iff`:
   fixed forms are exactly the adjoint-invariant forms.
-* `TauCeti.Lie.exists_mem_apply_lie_Ad_self_eq_zero`: the maximizing argument of Hunt's lemma, for
-  a compact subgroup and an `ad`-invariant form.
+* `TauCeti.Lie.exists_mem_apply_lie_Ad_self_eq_zero`: for a compact subgroup `K` and an
+  `ad`-invariant form `B`, some `k ∈ K` makes `B Z Z = 0` for `Z = ⁅Ad k X, Y⁆` if the one-parameter
+  subgroup of `Z` lies in `K`.
 * `LeftInvariantDerivation.exists_Ad_lie_eq_zero`: **Hunt's lemma**, for `X Y : 𝔤` in the Lie
   algebra of a compact Lie group, some adjoint translate of `X` brackets to zero with `Y`.
 * `TauCeti.Lie.lieInvariant_iff_adjoint_invariant`: on a connected group, tangent bilinear forms
@@ -328,10 +329,10 @@ theorem exists_bilinForm_isInvariantForm_adjointRepresentation [CompactSpace G] 
   · by_contra h
     exact (hpos a h).ne' (ha a)
 
-/-- **The maximizer in Hunt's lemma**, for a compact subgroup `K` and an `ad`-invariant form `B`.
-For `X` and `Y` in the Lie algebra, let `k ∈ K` maximize `B (Ad k X) Y` on `K`, and let
-`Z = ⁅Ad k X, Y⁆`. If the one-parameter subgroup of `Z` lies in `K`, then `B Z Z = 0`. So `Ad k X`
-commutes with `Y` as soon as `B` is definite on a subspace containing `Z`. -/
+/-- **Hunt's lemma for a compact subgroup** `K` and an `ad`-invariant form `B`. For `X` and `Y` in
+the Lie algebra there is a `k ∈ K` such that `Z = ⁅Ad k X, Y⁆` satisfies `B Z Z = 0` if the
+one-parameter subgroup of `Z` lies in `K`. In that case, if `B` is definite on a subspace containing
+`Z`, then `Ad k X` commutes with `Y`. -/
 theorem exists_mem_apply_lie_Ad_self_eq_zero
     {B : LinearMap.BilinForm ℝ (LeftInvariantDerivation I G)}
     (hB : B.lieInvariant (LeftInvariantDerivation I G)) {K : Subgroup G}
@@ -344,6 +345,7 @@ theorem exists_mem_apply_lie_Ad_self_eq_zero
   have hcont : Continuous fun g : G ↦ φ (Ad (I := I) g X) :=
     φ.continuous.comp ((contMDiff_Ad_apply (I := I) (G := G)).continuous.comp
       (continuous_id.prodMk continuous_const))
+  -- Take `k` maximizing `B (Ad k X) Y` on `K`.
   obtain ⟨k, hk, hmax⟩ := hK.exists_isMaxOn ⟨1, one_mem K⟩ hcont.continuousOn
   refine ⟨k, hk, fun hexp ↦ ?_⟩
   set X' := Ad (I := I) k X with hX'

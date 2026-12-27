@@ -102,13 +102,13 @@ theorem isMaximalAbelianInP_map_Ad (h𝔞 : D.differential.IsMaximalAbelianInP �
 
 end Transport
 
-/-! ### The maximizer -/
+/-! ### Commuting elements of `𝔭` -/
 
 variable [IsTopologicalGroup G]
 
-/-- **Moving an element of `𝔭` to commute with another**, for a reductive Cartan datum: the element
-`k` maximizes `B (Ad k Y, H)` on `K⁰`. The statement does not involve the form, see
-`TauCeti.Lie.CartanInvolution.exists_Ad_lie_eq_zero`. -/
+/-- **Moving an element of `𝔭` to commute with another**, for a reductive Cartan datum. The
+statement does not involve the form of the datum, so it holds for every Cartan involution
+(`TauCeti.Lie.CartanInvolution.exists_Ad_lie_eq_zero`). -/
 private theorem exists_Ad_lie_eq_zero_aux (D : ReductiveCartanDatum I G)
     {Y H : LeftInvariantDerivation I G} (hY : Y ∈ D.differential.cartanP)
     (hH : H ∈ D.differential.cartanP) :
