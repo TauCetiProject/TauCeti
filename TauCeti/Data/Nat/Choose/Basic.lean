@@ -403,9 +403,7 @@ theorem add_one_mul_choose_succ_add_sub_mul_choose {m n j : ℕ} (hjn : j ≤ n)
     _ = (j + 1 + (m - n)) * m.choose n := by ring
 
 /-- For `n, k ≠ 0`, `C(n, k) C(n - k - 1, k - 1) = C(n - 1, k - 1) (C(n - k, k) +
-C(n - k - 1, k - 1))`. For `k < n`, multiplied by `k`, both sides are
-`n C(n - 1, k - 1) C(n - k - 1, k - 1)`, by `k C(n, k) = n C(n - 1, k - 1)` and
-`k C(n - k, k) = (n - k) C(n - k - 1, k - 1)`. -/
+C(n - k - 1, k - 1))`. -/
 theorem choose_mul_choose_sub_one_eq {n k : ℕ} (hn : n ≠ 0) (hk : k ≠ 0) :
     n.choose k * (n - k - 1).choose (k - 1) =
       (n - 1).choose (k - 1) * ((n - k).choose k + (n - k - 1).choose (k - 1)) := by
@@ -417,6 +415,8 @@ theorem choose_mul_choose_sub_one_eq {n k : ℕ} (hn : n ≠ 0) (hk : k ≠ 0) :
   obtain ⟨p, rfl⟩ := Nat.exists_eq_add_of_le hnk
   rcases p with _ | q
   · simp
+  -- Multiplied by `k + 1`, both sides are `(k + q + 2) * C(k + q + 1, k) * C(q, k)`, by the
+  -- absorption identities `h₁` and `h₂`.
   have h₁ := add_one_mul_choose_eq (k + (q + 1)) k
   have h₂ := add_one_mul_choose_eq q k
   rw [show k + (q + 1) - k = q + 1 by omega, Nat.add_sub_cancel]

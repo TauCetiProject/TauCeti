@@ -39,10 +39,11 @@ with spectrum `3, (-1)³`, and the Kneser graph has no edge. The Kneser formula 
 where the graph has one vertex and the spectrum `0`, and both formulas fail for `k > n`, where the
 graphs have no vertex.
 
-The references state the eigenvalues without a complete proof. Let `U_j` be spanned by the functions
-`T.containsVec k` with `|T| = j`. The usual argument decomposes the functions on the `k`-subsets
-into the orthogonal complements of `U_(j - 1)` in `U_j`. Here the filtration is enough: `A_i` acts
-on `U_j / U_(j - 1)` as a scalar, and the dimensions of the `U_j` give the multiplicities.
+Brouwer–Haemers and Ellis state the eigenvalues without a complete proof. Let `U_j` be spanned by
+the functions `T.containsVec k` with `|T| = j`. The usual argument decomposes the functions on the
+`k`-subsets into the orthogonal complements of `U_(j - 1)` in `U_j`. Here the filtration is enough:
+`A_i` acts on `U_j / U_(j - 1)` as a scalar, and the dimensions of the `U_j` give the
+multiplicities.
 
 ## Main results
 
