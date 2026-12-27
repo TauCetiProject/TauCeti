@@ -27,6 +27,8 @@ lattice in the degree-`n` part of the quantum plane. It is diagonal in the `A`-b
 
 * `TauCeti.QuantumPlane.baseChangeMonomialLatticeBasis`: the basis `1 ⊗ w_j` of `R ⊗_A M_A(n)`, for
   a commutative `A`-algebra `R`.
+* `TauCeti.QuantumPlane.baseChangeWeylLatticeToMonomialLattice`: the scalar extension of `C_n` to a
+  commutative `A`-algebra `R`, as a map of `R ⊗_A U_A`-modules.
 * `TauCeti.QuantumPlane.weylLatticeToMonomialLatticeCokernelEquiv`: the cokernel of `C_n` is
   `∏_j A ⧸ ([n choose j]_(vᵢ))`.
 
@@ -271,5 +273,56 @@ theorem range_baseChange_weylLatticeToMonomialLattice (k : Type*) [Field k]
   intro _ _
   exact Basis.range_eq_span_image_of_apply_eq_smul _
     (baseChange_weylLatticeToMonomialLattice_basis hω k) fun _ => Ne.isUnit
+
+/-! ### The scalar extension as a map of `R ⊗_A U_A`-modules -/
+
+attribute [local instance low] CentralBaseChange.module
+
+variable (K n) in
+/-- The scalar extension of the comparison map `C_n : V_A(nω) → M_A(n)` to a commutative `A`-algebra
+`R`, as a map of `R ⊗_A U_A`-modules. -/
+def baseChangeWeylLatticeToMonomialLattice :
+    let _ := homogeneousModule (laurentParameter_ne_zero K) hω n
+    have _ := isScalarTower_laurentPolynomial_homogeneousModule (K := K) hω (n := n)
+    R ⊗[ℤ[T;T⁻¹]] weylLattice D K (n • ω) →ₗ[R ⊗[ℤ[T;T⁻¹]] integralForm D K]
+      R ⊗[ℤ[T;T⁻¹]] monomialLattice K hω n :=
+  let _ := homogeneousModule (laurentParameter_ne_zero K) hω n
+  have _ := isScalarTower_laurentPolynomial_homogeneousModule (K := K) hω (n := n)
+  CentralBaseChange.map (A := ℤ[T;T⁻¹]) R (weylLatticeToMonomialLattice K hω n)
+
+omit [FaithfulSMul ℤ[T;T⁻¹] K] in
+@[simp]
+theorem baseChangeWeylLatticeToMonomialLattice_tmul (r : R) (z : weylLattice D K (n • ω)) :
+    let _ := homogeneousModule (laurentParameter_ne_zero K) hω n
+    have _ := isScalarTower_laurentPolynomial_homogeneousModule (K := K) hω (n := n)
+    baseChangeWeylLatticeToMonomialLattice K hω n R (r ⊗ₜ z) =
+      r ⊗ₜ weylLatticeToMonomialLattice K hω n z := by
+  intro _ _
+  rw [baseChangeWeylLatticeToMonomialLattice, CentralBaseChange.map_tmul]
+
+omit [FaithfulSMul ℤ[T;T⁻¹] K] in
+/-- Over `R`, `baseChangeWeylLatticeToMonomialLattice` is `LinearMap.baseChange` of `C_n`. -/
+theorem restrictScalars_baseChangeWeylLatticeToMonomialLattice :
+    let _ := homogeneousModule (laurentParameter_ne_zero K) hω n
+    have _ := isScalarTower_laurentPolynomial_homogeneousModule (K := K) hω (n := n)
+    (baseChangeWeylLatticeToMonomialLattice K hω n R).restrictScalars R =
+      ((weylLatticeToMonomialLattice K hω n).restrictScalars ℤ[T;T⁻¹]).baseChange R := by
+  intro _ _
+  refine LinearMap.ext fun x => ?_
+  rw [LinearMap.restrictScalars_apply, baseChangeWeylLatticeToMonomialLattice,
+    CentralBaseChange.coe_map, LinearMap.baseChange_eq_lTensor]
+
+/-- `baseChangeWeylLatticeToMonomialLattice` maps `1 ⊗ b_j` to `[n choose j]_(vᵢ) (1 ⊗ w_j)`. -/
+theorem baseChangeWeylLatticeToMonomialLattice_basis (j : Fin (n + 1)) :
+    let _ := homogeneousModule (laurentParameter_ne_zero K) hω n
+    have _ := isScalarTower_laurentPolynomial_homogeneousModule (K := K) hω (n := n)
+    baseChangeWeylLatticeToMonomialLattice K hω n R
+        (baseChangeWeylLatticeBasisOfSubsingleton R i
+          (D.coweight_nsmul_of_coweight_eq_one hω n) j) =
+      algebraMap ℤ[T;T⁻¹] R (laurentQuantumBinomialAt D i n j) •
+        baseChangeMonomialLatticeBasis K hω n R j := by
+  intro _ _
+  rw [← LinearMap.restrictScalars_apply R, restrictScalars_baseChangeWeylLatticeToMonomialLattice]
+  exact baseChange_weylLatticeToMonomialLattice_basis hω R j
 
 end TauCeti.QuantumPlane
