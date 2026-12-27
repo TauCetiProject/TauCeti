@@ -28,6 +28,8 @@ before they are specialized.
   `specializedDividedE`, `specializedDividedF`: the images `1 ⊗ x` in `U_R` of the generators `x`
   of `U_A`, characterized by the `_def` lemmas, with `specializedK_zero`,
   `specializedK_mul_specializedK` and the `_zero` lemmas for the binomials and divided powers.
+* `TauCeti.QuantizedEnvelopingAlgebra.specializedKUnitsHom D R`: the units `K_y` of `U_R`, as a
+  group homomorphism from `Y`.
 * `TauCeti.QuantizedEnvelopingAlgebra.toSpecialized D R`: the homomorphism `U_A → U_R`, `x ↦ 1 ⊗ x`.
 * `specializedBaseChangeEquiv D R S`: the isomorphism `S ⊗_R U_R ≃ U_S` for an `R`-algebra `S`.
 
@@ -161,6 +163,20 @@ theorem specializedDividedF_def (i : ι) (r : ℕ) :
 theorem specializedK_add (y z : Y) :
     specializedK D R (y + z) = specializedK D R y * specializedK D R z :=
   (specializedK_mul_specializedK D R y z).symm
+
+/-- The toral units `K_y` of `U_R`, as a group homomorphism from `Y`. -/
+noncomputable def specializedKUnitsHom : Multiplicative Y →* (IntegralFormBaseChange D R)ˣ where
+  toFun y := ⟨specializedK D R y.toAdd, specializedK D R (-y.toAdd), by simp, by simp⟩
+  map_one' := Units.ext (specializedK_zero D R)
+  map_mul' y z := Units.ext (specializedK_add D R y.toAdd z.toAdd)
+
+@[simp] theorem val_specializedKUnitsHom (y : Y) :
+    ((specializedKUnitsHom D R (.ofAdd y) : (IntegralFormBaseChange D R)ˣ) :
+      IntegralFormBaseChange D R) = specializedK D R y := (rfl)
+
+@[simp] theorem val_inv_specializedKUnitsHom (y : Y) :
+    (((specializedKUnitsHom D R (.ofAdd y))⁻¹ : (IntegralFormBaseChange D R)ˣ) :
+      IntegralFormBaseChange D R) = specializedK D R (-y) := (rfl)
 
 @[simp] theorem specializedToralBinomial_zero (y : Y) (c : ℤ) :
     specializedToralBinomial D R y c 0 = 1 := by
