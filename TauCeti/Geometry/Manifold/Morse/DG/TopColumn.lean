@@ -124,7 +124,9 @@ as soon as the differential out of degree `-n` vanishes
 (`TauCeti.IsAdaptedPseudoGradient.surjective_dgMorseMaxComponent_classical`): the top homology is
 then identified with the fibre at the base point by the component at the maximum, so every nonzero
 class has nonzero component there. This is the case of the orientation local system on the
-nonorientable `ℝℙ²`, in `TauCeti.Geometry.Manifold.Morse.DG.RealProjectivePlane`.
+nonorientable `ℝℙ²`, in `TauCeti.Geometry.Manifold.Morse.DG.RealProjectivePlane`. The
+differential vanishes when the cocycle entries out of a unique maximum act by zero on `L(y₀)`
+(`TauCeti.IsAdaptedPseudoGradient.dgMorseComplex_d_eq_zero_classical`).
 
 Barraud, Damian, Humilière and Oancea characterize the classes living over the fundamental class
 of the base by their component at the maximum (Proposition 2.5) and by the top column of the
@@ -193,6 +195,10 @@ superlevel, are in `TauCeti.Geometry.Manifold.Morse.DG.TopColumn.Umkehr.Relative
   `TauCeti.IsAdaptedPseudoGradient.surjective_dgMorseMaxComponent_classical`: with classical
   coefficients, in the top degree, the component at a unique maximum is injective, and surjective
   when the differential out of the top degree vanishes.
+* `TauCeti.IsAdaptedPseudoGradient.dgMorseComplex_d_eq_zero_classical`,
+  `TauCeti.IsAdaptedPseudoGradient.bijective_dgMorseMaxComponent_classical`: with classical
+  coefficients, when the cocycle entries out of a unique maximum act by zero on the fibre, the
+  differential out of the top degree vanishes and the component at the maximum is bijective there.
 * `TauCeti.IsAdaptedPseudoGradient.coe_dgMorseMaxComponent_homologyMap_continuationHom`: a
   continuation cocycle to the Barraud–Cornea cocycle of a second Morse function, on a manifold of
   the same dimension, acts on the component at the maximum by the class of its entry between the
@@ -1001,6 +1007,52 @@ theorem surjective_dgMorseMaxComponent_classical {k : ℤ} (hk : k + finrank ℝ
   -- The chain `z ⊗ x_max` takes the value `z` at the maximum.
   exact (congrFun (congrArg Subtype.val (e.apply_symm_apply ⟨_, hz⟩)) xmax).trans
     (Pi.single_eq_same _ _)
+
+/-- **With classical coefficients the top-degree chains are cycles when the cocycle entries out of
+the maximum act by zero.** Let `L` be a local system on `Y`, read at `y₀` as a DG local system
+concentrated in degree zero, and `x_max` the only critical point of index `n`, the dimension of
+`M`. If every entry of the Barraud–Cornea cocycle out of `x_max` acts by zero on the fibre `L(y₀)`,
+the differential of the DG Morse complex out of degree `k = -n` vanishes. For a constant local
+system the entries act through their augmentation (`TauCeti.op_smul_constantFunctor`), so it
+suffices that these augmentations vanish. -/
+theorem dgMorseComplex_d_eq_zero_classical
+    (huniq : ∀ x : criticalPoints 𝓘(ℝ, E) f, manifoldMorseIndex 𝓘(ℝ, E) f x = finrank ℝ E →
+      x = xmax)
+    (hm : ∀ (y : criticalPoints 𝓘(ℝ, E) f) (a : L.obj (FundamentalGroupoid.mk y₀)),
+      MulOpposite.op ((hX.barraudCorneaCocycle hf hdense hθ hc S).m xmax y) • a = 0)
+    {k : ℤ} (hk : k + finrank ℝ E = 0) :
+    (hX.dgMorseComplex hf hdense hθ hc S (classicalDGLocalSystem y₀ L)).d k (k + 1) = 0 := by
+  refine ModuleCat.hom_ext (LinearMap.ext fun g ↦
+    (twistedCochainComplex_d_eq_zero_iff _ _ _ rfl g).2 (funext fun y ↦ ?_))
+  -- The fibre has zero differential, so only the entries of the cocycle contribute. The complex in
+  -- which `g` lives depends on that differential, so the motive of a rewrite with
+  -- `classicalDGLocalSystem_differential` is not type-correct, and the lemmas are applied as terms.
+  refine (twistedDifferential_apply _ _ _ _).trans ((congrArg₂ (· + ·)
+    (LinearMap.congr_fun (classicalDGLocalSystem_differential _) _)
+    (Finset.sum_eq_zero fun x _ ↦ ?_)).trans (add_zero 0))
+  by_cases hx : x = xmax
+  · subst hx
+    exact hm y _
+  · -- Away from the maximum the value has degree `ind x - n ≠ 0` in the trivial grading.
+    have hx0 := ((mem_trivialGrading_iff R _).1 (mem_twistedTotalGrading_iff.1
+      (twistedCochainComplexXEquiv _ _ (isDGRightModule_fiber L) k g).property x)).resolve_left
+        fun h0 ↦ hx (huniq x (by omega))
+    exact (congrArg _ ((congrArg _ hx0).trans (map_zero _))).trans (smul_zero _)
+
+/-- **With classical coefficients the component at a unique maximum is bijective in the top degree
+when the cocycle entries out of the maximum act by zero.** The hypotheses are those of
+`TauCeti.IsAdaptedPseudoGradient.dgMorseComplex_d_eq_zero_classical`. -/
+theorem bijective_dgMorseMaxComponent_classical
+    (huniq : ∀ x : criticalPoints 𝓘(ℝ, E) f, manifoldMorseIndex 𝓘(ℝ, E) f x = finrank ℝ E →
+      x = xmax)
+    (hm : ∀ (y : criticalPoints 𝓘(ℝ, E) f) (a : L.obj (FundamentalGroupoid.mk y₀)),
+      MulOpposite.op ((hX.barraudCorneaCocycle hf hdense hθ hc S).m xmax y) • a = 0)
+    {k : ℤ} (hk : k + finrank ℝ E = 0) :
+    Function.Bijective (hX.dgMorseMaxComponent hf hdense hθ hc S (classicalDGLocalSystem y₀ L) hmax
+      k) :=
+  ⟨hX.injective_dgMorseMaxComponent_classical hf hdense hθ hc S L hmax huniq hk,
+    hX.surjective_dgMorseMaxComponent_classical hf hdense hθ hc S L hmax hk
+      (hX.dgMorseComplex_d_eq_zero_classical hf hdense hθ hc S L huniq hm hk)⟩
 
 end Classical
 

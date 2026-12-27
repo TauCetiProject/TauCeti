@@ -231,7 +231,7 @@ theorem val_eq_comap_zeroIdealSheaf_of_abelMap_app_eq {T : Over S} (b : T ⟶ Ov
   -- On `T' t` the class `n` from the base vanishes.
   let j (t : T.left) : T' t ⟶ T := Over.homMk (hV t).fromSpec
   refine baseChangeIdealSheaf_ext_of_forall_exists f fun t ↦
-    ⟨T' t, j t, inferInstanceAs (IsOpenImmersion (hV t).fromSpec), ?_, ?_⟩
+    ⟨T' t, j t, inferInstanceAs (Flat (hV t).fromSpec), ?_, ?_⟩
   · simp only [j, Over.homMk_left, (hV t).range_fromSpec]
     exact htV t
   · let u := ((Over.pullback f).map (j t)).left
