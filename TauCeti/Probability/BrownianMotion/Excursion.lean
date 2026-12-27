@@ -56,7 +56,9 @@ obtains it from the Brownian bridge.
 * `TauCeti.hittingDensity_eq_levyPDFReal`: for `x ≥ 0`, `q_t(x)` is the Lévy density of scale
   `x²` at `t`.
 * `TauCeti.hittingDensity_eq_div_mul_gaussianPDFReal`: `q_t(x) = (x / t) p_t(0, x)`.
-* `TauCeti.excursionDensity_pos`: the marginal density is positive on `(0, ∞)^(p+1)`.
+* `TauCeti.excursionDensity_pos`: the marginal density is positive on `(0, ∞)^(p+1)`, at times
+  `0 < t₀ < ⋯ < t_p < 1`; at all other times it vanishes
+  (`TauCeti.strictMono_and_pos_and_lt_one_of_excursionDensity_ne_zero`).
 * `TauCeti.excursionDensity_fin_one`: the one-time marginal density; at time `1 / 2` it is
   `(8 √2 / √π) x² exp (-2x²)` (`TauCeti.excursionDensity_half`).
 * `Real.excursionDensity_fin_one_eq_chiPDFReal`: on `[0, ∞)` the one-time marginal density at
@@ -165,6 +167,20 @@ theorem hittingDensity_of_nonpos {t : ℝ} (ht : t ≤ 0) (x : ℝ) : hittingDen
   have : √(2 * π * t ^ 3) = 0 := sqrt_eq_zero'.2
     (mul_nonpos_of_nonneg_of_nonpos (by positivity) (Odd.pow_nonpos (by decide) ht))
   rw [hittingDensity, this, div_zero, zero_mul]
+
+/-- The killed transition density vanishes for `t ≤ 0`. -/
+@[simp]
+theorem killedHeatKernel_of_nonpos {t : ℝ} (ht : t ≤ 0) (x y : ℝ) : killedHeatKernel t x y = 0 := by
+  simp [killedHeatKernel, toNNReal_of_nonpos ht]
+
+/-- The marginal density vanishes identically unless the times satisfy `0 < t₀ < ⋯ < t_p < 1`. -/
+theorem strictMono_and_pos_and_lt_one_of_excursionDensity_ne_zero {p : ℕ} {t x : Fin (p + 1) → ℝ}
+    (h : excursionDensity t x ≠ 0) : StrictMono t ∧ 0 < t 0 ∧ t (Fin.last p) < 1 := by
+  refine ⟨Fin.strictMono_iff_lt_succ.2 fun i ↦ ?_, ?_, ?_⟩ <;> contrapose! h
+  · rw [excursionDensity, Finset.prod_eq_zero (Finset.mem_univ i)
+      (killedHeatKernel_of_nonpos (sub_nonpos.2 h) _ _), mul_zero, zero_mul]
+  · rw [excursionDensity, hittingDensity_of_nonpos h, mul_zero, zero_mul, zero_mul]
+  · rw [excursionDensity, hittingDensity_of_nonpos (sub_nonpos.2 h), mul_zero]
 
 /-- For `x ≥ 0`, `q_t(x)` is the Lévy density of location `0` and scale `x²` at `t`. For
 `x > 0` this is the density of the law of the first time Brownian motion started at `x` hits `0`
