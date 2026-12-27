@@ -27,7 +27,10 @@ normalizes `T` and acts on it through the reflection `s_i` of `P`:
 
 Only the defining relations of a system of root groups are used: the action of `T` on each root
 group and the relation between opposite root groups. From the latter one obtains the identities
-`n_i(u) = α_i^∨(u) n_i(1)`, `n_i(u)⁻¹ = n_i(-u)` and `n_i(u)² = α_i^∨(-1)` of `SL₂`.
+`n_i(u) = α_i^∨(u) n_i(1)`, `n_i(u)⁻¹ = n_i(-u)` and `n_i(u)² = α_i^∨(-1)` of `SL₂`, and that
+`n_i(u)` conjugates `x_i(a)` to `x_{-i}(-u⁻² a)` and `x_{-i}(b)` to `x_i(-u² b)`. The latter holds
+for every `a`, not only when `1 - a u⁻¹` is a unit: it is checked after the injective base change
+`A → A[t][((t + a - u)(t + u))⁻¹]`, where `a = (a + t) + (-t)` splits it into two such cases.
 
 Consequently, over a base with connected spectrum, every reflection of `P` is induced by a rational
 point of the normalizer of `T`, that is, it belongs to the Weyl group `BialgHom.weylGroup` of `T`.
@@ -45,6 +48,10 @@ groups are these weights is proved here; both are kept as hypotheses.
 * `TauCeti.SplitMaximalTorus.RootGroups.weylElement_eq_corootPoints_mul`:
   `n_i(u) = α_i^∨(u) n_i(1)`.
 * `TauCeti.SplitMaximalTorus.RootGroups.weylElement_mul_self`: `n_i(u)² = α_i^∨(-1)`.
+* `TauCeti.SplitMaximalTorus.RootGroups.weylElement_mul_rootPoints_self` and
+  `TauCeti.SplitMaximalTorus.RootGroups.weylElement_mul_rootPoints_reflectionPerm_self`: `n_i(u)`
+  exchanges the root groups of `α_i` and `-α_i`.
+* `TauCeti.SplitMaximalTorus.RootGroups.weylElement_reflectionPerm_self`: `n_{-i}(u) = n_i(-u⁻¹)`.
 * `TauCeti.SplitMaximalTorus.RootGroups.conjugatesBy_weylElement`: `n_i(u)` acts on `T` through the
   reflection `s_i`.
 * `TauCeti.SplitMaximalTorus.RootGroups.normalizerCharacterHom_weylElement`: a rational Weyl element
@@ -200,6 +207,149 @@ theorem weylElement_mul_self (i : ι) (u : Aˣ) :
         rw [D.weylElement_eq_corootPoints_mul i u, ← mul_assoc]
     _ = T.corootPoints P i (-1) := by rw [← h₃, hone]
 
+/-- The case of `weylElement_mul_rootPoints_self` in which `1 - a u⁻¹` is a unit `w`. -/
+private theorem weylElement_mul_rootPoints_self_of_eq (i : ι) (u w : Aˣ) (a : A)
+    (hw : (w : A) = 1 - a * ↑u⁻¹) :
+    D.weylElement i u * D.rootPoints i (.ofAdd a) =
+      D.rootPoints (P.reflectionPerm i i) (.ofAdd (-((↑u⁻¹ : A) ^ 2 * a))) * D.weylElement i u := by
+  -- `x_{-i}(-u⁻¹) x_i(a) = x_i(a / w) α_i^∨(w)⁻¹ x_{-i}(-u⁻¹ / w)`.
+  have h₁ := D.opposite_mul_rootPoints i a (-(↑u⁻¹ : A)) w (by rw [hw]; ring)
+  -- `x_{-i}(-a u⁻² / w) x_i(-u) = x_i(-w u) α_i^∨(w) x_{-i}(-a u⁻²)`.
+  have h₂ := D.opposite_mul_rootPoints i (-(u : A)) (-(↑w⁻¹ : A) * (↑u⁻¹ : A) ^ 2 * a) w⁻¹ (by
+    linear_combination (-((↑w⁻¹ : A) * ↑u⁻¹ * a)) * Units.mul_inv u + Units.mul_inv w -
+      (↑w⁻¹ : A) * hw)
+  -- `α_i^∨(w)⁻¹ x_i(-w u) = x_i(-u / w) α_i^∨(w)⁻¹`.
+  have h₃ := D.corootPoints_mul_rootPoints i i w⁻¹ ((w : A) * -↑u)
+  rw [P.pairing_same, map_inv] at h₃
+  rw [map_inv, inv_inv, inv_inv] at h₂
+  rw [← mul_inv_eq_iff_eq_mul, weylElement_inv]
+  have hy : D.rootPoints (P.reflectionPerm i i) (.ofAdd ((↑w⁻¹ : A) * -↑u⁻¹)) *
+      D.rootPoints (P.reflectionPerm i i) (.ofAdd (↑u⁻¹ : A)) =
+      D.rootPoints (P.reflectionPerm i i) (.ofAdd (-(↑w⁻¹ : A) * (↑u⁻¹ : A) ^ 2 * a)) := by
+    rw [← map_mul, ← ofAdd_add]
+    congr 2
+    linear_combination (-(↑u⁻¹ : A)) * Units.mul_inv w + (↑u⁻¹ : A) * ↑w⁻¹ * hw
+  calc D.weylElement i u * D.rootPoints i (.ofAdd a) * D.weylElement i (-u)
+      = D.rootPoints i (.ofAdd (u : A)) *
+          (D.rootPoints (P.reflectionPerm i i) (.ofAdd (-(↑u⁻¹ : A))) *
+            D.rootPoints i (.ofAdd a)) *
+          D.rootPoints (P.reflectionPerm i i) (.ofAdd (↑u⁻¹ : A)) *
+          D.rootPoints i (.ofAdd (-(u : A))) := by
+        have hx : D.rootPoints i (.ofAdd (u : A)) * D.rootPoints i (.ofAdd a) *
+            D.rootPoints i (.ofAdd (-(u : A))) = D.rootPoints i (.ofAdd a) := by
+          rw [← map_mul, ← map_mul, ← ofAdd_add, ← ofAdd_add, add_neg_cancel_comm]
+        conv_rhs => rw [← hx]
+        simp only [weylElement_def, Units.val_neg, inv_neg, neg_neg, mul_assoc]
+    _ = D.rootPoints i (.ofAdd (u : A)) * D.rootPoints i (.ofAdd (↑w⁻¹ * a)) *
+          (T.corootPoints P i w)⁻¹ * (D.rootPoints (P.reflectionPerm i i)
+            (.ofAdd (-(↑w⁻¹ : A) * (↑u⁻¹ : A) ^ 2 * a)) * D.rootPoints i (.ofAdd (-(u : A)))) := by
+        rw [h₁, ← hy]
+        simp only [mul_assoc]
+    _ = D.rootPoints i (.ofAdd (u : A)) * D.rootPoints i (.ofAdd (↑w⁻¹ * a)) *
+          ((T.corootPoints P i w)⁻¹ * D.rootPoints i (.ofAdd ((w : A) * -↑u))) *
+          T.corootPoints P i w * D.rootPoints (P.reflectionPerm i i)
+            (.ofAdd ((w : A) * (-(↑w⁻¹ : A) * (↑u⁻¹ : A) ^ 2 * a))) := by
+        rw [h₂]
+        simp only [mul_assoc]
+    _ = D.rootPoints (P.reflectionPerm i i) (.ofAdd (-((↑u⁻¹ : A) ^ 2 * a))) := by
+        rw [h₃]
+        simp only [mul_assoc, inv_mul_cancel_left]
+        rw [← mul_assoc, ← mul_assoc, ← map_mul, ← map_mul, ← ofAdd_add, ← ofAdd_add,
+          zpow_two, Units.val_mul]
+        rw [show (u : A) + ↑w⁻¹ * a + ↑w⁻¹ * ↑w⁻¹ * (↑w * -↑u) = 0 by
+          linear_combination (↑w⁻¹ * ↑u : A) * hw - (↑w⁻¹ * a : A) * Units.mul_inv u -
+            (↑u + ↑w⁻¹ * ↑u : A) * Units.mul_inv w, ofAdd_zero, map_one, one_mul]
+        congr 2
+        linear_combination (-((↑u⁻¹ : A) ^ 2 * a)) * Units.mul_inv w
+
+open Polynomial in
+/-- **A Weyl element maps its root group to the opposite one:**
+`n_i(u) x_i(a) n_i(u)⁻¹ = x_{-i}(-u⁻² a)`. -/
+theorem weylElement_mul_rootPoints_self (i : ι) (u : Aˣ) (a : A) :
+    D.weylElement i u * D.rootPoints i (.ofAdd a) =
+      D.rootPoints (P.reflectionPerm i i) (.ofAdd (-((↑u⁻¹ : A) ^ 2 * a))) * D.weylElement i u := by
+  -- Over `A' = A[t][((t + a - u)(t + u))⁻¹]`, the decomposition `a = (a + t) + (-t)` reduces the
+  -- claim to `weylElement_mul_rootPoints_self_of_eq`, and `A → A'` is injective.
+  let f : A[X] := (X + C (a - u)) * (X + C (u : A))
+  let φ : A →ₐ[R] Localization.Away f := IsScalarTower.toAlgHom R A (Localization.Away f)
+  have hφ : Function.Injective φ := by
+    have hf : Submonoid.powers f ≤ nonZeroDivisors A[X] := Submonoid.powers_le.mpr
+      ((monic_X_add_C _).mul (monic_X_add_C _)).mem_nonZeroDivisors
+    change Function.Injective (algebraMap A (Localization.Away f))
+    rw [IsScalarTower.algebraMap_eq A A[X] (Localization.Away f), RingHom.coe_comp]
+    refine (IsLocalization.injective _ hf).comp fun x y h ↦ C_injective ?_
+    simpa only [Polynomial.algebraMap_apply, Algebra.algebraMap_self, RingHom.id_apply] using h
+  have hC (c : A) : algebraMap A[X] (Localization.Away f) (C c) = φ c := by
+    rw [← algebraMap_eq (R := A)]
+    exact (IsScalarTower.algebraMap_apply A A[X] _ c).symm
+  have hunit := IsLocalization.Away.algebraMap_isUnit (S := Localization.Away f) f
+  rw [map_mul] at hunit
+  set t := algebraMap A[X] (Localization.Away f) X
+  set U := Units.map φ.toMonoidHom u
+  have hUi : (↑U⁻¹ : Localization.Away f) = φ ↑u⁻¹ := rfl
+  have hu : φ u * φ ↑u⁻¹ = 1 := by rw [← map_mul, Units.mul_inv, map_one]
+  have h₁ : IsUnit (1 - (φ a + t) * ↑U⁻¹) := by
+    have : 1 - (φ a + t) * ↑U⁻¹ =
+        -algebraMap A[X] (Localization.Away f) (X + C (a - u)) * ↑U⁻¹ := by
+      rw [map_add, hC, map_sub, hUi]
+      linear_combination -hu
+    rw [this]
+    exact (isUnit_of_mul_isUnit_left hunit).neg.mul U⁻¹.isUnit
+  have h₂ : IsUnit (1 - (-t) * ↑U⁻¹) := by
+    have : 1 - (-t) * ↑U⁻¹ = algebraMap A[X] (Localization.Away f) (X + C (u : A)) * ↑U⁻¹ := by
+      rw [map_add, hC, hUi]
+      linear_combination -hu
+    rw [this]
+    exact (isUnit_of_mul_isUnit_right hunit).mul U⁻¹.isUnit
+  refine AlgHom.mapValue_injective hφ ?_
+  obtain ⟨w₁, hw₁⟩ := h₁
+  obtain ⟨w₂, hw₂⟩ := h₂
+  simp only [map_mul, mapValue_weylElement, mapValue_rootPoints]
+  rw [show φ a = (φ a + t) + -t by ring, ofAdd_add, map_mul, ← mul_assoc,
+    D.weylElement_mul_rootPoints_self_of_eq i U w₁ _ hw₁, mul_assoc,
+    D.weylElement_mul_rootPoints_self_of_eq i U w₂ _ hw₂, ← mul_assoc, ← map_mul, ← ofAdd_add,
+    map_neg, map_mul, map_pow, ← hUi]
+  congr 3
+  ring
+
+/-- **A Weyl element maps the opposite root group to its root group:**
+`n_i(u) x_{-i}(b) n_i(u)⁻¹ = x_i(-u² b)`. -/
+theorem weylElement_mul_rootPoints_reflectionPerm_self (i : ι) (u : Aˣ) (b : A) :
+    D.weylElement i u * D.rootPoints (P.reflectionPerm i i) (.ofAdd b) =
+      D.rootPoints i (.ofAdd (-((u : A) ^ 2 * b))) * D.weylElement i u := by
+  -- `n_i(u) x_i(-u² b) = x_{-i}(b) n_i(u)`, and `n_i(u)² = α_i^∨(-1)` commutes with `x_i`.
+  have h := D.weylElement_mul_rootPoints_self i u (-((u : A) ^ 2 * b))
+  rw [show -((↑u⁻¹ : A) ^ 2 * -((u : A) ^ 2 * b)) = b by
+    linear_combination ((u : A) * ↑u⁻¹ + 1) * b * Units.mul_inv u] at h
+  have hc := D.corootPoints_mul_rootPoints i i (-1) (-((u : A) ^ 2 * b))
+  rw [P.pairing_same, even_two.neg_one_zpow, Units.val_one, one_mul,
+    ← D.weylElement_mul_self i u] at hc
+  rw [← mul_inv_eq_iff_eq_mul] at h
+  rw [← h]
+  simp only [← mul_assoc, hc, mul_inv_cancel_right]
+
+/-- The Weyl elements of the opposite root: `n_{-i}(u) = n_i(-u⁻¹)`. -/
+@[simp]
+theorem weylElement_reflectionPerm_self (i : ι) (u : Aˣ) :
+    D.weylElement (P.reflectionPerm i i) u = D.weylElement i (-u⁻¹) := by
+  -- With `v = -u⁻¹`, `n_i(v)` swaps `x_i(v)` and `x_{-i}(u)` under conjugation.
+  have h₁ := D.weylElement_mul_rootPoints_self i (-u⁻¹) (-(↑u⁻¹ : A))
+  have h₂ := D.weylElement_mul_rootPoints_reflectionPerm_self i (-u⁻¹) (u : A)
+  simp only [Units.val_neg, inv_neg, inv_inv] at h₁ h₂
+  rw [show -((-(u : A)) ^ 2 * -↑u⁻¹) = u by linear_combination (u : A) * Units.mul_inv u] at h₁
+  rw [show -((-(↑u⁻¹ : A)) ^ 2 * u) = -↑u⁻¹ by
+    linear_combination (-(↑u⁻¹ : A)) * Units.mul_inv u] at h₂
+  -- `n_i(v) (x_{-i}(u) x_i(v) x_{-i}(u)) = (x_i(v) x_{-i}(u) x_i(v)) n_i(v) = n_i(v) n_i(v)`.
+  have hσ : P.reflectionPerm (P.reflectionPerm i i) (P.reflectionPerm i i) = i :=
+    P.root.injective <| by
+      rw [root_reflectionPerm, reflection_apply_self, root_reflectionPerm, reflection_apply_self,
+        neg_neg]
+  refine mul_left_cancel (a := D.weylElement i (-u⁻¹)) ?_
+  rw [D.weylElement_def (P.reflectionPerm i i), hσ, ← mul_assoc, ← mul_assoc, h₂,
+    mul_assoc _ _ (D.rootPoints i _), h₁, mul_assoc, mul_assoc, h₂]
+  conv_rhs => arg 1; rw [weylElement_def]
+  simp only [Units.val_neg, inv_neg, inv_inv, neg_neg, mul_assoc]
+
 /-- **A Weyl element acts on the torus through the reflection of its root:**
 `n_i(u) t n_i(u)⁻¹ = s_i(t)`. -/
 theorem weylElement_mul_mapDomain (i : ι)
@@ -231,6 +381,7 @@ theorem weylElement_mem_normalizerPoints (i : ι) (u : Rˣ) :
 
 /-- **A rational Weyl element induces the reflection of its root on the characters of the
 torus.** -/
+@[simp]
 theorem normalizerCharacterHom_weylElement [ConnectedSpace (PrimeSpectrum R)] (i : ι) (u : Rˣ) :
     BialgHom.normalizerCharacterHom T.coordinateMap.hom T.surjective
         ⟨D.weylElement i u, D.weylElement_mem_normalizerPoints i u⟩ =
