@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.AdicCompletion.LocalRing
 public import TauCeti.RingTheory.AdicCompletion.CofinalLimit
 public import TauCeti.RingTheory.AdicCompletion.Frobenius
 public import TauCeti.RingTheory.AdicCompletion.Regular.Basic
@@ -68,9 +67,8 @@ theorem isIntegralPerfectoid_adicCompletion_of_bijective_frobeniusModPow (hreg :
   set f := algebraMap A (AdicCompletion (span {π}) A)
   have h' : f π ^ p ∣ (p : AdicCompletion (span {π}) A) := by
     simpa using map_dvd f h
-  have : IsAdicComplete (span {f π}) (AdicCompletion (span {π}) A) := by
-    simpa [map_span] using
-      AdicCompletion.isAdicComplete_self (span {π}) (Submodule.fg_span_singleton π)
+  have : IsAdicComplete (span {f π}) (AdicCompletion (span {π}) A) :=
+    AdicCompletion.isAdicComplete_span_algebraMap π
   have hreg' : f π ∈ (AdicCompletion (span {π}) A)⁰ :=
     isRegular_iff_mem_nonZeroDivisors.mp (isRegular_iff_mem_nonZeroDivisors.mpr hreg).adicCompletion
   exact .of_bijective_frobeniusModPow hreg'
