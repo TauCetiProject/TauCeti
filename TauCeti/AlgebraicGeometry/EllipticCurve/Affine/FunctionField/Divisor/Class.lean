@@ -86,10 +86,14 @@ theorem val_pointEquivDegreeZeroDivisorClass_some {x y : F} (h : W.Nonsingular x
       (Place.orderSystem W.isFunctionField).divisorClass
         (WeilDivisor.ofPoint (Place.ofPrime F W.FunctionField (CoordinateRing.pointPlace h.left)) -
           WeilDivisor.ofPoint (Place.infinity W)) := by
-  rw [pointEquivDegreeZeroDivisorClass, AddEquiv.trans_apply, Point.toClassEquiv_apply,
-    Point.toClass_some]
-  simpa only [W.classGroupMk_pointPlace h, Place.degree_ofPrime,
-    CoordinateRing.pointPlace.finrank_residueField_eq_one, one_smul] using!
+  have hclass : Point.toClass (Point.some x y h) =
+      Additive.ofMul (CoordinateRing.pointPlace h.left).classGroupMk := by
+    rw [Point.toClass_some_eq_ofMul_mk0, HeightOneSpectrum.classGroupMk_eq_mk0]
+    exact congrArg Additive.ofMul (congrArg ClassGroup.mk0
+      (Subtype.ext (CoordinateRing.pointPlace_asIdeal h.left).symm))
+  rw [pointEquivDegreeZeroDivisorClass, AddEquiv.trans_apply, Point.toClassEquiv_apply, hclass]
+  simpa only [Place.degree_ofPrime, CoordinateRing.pointPlace.finrank_residueField_eq_one,
+    one_smul] using
     Divisor.coe_degreeZeroClassGroupEquiv_symm_classGroupMk W.CoordinateRing W.isFunctionField
       W.setOf_exists_notMem_integers_eq_singleton_infinity (Place.degree_infinity (W := W))
       (CoordinateRing.pointPlace h.left)
