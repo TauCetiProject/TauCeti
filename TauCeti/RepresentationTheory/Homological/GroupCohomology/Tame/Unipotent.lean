@@ -64,6 +64,8 @@ open Module SymmetricPower LinearMap TensorProduct
 
 namespace TauCeti.TameCohomology
 
+open PowerRelation
+
 open _root_.groupCohomology GraphOfGroups
 
 universe u

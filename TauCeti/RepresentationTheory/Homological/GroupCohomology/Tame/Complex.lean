@@ -47,6 +47,8 @@ universe u v w
 
 namespace TauCeti.TameCohomology
 
+open PowerRelation
+
 open CategoryTheory Limits GraphOfGroups
 
 section Complex
@@ -144,9 +146,8 @@ private def tameComplexMapF : ∀ n : ℕ,
 private theorem tameComplexD_comp_tameComplexMapF : ∀ n : ℕ,
     tameComplexD q F τ A n ≫ tameComplexMapF φ (n + 1) =
       tameComplexMapF φ n ≫ tameComplexD q F τ B n
-  | 0 => ModuleCat.hom_ext <| LinearMap.ext fun m ↦ Prod.ext
-      (by simp [tameComplexMapF, tameComplexD, Rep.hom_comm_apply])
-      (by simp [tameComplexMapF, tameComplexD, Rep.hom_comm_apply])
+  | 0 => ModuleCat.hom_ext <| LinearMap.ext <| map_d₀ φ.hom.toLinearMap
+      (φ.hom.isIntertwining' F) (φ.hom.isIntertwining' τ)
   | 1 => ModuleCat.hom_ext <| LinearMap.ext <| map_d₁ q φ.hom.toLinearMap
       (φ.hom.isIntertwining' F) (φ.hom.isIntertwining' τ)
   | _ + 2 => zero_comp.trans comp_zero.symm

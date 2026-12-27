@@ -41,6 +41,8 @@ convention puts `ker (ψ - 1)` in degree `1`, matching `H¹_Iw(K, T) ≅ D(T)^{�
   `Module.End.subOneComplex_d`.
 * `Module.End.subOneComplexMap`: the map of complexes induced by a linear map intertwining the two
   endomorphisms.
+* `Module.End.subOneComplexDesc`: the map from this complex to a complex `K` given by its two
+  components.
 * `Module.End.subOneComplexHomologyIso₀` and `Module.End.subOneComplexHomologyIso₁`: the
   identifications `H^{i₀} ≅ ker (T - 1)` and `H^{i₁} ≅ M ⧸ range (T - 1)`.
 * `Module.End.psiComplex`: the ψ complex, in degrees `1` and `2`.
@@ -59,6 +61,7 @@ convention puts `ker (ψ - 1)` in degree `1`, matching `H¹_Iw(K, T) ≅ D(T)^{�
 * `Module.End.isZero_subOneComplex_homology₀_iff` and
   `Module.End.isZero_subOneComplex_homology₁_iff`: `H^{i₀}` vanishes exactly when `T - 1` is
   injective, and `H^{i₁}` exactly when `T - 1` is surjective.
+* `Module.End.acyclic_subOneComplex_iff`: the complex is acyclic exactly when `T - 1` is bijective.
 
 ## References
 
@@ -153,6 +156,31 @@ theorem subOneComplexMap_comp (f : M →ₗ[C] N) (hf : f ∘ₗ T = T' ∘ₗ f
   HomologicalComplex.doubleMap_comp _ _ (ModuleCat.ofHom f) (ModuleCat.ofHom f) _
     (ModuleCat.ofHom g) (ModuleCat.ofHom g) _
 
+section Desc
+
+variable (T) {K : CochainComplex (ModuleCat.{v} C) ℤ} (f₀ : ModuleCat.of C M ⟶ K.X i₀)
+  (f₁ : ModuleCat.of C M ⟶ K.X i₁) (comm : f₀ ≫ K.d i₀ i₁ = ModuleCat.ofHom (T - 1) ≫ f₁)
+  (hf₁ : ∀ k, (ComplexShape.up ℤ).Rel i₁ k → f₁ ≫ K.d i₁ k = 0)
+
+/-- The map of complexes from `T.subOneComplex hi₀₁` to `K` given by maps `f₀` and `f₁` from `M`
+to the terms of `K` in degrees `i₀` and `i₁`. -/
+noncomputable def subOneComplexDesc : T.subOneComplex hi₀₁ ⟶ K :=
+  HomologicalComplex.mkHomFromDouble hi₀₁ (ne_of_up_rel hi₀₁) f₀ f₁ comm hf₁
+
+/-- The degree-`i₀` component of `subOneComplexDesc` is `f₀`. -/
+@[simp]
+theorem subOneComplexDesc_f₀ : (T.subOneComplexDesc hi₀₁ f₀ f₁ comm hf₁).f i₀ =
+    (T.subOneComplexXIso₀ hi₀₁).hom ≫ f₀ :=
+  HomologicalComplex.mkHomFromDouble_f₀ _ _ _ _ _ _
+
+/-- The degree-`i₁` component of `subOneComplexDesc` is `f₁`. -/
+@[simp]
+theorem subOneComplexDesc_f₁ : (T.subOneComplexDesc hi₀₁ f₀ f₁ comm hf₁).f i₁ =
+    (T.subOneComplexXIso₁ hi₀₁).hom ≫ f₁ :=
+  HomologicalComplex.mkHomFromDouble_f₁ _ _ _ _ _ _
+
+end Desc
+
 end Complex
 
 section Homology
@@ -218,6 +246,15 @@ theorem isZero_subOneComplex_homology_of_sub_one_bijective (n : ℤ)
   rcases eq_or_ne n i₁ with rfl | h₁
   · exact (T.isZero_subOneComplex_homology₁_iff hi₀₁).mpr h.surjective
   exact T.isZero_subOneComplex_homology hi₀₁ n h₀ h₁
+
+/-- The complex `M --(T - 1)--> M` is acyclic exactly when `T - 1` is bijective. -/
+theorem acyclic_subOneComplex_iff :
+    (T.subOneComplex hi₀₁).Acyclic ↔ Function.Bijective ⇑(T - 1) := by
+  refine ⟨fun h ↦ ⟨?_, ?_⟩, fun h n ↦ ?_⟩
+  · exact (T.isZero_subOneComplex_homology₀_iff hi₀₁).mp (h i₀).isZero_homology
+  · exact (T.isZero_subOneComplex_homology₁_iff hi₀₁).mp (h i₁).isZero_homology
+  · rw [HomologicalComplex.exactAt_iff_isZero_homology]
+    exact T.isZero_subOneComplex_homology_of_sub_one_bijective hi₀₁ n h
 
 variable {T} {N : Type v} [AddCommGroup N] [Module C N] {T' : Module.End C N}
 

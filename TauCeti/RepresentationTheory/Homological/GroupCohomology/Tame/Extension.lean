@@ -41,6 +41,8 @@ open CategoryTheory TauCeti.GraphOfGroups Module groupCohomology
 
 namespace TauCeti.TameCohomology
 
+open PowerRelation
+
 variable {k W : Type u} [Field k] [Group W] {q : ℕ} (P : Subgroup W) [P.Normal]
   (e : PresentedGroup {baumslagSolitarRelator (q : ℤ) 1} ≃* W ⧸ P) (A : Rep.{u} k W)
 

@@ -59,6 +59,8 @@ universe u w
 
 namespace TauCeti.TameCohomology
 
+open PowerRelation
+
 open _root_.groupCohomology GraphOfGroups Module
 
 variable {k Γ : Type u} [CommRing k] [Group Γ] {q : ℕ}

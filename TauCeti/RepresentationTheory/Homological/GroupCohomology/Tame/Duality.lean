@@ -57,6 +57,8 @@ universe u v
 
 namespace TauCeti.TameCohomology
 
+open PowerRelation
+
 open CategoryTheory Limits Module Representation
 
 section Pairing

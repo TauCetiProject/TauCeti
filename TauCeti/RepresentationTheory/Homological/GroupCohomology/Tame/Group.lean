@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.LinearAlgebra.Eigenspace.Basic
 public import Mathlib.RepresentationTheory.Homological.GroupCohomology.LowDegree
+public import TauCeti.LinearAlgebra.End.PowerRelation
 public import TauCeti.GroupTheory.GraphOfGroups.Cyclic
 import TauCeti.Algebra.Group.Subgroup.Closure
 public import TauCeti.RepresentationTheory.Homological.GroupCohomology.Cocycle
@@ -49,9 +50,6 @@ each universe. The generators are indexed by `Bool`: `e (.of true)` is `F` and `
 
 ## Main declarations
 
-* `TauCeti.TameCohomology.d₀` and `TauCeti.TameCohomology.d₁`: the tame complex.
-* `TauCeti.TameCohomology.d₁_comp_d₀`: it is a complex.
-* `TauCeti.TameCohomology.map_d₁`: the second differential is natural.
 * `TauCeti.TameCohomology.range_d₁_le_comap`: a morphism of representations respects the images of
   the second differentials.
 * `TauCeti.TameCohomology.finrank_ker_d₁`: the Euler characteristic of its cohomology is
@@ -76,38 +74,11 @@ universe u w
 
 namespace TauCeti.TameCohomology
 
-open _root_.groupCohomology GraphOfGroups Module
+open _root_.groupCohomology GraphOfGroups Module PowerRelation
 
 section Complex
 
 variable {k M : Type*} [Semiring k] [AddCommGroup M] [Module k M]
-
-/-- The first differential `m ↦ (τ m - m, F m - m)` of the tame complex. -/
-def d₀ (F τ : End k M) : M →ₗ[k] M × M :=
-  (τ - 1).prod (F - 1)
-
-/-- The second differential `(a, b) ↦ F a - (1 + τ + ⋯ + τ ^ (q - 1)) a + b - τ ^ q b` of the tame
-complex. -/
-def d₁ (q : ℕ) (F τ : End k M) : M × M →ₗ[k] M :=
-  (F - ∑ i ∈ Finset.range q, τ ^ i).coprod (1 - τ ^ q)
-
-@[simp]
-theorem d₀_apply (F τ : End k M) (m : M) : d₀ F τ m = (τ m - m, F m - m) :=
-  (rfl)
-
-@[simp]
-theorem d₁_apply (q : ℕ) (F τ : End k M) (x : M × M) :
-    d₁ q F τ x = F x.1 - (∑ i ∈ Finset.range q, τ ^ i) x.1 + (x.2 - (τ ^ q) x.2) :=
-  (rfl)
-
-/-- The second differential commutes with each linear map that commutes with `F` and `τ`. -/
-theorem map_d₁ {N : Type*} [AddCommGroup N] [Module k N] (q : ℕ) {F τ : End k M} {F' τ' : End k N}
-    (f : M →ₗ[k] N) (hF : f ∘ₗ F = F' ∘ₗ f) (hτ : f ∘ₗ τ = τ' ∘ₗ f) (x : M × M) :
-    f (d₁ q F τ x) = d₁ q F' τ' (f x.1, f x.2) := by
-  have hpow (i : ℕ) (m : M) : f ((τ ^ i) m) = (τ' ^ i) (f m) :=
-    (LinearMap.congr_fun (Module.End.commute_pow_left_of_commute hτ.symm i) m).symm
-  have hF' (m : M) : f (F m) = F' (f m) := LinearMap.congr_fun hF m
-  simp [hpow, hF', LinearMap.sum_apply]
 
 /-- A morphism of representations respects the ranges of the second differentials. -/
 theorem range_d₁_le_comap {Γ : Type*} [Monoid Γ] {q : ℕ} {A B : Rep.{w} k Γ} (φ : A ⟶ B)
@@ -115,14 +86,6 @@ theorem range_d₁_le_comap {Γ : Type*} [Monoid Γ] {q : ℕ} {A B : Rep.{w} k 
       (LinearMap.range (d₁ q (B.ρ F) (B.ρ τ))).comap φ.hom.toLinearMap := by
   rintro _ ⟨x, rfl⟩
   exact ⟨_, (map_d₁ q φ.hom.toLinearMap (φ.hom.isIntertwining' F) (φ.hom.isIntertwining' τ) x).symm⟩
-
-/-- The composite of the two differentials is zero when `F` and `τ` satisfy the tame relation
-`F * τ = τ ^ q * F`. -/
-theorem d₁_comp_d₀ {q : ℕ} {F τ : End k M} (h : F * τ = τ ^ q * F) : d₁ q F τ ∘ₗ d₀ F τ = 0 := by
-  have h1 : (F - ∑ i ∈ Finset.range q, τ ^ i) * (τ - 1) + (1 - τ ^ q) * (F - 1) = 0 := by
-    rw [sub_mul, geom_sum_mul, mul_sub, h]
-    noncomm_ring
-  simpa only [d₀, d₁, LinearMap.coprod_comp_prod, Module.End.mul_eq_comp] using h1
 
 /-- **The Euler characteristic of the tame complex is zero**, for two endomorphisms of a
 finite-dimensional space. The tame relation is not necessary for this formula. -/
@@ -151,8 +114,8 @@ theorem range_d₁ {R N : Type*} [Ring R] [AddCommGroup N] [Module R N]
       (LinearMap.range (1 - τ)).mkQ ∘ₗ (F - (q : End R N)) := by
     ext x
     simp [Module.End.mk_range_one_sub_sum_pow_apply]
-  rw [d₁, LinearMap.range_coprod, End.range_one_sub_pow_eq_range_one_sub_of_mul_eq_pow_mul h hF,
-    sup_comm]
+  rw [d₁_def, LinearMap.range_coprod,
+    End.range_one_sub_pow_eq_range_one_sub_of_mul_eq_pow_mul h hF, sup_comm]
   -- Submodules that contain `range (1 - τ)` are equal if their images in the coinvariants are.
   calc LinearMap.range (1 - τ) ⊔ LinearMap.range (F - ∑ i ∈ Finset.range q, τ ^ i)
       = Submodule.comap (LinearMap.range (1 - τ)).mkQ (LinearMap.range

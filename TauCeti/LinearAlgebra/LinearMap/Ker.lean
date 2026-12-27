@@ -31,7 +31,8 @@ kernel of `g`. The restriction of an injective linear map to submodules is injec
 form `φ` takes the value `1` at `w`, the projection `z ↦ φ z • w` has the same kernel as `φ`.
 The kernels of finitely many nonzero semilinear maps are finitely many proper submodules covering
 every point at which one of the maps vanishes. Scaling a semilinear map by a unit preserves its
-kernel (`LinearMap.ker_units_smul`).
+kernel (`LinearMap.ker_units_smul`). An endomorphism `γ` commuting with `ψ` restricts to an
+endomorphism of `ker ψ` (`Module.End.restrictKer`).
 
 For linear maps `g : M →ₗ[R] N` and `h : M →ₗ[R] N'` over a semiring `R` with equal kernels, if
 `g` is surjective and its codomain `N` is an additive group, then `g` and `h` identify the same
@@ -208,6 +209,22 @@ theorem ker_smul_add_smul_inf_ker_smul_add_smul {R M N : Type*} [CommRing R] [Ad
     simp [h1, h2]
 
 end LinearMap
+
+namespace Module.End
+
+variable {R M : Type*} [Semiring R] [AddCommMonoid M] [Module R M] {ψ γ : Module.End R M}
+
+/-- The restriction of `γ` to the kernel of an endomorphism `ψ` commuting with it. -/
+def restrictKer (h : Commute ψ γ) : Module.End R (LinearMap.ker ψ) :=
+  γ.restrict fun _ ↦ LinearMap.map_mem_ker_of_comp_eq γ h.eq.symm
+
+/-- `Module.End.restrictKer` acts on `ker ψ` as `γ`. -/
+@[simp]
+theorem coe_restrictKer_apply (h : Commute ψ γ) (x : LinearMap.ker ψ) :
+    (restrictKer h x : M) = γ x :=
+  (rfl)
+
+end Module.End
 
 namespace Finset
 

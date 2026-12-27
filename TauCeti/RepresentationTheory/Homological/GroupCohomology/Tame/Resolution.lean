@@ -77,6 +77,8 @@ universe u
 
 namespace TauCeti.TameCohomology
 
+open PowerRelation
+
 open CategoryTheory Limits groupCohomology GraphOfGroups AugmentationIdeal
 open _root_.Module _root_.Rep
 
