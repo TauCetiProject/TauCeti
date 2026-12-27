@@ -34,14 +34,14 @@ faithfully flat endomorphism of `𝔾_m = D_S(ℤ)` with kernel `D_S(ℤ/n)`, wh
 invertible on `S`. The kernel statement needs no injectivity: for `φ : ℤ → 0`, `D(φ)` is the unit
 section `S ⟶ 𝔾_m`, with kernel `D_S(0)`, and it is not flat in general.
 
-Taking `φ` to be multiplication by `n` on `M`, the `n`-torsion of `D_S(M)`, the fibre of its
-`n`-th power map over the unit section, is `D_S(P)` for any quotient `M → P` with kernel `nM`; for
-`M = ℤ/N` and `n` dividing `N` this says that `μ_n ⊂ μ_N` is the `n`-torsion of `μ_N`.
-
 Over `Spec ℤ` these are `TauCeti.DiagonalizableGroup.flat_groupSchemeMap_of_injective`,
 `TauCeti.DiagonalizableGroup.surjective_groupSchemeMap_of_injective` and
 `TauCeti.DiagonalizableGroup.isPullback_groupSchemeMap_of_exact`; base change along
 `S ⟶ Spec ℤ` preserves flat and surjective morphisms and finite limits.
+
+Taking `φ` to be multiplication by `n` on `M`, the `n`-torsion of `D_S(M)`, the fibre of its
+`n`-th power map over the unit section, is `D_S(P)` for any quotient `M → P` with kernel `nM`; for
+`M = ℤ/N` and `n` dividing `N` this says that `μ_n ⊂ μ_N` is the `n`-torsion of `μ_N`.
 
 ## Main declarations
 

@@ -54,8 +54,6 @@ characters.
 * `ZMod.natCard_ker_compLeft_castHom`: the kernel of the coordinatewise reduction
   `(ZMod n)^σ → (ZMod k)^σ` has `Nat.card` equal to `m ^ |σ|`.
 * `ZMod.castHom_eq_zero_iff_natCast_dvd`: that kernel consists of the multiples of `k`.
-* `ZMod.exact_nsmul_castHom`: for `d ∣ n`, the kernel of the reduction `ZMod n → ZMod d` is
-  `d • ZMod n`.
 * `ZMod.natCast_mul_eq_zero_iff`: for `m ≠ 0` that kernel is the annihilator of `m`, so that
   multiplying by `m` and reducing modulo `k` detect the same classes.
 * `ZMod.ker_castHom_sq_eq_bot`: for `m ∣ k` that kernel is a square-zero ideal, so that
@@ -63,6 +61,8 @@ characters.
   in which Hensel-type lifting arguments over `ℤ/pʳ` take place.
 * `ZMod.mul_eq_zero_of_castHom_eq_zero`: for `m ∣ k`, two residues modulo `n` that vanish modulo
   `k` have product zero.
+* `ZMod.exact_nsmul_castHom`: for `d ∣ n`, the kernel of the reduction `ZMod n → ZMod d` is
+  `d • ZMod n`.
 * `ZMod.filter_castHom_eq_and_not_isUnit`: for a prime `k` not dividing `m`, the only non-unit
   modulo `n` reducing to a unit `t` modulo `m` is `k (k⁻¹ t)`.
 -/
