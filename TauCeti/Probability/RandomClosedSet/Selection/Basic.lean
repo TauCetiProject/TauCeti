@@ -107,14 +107,15 @@ section Normed
 variable {E : Type*} [NormedAddCommGroup E] [LocallyCompactSpace E] [SecondCountableTopology E]
   {P : Measure Ω} {Z : Ω → Closeds E}
 
-/-- In a locally compact, second-countable normed group, the largest norm of a point of a random
-closed set is a measurable function. -/
+/-- In a locally compact, second-countable normed group, the supremum of the norms of the points of
+a random closed set is a measurable function. -/
 theorem measurable_biSup_enorm (hZ : Measurable Z) :
     Measurable fun ω ↦ ⨆ x ∈ (Z ω : Set E), ‖x‖ₑ :=
   (measurable_fell_biSup continuous_eNorm.lowerSemicontinuous).comp hZ
 
-/-- An integrably bounded random closed set lies almost surely in the closed ball about `0` of
-radius its largest norm, which is then finite. -/
+/-- An integrably bounded random closed set lies almost surely in the closed ball about `0` whose
+radius is the supremum of the norms of its points, converted to a real number by
+`ENNReal.toReal`. -/
 theorem ae_subset_closedBall_of_isIntegrablyBounded (hZ : Measurable Z)
     (hb : P.IsIntegrablyBounded fun ω ↦ (Z ω : Set E)) :
     ∀ᵐ ω ∂P, (Z ω : Set E) ⊆ closedBall 0 (⨆ x ∈ (Z ω : Set E), ‖x‖ₑ).toReal := by

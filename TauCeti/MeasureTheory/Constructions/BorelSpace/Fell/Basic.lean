@@ -43,8 +43,8 @@ instance, to be used as a local instance.
   measurable; the sufficiency needs second countability only
   (`TauCeti.measurable_fell_of_inter_nonempty`).
 * `TauCeti.measurable_fell_biSup`: in such a space, the supremum of a lower semicontinuous
-  function over a closed set, such as a support function or the largest norm, is a measurable
-  function of the set.
+  function over a closed set, such as a support function or the supremum of the norms, is a
+  measurable function of the set.
 * `MeasureTheory.Measure.ext_of_fell_disjoint`: a finite measure on the Fell σ-algebra is
   determined by its values on the sets of closed sets that miss a compact set.
 * `TauCeti.exists_compacts_mem_iff_bot_mem`: membership in a Fell-measurable set is decided by
