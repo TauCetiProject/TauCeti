@@ -244,11 +244,9 @@ example {X : ∀ n, Ω n → Cadlag ℝ} (hX : ∀ n, IsLevyProcessInLaw (fun t 
   have hμ (n : ℕ) := (hX n).isProbabilityMeasure
   have hm (n : ℕ) (t : ℝ≥0) : StronglyMeasurable fun ω ↦ X n ω t :=
     ((hX n).measurable t).stronglyMeasurable
-  have h := isMartingaleApproximable_walk_natural hX hT
-  refine Cadlag.isTightMeasureSet_map_of_isMartingaleApproximable (f := f.toBCF)
+  exact Cadlag.isTightMeasureSet_map_zeroAtInfty_of_isMartingaleApproximable
     (fun n t ↦ (Filtration.stronglyAdapted_natural (hm n) t).measurable)
-    (subset_closure ((h f).mono le_top)) (subset_closure ?_)
-  simpa [sq] using (h (f * f)).mono le_top
+    (dense_univ.mono fun g _ ↦ (isMartingaleApproximable_walk_natural hX hT g).mono le_top) f
 
 /-- Such random elements exist: for every `n` there is a law on `D([0, ∞); ℝ)`, under which the
 coordinate process is a walk. -/
