@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.MarkovChain.AsymptoticVariance
-public import TauCeti.Probability.Process.MarkovChain
+public import TauCeti.Probability.Process.Markov.Chain
 import TauCeti.Probability.CentralLimitTheorem.Gordin.Basic
 import TauCeti.Probability.Martingale.Difference.Series
 import TauCeti.Probability.Moments.Covariance.Sum

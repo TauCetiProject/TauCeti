@@ -253,7 +253,7 @@ at most one morphism between two framed chains. In particular the only automorph
 chain is the identity. -/
 theorem subsingleton_hom (hU : ∀ j, (FiniteLocallyFreeSheaf.pullback (ι (U j))).Faithful)
     (C D : FramedModificationChain n U) : Subsingleton (C ⟶ D) :=
-  ⟨fun f g ↦ hom_ext (ModificationChain.hom_ext_of_app_last hU (app_last_eq f g))⟩
+  ⟨fun f g ↦ hom_ext (ModificationChain.hom_ext_of_app hU _ (app_last_eq f g))⟩
 
 /-- A framed chain whose modifications are defined on all of `X` is isomorphic to the trivial one.
 -/

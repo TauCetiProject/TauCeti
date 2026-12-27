@@ -12,12 +12,10 @@ public import Mathlib.CategoryTheory.Limits.Preserves.Shapes.Products
 /-!
 # Comparing sequential homotopy colimits
 
-* `CategoryTheory.Functor.telescopeMap_sigmaComparison` compares the two maps
-  `1 − shift` for an additive functor when the source coproduct exists and the target
-  has countable coproducts.
-* `CategoryTheory.Functor.exists_telescopeIso` compares any two chosen distinguished
-  telescope triangles for a triangulated functor preserving the coproduct of the
-  stages. The isomorphism respects each structural map.
+For a triangulated functor preserving the coproduct of the stages,
+`CategoryTheory.Functor.exists_telescopeIso` compares a chosen sequential homotopy
+colimit with one for the image sequence. Only the coproduct of that image sequence
+is required in the target. The isomorphism respects all stage maps.
 
 ## References
 
@@ -32,23 +30,8 @@ namespace CategoryTheory.Functor
 open Limits Pretriangulated
 
 variable {C D : Type*} [Category* C] [Category* D] [Preadditive C] [Preadditive D]
-  (F : C ⥤ D) [F.Additive] (X : ℕ ⥤ C) [HasCoproduct X.obj] [HasColimitsOfShape (Discrete ℕ) D]
-
-/-- The coproduct comparison commutes with the telescope maps. -/
-theorem telescopeMap_sigmaComparison :
-    (X ⋙ F).telescopeMap ≫ sigmaComparison F X.obj =
-      sigmaComparison F X.obj ≫ F.map X.telescopeMap := by
-  apply Sigma.hom_ext
-  intro n
-  rw [← Category.assoc, ι_telescopeMap, Preadditive.sub_comp, Category.assoc]
-  change Sigma.ι (fun i ↦ F.obj (X.obj i)) n ≫ sigmaComparison F X.obj -
-    F.map (X.map (homOfLE (n.le_add_right 1))) ≫ Sigma.ι (fun i ↦ F.obj (X.obj i)) (n + 1) ≫
-      sigmaComparison F X.obj = Sigma.ι (fun i ↦ F.obj (X.obj i)) n ≫ sigmaComparison F X.obj ≫
-        F.map X.telescopeMap
-  simp only [ι_comp_sigmaComparison, ι_comp_sigmaComparison_assoc]
-  rw [← F.map_comp (Sigma.ι X.obj n) X.telescopeMap, ι_telescopeMap, F.map_sub, F.map_comp]
-
-variable [HasZeroObject C] [HasZeroObject D] [HasShift C ℤ] [HasShift D ℤ]
+  (F : C ⥤ D) (X : ℕ ⥤ C) [HasCoproduct X.obj] [hX : HasCoproduct (X ⋙ F).obj]
+  [HasZeroObject C] [HasZeroObject D] [HasShift C ℤ] [HasShift D ℤ]
   [∀ n : ℤ, (shiftFunctor C n).Additive] [∀ n : ℤ, (shiftFunctor D n).Additive]
   [Pretriangulated C] [Pretriangulated D] [F.CommShift ℤ] [F.IsTriangulated]
   [PreservesColimit (Discrete.functor X.obj) F]
@@ -61,17 +44,17 @@ theorem exists_telescopeIso {H : C} {p : ∐ X.obj ⟶ H} {δ : H ⟶ (∐ X.obj
     (k : Triangle.mk (X ⋙ F).telescopeMap q ε ∈ distTriang D) :
     ∃ e : K ≅ F.obj H, ∀ n, Sigma.ι (X ⋙ F).obj n ≫ q ≫ e.hom =
       F.map (Sigma.ι X.obj n ≫ p) := by
+  let _ : HasCoproduct (fun n ↦ F.obj (X.obj n)) := hX
   have hF := F.map_distinguished _ h
   let c := asIso (sigmaComparison F X.obj)
   let t := isoTriangleOfIso₁₂ _ _ k hF c c (telescopeMap_sigmaComparison F X)
-  have := isIso₃_of_isIso₁₂ t.hom k hF
-    (show IsIso c.hom from inferInstance) (show IsIso c.hom from inferInstance)
-  refine ⟨asIso t.hom.hom₃, fun n ↦ ?_⟩
-  change Sigma.ι (X ⋙ F).obj n ≫ q ≫ t.hom.hom₃ = _
-  have hc : q ≫ t.hom.hom₃ = sigmaComparison F X.obj ≫ F.map p := t.hom.comm₂
+  refine ⟨Triangle.π₃.mapIso t, fun n ↦ ?_⟩
+  have hc : q ≫ t.hom.hom₃ = sigmaComparison F X.obj ≫ F.map p := by
+    simpa only [t, c, isoTriangleOfIso₁₂_hom_hom₂, asIso_hom, mapTriangle_obj,
+      Triangle.mk] using t.hom.comm₂
+  dsimp only [mapIso_hom, Triangle.π₃_map]
   rw [hc]
-  change Sigma.ι (fun i ↦ F.obj (X.obj i)) n ≫ sigmaComparison F X.obj ≫ F.map p = _
+  dsimp only [Functor.comp]
   simp
 
 end CategoryTheory.Functor
-
