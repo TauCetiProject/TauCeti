@@ -712,6 +712,9 @@ section Coequalizers
 
 variable (V : Bimod A B)
 
+omit [HasCoequalizers C]
+  [∀ X : C, PreservesColimitsOfSize.{0, 0} (tensorLeft X)]
+  [∀ X : C, PreservesColimitsOfSize.{0, 0} (tensorRight X)] in
 private theorem rightModTensor_balance_desc
     {M₁ M : Mod Cᴹᵒᵖ (mop A.X)} (p : M₁ ⟶ M) {Z : C}
     (k : unmop M₁.X ⊗ V.X ⟶ Z) (d : unmop M.X ⊗ V.X ⟶ Z)
@@ -746,6 +749,8 @@ noncomputable def rightModTensorIsColimit
   let W := Mod.forget (D := Cᴹᵒᵖ) (mop B.X) ⋙ unmopFunctor C
   have hc := isColimitCoforkMapOfIsColimit U w hp
   have hv := isColimitCoforkMapOfIsColimit (tensorRight V.X) _ hc
+  change IsColimit (Cofork.ofπ (p.hom.unmop ▷ V.X) _ :
+    Cofork (f.hom.unmop ▷ V.X) (g.hom.unmop ▷ V.X)) at hv
   have ha := isColimitCoforkMapOfIsColimit (tensorRight A.X) _ hc
   have hav := isColimitCoforkMapOfIsColimit (tensorRight V.X) _ ha
   letI : Epi ((p.hom.unmop ▷ A.X) ▷ V.X) :=
@@ -765,7 +770,9 @@ noncomputable def rightModTensorIsColimit
     apply rightModTensor_hom_ext V
     change rightModTensorπ V M₁ ≫ ((rightModTensor V).map p).hom.unmop ≫ _ = _
     rw [rightModTensorπ_map_hom_assoc]
-    simp only [descend, rightModTensorπ_rightModTensorDesc, Cofork.IsColimit.π_desc']
+    dsimp only [descend]
+    rw [rightModTensorπ_rightModTensorDesc]
+    exact Cofork.IsColimit.π_desc' hv _ _
   apply isColimitOfIsColimitCoforkMap W
   change IsColimit (Cofork.ofπ (((rightModTensor V).map p).hom.unmop) _ :
     Cofork (((rightModTensor V).map f).hom.unmop) (((rightModTensor V).map g).hom.unmop))
