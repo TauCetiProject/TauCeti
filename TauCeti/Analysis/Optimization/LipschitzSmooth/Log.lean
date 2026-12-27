@@ -47,9 +47,10 @@ theorem LipschitzSmoothWith.abs_log_slope_le
     exact mul_le_mul (le_add_of_nonneg_left hx.le) (le_add_of_nonneg_left (hn y))
       (by positivity) ha.le
   -- Expand at the displaced point so the factor √b cancels in the linear term.
-  have hsub := hf.abs_sub_le_sqrt_mul hn x y (mul_pos hd ht).le
+  have hsub := hf.abs_sub_le_sqrt_mul (m := -(δ * t))
+    (fun z ↦ (neg_nonpos.mpr (mul_pos hd ht).le).trans (hn z)) x y
   have hy : ‖y - x‖ = t * ‖v‖ := by simp [y, norm_smul, abs_of_pos ht]
-  rw [hy] at hsub
+  rw [sub_neg_eq_add, hy] at hsub
   rw [abs_div, abs_of_pos ht]
   refine (div_le_div_of_nonneg_right (hlog.trans
     (div_le_div_of_nonneg_right hsub (by positivity))) ht.le).trans ?_

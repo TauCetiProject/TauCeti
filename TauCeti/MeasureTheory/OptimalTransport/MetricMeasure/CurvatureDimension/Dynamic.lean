@@ -15,7 +15,6 @@ import TauCeti.Data.EReal.Operations
 import TauCeti.MeasureTheory.OptimalTransport.Brenier
 import TauCeti.MeasureTheory.OptimalTransport.Cost.Quadratic
 import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.InternalEnergy.DisplacementConvexity
-import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.Space
 
 /-!
 # The curvature-dimension condition `CD(K, N)`

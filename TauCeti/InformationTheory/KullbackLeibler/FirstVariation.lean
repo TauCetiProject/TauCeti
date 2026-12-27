@@ -66,7 +66,9 @@ private theorem LipschitzSmoothWith.tendsto_integral_log_slope
     exact hp.mono fun x hx ↦ by
       rw [Real.norm_eq_abs]
       exact hf.abs_log_slope_le hn hx (v x) hd ht
-  · exact hp.mono fun x hx ↦ (hf.differentiable x).tendsto_log_slope hx.ne' (v x) δ
+  · refine hp.mono fun x hx ↦ ?_
+    simpa [smul_eq_mul, div_eq_inv_mul] using
+      ((hf.differentiable x).hasDerivAt_log_sub_log hx.ne' (v x) δ).tendsto_slope_zero_right
 
 omit [CompleteSpace E] in
 private theorem klDiv_add_integral_log_slope_le

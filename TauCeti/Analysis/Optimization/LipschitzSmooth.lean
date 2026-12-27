@@ -316,17 +316,14 @@ theorem LipschitzSmoothWith.norm_gradient_sq_le {m : ℝ} (hf : LipschitzSmoothW
   · exact le_of_mul_le_mul_left (by linear_combination hd) hpos
 
 open Real in
-/-- For a nonnegative smooth function, the value at the expansion point controls the linear
-term in the Taylor estimate. A nonnegative shift allows the same bound near zeros. -/
-theorem LipschitzSmoothWith.abs_sub_le_sqrt_mul
-    (hf : LipschitzSmoothWith ℝ K f) (hn : ∀ x, 0 ≤ f x)
-    (x y : E) {r : ℝ} (hr : 0 ≤ r) :
-    |f y - f x| ≤ √(2 * K) * √(f y + r) * ‖y - x‖ + K / 2 * ‖y - x‖ ^ 2 := by
-  have hg : ‖∇ f y‖ ≤ √(2 * K) * √(f y + r) := by
+/-- For a `K`-smooth function bounded below by `m`, the gap `f y - m` at the expansion point
+`y` controls the linear term in the Taylor bound for `|f y - f x|`. -/
+theorem LipschitzSmoothWith.abs_sub_le_sqrt_mul {m : ℝ}
+    (hf : LipschitzSmoothWith ℝ K f) (hm : ∀ z, m ≤ f z) (x y : E) :
+    |f y - f x| ≤ √(2 * K) * √(f y - m) * ‖y - x‖ + K / 2 * ‖y - x‖ ^ 2 := by
+  have hg : ‖∇ f y‖ ≤ √(2 * K) * √(f y - m) := by
     rw [← sqrt_mul (by positivity)]
-    apply le_sqrt_of_sq_le
-    exact (hf.norm_gradient_sq_le hn y).trans
-      (mul_le_mul_of_nonneg_left (by linarith : f y - 0 ≤ f y + r) (by positivity))
+    exact le_sqrt_of_sq_le (hf.norm_gradient_sq_le hm y)
   rw [abs_sub_comm, norm_sub_rev]
   calc
     _ ≤ |⟪∇ f y, x - y⟫_ℝ| + |f x - f y - ⟪∇ f y, x - y⟫_ℝ| :=

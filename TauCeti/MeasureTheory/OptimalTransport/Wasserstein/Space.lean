@@ -648,23 +648,6 @@ section SecondMoment
 variable {E : Type*} [NormedAddCommGroup E] [MeasurableSpace E] [BorelSpace E]
   [SecondCountableTopology E]
 
-/-- Probability measures given by densities on bounded sets have finite transport cost for
-`‖x - y‖ ^ 2 / 2`. Neither set need be measurable. -/
-theorem transportCost_norm_sub_sq_div_two_ne_top_of_withDensity_isBounded
-    {ρ₁ ρ₂ : Measure E} {X Y : Set E} {f g : E → ℝ≥0∞}
-    (hXb : Bornology.IsBounded X) (hYb : Bornology.IsBounded Y)
-    [IsProbabilityMeasure ((ρ₁.restrict X).withDensity f)]
-    [IsProbabilityMeasure ((ρ₂.restrict Y).withDensity g)] :
-    transportCost (fun z : E × E => ENNReal.ofReal (‖z.1 - z.2‖ ^ 2 / 2))
-      ((ρ₁.restrict X).withDensity f) ((ρ₂.restrict Y).withDensity g) ≠ ∞ :=
-  have hae (ρ : Measure E) (S : Set E) (h : E → ℝ≥0∞) :
-      ∀ᵐ z ∂(ρ.restrict S).withDensity h, z ∈ closure S :=
-    (withDensity_absolutelyContinuous (ρ.restrict S) h).ae_le
-      (ae_restrict_of_ae_restrict_of_subset subset_closure
-        (ae_restrict_mem isClosed_closure.measurableSet))
-  transportCost_norm_sub_sq_div_two_ne_top_of_ae_mem_of_isBounded
-    hXb.closure hYb.closure (hae ρ₁ X f) (hae ρ₂ Y g)
-
 variable [CompleteSpace E]
 
 /-- The squared quadratic Wasserstein distance between two laws of `P₂(E)` is at most the
