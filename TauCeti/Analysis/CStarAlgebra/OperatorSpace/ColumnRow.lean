@@ -381,8 +381,8 @@ theorem matrixNorm_map_toColumn_le (f : Matrix m n (RowHilbertSpace (EuclideanSp
   refine (norm_sum_le _ _).trans ?_
   rw [← nsmul_eq_mul, ← Finset.card_univ]
   refine Finset.sum_le_card_nsmul _ _ _ fun a _ ↦ ?_
-  rw [ofMatrix_mul, ofMatrix_conjTranspose, norm_conjTranspose_mul_self,
-    ← norm_mul_conjTranspose_self, ← ofMatrix_conjTranspose, ← ofMatrix_mul]
+  rw [← of_mul_of, ← conjTranspose_of, norm_conjTranspose_mul_self,
+    ← norm_mul_conjTranspose_self, conjTranspose_of, of_mul_of]
   exact CStarAlgebra.norm_le_norm_of_le_of_nonneg
     (Finset.single_le_sum (fun b _ ↦ hpos b) (Finset.mem_univ a)) (hpos a)
 
@@ -456,26 +456,19 @@ theorem matrixNorm_le_iff_forall_column {f : Matrix m n (RowHilbertSpace H)} {c 
     (mul_le_mul_of_nonneg_right h (matrixNorm_nonneg _)), fun h ↦ ?_⟩
   refine (matrixNorm_le_iff hc).2 fun ξ ↦ ?_
   -- Test against the row of an orthonormal basis `b` of the span of the vectors `ξ j`.
-  let V := Submodule.span ℂ (Set.range ξ)
-  have : FiniteDimensional ℂ V := .span_of_finite ℂ (Set.finite_range ξ)
-  let b := stdOrthonormalBasis ℂ V
-  let η (j : n) : V := ⟨ξ j, Submodule.subset_span ⟨j, rfl⟩⟩
-  have hξ (j : n) : ξ j = ∑ a, ⟪b a, η j⟫_ℂ • (b a : H) := by
-    simpa [η] using congr(($(b.sum_repr' (η j)) : H)).symm
-  have hξn (j : n) : ‖ξ j‖ ^ 2 = ∑ a, ‖⟪b a, η j⟫_ℂ‖ ^ 2 :=
-    (b.sum_sq_norm_inner_right (η j)).symm
-  let x : Matrix (Fin 1) (Fin (Module.finrank ℂ V)) H := Matrix.of fun _ a ↦ (b a : H)
+  obtain ⟨r, b, hb, hbξ⟩ := exists_orthonormal_forall_mem_span_range (𝕜 := ℂ) ξ
+  have hξ (j : n) := hbξ (ξ j) (Submodule.subset_span ⟨j, rfl⟩)
+  let x : Matrix (Fin 1) (Fin r) H := Matrix.of fun _ a ↦ b a
   have hx : matrixNorm (x.map (ColumnHilbertSpace.of H)) ≤ 1 :=
-    ColumnHilbertSpace.matrixNorm_map_of_row_le_one
-      (b.orthonormal.comp_linearIsometry V.subtypeₗᵢ)
+    ColumnHilbertSpace.matrixNorm_map_of_row_le_one hb
   have key := (norm_ofMatrix_le_iff_forall_sum_norm_sq_le hc).1
-    ((h _ _ x).trans (mul_le_of_le_one_right hc hx)) fun j ↦ ⟪b j.2, η j.1⟫_ℂ
-  simp only [Fintype.sum_prod_type, ← hξn] at key
+    ((h _ _ x).trans (mul_le_of_le_one_right hc hx)) fun j ↦ ⟪b j.2, ξ j.1⟫_ℂ
+  simp only [Fintype.sum_prod_type, ← (hξ _).2] at key
   convert key using 3 with i
   rw [Fin.sum_univ_one]
   congr 2
   refine Finset.sum_congr rfl fun j _ ↦ ?_
-  conv_lhs => rw [hξ j]
+  conv_lhs => rw [(hξ j).1]
   simp [x, mul_comm]
 
 /-- When `H` is a Hilbert space, every bounded functional on the row space `R(H)` is the evaluation

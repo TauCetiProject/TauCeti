@@ -13,6 +13,7 @@ public import Mathlib.LinearAlgebra.Matrix.Rank
 import Mathlib.Analysis.CStarAlgebra.Hom
 import TauCeti.Analysis.CStarAlgebra.CStarMatrix
 import TauCeti.Analysis.CStarAlgebra.Matrix.Rectangular
+import TauCeti.Analysis.InnerProductSpace.Orthonormal.Family
 import TauCeti.Analysis.Matrix.EuclideanLin
 import TauCeti.Analysis.Matrix.L2OpNorm
 
@@ -126,7 +127,7 @@ open scoped Matrix Matrix.Norms.L2Operator in
 spaces. -/
 theorem norm_ofMatrix_eq_l2_opNorm [DecidableEq m] (α : Matrix l m ℂ) : ‖ofMatrix α‖ = ‖α‖ := by
   refine (mul_self_inj (norm_nonneg _) (norm_nonneg _)).1 ?_
-  rw [← norm_conjTranspose_mul_self, ← ofMatrix_conjTranspose, ← ofMatrix_mul,
+  rw [← norm_conjTranspose_mul_self, conjTranspose_of, of_mul_of,
     ← Matrix.l2_opNorm_conjTranspose_mul_self, ← Matrix.l2_opNorm_toEuclideanCLM,
     ← norm_toEuclideanCLM, toEuclideanCLM_apply, Equiv.symm_apply_apply]
 
@@ -197,18 +198,14 @@ theorem sum_norm_sum_smul_sq_le {K : Type*} [NormedAddCommGroup K] [InnerProduct
     (α : Matrix l m ℂ) (ξ : m → K) :
     ∑ i, ‖∑ j, α i j • ξ j‖ ^ 2 ≤ ‖ofMatrix α‖ ^ 2 * ∑ j, ‖ξ j‖ ^ 2 := by
   -- Expand the vectors in an orthonormal basis `b` of their span and apply `α` to each coordinate.
-  let V := Submodule.span ℂ (Set.range ξ)
-  have : FiniteDimensional ℂ V := .span_of_finite ℂ (Set.finite_range ξ)
-  let b := stdOrthonormalBasis ℂ V
-  let η (j : m) : V := ⟨ξ j, Submodule.subset_span ⟨j, rfl⟩⟩
-  have hη (j : m) : ‖ξ j‖ = ‖η j‖ := rfl
-  have hα (i : l) : ‖∑ j, α i j • ξ j‖ = ‖∑ j, α i j • η j‖ := by
-    rw [← Submodule.norm_coe]
-    simp [η]
-  simp only [hη, hα, ← b.sum_sq_norm_inner_right, inner_sum, inner_smul_right]
+  obtain ⟨k, b, -, hb⟩ := TauCeti.exists_orthonormal_forall_mem_span_range (𝕜 := ℂ) ξ
+  have hξ (j : m) : ξ j ∈ Submodule.span ℂ (Set.range ξ) := Submodule.subset_span ⟨j, rfl⟩
+  have hα (i : l) : ∑ j, α i j • ξ j ∈ Submodule.span ℂ (Set.range ξ) :=
+    Submodule.sum_mem _ fun j _ => Submodule.smul_mem _ _ (hξ j)
+  simp only [(hb _ (hξ _)).2, (hb _ (hα _)).2, inner_sum, inner_smul_right]
   rw [Finset.sum_comm, Finset.sum_comm (s := Finset.univ (α := m)), Finset.mul_sum]
   exact Finset.sum_le_sum fun a _ =>
-    (norm_ofMatrix_le_iff_forall_sum_norm_sq_le (norm_nonneg _)).1 le_rfl fun j => ⟪b a, η j⟫_ℂ
+    (norm_ofMatrix_le_iff_forall_sum_norm_sq_le (norm_nonneg _)).1 le_rfl fun j => ⟪b a, ξ j⟫_ℂ
 
 end Rectangular
 

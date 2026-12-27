@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import TauCeti.Analysis.CStarAlgebra.OperatorSpace.Concrete
 import Mathlib.Analysis.Normed.Module.HahnBanach
-import TauCeti.Analysis.CStarAlgebra.CStarMatrix
+import TauCeti.Analysis.CStarAlgebra.Basic
 import TauCeti.Analysis.CStarAlgebra.Matrix.EuclideanCLM
 import TauCeti.Analysis.CStarAlgebra.Matrix.Rectangular
 import TauCeti.Analysis.CStarAlgebra.OperatorSpace.Level
@@ -77,7 +77,7 @@ variable {m n k l : Type*} [Fintype m] [Fintype n] [Fintype k] [Fintype l]
 section ISup
 
 variable {ι : Type*} {G : ι → Type*} [∀ i, NormedAddCommGroup (G i)] [∀ i, NormedSpace ℂ (G i)]
-  [∀ i, OperatorSpace (G i)]
+  [sG : ∀ i, OperatorSpace (G i)]
 
 private theorem bddAbove_matrixNorm_map (u : ∀ i, E →ₗ[ℂ] G i) (hu : ∀ i x, ‖u i x‖ ≤ ‖x‖)
     (x : Matrix m n E) : BddAbove (Set.range fun i ↦ matrixNorm (x.map (u i))) := by
@@ -131,14 +131,22 @@ noncomputable def iSupInduced (u : ∀ i, E →ₗ[ℂ] G i) (hu : ∀ i x, ‖u
     gcongr
     exact le_ciSup (by exact bddAbove_matrixNorm_map u hu x) i
 
+/-- The value of the field `finMatrixNorm` of `iSupInduced u`. -/
+private theorem finMatrixNorm_iSupInduced {u : ∀ i, E →ₗ[ℂ] G i} {hu : ∀ i x, ‖u i x‖ ≤ ‖x‖}
+    {h : ∀ (x : E) (c : ℝ), 0 ≤ c → (∀ i, ‖u i x‖ ≤ c) → ‖x‖ ≤ c} {k l : ℕ}
+    (x : Matrix (Fin k) (Fin l) E) :
+    (iSupInduced u hu h).finMatrixNorm k l x = ⨆ i, matrixNorm (x.map (u i)) :=
+  rfl
+
 /-- The norm of a matrix for `iSupInduced u` is at most `c` exactly when the norms of all its images
 are. -/
 theorem matrixNorm_iSupInduced_le_iff {u : ∀ i, E →ₗ[ℂ] G i} {hu : ∀ i x, ‖u i x‖ ≤ ‖x‖}
     {h : ∀ (x : E) (c : ℝ), 0 ≤ c → (∀ i, ‖u i x‖ ≤ c) → ‖x‖ ≤ c} {x : Matrix m n E} {c : ℝ}
     (hc : 0 ≤ c) :
     (iSupInduced u hu h).matrixNorm x ≤ c ↔ ∀ i, matrixNorm (x.map (u i)) ≤ c := by
-  rw [@matrixNorm_def _ _ _ (iSupInduced u hu h)]
-  refine (iSup_matrixNorm_map_le_iff u hu _ hc).trans (forall_congr' fun i ↦ ?_)
+  rw [(iSupInduced u hu h).matrixNorm_def, finMatrixNorm_iSupInduced,
+    iSup_matrixNorm_map_le_iff u hu _ hc]
+  refine forall_congr' fun i ↦ ?_
   rw [← submatrix_map, matrixNorm_submatrix_equiv]
 
 end ISup
@@ -165,7 +173,7 @@ theorem matrixNorm_minimal_le_iff {x : Matrix m n E} {c : ℝ} :
   by_cases hc : 0 ≤ c
   · refine (matrixNorm_iSupInduced_le_iff hc).trans ?_
     simp
-  · exact iff_of_false (fun h ↦ hc ((@matrixNorm_nonneg _ _ _ (minimal E) _ _ _ _ x).trans h))
+  · exact iff_of_false (fun h ↦ hc (((minimal E).matrixNorm_nonneg x).trans h))
       fun h ↦ hc ((norm_nonneg _).trans (h 0 (by simp)))
 
 /-- A matrix `x` has norm at most `c` over `MIN(E)` exactly when
@@ -186,16 +194,6 @@ theorem matrixNorm_minimal_le_iff_forall_norm_sum_le {x : Matrix m n E} {c : ℝ
 section Structure
 
 variable [OperatorSpace E]
-
-/-- In every operator space, `‖∑ i j, (w i v j) • x i j‖ ≤ ‖x‖ ‖w‖ ‖v‖` for scalar vectors `w` and
-`v`. -/
-theorem norm_sum_smul_le_matrixNorm (x : Matrix m n E) (w : EuclideanSpace ℂ m)
-    (v : EuclideanSpace ℂ n) :
-    ‖∑ i, ∑ j, (w i * v j) • x i j‖ ≤ matrixNorm x * ‖w‖ * ‖v‖ := by
-  have h := matrixNorm_scalarMulMul_le (replicateRow Unit w.ofLp) x (replicateCol Unit v.ofLp)
-  rw [matrixNorm_of_unique, scalarMulMul_apply, norm_ofMatrix_replicateRow_ofLp,
-    norm_ofMatrix_replicateCol_ofLp, mul_comm ‖w‖] at h
-  exact h
 
 /-- `MIN(E)` is the smallest operator space structure on `E`. -/
 theorem matrixNorm_minimal_le (x : Matrix m n E) : (minimal E).matrixNorm x ≤ matrixNorm x :=
@@ -242,7 +240,7 @@ minimal. -/
 theorem induced_minimal (u : E →ₗᵢ[ℂ] F) : letI := minimal F; induced u = minimal E := by
   let := minimal F
   refine OperatorSpace.ext (funext fun k ↦ funext fun l ↦ funext fun x ↦ ?_)
-  rw [← @matrixNorm_fin _ _ _ (induced u), ← @matrixNorm_fin _ _ _ (minimal E),
+  rw [← (induced u).matrixNorm_fin, ← (minimal E).matrixNorm_fin,
     matrixNorm_induced]
   have h (w : EuclideanSpace ℂ (Fin k)) (v : EuclideanSpace ℂ (Fin l)) :
       ‖∑ i, ∑ j, (w i * v j) • x.map u i j‖ = ‖∑ i, ∑ j, (w i * v j) • x i j‖ := by
@@ -250,9 +248,9 @@ theorem induced_minimal (u : E →ₗᵢ[ℂ] F) : letI := minimal F; induced u 
     simp [map_sum]
   refine le_antisymm ?_ ?_
   · refine (matrixNorm_minimal_le_iff_forall_norm_sum_le
-      (@matrixNorm_nonneg _ _ _ (minimal E) _ _ _ _ x)).2 fun w v ↦ ?_
+      ((minimal E).matrixNorm_nonneg x)).2 fun w v ↦ ?_
     rw [h]
-    exact @norm_sum_smul_le_matrixNorm _ _ _ _ _ _ _ (minimal E) x w v
+    exact (minimal E).norm_sum_smul_le_matrixNorm x w v
   · refine (matrixNorm_minimal_le_iff_forall_norm_sum_le (matrixNorm_nonneg _)).2 fun w v ↦ ?_
     rw [← h]
     exact norm_sum_smul_le_matrixNorm (x.map u) w v
@@ -264,7 +262,7 @@ variable (E) in
 is the supremum of its norms for all operator space structures on `E`. -/
 @[instance_reducible]
 noncomputable def maximal : OperatorSpace E :=
-  @iSupInduced E _ _ (OperatorSpace E) (fun _ ↦ E) _ _ (fun s ↦ s) (fun _ ↦ .id)
+  iSupInduced (ι := OperatorSpace E) (G := fun _ ↦ E) (sG := fun s ↦ s) (fun _ ↦ .id)
     (fun _ _ ↦ le_rfl) fun _ _ _ h ↦ h (minimal E)
 
 /-- A matrix has norm at most `c` over `MAX(E)` exactly when it does for every operator space
@@ -272,11 +270,11 @@ structure on `E`. -/
 theorem matrixNorm_maximal_le_iff {x : Matrix m n E} {c : ℝ} :
     (maximal E).matrixNorm x ≤ c ↔ ∀ s : OperatorSpace E, s.matrixNorm x ≤ c := by
   by_cases hc : 0 ≤ c
-  · refine (@matrixNorm_iSupInduced_le_iff m n _ _ E _ _ (OperatorSpace E) (fun _ ↦ E) _ _
-      (fun s ↦ s) (fun _ ↦ .id) _ _ x c hc).trans (forall_congr' fun s ↦ ?_)
+  · refine (matrixNorm_iSupInduced_le_iff (ι := OperatorSpace E) (G := fun _ ↦ E)
+      (sG := fun s ↦ s) (u := fun _ ↦ .id) hc).trans (forall_congr' fun s ↦ ?_)
     simp
-  · exact iff_of_false (fun h ↦ hc ((@matrixNorm_nonneg _ _ _ (maximal E) _ _ _ _ x).trans h))
-      fun h ↦ hc ((@matrixNorm_nonneg _ _ _ (minimal E) _ _ _ _ x).trans (h (minimal E)))
+  · exact iff_of_false (fun h ↦ hc (((maximal E).matrixNorm_nonneg x).trans h))
+      fun h ↦ hc (((minimal E).matrixNorm_nonneg x).trans (h (minimal E)))
 
 /-- `MAX(E)` is the largest operator space structure on `E`. -/
 theorem matrixNorm_le_maximal [s : OperatorSpace E] (x : Matrix m n E) :
@@ -308,12 +306,20 @@ private noncomputable def supMinimal (u : E →ₗ[ℂ] F) (hu : ∀ a, ‖u a�
       ((matrixNorm_scalarMulMul_le _ _ _).trans ?_) <;> gcongr
     exacts [le_max_left _ _, le_max_right _ _]
 
+/-- The value of the field `finMatrixNorm` of `supMinimal u`. -/
+private theorem finMatrixNorm_supMinimal {u : E →ₗ[ℂ] F} {hu : ∀ a, ‖u a‖ ≤ ‖a‖} {k l : ℕ}
+    (x : Matrix (Fin k) (Fin l) E) :
+    (supMinimal u hu).finMatrixNorm k l x =
+      max ((minimal E).matrixNorm x) (matrixNorm (x.map u)) :=
+  rfl
+
 private theorem matrixNorm_map_le_maximal_of_contraction (u : E →ₗ[ℂ] F)
     (hu : ∀ a, ‖u a‖ ≤ ‖a‖) (x : Matrix m n E) :
     matrixNorm (x.map u) ≤ (maximal E).matrixNorm x := by
-  refine le_trans ?_ (@matrixNorm_le_maximal _ _ _ _ _ _ _ (supMinimal u hu) x)
-  rw [@matrixNorm_def _ _ _ (supMinimal u hu), ← matrixNorm_submatrix_equiv (x.map u)
-    (Fintype.equivFin m).symm (Fintype.equivFin n).symm, submatrix_map]
+  refine le_trans ?_ (matrixNorm_maximal_le_iff.1 le_rfl (supMinimal u hu))
+  rw [(supMinimal u hu).matrixNorm_def, finMatrixNorm_supMinimal,
+    ← matrixNorm_submatrix_equiv (x.map u) (Fintype.equivFin m).symm (Fintype.equivFin n).symm,
+    submatrix_map]
   exact le_max_right _ _
 
 /-- **Universal property of `MAX(E)`**: a bounded map `u` from `MAX(E)` to an operator space is
@@ -384,7 +390,7 @@ theorem matrixNorm_minimal_strongDual_le_iff {f : Matrix m n (StrongDual ℂ E)}
       simp [φ]
     have key := (matrixNorm_map_le_maximal (φ.mkContinuous c hφ) x).trans <|
       mul_le_mul_of_nonneg_right (φ.mkContinuous_norm_le hc hφ)
-        (@matrixNorm_nonneg _ _ _ (maximal E) _ _ _ _ x)
+        ((maximal E).matrixNorm_nonneg x)
     -- Flattening `[φ (x p q)]` and exchanging the two pairs of indices gives `[f i j (x p q)]`.
     have hx : (Matrix.comp _ _ _ _ _ (x.map (φ.mkContinuous c hφ))).submatrix
         (Equiv.prodComm m (Fin k)) (Equiv.prodComm n (Fin l)) =
@@ -396,7 +402,7 @@ theorem matrixNorm_minimal_strongDual_le_iff {f : Matrix m n (StrongDual ℂ E)}
       hx] at key
   · refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun a ↦ ?_
     have h1 := h 1 1 (of fun _ _ ↦ a)
-    rw [@matrixNorm_of_unique _ _ _ (maximal E), of_apply,
+    rw [(maximal E).matrixNorm_of_unique, of_apply,
       norm_ofMatrix_le_iff_forall_norm_sum_le (by positivity)] at h1
     let W : EuclideanSpace ℂ (m × Fin 1) := WithLp.toLp 2 fun i ↦ w i.1
     let V : EuclideanSpace ℂ (n × Fin 1) := WithLp.toLp 2 fun j ↦ v j.1
@@ -417,18 +423,22 @@ instance instSubsingletonComplex : Subsingleton (OperatorSpace ℂ) := by
       s.finMatrixNorm k l x = ‖ofMatrix x‖ := by
     rw [← s.matrixNorm_fin]
     refine le_antisymm ?_ ?_
-    · have h := s.matrixNorm_scalarMulMul_le x (diagonal fun _ ↦ 1) (1 : Matrix (Fin l) (Fin l) ℂ)
-      rw [scalarMulMul_eq_mul_mul, diagonal_one, Matrix.mul_one, Matrix.mul_one, ← diagonal_one,
-        @matrixNorm_diagonal _ _ _ s] at h
-      refine h.trans ?_
-      have h1 : ‖ofMatrix (diagonal fun _ ↦ 1 : Matrix (Fin l) (Fin l) ℂ)‖ ≤ 1 :=
-        (norm_ofMatrix_diagonal _).trans_le ((pi_norm_const_le _).trans_eq norm_one)
-      have h2 : ‖fun _ : Fin l ↦ (1 : ℂ)‖ ≤ 1 := (pi_norm_const_le _).trans_eq norm_one
-      calc _ ≤ ‖ofMatrix x‖ * 1 * 1 := by gcongr
+    · -- Write `x` as the product `x 1 1` and apply Ruan's second axiom to the middle factor.
+      have h := s.matrixNorm_scalarMulMul_le x (1 : Matrix (Fin l) (Fin l) ℂ)
+        (1 : Matrix (Fin l) (Fin l) ℂ)
+      rw [scalarMulMul_eq_mul_mul, Matrix.mul_one, Matrix.mul_one] at h
+      have h1 : ‖ofMatrix (1 : Matrix (Fin l) (Fin l) ℂ)‖ ≤ 1 :=
+        CStarRing.norm_one_le (E := CStarMatrix (Fin l) (Fin l) ℂ)
+      have h2 : s.matrixNorm (1 : Matrix (Fin l) (Fin l) ℂ) ≤ 1 := by
+        rw [← diagonal_one, s.matrixNorm_diagonal]
+        exact (pi_norm_const_le _).trans_eq norm_one
+      calc _ ≤ ‖ofMatrix x‖ * s.matrixNorm (1 : Matrix (Fin l) (Fin l) ℂ) *
+            ‖ofMatrix (1 : Matrix (Fin l) (Fin l) ℂ)‖ := h
+        _ ≤ ‖ofMatrix x‖ * 1 * 1 := by gcongr
         _ = _ := by ring
-    · rw [norm_ofMatrix_le_iff_forall_norm_sum_le (@matrixNorm_nonneg _ _ _ s _ _ _ _ x)]
+    · rw [norm_ofMatrix_le_iff_forall_norm_sum_le (s.matrixNorm_nonneg x)]
       intro w v
-      simpa using @norm_sum_smul_le_matrixNorm _ _ _ _ _ _ _ s x w v
+      simpa using s.norm_sum_smul_le_matrixNorm x w v
   exact ⟨fun s t ↦ by ext k l x; rw [key s, key t]⟩
 
 end OperatorSpace

@@ -6,10 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.CStarAlgebra.CStarMatrix
+public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.Data.Matrix.Block
 public import TauCeti.LinearAlgebra.Matrix.ScalarMulMul
 import TauCeti.Analysis.CStarAlgebra.Basic
 import TauCeti.Algebra.Order.GroupWithZero.Basic
+import TauCeti.Analysis.CStarAlgebra.Matrix.EuclideanCLM
 import TauCeti.Analysis.CStarAlgebra.Matrix.Rectangular
 
 /-!
@@ -38,6 +40,8 @@ The levels `m = 0` and `n = 0` are included; there the matrix space and the norm
 * `TauCeti.OperatorSpace.norm_entry_le_matrixNorm`,
   `TauCeti.OperatorSpace.matrixNorm_le_sum_norm_entry`: the matrix norm lies between the largest
   norm of an entry and the sum of the norms of the entries.
+* `TauCeti.OperatorSpace.norm_sum_smul_le_matrixNorm`: a matrix acts on pairs of scalar vectors with
+  norm at most its matrix norm.
 * `TauCeti.OperatorSpace.matrixNorm_diagonal`: the norm of a diagonal matrix.
 * `TauCeti.OperatorSpace.Core`: Ruan matrix norms on a complex vector space without a given norm,
   with the normed space and the operator space that they define (`Core.norm_def`,
@@ -129,7 +133,7 @@ private theorem norm_scalarCol_sq_le {m : ℕ} (s t : ℂ) :
   have h : (ofMatrix (scalarCol m s t)).conjTranspose =
       ofMatrix (scalarRow m (star s) (star t)) := by
     ext i (j | j) <;> simp [scalarRow, scalarCol, Matrix.one_apply, eq_comm]
-  rw [← norm_conjTranspose, h]
+  rw [← CStarMatrix.norm_conjTranspose, h]
   simpa using norm_scalarRow_sq_le (m := m) (star s) (star t)
 
 /-- The sum of two matrices is the block-diagonal matrix `s⁻² x ⊕ t⁻² y` multiplied by the scalar
@@ -329,6 +333,16 @@ theorem norm_entry_le_matrixNorm (x : Matrix m n E) (i : m) (j : n) :
   simpa [matrixNorm_of_unique] using matrixNorm_submatrix_le x
     (e := fun _ : Unit ↦ i) (f := fun _ : Unit ↦ j) (Function.injective_of_subsingleton _)
     (Function.injective_of_subsingleton _)
+
+/-- In every operator space, `‖∑ i j, (w i v j) • x i j‖ ≤ ‖x‖ ‖w‖ ‖v‖` for scalar vectors `w` and
+`v`. -/
+theorem norm_sum_smul_le_matrixNorm (x : Matrix m n E) (w : EuclideanSpace ℂ m)
+    (v : EuclideanSpace ℂ n) :
+    ‖∑ i, ∑ j, (w i * v j) • x i j‖ ≤ matrixNorm x * ‖w‖ * ‖v‖ := by
+  have h := matrixNorm_scalarMulMul_le (replicateRow Unit w.ofLp) x (replicateCol Unit v.ofLp)
+  rw [matrixNorm_of_unique, scalarMulMul_apply, norm_ofMatrix_replicateRow_ofLp,
+    norm_ofMatrix_replicateCol_ofLp, mul_comm ‖w‖] at h
+  exact h
 
 /-- The triangle inequality for matrix norms, a consequence of Ruan's axioms: the class does not
 assume it. -/

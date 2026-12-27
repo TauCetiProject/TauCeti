@@ -65,8 +65,8 @@ open Matrix TauCeti.OperatorSpace
 
 namespace LinearMap
 
-variable {E F G : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [TauCeti.OperatorSpace E]
-  [NormedAddCommGroup F] [NormedSpace ℂ F] [TauCeti.OperatorSpace F]
+variable {E F G : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [sE : TauCeti.OperatorSpace E]
+  [NormedAddCommGroup F] [NormedSpace ℂ F] [sF : TauCeti.OperatorSpace F]
   [NormedAddCommGroup G] [NormedSpace ℂ G] [TauCeti.OperatorSpace G]
   {m n : Type*} [Fintype m] [Fintype n]
 
@@ -194,11 +194,12 @@ theorem isCompleteIsometry_iff_square {u : E →ₗ[ℂ] F} : IsCompleteIsometry
 theorem _root_.TauCeti.OperatorSpace.ext_of_square {E : Type*} [NormedAddCommGroup E]
     [NormedSpace ℂ E] {s t : TauCeti.OperatorSpace E}
     (h : ∀ (n : ℕ) (x : Matrix (Fin n) (Fin n) E), s.matrixNorm x = t.matrixNorm x) : s = t := by
-  have key := (@isCompleteIsometry_iff_square E E _ _ t _ _ s .id).2 fun n x ↦ by
+  -- The identity from `E` with the structure `t` to `E` with the structure `s`.
+  have key := (isCompleteIsometry_iff_square (sE := t) (sF := s) (u := .id)).2 fun n x ↦ by
     simpa using h n x
   ext m n x
-  rw [← @matrixNorm_fin _ _ _ s, ← @matrixNorm_fin _ _ _ t]
-  simpa using @IsCompleteIsometry.matrixNorm_map E E _ _ t _ _ s _ _ _ _ _ key x
+  rw [← s.matrixNorm_fin, ← t.matrixNorm_fin]
+  simpa using key.matrixNorm_map (sE := t) (sF := s) x
 
 /-- If, applied entrywise, a linear map sends the open unit ball of one matrix level onto that of
 the target, it does not increase the norms at that level. -/

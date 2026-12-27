@@ -129,11 +129,17 @@ noncomputable def continuousLinearMap : OperatorSpace (H →L[ℂ] K) where
     exact (opNorm_submatrix_equiv _ _ _).trans (opNorm_fromBlocks x y)
   finMatrixNorm_scalarMulMul_le α x β := by exact opNorm_scalarMulMul_le α x β
 
+/-- The value of the field `finMatrixNorm` of `continuousLinearMap H K`. -/
+private theorem finMatrixNorm_continuousLinearMap {k l : ℕ}
+    (x : Matrix (Fin k) (Fin l) (H →L[ℂ] K)) :
+    (continuousLinearMap H K).finMatrixNorm k l x = ‖ofPiLpEntries (of.symm x)‖ :=
+  rfl
+
 /-- The norm of a matrix over `B(H, K)` is its norm as an operator between Hilbert sums. -/
 theorem matrixNorm_continuousLinearMap (x : Matrix m n (H →L[ℂ] K)) :
-    (continuousLinearMap H K).matrixNorm x = ‖ofPiLpEntries (of.symm x)‖ :=
-  (@matrixNorm_def _ _ _ (continuousLinearMap H K) _ _ _ _ x).trans <| by
-    exact opNorm_submatrix_equiv x (Fintype.equivFin m).symm (Fintype.equivFin n).symm
+    (continuousLinearMap H K).matrixNorm x = ‖ofPiLpEntries (of.symm x)‖ := by
+  rw [(continuousLinearMap H K).matrixNorm_def, finMatrixNorm_continuousLinearMap,
+    opNorm_submatrix_equiv]
 
 /-- A matrix `x` over `B(H, K)` has norm at most `c` exactly when
 `∑ i, ‖∑ j, x i j (ξ j)‖² ≤ c² ∑ j, ‖ξ j‖²` for all families `ξ` of vectors of `H`. -/

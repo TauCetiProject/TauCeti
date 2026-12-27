@@ -11,6 +11,7 @@ import Mathlib.Analysis.CStarAlgebra.GelfandDuality
 import Mathlib.Analysis.CStarAlgebra.Hom
 import Mathlib.Analysis.CStarAlgebra.Unitization
 import TauCeti.Analysis.CStarAlgebra.CStarMatrix
+import TauCeti.Analysis.CStarAlgebra.Matrix.ContinuousMap
 import TauCeti.Analysis.CStarAlgebra.Matrix.EuclideanCLM
 
 /-!
@@ -49,42 +50,15 @@ section ContinuousMap
 
 variable {X m n : Type*} [TopologicalSpace X] [CompactSpace X] [Fintype m] [Fintype n]
 
-/-- Evaluation of a matrix of continuous functions at the points of `X`, as an injective star
-homomorphism `M_n(C(X)) → C(X, M_n)`. -/
-private def evalHom :
-    CStarMatrix n n C(X, ℂ) →⋆ₙₐ[ℂ] C(X, CStarMatrix n n ℂ) where
-  toFun x := ⟨fun t ↦ x.map fun f ↦ f t, continuous_matrix fun i j ↦ (x i j).continuous⟩
-  map_smul' _ _ := rfl
-  map_zero' := rfl
-  map_add' _ _ := rfl
-  map_mul' x y := ContinuousMap.ext fun t ↦ CStarMatrix.ext fun i j ↦ by
-    -- Unfold the evaluation of the continuous map built in `toFun` at `t`, and `CStarMatrix.map`.
-    change (x * y) i j t = ((x.map fun f ↦ f t) * y.map fun f ↦ f t) i j
-    simp [CStarMatrix.mul_apply]
-  map_star' _ := rfl
-
-omit [CompactSpace X] in
-private theorem evalHom_apply (x : CStarMatrix n n C(X, ℂ)) (t : X) :
-    evalHom x t = x.map fun f ↦ f t :=
-  (rfl)
-
-omit [CompactSpace X] in
-private theorem evalHom_injective : Function.Injective (evalHom (X := X) (n := n)) :=
-  fun x y h ↦ by
-    ext i j t
-    exact congr($h t i j)
-
 /-- The square case of `matrixNorm_continuousMap_le_iff`. -/
 private theorem matrixNorm_continuousMap_le_iff_square (x : Matrix n n C(X, ℂ)) {c : ℝ}
     (hc : 0 ≤ c) : matrixNorm x ≤ c ↔ ∀ t, ‖ofMatrix (x.map fun f ↦ f t)‖ ≤ c := by
-  rw [matrixNorm_eq_norm_ofMatrix,
-    ← NonUnitalStarAlgHom.norm_map (evalHom (X := X) (n := n)) evalHom_injective,
-    ContinuousMap.norm_le _ hc]
-  simp only [evalHom_apply, ofMatrix_map]
+  rw [matrixNorm_eq_norm_ofMatrix, ← norm_continuousMapStarAlgEquiv, ContinuousMap.norm_le _ hc]
+  simp only [continuousMapStarAlgEquiv_apply, ofMatrix_map]
 
 private theorem minimal_continuousMap : minimal C(X, ℂ) = instCStarAlgebra := by
   refine ext_of_square fun k x ↦ (matrixNorm_minimal_le x).antisymm ?_
-  have h0 : 0 ≤ (minimal C(X, ℂ)).matrixNorm x := @matrixNorm_nonneg _ _ _ (minimal _) _ _ _ _ x
+  have h0 : 0 ≤ (minimal C(X, ℂ)).matrixNorm x := (minimal _).matrixNorm_nonneg x
   refine (matrixNorm_continuousMap_le_iff_square x h0).2 fun t ↦ ?_
   refine matrixNorm_minimal_le_iff.1 le_rfl (ContinuousMap.evalCLM ℂ t) ?_
   exact ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun f ↦ by
