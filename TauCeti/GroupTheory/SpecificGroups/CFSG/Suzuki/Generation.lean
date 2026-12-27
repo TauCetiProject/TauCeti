@@ -402,9 +402,8 @@ theorem mem_borelSubgroupOf_or_mem_doubleCoset_unipotentSubgroupOf {m : ℕ} (hm
 theorem mem_borelSubgroupOf_or_mem_doubleCoset (m : ℕ) (hm : m ≠ 0) (g : suzukiGroup m) :
     g ∈ borelSubgroupOf m ∨
       g ∈ DoubleCoset.doubleCoset (weylOf m) (borelSubgroupOf m) (borelSubgroupOf m) :=
-  (mem_borelSubgroupOf_or_mem_doubleCoset_unipotentSubgroupOf hm g).imp_right fun hg ↦ by
-    obtain ⟨u, hu, b, hb, h⟩ := DoubleCoset.mem_doubleCoset.mp hg
-    exact DoubleCoset.mem_doubleCoset.mpr
-      ⟨u, unipotentSubgroupOf_le_borelSubgroupOf m hu, b, hb, h⟩
+  (mem_borelSubgroupOf_or_mem_doubleCoset_unipotentSubgroupOf hm g).imp_right fun hg ↦
+    have ⟨u, hu, b, hb, h⟩ := DoubleCoset.mem_doubleCoset.mp hg
+    DoubleCoset.mem_doubleCoset.mpr ⟨u, unipotentSubgroupOf_le_borelSubgroupOf m hu, b, hb, h⟩
 
 end TauCeti.Suzuki

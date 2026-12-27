@@ -111,7 +111,7 @@ theorem nonempty_units_mulEquiv_fixingSubgroup_pair (hm : m ≠ 0)
   exact ⟨((MonoidHom.ofInjective (torus_injective m)).trans (Subgroup.subgroupOfEquivOfLe
     ((range_torus_le_borelSubgroup m).trans (borelSubgroup_le_suzukiGroup m))).symm).trans
       ((MulEquiv.subgroupCongr fixingSubgroup_one_weylOf.symm).trans
-        (SubMulAction.fixingSubgroupEquivFixingSubgroup (g := g) (Set.image_pair _ _ _)))⟩
+        (SubMulAction.fixingSubgroupEquivFixingSubgroup (g := g) (by simp [Set.smul_set_insert])))⟩
 
 /-- **The subgroup of `Sz(2^(2m+1))`, `m ≠ 0`, fixing two distinct points is cyclic.** -/
 theorem isCyclic_fixingSubgroup_pair (hm : m ≠ 0) {x y : suzukiGroup m ⧸ borelSubgroupOf m}
@@ -174,8 +174,7 @@ theorem pointInfty_def (m : ℕ) : pointInfty m = .mk _ ![0, 0, 0, 1] (by simp) 
 theorem weyl_smul_pointInfty : weyl m • pointInfty m = .mk _ ![1, 0, 0, 0] (by simp) := by
   rw [pointInfty_def]
   refine Projectivization.smul_mk_eq_mk_of_smul_eq_smul (c := 1) _ _ (funext fun i ↦ ?_)
-  fin_cases i <;>
-    simp [Units.smul_def, Matrix.mulVec, dotProduct, Fin.sum_univ_four]
+  fin_cases i <;> simp [Units.smul_def, Matrix.mulVec, dotProduct, Fin.sum_univ_four]
 
 /-- The Borel subgroup fixes the point `∞`. -/
 @[simp]
@@ -202,11 +201,10 @@ theorem stabilizer_pointInfty (hm : m ≠ 0) :
 
 /-- The point `∞` is a fixed point of the Borel subgroup. -/
 theorem pointInfty_mem_fixedPoints : pointInfty m ∈ fixedPoints (borelSubgroupOf m) _ :=
-  mem_fixedPoints.mpr fun g ↦ smul_pointInfty_of_mem g.property
+  mem_fixedPoints.mpr fun g ↦ (Subgroup.smul_def g _).trans (smul_pointInfty_of_mem g.property)
 
 /-- **The action of `Sz(2^(2m+1))`, `m ≠ 0`, on the cosets of its Borel subgroup `B` is its action
-on the Suzuki–Tits ovoid**: the equivariant map `g B ↦ g • ∞` is a bijection onto the orbit of
-`∞`. -/
+on the Suzuki–Tits ovoid**: `g B ↦ g • ∞` is an equivariant bijection onto the orbit of `∞`. -/
 theorem bijOn_quotientLift_pointInfty (hm : m ≠ 0) :
     Set.BijOn ((borelSubgroupOf m).quotientLift (pointInfty m) pointInfty_mem_fixedPoints)
       Set.univ (orbit (suzukiGroup m) (pointInfty m)) := by

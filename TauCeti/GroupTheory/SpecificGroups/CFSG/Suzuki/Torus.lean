@@ -292,6 +292,10 @@ theorem torus_mul_unipotent_inj {κ μ : (GaloisField 2 (2 * m + 1))ˣ}
 theorem torus_injective : Function.Injective (torus m) := fun κ μ h ↦
   ((torus_mul_unipotent_inj m (a := 0) (b := 0) (c := 0) (d := 0)).mp (by rw [h])).1
 
+/-- The torus elements are determined by their parameters. -/
+@[simp]
+theorem torus_inj {κ μ} : torus m κ = torus m μ ↔ κ = μ := (torus_injective m).eq_iff
+
 /-- The torus lies in the Borel subgroup. -/
 theorem range_torus_le_borelSubgroup : (torus m).range ≤ borelSubgroup m := le_sup_left
 
