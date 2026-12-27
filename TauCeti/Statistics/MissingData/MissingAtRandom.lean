@@ -204,30 +204,6 @@ theorem measureReal_eq (h : IsMissingAtRandom Q π) {A : Set (X × ℝ)} (hA : M
     Q.real {w | w.1 = true ∧ w.2 ∈ A} = ∫ w in {w | w.2 ∈ A}, π w.2.1 ∂Q :=
   h.2.2 A hA
 
-/-- **Transfer from the observed event to the propensity.** Under missingness at random,
-`E[1{R = 1} g(X, Y)] = E[π(X) g(X, Y)]` for every measurable `g` for which the left side is
-integrable. -/
-theorem integral_ite_eq [IsFiniteMeasure Q] (h : IsMissingAtRandom Q π) {g : X × ℝ → ℝ}
-    (hg : Measurable g) (hgi : Integrable (fun w ↦ if w.1 then g w.2 else 0) Q) :
-    ∫ w, (if w.1 then g w.2 else 0) ∂Q = ∫ w, π w.2.1 * g w.2 ∂Q := by
-  set S : Set (Bool × X × ℝ) := {w | w.1 = true} with hSdef
-  have hS : MeasurableSet S := measurable_fst (measurableSet_singleton true)
-  have hsnd : Measurable[MeasurableSpace.comap (fun w : Bool × X × ℝ ↦ w.2) inferInstance]
-      fun w : Bool × X × ℝ ↦ w.2 := comap_measurable _
-  have hite : ∀ w : Bool × X × ℝ,
-      (if w.1 then g w.2 else 0) = g w.2 * S.indicator (fun _ ↦ (1 : ℝ)) w := by
-    intro w; by_cases hw : w.1 = true <;> simp [hSdef, hw]
-  have hπi := integrable_propensity Q h.measurable fun x ↦ ⟨h.nonneg x, h.le_one x⟩
-  simp_rw [hite]
-  have key := MeasureTheory.integral_mul_eq_of_forall_setIntegral_eq (μ := Q)
-    (measurable_snd.comap_le) (f := S.indicator fun _ ↦ (1 : ℝ))
-    (g := fun w ↦ π w.2.1) (h := fun w ↦ g w.2) ((integrable_const 1).indicator hS) hπi
-    ((h.measurable.comp measurable_fst).comp hsnd).stronglyMeasurable ?_
-    (hg.comp hsnd).stronglyMeasurable (by simpa only [hite] using hgi)
-  · rw [key]; simp_rw [mul_comm]
-  · rintro _ ⟨A, hA, rfl⟩
-    rw [preimage_snd_eq_setOf, setIntegral_indicator_fst_eq, h.measureReal_eq hA]
-
 end IsMissingAtRandom
 
 /-- **Missingness at random as a conditional expectation.** For a measurable propensity `π` with
@@ -422,6 +398,15 @@ theorem toNNReal_smul_integral_cond_eq (h : IsMissingAtRandom Q π) (g : X × �
   · exact integral_map measurable_snd.aemeasurable hF
   · rw [integral_non_aestronglyMeasurable hF,
       integral_non_aestronglyMeasurable (mt (h.aestronglyMeasurable_smul_iff g).2 hF)]
+
+/-- **Transfer from the observed event to the propensity.** Under missingness at random,
+`E[1{R = 1} g(X, Y)] = E[π(X) g(X, Y)]` for every function into a real normed space. -/
+theorem integral_ite_eq (h : IsMissingAtRandom Q π) (g : X × ℝ → E) :
+    ∫ w, (if w.1 then g w.2 else 0) ∂Q = ∫ w, π w.2.1 • g w.2 ∂Q := by
+  rw [← h.toNNReal_smul_integral_cond_eq g,
+    Q.toNNReal_smul_integral_cond_eq_setIntegral _ _ (measure_ne_top Q _),
+    ← integral_indicator measurableSet_fst_eq_true]
+  simp only [Set.indicator, Set.mem_ofPred_eq]
 
 end Transfer
 

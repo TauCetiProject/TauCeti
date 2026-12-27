@@ -8,7 +8,7 @@ module
 public import Mathlib.Probability.Kernel.CondDistrib
 
 /-!
-# Weighted integrals of conditional means
+# Integrals against conditional distributions
 
 Integrating the mean of a conditional distribution against a function of the conditioning
 variable gives the same result as integrating the original response against that function.
@@ -19,6 +19,22 @@ public section
 open MeasureTheory
 
 namespace ProbabilityTheory
+
+/-- Integrating first against the conditional distribution of `Y` given `X` recovers the
+integral of a function of the pair `(X, Y)`. -/
+theorem integral_condDistrib {Ω β Ω' F : Type*} [MeasurableSpace Ω] [MeasurableSpace β]
+    [MeasurableSpace Ω'] [StandardBorelSpace Ω'] [Nonempty Ω']
+    [NormedAddCommGroup F] [NormedSpace ℝ F]
+    {μ : Measure Ω} [IsFiniteMeasure μ] {X : Ω → β} {Y : Ω → Ω'} {f : β × Ω' → F}
+    (hX : AEMeasurable X μ) (hY : AEMeasurable Y μ)
+    (hf : AEStronglyMeasurable f (μ.map fun ω ↦ (X ω, Y ω)))
+    (hint : Integrable (fun ω ↦ f (X ω, Y ω)) μ) :
+    ∫ ω, ∫ y, f (X ω, y) ∂condDistrib Y X μ (X ω) ∂μ = ∫ ω, f (X ω, Y ω) ∂μ := by
+  have hi := (integrable_map_measure hf (hX.prodMk hY)).2 hint
+  have hprod := integral_map (hX.prodMk hY) hf
+  rw [← compProd_map_condDistrib hX hY] at hi hprod
+  rw [← hprod, Measure.integral_compProd hi]
+  exact (integral_map hX (hf.integral_condDistrib_map hX hY)).symm
 
 /-- The conditional mean of a real response can replace it in an integral weighted by a
 function measurable almost everywhere under the covariate law, provided the weighted
@@ -33,18 +49,10 @@ theorem integral_condDistrib_smul {Ω β E : Type*} [MeasurableSpace Ω] [Measur
   swap
   · -- Bochner integrals in an incomplete space are zero.
     simp only [integral_of_not_completeSpace hE]
-  have hlaw := compProd_map_condDistrib hX hY
   have hf : AEStronglyMeasurable (fun p : β × ℝ ↦ p.2 • h p.1) (μ.map fun ω ↦ (X ω, Y ω)) :=
     measurable_snd.aestronglyMeasurable.smul
       (AEStronglyMeasurable.comp_measurable (by rwa [← Measure.fst, Measure.fst_map_prodMk₀ hX hY])
         measurable_fst)
-  have hint := (integrable_map_measure hf (hX.prodMk hY)).2 hYh
-  have hprod := integral_map (hX.prodMk hY) hf
-  rw [← hlaw] at hint hprod
-  rw [← hprod, Measure.integral_compProd hint]
-  simp only [integral_smul_const]
-  have hm : StronglyMeasurable fun x ↦ ∫ y, y ∂condDistrib Y X μ x :=
-    stronglyMeasurable_id.integral_kernel
-  exact (integral_map hX (hm.aestronglyMeasurable.smul hh)).symm
+  simpa only [integral_smul_const] using integral_condDistrib hX hY hf hYh
 
 end ProbabilityTheory
