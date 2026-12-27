@@ -10,6 +10,7 @@ public import TauCeti.Topology.Algebra.Group.DiscontinuousSubgroup
 public import Mathlib.Algebra.Module.ZLattice.Basic
 public import Mathlib.Analysis.Convex.Contractible
 public import Mathlib.Geometry.Manifold.Instances.Quotient
+import TauCeti.Algebra.Module.ZLattice.Basic
 import TauCeti.Analysis.Complex.RiemannSurface.ComplexTorus
 
 /-!
@@ -70,9 +71,7 @@ theorem ContMDiff.exists_eq_add_of_homotopic_id
     (h : (ContinuousMap.id _).Homotopic f) :
     ∃ p : AddAction.orbitRel.Quotient L ℂ, ∀ x, f x = x + p := by
   obtain ⟨a, b, -, hfa⟩ := hf.exists_apply_mk_eq_mul_add hn
-  have hL : L ≠ ⊥ := fun hL ↦ by
-    simpa [hL] using (IsZLattice.span_top (K := ℝ) (L := L))
-  obtain ⟨l, hl, hl0⟩ := L.ne_bot_iff.mp hL
+  obtain ⟨l, hl, hl0⟩ := L.ne_bot_iff.mp (IsZLattice.ne_bot ℝ L)
   let e := L.toAddSubgroup.orbitRelQuotientFirstHomologyEquiv
   have hmap := L.toAddSubgroup.orbitRelQuotientFirstHomologyEquiv_singularHomologyMap_of_affine
     L.toAddSubgroup (AddMonoidHom.mulLeft a) (continuous_const.mul continuous_id) f b hfa

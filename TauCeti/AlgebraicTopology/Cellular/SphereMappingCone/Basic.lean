@@ -89,22 +89,14 @@ section Incidence
 
 variable {ι : Type u} [Fintype ι] {n : ℕ} (h : Fintype.card ι = n + 1 + 1)
 
-/-- The `(n + 1)`-skeleton of the CW structure on `Sⁿ⁺¹` is all of `Sⁿ⁺¹`. -/
-private lemma coe_skeletonLT_sphere :
-    letI := sphereCWComplex h
-    (skeletonLT (sphere (0 : EuclideanSpace ℝ ι) 1) ((n + 1 + 1 : ℕ) : ℕ∞) :
-      Set (EuclideanSpace ℝ ι)) = sphere 0 1 := by
-  let _ := sphereCWComplex h
-  exact skeletonLT_eq_complex_of_isEmpty_cell _ (n + 1 + 1) fun _ hm ↦
-    isEmpty_cell_sphereCWComplex h hm
-
 /-- `Sⁿ⁺¹` as its own `(n + 1)`-skeleton. -/
 private def sphereToSkeleton :
     letI := sphereCWComplex h
     TopCat.of (sphere (0 : EuclideanSpace ℝ ι) 1) ⟶
       skeletonObj (sphere (0 : EuclideanSpace ℝ ι) 1) (n + 1 + 1) :=
   letI := sphereCWComplex h
-  (TopCat.isoOfHomeo (Homeomorph.setCongr (coe_skeletonLT_sphere h)).symm).hom
+  (TopCat.isoOfHomeo
+    (Homeomorph.setCongr (skeletonLT_sphereCWComplex_eq_sphere h (lt_add_one _))).symm).hom
 
 private lemma isIso_sphereToSkeleton :
     letI := sphereCWComplex h
@@ -144,7 +136,7 @@ private lemma isIso_sphereLocalGenerator
     rw [← singularHomologyFunctor_obj_map]
     have := isIso_sphereToSkeleton h
     exact Functor.map_isIso _ _
-  let e := Homeomorph.setCongr (coe_skeletonLT_sphere h)
+  let e := Homeomorph.setCongr (skeletonLT_sphereCWComplex_eq_sphere h (lt_add_one (n + 1)))
   have : ContractibleSpace (TopPair.ofSubset ({x}ᶜ : Set (skeletonObj
       (sphere (0 : EuclideanSpace ℝ ι) 1) (n + 1 + 1)))).snd :=
     (e.subtype (q := (· ∈ ({e x}ᶜ : Set _))) fun _ ↦
@@ -173,7 +165,7 @@ private def skeletonToMappingCone :
     letI := sphereMappingConeCWComplex h le_rfl f
     skeletonObj (sphere (0 : EuclideanSpace ℝ ι) 1) (n + 1 + 1) ⟶
       skeletonObj (sphereMappingCone f) (n + 1 + 1) :=
-  TopCat.ofHom ((Homeomorph.setCongr (coe_skeletonLT_sphere h)).trans
+  TopCat.ofHom ((Homeomorph.setCongr (skeletonLT_sphereCWComplex_eq_sphere h (lt_add_one _))).trans
     (sphereMappingConeSkeletonHomeomorph h le_rfl f)).toContinuousMap
 
 private lemma coe_skeletonToMappingCone_apply
@@ -186,7 +178,7 @@ private lemma injective_skeletonToMappingCone :
     letI := sphereCWComplex h
     letI := sphereMappingConeCWComplex h le_rfl f
     Function.Injective (skeletonToMappingCone h f) :=
-  ((Homeomorph.setCongr (coe_skeletonLT_sphere h)).trans
+  ((Homeomorph.setCongr (skeletonLT_sphereCWComplex_eq_sphere h (lt_add_one (n + 1)))).trans
     (sphereMappingConeSkeletonHomeomorph h le_rfl f)).injective
 
 private lemma mapsTo_skeletonToMappingCone_compl

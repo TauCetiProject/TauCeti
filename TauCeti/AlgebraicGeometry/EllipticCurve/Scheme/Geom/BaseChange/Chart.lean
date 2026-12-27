@@ -38,6 +38,8 @@ charts (`PointedWeierstrassChart.IsBaseChange.variableChange_eq`).
   `baseChange` is a base change.
 * `TauCeti.AlgebraicGeometry.PointedWeierstrassChart.exists_isBaseChange`: the base changes of `c`
   cover the preimage under `f` of the image of `c`.
+* `TauCeti.AlgebraicGeometry.PointedWeierstrassAtlas.nonempty_of_isPullback`: a pointed Weierstrass
+  atlas of `π` gives one of `π'`.
 * `TauCeti.AlgebraicGeometry.PointedWeierstrassChart.IsBaseChange.refl` and
   `TauCeti.AlgebraicGeometry.PointedWeierstrassChart.IsBaseChange.trans`: identity and
   composition.
@@ -291,5 +293,17 @@ end VariableChange
 end IsBaseChange
 
 end PointedWeierstrassChart
+
+/-- **Base change of atlases.** Let `g : X' ⟶ X` be the base change of `π : X ⟶ S` along
+`f : S' ⟶ S`, and let `zero'` be a section of `π'` lying over `zero`. If `π` pointed by `zero` has a
+pointed Weierstrass atlas, then so does `π'` pointed by `zero'`. For the chosen pullback this is
+`IsLocallyWeierstrass.baseChange`. -/
+theorem PointedWeierstrassAtlas.nonempty_of_isPullback {S X S' X' : Scheme.{u}} {π : X ⟶ S}
+    {zero : S ⟶ X} {π' : X' ⟶ S'} {zero' : S' ⟶ X'} {f : S' ⟶ S} {g : X' ⟶ X}
+    (A : PointedWeierstrassAtlas π zero) (hg : IsPullback g π' π f) (h0 : zero' ≫ g = f ≫ zero)
+    (hzero' : zero' ≫ π' = 𝟙 S') : Nonempty (PointedWeierstrassAtlas π' zero') := by
+  choose i x hx using fun s ↦ A.covers (f s)
+  choose k h _ hk using fun s ↦ (A.chart (i s)).exists_isBaseChange hg h0 hzero' ⟨x s, hx s⟩
+  exact ⟨S', k, fun s ↦ ⟨s, hk s⟩⟩
 
 end TauCeti.AlgebraicGeometry
