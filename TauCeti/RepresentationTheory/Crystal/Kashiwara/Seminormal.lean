@@ -45,9 +45,7 @@ seminormal crystals inducing a bijection `B₁ ⊔ {0} → B₂ ⊔ {0}` is a st
 * `TauCeti.KashiwaraCrystal.not_isSeminormal_of_f_ne_none`: neither is a nonempty crystal in which
   some lowering operator never vanishes.
 * `TauCeti.KashiwaraCrystal.tensor_e_eq_none_iff`, `TauCeti.KashiwaraCrystal.tensor_f_eq_none_iff`:
-  the vanishing of the root operators on a tensor product of seminormal crystals. For both operators
-  the second crystal need only be upper seminormal, and for the raising operators only `0 ≤ φᵢ b₁`
-  is needed of the first one.
+  the vanishing of the root operators on a tensor product of seminormal crystals.
 * `TauCeti.KashiwaraCrystal.IsSeminormal.tensor`: the tensor product of seminormal crystals is
   seminormal.
 * `TauCeti.KashiwaraCrystal.IsSeminormal.transport`: the transport of a seminormal crystal along a
@@ -177,20 +175,18 @@ section Tensor
 
 variable {c : KashiwaraCrystal D B₁} {d : KashiwaraCrystal D B₂} {i : ι} {x₁ : B₁} {x₂ : B₂}
 
-/-- **Kashiwara's Lemma 4.1**: if `0 ≤ φᵢ b₁`, which holds if the first crystal is seminormal, and
-the second crystal is upper seminormal, then `eᵢ (b₁ ⊗ b₂) = 0` exactly when `eᵢ b₁ = 0` and
-`εᵢ b₂ ≤ φᵢ b₁`. -/
-theorem tensor_e_eq_none_iff (hφ : 0 ≤ c.φ i x₁) (hd : d.IsUpperSeminormal) :
+/-- **Kashiwara's Lemma 4.1**: for seminormal crystals, `eᵢ (b₁ ⊗ b₂) = 0` exactly when
+`eᵢ b₁ = 0` and `εᵢ b₂ ≤ φᵢ b₁`. -/
+theorem tensor_e_eq_none_iff (hc : c.IsSeminormal) (hd : d.IsSeminormal) :
     (c.tensor d).e i (x₁, x₂) = none ↔ c.e i x₁ = none ∧ d.ε i x₂ ≤ c.φ i x₁ := by
   by_cases h : d.ε i x₂ ≤ c.φ i x₁
   · simp [tensor_e_of_le h, h]
   · rw [tensor_e_of_lt (not_le.1 h), Option.map_eq_none_iff, hd.e_eq_none_iff]
-    have : 0 < d.ε i x₂ := hφ.trans_lt (not_le.1 h)
+    have : 0 < d.ε i x₂ := (hc.zero_le_φ i x₁).trans_lt (not_le.1 h)
     simp [h, this.ne']
 
-/-- If the first crystal is seminormal and the second one is upper seminormal, then
-`fᵢ (b₁ ⊗ b₂) = 0` exactly when `fᵢ b₂ = 0` and `φᵢ b₁ ≤ εᵢ b₂`. -/
-theorem tensor_f_eq_none_iff (hc : c.IsSeminormal) (hd : d.IsUpperSeminormal) :
+/-- For seminormal crystals, `fᵢ (b₁ ⊗ b₂) = 0` exactly when `fᵢ b₂ = 0` and `φᵢ b₁ ≤ εᵢ b₂`. -/
+theorem tensor_f_eq_none_iff (hc : c.IsSeminormal) (hd : d.IsSeminormal) :
     (c.tensor d).f i (x₁, x₂) = none ↔ d.f i x₂ = none ∧ c.φ i x₁ ≤ d.ε i x₂ := by
   by_cases h : c.φ i x₁ ≤ d.ε i x₂
   · simp [tensor_f_of_le h, h]
@@ -221,9 +217,9 @@ theorem IsSeminormal.tensor (hc : c.IsSeminormal) (hd : d.IsSeminormal) :
   obtain ⟨x₁, x₂⟩ := x
   refine ⟨by rw [tensor_ε]; exact le_max_of_le_left (hc.zero_le_ε i x₁), ?_,
     by rw [tensor_φ]; exact le_max_of_le_right (hd.zero_le_φ i x₂), ?_⟩
-  · rw [tensor_e_eq_none_iff (hc.zero_le_φ i x₁) hd.isUpperSeminormal, hc.e_eq_none_iff, tensor_ε,
+  · rw [tensor_e_eq_none_iff hc hd, hc.e_eq_none_iff, tensor_ε,
       max_add_neg_eq_zero_iff _ (hc.zero_le_ε i x₁), c.φ_eq_ε_add]
-  · rw [tensor_f_eq_none_iff hc hd.isUpperSeminormal, hd.f_eq_none_iff, tensor_φ, d.φ_eq_ε_add,
+  · rw [tensor_f_eq_none_iff hc hd, hd.f_eq_none_iff, tensor_φ, d.φ_eq_ε_add,
       max_add_eq_zero_iff _ (hc.zero_le_φ i x₁) (d.φ_eq_ε_add i x₂ ▸ hd.zero_le_φ i x₂)]
 
 end Tensor

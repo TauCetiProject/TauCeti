@@ -80,7 +80,7 @@ theorem natCard_of_subsingleton [Subsingleton ι] {i : ι} {n : ℕ}
 from an element `x₀` of weight `λ` by a lowering word. If `⟨λ, hᵢ⟩ ≥ 1`, `⟨λ, hⱼ⟩ = 0` and
 `aⱼᵢ ≤ -1`, then `fⱼ fᵢ x₀` is defined, and an element of the crystal has weight `λ - αᵢ - αⱼ` if
 and only if it is `fⱼ fᵢ x₀`. In type `A₁^(1)`, with `λ = Λ₀`, `i = 0` and `j = 1`, this is the
-weight `Λ₀ - δ`. The proof follows that of the corresponding statement for paths,
+weight `Λ₀ - δ`. The corresponding statement for paths is
 `TauCeti.PLPath.existsUnique_lowerWord_straight_endpoint_eq`. -/
 theorem exists_fWord_eq_some_and_wt_eq_sub_root_sub_root_iff {i j : ι}
     (hi : 1 ≤ D.pairing (c.wt x₀) (D.coroot i)) (hj : D.pairing (c.wt x₀) (D.coroot j) = 0)
