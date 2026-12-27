@@ -43,23 +43,6 @@ lemma asIdeal_unit_zero_iff (P : Spc (C × D)) :
 
 open Set Topology
 
-private lemma range_comap_of_section (F : C ⥤ D) [F.Monoidal] [F.CommShift ℤ]
-    [F.IsTriangulated] [F.EssSurj] (S : D ⥤ C) [S.CommShift ℤ] [S.IsTriangulated]
-    (Z : C) (hZ : IsZero (F.obj Z))
-    (h : ∀ P : Spc C, P.asIdeal Z → ∀ X, P.asIdeal (S.obj (F.obj X)) ↔ P.asIdeal X) :
-    range (comap F) = (supp Z)ᶜ := by
-  ext P
-  rw [mem_compl_supp_iff]
-  constructor
-  · rintro ⟨Q, rfl⟩
-    rw [comap_asIdeal]
-    exact Q.asIdeal.prop_of_isZero hZ
-  · intro hz
-    let Q := P.asIdeal.inverseImage S
-    have e : Q.inverseImage F = P.asIdeal := funext fun X ↦ propext (h P hz X)
-    have hQ := (Q.isPrimeThickTensorIdeal_inverseImage_iff F).mp (by rw [e]; infer_instance)
-    exact ⟨⟨Q, hQ⟩, Spc.ext ((comap_asIdeal _ _).trans e)⟩
-
 variable (C D)
 
 /-- The first projection identifies the first spectrum with the open where the second

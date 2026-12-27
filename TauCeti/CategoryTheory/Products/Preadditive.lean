@@ -246,6 +246,12 @@ private noncomputable def componentsBiconeIsBilimit (X : C × D) :
       · exact (Category.id_comp m.1).symm.trans (congrArg (fun p => p.1) h₁)
       · exact (Category.id_comp m.2).symm.trans (congrArg (fun p => p.2) h₂))⟩
 
+/-- The two coordinate objects admit a biproduct even when the factors lack general
+binary biproducts. -/
+theorem hasBinaryBiproduct_components (X : C) (Y : D) :
+    HasBinaryBiproduct (X, (0 : D)) ((0 : C), Y) :=
+  HasBinaryBiproduct.mk ⟨_, componentsBiconeIsBilimit (X, Y)⟩
+
 /-- An object of a product of categories with zero morphisms and zero objects is the biproduct
 of its two components, each padded by a zero object in the other coordinate. -/
 noncomputable def biprodComponentsIso (X : C × D)
@@ -275,6 +281,6 @@ lemma CategoryTheory.ObjectProperty.prop_prod_components_iff
     [HasZeroObject C] [HasZeroObject D]
     (P : ObjectProperty (C × D)) [P.IsClosedUnderBinaryProducts] [P.IsStableUnderRetracts]
     (X : C) (Y : D) : P (X, Y) ↔ P (X, 0) ∧ P (0, Y) := by
-  let := HasBinaryBiproduct.mk ⟨_, CategoryTheory.prod.componentsBiconeIsBilimit (X, Y)⟩
+  let := CategoryTheory.prod.hasBinaryBiproduct_components X Y
   exact (P.prop_iff_of_iso (CategoryTheory.prod.biprodComponentsIso (X, Y)).symm).trans
     (P.prop_biprod_iff _ _)

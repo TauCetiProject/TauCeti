@@ -102,4 +102,22 @@ theorem isEmbedding_comap [F.EssSurj] : IsEmbedding (comap F) :=
   isEmbedding_comap_of_forall_exists_supp_eq F fun Y ↦
     ⟨F.objPreimage Y, supp_congr (F.objObjPreimageIso Y)⟩
 
+/-- If a triangle functor back to the source recovers membership in each prime containing
+an object killed by `F`, those primes form exactly the image of the spectrum map. -/
+theorem range_comap_of_section [F.EssSurj] (S : D ⥤ C) [S.CommShift ℤ] [S.IsTriangulated]
+    (Z : C) (hZ : IsZero (F.obj Z))
+    (h : ∀ P : Spc C, P.asIdeal Z → ∀ X, P.asIdeal (S.obj (F.obj X)) ↔ P.asIdeal X) :
+    range (comap F) = (supp Z)ᶜ := by
+  ext P
+  rw [mem_compl_supp_iff]
+  constructor
+  · rintro ⟨Q, rfl⟩
+    rw [comap_asIdeal]
+    exact Q.asIdeal.prop_of_isZero hZ
+  · intro hz
+    let Q := P.asIdeal.inverseImage S
+    have e : Q.inverseImage F = P.asIdeal := funext fun X ↦ propext (h P hz X)
+    have hQ := (Q.isPrimeThickTensorIdeal_inverseImage_iff F).mp (by rw [e]; infer_instance)
+    exact ⟨⟨Q, hQ⟩, Spc.ext ((comap_asIdeal _ _).trans e)⟩
+
 end TauCeti.Spc
