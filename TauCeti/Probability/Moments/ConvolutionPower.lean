@@ -150,18 +150,6 @@ end Normed
 variable {E : Type*} [AddCommMonoid E] [Module ℝ E] [TopologicalSpace E]
   [MeasurableSpace E] [OpensMeasurableSpace E] [MeasurableAdd₂ E]
 
-/-- The mean of a linear observable under a convolution power is the number of summands
-times its mean under `μ`. Only the observed first moment needs to be finite. -/
-@[simp]
-theorem integral_continuousLinearMap_convolutionPower (μ : Measure E) [IsProbabilityMeasure μ]
-    (L : E →L[ℝ] ℝ) (hL : Integrable L μ) (n : ℕ) :
-    ∫ x, L x ∂μ.convolutionPower n = (n : ℝ) * ∫ x, L x ∂μ := by
-  have hlaw := μ.hasLaw_sum_pi_convolutionPower n
-  rw [← hlaw.integral_comp (f := L) (by fun_prop)]
-  simp only [Function.comp_apply, _root_.map_sum]
-  rw [TauCeti.integral_sum_pi (μ := fun _ : Fin n ↦ μ) (fun _ ↦ hL)]
-  simp
-
 /-- Covariances of linear observables add under convolution powers. Only the two observed
 second moments need be finite. -/
 theorem covariance_convolutionPower (μ : Measure E) [IsProbabilityMeasure μ]
@@ -240,5 +228,13 @@ theorem variance_addMonoidHom_convolutionPower (hμ : MemLp f 2 μ) (n : ℕ) :
     (ContinuousLinearMap.id ℝ ℝ) h h n
 
 end AddMonoidHom
+
+/-- The mean of a linear observable under a convolution power is the number of summands
+times its mean under `μ`. Only the observed first moment needs to be finite. -/
+@[simp]
+theorem integral_continuousLinearMap_convolutionPower (μ : Measure E) [IsProbabilityMeasure μ]
+    (L : E →L[ℝ] ℝ) (hL : Integrable L μ) (n : ℕ) :
+    ∫ x, L x ∂μ.convolutionPower n = (n : ℝ) * ∫ x, L x ∂μ :=
+  integral_addMonoidHom_convolutionPower L.toAddMonoidHom L.continuous.measurable hL n
 
 end MeasureTheory.Measure

@@ -9,7 +9,7 @@ public import Mathlib.MeasureTheory.Integral.Pi
 public import Mathlib.MeasureTheory.Integral.Prod
 public import TauCeti.Probability.Process.EmpiricalMeasure
 
-import TauCeti.MeasureTheory.Integral.Pi
+import TauCeti.Statistics.Samples.EmpiricalMean
 
 /-!
 # Risk and empirical risk of a loss indexed by hypotheses
@@ -156,9 +156,9 @@ probability law `P`, the mean of the empirical risk at `θ` is the risk at `θ`.
 theorem integral_empiricalRisk [IsProbabilityMeasure P] {n : ℕ} (hn : n ≠ 0)
     (hℓ : Integrable (ℓ θ) P) :
     ∫ S, empiricalRisk ℓ S θ ∂(Measure.pi fun _ : Fin n ↦ P) = risk P ℓ θ := by
-  simp_rw [empiricalRisk_def]
-  rw [integral_div, integral_sum_pi (μ := fun _ : Fin n ↦ P) (fun _ ↦ hℓ)]
-  simp [risk_def, hn]
+  have : NeZero n := ⟨hn⟩
+  simpa only [empiricalRisk_def, empiricalMean_def, risk_def] using
+    integral_empiricalMean (n := n) P hℓ
 
 /-- The risk of a jointly measurable loss is measurable in the hypothesis. -/
 theorem measurable_risk [MeasurableSpace Θ] [SFinite P] (hℓ : Measurable (uncurry ℓ)) :

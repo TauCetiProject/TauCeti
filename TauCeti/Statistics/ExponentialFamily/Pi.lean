@@ -143,8 +143,7 @@ theorem integral_sum_exponentialFamilyMeasure_pi {ν : Measure X} [SigmaFinite �
     · simp
     · rw [h0, Measure.pi_eq_zero_of_eq_zero (k := i₀) rfl]
       simp
-  · rw [integral_finsetSum Finset.univ fun i _ ↦ integrable_comp_eval hT]
-    simp [integral_comp_eval (μ := fun _ : ι ↦ exponentialFamilyMeasure ν T η)
-      hT.aestronglyMeasurable]
+  · rw [integral_sum_pi (μ := fun _ : ι ↦ exponentialFamilyMeasure ν T η) (fun _ ↦ hT)]
+    simp
 
 end TauCeti
