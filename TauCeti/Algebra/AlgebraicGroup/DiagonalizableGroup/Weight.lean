@@ -241,12 +241,9 @@ theorem weightSpace_le_weightSpace_mapDomainBialgHom_comp [Monoid X] {Y : Type*}
     (π : C →ₗc[R] MonoidAlgebra R X) (q : X →* Y) (x : X) :
     weightSpace V π x ≤
       weightSpace V ((MonoidAlgebra.mapDomainBialgHom R q).toCoalgHom.comp π) (q x) := fun v hv ↦ by
-  rw [mem_weightSpace, ← LinearMap.lTensor_def] at hv ⊢
-  -- The linear map underlying a composite of coalgebra morphisms is the composite.
-  rw [show ((MonoidAlgebra.mapDomainBialgHom R q).toCoalgHom.comp π).toLinearMap =
-      (MonoidAlgebra.mapDomainBialgHom R q).toCoalgHom.toLinearMap ∘ₗ π.toLinearMap
-    from rfl, LinearMap.lTensor_comp_apply, hv, LinearMap.lTensor_tmul]
-  exact congrArg (v ⊗ₜ[R] ·) (MonoidAlgebra.mapDomainBialgHom_single q x 1)
+  rw [mem_weightSpace, ← LinearMap.lTensor_def, CoalgHom.toLinearMap_eq_ofClass] at hv ⊢
+  rw [CoalgHom.comp_toLinearMap, LinearMap.lTensor_comp_apply, hv, LinearMap.lTensor_tmul]
+  simp
 
 /-- **Pushing the characters forward along a monoid homomorphism collects weight submodules.** For
 `q : X →* Y`, the `y`-weight submodule after corestricting along `R[q] ∘ π` is the sum of the

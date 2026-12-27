@@ -272,7 +272,9 @@ theorem hasNewtonSlopes_of_forall_mem_weightSpace_newtonHom {V ι : Type*} [AddC
   simp only [DiagonalizableGroup.weightSpace_eq_comoduleWeightSpace] at he hmem
   let : Comodule L (MonoidAlgebra L (Multiplicative ℚ)) (L ⊗[E] V) :=
     Comodule.Corestrict (M := L ⊗[E] V) (newtonHom hπ hσπ h).toCoalgHom
-  obtain ⟨ε, hε⟩ := e.exists_equiv_comoduleWeight_eq he e' hmem 1 fun _ ↦ rfl
+  obtain ⟨ε, hε⟩ := e.exists_equiv_comoduleWeight_eq he e' hmem 1 fun _ ↦ by
+    rw [Equiv.Perm.one_apply]
+  simp only [Equiv.Perm.one_apply] at hε
   exact (funext fun i ↦ ofAdd.injective (hε i) : t ∘ ε = s) ▸ ht.comp_equiv ε
 
 /-- **Uniqueness of the Newton morphism**: `ν_b` is the only homomorphism `ν : D → G_L` such that
