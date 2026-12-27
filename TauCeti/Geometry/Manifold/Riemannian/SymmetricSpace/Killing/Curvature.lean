@@ -120,8 +120,8 @@ theorem sectionalCurvature_killingMetric_eq_zero_iff (X Y : D.differential.carta
   have := D.isSymmetricPair.t2Space_quotient
   exact D.isSymmetricPair.sectionalCurvature_tangentEquiv_eq_zero_iff
     (LieModule.traceForm_lieInvariant ℝ _ _)
-    (fun _ hA hA0 ↦ D.isCartanInvolution_differential.killingForm_apply_self_neg_of_mem_fixedSubalgebra
-      hA hA0)
+    (fun _ hA hA0 ↦
+      D.isCartanInvolution_differential.killingForm_apply_self_neg_of_mem_fixedSubalgebra hA hA0)
     X Y D.killingMetric_inner_mfderiv_smul D.killingMetric_inner_tangentEquiv
 
 /-- **The Killing metric has nonpositive sectional curvature.** -/
