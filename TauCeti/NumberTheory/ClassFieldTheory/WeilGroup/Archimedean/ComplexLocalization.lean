@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.SpecialFunctions.Complex.ArchimedeanCharacter
-public import TauCeti.NumberTheory.ClassFieldTheory.WeilGroup.Archimedean.ArtinMap
+public import TauCeti.NumberTheory.ClassFieldTheory.WeilGroup.Archimedean.Artin.Map
 
 import Mathlib.Analysis.Complex.Polynomial.Basic
 
@@ -55,7 +55,7 @@ theorem forall_apply_localWeilArtinEquiv_symm_eq_iff {G : Type*} [Monoid G] (χ 
 
 /-- The infinity type `(z / conj z)^k` of a conjugate self-dual character localizes with
 exponent `-k` at a complex place. -/
-theorem coe_complexUnitsCharacter_two_mul_localWeilArtinEquiv_symm (k : ℤ)
+theorem coe_complexUnitsCharacter_zero_two_mul_localWeilArtinEquiv_symm (k : ℤ)
     (w : WeilGroupComplex) :
     (complexUnitsCharacter 0 (2 * k) (localWeilArtinEquiv.symm w) : ℂ) =
       ((w : ℂ) / conj (w : ℂ)) ^ (-k) := by
