@@ -7,7 +7,7 @@ module
 
 public import TauCeti.RingTheory.Patching.FiniteProjective.Basic
 public import TauCeti.RingTheory.Patching.Glueable
-public import Mathlib.CategoryTheory.Adjunction.Restrict
+public import TauCeti.CategoryTheory.Adjunction.Restrict
 import Mathlib.Algebra.Module.LocalizedModule.Away
 import Mathlib.CategoryTheory.ConcreteCategory.EpiMono
 import Mathlib.RingTheory.Localization.BaseChange
@@ -361,8 +361,7 @@ def glueableSectionsFunctor : PatchingData R R' R₂ L ⥤ (glueableModules R' f
 /-- The adjunction `Can ⊣ sections`, restricted to glueable modules. -/
 noncomputable def glueableCanAdjunction :
     glueableCanFunctor R R' R₂ L f ⊣ glueableSectionsFunctor R R' R₂ L f :=
-  (canAdjunction R R' R₂ L).restrictFullyFaithful
-    (ObjectProperty.fullyFaithfulι _) (Functor.FullyFaithful.id _) (Iso.refl _) (Iso.refl _)
+  (canAdjunction R R' R₂ L).fullSubcategoryLeft _
 
 variable {R R' R₂ L f}
 
@@ -370,28 +369,14 @@ variable {R R' R₂ L f}
 @[simp]
 theorem glueableCanAdjunction_unit_app_hom (M : (glueableModules R' f).FullSubcategory) :
     ((glueableCanAdjunction R R' R₂ L f).unit.app M).hom =
-      ModuleCat.ofHom (canUnit R R' R₂ L M.obj) := by
-  refine ((canAdjunction R R' R₂ L).map_restrictFullyFaithful_unit_app
-    (glueableModules R' f).fullyFaithfulι (Functor.FullyFaithful.id _)
-    (L := glueableCanFunctor R R' R₂ L f) (R := glueableSectionsFunctor R R' R₂ L f)
-    (Iso.refl _) (Iso.refl _) M).trans ?_
-  simp only [Iso.refl_hom, NatTrans.id_app]
-  -- `erw`: the identity is typed through the restricted functors, which `rw` does not unfold.
-  erw [CategoryTheory.Functor.map_id, Category.comp_id]
-  exact canAdjunction_unit_app _
+      ModuleCat.ofHom (canUnit R R' R₂ L M.obj) :=
+  (Adjunction.fullSubcategoryLeft_unit_app_hom _ _ M).trans (canAdjunction_unit_app _)
 
 /-- The counit of the restricted adjunction is the comparison morphism of a patching datum. -/
 @[simp]
 theorem glueableCanAdjunction_counit_app (D : PatchingData R R' R₂ L) :
-    (glueableCanAdjunction R R' R₂ L f).counit.app D = D.compareHom := by
-  refine ((canAdjunction R R' R₂ L).map_restrictFullyFaithful_counit_app
-    (glueableModules R' f).fullyFaithfulι (Functor.FullyFaithful.id _)
-    (L := glueableCanFunctor R R' R₂ L f) (R := glueableSectionsFunctor R R' R₂ L f)
-    (Iso.refl _) (Iso.refl _) D).trans ?_
-  simp only [Iso.refl_inv, NatTrans.id_app]
-  -- `erw`: the identity is typed through the restricted functors, which `rw` does not unfold.
-  erw [CategoryTheory.Functor.map_id, Category.id_comp]
-  exact canAdjunction_counit_app _
+    (glueableCanAdjunction R R' R₂ L f).counit.app D = D.compareHom :=
+  (Adjunction.fullSubcategoryLeft_counit_app _ _ D).trans (canAdjunction_counit_app D)
 
 end PatchingData
 

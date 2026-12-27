@@ -19,6 +19,8 @@ inverse preserve the morphisms which lift (`Adjunction.restrictFaithful`).
 
 For full subcategories given by object properties, `Adjunction.fullSubcategory` is the restricted
 adjunction. Its unit, its counit and its bijection are those of the original adjunction.
+`Adjunction.fullSubcategoryLeft` restricts only the source of the left adjoint, to a full
+subcategory which contains the values of the right adjoint.
 -/
 
 public section
@@ -140,5 +142,33 @@ theorem fullSubcategory_homEquiv_symm_apply_hom {X : P.FullSubcategory} {Y : Q.F
   simp [homEquiv_counit]
 
 end FullSubcategory
+
+section FullSubcategoryLeft
+
+variable {L : C ⥤ D} {R : D ⥤ C} (adj : L ⊣ R) {P : ObjectProperty C} (hR : ∀ Y, P (R.obj Y))
+
+/-- An adjunction `L ⊣ R` restricts to a full subcategory of the source of `L` which contains the
+values of `R`. Its unit and its counit are those of `adj` (`fullSubcategoryLeft_unit_app_hom`,
+`fullSubcategoryLeft_counit_app`). -/
+noncomputable def fullSubcategoryLeft : P.ι ⋙ L ⊣ P.lift R hR :=
+  adj.restrictFullyFaithful P.fullyFaithfulι (Functor.FullyFaithful.id _)
+    (Functor.rightUnitor _).symm (Iso.refl _)
+
+/-- The unit of the restricted adjunction is the unit of the original one. -/
+@[simp]
+theorem fullSubcategoryLeft_unit_app_hom (X : P.FullSubcategory) :
+    ((adj.fullSubcategoryLeft hR).unit.app X).hom = adj.unit.app X.obj := by
+  rw [← ObjectProperty.ι_map, fullSubcategoryLeft, map_restrictFullyFaithful_unit_app]
+  simp
+
+/-- The counit of the restricted adjunction is the counit of the original one. -/
+@[simp]
+theorem fullSubcategoryLeft_counit_app (Y : D) :
+    (adj.fullSubcategoryLeft hR).counit.app Y = adj.counit.app Y := by
+  simpa [fullSubcategoryLeft] using adj.map_restrictFullyFaithful_counit_app
+    P.fullyFaithfulι (Functor.FullyFaithful.id _) (L := P.ι ⋙ L) (R := P.lift R hR)
+    (Functor.rightUnitor _).symm (Iso.refl _) Y
+
+end FullSubcategoryLeft
 
 end CategoryTheory.Adjunction
