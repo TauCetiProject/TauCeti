@@ -46,40 +46,45 @@ theorem compactSpace_of_range_eq_analyticPoints [IsOpenImmersion i] : CompactSpa
     hi, analyticPoints_presentationLimitPreAdicSpace]
   exact isCompact_val_preimage_spaAnalytic P Aplus
 
+private theorem isEmpty_iff_spaAnalytic_eq_empty_of_range_eq_analyticPoints :
+    IsEmpty U ↔ spaAnalytic Aplus = ∅ := by
+  have hempty : (Subtype.val ⁻¹' spaAnalytic Aplus : Set (spa Aplus)) = ∅ ↔
+      spaAnalytic Aplus = ∅ := by
+    rw [Subtype.preimage_coe_eq_empty, Set.inter_eq_right.mpr (spaAnalytic_subset_spa Aplus)]
+  rw [← Set.range_eq_empty_iff (f := i.base), hi, analyticPoints_presentationLimitPreAdicSpace]
+  exact hempty
+
 /-- The analytic locus is empty exactly when the separated quotient is discrete. -/
 theorem isEmpty_iff_discrete_separationQuotient_of_range_eq_analyticPoints :
     IsEmpty U ↔ DiscreteTopology (SeparationQuotient A) := by
   have : IsHuberRing A := ⟨⟨P⟩⟩
   have hle : Aplus ≤ powerBoundedSubring A := fun _ ha ↦ mem_powerBoundedSubring.mpr (hAplus ha)
-  have hempty : (Subtype.val ⁻¹' spaAnalytic Aplus : Set (spa Aplus)) = ∅ ↔
-      spaAnalytic Aplus = ∅ := by
-    rw [Subtype.preimage_coe_eq_empty, Set.inter_eq_right.mpr (spaAnalytic_subset_spa Aplus)]
-  rw [← Set.range_eq_empty_iff (f := i.base), hi, analyticPoints_presentationLimitPreAdicSpace]
-  exact hempty.trans (spaAnalytic_eq_empty_iff_discrete_separationQuotient Aplus hle)
+  exact (isEmpty_iff_spaAnalytic_eq_empty_of_range_eq_analyticPoints i hi).trans
+    (spaAnalytic_eq_empty_iff_discrete_separationQuotient Aplus hle)
 
 /-- For a separated ring, the analytic locus is empty exactly when the topology is discrete. -/
 theorem isEmpty_iff_discreteTopology_of_range_eq_analyticPoints [T0Space A] :
     IsEmpty U ↔ DiscreteTopology A := by
-  rw [isEmpty_iff_discrete_separationQuotient_of_range_eq_analyticPoints i hi]
-  exact ⟨fun _ ↦ SeparationQuotient.isInducing_mk.isEmbedding.discreteTopology,
-    fun _ ↦ discreteTopology_iff_forall_isOpen.mpr fun _ ↦
-      SeparationQuotient.isQuotientMap_mk.isOpen_preimage.mp (isOpen_discrete _)⟩
+  have : IsHuberRing A := ⟨⟨P⟩⟩
+  have hle : Aplus ≤ powerBoundedSubring A := fun _ ha ↦ mem_powerBoundedSubring.mpr (hAplus ha)
+  exact (isEmpty_iff_spaAnalytic_eq_empty_of_range_eq_analyticPoints i hi).trans
+    (spaAnalytic_eq_empty_iff_discreteTopology Aplus hle)
 
 omit hi
 
 variable (T : Finset A)
 
-/-- A finite generating set of the extended ideal of definition covers any space mapping
+/-- A finite family spanning an open ideal covers any space mapping
 into the analytic locus by the inverse images of the rational domains `R(T/t)`. -/
 theorem iSup_map_spaBasicOpen_eq_top_of_range_subset_analyticPoints
     (hi : Set.range i.base ⊆ (presentationLimitPreAdicSpace P Aplus hAplus hP).analyticPoints)
-    (hT : Ideal.span (T : Set A) = P.extendedIdealOfDefinition) :
+    (hT : IsOpen (Ideal.span (T : Set A) : Set A)) :
     (⨆ t ∈ T, (Opens.map i.base).obj (spaBasicOpen Aplus T t)) = ⊤ := by
   refine top_unique fun x _ ↦ ?_
   have hx := hi (Set.mem_range_self x)
-  rw [analyticPoints_presentationLimitPreAdicSpace,
-    spaAnalytic_eq_biUnion_rationalSubset_of_span_eq_extendedIdealOfDefinition P Aplus T hT] at hx
-  obtain ⟨t, ht, h⟩ := Set.mem_iUnion₂.mp (Set.mem_preimage.mp hx)
+  rw [analyticPoints_presentationLimitPreAdicSpace] at hx
+  obtain ⟨t, ht, h⟩ := Set.mem_iUnion₂.mp
+    (spaAnalytic_subset_biUnion_rationalSubset Aplus T hT (Set.mem_preimage.mp hx))
   exact Opens.mem_iSup.mpr ⟨t, Opens.mem_iSup.mpr ⟨ht, mem_spaBasicOpen.mpr h⟩⟩
 
 /-- Rational domains with topologically nilpotent denominator remain Tate affinoids on
