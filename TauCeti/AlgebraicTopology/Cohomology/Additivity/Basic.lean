@@ -10,7 +10,7 @@ public import TauCeti.Algebra.Category.ModuleCat.AB
 public import TauCeti.AlgebraicTopology.Cohomology.Basic
 public import TauCeti.AlgebraicTopology.Singular.Additivity
 public import TauCeti.Topology.Category.TopCat.Monoidal
-import Mathlib.CategoryTheory.Limits.ConcreteCategory.Basic
+import TauCeti.CategoryTheory.Limits.ConcreteCategory.Basic
 import Mathlib.CategoryTheory.Limits.Shapes.Opposites.Products
 
 /-!
@@ -188,13 +188,11 @@ theorem bijective_singularCohomologyMap_iUnion (R : C) (k : Type*) [Ring k] [Lin
   have hφn := ConcreteCategory.bijective_of_isIso
     (TopCat.singularCohomologyMap (R := R) (k := k) (M := M) φ.hom n)
   -- `Hⁿ` of the disjoint union is the product of the cohomologies of the subsets.
-  have hb := ((isLimitFanSingularCohomology (fun j ↦ TopCat.of (U j)) C R k M n
-    ).conePointUniqueUpToIso (ModuleCat.productConeIsLimit _)).toLinearEquiv.bijective
+  have hb := Concrete.bijective_fan_projections
+    (isLimitFanSingularCohomology (fun j ↦ TopCat.of (U j)) C R k M n)
   refine (congrArg Function.Bijective (funext fun z ↦ funext fun j ↦ ?_)).mpr (hb.comp hφn)
   rw [← hφ, TopCat.singularCohomologyMap_comp]
-  exact (ConcreteCategory.congr_hom (IsLimit.conePointUniqueUpToIso_hom_comp
-    (isLimitFanSingularCohomology (fun j ↦ TopCat.of (U j)) C R k M n)
-    (ModuleCat.productConeIsLimit _) ⟨j⟩) (TopCat.singularCohomologyMap φ.hom n z)).symm
+  exact ConcreteCategory.comp_apply _ _ _
 
 end RelativelyOpen
 

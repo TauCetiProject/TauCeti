@@ -164,7 +164,7 @@ theorem of_chernClass_hermitianSum (k : ℕ) :
     · rw [chernClass_eq_zero_of_finrank_lt hi, map_zero, zero_mul]
 
 /-- **The Whitney sum formula in degree `2`.** For complex vector bundles `E₁` and `E₂` with fibre
-inner products over a compact base `B`, the first Chern classes of their orthogonal direct sum are
+inner products over a space `B`, the first Chern classes of their orthogonal direct sum are
 `c₁(E₁ ⊕ E₂) = c₁(E₁) + c₁(E₂)`. -/
 theorem chernClass_one_hermitianSum :
     chernClass (F₁ × F₂) (HermitianSum ℂ E₁ E₂) V 1 =
