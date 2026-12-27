@@ -53,25 +53,16 @@ variable {A : Type u} [CommRing A] {G : Type v} [Group G] [TopologicalSpace G]
   (hφ : IsOpenQuotientMap φ) [CompactSpace (φ : G →* Q).ker]
   (hU : HasUnitProOrder A (φ : G →* Q).ker)
 
-omit [SeparatelyContinuousMul G] [CompactSpace (φ : G →* Q).ker] in
-/-- A smooth representation of `G` is smooth as a representation of the kernel of `φ`. -/
-instance isSmooth_ρ_comp_ker_subtype (V : SmoothRep.{w} A G) :
-    IsSmooth (V.obj.ρ.comp (φ : G →* Q).ker.subtype) :=
-  have : IsSmooth V.obj.ρ := inferInstance
-  IsSmooth.comp (ρ := V.obj.ρ) continuous_subtypeVal
-
 /-- **The averaging projection onto the invariants of the kernel**, as a morphism from a smooth
 representation `V` of `G` to the inflation of `V^{ker φ}`. -/
 noncomputable def kerAverage (V : SmoothRep.{w} A G) :
     V ⟶ (resFunctor A φ).obj ((kerInvariantsFunctor A φ hφ).obj V) :=
+  have p := isProj_smoothAverage (V.obj.ρ.comp (φ : G →* Q).ker.subtype) hU
   ObjectProperty.homMk <| Rep.ofHom
-    ⟨(smoothAverage (V.obj.ρ.comp (φ : G →* Q).ker.subtype) hU).codRestrict _
-      (smoothAverage_apply_mem_invariants (V.obj.ρ.comp (φ : G →* Q).ker.subtype) hU), fun g ↦ by
-        refine LinearMap.ext fun v ↦ Subtype.ext ?_
-        exact (smoothAverage_apply_comm_of_normal V.obj.ρ _ hU g v).trans
-          (Rep.coe_kerInvariants_ρ_apply (φ : G →* Q) hφ.surjective V.obj g
-            ⟨_, smoothAverage_apply_mem_invariants
-              (V.obj.ρ.comp (φ : G →* Q).ker.subtype) hU v⟩).symm⟩
+    ⟨p.codRestrict, fun g ↦ by
+      refine LinearMap.ext fun v ↦ Subtype.ext ?_
+      exact (smoothAverage_apply_comm_of_normal V.obj.ρ _ hU g v).trans
+        (Rep.coe_kerInvariants_ρ_apply (φ : G →* Q) hφ.surjective V.obj g (p.codRestrict v)).symm⟩
 
 /-- The averaging projection applies the averaging operator of the kernel. It is not a `simp` lemma,
 since `simp` rewrites the functor objects in the type of its left-hand side. -/
@@ -86,8 +77,7 @@ reason as `coe_kerAverage_hom_hom_apply`. -/
 theorem kerAverage_hom_hom_apply_coe (V : SmoothRep.{w} A G)
     (v : invariants (V.obj.ρ.comp (φ : G →* Q).ker.subtype)) :
     (kerAverage hφ hU V).hom.hom (v : V.obj) = v :=
-  Subtype.ext (smoothAverage_apply_of_mem_invariants
-    (V.obj.ρ.comp (φ : G →* Q).ker.subtype) hU v.property)
+  (isProj_smoothAverage (V.obj.ρ.comp (φ : G →* Q).ker.subtype) hU).codRestrict_apply_cod v
 
 /-- **Invariants under a compact kernel of invertible pro-order are left adjoint to inflation.** The
 unit is the averaging projection `kerAverage`. For an arbitrary kernel the invariants are right
