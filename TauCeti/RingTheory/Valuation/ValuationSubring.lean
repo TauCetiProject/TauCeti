@@ -45,14 +45,7 @@ Membership in the subring of an additive valuation is equivalent to nonnegativit
 The units of the value group are divisible as soon as, for every prime `ℓ`, every value is the
 `ℓ`-th power of a value.
 
-For a field extension, the valuation is trivial on the base field exactly when the subring
-contains its image. In that case the subring inherits a compatible algebra structure.
-
 ## Main results
-
-* `ValuationSubring.isTrivialOn_iff_algebraMap_range_le`: the containment criterion for fields.
-* `ValuationSubring.exists_algebra_isScalarTower_of_algebraMap_range_le`: the compatible
-  algebra on the valuation subring under this containment.
 
 * `AddValuation.mem_toValuation_valuationSubring_iff`: additive valuation subring membership.
 
@@ -164,11 +157,6 @@ contains its image. In that case the subring inherits a compatible algebra struc
   residue field of `A` exactly when `|x ^ q - x| < 1` for every `x` with `|x| ≤ 1`.
 
 ## References
-
-* Peter Scholze, [*Étale cohomology of diamonds*](https://arxiv.org/pdf/1709.07343v4),
-  Theorem 19.5(ii), p. 111, for the containment hypothesis.
-* Compare `TauCeti.Place.isTrivialOn_iff_integers_comap_eq_top`. The algebra and scalar tower
-  use Mathlib's `ValuationSubring.algebraOfIsTrivialOn` and `isScalarTowerOfIsTrivialOn`.
 
 * [Stacks Project, Tag 00IA](https://stacks.math.columbia.edu/tag/00IA) (valuation rings
   dominating a local ring).
@@ -656,37 +644,11 @@ contains `ℤ` and is integrally closed. -/
 theorem mem_of_isIntegral_int (A : ValuationSubring L) {x : L} (hx : IsIntegral ℤ x) : x ∈ A :=
   Subring.isIntegrallyClosed_iff.mp inferInstance (hx.tower_top (A := A))
 
-/-- A valuation subring contains the image of a base field precisely when its valuation
-is trivial on that field. -/
-theorem isTrivialOn_iff_algebraMap_range_le {k : Type*} [Field k] [Algebra k L]
-    (A : ValuationSubring L) :
-    A.valuation.IsTrivialOn k ↔ (algebraMap k L).range ≤ A.toSubring := by
-  constructor
-  · intro h x hx
-    obtain ⟨c, rfl⟩ := RingHom.mem_range.mp hx
-    exact (A.mem_toSubring _).mpr (A.algebraMap_mem_of_isTrivialOn c)
-  · intro h
-    refine ⟨fun c hc ↦ ?_⟩
-    have mem (a : k) : algebraMap k L a ∈ A :=
-      (A.mem_toSubring _).mp (h (RingHom.mem_range_self _ a))
-    exact (A.valuation_eq_one_iff_mem_and_inv_mem ((map_ne_zero (algebraMap k L)).mpr hc)).mpr
-      ⟨mem c, by rw [← map_inv₀]; exact mem c⁻¹⟩
-
-/-- Containment of the base field gives the valuation subring an algebra structure
-compatible with the ambient field. -/
-theorem exists_algebra_isScalarTower_of_algebraMap_range_le {k : Type*} [Field k]
-    [Algebra k L] (A : ValuationSubring L) (h : (algebraMap k L).range ≤ A.toSubring) :
-    ∃ _ : Algebra k A, IsScalarTower k A L :=
-  letI := A.isTrivialOn_iff_algebraMap_range_le.mpr h
-  ⟨A.algebraOfIsTrivialOn, A.isScalarTowerOfIsTrivialOn⟩
-
 /-- A valuation subring containing the image of a field `k` contains every element algebraic
 over `k`, since a valuation subring is integrally closed. -/
 theorem mem_of_isAlgebraic {k : Type*} [Field k] [Algebra k L] (A : ValuationSubring L)
     (hk : ∀ c : k, algebraMap k L c ∈ A) {x : L} (hx : IsAlgebraic k x) : x ∈ A := by
-  have : A.valuation.IsTrivialOn k := A.isTrivialOn_iff_algebraMap_range_le.mpr fun _ hx ↦ by
-    obtain ⟨c, rfl⟩ := RingHom.mem_range.mp hx
-    exact (A.mem_toSubring _).mpr (hk c)
+  have : A.valuation.IsTrivialOn k := .of_le_one _ fun c ↦ (A.valuation_le_one_iff _).2 (hk c)
   exact Subring.isIntegrallyClosed_iff.mp inferInstance (hx.isIntegral.tower_top (A := A))
 
 /-- **A valuation subring containing `k` is everything, for `L` algebraic over `k`.** Every

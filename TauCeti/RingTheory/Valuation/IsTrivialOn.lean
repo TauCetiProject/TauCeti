@@ -20,6 +20,9 @@ elements with pairwise distinct nonzero valuations is linearly independent over 
 
 ## Main results
 
+* `Valuation.isTrivialOn_iff_forall_algebraMap_mem_integer`: a valuation on a commutative
+  algebra over a field is trivial on that field exactly when all constants are integral
+  for the valuation.
 * `Valuation.IsTrivialOn.comap`: **restriction preserves triviality on the base**, for a valuation
   on any algebra restricted along any algebra map over that base.
 * `Valuation.linearIndependent_of_injective`: **elements of pairwise distinct nonzero valuations
@@ -34,6 +37,14 @@ elements with pairwise distinct nonzero valuations is linearly independent over 
 public section
 
 namespace Valuation
+
+/-- A valuation on a commutative algebra over a field is trivial on that field exactly when
+its ring of integers contains every scalar. -/
+theorem isTrivialOn_iff_forall_algebraMap_mem_integer {R k Γ₀ : Type*} [CommRing R] [Field k]
+    [Algebra k R] [LinearOrderedCommGroupWithZero Γ₀] (v : Valuation R Γ₀) :
+    v.IsTrivialOn k ↔ ∀ c : k, algebraMap k R c ∈ v.integer :=
+  ⟨fun _ c ↦ (v.mem_integer_iff _).mpr (IsTrivialOn.valuation_algebraMap_le_one v c),
+    fun h ↦ .of_le_one v fun c ↦ (v.mem_integer_iff _).mp (h c)⟩
 
 variable {Γ₀ : Type*} [LinearOrderedCommMonoidWithZero Γ₀]
 
