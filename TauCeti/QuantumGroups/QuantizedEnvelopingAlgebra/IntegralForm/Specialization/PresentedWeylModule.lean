@@ -9,8 +9,7 @@ public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Type
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Weight.Space
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.PresentedWeylModule
 public import TauCeti.RingTheory.TensorProduct.CentralBaseChange.Basic
-import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.TypeOne.Graded
-import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.TypeOne.Torus
+import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Weight.Grading
 import TauCeti.RingTheory.TensorProduct.CentralBaseChange.Cyclic
 
 /-!
@@ -97,11 +96,6 @@ theorem tmul_smul_specializedPresentedWeylHighestVector (r : R) (x : integralFor
       r ⊗ₜ (x • presentedWeylHighestVector D K₀ lam) := by
   rw [specializedPresentedWeylHighestVector_def, CentralBaseChange.tmul_smul_tmul, mul_one]
 
-private theorem exists_smul_presentedWeylHighestVector_eq (w : IntegralWeylModule D lam) :
-    ∃ x : integralForm D K₀, x • presentedWeylHighestVector D K₀ lam = w :=
-  let ⟨_, _, h⟩ := exists_integralFormNegative_smul_presentedWeylHighestVector_eq w
-  ⟨_, h⟩
-
 /-- Every element of `R ⊗_A W_A(λ)` is `u (1 ⊗ v_λ)` for some `u ∈ U_R`. -/
 theorem exists_smul_specializedPresentedWeylHighestVector_eq
     (w : SpecializedPresentedWeylModule D R lam) :
@@ -184,6 +178,52 @@ theorem specializedPresentedWeylHighestVector_mem_presentedWeylVectors :
   mem_presentedWeylVectors_iff_forall_mem_presentedWeylRelations.mpr fun x hx =>
     smul_specializedPresentedWeylHighestVector_eq_zero_iff.mpr (Submodule.subset_span ⟨x, hx, rfl⟩)
 
+/-! The generators of `U_R` act on `1 ⊗ v_λ` by the relations. -/
+
+/-- `K_y (1 ⊗ v_λ) = v^⟨λ, y⟩ (1 ⊗ v_λ)`. -/
+@[simp]
+theorem specializedK_smul_specializedPresentedWeylHighestVector (y : Y) :
+    specializedK D R y • specializedPresentedWeylHighestVector D R lam =
+      algebraMap ℤ[T;T⁻¹] R (T (D.pairing lam y)) •
+        specializedPresentedWeylHighestVector D R lam :=
+  (mem_toralWeightSpace.mp
+    (specializedPresentedWeylHighestVector_mem_presentedWeylVectors D R lam).1).1 y
+
+/-- `[K_y; c choose n] (1 ⊗ v_λ) = [⟨λ, y⟩ + c choose n] (1 ⊗ v_λ)`. -/
+@[simp]
+theorem specializedToralBinomial_smul_specializedPresentedWeylHighestVector (y : Y) (c : ℤ)
+    (n : ℕ) :
+    specializedToralBinomial D R y c n • specializedPresentedWeylHighestVector D R lam =
+      algebraMap ℤ[T;T⁻¹] R (signedLaurentQuantumBinomial (D.pairing lam y + c) n) •
+        specializedPresentedWeylHighestVector D R lam :=
+  (mem_toralWeightSpace.mp
+    (specializedPresentedWeylHighestVector_mem_presentedWeylVectors D R lam).1).2 y c n
+
+/-- `[Kᵢ; 0 choose n] (1 ⊗ v_λ) = [⟨λ, hᵢ⟩ choose n]ᵢ (1 ⊗ v_λ)`. -/
+@[simp]
+theorem specializedSimpleToralBinomial_smul_specializedPresentedWeylHighestVector (i : ι)
+    (n : ℕ) :
+    specializedSimpleToralBinomial D R i n • specializedPresentedWeylHighestVector D R lam =
+      algebraMap ℤ[T;T⁻¹] R (laurentEval (isUnit_T (R := ℤ) (D.symmetrizer i)).unit
+        (signedLaurentQuantumBinomial (D.coweight lam i) n)) •
+          specializedPresentedWeylHighestVector D R lam := by
+  rw [specializedSimpleToralBinomial_smul_of_mem_toralWeightSpace
+    (specializedPresentedWeylHighestVector_mem_presentedWeylVectors D R lam).1,
+    D.coweight_def]
+
+/-- `Eᵢ^(r) (1 ⊗ v_λ) = 0` for `r > 0`. -/
+@[simp]
+theorem specializedDividedE_succ_smul_specializedPresentedWeylHighestVector (i : ι) (r : ℕ) :
+    specializedDividedE D R i (r + 1) • specializedPresentedWeylHighestVector D R lam = 0 :=
+  (specializedPresentedWeylHighestVector_mem_presentedWeylVectors D R lam).2.1 i r
+
+/-- `Fᵢ^(n) (1 ⊗ v_λ) = 0` for `n > ⟨λ, hᵢ⟩`. -/
+@[simp]
+theorem specializedDividedF_smul_specializedPresentedWeylHighestVector {i : ι} {n : ℕ}
+    (hn : D.coweight lam i < n) :
+    specializedDividedF D R i n • specializedPresentedWeylHighestVector D R lam = 0 :=
+  (specializedPresentedWeylHighestVector_mem_presentedWeylVectors D R lam).2.2 i n hn
+
 /-- The relations pass to the image under a `U_R`-linear map. -/
 theorem _root_.LinearMap.map_mem_presentedWeylVectors {N : Type*} [AddCommGroup N] [Module R N]
     [Module (IntegralFormBaseChange D R) N] [IsScalarTower R (IntegralFormBaseChange D R) N]
@@ -194,10 +234,12 @@ theorem _root_.LinearMap.map_mem_presentedWeylVectors {N : Type*} [AddCommGroup 
 
 /-! ### The universal property -/
 
-omit [Module R M] [IsScalarTower R (IntegralFormBaseChange D R) M] in
-/-- A `U_R`-linear map out of `R ⊗_A W_A(λ)` is determined by the image of `1 ⊗ v_λ`. -/
-theorem SpecializedPresentedWeylModule.hom_ext
-    {φ ψ : SpecializedPresentedWeylModule D R lam →ₗ[IntegralFormBaseChange D R] M}
+/-- Two maps out of `R ⊗_A W_A(λ)` that are `U_R`-linear, or semilinear along the same ring
+homomorphism, and agree on `1 ⊗ v_λ` are equal. -/
+@[ext high]
+theorem SpecializedPresentedWeylModule.hom_ext {S N : Type*} [Semiring S]
+    {σ : IntegralFormBaseChange D R →+* S} [AddCommMonoid N] [Module S N]
+    {φ ψ : SpecializedPresentedWeylModule D R lam →ₛₗ[σ] N}
     (h : φ (specializedPresentedWeylHighestVector D R lam) =
       ψ (specializedPresentedWeylHighestVector D R lam)) : φ = ψ :=
   LinearMap.ext_on (span_specializedPresentedWeylHighestVector D R lam)
@@ -208,6 +250,7 @@ private theorem exists_linearMap_apply_eq {m : M} (hm : m ∈ presentedWeylVecto
       φ (specializedPresentedWeylHighestVector D R lam) = m := by
   let orbit := LinearMap.toSpanSingleton (IntegralFormBaseChange D R) _
     (specializedPresentedWeylHighestVector D R lam)
+  have hsurj : Function.Surjective orbit := exists_smul_specializedPresentedWeylHighestVector_eq
   have hker : LinearMap.ker orbit ≤
       LinearMap.ker (LinearMap.toSpanSingleton (IntegralFormBaseChange D R) M m) := by
     intro u hu
@@ -215,13 +258,9 @@ private theorem exists_linearMap_apply_eq {m : M} (hm : m ∈ presentedWeylVecto
       (smul_specializedPresentedWeylHighestVector_eq_zero_iff.mp hu)
     rintro _ ⟨x, hx, rfl⟩
     exact mem_presentedWeylVectors_iff_forall_mem_presentedWeylRelations.mp hm x hx
-  let e := orbit.quotKerEquivOfSurjective exists_smul_specializedPresentedWeylHighestVector_eq
-  refine ⟨(LinearMap.ker orbit).liftQ _ hker ∘ₗ e.symm.toLinearMap, ?_⟩
-  have h : e.symm (specializedPresentedWeylHighestVector D R lam) = Submodule.Quotient.mk 1 := by
-    rw [LinearEquiv.symm_apply_eq]
-    exact ((LinearMap.quotKerEquivOfSurjective_apply_mk orbit _ 1).trans (one_smul _ _)).symm
-  rw [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, h, Submodule.liftQ_apply,
-    LinearMap.toSpanSingleton_apply, one_smul]
+  have h := LinearMap.equivOfSurjective_apply hsurj hker (m := 1)
+  rw [LinearMap.toSpanSingleton_apply, LinearMap.toSpanSingleton_apply, one_smul, one_smul] at h
+  exact ⟨_, h⟩
 
 variable (D R lam M) in
 /-- **The universal property of `R ⊗_A W_A(λ)`**: the `U_R`-linear maps to `M` are the vectors of
@@ -270,9 +309,7 @@ theorem SatisfiesWeightLaws.mem_presentedWeylVectors_iff {k : Type*} [Field k]
     {G : InternalGrading k M X} (hG : SatisfiesWeightLaws D M G.piece) {m : M} :
     m ∈ presentedWeylVectors D k M lam ↔ m ∈ primitiveVectors D G lam ∧
       ∀ (i : ι) (n : ℕ), D.coweight lam i < n → specializedDividedF D k i n • m = 0 := by
-  have h : m ∈ toralWeightSpace D k M lam ↔ m ∈ G.piece lam :=
-    ⟨fun hm => hG.mem_piece_iff.mpr (mem_toralWeightSpace.mp hm).2,
-      fun hm => hG.le_toralWeightSpace lam hm⟩
-  rw [mem_presentedWeylVectors, mem_primitiveVectors, h, and_assoc]
+  rw [mem_presentedWeylVectors, mem_primitiveVectors,
+    (isWeightGrading_iff_satisfiesWeightLaws.mpr hG).piece_eq, and_assoc]
 
 end TauCeti.QuantizedEnvelopingAlgebra
