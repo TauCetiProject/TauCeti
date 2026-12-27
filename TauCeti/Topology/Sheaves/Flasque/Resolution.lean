@@ -196,40 +196,38 @@ variable {X : TopCat.{u}}
   [HasDerivedCategory (Sheaf (Opens.grothendieckTopology X) AddCommGrpCat.{u})]
   [HasDerivedCategory AddCommGrpCat.{u}]
 
+omit [HasDerivedCategory (Sheaf (Opens.grothendieckTopology X) AddCommGrpCat.{u})]
+  [HasDerivedCategory AddCommGrpCat.{u}] in
+private lemma shortExact_map_Γ_addCommGrpCat_of_isFlasque
+    (S : ShortComplex (Sheaf (Opens.grothendieckTopology X) AddCommGrpCat.{u})) (hS : S.ShortExact)
+    (h₁ : isFlasque X _ S.X₁) (_ : isFlasque X _ S.X₂) :
+    (S.map (Γ (Opens.grothendieckTopology X) AddCommGrpCat.{u})).ShortExact :=
+  have : TopCat.Sheaf.IsFlasque S.X₁ := isFlasque_iff.mp h₁
+  have : Epi (((sheafSections _ _).obj (Opposite.op ⊤)).map S.g) :=
+    TopCat.Sheaf.IsFlasque.epi_of_shortExact hS
+  hS.map_Γ_of_epi_sections isTerminalTop
+
 /-- A bounded below complex of flasque sheaves of abelian groups computes the bounded below
 right derived global sections. -/
 theorem isIso_rightDerivedFunctorPlusUnit_app_Γ_addCommGrpCat_of_isFlasque
     (K : CochainComplex.Plus (Sheaf (Opens.grothendieckTopology X) AddCommGrpCat.{u}))
     (hK : ∀ n, TopCat.Presheaf.IsFlasque (K.obj.X n).obj) :
     IsIso ((Γ (Opens.grothendieckTopology X) AddCommGrpCat.{u}).rightDerivedFunctorPlusUnit.app
-      K) := by
-  let F := Γ (Opens.grothendieckTopology X) AddCommGrpCat.{u}
-  refine Functor.isIso_rightDerivedFunctorPlusUnit_app F (isFlasque X _)
-    (fun S hS h₁ h₂ ↦ ?_) (fun S hS h₁ _ ↦ ?_) (fun A hA ↦ ?_) K
-    (fun n ↦ isFlasque_iff.mpr (hK n))
-  · have : TopCat.Sheaf.IsFlasque S.X₁ := isFlasque_iff.mp h₁
-    have : TopCat.Sheaf.IsFlasque S.X₂ := isFlasque_iff.mp h₂
-    exact isFlasque_iff.mpr (TopCat.Sheaf.IsFlasque.of_shortExact_of_isFlasque₁₂ hS)
-  · have : TopCat.Sheaf.IsFlasque S.X₁ := isFlasque_iff.mp h₁
-    have : Epi (((sheafSections _ _).obj (Opposite.op ⊤)).map S.g) :=
-      TopCat.Sheaf.IsFlasque.epi_of_shortExact hS
-    exact hS.map_Γ_of_epi_sections isTerminalTop
-  · exact isFlasque_iff.mpr (TauCeti.Topology.isFlasque_of_injective A)
+      K) :=
+  Functor.isIso_rightDerivedFunctorPlusUnit_app _ (isFlasque X _)
+    isFlasque_X₃_of_shortExact_addCommGrpCat shortExact_map_Γ_addCommGrpCat_of_isFlasque
+    (fun A _ ↦ isFlasque_iff.mpr (TauCeti.Topology.isFlasque_of_injective A)) K
+    fun n ↦ isFlasque_iff.mpr (hK n)
 
 /-- A flasque sheaf of abelian groups is right acyclic for global sections. -/
 theorem isRightAcyclic_Γ_addCommGrpCat_of_isFlasque
     (F : Sheaf (Opens.grothendieckTopology X) AddCommGrpCat.{u})
     [TopCat.Presheaf.IsFlasque F.obj] :
-    (Γ (Opens.grothendieckTopology X) AddCommGrpCat.{u}).IsRightAcyclic F := by
-  refine (Functor.isRightAcyclic_iff_isIso_rightDerivedFunctorPlusUnit_app_single _ F).2
-    (isIso_rightDerivedFunctorPlusUnit_app_Γ_addCommGrpCat_of_isFlasque _ fun n ↦ ?_)
-  -- the terms of `F` placed in degree `0` are `F` and zero sheaves, which are injective
-  by_cases hn : n = 0
-  · subst hn
-    exact isFlasque_iff.1 (ObjectProperty.prop_of_iso _
-      (HomologicalComplex.singleObjXSelf _ 0 F).symm (isFlasque_iff.2 ‹_›))
-  · have := (HomologicalComplex.isZero_single_obj_X (.up ℤ) 0 F n hn).injective
-    exact TauCeti.Topology.isFlasque_of_injective _
+    (Γ (Opens.grothendieckTopology X) AddCommGrpCat.{u}).IsRightAcyclic F :=
+  Functor.isRightAcyclic_of_prop _ (isFlasque X _)
+    isFlasque_X₃_of_shortExact_addCommGrpCat shortExact_map_Γ_addCommGrpCat_of_isFlasque
+    (fun A _ ↦ isFlasque_iff.mpr (TauCeti.Topology.isFlasque_of_injective A))
+    (isFlasque_iff.mpr inferInstance)
 
 omit [HasDerivedCategory (Sheaf (Opens.grothendieckTopology X) AddCommGrpCat.{u})]
   [HasDerivedCategory AddCommGrpCat.{u}] in

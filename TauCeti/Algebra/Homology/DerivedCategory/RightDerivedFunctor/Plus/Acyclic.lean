@@ -45,6 +45,8 @@ functor preserves quasi-isomorphisms between bounded below complexes of right ac
 (`CategoryTheory.Functor.quasiIso_mapCochainComplexPlus_of_isRightAcyclic`). Conversely, for a left
 exact `F`, an object `B` is right acyclic exactly when `F(B[0]) ⟶ RF(B[0])` is an isomorphism
 (`CategoryTheory.Functor.isRightAcyclic_iff_isIso_rightDerivedFunctorPlusUnit_app_single`).
+In particular, the objects of any class adapted to `F` are right acyclic
+(`CategoryTheory.Functor.isRightAcyclic_of_prop`).
 
 ## References
 
@@ -197,5 +199,22 @@ theorem isRightAcyclic_iff_isIso_rightDerivedFunctorPlusUnit_app_single [Preserv
       (homologyFunctorFactors D i).app _)
     exact ShortComplex.isZero_homology_of_isZero_X₂ _
       (F.map_isZero (HomologicalComplex.isZero_single_obj_X _ 0 B i (by lia)))
+
+/-- **Objects of an adapted class are right acyclic.** Let `F` be left exact and let `P` be a class
+of objects containing the injective objects, closed under isomorphisms and under cokernels of
+monomorphisms, on whose short exact sequences `F` is exact. Then the objects of `P` are right
+acyclic for `F`. -/
+theorem isRightAcyclic_of_prop [PreservesFiniteLimits F] (P : ObjectProperty C)
+    [P.IsClosedUnderIsomorphisms]
+    (hP : ∀ S : ShortComplex C, S.ShortExact → P S.X₁ → P S.X₂ → P S.X₃)
+    (hF : ∀ S : ShortComplex C, S.ShortExact → P S.X₁ → P S.X₂ → (S.map F).ShortExact)
+    (hinj : ∀ Y : C, Injective Y → P Y) {B : C} (hB : P B) : F.IsRightAcyclic B := by
+  refine (F.isRightAcyclic_iff_isIso_rightDerivedFunctorPlusUnit_app_single B).2
+    (F.isIso_rightDerivedFunctorPlusUnit_app P hP hF hinj _ fun n ↦ ?_)
+  -- the terms of `B[0]` are `B` and zero objects, which are injective
+  by_cases hn : n = 0
+  · subst hn
+    exact P.prop_of_iso (HomologicalComplex.singleObjXSelf _ 0 B).symm hB
+  · exact hinj _ (HomologicalComplex.isZero_single_obj_X _ 0 B n hn).injective
 
 end CategoryTheory.Functor
