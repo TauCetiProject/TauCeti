@@ -63,13 +63,8 @@ variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpa
 
 local notation "I₀" => 𝓘(ℝ, CoordinateSpace n)
 
-/-- A smooth metric on the tangent bundle is continuous. -/
-local instance instIsContinuousRiemannianBundleTangentSpaceSchrodingerRegularity :
-    IsContinuousRiemannianBundle (CoordinateSpace n)
-      (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x) :=
-  IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle
-    (IB := 𝓘(ℝ, CoordinateSpace n)) (n := ∞) (F := CoordinateSpace n)
-    (V := fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x)
+-- A smooth metric on the tangent bundle is continuous.
+attribute [local instance] IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundleTangentOfInfty
 
 open SobolevH1
 

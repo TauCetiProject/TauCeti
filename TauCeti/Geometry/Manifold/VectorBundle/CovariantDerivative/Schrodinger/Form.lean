@@ -87,11 +87,8 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   (cov : CovariantDerivative I F V) [ContMDiffCovariantDerivative cov ∞]
   (K : Cₛ^∞⟮I; F →L[ℝ] F, fun x ↦ V x →L[ℝ] V x⟯)
 
-/-- A smooth metric on the tangent bundle is continuous. -/
-local instance instIsContinuousRiemannianBundleTangentSpaceSchrodingerForm :
-    IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x) :=
-  IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle
-    (IB := I) (n := ∞) (F := E) (V := fun x : M ↦ TangentSpace I x)
+-- A smooth metric on the tangent bundle is continuous.
+attribute [local instance] IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundleTangentOfInfty
 
 /-! ### The form on `H¹(V)` -/
 

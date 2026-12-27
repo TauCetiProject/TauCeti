@@ -70,6 +70,9 @@ namespace CovariantDerivative
 
 open SobolevH1
 
+-- A smooth metric on the tangent bundle is continuous.
+attribute [local instance] IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundleTangentOfInfty
+
 /-! ### Results over any manifold without boundary -/
 
 section General
@@ -87,12 +90,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   [CompactSpace M] [MeasurableSpace M] [BorelSpace M] [SecondCountableTopology M]
   {cov : CovariantDerivative I F V} [ContMDiffCovariantDerivative cov ∞]
   {K : Cₛ^∞⟮I; F →L[ℝ] F, fun x ↦ V x →L[ℝ] V x⟯}
-
-/-- A smooth metric on the tangent bundle is continuous. -/
-local instance instIsContinuousRiemannianBundleTangentSpaceSchrodingerSpectrumGeneral :
-    IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x) :=
-  IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle
-    (IB := I) (n := ∞) (F := E) (V := fun x : M ↦ TangentSpace I x)
 
 /-! #### Finiteness -/
 
@@ -192,14 +189,6 @@ variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpa
   {K : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); F →L[ℝ] F, fun x ↦ V x →L[ℝ] V x⟯}
 
 local notation "I₀" => 𝓘(ℝ, CoordinateSpace n)
-
-/-- A smooth metric on the tangent bundle is continuous. -/
-local instance instIsContinuousRiemannianBundleTangentSpaceSchrodingerSpectrum :
-    IsContinuousRiemannianBundle (CoordinateSpace n)
-      (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x) :=
-  IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle
-    (IB := 𝓘(ℝ, CoordinateSpace n)) (n := ∞) (F := CoordinateSpace n)
-    (V := fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x)
 
 /-! #### Existence of an eigenbasis -/
 
