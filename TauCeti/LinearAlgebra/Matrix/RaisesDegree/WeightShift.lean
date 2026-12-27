@@ -12,6 +12,7 @@ public import TauCeti.Algebra.Order.UpperLower
 import Mathlib.Algebra.Ring.GeomSum
 import Mathlib.Order.Extension.Linear
 import Mathlib.Tactic.NoncommRing
+import TauCeti.Algebra.Algebra.Quasiregular
 import TauCeti.LinearAlgebra.Matrix.Triangular
 
 /-!
@@ -156,36 +157,44 @@ end AddGroup
 
 section Ordered
 
-variable [Fintype n] [DecidableEq n] [AddCommGroup M] [PartialOrder M] [IsOrderedAddMonoid M]
+variable [DecidableEq n]
+
+section AddGroup
+
+variable [AddGroup M] [Preorder M]
+
+/-- If `X - 1` has nonnegative weight shifts, so has `X`. -/
+theorem HasWeightShift.of_sub_one [AddGroupWithOne R] {X : Matrix n n R}
+    (hX : HasWeightShift w S (X - 1)) (hS : S ⊆ Set.Ici 0) : HasWeightShift w (Set.Ici 0) X :=
+  sub_add_cancel X 1 ▸ (hX.mono hS).add (hasWeightShift_one w Set.self_mem_Ici)
+
+variable [Fintype n]
 
 /-- A matrix with positive weight shifts is nilpotent. -/
-theorem HasWeightShift.isNilpotent [Semiring R] {X : Matrix n n R} (hX : HasWeightShift w S X)
-    (hS : S ⊆ Set.Ioi 0) : IsNilpotent X := by
-  have hmono : StrictMono (toLinearExtension : M →o LinearExtension M) :=
-    toLinearExtension.monotone.strictMono_of_injective fun _ _ h ↦ h
+theorem HasWeightShift.isNilpotent [AddRightStrictMono M] [Semiring R] {X : Matrix n n R}
+    (hX : HasWeightShift w S X) (hS : S ⊆ Set.Ioi 0) : IsNilpotent X := by
+  -- Compare the weights in a linear extension of the partial order attached to `M`.
+  let f : M → LinearExtension (Antisymmetrization M (· ≤ ·)) :=
+    fun a ↦ toLinearExtension (toAntisymmetrization (· ≤ ·) a)
+  have hmono : StrictMono f :=
+    (toLinearExtension.monotone.strictMono_of_injective fun _ _ h ↦ h).comp fun _ _ h ↦ h
   refine isNilpotent_of_apply_eq_zero_of_le
-    (b := fun i ↦ OrderDual.toDual (toLinearExtension (w i))) fun i j hij ↦ ?_
+    (b := fun i ↦ OrderDual.toDual (f (w i))) fun i j hij ↦ ?_
   exact hX.apply_eq_zero fun h ↦
     (hmono (sub_pos.1 (hS h))).not_ge (OrderDual.toDual_le_toDual.1 hij)
 
-variable [Ring R]
-
-omit [Fintype n] [IsOrderedAddMonoid M] in
-/-- If `X - 1` has nonnegative weight shifts, so has `X`. -/
-theorem HasWeightShift.of_sub_one {X : Matrix n n R} (hX : HasWeightShift w S (X - 1))
-    (hS : S ⊆ Set.Ici 0) : HasWeightShift w (Set.Ici 0) X :=
-  sub_add_cancel X 1 ▸ (hX.mono hS).add (hasWeightShift_one w Set.self_mem_Ici)
+variable [AddLeftMono M] [Ring R]
 
 /-- If `X - 1` and `Y - 1` shift the weight into an upper set of nonnegative elements, so does
 `X * Y - 1`. -/
 theorem HasWeightShift.mul_sub_one {X Y : Matrix n n R} (hX : HasWeightShift w S (X - 1))
     (hY : HasWeightShift w S (Y - 1)) (hS : IsUpperSet S) (h0 : S ⊆ Set.Ici 0) :
     HasWeightShift w S (X * Y - 1) := by
-  have h : X * Y - 1 = (X - 1) * (Y - 1) + (X - 1) + (Y - 1) := by noncomm_ring
-  exact h ▸ (((hX.mul hY).mono (hS.add_subset_of_subset_Ici h0)).add hX).add hY
+  rw [TauCeti.mul_sub_one_eq_add_add_mul]
+  exact (hX.add hY).add ((hX.mul hY).mono (hS.add_subset_of_subset_Ici h0))
 
 /-- If `g - 1` shifts the weight into an upper set of positive elements, so does `g⁻¹ - 1`. -/
-theorem HasWeightShift.units_inv_sub_one {g : (Matrix n n R)ˣ}
+theorem HasWeightShift.units_inv_sub_one [AddRightStrictMono M] {g : (Matrix n n R)ˣ}
     (hg : HasWeightShift w S ((g : Matrix n n R) - 1)) (hS : IsUpperSet S)
     (h0 : S ⊆ Set.Ioi 0) : HasWeightShift w S (((g⁻¹ : (Matrix n n R)ˣ) : Matrix n n R) - 1) := by
   have hI : S ⊆ Set.Ici 0 := h0.trans Set.Ioi_subset_Ici_self
@@ -203,6 +212,10 @@ theorem HasWeightShift.units_inv_sub_one {g : (Matrix n n R)ˣ}
     rw [hX, neg_sub, sub_mul, one_mul, Units.mul_inv]
   rw [this, hinv]
   exact (hg.neg.mul hsum).mono (hS.add_subset_of_subset_Ici subset_rfl)
+
+end AddGroup
+
+variable [Fintype n] [AddCommGroup M] [Preorder M] [IsOrderedAddMonoid M] [Ring R]
 
 /-- If `g - 1` and `h - 1` shift the weight into `S` and `T`, and `g⁻¹` and `h⁻¹` have nonnegative
 weight shifts, then `⁅g, h⁆ - 1` shifts the weight into `S + T`. -/

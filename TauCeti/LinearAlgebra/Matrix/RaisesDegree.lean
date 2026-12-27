@@ -17,7 +17,6 @@ public import TauCeti.LinearAlgebra.Matrix.RaisesDegree.WeightShift
 import Mathlib.Algebra.Order.Group.Pointwise.Interval
 import Mathlib.RingTheory.Nilpotent.Basic
 import Mathlib.Tactic.NoncommRing
-import TauCeti.LinearAlgebra.Matrix.Triangular
 
 /-!
 # Matrices raising a degree and recovery of ordered unipotent coordinates
@@ -184,8 +183,8 @@ theorem RaisesDegree.conjTranspose [AddMonoid A] [StarAddMonoid A] {X : Matrix �
 /-- A matrix differing from the identity by a matrix that raises the degree by at least `0`
 raises the degree by at least `0` itself. -/
 theorem RaisesDegree.of_sub_one [AddGroupWithOne A] [DecidableEq η] {Y : Matrix η η A}
-    (hY : RaisesDegree deg 0 (Y - 1)) : RaisesDegree deg 0 Y := by
-  simpa using hY.add (raisesDegree_one deg le_rfl)
+    (hY : RaisesDegree deg 0 (Y - 1)) : RaisesDegree deg 0 Y :=
+  (hY.hasWeightShift.of_sub_one subset_rfl).raisesDegree
 
 /-- If `X` differs from the identity by a matrix that raises the degree by at least `d`, the entries
 of `X` where the degree does not rise enough are those of the identity. -/
@@ -194,9 +193,9 @@ theorem RaisesDegree.apply_eq_one_apply_of_sub_one [AddGroupWithOne A] [Decidabl
     X r s = (1 : Matrix η η A) r s :=
   sub_eq_zero.1 (hX.apply_eq_zero hrs)
 
-/-- Matrices raising the degree by at least `d` are closed under left scalar multiplication. -/
-theorem RaisesDegree.smul [MulZeroClass A] {X : Matrix η η A} (hX : RaisesDegree deg d X) (c : A) :
-    RaisesDegree deg d (c • X) :=
+/-- Matrices raising the degree by at least `d` are closed under scalar multiplication. -/
+theorem RaisesDegree.smul {B : Type*} [Zero A] [SMulZeroClass B A] {X : Matrix η η A}
+    (hX : RaisesDegree deg d X) (c : B) : RaisesDegree deg d (c • X) :=
   (hX.hasWeightShift.smul c).raisesDegree
 
 /-- Matrices raising the degree by at least `d` are closed under finite sums. -/
