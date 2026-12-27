@@ -64,7 +64,7 @@ theorem condDistrib_state_ae_eq_filter [Nonempty S] (t : ℕ) (s : S) :
     rw [Measure.map_apply hobs hB, Measure.restrict_apply (hobs hB), Set.inter_comm,
       withDensity_apply _ hB]
     rw [← hjoint, ← N.forward_eq_of_jointDensity_eq hd]
-    exact N.jointLaw_state_obs_eq_lintegral_forward t s hB
+    exact N.jointLaw_state_obs_eq_lintegral_forward t s B
   have hlaw : M.jointLaw.map obs = ρ.withDensity fun w ↦ M.likelihood (extend w) t := by
     rw [← hjoint, ← N.likelihood_eq_of_jointDensity_eq hd]
     exact N.jointLaw_map_obs t

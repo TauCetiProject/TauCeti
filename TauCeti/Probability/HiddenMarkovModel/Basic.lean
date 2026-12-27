@@ -9,6 +9,8 @@ public import Mathlib.MeasureTheory.Integral.Lebesgue.Countable
 public import Mathlib.MeasureTheory.Measure.Decomposition.RadonNikodym
 public import Mathlib.Order.Fin.Clamp
 public import Mathlib.Probability.ProbabilityMassFunction.Basic
+import TauCeti.Analysis.SpecialFunctions.Pow.Integral
+import TauCeti.MeasureTheory.Measure.Typeclasses.SFinite
 
 /-!
 # Hidden Markov models and their joint densities
@@ -37,14 +39,19 @@ its maximum over the same state sequences is the value of a most probable state 
 
 ## Main statements
 
-* `TauCeti.HMM.jointDensity_succ`: the joint density at horizon `n + 1` is the joint density at
-  horizon `n` times one transition probability and one emission density.
+* `TauCeti.HMM.jointDensity_succ`, `TauCeti.HMM.jointDensity_add`: the joint density at horizon
+  `n + 1` or `t + k` factors into the earlier joint density times the subsequent transition
+  probabilities and emission densities.
 * `TauCeti.HMM.jointDensity_congr`: the joint density up to time `n` only depends on the states and
   observations at times `≤ n`.
 * `TauCeti.HMM.measurable_jointDensity_clamp`: the joint density is a measurable function of the
   finite observation record.
-* `TauCeti.HMM.jointDensity_snoc_clamp`: extending a finite state record by one state multiplies
-  its joint density by one transition probability and one emission density.
+* `TauCeti.HMM.jointDensity_snoc_clamp`, `TauCeti.HMM.jointDensity_append_cons_clamp`: extending or
+  splitting a finite state record factors its joint density.
+* `TauCeti.HMM.sigmaFinite_restrict_biUnion_dens_pos`,
+  `TauCeti.HMM.support_jointDensity_clamp_subset`: the reference measure restricted to the union of
+  positive-density supports over any countable set of states is σ-finite, and the clamped joint
+  density is supported on the corresponding product box.
 * `TauCeti.HMM.withDensity_ofMeasure_dens`: every family of emission laws dominated by a σ-finite
   measure is the family of emission laws of a model.
 
@@ -226,6 +233,17 @@ theorem jointDensity_succ (x : ℕ → S) (y : ℕ → Y) (n : ℕ) :
       M.jointDensity x y n * M.trans (x n) (x (n + 1)) * M.dens (x (n + 1)) (y (n + 1)) := by
   simp only [jointDensity, prod_range_succ, mul_assoc]
 
+/-- Factoring the joint density at horizon `t + k` into the joint density up to time `t` times
+the product of transition probabilities and emission densities over `t ≤ u < t + k`. -/
+theorem jointDensity_add (x : ℕ → S) (y : ℕ → Y) (t k : ℕ) :
+    M.jointDensity x y (t + k) = M.jointDensity x y t *
+      ∏ u ∈ Ico t (t + k), M.trans (x u) (x (u + 1)) * M.dens (x (u + 1)) (y (u + 1)) := by
+  induction k with
+  | zero => simp
+  | succ k ih =>
+    rw [← add_assoc, jointDensity_succ, ih, prod_Ico_succ_top (Nat.le_add_right t k),
+      mul_assoc, mul_assoc]
+
 /-- The joint density is the probability `init (x 0) * ∏ t < n, trans (x t) (x (t + 1))` of the
 state path up to time `n` times the product of the emission densities `dens (x t) (y t)` for
 `t ≤ n`. -/
@@ -288,6 +306,62 @@ theorem jointDensity_snoc_clamp (y : ℕ → Y) (t : ℕ) (x : Fin (t + 1) → S
     (fun i hi ↦ by simp [hcast i hi]) fun _ _ ↦ rfl, hcast t le_rfl,
     Fin.clamp_eq_last _ _ le_rfl, Fin.clamp_eq_last _ _ le_rfl]
   simp
+
+/-- Evaluating the joint density on a state record split at time `t` into past states `x₀`, current
+state `s`, and future states `x₁`. -/
+theorem jointDensity_append_cons_clamp (y : ℕ → Y) (t k : ℕ) (s : S)
+    (x₀ : Fin t → S) (x₁ : Fin k → S) :
+    M.jointDensity (fun i ↦ Fin.append x₀ (Fin.cons s x₁) (Fin.clamp i (t + k))) y (t + k) =
+      M.jointDensity (fun i ↦ (Fin.snoc x₀ s : Fin (t + 1) → S) (Fin.clamp i t)) y t *
+        ∏ u : Fin k, M.trans ((Fin.cons s x₁ : Fin (k + 1) → S) u.castSucc) (x₁ u) *
+          M.dens (x₁ u) (y (t + u + 1)) := by
+  rw [M.jointDensity_add]
+  congr 1
+  · refine M.jointDensity_congr (fun i hi ↦ ?_) fun _ _ ↦ rfl
+    rcases lt_or_eq_of_le hi with hi' | hi'
+    · have h1 : Fin.clamp i (t + k) = Fin.castAdd (k + 1) ⟨i, hi'⟩ :=
+        Fin.ext (by simp [Nat.min_eq_left (by omega : i ≤ t + k)])
+      have h2 : Fin.clamp i t = (⟨i, hi'⟩ : Fin t).castSucc :=
+        Fin.ext (by simp [Nat.min_eq_left hi])
+      rw [h1, h2, Fin.append_left, Fin.snoc_castSucc]
+    · subst hi'
+      have h1 : Fin.clamp i (i + k) = Fin.natAdd i (0 : Fin (k + 1)) :=
+        Fin.ext (by simp)
+      rw [h1, Fin.clamp_eq_last i i le_rfl, Fin.append_right, Fin.cons_zero, Fin.snoc_last]
+  · rw [prod_Ico_eq_prod_range, Nat.add_sub_cancel_left, ← Fin.prod_univ_eq_prod_range]
+    refine prod_congr rfl fun u _ ↦ ?_
+    have h1 : Fin.clamp (t + u) (t + k) = Fin.natAdd t u.castSucc :=
+      Fin.ext (by simp)
+    have h2 : Fin.clamp (t + u + 1) (t + k) = Fin.natAdd t u.succ :=
+      Fin.ext (by simp; omega)
+    rw [h1, h2, Fin.append_right, Fin.append_right, Fin.cons_succ]
+
+/-- For any countable set `R` of states, restricting `M.ref` to the union of the positive-density
+supports over `R` yields a σ-finite measure. -/
+theorem sigmaFinite_restrict_biUnion_dens_pos {R : Set S} (hR : R.Countable) :
+    SigmaFinite (M.ref.restrict (⋃ r ∈ R, {y | 0 < (M.dens r y : ℝ≥0∞)})) := by
+  have : Countable R := hR.to_subtype
+  have hA_eq : (⋃ r ∈ R, {y | 0 < (M.dens r y : ℝ≥0∞)}) =
+      ⋃ r : R, {y | 0 < (M.dens r y : ℝ≥0∞)} := by ext y; simp
+  have hσ (r : R) : SigmaFinite (M.ref.restrict {y | 0 < (M.dens r y : ℝ≥0∞)}) :=
+    sigmaFinite_restrict_pos_of_lintegral_rpow_ne_top
+      (M.measurable_dens r).coe_nnreal_ennreal.aemeasurable zero_lt_one (by simp [M.lintegral_dens])
+  exact hA_eq ▸ Measure.sigmaFinite_restrict_iUnion_of_sigmaFinite
+
+/-- The clamped joint density vanishes outside the product of the positive-density supports. -/
+theorem support_jointDensity_clamp_subset (x : ℕ → S) (n : ℕ) :
+    Function.support (fun w : Fin (n + 1) → Y ↦ M.jointDensity x (fun i ↦ w (Fin.clamp i n)) n) ⊆
+      Set.univ.pi fun _ : Fin (n + 1) ↦ ⋃ r : S, {y | 0 < (M.dens r y : ℝ≥0∞)} := by
+  intro w hw i _
+  rw [Function.mem_support, jointDensity_eq_prod] at hw
+  have hprod_ne : (∏ t ∈ Finset.range (n + 1),
+      (M.dens (x t) (w (Fin.clamp t n)) : ℝ≥0∞)) ≠ 0 := fun h0 ↦ by simp [h0] at hw
+  have hi_ne : (M.dens (x i) (w (Fin.clamp i n)) : ℝ≥0∞) ≠ 0 := fun h0 ↦
+    hprod_ne (Finset.prod_eq_zero (Finset.mem_range.2 i.isLt) h0)
+  have hcl : Fin.clamp (i : ℕ) n = i :=
+    Fin.ext (by simp [Nat.min_eq_left (Nat.lt_succ_iff.1 i.isLt)])
+  rw [hcl] at hi_ne
+  exact Set.mem_iUnion.2 ⟨x i, pos_iff_ne_zero.mpr hi_ne⟩
 
 end HMM
 

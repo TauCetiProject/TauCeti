@@ -43,6 +43,9 @@ two models have the same law of observations.
 
 * `TauCeti.HMM.wordProb_ofFn`: the word probability of the first `n + 1` observations of a
   sequence is its likelihood at horizon `n`.
+* `TauCeti.HMM.tsum_forward_mul_suffixDensity`: pairing the forward variable at time `t` with one
+  transition step and the suffix density of the next observations gives the likelihood at horizon
+  `t + w.length`.
 * `TauCeti.HMM.wordProb_append`: the word probability of `u ++ v` is the sum over the states of
   the prefix density of `u` times the suffix density of `v`.
 * `TauCeti.HMM.rank_hankel_le`: on a finite state space, every finite submatrix of the Hankel
@@ -147,7 +150,7 @@ theorem suffixDensity_cons (a : Y) (v : List Y) (s : S) :
 /-- The forward variable at time `t` moved by the transition law and paired with the suffix
 density of a word `w` that lists the observations after time `t` is the likelihood at horizon
 `t + w.length`. -/
-private theorem tsum_forward_mul_suffixDensity (y : ℕ → Y) (w : List Y) (t : ℕ)
+theorem tsum_forward_mul_suffixDensity (y : ℕ → Y) (w : List Y) (t : ℕ)
     (hw : ∀ (i : ℕ) (hi : i < w.length), y (t + 1 + i) = w[i]) :
     ∑' s, M.forward y t s * ∑' s', M.trans s s' * M.suffixDensity w s' =
       M.likelihood y (t + w.length) := by

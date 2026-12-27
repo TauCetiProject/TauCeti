@@ -40,7 +40,9 @@ no `σ`-mass to begin with (`MeasureTheory.Measure.measure_prod_eq_zero_of_fst_e
   `σ.fst ⊗ₘ σ.countableCondKernel = σ` for σ-finite `σ.fst`, registered as a
   `MeasureTheory.Measure.IsCondKernel` instance;
 * `MeasureTheory.Measure.eq_countableCondKernel_of_ne_zero` — for σ-finite `σ.fst`, every
-  conditional kernel of `σ` agrees with this one at every atom of positive mass.
+  conditional kernel of `σ` agrees with this one at every atom of positive mass;
+* `MeasureTheory.Measure.map_prodMk_eq_compProd_of_countable` — checking a joint pushforward
+  `μ.map (X, F) = μ.map X ⊗ₘ κ` with a countable first coordinate fibre by fibre.
 
 The file also contains two private regression examples showing that the uniqueness statement
 cannot be strengthened and that the σ-finiteness hypothesis cannot be dropped.
@@ -166,6 +168,43 @@ theorem eq_countableCondKernel_of_ne_zero (σ : Measure (Y × Z)) [SigmaFinite �
     ENNReal.inv_mul_cancel hy measure_singleton_lt_top.ne, one_mul]
 
 end CondKernel
+
+/-- A joint pushforward `(X, F)` with a countable first coordinate `X` disintegrates as
+`μ.map X ⊗ₘ κ` whenever each fibre intersection `X ⁻¹' {y} ∩ F ⁻¹' s` has mass
+`μ (X ⁻¹' {y}) * κ y s` for all measurable `s`. -/
+theorem map_prodMk_eq_compProd_of_countable {Ω : Type*} [MeasurableSpace Ω]
+    [Countable Y] [MeasurableSingletonClass Y]
+    {μ : Measure Ω} {X : Ω → Y} {F : Ω → Z} (hX : AEMeasurable X μ) (hF : AEMeasurable F μ)
+    [SFinite (μ.map X)] {κ : Kernel Y Z} [IsSFiniteKernel κ]
+    (h : ∀ y, ∀ {s : Set Z}, MeasurableSet s →
+      μ (X ⁻¹' {y} ∩ F ⁻¹' s) = μ (X ⁻¹' {y}) * κ y s) :
+    μ.map (fun ω ↦ (X ω, F ω)) = μ.map X ⊗ₘ κ := by
+  let X' := hX.mk X
+  let F' := hF.mk F
+  have hX'm : Measurable X' := hX.measurable_mk
+  have hF'm : Measurable F' := hF.measurable_mk
+  have hpair : (fun ω ↦ (X ω, F ω)) =ᵐ[μ] fun ω ↦ (X' ω, F' ω) := by
+    filter_upwards [hX.ae_eq_mk, hF.ae_eq_mk] with ω h1 h2
+    rw [h1, h2]
+  have hmapX : μ.map X = μ.map X' := Measure.map_congr hX.ae_eq_mk
+  have : SFinite (μ.map X') := hmapX ▸ ‹SFinite (μ.map X)›
+  rw [Measure.map_congr hpair, hmapX]
+  ext A hA
+  have hdecomp : μ ((fun ω ↦ (X' ω, F' ω)) ⁻¹' A) =
+      ∑' y : Y, μ (X' ⁻¹' {y} ∩ F' ⁻¹' (Prod.mk y ⁻¹' A)) := by
+    rw [← measure_iUnion (f := fun y : Y ↦ X' ⁻¹' {y} ∩ F' ⁻¹' (Prod.mk y ⁻¹' A))
+      (fun y y' hy ↦ Set.disjoint_left.2 fun ω h1 h2 ↦ hy (h1.1.symm.trans h2.1))
+      fun y ↦ (hX'm (measurableSet_singleton y)).inter (hF'm (measurable_prodMk_left hA))]
+    congr 1; ext ω; simp
+  rw [Measure.map_apply (hX'm.prodMk hF'm) hA, hdecomp, Measure.compProd_apply hA,
+    lintegral_countable']
+  refine tsum_congr fun y ↦ ?_
+  have hpre1 : X' ⁻¹' {y} =ᵐ[μ] X ⁻¹' {y} :=
+    hX.ae_eq_mk.mono fun ω hω ↦ by simp [X', Set.mem_preimage, hω]
+  have hpre2 : F' ⁻¹' (Prod.mk y ⁻¹' A) =ᵐ[μ] F ⁻¹' (Prod.mk y ⁻¹' A) :=
+    hF.ae_eq_mk.mono fun ω hω ↦ by simp [F', Set.mem_preimage, hω]
+  rw [measure_congr (hpre1.inter hpre2), h y (measurable_prodMk_left hA),
+    ← measure_congr hpre1, Measure.map_apply hX'm (measurableSet_singleton y), mul_comm]
 
 section Regressions
 
