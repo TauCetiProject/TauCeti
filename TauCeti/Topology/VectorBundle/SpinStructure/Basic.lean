@@ -69,6 +69,8 @@ nonzero form `Q`, which for the standard form on `ℝⁿ` means `n ≥ 1`
 
 * `TauCeti.SpinStructure.toFrame_smul_spinVectorAction`: the frame map of a Spin structure is
   equivariant along the vector action of `Spin(n)`.
+* `TauCeti.SpinStructure.toLp_spinVectorAction_frameAt_smul_symm`: changing the point `p` of the
+  principal bundle by `g` rotates frame coordinates by `g`.
 * `TauCeti.SpinCStructure.toFrame_smul_mk`: the frame map of a `Spinᶜ` structure is equivariant
   along `[s, z] ↦ (v ↦ s v s⁻¹)`.
 * `TauCeti.SpinCStructure.toFrame_smul_ofCircle`: the central circle of `Spinᶜ(n)` acts trivially
@@ -136,6 +138,19 @@ theorem SpinStructure.toFrame_smul_spinVectorAction (s : SpinStructure F E n) (x
       TotalSpace.mk' F (s.toFrame ⟨x, p⟩).proj
         ((s.toFrame ⟨x, p⟩).frame (WithLp.toLp 2 (spinVectorAction _ g v))) := by
   simpa using s.toFrame_smul x p g v
+
+/-- **Frame coordinates rotate under `Spin(n)`**: the coordinates of `v ∈ E x` in the frame of
+`p` are its coordinates in the frame of `p • g`, rotated by `g`, that is `g u g⁻¹` for those
+coordinates `u`. -/
+theorem SpinStructure.toLp_spinVectorAction_frameAt_smul_symm (s : SpinStructure F E n) {x : X}
+    (p : s.P x) (g : realCliffordSpinGroupZero n) (v : E x) :
+    WithLp.toLp 2 (spinVectorAction (realCliffordForm n 0) g ((s.frameAt (op g • p)).symm v).ofLp) =
+      (s.frameAt p).symm v := by
+  have h := s.frameAt_smul p g ((s.frameAt (op g • p)).symm v).ofLp
+  rw [WithLp.toLp_ofLp, LinearIsometryEquiv.apply_symm_apply] at h
+  conv_rhs => rw [h]
+  rw [LinearIsometryEquiv.symm_apply_apply, MonoidHom.comp_apply, Subgroup.coe_subtype,
+    coe_spinToSpecialOrthogonal_apply]
 
 /-- `Spin(n)` acts on frames through `SO(n)`, by transformations of positive determinant. -/
 theorem SpinStructure.det_spinToSpecialOrthogonal_pos (g : realCliffordSpinGroupZero n) :
