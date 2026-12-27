@@ -17,8 +17,8 @@ two where division by the scaling factors need not be integral.
 
 * `locallySolubleForms`, `padicSolubleForms` and `realSolubleForms` are the global,
   finite-place and real sets used in the weighted orbit count.
-* `mem_padicSolubleForms_iff_of_smul_eq` allows a change of variables over the fraction
-  field whenever both representatives are integral.
+* `mem_locallySolubleForms_iff_of_smul_eq` and `mem_padicSolubleForms_iff_of_smul_eq`
+  allow changes of variables over the fraction field when both representatives are integral.
 * `mem_locallySolubleForms_iff_local` passes from local conditions on invariant pairs
   to local conditions on quartics.
 
@@ -50,7 +50,7 @@ theorem mem_scaledInvariantPairs :
       ∃ I J, (I, J) ∈ S ∧ a = 2 ^ 4 * I ∧ b = 2 ^ 6 * J := by
   simp only [scaledInvariantPairs, Set.mem_image, Prod.exists, Prod.mk.injEq, eq_comm]
 
-/-- At a known scaled pair, recover the original condition by cancellation. -/
+/-- The pair `(2⁴a, 2⁶b)` lies in `scaledInvariantPairs S` exactly when `(a, b) ∈ S`. -/
 @[simp↓] theorem mul_mem_scaledInvariantPairs_iff [IsLeftCancelMulZero R] [NeZero (2 : R)] :
     (2 ^ 4 * a, 2 ^ 6 * b) ∈ scaledInvariantPairs S ↔ (a, b) ∈ S := by
   rw [mem_scaledInvariantPairs]
@@ -94,6 +94,15 @@ theorem disc_ne_zero_of_mem_scaledInvariantPairs [NoZeroDivisors R] [NeZero (2 :
 
 end Scaling
 
+private theorem invariants_eq_of_smul_eq {R K : Type*} [CommRing R] [CommRing K]
+    {φ : R →+* K} (hinj : Function.Injective φ) {f f' : BinaryQuartic R} {g : PGL(2, K)}
+    (h : g • (φ ∘ f) = φ ∘ f') : invI f = invI f' ∧ invJ f = invJ f' := by
+  constructor
+  · apply hinj
+    rw [← invI_comp, ← invI_comp, ← h, invI_smul_projGenLinGroup]
+  · apply hinj
+    rw [← invJ_comp, ← invJ_comp, ← h, invJ_smul_projGenLinGroup]
+
 section Global
 
 variable {S : Set (ℤ × ℤ)} {f : BinaryQuartic ℤ}
@@ -107,11 +116,17 @@ theorem mem_locallySolubleForms :
     f ∈ locallySolubleForms S ↔ IsEverywhereLocallySoluble (Int.castRingHom ℚ ∘ f) ∧
       (invI f, invJ f) ∈ scaledInvariantPairs S := Iff.rfl
 
+/-- Membership is constant on the integral representatives of a rational orbit. -/
+theorem mem_locallySolubleForms_iff_of_smul_eq {f' : BinaryQuartic ℤ} {g : PGL(2, ℚ)}
+    (h : g • (Int.castRingHom ℚ ∘ f) = Int.castRingHom ℚ ∘ f') :
+    f ∈ locallySolubleForms S ↔ f' ∈ locallySolubleForms S := by
+  obtain ⟨hi, hj⟩ := invariants_eq_of_smul_eq (φ := Int.castRingHom ℚ) Int.cast_injective h
+  rw [mem_locallySolubleForms, mem_locallySolubleForms, ← h,
+    isEverywhereLocallySoluble_smul_projGenLinGroup_iff, hi, hj]
+
 @[simp] theorem smul_mem_locallySolubleForms_iff (g : PGL(2, ℤ)) :
-    g • f ∈ locallySolubleForms S ↔ f ∈ locallySolubleForms S := by
-  simp only [mem_locallySolubleForms, ← projGenLinGroup_map_smul_comp,
-    isEverywhereLocallySoluble_smul_projGenLinGroup_iff, invI_smul_projGenLinGroup,
-    invJ_smul_projGenLinGroup]
+    g • f ∈ locallySolubleForms S ↔ f ∈ locallySolubleForms S :=
+  (mem_locallySolubleForms_iff_of_smul_eq (projGenLinGroup_map_smul_comp f _ g)).symm
 
 end Global
 
@@ -150,11 +165,7 @@ p-adic orbit, even when the change of variables is nonintegral. -/
 theorem mem_padicSolubleForms_iff_of_smul_eq {g : PGL(2, ℚ_[p])}
     (h : g • (algebraMap ℤ_[p] ℚ_[p] ∘ f) = algebraMap ℤ_[p] ℚ_[p] ∘ f') :
     f ∈ padicSolubleForms S ↔ f' ∈ padicSolubleForms S := by
-  have hinj := IsFractionRing.injective ℤ_[p] ℚ_[p]
-  have hi : invI f = invI f' := hinj (by
-    rw [← invI_comp, ← invI_comp, ← h, invI_smul_projGenLinGroup])
-  have hj : invJ f = invJ f' := hinj (by
-    rw [← invJ_comp, ← invJ_comp, ← h, invJ_smul_projGenLinGroup])
+  obtain ⟨hi, hj⟩ := invariants_eq_of_smul_eq (IsFractionRing.injective ℤ_[p] ℚ_[p]) h
   rw [mem_padicSolubleForms, mem_padicSolubleForms, ← h, isSoluble_smul_projGenLinGroup_iff,
     hi, hj]
 
@@ -192,8 +203,9 @@ theorem dvd_of_mem_scaledInvariantPairs_two {a b : ℤ} {T : Set (ℤ_[2] × ℤ
     ((PadicInt.pow_p_dvd_int_iff (p := 2) 4 a).mp ⟨I, by simpa using hi⟩)
     ((PadicInt.pow_p_dvd_int_iff (p := 2) 6 b).mp ⟨J, by simpa using hj⟩)
 
-/-- Scaling commutes with imposing local conditions on integral pairs. In the reverse
-direction, the quotient pair obtained at two works simultaneously at all places. -/
+/-- If the real condition `U` and the p-adic conditions `V p` cut out `S`, an integral
+pair belongs to `scaledInvariantPairs S` exactly when its images belong to
+`scaledInvariantPairs U` and to `scaledInvariantPairs (V p)` for every prime `p`. -/
 theorem mem_scaledInvariantPairs_iff_local
     (hS : ∀ I J : ℤ, (I, J) ∈ S ↔ ((I : ℝ), (J : ℝ)) ∈ U ∧
       ∀ (p : ℕ) [Fact p.Prime], ((I : ℤ_[p]), (J : ℤ_[p])) ∈ V p)

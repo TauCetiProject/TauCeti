@@ -14,12 +14,15 @@ import TauCeti.NumberTheory.BinaryQuartic.LocalTranslates
 # Soluble quartics of an elliptic family
 
 The integral forms counted for a family `F` lie above the invariant pairs of its minimal
-short equations. The theorem `mem_locallySolubleForms_iff` characterizes them using
-the real condition and the nonsingular p-adic closures of these pairs.
+short equations. Suppose a real condition stable under positive weighted scaling
+`(I, J) ↦ (t² I, t³ J)` and p-adic conditions closed in the nonsingular locus define `F`.
+Then `mem_locallySolubleForms_iff` characterizes these forms using the real condition
+and the nonsingular parts of the p-adic closures of the family's invariant pairs.
 
 The functions `quarticWeight` and `padicQuarticWeight` assign the reciprocal orbit weight
-on these sets and vanish elsewhere. At a finite place the weight is strictly positive
-on the local set and is constant across all integral representatives of a field orbit.
+on these sets and vanish elsewhere. Each weight is constant on integral
+representatives of a rational or p-adic orbit, respectively. The p-adic weight is
+strictly positive on the local set.
 
 ## Reference
 
@@ -38,8 +41,11 @@ open BinaryQuartic
 
 variable {F : Set Carrier} {p : ℕ} [Fact p.Prime]
 
-/-- **Local tests for membership in S(F).** The finite tests use the actual closures
-away from the singular locus, even if the defining constraints are larger. -/
+/-- Suppose the real condition `U` and p-adic conditions `V p` define `F`, each `V p` is
+closed in the nonsingular locus, and `U` is stable under `(I, J) ↦ (t² I, t³ J)` for `t > 0`.
+An integral form belongs to `locallySolubleForms (Carrier.invariants '' F)` exactly when
+its real image lies in `realSolubleForms U` and its p-adic image lies in
+`padicSolubleForms (invLocal F p)` for every prime `p`. -/
 theorem mem_locallySolubleForms_iff
     {U : Set (ℝ × ℝ)} {V : (p : ℕ) → [Fact p.Prime] → Set (ℤ_[p] × ℤ_[p])}
     (hF : ∀ E : Carrier, E ∈ F ↔ ((E.invI : ℝ), (E.invJ : ℝ)) ∈ U ∧
@@ -64,11 +70,17 @@ theorem quarticWeight_apply (F : Set Carrier) (f : BinaryQuartic ℤ) :
       (fun a ↦ (integralOrbitWeight (Int.castRingHom ℚ ∘ a) (Int.castRingHom ℚ) : ℝ)⁻¹) f :=
   (rfl)
 
-@[simp] theorem quarticWeight_smul (F : Set Carrier) (g : PGL(2, ℤ)) (f : BinaryQuartic ℤ) :
-    quarticWeight F (g • f) = quarticWeight F f := by
+/-- Changing the integral representative within a rational orbit preserves the weight. -/
+theorem quarticWeight_eq_of_smul_eq {f f' : BinaryQuartic ℤ} {g : PGL(2, ℚ)}
+    (h : g • (Int.castRingHom ℚ ∘ f) = Int.castRingHom ℚ ∘ f') :
+    quarticWeight F f = quarticWeight F f' := by
   classical
-  simp only [quarticWeight_apply, Set.indicator, smul_mem_locallySolubleForms_iff,
-    ← projGenLinGroup_map_smul_comp, integralOrbitWeight_smul]
+  simp only [quarticWeight_apply, Set.indicator, mem_locallySolubleForms_iff_of_smul_eq h,
+    ← h, integralOrbitWeight_smul]
+
+@[simp] theorem quarticWeight_smul (F : Set Carrier) (g : PGL(2, ℤ)) (f : BinaryQuartic ℤ) :
+    quarticWeight F (g • f) = quarticWeight F f :=
+  (quarticWeight_eq_of_smul_eq (projGenLinGroup_map_smul_comp f _ g)).symm
 
 /-- The reciprocal local orbit weight on the family's soluble p-adic forms. -/
 noncomputable def padicQuarticWeight (F : Set Carrier) (p : ℕ) [Fact p.Prime] :
@@ -89,8 +101,7 @@ theorem disc_ne_zero_of_mem_padicSolubleForms {f : BinaryQuartic ℤ_[p]}
   disc_ne_zero_of_mem_scaledInvariantPairs (fun _ _ h ↦ (mem_invLocal.mp h).2)
     (mem_padicSolubleForms.mp hf).2
 
-/-- Finiteness of the local coset set ensures that taking the reciprocal preserves
-the full support of the local condition. -/
+/-- The local weight is positive exactly on `padicSolubleForms (invLocal F p)`. -/
 @[simp] theorem padicQuarticWeight_pos_iff {f : BinaryQuartic ℤ_[p]} :
     0 < padicQuarticWeight F p f ↔ f ∈ padicSolubleForms (invLocal F p) := by
   rw [padicQuarticWeight_apply]
