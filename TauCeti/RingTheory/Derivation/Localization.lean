@@ -213,17 +213,24 @@ end Extend
 /-- If `A` is unramified over `R` at `p`, every `R`-derivation into an `A`-module on which
 elements outside `p` act injectively vanishes. -/
 theorem eq_zero_of_isUnramifiedAt {R A M : Type*} [CommRing R] [CommRing A] [Algebra R A]
-    [AddCommGroup M] [Module R M] [Module A M] [IsScalarTower R A M] (D : Derivation R A M)
+    [AddCommGroup M] [Module R M] [Module A M] (D : Derivation R A M)
     (p : Ideal A) [p.IsPrime] [Algebra.IsUnramifiedAt R p]
     (h : ∀ a ∉ p, Function.Injective (fun m : M ↦ a • m)) : D = 0 := by
   ext a
+  rw [_root_.zero_apply]
+  let D₀ := D.restrictScalars ℤ
+  have hmap (r : R) : D₀ (algebraMap R A r) = 0 := by simp [D₀]
+  -- Use the action through `A` to lift `D` to Kähler differentials.
+  let : Module R M := Module.compHom M (algebraMap R A)
+  have : IsScalarTower R A M := IsScalarTower.of_compHom R A M
+  let D' : Derivation R A M := D₀.ofMapAlgebraMap hmap
+  have hD : D' a = D a := by simp only [D', D₀, coe_ofMapAlgebraMap, restrictScalars_apply]
   -- The differential of `a` vanishes after localization, so a denominator annihilates it.
   have hloc : KaehlerDifferential.map R R A (Localization.AtPrime p)
       (KaehlerDifferential.D R A a) = 0 := Subsingleton.elim _ _
   obtain ⟨s, hs⟩ := (IsLocalizedModule.eq_zero_iff p.primeCompl _).mp hloc
-  rw [_root_.zero_apply]
   refine (h s s.property).eq_iff.mp ?_
-  rw [← D.liftKaehlerDifferential_comp_D a, ← LinearMap.map_smul, ← Submonoid.smul_def, hs,
+  rw [← hD, ← D'.liftKaehlerDifferential_comp_D a, ← LinearMap.map_smul, ← Submonoid.smul_def, hs,
     map_zero, smul_zero]
 
 /-- **Transitivity of the extension to localizations.** Extending `D : Derivation k S N₁` to `T₁`,

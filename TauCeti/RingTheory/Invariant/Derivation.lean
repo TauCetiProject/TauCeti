@@ -91,19 +91,12 @@ theorem eq_zero_of_forall_exists_smul_sub_notMem [Finite G] [IsDomain L] [Faithf
     Ideal.isEtaleAt_under_of_forall_exists_smul_algebraMap_sub_notMem I Q hQ
   -- The Leibniz rule and vanishing on `R'` make `δ` an `R'`-derivation.
   let D : Derivation R' S L :=
-    { toFun := δ
-      map_add' := δ.map_add
-      map_smul' r s := by
-        change δ ((r : S) * s) = (r : S) • δ s
-        rw [δ.leibniz, hδ _ (hR'.mp r.property), smul_zero, add_zero]
-      map_one_eq_zero' := δ.map_one_eq_zero
-      leibniz' := δ.leibniz }
+    δ.ofMapAlgebraMap (R := R') fun r ↦ hδ _ (hR'.mp r.property)
   have hD : D = 0 := D.eq_zero_of_isUnramifiedAt (Q.under S) fun s hs ↦ by
     have hs' : algebraMap S L s ≠ 0 := fun h ↦ hs (Ideal.mem_comap.mpr (hL s h))
     simpa only [Algebra.smul_def] using mul_right_injective₀ hs'
   ext s
-  change D s = 0
-  rw [hD, _root_.zero_apply]
+  simpa only [D, coe_ofMapAlgebraMap, _root_.zero_apply] using DFunLike.congr_fun hD s
 
 /-- **Derivations over the invariants vanish at an ideal with trivial inertia.** Let a finite group
 `G` act on `B`, let `B → L` be a ring map to a domain whose kernel lies in an ideal `Q` with trivial
