@@ -277,6 +277,16 @@ def normedAlgebra : NormedAlgebra ℝ (EndomorphismField I (k : ℕ∞) M) :=
 
 scoped[TauCeti.EndomorphismField] attribute [instance] TauCeti.EndomorphismField.normedAlgebra
 
+/-- The normed space structure of the `C^k` tangent endomorphism fields of a compact manifold: that
+of `TauCeti.EndomorphismField.normedAlgebra`. Instance search needs it for the normed group
+underlying the normed ring, for instance in `𝓘(ℝ, EndomorphismField I k M)`, because it does not
+unfold the norm to identify this group with that of the seminormed ring. -/
+@[expose, instance_reducible]
+def normedSpace : NormedSpace ℝ (EndomorphismField I (k : ℕ∞) M) :=
+  NormedAlgebra.toNormedSpace _
+
+scoped[TauCeti.EndomorphismField] attribute [instance] TauCeti.EndomorphismField.normedSpace
+
 /-- The normed algebra of `C^k` tangent endomorphism fields of a compact manifold is complete. -/
 instance instCompleteSpace : CompleteSpace (EndomorphismField I (k : ℕ∞) M) := by
   have := FiniteDimensional.completeSpace ℝ E

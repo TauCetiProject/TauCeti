@@ -64,6 +64,9 @@ Banach space in which the smooth perturbations are dense.
 * `TauCeti.NormedContDiffMapSupportedIn.instSecondCountableTopology`: the space is second
   countable, hence separable.
 * `TauCeti.NormedContDiffMapSupportedIn.dense_setOf_contDiff`: the smooth maps are dense.
+* `TauCeti.NormedContDiffMapSupportedIn.contDiff_eval`,
+  `TauCeti.NormedContDiffMapSupportedIn.fderiv_eval_apply`: evaluation `(f, x) ↦ f x` is jointly
+  `C^ℓ`, and for `ℓ ≠ 0` its derivative at `(f, x)` sends `(g, v)` to `g x + Df(x) v`.
 * `ContDiffMapSupportedIn.denseRange_monoCLM`: for convex `K`, a Banach space `F` and `n₂ ≤ n₁`,
   the inclusion `𝓓^{n₁}_{K}(E, F) → 𝓓^{n₂}_{K}(E, F)` has dense range.
 
@@ -340,6 +343,27 @@ theorem contDiff_eval :
       rw [hΦ, one_mul]
       exact norm_iteratedFDeriv_le_norm f hm z⟩
   rwa [univ_prod_univ, contDiffOn_univ] at h
+
+/-- **The derivative of evaluation.** For `ℓ ≠ 0`, the derivative of `(f, x) ↦ f x` at `(f, x)`
+in the direction `(g, v)` is `g x + Df(x) v`. -/
+theorem fderiv_eval_apply (hℓ : ℓ ≠ 0) (f g : NormedContDiffMapSupportedIn E F ℓ K) (x v : E) :
+    fderiv ℝ (fun p : NormedContDiffMapSupportedIn E F ℓ K × E ↦ p.1 p.2) (f, x) (g, v) =
+      g x + fderiv ℝ f x v := by
+  have hℓ' : (ℓ : ℕ∞ω) ≠ 0 := by exact_mod_cast hℓ
+  rw [← (contDiff_eval.differentiable hℓ' (f, x)).lineDeriv_eq_fderiv]
+  refine HasLineDerivAt.lineDeriv ?_
+  -- Along the line through `(f, x)` in the direction `(g, v)` the map is
+  -- `t ↦ f (x + t • v) + t • g (x + t • v)`.
+  have hline : HasDerivAt (fun t : ℝ ↦ x + t • v) v 0 := by
+    simpa using ((hasDerivAt_id (0 : ℝ)).smul_const v).const_add x
+  have hf : HasDerivAt (fun t : ℝ ↦ f (x + t • v)) (fderiv ℝ f x v) 0 :=
+    (f.contDiff.differentiable hℓ' x).hasFDerivAt.comp_hasDerivAt_of_eq 0 hline (by simp)
+  have hg : HasDerivAt (fun t : ℝ ↦ g (x + t • v)) (fderiv ℝ g x v) 0 :=
+    (g.contDiff.differentiable hℓ' x).hasFDerivAt.comp_hasDerivAt_of_eq 0 hline (by simp)
+  have h := hf.add ((hasDerivAt_id (0 : ℝ)).smul hg)
+  simp only [id, zero_smul, one_smul, zero_add, add_zero] at h
+  rw [HasLineDerivAt, add_comm (g x)]
+  exact h.congr_of_eventuallyEq (.of_forall fun t ↦ by simp)
 
 section Jet
 
