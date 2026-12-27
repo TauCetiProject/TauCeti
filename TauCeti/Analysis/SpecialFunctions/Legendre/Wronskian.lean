@@ -11,7 +11,6 @@ public import TauCeti.Analysis.ODE.Wronskian
 import TauCeti.Analysis.ODE.Complex.Wronskian
 import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.Calculus.FDeriv.Analytic
-import Mathlib.Analysis.Complex.CauchyIntegral
 
 /-!
 # Wronskians of solutions of the associated Legendre equation
@@ -34,7 +33,7 @@ criterion a solution is a combination of a fundamental pair with constant coeffi
 be fixed from values or limits. They are special cases of general identities: Lagrange's of
 `TauCeti.hasDerivAt_mul_wronskian_of_sturmLiouville`, Abel's of
 `IsOpen.mul_wronskian_eq_of_sturmLiouville`, the nonvanishing of the Wronskian of
-`IsOpen.wronskian_ne_zero_of_sturmLiouville`, and the span criterion of
+`IsOpen.mul_wronskian_ne_zero_of_sturmLiouville`, and the span criterion of
 `IsOpen.exists_eq_mul_add_mul_of_secondOrderLinearEquation`, whose leading coefficient `1 - z²` is
 nonzero off `{1, -1}`.
 
@@ -49,7 +48,7 @@ nonzero value of the Wronskian, only apply when `V` contains neither `1` nor `-1
   derivative `((ν₁ - ν₂) (ν₁ + ν₂ + 1) - (μ₁² - μ₂²) / (1 - z²)) f g`.
 * `TauCeti.one_sub_sq_mul_wronskian_eq_of_legendreEquation`: Abel's identity: for two solutions
   with the same `(ν, μ)` on a preconnected open set, `(1 - z²) 𝒲{f, g}` is constant.
-* `TauCeti.wronskian_ne_zero_of_legendreEquation`: on a preconnected open set, `(1 - z²)` times
+* `TauCeti.one_sub_sq_mul_wronskian_ne_zero_of_legendreEquation`: on a preconnected open set, `(1 - z²)` times
   the Wronskian of two solutions is nowhere zero as soon as the Wronskian is nonzero at one point.
 * `TauCeti.exists_eq_mul_add_mul_of_legendreEquation`: the span criterion: on a preconnected
   open set, two solutions whose Wronskian is nonzero at one point span all solutions.
@@ -131,7 +130,7 @@ theorem one_sub_sq_mul_wronskian_eq_of_legendreEquation {ν μ : ℂ} (hV : IsOp
 Legendre equation with the same degree `ν` and order `μ` is nonzero at one point `z₀ ∈ V`, then
 `(1 - z²) 𝒲{f, g}(z)` vanishes nowhere on `V`. In particular such a `V` contains neither `1` nor
 `-1`: if it contains one of them, the Wronskian of any two solutions is identically zero. -/
-theorem wronskian_ne_zero_of_legendreEquation {ν μ : ℂ} (hV : IsOpen V) (hVc : IsPreconnected V)
+theorem one_sub_sq_mul_wronskian_ne_zero_of_legendreEquation {ν μ : ℂ} (hV : IsOpen V) (hVc : IsPreconnected V)
     (hf : DifferentiableOn ℂ f V) (hg : DifferentiableOn ℂ g V)
     (hfe : ∀ z ∈ V, 1 - z ^ 2 ≠ 0 → (1 - z ^ 2) * deriv^[2] f z - 2 * z * deriv f z +
       (ν * (ν + 1) - μ ^ 2 / (1 - z ^ 2)) * f z = 0)
@@ -142,7 +141,7 @@ theorem wronskian_ne_zero_of_legendreEquation {ν μ : ℂ} (hV : IsOpen V) (hVc
     (1 - z ^ 2) * (f z * deriv g z - deriv f z * g z) ≠ 0 := by
   obtain ⟨c, hc, hc'⟩ :=
     dense_compl_one_inter_compl_neg_one.inter_open_nonempty V hV ⟨z₀, hz₀⟩
-  exact hV.wronskian_ne_zero_of_sturmLiouville hVc dense_compl_one_inter_compl_neg_one
+  exact hV.mul_wronskian_ne_zero_of_sturmLiouville hVc dense_compl_one_inter_compl_neg_one
     (p := fun z ↦ 1 - z ^ 2) (q := fun z ↦ ν * (ν + 1) - μ ^ 2 / (1 - z ^ 2))
     (fun z _ ↦ hasDerivAt_one_sub_sq z) hf hg
     (fun z hz ↦ legendreEquation_sturmLiouville (hfe z hz.1 (one_sub_sq_ne_zero hz.2)))

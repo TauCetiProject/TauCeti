@@ -56,7 +56,7 @@ has determinant `W`.
   identity on an open set, with the holomorphy of the Wronskian.
 * `IsOpen.mul_wronskian_eq_of_sturmLiouville`: Abel's identity for `(p w')' + q w = 0` on a
   preconnected open set, with the equation required only on a dense set.
-* `IsOpen.wronskian_ne_zero_of_sturmLiouville`: in the same setting, if `p` is nonzero at one
+* `IsOpen.mul_wronskian_ne_zero_of_sturmLiouville`: in the same setting, if `p` is nonzero at one
   point of `U` and the Wronskian is nonzero at one point, then `p` times the Wronskian is nowhere
   zero on `U`.
 * `IsOpen.exists_eq_mul_add_mul_of_secondOrderLinearEquation`: the span criterion for
@@ -320,7 +320,7 @@ Wronskian of `f` and `g` is nonzero at one point of `U`, then `p` times the Wron
 nowhere on `U`. In particular these hypotheses force `p` to have no zero in `U`: if `p` vanishes at
 a point of `U` but not identically on `U`, the Wronskian of any two such solutions is identically
 zero on `U`. -/
-theorem _root_.IsOpen.wronskian_ne_zero_of_sturmLiouville {U S : Set ℂ} (hU : IsOpen U)
+theorem _root_.IsOpen.mul_wronskian_ne_zero_of_sturmLiouville {U S : Set ℂ} (hU : IsOpen U)
     (hUc : IsPreconnected U) (hS : Dense S) {p p' q f g : ℂ → ℂ}
     (hp : ∀ z ∈ U, HasDerivAt p (p' z) z)
     (hf : DifferentiableOn ℂ f U) (hg : DifferentiableOn ℂ g U)
@@ -330,18 +330,17 @@ theorem _root_.IsOpen.wronskian_ne_zero_of_sturmLiouville {U S : Set ℂ} (hU : 
     (hW : f z₀ * deriv g z₀ - deriv f z₀ * g z₀ ≠ 0) (hz : z ∈ U) :
     p z * (f z * deriv g z - deriv f z * g z) ≠ 0 := by
   intro h
-  -- By Abel's identity `p 𝒲{f, g}` vanishes on `U`, so `p` vanishes near `z₀`, hence on `U`.
-  have hWc : ContinuousOn (fun y ↦ f y * deriv g y - deriv f y * g y) U :=
-    ((hf.fun_mul (hg.deriv hU)).fun_sub ((hf.deriv hU).fun_mul hg)).continuousOn
-  have hp₀ : p =ᶠ[nhds z₀] 0 := by
-    filter_upwards [hU.mem_nhds hz₀, (hWc.continuousAt (hU.mem_nhds hz₀)).eventually_ne hW]
-      with y hy hWy
-    have := hU.mul_wronskian_eq_of_sturmLiouville hUc hS hp hf hg hf' hg' hy hz
-    rw [h] at this
-    exact (mul_eq_zero.1 this).resolve_right hWy
+  -- By Abel's identity the analytic functions `p` and `𝒲{f, g}` have product `0` on `U`, so one
+  -- of them vanishes on `U`.
+  have hWd : DifferentiableOn ℂ (fun y ↦ f y * deriv g y - deriv f y * g y) U :=
+    (hf.fun_mul (hg.deriv hU)).fun_sub ((hf.deriv hU).fun_mul hg)
   have hpa : AnalyticOnNhd ℂ p U := DifferentiableOn.analyticOnNhd
     (fun y hy ↦ (hp y hy).differentiableAt.differentiableWithinAt) hU
-  exact hpc (hpa.eqOn_zero_of_preconnected_of_eventuallyEq_zero hUc hz₀ hp₀ hc)
+  rcases hpa.eq_zero_or_eq_zero_of_mul_eq_zero (hWd.analyticOnNhd hU)
+    (fun y hy ↦ (hU.mul_wronskian_eq_of_sturmLiouville hUc hS hp hf hg hf' hg' hy hz).trans h)
+    hUc with h' | h'
+  · exact hpc (h' c hc)
+  · exact hW (h' z₀ hz₀)
 
 /-- **The span criterion** for a second-order linear equation `P w'' + Q w' + R w = 0` on a
 preconnected open set `U ⊆ ℂ` whose leading coefficient `P` is nonzero on `U ∩ S` for a dense
