@@ -157,8 +157,13 @@ theorem bijective_baseChange₂_iff {L : Type*} [AddCommMonoid L] [Module R L]
 extended bilinear map identifies `S ⊗[R] M` with the linear maps `S ⊗[R] N → S ⊗[R] L`. -/
 theorem bijective_baseChange₂ {L : Type*} [AddCommMonoid L] [Module R L]
     {p : M →ₗ[R] N →ₗ[R] L} [Projective R N] [Module.Finite R N] (hp : Function.Bijective p) :
-    Function.Bijective (p.baseChange₂ S) :=
-  (bijective_baseChange₂_iff S p).2 ((LinearEquiv.ofBijective p hp).baseChange R S _ _).bijective
+    Function.Bijective (p.baseChange₂ S) := by
+  rw [bijective_baseChange₂_iff]
+  have h : ((LinearEquiv.ofBijective p hp).baseChange R S _ _).toLinearMap = p.baseChange S := by
+    ext
+    simp
+  rw [← h, LinearEquiv.coe_toLinearMap]
+  exact LinearEquiv.bijective _
 
 /-- For `N` finite and projective, the extended pairing is bijective onto `Dual S (S ⊗[R] N)` if and
 only if the base change of `p`, viewed as a map into `Dual R N`, is bijective. -/

@@ -158,8 +158,8 @@ theorem dual_smul (b : D.normalizer) (Λ : D.Lattice) :
     D.dual (b • Λ) = (star b)⁻¹ • D.dual Λ := by
   apply ELDatum.Lattice.ext
   rw [toSubmodule_dual, ELDatum.Lattice.toSubmodule_smul, ELDatum.Lattice.toSubmodule_smul,
-    Subgroup.coe_inv, coe_star_normalizer, toSubmodule_dual]
-  exact LinearMap.BilinForm.dualSubmodule_units_smul
+    Subgroup.coe_inv, coe_star_normalizer, toSubmodule_dual, Units.smul_def]
+  exact LinearMap.BilinForm.dualSubmodule_smul
     (fun v w ↦ by simp [Units.smul_def, D.form_smul_right]) Λ.toSubmodule
 
 /-- If multiplication by `b` maps `Λ` into `Λ'`, then multiplication by `b*` maps `Λ'*` into
@@ -228,8 +228,8 @@ def homothety (form : LinearMap.BilinForm K V) (hform : form.IsAlt) (hnd : form.
     intro _ hΛ'
     obtain ⟨d, rfl⟩ := ELDatum.mem_lattices_homothety.1 hΛ'
     refine ELDatum.mem_lattices_homothety.2 ⟨d⁻¹ * c, ?_⟩
-    rw [mul_smul, ← hΛ]
-    exact (LinearMap.BilinForm.dualSubmodule_units_smul
+    rw [mul_smul, ← hΛ, Units.smul_def d]
+    exact (LinearMap.BilinForm.dualSubmodule_smul
       (fun v w ↦ by simp [Units.smul_def]) Λ).symm
 
 variable {form : LinearMap.BilinForm K V} {hform : form.IsAlt} {hnd : form.Nondegenerate}

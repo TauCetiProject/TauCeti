@@ -255,8 +255,8 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] (L : Submo
 @[simp]
 theorem dual_smul {c : ℝ} (hc : c ≠ 0) : dual (c • L) = c⁻¹ • dual L := by
   simpa [dual_def, Units.smul_def] using
-    LinearMap.BilinForm.dualSubmodule_units_smul (B := innerₗ E) (B' := innerₗ E)
-      (a := .mk0 c hc) (a' := .mk0 c hc)
+    LinearMap.BilinForm.dualSubmodule_smul (B := innerₗ E) (B' := innerₗ E)
+      (a := c) (a' := .mk0 c hc)
       (fun x y ↦ by simp [Units.smul_def]) L
 
 /-- The scaled lattice `c • L` is integral exactly when `c² ⟪x, y⟫ ∈ ℤ` for all `x, y ∈ L`. -/

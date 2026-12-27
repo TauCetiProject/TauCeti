@@ -78,9 +78,9 @@ noncomputable def latticePairing [FaithfulSMul O K] (Λ : D.Lattice) :
 
 @[simp]
 theorem algebraMap_latticePairing [FaithfulSMul O K] (Λ : D.Lattice) (v : Λ.toSubmodule)
-    (w : (D.dual Λ).toSubmodule) : algebraMap O K (D.latticePairing Λ v w) = D.form v w :=
-  D.form.dualSubmodulePairing_spec
-    (Submodule.inclusion (D.toSubmodule_le_dualSubmodule_dual Λ) v) w
+    (w : (D.dual Λ).toSubmodule) : algebraMap O K (D.latticePairing Λ v w) = D.form v w := by
+  rw [latticePairing, LinearMap.comp_apply, LinearMap.BilinForm.dualSubmoduleToDual_apply_apply,
+    LinearMap.BilinForm.dualSubmodulePairing_spec, Submodule.coe_inclusion]
 
 variable [IsFractionRing O K]
 

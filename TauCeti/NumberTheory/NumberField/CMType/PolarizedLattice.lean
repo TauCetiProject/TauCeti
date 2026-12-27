@@ -161,7 +161,7 @@ theorem traceRiemannForm_mul_inv_mul_star_inv (ξ : E) (u : Eˣ) (x y : E) :
 theorem dualSubmodule_traceRiemannForm_units_smul (ξ : E) (u : Eˣ) (I : Submodule ℤ E) :
     (traceRiemannForm (ξ * ↑u⁻¹ * star (↑u⁻¹ : E))).dualSubmodule (u • I) =
       u • (traceRiemannForm ξ).dualSubmodule I := by
-  simpa using LinearMap.BilinForm.dualSubmodule_units_smul (a := u) (a' := u⁻¹)
+  simpa [Units.smul_def] using LinearMap.BilinForm.dualSubmodule_smul (a := (u : E)) (a' := u⁻¹)
     (fun x y ↦ by
       simpa [Units.smul_def, ← mul_assoc] using
         traceRiemannForm_mul_inv_mul_star_inv ξ u (↑u⁻¹ * x) y) I

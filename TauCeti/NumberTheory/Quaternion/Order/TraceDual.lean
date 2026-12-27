@@ -168,7 +168,8 @@ theorem traceDual_smul (β : ℍ[F,c₁,c₂,c₃]ˣ) (I : Submodule R ℍ[F,c�
       MulOpposite.op (↑β⁻¹ : ℍ[F,c₁,c₂,c₃]) • traceDual I := by
   -- The adjoint of left multiplication by `β` is right multiplication by `β`.
   simpa [traceDual, Units.smul_def, ← map_inv, ← MulOpposite.op_inv] using
-    LinearMap.BilinForm.dualSubmodule_units_smul (a := β) (a' := Units.opEquiv.symm (.op β))
+    LinearMap.BilinForm.dualSubmodule_smul (a := (β : ℍ[F,c₁,c₂,c₃]))
+      (a' := Units.opEquiv.symm (.op β))
       (B := reducedTraceForm c₁ c₂ c₃) (B' := reducedTraceForm c₁ c₂ c₃)
       (fun x y ↦ by simp [Units.smul_def, reducedTraceForm_apply, mul_assoc]) I
 
@@ -178,7 +179,7 @@ theorem traceDual_op_smul (β : ℍ[F,c₁,c₂,c₃]ˣ) (I : Submodule R ℍ[F,
       (↑β⁻¹ : ℍ[F,c₁,c₂,c₃]) • traceDual I := by
   -- The adjoint of right multiplication by `β` is left multiplication by `β`.
   simpa [traceDual, Units.smul_def] using
-    LinearMap.BilinForm.dualSubmodule_units_smul (a := Units.opEquiv.symm (.op β)) (a' := β)
+    LinearMap.BilinForm.dualSubmodule_smul (a := MulOpposite.op (β : ℍ[F,c₁,c₂,c₃])) (a' := β)
       (B := reducedTraceForm c₁ c₂ c₃) (B' := reducedTraceForm c₁ c₂ c₃)
       (fun x y ↦ by
         simp [Units.smul_def, reducedTraceForm_apply, ← mul_assoc,

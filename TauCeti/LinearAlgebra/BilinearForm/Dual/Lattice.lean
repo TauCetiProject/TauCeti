@@ -36,8 +36,8 @@ nondegenerate bilinear form over a fraction field.
   the ambient finite-dimensional space and lies in its own dual is finitely generated.
 
 * `LinearMap.BilinForm.dualSubmodule_anti`: dualizing reverses inclusions.
-* `LinearMap.BilinForm.dualSubmodule_units_smul`: the dual of `a L` is `a'⁻¹ L^∨` for units `a`
-  and `a'` adjoint to each other, for one form or two.
+* `LinearMap.BilinForm.dualSubmodule_smul`: the dual of `a L` is `a'⁻¹ L^∨` if `a'` is a unit and
+  adjoint to `a`, for one form or two.
 * `LinearMap.BilinForm.dualSubmodule_neg`: the dual for `-B` is the dual for `B`.
 * `LinearMap.BilinForm.dualSubmodule_le_of_nsmul_mem`: if `L₀ ⊇ n⁻¹ L`, then the dual of `L₀` for
   `n • B` lies in the dual of `L` for `B`.
@@ -67,19 +67,18 @@ theorem dualSubmodule_anti (B : LinearMap.BilinForm K V) :
     Antitone (B.dualSubmodule (R := R)) :=
   fun _ _ h _ hx y hy => hx y (h hy)
 
-/-- **Duals of scaled submodules.** Let `a` and `a'` be units of two monoids acting on `V`, such that
-`B' v (a • w) = B (a' • v) w`. The dual of `a • N` for `B'` is `a'⁻¹` times the dual of `N` for `B`.
-For `B' = B` this says that `a` and `a'` are adjoint to each other. The monoids can differ, as for
-left and right multiplication on an algebra. -/
-theorem dualSubmodule_units_smul {A A' : Type*} [Monoid A] [DistribMulAction A V]
-    [SMulCommClass A R V] [Monoid A'] [DistribMulAction A' V] [SMulCommClass A' R V]
-    {B B' : LinearMap.BilinForm K V} {a : Aˣ} {a' : A'ˣ}
-    (h : ∀ v w, B' v (a • w) = B (a' • v) w) (N : Submodule R V) :
+/-- **Duals of scaled submodules.** Let `a` be an element of a monoid acting on `V` and `a'` a unit
+of another one, such that `B' v (a • w) = B (a' • v) w`. The dual of `a • N` for `B'` is `a'⁻¹`
+times the dual of `N` for `B`. For `B' = B` the hypothesis says that `a` and `a'` are adjoint to
+each other. The monoids can differ, as for left and right multiplication on an algebra. -/
+theorem dualSubmodule_smul {A A' : Type*} [Monoid A] [DistribMulAction A V] [SMulCommClass A R V]
+    [Monoid A'] [DistribMulAction A' V] [SMulCommClass A' R V] {B B' : LinearMap.BilinForm K V}
+    {a : A} {a' : A'ˣ} (h : ∀ v w, B' v (a • w) = B (a' • v) w) (N : Submodule R V) :
     B'.dualSubmodule (a • N) = a'⁻¹ • B.dualSubmodule N := by
   have hσ (r : R) : RingHom.id K (algebraMap R K r) ∈ (1 : Submodule R K) :=
     Submodule.mem_one.2 ⟨r, rfl⟩
-  rw [← dualSubmodule_eq_bilinFormDualSubmodule _ hσ, ← dualSubmodule_eq_bilinFormDualSubmodule _ hσ,
-    Units.smul_def, Submodule.pointwise_smul_def,
+  rw [← dualSubmodule_eq_bilinFormDualSubmodule _ hσ,
+    ← dualSubmodule_eq_bilinFormDualSubmodule _ hσ, Submodule.pointwise_smul_def,
     dualSubmodule_map B hσ B' (g := DistribSMul.toLinearMap R V (a' : A')) h N]
   ext v
   rw [Units.smul_def, Submodule.mem_smul_pointwise_iff_exists, Submodule.mem_comap,
