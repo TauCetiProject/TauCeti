@@ -28,6 +28,8 @@ preserves `Φ`.
 
 * `TauCeti.CMType.cocharacter`: the cocharacter `μ_Φ`.
 * `TauCeti.CMType.cocharacter_multiplicativeGroupCharacter`: its values on the characters `χ_φ`.
+* `TauCeti.CMType.characterValue_pointsHom_scalarConjCocharacter_cocharacter`: the values of the
+  characters `χ_φ` on the points of the transport of `μ_Φ` by an automorphism of `ℂ`.
 * `TauCeti.CMType.cocharacter_injective`: `Φ` is determined by `μ_Φ`.
 * `TauCeti.CMType.scalarConjCocharacter_cocharacter_eq_cocharacter_iff`: an automorphism `σ` of `ℂ`
   carries `μ_Φ` to `μ_Ψ` if and only if `σΦ = Ψ`; for `Ψ = Φ` it fixes `μ_Φ` if and only if it
@@ -131,6 +133,22 @@ theorem scalarConjCocharacter_cocharacter_multiplicativeGroupCharacter (σ : ℂ
   rw [hσ, ← smul_multiplicativeGroupCharacter, ScalarAut.val_smul,
     BialgHom.scalarConjCocharacter_smul_of_isGroupLikeElem _ _ (GroupLike.isGroupLikeElem_val _)]
 
+/-- **The values of the transports of `μ_Φ` on points.** For an automorphism `σ` of `ℂ` and a unit
+`u` of a `ℂ`-algebra, the character `χ_φ` takes the value `u` at the point `(σ μ_Φ)(u)` of
+`Res_{E/ℚ} 𝔾ₘ` if `σ⁻¹ ∘ φ ∈ Φ`, and the value `1` otherwise. -/
+theorem characterValue_pointsHom_scalarConjCocharacter_cocharacter (σ : ℂ ≃ₐ[ℚ] ℂ) (φ : E →+* ℂ)
+    [Decidable ((σ.symm : ℂ →+* ℂ).comp φ ∈ Φ)] {A : Type*} [CommRing A] [Algebra ℂ A] (u : Aˣ) :
+    (multiplicativeGroupCharacter (K := ℚ) φ.toRatAlgHom).characterValue A
+        (Cocharacter.pointsHom A (Φ.cocharacter.scalarConjCocharacter σ) u) =
+      if (σ.symm : ℂ →+* ℂ).comp φ ∈ Φ then u else 1 := by
+  have h := Φ.scalarConjCocharacter_cocharacter_multiplicativeGroupCharacter σ
+    ((σ.symm : ℂ →+* ℂ).comp φ)
+  rw [cocharacter_multiplicativeGroupCharacter, ← RingHom.comp_assoc,
+    show (σ : ℂ →+* ℂ).comp (σ.symm : ℂ →+* ℂ) = .id ℂ by ext; simp, RingHom.id_comp] at h
+  ext
+  rw [GroupLike.val_characterValue, Cocharacter.pointsHom_apply, BialgHom.mapDomain_apply_apply, h]
+  split_ifs <;> simp
+
 variable {Φ} in
 /-- **An automorphism `σ` of `ℂ` carries `μ_Φ` to `μ_Ψ` if and only if `σΦ = Ψ`.** In particular
 `σ` fixes `μ_Φ` if and only if it preserves `Φ`. -/
@@ -138,8 +156,7 @@ theorem scalarConjCocharacter_cocharacter_eq_cocharacter_iff {Ψ : CMType E} {σ
     Φ.cocharacter.scalarConjCocharacter σ = Ψ.cocharacter ↔
       ∀ φ : E →+* ℂ, (σ : ℂ →+* ℂ).comp φ ∈ Ψ ↔ φ ∈ Φ := by
   classical
-  have : Algebra.Etale ℚ E :=
-    algebraEtale_iff_finite_and_isReduced.mpr ⟨inferInstance, inferInstance⟩
+  have := algebraEtale_of_isReduced ℚ E
   have key := Φ.scalarConjCocharacter_cocharacter_multiplicativeGroupCharacter σ
   constructor
   · intro h φ

@@ -27,6 +27,7 @@ radical.
 
 ## Main results
 
+* `TauCeti.algebraEtale_of_isReduced`: a finite reduced algebra over a perfect field is étale.
 * `TauCeti.algebraEtale_iff_finite_and_isReduced`: an algebra over a perfect field is étale if and
   only if it is finite and reduced.
 * `TauCeti.card_algHom_lt_finrank_of_not_isReduced`: a finite algebra over a field that is not
@@ -43,17 +44,21 @@ namespace TauCeti
 converse, Mathlib's Artinian decomposition `IsArtinianRing.equivPi` gives finite field-extension
 factors, which are separable over the perfect base field;
 `Algebra.Etale.iff_exists_algEquiv_prod` recognizes such a product as étale. -/
-/-- An algebra over a perfect field is étale if and only if it is finite and reduced. -/
-theorem algebraEtale_iff_finite_and_isReduced {k A : Type*} [Field k] [PerfectField k]
-    [CommRing A] [Algebra k A] : Algebra.Etale k A ↔ Module.Finite k A ∧ IsReduced A := by
-  refine ⟨fun _ ↦ ⟨Algebra.FormallyUnramified.finite_of_free k A,
-    Algebra.FormallyUnramified.isReduced_of_field k A⟩, fun ⟨_, _⟩ ↦ ?_⟩
+/-- A finite reduced algebra over a perfect field is étale. -/
+theorem algebraEtale_of_isReduced (k A : Type*) [Field k] [PerfectField k] [CommRing A]
+    [Algebra k A] [Module.Finite k A] [IsReduced A] : Algebra.Etale k A := by
   have : IsArtinianRing A := .of_finite k A
   let _ (m : MaximalSpectrum A) : Field (A ⧸ m.asIdeal) := Ideal.Quotient.field _
   -- Each factor `A ⧸ m` is finite over `k` as a quotient of `A`, and separable as `k` is perfect.
   exact (Algebra.Etale.iff_exists_algEquiv_prod k A).mpr
     ⟨_, inferInstance, _, _, _, (IsArtinianRing.equivPi A).restrictScalars k,
       fun _ ↦ ⟨inferInstance, inferInstance⟩⟩
+
+/-- An algebra over a perfect field is étale if and only if it is finite and reduced. -/
+theorem algebraEtale_iff_finite_and_isReduced {k A : Type*} [Field k] [PerfectField k]
+    [CommRing A] [Algebra k A] : Algebra.Etale k A ↔ Module.Finite k A ∧ IsReduced A :=
+  ⟨fun _ ↦ ⟨Algebra.FormallyUnramified.finite_of_free k A,
+    Algebra.FormallyUnramified.isReduced_of_field k A⟩, fun ⟨_, _⟩ ↦ algebraEtale_of_isReduced k A⟩
 
 open Module
 
@@ -93,7 +98,7 @@ theorem card_algHom_eq_finrank_iff_isReduced [PerfectField k] [Module.Finite k A
   refine ⟨fun h ↦ ?_, fun _ ↦ ?_⟩
   · by_contra hA
     exact (card_algHom_lt_finrank_of_not_isReduced k A L hA).ne h
-  · have := algebraEtale_iff_finite_and_isReduced.mpr ⟨‹Module.Finite k A›, ‹IsReduced A›⟩
+  · have := algebraEtale_of_isReduced k A
     exact Algebra.Etale.card_algHom_eq_finrank k A L
 
 end TauCeti

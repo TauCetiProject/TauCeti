@@ -38,6 +38,8 @@ and `Φ*` depends only on the component of `Φ` there.
 
 * `TauCeti.CMType.mem_reflexType_iff`: if `σ` extends `ψ`, then `ψ ∈ Φ*` exactly when
   `σ⁻¹ ∘ τ ∈ Φ`.
+* `TauCeti.CMType.comp_inclusion_mem_reflexType_iff_symm_comp_mem`: the same for the restriction to
+  `E*` of an embedding of a larger subfield of `ℂ`.
 * `TauCeti.CMType.mem_reflexType_star_iff`: the reflex type of the complementary type is
   complementary.
 * `TauCeti.CMType.reflexType_comp`: `Φ*` for the embedding `σ ∘ τ` is `σΦ*`.
@@ -55,6 +57,8 @@ and `Φ*` depends only on the component of `Φ` there.
   along any lift `E** → E` of the inclusion `E** ⊆ ℂ` through `τ`, and such a lift exists.
 * `TauCeti.CMType.comp_inclusion_mem_reflexType_iff`: on a field `k` containing `φ(E)` for all
   `φ ∈ Φ`, an embedding `ρ` restricts into `Φ*` exactly when `ρ ∘ φ = τ` for some `φ ∈ Φ`.
+* `TauCeti.CMType.StarCompCommute.of_coe_eq_singleton`: a ring with a one-element CM type has
+  `TauCeti.CMType.StarCompCommute`.
 * `TauCeti.CMType.coe_reflexType_of_coe_eq_singleton`: if `Φ = {φ}`, as for an imaginary quadratic
   field, then `Φ*` for the embedding `φ` is the inclusion `E* ⊆ ℂ`.
 
@@ -99,6 +103,15 @@ theorem mem_reflexType_iff {Φ : CMType E} {τ : E →+* ℂ} {ψ : Φ.reflexFie
     ψ ∈ Φ.reflexType τ ↔ (σ.symm : ℂ →+* ℂ).comp τ ∈ Φ := by
   rw [← mem_smul]
   exact exists_extension_mem_smul_iff hσ
+
+/-- **Membership in the reflex type for embeddings of a larger field.** Let `ρ` be an embedding of a
+field `k ⊆ ℂ` containing `E*`, and `σ` an automorphism of `ℂ` that extends `ρ`. The restriction of
+`ρ` to `E*` lies in the reflex type exactly when `σ⁻¹ ∘ τ` lies in `Φ`. -/
+theorem comp_inclusion_mem_reflexType_iff_symm_comp_mem {Φ : CMType E} {τ : E →+* ℂ}
+    {k : IntermediateField ℚ ℂ} (hk : Φ.reflexField ≤ k) {ρ : k →+* ℂ} {σ : RingAut ℂ}
+    (hσ : ∀ x : k, σ x = ρ x) :
+    ρ.comp (IntermediateField.inclusion hk) ∈ Φ.reflexType τ ↔ (σ.symm : ℂ →+* ℂ).comp τ ∈ Φ :=
+  mem_reflexType_iff fun x ↦ hσ (IntermediateField.inclusion hk x)
 
 /-- The restriction of an automorphism `σ` of `ℂ` to `E*` lies in the reflex type exactly when
 `σ⁻¹ ∘ τ` lies in `Φ`. -/
@@ -236,6 +249,25 @@ theorem exists_induced_comap_reflexField_reflexType_eq {E : Type*} [Field E] [Nu
   rw [← SetLike.ext_iff.mp hind φ, ← SetLike.ext_iff.mp hind ψ, mem_induced, mem_induced]
   refine Eq.to_iff (congrArg (· ∈ _) (RingHom.ext fun y ↦ h ⟨j y, ?_⟩))
   simp [← RingHom.comp_apply τ j, hj]
+
+/-- **A one-element CM type forces `StarCompCommute`.** If `Φ = {φ}`, then `φ` and its conjugate are
+the only embeddings, so composition with an endomorphism of `ℂ` fixes both or exchanges them. -/
+theorem StarCompCommute.of_coe_eq_singleton {F : Type*} [CommRing F] {Φ : CMType F} {φ : F →+* ℂ}
+    (hΦ : (Φ : Set (F →+* ℂ)) = {φ}) : StarCompCommute F where
+  star_comp σ ψ := by
+    have hmem (χ : F →+* ℂ) : χ ∈ Φ ↔ χ = φ := by rw [← SetLike.mem_coe, hΦ, Set.mem_singleton_iff]
+    have hne : σ.comp (star ψ) ≠ σ.comp ψ := fun h ↦ Φ.ringHom_star_ne_self ψ <|
+      RingHom.ext fun x ↦ σ.injective (RingHom.congr_fun h x)
+    have heq {χ χ' : F →+* ℂ} (h : χ ∈ Φ ↔ χ' ∈ Φ) : χ = χ' := by
+      by_cases hχ : χ ∈ Φ
+      · rw [(hmem χ).mp hχ, (hmem χ').mp (h.mp hχ)]
+      · have h₁ := (hmem _).mp ((Φ.star_mem_iff χ).mpr hχ)
+        have h₂ := (hmem _).mp ((Φ.star_mem_iff χ').mpr (mt h.mpr hχ))
+        exact star_injective (h₁.trans h₂.symm)
+    refine heq ⟨fun h ↦ ?_, fun h ↦ ?_⟩
+    · by_contra h'
+      exact hne (heq (iff_of_false h' ((Φ.star_mem_iff _).mp h)))
+    · exact (Φ.star_mem_iff _).mpr fun h' ↦ hne (heq (iff_of_true h h'))
 
 /-- **The reflex type of a one-element type.** If `Φ = {φ}`, as on an imaginary quadratic field,
 then its reflex type with respect to `φ` consists of the inclusion `E* ⊆ ℂ`. -/
