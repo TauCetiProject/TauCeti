@@ -69,8 +69,8 @@ field, is induced from such an eigenline
 
 * `WeierstrassCurve.tateModuleMap_mem_range_algebraMap_iff`: over a separably closed field in which
   `ℓ` is invertible, `T_ℓ f` is a scalar exactly when `f` is an integer.
-* `WeierstrassCurve.commute_tateModuleGaloisRepresentation_of_mem_ker`: if some endomorphism is not
-  an integer, the automorphisms fixing every endomorphism commute on `T_ℓ (W⁄K)`.
+* `WeierstrassCurve.commute_tateModuleGaloisRepresentation_of_galoisConj_eq_self`: the automorphisms
+  fixing an endomorphism which is not an integer commute on `T_ℓ (W⁄K)`.
 * `WeierstrassCurve.isCompl_eigenspace_baseChange_tateModuleMap`: if `X² - t X + deg f` has roots
   `μ` and `ν` in `L` and `μ - ν` is a unit, the `μ`- and `ν`-eigenspaces of `T_ℓ f` are
   complementary.
@@ -211,7 +211,9 @@ theorem finrank_eigenspace_baseChange_tateModuleMap [IsSepClosed K] [Field L] [A
   have hscalar {c : L} (hc : End.eigenspace ((f.tateModuleMap ℓ).baseChange L) c = ⊤) :
       2 * c = μ + ν :=
     hadd ▸ two_mul_eq_polar_of_baseChange_tateModuleMap_eq_smul W ℓ hℓ f
-      (LinearMap.ext fun v ↦ End.mem_eigenspace_iff.mp (hc ▸ Submodule.mem_top))
+      (LinearMap.ext fun v ↦ by
+        rw [LinearMap.smul_apply, LinearMap.id_apply, ← End.mem_eigenspace_iff, hc]
+        exact Submodule.mem_top)
   have hadd' := Submodule.finrank_add_eq_of_isCompl
     (isCompl_eigenspace_baseChange_tateModuleMap W ℓ f hadd hmul (sub_ne_zero.mpr hne).isUnit)
   have hμ : End.eigenspace ((f.tateModuleMap ℓ).baseChange L) μ ≠ ⊤ := fun h ↦
@@ -237,20 +239,20 @@ private theorem commute_baseChange_tateModuleMap (f : Hom (W⁄K).toAffine (W⁄
     {σ : K ≃ₐ[F] K} (hσ : σ ∈ (Hom.galoisAction K W).ker) :
     Commute ((f.tateModuleMap ℓ).baseChange L)
       ((W.tateModuleGaloisRepresentation ℓ).baseChange L σ) := by
-  have h := Hom.tateModuleMap_comp_tateModuleGaloisRepresentation ℓ W W
+  have h := Hom.commute_tateModuleMap_tateModuleGaloisRepresentation ℓ W
     ((Hom.mem_ker_galoisAction W).mp hσ f)
-  rw [commute_iff_eq, Representation.baseChange_apply, End.mul_eq_comp, End.mul_eq_comp,
-    ← LinearMap.baseChange_comp, h, LinearMap.baseChange_comp]
+  rw [commute_iff_eq, Representation.baseChange_apply, ← LinearMap.baseChange_mul, h.eq,
+    LinearMap.baseChange_mul]
 
 end CommRing
 
-/-- **The automorphisms fixing every endomorphism commute on the Tate module**, if some
-endomorphism `f` of `W⁄K` is not an integer, `K` is separably closed and `ℓ` is invertible in
-`K`. -/
-theorem commute_tateModuleGaloisRepresentation_of_mem_ker [IsSepClosed K] (hℓ : (ℓ : K) ≠ 0)
-    {f : Hom (W⁄K).toAffine (W⁄K).toAffine}
+/-- **The automorphisms fixing an endomorphism which is not an integer commute on the Tate module**:
+if `f^σ = f` and `f^τ = f` for an endomorphism `f` of `W⁄K` which is not an integer, `K` is
+separably closed and `ℓ` is invertible in `K`, then `σ` and `τ` commute on `T_ℓ (W⁄K)`. -/
+theorem commute_tateModuleGaloisRepresentation_of_galoisConj_eq_self [IsSepClosed K]
+    (hℓ : (ℓ : K) ≠ 0) {f : Hom (W⁄K).toAffine (W⁄K).toAffine}
     (hf : f ∉ Set.range ((↑) : ℤ → Hom (W⁄K).toAffine (W⁄K).toAffine)) {σ τ : K ≃ₐ[F] K}
-    (hσ : σ ∈ (Hom.galoisAction K W).ker) (hτ : τ ∈ (Hom.galoisAction K W).ker) :
+    (hσ : f.galoisConj W W σ = f) (hτ : f.galoisConj W W τ = f) :
     Commute (W.tateModuleGaloisRepresentation ℓ σ) (W.tateModuleGaloisRepresentation ℓ τ) := by
   -- The basis of the Tate module is stated with classical decidable equality on `K`.
   obtain rfl : ‹DecidableEq K› = fun a b ↦ Classical.propDecidable (a = b) := Subsingleton.elim _ _
@@ -258,10 +260,9 @@ theorem commute_tateModuleGaloisRepresentation_of_mem_ker [IsSepClosed K] (hℓ 
   -- both commute with `T_ℓ f`, whose matrix is not a scalar, so its commutant is commutative
   obtain ⟨e⟩ := (W⁄K).nonempty_linearEquiv_tateModule hℓ
   let m := LinearMap.toMatrixAlgEquiv (Basis.ofEquivFun e)
-  have hcomm {ρ : K ≃ₐ[F] K} (hρ : ρ ∈ (Hom.galoisAction K W).ker) :
+  have hcomm {ρ : K ≃ₐ[F] K} (hρ : f.galoisConj W W ρ = f) :
       Commute (m (f.tateModuleMap ℓ)) (m (W.tateModuleGaloisRepresentation ℓ ρ)) :=
-    Commute.map (Hom.tateModuleMap_comp_tateModuleGaloisRepresentation ℓ W W
-      ((Hom.mem_ker_galoisAction W).mp hρ f)) m
+    (Hom.commute_tateModuleMap_tateModuleGaloisRepresentation ℓ W hρ).map m
   refine Commute.of_map m.injective
     (TauCeti.commute_of_commute_fin_two (fun ⟨c, hc⟩ ↦ hf ?_) (hcomm hσ) (hcomm hτ))
   refine (tateModuleMap_mem_range_algebraMap_iff (W⁄K) ℓ hℓ).mp ⟨c, m.injective ?_⟩

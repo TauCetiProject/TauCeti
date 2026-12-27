@@ -13,8 +13,10 @@ public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Hom.ComplexMultipl
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Hom.Galois.Basic
 -- Proof-only: the square of an automorphism fixes every endomorphism.
 import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Hom.Galois.ComplexMultiplication
--- Proof-only: automorphisms fixing every endomorphism commute on the Tate module.
+-- Proof-only: automorphisms fixing a non-integer endomorphism commute on the Tate module.
 import TauCeti.AlgebraicGeometry.EllipticCurve.TateModule.ComplexMultiplication
+-- Proof-only: automorphisms of `K` extend to an algebraic closure.
+import TauCeti.FieldTheory.IsAlgClosed.Automorphism
 -- Proof-only: commutators in the kernel of a homomorphism.
 import TauCeti.GroupTheory.Commutator.Basic
 -- Proof-only: opposite transvections commute exactly when their coefficients multiply to zero.
@@ -29,7 +31,8 @@ fixing every endomorphism of `W⁄K` commute with a non-scalar operator on each 
 which has rank two, so they commute with each other there, and hence on the torsion `E[n]`. They
 form a subgroup of index at most two, so the image of the Galois action on `E[n]` has an abelian
 subgroup of index at most two. In particular the squares of any two elements of the image commute,
-and so do any two elements of odd order.
+and so do any two elements of odd order. These two consequences hold for every extension `K` of
+`F`, since automorphisms of `K` extend to an algebraic closure of `K`.
 
 Read backwards, this is a criterion for a curve *not* to have complex multiplication: it is enough
 to find in the image two elements whose squares do not commute, for instance two opposite
@@ -48,8 +51,8 @@ geometric complex multiplication cannot be omitted from Serre's open image theor
 
 ## Main results
 
-* `WeierstrassCurve.commute_torsionGaloisRepresentation_of_mem_ker`: if some endomorphism is not an
-  integer, the automorphisms fixing every endomorphism commute on `E[n]`.
+* `WeierstrassCurve.commute_torsionGaloisRepresentation_of_galoisConj_eq_self`: the automorphisms
+  fixing an endomorphism which is not an integer commute on `E[n]`.
 * `WeierstrassCurve.HasGeometricCM.commute_map_sq` and
   `WeierstrassCurve.HasGeometricCM.commute_map_of_odd_orderOf`: for a curve with geometric complex
   multiplication in characteristic zero, the squares of two elements of the image commute, and so do
@@ -75,16 +78,16 @@ open scoped WeierstrassCurve commutatorElement
 
 namespace WeierstrassCurve
 
-variable {F K : Type*} [Field F] [Field K] [Algebra F K] [IsSepClosed K] [DecidableEq K]
+variable {F K : Type*} [Field F] [Field K] [Algebra F K] [DecidableEq K]
   {W : WeierstrassCurve F} [W.IsElliptic] {n : ℕ}
 
-/-- **The automorphisms fixing every endomorphism commute on torsion**: if some endomorphism of
-`W⁄K` is not an integer, `K` is separably closed and `n` is invertible in `K`, two automorphisms of
-`K / F` fixing every endomorphism of `W⁄K` commute on `E[n]`. -/
-theorem commute_torsionGaloisRepresentation_of_mem_ker (hn : (n : K) ≠ 0)
-    {f : Hom (W⁄K).toAffine (W⁄K).toAffine}
+/-- **The automorphisms fixing an endomorphism which is not an integer commute on torsion**: if
+`f^σ = f` and `f^τ = f` for an endomorphism `f` of `W⁄K` which is not an integer, `K` is separably
+closed and `n` is invertible in `K`, then `σ` and `τ` commute on `E[n]`. -/
+theorem commute_torsionGaloisRepresentation_of_galoisConj_eq_self [IsSepClosed K]
+    (hn : (n : K) ≠ 0) {f : Hom (W⁄K).toAffine (W⁄K).toAffine}
     (hf : f ∉ Set.range ((↑) : ℤ → Hom (W⁄K).toAffine (W⁄K).toAffine)) {σ τ : K ≃ₐ[F] K}
-    (hσ : σ ∈ (Hom.galoisAction K W).ker) (hτ : τ ∈ (Hom.galoisAction K W).ker) :
+    (hσ : f.galoisConj W W σ = f) (hτ : f.galoisConj W W τ = f) :
     Commute (W.torsionGaloisRepresentation K n σ) (W.torsionGaloisRepresentation K n τ) := by
   rw [← MonoidHom.commutatorElement_mem_ker_iff, MonoidHom.mem_ker,
     torsionGaloisRepresentation_eq_one_iff]
@@ -96,20 +99,23 @@ theorem commute_torsionGaloisRepresentation_of_mem_ker (hn : (n : K) ≠ 0)
     have hℓK : (ℓ : K) ≠ 0 := fun h ↦ hn <| by
       obtain ⟨m, rfl⟩ := Nat.dvd_of_mem_primeFactors hℓ
       rw [Nat.cast_mul, h, zero_mul]
-    exact (W.tateModuleGaloisRepresentation_eq_one_iff hℓK).mp <|
+    exact (W.tateModuleGaloisRepresentation_eq_one_iff hℓK).mp <| MonoidHom.mem_ker.mp <|
       (MonoidHom.commutatorElement_mem_ker_iff _).mpr
-        (commute_tateModuleGaloisRepresentation_of_mem_ker W ℓ hℓK hf hσ hτ)
+        (commute_tateModuleGaloisRepresentation_of_galoisConj_eq_self W ℓ hℓK hf hσ hτ)
   -- and these subgroups generate `E[n]`
+  let fixed : Submodule ℤ (W⁄K).toAffine.Point :=
+    LinearMap.eqLocus (Affine.Point.map (W' := W) ⁅σ, τ⁆.toAlgHom).toIntLinearMap LinearMap.id
+  have hmem (Q : (W⁄K).toAffine.Point) :
+      Q ∈ fixed ↔ Affine.Point.map ⁅σ, τ⁆.toAlgHom Q = Q := by
+    rw [LinearMap.mem_eqLocus, AddMonoidHom.coe_toIntLinearMap, LinearMap.id_apply]
   have hle : Submodule.torsionBy ℤ (W⁄K).toAffine.Point
-      (∏ ℓ ∈ n.primeFactors, ((ℓ ^ n.factorization ℓ : ℕ) : ℤ)) ≤
-      LinearMap.eqLocus (Affine.Point.map (W' := W) ⁅σ, τ⁆.toAlgHom).toIntLinearMap
-        LinearMap.id := by
+      (∏ ℓ ∈ n.primeFactors, ((ℓ ^ n.factorization ℓ : ℕ) : ℤ)) ≤ fixed := by
     rw [← Submodule.iSup_torsionBy_eq_torsionBy_prod fun ℓ hℓ ℓ' hℓ' hne ↦
       Nat.isCoprime_iff_coprime.mpr (Nat.coprime_pow_primes _ _
         (Nat.prime_of_mem_primeFactors hℓ) (Nat.prime_of_mem_primeFactors hℓ') hne)]
-    exact iSup₂_le fun ℓ hℓ Q hQ ↦ hprime ℓ hℓ _ Q <| by
+    exact iSup₂_le fun ℓ hℓ Q hQ ↦ (hmem Q).mpr <| hprime ℓ hℓ _ Q <| by
       rwa [Submodule.mem_torsionBy_iff, natCast_zsmul] at hQ
-  refine hle ((Submodule.mem_torsionBy_iff _ _).mpr ?_)
+  refine (hmem P).mp (hle ((Submodule.mem_torsionBy_iff _ _).mpr ?_))
   have hn0 : n ≠ 0 := fun h ↦ hn (by rw [h, Nat.cast_zero])
   rw [← Nat.cast_prod, natCast_zsmul, ← Nat.prod_factorization_eq_prod_primeFactors,
     Nat.prod_factorization_pow_eq_self hn0, hP]
@@ -122,20 +128,36 @@ namespace HasGeometricCM
 
 variable {M : Type*} [Monoid M]
 
-/-- **The Galois image of a curve with complex multiplication is virtually abelian**: let `W` have
-geometric complex multiplication over a field `F` of characteristic zero, let `K` be a separably
-closed extension of `F` and `n ≠ 0`. For every homomorphism `Φ` on `Aut(K / F)` which is trivial on
-the automorphisms acting trivially on `E[n]`, the squares of any two values of `Φ` commute. -/
+/-- **Squares in the Galois image of a curve with complex multiplication commute**: let `W` have
+geometric complex multiplication over a field `F` of characteristic zero, let `K` be an extension
+of `F` and `n ≠ 0`. For every homomorphism `Φ` on `Aut(K / F)` which is trivial on the
+automorphisms acting trivially on `E[n]`, the squares of any two values of `Φ` commute. -/
 theorem commute_map_sq (hW : W.HasGeometricCM) (hn : n ≠ 0) (Φ : (K ≃ₐ[F] K) →* M)
     (hΦ : (W.torsionGaloisRepresentation K n).ker ≤ Φ.ker) (σ τ : K ≃ₐ[F] K) :
     Commute (Φ σ ^ 2) (Φ τ ^ 2) := by
-  have : CharZero K := charZero_of_injective_algebraMap (algebraMap F K).injective
-  obtain ⟨f, hf⟩ := hW.exists_notMem_range_intCast K
-  -- the squares of automorphisms fix every endomorphism, so they commute on `E[n]`
+  classical
+  let Ω := AlgebraicClosure K
+  have : CharZero Ω := charZero_of_injective_algebraMap (algebraMap F Ω).injective
+  obtain ⟨f, hf⟩ := hW.exists_notMem_range_intCast Ω
+  -- extend the automorphisms to an algebraic closure `Ω` of `K`
+  obtain ⟨σ', hσ'⟩ := σ.exists_algEquiv_apply_algebraMap (Ω := Ω)
+  obtain ⟨τ', hτ'⟩ := τ.exists_algEquiv_apply_algebraMap (Ω := Ω)
+  have hfix (ρ : Ω ≃ₐ[F] Ω) : f.galoisConj W W (ρ ^ 2) = f :=
+    (Hom.mem_ker_galoisAction W).mp (Hom.sq_mem_ker_galoisAction W ρ) f
+  -- the squares of the extensions fix every endomorphism, so they commute on the `n`-torsion
+  have h := (MonoidHom.commutatorElement_mem_ker_iff _).mpr <|
+    commute_torsionGaloisRepresentation_of_galoisConj_eq_self (W := W)
+      (Nat.cast_ne_zero.mpr hn) hf (hfix σ') (hfix τ')
   rw [← map_pow, ← map_pow, ← MonoidHom.commutatorElement_mem_ker_iff]
-  exact hΦ <| (MonoidHom.commutatorElement_mem_ker_iff _).mpr <|
-    commute_torsionGaloisRepresentation_of_mem_ker (Nat.cast_ne_zero.mpr hn) hf
-      (Hom.sq_mem_ker_galoisAction W σ) (Hom.sq_mem_ker_galoisAction W τ)
+  refine hΦ (MonoidHom.mem_ker.mpr ?_)
+  refine torsionGaloisRepresentation_eq_one_of_apply_algebraMap (fun x ↦ ?_)
+    (MonoidHom.mem_ker.mp h)
+  have hinv {ρ : K ≃ₐ[F] K} {ρ' : Ω ≃ₐ[F] Ω}
+      (hρ : ∀ x, ρ' (algebraMap K Ω x) = algebraMap K Ω (ρ x)) (x : K) :
+      ρ'⁻¹ (algebraMap K Ω x) = algebraMap K Ω (ρ⁻¹ x) := by
+    rw [AlgEquiv.aut_inv, AlgEquiv.symm_apply_eq, hρ, AlgEquiv.aut_inv, AlgEquiv.apply_symm_apply]
+  simp only [commutatorElement_def, sq, mul_inv_rev, AlgEquiv.mul_apply, hσ', hτ', hinv hσ',
+    hinv hτ']
 
 /-- **Elements of odd order in the Galois image of a curve with complex multiplication commute**:
 in the situation of `WeierstrassCurve.HasGeometricCM.commute_map_sq`, two values of `Φ` of odd order
@@ -163,13 +185,13 @@ private theorem HasGeometricCM.commute_toMatrix_sq {ι : Type*} [Fintype ι] [De
     ← LinearMap.toMatrix_mul, (hW.commute_map_sq hn ρ hρ σ τ).eq]
 
 /-- **Two opposite transvections in the Galois image exclude complex multiplication.** Let `W` be an
-elliptic curve over a field `F` of characteristic zero, `K` a separably closed extension of `F`,
-`n ≠ 0`, and `ρ` a representation of `Aut(K / F)` with a finite basis `b`, on which the
-automorphisms acting trivially on `E[n]` act trivially, such as `E[n]` itself or its dual. If two
-automorphisms act by the matrices `1 + x E_ij` and `1 + y E_ji`, with `i ≠ j` and `4 x y ≠ 0`, then
-`W` has no geometric complex multiplication. The condition `4 x y ≠ 0` cannot be omitted: for
-`n = 2`, the Galois group of `ℚ` acts on the `2`-torsion of `y² = x³ - 2`, which has complex
-multiplication by `ℤ[ζ₃]`, through all of `GL₂(𝔽₂)`. -/
+elliptic curve over a field `F` of characteristic zero, `K` an extension of `F`, `n ≠ 0`, and `ρ` a
+representation of `Aut(K / F)` with a finite basis `b`, on which the automorphisms acting trivially
+on `E[n]` act trivially, such as `E[n]` itself or its dual. If two automorphisms act by the
+matrices `1 + x E_ij` and `1 + y E_ji`, with `i ≠ j` and `4 x y ≠ 0`, then `W` has no geometric
+complex multiplication. The condition `4 x y ≠ 0` cannot be omitted: for `n = 2`, the Galois group
+of `ℚ` acts on the `2`-torsion of `y² = x³ - 2`, which has complex multiplication by `ℤ[ζ₃]`,
+through all of `GL₂(𝔽₂)`. -/
 theorem not_hasGeometricCM_of_toMatrix_eq_transvection {ι : Type*} [Fintype ι] [DecidableEq ι]
     (hn : n ≠ 0) (ρ : Representation R (K ≃ₐ[F] K) V)
     (hρ : (W.torsionGaloisRepresentation K n).ker ≤ ρ.ker) (b : Module.Basis ι R V) {i j : ι}
@@ -183,11 +205,11 @@ theorem not_hasGeometricCM_of_toMatrix_eq_transvection {ι : Type*} [Fintype ι]
   linear_combination h
 
 /-- **An image containing `SL₂` excludes complex multiplication.** Let `W` be an elliptic curve over
-a field `F` of characteristic zero, `K` a separably closed extension of `F`, `n ≠ 0`, and `ρ` a
-representation of `Aut(K / F)` over a ring `R` in which `2 ≠ 0`, with a basis `b` of two vectors, on
-which the automorphisms acting trivially on `E[n]` act trivially, such as `E[n]` itself when
-`n ≥ 3`. If every matrix in `SL₂(R)` is the matrix of some automorphism, then `W` has no
-geometric complex multiplication. -/
+a field `F` of characteristic zero, `K` an extension of `F`, `n ≠ 0`, and `ρ` a representation of
+`Aut(K / F)` over a ring `R` in which `2 ≠ 0`, with a basis `b` of two vectors, on which the
+automorphisms acting trivially on `E[n]` act trivially, such as `E[n]` itself when `n ≥ 3`. If every
+matrix in `SL₂(R)` is the matrix of some automorphism, then `W` has no geometric complex
+multiplication. -/
 theorem not_hasGeometricCM_of_forall_exists_toMatrix_eq (hn : n ≠ 0)
     (ρ : Representation R (K ≃ₐ[F] K) V)
     (hρ : (W.torsionGaloisRepresentation K n).ker ≤ ρ.ker) (b : Module.Basis (Fin 2) R V)

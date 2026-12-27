@@ -114,7 +114,9 @@ base change to a separable closure is an injective ring homomorphism on endomorp
 does not make the endomorphism an integer. -/
 theorem hasGeometricCM_of_notMem_range_intCast {f : Hom W.toAffine W.toAffine}
     (hf : f ∉ Set.range ((↑) : ℤ → Hom W.toAffine W.toAffine)) : W.HasGeometricCM :=
-  ⟨f.map (algebraMap F (SeparableClosure F)), (Hom.map_mem_range_intCast_iff _).not.mpr hf⟩
+  -- `W⁄(SeparableClosure F)` is by definition the base change of `W` along the algebra map
+  hasGeometricCM_iff.mpr
+    ⟨f.map (algebraMap F (SeparableClosure F)), (Hom.map_mem_range_intCast_iff _).not.mpr hf⟩
 
 /-- **Geometric complex multiplication is seen over every separably closed extension**: if `W` has
 geometric complex multiplication, then over every separably closed extension `K` of `F`, for
