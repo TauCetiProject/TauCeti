@@ -13,7 +13,7 @@ import TauCeti.MeasureTheory.Integral.Lebesgue.Markov
 import TauCeti.Probability.Martingale.ContinuousStopping
 import TauCeti.Probability.Martingale.JumpSum
 import TauCeti.Probability.Process.HittingTime.LevelCrossing
-import TauCeti.Probability.Process.JumpSum
+import TauCeti.Probability.Process.Jump.Sum
 import TauCeti.Probability.Process.LocalProperty
 import TauCeti.Probability.Process.LocalProperty.Path
 
