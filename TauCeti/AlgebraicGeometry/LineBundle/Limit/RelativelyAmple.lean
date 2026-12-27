@@ -142,14 +142,13 @@ private theorem exists_isRelativelyAmple_of_isAffineOpen (hc : IsLimit c) {i : I
   let s : (opensDiagram F i U).obj e₀ ⟶ F.obj i := (F.map e₀.hom ⁻¹ᵁ U).ι ≫ F.map e₀.hom
   let W := c.π.app i ⁻¹ᵁ U
   let Q := pullback.snd p (c.π.app i)
-  have hW : (opensCone F c i U).π.app e₀ ≫ s = W.ι ≫ c.π.app i :=
-    (Scheme.Hom.resLE_comp_ι_assoc _ _ _).trans (congrArg _ (c.w _))
+  have hW : (opensCone F c i U).π.app e₀ ≫ s = W.ι ≫ c.π.app i := opensCone_π_app_ι_map U e₀
   have hsq : IsPullback ((Q ⁻¹ᵁ W).ι ≫ pullback.fst p (c.π.app i)) (Q ∣_ W) p (W.ι ≫ c.π.app i) :=
     (isPullback_morphismRestrict Q W).flip.paste_horiz (IsPullback.of_hasPullback _ _)
   obtain ⟨j, f, hj⟩ := exists_isRelativelyAmple_of_isAffine (isLimitOpensCone F c hc i U) p s hW
     hsq (by rw [← LineBundleClass.pullback_comp]; exact ha.morphismRestrict W)
   have hf : (opensDiagram F i U).map f ≫ s = (F.map j.hom ⁻¹ᵁ U).ι ≫ F.map j.hom :=
-    (Scheme.Hom.resLE_comp_ι_assoc _ _ _).trans (congrArg _ (by rw [← F.map_comp, Over.w f]))
+    opensDiagram_map_ι_map U f
   exact ⟨j.left, j.hom, hj hf⟩
 
 /-- **Relative ampleness descends to a finite stage of a limit.** Let `F` be a cofiltered diagram

@@ -10,7 +10,7 @@ public import TauCeti.AlgebraicGeometry.Modules.FinitePresentation.Limit.Hom.OnC
 import TauCeti.AlgebraicGeometry.Descent.QuasicoherentSheaf.PullHom
 import TauCeti.AlgebraicGeometry.Limits.Affine.OpensDiagram
 import TauCeti.AlgebraicGeometry.Modules.FinitePresentation.Abelian
-import TauCeti.AlgebraicGeometry.Modules.Pullback.Fpqc
+import TauCeti.AlgebraicGeometry.Modules.Pullback.Basic
 import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Extension.FinitePresentation
 import TauCeti.CategoryTheory.Functor.Basic
 
@@ -66,43 +66,6 @@ local notation "PB" => Scheme.Modules.pullback
 variable {I : Type u} [Category.{u} I] [IsCofiltered I] {D : I ⥤ Scheme.{u}}
   [∀ {i j} (f : i ⟶ j), IsAffineHom (D.map f)] {c : Cone D} (hc : IsLimit c)
 
-/-- The stages over `i`, as an inverse system of schemes over `D.obj i` indexed by the opposite of a
-filtered category. This is the shape in which the descent of morphisms over a fixed base is stated
-(`CategoryTheory.Functor.exists_presheafHom_lift_of_limit_over_qcqs`). -/
-private abbrev stages (D : I ⥤ Scheme.{u}) (i : I) : (Over i)ᵒᵖᵒᵖ ⥤ Over (D.obj i) :=
-  (opOpEquivalence (Over i)).functor ⋙ Over.post D
-
-/-- The cone of `stages D i` given by a cone of `D`. -/
-private abbrev stagesCone (c : Cone D) (i : I) : Cone (stages D i) :=
-  ((Over.conePost D i).obj c).whisker (opOpEquivalence (Over i)).functor
-
-omit [IsCofiltered I] [∀ {i j} (f : i ⟶ j), IsAffineHom (D.map f)] in
-/-- The structure morphism of a stage over `i` is the transition morphism of `D`. -/
-private lemma stages_obj_hom (i : I) (j : (Over i)ᵒᵖᵒᵖ) :
-    ((stages D i).obj j).hom = D.map j.unop.unop.hom := rfl
-
-omit [IsCofiltered I] [∀ {i j} (f : i ⟶ j), IsAffineHom (D.map f)] in
-/-- The structure morphism of the point of `stagesCone c i` is the projection of `c` to `i`. -/
-private lemma stagesCone_pt_hom (c : Cone D) (i : I) : (stagesCone c i).pt.hom = c.π.app i := rfl
-
-omit [IsCofiltered I] [∀ {i j} (f : i ⟶ j), IsAffineHom (D.map f)] in
-/-- The projections of `stagesCone c i` are those of `c`. -/
-private lemma stagesCone_π_app_left (c : Cone D) (i : I) (j : (Over i)ᵒᵖᵒᵖ) :
-    ((stagesCone c i).π.app j).left = c.π.app j.unop.unop.left := rfl
-
-include hc in
-omit [∀ {i j} (f : i ⟶ j), IsAffineHom (D.map f)] in
-/-- The slice of a limit cone is a limit cone. -/
-private lemma nonempty_isLimit_stagesCone (i : I) :
-    Nonempty (IsLimit ((Over.forget (D.obj i)).mapCone (stagesCone c i))) := by
-  have : IsConnected (Over i) := IsCofiltered.isConnected _
-  exact ⟨((isLimitOfPreserves (Over.forget _) (Over.isLimitConePost i hc)).whiskerEquivalence
-      (opOpEquivalence (Over i))).ofIsoLimit (Functor.mapConeWhisker _).symm⟩
-
-private instance (i : I) (j : (Over i)ᵒᵖᵒᵖ) : IsAffineHom ((stages D i).obj j).hom := by
-  rw [stages_obj_hom]
-  infer_instance
-
 include hc in
 /-- **Morphisms on a limit come from a stage.** For a cofiltered diagram `D` of schemes with affine
 transition morphisms and a limit cone `c`, let `M` be a finitely presented and `N` a quasi-coherent
@@ -119,14 +82,14 @@ theorem exists_pullback_map_eq_of_isFinitePresentation {i : I}
         Scheme.Modules.pullbackCongr (c.w f)
       e.inv.app M ≫ (PB (c.π.app j)).map b ≫ e.hom.app N = a := by
   have hM : M.IsQuasicoherent := SheafOfModules.instIsQuasicoherentOfIsFinitePresentation M
-  obtain ⟨hc'⟩ := nonempty_isLimit_stagesCone hc i
+  let hc' := isLimitSliceCone hc i
   let M' : QuasicoherentSheaf (D.obj i) := ⟨M, hM⟩
   have : M'.obj.IsFinitePresentation := ‹_›
-  obtain ⟨j, -, y, hy⟩ := (stages D i).exists_presheafHom_lift_of_limit_over_qcqs (stagesCone c i)
+  obtain ⟨j, -, y, hy⟩ := (sliceDiagram D i).exists_presheafHom_lift_of_limit_over_qcqs (sliceCone c i)
     hc' (Opposite.op (Over.mk (𝟙 i))) M' ⟨N, hN⟩ (ObjectProperty.homMk a)
-  have h := (qcohPseudofunctor.presheafHom_map_hom _ _ ((stagesCone c i).π.app
+  have h := (qcohPseudofunctor.presheafHom_map_hom _ _ ((sliceCone c i).π.app
     (Opposite.op j)) y).symm.trans (congrArg (·.hom) hy)
-  simp only [stages_obj_hom, stagesCone_π_app_left] at h
+  simp only [sliceDiagram_obj_hom, sliceCone_π_app_left] at h
   -- `h` is the claim, with `M`, `N` and `a` written as components of bundled objects.
   exact ⟨j.unop.left, j.unop.hom, y.hom, h⟩
 
@@ -140,7 +103,7 @@ theorem exists_pullback_map_eq_pullback_map_of_isFiniteType {i : I}
     [hM : M.IsQuasicoherent] [M.IsFiniteType] [hN : N.IsQuasicoherent] {a b : M ⟶ N}
     (h : (PB (c.π.app i)).map a = (PB (c.π.app i)).map b) :
     ∃ (j : I) (f : j ⟶ i), (PB (D.map f)).map a = (PB (D.map f)).map b := by
-  obtain ⟨hc'⟩ := nonempty_isLimit_stagesCone hc i
+  let hc' := isLimitSliceCone hc i
   let M' : QuasicoherentSheaf (D.obj i) := ⟨M, hM⟩
   let N' : QuasicoherentSheaf (D.obj i) := ⟨N, hN⟩
   have : M'.obj.IsFiniteType := ‹_›
@@ -155,18 +118,18 @@ theorem exists_pullback_map_eq_pullback_map_of_isFiniteType {i : I}
   -- The restrictions of the elements given by `a` and `b` are the pullbacks of `a` and `b`.
   have key {T W : Over (D.obj i)} (g : W ⟶ T) (φ : M' ⟶ N') : P.map g.op (x T φ) = x W φ :=
     Pseudofunctor.pullHom_map (F := qcohPseudofunctor) φ T.hom g.left W.hom (Over.w g)
-  have h' : x (stagesCone c i).pt a' = x (stagesCone c i).pt b' := by
+  have h' : x (sliceCone c i).pt a' = x (sliceCone c i).pt b' := by
     apply ObjectProperty.hom_ext
-    rw [hx, hx, stagesCone_pt_hom]
+    rw [hx, hx, sliceCone_pt_hom]
     -- The morphisms underlying `a'` and `b'` are `a` and `b`.
     exact h
-  obtain ⟨j, f, hf⟩ := (stages D i).exists_presheafHom_eq_of_limit_over_compact (stagesCone c i)
+  obtain ⟨j, f, hf⟩ := (sliceDiagram D i).exists_presheafHom_eq_of_limit_over_compact (sliceCone c i)
     hc' t M' N' (x := x _ a') (y := x _ b')
       ((key _ _).trans (h'.trans (key _ _).symm))
-  have hf' : x ((stages D i).obj (Opposite.op j)) a' = x _ b' :=
+  have hf' : x ((sliceDiagram D i).obj (Opposite.op j)) a' = x _ b' :=
     (key _ _).symm.trans (hf.trans (key _ _))
   replace hf' := congrArg (·.hom) hf'
-  simp only [hx, stages_obj_hom] at hf'
+  simp only [hx, sliceDiagram_obj_hom] at hf'
   -- As above, `hf'` is the claim, with `a` and `b` underlying `a'` and `b'`.
   exact ⟨j.unop.left, j.unop.hom, hf'⟩
 
@@ -185,9 +148,7 @@ private theorem exists_isIso_pullback_map_of_quasiSeparatedSpace {i : I}
   let e := Scheme.Modules.pullbackComp (c.π.app j) (D.map f) ≪≫ Scheme.Modules.pullbackCongr (c.w f)
   let w := (PB (D.map f)).map u
   have hw : (PB (c.π.app j)).map w = e.hom.app M ≫ (PB (c.π.app i)).map u ≫ e.inv.app N := by
-    rw [← e.hom.naturality_assoc, Iso.hom_inv_id_app, Category.comp_id]
-    -- The two sides differ by the definition of `Functor.comp` on morphisms.
-    rfl
+    rw [← e.hom.naturality_assoc, Iso.hom_inv_id_app, Category.comp_id, Functor.comp_map]
   replace hv : (PB (c.π.app j)).map v =
       e.hom.app N ≫ inv ((PB (c.π.app i)).map u) ≫ e.inv.app M := by
     rw [← hv]
@@ -230,23 +191,24 @@ theorem exists_isIso_pullback_map {i : I} [CompactSpace (D.obj i)] {M N : (D.obj
   · rw [← NatIso.isIso_map_iff (Scheme.Modules.pullbackComp h g), Functor.comp_map]
     infer_instance
   · choose U hU hUg using hg
-    refine Scheme.Modules.Hom.isIso_of_fpqc _ (fun z ↦ (U z).ι)
-      (Scheme.ofArrows_opens_mem_fpqcTopology U
-        (top_unique fun z _ ↦ TopologicalSpace.Opens.mem_iSup.mpr ⟨z, hU z⟩)) fun z ↦ ?_
+    refine (Scheme.Modules.isIso_iff_of_isOpenCover (U := U)
+      (.mk (top_unique fun z _ ↦ TopologicalSpace.Opens.mem_iSup.mpr ⟨z, hU z⟩)) _).mpr fun z ↦ ?_
     rw [← Functor.comp_map, NatIso.isIso_map_iff (Scheme.Modules.pullbackComp _ g)]
     exact hUg z
   · -- The stage of `opensDiagram D i V` at `t` is the preimage of `V`, by `opensDiagram_obj`.
     let t : Over i := Over.mk (𝟙 i)
-    let p : (opensDiagram D i V).obj t ⟶ D.obj i := (D.map (𝟙 i) ⁻¹ᵁ V).ι ≫ D.map (𝟙 i)
+    let p : (opensDiagram D i V).obj t ⟶ D.obj i := (D.map t.hom ⁻¹ᵁ V).ι ≫ D.map t.hom
     let u' : (PB p).obj M ⟶ (PB p).obj N := (PB p).map u
-    have : IsAffine ((opensDiagram D i V).obj t) := hV.preimage (D.map (𝟙 i))
+    have : IsAffine ((opensDiagram D i V).obj t) := hV.preimage (D.map t.hom)
     have : IsIso ((PB ((opensCone D c i V).π.app t)).map u') := by
-      rw [← Functor.comp_map, NatIso.isIso_map_iff (Scheme.Modules.pullbackComp _ p)]
+      rw [← Functor.comp_map, NatIso.isIso_map_iff (Scheme.Modules.pullbackComp _ p),
+        opensCone_π_app_ι_map V t]
       exact hπ
     obtain ⟨j, f, hf⟩ :=
       (isLimitOpensCone D c hc i V).exists_isIso_pullback_map_of_quasiSeparatedSpace u'
-    rw [← Functor.comp_map, NatIso.isIso_map_iff (Scheme.Modules.pullbackComp _ p)] at hf
-    exact ⟨j, f, hf⟩
+    rw [← Functor.comp_map, NatIso.isIso_map_iff (Scheme.Modules.pullbackComp _ p),
+      opensDiagram_map_ι_map V f] at hf
+    exact ⟨j.left, j.hom, hf⟩
 
 include hc in
 /-- **Isomorphic pullbacks to a limit are isomorphic at a stage.** Two finitely presented modules on

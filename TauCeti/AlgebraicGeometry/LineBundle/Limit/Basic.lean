@@ -5,13 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.AlgebraicGeometry.AffineTransitionLimit
 public import TauCeti.AlgebraicGeometry.Limits.Affine.OpensDiagram
 public import TauCeti.AlgebraicGeometry.LineBundle.Ample
 public import TauCeti.AlgebraicGeometry.LineBundle.Functoriality
 public import TauCeti.AlgebraicGeometry.LineBundle.GlobalGeneration.Class
 public import TauCeti.AlgebraicGeometry.LineBundle.Pullback
-public import TauCeti.AlgebraicGeometry.Modules.Restriction.Basic
 public import TauCeti.AlgebraicGeometry.VectorBundle.Limit
 import TauCeti.AlgebraicGeometry.Modules.FinitePresentation.Limit.Descent
 import TauCeti.AlgebraicGeometry.Limits.BaseChange
@@ -271,21 +269,13 @@ theorem exists_pullbackSections_eq_of_invertibleSheaf (hc : IsLimit c) {i : I}
       let e := Scheme.Modules.pullbackComp (c.π.app j) (F.map f) ≪≫
         Scheme.Modules.pullbackCongr (c.w f)
       (e.hom.app K.obj).app ⊤ ((c.π.app j).pullbackSections _ ⊤ t) = s := by
-  -- The stages over `F i` form a diagram of schemes affine over `F i`, with the same limit.
-  let D : (Over i)ᵒᵖᵒᵖ ⥤ Over (F.obj i) := (opOpEquivalence (Over i)).functor ⋙ Over.post F
-  have (j : (Over i)ᵒᵖᵒᵖ) : IsAffineHom (D.obj j).hom :=
-    inferInstanceAs (IsAffineHom (F.map j.unop.unop.hom))
-  let cD : Cone D := ((Over.conePost F i).obj c).whisker (opOpEquivalence (Over i)).functor
-  have : IsConnected (Over i) := IsCofiltered.isConnected _
-  have hcD : IsLimit ((Over.forget (F.obj i)).mapCone cD) :=
-    ((isLimitOfPreserves (Over.forget _) (Over.isLimitConePost i hc)).whiskerEquivalence
-      (opOpEquivalence (Over i))).ofIsoLimit (Functor.mapConeWhisker _).symm
+  -- `sliceDiagram F i` is a diagram of schemes affine over `F i`, with the same limit as `F`.
   -- The sheaf underlying a pullback of `K` is the pullback of `K.obj`, by definition
   -- (`InvertibleSheaf.pullback_obj_obj`), and `e.hom.app K.obj` is by definition the composite of
   -- the two comparisons in `bigSectionsRestrict_apply`.
-  obtain ⟨j, t, ht⟩ := exists_bigSectionsRestrict_π_eq_of_isLimit K.obj hcD s
+  obtain ⟨j, t, ht⟩ := exists_bigSectionsRestrict_π_eq_of_isLimit K.obj (isLimitSliceCone hc i) s
   exact ⟨j.unop.left, j.unop.hom, t,
-    (bigSectionsRestrict_apply K.obj (cD.π.app (.op j)) t).symm.trans ht⟩
+    (bigSectionsRestrict_apply K.obj ((sliceCone c i).π.app (.op j)) t).symm.trans ht⟩
 
 /-- A global section `s` of the pullback to the limit of a line bundle `K` on a stage comes from a
 section `t` at some later stage, and the nonvanishing locus of `s` is the preimage of that of `t`.

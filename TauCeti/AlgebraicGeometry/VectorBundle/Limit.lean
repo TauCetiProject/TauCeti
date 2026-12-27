@@ -179,10 +179,14 @@ theorem exists_isFiniteLocallyFree_pullback {i : I} [CompactSpace (D.obj i)]
       (Scheme.Modules.isFiniteLocallyFree_pullback h hg))
     (fun _ ↦ Scheme.Modules.isFiniteLocallyFree_pullback_of_forall_exists_open M) hM
     fun V hV hπ ↦ ?_
-  -- The stage of `opensDiagram D i V` at `𝟙 i` is the preimage of `V`, by `opensDiagram_obj`.
-  have : IsAffine ((opensDiagram D i V).obj (Over.mk (𝟙 i))) := hV.preimage (D.map (𝟙 i))
-  exact (isLimitOpensCone D c hc i V).exists_isFiniteLocallyFree_pullback_of_quasiSeparatedSpace
-    _ M hπ
+  -- The stage of `opensDiagram D i V` at `t` is the preimage of `V`, by `opensDiagram_obj`.
+  let t : Over i := Over.mk (𝟙 i)
+  have : IsAffine ((opensDiagram D i V).obj t) := hV.preimage (D.map t.hom)
+  rw [← opensCone_π_app_ι_map V t] at hπ
+  obtain ⟨j, f, hf⟩ :=
+    (isLimitOpensCone D c hc i V).exists_isFiniteLocallyFree_pullback_of_quasiSeparatedSpace _ M hπ
+  rw [opensDiagram_map_ι_map V f] at hf
+  exact ⟨j.left, j.hom, hf⟩
 
 include hc in
 /-- **Constancy of the rank descends to a finite stage of a limit.** For a cofiltered diagram `D` of

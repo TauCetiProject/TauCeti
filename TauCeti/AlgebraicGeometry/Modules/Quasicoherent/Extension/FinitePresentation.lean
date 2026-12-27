@@ -233,12 +233,10 @@ private theorem exists_surjective_app_pullback (f : X ⟶ Y) [IsAffineHom f] [Co
   refine (pullbackPushforwardAdjunction_homEquiv_app_apply f _ _ z).symm.trans ?_
   rw [Equiv.apply_symm_apply]
   have h1 : ((restrictFunctor U.ι).map ψ).app ⊤ z = φ.app ⊤ (e.hom.app ⊤ z) := by
-    rw [hψ]
-    -- The sections of a composite are the composite of the maps on sections.
-    rfl
-  have h2 : e.hom.app ⊤ z = F.sectionsEquivTop (SheafOfModules.freeSection ⟨k⟩) :=
-    congrArg (fun g : F ⟶ F ↦ g.app ⊤ (F.sectionsEquivTop (SheafOfModules.freeSection ⟨k⟩)))
-      e.inv_hom_id
+    rw [hψ, Hom.comp_app, ConcreteCategory.comp_apply]
+  have h2 : e.hom.app ⊤ z = F.sectionsEquivTop (SheafOfModules.freeSection ⟨k⟩) := by
+    rw [← ConcreteCategory.comp_apply, ← Hom.comp_app, e.inv_hom_id, Hom.id_app,
+      ConcreteCategory.id_apply]
   refine h1.trans ((congrArg _ h2).trans ?_)
   exact app_freeHomEquiv_symm_freeSection _ t ⟨k⟩
 
@@ -270,9 +268,7 @@ theorem exists_isFinitePresentation_epi_pullback (f : X ⟶ Y) [IsAffineHom f] [
     rw [this, Scheme.Hom.preimage_top]
   · obtain ⟨z, rfl⟩ := hq U y
     refine ⟨((pullback f).map (biproduct.ι G U)).app _ z, ?_⟩
-    rw [← hQ U]
-    -- The sections of a composite are the composite of the maps on sections.
-    rfl
+    rw [← hQ U, Hom.comp_app, ConcreteCategory.comp_apply]
 
 end AffinePullback
 
