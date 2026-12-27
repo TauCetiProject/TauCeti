@@ -6,13 +6,18 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Probability.Distributions.Gaussian.Real
+public import TauCeti.Analysis.PDE.HeatKernel.GaussWeierstrass
 public import TauCeti.Analysis.PDE.HeatKernel.Planar
 public import TauCeti.MeasureTheory.Integral.Kernel.Duhamel
+import TauCeti.Analysis.PDE.HeatKernel.CauchyPotential.Gaussian
 import TauCeti.Analysis.SpecialFunctions.Integrals.Sqrt.Quadratic
 import TauCeti.Probability.Distributions.Gaussian.ChapmanKolmogorov
 
 /-!
-# Square integrability of the Duhamel integrands of a heat flow
+# The heat flow of a measure and its Duhamel integrands
+
+The flow `TauCeti.kernelFlow` of a measure under the heat kernel is its Gauss–Weierstrass integral
+`TauCeti.gaussWeierstrass`; for the kernel of `∂ₜ = ½ ∂ₓ²` on the line time runs at half speed.
 
 Let `ς` be a finite measure, with an arbitrary singular part, and let `u` be its heat flow. We show
 that the Duhamel integrand of `u` on the line, and the Duhamel integral of `u` on the plane, are
@@ -24,6 +29,8 @@ integral over `(0, t)` is `π`.
 
 ## Main results
 
+* `TauCeti.kernelFlow_heatKernel` and `TauCeti.kernelFlow_gaussianPDFReal`: the flows of a measure
+  under `heatKernel` and under `gaussianPDFReal 0 t.toNNReal` as Gauss–Weierstrass integrals.
 * `TauCeti.memLp_two_duhamelIntegral_kernelFlow_planarHeatKernel`: the Duhamel integral of the
   planar heat flow of a finite measure is square integrable.
 * `TauCeti.memLp_two_duhamelIntegrand_kernelFlow_gaussianPDFReal`: the Duhamel integrand of the heat
@@ -36,6 +43,34 @@ open MeasureTheory ProbabilityTheory Real Set
 open scoped ENNReal
 
 namespace TauCeti
+
+/-- The flow of a measure under the heat kernel is its Gauss–Weierstrass integral. -/
+theorem kernelFlow_heatKernel {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+    [MeasurableSpace E] (ς : Measure E) (z : E × ℝ) :
+    kernelFlow heatKernel ς z = gaussWeierstrass ς z.2 z.1 := by
+  rw [kernelFlow_def, gaussWeierstrass_def]
+
+/-- The heat flow of a measure on the line for `∂ₜ = ½ ∂ₓ²`, at time `t`, is its Gauss–Weierstrass
+integral at time `t / 2`. For `t ≤ 0` both sides are `0`. -/
+theorem kernelFlow_gaussianPDFReal (ς : Measure ℝ) (z : ℝ × ℝ) :
+    kernelFlow (fun t x ↦ gaussianPDFReal 0 t.toNNReal x) ς z =
+      gaussWeierstrass ς (z.2 / 2) z.1 := by
+  rw [kernelFlow_def, gaussWeierstrass_def]
+  congr 1 with y
+  rcases le_or_gt z.2 0 with hz | hz
+  · have h : (4 * π * (z.2 / 2)) ^ (-(1 : ℝ) / 2) = 0 := by
+      rw [rpow_def_of_nonpos (by nlinarith [pi_pos])]
+      split_ifs with h₀ h₁
+      · norm_num at h₁
+      · rfl
+      · rw [show -(1 : ℝ) / 2 * π = -(π / 2) by ring, cos_neg, cos_pi_div_two, mul_zero]
+    simp [toNNReal_of_nonpos hz, heatKernel_real_apply, h]
+  · have h := heatKernel_real_eq_gaussianPDFReal (z.2 / 2).toNNReal (z.1 - y)
+    rw [coe_toNNReal _ (half_pos hz).le] at h
+    rw [h]
+    congr 1
+    ext
+    simp [coe_toNNReal _ hz.le, coe_toNNReal _ (half_pos hz).le, mul_div_cancel₀]
 
 /-- **The Duhamel integral of the planar heat flow is square integrable**, at every point and for
 every finite initial measure. Its integrability, at almost every point, is

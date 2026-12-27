@@ -8,8 +8,6 @@ module
 public import Mathlib.Probability.Distributions.Gaussian.Real
 public import TauCeti.Analysis.PDE.HeatKernel.Planar
 public import TauCeti.Probability.StochasticHeatEquation.WickOrdered.Duhamel
--- For the instance that Lebesgue measure on `ℝ × ℝ` is a Haar measure, hence right invariant.
-import Mathlib.Analysis.SpecialFunctions.PolarCoord
 import TauCeti.Analysis.PDE.HeatKernel.MeasureFlow
 import TauCeti.Probability.Distributions.Gaussian.Basic
 
@@ -31,7 +29,8 @@ is the Skorokhod integral in `L¹` form, for an orthonormal basis of bounded fun
 
 The heat kernel of `∂ₜ = ½ ∂ₓ²` on the line is Mathlib's `gaussianPDFReal 0 t.toNNReal`, the density
 of the centred Gaussian law of variance `t`; the planar kernel `TauCeti.planarHeatKernel α t` is a
-product of two such densities.
+product of two such densities. The heat flow of `ς` on the line is the
+Gauss–Weierstrass integral of `ς` at time `t / 2` (`TauCeti.kernelFlow_gaussianPDFReal`).
 
 ## Main definitions
 
@@ -97,8 +96,9 @@ abbrev IsPlanarWickMildSolution (P : Measure Ω)
 theorem isWickIntegrand_duhamelIntegral_planarHeatKernel [SFinite P]
     (W : Lp ℝ 2 (volume : Measure (ℝ × ℝ)) → Ω → ℝ) (α T : ℝ) :
     IsWickIntegrand P W ((volume : Measure (ℝ × ℝ)).prod (volume.restrict (Ioc 0 T)))
-      (duhamelIntegral (planarHeatKernel α)) :=
-  isWickIntegrand_duhamelIntegral (by fun_prop)
+      (duhamelIntegral (planarHeatKernel α)) := by
+  have := Measure.prod.instIsAddHaarMeasure (volume : Measure ℝ) (volume : Measure ℝ)
+  exact isWickIntegrand_duhamelIntegral (by fun_prop)
     (setLIntegral_lt_top_of_le_nnreal measure_Ioc_lt_top.ne
       ⟨1, fun t _ ↦ lintegral_eNorm_planarHeatKernel_le_one α t⟩).ne W
 
@@ -126,8 +126,9 @@ solves the planar equation. For `α ≤ 0` this flow is `0`. -/
 theorem IsIsonormal.isPlanarWickMildSolution_coupling_zero (hW : IsIsonormal W P)
     (hb : ∀ n, MemLp (b n) ∞ (volume : Measure (ℝ × ℝ))) (α T : ℝ)
     (ς : Measure (ℝ × ℝ)) [IsFiniteMeasure ς] :
-    IsPlanarWickMildSolution P W b α 0 T ς fun z _ ↦ kernelFlow (planarHeatKernel α) ς z :=
-  hW.isWickMildSolution_coupling_zero_duhamelIntegral hb (by fun_prop)
+    IsPlanarWickMildSolution P W b α 0 T ς fun z _ ↦ kernelFlow (planarHeatKernel α) ς z := by
+  have := Measure.prod.instIsAddHaarMeasure (volume : Measure ℝ) (volume : Measure ℝ)
+  exact hW.isWickMildSolution_coupling_zero_duhamelIntegral hb (by fun_prop)
     (setLIntegral_lt_top_of_le_nnreal measure_Ioc_lt_top.ne
       ⟨1, fun t _ ↦ lintegral_eNorm_planarHeatKernel_le_one α t⟩).ne
     (.of_forall (memLp_two_duhamelIntegral_kernelFlow_planarHeatKernel α ς))
