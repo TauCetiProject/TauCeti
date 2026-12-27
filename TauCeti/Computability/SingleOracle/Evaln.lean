@@ -52,6 +52,8 @@ the program relative to every oracle extending those answers.
 * `TauCeti.Oracle.Single.Code.mem_eval_iff_exists_evaln`: when the answers are exactly the values
   of an oracle, the values of a program relative to that oracle are exactly the outputs of its
   successful runs.
+* `TauCeti.Oracle.Single.Code.mem_eval_mono`: the values of a program grow with the values of
+  the oracle.
 * `TauCeti.Oracle.Single.Code.exists_forall_evaln_eq_some_of_computable`: a computable function is
   computed by a program whose runs have use `0`, whatever answers are supplied.
 * `TauCeti.Oracle.Single.Code.mem_eval_iff_exists_evaln_range_map`: the values of a program
@@ -637,6 +639,20 @@ theorem mem_eval_iff_exists_evaln {O : ℕ →. ℕ} (hσ : ∀ z y, σ z = some
     {c : Code} {y : ℕ} : y ∈ eval O c n ↔ ∃ k d, evaln σ k c n = some d ∧ d.output = y :=
   ⟨exists_evaln_eq_some_of_mem_eval fun z y => (hσ z y).2, fun ⟨_, _, h, hy⟩ =>
     hy ▸ evaln_sound h fun z _ y' hy' => (hσ z y').1 hy'⟩
+
+/-- **Monotonicity in the oracle.** Every value of a program relative to `O` is also a value
+relative to any oracle `O'` having every value of `O`. In particular a value returned on the
+everywhere undefined oracle is returned relative to every oracle. -/
+theorem mem_eval_mono {O O' : ℕ →. ℕ} (hO : ∀ z, ∀ y ∈ O z, y ∈ O' z) {c : Code} {y : ℕ}
+    (h : y ∈ eval O c n) : y ∈ eval O' c n := by
+  classical
+  -- run the program against the answers listing exactly the values of `O`
+  obtain ⟨k, d, hd, rfl⟩ := exists_evaln_eq_some_of_mem_eval
+    (σ := fun z => if hz : (O z).Dom then some ((O z).get hz) else none)
+    (fun z y hy => by simp [Part.dom_iff_mem.2 ⟨y, hy⟩, Part.get_eq_of_mem hy]) h
+  refine evaln_sound hd fun z _ y hy => hO z y ?_
+  split_ifs at hy with hz
+  exact Option.some.inj hy ▸ Part.get_mem hz
 
 /-- A value returned on the everywhere undefined oracle is returned without queries, at one fuel
 for every answer table. -/
