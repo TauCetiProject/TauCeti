@@ -19,8 +19,8 @@ an action by algebra endomorphisms. The product law uses comultiplication and is
 independent of a representation of the coproduct.
 
 This file provides the product law in Sweedler form for any `Coalgebra.Repr`,
-restriction along bialgebra homomorphisms, the trivial action, the invariant
-subalgebra, and equivariant algebra maps. These are the action data used in the
+restriction along bialgebra homomorphisms and to stable subalgebras, the trivial action,
+the invariant subalgebra, and equivariant algebra maps. These are the action data used in the
 construction of smash products.
 
 ## References
@@ -130,6 +130,27 @@ theorem restrict_restrict {L : Type*} [Semiring L] [Bialgebra R L]
     (μ.restrict f).restrict g = μ.restrict (f.comp g) := by
   ext
   rfl
+
+/-- Restrict a module algebra action to a subalgebra that is stable under the action. -/
+def restrictSubalgebra (μ : LeftModuleAlgebra R H A) (B : Subalgebra R A)
+    (hB : ∀ h, ∀ b ∈ B, μ.action h b ∈ B) : LeftModuleAlgebra R H B where
+  action := AlgHom.ofLinearMap
+    { toFun h :=
+        { toFun b := ⟨μ.action h b, hB h b b.property⟩
+          map_add' _ _ := Subtype.ext (by simp)
+          map_smul' _ _ := Subtype.ext (by simp) }
+      map_add' _ _ := by ext; simp
+      map_smul' _ _ := by ext; simp }
+    (by ext; simp) (fun _ _ => by ext; simp)
+  action_one h := Subtype.ext (by simp)
+  action_mul h a b := Subtype.ext (by
+    simp [μ.action_mul_eq_sum (ℛ R h), ← (ℛ R h).eq, Module.endTensorEndAlgHom_apply])
+
+@[simp]
+theorem coe_restrictSubalgebra_action (μ : LeftModuleAlgebra R H A) (B : Subalgebra R A)
+    (hB : ∀ h, ∀ b ∈ B, μ.action h b ∈ B) (h : H) (b : B) :
+    ((μ.restrictSubalgebra B hB).action h b : A) = μ.action h b :=
+  (rfl)
 
 /-- The invariant subalgebra consists of the elements on which `H` acts through
 its counit, not the elements fixed by every element of the underlying monoid. -/
