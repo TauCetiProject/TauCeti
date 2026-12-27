@@ -64,9 +64,10 @@ theorem lozengeLiquidMeasure_one_real_setOf_vertical_pair :
 theorem sum_lozengeEdgeDensity_lozengeLiquidMeasure {w : Fin 3 → ℝ}
     (hw : IsLiquidWeights (w 0) (w 1) (w 2)) :
     ∑ k, lozengeEdgeDensity (lozengeLiquidMeasure w hw) k = 1 := by
-  obtain ⟨h₀, h₁, h₂⟩ := lozengeEdgeDensity_lozengeLiquidMeasure hw
-  rw [Fin.sum_univ_three, h₀, h₁, h₂, ← add_div, ← add_div,
-    lozengeTriangleAngle_add_add_eq_pi hw.pos_fst hw.pos_snd hw.pos_thd, div_self Real.pi_ne_zero]
+  rw [Fin.sum_univ_three, lozengeEdgeDensity_lozengeLiquidMeasure_zero,
+    lozengeEdgeDensity_lozengeLiquidMeasure_one, lozengeEdgeDensity_lozengeLiquidMeasure_two,
+    ← add_div, ← add_div, lozengeTriangleAngle_add_add_eq_pi hw.pos_fst hw.pos_snd hw.pos_thd,
+    div_self Real.pi_ne_zero]
 
 /-- **Two different lozenges sharing a face have probability `0`** of occurring together: the
 determinant has two equal columns if they share their white face, and two equal rows if they share

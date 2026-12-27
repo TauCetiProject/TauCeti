@@ -63,8 +63,11 @@ determinant.
   `n₁ → ∞` in the good torus sizes of the zero angle with `n₁ / n₂` bounded.
 * `TauCeti.lozengeLiquidMeasure_mem_lozengeGibbsInvariant`: `μ^w` is a translation-invariant
   lozenge Gibbs measure.
-* `TauCeti.lozengeEdgeDensity_lozengeLiquidMeasure`, `TauCeti.lozengeSlope_lozengeLiquidMeasure`:
-  the lozenge densities and the slope of `μ^w`.
+* `TauCeti.lozengeEdgeDensity_lozengeLiquidMeasure_zero`,
+  `TauCeti.lozengeEdgeDensity_lozengeLiquidMeasure_one`,
+  `TauCeti.lozengeEdgeDensity_lozengeLiquidMeasure_two`: the densities of the three types of
+  lozenges under `μ^w`.
+* `TauCeti.lozengeSlope_lozengeLiquidMeasure`: the slope of `μ^w`.
 
 ## References
 
@@ -143,7 +146,7 @@ theorem IsLiquidWeights.tendsto_torusBoltzmannMeasure_real_setOf_forall_eq
   refine hlim.congr' ?_
   filter_upwards [hdom, hgood] with k hk hgk
   -- Translate the lozenges into the fundamental domain.
-  rw [measureReal_def, ← measure_setOf_forall_vadd_eq _ c, ← measureReal_def,
+  rw [measureReal_def, ← Measure.measure_setOf_forall_vadd_eq _ c, ← measureReal_def,
     torusBoltzmannMeasure_real_setOf_forall_eq_sum_det_inv_of_mem_torusDomain (hper k)
     (fun e => (hw.pos e.k).le) (fun a b => det_twistedKasteleyn_ne_zero_of_mem_goodTorusSizes
       hw.pos_snd.ne' hw.pos_thd.ne' hgk a b) (e := fun i => c +ᵥ e i)
@@ -340,33 +343,43 @@ theorem lozengeLiquidMeasure_real_setOf_apply_eq (hw : IsLiquidWeights (w 0) (w 
   simpa using lozengeLiquidMeasure_real_setOf_forall_eq hw
     (Function.injective_of_subsingleton fun _ : Unit => e)
 
-/-- **The lozenge densities of `μ^w`**: the density of the lozenges of each type is `θ/π`, with `θ`
-the angle opposite the weight of that type in the triangle with sides `w₁, w₂, w₃`. -/
-theorem lozengeEdgeDensity_lozengeLiquidMeasure (hw : IsLiquidWeights (w 0) (w 1) (w 2)) :
+/-- **The density of the lozenges of type `1` (direction `0`) under `μ^w`** is `θ/π`, with `θ` the
+angle opposite the side `w 0` in the triangle with sides `w 0, w 1, w 2`. -/
+theorem lozengeEdgeDensity_lozengeLiquidMeasure_zero (hw : IsLiquidWeights (w 0) (w 1) (w 2)) :
     lozengeEdgeDensity (lozengeLiquidMeasure w hw) 0 =
-        lozengeTriangleAngle (w 0) (w 1) (w 2) / Real.pi ∧
-      lozengeEdgeDensity (lozengeLiquidMeasure w hw) 1 =
-        lozengeTriangleAngle (w 1) (w 0) (w 2) / Real.pi ∧
-      lozengeEdgeDensity (lozengeLiquidMeasure w hw) 2 =
-        lozengeTriangleAngle (w 2) (w 0) (w 1) / Real.pi := by
-  have hP := hw.integrableOn_inv_lozengeCharFun
-  simp only [lozengeEdgeDensity_def]
-  refine ⟨?_, ?_, ?_⟩
-  · have h := lozengeLiquidMeasure_real_setOf_apply_eq hw ⟨0, 0⟩
-    simp only [TriEdge.blackFace_mk, TriEdge.whiteFace_mk, ↓reduceIte, zero_ne_one, sub_zero,
-      zero_sub, Prod.neg_mk, neg_zero] at h
-    rw [mul_lozengeKernel_zero_neg_one hw.pos_fst hw.pos_snd hw.pos_thd hP] at h
-    exact_mod_cast h
-  · have h := lozengeLiquidMeasure_real_setOf_apply_eq hw ⟨0, 1⟩
-    simp only [TriEdge.blackFace_mk, TriEdge.whiteFace_mk, ↓reduceIte, one_ne_zero, zero_sub,
-      sub_neg_eq_add, zero_add] at h
-    rw [mul_lozengeKernel_one_zero hw.pos_fst hw.pos_snd hw.pos_thd hP] at h
-    exact_mod_cast h
-  · have h := lozengeLiquidMeasure_real_setOf_apply_eq hw ⟨0, 2⟩
-    simp only [TriEdge.blackFace_mk, TriEdge.whiteFace_mk, Fin.reduceEq, ↓reduceIte,
-      sub_self] at h
-    rw [mul_lozengeKernel_zero hw.pos_fst hw.pos_snd hw.pos_thd hP] at h
-    exact_mod_cast h
+      lozengeTriangleAngle (w 0) (w 1) (w 2) / Real.pi := by
+  have h := lozengeLiquidMeasure_real_setOf_apply_eq hw ⟨0, 0⟩
+  simp only [TriEdge.blackFace_mk, TriEdge.whiteFace_mk, ↓reduceIte, zero_ne_one, sub_zero,
+    zero_sub, Prod.neg_mk, neg_zero] at h
+  rw [mul_lozengeKernel_zero_neg_one hw.pos_fst hw.pos_snd hw.pos_thd
+    hw.integrableOn_inv_lozengeCharFun] at h
+  rw [lozengeEdgeDensity_def]
+  exact_mod_cast h
+
+/-- **The density of the lozenges of type `2` (direction `1`) under `μ^w`** is `θ/π`, with `θ` the
+angle opposite the side `w 1` in the triangle with sides `w 0, w 1, w 2`. -/
+theorem lozengeEdgeDensity_lozengeLiquidMeasure_one (hw : IsLiquidWeights (w 0) (w 1) (w 2)) :
+    lozengeEdgeDensity (lozengeLiquidMeasure w hw) 1 =
+      lozengeTriangleAngle (w 1) (w 0) (w 2) / Real.pi := by
+  have h := lozengeLiquidMeasure_real_setOf_apply_eq hw ⟨0, 1⟩
+  simp only [TriEdge.blackFace_mk, TriEdge.whiteFace_mk, ↓reduceIte, one_ne_zero, zero_sub,
+    sub_neg_eq_add, zero_add] at h
+  rw [mul_lozengeKernel_one_zero hw.pos_fst hw.pos_snd hw.pos_thd
+    hw.integrableOn_inv_lozengeCharFun] at h
+  rw [lozengeEdgeDensity_def]
+  exact_mod_cast h
+
+/-- **The density of the lozenges of type `3` (direction `2`) under `μ^w`** is `θ/π`, with `θ` the
+angle opposite the side `w 2` in the triangle with sides `w 0, w 1, w 2`. -/
+theorem lozengeEdgeDensity_lozengeLiquidMeasure_two (hw : IsLiquidWeights (w 0) (w 1) (w 2)) :
+    lozengeEdgeDensity (lozengeLiquidMeasure w hw) 2 =
+      lozengeTriangleAngle (w 2) (w 0) (w 1) / Real.pi := by
+  have h := lozengeLiquidMeasure_real_setOf_apply_eq hw ⟨0, 2⟩
+  simp only [TriEdge.blackFace_mk, TriEdge.whiteFace_mk, Fin.reduceEq, ↓reduceIte, sub_self] at h
+  rw [mul_lozengeKernel_zero hw.pos_fst hw.pos_snd hw.pos_thd
+    hw.integrableOn_inv_lozengeCharFun] at h
+  rw [lozengeEdgeDensity_def]
+  exact_mod_cast h
 
 /-- **The slope of `μ^w` is `(θ₁/π, θ₂/π)`**, with `θ_k` the angle opposite the side `w_k` in the
 triangle with sides `w₁, w₂, w₃`. -/
@@ -374,7 +387,7 @@ theorem lozengeSlope_lozengeLiquidMeasure (hw : IsLiquidWeights (w 0) (w 1) (w 2
     lozengeSlope (lozengeLiquidMeasure w hw) =
       (lozengeTriangleAngle (w 0) (w 1) (w 2) / Real.pi,
         lozengeTriangleAngle (w 1) (w 0) (w 2) / Real.pi) :=
-  Prod.ext (by simpa using (lozengeEdgeDensity_lozengeLiquidMeasure hw).1)
-    (by simpa using (lozengeEdgeDensity_lozengeLiquidMeasure hw).2.1)
+  Prod.ext (by simp [lozengeEdgeDensity_lozengeLiquidMeasure_zero])
+    (by simp [lozengeEdgeDensity_lozengeLiquidMeasure_one])
 
 end TauCeti

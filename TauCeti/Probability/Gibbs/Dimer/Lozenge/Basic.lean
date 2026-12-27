@@ -197,9 +197,10 @@ instance : MeasurableConstVAdd (ℤ × ℤ) (TriEdge → Bool) :=
 
 /-- Under a translation-invariant measure, a family of edges and its translates have the same joint
 statistics. -/
-theorem _root_.MeasureTheory.measure_setOf_forall_vadd_eq (μ : Measure (TriEdge → Bool))
-    [VAddInvariantMeasure (ℤ × ℤ) (TriEdge → Bool) μ] (c : ℤ × ℤ) {κ : Sort*} (e : κ → TriEdge)
-    (σ : κ → Bool) : μ {ω | ∀ i, ω (c +ᵥ e i) = σ i} = μ {ω | ∀ i, ω (e i) = σ i} := by
+theorem _root_.MeasureTheory.Measure.measure_setOf_forall_vadd_eq
+    (μ : Measure (TriEdge → Bool)) [VAddInvariantMeasure (ℤ × ℤ) (TriEdge → Bool) μ] (c : ℤ × ℤ)
+    {κ : Sort*} (e : κ → TriEdge) (σ : κ → Bool) :
+    μ {ω | ∀ i, ω (c +ᵥ e i) = σ i} = μ {ω | ∀ i, ω (e i) = σ i} := by
   rw [← measure_preimage_vadd μ (-c) {ω | ∀ i, ω (e i) = σ i}]
   congr 1
   ext ω
