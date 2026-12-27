@@ -27,11 +27,14 @@ algebra `B`, as in `TauCeti.Algebra.AlgebraicGroup.Oper.Basic`. Its adjoint conn
 ∇_ad : 𝔫 ⊗ B → 𝔟 ⊗ B,    ∇_ad : (𝔤/𝔫) ⊗ B → (𝔤/𝔟) ⊗ B.
 ```
 
-The cokernel of the first is the space of first-order deformations of the oper, up to the gauge
-action of `N`. The kernel of the second is the source-fixed fibre at `D + A` of the Lie algebroid of
-the isomonodromy groupoid of opers. These interpretations are proved in
-`TauCeti.Algebra.AlgebraicGroup.Oper.Deformation`; this file studies the two modules. The kernel and
-the cokernel are related by the **anchor** `x ↦ -∇_ad x = [x, A] - x′`, which is minus the
+Let `ψ` be the symbol of `A`. The cokernel of the first map classifies the first-order deformations
+of `A` with the constant symbol `ψ`, up to the gauge action of `N`. The kernel of the second, here
+called the **algebroid fibre** at `D + A`, classifies the first-order gauge transformations from the
+constant deformation of `A` to a connection with the constant symbol `ψ`, up to composition with
+points of `N`. These interpretations are proved in
+`TauCeti.Algebra.AlgebraicGroup.Oper.Deformation`, together with a comparison, for `ψ = 1`, with the
+arrows of the isomonodromy groupoid of normalized opers; this file studies the two modules. The
+kernel and the cokernel are related by the **anchor** `x ↦ -∇_ad x = [x, A] - x′`, which is minus the
 connecting map of the snake lemma. It is part of an exact sequence
 
 ```text
@@ -64,9 +67,9 @@ The computations rest on the description of opers over the dual numbers `B[ε]`:
 * `Derivation.HasOperSymbol.adConnection_mem_of_mem_unipotent`: `∇_ad` maps `𝔫 ⊗ B` into `𝔟 ⊗ B`.
 * `Derivation.HasOperSymbol.exact_isotropyMap_operAnchor`,
   `Derivation.HasOperSymbol.exact_operAnchor_cokerForget`: exactness on both sides of the anchor.
-* `IsSl2Triple.sup_range_adConnection_eq_top`, `IsSl2Triple.surjective_cokerForget`: opers are
+* `IsSl2Triple.sup_range_adConnection_eq_top`, `IsSl2Triple.cokerForget_surjective`: opers are
   transversal to the gauge orbits.
-* `IsSl2Triple.disjoint_ker_adConnection`, `IsSl2Triple.injective_isotropyMap`: opers have no
+* `IsSl2Triple.disjoint_ker_adConnection`, `IsSl2Triple.isotropyMap_injective`: opers have no
   infinitesimal automorphisms.
 
 ## References
@@ -201,7 +204,8 @@ theorem HasOperSymbol.adConnection_mem_of_mem_unipotent (h : HasOperSymbol e A �
       ((BialgHom.dualNumberPoint_mem_unipotent_iff _).mpr hx))
 
 /-- The adjoint connection `∇_ad` of a connection with an oper symbol, as a map `𝔫 ⊗ B → 𝔟 ⊗ B`. Its
-cokernel is the tangent space at `A` of the space of opers modulo `N`. -/
+cokernel classifies the first-order deformations of `A` with constant symbol, modulo `N`; for the
+symbol `1` these are the deformations of a normalized oper. -/
 noncomputable def HasOperSymbol.unipotentAdConnection (h : HasOperSymbol e A ψ) : 𝔫 →ₗ[R] 𝔟 :=
   (D.adConnection A).restrict fun _ ↦ h.adConnection_mem_of_mem_unipotent D hodd
 
@@ -212,8 +216,9 @@ theorem HasOperSymbol.coe_unipotentAdConnection_apply (h : HasOperSymbol e A ψ)
   (rfl)
 
 /-- The map `(𝔤/𝔫) ⊗ B → (𝔤/𝔟) ⊗ B` induced by the adjoint connection `∇_ad` of a connection with an
-oper symbol. Its kernel is the source-fixed fibre at `A` of the Lie algebroid of the isomonodromy
-groupoid of opers. -/
+oper symbol. Its kernel is the algebroid fibre at `A`: it classifies the first-order gauge
+transformations from the constant deformation of `A` to connections with the same constant symbol,
+modulo `N`. -/
 noncomputable def HasOperSymbol.quotientAdConnection (h : HasOperSymbol e A ψ) :
     𝔤 ⧸ 𝔫 →ₗ[R] 𝔤 ⧸ 𝔟 :=
   (𝔫).mapQ 𝔟 (D.adConnection A) fun _ ↦ h.adConnection_mem_of_mem_unipotent D hodd
@@ -348,8 +353,8 @@ theorem _root_.IsSl2Triple.sup_range_adConnection_eq_top (hA : IsOper e A) :
   abel
 
 /-- **Every first-order deformation of the connection of an oper comes from a deformation of the
-oper**: the cokernel of `∇_ad : 𝔫 ⊗ B → 𝔟 ⊗ B` maps onto that of `∇_ad` on `𝔤 ⊗ B`. -/
-theorem _root_.IsSl2Triple.surjective_cokerForget {ψ : b.support → Bˣ}
+oper with constant symbol**: the cokernel of `∇_ad : 𝔫 ⊗ B → 𝔟 ⊗ B` maps onto that of `∇_ad` on `𝔤 ⊗ B`. -/
+theorem _root_.IsSl2Triple.cokerForget_surjective {ψ : b.support → Bˣ}
     (h : HasOperSymbol e A fun i ↦ ψ i) (hodd : ∀ χ : Multiplicative M,
       DiagonalizableGroup.pairing χ (P.twoWeylCocharacter b) = -1 →
         Derivation.adjointWeightSpace π χ = ⊥) :
@@ -396,7 +401,7 @@ theorem _root_.IsSl2Triple.disjoint_ker_adConnection (hA : IsOper e A) :
 
 /-- **The infinitesimal automorphisms of the connection of an oper embed into the algebroid fibre**,
 for an `sl₂`-triple as above. -/
-theorem _root_.IsSl2Triple.injective_isotropyMap {ψ : b.support → Bˣ}
+theorem _root_.IsSl2Triple.isotropyMap_injective {ψ : b.support → Bˣ}
     (h : HasOperSymbol e A fun i ↦ ψ i) (hodd : ∀ χ : Multiplicative M,
       DiagonalizableGroup.pairing χ (P.twoWeylCocharacter b) = -1 →
         Derivation.adjointWeightSpace π χ = ⊥) :

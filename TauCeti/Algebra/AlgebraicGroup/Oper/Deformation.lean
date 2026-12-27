@@ -15,9 +15,9 @@ import TauCeti.Algebra.AlgebraicGroup.Dynamic.LeviDecomposition.Tangent
 
 Let `D + A` be a connection on the trivial `G`-torsor over a differential algebra `B` with oper
 symbol `ψ`, for instance an oper, as in `TauCeti.Algebra.AlgebraicGroup.Oper.Basic`. This file
-differentiates the source and target maps of the isomonodromy groupoid of opers at the identity
-arrow of `A`. Everything takes place over the dual numbers `B[ε]`, with `D` extended
-coefficientwise.
+describes the first-order deformations of `A` with the constant symbol `ψ`, and the first-order
+gauge transformations from `A` to them, both up to the action of `N = U_G(2ρ^∨)`. Everything takes
+place over the dual numbers `B[ε]`, with `D` extended coefficientwise.
 
 * A **first-order deformation** of the oper (`Derivation.operDeformations`) is a connection over
   `B[ε]` that reduces to `A` modulo `ε` and has the constant symbol `ψ`. Two of them are equivalent
@@ -391,7 +391,7 @@ theorem HasOperSymbol.cokerForget_operDeformationEquiv_mk (h : HasOperSymbol e A
       D.deformationEquiv A ⟦⟨d.val, (mem_operDeformations_iff.mp d.property).1⟩⟧ := by
   rw [operDeformationEquiv_mk, cokerForget_mk, deformationEquiv_mk]
 
-/-- **The source-fixed differentiation of the isomonodromy groupoid of opers.** Sending `1 + ε x` to
+/-- **Source-fixed first-order isomorphisms of opers with constant symbol, modulo `N`.** Sending `1 + ε x` to
 the class of `x` identifies the source-fixed first-order isomorphisms from an oper `D + A`, up to
 equivalence, with the kernel of `∇_ad : (𝔤/𝔫) ⊗ B → (𝔤/𝔟) ⊗ B`. -/
 noncomputable def HasOperSymbol.operArrowEquiv (h : HasOperSymbol e A ψ) :

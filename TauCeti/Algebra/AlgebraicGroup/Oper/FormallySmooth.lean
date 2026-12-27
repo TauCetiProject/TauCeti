@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Oper.Isomonodromy
 import TauCeti.Algebra.AlgebraicGroup.Smooth.Points
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Gauge.Exponential
-import TauCeti.Algebra.Lie.Graded.BaseChange
+import TauCeti.Algebra.Lie.BaseChange.Basic
 import TauCeti.Algebra.Lie.Sl2.DrinfeldSokolov
 import TauCeti.LinearAlgebra.LinearIndependent.Basic
 import TauCeti.LinearAlgebra.TensorProduct.ScalarExtension.Submodule
@@ -165,8 +165,8 @@ private theorem exists_linearEquiv_lie_symm_sub_mem_layer
     b.linearIndepOn_root.restrict_scalars' ℤ
   obtain ⟨s, hs⟩ := hroot.neg.exists_forall_add_eq_mul ψ
   -- Rescaling the weight spaces carries `∑ᵢ fᵢ` to `∑ᵢ ψᵢ fᵢ`.
-  obtain ⟨σ, hσ, hlie⟩ := exists_linearEquiv_lie_sum_tmul
-    (isInternal_adjointWeightSpace π) (ψ := fun j ↦ (ψ j : B)) (s := fun μ ↦ s μ.toAdd)
+  obtain ⟨σ, hσ, hlie⟩ := (isInternal_adjointWeightSpace π).exists_linearEquiv_lie_sum_tmul
+    (ψ := fun j ↦ (ψ j : B)) (s := fun μ ↦ s μ.toAdd)
     (τ := fun (j : b.support) μ ↦ μ * Multiplicative.ofAdd (-(P.root j)))
     (fun j μ y hy ↦ lie_mem_adjointWeightSpace_mul hy (e j 1).property)
     (fun j μ ↦ by simpa using congrArg Units.val (hs μ.toAdd j))
