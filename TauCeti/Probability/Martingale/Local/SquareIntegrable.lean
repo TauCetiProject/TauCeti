@@ -10,6 +10,7 @@ public import Mathlib.Topology.Order.LeftRightLim
 public import TauCeti.Probability.Martingale.Local.Basic
 public import TauCeti.Probability.Martingale.SquareIntegrable.Basic
 public import TauCeti.Probability.Process.LocalProperty
+public import TauCeti.Topology.Order.HasNoJumps
 import Mathlib.Topology.Metrizable.Urysohn
 import TauCeti.Probability.Martingale.Local.Stability
 import TauCeti.Probability.Process.HittingTime
@@ -71,7 +72,7 @@ ordered; in the second one, `Function.leftLim f t = f t` if `t` is not approache
   `ProbabilityTheory.IsLocalMartingale.isLocallySquareIntegrable_of_jump_le`, and
   `MeasureTheory.Martingale.isLocallySquareIntegrable_of_jump_le` for martingales.
 * `ProbabilityTheory.IsLocalMartingale.isLocallySquareIntegrable_of_jump_eq_zero`: a local
-  martingale without jumps is locally square integrable.
+  martingale without jumps, in the sense of `TauCeti.HasNoJumps`, is locally square integrable.
 
 ## References
 
@@ -280,15 +281,12 @@ theorem isLocallySquareIntegrable_of_jump_le (hX : IsLocalMartingale X ℱ μ) {
   hX.isLocallySquareIntegrable_of_jump_le_memLp (memLp_const C) hcov hlim
 
 /-- Under the usual conditions, a local martingale without jumps is a locally square-integrable
-martingale. That there are no jumps means that almost every path is continuous and takes the same
-value at two consecutive times; the latter is void when time is densely ordered. -/
+martingale. When time is densely ordered, `TauCeti.HasNoJumps` is continuity of the path. -/
 theorem isLocallySquareIntegrable_of_jump_eq_zero (hX : IsLocalMartingale X ℱ μ)
-    (hcov : ∀ᵐ ω ∂μ, ∀ s t, s ⋖ t → X s ω = X t ω) (hcont : ∀ᵐ ω ∂μ, Continuous (X · ω)) :
-    IsLocallySquareIntegrable X ℱ μ :=
+    (h : ∀ᵐ ω ∂μ, HasNoJumps (X · ω)) : IsLocallySquareIntegrable X ℱ μ :=
   hX.isLocallySquareIntegrable_of_jump_le (C := 0)
-    (hcov.mono fun ω hω s t hst ↦ by simp [hω s t hst])
-    (hcont.mono fun ω hω t ↦ by
-      simp [(hω.continuousAt (x := t)).continuousWithinAt.leftLim_eq])
+    (h.mono fun ω hω s t hst ↦ by simp [hω.eq_of_covBy hst])
+    (h.mono fun ω hω t ↦ by simp [hω.continuous.continuousWithinAt.leftLim_eq])
 
 end ProbabilityTheory.IsLocalMartingale
 
