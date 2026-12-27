@@ -164,9 +164,8 @@ functions is the energy form on `H¹₀(M)`. -/
 theorem friedrichsClosedForm_initialNegLaplacian_eq_energyFormZero :
     LinearPMap.friedrichsClosedForm isSymmetricBoundedBelow_initialNegLaplacian =
       energyFormZero I M :=
-  LinearPMap.friedrichsClosedForm_eq_ofLinearPMap _ dense_domain_initialNegLaplacian
-    isClosed_minimalGradient hasCore_minimalGradient
-    inner_initialNegLaplacian_eq_inner_minimalGradient
+  LinearPMap.friedrichsClosedForm_eq_ofLinearPMap _ isClosed_minimalGradient
+    hasCore_minimalGradient inner_initialNegLaplacian_eq_inner_minimalGradient
 
 /-- **The Friedrichs Laplacian is the operator of the energy form on `H¹₀(M)`.** -/
 theorem operator_energyFormZero :

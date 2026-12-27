@@ -41,6 +41,9 @@ contains the test functions and is dense. For a test function `φ` and `u` in th
 
 (`TauCeti.Manifold.inner_testGradient_weakGradient`), where `Δ = -div grad`.
 
+On an oriented manifold, `TauCeti.L2Form.weakExtDeriv` is the corresponding operator on real
+differential forms. The gradient used here needs no orientation and acts on complex functions.
+
 ## Main definitions
 
 * `TauCeti.Manifold.L2VectorField I M` and `TauCeti.Manifold.L2ComplexVectorField I M`: the real
@@ -68,7 +71,7 @@ public section
 
 noncomputable section
 
-open Bundle MeasureTheory ComplexConjugate WithLp
+open Bundle MeasureTheory WithLp
 open scoped ContDiff Manifold InnerProductSpace
 
 namespace TauCeti.Manifold
@@ -281,15 +284,6 @@ def weakGradient :
     Lp ℂ 2 (riemannianVolume I M) →ₗ.[ℂ] L2ComplexVectorField I M :=
   (weakGradientGraph I M).toLinearPMap
 
-/-- The inner product of the class of a test function with an element of `L²(M; ℂ)`. -/
-private theorem inner_toL2_left (φ : LieTestFunction I M) (u : Lp ℂ 2 (riemannianVolume I M)) :
-    ⟪LieTestFunction.toL2 (riemannianVolume I M) φ, u⟫_ℂ =
-      ∫ x, conj (φ x) * u x ∂riemannianVolume I M := by
-  rw [L2.inner_def]
-  refine integral_congr_ae ?_
-  filter_upwards [LieTestFunction.coeFn_toL2 (riemannianVolume I M) φ] with x hx
-  rw [hx, RCLike.inner_apply, mul_comm]
-
 variable [T2Space M]
 
 private theorem graph_weakGradient : (weakGradient I M).graph = weakGradientGraph I M :=
@@ -323,7 +317,13 @@ theorem mem_graph_weakGradient_iff_integral {u : Lp ℂ 2 (riemannianVolume I M)
         Complex.I * (∫ x, ⟪X.val x, G.ofLp.im x⟫_ℝ ∂riemannianVolume I M : ℝ) := by
     rw [← inner_vectorFieldToL2_left, ← inner_vectorFieldToL2_left]
     apply Complex.ext <;> simp
-  simp only [inner_toL2_left, testDivergence_apply, Complex.conj_ofReal, h]
+  have hu : ⟪LieTestFunction.toL2 (riemannianVolume I M) (testDivergence X), u⟫_ℂ =
+      ∫ x, (divergence I (fun y ↦ X.val y) x : ℂ) * u x ∂riemannianVolume I M := by
+    rw [L2.inner_def]
+    refine integral_congr_ae ?_
+    filter_upwards [LieTestFunction.coeFn_toL2 (riemannianVolume I M) (testDivergence X)] with x hx
+    rw [hx, RCLike.inner_apply, testDivergence_apply, Complex.conj_ofReal, mul_comm]
+  rw [hu, h]
 
 /-- **The weak gradient is a closed operator.** -/
 theorem isClosed_weakGradient : (weakGradient I M).IsClosed := by
