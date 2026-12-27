@@ -71,8 +71,8 @@ noncomputable def quotientSheaf.toPullbackMap (w : u₁ ≫ a₁ = u₂ ≫ a₂
       pullback (quotientSheaf.map J a₁ r₁ hs₁ ht₁) (quotientSheaf.map J a₂ r₂ hs₂ ht₂) :=
   pullback.lift (J.uliftYoneda.{w}.map u₁ ≫ quotientSheaf.π J s₁ t₁)
     (J.uliftYoneda.{w}.map u₂ ≫ quotientSheaf.π J s₂ t₂) (by
-      rw [Category.assoc, Category.assoc, quotientSheaf.π_map, quotientSheaf.π_map,
-        ← Functor.map_comp_assoc, ← Functor.map_comp_assoc, w])
+      rw [Category.assoc, Category.assoc, quotientSheaf.π_map, quotientSheaf.π_map]
+      exact (J.uliftYoneda.{w}.map_commSq ⟨w⟩).w_assoc _)
 
 /-- The first component of `quotientSheaf.toPullbackMap` is `h u₁ ≫ π`. -/
 @[reassoc (attr := simp)]
@@ -118,14 +118,14 @@ theorem quotientSheaf.isKernelPair_toPullbackMap [IsEquivalenceRelation t₁ s�
   have hW' := hW.map J.uliftYoneda.{w}
   have hR := hR'.map J.uliftYoneda.{w}
   exact IsKernelPair.pullbackLift k₁ k₂ hW' hR
-    (by rw [← Functor.map_comp, ← Functor.map_comp, ht₁])
-    (by rw [← Functor.map_comp, ← Functor.map_comp, ht₂])
-    (by rw [← Functor.map_comp, ← Functor.map_comp, hs₁])
-    (by rw [← Functor.map_comp, ← Functor.map_comp, hs₂])
-    (by rw [← Functor.map_comp, ← Functor.map_comp, ht'₁])
-    (by rw [← Functor.map_comp, ← Functor.map_comp, ht'₂])
-    (by rw [← Functor.map_comp, ← Functor.map_comp, hs'₁])
-    (by rw [← Functor.map_comp, ← Functor.map_comp, hs'₂]) _
+    (J.uliftYoneda.{w}.map_commSq ⟨ht₁⟩).w
+    (J.uliftYoneda.{w}.map_commSq ⟨ht₂⟩).w
+    (J.uliftYoneda.{w}.map_commSq ⟨hs₁⟩).w
+    (J.uliftYoneda.{w}.map_commSq ⟨hs₂⟩).w
+    (J.uliftYoneda.{w}.map_commSq ⟨ht'₁⟩).w
+    (J.uliftYoneda.{w}.map_commSq ⟨ht'₂⟩).w
+    (J.uliftYoneda.{w}.map_commSq ⟨hs'₁⟩).w
+    (J.uliftYoneda.{w}.map_commSq ⟨hs'₂⟩).w _
 
 section Iso
 
