@@ -460,12 +460,8 @@ private theorem norm_coeff_taylor_multiset_prod_mul_pow_le [SeminormedCommRing M
     have hc := hs c (Multiset.mem_cons_self c s)
     rcases n with _ | _ | n
     · simp
-    · -- Multiplicativity gives `‖1‖ = ‖1‖ * ‖1‖`, so `‖1‖ ≤ 1` also for the zero seminorm.
-      have h1 : ‖(1 : M)‖ ≤ 1 := by
-        have h := norm_mul (1 : M) 1
-        rw [mul_one] at h
-        nlinarith [norm_nonneg (1 : M)]
-      simpa [coeff_X, coeff_C, coeff_one] using (mul_le_of_le_one_left hr h1).trans hc
+    · simpa [coeff_X, coeff_C, coeff_one] using
+        (mul_le_of_le_one_left hr TauCeti.norm_one_le_one).trans hc
     · simp [coeff_X]
 
 /-- If a polynomial `q` over an ultrametric seminormed integral domain with multiplicative norm
