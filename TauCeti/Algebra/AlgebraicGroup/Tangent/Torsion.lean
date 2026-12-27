@@ -7,6 +7,11 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.KilledByRank
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Convolution
+public import Mathlib.RingTheory.Etale.Basic
+import Mathlib.RingTheory.Finiteness.ModuleFinitePresentation
+import Mathlib.RingTheory.LocalProperties.Invertible
+import Mathlib.RingTheory.Smooth.Fiber
+import TauCeti.Algebra.AlgebraicGroup.Tangent.Cotangent.Unramified
 
 /-!
 # The rank annihilates the cotangent space of a finite flat commutative group
@@ -20,6 +25,22 @@ that `n` is invertible.
 The general criterion `nsmul_cotangentSpace_eq_zero_of_convPow_id_eq_one` only requires a
 commutative bialgebra whose universal point has trivial `n`-th convolution power. The rank results
 reuse Deligne's theorem on points, in both the free and constant-stalk-rank forms.
+
+When `n` is invertible in the base ring the cotangent space therefore vanishes. So an affine group
+scheme killed by an invertible integer is formally unramified, and a finite locally free
+commutative group scheme of invertible rank is étale.
+
+## Main results
+
+* `TauCeti.Bialgebra.nsmul_cotangentSpace_eq_zero_of_convPow_id_eq_one`,
+  `TauCeti.Bialgebra.finrank_smul_cotangentSpace_eq_zero`,
+  `TauCeti.Bialgebra.smul_cotangentSpace_eq_zero_of_rankAtStalk`: the annihilators of the cotangent
+  space.
+* `TauCeti.HopfAlgebra.formallyUnramified_of_convPow_id_eq_one`: a commutative Hopf algebra killed
+  by an integer invertible in the base ring is formally unramified.
+* `TauCeti.HopfAlgebra.algebraEtale_of_isUnit_finrank`,
+  `TauCeti.HopfAlgebra.algebraEtale_of_isUnit_rankAtStalk`: a finite locally free commutative and
+  cocommutative Hopf algebra of invertible rank is étale.
 
 ## References
 
@@ -74,3 +95,41 @@ theorem smul_cotangentSpace_eq_zero_of_rankAtStalk [Module.Finite R A] [Module.F
 end Hopf
 
 end TauCeti.Bialgebra
+
+namespace TauCeti.HopfAlgebra
+
+variable {R A : Type*} [CommRing R] [CommRing A] [_root_.HopfAlgebra R A]
+
+/-- An affine group scheme killed by an integer invertible in the base ring is formally
+unramified. It need not be commutative or of finite type. -/
+theorem formallyUnramified_of_convPow_id_eq_one {n : ℕ} (hu : IsUnit (n : R))
+    (hn : toConv (_root_.AlgHom.id R A) ^ n = 1) : Algebra.FormallyUnramified R A :=
+  (formallyUnramified_iff_subsingleton_cotangentSpace R A).2 <|
+    subsingleton_of_forall_eq 0 fun x ↦ hu.smul_eq_zero.1 <| by
+      rw [Nat.cast_smul_eq_nsmul]
+      exact Bialgebra.nsmul_cotangentSpace_eq_zero_of_convPow_id_eq_one hn x
+
+variable [Coalgebra.IsCocomm R A]
+
+/-- A finite flat commutative group scheme of constant rank invertible in the base ring is étale. It
+is finitely presented because its rank is constant. -/
+theorem algebraEtale_of_isUnit_rankAtStalk [Module.Finite R A] [Module.Flat R A] {n : ℕ}
+    (hu : IsUnit (n : R)) (hn : ∀ p, Module.rankAtStalk (R := R) A p = n) : Algebra.Etale R A :=
+  have := Module.FinitePresentation.of_finite_of_flat_of_rankAtStalk_constant n fun _ _ ↦ hn _
+  have := formallyUnramified_of_convPow_id_eq_one hu
+    (AlgHom.convPow_eq_one_of_rankAtStalk hn (toConv (_root_.AlgHom.id R A)))
+  .of_formallyUnramified_of_flat
+
+/-- A free commutative group scheme whose rank is invertible in the base ring is étale. The rank of
+an infinite free module is zero by convention, so finiteness follows from the hypothesis. -/
+theorem algebraEtale_of_isUnit_finrank [Module.Free R A]
+    (hu : IsUnit (Module.finrank R A : R)) : Algebra.Etale R A := by
+  have : Module.Finite R A := by
+    obtain _ | _ := subsingleton_or_nontrivial R
+    · have := Module.subsingleton R A
+      infer_instance
+    exact Module.finite_of_finrank_pos (Nat.pos_of_ne_zero fun h ↦ by simp [h] at hu)
+  exact algebraEtale_of_isUnit_rankAtStalk hu fun p ↦ by
+    rw [Module.rankAtStalk_eq_finrank_of_free, Pi.natCast_apply, Nat.cast_id]
+
+end TauCeti.HopfAlgebra

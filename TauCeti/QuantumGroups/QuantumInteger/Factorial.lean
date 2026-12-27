@@ -58,16 +58,18 @@ specializes to `n!` at `v = 1`.
   `x^(a) x^(b) = [a + b choose a]_q x^(a + b)` when `[a + b]_q! ≠ 0`.
 * `TauCeti.laurentEval_laurentQuantumFactorial` and
   `TauCeti.laurentEval_one_laurentQuantumFactorial`: `[n]_v!` specializes to `[n]_q!` at `v = q`
-  when `q - q⁻¹ ≠ 0`, and to `n!` at `v = 1`; in particular `[n]_v! ≠ 0`
+  in a field when `q - q⁻¹ ≠ 0`, and to `n!` at `v = 1` in any ring; in particular `[n]_v! ≠ 0`
   (`TauCeti.laurentQuantumFactorial_ne_zero`).
 * `RingHom.map_laurentEval_laurentQuantumFactorial`: a ring homomorphism `f` to a field with
   `f u - (f u)⁻¹ ≠ 0` sends the value of `[n]_v!` at a unit `u` of a ring to `[n]_(f u)!`.
 * `TauCeti.algebraMap_laurentEval_laurentQuantumFactorial`: the image of `[n]!` in `v^d` under
   `ℤ[v, v⁻¹] → K` is `[n]!` in `q^d`, when the latter is nonzero.
 * `TauCeti.algebraMap_laurentEval_laurentQuantumFactorial_two`: the image of `[2]!` in the parameter
-  `v^d` in a commutative ring over `ℤ[v, v⁻¹]`, which is zero if `v^(2d) = -1`.
+  `v^d` in a ring `R`, not necessarily commutative, with a `ℤ[v, v⁻¹]`-algebra structure; it is
+  zero if `v^(2d) = -1` in `R`
+  (`TauCeti.algebraMap_laurentEval_laurentQuantumFactorial_two_eq_zero`).
 * `TauCeti.algebraMap_laurentEval_laurentQuantumFactorial_of_algebraMap_T_eq_one`: the image of
-  `[n]!` in the parameter `v^d` is `n!` if `v^d = 1`.
+  `[n]!` in the parameter `v^d` in such a ring `R` is `n!` if `v^d = 1` in `R`.
 
 ## References
 
@@ -668,9 +670,12 @@ theorem algebraMap_laurentEval_laurentQuantumFactorial {K : Type*} [Field K] [Al
 
 /-- At `v = 1` the Laurent quantum factorial `[n]_v!` is the factorial `n!`. -/
 @[simp]
-theorem laurentEval_one_laurentQuantumFactorial {A : Type*} [CommRing A] (n : ℕ) :
+theorem laurentEval_one_laurentQuantumFactorial {A : Type*} [Ring A] (n : ℕ) :
     laurentEval (1 : Aˣ) (laurentQuantumFactorial n) = n.factorial := by
-  simp [laurentQuantumFactorial_def, ← prod_range_add_one_eq_factorial]
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    simp [laurentQuantumFactorial_succ, ih, Nat.factorial_succ, Nat.mul_comm (n + 1)]
 
 /-- The Laurent quantum factorial `[n]_v!` is nonzero, since its value at `v = 1` is `n!`. -/
 theorem laurentQuantumFactorial_ne_zero (n : ℕ) : laurentQuantumFactorial n ≠ 0 := fun h => by
@@ -684,7 +689,7 @@ theorem laurentQuantumFactorial_two : laurentQuantumFactorial 2 = T 1 + T (-1) :
 
 section AlgebraMap
 
-variable {R : Type*} [CommRing R] [Algebra ℤ[T;T⁻¹] R]
+variable {R : Type*} [Ring R] [Algebra ℤ[T;T⁻¹] R]
 
 /-- The image in `R` of `[2]!` in the parameter `v^d` is `v^d + v^(-d)`. -/
 theorem algebraMap_laurentEval_laurentQuantumFactorial_two (d : ℕ) :
@@ -698,10 +703,10 @@ theorem algebraMap_laurentEval_laurentQuantumFactorial_two (d : ℕ) :
 theorem algebraMap_laurentEval_laurentQuantumFactorial_two_eq_zero {d : ℕ}
     (hR : algebraMap ℤ[T;T⁻¹] R (T d) ^ 2 = -1) :
     algebraMap ℤ[T;T⁻¹] R (laurentEval (genericUnit ℤ ^ d) (laurentQuantumFactorial 2)) = 0 := by
-  rw [algebraMap_laurentEval_laurentQuantumFactorial_two]
-  have h1 : algebraMap ℤ[T;T⁻¹] R (T d) * algebraMap ℤ[T;T⁻¹] R (T (-d)) = 1 := by
-    rw [← map_mul, ← T_add, add_neg_cancel, T_zero, map_one]
-  linear_combination algebraMap ℤ[T;T⁻¹] R (T (-d)) * hR - algebraMap ℤ[T;T⁻¹] R (T d) * h1
+  have h : (T d + T (-d) : ℤ[T;T⁻¹]) = T (-d) * (T d ^ 2 + 1) := by
+    rw [mul_add, pow_two, ← mul_assoc, ← T_add, neg_add_cancel, T_zero, one_mul, mul_one]
+  rw [algebraMap_laurentEval_laurentQuantumFactorial_two, ← map_add, h, map_mul, map_add, map_pow,
+    hR, map_one, neg_add_cancel, mul_zero]
 
 /-- If `v^d = 1` in `R`, then `[n]!` in the parameter `v^d` is `n!` in `R`. -/
 theorem algebraMap_laurentEval_laurentQuantumFactorial_of_algebraMap_T_eq_one {d : ℕ}

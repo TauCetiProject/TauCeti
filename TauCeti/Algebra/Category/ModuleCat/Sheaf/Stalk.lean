@@ -32,8 +32,10 @@ stalk as coefficient ring. Its forward and inverse maps are characterized on ger
 
 If finitely many sections generate the restriction of a sheaf of modules to a neighbourhood of
 `x`, their germs span the stalk at `x` over the ring stalk
-(`SheafOfModules.GeneratingSections.span_germ_eq_top`). Thus a linear map out of the stalk of a
-sheaf of finite type is determined by its values on the germs of local generators.
+(`SheafOfModules.GeneratingSections.span_germ_eq_top`). Conversely, finitely many sections over an
+open set whose germs span every stalk there generate the sheaf locally
+(`SheafOfModules.locallyGenerates_iff_forall_span_germ_eq_top`). Thus a linear map out of the
+stalk of a sheaf of finite type is determined by its values on the germs of local generators.
 
 A morphism of sheaves of modules is a monomorphism exactly when all its stalk maps are injective
 (`SheafOfModules.mono_iff_forall_injective_stalkMapCommRing`), as for the underlying sheaves of
@@ -175,6 +177,40 @@ namespace SheafOfModules
 variable {X : TopCat.{u}} {R : Sheaf (Opens.grothendieckTopology X) CommRingCat.{u}}
   {M : SheafOfModules.{u} (TauCeti.SheafOfModules.ringCatSheaf R)}
 
+/-- The germs of finitely many sections that locally generate `M` over `U` span the stalk of `M` at
+every point of `U`. -/
+theorem LocallyGenerates.span_germ_eq_top {I : Type*} [Fintype I] {U : Opens X}
+    {s : I → M.val.obj (op U)} (h : M.LocallyGenerates s) {x : X} (hx : x ∈ U) :
+    Submodule.span ↑(TopCat.Presheaf.stalk R.obj x)
+      (Set.range fun k ↦ germ M.val.presheaf U x hx (s k)) = ⊤ := by
+  refine Submodule.eq_top_iff'.mpr fun y ↦ ?_
+  obtain ⟨W, hWU, hxW, m, rfl⟩ := exists_le_germ_eq M.val.presheaf y hx
+  -- Near `x`, the section `m` is a linear combination of the restricted generators.
+  obtain ⟨V, f, hf, hxV⟩ := locallyGenerates_iff.mp h (homOfLE hWU) m x hxW
+  obtain ⟨a, ha⟩ := TauCeti.SheafOfModules.combinationSieve_apply.mp hf
+  rw [← Fintype.range_linearCombination]
+  exact ⟨fun k ↦ germ R.obj V x hxV (a k),
+    (PresheafOfModules.germ_sum_smul_map (S := R.obj) x M.val (f ≫ homOfLE hWU) hxV a s).symm.trans
+      ((congrArg (germ M.val.presheaf V x hxV) ha).trans
+        (germ_res_apply M.val.presheaf f x hxV m))⟩
+
+/-- Finitely many sections locally generate a sheaf of modules over `U` exactly when their germs
+span the stalk at every point of `U`. -/
+theorem locallyGenerates_iff_forall_span_germ_eq_top {I : Type*} [Fintype I] {U : Opens X}
+    (s : I → M.val.obj (op U)) :
+    M.LocallyGenerates s ↔ ∀ x (hx : x ∈ U), Submodule.span ↑(TopCat.Presheaf.stalk R.obj x)
+      (Set.range fun k ↦ germ M.val.presheaf U x hx (s k)) = ⊤ := by
+  refine ⟨fun h x hx ↦ h.span_germ_eq_top hx,
+    fun h ↦ locallyGenerates_iff.mpr fun Z g m x hx ↦ ?_⟩
+  -- Near `x` the germs of `m` are combinations of those of the `s k`; sections of a sheaf with the
+  -- same germs agree.
+  obtain ⟨W, hWU, hWZ, hxW, a, ha⟩ := PresheafOfModules.exists_forall_germ_eq_linearCombination
+    (S := R.obj) x M.val (g.le hx) hx s (fun _ : Unit ↦ m) fun _ ↦ h x (g.le hx) ▸ Submodule.mem_top
+  refine ⟨W, homOfLE hWZ, TauCeti.SheafOfModules.combinationSieve_apply.mpr ⟨a (), ?_⟩, hxW⟩
+  refine TopCat.Presheaf.section_ext ⟨M.val.presheaf, M.isSheaf⟩ W _ _ fun y hy ↦ ?_
+  exact (PresheafOfModules.germ_sum_smul_map (S := R.obj) y M.val (homOfLE hWU) hy (a ()) s).trans
+    ((ha y hy ()).symm.trans (germ_res_apply M.val.presheaf (homOfLE hWZ) y hy m).symm)
+
 /-- If finitely many sections generate the restriction of `M` to a neighbourhood `U` of `x`,
 their germs span the stalk of `M` at `x` over the ring stalk. -/
 theorem GeneratingSections.span_germ_eq_top {U : Opens X} (G : (M.over U).GeneratingSections)
@@ -182,30 +218,10 @@ theorem GeneratingSections.span_germ_eq_top {U : Opens X} (G : (M.over U).Genera
     Submodule.span ↑(TopCat.Presheaf.stalk R.obj x) (Set.range fun k ↦
       germ M.val.presheaf U x hx ((G.s k).val (op (Over.mk (𝟙 U))))) = ⊤ := by
   have : Fintype G.I := Fintype.ofFinite _
-  refine Submodule.eq_top_iff'.mpr fun y ↦ ?_
-  obtain ⟨W, hWU, hxW, m, rfl⟩ := exists_le_germ_eq M.val.presheaf y hx
-  -- Near `x`, the section `m` is a linear combination of the restricted generators.
-  obtain ⟨S, hS, hSm⟩ := G.exists_sieve_sum_smul_eq (Y := Over.mk (homOfLE hWU)) m
-  obtain ⟨V, f, hf, hxV⟩ := hS x hxW
-  obtain ⟨a, ha⟩ := hSm _ ((Sieve.overEquiv_iff S f).mp hf)
-  have hy : germ M.val.presheaf V x hxV
-      (∑ k, a k • (G.s k).eval (op (Over.mk (f ≫ homOfLE hWU)))) =
-        germ M.val.presheaf W x hxW m :=
-    (congrArg (germ M.val.presheaf V x hxV) ha).trans (germ_res_apply M.val.presheaf f x hxV m)
-  rw [← hy]
-  -- The sum lives in the sections of the restriction to the slice, which are only
-  -- definitionally the sections of `M` over `V`.
-  erw [map_sum]
-  refine Submodule.sum_mem _ fun k _ ↦ ?_
-  have he : (G.s k).eval (op (Over.mk (f ≫ homOfLE hWU))) =
-      M.val.map (f ≫ homOfLE hWU).op ((G.s k).val (op (Over.mk (𝟙 U)))) :=
-    ((G.s k).property
-      (Over.homMk (f ≫ homOfLE hWU) : Over.mk (f ≫ homOfLE hWU) ⟶ Over.mk (𝟙 U)).op).symm
-  -- As above, the scalar `a k` is a section of the restricted ring sheaf, which is only
-  -- definitionally a section of `R` over `V`.
-  erw [M.val.germ_smul (R := R.obj) x V hxV (a k), he,
-    germ_res_apply M.val.presheaf (f ≫ homOfLE hWU) x hxV]
-  exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨k, rfl⟩)
+  simp only [← M.overSectionsEquiv_apply U]
+  refine ((M.locallyGenerates_iff_epi fun k ↦ M.overSectionsEquiv U (G.s k)).mpr
+    ?_).span_germ_eq_top hx
+  simpa only [Equiv.symm_apply_apply] using G.epi
 
 /-- A morphism of module sheaves over a sheaf of rings is an isomorphism exactly when
 all its underlying additive stalk maps are bijective. -/
