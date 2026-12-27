@@ -53,6 +53,8 @@ polylogarithms.
 * `Polynomial.coeff_taylor_bernoulli`, `Polynomial.bernoulli_eval_add_eq_sum`: Taylor
   coefficients and the addition formula for Bernoulli polynomials.
 * `Polynomial.bernoulli_comp_one_add`: `Bₙ(1 + p) = Bₙ(p) + n p^(n - 1)` for `p ∈ ℚ[X]`.
+* `Polynomial.aeval_bernoulli_one_add`, `Polynomial.aeval_bernoulli_one_sub`:
+  `Bₙ(1 + x) = Bₙ(x) + n x^(n - 1)` and `Bₙ(1 - x) = (-1)ⁿ Bₙ(x)` in any `ℚ`-algebra.
 * `Polynomial.exists_comp_X_add_C_sub_eq_X_pow`: arbitrary nonzero-step polynomial
   antidifferences over characteristic-zero fields.
 * `Polynomial.exists_eval_add_one_sub_eval_eq_pow`: `xᵐ` has a polynomial antidifference of
@@ -132,6 +134,18 @@ theorem bernoulli_comp_one_add (n : ℕ) (p : ℚ[X]) :
     (bernoulli n).comp (1 + p) = (bernoulli n).comp p + n • p ^ (n - 1) := by
   simpa only [comp_assoc, add_comp, one_comp, X_comp, smul_comp, pow_comp] using
     congrArg (·.comp p) (bernoulli_comp_one_add_X n)
+
+/-- The difference equation of the Bernoulli polynomials in a `ℚ`-algebra:
+`Bₙ(1 + x) = Bₙ(x) + n x^(n - 1)`. At `n = 0` the last term is `0`. -/
+theorem aeval_bernoulli_one_add {A : Type*} [Semiring A] [Algebra ℚ A] (n : ℕ) (x : A) :
+    aeval (1 + x) (bernoulli n) = aeval x (bernoulli n) + n * x ^ (n - 1) := by
+  simpa [aeval_comp] using congrArg (aeval x) (bernoulli_comp_one_add_X n)
+
+/-- The reflection formula of the Bernoulli polynomials in a `ℚ`-algebra:
+`Bₙ(1 - x) = (-1)ⁿ Bₙ(x)`. -/
+theorem aeval_bernoulli_one_sub {A : Type*} [Ring A] [Algebra ℚ A] (n : ℕ) (x : A) :
+    aeval (1 - x) (bernoulli n) = (-1) ^ n * aeval x (bernoulli n) := by
+  simpa [aeval_comp] using congrArg (aeval x) (bernoulli_comp_one_sub_X n)
 
 /-- **An antidifference of a power.** For each `m` there is a rational polynomial `B` of degree at
 most `m + 1` with `B(x + 1) - B(x) = xᵐ` for all rational `x`. -/
