@@ -96,14 +96,13 @@ private theorem trivial_of_row (M : LinearBimod.{w} R C E) {e t : E} {Z : C}
     (M.sliceLeft e).IsTrivialRelation β (fun j ↦ M.obj.map (γ j).op z) := by
   obtain ⟨m, a, b, hγ, ha⟩ := decompose_row β γ h
   refine isTrivialRelation_def.mpr ⟨m, fun _ ↦ Z,
-    fun i ↦ M.obj.map (LinearTensor.tmul (𝟙 Z) (b i)).op z, a, fun j ↦ ?_, ha⟩
+    fun i ↦ (M.sliceRight Z).obj.map (b i).op z, a, fun j ↦ ?_, ha⟩
   have := (additiveFunctor_iff M.obj).mp M.property
   rw [hγ j, op_sum, Functor.map_sum, AddCommGrpCat.sum_apply]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [sliceLeft_obj_map, Quiver.Hom.unop_op, LinearTensor.tmul_eq_comp (a i j) (b i),
-    op_comp, M.obj.map_comp]
-  exact ConcreteCategory.comp_apply (M.obj.map (LinearTensor.tmul (𝟙 Z) (b i)).op)
-    (M.obj.map (LinearTensor.tmul (a i j) (𝟙 (op e))).op) z
+  exact (ConcreteCategory.congr_hom
+    (M.obj_map_tmul_op_eq_sliceRight_comp_sliceLeft (a i j) (b i).unop) z).trans
+      (ConcreteCategory.comp_apply _ _ z)
 
 /-- The left slice of a flat bimodule at `e` is flat if the morphism modules into `e`
 are flat over the base ring. No smallness assumption on either category is needed. -/
