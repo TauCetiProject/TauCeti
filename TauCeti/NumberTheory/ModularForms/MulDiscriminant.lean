@@ -28,6 +28,8 @@ low weight, such as weight one, are reduced to higher weight.
 ## Main declarations
 
 * `TauCeti.discriminant_pow_isBigO_exp`: exponential cusp decay of natural powers of `Δ`.
+* `TauCeti.mul_discriminant_pow_eq_zero_iff`: multiplying a function by a natural power of `Δ`
+  is zero exactly when the function is zero.
 * `ModularForm.mulDiscriminant`: multiplication by `Δ`, from weight `k` to `k + 12`.
 * `ModularForm.mulDiscriminant_injective`: it is injective.
 * `ModularForm.discriminant_slash`: `Δ` is invariant under slashing by `SL₂(ℤ)` in weight `12`.
@@ -57,6 +59,20 @@ theorem discriminant_pow_isBigO_exp (m : ℕ) :
   exact (TauCeti.UpperHalfPlane.pow_isBigO_exp hΔ m).congr_right fun τ ↦ by
     congr 1
     ring
+
+/-- Multiplication by a natural power of the discriminant is zero exactly when the original
+function is zero. -/
+@[simp]
+theorem mul_discriminant_pow_eq_zero_iff (f : ℍ → ℂ) (m : ℕ) :
+    f * ModularForm.discriminant ^ m = 0 ↔ f = 0 := by
+  constructor
+  · intro h
+    funext τ
+    have hτ := congrFun h τ
+    simp only [Pi.mul_apply, Pi.pow_apply, Pi.zero_apply] at hτ
+    exact (mul_eq_zero.mp hτ).resolve_right (pow_ne_zero m (discriminant_ne_zero τ))
+  · rintro rfl
+    simp
 end TauCeti
 
 namespace ModularForm

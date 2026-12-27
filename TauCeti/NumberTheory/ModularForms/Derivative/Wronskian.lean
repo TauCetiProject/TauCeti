@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.ModularForms.Derivative.Serre.Iterate
+public import TauCeti.NumberTheory.ModularForms.Derivative.Basic
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 import TauCeti.Analysis.Complex.UpperHalfPlane.Growth
 import TauCeti.NumberTheory.ModularForms.VectorValued.Slash
@@ -171,7 +171,7 @@ theorem modularWronskian_slash {s : ℕ} {F : Fin s → ℍ → ℂ} (hF : ∀ i
 
 /-- A common exponential cusp rate for the rows gives the rate `card ι * C` for any square
 determinant of Serre iterates, regardless of the orders chosen for the columns. -/
-theorem det_serreIter_isBigO_exp {F : ι → ℍ → ℂ} (hF : ∀ i, MDiff (F i)) {C : ℝ}
+theorem det_serreIter_isBigO_exp {k : ℂ} {F : ι → ℍ → ℂ} (hF : ∀ i, MDiff (F i)) {C : ℝ}
     (hgrowth : ∀ i, F i =O[atImInfty] fun τ ↦ Real.exp (C * τ.im)) (c : ι → ℕ) :
     (fun τ ↦ (of fun i t ↦ serreIter k (c t) (F i) τ).det) =O[atImInfty]
       fun τ ↦ Real.exp ((Fintype.card ι * C) * τ.im) := by
@@ -185,7 +185,7 @@ theorem det_serreIter_isBigO_exp {F : ι → ℍ → ℂ} (hF : ∀ i, MDiff (F 
     have hprod := Asymptotics.IsBigO.finsetProd (s := Finset.univ)
       (f := fun i τ ↦ serreIter k (c i) (F (σ i)) τ)
       (g := fun _ τ ↦ Real.exp (C * τ.im)) fun i _ ↦
-        serreIter_isBigO_exp (hF (σ i)) (hgrowth (σ i)) k (c i)
+        isBigO_exp_serreIter k (hF (σ i)) (hgrowth (σ i)) (c i)
     refine hprod.trans (Asymptotics.isBigO_of_le _ fun τ ↦ le_of_eq ?_)
     simp only [Finset.prod_const, Finset.card_univ, ← Real.exp_natCast_mul]
     rw [mul_assoc]
@@ -197,13 +197,13 @@ theorem det_serreIter_isBigO_exp {F : ι → ℍ → ℂ} (hF : ∀ i, MDiff (F 
 `s C` for its modular Wronskian. -/
 theorem modularWronskian_isBigO_exp {s : ℕ} {f : Fin s → ℍ → ℂ}
     (hf : ∀ i, MDiff (f i)) {C : ℝ}
-    (hgrowth : ∀ i, f i =O[atImInfty] fun τ ↦ Real.exp (C * τ.im)) (k : ℤ) :
+    (hgrowth : ∀ i, f i =O[atImInfty] fun τ ↦ Real.exp (C * τ.im)) (k : ℂ) :
     modularWronskian k f =O[atImInfty] fun τ ↦ Real.exp (((s : ℝ) * C) * τ.im) := by
   rw [funext (modularWronskian_apply k f)]
   simpa only [Fintype.card_fin] using det_serreIter_isBigO_exp hf hgrowth (fun j : Fin s ↦ (j : ℕ))
 
 /-- Exponential cusp bounds for each row give one for the square determinant of Serre iterates. -/
-theorem exists_det_serreIter_isBigO_exp {F : ι → ℍ → ℂ} (hF : ∀ i, MDiff (F i))
+theorem exists_det_serreIter_isBigO_exp {k : ℂ} {F : ι → ℍ → ℂ} (hF : ∀ i, MDiff (F i))
     (hgrowth : ∀ i, ∃ C : ℝ, F i =O[atImInfty] fun τ ↦ Real.exp (C * τ.im)) (c : ι → ℕ) :
     ∃ C : ℝ, (fun τ ↦ (of fun i t ↦ serreIter k (c t) (F i) τ).det) =O[atImInfty]
       fun τ ↦ Real.exp (C * τ.im) := by
@@ -218,7 +218,7 @@ theorem exists_det_serreIter_isBigO_exp {F : ι → ℍ → ℂ} (hF : ∀ i, MD
 Wronskian. -/
 theorem exists_modularWronskian_isBigO_exp {s : ℕ} {f : Fin s → ℍ → ℂ}
     (hf : ∀ i, MDiff (f i))
-    (hgrowth : ∀ i, ∃ C : ℝ, f i =O[atImInfty] fun τ ↦ Real.exp (C * τ.im)) (k : ℤ) :
+    (hgrowth : ∀ i, ∃ C : ℝ, f i =O[atImInfty] fun τ ↦ Real.exp (C * τ.im)) (k : ℂ) :
     ∃ C : ℝ, modularWronskian k f =O[atImInfty] fun τ ↦ Real.exp (C * τ.im) := by
   rw [funext (modularWronskian_apply k f)]
   exact exists_det_serreIter_isBigO_exp hf hgrowth (fun j : Fin s ↦ (j : ℕ))

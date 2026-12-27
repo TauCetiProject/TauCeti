@@ -12,6 +12,7 @@ public import Mathlib.RingTheory.PowerSeries.Expand
 
 import TauCeti.Analysis.Analytic.OfScalars
 import TauCeti.NumberTheory.ModularForms.QExpansion.Basic
+import Mathlib.NumberTheory.ModularForms.OrderAtInfty
 
 /-!
 # The `q`-expansion and its order under period rescaling
@@ -32,6 +33,8 @@ functions `𝕢 ^ k * f` through which Laurent expansions of meromorphic functio
 * `ModularFormClass.qExpansion_natCast_eq_expand`: for modular forms with strict period one,
   changing to a positive integer period `m` substitutes `q ^ m` for `q`.
 * `TauCeti.qExpansion_nat_mul_order`: `(qExpansion (m * h) g).order = (qExpansion h g).order * m`.
+* `ModularForm.qExpansion_order_gt_of_isBigO_exp`: exponential decay gives a lower bound on
+  the order of the q-expansion at any positive strict period.
 
 ## References
 
@@ -129,5 +132,33 @@ lemma qExpansion_order_le_qExpansion_nat_mul_order {g : ℍ → ℂ} {m : ℕ} (
     (qExpansion_nat_mul_order hh hm hg_per hg_bdd hg_mdiff).ge
 
 end TauCeti
+
+namespace ModularForm
+
+open Asymptotics in
+/-- For a positive strict period `h`, cusp decay at rate `exp(-2π R Im τ)` forces the
+order of the q-expansion to exceed every natural number strictly below `h R`. -/
+theorem qExpansion_order_gt_of_isBigO_exp {𝒢 : Subgroup (GL (Fin 2) ℝ)} {k : ℤ}
+    (f : ModularForm 𝒢 k) {h : ℝ} (hh : 0 < h) (hperiod : h ∈ 𝒢.strictPeriods) {R : ℝ}
+    (hdecay : (f : ℍ → ℂ) =O[atImInfty] fun τ ↦ Real.exp (-2 * Real.pi * R * τ.im))
+    (N : ℕ) (hN : (N : ℝ) < h * R) :
+    (N : ℕ∞) < (qExpansion h f).order := by
+  have hdecay' : (f : ℍ → ℂ) =O[atImInfty] fun τ ↦ Real.exp (-(2 * Real.pi * τ.im * R)) :=
+    hdecay.congr_right fun τ ↦ by
+      congr 1
+      ring
+  let : Fact (IsCusp OnePoint.infty 𝒢) := ⟨Subgroup.isCusp_of_mem_strictPeriods hh hperiod⟩
+  have horder := UpperHalfPlane.le_orderAtInfty_of_isBigO hdecay'
+  rw [UpperHalfPlane.orderAtInfty_eq_qExpansion_order hh
+    (SlashInvariantFormClass.periodic_comp_ofComplex (h := h) f hperiod)
+    (ModularFormClass.holo f) (ModularFormClass.bdd_at_infty f)] at horder
+  have hN' : (N : ℝ) / h < R := (div_lt_iff₀ hh).mpr (by rwa [mul_comm])
+  have hlt := (EReal.coe_lt_coe hN').trans_le horder
+  rw [EReal.coe_div, EReal.coe_natCast] at hlt
+  have hlt' := (EReal.strictMono_div_right_of_pos (EReal.coe_pos.mpr hh)
+    (EReal.coe_ne_top h)).lt_iff_lt.mp hlt
+  exact ENat.natCast_lt_toENNReal.mp (EReal.natCast_lt_ennrealToEReal.mp hlt')
+
+end ModularForm
 
 end

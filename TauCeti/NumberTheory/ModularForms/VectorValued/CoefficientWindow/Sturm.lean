@@ -83,12 +83,12 @@ theorem modularWronskian_scalarCoordinate_pow_twelve_slash
   simpa only [Units.val_pow_eq_pow_val, Units.val_one, one_mul] using
     congrArg (fun z : ℂ ↦ z * modularWronskian k F.scalarCoordinate τ ^ (12 : ℕ)) hχ
 /-- The actual invariant Wronskian power has the cusp growth required of a weak form. -/
-theorem modularWronskian_scalarCoordinate_pow_twelve_isBigO
+theorem exists_modularWronskian_scalarCoordinate_pow_twelve_isBigO_exp
     {d : ℕ} {D : NormalizedCuspData d} {k : ℤ} (F : HolomorphicWeakVectorForm D k) :
     ∃ C : ℝ, (modularWronskian k F.scalarCoordinate ^ (12 : ℕ)) =O[atImInfty]
       fun τ ↦ Real.exp (C * τ.im) := by
   obtain ⟨C, hC⟩ := exists_modularWronskian_isBigO_exp
-    F.scalarCoordinate_mdifferentiable F.scalarCoordinate_isBigO_exp k
+    F.mdifferentiable_scalarCoordinate F.exists_scalarCoordinate_isBigO_exp k
   exact ⟨12 * C, pow_isBigO_exp hC 12⟩
 
 /-- If each nonzero coefficient has exponent at least `C`, the twelfth Wronskian power
@@ -98,32 +98,32 @@ theorem modularWronskian_scalarCoordinate_pow_twelve_isBigO_of_le_exponent
     (hcoeff : ∀ i n, F.coeff i n ≠ 0 → C ≤ D.exponent i n) :
     (modularWronskian k F.scalarCoordinate ^ (12 : ℕ)) =O[atImInfty]
       fun τ ↦ Real.exp ((-24 * Real.pi * F.effectiveRank * C) * τ.im) := by
-  have hW := modularWronskian_isBigO_exp F.scalarCoordinate_mdifferentiable
+  have hW := modularWronskian_isBigO_exp F.mdifferentiable_scalarCoordinate
     (F.scalarCoordinate_isBigO_exp_of_le_exponent C hcoeff) k
   exact (pow_isBigO_exp hW 12).congr_right fun τ ↦ by
     congr 1
     ring
 /-- An exponential bound at infinity makes the twelfth Wronskian power a scalar weak form. -/
-private theorem modularWronskian_scalarCoordinate_pow_twelve_isWeakForm_of_isBigO
+private theorem isWeakForm_modularWronskian_scalarCoordinate_pow_twelve_of_isBigO
     {d : ℕ} {D : NormalizedCuspData d} {k : ℤ}
     (F : HolomorphicWeakVectorForm D k) {C : ℝ}
     (hgrowth : (modularWronskian k F.scalarCoordinate ^ (12 : ℕ)) =O[atImInfty]
       fun τ ↦ Real.exp (C * τ.im)) :
     TauCeti.IsWeakForm ⊤ (12 * ((F.effectiveRank : ℤ) * (k + F.effectiveRank - 1)))
       (modularWronskian k F.scalarCoordinate ^ (12 : ℕ)) where
-  mdifferentiable := (mdifferentiable_modularWronskian F.scalarCoordinate_mdifferentiable k).pow 12
+  mdifferentiable := (mdifferentiable_modularWronskian F.mdifferentiable_scalarCoordinate k).pow 12
   slash_eq γ _ := F.modularWronskian_scalarCoordinate_pow_twelve_slash γ
   exists_isBigO_exp γ := by
     refine ⟨C, ?_⟩
     rw [F.modularWronskian_scalarCoordinate_pow_twelve_slash γ]
     exact hgrowth
 /-- The invariant Wronskian power is unconditionally an actual scalar weak form. -/
-theorem modularWronskian_scalarCoordinate_pow_twelve_isWeakForm
+theorem isWeakForm_modularWronskian_scalarCoordinate_pow_twelve
     {d : ℕ} {D : NormalizedCuspData d} {k : ℤ} (F : HolomorphicWeakVectorForm D k) :
     TauCeti.IsWeakForm ⊤ (12 * ((F.effectiveRank : ℤ) * (k + F.effectiveRank - 1)))
       (modularWronskian k F.scalarCoordinate ^ (12 : ℕ)) := by
-  obtain ⟨C, hC⟩ := F.modularWronskian_scalarCoordinate_pow_twelve_isBigO
-  exact F.modularWronskian_scalarCoordinate_pow_twelve_isWeakForm_of_isBigO hC
+  obtain ⟨C, hC⟩ := F.exists_modularWronskian_scalarCoordinate_pow_twelve_isBigO_exp
+  exact F.isWeakForm_modularWronskian_scalarCoordinate_pow_twelve_of_isBigO hC
 /-- Native pole clearing for the actual invariant Wronskian power. -/
 theorem exists_modularForm_coe_eq_modularWronskian_scalarCoordinate_pow_mul_discriminant_pow
     {d : ℕ} {D : NormalizedCuspData d} {k : ℤ} (F : HolomorphicWeakVectorForm D k) :
@@ -132,17 +132,7 @@ theorem exists_modularForm_coe_eq_modularWronskian_scalarCoordinate_pow_mul_disc
       ⇑G = (modularWronskian k F.scalarCoordinate ^ (12 : ℕ)) *
         ModularForm.discriminant ^ m :=
   TauCeti.isWeakForm_iff_exists_modularForm_coe_eq_mul_discriminant_pow.mp
-    F.modularWronskian_scalarCoordinate_pow_twelve_isWeakForm
-
-/-- Multiplication by a natural power of the discriminant preserves nonvanishing. -/
-private theorem mul_discriminant_pow_ne_zero {f : ℍ → ℂ} (hf : f ≠ 0) (m : ℕ) :
-    f * ModularForm.discriminant ^ m ≠ 0 := by
-  intro h
-  apply hf
-  funext τ
-  have hτ := congrFun h τ
-  simp only [Pi.mul_apply, Pi.pow_apply, Pi.zero_apply] at hτ
-  exact (mul_eq_zero.mp hτ).resolve_right (pow_ne_zero m (discriminant_ne_zero τ))
+    F.isWeakForm_modularWronskian_scalarCoordinate_pow_twelve
 
 /-- If each nonzero coefficient has exponent at least `C`, the Wronskian power times
 `Δ^m` is `O(exp(-2π (12 s C + m) Im τ))` at the cusp. -/
@@ -186,11 +176,11 @@ theorem hasEffectiveBoundedCoefficient_of_ne_zero
     fun i n hin ↦ (hcoeffC i n (hcoeff i n hin)).le
   obtain ⟨m, G, hG⟩ :=
     F.exists_modularForm_coe_eq_modularWronskian_scalarCoordinate_pow_mul_discriminant_pow
-  have hW := modularWronskian_ne_zero F.scalarCoordinate_mdifferentiable
-    F.scalarCoordinate_linearIndependent k
+  have hW := modularWronskian_ne_zero F.mdifferentiable_scalarCoordinate
+    F.linearIndependent_scalarCoordinate k
   have hGne : G ≠ 0 := by
     intro hzero
-    exact mul_discriminant_pow_ne_zero (pow_ne_zero 12 hW) m
+    exact (TauCeti.mul_discriminant_pow_eq_zero_iff _ m).not.mpr (pow_ne_zero 12 hW)
       (by rw [← hG, hzero, FunLike.coe_zero])
   have hdecay := F.modularForm_isBigO_exp_of_le_exponent C hcoeff' m G hG
   have hweight : 0 ≤ (F.effectiveRank : ℤ) * (k + F.effectiveRank - 1) + m := by
@@ -223,7 +213,7 @@ theorem eq_of_window_eq (F G : HolomorphicWeakVectorForm D k) (hwindow : F.windo
   obtain ⟨i, n, hcoeff, hle⟩ :=
     (F - G).hasEffectiveBoundedCoefficient_iff.mp
       ((F - G).hasEffectiveBoundedCoefficient_of_ne_zero hsub)
-  have hmem := (F - G).coeff_mem_window_of_effectiveCoefficientBound hcoeff hle
+  have hmem := (F - G).mem_componentWindow_of_exponent_le_effectiveCoefficientBound hcoeff hle
   have heq := (F.window_eq_iff G).mp hwindow i n hmem
   exact hcoeff (by simp only [coeff_sub, Pi.sub_apply, heq, sub_self])
 

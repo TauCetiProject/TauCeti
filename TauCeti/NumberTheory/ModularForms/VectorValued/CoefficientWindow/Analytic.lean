@@ -56,7 +56,7 @@ private theorem norm_cuspTerm_le (F : HolomorphicWeakVectorForm data k) (i : Fin
 
 /-- A lower bound `C` on the exponents of nonzero coefficients in a component gives the
 cusp bound `O(exp(-2π C Im τ))` for that component. -/
-theorem cuspComponent_isBigO_exp_of_le_exponent
+theorem cuspBasis_apply_isBigO_exp_of_le_exponent
     (F : HolomorphicWeakVectorForm data k) (i : Fin d) (C : ℝ)
     (hcoeff : ∀ n, F.coeff i n ≠ 0 → C ≤ data.exponent i n) :
     (fun τ ↦ data.cuspBasis (F τ) i) =O[atImInfty]
@@ -79,11 +79,11 @@ theorem cuspComponent_isBigO_exp_of_le_exponent
         mul_assoc A, ← mul_assoc (Real.exp (2 * Real.pi * C)), hcancel, one_mul]
 
 /-- Each cusp component has an exponential bound from its finite lower cutoff. -/
-theorem cuspComponent_isBigO_exp (F : HolomorphicWeakVectorForm data k) (i : Fin d) :
+theorem exists_cuspBasis_apply_isBigO_exp (F : HolomorphicWeakVectorForm data k) (i : Fin d) :
     ∃ C : ℝ, (fun τ ↦ data.cuspBasis (F τ) i) =O[atImInfty]
       fun τ ↦ Real.exp (C * τ.im) := by
   let e := data.exponent i (data.lower i)
-  refine ⟨-2 * Real.pi * e, F.cuspComponent_isBigO_exp_of_le_exponent i e ?_⟩
+  refine ⟨-2 * Real.pi * e, F.cuspBasis_apply_isBigO_exp_of_le_exponent i e ?_⟩
   intro n hn
   have hlow : (data.lower i : ℝ) ≤ n := by exact_mod_cast F.lower_le_of_coeff_ne_zero hn
   simp only [e, NormalizedCuspData.exponent_def]
@@ -111,12 +111,12 @@ theorem scalarCoordinate_isBigO_exp_of_le_exponent
     exact Finset.sum_congr rfl fun i _ ↦ mul_comm _ _
   have hsum := Asymptotics.IsBigO.sum (s := Finset.univ)
     (A := fun i τ ↦ c i * data.cuspBasis (F τ) i) fun i _ ↦
-      (F.cuspComponent_isBigO_exp_of_le_exponent i C (hcoeff i)).const_mul_left (c i)
+      (F.cuspBasis_apply_isBigO_exp_of_le_exponent i C (hcoeff i)).const_mul_left (c i)
   exact hsum.congr_left fun τ ↦ by simpa only [Finset.sum_apply] using (hcoord τ).symm
 
 /-- Every actual value-span coordinate has an exponential cusp bound from the lower cutoffs of
 the normally convergent component expansions. -/
-theorem scalarCoordinate_isBigO_exp (F : HolomorphicWeakVectorForm data k)
+theorem exists_scalarCoordinate_isBigO_exp (F : HolomorphicWeakVectorForm data k)
     (j : Fin F.effectiveRank) :
     ∃ C : ℝ, F.scalarCoordinate j =O[atImInfty] fun τ ↦ Real.exp (C * τ.im) := by
   let B := ∑ i, |data.exponent i (data.lower i)|
@@ -137,7 +137,7 @@ theorem modularWronskian_scalarCoordinate_slash {d : ℕ} {data : NormalizedCusp
     (F : HolomorphicWeakVectorForm data k) (γ : SL(2, ℤ)) :
     modularWronskian k F.scalarCoordinate ∣[(F.effectiveRank : ℤ) * (k + F.effectiveRank - 1)] γ =
       fun τ ↦ (F.determinantCharacter γ : ℂ) * modularWronskian k F.scalarCoordinate τ := by
-  rw [TauCeti.modularWronskian_slash F.scalarCoordinate_mdifferentiable
+  rw [TauCeti.modularWronskian_slash F.mdifferentiable_scalarCoordinate
     (A := F.restrictedMatrix γ) fun i ↦ ?_, F.restrictedMatrix_det]
   rw [F.scalarCoordinate_slash γ i]
   funext τ

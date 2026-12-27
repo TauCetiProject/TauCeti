@@ -115,6 +115,17 @@ theorem isBigO_exp_serreDerivative {F : UpperHalfPlane → ℂ} (k : ℂ) (hF : 
       EisensteinSeries.isBoundedAtImInfty_E2) hgrowth
   simpa [Pi.mul_apply, one_mul] using hcorr
 
+/-- Every changing-weight Serre iterate of a holomorphic function preserves any supplied real
+exponential cusp rate. -/
+theorem isBigO_exp_serreIter {F : UpperHalfPlane → ℂ} (k : ℂ) (hF : MDiff F)
+    {C : ℝ} (hgrowth : F =O[UpperHalfPlane.atImInfty] fun z ↦ Real.exp (C * z.im)) :
+    ∀ n, serreIter k n F =O[UpperHalfPlane.atImInfty] fun z ↦ Real.exp (C * z.im)
+  | 0 => by simpa using hgrowth
+  | n + 1 => by
+      rw [serreIter_succ]
+      exact isBigO_exp_serreDerivative _ (mdifferentiable_serreIter hF k n)
+        (isBigO_exp_serreIter k hF hgrowth n)
+
 end TauCeti
 
 namespace TauCeti.SerreDerivative
