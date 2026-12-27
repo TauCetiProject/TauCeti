@@ -24,6 +24,8 @@ the only linear map whose contraction with each derivation `D` is `ψ(D)`.
   `TauCeti.ModuleConnection.IsFlat.eq_pCurvatureTensor`: its characterization by contractions.
 * `TauCeti.ModuleConnection.IsFlat.pCurvatureTensor_eq_zero_iff`: it vanishes if and only if the
   `p`-curvature does.
+* `TauCeti.ModuleConnection.IsFlat.pCurvatureTensor_map_of_isHorizontal`: naturality under a
+  horizontal linear map.
 * `TauCeti.ModuleConnection.IsFlat.pCurvatureTensor_apply_eq_sum`: the formula in a basis.
 
 ## References
@@ -64,8 +66,8 @@ theorem IsFlat.tensorComponent_extendForm_pCurvatureTensor (D : Derivation R A A
   have h := (ExtendScalars.existsUnique_tensorComponent_extendForm_eq (frobenius A p)
     (P := .of A Ω[A⁄R]) ((hc.pCurvatureSemilinear p).comp
       (linearMapEquivDerivation R A).toLinearMap)).choose_spec.1 D.liftKaehlerDifferential m
-  have hD : linearMapEquivDerivation R A D.liftKaehlerDifferential = D := by
-    rw [← linearMapEquivDerivation_symm_apply, LinearEquiv.apply_symm_apply]
+  have hD : linearMapEquivDerivation R A D.liftKaehlerDifferential = D :=
+    D.liftKaehlerDifferential_comp
   rwa [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, hD, pCurvatureSemilinear_apply] at h
 
 /-- The `p`-curvature tensor is the only linear map with these contractions. -/
@@ -77,8 +79,8 @@ theorem IsFlat.eq_pCurvatureTensor
   (ExtendScalars.existsUnique_tensorComponent_extendForm_eq (frobenius A p) (P := .of A Ω[A⁄R])
     ((hc.pCurvatureSemilinear p).comp
       (linearMapEquivDerivation R A).toLinearMap)).choose_spec.2 t fun f m ↦ by
-        have hf : (linearMapEquivDerivation R A f).liftKaehlerDifferential = f := by
-          rw [← linearMapEquivDerivation_symm_apply, LinearEquiv.symm_apply_apply]
+        have hf : (linearMapEquivDerivation R A f).liftKaehlerDifferential = f :=
+          Derivation.liftKaehlerDifferential_unique _ _ (Derivation.liftKaehlerDifferential_comp _)
         rw [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, pCurvatureSemilinear_apply, ← ht, hf]
 
 /-- The `p`-curvature tensor vanishes if and only if `ψ(D) = 0` for every derivation `D`. -/
@@ -89,30 +91,28 @@ theorem IsFlat.pCurvatureTensor_eq_zero_iff :
   rw [← hc.tensorComponent_extendForm_pCurvatureTensor p D m, h]
   simp
 
+/-- Naturality of the `p`-curvature tensor under a horizontal linear map. -/
+theorem IsFlat.pCurvatureTensor_map_of_isHorizontal {N : Type*} [AddCommGroup N] [Module A N]
+    [Module R N] [IsScalarTower R A N]
+    {c' : ModuleConnection (KaehlerDifferential.D R A) N} (hc' : c'.IsFlat)
+    {f : M →ₗ[A] N} (hf : c.IsHorizontal c' f) (m : M) :
+    hc'.pCurvatureTensor p (f m) = f.rTensor _ (hc.pCurvatureTensor p m) := by
+  refine ExtendScalars.eq_of_tensorComponent_extendForm_eq (frobenius A p)
+    (P := .of A Ω[A⁄R]) fun φ ↦ ?_
+  have hφ : (linearMapEquivDerivation R A φ).liftKaehlerDifferential = φ :=
+    Derivation.liftKaehlerDifferential_unique _ _ (Derivation.liftKaehlerDifferential_comp _)
+  rw [← hφ, hc'.tensorComponent_extendForm_pCurvatureTensor, LinearMap.tensorComponent_rTensor,
+    hc.tensorComponent_extendForm_pCurvatureTensor, hf.pCurvature p]
+
 /-- **The `p`-curvature tensor in a basis.** If `b` is a finite basis of `Ω[A⁄R]` with dual
 derivations `∂_i`, the `p`-curvature tensor sends `m` to `∑ i, ψ(∂_i) m ⊗ (1 ⊗ b i)`. -/
 theorem IsFlat.pCurvatureTensor_apply_eq_sum {ι : Type*} [Fintype ι]
     (b : Module.Basis ι A Ω[A⁄R]) (m : M) :
     hc.pCurvatureTensor p m = ∑ i, c.pCurvature p (b.dualDerivation i) m ⊗ₜ[A]
       ExtendScalars.oneTmul (frobenius A p) (.of A Ω[A⁄R]) (b i) := by
-  let t : M →ₗ[A] M ⊗[A] (extendScalars (frobenius A p)).obj (.of A Ω[A⁄R]) :=
-    ∑ i, ((TensorProduct.mk A M _).flip (ExtendScalars.oneTmul (frobenius A p) (.of A Ω[A⁄R])
-      (b i))).comp (c.pCurvature p (b.dualDerivation i))
-  have ht : t = hc.pCurvatureTensor p := hc.eq_pCurvatureTensor p fun D m ↦ by
-    have hcoord (i : ι) : linearMapEquivDerivation R A (b.coord i) = b.dualDerivation i := by
-      rw [← b.liftKaehlerDifferential_dualDerivation i,
-        ← linearMapEquivDerivation_symm_apply, LinearEquiv.apply_symm_apply]
-    have h := ExtendScalars.tensorComponent_extendForm_sum_tmul_oneTmul (frobenius A p)
-      (P := .of A Ω[A⁄R]) b b.coord b.sum_repr
-      ((hc.pCurvatureSemilinear p).comp (linearMapEquivDerivation R A).toLinearMap)
-      D.liftKaehlerDifferential m
-    have hD : linearMapEquivDerivation R A D.liftKaehlerDifferential = D := by
-      rw [← linearMapEquivDerivation_symm_apply, LinearEquiv.apply_symm_apply]
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, hcoord,
-      pCurvatureSemilinear_apply, hD] at h
-    simpa only [t, LinearMap.sum_apply, LinearMap.comp_apply, LinearMap.flip_apply,
-      TensorProduct.mk_apply] using h
-  simp only [← ht, t, LinearMap.sum_apply, LinearMap.comp_apply, LinearMap.flip_apply,
-    TensorProduct.mk_apply]
+  have h := ExtendScalars.sum_tensorComponent_extendForm_tmul_oneTmul (frobenius A p)
+    (P := .of A Ω[A⁄R]) b b.coord b.sum_repr (hc.pCurvatureTensor p m)
+  simpa only [← b.liftKaehlerDifferential_dualDerivation,
+    hc.tensorComponent_extendForm_pCurvatureTensor] using h.symm
 
 end TauCeti.ModuleConnection
