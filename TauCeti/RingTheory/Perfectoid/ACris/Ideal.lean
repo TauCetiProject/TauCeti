@@ -138,6 +138,20 @@ theorem theta_algebraMap_inclusion_dp (hp : IsRegular (p : R)) (x : kerθ R)
       (periodPDEnvelopeOfIdeal.inclusion p (kerθ R) x (periodPDEnvelope.dp p (W R) x n))) = 0 :=
   Completion.augment_algebraMap_inclusion_dp p (fontaineTheta R p) le_rfl hp x hn
 
+/-- The crystalline augmentation kills the extended ideal of positive divided powers. -/
+theorem map_augmentationIdeal_le_ker_theta (hp : IsRegular (p : R)) :
+    (periodPDEnvelopeOfIdeal.augmentationIdeal p (kerθ R)).map
+      (algebraMap (periodPDEnvelopeOfIdeal p (kerθ R)) (D R)) ≤ RingHom.ker (theta p hp) :=
+  Completion.map_augmentationIdeal_le_ker_augment p (fontaineTheta R p) le_rfl hp
+
+/-- When Fontaine's map is surjective, the crystalline kernel is the p-adic closure
+of the extended ideal of positive divided powers. -/
+theorem ker_theta (hp : IsRegular (p : R)) (hs : Function.Surjective (fontaineTheta R p)) :
+    RingHom.ker (theta p hp) =
+      ((periodPDEnvelopeOfIdeal.augmentationIdeal p (kerθ R)).map
+        (algebraMap (periodPDEnvelopeOfIdeal p (kerθ R)) (D R))).topologicalClosure :=
+  Completion.ker_augment p (fontaineTheta R p) le_rfl hp hs rfl
+
 /-- The values on Witt vectors determine the crystalline augmentation. -/
 theorem theta_unique (hp : IsRegular (p : R)) (g : D R →+* R)
     (hg : ∀ a, g (algebraMap (W R) (D R) a) = fontaineTheta R p a) : g = theta p hp :=

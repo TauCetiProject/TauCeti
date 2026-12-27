@@ -182,6 +182,29 @@ theorem algebraMap_mem_augmentationIdeal {x : A} (hx : x ∈ I) :
     algebraMap A D x ∈ augmentationIdeal p I := by
   simpa using inclusion_dp_mem_augmentationIdeal p I ⟨x, hx⟩ one_ne_zero
 
+/-- Every element of the envelope comes from the base ring modulo the positive
+divided powers. -/
+theorem exists_sub_algebraMap_mem_augmentationIdeal (d : D) :
+    ∃ a : A, d - algebraMap A D a ∈ augmentationIdeal p I := by
+  let q := Ideal.Quotient.mkₐ A (augmentationIdeal p I)
+  let S := (⊥ : Subalgebra A (D ⧸ augmentationIdeal p I)).comap q
+  have h : D ≤ S.map (periodPDEnvelopeOfIdeal p I).val := by
+    conv_lhs => rw [periodPDEnvelopeOfIdeal_eq_iSup]
+    refine iSup_le fun x y hy ↦ ?_
+    let z : periodPDEnvelope p A x := ⟨y, hy⟩
+    obtain ⟨a, ha⟩ := periodPDEnvelope.exists_sub_algebraMap_mem_xiIdeal p A x z
+    refine Subalgebra.mem_map.mpr ⟨inclusion p I x z, Algebra.mem_bot.mpr ⟨a, ?_⟩, rfl⟩
+    rw [← q.commutes]
+    apply Eq.symm
+    apply Ideal.Quotient.eq.mpr
+    have hm := Ideal.mem_map_of_mem (inclusion p I x).toRingHom ha
+    exact le_iSup (fun t : I ↦ (periodPDEnvelope.xiIdeal p A t).map
+      (inclusion p I t).toRingHom) x (by simpa using hm)
+  obtain ⟨e, he, hed⟩ := Subalgebra.mem_map.mp (h d.property)
+  obtain rfl : e = d := Subtype.ext hed
+  obtain ⟨a, ha⟩ := Algebra.mem_bot.mp (show q e ∈ (⊥ : Subalgebra A _) from he)
+  exact ⟨a, Ideal.Quotient.eq.mp (ha.symm.trans (q.commutes a).symm)⟩
+
 theorem augmentationIdeal_le_pdIdeal : augmentationIdeal p I ≤ pdIdeal p I :=
   le_sup_left
 
