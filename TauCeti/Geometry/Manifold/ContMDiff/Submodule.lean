@@ -25,8 +25,13 @@ regularity of the source atlas is needed. The proof reads the map in charts and 
 pointwise criterion `ContDiffWithinAt.of_subtypeVal_comp` on the range of the model, which is a
 set of unique differentiability.
 
+In the other direction, the parametrization `v ↦ w₀ + v` of an affine subspace by its direction is
+smooth.
+
 ## Main results
 
+* `Submodule.contMDiff_const_add`: the translate `v ↦ w₀ + v` of the inclusion of a subspace is
+  smooth.
 * `ContMDiff.codRestrict_submodule`: a `C^n` map with values in a closed complemented subspace is
   `C^n` into that subspace.
 * `ContMDiffAt.of_subtypeVal_comp`: inclusion into the ambient space reflects `C^m` smoothness at
@@ -44,6 +49,12 @@ variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners 𝕜 E H}
   {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
   {F : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F] {n : ℕ∞ω}
+
+/-- The translate `v ↦ w₀ + v` of the inclusion of a subspace `V` of a normed space, which
+parametrizes the affine subspace through `w₀` with direction `V`, is smooth. -/
+theorem Submodule.contMDiff_const_add (V : Submodule 𝕜 F) (w₀ : F) :
+    ContMDiff 𝓘(𝕜, V) 𝓘(𝕜, F) n (fun v : V ↦ w₀ + (v : F)) :=
+  (contDiff_const.add V.subtypeL.contDiff).contMDiff
 
 /-- A `C^n` map into a normed space whose values lie in a closed complemented subspace `p` is
 `C^n` as a map into `p`. -/

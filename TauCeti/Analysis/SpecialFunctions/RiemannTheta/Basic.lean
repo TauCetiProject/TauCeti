@@ -56,6 +56,8 @@ theta function is `jacobiTheta₂ z τ = θ₃(πz|τ)`, and the four half-integ
 
 * `TauCeti.norm_riemannThetaCharTerm`: the modulus of a term,
   `exp(−π x·(Im Ω)x − 2π x·Im z)` with `x = n + a`.
+* `TauCeti.dotProduct_smul_map_im_mulVec_pos`: positivity of the quadratic form of `Im Ω` passes to
+  `cΩ` for real `c > 0`.
 * `TauCeti.summable_norm_riemannThetaCharTerm`, `TauCeti.hasSum_riemannThetaChar`: absolute
   convergence when the quadratic form of `Im Ω` is positive.
 * `TauCeti.hasSumUniformlyOn_riemannThetaChar`: uniform convergence on the slabs `|Im zᵢ| ≤ S`.
@@ -140,6 +142,17 @@ theorem norm_riemannThetaCharTerm (a b : ι → ℝ) (z : ι → ℂ) (Ω : Matr
   ring
 
 /-! ### Convergence -/
+
+/-- If the quadratic form of `Im Ω` is positive at `w`, so is that of `Im (cΩ)` for real `c > 0`.
+Thus the positivity hypothesis of the convergence theorems passes from `Ω` to `cΩ`. -/
+theorem dotProduct_smul_map_im_mulVec_pos {Ω : Matrix ι ι ℂ} {c : ℝ} (hc : 0 < c) {w : ι → ℝ}
+    (hw : 0 < w ⬝ᵥ (Ω.map Complex.im *ᵥ w)) :
+    0 < w ⬝ᵥ (((c : ℂ) • Ω).map Complex.im *ᵥ w) := by
+  have hmap : ((c : ℂ) • Ω).map Complex.im = c • Ω.map Complex.im := by
+    ext i j
+    simp
+  rw [hmap, smul_mulVec, dotProduct_smul, smul_eq_mul]
+  exact mul_pos hc hw
 
 /-- The Gaussian product majorant `∏ᵢ exp(−π(c (nᵢ + aᵢ)² − 2S|nᵢ + aᵢ|))`. -/
 private noncomputable def majorant (c S : ℝ) (a : ι → ℝ) (n : ι → ℤ) : ℝ :=

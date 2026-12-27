@@ -17,7 +17,8 @@ For any linear order, pushing a tuple measure forward along `orderStatistic 0` o
 `orderStatistic (Fin.last n)` coincides with pushing it forward along the coordinatewise minimum
 or maximum; for independent coordinates in a linear order with measurable binary infimum
 (`MeasurableInf₂ α`) or supremum (`MeasurableSup₂ α`), the extreme order statistics have the
-corresponding product-pushforward laws.
+corresponding product-pushforward laws. When both operations are measurable, the same
+description holds at every rank.
 
 For independent real coordinates with distribution functions `Fᵢ`, the number of coordinates
 at most `t` has Poisson-binomial success probabilities `Fᵢ(t)`. The order statistic at position
@@ -32,6 +33,7 @@ These formulas retain repeated values and atoms, and allow probabilities zero an
 * `TauCeti.Probability.map_orderStatistic_zero`,
   `TauCeti.Probability.map_orderStatistic_last` — pushforward bridges between
   `orderStatistic 0` / `orderStatistic (Fin.last n)` and finite sample minima / maxima;
+* `ProbabilityTheory.iIndepFun.hasLaw_orderStatistic` — the product-pushforward law at any rank;
 * `TauCeti.Probability.hasLaw_orderStatistic_zero_indep`,
   `TauCeti.Probability.hasLaw_orderStatistic_last_indep` — product-pushforward laws for extreme
   order statistics of independent coordinates;
@@ -74,6 +76,16 @@ theorem map_orderStatistic_last (ρ : Measure (Fin (n + 1) → α)) :
     ρ.map (orderStatistic (Fin.last n)) =
       ρ.map (fun x ↦ Finset.univ.sup' Finset.univ_nonempty x) :=
   congrArg ρ.map (funext orderStatistic_last)
+
+/-- The order statistic at rank `k` of independent observations has the law obtained by
+pushing the product of their individual laws forward along `orderStatistic k`. -/
+theorem _root_.ProbabilityTheory.iIndepFun.hasLaw_orderStatistic {Ω : Type*}
+    [MeasurableSpace Ω] [MeasurableInf₂ α] [MeasurableSup₂ α]
+    {P : Measure Ω} {μ : Fin n → Measure α} {X : Fin n → Ω → α}
+    (hindep : iIndepFun X P) (hX : ∀ i, HasLaw (X i) (μ i) P) (k : Fin n) :
+    HasLaw (fun ω ↦ orderStatistic k fun i ↦ X i ω)
+      ((Measure.pi μ).map (orderStatistic k)) P :=
+  (hasLaw_map (measurable_orderStatistic k).aemeasurable).comp (hindep.hasLaw_pi hX)
 
 /-- The least order statistic of independent coordinates has the pushforward of the product measure
 along `orderStatistic 0`. Only `MeasurableInf₂ α` is needed because `orderStatistic 0` is the

@@ -96,6 +96,13 @@ namespace TotalSpace
 
 end TotalSpace
 
+/-- Including a point of a vertex space transported along an equality of vertices gives the same
+point of the total space. -/
+@[simp] theorem vertexIncl_cast {a a' : Γ.V} (h : a = a') (p : X.vertexSpace a) :
+    X.vertexIncl a' (Homeomorph.cast X.vertexSpace h p) = X.vertexIncl a p := by
+  subst h
+  rw [Homeomorph.cast_apply, cast_eq]
+
 @[simp] theorem cylinder_zero (e : Γ.E) (p : X.edgeSpace (Γ.toGeomEdge e)) :
     X.cylinder e (p, 0) = X.vertexIncl (Γ.src e) (X.α e p) :=
   Quot.sound (.src e p)

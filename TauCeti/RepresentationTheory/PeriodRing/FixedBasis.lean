@@ -74,9 +74,9 @@ open scoped TensorProduct
 
 namespace Representation
 
-/-- Over a period field, surjectivity of the comparison map is equivalent to the
-existence of a fixed basis. The spanning argument is over `B`, so the coefficients
-of the representation may lie in any commutative semiring. -/
+/-- If `B` is a field, the comparison map `ρ.periodComparison B E` is surjective precisely when
+`B ⊗[F] V` has a `B`-basis whose vectors belong to `ρ.periodInvariants B E`. Both `F` and `E` may
+be commutative semirings. The image of `E` need not be the full fixed field of `B`. -/
 theorem periodComparison_surjective_iff_exists_basis_of_isField
     {F G B E V : Type*} [CommSemiring F] [CommRing B] [Algebra F B] [AddCommMonoid V] [Module F V]
     [Monoid G] [MulSemiringAction G B] [SMulCommClass G F B] [CommSemiring E] [Algebra E B]
