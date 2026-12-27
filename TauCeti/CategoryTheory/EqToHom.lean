@@ -28,8 +28,8 @@ and avoid exposing the definitional equality of the objects being transported.
   `TauCeti.eqToHom_conjugate_add_iff`: the transport of a morphism is the identity, the composite
   of the transports of two morphisms or the sum of their transports if and only if the morphism
   itself is the identity, their composite or their sum.
-* `TauCeti.eqToHom_conjugate_comp_eqToHom_comp`: the transport of a morphism composed with a morphism
-  transported along its source only.
+* `TauCeti.eqToHom_conjugate_comp_eqToHom_comp`: the transport of a morphism composed with a
+  morphism transported along its source only.
 * `TauCeti.eqToHom_conjugate_comp_eq_zero`: transports of two morphisms with composite zero have
   composite zero.
 * `TauCeti.eqToHom_conjugate_square`: conjugating every edge preserves and reflects commutativity of
