@@ -22,7 +22,9 @@ products over the base. The first step needs only `Y' ⟶ S'` to be a base chang
 `X' ⟶ X` over `f`, `X' ×_{S'} Y'` is the base change of the first projection `X ×_S Y ⟶ X` along
 `X' ⟶ X` (`CategoryTheory.IsPullback.pullback_map_fst`). Likewise a morphism `X' ⟶ Y'` over `S'`
 lying over a morphism `X ⟶ Y` over `S` is its base change
-(`CategoryTheory.IsPullback.of_bot_of_comp_eq`). The canonical comparison isomorphism
+(`CategoryTheory.IsPullback.of_bot_of_comp_eq`). In particular, for `X ⟶ Y ⟶ Z` and `F ⟶ Z`, the
+induced morphism `X ×_Z F ⟶ Y ×_Z F` is the base change of `X ⟶ Y`
+(`CategoryTheory.IsPullback.pullback_lift`). The canonical comparison isomorphism
 `CategoryTheory.Limits.pullbackBaseChangeIso` has explicit projection formulas and is natural
 in both objects over the base.
 
@@ -105,6 +107,16 @@ theorem of_bot_of_comp_eq {φ : X ⟶ Y} {φ' : X' ⟶ Y'} (hX : IsPullback iX p
     (hY : IsPullback iY pY' pY f) (hφ : φ ≫ pY = pX) (h₁ : φ' ≫ iY = iX ≫ φ)
     (h₂ : φ' ≫ pY' = pX') : IsPullback iX φ' φ iY :=
   .of_bot (by rwa [h₂, hφ]) h₁.symm hY
+
+/-- Let `P` be the fibre product of a composite `p ≫ φ : X ⟶ Y ⟶ Z` with `ψ : F ⟶ Z`. Then the
+morphism `P ⟶ Y ×_Z F` induced by `p` is the base change of `p` along the first projection
+`Y ×_Z F ⟶ Y`. -/
+theorem pullback_lift {P Z F : C} {p : X ⟶ Y} {φ : Y ⟶ Z} {ψ : F ⟶ Z} {u : P ⟶ X} {g : P ⟶ F}
+    [HasPullback φ ψ] (h : IsPullback u g (p ≫ φ) ψ) :
+    IsPullback (pullback.lift (u ≫ p) g ((Category.assoc _ _ _).trans h.w)) u
+      (pullback.fst φ ψ) p :=
+  (h.of_bot_of_comp_eq (.of_hasPullback φ ψ) rfl (pullback.lift_fst _ _ _)
+    (pullback.lift_snd _ _ _)).flip
 
 section Interchange
 
