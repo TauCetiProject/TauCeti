@@ -31,6 +31,8 @@ K-theory over fields with `[k : k ^ p] = p`.
 * `TauCeti.isAlgebraic_fieldRange_frobenius`: any field `k` of exponential characteristic `p` is
   algebraic over `k ^ p`.
 * `TauCeti.finrank_fieldRange_frobenius_of_perfectRing`: `[k : k ^ p] = 1` for a perfect field `k`.
+* `TauCeti.finrank_fieldRange_frobenius_of_finiteDimensional`: `[L : L ^ p] = [k : k ^ p]` for a
+  finite extension `L / k`.
 * `TauCeti.prime_of_notMem_fieldRange_frobenius`: if some element of `k` is not a `p`-th power,
   then `p` is prime.
 * `TauCeti.exists_pow_eq_algebraMap_of_mem_adjoin_fieldRange_frobenius`: if `α ^ p = a` in an
@@ -137,6 +139,28 @@ theorem finrank_fieldRange_frobenius_of_perfectRing (p : ℕ) (k : Type*) [Field
   finrank_eq_one 1 one_ne_zero fun x ↦
     ⟨⟨x, surjective_frobenius k p x⟩, by rw [Subfield.smul_def, smul_eq_mul, mul_one]⟩
 
+/-- **The degree of a field over its `p`-th powers is invariant under finite extensions**: if `L` is
+a finite extension of a field `k` of exponential characteristic `p`, then
+`[L : L ^ p] = [k : k ^ p]`. Both sides are zero when the degrees are infinite. -/
+theorem finrank_fieldRange_frobenius_of_finiteDimensional (p : ℕ) (k L : Type*) [Field k] [Field L]
+    [ExpChar k p] [ExpChar L p] [Algebra k L] [FiniteDimensional k L] :
+    Module.finrank (frobenius L p).fieldRange L = Module.finrank (frobenius k p).fieldRange k := by
+  -- Compute `[L : k ^ p]` through `k` and through `L ^ p`, where `[L ^ p : k ^ p] = [L : k]`.
+  let f : (frobenius k p).fieldRange →+* (frobenius L p).fieldRange :=
+    ((algebraMap k L).comp (frobenius k p).fieldRange.subtype).codRestrict _ <| by
+      rintro ⟨_, x, rfl⟩
+      exact ⟨algebraMap k L x, ((algebraMap k L).map_frobenius p x).symm⟩
+  let _ : Algebra (frobenius k p).fieldRange (frobenius L p).fieldRange := f.toAlgebra
+  have : IsScalarTower (frobenius k p).fieldRange (frobenius L p).fieldRange L :=
+    .of_algebraMap_eq fun _ ↦ rfl
+  have h : Module.finrank (frobenius k p).fieldRange (frobenius L p).fieldRange =
+      Module.finrank k L :=
+    (Algebra.finrank_eq_of_equiv_equiv (frobenius k p).rangeRestrictFieldEquiv
+      (frobenius L p).rangeRestrictFieldEquiv <| RingHom.ext fun x ↦ Subtype.ext
+        ((algebraMap k L).map_frobenius p x)).symm
+  have h1 := Module.finrank_mul_finrank (frobenius k p).fieldRange (frobenius L p).fieldRange L
+  rw [← Module.finrank_mul_finrank (frobenius k p).fieldRange k L, h, mul_comm] at h1
+  exact Nat.eq_of_mul_eq_mul_right Module.finrank_pos h1
 /-- If some `a ∈ k` is not a `p`-th power, then the exponential characteristic `p` of `k` is
 prime. -/
 theorem prime_of_notMem_fieldRange_frobenius (p : ℕ) {k : Type*} [Field k] [ExpChar k p] {a : k}

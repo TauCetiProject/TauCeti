@@ -11,6 +11,7 @@ public import TauCeti.RingTheory.MilnorK.Grading
 import Mathlib.FieldTheory.Finite.Basic
 import TauCeti.LinearAlgebra.ExteriorPower.Basic
 import TauCeti.RingTheory.Kaehler.PBasis
+import TauCeti.RingTheory.Kaehler.UnramifiedBase
 
 /-!
 # The differential symbol of Milnor K-theory
@@ -58,6 +59,10 @@ because the universal derivation of `k` over `A` has kernel `k ^ p`. Hence on
 * `TauCeti.MilnorK.dlog_mem_exteriorPower`: `dlog` maps `K_nᴹ(R)` into `⋀ⁿ_R Ω[R⁄A]`.
 * `TauCeti.MilnorK.extDeriv_dlog`: every differential symbol is closed.
 * `TauCeti.MilnorK.map_dlog`: naturality along `A`-algebra homomorphisms.
+* `TauCeti.MilnorK.map_kaehlerDifferentialMap_dlog`: compatibility with a change of base ring.
+* `TauCeti.MilnorK.dlog_eq_zero_iff_dlog_eq_zero`: in characteristic `p`, the kernel of `dlog` is
+  the same over all base rings whose image lies in `k ^ p`; hence so is injectivity of `dlogModP`
+  (`TauCeti.MilnorK.injective_dlogModP_iff_injective_dlogModP`).
 * `TauCeti.MilnorK.dlog_nsmul_eq_zero`: `dlog (n • x) = 0` whenever `n = 0` in `R`.
 * `TauCeti.MilnorK.inverseCartier_dlog`: in characteristic `p`, the inverse Cartier operator fixes
   every differential symbol.
@@ -157,6 +162,27 @@ theorem map_dlog (f : R →ₐ[A] S) (x : MilnorK R) :
       simp
   exact congr($h x)
 
+/-- **Change of base ring**: the canonical map from the forms over `A` to those over an
+`A`-algebra `B` sends the differential symbol over `A` to the differential symbol over `B`. -/
+@[simp]
+theorem map_kaehlerDifferentialMap_dlog (B : Type*) [CommRing B] [Algebra A B] [Algebra B R]
+    [IsScalarTower A B R] (x : MilnorK R) :
+    ExteriorAlgebra.map (KaehlerDifferential.map A B R R) (dlog A x) = dlog B x := by
+  have h : (RingHomClass.toRingHom (ExteriorAlgebra.map (KaehlerDifferential.map A B R R))).comp
+      (dlog A).toRingHom = (dlog B).toRingHom :=
+    ringHom_ext fun a ↦ by simp [KaehlerDifferential.map_D]
+  exact congr($h x)
+
+/-- If the image of `B` in `R` consists of elements with `db = 0` in `Ω[R⁄A]`, the differential
+symbols over `A` and over `B` have the same kernel. -/
+theorem dlog_eq_zero_iff_of_forall_D_algebraMap_eq_zero {B : Type*} [CommRing B] [Algebra A B]
+    [Algebra B R] [IsScalarTower A B R] (h : ∀ b : B, D A R (algebraMap B R b) = 0)
+    (x : MilnorK R) : dlog B x = 0 ↔ dlog A x = 0 := by
+  let e := LinearEquiv.ofBijective _ (map_bijective_of_forall_D_algebraMap_eq_zero A B R h)
+  have hinj : Function.Injective (ExteriorAlgebra.map (KaehlerDifferential.map A B R R)) :=
+    ExteriorAlgebra.map_injective ⟨e.symm.toLinearMap, LinearMap.ext e.symm_apply_apply⟩
+  rw [← map_kaehlerDifferentialMap_dlog (A := A) B, map_eq_zero_iff _ hinj]
+
 /-- The differential symbol kills `n K_*ᴹ(R)` whenever the integer `n` vanishes in `R`; in
 characteristic `p` it factors through `K_*ᴹ(R)/p`. -/
 theorem dlog_nsmul_eq_zero {n : ℕ} (hn : (n : R) = 0) (x : MilnorK R) : dlog A (n • x) = 0 := by
@@ -198,6 +224,19 @@ theorem dlog_eq_zero_iff_exists_nsmul_eq
     rw [← hy]
     have : CharP k p := (expChar_prime_iff k Fact.out).mp ‹_›
     exact dlog_nsmul_eq_zero (CharP.cast_eq_zero k p) y
+
+variable {B : Type*} [CommRing B] [Algebra B k]
+
+/-- In a field of characteristic `p`, the kernel of the differential symbol is the same over all
+base rings whose image lies in `k ^ p`. -/
+theorem dlog_eq_zero_iff_dlog_eq_zero
+    (hA : ∀ r : A, algebraMap A k r ∈ (frobenius k p).fieldRange)
+    (hB : ∀ r : B, algebraMap B k r ∈ (frobenius k p).fieldRange) (x : MilnorK k) :
+    dlog A x = 0 ↔ dlog B x = 0 := by
+  rw [dlog_eq_zero_iff_of_forall_D_algebraMap_eq_zero (A := ℤ) (B := A)
+      fun r ↦ (D ℤ k).map_eq_zero_of_mem_fieldRange_frobenius (hA r),
+    dlog_eq_zero_iff_of_forall_D_algebraMap_eq_zero (A := ℤ) (B := B)
+      fun r ↦ (D ℤ k).map_eq_zero_of_mem_fieldRange_frobenius (hB r)]
 
 end CharP
 
@@ -265,6 +304,17 @@ theorem injective_dlogModP_iff {n : ℕ} :
   simp only [Subtype.forall, Subtype.ext_iff, coe_dlogModP_mk, QuotientAddGroup.eq_zero_iff,
     AddMonoidHom.mem_range, nsmulAddMonoidHom_apply, ZeroMemClass.coe_zero, Subtype.exists,
     Submodule.coe_smul_of_tower, exists_prop]
+
+variable {A} in
+/-- For a field `k` of characteristic `p`, injectivity of `K_nᴹ(k)/p → ν(n)` does not depend on the
+base ring, as long as its image lies in `k ^ p`. -/
+theorem injective_dlogModP_iff_injective_dlogModP {k B : Type*} [Field k] [CharP k p]
+    [CommRing B] [Algebra A k] [Algebra B k]
+    (hA : ∀ r : A, algebraMap A k r ∈ (frobenius k p).fieldRange)
+    (hB : ∀ r : B, algebraMap B k r ∈ (frobenius k p).fieldRange) {n : ℕ} :
+    Function.Injective (dlogModP p A (R := k) n) ↔
+      Function.Injective (dlogModP p B (R := k) n) := by
+  simp only [injective_dlogModP_iff, dlog_eq_zero_iff_dlog_eq_zero hA hB]
 
 /-- `K_nᴹ(R)/p → ν(n)` is surjective exactly when every logarithmic `n`-form is the differential
 symbol of a class of `K_nᴹ(R)`. -/

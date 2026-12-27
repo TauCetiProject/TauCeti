@@ -345,6 +345,19 @@ noncomputable def ratFuncResidue (hi : Irreducible π) :
     ((adicOfIrreducible hi).valuation.milnorResidue (RatFunc.polyUnit π hi.ne_zero)
       (ord_polyUnit_self hi))
 
+/-- The residue at `π` in terms of the residue `Valuation.milnorResidue` at the place of `π`, for
+any choice of an element of order one: the two differ by the identification of the residue field of
+the place with `F[t]/(π)`. -/
+theorem ratFuncResidue_eq_map_milnorResidue (hi : Irreducible π) {t : (RatFunc F)ˣ}
+    (ht : (adicOfIrreducible hi).valuation.ord (t : RatFunc F) = 1) (x : MilnorK (RatFunc F)) :
+    ratFuncResidue F hi x =
+      map ((adicOfIrreducible hi).residueFieldEquivValuationSubring.symm.trans
+          (adicOfIrreducibleResidueFieldEquiv hi).symm.toRingEquiv).toRingHom
+        ((adicOfIrreducible hi).valuation.milnorResidue t ht x) := by
+  rw [Valuation.milnorResidue_eq_milnorResidue _ (RatFunc.polyUnit π hi.ne_zero)
+    (ord_polyUnit_self hi)]
+  rfl
+
 /-- The residue at `π` kills the symbols of units at `π`. -/
 theorem ratFuncResidue_symbol_of_forall_ord_eq_zero (hi : Irreducible π) {l : List (RatFunc F)ˣ}
     (hl : ∀ f ∈ l, (adicOfIrreducible hi).ord (f : RatFunc F) = 0) :
