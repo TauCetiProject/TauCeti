@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Combinatorics.Tree.MaxFlowMinCut
 public import TauCeti.Data.List.CommonPrefix
+import TauCeti.Algebra.BigOperators.Finset.Fiber.Basic
 import Mathlib.Algebra.Order.Field.GeomSum
 
 /-!
@@ -84,9 +85,8 @@ private theorem IsFlow.sum_sum_ite_take_eq (hθ : T.IsFlow θ) {m n : ℕ} (hm :
         simp_rw [← mul_ite_zero, ← mul_sum, ← sum_filter, eq_comm (a := y.take m)]
         rw [hfib _ (hmaps y hy)]
     _ = ∑ z ∈ (T.finite_setOf_isVertex_length m).toFinset, θ z ^ 2 := by
-        rw [← sum_fiberwise_of_maps_to hmaps]
-        refine sum_congr rfl fun z hz ↦ ?_
-        rw [sum_congr rfl fun y hy ↦ by rw [(mem_filter.1 hy).2], ← sum_mul, hfib z hz, sq]
+        rw [← sum_sum_filter_mul_eq_sum_mul_comp hmaps]
+        exact sum_congr rfl fun z hz ↦ by rw [hfib z hz, sq]
 
 /-- **Regrouping a pair sum along the common ancestors.** For a flow `θ` and `n ≥ 1`, the sum of
 `θ y * θ y' * f (commonPrefixLength y y')` over the pairs of vertices of depth `n` is
