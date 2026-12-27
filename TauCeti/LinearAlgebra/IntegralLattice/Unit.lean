@@ -39,6 +39,11 @@ the parity and level results below separate empty and nonempty index types.
   characteristic vector of `I_ι`.
 * `TauCeti.IntegralLattice.integralNorm_sum_unitLatticeBasis`: the all-ones vector of `I_ι` has
   norm `#ι`.
+* `TauCeti.IntegralLattice.isUnimodular_unitLattice_orthogonalSum_neg`,
+  `TauCeti.IntegralLattice.signature_unitLattice_orthogonalSum_neg`: the standard lattice
+  `I_{r,s} = I_ι ⊕ -I_κ` is unimodular of signature `(#ι, 0, #κ)`.
+* `TauCeti.IntegralLattice.isEven_unitLattice_orthogonalSum_neg_iff`: `I_{r,s}` is even exactly in
+  rank zero.
 
 ## References
 
@@ -256,6 +261,40 @@ theorem integralNorm_sum_unitLatticeBasis :
     (unitLattice ι).integralNorm (∑ i, unitLatticeBasis ι i) = Fintype.card ι := by
   classical
   simp [integralNorm_apply, Finset.card_univ]
+
+/-! ### The standard lattices `I_{r,s}` -/
+
+section Signed
+
+variable (κ : Type*) [Fintype κ]
+
+/-- The standard lattice `I_{r,s} = I_ι ⊕ -I_κ` is unimodular. -/
+theorem isUnimodular_unitLattice_orthogonalSum_neg :
+    ((unitLattice ι).orthogonalSum (-unitLattice κ)).IsUnimodular :=
+  (isUnimodular_orthogonalSum_iff _ _).mpr
+    ⟨isUnimodular_unitLattice ι, (isUnimodular_neg_iff _).mpr (isUnimodular_unitLattice κ)⟩
+
+/-- The standard lattice `I_{r,s} = I_ι ⊕ -I_κ` is even exactly when it has rank zero. -/
+theorem isEven_unitLattice_orthogonalSum_neg_iff :
+    ((unitLattice ι).orthogonalSum (-unitLattice κ)).IsEven ↔
+      Fintype.card ι + Fintype.card κ = 0 := by
+  rw [isEven_orthogonalSum_iff, isEven_neg_iff, isEven_unitLattice_iff, isEven_unitLattice_iff,
+    Nat.add_eq_zero_iff]
+
+/-- The standard lattice `I_{r,s} = I_ι ⊕ -I_κ` is odd when `ι` or `κ` is nonempty. -/
+theorem not_isEven_unitLattice_orthogonalSum_neg [Nonempty (ι ⊕ κ)] :
+    ¬((unitLattice ι).orthogonalSum (-unitLattice κ)).IsEven := by
+  rw [isEven_unitLattice_orthogonalSum_neg_iff, ← Fintype.card_sum]
+  exact Fintype.card_ne_zero
+
+/-- The standard lattice `I_{r,s} = I_ι ⊕ -I_κ` has signature `(#ι, 0, #κ)`. -/
+theorem signature_unitLattice_orthogonalSum_neg :
+    ((unitLattice ι).orthogonalSum (-unitLattice κ)).signature =
+      (Fintype.card ι, 0, Fintype.card κ) := by
+  simp [signature_orthogonalSum, sigPos_neg, sigNeg_neg, sigPos_unitLattice, sigNeg_unitLattice,
+    sigNull_unitLattice]
+
+end Signed
 
 end IntegralLattice
 

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.QuadraticForm.OrthogonalGroup.Basic
 import TauCeti.Algebra.CharP.Two
+import TauCeti.LinearAlgebra.QuadraticForm.Basic
 import TauCeti.LinearAlgebra.QuadraticForm.Radical
 import TauCeti.LinearAlgebra.Reflection
 import TauCeti.RingTheory.RootsOfUnity.Basic
@@ -83,6 +84,9 @@ the determinant hits `±1` and `SO(Q)` has index two in `O(Q)`.
 * `QuadraticMap.exists_isometryEquiv_apply_eq_of_map_eq`: **Witt transitivity**, the orthogonal
   group acts transitively on the vectors of a fixed nonzero value, by reflecting in `x - y` or in
   `x + y`.
+* `TauCeti.QuadraticMap.exists_orthogonalGroup_smul_eq_of_anisotropic`: over any field, the
+  orthogonal group of an anisotropic form acts transitively on each level set, by reflecting in
+  `x - y`.
 * `TauCeti.QuadraticMap.range_orthogonalDet` and
   `TauCeti.QuadraticMap.index_specialOrthogonalWithin`: for a nondegenerate form on a nonzero
   finite-dimensional space over a field of characteristic not two, the determinant takes exactly the
@@ -219,14 +223,8 @@ theorem reflection_mem_orthogonalGroup : reflection Q v ∈ orthogonalGroup Q :=
   rw [mem_orthogonalGroup_iff]
   intro y
   rw [reflection_apply]
-  set c : R := ⅟(Q v) * polar Q v y with hc
-  have hcv : c * Q v = polar Q v y := by
-    rw [hc, mul_comm (⅟(Q v)) (polar Q v y), mul_assoc, invOf_mul_self, mul_one]
-  have hexp : Q (y - c • v) = Q y + c * (c * Q v) - c * polar Q v y := by
-    rw [sub_eq_add_neg, QuadraticMap.map_add ⇑Q, QuadraticMap.map_neg, QuadraticMap.map_smul,
-      polar_neg_right, polar_smul_right, QuadraticMap.polar_comm ⇑Q y v, smul_eq_mul, smul_eq_mul]
-    ring
-  rw [hexp, hcv, add_sub_cancel_right]
+  refine apply_sub_smul_of_polar_eq_smul ?_
+  rw [QuadraticMap.polar_comm ⇑Q y v, smul_eq_mul, mul_right_comm, invOf_mul_self, one_mul]
 
 /-- The reflection in a vector of invertible norm, as an element of the orthogonal group.
 
@@ -545,6 +543,25 @@ theorem isUnit_sub_or_add_of_map_eq (x y : V) (hxy : Q x = Q y) (hy : Q y ≠ 0)
 end Field
 
 end CartanDieudonneStep
+
+section Anisotropic
+
+variable {K : Type u} {V : Type v} [Field K] [AddCommGroup V] [Module K V] {Q : QuadraticForm K V}
+
+/-- **Transitivity on level sets of an anisotropic form**: over any field, the reflection in
+`v - v'` carries `v` to `v'` whenever `Q v = Q v'`, so the orthogonal group of an anisotropic form
+acts transitively on each level set of `Q`. -/
+theorem exists_orthogonalGroup_smul_eq_of_anisotropic (hQ : Q.Anisotropic) {v v' : V}
+    (h : Q v = Q v') : ∃ g : orthogonalGroup Q, g • v = v' := by
+  by_cases hvv : v = v'
+  · exact ⟨1, by rw [one_smul, hvv]⟩
+  have hne : Q (v - v') ≠ 0 := fun h0 ↦ hvv (sub_eq_zero.mp (hQ _ h0))
+  let _ := invertibleOfNonzero hne
+  exact ⟨reflectionOrthogonal Q (v - v'), by
+    rw [Subgroup.smul_def, LinearEquiv.smul_def, coe_reflectionOrthogonal,
+      reflection_sub_apply_eq_of_map_eq Q v v' h]⟩
+
+end Anisotropic
 
 end QuadraticMap
 

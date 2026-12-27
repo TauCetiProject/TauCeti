@@ -6,6 +6,7 @@ Authors: Prime Agent
 module
 
 public import TauCeti.Combinatorics.DenseGraphLimits.HomDensity.Finite
+import TauCeti.Probability.Distributions.Uniform.Finite.Basic
 import TauCeti.Probability.UniformSampling
 import TauCeti.Data.Fintype.Card.Embedding
 import Mathlib.Data.Nat.Choose.Basic

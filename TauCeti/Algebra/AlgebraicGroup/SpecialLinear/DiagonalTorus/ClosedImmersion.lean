@@ -8,6 +8,8 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.DiagonalTorus.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Torus.Basic
+import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Reductive.Over
+import TauCeti.RingTheory.Smooth.GeometricallyReduced
 
 /-!
 # The diagonal torus as a closed subgroup of the special linear group
@@ -27,6 +29,8 @@ when studying maximal tori.
   coordinate Hopf algebra of the rank-`r` split torus.
 * `TauCeti.SpecialLinear.splitTorusCommHopfAlgProperty_quotient_diagonalTorusDefiningIdeal`: that
   quotient is a split torus.
+* `TauCeti.SpecialLinear.instIsReducedQuotientDiagonalTorusDefiningIdeal`: the diagonal torus is
+  reduced over every reduced ring.
 * `TauCeti.SpecialLinear.map_baseChangeHopfIdeal_diagonalTorusDefiningIdeal`: the defining ideal
   is compatible with scalar extension.
 * `TauCeti.SpecialLinear.torusCommHopfAlgProperty_quotient_diagonalTorusDefiningIdeal`: over a
@@ -107,6 +111,16 @@ theorem splitTorusCommHopfAlgProperty_quotient_diagonalTorusDefiningIdeal :
 
 grind_pattern splitTorusCommHopfAlgProperty_quotient_diagonalTorusDefiningIdeal =>
   diagonalTorusDefiningIdeal r R
+
+/-- The coordinate ring of the diagonal torus of `SL_{r+1}` over a reduced ring is reduced. -/
+instance instIsReducedQuotientDiagonalTorusDefiningIdeal [IsReduced R] :
+    IsReduced (CommHopfAlgCat.quotient (coordinateHopfAlgebra R (r + 1))
+      (diagonalTorusDefiningIdeal r R)) := by
+  have := SplitTorus.algebraSmooth_coordinateRing R (ULift.{u} (Fin r))
+  have : IsReduced (DiagonalizableGroup.coordinateRing R
+      (SplitTorus.characterGroup (ULift.{u} (Fin r)))) := isReduced_of_smooth R _
+  rw [diagonalTorusDefiningIdeal_eq_ker]
+  exact HopfIdeal.isReduced_quotient_kerOfSurjective _ _
 
 /-- The base-change isomorphism of special-linear coordinate Hopf algebras carries the
 base-changed diagonal-torus ideal onto the diagonal-torus ideal over the extended base. -/

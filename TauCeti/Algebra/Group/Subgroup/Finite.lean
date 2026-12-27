@@ -5,7 +5,9 @@ Authors: Claude
 -/
 module
 
+public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import Mathlib.Algebra.Group.Subgroup.Finite
+import Mathlib.Combinatorics.Enumerative.DoubleCounting
 
 /-!
 # Finite subgroups
@@ -23,6 +25,11 @@ presentation map, upgrades that map to `MonoidHom.mulEquivOfRangeEq`.
 The intersection `H ⊓ K` of two subgroups can be read as a subgroup of `K` or of `H`, and the
 two readings have the same order (`Subgroup.card_subgroupOf_comm`).
 
+If subgroups `H i` cover the nonidentity elements of a finite subgroup `K` without overlap, then
+counting the pairs `(i, g)` with `g ∈ H i ⊓ K` gives `∑ i, |H i ⊓ K| = |K| + |ι| - 1`
+(`Subgroup.sum_card_inf_add_one_eq`). This is the counting step of Accola's genus relation for a
+group of automorphisms partitioned by subgroups.
+
 ## Main definitions
 
 * `Subgroup.fintypeOfFinite`: the `Fintype` structure `Fintype.ofFinite` on the elements of a
@@ -36,6 +43,8 @@ two readings have the same order (`Subgroup.card_subgroupOf_comm`).
   cardinality than the group.
 * `Subgroup.exists_ne_one_of_natCard_ne_one`, `AddSubgroup.exists_ne_zero_of_natCard_ne_one`:
   a subgroup whose order is not `1`, such as one of prime order, has a nontrivial element.
+* `Subgroup.sum_card_inf_add_one_eq`, `AddSubgroup.sum_card_inf_add_one_eq`: if every nonidentity
+  element of `K` lies in exactly one `H i`, then `∑ i, |H i ⊓ K| + 1 = |K| + |ι|`.
 * `Subgroup.map_eq_of_injective_of_le_of_card_eq`,
   `AddSubgroup.map_eq_of_injective_of_le_of_card_eq`: an injective homomorphism carrying `H` into
   a finite subgroup `K` of the same order carries `H` onto `K`.
@@ -78,6 +87,35 @@ an element other than `0`: this covers additive subgroups of prime order, and in
 theorem exists_ne_one_of_natCard_ne_one {H : Subgroup G} (hH : Nat.card H ≠ 1) :
     ∃ x ∈ H, x ≠ 1 :=
   H.bot_or_exists_ne_one.resolve_left fun h ↦ hH (by simp [h])
+
+open Finset in
+/-- **Counting a partition of a finite subgroup.** If every nonidentity element of the finite
+subgroup `K` lies in exactly one of the subgroups `H i`, then `∑ i, |H i ⊓ K| + 1 = |K| + |ι|`. -/
+@[to_additive sum_card_inf_add_one_eq
+  /-- **Counting a partition of a finite additive subgroup.** If every nonzero element of the
+  finite additive subgroup `K` lies in exactly one of the additive subgroups `H i`, then
+  `∑ i, |H i ⊓ K| + 1 = |K| + |ι|`. -/]
+theorem sum_card_inf_add_one_eq {ι : Type*} [Fintype ι] (H : ι → Subgroup G) (K : Subgroup G)
+    [Finite K] (hK : ∀ g ∈ K, g ≠ 1 → ∃! i, g ∈ H i) :
+    ∑ i, Nat.card ↥(H i ⊓ K) + 1 = Nat.card K + Fintype.card ι := by
+  classical
+  have := Fintype.ofFinite K
+  -- Count the pairs `(i, g)` with `g ∈ H i ⊓ K` in two ways: each nonidentity `g` once, and the
+  -- identity `|ι|` times.
+  have h1 (i : ι) : Nat.card ↥(H i ⊓ K) = #{g : K | (g : G) ∈ H i} := by
+    -- `H i ⊓ K` is the image of `(H i).subgroupOf K`, whose membership is that of `H i`.
+    rw [← subgroupOf_map_subtype, card_subtype]
+    exact Nat.subtype_card _ fun g ↦ by rw [mem_filter_univ, mem_subgroupOf]
+  have h2 (g : K) : #{i | (g : G) ∈ H i} + (if g = 1 then 1 else 0) =
+      1 + if g = 1 then Fintype.card ι else 0 := by
+    split_ifs with hg
+    · simp [hg, add_comm]
+    · rw [(Fintype.existsUnique_iff_card_one _).1 (hK g g.property (by simpa using hg))]
+  have h3 : ∑ i, #{g : K | (g : G) ∈ H i} = ∑ g : K, #{i | (g : G) ∈ H i} :=
+    sum_card_bipartiteAbove_eq_sum_card_bipartiteBelow fun i (g : K) ↦ (g : G) ∈ H i
+  have h4 := sum_congr rfl fun g (_ : g ∈ (univ : Finset K)) ↦ h2 g
+  rw [sum_congr rfl fun i _ ↦ h1 i, h3]
+  simpa [sum_add_distrib, Nat.card_eq_fintype_card] using h4
 
 /-- An injective homomorphism `f` carrying a subgroup `H` into a finite subgroup `K` of the same
 order carries `H` onto `K`. -/

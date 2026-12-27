@@ -75,16 +75,6 @@ instance mono_idealTwistInclusion (hI : I.IsEffectiveCartier) :
   rw [idealTwistInclusion_def]
   infer_instance
 
-/-- The inclusion `L(-D) ⟶ L` is injective on global sections. -/
-theorem idealTwistInclusion_app_injective (hI : I.IsEffectiveCartier) :
-    Function.Injective ((L.idealTwistInclusion hI).app ⊤) := by
-  let H := hI.toInvertibleSheaf.tensorProduct L
-  intro t t' h
-  apply H.obj.unitHomEquivTop.symm.injective
-  apply (cancel_mono (L.idealTwistInclusion hI)).mp
-  exact (unitHomEquivTop_symm_comp (M := H.obj) t _).trans
-    ((congrArg _ h).trans (unitHomEquivTop_symm_comp (M := H.obj) t' _).symm)
-
 /-- Pairing the inclusion `L(-D) ⟶ L` with the dual line bundle factors through the inclusion
 `I ⟶ 𝒪_X`. -/
 private theorem dualEvaluation_idealTwistInclusion (hI : I.IsEffectiveCartier) :
@@ -166,7 +156,8 @@ theorem idealTwistInclusion_app_divideSection (hI : I.IsEffectiveCartier) (s : �
 theorem eq_divideSection_iff (hI : I.IsEffectiveCartier) (s : Γ(L.obj, ⊤))
     (hs : L.zeroIdealSheaf s ≤ I) (t : Γ((hI.toInvertibleSheaf.tensorProduct L).obj, ⊤)) :
     t = L.divideSection hI s hs ↔ (L.idealTwistInclusion hI).app ⊤ t = s := by
-  rw [← (L.idealTwistInclusion_app_injective hI).eq_iff, idealTwistInclusion_app_divideSection]
+  rw [← (Scheme.Modules.Hom.app_injective_of_mono (L.idealTwistInclusion hI) ⊤).eq_iff,
+    idealTwistInclusion_app_divideSection]
 
 /-- Dividing the image of a section of `L(-D)` by `D` recovers that section. -/
 @[simp]

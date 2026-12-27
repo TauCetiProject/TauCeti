@@ -10,8 +10,18 @@ public import Mathlib.Topology.Algebra.Group.OpenMapping
 /-!
 # The thin part of a group action
 
+`Continuous.isProperMap_of_isCompact_compl_thinPart` gives a properness criterion
+for equivariant maps. The closed orbit step in the work of Margulis and Tomanov
+motivates the application. The criterion applies to the orbit map from a subgroup
+modulo a stabilizer. Properness gives a closed image.
+
 The thin part for a set `U` consists of the points fixed by a nonidentity
 element of `U`. For an action with open orbit maps, the thin part is open if `U` is open.
+
+## References
+
+* G. A. Margulis and G. M. Tomanov, *Invariant measures for actions of unipotent groups over
+  local fields on homogeneous spaces*, Invent. Math. 116 (1994), §10, pp. 386–387.
 -/
 
 public section
@@ -99,3 +109,23 @@ theorem isOpen_thinPart (ho : ∀ x : X, IsOpenMap (fun g : G ↦ g • x)) (hU 
   exact (smul_mem_thinPart_iff a).mpr ⟨g, ha, hne, hx⟩
 
 end MulAction
+
+open MulAction in
+/-- A continuous equivariant map to a Hausdorff space is proper if each target
+point locally avoids a thin part whose complement in the source is compact. -/
+theorem Continuous.isProperMap_of_isCompact_compl_thinPart
+    {G X Y : Type*} [One G] [SMul G X] [SMul G Y] [TopologicalSpace X]
+    [TopologicalSpace Y] [T2Space Y] {f : X → Y} (hf : Continuous f)
+    (he : ∀ (g : G) (x : X), f (g • x) = g • f x)
+    (h : ∀ y : Y, ∃ U : Set G, IsCompact (thinPart X U)ᶜ ∧
+      ∀ᶠ z in 𝓝 y, z ∉ thinPart Y U) : IsProperMap f := by
+  refine isProperMap_iff_ultrafilter_of_t2.mpr ⟨hf, ?_⟩
+  intro l y hy
+  obtain ⟨U, hU, havoid⟩ := h y
+  have hmem : (thinPart X U)ᶜ ∈ l := by
+    filter_upwards [hy.eventually havoid] with x hx
+    apply mem_compl_thinPart_iff.mpr
+    intro g hg hfix
+    exact mem_compl_thinPart_iff.mp hx g hg ((he g x).symm.trans (congrArg f hfix))
+  obtain ⟨x, -, hx⟩ := isCompact_iff_ultrafilter_le_nhds'.mp hU l hmem
+  exact ⟨x, hx⟩

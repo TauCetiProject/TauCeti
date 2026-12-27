@@ -9,9 +9,11 @@ public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.BaseChange.Poi
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.NaiveLevel
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.Torsion
 public import Mathlib.CategoryTheory.Subfunctor.Basic
+public import TauCeti.NumberTheory.ArithmeticFunction.JordanTotient
 import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.Torsion.Equalizer
 import TauCeti.AlgebraicGeometry.EqualizerCarrier
 import TauCeti.AlgebraicGeometry.RationalPoint.Basic
+import TauCeti.GroupTheory.SpecificGroups.Cyclic.GeneratingTuples
 
 /-!
 # Points of naive exact order `N` on an elliptic curve
@@ -81,6 +83,8 @@ Following `EllipticCurveGeom.mulBy`, the group law on points of `E` is written m
   naive exact order.
 * `TauCeti.AlgebraicGeometry.EllipticCurveGeom.exists_isOfNaiveExactOrder_over`: over each
   separably closed field point where `N` is invertible, there is a point of naive exact order `N`.
+* `TauCeti.AlgebraicGeometry.EllipticCurveGeom.natCard_isOfNaiveExactOrder`: over a separably closed
+  field in which `N` is invertible, there are `J₂(N)` points of naive exact order `N`.
 * `TauCeti.AlgebraicGeometry.EllipticCurveGeom.isFiberwiseInjective_iff_isOfNaiveExactOrder`: a
   homomorphism `ℤ/Nℤ →* E(S)` is a naive `[Γ₁(N)]`-structure exactly when the image of `1` has naive
   exact order `N`.
@@ -288,6 +292,33 @@ theorem exists_isOfNaiveExactOrder (hN : (N : K) ≠ 0) :
   have hi : Function.Injective i := fun a b h ↦
     Multiplicative.toAdd.injective (congrArg Prod.fst (congrArg Multiplicative.toAdd h))
   exact ⟨_, E.isFiberwiseInjective_iff_isOfNaiveExactOrder.mp (hφ.comp hi)⟩
+
+/-- **The number of points of exact order `N`.** Over a separably closed field where `N` is
+invertible, `E[N]` is `(ℤ/Nℤ)²`, so an elliptic curve has `J₂(N) = N² ∏_{p ∣ N} (1 - p⁻²)` points of
+naive exact order `N`, where `J₂` is Jordan's totient function. -/
+theorem natCard_isOfNaiveExactOrder (hN : (N : K) ≠ 0) :
+    (Nat.card {P : 𝟙_ (Over (Spec (.of K))) ⟶ Over.mk E.structureMap //
+      E.IsOfNaiveExactOrder P N} : ℤ) = ArithmeticFunction.jordanTotient 2 N := by
+  have : NeZero N := ⟨by rintro rfl; exact hN Nat.cast_zero⟩
+  obtain ⟨φ, hφ⟩ := E.exists_isFiberwiseInjective hN
+  have hrange := (E.isFiberwiseInjective_iff_range_eq_ker hN φ).mp hφ
+  let ψ : Multiplicative (Fin 2 → ZMod N) →* (𝟙_ (Over (Spec (.of K))) ⟶ Over.mk E.structureMap) :=
+    φ.comp (LinearEquiv.finTwoArrow ℤ (ZMod N)).toAddEquiv.toMultiplicative.toMonoidHom
+  have hψ : Function.Injective ψ :=
+    ((E.isFiberwiseInjective_iff_injective φ).mp hφ).comp (MulEquiv.injective _)
+  let e : {y : Fin 2 → ZMod N // addOrderOf y = N} ≃
+      {P : 𝟙_ (Over (Spec (.of K))) ⟶ Over.mk E.structureMap // E.IsOfNaiveExactOrder P N} :=
+    .ofBijective (fun y ↦ ⟨ψ (.ofAdd y.val), isOfNaiveExactOrder_iff_orderOf_eq.mpr <| by
+      rw [orderOf_injective ψ hψ, orderOf_ofAdd_eq_addOrderOf, y.property]⟩) <| by
+    refine ⟨fun x y h ↦ Subtype.ext (hψ (congrArg Subtype.val h)), fun P ↦ ?_⟩
+    obtain ⟨x, hx⟩ : P.val ∈ φ.range := by
+      rw [hrange, MonoidHom.mem_ker]
+      exact P.property.comp_mulBy_eq_one
+    obtain ⟨y, rfl⟩ := (LinearEquiv.finTwoArrow ℤ (ZMod N)).toAddEquiv.toMultiplicative.surjective x
+    refine ⟨⟨y.toAdd, ?_⟩, Subtype.ext hx⟩
+    rw [← orderOf_ofAdd_eq_addOrderOf, ← orderOf_injective ψ hψ]
+    exact (congrArg orderOf hx).trans (isOfNaiveExactOrder_iff_orderOf_eq.mp P.property)
+  rw [← Nat.card_congr e, ZMod.natCard_addOrderOf_eq_eq_jordanTotient, Nat.card_fin]
 
 end SepClosed
 
