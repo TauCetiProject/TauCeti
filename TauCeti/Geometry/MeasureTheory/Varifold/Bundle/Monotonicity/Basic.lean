@@ -18,6 +18,7 @@ import TauCeti.Geometry.Manifold.Riemannian.Gradient.ChainRule
 import TauCeti.Geometry.Manifold.Riemannian.Hessian.Distance.Extended
 import TauCeti.Geometry.MeasureTheory.Varifold.Bundle.Monotonicity.Divergence
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.Primitive
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Subdivision
 import TauCeti.Topology.EMetricSpace.Basic
 
@@ -129,9 +130,9 @@ private theorem hasDerivAt_profile (hg : Continuous g) : HasDerivAt (profile g c
     hg.stronglyMeasurable.stronglyMeasurableAtFilter hg.continuousAt
 
 private theorem contDiff_profile (hg : Continuous g) : ContDiff ℝ 1 (profile g c) := by
-  refine contDiff_one_iff_deriv.2 ⟨fun r ↦ (hasDerivAt_profile hg).differentiableAt, ?_⟩
-  rw [show deriv (profile g c) = fun r ↦ -g r from funext fun r ↦ (hasDerivAt_profile hg).deriv]
-  exact hg.neg
+  rw [show profile g c = fun r ↦ -∫ t in c..r, g t from
+    funext fun r ↦ intervalIntegral.integral_symm c r]
+  exact (hg.contDiff_one_primitive c).neg
 
 private theorem profile_eq_zero (hgc : ∀ t ≥ c, g t = 0) (hr : c ≤ r) : profile g c r = 0 := by
   rw [profile, intervalIntegral.integral_congr (g := fun _ ↦ (0 : ℝ)) fun t ht ↦
