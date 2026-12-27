@@ -16,8 +16,8 @@ How many rooted maps have a root face of a given degree? A face of degree `b` su
 `b` possible roots, even if its boundary visits a vertex several times.
 
 * `TauCeti.CombinatorialMap.natCard_rootedClass_and_of_forall_card_eq` counts rooted classes
-  satisfying a relabelling-invariant condition on the root when the number of eligible darts
-  is constant across the family.
+  with an eligible root in a relabelling-invariant family of connected maps. Eligibility
+  must be invariant under relabelling, and each map must have the same number of eligible darts.
 * `TauCeti.CombinatorialMap.natCard_rootedClass_rootFaceDegree` applies this to families
   with a prescribed number of faces of one degree.
 * `TauCeti.CombinatorialMap.natCard_rootedClass_innerFaceDegrees` counts disks by adding
@@ -36,8 +36,9 @@ namespace TauCeti.CombinatorialMap
 
 variable {D : Type*} {P : CombinatorialMap D → Prop}
 
-/-- If each map has `k` eligible darts, the fraction of rooted classes with eligible root
-is `k / |D|`, stated without division to include the empty family. Eligibility need only be
+/-- If each map in a relabelling-invariant family of connected maps has `k` eligible darts,
+the fraction of rooted classes with an eligible root is `k / |D|`. The identity is stated
+without division to include the empty family. Eligibility need only be
 preserved by simultaneous relabelling of a map in the family and its dart. -/
 theorem natCard_rootedClass_and_of_forall_card_eq [Finite D] (r : D)
     (hconn : ∀ M, P M → M.IsConnected) (hP : ∀ M (τ : Perm D), P M → P (τ • M))
