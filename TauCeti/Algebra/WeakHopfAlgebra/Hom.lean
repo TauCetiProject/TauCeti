@@ -51,12 +51,14 @@ section Convolution
 variable [WeakHopfAlgebra R A]
 
 /-- The antipode axiom `a₁ S(a₂) = ε_t(a)` in the convolution semigroup: `id * S = ε_t`. -/
+@[simp]
 theorem id_mul_antipode :
     toConv LinearMap.id * toConv (antipode R (A := A)) = toConv (targetCounit R) := by
   rw [LinearMap.convMul_def, ofConv_toConv, ofConv_toConv, ← LinearMap.lTensor_def,
     mul_antipode_lTensor_comul]
 
 /-- The antipode axiom `S(a₁) a₂ = ε_s(a)` in the convolution semigroup: `S * id = ε_s`. -/
+@[simp]
 theorem antipode_mul_id :
     toConv (antipode R (A := A)) * toConv LinearMap.id = toConv (sourceCounit R) := by
   rw [LinearMap.convMul_def, ofConv_toConv, ofConv_toConv, ← LinearMap.rTensor_def,
@@ -133,37 +135,41 @@ variable {R A B : Type*} [CommSemiring R] [Semiring A] [Semiring B] [WeakBialgeb
 `e : A ≃ₐc[R] B`: the antipode of `A` is `e⁻¹ ∘ S ∘ e`. -/
 @[instance_reducible, expose]
 def weakHopfAlgebra (e : A ≃ₐc[R] B) : WeakHopfAlgebra R A :=
-  have hid : LinearMap.ofClass e.symm.toAlgEquiv ∘ₗ LinearMap.id ∘ₗ
-      LinearMap.ofClass e.symm.toCoalgEquiv.symm = LinearMap.id :=
-    LinearMap.ext e.symm.toCoalgEquiv.apply_symm_apply
-  have ht : LinearMap.ofClass e.symm.toAlgEquiv ∘ₗ targetCounit R ∘ₗ
-      LinearMap.ofClass e.symm.toCoalgEquiv.symm = targetCounit R :=
-    LinearMap.ext fun a ↦ by simpa using congr(targetCounit R $(LinearMap.congr_fun hid a))
-  have hs : LinearMap.ofClass e.symm.toAlgEquiv ∘ₗ sourceCounit R ∘ₗ
-      LinearMap.ofClass e.symm.toCoalgEquiv.symm = sourceCounit R :=
-    LinearMap.ext fun a ↦ by simpa using congr(sourceCounit R $(LinearMap.congr_fun hid a))
+  -- Conjugation `f ↦ e⁻¹ ∘ f ∘ e`, the inverse of `CoalgEquiv.convCongr`, is an algebra map of
+  -- convolution algebras. It fixes `id`, `ε_t` and `ε_s` (the counital maps commute with `e`) and
+  -- sends `S` to the new antipode, so it carries the convolution form of each antipode axiom of
+  -- `B` to the same axiom for `A`.
+  have hid : (e.convCongr e.toAlgEquiv).symm (toConv LinearMap.id) = toConv LinearMap.id :=
+    WithConv.ext <| LinearMap.ext fun a ↦ by simp [AlgEquiv.symm_apply_eq]
+  have ht : (e.convCongr e.toAlgEquiv).symm (toConv (targetCounit R)) =
+      toConv (targetCounit R) :=
+    WithConv.ext <| LinearMap.ext fun a ↦ by simp [AlgEquiv.symm_apply_eq]
+  have hs : (e.convCongr e.toAlgEquiv).symm (toConv (sourceCounit R)) =
+      toConv (sourceCounit R) :=
+    WithConv.ext <| LinearMap.ext fun a ↦ by simp [AlgEquiv.symm_apply_eq]
+  have hS : (e.convCongr e.toAlgEquiv).symm (toConv (antipode R)) =
+      toConv (LinearMap.ofClass e.symm ∘ₗ antipode R ∘ₗ LinearMap.ofClass e) :=
+    WithConv.ext <| LinearMap.ext fun a ↦ by simp [AlgEquiv.symm_apply_eq]
   { antipode := LinearMap.ofClass e.symm ∘ₗ antipode R ∘ₗ LinearMap.ofClass e
     mul_antipode_lTensor_comul := by
-      have := map_mul (e.symm.convCongr e.symm.toAlgEquiv) (toConv LinearMap.id)
+      have h := map_mul ((e.convCongr e.toAlgEquiv).symm) (toConv LinearMap.id)
         (toConv (antipode R))
-      rw [id_mul_antipode] at this
-      simp only [CoalgEquiv.convCongr_apply, ht, hid, LinearMap.convMul_def] at this
-      rw [← LinearMap.lTensor_def] at this
-      exact (toConv_injective this).symm
+      rw [id_mul_antipode, ht, hid, hS, LinearMap.convMul_def, ofConv_toConv, ofConv_toConv,
+        ← LinearMap.lTensor_def] at h
+      exact (toConv_injective h).symm
     mul_antipode_rTensor_comul := by
-      have := map_mul (e.symm.convCongr e.symm.toAlgEquiv) (toConv (antipode R))
+      have h := map_mul ((e.convCongr e.toAlgEquiv).symm) (toConv (antipode R))
         (toConv LinearMap.id)
-      rw [antipode_mul_id] at this
-      simp only [CoalgEquiv.convCongr_apply, hs, hid, LinearMap.convMul_def] at this
-      rw [← LinearMap.rTensor_def] at this
-      exact (toConv_injective this).symm
+      rw [antipode_mul_id, hs, hid, hS, LinearMap.convMul_def, ofConv_toConv, ofConv_toConv,
+        ← LinearMap.rTensor_def] at h
+      exact (toConv_injective h).symm
     antipode_mul_mul_antipode := by
-      have := map_mul (e.symm.convCongr e.symm.toAlgEquiv)
+      have h := map_mul ((e.convCongr e.toAlgEquiv).symm)
         (toConv (antipode R) * toConv LinearMap.id) (toConv (antipode R))
-      rw [antipode_mul_id_mul_antipode, map_mul] at this
-      simp only [CoalgEquiv.convCongr_apply, hid, LinearMap.convMul_def] at this
-      rw [← LinearMap.rTensor_def] at this
-      exact (toConv_injective this).symm }
+      rw [antipode_mul_id_mul_antipode, map_mul, hS, hid, LinearMap.convMul_def,
+        LinearMap.convMul_def, ofConv_toConv, ofConv_toConv, ofConv_toConv,
+        ← LinearMap.rTensor_def] at h
+      exact (toConv_injective h).symm }
 
 /-- The antipode transferred along `e : A ≃ₐc[R] B` is `e⁻¹ ∘ S ∘ e`. -/
 theorem antipode_weakHopfAlgebra (e : A ≃ₐc[R] B) :
