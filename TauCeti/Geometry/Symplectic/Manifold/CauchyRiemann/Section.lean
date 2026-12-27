@@ -78,16 +78,6 @@ namespace ContMDiffAlmostComplexStructure
 
 variable [CompleteSpace E] {n : ℕ∞} (J : ContMDiffAlmostComplexStructure I n M)
 
-omit [I.Boundaryless] [CompleteSpace E] in
-private theorem continuous_inChart_coordChange_comp {X : Type*} [TopologicalSpace X] {x y : M}
-    {g : X → E} (hg : Continuous g)
-    (h : ∀ t, g t ∈ ((extChartAt I x).symm ≫ extChartAt I y).source) :
-    Continuous fun t ↦ J.inChart y ((extChartAt I y ∘ (extChartAt I x).symm) (g t)) := by
-  have : IsManifold I 1 M := .of_le (n := ∞) (by exact_mod_cast le_top)
-  exact J.continuous_inChart_comp
-    ((contDiffOn_ext_coord_change (n := 1) y x).continuousOn.comp_continuous hg h)
-    fun t ↦ (extChartAt I y).map_source (h t).2
-
 /-- **The Cauchy–Riemann sections in two charts.** If the values of `u` lie in the domain of the
 transition map `τ` from the chart at `x` to the chart at `y`, then the section in the chart at `y`
 of `τ ∘ u` is `dτ(u)` composed with the section in the chart at `x` of `u`. -/

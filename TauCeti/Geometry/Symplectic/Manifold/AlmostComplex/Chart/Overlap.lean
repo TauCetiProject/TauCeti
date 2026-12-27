@@ -16,6 +16,8 @@ of its transformation law which are used along maps with values in a chart:
 
 * `ContMDiffAlmostComplexStructure.continuous_inChart_comp`: the coordinate field is continuous
   along a continuous map with values in the chart target;
+* `ContMDiffAlmostComplexStructure.continuous_inChart_coordChange_comp`: the coordinate field of a
+  second chart is continuous along the change of charts of a map with values in the overlap;
 * `ContMDiffAlmostComplexStructure.fderiv_extChartAt_comp_extChartAt_symm_comp_inChart`: on a
   boundaryless manifold, the derivative of the change of charts intertwines the two coordinate
   fields at every point of the overlap.
@@ -39,6 +41,17 @@ theorem continuous_inChart_comp {X : Type*} [TopologicalSpace X] {x : M} {g : X 
     (hg : Continuous g) (h : ∀ t, g t ∈ (extChartAt I x).target) :
     Continuous fun t ↦ J.inChart x (g t) :=
   (J.contDiffOn_inChart x).continuousOn.comp_continuous hg h
+
+/-- The coordinate field in the chart at `y` is continuous along the change of charts from the
+chart at `x` of a continuous map with values in the chart overlap. -/
+theorem continuous_inChart_coordChange_comp {X : Type*} [TopologicalSpace X] {x y : M}
+    {g : X → E} (hg : Continuous g)
+    (h : ∀ t, g t ∈ ((extChartAt I x).symm ≫ extChartAt I y).source) :
+    Continuous fun t ↦ J.inChart y ((extChartAt I y ∘ (extChartAt I x).symm) (g t)) := by
+  have : IsManifold I 1 M := .of_le (n := ∞) (by exact_mod_cast le_top)
+  exact J.continuous_inChart_comp
+    ((contDiffOn_ext_coord_change (n := 1) y x).continuousOn.comp_continuous hg h)
+    fun t ↦ (extChartAt I y).map_source (h t).2
 
 /-- On a boundaryless manifold, at every point of the domain of the change of extended charts, its
 derivative intertwines the chart-coordinate fields. This is the pointwise form of
