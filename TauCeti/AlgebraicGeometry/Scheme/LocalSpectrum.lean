@@ -239,6 +239,15 @@ instance isDominant_fromSpecStalk (X : Scheme.{u}) [IrreducibleSpace X] (x : X) 
   ⟨(dense_iff_closure_eq.mpr (genericPoint_closure X)).mono
     (Set.singleton_subset_iff.mpr (by rw [range_fromSpecStalk]; exact genericPoint_specializes x))⟩
 
+/-- On an irreducible scheme, the spectrum of the stalk at a point maps dominantly
+to every open neighbourhood of that point. -/
+instance Opens.isDominant_fromSpecStalkOfMem {X : Scheme.{u}} [IrreducibleSpace X]
+    (U : X.Opens) (x : X) (hx : x ∈ U) : IsDominant (U.fromSpecStalkOfMem x hx) := by
+  have : IsDominant (U.fromSpecStalkOfMem x hx ≫ U.ι) := by
+    rw [Opens.fromSpecStalkOfMem_ι]
+    infer_instance
+  exact IsDominant.of_comp_of_isOpenImmersion _ U.ι
+
 /-- On an irreducible scheme, the canonical morphism `Spec 𝒪_{X,x} ⟶ X` induces an isomorphism
 on generic stalks (function fields when `X` is integral). -/
 instance isIso_functionFieldMap_fromSpecStalk (X : Scheme.{u}) [IrreducibleSpace X] (x : X) :
