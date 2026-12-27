@@ -9,10 +9,8 @@ public import Mathlib.Algebra.Algebra.Rat
 public import Mathlib.LinearAlgebra.Dimension.StrongRankCondition
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 
--- Proof-only: construct a quadratic extension with a root and embed it into the supplied one.
-import Mathlib.FieldTheory.Finite.Extension
 import Mathlib.Algebra.Polynomial.SpecificDegree
-import Mathlib.RingTheory.AdjoinRoot
+import TauCeti.FieldTheory.Finite.Irreducible
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.LinearCombination
 -- Proof-only: clear denominators in a `ℚ`-linear relation among `1, x, x²`.
@@ -26,8 +24,7 @@ import Mathlib.RingTheory.Localization.Module
 Over a finite field `F`, every quadratic `X² - t X + d` has a root in every finite field extension
 `E/F` of even degree (`TauCeti.exists_mul_self_eq_of_two_dvd_finrank`), in particular in every
 quadratic one (`TauCeti.exists_mul_self_eq_of_finite`). A root already in `F` maps into `E`.
-Otherwise the quadratic is irreducible, so `AdjoinRoot` is a degree-two extension and embeds
-into `E` by `FiniteField.nonempty_algHom_of_finrank_dvd`.
+Otherwise the quadratic is irreducible and its degree divides the extension degree.
 
 Applied to `X² - b X + a` with `a ≠ 0`, this writes every `b ∈ F` as `u + a / u` with `u ∈ E`
 nonzero (`TauCeti.FiniteField.exists_add_div_eq`), the substitution behind the permutation criterion
@@ -70,22 +67,13 @@ theorem exists_mul_self_eq_of_two_dvd_finrank {E : Type*} [Field E] [Algebra F E
   have key : ∃ y : E, (Polynomial.aeval y) (X ^ 2 - C t * X + C d : F[X]) = 0 := by
     set p : F[X] := X ^ 2 - C t * X + C d with hpdef
     have hdeg : p.natDegree = 2 := by rw [hpdef]; compute_degree!
-    have hmonic : p.Monic := by rw [hpdef]; monicity!
     have hirr : Irreducible p := by
       refine Polynomial.irreducible_of_degree_le_three_of_not_isRoot (by simp [hdeg]) fun a ha => ?_
       refine hroot a ?_
       rw [Polynomial.IsRoot, hpdef] at ha
       simp only [eval_add, eval_sub, eval_pow, eval_mul, eval_C, eval_X] at ha
       linear_combination ha
-    have : Fact (Irreducible p) := ⟨hirr⟩
-    have hfr : Module.finrank F (AdjoinRoot p) = 2 := by
-      rw [PowerBasis.finrank (AdjoinRoot.powerBasis hmonic.ne_zero), AdjoinRoot.powerBasis_dim,
-        hdeg]
-    obtain ⟨e⟩ := FiniteField.nonempty_algHom_of_finrank_dvd
-      (F := F) (K := AdjoinRoot p) (L := E)
-      (by rwa [hfr])
-    refine ⟨e (AdjoinRoot.root p), ?_⟩
-    rw [Polynomial.aeval_algHom_apply e, AdjoinRoot.aeval_eq, AdjoinRoot.mk_self, map_zero]
+    exact hirr.exists_aeval_eq_zero_of_natDegree_dvd_finrank (by rwa [hdeg])
   obtain ⟨y, hy⟩ := key
   simp only [map_add, map_sub, map_pow, map_mul, aeval_C, aeval_X] at hy
   exact ⟨y, by linear_combination hy⟩
