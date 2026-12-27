@@ -7,8 +7,8 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Manifold
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.Capping.CapClass
+import TauCeti.Data.Set.Finite.Range
 import TauCeti.Geometry.Symplectic.Floer.Cap.Asymptotic.PairOfPants.Finite
-import TauCeti.Geometry.Symplectic.Floer.Cap.Finite
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.Capping.FormIntegral
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Plumbing.Pregluing
 import TauCeti.Topology.Instances.Real.Periodic
@@ -75,33 +75,6 @@ namespace TauCeti.SmoothTwoForm.IsNondegenerate
 
 open Floer
 
-/-- Along an end `q` whose puncture `u` extends across in `C¹`, the loops of `u` converge in `C¹`,
-through a chart, to a constant loop. -/
-private theorem exists_partialDiffeomorph_periodic_of_contMDiffAt {E HM M : Type*}
-    [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace HM] {I : ModelWithCorners ℝ E HM}
-    [I.Boundaryless] [TopologicalSpace M] [ChartedSpace HM M]
-    [IsManifold I ((⊤ : ℕ∞) : WithTop ℕ∞) M] {q : Puncture} {u : ℝ × ℝ → M}
-    (hu : ContMDiffAt 𝓘(ℝ, ℝ × ℝ) I 1 u (Complex.equivRealProdCLM q.endCenter)) :
-    ∃ (Φ : PartialDiffeomorph I 𝓘(ℝ, E) M E ((⊤ : ℕ∞) : WithTop ℕ∞)) (ξ : ℝ → E),
-      ContDiff ℝ ((⊤ : ℕ∞) : WithTop ℕ∞) ξ ∧ Periodic ξ 1 ∧ (∀ t, ξ t ∈ Φ.target) ∧
-        (∀ᶠ s in atTop, ∀ t, u (endChart q (s, t)) ∈ Φ.source) ∧
-        ∀ ε > 0, ∀ᶠ s in atTop, ∀ t, ‖Φ (u (endChart q (s, t))) - ξ t‖ +
-          ‖fderiv ℝ (Φ ∘ u ∘ endChart q) (s, t) -
-            (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight (deriv ξ t)‖ ≤ ε := by
-  obtain ⟨Φ, hΦ, hs, hv⟩ := exists_partialDiffeomorph_eventually_forall_mem_and_norm_le hu
-  exact ⟨Φ, _, contDiff_const, fun _ ↦ rfl, fun _ ↦ Φ.map_source hΦ, hs, hv⟩
-
-/-- The area of the constant cap at a point is `0` for every closed two-form. -/
-private theorem abs_area_homotopyClass_refl {E HM : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℝ E] [FiniteDimensional ℝ E] [TopologicalSpace HM] {I : ModelWithCorners ℝ E HM}
-    [I.Boundaryless] {M : Type*} [TopologicalSpace M] [ChartedSpace HM M]
-    [IsManifold I ((⊤ : ℕ∞) : WithTop ℕ∞) M] [CompactSpace M] [T2Space M]
-    (φ : closedForms I M 2) (x : M) :
-    |RawCap.area (φ.val : RoughForm I M ℝ 2) ⟨_, isSmoothBasedCap_refl x⟩
-      (isSmoothBasedCap_refl (I := I) x).homotopyClass| = 0 := by
-  rw [RawCap.area_homotopyClass (φ.val.isSmoothForm.of_le (by simp))
-    ((mem_closedForms I _).mp φ.property), rectangleIntegral_const, abs_zero]
-
 /-- Structures `J_L` which are the tame `J^b` on the part `s ≤ L/2` of the end `q` and off that end,
 and the tame `J^a` in the plumbing chart on the part `s ≥ L/2`, are tame on `S`. -/
 private theorem cappingStructure_tames {E HM M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
@@ -122,10 +95,8 @@ private theorem cappingStructure_tames {E HM M : Type*} [NormedAddCommGroup E] [
   · exact hJJb L hL z hz h ▸ hJbt z hz x
   · have e : z = realChart (q.plumbingMap L)
         (positiveEndChart inf (L - (positiveEndCoord q z).1, -(positiveEndCoord q z).2)) := by
-      rw [positiveEndChart_inf, ← endChart_add_eq_realChart_plumbingMap,
-        ← positiveEndChart_of_endSign_eq_one (endSign_eq_one hq)]
-      simpa using (positiveEndChart_positiveEndCoord_of_pos_fst_positiveEndCoord
-        (q := q) (z := z) (by linarith)).symm
+      rw [← positiveEndChart_eq_realChart_plumbingMap hq, Prod.mk.eta,
+        positiveEndChart_positiveEndCoord_of_pos_fst_positiveEndCoord (by linarith)]
     rw [e] at hz ⊢
     rw [hJJa L hL _ hz (by rw [fst_positiveEndCoord_positiveEndChart]; simp only; linarith)]
     exact hJat _ x
@@ -331,17 +302,18 @@ private theorem finite_setOf_pantsGlue_mk_vsub_area_lt_of_floer
   have hHs₁ (r : Puncture) := (hHs r).of_le (show (1 : WithTop ℕ∞) ≤ 3 by norm_num)
   -- The Hamiltonians are bounded, being periodic in time on a compact manifold.
   choose B hB using fun r ↦ (hH r).exists_bound_of_continuous_uncurry one_ne_zero (hHs r).continuous
-  -- It suffices that every set of solutions of area less than `Λ` glues to finitely many classes.
+  -- It suffices that the solutions of area less than `Λ` glue to finitely many classes.
   -- This holds as their energy is at most a constant, whatever their neck lengths.
-  refine SphericalCapClass.finite_setOf_vsub_area_lt fun N hN ↦ ?_
+  refine Set.Finite.setOf_exists_eq_and (F := (· -ᵥ κ)) ?_
   refine hω.finite_range_pantsGlue_plumbedPerturbation_single_inf_of_floer (V₀ := V₀) (V₁ := V₁)
-    (V := V) (L := fun i : N ↦ L i) (u := fun i : N ↦ u i) hq hH hHs hJa hJat hJb hJbt hJJb hJJa hJe
-    hiso (fun i ↦ hL i) (fun i ↦ hu i) (fun i ↦ hfloer i)
+    (V := V) (L := fun i : {i : ι // _} ↦ L i.val) (u := fun i ↦ u i.val) hq hH hHs hJa hJat hJb
+    hJbt hJJb hJJa hJe hiso (fun i ↦ hL i.val) (fun i ↦ hu i.val) (fun i ↦ hfloer i.val)
     (E₀ := S₀ + S₁ - SphericalCapClass.action hσ hdσ ha (H .inf) h κ + Λ + (B q + ∑ r, B r))
-    (fun i ↦ ?_) (fun i ↦ hγ₀ i) (fun i ↦ hγ₁ i) (fun i ↦ hγ i) (fun i ↦ hend₀ i)
-    (fun i ↦ hend₁ i) (fun i ↦ hend i) (fun i ↦ hc₀ i) (fun i ↦ hc₁ i) h C₀ C₁ (fun i ↦ D₀ i)
-    (fun i ↦ D₁ i) (fun φ i ↦ hD₀ φ i) fun φ i ↦ hD₁ φ i
-  obtain ⟨i, hiN⟩ := i
+    (fun i ↦ ?_) (fun i ↦ hγ₀ i.val) (fun i ↦ hγ₁ i.val) (fun i ↦ hγ i.val)
+    (fun i ↦ hend₀ i.val) (fun i ↦ hend₁ i.val) (fun i ↦ hend i.val) (fun i ↦ hc₀ i.val)
+    (fun i ↦ hc₁ i.val) h C₀ C₁ (fun i ↦ D₀ i.val) (fun i ↦ D₁ i.val) (fun φ i ↦ hD₀ φ i.val)
+    fun φ i ↦ hD₁ φ i.val
+  obtain ⟨i, hi⟩ := i
   have hJi {z : ℝ × ℝ} := cappingStructure_tames (z := z) hq hJat hJbt hJJb hJJa (hL i)
   obtain ⟨Φ₀, ξ₀, hξ₀, hp₀, ht₀, hs₀, hv₀⟩ := hend₀ i
   obtain ⟨Φ₁, ξ₁, hξ₁, hp₁, ht₁, hs₁, hv₁⟩ := hend₁ i
@@ -363,8 +335,9 @@ private theorem finite_setOf_pantsGlue_mk_vsub_area_lt_of_floer
     isOpen_thricePuncturedSphereReal.measurableSet).2 (.of_forall fun z hz ↦
       floerEnergyDensity_nonneg hω (hJi hz _) (hfloer i z hz)))]
   refine ENNReal.ofReal_le_ofReal (hle.trans ?_)
+  -- `gcongr` uses the area bound `hi`; the capped actions are bounded by `S₀` and `S₁`.
   gcongr
-  exacts [hS₀ i, hS₁ i, (hN i hiN).le]
+  exacts [hS₀ i, hS₁ i]
 
 /-- **Finitely many classes of the capping family at `0` below every area level.** Let `ω` be a
 closed nondegenerate two-form on a closed manifold `M`, and let the Hamiltonians `H_r` and the
@@ -454,7 +427,10 @@ theorem finite_setOf_pantsGlue_plumbedPerturbation_single_inf_zero_vsub_area_lt_
     ha₀ (fun _ ↦ ha₁) ha (fun _ ↦ ⟨_, isSmoothBasedCap_refl _⟩) (fun _ ↦ hc₁) h
     0 (fun φ ↦ |RawCap.area (φ.val : RoughForm I M ℝ 2) hc₁ D|)
     (fun _ ↦ (isSmoothBasedCap_refl _).homotopyClass) (fun _ ↦ D)
-    (fun φ _ ↦ (abs_area_homotopyClass_refl φ _).le) (fun _ _ ↦ le_rfl) (S₀ := 0)
+    (fun φ _ ↦ by
+      rw [IsSmoothBasedCap.homotopyClass_refl, RawCap.area_id (φ.val.isSmoothForm.of_le (by simp))
+        ((mem_closedForms I _).mp φ.property), abs_zero, Pi.zero_apply])
+    (fun _ _ ↦ le_rfl) (S₀ := 0)
     (fun i ↦ by rw [update_self, SphericalCapClass.action_zero_mk_refl]) (fun _ ↦ le_rfl) κ Λ
 
 /-- **Finitely many classes of the capping family at `1` below every area level.** The analogue
@@ -539,7 +515,9 @@ theorem finite_setOf_pantsGlue_plumbedPerturbation_single_inf_one_vsub_area_lt_o
     (fun _ ↦ ha₀) ha₁ ha (fun _ ↦ hc₀) (fun _ ↦ ⟨_, isSmoothBasedCap_refl _⟩) h
     (fun φ ↦ |RawCap.area (φ.val : RoughForm I M ℝ 2) hc₀ D|) 0
     (fun _ ↦ D) (fun _ ↦ (isSmoothBasedCap_refl _).homotopyClass)
-    (fun _ _ ↦ le_rfl) (fun φ _ ↦ (abs_area_homotopyClass_refl φ _).le) (S₁ := 0)
+    (fun _ _ ↦ le_rfl) (fun φ _ ↦ by
+      rw [IsSmoothBasedCap.homotopyClass_refl, RawCap.area_id (φ.val.isSmoothForm.of_le (by simp))
+        ((mem_closedForms I _).mp φ.property), abs_zero, Pi.zero_apply]) (S₁ := 0)
     (fun _ ↦ le_rfl) (fun i ↦ by rw [update_self, SphericalCapClass.action_zero_mk_refl]) κ Λ
 
 end TauCeti.SmoothTwoForm.IsNondegenerate

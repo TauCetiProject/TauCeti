@@ -112,38 +112,6 @@ private theorem perturbedMFDeriv_and_floerEnergyDensity_plumbedPerturbation_eq
   exact ⟨ω.perturbedMFDeriv_congr_perturbation u (h 1) (h Complex.I),
     ω.floerEnergyDensity_congr_perturbation u (h 1) (h Complex.I)⟩
 
-/-- **The energy density in the plumbing chart.** Outside the circle `s_∞ = -L/2` of the end of the
-plane, the energy density of `u ∘ ψ_L` for the negative plane datum of `H_q` is the Jacobian of the
-plumbing chart `ψ_L` times the energy density of `u` for the capping datum `K_L`. -/
-private theorem floerEnergyDensity_comp_realChart_plumbingMap_single_inf (ω : SmoothTwoForm I M)
-    (hq : q ≠ inf) (hH : ∀ r, Periodic (H r) 1)
-    (hHs : ∀ r, ContMDiff (𝓘(ℝ).prod I) 𝓘(ℝ) 1 (uncurry (H r))) (hL : 4 < L) {u : ℝ × ℝ → M}
-    {w : ℝ × ℝ} (hw : inf.endSign * (inf.endCoord (Complex.equivRealProdCLM.symm w)).re ≤ L / 2)
-    (hu : MDifferentiableAt 𝓘(ℝ, ℝ × ℝ) I u (realChart (q.plumbingMap L) w)) :
-    ω.floerEnergyDensity
-        (fun z x ↦ negativePlanePerturbation (H q) (Complex.equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ negativePlanePerturbation (H q) (Complex.equivRealProdCLM.symm z) x Complex.I)
-        (u ∘ realChart (q.plumbingMap L)) w =
-      (fderiv ℝ (realChart (q.plumbingMap L)) w).det * ω.floerEnergyDensity
-        (fun z x ↦ plumbedPerturbation (Pi.single inf (H q)) H q L
-          (Complex.equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ plumbedPerturbation (Pi.single inf (H q)) H q L
-          (Complex.equivRealProdCLM.symm z) x Complex.I)
-        u (realChart (q.plumbingMap L) w) := by
-  have htgt (v : ℂ) := mdifferentiableAt_plumbedPerturbation_single_inf hq hH hHs hL
-    (equivRealProdCLM_symm_realChart_plumbingMap_eq_endCenter_or hq (by linarith) hw) v
-    (u (realChart (q.plumbingMap L) w))
-  rw [← ω.floerEnergyDensity_perturbationPullback
-    ((contDiff_realChart_plumbingMap q L (n := 1)).differentiable one_ne_zero w) hu (htgt 1)
-    (htgt Complex.I)]
-  exact ω.floerEnergyDensity_congr_perturbation _
-    (funext fun x ↦ by
-      rw [perturbationPullback_realChart_plumbedPerturbation_single_inf hq hL hw,
-        equivRealProdCLM_symm_stdComplexLineReal])
-    (funext fun x ↦ by
-      rw [perturbationPullback_realChart_plumbedPerturbation_single_inf hq hL hw,
-        equivRealProdCLM_symm_stdComplexLineImag])
-
 /-- **The neck of a solution of the capping family.** Let `u` solve the Floer equation of the
 capping datum `K_L` for structures `J` which are `J_q(t)` on the part `a < s < L - a` of the end
 `q`, where `a ≥ 2`. Then in the end chart of `q` this part is a Floer cylinder of `H_q(t) dt` and
@@ -234,11 +202,7 @@ private theorem cappingStructure_positiveEndChart_eq (hq : q ≠ inf)
   -- of the end of the plane.
   have ha {l s t : ℝ} (hl : 4 < l) (hs : max T₀ 3 ≤ s) (hsl : l / 2 ≤ s) :
       J l (positiveEndChart q (s, t)) = Ja (positiveEndChart inf (l - s, -t)) := by
-    have h : positiveEndChart q (s, t) =
-        realChart (q.plumbingMap l) (positiveEndChart inf (l - s, -t)) := by
-      rw [positiveEndChart_of_endSign_eq_one (endSign_eq_one hq), positiveEndChart_inf,
-        ← endChart_add_eq_realChart_plumbingMap]
-      simp
+    have h := positiveEndChart_eq_realChart_plumbingMap hq l s t
     rw [h]
     refine hJa l hl _ (h ▸ hS hs) ?_
     rw [fst_positiveEndCoord_positiveEndChart]
@@ -251,43 +215,6 @@ private theorem cappingStructure_positiveEndChart_eq (hq : q ≠ inf)
     rw [← hb (L := 2 * (L - ζ.1)) (t := ζ.2) hs (by linarith), ha (by linarith) hs (by linarith)]
     congr 3
     ring
-
-/-- **Heights in the plumbing chart.** If `ψ_L(w)` lies on the pair of pants, then `w` is not the
-pole of the plane, and the height of `ψ_L(w)` on the end `q` is `L` minus the height of `w` on the
-end of the plane. -/
-private theorem fst_positiveEndCoord_realChart_plumbingMap {q : Puncture} {L : ℝ} (hq : q ≠ inf)
-    {w : ℝ × ℝ} (hw : realChart (q.plumbingMap L) w ∈ thricePuncturedSphereReal) :
-    Complex.equivRealProdCLM.symm w ≠ 0 ∧
-      (positiveEndCoord q (realChart (q.plumbingMap L) w)).1 =
-        (inf.endCoord (Complex.equivRealProdCLM.symm w)).re + L := by
-  have hw₀ : Complex.equivRealProdCLM.symm w ≠ 0 := fun h ↦ by
-    refine ne_endCenter (mem_thricePuncturedSphereReal_iff.1 hw) q ?_
-    rw [TauCeti.Complex.equivRealProdCLM_symm_realChart, h, plumbingMap_zero]
-  refine ⟨hw₀, ?_⟩
-  rw [fst_positiveEndCoord, endSign_eq_one hq, one_mul,
-    TauCeti.Complex.equivRealProdCLM_symm_realChart, re_endCoord_plumbingMap q L hw₀]
-
-omit [IsManifold I (⊤ : ℕ∞) M] in
-/-- **The change of variables by the plumbing chart.** The integral of `u^* φ` over `A` is that of
-`(u ∘ ψ_L)^* φ` over `ψ_L⁻¹(A)`. -/
-private theorem setIntegral_apply_mfderiv_eq_comp_realChart_plumbingMap {u : ℝ × ℝ → M}
-    {A : Set (ℝ × ℝ)} (hA : MeasurableSet A)
-    (hu : ∀ w, realChart (q.plumbingMap L) w ∈ A →
-      MDifferentiableAt 𝓘(ℝ, ℝ × ℝ) I u (realChart (q.plumbingMap L) w)) :
-    ∫ z in A, φ (u z) ![mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (1, 0), mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (0, 1)] =
-      ∫ w in realChart (q.plumbingMap L) ⁻¹' A, φ ((u ∘ realChart (q.plumbingMap L)) w)
-        ![mfderiv 𝓘(ℝ, ℝ × ℝ) I (u ∘ realChart (q.plumbingMap L)) w (1, 0),
-          mfderiv 𝓘(ℝ, ℝ × ℝ) I (u ∘ realChart (q.plumbingMap L)) w (0, 1)] := by
-  have hψ : ContDiff ℝ 1 (realChart (q.plumbingMap L)) := contDiff_realChart_plumbingMap q L
-  have hψd (w : ℝ × ℝ) := (hψ.differentiable one_ne_zero w).hasFDerivAt
-  conv_lhs => rw [← image_preimage_eq A (rightInverse_realChart_plumbingMap q L).surjective]
-  refine integral_image_eq_integral_of_eq_abs_det_smul (hA.preimage hψ.continuous.measurable)
-    (TauCeti.Complex.realChart_injective (q.plumbingMap_injective L)).injOn
-    (fun w _ ↦ (hψd w).differentiableAt) fun w hw ↦ ?_
-  rw [abs_of_nonneg (det_fderiv_realChart_plumbingMap_nonneg q L w)]
-  exact ((mpullback_apply_pair (u ∘ realChart (q.plumbingMap L)) φ w _ _).symm.trans
-    (mpullback_comp_apply_eq_det_smul φ (hψd w) (hu w hw))).trans
-      (congrArg _ (mpullback_apply_pair u φ _ _ _))
 
 /-- **The decomposition of a truncation along the capping family.** Let `f` be integrable over
 the truncations of the pair of pants, and `T ≥ 0`. Suppose that the integrals of `f` over the
@@ -452,7 +379,8 @@ private theorem exists_forall_norm_setIntegral_capping_plane_le (hω : ω.IsNond
   have hdet (w : ℝ × ℝ) : |(fderiv ℝ ψ w).det| = (fderiv ℝ ψ w).det :=
     abs_of_nonneg (det_fderiv_realChart_plumbingMap_nonneg q L w)
   -- The integral of `u^* φ` over `A` is that of `(u ∘ ψ)^* φ` over `ψ⁻¹(A)`, a part of the disc.
-  rw [setIntegral_apply_mfderiv_eq_comp_realChart_plumbingMap hA hud]
+  rw [← himg, integral_apply_mfderiv_image φ hAm hinj (fun w _ ↦ hψd w)
+    (fun w _ ↦ det_fderiv_realChart_plumbingMap_nonneg q L w) hud]
   refine hB (p := ()) hAm (fun w hw ↦ ⟨mem_univ _, ?_⟩)
     (fun w hw ↦ (hud w hw).comp w (hψd w).mdifferentiableAt)
     (fun w hw ↦ ω.isComplexLinearMap_perturbedMFDeriv_comp_realChart_plumbingMap_single_inf hq hH

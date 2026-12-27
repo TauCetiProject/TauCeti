@@ -7,8 +7,8 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Manifold
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.Exchange.CapClass
+import TauCeti.Data.Set.Finite.Range
 import TauCeti.Geometry.Symplectic.Floer.Cap.Asymptotic.PairOfPants.Finite
-import TauCeti.Geometry.Symplectic.Floer.Cap.Finite
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.Exchange.FormIntegral
 import TauCeti.Topology.Instances.Real.Periodic
 
@@ -264,18 +264,18 @@ theorem finite_setOf_pantsGlue_comp_exchangeMap_vsub_area_lt_of_floer
   -- The Hamiltonians are bounded, being periodic in time on a compact manifold.
   choose B hB using fun q ↦ (hH q).exists_bound_of_continuous_uncurry one_ne_zero
     (hHs q).continuous
-  -- It suffices that every set of solutions of area less than `L` glues to finitely many classes.
+  -- It suffices that the solutions of area less than `L` glue to finitely many classes.
   -- This holds as their energy is at most a constant.
-  refine SphericalCapClass.finite_setOf_vsub_area_lt fun N hN ↦ ?_
-  refine hω.finite_range_pantsGlue_comp_exchangeMap_of_floer (V := V) (c := fun i : N ↦ c i)
-    (u := fun i : N ↦ u i) hC hC₀₁ hH hHs hJ hJt hJe hJe' hiso (fun i ↦ hc i) (fun i ↦ hu i)
-    (fun i ↦ hfloer i) (E₀ := SphericalCapClass.action hσ hdσ ha₀ (H .zero) hc₀ κ₀ +
+  refine Set.Finite.setOf_exists_eq_and (F := (· -ᵥ κ)) ?_
+  refine hω.finite_range_pantsGlue_comp_exchangeMap_of_floer (V := V)
+    (c := fun i : {i : ι // _} ↦ c i.val) (u := fun i ↦ u i.val) hC hC₀₁ hH hHs hJ hJt hJe hJe'
+    hiso (fun i ↦ hc i.val) (fun i ↦ hu i.val) (fun i ↦ hfloer i.val)
+    (E₀ := SphericalCapClass.action hσ hdσ ha₀ (H .zero) hc₀ κ₀ +
       SphericalCapClass.action hσ hdσ ha₁ (H .one) hc₁ κ₁ -
       SphericalCapClass.action hσ hdσ ha (H .inf) h κ + L + ∑ q, B q) (fun i ↦ ?_)
-    (fun i ↦ hγ₀ i) (fun i ↦ hγ₁ i) (fun i ↦ hγ i) (fun i ↦ hend i) (fun i ↦ hend' i) hc₀ hc₁ h
-    κ₀ κ₁
-  obtain ⟨i, hiN⟩ := i
-  have hi := hN i hiN
+    (fun i ↦ hγ₀ i.val) (fun i ↦ hγ₁ i.val) (fun i ↦ hγ i.val) (fun i ↦ hend i.val)
+    (fun i ↦ hend' i.val) hc₀ hc₁ h κ₀ κ₁
+  obtain ⟨i, hi⟩ := i
   have hci := hC₀₁ (hc i)
   have hJi (z) (hz : z ∈ thricePuncturedSphereReal) := hJt (c i) (hc i) z hz (u i z)
   obtain ⟨Φ₀, ξ₀, hξ₀, hp₀, ht₀, hs₀, hv₀⟩ := hend i .zero (by decide)

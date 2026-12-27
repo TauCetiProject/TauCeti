@@ -35,8 +35,11 @@ Floer equation of the cylindrical datum `H_∞(t) dt`. The *pre-glued compositio
   longitudinal coordinate on the end at `∞` is at least `1 - R` it is `u'(w)`
   (`TauCeti.Floer.preglueComposition_realChart_plumbingMap`), because the end chart of `q` at
   `z + L` is the image under `ψ` of the end chart of `∞` at `z`
-  (`TauCeti.Floer.endChart_add_eq_realChart_plumbingMap`). So the pre-glued composition is a map on
-  the plumbed four-punctured sphere which pulls back to `u'` along the plumbing map
+  (`TauCeti.Floer.endChart_add_eq_realChart_plumbingMap`); in the positive end charts, height `s` on
+  the end `q` is height `L - s` on the end `∞`
+  (`TauCeti.Floer.positiveEndChart_eq_realChart_plumbingMap`,
+  `TauCeti.Floer.fst_positiveEndCoord_realChart_plumbingMap`). So the pre-glued composition is a
+  map on the plumbed four-punctured sphere which pulls back to `u'` along the plumbing map
   (`TauCeti.Floer.preglueComposition_comp_realChart_plumbingMap_eventuallyEq`), and is `u' ∘ ψ⁻¹`
   near the image of the inserted part
   (`TauCeti.Floer.preglueComposition_eventuallyEq_comp_realChart`).
@@ -124,6 +127,32 @@ theorem endChart_add_eq_realChart_plumbingMap (q : Puncture) (L : ℝ) (y : ℝ 
     simp
   rw [endChart_apply, endChart_apply, realChart_apply, ContinuousLinearEquiv.symm_apply_apply, h,
     cylindricalEndLift_add_ofReal]
+
+/-- **The plumbing law in the positive end charts.** For an input `q`, the point at height `s` and
+angle `t` of the end `q` is the image under the plumbing map of neck length `L` of the point at
+height `L - s` and angle `-t` of the end `∞`. -/
+theorem positiveEndChart_eq_realChart_plumbingMap {q : Puncture} (hq : q ≠ inf) (L s t : ℝ) :
+    positiveEndChart q (s, t) =
+      realChart (q.plumbingMap L) (positiveEndChart inf (L - s, -t)) := by
+  rw [positiveEndChart_of_endSign_eq_one (Puncture.endSign_eq_one hq), positiveEndChart_inf,
+    ← endChart_add_eq_realChart_plumbingMap]
+  simp
+
+/-- **Heights in the plumbing chart.** If the image `ψ_L(w)` of `w` under the plumbing chart of an
+input `q` lies on the pair of pants, then `w` is not the pole of the plane, and the height of
+`ψ_L(w)` on the end `q` is `L` plus the real part of the end coordinate of `w` at `∞`, that is, `L`
+minus the height of `w` on the end of the plane. -/
+theorem fst_positiveEndCoord_realChart_plumbingMap {q : Puncture} {L : ℝ} (hq : q ≠ inf)
+    {w : ℝ × ℝ} (hw : realChart (q.plumbingMap L) w ∈ thricePuncturedSphereReal) :
+    Complex.equivRealProdCLM.symm w ≠ 0 ∧
+      (positiveEndCoord q (realChart (q.plumbingMap L) w)).1 =
+        (inf.endCoord (Complex.equivRealProdCLM.symm w)).re + L := by
+  have hw₀ : Complex.equivRealProdCLM.symm w ≠ 0 := fun h ↦ by
+    refine Puncture.ne_endCenter (mem_thricePuncturedSphereReal_iff.1 hw) q ?_
+    rw [TauCeti.Complex.equivRealProdCLM_symm_realChart, h, Puncture.plumbingMap_zero]
+  refine ⟨hw₀, ?_⟩
+  rw [fst_positiveEndCoord, Puncture.endSign_eq_one hq, one_mul,
+    TauCeti.Complex.equivRealProdCLM_symm_realChart, Puncture.re_endCoord_plumbingMap q L hw₀]
 
 /-- **The plumbing law read in the inserted pair of pants.** The end chart of an input `q`, read
 through the inverse `z ↦ (z - c_q) / ψ'` of the plumbing map of neck length `L`, is the end chart of
