@@ -58,36 +58,7 @@ open DeltaRing
 
 section Untwist
 
-/-- Successive changes of coefficients in one order compose. -/
-private theorem map_map_adjoinRoot {R S T : Type*} [CommRing R] [CommRing S] [CommRing T]
-    (g : S →+* T) (f : R →+* S) (n : ℕ) (x : PowerSeries (AdjoinRoot (cyclotomic n R))) :
-    PowerSeries.map (AdjoinRoot.map g _ _ (map_cyclotomic n g).symm.dvd)
-        (PowerSeries.map (AdjoinRoot.map f _ _ (map_cyclotomic n f).symm.dvd) x) =
-      PowerSeries.map (AdjoinRoot.map (g.comp f) _ _ (map_cyclotomic n _).symm.dvd) x := by
-  ext k
-  simpa using RingHom.congr_fun (AdjoinRoot.map_comp_map f g _ _ _
-    (map_cyclotomic n f).symm.dvd (map_cyclotomic n g).symm.dvd) (PowerSeries.coeff k x)
-
-/-- The map of `p`-adic completions induced by a ring homomorphism. -/
-private def completionMap {B C : Type*} [CommRing B] [CommRing C] (p : ℕ) (f : B →+* C) :
-    AdicCompletion (span {(p : B)}) B →+* AdicCompletion (span {(p : C)}) C :=
-  RingHomClass.toRingHom
-    (AdicCompletion.mapₐ f.toIntAlgHom (span_natCast_le_comap (n := p)))
-
-private theorem completionMap_algebraMap {B C : Type*} [CommRing B] [CommRing C] (p : ℕ)
-    (f : B →+* C) (b : B) :
-    completionMap p f (algebraMap B _ b) = algebraMap C _ (f b) :=
-  AdicCompletion.mapₐ_of _ _ b
-
-private theorem completionMap_injective {B C : Type*} [CommRing B] [CommRing C] (p : ℕ)
-    (e : B ≃+* C) : Function.Injective (completionMap p (e : B →+* C)) := by
-  have he : (span {(p : B)}).map e.toIntAlgEquiv = span {(p : C)} := by simp [map_span]
-  have h (x) : completionMap p (e : B →+* C) x = AdicCompletion.congrₐ e.toIntAlgEquiv he x :=
-    (AdicCompletion.mapₐ_congr (f₂ := (e.toIntAlgEquiv : B →ₐ[ℤ] C)) (fun _ ↦ rfl) x).trans
-      congr($(AdicCompletion.toAlgHom_congrₐ e.toIntAlgEquiv he) x).symm
-  exact (funext h : ⇑(completionMap p (e : B →+* C)) = _) ▸ AlgEquiv.injective _
-
-variable {P : EtaleLambdaPair.{u, u}} {B : Type*} [CommRing B] (e : ∀ n : ℕ+, B ≃+* P.Twist n)
+variable {P : EtaleLambdaPair.{u, u}} {B : Type u} [CommRing B] (e : ∀ n : ℕ+, B ≃+* P.Twist n)
 
 /-- The family over the Adams twists obtained from a family over a ring `B` by applying to the
 coefficients of order `n` an isomorphism of `B` with `R^(n)`. -/
@@ -107,7 +78,8 @@ satisfies the gluing equations for the maps `θ_p`. -/
 private theorem ofUntwisted_mem_iff
     (θ : ∀ (p : ℕ) [Fact p.Prime], B →+* AdicCompletion (span {(p : B)}) B)
     (hθ : ∀ (p : ℕ) [Fact p.Prime] ⦃m n : ℕ+⦄ (h : (n : ℕ) = p * m) (b : B),
-      P.twistFrobenius p h (e n b) = completionMap p (e m : B →+* P.Twist m) (θ p b))
+      P.twistFrobenius p h (e n b) = ((CommRingCat.padicCompletion p).map
+        (CommRingCat.ofHom (e m : B →+* P.Twist m))).hom (θ p b))
     {g : TaylorProduct B} :
     ofUntwisted e g ∈ P.taylorEqualizer ↔
       ∀ (p : ℕ) [Fact p.Prime] ⦃m n : ℕ+⦄ (h : (n : ℕ) = p * m),
@@ -116,18 +88,21 @@ private theorem ofUntwisted_mem_iff
   rw [mem_taylorEqualizer_iff_cyclotomicReexpand]
   refine forall₂_congr fun p _ ↦ forall₃_congr fun m n h ↦ ?_
   let ê : AdicCompletion (span {(p : B)}) B →+* P.TwistCompletion p m :=
-    completionMap p (e m : B →+* P.Twist m)
-  have hê : Function.Injective ê := completionMap_injective p (e m)
+    ((CommRingCat.padicCompletion p).map (CommRingCat.ofHom (e m : B →+* P.Twist m))).hom
+  have hê : Function.Injective ê :=
+    ((CommRingCat.padicCompletion p).mapIso
+      (e m).toCommRingCatIso).commRingCatIsoToRingEquiv.injective
   have h₁ : (algebraMap (P.Twist m) (P.TwistCompletion p m)).comp (e m : B →+* P.Twist m) =
       ê.comp (algebraMap B _) :=
-    RingHom.ext fun b ↦ (completionMap_algebraMap p _ b).symm
+    RingHom.ext fun b ↦ (CommRingCat.padicCompletion_map_algebraMap p
+      (CommRingCat.ofHom (e m : B →+* P.Twist m)) b).symm
   have h₂ : (RingHomClass.toRingHom (P.twistFrobenius p h)).comp (e n : B →+* P.Twist n) =
       ê.comp (θ p) :=
     RingHom.ext fun b ↦ hθ p h b
   rw [← (PowerSeries.map_injective _ (AdjoinRoot.map_injective hê (cyclotomic.monic _ _)
     (map_cyclotomic (n : ℕ) _).symm)).eq_iff, map_cyclotomicReexpand, ofUntwisted_apply,
     ofUntwisted_apply, TaylorProduct.map_apply, TaylorProduct.map_apply]
-  simp only [map_map_adjoinRoot, h₁, h₂]
+  simp only [← RingHom.comp_apply, ← PowerSeries.map_comp, AdjoinRoot.map_comp_map, h₁, h₂]
 
 end Untwist
 
@@ -163,7 +138,8 @@ theorem ofCycloCompletion_bijective (hP : Function.Bijective (algebraMap P.base 
       refine ⟨x, ext fun n ↦ ?_⟩
       rw [he, funext hx, hg, component_apply]
     · refine ((P.twistFrobenius p h).commutes b).trans ?_
-      rw [completionMap_algebraMap, IsScalarTower.algebraMap_apply P.base (P.Twist m)]
+      rw [CommRingCat.padicCompletion_map_algebraMap,
+        IsScalarTower.algebraMap_apply P.base (P.Twist m)]
       -- By definition, the isomorphism of `A` with `R^(m)` is the structure map of `R^(m)`.
       rfl
 
@@ -189,11 +165,15 @@ variable (R S : Type) [CommRing R] [CommRing S] [Algebra.Etale ℤ R] [Algebra.E
 /-- The Adams operations of `ℤ` are trivial, so `r ↦ 1 ⊗ r` identifies `R` with its twists. -/
 private def twistEquivOfInt (n : ℕ+) :
     R ≃+* Twist (of ArithmeticLambdaStructure.isPerfectlyCovered_int R) n :=
-  .ofBijective (TensorAlong.includeRightRingHom _ R) <|
-    TensorAlong.includeRightRingHom_bijective R <| by
+  .ofBijective (TensorAlong.includeRightRingHom _ R) <| by
+    have h : Function.Bijective (((of ArithmeticLambdaStructure.isPerfectlyCovered_int R).base.adams
+        n).hom : ℤ →+* ℤ) := by
       rw [Subsingleton.elim (((of ArithmeticLambdaStructure.isPerfectlyCovered_int R).base.adams
         n).hom : ℤ →+* ℤ) (RingHom.id ℤ)]
       exact Function.bijective_id
+    simpa only [Function.Bijective, Function.Injective, Function.Surjective,
+      TensorAlong.includeRight_apply, TensorAlong.includeRightRingHom_apply] using
+      TensorAlong.includeRight_bijective (M := R) h
 
 private theorem coe_twistEquivOfInt (n : ℕ+) :
     (twistEquivOfInt R n : R →+* Twist (of ArithmeticLambdaStructure.isPerfectlyCovered_int R) n) =
@@ -215,12 +195,15 @@ private theorem twistFrobenius_twistEquivOfInt (p : ℕ) [Fact p.Prime] {m n : �
     (h : (n : ℕ) = p * m) (r : R) :
     twistFrobenius (of ArithmeticLambdaStructure.isPerfectlyCovered_int R) p h
         (twistEquivOfInt R n r) =
-      completionMap p (twistEquivOfInt R m : R →+* _)
+      ((CommRingCat.padicCompletion p).map
+        (CommRingCat.ofHom (twistEquivOfInt R m :
+          R →+* Twist (of ArithmeticLambdaStructure.isPerfectlyCovered_int R) m))).hom
         (isFrobeniusLift_id_int.completedEtaleFrobenius R (algebraMap R _ r)) := by
-  rw [twistEquivOfInt_apply, twistFrobenius_tmul_eq_mapₐ, map_one, one_mul]
+  rw [twistEquivOfInt_apply, twistFrobenius_one_tmul]
   refine Eq.trans (congrArg _ congr($(completedEtaleFrobenius_of_int R p) (algebraMap R _ r))) ?_
-  exact AdicCompletion.mapₐ_congr (fun s ↦
-    (toBaseChange_alg_apply ..).trans (twistEquivOfInt_apply R m s).symm) _
+  -- By definition, `completion p` is `algFunctor` followed by `CommRingCat.padicCompletion p`.
+  exact congr(((CommRingCat.padicCompletion p).map (CommRingCat.ofHom $(RingHom.ext fun s ↦
+    (toBaseChange_alg_apply ..).trans (twistEquivOfInt_apply R m s).symm))).hom _)
 
 /-- **The arithmetic Habiro ring as a Taylor equalizer.** For an étale `ℤ`-algebra `R`, the
 isomorphisms `R ≃ R^(n)`, `r ↦ 1 ⊗ r`, identify the arithmetic Habiro ring of `R` with the Taylor
@@ -266,7 +249,8 @@ theorem map_arithmeticHabiroRingEquiv (g : R →+* S) (f : arithmeticHabiroRing 
       rw [map_one, homEquivOfInt_symm_apply_alg]
   rw [component_map, component_arithmeticHabiroRingEquiv, component_arithmeticHabiroRingEquiv,
     taylorFactorMap_apply, arithmeticHabiroRing.taylor_apply, arithmeticHabiroRing.taylor_apply,
-    arithmeticHabiroRing.coe_map, TaylorProduct.map_apply, map_map_adjoinRoot, map_map_adjoinRoot]
+    arithmeticHabiroRing.coe_map, TaylorProduct.map_apply]
+  simp only [← RingHom.comp_apply, ← PowerSeries.map_comp, AdjoinRoot.map_comp_map]
   congr 3
 
 end Int

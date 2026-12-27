@@ -21,7 +21,7 @@ its `p`-adic completion has a Frobenius `φ_p`, which is semilinear over the Ada
 
 the *twist Frobenius* `TauCeti.EtaleLambdaPair.twistFrobenius`. Equivalently one applies the
 Frobenius of `R^_p` to `r` and extends coefficients to the twist
-(`TauCeti.EtaleLambdaPair.twistFrobenius_tmul_eq_mapₐ`). It is natural in the pair. It compares the
+(`TauCeti.EtaleLambdaPair.twistFrobenius_one_tmul`). It is natural in the pair. It compares the
 coefficients of the relative Habiro ring at the roots of unity of orders `n` and `m`.
 
 ## Main definitions
@@ -93,31 +93,22 @@ theorem twistMap_comp (φ : P ⟶ Q) (ψ : Q ⟶ Q') (n : ℕ+) :
 of `TauCeti.EtaleLambdaPair.twistMap φ m`. -/
 def twistCompletionMap (φ : P ⟶ Q) (p : ℕ) (m : ℕ+) :
     P.TwistCompletion p m →+* Q.TwistCompletion p m :=
-  AdicCompletion.mapₐ (twistMap φ m).toIntAlgHom (span_natCast_le_comap (n := p))
+  ((completion p).map ((adamsTwist m).map φ)).hom
 
 @[simp]
 theorem twistCompletionMap_algebraMap (φ : P ⟶ Q) (p : ℕ) (m : ℕ+) (x : P.Twist m) :
     twistCompletionMap φ p m (algebraMap _ _ x) = algebraMap _ _ (twistMap φ m x) :=
-  AdicCompletion.mapₐ_of _ _ x
+  completion_map_algebraMap p ((adamsTwist m).map φ) x
 
 @[simp]
 theorem twistCompletionMap_id (P : EtaleLambdaPair.{u, u}) (p : ℕ) (m : ℕ+) :
-    twistCompletionMap (𝟙 P) p m = RingHom.id (P.TwistCompletion p m) := by
-  have h : (twistMap (𝟙 P) m).toIntAlgHom = AlgHom.id ℤ (P.Twist m) :=
-    AlgHom.ext fun x ↦ by simp
-  ext x
-  simp only [twistCompletionMap, h, AdicCompletion.mapₐ_id]
-  simp
+    twistCompletionMap (𝟙 P) p m = RingHom.id (P.TwistCompletion p m) :=
+  congr(($((adamsTwist m ⋙ completion p).map_id P)).hom)
 
 theorem twistCompletionMap_comp (φ : P ⟶ Q) (ψ : Q ⟶ Q') (p : ℕ) (m : ℕ+) :
     twistCompletionMap (φ ≫ ψ) p m =
       (twistCompletionMap ψ p m).comp (twistCompletionMap φ p m) :=
-  RingHom.ext fun x ↦ by
-    have h := AdicCompletion.mapₐ_mapₐ (twistMap ψ m).toIntAlgHom
-      (span_natCast_le_comap (n := p)) (twistMap φ m).toIntAlgHom
-      (span_natCast_le_comap (n := p)) x
-    refine Eq.trans ?_ h.symm
-    exact AdicCompletion.mapₐ_congr (fun y ↦ by simp [twistMap_comp]) x
+  congr(($((adamsTwist m ⋙ completion p).map_comp φ ψ)).hom)
 
 section Frobenius
 
@@ -151,16 +142,13 @@ theorem twistFrobenius_tmul (a : P.base) (r : P.alg) :
 
 /-- On `r ∈ R` the twist Frobenius is the Frobenius of the `p`-adic completion of `R`, followed by
 the completion of the map `r ↦ 1 ⊗ r` from `R` to the twist `R^(m)`. -/
-theorem twistFrobenius_tmul_eq_mapₐ (a : P.base) (r : P.alg) :
-    twistFrobenius P p h (TensorAlong.tmul a r) = algebraMap P.base _ a *
-      AdicCompletion.mapₐ
-        (P.toBaseChange P.isPerfectlyCovered (P.base.adams m)).alg.toIntAlgHom
-        (span_natCast_le_comap (n := p))
+theorem twistFrobenius_one_tmul (r : P.alg) :
+    twistFrobenius P p h (TensorAlong.tmul 1 r) =
+      ((completion p).map (P.toBaseChange P.isPerfectlyCovered (P.base.adams m))).hom
         ((P.isFrobeniusLift_adams_base p).completedEtaleFrobenius P.alg
           (algebraMap P.alg _ r)) := by
-  rw [twistFrobenius_tmul, mapₐ_completedEtaleFrobenius]
-  exact congrArg _ <| congrArg _
-    ((AdicCompletion.mapₐ_of _ _ r).trans (congrArg _ (toBaseChange_alg_apply ..))).symm
+  rw [twistFrobenius_tmul, completion_map_completedEtaleFrobenius, completion_map_algebraMap,
+    toBaseChange_alg_apply, map_one, one_mul]
 
 /-- **Naturality of the twist Frobenius.** For a morphism of pairs `(A, R) ⟶ (A', R')` the twist
 Frobenius maps commute with the induced maps of twists and of their completions. -/
@@ -169,17 +157,16 @@ theorem twistFrobenius_twistMap (φ : P ⟶ Q) (x : P.Twist n) :
       twistCompletionMap φ p m (twistFrobenius P p h x) := by
   induction x using TensorAlong.inductionOn with
   | tmul a r =>
-    -- By definition, `twistMap φ m` is the map of algebras of the twist of `φ`, and
-    -- `twistCompletionMap φ p m` is its completion.
-    let φ' : P.baseChange P.isPerfectlyCovered (P.base.adams m) ⟶
-      Q.baseChange Q.isPerfectlyCovered (Q.base.adams m) := (adamsTwist m).map φ
-    have key := mapₐ_completedEtaleFrobenius p φ'
-      (algebraMap (P.Twist m) _ (TensorAlong.tmul 1 r))
-    rw [twistMap_tmul, twistFrobenius_tmul, twistFrobenius_tmul, map_mul,
+    -- By definition, `twistCompletionMap φ p m` is the completion of the twist of `φ`.
+    have key (x : P.TwistCompletion p m) : twistCompletionMap φ p m
+        ((P.isFrobeniusLift_adams_base p).completedEtaleFrobenius (P.Twist m) x) =
+          (Q.isFrobeniusLift_adams_base p).completedEtaleFrobenius (Q.Twist m)
+            (twistCompletionMap φ p m x) :=
+      completion_map_completedEtaleFrobenius p ((adamsTwist m).map φ) x
+    rw [twistMap_tmul, twistFrobenius_tmul, twistFrobenius_tmul, map_mul, key,
       IsScalarTower.algebraMap_apply P.base (P.Twist m), twistCompletionMap_algebraMap,
-      twistMap_algebraMap, ← IsScalarTower.algebraMap_apply]
-    refine congrArg _ (Eq.trans (congrArg _ ?_) key.symm)
-    exact ((twistCompletionMap_algebraMap φ p m _).trans (by rw [twistMap_tmul, map_one])).symm
+      twistCompletionMap_algebraMap, twistMap_algebraMap, ← IsScalarTower.algebraMap_apply,
+      twistMap_tmul, map_one]
   | add x y hx hy => simp only [map_add, hx, hy]
 
 end Frobenius

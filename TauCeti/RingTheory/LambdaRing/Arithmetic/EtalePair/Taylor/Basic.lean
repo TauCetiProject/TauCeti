@@ -246,11 +246,7 @@ theorem taylorFactorMap_id (n : ℕ+) :
 
 theorem taylorFactorMap_comp (φ : P ⟶ Q) (ψ : Q ⟶ Q') (n : ℕ+) :
     taylorFactorMap (φ ≫ ψ) n = (taylorFactorMap ψ n).comp (taylorFactorMap φ n) := by
-  have key := AdjoinRoot.map_comp_map (twistMap φ n) (twistMap ψ n) _ _ _
-    (map_cyclotomic (n : ℕ) _).symm.dvd (map_cyclotomic (n : ℕ) _).symm.dvd
-  ext f k
-  simpa [taylorFactorMap_apply, twistMap_comp] using
-    (RingHom.congr_fun key (PowerSeries.coeff k f)).symm
+  simp only [taylorFactorMap, twistMap_comp, ← PowerSeries.map_comp, AdjoinRoot.map_comp_map]
 
 /-- The map of Taylor factors carries the Taylor expansion of an element of a cyclotomic completion
 of `A[q]` to that of its image over `A'`. -/
