@@ -6,12 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Matrix.NormTwoShell.RootPairing
-public import TauCeti.LinearAlgebra.Matrix.PosSemidef.LDL
+public import TauCeti.LinearAlgebra.Matrix.PosSemidef.IntCast
 import Mathlib.LinearAlgebra.RootSystem.BaseExists
 import TauCeti.Data.Matrix.DotProduct
 import TauCeti.LinearAlgebra.Matrix.DotProduct
 import TauCeti.LinearAlgebra.Matrix.Gram.Spanning
-import TauCeti.LinearAlgebra.Matrix.PosDef.Basic
+import TauCeti.LinearAlgebra.Matrix.Hermitian.RepresentationCount
 import TauCeti.LinearAlgebra.RootSystem.FiniteType.Classification
 import TauCeti.LinearAlgebra.RootSystem.FiniteType.Determinant
 import TauCeti.LinearAlgebra.RootSystem.FiniteType.SimplyLaced
@@ -88,19 +88,18 @@ theorem exists_dynkinType_gram {ι : Type*} [Finite ι] {M : Matrix ι ι ℤ}
     ⟨F.col i, mem_normTwoShell.mpr ((hpair i i).trans (hdiag i))⟩
   have hs : span ℤ B.normTwoShell = ⊤ :=
     top_unique (hF ▸ span_mono (range_subset_iff.mpr fun i ↦ (e i).property))
-  have hirr := hB.isIrreducible_normTwoShellRootPairing_of_span_eq_top ℚ e hF (by
+  have hroot : span ℚ (range ((hB.normTwoShellRootPairing ℚ).root ∘ e)) = ⊤ := by
+    rw [PosDef.coe_root_normTwoShellRootPairing]
+    exact span_range_piAlgebraMap_eq_top ℚ hF
+  have hirr := hB.isIrreducible_normTwoShellRootPairing_of_span_eq_top ℚ e hroot (by
     have he : (Matrix.of fun i j ↦ (e i).val ⬝ᵥ B *ᵥ (e j).val) = M := Matrix.ext hpair
     rwa [he])
   obtain ⟨t, ht, hst, U, hU, hspan⟩ := hB.exists_cartanMatrix_of_normTwoShell hs hirr
   -- Lift the original generators to simple-root coordinates.
   rw [← range_mulVecLin, LinearMap.range_eq_top, coe_mulVecLin] at hspan
   choose f hf using fun i ↦ hspan (F.col i)
-  have hinj : Function.Injective U.mulVec := by
-    have hC := posDef_map_intCast_iff.mp hst.posDef_map_intCast_cartanMatrix
-    rw [← hU] at hC
-    intro x y hxy
-    apply hC.mulVec_injective
-    simp only [← mulVec_mulVec, hxy]
+  have hC := posDef_map_intCast_iff.mp hst.posDef_map_intCast_cartanMatrix
+  have hinj := U.mulVecLin_injective_of_conjTranspose_mul_mul_eq hU hC.mulVec_injective
   have hgen : span ℤ (range f) = ⊤ := by
     apply Submodule.map_injective_of_injective (f := U.mulVecLin) hinj
     rw [Submodule.map_span, ← range_comp, Submodule.map_top, LinearMap.range_eq_top.mpr hspan,

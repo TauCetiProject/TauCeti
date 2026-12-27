@@ -13,6 +13,8 @@ public import TauCeti.LinearAlgebra.RootSystem.FiniteType.Irreducible
 public import TauCeti.LinearAlgebra.RootSystem.Reduced
 import TauCeti.Algebra.Algebra.Pi
 import TauCeti.Data.Matrix.DotProduct
+import TauCeti.LinearAlgebra.Matrix.Determinant.Basic
+import TauCeti.LinearAlgebra.Span.Basic
 
 /-!
 # The root system of the norm-two shell
@@ -373,33 +375,25 @@ theorem isRootSystem_normTwoShellRootPairing (hspan : span ℤ B.normTwoShell = 
   have hsp := hB.rootSpan_normTwoShellRootPairing_eq_top k hspan
   exact ⟨hsp, ((hB.normTwoShellRootPairing k).rootSpan_eq_top_iff).mp hsp⟩
 
-/-- The norm-two root system is irreducible if some integrally spanning family of shell
-vectors has connected Gram diagram. The family may contain repeated roots. -/
+/-- The norm-two root system is irreducible if a family of shell vectors spans over
+`k` and has connected Gram diagram. The family may contain repeated roots. -/
 theorem isIrreducible_normTwoShellRootPairing_of_span_eq_top {J : Type*}
     (e : J → B.normTwoShell)
-    (hspan : span ℤ (range fun j ↦ (e j).val) = ⊤)
+    (hspan : span k (range ((hB.normTwoShellRootPairing k).root ∘ e)) = ⊤)
     (hconn : (TauCeti.diagramGraph (Matrix.of fun i j ↦ (e i).val ⬝ᵥ B *ᵥ (e j).val)).Connected) :
     (hB.normTwoShellRootPairing k).IsIrreducible := by
+  classical
   let P := hB.normTwoShellRootPairing k
-  have hs : span ℤ B.normTwoShell = ⊤ :=
-    top_unique (hspan ▸ span_mono (range_subset_iff.mpr fun j ↦ (e j).property))
-  have := hB.isRootSystem_normTwoShellRootPairing k hs
-  have hr : span k (range (P.root ∘ e)) = ⊤ := by
-    rw [coe_root_normTwoShellRootPairing]
-    exact TauCeti.span_range_piAlgebraMap_eq_top k hspan
-  -- Coroots are obtained by applying the same linear map to every root.
-  let L := (Pi.algebraMap I ℤ k).comp B.mulVecLin
-  have hc' (a : B.normTwoShell) : P.coroot a = L a.val := by
-    ext i
-    simp [P, L, TauCeti.piAlgebraMap_apply]
-  have hc : P.coroot ∘ e = L ∘ (fun j ↦ (e j).val) := funext fun j ↦ hc' (e j)
-  refine RootPairing.isIrreducible_of_connected_diagramGraph_pairingIn e hr ?_ ?_
-  · rw [eq_top_iff, ← RootPairing.IsRootSystem.span_coroot_eq_top (P := P), span_le]
-    rintro _ ⟨a, rfl⟩
-    rw [hc', hc, range_comp]
-    apply Submodule.span_le_restrictScalars ℤ k
-    rw [← Submodule.map_span, hspan, Submodule.map_top]
-    exact LinearMap.mem_range_self L _
+  refine RootPairing.isIrreducible_of_connected_diagramGraph_pairingIn e hspan ?_ ?_
+  · let L := (B.map (Int.cast : ℤ → k)).mulVecLin
+    have hc : P.coroot ∘ e = L ∘ (P.root ∘ e) := by
+      funext j
+      exact funext ((Int.castRingHom k).map_mulVec B (e j).val)
+    have hL : Function.Surjective L :=
+      mulVec_surjective_iff_isUnit.mpr ((isUnit_iff_isUnit_det _).mpr
+        (isUnit_det_map_intCast hB.det_pos.ne'))
+    rw [hc, ← span_range_eq_span_range_comp_of_span_eq_top (S := k) hspan L,
+      hL.range_eq, span_univ]
   · simpa only [P, pairingIn_normTwoShellRootPairing] using hconn
 
 /-- **Over a field, for diagonal `2`, the root system of the norm-two shell is irreducible when the
@@ -409,7 +403,7 @@ theorem isIrreducible_normTwoShellRootPairing (hdiag : ∀ i, B i i = 2)
     (hB.normTwoShellRootPairing k).IsIrreducible := by
   classical
   refine hB.isIrreducible_normTwoShellRootPairing_of_span_eq_top k (normTwoShellSimple hdiag) ?_ ?_
-  · simpa only [coe_normTwoShellSimple, ← Pi.basisFun_apply] using (Pi.basisFun ℤ I).span_eq
+  · rw [root_comp_normTwoShellSimple, Module.Basis.span_eq]
   · have he : (Matrix.of fun i j ↦ (normTwoShellSimple hdiag i).val ⬝ᵥ
         B *ᵥ (normTwoShellSimple hdiag j).val) = B := by
       ext i j

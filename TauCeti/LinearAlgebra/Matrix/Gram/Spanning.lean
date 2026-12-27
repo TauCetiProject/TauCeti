@@ -7,7 +7,6 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.Rank
 public import Mathlib.LinearAlgebra.Matrix.PosDef
-import Mathlib.Algebra.Order.Star.Int
 import Mathlib.LinearAlgebra.FreeModule.PID
 import TauCeti.LinearAlgebra.Matrix.DotProduct
 
@@ -71,8 +70,7 @@ theorem PosSemidef.exists_posDef_eq_conjTranspose_mul_mul
       B.PosDef ∧ M = Fᴴ * B * F ∧ Submodule.span R (Set.range F.col) = ⊤ := by
   classical
   let := Fintype.ofFinite ι
-  let e := ((Module.finBasis R (LinearMap.range M.mulVecLin)).reindex
-    (finCongr M.finrank_range_mulVecLin)).equivFun
+  let e := (Module.finBasisOfFinrankEq R _ M.finrank_range_mulVecLin).equivFun
   let F := LinearMap.toMatrix' (e.toLinearMap.comp M.mulVecLin.rangeRestrict)
   have hF (x : ι → R) : F *ᵥ x = e (M.mulVecLin.rangeRestrict x) := by
     rw [LinearMap.toMatrix'_mulVec, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
