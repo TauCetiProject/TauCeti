@@ -9,9 +9,9 @@ public import TauCeti.Algebra.AlgebraicGroup.AntidiagonalSpecialOrthogonal.Upper
 public import TauCeti.Algebra.AlgebraicGroup.Borel.Conjugation
 public import TauCeti.Algebra.AlgebraicGroup.Borel.Over
 public import TauCeti.Algebra.AlgebraicGroup.Borel.Subgroup
+import TauCeti.Algebra.AlgebraicGroup.AntidiagonalSpecialOrthogonal.Congruence.SplitForm.UpperTriangular
+import TauCeti.Algebra.AlgebraicGroup.AntidiagonalSpecialOrthogonal.SplitForm.UpperTriangular.Borel
 import TauCeti.Algebra.AlgebraicGroup.AntidiagonalSpecialOrthogonal.UpperTriangular.Conjugation
-import TauCeti.Algebra.AlgebraicGroup.AntidiagonalSpecialOrthogonal.UpperTriangular.Connected
-import TauCeti.Algebra.AlgebraicGroup.AntidiagonalSpecialOrthogonal.UpperTriangular.Smooth
 import TauCeti.Algebra.AlgebraicGroup.Smooth.GeometricallyReduced
 
 /-!
@@ -24,23 +24,23 @@ Let `J_l` be the antidiagonal matrix and `SO_l^J = {g ∈ SL_l : g J_l gᵀ = J_
 The ambient group of the Borel statements is `SO_l^J` itself, so the upper triangular subgroup is
 described by a Hopf ideal of the coordinate Hopf algebra `O(SO_l^J)`:
 `TauCeti.AntidiagonalSpecialOrthogonal.UpperTriangular.orthogonalHopfIdeal`, the image of the
-upper triangular Hopf ideal of `GL_l` under restriction of functions `O(GL_l) → O(SO_l^J)`. Its
-inverse image in `O(GL_l)` is the defining Hopf ideal
-`TauCeti.AntidiagonalSpecialOrthogonal.UpperTriangular.definingHopfIdeal`, so its quotient is the
-coordinate Hopf algebra of the upper triangular subgroup, which is smooth, geometrically
-connected, and has solvable geometric points away from characteristic two. It is therefore a
-Borel candidate.
+upper triangular Hopf ideal of `GL_l` under restriction of functions `O(GL_l) → O(SO_l^J)`.
+
+Where `2` is invertible, `SO_l^J` is isomorphic to `ker(det) ⊆ O(q_l)` for the standard split form
+`q_l`, and the isomorphism identifies the two upper triangular subgroups
+(`TauCeti.AntidiagonalSpecialOrthogonal.comapOfSurjective_orthogonalHopfIdeal_splitForm`). The upper
+triangular subgroup of `ker(det) ⊆ O(q_l)` is a Borel subgroup over every commutative ring
+(`TauCeti.AntidiagonalSpecialOrthogonal.SplitFormUpperTriangular.isBorelOver_orthogonalHopfIdeal`),
+so that of `SO_l^J` is one over every commutative ring in which `2` is invertible. Smoothness and
+geometric connectedness are part of this.
 
 Over an algebraically closed field in which `2` is invertible, every reduced, connected, solvable
 closed subgroup of `SO_l^J` is contained in a conjugate of the upper triangular subgroup by a
 rational point of `SO_l^J`: its inverse image in `GL_l` is such a subgroup contained in `SO_l^J`,
 and `TauCeti.AntidiagonalSpecialOrthogonal.UpperTriangular.exists_conjugate_definingHopfIdeal_le`
 conjugates it into the upper triangular subgroup by a point of `SO_l^J`. The general results of
-`TauCeti.Algebra.AlgebraicGroup.Borel.Conjugation` then make the upper triangular subgroup a Borel
-subgroup, identify the Borel subgroups with its conjugates, and show that any two of them are
-conjugate. The Hopf ideal commutes with base change, so the upper triangular subgroup is a Borel
-subgroup of `SO_l^J` over every commutative ring in which `2` is invertible, and in particular
-over every field of characteristic not two.
+`TauCeti.Algebra.AlgebraicGroup.Borel.Conjugation` then identify the Borel subgroups with the
+conjugates of the upper triangular subgroup, and show that any two of them are conjugate.
 
 ## Main declarations
 
@@ -56,6 +56,10 @@ In the namespace `TauCeti.AntidiagonalSpecialOrthogonal.UpperTriangular`:
   subgroups of `SO_l^J` are exactly the conjugates of the upper triangular subgroup.
 * `exists_conjugate_eq_of_isBorelOverAlgClosed`: any two Borel subgroups of `SO_l^J` over an
   algebraically closed field of characteristic not two are conjugate.
+* `instSmoothCoordinateHopfAlgebra`,
+  `geometricallyConnectedCommHopfAlgProperty_coordinateHopfAlgebra`: the coordinate algebra of the
+  upper triangular subgroup is smooth where `2` is invertible, and geometrically connected over
+  every field of characteristic not two.
 * `isBorelOver_orthogonalHopfIdeal`: the upper triangular subgroup is a Borel subgroup of
   `SO_l^J` over every commutative ring in which `2` is invertible.
 * `isBorel_orthogonalHopfIdeal`: the upper triangular subgroup is a Borel subgroup of `SO_l^J`
@@ -65,7 +69,7 @@ In the namespace `TauCeti.AntidiagonalSpecialOrthogonal.UpperTriangular`:
 
 * A. Borel, *Linear Algebraic Groups*, 2nd ed. (1991), Theorem 11.1 and §23.
 * J. S. Milne, *Algebraic Groups* (2017), Section 17.a and §24.6.
-* The argument follows the special-linear case in
+* The conjugacy argument follows the special-linear case in
   `TauCeti.Algebra.AlgebraicGroup.SpecialLinear.UpperTriangular.Borel` and the symplectic case in
   `TauCeti.Algebra.AlgebraicGroup.Symplectic.IsotropicFlag.Borel`.
 -/
@@ -169,24 +173,22 @@ section Borel
 
 variable (k : Type u) [Field k] [Invertible (2 : k)] (l : ℕ)
 
+/-- The split-form isomorphism, as an isomorphism of finite type commutative Hopf algebras. -/
+private def finiteTypeIsoSplitForm :
+    FiniteTypeCommHopfAlgCat.of k (AntidiagonalSpecialOrthogonal.coordinateHopfAlgebra k l) ≅
+      FiniteTypeCommHopfAlgCat.of k (QuadraticOrthogonal.detKernelCoordinateHopfAlgebra k l
+        (TauCeti.QuadraticForm.splitForm k l)) :=
+  ObjectProperty.isoMk _ (coordinateHopfAlgebraIsoSplitForm k l)
+
 /-- The upper triangular subgroup of `SO_l^J` is a Borel candidate over every field of
 characteristic not two: it is smooth, geometrically connected, and geometrically solvable. -/
 theorem isBorelCandidate_orthogonalHopfIdeal :
     HopfIdeal.IsBorelCandidate k
       (FiniteTypeCommHopfAlgCat.of k (AntidiagonalSpecialOrthogonal.coordinateHopfAlgebra k l))
       (orthogonalHopfIdeal k l) := by
-  let f : FiniteTypeCommHopfAlgCat.of k (GeneralLinear.coordinateHopfAlgebra k l) ⟶
-      FiniteTypeCommHopfAlgCat.of k (AntidiagonalSpecialOrthogonal.coordinateHopfAlgebra k l) :=
-    FiniteTypeCommHopfAlgCat.ofHom (AntidiagonalSpecialOrthogonal.coordinateMap k l).hom
-  refine (HopfIdeal.isBorelCandidate_comapOfSurjective_iff f
-    (AntidiagonalSpecialOrthogonal.coordinateMap_hom_surjective k l) _).mp ?_
-  simp only [f, FiniteTypeCommHopfAlgCat.toBialgHom_ofHom]
-  rw [comapOfSurjective_orthogonalHopfIdeal]
-  refine HopfIdeal.IsBorelCandidate.mk (smoothCommHopfAlgProperty_coordinateHopfAlgebra k l)
-    (geometricallyConnectedCommHopfAlgProperty_coordinateHopfAlgebra l k
-      (Invertible.ne_zero (2 : k))) ?_
-  rw [geometricallySolvablePointsCommHopfAlgProperty_iff]
-  exact isSolvable_points k l
+  rw [← comapOfSurjective_orthogonalHopfIdeal_splitForm]
+  exact (SplitFormUpperTriangular.isBorelCandidate_orthogonalHopfIdeal l k).comapOfIso
+    (finiteTypeIsoSplitForm k l)
 
 variable {k l}
 
@@ -213,10 +215,10 @@ subgroups. -/
 theorem isBorelOverAlgClosed_orthogonalHopfIdeal [IsAlgClosed k] :
     HopfIdeal.IsBorelOverAlgClosed k
       (FiniteTypeCommHopfAlgCat.of k (AntidiagonalSpecialOrthogonal.coordinateHopfAlgebra k l))
-      (orthogonalHopfIdeal k l) :=
-  HopfIdeal.isBorelOverAlgClosed_of_forall_exists_conjugate_le _
-    (isBorelCandidate_orthogonalHopfIdeal k l)
-    exists_conjugate_orthogonalHopfIdeal_le_of_isBorelOverAlgClosed
+      (orthogonalHopfIdeal k l) := by
+  rw [← comapOfSurjective_orthogonalHopfIdeal_splitForm]
+  exact (SplitFormUpperTriangular.isBorelOverAlgClosed_orthogonalHopfIdeal k l).comapOfIso
+    (finiteTypeIsoSplitForm k l)
 
 /-- **The Borel subgroups of `SO_l^J` over an algebraically closed field of characteristic not
 two are exactly the conjugates of the upper triangular subgroup.** The equality is an equality of
@@ -251,33 +253,48 @@ theorem exists_conjugate_eq_of_isBorelOverAlgClosed
 
 end Borel
 
-variable (R : Type u) [CommRing R] [Invertible (2 : R)] (l : ℕ) in
+section Over
+
+variable (R : Type u) [CommRing R] [Invertible (2 : R)] (l : ℕ)
+
 /-- **The upper triangular subgroup of `SO_l^J` is a Borel subgroup over every commutative ring in
-which `2` is invertible**: it is smooth over the base, and on every geometric fiber it is the
-upper triangular Borel subgroup of `SO_l^J`. -/
+which `2` is invertible**: the split-form isomorphism carries it to the upper triangular Borel
+subgroup of `ker(det) ⊆ O(q_l)`. -/
 theorem isBorelOver_orthogonalHopfIdeal :
     HopfIdeal.IsBorelOver R (AntidiagonalSpecialOrthogonal.coordinateHopfAlgebra R l)
       (orthogonalHopfIdeal R l) := by
-  let f := AntidiagonalSpecialOrthogonal.coordinateMap R l
-  have hf : Function.Surjective f.hom :=
-    AntidiagonalSpecialOrthogonal.coordinateMap_hom_surjective R l
-  let e := f.quotientIsoOfSurjective hf (orthogonalHopfIdeal R l)
-  have hsmooth : smoothCommHopfAlgProperty R
-      (CommHopfAlgCat.quotient (AntidiagonalSpecialOrthogonal.coordinateHopfAlgebra R l)
-        (orthogonalHopfIdeal R l)) := by
-    refine (smoothCommHopfAlgProperty R).prop_of_iso e ?_
-    rw [comapOfSurjective_orthogonalHopfIdeal]
-    exact smoothCommHopfAlgProperty_coordinateHopfAlgebra R l
-  refine HopfIdeal.IsBorelOver.mk ((smoothCommHopfAlgProperty_iff _).mp hsmooth)
-    fun k _ _ _ ↦ ?_
-  let _ : Invertible (2 : k) := (Invertible.map (algebraMap R k) 2).copy 2 (map_ofNat _ 2).symm
-  let e' : FiniteTypeCommHopfAlgCat.baseChange (K := k)
-        (FiniteTypeCommHopfAlgCat.of R (AntidiagonalSpecialOrthogonal.coordinateHopfAlgebra R l)) ≅
-      FiniteTypeCommHopfAlgCat.of k (AntidiagonalSpecialOrthogonal.coordinateHopfAlgebra k l) :=
-    ObjectProperty.isoMk _ (AntidiagonalSpecialOrthogonal.coordinateHopfAlgebraBaseChangeIso R l k)
-  exact HopfIdeal.IsBorelOverAlgClosed.of_map_eq e'
-    (map_baseChangeHopfIdeal_orthogonalHopfIdeal R k l)
-    (isBorelOverAlgClosed_orthogonalHopfIdeal k l)
+  rw [← comapOfSurjective_orthogonalHopfIdeal_splitForm]
+  exact (SplitFormUpperTriangular.isBorelOver_orthogonalHopfIdeal R l).comapOfIso
+    (coordinateHopfAlgebraIsoSplitForm R l)
+
+/-- The coordinate Hopf algebra of the upper triangular subgroup of `SO_l^J` satisfies the
+smoothness object property when `2` is invertible. -/
+theorem smoothCommHopfAlgProperty_coordinateHopfAlgebra :
+    smoothCommHopfAlgProperty R (coordinateHopfAlgebra R l) := by
+  have h := (smoothCommHopfAlgProperty R).prop_of_iso
+    ((AntidiagonalSpecialOrthogonal.coordinateMap R l).quotientIsoOfSurjective
+      (AntidiagonalSpecialOrthogonal.coordinateMap_hom_surjective R l)
+      (orthogonalHopfIdeal R l)).symm
+    ((smoothCommHopfAlgProperty_iff _).mpr (isBorelOver_orthogonalHopfIdeal R l).smooth)
+  rwa [comapOfSurjective_orthogonalHopfIdeal] at h
+
+/-- **The upper triangular subgroup of `SO_l^J` is smooth** when `2` is invertible. -/
+instance instSmoothCoordinateHopfAlgebra : Algebra.Smooth R (coordinateHopfAlgebra R l) :=
+  (smoothCommHopfAlgProperty_iff _).mp (smoothCommHopfAlgProperty_coordinateHopfAlgebra R l)
+
+end Over
+
+variable (k : Type u) [Field k] [Invertible (2 : k)] (l : ℕ) in
+/-- **The upper triangular subgroup of `SO_l^J` is geometrically connected** over every field of
+characteristic not two. -/
+theorem geometricallyConnectedCommHopfAlgProperty_coordinateHopfAlgebra :
+    geometricallyConnectedCommHopfAlgProperty k (coordinateHopfAlgebra k l) := by
+  have h := (geometricallyConnectedCommHopfAlgProperty k).prop_of_iso
+    ((AntidiagonalSpecialOrthogonal.coordinateMap k l).quotientIsoOfSurjective
+      (AntidiagonalSpecialOrthogonal.coordinateMap_hom_surjective k l)
+      (orthogonalHopfIdeal k l)).symm
+    (isBorelCandidate_orthogonalHopfIdeal k l).geometricallyConnected
+  rwa [comapOfSurjective_orthogonalHopfIdeal] at h
 
 variable (k : Type u) [Field k] [Invertible (2 : k)] (l : ℕ) in
 /-- **The upper triangular subgroup of `SO_l^J` is a Borel subgroup over every field of
