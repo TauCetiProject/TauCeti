@@ -41,22 +41,6 @@ open scoped LaurentSeries
 
 namespace TauCeti.LaurentSeries
 
-/-- A Laurent series is `r X⁻¹` plus a power series exactly when it has no coefficients below `X⁻¹`
-and its residue is `r`. -/
-theorem exists_eq_single_add_ofPowerSeries_iff {R : Type*} [Semiring R] {f : R⸨X⸩} {r : R} :
-    (∃ g : R⟦X⟧, f = single (-1) r + ofPowerSeries ℤ R g) ↔
-      (∀ n < -1, f.coeff n = 0) ∧ f.coeff (-1) = r := by
-  refine ⟨?_, fun ⟨hf, hr⟩ ↦ ⟨PowerSeries.mk fun k ↦ f.coeff k, ?_⟩⟩
-  · rintro ⟨g, rfl⟩
-    refine ⟨fun n hn ↦ ?_, by simp [PowerSeries.coeff_coe]⟩
-    simp [PowerSeries.coeff_coe, coeff_single_of_ne hn.ne, show n < 0 by omega]
-  · ext n
-    rw [coeff_add, PowerSeries.coeff_coe, coeff_single]
-    rcases lt_trichotomy n (-1) with hn | rfl | hn
-    · simp [hn.ne, show n < 0 by omega, hf n hn]
-    · simp [hr]
-    · simp [hn.ne', show ¬n < 0 by omega, Int.natAbs_of_nonneg (show 0 ≤ n by omega)]
-
 /-- **Division by a power series with a simple zero.** If `X v f` is a power series `c`, for a unit
 power series `v`, then `f` is `r X⁻¹` plus a power series, where `c(0) = v(0) r`. -/
 theorem exists_eq_single_add_of_X_mul_mul_eq {R : Type*} [Semiring R] {f : R⸨X⸩} {v c : R⟦X⟧}
@@ -64,19 +48,38 @@ theorem exists_eq_single_add_of_X_mul_mul_eq {R : Type*} [Semiring R] {f : R⸨X
     (hr : constantCoeff c = constantCoeff v * r) :
     ∃ g : R⟦X⟧, f = single (-1) r + ofPowerSeries ℤ R g := by
   obtain ⟨v, rfl⟩ := hv
-  -- `f` is `X⁻¹` times the power series `v⁻¹ c`, whose constant coefficient is `r`.
-  have hc : constantCoeff ((↑v⁻¹ : R⟦X⟧) * c) = r := by
-    rw [map_mul, hr, ← mul_assoc, ← map_mul, Units.inv_mul, map_one, one_mul]
+  -- `f` is `X⁻¹` times the power series `p = v⁻¹ c`, whose constant coefficient is `r`.
+  set p : R⟦X⟧ := ↑v⁻¹ * c with hp
+  have hpr : constantCoeff p = r := by
+    rw [hp, map_mul, hr, ← mul_assoc, ← map_mul, Units.inv_mul, map_one, one_mul]
   have hX : (↑v⁻¹ : R⟦X⟧) * (X * (v : R⟦X⟧)) = X := by
     rw [← mul_assoc, (commute_X _).eq, mul_assoc, Units.inv_mul, mul_one]
   have hs : (single (-1) 1 : R⸨X⸩) * single 1 1 = 1 := by simp [single_mul_single]
-  have hf : f = single (-1) 1 * ofPowerSeries ℤ R ((↑v⁻¹ : R⟦X⟧) * c) := by
-    rw [map_mul, ← h, ← mul_assoc (ofPowerSeries ℤ R _), ← map_mul, hX, ofPowerSeries_X,
+  have hf : f = single (-1) 1 * ofPowerSeries ℤ R p := by
+    rw [hp, map_mul, ← h, ← mul_assoc (ofPowerSeries ℤ R _), ← map_mul, hX, ofPowerSeries_X,
       ← mul_assoc, hs, one_mul]
-  refine exists_eq_single_add_ofPowerSeries_iff.2 ⟨fun n hn ↦ ?_, ?_⟩
-  · rw [hf, coeff_single_mul, one_mul, PowerSeries.coeff_coe, ite_eq_left (by omega)]
-  · rw [hf, coeff_single_mul, one_mul, PowerSeries.coeff_coe]
-    simpa using hc
+  refine ⟨PowerSeries.mk fun n ↦ PowerSeries.coeff (n + 1) p, ?_⟩
+  nth_rw 1 [hf, eq_X_mul_shift_add_const p]
+  rw [map_add, map_mul, ofPowerSeries_X, ofPowerSeries_C, mul_add, ← mul_assoc, hs, one_mul, hpr,
+    HahnSeries.C_apply, single_mul_single, add_zero, one_mul, add_comm]
+
+/-- A Laurent series is `r X⁻¹` plus a power series exactly when it has no coefficients below `X⁻¹`
+and its residue is `r`. -/
+theorem exists_eq_single_add_ofPowerSeries_iff {R : Type*} [Semiring R] {f : R⸨X⸩} {r : R} :
+    (∃ g : R⟦X⟧, f = single (-1) r + ofPowerSeries ℤ R g) ↔
+      (∀ n < -1, f.coeff n = 0) ∧ f.coeff (-1) = r := by
+  refine ⟨?_, fun ⟨hf, hr⟩ ↦ ?_⟩
+  · rintro ⟨g, rfl⟩
+    refine ⟨fun n hn ↦ ?_, by simp [PowerSeries.coeff_coe]⟩
+    rw [coeff_add, coeff_single_of_ne hn.ne, zero_add]
+    exact mem_range_ofPowerSeries_iff.1 (Set.mem_range_self g) n (by omega)
+  · -- The series `X f` is a power series `p` with constant coefficient `r`.
+    obtain ⟨p, hp⟩ : single 1 1 * f ∈ Set.range (ofPowerSeries ℤ R) :=
+      mem_range_ofPowerSeries_iff.2 fun n hn ↦ by
+        rw [coeff_single_mul, one_mul, hf _ (by omega)]
+    refine exists_eq_single_add_of_X_mul_mul_eq (c := p) isUnit_one
+      (by rw [mul_one, ofPowerSeries_X, hp]) ?_
+    simpa [PowerSeries.coeff_coe, coeff_single_mul, hr] using congrArg (HahnSeries.coeff · 0) hp
 
 /-- If `ζ ^ a = 1` and `a` is a unit, then `(ζ + X) ^ a - 1` is a unit of the ring of Laurent
 series. -/
