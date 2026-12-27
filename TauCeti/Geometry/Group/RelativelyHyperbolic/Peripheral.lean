@@ -141,18 +141,13 @@ theorem familyConjugates_congr (h : ∀ i, ∃ g : G, MulAut.conj g • P i = Q 
   refine exists_congr fun i ↦ ((Equiv.mulRight (g i)).exists_congr_left.trans ?_).symm
   simp [← hg, mul_smul]
 
-/-- An isomorphism carries conjugates to conjugates. -/
-private theorem map_conj_smul (φ : G ≃* H) (g : G) (R : Subgroup G) :
-    (MulAut.conj g • R).map φ.toMonoidHom = MulAut.conj (φ g) • R.map φ.toMonoidHom := by
-  simp only [← map_conj_eq_conj_smul]
-  exact R.map_map_conj φ.toMonoidHom g
-
 /-- An isomorphism maps the conjugates of a family to the conjugates of the image family. -/
 theorem image_map_familyConjugates (φ : G ≃* H) (P : ι → Subgroup G) :
     Subgroup.map φ.toMonoidHom '' familyConjugates P =
       familyConjugates fun i ↦ (P i).map φ.toMonoidHom := by
   ext R
-  simp only [mem_image, mem_familyConjugates_iff, φ.surjective.exists, ← map_conj_smul]
+  simp only [mem_image, mem_familyConjugates_iff, φ.surjective.exists, ← map_conj_eq_conj_smul,
+    ← MulEquiv.toMonoidHom_eq_coe, ← φ.coe_toMonoidHom, ← Subgroup.map_map_conj]
   exact ⟨fun ⟨_, ⟨i, g, rfl⟩, hR⟩ ↦ ⟨i, g, hR⟩, fun ⟨i, g, hR⟩ ↦ ⟨_, ⟨i, g, rfl⟩, hR⟩⟩
 
 /-- A family of subgroups is pairwise non-conjugate if no member is a conjugate of a member with a
@@ -182,15 +177,9 @@ theorem pairwiseNotConj_congr (h : ∀ i, ∃ g : G, MulAut.conj g • P i = Q i
     refine h (g j * k * (g i)⁻¹) ?_
     rw [map_mul, map_mul, mul_smul, mul_smul, map_inv, inv_smul_smul, hk]
 
-/-- Reindexing a pairwise non-conjugate family along an injection leaves it pairwise
-non-conjugate. -/
-theorem PairwiseNotConj.comp (h : PairwiseNotConj P) {f : κ → ι} (hf : Injective f) :
-    PairwiseNotConj (P ∘ f) :=
-  pairwiseNotConj_iff.2 fun i j g hg ↦ hf (pairwiseNotConj_iff.1 h (f i) (f j) g hg)
-
 /-- Being pairwise non-conjugate does not depend on how the family is indexed. -/
 theorem pairwiseNotConj_comp_equiv (e : κ ≃ ι) : PairwiseNotConj (P ∘ e) ↔ PairwiseNotConj P :=
-  ⟨fun h ↦ by simpa [comp_def] using h.comp e.symm.injective, fun h ↦ h.comp e.injective⟩
+  e.bijective.pairwise_comp_iff (r := fun i j ↦ ∀ g : G, MulAut.conj g • P i ≠ P j)
 
 /-- The members of a pairwise non-conjugate family are distinct. -/
 theorem PairwiseNotConj.injective (h : PairwiseNotConj P) : Injective P := fun i j hij ↦
@@ -199,12 +188,13 @@ theorem PairwiseNotConj.injective (h : PairwiseNotConj P) : Injective P := fun i
 /-- The empty family is pairwise non-conjugate. -/
 @[simp]
 theorem pairwiseNotConj_of_isEmpty [IsEmpty ι] (P : ι → Subgroup G) : PairwiseNotConj P :=
-  pairwiseNotConj_iff.2 fun i ↦ isEmptyElim i
+  Subsingleton.pairwise
 
 /-- An isomorphism preserves and reflects that a family is pairwise non-conjugate. -/
 theorem pairwiseNotConj_map_iff (φ : G ≃* H) :
     PairwiseNotConj (fun i ↦ (P i).map φ.toMonoidHom) ↔ PairwiseNotConj P := by
   have hφ : Injective (Subgroup.map φ.toMonoidHom) := Subgroup.map_injective φ.injective
-  simp only [pairwiseNotConj_iff, φ.surjective.forall, ← map_conj_smul, hφ.eq_iff]
+  simp only [pairwiseNotConj_iff, φ.surjective.forall, ← map_conj_eq_conj_smul,
+    ← MulEquiv.toMonoidHom_eq_coe, ← φ.coe_toMonoidHom, ← Subgroup.map_map_conj, hφ.eq_iff]
 
 end TauCeti

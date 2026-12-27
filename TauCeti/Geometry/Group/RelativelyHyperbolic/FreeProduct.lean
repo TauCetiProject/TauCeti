@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Group.RelativelyHyperbolic.Basic
 public import Mathlib.GroupTheory.Coprod.Basic
 public import Mathlib.GroupTheory.CoprodI
 public import TauCeti.GroupTheory.GTree.Basic
+import TauCeti.Algebra.Group.Subgroup.Ker
 import TauCeti.Combinatorics.Graph.Serre.Cycle.SpanningTree
 import TauCeti.GroupTheory.Coprod.Basic
 import TauCeti.GroupTheory.Coprod.Factors
@@ -149,13 +150,6 @@ theorem isHyperbolicRelativeToFamily_coprodI {ι : Type u} [Finite ι] (M : ι �
   ext m : 1
   simp [MulEquiv.eq_symm_apply]
 
--- If `φ ∘ f` agrees with `g` along a surjection `s`, then `φ` maps the range of `f` to that of `g`.
-private theorem map_range_eq_range {A B C D : Type*} [Group A] [Group B] [Group C] [Group D]
-    (f : A →* B) (φ : B →* C) (g : D →* C) {s : D → A} (hs : Surjective s)
-    (h : ∀ d, φ (f (s d)) = g d) : f.range.map φ = g.range := by
-  ext x
-  simp [hs.exists, h]
-
 /-- The free product `M ∗ N` of two infinite groups is hyperbolic relative to the family
 `(M, N)`. -/
 theorem isHyperbolicRelativeToFamily_coprod (M : Type u) (N : Type v) [Group M] [Group N]
@@ -170,12 +164,14 @@ theorem isHyperbolicRelativeToFamily_coprod (M : Type u) (N : Type v) [Group M] 
   rw [← isHyperbolicRelativeToFamily_comp_equiv
     (finTwoEquiv.trans (Equiv.subtypeUnivEquiv hinf).symm)] at h
   -- The isomorphism with the free product of the family matches the factors.
-  have hfalse := map_range_eq_range (CoprodI.of (M := Coprod.Factors M N) (i := false))
-    Coprod.equivCoprodI.symm.toMonoidHom (Coprod.inl : M →* Coprod M N) ULift.up_surjective
-    fun _ ↦ Coprod.equivCoprodI_symm_of_false _
-  have htrue := map_range_eq_range (CoprodI.of (M := Coprod.Factors M N) (i := true))
-    Coprod.equivCoprodI.symm.toMonoidHom (Coprod.inr : N →* Coprod M N) ULift.up_surjective
-    fun _ ↦ Coprod.equivCoprodI_symm_of_true _
+  have hfalse : (CoprodI.of (M := Coprod.Factors M N) (i := false)).range.map
+      Coprod.equivCoprodI.symm.toMonoidHom = (Coprod.inl : M →* Coprod M N).range :=
+    (MonoidHom.map_range _ _).trans <| (congrArg _ Coprod.equivCoprodI_symm_comp_of_false).trans
+      (MonoidHom.range_comp_of_surjective _ _ MulEquiv.ulift.surjective)
+  have htrue : (CoprodI.of (M := Coprod.Factors M N) (i := true)).range.map
+      Coprod.equivCoprodI.symm.toMonoidHom = (Coprod.inr : N →* Coprod M N).range :=
+    (MonoidHom.map_range _ _).trans <| (congrArg _ Coprod.equivCoprodI_symm_comp_of_true).trans
+      (MonoidHom.range_comp_of_surjective _ _ MulEquiv.ulift.surjective)
   convert h using 1
   funext i
   fin_cases i

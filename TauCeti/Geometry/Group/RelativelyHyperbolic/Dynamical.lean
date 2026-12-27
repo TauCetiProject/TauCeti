@@ -86,8 +86,7 @@ theorem _root_.TauCeti.IsGeometricallyFiniteAction.isDynamicallyHyperbolicRelati
   have : Small.{0} Y := by
     have hY : Cardinal.lift.{0} #Y ≤ Cardinal.lift.{w} #(Set ℕ) := by
       simpa using mk_le_continuum_of_secondCountableTopology Y
-    obtain ⟨f⟩ := Cardinal.lift_mk_le'.1 hY
-    exact small_of_injective f.injective
+    exact Cardinal.small_of_lift_mk_le_lift hY
   refine ⟨Shrink.{0} Y, inferInstance, inferInstance,
     h.map (.refl G) (Shrink.homeomorph Y) (equivShrink_smul · ·), ?_⟩
   ext P

@@ -125,10 +125,8 @@ theorem map (h : IsRelativelyHyperbolicGraphAction G K) (φ : G ≃* H) (e : K �
   have hmap (g : G) (s : Sym2 V) : (s.map e).map (φ g • ·) = (s.map (g • ·)).map e := by
     induction s with | _ a b => simp [he]
   have hedge : ∀ s ∈ L.edgeSet, ∃ t ∈ K.edgeSet, t.map e = s := fun s hs ↦ by
-    induction s with | _ a b =>
-    obtain ⟨a, rfl⟩ := e.surjective a
-    obtain ⟨b, rfl⟩ := e.surjective b
-    exact ⟨s(a, b), e.map_adj_iff.1 hs, rfl⟩
+    obtain ⟨t, ht⟩ := e.mapEdgeSet.surjective ⟨s, hs⟩
+    exact ⟨t, t.property, congrArg Subtype.val ht⟩
   refine ⟨φ.surjective.forall.2 fun g ↦ e.surjective.forall.2 fun v ↦ e.surjective.forall.2
     fun w ↦ ?_, e.connected_iff.1 h.connected, e.isFine_iff.1 h.isFine,
     h.exists_isRipsHyperbolicWith.imp fun _ ↦ e.isRipsHyperbolicWith_iff.1, ?_, fun s hs ↦ ?_⟩
