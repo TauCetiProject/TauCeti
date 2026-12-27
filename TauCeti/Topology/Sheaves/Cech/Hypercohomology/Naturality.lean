@@ -111,8 +111,9 @@ theorem cechHypercohomologyIsoRightDerivedΓPlus_hom_naturality_of_bounds (b c :
   exact cechHypercohomologyIsoRightDerivedΓPlus_hom_naturality _ f n
 
 variable (X R) in
-/-- Čech hypercohomology is naturally isomorphic to the cohomology of derived global
-sections on bounded-below complexes of sheaves of modules. -/
+/-- For bounded-below complexes of sheaves of modules on a compact normal space,
+Čech hypercohomology in degree `n` is naturally isomorphic to the degree `n` cohomology
+of derived global sections. -/
 def cechHypercohomologyNatIsoRightDerivedΓPlus (n : ℤ) :
     CochainComplex.Plus.ι Sh ⋙ Φ ⋙ cechHypercohomology X (ModuleCat.{u} R) n ≅
       (RΓ) ⋙ DerivedCategory.Plus.homologyFunctor _ n :=
