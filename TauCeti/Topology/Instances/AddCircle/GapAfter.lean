@@ -76,7 +76,9 @@ theorem add_coe_notMem_of_lt_gapAfter (ht : 0 < t) (h : t < gapAfter S x) :
     x + (t : AddCircle p) ∉ S :=
   fun hmem ↦ (gapAfter_le ht hmem).not_gt h
 
-/-- Gaps are invariant under the rotation by `y`. -/
+/-- Gaps are invariant under the rotation by `y`. The simp lemma fires before its arguments are
+simplified, since `simp` rewrites the image `(y + ·) '' S` to a preimage. -/
+@[simp↓]
 theorem gapAfter_image_add_left (S : Set (AddCircle p)) (x y : AddCircle p) :
     gapAfter ((y + ·) '' S) (y + x) = gapAfter S x := by
   simp [gapAfter_def, add_assoc]
