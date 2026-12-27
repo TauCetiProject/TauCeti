@@ -42,7 +42,10 @@ four-manifold `M` and `s` induces the orientation of `M`, the fibres of `Λ²_s`
 is the self-dual part `(1 + ⋆) / 2` of two-forms
 (`TauCeti.SpinCStructure.selfDualProjCLM_twoFormBundleEquivAlternatingForm`), and a family of
 two-vectors has the self-dual part of the corresponding rough two-form
-(`TauCeti.SpinCStructure.selfDualPart_twoFormBundleEquivAlternatingForm`). The quadratic two-form
+(`TauCeti.SpinCStructure.selfDualPart_twoFormBundleEquivAlternatingForm`). Since `η⁺` is
+`(η♯ + ⋆η♯) / 2` at each point (`TauCeti.SmoothForm.alternatingFormEquiv_symm_selfDualPart`), for a
+two-form `η` of `M` the equation `η⁺ = α` for the orientation of `M` is the same equation for the
+orientation induced by `s`. The quadratic two-form
 `q_x(ψ)`, read as a two-form of `M`, lies in the self-dual forms `Λ⁺_x` of `M`
 (`TauCeti.SpinCStructure.alternatingFormEquiv_quadraticTwoForm_mem_selfDualSubspace`), so the
 curvature equation `F_A⁺ = q(ψ) + η` is an equation between self-dual two-forms of `M`. These are
