@@ -135,11 +135,13 @@ variable {A b : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1}
   {γ : ℝ → B} {s t : ℝ} {p : ManifoldTotalSpace G P}
 
 /-- An incomplete target makes the horizontal period vanish, as for any interval integral. -/
+@[simp]
 theorem horizontalPeriod_eq_zero_of_not_completeSpace (hc : ¬CompleteSpace EG) :
     horizontalPeriod A b γ s t p = 0 := by
   rw [horizontalPeriod_def, pathIntegral_def, intervalIntegral.integral_of_not_completeSpace hc]
 
 /-- Outside the prescribed initial fibre the lift is constant, so its period vanishes. -/
+@[simp]
 theorem horizontalPeriod_eq_zero_of_proj_ne (hp : proj G P p ≠ γ s) :
     horizontalPeriod A b γ s t p = 0 := by
   rw [horizontalPeriod_def, horizontalLift_of_proj_ne A γ s p hp, pathIntegral_const_curve]
@@ -173,7 +175,7 @@ theorem horizontalPeriod_add_adjacent (hA : IsConnectionForm A) (hγ : ContMDiff
     horizontalPeriod A b γ s t p + horizontalPeriod A b γ t u (horizontalLift A γ s p t) =
       horizontalPeriod A b γ s u p := by
   by_cases hc : CompleteSpace EG
-  case neg => simp [horizontalPeriod_eq_zero_of_not_completeSpace hc]
+  case neg => simp [hc]
   rw [horizontalPeriod_def, horizontalPeriod_def, horizontalPeriod_def,
     hA.horizontalLift_horizontalLift hp t]
   exact pathIntegral_add_adjacent
@@ -239,7 +241,7 @@ def horizontalPeriodₗ (hA : IsConnectionForm A) (hγ : ContMDiff 𝓘(ℝ, ℝ
     by_cases hc : CompleteSpace EG
     · simpa only [horizontalPeriod_def, pathIntegralₗ_apply] using
         map_add (pathIntegralₗ (hA.contMDiff_one_horizontalLift (s := s) (p := p) hγ) s t) b b'
-    · simp [horizontalPeriod_eq_zero_of_not_completeSpace hc]
+    · simp [hc]
   map_smul' c b := horizontalPeriod_smul A b c γ s t p
 
 /-- The bundled horizontal period evaluates to the horizontal period of the form. -/

@@ -143,6 +143,7 @@ theorem horizontalPeriod_mk (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ)
   rw [mk_apply, horizontalPeriod, Submodule.liftQ_apply, horizontalPeriodKer_apply]
 
 /-- If `x₀` lies outside the prescribed initial fibre, the framed period vanishes on every class. -/
+@[simp]
 theorem horizontalPeriod_eq_zero_of_proj_ne (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ)
     (hts : γ t = γ s) (hx₀ : proj G P x₀ ≠ γ s) :
     horizontalPeriod hβ hA x₀ hγ hts = 0 := by

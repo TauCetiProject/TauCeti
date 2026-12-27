@@ -183,11 +183,13 @@ variable [PrincipalBundle G P]
   {p : ManifoldTotalSpace G P}
 
 /-- Holonomy is trivial if the starting point lies outside the initial fibre. -/
+@[simp]
 theorem holonomy_eq_one_of_proj_ne (hp : proj G P p ≠ γ s) : holonomy A γ s t p = 1 :=
   holonomy_eq_of_horizontalLift_eq (by rw [horizontalLift_of_proj_ne A γ s p hp, op_one, one_smul])
 
 /-- Away from loops the total holonomy is trivial. A projecting lift ends in a different fibre,
 while the constant fallback always gives the identity. -/
+@[simp]
 theorem holonomy_eq_one_of_ne (hne : γ t ≠ γ s) : holonomy A γ s t p = 1 := by
   rcases proj_horizontalLift_or_eq_const A γ s p with h | h
   · rw [holonomy, dite_eq_right]

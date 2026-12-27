@@ -446,6 +446,7 @@ theorem proj_horizontalLift_or_eq_const :
   · exact Or.inr rfl
 
 /-- If the initial point is outside the prescribed fibre, the lift is constant. -/
+@[simp]
 theorem horizontalLift_of_proj_ne (h : proj G P p₀ ≠ γ s) :
     horizontalLift A γ s p₀ = fun _ ↦ p₀ := by
   rcases proj_horizontalLift_or_eq_const A γ s p₀ with hproj | hc
