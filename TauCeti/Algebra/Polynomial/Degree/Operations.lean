@@ -9,7 +9,6 @@ public import Mathlib.Algebra.Polynomial.Degree.Operations
 public import Mathlib.Algebra.Polynomial.Degree.SmallDegree
 public import Mathlib.Algebra.Polynomial.Eval.Defs
 public import Mathlib.Algebra.Ring.IsFormallyReal
-import Mathlib.Algebra.Polynomial.BigOperators
 import Mathlib.Algebra.Polynomial.Degree.Domain
 import Mathlib.Algebra.Polynomial.Degree.Lemmas
 import Mathlib.Algebra.Polynomial.Monic
@@ -44,6 +43,10 @@ that an affine substitution `X ↦ a X + b` with `a ≠ 0` keeps the degree, whi
 composition with a polynomial of degree at most one does not raise the degree.
 Over a formally real semiring, the degree of `a ^ 2 + b ^ 2` is twice the larger of the degrees of
 `a` and `b` (`Polynomial.natDegree_sq_add_sq`).
+If a sum of squares indexed by `ι` in `R` vanishes only for the zero family, then
+`Polynomial.two_mul_natDegree_le_natDegree_sum_sq` bounds twice the degree of each polynomial
+by the degree of the sum of their squares. By `Polynomial.eq_zero_of_sum_sq_eq_zero`, the same
+vanishing property holds in `R[X]`.
 Over a semiring without zero divisors, `Polynomial.natDegree_X_mul_mul_le` bounds the degree of
 `X * A * B` by that of `X * A ^ 2 + B ^ 2`.
 `Polynomial.sub_C_ne_zero` records that a nonconstant polynomial differs from every constant
@@ -322,7 +325,7 @@ polynomial squares bounds twice the degree of each polynomial.
 
 Adapted from B. Braams, `lean-POLY`, `POLY/Positivity/CasselsPfister.lean`,
 <https://github.com/bjbraams/lean-POLY>. -/
-theorem two_mul_natDegree_le_natDegree_sum_sq
+theorem _root_.Polynomial.two_mul_natDegree_le_natDegree_sum_sq
     (hR : ∀ x : ι → R, ∑ i, x i ^ 2 = 0 → x = 0) {g : ι → R[X]} (i : ι) :
     2 * (g i).natDegree ≤ (∑ j, g j ^ 2).natDegree := by
   -- Let `d` be the largest degree; the coefficient of degree `2 d` of the sum is `∑ j, cⱼ²`, where
@@ -343,7 +346,7 @@ theorem two_mul_natDegree_le_natDegree_sum_sq
   omega
 
 /-- If `∑ i, x i ^ 2 = 0` in `R` implies every `x i = 0`, the same holds in `R[X]`. -/
-theorem eq_zero_of_sum_sq_eq_zero
+theorem _root_.Polynomial.eq_zero_of_sum_sq_eq_zero
     (hR : ∀ x : ι → R, ∑ i, x i ^ 2 = 0 → x = 0) {g : ι → R[X]} (h : ∑ i, g i ^ 2 = 0) :
     g = 0 := by
   have hC (i : ι) : g i = C ((g i).coeff 0) :=

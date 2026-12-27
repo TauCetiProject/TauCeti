@@ -65,6 +65,15 @@ theorem sum_mul_add_mul_sq {R ι : Type*} [CommSemiring R] [Fintype ι] (a b : R
   simp only [Finset.mul_sum, ← Finset.sum_add_distrib]
   exact Finset.sum_congr rfl fun i _ ↦ by ring
 
+/-- Scaling a vanishing sum of squares so that the coordinate at `j` becomes one gives an
+additive inverse of one from the remaining squares. -/
+theorem one_add_mul_sum_sq_erase_eq_zero {R ι : Type*} [CommSemiring R] [Fintype ι]
+    [DecidableEq ι] {x : ι → R} (hx : ∑ i, x i ^ 2 = 0) {j : ι} {c : R} (hc : c * x j = 1) :
+    1 + c ^ 2 * ∑ i ∈ Finset.univ.erase j, x i ^ 2 = 0 := by
+  have h1 : c ^ 2 * x j ^ 2 = 1 := by rw [← mul_pow, hc, one_pow]
+  rw [← h1, ← mul_add, Finset.add_sum_erase Finset.univ (fun i ↦ x i ^ 2) (Finset.mem_univ j),
+    hx, mul_zero]
+
 /-- If a sum of squares `∑ i, xᵢ²` vanishes in a commutative semiring and `2 * xⱼ` is a unit for
 some `j`, then every element of the semiring is a sum of squares indexed by the same finite type. -/
 theorem exists_eq_sum_sq_of_sum_sq_eq_zero {R ι : Type*} [CommSemiring R] [Fintype ι] {x : ι → R}
@@ -75,11 +84,8 @@ theorem exists_eq_sum_sq_of_sum_sq_eq_zero {R ι : Type*} [CommSemiring R] [Fint
   set c : R := ↑hj.unit⁻¹
   have hc : 2 * x j * c = 1 := hj.mul_val_inv
   set m : R := (2 * c) ^ 2 * ∑ i ∈ Finset.univ.erase j, x i ^ 2
-  have hm : 1 + m = 0 := by
-    have h1 : (2 * c) ^ 2 * x j ^ 2 = 1 := by
-      rw [show (2 * c) ^ 2 * x j ^ 2 = (2 * x j * c) ^ 2 by ring, hc, one_pow]
-    rw [← h1, ← mul_add, Finset.add_sum_erase Finset.univ (fun i ↦ x i ^ 2) (Finset.mem_univ j),
-      hx, mul_zero]
+  have hm : 1 + m = 0 :=
+    one_add_mul_sum_sq_erase_eq_zero hx (j := j) (c := 2 * c) (by rwa [mul_right_comm])
   refine ⟨fun i ↦ c * (a + m) * x i + (Pi.single j 1 : ι → R) i, ?_⟩
   rw [Fintype.sum_add_pi_single_sq]
   simp only [mul_pow, ← Finset.mul_sum, hx]

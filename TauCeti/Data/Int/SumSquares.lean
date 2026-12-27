@@ -23,6 +23,10 @@ and the norm-one vectors of the form of a basis over `ℤ` (`Module.Basis.toDual
 Four integers whose squares sum to a multiple of `4` all have the same parity, because
 `X ^ 2 % 4 = X % 2`. Two integers whose squares sum to `4 n` are both even, so halving them
 writes `n` as a sum of two squares.
+
+By reduction modulo `8` and `4` and descent, `Int.eq_zero_of_seven_mul_sq_eq` shows that
+`7 d² = a² + b² + c²` forces `d = 0`. This rules out a representation of `7` by three rational
+squares and gives the lower bound for the Pythagoras number of `ℚ`.
 -/
 
 public section

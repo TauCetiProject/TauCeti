@@ -7,8 +7,8 @@ module
 
 public import Mathlib.Algebra.Polynomial.Degree.Defs
 public import Mathlib.RingTheory.Localization.FractionRing
-import Mathlib.Algebra.BigOperators.Field
 import Mathlib.Algebra.CharP.Two
+import Mathlib.Algebra.Polynomial.BigOperators
 import Mathlib.Algebra.Polynomial.FieldDivision
 import Mathlib.Algebra.Squarefree.Basic
 import Mathlib.Tactic.ComputeDegree
@@ -62,9 +62,26 @@ private theorem exists_eq_sq_of_mul_sq_eq_sum_sq [CharP F 2] {p f : F[X]} (hf : 
   have hs : IsSquare (p * f ^ 2) := (isSquare_iff_exists_sq _).2 ⟨_, h⟩
   exact (IsSquare.of_mul_right (pow_ne_zero 2 hf) hs (IsSquare.sq f)).exists_sq
 
+/-- In the isotropic case, use a single square in characteristic two and universality
+otherwise. -/
+private theorem exists_eq_sum_sq_of_isotropic {p f : F[X]} (hf : f ≠ 0) {g : ι → F[X]}
+    (h : p * f ^ 2 = ∑ i, g i ^ 2) {x : ι → F} (hx : ∑ i, x i ^ 2 = 0) (hx0 : x ≠ 0) :
+    ∃ w : ι → F[X], p = ∑ i, w i ^ 2 := by
+  classical
+  obtain ⟨j, hj⟩ := Function.ne_iff.1 hx0
+  by_cases h2 : (2 : F) = 0
+  · have : CharP F 2 := CharTwo.of_one_ne_zero_of_two_eq_zero one_ne_zero h2
+    obtain ⟨q, rfl⟩ := exists_eq_sq_of_mul_sq_eq_sum_sq hf h
+    exact ⟨Pi.single j q, by simp [sq, Pi.single_apply]⟩
+  refine TauCeti.exists_eq_sum_sq_of_sum_sq_eq_zero (x := fun i ↦ C (x i)) (j := j) ?_ ?_ p
+  · simp only [← C_pow, ← map_sum, hx, C_0]
+  · rw [← C_ofNat, ← C_mul]
+    exact (mul_ne_zero h2 hj).isUnit.map C
+
 /-- One step of the descent: a common denominator `f` of positive degree is replaced by one of
 smaller degree. -/
 private theorem exists_natDegree_lt_of_mul_sq_eq_sum_sq {p f : F[X]} {g : ι → F[X]}
+    (hF : ∀ x : ι → F, ∑ i, x i ^ 2 = 0 → x = 0)
     (hf : 0 < f.natDegree) (h : p * f ^ 2 = ∑ i, g i ^ 2) :
     ∃ f' : F[X], f' ≠ 0 ∧ f'.natDegree < f.natDegree ∧
       ∃ g' : ι → F[X], p * f' ^ 2 = ∑ i, g' i ^ 2 := by
@@ -79,25 +96,7 @@ private theorem exists_natDegree_lt_of_mul_sq_eq_sum_sq {p f : F[X]} {g : ι →
     exact Finset.sum_congr rfl fun i _ ↦ by rw [one_mul, EuclideanDomain.div_add_mod]
   by_cases hr : ∑ i, r i ^ 2 = 0
   · -- `1` is a denominator.
-    by_cases hF : ∀ x : ι → F, ∑ i, x i ^ 2 = 0 → x = 0
-    swap
-    · -- If `∑ i, xᵢ² = 0` with `xⱼ ≠ 0`, then `p` is a square in characteristic two, and
-      -- otherwise every polynomial is a sum of squares indexed by `ι`.
-      push Not at hF
-      obtain ⟨x, hx, hx0⟩ := hF
-      obtain ⟨j, hj⟩ := Function.ne_iff.1 hx0
-      refine ⟨1, one_ne_zero, by simpa using hf, ?_⟩
-      simp only [one_pow, mul_one]
-      by_cases h2 : (2 : F) = 0
-      · have : CharP F 2 := CharTwo.of_one_ne_zero_of_two_eq_zero one_ne_zero h2
-        obtain ⟨q, rfl⟩ := exists_eq_sq_of_mul_sq_eq_sum_sq hf0 h
-        exact ⟨Pi.single j q, by simp [sq, Pi.single_apply]⟩
-      refine TauCeti.exists_eq_sum_sq_of_sum_sq_eq_zero (x := fun i ↦ C (x i)) (j := j) ?_ ?_ p
-      · simp only [← C_pow, ← map_sum, hx, C_0]
-      · rw [← C_ofNat, ← C_mul]
-        exact (mul_ne_zero h2 hj).isUnit.map C
-    -- Otherwise `f` divides `g`.
-    have hr0 (i : ι) : r i = 0 := congrFun (TauCeti.eq_zero_of_sum_sq_eq_zero hF hr) i
+    have hr0 (i : ι) : r i = 0 := congrFun (Polynomial.eq_zero_of_sum_sq_eq_zero hF hr) i
     refine ⟨1, one_ne_zero, by simpa using hf, y, mul_right_cancel₀ (pow_ne_zero 2 hf0) ?_⟩
     rw [hr] at h'
     simp only [hr0, mul_zero, Finset.sum_const_zero, add_zero] at h'
@@ -119,6 +118,11 @@ private theorem exists_natDegree_lt_of_mul_sq_eq_sum_sq {p f : F[X]} {g : ι →
 /-- The Cassels–Pfister theorem with a common denominator, by descent on its degree. -/
 private theorem exists_eq_sum_sq_of_mul_sq_eq_sum_sq {p f : F[X]} (hf : f ≠ 0) {g : ι → F[X]}
     (h : p * f ^ 2 = ∑ i, g i ^ 2) : ∃ w : ι → F[X], p = ∑ i, w i ^ 2 := by
+  by_cases hF : ∀ x : ι → F, ∑ i, x i ^ 2 = 0 → x = 0
+  swap
+  · push Not at hF
+    obtain ⟨x, hx, hx0⟩ := hF
+    exact exists_eq_sum_sq_of_isotropic hf h hx hx0
   induction hd : f.natDegree using Nat.strong_induction_on generalizing f g with
   | _ d ih =>
   subst hd
@@ -129,7 +133,7 @@ private theorem exists_eq_sum_sq_of_mul_sq_eq_sum_sq {p f : F[X]} (hf : f ≠ 0)
     refine ⟨fun i ↦ g i * C c⁻¹, ?_⟩
     simp only [mul_pow, ← Finset.sum_mul, ← h]
     rw [mul_assoc, ← mul_pow, hc, one_pow, mul_one]
-  · obtain ⟨f', hf', hlt, g', hg'⟩ := exists_natDegree_lt_of_mul_sq_eq_sum_sq hd h
+  · obtain ⟨f', hf', hlt, g', hg'⟩ := exists_natDegree_lt_of_mul_sq_eq_sum_sq hF hd h
     exact ih _ hlt hf' hg' rfl
 
 variable {K : Type*} [CommSemiring K] [Algebra F[X] K] [IsFractionRing F[X] K]
@@ -154,6 +158,22 @@ open Polynomial
 variable {F K ι : Type*} [Field F] [CommSemiring K] [Algebra F[X] K] [IsFractionRing F[X] K]
   [Fintype ι]
 
+/-- An affine polynomial over a field of characteristic different from two takes the
+value `e` or `-e` at some point `e`. -/
+private theorem exists_sq_eq_eval_sq_of_natDegree_le_one (hF : (2 : F) ≠ 0) {h : F[X]}
+    (hdeg : h.natDegree ≤ 1) : ∃ e : F, e ^ 2 = h.eval e ^ 2 := by
+  rw [eq_X_add_C_of_natDegree_le_one hdeg]
+  set c := h.coeff 1
+  set d := h.coeff 0
+  simp only [eval_add, eval_mul, eval_C, eval_X]
+  -- The difference of the squares is `((1 - c) e - d) ((1 + c) e + d)`.
+  by_cases hc : 1 - c = 0
+  · have hc' : 1 + c ≠ 0 := fun h0 ↦ hF (by linear_combination hc + h0)
+    refine ⟨-d / (1 + c), ?_⟩
+    linear_combination ((1 - c) * (-d / (1 + c)) - d) * mul_div_cancel₀ (-d) hc'
+  · refine ⟨d / (1 - c), ?_⟩
+    linear_combination ((1 + c) * (d / (1 - c)) + d) * mul_div_cancel₀ d hc
+
 /-- **Cassels' lemma**: let `F` be a field with `2 ≠ 0` and let `ι` have size `m`.
 Then `X² + a` is a sum of squares indexed by `Option ι` in the rational function field `F(X)`
 exactly when `a` or `-1` is a sum of `m` squares indexed by `ι` in `F`. -/
@@ -168,21 +188,10 @@ theorem exists_X_sq_add_C_eq_sum_sq_iff (hF : (2 : F) ≠ 0) {a : F} :
     · -- `h₀ = c X + d`; evaluate at a point `e` with `e² = h₀(e)²`.
       left
       have hdeg : (h none).natDegree ≤ 1 := by
-        have hle := two_mul_natDegree_le_natDegree_sum_sq hani (g := h) none
+        have hle := Polynomial.two_mul_natDegree_le_natDegree_sum_sq hani (g := h) none
         have hb : (∑ i, h i ^ 2).natDegree ≤ 2 := by rw [← hh]; compute_degree!
         omega
-      obtain ⟨e, he⟩ : ∃ e : F, e ^ 2 = (h none).eval e ^ 2 := by
-        rw [eq_X_add_C_of_natDegree_le_one hdeg]
-        set c := (h none).coeff 1
-        set d := (h none).coeff 0
-        simp only [eval_add, eval_mul, eval_C, eval_X]
-        -- The difference of the squares is `((1 - c) e - d) ((1 + c) e + d)`.
-        by_cases hc : 1 - c = 0
-        · have hc' : 1 + c ≠ 0 := fun h0 ↦ hF (by linear_combination hc + h0)
-          refine ⟨-d / (1 + c), ?_⟩
-          linear_combination ((1 - c) * (-d / (1 + c)) - d) * mul_div_cancel₀ (-d) hc'
-        · refine ⟨d / (1 - c), ?_⟩
-          linear_combination ((1 + c) * (d / (1 - c)) + d) * mul_div_cancel₀ d hc
+      obtain ⟨e, he⟩ := exists_sq_eq_eval_sq_of_natDegree_le_one hF hdeg
       refine ⟨fun i ↦ (h (some i)).eval e, ?_⟩
       have := congrArg (eval e) hh
       simp only [eval_add, eval_pow, eval_X, eval_C, eval_finsetSum, Fintype.sum_option] at this
@@ -192,12 +201,17 @@ theorem exists_X_sq_add_C_eq_sum_sq_iff (hF : (2 : F) ≠ 0) {a : F} :
       obtain ⟨x, hx, hx0⟩ := hani
       obtain ⟨j, hj⟩ := Function.ne_iff.1 hx0
       rw [Pi.zero_apply] at hj
-      rw [← Equiv.sum_comp (Equiv.swap none j) (fun i ↦ x i ^ 2), Fintype.sum_option,
-        Equiv.swap_apply_left] at hx
-      refine ⟨fun i ↦ x (Equiv.swap none j (some i)) / x j, ?_⟩
-      simp only [div_pow, ← Finset.sum_div]
-      rw [eq_div_iff (pow_ne_zero 2 hj)]
-      linear_combination -hx
+      let y := x ∘ Equiv.swap none j
+      have hy : ∑ i, y i ^ 2 = 0 := (Equiv.sum_comp (Equiv.swap none j) (fun i ↦ x i ^ 2)).trans hx
+      have h1 := one_add_mul_sum_sq_erase_eq_zero hy (j := none) (c := (x j)⁻¹)
+        (by simp [y, hj])
+      have hsum : ∑ i ∈ Finset.univ.erase none, y i ^ 2 = ∑ i, y (some i) ^ 2 := by
+        apply add_left_cancel (a := y none ^ 2)
+        rw [Finset.add_sum_erase _ (fun i ↦ y i ^ 2) (Finset.mem_univ none),
+          Fintype.sum_option]
+      refine ⟨fun i ↦ (x j)⁻¹ * y (some i), ?_⟩
+      simp only [mul_pow, ← Finset.mul_sum, ← hsum]
+      exact neg_eq_of_add_eq_zero_right h1
   · rintro (⟨w, rfl⟩ | ⟨w, hw⟩)
     · exact ⟨fun i ↦ Option.elim i X (fun j ↦ C (w j)), by simp [Fintype.sum_option]⟩
     · refine TauCeti.exists_eq_sum_sq_of_sum_sq_eq_zero
