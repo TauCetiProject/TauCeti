@@ -112,10 +112,12 @@ private theorem key_injective : Function.Injective (key (T := T)) := by
 
 private noncomputable instance : LinearOrder (Gen T) := LinearOrder.lift' key key_injective
 
+/-- Generators are compared by their keys, by the definition of `LinearOrder.lift'`. -/
+private theorem Gen.lt_iff_key_lt {x y : Gen T} : x < y ↔ key x < key y := Iff.rfl
+
 private theorem Gen.lt_iff {x y : Gen T} :
     x < y ↔ ∃ i, (∀ j, i < j → kf x j = kf y j) ∧ kf x i < kf y i := by
-  change key x < key y ↔ _
-  simp only [Finsupp.Colex.lt_iff, key_apply]
+  simp only [Gen.lt_iff_key_lt, Finsupp.Colex.lt_iff, key_apply]
 
 private instance [WellFoundedLT T] : WellFoundedLT (Gen T) :=
   InvImage.wf key wellFounded_lt
@@ -177,17 +179,8 @@ private theorem Under.bump {p q : Gen T} (h : Under p q) : Under p (bump p q h.1
 
 /-- A generator `q < p` of larger level does not agree with `p` above its level. -/
 private theorem not_agree_of_lt {p q : Gen T} (hqp : q < p) (hl : p.level < q.level) :
-    ¬∀ κ, q.level < κ → q.addr κ = p.addr κ := by
-  intro ha
-  obtain ⟨i, hi, hlt⟩ := Gen.lt_iff.1 hqp
-  rcases lt_trichotomy i q.level with h | rfl | h
-  · have := hi q.level h
-    rw [kf_level, kf_of_ne p hl.ne'] at this
-    exact ENat.natCast_ne_top _ this.symm
-  · rw [kf_level] at hlt
-    exact not_top_lt hlt
-  · rw [kf_of_ne q h.ne', kf_of_ne p (hl.trans h).ne', ha i h] at hlt
-    exact lt_irrefl _ hlt
+    ¬∀ κ, q.level < κ → q.addr κ = p.addr κ :=
+  fun ha => hqp.asymm (Under.lt ⟨hl, fun κ hκ => (ha κ hκ).symm⟩)
 
 /-- If `q < p` and `q` is not under `p`, then `q` and `p` disagree above both levels. -/
 private theorem not_agree_of_not_under {p q : Gen T} (hqp : q < p) (hpq : ¬Under p q) :
@@ -226,24 +219,13 @@ private theorem Under.of_lt {p q r : Gen T} (hpr : Under p r) (hrq : r < q) (hqp
   have hr (j : T) (hj : p.level < j) : kf r j = kf p j := by
     rw [kf_of_ne r (hpr.1.trans hj).ne', kf_of_ne p hj.ne', hpr.2 j hj]
   obtain ⟨i, hi, hlt⟩ := Gen.lt_iff.1 hqp
-  rcases lt_trichotomy i p.level with h | h | h
-  · have hl : q.level = p.level := ((kf_eq_top_iff q).1 ((hi _ h).trans (kf_level p))).symm
-    refine absurd (Gen.ext_of_agree hl fun κ hκ => ?_) hqp.ne
-    have := hi κ (h.trans hκ)
-    rwa [kf_of_ne q (hl ▸ hκ.ne'), kf_of_ne p hκ.ne', Nat.cast_inj] at this
-  · rw [h] at hi hlt
-    have hne : p.level ≠ q.level := fun h' => by
-      rw [h', kf_level] at hlt
-      exact not_top_lt hlt
-    have hql : ¬p.level < q.level := fun h' => by
-      have := hi q.level h'
-      rw [kf_level, kf_of_ne p h'.ne'] at this
-      exact ENat.natCast_ne_top _ this.symm
-    refine ⟨lt_of_le_of_ne (not_lt.1 hql) hne.symm, fun κ hκ => ?_⟩
-    have := hi κ hκ
-    rw [kf_of_ne p hκ.ne'] at this
-    rw [kf_of_ne q fun h' => ENat.natCast_ne_top _ (by rw [← this, h', kf_level])] at this
-    exact_mod_cast this
+  rcases le_or_gt i p.level with h | h
+  · -- `q` and `p` agree above `p.level`, so `q` is under `p`.
+    by_contra hpq
+    refine not_agree_of_not_under hqp hpq fun κ hκ => ?_
+    obtain ⟨hqκ, hpκ⟩ : q.level < κ ∧ p.level < κ := by simpa using hκ
+    have := hi κ (h.trans_lt hpκ)
+    rwa [kf_of_ne q hqκ.ne', kf_of_ne p hpκ.ne', Nat.cast_inj] at this
   · refine absurd (Gen.lt_iff.2 ⟨i, fun j hj => ?_, ?_⟩) hrq.asymm
     · rw [hi j hj, hr j (h.trans hj)]
     · rwa [hr i h]
@@ -327,20 +309,18 @@ private theorem twist_eq_or_addr_ne_zero (p q : Gen T) :
     exact fun h0 => by simpa using DFunLike.congr_fun h0 p.level
   · exact Or.inl (twist_of_not_under h)
 
+/-- The generators of zero address are the generators `tail t`. -/
+private def tailEquiv : T ≃ {x : Gen T // x.addr = 0} where
+  toFun t := ⟨tail t, rfl⟩
+  invFun x := x.val.level
+  left_inv _ := rfl
+  right_inv x := Subtype.ext (Gen.ext rfl x.property.symm)
+
 open Classical in
 /-- Generators are indexed by `Head T ⊕ₗ T`, the generators of zero address coming last. -/
-private noncomputable def equiv : Head T ⊕ₗ T ≃ Gen T where
-  toFun i := Sum.elim Subtype.val tail (ofLex i)
-  invFun x := if h : x.addr ≠ 0 then toLex (Sum.inl ⟨x, h⟩) else toLex (Sum.inr x.level)
-  left_inv i := by
-    obtain ⟨i | t, rfl⟩ := toLex.surjective i
-    · simp [i.property]
-    · simp [tail]
-  right_inv x := by
-    by_cases h : x.addr ≠ 0
-    · simp [h]
-    · simp only [h, dite_false, ofLex_toLex, Sum.elim_inr]
-      exact Gen.ext rfl (not_not.1 h).symm
+private noncomputable def equiv : Head T ⊕ₗ T ≃ Gen T :=
+  ofLex.trans <| (Equiv.sumComm _ _).trans <| (tailEquiv.sumCongr (.refl _)).trans <|
+    Equiv.sumCompl fun x : Gen T => x.addr = 0
 
 @[simp] private theorem equiv_inl (h : Head T) : equiv (toLex (Sum.inl h)) = h.val := rfl
 
@@ -379,14 +359,12 @@ private theorem equiv_symm_twist_lt {i j : Head T ⊕ₗ T} (hji : j < i)
       exact Sum.Lex.inl_lt_inr _ _
 
 /-- A generator `(t, 0)` twists every smaller generator into one of nonzero address. -/
-private theorem exists_twist_tail_eq {t : T} {j : Head T ⊕ₗ T} (hj : j < toLex (Sum.inr t))
-    (h : equiv j < tail t) : ∃ x : Head T, twist (tail t) (equiv j) = x.val := by
+private theorem exists_twist_tail_eq {t : T} {j : Head T ⊕ₗ T} (hj : j < toLex (Sum.inr t)) :
+    ∃ x : Head T, twist (tail t) (equiv j) = x.val := by
   obtain ⟨j | s, rfl⟩ := toLex.surjective j
-  · simp only [equiv_inl] at h ⊢
-    by_cases hu : Under (tail t) j.val
-    · refine ⟨⟨twist (tail t) j.val, ?_⟩, rfl⟩
-      exact (twist_eq_or_addr_ne_zero _ _).elim (fun h' => by rw [h']; exact j.property) id
-    · exact ⟨j, twist_of_not_under hu⟩
+  · rw [equiv_inl]
+    refine ⟨⟨twist (tail t) j.val, ?_⟩, rfl⟩
+    exact (twist_eq_or_addr_ne_zero _ _).elim (fun h' => by rw [h']; exact j.property) id
   · have hst : s < t := Sum.Lex.inr_lt_inr_iff.1 hj
     refine ⟨⟨twist (tail t) (tail s), ?_⟩, rfl⟩
     rw [twist_of_under (under_tail_tail hst), bump_addr]
@@ -439,7 +417,7 @@ theorem exists_isTwistedBasis_sumLex (T : Type u) [LinearOrder T] [WellFoundedLT
     simp only [Function.comp_apply, equiv_inr]
     rcases lt_or_gt_of_ne (equiv.injective.ne hj.ne) with h | h
     · rw [equiv_inr] at h
-      obtain ⟨x, hx⟩ := exists_twist_tail_eq hj h
+      obtain ⟨x, hx⟩ := exists_twist_tail_eq hj
       exact ⟨x, by rw [hrel h, hx, equiv_inl]⟩
     · obtain ⟨x, t', rfl, -⟩ := exists_eq_of_equiv_lt hj h
       have := (hcomm hj h).eq.symm

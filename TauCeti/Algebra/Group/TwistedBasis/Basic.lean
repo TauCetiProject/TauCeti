@@ -10,24 +10,30 @@ public import Mathlib.Algebra.Group.Submonoid.Membership
 public import Mathlib.Data.List.Sort
 public import Mathlib.SetTheory.Cardinal.Arithmetic
 import Mathlib.Algebra.Group.Submonoid.BigOperators
+import Mathlib.Algebra.Regular.Basic
 import TauCeti.Algebra.BigOperators.Group.List
+import TauCeti.Algebra.Group.End
 
 /-!
 # Twisted bases of monoids
 
-Let `M` be a monoid and `b : ι → M` a family indexed by a linear order. Following Jategaonkar,
-`b` is a *basis* of `M` (here `TauCeti.IsTwistedBasis b`) when
+Let `M` be a monoid and `b : ι → M` a family indexed by a linear order. We call `b` a *twisted
+basis* of `M` (`TauCeti.IsTwistedBasis b`) when
 
 * (B1) every element of `M` is uniquely a product `b i₁ * ⋯ * b iₙ` with `i₁ ≤ ⋯ ≤ iₙ`, and
 * (B2) for `j < i` there is `k < i` with `b i * b j = b k * b i`.
 
-So the elements `b j` with `j < i` generate a submonoid which `b i` twists into itself. Over a
-domain `Λ`, the monoid ring of such a monoid is a generalized left twisted polynomial extension
-of `Λ` in the indeterminates `b i`. Jategaonkar's counterexamples in ring theory are localizations
-of monoid rings of this kind.
+So the elements `b j` with `j < i` generate a submonoid which `b i` twists into itself. This
+predicate is weaker than Jategaonkar's notion of a *basis*, which moreover asks `M` to be
+cancellative and `ι` to be well-ordered. For such a basis, Jategaonkar shows (Lemma 3.4) that
+over a domain `Λ` the monoid ring of `M` is a generalized left twisted polynomial extension of `Λ`
+in the indeterminates `b i`; his counterexamples in ring theory are localizations of monoid rings
+of this kind. The results below state cancellativity and well-ordering separately where they hold.
 
 ## Main results
 
+* `TauCeti.IsTwistedBasis.mk_le`: a monoid with a twisted basis indexed by `ι` has cardinality at
+  most `max ℵ₀ #ι`.
 * `TauCeti.IsTwistedBasis.comp_equiv`: a twisted basis stays one when its index set is reordered,
   provided that the generators of every pair whose order is reversed commute and that (B2) holds
   for the new order.
@@ -47,7 +53,7 @@ evaluating at the empty list recovers the normal form of an element.
 ## References
 
 * A. V. Jategaonkar, *A counter-example in ring theory and homological algebra*, J. Algebra 12
-  (1969), 418–440, §3, the definition of a basis of a monoid, p. 425–426.
+  (1969), 418–440, §3, the definition of a basis of a monoid, p. 425–426, and Lemma 3.4, p. 429.
 -/
 
 public section
@@ -130,6 +136,26 @@ theorem comp_equiv {ι' : Type*} [LinearOrder ι'] (hb : IsTwistedBasis b) (e : 
     simpa [List.map_map] using (h₁.map e.symm).trans h₂
 
 end IsTwistedBasis
+
+section Cardinal
+
+universe v w
+
+/-- A monoid with a twisted basis indexed by `ι` has cardinality at most `max ℵ₀ #ι`, since every
+element is a product of generators. -/
+theorem IsTwistedBasis.lift_mk_le {ι : Type v} {M : Type w} [LinearOrder ι] [Monoid M]
+    {b : ι → M} (hb : IsTwistedBasis b) : lift.{v} #M ≤ lift.{w} (max ℵ₀ #ι) := by
+  have hs : Function.Surjective fun l : List ι => (l.map b).prod := fun m => by
+    obtain ⟨l, -, hl⟩ := hb.exists_prod_eq m
+    exact ⟨l, hl⟩
+  exact (lift_mk_le_lift_mk_of_surjective hs).trans (lift_le.2 (mk_list_le_max ι))
+
+/-- A monoid with a twisted basis indexed by `ι` has cardinality at most `max ℵ₀ #ι`. -/
+theorem IsTwistedBasis.mk_le {ι M : Type u} [LinearOrder ι] [Monoid M] {b : ι → M}
+    (hb : IsTwistedBasis b) : #M ≤ max ℵ₀ #ι := by
+  simpa using hb.lift_mk_le
+
+end Cardinal
 
 /-! ### Realizing a twisting by a monoid -/
 
@@ -271,8 +297,14 @@ variable (ρ) in
 private def gen (p : ι) : Function.End (List ι) := twistCons ρ p
 
 variable (ρ) in
+private theorem gen_apply (p : ι) (w : List ι) : gen ρ p w = twistCons ρ p w := rfl
+
+variable (ρ) in
 /-- The product of the generators along a list, acting on lists. -/
 private def word (w : List ι) : Function.End (List ι) := (w.map (gen ρ)).prod
+
+variable (ρ) in
+private theorem word_nil : word ρ [] = 1 := rfl
 
 variable (ρ) in
 private theorem word_cons (a : ι) (w : List ι) :
@@ -292,8 +324,8 @@ private theorem word_apply_of_sortedLE {u v : List ι} (h : (u ++ v).SortedLE) :
   | nil => rfl
   | cons a u ih =>
     rw [List.cons_append, List.sortedLE_cons] at h
-    change twistCons ρ a (word ρ u v) = a :: (u ++ v)
-    rw [ih h.2, twistCons_of_forall_le ρ h.1]
+    rw [word_cons, Function.End.mul_apply, gen_apply, ih h.2, twistCons_of_forall_le ρ h.1,
+      List.cons_append]
 
 variable (ρ) in
 private theorem word_apply_nil {w : List ι} (hw : w.SortedLE) : word ρ w [] = w := by
@@ -340,15 +372,6 @@ private theorem eq_of_word_eq {u v : List ι} (hu : u.SortedLE) (hv : v.SortedLE
   rw [← word_apply_nil ρ hu, ← word_apply_nil ρ hv, h]
 
 include hmaps hmono in
-/-- Products of the generators act injectively on lists. -/
-private theorem word_injective (w : List ι) : Function.Injective (word ρ w) := by
-  induction w with
-  | nil => exact Function.injective_id
-  | cons a w ih =>
-    rw [word_cons]
-    exact (twistCons_injective hmaps hmono a).comp ih
-
-include hmaps hmono in
 private theorem sortedLE_word_apply (u : List ι) {v : List ι} (hv : v.SortedLE) :
     (word ρ u v).SortedLE := by
   induction u with
@@ -371,11 +394,9 @@ variable (ρ) in
 private theorem length_word_apply (u v : List ι) :
     (word ρ u v).length = u.length + v.length := by
   induction u with
-  | nil => simp only [List.length_nil, zero_add]; rfl
+  | nil => simp [word]
   | cons a u ih =>
-    rw [word_cons]
-    change (twistCons ρ a (word ρ u v)).length = _
-    rw [length_twistCons, ih, List.length_cons]
+    rw [word_cons, Function.End.mul_apply, gen_apply, length_twistCons, ih, List.length_cons]
     omega
 
 include hmaps hmono hcomp in
@@ -383,10 +404,7 @@ private theorem word_mul_word (u : List ι) {v : List ι} (hv : v.SortedLE) :
     word ρ u * word ρ v = word ρ (word ρ u v) := by
   obtain ⟨s, hs, hseq⟩ := exists_word_eq hmaps hmono hcomp
     (mul_mem (word_mem (ρ := ρ) u) (word_mem v))
-  rw [← hseq, ← word_apply_nil ρ hs, hseq]
-  congr 1
-  change word ρ u (word ρ v []) = _
-  rw [word_apply_nil ρ hv]
+  rw [← hseq, ← word_apply_nil ρ hs, hseq, Function.End.mul_apply, word_apply_nil ρ hv]
 
 include hmaps hmono hcomp in
 /-- Right multiplication of a sorted product by a generator. -/
@@ -395,8 +413,8 @@ private theorem word_append_singleton_apply {u : List ι} {a : ι} (hu : (u ++ [
       if a ≤ p then u ++ [a, p] else word ρ u [ρ a p] ++ [a] := by
   have hua : ∀ c ∈ u, c ≤ a := fun c hc => (List.sortedLE_append.1 hu).2.2 c hc a (by simp)
   have happly : word ρ (u ++ [a]) [p] = word ρ u (twistCons ρ a [p]) := by
-    rw [word_append]
-    rfl
+    rw [word_append, Function.End.mul_apply, word_cons, Function.End.mul_apply, gen_apply,
+      word_nil, Function.End.one_apply]
   rw [happly]
   have hsing (x : ι) : ([x] : List ι).SortedLE := (List.pairwise_singleton _ _).sortedLE
   split_ifs with hap
@@ -414,9 +432,8 @@ private theorem word_append_singleton_apply {u : List ι} {a : ι} (hu : (u ++ [
       rw [word_apply_of_sortedLE]
       · rfl
       · exact List.sortedLE_cons.2 ⟨by simpa using hρ.le, hsing a⟩
-    rw [hpair]
-    change (word ρ u * word ρ [ρ a p]) [a] = _
-    rw [word_mul_word hmaps hmono hcomp u (hsing _), word_apply_of_sortedLE]
+    rw [hpair, ← Function.End.mul_apply (word ρ u), word_mul_word hmaps hmono hcomp u (hsing _),
+      word_apply_of_sortedLE]
     refine List.sortedLE_append.2 ⟨sortedLE_word_apply hmaps hmono u (hsing _), hsing a,
       fun x hx y hy => ?_⟩
     rw [List.mem_singleton.1 hy]
@@ -468,19 +485,6 @@ private theorem twistGen_mul_twistGen {i j : ι} (hji : j < i) :
   Subtype.ext (funext (twistCons_twistCons hmaps hmono hcomp hji))
 
 include hmaps hmono hcomp in
-/-- Evaluation at the empty list is injective on `twistMonoid ρ`. -/
-private theorem injective_eval_nil :
-    Function.Injective fun x : twistMonoid ρ => (x : Function.End (List ι)) [] := by
-  intro x y hxy
-  obtain ⟨u, hu, hux⟩ := exists_word_eq hmaps hmono hcomp x.property
-  obtain ⟨v, hv, hvy⟩ := exists_word_eq hmaps hmono hcomp y.property
-  have : u = v := by
-    have h := hxy
-    simp only [← hux, ← hvy, word_apply_nil ρ hu, word_apply_nil ρ hv] at h
-    exact h
-  exact Subtype.ext (hux ▸ hvy ▸ congrArg (word ρ) this)
-
-include hmaps hmono hcomp in
 /-- Right multiplication by a generator is injective on `twistMonoid ρ`. -/
 private theorem mul_twistGen_injective (p : ι) :
     Function.Injective fun x : twistMonoid ρ => x * twistGen ρ p := by
@@ -493,25 +497,20 @@ private theorem mul_twistGen_injective (p : ι) :
     (eq_of_word_apply_singleton_eq hmaps hmono hcomp hu hv h))
 
 include hmaps hmono hcomp in
+/-- Every generator is regular in `twistMonoid ρ`. -/
+private theorem isRegular_twistGen (p : ι) : IsRegular (twistGen ρ p) := by
+  refine ⟨fun x y hxy => Subtype.ext (funext fun l => twistCons_injective hmaps hmono p ?_),
+    mul_twistGen_injective hmaps hmono hcomp p⟩
+  simpa [twistGen, gen_apply] using congrArg (fun z : twistMonoid ρ => (z : Function.End _) l) hxy
+
+include hmaps hmono hcomp in
 private theorem isCancelMul_twistMonoid : IsCancelMul (twistMonoid ρ) := by
-  have hleft : IsLeftCancelMul (twistMonoid ρ) := ⟨fun x y z hyz => by
-    obtain ⟨u, -, hux⟩ := exists_word_eq hmaps hmono hcomp x.property
-    refine Subtype.ext (funext fun l => word_injective hmaps hmono u ?_)
-    have := congrArg (fun w : twistMonoid ρ => (w : Function.End (List ι)) l) hyz
-    simp only [Submonoid.coe_mul, ← hux] at this
-    exact this⟩
-  have hright (m : Function.End (List ι)) (hm : m ∈ twistMonoid ρ) (x y : twistMonoid ρ)
-      (h : x * ⟨m, hm⟩ = y * ⟨m, hm⟩) : x = y := by
-    induction hm using Submonoid.closure_induction_right generalizing x y with
-    | one => exact Subtype.ext (by simpa using congrArg Subtype.val h)
-    | mul_right m hm q hq ih =>
-      obtain ⟨p, rfl⟩ := hq
-      have : (⟨m * gen ρ p, mul_mem hm (Submonoid.subset_closure ⟨p, rfl⟩)⟩ : twistMonoid ρ) =
-          ⟨m, hm⟩ * twistGen ρ p := rfl
-      rw [this, ← mul_assoc, ← mul_assoc] at h
-      exact ih x y (mul_twistGen_injective hmaps hmono hcomp p h)
-  exact { toIsLeftCancelMul := hleft
-          toIsRightCancelMul := ⟨fun z x y h => hright z z.property x y h⟩ }
+  refine isCancelMul_iff_forall_isRegular.2 fun x => ?_
+  obtain ⟨w, -, hw⟩ := exists_word_eq hmaps hmono hcomp x.property
+  obtain rfl : (w.map (twistGen ρ)).prod = x := Subtype.ext (by rw [coe_prod_twistGen, hw])
+  refine List.prod_induction IsRegular (fun _ _ => IsRegular.mul) isRegular_one fun y hy => ?_
+  obtain ⟨p, -, rfl⟩ := List.mem_map.1 hy
+  exact isRegular_twistGen hmaps hmono hcomp p
 
 include hmaps hmono hcomp in
 /-- **Realizing a twisting.** Let `ρ : ι → ι → ι` map each `Set.Iio i` strictly monotonically into
@@ -522,14 +521,14 @@ theorem exists_isTwistedBasis :
     ∃ (M : Type u) (_ : Monoid M) (_ : IsCancelMul M) (b : ι → M), IsTwistedBasis b ∧
       (∀ ⦃i j⦄, j < i → b i * b j = b (ρ i j) * b i) ∧ #M ≤ max ℵ₀ #ι := by
   have hrel ⦃i j : ι⦄ (hji : j < i) := twistGen_mul_twistGen hmaps hmono hcomp hji
-  refine ⟨twistMonoid ρ, inferInstance, isCancelMul_twistMonoid hmaps hmono hcomp, twistGen ρ,
-    ⟨fun m => ?_, fun i j hji => ⟨ρ i j, (hmaps i) hji, hrel hji⟩⟩, hrel, ?_⟩
-  · obtain ⟨w, hw, hwm⟩ := exists_word_eq hmaps hmono hcomp m.property
+  have hb : IsTwistedBasis (twistGen ρ) := by
+    refine ⟨fun m => ?_, fun i j hji => ⟨ρ i j, (hmaps i) hji, hrel hji⟩⟩
+    obtain ⟨w, hw, hwm⟩ := exists_word_eq hmaps hmono hcomp m.property
     refine ⟨w, ⟨hw, Subtype.ext (by rw [coe_prod_twistGen, hwm])⟩, fun l ⟨hl, hlm⟩ => ?_⟩
     refine eq_of_word_eq (ρ := ρ) hl hw ?_
     rw [← coe_prod_twistGen, hlm, hwm]
-  · calc #(twistMonoid ρ) ≤ #(List ι) := mk_le_of_injective (injective_eval_nil hmaps hmono hcomp)
-      _ ≤ max ℵ₀ #ι := mk_list_le_max ι
+  exact ⟨twistMonoid ρ, inferInstance, isCancelMul_twistMonoid hmaps hmono hcomp, twistGen ρ, hb,
+    hrel, hb.mk_le⟩
 
 end Construction
 
