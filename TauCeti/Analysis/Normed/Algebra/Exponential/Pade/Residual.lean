@@ -11,6 +11,7 @@ import TauCeti.Analysis.SpecialFunctions.Exp.Pade.Error
 import TauCeti.Analysis.Analytic.ComplexPower
 import TauCeti.Analysis.Normed.Algebra.PowerSeries
 import TauCeti.Analysis.Normed.Algebra.Exponential
+import TauCeti.RingTheory.PowerSeries.EvalAt
 import Mathlib.Analysis.Analytic.Polynomial
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 

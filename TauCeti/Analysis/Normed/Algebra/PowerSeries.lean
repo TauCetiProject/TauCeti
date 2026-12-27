@@ -6,10 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Calculus.FDeriv.Basic
+public import Mathlib.RingTheory.PowerSeries.Basic
 public import TauCeti.Analysis.Analytic.OfScalars
-public import TauCeti.RingTheory.PowerSeries.EvalAt
 import Mathlib.Analysis.Calculus.FDeriv.Pow
 import TauCeti.Analysis.Calculus.FDeriv.Pow
+import TauCeti.RingTheory.PowerSeries.EvalAt
 import TauCeti.RingTheory.PowerSeries.Radius
 
 /-!

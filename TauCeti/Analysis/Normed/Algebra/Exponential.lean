@@ -9,11 +9,12 @@ public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.Normed.Algebra.Exponential
 public import Mathlib.Analysis.SpecialFunctions.Exponential
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
+public import Mathlib.RingTheory.PowerSeries.Exp
 
-public import TauCeti.RingTheory.PowerSeries.Exp.Eval
 import Mathlib.Tactic.Module
 import TauCeti.Algebra.Ring.Commute
 import TauCeti.Analysis.Normed.Algebra.QuadraticRemainder
+import TauCeti.RingTheory.PowerSeries.Exp.Eval
 import TauCeti.Topology.Algebra.Field
 
 /-!
