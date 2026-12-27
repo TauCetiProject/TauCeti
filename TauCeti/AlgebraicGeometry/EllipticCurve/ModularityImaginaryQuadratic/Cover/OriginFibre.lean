@@ -116,7 +116,8 @@ theorem restrict_eq_infinity_iff_existsUnique_coverTwistRotationEquiv_smul_eq (P
     hN htrace e ht hB hmN
   rw [← hQ] at hsplit ⊢
   exact hsplit.restrict_eq_iff_existsUnique_smul_eq.trans
-    (coverTwistRotationEquiv hgen hy hS hR hnegR hξ hN htrace e ht hB hmN).bijective.existsUnique_iff
+    (coverTwistRotationEquiv hgen hy hS hR hnegR hξ hN htrace e ht hB
+      hmN).bijective.existsUnique_iff
 
 omit [Algebra.IsIntegral (W.quadraticTwistOf t 1).toAffine.FunctionField E] in
 /-- **The quotient maps on the fibres over the origin.** Let `d ∣ m`, and view a model `E` of the
