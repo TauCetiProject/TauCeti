@@ -25,6 +25,8 @@ its image preserves it; an endomorphism which lifts Frobenius and fixes a unifor
   irreducible element is `exp (-1)`.
 * `TauCeti.IsDiscreteValuationRing.valuation_algebraMap_zpow_of_irreducible`: the valuation of an
   integer power of an irreducible element.
+* `TauCeti.IsDiscreteValuationRing.valuation_algebraMap_le_exp_neg_iff`: the powers of the maximal
+  ideal of `R` in terms of the valuation.
 * `TauCeti.IsDiscreteValuationRing.isUniformizer_algebraMap_of_irreducible`: an irreducible element
   is a uniformizer.
 * `TauCeti.IsDiscreteValuationRing.integers_valuation_maximalIdeal`: `R` is the ring of integers of
@@ -54,6 +56,14 @@ for every integer `m`. -/
 theorem valuation_algebraMap_zpow_of_irreducible {π : R} (hπ : Irreducible π) (m : ℤ) :
     (maximalIdeal R).valuation K (algebraMap R K π ^ m) = WithZero.exp (-m) :=
   Valuation.map_zpow_of_eq_exp_neg_one _ (valuation_algebraMap_of_irreducible K hπ) m
+
+/-- An element of a discrete valuation ring has normalized valuation at most `exp (-n)` exactly when
+it lies in the `n`-th power of the maximal ideal. -/
+theorem valuation_algebraMap_le_exp_neg_iff {x : R} {n : ℕ} :
+    (maximalIdeal R).valuation K (algebraMap R K x) ≤ WithZero.exp (-(n : ℤ)) ↔
+      x ∈ IsLocalRing.maximalIdeal R ^ n := by
+  rw [HeightOneSpectrum.valuation_of_algebraMap, HeightOneSpectrum.intValuation_le_pow_iff_mem,
+    asIdeal_maximalIdeal]
 
 /-- An irreducible element of a discrete valuation ring is a uniformizer of the normalized discrete
 valuation of the fraction field. -/
