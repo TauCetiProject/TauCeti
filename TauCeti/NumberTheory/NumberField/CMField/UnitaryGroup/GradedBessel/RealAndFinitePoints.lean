@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.GradedBessel.Unimodular
-import TauCeti.MeasureTheory.Group.OrbitCutoff.ClassSum
 import TauCeti.MeasureTheory.Measure.Haar.ContinuousMulEquiv
 
 /-!
@@ -203,6 +202,7 @@ theorem isMulRightInvariant_besselFinite : ν₂.IsMulRightInvariant := by
   exact ((V.besselProdEquiv Y).isMulRightInvariant_of_prod
     (fun μ _ ↦ V.isMulRightInvariant_besselGroup Y μ) haar ν₂).2
 
+omit [MeasurableSpace (V.besselFinite Y)] [BorelSpace (V.besselFinite Y)] in
 /-- **Integrals over `R(𝔸)` of functions supported on a coset of a level in the finite variable.**
 Let `K` be a level of `G_f`. There is `c ≠ 0` such that for every `t₀ ∈ R_f` and every integrable
 `f` on `R(𝔸)` with `f (g, t₀ t) = 1_K(t) • a(g)` for `g ∈ R_∞` and `t ∈ R_f`, the function `a` is
@@ -216,10 +216,17 @@ theorem exists_integral_eq_smul_integral_besselInfinite {F : Type*} [NormedAddCo
         (K : Set (finiteAdelicUnitaryGroup E ι)).indicator (fun _ ↦ (1 : ℝ)) t • a g) →
     Integrable f μ → Integrable a ν₁ ∧ ∫ r, f r ∂μ = c • ∫ g, a g ∂ν₁ := by
   let J : Subgroup (V.besselFinite Y) := K.comap (V.besselFinite Y).subtype
-  obtain ⟨c, hc, h_eq⟩ := exists_integral_eq_smul_integral_fst (V.besselProdEquiv Y) μ ν₁
-    (K := J) (hK.isOpen.preimage continuous_subtypeVal)
+  obtain ⟨c, hc, h_eq⟩ := (V.besselProdEquiv Y).exists_integral_eq_smul_integral_fst μ ν₁
+    (K := (J : Set (V.besselFinite Y))) ⟨1, J.one_mem⟩ (hK.isOpen.preimage continuous_subtypeVal)
     ((V.isClosed_besselFinite Y).isClosedEmbedding_subtypeVal.isCompact_preimage hK.isCompact)
-  exact ⟨c, hc.ne', fun t₀ f a hfa hf ↦ h_eq t₀ hfa hf⟩
+  have hJ_ind (t : V.besselFinite Y) :
+      (J : Set (V.besselFinite Y)).indicator (fun _ ↦ (1 : ℝ)) t =
+        (K : Set (finiteAdelicUnitaryGroup E ι)).indicator (fun _ ↦ (1 : ℝ)) t := by
+    rw [show (J : Set (V.besselFinite Y)) = Subtype.val ⁻¹' (K : Set _) from
+      Subgroup.coe_comap _ _]
+    exact Set.indicator_comp_right (f := Subtype.val) (g := fun _ ↦ (1 : ℝ))
+  exact ⟨c, hc.ne', fun t₀ f a hfa hf ↦
+    h_eq t₀ (fun g t ↦ (hfa g t).trans (by rw [hJ_ind])) hf⟩
 
 end Measure
 

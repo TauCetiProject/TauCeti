@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Group.Prod
+public import Mathlib.MeasureTheory.Integral.Prod
 public import Mathlib.MeasureTheory.Measure.Haar.Unique
 -- Proof-only: a product measure is right invariant iff both factors are.
 import TauCeti.MeasureTheory.Group.Measure
@@ -35,6 +36,11 @@ invariant product are right invariant.
 * `ContinuousMulEquiv.exists_integral_eq_smul_integral_comp`: hence `∫ f dμ = c • ∫ f ∘ e dν`
   for one `c > 0` and every `f`. The additive version is
   `ContinuousAddEquiv.exists_integral_eq_smul_integral_comp`.
+* `ContinuousMulEquiv.exists_integral_eq_smul_integral_fst`: integrals on `G₁ × G₂ ≃ₜ* H` of
+  integrable functions supported on a translate `G₁ × t₀ · K` (with `K` nonempty, compact, and
+  open) and constant in the second coordinate along the translate reduce to integrals on `G₁` up
+  to a positive constant. The additive version is
+  `ContinuousAddEquiv.exists_integral_eq_smul_integral_fst`.
 * `ContinuousMulEquiv.isMulRightInvariant_of_prod`: the factors of a group isomorphic to a
   unimodular group are unimodular. The additive version is
   `ContinuousAddEquiv.isAddRightInvariant_of_prod`.
@@ -52,6 +58,9 @@ https://github.com/lsernau/grh-lean, where they are stated for the adelic Bessel
 `ContinuousMulEquiv.exists_integral_eq_smul_integral_comp` is extracted from
 `New.Filling.Fits.exists_integral_pi_eq` in `src/New/Spanning/Unfolding/BesselFormula.lean` of the
 same repository, stated there for the real points of a Bessel group and a product of local groups.
+`ContinuousMulEquiv.exists_integral_eq_smul_integral_fst` is adapted from
+`New.Grading.exists_integral_eq_mul_integral_besselReal` in
+`src/Lib/Weil/Periods/RealAndFinitePoints.lean` of the same repository.
 -/
 
 public section
@@ -123,6 +132,68 @@ theorem exists_integral_eq_smul_integral_comp [LocallyCompactSpace H]
   refine ⟨c⁻¹, inv_pos.2 hc, fun f ↦ ?_⟩
   rw [hmp.integral_comp e.toHomeomorph.measurableEmbedding, integral_smul_nnreal_measure,
     smul_smul, inv_mul_cancel₀ hc.ne', one_smul]
+
+omit [IsTopologicalGroup H] in
+/-- **Integrals on `G₁ × G₂ ≃ₜ* H` of functions supported on a translate `G₁ × t₀ · K` and
+constant in the second coordinate along it.**
+Let `μ` and `ν₁` be Haar measures on `H` and `G₁`, and let `K` be a nonempty compact open set in
+`G₂`. There is a constant `c > 0` such that for every `t₀ : G₂`, every normed space `W` over `ℝ`,
+and every integrable `f : H → W` with `f (e (g, t₀ * t)) = 1_K(t) • a g`, the function `a` is
+`ν₁`-integrable and `∫ r, f r ∂μ = c • ∫ g, a g ∂ν₁`. -/
+@[to_additive exists_integral_eq_smul_integral_fst
+  /-- **Integrals on `G₁ × G₂ ≃ₜ+ H` of functions supported on a translate `G₁ × (t₀ + K)` and
+constant in the second coordinate along it.**
+Let `μ` and `ν₁` be additive Haar measures on `H` and `G₁`, and let `K` be a nonempty compact open
+set in `G₂`. There is a constant `c > 0` such that for every `t₀ : G₂`, every normed space `W` over
+`ℝ`, and every integrable `f : H → W` with `f (e (g, t₀ + t)) = 1_K(t) • a g`, the function `a` is
+`ν₁`-integrable and `∫ r, f r ∂μ = c • ∫ g, a g ∂ν₁`. -/]
+theorem exists_integral_eq_smul_integral_fst {G₁ G₂ : Type*}
+    [Group G₁] [TopologicalSpace G₁] [IsTopologicalGroup G₁]
+    [LocallyCompactSpace G₁] [SecondCountableTopology G₁]
+    [MeasurableSpace G₁] [BorelSpace G₁]
+    [Group G₂] [TopologicalSpace G₂] [IsTopologicalGroup G₂]
+    [SecondCountableTopology G₂]
+    (e : G₁ × G₂ ≃ₜ* H) (μ : Measure H) [μ.IsHaarMeasure]
+    (ν₁ : Measure G₁) [ν₁.IsHaarMeasure] {K : Set G₂} (hKne : K.Nonempty)
+    (hKo : IsOpen K) (hKc : IsCompact K) :
+    ∃ c : ℝ, 0 < c ∧ ∀ {W : Type*} [NormedAddCommGroup W] [NormedSpace ℝ W] (t₀ : G₂)
+      {f : H → W} {a : G₁ → W},
+      (∀ g t, f (e (g, t₀ * t)) = K.indicator (fun _ ↦ (1 : ℝ)) t • a g) →
+      Integrable f μ → Integrable a ν₁ ∧ ∫ r, f r ∂μ = c • ∫ g, a g ∂ν₁ := by
+  borelize G₂
+  have : IsTopologicalGroup H :=
+    e.symm.toHomeomorph.isInducing.isTopologicalGroup e.symm.toMonoidHom
+  obtain ⟨k₀, hk₀⟩ := hKne
+  have : LocallyCompactSpace G₂ :=
+    hKc.locallyCompactSpace_of_mem_nhds_of_group (hKo.mem_nhds hk₀)
+  have : LocallyCompactSpace H := e.symm.toHomeomorph.isClosedEmbedding.locallyCompactSpace
+  have : SecondCountableTopology H := e.symm.toHomeomorph.secondCountableTopology
+  obtain ⟨κ, hκ, hmp⟩ := e.exists_measurePreserving_smul (ν₁.prod haar) μ
+  have hK₀ : (haar : Measure G₂) K ≠ 0 := hKo.measure_ne_zero haar ⟨k₀, hk₀⟩
+  have hKpos : 0 < (haar : Measure G₂).real K := ENNReal.toReal_pos hK₀ hKc.measure_ne_top
+  have hemb : MeasurableEmbedding e := e.toHomeomorph.measurableEmbedding
+  refine ⟨(κ⁻¹ : NNReal) * (haar : Measure G₂).real K,
+    mul_pos (by exact_mod_cast inv_pos.2 hκ) hKpos, fun {W} _ _ t₀ f a hfa hf ↦ ?_⟩
+  set τ := e (1, t₀)
+  have hprod (p : G₁ × G₂) :
+      f (τ * e p) = K.indicator (fun _ ↦ (1 : ℝ)) p.2 • a p.1 := by
+    rw [← map_mul, Prod.mk_mul_mk, one_mul, hfa]
+  have hint : Integrable (fun p : G₁ × G₂ ↦
+      K.indicator (fun _ ↦ (1 : ℝ)) p.2 • a p.1) (ν₁.prod haar) := by
+    simpa only [Function.comp_def, hprod] using
+      (hmp.integrable_comp_emb hemb).2 (hf.comp_mul_left τ).smul_measure_nnreal
+  obtain ⟨t, ht, hslice⟩ :=
+    exists_mem_of_measure_ne_zero_of_ae hK₀ (ae_restrict_of_ae hint.prod_left_ae)
+  refine ⟨by simpa [ht] using hslice, ?_⟩
+  calc ∫ r, f r ∂μ = ∫ r, f (τ * r) ∂μ := (integral_mul_left_eq_self f τ).symm
+    _ = (κ⁻¹ : NNReal) • ∫ p, K.indicator (fun _ ↦ (1 : ℝ)) p.2 • a p.1 ∂ν₁.prod haar := by
+        rw [← inv_smul_smul₀ hκ.ne' μ, integral_smul_nnreal_measure, ← hmp.integral_comp hemb]
+        simp [hprod]
+    _ = ((κ⁻¹ : NNReal) * (haar : Measure G₂).real K : ℝ) • ∫ g, a g ∂ν₁ := by
+        rw [← integral_prod_swap]
+        simp only [Prod.snd_swap, Prod.fst_swap, integral_prod_smul,
+          integral_indicator_const _ hKo.measurableSet, smul_eq_mul, mul_one, mul_smul,
+          NNReal.smul_def]
 
 /-- If `G₁ × G₂ ≃ₜ* H` and every Haar measure on `H` is right invariant, then so is every Haar
 measure on `G₁` and on `G₂`. -/

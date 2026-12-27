@@ -18,7 +18,7 @@ of `R(E)` and `J' = R_f ∩ K`, and each class `i : C` carries a measurable cuto
 for the stabilizer of `h i · J'` in `R(E)`.
 
 Then `[R] / J'` decomposes into the disjoint union of these class quotients: there is a constant
-`vol > 0` (independent of the integrand) such that for every strongly measurable function `F` on
+`vol > 0` (independent of the integrand) such that for every measurable function `F` on
 `R(𝔸)` that is left `R(E)`-invariant, right `J'`-invariant, and integrable over `[R]`, each slice
 `x ↦ (β i x).toReal • F (x, h i)` is integrable on `R_∞` and
 `∫_{[R]} F = vol • ∑ i, ∫_{R_∞} (β i x).toReal • F (x, h i) dν₁`
@@ -55,8 +55,8 @@ variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {ι : Type*} [Finty
 Let `K` be a unitary level of `G_f`, let `J' = R_f ∩ K`, and suppose finitely many finite points
 `h : C → R_f` index the double cosets of `R(E)` and `J'`, with cutoffs `β i` on `R_∞` for the
 stabilizer of `h i · J'` in `R(E)`. Then there is `vol > 0` such that for every normed space `W`
-over `ℝ` and every strongly measurable `F : R(𝔸) → W` that is left `R(E)`-invariant, right
-`J'`-invariant, and integrable over `[R]`, each slice `x ↦ (β i x).toReal • F (x, h i)` is
+over `ℝ` with its Borel σ-algebra and every measurable `F : R(𝔸) → W` that is left `R(E)`-invariant,
+right `J'`-invariant, and integrable over `[R]`, each slice `x ↦ (β i x).toReal • F (x, h i)` is
 integrable on `R_∞` and
 `∫_{[R]} F = vol • ∑ i, ∫_{R_∞} (β i x).toReal • F (x, h i) dν₁`. -/
 theorem exists_integral_cutoffMeasure_besselRationalPoints_eq_sum {C : Type*} [Fintype C]
@@ -76,8 +76,8 @@ theorem exists_integral_cutoffMeasure_besselRationalPoints_eq_sum {C : Type*} [F
         (K.comap (V.besselFinite Y).subtype) (h i),
         β i (((V.besselProdEquiv Y).symm u.val).1 * x) = 1) :
     ∃ vol : ℝ, 0 < vol ∧ ∀ {W : Type*} [NormedAddCommGroup W] [NormedSpace ℝ W]
-      {F : V.besselGroup Y → W},
-      StronglyMeasurable F →
+      [MeasurableSpace W] [BorelSpace W] {F : V.besselGroup Y → W},
+      Measurable F →
       (∀ γ ∈ (V.besselRationalPoints Y).subgroupOf (V.besselGroup Y), ∀ r, F (γ * r) = F r) →
       (∀ (r : V.besselGroup Y) (k : V.besselFinite Y), (k : finiteAdelicUnitaryGroup E ι) ∈ K →
         F (r * V.besselProdEquiv Y (1, k)) = F r) →
@@ -87,7 +87,6 @@ theorem exists_integral_cutoffMeasure_besselRationalPoints_eq_sum {C : Type*} [F
         ∫ r, F r ∂((V.besselRationalPoints Y).subgroupOf (V.besselGroup Y)).cutoffMeasure μ =
           vol • ∑ i : C, ∫ x : V.besselInfinite Y,
             (β i x).toReal • F (V.besselProdEquiv Y (x, h i)) ∂ν₁ := by
-  borelize ↥(V.besselFinite Y)
   let Γ := (V.besselRationalPoints Y).subgroupOf (V.besselGroup Y)
   have : Countable Γ := Γ.countable_of_discreteTopology
   let J : Subgroup (V.besselFinite Y) := K.comap (V.besselFinite Y).subtype
