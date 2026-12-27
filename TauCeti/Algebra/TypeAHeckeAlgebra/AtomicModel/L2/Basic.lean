@@ -33,6 +33,8 @@ the Hecke algebras, on countable alphabets of positive and negative letters.
 
 * `TauCeti.TypeAHeckeAlgebra.l2SignedChecked_toLp`: the `ℓ²` representation extends the algebraic
   one.
+* `TauCeti.TypeAHeckeAlgebra.inner_single_l2SignedChecked_single` identifies the matrix
+  coefficients in the word basis with those of the algebraic representation.
 * `TauCeti.TypeAHeckeAlgebra.l2SignedChecked_star`: for real `q` it is a star representation.
 
 ## References
@@ -44,7 +46,7 @@ the Hecke algebras, on countable alphabets of positive and negative letters.
 public section
 
 open Finsupp
-open scoped lp
+open scoped lp InnerProductSpace
 
 namespace TauCeti
 
@@ -104,6 +106,15 @@ theorem l2SignedChecked_toLp (x : TypeAHeckeAlgebra 𝕜 q n) (f : (Fin n → ι
   | algebraMap r => simp [Algebra.algebraMap_eq_smul_one]
   | add y z _ _ hy hz => simp only [map_add, _root_.add_apply, LinearMap.add_apply, hy, hz]
   | mul y z _ _ hy hz => simp only [map_mul, mul_apply_eq_comp, hy, hz]
+
+/-- The matrix coefficients of the representation on `ℓ²` in the orthonormal basis of words are
+those of the algebraic representation. -/
+theorem inner_single_l2SignedChecked_single (x : TypeAHeckeAlgebra 𝕜 q n) (u w : Fin n → ι) :
+    ⟪lp.single 2 u (1 : 𝕜), l2SignedChecked pos q x (lp.single 2 w 1)⟫_𝕜 =
+      signedChecked pos q x (single w 1) u := by
+  classical
+  rw [lp.inner_single_left, ← toLp_single, l2SignedChecked_toLp, toLp_apply]
+  simp
 
 /-- **The representation on `ℓ²` is a star representation** for a self-adjoint (real) parameter
 `q`: the self-adjoint generators `T i` act by self-adjoint operators. -/
