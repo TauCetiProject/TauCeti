@@ -738,17 +738,13 @@ theorem _root_.MDifferentiableAt.mfderiv_fundamentalVectorField_eq_of_hasMFDeriv
     (hv : HasMFDerivAt 𝓘(ℝ, ℝ) J (fun t : ℝ ↦ f (mulInvariantExp (t • ξ) • x)) 0
       ((1 : ℝ →L[ℝ] ℝ).smulRight v)) :
     mfderiv I' J f x (fundamentalVectorField I' ξ x) = v := by
-  have hx : mulInvariantExp (I := I) ((0 : ℝ) • ξ) • x = x := by
-    rw [zero_smul, mulInvariantExp_zero, one_smul]
-  -- Compose the differential of `f` with the initial velocity of the exponential orbit.
-  have hcomp := (hx ▸ hf).hasMFDerivAt.comp 0
-    (horbit.hasMFDerivAt_mulInvariantExp_smul_smul_zero ξ)
-  have hd := DFunLike.congr_fun (hcomp.mfderiv.symm.trans hv.mfderiv) (1 : ℝ)
-  rw [hx] at hd
-  -- The domains and codomains are tangent spaces at definitionally equal points, so the
-  -- composition and evaluation lemmas do not match. At `1`, `smulRight 1 w` gives `1 • w`.
-  change mfderiv I' J f x ((1 : ℝ) • fundamentalVectorField I' ξ x) = (1 : ℝ) • v at hd
-  simpa only [one_smul] using hd
+  have hcomp := (hf.comp_of_eq 1 horbit (one_smul G x)).hasMFDerivAt
+    |>.hasMFDerivAt_comp_mulInvariantExp_smul_zero ξ
+  rw [fundamentalVectorField_apply, ← mfderiv_comp_apply_of_eq (1 : G) hf horbit (one_smul G x)]
+  -- On the tangent line, `smulRight 1` is definitionally `toSpanSingleton`.
+  apply (ContinuousLinearMap.toSpanSingleton_inj (R₁ := ℝ)).mp
+  have hd := hasMFDerivAt_unique hcomp hv
+  exact hd
 
 /-- For a normed-space-valued map `f` differentiable at `x`, if `t ↦ f (exp (t ξ) • x)` has
 derivative `v` at zero and the orbit map through `x` is differentiable at the identity, the

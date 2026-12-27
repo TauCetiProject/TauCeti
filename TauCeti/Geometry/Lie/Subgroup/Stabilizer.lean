@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Lie.Subgroup.Embedded
 public import TauCeti.Geometry.Lie.Subgroup.OneParameter
 public import TauCeti.Geometry.Lie.Tangent.LieEquiv
 
+import TauCeti.Geometry.Lie.Exponential.Generation
 import TauCeti.Geometry.Lie.Subgroup.Differential
 import TauCeti.Geometry.Manifold.IsManifold.Basic
 import TauCeti.Topology.Algebra.ConstMulAction
@@ -49,6 +50,8 @@ with discrete stabilizer, at which the form is nondegenerate, a regular point of
 
 ## Main results
 
+* `TauCeti.Lie.mem_fixedPoints_or_isotropy_eq_bot_of_finrank_eq_one`: a connected
+  one-dimensional group acts locally freely away from its fixed points.
 * `TauCeti.Lie.mem_isotropy_fundamental_iff_closedOneParameterSubgroup_le`: `ξ ∈ 𝔤_x` exactly
   when the closed one-parameter subgroup `T_ξ`, the closure of `{exp (t ξ) | t ∈ ℝ}`, fixes `x`.
 * `TauCeti.Lie.isEmbeddedLieSubgroup_stabilizer`: the stabilizer of a point of a `T₁` space under a
@@ -161,6 +164,35 @@ theorem isotropy_eq_bot_of_stabilizer_eq_bot [CompleteSpace E'] {x : M}
   have h := mem_isotropy_fundamental_iff.1 hξ
   simpa only [hx, Subgroup.mem_bot, forall_mulInvariantExp_smul_eq_one_iff] using h
 
+omit [T2Space G] in
+/-- A smooth action of a connected one-dimensional Lie group on a Banach manifold has trivial
+isotropy algebra away from its fixed points. A nonzero isotropy algebra is the entire Lie algebra,
+so every exponential fixes the point, and exponentials generate the group. -/
+theorem mem_fixedPoints_or_isotropy_eq_bot_of_finrank_eq_one [PreconnectedSpace G]
+    [CompleteSpace E'] (hE : Module.finrank ℝ E = 1) (x : M) :
+    x ∈ MulAction.fixedPoints G M ∨ (InfinitesimalAction.fundamental I G I' M).isotropy x = ⊥ := by
+  have : FiniteDimensional ℝ E := Module.finite_of_finrank_pos (by omega)
+  have : T2Space G := I.t2Space_of_lieGroup ∞
+  have hdim : Module.finrank ℝ (GroupLieAlgebra I G) = 1 := by
+    rw [finrank_tangentSpace]
+    exact hE
+  have : IsSimpleOrder (Submodule ℝ (GroupLieAlgebra I G)) :=
+    is_simple_module_of_finrank_eq_one hdim
+  rcases eq_bot_or_eq_top ((InfinitesimalAction.fundamental I G I' M).isotropy x).toSubmodule
+      with h | h
+  · exact Or.inr ((LieSubalgebra.toSubmodule_eq_bot _).1 h)
+  left
+  have htop := (LieSubalgebra.toSubmodule_eq_top _).1 h
+  have hle : (⊤ : Subgroup G) ≤ MulAction.stabilizer G x := by
+    rw [← closure_range_lieExp_eq_top (I := I), Subgroup.closure_le]
+    rintro _ ⟨X, rfl⟩
+    rw [lieExp_eq_mulInvariantExp]
+    have hmem := (mem_isotropy_fundamental_iff (I' := I') (x := x) (ξ :=
+      leftInvariantDerivationEquivGroupLieAlgebra (I := I) (G := G)
+        BoundarylessManifold.isInteriorPoint X)).1 (by rw [htop]; exact LieSubalgebra.mem_top _) 1
+    rwa [one_smul] at hmem
+  exact fun g ↦ hle (Subgroup.mem_top g)
+
 end Complete
 
 variable [FiniteDimensional ℝ E]
@@ -256,36 +288,35 @@ theorem discreteTopology_stabilizer_iff_isotropy_eq_bot [CompleteSpace E'] {x : 
 
 end Smooth
 
-variable [FiniteDimensional ℝ E] [IsManifold I' 1 M] [ContMDiffSMul I I' 1 G M]
+variable [CompleteSpace E] [IsManifold I' 1 M] [ContMDiffSMul I I' 1 G M]
 
 include I I' in
 variable (I G I') in
 /-- **Locally free points satisfy `dim G ≤ dim M`.** At any point `x` with discrete stabilizer of a
-`C¹` action of a finite-dimensional real Lie group `G` on a manifold `M`,
-we have `dim G ≤ dim M`. -/
+`C¹` action of a Banach Lie group `G` on a finite-dimensional manifold `M`, the orbit differential
+is injective, so `G` is finite-dimensional and `dim G ≤ dim M`. -/
 theorem finrank_le_of_discreteTopology_stabilizer [FiniteDimensional ℝ E'] (x : M)
     [DiscreteTopology (MulAction.stabilizer G x)] :
     Module.finrank ℝ E ≤ Module.finrank ℝ E' := by
   have : T2Space G := I.t2Space_of_lieGroup ∞
-  have : CompleteSpace E := FiniteDimensional.completeSpace ℝ E
   -- If the orbit velocity vanishes, the exponential line lies in the discrete stabilizer.
-  refine LinearMap.finrank_le_finrank_of_injective
-    (f := (mfderiv I I' (fun g : G ↦ g • x) 1).toLinearMap) ?_
-  refine (injective_iff_map_eq_zero (mfderiv I I' (fun g : G ↦ g • x) 1)).2 ?_
-  intro ξ hξ
-  have hfix := (mulInvariantExp_smul_smul_eq_iff (I := I) (I' := I') (x := x) (ξ := ξ)).2
-    (by rw [fundamentalVectorField_apply]; exact hξ)
-  let c : ℝ → MulAction.stabilizer G x := fun t ↦ ⟨mulInvariantExp (t • ξ), hfix t⟩
-  have hc : Continuous c := Continuous.subtype_mk
-    (continuous_iff_continuousAt.2 fun t ↦
-      (hasMFDerivAt_mulInvariantExp_smul ξ t).mdifferentiableAt.continuousAt) _
-  exact forall_mulInvariantExp_smul_eq_one_iff.1 fun t ↦
-    (congrArg Subtype.val (TotallyDisconnectedSpace.eq_of_continuous c hc t 0)).trans (by simp [c])
+  have hinj : Function.Injective (mfderiv I I' (fun g : G ↦ g • x) 1) := by
+    rw [injective_iff_map_eq_zero]
+    intro ξ hξ
+    have hfix := (mulInvariantExp_smul_smul_eq_iff (I := I) (I' := I') (x := x) (ξ := ξ)).2
+      (by rw [fundamentalVectorField_apply]; exact hξ)
+    let c : ℝ → MulAction.stabilizer G x := fun t ↦ ⟨mulInvariantExp (t • ξ), hfix t⟩
+    have hc : Continuous c := (contMDiff_mulInvariantExp_smul ξ).continuous.subtype_mk hfix
+    exact forall_mulInvariantExp_smul_eq_one_iff.1 fun t ↦
+      (congrArg Subtype.val (TotallyDisconnectedSpace.eq_of_continuous c hc t 0)).trans
+        (by simp [c])
+  simpa only [finrank_tangentSpace] using LinearMap.finrank_le_finrank_of_injective
+    (f := (mfderiv I I' (fun g : G ↦ g • x) 1).toLinearMap) hinj
 
 include I I' in
 variable (I I') in
-/-- At any point `x` with trivial stabilizer of a `C¹` action of a finite-dimensional real Lie
-group `G` on a manifold `M`, we have `dim G ≤ dim M`. -/
+/-- At a point `x` with trivial stabilizer of a `C¹` action of a Banach Lie group `G` on a
+finite-dimensional manifold `M`, the group is finite-dimensional and `dim G ≤ dim M`. -/
 theorem finrank_le_of_stabilizer_eq_bot [FiniteDimensional ℝ E'] {x : M}
     (hx : MulAction.stabilizer G x = ⊥) :
     Module.finrank ℝ E ≤ Module.finrank ℝ E' := by

@@ -31,10 +31,9 @@ point, built from the local normal form at points with nontrivial stabilizers
 `TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Convexity`), from which the convexity theorem
 for such moment maps follows.
 
-For a circle, a compact connected commutative Lie group of dimension one, there are no other
-points: its isotropy algebras are `0` or all of `𝔤`, and a point whose isotropy algebra is `𝔤` is
-a critical point of every component of `μ`, hence fixed
-(`TauCeti.SmoothTwoForm.IsMomentMap.mem_fixedPoints_or_isotropy_eq_bot_of_finrank_eq_one`).
+In particular, every circle action is locally free away from its fixed points. This holds for
+smooth actions of connected one-dimensional Lie groups even without a moment map
+(`TauCeti.Lie.mem_fixedPoints_or_isotropy_eq_bot_of_finrank_eq_one`).
 
 ## Main results
 
@@ -50,8 +49,6 @@ All declarations are in the namespace `TauCeti.SmoothTwoForm.IsMomentMap`.
   of a level is the kernel of the differential of the moment map.
 * `exists_isConvexChart_subset_of_isotropy_eq_bot`: a moment map has arbitrarily small convexity
   charts around every point where the action is locally free and `σ` is nondegenerate.
-* `mem_fixedPoints_or_isotropy_eq_bot_of_finrank_eq_one`: a circle action is locally free off its
-  fixed points.
 
 ## References
 
@@ -229,47 +226,5 @@ theorem exists_isConvexChart_subset_of_isotropy_eq_bot
       ((h.surjective_mfderiv_toContinuousLinearMap_iff hσ).2 hx) hN
 
 end RegularChart
-
-/-! ### Circle actions are locally free off their fixed points -/
-
-section Circle
-
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
-  {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [CommGroup G] [LieGroup I ∞ G] [T2Space G]
-  [IsTopologicalGroup G] [CompactSpace G] [PreconnectedSpace G]
-  {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [FiniteDimensional ℝ E']
-  {H' : Type*} [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'}
-  {M : Type*} [TopologicalSpace M] [ChartedSpace H' M] [IsManifold I' ∞ M]
-  [MulAction G M] [ContMDiffSMul I I' ∞ G M]
-  {σ : SmoothTwoForm I' M} {μ : M → Module.Dual ℝ (GroupLieAlgebra I G)}
-
-/-- **A circle action is locally free off its fixed points.** Let a compact connected commutative
-Lie group `G` of dimension one act smoothly on a manifold `M` with a nondegenerate
-two-form `σ`, with moment map `μ`. Then every point of `M` is fixed by `G` or has trivial isotropy
-algebra. -/
-theorem mem_fixedPoints_or_isotropy_eq_bot_of_finrank_eq_one
-    (h : σ.IsMomentMap (InfinitesimalAction.fundamental I G I' M) μ) (hσ : σ.IsNondegenerate)
-    (hE : Module.finrank ℝ E = 1) (x : M) :
-    x ∈ MulAction.fixedPoints G M ∨ (InfinitesimalAction.fundamental I G I' M).isotropy x = ⊥ := by
-  have : IsMulCommutative G := ⟨⟨mul_comm⟩⟩
-  refine or_iff_not_imp_right.2 fun hx ↦ ?_
-  -- A nonzero subspace of the line `𝔤` is all of `𝔤`.
-  have htop : (InfinitesimalAction.fundamental I G I' M).isotropy x = ⊤ := by
-    rw [← LieSubalgebra.toSubmodule_inj, LieSubalgebra.top_toSubmodule]
-    refine Submodule.eq_top_of_finrank_eq (le_antisymm (Submodule.finrank_le _) ?_)
-    -- `GroupLieAlgebra I G` is the tangent space at `1`, which is the model space `E` by
-    -- definition, so `hE` is its dimension.
-    rw [show Module.finrank ℝ (GroupLieAlgebra I G) = 1 from hE, Nat.one_le_iff_ne_zero,
-      Ne, Submodule.finrank_eq_zero, LieSubalgebra.toSubmodule_eq_bot]
-    exact hx
-  -- So `x` is critical for every component, in particular for a generic one, whose critical
-  -- set is the fixed-point set.
-  obtain ⟨ξ, hξ⟩ := (dense_setOf_criticalPoints_eq_fixedPoints G h hσ).nonempty
-  rw [← mem_ofPred_eq.mp hξ, h.mem_criticalPoints_iff_mem_isotropy (hσ.nondegenerate_bilinFormAt x),
-    htop]
-  exact LieSubalgebra.mem_top ξ
-
-end Circle
 
 end TauCeti.SmoothTwoForm.IsMomentMap

@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Lie.FundamentalVectorField
 public import TauCeti.Geometry.Manifold.IntegralCurve.GlobalFlow
 import TauCeti.Geometry.Lie.Interior
 import TauCeti.Geometry.Manifold.MFDeriv.Constancy
+import TauCeti.Geometry.Manifold.MFDeriv.Prod
 
 /-!
 # Flows of fundamental vector fields
@@ -78,7 +79,7 @@ theorem _root_.GroupLieAlgebra.flowOf_fundamentalVectorField (ξ : GroupLieAlgeb
   have horbit (y : M) : MDifferentiableAt I I' (fun k : G ↦ k • y) 1 := by
     have h := ha 0 y
     rw [zero_smul, mulInvariantExp_zero] at h
-    exact h.comp 1 (mdifferentiableAt_id.prodMk mdifferentiableAt_const)
+    exact MDifferentiableAt.curry_left (f := fun g : G ↦ fun z : M ↦ g • z) h
   have hc := isCompleteVectorField_fundamentalVectorField horbit ξ
   have ht := hc.mem_maximalIntegralCurveInterval x t
   obtain ⟨γ, a, b, hγ, hγ0, h0, htab, heq⟩ :=

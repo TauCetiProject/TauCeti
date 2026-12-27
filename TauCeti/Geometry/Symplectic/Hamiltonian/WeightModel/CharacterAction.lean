@@ -259,7 +259,8 @@ theorem apply_fundamentalLinearMap_eq_weightGenerator
     (ξ : GroupLieAlgebra I G) (v : V) :
     L (fundamentalLinearMap I G V ξ v) = weightGenerator (fun k ↦ α k ξ) (L v) := by
   have h := mfderiv_fundamentalVectorField_eq_weightGenerator (I' := 𝓘(ℝ, V))
-    L.mdifferentiableAt hα (fun g ↦ hLχ g v) ξ
+    L.mdifferentiableAt (ContMDiffSMul.mdifferentiableAt_smul_const (n := ∞) (by simp) v 1)
+    hα (fun g ↦ hLχ g v) ξ
   rw [L.mfderiv_eq] at h
   rw [fundamentalLinearMap_apply_eq_fundamentalVectorField, NormedSpace.fromTangentSpace_apply]
   exact h

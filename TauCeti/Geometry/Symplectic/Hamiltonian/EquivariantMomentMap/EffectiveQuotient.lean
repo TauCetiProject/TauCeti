@@ -37,13 +37,15 @@ Let a commutative Lie group `G`, such as a torus, act smoothly on a manifold `M`
 * **The dimension of the moment image.** For a nondegenerate `σ` on a preconnected
   manifold, the affine span of `μ(M)` has dimension `dim G - dim K = dim (G ⧸ K)`
   (`IsMomentMap.finrank_vectorSpan_range_add_finrank_lieSubalgebraOfSubgroup_ker`, in the namespace
-  `TauCeti.SmoothTwoForm`, for any Lie group), which is the dimension of the effective quotient
+  `TauCeti.SmoothTwoForm`, for any finite-dimensional Lie group). This is the dimension of
+  the effective quotient
   (`TauCeti.SmoothTwoForm.IsMomentMap.finrank_quotientModelSpace_ker_toPermHom`). The descent
   matches this with the effective quotient: the image of `ν` affinely spans `Lie(G ⧸ K)*`, as
   `G ⧸ K` acts effectively
   (`TauCeti.SmoothTwoForm.IsMomentMap.affineSpan_range_eq_top_of_faithfulSMul`), and
-  `μ = μ x₀ + dπ^* ν` with `dπ^*` injective. For a compact connected `M` the image `μ(M)` is the
-  moment polytope of the convexity theorem of Atiyah and Guillemin–Sternberg, and the descent
+  `μ = μ x₀ + dπ^* ν` with `dπ^*` injective. For a Hamiltonian torus action on a compact
+  connected Hausdorff symplectic manifold without boundary, `μ(M)` is the moment polytope of
+  the convexity theorem of Atiyah and Guillemin–Sternberg. The descent
   identifies it, through the injective affine map `ν' ↦ μ x₀ + dπ^* ν'`, with the full-dimensional
   moment polytope `ν(M)` of the effective quotient. For instance a trivial action has kernel the
   whole group, and its moment image is a point.

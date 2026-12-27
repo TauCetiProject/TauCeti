@@ -100,16 +100,16 @@ section OrbitTangent
 
 attribute [local instance] ContMDiffMul.boundarylessManifold
 
-variable [FiniteDimensional ℝ E] [CompleteSpace E'] [IsManifold I' ∞ M]
-
-omit [FiniteDimensional ℝ E] [CompleteSpace E'] [IsManifold I' ∞ M] in
+omit [ContMDiffSMul I I' ∞ G M] in
 /-- **Fundamental vector fields of one-parameter subgroups normalizing a subgroup.** Let `x` be a
-point fixed by a subgroup `K` of `G`. If every `exp (t ξ)` normalizes `K`, then `ξ_M(x)` is fixed by
+point fixed by a subgroup `K` of `G`, with orbit map differentiable at the identity and each element
+of `K` acting differentiably at `x`. If every `exp (t ξ)` normalizes `K`, then `ξ_M(x)` is fixed by
 the differentials at `x` of the elements of `K`: each `k ∈ K` fixes every point `exp (t ξ) • x` of
 the orbit curve of `ξ` through `x`, since `exp (-t ξ) k exp (t ξ) ∈ K`. -/
 theorem fundamentalVectorField_mem_fixedTangentSubspace_of_mulInvariantExp_mem_normalizer
     [CompleteSpace E] [T2Space G] (K : Subgroup G) {x : M}
-    (hx : x ∈ MulAction.fixedPoints K M) {ξ : GroupLieAlgebra I G}
+    (hx : x ∈ MulAction.fixedPoints K M) (horbit : MDifferentiableAt I I' (fun k : G ↦ k • x) 1)
+    (hK : ∀ k : K, MDifferentiableAt I' I' (fun y : M ↦ k • y) x) {ξ : GroupLieAlgebra I G}
     (hξ : ∀ t : ℝ, mulInvariantExp (I := I) (t • ξ) ∈ Subgroup.normalizer (K : Set G)) :
     fundamentalVectorField I' ξ x ∈ fixedTangentSubspace I' K x := by
   refine (mem_fixedTangentSubspace_iff_of_mem_fixedPoints hx).2 fun k ↦ ?_
@@ -123,14 +123,12 @@ theorem fundamentalVectorField_mem_fixedTangentSubspace_of_mulInvariantExp_mem_n
     have h := hx ⟨_, hconj⟩
     rw [Subgroup.mk_smul, mul_smul, mul_smul] at h
     rw [Subgroup.smul_def, ← smul_left_cancel_iff n⁻¹, h, inv_smul_smul]
-  have hk : MDifferentiableAt I' I' (fun y : M ↦ k • y) x :=
-    (ContMDiffSMul.contMDiff_const_smul (I := I) (n := ∞) (k : G)).mdifferentiableAt (by simp)
-  -- Differentiate `k • γ t = γ t` at `t = 0`, where `γ` is an integral curve of `ξ_M`.
-  have horbit := ContMDiffSMul.mdifferentiableAt_smul_const
-    (I := I) (I' := I') (n := ∞) (by simp) x (1 : G)
+  -- Differentiate the identity along the exponential orbit at time zero.
   have hγ := horbit.hasMFDerivAt_mulInvariantExp_smul_smul_zero ξ
   rw [← funext hfix] at hγ
-  exact hk.mfderiv_fundamentalVectorField_eq_of_hasMFDerivAt horbit hγ
+  exact (hK k).mfderiv_fundamentalVectorField_eq_of_hasMFDerivAt horbit hγ
+
+variable [FiniteDimensional ℝ E] [CompleteSpace E'] [IsManifold I' ∞ M]
 
 omit [FiniteDimensional ℝ E] in
 variable (I) in
@@ -251,7 +249,10 @@ theorem mem_map_eval_inf_fixedTangentSubspace_iff [T2Space G] {K : Subgroup G}
   rintro ⟨ξ, hξ, hN, rfl⟩
   rw [← map_eval_inf_fixedTangentSubspace_eq hK hx]
   exact ⟨⟨ξ, hξ, by simp⟩,
-    fundamentalVectorField_mem_fixedTangentSubspace_of_mulInvariantExp_mem_normalizer K hx hN⟩
+    fundamentalVectorField_mem_fixedTangentSubspace_of_mulInvariantExp_mem_normalizer K hx
+      (ContMDiffSMul.mdifferentiableAt_smul_const (n := ∞) (by simp) x 1)
+      (fun k ↦ (ContMDiffSMul.contMDiff_const_smul (I := I) (n := ∞) (k : G)).mdifferentiableAt
+        (by simp)) hN⟩
 
 /-- **Fixed orbit directions of a coadjoint stabilizer algebra.** Let `x` be a point fixed by a
 compact subgroup `K` of the coadjoint stabilizer `G_ν` of `ν ∈ 𝔤*`. A vector of `𝔤_ν · x` is fixed

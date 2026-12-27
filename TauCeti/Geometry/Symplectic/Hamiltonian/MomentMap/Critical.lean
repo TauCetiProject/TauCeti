@@ -170,7 +170,7 @@ end FixedPoints
 
 section Group
 
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
   {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [Group G] [LieGroup I ∞ G] [T2Space G]
   [IsTopologicalGroup G]
@@ -182,6 +182,10 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
 
 attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
 attribute [local instance] ContMDiffMul.boundarylessManifold
+
+section Complete
+
+variable [CompleteSpace E]
 
 /-- **Critical points of a moment map component and closed one-parameter subgroups.** For a
 moment map of a smooth group action and a point `x` where `σ` is nondegenerate, `x` is a critical
@@ -218,6 +222,10 @@ theorem criticalPoints_eq_fixedPoints_of_eq_top
   rw [h.mem_criticalPoints_iff_closedOneParameterSubgroup_le (hσ.nondegenerate_bilinFormAt x), hξ,
     MulAction.mem_fixedPoints]
   exact ⟨fun hle g ↦ hle (Subgroup.mem_top g), fun hfix g _ ↦ hfix g⟩
+
+end Complete
+
+variable [FiniteDimensional ℝ E]
 
 variable (G) in
 /-- **Generic components of a torus moment map have critical set `M^G`.** For a moment map of a

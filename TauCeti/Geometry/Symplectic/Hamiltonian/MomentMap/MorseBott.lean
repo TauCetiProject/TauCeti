@@ -184,16 +184,28 @@ attribute [local instance] ContMDiffMul.boundarylessManifold
 
 section General
 
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
   {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [Group G] [LieGroup I ∞ G] [T2Space G]
   [IsTopologicalGroup G]
-  {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [FiniteDimensional ℝ E']
-  {H' : Type*} [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'} [I'.Boundaryless]
-  {M : Type*} [TopologicalSpace M] [ChartedSpace H' M] [IsManifold I' ∞ M] [T2Space M]
+  {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E']
+  {H' : Type*} [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'}
+  {M : Type*} [TopologicalSpace M] [ChartedSpace H' M] [IsManifold I' ∞ M]
   [MulAction G M] [ContMDiffSMul I I' ∞ G M]
   {σ : SmoothTwoForm I' M} {μ : M → Module.Dual ℝ (GroupLieAlgebra I G)}
   {ξ : GroupLieAlgebra I G}
+
+/-- **The critical set of `μ^ξ` is the union of the fixed sets `M^{T_ξ}_d`**, the points fixed by
+the closure `T_ξ` of `{exp (t ξ) | t ∈ ℝ}` at which the fixed tangent subspace of `T_ξ` has
+finrank `d`. -/
+theorem criticalPoints_eq_iUnion_fixedPointsOfFinrank [CompleteSpace E] [CompleteSpace E']
+    (h : σ.IsMomentMap (InfinitesimalAction.fundamental I G I' M) μ)
+    (hσ : σ.IsNondegenerate) (ξ : GroupLieAlgebra I G) :
+    criticalPoints I' (fun y ↦ μ y ξ) =
+      ⋃ d, fixedPointsOfFinrank I' (Lie.closedOneParameterSubgroup ξ) M d := by
+  rw [h.criticalPoints_eq_fixedPoints hσ, iUnion_fixedPointsOfFinrank]
+
+variable [FiniteDimensional ℝ E] [FiniteDimensional ℝ E'] [I'.Boundaryless] [T2Space M]
 
 omit [T2Space G] [IsTopologicalGroup G] [I'.Boundaryless] [T2Space M] in
 /-- At a critical point of `μ^ξ`, the fundamental vector field `ξ_M` vanishes. -/
@@ -223,17 +235,6 @@ theorem isNondegenerateCriticalSubmanifold_of_fixedTangentSubspace_le
   rw [mem_fixedTangentSubspace_iff_of_mem_fixedPoints (hfix s)]
   exact fun g ↦ (h.criticalHessian_apply_eq_zero_iff hσ
     (h.fundamentalVectorField_eq_zero_of_mem_criticalPoints hσ (hcrit s)) v).1 hv g g.property
-
-omit [I'.Boundaryless] [T2Space M] in
-/-- **The critical set of `μ^ξ` is the union of the fixed sets `M^{T_ξ}_d`**, the points fixed by
-the closure `T_ξ` of `{exp (t ξ) | t ∈ ℝ}` at which the fixed tangent subspace of `T_ξ` has
-dimension `d`. -/
-theorem criticalPoints_eq_iUnion_fixedPointsOfFinrank
-    (h : σ.IsMomentMap (InfinitesimalAction.fundamental I G I' M) μ)
-    (hσ : σ.IsNondegenerate) (ξ : GroupLieAlgebra I G) :
-    criticalPoints I' (fun y ↦ μ y ξ) =
-      ⋃ d, fixedPointsOfFinrank I' (Lie.closedOneParameterSubgroup ξ) M d := by
-  rw [h.criticalPoints_eq_fixedPoints hσ, iUnion_fixedPointsOfFinrank]
 
 section Index
 

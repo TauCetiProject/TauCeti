@@ -32,24 +32,28 @@ definition of the fundamental vector fields, and at `g` it reduces to the identi
 * the derivative at `g` is injective exactly when the isotropy algebra `𝔤_x` is trivial
   (`TauCeti.injective_mfderiv_smul_const_iff`).
 
-Hence the orbit map is an **immersion** exactly
-when the action is locally free at `x`, that is, `𝔤_x = 0`
-(`TauCeti.isImmersion_smul_const_iff`). For finite-dimensional `G`, by
-`TauCeti.Lie.discreteTopology_stabilizer_iff_isotropy_eq_bot` this means that the stabilizer `G_x`
-is discrete. At a point with trivial stabilizer, `𝔤_x = 0` and `dim G ≤ dim M` even on a
-non-Hausdorff manifold with corners (`TauCeti.Lie.isotropy_eq_bot_of_stabilizer_eq_bot`,
-`TauCeti.Lie.finrank_le_of_stabilizer_eq_bot`). This dimension bound applies to free `C¹` actions
-on nonempty manifolds (`ModelWithCorners.finrank_le_of_isCancelSMul`,
+Suppose the models of `G` and `M` are boundaryless and `M` is finite-dimensional. Then the orbit
+map is an **immersion** exactly when the isotropy algebra `𝔤_x` vanishes
+(`TauCeti.isImmersion_smul_const_iff`). In this case the orbit differential embeds the Lie algebra
+into a finite-dimensional space, so `G` itself is finite-dimensional. For finite-dimensional `G`,
+vanishing of `𝔤_x` is equivalent to discreteness of the stabilizer `G_x`
+(`TauCeti.Lie.discreteTopology_stabilizer_iff_isotropy_eq_bot`).
+
+At a point with trivial stabilizer, `𝔤_x = 0` even for Banach Lie groups
+(`TauCeti.Lie.isotropy_eq_bot_of_stabilizer_eq_bot`). The bound `dim G ≤ dim M` holds for a
+`C¹` action on a finite-dimensional manifold, possibly non-Hausdorff and with corners
+(`TauCeti.Lie.finrank_le_of_stabilizer_eq_bot`). It applies to free actions on nonempty such
+manifolds (`ModelWithCorners.finrank_le_of_isCancelSMul`,
 `ModelWithCorners.finrank_le_of_isCancelVAdd`).
 
-For a proper action the orbit map is moreover a closed topological embedding at a free point
-(`ProperSMul.isClosedEmbedding_smul_const`). Thus **the orbit map of a free point of a proper
-smooth action on a boundaryless manifold is a smooth embedding with closed image**
-(`TauCeti.isSmoothEmbedding_smul_const`). This is the first step of the proof of the quotient
-manifold theorem for free proper actions.
+For a proper action the orbit map is a closed topological embedding at a free point
+(`ProperSMul.isClosedEmbedding_smul_const`). Thus, under the model assumptions of the immersion
+criterion above, the orbit map of a free point of a proper smooth action is a **smooth embedding
+with closed image** (`TauCeti.isSmoothEmbedding_smul_const`).
 
-At an arbitrary point the orbit map factors through the homogeneous space `G ⧸ G_x`; that map is
-an injective immersion, and for a proper action a smooth embedding with closed image, in
+For finite-dimensional boundaryless models of both `G` and `M`, at an arbitrary point the orbit
+map factors through the homogeneous space `G ⧸ G_x` via an injective immersion, which for a proper
+action is a smooth embedding with closed image. See
 `TauCeti.Geometry.Manifold.GroupAction.HomogeneousOrbit`.
 
 ## References
@@ -84,9 +88,8 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
 variable [FiniteDimensional ℝ E'] [I.Boundaryless] [I'.Boundaryless]
 
-/-- **Orbit maps of locally free points are immersions.** The orbit map `g ↦ g • x` of a smooth
-action is an immersion exactly when the isotropy algebra `𝔤_x` is trivial, that is, when the
-action is locally free at `x`. -/
+/-- For a smooth action of a Banach Lie group on a finite-dimensional manifold, both with
+boundaryless models, the orbit map `g ↦ g • x` is an immersion exactly when `𝔤_x` is trivial. -/
 theorem isImmersion_smul_const_iff {x : M} :
     IsImmersion I I' ∞ (fun g : G ↦ g • x) ↔
       (InfinitesimalAction.fundamental I G I' M).isotropy x = ⊥ := by
@@ -98,21 +101,18 @@ theorem isImmersion_smul_const_iff {x : M} :
     exact (ContMDiffSMul.contMDiff_smul_const x).isImmersion_of_injective_mfderiv (by simp)
       fun g ↦ (injective_mfderiv_smul_const_iff x g).2 hx
 
-variable [FiniteDimensional ℝ E]
-
-omit [CompleteSpace E] [CompleteSpace E'] in
-/-- **Orbit maps of free points are immersions.** Where the stabilizer of `x` is trivial, the
-orbit map `g ↦ g • x` of a smooth action on a boundaryless manifold is an immersion. -/
+omit [CompleteSpace E'] in
+/-- For a smooth action of a Banach Lie group on a finite-dimensional manifold, both with
+boundaryless models, the orbit map `g ↦ g • x` is an immersion at free points. -/
 theorem isImmersion_smul_const_of_stabilizer_eq_bot {x : M}
     (hx : MulAction.stabilizer G x = ⊥) : IsImmersion I I' ∞ (fun g : G ↦ g • x) :=
-  letI := FiniteDimensional.completeSpace ℝ E
   letI := FiniteDimensional.completeSpace ℝ E'
   isImmersion_smul_const_iff.2 (Lie.isotropy_eq_bot_of_stabilizer_eq_bot hx)
 
-omit [CompleteSpace E] [CompleteSpace E'] in
-/-- **Free orbits of proper smooth actions are closed embedded submanifolds.** Where the stabilizer
-of `x` is trivial, the orbit map `g ↦ g • x` of a proper smooth action is a smooth embedding. Its
-image, the orbit of `x`, is closed (`ProperSMul.isClosed_orbit`). -/
+omit [CompleteSpace E'] in
+/-- For a proper smooth action of a Banach Lie group on a finite-dimensional manifold, both
+with boundaryless models, the orbit map of a free point is a smooth embedding. Its image, the
+orbit of `x`, is closed (`ProperSMul.isClosed_orbit`). -/
 theorem isSmoothEmbedding_smul_const [ProperSMul G M] {x : M}
     (hx : MulAction.stabilizer G x = ⊥) : IsSmoothEmbedding I I' ∞ (fun g : G ↦ g • x) := by
   have : T2Space G := I.t2Space_of_lieGroup ∞
@@ -123,7 +123,7 @@ end Immersion
 
 section Free
 
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
   {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [Group G] [LieGroup I ∞ G]
   {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E']
@@ -133,7 +133,8 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
 
 include I G I' M in
 variable (I G I' M) in
-/-- A free `C¹` action of `G` on a nonempty manifold `M` satisfies `dim G ≤ dim M`. -/
+/-- A free `C¹` action of a Banach Lie group `G` on a nonempty finite-dimensional manifold `M`
+forces `G` to be finite-dimensional with `dim G ≤ dim M`. -/
 theorem _root_.ModelWithCorners.finrank_le_of_isCancelSMul [FiniteDimensional ℝ E']
     [IsCancelSMul G M] [Nonempty M] :
     Module.finrank ℝ E ≤ Module.finrank ℝ E' :=
@@ -144,7 +145,7 @@ end Free
 
 section Additive
 
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
   {A : Type*} [TopologicalSpace A] [ChartedSpace H A] [AddGroup A] [LieAddGroup I ∞ A]
   {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [FiniteDimensional ℝ E']
@@ -154,8 +155,8 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
 
 include I I' in
 variable (I I') in
-/-- Where the additive stabilizer of `x` is trivial, a `C¹` action of a finite-dimensional
-additive Lie group `A` on a finite-dimensional manifold `N` satisfies `dim A ≤ dim N`. -/
+/-- For a `C¹` action of an additive Banach Lie group `A` on a finite-dimensional manifold `N`,
+a point with trivial stabilizer forces `A` to be finite-dimensional with `dim A ≤ dim N`. -/
 theorem _root_.ModelWithCorners.finrank_le_of_addAction_stabilizer_eq_bot {x : N}
     (hx : AddAction.stabilizer A x = ⊥) :
     Module.finrank ℝ E ≤ Module.finrank ℝ E' :=
@@ -164,7 +165,8 @@ theorem _root_.ModelWithCorners.finrank_le_of_addAction_stabilizer_eq_bot {x : N
 
 include I A I' N in
 variable (I A I' N) in
-/-- A free `C¹` additive action of `A` on a nonempty manifold `N` satisfies `dim A ≤ dim N`. -/
+/-- A free `C¹` action of an additive Banach Lie group `A` on a nonempty finite-dimensional
+manifold `N` forces `A` to be finite-dimensional with `dim A ≤ dim N`. -/
 theorem _root_.ModelWithCorners.finrank_le_of_isCancelVAdd [IsCancelVAdd A N] [Nonempty N] :
     Module.finrank ℝ E ≤ Module.finrank ℝ E' :=
   I.finrank_le_of_isCancelSMul (Multiplicative A) I' N

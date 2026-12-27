@@ -29,18 +29,19 @@ direction of the affine span is the annihilator of `𝔨`. In particular the aff
 has dimension `dim 𝔤 - dim 𝔨`, it is all of `𝔤*` exactly when the infinitesimal action is
 injective, and `μ` is constant exactly when the action is trivial.
 
-For a smooth action of a Lie group `G`, an element `ξ` of the Lie algebra lies in `𝔨` exactly when
-every `exp (t ξ)` acts trivially on `M`, so `𝔨` is the Lie algebra of the kernel `K = ⋂ₓ G_x` of
-the action, and the affine span of `μ(M)` has dimension `dim G - dim K`
+For a smooth action of a Banach Lie group `G`, an element `ξ` of the Lie algebra lies in `𝔨` exactly
+when every `exp (t ξ)` acts trivially on `M`. For finite-dimensional `G`, this identifies `𝔨` with
+the Lie algebra of `K = ⋂ₓ G_x`, and the affine span of `μ(M)` has dimension `dim G - dim K`
 (`IsMomentMap.finrank_vectorSpan_range_add_finrank_lieSubalgebraOfSubgroup_ker`, in the namespace
 `TauCeti.SmoothTwoForm`). If the action is effective (`FaithfulSMul G M`), then `𝔨 = 0`, so
 **the image of the moment map has full affine dimension `dim G`**: its affine span is all of `𝔤*`
-(`TauCeti.SmoothTwoForm.IsMomentMap.affineSpan_range_eq_top_of_faithfulSMul`). For a torus acting
-on a compact connected symplectic manifold, `μ(M)` is a convex polytope by the convexity theorem
-of Atiyah and Guillemin–Sternberg, and a convex set with full affine span has nonempty interior.
-So this is the statement that the moment polytope of an effective torus action is full-dimensional.
+(`TauCeti.SmoothTwoForm.IsMomentMap.affineSpan_range_eq_top_of_faithfulSMul`). These affine span
+statements require neither closedness of `σ` nor equivariance of `μ`, and `M` need not be compact.
 
-Neither closedness of `σ` nor equivariance of `μ` is used, and `M` need not be compact.
+For a Hamiltonian torus action on a compact connected Hausdorff symplectic manifold without
+boundary, `μ(M)` is a convex polytope by the convexity theorem of Atiyah and Guillemin–Sternberg.
+A convex set with full affine span has nonempty interior, so the moment polytope of an effective
+action in this setting is full-dimensional.
 
 ## Main results
 
@@ -200,7 +201,7 @@ end Infinitesimal
 
 section Group
 
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
   {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [Group G] [LieGroup I ∞ G] [T2Space G]
   {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [CompleteSpace E']
@@ -214,16 +215,17 @@ attribute [local instance] ContMDiffMul.boundarylessManifold
 
 /-- **The affine support of a group moment map.** For a moment map of a smooth action of a Lie
 group `G` on a preconnected manifold with a nondegenerate form, `ξ` annihilates the direction of
-the affine span of `μ(M)` exactly when every `exp (t ξ)` acts trivially on `M`. So that direction
-is the annihilator of the Lie algebra of the kernel `⋂ₓ G_x` of the action. -/
-theorem mem_dualCoannihilator_vectorSpan_range_iff
+the affine span of `μ(M)` exactly when every `exp (t ξ)` acts trivially on `M`. This holds even for
+Banach Lie groups. -/
+theorem mem_dualCoannihilator_vectorSpan_range_iff [CompleteSpace E]
     (h : σ.IsMomentMap (InfinitesimalAction.fundamental I G I' M) μ) (hσ : σ.IsNondegenerate)
     {ξ : GroupLieAlgebra I G} :
     ξ ∈ (vectorSpan ℝ (range μ)).dualCoannihilator ↔
       ∀ (t : ℝ) (x : M), mulInvariantExp (I := I) (t • ξ) • x = x := by
-  have : CompleteSpace E := FiniteDimensional.completeSpace ℝ E
   rw [h.dualCoannihilator_vectorSpan_range hσ,
     InfinitesimalAction.mem_ker_toLinearMap_fundamental_iff]
+
+variable [FiniteDimensional ℝ E]
 
 /-- **The Lie algebra of the kernel of a Hamiltonian action.** For a moment map of a smooth action
 of a Lie group `G` on a preconnected manifold with a nondegenerate form, a left-invariant

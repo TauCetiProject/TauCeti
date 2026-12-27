@@ -175,15 +175,17 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E
   {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [Group G] [LieGroup I ∞ G] [T2Space G]
   {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E']
   {H' : Type*} [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'}
-  {M : Type*} [TopologicalSpace M] [ChartedSpace H' M] [MulAction G M] [ContMDiffSMul I I' ∞ G M]
+  {M : Type*} [TopologicalSpace M] [ChartedSpace H' M] [MulAction G M]
 
-/-- Let `f : M → ℂ^ι` be differentiable at `x`, and let `g` act at `x` through `f` by the rotation
+/-- Suppose the orbit map of `x` is differentiable at the identity, `f : M → ℂ^ι` is differentiable
+at `x`, and `g` acts at `x` through `f` by the rotation
 `zₖ ↦ χₖ(g) zₖ`, for characters `χₖ` with real weights `αₖ`, `χₖ (exp ξ) = e^{i αₖ(ξ)}`. Then `f`
 sends the fundamental vector field `ξ_M` at `x` to the generator of the rotation by the angles
 `αₖ(ξ)`: along `t ↦ exp (t ξ) • x`, the map `f` is the rotation by the angles `t αₖ(ξ)`. -/
 theorem mfderiv_fundamentalVectorField_eq_weightGenerator {ι : Type*} [Fintype ι]
     {f : M → EuclideanSpace ℝ ι × EuclideanSpace ℝ ι} {x : M}
     (hf : MDifferentiableAt I' 𝓘(ℝ, EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) f x)
+    (horbit : MDifferentiableAt I I' (fun k : G ↦ k • x) 1)
     {F : Type*} [FunLike F G Circle] {χ : ι → F} {α : ι → StrongDual ℝ E}
     (hα : ∀ k (ξ : GroupLieAlgebra I G), χ k (mulInvariantExp (I := I) ξ) = Circle.exp (α k ξ))
     (hχ : ∀ g : G, f (g • x) = weightRotation (fun k ↦ Complex.arg (χ k g)) (f x))
@@ -202,8 +204,7 @@ theorem mfderiv_fundamentalVectorField_eq_weightGenerator {ι : Type*} [Fintype 
     rw [hχ, hθ, weightRotation_arg_circleExp]
   have hmodel := hasDerivAt_weightRotation_smul (fun k ↦ α k ξ) (f x) 0
   rw [zero_smul, weightRotation_zero, ContinuousLinearMap.id_apply] at hmodel
-  exact hf.mfderiv_fundamentalVectorField_eq_of_hasDerivAt
-    (ContMDiffSMul.mdifferentiableAt_smul_const (n := ∞) (by simp) x 1)
+  exact hf.mfderiv_fundamentalVectorField_eq_of_hasDerivAt horbit
     (hmodel.congr_of_eventuallyEq (.of_forall hcurve))
 
 end FundamentalVectorField
@@ -405,7 +406,8 @@ theorem exists_weightModelChart (hμ : σ.IsMomentMap (InfinitesimalAction.funda
   choose α hα using fun k ↦ (χ k).exists_apply_mulInvariantExp_eq_circleExp (I := I)
   -- In the chart, `ξ_M` is the generator of the rotation by the angles `αₖ(ξ)`.
   have hgen (y : M) (hy : y ∈ chart.source) (ξ : GroupLieAlgebra I G) :=
-    mfderiv_fundamentalVectorField_eq_weightGenerator (chart.mdifferentiableAt (by simp) hy) hα
+    mfderiv_fundamentalVectorField_eq_weightGenerator (chart.mdifferentiableAt (by simp) hy)
+      (ContMDiffSMul.mdifferentiableAt_smul_const (n := ∞) (by simp) y 1) hα
       (fun g ↦ (hequiv g y hy).2) ξ
   refine ⟨n, χ, α, chart, r, hα, fun k ξ hξ ↦ ?_, hpchart, hchartp, hr, htarget, hequiv, hform,
     fun y hy ξ ↦ (hgen y hy ξ).trans (weightInfinitesimalAction_apply α (chart y) ξ).symm,
