@@ -41,6 +41,10 @@ The proof compares `N` with a Poisson random measure `M` of intensity `ds ⊗ ν
   the law of a random measure
   (`MeasureTheory.Measure.map_eq_of_forall_map_eval_eq_of_isPiSystem`).
 
+The same π-system tests independence from the jump measure of a process with càdlàg paths: it is
+enough to check independence from the numbers of jumps in `(0, t]` with size in finitely many sets
+bounded away from `0` (`TauCeti.indepFun_levyJumpMeasure_of_forall_indepFun_measureReal`).
+
 ## References
 
 * K. Sato, *Lévy Processes and Infinitely Divisible Distributions*, Cambridge Studies in
@@ -278,6 +282,25 @@ private lemma generateFrom_windowSets :
     ⟨sigmaFiniteCover, sigmaFiniteCover_mem, iUnion_sigmaFiniteCover⟩, generateFrom_markSets,
     ← h₁]
 
+/-- The numbers of jumps in the rectangles of `windowSets` in terms of windows `(0, t]` and of jump
+sizes bounded away from `0`. -/
+private lemma levyJumpMeasure_Iic_prod_eq_ofReal {t : Fin k → ℝ≥0} (hB : ∀ i, B i ∈ markSets) :
+    (fun ω i ↦ levyJumpMeasure X ω (Iic (t i) ×ˢ B i)) = fun ω i ↦
+      ENNReal.ofReal ((levyJumpMeasure X ω).real (Ioc 0 (t i) ×ˢ (B i \ {0}))) := by
+  funext ω i
+  rw [measure_Iic_prod_eq_measure_Ioc_prod_sdiff (levyJumpMeasure_singleton_zero_prod_univ X ω)
+    (levyJumpMeasure_univ_prod_singleton_zero X ω), ofReal_measureReal
+    (levyJumpMeasure_Ioc_prod_lt_top X ω (MeasurableSet.diff (hB i).1 (measurableSet_singleton 0))
+      (hB i).2 _ _).ne]
+
+private lemma levyJumpMeasure_windowCover_ne_top (ω : Ω) (n : ℕ) :
+    levyJumpMeasure X ω (Iic (n : ℝ≥0) ×ˢ sigmaFiniteCover n) ≠ ∞ := by
+  have hK := sigmaFiniteCover_mem n
+  rw [measure_Iic_prod_eq_measure_Ioc_prod_sdiff (levyJumpMeasure_singleton_zero_prod_univ X ω)
+    (levyJumpMeasure_univ_prod_singleton_zero X ω)]
+  exact (levyJumpMeasure_Ioc_prod_lt_top X ω
+    (MeasurableSet.diff hK.1 (measurableSet_singleton 0)) hK.2 _ _).ne
+
 /-- The jump measure of a Lévy process and a Poisson random measure of intensity `ds ⊗ ν` have the
 same joint laws on finitely many of the rectangles in `windowSets`. -/
 private lemma IsLevyProcess.map_levyJumpMeasure_windowSets (hX : IsLevyProcess X P)
@@ -292,12 +315,6 @@ private lemma IsLevyProcess.map_levyJumpMeasure_windowSets (hX : IsLevyProcess X
     MeasurableSet.diff (hB i).1 (measurableSet_singleton 0)
   have hid := (hX.identDistrib_levyJumpMeasure_real hc hT hM hB' fun i ↦ (hB i).2).comp
     (u := fun (y : ℝ≥0 → Fin k → ℝ) i ↦ ENNReal.ofReal (y (t i) i)) (by fun_prop)
-  have hN : (fun ω i ↦ levyJumpMeasure X ω (Iic (t i) ×ˢ B i)) = fun ω i ↦
-      ENNReal.ofReal ((levyJumpMeasure X ω).real (Ioc 0 (t i) ×ˢ (B i \ {0}))) := by
-    funext ω i
-    rw [measure_Iic_prod_eq_measure_Ioc_prod_sdiff (levyJumpMeasure_singleton_zero_prod_univ X ω)
-      (levyJumpMeasure_univ_prod_singleton_zero X ω), ofReal_measureReal
-      (levyJumpMeasure_Ioc_prod_lt_top X ω (hB' i) (hB i).2 _ _).ne]
   have hM' : (fun ω i ↦ M ω (Iic (t i) ×ˢ B i)) =ᵐ[Q] fun ω i ↦
       ENNReal.ofReal ((M ω).real (Ioc 0 (t i) ×ˢ (B i \ {0}))) := by
     filter_upwards [hM.ae_eq_zero (A := {0} ×ˢ univ) (by simp [Measure.prod_prod]),
@@ -309,7 +326,7 @@ private lemma IsLevyProcess.map_levyJumpMeasure_windowSets (hX : IsLevyProcess X
           (T.measure_lt_top_of_eventually_notMem (hB i).2))] with ω h0 h0' hω
     funext i
     rw [measure_Iic_prod_eq_measure_Ioc_prod_sdiff h0 h0', ofReal_measureReal (hω i).ne]
-  rw [hN, Measure.map_congr hM']
+  rw [levyJumpMeasure_Iic_prod_eq_ofReal hB, Measure.map_congr hM']
   exact hid.map_eq
 
 /-- **The jumps of a Lévy process form a Poisson random measure.** If the law of `X 1` has the
@@ -324,13 +341,33 @@ theorem IsLevyProcess.isPoissonRandomMeasure_levyJumpMeasure (hX : IsLevyProcess
   have hN := measurable_levyJumpMeasure hX.measurable hc
   have hlaw := Measure.map_eq_of_forall_map_eval_eq_of_isPiSystem generateFrom_windowSets
     (isPiSystem_Iic.prod isPiSystem_markSets) windowCover_mem iUnion_windowCover hN.aemeasurable
-    hM.measurable.aemeasurable (fun n ↦ ae_of_all _ fun ω ↦ ?_)
+    hM.measurable.aemeasurable
+    (fun n ↦ ae_of_all _ fun ω ↦ levyJumpMeasure_windowCover_ne_top ω n)
     fun k A hA ↦ hX.map_levyJumpMeasure_windowSets hc hT hM hA
-  · exact hM.of_identDistrib hN ⟨hM.measurable.aemeasurable, hN.aemeasurable, hlaw.symm⟩
-  · have hK := sigmaFiniteCover_mem n
-    rw [measure_Iic_prod_eq_measure_Ioc_prod_sdiff (levyJumpMeasure_singleton_zero_prod_univ X ω)
-      (levyJumpMeasure_univ_prod_singleton_zero X ω)]
-    exact (levyJumpMeasure_Ioc_prod_lt_top X ω
-      (MeasurableSet.diff hK.1 (measurableSet_singleton 0)) hK.2 _ _).ne
+  exact hM.of_identDistrib hN ⟨hM.measurable.aemeasurable, hN.aemeasurable, hlaw.symm⟩
+
+/-- **Independence from the jump measure.** A random variable `Y` is independent of the jump measure
+of a process with càdlàg paths as soon as it is independent of the numbers of jumps in `(0, t]` with
+size in `B i`, as processes in `t`, for all finite families of measurable sets `B i` which are
+bounded away from `0`. -/
+theorem indepFun_levyJumpMeasure_of_forall_indepFun_measureReal [IsZeroOrProbabilityMeasure P]
+    {β : Type*} [MeasurableSpace β] {Y : Ω → β} (hm : ∀ t, Measurable (X t))
+    (hc : ∀ ω, IsCadlag fun t ↦ X t ω)
+    (h : ∀ (n : ℕ) (B : Fin n → Set ℝ), (∀ i, MeasurableSet (B i)) →
+      (∀ i, ∀ᶠ r in 𝓝 0, r ∉ B i) →
+        IndepFun Y (fun ω t i ↦ (levyJumpMeasure X ω).real (Ioc 0 t ×ˢ B i)) P) :
+    IndepFun Y (levyJumpMeasure X) P := by
+  refine Measure.indepFun_of_forall_indepFun_eval_of_isPiSystem generateFrom_windowSets
+    (isPiSystem_Iic.prod isPiSystem_markSets) windowCover_mem iUnion_windowCover
+    (measurable_levyJumpMeasure hm hc).aemeasurable (fun n ↦ ae_of_all _ fun ω ↦
+      levyJumpMeasure_windowCover_ne_top ω n) fun n A hA ↦ ?_
+  choose S hS B hB hSB using hA
+  choose t ht using hS
+  obtain rfl : (fun i ↦ Iic (t i) ×ˢ B i) = A := funext fun i ↦ by rw [ht i]; exact hSB i
+  have hB' (i : Fin n) : MeasurableSet (B i \ {0}) :=
+    MeasurableSet.diff (hB i).1 (measurableSet_singleton 0)
+  rw [levyJumpMeasure_Iic_prod_eq_ofReal hB]
+  exact (h n _ hB' fun i ↦ (hB i).2).comp (φ := id)
+    (ψ := fun (y : ℝ≥0 → Fin n → ℝ) i ↦ ENNReal.ofReal (y (t i) i)) measurable_id (by fun_prop)
 
 end TauCeti

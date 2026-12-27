@@ -52,8 +52,10 @@ monotonicity hypothesis.
 
 The sum of two independent processes with independent increments has independent increments
 (`HasIndepIncrements.add`, and `HasIndepIncrements.add_nat` for natural-valued processes with
-pairwise almost surely nondecreasing values). Independent increments of a natural-valued process can
-be checked after casting to an ordered ring (`HasIndepIncrements.of_natCast`).
+pairwise almost surely nondecreasing values), and so has the pair of two such processes on the
+factors of a product space (`HasIndepIncrements.prodMk_prod`). Independent increments of a
+natural-valued process can be checked after casting to an ordered ring
+(`HasIndepIncrements.of_natCast`).
 -/
 
 public section
@@ -182,6 +184,32 @@ theorem HasIndepIncrements.add {T Ω E : Type*} [Preorder T] [MeasurableSpace Ω
   have : MeasurableAdd₂ E := TauCeti.measurableAdd₂_of_measurableSub₂
   hX.add_of_ae_sub_eq hY hXm hYm hXY fun _ _ _ ↦
     ae_of_all _ fun _ ↦ (add_sub_add_comm _ _ _ _).symm
+
+/-- On a product space, the pair of two processes with independent increments, one on each factor,
+has independent increments. -/
+theorem HasIndepIncrements.prodMk_prod {T Ω Ω' E F : Type*} [Preorder T] [MeasurableSpace Ω]
+    [MeasurableSpace Ω'] [MeasurableSpace E] [AddCommGroup E] [MeasurableSub₂ E]
+    [MeasurableSpace F] [AddCommGroup F] [MeasurableSub₂ F] {P : Measure Ω} {Q : Measure Ω'}
+    [IsProbabilityMeasure P] [IsProbabilityMeasure Q] {X : T → Ω → E} {Y : T → Ω' → F}
+    (hX : HasIndepIncrements X P) (hY : HasIndepIncrements Y Q)
+    (hXm : ∀ t, Measurable (X t)) (hYm : ∀ t, Measurable (Y t)) :
+    HasIndepIncrements (fun t (p : Ω × Ω') ↦ (X t p.1, Y t p.2)) (P.prod Q) := by
+  have : MeasurableSub₂ (E × F) :=
+    ⟨(measurable_fst.fst.sub measurable_snd.fst).prodMk (measurable_fst.snd.sub measurable_snd.snd)⟩
+  have hm₁ : Measurable fun ω t ↦ (X t ω, (0 : F)) := by fun_prop
+  have hm₂ : Measurable fun ω t ↦ ((0 : E), Y t ω) := by fun_prop
+  -- The pair is the sum of `(X, 0)` and `(0, Y)`, which are independent.
+  have h₁ : HasIndepIncrements (fun t (p : Ω × Ω') ↦ (X t p.1, (0 : F))) (P.prod Q) := by
+    have h : HasIndepIncrements (fun t ω ↦ (X t ω, (0 : F))) P := fun n t ht ↦ by
+      simpa [Function.comp_def] using (hX n t ht).comp (fun _ y ↦ (y, 0)) fun _ ↦ by fun_prop
+    refine h.of_identDistrib ⟨hm₁.aemeasurable, (hm₁.comp measurable_fst).aemeasurable, ?_⟩
+    exact (congrArg _ measurePreserving_fst.map_eq.symm).trans (Measure.map_map hm₁ measurable_fst)
+  have h₂ : HasIndepIncrements (fun t (p : Ω × Ω') ↦ ((0 : E), Y t p.2)) (P.prod Q) := by
+    have h : HasIndepIncrements (fun t ω ↦ ((0 : E), Y t ω)) Q := fun n t ht ↦ by
+      simpa [Function.comp_def] using (hY n t ht).comp (fun _ y ↦ (0, y)) fun _ ↦ by fun_prop
+    refine h.of_identDistrib ⟨hm₂.aemeasurable, (hm₂.comp measurable_snd).aemeasurable, ?_⟩
+    exact (congrArg _ measurePreserving_snd.map_eq.symm).trans (Measure.map_map hm₂ measurable_snd)
+  simpa using h₁.add h₂ (fun t ↦ by fun_prop) (fun t ↦ by fun_prop) (indepFun_prod hm₁ hm₂)
 
 /-- The natural-valued form of `HasIndepIncrements.add`. The values of each process are assumed
 almost surely ordered at each pair of ordered times, because subtraction in the natural numbers is
