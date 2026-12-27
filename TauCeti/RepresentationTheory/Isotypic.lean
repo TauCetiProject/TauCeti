@@ -14,7 +14,8 @@ import TauCeti.RepresentationTheory.AsAlgebraHom
 import TauCeti.RepresentationTheory.AsModule
 import TauCeti.RepresentationTheory.OfModule
 import TauCeti.RepresentationTheory.Subrepresentation.Semisimple
-import TauCeti.RingTheory.Semisimple.RegularIsotypicComponent
+import TauCeti.RingTheory.Semisimple.Wedderburn.Canonical
+import TauCeti.RingTheory.SimpleModule.Basic
 
 /-!
 # Isotypic components of a representation
@@ -432,10 +433,9 @@ representations. -/
 theorem IsCompleteIrreducibleFamily.exists_nonempty_equiv
     (hσ : IsCompleteIrreducibleFamily σ) {V : Type*} [AddCommGroup V] [Module k V]
     (τ : Representation k G V) [τ.IsIrreducible] : ∃ i, Nonempty (τ.Equiv (σ i)) := by
-  obtain ⟨I, hI, ⟨e⟩⟩ := isSimpleModule_iff_quot_maximal.1
-    ((irreducible_iff_isSimpleModule_asModule τ).1 ‹_›)
-  obtain ⟨i, ⟨e'⟩⟩ := hσ.exists_linearEquiv I hI
-  exact ⟨i, TauCeti.Representation.nonempty_equiv_iff.2 ⟨e.trans e'⟩⟩
+  have := (irreducible_iff_isSimpleModule_asModule τ).1 ‹_›
+  exact (TauCeti.exists_linearEquiv_of_forall_isMaximal hσ.exists_linearEquiv).imp fun _ ↦
+    TauCeti.Representation.nonempty_equiv_iff.2
 
 universe u v in
 /-- **Criterion for completeness.** A family of representations is a complete family of irreducible
@@ -463,25 +463,17 @@ representations**, consisting of left ideals of the group algebra. -/
 theorem exists_isCompleteIrreducibleFamily [IsSemisimpleRing k[G]] :
     ∃ (n : ℕ) (I : Fin n → Ideal k[G]),
       IsCompleteIrreducibleFamily fun i ↦ ofModule' (k := k) (G := G) (I i) := by
-  obtain ⟨n, ⟨e⟩⟩ := Finite.exists_equiv_fin (isotypicComponents k[G] k[G])
-  -- Choose a simple left ideal in each isotypic component of the group algebra.
-  choose I hI hIe using fun i ↦ (e.symm i).property
+  obtain ⟨n, I, -, hI, -, -, hne, hall, -⟩ :=
+    TauCeti.exists_ringEquiv_pi_matrix_end_mulOpposite_blockMultiplicity k[G]
   refine ⟨n, I, fun i ↦ (TauCeti.Representation.isIrreducible_ofModule'_iff _).2 (hI i),
     fun i j hij ↦ ?_, fun M hM ↦ ?_⟩
   · obtain ⟨f⟩ := TauCeti.Representation.nonempty_equiv_iff.1 hij
-    refine e.symm.injective (Subtype.ext ?_)
-    rw [hIe, hIe]
-    exact ((TauCeti.Representation.ofModule'AsModuleEquiv (I i)).symm.trans
-      (f.trans (TauCeti.Representation.ofModule'AsModuleEquiv (I j)))).isotypicComponent_eq
+    exact hne i j ⟨(TauCeti.Representation.ofModule'AsModuleEquiv (I i)).symm.trans
+      (f.trans (TauCeti.Representation.ofModule'AsModuleEquiv (I j)))⟩
   · have : IsSimpleModule k[G] (k[G] ⧸ M) :=
       isSimpleModule_iff_quot_maximal.2 ⟨M, hM, ⟨.refl _ _⟩⟩
-    let c : isotypicComponents k[G] k[G] :=
-      ⟨_, TauCeti.isotypicComponent_mem_isotypicComponents k[G] (k[G] ⧸ M)⟩
-    have h := hIe (e c)
-    rw [e.symm_apply_apply] at h
-    have := hI (e c)
-    obtain ⟨f⟩ := TauCeti.isotypicComponent_eq_iff.1 h
-    exact ⟨e c, ⟨f.trans (TauCeti.Representation.ofModule'AsModuleEquiv _).symm⟩⟩
+    obtain ⟨i, ⟨f⟩⟩ := hall (k[G] ⧸ M)
+    exact ⟨i, ⟨f.trans (TauCeti.Representation.ofModule'AsModuleEquiv _).symm⟩⟩
 
 end CompleteFamily
 
