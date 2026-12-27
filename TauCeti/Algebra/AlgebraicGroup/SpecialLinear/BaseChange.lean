@@ -145,6 +145,16 @@ theorem baseChangeHom_coordinateHopfAlgebraBaseChangeIso_hom_tmul (s : K)
   rw [baseChangeHom, BialgHom.comp_apply, Iso.hom_inv_id_apply, Bialgebra.TensorProduct.map_tmul,
     BialgHom.id_apply]
 
+-- `@[simp]` would fail `simpNF`: `simp` already rewrites the entry of the generic matrix on the
+-- left-hand side to the class of a coordinate of `GLₙ`.
+/-- The base change of a morphism to `SLₙ` takes the coordinate functions of `SLₙ` over the new base
+to the scalar extensions of the values on the coordinate functions over the original one. -/
+theorem baseChangeHom_genericMatrix (i j : Fin n) :
+    baseChangeHom K q ((GeneralLinear.genericMatrix K n).map (coordinateMap K n).hom i j) =
+      1 ⊗ₜ[R] q ((GeneralLinear.genericMatrix R n).map (coordinateMap R n).hom i j) := by
+  rw [← coordinateHopfAlgebraBaseChangeIso_hom_one_tmul_genericMatrix.{u, v} R K n,
+    baseChangeHom_coordinateHopfAlgebraBaseChangeIso_hom_tmul]
+
 /-- The base change of a morphism to `SLₙ` is injective on coordinate rings exactly when the
 extension of scalars of the underlying linear map is. -/
 theorem baseChangeHom_injective_iff :

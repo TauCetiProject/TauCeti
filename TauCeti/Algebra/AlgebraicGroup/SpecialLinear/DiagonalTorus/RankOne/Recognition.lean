@@ -187,11 +187,10 @@ theorem injective_or_isNilpotent_of_forall_groupLike_eq_one (hB : ∀ g : GroupL
   have hsign := congrArg GroupLike.val (hB ((torusNormalizerLift f hf0).mapGroupLike
     (torusNormalizerSign k)))
   rw [BialgHom.val_mapGroupLike, val_torusNormalizerSign, GroupLike.val_one] at hsign
-  simp only [← torusNormalizerRestrict_coefficientMatrix, ← map_mul, ← map_add,
-    torusNormalizerLift_torusNormalizerRestrict] at hsign
+  simp only [map_add, map_mul, torusNormalizerLift_torusNormalizerMatrix] at hsign
   have hdet := congrArg f (coefficientMatrix_mul_sub_mul_eq_one k)
   have h01 := hf0 0
-  simp only [map_add, map_sub, map_mul, map_one] at hsign hdet h01
+  simp only [map_sub, map_mul, map_one] at hdet h01
   by_contra h2
   have h2' : IsUnit (2 : B) := by
     simpa only [map_ofNat] using (IsUnit.mk0 _ h2).map (algebraMap k B)

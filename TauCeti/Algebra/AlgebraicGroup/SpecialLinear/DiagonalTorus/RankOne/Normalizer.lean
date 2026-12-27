@@ -355,6 +355,12 @@ kernel is this ideal (`torusNormalizerRestrict_eq_zero_iff`). -/
 noncomputable def diagonalTorusNormalizerCoordinateHopfAlgebra : CommHopfAlgCat.{u} k :=
   CommHopfAlgCat.quotient (coordinateHopfAlgebra k 2) (diagonalTorusDefiningIdeal 1 k).normalizer
 
+/-- The coordinate Hopf algebra of the normalizer of the diagonal torus of `SL₂` is reduced. -/
+instance instIsReducedDiagonalTorusNormalizerCoordinateHopfAlgebra :
+    IsReduced (diagonalTorusNormalizerCoordinateHopfAlgebra k) := by
+  rw [diagonalTorusNormalizerCoordinateHopfAlgebra]
+  infer_instance
+
 variable (k) in
 /-- Restriction of functions from `SL₂` to the normalizer of the diagonal torus. -/
 noncomputable def torusNormalizerRestrict :
@@ -558,6 +564,20 @@ theorem torusNormalizerRestrict_coefficientMatrix (i j : Fin 2) :
     torusNormalizerRestrict k (Comodule.coefficientMatrix (C := coordinateHopfAlgebra k 2)
       (Pi.basisFun k (Fin 2)) i j) = torusNormalizerMatrix k i j := by
   rw [torusNormalizerMatrix, ← ofConv_coefficientMatrix, ofConv_toConv, BialgHom.coe_toAlgHom]
+
+attribute [local instance] standardComodule in
+/-- The factorization through `N(T)` of a morphism `f` to `SL₂` takes the entries of the coordinate
+matrix of `N(T)` to the values of `f` on the coordinates of `SL₂`. -/
+@[simp]
+theorem torusNormalizerLift_torusNormalizerMatrix {B : Type w} [Ring B] [HopfAlgebra k B]
+    (f : coordinateHopfAlgebra k 2 →ₐc[k] B)
+    (hf : ∀ i, f (Comodule.coefficientMatrix (C := coordinateHopfAlgebra k 2)
+      (Pi.basisFun k (Fin 2)) i 0 * Comodule.coefficientMatrix (C := coordinateHopfAlgebra k 2)
+        (Pi.basisFun k (Fin 2)) i 1) = 0) (i j : Fin 2) :
+    torusNormalizerLift f hf (torusNormalizerMatrix k i j) =
+      f (Comodule.coefficientMatrix (C := coordinateHopfAlgebra k 2)
+        (Pi.basisFun k (Fin 2)) i j) := by
+  rw [← torusNormalizerRestrict_coefficientMatrix, torusNormalizerLift_torusNormalizerRestrict]
 
 /-- The comultiplication of an entry of the coordinate matrix is given by matrix multiplication. -/
 @[simp]
