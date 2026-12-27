@@ -176,10 +176,8 @@ lemma ext_addEquiv₀_relativeExtToForget {U V : C} (i : U ⟶ V) (F : Sheaf J (
     (x : Ext.{w} (relativeFreeModuleYonedaSheaf J R i) F 0) :
     Ext.addEquiv₀ (relativeExtToForget.{w, w'} J R i F 0 x) =
       relativeFreeYonedaSheafToForget J R i ≫
-        (sheafCompose J (forget₂ (ModuleCat.{v} R) AddCommGrpCat.{v})).map (Ext.addEquiv₀ x) := by
-  apply (Ext.mk₀_bijective _ _).1
-  rw [Ext.mk₀_addEquiv₀_apply, ← Ext.mk₀_comp_mk₀, ← Ext.mapExactFunctor_mk₀,
-    Ext.mk₀_addEquiv₀_apply, relativeExtToForget_apply]
+        (sheafCompose J (forget₂ (ModuleCat.{v} R) AddCommGrpCat.{v})).map (Ext.addEquiv₀ x) :=
+  Functor.addEquiv₀_mapExtPrecomp _ _ x
 
 /-- The comparison is natural in the coefficients: it carries the Yoneda product with an `Ext`
 class `α` between sheaves of `R`-modules to the Yoneda product with the underlying `Ext` class of

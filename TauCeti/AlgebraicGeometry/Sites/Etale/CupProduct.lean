@@ -11,7 +11,7 @@ public import Mathlib.CategoryTheory.Abelian.GrothendieckCategory.HasExt
 public import TauCeti.AlgebraicGeometry.Sites.Etale.Cohomology
 public import TauCeti.AlgebraicGeometry.Sites.Etale.Derived.Tensor
 public import TauCeti.CategoryTheory.Sites.SheafCohomology.Module.CupProduct
-public import TauCeti.CategoryTheory.Sites.SheafCohomology.Module.Pullback
+public import TauCeti.CategoryTheory.Sites.SheafCohomology.Module.Pullback.CupProduct
 
 /-!
 # The cup product on étale cohomology

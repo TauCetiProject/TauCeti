@@ -33,7 +33,8 @@ by the tensor product of morphisms.
 * `CategoryTheory.Abelian.Ext.cup_naturality`: naturality in both coefficients.
 * `CategoryTheory.Abelian.Ext.mk₀_cup`, `CategoryTheory.Abelian.Ext.cup_mk₀`,
   `CategoryTheory.Abelian.Ext.mk₀_cup_mk₀`: cup products with classes of degree `0`.
-* `CategoryTheory.Functor.mapExtUnit`: the map `Hⁿ(A) → Hⁿ(F A)` for an exact monoidal functor `F`.
+* `CategoryTheory.Functor.mapExtUnit`: the map `Hⁿ(A) → Hⁿ(F A)` for an exact lax monoidal functor
+  `F`.
 * `CategoryTheory.Functor.mapExtUnit_cup`: compatibility of cup products with exact monoidal
   functors.
 
@@ -121,20 +122,20 @@ section MapUnit
 
 variable {C : Type*} [Category* C] [Abelian C] [MonoidalCategory C] [HasExt.{w} C]
   {D : Type*} [Category* D] [Abelian D] [MonoidalCategory D] [HasExt.{w'} D]
-  (F : C ⥤ D) [F.Additive] [F.Monoidal] [PreservesFiniteLimits F] [PreservesFiniteColimits F]
+  (F : C ⥤ D) [F.Additive] [PreservesFiniteLimits F] [PreservesFiniteColimits F]
   {A : C} {n : ℕ}
 
-/-- The map `Hⁿ(A) → Hⁿ(F A)` induced by an exact monoidal functor `F`, where `Hⁿ(A)` is
-`Extⁿ(𝟙, A)`: apply `F` to a class, and identify `F 𝟙` with `𝟙`. It is an abbreviation for
+/-- The map `Hⁿ(A) → Hⁿ(F A)` induced by an exact lax monoidal functor `F`, where `Hⁿ(A)` is
+`Extⁿ(𝟙, A)`: apply `F` to a class, and precompose with `𝟙 ⟶ F 𝟙`. It is an abbreviation for
 `CategoryTheory.Functor.mapExtPrecomp` for the unit comparison `𝟙 ⟶ F 𝟙`, so the lemmas about that
 map, such as `CategoryTheory.Functor.mapExtPrecomp_mk₀` in degree `0` and
 `CategoryTheory.Functor.mapExtPrecomp_comp`, apply to it. -/
-abbrev mapExtUnit : Ext.{w} (𝟙_ C) A n →+ Ext.{w'} (𝟙_ D) (F.obj A) n :=
+abbrev mapExtUnit [F.LaxMonoidal] : Ext.{w} (𝟙_ C) A n →+ Ext.{w'} (𝟙_ D) (F.obj A) n :=
   F.mapExtPrecomp (LaxMonoidal.ε F) A n
 
 /-- The map `Hⁿ(A) → Hⁿ(F A)` is given in the derived categories by
 `CategoryTheory.Functor.mapShiftedHomUnit`. -/
-lemma mapExtUnit_hom [HasDerivedCategory.{w₁} C] [HasDerivedCategory.{w₂} D]
+lemma mapExtUnit_hom [F.Monoidal] [HasDerivedCategory.{w₁} C] [HasDerivedCategory.{w₂} D]
     (x : Ext.{w} (𝟙_ C) A n) :
     (F.mapExtUnit x : Ext.{w'} (𝟙_ D) (F.obj A) n).hom ≫
         ((F.mapDerivedCategorySingleFunctor 0).inv.app A)⟦(n : ℤ)⟧' =

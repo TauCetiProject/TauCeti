@@ -332,6 +332,14 @@ def pullback (G : Sheaf J AddCommGrpCat.{v}) (n : ℕ) {U : C} {V : D} (ψ : V �
     G.H' n U ⟶ (pb.obj G).H' n V :=
   AddCommGrpCat.ofHom (pb.mapExtPrecomp ((freeYonedaSheafFunctor K).map ψ ≫ c.app U) G n)
 
+/-- The pullback of cohomology over an object is the map on `Ext` groups induced by `pb` and the
+composite `ℤ[V] ⟶ ℤ[u(U)] ⟶ pb ℤ[U]`. -/
+lemma pullback_eq_mapExtPrecomp (G : Sheaf J AddCommGrpCat.{v}) (n : ℕ) {U : C} {V : D}
+    (ψ : V ⟶ u.obj U) :
+    pullback pb c G n ψ = AddCommGrpCat.ofHom
+      (pb.mapExtPrecomp ((freeYonedaSheafFunctor K).map ψ ≫ c.app U) G n) :=
+  (rfl)
+
 /-- The defining formula of `pullback`. -/
 lemma pullback_apply (G : Sheaf J AddCommGrpCat.{v}) (n : ℕ) {U : C} {V : D}
     (ψ : V ⟶ u.obj U) (x : G.H' n U) :

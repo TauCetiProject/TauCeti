@@ -7,121 +7,55 @@ module
 
 public import Mathlib.Algebra.Category.ModuleCat.Basic
 public import Mathlib.Algebra.Homology.ShortComplex.Exact
-public import Mathlib.LinearAlgebra.TensorProduct.Tower
 public import TauCeti.CategoryTheory.Preadditive.TorsionFree
-import TauCeti.Algebra.Category.Grp.TorsionFree
 import Mathlib.Algebra.Category.Grp.ZModuleEquivalence
 import Mathlib.Algebra.Category.ModuleCat.ChangeOfRings
-import Mathlib.Algebra.Homology.ShortComplex.Ab
+import Mathlib.Algebra.Homology.ShortComplex.ModuleCat
 import Mathlib.RingTheory.Flat.Equalizer
 import Mathlib.RingTheory.Flat.TorsionFree
+import TauCeti.Algebra.Category.Grp.TorsionFree
+import TauCeti.Algebra.Category.ModuleCat.BalancedExtension
 
 /-!
 # The adjoints of the functor forgetting a module structure
 
 Let `Λ` be a ring, not necessarily commutative. The functor from `Λ`-modules to abelian groups which
 forgets the module structure has a left adjoint, the extension of scalars `A ↦ Λ ⊗ A` along
-`ℤ ⟶ Λ`, and a right adjoint, `A ↦ Hom(Λ, A)`. Mathlib's `ModuleCat.extendScalars` requires both
-rings to be commutative, so the left adjoint is constructed here.
+`ℤ ⟶ Λ`, and a right adjoint, `A ↦ Hom(Λ, A)`. Up to the equivalence of abelian groups with
+`ℤ`-modules, they are `TauCeti.BalancedExtension.functor` and Mathlib's
+`ModuleCat.coextendScalars` for the ring homomorphism `ℤ ⟶ Λ`.
 
 Extension of scalars does not preserve injective maps, but it preserves the inclusion of the kernel
 of a morphism to a torsion-free abelian group.
 
 ## Main declarations
 
-* `ModuleCat.extendScalarsInt Λ`: extension of scalars from abelian groups to `Λ`-modules.
-* `ModuleCat.extendScalarsIntAdj Λ`: it is left adjoint to `forget₂ (ModuleCat Λ) AddCommGrpCat`.
-* `ModuleCat.mono_extendScalarsInt_map`: it preserves the injectivity of kernels of morphisms to
-  torsion-free abelian groups.
 * `CategoryTheory.isLeftAdjoint_forget₂_moduleCat`,
   `CategoryTheory.isRightAdjoint_forget₂_moduleCat`: `forget₂ (ModuleCat R) AddCommGrpCat` is a left
   and a right adjoint.
+* `ModuleCat.mono_leftAdjoint_forget₂_map`: the left adjoint preserves the injectivity of kernels of
+  morphisms to torsion-free abelian groups.
 -/
 
 public section
 
 noncomputable section
 
-open CategoryTheory TensorProduct
+open CategoryTheory
 
 universe w
 
-namespace ModuleCat
-
-variable (Λ : Type w) [Ring Λ]
-
-/-- Extension of scalars `A ↦ Λ ⊗ A` from abelian groups to `Λ`-modules. -/
-@[expose]
-def extendScalarsInt : AddCommGrpCat.{w} ⥤ ModuleCat.{w} Λ where
-  obj A := .of Λ (Λ ⊗[ℤ] A)
-  map f := ModuleCat.ofHom (AlgebraTensorModule.map LinearMap.id f.hom.toIntLinearMap)
-  map_id A := by
-    ext : 1
-    exact AlgebraTensorModule.map_id
-  map_comp f g := by
-    ext : 1
-    exact AlgebraTensorModule.ext fun _ _ ↦ rfl
-
-/-- Extension of scalars of `f` sends `r ⊗ a` to `r ⊗ f a`. -/
-@[simp]
-lemma extendScalarsInt_map_tmul {A B : AddCommGrpCat.{w}} (f : A ⟶ B) (r : Λ) (a : A) :
-    (extendScalarsInt Λ).map f (r ⊗ₜ[ℤ] a) = r ⊗ₜ[ℤ] f a :=
-  (rfl)
-
-/-- Extension of scalars is left adjoint to the functor forgetting the module structure. -/
-def extendScalarsIntAdj : extendScalarsInt Λ ⊣ forget₂ (ModuleCat.{w} Λ) AddCommGrpCat.{w} :=
-  Adjunction.mkOfHomEquiv
-    { homEquiv A M :=
-        { toFun f := AddCommGrpCat.ofHom
-            (f.hom.toAddMonoidHom.comp (TensorProduct.mk ℤ Λ A 1).toAddMonoidHom)
-          invFun g := ModuleCat.ofHom (AlgebraTensorModule.lift
-            ((LinearMap.toSpanSingleton Λ (A →ₗ[ℤ] M) (AddMonoidHom.toIntLinearMap g.hom))))
-          left_inv f := by
-            ext : 1
-            refine AlgebraTensorModule.ext fun r a ↦ ?_
-            exact (f.hom.map_smul r (1 ⊗ₜ a)).symm.trans
-              (congrArg (fun s : Λ ↦ f.hom (s ⊗ₜ[ℤ] a)) (mul_one r))
-          right_inv g := by
-            ext a
-            exact one_smul Λ (show M from g.hom a) }
-      homEquiv_naturality_left_symm f g := by
-        ext : 1
-        exact AlgebraTensorModule.ext fun _ _ ↦ rfl
-      homEquiv_naturality_right f g := rfl }
-
-/-- The additive map corresponding to `f : Λ ⊗ A ⟶ M` under the adjunction is `a ↦ f (1 ⊗ a)`. -/
-@[simp]
-lemma extendScalarsIntAdj_homEquiv_apply {A : AddCommGrpCat.{w}} {M : ModuleCat.{w} Λ}
-    (f : (extendScalarsInt Λ).obj A ⟶ M) (a : A) :
-    dsimp% (extendScalarsIntAdj Λ).homEquiv A M f a = f ((1 : Λ) ⊗ₜ[ℤ] a) := by
-  simp only [extendScalarsIntAdj, Adjunction.mkOfHomEquiv_homEquiv]
-  rfl
-
-/-- The `Λ`-linear map corresponding to `g : A ⟶ M` under the adjunction sends `r ⊗ a` to
-`r • g a`. -/
-@[simp]
-lemma extendScalarsIntAdj_homEquiv_symm_apply_tmul {A : AddCommGrpCat.{w}} {M : ModuleCat.{w} Λ}
-    (g : A ⟶ (forget₂ (ModuleCat.{w} Λ) AddCommGrpCat.{w}).obj M) (r : Λ) (a : A) :
-    -- `g a` has the type of the underlying abelian group of `M`, so `•` needs its types explicitly.
-    dsimp% ((extendScalarsIntAdj Λ).homEquiv A M).symm g (r ⊗ₜ[ℤ] a) =
-      @HSMul.hSMul Λ M M _ r (g a) := by
-  simp only [extendScalarsIntAdj, Adjunction.mkOfHomEquiv_homEquiv]
-  rfl
-
-/-- If `f : X₁ ⟶ X₂` is injective and is the kernel of a morphism to a torsion-free abelian group,
-then `Λ ⊗ X₁ ⟶ Λ ⊗ X₂` is injective: the image of the morphism is torsion-free, hence flat. -/
-lemma mono_extendScalarsInt_map {S : ShortComplex AddCommGrpCat.{w}} (hS : S.Exact) [Mono S.f]
-    (h : ObjectProperty.torsionFree _ S.X₃) : Mono ((extendScalarsInt Λ).map S.f) := by
-  have : Module.IsTorsionFree ℤ S.X₃ := (ObjectProperty.torsionFree_addCommGrpCat_iff _).1 h
-  let g := S.g.hom.toIntLinearMap
-  exact (ModuleCat.mono_iff_injective _).2 (LinearMap.lTensor_injective_of_exact_of_flat
-    g.rangeRestrict g.surjective_rangeRestrict S.f.hom.toIntLinearMap
-    ((AddCommGrpCat.mono_iff_injective S.f).1 inferInstance)
-    (fun x ↦ Subtype.ext_iff.trans ((ShortComplex.ab_exact_iff_function_exact _).1 hS x)) Λ)
-
-end ModuleCat
-
 namespace CategoryTheory
+
+/-- Extension of scalars along `ℤ ⟶ Λ`, regarded as a functor on abelian groups, is left adjoint to
+the functor forgetting the module structure. -/
+private def balancedExtensionAdjForget₂ (Λ : Type w) [Ring Λ] :
+    (forget₂ (ModuleCat.{w} ℤ) AddCommGrpCat.{w}).inv ⋙
+        TauCeti.BalancedExtension.functor.{0, w, w} (Int.castRingHom Λ) ⊣
+      forget₂ (ModuleCat.{w} Λ) AddCommGrpCat.{w} :=
+  ((forget₂ (ModuleCat.{w} ℤ) AddCommGrpCat.{w}).asEquivalence.symm.toAdjunction.comp
+    (TauCeti.BalancedExtension.adjunction.{0, w, w} (Int.castRingHom Λ))).ofNatIsoRight
+      (NatIso.ofComponents fun _ ↦ Iso.refl _)
 
 /-- The functor forgetting the module structure is a left adjoint: its right adjoint is
 `M ↦ Hom(R, M)`. -/
@@ -132,9 +66,56 @@ instance isLeftAdjoint_forget₂_moduleCat (R : Type w) [Ring R] :
       (NatIso.ofComponents fun _ ↦ Iso.refl _) |>.isLeftAdjoint
 
 /-- The functor forgetting the module structure is a right adjoint: its left adjoint is the
-extension of scalars `ModuleCat.extendScalarsInt`. -/
+extension of scalars `A ↦ R ⊗ A`. -/
 instance isRightAdjoint_forget₂_moduleCat (R : Type w) [Ring R] :
     (forget₂ (ModuleCat.{w} R) AddCommGrpCat.{w}).IsRightAdjoint :=
-  (ModuleCat.extendScalarsIntAdj R).isRightAdjoint
+  (balancedExtensionAdjForget₂ R).isRightAdjoint
 
 end CategoryTheory
+
+namespace ModuleCat
+
+/-- If `N ⟶ N' ⟶ N''` is an exact sequence of `ℤ`-modules with `N ⟶ N'` injective and `N''`
+torsion-free, then `Λ ⊗ N ⟶ Λ ⊗ N'` is injective: the image of `N' ⟶ N''` is torsion-free, hence
+flat. -/
+private lemma balancedExtension_map_injective (Λ : Type w) [Ring Λ] {N N' N'' : Type w}
+    [AddCommGroup N] [Module ℤ N] [AddCommGroup N'] [Module ℤ N'] [AddCommGroup N''] [Module ℤ N'']
+    {f : N →ₗ[ℤ] N'} (g : N' →ₗ[ℤ] N'') (hf : Function.Injective f) (h : Function.Exact f g)
+    (h' : @Module.IsTorsionFree ℤ N'' _ _ (AddCommGroup.toIntModule N'')) :
+    Function.Injective (TauCeti.BalancedExtension.map (Int.castRingHom Λ) f) := by
+  -- An abelian group has only one structure of a `ℤ`-module.
+  obtain rfl := Subsingleton.elim ‹Module ℤ N''› (AddCommGroup.toIntModule N'')
+  have hf' : Function.Injective (f.baseChange Λ) :=
+    LinearMap.lTensor_injective_of_exact_of_flat g.rangeRestrict g.surjective_rangeRestrict f hf
+      (fun x ↦ Subtype.ext_iff.trans (h x)) Λ
+  refine Function.Injective.of_comp
+    (f := TauCeti.BalancedExtension.tensorProductEquiv ℤ Λ N') ?_
+  have hc := congrArg DFunLike.coe
+    (TauCeti.BalancedExtension.tensorProductEquiv_comp_map ℤ Λ N f)
+  rw [LinearMap.coe_comp, LinearMap.coe_comp] at hc
+  exact hc ▸ hf'.comp (TauCeti.BalancedExtension.tensorProductEquiv ℤ Λ N).injective
+
+/-- If `f : X₁ ⟶ X₂` is injective and is the kernel of a morphism to a torsion-free abelian group,
+then the left adjoint `A ↦ Λ ⊗ A` of the functor forgetting the module structure sends `f` to an
+injective map. -/
+lemma mono_leftAdjoint_forget₂_map (Λ : Type w) [Ring Λ] {S : ShortComplex AddCommGrpCat.{w}}
+    (hS : S.Exact) [Mono S.f] (h : ObjectProperty.torsionFree _ S.X₃) :
+    Mono ((forget₂ (ModuleCat.{w} Λ) AddCommGrpCat.{w}).leftAdjoint.map S.f) := by
+  let E := (forget₂ (ModuleCat.{w} ℤ) AddCommGrpCat.{w}).inv
+  let e := (Adjunction.ofIsRightAdjoint
+    (forget₂ (ModuleCat.{w} Λ) AddCommGrpCat.{w})).leftAdjointUniq (balancedExtensionAdjForget₂ Λ)
+  have : (forget₂ (ModuleCat.{w} ℤ) AddCommGrpCat.{w}).asEquivalence.functor.Additive :=
+    inferInstanceAs (forget₂ (ModuleCat.{w} ℤ) AddCommGrpCat.{w}).Additive
+  have : E.Additive := (forget₂ (ModuleCat.{w} ℤ) AddCommGrpCat.{w}).asEquivalence.inverse_additive
+  have h' := (ObjectProperty.torsionFree_addCommGrpCat_iff _).1
+    ((h.map E).map (forget₂ (ModuleCat.{w} ℤ) AddCommGrpCat.{w}))
+  have hE :=
+    (CategoryTheory.ShortComplex.ShortExact.moduleCat_exact_iff_function_exact _).1 (hS.map E)
+  have : Mono ((TauCeti.BalancedExtension.functor.{0, w, w} (Int.castRingHom Λ)).map
+      (E.map S.f)) :=
+    (ModuleCat.mono_iff_injective _).2 (balancedExtension_map_injective Λ (E.map S.g).hom
+      ((ModuleCat.mono_iff_injective (E.map S.f)).1 inferInstance) hE h')
+  exact ((MorphismProperty.monomorphisms _).arrow_mk_iso_iff
+    (((Functor.mapArrowFunctor _ _).mapIso e).app (Arrow.mk S.f))).2 this
+
+end ModuleCat
