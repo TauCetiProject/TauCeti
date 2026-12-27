@@ -73,11 +73,13 @@ theorem associativeForm_mul_self_of_isIdempotentElem
   have hL : LinearMap.IsAdjointPair B B (LinearMap.mulLeft R p) (LinearMap.mulLeft R p) :=
     isSelfAdjoint_mulLeft hB p
   have hu := isUnit_of_invertible (⅟(2 : R))
-  have h₁₂ := hL.apply_eq_zero_of_mem_genEigenspace (by rwa [one_sub_invOf_two]) h₁ h₂
+  have h₁₂ := hL.apply_eq_zero_of_mem_genEigenspace
+    (by rw [one_sub_invOf_two]; exact hu.isSMulRegular M) h₁ h₂
   have h₁₀ := hL.apply_eq_zero_of_mem_genEigenspace (by simp) h₁ h₀
   have h₂₁ := hL.apply_eq_zero_of_mem_genEigenspace
-    (by rw [← neg_sub, one_sub_invOf_two]; exact hu.neg) h₂ h₁
-  have h₂₀ := hL.apply_eq_zero_of_mem_genEigenspace (by rwa [sub_zero]) h₂ h₀
+    (by rw [← neg_sub, one_sub_invOf_two]; exact hu.neg.isSMulRegular M) h₂ h₁
+  have h₂₀ := hL.apply_eq_zero_of_mem_genEigenspace
+    (by rw [sub_zero]; exact hu.isSMulRegular M) h₂ h₀
   rw [associativeForm_mul_self hB]
   calc
     B (p * y) y = B (peirceOne R p y + ⅟(2 : R) • peirceHalf R p y)
