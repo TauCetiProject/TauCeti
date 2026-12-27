@@ -25,8 +25,9 @@ partitions of `n`. By Frobenius's formula (`TauCeti.mul_spechtChar_swap`) the sc
 `r_μ = 1/n + 2 C(μ) / n²`,
 
 where `C(μ) = ∑_{(r, c) ∈ μ} (c - r)` is the sum of the contents of the cells of the Young diagram
-of `μ`. Equivalently `r_μ = 1/n + ((n - 1)/n) χ^μ(τ)/χ^μ(1)` for a transposition `τ`. This number is
-real, which is why no modulus appears below.
+of `μ`. Equivalently `r_μ = 1/n + ((n - 1)/n) χ^μ(τ)/χ^μ(1)` for a transposition `τ`
+(`TauCeti.Probability.randomTranspositionEigenvalue_eq_spechtChar_swap`). This number is real,
+which is why no modulus appears below.
 
 ## Main definitions
 
@@ -34,6 +35,8 @@ real, which is why no modulus appears below.
 
 ## Main statements
 
+* `TauCeti.Probability.randomTranspositionEigenvalue_eq_spechtChar_swap`: the character-ratio
+  form of `r_μ`.
 * `TauCeti.Probability.randomTransposition_singleton_conj`: the law of a random transposition is
   constant on conjugacy classes.
 * `TauCeti.Probability.sum_measureReal_randomTransposition_mul_spechtChar`: the Fourier coefficient
@@ -76,52 +79,35 @@ theorem randomTranspositionEigenvalue_def (μ : n.Partition) :
       (n : ℝ)⁻¹ + 2 * ((∑ c ∈ (ofPartition μ).cells, cellContent c : ℤ) : ℝ) / (n : ℝ) ^ 2 :=
   (rfl)
 
-/-- A Young diagram with at most one cell has content sum zero: its only possible cell is
-`(0, 0)`. -/
-private theorem sum_cellContent_eq_zero_of_card_le_one {D : YoungDiagram} (h : D.card ≤ 1) :
-    ∑ c ∈ D.cells, cellContent c = 0 := by
-  refine sum_eq_zero fun c hc ↦ ?_
-  have h0 : ((0, 0) : ℕ × ℕ) ∈ D.cells := by
-    rw [mem_cells] at hc ⊢
-    exact D.up_left_mem (Nat.zero_le _) (Nat.zero_le _) hc
-  rw [card_le_one.mp h c hc _ h0, cellContent_mk, sub_self]
-
-/-- The sum of the values of a Specht character over all pairs of positions `(a, b)`, at the
-transposition `(a b)`, which is the identity when `a = b`, is `(n + 2 C(μ)) χ^μ(1)`. -/
-private theorem sum_sum_spechtChar_swap (μ : n.Partition) :
+/-- `TauCeti.sum_sum_spechtChar_swap` read in `ℝ`. -/
+private theorem sum_sum_spechtChar_swap_real (μ : n.Partition) :
     ∑ a : Fin n, ∑ b : Fin n, (spechtChar μ (swap a b) : ℝ) =
       (n + 2 * ((∑ c ∈ (ofPartition μ).cells, cellContent c : ℤ) : ℝ)) * spechtChar μ 1 := by
-  rcases lt_or_ge n 2 with hn | hn
-  · -- With at most one card every transposition is the identity, and the content sum vanishes.
-    have hC : ∑ c ∈ (ofPartition μ).cells, cellContent c = 0 :=
-      sum_cellContent_eq_zero_of_card_le_one (by rw [card_ofPartition]; omega)
-    have hsub : Subsingleton (Fin n) := Fin.subsingleton_iff_le_one.mpr (by omega)
-    simp only [Subsingleton.elim _ (1 : Perm (Fin n)), sum_const, card_univ, Fintype.card_fin,
-      nsmul_eq_mul, hC, Int.cast_zero, mul_zero, add_zero]
-    interval_cases n <;> simp
-  · -- Every transposition `(a b)` with `a ≠ b` is conjugate to `τ = (0 1)`.
-    set τ : Perm (Fin n) := swap ⟨0, by omega⟩ ⟨1, by omega⟩ with hτ
-    have h01 : (⟨0, by omega⟩ : Fin n) ≠ ⟨1, by omega⟩ := by simp
-    have hval (a b : Fin n) : (spechtChar μ (swap a b) : ℝ) =
-        spechtChar μ τ + if a = b then (spechtChar μ 1 : ℝ) - spechtChar μ τ else 0 := by
-      split_ifs with hab
-      · rw [hab, swap_self, ← Perm.one_def]
-        ring
-      · rw [spechtChar_eq_of_isConj μ (Perm.isConj_swap hab h01), add_zero]
-    have hfrob := mul_spechtChar_swap μ h01
-    rw [← hτ] at hfrob
-    simp only [hval, sum_add_distrib, sum_const, card_univ, Fintype.card_fin, nsmul_eq_mul,
-      sum_ite_eq, mem_univ, ite_true]
-    have hfrob' : (n : ℝ) * (n - 1) * spechtChar μ τ =
-        2 * ((∑ c ∈ (ofPartition μ).cells, cellContent c : ℤ) : ℝ) * spechtChar μ 1 := by
-      exact_mod_cast hfrob
-    linear_combination hfrob'
+  exact_mod_cast sum_sum_spechtChar_swap μ
+
+/-- The eigenvalue `r_μ` in the character-ratio form
+`r_μ = 1/n + ((n - 1)/n) χ^μ(τ)/χ^μ(1)` for a transposition `τ = (i j)`, by Frobenius's formula
+(`TauCeti.mul_spechtChar_swap`). -/
+theorem randomTranspositionEigenvalue_eq_spechtChar_swap (μ : n.Partition) {i j : Fin n}
+    (hij : i ≠ j) :
+    randomTranspositionEigenvalue μ =
+      (n : ℝ)⁻¹ + (n - 1) / n * spechtChar μ (swap i j) / spechtChar μ 1 := by
+  have hfrob : (n : ℝ) * (n - 1) * spechtChar μ (swap i j) =
+      2 * ((∑ c ∈ (ofPartition μ).cells, cellContent c : ℤ) : ℝ) * spechtChar μ 1 := by
+    exact_mod_cast mul_spechtChar_swap μ hij
+  have hn : (n : ℝ) ≠ 0 := by
+    have := Fin.pos i
+    positivity
+  have hχ : (spechtChar μ 1 : ℝ) ≠ 0 := by exact_mod_cast (spechtChar_one_pos μ).ne'
+  rw [randomTranspositionEigenvalue_def]
+  field_simp
+  linear_combination -hfrob
 
 /-- The random transposition walk acts by `r_{(n)} = 1` on the trivial representation. -/
 @[simp]
 theorem randomTranspositionEigenvalue_indiscrete [NeZero n] :
     randomTranspositionEigenvalue (Nat.Partition.indiscrete n) = 1 := by
-  have h := sum_sum_spechtChar_swap (Nat.Partition.indiscrete n)
+  have h := sum_sum_spechtChar_swap_real (Nat.Partition.indiscrete n)
   simp only [spechtChar_indiscrete, Int.cast_one, mul_one, sum_const, card_univ, Fintype.card_fin,
     nsmul_eq_mul] at h
   rw [randomTranspositionEigenvalue_def]
@@ -132,7 +118,7 @@ theorem randomTranspositionEigenvalue_indiscrete [NeZero n] :
 @[simp]
 theorem randomTranspositionEigenvalue_ones [NeZero n] :
     randomTranspositionEigenvalue (Nat.Partition.ones n) = 2 / n - 1 := by
-  have h := sum_sum_spechtChar_swap (Nat.Partition.ones n)
+  have h := sum_sum_spechtChar_swap_real (Nat.Partition.ones n)
   have hsign (a : Fin n) : ∑ b, ((Perm.sign (swap a b) : ℤ) : ℝ) = 2 - n := by
     have hval (b : Fin n) : ((Perm.sign (swap a b) : ℤ) : ℝ) = -1 + if a = b then 2 else 0 := by
       rw [Perm.sign_swap']
@@ -181,7 +167,7 @@ character and `r_μ = 1/n + 2 C(μ) / n²` (`TauCeti.Probability.randomTransposi
 theorem sum_measureReal_randomTransposition_mul_spechtChar (μ : n.Partition) :
     ∑ σ, (randomTransposition n).real {σ} * (spechtChar μ σ : ℝ) =
       spechtChar μ 1 * randomTranspositionEigenvalue μ := by
-  rw [sum_measureReal_randomTransposition_mul, sum_sum_spechtChar_swap,
+  rw [sum_measureReal_randomTransposition_mul, sum_sum_spechtChar_swap_real,
     randomTranspositionEigenvalue_def]
   rcases eq_or_ne n 0 with rfl | hn
   · simp
