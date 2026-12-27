@@ -119,16 +119,13 @@ theorem pontryaginMul_singularHomologyMapOfGeneratedBy {A B : TopCat.{u}}
     simp only [θ, ContinuousMap.prod_eval, ContinuousMap.comp_apply,
       ContinuousMap.toGeneratedBy_apply, WithGeneratedByTopology.counit_apply,
       Equiv.apply_symm_apply, ContinuousMap.fst_apply, ContinuousMap.snd_apply]
-  have h₁ := singularHomologyCrossBilinear_singularHomologyMapOfGeneratedBy G k φ ψ
-    (TopCat.ofHom θ) hθ p q n h a b
-  have h₂ := (ModuleCat.comp_apply _ _ _).symm.trans (ConcreteCategory.congr_hom
-    (singularHomologyMapOfGeneratedBy_comp (X := TopCat.of (A × B)) (Y := TopCat.of (M × M))
-      (ModuleCat.of k k) G (TopCat.ofHom θ) (TopCat.ofHom (mulMap M)) χ (fun z ↦ ?_) n)
-    (TopCat.singularHomologyCrossBilinear k A B p q n h a b))
-  · exact (pontryaginMul_apply h _ _).trans ((congrArg _ h₁).trans h₂)
-  · obtain ⟨⟨x, y⟩, rfl⟩ := (WithGeneratedByTopology.equiv (X := G)).symm.surjective z
-    exact (mulMap_apply _).trans ((congrArg (fun p : M × M ↦ p.1 * p.2) (hθ x y)).trans
-      (hχ x y).symm)
+  refine (pontryaginMul_apply h _ _).trans ((congrArg _
+    (singularHomologyCrossBilinear_singularHomologyMapOfGeneratedBy G k φ ψ (TopCat.ofHom θ) hθ
+      p q n h a b)).trans (singularHomologyMapOfGeneratedBy_comp_apply (X := TopCat.of (A × B))
+        (Y := TopCat.of (M × M)) G k (TopCat.ofHom θ) (TopCat.ofHom (mulMap M)) χ (fun z ↦ ?_) n _))
+  obtain ⟨⟨x, y⟩, rfl⟩ := (WithGeneratedByTopology.equiv (X := G)).symm.surjective z
+  exact (mulMap_apply _).trans ((congrArg (fun p : M × M ↦ p.1 * p.2) (hθ x y)).trans
+    (hχ x y).symm)
 
 section Naturality
 
@@ -143,20 +140,15 @@ theorem singularHomologyMap_pontryaginMul (f : C(M, N)) (hf : ∀ x y, f (x * y)
     ContinuousMap.singularHomologyMap k n f (pontryaginMul k M p q n h a b) =
       pontryaginMul k N p q n h (ContinuousMap.singularHomologyMap k p f a)
         (ContinuousMap.singularHomologyMap k q f b) := by
-  let G : CompHaus.{u} → Type u := fun K ↦ K
   have h₁ := TopCat.singularHomologyCrossBilinear_naturality k (TopCat.ofHom f) (TopCat.ofHom f)
     p q n h a b
-  have h₂ := ConcreteCategory.congr_hom
-    (singularHomologyMapOfGeneratedBy_naturality (X := TopCat.of (M × M)) (Y := TopCat.of M)
-      (X' := TopCat.of (N × N)) (Y' := TopCat.of N) (ModuleCat.of k k) G
-      (TopCat.ofHom (mulMap M)) (TopCat.ofHom (mulMap N)) (TopCat.ofHom (f.prodMap f))
-      (TopCat.ofHom f) (fun z ↦ ?_) n)
+  have h₂ := singularHomologyMapOfGeneratedBy_naturality_apply (X := TopCat.of (M × M))
+    (X' := TopCat.of (N × N)) (fun K : CompHaus.{u} ↦ K) k (TopCat.ofHom (mulMap M))
+    (TopCat.ofHom (mulMap N)) (TopCat.ofHom (f.prodMap f)) (TopCat.ofHom f)
+    (fun z ↦ (mulMap_apply _).trans ((hf _ _).symm.trans (congrArg f (mulMap_apply z)).symm)) n
     (TopCat.singularHomologyCrossBilinear k (TopCat.of M) (TopCat.of M) p q n h a b)
-  · rw [ContinuousMap.singularHomologyMap_eq_singularHomologyFunctor_map] at h₁ ⊢
-    exact (congrArg _ (pontryaginMul_apply h a b)).trans (((ModuleCat.comp_apply _ _ _).symm.trans
-      (h₂.symm.trans (ModuleCat.comp_apply _ _ _))).trans
-        ((congrArg _ h₁).trans (pontryaginMul_apply h _ _).symm))
-  · exact (mulMap_apply _).trans ((hf _ _).symm.trans (congrArg f (mulMap_apply z)).symm)
+  rw [TopCat.hom_ofHom] at h₁ h₂
+  rw [pontryaginMul_apply, pontryaginMul_apply, ← h₁, ← h₂]
 
 end Naturality
 
@@ -190,12 +182,6 @@ theorem pontryaginMul_assoc [Semigroup M] [KContinuousMul M] {p q r pq qr n : �
         exact (continuous_fst.comp h).mul_of_kContinuousMul
           ((continuous_fst.comp (continuous_snd.comp h)).mul_of_kContinuousMul
             (continuous_snd.comp (continuous_snd.comp h)))⟩
-  have hid (m : ℕ) (x : ((singularChains k).obj (TopCat.of M)).homology m) :
-      singularHomologyMapOfGeneratedBy (ModuleCat.of k k) G
-        (TopCat.ofHom (WithGeneratedByTopology.counit G M)) m x = x :=
-    (ConcreteCategory.congr_hom
-      (singularHomologyMapOfGeneratedBy_counit (ModuleCat.of k k) G (TopCat.of M) m) x).trans
-        (ModuleCat.id_apply _ x)
   have hL := pontryaginMul_singularHomologyMapOfGeneratedBy (A := TopCat.of (M × M))
     (B := TopCat.of M) (TopCat.ofHom (mulMap M))
     (TopCat.ofHom (WithGeneratedByTopology.counit G M)) (TopCat.ofHom χ)
@@ -211,37 +197,39 @@ theorem pontryaginMul_assoc [Semigroup M] [KContinuousMul M] {p q r pq qr n : �
   have hA := TopCat.singularHomologyMap_prodAssoc_singularHomologyCrossBilinear k hpq hqr hn hn'
     a b c
   -- Rebracketing the factors carries the one triple product to the other.
-  have hχ := ConcreteCategory.congr_hom
-    (singularHomologyMapOfGeneratedBy_naturality (X := TopCat.of ((M × M) × M))
-      (X' := TopCat.of (M × (M × M))) (ModuleCat.of k k) G (TopCat.ofHom χ) (TopCat.ofHom χ')
-      (TopCat.ofHom ⟨Homeomorph.prodAssoc M M M, by fun_prop⟩) (𝟙 (TopCat.of M))
-      (fun z ↦ (mul_assoc _ _ _).symm) n)
+  have hχ := singularHomologyMapOfGeneratedBy_naturality_apply (X := TopCat.of ((M × M) × M))
+    (X' := TopCat.of (M × (M × M))) G k (TopCat.ofHom χ) (TopCat.ofHom χ')
+    (TopCat.ofHom ⟨Homeomorph.prodAssoc M M M, by fun_prop⟩) (𝟙 (TopCat.of M))
+    (fun z ↦ (mul_assoc _ _ _).symm) n
     (TopCat.singularHomologyCrossBilinear k (TopCat.of (M × M)) (TopCat.of M) pq r n hn
       (TopCat.singularHomologyCrossBilinear k (TopCat.of M) (TopCat.of M) p q pq hpq a b) c)
-  rw [CategoryTheory.Functor.map_id, Category.comp_id] at hχ
-  rw [ContinuousMap.singularHomologyMap_eq_singularHomologyFunctor_map] at hA
-  rw [hid] at hL hR
-  rw [pontryaginMul_apply hpq a b, pontryaginMul_apply hqr b c]
-  exact hL.trans ((hχ.symm.trans (ModuleCat.comp_apply _ _ _)).trans
-    ((congrArg _ hA).trans hR.symm))
+  rw [singularHomologyMapOfGeneratedBy_counit_apply] at hL hR
+  rw [pontryaginMul_apply hpq a b, pontryaginMul_apply hqr b c, hL, hR]
+  exact ((ContinuousMap.singularHomologyMap_id _).symm.trans hχ.symm).trans (congrArg _ hA)
+
+/-- For a map `s : M ⟶ M × M` whose value at `x` has product `x`, the multiplication sends
+`r • s_* a` to `r • a`. -/
+private theorem singularHomologyMapOfGeneratedBy_mulMap_smul [Mul M] [KContinuousMul M]
+    (s : C(M, M × M)) (hs : ∀ x, (s x).1 * (s x).2 = x) {n : ℕ} (r : k)
+    (a : ((singularChains k).obj (TopCat.of M)).homology n) :
+    singularHomologyMapOfGeneratedBy (X := TopCat.of (M × M)) (ModuleCat.of k k)
+        (fun K : CompHaus.{u} ↦ K) (TopCat.ofHom (mulMap M)) n
+          (r • ContinuousMap.singularHomologyMap k n s a) = r • a := by
+  have h := singularHomologyMapOfGeneratedBy_singularHomologyMap (X := TopCat.of (M × M))
+    (fun K : CompHaus.{u} ↦ K) k (TopCat.ofHom (mulMap M)) (TopCat.ofHom s) (𝟙 (TopCat.of M))
+    (fun x ↦ (mulMap_apply _).trans (hs x)) n a
+  rw [TopCat.hom_id, ContinuousMap.singularHomologyMap_id, TopCat.hom_ofHom] at h
+  exact (map_smul _ r _).trans (congrArg (r • ·) h)
 
 /-- The class of the point `1` is a right unit: `a · r[1] = r a` for `r ∈ k`. -/
 @[simp]
 theorem pontryaginMul_singularHomology₀Section_one [MulOneClass M] [KContinuousMul M] (p : ℕ)
     (a : ((singularChains k).obj (TopCat.of M)).homology p) (r : k) :
     pontryaginMul k M p 0 p (add_zero p) a
-      (singularHomology₀Section (ModuleCat.of k k) (X := TopCat.of M) 1 r) = r • a := by
-  have h₁ := TopCat.singularHomologyCrossBilinear_singularHomology₀Section k p a (1 : M) r
-  have h₂ := ConcreteCategory.congr_hom
-    (singularHomologyFunctor_map_comp_singularHomologyMapOfGeneratedBy (X := TopCat.of (M × M))
-      (ModuleCat.of k k) (fun K : CompHaus.{u} ↦ K) (TopCat.ofHom (mulMap M))
-      (TopCat.ofHom ⟨fun x : M ↦ (x, (1 : M)), by fun_prop⟩) (𝟙 (TopCat.of M))
-      (fun x ↦ (mulMap_apply _).trans (mul_one x)) p) a
-  rw [CategoryTheory.Functor.map_id] at h₂
-  rw [ContinuousMap.singularHomologyMap_eq_singularHomologyFunctor_map] at h₁
-  exact (pontryaginMul_apply _ _ _).trans ((congrArg _ h₁).trans ((map_smul _ r _).trans
-    (congrArg (r • ·) ((ModuleCat.comp_apply _ _ _).symm.trans
-      (h₂.trans (ModuleCat.id_apply _ _))))))
+      (singularHomology₀Section (ModuleCat.of k k) (X := TopCat.of M) 1 r) = r • a :=
+  (pontryaginMul_apply _ _ _).trans ((congrArg _
+    (TopCat.singularHomologyCrossBilinear_singularHomology₀Section k p a (1 : M) r)).trans
+      (singularHomologyMapOfGeneratedBy_mulMap_smul _ mul_one r _))
 
 /-- The class of the point `1` is a left unit: `r[1] · b = r b` for `r ∈ k`. -/
 @[simp]
@@ -249,18 +237,10 @@ theorem singularHomology₀Section_one_pontryaginMul [MulOneClass M] [KContinuou
     (r : k)
     (b : ((singularChains k).obj (TopCat.of M)).homology q) :
     pontryaginMul k M 0 q q (zero_add q)
-      (singularHomology₀Section (ModuleCat.of k k) (X := TopCat.of M) 1 r) b = r • b := by
-  have h₁ := TopCat.singularHomologyCrossBilinear_singularHomology₀Section_left k q (1 : M) r b
-  have h₂ := ConcreteCategory.congr_hom
-    (singularHomologyFunctor_map_comp_singularHomologyMapOfGeneratedBy (X := TopCat.of (M × M))
-      (ModuleCat.of k k) (fun K : CompHaus.{u} ↦ K) (TopCat.ofHom (mulMap M))
-      (TopCat.ofHom ⟨fun x : M ↦ ((1 : M), x), by fun_prop⟩) (𝟙 (TopCat.of M))
-      (fun x ↦ (mulMap_apply _).trans (one_mul x)) q) b
-  rw [CategoryTheory.Functor.map_id] at h₂
-  rw [ContinuousMap.singularHomologyMap_eq_singularHomologyFunctor_map] at h₁
-  exact (pontryaginMul_apply _ _ _).trans ((congrArg _ h₁).trans ((map_smul _ r _).trans
-    (congrArg (r • ·) ((ModuleCat.comp_apply _ _ _).symm.trans
-      (h₂.trans (ModuleCat.id_apply _ _))))))
+      (singularHomology₀Section (ModuleCat.of k k) (X := TopCat.of M) 1 r) b = r • b :=
+  (pontryaginMul_apply _ _ _).trans ((congrArg _
+    (TopCat.singularHomologyCrossBilinear_singularHomology₀Section_left k q (1 : M) r b)).trans
+      (singularHomologyMapOfGeneratedBy_mulMap_smul _ one_mul r _))
 
 /-- On a topological monoid, this Pontryagin product is `TopCat.pontryaginMul`. -/
 theorem pontryaginMul_eq_topCatPontryaginMul [Monoid M] [ContinuousMul M] {p q n : ℕ}
@@ -275,9 +255,9 @@ theorem pontryaginMul_eq_topCatPontryaginMul [Monoid M] [ContinuousMul M] {p q n
     TopCat.ext fun z ↦ (mulMap_apply z).trans (congrArg m
       (WithGeneratedByTopology.counit_apply (X := M × M) G z)).symm
   refine LinearMap.ext fun a ↦ LinearMap.ext fun b ↦ ?_
-  have h₁ := ConcreteCategory.congr_hom (singularHomologyMapOfGeneratedBy_counit_comp
-    (X := TopCat.of (M × M)) (ModuleCat.of k k) G (TopCat.ofHom m) n)
-      (TopCat.singularHomologyCrossBilinear k (TopCat.of M) (TopCat.of M) p q n h a b)
+  have h₁ := singularHomologyMapOfGeneratedBy_counit_comp_apply (X := TopCat.of (M × M)) G k
+    (TopCat.ofHom m) n (TopCat.singularHomologyCrossBilinear k (TopCat.of M) (TopCat.of M) p q n h
+      a b)
   have h₂ := ConcreteCategory.congr_hom
     (TopCat.pontryaginProduct_def (TopCat.of M) (𝟙_ (ModuleCat.{u} k)) p q n h) (a ⊗ₜ b)
   rw [MonObj.mul_def, hm] at h₂

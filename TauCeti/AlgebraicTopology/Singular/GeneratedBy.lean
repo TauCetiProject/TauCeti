@@ -411,11 +411,94 @@ theorem singularHomologyMapOfGeneratedBy_naturality {X Y X' Y' : TopCat.{u}}
   exact (congrArg (fun x ↦ φ' ((WithGeneratedByTopology.equiv (X := G)).symm (f x)))
     (WithGeneratedByTopology.counit_apply (X := X) G z)).trans (h z)
 
+/-! ### Induced maps applied to classes
+
+With coefficients in a commutative ring `k`, classes are elements of the homology of
+`TauCeti.singularChains k`, and a continuous map acts on them by
+`ContinuousMap.singularHomologyMap`. The objects of the singular homology functor are these homology
+modules, and its maps are these maps, by definition
+(`ContinuousMap.singularHomologyMap_eq_singularHomologyFunctor_map`). The following lemmas restate
+the equations of morphisms above through this identification, for use on classes. -/
+
+section Applied
+
+variable (k : Type u) [CommRing k]
+
+/-- The identity `k(X) ⟶ X` acts as the identity on classes of `X`. -/
+@[simp]
+theorem singularHomologyMapOfGeneratedBy_counit_apply (X : TopCat.{u}) (n : ℕ)
+    (x : ((singularChains k).obj X).homology n) :
+    singularHomologyMapOfGeneratedBy (ModuleCat.of k k) G
+      (TopCat.ofHom (WithGeneratedByTopology.counit G X)) n x = x :=
+  ConcreteCategory.congr_hom (singularHomologyMapOfGeneratedBy_counit (ModuleCat.of k k) G X n) x
+
+/-- For a map `f` that is continuous on `X`, the map induced on classes by `k(X) ⟶ X ⟶ Y` is
+`f_*`. -/
+@[simp]
+theorem singularHomologyMapOfGeneratedBy_counit_comp_apply {X Y : TopCat.{u}} (f : X ⟶ Y) (n : ℕ)
+    (x : ((singularChains k).obj X).homology n) :
+    singularHomologyMapOfGeneratedBy (ModuleCat.of k k) G
+        (TopCat.ofHom (WithGeneratedByTopology.counit G X) ≫ f) n x =
+      ContinuousMap.singularHomologyMap k n f.hom x :=
+  ConcreteCategory.congr_hom
+    (singularHomologyMapOfGeneratedBy_counit_comp (ModuleCat.of k k) G f n) x
+
+/-- If `g : Z ⟶ X` and `ψ : Z ⟶ Y` are continuous and `ψ` is `φ` after `g` on points, then
+`φ_* (g_* z) = ψ_* z`. -/
+theorem singularHomologyMapOfGeneratedBy_singularHomologyMap {X Y Z : TopCat.{u}}
+    (φ : TopCat.of (WithGeneratedByTopology G X) ⟶ Y) (g : Z ⟶ X) (ψ : Z ⟶ Y)
+    (h : ∀ z, φ ((WithGeneratedByTopology.equiv (X := G)).symm (g z)) = ψ z) (n : ℕ)
+    (z : ((singularChains k).obj Z).homology n) :
+    singularHomologyMapOfGeneratedBy (ModuleCat.of k k) G φ n
+        (ContinuousMap.singularHomologyMap k n g.hom z) =
+      ContinuousMap.singularHomologyMap k n ψ.hom z :=
+  ConcreteCategory.congr_hom (singularHomologyFunctor_map_comp_singularHomologyMapOfGeneratedBy
+    (ModuleCat.of k k) G φ g ψ h n) z
+
+/-- If `g : Y ⟶ Z` is continuous, then `g_* (φ_* x) = (φ ≫ g)_* x`. -/
+theorem singularHomologyMap_singularHomologyMapOfGeneratedBy {X Y Z : TopCat.{u}}
+    (φ : TopCat.of (WithGeneratedByTopology G X) ⟶ Y) (g : Y ⟶ Z) (n : ℕ)
+    (x : ((singularChains k).obj X).homology n) :
+    ContinuousMap.singularHomologyMap k n g.hom
+        (singularHomologyMapOfGeneratedBy (ModuleCat.of k k) G φ n x) =
+      singularHomologyMapOfGeneratedBy (ModuleCat.of k k) G (φ ≫ g) n x :=
+  ConcreteCategory.congr_hom
+    (singularHomologyMapOfGeneratedBy_comp_map (ModuleCat.of k k) G φ g n) x
+
+/-- For `φ : k(X) ⟶ Y` and `ψ : k(Y) ⟶ Z`, if `χ : k(X) ⟶ Z` is `ψ` after `φ` on points, then
+`ψ_* (φ_* x) = χ_* x`. -/
+theorem singularHomologyMapOfGeneratedBy_comp_apply {X Y Z : TopCat.{u}}
+    (φ : TopCat.of (WithGeneratedByTopology G X) ⟶ Y)
+    (ψ : TopCat.of (WithGeneratedByTopology G Y) ⟶ Z)
+    (χ : TopCat.of (WithGeneratedByTopology G X) ⟶ Z)
+    (h : ∀ z, ψ ((WithGeneratedByTopology.equiv (X := G)).symm (φ z)) = χ z) (n : ℕ)
+    (x : ((singularChains k).obj X).homology n) :
+    singularHomologyMapOfGeneratedBy (ModuleCat.of k k) G ψ n
+        (singularHomologyMapOfGeneratedBy (ModuleCat.of k k) G φ n x) =
+      singularHomologyMapOfGeneratedBy (ModuleCat.of k k) G χ n x :=
+  ConcreteCategory.congr_hom
+    (singularHomologyMapOfGeneratedBy_comp (ModuleCat.of k k) G φ ψ χ h n) x
+
+/-- A square that commutes on the points of `k(X)` commutes on classes:
+`φ'_* (f_* x) = g_* (φ_* x)`. -/
+theorem singularHomologyMapOfGeneratedBy_naturality_apply {X Y X' Y' : TopCat.{u}}
+    (φ : TopCat.of (WithGeneratedByTopology G X) ⟶ Y)
+    (φ' : TopCat.of (WithGeneratedByTopology G X') ⟶ Y') (f : X ⟶ X') (g : Y ⟶ Y')
+    (h : ∀ z : WithGeneratedByTopology G X, φ' ((WithGeneratedByTopology.equiv (X := G)).symm
+      (f (WithGeneratedByTopology.equiv z))) = g (φ z)) (n : ℕ)
+    (x : ((singularChains k).obj X).homology n) :
+    singularHomologyMapOfGeneratedBy (ModuleCat.of k k) G φ' n
+        (ContinuousMap.singularHomologyMap k n f.hom x) =
+      ContinuousMap.singularHomologyMap k n g.hom
+        (singularHomologyMapOfGeneratedBy (ModuleCat.of k k) G φ n x) :=
+  ConcreteCategory.congr_hom
+    (singularHomologyMapOfGeneratedBy_naturality (ModuleCat.of k k) G φ φ' f g h n) x
+
 /-- **The cross product of induced maps**: for maps `φ : k(A) ⟶ A'` and `ψ : k(B) ⟶ B'` out of
 refinements, if `χ : k(A × B) ⟶ A' × B'` is `(x, y) ↦ (φ x, ψ y)` on points, then the cross product
 of `φ_* a` and `ψ_* b` is the image of `a × b` under the map induced by `χ`. -/
-theorem singularHomologyCrossBilinear_singularHomologyMapOfGeneratedBy (k : Type u) [CommRing k]
-    {A B A' B' : TopCat.{u}} (φ : TopCat.of (WithGeneratedByTopology G A) ⟶ A')
+theorem singularHomologyCrossBilinear_singularHomologyMapOfGeneratedBy {A B A' B' : TopCat.{u}}
+    (φ : TopCat.of (WithGeneratedByTopology G A) ⟶ A')
     (ψ : TopCat.of (WithGeneratedByTopology G B) ⟶ B')
     (χ : TopCat.of (WithGeneratedByTopology G (A × B)) ⟶ TopCat.of (A' × B'))
     (hχ : ∀ x y, χ ((WithGeneratedByTopology.equiv (X := G)).symm (x, y)) =
@@ -428,52 +511,29 @@ theorem singularHomologyCrossBilinear_singularHomologyMapOfGeneratedBy (k : Type
         (singularHomologyMapOfGeneratedBy (ModuleCat.of k k) G ψ q b) =
       singularHomologyMapOfGeneratedBy (X := TopCat.of (A × B)) (ModuleCat.of k k) G χ n
         (TopCat.singularHomologyCrossBilinear k A B p q n h a b) := by
+  -- The refinement map `k(Y) ⟶ Y`, whose induced map on homology is bijective.
+  let c (Y : TopCat.{u}) : TopCat.of (WithGeneratedByTopology G Y) ⟶ Y :=
+    TopCat.ofHom (WithGeneratedByTopology.counit G Y)
+  have hc (Y : TopCat.{u}) (y : WithGeneratedByTopology G Y) :
+      (WithGeneratedByTopology.equiv (X := G)).symm (c Y y) = y :=
+    (congrArg _ (WithGeneratedByTopology.counit_apply G y)).trans (Equiv.symm_apply_apply _ y)
   -- Write `a` and `b` as images of classes `a'` and `b'` of the refinements.
-  obtain ⟨a', rfl⟩ := (ConcreteCategory.bijective_of_isIso
-    (((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{u} k) p).obj (ModuleCat.of k k)).map
-      (TopCat.ofHom (WithGeneratedByTopology.counit G A)))).2 a
-  obtain ⟨b', rfl⟩ := (ConcreteCategory.bijective_of_isIso
-    (((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{u} k) q).obj (ModuleCat.of k k)).map
-      (TopCat.ofHom (WithGeneratedByTopology.counit G B)))).2 b
-  have hφ := (ModuleCat.comp_apply _ _ a').symm.trans (ConcreteCategory.congr_hom
-    (singularHomologyFunctor_map_counit_comp_singularHomologyMapOfGeneratedBy
-      (ModuleCat.of k k) G φ p) a')
-  have hψ := (ModuleCat.comp_apply _ _ b').symm.trans (ConcreteCategory.congr_hom
-    (singularHomologyFunctor_map_counit_comp_singularHomologyMapOfGeneratedBy
-      (ModuleCat.of k k) G ψ q) b')
-  have h₁ := TopCat.singularHomologyCrossBilinear_naturality k
-    (TopCat.ofHom (WithGeneratedByTopology.counit G A))
-    (TopCat.ofHom (WithGeneratedByTopology.counit G B)) p q n h a' b'
-  have h₂ := TopCat.singularHomologyCrossBilinear_naturality k φ ψ p q n h a' b'
-  -- The square of these maps on homology, the refinement of `A × B` against that of the factors.
-  let c : TopCat.of (WithGeneratedByTopology G A × WithGeneratedByTopology G B) ⟶
-      TopCat.of (A × B) :=
-    TopCat.ofHom ((WithGeneratedByTopology.counit G A).prodMap (WithGeneratedByTopology.counit G B))
-  let d : TopCat.of (WithGeneratedByTopology G A × WithGeneratedByTopology G B) ⟶
-      TopCat.of (A' × B') :=
-    TopCat.ofHom (φ.hom.prodMap ψ.hom)
-  have hcd (z : WithGeneratedByTopology G A × WithGeneratedByTopology G B) :
-      χ ((WithGeneratedByTopology.equiv (X := G)).symm (c z)) = d z := by
-    have hs {Y : Type u} [TopologicalSpace Y] (y : WithGeneratedByTopology G Y) :
-        WithGeneratedByTopology.equiv.symm (WithGeneratedByTopology.counit G Y y) = y :=
-      (congrArg _ (WithGeneratedByTopology.counit_apply G y)).trans (Equiv.symm_apply_apply _ y)
-    exact (hχ _ _).trans (congrArg₂ Prod.mk (congrArg φ (hs z.1)) (congrArg ψ (hs z.2)))
-  have h₃ := singularHomologyFunctor_map_comp_singularHomologyMapOfGeneratedBy
-    (ModuleCat.of k k) G χ c d hcd n
-  rw [ContinuousMap.singularHomologyMap_eq_singularHomologyFunctor_map,
-    ContinuousMap.singularHomologyMap_eq_singularHomologyFunctor_map,
-    ContinuousMap.singularHomologyMap_eq_singularHomologyFunctor_map] at h₁ h₂
-  let e : ((singularChains k).obj (TopCat.of (WithGeneratedByTopology G A ×
-      WithGeneratedByTopology G B))).homology n :=
-    TopCat.singularHomologyCrossBilinear k (TopCat.of (WithGeneratedByTopology G A))
-      (TopCat.of (WithGeneratedByTopology G B)) p q n h a' b'
-  have h₄ : singularHomologyMapOfGeneratedBy (X := TopCat.of (A × B)) (ModuleCat.of k k) G χ n
-      (((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{u} k) n).obj (ModuleCat.of k k)).map
-        c e) = ((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{u} k) n).obj
-          (ModuleCat.of k k)).map d e :=
-    (ModuleCat.comp_apply _ _ e).symm.trans (ConcreteCategory.congr_hom h₃ e)
-  exact (congrArg₂ (TopCat.singularHomologyCrossBilinear k A' B' p q n h · ·) hφ hψ).trans
-    (h₂.symm.trans (h₄.symm.trans (congrArg _ h₁)))
+  obtain ⟨a', rfl⟩ := ((ContinuousMap.bijective_singularHomologyMap_iff (c A).hom).2
+    (isIso_singularHomologyFunctor_map_generatedByCounit (ModuleCat.of k k) G A p)).2 a
+  obtain ⟨b', rfl⟩ := ((ContinuousMap.bijective_singularHomologyMap_iff (c B).hom).2
+    (isIso_singularHomologyFunctor_map_generatedByCounit (ModuleCat.of k k) G B q)).2 b
+  rw [singularHomologyMapOfGeneratedBy_singularHomologyMap G k φ (c A) φ
+      (fun y ↦ congrArg φ (hc A y)),
+    singularHomologyMapOfGeneratedBy_singularHomologyMap G k ψ (c B) ψ
+      (fun y ↦ congrArg ψ (hc B y)),
+    ← TopCat.singularHomologyCrossBilinear_naturality,
+    ← TopCat.singularHomologyCrossBilinear_naturality]
+  exact (singularHomologyMapOfGeneratedBy_singularHomologyMap (X := TopCat.of (A × B)) G k χ
+    (TopCat.ofHom ((c A).hom.prodMap (c B).hom)) (TopCat.ofHom (φ.hom.prodMap ψ.hom))
+    (fun z ↦ (hχ _ _).trans (congrArg₂ Prod.mk (congrArg φ (hc A z.1)) (congrArg ψ (hc B z.2))))
+    n _).symm
+
+end Applied
 
 end Homology
 
