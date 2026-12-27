@@ -62,6 +62,8 @@ with finite `P^{I_K}` (`AddMonoidHom.explicitCup11_eq_zero_of_mem_unramifiedH1`)
   `DistribMulActionHom.unramifiedH1_comap_explicitCoeff1`,
   `AlgHom.explicitMap1_mem_unramifiedH1`: functoriality of `unramifiedH1` in the coefficient
   module and along valuative extensions of local fields.
+* `ContinuousMonoidHom.explicitMap1_mem_unramifiedH1_iff`: the pullback of a class along a
+  continuous homomorphism `φ : G_K → G` is unramified exactly when the class vanishes on `φ(I_K)`.
 * `DistribMulActionHom.comap_unramifiedH1_of_injective_of_smul_eq_self`: an injective coefficient
   map between unramified modules pulls the target unramified condition back to the source one.
 * `TauCeti.ker_frobeniusSubId_eq_fixedPoints`, `TauCeti.natCard_unramifiedH1_eq_natCard_H0`:
@@ -324,6 +326,40 @@ theorem _root_.AlgHom.explicitMap1_mem_unramifiedH1 {L : Type*} [Field L] [Valua
   rw [mem_unramifiedH1_iff]
   exact (absoluteGaloisGroupMap τ).explicitRes1_explicitMap1_eq_zero_of_map_le f hf hequiv
     τ.map_absoluteGaloisGroupMap_separableClosureInertiaSubgroup_le (mem_unramifiedH1_iff.mp hc)
+
+/-- **A pullback to `G_K` is unramified exactly when the class vanishes on the image of inertia.**
+Let `φ : G_K → G` be a continuous homomorphism, for instance the map from the absolute Galois group
+of a completion of a number field to that of the number field, and `f : N → M` a continuous
+bijection of coefficient modules compatible with `φ`. Pulling a class of `H¹(G, N)` back along
+`(φ, f)` gives an unramified class exactly when its restriction to the image `φ(I_K)` of the inertia
+subgroup vanishes. The map `φ` need not be injective. -/
+theorem _root_.ContinuousMonoidHom.explicitMap1_mem_unramifiedH1_iff {G : Type*} [Group G]
+    [TopologicalSpace G] {N : Type w} [AddCommGroup N] [TopologicalSpace N]
+    [IsTopologicalAddGroup N] [DistribMulAction G N] [ContinuousSMul G N]
+    (φ : AbsoluteGaloisGroup K →ₜ* G) {f : N →+ M} (hf : Function.Bijective f)
+    (hcont : Continuous f) (hequiv : ∀ (g : AbsoluteGaloisGroup K) (n : N), f (φ g • n) = g • f n)
+    {c : H1 G N} :
+    explicitMap1 G N (AbsoluteGaloisGroup K) M φ f hcont hequiv c ∈ unramifiedH1 K M ↔
+      explicitRes1 G N ((separableClosureInertiaSubgroup K).map (φ : AbsoluteGaloisGroup K →* G))
+        c = 0 := by
+  refine ⟨fun hc ↦ ?_, fun hc ↦ mem_unramifiedH1_iff.2 <|
+    φ.explicitRes1_explicitMap1_eq_zero_of_map_le f hcont hequiv le_rfl hc⟩
+  induction c using QuotientAddGroup.induction_on with
+  | H z =>
+  rw [mem_unramifiedH1_iff, explicitMap1_mk, explicitRes1_mk, H1pi_eq_zero_iff, mem_B1_iff] at hc
+  rw [explicitRes1_mk, H1pi_eq_zero_iff, mem_B1_iff]
+  -- A coboundary of `M` on `I_K` comes from one of `N` on `φ(I_K)`, since `f` is bijective.
+  obtain ⟨m, hm⟩ := hc
+  obtain ⟨n, rfl⟩ := hf.2 m
+  refine ⟨n, ?_⟩
+  rintro ⟨s, hs⟩
+  obtain ⟨g, hg, rfl⟩ := Subgroup.mem_map.1 hs
+  apply hf.1
+  have := hm ⟨g, hg⟩
+  simp only [cocyclesMap1_apply, AddMonoidHom.id_apply,
+    ContinuousMonoidHom.subgroupSubtype_apply, Subgroup.mk_smul] at this ⊢
+  rw [map_sub]
+  exact (congrArg (· - f n) (hequiv g n)).trans this
 
 section Inflation
 
