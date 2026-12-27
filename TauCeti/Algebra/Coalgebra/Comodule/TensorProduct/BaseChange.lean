@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Bialgebra.TensorProduct
-public import TauCeti.Algebra.Coalgebra.Comodule.BaseChange
+public import TauCeti.Algebra.Coalgebra.Comodule.RestrictScalars
 public import TauCeti.Algebra.Coalgebra.Comodule.TensorProduct
 
 /-!
@@ -19,10 +19,15 @@ Scalar extension sends an `H`-comodule `M` to the comodule `A ⊗[R] M` over `A 
 tensor comparisons of the monoidal functor `TauCeti.FGComoduleCat.baseChange`; no finiteness is
 needed for them.
 
+The coaction of `H` on `A ⊗[R] M` that is obtained by restriction of scalars
+(`TauCeti.Comodule.restrictScalars`) is the diagonal coaction for the trivial coaction on `A`.
+
 ## Main results
 
 * `TauCeti.Comodule.map_coact_rid_baseChange`: scalar extension preserves the trivial comodule.
 * `TauCeti.Comodule.map_coact_distribBaseChange`: scalar extension preserves tensor products.
+* `TauCeti.Comodule.tensorCoact_eq_restrictScalarsCoact_baseChange`: the restriction of the coaction
+  of a scalar extension is a diagonal coaction.
 
 ## References
 
@@ -87,5 +92,18 @@ theorem map_coact_distribBaseChange {N : Type*} [AddCommMonoid N] [Module R N] [
     induction coact (R := R) (C := H) n with
     | add x y hx hy => simp only [TensorProduct.tmul_add, map_add, hx, hy]
     | tmul n d => simp
+
+variable {A} in
+/-- If the coaction of `H` on `A` is trivial, the diagonal coaction on `A ⊗[R] M` is the restriction
+of the coaction of the scalar extension. -/
+theorem tensorCoact_eq_restrictScalarsCoact_baseChange [Comodule R H M] [Comodule R H A]
+    (hA : ∀ a : A, coact (R := R) (C := H) a = a ⊗ₜ 1) (x : A ⊗[R] M) :
+    letI := baseChange (R := R) (H := H) (M := M) A
+    tensorCoact (R := R) (C := H) x = restrictScalarsCoact (R := R) (A := A) (C := H) x := by
+  let := baseChange (R := R) (H := H) (M := M) A
+  induction x with
+  | add x y hx hy => rw [map_add, map_add, hx, hy]
+  | tmul a m =>
+    rw [restrictScalarsCoact_baseChange_tmul, tensorCoact_tmul_of_coact_eq_tmul_one (hA a)]
 
 end TauCeti.Comodule

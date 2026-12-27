@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.HopfModule.RestrictScalars
+public import TauCeti.Algebra.Coalgebra.Comodule.Cofree.Maschke
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Projective.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.ScalarExtension.BaseChange
 
