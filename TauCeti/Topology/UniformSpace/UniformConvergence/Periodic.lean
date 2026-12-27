@@ -12,7 +12,6 @@ public import Mathlib.Topology.UniformSpace.LocallyUniformConvergence
 public import Mathlib.Topology.UniformSpace.UniformConvergence
 import Mathlib.Analysis.Normed.Group.Uniform
 import Mathlib.Topology.UniformSpace.UniformApproximation
-import TauCeti.Algebra.Ring.Periodic
 import TauCeti.Topology.ContinuousOn.JointLimit
 import TauCeti.Topology.MetricSpace.Pseudo.Basic
 
@@ -34,11 +33,6 @@ loops on `ℝ` (`TauCeti.tendstoUniformly_of_forall_tendsto_prod`).
 
 This is how a Floer cylinder `u : ℝ × S¹ → V`, lifted to a map of period one in `t`, converging
 uniformly to periodic orbits at its ends, is seen to converge to them along the ends of the plane.
-
-A map periodic in its second variable that eventually agrees along a nontrivial filter in its first
-variable with a function `x` of the second forces `x` to have the same period
-(`TauCeti.periodic_of_eventually_eq`): this is how the Hamiltonian at an end of a Floer cylinder
-inherits the periodicity of the perturbation.
 
 On the whole plane, maps `w_n : ℝ × ℝ → W` of period `c > 0` in `t` that converge locally uniformly
 and are eventually uniformly close to fixed loops near both ends `s → ±∞` converge uniformly
@@ -85,16 +79,6 @@ theorem Periodic.tendstoUniformly_of_forall_mem_Icc_norm_sub_le {ι β E : Type*
 end Function
 
 namespace TauCeti
-
-/-- If a map `u` of period `c` in its second variable eventually agrees along a nontrivial filter
-in the first variable with a function `x` of the second, then `x` has period `c`. -/
-theorem periodic_of_eventually_eq {α γ β : Type*} [AddZeroClass α] [Add γ] {u : α × γ → β}
-    {x : γ → β} {c : γ} {l : Filter α} [l.NeBot] (hu : ∀ z, u (z + (0, c)) = u z)
-    (h : ∀ᶠ s in l, ∀ t, u (s, t) = x t) :
-    Periodic x c := by
-  obtain ⟨s, hs⟩ := h.exists
-  exact periodic_of_forall_comp_eq (f := id)
-    (fun t ↦ by rw [← hu (s, t), Prod.mk_add_mk, add_zero]) hs
 
 /-- A map `u` of period `c > 0` in its second variable whose loops `t ↦ u (s, t)` converge
 uniformly on `[0, c]` to a continuous loop `x` of period `c` along a filter `l` in `s` converges to
