@@ -130,7 +130,6 @@ theorem heatKernel_real_of_nonpos {t : ℝ} (ht : t ≤ 0) (y : ℝ) : heatKerne
 
 /-- On the line the heat kernel at the origin is `K_t(0) = (√(4πt))⁻¹`. For `t ≤ 0` both sides are
 zero by convention. -/
-@[simp]
 theorem heatKernel_real_zero (t : ℝ) : heatKernel t (0 : ℝ) = (√(4 * π * t))⁻¹ := by
   simp [heatKernel_real_apply, ← inv_sqrt_eq_rpow]
 
@@ -193,8 +192,8 @@ theorem contDiff_heatKernel (t : ℝ) {k : WithTop ℕ∞} : ContDiff ℝ k (hea
 theorem continuous_heatKernel_sub (t : ℝ) (x : E) : Continuous fun y : E ↦ heatKernel t (x - y) :=
   (contDiff_heatKernel t (k := 0)).continuous.comp (continuous_const.sub continuous_id)
 
-/-- The kernel `(t, x, y) ↦ K_t(x - y)` is jointly measurable, at all real times: if `t`, `x` and `y`
-are measurable functions of a parameter `a`, then so is `K_(t a)(x a - y a)`. -/
+/-- The kernel `(t, x, y) ↦ K_t(x - y)` is jointly measurable, at all real times: if `t`, `x` and
+`y` are measurable functions of a parameter `a`, then so is `K_(t a)(x a - y a)`. -/
 theorem _root_.Measurable.heatKernel_sub [SecondCountableTopology E] [MeasurableSpace E]
     [OpensMeasurableSpace E] {α : Type*} [MeasurableSpace α] {t : α → ℝ} {x y : α → E}
     (ht : Measurable t) (hx : Measurable x) (hy : Measurable y) :
