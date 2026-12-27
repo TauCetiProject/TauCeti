@@ -107,9 +107,8 @@ theorem simplicialCyclesDegen_simplicialCyclesDegen {i l : Fin (n + 1)} (h : i �
     simplicialCyclesDegen j i.castSucc (simplicialCyclesDegen j l α) =
       simplicialCyclesDegen j l.succ (simplicialCyclesDegen j i α) := by
   have hc : cubeForget X i.castSucc ≫ cubeForget X l = cubeForget X l.succ ≫ cubeForget X i := by
-    have H := congr(($((algebraicSimplex X).σ_comp_σ h)).left)
-    simp only [Over.comp_left, algebraicSimplex_σ_left] at H
-    exact H
+    rw [cubeForget_cubeForget, Fin.succAbove_castSucc_of_le _ _ h,
+      Fin.predAbove_castSucc_of_le _ _ h]
   apply Subtype.ext
   simp only [coe_simplicialCyclesDegen]
   simp only [← AddMonoidHom.comp_apply, ← AlgebraicCycle.pullback_comp, hc]
@@ -214,9 +213,10 @@ theorem simplicialFace_simplicialFace {i l : Fin (n + 2)} (h : i ≤ l)
       simplexCoord X (n + 1) l := simplexMap_appTop_simplexCoord_of_iff (by simp [← hl])
   have w : simplexMap X i.succAbove ≫ simplexMap X l.succ.succAbove =
       simplexMap X l.succAbove ≫ simplexMap X i.castSucc.succAbove := by
-    have H := congr(($((algebraicSimplex X).δ_comp_δ h)).left)
-    simp only [Over.comp_left, algebraicSimplex_δ_left] at H
-    exact H
+    rw [simplexMap_comp, simplexMap_comp]
+    refine congrArg _ (funext fun x ↦ ?_)
+    have H := Fin.succAbove_succAbove_succAbove_predAbove i.castSucc l x
+    rwa [hl, Fin.predAbove_castSucc_of_le _ _ h] at H
   apply Subtype.ext
   rw [coe_simplicialFace, coe_simplicialFace, coe_simplicialFace, coe_simplicialFace, ← ei, ← el]
   exact principalRestriction_principalRestriction_comm k (ker_simplexMap_succAbove _)

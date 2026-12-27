@@ -207,7 +207,8 @@ lemma isPullback_map_simplexMap (φ : Fin (m + 1) → Fin (n + 1)) (f : S ⟶ T)
   .of_bot (by simpa only [comp_over] using isPullback_map (n := ULift.{u} (Fin m)) f)
     (map_simplexMap φ f) (isPullback_map f)
 
-/-- The morphism induced by an injective map of vertices is the inclusion of an iterated face. -/
+/-- The morphism of simplices induced by an injective map of vertices is a closed immersion. For
+order-preserving maps these are the inclusions of the iterated faces. -/
 lemma isClosedImmersion_simplexMap {φ : Fin (m + 1) → Fin (n + 1)} (hφ : Function.Injective φ) :
     IsClosedImmersion (simplexMap S φ) := by
   obtain ⟨ψ, hψ⟩ := hφ.hasLeftInverse
