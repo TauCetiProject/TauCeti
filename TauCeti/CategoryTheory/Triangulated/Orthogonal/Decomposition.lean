@@ -44,6 +44,22 @@ open Limits Pretriangulated
 variable {C : Type*} [Category* C] [HasZeroObject C] [HasShift C ℤ] [Preadditive C]
   [∀ n : ℤ, (shiftFunctor C n).Additive] [Pretriangulated C] {P : ObjectProperty C}
 
+/-- Extension by a nonempty class of zero objects gives exactly the isomorphism closure.
+In particular, if only zero objects are right orthogonal to `P`, a decomposition triangle
+exists precisely for objects isomorphic to objects of `P`, even though the inclusion of
+the right orthogonal has a left adjoint. -/
+theorem extensionProduct_of_le_isZero {Q : ObjectProperty C} [Q.Nonempty] (h : Q ≤ IsZero) :
+    P.extensionProduct Q = P.isoClosure := by
+  refine le_antisymm ?_ ?_
+  · intro X hX
+    obtain ⟨S, L, a, b, c, hT, hS, hL⟩ := (P.extensionProduct_iff Q X).1 hX
+    have : IsIso a := (Triangle.isZero₃_iff_isIso₁ _ hT).mp (h L hL)
+    exact ⟨S, hS, ⟨(asIso a).symm⟩⟩
+  · obtain ⟨Z, hZ⟩ := Q.exists_prop_of_nonempty
+    have : Q.ContainsZero := ⟨Z, h Z hZ, hZ⟩
+    rw [isoClosure_le_iff]
+    exact le_extensionProduct_left Q
+
 /-- If every object is an extension of an object right orthogonal to `P` by an object of `P`, and
 `P` is stable under retracts, then `P` is the left orthogonal of its right orthogonal. -/
 theorem leftOrthogonal_rightOrthogonal_of_extensionProduct_eq_top [P.IsStableUnderRetracts]
