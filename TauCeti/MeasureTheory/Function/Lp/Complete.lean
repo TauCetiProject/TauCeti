@@ -42,8 +42,9 @@ This file provides `Lᵖ` completeness in that setting for every measure `μ`; t
    into almost-everywhere convergence to it, for every `1 ≤ p`.
 5. `TauCeti.eLpNorm_le_of_ae_tendsto_of_frequently_le` is Fatou's lemma for `Lᵖ` seminorms with no
    measurability assumption. `TauCeti.eLpNorm_le_of_ae_tendsto_of_eLpNorm_le_add` allows the bound
-   `Y + ε k` with `ε k → 0`, and `TauCeti.ae_eq_zero_of_tendsto_of_eLpNorm_le` is the case `Y = 0`:
-   an almost-everywhere limit of functions whose `Lᵖ` seminorms tend to zero is `0`.
+   `Y + ε k` with `ε k → 0`, and `TauCeti.ae_eq_zero_of_tendsto_of_eLpNorm_le` is, for `p ≠ 0`,
+   the case `Y = 0`: an almost-everywhere limit of functions whose `Lᵖ` seminorms tend to zero
+   vanishes almost everywhere.
 
 ## Main results
 
@@ -61,8 +62,9 @@ This file provides `Lᵖ` completeness in that setting for every measure `μ`; t
 * `TauCeti.eLpNorm_le_of_ae_tendsto_of_eLpNorm_le_add` — if `Φ k → g` almost everywhere and
   frequently `‖Φ k‖_{Lᵖ} ≤ Y + ε k` with `ε k → 0`, then `‖g‖_{Lᵖ} ≤ Y`; this turns estimates for
   approximations of a function into an estimate for the function.
-* `TauCeti.ae_eq_zero_of_tendsto_of_eLpNorm_le` — Fatou's lemma for `Lᵖ` approximation: an
-  almost-everywhere limit of `Lᵖ`-null sequences vanishes almost everywhere.
+* `TauCeti.ae_eq_zero_of_tendsto_of_eLpNorm_le` — for `p ≠ 0`, if `g n → g₀` almost everywhere
+  along a countably generated filter and frequently `‖g n‖_{Lᵖ} ≤ c n` with `c n → 0`, then
+  `g₀ = 0` almost everywhere.
 -/
 
 public section
