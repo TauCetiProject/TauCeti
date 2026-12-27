@@ -84,9 +84,11 @@ namespace IsPrimitiveRoot
 variable {F L E : Type*} [CommRing F] [Field L] [Field E] [Algebra F L] [Algebra F E] [Algebra L E]
   [IsScalarTower F L E] {n : ℕ} [NeZero n] {ζ : Lˣ}
 
-private theorem exists_kummerExponent (hζ : IsPrimitiveRoot ζ n)
+/-- For an `n`-th root `x` of `a`, the ratio `σ x / x` is `ζ ^ k` for a unique `k ∈ ℤ/n`, which does
+not depend on the choice of `x`. -/
+private theorem existsUnique_kummerExponent (hζ : IsPrimitiveRoot ζ n)
     (hE : ∀ a : F, IsUnit a → ∃ x : E, x ^ n = algebraMap F E a) (σ : Gal(E/L)) (a : Fˣ) :
-    ∃ k : ZMod n, ∀ x : E, x ^ n = algebraMap F E a →
+    ∃! k : ZMod n, ∀ x : E, x ^ n = algebraMap F E a →
       σ x = algebraMap L E ((hζ.rootHom k).toMul : Lˣ) * x := by
   have : HasEnoughRootsOfUnity L n := ⟨⟨ζ, coe_units_iff.2 hζ⟩, inferInstance⟩
   obtain ⟨y, hy⟩ := hE a a.isUnit
@@ -98,7 +100,10 @@ private theorem exists_kummerExponent (hζ : IsPrimitiveRoot ζ n)
   have hzn : z ^ n = 1 := Units.ext <| (algebraMap L E).injective <| by
     rw [Units.val_pow_eq_pow_val, map_pow, hσ, Units.val_one, map_one]
   obtain ⟨k, hk⟩ := hζ.exists_rootHom_eq (u := ofMul z) (by rw [← ofMul_pow, hzn, ofMul_one])
-  refine ⟨k, fun x hx ↦ ?_⟩
+  refine existsUnique_of_exists_of_unique ⟨k, fun x hx ↦ ?_⟩ fun k₁ k₂ h₁ h₂ ↦
+    hζ.injective_map_rootHom_mul (algebraMap L E).injective
+      (IsRegular.of_ne_zero (ne_zero_of_pow_eq_algebraMap hy)).right
+      ((h₁ y hy).symm.trans (h₂ y hy))
   obtain ⟨c, rfl⟩ := exists_eq_algebraMap_mul_of_pow_eq (K := L) (hx.trans hy.symm)
   rw [map_mul, σ.commutes, hz, hk, toMul_ofMul, mul_left_comm]
 
@@ -113,11 +118,12 @@ theorem apply_mul_eq_add_of_forall_apply_eq (hζ : IsPrimitiveRoot ζ n) {y : E}
     Units.val_mul, map_mul]
   ring
 
-/-- The exponent chosen from `exists_kummerExponent` is additive in the unit `a`. -/
-private theorem choose_exists_kummerExponent_mul (hζ : IsPrimitiveRoot ζ n)
+/-- The exponent chosen from `existsUnique_kummerExponent` is additive in the unit `a`. -/
+private theorem choose_kummerExponent_mul (hζ : IsPrimitiveRoot ζ n)
     (hE : ∀ a : F, IsUnit a → ∃ x : E, x ^ n = algebraMap F E a) (σ : Gal(E/L)) (a b : Fˣ) :
-    (exists_kummerExponent hζ hE σ (a * b)).choose =
-      (exists_kummerExponent hζ hE σ a).choose + (exists_kummerExponent hζ hE σ b).choose := by
+    (existsUnique_kummerExponent hζ hE σ (a * b)).exists.choose =
+      (existsUnique_kummerExponent hζ hE σ a).exists.choose +
+        (existsUnique_kummerExponent hζ hE σ b).exists.choose := by
   obtain ⟨x, hx⟩ := hE a a.isUnit
   obtain ⟨y, hy⟩ := hE b b.isUnit
   have hxy : (x * y) ^ n = algebraMap F E (a * b : Fˣ) := by
@@ -125,9 +131,10 @@ private theorem choose_exists_kummerExponent_mul (hζ : IsPrimitiveRoot ζ n)
   refine hζ.injective_map_rootHom_mul (algebraMap L E).injective
     (IsRegular.of_ne_zero (ne_zero_of_pow_eq_algebraMap hxy)).right ?_
   dsimp only
-  rw [← (exists_kummerExponent hζ hE σ (a * b)).choose_spec _ hxy, map_mul,
-    (exists_kummerExponent hζ hE σ a).choose_spec _ hx,
-    (exists_kummerExponent hζ hE σ b).choose_spec _ hy, map_add, toMul_add, Units.val_mul, map_mul]
+  rw [← (existsUnique_kummerExponent hζ hE σ (a * b)).exists.choose_spec _ hxy, map_mul,
+    (existsUnique_kummerExponent hζ hE σ a).exists.choose_spec _ hx,
+    (existsUnique_kummerExponent hζ hE σ b).exists.choose_spec _ hy, map_add, toMul_add,
+    Units.val_mul, map_mul]
   ring
 
 /-- The **Kummer exponent**: for a primitive `n`-th root of unity `ζ ∈ Lˣ` and an extension `E/L`
@@ -137,13 +144,14 @@ in which every unit of `F` has an `n`-th root, the biadditive map `(σ, a) ↦ �
 noncomputable def kummerExponent (hζ : IsPrimitiveRoot ζ n)
     (hE : ∀ a : F, IsUnit a → ∃ x : E, x ^ n = algebraMap F E a) :
     Additive Gal(E/L) →+ Additive Fˣ →+ ZMod n :=
-  .mk' (fun σ ↦ .mk' (fun a ↦ (exists_kummerExponent hζ hE σ.toMul a.toMul).choose) fun a b ↦
-      choose_exists_kummerExponent_mul hζ hE σ.toMul a.toMul b.toMul) fun σ τ ↦
+  .mk' (fun σ ↦ .mk' (fun a ↦ (existsUnique_kummerExponent hζ hE σ.toMul a.toMul).exists.choose)
+      fun a b ↦ choose_kummerExponent_mul hζ hE σ.toMul a.toMul b.toMul) fun σ τ ↦
     AddMonoidHom.ext fun a ↦ by
       obtain ⟨x, hx⟩ := hE a.toMul a.toMul.isUnit
       simp only [add_apply, AddMonoidHom.mk'_apply, toMul_add]
       exact hζ.apply_mul_eq_add_of_forall_apply_eq (ne_zero_of_pow_eq_algebraMap hx)
-        (fun σ ↦ (exists_kummerExponent hζ hE σ a.toMul).choose_spec x hx) σ.toMul τ.toMul
+        (fun σ ↦ (existsUnique_kummerExponent hζ hE σ a.toMul).exists.choose_spec x hx)
+        σ.toMul τ.toMul
 
 section kummerExponent
 
@@ -155,7 +163,7 @@ theorem apply_eq_rootHom_kummerExponent_mul (σ : Gal(E/L)) {a : Fˣ} {x : E}
     σ x =
       algebraMap L E ((hζ.rootHom (hζ.kummerExponent hE (ofMul σ) (ofMul a))).toMul : Lˣ) * x := by
   simpa only [kummerExponent, AddMonoidHom.mk'_apply, toMul_ofMul] using
-    (exists_kummerExponent hζ hE σ a).choose_spec x hx
+    (existsUnique_kummerExponent hζ hE σ a).exists.choose_spec x hx
 
 /-- The Kummer exponent `κ σ a` is the unique `k` with `σ x = ζ ^ k * x`, for any one `n`-th root
 `x` of `a`. -/

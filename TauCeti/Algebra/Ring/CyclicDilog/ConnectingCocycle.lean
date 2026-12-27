@@ -12,6 +12,7 @@ import Mathlib.Data.Nat.Periodic
 import TauCeti.Algebra.Group.Pow
 import TauCeti.Algebra.Ring.QPochhammer.CyclicHypergeom
 import TauCeti.Data.ZMod.Two
+import TauCeti.FieldTheory.Kummer.Degree
 import TauCeti.FieldTheory.Kummer.Exponent
 import TauCeti.RingTheory.RootsOfUnity.Basic
 import Mathlib.Tactic.LinearCombination
@@ -24,7 +25,8 @@ Let `ζ ∈ L` be a primitive `n`-th root of unity, let `X ∈ L` with `X ≠ 0`
 `σ ∈ Gal(E/L)` act by `σ x = ζ ^ s σ * x` and `σ w = ζ ^ t σ * w` for some `s σ, t σ ∈ ℤ/n`. The
 functions `s` and `t` are locally constant, since `x` and `w` are algebraic over `L`. The theorems
 below do not mention `X`: they take these formulas, and the local constancy they need, as
-hypotheses.
+hypotheses. They also hold for `X = 0` and `X = 1`, where the Kummer value comes from `L` and the
+cocycles are trivial.
 
 The Kummer value `P_ζ(x)`, the class of `D_ζ(x) / D_ζ(1)` in `Eˣ ⧸ (Eˣ) ^ n`
 (`TauCeti.kummerValue`), is fixed by `Gal(E/L)`, and the quasi-periodicity of the cyclic dilogarithm
@@ -129,16 +131,47 @@ end Period
 
 variable {L E : Type*} [Field L] [Field E] [Algebra L E] {n : ℕ} [NeZero n] {ζ : Lˣ}
 
+/-- The degenerate cases `x = 0` and `x ^ n = 1`: the Kummer value `P_ζ(x)` comes from `L`, and one
+of the exponents `s` of `x` and `t` of `w` vanishes, since `w` or `x` is an `n`-th root of unity. -/
+private theorem kummerValue_mem_range_and_mul_eq_zero (hζ : IsPrimitiveRoot ζ n) {x w : E}
+    (hx : x = 0 ∨ x ^ n = 1) (hw : w ^ n = 1 - x ^ n) {s t : Gal(E/L) → ZMod n}
+    (hsx : ∀ σ, σ x = algebraMap L E ((hζ.rootHom (s σ)).toMul : Lˣ) * x)
+    (htw : ∀ σ, σ w = algebraMap L E ((hζ.rootHom (t σ)).toMul : Lˣ) * w) :
+    kummerValue n (algebraMap L E ζ) x ∈
+        (powerClassMap n (Units.map (algebraMap L E : L →* E))).range ∧
+      ∀ σ τ, s σ * t τ = 0 := by
+  have : HasEnoughRootsOfUnity L n := ⟨⟨ζ, IsPrimitiveRoot.coe_units_iff.2 hζ⟩, inferInstance⟩
+  have hL {y : E} (hy : y ^ n = 1) : ∃ c : L, algebraMap L E c = y := by
+    obtain ⟨c, hc⟩ := exists_eq_algebraMap_mul_of_pow_eq (K := L) (hy.trans (one_pow n).symm)
+    exact ⟨c, by rw [hc, mul_one]⟩
+  have h0 {y : E} (hy : y ^ n = 1) {u : Gal(E/L) → ZMod n}
+      (hu : ∀ σ, σ y = algebraMap L E ((hζ.rootHom (u σ)).toMul : Lˣ) * y) (σ : Gal(E/L)) :
+      u σ = 0 := by
+    refine hζ.injective_map_rootHom_mul (algebraMap L E).injective
+      (IsRegular.of_ne_zero (ne_zero_pow (NeZero.ne n) (hy ▸ one_ne_zero))).right ?_
+    obtain ⟨c, rfl⟩ := hL hy
+    simp [← hu]
+  obtain ⟨c, rfl⟩ : ∃ c : L, algebraMap L E c = x := hx.elim (fun h ↦ ⟨0, by simp [h]⟩) hL
+  refine ⟨⟨kummerValue n (ζ : L) c, powerClassMap_kummerValue _⟩, fun σ τ ↦ ?_⟩
+  rcases hx with hx | hx
+  · rw [h0 (by simpa [hx, NeZero.ne n] using hw) htw, mul_zero]
+  · rw [h0 hx hsx, zero_mul]
+
 /-- **The connecting cocycle of a Kummer value.** Let `ζ ∈ L` be a primitive `n`-th root of unity
-and let `x, w ∈ E` with `x ≠ 0` and `w ^ n = 1 - x ^ n ≠ 0`. If `σ x = ζ ^ s σ * x` and
-`σ w = ζ ^ t σ * w` for `σ ∈ Gal(E/L)`, with `s` locally constant, the Kummer value `P_ζ(x)` gives
-the cocycle `(σ, τ) ↦ ζ ^ (-t σ * s τ)`. -/
-theorem isConnectingCocycle_kummerValue (hζ : IsPrimitiveRoot ζ n) {x w : E} (hx0 : x ≠ 0)
-    (hX : x ^ n ≠ 1) (hw : w ^ n = 1 - x ^ n) {s t : Gal(E/L) → ZMod n} (hs : IsLocallyConstant s)
+and let `x, w ∈ E` with `w ^ n = 1 - x ^ n`. If `σ x = ζ ^ s σ * x` and `σ w = ζ ^ t σ * w` for
+`σ ∈ Gal(E/L)`, with `s` locally constant, the Kummer value `P_ζ(x)` gives the cocycle
+`(σ, τ) ↦ ζ ^ (-t σ * s τ)`. -/
+theorem isConnectingCocycle_kummerValue (hζ : IsPrimitiveRoot ζ n) {x w : E}
+    (hw : w ^ n = 1 - x ^ n) {s t : Gal(E/L) → ZMod n} (hs : IsLocallyConstant s)
     (hsx : ∀ σ, σ x = algebraMap L E ((hζ.rootHom (s σ)).toMul : Lˣ) * x)
     (htw : ∀ σ, σ w = algebraMap L E ((hζ.rootHom (t σ)).toMul : Lˣ) * w) :
     IsConnectingCocycle n (kummerValue n (algebraMap L E ζ) x)
       fun σ τ ↦ (hζ.rootHom (-(t σ * s τ))).toMul := by
+  by_cases hx : x = 0 ∨ x ^ n = 1
+  · obtain ⟨hr, h0⟩ := kummerValue_mem_range_and_mul_eq_zero hζ hx hw hsx htw
+    simpa only [mul_comm (t _), h0, neg_zero, map_zero, toMul_zero, Pi.one_def] using
+      IsConnectingCocycle.one_of_mem_range hr
+  obtain ⟨hx0, hX⟩ := not_or.1 hx
   have hζE : IsPrimitiveRoot (algebraMap L E ζ) n := hζ.algebraMap_units
   have hw0 : w ≠ 0 :=
     ne_zero_of_one_sub_pow_mul_pow_eq (y := 0) hX (by simpa [NeZero.ne n] using hw)
@@ -166,18 +199,23 @@ theorem isConnectingCocycle_kummerValue (hζ : IsPrimitiveRoot ζ n) {x w : E} (
 Kummer value `P_ζ(x)` gives the cocycle `(σ, τ) ↦ ζ ^ ((s σ * t τ - s τ * t σ) / 2)`, which is
 alternating in `σ` and `τ`. -/
 theorem isConnectingCocycle_kummerValue_of_odd (hn : Odd n) (hζ : IsPrimitiveRoot ζ n) {x w : E}
-    (hx0 : x ≠ 0) (hX : x ^ n ≠ 1) (hw : w ^ n = 1 - x ^ n) {s t : Gal(E/L) → ZMod n}
-    (hs : IsLocallyConstant s) (ht : IsLocallyConstant t)
+    (hw : w ^ n = 1 - x ^ n) {s t : Gal(E/L) → ZMod n} (hs : IsLocallyConstant s)
+    (ht : IsLocallyConstant t)
     (hsx : ∀ σ, σ x = algebraMap L E ((hζ.rootHom (s σ)).toMul : Lˣ) * x)
     (htw : ∀ σ, σ w = algebraMap L E ((hζ.rootHom (t σ)).toMul : Lˣ) * w) :
     IsConnectingCocycle n (kummerValue n (algebraMap L E ζ) x)
       fun σ τ ↦ (hζ.rootHom (2⁻¹ * (s σ * t τ - s τ * t σ))).toMul := by
+  by_cases hx : x = 0 ∨ x ^ n = 1
+  · obtain ⟨hr, h0⟩ := kummerValue_mem_range_and_mul_eq_zero hζ hx hw hsx htw
+    simpa only [h0, sub_zero, mul_zero, map_zero, toMul_zero, Pi.one_def] using
+      IsConnectingCocycle.one_of_mem_range hr
+  obtain ⟨hx0, hX⟩ := not_or.1 hx
   have hw0 : w ≠ 0 :=
     ne_zero_of_one_sub_pow_mul_pow_eq (y := 0) hX (by simpa [NeZero.ne n] using hw)
   have hs' := hζ.apply_mul_eq_add_of_forall_apply_eq hx0 hsx
   have ht' := hζ.apply_mul_eq_add_of_forall_apply_eq hw0 htw
   have h2 : (2 : ZMod n) * 2⁻¹ = 1 := ZMod.mul_inv_of_unit _ (ZMod.isUnit_two_iff.2 hn)
-  convert (isConnectingCocycle_kummerValue hζ hx0 hX hw hs hsx htw).mul_coboundary
+  convert (isConnectingCocycle_kummerValue hζ hw hs hsx htw).mul_coboundary
     (w := fun σ ↦ (hζ.rootHom (-(2⁻¹ * (s σ * t σ)))).toMul)
     (hs.comp₂ ht fun a b ↦ (hζ.rootHom (-(2⁻¹ * (a * b)))).toMul)
     (fun σ ↦ by rw [← toMul_nsmul, hζ.nsmul_rootHom, toMul_zero]) using 1

@@ -108,11 +108,8 @@ theorem isConnectingCocycle_kummerValueOfPow (hn : Odd n) (hζ : IsPrimitiveRoot
   obtain ⟨x, hx⟩ := hE u u.isUnit
   obtain ⟨w, hw⟩ := hE v v.isUnit
   have hw' : w ^ n = 1 - x ^ n := by rw [hw, hx, hv, map_sub, map_one]
-  have hX : x ^ n ≠ 1 := fun h ↦ (v.isUnit.map (algebraMap F E)).ne_zero <| by
-    rw [← hw, hw', h, sub_self]
-  have hx0 : x ≠ 0 := ne_zero_of_pow_eq_algebraMap hx
   rw [kummerValueOfPow_eq_kummerValue hζ.algebraMap_units.pow_eq_one hx (hv ▸ hw)]
-  convert isConnectingCocycle_kummerValue_of_odd hn hζ hx0 hX hw'
+  convert isConnectingCocycle_kummerValue_of_odd hn hζ hw'
     (hζ.isLocallyConstant_kummerExponent hE (ofMul u))
     (hζ.isLocallyConstant_kummerExponent hE (ofMul v))
     (fun σ ↦ hζ.apply_eq_rootHom_kummerExponent_mul hE σ hx)
