@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Module.Submodule.Range
+public import Mathlib.LinearAlgebra.BilinearMap
 public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.LinearAlgebra.Quotient.Basic
 import Mathlib.LinearAlgebra.Isomorphisms
@@ -39,6 +40,9 @@ invariant under isomorphisms of kernels and cokernels (`LinearMap.bijective_iff_
 An invertible change of coordinates does not change a sum of ranges: if `a * d - b * c` is a unit,
 then the ranges of `a • f + b • g` and `c • f + d • g` together span the same submodule as the
 ranges of `f` and `g` (`LinearMap.range_smul_add_smul_sup_range_smul_add_smul`).
+
+If `b` kills every value of `φ : M → N` killed by `a`, then `a • x ↦ b • φ x` is a well-defined
+linear map `aM → N` (`LinearMap.exists_range_lsmul_apply_eq_smul`).
 -/
 
 public section
@@ -197,6 +201,19 @@ theorem range_smul_add_smul_sup_range_smul_add_smul {R M N : Type*} [CommRing R]
   · have hg : g = (-(↑h.unit⁻¹ * c)) • (a • f + b • g) + (↑h.unit⁻¹ * a) • (c • f + d • g) := by
       linear_combination (norm := module) -(h.val_inv_mul • g)
     exact (congrArg range hg).trans_le (hle _ _ _ _)
+
+/-- If `b` kills every value of `φ : M → N` killed by `a`, then there is a linear map `aM → N`
+sending `a • x` to `b • φ x`. -/
+theorem exists_range_lsmul_apply_eq_smul {R M N : Type*} [CommRing R] [AddCommGroup M] [Module R M]
+    [AddCommGroup N] [Module R N] (φ : M →ₗ[R] N) {a b : R}
+    (h : ∀ x, a • φ x = 0 → b • φ x = 0) :
+    ∃ ψ : range (lsmul R M a) →ₗ[R] N, ∀ x, ψ ⟨a • x, x, rfl⟩ = b • φ x := by
+  let g := lsmul R M a
+  have hker : ker g.rangeRestrict ≤ ker (b • φ) := fun x hx ↦ by
+    rw [ker_rangeRestrict, mem_ker, lsmul_apply] at hx
+    exact h x (by rw [← map_smul, hx, map_zero])
+  exact ⟨g.rangeRestrict.liftOfSurjective g.surjective_rangeRestrict ⟨b • φ, hker⟩,
+    fun x ↦ equivOfSurjective_apply g.surjective_rangeRestrict hker⟩
 
 end LinearMap
 

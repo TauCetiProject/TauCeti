@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Exact.Basic
 public import Mathlib.LinearAlgebra.Quotient.Basic
+import Mathlib.LinearAlgebra.LinearPMap
 
 /-!
 # The exact sequence of two submodules, their intersection and their sum
@@ -30,6 +31,8 @@ products of `Orientation.fiberProduct`.
 * `Submodule.exact_infToProd_prodSub`, `Submodule.exact_prodSub_mkQ`: exactness of the sequence.
 * `Submodule.range_prodSub`: the range of the difference map is `U ⊔ W`.
 * `Submodule.prodSub_surjective_of_sup_eq_top`: the difference map is onto when `U ⊔ W = V`.
+* `LinearMap.exists_sup_apply_eq_and_apply_eq_zero`: a linear map on `U` that vanishes on `U ⊓ W`
+  extends to `U ⊔ W` by zero on `W`.
 -/
 
 public section
@@ -83,3 +86,18 @@ theorem prodSub_surjective_of_sup_eq_top (h : U ⊔ W = ⊤) : Function.Surjecti
   LinearMap.range_eq_top.1 ((range_prodSub U W).trans h)
 
 end Submodule
+
+/-- A linear map on `U` that vanishes on `U ⊓ W` extends to a linear map on `U ⊔ W` that is zero on
+`W`. -/
+theorem LinearMap.exists_sup_apply_eq_and_apply_eq_zero {R S V N : Type*} [Ring R] [Ring S]
+    {σ : R →+* S} [AddCommGroup V] [Module R V] [AddCommGroup N] [Module S N] {U W : Submodule R V}
+    (g : U →ₛₗ[σ] N) (hg : ∀ x : U, (x : V) ∈ W → g x = 0) :
+    ∃ φ : ↥(U ⊔ W) →ₛₗ[σ] N, (∀ x (hx : x ∈ U), φ ⟨x, Submodule.mem_sup_left hx⟩ = g ⟨x, hx⟩) ∧
+      ∀ x (hx : x ∈ W), φ ⟨x, Submodule.mem_sup_right hx⟩ = 0 := by
+  let f₁ : V →ₛₗ.[σ] N := ⟨U, g⟩
+  let f₂ : V →ₛₗ.[σ] N := ⟨W, 0⟩
+  have hf (x : f₁.domain) (y : f₂.domain) (hxy : (x : V) = y) : f₁ x = f₂ y :=
+    (hg x (hxy ▸ y.property)).trans (LinearMap.zero_apply _).symm
+  refine ⟨(f₁.sup f₂ hf).toFun, fun x hx ↦ ?_, fun x hx ↦ ?_⟩
+  · exact (LinearPMap.sup_apply hf ⟨x, hx⟩ 0 _ (add_zero x)).trans (by simp [f₁, f₂])
+  · exact (LinearPMap.sup_apply hf 0 ⟨x, hx⟩ _ (zero_add x)).trans (by simp [f₁, f₂])

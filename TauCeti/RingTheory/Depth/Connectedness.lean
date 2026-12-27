@@ -7,7 +7,9 @@ module
 
 public import Mathlib.RingTheory.Depth.Basic
 public import TauCeti.RingTheory.Ideal.ArithmeticRank
-import Mathlib.LinearAlgebra.LinearPMap
+import TauCeti.Algebra.Category.ModuleCat.Ext.Extension
+import TauCeti.Algebra.Category.ModuleCat.Quotient
+import TauCeti.LinearAlgebra.Submodule.InfSup
 import TauCeti.RingTheory.Depth.Basic
 import TauCeti.RingTheory.Depth.PowerQuotient
 import TauCeti.RingTheory.Ideal.ArtinRees
@@ -58,42 +60,6 @@ open CategoryTheory Abelian IsLocalRing PrimeSpectrum
 
 namespace Ideal
 
-/-- If `a ⊓ b ≤ J`, there is a linear map `a ⊔ b → R ⧸ J` that is the quotient map on `a` and
-zero on `b`. -/
-private theorem exists_linearMap_sup {R : Type*} [CommRing R] {a b J : Ideal R} (h : a ⊓ b ≤ J) :
-    ∃ φ : ↥(a ⊔ b) →ₗ[R] R ⧸ J, (∀ x (hx : x ∈ a), φ ⟨x, mem_sup_left hx⟩ = Quotient.mk J x) ∧
-      ∀ x (hx : x ∈ b), φ ⟨x, mem_sup_right hx⟩ = 0 := by
-  let f : R →ₗ.[R] R ⧸ J := ⟨a, (Submodule.mkQ J).domRestrict a⟩
-  let g : R →ₗ.[R] R ⧸ J := ⟨b, 0⟩
-  have hfg : ∀ (x : f.domain) (y : g.domain), (x : R) = y → f x = g y := by
-    rintro ⟨x, hx⟩ ⟨y, hy⟩ (rfl : x = y)
-    exact Quotient.eq_zero_iff_mem.mpr (h ⟨hx, hy⟩)
-  refine ⟨(f.sup g hfg).toFun, fun x hx ↦ ?_, fun x hx ↦ ?_⟩
-  · exact ((LinearPMap.left_le_sup f g hfg).2 (x := ⟨x, hx⟩) (y := ⟨x, mem_sup_left hx⟩) rfl).symm
-  · exact ((LinearPMap.right_le_sup f g hfg).2 (x := ⟨x, hx⟩) (y := ⟨x, mem_sup_right hx⟩) rfl).symm
-
-/-- If a morphism `π : Q ⟶ Q'` is zero on `Ext¹(X ⧸ q, -)`, then for every linear map `φ : q → Q`
-the composition `π ∘ φ` extends to `X`. -/
-private theorem exists_linearMap_eq_of_ext_comp_mk₀_eq_zero {R : Type u} [CommRing R]
-    {X Q Q' : Type u} [AddCommGroup X] [Module R X] [AddCommGroup Q] [Module R Q]
-    [AddCommGroup Q'] [Module R Q'] {q : Submodule R X} (φ : q →ₗ[R] Q) (π : Q →ₗ[R] Q')
-    (H : ∀ x : Ext (ModuleCat.of R (X ⧸ q)) (.of R Q) 1,
-      x.comp (Ext.mk₀ (ModuleCat.ofHom π)) (add_zero 1) = 0) :
-    ∃ g : X →ₗ[R] Q', ∀ x : q, g x = π (φ x) := by
-  let S : ShortComplex (ModuleCat.{u} R) := .moduleCatMk q.subtype q.mkQ
-    (LinearMap.exact_subtype_mkQ q).linearMap_comp_eq_zero
-  have hS : S.ShortExact := ModuleCat.shortComplex_shortExact _
-    (LinearMap.exact_subtype_mkQ q) q.injective_subtype q.mkQ_surjective
-  let φ' : S.X₁ ⟶ ModuleCat.of R Q := ModuleCat.ofHom φ
-  -- The obstruction to extending `π ∘ φ` is the image under `π` of the obstruction for `φ`.
-  have hzero : hS.extClass.comp (Ext.mk₀ (φ' ≫ ModuleCat.ofHom π)) (add_zero 1) = 0 := by
-    rw [← Ext.mk₀_comp_mk₀, ← Ext.comp_assoc_of_third_deg_zero]
-    exact H _
-  obtain ⟨g, hg⟩ := Ext.contravariant_sequence_exact₁ hS _ _ _ hzero
-  obtain ⟨g, rfl⟩ := Ext.homEquiv₀.symm.surjective g
-  rw [Ext.homEquiv₀_symm_apply, Ext.mk₀_comp_mk₀] at hg
-  exact ⟨g.hom, fun x ↦ congr($((Ext.mk₀_bijective _ _).injective hg) x)⟩
-
 variable {R : Type u} [CommRing R] [IsNoetherianRing R] [IsLocalRing R]
 
 /-- Let `R` be a Noetherian local ring and `I` an ideal with `ara I + 2 ≤ depth R`. If the
@@ -115,20 +81,25 @@ theorem le_radical_or_le_radical_of_inf_le_radical {I a b : Ideal R}
   obtain ⟨m, h, H⟩ := exists_forall_ext_comp_factor_pow_eq_zero (M := R) (maximalIdeal R) s 1
   -- Replace `a` and `b` by powers with `a ⊓ b ≤ J m`.
   obtain ⟨k, hk⟩ := exists_pow_inf_pow_le_of_inf_le_radical (hab.trans (hJ m))
-  obtain ⟨φ, hφa, hφb⟩ := exists_linearMap_sup hk
+  obtain ⟨φ, hφa, hφb⟩ := ((J m).mkQ.domRestrict (a ^ k)).exists_sup_apply_eq_and_apply_eq_zero
+    (W := b ^ k) fun x hx ↦ (Submodule.Quotient.mk_eq_zero _).mpr (hk ⟨x.property, hx⟩)
   let q : Ideal R := a ^ k ⊔ b ^ k
   have hq : maximalIdeal R ≤ q.radical := by
     refine hm.trans (radical_le_radical_iff.mpr (sup_le (fun x hx ↦ ?_) fun x hx ↦ ?_))
     · exact ⟨k, mem_sup_left (pow_mem_pow hx k)⟩
     · exact ⟨k, mem_sup_right (pow_mem_pow hx k)⟩
   -- By the vanishing in the limit, `φ` extends to `R` after reduction modulo `J 1`.
-  obtain ⟨g, hg⟩ := exists_linearMap_eq_of_ext_comp_mk₀_eq_zero φ _ <|
-    H (.of R (R ⧸ q)) (inferInstanceAs (Module.Finite R (R ⧸ q))) (by
-      rw [Module.support_eq_zeroLocus, zeroLocus_subset_zeroLocus_iff]
-      simpa [annihilator_quotient] using hq) 1 (by
-      refine lt_of_lt_of_le ?_ hdepth
-      rw [add_comm (s.card : ℕ∞)]
-      exact_mod_cast Nat.add_lt_add_right one_lt_two s.card)
+  let π : R ⧸ J m →ₗ[R] R ⧸ J 1 :=
+    Submodule.factor (Submodule.smul_mono_left ((s : Set R).antitone_idealSpan_image_pow h))
+  have hπ := H (.of R (R ⧸ q)) (inferInstanceAs (Module.Finite R (R ⧸ q))) (by
+    rw [Module.support_eq_zeroLocus, zeroLocus_subset_zeroLocus_iff]
+    simpa [annihilator_quotient] using hq) 1 (by
+    refine lt_of_lt_of_le ?_ hdepth
+    rw [add_comm (s.card : ℕ∞)]
+    exact_mod_cast Nat.add_lt_add_right one_lt_two s.card)
+  obtain ⟨g, hg⟩ : ∃ g : R →ₗ[R] R ⧸ J 1, ∀ x : q, g x = π (φ x) :=
+    (q.shortExact_quotientShortComplex.moduleCat_exists_comp_eq_of_ext_comp_mk₀_eq_zero
+      (Y := .of R (R ⧸ J m)) (Z := .of R (R ⧸ J 1)) π hπ φ).imp fun _ ↦ LinearMap.congr_fun
   obtain ⟨r, hr⟩ := Submodule.mkQ_surjective _ (g 1)
   have hgr (x : R) : g x = Submodule.Quotient.mk (x * r) := by
     calc g x = x • g 1 := (congrArg g (mul_one x)).symm.trans (map_smul g x 1)

@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.Noetherian.Defs
 public import TauCeti.Algebra.Module.Torsion.PrimaryComponent
 
 import Mathlib.RingTheory.Filtration
+import TauCeti.LinearAlgebra.Submodule.InfSup
 import TauCeti.RingTheory.Ideal.Operations
 
 /-!
@@ -59,12 +60,6 @@ theorem exists_pow_smul_sup_linearMap_of_mem_primaryComponent {R P M : Type*} [C
       rw [Nat.add_sub_cancel] at h
       exact Submodule.smul_mono le_rfl inf_le_right (h.le ⟨hx, x.property⟩)
     exact hker ((Submodule.mem_smul_top_iff (𝔞 ^ n) N x).mpr hmem)
-  let φ : P →ₗ.[R] M := ⟨N, g⟩
-  let ψ : P →ₗ.[R] M := ⟨𝔞 ^ (n + k) • ⊤, 0⟩
-  have hagree : ∀ (x : φ.domain) (y : ψ.domain), (x : P) = y → φ x = ψ y := fun x y hxy ↦
-    (hvanish x (hxy ▸ y.property)).trans (LinearMap.zero_apply _).symm
-  refine ⟨n + k, (φ.sup ψ hagree).toFun, fun x hx ↦ ?_, fun y hy ↦ ?_⟩
-  · exact (LinearPMap.sup_apply hagree ⟨x, hx⟩ 0 _ (add_zero x)).trans (by simp [φ, ψ])
-  · exact (LinearPMap.sup_apply hagree 0 ⟨y, hy⟩ _ (zero_add y)).trans (by simp [φ, ψ])
+  exact ⟨n + k, g.exists_sup_apply_eq_and_apply_eq_zero hvanish⟩
 
 end Ideal

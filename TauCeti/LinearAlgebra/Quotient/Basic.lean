@@ -66,6 +66,7 @@ form a basis of the quotient by any submodule.
   `Φ⁻¹(N)`.
 * `Submodule.smul_quotient_comap_eq_zero`: if `Φ (p • v) ∈ N` for all `v`, then `p` kills
   `V ⧸ Φ⁻¹(N)`.
+* `Submodule.ker_factor_eq_smul_top`: the kernel of `M ⧸ p → M ⧸ (p + aM)` is `a(M ⧸ p)`.
 * `Submodule.commute_mapQ`, `Submodule.mapQ_sub_algebraMap`: commuting endomorphisms preserving
   `p` induce commuting endomorphisms of `M ⧸ p`, and `T - c` induces the endomorphism induced by
   `T`, minus `c`.
@@ -310,6 +311,16 @@ theorem commute_mapQ {f g : Module.End R M} (hf : p ≤ p.comap f) (hg : p ≤ p
     simpa using congrArg (Quotient.mk (p := p)) (LinearMap.congr_fun hfg.eq x)
 
 end End
+
+open scoped Pointwise in
+/-- The kernel of `M ⧸ p → M ⧸ (p + aM)` is `a(M ⧸ p)`. -/
+theorem ker_factor_eq_smul_top {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M]
+    {p p' : Submodule R M} (h : p ≤ p') {a : R} (hp' : p' = p ⊔ a • ⊤) :
+    LinearMap.ker (factor h) = a • ⊤ :=
+  calc LinearMap.ker (factor h) = p'.map p.mkQ := by rw [factor, ker_mapQ, comap_id]
+    _ = (a • ⊤ : Submodule R M).map p.mkQ := by
+      simp only [hp', map_sup, mkQ_map_self, bot_sup_eq]
+    _ = a • ⊤ := by rw [map_pointwise_smul, map_top, range_mkQ]
 
 /-- The endomorphism of `M ⧸ p` induced by `T - c` is the one induced by `T`, minus `c`. -/
 theorem mapQ_sub_algebraMap {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M]

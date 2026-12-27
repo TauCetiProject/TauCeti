@@ -588,9 +588,10 @@ theorem exists_le_and_ringKrullDim_quotient_eq {I : Ideal R} {n : ℕ}
       (lt_top_iff_ne_top.mpr hI)
   rw [← coheight_eq_ringKrullDim_quotient] at hp
   obtain hp | hp := (WithBot.coe_le_coe.mp hp).eq_or_lt
-  · exact ⟨p, hIp, by rw [← coheight_eq_ringKrullDim_quotient, ← hp]; rfl⟩
+  · exact ⟨p, hIp, by rw [← coheight_eq_ringKrullDim_quotient, ← hp, WithBot.coe_natCast]⟩
   · obtain ⟨q, hpq, hq⟩ := (Order.coe_lt_coheight_iff hfin).mp hp
-    exact ⟨q, hIp.trans hpq.le, by rw [← coheight_eq_ringKrullDim_quotient, hq]; rfl⟩
+    exact ⟨q, hIp.trans hpq.le, by
+      rw [← coheight_eq_ringKrullDim_quotient, hq, WithBot.coe_natCast]⟩
 
 open Topology TauCeti in
 /-- In a noetherian ring `R`, the local Krull dimension of `Spec R` at a point `p` is at most the

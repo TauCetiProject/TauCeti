@@ -76,6 +76,9 @@ This file collects general `Ext` API that Mathlib does not state in this form:
   sequences: when `Ext^{j + 1}(P, S₁.X₂)` and `Ext^{j + 1}(P, S₂.X₂)` vanish, surjectivity on the
   second and bijectivity on the third terms in degree `j` give bijectivity on the first terms in
   degree `j + 1` (`CategoryTheory.ShortComplex.ShortExact.postcomp_mk₀_τ₁_bijective`);
+* a morphism of short exact sequences induces zero on `Extⁱ(N, -)` of the third terms, after
+  composition with a suitable morphism, when its first component factors through a morphism that is
+  zero on `Extⁱ⁺¹(N, -)` (`CategoryTheory.ShortComplex.ShortExact.comp_mk₀_τ₃_comp_eq_zero`);
 * the contravariant connecting maps are natural in the short exact sequence
   (`CategoryTheory.ShortComplex.ShortExact.mk₀_τ₃_comp_extClass_comp`);
 * precomposition with `S.g` is injective on `Extⁿ(-, Y)` when precomposition with `S.f` is onto
@@ -725,6 +728,33 @@ theorem postcomp_mk₀_τ₁_bijective {S₁ S₂ : ShortComplex C}
     (fun x ↦ Ext.covariant_sequence_exact₁ _ hS₂ x (Subsingleton.elim _ _) rfl)
   · simp [φ.comm₂₃]
   · simp [ShortComplex.ShortExact.extClass_naturality hS₁ hS₂ φ]
+
+/-- A diagram chase in the long exact `Ext` sequence. Let `τ : S ⟶ T` be a morphism of short exact
+sequences such that `τ₁` factors through a morphism `β` that is zero on `Extⁱ⁺¹(N, -)`, and let `q`
+be a morphism out of `T.X₂` that is zero on `Extⁱ(N, -)`. If `T.g ≫ ρ` factors through `q`, then
+`τ₃ ≫ ρ` is zero on `Extⁱ(N, -)`. -/
+theorem comp_mk₀_τ₃_comp_eq_zero {S T : ShortComplex C} (hS : S.ShortExact) (hT : T.ShortExact)
+    (τ : S ⟶ T) {N : C} {i : ℕ} {A B : C} {α : S.X₁ ⟶ A} {β : A ⟶ B} {γ : B ⟶ T.X₁}
+    (hτ : τ.τ₁ = α ≫ β ≫ γ)
+    (hβ : ∀ y : Ext.{w} N A (i + 1), y.comp (Ext.mk₀ β) (add_zero _) = 0)
+    {Y Z : C} {q : T.X₂ ⟶ Y} {r : Y ⟶ Z} {ρ : T.X₃ ⟶ Z} (hρ : T.g ≫ ρ = q ≫ r)
+    (hq : ∀ w : Ext.{w} N T.X₂ i, w.comp (Ext.mk₀ q) (add_zero i) = 0) (x : Ext.{w} N S.X₃ i) :
+    x.comp (Ext.mk₀ (τ.τ₃ ≫ ρ)) (add_zero i) = 0 := by
+  have hτ₁ (y : Ext.{w} N S.X₁ (i + 1)) : y.comp (Ext.mk₀ τ.τ₁) (add_zero _) = 0 := by
+    simp only [hτ, ← Ext.mk₀_comp_mk₀, ← Ext.comp_assoc_of_third_deg_zero, hβ, Ext.zero_comp]
+  have hqr (w : Ext.{w} N T.X₂ i) : w.comp (Ext.mk₀ (q ≫ r)) (add_zero i) = 0 := by
+    simp only [← Ext.mk₀_comp_mk₀, ← Ext.comp_assoc_of_third_deg_zero, hq, Ext.zero_comp]
+  -- The connecting class of the image of `x` in `Extⁱ(N, T.X₃)` is zero, so this image lifts.
+  have hconn : (x.comp (Ext.mk₀ τ.τ₃) (add_zero i)).comp hT.extClass rfl = 0 := by
+    rw [Ext.comp_assoc_of_second_deg_zero, ← hS.extClass_naturality hT τ,
+      ← Ext.comp_assoc_of_third_deg_zero, hτ₁]
+  obtain ⟨w, hw⟩ := Ext.covariant_sequence_exact₃ N hT _ rfl hconn
+  calc x.comp (Ext.mk₀ (τ.τ₃ ≫ ρ)) (add_zero i)
+      = (x.comp (Ext.mk₀ τ.τ₃) (add_zero i)).comp (Ext.mk₀ ρ) (add_zero i) := by
+        rw [Ext.comp_assoc_of_third_deg_zero, Ext.mk₀_comp_mk₀]
+    _ = w.comp (Ext.mk₀ (T.g ≫ ρ)) (add_zero i) := by
+        rw [← hw, Ext.comp_assoc_of_third_deg_zero, Ext.mk₀_comp_mk₀]
+    _ = 0 := hρ ▸ hqr w
 
 end CategoryTheory.ShortComplex.ShortExact
 

@@ -135,7 +135,7 @@ theorem arithmeticRank_span_le (s : Finset R) : (span (s : Set R)).arithmeticRan
   arithmeticRank_le_card rfl
 
 /-- Extending an ideal along a ring homomorphism does not increase the arithmetic rank. -/
-theorem arithmeticRank_map_le {S : Type*} [CommSemiring S] (f : R →+* S) (I : Ideal R) :
+theorem arithmeticRank_map_le {S : Type*} [CommSemiring S] (I : Ideal R) (f : R →+* S) :
     (I.map f).arithmeticRank ≤ I.arithmeticRank := by
   classical
   by_cases h : I.arithmeticRank = ⊤
