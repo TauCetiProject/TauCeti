@@ -57,11 +57,11 @@ since `tᵢ` and `t_{i+p}` are the only terms below `k` that `p` divides.
   divides the valuation of the discriminant.
 * `hasGoodReduction_quadrupleFreyCurve_iff`: good reduction exactly at the primes not dividing
   `2 κ A B`.
-* `hasMultiplicativeReduction_quadrupleFreyCurve_iff`: for a primitive progression, at an odd
-  prime not dividing `κ`, multiplicative reduction exactly when the prime divides `A B`.
+* `hasMultiplicativeReduction_quadrupleFreyCurve_iff`: at an odd prime not dividing `κ`, nor both
+  `n` and `d`, multiplicative reduction exactly when the prime divides `A B`.
 * `hasGoodReduction_or_hasMultiplicativeReduction_quadrupleFreyCurve`,
-  `isMinimal_quadrupleFreyCurve`: for a primitive progression, the equation is minimal and
-  semistable at every odd prime not dividing `κ`.
+  `isMinimal_quadrupleFreyCurve`: the equation is minimal and semistable at every odd prime not
+  dividing `κ`, nor both `n` and `d`; the last condition is automatic for a primitive progression.
 * `hasMultiplicativeReduction_quadrupleFreyCurve_of_dvd`,
   `dvd_padicValRat_quadrupleFreyCurve_Δ_of_dvd`: at a prime `p ≠ 2` dividing `tᵢ` but not `d`, the
   quadruple `(i, i + 1, i + p - 1, i + p)` has multiplicative reduction, and when `k ≤ 2 p` and
@@ -233,24 +233,20 @@ private theorem quadrupleFreyModel_Δ_mem_iff (hs : i₁ + i₂ = j₁ + j₂) {
   simp only [hP.mul_mem_iff_mem_or_mem, hP.pow_mem_iff_mem 2 two_pos,
     hP.pow_mem_iff_mem 3 (by norm_num), hP.pow_mem_iff_mem 6 (by norm_num), neg_mem_iff]
 
-/-- In a primitive progression, a prime ideal of `ℤ` containing `d` contains no product of two
-terms: it would contain a term, hence the initial term `n`. -/
-private theorem progressionPairProduct_notMem (hgcd : n.gcd d = 1) {P : Ideal ℤ} [hP : P.IsPrime]
+/-- A prime ideal of `ℤ` containing `d` but not the initial term `n` contains no product of two
+terms. -/
+private theorem progressionPairProduct_notMem {P : Ideal ℤ} [hP : P.IsPrime] (hn : n ∉ P)
     (hd : d ∈ P) (r s : ℕ) : progressionPairProduct n d r s ∉ P := by
-  have hn (t : ℕ) (ht : n.progressionTerm d t ∈ P) : n ∈ P := by
+  have hmem (t : ℕ) (ht : n.progressionTerm d t ∈ P) : n ∈ P := by
     simpa [Int.progressionTerm_def] using P.sub_mem ht (P.mul_mem_left t hd)
-  obtain ⟨u, w, huw⟩ := Int.isCoprime_iff_gcd_eq_one.mpr hgcd
-  intro hA
-  rw [progressionPairProduct_def] at hA
-  have hn' := (hP.mem_or_mem hA).elim (hn r) (hn s)
-  exact hP.ne_top ((Ideal.eq_top_iff_one _).mpr
-    (huw ▸ P.add_mem (P.mul_mem_left u hn') (P.mul_mem_left w hd)))
+  rw [progressionPairProduct_def]
+  exact fun hA ↦ hn ((hP.mem_or_mem hA).elim (hmem r) (hmem s))
 
-/-- A prime ideal of `ℤ` containing neither `2` nor `κ`, and not both `d` and `A`, does not
+/-- A prime ideal of `ℤ` containing neither `2` nor `κ`, and not both `d` and `n`, does not
 contain both the discriminant `64 κ³ A² (κ d² - A)` and the `c₄ = 16 κ (4 κ d² - 3 A)` of the
-integral model: it would contain `κ d²`, hence `d`, and `A`. -/
+integral model: it would contain `κ d²`, hence `d`, and `A`, hence `n`. -/
 private theorem quadrupleFreyModel_Δ_notMem_or_c₄_notMem {P : Ideal ℤ} [hP : P.IsPrime]
-    (hdA : d ∈ P → progressionPairProduct n d j₁ j₂ ∉ P) (hv : (2 : ℤ) ∉ P)
+    (hnd : d ∈ P → n ∉ P) (hv : (2 : ℤ) ∉ P)
     (hκ : quadrupleKappa j₁ i₁ i₂ j₂ ∉ P) :
     (quadrupleFreyModel n d j₁ i₁ i₂ j₂).Δ ∉ P ∨ (quadrupleFreyModel n d j₁ i₁ i₂ j₂).c₄ ∉ P := by
   set κ := quadrupleKappa j₁ i₁ i₂ j₂
@@ -277,7 +273,7 @@ private theorem quadrupleFreyModel_Δ_notMem_or_c₄_notMem {P : Ideal ℤ} [hP 
     · have := P.sub_mem hc (P.mul_mem_left 3 h)
       rwa [show 4 * κ * d ^ 2 - 3 * A - 3 * (κ * d ^ 2 - A) = κ * d ^ 2 by ring] at this
   have hd : d ∈ P := hP.mem_of_pow_mem 2 ((hP.mem_or_mem hκd).resolve_left hκ)
-  refine hdA hd ?_
+  refine progressionPairProduct_notMem (hnd hd) hd j₁ j₂ ?_
   rcases hΔ' with h | h
   · exact h
   · simpa using P.sub_mem hκd h
@@ -293,12 +289,12 @@ theorem hasGoodReduction_quadrupleFreyCurve_iff (hs : i₁ + i₂ = j₁ + j₂)
   rw [quadrupleFreyCurve_eq_baseChange, hasGoodReduction_baseChange_iff_Δ_notMem,
     quadrupleFreyModel_Δ_mem_iff hs]
 
-/-- **At an odd prime not dividing `κ`, the Frey curve of an equal-sum quadruple of a primitive
-progression has multiplicative reduction exactly when the prime divides `A B`.** A prime
-dividing both the discriminant and `c₄` would divide `A` and `d`, hence also the initial
-term `n`. -/
+/-- **At an odd prime not dividing `κ`, nor both `n` and `d`, the Frey curve of an equal-sum
+quadruple has multiplicative reduction exactly when the prime divides `A B`.** For a primitive
+progression, `Ideal.IsPrime.notMem_of_isCoprime_of_mem` supplies the hypothesis `hnd` at every
+prime. -/
 theorem hasMultiplicativeReduction_quadrupleFreyCurve_iff (hs : i₁ + i₂ = j₁ + j₂)
-    (hgcd : n.gcd d = 1) (hv : (2 : ℤ) ∉ v.asIdeal)
+    (hnd : d ∈ v.asIdeal → n ∉ v.asIdeal) (hv : (2 : ℤ) ∉ v.asIdeal)
     (hκ : quadrupleKappa j₁ i₁ i₂ j₂ ∉ v.asIdeal) :
     (quadrupleFreyCurve n d j₁ i₁ i₂ j₂).HasMultiplicativeReduction
         (Localization.AtPrime v.asIdeal) ↔
@@ -308,27 +304,28 @@ theorem hasMultiplicativeReduction_quadrupleFreyCurve_iff (hs : i₁ + i₂ = j�
     v.isPrime.mul_mem_iff_mem_or_mem, or_iff_right hκ] at hΔ
   rw [quadrupleFreyCurve_eq_baseChange,
     hasMultiplicativeReduction_baseChange_iff_Δ_mem_and_c₄_notMem, hΔ, and_iff_left_iff_imp]
-  exact fun hAB ↦ (quadrupleFreyModel_Δ_notMem_or_c₄_notMem
-    (progressionPairProduct_notMem hgcd · j₁ j₂) hv hκ).resolve_left
+  exact fun hAB ↦ (quadrupleFreyModel_Δ_notMem_or_c₄_notMem hnd hv hκ).resolve_left
     (not_not.mpr (hΔ.mpr hAB))
 
-/-- **The Frey curve of a quadruple of a primitive progression is semistable at every odd prime
-not dividing `κ`**: its reduction there is good or multiplicative. -/
-theorem hasGoodReduction_or_hasMultiplicativeReduction_quadrupleFreyCurve (hgcd : n.gcd d = 1)
-    (hv : (2 : ℤ) ∉ v.asIdeal) (hκ : quadrupleKappa j₁ i₁ i₂ j₂ ∉ v.asIdeal) :
+/-- **The Frey curve of a quadruple is semistable at every odd prime not dividing `κ`, nor both
+`n` and `d`**: its reduction there is good or multiplicative. In a primitive progression no prime
+divides both `n` and `d`. -/
+theorem hasGoodReduction_or_hasMultiplicativeReduction_quadrupleFreyCurve
+    (hnd : d ∈ v.asIdeal → n ∉ v.asIdeal) (hv : (2 : ℤ) ∉ v.asIdeal)
+    (hκ : quadrupleKappa j₁ i₁ i₂ j₂ ∉ v.asIdeal) :
     (quadrupleFreyCurve n d j₁ i₁ i₂ j₂).HasGoodReduction (Localization.AtPrime v.asIdeal) ∨
       (quadrupleFreyCurve n d j₁ i₁ i₂ j₂).HasMultiplicativeReduction
         (Localization.AtPrime v.asIdeal) := by
   rw [quadrupleFreyCurve_eq_baseChange]
   exact hasGoodReduction_or_hasMultiplicativeReduction_baseChange_of_Δ_notMem_or_c₄_notMem _
-    (quadrupleFreyModel_Δ_notMem_or_c₄_notMem (progressionPairProduct_notMem hgcd · j₁ j₂) hv hκ)
+    (quadrupleFreyModel_Δ_notMem_or_c₄_notMem hnd hv hκ)
 
-/-- **The Frey curve of a quadruple of a primitive progression is minimal at every odd prime not
-dividing `κ`.** -/
-theorem isMinimal_quadrupleFreyCurve (hgcd : n.gcd d = 1) (hv : (2 : ℤ) ∉ v.asIdeal)
-    (hκ : quadrupleKappa j₁ i₁ i₂ j₂ ∉ v.asIdeal) :
+/-- **The Frey curve of a quadruple is minimal at every odd prime not dividing `κ`, nor both `n`
+and `d`.** In a primitive progression no prime divides both `n` and `d`. -/
+theorem isMinimal_quadrupleFreyCurve (hnd : d ∈ v.asIdeal → n ∉ v.asIdeal)
+    (hv : (2 : ℤ) ∉ v.asIdeal) (hκ : quadrupleKappa j₁ i₁ i₂ j₂ ∉ v.asIdeal) :
     IsMinimal (Localization.AtPrime v.asIdeal) (quadrupleFreyCurve n d j₁ i₁ i₂ j₂) :=
-  (hasGoodReduction_or_hasMultiplicativeReduction_quadrupleFreyCurve hgcd hv hκ).elim
+  (hasGoodReduction_or_hasMultiplicativeReduction_quadrupleFreyCurve hnd hv hκ).elim
     (·.toIsMinimal) (·.toIsMinimal)
 
 /-! ### The quadruples of a half-interval prime -/
@@ -370,8 +367,7 @@ private theorem not_dvd_progressionPairProduct_add_one_add_sub_one (hp : p.Prime
 
 /-- **At a prime `p ≠ 2` dividing `tᵢ` but not `d`, the Frey curve of the quadruple
 `(i, i + 1, i + p - 1, i + p)` has multiplicative reduction** at the height-one prime `(p)` of
-`ℤ`. The prime divides `A = tᵢ t_{i+p}`, hence the discriminant, but none of `2`, `κ = 1 - p` and
-`d`, so it does not divide `c₄ = 16 κ (4 κ d² - 3 A)`. -/
+`ℤ`. -/
 theorem hasMultiplicativeReduction_quadrupleFreyCurve_of_dvd (hp2 : p ≠ 2)
     (hv : v.asIdeal = Ideal.span {(p : ℤ)}) (hd : ¬ (p : ℤ) ∣ d)
     (hi : (p : ℤ) ∣ n.progressionTerm d i) :
@@ -383,18 +379,15 @@ theorem hasMultiplicativeReduction_quadrupleFreyCurve_of_dvd (hp2 : p ≠ 2)
     exact (Ideal.span_singleton_prime hp0).mp (hv ▸ v.isPrime)
   have hp := Nat.prime_iff_prime_int.mpr hpZ
   have hmem {a : ℤ} : a ∈ v.asIdeal ↔ (p : ℤ) ∣ a := by rw [hv, Ideal.mem_span_singleton]
-  have hA : (p : ℤ) ∣ progressionPairProduct n d i (i + p) := by
-    rw [progressionPairProduct_def]
-    exact dvd_mul_of_dvd_left hi _
-  have hΔ : (quadrupleFreyModel n d i (i + 1) (i + p - 1) (i + p)).Δ ∈ v.asIdeal := by
-    rw [quadrupleFreyModel_Δ_eq, hmem]
-    exact dvd_mul_of_dvd_left (dvd_mul_of_dvd_right (dvd_pow hA two_ne_zero) _) _
-  rw [quadrupleFreyCurve_eq_baseChange,
-    hasMultiplicativeReduction_baseChange_iff_Δ_mem_and_c₄_notMem]
-  -- `p` divides none of `2`, `κ` and `d`
-  refine ⟨hΔ, (quadrupleFreyModel_Δ_notMem_or_c₄_notMem (fun h ↦ (hd (hmem.1 h)).elim)
+  have hs : i + 1 + (i + p - 1) = i + (i + p) := by
+    have := hp.one_le
+    omega
+  -- `p` divides none of `d`, `2` and `κ`, and it divides the factor `tᵢ` of `A`
+  refine (hasMultiplicativeReduction_quadrupleFreyCurve_iff hs (fun h ↦ (hd (hmem.1 h)).elim)
     (fun h ↦ hp.not_dvd_two_pow hp2 1 (by exact_mod_cast hmem.1 h))
-    (fun h ↦ not_dvd_quadrupleKappa_add_sub_one hp (hmem.1 h))).resolve_left (not_not.mpr hΔ)⟩
+    (fun h ↦ not_dvd_quadrupleKappa_add_sub_one hp (hmem.1 h))).2 (hmem.2 ?_)
+  rw [progressionPairProduct_def]
+  exact dvd_mul_of_dvd_left (dvd_mul_of_dvd_left hi _) _
 
 /-- **At a prime `p ≠ 2` with `k ≤ 2 p` dividing `tᵢ` but not `d`, with `i + p < k`, the exponent
 of a progression power divides the valuation of the discriminant of the Frey curve of the

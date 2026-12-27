@@ -254,9 +254,7 @@ theorem dvd_padicValInt_progressionPairProduct (h : n.gcd d = 1)
     (dvd_padicValInt_progressionTerm h hprod hp hq hs)
 
 /-- **At a prime `p` with `k ≤ 2 p` not dividing the difference, the exponent of a progression
-power divides the valuation of the product of the terms `tᵢ`, `t_{i+p}` for `i + p < k`.** The
-indices `i` and `i + p` lie in the same residue class modulo `p`, which has no other member below
-`k`, so `p` divides no other term. -/
+power divides the valuation of the product of the terms `tᵢ`, `t_{i+p}` for `i + p < k`.** -/
 theorem dvd_padicValInt_progressionPairProduct_add_of_le_two_mul
     (hprod : ∏ j ∈ Finset.range k, n.progressionTerm d j = y ^ ℓ) (hp : q.Prime)
     (hd : ¬ (q : ℤ) ∣ d) (hk : k ≤ 2 * q) (hik : i + q < k) :

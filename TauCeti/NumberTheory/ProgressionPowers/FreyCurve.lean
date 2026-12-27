@@ -391,8 +391,7 @@ theorem hasGoodReduction_progressionFreyCurve_iff (hs : i + h = 2 * j) :
     freyCurve_tripleCoeff_Δ_mem_iff hs]
 
 /-- **At an odd prime, the Frey curve of a progression triple has multiplicative reduction exactly
-when the prime divides `a b c`**, unless the three terms vanish. The coefficients `a` and `c` are
-coprime, so `c₄` is a unit wherever the discriminant is not. -/
+when the prime divides `a b c`**, unless the three terms vanish. -/
 theorem hasMultiplicativeReduction_progressionFreyCurve_iff (hs : i + h = 2 * j)
     (hg : tripleGcd n d i j h ≠ 0) (hv : (2 : ℤ) ∉ v.asIdeal) :
     (progressionFreyCurve n d i j h).HasMultiplicativeReduction (Localization.AtPrime v.asIdeal) ↔
