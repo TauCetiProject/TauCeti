@@ -5,9 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Complex.Basic
-public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.TorusCharacter
-public import TauCeti.RepresentationTheory.Smooth.Exponent
 public import TauCeti.RepresentationTheory.Smooth.Iwahori.Exponent.FirstDiagonal
 public import TauCeti.RepresentationTheory.Smooth.Iwahori.Exponent.Sorted
 public import TauCeti.RepresentationTheory.Smooth.UOperator.Eigenspace
@@ -15,8 +12,8 @@ public import TauCeti.Topology.Algebra.Group.Subgroup
 
 import TauCeti.Algebra.Polynomial.Eval.SemiconjScalar
 import TauCeti.Algebra.Polynomial.SeparableKer
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Block.Character
 import TauCeti.LinearAlgebra.Matrix.Trace.PolynomialAction
-import TauCeti.RepresentationTheory.HeckeOperator.Basic
 
 /-!
 # Frobenius and inertia matrices on parahoric eigenspaces
@@ -39,28 +36,23 @@ Given a ring homomorphism `e : R →+* L`, an `L`-algebra `A`, a vector `z : V`,
 
 This file provides:
 
-* `Representation.parahoricEigenspace` and `Representation.mem_parahoricEigenspace_iff`:
-  the parahoric eigenspace submodule and its membership characterization.
-* `Representation.doubleCosetOperator_diagGL_mulSingle_bot_mem_parahoricEigenspace`:
-  the line-stabilizer parahoric eigenspace is preserved by `[I₁ diag(ϖ, 1, …, 1) I₁]`.
 * `Representation.IsParahoricCompatible`: the parahoric compatibility predicate.
 * `Representation.isParahoricCompatible_of_mem_parahoricEigenspace`:
   produces `IsParahoricCompatible` for a nonzero vector `y` in `ρ.parahoricEigenspace τ c`
-  (when a unit `u` separates the blocks of `τ`) from an invariant anisotropic sesquilinear form
-  and sorted pro-`p` Iwahori polynomial compatibility for `F, T : Aˣ`.
+  (when the diagonal unit characters of `c` separate the blocks of `τ`) from an invariant
+  anisotropic sesquilinear form and sorted pro-`p` Iwahori polynomial compatibility for
+  `F, T : Aˣ`.
 * `Representation.trace_mul_smul_aeval_doubleCosetOperator_eq`:
-  for a line-stabilizer parahoric eigenspace (`χ u ≠ 0` and `(χ u) ^ b` distinct for `b : Fin N`,
-  as holds whenever `(χ u) ^ N! ≠ 1`), parahoric compatibility on an invariant subspace `S` yields
-  the Frobenius–Hecke trace identity
+  for a line-stabilizer parahoric eigenspace (`χ u ≠ 0` and `(χ u) ^ b` distinct for `b : Fin N`),
+  parahoric compatibility on a submodule `S` containing `y` and `U y` yields the Frobenius–Hecke
+  trace identity
   `e.symm ((T₀ - 1) * M).trace • aeval U G y = e.symm (aeval F (G.map e) * (T₀ - 1) * M).trace • y`
   for every polynomial `G` and matrix `M`.
 
 ## References
 
-* Adapted from `New.Patching.parahoricEigenspace` in
-  `src/Lib/LocalGL/Iwahori/SphericalExponents.lean` and `New.Patching.IsParahoricCompatible`,
-  `New.Patching.isParahoricCompatible_galRep`, and
-  `New.Patching.hecke_eq_frob_on_parahoricEigenspace` in
+* Adapted from `New.Patching.IsParahoricCompatible`, `New.Patching.isParahoricCompatible_galRep`,
+  and `New.Patching.hecke_eq_frob_on_parahoricEigenspace` in
   `src/Lib/GaloisRep/LocalGlobal/IwahoriCompatibility.lean` of
   [grh-lean](https://github.com/lsernau/grh-lean) (commit
   `72fead102f663d5c7a407964a13dc0cf9d977207`, Apache 2.0, Copyright 2026 Anthropic, PBC),
@@ -73,66 +65,6 @@ public section
 open Matrix Polynomial WithZero
 
 namespace Representation
-
-section ParahoricEigenspace
-
-variable {R K Γ₀ V m α : Type*} [CommRing R] [Field K] [LinearOrderedCommGroupWithZero Γ₀]
-  [Valued K Γ₀] [AddCommGroup V] [Module R V] [Fintype m] [LinearOrder m] [LinearOrder α]
-
-/-- The **parahoric eigenspace** of a representation `ρ` of `GL_m(K)` for block labelling `τ` and
-scalar function `c`: the submodule of pro-`p` Iwahori invariants on which every element `k` of
-the parahoric subgroup `parahoricSubgroup τ 𝔪` acts by `c k`. -/
-noncomputable def parahoricEigenspace (ρ : Representation R (GL m K) V)
-    (τ : m → α) (c : GL m K → R) :
-    Submodule R V :=
-  invariants (ρ.comp ((TauCeti.iwahoriOne m (Valued.v (R := K)).valuationSubring).map
-      (GeneralLinearGroup.map (algebraMap _ K))).subtype) ⊓
-    { carrier := {z : V | ∀ k ∈ (TauCeti.parahoricSubgroup τ
-          (IsLocalRing.maximalIdeal (Valued.v (R := K)).valuationSubring)).map
-          (GeneralLinearGroup.map (algebraMap _ K)), ρ k z = c k • z}
-      add_mem' := fun {x y} hx hy k hk ↦ by rw [map_add, hx k hk, hy k hk, smul_add]
-      zero_mem' := fun k _ ↦ by simp
-      smul_mem' := fun a x hx k hk ↦ by rw [map_smul, hx k hk, smul_comm] }
-
-/-- Membership in `Representation.parahoricEigenspace`. -/
-@[simp, grind =]
-theorem mem_parahoricEigenspace_iff {ρ : Representation R (GL m K) V} {τ : m → α}
-    {c : GL m K → R} {z : V} :
-    z ∈ ρ.parahoricEigenspace τ c ↔
-      z ∈ invariants (ρ.comp ((TauCeti.iwahoriOne m (Valued.v (R := K)).valuationSubring).map
-        (GeneralLinearGroup.map (algebraMap _ K))).subtype) ∧
-      ∀ k ∈ (TauCeti.parahoricSubgroup τ
-        (IsLocalRing.maximalIdeal (Valued.v (R := K)).valuationSubring)).map
-        (GeneralLinearGroup.map (algebraMap _ K)), ρ k z = c k • z :=
-  Iff.rfl
-
-/-- The double coset operator `[I₁ diag(ϖ, 1, …, 1) I₁]` preserves the line-stabilizer parahoric
-eigenspace. -/
-theorem doubleCosetOperator_diagGL_mulSingle_bot_mem_parahoricEigenspace [OrderBot m]
-    (ρ : Representation R (GL m K) V) [IsSmooth ρ]
-    [CompactSpace ((TauCeti.parahoricSubgroup (fun i : m ↦ decide (i = ⊥))
-      (IsLocalRing.maximalIdeal (Valued.v (R := K)).valuationSubring)).map
-      (GeneralLinearGroup.map (algebraMap _ K)))]
-    (hP : TauCeti.HasUnitProOrder R
-      ((TauCeti.parahoricSubgroup (fun i : m ↦ decide (i = ⊥))
-        (IsLocalRing.maximalIdeal (Valued.v (R := K)).valuationSubring)).map
-        (GeneralLinearGroup.map (algebraMap _ K))))
-    {ϖ : Kˣ} (hϖ : Valued.v (ϖ : K) ≤ 1) (χ : K → R) {y : V}
-    (hy : y ∈ ρ.parahoricEigenspace (fun i : m ↦ decide (i = ⊥))
-      (fun k ↦ χ ((k : Matrix m m K) ⊥ ⊥))) :
-    ρ.doubleCosetOperator
-      ((TauCeti.iwahoriOne m (Valued.v (R := K)).valuationSubring).map
-        (GeneralLinearGroup.map (algebraMap _ K)))
-      (GeneralLinearGroup.diagonal (Pi.mulSingle (⊥ : m) ϖ)) y ∈
-        ρ.parahoricEigenspace (fun i : m ↦ decide (i = ⊥))
-          (fun k ↦ χ ((k : Matrix m m K) ⊥ ⊥)) := by
-  rw [mem_parahoricEigenspace_iff] at hy ⊢
-  refine ⟨?_, fun k hk ↦
-    ρ.apply_doubleCosetOperator_diagGL_mulSingle_bot_of_mem_parahoricSubgroup hP hϖ χ hy.1 hy.2 hk⟩
-  rw [← weightSpace_one] at hy ⊢
-  exact ρ.doubleCosetOperator_apply_mem_weightSpace _ hy.1
-
-end ParahoricEigenspace
 
 section IsParahoricCompatible
 
@@ -182,11 +114,11 @@ variable {K L V A α : Type*} [Field K] [Valued K ℤᵐ⁰] [Field L] [AddCommG
 Let `ρ` be a smooth complex representation of `GL_N(K)` with an invariant anisotropic sesquilinear
 form `B`, uniformizer `ϖ`, unit `u`, and modulus character `δ`. Let `y ≠ 0` lie in
 `ρ.parahoricEigenspace τ c` with finite-dimensional `I₁`-invariants in its cyclic subrepresentation,
-such that `c (diag(mulSingle i u)) = c (diag(mulSingle k u))` forces `τ i = τ k`. Given `F, T : Aˣ`
-such that `T` and the commutator `F * T * F⁻¹ * T⁻¹` each vanish on a separable splitting
+such that equal diagonal unit characters `ε ↦ c (diag(mulSingle i ε))` force `τ i = τ k`. Given
+`F, T : Aˣ` such that `T` and the commutator `F * T * F⁻¹ * T⁻¹` each vanish on a squarefree
 polynomial over `L`, and every sorted pro-`p` Iwahori eigenvector `z` in the cyclic
 subrepresentation of `y` with eigencharacter `normalizedTorusChar δ ξ` supplies annihilating
-polynomials for `T`, `F * T * F⁻¹ * T⁻¹`, and `F * T ^ b`, the matrices `(F : A)` and `(T : A)`
+polynomials for `T`, `F * T * F⁻¹ * T⁻¹`, and `F * T ^ b`, the elements `(F : A)` and `(T : A)`
 are parahoric compatible with `(y, ϖ, fun i ↦ c (diag(mulSingle i u)))`. -/
 theorem isParahoricCompatible_of_mem_parahoricEigenspace
     (ρ : Representation ℂ (GL (Fin N) K) V) [IsSmooth ρ]
@@ -209,11 +141,12 @@ theorem isParahoricCompatible_of_mem_parahoricEigenspace
     (τ : Fin N → α) (c : GL (Fin N) K → ℂ)
     (hy_par : y ∈ ρ.parahoricEigenspace τ c)
     (h_blocks : ∀ i k : Fin N,
-      c (GeneralLinearGroup.diagonal (Pi.mulSingle i u)) =
-        c (GeneralLinearGroup.diagonal (Pi.mulSingle k u)) → τ i = τ k)
+      (∀ ε : Kˣ, Valued.v (ε : K) = 1 →
+        c (GeneralLinearGroup.diagonal (Pi.mulSingle i ε)) =
+          c (GeneralLinearGroup.diagonal (Pi.mulSingle k ε))) → τ i = τ k)
     {F T : Aˣ}
-    (hT_sep : ∃ S : L[X], S.Separable ∧ S.Splits ∧ aeval (T : A) S = 0)
-    (hC_sep : ∃ S : L[X], S.Separable ∧ S.Splits ∧ aeval ((F * T * F⁻¹ * T⁻¹ : Aˣ) : A) S = 0)
+    (hT_sqf : ∃ S : L[X], Squarefree S ∧ aeval (T : A) S = 0)
+    (hC_sqf : ∃ S : L[X], Squarefree S ∧ aeval ((F * T * F⁻¹ * T⁻¹ : Aˣ) : A) S = 0)
     (h_compat : ∀ (ξ : Fin N → Kˣ →* ℂˣ),
       Antitone (fun i ↦ ‖(ξ i ϖ : ℂ)‖) →
       (∃ z ∈ ρ.cyclicSubrepresentation y, z ≠ 0 ∧
@@ -237,35 +170,34 @@ theorem isParahoricCompatible_of_mem_parahoricEigenspace
       (fun t ht ↦ hy_P _ <| Subgroup.mem_map.mpr ⟨GeneralLinearGroup.diagonal fun i ↦
         𝒪.unitGroupMulEquiv ⟨t i, (Valuation.mem_unitGroup_iff (v := Valued.v) (x := t i)).mpr
           (ht i)⟩,
-        (TauCeti.mem_parahoricSubgroup _ _).mpr fun i j hij ↦ by simp [ne_of_apply_ne τ hij.ne],
-        by ext i j; by_cases hij : i = j <;> simp [hij]⟩)
+        TauCeti.leviSubgroup_le_parahoricSubgroup τ _ (TauCeti.diagGL_mem_leviSubgroup τ _),
+        by rw [TauCeti.map_diagGL]; congr 1⟩)
       (fun σ hσ ↦ ⟨c (TauCeti.permutationGL σ), hy_P _ <| Subgroup.mem_map.mpr
-        ⟨TauCeti.permutationGL σ, (TauCeti.mem_parahoricSubgroup _ _).mpr fun i j hij ↦ by
-          have hne : σ.symm i ≠ j := fun h ↦
-            hij.ne (by rw [← h, h_blocks (σ.symm i) i (by simpa using hσ (σ.symm i) u hu)])
-          simp [TauCeti.permutationGL_coe, Equiv.Perm.permMatrix, PEquiv.toMatrix_apply, hne],
+        ⟨TauCeti.permutationGL σ,
+          TauCeti.leviSubgroup_le_parahoricSubgroup τ _
+            (TauCeti.permutationGL_mem_leviSubgroup fun i ↦ (h_blocks i (σ i) (hσ i)).symm),
           TauCeti.map_permutationGL (algebraMap 𝒪 K) σ⟩⟩)
   obtain ⟨hT_kill, hC_kill, hFT_kill⟩ := h_compat (θ ∘ σ) h_anti ⟨z, hz_mem, hz_ne, hz_inv, hz_eig⟩
-  obtain ⟨S₁, hS₁_sep, hS₁_split, hS₁_eval⟩ := hT_sep
-  obtain ⟨S₂, hS₂_sep, hS₂_split, hS₂_eval⟩ := hC_sep
+  obtain ⟨S₁, hS₁_sqf, hS₁_eval⟩ := hT_sqf
+  obtain ⟨S₂, hS₂_sqf, hS₂_eval⟩ := hC_sqf
   refine ⟨fun p hp ↦ ?_, ?_, θ, h_exp, fun b ↦ ?_⟩
-  · refine TauCeti.Polynomial.aeval_eq_zero_of_isRoot_of_splits_of_separable hS₁_sep hS₁_split
-      hS₁_eval hT_kill fun x hx ↦ ?_
-    simp only [IsRoot, eval_prod, Finset.prod_eq_zero_iff, Finset.mem_univ, true_and,
-      eval_sub, eval_X, eval_C, sub_eq_zero, Function.comp_apply] at hx
-    obtain ⟨i, rfl⟩ := hx
-    simpa only [hθ (σ i) u hu] using hp (σ i)
+  · refine TauCeti.Polynomial.aeval_eq_zero_of_aeval_pow_eq_zero_of_squarefree hS₁_sqf hS₁_eval
+      (n := N) ?_
+    have hdvd : (∏ i : Fin N, (X - C (e ((θ ∘ σ) i u : ℂ)))) ∣ p ^ N := by
+      simpa only [Finset.prod_const, Finset.card_univ, Fintype.card_fin] using
+        Finset.prod_dvd_prod_of_dvd (s := Finset.univ) (fun i ↦ X - C (e ((θ ∘ σ) i u : ℂ)))
+          (fun _ ↦ p) fun i _ ↦ Polynomial.dvd_iff_isRoot.mpr (by
+            simpa only [Function.comp_apply, hθ (σ i) u hu] using hp (σ i))
+    obtain ⟨q, hq⟩ := hdvd
+    rw [hq, map_mul, hT_kill, zero_mul]
   · have h_one : aeval ((F * T * F⁻¹ * T⁻¹ : Aˣ) : A) (X - 1 : L[X]) = 0 :=
-      TauCeti.Polynomial.aeval_eq_zero_of_isRoot_of_splits_of_separable hS₂_sep hS₂_split
-        hS₂_eval hC_kill fun x hx ↦ by
-          simp only [IsRoot, eval_prod, Finset.prod_eq_zero_iff, Finset.mem_univ, true_and,
-            eval_sub, eval_X, eval_one, sub_eq_zero] at hx
-          obtain ⟨_, rfl⟩ := hx
-          simp [IsRoot]
+      TauCeti.Polynomial.aeval_eq_zero_of_aeval_pow_eq_zero_of_squarefree hS₂_sqf hS₂_eval
+        (n := N)
+        (by simpa only [Finset.prod_const, Finset.card_univ, Fintype.card_fin] using hC_kill)
     have h_eq_one : (F * T * F⁻¹ * T⁻¹ : Aˣ) = 1 :=
       Units.ext (by simpa [sub_eq_zero] using h_one)
-    exact congrArg Units.val (show (F * T : Aˣ) = T * F by
-      rw [← one_mul (T * F), ← h_eq_one]; group)
+    exact Commute.units_val_iff.mpr (commutatorElement_eq_one_iff_commute.mp (by
+      rw [commutatorElement_def]; exact h_eq_one))
   · rw [show ∏ i : Fin N, (X - C (e ((θ i ϖ : ℂ) *
         c (GeneralLinearGroup.diagonal (Pi.mulSingle i u)) ^ b))) =
         ∏ i : Fin N, (X - C (e (((θ ∘ σ) i (ϖ * u ^ b) : ℂ)))) by
@@ -279,18 +211,21 @@ end Producer
 
 section Consumer
 
-variable {R L K Γ₀ V n : Type*} [Field R] [Field L] [Field K]
+variable {R L K Γ₀ V n : Type*} [CommRing R] [IsDomain R] [CommRing L] [IsDomain L] [Field K]
   [LinearOrderedCommGroupWithZero Γ₀] [Valued K Γ₀] [AddCommGroup V] [Module R V]
   [Fintype n] [DecidableEq n] {N : ℕ} [NeZero N]
 
 /-- **Frobenius–Hecke trace identity on a line-stabilizer parahoric eigenspace.**
-Let `ρ` be a smooth `R`-linear representation of `GL_N(K)` with an `R`-submodule `S` preserved by
-the pro-`p` Iwahori double coset operator `U = [I₁ diag(ϖ, 1, …, 1) I₁]`. Suppose the
+Let `ρ` be a smooth `R`-linear representation of `GL_N(K)` over an integral domain `R`, let
+`e : R ≃+* L` be a ring isomorphism to an integral domain `L`, let `ϖ` be a uniformizer of `K`
+and `δ : Kˣ →* Rˣ` a character normalized by `q * δ ϖ = 1`, where `q` is the residue cardinality,
+and let `U = [I₁ diag(ϖ, 1, …, 1) I₁]` be the pro-`p` Iwahori double coset operator. Suppose the
 line-stabilizer parahoric subgroup `P` is compact with invertible pro-order in `R`, `χ : K → R`
-satisfies `χ u ≠ 0` with pairwise distinct powers `(χ u) ^ b` for `b : Fin N`, and every nonzero
-vector `z` in `S ∩ ρ.parahoricEigenspace (fun i ↦ decide (i = 0)) (fun k ↦ χ (k 0 0))` is
-parahoric compatible with `(F, T₀)` at `(ϖ, fun i ↦ χ (diag(mulSingle i u) 0 0))`. Then for every
-`y ∈ S ∩ ρ.parahoricEigenspace ...`, every polynomial `G : R[X]`, and every matrix
+satisfies `χ u ≠ 0` with pairwise distinct powers `(χ u) ^ b` for `b : Fin N`, `S` is an
+`R`-submodule of `V` such that every nonzero vector `z` in
+`S ∩ ρ.parahoricEigenspace (fun i ↦ decide (i = 0)) (fun k ↦ χ (k 0 0))` is parahoric compatible
+with `(F, T₀)` at `(ϖ, fun i ↦ χ (diag(mulSingle i u) 0 0))`, and `y` lies in `S` and the
+parahoric eigenspace with `U y ∈ S`. Then for every polynomial `G : R[X]` and every matrix
 `M : Matrix n n L`,
 `e.symm ((T₀ - 1) * M).trace • aeval U G y = e.symm (aeval F (G.map e) * (T₀ - 1) * M).trace • y`.
 -/
@@ -310,11 +245,11 @@ theorem trace_mul_smul_aeval_doubleCosetOperator_eq
         (Valued.v (R := K)).valuationSubring.valuation (ϖ : K))
     (hδ : (Nat.card (IsLocalRing.ResidueField
       (Valued.v (R := K)).valuationSubring) : R) * (δ ϖ : R) = 1)
-    (S : Submodule R V)
-    (hSU : ∀ v ∈ S, ρ.doubleCosetOperator
+    (S : Submodule R V) {y : V} (hyS : y ∈ S)
+    (hUy : ρ.doubleCosetOperator
       ((TauCeti.iwahoriOne (Fin N) (Valued.v (R := K)).valuationSubring).map
         (GeneralLinearGroup.map (algebraMap _ K)))
-      (GeneralLinearGroup.diagonal (Pi.mulSingle 0 ϖ)) v ∈ S)
+      (GeneralLinearGroup.diagonal (Pi.mulSingle 0 ϖ)) y ∈ S)
     (χ : K → R) (hχ : χ (u : K) ≠ 0)
     (hζ_inj : Function.Injective fun b : Fin N ↦ χ (u : K) ^ b.val)
     {F T₀ : Matrix n n L}
@@ -332,7 +267,6 @@ theorem trace_mul_smul_aeval_doubleCosetOperator_eq
         δ e.toRingHom z ϖ
         (fun i : Fin N ↦ χ ((GeneralLinearGroup.diagonal (Pi.mulSingle i u) :
           Matrix (Fin N) (Fin N) K) 0 0)) F T₀)
-    {y : V} (hyS : y ∈ S)
     (hyP : y ∈ ρ.parahoricEigenspace (fun i : Fin N ↦ decide (i = 0))
       (fun k ↦ χ ((k : Matrix (Fin N) (Fin N) K) 0 0)))
     (G : R[X]) (M : Matrix n n L) :
@@ -357,17 +291,17 @@ theorem trace_mul_smul_aeval_doubleCosetOperator_eq
   refine eq_of_sub_eq_zero (by_contra fun hz_ne : z ≠ 0 ↦ ?_)
   have hz : z ∈ S ⊓ ρ.parahoricEigenspace (fun i : Fin N ↦ decide (i = 0))
       (fun k ↦ χ ((k : Matrix (Fin N) (Fin N) K) 0 0)) :=
-    sub_mem (Submodule.smul_mem _ _ ⟨hSU y hyS,
+    sub_mem (Submodule.smul_mem _ _ ⟨hUy,
       ρ.doubleCosetOperator_diagGL_mulSingle_bot_mem_parahoricEigenspace hP hϖ_le χ hyP⟩)
       (Submodule.smul_mem _ _ ⟨hyS, hyP⟩)
-  have hχ_one : χ 1 = 1 :=
-    smul_left_injective R hz_ne
-      (by simpa using ((mem_parahoricEigenspace_iff.mp hz.2).2 1 (one_mem _)).symm)
+  obtain ⟨hT_roots, hcomm, θ, ⟨ℓ, hℓ, hℓz⟩, hFT_roots⟩ := hcompat z hz hz_ne
+  have hχ_one : χ 1 = 1 := mul_right_cancel₀ hℓz <| by
+    simpa [smul_eq_mul] using
+      congrArg ℓ ((mem_parahoricEigenspace_iff.mp hz.2).2 1 (one_mem _)).symm
   let d : Fin N → R :=
     fun i ↦ χ ((GeneralLinearGroup.diagonal (Pi.mulSingle i u) : Matrix (Fin N) (Fin N) K) 0 0)
   have hd_ne (i : Fin N) (hi : i ≠ 0) : d i = 1 := by
     simp [d, Pi.mulSingle_eq_of_ne hi.symm, hχ_one]
-  obtain ⟨hT_roots, hcomm, θ, ⟨ℓ, hℓ, hℓz⟩, hFT_roots⟩ := hcompat z hz hz_ne
   have hℓU : ℓ (U y) = (θ 0 ϖ : R) * ℓ y :=
     hℓ.map_doubleCosetOperator_diagGL_mulSingle_bot_apply hϖ_lt hϖ_max hδ
       (fun t ht ↦ by simp) (mem_parahoricEigenspace_iff.mp hyP).1

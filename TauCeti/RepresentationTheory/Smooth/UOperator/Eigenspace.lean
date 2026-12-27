@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.Eigenspace.Basic
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iwahori.Valuation
 public import TauCeti.RepresentationTheory.Smooth.UOperator.Basic
 public import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Iwahori
@@ -27,21 +28,28 @@ acts through the `(⊥, ⊥)`-entry.
 
 ## Main results
 
+* `Representation.parahoricEigenspace` and `Representation.mem_parahoricEigenspace_iff`:
+  the parahoric eigenspace submodule and its membership characterization.
 * `Representation.apply_uOperator_diagGL_mulSingle_bot_of_mem_parahoricSubgroup`: `U_t`-invariance
   of `I₁`-fixed line-stabilizer parahoric eigenspaces for
   `t = GeneralLinearGroup.diagonal (Pi.mulSingle ⊥ ϖ)`.
 * `Representation.apply_doubleCosetOperator_diagGL_mulSingle_bot_of_mem_parahoricSubgroup`:
   corresponding invariance for `[I₁ t I₁]` (deriving compactness and invertible pro-order of `I₁`
   from those of `P`).
+* `Representation.doubleCosetOperator_diagGL_mulSingle_bot_mem_parahoricEigenspace`:
+  submodule form of `[I₁ t I₁]`-invariance for `Representation.parahoricEigenspace`.
 
 ## References
 
-* Adapted from `New.Patching.parahoricEigenspace_mem_invtSubmodule` in
-  `src/Lib/LocalGL/Iwahori/SphericalExponents.lean` of grh-lean
-  (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic PBC), generalized from
-  `GL_N` over a local field with `ℂ`-coefficients and uniformizer `v ϖ = exp (-1)` to an arbitrary
-  valued field `K`, coefficient ring `A`, finite linearly ordered index type `m` with bottom
-  element `⊥`, and `ϖ : Kˣ` with `Valued.v (ϖ : K) ≤ 1`.
+* Adapted from `New.Patching.parahoricEigenspace` and
+  `New.Patching.parahoricEigenspace_mem_invtSubmodule` in
+  `src/Lib/LocalGL/Iwahori/SphericalExponents.lean` of
+  [grh-lean](https://github.com/lsernau/grh-lean) (commit
+  `72fead102f663d5c7a407964a13dc0cf9d977207`, Apache 2.0, Copyright 2026 Anthropic, PBC),
+  generalized from `GL_N` over a local field with `ℂ`-coefficients and uniformizer `v ϖ = exp (-1)`
+  to an arbitrary valued field `K`, coefficient ring `A`, finite linearly ordered index type `m`
+  (with bottom element `⊥` for the line-stabilizer operator invariance), and `ϖ : Kˣ` with
+  `Valued.v (ϖ : K) ≤ 1`.
 -/
 
 public section
@@ -49,6 +57,41 @@ public section
 open Matrix
 
 namespace Representation
+
+section ParahoricEigenspace
+
+variable {A K Γ₀ V m α : Type*} [CommRing A] [Field K] [LinearOrderedCommGroupWithZero Γ₀]
+  [Valued K Γ₀] [AddCommGroup V] [Module A V] [Fintype m] [LinearOrder m] [LinearOrder α]
+
+/-- The **parahoric eigenspace** of a representation `ρ` of `GL_m(K)` for block labelling `τ` and
+scalar function `c`: the submodule of pro-`p` Iwahori invariants on which every element `k` of
+the parahoric subgroup `parahoricSubgroup τ 𝔪` acts by `c k`. -/
+noncomputable def parahoricEigenspace (ρ : Representation A (GL m K) V)
+    (τ : m → α) (c : GL m K → A) :
+    Submodule A V :=
+  invariants (ρ.comp ((TauCeti.iwahoriOne m (Valued.v (R := K)).valuationSubring).map
+      (GeneralLinearGroup.map (algebraMap _ K))).subtype) ⊓
+    ⨅ k ∈ (TauCeti.parahoricSubgroup τ
+        (IsLocalRing.maximalIdeal (Valued.v (R := K)).valuationSubring)).map
+        (GeneralLinearGroup.map (algebraMap _ K)),
+      Module.End.eigenspace (ρ k) (c k)
+
+/-- Membership in `Representation.parahoricEigenspace`. -/
+@[simp, grind =]
+theorem mem_parahoricEigenspace_iff {ρ : Representation A (GL m K) V} {τ : m → α}
+    {c : GL m K → A} {z : V} :
+    z ∈ ρ.parahoricEigenspace τ c ↔
+      z ∈ invariants (ρ.comp ((TauCeti.iwahoriOne m (Valued.v (R := K)).valuationSubring).map
+        (GeneralLinearGroup.map (algebraMap _ K))).subtype) ∧
+      ∀ k ∈ (TauCeti.parahoricSubgroup τ
+        (IsLocalRing.maximalIdeal (Valued.v (R := K)).valuationSubring)).map
+        (GeneralLinearGroup.map (algebraMap _ K)), ρ k z = c k • z := by
+  simp only [parahoricEigenspace, Submodule.mem_inf, Submodule.mem_iInf,
+    Module.End.mem_eigenspace_iff]
+
+end ParahoricEigenspace
+
+section LineStabilizer
 
 variable {A K Γ₀ V m : Type*} [CommRing A] [Field K] [LinearOrderedCommGroupWithZero Γ₀]
   [Valued K Γ₀] [AddCommGroup V] [Module A V] [Fintype m] [LinearOrder m] [OrderBot m]
@@ -173,5 +216,33 @@ theorem apply_doubleCosetOperator_diagGL_mulSingle_bot_of_mem_parahoricSubgroup
   exact apply_doubleCosetOperator_of_forall_exists_conj_mem ρ I₁ hI₁ hle hP
     (Subgroup.isOpen_conjAct_smul_subgroupOf _ TauCeti.isOpen_map_iwahoriOne _) hyI₁ hyP
     (fun _ hg ↦ exists_mem_iwahoriOne_conj_diagGL_mulSingle_bot_mem_parahoricSubgroup hϖ χ hg) hk
+
+/-- The double coset operator `[I₁ diag(ϖ, 1, …, 1) I₁]` preserves the line-stabilizer parahoric
+eigenspace. -/
+theorem doubleCosetOperator_diagGL_mulSingle_bot_mem_parahoricEigenspace
+    (ρ : Representation A (GL m K) V) [IsSmooth ρ]
+    [CompactSpace ((TauCeti.parahoricSubgroup (fun i : m ↦ decide (i = ⊥))
+      (IsLocalRing.maximalIdeal (Valued.v (R := K)).valuationSubring)).map
+      (GeneralLinearGroup.map (algebraMap _ K)))]
+    (hP : TauCeti.HasUnitProOrder A
+      ((TauCeti.parahoricSubgroup (fun i : m ↦ decide (i = ⊥))
+        (IsLocalRing.maximalIdeal (Valued.v (R := K)).valuationSubring)).map
+        (GeneralLinearGroup.map (algebraMap _ K))))
+    {ϖ : Kˣ} (hϖ : Valued.v (ϖ : K) ≤ 1) (χ : K → A) {y : V}
+    (hy : y ∈ ρ.parahoricEigenspace (fun i : m ↦ decide (i = ⊥))
+      (fun k ↦ χ ((k : Matrix m m K) ⊥ ⊥))) :
+    ρ.doubleCosetOperator
+      ((TauCeti.iwahoriOne m (Valued.v (R := K)).valuationSubring).map
+        (GeneralLinearGroup.map (algebraMap _ K)))
+      (GeneralLinearGroup.diagonal (Pi.mulSingle (⊥ : m) ϖ)) y ∈
+        ρ.parahoricEigenspace (fun i : m ↦ decide (i = ⊥))
+          (fun k ↦ χ ((k : Matrix m m K) ⊥ ⊥)) := by
+  rw [mem_parahoricEigenspace_iff] at hy ⊢
+  refine ⟨?_, fun k hk ↦
+    ρ.apply_doubleCosetOperator_diagGL_mulSingle_bot_of_mem_parahoricSubgroup hP hϖ χ hy.1 hy.2 hk⟩
+  rw [← weightSpace_one] at hy ⊢
+  exact ρ.doubleCosetOperator_apply_mem_weightSpace _ hy.1
+
+end LineStabilizer
 
 end Representation
