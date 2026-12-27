@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Exact.Basic
-public import Mathlib.Data.Matrix.ColumnRowPartitioned
+public import TauCeti.Data.Matrix.ColumnRowPartitioned
 import TauCeti.LinearAlgebra.Matrix.MulVec.Bijective
 import TauCeti.LinearAlgebra.Matrix.Rank
 
@@ -95,11 +95,6 @@ variable {q : Type*} [Fintype q]
 
 section
 variable [Semiring R] {A : Matrix n m R} {B : Matrix p n R} {C : Matrix n q R}
-
-/-- When `B` kills the first block of columns, only the second block contributes. -/
-theorem mulVec_fromCols_mulVec_of_mul_eq_zero (h : B * A = 0) (v : m ⊕ q → R) :
-    B *ᵥ (fromCols A C *ᵥ v) = (B * C) *ᵥ (v ∘ Sum.inr) := by
-  rw [fromCols_mulVec, mulVec_add, mulVec_mulVec, h, zero_mulVec, zero_add, mulVec_mulVec]
 
 /-- A basis adapted to the two arrows gives a short exact sequence over a semiring. -/
 theorem ShortExact.of_mulVec_fromCols_bijective (h : B * A = 0)
