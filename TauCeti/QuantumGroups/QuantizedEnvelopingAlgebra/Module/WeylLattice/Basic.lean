@@ -911,6 +911,16 @@ theorem coe_weylLatticeModuleBasisOfSubsingleton_apply (i : ι) {n : ℕ}
   -- `Submodule.restrictScalarsEquiv` does not change the underlying vector.
   exact coe_weylLatticeBasisOfSubsingleton_apply i hn j
 
+/-- The basis vectors of `V_A(λ)` in rank one, written with the action of `U_A`. -/
+theorem weylLatticeModuleBasisOfSubsingleton_apply (i : ι) {n : ℕ} (hn : D.coweight lam i = n)
+    (j : Fin (n + 1)) :
+    weylLatticeModuleBasisOfSubsingleton (K := K) i hn j =
+      (⟨_, quantumDividedPower_f_mem_integralForm (D := D) (K := K) i j⟩ : integralForm D K) •
+        weylLatticeHighestVector D K lam :=
+  Subtype.ext <| by
+    rw [coe_weylLatticeModuleBasisOfSubsingleton_apply, Submodule.coe_smul,
+      coe_weylLatticeHighestVector, Subalgebra.smul_def]
+
 end RankOne
 
 /-! ### Checks on `A₁` -/

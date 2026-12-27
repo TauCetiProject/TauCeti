@@ -79,6 +79,8 @@ highest vector, is not treated here.
   `TauCeti.QuantizedEnvelopingAlgebra`: `W_K(λ)` is `U_A⁻ v_λ`.
 * `TauCeti.QuantizedEnvelopingAlgebra.subsingleton_presentedWeylModule`: relative to a field in
   which the image of `v` is a root of unity, the quotient is zero.
+* `TauCeti.QuantizedEnvelopingAlgebra.subsingleton_presentedWeylModule_of_not_isDominant`:
+  `W_K(λ) = 0` for `λ` not dominant.
 
 When the image of `v` in `K` is not a root of unity:
 
@@ -275,6 +277,18 @@ theorem subsingleton_presentedWeylModule (hv : ¬ IsGenericQuantumParameter v) :
   refine subsingleton_of_forall_eq 0 fun w => ?_
   obtain ⟨u, rfl⟩ := Submodule.Quotient.mk_surjective _ w
   rw [mk_eq_smul_presentedWeylHighestVector, ← h, smul_zero]
+
+/-- **`W_K(λ)` is zero when `λ` is not dominant**, for every field `K` over `ℤ[v, v⁻¹]`: if
+`⟨λ, hᵢ⟩ < 0`, the relations contain `v_λ = Fᵢ^(0) v_λ = 0`. -/
+theorem subsingleton_presentedWeylModule_of_not_isDominant (hlam : ¬ D.IsDominant lam) :
+    Subsingleton (PresentedWeylModule D K lam) := by
+  obtain ⟨i, hi⟩ : ∃ i, D.coweight lam i < 0 := by simpa [D.isDominant_iff] using hlam
+  have h := quantumDividedPower_f_smul_presentedWeylHighestVector (K := K) (n := 0) (by simpa)
+  have h1 : (⟨_, quantumDividedPower_f_mem_integralForm i 0⟩ : 𝒰) = 1 := Subtype.ext (by simp)
+  rw [h1, one_smul] at h
+  refine subsingleton_of_forall_eq 0 fun w => ?_
+  obtain ⟨u, rfl⟩ := Submodule.Quotient.mk_surjective _ w
+  rw [mk_eq_smul_presentedWeylHighestVector, h, smul_zero]
 
 /-! ### The universal property -/
 
