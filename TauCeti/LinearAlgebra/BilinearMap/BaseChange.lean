@@ -51,7 +51,7 @@ complexification `ℂ ⊗[ℝ] M` of a real bilinear map with values in a comple
   (`LinearMap.baseChange₂_compl₁₂`), with postcomposition (`LinearMap.baseChange₂_compr₂`) and with
   negation (`LinearMap.baseChange₂_neg_apply`), and agrees with Mathlib's when the sides are equal
   (`LinearMap.BilinMap.baseChange_eq_baseChange₂`).
-* `LinearMap.baseChange₂_baseChange_left`: adjoint linear maps between different modules remain
+* `LinearMap.baseChange₂_baseChange_adjoint`: adjoint linear maps between different modules remain
   adjoint after base change.
 * `LinearMap.baseChange₂_baseChange₂_apply`: base change is transitive in towers of algebras.
 -/
@@ -291,7 +291,7 @@ theorem baseChange₂_neg_apply {R M N L : Type*} [CommRing R] [AddCommGroup M] 
   | add x y hx hy => exact LinearMap.ext fun z ↦ by simp [hx, hy, add_comm]
 
 /-- Linear maps which are adjoint for two bilinear maps stay adjoint after extension of scalars. -/
-theorem baseChange₂_baseChange_left {p : M' →ₗ[R] N' →ₗ[R] L} {q : M →ₗ[R] N →ₗ[R] L}
+theorem baseChange₂_baseChange_adjoint {p : M' →ₗ[R] N' →ₗ[R] L} {q : M →ₗ[R] N →ₗ[R] L}
     {f : M →ₗ[R] M'} {g : N' →ₗ[R] N} (h : ∀ m n, p (f m) n = q m (g n))
     (x : S ⊗[R] M) (y : S ⊗[R] N') :
     p.baseChange₂ S (f.baseChange S x) y = q.baseChange₂ S x (g.baseChange S y) := by

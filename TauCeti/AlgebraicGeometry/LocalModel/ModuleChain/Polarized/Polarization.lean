@@ -31,6 +31,7 @@ imposed when `2` is not invertible in `R`.
 * `TauCeti.PELDatum.Polarization D P L`: polarizations of the periodic system `P` with values in
   `L`.
 * `TauCeti.PELDatum.Polarization.duality`: the isomorphisms `M_Λ ≃ Hom_R(M_{Λ*}, L)`.
+* `TauCeti.PELDatum.Polarization.flipDuality`: the isomorphisms `M_{Λ*} ≃ Hom_R(M_Λ, L)`.
 * `TauCeti.PELDatum.Polarization.ofTransition`: a polarization from pairings compatible with the
   transition maps and the periodicity isomorphisms.
 * `TauCeti.PELDatum.Polarization.congrLine`, `TauCeti.PELDatum.Polarization.congr`: transport along
@@ -127,6 +128,50 @@ theorem pairing_transition {Λ Λ' : D.Lattice} (h : Λ ≤ Λ') (m : P.obj Λ)
     ψ.pairing Λ' (P.transition h m) n = ψ.pairing Λ m (P.transition (D.dual_antitone h) n) := by
   simp only [P.transition_apply, ψ.pairing_map, star_one]
 
+/-- The pairing `M_Λ × M_{Λ*} → L` also identifies `M_{Λ*}` with the module of linear maps
+`M_Λ → L`, whether or not `Λ** = Λ`. -/
+theorem bijective_flip_pairing (Λ : D.Lattice) : Function.Bijective (ψ.pairing Λ).flip := by
+  -- The lattices `Λ***` and `Λ*` are equal. So the pairings of `Λ` and `Λ**` have the same second
+  -- argument, and as both are bijective, the transition map `M_Λ → M_{Λ**}` is bijective.
+  let s : P.obj (D.dual (D.dual (D.dual Λ))) ≃ₗ[R] P.obj (D.dual Λ) :=
+    .ofBijective (P.transition (D.dual_antitone (D.le_dual_dual Λ))).toLinearMap
+      (P.bijective_transition _ (D.le_dual_dual _))
+  have ht : Function.Bijective (P.transition (D.le_dual_dual Λ)).toLinearMap := by
+    have h : ψ.pairing (D.dual (D.dual Λ)) ∘ₗ (P.transition (D.le_dual_dual Λ)).toLinearMap =
+        (s.symm.arrowCongr (.refl R L)).toLinearMap ∘ₗ ψ.pairing Λ := by
+      ext m n
+      simp [s, ψ.pairing_transition]
+    rw [← (ψ.bijective_pairing _).of_comp_iff', ← LinearMap.coe_comp, h, LinearMap.coe_comp]
+    exact (LinearEquiv.bijective _).comp (ψ.bijective_pairing Λ)
+  -- By antisymmetry the flipped pairing is that of `Λ*`, up to this transition map and the sign.
+  have h : (ψ.pairing Λ).flip = ((LinearEquiv.ofBijective _ ht).symm.arrowCongr
+      (.neg R)).toLinearMap ∘ₗ ψ.pairing (D.dual Λ) := by
+    ext n m
+    simp
+  rw [h, LinearMap.coe_comp]
+  exact (LinearEquiv.bijective _).comp (ψ.bijective_pairing _)
+
+/-- The isomorphism of `M_{Λ*}` with the module of linear maps `M_Λ → L` given by a polarization. -/
+noncomputable def flipDuality (Λ : D.Lattice) : P.obj (D.dual Λ) ≃ₗ[R] P.obj Λ →ₗ[R] L :=
+  .ofBijective (ψ.pairing Λ).flip (ψ.bijective_flip_pairing Λ)
+
+@[simp]
+theorem flipDuality_apply (Λ : D.Lattice) (n : P.obj (D.dual Λ)) :
+    ψ.flipDuality Λ n = (ψ.pairing Λ).flip n :=
+  (rfl)
+
+/-- The inverse of `flipDuality` sends a linear map `f : M_Λ → L` to the element of `M_{Λ*}` whose
+pairing with `M_Λ` is `f`. -/
+@[simp]
+theorem pairing_flipDuality_symm (Λ : D.Lattice) (f : P.obj Λ →ₗ[R] L) (m : P.obj Λ) :
+    ψ.pairing Λ m ((ψ.flipDuality Λ).symm f) = f m := by
+  rw [← LinearMap.flip_apply, ← flipDuality_apply, LinearEquiv.apply_symm_apply]
+
+@[simp]
+theorem flipDuality_symm_flip_pairing (Λ : D.Lattice) (n : P.obj (D.dual Λ)) :
+    (ψ.flipDuality Λ).symm ((ψ.pairing Λ).flip n) = n := by
+  rw [← flipDuality_apply, LinearEquiv.symm_apply_apply]
+
 /-- The adjoint of the periodicity isomorphism `θ_b : M_Λ → M_{bΛ}` is the map lying over `b*` from
 the module of `(b Λ)* = (b*)⁻¹ Λ*` to that of `Λ*`. -/
 theorem pairing_periodicity (b : D.normalizer) (Λ : D.Lattice) (m : P.obj Λ)
@@ -212,17 +257,17 @@ noncomputable def baseChange (ψ : D.Polarization P L) (S : Type v) [CommRing S]
   bijective_pairing Λ := LinearMap.bijective_baseChange₂ S (ψ.bijective_pairing Λ)
   pairing_action Λ a := by
     simp only [ELDatum.PeriodicSystem.baseChange_action]
-    exact LinearMap.baseChange₂_baseChange_left S (ψ.pairing_action Λ a)
+    exact LinearMap.baseChange₂_baseChange_adjoint S (ψ.pairing_action Λ a)
   pairing_map b _ _ h := by
     simp only [ELDatum.PeriodicSystem.baseChange_map]
-    exact LinearMap.baseChange₂_baseChange_left S (ψ.pairing_map b h)
+    exact LinearMap.baseChange₂_baseChange_adjoint S (ψ.pairing_map b h)
   pairing_dual_transition_eq_neg Λ m n := by
     -- The transition map is adjoint to the identity, for the swapped pairing and `-ψ.pairing Λ`.
     have h (x : S ⊗[R] P.obj Λ) (y : S ⊗[R] P.obj (D.dual Λ)) :
         (ψ.pairing (D.dual Λ)).baseChange₂ S y
           ((P.transition (D.le_dual_dual Λ)).toLinearMap.baseChange S x) =
             -(ψ.pairing Λ).baseChange₂ S x y := by
-      have := LinearMap.baseChange₂_baseChange_left S (p := (ψ.pairing (D.dual Λ)).flip)
+      have := LinearMap.baseChange₂_baseChange_adjoint S (p := (ψ.pairing (D.dual Λ)).flip)
         (q := -ψ.pairing Λ) (f := (P.transition (D.le_dual_dual Λ)).toLinearMap) (g := .id)
         (fun m n ↦ by simp) x y
       simpa [← LinearMap.flip_baseChange₂] using this
