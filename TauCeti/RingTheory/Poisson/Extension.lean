@@ -8,6 +8,7 @@ module
 public import Mathlib.Topology.Algebra.IsUniformGroup.Basic
 public import Mathlib.Topology.Algebra.Ring.Basic
 public import TauCeti.RingTheory.Poisson.Basic
+import TauCeti.RingTheory.Derivation.Topology
 
 /-!
 # Extension of a Poisson bracket to a completion
@@ -54,7 +55,7 @@ theorem ext_of_dense_adjoin [TopologicalSpace A] [T2Space A] {s : Set A}
     (h : ∀ a ∈ s, ∀ b ∈ s, ρ a b = ρ' a b) : ρ = ρ' := by
   -- If `ρ a` and `ρ' a` agree on `s`, they agree on `A`. Exchange the arguments to vary `a`.
   have hext (a : A) (ha : Set.EqOn (ρ a) (ρ' a) s) (b : A) : ρ a b = ρ' a b :=
-    congrFun ((hρ a).ext_on hs (hρ' a) (Derivation.eqOn_adjoin ha)) b
+    Derivation.congr_fun (Derivation.ext_of_dense_adjoin hs (hρ a) (hρ' a) ha) b
   ext a b
   refine hext a (fun c hc ↦ ?_) b
   rw [← apply_skew ρ, ← apply_skew ρ', hext c (h c hc)]

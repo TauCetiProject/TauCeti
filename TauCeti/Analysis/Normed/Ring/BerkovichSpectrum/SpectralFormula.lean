@@ -25,11 +25,12 @@ point of `Spectrum A` (`TauCeti.Spectrum.exists_apply_eq_smoothingFun`).
   `TauCeti.Spectrum.exists_apply_eq_smoothingFun_of_normRingSeminorm_ne_zero`,
   `TauCeti.Spectrum.exists_apply_eq_smoothingFun`, `TauCeti.Spectrum.isGreatest_range_eval`:
   Berkovich's spectral formula for `TauCeti.Spectrum A`.
-* `TauCeti.Spectrum.gelfandRadius_eq_sSup`: the formula for Mathlib's `gelfandRadius`.
+* `TauCeti.Spectrum.apply_eq_smoothingFun_of_mul_inv_le_one`: a unit `u` on which the spectral
+  seminorm `ρ` satisfies `ρ u * ρ u⁻¹ ≤ 1` has the value `ρ u` at every point.
 * `RingHom.IsBounded.forall_gelfandRadius_map_eq_iff`: a bounded homomorphism preserves all
   Gelfand radii if and only if, for each element, its supremum over the spectrum of the target
   equals its supremum over the spectrum of the source.
-* `RingHom.IsBounded.gelfandRadius_map_eq_of_surjective_comap`: if the induced map of Berkovich
+* `RingHom.IsBounded.gelfandRadius_map_eq_of_comap_surjective`: if the induced map of Berkovich
   spectra is surjective, then the Gelfand radii are preserved.
 * `TauCeti.Spectrum.smoothingFun_eq_zero_of_isNilpotent`,
   `TauCeti.Spectrum.sSup_range_eval_eq_zero_of_isNilpotent`: vanishing on nilpotents.
@@ -67,6 +68,18 @@ theorem apply_le_smoothingFun (x : Spectrum A) (a : A) :
   rw [← coe_toMulRingSeminorm]
   exact x.toMulRingSeminorm.le_smoothingFun_of_le_mul (μ := normRingSeminorm A) (C := 1)
     (fun b ↦ (x.apply_le_norm b).trans_eq (one_mul _).symm) a
+
+/-- Let `ρ` be the spectral seminorm `smoothingFun (normRingSeminorm A)`. A unit `u` with
+`ρ u * ρ u⁻¹ ≤ 1` has the value `ρ u` at every point. Compare the normalization by a uniform unit in
+Kedlaya–Liu, *Relative p-adic Hodge theory: foundations*, Remark 2.3.9. -/
+theorem apply_eq_smoothingFun_of_mul_inv_le_one (x : Spectrum A) {u : Aˣ}
+    (hu : smoothingFun (normRingSeminorm A) (u : A) *
+      smoothingFun (normRingSeminorm A) ((u⁻¹ : Aˣ) : A) ≤ 1) :
+    x (u : A) = smoothingFun (normRingSeminorm A) (u : A) := by
+  have hpos : 0 < smoothingFun (normRingSeminorm A) (u : A) :=
+    ((apply_nonneg x _).lt_of_ne' (u.isUnit.map x).ne_zero).trans_le (x.apply_le_smoothingFun _)
+  exact TauCeti.apply_eq_of_apply_le_of_apply_inv_le x (x.apply_le_smoothingFun _) <|
+    (x.apply_le_smoothingFun _).trans (((le_div_iff₀' hpos).mpr hu).trans_eq (one_div _))
 
 /-- If the ambient seminorm on a commutative ring is not identically zero, then for every `a : A`
 there exists a point `x : Spectrum A` attaining `smoothingFun (normRingSeminorm A) a`. -/
@@ -124,12 +137,6 @@ theorem smoothingFun_eq_sSup (a : A) :
   · rintro ⟨x, rfl⟩
     exact ⟨x.toMulRingSeminorm, x.apply_le_norm, rfl⟩
 
-/-- **Berkovich's spectral formula** for the Gelfand radius: it is the supremum of `x a` over the
-points `x` of the spectrum. -/
-theorem gelfandRadius_eq_sSup (a : A) :
-    gelfandRadius a = sSup (Set.range fun x : Spectrum A => x a) := by
-  rw [← smoothingFun_normRingSeminorm, smoothingFun_eq_sSup]
-
 /-- The spectral seminorm of a commutative seminormed ring vanishes on nilpotent elements. -/
 theorem smoothingFun_eq_zero_of_isNilpotent {a : A} (ha : IsNilpotent a) :
     smoothingFun (normRingSeminorm A) a = 0 := by
@@ -178,12 +185,12 @@ theorem forall_gelfandRadius_map_eq_iff (hφ : φ.IsBounded) :
     (∀ a, gelfandRadius (φ a) = gelfandRadius a) ↔
       ∀ a, sSup (Set.range fun y : Spectrum B => comap φ hφ y a) =
         sSup (Set.range fun x : Spectrum A => x a) := by
-  simp only [gelfandRadius_eq_sSup, comap_apply]
+  simp only [comap_apply, ← smoothingFun_eq_sSup, smoothingFun_normRingSeminorm]
 
 /-- If the map of Berkovich spectra induced by a bounded ring homomorphism `φ` is surjective, then
 `φ` preserves Gelfand radii. This is the surjectivity-to-isometry implication of Kedlaya–Liu,
 Remark 2.8.3(a). The converse fails in general. -/
-theorem gelfandRadius_map_eq_of_surjective_comap (hφ : φ.IsBounded)
+theorem gelfandRadius_map_eq_of_comap_surjective (hφ : φ.IsBounded)
     (h : Function.Surjective (comap φ hφ)) (a : A) : gelfandRadius (φ a) = gelfandRadius a :=
   hφ.forall_gelfandRadius_map_eq_iff.2
     (fun b => congrArg sSup (h.range_comp fun x : Spectrum A => x b)) a
