@@ -47,6 +47,8 @@ the least energy is attained exactly by the functions that agree with the rule e
 * `TauCeti.SierpinskiGasket.energy_succ`: the self-similar identity
   `E_(m+1)(f) = (5/3) ∑ᵢ E_m(f ∘ Fᵢ)`.
 * `TauCeti.SierpinskiGasket.energy_add_eq_sum_comp_wordMap`: its iterate over words.
+* `TauCeti.SierpinskiGasket.pow_mul_energy_comp_wordMap_le`: the energy of `f` is at least the
+  contribution `(5/3)^|w| E_n(f ∘ F_w)` of one cell.
 * `TauCeti.SierpinskiGasket.monotone_energy`: `E_m(f)` is nondecreasing in `m`.
 * `TauCeti.SierpinskiGasket.energy_succ_eq_iff`: `E_(m+1)(g) = E_m(g)` exactly when `g` follows the
   `(2/5, 2/5, 1/5)` rule in every cell of level `m`.
@@ -94,6 +96,18 @@ theorem energy_add_eq_sum_comp_wordMap (m n : ℕ) (f : Plane → ℝ) :
     simp only [ih, List.ofFn_succ, Fin.cons_zero, Fin.cons_succ, IFS.wordMap_cons,
       sierpinskiIFS_apply, Function.comp_assoc, ← mul_sum, pow_succ]
     ring
+
+/-- **The energy of one cell.** The cell `F_w` contributes `(5/3)^|w| E_n(f ∘ F_w)` to the
+level-`(|w|+n)` energy of `f`, which is therefore at least as large. -/
+theorem pow_mul_energy_comp_wordMap_le (w : List (Fin 3)) (n : ℕ) (f : Plane → ℝ) :
+    (5 / 3 : ℝ) ^ w.length * energy n (f ∘ sierpinskiIFS.wordMap w) ≤
+      energy (w.length + n) f := by
+  have h := single_le_sum (s := univ)
+    (f := fun u : Fin w.length → Fin 3 ↦ energy n (f ∘ sierpinskiIFS.wordMap (List.ofFn u)))
+    (fun u _ ↦ energy_nonneg n _) (mem_univ w.get)
+  rw [List.ofFn_get] at h
+  rw [energy_add_eq_sum_comp_wordMap]
+  exact mul_le_mul_of_nonneg_left h (by positivity)
 
 /-- The defect `E_(m+1)(g) - E_m(g)` is `(5/3)^m` times the sum over the cells of level `m` of the
 defects `E₁ - E₀` of the restrictions of `g`. -/
