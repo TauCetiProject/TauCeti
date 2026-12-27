@@ -29,8 +29,11 @@ and moves no time by much more than `|u - v|`
 (`Filter.Tendsto.inseparable_of_tendsto_restrictUnit_finStepPath`), since the values of a limit
 would be inseparable from `a` at time `0` and from `b` at all later times.
 
-On the half-line, the distance of Ethier and Kurtz also controls the slopes of the time changes, and
-is complete when `E` is (`TauCeti.Cadlag.completeSpace_j1PseudoEMetricSpace`).
+Distances that control the slopes of the time changes, and not only their displacement, are complete
+when `E` is: that of Ethier and Kurtz on the half-line
+(`TauCeti.Cadlag.completeSpace_j1PseudoEMetricSpace`), and Billingsley's distance
+`TauCeti.CadlagUnit.j1LogEDist` on the unit interval, which defines the same topology as the J1
+distance.
 
 ## References
 
