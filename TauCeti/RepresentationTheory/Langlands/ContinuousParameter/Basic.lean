@@ -1,0 +1,358 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Algebra.GroupAction.OrbitRelQuotient.Map
+public import TauCeti.GroupTheory.CrossedCocycle.Splitting
+public import TauCeti.RepresentationTheory.Langlands.LGroup.Basic
+public import Mathlib.Topology.Algebra.Algebra
+import TauCeti.GroupTheory.CrossedCocycle.Continuous
+import TauCeti.Topology.Algebra.PointTopology.Separation
+
+/-!
+# Continuous parameters with values in an L-group over a topological ring
+
+Let a topological group `W` act on an affine group `G = Spec H` over `k` through `σ : W →* Aut H`,
+and let `Λ` be a topological `k`-algebra. A *continuous parameter* of `W` over `Λ` is a continuous
+homomorphism `W → G(Λ) ⋊ W` over `W`, where `G(Λ)` has the point topology. For the dual group `G` of
+a reductive group these are the Weil parameters over `Λ` if `W` is the Weil group of a local field,
+and the Galois parameters over `Λ` if `W` is an absolute Galois group. There is no condition of
+semisimplicity, so for `Λ = ℂ` there are more of them than Langlands parameters.
+
+The first coordinate of a continuous parameter is a continuous crossed cocycle `W → G(Λ)`, and this
+is a bijection. The group `G(Λ)` acts on parameters by conjugation, which is the gauge action on
+crossed cocycles. Parameters can be pushed forward along a continuous homomorphism `Λ → Λ'` and
+restricted along a continuous homomorphism `V → W`, both compatibly with conjugation.
+
+Conjugation by a point of `G(Λ)` has to be continuous on the L-group. This is the assumption
+`[SeparatelyContinuousMul (LGroup σ Λ)]`, which holds if `σ` has open kernel by
+`TauCeti.Langlands.LGroup.isTopologicalGroup`.
+
+## Main definitions
+
+* `TauCeti.Langlands.ContinuousParameter σ Λ`: the continuous parameters over `Λ`.
+* `TauCeti.Langlands.ContinuousParameter.equivCrossedCocycle`: the bijection with continuous crossed
+  cocycles.
+* `TauCeti.Langlands.ContinuousParameter.equivContinuousMonoidHom`: if `W` acts trivially, the
+  parameters are the continuous homomorphisms `W → G(Λ)`.
+* `TauCeti.Langlands.ContinuousParameter.map`: change of coefficients.
+* `TauCeti.Langlands.ContinuousParameter.comap`: restriction along a continuous homomorphism.
+* `TauCeti.Langlands.ContinuousParameterClass σ Λ`: the parameters up to conjugation by `G(Λ)`, with
+  `TauCeti.Langlands.ContinuousParameterClass.map` and
+  `TauCeti.Langlands.ContinuousParameterClass.comap`.
+
+## Main results
+
+* `TauCeti.Langlands.ContinuousParameter.map_smul` and
+  `TauCeti.Langlands.ContinuousParameter.comap_smul`: compatibility with conjugation.
+* `TauCeti.Langlands.ContinuousParameter.comap_injective`: a parameter over a Hausdorff ring is
+  determined by its restriction along a homomorphism with dense range.
+
+## References
+
+* L. Fargues and P. Scholze, *Geometrization of the local Langlands correspondence*, §VIII.1.
+* A. Borel, *Automorphic L-functions*, §8.
+-/
+
+public section
+
+noncomputable section
+
+open CategoryTheory WithConv SemidirectProduct TauCeti.CommHopfAlgCat
+
+namespace TauCeti.Langlands
+
+universe u
+
+variable {k : Type u} [CommRing k] {H : _root_.CommHopfAlgCat.{u} k}
+  {W V U : Type*} [Group W] [TopologicalSpace W] [Group V] [TopologicalSpace V]
+  [Group U] [TopologicalSpace U]
+  {Λ Λ' Λ'' : Type*} [CommRing Λ] [Algebra k Λ] [TopologicalSpace Λ]
+  [CommRing Λ'] [Algebra k Λ'] [TopologicalSpace Λ']
+  [CommRing Λ''] [Algebra k Λ''] [TopologicalSpace Λ'']
+
+/-- A **continuous parameter** of `W` over the topological ring `Λ`: a continuous homomorphism
+`W → G(Λ) ⋊ W` over `W`, for an affine group `G = Spec H` on which `W` acts through `σ`. For the
+Weil group of a local field these are the Weil parameters over `Λ`, and for an absolute Galois group
+the Galois parameters. No semisimplicity is required. -/
+structure ContinuousParameter (σ : W →* Aut H) (Λ : Type*) [CommRing Λ] [Algebra k Λ]
+    [TopologicalSpace Λ] extends W →ₜ* LGroup σ Λ where
+  /-- The homomorphism lies over `W`. -/
+  rightHom_comp' : rightHom.comp toMonoidHom = .id W
+
+namespace ContinuousParameter
+
+variable {σ : W →* Aut H}
+
+instance : FunLike (ContinuousParameter σ Λ) W (LGroup σ Λ) where
+  coe φ := φ.toContinuousMonoidHom
+  coe_injective φ ψ h := by
+    cases φ
+    cases ψ
+    congr
+    exact DFunLike.coe_injective h
+
+instance : MonoidHomClass (ContinuousParameter σ Λ) W (LGroup σ Λ) where
+  map_mul φ := map_mul φ.toContinuousMonoidHom
+  map_one φ := map_one φ.toContinuousMonoidHom
+
+instance : ContinuousMapClass (ContinuousParameter σ Λ) W (LGroup σ Λ) where
+  map_continuous φ := φ.toContinuousMonoidHom.continuous_toFun
+
+@[simp]
+theorem coe_toContinuousMonoidHom (φ : ContinuousParameter σ Λ) :
+    ⇑φ.toContinuousMonoidHom = φ := (rfl)
+
+@[fun_prop]
+protected theorem continuous (φ : ContinuousParameter σ Λ) : Continuous φ :=
+  φ.toContinuousMonoidHom.continuous_toFun
+
+/-- The second coordinate of a parameter is the identity of `W`. -/
+@[simp]
+theorem right_apply (φ : ContinuousParameter σ Λ) (w : W) : (φ w).right = w :=
+  DFunLike.congr_fun φ.rightHom_comp' w
+
+/-- A parameter is determined by its first coordinate. -/
+@[ext]
+theorem ext {φ ψ : ContinuousParameter σ Λ} (h : ∀ w, (φ w).left = (ψ w).left) : φ = ψ :=
+  DFunLike.ext _ _ fun w ↦ SemidirectProduct.ext (h w) (by simp)
+
+/-! ### Parameters as crossed cocycles -/
+
+/-- The first coordinate of a parameter, as a crossed cocycle. -/
+def toCrossedCocycle (φ : ContinuousParameter σ Λ) : CrossedCocycle (pointsAction σ Λ) :=
+  CrossedCocycle.ofSemidirectHom (β := pointsAction σ Λ) (η := .id W)
+    φ.toContinuousMonoidHom.toMonoidHom φ.rightHom_comp'
+
+@[simp]
+theorem toCrossedCocycle_apply (φ : ContinuousParameter σ Λ) (w : W) :
+    φ.toCrossedCocycle w = (φ w).left :=
+  CrossedCocycle.ofSemidirectHom_apply ..
+
+/-- The crossed cocycle of a parameter is continuous. -/
+theorem continuous_toCrossedCocycle (φ : ContinuousParameter σ Λ) :
+    Continuous φ.toCrossedCocycle :=
+  (continuous_left.comp φ.continuous).congr fun w ↦ (φ.toCrossedCocycle_apply w).symm
+
+/-- The parameter `w ↦ (c w, w)` of a continuous crossed cocycle `c`. -/
+def ofCrossedCocycle (c : CrossedCocycle (pointsAction σ Λ)) (hc : Continuous c) :
+    ContinuousParameter σ Λ where
+  toMonoidHom := c.toSplitting.toMonoidHom
+  continuous_toFun := (hc.semidirectProduct_mk continuous_id).congr fun w ↦
+    (c.toSplitting_apply w).symm
+  rightHom_comp' := MonoidHom.ext c.toSplitting.rightHom_splitting
+
+@[simp]
+theorem ofCrossedCocycle_apply (c : CrossedCocycle (pointsAction σ Λ)) (hc : Continuous c) (w : W) :
+    ofCrossedCocycle c hc w = ⟨c w, w⟩ :=
+  c.toSplitting_apply w
+
+/-- **Parameters as crossed cocycles.** The continuous parameters over `Λ` are the continuous
+crossed cocycles `W → G(Λ)`: a parameter corresponds to its first coordinate. -/
+def equivCrossedCocycle :
+    ContinuousParameter σ Λ ≃ {c : CrossedCocycle (pointsAction σ Λ) // Continuous c} where
+  toFun φ := ⟨φ.toCrossedCocycle, φ.continuous_toCrossedCocycle⟩
+  invFun c := ofCrossedCocycle c.val c.property
+  left_inv φ := ext fun w ↦ by simp
+  right_inv c := Subtype.ext <| CrossedCocycle.ext fun w ↦ by simp
+
+@[simp]
+theorem coe_equivCrossedCocycle_apply (φ : ContinuousParameter σ Λ) :
+    (equivCrossedCocycle φ : CrossedCocycle (pointsAction σ Λ)) = φ.toCrossedCocycle := (rfl)
+
+@[simp]
+theorem equivCrossedCocycle_symm_apply
+    (c : {c : CrossedCocycle (pointsAction σ Λ) // Continuous c}) :
+    equivCrossedCocycle.symm c = ofCrossedCocycle c.val c.property := (rfl)
+
+theorem toCrossedCocycle_injective :
+    Function.Injective (toCrossedCocycle (σ := σ) (Λ := Λ)) :=
+  Subtype.val_injective.comp equivCrossedCocycle.injective
+
+/-- **Parameters for the trivial action.** If `W` acts trivially on `G`, for example for the dual
+group of a split group, the parameters are the continuous homomorphisms `W → G(Λ)`. -/
+def equivContinuousMonoidHom (hσ : σ = 1) :
+    ContinuousParameter σ Λ ≃ (W →ₜ* WithConv (H →ₐ[k] Λ)) where
+  toFun φ :=
+    { toFun w := (φ w).left
+      map_one' := by simp
+      map_mul' v w := by simp [hσ]
+      continuous_toFun := continuous_left.comp φ.continuous }
+  invFun f := ofCrossedCocycle ⟨f, fun v w ↦ by simp [hσ]⟩ (map_continuous f)
+  left_inv φ := ext fun w ↦ by rw [ofCrossedCocycle_apply]; rfl
+  right_inv f := ContinuousMonoidHom.ext fun w ↦ congrArg left (ofCrossedCocycle_apply _ _ w)
+
+@[simp]
+theorem equivContinuousMonoidHom_apply (hσ : σ = 1) (φ : ContinuousParameter σ Λ) (w : W) :
+    equivContinuousMonoidHom hσ φ w = (φ w).left := (rfl)
+
+@[simp]
+theorem equivContinuousMonoidHom_symm_apply (hσ : σ = 1) (f : W →ₜ* WithConv (H →ₐ[k] Λ)) (w : W) :
+    (equivContinuousMonoidHom hσ).symm f w = ⟨f w, w⟩ :=
+  ofCrossedCocycle_apply _ (map_continuous f) w
+
+/-! ### Change of coefficients -/
+
+/-- **Change of coefficients** of a parameter along a continuous homomorphism `f : Λ → Λ'`. -/
+def map (f : Λ →A[k] Λ') (φ : ContinuousParameter σ Λ) : ContinuousParameter σ Λ' :=
+  ofCrossedCocycle
+    (φ.toCrossedCocycle.map (AlgHom.mapValue (f : Λ →ₐ[k] Λ')) (mapValue_pointsAction σ _))
+    (CrossedCocycle.continuous_map _ φ.continuous_toCrossedCocycle
+      (AlgHom.continuous_mapValue f.continuous))
+
+@[simp]
+theorem map_apply (f : Λ →A[k] Λ') (φ : ContinuousParameter σ Λ) (w : W) :
+    φ.map f w = ⟨AlgHom.mapValue (f : Λ →ₐ[k] Λ') (φ w).left, w⟩ := by
+  simp [map]
+
+@[simp]
+theorem map_id (φ : ContinuousParameter σ Λ) : φ.map (.id k Λ) = φ :=
+  ext fun w ↦ by ext; simp
+
+@[simp]
+theorem map_map (f : Λ →A[k] Λ') (g : Λ' →A[k] Λ'') (φ : ContinuousParameter σ Λ) :
+    (φ.map f).map g = φ.map (g.comp f) :=
+  ext fun w ↦ by ext; simp
+
+/-! ### Restriction -/
+
+/-- **Restriction** of a parameter along a continuous homomorphism `f : V → W`. -/
+def comap (φ : ContinuousParameter σ Λ) (f : V →ₜ* W) :
+    ContinuousParameter (σ.comp (f : V →* W)) Λ :=
+  ofCrossedCocycle
+    ((φ.toCrossedCocycle.comap (f : V →* W)).map (.id _) fun v x ↦ by simp [pointsAction_comp])
+    ((φ.continuous_toCrossedCocycle.comp (map_continuous f)).congr fun v ↦ by simp)
+
+@[simp]
+theorem comap_apply (φ : ContinuousParameter σ Λ) (f : V →ₜ* W) (v : V) :
+    φ.comap f v = ⟨(φ (f v)).left, v⟩ := by
+  simp [comap]
+
+@[simp]
+theorem comap_id (φ : ContinuousParameter σ Λ) : φ.comap (.id W) = φ :=
+  -- `simp` does not identify `σ.comp (.id W)` with `σ`, so the lemma is used as a term.
+  ext fun w ↦ (congrArg left (comap_apply φ (.id W) w) :)
+
+@[simp]
+theorem comap_comap (φ : ContinuousParameter σ Λ) (f : V →ₜ* W) (g : U →ₜ* V) :
+    (φ.comap f).comap g = φ.comap (f.comp g) :=
+  -- Both sides are parameters for `σ.comp (f.comp g)` only up to associativity of composition, so
+  -- the formula for the right side is used as a term.
+  ext fun u ↦ (by simp : ((φ.comap f).comap g u).left = (φ (f (g u))).left).trans
+    (congrArg left (comap_apply φ (f.comp g) u)).symm
+
+/-- Restriction commutes with change of coefficients. -/
+theorem comap_map (φ : ContinuousParameter σ Λ) (f : V →ₜ* W) (g : Λ →A[k] Λ') :
+    (φ.map g).comap f = (φ.comap f).map g :=
+  ext fun v ↦ by simp
+
+/-- A parameter over a Hausdorff ring is determined by its restriction along a continuous
+homomorphism with dense range. -/
+theorem comap_injective [T2Space Λ] {f : V →ₜ* W} (hf : DenseRange f) :
+    Function.Injective fun φ : ContinuousParameter σ Λ ↦ φ.comap f := fun φ ψ h ↦ by
+  refine toCrossedCocycle_injective (DFunLike.coe_injective (hf.equalizer
+    φ.continuous_toCrossedCocycle ψ.continuous_toCrossedCocycle (funext fun v ↦ ?_)))
+  simpa using congr(($h v).left)
+
+/-! ### Conjugation -/
+
+section Conjugation
+
+variable [SeparatelyContinuousMul (LGroup σ Λ)]
+
+/-- The group `G(Λ)` acts on parameters by conjugation. -/
+instance : SMul (WithConv (H →ₐ[k] Λ)) (ContinuousParameter σ Λ) where
+  smul g φ :=
+    { toMonoidHom := (MulAut.conj (inl g)).toMonoidHom.comp φ.toContinuousMonoidHom.toMonoidHom
+      continuous_toFun := (φ.continuous.const_mul (inl g)).mul_const (inl g)⁻¹
+      rightHom_comp' := MonoidHom.ext fun w ↦ by simp }
+
+/-- The action of `G(Λ)` is conjugation in the L-group. -/
+theorem smul_apply (g : WithConv (H →ₐ[k] Λ)) (φ : ContinuousParameter σ Λ) (w : W) :
+    (g • φ) w = inl g * φ w * (inl g)⁻¹ := (rfl)
+
+/-- On crossed cocycles, conjugation is the gauge action. -/
+@[simp]
+theorem toCrossedCocycle_smul (g : WithConv (H →ₐ[k] Λ)) (φ : ContinuousParameter σ Λ) :
+    (g • φ).toCrossedCocycle = g • φ.toCrossedCocycle :=
+  CrossedCocycle.ext fun w ↦ by simp [smul_apply, mul_assoc]
+
+instance : MulAction (WithConv (H →ₐ[k] Λ)) (ContinuousParameter σ Λ) :=
+  toCrossedCocycle_injective.mulAction _ toCrossedCocycle_smul
+
+/-- Change of coefficients is compatible with conjugation. -/
+@[simp]
+theorem map_smul [SeparatelyContinuousMul (LGroup σ Λ')] (f : Λ →A[k] Λ')
+    (g : WithConv (H →ₐ[k] Λ)) (φ : ContinuousParameter σ Λ) :
+    (g • φ).map f = AlgHom.mapValue (f : Λ →ₐ[k] Λ') g • φ.map f :=
+  ext fun w ↦ by
+    simp [-AlgHom.mapValue_apply, smul_apply, mapValue_pointsAction]
+
+/-- Restriction is compatible with conjugation. -/
+@[simp]
+theorem comap_smul (f : V →ₜ* W) [SeparatelyContinuousMul (LGroup (σ.comp (f : V →* W)) Λ)]
+    (g : WithConv (H →ₐ[k] Λ)) (φ : ContinuousParameter σ Λ) :
+    (g • φ).comap f = g • φ.comap f :=
+  ext fun v ↦ by simp [smul_apply, pointsAction_comp]
+
+end Conjugation
+
+end ContinuousParameter
+
+/-! ### Classes of parameters -/
+
+/-- The continuous parameters over `Λ` up to conjugation by `G(Λ)`. -/
+abbrev ContinuousParameterClass (σ : W →* Aut H) (Λ : Type*) [CommRing Λ] [Algebra k Λ]
+    [TopologicalSpace Λ] [SeparatelyContinuousMul (LGroup σ Λ)] : Type _ :=
+  MulAction.orbitRel.Quotient (WithConv (H →ₐ[k] Λ)) (ContinuousParameter σ Λ)
+
+namespace ContinuousParameterClass
+
+variable {σ : W →* Aut H} [SeparatelyContinuousMul (LGroup σ Λ)]
+  [SeparatelyContinuousMul (LGroup σ Λ')] [SeparatelyContinuousMul (LGroup σ Λ'')]
+
+/-- **Change of coefficients** of a class of parameters. -/
+def map (f : Λ →A[k] Λ') : ContinuousParameterClass σ Λ → ContinuousParameterClass σ Λ' :=
+  MulActionHom.orbitRelQuotientMap (σ := AlgHom.mapValue (H := H) (f : Λ →ₐ[k] Λ'))
+    ⟨ContinuousParameter.map f, ContinuousParameter.map_smul f⟩
+
+@[simp]
+theorem map_mk (f : Λ →A[k] Λ') (φ : ContinuousParameter σ Λ) :
+    map f (Quotient.mk _ φ) = Quotient.mk _ (φ.map f) :=
+  MulActionHom.orbitRelQuotientMap_mk _ φ
+
+@[simp]
+theorem map_id (x : ContinuousParameterClass σ Λ) : map (.id k Λ) x = x := by
+  induction x using Quotient.inductionOn with | h φ => simp
+
+@[simp]
+theorem map_map (f : Λ →A[k] Λ') (g : Λ' →A[k] Λ'') (x : ContinuousParameterClass σ Λ) :
+    map g (map f x) = map (g.comp f) x := by
+  induction x using Quotient.inductionOn with | h φ => simp
+
+variable (f : V →ₜ* W) [SeparatelyContinuousMul (LGroup (σ.comp (f : V →* W)) Λ)]
+
+/-- **Restriction** of a class of parameters along a continuous homomorphism. -/
+def comap : ContinuousParameterClass σ Λ → ContinuousParameterClass (σ.comp (f : V →* W)) Λ :=
+  MulActionHom.orbitRelQuotientMap (σ := id)
+    ⟨fun φ ↦ φ.comap f, ContinuousParameter.comap_smul f⟩
+
+@[simp]
+theorem comap_mk (φ : ContinuousParameter σ Λ) :
+    comap f (Quotient.mk _ φ) = Quotient.mk _ (φ.comap f) :=
+  MulActionHom.orbitRelQuotientMap_mk _ φ
+
+/-- Restriction along a homomorphism with dense range is injective on classes of parameters over a
+Hausdorff ring. -/
+theorem comap_injective [T2Space Λ] {f : V →ₜ* W}
+    [SeparatelyContinuousMul (LGroup (σ.comp (f : V →* W)) Λ)] (hf : DenseRange f) :
+    Function.Injective (comap (σ := σ) (Λ := Λ) f) :=
+  MulActionHom.orbitRelQuotientMap_injective _ (ContinuousParameter.comap_injective hf)
+    Function.surjective_id
+
+end ContinuousParameterClass
+
+end TauCeti.Langlands
