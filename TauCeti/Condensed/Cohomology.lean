@@ -16,7 +16,7 @@ import TauCeti.Topology.Category.CompHaus.CechNerve
 import TauCeti.Topology.ContinuousMap.IteratedFiberProduct
 
 /-!
-# Condensed cohomology of compact Hausdorff spaces with Banach space coefficients
+# Condensed cohomology of compact Hausdorff and profinite spaces
 
 Let `E` be a topological module over a ring `R`, with associated condensed module
 `condensedModOfTop R E`, and let `S` be a compact Hausdorff space. The condensed cohomology of `S`
@@ -25,17 +25,27 @@ of continuous maps `S → E` (`TauCeti.extCondensedModOfTopZeroEquiv`), naturall
 (`TauCeti.extCondensedModOfTopZeroEquiv_mk₀_comp`). If `E` is a real Banach space, it
 vanishes in positive degrees (`TauCeti.subsingleton_ext_condensedModOfTop_succ`).
 
-The scalars `R` need not be real numbers. For `R = ULift ℤ` and `E = ULift ℝ` this is the
-computation of the cohomology of `S` with real coefficients in condensed abelian groups:
-`H⁰(S, ℝ) = C(S, ℝ)` and `Hⁿ(S, ℝ) = 0` for `n > 0`.
+For a discrete `R`-module `M`, the degree-`0` cohomology of a compact Hausdorff space `S` is the
+group of locally constant maps `S → M` (`TauCeti.extLocallyConstantZeroEquiv`). If `S` is profinite
+(totally disconnected), the condensed cohomology of `S` with coefficients in any discrete condensed
+`R`-module vanishes in positive degrees (`TauCeti.subsingleton_ext_locallyConstant_succ`,
+`TauCeti.subsingleton_ext_discrete_succ`, `TauCeti.subsingleton_ext_of_isDiscrete_succ`, and their
+`Profinite` counterparts).
 
-The vanishing is a consequence of the exactness of the Čech complexes of continuous functions with
-values in `E` (`TauCeti.IteratedFiberProduct.exists_coboundary_eq_norm_le`) by Cartan's criterion
+The scalars `R` need not be real numbers. For `R = ULift ℤ` and `E = ULift ℝ` this gives
+`H⁰(S, ℝ) = C(S, ℝ)` and `Hⁿ(S, ℝ) = 0` for `n > 0`; for `R = ULift ℤ` and a discrete abelian group
+`M` on a profinite set `S` it gives `H⁰(S, M) = C(S, M)` and `Hⁿ(S, M) = 0` for `n > 0`.
+
+Both vanishing results follow from the exactness of the Čech complexes of continuous functions
+(`TauCeti.IteratedFiberProduct.exists_coboundary_eq_norm_le` for Banach spaces, and
+`TauCeti.IteratedFiberProduct.exists_coboundary_eq_of_discrete` for discrete groups over
+zero-dimensional Hausdorff bases) by Cartan's criterion
 (`CondensedMod.subsingleton_ext_free_of_cech`).
 
 ## References
 
-* D. Clausen and P. Scholze, *Lectures on condensed mathematics*, Lecture III, Theorem 3.3.
+* D. Clausen and P. Scholze, *Lectures on condensed mathematics*, Lecture III, Theorems 3.2
+  and 3.3.
 -/
 
 public section
@@ -107,17 +117,12 @@ theorem extCondensedModOfTopZeroEquiv_mk₀_comp [HasExt.{w} (CondensedMod.{u} R
     CompHaus.freeModuleHomEquiv_comp]
   exact ContinuousMap.ext fun y ↦ condensedModOfTopSectionsEquiv_map_apply f _ y
 
-end Topological
-
-section Banach
-
-variable [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E] [Module R E]
-  [ContinuousConstSMul R E] [HasExt.{w} (CondensedMod.{u} R)]
-
-omit [HasExt.{w} (CondensedMod.{u} R)] in
-/-- The Čech complex of the condensed module of a Banach space for a map of compact Hausdorff
-spaces is exact in positive degrees. -/
-private theorem exists_sum_map_δ_eq {T S : CompHaus.{u}} (p : T ⟶ S) (n : ℕ)
+/-- Transport exactness in degree `n + 1` of the continuous-cochain Čech complex on
+`IteratedFiberProduct p` to the Čech complex of `condensedModOfTop R E`. -/
+private theorem exists_sum_map_δ_eq_of_coboundary {T S : CompHaus.{u}} (p : T ⟶ S) (n : ℕ)
+    (h : ∀ f : C(IteratedFiberProduct p (n + 2), E),
+      IteratedFiberProduct.coboundary p E (n + 1) f = 0 →
+      ∃ g : C(IteratedFiberProduct p (n + 1), E), IteratedFiberProduct.coboundary p E n g = f)
     (x : (condensedModOfTop R E).obj.obj (op ((Arrow.mk p).cechNerve _⦋n + 1⦌)))
     (hx : ∑ i : Fin (n + 3), (-1 : ℤ) ^ (i : ℕ) •
       (condensedModOfTop R E).obj.map ((Arrow.mk p).cechNerve.δ i).op x = 0) :
@@ -125,16 +130,21 @@ private theorem exists_sum_map_δ_eq {T S : CompHaus.{u}} (p : T ⟶ S) (n : ℕ
       (condensedModOfTop R E).obj.map ((Arrow.mk p).cechNerve.δ i).op y = x := by
   let e (k : ℕ) := CompHaus.cechNerveHomeomorph p k
   let σ (k : ℕ) := condensedModOfTopSectionsEquiv R E ((Arrow.mk p).cechNerve _⦋k⦌)
-  -- The cocycle `x`, as a cochain on the iterated fibre product, is a coboundary.
-  obtain ⟨g, hg, -⟩ := IteratedFiberProduct.exists_coboundary_eq_norm_le p.hom.hom
-    (f := (σ (n + 1) x).comp ⟨_, (e (n + 1)).symm.continuous⟩) (by
-      refine (coboundary_sectionsEquiv p (n + 1) x).trans ?_
-      rw [hx, map_zero, ContinuousMap.zero_comp]) one_pos
+  obtain ⟨g, hg⟩ := h ((σ (n + 1) x).comp ⟨_, (e (n + 1)).symm.continuous⟩) <| by
+    refine (coboundary_sectionsEquiv p (n + 1) x).trans ?_
+    rw [hx, map_zero, ContinuousMap.zero_comp]
   refine ⟨(σ n).symm (g.comp ⟨_, (e n).continuous⟩), (σ (n + 1)).injective ?_⟩
   refine (ContinuousMap.cancel_right (g := ⟨_, (e (n + 1)).symm.continuous⟩)
     (e (n + 1)).symm.surjective).1 ?_
   rw [← hg, ← coboundary_sectionsEquiv, LinearEquiv.apply_symm_apply, ContinuousMap.comp_assoc]
   exact congrArg _ (ContinuousMap.ext fun y ↦ congrArg g ((e n).apply_symm_apply y))
+
+end Topological
+
+section Banach
+
+variable [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E] [Module R E]
+  [ContinuousConstSMul R E] [HasExt.{w} (CondensedMod.{u} R)]
 
 /-- **The condensed cohomology of a compact Hausdorff space with coefficients in a real Banach
 space vanishes in positive degrees.** -/
@@ -142,8 +152,129 @@ instance subsingleton_ext_condensedModOfTop_succ (S : CompHaus.{u}) (n : ℕ) :
     Subsingleton (Ext.{w} ((free R).obj S.toCondensed) (condensedModOfTop R E) (n + 1)) :=
   CondensedMod.subsingleton_ext_free_of_cech ⊤ (fun S _ ↦
     ⟨S.presentation, CompHaus.presentation.π S, inferInstance, fun _ ↦ trivial,
-      exists_sum_map_δ_eq _⟩) trivial n
+      fun k ↦ exists_sum_map_δ_eq_of_coboundary _ k fun _ hf ↦ by
+        obtain ⟨g, hg, -⟩ := IteratedFiberProduct.exists_coboundary_eq_norm_le _ hf one_pos
+        exact ⟨g, hg⟩⟩) trivial n
 
 end Banach
+
+section Discrete
+
+variable [HasExt.{w} (CondensedMod.{u} R)]
+
+variable (R) in
+/-- The condensed cohomology of a compact Hausdorff space `S` in degree `0` with coefficients in a
+discrete `R`-module `M` is the group of locally constant maps `S → M`. -/
+noncomputable def extLocallyConstantZeroEquiv (M : ModuleCat.{u + 1} R) (S : CompHaus.{u}) :
+    Ext.{w} ((free R).obj S.toCondensed) ((CondensedMod.LocallyConstant.functor R).obj M) 0 ≃+
+      LocallyConstant S M :=
+  (Ext.addEquiv₀.trans S.freeModuleHomEquiv).trans
+    { toFun f := f
+      invFun g := g
+      left_inv _ := rfl
+      right_inv _ := rfl
+      map_add' _ _ := rfl }
+
+/-- The locally constant map corresponding to a morphism `f : R[S] ⟶ M` into a discrete module is
+the section over `S` corresponding to `f`. -/
+@[simp]
+theorem extLocallyConstantZeroEquiv_mk₀ {M : ModuleCat.{u + 1} R} {S : CompHaus.{u}}
+    (f : (free R).obj S.toCondensed ⟶ (CondensedMod.LocallyConstant.functor R).obj M) :
+    -- Elaboration does not unfold the `ModuleCat` carrier to `LocallyConstant S M`.
+    extLocallyConstantZeroEquiv R M S (Ext.mk₀ f) =
+      (show LocallyConstant S M from S.freeModuleHomEquiv f) := by
+  simp only [extLocallyConstantZeroEquiv, AddEquiv.trans_apply, Ext.addEquiv₀_mk₀]
+  rfl
+
+/-- The class corresponding to a locally constant map `g : S → M` is the morphism `R[S] ⟶ M` given
+by the section `g` over `S`. -/
+theorem extLocallyConstantZeroEquiv_symm_apply {M : ModuleCat.{u + 1} R} {S : CompHaus.{u}}
+    (g : LocallyConstant S M) :
+    (extLocallyConstantZeroEquiv R M S).symm g = Ext.mk₀ (S.freeModuleHomEquiv.symm g) := by
+  rw [AddEquiv.symm_apply_eq, extLocallyConstantZeroEquiv_mk₀]
+  let e := S.freeModuleHomEquiv (M := (CondensedMod.LocallyConstant.functor R).obj M)
+  exact (e.apply_symm_apply g).symm
+
+/-- The identification of the degree-`0` condensed cohomology with locally constant maps is natural
+in the space: pullback along `f : S ⟶ T` is precomposition with `f`. -/
+theorem extLocallyConstantZeroEquiv_mk₀_comp {M : ModuleCat.{u + 1} R} {S T : CompHaus.{u}}
+    (f : S ⟶ T)
+    (x : Ext.{w} ((free R).obj T.toCondensed) ((CondensedMod.LocallyConstant.functor R).obj M) 0) :
+    extLocallyConstantZeroEquiv R M S
+        ((Ext.mk₀ ((free R).map (compHausToCondensed.map f))).comp x (zero_add 0)) =
+      (extLocallyConstantZeroEquiv R M T x).comap f.hom.hom := by
+  obtain ⟨g, rfl⟩ := (Ext.mk₀_bijective _ _).surjective x
+  rw [Ext.mk₀_comp_mk₀, extLocallyConstantZeroEquiv_mk₀, extLocallyConstantZeroEquiv_mk₀,
+    CompHaus.freeModuleHomEquiv_comp]
+  rfl
+
+/-- Positive-degree condensed cohomology of a totally disconnected compact Hausdorff space with
+coefficients in a discrete topological module vanishes. -/
+private theorem subsingleton_ext_condensedModOfTop_of_discrete_succ [AddCommGroup E] [Module R E]
+    [TopologicalSpace E] [IsTopologicalAddGroup E] [ContinuousConstSMul R E] [DiscreteTopology E]
+    (S : CompHaus.{u}) [TotallyDisconnectedSpace S] (n : ℕ) :
+    Subsingleton (Ext.{w} ((free R).obj S.toCondensed) (condensedModOfTop R E) (n + 1)) :=
+  CondensedMod.subsingleton_ext_free_of_cech (fun S ↦ TotallyDisconnectedSpace S) (fun S _ ↦
+    ⟨S.presentation, CompHaus.presentation.π S, inferInstance, fun k ↦
+      (CompHaus.cechNerveHomeomorph (CompHaus.presentation.π S)
+        k).isEmbedding.isTotallyDisconnected_range.1
+        (isTotallyDisconnected_of_totallyDisconnectedSpace _),
+      fun k ↦ exists_sum_map_δ_eq_of_coboundary _ k fun _ hf ↦
+        IteratedFiberProduct.exists_coboundary_eq_of_discrete _ hf⟩) inferInstance n
+
+/-- **The condensed cohomology of a totally disconnected compact Hausdorff space with coefficients
+in a discrete module (realized by locally constant maps) vanishes in positive degrees.** -/
+instance subsingleton_ext_locallyConstant_succ (M : ModuleCat.{u + 1} R) (S : CompHaus.{u})
+    [TotallyDisconnectedSpace S] (n : ℕ) :
+    Subsingleton (Ext.{w} ((free R).obj S.toCondensed)
+      ((CondensedMod.LocallyConstant.functor R).obj M) (n + 1)) := by
+  let : TopologicalSpace M := ⊥
+  have : DiscreteTopology M := ⟨rfl⟩
+  have : ContinuousConstSMul R M := ⟨fun _ ↦ continuous_of_discreteTopology⟩
+  have := subsingleton_ext_condensedModOfTop_of_discrete_succ (R := R) (E := M) S n
+  exact (extAddEquivOfIso (Iso.refl _)
+    (condensedModOfTopIsoLocallyConstant R M) (n + 1)).toEquiv.symm.subsingleton
+
+/-- **The condensed cohomology of a totally disconnected compact Hausdorff space with coefficients
+in a constant-sheaf discrete module vanishes in positive degrees.** -/
+instance subsingleton_ext_discrete_succ (M : ModuleCat.{u + 1} R) (S : CompHaus.{u})
+    [TotallyDisconnectedSpace S] (n : ℕ) :
+    Subsingleton (Ext.{w} ((free R).obj S.toCondensed) ((discrete (ModuleCat R)).obj M) (n + 1)) :=
+  (extAddEquivOfIso (Iso.refl _)
+    ((CondensedMod.LocallyConstant.functorIsoDiscrete R).app M) (n + 1)).toEquiv.symm.subsingleton
+
+/-- **The condensed cohomology of a totally disconnected compact Hausdorff space with coefficients
+in any discrete condensed module vanishes in positive degrees.** -/
+instance subsingleton_ext_of_isDiscrete_succ (A : CondensedMod.{u} R) [Condensed.IsDiscrete A]
+    (S : CompHaus.{u}) [TotallyDisconnectedSpace S] (n : ℕ) :
+    Subsingleton (Ext.{w} ((free R).obj S.toCondensed) A (n + 1)) := by
+  obtain ⟨M, ⟨e⟩⟩ := Sheaf.IsConstant.mem_essImage (J := coherentTopology CompHaus) (F := A)
+  exact subsingleton_of_forall_eq 0 fun x ↦ (extAddEquivOfIso (Iso.refl _) e.symm (n + 1)).injective
+    (by rw [map_zero]; exact (subsingleton_ext_discrete_succ.{w} M S n).elim _ _)
+
+/-- The condensed cohomology of a profinite space with coefficients in a discrete module (realized
+by locally constant maps) vanishes in positive degrees. -/
+instance subsingleton_ext_profinite_locallyConstant_succ (M : ModuleCat.{u + 1} R)
+    (S : Profinite.{u}) (n : ℕ) :
+    Subsingleton (Ext.{w} ((profiniteToCondensed ⋙ free R).obj S)
+      ((CondensedMod.LocallyConstant.functor R).obj M) (n + 1)) :=
+  subsingleton_ext_locallyConstant_succ M (profiniteToCompHaus.obj S) n
+
+/-- The condensed cohomology of a profinite space with coefficients in a constant-sheaf discrete
+module vanishes in positive degrees. -/
+instance subsingleton_ext_profinite_discrete_succ (M : ModuleCat.{u + 1} R) (S : Profinite.{u})
+    (n : ℕ) :
+    Subsingleton (Ext.{w} ((profiniteToCondensed ⋙ free R).obj S)
+      ((discrete (ModuleCat R)).obj M) (n + 1)) :=
+  subsingleton_ext_discrete_succ M (profiniteToCompHaus.obj S) n
+
+/-- The condensed cohomology of a profinite space with coefficients in any discrete condensed module
+vanishes in positive degrees. -/
+instance subsingleton_ext_profinite_of_isDiscrete_succ (A : CondensedMod.{u} R)
+    [Condensed.IsDiscrete A] (S : Profinite.{u}) (n : ℕ) :
+    Subsingleton (Ext.{w} ((profiniteToCondensed ⋙ free R).obj S) A (n + 1)) :=
+  subsingleton_ext_of_isDiscrete_succ A (profiniteToCompHaus.obj S) n
+
+end Discrete
 
 end TauCeti

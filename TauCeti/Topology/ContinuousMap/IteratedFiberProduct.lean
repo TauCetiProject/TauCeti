@@ -8,9 +8,13 @@ module
 public import Mathlib.Analysis.Normed.Module.Basic
 public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Basic
 public import Mathlib.Topology.ContinuousMap.Compact
+public import Mathlib.Topology.InductiveDimension.Classes
 public import TauCeti.Geometry.Manifold.FiberProduct.Iterated.Basic
 
 import Mathlib.Analysis.Convex.PartitionOfUnity
+import Mathlib.Order.Disjointed
+import Mathlib.Topology.Piecewise
+import Mathlib.Topology.Sets.Closeds
 import TauCeti.Algebra.BigOperators.AlternatingSum
 import TauCeti.Analysis.Convex.ApproximateExtension
 import TauCeti.Analysis.Normed.Operator.Banach
@@ -37,11 +41,16 @@ Over the fibre through a point `t`, inserting `t` as a new coordinate is a contr
 primitive from the fibre to all of `T ×_S ⋯ ×_S T`, and gluing over `S` by a partition of unity,
 gives primitives up to an arbitrarily small error. Completeness of `E` removes the error.
 
+When `S` is zero-dimensional and `E` is discrete, the Čech complex is likewise exact in positive
+degrees (`TauCeti.IteratedFiberProduct.exists_coboundary_eq_of_discrete`): the contracting homotopy
+on each fibre extends to a locally constant cochain on a clopen neighbourhood of the base point, and
+finitely many pairwise disjoint clopen neighbourhoods cover the image of `p`.
+
 ## References
 
-* D. Clausen and P. Scholze, *Lectures on condensed mathematics*, Lecture III, Theorem 3.3, where
-  this is proved for real-valued functions and hypercovers of a compact Hausdorff space by profinite
-  sets.
+* D. Clausen and P. Scholze, *Lectures on condensed mathematics*, Lecture III, Theorems 3.2
+  and 3.3, where these exactness results are proved for discrete groups and for real-valued
+  functions on hypercovers of compact Hausdorff spaces.
 -/
 
 public section
@@ -215,5 +224,141 @@ theorem exists_comp_baseProj_eq [CompactSpace S] {p : C(T, S)} (hp : Surjective 
     BoundedContinuousFunction.norm_mkOfCompact]
 
 end Norm
+
+section Discrete
+
+variable [CompactSpace T] [T2Space T] [TopologicalSpace S] [T2Space S] [ZeroDimensionalSpace S]
+  {E : Type*} [TopologicalSpace E] [AddCommGroup E] [DiscreteTopology E]
+
+/-- Extend a continuous discrete-valued function on a single fibre of `baseProj` over a
+zero-dimensional Hausdorff base to a globally continuous function. -/
+private theorem exists_continuous_eq_on_fiber_of_discrete (p : C(T, S)) {m : ℕ} (s : S)
+    (h : C({z : IteratedFiberProduct p (m + 1) | baseProj z = s}, E)) :
+    ∃ g : C(IteratedFiberProduct p (m + 1), E), ∀ z (hz : baseProj z = s), g z = h ⟨z, hz⟩ := by
+  classical
+  have hFc : IsClosed {z : IteratedFiberProduct p (m + 1) | baseProj z = s} :=
+    isClosed_eq (continuous_baseProj p.continuous m) _root_.continuous_const
+  have := isCompact_iff_compactSpace.1 hFc.isCompact
+  have : Finite (range h) := (isCompact_range h.continuous).finite_of_discrete
+  have := Fintype.ofFinite (range h)
+  -- The fibres of `h` are finitely many pairwise disjoint closed sets; separate them by open sets.
+  let K (e : range h) : Set (IteratedFiberProduct p (m + 1)) := Subtype.val '' (h ⁻¹' {e.val})
+  have hKc (e : range h) : IsClosed (K e) :=
+    hFc.isClosedEmbedding_subtypeVal.isClosedMap _
+      ((isClosed_discrete {e.val}).preimage h.continuous)
+  have hKd : Pairwise (Disjoint on K) := fun e₁ e₂ hne ↦ Set.disjoint_left.2
+    fun _ ⟨z₁, hz₁, hz₁e⟩ ⟨z₂, hz₂, hz₂e⟩ ↦ hne (Subtype.ext
+      ((by simpa using hz₁ : h z₁ = e₁.val).symm.trans
+        ((congrArg h (Subtype.ext (hz₁e.trans hz₂e.symm))).trans (by simpa using hz₂))))
+  choose U V hUo hVo hKU hKV hUV using fun e : range h ↦
+    (normal_separation (hKc e)
+      (isClosed_iUnion_of_finite fun _ ↦ isClosed_iUnion_of_finite fun _ ↦ hKc _)
+      (Set.disjoint_iUnion_right.2 fun _ ↦ Set.disjoint_iUnion_right.2 fun hne ↦ hKd hne.symm) :
+      ∃ U V, IsOpen U ∧ IsOpen V ∧ K e ⊆ U ∧
+        (⋃ (e' : range h) (_ : e' ≠ e), K e') ⊆ V ∧ Disjoint U V)
+  let W (e : range h) := U e ∩ ⋂ (e' : range h) (_ : e' ≠ e), V e'
+  have hWo (e : range h) : IsOpen (W e) :=
+    (hUo e).inter (isOpen_iInter_of_finite fun _ ↦ isOpen_iInter_of_finite fun _ ↦ hVo _)
+  have hKW (e : range h) : K e ⊆ W e := subset_inter (hKU e)
+    (subset_iInter₂ fun e' hne ↦ (subset_iUnion₂_of_subset e hne.symm Subset.rfl).trans (hKV e'))
+  have hWd : Pairwise (Disjoint on W) := fun e₁ e₂ hne ↦ Set.disjoint_left.2 fun _ hz₁ hz₂ ↦
+    Set.disjoint_left.1 (hUV e₁) hz₁.1 (mem_iInter₂.1 hz₂.2 e₁ hne)
+  have hmemW (z) (hz : baseProj z = s) : z ∈ W ⟨h ⟨z, hz⟩, ⟨z, hz⟩, rfl⟩ :=
+    hKW _ ⟨⟨z, hz⟩, rfl, rfl⟩
+  -- Pick a clopen neighbourhood `O` of `s` whose preimage lies in `⋃ e, W e`.
+  obtain ⟨O, ⟨hO, hsO⟩, hOW⟩ := (nhds_basis_isClopen s).mem_iff.1 <|
+    (continuous_baseProj p.continuous m).isClosedMap.eventually_nhds_fiber (p := (· ∈ ⋃ e, W e))
+      s fun z hz ↦ (isOpen_iUnion hWo).mem_nhds (mem_iUnion.2 ⟨_, hmemW z hz⟩)
+  let gFun (z) : E := if baseProj z ∈ O then ∑ e : range h, if z ∈ W e then e.val else 0 else 0
+  have hgSum (e : range h) {z} (hz : z ∈ W e) :
+      (∑ e' : range h, if z ∈ W e' then e'.val else 0) = e.val :=
+    (Finset.sum_eq_single e
+      (fun e' _ hne ↦ ite_eq_right fun hz' ↦ Set.disjoint_left.1 (hWd hne) hz' hz)
+      fun he ↦ (he (Finset.mem_univ e)).elim).trans (ite_eq_left hz)
+  refine ⟨⟨gFun, continuous_discrete_rng.2 fun a ↦ isOpen_iff_forall_mem_open.2 fun z hz ↦ ?_⟩,
+    fun z hz ↦ (ite_eq_left (hz.symm ▸ hsO)).trans (hgSum _ (hmemW z hz))⟩
+  by_cases hzO : baseProj z ∈ O
+  · obtain ⟨e, hze⟩ := mem_iUnion.1 (hOW hzO z rfl)
+    refine ⟨baseProj ⁻¹' O ∩ W e, fun z' hz' ↦ (?_ : gFun z' = gFun z).trans hz,
+      (hO.isOpen.preimage (continuous_baseProj p.continuous m)).inter (hWo e), hzO, hze⟩
+    simp only [gFun, ite_eq_left (Set.mem_preimage.1 hz'.1), ite_eq_left hzO,
+      hgSum e hz'.2, hgSum e hze]
+  · refine ⟨baseProj ⁻¹' Oᶜ, fun z' hz' ↦ (?_ : gFun z' = gFun z).trans hz,
+      hO.isClosed.isOpen_compl.preimage (continuous_baseProj p.continuous m), hzO⟩
+    simp only [gFun, ite_eq_right (Set.mem_preimage.1 hz'), ite_eq_right hzO]
+
+/-- Over a single fibre of a map to a zero-dimensional Hausdorff space, a discrete-valued cocycle
+is the coboundary of a globally continuous cochain. -/
+private theorem exists_coboundary_eq_on_fiber_of_discrete (p : C(T, S)) {m : ℕ}
+    {f : C(IteratedFiberProduct p (m + 2), E)} (hf : coboundary p E (m + 1) f = 0) (s : S) :
+    ∃ g : C(IteratedFiberProduct p (m + 1), E),
+      ∀ y, baseProj y = s → coboundary p E m g y = f y := by
+  by_cases hs : ∃ t, p t = s
+  swap
+  · exact ⟨0, fun y hy ↦ (hs ⟨eval 0 y, (map_eval_eq_baseProj y 0).trans hy⟩).elim⟩
+  obtain ⟨t, rfl⟩ := hs
+  have hcons : Continuous fun z : {z : IteratedFiberProduct p (m + 1) | baseProj z = p t} ↦
+      cons t z.val z.property.symm :=
+    Continuous.subtype_mk (by
+      simp_rw [coe_cons]
+      exact continuous_pi fun i ↦ Fin.cases _root_.continuous_const
+        (fun j ↦ (continuous_apply j).comp (continuous_subtypeVal.comp continuous_subtypeVal)) i) _
+  obtain ⟨g, hg⟩ := exists_continuous_eq_on_fiber_of_discrete p (p t)
+    ⟨fun z ↦ f (cons t z.val z.property.symm), f.continuous.comp hcons⟩
+  refine ⟨g, fun y hy ↦ ?_⟩
+  rw [coboundary_apply, ← sum_apply_cons_face_of_coboundary_eq_zero hf t y hy.symm]
+  exact Finset.sum_congr rfl fun i _ ↦ congrArg _ (hg (face i y) ((baseProj_face i y).trans hy))
+
+/-- **The Čech complex of continuous functions with values in a discrete abelian group is exact in
+positive degrees** for a map from a compact Hausdorff space to a zero-dimensional Hausdorff
+space. -/
+theorem exists_coboundary_eq_of_discrete (p : C(T, S)) {m : ℕ}
+    {f : C(IteratedFiberProduct p (m + 2), E)} (hf : coboundary p E (m + 1) f = 0) :
+    ∃ g : C(IteratedFiberProduct p (m + 1), E), coboundary p E m g = f := by
+  classical
+  choose G hG using exists_coboundary_eq_on_fiber_of_discrete p hf
+  -- Each fibre primitive remains valid over a clopen neighbourhood of its base point.
+  have hloc (s : S) : ∃ C : TopologicalSpace.Clopens S,
+      s ∈ C ∧ ∀ y, baseProj y ∈ C → coboundary p E m (G s) y = f y := by
+    have hev := (continuous_baseProj p.continuous (m + 1)).isClosedMap.eventually_nhds_fiber
+      (p := fun y ↦ coboundary p E m (G s) y = f y) s fun y hy ↦
+        Filter.mem_of_superset
+          (((isOpen_discrete {0}).preimage
+            ((coboundary p E m (G s)).continuous.sub f.continuous)).mem_nhds
+            (by simpa [sub_eq_zero] using hG s y hy))
+          fun _ h ↦ sub_eq_zero.1 h
+    obtain ⟨C, ⟨hCc, hsC⟩, hCf⟩ := (nhds_basis_isClopen s).mem_iff.1 hev
+    exact ⟨⟨C, hCc⟩, hsC, fun y hy ↦ hCf hy y rfl⟩
+  choose C hsC hCG using hloc
+  obtain ⟨t, ht⟩ := (isCompact_range p.continuous).elim_finite_subcover (fun s ↦ (C s : Set S))
+    (fun s ↦ (C s).isClopen.isOpen) fun s _ ↦ mem_iUnion.2 ⟨s, hsC s⟩
+  -- Refine the finite clopen cover of `range p` to pairwise disjoint clopens.
+  obtain ⟨W, hWle, hWsup, hWd⟩ := Fintype.exists_disjointed_le (fun s : t ↦ C s.val)
+  have hWcov : range p ⊆ ⋃ s : t, (W s : Set S) := by
+    have : (⋃ s : t, (W s : Set S)) = ⋃ s : t, (C s.val : Set S) := by
+      simpa only [← SetLike.coe_set_eq, TopologicalSpace.Clopens.coe_finset_sup, Finset.mem_univ,
+        iUnion_true] using congrArg (SetLike.coe : TopologicalSpace.Clopens S → Set S) hWsup
+    rw [this]
+    exact ht.trans (iUnion₂_subset fun s hs ↦ subset_iUnion_of_subset ⟨s, hs⟩ Subset.rfl)
+  let gFun (z : IteratedFiberProduct p (m + 1)) : E :=
+    ∑ s : t, if baseProj z ∈ W s then G s.val z else 0
+  have hgCont : Continuous gFun := continuous_finsetSum _ fun s _ ↦ by
+    have hcl : IsClopen (baseProj (π := p) (m := m) ⁻¹' (W s : Set S)) :=
+      (W s).isClopen.preimage (continuous_baseProj p.continuous m)
+    exact (G s.val).continuous.if (fun _ h ↦ (hcl.frontier_eq.subset h).elim)
+      _root_.continuous_const
+  refine ⟨⟨gFun, hgCont⟩, ContinuousMap.ext fun y ↦ ?_⟩
+  obtain ⟨s₀, hs₀⟩ := mem_iUnion.1 (hWcov ⟨eval 0 y, map_eval_eq_baseProj y 0⟩)
+  have hEq : coboundary p E m ⟨gFun, hgCont⟩ y = coboundary p E m (G s₀.val) y := by
+    simp only [coboundary_apply, ContinuousMap.coe_mk, gFun]
+    refine Finset.sum_congr rfl fun i _ ↦ congrArg _ ?_
+    have hi : baseProj (face i y) ∈ W s₀ := (baseProj_face i y).symm ▸ hs₀
+    exact (Finset.sum_eq_single s₀
+      (fun s _ hne ↦ ite_eq_right fun hs ↦
+        Set.disjoint_left.1 (TopologicalSpace.Clopens.coe_disjoint.2 (hWd hne)) hs hi)
+      fun h ↦ (h (Finset.mem_univ s₀)).elim).trans (ite_eq_left hi)
+  exact hEq.trans (hCG s₀.val y (hWle s₀ hs₀))
+
+end Discrete
 
 end TauCeti.IteratedFiberProduct
