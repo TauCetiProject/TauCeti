@@ -8,6 +8,7 @@ module
 public import TauCeti.LinearAlgebra.QuadraticForm.BesselDatum
 import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
 import TauCeti.LinearAlgebra.QuadraticForm.Isometry
+import TauCeti.LinearAlgebra.TensorProduct.Range
 
 /-!
 # Frames of orthogonal relevant pairs
@@ -304,31 +305,30 @@ theorem map_map (φ : QW.IsometryEquiv QW') (ψ : Q.IsometryEquiv Q')
 
 section BaseChange
 
-variable (A : Type*) [CommRing A] [Algebra R A] [Invertible (2 : A)] [FaithfulSMul R A]
+variable (A : Type*) [CommRing A] [Algebra R A] [Invertible (2 : A)] [Nontrivial A]
 
-/-- **Extension of scalars.** Extending scalars along a faithful algebra carries a frame of `i` to
-a frame of the base change of `i`, with vectors `1 ⊗ₜ e±ᵢ` and `1 ⊗ₜ w`. -/
+/-- **Extension of scalars.** Extending scalars to a nontrivial algebra, for instance to a residue
+field, carries a frame of `i` to a frame of the base change of `i`, with vectors `1 ⊗ₜ e±ᵢ` and
+`1 ⊗ₜ w`. -/
 noncomputable def baseChange : OrthogonalRelevantFrame (i.baseChange A) ℓ where
   toOrthogonalBesselDatum := f.toOrthogonalBesselDatum.baseChange A
+    (f.isUnit_apply_w.map (algebraMap R A)).ne_zero
   injective := by
-    -- `i` has a left inverse, the projection onto `i W` along the frame vectors followed by
-    -- `i⁻¹`, and so has its base change.
-    let p := LinearMap.linearProjOfIsCompl _ i.toLinearMap f.injective f.isCompl_span_range.symm
-    have hp : p ∘ₗ i.toLinearMap = LinearMap.id :=
-      LinearMap.ext (LinearMap.linearProjOfIsCompl_apply_left _ _ f.injective _)
+    -- The range of `i` has a complement, the span of the frame vectors.
     rw [← Isometry.coe_toLinearMap, Isometry.baseChange_toLinearMap]
-    exact LinearMap.injective_of_comp_eq_id _ (p.baseChange A)
-      (by rw [← LinearMap.baseChange_comp, hp, LinearMap.baseChange_id])
+    exact i.toLinearMap.baseChange_injective_of_isComplemented f.injective
+      ⟨_, f.isCompl_span_range.symm⟩
   isUnit_apply_w := by
     rw [OrthogonalBesselDatum.baseChange_w, QuadraticForm.baseChange_one_tmul]
     exact f.isUnit_apply_w.map (algebraMap R A)
   range_eq_besselSpace := by
     rw [Isometry.baseChange_toLinearMap, LinearMap.range_baseChange, f.range_eq_besselSpace,
-      OrthogonalBesselDatum.besselSpace_baseChange _ _ f.isUnit_apply_w]
+      OrthogonalBesselDatum.besselSpace_baseChange _ _ _ f.isUnit_apply_w]
 
 @[simp]
 theorem toOrthogonalBesselDatum_baseChange :
-    (f.baseChange A).toOrthogonalBesselDatum = f.toOrthogonalBesselDatum.baseChange A :=
+    (f.baseChange A).toOrthogonalBesselDatum = f.toOrthogonalBesselDatum.baseChange A
+      (f.isUnit_apply_w.map (algebraMap R A)).ne_zero :=
   (rfl)
 
 end BaseChange

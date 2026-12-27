@@ -10,6 +10,7 @@ public import TauCeti.LinearAlgebra.QuadraticForm.SpecialOrthogonal.FixingSubgro
 public import TauCeti.LinearAlgebra.QuadraticForm.SpecialOrthogonal.Orbit
 public import TauCeti.LinearAlgebra.QuadraticForm.Witt.TotallyIsotropic
 public import TauCeti.LinearAlgebra.Span.Flag
+import TauCeti.Algebra.DirectSum.BaseChange
 import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
 import TauCeti.LinearAlgebra.Dual.Lemmas
 import TauCeti.LinearAlgebra.QuadraticForm.Basic
@@ -414,11 +415,12 @@ theorem besselSpace_map_isometryEquiv {Q' : QuadraticForm R N} (φ : Q.IsometryE
 
 /-! ### Extension of scalars -/
 
-/-- Extending scalars along a faithful algebra carries a Bessel datum of index `ℓ` for `Q` to a
-Bessel datum of index `ℓ` for the base change of `Q`, with vectors `1 ⊗ₜ eᵢ`, `1 ⊗ₜ e₋ᵢ` and
-`1 ⊗ₜ w`. -/
+/-- Extending scalars to an algebra `A` in which `Q w` stays nonzero carries a Bessel datum of
+index `ℓ` for `Q` to a Bessel datum of index `ℓ` for the base change of `Q`, with vectors
+`1 ⊗ₜ eᵢ`, `1 ⊗ₜ e₋ᵢ` and `1 ⊗ₜ w`. The condition on `Q w` holds when `A` is a faithful algebra,
+and when `Q w` is a unit and `A` is nontrivial. -/
 noncomputable def baseChange (A : Type*) [CommRing A] [Algebra R A] [Invertible (2 : A)]
-    [FaithfulSMul R A] : OrthogonalBesselDatum (Q.baseChange A) ℓ where
+    (hA : algebraMap R A (Q D.w) ≠ 0) : OrthogonalBesselDatum (Q.baseChange A) ℓ where
   e i := 1 ⊗ₜ D.e i
   f i := 1 ⊗ₜ D.f i
   w := 1 ⊗ₜ D.w
@@ -428,45 +430,44 @@ noncomputable def baseChange (A : Type*) [CommRing A] [Algebra R A] [Invertible 
   associated_e_w i := by simp [QuadraticForm.associated_baseChange]
   associated_f_w i := by simp [QuadraticForm.associated_baseChange]
   apply_w_ne_zero := by
-    rw [QuadraticForm.baseChange_one_tmul, ne_eq,
-      map_eq_zero_iff _ (FaithfulSMul.algebraMap_injective R A)]
-    exact D.apply_w_ne_zero
+    rwa [QuadraticForm.baseChange_one_tmul]
 
 section BaseChange
 
-variable (A : Type*) [CommRing A] [Algebra R A] [Invertible (2 : A)] [FaithfulSMul R A]
+variable (A : Type*) [CommRing A] [Algebra R A] [Invertible (2 : A)]
+  (hA : algebraMap R A (Q D.w) ≠ 0)
 
 @[simp]
-theorem baseChange_e (i : Fin ℓ) : (D.baseChange A).e i = 1 ⊗ₜ D.e i := (rfl)
+theorem baseChange_e (i : Fin ℓ) : (D.baseChange A hA).e i = 1 ⊗ₜ D.e i := (rfl)
 
 @[simp]
-theorem baseChange_f (i : Fin ℓ) : (D.baseChange A).f i = 1 ⊗ₜ D.f i := (rfl)
+theorem baseChange_f (i : Fin ℓ) : (D.baseChange A hA).f i = 1 ⊗ₜ D.f i := (rfl)
 
 @[simp]
-theorem baseChange_w : (D.baseChange A).w = 1 ⊗ₜ D.w := (rfl)
+theorem baseChange_w : (D.baseChange A hA).w = 1 ⊗ₜ D.w := (rfl)
 
 /-- The isotropic flag of the base-changed datum is the base change of the flag. -/
 theorem spanFlag_baseChange_e (j : ℕ) :
-    spanFlag A (D.baseChange A).e j = (spanFlag R D.e j).baseChange A := by
+    spanFlag A (D.baseChange A hA).e j = (spanFlag R D.e j).baseChange A := by
   simp only [spanFlag_def, Submodule.baseChange_span, Set.image_image, baseChange_e,
     TensorProduct.mk_apply]
 
 /-- When `Q w` is a unit, the Bessel space of the base-changed datum is the base change of the
 Bessel space. -/
 theorem besselSpace_baseChange (hw : IsUnit (Q D.w)) :
-    (D.baseChange A).besselSpace = D.besselSpace.baseChange A := by
+    (D.baseChange A hA).besselSpace = D.besselSpace.baseChange A := by
   set S := Submodule.span R (Set.range D.e ∪ Set.range D.f ∪ {D.w})
-  have hS : Submodule.span A (Set.range (D.baseChange A).e ∪ Set.range (D.baseChange A).f ∪
-      {(D.baseChange A).w}) = S.baseChange A := by
-    have he : (D.baseChange A).e = TensorProduct.mk R A M 1 ∘ D.e := funext fun k ↦ by simp
-    have hf : (D.baseChange A).f = TensorProduct.mk R A M 1 ∘ D.f := funext fun k ↦ by simp
+  have hS : Submodule.span A (Set.range (D.baseChange A hA).e ∪ Set.range (D.baseChange A hA).f ∪
+      {(D.baseChange A hA).w}) = S.baseChange A := by
+    have he : (D.baseChange A hA).e = TensorProduct.mk R A M 1 ∘ D.e := funext fun k ↦ by simp
+    have hf : (D.baseChange A hA).f = TensorProduct.mk R A M 1 ∘ D.f := funext fun k ↦ by simp
     simp only [S, Submodule.baseChange_span, Set.image_union, Set.image_singleton,
       ← Set.range_comp, he, hf, baseChange_w, TensorProduct.mk_apply]
   -- Both Bessel spaces are complements of `S.baseChange A`, and one contains the other.
-  have hc := (D.baseChange A).isCompl_span_besselSpace
+  have hc := (D.baseChange A hA).isCompl_span_besselSpace
     (by rw [baseChange_w, QuadraticForm.baseChange_one_tmul]; exact hw.map (algebraMap R A))
   rw [hS] at hc
-  have hle : D.besselSpace.baseChange A ≤ (D.baseChange A).besselSpace := by
+  have hle : D.besselSpace.baseChange A ≤ (D.baseChange A hA).besselSpace := by
     rw [Submodule.baseChange_eq_span, Submodule.span_le]
     rintro _ ⟨x, hx, rfl⟩
     simp only [SetLike.mem_coe, mem_besselSpace_iff, mem_middleSpace_iff] at hx
@@ -475,8 +476,7 @@ theorem besselSpace_baseChange (hw : IsUnit (Q D.w)) :
   refine (eq_of_le_of_inf_le_of_sup_le (z := S.baseChange A) hle ?_ ?_).symm
   · rw [hc.symm.inf_eq_bot]
     exact bot_le
-  · rw [hc.symm.sup_eq_top, ← Submodule.baseChange_sup,
-      (D.isCompl_span_besselSpace hw).symm.sup_eq_top, Submodule.baseChange_top]
+  · rw [hc.symm.sup_eq_top, ((D.isCompl_span_besselSpace hw).baseChange A).symm.sup_eq_top]
 
 end BaseChange
 
