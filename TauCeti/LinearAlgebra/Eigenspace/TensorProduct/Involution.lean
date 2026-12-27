@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.TensorProduct.Basic
+public import Mathlib.RingTheory.Flat.Basic
 public import TauCeti.LinearAlgebra.Eigenspace.Involution
 import TauCeti.LinearAlgebra.Eigenspace.TensorProduct.Basic
 import Mathlib.Tactic.LinearCombination
@@ -41,9 +42,9 @@ products of the inclusions; the two pieces add up to `½ (1 + μ (f ⊗ g))`, wh
   eigenspace projections.
 * `Module.End.coe_eigenspaceTensorMapEquiv_symm_apply`: the inverse is the sum of the two tensor
   products of the eigenspace inclusions.
-* `Module.End.exists_mapIncl_inf_eigenspace_eq_projection`: over a field, the projection to the
-  `α`-eigenspace of `f` of a tensor in `p ⊗ q` on which `f ⊗ g` acts by `ε` is a tensor of
-  `α`-eigenvectors of `f` and `α ε`-eigenvectors of `g`.
+* `Module.End.exists_mapIncl_inf_eigenspace_eq_projection`: for `p` and the module containing `q`
+  flat, the projection to the `α`-eigenspace of `f` of a tensor in `p ⊗ q` on which `f ⊗ g` acts
+  by `ε` is a tensor of `α`-eigenvectors of `f` and `α ε`-eigenvectors of `g`.
 -/
 
 public section
@@ -162,25 +163,33 @@ theorem coe_eigenspaceTensorMapEquiv_symm_apply (hf : Function.Involutive f)
 
 /-- Let `f` be an involution preserving `p`, let `s` be a tensor in `p ⊗ q` on which `f ⊗ g` acts
 by `ε`, and let `α * α = 1`. The projection of `s` to the `α`-eigenspace of `f` in the first factor
-is a tensor of `α`-eigenvectors of `f` and `α * ε`-eigenvectors of `g`. -/
-theorem exists_mapIncl_inf_eigenspace_eq_projection {K V W : Type*} [Field K]
-    [Invertible (2 : K)] [AddCommGroup V] [Module K V] [AddCommGroup W] [Module K W]
-    {p : Submodule K V} {q : Submodule K W} {f : Module.End K V} {g : Module.End K W}
-    {α β ε : K} (hf : Function.Involutive f) (hp : ∀ x ∈ p, f x ∈ p) (hα : α * α = 1)
-    (hβ : α * ε = β) {s : p ⊗[K] q}
+is a tensor of `α`-eigenvectors of `f` and `α * ε`-eigenvectors of `g`, when `p` and the module
+containing `q` are flat. -/
+theorem exists_mapIncl_inf_eigenspace_eq_projection {V W : Type*} [AddCommGroup V]
+    [Module k V] [AddCommGroup W] [Module k W] {p : Submodule k V} {q : Submodule k W}
+    [Module.Flat k p] [Module.Flat k W] {f : Module.End k V} {g : Module.End k W}
+    {α β ε : k} (hf : Function.Involutive f) (hp : ∀ x ∈ p, f x ∈ p) (hα : α * α = 1)
+    (hβ : α * ε = β) {s : p ⊗[k] q}
     (hs : TensorProduct.map f g (mapIncl p q s) = ε • mapIncl p q s) :
-    ∃ t : ↥(p ⊓ f.eigenspace α) ⊗[K] ↥(q ⊓ g.eigenspace β), mapIncl _ _ t =
+    ∃ t : ↥(p ⊓ f.eigenspace α) ⊗[k] ↥(q ⊓ g.eigenspace β), mapIncl _ _ t =
       TensorProduct.map ((f.eigenspace α).subtype ∘ₗ eigenProjOfInvolutive hf hα) LinearMap.id
         (mapIncl p q s) := by
-  set P : Module.End K V := (f.eigenspace α).subtype ∘ₗ eigenProjOfInvolutive hf hα with hP
+  set P : Module.End k V := (f.eigenspace α).subtype ∘ₗ eigenProjOfInvolutive hf hα with hP
   have hPp (x : p) : P x ∈ p := by
     simp only [hP, LinearMap.comp_apply, Submodule.subtype_apply,
       coe_eigenProjOfInvolutive_apply]
     exact p.smul_mem _ (p.add_mem x.property (p.smul_mem _ (hp x x.property)))
-  let P' : p →ₗ[K] ↥(p ⊓ f.eigenspace α) :=
+  let P' : p →ₗ[k] ↥(p ⊓ f.eigenspace α) :=
     (P ∘ₗ p.subtype).codRestrict _ fun x ↦ ⟨hPp x, (eigenProjOfInvolutive hf hα x).property⟩
   have hsub : (p ⊓ f.eigenspace α).subtype ∘ₗ P' = P ∘ₗ p.subtype :=
     LinearMap.subtype_comp_codRestrict _ _ _
+  have : Module.Flat k ↥(p ⊓ f.eigenspace α) := by
+    refine Module.Flat.of_retract (Submodule.inclusion inf_le_left) P' ?_
+    refine LinearMap.ext fun x ↦ Subtype.ext ?_
+    have hx : f x = α • (x : V) := mem_eigenspace_iff.1 x.property.2
+    change (eigenProjOfInvolutive hf hα (x : V) : V) = x
+    rw [coe_eigenProjOfInvolutive_apply, hx, smul_smul α α, hα, one_smul, ← two_smul k,
+      invOf_smul_smul]
   have hP' : mapIncl _ q (P'.rTensor q s) =
       TensorProduct.map P LinearMap.id (mapIncl p q s) := by
     rw [mapIncl, mapIncl, ← LinearMap.comp_apply, LinearMap.map_comp_rTensor,
