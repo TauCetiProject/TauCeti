@@ -60,8 +60,9 @@ products of cosimplicial modules use the tensor product of modules in a single u
 * `TopCat.Hom.simplexLiftsPairing`: the cup product of these bicomplexes.
 * `TopCat.Hom.simplexLiftsTotalπ_total`: the quasi-isomorphism is multiplicative on cochains.
 * `TopCat.Hom.homologyMap_simplexLiftsTotalπ_homologyProduct`: it is multiplicative on cohomology.
-* `TauCeti.TopCat.simplexLiftsPairing_pageProduct_cohomologyEquivPageTwo`: the product on it is, up
-  to sign, the cup product with local coefficients.
+* `TauCeti.TopCat.simplexLiftsPairing_pageProduct_cohomologyEquivPageTwo`: for a Serre fibration,
+  the product on the second page `E₂^{s,s+t} ≅ Hˢ(B; Hᵗ(F; M))` is `(-1)^{t s'}` times the cup
+  product with local coefficients.
 
 ## References
 
