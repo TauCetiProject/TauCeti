@@ -10,6 +10,7 @@ public import TauCeti.RingTheory.Algebraic.Basic
 public import Mathlib.FieldTheory.Galois.Basic
 import TauCeti.FieldTheory.Galois.Compositum
 import TauCeti.FieldTheory.IntermediateField.Adjoin.EqTop
+import TauCeti.FieldTheory.Minpoly.IsIntegrallyClosedIn
 
 /-!
 # Algebraic extensions of the constant field
@@ -17,7 +18,8 @@ import TauCeti.FieldTheory.IntermediateField.Adjoin.EqTop
 Adjoining an arbitrary algebraic extension of constants to a function field produces an
 algebraic extension of it, and a function field over the enlarged constants, even when the
 extension is infinite.  An element of `F` transcendental over `k` stays transcendental over `k'`
-in `F'`.  If the extension of constants is Galois, so is the extension of `F`.
+in `F'`.  If the extension of constants is Galois, so is the extension of `F`.  Conversely, a finite
+Galois extension of `F` induces every automorphism of a normal extension of the exact constants.
 
 ## Reference
 
@@ -68,6 +70,48 @@ theorem isGalois_of_constantCompositum_eq_top [IsGalois k k']
     (AlgHom.adjoin_range_eq_top_iff_fieldRange_sup_fieldRange_eq_top
       (IsScalarTower.toAlgHom k k' F')).1 <| by
         rwa [IsScalarTower.coe_toAlgHom', ← constantCompositum_def]
+
+/-- A normal extension of the exact constants inside a finite Galois extension of `F` is finite
+Galois. -/
+theorem finiteDimensional_and_isGalois_of_isIntegrallyClosedIn [Normal k k']
+    [FiniteDimensional F F'] [Algebra.IsSeparable F F'] (hex : IsIntegrallyClosedIn k F) :
+    FiniteDimensional k k' ∧ IsGalois k k' := by
+  have : Algebra.IsSeparable k k' := ⟨fun c ↦ by
+    have h := Algebra.IsSeparable.isSeparable F (algebraMap k' F' c)
+    have hc : IsIntegral k (algebraMap k' F' c) :=
+      (Algebra.IsIntegral.isIntegral (R := k) c).algebraMap
+    rwa [IsSeparable, ← minpoly.map_algebraMap_of_isIntegrallyClosedIn hex hc,
+      Polynomial.separable_map, minpoly.algebraMap_eq (algebraMap k' F').injective] at h⟩
+  refine ⟨.of_finrank_pos ?_, ⟨⟩⟩
+  rw [← finrank_constantCompositum_eq_finrank_of_isSeparable F k' F' hex]
+  exact Module.finrank_pos
+
+/-- **Every automorphism of the constants extends**: if `k` is integrally closed in `F` and `F' / F`
+is a finite Galois extension, then restriction to a normal extension `k' / k` inside `F'` maps
+`Gal(F'/F)` onto `Gal(k'/k)`. This is `IsGalois.restrictRestrictAlgEquivMapHom_surjective` for
+towers of algebras. -/
+theorem restrictNormalHom_comp_restrictScalarsHom_surjective [Normal k k']
+    [FiniteDimensional F F'] [IsGalois F F'] (hex : IsIntegrallyClosedIn k F) :
+    Function.Surjective ((AlgEquiv.restrictNormalHom k').comp
+      (AlgEquiv.restrictScalarsHom k) : (F' ≃ₐ[F] F') →* (k' ≃ₐ[k] k')) := by
+  have := (finiteDimensional_and_isGalois_of_isIntegrallyClosedIn (k' := k') (F' := F') hex).1
+  set f : (F' ≃ₐ[F] F') →* (k' ≃ₐ[k] k') :=
+    (AlgEquiv.restrictNormalHom k').comp (AlgEquiv.restrictScalarsHom k)
+  rw [← MonoidHom.range_eq_top, ← IntermediateField.fixingSubgroup_fixedField f.range,
+    ← IntermediateField.fixingSubgroup_bot]
+  congr 1
+  refine eq_bot_iff.2 fun c hc ↦ ?_
+  -- A constant fixed by the image lies in `F`, and it is integral over `k`.
+  obtain ⟨a, ha⟩ := IntermediateField.mem_bot.1 <|
+    (IsGalois.mem_bot_iff_fixed (F := F) (algebraMap k' F' c)).2 fun σ ↦
+      ((σ.restrictScalars k).restrictNormal_commutes k' c).symm.trans
+        (congrArg _ (hc ⟨f σ, σ, rfl⟩))
+  have hint : IsIntegral k a := by
+    rw [← isIntegral_algebraMap_iff (A := F) (B := F'), ha]
+    exact (Algebra.IsIntegral.isIntegral (R := k) c).algebraMap
+  obtain ⟨b, rfl⟩ := hex.isIntegral_iff.1 hint
+  refine IntermediateField.mem_bot.2 ⟨b, (algebraMap k' F').injective ?_⟩
+  rw [← ha, ← IsScalarTower.algebraMap_apply, ← IsScalarTower.algebraMap_apply]
 
 /-- The compositum is finitely generated over the new constants. A finite field-generating
 set for `F / k` also generates `F' / k'`, since the two fields generate the compositum. -/
