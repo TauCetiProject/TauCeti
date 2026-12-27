@@ -59,7 +59,7 @@ variable {Γ : SerreGraph.{u, v}} {Δ : SerreGraph.{u', v'}}
 
 /-- Transporting a vertex point along an equality of vertices does not change its image in the
 total space. -/
-private theorem vertexIncl_cast {a b : Γ.V} (h : a = b) (p : X.vertexSpace a) :
+private theorem vertexIncl_cast_congrArg {a b : Γ.V} (h : a = b) (p : X.vertexSpace a) :
     X.vertexIncl b (cast (congrArg X.vertexSpace h) p) = X.vertexIncl a p := by
   subst h
   rfl
@@ -81,10 +81,10 @@ def comapMap : C((X.comap φ).TotalSpace, X.TotalSpace) :=
       ((X.comapEdgeHomeomorph φ e).toContinuousMap.prodMap (ContinuousMap.id I)))
     (fun e p => (X.cylinder_zero _ _).trans
       ((congrArg (X.vertexIncl (φ.mapV (Δ.src e))) (X.comap_α_apply φ e p)).trans
-        (X.vertexIncl_cast (φ.map_src e) _)).symm)
+        (X.vertexIncl_cast_congrArg (φ.map_src e) _)).symm)
     (fun e p => (X.cylinder_one _ _).trans
       ((congrArg (X.vertexIncl (φ.mapV (Δ.tgt e))) (X.comap_ω_apply φ e p)).trans
-        (X.vertexIncl_cast (φ.map_tgt Δ e) _)).symm)
+        (X.vertexIncl_cast_congrArg (φ.map_tgt Δ e) _)).symm)
     (fun e p t => (congrArg (fun q => X.cylinder (φ.mapE (Δ.rev e)) (q, σ t))
       (X.comapEdgeHomeomorph_edgeCast φ e p)).trans
         ((X.cylinder_cast (φ.map_rev e).symm _ _).trans (X.cylinder_rev _ _ _)))
@@ -99,7 +99,9 @@ def comapMap : C((X.comap φ).TotalSpace, X.TotalSpace) :=
       X.cylinder (φ.mapE e) (X.comapEdgeHomeomorph φ e q.1, q.2) :=
   TotalSpace.lift_cylinder ..
 
-@[simp] theorem comapMap_openCylinder (e : Δ.E)
+/-- The pullback map carries open cylinders to open cylinders. This explicit rewrite preserves
+the open-cylinder notation, whereas `simp` uses `openCylinder_apply` and `comapMap_cylinder`. -/
+theorem comapMap_openCylinder (e : Δ.E)
     (q : (X.comap φ).edgeSpace (Δ.toGeomEdge e) × Ioo (0 : I) 1) :
     X.comapMap φ ((X.comap φ).openCylinder e q) =
       X.openCylinder (φ.mapE e) (X.comapEdgeHomeomorph φ e q.1, q.2) := by
