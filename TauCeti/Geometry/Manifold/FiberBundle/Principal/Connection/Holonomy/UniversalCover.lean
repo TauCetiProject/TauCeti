@@ -12,21 +12,21 @@ import TauCeti.Topology.Homotopy.Monodromy.Functoriality
 /-!
 # The horizontal lift of the universal cover of the base of a flat connection
 
-Let `A` be a flat connection form on a smooth principal `G`-bundle `P → B`, let `x₀` be a point of
-the total space over `b₀`, and let `ρ : π₁(B, b₀) →* G` be the holonomy representation based at
-`x₀` (`TauCeti.PrincipalBundle.WithHorizontalLeafTopology.holonomy`). The total space with the leaf
-topology of `A` covers `B`, and the universal cover `X` of `B` is simply connected, so the covering
-projection `X → B` lifts uniquely to a map `s : X → P` which is continuous for the leaf topology
-and sends the constant path `e₀` to `x₀`. This file constructs this **horizontal lift**
-(`TauCeti.PrincipalBundle.WithHorizontalLeafTopology.universalCoverLift`) and proves that it is
-smooth, horizontal, and equivariant for the holonomy representation. The supplied covering
-also gives the equivariance law
+Let `A` be a connection form on a smooth principal `G`-bundle `P → B` whose leaf projection is a
+quotient covering for `Gᵐᵒᵖ`. Fix a point `x₀` of the total space over `b₀`, and let
+`ρ : π₁(B, b₀) →* G` be the holonomy representation based at `x₀`
+(`TauCeti.PrincipalBundle.WithHorizontalLeafTopology.holonomy`). The universal cover `X`
+based at `b₀` is simply connected. Its projection `X → B` lifts uniquely to a map `s : X → P`
+continuous for the leaf topology and sending the constant path `e₀` to `x₀`. This file constructs
+this **horizontal lift** (`TauCeti.PrincipalBundle.WithHorizontalLeafTopology.universalCoverLift`)
+and proves smoothness, horizontality and equivariance for the holonomy representation.
+The equivariance law reads
 
 `s (γ • e) = s e · ρ(γ)⁻¹`.
 
-In other words `s` trivializes the pullback of `(P, A)` to the universal cover. Since every point of
-`P` is of the form `s e · g`, objects on `P` which are equivariant under `G`, such as tensorial
-forms, become objects on `X` which are equivariant under `π₁(B, b₀)`.
+In other words `s` trivializes the pullback of `(P, A)` to the universal cover. Every point of
+`P` over the path component of `b₀` is of the form `s e · g`. Objects on `P` which are equivariant
+under `G`, such as tensorial forms, become objects on `X` which are equivariant under `π₁(B, b₀)`.
 
 ## Main definitions
 
@@ -46,6 +46,8 @@ forms, become objects on `X` which are equivariant under `π₁(B, b₀)`.
   along a differentiable curve the lift is the horizontal lift of the projected curve.
 * `TauCeti.PrincipalBundle.WithHorizontalLeafTopology.holonomySet_eq_range_holonomy`: the
   holonomies of `C²` loops form the range of the holonomy representation.
+* `TauCeti.PrincipalBundle.IsConnectionForm.centralizer_holonomySet_eq_centralizer_range_holonomy`:
+  the two descriptions give the same centralizer.
 
 ## References
 
@@ -262,5 +264,16 @@ theorem holonomySet_eq_range_holonomy [PrincipalBundle G P] (hA : IsConnectionFo
     hp.holonomy_proj_eq x₀ hx₀ hA (hC.mdifferentiable two_ne_zero) (h₀ 0 le_rfl) (h₁ 1 le_rfl)⟩
 
 end WithHorizontalLeafTopology
+
+/-- When the leaf projection is a quotient covering, the holonomies of `C²` loops and the image
+of the holonomy representation have the same centralizer. -/
+theorem IsConnectionForm.centralizer_holonomySet_eq_centralizer_range_holonomy
+    [PrincipalBundle G P] (hA : IsConnectionForm A)
+    (hp : IsQuotientCoveringMap
+      (WithHorizontalLeafTopology.proj : WithHorizontalLeafTopology A → B) Gᵐᵒᵖ)
+    {b : B} {x₀ : ManifoldTotalSpace G P} (hx₀ : ManifoldTotalSpace.proj G P x₀ = b) :
+    Subgroup.centralizer (holonomySet A x₀) =
+      Subgroup.centralizer (range (WithHorizontalLeafTopology.holonomy hp x₀ hx₀)) := by
+  rw [WithHorizontalLeafTopology.holonomySet_eq_range_holonomy hA hp x₀ hx₀]
 
 end TauCeti.PrincipalBundle

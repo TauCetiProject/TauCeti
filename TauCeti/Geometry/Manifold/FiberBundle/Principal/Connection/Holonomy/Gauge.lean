@@ -511,17 +511,7 @@ end Moduli
 namespace IsConnectionForm
 
 variable {A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1}
-
-/-- The holonomies of `C²` loops and the holonomy representation have the same centralizer. -/
-theorem centralizer_holonomySet_eq_centralizer_range_holonomy (hA : IsConnectionForm A)
-    (hp : IsQuotientCoveringMap
-      (WithHorizontalLeafTopology.proj : WithHorizontalLeafTopology A → B) Gᵐᵒᵖ)
-    {b : B} {x₀ : ManifoldTotalSpace G P} (hx₀ : ManifoldTotalSpace.proj G P x₀ = b) :
-    Subgroup.centralizer (holonomySet A x₀) =
-      Subgroup.centralizer (range (WithHorizontalLeafTopology.holonomy hp x₀ hx₀)) := by
-  rw [WithHorizontalLeafTopology.holonomySet_eq_range_holonomy hA hp x₀ hx₀]
-
-variable [CompleteSpace EG] [PreconnectedSpace B] [FiniteDimensional ℝ EB] [IB.Boundaryless]
+  [CompleteSpace EG] [PreconnectedSpace B] [FiniteDimensional ℝ EB] [IB.Boundaryless]
 
 /-- **The stabilizer of a flat connection is the centralizer of its holonomy representation.**
 Over a connected finite-dimensional base without boundary, the values at `x₀` of the gauge
