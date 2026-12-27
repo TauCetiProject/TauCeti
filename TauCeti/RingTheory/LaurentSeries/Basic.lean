@@ -14,8 +14,8 @@ public import TauCeti.RingTheory.PowerSeries.Derivative
 public import TauCeti.RingTheory.PowerSeries.HasseDeriv.Basic
 public import TauCeti.RingTheory.Valuation.Discrete.Basic
 
-import Mathlib.RingTheory.Localization.Away.Basic
 import TauCeti.Algebra.Group.Units.Basic
+import Mathlib.RingTheory.Localization.Away.Basic
 
 /-!
 # The algebra action, derivatives, and residues of `φⁿ dφ` for Laurent series
@@ -34,6 +34,9 @@ of `R` on `A⸨X⸩` agrees with the coefficientwise action, and records that, o
 nonzero Laurent series `f ∈ K⸨X⸩` has valuation `exp (-ord f)`, since its power series part is a
 unit of `K⟦X⟧`. Consequently a field embedding `K → L`, applied to every coefficient, preserves
 valuations.
+
+When `R` is a semiring without zero divisors, the order is a homomorphism `unitOrderHom` from the
+units of `R⸨X⸩` to `ℤ`, written multiplicatively. Its kernel is the group of units of `R⟦X⟧`.
 
 It also packages the variable `X` as a unit of `R⸨X⸩` over any semiring `R`, whose integer
 powers are the monomials `Xⁿ`, and records as instances that the coefficientwise action of `R` and
@@ -75,6 +78,10 @@ by `φ.order.toNat`, and in particular preserves the residue when `φ.order = 1`
   `R⸨X⸩` are determined by their values on power series.
 * `TauCeti.LaurentSeries.unitX` and `TauCeti.LaurentSeries.val_unitX_zpow`: the variable `X` is a
   unit of `R⸨X⸩`, whose integer powers are the monomials `Xⁿ`.
+* `TauCeti.LaurentSeries.ker_unitOrderHom`: over a semiring without zero divisors, the units of
+  `R⸨X⸩` of order zero are the units of `R⟦X⟧`.
+  `TauCeti.LaurentSeries.unitOrderHom_unitX_zpow`: if the semiring is also nontrivial, `Xⁿ` has
+  order `n`.
 * `TauCeti.LaurentSeries.map_mapRingHom_unitX`, `TauCeti.LaurentSeries.mapRingHom_comp_algebraMap`:
   coefficientwise maps preserve the unit `X` and commute with `R⟦X⟧ → R⸨X⸩`.
 * `TauCeti.LaurentSeries.map_mapRingHom_map_algebraMap`: the same compatibility with
@@ -85,8 +92,6 @@ by `φ.order.toNat`, and in particular preserves the residue when `φ.order = 1`
   `TauCeti.LaurentSeries.exists_eq_unitX_zpow_mul`: the power series part of `f` is a unit exactly
   when the coefficient of the order of `f` is, and over an integral domain every unit of `R⸨X⸩`
   is `Xⁿ v` with `n` its order and `v` a unit power series.
-* `TauCeti.LaurentSeries.ker_unitOrderHom`: over a semiring without zero divisors, the units of
-  `R⸨X⸩` of order zero are the units of `R⟦X⟧`.
 * `TauCeti.LaurentSeries.orderTop_eval₂_C` and `TauCeti.LaurentSeries.leadingCoeff_eval₂_C`: the
   order and leading coefficient of a polynomial evaluated at a series of negative order.
 * `TauCeti.laurentSeries_algebraMap_mul_eq_smul`: the algebra action agrees with the
@@ -358,34 +363,32 @@ noncomputable def unitOrderHom (R : Type*) [Semiring R] [NoZeroDivisors R] :
     unitOrderHom R u = Multiplicative.ofAdd (u : R⸨X⸩).order :=
   (rfl)
 
-/-- The order of the unit `X` of `R⸨X⸩` is `1`. -/
-theorem unitOrderHom_unitX (R : Type*) [Semiring R] [NoZeroDivisors R] [Nontrivial R] :
-    unitOrderHom R unitX = .ofAdd 1 := by
-  rw [unitOrderHom_apply, val_unitX, HahnSeries.order_single one_ne_zero]
+/-- Over a nontrivial semiring without zero divisors, the power `Xⁿ` of the unit `X` has
+order `n`. -/
+theorem unitOrderHom_unitX_zpow {R : Type*} [Semiring R] [NoZeroDivisors R] [Nontrivial R]
+    (n : ℤ) : unitOrderHom R (unitX ^ n) = Multiplicative.ofAdd n := by
+  rw [unitOrderHom_apply, val_unitX_zpow, HahnSeries.order_single one_ne_zero]
 
-/-- If `R` has no zero divisors, then the units of `R⸨X⸩` of order zero are the units of `R⟦X⟧`.
-
-Some hypothesis on `R` is needed: if `ε ≠ 0` and `ε ^ 2 = 0`, then `1 + ε X⁻¹` is a unit which is
-not a power of `X` times a unit of `R⟦X⟧`. -/
-theorem ker_unitOrderHom (R : Type*) [Semiring R] [NoZeroDivisors R] :
+/-- **The units of order zero.** Over a semiring without zero divisors, a unit of `R⸨X⸩` has order
+zero exactly when it is the image of a unit of `R⟦X⟧`. -/
+theorem ker_unitOrderHom {R : Type*} [Semiring R] [NoZeroDivisors R] :
     (unitOrderHom R).ker =
       (Units.map (HahnSeries.ofPowerSeries ℤ R : R⟦X⟧ →* R⸨X⸩)).range := by
   ext u
-  have hinv : (↑u⁻¹ : R⸨X⸩).order = -(u : R⸨X⸩).order := Multiplicative.ofAdd.injective <| by
-    simpa only [unitOrderHom_apply, ofAdd_neg] using map_inv (unitOrderHom R) u
-  rw [MonoidHom.mem_ker, unitOrderHom_apply, ofAdd_eq_one, MonoidHom.mem_range]
   constructor
-  · intro h
+  · intro hu
+    have hinv := inv_mem hu
+    rw [MonoidHom.mem_ker, unitOrderHom_apply, ofAdd_eq_one] at hu hinv
     exact exists_units_map_eq_of_mem_range HahnSeries.ofPowerSeries_injective
-      (mem_range_ofPowerSeries_iff_zero_le_order.mpr h.ge)
-      (mem_range_ofPowerSeries_iff_zero_le_order.mpr (hinv.trans (by simp [h])).ge)
-  · rintro ⟨v, hv⟩
-    -- Both `u` and `u⁻¹` are power series, so their orders are nonnegative.
-    have h₁ : 0 ≤ (u : R⸨X⸩).order :=
-      mem_range_ofPowerSeries_iff_zero_le_order.mp ⟨v, by simp [← hv]⟩
-    have h₂ : 0 ≤ (↑u⁻¹ : R⸨X⸩).order :=
-      mem_range_ofPowerSeries_iff_zero_le_order.mp ⟨(v⁻¹ : R⟦X⟧ˣ), by simp [← hv]⟩
-    omega
+      (mem_range_ofPowerSeries_iff_zero_le_order.2 hu.ge)
+      (mem_range_ofPowerSeries_iff_zero_le_order.2 hinv.ge)
+  · rintro ⟨v, rfl⟩
+    rcases subsingleton_or_nontrivial R with h | h
+    · rw [Subsingleton.elim (Units.map (HahnSeries.ofPowerSeries ℤ R : R⟦X⟧ →* R⸨X⸩) v) 1]
+      exact one_mem _
+    rw [MonoidHom.mem_ker, unitOrderHom_apply, Units.coe_map, MonoidHom.coe_ofClass]
+    rw [PowerSeries.order_coe, PowerSeries.order_zero_of_isUnit v.isUnit]
+    simp
 
 attribute [local instance 1100] HahnSeries.instAlgebra in
 /-- If `R` has no zero divisors, then the units of `R⸨X⸩` of order zero are the units of `R⟦X⟧`.

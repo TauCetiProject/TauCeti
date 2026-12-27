@@ -286,8 +286,8 @@ def loopNormalizerQuotientEquiv :
         weylGroup π hπ :=
   normalizerQuotientTranslationEquiv hπ (B := .of k k⸨X⸩)
     (i := HahnSeries.ofPowerSeriesAlg ℤ k) HahnSeries.ofPowerSeriesAlg_injective
-    (LaurentSeries.ker_unitOrderHom_eq_range_ofPowerSeriesAlg k k) hZ
-    (LaurentSeries.unitOrderHom_unitX k)
+    (LaurentSeries.ker_unitOrderHom_eq_range_ofPowerSeriesAlg k k) hZ (u := LaurentSeries.unitX)
+    (by simpa only [zpow_one] using LaurentSeries.unitOrderHom_unitX_zpow (R := k) 1)
     (range_universalNormalizerCharacterHom_laurentSeries hπ hZ)
 
 /-- The element `(λ, w)` corresponds to the class of `t^λ n`, for every point `n` over `k` of the

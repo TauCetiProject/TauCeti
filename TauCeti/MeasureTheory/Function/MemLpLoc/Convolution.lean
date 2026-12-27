@@ -58,7 +58,7 @@ theorem MemLpLoc.tendsto_eLpNorm_normed_convolution_sub (hf : MemLpLoc p U f μ)
   -- For `p ≤ 1`, convergence in `L¹(s)` suffices, since `s` has finite measure.
   · have : IsFiniteMeasure (μ.restrict s) := isFiniteMeasure_restrict.2
       ((measure_mono subset_closure).trans_lt hs.measure_lt_top).ne
-    exact MeasureTheory.tendsto_eLpNorm_of_tendsto_eLpNorm_one hp1 (key le_rfl ENNReal.one_ne_top
+    exact MeasureTheory.tendsto_eLpNorm_zero_of_exponent_le hp1 (key le_rfl ENNReal.one_ne_top
       ((memLpLoc_one_iff_locallyIntegrableOn hU.isLocallyClosed).2 hfi))
 
 end TauCeti
