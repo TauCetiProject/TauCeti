@@ -36,8 +36,9 @@ characteristic `p > 0` it is inseparable, so `k(t)` is not perfect.
   `TauCeti.ramificationIdx_adjoinRoot_X_pow_sub_C_X_eq_one`: when `n` is invertible in `k`, it is
   totally ramified over `t = 0` and `t = ∞` and unramified elsewhere.
 * `TauCeti.exists_equiv_restrict_eq_adicOfIrreducible_X_sub_one`: when `n` is invertible in `k`,
-  the places over `t = 1` correspond to the monic irreducible factors `q` of `X ^ n - 1` over `k`,
-  with relative degree `deg q`. This is Kummer's theorem
+  the places over `t = 1` correspond to the monic irreducible factors `q` of `X ^ n - 1` over `k`:
+  `q (y)` vanishes at the place attached to `q`, for the root `y`, and its relative degree is
+  `deg q`. This is Kummer's theorem
   (`TauCeti.Place.exists_equiv_restrict_eq_of_prod_eq_map_residue`): `Y ^ n - t` reduces to
   `Y ^ n - 1` at `t = 1`, which is separable.
 * `TauCeti.exists_setOf_restrict_eq_adicOfIrreducible_X_sub_one_eq_pair`: when `X ^ 2 + X + 1` is
@@ -148,7 +149,8 @@ open UniqueFactorizationMonoid
 open scoped Classical in
 /-- **The places of the power map over `t = 1`**: if `n` is invertible in `k`, the places of
 `k(t)[Y] / (Y ^ n - t)` over `t = 1` correspond to the monic irreducible factors `q` of
-`X ^ n - 1` in `k[X]`, the place attached to `q` having relative degree `deg q`. They are
+`X ^ n - 1` in `k[X]`. For the root `y` of `Y ^ n - t`, `q (y)` vanishes at the place attached to
+`q`, and that place has relative degree `deg q`. These places are
 unramified (`TauCeti.ramificationIdx_adjoinRoot_X_pow_sub_C_X_eq_one`), so the local data of the
 power map over `t = 1` is `{(1, deg q)}`.
 
@@ -159,7 +161,9 @@ theorem exists_equiv_restrict_eq_adicOfIrreducible_X_sub_one (hn : (n : k) ≠ 0
     ∃ e : (normalizedFactors (X ^ n - 1 : k[X])).toFinset ≃
         {P : Place k (AdjoinRoot (X ^ n - C (RatFunc.X : RatFunc k))) //
           P.restrict k (RatFunc k) = Place.adicOfIrreducible (irreducible_X_sub_C (1 : k))},
-      ∀ q, Place.relativeDegree k (RatFunc k) (e q).val = (q : k[X]).natDegree := by
+      ∀ q, Place.relativeDegree k (RatFunc k) (e q).val = (q : k[X]).natDegree ∧
+        (e q).val.valuation
+          (aeval (AdjoinRoot.root (X ^ n - C (RatFunc.X : RatFunc k))) (q : k[X])) < 1 := by
   set P := Place.adicOfIrreducible (irreducible_X_sub_C (1 : k))
   have hX : (RatFunc.X : RatFunc k) ∈ P.integers := Place.X_mem_integers_adicOfIrreducible _
   -- The residue field of `t = 1` is `k`.
@@ -198,7 +202,15 @@ theorem exists_equiv_restrict_eq_adicOfIrreducible_X_sub_one (hn : (n : k) ≠ 0
     (fun q ↦ by simpa using (irreducible_of_normalized_factor _
       (Multiset.mem_toFinset.mp q.property)).map (mapEquiv σ))
     (fun q r h ↦ Subtype.ext (map_injective _ σ.injective h)) hprod
-  exact ⟨e, fun q ↦ (he q).trans (natDegree_map _)⟩
+  refine ⟨e, fun q ↦ ⟨(he q).1.trans (natDegree_map _), ?_⟩⟩
+  -- `q`, with constants in `𝒪_P`, is a lift of the factor attached to it.
+  have hv := (he q).2 ((q : k[X]).map (algebraMap k P.integers)) (by
+    rw [Polynomial.map_map]
+    congr 1
+    ext a
+    simpa [σ] using (IsScalarTower.algebraMap_apply k P.integers P.ResidueField a).symm)
+  rwa [Place.integersEval_eq_aeval_map, Polynomial.map_map, ← IsScalarTower.algebraMap_eq,
+    aeval_map_algebraMap] at hv
 
 /-- **A cube map with two places over `t = 1`**: if `X ^ 2 + X + 1` is irreducible over `k`, as it
 is over `ℚ`, where it is the cyclotomic polynomial `Φ₃` (`Polynomial.cyclotomic.irreducible_rat`),
@@ -258,9 +270,9 @@ theorem exists_setOf_restrict_eq_adicOfIrreducible_X_sub_one_eq_pair
         exact Subtype.ext h
     · rintro (rfl | rfl)
       exacts [(e _).property, (e _).property]
-  · rw [he]
+  · rw [(he _).1]
     exact natDegree_X_sub_C 1
-  · rw [he]
+  · rw [(he _).1]
     exact hdeg₂
 
 end XSubOne

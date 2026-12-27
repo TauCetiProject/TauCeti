@@ -68,7 +68,8 @@ theorem coefficientRelation_of_equivariantOnBall [CompleteSpace V]
 
 end Complex
 
-/-- If `ξ ^ m = 1`, each term of a sequence satisfying the coefficient relation is fixed by `A ^ m`. -/
+/-- If `ξ ^ m = 1`, each term of a sequence satisfying the coefficient relation is fixed by
+`A ^ m`. -/
 theorem coefficient_mem_kerPowSubOne {A : V →L[𝕜] V} {ξ : 𝕜} {m : ℕ}
     {v : ℕ → V} (hξ : ξ ^ m = 1) (hv : CoefficientRelation A ξ v) (n : ℕ) :
     v n ∈ Module.End.kerPowSubOne A.toLinearMap m :=

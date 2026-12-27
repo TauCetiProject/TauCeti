@@ -60,8 +60,8 @@ private theorem diskToStrip_logArgument_im_pos (hθ : θ ∈ Ioo 0 1)
   let a : UpperHalfPlane := ⟨exp (π * I * θ),
     exp_pi_mul_I_mul_ofReal_im_pos hθ⟩
   let v : Complex.UnitDisc := .mk w (mem_ball_zero_iff.1 hw)
-  simpa only [a, v, UpperHalfPlane.discCoordinateInv_apply, UpperHalfPlane.coe_mk, Complex.UnitDisc.coe_mk] using
-    UpperHalfPlane.im_discCoordinateInv_pos a v
+  simpa only [a, v, UpperHalfPlane.discCoordinateInv_apply, UpperHalfPlane.coe_mk,
+    Complex.UnitDisc.coe_mk] using UpperHalfPlane.im_discCoordinateInv_pos a v
 
 /-- The inverse coordinate takes the open unit disc into the open vertical strip. -/
 theorem diskToStrip_mem_verticalStrip (hθ : θ ∈ Ioo 0 1) (hw : w ∈ ball (0 : ℂ) 1) :
