@@ -100,7 +100,8 @@ theorem homologyLetter_eq_singularHomologyMapOfGeneratedBy (n : ℕ) : homologyL
     singularHomologyMapOfGeneratedBy (X := TopCat.of X) (ModuleCat.of k k)
       (fun K : CompHaus.{u} ↦ K) (TopCat.ofHom (filtrationLetter X x₀) ≫
         TopCat.ofHom (ContinuousMap.subtypeVal (filtration X x₀ (0 + 1)))) n := by
-  rw [homologyLetter_def, GradedObject.categoryOfGradedObjects_comp, letterHomologyMap_def]
+  rw [homologyLetter_def, GradedObject.categoryOfGradedObjects_comp, letterHomologyMap_def,
+    Functor.pi'_map]
   exact singularHomologyMapOfGeneratedBy_comp_map (X := TopCat.of X) _ _ _ _ n
 
 variable {X x₀}
@@ -117,7 +118,8 @@ theorem homologyLetter_comp_map {Z : Type u} [TopologicalSpace Z]
           TopCat.ofHom ψ :=
     TopCat.ext fun z ↦ (congrArg g (coe_filtrationLetter_eq_letter_counit (X := X) z)).trans (h _)
   funext n
-  rw [GradedObject.categoryOfGradedObjects_comp, homologyLetter_eq_singularHomologyMapOfGeneratedBy]
+  rw [GradedObject.categoryOfGradedObjects_comp, homologyLetter_eq_singularHomologyMapOfGeneratedBy,
+    Functor.pi'_map, Functor.pi'_map]
   refine (singularHomologyMapOfGeneratedBy_comp_map (X := TopCat.of X) _ _ _ _ n).trans ?_
   rw [hψ]
   exact singularHomologyMapOfGeneratedBy_counit_comp (X := TopCat.of X) _ _ _ n
@@ -175,7 +177,8 @@ theorem homologyMulLetter_comp_map_subtypeVal (r : ℕ) :
   rw [GradedObject.categoryOfGradedObjects_comp, GradedObject.categoryOfGradedObjects_comp]
   refine GradedObject.Monoidal.tensorObj_ext _ _ fun p q hpq ↦ ?_
   rw [GradedObject.Monoidal.ι_tensorHom_assoc, ← Category.assoc]
-  refine ModuleCat.hom_ext (TensorProduct.ext' fun a b ↦ ?_)
+  rw [KContinuousMul.ιTensorObj_gradedSingularHomology_mul]
+  refine ModuleCat.MonoidalCategory.tensor_ext fun a b ↦ ?_
   let j : TopCat.of (filtration X x₀ r) ⟶ TopCat.of (JamesReducedProduct X x₀) :=
     TopCat.ofHom (ContinuousMap.subtypeVal (filtration X x₀ r))
   let j' : TopCat.of (filtration X x₀ (r + 1)) ⟶ TopCat.of (JamesReducedProduct X x₀) :=
@@ -185,9 +188,9 @@ theorem homologyMulLetter_comp_map_subtypeVal (r : ℕ) :
   have h₁ := congrArg (((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{u} k) n).obj
     (ModuleCat.of k k)).map j') (ι_homologyMulLetter_tmul k r p q n hpq a b)
   rw [filtrationProdHomologyMap_def] at h₁
-  have h₂ := ConcreteCategory.congr_hom (singularHomologyMapOfGeneratedBy_comp_map
-    (X := TopCat.of (filtration X x₀ r × X)) (ModuleCat.of k k) G
-    (TopCat.ofHom (filtrationMulLetter X x₀ r)) j' n) c
+  have h₂ := (ModuleCat.comp_apply _ _ c).symm.trans (ConcreteCategory.congr_hom
+    (singularHomologyMapOfGeneratedBy_comp_map (X := TopCat.of (filtration X x₀ r × X))
+      (ModuleCat.of k k) G (TopCat.ofHom (filtrationMulLetter X x₀ r)) j' n) c)
   have h₃ := KContinuousMul.pontryaginMul_singularHomologyMapOfGeneratedBy
     (A := TopCat.of (filtration X x₀ r)) (B := TopCat.of X)
     (TopCat.ofHom (WithGeneratedByTopology.counit G (filtration X x₀ r)) ≫ j)
@@ -202,13 +205,12 @@ theorem homologyMulLetter_comp_map_subtypeVal (r : ℕ) :
   rw [← homologyLetter_eq_singularHomologyMapOfGeneratedBy] at h₃
   have h₄ := ConcreteCategory.congr_hom (singularHomologyMapOfGeneratedBy_counit_comp
     (X := TopCat.of (filtration X x₀ r)) (ModuleCat.of k k) G j p) a
-  have h₅ := ConcreteCategory.congr_hom (KContinuousMul.ιTensorObj_gradedSingularHomology_mul
-    (k := k) (M := JamesReducedProduct X x₀) hpq)
-    (((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{u} k) p).obj
-      (ModuleCat.of k k)).map j a ⊗ₜ homologyLetter X x₀ k q b)
-  -- Both sides are composites applied to `a ⊗ b`: `h₁` to `h₅` compute them one map at a time.
+  -- The two sides of the goal, evaluated at `a ⊗ b`.
+  refine (ModuleCat.comp_apply _ _ _).trans (Eq.trans ?_ (((ModuleCat.comp_apply _ _ _).trans
+    (congrArg _ (ModuleCat.MonoidalCategory.tensorHom_tmul _ _ a b))).trans
+      (TensorProduct.lift.tmul _ _)).symm)
   exact h₁.trans (h₂.trans (h₃.symm.trans
-    ((congrArg (KContinuousMul.pontryaginMul k _ p q n hpq · _) h₄).trans h₅.symm)))
+    (congrArg (KContinuousMul.pontryaginMul k _ p q n hpq · _) h₄)))
 
 /-- The map `H_*(X, x₀; k)^{⊗ r} ⟶ H_*(J_r X; k)` followed by the inclusion of `J_r X` is the
 `r`-fold Pontryagin product of the letters. -/

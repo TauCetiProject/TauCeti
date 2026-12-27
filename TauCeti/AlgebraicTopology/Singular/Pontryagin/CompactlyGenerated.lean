@@ -121,10 +121,10 @@ theorem pontryaginMul_singularHomologyMapOfGeneratedBy {A B : TopCat.{u}}
       Equiv.apply_symm_apply, ContinuousMap.fst_apply, ContinuousMap.snd_apply]
   have h₁ := singularHomologyCrossBilinear_singularHomologyMapOfGeneratedBy G k φ ψ
     (TopCat.ofHom θ) hθ p q n h a b
-  have h₂ := ConcreteCategory.congr_hom (singularHomologyMapOfGeneratedBy_comp
-    (X := TopCat.of (A × B)) (Y := TopCat.of (M × M)) (ModuleCat.of k k) G (TopCat.ofHom θ)
-    (TopCat.ofHom (mulMap M)) χ (fun z ↦ ?_) n)
-      (TopCat.singularHomologyCrossBilinear k A B p q n h a b)
+  have h₂ := (ModuleCat.comp_apply _ _ _).symm.trans (ConcreteCategory.congr_hom
+    (singularHomologyMapOfGeneratedBy_comp (X := TopCat.of (A × B)) (Y := TopCat.of (M × M))
+      (ModuleCat.of k k) G (TopCat.ofHom θ) (TopCat.ofHom (mulMap M)) χ (fun z ↦ ?_) n)
+    (TopCat.singularHomologyCrossBilinear k A B p q n h a b))
   · exact (pontryaginMul_apply h _ _).trans ((congrArg _ h₁).trans h₂)
   · obtain ⟨⟨x, y⟩, rfl⟩ := (WithGeneratedByTopology.equiv (X := G)).symm.surjective z
     exact (mulMap_apply _).trans ((congrArg (fun p : M × M ↦ p.1 * p.2) (hθ x y)).trans
@@ -153,8 +153,9 @@ theorem singularHomologyMap_pontryaginMul (f : C(M, N)) (hf : ∀ x y, f (x * y)
       (TopCat.ofHom f) (fun z ↦ ?_) n)
     (TopCat.singularHomologyCrossBilinear k (TopCat.of M) (TopCat.of M) p q n h a b)
   · rw [ContinuousMap.singularHomologyMap_eq_singularHomologyFunctor_map] at h₁ ⊢
-    exact (congrArg _ (pontryaginMul_apply h a b)).trans (h₂.symm.trans
-      ((congrArg _ h₁).trans (pontryaginMul_apply h _ _).symm))
+    exact (congrArg _ (pontryaginMul_apply h a b)).trans (((ModuleCat.comp_apply _ _ _).symm.trans
+      (h₂.symm.trans (ModuleCat.comp_apply _ _ _))).trans
+        ((congrArg _ h₁).trans (pontryaginMul_apply h _ _).symm))
   · exact (mulMap_apply _).trans ((hf _ _).symm.trans (congrArg f (mulMap_apply z)).symm)
 
 end Naturality
@@ -192,8 +193,9 @@ theorem pontryaginMul_assoc [Semigroup M] [KContinuousMul M] {p q r pq qr n : �
   have hid (m : ℕ) (x : ((singularChains k).obj (TopCat.of M)).homology m) :
       singularHomologyMapOfGeneratedBy (ModuleCat.of k k) G
         (TopCat.ofHom (WithGeneratedByTopology.counit G M)) m x = x :=
-    ConcreteCategory.congr_hom
-      (singularHomologyMapOfGeneratedBy_counit (ModuleCat.of k k) G (TopCat.of M) m) x
+    (ConcreteCategory.congr_hom
+      (singularHomologyMapOfGeneratedBy_counit (ModuleCat.of k k) G (TopCat.of M) m) x).trans
+        (ModuleCat.id_apply _ x)
   have hL := pontryaginMul_singularHomologyMapOfGeneratedBy (A := TopCat.of (M × M))
     (B := TopCat.of M) (TopCat.ofHom (mulMap M))
     (TopCat.ofHom (WithGeneratedByTopology.counit G M)) (TopCat.ofHom χ)
@@ -219,9 +221,9 @@ theorem pontryaginMul_assoc [Semigroup M] [KContinuousMul M] {p q r pq qr n : �
   rw [CategoryTheory.Functor.map_id, Category.comp_id] at hχ
   rw [ContinuousMap.singularHomologyMap_eq_singularHomologyFunctor_map] at hA
   rw [hid] at hL hR
-  exact (congrArg (pontryaginMul k M pq r n hn · c) (pontryaginMul_apply hpq a b)).trans
-    (hL.trans (hχ.symm.trans ((congrArg _ hA).trans (hR.symm.trans
-      (congrArg (pontryaginMul k M p qr n hn' a) (pontryaginMul_apply hqr b c).symm)))))
+  rw [pontryaginMul_apply hpq a b, pontryaginMul_apply hqr b c]
+  exact hL.trans ((hχ.symm.trans (ModuleCat.comp_apply _ _ _)).trans
+    ((congrArg _ hA).trans hR.symm))
 
 /-- The class of the point `1` is a right unit: `a · r[1] = r a` for `r ∈ k`. -/
 @[simp]
@@ -238,7 +240,8 @@ theorem pontryaginMul_singularHomology₀Section_one [MulOneClass M] [KContinuou
   rw [CategoryTheory.Functor.map_id] at h₂
   rw [ContinuousMap.singularHomologyMap_eq_singularHomologyFunctor_map] at h₁
   exact (pontryaginMul_apply _ _ _).trans ((congrArg _ h₁).trans ((map_smul _ r _).trans
-    (congrArg (r • ·) h₂)))
+    (congrArg (r • ·) ((ModuleCat.comp_apply _ _ _).symm.trans
+      (h₂.trans (ModuleCat.id_apply _ _))))))
 
 /-- The class of the point `1` is a left unit: `r[1] · b = r b` for `r ∈ k`. -/
 @[simp]
@@ -256,7 +259,8 @@ theorem singularHomology₀Section_one_pontryaginMul [MulOneClass M] [KContinuou
   rw [CategoryTheory.Functor.map_id] at h₂
   rw [ContinuousMap.singularHomologyMap_eq_singularHomologyFunctor_map] at h₁
   exact (pontryaginMul_apply _ _ _).trans ((congrArg _ h₁).trans ((map_smul _ r _).trans
-    (congrArg (r • ·) h₂)))
+    (congrArg (r • ·) ((ModuleCat.comp_apply _ _ _).symm.trans
+      (h₂.trans (ModuleCat.id_apply _ _))))))
 
 /-- On a topological monoid, this Pontryagin product is `TopCat.pontryaginMul`. -/
 theorem pontryaginMul_eq_topCatPontryaginMul [Monoid M] [ContinuousMul M] {p q n : ℕ}
@@ -280,7 +284,8 @@ theorem pontryaginMul_eq_topCatPontryaginMul [Monoid M] [ContinuousMul M] {p q n
   rw [← hM, TopCat.singularHomologyCrossBilinear_apply] at h₁
   exact ((pontryaginMul_apply h a b).trans (congrArg _
     (TopCat.singularHomologyCrossBilinear_apply k _ _ p q n h a b))).trans (h₁.trans
-      (h₂.symm.trans (TopCat.pontryaginMul_apply p q n h a b).symm))
+      ((h₂.trans ((ModuleCat.comp_apply _ _ _).trans (ModuleCat.comp_apply _ _ _))).symm.trans
+        (TopCat.pontryaginMul_apply p q n h a b).symm))
 
 end Laws
 

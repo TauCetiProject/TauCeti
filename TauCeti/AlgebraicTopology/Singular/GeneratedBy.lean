@@ -432,12 +432,12 @@ theorem singularHomologyCrossBilinear_singularHomologyMapOfGeneratedBy (k : Type
   obtain ⟨b', rfl⟩ := (ConcreteCategory.bijective_of_isIso
     (((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{u} k) q).obj (ModuleCat.of k k)).map
       (TopCat.ofHom (WithGeneratedByTopology.counit G B)))).2 b
-  have hφ := ConcreteCategory.congr_hom
+  have hφ := (ModuleCat.comp_apply _ _ a').symm.trans (ConcreteCategory.congr_hom
     (singularHomologyFunctor_map_counit_comp_singularHomologyMapOfGeneratedBy
-      (ModuleCat.of k k) G φ p) a'
-  have hψ := ConcreteCategory.congr_hom
+      (ModuleCat.of k k) G φ p) a')
+  have hψ := (ModuleCat.comp_apply _ _ b').symm.trans (ConcreteCategory.congr_hom
     (singularHomologyFunctor_map_counit_comp_singularHomologyMapOfGeneratedBy
-      (ModuleCat.of k k) G ψ q) b'
+      (ModuleCat.of k k) G ψ q) b')
   have h₁ := TopCat.singularHomologyCrossBilinear_naturality k
     (TopCat.ofHom (WithGeneratedByTopology.counit G A))
     (TopCat.ofHom (WithGeneratedByTopology.counit G B)) p q n h a' b'
@@ -467,7 +467,8 @@ theorem singularHomologyCrossBilinear_singularHomologyMapOfGeneratedBy (k : Type
   have h₄ : singularHomologyMapOfGeneratedBy (X := TopCat.of (A × B)) (ModuleCat.of k k) G χ n
       (((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{u} k) n).obj (ModuleCat.of k k)).map
         c e) = ((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{u} k) n).obj
-          (ModuleCat.of k k)).map d e := ConcreteCategory.congr_hom h₃ e
+          (ModuleCat.of k k)).map d e :=
+    (ModuleCat.comp_apply _ _ e).symm.trans (ConcreteCategory.congr_hom h₃ e)
   exact (congrArg₂ (TopCat.singularHomologyCrossBilinear k A' B' p q n h · ·) hφ hψ).trans
     (h₂.symm.trans (h₄.symm.trans (congrArg _ h₁)))
 

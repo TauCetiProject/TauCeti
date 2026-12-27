@@ -51,17 +51,93 @@ namespace KContinuousMul
 
 variable (k : Type u) [CommRing k] (M : Type u) [TopologicalSpace M]
 
-variable {k M} in
-/-- The Pontryagin product is compatible with transport along equalities of degrees. -/
-theorem eqToHom_pontryaginMul [Mul M] [KContinuousMul M] {p q n n' : ℕ} (h : p + q = n)
-    (hn : n = n')
+/-- The Pontryagin product as a morphism out of the tensor product. -/
+private abbrev pontryaginMulHom [Mul M] [KContinuousMul M] (p q n : ℕ) (h : p + q = n) :
+    ((singularChains k).obj (TopCat.of M)).homology p ⊗
+        ((singularChains k).obj (TopCat.of M)).homology q ⟶
+      ((singularChains k).obj (TopCat.of M)).homology n :=
+  ModuleCat.ofHom (TensorProduct.lift (pontryaginMul k M p q n h))
+
+/-- The class of the point `1`, as a morphism `k ⟶ H₀(M; k)`. -/
+private abbrev pontryaginOneHom [One M] :
+    𝟙_ (ModuleCat.{u} k) ⟶ ((singularChains k).obj (TopCat.of M)).homology 0 :=
+  singularHomology₀Section (ModuleCat.of k k) (X := TopCat.of M) 1
+
+section Laws
+
+variable {k M}
+
+/-- The morphism `pontryaginMulHom` sends `a ⊗ b` to the Pontryagin product of `a` and `b`. -/
+private theorem pontryaginMulHom_tmul [Mul M] [KContinuousMul M] {p q n : ℕ} (h : p + q = n)
     (a : ((singularChains k).obj (TopCat.of M)).homology p)
     (b : ((singularChains k).obj (TopCat.of M)).homology q) :
-    eqToHom (congrArg ((gradedSingularHomology (ModuleCat.of k k)).obj (TopCat.of M)) hn)
-        (pontryaginMul k M p q n h a b) =
-      pontryaginMul k M p q n' (h.trans hn) a b := by
-  subst hn
-  rfl
+    (pontryaginMulHom k M p q n h).hom (a ⊗ₜ b) = pontryaginMul k M p q n h a b :=
+  TensorProduct.lift.tmul (R := k) (R₂ := k) (f' := pontryaginMul k M p q n h) a b
+
+/-- Transport of the Pontryagin product along an equality of degrees, as morphisms. -/
+private theorem pontryaginMulHom_comp_eqToHom [Mul M] [KContinuousMul M] {p q n n' : ℕ}
+    (h : p + q = n) (h' : p + q = n')
+    (e : ((singularChains k).obj (TopCat.of M)).homology n =
+      ((singularChains k).obj (TopCat.of M)).homology n') :
+    pontryaginMulHom k M p q n h ≫ eqToHom e = pontryaginMulHom k M p q n' h' := by
+  obtain rfl : n = n' := h.symm.trans h'
+  rw [eqToHom_refl, Category.comp_id]
+
+/-- The left unit law of the Pontryagin product, as morphisms. -/
+private theorem pontryaginOneHom_whiskerRight_pontryaginMulHom [MulOneClass M] [KContinuousMul M]
+    {q n : ℕ} (h : 0 + q = n) (e : ((singularChains k).obj (TopCat.of M)).homology q =
+      ((singularChains k).obj (TopCat.of M)).homology n) :
+    (pontryaginOneHom k M ▷ _) ≫ pontryaginMulHom k M 0 q n h = (λ_ _).hom ≫ eqToHom e := by
+  obtain rfl : q = n := (zero_add q).symm.trans h
+  refine ModuleCat.MonoidalCategory.tensor_ext fun r b ↦ ?_
+  simp only [ModuleCat.hom_comp, LinearMap.comp_apply, pontryaginMulHom_tmul, eqToHom_refl,
+    ModuleCat.hom_id, LinearMap.id_apply, ModuleCat.MonoidalCategory.whiskerRight_apply,
+    ModuleCat.MonoidalCategory.leftUnitor_hom_apply]
+  exact singularHomology₀Section_one_pontryaginMul q r b
+
+/-- The right unit law of the Pontryagin product, as morphisms. -/
+private theorem whiskerLeft_pontryaginOneHom_pontryaginMulHom [MulOneClass M] [KContinuousMul M]
+    {p n : ℕ} (h : p + 0 = n) (e : ((singularChains k).obj (TopCat.of M)).homology p =
+      ((singularChains k).obj (TopCat.of M)).homology n) :
+    (_ ◁ pontryaginOneHom k M) ≫ pontryaginMulHom k M p 0 n h = (ρ_ _).hom ≫ eqToHom e := by
+  obtain rfl : p = n := (add_zero p).symm.trans h
+  refine ModuleCat.MonoidalCategory.tensor_ext fun a r ↦ ?_
+  simp only [ModuleCat.hom_comp, LinearMap.comp_apply, pontryaginMulHom_tmul, eqToHom_refl,
+    ModuleCat.hom_id, LinearMap.id_apply, ModuleCat.MonoidalCategory.whiskerLeft_apply,
+    ModuleCat.MonoidalCategory.rightUnitor_hom_apply]
+  exact pontryaginMul_singularHomology₀Section_one p a r
+
+/-- Associativity of the Pontryagin product, as morphisms. -/
+private theorem pontryaginMulHom_assoc [Semigroup M] [KContinuousMul M] {p q r pq qr n n' : ℕ}
+    (hpq : p + q = pq) (hqr : q + r = qr) (hn : pq + r = n) (hn' : p + qr = n')
+    (e : ((singularChains k).obj (TopCat.of M)).homology n' =
+      ((singularChains k).obj (TopCat.of M)).homology n) :
+    (pontryaginMulHom k M p q pq hpq ▷ _) ≫ pontryaginMulHom k M pq r n hn =
+      (α_ _ _ _).hom ≫ (_ ◁ pontryaginMulHom k M q r qr hqr) ≫ pontryaginMulHom k M p qr n' hn' ≫
+        eqToHom e := by
+  rw [pontryaginMulHom_comp_eqToHom hn' (by omega) e]
+  refine ModuleCat.MonoidalCategory.tensor_ext₃' fun a b c ↦ ?_
+  simp only [ModuleCat.hom_comp, LinearMap.comp_apply,
+    ModuleCat.MonoidalCategory.associator_hom_apply]
+  -- `simp` does not apply `whiskerLeft_apply` to the nested tensor `a ⊗ₜ (b ⊗ₜ c)`; `rw` does.
+  rw [ModuleCat.MonoidalCategory.whiskerLeft_apply]
+  simpa [pontryaginMulHom_tmul] using pontryaginMul_assoc hpq hqr hn (by omega) a b c
+
+/-- Naturality of the Pontryagin product, as morphisms. -/
+private theorem pontryaginMulHom_naturality {N : Type u} [TopologicalSpace N] [Mul M]
+    [KContinuousMul M] [Mul N] [KContinuousMul N] (f : C(M, N)) (hf : ∀ x y, f (x * y) = f x * f y)
+    {p q n : ℕ} (h : p + q = n) :
+    pontryaginMulHom k M p q n h ≫
+        HomologicalComplex.homologyMap ((singularChains k).map (TopCat.ofHom f)) n =
+      (HomologicalComplex.homologyMap ((singularChains k).map (TopCat.ofHom f)) p ⊗ₘ
+        HomologicalComplex.homologyMap ((singularChains k).map (TopCat.ofHom f)) q) ≫
+          pontryaginMulHom k N p q n h := by
+  refine ModuleCat.MonoidalCategory.tensor_ext fun a b ↦ ?_
+  simp only [ModuleCat.hom_comp, LinearMap.comp_apply, pontryaginMulHom_tmul,
+    ModuleCat.MonoidalCategory.tensorHom_tmul]
+  exact singularHomologyMap_pontryaginMul f hf h a b
+
+end Laws
 
 variable [Monoid M] [KContinuousMul M]
 
@@ -72,16 +148,11 @@ instance gradedSingularHomologyMonObj :
   GradedObject.monObjOfHomogeneous _
     (singularHomology₀Section (ModuleCat.of k k) (X := TopCat.of M) 1)
     (fun i j ↦ ModuleCat.ofHom (TensorProduct.lift (pontryaginMul k M i j (i + j) rfl)))
-    (fun n ↦ ModuleCat.hom_ext (TensorProduct.ext' fun r b ↦
-      (eqToHom_pontryaginMul (zero_add n) (zero_add n).symm _ b).symm.trans
-        (congrArg _ (singularHomology₀Section_one_pontryaginMul n r b))))
-    (fun n ↦ ModuleCat.hom_ext (TensorProduct.ext' fun a r ↦
-      (eqToHom_pontryaginMul (add_zero n) (add_zero n).symm a _).symm.trans
-        (congrArg _ (pontryaginMul_singularHomology₀Section_one n a r))))
-    (fun i j l ↦ ModuleCat.hom_ext (TensorProduct.ext_threefold fun a b c ↦
-      (pontryaginMul_assoc rfl rfl rfl (add_assoc i j l).symm a b c).trans
-        (eqToHom_pontryaginMul rfl (add_assoc i j l).symm a
-          (pontryaginMul k M j l (j + l) rfl b c)).symm))
+    -- The components of the graded homology are the homology of the singular chains, by definition.
+    -- The laws are tactic blocks so that they may use this file's private lemmas.
+    (fun n ↦ by exact pontryaginOneHom_whiskerRight_pontryaginMulHom _ _)
+    (fun n ↦ by exact whiskerLeft_pontryaginOneHom_pontryaginMulHom _ _)
+    (fun i j l ↦ by exact pontryaginMulHom_assoc _ _ _ _ _)
 
 /-- In degree zero, the unit of `H_*(M; k)` is the class of the point `1`. -/
 @[simp]
@@ -105,7 +176,7 @@ theorem ιTensorObj_gradedSingularHomology_mul {p q n : ℕ} (h : p + q = n) :
     ((gradedSingularHomology (ModuleCat.of k k)).obj (TopCat.of M))
     (fun i j ↦ ModuleCat.ofHom (TensorProduct.lift (pontryaginMul k M i j (i + j) rfl)))
       p q n h).trans
-    (ModuleCat.hom_ext (TensorProduct.ext' fun a b ↦ eqToHom_pontryaginMul rfl h a b))
+    (by exact pontryaginMulHom_comp_eqToHom rfl h _)
 
 variable (k) in
 /-- A continuous monoid homomorphism induces a morphism of graded algebras `H_*(M; k) ⟶ H_*(N; k)`.
@@ -120,13 +191,7 @@ instance isMonHom_gradedSingularHomology_map {N : Type u} [TopologicalSpace N] [
     rw [gradedSingularHomology_one_zero, gradedSingularHomology_one_zero, Category.assoc]
     exact congrArg (_ ≫ ·) (h.trans (congrArg _ (map_one f)))
   · rw [ιTensorObj_gradedSingularHomology_mul_assoc, ιTensorObj_gradedSingularHomology_mul]
-    refine ModuleCat.hom_ext (TensorProduct.ext' fun a b ↦ ?_)
-    have h := singularHomologyMap_pontryaginMul f.toContinuousMap (map_mul f) rfl a b
-    rw [ContinuousMap.singularHomologyMap_eq_singularHomologyFunctor_map,
-      ContinuousMap.singularHomologyMap_eq_singularHomologyFunctor_map,
-      ContinuousMap.singularHomologyMap_eq_singularHomologyFunctor_map] at h
-    -- Both sides are composites applied to `a ⊗ b`: `h` computes them one map at a time.
-    exact h
+    exact pontryaginMulHom_naturality f.toContinuousMap (map_mul f) rfl
 
 end KContinuousMul
 
