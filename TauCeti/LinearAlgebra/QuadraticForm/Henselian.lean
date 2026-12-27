@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.Henselian
 public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 public import Mathlib.RingTheory.Valuation.ValuationRing
 public import TauCeti.LinearAlgebra.QuadraticForm.ExtendScalars
+import TauCeti.LinearAlgebra.SesquilinearForm.Separating
 import TauCeti.RingTheory.Valuation.FinsetDvd
 
 /-!
@@ -77,10 +78,9 @@ theorem exists_mem_maximalIdeal_apply_add_smul_eq_zero [HenselianLocalRing R]
     ∃ s ∈ maximalIdeal R, Q (x + s • y) = 0 := by
   -- `Q (x + s • y)` is the value at `s` of `Q(y) X² + b_Q(x, y) X + Q(x)`.
   have hQ (s : R) : Q (x + s • y) = (C (Q y) * X ^ 2 + C (polar Q x y) * X + C (Q x)).eval s := by
-    have h := polar_smul_right Q s x y
-    simp only [polar, QuadraticMap.map_smul, smul_eq_mul] at h ⊢
-    simp only [eval_add, eval_mul, eval_C, eval_pow, eval_X]
-    linear_combination h
+    rw [QuadraticMap.map_add Q, QuadraticMap.map_smul, polar_smul_right]
+    simp only [eval_add, eval_mul, eval_C, eval_pow, eval_X, smul_eq_mul]
+    ring
   obtain ⟨s, hs, hs0⟩ := HenselianLocalRing.exists_isRoot (a₀ := 0)
     (f := C (Q y) * X ^ 2 + C (polar Q x y) * X + C (Q x)) (by simpa using hx) (by simpa using hxy)
   exact ⟨s, by simpa using hs0, by rw [hQ]; exact hs⟩
@@ -101,10 +101,9 @@ theorem exists_residue_comp_eq_and_apply_eq_zero [HenselianLocalRing R]
     (hx : extendScalars (ResidueField R) Q x = 0)
     (hxy : polar (extendScalars (ResidueField R) Q) x y ≠ 0) :
     ∃ z : ι → R, residue R ∘ z = x ∧ Q z = 0 := by
-  choose x' hx' using fun i ↦ residue_surjective (x i)
-  choose y' hy' using fun i ↦ residue_surjective (y i)
-  obtain rfl : x = algebraMap R (ResidueField R) ∘ x' := funext fun i ↦ (hx' i).symm
-  obtain rfl : y = algebraMap R (ResidueField R) ∘ y' := funext fun i ↦ (hy' i).symm
+  obtain ⟨x', rfl⟩ := (residue_surjective (R := R)).comp_left x
+  obtain ⟨y', rfl⟩ := (residue_surjective (R := R)).comp_left y
+  rw [← ResidueField.algebraMap_eq] at hx hxy ⊢
   rw [extendScalars_apply_algebraMap_comp, ResidueField.algebraMap_eq, residue_eq_zero_iff] at hx
   rw [polar_extendScalars_algebraMap_comp, ResidueField.algebraMap_eq,
     residue_ne_zero_iff_isUnit] at hxy
@@ -121,9 +120,8 @@ theorem not_anisotropic_extendScalars_of_not_anisotropic_residueField [Henselian
     (h : ¬(extendScalars (ResidueField R) Q).Anisotropic) :
     ¬(extendScalars L Q).Anisotropic := by
   obtain ⟨x, hx0, hx⟩ := (not_anisotropic_iff_exists _).mp h
-  obtain ⟨y, hxy⟩ : ∃ y, polar (extendScalars (ResidueField R) Q) x y ≠ 0 := by
-    by_contra! hxy
-    exact hx0 (hQ.1 x fun y ↦ by rw [polarBilin_apply_apply]; exact hxy y)
+  obtain ⟨y, hxy⟩ := hQ.1.exists_apply_ne_zero hx0
+  rw [polarBilin_apply_apply] at hxy
   obtain ⟨z, rfl, hz⟩ := exists_residue_comp_eq_and_apply_eq_zero Q hx hxy
   obtain ⟨i, hi⟩ := Function.ne_iff.mp hx0
   have hzi : IsUnit (z i) := (residue_ne_zero_iff_isUnit _).mp hi

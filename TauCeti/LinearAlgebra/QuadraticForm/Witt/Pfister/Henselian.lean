@@ -154,9 +154,8 @@ theorem not_anisotropic_quadraticPfister_of_residue_eq_one [HenselianLocalRing R
     have h4 : 4 * a₀ ∈ maximalIdeal R := by
       rw [show (4 : R) * a₀ = 2 * (2 * a₀) by ring]
       exact Ideal.mul_mem_right _ _ ((mem_maximalIdeal _).mpr h2)
-    have ha₀ : IsUnit (1 - 4 * a₀) := by
-      rw [← residue_ne_zero_iff_isUnit, map_sub, map_one, (residue_eq_zero_iff _).mpr h4, sub_zero]
-      exact one_ne_zero
+    have ha₀ : IsUnit (1 - 4 * a₀) :=
+      isUnit_one_sub_self_of_mem_nonunits _ ((mem_maximalIdeal _).mp h4)
     exact not_anisotropic_quadraticPfister_of_not_anisotropic_residue ε ha₀
       (not_anisotropic_quadraticPfister_of_isSquare _ _ (i := i) (by simpa using hres))
 
