@@ -94,9 +94,9 @@ variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpa
 
 namespace IsSectionClassicalElliptic
 
-variable {EG : Type*} [NormedAddCommGroup EG] [NormedSpace ℝ EG] [FiniteDimensional ℝ EG]
+variable {EG : Type*} [NormedAddCommGroup EG] [NormedSpace ℝ EG]
   {HG : Type*} [TopologicalSpace HG] {IG : ModelWithCorners ℝ EG HG} [IG.Boundaryless]
-  [ChartedSpace HG G] [LieGroup IG ∞ G] [CompactSpace G] [T2Space G]
+  [ChartedSpace HG G] [LieGroup IG ∞ G] [CompactSpace G]
   [ContMDiffSMul IG 𝓘(ℝ, CoordinateSpace n) ∞ G M]
 
 /-- **An equivariant elliptic operator can be brought to any order `k ≥ 0` without changing its

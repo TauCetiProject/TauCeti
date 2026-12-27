@@ -12,6 +12,7 @@ import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Elliptic.Cokern
 import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Elliptic.Green
 import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.HaarAverage.SmoothAction
 import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Symbol.Adjoint.FormalAdjoint
+import TauCeti.Geometry.Lie.Basic
 import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Invariant
 import TauCeti.MeasureTheory.Function.LpSection.Action
 
@@ -104,14 +105,15 @@ private theorem add_projection_apply_eq
   rw [LinearMap.add_apply, ContMDiffSection.coe_add, Pi.add_apply, hAG g u v huv y, hv, hproj, hS]
   simp
 
-variable {EG : Type*} [NormedAddCommGroup EG] [NormedSpace ℝ EG] [FiniteDimensional ℝ EG]
+variable {EG : Type*} [NormedAddCommGroup EG] [NormedSpace ℝ EG]
   {HG : Type*} [TopologicalSpace HG] {IG : ModelWithCorners ℝ EG HG} [IG.Boundaryless]
-  [TopologicalSpace G] [ChartedSpace HG G] [LieGroup IG ∞ G] [CompactSpace G] [T2Space G]
+  [TopologicalSpace G] [ChartedSpace HG G] [LieGroup IG ∞ G] [CompactSpace G]
   [ContMDiffSMul IG 𝓘(ℝ, CoordinateSpace n) ∞ G M]
 
 /-- An equivariant classical operator of order `k ≠ 0` with a positive scalar principal symbol which
 is formally self-adjoint for an invariant density, on a manifold of positive dimension. -/
-private theorem exists_forall_integral_inner_eq_and_apply_eq [NeZero n] [SecondCountableTopology M]
+private theorem exists_forall_integral_inner_eq_and_apply_eq [FiniteDimensional ℝ EG] [T2Space G]
+    [NeZero n] [SecondCountableTopology M]
     [MeasurableSpace M] [BorelSpace M] {μ : Measure M} [IsFiniteMeasure μ]
     [ContinuousFiberNorm V E] (hμ : HasSmoothPositiveDensity (CoordinateSpace n) μ)
     (hμG : ∀ g : G, MeasurePreserving (g • ·) μ μ)
@@ -143,23 +145,21 @@ private theorem exists_forall_integral_inner_eq_and_apply_eq [NeZero n] [SecondC
     Φ.formalAdjoint_apply_eq Φ hμG hTT' hΦ.exists_contMDiffSection_apply_eq hTG huv y
   have hT'σ (x : M) (ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) :
       sectionClassicalPrincipalSymbol k T' x ξ = (q x ξ : ℂ) • LinearMap.id := by
-    refine LinearMap.ext fun w ↦ ext_inner_left ℂ fun u ↦ ?_
-    rw [← inner_sectionClassicalPrincipalSymbol_eq_of_forall_integral_inner_eq hμ hE hE hT hTT',
-      hTσ]
-    simp only [LinearMap.smul_apply, LinearMap.id_apply, inner_smul_left, inner_smul_right,
-      Complex.conj_ofReal]
-  have hT'T (u v : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) :
-      ∫ x, ⟪T' u x, v x⟫_ℂ ∂μ = ∫ x, ⟪u x, T v x⟫_ℂ ∂μ := by
-    simp only [← ContMDiffSection.inner_toLp] at hTT' ⊢
-    rw [← inner_conj_symm, ← hTT', inner_conj_symm]
+    have := VectorBundle.finiteDimensional ℂ V E x
+    rw [sectionClassicalPrincipalSymbol_eq_sectionSymbolAdjoint_of_forall_integral_inner_eq hμ hE hE
+      hT hTT', sectionSymbolAdjoint_eq, hTσ, map_smulₛₗ, LinearMap.adjoint_id, Complex.conj_ofReal]
   refine ⟨(2⁻¹ : ℂ) • (T + T'), Submodule.smul_mem _ _ (add_mem hT hT'), ⟨q, hqpos, fun x ξ ↦ ?_⟩,
     fun u v ↦ ?_, fun g u v huv y ↦ ?_⟩
   · rw [sectionClassicalPrincipalSymbol_smul (add_mem hT hT'), sectionClassicalPrincipalSymbol_add
       hT hT', hTσ, hT'σ, ← two_smul ℂ, smul_smul, inv_mul_cancel₀ two_ne_zero, one_smul]
-  · simp only [← ContMDiffSection.inner_toLp] at hTT' hT'T ⊢
-    simp only [LinearMap.smul_apply, LinearMap.add_apply, map_smul, map_add, inner_smul_left,
-      inner_smul_right, inner_add_left, inner_add_right, hTT', hT'T]
-    simp [map_ofNat, add_comm]
+  · -- `T + T'` is formally self-adjoint, and the real scalar `1 / 2` moves across.
+    have h := ContMDiffSection.forall_integral_inner_add_eq hTT' hTT' u v
+    rw [add_comm T'] at h
+    have hs (s : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) (x : M) :
+        ((2⁻¹ : ℂ) • s) x = (2⁻¹ : ℂ) • s x :=
+      rfl
+    simp only [LinearMap.smul_apply, hs, inner_smul_left, inner_smul_right, integral_const_mul, h,
+      map_inv₀, map_ofNat]
   · simp [hTG g u v huv y, hT'G g u v huv y]
 
 /-- **Equivariant order-reducing operators.** Let a compact Lie group `G` act smoothly on a compact
@@ -191,6 +191,9 @@ theorem exists_bijective_sectionClassicalPrincipalSymbol_eq_smul_id_and_apply_eq
       inferInstanceAs (Subsingleton (CoordinateSpace n))
     exact absurd (ContinuousLinearMap.ext fun v ↦ by simp [Subsingleton.elim v 0]) hξ
   have : NeZero n := ⟨hn.ne'⟩
+  -- A compact Lie group is Hausdorff and modelled on a finite-dimensional space.
+  have : T2Space G := IG.t2Space_of_lieGroup ∞
+  have := FiniteDimensional.of_locallyCompact_manifold (𝕜 := ℝ) G IG
   rcases eq_or_ne k 0 with rfl | hk
   · exact ⟨LinearMap.id, id_mem_sectionClassicalPseudodifferentialOperators,
       isSectionClassicalElliptic_id, Function.bijective_id, ⟨1, fun _ _ _ ↦ one_pos,

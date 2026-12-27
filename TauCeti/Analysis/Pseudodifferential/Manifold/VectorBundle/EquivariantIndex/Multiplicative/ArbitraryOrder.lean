@@ -214,49 +214,6 @@ variable {EG : Type*} [NormedAddCommGroup EG] [NormedSpace ℝ EG] [FiniteDimens
   [IsTopologicalGroup H] [ChartedSpace HH H] [T2Space H] [LieGroup IH ∞ H] [CompactSpace H]
   [ContMDiffSMul IH 𝓘(ℝ, CoordinateSpace n₂) ∞ H M₂]
 
-omit [CompactSpace M₁] [SecondCountableTopology M₁] [MeasurableSpace M₁] [BorelSpace M₁]
-  [CompactSpace M₂] [SecondCountableTopology M₂] [MeasurableSpace M₂] [BorelSpace M₂]
-  [ContinuousFiberNorm V₀ E₀] [ContinuousFiberNorm V₁ E₁] [ContinuousFiberNorm W₀ F₀]
-  [ContinuousFiberNorm W₁ F₁]
-  [ContMDiffVectorBundle ∞ (ProjectiveTensor ℂ V₀ W₀ × ProjectiveTensor ℂ V₁ W₁)
-    (HermitianSum ℂ (ExternalTensor ℂ E₀ F₀) (ExternalTensor ℂ E₁ F₁))
-    𝓘(ℝ, CoordinateSpace (n₁ + n₂))]
-  [VectorBundle ℝ (ProjectiveTensor ℂ V₁ W₀ × ProjectiveTensor ℂ V₀ W₁)
-    (HermitianSum ℂ (ExternalTensor ℂ E₁ F₀) (ExternalTensor ℂ E₀ F₁))]
-  [ContMDiffVectorBundle ∞ (ProjectiveTensor ℂ V₁ W₀ × ProjectiveTensor ℂ V₀ W₁)
-    (HermitianSum ℂ (ExternalTensor ℂ E₁ F₀) (ExternalTensor ℂ E₀ F₁))
-    𝓘(ℝ, CoordinateSpace (n₁ + n₂))] [NeZero (n₁ + n₂)] in
-/-- The Hermitian metric of `E₀ ⊠ F₀ ⊕ E₁ ⊠ F₁` is smooth if those of the four bundles are. -/
-private theorem isContMDiffRiemannianBundle_hermitianSum_externalTensor
-    (hE₀ : letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (E₀ x)
-      IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n₁) ∞ V₀ E₀)
-    (hE₁ : letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (E₁ x)
-      IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n₁) ∞ V₁ E₁)
-    (hF₀ : letI := fun y ↦ InnerProductSpace.rclikeToReal ℂ (F₀ y)
-      IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n₂) ∞ W₀ F₀)
-    (hF₁ : letI := fun y ↦ InnerProductSpace.rclikeToReal ℂ (F₁ y)
-      IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n₂) ∞ W₁ F₁) :
-    letI := fun p ↦ InnerProductSpace.rclikeToReal ℂ
-      (HermitianSum ℂ (ExternalTensor ℂ E₀ F₀) (ExternalTensor ℂ E₁ F₁) p)
-    IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace (n₁ + n₂)) ∞
-      (ProjectiveTensor ℂ V₀ W₀ × ProjectiveTensor ℂ V₁ W₁)
-      (HermitianSum ℂ (ExternalTensor ℂ E₀ F₀) (ExternalTensor ℂ E₁ F₁)) := by
-  let : ∀ p, Module ℝ (ExternalTensor ℂ E₀ F₀ p) := fun _ ↦ NormedSpace.toModule
-  have : VectorBundle ℝ (ProjectiveTensor ℂ V₀ W₀) (ExternalTensor ℂ E₀ F₀) :=
-    VectorBundle.restrictScalars ℝ ℂ _ _
-  let : ∀ p, Module ℝ (ExternalTensor ℂ E₁ F₁ p) := fun _ ↦ NormedSpace.toModule
-  have : VectorBundle ℝ (ProjectiveTensor ℂ V₁ W₁) (ExternalTensor ℂ E₁ F₁) :=
-    VectorBundle.restrictScalars ℝ ℂ _ _
-  have : ContMDiffVectorBundle ∞ (ProjectiveTensor ℂ V₀ W₀) (ExternalTensor ℂ E₀ F₀)
-      𝓘(ℝ, CoordinateSpace (n₁ + n₂)) :=
-    ContMDiffVectorBundle.externalTensor_restrictScalars_prodEuclideanChartedSpace
-  have : ContMDiffVectorBundle ∞ (ProjectiveTensor ℂ V₁ W₁) (ExternalTensor ℂ E₁ F₁)
-      𝓘(ℝ, CoordinateSpace (n₁ + n₂)) :=
-    ContMDiffVectorBundle.externalTensor_restrictScalars_prodEuclideanChartedSpace
-  exact HermitianSum.isContMDiffRiemannianBundle
-    (hE₀.externalTensor_rclikeToReal_prodEuclideanChartedSpace hF₀)
-    (hE₁.externalTensor_rclikeToReal_prodEuclideanChartedSpace hF₁)
-
 namespace IsSectionClassicalElliptic
 
 omit [SecondCountableTopology M₁] [MeasurableSpace M₁] [BorelSpace M₁] [SecondCountableTopology M₂]
@@ -424,7 +381,7 @@ private theorem sectionChartSobolevEquivariantIndex_eq_contRepRingExternalTensor
       (he' := hed) (φ := ψd) (t' := td) (χ := ρd) (hχ := hρd) (b' := bd) (hφ := hψd)
       (hχφ := hρψd) (hμG := IndependentProd.measurePreserving_smul hμG hνH) zero_le_one hm
       (hΦ₀.hermitianSum_externalTensor hΦ₁ hΨ₀ hΨ₁) (hΦ₁.hermitianSum_externalTensor hΦ₀ hΨ₀ hΨ₁)
-      (isContMDiffRiemannianBundle_hermitianSum_externalTensor hE₀ hE₁ hF₀ hF₁) hR' hR'G
+      (hE₀.hermitianSum_externalTensor_rclikeToReal_prodEuclideanChartedSpace hE₁ hF₀ hF₁) hR' hR'G
   -- `R` and `R''` are joined by a homotopy, since the factors of their symbols are.
   exact (sectionChartSobolevEquivariantIndex_eq_of_sectionExternalProductCotangentSymbol_adjoint
     (hμ := hμ.prod hν) (hμG := IndependentProd.measurePreserving_smul hμG hνH) χ χ hq₁0 hq₂0 hq₁pos
