@@ -82,7 +82,7 @@ noncomputable section
 
 open Bundle Function Manifold MulOpposite Set Filter
 open scoped ContDiff Manifold Topology
-open TauCeti.ManifoldTotalSpace (proj op_smul_eq_op_smul_iff)
+open TauCeti.ManifoldTotalSpace (proj)
 
 namespace TauCeti
 
@@ -307,7 +307,7 @@ theorem mfderiv_horizontalExtension_apply_eq_zero
     {v : TangentSpace (IB.prod IG) x} (hv : v ∈ horizontalDistribution A x) :
     mfderiv (IB.prod IG) IF (horizontalExtension A x₀ c) x v = 0 := by
   by_cases hd : MDifferentiableAt (IB.prod IG) IF (horizontalExtension A x₀ c) x
-  case neg => rw [mfderiv_zero_of_not_mdifferentiableAt hd]; rfl
+  case neg => rw [mfderiv_zero_of_not_mdifferentiableAt hd, zero_apply]
   obtain ⟨γ, -, hγ, -, hvel⟩ := hA.exists_contMDiff_curveVelocity_comp_horizontalLift_eq hx hv hd 0
   have hconst : horizontalExtension A x₀ c ∘ horizontalLift A γ 0 x =
       fun _ ↦ horizontalExtension A x₀ c x :=

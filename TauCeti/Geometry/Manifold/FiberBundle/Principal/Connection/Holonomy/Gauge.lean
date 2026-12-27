@@ -446,7 +446,7 @@ theorem flatHolonomy_ofCurve (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅
   have hA := (mem_flatConnectionForms_iff hβ).1 A.property
   rw [flatHolonomy_eq_holonomy hβ hx₀ A
     (WithHorizontalLeafTopology.isQuotientCoveringMap_proj hA.1 hA.2)]
-  exact hA.1.holonomy_ofCurve_of_flat hA.2 hx₀ hγ hs ht
+  exact hA.1.holonomy_ofCurve_of_gaugeCurvature_eq_zero hA.2 hx₀ hγ hs ht
 
 variable [PreconnectedSpace B]
 

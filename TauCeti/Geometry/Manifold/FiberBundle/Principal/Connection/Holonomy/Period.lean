@@ -209,8 +209,11 @@ theorem horizontalPeriod_op_smul (g : G) (t : ℝ) :
   have hd := (hA.isEhresmannConnectionHom_op_smul g).mdifferentiable
   rw [← comp_def (fun y : ManifoldTotalSpace G P ↦ op g • y),
     Manifold.curveVelocity_map (hd _) (mdifferentiable_horizontalLift A γ s p τ), he]
-  simpa only [comp_apply, Bundle.Trivial, Matrix.vec_single_eq_const] using
-    hb g (horizontalLift A γ s p τ) (Manifold.curveVelocity (IB.prod IG) (horizontalLift A γ s p) τ)
+  have h := hb g (horizontalLift A γ s p τ)
+    (Manifold.curveVelocity (IB.prod IG) (horizontalLift A γ s p) τ)
+  rw [Matrix.vec_single_eq_const, Matrix.vec_single_eq_const] at h
+  -- The values of the form in the trivial bundle have fibre `EG` at both points.
+  exact h
 
 /-- **The cocycle law of horizontal periods.** For a `C²` path through the same point of the base
 at times `s` and `t`, and an Ad-equivariant one-form `b`, the periods based at `p` satisfy

@@ -65,7 +65,7 @@ noncomputable section
 open Bundle Function Manifold MulOpposite Set Filter
 open scoped ContDiff Manifold Topology
 open TauCeti.ManifoldTotalSpace (fiberwiseMap homeomorph proj proj_fiberwiseMap
-  proj_comp_fiberwiseMap surjective_mfderiv_proj_comp_fiberwiseMap op_smul_eq_op_smul_iff)
+  proj_comp_fiberwiseMap surjective_mfderiv_proj_comp_fiberwiseMap)
 
 namespace TauCeti.PrincipalBundle
 

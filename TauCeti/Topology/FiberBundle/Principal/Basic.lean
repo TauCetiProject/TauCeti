@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Group.Action.Opposite
 public import Mathlib.Algebra.Group.Action.Pretransitive
 public import Mathlib.Topology.Algebra.Group.Defs
 public import Mathlib.Topology.Algebra.MulAction
+public import TauCeti.Algebra.Group.Action.Opposite
 public import TauCeti.Algebra.Group.Action.TotalSpace
 public import TauCeti.Topology.FiberBundle.Pullback
 import TauCeti.Topology.FiberBundle.Trivialization
@@ -30,7 +31,7 @@ class `TauCeti.PrincipalBundle` asks for it on every trivialization of the atlas
 preferred trivialization at each point. No second topology is put on the total space.
 
 From equivariance alone each fibre is a `G`-torsor: the action is free
-(`TauCeti.PrincipalBundle.smul_eq_smul_iff`, `TauCeti.PrincipalBundle.isCancelSMul`) and transitive
+(`MulOpposite.op_smul_eq_op_smul_iff`, `TauCeti.PrincipalBundle.isCancelSMul`) and transitive
 (`TauCeti.PrincipalBundle.isPretransitive`). The *division map*
 `TauCeti.PrincipalBundle.division G p q` is the unique `g` with `p • g = q`; in any equivariant
 trivialization whose base set contains the base point it reads `(e p).2⁻¹ * (e q).2`. Coordinate
@@ -217,22 +218,20 @@ variable {G P} [PrincipalBundle G P] {b : B}
 
 /-! ### The fibres are torsors -/
 
-/-- **The action on a fibre is free.** -/
-@[simp]
-theorem smul_eq_smul_iff {p : P b} {g h : G} : op g • p = op h • p ↔ g = h := by
-  refine ⟨fun hgh ↦ ?_, fun hgh ↦ hgh ▸ rfl⟩
-  have hb := mem_baseSet_trivializationAt G P b
-  have := congrArg (fun y : P b ↦ (trivializationAt G P b ⟨b, y⟩).2) hgh
-  simpa only [(trivializationAt G P b).snd_apply_smul hb, mul_right_inj] using this
-
 /-- The right action on each principal fibre is free. -/
 instance isCancelSMul (b : B) : IsCancelSMul Gᵐᵒᵖ (P b) where
-  right_cancel' _ _ _ h := unop_injective (smul_eq_smul_iff.1 h)
+  right_cancel' g h p hgh := by
+    apply unop_injective
+    have hb := mem_baseSet_trivializationAt G P b
+    have he := congrArg (fun y : P b ↦ (trivializationAt G P b ⟨b, y⟩).2) hgh
+    rw [← op_unop g, ← op_unop h, (trivializationAt G P b).snd_apply_smul hb,
+      (trivializationAt G P b).snd_apply_smul hb, mul_right_inj] at he
+    exact he
 
 /-- An element of `G` fixes a point of a fibre only if it is `1`. -/
 @[simp]
 theorem smul_eq_self_iff {p : P b} {g : G} : op g • p = p ↔ g = 1 := by
-  simpa using smul_eq_smul_iff (G := G) (p := p) (g := g) (h := 1)
+  simpa only [op_one, one_smul] using op_smul_eq_op_smul_iff (x := p) (g := g) (h := 1)
 
 variable (G) in
 /-- The division map of a principal bundle: for points `p` and `q` of the fibre over `b`, the unique
@@ -260,7 +259,7 @@ theorem smul_division_mk (p q : P b) :
 
 /-- The division map of `p` and `q` is the unique `g` with `p • g = q`. -/
 theorem division_eq_iff {p q : P b} {g : G} : division G p q = g ↔ op g • p = q := by
-  rw [← smul_eq_smul_iff (p := p), smul_division]
+  rw [← op_smul_eq_op_smul_iff (x := p), smul_division]
   exact eq_comm
 
 /-- **The action on a fibre is transitive.** -/

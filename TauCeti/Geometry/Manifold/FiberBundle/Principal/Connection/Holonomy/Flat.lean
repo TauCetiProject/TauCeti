@@ -121,7 +121,6 @@ noncomputable section
 
 open Bundle Function Manifold MulOpposite Set Topology TopologicalSpace
 open scoped ContDiff Manifold Topology unitInterval
-open TauCeti.ManifoldTotalSpace (op_smul_eq_op_smul_iff)
 
 namespace TauCeti.PrincipalBundle
 

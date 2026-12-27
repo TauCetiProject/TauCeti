@@ -371,7 +371,8 @@ theorem periodCocycle_ofCurve (b : LinearMap.ker (adCovariantExtDeriv hβ hA)) {
   have h := horizontalPrimitive_smul hβ hA hF hp x₀ hx₀ b γ
     (γ⁻¹ • (basepointLift b₀ : UniversalCover b₀))
   rw [smul_inv_smul, horizontalPrimitive_basepointLift, ← hper,
-    hA.holonomy_ofCurve_of_flat hF hx₀ (hc.mdifferentiable one_ne_zero) hs ht] at h
+    hA.holonomy_ofCurve_of_gaugeCurvature_eq_zero hF hx₀
+      (hc.mdifferentiable one_ne_zero) hs ht] at h
   exact (periodCocycle_apply ..).trans (eq_neg_of_add_eq_zero_right (α := EG) h.symm)
 
 /-- **The period cocycle of a covariant derivative is a coboundary**: for a section `ξ` of the

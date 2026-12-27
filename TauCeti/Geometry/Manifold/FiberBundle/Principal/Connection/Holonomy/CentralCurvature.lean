@@ -152,6 +152,13 @@ structure IsFlatCompanion (β : EG →L[ℝ] EG →L[ℝ] EG) (β' : EH →L[ℝ
 
 namespace IsFlatCompanion
 
+/-- The map of total spaces of a flat companion intertwines right translations via `φ`. -/
+theorem fiberwiseMap_op_smul (h : IsFlatCompanion β β' A A' f φ N r)
+    (x : ManifoldTotalSpace G P) (g : G) :
+    fiberwiseMap (F' := H) f (op g • x) = op (φ g) • fiberwiseMap f x :=
+  ManifoldTotalSpace.fiberwiseMap_smul (f := fun a : Gᵐᵒᵖ ↦ op (φ a.unop))
+    (fun b p a ↦ h.map_op_smul b p a.unop) (op g) x
+
 variable [PrincipalBundle G P] [PrincipalBundle H Q] [CompleteSpace EG]
   (hp : IsQuotientCoveringMap (WithHorizontalLeafTopology.proj (A := A')) Hᵐᵒᵖ) {b₀ : B}
   {x₀ : ManifoldTotalSpace G P} (hx₀ : proj H Q (fiberwiseMap f x₀) = b₀)
@@ -173,8 +180,7 @@ theorem holonomy_ofCurve_eq (h : IsFlatCompanion β β' A A' f φ N r) {c : ℝ 
   rw [WithHorizontalLeafTopology.holonomy_ofCurve_of_proj_horizontalLift h.isConnectionForm' hp
     hx₀ hc.continuous hs ht (fun _ ↦ hproj _)]
   exact h.isConnectionForm.holonomy_fiberwiseMap (φ := φ) h.isConnectionForm' h.mpullback_eq
-    (fun g ↦ ManifoldTotalSpace.fiberwiseMap_smul (f := fun a : Gᵐᵒᵖ ↦ op (φ a.unop))
-      (fun b p a ↦ h.map_op_smul b p a.unop) (op g) x₀) hc
+    (h.fiberwiseMap_op_smul x₀) hc
 
 variable [IB.Boundaryless] [FiniteDimensional ℝ EB] [T2Space B]
 

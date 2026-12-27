@@ -75,7 +75,7 @@ noncomputable section
 
 open Bundle Function Manifold MulOpposite Set
 open scoped ContDiff Manifold Pointwise
-open TauCeti.ManifoldTotalSpace (proj op_smul_eq_op_smul_iff)
+open TauCeti.ManifoldTotalSpace (proj)
 
 namespace TauCeti
 

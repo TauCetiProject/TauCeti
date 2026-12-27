@@ -197,7 +197,7 @@ private theorem mpullback_mapCoeff_sub_mpullback_leftMaurerCartanForm (hA : IsCo
   have hgk : g =ᶠ[𝓝 b] fun y ↦ φ (k y) := by
     filter_upwards [hev] with y hy
     rw [← smul_division (G := G) (s y) (s' y), hfφ] at hy
-    exact (smul_eq_smul_iff.1 hy).symm
+    exact (op_smul_eq_op_smul_iff.1 hy).symm
   -- `(φ ∘ k)^* θ_H = dφ ∘ k^* θ_G`.
   have hθ : TauCeti.mpullback (F := EH) IB IH g (leftMaurerCartanForm IH H).val b ![v] =
       φ.groupLieAlgebraMap IG IH

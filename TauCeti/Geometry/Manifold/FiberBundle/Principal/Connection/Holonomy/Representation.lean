@@ -102,7 +102,6 @@ noncomputable section
 
 open Bundle Set Function MulOpposite Topology Filter
 open scoped Manifold ContDiff
-open TauCeti.ManifoldTotalSpace (op_smul_eq_op_smul_iff)
 
 namespace MonoidHom
 
@@ -406,7 +405,7 @@ theorem existsUnique_isConnectionForm_mpullback_preferredSection_eq_zero :
     simp only [preferredSection_def] at h₁
     rw [hy, ManifoldTotalSpace.smul_homeomorph] at h₁
     rw [← hδ]
-    exact smul_eq_smul_iff.1 (TotalSpace.mk_inj.1
+    exact op_smul_eq_op_smul_iff.1 (TotalSpace.mk_inj.1
       ((ManifoldTotalSpace.homeomorph G (ρ.flatBundleCore hp).Fiber).injective h₁))
   rw [hg'.mpullback_eq, mpullback_const one_ne_zero]
   simp only [Pi.zero_apply, FunLike.coe_zero, sub_zero]

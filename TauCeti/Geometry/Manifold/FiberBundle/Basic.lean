@@ -470,15 +470,6 @@ instance instIsCancelSMul {α : Type*} [∀ b, SMul α (E b)] [∀ b, IsCancelSM
     exact IsCancelSMul.right_cancel a b p h
 
 open MulOpposite in
-/-- Two right translations agree at a point of the charted total space exactly when their
-scalars agree, provided scalar multiplication is cancellative. -/
-@[simp]
-theorem op_smul_eq_op_smul_iff {α : Type*} [∀ b, SMul αᵐᵒᵖ (E b)]
-    [IsCancelSMul αᵐᵒᵖ (ManifoldTotalSpace F E)] {x : ManifoldTotalSpace F E} {g h : α} :
-    op g • x = op h • x ↔ g = h :=
-  ⟨fun hgh ↦ op_injective (IsCancelSMul.right_cancel _ _ x hgh), fun hgh ↦ hgh ▸ rfl⟩
-
-open MulOpposite in
 /-- If the right action is transitive on each fibre, any two points of the charted total space
 with the same projection differ by a right translation. -/
 theorem exists_op_smul_eq_of_proj_eq (α : Type*) [∀ b, SMul αᵐᵒᵖ (E b)]

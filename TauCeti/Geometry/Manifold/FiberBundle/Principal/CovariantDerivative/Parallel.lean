@@ -216,7 +216,9 @@ theorem adjointContinuousLinearMap_holonomy_apply_of_gaugeCovariantDeriv_eq_zero
     Lie.adjointContinuousLinearMap (I := IG) (holonomy A γ s t p)
       (ξ.val p 0 : GroupLieAlgebra IG G) = ξ.val p 0 := by
   by_cases ht : ∃ g : G, horizontalLift A γ s p t = op g • p
-  case neg => rw [holonomy_eq_one_of_not_exists ht, Lie.adjointContinuousLinearMap_one]; rfl
+  case neg =>
+    rw [holonomy_eq_one_of_not_exists ht, Lie.adjointContinuousLinearMap_one]
+    exact ContinuousLinearMap.id_apply (ξ.val p 0 : GroupLieAlgebra IG G)
   have h := apply_horizontalLift_of_gaugeCovariantDeriv_eq_zero hd γ s p t
   rw [horizontalLift_eq_op_holonomy_smul_of_exists ht, hξ.apply_op_smul_zero] at h
   conv_lhs => rw [← h]

@@ -752,7 +752,7 @@ theorem isQuotientCoveringMap_toOrientedFrames (s : SpinStructure F E n)
         have hfib : (k₁ : (realCliffordSpinGroupZero n)ᵐᵒᵖ) • p.snd =
             (k₂ : (realCliffordSpinGroupZero n)ᵐᵒᵖ) • p.snd :=
           TotalSpace.mk_inj.1 h
-        exact Subtype.ext (MulOpposite.unop_injective (PrincipalBundle.smul_eq_smul_iff.1 hfib)) }
+        exact Subtype.ext (IsCancelSMul.right_cancel _ _ _ hfib) }
   refine (isQuotientCoveringMap_iff_isCoveringMap_and (s.toOrientedFrames o) K).2
     ⟨s.isCoveringMap_toOrientedFrames o, s.toOrientedFrames_surjective o, hc, hfree, ?_⟩
   intro p q

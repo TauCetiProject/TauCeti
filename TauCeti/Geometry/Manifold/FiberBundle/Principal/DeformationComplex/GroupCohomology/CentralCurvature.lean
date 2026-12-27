@@ -284,8 +284,7 @@ private theorem period_ofCurve (h : IsFlatCompanion β β' A A' f φ N r)
           x₀ : EG)) := by
   rw [period_apply, IsConnectionForm.periodCocycle_ofCurve (hc := hc.of_le (by norm_num)),
     h.isConnectionForm.holonomy_fiberwiseMap (φ := φ) h.isConnectionForm' h.mpullback_eq
-      (fun g ↦ ManifoldTotalSpace.fiberwiseMap_smul (f := fun a : Gᵐᵒᵖ ↦ op (φ a.unop))
-        (fun b p a ↦ h.map_op_smul b p a.unop) (op g) x₀) hc]
+      (h.fiberwiseMap_op_smul x₀) hc]
   have hN := h.isConnectionForm.horizontalPeriod_fiberwiseMap (s := s) (p := x₀)
     h.isConnectionForm' h.mpullback_eq
     (mpullback_extendAdTensorialForms h.contMDiff h.map_op_smul h.map_ad b.val) hc t

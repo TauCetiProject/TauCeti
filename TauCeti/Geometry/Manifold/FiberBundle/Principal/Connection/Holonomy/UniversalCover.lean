@@ -48,10 +48,10 @@ then give rise to `π₁(B, b₀)`-equivariant objects on `X`.
   horizontality.
 * `TauCeti.PrincipalBundle.WithHorizontalLeafTopology.universalCoverLift_comp_eq_horizontalLift`:
   a differentiable curve in the universal cover lifts horizontally over its projection.
-* `TauCeti.PrincipalBundle.IsConnectionForm.proj_horizontalLift_of_flat`: a differentiable curve
-  lifts horizontally from any point over its initial value.
-* `TauCeti.PrincipalBundle.IsConnectionForm.holonomy_ofCurve_of_flat`: the holonomy
-  representation evaluates a differentiable loop by horizontal lift.
+* `TauCeti.PrincipalBundle.IsConnectionForm.proj_horizontalLift_of_gaugeCurvature_eq_zero`:
+  a differentiable curve lifts horizontally from any point over its initial value.
+* `TauCeti.PrincipalBundle.IsConnectionForm.holonomy_ofCurve_of_gaugeCurvature_eq_zero`:
+  the holonomy representation evaluates a differentiable loop by horizontal lift.
 * `TauCeti.PrincipalBundle.IsConnectionForm.horizontalLift_eq_of_homotopic`: differentiable paths
   homotopic relative to their endpoints give the same parallel transport.
 * `TauCeti.PrincipalBundle.IsConnectionForm.holonomy_eq_holonomy_of_homotopic`: homotopic
@@ -277,7 +277,7 @@ open WithHorizontalLeafTopology (isQuotientCoveringMap_proj proj_universalCoverL
 /-- For a flat principal connection with finite-dimensional boundaryless base and group models,
 the horizontal lift of a differentiable curve from a point over its starting value projects to
 the curve. Lift the curve through the universal cover and compose with its horizontal lift. -/
-theorem proj_horizontalLift_of_flat (hA : IsConnectionForm A)
+theorem proj_horizontalLift_of_gaugeCurvature_eq_zero (hA : IsConnectionForm A)
     (hF : gaugeCurvature β A = 0) {c : ℝ → B} (hc : MDifferentiable 𝓘(ℝ, ℝ) IB c) {s : ℝ}
     {x₀ : ManifoldTotalSpace G P} (hx₀ : ManifoldTotalSpace.proj G P x₀ = c s) (t : ℝ) :
     ManifoldTotalSpace.proj G P (horizontalLift A c s x₀ t) = c t := by
@@ -293,14 +293,15 @@ theorem proj_horizontalLift_of_flat (hA : IsConnectionForm A)
 
 /-- For a flat principal connection with finite-dimensional boundaryless base and group models,
 the representation evaluates a differentiable loop by the holonomy of its horizontal lift. -/
-theorem holonomy_ofCurve_of_flat (hA : IsConnectionForm A) (hF : gaugeCurvature β A = 0) {b : B}
+theorem holonomy_ofCurve_of_gaugeCurvature_eq_zero (hA : IsConnectionForm A)
+    (hF : gaugeCurvature β A = 0) {b : B}
     {x₀ : ManifoldTotalSpace G P} (hx₀ : ManifoldTotalSpace.proj G P x₀ = b) {c : ℝ → B}
     (hc : MDifferentiable 𝓘(ℝ, ℝ) IB c) {s t : ℝ} (hs : c s = b) (ht : c t = b) :
     WithHorizontalLeafTopology.holonomy (isQuotientCoveringMap_proj hA hF) x₀ hx₀
       (FundamentalGroup.ofCurve hc.continuous hs ht) = holonomy A c s t x₀ :=
   WithHorizontalLeafTopology.holonomy_ofCurve_of_proj_horizontalLift hA
     (isQuotientCoveringMap_proj hA hF) hx₀ hc.continuous hs ht
-    fun _ ↦ hA.proj_horizontalLift_of_flat hF hc (hx₀.trans hs.symm) _
+    fun _ ↦ hA.proj_horizontalLift_of_gaugeCurvature_eq_zero hF hc (hx₀.trans hs.symm) _
 
 open scoped unitInterval
 
@@ -320,8 +321,10 @@ theorem horizontalLift_eq_of_homotopic (hA : IsConnectionForm A) (hF : gaugeCurv
   · exact WithHorizontalLeafTopology.horizontalLift_eq_of_homotopicRel_of_proj hA
       (isQuotientCoveringMap_proj hA hF).isCoveringMap
       (γ := γ.toContinuousMap) (γ' := γ'.toContinuousMap) h
-      (fun u ↦ (hA.proj_horizontalLift_of_flat hF hc (hx₀.trans h₀) u).trans (hγc u).symm)
-      (fun u ↦ (hA.proj_horizontalLift_of_flat hF hc' (hx₀.trans h₀') u).trans (hγc' u).symm)
+      (fun u ↦ (hA.proj_horizontalLift_of_gaugeCurvature_eq_zero hF hc (hx₀.trans h₀) u).trans
+        (hγc u).symm)
+      (fun u ↦ (hA.proj_horizontalLift_of_gaugeCurvature_eq_zero hF hc' (hx₀.trans h₀') u).trans
+        (hγc' u).symm)
   · rw [horizontalLift_of_proj_ne A c 0 x₀ (by rwa [← h₀]),
       horizontalLift_of_proj_ne A c' 0 x₀ (by rwa [← h₀'])]
 

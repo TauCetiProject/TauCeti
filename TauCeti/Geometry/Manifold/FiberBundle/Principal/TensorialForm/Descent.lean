@@ -52,7 +52,7 @@ noncomputable section
 
 open Bundle Filter Function Manifold MulOpposite Set Topology
 open scoped ContDiff Manifold
-open TauCeti.ManifoldTotalSpace (contMDiffAt_fiberCoord fiberCoord proj op_smul_eq_op_smul_iff)
+open TauCeti.ManifoldTotalSpace (contMDiffAt_fiberCoord fiberCoord proj)
 
 namespace TauCeti.PrincipalBundle
 
