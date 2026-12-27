@@ -185,15 +185,18 @@ variable [LocallyPathConnectedSpace B] [SemilocallySimplyConnectedSpace B]
   [FiniteDimensional ℝ EB] [FiniteDimensional ℝ EG] [IB.Boundaryless] [IG.Boundaryless]
   (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆)
   (hA : IsConnectionForm A)
-  (hp : IsQuotientCoveringMap (WithHorizontalLeafTopology.proj (A := A)) Gᵐᵒᵖ) {b₀ : B}
+
+section Primitive
+
+variable (hp : IsCoveringMap (WithHorizontalLeafTopology.proj (A := A))) {b₀ : B}
   (x₀ : ManifoldTotalSpace G P) (hx₀ : ManifoldTotalSpace.proj G P x₀ = b₀)
 
 /-! ### The covariant derivative on the universal cover -/
 
 section Pull
 
-omit [PrincipalBundle G P] [FiniteDimensional ℝ EB] [FiniteDimensional ℝ EG] [IB.Boundaryless]
-  [IG.Boundaryless]
+omit [∀ b, MulAction Gᵐᵒᵖ (P b)] [PrincipalBundle G P] [FiniteDimensional ℝ EB]
+  [FiniteDimensional ℝ EG] [IB.Boundaryless] [IG.Boundaryless]
 
 /-- The pullback of forms along the horizontal lift of the universal cover. -/
 private abbrev pull (k : ℕ) : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG k →ₗ[ℝ]
@@ -300,17 +303,23 @@ theorem horizontalPrimitive_apply_eq_sub {b : LinearMap.ker (adCovariantExtDeriv
   rw [horizontalPrimitive_basepointLift, sub_zero] at h
   rw [← h, sub_sub_cancel]
 
+end Primitive
+
+variable [T2Space B]
+  (hp : IsQuotientCoveringMap (WithHorizontalLeafTopology.proj (A := A)) Gᵐᵒᵖ) {b₀ : B}
+  (x₀ : ManifoldTotalSpace G P) (hx₀ : ManifoldTotalSpace.proj G P x₀ = b₀)
+
 /-- **Equivariance of the horizontal primitive**: `f (γ • e) = Ad(ρ γ) f(e) + f (γ • e₀)`, where
 `ρ` is the holonomy representation based at `x₀` and `e₀` is the constant path. -/
 theorem horizontalPrimitive_smul (b : LinearMap.ker (adCovariantExtDeriv hβ hA))
     (γ : FundamentalGroup B b₀) (e : UniversalCover b₀) :
-    (horizontalPrimitive hβ hA hp x₀ hx₀ b).val (γ • e) 0 =
+    (horizontalPrimitive hβ hA hp.isCoveringMap x₀ hx₀ b).val (γ • e) 0 =
       HAdd.hAdd (α := EG) (β := EG)
         (Lie.adjointContinuousLinearMap (I := IG) (WithHorizontalLeafTopology.holonomy hp x₀ hx₀ γ)
-          ((horizontalPrimitive hβ hA hp x₀ hx₀ b).val e 0))
-        ((horizontalPrimitive hβ hA hp x₀ hx₀ b).val
+          ((horizontalPrimitive hβ hA hp.isCoveringMap x₀ hx₀ b).val e 0))
+        ((horizontalPrimitive hβ hA hp.isCoveringMap x₀ hx₀ b).val
           (γ • (basepointLift b₀ : UniversalCover b₀)) 0) := by
-  set f := horizontalPrimitive hβ hA hp x₀ hx₀ b
+  set f := horizontalPrimitive hβ hA hp.isCoveringMap x₀ hx₀ b
   -- The coefficient map is read as a linear map of the model space `EG`.
   let L : EG →L[ℝ] EG := Lie.adjointContinuousLinearMap (I := IG)
     (WithHorizontalLeafTopology.holonomy hp x₀ hx₀ γ)
@@ -320,7 +329,7 @@ theorem horizontalPrimitive_smul (b : LinearMap.ker (adCovariantExtDeriv hβ hA)
     rw [SmoothForm.mextDerivₗ_mpullback, SmoothForm.mextDerivₗ_mapCoeff,
       mextDerivₗ_horizontalPrimitive]
     exact (mem_adTensorialForms.1 b.val.property).mpullback_smul_mpullback
-      (hp.contMDiff_universalCoverLift x₀ hx₀) (universalCoverLift_smul hp x₀ hx₀ γ)
+      (hp.isCoveringMap.contMDiff_universalCoverLift x₀ hx₀) (universalCoverLift_smul hp x₀ hx₀ γ)
   have h := SmoothForm.apply_sub_apply_eq_of_mextDerivₗ_eq hd e (basepointLift b₀)
   simp only [SmoothForm.mpullback_apply_zero, SmoothForm.coe_mapCoeff,
     RoughForm.mapCoeff_apply] at h
@@ -335,7 +344,7 @@ the one-cocycle `γ ↦ f (γ • e₀)` of the fundamental group with values in
 the horizontal primitive of `b` and `e₀` is the constant path. -/
 def periodCocycle : LinearMap.ker (adCovariantExtDeriv hβ hA) →ₗ[ℝ]
     groupCohomology.cocycles₁ (adHolonomyRep hp x₀ hx₀) where
-  toFun b := ⟨fun γ ↦ (horizontalPrimitive hβ hA hp x₀ hx₀ b).val
+  toFun b := ⟨fun γ ↦ (horizontalPrimitive hβ hA hp.isCoveringMap x₀ hx₀ b).val
       (γ • (basepointLift b₀ : UniversalCover b₀)) 0,
     (groupCohomology.mem_cocycles₁_iff _).2 fun γ δ ↦ by
       rw [mul_smul]
@@ -356,7 +365,7 @@ def periodCocycle : LinearMap.ker (adCovariantExtDeriv hβ hA) →ₗ[ℝ]
 path. -/
 theorem periodCocycle_apply (b : LinearMap.ker (adCovariantExtDeriv hβ hA))
     (γ : FundamentalGroup B b₀) :
-    periodCocycle hβ hA hp x₀ hx₀ b γ = (horizontalPrimitive hβ hA hp x₀ hx₀ b).val
+    periodCocycle hβ hA hp x₀ hx₀ b γ = (horizontalPrimitive hβ hA hp.isCoveringMap x₀ hx₀ b).val
       (γ • (basepointLift b₀ : UniversalCover b₀)) 0 :=
   (rfl)
 
@@ -371,18 +380,19 @@ theorem periodCocycle_ofCurve (b : LinearMap.ker (adCovariantExtDeriv hβ hA)) {
           x₀ : EG)) := by
   obtain ⟨C, hC, rfl, hCs, hCt⟩ := UniversalCover.exists_contMDiff_lift_ofCurve hc hs ht
   set γ := FundamentalGroup.ofCurve hc.continuous hs ht
-  set f := horizontalPrimitive hβ hA hp x₀ hx₀ b
-  have hsm := hp.contMDiff_universalCoverLift x₀ hx₀
+  set f := horizontalPrimitive hβ hA hp.isCoveringMap x₀ hx₀ b
+  have hsm := hp.isCoveringMap.contMDiff_universalCoverLift x₀ hx₀
   -- The horizontal period is the increment of the primitive along the lift `C` of the loop.
   have hper : horizontalPeriod A (b : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1)
       (UniversalCover.proj ∘ C) s t x₀ =
         f.val (γ⁻¹ • (basepointLift b₀ : UniversalCover b₀)) 0 := by
-    have hlift := hp.universalCoverLift_comp_eq_horizontalLift x₀ hx₀
+    have hlift := hp.isCoveringMap.universalCoverLift_comp_eq_horizontalLift x₀ hx₀
       hA (hC.mdifferentiable (by simp)) s
     rw [hCs, universalCoverLift_basepointLift] at hlift
     rw [horizontalPeriod_def, ← hlift, ← pathIntegral_mpullback _
       (fun _ _ ↦ hsm.mdifferentiable (by simp) _) (fun _ _ ↦ hC.mdifferentiable (by simp) _),
-      ← SmoothForm.coe_mpullback _ hsm, ← mextDerivₗ_horizontalPrimitive hβ hA hp x₀ hx₀ b,
+      ← SmoothForm.coe_mpullback _ hsm,
+      ← mextDerivₗ_horizontalPrimitive hβ hA hp.isCoveringMap x₀ hx₀ b,
       mextDerivₗ_apply, pathIntegral_mextDeriv (f.isSmoothForm.of_le (by simp)) hC, hCt, hCs,
       horizontalPrimitive_basepointLift, sub_zero]
   -- The equivariance of the primitive at `γ⁻¹ • e₀` reads `0 = Ad(ρ γ) f(γ⁻¹ • e₀) + f(γ • e₀)`.
@@ -404,9 +414,10 @@ theorem coe_periodCocycle_adCovariantDeriv (ξ : adTensorialForms G P IB IG 0) :
       (groupCohomology.d₀₁ (adHolonomyRep hp x₀ hx₀)).hom (evalAdTensorialForms IB IG x₀ ξ) := by
   funext γ
   -- The pullback of `ξ` along the horizontal lift is a primitive of the pullback of `d_A ξ`.
-  have h := horizontalPrimitive_apply_eq_sub hβ hA hp x₀ hx₀ (b := ⟨adCovariantDeriv hβ hA ξ,
-    adCovariantDeriv_mem_ker_of_continuous_proj hβ hA hp.continuous ξ⟩)
-    (f := pull hp x₀ hx₀ 0 ξ.val)
+  have h := horizontalPrimitive_apply_eq_sub hβ hA hp.isCoveringMap x₀ hx₀
+    (b := ⟨adCovariantDeriv hβ hA ξ,
+      adCovariantDeriv_mem_ker_of_continuous_proj hβ hA hp.continuous ξ⟩)
+    (f := pull hp.isCoveringMap x₀ hx₀ 0 ξ.val)
     (by rw [coe_adCovariantDeriv, pull_gaugeCovariantDeriv])
       (γ • (basepointLift b₀ : UniversalCover b₀))
   rw [SmoothForm.mpullback_apply_zero, SmoothForm.mpullback_apply_zero,
@@ -423,25 +434,26 @@ vanishes at `x₀`: the section whose pullback along the horizontal lift is `f`.
 private theorem exists_adCovariantDeriv_eq (b : LinearMap.ker (adCovariantExtDeriv hβ hA))
     (hb : periodCocycle hβ hA hp x₀ hx₀ b = 0) :
     ∃ ξ, evalAdTensorialForms IB IG x₀ ξ = 0 ∧ adCovariantDeriv hβ hA ξ = b := by
-  have hs := hp.contMDiff_universalCoverLift x₀ hx₀
-  have hsp := proj_universalCoverLift hp x₀ hx₀
-  set f := horizontalPrimitive hβ hA hp x₀ hx₀ b
+  have hs := hp.isCoveringMap.contMDiff_universalCoverLift x₀ hx₀
+  have hsp := proj_universalCoverLift hp.isCoveringMap x₀ hx₀
+  set f := horizontalPrimitive hβ hA hp.isCoveringMap x₀ hx₀ b
   have hf (γ : FundamentalGroup B b₀) : f.val (γ • (basepointLift b₀ : UniversalCover b₀)) 0 = 0 :=
     (periodCocycle_apply hβ hA hp x₀ hx₀ b γ).symm.trans (DFunLike.congr_fun hb γ)
   obtain ⟨ξ, hξ, hξf⟩ := exists_isAdTensorialForm_mpullback_eq hs hsp
     (universalCoverLift_smul hp x₀ hx₀) (α := f) fun γ ↦ SmoothBundleForm.ext fun e v ↦ by
-      rw [Subsingleton.elim v 0, SmoothForm.mpullback_apply_zero, horizontalPrimitive_smul, hf γ]
+      rw [Subsingleton.elim v 0, SmoothForm.mpullback_apply_zero,
+        horizontalPrimitive_smul hβ hA hp, hf γ]
       exact (add_zero (M := EG) _).trans (DFunLike.congr_fun (SmoothForm.mapCoeff_val_apply
         (F := EG) (G := EG) (Lie.adjointContinuousLinearMap (I := IG) _) f e) 0).symm
   refine ⟨⟨ξ, mem_adTensorialForms.2 hξ⟩, ?_, Subtype.ext ?_⟩
-  · rw [evalAdTensorialForms_apply, ← universalCoverLift_basepointLift hp x₀ hx₀,
+  · rw [evalAdTensorialForms_apply, ← universalCoverLift_basepointLift hp.isCoveringMap x₀ hx₀,
       ← SmoothForm.mpullback_apply_zero _ hs, hξf]
-    exact horizontalPrimitive_basepointLift hβ hA hp x₀ hx₀ b
+    exact horizontalPrimitive_basepointLift hβ hA hp.isCoveringMap x₀ hx₀ b
   · rw [coe_adCovariantDeriv]
     refine (hA.isAdTensorialForm_gaugeCovariantDeriv hβ hξ).eq_of_mpullback_eq
       (mem_adTensorialForms.1 b.val.property) hs hsp ?_
-    refine (pull_gaugeCovariantDeriv hp x₀ hx₀ ξ).trans ?_
-    rw [← mextDerivₗ_horizontalPrimitive hβ hA hp x₀ hx₀ b]
+    refine (pull_gaugeCovariantDeriv hp.isCoveringMap x₀ hx₀ ξ).trans ?_
+    rw [← mextDerivₗ_horizontalPrimitive hβ hA hp.isCoveringMap x₀ hx₀ b]
     exact congrArg _ hξf
 
 /-- **The period cocycle of `b` vanishes exactly when `b` is based exact**: `b = d_A ξ` for a
@@ -542,8 +554,8 @@ private theorem exists_smoothForm_smul_eq
 /-- **Every cocycle is a period cocycle**, over a connected σ-compact Hausdorff base. -/
 theorem periodCocycle_surjective : Surjective (periodCocycle hβ hA hp x₀ hx₀) := by
   intro c
-  have hs := hp.contMDiff_universalCoverLift x₀ hx₀
-  have hsp := proj_universalCoverLift hp x₀ hx₀
+  have hs := hp.isCoveringMap.contMDiff_universalCoverLift x₀ hx₀
+  have hsp := proj_universalCoverLift hp.isCoveringMap x₀ hx₀
   obtain ⟨f, hf⟩ := exists_smoothForm_smul_eq hp x₀ hx₀ c
   -- The differential of `f` satisfies `γ^* df = Ad(ρ γ) ∘ df`, so it descends to a tensorial `b`.
   obtain ⟨b, hb, hbf⟩ := exists_isAdTensorialForm_mpullback_eq hs hsp
@@ -567,7 +579,7 @@ theorem periodCocycle_surjective : Surjective (periodCocycle hβ hA hp x₀ hx�
     rw [coe_adCovariantExtDeriv]
     refine (hA.isAdTensorialForm_gaugeCovariantExtDeriv hβ hb).eq_of_mpullback_eq
       (mem_adTensorialForms.1 (Submodule.zero_mem _)) hs hsp ?_
-    refine (pull_gaugeCovariantExtDeriv hp x₀ hx₀ b).trans ?_
+    refine (pull_gaugeCovariantExtDeriv hp.isCoveringMap x₀ hx₀ b).trans ?_
     rw [hbf, ← LinearMap.comp_apply, mextDerivₗ_comp_mextDerivₗ, LinearMap.zero_apply,
       Submodule.coe_zero, map_zero]
   -- The period cocycle of `b` differs from `c` by the coboundary of `v = f(e₀)`.
@@ -577,7 +589,8 @@ theorem periodCocycle_surjective : Surjective (periodCocycle hβ hA hp x₀ hx�
     adCovariantDeriv_mem_ker_of_continuous_proj hβ hA hp.continuous ξ⟩, ?_⟩
   rw [map_sub, sub_eq_iff_eq_add]
   refine groupCohomology.cocycles₁_ext fun γ ↦ ?_
-  have h₁ := (horizontalPrimitive_apply_eq_sub hβ hA hp x₀ hx₀ (b := ⟨_, hb'⟩) hbf.symm
+  have h₁ := (horizontalPrimitive_apply_eq_sub hβ hA hp.isCoveringMap x₀ hx₀
+    (b := ⟨_, hb'⟩) hbf.symm
     (γ • (basepointLift b₀ : UniversalCover b₀))).trans (congrArg (· - _) (hf γ _))
   have h₂ := (congrFun (coe_periodCocycle_adCovariantDeriv hβ hA hp x₀ hx₀ ξ) γ).trans
     (d₀₁_adHolonomyRep_apply hp x₀ hx₀ _ γ)

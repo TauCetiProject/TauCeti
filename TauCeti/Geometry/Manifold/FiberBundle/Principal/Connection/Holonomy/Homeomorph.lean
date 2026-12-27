@@ -294,13 +294,13 @@ theorem exists_tendsto_flatHolonomy_eq (A₀ : flatConnectionForms G P IB IG hβ
   -- The horizontal lift `s` of the universal cover for `A₀`.
   have hA₀ := (mem_flatConnectionForms_iff hβ).1 A₀.property
   have hq := WithHorizontalLeafTopology.isQuotientCoveringMap_proj hA₀.1 hA₀.2
-  set s := WithHorizontalLeafTopology.universalCoverLift hq y₀ hy₀
+  set s := WithHorizontalLeafTopology.universalCoverLift hq.isCoveringMap y₀ hy₀
   have hs : ContMDiff IB (IB.prod IG) ∞ s :=
-    hq.contMDiff_universalCoverLift y₀ hy₀
+    hq.isCoveringMap.contMDiff_universalCoverLift y₀ hy₀
   have hsp (a) : ManifoldTotalSpace.proj G P (s a) = a.proj :=
-    WithHorizontalLeafTopology.proj_universalCoverLift hq y₀ hy₀ a
+    WithHorizontalLeafTopology.proj_universalCoverLift hq.isCoveringMap y₀ hy₀ a
   have hs₀ : s (basepointLift b₀) = y₀ :=
-    WithHorizontalLeafTopology.universalCoverLift_basepointLift hq y₀ hy₀
+    WithHorizontalLeafTopology.universalCoverLift_basepointLift hq.isCoveringMap y₀ hy₀
   have hsρ (γ a) : s (γ • a) = op (ρ₀ γ)⁻¹ • s a := by
     rw [hρ₀, flatHolonomy_eq_holonomy hβ hy₀ A₀ hq]
     exact WithHorizontalLeafTopology.universalCoverLift_smul hq y₀ hy₀ γ a
@@ -326,7 +326,7 @@ theorem exists_tendsto_flatHolonomy_eq (A₀ : flatConnectionForms G P IB IG hβ
   have hF₀s : (fun a ↦ op (F (fun i : S ↦ ρ₀ i) a) • s a) = s :=
     funext fun a ↦ by rw [hF₀, op_one, one_smul]
   rw [hF₀s, congrFun hF₀s a]
-  exact hq.mfderiv_universalCoverLift_mem y₀ hy₀ a v
+  exact hq.isCoveringMap.mfderiv_universalCoverLift_mem y₀ hy₀ a v
 
 /-- **The holonomy representation is an open function of the flat connection** over a compact base,
 for the weak Whitney topology on flat connection forms and pointwise convergence of representations.

@@ -20,7 +20,8 @@ based at `b₀` is simply connected. Its projection `X → B` lifts uniquely to 
 continuous for the leaf topology and sending the constant path `e₀` to `x₀`. This file constructs
 this **horizontal lift** (`TauCeti.PrincipalBundle.WithHorizontalLeafTopology.universalCoverLift`)
 and proves smoothness, horizontality and equivariance for the holonomy representation.
-The equivariance law reads
+The lift, its uniqueness, smoothness and horizontality require only an ordinary leaf covering.
+The equivariance law uses the quotient action and reads
 
 `s (γ • e) = s e · ρ(γ)⁻¹`.
 
@@ -39,10 +40,10 @@ under `G`, such as tensorial forms, become objects on `X` which are equivariant 
   lift of the deck translate `γ • e₀` is `x₀ · ρ(γ)⁻¹`.
 * `TauCeti.PrincipalBundle.WithHorizontalLeafTopology.universalCoverLift_smul`: equivariance under
   the fundamental group.
-* `IsQuotientCoveringMap.contMDiff_universalCoverLift`: smoothness.
-* `IsQuotientCoveringMap.mfderiv_universalCoverLift_mem`:
+* `IsCoveringMap.contMDiff_universalCoverLift`: smoothness.
+* `IsCoveringMap.mfderiv_universalCoverLift_mem`:
   horizontality.
-* `IsQuotientCoveringMap.universalCoverLift_comp_eq_horizontalLift`:
+* `IsCoveringMap.universalCoverLift_comp_eq_horizontalLift`:
   along a differentiable curve the lift is the horizontal lift of the projected curve.
 * `TauCeti.PrincipalBundle.WithHorizontalLeafTopology.holonomySet_eq_range_holonomy`: the
   holonomies of `C²` loops form the range of the holonomy representation.
@@ -75,7 +76,7 @@ variable {B G : Type*}
   {HG : Type*} [TopologicalSpace HG] {IG : ModelWithCorners ℝ EG HG}
   [Group G] [TopologicalSpace G] [ChartedSpace HG G]
   {P : B → Type*} [TopologicalSpace (TotalSpace G P)] [∀ b, TopologicalSpace (P b)]
-  [FiberBundle G P] [∀ b, MulAction Gᵐᵒᵖ (P b)]
+  [FiberBundle G P]
   [IsManifold IB ∞ B] [LieGroup IG ∞ G] [ContMDiffFiberBundle ∞ G P IB IG]
   {A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1}
 
@@ -85,7 +86,7 @@ variable [LocallyPathConnectedSpace B] [SemilocallySimplyConnectedSpace B]
 
 section Lift
 
-variable (hp : IsQuotientCoveringMap (proj : WithHorizontalLeafTopology A → B) Gᵐᵒᵖ) {b₀ : B}
+variable (hp : IsCoveringMap (proj : WithHorizontalLeafTopology A → B)) {b₀ : B}
   (x₀ : ManifoldTotalSpace G P) (hx₀ : ManifoldTotalSpace.proj G P x₀ = b₀)
 
 include hp hx₀ in
@@ -94,7 +95,7 @@ with prescribed value at the constant path. -/
 private theorem existsUnique_continuousMap_lift :
     ∃! F : C(UniversalCover b₀, WithHorizontalLeafTopology A),
       F (basepointLift b₀) = ⟨x₀⟩ ∧ proj ∘ F = UniversalCover.proj :=
-  hp.isCoveringMap.existsUnique_continuousMap_lifts
+  hp.existsUnique_continuousMap_lifts
     ⟨UniversalCover.proj, UniversalCover.continuous_proj b₀⟩ _ _
     ((proj_mk x₀).trans (hx₀.trans (proj_basepointLift b₀).symm))
 
@@ -106,7 +107,7 @@ private theorem proj_comp_leafLift :
     proj ∘ leafLift hp x₀ hx₀ = (UniversalCover.proj : UniversalCover b₀ → B) :=
   (existsUnique_continuousMap_lift hp x₀ hx₀).choose_spec.1.2
 
-/-- Suppose the leaf projection of `A` is a quotient covering for the right action of `G`.
+/-- Suppose the leaf projection of `A` is a covering.
 The **horizontal lift of the universal cover**, based at a
 point `x₀` over `b₀`: the unique lift `s : X → P` of the covering projection of the universal cover
 that is continuous for the leaf topology of `A` and sends the constant path at `b₀` to `x₀`. -/
@@ -142,19 +143,28 @@ theorem eq_universalCoverLift {s : UniversalCover b₀ → ManifoldTotalSpace G 
     (existsUnique_continuousMap_lift hp x₀ hx₀).choose_spec.1
   exact funext fun e ↦ congrArg toTotalSpace (DFunLike.congr_fun h e)
 
+end Lift
+
+section Equivariance
+
+variable [∀ b, MulAction Gᵐᵒᵖ (P b)]
+
+variable (hp : IsQuotientCoveringMap (proj : WithHorizontalLeafTopology A → B) Gᵐᵒᵖ) {b₀ : B}
+  (x₀ : ManifoldTotalSpace G P) (hx₀ : ManifoldTotalSpace.proj G P x₀ = b₀)
+
 /-- The horizontal lift sends the deck translate of the constant path by `γ` to
 `x₀ · ρ(γ)⁻¹`. -/
 theorem universalCoverLift_smul_basepointLift (γ : FundamentalGroup B b₀) :
-    universalCoverLift hp x₀ hx₀ (γ • (basepointLift b₀ : UniversalCover b₀)) =
+    universalCoverLift hp.isCoveringMap x₀ hx₀ (γ • (basepointLift b₀ : UniversalCover b₀)) =
       op (holonomy hp x₀ hx₀ γ)⁻¹ • x₀ := by
   -- A map of coverings of `B` intertwines their monodromies.
-  have hf := proj_comp_leafLift hp x₀ hx₀
+  have hf := proj_comp_leafLift hp.isCoveringMap x₀ hx₀
   have h := congrArg Subtype.val ((UniversalCover.isCoveringMap b₀).fiberMap_monodromy
-    hp.isCoveringMap (leafLift hp x₀ hx₀) hf (γ⁻¹).toPath (basepointLift b₀))
-  have he₀ : Function.fiberMap (leafLift hp x₀ hx₀) hf b₀ (basepointLift b₀) =
+    hp.isCoveringMap (leafLift hp.isCoveringMap x₀ hx₀) hf (γ⁻¹).toPath (basepointLift b₀))
+  have he₀ : Function.fiberMap (leafLift hp.isCoveringMap x₀ hx₀) hf b₀ (basepointLift b₀) =
       ⟨⟨x₀⟩, (proj_mk x₀).trans hx₀⟩ :=
     Subtype.ext ((Function.fiberMap_apply_coe _ _ _ _).trans
-      (existsUnique_continuousMap_lift hp x₀ hx₀).choose_spec.1.1)
+      (existsUnique_continuousMap_lift hp.isCoveringMap x₀ hx₀).choose_spec.1.1)
   rw [Function.fiberMap_apply_coe, monodromy_basepointLift, he₀, inv_inv] at h
   have h' := coe_monodromyPerm_eq_op_holonomy_smul hp x₀ hx₀ γ⁻¹
   rw [IsCoveringMap.coe_monodromyPerm] at h'
@@ -165,54 +175,54 @@ theorem universalCoverLift_smul_basepointLift (γ : FundamentalGroup B b₀) :
 representation based at `x₀`. -/
 theorem universalCoverLift_smul (γ : FundamentalGroup B b₀)
     (e : UniversalCover b₀) :
-    universalCoverLift hp x₀ hx₀ (γ • e) =
-      op (holonomy hp x₀ hx₀ γ)⁻¹ • universalCoverLift hp x₀ hx₀ e := by
+    universalCoverLift hp.isCoveringMap x₀ hx₀ (γ • e) =
+      op (holonomy hp x₀ hx₀ γ)⁻¹ • universalCoverLift hp.isCoveringMap x₀ hx₀ e := by
   -- Both `e ↦ s (γ • e) · ρ(γ)` and `s` are lifts of the projection with value `x₀` at `e₀`.
-  have h := eq_universalCoverLift hp x₀ hx₀
-    (s := fun e ↦ op (holonomy hp x₀ hx₀ γ) • universalCoverLift hp x₀ hx₀ (γ • e))
+  have h := eq_universalCoverLift hp.isCoveringMap x₀ hx₀
+    (s := fun e ↦ op (holonomy hp x₀ hx₀ γ) • universalCoverLift hp.isCoveringMap x₀ hx₀ (γ • e))
     ((hp.continuous_const_smul (op (holonomy hp x₀ hx₀ γ))).comp
-      ((continuous_mk_universalCoverLift hp x₀ hx₀).comp
+      ((continuous_mk_universalCoverLift hp.isCoveringMap x₀ hx₀).comp
         (ContinuousConstSMul.continuous_const_smul γ)))
     (fun e ↦ by rw [ManifoldTotalSpace.proj_smul, proj_universalCoverLift,
       UniversalCover.proj_smul])
-    (by rw [universalCoverLift_smul_basepointLift, op_inv, smul_inv_smul])
+    (by rw [universalCoverLift_smul_basepointLift hp, op_inv, smul_inv_smul])
   rw [← congrFun h e, op_inv, inv_smul_smul]
 
-end Lift
+end Equivariance
 
 /-! ### Smoothness and horizontality -/
 
 section Smooth
 
-variable (hp : IsQuotientCoveringMap (proj : WithHorizontalLeafTopology A → B) Gᵐᵒᵖ) {b₀ : B}
+variable (hp : IsCoveringMap (proj : WithHorizontalLeafTopology A → B)) {b₀ : B}
   (x₀ : ManifoldTotalSpace G P) (hx₀ : ManifoldTotalSpace.proj G P x₀ = b₀)
 
 /-- **The horizontal lift is smooth.** Locally it is a horizontal section composed with the
 covering projection. -/
-theorem _root_.IsQuotientCoveringMap.contMDiff_universalCoverLift :
+theorem _root_.IsCoveringMap.contMDiff_universalCoverLift :
     ContMDiff IB (IB.prod IG) ∞ (universalCoverLift hp x₀ hx₀) := fun e ↦ by
   obtain ⟨ξ, U, hU, heU, hξ, h⟩ :=
-    hp.isCoveringMap.continuous.exists_isHorizontalSectionOn_eventuallyEq_of_continuous_mk
+    hp.continuous.exists_isHorizontalSectionOn_eventuallyEq_of_continuous_mk
       (continuous_mk_universalCoverLift hp x₀ hx₀) (proj_universalCoverLift hp x₀ hx₀) e
   exact ((hξ.contMDiffOn.contMDiffAt (hU.mem_nhds heU)).comp e
     (UniversalCover.contMDiff_proj b₀).contMDiffAt).congr_of_eventuallyEq h
 
 /-- **The horizontal lift is horizontal**: its differential takes values in the horizontal
 distribution of `A`. -/
-theorem _root_.IsQuotientCoveringMap.mfderiv_universalCoverLift_mem
+theorem _root_.IsCoveringMap.mfderiv_universalCoverLift_mem
     (e : UniversalCover b₀) (v : TangentSpace IB e) :
     mfderiv IB (IB.prod IG) (universalCoverLift hp x₀ hx₀) e v ∈
       horizontalDistribution A (universalCoverLift hp x₀ hx₀ e) :=
-  (hp.isCoveringMap.continuous.isHorizontalMap_of_continuous_mk (IM := IB)
+  (hp.continuous.isHorizontalMap_of_continuous_mk (IM := IB)
     (continuous_mk_universalCoverLift hp x₀ hx₀)).mfderiv_mem e v
 
-variable [PrincipalBundle G P] (hA : IsConnectionForm A)
+variable [∀ b, MulAction Gᵐᵒᵖ (P b)] [PrincipalBundle G P] (hA : IsConnectionForm A)
 
 include hA in
-/-- Suppose the leaf projection of a principal connection is a quotient covering. The horizontal
+/-- Suppose the leaf projection of a principal connection is a covering. The horizontal
 lift of the universal covering map `π` sends a differentiable curve `C` to the horizontal lift
 of the projected curve `π ∘ C` through its value at time `s`. -/
-theorem _root_.IsQuotientCoveringMap.universalCoverLift_comp_eq_horizontalLift
+theorem _root_.IsCoveringMap.universalCoverLift_comp_eq_horizontalLift
     {C : ℝ → UniversalCover b₀}
     (hC : MDifferentiable 𝓘(ℝ, ℝ) IB C) (s : ℝ) :
     universalCoverLift hp x₀ hx₀ ∘ C =
@@ -221,6 +231,17 @@ theorem _root_.IsQuotientCoveringMap.universalCoverLift_comp_eq_horizontalLift
   exact hA.eq_horizontalLift
     (hsd.comp hC) ((isHorizontalMap_iff.2 (hp.mfderiv_universalCoverLift_mem x₀ hx₀)).comp
       hC fun _ ↦ hsd _) (fun t ↦ proj_universalCoverLift hp x₀ hx₀ _) s
+
+end Smooth
+
+variable [∀ b, MulAction Gᵐᵒᵖ (P b)]
+
+section Holonomy
+
+variable (hp : IsQuotientCoveringMap (proj : WithHorizontalLeafTopology A → B) Gᵐᵒᵖ) {b₀ : B}
+  (x₀ : ManifoldTotalSpace G P) (hx₀ : ManifoldTotalSpace.proj G P x₀ = b₀)
+
+variable [PrincipalBundle G P] (hA : IsConnectionForm A)
 
 include hA in
 /-- Suppose the leaf projection of a principal connection is a quotient covering. A differentiable
@@ -232,12 +253,12 @@ theorem _root_.IsQuotientCoveringMap.holonomy_proj_eq
     (ht : C t = γ⁻¹ • (basepointLift b₀ : UniversalCover b₀)) :
     PrincipalBundle.holonomy A (UniversalCover.proj ∘ C) s t x₀ = holonomy hp x₀ hx₀ γ := by
   apply holonomy_eq_of_horizontalLift_eq
-  have he := congrFun (hp.universalCoverLift_comp_eq_horizontalLift x₀ hx₀ hA hC s) t
+  have he := congrFun (hp.isCoveringMap.universalCoverLift_comp_eq_horizontalLift x₀ hx₀ hA hC s) t
   rw [comp_apply, hs, ht, universalCoverLift_basepointLift,
-    universalCoverLift_smul_basepointLift, map_inv, inv_inv] at he
+    universalCoverLift_smul_basepointLift hp, map_inv, inv_inv] at he
   exact he.symm
 
-end Smooth
+end Holonomy
 
 omit [LocallyPathConnectedSpace B] [SemilocallySimplyConnectedSpace B] in
 /-- For a principal connection whose leaf projection is a quotient covering, the holonomies of `C²`
@@ -266,6 +287,8 @@ theorem holonomySet_eq_range_holonomy [PrincipalBundle G P] (hA : IsConnectionFo
     hp.holonomy_proj_eq x₀ hx₀ hA (hC.mdifferentiable two_ne_zero) (h₀ 0 le_rfl) (h₁ 1 le_rfl)⟩
 
 end WithHorizontalLeafTopology
+
+variable [∀ b, MulAction Gᵐᵒᵖ (P b)]
 
 /-- For a principal connection whose leaf projection is a quotient covering, the holonomies of `C²`
 loops and the image of the holonomy representation have the same centralizer. -/

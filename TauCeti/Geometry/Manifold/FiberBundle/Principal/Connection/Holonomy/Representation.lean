@@ -561,7 +561,7 @@ theorem holonomy_flatConnection
   refine MonoidHom.ext fun γ ↦ ?_
   have hx := (ρ.proj_flatBundleLift isQuotientCoveringMap _).trans (proj_basepointLift x₀)
   -- The map `e ↦ [e, 1]` is the horizontal lift of the universal cover based at `[e₀, 1]`.
-  have hs := WithHorizontalLeafTopology.eq_universalCoverLift hq _ hx
+  have hs := WithHorizontalLeafTopology.eq_universalCoverLift hq.isCoveringMap _ hx
     (ρ.continuous_flatBundleLift isQuotientCoveringMap IB IG)
     (ρ.proj_flatBundleLift isQuotientCoveringMap) rfl
   have h := (congrFun hs _).trans

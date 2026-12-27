@@ -128,7 +128,10 @@ variable [PrincipalBundle G P] [PrincipalBundle H Q] [FiniteDimensional ℝ EH]
 
 variable [FiniteDimensional ℝ EB] [T2Space B] [LocallyPathConnectedSpace B]
   [SemilocallySimplyConnectedSpace B]
-  (hp : IsQuotientCoveringMap (WithHorizontalLeafTopology.proj (A := A')) Hᵐᵒᵖ) {b₀ : B}
+
+section Primitive
+
+variable (hp : IsCoveringMap (WithHorizontalLeafTopology.proj (A := A'))) {b₀ : B}
   {x₀ : ManifoldTotalSpace G P} (hx₀ : proj H Q (fiberwiseMap f x₀) = b₀)
 
 /-- **Reduction of the horizontal lift**: the horizontal lift of the universal cover to `Q` based at
@@ -185,6 +188,12 @@ private theorem horizontalPrimitive_eq (h : IsFlatCompanion β β' A A' f φ N r
     rw [SmoothForm.coe_mapCoeff, RoughForm.mapCoeff_apply, RoughForm.mapCoeff_apply, h₀,
       map_zero T, sub_zero]
 
+end Primitive
+
+variable [IH.Boundaryless]
+  (hp : IsQuotientCoveringMap (WithHorizontalLeafTopology.proj (A := A')) Hᵐᵒᵖ) {b₀ : B}
+  {x₀ : ManifoldTotalSpace G P} (hx₀ : proj H Q (fiberwiseMap f x₀) = b₀)
+
 /-! #### The period map -/
 
 variable [FiniteDimensional ℝ EG] [IG.Boundaryless]
@@ -208,7 +217,7 @@ private theorem periodCocycle_extendKer (h : IsFlatCompanion β β' A A' f φ N 
     IsConnectionForm.periodCocycle h.lie' h.isConnectionForm' hp _ hx₀ (h.extendKer b) γ =
       N (r (IsConnectionForm.periodCocycle h.lie' h.isConnectionForm' hp _ hx₀ η γ)) := by
   rw [IsConnectionForm.periodCocycle_apply, IsConnectionForm.periodCocycle_apply]
-  refine h.horizontalPrimitive_eq hp hx₀ (T := N ∘L r) ?_ _
+  refine h.horizontalPrimitive_eq hp.isCoveringMap hx₀ (T := N ∘L r) ?_ _
   refine (mpullback_extendAdTensorialForms h.contMDiff h.map_op_smul h.map_ad b.val).trans ?_
   rw [hb, coe_restrictAdTensorialForms]
   exact SmoothBundleForm.ext fun x v ↦ by
