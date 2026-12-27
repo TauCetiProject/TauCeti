@@ -9,7 +9,6 @@ public import Mathlib.Algebra.Homology.ShortComplex.ModuleCat
 public import TauCeti.Algebra.Category.FiniteIsocrystal.Abelian
 public import TauCeti.RingTheory.Isocrystal.DecentBasis.Period
 import Mathlib.LinearAlgebra.Dimension.Localization
-import Mathlib.RingTheory.Finiteness.Descent
 import TauCeti.CategoryTheory.Linear.FullSubcategory
 
 /-!
@@ -17,15 +16,15 @@ import TauCeti.CategoryTheory.Linear.FullSubcategory
 
 For an automorphism `σ` of a field `L`, `decentFiberFunctor σ π r K` sends an isocrystal
 with a block decomposition whose slope denominators divide `r` to its decent fibre over
-the coefficient field `K`. It is additive. For faithfulness, supply `Fact (σ π = π)`
+the commutative coefficient ring `K`. It is additive. For faithfulness, supply `Fact (σ π = π)`
 unless `π` is given by the algebra map from the base ring, in which case faithfulness
 is automatic.
 
 Suppose `σ` fixes `π ≠ 0` and preserves a valuation `v` with `v π ≠ 1`. If the fixed scalars
 of `σ ^ r` come from `K`, the fibre inclusion exhibits the underlying space as the extension
-of scalars to `L`. Consequently the functor preserves and reflects exactness. We compare
-complexes in the full subcategory with their images in the ambient abelian category
-of finite isocrystals.
+of scalars to `L`. If `L` is faithfully flat over `K`, the functor preserves and reflects
+exactness. We compare complexes in the full subcategory with their images in the ambient
+abelian category of finite isocrystals.
 
 To use the restricted `K`-action on the ambient isocrystal, enable
 `attribute [local instance] moduleRestrictScalars isScalarTower_restrictScalars`.
@@ -73,10 +72,10 @@ theorem slopeDenominatorsDvd_iff_of_hasBlockSlopes (hσπ : σ π = π)
     slopeDenominatorsDvd σ π r D ↔ ∀ q ∈ S, q.den ∣ r :=
   ⟨fun ⟨_, ht, hd⟩ => ht.unique hv hπ hvπ hσπ h ▸ hd, fun hd => ⟨S, h, hd⟩⟩
 
-variable (K : Type*) [Field K] [Algebra K L]
+variable (K : Type*) [CommRing K] [Algebra K L]
 
 /-- Restriction of scalars on the underlying vector space, local to avoid competing
-with other module structures when the coefficient field varies. -/
+with other module structures when the coefficient ring varies. -/
 local instance moduleRestrictScalars (D : FiniteIsocrystal.{u} σ) : Module K D :=
   Module.restrictScalars K L D
 
@@ -106,6 +105,13 @@ theorem decentFiberFunctor_obj (X : (slopeDenominatorsDvd.{u} σ π r).FullSubca
 def decentFiberι (X : (slopeDenominatorsDvd.{u} σ π r).FullSubcategory) :
     (decentFiberFunctor σ π r K).obj X →ₗ[K] X.obj :=
   (X.obj.frobenius.decentFiber K π r).subtype
+
+/-- On an explicit fibre vector, the inclusion returns the underlying vector.
+Simplify before rewriting the functor object in the transport. -/
+@[simp↓]
+theorem decentFiberι_apply (X : (slopeDenominatorsDvd.{u} σ π r).FullSubcategory)
+    (x : X.obj.frobenius.decentFiber K π r) :
+    decentFiberι K X ((eqToHom (decentFiberFunctor_obj K X).symm).hom x) = x.val := (rfl)
 
 theorem decentFiberι_injective (X : (slopeDenominatorsDvd.{u} σ π r).FullSubcategory) :
     Function.Injective (decentFiberι K X) :=
@@ -154,8 +160,8 @@ variable (hσπ : σ π = π) (hv : ∀ x, v (σ x) = v x) (hπ : π ≠ 0) (hv�
 
 include hσπ hv hπ hvπ hK
 
-/-- Suppose `σ` fixes `π ≠ 0` and preserves a valuation with `v π ≠ 1`. If `K` contains the
-fixed field of `σ ^ r`, extending scalars along the fibre inclusion recovers the underlying
+/-- Suppose `σ` fixes `π ≠ 0` and preserves a valuation with `v π ≠ 1`. If the fixed scalars
+of `σ ^ r` come from `K`, extending scalars along the fibre inclusion recovers the underlying
 vector space. -/
 theorem isBaseChange_decentFiberι (X : (slopeDenominatorsDvd.{u} σ π r).FullSubcategory) :
     IsBaseChange L (decentFiberι K X) := by
@@ -164,22 +170,29 @@ theorem isBaseChange_decentFiberι (X : (slopeDenominatorsDvd.{u} σ π r).FullS
   intro x hx
   exact hK x (by simpa only [AlgEquiv.coe_pow, RingHom.coe_coe] using hx)
 
-/-- Under the valuation hypotheses of `isBaseChange_decentFiberι`, if `K` contains the fixed
-field of `σ ^ r`, the decent fibre has the same dimension over `K` as the isocrystal over `L`. -/
-theorem finrank_decentFiberFunctor_obj
+/-- Under the hypotheses of `isBaseChange_decentFiberι`, if `K` acts faithfully on `L`,
+the rank of the decent fibre over `K` equals the dimension of the isocrystal over `L`. -/
+theorem finrank_decentFiberFunctor_obj [FaithfulSMul K L]
     (X : (slopeDenominatorsDvd.{u} σ π r).FullSubcategory) :
     Module.finrank K ((decentFiberFunctor σ π r K).obj X) = Module.finrank L X.obj :=
   (isBaseChange_decentFiberι K hσπ hv hπ hvπ hK X).finrank_eq.symm
 
-/-- Under the hypotheses of `isBaseChange_decentFiberι`, the decent fibre is finite-dimensional
-over a coefficient field containing the fixed field of `σ ^ r`. -/
+/-- Under the hypotheses of `isBaseChange_decentFiberι`, the decent fibre is finitely
+generated over `K`. -/
 theorem finite_decentFiberFunctor_obj (X : (slopeDenominatorsDvd.{u} σ π r).FullSubcategory) :
     Module.Finite K ((decentFiberFunctor σ π r K).obj X) := by
-  have := Module.Finite.equiv (isBaseChange_decentFiberι K hσπ hv hπ hvπ hK X).equiv.symm
-  exact Module.Finite.of_finite_tensorProduct_of_faithfullyFlat L
+  obtain ⟨S, hS, hd⟩ := slopeDenominatorsDvd_iff.mp X.property
+  obtain ⟨e, he⟩ := hS.exists_basis_iterate_of_den_dvd hσπ hd
+  have h := LinearMap.decentFiber_eq_span_range (K := K) hv hπ hvπ
+    (fun x hx => hK x (by simpa only [AlgEquiv.coe_pow, RingHom.coe_coe] using hx))
+    (e := e) (a := fun i => (i.1 : ℚ).num * (r / (i.1 : ℚ).den : ℕ)) he
+  rw [decentFiberFunctor_obj, h]
+  exact Module.Finite.span_of_finite K (Set.finite_range e)
 
-/-- Under the valuation hypotheses of `isBaseChange_decentFiberι`, if `K` contains the fixed
-field of `σ ^ r`, a pair of morphisms is exact on the decent fibres if and only if it is
+variable [Module.FaithfullyFlat K L]
+
+/-- Under the hypotheses of `isBaseChange_decentFiberι`, if `L` is faithfully flat over
+`K`, a pair of morphisms is exact on the decent fibres if and only if it is
 exact on the underlying `L`-spaces. -/
 theorem exact_decentFiberFunctor_map_iff (f : X ⟶ Y) (g : Y ⟶ Z) :
     Function.Exact ((decentFiberFunctor σ π r K).map f).hom
@@ -191,8 +204,9 @@ theorem exact_decentFiberFunctor_map_iff (f : X ⟶ Y) (g : Y ⟶ Z) :
     _ _ f.hom.hom_frobenius g.hom.hom_frobenius
 
 /-- **Exactness of the decent fibre functor.** Suppose `σ` fixes `π ≠ 0` and preserves a
-valuation with `v π ≠ 1`. If `K` contains the fixed field of `σ ^ r`, a complex is exact on the
-decent fibres precisely when it is exact in the ambient category of finite isocrystals. -/
+valuation with `v π ≠ 1`. If the fixed scalars of `σ ^ r` come from `K` and `L` is faithfully
+flat over `K`, a complex is exact on the decent fibres precisely when it is exact in the
+ambient category of finite isocrystals. -/
 theorem exact_map_decentFiberFunctor_iff
     (S : ShortComplex (slopeDenominatorsDvd.{u} σ π r).FullSubcategory) :
     (S.map (decentFiberFunctor σ π r K)).Exact ↔

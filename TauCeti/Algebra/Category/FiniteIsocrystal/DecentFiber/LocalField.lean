@@ -41,10 +41,10 @@ open FiniteIsocrystal
 
 attribute [local instance] moduleRestrictScalars isScalarTower_restrictScalars
 
-/-- Suppose `K` contains the fixed field of the `r`-th power of Frobenius. An isocrystal is
+/-- Suppose the scalars fixed by the `r`-th power of Frobenius come from `K`. An isocrystal is
 in the domain of the period-`r` fibre functor exactly when extending its decent fibre to
 `Breve E` recovers the underlying space. -/
-theorem slopeDenominatorsDvd_iff_isBaseChange (K : Type*) [Field K] [Algebra K (Breve E)]
+theorem slopeDenominatorsDvd_iff_isBaseChange (K : Type*) [CommRing K] [Algebra K (Breve E)]
     (hπ : Irreducible π)
     (hK : ∀ x, (frobenius E ^ r) x = x → x ∈ Set.range (algebraMap K (Breve E)))
     (D : FiniteIsocrystal (frobenius E)) :
@@ -67,8 +67,10 @@ theorem exact_map_decentFiberFunctor_fixedField_iff (hπ : Irreducible π)
       (algebraMap E (Breve E) π) r).FullSubcategory) :
     (S.map (decentFiberFunctor (frobenius E) (algebraMap E (Breve E) π) r
       (fixedField (Subgroup.zpowers (frobenius E ^ r))))).Exact ↔
-      (S.map (slopeDenominatorsDvd (frobenius E) (algebraMap E (Breve E) π) r).ι).Exact :=
-  exact_map_decentFiberFunctor_iff (fixedField (Subgroup.zpowers (frobenius E ^ r)))
+      (S.map (slopeDenominatorsDvd (frobenius E) (algebraMap E (Breve E) π) r).ι).Exact := by
+  let K := fixedField (Subgroup.zpowers (frobenius E ^ r))
+  have : Module.Free K (Breve E) := Module.Free.of_divisionRing K (Breve E)
+  exact exact_map_decentFiberFunctor_iff K
     ((frobenius E).commutes _) (discreteNormalization_frobenius E)
     hπ.algebraMap_breve_ne_zero (discreteNormalization_algebraMap_ne_one_of_irreducible hπ)
     (fun x hx => ⟨⟨x, (mem_fixedField_zpowers_iff _ _).2 hx⟩, rfl⟩) S
