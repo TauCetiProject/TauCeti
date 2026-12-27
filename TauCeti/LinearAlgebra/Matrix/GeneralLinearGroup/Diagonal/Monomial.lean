@@ -9,6 +9,7 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Card
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Normalizer
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Transvection
 import TauCeti.Data.Fin.Basic
+import TauCeti.LinearAlgebra.Matrix.Diagonal
 
 /-!
 # The monomial subgroup of `GLₙ`
@@ -31,7 +32,9 @@ diagonal torus with index `n!` (`TauCeti.relIndex_diagonalTorus_monomialGL`).
 
 In rank two the diagonal torus is the split Cartan subgroup `C_s` of `GL₂(𝔽_q)` and the monomial
 subgroup, the matrices that are diagonal or antidiagonal, is the subgroup `C_s⁺` stabilizing the
-pair of coordinate lines. They have indices `q(q + 1)` and `q(q + 1) / 2`
+pair of coordinate lines. For `q > 2`, elements of the normalizer outside the torus have
+trace zero (`TauCeti.trace_eq_zero_of_mem_normalizer_diagonalTorus`).
+The two subgroups have indices `q(q + 1)` and `q(q + 1) / 2`
 (`TauCeti.index_diagonalTorus_two`, `TauCeti.two_mul_index_monomialGL_two`), both contain `-1`,
 and the determinant is surjective on both (`TauCeti.map_det_diagonalTorus`,
 `TauCeti.map_det_monomialGL`).
@@ -261,6 +264,16 @@ theorem normalizer_diagonalTorus_eq_monomialGL :
     Subgroup.normalizer (diagonalTorus k n : Set (GL (Fin n) k)) = monomialGL k n := by
   ext g
   exact mem_normalizer_diagonalTorus_iff_exists
+
+/-- When `kˣ` is nontrivial, a matrix normalizing the diagonal torus but outside it
+has trace zero. This fails over `𝔽₂`, where the diagonal torus is trivial. -/
+theorem trace_eq_zero_of_mem_normalizer_diagonalTorus {g : GL (Fin 2) k}
+    (hg : g ∈ Subgroup.normalizer (diagonalTorus k 2 : Set (GL (Fin 2) k)))
+    (hn : g ∉ diagonalTorus k 2) : trace (g : Matrix (Fin 2) (Fin 2) k) = 0 := by
+  rw [normalizer_diagonalTorus_eq_monomialGL] at hg
+  rw [mem_diagonalTorus_iff, isDiag_fin_two_iff] at hn
+  obtain ⟨h₀, h₁⟩ := (mem_monomialGL_two_iff.mp hg).resolve_left hn
+  rw [trace_fin_two, h₀, h₁, zero_add]
 
 end Normalizer
 
