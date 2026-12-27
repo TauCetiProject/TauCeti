@@ -279,16 +279,20 @@ open _root_.IsLocalRing
 
 /-- Intertwiners modulo the indicated power of the maximal ideal. -/
 private def intertwinerMod (ρ σ : ContinuousLift ρbar A) (m : ℕ) :
-    Submodule A.obj.left (Matrix n n A.obj.left) where
-  carrier := {M | ∀ g i j, (M * (ρ g).val) i j - ((σ g).val * M) i j ∈
-    maximalIdeal A.obj.left ^ (m + 1)}
-  zero_mem' := by simp
-  add_mem' {M N} hM hN g i j := by
-    rw [add_mul, mul_add, Matrix.add_apply, Matrix.add_apply, add_sub_add_comm]
-    exact Submodule.add_mem _ (hM g i j) (hN g i j)
-  smul_mem' r M hM g i j := by
-    rw [smul_mul_assoc, mul_smul_comm, Matrix.smul_apply, Matrix.smul_apply, ← smul_sub]
-    exact Submodule.smul_mem _ r (hM g i j)
+    Submodule A.obj.left (Matrix n n A.obj.left) :=
+  ⨅ g, (maximalIdeal A.obj.left ^ (m + 1) •
+      (⊤ : Submodule A.obj.left (Matrix n n A.obj.left))).comap
+    (LinearMap.mulRight A.obj.left (ρ g).val - LinearMap.mulLeft A.obj.left (σ g).val)
+
+private theorem mem_intertwinerMod_iff {ρ σ : ContinuousLift ρbar A} {m : ℕ}
+    {M : Matrix n n A.obj.left} :
+    M ∈ intertwinerMod ρ σ m ↔ ∀ g,
+      (M * (ρ g).val).map (Ideal.Quotient.mk (maximalIdeal A.obj.left ^ (m + 1))) =
+        ((σ g).val * M).map (Ideal.Quotient.mk (maximalIdeal A.obj.left ^ (m + 1))) := by
+  simp only [intertwinerMod, Submodule.mem_iInf, Submodule.mem_comap, LinearMap.sub_apply,
+    LinearMap.mulRight_apply, LinearMap.mulLeft_apply, ← Ideal.Quotient.ker_mapMatrix_mkₐ,
+    LinearMap.sub_mem_ker_iff]
+  rfl
 
 /-- Lifting a strict conjugator entrywise gives an approximate intertwiner. -/
 private theorem exists_mem_intertwinerMod {ρ σ : ContinuousLift ρbar A} (m : ℕ)
@@ -297,16 +301,14 @@ private theorem exists_mem_intertwinerMod {ρ σ : ContinuousLift ρbar A} (m : 
   let q := Ideal.Quotient.mk (maximalIdeal A.obj.left ^ (m + 1))
   obtain ⟨M, hM⟩ := Matrix.map_surjective (f := q) Ideal.Quotient.mk_surjective a.val.val
   change M.map q = a.val.val at hM
-  refine ⟨M, ?_, fun i j ↦ ?_⟩
-  · intro g i j
-    have he := DFunLike.congr_fun ha g
+  refine ⟨M, mem_intertwinerMod_iff.mpr fun g ↦ ?_, fun i j ↦ ?_⟩
+  · have he := DFunLike.congr_fun ha g
     rw [Lift.smul_apply, mul_inv_eq_iff_eq_mul, truncation_apply_eq_map,
       truncation_apply_eq_map] at he
-    apply Ideal.Quotient.eq.mp
     -- Regard entrywise quotient reduction as a ring map on matrices to use multiplicativity.
-    change (q.mapMatrix (M * (ρ g).val)) i j = (q.mapMatrix ((σ g).val * M)) i j
+    change q.mapMatrix (M * (ρ g).val) = q.mapMatrix ((σ g).val * M)
     rw [map_mul, map_mul, RingHom.mapMatrix_apply, hM]
-    exact congrArg (fun b : GL n (A.truncation m).obj.left ↦ b i j) he
+    exact congrArg Units.val he
   · rw [← A.augmentation_truncation_mk m]
     exact (congrArg (A.truncation m).augmentation (congrFun₂ hM i j)).trans
       (ArtinLocalAlg.mem_strictKernel_iff_apply.mp a.property i j)
@@ -316,10 +318,9 @@ Chevalley's lemma gives an exact intertwiner with the same residue as an approxi
 theorem exists_smul_eq_of_forall_truncation {ρ σ : ContinuousLift ρbar A}
     (h : ∀ m, ∃ a : (A.truncation m).strictKernel n, a • ρ.truncation m = σ.truncation m) :
     ∃ a : A.strictKernel n, a • ρ = σ := by
-  have hd : Directed (· ≥ ·) (intertwinerMod ρ σ) := by
-    have anti : Antitone (intertwinerMod ρ σ) := fun _ _ h _ hM g i j ↦
-      Ideal.pow_le_pow_right (Nat.succ_le_succ h) (hM g i j)
-    exact fun m l ↦ ⟨max m l, anti (le_max_left _ _), anti (le_max_right _ _)⟩
+  have hd : Directed (· ≥ ·) (intertwinerMod ρ σ) :=
+    Antitone.directed_ge fun _ _ h ↦ iInf_mono fun _ ↦
+      Submodule.comap_mono (Submodule.smul_mono_left (Ideal.pow_le_pow_right (Nat.succ_le_succ h)))
   have : IsPrecomplete (maximalIdeal A.obj.left) (Matrix n n A.obj.left) := .of_finite _ _
   obtain ⟨m, hm⟩ := hd.exists_le_iInf_sup_pow_smul_top 1
   obtain ⟨a, ha⟩ := h m
@@ -332,10 +333,9 @@ theorem exists_smul_eq_of_forall_truncation {ρ σ : ContinuousLift ρbar A}
     simpa only [Matrix.add_apply, map_add, hz, add_zero] using hres i j
   refine ⟨b, ext fun g ↦ ?_⟩
   rw [smul_apply, mul_inv_eq_iff_eq_mul]
-  refine Units.ext <| Matrix.ext fun i j ↦ eq_of_forall_toTruncation_eq fun l ↦ ?_
-  rw [Units.val_mul, Units.val_mul, hb, toTruncation_hom_left_hom_apply,
-    toTruncation_hom_left_hom_apply]
-  exact Ideal.Quotient.eq.mpr (((Submodule.mem_iInf _).mp hN l) g i j)
+  rw [← Units.val_inj, Units.val_mul, Units.val_mul, hb]
+  exact matrix_eq_of_forall_map_mk_eq fun l ↦
+    mem_intertwinerMod_iff.mp ((Submodule.mem_iInf _).mp hN l) g
 
 /-- Pushforward intertwines strict conjugation with the induced map of strict kernels. -/
 theorem map_smul (f : A ⟶ B) (a : A.strictKernel n) (ρ : ContinuousLift ρbar A) :

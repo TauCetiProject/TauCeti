@@ -705,7 +705,7 @@ theorem corepresentableByOfArtinian_homEquiv_apply (φ : R ⟶ A) (m : ℕ) :
   rw [corepresentableByOfArtinian, Equiv.trans_apply, Equiv.apply_symm_apply,
     homEquivTruncations_apply]
 
-@[simp]
+@[reassoc (attr := simp)]
 theorem corepresentableByOfArtinian_homEquiv_symm_apply_comp_toTruncation
     (c : F.obj A) (m : ℕ) :
     (corepresentableByOfArtinian P e he F t ht).homEquiv.symm c ≫ A.toTruncation m =

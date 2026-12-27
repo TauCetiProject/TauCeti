@@ -298,7 +298,7 @@ def continuousFramedStrictClassCorepresentableByOfArtinian :
 
 /-- The classifying morphism of a continuous framed class reduces to the Artinian
 classifying morphism of each truncation. -/
-@[simp]
+@[reassoc (attr := simp)]
 theorem continuousFramedStrictClassCorepresentableByOfArtinian_homEquiv_symm_comp_toTruncation
     (c : (D.continuousFramedStrictClassSubfunctor T).toFunctor.obj A) (m : ℕ) :
     (dsimp% only [Subfunctor.toFunctor_obj]
