@@ -295,19 +295,6 @@ theorem spatialDeriv_uniformAdjoint (a : Symbol n V W m) (ha : a.IsUniform) (j :
 
 /-! ### The remainders of the adjoint expansion -/
 
-/-- The terms `((-i)^k / k!) ∑_{|w| = k} (∂_x^w ∂_ξ^w a)†` of the adjoint expansion of a uniform
-symbol are uniform. -/
-@[simp]
-theorem IsUniform.adjointTerm {a : Symbol n V W m} (ha : a.IsUniform) (k : ℕ) :
-    (a.adjointTerm k).IsUniform := by
-  induction k generalizing m with
-  | zero =>
-    rw [adjointTerm_zero]
-    exact (ha.map _).inclusion _
-  | succ k ih =>
-    rw [adjointTerm_succ]
-    exact ((IsUniform.sum fun j _ ↦ ih ((ha.frequencyDeriv j).spatialDeriv j)).smul _).inclusion _
-
 /-- **The asymptotic expansion of the adjoint.** The adjoint of a uniform symbol `a` is the
 asymptotic sum `a* ∼ ∑ₖ adjointTerm a k`, with remainders whose estimates are uniform in the
 position. -/

@@ -6,9 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Pseudodifferential.Adjoint.Uniform.Symbol
-public import TauCeti.Analysis.Pseudodifferential.Lp.BesselPotentialSpace
 public import TauCeti.Analysis.Pseudodifferential.Quantization.Uniform
-import TauCeti.Analysis.Pseudodifferential.Lp.SymbolContinuity
 
 /-!
 # The adjoint of a uniform symbol depends continuously on the symbol
@@ -26,9 +24,9 @@ order `m - k`, and the remainder `R_N(a)` in those of order `m - N`. The stateme
 stronger than what follows from the continuity of `a*` and of the terms, which only gives continuity
 in the uniform symbols of order `m`.
 
-On operators this says that the error `Op(a*) - ∑_{k < N} Op(a_k)` maps `H^{s,p}` to
-`H^{s - m + N,p}` for `1 < p < ∞`, with norm at most a constant times finitely many of the
-seminorms of `a`.
+On operators this says that on Schwartz functions the error `Op(a*) - ∑_{k < N} Op(a_k)` is the
+quantization `Op(R_N(a))` of the remainder. The resulting estimate of this error from `H^{s,p}` to
+`H^{s - m + N,p}` is in `TauCeti.Analysis.Pseudodifferential.Lp.Adjoint`.
 
 No support condition is imposed. For symbols vanishing outside a fixed compact set the corresponding
 statements are in `TauCeti.Analysis.Pseudodifferential.Adjoint.Continuity`.
@@ -48,8 +46,8 @@ statements are in `TauCeti.Analysis.Pseudodifferential.Adjoint.Continuity`.
 * `TauCeti.UniformSymbol.exists_seminorm_adjoint_le` and
   `TauCeti.UniformSymbol.exists_seminorm_adjointRemainder_le`: each seminorm of `a*` and of `R_N(a)`
   is bounded by finitely many seminorms of `a`.
-* `TauCeti.UniformSymbol.exists_norm_quantizeCLM_adjoint_sub_sum_le`: the estimate of
-  `Op(a*) - ∑_{k < N} Op(a_k)` from `H^{s,p}` to `H^{s - m + N,p}`.
+* `TauCeti.UniformSymbol.quantizeCLM_adjoint_sub_sum`: `Op(a*) - ∑_{k < N} Op(a_k) = Op(R_N(a))`
+  on Schwartz functions.
 
 ## References
 
@@ -63,7 +61,7 @@ public section
 noncomputable section
 
 open MeasureTheory
-open scoped ENNReal NNReal SchwartzMap
+open scoped NNReal SchwartzMap
 
 namespace TauCeti
 
@@ -153,6 +151,11 @@ theorem toSymbol_adjoint (a : UniformSymbol n V W m) :
 theorem adjoint_symm :
     (adjoint : UniformSymbol n V W m ≃L⋆[ℂ] UniformSymbol n W V m).symm = adjoint := (rfl)
 
+/-- The adjoint is the remainder of the adjoint expansion after no terms: `a* = R_0(a)`. -/
+private theorem adjoint_eq_inclusion_adjointRemainder_zero (a : UniformSymbol n V W m) :
+    adjoint a = inclusion (by simp) (adjointRemainder 0 a) :=
+  UniformSymbol.ext <| Symbol.ext <| by simp
+
 /-- The adjoint is an involution: `(a*)* = a`. -/
 @[simp]
 theorem adjoint_adjoint (a : UniformSymbol n V W m) : adjoint (adjoint a) = a :=
@@ -194,7 +197,8 @@ theorem exists_seminorm_adjoint_le (α β : List (Fin n)) :
       UniformSymbol.seminorm α β (adjoint a) ≤ C * s.sup (seminormFamily n V W m) a := by
   obtain ⟨s, C, h⟩ := exists_seminorm_adjointRemainder_le (V := V) (W := W) (m := m) 0 α β
   refine ⟨s, C, fun a ↦ le_trans ?_ (h a)⟩
-  exact (congrArg _ (adjointLinearMap_eq_inclusion a)).trans_le (seminorm_inclusion_le _ α β _)
+  rw [adjoint_eq_inclusion_adjointRemainder_zero]
+  exact seminorm_inclusion_le _ α β _
 
 /-! ### The terms and the expansion -/
 
@@ -232,7 +236,7 @@ theorem toSymbol_adjointTerm (k : ℕ) (a : UniformSymbol n V W m) :
 theorem adjointRemainder_eq_adjointTerm_add (k : ℕ) (a : UniformSymbol n V W m) :
     adjointRemainder k a = adjointTerm k a +
       inclusion (by push_cast; linarith) (adjointRemainder (k + 1) a) :=
-  sub_eq_iff_eq_add.1 (adjointTermLinearMap_eq_sub k a).symm
+  UniformSymbol.ext <| Symbol.ext <| by simp [Finset.sum_range_succ, sub_add_eq_sub_sub]
 
 /-- **The expansion of the adjoint with remainder.** For every `N`, the adjoint of a uniform symbol
 `a` of order `m` is `a* = ∑_{k < N} a_k + R_N(a)`, where the term `a_k = adjointTerm k a` has order
@@ -254,30 +258,6 @@ theorem quantizeCLM_adjoint_sub_sum (N : ℕ) (a : UniformSymbol n V W m) :
       quantizeCLM n W V (m - N) (adjointRemainder N a) := by
   rw [adjoint_eq_sum_adjointTerm_add_adjointRemainder N a, map_add, map_sum]
   simp only [quantizeCLM_inclusion, add_sub_cancel_left]
-
-/-- **The truncated adjoint expansion on `H^{s,p}`.** Let `1 < p < ∞` and let `s` be real. For every
-`N`, the error `Op(a*) - ∑_{k < N} Op(a_k)` maps `H^{s,p}` to `H^{s - (m - N),p}`, with norm at most
-a constant times finitely many seminorms of the uniform symbol `a` of order `m`. -/
-theorem exists_norm_quantizeCLM_adjoint_sub_sum_le {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp : 1 < p)
-    (hp_top : p ≠ ∞) (s : ℝ) (N : ℕ) :
-    ∃ (t : Finset (List (Fin n) × List (Fin n))) (C : ℝ≥0), ∀ (a : UniformSymbol n V W m)
-      (u : 𝓢(CoordinateSpace n, W)),
-      ‖SchwartzMap.toBesselPotentialSpaceCLM (s - (m - N)) p
-          (quantizeCLM n W V m (adjoint a) u -
-            ∑ k ∈ Finset.range N, quantizeCLM n W V (m - k) (adjointTerm k a) u)‖ ≤
-        C * t.sup (seminormFamily n V W m) a * ‖SchwartzMap.toBesselPotentialSpaceCLM s p u‖ := by
-  obtain ⟨t', C', h'⟩ := exists_norm_quantizeUniformBesselPotentialSpace_le (n := n) (V := W)
-    (W := V) (m := m - N) s hp hp_top
-  obtain ⟨C, t, h⟩ := Seminorm.isBounded_sup
-    (isBounded_adjointRemainderLinearMap (n := n) (V := V) (W := W) (m := m) N) t'
-  refine ⟨t, C' * C, fun a u ↦ ?_⟩
-  have hu := congr($(quantizeCLM_adjoint_sub_sum N a) u)
-  rw [sub_apply, sum_apply] at hu
-  rw [hu, quantizeCLM_apply,
-    ← Symbol.quantizeUniformBesselPotentialSpace_toBesselPotentialSpaceCLM _ s hp hp_top u]
-  refine ContinuousLinearMap.le_of_opNorm_le _ ((h' (adjointRemainder N a)).trans ?_) _
-  rw [NNReal.coe_mul, mul_assoc]
-  exact mul_le_mul_of_nonneg_left (h a) C'.coe_nonneg
 
 end UniformSymbol
 
