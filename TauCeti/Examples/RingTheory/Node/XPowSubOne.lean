@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.Node.CoordinateQuotient
+public import TauCeti.RingTheory.Node.Coordinate.Quotient
 public import TauCeti.RingTheory.Node.ExtendedRees
 public import TauCeti.RingTheory.Node.PolynomialBase
 
@@ -83,6 +83,17 @@ noncomputable example {m : ℕ} (hm : m ≠ 0) :
       (Ideal.span {(X ^ m - 1 : A[X])}).AssociatedGraded :=
   quotientCoordZeroEquivAssociatedGraded (mem_nonZeroDivisors A hm)
 
+/-- The quotient by `β` is the polynomial ring `(A[q] ⧸ (q ^ m - 1))[t]`, for every `m`. -/
+noncomputable example (m : ℕ) :
+    (NodeAlgebra A[X] (X ^ m - 1) ⧸ Ideal.span {coord (X ^ m - 1 : A[X]) 1}) ≃ₐ[A[X]]
+      (A[X] ⧸ Ideal.span {(X ^ m - 1 : A[X])})[X] :=
+  quotientCoordEquiv _ 1
+
+/-- Under this isomorphism `t` becomes the variable. -/
+example (m : ℕ) :
+    quotientCoordEquiv (X ^ m - 1 : A[X]) 1 (Ideal.Quotient.mk _ (coord _ 0)) = X := by
+  simp
+
 /-- For `m = 0` the comparison map is not injective: the filtration vanishes in positive degrees,
 but `β` is not zero. -/
 example [Nontrivial A] : ¬ Function.Injective (toExtendedRees (X ^ 0 - 1 : A[X])) := by
@@ -92,8 +103,9 @@ example [Nontrivial A] : ¬ Function.Injective (toExtendedRees (X ^ 0 - 1 : A[X]
 /-! ### The polynomial ring for `m = 1` -/
 
 /-- For `m = 1` the generator `q` is `1 + t β` in the polynomial ring `A[t, β]`. -/
-example : linearEquiv (c := (1 : A)) (by simp) (algebraMap A[X] (NodeAlgebra A[X] (X ^ 1 - 1)) X) =
-    1 + .X 0 * .X 1 := by
+example :
+    mvPolynomialEquivOfEqXSubC (c := (1 : A)) (by simp)
+      (algebraMap A[X] (NodeAlgebra A[X] (X ^ 1 - 1)) X) = 1 + .X 0 * .X 1 := by
   simp
 
 /-- Modulo `β`, the generator `q` becomes `1`. -/

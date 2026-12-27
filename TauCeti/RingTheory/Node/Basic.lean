@@ -254,6 +254,11 @@ def liftAlgHom {C : Type*} [CommSemiring C] [Algebra k C] {q : B} (φ : B →ₐ
     liftAlgHom φ x y hxy (coord q i) = ![x, y] i :=
   liftRingHom_coord φ.toRingHom x y hxy i
 
+/-- The ring homomorphism underlying `liftAlgHom` is `liftRingHom`. -/
+@[simp] lemma toRingHom_liftAlgHom {C : Type*} [CommSemiring C] [Algebra k C] {q : B}
+    (φ : B →ₐ[k] C) (x y : C) (hxy : x * y = φ q) :
+    (liftAlgHom φ x y hxy : NodeAlgebra B q →+* C) = liftRingHom φ.toRingHom x y hxy := (rfl)
+
 /-- Functorial `k`-algebra homomorphism `NodeAlgebra B q →ₐ[k] NodeAlgebra B' q'` along a
 `k`-algebra homomorphism `φ : B →ₐ[k] B'` sending `q` to `q'`. -/
 def mapAlgHom (φ : B →ₐ[k] B') {q : B} {q' : B'} (hq : φ q = q') :

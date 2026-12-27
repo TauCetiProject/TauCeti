@@ -85,6 +85,18 @@ theorem quotientCoordEquiv_mk_coord_one_sub :
     quotientCoordEquiv a i (Ideal.Quotient.mk _ (coord a (1 - i))) = X :=
   (quotientEval_mk a i _).trans (evalCoordZero_coord_one_sub a i)
 
+/-- Modulo `x`, the coordinate `y` becomes the variable. -/
+@[simp]
+theorem quotientCoordEquiv_zero_mk_coord_one :
+    quotientCoordEquiv a 0 (Ideal.Quotient.mk _ (coord a 1)) = X :=
+  quotientCoordEquiv_mk_coord_one_sub a 0
+
+/-- Modulo `y`, the coordinate `x` becomes the variable. -/
+@[simp]
+theorem quotientCoordEquiv_one_mk_coord_zero :
+    quotientCoordEquiv a 1 (Ideal.Quotient.mk _ (coord a 0)) = X :=
+  quotientCoordEquiv_mk_coord_one_sub a 1
+
 @[simp]
 theorem quotientCoordEquiv_symm_X :
     (quotientCoordEquiv a i).symm X = Ideal.Quotient.mk _ (coord a (1 - i)) := by
@@ -94,30 +106,28 @@ theorem quotientCoordEquiv_symm_X :
 @[simp]
 theorem quotientCoordEquiv_symm_C_mk (r : R) :
     (quotientCoordEquiv a i).symm (C (Ideal.Quotient.mk _ r)) =
-      Ideal.Quotient.mk _ (algebraMap R (NodeAlgebra R a) r) :=
-  (quotientCoordEquiv a i).symm.commutes r
+      Ideal.Quotient.mk _ (algebraMap R (NodeAlgebra R a) r) := by
+  simpa only [Polynomial.algebraMap_apply, Ideal.Quotient.algebraMap_eq,
+    Ideal.Quotient.mk_algebraMap] using (quotientCoordEquiv a i).symm.commutes r
 
 /-- Modulo `x`, the basis element of weight `n` is `Xⁿ` for `n ≥ 0`, and vanishes for `n < 0`. -/
 @[simp]
 theorem quotientCoordEquiv_zero_mk_Z (n : ℤ) :
     quotientCoordEquiv a 0 (Ideal.Quotient.mk _ (Z a n)) = if n < 0 then 0 else X ^ n.natAbs := by
   have h0 : quotientCoordEquiv a 0 (Ideal.Quotient.mk _ (coord a 0)) = 0 := by simp
-  have h1 : quotientCoordEquiv a 0 (Ideal.Quotient.mk _ (coord a 1)) = X :=
-    quotientCoordEquiv_mk_coord_one_sub a 0
   rw [Z_def]
   split_ifs with h
   · rw [map_pow, map_pow, h0, zero_pow (Int.natAbs_ne_zero.mpr h.ne)]
-  · rw [map_pow, map_pow, h1]
+  · rw [map_pow, map_pow, quotientCoordEquiv_zero_mk_coord_one]
 
 /-- Modulo `y`, the basis element of weight `n` is `X⁻ⁿ` for `n ≤ 0`, and vanishes for `n > 0`. -/
 @[simp]
 theorem quotientCoordEquiv_one_mk_Z (n : ℤ) :
     quotientCoordEquiv a 1 (Ideal.Quotient.mk _ (Z a n)) = if 0 < n then 0 else X ^ n.natAbs := by
-  have h0 : quotientCoordEquiv a 1 (Ideal.Quotient.mk _ (coord a 0)) = X :=
-    quotientCoordEquiv_mk_coord_one_sub a 1
   have h1 : quotientCoordEquiv a 1 (Ideal.Quotient.mk _ (coord a 1)) = 0 := by simp
   obtain h | rfl | h := lt_trichotomy n 0
-  · rw [Z_of_neg a h, map_pow, map_pow, h0, ite_eq_right h.not_gt]
+  · rw [Z_of_neg a h, map_pow, map_pow, quotientCoordEquiv_one_mk_coord_zero,
+      ite_eq_right h.not_gt]
   · simp
   · rw [Z_of_nonneg a h.le, map_pow, map_pow, h1, zero_pow (Int.natAbs_ne_zero.mpr h.ne'),
       ite_eq_left h]
