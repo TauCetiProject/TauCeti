@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Normed.Operator.Fredholm.Basic
 public import TauCeti.Geometry.Manifold.NormalForm.Basic
 import TauCeti.Algebra.Module.LinearMap.Index
 import TauCeti.Analysis.Calculus.NormalForm.Theorem
+import TauCeti.Analysis.Fredholm.Basic
 import TauCeti.Analysis.Normed.Module.ContinuousInverse
 import TauCeti.Analysis.Normed.Operator.GeneralizedInverse.Operators
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
@@ -230,12 +231,10 @@ theorem ContMDiffOn.exists_normalFormAt_of_isFredholm [CompleteSpace E]
       FiniteDimensional 𝕜 h.normalForm.linear.ker ∧ FiniteDimensional 𝕜 h.normalForm.cokernel ∧
       (Module.finrank 𝕜 h.normalForm.linear.ker : ℤ) - Module.finrank 𝕜 h.normalForm.cokernel =
         (mfderiv I J f x).toLinearMap.index := by
-  obtain ⟨C, hC⟩ := hT.closedComplemented_ker.exists_isTopCompl
-  obtain ⟨Q, hQ⟩ := hT.closedComplemented_range.exists_isTopCompl
-  obtain ⟨h, hdom, hcod, hlin, -, hcoker⟩ :=
-    hf.exists_normalFormAt hs hx hn hT.hasGeneralizedInverse hC hQ.symm
-  refine ⟨h, hdom, hcod, hlin, hlin ▸ hT.finite_ker, ?_, ?_⟩
-  · have hfg : h.normalForm.cokernel.FG := hcoker ▸ hT.finite_coker.fg_of_isCompl hQ.isCompl
-    exact Module.Finite.iff_fg.2 hfg
-  · rw [hcoker, hlin]
-    exact (LinearMap.index_eq_finrank_sub_of_isCompl hQ.symm.isCompl).symm
+  obtain ⟨pkg⟩ := hT.nonempty_fredholmPackage
+  obtain ⟨h, hdom, hcod, hlin, -, hcoker⟩ := hf.exists_normalFormAt hs hx hn
+    pkg.hasGeneralizedInverse pkg.isTopCompl_ker_decDom_X₁ pkg.isTopCompl_decCodom_X₀_range
+  refine ⟨h, hdom, hcod, hlin, hlin ▸ hT.finite_ker, hcoker ▸ pkg.decCodom.finite_X₀, ?_⟩
+  rw [hcoker, hlin]
+  exact ((mfderiv I J f x).toLinearMap.index_eq_finrank_sub_of_isCompl
+    pkg.isTopCompl_decCodom_X₀_range.isCompl).symm

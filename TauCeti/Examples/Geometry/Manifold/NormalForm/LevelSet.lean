@@ -13,6 +13,7 @@ public import TauCeti.Geometry.Manifold.NormalForm.Basic
 import Mathlib.Analysis.InnerProductSpace.Calculus
 import TauCeti.Analysis.Fredholm.Basic
 import TauCeti.Analysis.InnerProductSpace.Calculus
+import TauCeti.Geometry.Manifold.Boundary.Corner.Smooth
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Constructions
 import TauCeti.Geometry.Manifold.NormalForm.LevelSet
 import TauCeti.Geometry.Manifold.NormalForm.Theorem
@@ -73,14 +74,6 @@ theorem exists_isSliceChart_unitSphere (hx : x ∈ sphere (0 : V) 1) :
 
 /-! ### A Kuranishi map whose zero set is not a linear subspace -/
 
-/-- The derivative of `(x, y) ↦ x² − y²` at `0` is `0`. -/
-theorem hasFDerivAt_sq_sub_sq_zero :
-    HasFDerivAt (fun p : ℝ × ℝ ↦ p.1 ^ 2 - p.2 ^ 2) (0 : ℝ × ℝ →L[ℝ] ℝ) 0 := by
-  have h₁ : HasFDerivAt (fun p : ℝ × ℝ ↦ p.1) (ContinuousLinearMap.fst ℝ ℝ ℝ) 0 := hasFDerivAt_fst
-  have h₂ : HasFDerivAt (fun p : ℝ × ℝ ↦ p.2) (ContinuousLinearMap.snd ℝ ℝ ℝ) 0 := hasFDerivAt_snd
-  refine ((h₁.pow 2).sub (h₂.pow 2)).congr_fderiv ?_
-  simp
-
 /-- In the identity charts, `(x, y) ↦ x² − y²` is its own normal form at `0`, with linear part
 `0` and singular part `(x, y) ↦ x² − y²`, and the zero set of its Kuranishi map is the union of the
 two diagonals. -/
@@ -108,11 +101,11 @@ theorem exists_normalFormAt_sq_sub_sq :
       singular := fun p ↦ p.1 ^ 2 - p.2 ^ 2
       singular_mem_cokernel_of_mem_source := fun _ _ ↦ Submodule.mem_top
       singular_eq_zero_of_mem_source_of_mem_coimage := fun p _ hp ↦ by
-        rw [Submodule.mem_bot] at hp
-        simp [hp]
+        simp [(Submodule.mem_bot ℝ).1 hp]
       singular_eq_zero_of_notMem_source := fun p hp ↦ (hp (mem_univ p)).elim
-      contDiffOn_singular := ((contDiff_fst.pow 2).sub (contDiff_snd.pow 2)).contDiffOn
-      hasFDerivAt_singular_zero := hasFDerivAt_sq_sub_sq_zero }
+      -- `(x, y) ↦ x² − y²` is the second coordinate of complex squaring.
+      contDiffOn_singular := by simpa using (contDiff_quadrantSq (n := ω)).snd.contDiffOn
+      hasFDerivAt_singular_zero := by simpa using hasFDerivAt_quadrantSq_zero.snd }
   let e : PartialDiffeomorph 𝓘(ℝ, ℝ × ℝ) 𝓘(ℝ, ℝ × ℝ) (ℝ × ℝ) (ℝ × ℝ) ω :=
     (ContinuousLinearEquiv.refl ℝ (ℝ × ℝ)).toPartialDiffeomorph
   let e' : PartialDiffeomorph 𝓘(ℝ, ℝ) 𝓘(ℝ, ℝ) ℝ ℝ ω :=
@@ -134,10 +127,8 @@ theorem exists_normalFormAt_sq_sub_sq :
   · simp [e, A]
   · intro v _
     simp [e, e', A, AbstractNormalForm.apply_def]
-  · funext v
-    simp [e]
-  · funext v
-    simp [e']
+  · exact funext fun v ↦ by simp [e]
+  · exact funext fun v ↦ by simp [e']
   · ext v
     simp [A, sub_eq_zero, sq_eq_sq_iff_eq_or_eq_neg]
 

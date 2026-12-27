@@ -114,7 +114,7 @@ theorem finrank_quotient_range_arrowCongr {S M₁ M₂ N₁ N₂ : Type*} [CommR
 
 /-- The index is the dimension of the kernel minus the dimension of any complement of the
 range. -/
-theorem index_eq_finrank_sub_of_isCompl {f : M →ₗ[R] N} {Q : Submodule R N}
+theorem index_eq_finrank_sub_of_isCompl (f : M →ₗ[R] N) {Q : Submodule R N}
     (h : IsCompl Q (range f)) :
     f.index = Module.finrank R (ker f) - Module.finrank R Q := by
   rw [index_eq_finrank_sub, (Submodule.quotientEquivOfIsCompl _ _ h.symm).finrank_eq]
