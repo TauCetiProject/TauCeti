@@ -17,7 +17,6 @@ import Mathlib.CategoryTheory.Limits.FunctorCategory.Shapes.Pullbacks
 import Mathlib.CategoryTheory.Limits.Types.Pullbacks
 import TauCeti.AlgebraicGeometry.Stack.Algebraic.OfSmoothAtlas
 import TauCeti.AlgebraicGeometry.Stack.Representable.Equivalence
-import TauCeti.CategoryTheory.Sites.Descent.GroupoidObject.Quotient.Equivalence
 
 /-!
 # Quotient stacks of group scheme actions
@@ -67,7 +66,6 @@ In the namespace `TauCeti.AlgebraicGeometry.StackInGroupoids`:
 * `actionQuotient.representableProperty_presheaf_π`: if `G` is affine over `S` with a further
   property which satisfies fppf descent, so is `X ⟶ [X/G]`.
 * `actionQuotient.smoothAtlas_π`: `X ⟶ [X/G]` is a smooth atlas if `G` is smooth and affine.
-* `actionQuotient.isEquivalence_π_app`: `X ⟶ [X/G]` is an equivalence if `G` is trivial.
 
 In the namespace `TauCeti.AlgebraicGeometry`:
 
@@ -342,33 +340,6 @@ theorem representableProperty_presheaf_π {Q : MorphismProperty Scheme.{u}}
 theorem smoothAtlas_π [Smooth G.X.hom] [IsAffineHom G.X.hom] : SmoothAtlas (π G X) := by
   rw [π_def, ofSchemeToObjects_def]
   exact sheafActionQuotient.smoothAtlas_comp_π _ (.of_isIso (yonedaIsoX G X).hom)
-
-/-- **The quotient by the trivial group.** If the structure morphism of the group scheme `G` is an
-isomorphism, that is, if `G` is trivial, then the projection `X ⟶ [X/G]` is an equivalence on
-fibres. -/
-theorem isEquivalence_π_app [IsIso G.X.hom] (T : LocallyDiscrete Scheme.{u}ᵒᵖ) :
-    ((π G X).app T).toFunctor.IsEquivalence := by
-  let 𝒳 := (Scheme.fppfTopology.over S).uliftYonedaMulActionSheaf.{u} G X
-  have : ((sheafActionQuotient.π 𝒳).app T).toFunctor.IsEquivalence := by
-    rw [sheafActionQuotient.π_def, quotient.π_def]
-    refine Stack.quotient.isEquivalence_π_app Scheme.fppfTopology 𝒳.actionGroupoid.sigmaOver
-      ((isSheaf_iff_isSheaf_of_type _ _).1 (isSheaf_sigmaOver_actionGroupoid_X 𝒳)) ?_ T.as.unop
-    -- All sections of the trivial group are equal, so every arrow `(g, x)` is the identity of `x`.
-    rintro U ⟨a, g, x⟩
-    have hg : g = 1 := (GrothendieckTopology.uliftYonedaGrpObjEquiv G _).injective
-      (Over.OverMorphism.ext ((cancel_mono G.X.hom).1 (by rw [Over.w, Over.w])))
-    subst hg
-    -- The sections of `sigmaOver` are pairs only by definition, so `rw` does not find these values.
-    have hs : 𝒳.actionGroupoid.sigmaOver.s.app U ⟨a, (1, x)⟩ = ⟨a, x⟩ :=
-      (Over.sigmaPresheafMap_app_apply _ U _).trans (Over.sigmaPresheaf_mk_inj.2
-        (Sheaf.MulActionSheaf.actionGroupoid.s_app_apply _))
-    have he : 𝒳.actionGroupoid.sigmaOver.e.app U ⟨a, x⟩ = ⟨a, (1, x)⟩ :=
-      (Over.sigmaPresheafMap_app_apply _ U _).trans (Over.sigmaPresheaf_mk_inj.2
-        (Sheaf.MulActionSheaf.actionGroupoid.e_app_apply x))
-    exact ((congrArg _ hs).trans he).symm
-  rw [π_def]
-  exact Pseudofunctor.StrongTrans.isEquivalence_comp_app (ofSchemeToObjects G X)
-    (sheafActionQuotient.π 𝒳) T
 
 section SigmaOver
 
