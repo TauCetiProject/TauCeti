@@ -6,11 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Topology.MetricSpace.IteratedFunctionSystem.CodingMap
-public import Mathlib.MeasureTheory.Function.L1Space.Integrable
+public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.Probability.ProductMeasure
 
 import Mathlib.MeasureTheory.Constructions.BorelSpace.Metric
-import Mathlib.MeasureTheory.Integral.Bochner.Basic
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.Probability.ProbabilityMassFunction.Constructions
 import TauCeti.MeasureTheory.Integral.Bochner.SMulMeasure
@@ -49,7 +48,8 @@ The main results are the measure half of Hutchinson's theorem.
   (`TauCeti.IFS.IsAttractor.measure_eq_one`): the thickening of the attractor by `δ` has at most
   the mass of its thickening by `max rᵢ · δ`, and the thickenings by large `δ` exhaust `X`.
   The weights are arbitrary here; evaluating the invariance equation on `X` shows that they sum
-  to `1` (`TauCeti.IFS.IsSelfSimilarMeasure.sum_eq_one`).
+  to `1` (`TauCeti.IFS.IsSelfSimilarMeasure.sum_eq_one`), and integrating a function against it
+  splits the integral over the maps of `F` (`TauCeti.IFS.IsSelfSimilarMeasure.integral_eq`).
   Hence almost every point lies in the attractor (`TauCeti.IFS.IsAttractor.ae_mem`), and a function
   continuous on the attractor is integrable (`TauCeti.IFS.IsAttractor.integrable_of_continuousOn`).
   When the image `F i '' K` is disjoint from the other images, a set `A` that meets the attractor
@@ -106,6 +106,16 @@ namespace IsSelfSimilarMeasure
 theorem measure_eq (hμ : F.IsSelfSimilarMeasure p μ) {A : Set X} (hA : MeasurableSet A) :
     μ A = ∑ i, p i * μ (F i ⁻¹' A) :=
   isSelfSimilarMeasure_iff.1 hμ A hA
+
+/-- **Invariance of integrals.** Against a self-similar measure, the integral of an integrable
+function is the sum of the integrals of its compositions with the maps of the system, weighted by
+the weights. -/
+theorem integral_eq {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    (hμ : F.IsSelfSimilarMeasure p μ) {g : X → E} (hg : Integrable g μ) :
+    ∫ x, g x ∂μ = ∑ i, (p i).toReal • ∫ x, g (F i x) ∂μ := by
+  conv_lhs => rw [← hμ.sum_smul_map_eq]
+  exact integral_sum_smul_map (fun i ↦ (F.continuous i).aemeasurable)
+    (by rwa [hμ.sum_smul_map_eq])
 
 /-- The weights of a self-similar probability measure sum to `1`. -/
 theorem sum_eq_one [IsProbabilityMeasure μ] (hμ : F.IsSelfSimilarMeasure p μ) : ∑ i, p i = 1 := by
@@ -275,10 +285,8 @@ private theorem integral_transfer [IsProbabilityMeasure μ] (hμ : F.IsSelfSimil
       Integrable (fun x ↦ g (f x)) ν :=
     Integrable.of_bound (hgc.comp hf).aestronglyMeasurable 1
       (ae_of_all _ fun x ↦ by simpa [Real.norm_eq_abs] using hg (f x))
-  conv_rhs => rw [← hμ.sum_smul_map_eq]
   unfold transfer
-  rw [integral_sum_smul_map (fun i ↦ (F.continuous i).aemeasurable)
-      (by rw [hμ.sum_smul_map_eq]; exact hint μ continuous_id (f := id)),
+  rw [hμ.integral_eq (g := g) (hint μ continuous_id),
     integral_finsetSum _ fun i _ ↦ (hint μ (F.continuous i)).const_mul _]
   simp_rw [integral_const_mul, smul_eq_mul]
 

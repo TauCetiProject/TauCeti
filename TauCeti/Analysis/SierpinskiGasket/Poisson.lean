@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.SierpinskiGasket.Laplacian
 public import TauCeti.Analysis.SierpinskiGasket.TentFunction
+import TauCeti.Data.Set.UnionLift
 
 /-!
 # The level systems of Poisson's equation on the Sierpiński gasket
@@ -104,14 +105,13 @@ theorem exists_levelNetwork_laplacian_mulVec_eq_neg_integral (hK : sierpinskiIFS
     exact ⟨U, fun x hx ↦ hu ⟨x, monotone_vertices (Nat.zero_le m) hx⟩ hx, hL⟩
   choose u hu hL using hex
   -- The solution of a later level solves the system of level `m`, so it agrees with `u m`.
-  have hcons {m n : ℕ} (hmn : m ≤ n) : EqOn (u n) (u m) (vertices m) := fun x hx ↦
-    congrFun ((existsUnique_levelNetwork_laplacian_mulVec_eq m (fun x ↦ β x)
-      fun x ↦ -∫ y, tentFunction m x y * φ y ∂μ).unique (y₁ := fun y ↦ u n y)
-        (y₂ := fun y ↦ u m y)
-        ⟨fun y hy ↦ hu n hy,
-          levelNetwork_laplacian_mulVec_eq_neg_integral_of_le hK hμ hφ hmn (hL n)⟩
-        ⟨fun y hy ↦ hu m hy, hL m⟩) ⟨x, hx⟩
-  obtain ⟨g, hg⟩ := exists_eqOn_vertices fun n ↦ hcons n.le_succ
+  have hcons {m n : ℕ} (hmn : m ≤ n) : EqOn (u n) (u m) (vertices m) :=
+    eqOn_vertices_of_levelNetwork_laplacian_mulVec_eq ((hu n).trans (hu m).symm) fun x hx ↦
+      (levelNetwork_laplacian_mulVec_eq_neg_integral_of_le hK hμ hφ hmn (hL n) x hx).trans
+        (hL m x hx).symm
+  obtain ⟨g, hg⟩ := exists_forall_eqOn_of_monotone
+    (s := fun n ↦ (vertices n : Set Plane)) (fun _ _ h ↦ monotone_vertices h)
+    fun n ↦ hcons n.le_succ
   refine ⟨g, fun i ↦ ?_, fun m x hx ↦ ?_⟩
   · rw [hg 0 (corner_mem_vertices 0 i), hu 0 (corner_mem_vertices 0 i)]
     exact congrFun hβ i

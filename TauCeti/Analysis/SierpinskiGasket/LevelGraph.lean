@@ -21,8 +21,7 @@ The level-`m` graph approximating the gasket is realised by points of the plane:
   words of length `m`. A junction point shared by two cells is one element of this set.
 * `edges m` is the finite set of unordered pairs `{F_w pᵢ, F_w pᵢ₊₁}`, the sides of the `3^m`
   small triangles, so that each side is one element of this set.
-* `vertexSet` is the union `V_*` of all the `V_m`. Functions given level by level, each extending
-  the values of the previous one, glue to one function (`exists_eqOn_vertices`).
+* `vertexSet` is the union `V_*` of all the `V_m`.
 
 Both finite sets are built recursively from the previous level: `V_(m+1)` is the union of the
 images of `V_m` under the three maps (`coe_vertices_succ`), and likewise for the
@@ -331,20 +330,6 @@ theorem mem_vertexSet {x : Plane} : x ∈ vertexSet ↔ ∃ m, x ∈ vertices m 
 
 theorem vertices_subset_vertexSet (m : ℕ) : (vertices m : Set Plane) ⊆ vertexSet :=
   subset_iUnion (fun m ↦ (vertices m : Set Plane)) m
-
-/-- **Gluing along the levels.** Functions `u n` such that `u (n + 1)` agrees with `u n` on `V_n`
-are the restrictions to the sets `V_n` of one function. -/
-theorem exists_eqOn_vertices {Y : Type*} {u : ℕ → Plane → Y}
-    (hu : ∀ n, EqOn (u (n + 1)) (u n) (vertices n)) :
-    ∃ g : Plane → Y, ∀ n, EqOn g (u n) (vertices n) := by
-  classical
-  have h {m n : ℕ} (hmn : m ≤ n) : EqOn (u n) (u m) (vertices m) := by
-    induction n, hmn using Nat.le_induction with
-    | base => exact fun _ _ ↦ rfl
-    | succ n hn ih => exact fun x hx ↦ (hu n (monotone_vertices hn hx)).trans (ih hx)
-  refine ⟨fun x ↦ if hx : ∃ n, x ∈ vertices n then u (Nat.find hx) x else u 0 x, fun n x hx ↦ ?_⟩
-  have hx' : ∃ n, x ∈ vertices n := ⟨n, hx⟩
-  exact (dite_eq_left hx').trans (h (Nat.find_min' hx' hx) (Nat.find_spec hx')).symm
 
 /-- The image of a corner under a word is a vertex of `V_*`. -/
 theorem wordMap_corner_mem_vertexSet (w : List (Fin 3)) (i : Fin 3) :

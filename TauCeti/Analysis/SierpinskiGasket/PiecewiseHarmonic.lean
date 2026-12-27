@@ -11,6 +11,7 @@ import Mathlib.Topology.ExtendFrom
 import TauCeti.Analysis.SierpinskiGasket.Holder
 import TauCeti.Analysis.SierpinskiGasket.Neighbors
 import TauCeti.Analysis.SierpinskiGasket.Renormalisation
+import TauCeti.Data.Set.UnionLift
 import TauCeti.Topology.UniformSpace.Extension
 
 /-!
@@ -273,7 +274,7 @@ private theorem extensionStage_of_le (f : Plane → ℝ) {m n : ℕ} (h : n ≤ 
 
 private theorem exists_eqOn_extensionStage (m : ℕ) (f : Plane → ℝ) :
     ∃ g : Plane → ℝ, ∀ n, EqOn g (extensionStage m f n) (vertices n) :=
-  exists_eqOn_vertices fun n ↦ by
+  exists_forall_eqOn_of_monotone (fun _ _ h ↦ monotone_vertices h) fun n ↦ by
     rcases le_or_gt m n with h | h
     · rw [extensionStage_succ f h]
       exact eqOn_ruleExtension _ _

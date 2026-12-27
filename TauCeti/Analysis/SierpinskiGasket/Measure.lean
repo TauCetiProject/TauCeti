@@ -8,7 +8,6 @@ module
 public import Mathlib.Analysis.Normed.Lp.MeasurableSpace
 public import TauCeti.Analysis.SierpinskiGasket.CellSeparation
 public import TauCeti.Topology.MetricSpace.IteratedFunctionSystem.WordMass
-import TauCeti.Algebra.BigOperators.Fin
 
 /-!
 # The self-similar measure of the Sierpiński gasket
@@ -100,7 +99,7 @@ theorem integral_eq_inv_three_smul_sum_cellMap {E : Type*} [NormedAddCommGroup E
     [NormedSpace ℝ E] (hμ : sierpinskiIFS.IsSelfSimilarMeasure (fun _ ↦ 3⁻¹) μ) {g : Plane → E}
     (hg : Integrable g μ) :
     ∫ x, g x ∂μ = (3 : ℝ)⁻¹ • ∑ i, ∫ x, g (cellMap i x) ∂μ := by
-  rw [integral_eq_inv_three_pow_smul_sum hμ 1 hg, Fintype.sum_piFinSucc]
-  simp [IFS.wordMap_cons, IFS.wordMap_nil]
+  rw [hμ.integral_eq hg, Finset.smul_sum]
+  simp [ENNReal.toReal_inv]
 
 end TauCeti.SierpinskiGasket

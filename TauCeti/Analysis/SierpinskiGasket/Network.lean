@@ -17,8 +17,10 @@ effective resistance apply. Its Laplacian is the same multiple of the graph Lapl
 particular, values at the three corners and a right-hand side at the other vertices of `V_m`
 determine a unique solution of the level-`m` Poisson equation; these level solutions are the
 finite approximations to the Dirichlet problem for the Laplacian on the gasket. Consequently a
-function on the union `V_*` of the `V_m` is determined by its corner values and its Laplacians at
-all levels (`eqOn_vertexSet_of_levelNetwork_laplacian_mulVec_eq`). At level `0` the
+function on `V_m` is determined by its corner values and its Laplacian of level `m`
+(`eqOn_vertices_of_levelNetwork_laplacian_mulVec_eq`), and a function on the union `V_*` of the
+`V_m` by its corner values and its Laplacians at all levels
+(`eqOn_vertexSet_of_levelNetwork_laplacian_mulVec_eq`). At level `0` the
 network is the complete graph on the three corners with unit conductances (`levelNetwork_zero`).
 
 See J. Kigami, *Harmonic calculus on p.c.f. self-similar sets* (1993), Example 8.2.
@@ -102,6 +104,18 @@ theorem existsUnique_levelNetwork_laplacian_mulVec_eq (m : ℕ) [DecidableEq ↥
     (fun v ↦ ⟨⟨corner 0, corner_mem_vertices m 0⟩, corner_mem_vertices 0 0,
       (connected_levelNetwork m).preconnected v _⟩) φ ρ
 
+/-- **Uniqueness at one level.** Two functions that agree at the corners and whose Laplacians of
+level `m` agree outside the corners agree on `V_m`. -/
+theorem eqOn_vertices_of_levelNetwork_laplacian_mulVec_eq {m : ℕ} {f g : Plane → ℝ}
+    (h₀ : EqOn f g (vertices 0))
+    (h : ∀ x : ↥(vertices m), (x : Plane) ∉ vertices 0 →
+      ((levelNetwork m).laplacian *ᵥ fun y ↦ f y) x =
+        ((levelNetwork m).laplacian *ᵥ fun y ↦ g y) x) : EqOn f g (vertices m) := by
+  classical
+  exact fun x hx ↦ congrFun ((existsUnique_levelNetwork_laplacian_mulVec_eq m (fun y ↦ g y)
+    ((levelNetwork m).laplacian *ᵥ fun y ↦ g y)).unique (y₁ := fun y ↦ f y) (y₂ := fun y ↦ g y)
+    ⟨fun _ hy ↦ h₀ hy, h⟩ ⟨fun _ _ ↦ rfl, fun _ _ ↦ rfl⟩) ⟨x, hx⟩
+
 /-- **Uniqueness on the vertices.** Two functions with the same corner values whose Laplacians
 agree at every level outside the corners agree on `V_*`. -/
 theorem eqOn_vertexSet_of_levelNetwork_laplacian_mulVec_eq {f g : Plane → ℝ}
@@ -109,13 +123,10 @@ theorem eqOn_vertexSet_of_levelNetwork_laplacian_mulVec_eq {f g : Plane → ℝ}
     (h : ∀ (m : ℕ) (x : ↥(vertices m)), (x : Plane) ∉ vertices 0 →
       ((levelNetwork m).laplacian *ᵥ fun y ↦ f y) x =
         ((levelNetwork m).laplacian *ᵥ fun y ↦ g y) x) : EqOn f g vertexSet := by
-  classical
   intro x hx
   obtain ⟨m, hm⟩ := mem_vertexSet.1 hx
-  refine congrFun ((existsUnique_levelNetwork_laplacian_mulVec_eq m (fun y ↦ g y)
-    ((levelNetwork m).laplacian *ᵥ fun y ↦ g y)).unique (y₁ := fun y ↦ f y) (y₂ := fun y ↦ g y)
-    ⟨fun y hy ↦ ?_, h m⟩ ⟨fun _ _ ↦ rfl, fun _ _ ↦ rfl⟩) ⟨x, hm⟩
-  obtain ⟨i, hi⟩ := mem_vertices_zero.1 hy
-  simp only [← hi, hc]
+  refine eqOn_vertices_of_levelNetwork_laplacian_mulVec_eq (fun y hy ↦ ?_) (h m) hm
+  obtain ⟨i, rfl⟩ := mem_vertices_zero.1 hy
+  exact hc i
 
 end TauCeti.SierpinskiGasket
