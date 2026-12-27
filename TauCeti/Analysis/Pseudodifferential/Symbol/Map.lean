@@ -30,7 +30,8 @@ basis of a matrix symbol conjugated by the coordinates in that basis are its mat
 
 The image of a symbol with estimates uniform in the position, or with compact spatial support, has
 the same property (`TauCeti.Symbol.IsUniform.map`, `TauCeti.Symbol.HasCompactSpatialSupport.map`),
-as does the image of a smoothing symbol (`TauCeti.Symbol.IsSmoothing.map`).
+as does the image of a smoothing symbol (`TauCeti.Symbol.IsSmoothing.map`). The images of a family
+of symbols with common bounds have common bounds (`TauCeti.Symbol.HasCommonBounds.map`).
 
 The product `ψ(x) a(x, ξ)` of a symbol with a smooth function of the position
 (`TauCeti.Symbol.smulLeft`, with coefficient `TauCeti.Symbol.coefficient_smulLeft`, and
@@ -249,15 +250,21 @@ theorem commute_coefficient_frequencyDeriv {a : Symbol n V V m} {T : V →L[ℂ]
   commute_of_coefficient_map_compL_flip_eq (by
     rw [← frequencyDeriv_map, ← frequencyDeriv_map, map_compL_flip_eq_map_compL h])
 
+/-- The images of the members of a family with common bounds under a continuous linear map of the
+coefficient spaces have common bounds. -/
+theorem HasCommonBounds.map {ι : Type*} {a : ι → Symbol n V W m} (ha : HasCommonBounds a)
+    (Φ : (V →L[ℂ] W) →L[ℝ] (V' →L[ℂ] W')) : HasCommonBounds fun i ↦ (a i).map Φ := by
+  refine hasCommonBounds_iff.2 fun α β ↦ ?_
+  obtain ⟨C, hC⟩ := hasCommonBounds_iff.1 ha α β
+  refine ⟨‖Φ‖ * C, fun i x ξ ↦ ?_⟩
+  rw [mixedDeriv_map, mul_assoc]
+  exact Φ.le_opNorm_of_le (hC i x ξ)
+
 /-- The image of a symbol with estimates uniform in the position under a continuous linear map of
 the coefficient spaces again has estimates uniform in the position. -/
 theorem IsUniform.map {a : Symbol n V W m} (ha : a.IsUniform)
-    (Φ : (V →L[ℂ] W) →L[ℝ] (V' →L[ℂ] W')) : (a.map Φ).IsUniform := by
-  refine isUniform_iff.2 fun α β ↦ ?_
-  obtain ⟨C, hC0, hC⟩ := isUniform_iff.1 ha α β
-  refine ⟨‖Φ‖ * C, by positivity, fun x ξ ↦ ?_⟩
-  rw [mixedDeriv_map, mul_assoc]
-  exact Φ.le_opNorm_of_le (hC x ξ)
+    (Φ : (V →L[ℂ] W) →L[ℝ] (V' →L[ℂ] W')) : (a.map Φ).IsUniform :=
+  (ha.hasCommonBounds (ι := Unit).map Φ).isUniform ()
 
 end Map
 

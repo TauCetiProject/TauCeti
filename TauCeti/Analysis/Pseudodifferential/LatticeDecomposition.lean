@@ -290,13 +290,8 @@ theorem IsBallFamily.map_frequencyDeriv (hc : IsBallFamily z r c) (j : Fin n) :
 family. -/
 theorem IsBallFamily.map {V' W' : Type*} [NormedAddCommGroup V'] [NormedSpace ℂ V']
     [NormedAddCommGroup W'] [NormedSpace ℂ W'] (hc : IsBallFamily z r c)
-    (Φ : (V →L[ℂ] W) →L[ℝ] (V' →L[ℂ] W')) : IsBallFamily z r fun i ↦ (c i).map Φ := by
-  refine ⟨fun i x ξ hx ↦ by simp [hc.coefficient_eq_zero i x ξ hx],
-    hasCommonBounds_iff.2 fun α β ↦ ?_⟩
-  obtain ⟨C, hC⟩ := hasCommonBounds_iff.1 hc.hasCommonBounds α β
-  refine ⟨‖Φ‖ * C, fun i x ξ ↦ ?_⟩
-  rw [mixedDeriv_map, mul_assoc]
-  exact Φ.le_opNorm_of_le (hC i x ξ)
+    (Φ : (V →L[ℂ] W) →L[ℝ] (V' →L[ℂ] W')) : IsBallFamily z r fun i ↦ (c i).map Φ :=
+  ⟨fun i x ξ hx ↦ by simp [hc.coefficient_eq_zero i x ξ hx], hc.hasCommonBounds.map Φ⟩
 
 /-- **Trading order for decay away from the centres.** Let `F i` and `S i` be functions of the
 position and the frequency which agree at distance more than `r` from the centre `zᵢ`. If `F` is

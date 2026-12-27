@@ -43,7 +43,8 @@ The estimates are only required locally uniformly in `x`. The predicate `TauCeti
 asks for constants independent of `x`, and `TauCeti.Symbol.HasCompactSpatialSupport` asks that the
 symbol vanish for `x` outside a fixed compact set. The version of uniformity for a family of
 symbols, `TauCeti.Symbol.HasCommonBounds`, asks for constants independent of `x` and of the member
-of the family. Symbols with compact spatial support are uniform
+of the family; both are stable under the vector space operations and under raising the order.
+Symbols with compact spatial support are uniform
 (`TauCeti.Symbol.HasCompactSpatialSupport.isUniform`), but not conversely: in positive dimension a
 nonzero constant symbol is uniform without compact spatial support
 (`TauCeti.Symbol.not_hasCompactSpatialSupport_const`). The symbol of multiplication by `f` is
@@ -382,31 +383,57 @@ theorem coefficient_sum {ι : Type*} (s : Finset ι) (a : ι → Symbol n V W m)
     (∑ i ∈ s, a i).coefficient = ∑ i ∈ s, (a i).coefficient :=
   map_sum (⟨⟨coefficient, coefficient_zero⟩, coefficient_add⟩ : Symbol n V W m →+ _) a s
 
+/-- The sums of the members of two families with common bounds have common bounds. -/
+theorem HasCommonBounds.add {ι : Type*} {a b : ι → Symbol n V W m} (ha : HasCommonBounds a)
+    (hb : HasCommonBounds b) : HasCommonBounds fun i ↦ a i + b i := fun α β ↦ by
+  obtain ⟨C, hC⟩ := ha α β
+  obtain ⟨D, hD⟩ := hb α β
+  exact ⟨C + D, fun i x ξ ↦ norm_mixedDeriv_add_le
+    (a i).contDiff_coefficient (b i).contDiff_coefficient (hC i x ξ) (hD i x ξ)⟩
+
+/-- The multiples of the members of a family with common bounds by a fixed scalar have common
+bounds. -/
+theorem HasCommonBounds.smul {ι : Type*} {a : ι → Symbol n V W m} (ha : HasCommonBounds a)
+    (c : ℂ) : HasCommonBounds fun i ↦ c • a i := fun α β ↦ by
+  obtain ⟨C, hC⟩ := ha α β
+  exact ⟨‖c‖ * C, fun i x ξ ↦ norm_mixedDeriv_smul_le c (hC i x ξ)⟩
+
+/-- The negatives of the members of a family with common bounds have common bounds. -/
+theorem HasCommonBounds.neg {ι : Type*} {a : ι → Symbol n V W m} (ha : HasCommonBounds a) :
+    HasCommonBounds fun i ↦ -a i := by
+  simpa using ha.smul (-1)
+
+/-- The differences of the members of two families with common bounds have common bounds. -/
+theorem HasCommonBounds.sub {ι : Type*} {a b : ι → Symbol n V W m} (ha : HasCommonBounds a)
+    (hb : HasCommonBounds b) : HasCommonBounds fun i ↦ a i - b i := by
+  simpa only [sub_eq_add_neg] using ha.add hb.neg
+
 theorem IsUniform.add {a b : Symbol n V W m} (ha : a.IsUniform) (hb : b.IsUniform) :
-    (a + b).IsUniform := by
-  intro α β
-  obtain ⟨C, hC, hCa⟩ := ha α β
-  obtain ⟨D, hD, hDb⟩ := hb α β
-  exact ⟨C + D, add_nonneg hC hD, fun x ξ => norm_mixedDeriv_add_le
-    a.contDiff_coefficient b.contDiff_coefficient (hCa x ξ) (hDb x ξ)⟩
+    (a + b).IsUniform :=
+  (ha.hasCommonBounds (ι := Unit).add hb.hasCommonBounds).isUniform ()
 
-theorem IsUniform.smul {a : Symbol n V W m} (ha : a.IsUniform) (c : ℂ) : (c • a).IsUniform := by
-  intro α β
-  obtain ⟨C, hC, hCa⟩ := ha α β
-  exact ⟨‖c‖ * C, mul_nonneg (norm_nonneg c) hC, fun x ξ => norm_mixedDeriv_smul_le c (hCa x ξ)⟩
+theorem IsUniform.smul {a : Symbol n V W m} (ha : a.IsUniform) (c : ℂ) : (c • a).IsUniform :=
+  (ha.hasCommonBounds (ι := Unit).smul c).isUniform ()
 
-theorem IsUniform.neg {a : Symbol n V W m} (ha : a.IsUniform) : (-a).IsUniform := by
-  intro α β
-  obtain ⟨C, hC, hCa⟩ := ha α β
-  exact ⟨C, hC, fun x ξ => by
-    rw [coefficient_neg, mixedDeriv_neg, norm_neg]
-    exact hCa x ξ⟩
+theorem IsUniform.neg {a : Symbol n V W m} (ha : a.IsUniform) : (-a).IsUniform :=
+  (ha.hasCommonBounds (ι := Unit)).neg.isUniform ()
 
 theorem IsUniform.sub {a b : Symbol n V W m} (ha : a.IsUniform) (hb : b.IsUniform) :
     (a - b).IsUniform := sub_eq_add_neg a b ▸ ha.add hb.neg
 
 theorem isUniform_zero : (0 : Symbol n V W m).IsUniform :=
   fun _ _ => ⟨0, le_rfl, fun x ξ => by simp⟩
+
+/-- The zero family has common bounds. -/
+theorem hasCommonBounds_zero {ι : Type*} : HasCommonBounds fun _ : ι ↦ (0 : Symbol n V W m) :=
+  isUniform_zero.hasCommonBounds
+
+/-- The sums of finitely many families with common bounds have common bounds. -/
+theorem HasCommonBounds.sum {ι κ : Type*} {s : Finset κ} {a : κ → ι → Symbol n V W m}
+    (ha : ∀ k ∈ s, HasCommonBounds (a k)) : HasCommonBounds fun i ↦ ∑ k ∈ s, a k i := by
+  have h := Finset.sum_induction a HasCommonBounds (fun _ _ ↦ HasCommonBounds.add)
+    hasCommonBounds_zero ha
+  rwa [Finset.sum_fn] at h
 
 theorem IsUniform.sum {ι : Type*} {s : Finset ι} {a : ι → Symbol n V W m}
     (ha : ∀ i ∈ s, (a i).IsUniform) : (∑ i ∈ s, a i).IsUniform :=
@@ -604,12 +631,18 @@ theorem inclusion_injective (h : m ≤ m') :
     Function.Injective (inclusion (n := n) (V := V) (W := W) h) :=
   fun _ _ hab => Symbol.ext (by simpa using congrArg Symbol.coefficient hab)
 
+/-- Raising the order of the members of a family with common bounds gives a family with common
+bounds. -/
+theorem HasCommonBounds.inclusion {ι : Type*} {a : ι → Symbol n V W m} (ha : HasCommonBounds a)
+    (h : m ≤ m') : HasCommonBounds fun i ↦ inclusion h (a i) := fun α β ↦ by
+  obtain ⟨C, hC⟩ := ha α β
+  refine ⟨max C 0, fun i x ξ ↦ (hC i x ξ).trans ?_⟩
+  exact mul_le_mul (le_max_left _ _) (rpow_weight_le_rpow_weight ξ (by linarith))
+    (rpow_weight_pos ξ _).le (le_max_right _ _)
+
 theorem IsUniform.inclusion {a : Symbol n V W m} (ha : a.IsUniform) (h : m ≤ m') :
-    (inclusion h a).IsUniform := by
-  intro α β
-  obtain ⟨C, hC, hCa⟩ := ha α β
-  refine ⟨C, hC, fun x ξ => (hCa x ξ).trans ?_⟩
-  exact mul_le_mul_of_nonneg_left (rpow_weight_le_rpow_weight ξ (by linarith)) hC
+    (inclusion h a).IsUniform :=
+  (ha.hasCommonBounds (ι := Unit).inclusion h).isUniform ()
 
 /-- A symbol whose coefficient is that of a symbol with compact spatial support, possibly of a
 different order, has compact spatial support. -/
