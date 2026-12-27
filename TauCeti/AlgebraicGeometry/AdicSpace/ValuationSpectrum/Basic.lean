@@ -14,7 +14,6 @@ public import Mathlib.Topology.Order
 public import Mathlib.RingTheory.Spectrum.Prime.Topology
 public import Mathlib.Algebra.Category.Ring.Basic
 public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
-public import Mathlib.SetTheory.Cardinal.Arithmetic
 
 /-!
 # The valuation spectrum of a ring
@@ -74,8 +73,6 @@ We define the valuation spectrum `Spv A` following Wedhorn, *Adic Spaces*
 
 * T. Wedhorn, *Adic Spaces*, arXiv:1910.05934v1, Definition 4.1, Remark 4.3, Remark 4.4,
   Remark 4.6, Proposition 4.7(2)
-* P. Scholze, *Étale cohomology of diamonds*, arXiv:1709.07343, §4, proof of Proposition 4.4,
-  for the bound on the number of points
 
 Ported from the open Mathlib pull request
 [leanprover-community/mathlib4#38009](https://github.com/leanprover-community/mathlib4/pull/38009)
@@ -115,21 +112,6 @@ variable {A : Type*} [CommRing A]
 lemma ext' {v₁ v₂ : Spv A}
     (h : ∀ x y, v₁.toValuativeRel.vle x y ↔ v₂.toValuativeRel.vle x y) : v₁ = v₂ :=
   ValuationSpectrum.ext (ValuativeRel.ext (funext₂ fun x y ↦ propext (h x y)))
-
-open scoped Cardinal in
-/-- A point of `Spv A` is determined by its relation `v(x) ≤ v(y)` on `A × A`, so `Spv A` has at
-most `2 ^ (#A * #A)` points. -/
-theorem cardinalMk_le_two_power (A : Type*) [CommRing A] : #(Spv A) ≤ 2 ^ (#A * #A) := by
-  rw [Cardinal.mul_def, ← Cardinal.mk_set]
-  exact Cardinal.mk_le_of_injective
-    (f := fun v : Spv A ↦ {p : A × A | v.toValuativeRel.vle p.1 p.2})
-    fun _ _ h ↦ ext' fun x y ↦ Set.ext_iff.mp h (x, y)
-
-open scoped Cardinal in
-/-- Over an infinite ring `A`, the valuation spectrum has at most `2 ^ #A` points. -/
-theorem cardinalMk_le_two_power_of_infinite (A : Type*) [CommRing A] [Infinite A] :
-    #(Spv A) ≤ 2 ^ #A := by
-  simpa only [Cardinal.mul_eq_self (Cardinal.aleph0_le_mk A)] using cardinalMk_le_two_power A
 
 /-- Construct a point of `Spv A` from a valuation `v : Valuation A Γ₀`. -/
 def ofValuation {Γ₀ : Type*} [LinearOrderedCommGroupWithZero Γ₀] (v : Valuation A Γ₀) : Spv A :=
