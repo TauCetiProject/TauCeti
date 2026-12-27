@@ -76,24 +76,8 @@ theorem comp_unit_hom :
 /-- The composite counit retains the counit of the existing composed adjunction. -/
 @[simp]
 theorem comp_counit_hom :
-    (comp e f).counit.hom = 𝟙 ((f.inv ≫ e.inv) ≫ (e.hom ≫ f.hom)) ⊗≫ f.inv ◁ e.counit.hom ▷ f.hom ⊗≫ f.counit.hom := rfl
-
-/-- The inverse unit reverses the whiskered unit comparison. -/
-@[simp]
-theorem comp_unit_inv :
-    (comp e f).unit.inv = 𝟙 ((e.hom ≫ f.hom) ≫ (f.inv ≫ e.inv)) ⊗≫ e.hom ◁ f.unit.inv ▷ e.inv ⊗≫ e.unit.inv := by
-  apply (cancel_mono (comp e f).unit.hom).1
-  rw [Iso.inv_hom_id, comp_unit_hom]
-  simp [bicategoricalComp] <;> bicategory
-
-/-- The inverse counit reverses the whiskered counit comparison. -/
-@[simp]
-theorem comp_counit_inv :
-    (comp e f).counit.inv = f.counit.inv ⊗≫ f.inv ◁ e.counit.inv ▷ f.hom ⊗≫
-      𝟙 ((f.inv ≫ e.inv) ≫ (e.hom ≫ f.hom)) := by
-  apply (cancel_mono (comp e f).counit.hom).1
-  rw [Iso.inv_hom_id, comp_counit_hom]
-  simp [bicategoricalComp] <;> bicategory
+    (comp e f).counit.hom = 𝟙 ((f.inv ≫ e.inv) ≫ (e.hom ≫ f.hom)) ⊗≫
+      f.inv ◁ e.counit.hom ▷ f.hom ⊗≫ f.counit.hom := rfl
 
 /-- The chosen unit comparison on right modules, using the regular and composition maps. -/
 noncomputable def rightModUnit :
