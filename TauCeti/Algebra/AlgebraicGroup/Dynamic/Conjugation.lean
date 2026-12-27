@@ -51,6 +51,8 @@ over a commutative base ring.
 * `BialgHom.genericPoint_conjCocharacter_mul_inv`: the ratio `(gλg⁻¹)(T) λ(T)⁻¹` of generic
   points. It extends over the origin for `g` in `P(λ)`
   (`BialgHom.ofPolyPoint_constPolyPoint_mul_extend_inv`).
+* `BialgHom.conjCocharacter_eq_self_of_mem_parabolic_of_mem_levi`: a rational point of `P(λ)` that
+  conjugates `λ` to a cocharacter commuting with `λ` fixes `λ`.
 * `BialgHom.mem_unipotent_and_conjCocharacter_eq_iff`: for cocharacters `μ` and `ν`, the rational
   points of `U(μ)` conjugating `μ` to `ν` are the values at the origin of the extensions of
   `ν(T) μ(T)⁻¹`. Such a point sends a vector of weight `i` for `μ` to its component of weight `i`
@@ -317,6 +319,25 @@ theorem unipotent_conjCocharacter_of_mem_parabolic (l : H →ₐc[R] LaurentPoly
   refine ⟨fun h => (conj_mem_unipotent_conjCocharacter_iff l p x).mp (conj_mem_unipotent hq' h),
     fun h => (mem_unipotent_conjCocharacter_iff l p x).mpr ?_⟩
   simpa only [inv_inv] using conj_mem_unipotent (inv_mem hq) h
+
+/-- If a rational point `p` of `P(λ)` conjugates `λ` to a cocharacter that commutes with `λ`, then
+`pλp⁻¹ = λ`. That the two cocharacters commute is expressed by the generic point of `pλp⁻¹`. -/
+theorem conjCocharacter_eq_self_of_mem_parabolic_of_mem_levi {l : H →ₐc[R] LaurentPolynomial R}
+    {p : WithConv (H →ₐ[R] R)} (hp : p ∈ parabolic R l)
+    (h : genericPoint R (l.conjCocharacter p) ∈ levi (LaurentPolynomial R) l) :
+    l.conjCocharacter p = l := by
+  -- Compare the limits of the two sides of `(pλp⁻¹)(T) = p λ(T) p⁻¹`.
+  let q : parabolic (LaurentPolynomial R) l :=
+    ⟨_, parabolic_le_comap (Algebra.ofId R (LaurentPolynomial R)) hp⟩
+  let t : parabolic (LaurentPolynomial R) l := ⟨_, levi_le_parabolic (genericPoint_mem_levi l)⟩
+  have hq : (⟨_, levi_le_parabolic h⟩ : parabolic (LaurentPolynomial R) l) = q * t * q⁻¹ :=
+    Subtype.ext (genericPoint_conjCocharacter l p)
+  apply genericPoint_injective
+  have hc : Commute (limit _ l q) (genericPoint R l) := by
+    rw [genericPoint_eq_pointsHom]
+    exact commute_pointsHom_of_mem_levi l (limit_mem_levi q) _
+  rw [← limit_of_mem_levi h, hq, map_mul, map_mul, map_inv,
+    limit_of_mem_levi (genericPoint_mem_levi l), hc.eq, mul_inv_cancel_right]
 
 /-- For a rational point `p` of `P(λ)`, the ratio `(pλp⁻¹)(T) λ(T)⁻¹` of generic points extends over
 the origin: it comes from `p` times the extension of `λ(T) p⁻¹ λ(T)⁻¹`. -/
