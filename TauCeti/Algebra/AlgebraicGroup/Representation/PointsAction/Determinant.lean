@@ -55,11 +55,9 @@ theorem detChar_basePointsRepresentation :
       (determinantGroupLike k H M).characterValue k := by
   rw [← detChar_pointsRepresentation]
   ext g
-  rw [Representation.coe_detChar_apply, Representation.coe_detChar_apply]
-  rw [← LinearMap.det_conj _ (TensorProduct.lid k M)]
-  congr 1
-  ext m
-  simp
+  rw [Representation.coe_detChar_apply, Representation.coe_detChar_apply,
+    basePointsRepresentation_eq_conj_endOfPoint, pointsRepresentation_apply]
+  exact LinearMap.det_conj _ (TensorProduct.lid k M)
 
 end Hopf
 
