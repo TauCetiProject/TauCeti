@@ -12,6 +12,7 @@ import Mathlib.Order.Fin.Tuple
 import TauCeti.Data.Finset.Basic
 import TauCeti.LinearAlgebra.CliffordAlgebra.Contraction
 import TauCeti.LinearAlgebra.CliffordAlgebra.VolumeElement.Reverse
+import TauCeti.LinearAlgebra.ExteriorAlgebra.IotaMulti
 import TauCeti.LinearAlgebra.ExteriorPower.Basic
 import TauCeti.Order.Hom.PowersetCard
 
@@ -120,12 +121,7 @@ monomial is the product of its `n` generators, each of which the involution nega
 theorem involute_ιMulti {n : ℕ} (v : Fin n → M) :
     CliffordAlgebra.involute (Q := (0 : QuadraticForm R M)) (ExteriorAlgebra.ιMulti R n v) =
       (-1 : R) ^ n • ExteriorAlgebra.ιMulti R n v := by
-  -- Every exterior monomial is the product of the list of its generators.
-  have h : ExteriorAlgebra.ιMulti R n v =
-      ((List.ofFn v).map (CliffordAlgebra.ι (0 : QuadraticForm R M))).prod := by
-    rw [ExteriorAlgebra.ιMulti_apply, List.map_ofFn]
-    rfl
-  rw [h, CliffordAlgebra.involute_prod_map_ι, List.length_ofFn]
+  rw [ExteriorAlgebra.ιMulti_eq_prod_map_ι, CliffordAlgebra.involute_prod_map_ι, List.length_ofFn]
 
 /-- **The grade involution acts on an exterior-basis vector by the parity of its index set.** The
 basis vector indexed by `s` is the monomial on `s.card` generators. -/

@@ -8,11 +8,13 @@ module
 public import Mathlib.LinearAlgebra.CliffordAlgebra.Even
 public import Mathlib.LinearAlgebra.Determinant
 import Mathlib.LinearAlgebra.CliffordAlgebra.Contraction
-import Mathlib.LinearAlgebra.ExteriorAlgebra.OfAlternating
 import Mathlib.LinearAlgebra.QuadraticForm.Basis
 import TauCeti.LinearAlgebra.CliffordAlgebra.Contraction
 import TauCeti.LinearAlgebra.CliffordAlgebra.Filtration
+import TauCeti.LinearAlgebra.ExteriorAlgebra.Contraction
 import TauCeti.LinearAlgebra.ExteriorAlgebra.IotaMulti
+import TauCeti.LinearAlgebra.ExteriorPower.Basic
+import TauCeti.LinearAlgebra.ExteriorPower.Basis
 
 /-!
 # Conjugation by an even Clifford unit has determinant one on vectors
@@ -56,25 +58,24 @@ private theorem exists_topCoefficient {l : ℕ} (b : Module.Basis (Fin l) R M)
   have := Module.Free.of_basis b
   obtain ⟨B, hB⟩ := LinearMap.BilinMap.toQuadraticMap_surjective (-Q)
   have hB : B.toQuadraticMap = 0 - Q := hB.trans (zero_sub Q).symm
-  let F : ∀ i, M [⋀^Fin i]→ₗ[R] R := fun i ↦
-    if h : i = l then b.det.domDomCongr (finCongr h.symm) else 0
-  let τ₀ : ExteriorAlgebra R M →ₗ[R] R := ExteriorAlgebra.liftAlternating F
-  have hτ₀ (L : List M) : τ₀ (L.map (ι (0 : QuadraticForm R M))).prod = F L.length L.get := by
-    rw [← ExteriorAlgebra.liftAlternating_apply_ιMulti F, ExteriorAlgebra.ιMulti_eq_prod_map_ι,
-      List.ofFn_get]
+  let τ₀ : ExteriorAlgebra R M →ₗ[R] R := b.ExteriorAlgebra.coord Finset.univ
   -- `τ₀` kills products of fewer than `l` vectors
   have hlow {k : ℕ} (hk : k < l) {x : ExteriorAlgebra R M}
       (hx : x ∈ filtration (0 : QuadraticForm R M) k) : τ₀ x = 0 := by
     have h : filtration (0 : QuadraticForm R M) k ≤ LinearMap.ker τ₀ :=
       (filtration_le_iff _).mpr fun L hL ↦ by
-        rw [LinearMap.mem_ker, hτ₀]
-        simp [F, (hL.trans_lt hk).ne]
+        rw [LinearMap.mem_ker, ← List.ofFn_get L, ← ExteriorAlgebra.ιMulti_eq_prod_map_ι,
+          ← exteriorPower.ιMulti_apply_coe]
+        exact b.exteriorAlgebra_repr_coe_of_card_ne _ (by simpa using (hL.trans_lt hk).ne')
     exact LinearMap.mem_ker.mp (h hx)
   refine ⟨τ₀ ∘ₗ changeForm hB, fun v ↦ ?_, fun d x ↦ ?_⟩
-  · have hv : τ₀ ((List.ofFn v).map (ι (0 : QuadraticForm R M))).prod = b.det v := by
-      rw [← ExteriorAlgebra.ιMulti_eq_prod_map_ι,
-        ExteriorAlgebra.liftAlternating_apply_ιMulti]
-      simp [F]
+  · have hb : ExteriorAlgebra.ιMulti R l b = b.ExteriorAlgebra Finset.univ := by
+      rw [b.exteriorAlgebra_eq_prod_map_sort, Fin.sort_univ, ← List.ofFn_eq_map,
+        ExteriorAlgebra.ιMulti_eq_prod_map_ι]
+    have hv : τ₀ ((List.ofFn v).map (ι (0 : QuadraticForm R M))).prod = b.det v := by
+      rw [← ExteriorAlgebra.ιMulti_eq_prod_map_ι, ← exteriorPower.ιMulti_apply_coe,
+        b.exteriorPower_ιMulti_eq_det_smul, Submodule.coe_smul, exteriorPower.ιMulti_apply_coe, hb]
+      simp [τ₀]
     rw [LinearMap.comp_apply, ← hv, ← sub_eq_zero, ← map_sub]
     cases l with
     | zero => simp
@@ -82,22 +83,7 @@ private theorem exists_topCoefficient {l : ℕ} (b : Module.Basis (Fin l) R M)
       exact hlow (Nat.lt_succ_self l)
         (changeForm_prod_map_ι_sub_prod_map_ι_mem_filtration Q hB _ (by simp))
   · rw [LinearMap.comp_apply, changeForm_contractLeft]
-    generalize changeForm hB x = y
-    have h : ⨆ k, filtration (0 : QuadraticForm R M) k ≤
-        LinearMap.ker (τ₀ ∘ₗ contractLeft d) := by
-      refine iSup_le fun k ↦ (filtration_le_iff _).mpr fun L _ ↦ ?_
-      rw [LinearMap.mem_ker, LinearMap.comp_apply]
-      rcases lt_or_ge l L.length with hl | hl
-      · rw [← List.ofFn_get L, ← ExteriorAlgebra.ιMulti_eq_prod_map_ι,
-          ExteriorAlgebra.ιMulti_eq_zero_of_span_eq_top_of_card_lt b.span_eq (by simpa using hl),
-          map_zero, map_zero]
-      · cases l with
-        | zero => rw [List.eq_nil_of_length_eq_zero (Nat.le_zero.mp hl)]; simp
-        | succ l =>
-          exact hlow (Nat.lt_succ_self l)
-            (contractLeft_mem_filtration_succ _ d (prod_map_ι_mem_filtration _ hl))
-    rw [iSup_filtration_eq_top] at h
-    exact LinearMap.mem_ker.mp (h (Submodule.mem_top (x := y)))
+    exact b.exteriorAlgebra_coord_univ_contractLeft d _
 
 /-- **Conjugation by an even Clifford unit has determinant one on vectors**, for every quadratic
 form on a module over a commutative ring. If the module has no finite basis, the determinant is
