@@ -107,7 +107,7 @@ theorem exchangeLValueProd_one {j : ℕ} (hj : j ≤ 2 ^ D.e) :
           D.auxiliaryPrimePlaces (D.signPoint true) *
         normOnePartialLValueProd (D.signExchangePair W false j).automorphicCharacter ϖ
           D.auxiliaryPrimePlaces (D.signPoint false) := by
-  simp [exchangeLValueProd_def, normOnePartialLValueProd_inv]
+  simp [exchangeLValueProd_def]
 
 variable {ϖ}
   (hϖ : ∀ v, Valued.v (ϖ v : v.adicCompletion (P.hostField (22 * D.e))) = WithZero.exp (-1))

@@ -279,6 +279,7 @@ theorem normOnePartialLValue_inv_of_one_lt {z : ℝ} (hz : 1 < z) :
     ← normOnePartialEulerProduct_inv, Complex.conj_ofReal]
 
 /-- The partial L-values of `ν⁻¹` and `ν` have the same modulus. -/
+@[simp]
 theorem norm_normOnePartialLValue_inv (z : ℝ) :
     ‖normOnePartialLValue ν⁻¹ ϖ S z‖ = ‖normOnePartialLValue ν ϖ S z‖ := by
   rcases lt_or_ge 1 z with hz | hz
@@ -300,16 +301,19 @@ theorem norm_normOnePartialLValue_inv (z : ℝ) :
     rw [limUnder_of_not_tendsto h, limUnder_of_not_tendsto h']
 
 /-- `L_*(S, ν⁻¹, e) = L_*(S, ν, e)`. -/
+@[simp]
 theorem normOnePartialLValueProd_inv (e : ℕ) :
     normOnePartialLValueProd ν⁻¹ ϖ S e = normOnePartialLValueProd ν ϖ S e := by
   simp only [normOnePartialLValueProd_def, norm_normOnePartialLValue_inv]
 
 /-- `L_*(S, ν⁻¹, e) = L_*(S, ν, e)` for every integer `e`. -/
+@[simp]
 theorem normOnePartialLValueProdInt_inv (e : ℤ) :
     normOnePartialLValueProdInt ν⁻¹ ϖ S e = normOnePartialLValueProdInt ν ϖ S e := by
   simp only [normOnePartialLValueProdInt_def, normOnePartialLValueProd_inv]
 
 /-- `L♯(S, ν⁻¹, z) = L♯(S, ν, z)` for every real `z`. -/
+@[simp]
 theorem normOnePartialLSharp_inv (z : ℝ) :
     normOnePartialLSharp ν⁻¹ ϖ S z = normOnePartialLSharp ν ϖ S z := by
   simp only [normOnePartialLSharp_def, norm_normOnePartialLValue_inv]
