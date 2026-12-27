@@ -44,7 +44,8 @@ spheres of each class form a closed subset of this compact space
 ## Main results
 
 * `TauCeti.bidegreeMarkedSphereModuli_eq_areaMarkedSphereModuli_inter`: the spheres of bidegree
-  `(m, n)` are the spheres of area `(m + n) a` on which the bidegree function is `(m, n)`.
+  `(m, n)` are the spheres of area `m a + n b`, for the split form
+  `pr₁^*(a • ω_FS) + pr₂^*(b • ω_FS)`, on which the bidegree function is `(m, n)`.
 * `TauCeti.isCompact_setOf_mem_bidegreeMarkedSphereModuli`: compactness for `m + n = 1` over a
   compact set of parameters, for a jointly `C²` family of structures tame there.
 * `TauCeti.isCompact_bidegreeMarkedSphereModuli`: compactness for `m + n = 1` and one tame
@@ -73,27 +74,27 @@ attribute [local instance] Complex.finrank_real_complex_fact
 
 section Moduli
 
-/-- **The moduli space of bidegree `(m, n)` inside that of area `(m + n) a`.** For every almost
+/-- **The moduli space of bidegree `(m, n)` inside that of area `m a + n b`.** For every almost
 complex structure `J` on `S² × S²`, the one-marked `J`-holomorphic spheres of bidegree `(m, n)` are
-those of area `(m + n) a` for the split form `pr₁^*(a • ω_FS) + pr₂^*(a • ω_FS)` at which the
+those of area `m a + n b` for the split form `pr₁^*(a • ω_FS) + pr₂^*(b • ω_FS)` at which the
 locally constant function `TauCeti.markedSphereBidegree` takes the value `(m, n)`. -/
 theorem bidegreeMarkedSphereModuli_eq_areaMarkedSphereModuli_inter
-    (J : SmoothAlmostComplexStructure (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) (OnePoint ℂ × OnePoint ℂ)) (a : ℝ)
+    (J : SmoothAlmostComplexStructure (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) (OnePoint ℂ × OnePoint ℂ)) (a b : ℝ)
     (m n : ℤ) :
     bidegreeMarkedSphereModuli J m n =
-      ((a • OnePoint.fubiniStudyForm).prod (a • OnePoint.fubiniStudyForm)).areaMarkedSphereModuli J
-        ((m + n) * a) ∩ markedSphereBidegree ⁻¹' {(m, n)} := by
+      ((a • OnePoint.fubiniStudyForm).prod (b • OnePoint.fubiniStudyForm)).areaMarkedSphereModuli J
+        (m * a + n * b) ∩ markedSphereBidegree ⁻¹' {(m, n)} := by
   ext x
   induction x using Quotient.inductionOn with | h x =>
   obtain ⟨u, z⟩ := x
   rw [mk_mem_bidegreeMarkedSphereModuli_iff, mem_inter_iff, mem_preimage, mem_singleton_iff,
-    SmoothTwoForm.mk_mem_areaMarkedSphereModuli_iff (isClosed_prod_smul_fubiniStudyForm a a),
+    SmoothTwoForm.mk_mem_areaMarkedSphereModuli_iff (isClosed_prod_smul_fubiniStudyForm a b),
     and_assoc, and_assoc]
   refine and_congr_right fun hu ↦ and_congr_right fun _ ↦ ?_
   rw [markedSphereBidegree_mk_of_contMDiff hu, Prod.mk.injEq]
   refine ⟨fun h ↦ ⟨?_, h⟩, fun h ↦ h.2⟩
-  refine (sphereIntegral_prod_smul_fubiniStudyForm_eq a a hu).trans ?_
-  rw [h.1, h.2, add_mul]
+  refine (sphereIntegral_prod_smul_fubiniStudyForm_eq a b hu).trans ?_
+  rw [h.1, h.2]
 
 variable {a : ℝ} {m n : ℤ}
 
@@ -115,7 +116,8 @@ theorem isCompact_setOf_mem_bidegreeMarkedSphereModuli {Q : Type*} [NormedAddCom
     (hmn : m + n = 1) :
     IsCompact {q : Q × MarkedUnparametrizedMap PSL(2, ℂ) (OnePoint ℂ) (OnePoint ℂ × OnePoint ℂ) |
       q.1 ∈ K ∧ q.2 ∈ bidegreeMarkedSphereModuli (J q.1) m n} := by
-  have hmn' : ((m : ℝ) + n) * a = a := by rw [← Int.cast_add, hmn, Int.cast_one, one_mul]
+  have hmn' : (m : ℝ) * a + n * a = a := by
+    rw [← add_mul, ← Int.cast_add, hmn, Int.cast_one, one_mul]
   have harea := SmoothTwoForm.isCompact_setOf_mem_areaMarkedSphereModuli
     (isClosed_prod_smul_fubiniStudyForm a a) hU hJ hK hKU hJt fun q hq _ hv hhol hnc ↦
       le_sphereIntegral_prod_smul_fubiniStudyForm (hJt q hq) hv hhol hnc
@@ -123,7 +125,7 @@ theorem isCompact_setOf_mem_bidegreeMarkedSphereModuli {Q : Type*} [NormedAddCom
   convert harea.inter_right ((isLocallyConstant_markedSphereBidegree.isClosed_fiber (m, n)).preimage
     continuous_snd) using 1
   ext q
-  simp only [bidegreeMarkedSphereModuli_eq_areaMarkedSphereModuli_inter _ a, hmn', mem_inter_iff,
+  simp only [bidegreeMarkedSphereModuli_eq_areaMarkedSphereModuli_inter _ a a, hmn', mem_inter_iff,
     mem_preimage, mem_ofPred_eq, mem_singleton_iff, and_assoc]
 
 variable {J : SmoothAlmostComplexStructure (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) (OnePoint ℂ × OnePoint ℂ)}
@@ -136,8 +138,8 @@ compact. The bidegrees `(1, 0)` and `(0, 1)` are the ruling classes `[S² × pt]
 theorem isCompact_bidegreeMarkedSphereModuli
     (hJ : ((a • OnePoint.fubiniStudyForm).prod (a • OnePoint.fubiniStudyForm)).Tames J)
     (hmn : m + n = 1) : IsCompact (bidegreeMarkedSphereModuli J m n) := by
-  rw [bidegreeMarkedSphereModuli_eq_areaMarkedSphereModuli_inter J a, ← Int.cast_add, hmn,
-    Int.cast_one, one_mul]
+  rw [bidegreeMarkedSphereModuli_eq_areaMarkedSphereModuli_inter J a a, ← add_mul, ← Int.cast_add,
+    hmn, Int.cast_one, one_mul]
   exact (SmoothTwoForm.isCompact_areaMarkedSphereModuli (isClosed_prod_smul_fubiniStudyForm a a) hJ
     fun _ hv hhol hnc ↦ le_sphereIntegral_prod_smul_fubiniStudyForm hJ hv hhol hnc).inter_right
       (isLocallyConstant_markedSphereBidegree.isClosed_fiber (m, n))
