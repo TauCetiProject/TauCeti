@@ -236,32 +236,8 @@ theorem face_val_of_val_eq_triple (c : RealizationCell K 2) {a b d : ι}
     (c.face 0).val.val = {b, d} ∧
       (c.face 1).val.val = {a, d} ∧ (c.face 2).val.val = {a, b} := by
   obtain ⟨e0, e1, e2⟩ := c.vertexEmbedding_of_val_eq_triple hab hbd hc
-  constructor
-  · ext x
-    simp [face_val, e0, hc, hab.ne, (hab.trans hbd).ne]
-  constructor
-  · ext x
-    simp only [face_val, e1, hc, Finset.mem_erase, Finset.mem_insert,
-      Finset.mem_singleton]
-    constructor
-    · rintro ⟨hxb, hxa | hxb' | hxd⟩
-      · exact Or.inl hxa
-      · exact (hxb hxb').elim
-      · exact Or.inr hxd
-    · rintro (hxa | hxd)
-      · exact ⟨fun h ↦ hab.ne (hxa.symm.trans h), Or.inl hxa⟩
-      · exact ⟨fun h ↦ hbd.ne (h.symm.trans hxd), Or.inr (Or.inr hxd)⟩
-  · ext x
-    simp only [face_val, e2, hc, Finset.mem_erase, Finset.mem_insert,
-      Finset.mem_singleton]
-    constructor
-    · rintro ⟨hxd, hxa | hxb | hxd'⟩
-      · exact Or.inl hxa
-      · exact Or.inr hxb
-      · exact (hxd hxd').elim
-    · rintro (hxa | hxb)
-      · exact ⟨fun h ↦ (hab.trans hbd).ne (hxa.symm.trans h), Or.inl hxa⟩
-      · exact ⟨fun h ↦ hbd.ne (hxb.symm.trans h), Or.inr (Or.inl hxb)⟩
+  have had := hab.trans hbd
+  simp [face_val, hc, e0, e1, e2, Finset.erase_insert_of_ne, hab.ne, hbd.ne, had.ne]
 
 /-- The codimension-one faces obtained by deleting vertices are pairwise distinct. -/
 theorem face_injective (c : RealizationCell K (n + 1)) : Function.Injective c.face := by

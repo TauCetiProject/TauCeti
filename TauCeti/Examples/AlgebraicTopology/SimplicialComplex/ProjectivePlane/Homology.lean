@@ -25,6 +25,9 @@ singular homology.
   exactly when `n` is even (`exists_boundary_eq_zsmul_z_iff`): odd multiples, in particular `z`
   and the reversed loop `-z`, are not boundaries, while `z` and `-z` are homologous; and a cycle is
   a boundary exactly when `cocycleEval` vanishes on it (`exists_boundary_eq_iff`).
+* `cycleChain` sends a cycle of the degree-one differential to its concrete ordered chain through
+  `orderedSimplicialChainComplexXLinearEquiv` (`cycleChain_apply`); that chain has zero boundary
+  (`boundary_cycleChain`), and the cycle `zCycle` has underlying chain `z` (`cycleChain_zCycle`).
 * The existing presentation-of-cycles homology API identifies the first ordered simplicial
   homology with `ℤ/2` (`orderedSimplicialHomologyOneEquiv`), taking the class of `z` to `1`; the
   ordered-simplicial/singular comparison gives `singularHomologyOneEquiv`.
@@ -316,6 +319,11 @@ noncomputable abbrev cycles₁ :=
 noncomputable local instance cycles₁Module : Module ℤ cycles₁ :=
   (LinearMap.ker ((orderedSimplicialChainComplex K ℤ).d 1 0).hom).module
 
+/-- Local shorthand for the canonical identification `orderedSimplicialChainComplexXLinearEquiv`
+of chain-complex objects with concrete ordered chains. Proofs in this file convert between the
+two representations only by rewriting with this definition,
+`orderedSimplicialChainComplexXLinearEquiv_d_apply` and the inverse laws. Public statements use
+`orderedSimplicialChainComplexXLinearEquiv` itself. -/
 private noncomputable def chainEquiv (n : ℕ) :
     (orderedSimplicialChainComplex K ℤ).X n ≃ₗ[ℤ] OrderedSimplicialChain K ℤ n :=
   orderedSimplicialChainComplexXLinearEquiv ℤ n
@@ -327,6 +335,18 @@ noncomputable def cycleChain :
   { toFun := fun c ↦ chainEquiv 1 c.val
     map_add' := by simp
     map_smul' := by simp }
+
+/-- `cycleChain` sends a cycle to the image of its underlying chain-complex element under the
+canonical identification `orderedSimplicialChainComplexXLinearEquiv` with concrete chains. -/
+theorem cycleChain_apply (c : cycles₁) :
+    cycleChain c = orderedSimplicialChainComplexXLinearEquiv ℤ 1 c.val :=
+  (rfl)
+
+/-- The concrete chain underlying a degree-one cycle has zero boundary. -/
+@[simp] theorem boundary_cycleChain (c : cycles₁) : boundary ℤ 0 (cycleChain c) = 0 := by
+  have hc := c.property
+  rw [LinearMap.mem_ker] at hc
+  rw [cycleChain_apply, ← orderedSimplicialChainComplexXLinearEquiv_d_apply, hc, map_zero]
 
 /-- The mod-`2` cocycle on cycles. -/
 noncomputable def cocycleEvalCycles :
@@ -344,10 +364,16 @@ noncomputable def zCycle :
     rw [map_zero, chainEquiv, orderedSimplicialChainComplexXLinearEquiv_d_apply,
       chainEquiv, LinearEquiv.apply_symm_apply, boundary_z]⟩
 
+/-- The chain-complex element underlying `zCycle` is the preimage of `z` under the canonical
+identification `orderedSimplicialChainComplexXLinearEquiv` with concrete chains. -/
+theorem zCycle_val :
+    (zCycle : (orderedSimplicialChainComplex K ℤ).X 1) =
+      (orderedSimplicialChainComplexXLinearEquiv ℤ 1).symm z :=
+  (rfl)
+
 /-- The concrete chain underlying `zCycle` is `z`. -/
 @[simp] theorem cycleChain_zCycle : cycleChain zCycle = z := by
-  change chainEquiv 1 ((chainEquiv 1).symm z) = z
-  exact (chainEquiv 1).apply_symm_apply z
+  rw [cycleChain_apply, zCycle_val, LinearEquiv.apply_symm_apply]
 
 /-- The cocycle on cycles is evaluation of the underlying concrete chain. -/
 @[simp] theorem cocycleEvalCycles_apply (c : cycles₁) :
@@ -365,12 +391,7 @@ private theorem cocycleEvalCycles_eq_zero_iff (c : cycles₁) :
       (c : (orderedSimplicialChainComplex K ℤ).X 1) ∈
         LinearMap.range ((orderedSimplicialChainComplex K ℤ).d 2 1).hom := by
   rw [LinearMap.mem_range]
-  have hc : boundary ℤ 0 (cycleChain c) = 0 := by
-    have hc' := c.property
-    rw [LinearMap.mem_ker] at hc'
-    have h := congrArg (chainEquiv 0) hc'
-    rw [map_zero, chainEquiv, orderedSimplicialChainComplexXLinearEquiv_d_apply] at h
-    exact h
+  have hc := boundary_cycleChain c
   constructor
   · intro h
     obtain ⟨y, hy⟩ := (exists_boundary_eq_iff hc).2 h

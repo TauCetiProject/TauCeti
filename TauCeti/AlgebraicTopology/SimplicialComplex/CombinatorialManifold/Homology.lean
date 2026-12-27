@@ -26,7 +26,7 @@ universe u
 namespace PreAbstractSimplicialComplex
 
 variable {ι : Type u} [LinearOrder ι] {A : AbstractSimplicialComplex ι} {n q : ℕ}
-  (R : Type u) [CommRing R]
+  (R : Type u) [Ring R]
 
 /-- **Positive-degree ordered simplicial homology of a combinatorial sphere vanishes away from
 the top degree.** -/
