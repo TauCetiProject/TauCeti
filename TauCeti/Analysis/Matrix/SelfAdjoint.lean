@@ -375,6 +375,24 @@ theorem selfAdjointCoordinates_apply
     (selfAdjointCoordinates.symm x : Matrix (Fin n) (Fin n) 𝕜) i j = star (x.2 ⟨(j, i), h⟩) := by
   simp [selfAdjointCoordinates, h, h.not_gt]
 
+/-- In independent coordinates the squared Frobenius norm counts each strict upper entry twice. -/
+theorem norm_sq_selfAdjointCoordinates_symm (x : SelfAdjointCoordinates n 𝕜) :
+    ‖selfAdjointCoordinates.symm x‖ ^ 2 =
+      (∑ i, x.1 i ^ 2) + 2 * ∑ ij, ‖x.2 ij‖ ^ 2 := by
+  let A := selfAdjointCoordinates.symm x
+  have hsymm (i j : Fin n) :
+      ‖(A : Matrix (Fin n) (Fin n) 𝕜) i j‖ ^ 2 = ‖(A : Matrix (Fin n) (Fin n) 𝕜) j i‖ ^ 2 := by
+    rw [← selfAdjoint.conj_coe_apply A i j, RCLike.norm_conj]
+  have h := Matrix.re_trace_mul_conjTranspose_self (A : Matrix (Fin n) (Fin n) 𝕜)
+  rw [selfAdjoint.conjTranspose_coe] at h
+  rw [selfAdjoint.norm_sq_eq_rclike_re_trace_sq, sq, h, sum_symmetric_pairs _ hsymm,
+    two_nsmul, ← two_mul]
+  congr 1
+  · simp [A]
+  · congr 1
+    refine Finset.sum_congr rfl fun ij _ ↦ ?_
+    rw [coe_selfAdjointCoordinates_symm_apply_of_lt x ij.property]
+
 /-- The self-adjoint diagonal matrix with the given real diagonal entries, as the matrix whose
 diagonal coordinates are these entries and whose strict upper coordinates vanish. -/
 def selfAdjointDiagonal :
