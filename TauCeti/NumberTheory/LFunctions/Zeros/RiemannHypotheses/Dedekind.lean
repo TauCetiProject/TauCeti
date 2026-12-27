@@ -10,7 +10,6 @@ public import TauCeti.NumberTheory.LFunctions.Zeros.Completion.GeneralizedRieman
 public import TauCeti.NumberTheory.LFunctions.Zeros.RiemannHypotheses
 public import TauCeti.NumberTheory.LFunctions.Zeros.RiemannHypotheses.HalfPlane
 import TauCeti.Analysis.Meromorphic.Divisor
-import TauCeti.Analysis.Meromorphic.Order
 import TauCeti.NumberTheory.LFunctions.DedekindZeta.Nonvanishing
 
 /-!
@@ -23,6 +22,15 @@ The key comparison works for every nonnegative threshold. Reflection preserves t
 a zero in the strip, so an upper bound on the real parts gives the matching lower bound.
 The converse uses nonvanishing on and to the right of the line of real part one. The pole
 has order `-1` and is excluded even though the continuation takes the value zero there.
+
+## References
+
+The reflection and strip statements adapt `DirichletCharacter.meromorphicOrderAt_LFunction_one_sub`
+and `DirichletCharacter.zeroFreeRightOf_LFunction_iff` in
+`TauCeti/NumberTheory/DirichletCharacter/LFunction/ZeroReflection.lean`. These follow
+`Claim.prim_reflect` and `Claim.strip` in
+`Development/AutomorphicArithmetic/CharacterBoxes/ClaimStrip.lean` of
+https://github.com/leanprover-community/riemann-hypothesis.
 -/
 
 public section
@@ -33,64 +41,26 @@ namespace TauCeti.LFunctions
 
 variable (K : Type*) [Field K] [NumberField K]
 
-/-- Away from the simple pole, positive order is exactly vanishing of the continued function.
-The pole must be excluded from the value test. -/
-theorem meromorphicOrderAt_dedekindZetaC_pos_iff {s : ℂ} :
-    0 < meromorphicOrderAt (dedekindZetaC K) s ↔ dedekindZetaC K s = 0 ∧ s ≠ 1 := by
-  by_cases hs : s = 1
-  · simp [hs, meromorphicOrderAt_dedekindZetaC_one]
-  rw [(analyticAt_dedekindZetaC K hs).meromorphicOrderAt_pos_iff_eq_zero, and_iff_left hs]
-
-/-- The conductor and gamma factors do not change the order in the open right half-plane.
-This includes the pole at one. -/
-theorem meromorphicOrderAt_dedekindZetaC_eq_completed {s : ℂ} (hs : 0 < s.re) :
-    meromorphicOrderAt (dedekindZetaC K) s = meromorphicOrderAt (completedDedekindZeta K) s := by
-  have h := analyticAt_invDedekindZetaCompletionFactor K s
-  have h0 := left_ne_zero_of_mul_eq_one (invDedekindZetaCompletionFactor_mul_eq_one K hs)
-  have ho : meromorphicOrderAt (invDedekindZetaCompletionFactor K) s = 0 := by
-    rw [h.meromorphicOrderAt_eq, h.analyticOrderAt_eq_zero.mpr h0]
-    simp
-  rw [meromorphicOrderAt_congr
-    (dedekindZetaC_eventuallyEq_invDedekindZetaCompletionFactor_mul K s)]
-  exact (meromorphicOrderAt_mul h.meromorphicAt (meromorphic_completedDedekindZeta K s)).trans
-    (by rw [ho, zero_add])
-
-/-- Reflection across the center of the critical strip preserves multiplicities. -/
-theorem meromorphicOrderAt_dedekindZetaC_one_sub {s : ℂ} (hs0 : 0 < s.re) (hs1 : s.re < 1) :
-    meromorphicOrderAt (dedekindZetaC K) (1 - s) = meromorphicOrderAt (dedekindZetaC K) s := by
-  rw [meromorphicOrderAt_dedekindZetaC_eq_completed K (by simpa using hs1),
-    meromorphicOrderAt_dedekindZetaC_eq_completed K hs0]
-  have heq : (fun w ↦ completedDedekindZeta K (1 - w)) = completedDedekindZeta K :=
-    funext (completedDedekindZeta_one_sub K)
-  conv_rhs => rw [← heq]
-  exact (meromorphicOrderAt_comp_of_deriv_ne_zero (f := completedDedekindZeta K)
-    (g := fun w : ℂ ↦ 1 - w) (by fun_prop) (by simp)).symm
-
 /-- For a nonnegative threshold, a zero-free right half-plane confines every zero in the open
 strip to the symmetric closed strip. Conversely, confinement excludes zeros to the right
 of the threshold, using nonvanishing for real part at least one. -/
 theorem zeroFreeRightOf_dedekindZetaC_iff {σ : ℝ} (hσ : 0 ≤ σ) :
     ZeroFreeRightOf σ (dedekindZetaC K) ↔
       ∀ s : ℂ, s.re ∈ Ioo (0 : ℝ) 1 → dedekindZetaC K s = 0 → 1 - σ ≤ s.re ∧ s.re ≤ σ := by
-  rw [zeroFreeRightOf_iff]
-  constructor
-  · intro h s hs hz
-    have hle (w : ℂ) (hw : 0 < meromorphicOrderAt (dedekindZetaC K) w) : w.re ≤ σ :=
-      le_of_not_gt fun hσw ↦ (h w hσw).not_gt hw
-    have hpos := (meromorphicOrderAt_dedekindZetaC_pos_iff K).mpr
-      ⟨hz, fun h ↦ by simp [h] at hs⟩
-    have hleft := hle (1 - s) (by
-      rwa [meromorphicOrderAt_dedekindZetaC_one_sub K hs.1 hs.2])
-    rw [sub_re, one_re] at hleft
-    exact ⟨sub_le_comm.mp hleft, hle s hpos⟩
-  · intro h s hs
-    refine le_of_not_gt fun hpos ↦ ?_
-    obtain ⟨hz, h1⟩ := (meromorphicOrderAt_dedekindZetaC_pos_iff K).mp hpos
-    have hs1 : s.re < 1 := lt_of_not_ge fun hge ↦ dedekindZetaC_ne_zero_of_one_le_re K hge h1 hz
-    exact hs.not_ge (h s ⟨hσ.trans_lt hs, hs1⟩ hz).2
+  rw [zeroFreeRightOf_iff_of_reflection hσ]
+  · refine forall₂_congr fun s hs ↦ ?_
+    rw [meromorphicOrderAt_dedekindZetaC_pos_iff, and_iff_left (show s ≠ 1 from
+      fun h ↦ by simp [h] at hs)]
+  · intro s hs hp
+    exact ⟨1 - s, by simp, by rwa [meromorphicOrderAt_dedekindZetaC_one_sub K hs.1 hs.2]⟩
+  · intro s hs
+    refine le_of_not_gt fun hp ↦ ?_
+    obtain ⟨hz, h1⟩ := (meromorphicOrderAt_dedekindZetaC_pos_iff K).mp hp
+    exact dedekindZetaC_ne_zero_of_one_le_re K hs h1 hz
 
 /-- The generalized hypothesis for the completed Dedekind data is the half-plane form of ERH.
 All the gamma shifts are zero. -/
+@[simp]
 theorem dedekindZetaData_generalizedRiemannHypothesis_iff :
     (dedekindZetaData K).GeneralizedRiemannHypothesis ↔
       NumberField.ExtendedRiemannHypothesis K := by
