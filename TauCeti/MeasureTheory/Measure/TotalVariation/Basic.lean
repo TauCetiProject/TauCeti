@@ -11,6 +11,7 @@ public import Mathlib.MeasureTheory.Measure.Dirac.Basic
 public import TauCeti.MeasureTheory.VectorMeasure.Decomposition.Jordan
 import Mathlib.MeasureTheory.Measure.TotalVariation.Basic
 import Mathlib.MeasureTheory.VectorMeasure.Variation.SignedMeasure
+import TauCeti.Order.ConditionallyCompletePartialOrder.Indexed
 
 /-!
 # Total variation distance as a supremum over events
@@ -340,15 +341,6 @@ theorem IsHahnDecomposition.abs_measureReal_sub_eq_tvDist_div_two {s : Set α}
   rw [abs_sub_comm, hs.measureReal_sub_eq_tvDist_div_two h,
     abs_of_nonneg (div_nonneg tvDist_nonneg zero_le_two)]
 
-private theorem iSup_measurableSet_eq {f : Set α → ℝ} {c : ℝ} (hc : 0 ≤ c)
-    (hf : ∀ A, MeasurableSet A → f A ≤ c) {s : Set α} (hs : MeasurableSet s) (hfs : f s = c) :
-    (⨆ (A : Set α) (_ : MeasurableSet A), f A) = c := by
-  refine ciSup_eq_of_forall_le_of_forall_lt_exists_gt (fun A ↦ ?_) fun w hw ↦
-    ⟨s, by simpa [hs, hfs] using hw⟩
-  by_cases hA : MeasurableSet A
-  · simpa [hA] using hf A hA
-  · simpa [hA] using hc
-
 omit [IsFiniteMeasure ν] in
 /-- For a finite measure and a measure of the same total mass (e.g. two probability measures), the
 total variation distance is twice the supremum of `μ.real A - ν.real A` over measurable events
@@ -357,9 +349,10 @@ theorem tvDist_eq_two_mul_iSup_measureReal_sub (h : μ univ = ν univ) :
     tvDist μ ν = 2 * ⨆ (A : Set α) (_ : MeasurableSet A), (μ.real A - ν.real A) := by
   have : IsFiniteMeasure ν := ⟨h ▸ measure_lt_top μ univ⟩
   obtain ⟨s, hs⟩ := exists_isHahnDecomposition μ ν
-  rw [iSup_measurableSet_eq (div_nonneg tvDist_nonneg zero_le_two)
+  rw [TauCeti.cbiSup_eq_of_forall_le_of_le
+    (by rw [Real.sSup_empty]; exact div_nonneg tvDist_nonneg zero_le_two)
     (fun A _ ↦ (abs_le.1 (abs_measureReal_sub_le_tvDist_div_two h A)).2)
-    hs.measurableSet.compl (hs.measureReal_compl_sub_eq_tvDist_div_two h)]
+    hs.measurableSet.compl (hs.measureReal_compl_sub_eq_tvDist_div_two h).ge]
   ring
 
 omit [IsFiniteMeasure ν] in
@@ -370,9 +363,10 @@ theorem tvDist_eq_two_mul_iSup_abs_measureReal_sub (h : μ univ = ν univ) :
     tvDist μ ν = 2 * ⨆ (A : Set α) (_ : MeasurableSet A), |μ.real A - ν.real A| := by
   have : IsFiniteMeasure ν := ⟨h ▸ measure_lt_top μ univ⟩
   obtain ⟨s, hs⟩ := exists_isHahnDecomposition μ ν
-  rw [iSup_measurableSet_eq (div_nonneg tvDist_nonneg zero_le_two)
+  rw [TauCeti.cbiSup_eq_of_forall_le_of_le
+    (by rw [Real.sSup_empty]; exact div_nonneg tvDist_nonneg zero_le_two)
     (fun A _ ↦ abs_measureReal_sub_le_tvDist_div_two h A)
-    hs.measurableSet (hs.abs_measureReal_sub_eq_tvDist_div_two h)]
+    hs.measurableSet (hs.abs_measureReal_sub_eq_tvDist_div_two h).ge]
   ring
 
 omit [IsFiniteMeasure ν] in
