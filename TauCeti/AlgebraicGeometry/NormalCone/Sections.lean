@@ -351,10 +351,11 @@ private theorem pullbackSectionsLE_ker_sheaf :
     hle
   have hs := liftCoborder_appLE_surjective i hWa hW
   have h₁ := hb.surjective_of_algebraMap_surjective hs
-  have h₂ := (hb.ker_eq_smul_top_of_algebraMap_surjective hs).le
+  have h₂ := SetLike.ext_iff.mp (hb.ker_eq_smul_top_of_algebraMap_surjective hs)
   rw [LinearMap.coe_toLinearMapOfCompHom] at h₁
+  simp only [LinearMap.mem_ker, LinearMap.coe_toLinearMapOfCompHom] at h₂
   refine ⟨h₁, fun s hs' ↦ ?_⟩
-  refine Submodule.smul_induction_on (h₂ (show _ = _ from hs')) (fun r hr n _ ↦ ?_) (fun x y hx hy ↦ ?_)
+  refine Submodule.smul_induction_on ((h₂ s).mp hs') (fun r hr n _ ↦ ?_) (fun x y hx hy ↦ ?_)
   · rw [pow_two]
     refine Set.mem_of_eq_of_mem (Scheme.Modules.Hom.app_smul i.liftCoborder.ker.sheafι r n)
       (Ideal.mul_mem_mul ?_ (i.liftCoborder.ker.sheafι_app_mem _ n))

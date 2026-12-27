@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.IsTensorProduct
 public import Mathlib.RingTheory.Ideal.Maps
 import Mathlib.LinearAlgebra.TensorProduct.Quotient
+import Mathlib.RingTheory.Ideal.Quotient.Operations
 
 /-!
 # Base change along a surjection of rings
@@ -46,7 +47,8 @@ theorem ker_eq_smul_top_of_algebraMap_surjective (hφ : IsBaseChange B φ)
     LinearMap.ker φ = RingHom.ker (algebraMap A B) • (⊤ : Submodule A M) := by
   refine le_antisymm (fun m hm ↦ ?_) (Submodule.smul_le.mpr fun a ha m _ ↦ ?_)
   · let J := RingHom.ker (algebraMap A B)
-    let e := Ideal.quotientKerAlgEquivOfSurjective (f := Algebra.ofId A B) hB
+    let e : (A ⧸ J) ≃ₐ[A] B :=
+      Ideal.quotientKerAlgEquivOfSurjective (f := Algebra.ofId A B) hB
     have h1 : (1 : B) ⊗ₜ[A] m = 0 :=
       hφ.equiv.injective (by simp [IsBaseChange.equiv_tmul, LinearMap.mem_ker.mp hm])
     have h2 := congrArg (TensorProduct.quotTensorEquivQuotSMul M J)
