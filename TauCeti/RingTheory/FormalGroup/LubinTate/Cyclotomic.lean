@@ -11,7 +11,8 @@ public import Mathlib.RingTheory.RootsOfUnity.EnoughRootsOfUnity
 public import TauCeti.RingTheory.FormalGroup.LubinTate.Interpolation
 import TauCeti.Algebra.Polynomial.IterateComp
 import TauCeti.NumberTheory.Padics.RingHoms
-import TauCeti.RingTheory.FormalGroup.LubinTate.DivisionField
+import TauCeti.RingTheory.FormalGroup.LubinTate.Polynomial
+import TauCeti.RingTheory.RootsOfUnity.PrimitiveRoots
 
 /-!
 # The cyclotomic Lubin–Tate polynomial over `ℤ_[p]`
@@ -56,14 +57,9 @@ theorem hasEnoughRootsOfUnity_of_splits_map_iterate_X_add_one_pow_sub_one {L : T
     [IsDomain L] [Algebra ℤ_[p] L] [FaithfulSMul ℤ_[p] L] {m : ℕ}
     (hL : ((((X + 1) ^ p - 1 : ℤ_[p][X]).comp^[m] X).map (algebraMap ℤ_[p] L)).Splits) :
     HasEnoughRootsOfUnity L (p ^ m) := by
-  refine ⟨?_, rootsOfUnity.isCyclic _ _⟩
-  obtain _ | m := m
-  · exact ⟨1, by simp⟩
-  have hf := isLubinTatePolynomial_X_add_one_pow_prime_sub_one p
-  obtain ⟨t, ht, ht'⟩ :=
-    hf.exists_aeval_iterate_succ_eq_zero_and_ne_zero PadicInt.irreducible_p hL
-  simp only [iterate_comp_X_add_one_pow_sub_one, map_sub, map_pow, map_add, aeval_X, map_one,
-    sub_eq_zero, ne_eq] at ht ht'
-  exact ⟨t + 1, orderOf_eq_prime_pow ht' ht ▸ IsPrimitiveRoot.orderOf _⟩
+  have : NeZero ((p ^ m : ℕ) : L) :=
+    NeZero.nat_of_injective (FaithfulSMul.algebraMap_injective ℤ_[p] L)
+  exact ⟨IsPrimitiveRoot.exists_iff_splits_X_pow_sub_one.mpr
+    (by simpa using hL.comp_X_sub_C 1), rootsOfUnity.isCyclic _ _⟩
 
 end TauCeti
