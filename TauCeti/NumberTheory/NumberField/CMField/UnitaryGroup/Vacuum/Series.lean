@@ -282,10 +282,9 @@ theorem eq_zero_of_rallisSeries_eq_zero {ω i : 𝓞 E} (hω : ω ^ 2 + ω + 1 =
     obtain ⟨h_sum, h_le⟩ :=
       summable_and_tsum_vacuumCoeffNorm_cosetRep_le_of_roots hω hi (fun w _ ↦ hϖ w) hB
     refine eq_zero_of_rallisSeries_eq_zero_of_tsum_vacuumCoeffNorm_le hD h_sum h_le
-      (fun q ↦ hc_le _ (h_mono hBA (cosetRep_mem_supportedOn q))) ?_ hf_zero
-    simpa [hc_one'] using hc_right 1 (one_mem _) _
-      ⟨(cosetRep_mem_integralAdelicUnitaryGroup_iff _).2 rfl,
-        h_mono hBA (cosetRep_mem_supportedOn _)⟩
+      (fun q ↦ hc_le _ (cosetRep_mem_supportedOn_of_subset hBA q)) ?_ hf_zero
+    exact (apply_cosetRep_mk (fun u hu k hk ↦
+      hc_right u (h_mono hBA hu) k ⟨hk.1, h_mono hBA hk.2⟩) (one_mem _)).trans hc_one'
   · -- Union step: `rallisSeries c (B₁ ∪ B₂) f = rallisSeries c B₁ (rallisSeries c B₂ f)`.
     have hB₁ : B₁ ⊆ A := Set.subset_union_left.trans hB
     have hB₂ : B₂ ⊆ A := Set.subset_union_right.trans hB
@@ -293,7 +292,7 @@ theorem eq_zero_of_rallisSeries_eq_zero {ω i : 𝓞 E} (hω : ω ^ 2 + ω + 1 =
       Function.Involutive.disjoint_union_preimage_union_preimage conjPlace_conjPlace hdisj
     have hc_sum {B : Set (HeightOneSpectrum (𝓞 E))} (hBA : B ⊆ A) :=
       summable_norm_cosetRep_of_le_vacuumCoeffNorm hω hi hM B fun q ↦
-        hc_le _ (h_mono hBA (cosetRep_mem_supportedOn q))
+        hc_le _ (cosetRep_mem_supportedOn_of_subset hBA q)
     rw [rallisSeries_union hdisj (hc_sum hB)
       (fun u hu k hk ↦ hc_right u (h_mono hB hu) k ⟨hk.1, h_mono hB hk.2⟩)
       (fun u hu v hv ↦ hc_mul (h_mono hB₁ hu) (h_mono hB₂ hv) fun w ↦
