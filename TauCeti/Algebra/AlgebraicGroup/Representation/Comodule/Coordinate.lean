@@ -19,6 +19,9 @@ identities hold over arbitrary commutative base rings, including in rank zero.
 This uses `TauCeti.Comodule.coordinateBialgHom`, `TauCeti.GeneralLinear.standardComodule`
 and transport of comodules along linear equivalences.
 
+A base-valued point `g` acts on the comodule recovered from `f` by the matrix of the point
+`g ∘ f` of `GLₙ` (`Module.Basis.basePointsRepresentation_comoduleOfCoordinateBialgHom`).
+
 ## References
 
 * J. S. Milne, *Algebraic Groups* (2017), Chapter 4(a), especially Remark 4.1.
@@ -133,5 +136,26 @@ transports it through the chosen basis. -/
 theorem comoduleEquivCoordinateBialgHom_symm_apply (b : Basis (Fin n) R M)
     (f : GeneralLinear.coordinateHopfAlgebra R n →ₐc[R] H) :
     b.comoduleEquivCoordinateBialgHom.symm f = b.comoduleOfCoordinateBialgHom f := (rfl)
+
+/-- **A base-valued point acts on the recovered comodule by its matrix.** A point `g` of `H` acts
+on the comodule of a coordinate map `f` by the endomorphism whose matrix in the basis `b` is the
+invertible matrix of the point `g ∘ f` of `GLₙ`. -/
+@[simp]
+theorem basePointsRepresentation_comoduleOfCoordinateBialgHom (b : Basis (Fin n) R M)
+    (f : GeneralLinear.coordinateHopfAlgebra R n →ₐc[R] H) (g : WithConv (H →ₐ[R] R)) :
+    letI := b.comoduleOfCoordinateBialgHom f
+    Comodule.basePointsRepresentation (H := H) M g =
+      Matrix.toLin b b (GeneralLinear.pointToGeneralLinear n (BialgHom.mapDomain f g) :
+        Matrix (Fin n) (Fin n) R) := by
+  let := b.comoduleOfCoordinateBialgHom f
+  apply (LinearMap.toMatrix b b).injective
+  ext i j
+  rw [LinearMap.toMatrix_toLin, LinearMap.toMatrix_apply, ← Basis.coord_apply,
+    ← Comodule.apply_matrixCoefficient, ← Comodule.coefficientMatrix_apply,
+    coefficientMatrix_comoduleOfCoordinateBialgHom, Matrix.map_apply,
+    GeneralLinear.pointToGeneralLinear_apply, BialgHom.mapDomain_apply,
+    GeneralLinear.genericMatrix_apply, WithConv.ofConv_toConv, AlgHom.comp_apply]
+  -- `f` and its underlying algebra map have the same underlying function
+  rfl
 
 end Module.Basis

@@ -38,6 +38,8 @@ Riemann–Roch in high degree above it.
 
 * `TauCeti.Divisor.isBasePointFree_iff_forall_exists_ord_eq`: base-point-freeness means that at
   every place some section has the exact pole order prescribed by `D`.
+* `TauCeti.Divisor.IsBasePointFree.le_of_riemannRochSpace_le`: a base-point-free divisor is the
+  least divisor whose Riemann–Roch space contains its sections.
 * `TauCeti.Divisor.riemannRochSpace_sub_ofPoint_eq_of_forall_mem_fieldRange`: if the sections of
   `D` come from a subfield `K` and `P` is not a base point, then a section vanishing at `P`
   vanishes on the whole fibre over `P ∩ K`.
@@ -147,6 +149,15 @@ theorem isBasePointFree_iff_forall_exists_ord_eq (hF : IsFunctionField k F) :
     IsBasePointFree D ↔
       ∀ P : Place k F, ∃ f ∈ riemannRochSpace D, f ≠ 0 ∧ P.ord f = -D.coeff P :=
   forall_congr' fun P ↦ dim_sub_ofPoint_lt_iff hF P
+
+/-- **A base-point-free divisor is the least divisor containing its sections**: if every section
+of a base-point-free divisor `D` lies in `L(E)`, then `D ≤ E`. -/
+theorem IsBasePointFree.le_of_riemannRochSpace_le (hF : IsFunctionField k F)
+    (hD : IsBasePointFree D) (h : riemannRochSpace D ≤ riemannRochSpace E) : D ≤ E :=
+  WeilDivisor.le_iff.mpr fun P ↦ by
+    obtain ⟨f, hf, hf0, hord⟩ := (isBasePointFree_iff_forall_exists_ord_eq hF).mp hD P
+    have := (mem_riemannRochSpace_iff_neg_le_ord hf0).mp (h hf) P
+    omega
 
 /-- A base-point-free divisor has a nonzero Riemann–Roch space. -/
 theorem IsBasePointFree.dim_pos (hF : IsFunctionField k F) (hD : IsBasePointFree D) :
