@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.IdealSheaf.Sequence
+public import TauCeti.AlgebraicGeometry.Limits.GeometricPushout
 public import TauCeti.AlgebraicGeometry.Scheme.Opens
 public import Mathlib.CategoryTheory.Abelian.Refinements
 import TauCeti.AlgebraicGeometry.AffineScheme.Basic
+import TauCeti.AlgebraicGeometry.Gluing.AffinePushout.Recognition
 import Mathlib.CategoryTheory.Limits.Types.Pullbacks
 
 /-!
@@ -40,7 +42,9 @@ union of closed subschemes are computed from those on the pieces and on their in
 hypothesis on `X`, `I` or `J` is needed.
 
 On sections, the functions on the union over each open are the pairs of functions on `V(I)` and
-`V(J)` that agree on `V(I ⊔ J)` (`Scheme.IdealSheafData.isPullback_app_inclusion`). In particular,
+`V(J)` that agree on `V(I ⊔ J)` (`Scheme.IdealSheafData.isPullback_app_inclusion`). So the union is
+the pushout of `V(I)` and `V(J)` along their intersection
+(`Scheme.IdealSheafData.isGeometricPushout_inclusion`). In particular,
 if all functions on `V(I)` and `V(J)` are constants from a field of functions on `X`, and `V(I)`
 meets `V(J)`, then so are all functions on the union
 (`Scheme.IdealSheafData.inf_subschemeι_appTop_surjective`).
@@ -338,6 +342,16 @@ theorem isPullback_app_inclusion (U : (I ⊓ J).subscheme.Opens) :
     · simp only [TypeCat.ofHom_apply, hres]
       rw [show a - p = b + q by rw [sub_eq_iff_eq_add, add_assoc, add_comm q, hpq]; ring,
         map_add, (hker J q).2 hq, add_zero]
+
+/-- **The union of two closed subschemes is their pushout along the intersection.** The square of
+`V(I ⊔ J)`, `V(I)`, `V(J)` and `V(I ⊓ J)` is a pushout of topological spaces and of structure
+sheaves, hence of schemes (`TauCeti.AlgebraicGeometry.IsGeometricPushout.isPushout`). -/
+theorem isGeometricPushout_inclusion :
+    TauCeti.AlgebraicGeometry.IsGeometricPushout (inclusion (le_sup_left : I ≤ I ⊔ J))
+      (inclusion (le_sup_right : J ≤ I ⊔ J)) (inclusion (inf_le_left : I ⊓ J ≤ I))
+      (inclusion (inf_le_right : I ⊓ J ≤ J)) :=
+  (commSq_inclusion I J).isGeometricPushout_of_isPullback_affineOpens
+    fun U ↦ isPullback_app_inclusion I J U
 
 /-- If the global functions on `X` form a field and restrict surjectively to those of `V(I)` and of
 `V(J)`, and `V(I)` meets `V(J)`, then they restrict surjectively to the global functions on the
