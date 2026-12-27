@@ -10,7 +10,7 @@ public import Mathlib.Topology.Algebra.InfiniteSum.Basic
 public import TauCeti.Probability.Process.SkorokhodSpace.Lifetime
 
 import Mathlib.MeasureTheory.Constructions.BorelSpace.WithTop
-import Mathlib.Topology.Algebra.InfiniteSum.ENNReal
+import Mathlib.MeasureTheory.MeasurableSpace.NCard
 import TauCeti.Probability.Process.SkorokhodSpace.Filtration
 import TauCeti.Probability.Process.SkorokhodSpace.Measurable
 import TauCeti.Topology.Order.Cadlag.Jumps
@@ -448,9 +448,8 @@ private theorem encard_precede_eq {ε : ℝ} (hε : 0 < ε) (h : 2 * ε ≤ loss
         (TauCeti.oscillationExit (⇑w) ε n).untopA ∈ precede w s} := by
     intro a ha b hb hab
     refine (w.isCadlag.strictMonoOn_oscillationExit hε).injOn ha.1 hb.1 ?_
-    rw [← WithTop.coe_untop _ ha.1, ← WithTop.coe_untop _ hb.1,
-      ← WithTop.untopA_eq_untop ha.1, ← WithTop.untopA_eq_untop hb.1]
-    exact congrArg WithTop.some hab
+    simpa only [WithTop.untopA_eq_untop ha.1, WithTop.untopA_eq_untop hb.1, WithTop.untop_inj]
+      using hab
   rw [← hinj.encard_image]
   congr 1
   refine Set.ext fun r ↦ ⟨fun hr ↦ ?_, ?_⟩
@@ -462,54 +461,40 @@ private theorem encard_precede_eq {ε : ℝ} (hε : 0 < ε) (h : 2 * ε ≤ loss
   · rintro ⟨n, hn, rfl⟩
     exact hn.2
 
-open scoped Classical in
-/-- The number of predecessors, as an extended real, is the infimum over the fine enough levels
-`1 / (m + 1)` of the number of predecessors among the exit times at that level. -/
-private theorem coe_encard_precede_eq_iInf (w : Cadlag ℝ) (s : ℝ≥0) :
-    ((precede w s).encard : ℝ≥0∞) = ⨅ m : ℕ,
-      if 2 * (1 / (m + 1 : ℝ)) ≤ loss w s then
-        ∑' n, if TauCeti.oscillationExit (⇑w) (1 / (m + 1 : ℝ)) n ≠ ⊤ ∧
-          (TauCeti.oscillationExit (⇑w) (1 / (m + 1 : ℝ)) n).untopA ∈ precede w s then 1 else 0
-      else ⊤ := by
-  have hterm (m : ℕ) (hm : 2 * (1 / (m + 1 : ℝ)) ≤ loss w s) :
-      ((precede w s).encard : ℝ≥0∞) =
-        ∑' n, if TauCeti.oscillationExit (⇑w) (1 / (m + 1 : ℝ)) n ≠ ⊤ ∧
-          (TauCeti.oscillationExit (⇑w) (1 / (m + 1 : ℝ)) n).untopA ∈ precede w s then 1
-          else 0 := by
-    rw [encard_precede_eq (by positivity) hm, ← ENNReal.tsum_set_one]
-    exact (tsum_subtype _ fun _ ↦ 1).trans (tsum_congr fun n ↦ by simp [indicator])
-  refine le_antisymm (le_iInf fun m ↦ ?_) ?_
-  · split_ifs with hm
-    exacts [(hterm m hm).le, le_top]
-  · rcases eq_zero_or_pos (loss w s) with h0 | hpos
-    · have htop : ((precede w s).encard : ℝ≥0∞) = ⊤ := by
-        rw [ENat.toENNReal_eq_top, encard_eq_top_iff]
-        exact fun hfin ↦ (loss_pos_of_finite_precede hfin).ne' h0
-      rw [htop]
-      exact le_top
-    · obtain ⟨m, hm⟩ := exists_nat_one_div_lt (half_pos (NNReal.coe_pos.2 hpos))
-      have hm' : 2 * (1 / (m + 1 : ℝ)) ≤ loss w s := by linarith
-      exact iInf_le_of_le m (by rw [ite_eq_left hm', hterm m hm'])
-
 /-- The number of times ranked before `s` is jointly Borel in the path and the time `s`. -/
 theorem measurable_encard_precede :
     Measurable fun z : Cadlag ℝ × ℝ≥0 ↦ (precede z.1 z.2).encard := by
-  have hF : Measurable fun z : Cadlag ℝ × ℝ≥0 ↦ ((precede z.1 z.2).encard : ℝ≥0∞) := by
-    simp_rw [coe_encard_precede_eq_iInf]
-    refine .iInf fun m ↦ .ite (measurableSet_le measurable_const measurable_loss.coe_nnreal_real)
-      (.tsum fun n ↦ .ite ?_ measurable_const measurable_const) measurable_const
+  have hlevel (m : ℕ) : Measurable fun z : Cadlag ℝ × ℝ≥0 ↦
+      {n | TauCeti.oscillationExit (⇑z.1) (1 / (m + 1 : ℝ)) n ≠ ⊤ ∧
+        (TauCeti.oscillationExit (⇑z.1) (1 / (m + 1 : ℝ)) n).untopA ∈ precede z.1 z.2}.encard := by
+    refine measurable_encard.comp (Measurable.of_mem fun n ↦ ?_)
     have hτ : Measurable fun z : Cadlag ℝ × ℝ≥0 ↦
         TauCeti.oscillationExit (⇑z.1) (1 / (m + 1 : ℝ)) n :=
       (measurable_oscillationExit (by positivity) n).comp measurable_fst
     have hr : Measurable fun z : Cadlag ℝ × ℝ≥0 ↦
         loss z.1 (TauCeti.oscillationExit (⇑z.1) (1 / (m + 1 : ℝ)) n).untopA :=
       measurable_loss.comp (measurable_fst.prodMk hτ.untopA)
-    exact (hτ (measurableSet_singleton ⊤).compl).inter ((measurableSet_lt measurable_loss hr).union
-      ((measurableSet_eq_fun measurable_loss hr).inter (measurableSet_lt measurable_snd hτ.untopA)))
-  refine measurable_to_countable' fun k ↦ ?_
-  convert hF (measurableSet_singleton (k : ℝ≥0∞)) using 1
-  ext z
-  simp
+    simp only [mem_ofPred_eq, mem_precede]
+    exact (hτ.eq_const ⊤).not.and (measurableSet_setOfPred.1 (measurableSet_lt measurable_loss hr)
+      |>.or ((measurableSet_setOfPred.1 (measurableSet_eq_fun measurable_loss hr)).and
+        (measurableSet_setOfPred.1 (measurableSet_lt measurable_snd hτ.untopA))))
+  refine ENat.measurable_iff.2 fun k ↦ ?_
+  have hset : (fun z : Cadlag ℝ × ℝ≥0 ↦ (precede z.1 z.2).encard) ⁻¹' {(k : ℕ∞)} =
+      ⋃ m : ℕ, {z : Cadlag ℝ × ℝ≥0 | 2 * (1 / (m + 1 : ℝ)) ≤ loss z.1 z.2} ∩
+        (fun z : Cadlag ℝ × ℝ≥0 ↦
+          {n | TauCeti.oscillationExit (⇑z.1) (1 / (m + 1 : ℝ)) n ≠ ⊤ ∧
+            (TauCeti.oscillationExit (⇑z.1) (1 / (m + 1 : ℝ)) n).untopA ∈
+              precede z.1 z.2}.encard) ⁻¹' {(k : ℕ∞)} := by
+    ext z
+    simp only [mem_preimage, mem_singleton_iff, mem_iUnion, mem_inter_iff, mem_ofPred_eq]
+    refine ⟨fun hk ↦ ?_, fun ⟨m, hm, hk⟩ ↦ (encard_precede_eq (by positivity) hm).trans hk⟩
+    have hpos : 0 < loss z.1 z.2 := loss_pos_of_finite_precede (finite_of_encard_eq_coe hk)
+    obtain ⟨m, hm⟩ := exists_nat_one_div_lt (half_pos (NNReal.coe_pos.2 hpos))
+    have hm' : 2 * (1 / (m + 1 : ℝ)) ≤ loss z.1 z.2 := by linarith
+    exact ⟨m, hm', (encard_precede_eq (by positivity) hm').symm.trans hk⟩
+  rw [hset]
+  exact .iUnion fun m ↦ (measurableSet_le measurable_const measurable_loss.coe_nnreal_real).inter
+    (hlevel m (measurableSet_singleton _))
 
 open scoped Classical in
 /-- The age at the birth of daughter `j` is the infimum of the exit times at all levels which have
