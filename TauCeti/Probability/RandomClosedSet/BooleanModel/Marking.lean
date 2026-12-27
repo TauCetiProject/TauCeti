@@ -17,9 +17,9 @@ independent marks with common law `Q`, independent of the enumeration `(κ, X)`.
 `(X n, G n)`, `n < κ`, form a Poisson process with intensity `Λ ⊗ Q`. For stationary germs in `ℝ^d`
 and nonempty compact grains with finite mean parallel volumes this process is a Boolean model.
 
-The proof conditions on the enumeration: given `(κ, X)`, the law of the germ-grain measure is the
-independent marking of the occurrences `X n`, `n < κ`, to which the Poisson marking theorem
-`TauCeti.Probability.IsPoissonRandomMeasure.bind_optionalTupleMarking` applies.
+This file specializes the independent marking theorem
+`TauCeti.Probability.IsPoissonRandomMeasure.sum_ite_dirac_prodMk_of_map_eq_prod`
+from arbitrary measurable germ and mark spaces to Boolean models.
 
 ## Main results
 
@@ -70,7 +70,7 @@ theorem isBooleanModel_of_iIndep [IsProbabilityMeasure Q] (hγ : 0 < γ)
     IsBooleanModel P κ X G γ Q where
   intensity_pos := hγ
   isProbabilityMeasure_grain := inferInstance
-  measurable_count := MeasureTheory.measurable_count_of_measurable_sum_dirac hN.measurable
+  measurable_count := MeasureTheory.measurable_count_of_measurable_sum_ite_dirac hN.measurable
   measurable_germ := hX
   measurable_grain := hG
   poisson := by
@@ -97,7 +97,7 @@ theorem isBooleanModel_of_indepFun (hγ : 0 < γ)
     infer_instance
   refine isBooleanModel_of_iIndep hγ hX hG hN ?_ hQ
   have hgerm : Measurable fun ω ↦ (κ ω, X ω) :=
-    (MeasureTheory.measurable_count_of_measurable_sum_dirac hN.measurable).prodMk
+    (MeasureTheory.measurable_count_of_measurable_sum_ite_dirac hN.measurable).prodMk
       (Measurable.of_eval hX)
   rw [(indepFun_iff_map_prod_eq_prod_map_map hgerm.aemeasurable
     (Measurable.of_eval hG).aemeasurable).1 hind]

@@ -145,7 +145,7 @@ theorem IsPoissonRandomMeasure.sum_ite_dirac_prodMk_of_map_eq_prod
       (P.map fun ω ↦ (κ ω, X ω)).prod (Measure.infinitePi fun _ : ℕ ↦ Q)) :
     IsPoissonRandomMeasure P (fun ω ↦ Measure.sum fun n : ℕ ↦
       if (n : ℕ∞) < κ ω then Measure.dirac (X ω n, G ω n) else 0) (Λ.prod Q) := by
-  have hκ : Measurable κ := MeasureTheory.measurable_count_of_measurable_sum_dirac hN.measurable
+  have hκ : Measurable κ := MeasureTheory.measurable_count_of_measurable_sum_ite_dirac hN.measurable
   -- the intensity of an enumerated point process is s-finite
   have : SFinite Λ := by
     have := hN.isProbabilityMeasure

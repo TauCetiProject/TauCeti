@@ -142,7 +142,7 @@ theorem measurable_sum_ite_dirac (hκ : Measurable κ) (hX : ∀ n, Measurable f
 
 /-- The count of an enumeration is measurable when the sum of the Dirac measures at the enumerated
 points is a random measure, since the count is the total mass of that sum. -/
-theorem measurable_count_of_measurable_sum_dirac (h : Measurable fun ω ↦
+theorem measurable_count_of_measurable_sum_ite_dirac (h : Measurable fun ω ↦
     Measure.sum fun n : ℕ ↦ if (n : ℕ∞) < κ ω then Measure.dirac (X ω n) else 0) :
     Measurable κ := by
   have hκ : Measurable fun ω ↦ (κ ω : ℝ≥0∞) := by
