@@ -81,11 +81,13 @@ def spikeArray (U : ℕ → Ω → ℝ) (n j : ℕ) (ω : Ω) : ℝ :=
   else n * ((Set.Iio ((n : ℝ) ^ 2)⁻¹).indicator 1 (U (j + 1) ω) - ((n : ℝ) ^ 2)⁻¹)
 
 /-- The entries of the first half of a row are signs scaled by `1/√n`. -/
+@[simp]
 theorem spikeArray_of_lt (U : ℕ → Ω → ℝ) {n j : ℕ} (hj : j < n) (ω : Ω) :
     spikeArray U n j ω = (√n)⁻¹ * (if U (j + 1) ω < 1 / 2 then 1 else -1) :=
   ite_eq_left hj
 
 /-- The entries of the second half of a row are centred spikes of height `n`. -/
+@[simp]
 theorem spikeArray_of_le (U : ℕ → Ω → ℝ) {n j : ℕ} (hj : n ≤ j) (ω : Ω) :
     spikeArray U n j ω =
       n * ((Set.Iio ((n : ℝ) ^ 2)⁻¹).indicator 1 (U (j + 1) ω) - ((n : ℝ) ^ 2)⁻¹) :=
@@ -106,9 +108,7 @@ private lemma entry_of_le {n j : ℕ} (hj : n ≤ j) :
   funext fun _ ↦ ite_eq_right hj.not_gt
 
 private lemma mul_inv_sq (n : ℕ) : (n : ℝ) * ((n : ℝ) ^ 2)⁻¹ = (n : ℝ)⁻¹ := by
-  rcases eq_or_ne (n : ℝ) 0 with hn | hn
-  · simp [hn]
-  · field_simp
+  simpa only [pow_two, div_eq_mul_inv] using div_self_mul_self' (n : ℝ)
 
 private lemma spikeArray_eq_entry (n j : ℕ) (ω : Ω) :
     spikeArray U n j ω = entry n j (U (j + 1) ω) := by
@@ -221,14 +221,9 @@ private lemma measure_preimage_Iio {j : ℕ}
     (hlaw : HasLaw (U (j + 1)) (volume.restrict (Set.Icc 0 1)) μ) (n : ℕ) :
     μ (U (j + 1) ⁻¹' Set.Iio ((n : ℝ) ^ 2)⁻¹) = ENNReal.ofReal ((n : ℝ) ^ 2)⁻¹ := by
   rw [← Measure.map_apply_of_aemeasurable hlaw.aemeasurable measurableSet_Iio, hlaw.map_eq,
-    Measure.restrict_apply measurableSet_Iio]
-  have h : Set.Iio ((n : ℝ) ^ 2)⁻¹ ∩ Set.Icc 0 1 = Set.Ico 0 ((n : ℝ) ^ 2)⁻¹ := by
-    ext x
-    have := (inv_sq_mem n).2
-    simp only [Set.mem_inter_iff, Set.mem_Iio, Set.mem_Icc, Set.mem_Ico]
-    constructor <;> intro hx <;> refine ⟨?_, ?_⟩ <;> try constructor
-    all_goals linarith [hx.1, hx.2]
-  rw [h, Real.volume_Ico, sub_zero]
+    ← unitInterval.measurePreserving_subtypeVal.map_eq,
+    Measure.map_apply measurable_subtypeVal measurableSet_Iio]
+  exact unitInterval.volume_Iio ⟨_, inv_sq_mem n⟩
 
 /-- A spike occurs in row `n` with probability at most `1/n`. -/
 private lemma measure_spikeSet_le

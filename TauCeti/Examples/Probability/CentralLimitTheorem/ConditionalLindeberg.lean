@@ -207,9 +207,7 @@ private lemma tendsto_mul_indicator_sq_neg_inv (ε : ℝ) :
   have h1 : {x : ℝ | ε < |x|}.indicator (fun x ↦ x ^ 2) (-(n : ℝ)⁻¹) ≤ (n : ℝ)⁻¹ ^ 2 :=
     (Set.indicator_le_self' (fun _ _ ↦ sq_nonneg _) _).trans_eq (neg_sq _)
   have h2 : (n : ℝ) * (n : ℝ)⁻¹ ^ 2 = (n : ℝ)⁻¹ := by
-    rcases eq_or_ne n 0 with rfl | hn
-    · simp
-    · field_simp
+    rw [inv_pow, pow_two, ← div_eq_mul_inv, div_self_mul_self']
   calc _ ≤ 1 * (n * (n : ℝ)⁻¹ ^ 2) :=
         mul_le_mul (by linarith [(inv_natCast_mem n).1])
           (mul_le_mul_of_nonneg_left h1 n.cast_nonneg) (mul_nonneg n.cast_nonneg (h0 n))
