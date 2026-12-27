@@ -85,8 +85,7 @@ None of these identities uses a property of `C`.
 * `TauCeti.ConstantFormSimilitude.pointsSubgroup` and
   `TauCeti.ConstantFormSimilitude.pointsMulEquiv`: the points are the pairs `(h, r)` with
   `h C hᵀ = r C`, with `pointsMulEquiv_fst` and `pointsMulEquiv_snd` computing the two
-  components, `pointsMulEquiv_mapDomain_inl_comp_coordinateMap` identifying the first one with the
-  projection to `GLₙ`, and `pointsMulEquiv_mapValue`: naturality in the value algebra, through the
+  components, and `pointsMulEquiv_mapValue`: naturality in the value algebra, through the
   componentwise map `pointsSubgroupMap`, read for algebra homomorphisms as `pointsMulEquiv_comp`;
   `coordinateHopfAlgebra_algHom_ext`: algebra homomorphisms out of the coordinate Hopf algebra
   are determined by their similitudes.
@@ -744,19 +743,6 @@ theorem pointsMulEquiv_fst
         Matrix (Fin n) (Fin n) A) =
       (matrixCoord R n).map fun x ↦ f.ofConv ((coordinateMap R n C).hom x) := by
   rw [pointsMulEquiv, quotientPointsMulEquiv_fst, coordinateMap_def]
-
-/-- The matrix of a point of `GSim(C)` is the matrix of its image under the projection to `GLₙ`. -/
-theorem pointsMulEquiv_mapDomain_inl_comp_coordinateMap
-    (f : HopfAlgebra.points (R := R) (H := coordinateHopfAlgebra R n C) (CommAlgCat.of R A)) :
-    GeneralLinear.pointsMulEquiv n (BialgHom.mapDomain (inl R n ≫ coordinateMap R n C).hom f) =
-      (pointsMulEquiv R n C (A := A) f : GL (Fin n) A × Aˣ).1 := by
-  refine Units.ext ?_
-  rw [pointsMulEquiv_fst, matrixCoord_def]
-  ext i j
-  rw [GeneralLinear.pointsMulEquiv_apply, GeneralLinear.pointToGeneralLinear_apply,
-    Matrix.map_apply, Matrix.map_apply, GeneralLinear.genericMatrix_apply,
-    CommHopfAlgCat.hom_comp]
-  exact BialgHom.mapDomain_apply_apply _ _ _
 
 variable (A) in
 /-- **The multiplier on points**, `(h, r) ↦ r`, on the similitudes of `C`. -/

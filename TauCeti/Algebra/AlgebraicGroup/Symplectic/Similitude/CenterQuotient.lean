@@ -73,10 +73,9 @@ theorem mapDomain_symplecticCenterQuotientMap {A : Type u} [CommRing A] [Algebra
     BialgHom.mapDomain (symplecticCenterQuotientMap k m).hom q =
       BialgHom.mapDomain
         (FiniteTypeCommHopfAlgCat.of k (coordinateHopfAlgebra k m)).centerQuotientι.hom
-        (BialgHom.mapDomain (kernelInclusionCoordinateMap k (m + m) (JFin m k)).hom q) :=
-  ofConv_injective (AlgHom.ext fun x ↦ by
-    simp only [symplecticCenterQuotientMap, BialgHom.mapDomain_apply_apply,
-      _root_.CommHopfAlgCat.hom_comp, BialgHom.comp_apply])
+        (BialgHom.mapDomain (kernelInclusionCoordinateMap k (m + m) (JFin m k)).hom q) := by
+  rw [symplecticCenterQuotientMap_def, _root_.CommHopfAlgCat.hom_comp, BialgHom.mapDomain_comp,
+    MonoidHom.comp_apply]
 
 /-- **The kernel of `Sp₂ₘ → GSp₂ₘ / Z` on points is the center of `Sp₂ₘ`.** -/
 theorem mapDomain_symplecticCenterQuotientMap_eq_one_iff {A : Type u} [CommRing A] [Algebra k A]

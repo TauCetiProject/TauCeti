@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.InnerConjugation
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.CartanInvolution.Subgroup
 public import TauCeti.Algebra.AlgebraicGroup.Symplectic.Basic
+import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.PointsIso
 
 /-!
 # The Cartan involution of the symplectic group
@@ -114,19 +115,12 @@ theorem innerConjugationIso_eq_inverseTransposeCoordinateIso
     (hj : ((pointsMulEquiv R m (A := R) j : GL (Fin (m + m)) R) :
       Matrix (Fin (m + m)) (Fin (m + m)) R) = -JFin m R) :
     (coordinateHopfAlgebra R m).innerConjugationIso j = inverseTransposeCoordinateIso R m := by
-  -- Both coordinate automorphisms are determined by their action on the universal point.
-  apply Iso.ext
-  apply _root_.CommHopfAlgCat.hom_ext
-  apply BialgHom.coe_toAlgHom_injective
-  refine (AlgHom.id_comp _).symm.trans (Eq.trans ?_ (AlgHom.id_comp _))
-  apply toConv_injective
-  apply (pointsMulEquiv R m (A := coordinateHopfAlgebra R m)).injective
-  apply Subtype.ext
+  refine Iso.ext <| CommHopfAlgCat.hom_ext_of_apply_points (fun A ↦ pointsMulEquiv R m (A := A))
+    (fun A ↦ (pointsMulEquiv R m (A := A)).injective) fun A x ↦ Subtype.ext ?_
   rw [coe_pointsMulEquiv_comp_inverseTransposeCoordinateIso,
     CommHopfAlgCat.innerConjugationIso_hom_toAlgHom]
-  refine (congrArg (fun x ↦ (pointsMulEquiv R m (A := coordinateHopfAlgebra R m) x).val)
-    (HopfAlgebra.comp_pointConjugationAlgHom j
-      (toConv (AlgHom.id R (coordinateHopfAlgebra R m))))).trans ?_
+  refine (congrArg (fun y ↦ (pointsMulEquiv R m (A := A) y).val)
+    (HopfAlgebra.comp_pointConjugationAlgHom j x)).trans ?_
   rw [map_mul, map_mul, map_inv, Subgroup.coe_mul, Subgroup.coe_mul, Subgroup.coe_inv]
   refine mul_mul_inv_eq_inverseTranspose ?_ (Subtype.property _)
   rw [pointsMulEquiv_mapValue, GLSymplecticFin.coe_map]
@@ -134,8 +128,7 @@ theorem innerConjugationIso_eq_inverseTransposeCoordinateIso
   rw [Matrix.GeneralLinearGroup.map_apply]
   refine (congrArg _ (congrFun (congrFun hj i) k)).trans ?_
   rw [Matrix.neg_apply, Matrix.neg_apply, map_neg]
-  exact congrArg Neg.neg (congrFun (congrFun (JFin_map m
-    (algebraMap R (coordinateHopfAlgebra R m))) i) k)
+  exact congrArg Neg.neg (congrFun (congrFun (JFin_map m (algebraMap R A)) i) k)
 
 end GeneralRing
 

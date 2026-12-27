@@ -9,13 +9,14 @@ public import TauCeti.Algebra.AlgebraicGroup.DeligneTorus.MumfordTate.Comodule
 public import TauCeti.Algebra.AlgebraicGroup.DeligneTorus.StandardHom
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Reductive.Basic
 public import TauCeti.Geometry.Shimura.ShimuraData.Pure
+import Mathlib.Analysis.Complex.Polynomial.Basic
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.BaseChange
-import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.PointSeparation
 import TauCeti.Algebra.AlgebraicGroup.ProjectiveGeneralLinear.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.ProjectiveGeneralLinear.CartanInvolution
 import TauCeti.Algebra.AlgebraicGroup.ProjectiveGeneralLinear.Center.Quotient
 import TauCeti.Geometry.Shimura.ShimuraData.GeneralLinearHodge
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Normal
+import TauCeti.RingTheory.FiniteType.PointSeparation
 
 /-!
 # The pure Shimura datum of `GL₂`
@@ -207,21 +208,14 @@ theorem eq_unit_comp_counit_of_comp_standardHomRat {Q : _root_.CommHopfAlgCat.{0
     have hx := congrArg (fun φ ↦ s.ofConv (φ.hom (1 ⊗ₜ[ℚ] x))) h
     simpa [F, AlgHom.convOne_apply, BialgHom.mapDomain_apply_apply,
       AlgHom.baseChangePointsMulEquiv_symm_apply, CommHopfAlgCat.baseChangeMap_apply_tmul] using hx
-  -- A function on `GL₂` is determined by its values at the rational points.
+  -- A function on `GL₂` is determined by its values at the complex points.
   refine _root_.CommHopfAlgCat.hom_ext (BialgHom.coe_toAlgHom_injective (AlgHom.ext fun x ↦ ?_))
-  refine eq_of_forall_generalLinearToPoint_apply_eq fun g ↦ (algebraMap ℚ ℂ).injective ?_
-  have hg : F (g.map (algebraMap ℚ ℂ)) = 1 := by
+  refine eq_of_forall_algHom_apply_eq (k := ℚ) (K := ℂ) fun p ↦ ?_
+  have hp : F (GeneralLinear.pointsMulEquiv 2 (toConv p)) = 1 := by
     rw [← MonoidHom.mem_ker, hF]
     exact Subgroup.mem_top _
-  have hr (y : GeneralLinear.coordinateHopfAlgebra ℚ 2) :
-      algebraMap ℚ ℂ ((generalLinearToPoint (R := ℚ) 2 g).ofConv y) =
-        (generalLinearToPoint (R := ℚ) 2 (g.map (algebraMap ℚ ℂ))).ofConv y :=
-    DFunLike.congr_fun (congrArg ofConv
-      (toConv_comp_generalLinearToPoint_ofConv (R := ℚ) 2 (Algebra.ofId ℚ ℂ) g)) y
-  have hgx := DFunLike.congr_fun (congrArg ofConv hg) x
-  rw [hr, hr]
-  simpa [F, AlgHom.convOne_apply, BialgHom.mapDomain_apply_apply,
-    GeneralLinear.pointsMulEquiv_symm_apply] using hgx
+  have hx := DFunLike.congr_fun (congrArg ofConv hp) x
+  simpa [F, AlgHom.convOne_apply, BialgHom.mapDomain_apply_apply] using hx
 
 /-- The rational nontriviality condition for the standard homomorphism. -/
 theorem isNontrivialOnRationalQuotients_standardHomRat :

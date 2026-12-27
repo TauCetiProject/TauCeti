@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Symplectic.Similitude
 public import TauCeti.Algebra.AlgebraicGroup.Symplectic.Similitude.RankOne
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.Similitude.BlockScalar
+import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.PointsIso
 import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Yoneda
 import TauCeti.Algebra.AlgebraicGroup.Symplectic.Similitude.ShortExact
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.Simple
@@ -221,28 +222,24 @@ theorem eq_unit_comp_counit_of_comp_blockScalarMap {k : Type u} [Field k]
     simpa [F, AlgHom.convOne_apply, BialgHom.mapDomain_apply_apply] using hx
   have := isReduced_of_smooth k (coordinateHopfAlgebra k m)
   refine _root_.CommHopfAlgCat.hom_ext (BialgHom.coe_toAlgHom_injective (AlgHom.ext fun x ↦ ?_))
-  rw [← sub_eq_zero]
-  refine ((forall_algHom_apply_eq_zero_iff_isNilpotent (k := k) (K := K) _).1 fun p ↦ ?_).eq_zero
+  refine eq_of_forall_algHom_apply_eq (k := k) (K := K) fun p ↦ ?_
   have hp : F (pointsMulEquiv k m K (toConv p)) = 1 := by
     rw [← MonoidHom.mem_ker, hF]
     exact Subgroup.mem_top _
   have hx := DFunLike.congr_fun (congrArg ofConv hp) x
-  simpa [F, AlgHom.convOne_apply, BialgHom.mapDomain_apply_apply, sub_eq_zero] using hx
+  simpa [F, AlgHom.convOne_apply, BialgHom.mapDomain_apply_apply] using hx
 
 /-- For `m = 1` the block-scalar homomorphism is the isomorphism `GL₂ ≅ GSp₂`. -/
 theorem blockScalarMap_one : blockScalarMap R 1 = (coordinateIsoGLTwo R).hom := by
   rw [← cancel_epi (coordinateIsoGLTwo R).inv, Iso.inv_hom_id, coordinateIsoGLTwo_inv]
-  let q := toConv (AlgHom.id R (GeneralLinear.coordinateHopfAlgebra R 2))
-  -- The generic point of `GL₂` goes to `(g ⊗ 1, det g)` and back to `g ⊗ 1 = g`.
-  have h := (GeneralLinear.pointsMulEquiv 2).injective
-    ((ConstantFormSimilitude.pointsMulEquiv_matrixProjection R 2 (JFin 1 R)
-      (CommAlgCat.of R (GeneralLinear.coordinateHopfAlgebra R 2))
-      (BialgHom.mapDomain (blockScalarMap R 1).hom q)).trans
-        ((congrArg (fun p ↦ p.val.1) (pointsMulEquiv_mapDomain_blockScalarMap R 1 q)).trans
-          (GSp.blockScalarFin_one _)))
-  refine _root_.CommHopfAlgCat.hom_ext (BialgHom.coe_toAlgHom_injective (AlgHom.ext fun x ↦ ?_))
-  have hx := DFunLike.congr_fun (congrArg ofConv h) x
-  rw [CommHopfAlgCat.Hom.mapPointsFunctor_app_apply] at hx
-  exact (BialgHom.mapDomain_apply_apply _ _ _).symm.trans hx
+  refine CommHopfAlgCat.hom_ext_of_apply_points (fun _ ↦ GeneralLinear.pointsMulEquiv 2)
+    (fun _ ↦ (GeneralLinear.pointsMulEquiv 2).injective) fun A q ↦ ?_
+  -- A point `g` of `GL₂` goes to `(g ⊗ 1, det g)` and back to `g ⊗ 1 = g`.
+  have h := (ConstantFormSimilitude.pointsMulEquiv_matrixProjection R 2 (JFin 1 R) A
+    (BialgHom.mapDomain (blockScalarMap R 1).hom q)).trans
+      ((congrArg (fun p ↦ p.val.1) (pointsMulEquiv_mapDomain_blockScalarMap R 1 q)).trans
+        (GSp.blockScalarFin_one _))
+  rw [CommHopfAlgCat.Hom.mapPointsFunctor_app_apply, BialgHom.mapDomain_apply] at h
+  exact h
 
 end TauCeti.SymplecticSimilitude

@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Symplectic.Similitude.BlockScalar
 public import TauCeti.Algebra.AlgebraicGroup.Symplectic.Similitude.Reductive
 public import TauCeti.Geometry.Shimura.ShimuraData.GL2
 import Mathlib.Analysis.Complex.Polynomial.Basic
+import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.PointsIso
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.Symplectic.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.Symplectic.CartanInvolution
@@ -148,9 +149,13 @@ private theorem hasShimuraAdjointHodgeTypes_inl_comp_siegelHom :
     _root_.CommHopfAlgCat.hom_comp, BialgHom.mapDomain_comp, MonoidHom.comp_apply,
     ← GeneralLinear.pointsMulEquiv_baseChangePointsMulEquiv_symm, _root_.CommHopfAlgCat.hom_comp,
     BialgHom.mapDomain_comp, MonoidHom.comp_apply, CommHopfAlgCat.hom_baseChangeMap,
-    BialgHom.baseChangePointsMulEquiv_symm_mapDomain,
-    ConstantFormSimilitude.pointsMulEquiv_mapDomain_inl_comp_coordinateMap,
-    pointsMulEquiv_baseChangePointsMulEquiv_symm_siegelHom,
+    BialgHom.baseChangePointsMulEquiv_symm_mapDomain, BialgHom.mapDomain_apply]
+  have hfst := ConstantFormSimilitude.pointsMulEquiv_matrixProjection ℚ (m + m) (JFin m ℚ)
+    (CommAlgCat.of ℚ ℂ) ((AlgHom.baseChangePointsMulEquiv (k := ℚ) (K := ℝ)).symm
+      (BialgHom.mapDomain (siegelHom m).hom s))
+  rw [CommHopfAlgCat.Hom.mapPointsFunctor_app_apply] at hfst
+  refine (congrArg Units.val hfst).trans ?_
+  rw [pointsMulEquiv_baseChangePointsMulEquiv_symm_siegelHom,
     SymplecticSimilitude.coe_blockScalarPoints, GSp.coe_blockScalarFin, blockScalarMatrix]
 
 /-- **Axiom SV1 for the Siegel homomorphism**: only the Hodge types `(-1, 1)`, `(0, 0)` and
@@ -221,10 +226,9 @@ private theorem mapDomain_symplecticAdjointMap_surjective :
     SymplecticSimilitude.mapDomain_symplecticCenterQuotientMap_surjective (m := m) ℂ (e.symm p)
   let i := Symplectic.coordinateHopfAlgebraBaseChangeIso ℚ ℝ m
   let q' := AlgHom.baseChangePointsMulEquiv (k := ℚ) (K := ℝ) (R := ℂ) q
-  have hi : BialgHom.mapDomain i.hom.hom (BialgHom.mapDomain i.inv.hom q') = q' :=
-    ofConv_injective (AlgHom.ext fun x ↦ by
-      rw [BialgHom.mapDomain_apply_apply, BialgHom.mapDomain_apply_apply]
-      exact congrArg q'.ofConv (i.hom_inv_id_apply x))
+  have hi : BialgHom.mapDomain i.hom.hom (BialgHom.mapDomain i.inv.hom q') = q' := by
+    rw [BialgHom.mapDomain_apply, BialgHom.mapDomain_apply]
+    exact CommHopfAlgCat.toConv_comp_inv_comp_hom i (A := CommAlgCat.of ℝ ℂ) q'
   refine ⟨BialgHom.mapDomain i.inv.hom q', e.symm.injective ?_⟩
   exact (symm_mapDomain_symplecticAdjointMap _).trans ((congrArg _ ((congrArg _ hi).trans
     (MulEquiv.symm_apply_apply _ q))).trans hq)

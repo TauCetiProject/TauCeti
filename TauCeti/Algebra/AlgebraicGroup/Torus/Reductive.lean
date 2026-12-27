@@ -8,7 +8,6 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.Semisimple
 public import TauCeti.Algebra.AlgebraicGroup.Reductive.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Torus.SmoothConnected
-import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RankOne
 
 /-!
 # Tori are reductive
@@ -88,8 +87,6 @@ end splitTorusCommHopfAlgProperty
 /-- The multiplicative group, with coordinate Hopf algebra `k[T;T⁻¹]`, is a reductive group. -/
 theorem MultiplicativeGroup.reductiveCommHopfAlgProperty_laurentPolynomial (k : Type u) [Field k] :
     reductiveCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.of k (LaurentPolynomial k)) :=
-  splitTorusCommHopfAlgProperty.reductive <|
-    (splitTorusCommHopfAlgProperty_iff k _).2 ⟨1, ⟨ObjectProperty.isoMk _
-      (_root_.CommHopfAlgCat.isoMk (SplitTorus.rankOneBialgEquiv k (ULift.{u} (Fin 1))))⟩⟩
+  (splitTorusCommHopfAlgProperty_laurentPolynomial k).reductive
 
 end TauCeti

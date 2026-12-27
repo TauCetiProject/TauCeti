@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Shimura.ShimuraData.AdjointHodge
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.FunctorOfPoints
+import TauCeti.Algebra.Algebra.Tower
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Adjoint.Points
 
 /-!
@@ -51,12 +52,8 @@ private theorem pointsMulEquiv_mul_tangentMatrix {p q : ℤ} (s : WithConv (S �
   let e := Derivation.tangentScalarExtensionEquiv (R := ℝ)
     (A := GeneralLinear.coordinateHopfAlgebra ℝ n) (B := ℂ)
   have hs := adjointActionHom_of_mem_adjointHodgeComponent h s hv
-  have hid : LinearMap.rTensor _ (IsScalarTower.toAlgHom ℝ ℂ ℂ).toLinearMap v = v := by
-    have h : (IsScalarTower.toAlgHom ℝ ℂ ℂ).toLinearMap = LinearMap.id := by
-      ext
-      simp
-    rw [h, LinearMap.rTensor_id, LinearMap.id_apply]
-  rw [hid] at hs
+  rw [TauCeti.IsScalarTower.toAlgHom_self, AlgHom.toLinearMap_id, LinearMap.rTensor_id,
+    LinearMap.id_apply] at hs
   -- The point `h(s)` acts on the matrix of `v` by conjugation.
   have hg : counitPointsMulEquiv n (Derivation.pointInCounitAlgebra (CommAlgCat.of ℝ ℂ)
       (h.mapPointsFunctor.app (CommAlgCat.of ℝ ℂ) s)) =
@@ -70,10 +67,6 @@ private theorem pointsMulEquiv_mul_tangentMatrix {p q : ℤ} (s : WithConv (S �
   have key := hAd.symm.trans (congrArg (fun w ↦ tangentMatrix n (e w)) hs)
   rw [← Matrix.smul_mul, ← Units.mul_inv_eq_iff_eq_mul]
   exact key.trans (by simp [e, characterGroup_apply])
-
-private theorem two_zpow_injective {a b : ℤ} (h : (2 : ℂ) ^ a = 2 ^ b) : a = b :=
-  zpow_right_injective₀ (a := (2 : ℝ)) two_pos (by norm_num)
-    (Complex.ofReal_injective (by push_cast; exact h))
 
 /-- If the complex points of `h` have the form `z₁ P + z₂ Q`, then `P` and `Q` are complementary
 idempotents. -/
@@ -115,12 +108,14 @@ private theorem mul_mul_eq_zero_of_ne {p q α β : ℤ} {A B X : Matrix (Fin n) 
     simp only [← mul_assoc, hA, Matrix.mul_smul, Matrix.smul_mul] at h
     rw [mul_assoc (A * X), hB, Matrix.mul_smul, smul_smul] at h
     exact smul_left_injective _ hne h
-  have h₁ := hev (Units.mk0 2 two_ne_zero) 1
-  have h₂ := hev 1 (Units.mk0 2 two_ne_zero)
-  simp only [Units.val_mk0, Units.val_one, one_zpow, mul_one, one_mul] at h₁ h₂
-  rw [← zpow_add₀ two_ne_zero] at h₁ h₂
-  have h₁ := two_zpow_injective h₁
-  have h₂ := two_zpow_injective h₂
+  -- Distinct pairs give distinct characters of `S(ℂ)`.
+  have hchar : (α, 1 - α) = (-p, -q) + (β, 1 - β) :=
+    Multiplicative.ofAdd.injective <| characterGroup_injective <| MonoidHom.ext fun s ↦ by
+      rw [characterGroup_add_apply]
+      refine Units.ext ?_
+      simp only [characterGroup_apply, Units.val_mul, Units.val_zpow_eq_zpow_val]
+      exact hev (complexSplitting ℂ s).1 (complexSplitting ℂ s).2
+  simp only [Prod.mk_add_mk, Prod.mk.injEq] at hchar
   omega
 
 /-- **Axiom SV1 for representations with weights `z₁` and `z₂`**: if the complex points of
