@@ -43,7 +43,8 @@ This file gives the explicit value of `stopIndicator τ X`, its dependence only 
 path up to the current time, its values up to `τ`, where `τ = ⊥` and at the initial time, the
 constancy of its paths from `τ` on, its agreement with `X^τ` when `τ` is everywhere positive
 (`MeasureTheory.stopIndicator_eq_stoppedProcess`), the three possible forms of its paths
-(`MeasureTheory.stopIndicator_path_cases`), the bound of their variation on initial segments by that
+(`MeasureTheory.stopIndicator_path_cases`), the suprema along its paths
+(`MeasureTheory.iSup_stopIndicator_eq`), the bound of their variation on initial segments by that
 of the paths of `X` (`MeasureTheory.eVariationOn_stopIndicator_le`),
 stopping twice (`MeasureTheory.stopIndicator_stopIndicator`,
 `MeasureTheory.stoppedProcess_stopIndicator_apply`), its commutation with indicators of
@@ -174,6 +175,22 @@ theorem stopIndicator_path_cases (τ : Ω → WithTop ι) (X : ι → Ω → E) 
         WithTop.untopA_eq_untop WithTop.coe_ne_top, WithTop.untop_coe]
   · have h := not_bot_lt_iff.1 h
     exact .inl ⟨h, funext fun t ↦ stopIndicator_apply_of_eq_bot h⟩
+
+/-- For a path starting at zero, the supremum of a function `g` along the path of
+`stopIndicator τ X` is its supremum along the path of `X` up to the time `τ`. -/
+theorem iSup_stopIndicator_eq {α : Type*} [CompleteLattice α] (g : E → α)
+    (τ : Ω → WithTop ι) (h0 : X ⊥ ω = 0) :
+    ⨆ t, g (stopIndicator τ X t ω) = ⨆ t : ι, ⨆ _ : (t : WithTop ι) ≤ τ ω, g (X t ω) := by
+  refine le_antisymm (iSup_le fun t ↦ ?_) (iSup₂_le fun t ht ↦ le_iSup_of_le t ?_)
+  · rcases stopIndicator_path_cases τ X ω with ⟨-, h⟩ | ⟨hτ, h⟩ | ⟨s, hτ, h⟩ <;>
+      rw [show stopIndicator τ X t ω = _ from congrFun h t]
+    · exact (congrArg g h0.symm).trans_le (le_iSup₂_of_le ⊥ bot_le le_rfl)
+    · exact le_iSup₂_of_le t (hτ ▸ le_top) le_rfl
+    · exact le_iSup₂_of_le (min t s) (hτ ▸ WithTop.coe_le_coe.2 (min_le_right _ _)) le_rfl
+  · rcases eq_bot_or_bot_lt (τ ω) with h | h
+    · have : t = ⊥ := le_bot_iff.1 (WithTop.coe_le_coe.1 (ht.trans h.le))
+      rw [this, stopIndicator_apply_of_eq_bot h, h0]
+    · rw [stopIndicator_apply_of_le h ht]
 
 /-- If a property of paths holds for the zero path and is preserved by stopping a path at a
 deterministic positive time, then it passes from the path `X · ω` to the path
