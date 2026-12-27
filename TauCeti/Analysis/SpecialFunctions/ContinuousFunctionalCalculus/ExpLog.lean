@@ -49,6 +49,8 @@ The hypothesis on the derivative holds for matrices; see
   invertible at every self-adjoint `a`, then `CFC.log`, every real power and the square root are
   `C^n` on the strictly positive elements.
 * `TauCeti.cfc_log_le_sub_one`: `cfc Real.log a ≤ a - 1` for strictly positive `a`.
+* `TauCeti.cfc_log_rpow`: `cfc Real.log (a ^ s) = s • cfc Real.log a` for nonnegative `a` with
+  finite real spectrum, singular or not.
 -/
 
 public section
@@ -215,5 +217,19 @@ theorem cfc_log_le_sub_one (a : A) (ha : IsStrictlyPositive a := by cfc_tac) :
         (sub_eq_add_neg x 1)) (Real.continuousOn_log.mono fun x hx ↦ (ha.spectrum_pos hx).ne')
     _ = a - 1 := by
       rw [cfc_add_const (-1) (fun x : ℝ ↦ x) a, cfc_id' ℝ a, map_neg, map_one, ← sub_eq_add_neg]
+
+/-- The logarithm of a real power of a nonnegative element with finite real spectrum is the
+rescaled logarithm: `log (a ^ s) = s • log a`. On a finite spectrum every real function is
+continuous, so `a` may be singular. At a zero spectral value both sides use `Real.log 0 = 0` when
+`s ≠ 0`; when `s = 0` both sides vanish, because `a ^ 0 = 1` and `Real.log 1 = 0`. -/
+theorem cfc_log_rpow [IsSemitopologicalRing A] [T2Space A] {a : A} (ha : 0 ≤ a)
+    (hfin : (spectrum ℝ a).Finite) (s : ℝ) :
+    cfc Real.log (a ^ s) = s • cfc Real.log a := by
+  rw [CFC.rpow_eq_cfc_real ha, ← cfc_comp' Real.log (· ^ s) a
+    ((hfin.image _).continuousOn _) (hfin.continuousOn _), ← cfc_smul s _ a (hfin.continuousOn _)]
+  refine cfc_congr fun x hx ↦ ?_
+  rcases (spectrum_nonneg_of_nonneg ha hx).eq_or_lt with rfl | hx
+  · rcases eq_or_ne s 0 with rfl | hs <;> simp [*]
+  · rw [Real.log_rpow hx, smul_eq_mul]
 
 end TauCeti
