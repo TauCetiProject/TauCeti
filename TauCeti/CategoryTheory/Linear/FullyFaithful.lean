@@ -8,7 +8,6 @@ module
 
 public import Mathlib.Algebra.Module.Submodule.Equiv
 public import Mathlib.CategoryTheory.Linear.LinearFunctor
-public import Mathlib.CategoryTheory.Preadditive.Transfer
 
 /-!
 # Morphism spaces along a fully faithful linear functor
@@ -17,7 +16,9 @@ A fully faithful additive functor into an `R`-linear category transfers the line
 its source and becomes linear for that structure. Consequently, a fully faithful `R`-linear
 functor identifies the morphism space `X ⟶ Y` with `F X ⟶ F Y` as `R`-modules. Mathlib supplies
 the forward and inverse maps; this file records both the transfer and the resulting linear
-isomorphism.
+isomorphism. The transfer follows `CategoryTheory.Preadditive.ofFullyFaithful` and
+`Functor.FullyFaithful.additive_ofFullyFaithful` in
+`Mathlib.CategoryTheory.Preadditive.Transfer` (Jakob von Raumer).
 -/
 
 public section

@@ -16,6 +16,8 @@ public import Mathlib.CategoryTheory.Preadditive.EndoFunctor
 If an additive endofunctor acts linearly on morphisms, the algebra morphisms are the
 scalar submodule of maps that commute with the two structure maps. This submodule gives
 the linear structure on algebra hom spaces and makes the forgetful functor linear.
+This is the one-action version of the construction in
+`TauCeti.CategoryTheory.Monoidal.Bimod.Enrichment`.
 -/
 
 public noncomputable section

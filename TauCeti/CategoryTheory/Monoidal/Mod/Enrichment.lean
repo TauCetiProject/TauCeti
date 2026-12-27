@@ -6,6 +6,7 @@ Authors: Jin-Cheng Guu (jcguu95@gmail.com)
 module
 /- AI assistance: aided by Muse Spark, Codex, Claude -/
 
+public import Mathlib.CategoryTheory.Preadditive.Transfer
 public import TauCeti.CategoryTheory.Endofunctor.Algebra.Linear
 public import TauCeti.CategoryTheory.Linear.FullyFaithful
 public import TauCeti.CategoryTheory.Monoidal.Mod.EndofunctorAlgebra
@@ -16,6 +17,9 @@ public import TauCeti.CategoryTheory.Monoidal.Mod.EndofunctorAlgebra
 The category `Mod D A` inherits additive and scalar structures from `D`.
 Only the action by `A` must preserve addition and scalars. Both structures are transported
 along the fully faithful inclusion into algebras of that action endofunctor.
+The carrier-operation and forgetful-functor API follows
+`TauCeti.CategoryTheory.Monoidal.Bimod.Enrichment` and, through it,
+`Mathlib.CategoryTheory.Action.Limits` (`Action.add_hom` through `Action.forget_linear`).
 -/
 
 public section
