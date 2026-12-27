@@ -161,7 +161,7 @@ theorem toEllObjOverMap_id (h : W = W.map (AlgHom.id K A : A →+* A)) :
   simp
 
 /-- Base change along `φ` and then along `ψ` is base change along `ψ.comp φ`. -/
-@[reassoc]
+@[reassoc (attr := simp)]
 theorem toEllObjOverMap_comp {φ : A →ₐ[K] B} {ψ : B →ₐ[K] C}
     (h : W' = W.map (φ : A →+* B)) (h' : W'' = W'.map (ψ : B →+* C)) :
     toEllObjOverMap ψ h' ≫ toEllObjOverMap φ h =

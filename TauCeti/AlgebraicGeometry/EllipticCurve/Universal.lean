@@ -825,7 +825,8 @@ theorem specializeEllipticOver_comp_toAlgHom :
 
 /-- The classifying homomorphism of `W` sends the inverse of the universal discriminant to the
 inverse of the discriminant of `W`. -/
-@[simp]
+-- Not `@[simp]`: `simp` rewrites `(Universal.curveOver K).Δ` with `map_Δ`, so the left-hand side is
+-- not in simp normal form.
 theorem specializeEllipticOver_invSelf :
     W.specializeEllipticOver K (IsLocalization.Away.invSelf (Universal.curveOver K).Δ) =
       ↑W.Δ'⁻¹ := by
