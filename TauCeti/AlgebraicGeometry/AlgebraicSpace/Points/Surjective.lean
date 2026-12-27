@@ -107,7 +107,7 @@ theorem iff_surjective_ofHom {U : Scheme.{u}} {a : yoneda.obj U ⟶ F} :
 /-- If `f : F ⟶ G` is surjective on points and `|F|` is quasi-compact, then so is `|G|`. -/
 theorem compactSpace {f : F ⟶ G} (hf : SurjectiveOnPoints f) [CompactSpace (pointSet F)] :
     CompactSpace (pointSet G) :=
-  ⟨(iff_surjective_map.1 hf).range_eq ▸ isCompact_range (pointSet.continuous_map f)⟩
+  (iff_surjective_map.1 hf).compactSpace (pointSet.continuous_map f)
 
 /-- Surjectivity on points is tested on base changes to schemes. -/
 theorem iff_forall_pullback_snd {f : F ⟶ G} :

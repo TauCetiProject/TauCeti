@@ -99,24 +99,6 @@ theorem continuous_map (f : F ⟶ G) : Continuous (map f) :=
   continuous_iff.2 fun _ a ↦ by
     simpa only [Function.comp_def, map_ofHom] using continuous_ofHom (a ≫ f)
 
-/-- A morphism `f : F ⟶ G` representable by schemes whose base changes are universally open is open
-on points. The inverse image in a scheme `T` of the image of `W` is the image of the inverse image
-of `W` in `F ×_G T`. -/
-theorem isOpenMap_map {f : F ⟶ G} (hf : MorphismProperty.presheaf @UniversallyOpen f) :
-    IsOpenMap (map f) := by
-  refine fun W hW ↦ isOpen_iff.2 fun T g ↦ ?_
-  have := hf.property_snd g
-  have hW' : ofHom g ⁻¹' (map f '' W) = hf.rep.snd g '' (ofHom (hf.rep.fst g) ⁻¹' W) := by
-    ext t
-    constructor
-    · rintro ⟨q, hq, hqt⟩
-      obtain ⟨w, rfl, rfl⟩ := exists_ofHom_eq_apply_eq (hf.rep.isPullback g) hqt
-      exact ⟨w, hq, rfl⟩
-    · rintro ⟨w, hw, rfl⟩
-      exact ⟨_, hw, by rw [map_ofHom, hf.rep.w g, ofHom_yoneda_map_comp]⟩
-  rw [hW']
-  exact (hf.rep.snd g).isOpenMap _ (isOpen_iff.1 hW _ _)
-
 /-- The topological space of a scheme `X` is that of its functor of points (Stacks, Lemma 66.4.2
 (03BV) and Lemma 66.4.6 (03BX)). -/
 def homeomorphOfScheme (X : Scheme.{u}) : X ≃ₜ pointSet (yoneda.obj X) :=
@@ -199,6 +181,18 @@ theorem isClosedMap_map_of_forall_pullback_snd {f : F ⟶ G}
   rw [← map_comp_homeomorphOfScheme, Set.preimage_comp,
     preimage_map_image_map (.of_hasPullback f t)]
   exact (h t _ (hW.preimage (continuous_map _))).preimage (homeomorphOfScheme T).continuous
+
+/-- A morphism `f : F ⟶ G` representable by schemes whose base changes are universally open is open
+on points. The inverse image in a scheme `T` of the image of `W` is the image of the inverse image
+of `W` in `F ×_G T`. -/
+theorem isOpenMap_map {f : F ⟶ G} (hf : MorphismProperty.presheaf @UniversallyOpen f) :
+    IsOpenMap (map f) := fun W hW ↦ isOpen_iff.2 fun T g ↦ by
+  have := hf.property_snd g
+  rw [← map_comp_homeomorphOfScheme, Set.preimage_comp,
+    preimage_map_image_map (hf.rep.isPullback g), map_yoneda_map_eq]
+  exact ((homeomorphOfScheme T).isOpenMap.comp ((hf.rep.snd g).isOpenMap.comp
+    (homeomorphOfScheme _).symm.isOpenMap) _ (hW.preimage (continuous_map _))).preimage
+      (homeomorphOfScheme T).continuous
 
 /-- A morphism `a : h_U ⟶ F` whose base changes to schemes are universally open, for instance étale,
 induces an open map `U → |F|`. -/

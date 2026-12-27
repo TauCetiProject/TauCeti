@@ -151,11 +151,9 @@ theorem pullback_snd {f : F ⟶ H} (hf : IsProperSpace f)
 
 /-- The source of a proper morphism has an étale atlas. -/
 theorem exists_etaleAtlas {f : F ⟶ G} (hf : IsProperSpace f) :
-    ∃ (U : Scheme.{u}) (a : yoneda.obj U ⟶ F), EtaleAtlas a := by
-  have h := hf.locallyOfFiniteTypeSpace
-  rw [locallyOfFiniteTypeSpace_def] at h
-  obtain ⟨U, _, a, _, _, ha, _⟩ := EtaleLocal.iff_exists_square.1 h
-  exact ⟨U, a, ha⟩
+    ∃ (U : Scheme.{u}) (a : yoneda.obj U ⟶ F), EtaleAtlas a :=
+  (locallyOfFiniteTypeSpace_def.{u} ▸ hf.locallyOfFiniteTypeSpace :
+    EtaleLocal @LocallyOfFiniteType f).exists_etaleAtlas
 
 /-- **Composites** of proper morphisms are proper (Stacks, Lemma 67.40.4 (04XY)). -/
 @[stacks 04XY]
