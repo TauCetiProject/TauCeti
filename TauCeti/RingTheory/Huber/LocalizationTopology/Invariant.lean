@@ -7,8 +7,8 @@ module
 
 public import TauCeti.RingTheory.Huber.LocalizationTopology.BaseChange
 public import TauCeti.RingTheory.Huber.LocalizationTopology.RatLoc
-public import TauCeti.RingTheory.Huber.Pair.Invariant
 public import TauCeti.RingTheory.Huber.LocalizationTopology.Trivial
+import TauCeti.Algebra.Ring.Action.End
 
 /-!
 # Group actions on completed rational localizations
@@ -48,7 +48,7 @@ def ratLocAction : M →* (ratLoc P T s hden →+* ratLoc P T s hden) where
     symm
     refine (P.completionLocMap_id T s _ hden).symm.trans ?_
     congr 1
-    exact RingHom.ext fun a ↦ (one_smul M a).symm
+    exact (MulSemiringAction.toRingHom_one M A).symm
   map_mul' g k := by
     symm
     rw [RingHom.mul_def]
@@ -57,7 +57,7 @@ def ratLocAction : M →* (ratLoc P T s hden →+* ratLoc P T s hden) where
       (hs k) (hT k) P (MulSemiringAction.toRingHom M A g) (continuous_const_smul g).continuousAt
       T s _ hden (hs g) (hT g)).trans ?_
     congr 1
-    exact RingHom.ext fun a ↦ (mul_smul g k a).symm
+    exact (MulSemiringAction.toRingHom_mul (S := A) g k).symm
 
 /-- The operator attached to `g` is the base change along the action of `g` on `A`. -/
 theorem ratLocAction_apply (g : M) :
