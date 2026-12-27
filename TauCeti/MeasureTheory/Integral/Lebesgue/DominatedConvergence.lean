@@ -13,10 +13,10 @@ public import Mathlib.MeasureTheory.Integral.Lebesgue.DominatedConvergence
 # Consequences of dominated convergence for Lebesgue integrals
 
 This file records a squeeze principle: if `f n ≤ g n + h n` and the integrals of `g n` and
-`h n` tend to `0`, so does the integral of `f n`; and the reverse Fatou lemma for integrals over
-sets: the integrals of a function of finite integral over measurable sets `s n` have limit
-superior at most its integral over `limsup s n`, the set of points lying in infinitely many
-`s n`.
+`h n` tend to `0`, so does the integral of `f n`; the continuity of a dominated parametric
+integral; and the reverse Fatou lemma for integrals over sets: the integrals of a function of
+finite integral over measurable sets `s n` have limit superior at most its integral over
+`limsup s n`, the set of points lying in infinitely many `s n`.
 
 Bounded scalar coefficients, or bounded continuous linear maps composed on the left, converging
 almost everywhere preserve `L¹` convergence of vector-valued sequences. This lets products pass
@@ -50,6 +50,8 @@ Postcomposition with a Lipschitz map preserves `L¹` convergence as well.
 * `TauCeti.tendsto_lintegral_filter_limsup_of_dominated_convergence`: dominated convergence of
   `∫⁻ x, F j x ∂μ` to `∫⁻ x, limsup (fun j ↦ F j x) l ∂μ` under almost-everywhere convergence to
   some limit, without requiring a globally named limit function.
+* `TauCeti.continuous_lintegral_of_dominated`: `x ↦ ∫⁻ a, F x a ∂μ` is continuous when almost every
+  `x ↦ F x a` is and the `F x` have a common bound of finite integral.
 -/
 
 public section
@@ -269,5 +271,17 @@ theorem tendsto_lintegral_filter_limsup_of_dominated_convergence {ι : Type*} {l
   · exact tendsto_bot
   · refine tendsto_lintegral_filter_of_dominated_convergence' bound hF_meas h_bound h_fin ?_
     exact h_lim.mono fun _ ⟨_, hc⟩ ↦ hc.limsup_eq ▸ hc
+
+/-- **Continuity of a dominated parametric integral.** If almost every `x ↦ F x a` is continuous
+and the functions `F x` are bounded almost everywhere by one function of finite integral, then
+`x ↦ ∫⁻ a, F x a ∂μ` is continuous. This is `MeasureTheory.continuous_of_dominated` for
+`ℝ≥0∞`-valued functions. -/
+theorem continuous_lintegral_of_dominated {X : Type*} [TopologicalSpace X]
+    [FirstCountableTopology X] {F : X → α → ℝ≥0∞} {bound : α → ℝ≥0∞}
+    (hF_meas : ∀ x, AEMeasurable (F x) μ) (h_bound : ∀ x, ∀ᵐ a ∂μ, F x a ≤ bound a)
+    (h_fin : ∫⁻ a, bound a ∂μ ≠ ∞) (h_cont : ∀ᵐ a ∂μ, Continuous (F · a)) :
+    Continuous fun x ↦ ∫⁻ a, F x a ∂μ :=
+  continuous_iff_continuousAt.2 fun x ↦ tendsto_lintegral_filter_of_dominated_convergence' bound
+    (.of_forall hF_meas) (.of_forall h_bound) h_fin (h_cont.mono fun _ ha ↦ ha.tendsto x)
 
 end TauCeti

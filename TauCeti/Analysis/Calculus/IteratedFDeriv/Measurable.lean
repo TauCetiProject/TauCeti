@@ -52,7 +52,7 @@ theorem aestronglyMeasurable_iteratedFDeriv_of_ae_contDiff {𝕜 α E F : Type*}
     simp_rw [iteratedFDeriv_succ_eq_comp_left, Function.comp_apply]
     refine (continuousMultilinearCurryLeftEquiv 𝕜 (fun _ : Fin (k + 1) ↦ E)
       F).symm.continuous.comp_aestronglyMeasurable ?_
-    refine aestronglyMeasurable_fderiv_of_ae_differentiableAt (ih hlt.le) ?_
+    refine aestronglyMeasurable_fderiv_of_ae_differentiableAt (.of_forall (ih hlt.le)) ?_
     filter_upwards [hd] with t ht
     exact ht.differentiable_iteratedFDeriv hlt x
 

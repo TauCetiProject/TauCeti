@@ -10,8 +10,9 @@ public import Mathlib.MeasureTheory.Constructions.BorelSpace.ContinuousLinearMap
 public import Mathlib.MeasureTheory.Measure.HasOuterApproxClosed
 public import Mathlib.Probability.Independence.Basic
 import Mathlib.Analysis.Calculus.FDeriv.Equiv
-import TauCeti.Analysis.Calculus.FDeriv.Measurable
+import Mathlib.Analysis.Normed.Module.FiniteDimension
 import TauCeti.Probability.Independence.Limit
+import TauCeti.Topology.Algebra.Module.FiniteDimension
 
 /-!
 # Independence of the derivative of a random function
@@ -49,9 +50,8 @@ private theorem tendsto_sum_smulRightL_natCast_smul_sub {ι : Type*} [Fintype ι
       atTop (𝓝 (fderiv ℝ f t)) := by
   have hsum : ∑ i, ContinuousLinearMap.smulRightL ℝ ℝ ℝ E F
       (LinearMap.toContinuousLinearMap (b.coord i)) (fderiv ℝ f t (b i)) = fderiv ℝ f t := by
-    classical
-    refine ContinuousLinearMap.coe_injective (b.ext fun j ↦ ?_)
-    simp [Finsupp.single_apply, ite_smul]
+    simpa only [ContinuousLinearMap.smulRightL_apply_apply] using
+      b.sum_coord_smulRight (fderiv ℝ f t)
   rw [← hsum]
   exact tendsto_finsetSum _ fun i _ ↦ ((ContinuousLinearMap.continuous _).tendsto _).comp
     ((hf.hasFDerivAt.lim_real (b i)).comp tendsto_natCast_atTop_atTop)

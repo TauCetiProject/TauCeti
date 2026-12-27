@@ -40,10 +40,10 @@ strongly measurable functions `f t` is almost everywhere strongly measurable whe
 almost everywhere differentiable at `θ`: it is the almost everywhere limit of the difference
 quotients along a sequence `θ + rⁿ`. Conversely, the derivative `t ↦ fderiv 𝕜 (f t) x` at a fixed
 point of a family of functions on a finite-dimensional space is almost everywhere strongly
-measurable in the parameter `t` whenever the values `f t y` are and almost every `f t` is
-differentiable at that point: its values on a basis are such derivatives in a parameter.
-Applied to translates, this makes the derivative `(t, x) ↦ fderiv 𝕜 (f t) x` jointly almost
-everywhere strongly measurable for every measure on the product, when `(t, x) ↦ f t x` is
+measurable in the parameter `t` whenever the values `f t y` are, for `y` near that point, and
+almost every `f t` is differentiable there: its values on a basis are such derivatives in a
+parameter. Applied to translates, this makes the derivative `(t, x) ↦ fderiv 𝕜 (f t) x` jointly
+almost everywhere strongly measurable for every measure on the product, when `(t, x) ↦ f t x` is
 strongly measurable.
 
 ## Main results
@@ -62,10 +62,9 @@ strongly measurable.
 * `TauCeti.aestronglyMeasurable_of_hasDerivAt_Ioi` gives the corresponding result on moving
   open rays, assuming measurability only for nearby parameter values on their own rays.
 * `TauCeti.aestronglyMeasurable_fderiv_of_ae_differentiableAt`: the derivative at a fixed point
-  of a family of functions on a finite-dimensional space, measurable in the parameter, is
-  measurable in the parameter when almost every member is differentiable at that point.
-* `TauCeti.aestronglyMeasurable_fderiv_of_eventually_of_ae_differentiableAt`: the same when the
-  values are only known to be measurable in the parameter near the point.
+  of a family of functions on a finite-dimensional space, whose values near the point are
+  measurable in the parameter, is measurable in the parameter when almost every member is
+  differentiable at that point.
 * `TauCeti.aestronglyMeasurable_uncurry_fderiv_of_ae_differentiableAt`: the derivative
   `(t, x) ↦ fderiv 𝕜 (f t) x` of a strongly measurable family of functions on a
   finite-dimensional space is almost everywhere strongly measurable for every measure on the
@@ -127,11 +126,9 @@ theorem aestronglyMeasurable_of_hasDerivAt_Ioi {E : Type*} [NormedAddCommGroup E
     (fun s ↦ (hG s).restrict) (hD.mono fun _ h ↦ h.differentiableAt)).congr ?_
   exact hD.mono fun _ h ↦ h.deriv
 
-/-- The derivative `t ↦ fderiv 𝕜 (f t) x` at a fixed point `x` of a family of functions on a
-finite-dimensional space is almost everywhere strongly measurable in the parameter, when every
-`t ↦ f t y` is and almost every `f t` is differentiable at `x`. No regularity in the parameter
-is assumed. -/
-theorem aestronglyMeasurable_fderiv_of_ae_differentiableAt {𝕜 α E F : Type*}
+/-- The case of `aestronglyMeasurable_fderiv_of_ae_differentiableAt` in which `t ↦ f t y` is
+almost everywhere strongly measurable for every `y`. -/
+private theorem aestronglyMeasurable_fderiv_of_forall_of_ae_differentiableAt {𝕜 α E F : Type*}
     [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
     [FiniteDimensional 𝕜 E] [NormedAddCommGroup F] [NormedSpace 𝕜 F] [MeasurableSpace α]
     {μ : Measure α} {f : α → E → F} {x : E} (hf : ∀ y, AEStronglyMeasurable (fun t ↦ f t y) μ)
@@ -168,8 +165,9 @@ open Filter in
 open scoped Topology in
 /-- The derivative `t ↦ fderiv 𝕜 (f t) x` at a fixed point `x` of a family of functions on a
 finite-dimensional space is almost everywhere strongly measurable in the parameter, when
-`t ↦ f t y` is for `y` near `x` and almost every `f t` is differentiable at `x`. -/
-theorem aestronglyMeasurable_fderiv_of_eventually_of_ae_differentiableAt {𝕜 α E F : Type*}
+`t ↦ f t y` is for `y` near `x` and almost every `f t` is differentiable at `x`. No regularity in
+the parameter is assumed. -/
+theorem aestronglyMeasurable_fderiv_of_ae_differentiableAt {𝕜 α E F : Type*}
     [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
     [FiniteDimensional 𝕜 E] [NormedAddCommGroup F] [NormedSpace 𝕜 F] [MeasurableSpace α]
     {μ : Measure α} {f : α → E → F} {x : E}
@@ -179,8 +177,9 @@ theorem aestronglyMeasurable_fderiv_of_eventually_of_ae_differentiableAt {𝕜 �
   -- Extend the functions by zero off a neighbourhood of `x`.
   obtain ⟨V, hV, hfV⟩ := eventually_iff_exists_mem.1 hf
   have hg (t : α) : V.indicator (f t) =ᶠ[𝓝 x] f t := Set.eqOn_indicator.eventuallyEq_of_mem hV
-  refine (aestronglyMeasurable_fderiv_of_ae_differentiableAt (f := fun t ↦ V.indicator (f t))
-    (fun y ↦ ?_) (hd.mono fun t ht ↦ ht.congr_of_eventuallyEq (hg t))).congr
+  refine (aestronglyMeasurable_fderiv_of_forall_of_ae_differentiableAt
+    (f := fun t ↦ V.indicator (f t)) (fun y ↦ ?_)
+    (hd.mono fun t ht ↦ ht.congr_of_eventuallyEq (hg t))).congr
     (.of_forall fun t ↦ (hg t).fderiv_eq)
   by_cases hy : y ∈ V
   · simpa only [Set.indicator_of_mem hy] using hfV y hy
@@ -200,7 +199,7 @@ theorem aestronglyMeasurable_uncurry_fderiv_of_ae_differentiableAt {𝕜 α E F 
   -- The derivative of `f t` at `x` is the derivative at `0` of its translate by `x`.
   refine (aestronglyMeasurable_fderiv_of_ae_differentiableAt (x := (0 : E))
     (f := fun p y ↦ f p.1 (p.2 + y))
-    (fun y ↦ (hf.comp_measurable (measurable_fst.prodMk
+    (.of_forall fun y ↦ (hf.comp_measurable (measurable_fst.prodMk
       (measurable_snd.add_const y))).aestronglyMeasurable)
     (hd.mono fun p hp ↦ DifferentiableAt.comp (g := f p.1) (0 : E) (by simpa using hp)
       (differentiableAt_id.const_add p.2))).congr

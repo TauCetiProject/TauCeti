@@ -42,8 +42,9 @@ form into the one of `S⁻¹`.
 
 The real-valued density is continuous in the observation
 (`continuous_multivariateGaussianPDFReal`), and for a positive semidefinite covariance parameter it
-is at most its value at the mean (`multivariateGaussianPDFReal_le`). For a positive covariance
-determinant the shifted and scaled density has a positive lower bound on each ball
+is at most its value at the mean (`multivariateGaussianPDFReal_le`, and `multivariateGaussianPDF_le`
+for the `ℝ≥0∞`-valued density). For a positive covariance determinant the shifted and scaled
+density has a positive lower bound on each ball
 (`exists_pos_le_multivariateGaussianPDFReal_of_norm_le`), so a measure that integrates it is
 finite on balls (`measure_norm_le_lt_top_of_integrable_multivariateGaussianPDFReal`).
 
@@ -283,13 +284,19 @@ theorem multivariateGaussianPDFReal_nonneg (m : EuclideanSpace ℝ ι) (S : Matr
 theorem multivariateGaussianPDFReal_le (hS : S.PosSemidef) (m x : EuclideanSpace ℝ ι) :
     multivariateGaussianPDFReal m S x ≤
       (2 * π) ^ (-(Fintype.card ι : ℝ) / 2) * S.det ^ (-(1 : ℝ) / 2) := by
-  have hq : 0 ≤ ⟪x - m, S⁻¹.toEuclideanLin (x - m)⟫ := by
-    generalize x - m = y
-    simpa [EuclideanSpace.inner_eq_star_dotProduct, dotProduct_comm] using
-      hS.inv.dotProduct_mulVec_nonneg y.ofLp
+  have hq : 0 ≤ ⟪x - m, S⁻¹.toEuclideanLin (x - m)⟫ :=
+    (Matrix.isPositive_toEuclideanLin_iff.2 hS.inv).inner_nonneg_right _
   have hdet := hS.det_nonneg
   rw [multivariateGaussianPDFReal]
   exact mul_le_of_le_one_right (by positivity) (exp_le_one_iff.2 (by linarith))
+
+/-- For a positive semidefinite covariance parameter the `ℝ≥0∞`-valued density is at most its value
+`(2π)^(-d/2) (det S)^(-1/2)` at the mean. -/
+theorem multivariateGaussianPDF_le (hS : S.PosSemidef) (m x : EuclideanSpace ℝ ι) :
+    multivariateGaussianPDF m S x ≤
+      ENNReal.ofReal ((2 * π) ^ (-(Fintype.card ι : ℝ) / 2) * S.det ^ (-(1 : ℝ) / 2)) := by
+  rw [multivariateGaussianPDF_def]
+  exact ENNReal.ofReal_le_ofReal (multivariateGaussianPDFReal_le hS m x)
 
 /-- The `ℝ≥0∞`-valued density is continuous in the observation for every mean and covariance
 parameter. -/

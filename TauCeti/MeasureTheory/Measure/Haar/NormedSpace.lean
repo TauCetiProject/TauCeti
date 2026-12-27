@@ -27,6 +27,7 @@ import Mathlib.MeasureTheory.Measure.Real
 import TauCeti.MeasureTheory.Measure.OpenPos
 import TauCeti.MeasureTheory.Group.Measure
 import TauCeti.Analysis.Normed.Module.FiniteDimension
+import TauCeti.Topology.Algebra.Module.Determinant
 
 /-!
 # Additive Haar measures on real normed spaces
@@ -160,6 +161,8 @@ gives a set of measure one.
   an additive Haar measure to its multiple by `|det A|⁻¹`.
 * `MeasureTheory.lintegral_comp_linearMap`: for an invertible real linear map `f : E →ₗ[ℝ] E`,
   `∫⁻ x, g (f x) ∂μ = ENNReal.ofReal |(LinearMap.det f)⁻¹| * ∫⁻ x, g x ∂μ`.
+* `MeasureTheory.lintegral_eq_lintegral_abs_det_mul_comp_sub`: the affine substitution
+  `x = a u - c`, `∫⁻ x, f x ∂μ = ∫⁻ u, ENNReal.ofReal |a.det| * f (a u - c) ∂μ`.
 * `MeasureTheory.Measure.eLpNorm_ball_le_mul_rpow`: Hölder's inequality on a ball, with the volume
   of a ball of radius `R > 0` written through that of the unit ball (for `R ≤ 0` the ball is
   empty).
@@ -1256,6 +1259,22 @@ theorem lintegral_comp_linearMap {E : Type*} [NormedAddCommGroup E] [NormedSpace
     (f.equivOfDetNeZero hf).toContinuousLinearEquiv.toHomeomorph.measurableEmbedding
   rw [← h_emb.lintegral_map g, Measure.map_linearMap_addHaar_eq_smul_addHaar μ hf,
     lintegral_smul_measure, smul_eq_mul]
+
+/-- **Affine change of variables.** The substitution `x = a u - c`, for a linear automorphism `a` of
+a finite-dimensional real normed space with an additive Haar measure `μ`. The function `f` need not
+be measurable. -/
+theorem lintegral_eq_lintegral_abs_det_mul_comp_sub {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [MeasurableSpace E] [BorelSpace E] [FiniteDimensional ℝ E] (μ : Measure E)
+    [μ.IsAddHaarMeasure] (a : E ≃L[ℝ] E) (c : E) (f : E → ENNReal) :
+    ∫⁻ x, f x ∂μ = ∫⁻ u, ENNReal.ofReal |(a : E →L[ℝ] E).det| * f (a u - c) ∂μ := by
+  have hdet : (a : E →L[ℝ] E).det ≠ 0 := a.det_coe_ne_zero
+  have h : ∫⁻ u, f (a u - c) ∂μ =
+      ENNReal.ofReal |((a : E →L[ℝ] E).det)⁻¹| * ∫⁻ x, f x ∂μ :=
+    (lintegral_comp_linearMap μ hdet fun x ↦ f (x - c)).trans
+      (by rw [lintegral_sub_right_eq_self f c])
+  rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top, h, ← mul_assoc,
+    ← ENNReal.ofReal_mul (abs_nonneg _), ← abs_mul, mul_inv_cancel₀ hdet]
+  simp
 
 end MeasureTheory
 

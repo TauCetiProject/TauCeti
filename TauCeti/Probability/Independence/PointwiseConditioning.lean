@@ -9,10 +9,10 @@ public import Mathlib.MeasureTheory.Measure.Haar.Basic
 public import Mathlib.Probability.HasLaw
 public import Mathlib.Probability.Independence.Basic
 public import Mathlib.Topology.Algebra.Module.Determinant
-import Mathlib.MeasureTheory.Integral.Lebesgue.DominatedConvergence
-import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
+import TauCeti.MeasureTheory.Integral.Lebesgue.DominatedConvergence
 import TauCeti.MeasureTheory.Measure.Disintegration.Continuous
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
+import TauCeti.Probability.Independence.Integration
 
 /-!
 # Conditioning on the value of a vector at every point
@@ -48,32 +48,6 @@ namespace TauCeti
 variable {Ω 𝓧 E F : Type*} [MeasurableSpace Ω] [MeasurableSpace 𝓧]
   [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E]
   [BorelSpace E]
-
-/-- The substitution `x = a u - c` in a lower integral. -/
-private theorem lintegral_eq_lintegral_abs_det_mul_comp_sub (μ : Measure E) [μ.IsAddHaarMeasure]
-    (a : E ≃L[ℝ] E) (c : E) {f : E → ℝ≥0∞} (hf : Measurable f) :
-    ∫⁻ x, f x ∂μ = ∫⁻ u, ENNReal.ofReal |(a : E →L[ℝ] E).det| * f (a u - c) ∂μ := by
-  have hdet : (a : E →L[ℝ] E).det ≠ 0 := a.toLinearEquiv.isUnit_det'.ne_zero
-  have hm : Measurable fun u ↦ -c + a u := by fun_prop
-  have hmap : μ.map (fun u ↦ -c + a u) =
-      ENNReal.ofReal |((a : E →L[ℝ] E).det)⁻¹| • μ := Measure.map_affine_addHaar_eq_smul μ a (-c)
-  have h : ∫⁻ u, f (a u - c) ∂μ = ENNReal.ofReal |((a : E →L[ℝ] E).det)⁻¹| * ∫⁻ x, f x ∂μ := by
-    rw [← smul_eq_mul, ← lintegral_smul_measure, ← hmap, lintegral_map hf hm]
-    simp only [neg_add_eq_sub]
-  rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top, h, ← mul_assoc,
-    ← ENNReal.ofReal_mul (abs_nonneg _), ← abs_mul, mul_inv_cancel₀ hdet, abs_one,
-    ENNReal.ofReal_one, one_mul]
-
-/-- A bounded parametric lower integral over a finite measure is continuous when its integrand is.
--/
-private theorem continuous_lintegral_of_le {X : Type*} [TopologicalSpace X]
-    [FirstCountableTopology X] {P : Measure Ω} [IsFiniteMeasure P] {G : X → Ω → ℝ≥0∞} {C : ℝ≥0∞}
-    (hC : C ≠ ∞) (hG : ∀ x, AEMeasurable (G x) P) (hGC : ∀ x ω, G x ω ≤ C)
-    (hGc : ∀ ω, Continuous (G · ω)) : Continuous fun x ↦ ∫⁻ ω, G x ω ∂P :=
-  continuous_iff_continuousAt.2 fun x ↦ tendsto_lintegral_filter_of_dominated_convergence'
-    (fun _ ↦ C) (.of_forall hG) (.of_forall fun x ↦ .of_forall (hGC x))
-    (by simpa using ENNReal.mul_ne_top hC (measure_ne_top P _))
-    (.of_forall fun ω ↦ (hGc ω).tendsto x)
 
 /-- Bounded weights `W u`, measurable in `ω` and continuous in `u`. -/
 private structure IsWeight (P : Measure Ω) (W : E → Ω → ℝ≥0∞) (C : ℝ≥0∞) : Prop where
@@ -120,9 +94,12 @@ private theorem continuous_lintegral_fiberMeasure [SecondCountableTopology E] [B
   have hb (z : E × F) : (f z : ℝ≥0∞) ≤ nnDist f.toBoundedContinuousFunction 0 :=
     ENNReal.coe_le_coe.2
       (BoundedContinuousFunction.NNReal.upper_bound f.toBoundedContinuousFunction z)
-  refine continuous_lintegral_of_le (ENNReal.mul_ne_top hW.ne_top ENNReal.coe_ne_top)
+  refine continuous_lintegral_of_dominated
+    (bound := fun _ ↦ C * nnDist f.toBoundedContinuousFunction 0)
     (fun u ↦ (hW.aemeasurable u).mul (hf.comp_aemeasurable (aemeasurable_const.prodMk (hΦ u))))
-    (fun u ω ↦ mul_le_mul' (hW.le u ω) (hb _)) fun ω ↦ ?_
+    (fun u ↦ .of_forall fun ω ↦ mul_le_mul' (hW.le u ω) (hb _))
+    (lintegral_const_lt_top (ENNReal.mul_ne_top hW.ne_top ENNReal.coe_ne_top)).ne
+    (.of_forall fun ω ↦ ?_)
   refine continuous_iff_continuousAt.2 fun u ↦ ENNReal.Tendsto.mul ((hW.continuous ω).tendsto u)
     (.inr ENNReal.coe_ne_top) ?_ (.inr ((hW.le u ω).trans_lt hW.ne_top.lt_top).ne)
   exact (ENNReal.continuous_coe.comp
@@ -189,25 +166,21 @@ private theorem lintegral_comp_prodMk_eq_lintegral_level {P : Measure Ω} [IsFin
   have hUD : ∀ᵐ ω ∂P, H (U ω, D ω) = H (T (V ω, ξ ω)) := by
     filter_upwards [hU, hD] with ω h₁ h₂
     simp only [T, h₂, ← h₁, a.symm_apply_apply]
-  have hL := hind.hasLaw_prod ⟨hV, rfl⟩ hξ
-  have : IsFiniteMeasure (μ.withDensity p) := hξ.map_eq ▸ inferInstance
   have hW : Measurable fun z : E × 𝓧 ↦ ENNReal.ofReal |(a : E →L[ℝ] E).det| *
       p (a z.1 - y z.2) * H (z.1, Ψ z.1 z.2) :=
     (measurable_const.mul (hp.comp (by fun_prop))).mul
       (hH.comp (measurable_fst.prodMk (hΨ.comp (measurable_fst.prodMk measurable_snd))))
   calc
-    _ = ∫⁻ z, H (T z) ∂(P.map V).prod (μ.withDensity p) := by
-      rw [lintegral_congr_ae hUD]
-      exact hL.lintegral_comp (hH.comp hT).aemeasurable
     _ = ∫⁻ v, ∫⁻ x, p x * H (T (v, x)) ∂μ ∂P.map V := by
-      rw [lintegral_prod (fun z ↦ H (T z)) (hH.comp hT).aemeasurable]
+      rw [lintegral_congr_ae hUD, hind.lintegral_comp_prodMk_eq_lintegral_lintegral hV
+        hξ.aemeasurable (G := fun z ↦ H (T z)) (hH.comp hT), hξ.map_eq]
       refine lintegral_congr fun v ↦ ?_
       exact lintegral_withDensity_eq_lintegral_mul _ hp ((hH.comp hT).comp measurable_prodMk_left)
     _ = ∫⁻ v, ∫⁻ u, ENNReal.ofReal |(a : E →L[ℝ] E).det| * p (a u - y v) *
           H (u, Ψ u v) ∂μ ∂P.map V := by
       refine lintegral_congr fun v ↦ ?_
       rw [lintegral_eq_lintegral_abs_det_mul_comp_sub μ a (y v)
-        (f := fun x ↦ p x * H (T (v, x))) (hp.mul ((hH.comp hT).comp measurable_prodMk_left))]
+        fun x ↦ p x * H (T (v, x))]
       simp only [T, sub_add_cancel, a.symm_apply_apply, mul_assoc]
     _ = ∫⁻ u, ∫⁻ v, ENNReal.ofReal |(a : E →L[ℝ] E).det| * p (a u - y v) *
           H (u, Ψ u v) ∂P.map V ∂μ :=
@@ -227,14 +200,11 @@ private theorem lintegral_comp_prodMk_eq_lintegral_residual
   have := FiniteDimensional.proper ℝ F
   have hZ : AEMeasurable (fun ω ↦ D ω - R (U ω)) P :=
     hD.sub (hR.comp_aemeasurable hU.aemeasurable)
-  have hL := hres.symm.hasLaw_prod hU ⟨hZ, rfl⟩
   have hG : Measurable fun z : E × F ↦ H (z.1, z.2 + R z.1) := hH.comp (by fun_prop)
   calc
     _ = ∫⁻ ω, H (U ω, D ω - R (U ω) + R (U ω)) ∂P := by simp only [sub_add_cancel]
-    _ = ∫⁻ z, H (z.1, z.2 + R z.1) ∂(μ.withDensity q).prod (P.map fun ω ↦ D ω - R (U ω)) :=
-      hL.lintegral_comp (f := fun z ↦ H (z.1, z.2 + R z.1)) hG.aemeasurable
     _ = ∫⁻ u, q u * ∫⁻ z, H (u, z + R u) ∂(P.map fun ω ↦ D ω - R (U ω)) ∂μ := by
-      rw [lintegral_prod _ hG.aemeasurable]
+      rw [hres.symm.lintegral_comp_prodMk_eq_lintegral_lintegral hU.aemeasurable hZ hG, hU.map_eq]
       exact lintegral_withDensity_eq_lintegral_mul _ hq hG.lintegral_prod_right'
     _ = _ := by
       refine lintegral_congr fun u ↦ ?_
@@ -277,7 +247,9 @@ theorem lintegral_abs_det_mul_comp_sub_mul_eq_mul_lintegral {P : Measure Ω} [Is
     lintegral_comp_prodMk_eq_lintegral_level (μ := μ) hV hp.measurable hξ hind hy hU hΨm hD hH
   -- The density of `U` is the mean of the weights: the continuous versions agree.
   have hqW : q = fun u ↦ ∫⁻ ω, W u ω ∂P := by
-    have hWcont := continuous_lintegral_of_le hW.ne_top hW.aemeasurable hW.le hW.continuous
+    have hWcont := continuous_lintegral_of_dominated hW.aemeasurable
+      (fun u ↦ .of_forall (hW.le u)) (lintegral_const_lt_top hW.ne_top).ne
+      (.of_forall hW.continuous)
     refine Measure.eq_of_ae_eq (μ := μ) (ae_eq_of_forall_setLIntegral_eq_of_sigmaFinite
       hq.measurable hWcont.measurable fun s hs _ ↦ ?_) hq hWcont
     have h₂ : ∫⁻ ω, s.indicator (1 : E → ℝ≥0∞) (U ω) ∂P = ∫⁻ u in s, q u ∂μ := by
