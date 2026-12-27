@@ -19,6 +19,13 @@ Gaussians (`withDensity_gaussBinaryWeight`). In particular, integrating out the 
 recovers the Hopfield partition function up to the free Gaussian mass
 (`integral_gaussBinaryWeight`). Neither the sites nor the patterns need be nonempty.
 
+For nonpositive inverse temperature `β ≤ 0`, `hiddenMean` vanishes identically
+(`hiddenMean_of_nonpos`) and `gaussBinaryWeight` coincides with its `β = 0` value
+(`gaussBinaryWeight_of_nonpos`), so the total unnormalised mass is strictly positive and finite
+for every real `β` (`lintegral_gaussBinaryWeight_pos`, `lintegral_gaussBinaryWeight_ne_top`).
+Each fibre `hiddenKernel ξ β x` is the translate of the standard product Gaussian by
+`hiddenMean ξ β x` (`hiddenKernel_eq_map_add`).
+
 This is the Hubbard–Stratonovich calculation of Barra, Bernacchia, Santucci and Contucci,
 *On the equivalence of Hopfield networks and Boltzmann machines*, arXiv:1105.2790v3,
 (2)–(5) and (9)–(11), with unit hidden variance and coupling scaled by the inverse square
@@ -53,6 +60,13 @@ theorem hiddenMean_eq_sqrt_mul_overlap (β : ℝ) (x : ι → Bool) (μ : κ) :
     sqrt_mul' _ hn, div_eq_mul_inv, ← sqrt_div_self]
   ring
 
+/-- For nonpositive `β`, the conditional hidden mean vanishes identically. -/
+theorem hiddenMean_of_nonpos {β : ℝ} (hβ : β ≤ 0) :
+    hiddenMean ξ β = fun _ _ ↦ 0 := by
+  ext x μ
+  rw [hiddenMean_apply,
+    sqrt_eq_zero_of_nonpos (div_nonpos_of_nonpos_of_nonneg hβ (Nat.cast_nonneg _)), zero_mul]
+
 variable [Fintype κ]
 
 /-- The squared length of the hidden mean vector is twice the log Hopfield weight. -/
@@ -74,6 +88,14 @@ theorem gaussBinaryWeight_pos (β : ℝ) (x : ι → Bool) (z : κ → ℝ) :
     0 < gaussBinaryWeight ξ β x z := by
   rw [gaussBinaryWeight_def]
   exact exp_pos _
+
+/-- For nonpositive `β`, the unnormalised Gaussian–binary density coincides with its `β = 0`
+value, since `hiddenMean ξ β` vanishes. -/
+theorem gaussBinaryWeight_of_nonpos {β : ℝ} (hβ : β ≤ 0) :
+    gaussBinaryWeight ξ β = gaussBinaryWeight ξ 0 := by
+  ext x z
+  rw [gaussBinaryWeight_def, gaussBinaryWeight_def, hiddenMean_of_nonpos ξ hβ,
+    hiddenMean_of_nonpos ξ le_rfl]
 
 @[fun_prop]
 theorem measurable_gaussBinaryWeight (β : ℝ) :
@@ -103,6 +125,15 @@ theorem hiddenKernel_apply (β : ℝ) (x : ι → Bool) :
 
 instance (β : ℝ) : IsMarkovKernel (hiddenKernel ξ β) :=
   ⟨fun x ↦ by rw [hiddenKernel_apply]; infer_instance⟩
+
+/-- Given the visible configuration `x`, the hidden kernel is the standard product Gaussian
+shifted by `hiddenMean ξ β x`. -/
+theorem hiddenKernel_eq_map_add (β : ℝ) (x : ι → Bool) :
+    hiddenKernel ξ β x =
+      (Measure.pi fun _ : κ ↦ gaussianReal 0 1).map (hiddenMean ξ β x + ·) := by
+  have hadd : (hiddenMean ξ β x + ·) = (· + hiddenMean ξ β x) := funext (add_comm _)
+  rw [hiddenKernel_apply, hadd, Probability.pi_gaussianReal_map_add_const]
+  simp only [zero_add]
 
 /-- **Unnormalised Hubbard–Stratonovich identity.** The visible weights, including the free
 Gaussian mass, followed by the hidden Gaussian kernel give the full joint measure. -/
@@ -138,6 +169,30 @@ theorem lintegral_gaussBinaryWeight {β : ℝ} (hβ : 0 ≤ β) :
     Measure.compProd_apply_univ]
   simp only [withDensity_apply _ .univ, setLIntegral_univ, lintegral_count, tsum_fintype]
   rw [hopfieldPartition_def, mul_sum, ENNReal.ofReal_sum_of_nonneg fun _ _ ↦ by positivity]
+
+omit [DecidableEq ι] in
+/-- The total unnormalised Gaussian–binary weight is strictly positive for every real `β`. -/
+theorem lintegral_gaussBinaryWeight_pos (β : ℝ) :
+    0 < ∫⁻ p, ENNReal.ofReal (gaussBinaryWeight ξ β p.fst p.snd)
+      ∂(Measure.count.prod volume) := by
+  classical
+  rcases le_total 0 β with hβ | hβ
+  · rw [lintegral_gaussBinaryWeight ξ hβ]
+    exact ENNReal.ofReal_pos.2 (mul_pos (by positivity) (hopfieldPartition_pos ξ β))
+  · rw [gaussBinaryWeight_of_nonpos ξ hβ, lintegral_gaussBinaryWeight ξ le_rfl]
+    exact ENNReal.ofReal_pos.2 (mul_pos (by positivity) (hopfieldPartition_pos ξ 0))
+
+omit [DecidableEq ι] in
+/-- The total unnormalised Gaussian–binary weight is finite for every real `β`. -/
+theorem lintegral_gaussBinaryWeight_ne_top (β : ℝ) :
+    ∫⁻ p, ENNReal.ofReal (gaussBinaryWeight ξ β p.fst p.snd)
+      ∂(Measure.count.prod volume) ≠ ∞ := by
+  classical
+  rcases le_total 0 β with hβ | hβ
+  · rw [lintegral_gaussBinaryWeight ξ hβ]
+    exact ENNReal.ofReal_ne_top
+  · rw [gaussBinaryWeight_of_nonpos ξ hβ, lintegral_gaussBinaryWeight ξ le_rfl]
+    exact ENNReal.ofReal_ne_top
 
 /-- **Hubbard–Stratonovich partition identity.** Integrating over the binary visible and real
 hidden layers gives the Hopfield partition function times the mass of the free Gaussian. -/
