@@ -122,8 +122,9 @@ theorem exists_int_forall_sum_mul_eq_of_mem_intPoints [Fintype ι] [Field K] [Ch
     ∃ f : ι → ℤ, ∀ d ∈ V.intPoints, ∑ i, (f i : A) * d i = ∑ i, g i * d i := by
   classical
   -- Lift the form `d ↦ g ⬝ d` on `ℤ^ι` through `ℤ → A` on the integral points of `V`.
-  obtain ⟨ψ, hψ⟩ := exists_forall_apply_eq_of_projective_quotient (W := V.intPoints)
-    (j := Algebra.linearMap ℤ A) (FaithfulSMul.algebraMap_injective ℤ A)
+  obtain ⟨ψ, hψ⟩ := exists_forall_apply_eq_of_isComplemented
+    V.intPoints.isComplemented_of_projective_quotient (j := Algebra.linearMap ℤ A)
+    (FaithfulSMul.algebraMap_injective ℤ A)
     (g := (dotProductEquiv A ι g).restrictScalars ℤ ∘ₗ (Algebra.linearMap ℤ A).compLeft ι)
     fun d hd ↦ by
       obtain ⟨m, hm⟩ := hg d hd
