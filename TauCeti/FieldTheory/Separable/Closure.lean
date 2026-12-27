@@ -16,7 +16,7 @@ For a separable `F`-algebra `A`, the inclusion of the relative separable closure
 For example an embedding of a finite extension of `ℚ_p` into an algebraic closure of
 `ℚ_p` labels the same map into the separable closure used for the absolute Galois group.
 
-The direction of `separableClosure.algHomEquiv` follows `normalClosure.algHomEquiv`.
+The direction of `TauCeti.separableClosure.algHomEquiv` follows `normalClosure.algHomEquiv`.
 
 ## Roots of `X ^ N - t X - b` lie in the separable closure
 
@@ -31,42 +31,60 @@ nearby separable elements.
 
 public section
 
-namespace separableClosure
+section
 
 variable {F A E : Type*} [Field F] [Ring A] [Algebra F A] [Algebra.IsSeparable F A]
   [Field E] [Algebra F E]
 
 /-- Algebra maps from a separable algebra factor uniquely through the relative separable
 closure. The source need not be a field and the maps need not be injective. -/
-@[expose] def algHomEquiv :
+def TauCeti.separableClosure.algHomEquiv :
     (A →ₐ[F] separableClosure F E) ≃ (A →ₐ[F] E) where
   toFun := (separableClosure F E).val.comp
   invFun f := f.codRestrict _ fun x ↦
     mem_separableClosure_iff.mpr (IsSeparable.algHom f (Algebra.IsSeparable.isSeparable F x))
 
-@[simp] theorem algHomEquiv_apply_apply (f : A →ₐ[F] separableClosure F E) (x : A) :
-    algHomEquiv f x = (f x : E) :=
-  rfl
+open TauCeti.separableClosure
 
-@[simp] theorem coe_algHomEquiv_symm_apply (f : A →ₐ[F] E) (x : A) :
+/-- The forward equivalence is composition with the inclusion. -/
+theorem AlgHom.separableClosureAlgHomEquiv_apply (f : A →ₐ[F] separableClosure F E) :
+    algHomEquiv f = (separableClosure F E).val.comp f :=
+  (rfl)
+
+@[simp]
+theorem AlgHom.separableClosureAlgHomEquiv_apply_apply
+    (f : A →ₐ[F] separableClosure F E) (x : A) :
+    algHomEquiv f x = (f x : E) :=
+  (rfl)
+
+/-- The lift factors the original map through the separable closure. -/
+@[simp]
+theorem AlgHom.val_comp_separableClosureAlgHomEquiv_symm (f : A →ₐ[F] E) :
+    (separableClosure F E).val.comp (algHomEquiv.symm f) = f :=
+  (rfl)
+
+@[simp]
+theorem AlgHom.coe_separableClosureAlgHomEquiv_symm_apply (f : A →ₐ[F] E) (x : A) :
     (algHomEquiv.symm f x : E) = f x :=
-  rfl
+  (rfl)
 
 /-- Restricting a label along an algebra map commutes with changing its codomain. -/
-theorem algHomEquiv_symm_comp {B : Type*} [Ring B] [Algebra F B] [Algebra.IsSeparable F B]
+theorem AlgHom.separableClosureAlgHomEquiv_symm_comp
+    {B : Type*} [Ring B] [Algebra F B] [Algebra.IsSeparable F B]
     (f : A →ₐ[F] E) (g : B →ₐ[F] A) :
     algHomEquiv.symm (f.comp g) = (algHomEquiv.symm f).comp g :=
-  rfl
+  (rfl)
 
 /-- Transporting a label by a field isomorphism acts on its factorization by the induced
 isomorphism of relative separable closures. -/
-theorem algHomEquiv_symm_algEquiv_comp {K : Type*} [Field K] [Algebra F K]
+theorem AlgEquiv.separableClosureAlgHomEquiv_symm_comp
+    {K : Type*} [Field K] [Algebra F K]
     (e : E ≃ₐ[F] K) (f : A →ₐ[F] E) :
     algHomEquiv.symm (e.toAlgHom.comp f) =
       e.separableClosure.toAlgHom.comp (algHomEquiv.symm f) :=
-  rfl
+  (rfl)
 
-end separableClosure
+end
 
 open Polynomial
 

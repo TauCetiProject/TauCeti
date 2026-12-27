@@ -9,7 +9,7 @@ public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Plumbing.Pregluing.G
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Plumbing.Pregluing.Homothety
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Pregluing.NearOrbit
 import TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal.Homothety
-import TauCeti.MeasureTheory.Function.LpSeminorm.AbsolutelyContinuous
+import TauCeti.Analysis.Calculus.ContDiff.Prod
 import TauCeti.Analysis.SpecialFunctions.Exp.Limits
 import TauCeti.Topology.MetricSpace.Pseudo.Basic
 import Mathlib.Analysis.Real.Pi.Bounds
@@ -45,7 +45,10 @@ of the operators are compared:
 * the slopes of the cutoffs are `O(1/R)` in the metric of the plumbed sphere.
 
 The linear statement needs the `C¹` convergence of the two pieces to the orbit without a rate, and
-does not use that they solve the Floer equation.
+does not use that they solve the Floer equation. Nor is the essential boundedness of the
+coefficients along the two pieces a hypothesis: it follows from the right inverses
+(`memLp_floerConformalJetCoeff_of_floerConformalW1pOperator_comp_eq_id`, in the namespace
+`TauCeti.SymplecticForm`).
 
 ## Main results
 
@@ -550,10 +553,10 @@ private theorem aestronglyMeasurable_plumbedJetCoeff (ω : SymplecticForm V) (hq
     (hrq : r ≠ q) (hr : r ≠ inf) (hab : Hb q = Ha inf) (hHa : ∀ p, Periodic (Ha p) 1)
     (hHb : ∀ p, Periodic (Hb p) 1) (hHas : ∀ p, ContDiff ℝ 2 (uncurry (Ha p)))
     (hHbs : ∀ p, ContDiff ℝ 2 (uncurry (Hb p))) {L : ℝ} (hL : 4 < L)
-    {J : ℝ × ℝ → V → AlmostComplexStructure V}
-    (hJ : ContDiffOn ℝ 1 (uncurry fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
-      ({z : ℝ × ℝ | ∀ i, Complex.equivRealProdCLM.symm z ≠
-        ![q.endCenter, q.plumbingMap L 1, r.endCenter] i} ×ˢ univ)) {w : ℝ × ℝ → V}
+    {J : ℝ × ℝ → V → AlmostComplexStructure V} {w : ℝ × ℝ → V}
+    (hJ : ∀ z ∈ {z : ℝ × ℝ | ∀ i, Complex.equivRealProdCLM.symm z ≠
+        ![q.endCenter, q.plumbingMap L 1, r.endCenter] i},
+      ContDiffAt ℝ 1 (uncurry fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) (z, w z))
     (hw : ContDiffOn ℝ 1 w {z : ℝ × ℝ | ∀ i, Complex.equivRealProdCLM.symm z ≠
       ![q.endCenter, q.plumbingMap L 1, r.endCenter] i}) :
     AEStronglyMeasurable (ω.plumbedJetCoeff Ha Hb q r L J w) (areaMeasure {z : ℝ × ℝ | ∀ i,
@@ -565,7 +568,7 @@ private theorem aestronglyMeasurable_plumbedJetCoeff (ω : SymplecticForm V) (hq
   have hn {z : ℝ × ℝ} (hz) (y : V) := prod_mem_nhds (hU.isOpen.mem_nhds (x := z) hz)
     (univ_mem (f := 𝓝 y))
   rw [plumbedJetCoeff]
-  exact ((ω.continuousOn_floerConformalJetCoeff hU (fun z hz ↦ hJ.contDiffAt (hn hz _))
+  exact ((ω.continuousOn_floerConformalJetCoeff hU hJ
     (fun z hz ↦ (hK 1).contDiffAt (hn hz _)) (fun z hz ↦ (hK Complex.I).contDiffAt (hn hz _))
       hw).aestronglyMeasurable hU.isOpen.measurableSet).mono_ac areaMeasure_absolutelyContinuous
 
@@ -573,16 +576,16 @@ private theorem aestronglyMeasurable_plumbedJetCoeff (ω : SymplecticForm V) (hq
 two inputs of a pair of pants, and let `u` and `u'` be `C¹` maps on `S = ℂ ∖ {0, 1}` such that
 `u ∘ φ'_q` converges to an orbit `x` of `H_b(q) = H_a(∞)` in `C¹` as `s → ∞`, and `u' ∘ φ_∞` as
 `s → -∞`, uniformly for `t ∈ [0, 1]`. Let all Hamiltonians `H_a(p)` and `H_b(p)` be of period one
-and class `C²`. Let `J_R` be `C¹` structures on the plumbed sphere of neck length `2R` which are
-`J_b` on the receiving part and pull back to `J_a` on the inserted part, with `J_b` equal to
-structures `J_e(t)`, of class `C¹` in `(t, y)`, far out on the end `q`.
+and class `C²`. Let `J_R` be structures on the plumbed sphere of neck length `2R` which are `J_b` on
+the receiving part and pull back to `J_a` on the inserted part, of class `C¹` along the pre-glued
+composition `w_R = preglueComposition q x u u' R`, with `J_b` equal to structures `J_e(t)`, of class
+`C¹` in `(t, y)`, far out on the end `q`.
 
 Suppose that the linearized operators `D_u` and `D_{u'} : W^{1,p}_0(S) → Lᵖ(S, ρ ds dt)` of the data
-`(H_b, J_b)` and `(H_a, J_a)`, with essentially bounded coefficients, have right inverses. Then
-there is a constant `C₁` such that for every large `R` the linearized operator
-`D_{w_R} : W^{1,p}_0 → Lᵖ(ρ_R ds dt)` of `J_R` and the plumbed perturbation `K_R` along the
-pre-glued composition `w_R = preglueComposition q x u u' R`, on the plumbed sphere
-`ℂ ∖ {c_q, ψ(1), c_r}` with its cylindrical weight `ρ_R`, has a right inverse of norm at most `C₁`.
+`(H_b, J_b)` and `(H_a, J_a)` have right inverses. Then there is a constant `C₁` such that for every
+large `R` the linearized operator `D_{w_R} : W^{1,p}_0 → Lᵖ(ρ_R ds dt)` of `J_R` and the plumbed
+perturbation `K_R` along `w_R`, on the plumbed sphere `ℂ ∖ {c_q, ψ(1), c_r}` with its cylindrical
+weight `ρ_R`, has a right inverse of norm at most `C₁`.
 
 The maps `u` and `u'` need not solve the Floer equation, and no rate of convergence is assumed. -/
 theorem exists_eventually_exists_rightInverse_floerConformalW1pOperator_preglueComposition
@@ -592,10 +595,10 @@ theorem exists_eventually_exists_rightInverse_floerConformalW1pOperator_preglueC
     {J : ℝ → ℝ × ℝ → V → AlmostComplexStructure V}
     {Ja Jb : ℝ × ℝ → V → AlmostComplexStructure V} {Je : ℝ → V → AlmostComplexStructure V}
     (hJe : ContDiff ℝ 1 fun p : ℝ × V ↦ (Je p.1 p.2).toLinearMap.toContinuousLinearMap)
-    (hJ : ∀ᶠ R in atTop,
-      ContDiffOn ℝ 1 (uncurry fun z y ↦ (J R z y).toLinearMap.toContinuousLinearMap)
-      ({z : ℝ × ℝ | ∀ i, Complex.equivRealProdCLM.symm z ≠
-        ![q.endCenter, q.plumbingMap (2 * R) 1, r.endCenter] i} ×ˢ univ))
+    (hJ : ∀ᶠ R in atTop, ∀ z ∈ {z : ℝ × ℝ | ∀ i, Complex.equivRealProdCLM.symm z ≠
+          ![q.endCenter, q.plumbingMap (2 * R) 1, r.endCenter] i},
+        ContDiffAt ℝ 1 (uncurry fun z y ↦ (J R z y).toLinearMap.toContinuousLinearMap)
+          (z, preglueComposition q x u u' R z))
     (hJb : ∀ R z, (q.endCoord (Complex.equivRealProdCLM.symm z)).re ≤ 2 * R - 2 → J R z = Jb z)
     (hJa : ∀ R w, Complex.equivRealProdCLM.symm w ≠ 0 →
       2 - 2 * R ≤ (inf.endCoord (Complex.equivRealProdCLM.symm w)).re →
@@ -610,16 +613,6 @@ theorem exists_eventually_exists_rightInverse_floerConformalW1pOperator_preglueC
     (hu'x : TendstoUniformlyOn (fun s t ↦ u' (endChart inf (s, t))) x atBot (Icc 0 1))
     (hdu'x : TendstoUniformlyOn (fun s t ↦ fderiv ℝ (u' ∘ endChart inf) (s, t))
       (fun t ↦ (snd ℝ ℝ ℝ).smulRight (ω.hamiltonianVectorField (Hb q t) (x t))) atBot (Icc 0 1))
-    (hMu : MemLp (ω.floerConformalJetCoeff cylindricalWeight
-      (fun z y ↦ (Jb z y).toLinearMap.toContinuousLinearMap)
-      (fun z x ↦ pairOfPantsPerturbation Hb (Complex.equivRealProdCLM.symm z) x 1)
-      (fun z x ↦ pairOfPantsPerturbation Hb (Complex.equivRealProdCLM.symm z) x Complex.I) u) ∞
-        (volume.restrict thricePuncturedSphereReal))
-    (hMu' : MemLp (ω.floerConformalJetCoeff cylindricalWeight
-      (fun z y ↦ (Ja z y).toLinearMap.toContinuousLinearMap)
-      (fun z x ↦ pairOfPantsPerturbation Ha (Complex.equivRealProdCLM.symm z) x 1)
-      (fun z x ↦ pairOfPantsPerturbation Ha (Complex.equivRealProdCLM.symm z) x Complex.I) u') ∞
-        (volume.restrict thricePuncturedSphereReal))
     {p : ℝ≥0∞} [Fact (1 ≤ p)]
     {Qu Qu' : Lp V p (areaMeasure thricePuncturedSphereReal cylindricalWeight) →L[ℝ]
       W1p V thricePuncturedSphereReal cylindricalWeight p}
@@ -670,6 +663,9 @@ theorem exists_eventually_exists_rightInverse_floerConformalW1pOperator_preglueC
     rw [fst_positiveEndCoord, endSign_eq_one hq, one_mul]
   have hmeas := ω.aestronglyMeasurable_plumbedJetCoeff hq hrq hr hab hHa hHb hHas hHbs
     (by linarith) hJR hwR
+  -- The operators with right inverses have essentially bounded coefficients.
+  have hMu := ω.memLp_floerConformalJetCoeff_of_floerConformalW1pOperator_comp_eq_id hQu
+  have hMu' := ω.memLp_floerConformalJetCoeff_of_floerConformalW1pOperator_comp_eq_id hQu'
   -- Read the operators and the comparisons of the coefficient fields in terms of the raw fields.
   rw [floerConformalW1pOperator_def] at hQu hQu' ⊢
   simp only [plumbedJetCoeff, pantsJetCoeff] at hneckR hpieces hmeas
@@ -678,8 +674,7 @@ theorem exists_eventually_exists_rightInverse_floerConformalW1pOperator_preglueC
     (measurableSet_lt (measurable_positiveEndCoord q).fst measurable_const)
     (fun z hz ↦ (hβ z (hzq hz.1)).1 ((hfst z).symm.trans_lt hz.2))
     (fun z hz ↦ (hβ z (hzq hz.1)).2.1 ((not_lt.1 hz.2).trans_eq (hfst z)))
-    hmeas (hMu.mono_ac_top areaMeasure_absolutelyContinuous)
-    (hMu'.mono_ac_top areaMeasure_absolutelyContinuous)
+    hmeas hMu hMu'
     (fun z hz ↦ (hpieces hz.1).1 ((hβ z (hzq hz.1)).2.2.1 hz.2))
     (fun z hz ↦ (hpieces hz.1).2 ((hβ z (hzq hz.1)).2.2.2.1 hz.2) ((h₂.mem_iff z hz.2).2 hz.1))
     (fun z hz ↦ ((hβ z (hzq hz)).2.2.2.2 β₁ (by simp)).1)
@@ -691,16 +686,15 @@ theorem exists_eventually_exists_rightInverse_floerConformalW1pOperator_preglueC
     hQu hQu' hsmall
 
 /-- **Gluing two regular Floer pairs of pants broken at an orbit.** Under the hypotheses of
-`TauCeti.SymplecticForm.exists_eventually_exists_floerOperator_eq_zero_preglueComposition`, with the
-end structures `J_e(t)` of class `C¹` and essentially bounded coefficients of the linearized
-operators along `u` and `u'`, suppose instead of uniformly bounded right inverses along the
-pre-glued compositions that `u` and `u'` are regular: the linearized operators
-`D_u, D_{u'} : W^{1,p}_0(S) → Lᵖ(S, ρ ds dt)` of the cylindrical metric have right inverses. Then
-for every large `R` there is a map `w`, of class `C^ℓ` on the plumbed sphere `ℂ ∖ {c_q, ψ(1), c_r}`
-of neck length `2R`, which solves the Floer equation of `J_R` and the plumbed perturbation `K_R` at
-every point of it and lies within `C' e^{-κ R}` of the pre-glued composition
-`w_R = preglueComposition q x u u' R` at every point of the plane. The right inverses along `w_R`
-are those of `TauCeti.SymplecticForm.`
+`TauCeti.SymplecticForm.exists_eventually_exists_floerOperator_eq_zero_preglueComposition`, suppose
+instead of uniformly bounded right inverses along the pre-glued compositions that `u` and `u'` are
+regular: the linearized operators `D_u, D_{u'} : W^{1,p}_0(S) → Lᵖ(S, ρ ds dt)` of the cylindrical
+metric have right inverses. Then for every large `R` there is a map `w`, of class `C^ℓ` on the
+plumbed sphere `ℂ ∖ {c_q, ψ(1), c_r}` of neck length `2R`, which solves the Floer equation of `J_R`
+and the plumbed perturbation `K_R` at every point of it and lies within `C' e^{-κ R}` of the
+pre-glued composition `w_R = preglueComposition q x u u' R` at every point of the plane. No
+regularity is assumed of the end structures `J_e(t)`: they are those of `J_R` on the neck, hence of
+class `C^ℓ`. The right inverses along `w_R` are those of `TauCeti.SymplecticForm.`
 `exists_eventually_exists_rightInverse_floerConformalW1pOperator_preglueComposition`. -/
 theorem exists_eventually_exists_floerOperator_eq_zero_preglueComposition_of_regular
     (ω : SymplecticForm V) {ℓ : ℕ∞} (hℓ : 1 ≤ ℓ) (hq : q ≠ inf) (hrq : r ≠ q) (hr : r ≠ inf)
@@ -709,7 +703,6 @@ theorem exists_eventually_exists_floerOperator_eq_zero_preglueComposition_of_reg
     (hHbs : ∀ p, ContDiff ℝ (ℓ + 1) (uncurry (Hb p)))
     {J : ℝ → ℝ × ℝ → V → AlmostComplexStructure V}
     {Ja Jb : ℝ × ℝ → V → AlmostComplexStructure V} {Je : ℝ → V → AlmostComplexStructure V}
-    (hJe : ContDiff ℝ 1 fun p : ℝ × V ↦ (Je p.1 p.2).toLinearMap.toContinuousLinearMap)
     (hJb : ∀ R z, (q.endCoord (Complex.equivRealProdCLM.symm z)).re ≤ 2 * R - 2 → J R z = Jb z)
     (hJa : ∀ R w, Complex.equivRealProdCLM.symm w ≠ 0 →
       2 - 2 * R ≤ (inf.endCoord (Complex.equivRealProdCLM.symm w)).re →
@@ -776,16 +769,6 @@ theorem exists_eventually_exists_floerOperator_eq_zero_preglueComposition_of_reg
     (hKt : ∀ᶠ R in atTop, ∀ z y, DifferentiableAt ℝ (ω.hamiltonianVectorField
       (fun x ↦ plumbedPerturbation Ha Hb q (2 * R) (Complex.equivRealProdCLM.symm z) x
         Complex.I)) y)
-    (hMu : MemLp (ω.floerConformalJetCoeff cylindricalWeight
-      (fun z y ↦ (Jb z y).toLinearMap.toContinuousLinearMap)
-      (fun z x ↦ pairOfPantsPerturbation Hb (Complex.equivRealProdCLM.symm z) x 1)
-      (fun z x ↦ pairOfPantsPerturbation Hb (Complex.equivRealProdCLM.symm z) x Complex.I) u) ∞
-        (volume.restrict thricePuncturedSphereReal))
-    (hMu' : MemLp (ω.floerConformalJetCoeff cylindricalWeight
-      (fun z y ↦ (Ja z y).toLinearMap.toContinuousLinearMap)
-      (fun z x ↦ pairOfPantsPerturbation Ha (Complex.equivRealProdCLM.symm z) x 1)
-      (fun z x ↦ pairOfPantsPerturbation Ha (Complex.equivRealProdCLM.symm z) x Complex.I) u') ∞
-        (volume.restrict thricePuncturedSphereReal))
     {Qu Qu' : Lp V p (areaMeasure thricePuncturedSphereReal cylindricalWeight) →L[ℝ]
       W1p V thricePuncturedSphereReal cylindricalWeight p}
     (hQu : (ω.floerConformalW1pOperator thricePuncturedSphereReal cylindricalWeight p
@@ -816,16 +799,34 @@ theorem exists_eventually_exists_floerOperator_eq_zero_preglueComposition_of_reg
     exact_mod_cast this
   have h₀ := Real.tendsto_const_mul_exp_neg_mul_atTop C hκ
   have h₀' := Real.tendsto_const_mul_exp_mul_atBot C hκ
+  -- At a fixed height of the end `q` the structures `J_R` of a long neck are the end structures.
+  have hJe : ContDiff ℝ ℓ (uncurry fun t y ↦ (Je t y).toLinearMap.toContinuousLinearMap) := by
+    obtain ⟨R, hR, hTR⟩ := (hJℓ.and (eventually_ge_atTop (max T 1 + 2))).exists
+    have hs (t : ℝ) := endSign_mul_re_endCoord_positiveEndChart q (max T 1, t)
+    have hT1 := le_max_right T 1
+    refine contDiff_uncurry_of_comp_eq (χ := fun t ↦ positiveEndChart q (max T 1, t)) hR
+      ((contDiff_positiveEndChart q ℓ).comp (contDiff_const.prodMk contDiff_id)) (fun t ↦ ?_)
+      fun t ↦ ?_
+    · have hS : positiveEndChart q (max T 1, t) ∈ thricePuncturedSphereReal :=
+        positiveEndChart_mem_thricePuncturedSphereReal (zero_lt_one.trans_le hT1)
+      exact (forall_ne_endCenter_plumbingMap_endCenter_iff hq hrq hr).2 ⟨hS,
+        (mem_plumbedSphere_of_endSign_mul_re_endCoord_le hq (by linarith)
+          (mem_thricePuncturedSphereReal_iff.1 hS) (by rw [hs]; linarith)).2⟩
+    · have h := hs t
+      rw [endSign_eq_one hq, one_mul] at h
+      rw [hJb R _ (by rw [h]; linarith), hJbe _ (le_max_left T 1)]
   -- The regular pieces give uniformly bounded right inverses along the pre-glued compositions.
   obtain ⟨C₁, hQ⟩ :=
     ω.exists_eventually_exists_rightInverse_floerConformalW1pOperator_preglueComposition hq hrq hr
-      hab hHa hHb (fun p ↦ (hHas p).of_le h2) (fun p ↦ (hHbs p).of_le h2) hJe
-      (hJℓ.mono fun _ h ↦ h.of_le hℓ') hJb hJa hJbe hx hxp (hu.of_le hℓ') (hu'.of_le hℓ')
+      hab hHa hHb (fun p ↦ (hHas p).of_le h2) (fun p ↦ (hHbs p).of_le h2) (hJe.of_le hℓ')
+      (hJℓ.mono fun R hR z hz ↦ (hR.contDiffAt (prod_mem_nhds
+        ((isWeight_movingEndsWeight _).isOpen.mem_nhds hz) univ_mem)).of_le hℓ')
+      hJb hJa hJbe hx hxp (hu.of_le hℓ') (hu'.of_le hℓ')
       (tendstoUniformlyOn_of_dist_le h₀ (by simpa only [dist_eq_norm] using hux))
       (tendstoUniformlyOn_of_dist_le h₀ (by simpa only [dist_eq_norm] using hdux))
       (tendstoUniformlyOn_of_dist_le h₀' (by simpa only [dist_eq_norm] using hu'x))
       (tendstoUniformlyOn_of_dist_le h₀' (by simpa only [dist_eq_norm] using hdu'x))
-      hMu hMu' hQu hQu'
+      hQu hQu'
   exact ω.exists_eventually_exists_floerOperator_eq_zero_preglueComposition hℓ hq hrq hr hab hHa hHb
     hHas hHbs hJe.continuous hJb hJa hJbe hJae hx hxp hu hu' huF hu'F hκ hux hdux hu'x hdu'x huB
     hu'B hp hpt hJℓ hJ'c hG'c hJC hJ hJ'K hJ'L hG hG'K hG'L hKs hKt hQ
