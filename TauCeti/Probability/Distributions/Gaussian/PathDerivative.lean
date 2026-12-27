@@ -141,8 +141,7 @@ theorem contDiffOn_covariance [FiniteDimensional ℝ E] {X : E → Ω → ℝ} {
   have hd' : ∀ t ∈ U, ∀ᵐ ω ∂P, HasFDerivAt (X · ω) (fderiv ℝ (X · ω) t) t := fun t ht ↦
     hd.mono fun ω hω ↦ ((hω.contDiffAt (hU.mem_nhds ht)).differentiableAt one_ne_zero).hasFDerivAt
   choose! C hC hCd using fun t ht ↦ hXZ.exists_hasFDerivAt_covariance (hd' t ht)
-  rw [show (1 : WithTop ℕ∞) = 0 + 1 from rfl, contDiffOn_succ_iff_fderiv_of_isOpen hU,
-    contDiffOn_zero]
+  rw [← zero_add (1 : WithTop ℕ∞), contDiffOn_succ_iff_fderiv_of_isOpen hU, contDiffOn_zero]
   refine ⟨fun t ht ↦ (hCd t ht).differentiableAt.differentiableWithinAt, by simp, ?_⟩
   refine ContinuousOn.congr (f := C) (continuousOn_clm_apply.2 fun v ↦ ?_)
     fun t ht ↦ (hCd t ht).fderiv
@@ -164,15 +163,15 @@ theorem contDiffOn_covariance [FiniteDimensional ℝ E] {X : E → Ω → ℝ} {
 
 section Expectation
 
-variable [FiniteDimensional ℝ E] [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
-  [MeasurableSpace F] [BorelSpace F] [MeasurableSpace (E →L[ℝ] F)] [BorelSpace (E →L[ℝ] F)]
+variable [FiniteDimensional ℝ E] [NormedAddCommGroup F] [NormedSpace ℝ F] [MeasurableSpace F]
+  [BorelSpace F] [MeasurableSpace (E →L[ℝ] F)] [BorelSpace (E →L[ℝ] F)]
   {X : E → Ω → F}
 
-/-- The value and the derivative of a Gaussian process at a point are jointly Gaussian. -/
-theorem hasGaussianLaw_prodMk_fderiv (hX : IsGaussianProcess X P) {t : E}
-    (hd : ∀ᵐ ω ∂P, DifferentiableAt ℝ (X · ω) t) :
+/-- The value and the derivative of a Gaussian process at a point are jointly Gaussian. The process
+is indexed by a finite-dimensional space, and its values may lie in any separable normed space. -/
+theorem hasGaussianLaw_prodMk_fderiv [SecondCountableTopology F] (hX : IsGaussianProcess X P)
+    {t : E} (hd : ∀ᵐ ω ∂P, DifferentiableAt ℝ (X · ω) t) :
     HasGaussianLaw (fun ω ↦ (X t ω, fderiv ℝ (X · ω) t)) P := by
-  have := FiniteDimensional.proper ℝ F
   have hW := hX.sumElim_fderiv (U := {t}) (X' := fun s ω ↦ fderiv ℝ (X · ω) s) fun s hs ↦ by
     rw [Set.mem_singleton_iff.1 hs]
     exact hd.mono fun ω hω ↦ hω.hasFDerivAt
@@ -193,11 +192,12 @@ every path of the Gaussian process `X` be continuously differentiable on an open
 `c` be a continuously differentiable function on `U`. For a continuous real function `g` of
 polynomial growth, the expectation of `g` at the value and the derivative of `c + X` is continuous
 on `U`. -/
-theorem continuousOn_integral_comp_fderiv (hX : IsGaussianProcess X P) {U : Set E} (hU : IsOpen U)
-    (hd : ∀ᵐ ω ∂P, ContDiffOn ℝ 1 (X · ω) U) {c : E → F} (hc : ContDiffOn ℝ 1 c U)
-    {g : F × (E →L[ℝ] F) → ℝ} (hg : Continuous g) {C : ℝ} {k : ℕ}
+theorem continuousOn_integral_comp_fderiv [FiniteDimensional ℝ F] (hX : IsGaussianProcess X P)
+    {U : Set E} (hU : IsOpen U) (hd : ∀ᵐ ω ∂P, ContDiffOn ℝ 1 (X · ω) U) {c : E → F}
+    (hc : ContDiffOn ℝ 1 c U) {g : F × (E →L[ℝ] F) → ℝ} (hg : Continuous g) {C : ℝ} {k : ℕ}
     (hgC : ∀ x, ‖g x‖ ≤ C * (1 + ‖x‖) ^ k) :
     ContinuousOn (fun t ↦ ∫ ω, g (c t + X t ω, fderiv ℝ c t + fderiv ℝ (X · ω) t) ∂P) U := by
+  have := FiniteDimensional.proper ℝ F
   rw [continuousOn_iff_continuous_domRestrict, continuous_iff_continuousAt]
   intro t
   refine tendsto_integral_comp_of_ae_tendsto (l := 𝓝 t)

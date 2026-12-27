@@ -5,18 +5,20 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.MeasureTheory.Function.ConvergenceInDistribution
 public import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Def
 public import Mathlib.Probability.Moments.Covariance
 
 import Mathlib.MeasureTheory.Constructions.BorelSpace.Metrizable
-import Mathlib.MeasureTheory.Function.ConvergenceInDistribution
 import Mathlib.MeasureTheory.Measure.CharacteristicFunction.TaylorExpansion
 import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Basic
 import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Basic
 import TauCeti.Analysis.SpecialFunctions.Exp.CharacterLimit
+import TauCeti.MeasureTheory.Function.Lp.FiniteDimensional
 import TauCeti.MeasureTheory.Function.TendstoInDistribution
 import TauCeti.MeasureTheory.Measure.CharacteristicFunction.LocallyUniform
 import TauCeti.Probability.Distributions.Gaussian.CharFun
+import TauCeti.Probability.Distributions.Gaussian.Moments
 
 /-!
 # Limits of Gaussian laws
@@ -29,20 +31,28 @@ allowed throughout: a limit of variances may be `0`, and then `μ` is a Dirac ma
 
 Consequently an almost sure limit of random vectors with Gaussian laws has a Gaussian law
 (`ProbabilityTheory.hasGaussianLaw_of_ae_tendsto`), and an almost sure limit, index by index, of
-Gaussian processes is a Gaussian process (`ProbabilityTheory.isGaussianProcess_of_ae_tendsto`). No
-moment assumption is made on the limit, and the means and variances of almost surely converging real
-Gaussian variables converge to the mean and variance of the limit
-(`ProbabilityTheory.tendsto_integral_of_ae_tendsto`,
-`ProbabilityTheory.tendsto_variance_of_ae_tendsto`), as do the covariances of jointly Gaussian
-pairs (`ProbabilityTheory.tendsto_covariance_of_ae_tendsto`). This is how sums of Gaussian series,
-such as random power series with independent Gaussian coefficients, are shown to be Gaussian
-processes.
+Gaussian processes is a Gaussian process (`ProbabilityTheory.isGaussianProcess_of_ae_tendsto`).
 
-Almost surely convergent Gaussian vectors in a finite-dimensional space have eventually bounded
-moments of every order (`ProbabilityTheory.exists_eventually_eLpNorm_le_of_ae_tendsto`), so the
+If real Gaussian variables converge in distribution, then their means and variances converge to the
+mean and variance of the limit
+(`MeasureTheory.TendstoInDistribution.tendsto_integral_of_hasGaussianLaw`,
+`MeasureTheory.TendstoInDistribution.tendsto_variance_of_hasGaussianLaw`). No moment assumption is
+made on the limit, and the variables may live on different probability spaces. In particular this
+holds for almost sure convergence (`ProbabilityTheory.tendsto_integral_of_ae_tendsto`,
+`ProbabilityTheory.tendsto_variance_of_ae_tendsto`), and then the covariances of jointly Gaussian
+pairs converge too (`ProbabilityTheory.tendsto_covariance_of_ae_tendsto`). This is how sums of
+Gaussian series, such as random power series with independent Gaussian coefficients, are shown to be
+Gaussian processes.
+
+Gaussian vectors in a finite-dimensional space that converge in distribution have eventually bounded
+moments of every order
+(`MeasureTheory.TendstoInDistribution.exists_eventually_eLpNorm_le_of_hasGaussianLaw`), so the
 expectations of a continuous function of polynomial growth converge too
-(`ProbabilityTheory.tendsto_integral_comp_of_ae_tendsto`). For a Gaussian field this gives
-continuity in the point of expectations that involve the value and the derivative of the field.
+(`MeasureTheory.TendstoInDistribution.tendsto_integral_comp_of_hasGaussianLaw`, and
+`ProbabilityTheory.tendsto_integral_comp_of_ae_tendsto` for almost sure convergence). For a Gaussian
+field on a finite-dimensional space, with finite-dimensional values and almost surely continuously
+differentiable paths, this gives continuity in the point of the expectation of a continuous function
+of polynomial growth of the value and the derivative of the field.
 
 ## Implementation notes
 
@@ -166,32 +176,139 @@ theorem hasGaussianLaw_of_ae_tendsto [l.NeBot] [l.IsCountablyGenerated] {F : Typ
         TauCeti.tendsto_charFun_apply_of_tendsto hconv.tendsto (tendsto_const_nhds (x := u))
   exact ⟨m₀, v₀, h⟩
 
-/-- If real random variables `X n` with Gaussian laws converge almost surely to `Y`, then their
+section TendstoInDistribution
+
+variable {Ω' : ι → Type*} {mΩ' : ∀ i, MeasurableSpace (Ω' i)} {μ : ∀ i, Measure (Ω' i)}
+  [∀ i, IsProbabilityMeasure (μ i)] [IsProbabilityMeasure P] [l.NeBot] [l.IsCountablyGenerated]
+
+/-- If real random variables `X n` with Gaussian laws converge in distribution to `Y`, then their
 means and variances converge to those of `Y`. -/
-private lemma tendsto_integral_and_variance_of_ae_tendsto [l.NeBot] [l.IsCountablyGenerated]
-    {X : ι → Ω → ℝ} {Y : Ω → ℝ} (hX : ∀ n, HasGaussianLaw (X n) P)
-    (hlim : ∀ᵐ ω ∂P, Tendsto (fun n ↦ X n ω) l (𝓝 (Y ω))) :
-    Tendsto (fun n ↦ P[X n]) l (𝓝 P[Y]) ∧ Tendsto (fun n ↦ Var[X n; P]) l (𝓝 Var[Y; P]) := by
-  obtain ⟨n₀⟩ := l.nonempty_of_neBot
-  have := (hX n₀).isProbabilityMeasure
-  have hY : AEMeasurable Y P :=
-    aemeasurable_of_tendsto_metrizable_ae l (fun n ↦ (hX n).aemeasurable) hlim
-  have hconv := tendstoInDistribution_of_ae_tendsto (fun n ↦ (hX n).aemeasurable) hY hlim
-  obtain ⟨m₀, v₀, hm, hv, h⟩ := exists_tendsto_and_eq_gaussianReal_of_tendsto_charFun
-    (l := l) (μ := P.map Y) (m := fun n ↦ (P.map (X n))[id])
-    (v := fun n ↦ Var[id; P.map (X n)].toNNReal) fun u ↦ by
+private lemma tendsto_integral_and_variance_of_tendstoInDistribution {X : ∀ i, Ω' i → ℝ} {Y : Ω → ℝ}
+    (h : TendstoInDistribution X l Y μ P) (hX : ∀ n, HasGaussianLaw (X n) (μ n)) :
+    Tendsto (fun n ↦ (μ n)[X n]) l (𝓝 P[Y]) ∧
+      Tendsto (fun n ↦ Var[X n; μ n]) l (𝓝 Var[Y; P]) := by
+  obtain ⟨m₀, v₀, hm, hv, hY⟩ := exists_tendsto_and_eq_gaussianReal_of_tendsto_charFun
+    (l := l) (μ := P.map Y) (m := fun n ↦ ((μ n).map (X n))[id])
+    (v := fun n ↦ Var[id; (μ n).map (X n)].toNNReal) fun u ↦ by
       simp_rw [← (hX _).isGaussian_map.eq_gaussianReal]
       simpa only [Measure.coe_toProbabilityMeasure] using
-        TauCeti.tendsto_charFun_apply_of_tendsto hconv.tendsto (tendsto_const_nhds (x := u))
-  have hmean {Z : Ω → ℝ} (hZ : AEMeasurable Z P) : (P.map Z)[id] = P[Z] :=
-    integral_map hZ aestronglyMeasurable_id
+        TauCeti.tendsto_charFun_apply_of_tendsto h.tendsto (tendsto_const_nhds (x := u))
   constructor
-  · rw [← hmean hY, h]
+  · have hmean : (P.map Y)[id] = P[Y] := integral_map h.aemeasurable_limit aestronglyMeasurable_id
+    rw [← hmean, hY]
     simp only [id_eq, integral_id_gaussianReal]
-    exact hm.congr fun n ↦ hmean (hX n).aemeasurable
-  · rw [← variance_id_map hY, h, variance_id_gaussianReal]
+    exact hm.congr fun n ↦ integral_map (hX n).aemeasurable aestronglyMeasurable_id
+  · rw [← variance_id_map h.aemeasurable_limit, hY, variance_id_gaussianReal]
     refine (NNReal.tendsto_coe.2 hv).congr fun n ↦ ?_
     rw [← variance_id_map (hX n).aemeasurable, Real.coe_toNNReal _ (variance_nonneg _ _)]
+
+/-- **Means of limits in distribution of Gaussian variables.** If real random variables `X n` with
+Gaussian laws, possibly on different probability spaces, converge in distribution to `Y`, then their
+means converge to the mean of `Y`. No moment assumption is made on `Y`. -/
+theorem _root_.MeasureTheory.TendstoInDistribution.tendsto_integral_of_hasGaussianLaw
+    {X : ∀ i, Ω' i → ℝ} {Y : Ω → ℝ} (h : TendstoInDistribution X l Y μ P)
+    (hX : ∀ n, HasGaussianLaw (X n) (μ n)) : Tendsto (fun n ↦ (μ n)[X n]) l (𝓝 P[Y]) :=
+  (tendsto_integral_and_variance_of_tendstoInDistribution h hX).1
+
+/-- **Variances of limits in distribution of Gaussian variables.** If real random variables `X n`
+with Gaussian laws, possibly on different probability spaces, converge in distribution to `Y`, then
+their variances converge to the variance of `Y`. No moment assumption is made on `Y`. -/
+theorem _root_.MeasureTheory.TendstoInDistribution.tendsto_variance_of_hasGaussianLaw
+    {X : ∀ i, Ω' i → ℝ} {Y : Ω → ℝ} (h : TendstoInDistribution X l Y μ P)
+    (hX : ∀ n, HasGaussianLaw (X n) (μ n)) : Tendsto (fun n ↦ Var[X n; μ n]) l (𝓝 Var[Y; P]) :=
+  (tendsto_integral_and_variance_of_tendstoInDistribution h hX).2
+
+/-- The `Lᵖ` norms of real Gaussian variables converging in distribution are eventually bounded. -/
+private lemma exists_eventually_eLpNorm_le_real {X : ∀ i, Ω' i → ℝ} {Y : Ω → ℝ}
+    (h : TendstoInDistribution X l Y μ P) (hX : ∀ n, HasGaussianLaw (X n) (μ n))
+    {p : ℝ≥0∞} (hp1 : 1 ≤ p) (hp : p ≠ ∞) : ∃ M : ℝ≥0, ∀ᶠ n in l, eLpNorm (X n) p (μ n) ≤ M := by
+  have hfin : eLpNorm id p (gaussianReal 0 1) ≠ ∞ := (memLp_id_gaussianReal' p hp).eLpNorm_ne_top
+  have hB : Tendsto (fun n ↦ ‖√Var[X n; μ n]‖ₑ * eLpNorm id p (gaussianReal 0 1) + ‖(μ n)[X n]‖ₑ) l
+      (𝓝 (‖√Var[Y; P]‖ₑ * eLpNorm id p (gaussianReal 0 1) + ‖P[Y]‖ₑ)) :=
+    .add (ENNReal.Tendsto.mul_const (((Real.continuous_sqrt.tendsto _).comp
+      (h.tendsto_variance_of_hasGaussianLaw hX)).eNorm) (.inr hfin))
+      (h.tendsto_integral_of_hasGaussianLaw hX).eNorm
+  have hne : ‖√Var[Y; P]‖ₑ * eLpNorm id p (gaussianReal 0 1) + ‖P[Y]‖ₑ ≠ ∞ := by finiteness
+  refine ⟨(‖√Var[Y; P]‖ₑ * eLpNorm id p (gaussianReal 0 1) + ‖P[Y]‖ₑ).toNNReal + 1, ?_⟩
+  filter_upwards [hB.eventually_lt_const (ENNReal.lt_add_right hne one_ne_zero)] with n hn
+  calc eLpNorm (X n) p (μ n) = eLpNorm id p (gaussianReal (μ n)[X n] Var[X n; μ n].toNNReal) := by
+        rw [← (hX n).map_eq_gaussianReal, eLpNorm_map_measure aestronglyMeasurable_id
+          (hX n).aemeasurable, Function.id_comp]
+    _ ≤ _ := TauCeti.Probability.eLpNorm_id_gaussianReal_le _ _ hp1
+    _ ≤ _ := by
+      rw [Real.coe_toNNReal _ (variance_nonneg _ _)]
+      simpa [ENNReal.coe_toNNReal hne] using hn.le
+
+variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
+  [MeasurableSpace F] [BorelSpace F] {X : ∀ i, Ω' i → F} {Y : Ω → F}
+
+/-- **Uniform moment bounds.** If random vectors `X n` with Gaussian laws in a finite-dimensional
+space converge in distribution, then for every `p < ∞` their `Lᵖ` norms are eventually bounded. -/
+theorem _root_.MeasureTheory.TendstoInDistribution.exists_eventually_eLpNorm_le_of_hasGaussianLaw
+    (h : TendstoInDistribution X l Y μ P) (hX : ∀ n, HasGaussianLaw (X n) (μ n))
+    {p : ℝ≥0∞} (hp : p ≠ ∞) : ∃ M : ℝ≥0, ∀ᶠ n in l, eLpNorm (X n) p (μ n) ≤ M := by
+  wlog hp1 : 1 ≤ p generalizing p
+  · obtain ⟨M, hM⟩ := this ENNReal.one_ne_top le_rfl
+    exact ⟨M, hM.mono fun n hn ↦ (eLpNorm_le_eLpNorm_of_exponent_le (not_le.1 hp1).le).trans hn⟩
+  have : Fact (1 ≤ p) := ⟨hp1⟩
+  let b := Module.finBasis ℝ F
+  let L (i : Fin (Module.finrank ℝ F)) : F →L[ℝ] ℝ := LinearMap.toContinuousLinearMap (b.coord i)
+  choose M hM using fun i ↦ exists_eventually_eLpNorm_le_real
+    (h.continuous_comp (L i).continuous) (fun n ↦ (hX n).map_fun (L i)) hp1 hp
+  refine ⟨∑ i, ‖b i‖₊ * M i, ?_⟩
+  filter_upwards [eventually_all.2 hM] with n hn
+  refine (b.eLpNorm_le_sum_enorm_mul_eLpNorm_coord
+    (hX n).aemeasurable.aestronglyMeasurable).trans ?_
+  push_cast
+  gcongr with i
+  exacts [le_rfl, hn i]
+
+/-- **Expectations of limits in distribution of Gaussian vectors.** If random vectors `X n` with
+Gaussian laws in a finite-dimensional space, possibly on different probability spaces, converge in
+distribution to `Y`, then `E[g (X n)] → E[g Y]` for every continuous real function `g` of polynomial
+growth. No domination hypothesis is needed. -/
+theorem _root_.MeasureTheory.TendstoInDistribution.tendsto_integral_comp_of_hasGaussianLaw
+    (h : TendstoInDistribution X l Y μ P) (hX : ∀ n, HasGaussianLaw (X n) (μ n))
+    {g : F → ℝ} (hg : Continuous g) {C : ℝ} {k : ℕ} (hgC : ∀ x, ‖g x‖ ≤ C * (1 + ‖x‖) ^ k) :
+    Tendsto (fun n ↦ ∫ ω, g (X n ω) ∂μ n) l (𝓝 (∫ ω, g (Y ω) ∂P)) := by
+  -- The exponent is raised to `k + 1`, which is positive.
+  have hC : 0 ≤ C := by simpa using (norm_nonneg _).trans (hgC 0)
+  have hk : (0 : ℝ) < (k + 1 : ℕ) := by positivity
+  obtain ⟨M, hM⟩ := h.exists_eventually_eLpNorm_le_of_hasGaussianLaw hX
+    (p := .ofReal 2 * .ofReal (k + 1 : ℕ)) (by finiteness)
+  refine h.tendsto_integral_comp_of_bound hg one_lt_two (M := C.toNNReal * (1 + M) ^ (k + 1)) ?_
+  filter_upwards [hM] with n hn
+  have hm : AEStronglyMeasurable (fun ω ↦ 1 + ‖X n ω‖) (μ n) :=
+    ((hX n).aemeasurable.norm.const_add 1).aestronglyMeasurable
+  have hadd : eLpNorm (fun ω ↦ 1 + ‖X n ω‖) (.ofReal 2 * .ofReal (k + 1 : ℕ)) (μ n) ≤ 1 + M := by
+    have hq : (1 : ℝ≥0∞) ≤ .ofReal 2 * .ofReal (k + 1 : ℕ) := by
+      rw [← ENNReal.ofReal_mul zero_le_two, ENNReal.one_le_ofReal]
+      push_cast
+      linarith [(k.cast_nonneg : (0 : ℝ) ≤ k)]
+    refine (eLpNorm_add_le (f := fun _ ↦ (1 : ℝ)) (g := fun ω ↦ ‖X n ω‖) hq).trans ?_
+    gcongr
+    · rw [eLpNorm_const _ (one_pos.trans_le hq).ne' (IsProbabilityMeasure.ne_zero (μ n))]
+      simp
+    · rwa [eLpNorm_norm _ (hX n).aemeasurable.aestronglyMeasurable]
+  calc eLpNorm (g ∘ X n) (.ofReal 2) (μ n)
+      ≤ .ofReal C * eLpNorm (fun ω ↦ ‖1 + ‖X n ω‖‖ ^ ((k + 1 : ℕ) : ℝ)) (.ofReal 2) (μ n) := by
+        refine eLpNorm_le_mul_eLpNorm_of_ae_le_mul
+          (hg.measurable.comp_aemeasurable (hX n).aemeasurable).aestronglyMeasurable
+          (.of_forall fun ω ↦ (hgC _).trans ?_) _
+        have h1 : ‖1 + ‖X n ω‖‖ = 1 + ‖X n ω‖ := Real.norm_of_nonneg (by positivity)
+        simp only [Real.rpow_natCast, norm_pow, h1]
+        gcongr
+        · linarith [norm_nonneg (X n ω)]
+        · exact k.le_succ
+    _ ≤ (C.toNNReal * (1 + M) ^ (k + 1) : ℝ≥0) := by
+        have hcast : ((C.toNNReal * (1 + M) ^ (k + 1) : ℝ≥0) : ℝ≥0∞) =
+            .ofReal C * (1 + M) ^ (k + 1) := by
+          push_cast
+          rw [ENNReal.ofReal]
+        rw [eLpNorm_norm_rpow _ hm hk, ENNReal.rpow_natCast, hcast]
+        gcongr
+
+end TendstoInDistribution
 
 /-- **Means of almost sure limits of Gaussian variables.** If real random variables `X n` with
 Gaussian laws converge almost surely to `Y`, then their means converge to the mean of `Y`. No moment
@@ -200,7 +317,11 @@ theorem tendsto_integral_of_ae_tendsto [l.NeBot] [l.IsCountablyGenerated] {X : �
     {Y : Ω → ℝ} (hX : ∀ n, HasGaussianLaw (X n) P)
     (hlim : ∀ᵐ ω ∂P, Tendsto (fun n ↦ X n ω) l (𝓝 (Y ω))) :
     Tendsto (fun n ↦ P[X n]) l (𝓝 P[Y]) :=
-  (tendsto_integral_and_variance_of_ae_tendsto hX hlim).1
+  let ⟨n₀⟩ := l.nonempty_of_neBot
+  have := (hX n₀).isProbabilityMeasure
+  (tendstoInDistribution_of_ae_tendsto (fun n ↦ (hX n).aemeasurable)
+    (aemeasurable_of_tendsto_metrizable_ae l (fun n ↦ (hX n).aemeasurable) hlim)
+    hlim).tendsto_integral_of_hasGaussianLaw hX
 
 /-- **Variances of almost sure limits of Gaussian variables.** If real random variables `X n` with
 Gaussian laws converge almost surely to `Y`, then their variances converge to the variance of
@@ -209,7 +330,11 @@ theorem tendsto_variance_of_ae_tendsto [l.NeBot] [l.IsCountablyGenerated] {X : �
     {Y : Ω → ℝ} (hX : ∀ n, HasGaussianLaw (X n) P)
     (hlim : ∀ᵐ ω ∂P, Tendsto (fun n ↦ X n ω) l (𝓝 (Y ω))) :
     Tendsto (fun n ↦ Var[X n; P]) l (𝓝 Var[Y; P]) :=
-  (tendsto_integral_and_variance_of_ae_tendsto hX hlim).2
+  let ⟨n₀⟩ := l.nonempty_of_neBot
+  have := (hX n₀).isProbabilityMeasure
+  (tendstoInDistribution_of_ae_tendsto (fun n ↦ (hX n).aemeasurable)
+    (aemeasurable_of_tendsto_metrizable_ae l (fun n ↦ (hX n).aemeasurable) hlim)
+    hlim).tendsto_variance_of_hasGaussianLaw hX
 
 /-- **Covariances of almost sure limits of Gaussian pairs.** If the real random variables `X n` and
 `Y n` are jointly Gaussian for each `n` and converge almost surely to `X₀` and `Y₀`, then their
@@ -256,130 +381,20 @@ theorem isGaussianProcess_of_ae_tendsto [l.NeBot] [l.IsCountablyGenerated] {T E 
     · filter_upwards [ae_all_iff.2 fun t : I ↦ hlim t] with ω hω
       exact tendsto_pi_nhds.2 hω
 
-section Moments
-
-variable [l.NeBot] [l.IsCountablyGenerated] {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
-  [FiniteDimensional ℝ F] [MeasurableSpace F] [BorelSpace F] {X : ι → Ω → F} {Y : Ω → F}
-
-/-- A bound on the `Lᵖ` norm of a real Gaussian law in terms of its mean and variance. -/
-private lemma eLpNorm_id_gaussianReal_le (m : ℝ) (v : ℝ≥0) {p : ℝ≥0∞} (hp : 1 ≤ p) :
-    eLpNorm id p (gaussianReal m v) ≤
-      ‖√(v : ℝ)‖ₑ * eLpNorm id p (gaussianReal 0 1) + ‖m‖ₑ := by
-  have hmap : gaussianReal m v = (gaussianReal 0 1).map fun x ↦ √(v : ℝ) * x + m := by
-    rw [← Function.comp_def (· + m) (√(v : ℝ) * ·), ← Measure.map_map (by fun_prop) (by fun_prop),
-      gaussianReal_map_const_mul, gaussianReal_map_add_const]
-    congr 1
-    · simp
-    · ext; simp
-  rw [hmap, eLpNorm_map_measure aestronglyMeasurable_id (by fun_prop)]
-  refine (eLpNorm_add_le (f := (√(v : ℝ)) • (id : ℝ → ℝ)) (g := fun _ ↦ m) hp).trans ?_
-  gcongr
-  · exact eLpNorm_const_smul_le
-  · rw [eLpNorm_const _ (one_pos.trans_le hp).ne' (IsProbabilityMeasure.ne_zero _)]
-    simp
-
-/-- The `Lᵖ` norms of almost surely converging real Gaussian variables are eventually bounded. -/
-private lemma exists_eventually_eLpNorm_le_real {X : ι → Ω → ℝ} {Y : Ω → ℝ}
-    (hX : ∀ n, HasGaussianLaw (X n) P)
-    (hlim : ∀ᵐ ω ∂P, Tendsto (fun n ↦ X n ω) l (𝓝 (Y ω))) {p : ℝ≥0∞} (hp1 : 1 ≤ p) (hp : p ≠ ∞) :
-    ∃ M : ℝ≥0, ∀ᶠ n in l, eLpNorm (X n) p P ≤ M := by
-  have hfin : eLpNorm id p (gaussianReal 0 1) ≠ ∞ := (memLp_id_gaussianReal' p hp).eLpNorm_ne_top
-  have hB : Tendsto (fun n ↦ ‖√Var[X n; P]‖ₑ * eLpNorm id p (gaussianReal 0 1) + ‖P[X n]‖ₑ) l
-      (𝓝 (‖√Var[Y; P]‖ₑ * eLpNorm id p (gaussianReal 0 1) + ‖P[Y]‖ₑ)) :=
-    .add (ENNReal.Tendsto.mul_const (((Real.continuous_sqrt.tendsto _).comp
-      (tendsto_variance_of_ae_tendsto hX hlim)).eNorm) (.inr hfin))
-      (tendsto_integral_of_ae_tendsto hX hlim).eNorm
-  have hne : ‖√Var[Y; P]‖ₑ * eLpNorm id p (gaussianReal 0 1) + ‖P[Y]‖ₑ ≠ ∞ := by finiteness
-  refine ⟨(‖√Var[Y; P]‖ₑ * eLpNorm id p (gaussianReal 0 1) + ‖P[Y]‖ₑ).toNNReal + 1, ?_⟩
-  filter_upwards [hB.eventually_lt_const (ENNReal.lt_add_right hne one_ne_zero)] with n hn
-  calc eLpNorm (X n) p P = eLpNorm id p (gaussianReal P[X n] Var[X n; P].toNNReal) := by
-        rw [← (hX n).map_eq_gaussianReal, eLpNorm_map_measure aestronglyMeasurable_id
-          (hX n).aemeasurable, Function.id_comp]
-    _ ≤ _ := eLpNorm_id_gaussianReal_le _ _ hp1
-    _ ≤ _ := by
-      rw [Real.coe_toNNReal _ (variance_nonneg _ _)]
-      simpa [ENNReal.coe_toNNReal hne] using hn.le
-
-/-- **Uniform moment bounds.** If random vectors `X n` with Gaussian laws in a finite-dimensional
-space converge almost surely, then for every `p < ∞` their `Lᵖ` norms are eventually bounded. -/
-theorem exists_eventually_eLpNorm_le_of_ae_tendsto (hX : ∀ n, HasGaussianLaw (X n) P)
-    (hlim : ∀ᵐ ω ∂P, Tendsto (fun n ↦ X n ω) l (𝓝 (Y ω))) {p : ℝ≥0∞} (hp : p ≠ ∞) :
-    ∃ M : ℝ≥0, ∀ᶠ n in l, eLpNorm (X n) p P ≤ M := by
-  obtain ⟨n₀⟩ := l.nonempty_of_neBot
-  have := (hX n₀).isProbabilityMeasure
-  wlog hp1 : 1 ≤ p generalizing p
-  · obtain ⟨M, hM⟩ := this ENNReal.one_ne_top le_rfl
-    exact ⟨M, hM.mono fun n hn ↦ (eLpNorm_le_eLpNorm_of_exponent_le (not_le.1 hp1).le).trans hn⟩
-  let b := Module.finBasis ℝ F
-  let L (i : Fin (Module.finrank ℝ F)) : F →L[ℝ] ℝ := LinearMap.toContinuousLinearMap (b.coord i)
-  choose M hM using fun i ↦ exists_eventually_eLpNorm_le_real (fun n ↦ (hX n).map_fun (L i))
-    (hlim.mono fun ω hω ↦ ((L i).continuous.tendsto _).comp hω) hp1 hp
-  refine ⟨∑ i, M i * ‖b i‖₊, ?_⟩
-  filter_upwards [eventually_all.2 hM] with n hn
-  have hsum : X n = ∑ i, fun ω ↦ L i (X n ω) • b i := by
-    ext ω
-    simp [L]
-  rw [hsum]
-  refine (eLpNorm_sum_le hp1).trans ?_
-  push_cast
-  gcongr with i
-  refine (eLpNorm_le_nnreal_smul_eLpNorm_of_ae_le_mul (c := ‖b i‖₊) (g := fun ω ↦ L i (X n ω))
-    (((hX n).map_fun (L i)).aemeasurable.aestronglyMeasurable.smul_const _)
-    (.of_forall fun ω ↦ by rw [nnNorm_smul, mul_comm]) p).trans ?_
-  rw [ENNReal.smul_def, smul_eq_mul, mul_comm]
-  gcongr
-  exact hn i
-
 /-- **Expectations of almost sure limits of Gaussian vectors.** If random vectors `X n` with
 Gaussian laws in a finite-dimensional space converge almost surely to `Y`, then
 `E[g (X n)] → E[g Y]` for every continuous real function `g` of polynomial growth. No domination
 hypothesis is needed. -/
-theorem tendsto_integral_comp_of_ae_tendsto (hX : ∀ n, HasGaussianLaw (X n) P)
+theorem tendsto_integral_comp_of_ae_tendsto [l.NeBot] [l.IsCountablyGenerated] {F : Type*}
+    [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F] [MeasurableSpace F]
+    [BorelSpace F] {X : ι → Ω → F} {Y : Ω → F} (hX : ∀ n, HasGaussianLaw (X n) P)
     (hlim : ∀ᵐ ω ∂P, Tendsto (fun n ↦ X n ω) l (𝓝 (Y ω))) {g : F → ℝ} (hg : Continuous g) {C : ℝ}
     {k : ℕ} (hgC : ∀ x, ‖g x‖ ≤ C * (1 + ‖x‖) ^ k) :
-    Tendsto (fun n ↦ ∫ ω, g (X n ω) ∂P) l (𝓝 (∫ ω, g (Y ω) ∂P)) := by
-  obtain ⟨n₀⟩ := l.nonempty_of_neBot
+    Tendsto (fun n ↦ ∫ ω, g (X n ω) ∂P) l (𝓝 (∫ ω, g (Y ω) ∂P)) :=
+  let ⟨n₀⟩ := l.nonempty_of_neBot
   have := (hX n₀).isProbabilityMeasure
-  have := FiniteDimensional.proper ℝ F
-  have hY : AEMeasurable Y P :=
-    aemeasurable_of_tendsto_metrizable_ae l (fun n ↦ (hX n).aemeasurable) hlim
-  have hconv := tendstoInDistribution_of_ae_tendsto (fun n ↦ (hX n).aemeasurable) hY hlim
-  -- The exponent is raised to `k + 1`, which is positive.
-  have hC : 0 ≤ C := by simpa using (norm_nonneg _).trans (hgC 0)
-  have hk : (0 : ℝ) < (k + 1 : ℕ) := by positivity
-  obtain ⟨M, hM⟩ := exists_eventually_eLpNorm_le_of_ae_tendsto hX hlim
-    (p := .ofReal 2 * .ofReal (k + 1 : ℕ)) (by finiteness)
-  refine hconv.tendsto_integral_comp_of_bound hg one_lt_two (M := C.toNNReal * (1 + M) ^ (k + 1)) ?_
-  filter_upwards [hM] with n hn
-  have hm : AEStronglyMeasurable (fun ω ↦ 1 + ‖X n ω‖) P :=
-    ((hX n).aemeasurable.norm.const_add 1).aestronglyMeasurable
-  have hadd : eLpNorm (fun ω ↦ 1 + ‖X n ω‖) (.ofReal 2 * .ofReal (k + 1 : ℕ)) P ≤ 1 + M := by
-    have hq : (1 : ℝ≥0∞) ≤ .ofReal 2 * .ofReal (k + 1 : ℕ) := by
-      rw [← ENNReal.ofReal_mul zero_le_two, ENNReal.one_le_ofReal]
-      push_cast
-      linarith [(k.cast_nonneg : (0 : ℝ) ≤ k)]
-    refine (eLpNorm_add_le (f := fun _ ↦ (1 : ℝ)) (g := fun ω ↦ ‖X n ω‖) hq).trans ?_
-    gcongr
-    · rw [eLpNorm_const _ (one_pos.trans_le hq).ne' (IsProbabilityMeasure.ne_zero P)]
-      simp
-    · rwa [eLpNorm_norm _ (hX n).aemeasurable.aestronglyMeasurable]
-  calc eLpNorm (g ∘ X n) (.ofReal 2) P
-      ≤ C.toNNReal • eLpNorm (fun ω ↦ ‖1 + ‖X n ω‖‖ ^ ((k + 1 : ℕ) : ℝ)) (.ofReal 2) P := by
-        refine eLpNorm_le_nnreal_smul_eLpNorm_of_ae_le_mul
-          (hg.measurable.comp_aemeasurable (hX n).aemeasurable).aestronglyMeasurable
-          (.of_forall fun ω ↦ ?_) _
-        rw [← NNReal.coe_le_coe, NNReal.coe_mul, coe_nnNorm, coe_nnNorm, Real.coe_toNNReal _ hC,
-          Real.rpow_natCast, Real.norm_of_nonneg (r := _ ^ _) (by positivity),
-          Real.norm_of_nonneg (r := 1 + _) (by positivity)]
-        refine (hgC _).trans ?_
-        gcongr
-        · linarith [norm_nonneg (X n ω)]
-        · exact k.le_succ
-    _ ≤ (C.toNNReal * (1 + M) ^ (k + 1) : ℝ≥0) := by
-        rw [eLpNorm_norm_rpow _ hm hk, ENNReal.smul_def, smul_eq_mul, ENNReal.rpow_natCast,
-          ENNReal.coe_mul, ENNReal.coe_pow, ENNReal.coe_add, ENNReal.coe_one]
-        gcongr
-
-end Moments
+  (tendstoInDistribution_of_ae_tendsto (fun n ↦ (hX n).aemeasurable)
+    (aemeasurable_of_tendsto_metrizable_ae l (fun n ↦ (hX n).aemeasurable) hlim)
+    hlim).tendsto_integral_comp_of_hasGaussianLaw hX hg hgC
 
 end ProbabilityTheory

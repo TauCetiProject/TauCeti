@@ -22,6 +22,7 @@ import TauCeti.Probability.Distributions.Gaussian.Affine
 import TauCeti.Probability.Distributions.Gaussian.Integrable
 import TauCeti.Probability.Distributions.Gaussian.Multivariate
 import TauCeti.Probability.Distributions.Gaussian.PathDerivative
+import TauCeti.Probability.Process.Version
 import TauCeti.Probability.RandomField.Excursion.KacRice.IndependentLevel
 import TauCeti.Probability.RandomField.GaussianField.LocalRegression
 
@@ -101,86 +102,6 @@ private theorem exists_abs_det_mul_multivariateGaussianPDFReal_le (m : Euclidean
     gcongr
     linarith [norm_snd_le x]
   exact mul_le_mul (hp _) hdet (abs_nonneg _) hK
-
-/-- If the field `A t (X t) - X t₀` is independent of `X t₀` for `t` near `t₀`, then its derivative
-at `t₀` is uncorrelated with `X t₀`. -/
-private theorem hasCrossCov_apply_zero_of_eventually_indepFun {t₀ : EuclideanSpace ℝ ι}
-    (hX : IsGaussianProcess X P)
-    {A : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι →L[ℝ] EuclideanSpace ℝ ι}
-    (hind : ∀ᶠ t in 𝓝 t₀, IndepFun (fun ω ↦ A t (X t ω) - X t₀ ω) (X t₀) P)
-    {D : Ω → EuclideanSpace ℝ ι →L[ℝ] EuclideanSpace ℝ ι}
-    (hD : ∀ᵐ ω ∂P, HasFDerivAt (fun t ↦ A t (X t ω) - X t₀ ω) (D ω) t₀)
-    (v : EuclideanSpace ℝ ι) : HasCrossCov P (fun ω ↦ D ω v) (X t₀) 0 := by
-  have := hX.isProbabilityMeasure
-  refine hasCrossCov_zero_iff.2 fun a b ↦ ?_
-  have hproc : IsGaussianProcess
-      (fun t ω ↦ (inner ℝ a (A t (X t ω) - X t₀ ω), inner ℝ b (X t₀ ω))) P := by
-    classical
-    exact hX.of_isGaussianProcess fun t ↦ ⟨{t, t₀},
-      ((innerSL ℝ a).comp ((A t).comp (.proj ⟨t, by simp⟩) - .proj ⟨t₀, by simp⟩)).prod
-        ((innerSL ℝ b).comp (.proj ⟨t₀, by simp⟩)), fun ω ↦ rfl⟩
-  obtain ⟨C, hC, hCd⟩ := hproc.exists_hasFDerivAt_covariance (t := t₀)
-    (X' := fun ω ↦ (innerSL ℝ a).comp (D ω)) <| hD.mono fun ω hω ↦
-      (innerSL ℝ a).hasFDerivAt.comp t₀ hω
-  have h0 : HasFDerivAt (fun t ↦ cov[fun ω ↦ inner ℝ a (A t (X t ω) - X t₀ ω),
-      fun ω ↦ inner ℝ b (X t₀ ω); P]) (0 : EuclideanSpace ℝ ι →L[ℝ] ℝ) t₀ := by
-    refine (hasFDerivAt_const (0 : ℝ) t₀).congr_of_eventuallyEq (hind.mono fun t ht ↦ ?_)
-    exact hasCrossCov_zero_iff.1 (ht.hasCrossCov_zero
-      (((A t).continuous.measurable.comp_aemeasurable (hX.aemeasurable t)).sub
-        (hX.aemeasurable t₀)) (hX.aemeasurable t₀)) a b
-  simpa [hCd.unique h0] using (hC v).symm
-
-/-- The regression of the derivative of a Gaussian field on its value at a point `t₀`, read off from
-the local decomposition of the field: if `A t (X t) - X t₀` is independent of `X t₀` for `t` near
-`t₀` and `A t₀ = 1`, then `DX(t₀) - R (X t₀)` is uncorrelated with `X t₀` only for
-`R x v = - DA(t₀) v x`. -/
-private theorem fderiv_flip_eq_neg {t₀ : EuclideanSpace ℝ ι} (hX : IsGaussianProcess X P)
-    {S : Matrix ι ι ℝ} (hS : HasCrossCov P (X t₀) (X t₀) S) (hSu : IsUnit S)
-    (hd : ∀ᵐ ω ∂P, DifferentiableAt ℝ (X · ω) t₀)
-    {A : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι →L[ℝ] EuclideanSpace ℝ ι} (hA₀ : A t₀ = 1)
-    (hA : DifferentiableAt ℝ A t₀)
-    (hind : ∀ᶠ t in 𝓝 t₀, IndepFun (fun ω ↦ A t (X t ω) - X t₀ ω) (X t₀) P)
-    {R : EuclideanSpace ℝ ι →L[ℝ] EuclideanSpace ℝ ι →L[ℝ] EuclideanSpace ℝ ι}
-    (hR : IndepFun (fun ω ↦ fderiv ℝ (X · ω) t₀ - R (X t₀ ω)) (X t₀) P) :
-    (fderiv ℝ A t₀).flip = -R := by
-  have := hX.isProbabilityMeasure
-  let D (ω : Ω) : EuclideanSpace ℝ ι →L[ℝ] EuclideanSpace ℝ ι :=
-    (A t₀).comp (fderiv ℝ (X · ω) t₀) + (fderiv ℝ A t₀).flip (X t₀ ω)
-  have hD : ∀ᵐ ω ∂P, HasFDerivAt (fun t ↦ A t (X t ω) - X t₀ ω) (D ω) t₀ := hd.mono fun ω hω ↦
-    (hA.hasFDerivAt.clm_apply hω.hasFDerivAt).sub_const _
-  have hlaw := hX.hasGaussianLaw_prodMk_fderiv hd
-  have hX₀ : MemLp (X t₀) 2 P := hlaw.fst.memLp_two
-  have hDX (v : EuclideanSpace ℝ ι) : MemLp (fun ω ↦ fderiv ℝ (X · ω) t₀ v) 2 P :=
-    (hlaw.snd.map_fun (.apply ℝ _ v)).memLp_two
-  have h₁ := hX.hasCrossCov_apply_zero_of_eventually_indepFun hind hD
-  have h₂ (v : EuclideanSpace ℝ ι) :
-      HasCrossCov P (fun ω ↦ fderiv ℝ (X · ω) t₀ v - R (X t₀ ω) v) (X t₀) 0 :=
-    (hR.comp (φ := fun L : EuclideanSpace ℝ ι →L[ℝ] EuclideanSpace ℝ ι ↦ L v) (by fun_prop)
-      measurable_id).hasCrossCov_zero ((hDX v).aemeasurable.sub
-        (((R.flip v).continuous.measurable).comp_aemeasurable hX₀.aemeasurable)) hX₀.aemeasurable
-  -- Subtracting, a linear image of `X t₀` is uncorrelated with `X t₀`, so the linear map is `0`.
-  refine ContinuousLinearMap.ext fun x ↦ ContinuousLinearMap.ext fun v ↦
-    eq_neg_of_add_eq_zero_left ?_
-  let L : EuclideanSpace ℝ ι →L[ℝ] EuclideanSpace ℝ ι := ((fderiv ℝ A t₀).flip + R).flip v
-  let Φ := Matrix.toEuclideanCLM (n := ι) (𝕜 := ℝ)
-  have hΦ (y : EuclideanSpace ℝ ι) : (Φ.symm L).toEuclideanLin y = L y :=
-    DFunLike.congr_fun (Φ.apply_symm_apply L) y
-  have hDv (ω : Ω) : D ω v = fderiv ℝ (X · ω) t₀ v + fderiv ℝ A t₀ v (X t₀ ω) := by simp [D, hA₀]
-  have hLX (ω : Ω) : D ω v - (fderiv ℝ (X · ω) t₀ v - R (X t₀ ω) v) = L (X t₀ ω) := by
-    rw [hDv]
-    simp [L]
-  have hDL2 : MemLp (fun ω ↦ D ω v) 2 P := by
-    simp only [hDv]
-    exact (hDX v).add ((fderiv ℝ A t₀ v).comp_memLp' hX₀)
-  have hRL2 : MemLp (fun ω ↦ fderiv ℝ (X · ω) t₀ v - R (X t₀ ω) v) 2 P :=
-    (hDX v).sub ((R.flip v).comp_memLp' hX₀)
-  have h₃ := HasCrossCov.sub_left hDL2 hRL2 hX₀ (h₁ v) (h₂ v)
-  have h₄ := hS.map_left (Φ.symm L)
-  simp only [hΦ] at h₄
-  have hLS : Φ.symm L * S = 0 := h₄.unique (by simpa only [← hLX, sub_zero] using h₃)
-  have hL : L = 0 := by
-    rw [← Φ.apply_symm_apply L, (hSu.mul_left_eq_zero).1 hLS, map_zero]
-  exact DFunLike.congr_fun hL x
 
 /-- The Kac–Rice formula at the independent level `X t₀`, near a point `t₀` where the field is
 nondegenerate. The field `t ↦ A t u + (X t₀ - A t (X t))` is independent of `X t₀`, and near `t₀` it
@@ -288,7 +209,7 @@ private theorem lintegral_abs_det_fderiv_mul_eq (hX : IsGaussianProcess X P)
         multivariateGaussianPDF m S (A t₀ u + (X t₀ ω - A t₀ (X t₀ ω))) ∂P =
       multivariateGaussianPDF m S u *
         ∫⁻ ω, ENNReal.ofReal |(fderiv ℝ (X · ω) t₀ - R (X t₀ ω) + R u).det| ∂P := by
-  have hflip := hX.fderiv_flip_eq_neg hcov hSu (.of_forall hd) hA₀ hA hind hR
+  have hflip := hX.fderiv_flip_eq_neg_of_indepFun hcov hSu (.of_forall hd) hA₀ hA hind hR
   have hval (ω : Ω) : A t₀ u + (X t₀ ω - A t₀ (X t₀ ω)) = u := by simp [hA₀]
   have hder (ω : Ω) : fderiv ℝ (fun s ↦ A s u + (X t₀ ω - A s (X s ω))) t₀ =
       -(fderiv ℝ (X · ω) t₀ - R (X t₀ ω) + R u) := by
@@ -335,7 +256,7 @@ private theorem lintegral_encard_levelSet_eq_of_forall (hX : IsGaussianProcess X
     ext t
     exact and_congr_right fun ht ↦ and_iff_right (hBU' ht)
   rw [← hνU hB hBU]
-  refine measure_eq_setLIntegral_of_forall_nhds hB fun t ht ↦ ?_
+  refine hB.measure_eq_setLIntegral_of_forall_nhds fun t ht ↦ ?_
   have hcov : HasCrossCov P (X t) (X t) (S t) :=
     hasCrossCov_iff.2 ((hlaw t ht).covariance_inner_multivariateGaussian (hS t ht).posSemidef)
   obtain ⟨V, hVU, hVo, htV, A, hA₀, hA, hind, hg⟩ :=
@@ -358,7 +279,7 @@ regression of the derivative `DX(t)` on the value `X t`, so that `DX(t) - R t (X
 of `X t`. For every level `u` the mean number of points `t ∈ B` with `X t = u` is the integral over
 `t ∈ B` of the density of `X t` at `u` times `E[|det (DX(t) - R t (X t) + R t u)|]`, the conditional
 mean of `|det DX(t)|` given `X t = u`. Both sides may be infinite. -/
-theorem lintegral_encard_levelSet_eq (hX : IsGaussianProcess X P) (hXm : ∀ t, Measurable (X t))
+theorem lintegral_encard_levelSet_eq (hX : IsGaussianProcess X P)
     {U : Set (EuclideanSpace ℝ ι)} (hU : IsOpen U) (hd : ∀ᵐ ω ∂P, ContDiffOn ℝ 1 (X · ω) U)
     {B : Set (EuclideanSpace ℝ ι)} (hB : MeasurableSet B) (hBU : B ⊆ U)
     {m : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι} {S : EuclideanSpace ℝ ι → Matrix ι ι ℝ}
@@ -370,29 +291,26 @@ theorem lintegral_encard_levelSet_eq (hX : IsGaussianProcess X P) (hXm : ∀ t, 
     ∫⁻ ω, ({t ∈ B | X t ω = u}.encard : ℝ≥0∞) ∂P =
       ∫⁻ t in B, multivariateGaussianPDF (m t) (S t) u *
         ∫⁻ ω, ENNReal.ofReal |(fderiv ℝ (X · ω) t - R t (X t ω) + R t u).det| ∂P := by
-  -- The field is replaced by `0` on a null set that contains all exceptional paths.
-  let N : Set Ω := toMeasurable P {ω | ¬ ContDiffOn ℝ 1 (X · ω) U}
-  have hN : ∀ᵐ ω ∂P, ω ∈ Nᶜ := by
-    rw [ae_iff]
-    simpa [N, measure_toMeasurable] using ae_iff.1 hd
-  let Y (t : EuclideanSpace ℝ ι) : Ω → EuclideanSpace ℝ ι := Nᶜ.indicator (X t)
-  have hYX {ω : Ω} (hω : ω ∈ Nᶜ) (t : EuclideanSpace ℝ ι) : Y t ω = X t ω :=
-    indicator_of_mem hω (X t)
-  have hae (t : EuclideanSpace ℝ ι) : X t =ᵐ[P] Y t := hN.mono fun ω hω ↦ (hYX hω t).symm
-  have hYd (ω : Ω) : ContDiffOn ℝ 1 (Y · ω) U := by
-    by_cases hω : ω ∈ Nᶜ
-    · simp only [hYX hω]
-      exact not_not.1 fun h ↦ hω (subset_toMeasurable P _ h)
-    · simp only [Y, indicator_of_notMem hω]
-      exact contDiffOn_const
-  have h := (hX.congr hae).lintegral_encard_levelSet_eq_of_forall
-    (fun t ↦ (hXm t).indicator (measurableSet_toMeasurable _ _).compl) hU hYd hB hBU hS
-    (fun t ht ↦ (hlaw t ht).congr (hae t).symm) (R := R) (fun t ht ↦ (hR t ht).congr
-      (hN.mono fun ω hω ↦ by simp only [hYX hω]) (hae t)) u
+  -- On `U` the field is replaced by a measurable version all of whose paths are regular.
+  obtain ⟨Y, hYm, hYae, hYX, hY⟩ := exists_stronglyMeasurable_eqOn_of_ae_continuousOn
+    (fun t ↦ (hX.aemeasurable t).aestronglyMeasurable) (hd.mono fun ω hω ↦ hω.continuousOn) 0 hd
+  have hYd (ω : Ω) : ContDiffOn ℝ 1 (Y · ω) U :=
+    (hY ω).elim (fun h ↦ h.1.congr h.2) fun h ↦ contDiffOn_const.congr h
+  have hYf {ω : Ω} (hω : EqOn (Y · ω) (X · ω) U) {t : EuclideanSpace ℝ ι} (ht : t ∈ B) :
+      fderiv ℝ (Y · ω) t = fderiv ℝ (X · ω) t :=
+    (hω.eventuallyEq_of_mem (hU.mem_nhds (hBU ht))).fderiv_eq
+  have h := (hX.congr fun t ↦ (hYae t).symm).lintegral_encard_levelSet_eq_of_forall
+    (fun t ↦ (hYm t).measurable) hU hYd hB hBU hS (fun t ht ↦ (hlaw t ht).congr (hYae t)) (R := R)
+    (fun t ht ↦ (hR t ht).congr
+      (hYX.mono fun ω hω ↦ by simp only [hYf hω ht, hω (hBU ht)]) (hYae t).symm) u
   convert h using 1
-  · exact lintegral_congr_ae (hN.mono fun ω hω ↦ by simp only [hYX hω])
-  · refine lintegral_congr fun t ↦ ?_
+  · refine lintegral_congr_ae (hYX.mono fun ω hω ↦ ?_)
+    have hset : {t ∈ B | X t ω = u} = {t ∈ B | Y t ω = u} := by
+      ext t
+      exact and_congr_right fun ht ↦ by simp only [hω (hBU ht)]
+    simp only [hset]
+  · refine setLIntegral_congr_fun hB fun t ht ↦ ?_
     congr 1
-    exact lintegral_congr_ae (hN.mono fun ω hω ↦ by simp only [hYX hω])
+    exact lintegral_congr_ae (hYX.mono fun ω hω ↦ by simp only [hYf hω ht, hω (hBU ht)])
 
 end ProbabilityTheory.IsGaussianProcess

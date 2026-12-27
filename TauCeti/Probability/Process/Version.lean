@@ -23,6 +23,8 @@ pseudometrizable state space, `TauCeti.Probability.exists_stronglyMeasurable_con
 indistinguishable versions (optionally pinning `Y t₀ ω = e₀` everywhere when `X t₀ =ᵐ[P] e₀`).
 Consequently (`TauCeti.Probability.aestronglyMeasurable_uncurry_of_ae_continuous`) a process with
 almost surely continuous paths is jointly almost everywhere strongly measurable in time and outcome.
+`TauCeti.Probability.exists_stronglyMeasurable_eqOn_of_ae_continuousOn` treats a process whose
+paths are regular only on a subset of the index space, such as an open set.
 -/
 
 public section
@@ -95,6 +97,43 @@ theorem exists_stronglyMeasurable_continuous_eval_eq_indist {X : ι → Ω → E
   have : Nonempty ι := ⟨t₀⟩
   obtain ⟨Y, hYm, hYc, hYq, hYX⟩ := exists_stronglyMeasurable_continuous_indist_aux hX hc e₀ h0
   exact ⟨Y, hYm, hYc, fun ω ↦ (hYq ω).elim (fun h ↦ (h.2 t₀).trans h.1) (· t₀), hYX⟩
+
+/-- **Measurable versions of processes with regular paths on a set.** Let `X` have almost everywhere
+strongly measurable evaluations and paths almost surely continuous on a separable set `U`, and let
+`q` hold almost surely. There is a version `Y` of `X` with strongly measurable evaluations whose
+paths almost surely agree with those of `X` on all of `U`. On every outcome, either `q` holds and
+the paths of `Y` and `X` agree on `U`, or the path of `Y` is constantly `e₀` on `U`. With a
+regularity property of the path of `X` as `q`, every path of `Y` is regular on `U`. -/
+theorem exists_stronglyMeasurable_eqOn_of_ae_continuousOn {ι : Type*} [TopologicalSpace ι]
+    [FrechetUrysohnSpace ι] {U : Set ι} [SeparableSpace U] {X : ι → Ω → E}
+    (hX : ∀ t, AEStronglyMeasurable (X t) P) (hc : ∀ᵐ ω ∂P, ContinuousOn (X · ω) U) (e₀ : E)
+    {q : Ω → Prop} (hq : ∀ᵐ ω ∂P, q ω) :
+    ∃ Y : ι → Ω → E, (∀ t, StronglyMeasurable (Y t)) ∧ (∀ t, Y t =ᵐ[P] X t) ∧
+      (∀ᵐ ω ∂P, EqOn (Y · ω) (X · ω) U) ∧
+      ∀ ω, (q ω ∧ EqOn (Y · ω) (X · ω) U) ∨ ∀ t ∈ U, Y t ω = e₀ := by
+  classical
+  rcases U.eq_empty_or_nonempty with rfl | hU
+  · exact ⟨fun t ↦ (hX t).mk, fun t ↦ (hX t).stronglyMeasurable_mk, fun t ↦ (hX t).ae_eq_mk.symm,
+      .of_forall fun ω ↦ eqOn_empty _ _, fun ω ↦ .inr fun t ht ↦ ht.elim⟩
+  have := hU.to_subtype
+  obtain ⟨Z, hZm, -, hZ, hZX⟩ := exists_stronglyMeasurable_continuous_indist_aux
+    (X := fun t : U ↦ X t) (fun t ↦ hX t)
+    (hc.mono fun ω hω ↦ continuousOn_iff_continuous_domRestrict.1 hω) e₀ hq
+  let Y (t : ι) : Ω → E := if ht : t ∈ U then Z ⟨t, ht⟩ else (hX t).mk
+  have hYU {t : ι} (ht : t ∈ U) : Y t = Z ⟨t, ht⟩ := dite_eq_left ht
+  have hYU' {t : ι} (ht : t ∉ U) : Y t = (hX t).mk := dite_eq_right ht
+  have hYX : ∀ᵐ ω ∂P, EqOn (Y · ω) (X · ω) U := hZX.mono fun ω hω t ht ↦ by
+    simpa only [hYU ht] using hω ⟨t, ht⟩
+  refine ⟨Y, fun t ↦ ?_, fun t ↦ ?_, hYX, fun ω ↦ (hZ ω).imp (fun h ↦ ⟨h.1, fun t ht ↦ ?_⟩)
+    fun h t ht ↦ ?_⟩
+  · by_cases ht : t ∈ U
+    · exact hYU ht ▸ hZm ⟨t, ht⟩
+    · exact hYU' ht ▸ (hX t).stronglyMeasurable_mk
+  · by_cases ht : t ∈ U
+    · exact hYX.mono fun ω hω ↦ hω ht
+    · exact hYU' ht ▸ (hX t).ae_eq_mk.symm
+  · simpa only [hYU ht] using h.2 ⟨t, ht⟩
+  · simpa only [hYU ht] using h ⟨t, ht⟩
 
 /-- An almost surely continuous process with almost everywhere strongly measurable fixed-time
 evaluations is jointly almost everywhere strongly measurable in time and outcome, for every measure

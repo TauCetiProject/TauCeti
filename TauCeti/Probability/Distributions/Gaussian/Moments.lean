@@ -9,6 +9,7 @@ public import TauCeti.Probability.Distributions.Gaussian.MeanVariance
 public import TauCeti.Probability.Moments.Determinacy
 import TauCeti.Probability.Distributions.Chi.Gaussian
 import TauCeti.Probability.Distributions.Chi.Moments
+import TauCeti.Probability.Distributions.Gaussian.Affine
 import TauCeti.Probability.Distributions.Gaussian.PolynomialMemLp
 import TauCeti.Probability.Distributions.Gaussian.Symmetry
 import TauCeti.Probability.Moments.Basic
@@ -47,13 +48,15 @@ The formulas follow the standard calculation in, for example, Johnson, Kotz, and
   quadratic tail integral of `gaussianReal 0 1` by `3 / t²` and its square root by `√3 / t`.
 * `integrable_abs_gaussianReal` and `integrable_abs_add_abs_gaussianReal` give absolute
   first-moment integrability for one or two Gaussian coordinates.
+* `eLpNorm_id_gaussianReal_le` bounds the `Lᵖ` norm of a real Gaussian law, `p ≥ 1`, by its standard
+  deviation and its mean.
 * `isMomentDeterminate_gaussianReal`: a real Gaussian law is determined by its moments, so the
   method of moments applies to Gaussian limits.
 -/
 
 public section
 
-open scoped Nat NNReal Real
+open scoped ENNReal Nat NNReal Real
 
 open MeasureTheory ProbabilityTheory Real
 
@@ -188,6 +191,23 @@ theorem centralMoment_id_two_mul_add_one_gaussianReal (m : ℝ) (v : ℝ≥0) (n
     centralMoment id (2 * n + 1) (gaussianReal m v) = 0 :=
   (centralMoment_eq_integral_sub_pow (X := id) integral_id_gaussianReal _).trans
     (integral_sub_pow_two_mul_add_one_gaussianReal m v n)
+
+/-- For `p ≥ 1`, the `Lᵖ` norm of the real Gaussian law `N(m, v)` is at most `√v` times that of the
+standard Gaussian law, plus `|m|`. -/
+theorem eLpNorm_id_gaussianReal_le (m : ℝ) (v : ℝ≥0) {p : ℝ≥0∞} (hp : 1 ≤ p) :
+    eLpNorm id p (gaussianReal m v) ≤
+      ‖√(v : ℝ)‖ₑ * eLpNorm id p (gaussianReal 0 1) + ‖m‖ₑ := by
+  have hmap : gaussianReal m v = (gaussianReal 0 1).map fun x ↦ m + √(v : ℝ) * x := by
+    rw [gaussianReal_map_const_add_const_mul, mul_zero, add_zero, mul_one]
+    congr 1
+    ext
+    exact (Real.sq_sqrt v.coe_nonneg).symm
+  rw [hmap, eLpNorm_map_measure aestronglyMeasurable_id (by fun_prop), add_comm]
+  refine (eLpNorm_add_le (f := fun _ ↦ m) (g := (√(v : ℝ)) • (id : ℝ → ℝ)) hp).trans ?_
+  gcongr
+  · rw [eLpNorm_const _ (one_pos.trans_le hp).ne' (IsProbabilityMeasure.ne_zero _)]
+    simp
+  · exact eLpNorm_const_smul_le
 
 /-- **A real Gaussian law is determined by its moments**: every measure on `ℝ` with the finite
 moments of `gaussianReal m v` is `gaussianReal m v`. -/
