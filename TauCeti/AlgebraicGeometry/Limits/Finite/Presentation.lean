@@ -46,6 +46,8 @@ property hold for the same lift.
 * `CategoryTheory.Limits.IsLimit.exists_π_app_comp_eq_of_locallyOfFinitePresentation`: a morphism
   from the limit to a scheme locally of finite presentation over a member factors through a later
   member.
+* `CategoryTheory.Limits.IsLimit.exists_π_app_comp_eq_of_locallyOfFinitePresentation_terminal_from`:
+  the same for a scheme locally of finite presentation over `Spec ℤ`.
 * `CategoryTheory.Limits.IsLimit.exists_isIso_pullbackMap`: isomorphism inheritance for a
   locally finitely presented morphism between suitable quasi-compact stage models.
 * `CategoryTheory.Limits.IsLimit.exists_isIso_overPullback`: the same for the base change functors
@@ -140,6 +142,20 @@ theorem exists_π_app_comp_eq_of_locallyOfFinitePresentation {i : I} [CompactSpa
     (Over.forget i ⋙ D) q f _ ((Functor.Initial.isLimitWhiskerEquiv (Over.forget i) c).symm hc) a
     (by ext j; exact (c.w j.hom).trans ha.symm)
   exact ⟨j.left, j.hom, b, hb, hb'⟩
+
+include hc in
+/-- Let `S = lim Dⱼ` be a cofiltered limit of schemes with affine transition maps, one of whose
+members `Dᵢ` is quasi-compact and quasi-separated, and let `X` be locally of finite presentation
+over `Spec ℤ`. Every morphism `a : S ⟶ X` factors as `S ⟶ Dⱼ ⟶ X` for some `j ⟶ i` (Stacks, Tag
+01ZC): this is `exists_π_app_comp_eq_of_locallyOfFinitePresentation` for `X ×_{Spec ℤ} Dᵢ`. -/
+theorem exists_π_app_comp_eq_of_locallyOfFinitePresentation_terminal_from (i : I)
+    [CompactSpace (D.obj i)] [QuasiSeparatedSpace (D.obj i)] {X : Scheme.{u}}
+    [LocallyOfFinitePresentation (terminal.from X)] (a : c.pt ⟶ X) :
+    ∃ (j : I) (_ : j ⟶ i) (b : D.obj j ⟶ X), c.π.app j ≫ b = a := by
+  obtain ⟨j, t, b, hb, -⟩ := hc.exists_π_app_comp_eq_of_locallyOfFinitePresentation
+    (pullback.snd (terminal.from X) (terminal.from (D.obj i)))
+    (pullback.lift a (c.π.app i) (terminal.hom_ext _ _)) (pullback.lift_snd _ _ _)
+  exact ⟨j, t, b ≫ pullback.fst _ _, by rw [← Category.assoc, hb, pullback.lift_fst]⟩
 
 include hc in
 /-- Let `S = lim Dⱼ` be a cofiltered limit of quasi-compact quasi-separated schemes with affine

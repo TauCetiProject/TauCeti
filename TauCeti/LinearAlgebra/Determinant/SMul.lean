@@ -10,7 +10,7 @@ public import Mathlib.LinearAlgebra.TensorProduct.Basis
 public import Mathlib.RingTheory.Norm.Defs
 public import TauCeti.Algebra.Module.LinearMap.CompHom
 import TauCeti.Algebra.Module.LinearMap.End
-import TauCeti.LinearAlgebra.Basis.Semilinear
+import TauCeti.LinearAlgebra.Determinant.Semilinear
 import TauCeti.LinearAlgebra.Pi
 
 /-!
@@ -142,29 +142,9 @@ theorem smulDet_eq_symm_apply_of_map_smul {V' : Type*} [AddCommGroup V'] [Module
   let eE : V ≃ₛₗ[(σ.symm : E →+* E)] V' :=
     { e.symm.toAddEquiv with
       map_smul' c v := e.injective (by simp [he]) }
-  -- `eE` is `k`-linear, since `e` is.
-  have hk (a : k) (v : V) : eE (a • v) = a • eE v := e.symm.map_smul a v
   rw [smulDet_apply, smulDet_apply]
-  by_cases H : ∃ s : Finset V, Nonempty (Module.Basis s E V)
-  · classical
-    obtain ⟨s, ⟨b⟩⟩ := H
-    let b' := b.mapₛₗ eE
-    have hb' (j : s) : b' j = eE (b j) := b.mapₛₗ_apply eE j
-    -- `eE` applies `σ⁻¹` to the coordinates in `b` and reads the result in `b'`.
-    have hb (v : V) (i : s) : b'.repr (eE v) i = σ.symm (b.repr v i) := by
-      have h : eE v = b.semilinearMap σ.symm b' v :=
-        LinearMap.congr_fun (b.ext (f₁ := (eE : V →ₛₗ[(σ.symm : E →+* E)] V')) fun j ↦ by
-          simp [hb']) v
-      simp [h]
-    rw [← LinearMap.det_toMatrix b, ← LinearMap.det_toMatrix b', RingEquiv.map_det]
-    congr 1
-    ext i j
-    simp [LinearMap.toMatrix_apply, hb', ← hk, hb]
-  · have H' : ¬∃ s : Finset V', Nonempty (Module.Basis s E V') := fun ⟨s, ⟨b⟩⟩ ↦ by
-      classical
-      exact H ⟨_, ⟨(b.mapₛₗ eE.symm).reindexFinsetRange⟩⟩
-    classical
-    simp [LinearMap.coe_det, H, H']
+  rw [← RingHom.coe_coe σ.symm, ← LinearMap.det_conjₛₗ (DistribSMul.toLinearMap E V a) eE]
+  exact congrArg LinearMap.det (LinearMap.ext fun v ↦ e.injective (by simp [eE]))
 
 section BaseChangeToModuleEnd
 

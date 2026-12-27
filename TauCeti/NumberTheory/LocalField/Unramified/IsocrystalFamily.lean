@@ -5,12 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.FrobeniusTorsor.Pullback
+public import TauCeti.Algebra.AlgebraicGroup.FrobeniusTorsor.Trivial
 public import TauCeti.Algebra.Category.CommAlgCat.BaseChange
 public import TauCeti.Algebra.Category.CommAlgCat.Perfect
+public import TauCeti.NumberTheory.LocalField.Unramified.KottwitzSet
 public import TauCeti.NumberTheory.LocalField.Unramified.RamifiedWittVector
 public import TauCeti.RingTheory.WittVector.Ramified.Functor
 
+import TauCeti.Algebra.Algebra.Equiv
+import TauCeti.CategoryTheory.Functor.Basic
 import TauCeti.RingTheory.Perfect.Basic
 
 /-!
@@ -29,6 +32,12 @@ Let `R` be the residue field of `Breve E`, an algebraic closure of `𝔽_q`. The
 `Breve E` with a Frobenius. For a linear algebraic group `G`, these correspond to the isocrystals
 with `G`-structure of Kottwitz by the Tannakian formalism, which is not used here.
 
+A point `b` of `G` with values in `Breve E` defines the trivial torsor with Frobenius `b σ`. This is
+a fully faithful functor from the groupoid of representatives of Kottwitz's set `B(G)` to the
+families over `R`, and a family is in its essential image if and only if its torsor has a section.
+Such a family has a class in `B(G)`. For a connected reductive group `G` every torsor over `Breve E`
+has a section, by a theorem of Steinberg, Borel and Springer, which is not proved here.
+
 ## Main definitions
 
 * `TauCeti.MaxUnramifiedCompletion.coefficientFunctor π`: the functor `R ↦ L_R`, with its Frobenius
@@ -37,11 +46,27 @@ with `G`-structure of Kottwitz by the Tannakian formalism, which is not used her
   `G`-isocrystals.
 * `TauCeti.MaxUnramifiedCompletion.coefficientEquiv π`: the isomorphism `L_R ≃ Breve E` for the
   residue field `R` of `Breve E`.
+* `TauCeti.MaxUnramifiedCompletion.kottwitzFunctor π`: the functor from the groupoid of `B(G)` to
+  the families over the residue field of `Breve E`.
+* `TauCeti.MaxUnramifiedCompletion.kottwitzClass π P hP`: the class in `B(G)` of a family `P` over
+  the residue field of `Breve E` whose torsor has a section.
 
 ## Main results
 
 * `TauCeti.MaxUnramifiedCompletion.coefficientEquiv_frobenius`: the isomorphism `L_R ≃ Breve E`
   respects the Frobenii.
+* `TauCeti.MaxUnramifiedCompletion.nonempty_iso_kottwitzFunctor_obj_iff`: the isocrystals of `b` and
+  `c` are isomorphic if and only if `b` and `c` have the same class in `B(G)`.
+* `TauCeti.MaxUnramifiedCompletion.kottwitzClass_eq_iff_nonempty_iso`: two families whose torsors
+  have sections are isomorphic if and only if they have the same class in `B(G)`.
+* `TauCeti.MaxUnramifiedCompletion.kottwitzClass_eq_mk_iff`: the class of a family is that of `b` if
+  and only if the family is isomorphic to the isocrystal of `b`.
+* `TauCeti.MaxUnramifiedCompletion.nonempty_map_ofPoint_iso_kottwitzFunctor_obj`: the pullback to a
+  geometric point of the trivial torsor with Frobenius `b σ` is the isocrystal of the image of `b`.
+* `TauCeti.MaxUnramifiedCompletion.kottwitzClass_map`: the class at a geometric point of a family
+  whose torsor has a section is the image of the class of the family.
+* `TauCeti.MaxUnramifiedCompletion.kottwitzClass_map_ofPoint`: the class at a geometric point of the
+  trivial torsor with Frobenius `b σ` is the class of the image of `b`.
 
 ## References
 
@@ -229,6 +254,226 @@ theorem coefficientEquiv_frobenius
     rw [← (geometricPointResidueEquiv E).commutes, map_eq_zero_iff _ (AlgEquiv.injective _)] at hπ
     rw [ghostComponent_zero, ghostComponent_zero, coeff_frobenius_of_algebraMap_eq_zero hπ, map_pow]
   exact IsStrictLift.tensorEquiv_frobenius _ hσ x
+
+/-! ### The isocrystals of points and Kottwitz's set -/
+
+section KottwitzSet
+
+open MonoidHom.TwistedConjGroupoid (conjugator conjugator_mul_mul_inv objEquiv)
+
+variable {H : Type v} [CommRing H] [HopfAlgebra E H]
+
+/-- The inverse `Breve E ≃ L_R` of `coefficientEquiv π` carries the arithmetic Frobenius to the
+Frobenius of `L_R`. -/
+theorem coefficientEquiv_symm_comp_frobenius :
+    ((coefficientEquiv π).symm : Breve E →ₐ[E] _).comp (frobenius E : Breve E →ₐ[E] Breve E) =
+      ((coefficientFrobenius.{u, u} π).app (geometricPoint E)).hom.comp
+        ((coefficientEquiv π).symm : Breve E →ₐ[E] _) :=
+  (coefficientEquiv π).symm_comp_eq_comp_symm_iff.2 (AlgHom.ext (coefficientEquiv_frobenius π))
+
+/-- **From the groupoid of `B(G)` to isocrystals over the geometric point.** The functor sends a
+point `b` of `G` with values in `Breve E` to the trivial `G`-torsor with Frobenius `b σ`, as a
+family of `G`-isocrystals over the residue field of `Breve E`. It is fully faithful. -/
+noncomputable def kottwitzFunctor : KottwitzGroupoid E H ⥤
+    FrobeniusTorsor H ((coefficientFrobenius.{u, u} π).app (geometricPoint E)).hom :=
+  (AlgHom.TwistedConjGroupoid.congrValue (coefficientEquiv π).symm
+    (coefficientEquiv_symm_comp_frobenius π)).functor ⋙ FrobeniusTorsor.ofPointFunctor _
+
+/-- The isocrystal of `b` is the trivial torsor with Frobenius `b σ`, for the point of `G` with
+values in `L_R` that corresponds to `b`. -/
+@[simp]
+theorem kottwitzFunctor_obj (b : KottwitzGroupoid E H) :
+    (kottwitzFunctor π).obj b = FrobeniusTorsor.ofPoint _
+      (AlgHom.mapValue ((coefficientEquiv π).symm : Breve E →ₐ[E] _) ((objEquiv _).symm b)) := by
+  rw [kottwitzFunctor, Functor.comp_obj, AlgHom.TwistedConjGroupoid.congrValue_functor,
+    FrobeniusTorsor.ofPointFunctor_obj, MonoidHom.TwistedConjGroupoid.objEquiv_symm_map_obj]
+
+/-- The functor `kottwitzFunctor π` sends an arrow `b ⟶ c`, given by a point `g` with
+`g * b * (σ g)⁻¹ = c`, to the left translation by the point of `G` with values in `L_R` that
+corresponds to `g`. -/
+@[simp]
+theorem kottwitzFunctor_map {b c : KottwitzGroupoid E H} (g : b ⟶ c) :
+    (kottwitzFunctor π).map g = eqToHom (kottwitzFunctor_obj π b) ≫
+      FrobeniusTorsor.ofPointMap
+        (AlgHom.mapValue ((coefficientEquiv π).symm : Breve E →ₐ[E] _) (conjugator g))
+        (by
+          rw [MonoidHom.map_mul_map_mul_inv_eq_map
+            (AlgHom.mapValue_comp_mapValue_eq (coefficientEquiv_symm_comp_frobenius π))
+            (conjugator_mul_mul_inv g)]) ≫
+      eqToHom (kottwitzFunctor_obj π c).symm := by
+  unfold kottwitzFunctor
+  rw [Functor.comp_map, FrobeniusTorsor.ofPointFunctor_map, FrobeniusTorsor.ofPointMap_congr
+    (b' := AlgHom.mapValue ((coefficientEquiv π).symm : Breve E →ₐ[E] _) ((objEquiv _).symm b))
+    (c' := AlgHom.mapValue ((coefficientEquiv π).symm : Breve E →ₐ[E] _) ((objEquiv _).symm c))
+    (by simp) (by simp) (AlgHom.TwistedConjGroupoid.conjugator_congrValue_functor_map _ _ g) _]
+  simp
+
+instance : (kottwitzFunctor (H := H) π).Full := by
+  unfold kottwitzFunctor
+  infer_instance
+
+instance : (kottwitzFunctor (H := H) π).Faithful := by
+  unfold kottwitzFunctor
+  infer_instance
+
+/-- **The isocrystals of `b` and `c` are isomorphic if and only if `b` and `c` have the same class
+in `B(G)`.** -/
+theorem nonempty_iso_kottwitzFunctor_obj_iff {b c : WithConv (H →ₐ[E] Breve E)} :
+    Nonempty ((kottwitzFunctor π).obj (objEquiv _ b) ≅ (kottwitzFunctor π).obj (objEquiv _ c)) ↔
+      (.mk _ b : KottwitzSet E H) = .mk _ c :=
+  (Functor.FullyFaithful.ofFullyFaithful (kottwitzFunctor π)).nonempty_iso_obj_iff.trans
+    MonoidHom.TwistedConjGroupoid.isIsomorphic_objEquiv_iff
+
+/-- A family of `G`-isocrystals over the geometric point comes from a point of `G` with values in
+`Breve E` if and only if its torsor has a section. -/
+theorem essImage_kottwitzFunctor_iff
+    {P : FrobeniusTorsor H ((coefficientFrobenius.{u, u} π).app (geometricPoint E)).hom} :
+    (kottwitzFunctor π).essImage P ↔
+      Nonempty (P.carrier →ₐ[(coefficientFunctor.{u, u} π).obj (geometricPoint E)]
+        (coefficientFunctor.{u, u} π).obj (geometricPoint E)) := by
+  rw [kottwitzFunctor, Functor.essImage_comp_apply_of_essSurj,
+    FrobeniusTorsor.essImage_ofPointFunctor_iff]
+
+/-- **The class in `B(G)` of a family over the geometric point** whose torsor has a section. It is
+the class of every point `b` of `G` with values in `Breve E` whose isocrystal is isomorphic to the
+family (`kottwitzClass_eq_mk_iff`), and is obtained from the class of the torsor in the
+`σ`-conjugacy classes of `G(L_R)` by the isomorphism `L_R ≃ Breve E`. -/
+noncomputable def kottwitzClass
+    (P : FrobeniusTorsor H ((coefficientFrobenius.{u, u} π).app (geometricPoint E)).hom)
+    (hP : Nonempty (P.carrier →ₐ[(coefficientFunctor.{u, u} π).obj (geometricPoint E)]
+      (coefficientFunctor.{u, u} π).obj (geometricPoint E))) : KottwitzSet E H :=
+  .map (AlgHom.mapValue (coefficientEquiv π : _ →ₐ[E] Breve E))
+    (AlgHom.mapValue_comp_mapValue_eq (AlgHom.ext (coefficientEquiv_frobenius π)))
+    (P.twistedConjClass hP)
+
+/-- The class in `B(G)` is the image of the class in the `σ`-conjugacy classes of `G(L_R)`. -/
+theorem kottwitzClass_def
+    {P : FrobeniusTorsor H ((coefficientFrobenius.{u, u} π).app (geometricPoint E)).hom}
+    (hP : Nonempty (P.carrier →ₐ[(coefficientFunctor.{u, u} π).obj (geometricPoint E)]
+      (coefficientFunctor.{u, u} π).obj (geometricPoint E))) :
+    kottwitzClass π P hP = .map (AlgHom.mapValue (coefficientEquiv π : _ →ₐ[E] Breve E))
+      (AlgHom.mapValue_comp_mapValue_eq (AlgHom.ext (coefficientEquiv_frobenius π)))
+      (P.twistedConjClass hP) :=
+  (rfl)
+
+/-- The class of the trivial torsor with Frobenius `b σ`, for a point `b` of `G` with values in
+`L_R`, is the class of the corresponding point with values in `Breve E`. -/
+@[simp]
+theorem kottwitzClass_ofPoint
+    (b : WithConv (H →ₐ[E] (coefficientFunctor.{u, u} π).obj (geometricPoint E))) :
+    kottwitzClass π (FrobeniusTorsor.ofPoint _ b)
+        (FrobeniusTorsor.exists_nonempty_iso_ofPoint_iff.1 ⟨b, ⟨Iso.refl _⟩⟩) =
+      .mk _ (AlgHom.mapValue (coefficientEquiv π : _ →ₐ[E] Breve E) b) := by
+  rw [kottwitzClass_def, FrobeniusTorsor.twistedConjClass_ofPoint,
+    MonoidHom.TwistedConjClasses.map_mk]
+
+/-- The class of a family is the class of `b` if and only if the family is isomorphic to the
+isocrystal of `b`. -/
+theorem kottwitzClass_eq_mk_iff
+    {P : FrobeniusTorsor H ((coefficientFrobenius.{u, u} π).app (geometricPoint E)).hom}
+    (hP : Nonempty (P.carrier →ₐ[(coefficientFunctor.{u, u} π).obj (geometricPoint E)]
+      (coefficientFunctor.{u, u} π).obj (geometricPoint E))) {b : WithConv (H →ₐ[E] Breve E)} :
+    kottwitzClass π P hP = .mk _ b ↔ Nonempty ((kottwitzFunctor π).obj (objEquiv _ b) ≅ P) := by
+  obtain ⟨b', ⟨e⟩⟩ := FrobeniusTorsor.exists_nonempty_iso_ofPoint_iff.2 hP
+  have hb' : (kottwitzFunctor π).obj
+      (objEquiv _ (AlgHom.mapValue (coefficientEquiv π : _ →ₐ[E] Breve E) b')) =
+        FrobeniusTorsor.ofPoint _ b' := by
+    rw [kottwitzFunctor_obj, Equiv.symm_apply_apply, ← MonoidHom.comp_apply,
+      ← AlgHom.mapValue_comp, AlgEquiv.symm_comp, AlgHom.mapValue_id, MonoidHom.id_apply]
+  rw [kottwitzClass_def, (FrobeniusTorsor.twistedConjClass_eq_mk_iff hP).2 ⟨e⟩,
+    MonoidHom.TwistedConjClasses.map_mk, ← nonempty_iso_kottwitzFunctor_obj_iff π, hb']
+  exact ⟨fun ⟨f⟩ ↦ ⟨f.symm ≪≫ e.symm⟩, fun ⟨f⟩ ↦ ⟨e.symm ≪≫ f.symm⟩⟩
+
+/-- The class of the isocrystal of `b` is the class of `b`. -/
+theorem kottwitzClass_kottwitzFunctor_obj (b : WithConv (H →ₐ[E] Breve E)) :
+    kottwitzClass π ((kottwitzFunctor π).obj (objEquiv _ b))
+      ((essImage_kottwitzFunctor_iff π).1 ((kottwitzFunctor π).obj_mem_essImage _)) = .mk _ b :=
+  (kottwitzClass_eq_mk_iff π _).2 ⟨Iso.refl _⟩
+
+/-- **Two families have the same class in `B(G)` if and only if they are isomorphic.** -/
+theorem kottwitzClass_eq_iff_nonempty_iso
+    {P Q : FrobeniusTorsor H ((coefficientFrobenius.{u, u} π).app (geometricPoint E)).hom}
+    (hP : Nonempty (P.carrier →ₐ[(coefficientFunctor.{u, u} π).obj (geometricPoint E)]
+      (coefficientFunctor.{u, u} π).obj (geometricPoint E)))
+    (hQ : Nonempty (Q.carrier →ₐ[(coefficientFunctor.{u, u} π).obj (geometricPoint E)]
+      (coefficientFunctor.{u, u} π).obj (geometricPoint E))) :
+    kottwitzClass π P hP = kottwitzClass π Q hQ ↔ Nonempty (P ≅ Q) := by
+  obtain ⟨b, hb⟩ := MonoidHom.TwistedConjClasses.mk_surjective _ (kottwitzClass π Q hQ)
+  obtain ⟨e⟩ := (kottwitzClass_eq_mk_iff π hQ).1 hb.symm
+  rw [← hb, kottwitzClass_eq_mk_iff]
+  exact ⟨fun ⟨f⟩ ↦ ⟨f.symm ≪≫ e⟩, fun ⟨f⟩ ↦ ⟨e ≪≫ f.symm⟩⟩
+
+/-- **The isocrystal of a loop group element at a geometric point.** For a point `b` of `G` with
+values in `L_R` and a map `x` from `R` to the residue field of `Breve E`, the pullback along `x` of
+the trivial torsor with Frobenius `b σ` is the isocrystal of the image of `b` in `G(Breve E)`. -/
+theorem nonempty_map_ofPoint_iso_kottwitzFunctor_obj
+    {R : CommAlgCat.PerfectFpAlgCat.{u} (ringChar 𝓀[E]) 𝓀[E]} (x : R ⟶ geometricPoint E)
+    (b : WithConv (H →ₐ[E] (coefficientFunctor.{u, u} π).obj R)) :
+    Nonempty (((isocrystalPrestack π H).map x.toLoc).toFunctor.obj
+        (FrobeniusTorsor.ofPoint ((coefficientFrobenius π).app R).hom b) ≅
+      (kottwitzFunctor π).obj (objEquiv _ (AlgHom.mapValue
+        ((coefficientEquiv π : _ →ₐ[E] Breve E).comp ((coefficientFunctor π).map x).hom) b))) := by
+  rw [kottwitzFunctor_obj, Equiv.symm_apply_apply, FrobeniusTorsor.pseudofunctor_map_toFunctor]
+  refine ⟨(FrobeniusTorsor.pullbackOfPoint _ _ ?_).symm⟩
+  rw [← MonoidHom.comp_apply, ← AlgHom.mapValue_comp, ← AlgHom.comp_assoc, AlgEquiv.symm_comp,
+    AlgHom.id_comp, Quiver.Hom.toLoc_as]
+
+/-- For a map `x` from `R` to the residue field of `Breve E`, the map `L_R → Breve E` that it
+induces commutes with the Frobenii. -/
+theorem coefficientEquiv_comp_map_comp_coefficientFrobenius
+    {R : CommAlgCat.PerfectFpAlgCat.{u} (ringChar 𝓀[E]) 𝓀[E]} (x : R ⟶ geometricPoint E) :
+    ((coefficientEquiv π : _ →ₐ[E] Breve E).comp ((coefficientFunctor π).map x).hom).comp
+        ((coefficientFrobenius π).app R).hom =
+      (frobenius E : Breve E →ₐ[E] Breve E).comp
+        ((coefficientEquiv π : _ →ₐ[E] Breve E).comp ((coefficientFunctor π).map x).hom) := by
+  have h : ((coefficientFrobenius.{u, u} π).app (geometricPoint E)).hom.comp
+      ((coefficientFunctor π).map x).hom =
+        ((coefficientFunctor π).map x).hom.comp ((coefficientFrobenius π).app R).hom :=
+    congrArg CommAlgCat.Hom.hom ((coefficientFrobenius π).naturality x)
+  have h' : (coefficientEquiv π : _ →ₐ[E] Breve E).comp
+      ((coefficientFrobenius.{u, u} π).app (geometricPoint E)).hom =
+        (frobenius E : Breve E →ₐ[E] Breve E).comp (coefficientEquiv π : _ →ₐ[E] Breve E) :=
+    AlgHom.ext (coefficientEquiv_frobenius π)
+  rw [AlgHom.comp_assoc, ← h, ← AlgHom.comp_assoc, h', AlgHom.comp_assoc]
+
+/-- **The class in `B(G)` at a geometric point** `x` of a family `P` over `R` whose torsor has a
+section is the image of the class of `P` under the map `L_R → Breve E` that `x` induces. -/
+theorem kottwitzClass_map
+    {R : CommAlgCat.PerfectFpAlgCat.{u} (ringChar 𝓀[E]) 𝓀[E]} (x : R ⟶ geometricPoint E)
+    {P : FrobeniusTorsor H ((coefficientFrobenius.{u, u} π).app R).hom}
+    (hP : Nonempty (P.carrier →ₐ[(coefficientFunctor.{u, u} π).obj R]
+      (coefficientFunctor.{u, u} π).obj R)) :
+    kottwitzClass π (((isocrystalPrestack π H).map x.toLoc).toFunctor.obj P)
+        (FrobeniusTorsor.nonempty_algHom_pullback hP _ _) =
+      .map (AlgHom.mapValue
+          ((coefficientEquiv π : _ →ₐ[E] Breve E).comp ((coefficientFunctor π).map x).hom))
+        (AlgHom.mapValue_comp_mapValue_eq
+          (coefficientEquiv_comp_map_comp_coefficientFrobenius π x)) (P.twistedConjClass hP) := by
+  obtain ⟨b, hb⟩ := MonoidHom.TwistedConjClasses.mk_surjective _ (P.twistedConjClass hP)
+  -- The family at `x` is by definition the pullback of `P`: see
+  -- `FrobeniusTorsor.pseudofunctor_map_toFunctor`. This cannot be a rewriting step, since the type
+  -- of `P` depends on the prestack.
+  refine (kottwitzClass_def π _).trans ((congrArg _ (FrobeniusTorsor.twistedConjClass_pullback hP
+    ((coefficientFunctor π).map x).hom _)).trans ?_)
+  rw [← hb, MonoidHom.TwistedConjClasses.map_mk, MonoidHom.TwistedConjClasses.map_mk,
+    MonoidHom.TwistedConjClasses.map_mk, AlgHom.mapValue_mapValue]
+
+/-- **The class in `B(G)` of a loop group element at a geometric point.** For a point `b` of `G`
+with values in `L_R` and a map `x` from `R` to the residue field of `Breve E`, the class at `x` of
+the trivial torsor with Frobenius `b σ` is the class of the image of `b` in `G(Breve E)`. -/
+theorem kottwitzClass_map_ofPoint
+    {R : CommAlgCat.PerfectFpAlgCat.{u} (ringChar 𝓀[E]) 𝓀[E]} (x : R ⟶ geometricPoint E)
+    (b : WithConv (H →ₐ[E] (coefficientFunctor.{u, u} π).obj R)) :
+    kottwitzClass π (((isocrystalPrestack π H).map x.toLoc).toFunctor.obj
+        (FrobeniusTorsor.ofPoint ((coefficientFrobenius π).app R).hom b))
+        (FrobeniusTorsor.nonempty_algHom_pullback
+          (FrobeniusTorsor.exists_nonempty_iso_ofPoint_iff.1 ⟨b, ⟨Iso.refl _⟩⟩) _ _) =
+      .mk _ (AlgHom.mapValue
+        ((coefficientEquiv π : _ →ₐ[E] Breve E).comp ((coefficientFunctor π).map x).hom) b) := by
+  rw [kottwitzClass_map π x (FrobeniusTorsor.exists_nonempty_iso_ofPoint_iff.1 ⟨b, ⟨Iso.refl _⟩⟩),
+    FrobeniusTorsor.twistedConjClass_ofPoint, MonoidHom.TwistedConjClasses.map_mk]
+
+end KottwitzSet
 
 end MaxUnramifiedCompletion
 

@@ -18,6 +18,9 @@ by evaluating the given functionals at each vector of `M`.
 If `M` is reflexive and the linear functionals on `N` separate points, then each retraction of the
 transpose of `f : M → N` is the transpose of a section of `f`
 (`LinearMap.exists_dualMap_eq_of_comp_dualMap_eq_id`).
+
+For arbitrary modules, transposition commutes with scalar multiplication
+(`LinearMap.dualMap_smul`).
 -/
 
 public section
@@ -27,7 +30,14 @@ open Module
 namespace LinearMap
 
 variable {R M N : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M]
-  [AddCommMonoid N] [Module R N] [IsReflexive R N]
+  [AddCommMonoid N] [Module R N]
+
+/-- Transposition commutes with scalar multiplication. -/
+@[simp]
+theorem dualMap_smul (r : R) (f : M →ₗ[R] N) : (r • f).dualMap = r • f.dualMap :=
+  map_smul Dual.transpose r f
+
+variable [IsReflexive R N]
 
 /-- Transposition is a linear equivalence when the target is reflexive. -/
 noncomputable def dualMapEquiv : (M →ₗ[R] N) ≃ₗ[R] (Dual R N →ₗ[R] Dual R M) :=

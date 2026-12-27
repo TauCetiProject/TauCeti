@@ -427,15 +427,15 @@ theorem cocharacterCentralizerHom_one
     (hl : (character L 1).comp l = (scale L r).comp (newtonHom hπ hσπ h)) :
     cocharacterCentralizerHom A hπ hσπ h hl = 1 := by
   -- `l` is trivial, since its composite with the character of slope `1` is.
-  have hl₀ : l = (Bialgebra.unitBialgHom L (LaurentPolynomial L)).comp
-      (Bialgebra.counitBialgHom L (L ⊗[E] H)) :=
+  have hl₀ : l = trivialCocharacter L (L ⊗[E] H) :=
     character_comp_injective L one_ne_zero <| hl.trans <| BialgHom.ext fun x ↦ by
-      simp only [newtonHom_one, BialgHom.comp_apply, Bialgebra.unitBialgHom_apply,
-        AlgHomClass.commutes]
+      simp only [newtonHom_one, trivialCocharacter_def, BialgHom.comp_apply,
+        Bialgebra.unitBialgHom_apply, AlgHomClass.commutes]
   have hl₁ : (AddMonoidAlgebra.toMultiplicativeBialgEquiv L L ℤ).toBialgHom.comp l =
       (Bialgebra.unitBialgHom L _).comp (Bialgebra.counitBialgHom L (L ⊗[E] H)) :=
     BialgHom.ext fun x ↦ by
-      simp only [hl₀, BialgHom.comp_apply, Bialgebra.unitBialgHom_apply, AlgHomClass.commutes]
+      simp only [hl₀, trivialCocharacter_def, BialgHom.comp_apply, Bialgebra.unitBialgHom_apply,
+        AlgHomClass.commutes]
   refine MonoidHom.ext fun u ↦ Subtype.ext ?_
   rw [coe_cocharacterCentralizerHom_apply, hl₁,
     DiagonalizableGroup.pointsHomOfBaseChange_unitBialgHom_comp_counitBialgHom]
