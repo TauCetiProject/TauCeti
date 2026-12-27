@@ -11,6 +11,8 @@ import TauCeti.Analysis.Fourier.L2Multiplier.LowPass
 import TauCeti.Analysis.Fourier.L2Multiplier.SquareIntegrableSymbol
 import TauCeti.Analysis.Fourier.LpSpace
 import TauCeti.Analysis.Fourier.Multiplier.Density
+import TauCeti.Analysis.Fourier.Multiplier.OperatorNorm
+import TauCeti.MeasureTheory.Function.Lp.Operator.Extension
 import TauCeti.MeasureTheory.Function.Lp.UnitBallBound
 import TauCeti.MeasureTheory.Function.LpSeminorm.TriangleInequality
 
@@ -27,7 +29,9 @@ frequency data. For `1 ≤ p < ∞` the two descriptions give the same `Lᵖ` es
 supremum of `‖T_m f‖_p` over the `L²` functions with `‖f‖_p ≤ 1`
 (`TauCeti.fourierMultiplierNorm_smul_id_eq_iSup`). This is how the scalar multiplier norms of
 Bochner `Lᵖ` are compared with norms of `Lᵖ` multipliers defined through `L²`, such as the level
-norms of Schatten-valued Fourier multipliers.
+norms of Schatten-valued Fourier multipliers. The bounded operator on `Lᵖ(V; H)` given by the
+multiplier bound agrees with `T_m` on `L² ∩ Lᵖ`
+(`ContinuousLinearMap.apply_toLp_ae_eq_fourierMultiplierCLM_of_fourier`).
 
 Both directions pass through a common Fourier core. Inverse Fourier transforms of Schwartz data
 are `L²` functions on which the two operators agree, and they suffice to test a multiplier bound
@@ -172,6 +176,58 @@ theorem fourierMultiplierBound_smul_id_iff [Fact (1 ≤ p)] (hp : p ≠ ∞)
         eLpNorm (fourierMultiplierCLM H m f) p volume ≤ C * eLpNorm f p volume :=
   ⟨fun h _ hf ↦ h.eLpNorm_fourierMultiplierCLM_le hp hf,
     fourierMultiplierBound_smul_id_of_eLpNorm_fourierMultiplierCLM_le hp⟩
+
+/-- On a Schwartz function `s`, the multiplier `T_m` on `L²` is the inverse Fourier integral of
+`m • 𝓕 s`. -/
+private theorem coeFn_fourierMultiplierCLM_toLp_schwartzMap (m : Lp ℂ ∞ (volume : Measure V))
+    (s : 𝓢(V, H)) :
+    fourierMultiplierCLM H m (s.toLp 2 volume) =ᵐ[volume]
+      𝓕⁻ (fun ξ ↦ (m ξ • ContinuousLinearMap.id ℂ H) (𝓕 (s : V → H) ξ)) := by
+  set f : Lp H 2 (volume : Measure V) := s.toLp 2
+  have h𝓕 : ⇑(𝓕 f : Lp H 2 (volume : Measure V)) =ᵐ[volume] 𝓕 (s : V → H) := by
+    rw [SchwartzMap.toLp_fourier_eq, ← SchwartzMap.fourier_coe]
+    exact (𝓕 s).coeFn_toLp two_ne_zero volume
+  have hm𝓕 : (fun ξ ↦ m ξ • (𝓕 f : Lp H 2 (volume : Measure V)) ξ) =ᵐ[volume]
+      fun ξ ↦ (m ξ • ContinuousLinearMap.id ℂ H) (𝓕 (s : V → H) ξ) := by
+    filter_upwards [h𝓕] with ξ hξ
+    rw [hξ, smul_apply, id_apply]
+  have hint : Integrable (𝓕 (s : V → H)) := by
+    rw [← SchwartzMap.fourier_coe]
+    exact (𝓕 s).integrable
+  filter_upwards [coeFn_fourierMultiplierCLM_of_integrable (ae_eq_refl m)
+    (((Lp.isFourierSymbol_smul_id (X := H) m).integrable_apply hint).congr hm𝓕.symm)] with x hx
+  rw [hx, Real.fourierInv_congr_ae hm𝓕]
+
+/-- **The operator on `Lᵖ` with symbol `m` extends the `L²` multiplier.** Let `T` be a bounded
+operator on `Lᵖ(V; H)`, `1 ≤ p < ∞`, which acts by `T (𝓕⁻ a) = 𝓕⁻ (m a)` on inverse Fourier
+transforms of integrable functions. Then `T f = T_m f` almost everywhere for every `f ∈ L² ∩ Lᵖ`. -/
+theorem _root_.ContinuousLinearMap.apply_toLp_ae_eq_fourierMultiplierCLM_of_fourier [Fact (1 ≤ p)]
+    (hp : p ≠ ∞) {m : Lp ℂ ∞ (volume : Measure V)}
+    (T : Lp H p (volume : Measure V) →L[ℂ] Lp H p (volume : Measure V))
+    (hT : ∀ (a : V → H) (_ha : Integrable a) (hap : MemLp (𝓕⁻ a) p volume),
+      T (hap.toLp (𝓕⁻ a)) =ᵐ[volume] 𝓕⁻ (fun ξ ↦ m ξ • a ξ))
+    {f : Lp H 2 (volume : Measure V)} (hf : MemLp f p volume) :
+    T (hf.toLp f) =ᵐ[volume] fourierMultiplierCLM H m f := by
+  have hp0 : p ≠ 0 := (zero_lt_one.trans_le Fact.out).ne'
+  have hb (f : Lp H 2 (volume : Measure V)) (hf : MemLp f p volume) :
+      eLpNorm (fourierMultiplierCLM H m f) p volume ≤ ‖T‖₊ * eLpNorm f p volume :=
+    (T.fourierMultiplierBound_of_fourier (Lp.isFourierSymbol_smul_id m)
+      hT).eLpNorm_fourierMultiplierCLM_le hp hf
+  -- `T` agrees on the dense Schwartz functions with the extension of `T_m` from `L² ∩ Lᵖ`.
+  suffices T = LinearMap.strongTypeExtension (fourierMultiplierCLM H m).toLinearMap ‖T‖₊ hb from
+    this ▸ LinearMap.strongTypeExtension_apply_of_memLp _ _ hb hp f hf
+  refine DFunLike.coe_injective ((SchwartzMap.denseRange_toLpCLM (E := V) (F := H)
+    (μ := volume) hp).equalizer T.continuous (ContinuousLinearMap.continuous _)
+    (funext fun s ↦ Lp.ext ?_))
+  have hs₂ := s.coeFn_toLp two_ne_zero (volume : Measure V)
+  have hsp : MemLp (s.toLp 2 (volume : Measure V)) p volume := (s.memLp p hp0 volume).ae_eq hs₂.symm
+  have hs : hsp.toLp _ = s.toLp p volume :=
+    Lp.ext (hsp.coeFn_toLp.trans (hs₂.trans (s.coeFn_toLp hp0 volume).symm))
+  have hS := LinearMap.strongTypeExtension_apply_of_memLp _ _ hb hp _ hsp
+  rw [hs] at hS
+  exact ((fourierMultiplier_apply_schwartz_of_frequency
+    (m := fun ξ ↦ m ξ • ContinuousLinearMap.id ℂ H) hT s).trans
+      (coeFn_fourierMultiplierCLM_toLp_schwartzMap m s).symm).trans hS.symm
 
 /-- **The scalar multiplier norm through `L²`.** For `1 ≤ p < ∞`, the optimal Bochner multiplier
 norm of the symbol `m • id_H` is the supremum of `‖T_m f‖_p` over the functions `f ∈ L²(V; H)`
