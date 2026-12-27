@@ -10,6 +10,9 @@ public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 public import TauCeti.LinearAlgebra.Matrix.Module.Submodule
 public import TauCeti.LinearAlgebra.LinearIndependent.Matrix
 import Mathlib.LinearAlgebra.FiniteDimensional.Basic
+public import Mathlib.LinearAlgebra.Matrix.ToLin
+public import TauCeti.NumberTheory.ModularForms.Derivative.ValueSpan
+public import TauCeti.NumberTheory.ModularForms.Derivative.Wronskian
 
 /-!
 # The representation on a slash-stable span
@@ -35,22 +38,30 @@ matrices define a representation of the group of those `γ` whose slash preserve
   depends only on the span (`slashStabilizer_eq_of_span_eq`), and the representation changes by
   conjugation (`slashRep_sum_smul`).
 
-Nothing here requires the family to solve an equation. Applied to a basis of the holomorphic
-solutions of a modular differential equation, these statements describe the action of the
-subgroup that actually preserves the solution space, and only of that subgroup.
+For a vector-valued function `X` transforming by a given representation `ρ` of a subgroup `Γ`,
+the coordinates in a basis of its actual value span are linearly independent. Their slash
+matrices are the matrices of the existing `valueSpanRepresentation`, the restriction of `ρ`
+to that span. Thus `Γ` maps into the coordinate family's slash stabilizer, and `slashRep`
+recovers the restricted representation in these coordinates. For holomorphic coordinates,
+`modularWronskian_valueSpan_slash` gives the Wronskian multiplier as the determinant of this
+restricted representation, including when the actual span is proper or zero. This is the
+actual-value-span step of ModularCovariantDifferentialEquations §§2.2 and 3.1; no equation,
+irreducibility, ambient spanning or cusp conclusion is assumed.
 
 ## References
 
 * T. Gannon, [*The theory of vector-valued modular forms for the modular
-  group*](https://arxiv.org/abs/1310.4458), §2. The restriction of the modular representation
-  to the span of its components motivates the slash-stable span and its coordinate
-  representation used here.
+  group*](https://arxiv.org/abs/1310.4458v1), Definition 2.2, equation (11), p. 6, and
+  Lemma 2.2(a), p. 7. The transformation and Wronskian laws motivate the application;
+  the actual-span coordinate identification below is derived from the existing value-span
+  and finite-dimensional linear-algebra APIs. Gannon's admissibility, holomorphy and cusp
+  hypotheses are not conclusions of the algebraic stabilizer construction.
 -/
 
 public noncomputable section
 
 open Matrix UpperHalfPlane
-open scoped MatrixGroups ModularForm
+open scoped MatrixGroups Manifold ModularForm
 
 namespace TauCeti
 
@@ -256,5 +267,76 @@ theorem slashRep_sum_smul {P : Matrix ι ι ℂ} (hF : LinearIndependent ℂ F)
   have hP := Matrix.linearIndependent_row_iff_isUnit.mp hG.row_of_sum_smul
   exact (slashRep_eq_iff hG γ _).mpr ((isSlashMatrix_slashRep (k := k) hF
     ⟨γ, by rw [← slashStabilizer_sum_smul hP]; exact γ.property⟩).conj hP)
+
+section ValueSpan
+
+variable {V : Type*} [AddCommMonoid V] [Module ℂ V] {Γ : Subgroup SL(2, ℤ)}
+  (X : ℍ → V) (ρ : Representation ℂ Γ V)
+  (hX : ∀ (γ : Γ) (τ : ℍ),
+    ρ γ (X τ) = (denom (γ : SL(2, ℤ)) τ ^ (-k)) • X ((γ : SL(2, ℤ)) • τ))
+  (b : Module.Basis ι ℂ (valueSpan X))
+
+/-- The coordinate slash matrix on the actual value span is the matrix of the given
+representation restricted to that span. No ambient spanning hypothesis is needed. -/
+theorem isSlashMatrix_valueSpanRepresentation (γ : Γ) :
+    IsSlashMatrix k (fun i τ ↦ b.coord i (toValueSpan X τ)) (γ : SL(2, ℤ))
+      (LinearMap.toMatrix b b
+        (valueSpanRepresentation X ρ (fun γ τ ↦ ⟨_, hX γ τ⟩) γ)) := by
+  intro i
+  ext τ
+  have haction :
+      valueSpanRepresentation X ρ (fun γ τ ↦ ⟨_, hX γ τ⟩) γ (toValueSpan X τ) =
+        (denom (γ : SL(2, ℤ)) τ ^ (-k)) •
+          toValueSpan X ((γ : SL(2, ℤ)) • τ) := by
+    apply Subtype.ext
+    simpa only [valueSpanRepresentation_apply, coe_toValueSpan, Submodule.coe_smul] using
+      hX γ τ
+  have h := congrFun
+    (LinearMap.toMatrix_mulVec_repr b b
+      (valueSpanRepresentation X ρ (fun γ τ ↦ ⟨_, hX γ τ⟩) γ) (toValueSpan X τ)) i
+  rw [haction] at h
+  simpa only [ModularForm.SL_slash_apply, Module.Basis.coord_apply, map_smul,
+    smul_apply, smul_eq_mul, Matrix.mulVec, dotProduct, Finset.sum_apply,
+    Pi.smul_apply, mul_comm] using h.symm
+
+include ρ hX in
+/-- The original subgroup acts inside the slash stabilizer of the actual-span coordinates.
+The coordinates' independence is supplied by `linearIndependent_coord_toValueSpan`. -/
+theorem le_slashStabilizer_coord_valueSpan {κ : Type*} [Finite κ]
+    (b : Module.Basis κ ℂ (valueSpan X)) :
+    Γ ≤ slashStabilizer k (fun i τ ↦ b.coord i (toValueSpan X τ)) := by
+  classical
+  let := Fintype.ofFinite κ
+  intro γ hγ
+  exact mem_slashStabilizer.mpr
+    ⟨_, isSlashMatrix_valueSpanRepresentation X ρ hX b ⟨γ, hγ⟩⟩
+
+/-- On the original subgroup, the coordinate representation constructed by `slashRep` is
+exactly the matrix of the representation restricted to the actual value span. -/
+theorem slashRep_valueSpanRepresentation (γ : Γ) :
+    slashRep k (linearIndependent_coord_toValueSpan X b)
+        (Subgroup.inclusion (le_slashStabilizer_coord_valueSpan X ρ hX b) γ) =
+      LinearMap.toMatrix b b
+        (valueSpanRepresentation X ρ (fun γ τ ↦ ⟨_, hX γ τ⟩) γ) := by
+  apply (slashRep_eq_iff (linearIndependent_coord_toValueSpan X b) _ _).mpr
+  exact isSlashMatrix_valueSpanRepresentation X ρ hX b γ
+
+/-- The Wronskian of holomorphic coordinates in a basis of the actual value span has
+multiplier the determinant of the given representation restricted to that span. Its order
+is the dimension of the actual span, with no positivity or ambient full-rank assumption. -/
+theorem modularWronskian_valueSpan_slash {s : ℕ}
+    (b : Module.Basis (Fin s) ℂ (valueSpan X))
+    (hhol : ∀ i, MDiff (fun τ ↦ b.coord i (toValueSpan X τ))) (γ : Γ) :
+    modularWronskian k (fun i τ ↦ b.coord i (toValueSpan X τ)) ∣[s * (k + s - 1)]
+        (γ : SL(2, ℤ)) =
+      fun τ ↦ (LinearMap.toMatrix b b
+        (valueSpanRepresentation X ρ (fun γ τ ↦ ⟨_, hX γ τ⟩) γ)).det *
+          modularWronskian k (fun i τ ↦ b.coord i (toValueSpan X τ)) τ := by
+  have h := modularWronskian_slash hhol
+    (isSlashMatrix_slashRep (linearIndependent_coord_toValueSpan X b)
+      (Subgroup.inclusion (le_slashStabilizer_coord_valueSpan X ρ hX b) γ))
+  rwa [slashRep_valueSpanRepresentation X ρ hX b γ] at h
+
+end ValueSpan
 
 end TauCeti
