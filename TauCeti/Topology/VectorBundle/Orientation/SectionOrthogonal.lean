@@ -8,6 +8,7 @@ module
 public import TauCeti.Topology.VectorBundle.Orientation.EulerClass
 public import TauCeti.Topology.VectorBundle.Orientation.Transverse
 public import TauCeti.Topology.VectorBundle.Subbundle.Orthogonal
+import TauCeti.Analysis.InnerProductSpace.OrthogonalSpanSingleton
 import TauCeti.Topology.VectorBundle.Orientation.FiberwiseEquiv
 
 /-!
@@ -80,11 +81,6 @@ variable {X : Type} [TopologicalSpace X] {F : Type*} [NormedAddCommGroup F] [Nor
   (hW : Continuous fun x ↦ (⟨x, W x⟩ : TotalSpace F E)) (hW₀ : ∀ x, W x ≠ 0)
   (hF : finrank ℝ F = n + 2)
 
-/-- A nonzero vector is not orthogonal to itself. -/
-private theorem notMem_orthogonal {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H]
-    {v : H} (hv : v ≠ 0) : v ∉ (ℝ ∙ v)ᗮ := fun h ↦
-  hv (inner_self_eq_zero.1 (Submodule.mem_orthogonal_singleton_iff_inner_right.1 h))
-
 /-- **The Euler class of the oriented orthogonal complement of a section.** For a continuous nowhere
 vanishing section `V` of an oriented bundle `E` of rank `n + 2`, the class `e(V^⊥) ∈ Hⁿ⁺¹(X; ℤ)` of
 the subbundle of orthogonal complements `(ℝ V x)^⊥`, oriented so that `f₀, …, fₙ` is positive
@@ -99,7 +95,7 @@ def orthogonalEulerClass :
   haveI := hS.vectorBundle
   (transverse (F' := Fin (n + 1) → ℝ) hF (finrank_fin_fun ℝ)
     (isEmbedding_totalSpace_subbundle F _ _).continuous s hV
-    fun x ↦ notMem_orthogonal (hV₀ x)).eulerClass (finrank_fin_fun ℝ)
+    fun x ↦ Submodule.notMem_orthogonal_span_singleton_self (hV₀ x)).eulerClass (finrank_fin_fun ℝ)
 
 section Model
 
@@ -143,7 +139,7 @@ theorem eulerClass_eq_orthogonalEulerClass (s' : VectorBundleOrientation F' E' (
   have hc₀ : c 0 ∉ (ℝ ∙ V x)ᗮ := by
     obtain ⟨r, hr, hrc⟩ := hray.exists_pos_left (hV₀ x) (c.ne_zero 0)
     rw [← hrc, Submodule.smul_mem_iff _ hr.ne']
-    exact notMem_orthogonal (hV₀ x)
+    exact Submodule.notMem_orthogonal_span_singleton_self (hV₀ x)
   rw [transverse_apply _ _ _ _ _ _ x hE hVx,
     ← Orientation.transverse_eq_of_sameRay _ hE hVx _ hc₀ hray, ← hb]
   refine (Basis.orientation_map b (φ x)).symm.trans
@@ -153,68 +149,40 @@ theorem eulerClass_eq_orthogonalEulerClass (s' : VectorBundleOrientation F' E' (
 
 end Model
 
-/-- A positive basis `b` of a hyperplane, for the orientation induced by a transverse vector `v`,
-together with the positive basis `v, b₀, …, bₙ` of the whole space. -/
-private theorem exists_basis_transverse {H : Type*} [AddCommGroup H] [Module ℝ H]
-    {S : Submodule ℝ H} (o : Orientation ℝ H (Fin (n + 2))) (hH : finrank ℝ H = n + 2)
-    (hS : finrank ℝ S = n + 1) {v : H} (hv : v ∉ S) :
-    ∃ (b : Basis (Fin (n + 1)) ℝ S) (c : Basis (Fin (n + 2)) ℝ H),
-      b.orientation = o.transverse hH hS hv ∧ c.orientation = o ∧ c 0 = v ∧
-        ∀ i, c i.succ = b i := by
-  have : FiniteDimensional ℝ H := .of_finrank_eq_succ hH
-  let b := (finBasisOfFinrankEq ℝ S hS).adjustToOrientation (o.transverse hH hS hv)
-  have hb : b.orientation = o.transverse hH hS hv := Basis.orientation_adjustToOrientation _ _
-  let c := Basis.mkFinConsOfNotMem v b hv hH
-  have hc : ⇑c = Fin.cons v (S.subtype ∘ b) := Basis.coe_mkFinConsOfNotMem v b hv hH
-  exact ⟨b, c, hb, (o.transverse_eq_orientation_iff hH hS hv b c hc).1 hb.symm, by simp [hc],
-    fun i ↦ by simp [hc]⟩
+/-- Suppose `V` and `W` have the same orthogonal complements, and `V` and the orientation `s` orient
+them as `W` and `s'` do. Then the Euler classes of `V^⊥` and `W^⊥` agree. -/
+private theorem orthogonalEulerClass_eq_of_transverse_eq
+    (s' : VectorBundleOrientation F E (Fin (n + 2))) (h : ∀ x, (ℝ ∙ V x)ᗮ = (ℝ ∙ W x)ᗮ)
+    (hs : ∀ x (hE : finrank ℝ (E x) = n + 2) (hVx : finrank ℝ (ℝ ∙ V x)ᗮ = n + 1)
+      (hv : V x ∉ (ℝ ∙ V x)ᗮ) (hw : W x ∉ (ℝ ∙ V x)ᗮ),
+      (s x).transverse hE hVx hv = (s' x).transverse hE hVx hw) :
+    s.orthogonalEulerClass hV hV₀ hF = s'.orthogonalEulerClass hW hW₀ hF := by
+  have : FiniteDimensional ℝ F := .of_finrank_eq_succ hF
+  let := subbundleTopology F (F' := Fin (n + 1) → ℝ) fun x ↦ (ℝ ∙ V x)ᗮ
+  have hS := hasLocalSubbundleFrames_orthogonal_span_singleton (𝕜 := ℝ) hV hV₀ hF
+  let := hS.fiberBundle
+  have := hS.vectorBundle
+  refine s'.eulerClass_eq_orthogonalEulerClass hW hW₀ hF _ (finrank_fin_fun ℝ)
+    (fun x ↦ LinearEquiv.ofEq _ _ (h x))
+    (isEmbedding_totalSpace_subbundle F _ fun x ↦ (ℝ ∙ V x)ᗮ).continuous fun x ↦ ?_
+  have hE := (VectorBundle.finrank_eq ℝ F E x).trans hF
+  have hVx : finrank ℝ (ℝ ∙ V x)ᗮ = n + 1 := by simpa using hS.finrank_eq x
+  have hw : W x ∉ (ℝ ∙ V x)ᗮ := by
+    rw [h]
+    exact Submodule.notMem_orthogonal_span_singleton_self (hW₀ x)
+  obtain ⟨b, c, hb, hc, hc₀, hcb⟩ := (s' x).exists_basis_transverse hE hVx hw
+  refine ⟨b, c, ?_, hc, hc₀ ▸ SameRay.rfl, hcb⟩
+  rw [hb, transverse_apply _ _ _ _ _ _ x hE hVx, hs x hE hVx _ hw]
 
 /-- **The Euler class of the orthogonal complement depends only on the direction of the section.**
 If two nowhere vanishing sections `V` and `W` point in the same direction at every point, then
 `e(V^⊥) = e(W^⊥)`. -/
 theorem orthogonalEulerClass_eq_of_sameRay (h : ∀ x, SameRay ℝ (V x) (W x)) :
     s.orthogonalEulerClass hV hV₀ hF = s.orthogonalEulerClass hW hW₀ hF := by
-  have : FiniteDimensional ℝ F := .of_finrank_eq_succ hF
-  let := subbundleTopology F (F' := Fin (n + 1) → ℝ) fun x ↦ (ℝ ∙ V x)ᗮ
-  have hS := hasLocalSubbundleFrames_orthogonal_span_singleton (𝕜 := ℝ) hV hV₀ hF
-  let := hS.fiberBundle
-  have := hS.vectorBundle
-  have hVW (x : X) : (ℝ ∙ V x)ᗮ = (ℝ ∙ W x)ᗮ := by
-    obtain ⟨r, hr, hrV⟩ := (h x).exists_pos_left (hV₀ x) (hW₀ x)
-    rw [← hrV, Submodule.span_singleton_smul_eq (IsUnit.mk0 r hr.ne')]
-  refine s.eulerClass_eq_orthogonalEulerClass hW hW₀ hF _ (finrank_fin_fun ℝ)
-    (fun x ↦ LinearEquiv.ofEq _ _ (hVW x))
-    (isEmbedding_totalSpace_subbundle F _ fun x ↦ (ℝ ∙ V x)ᗮ).continuous fun x ↦ ?_
-  have hE := (VectorBundle.finrank_eq ℝ F E x).trans hF
-  have hVx : finrank ℝ (ℝ ∙ V x)ᗮ = n + 1 := by simpa using hS.finrank_eq x
-  obtain ⟨b, c, hb, hc, hc₀, hcb⟩ :=
-    exists_basis_transverse (s x) hE hVx (notMem_orthogonal (hV₀ x))
-  refine ⟨b, c, ?_, hc, hc₀ ▸ (h x).symm, hcb⟩
-  rw [hb, transverse_apply _ _ _ _ _ _ x hE hVx]
-
-/-- **Reversing the section negates the Euler class of its orthogonal complement**:
-`e((-V)^⊥) = -e(V^⊥)`, since `(-V)^⊥` is `V^⊥` with the opposite orientation. -/
-theorem orthogonalEulerClass_neg_section
-    (hV' : Continuous fun x ↦ (⟨x, -V x⟩ : TotalSpace F E)) (hV₀' : ∀ x, -V x ≠ 0) :
-    s.orthogonalEulerClass hV' hV₀' hF = -s.orthogonalEulerClass hV hV₀ hF := by
-  have : FiniteDimensional ℝ F := .of_finrank_eq_succ hF
-  let := subbundleTopology F (F' := Fin (n + 1) → ℝ) fun x ↦ (ℝ ∙ V x)ᗮ
-  have hS := hasLocalSubbundleFrames_orthogonal_span_singleton (𝕜 := ℝ) hV hV₀ hF
-  let := hS.fiberBundle
-  have := hS.vectorBundle
-  have hneg (x : X) : (ℝ ∙ V x)ᗮ = (ℝ ∙ -V x)ᗮ := by
-    rw [← neg_one_smul ℝ (V x), Submodule.span_singleton_smul_eq isUnit_one.neg]
-  rw [orthogonalEulerClass.eq_def s hV, ← eulerClass_neg]
-  refine (s.eulerClass_eq_orthogonalEulerClass hV' hV₀' hF _ (finrank_fin_fun ℝ)
-    (fun x ↦ LinearEquiv.ofEq _ _ (hneg x))
-    (isEmbedding_totalSpace_subbundle F _ fun x ↦ (ℝ ∙ V x)ᗮ).continuous fun x ↦ ?_).symm
-  have hE := (VectorBundle.finrank_eq ℝ F E x).trans hF
-  have hVx : finrank ℝ (ℝ ∙ V x)ᗮ = n + 1 := by simpa using hS.finrank_eq x
-  have hv : -V x ∉ (ℝ ∙ V x)ᗮ := by rw [hneg]; exact notMem_orthogonal (hV₀' x)
-  obtain ⟨b, c, hb, hc, hc₀, hcb⟩ := exists_basis_transverse (s x) hE hVx hv
-  refine ⟨b, c, ?_, hc, hc₀ ▸ SameRay.rfl, hcb⟩
-  rw [hb, Orientation.transverse_neg_vector _ hE hVx (notMem_orthogonal (hV₀ x)), neg_apply,
-    transverse_apply _ _ _ _ _ _ x hE hVx]
+  refine s.orthogonalEulerClass_eq_of_transverse_eq hV hV₀ hW hW₀ hF s (fun x ↦ ?_)
+    fun x hE hVx hv hw ↦ ((s x).transverse_eq_of_sameRay hE hVx hv hw (h x)).symm
+  obtain ⟨r, hr, hrV⟩ := (h x).exists_pos_left (hV₀ x) (hW₀ x)
+  rw [← hrV, Submodule.span_singleton_smul_eq (IsUnit.mk0 r hr.ne')]
 
 /-- Reversing the orientation of the bundle negates the Euler class of the orthogonal complement of
 a section. -/
@@ -228,6 +196,17 @@ theorem orthogonalEulerClass_neg :
   have := hS.vectorBundle
   rw [orthogonalEulerClass.eq_def (-s), transverse_neg]
   exact eulerClass_neg _ _
+
+/-- **Reversing the section negates the Euler class of its orthogonal complement**:
+`e((-V)^⊥) = -e(V^⊥)`, since `(-V)^⊥` is `V^⊥` with the opposite orientation. -/
+theorem orthogonalEulerClass_neg_section
+    (hV' : Continuous fun x ↦ (⟨x, -V x⟩ : TotalSpace F E)) (hV₀' : ∀ x, -V x ≠ 0) :
+    s.orthogonalEulerClass hV' hV₀' hF = -s.orthogonalEulerClass hV hV₀ hF := by
+  rw [← orthogonalEulerClass_neg]
+  refine ((-s).orthogonalEulerClass_eq_of_transverse_eq hV hV₀ hV' hV₀' hF s (fun x ↦ ?_)
+    fun x hE hVx hv hw ↦ ?_).symm
+  · rw [← neg_one_smul ℝ (V x), Submodule.span_singleton_smul_eq isUnit_one.neg]
+  · rw [neg_apply, Orientation.transverse_neg, Orientation.transverse_neg_vector _ hE hVx hv]
 
 include hW in
 /-- **A second section kills the Euler class of the orthogonal complement.** If `W` is a continuous

@@ -187,9 +187,9 @@ instance : InvolutiveNeg (VectorFieldClass F E) where
     | mk V hV hV₀ => simp only [lift_mk, neg_neg]
 
 /-- The reverse of the class of `V` is the class of `-V`. -/
-theorem neg_mk (hV : Continuous fun x ↦ (⟨x, V x⟩ : TotalSpace F E)) (hV₀ : ∀ x, V x ≠ 0)
-    (hV' : Continuous fun x ↦ (⟨x, -V x⟩ : TotalSpace F E)) (hV₀' : ∀ x, -V x ≠ 0) :
-    -mk hV hV₀ = mk hV' hV₀' :=
+@[simp]
+theorem neg_mk (hV : Continuous fun x ↦ (⟨x, V x⟩ : TotalSpace F E)) (hV₀ : ∀ x, V x ≠ 0) :
+    -mk hV hV₀ = mk (hV.neg_totalSpace ℝ) fun x ↦ neg_ne_zero.2 (hV₀ x) :=
   (rfl)
 
 end VectorFieldClass

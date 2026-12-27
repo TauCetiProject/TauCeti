@@ -122,21 +122,21 @@ private theorem exists_basis_determinantLine
     rw [Basis.reindex_apply, Equiv.symm_apply_apply, Basis.complexToReal_apply,
       FiniteDimensional.basisSingleton_apply, hφ]
     fin_cases k
-    · simpa using congrArg (fun i : Fin 2 ↦ EuclideanSpace.single i.succ (1 : ℝ))
-        (complexRealIndexEquiv_apply_zero 1 0)
-    · simpa using congrArg (fun i : Fin 2 ↦ EuclideanSpace.single i.succ (1 : ℝ))
-        (complexRealIndexEquiv_apply_one 1 0)
+    · rw [Fin.zero_eta, complexRealIndexEquiv_apply_zero]
+      simp [axisPlaneInclusion_one]
+    · rw [Fin.mk_one, complexRealIndexEquiv_apply_one]
+      simp [axisPlaneInclusion_I]
 
 /-- **The first Chern class of the `Spinᶜ` structure of a plane field is the Euler class of the
 plane field**: `c₁(𝔰_ξ) = e(ξ)` for `ξ = R^⊥`, where `R` is a continuous section of unit vectors of
 an oriented rank-three bundle. -/
 theorem firstChernClass_planeFieldSpinCStructure_eq_orthogonalEulerClass
     (hR : Continuous fun x ↦ (⟨x, R x⟩ : TotalSpace F E)) (hR₁ : ∀ x, ‖R x‖ = 1)
-    (hR₀ : ∀ x, R x ≠ 0) (hF : finrank ℝ F = 3) :
+    (hF : finrank ℝ F = 3) :
     (planeFieldSpinCStructure s o₀ hR hR₁ hF).firstChernClass =
-      s.orthogonalEulerClass hR hR₀ hF := by
+      s.orthogonalEulerClass hR (fun x ↦ norm_ne_zero_iff.1 (by simp [hR₁ x])) hF := by
   rw [SpinCStructure.firstChernClass_def, lineFirstChernClass_def, complexEulerClass_def]
-  refine s.eulerClass_eq_orthogonalEulerClass hR hR₀ hF _ _
+  refine s.eulerClass_eq_orthogonalEulerClass hR _ hF _ _
     (planeFieldDeterminantLineEquivPlane s o₀ hR hR₁ hF)
     continuous_planeFieldDeterminantLineEquivPlane fun x ↦ ?_
   obtain ⟨b, c, hc, hc₀, hcb⟩ := exists_basis_determinantLine s hR hR₁ hF x
@@ -157,8 +157,7 @@ theorem firstChernClass_vectorFieldSpinCStructure
     (vectorFieldSpinCStructure s o₀ hV hV₀ hF).firstChernClass =
       s.orthogonalEulerClass hV hV₀ hF := by
   rw [vectorFieldSpinCStructure_eq,
-    firstChernClass_planeFieldSpinCStructure_eq_orthogonalEulerClass s _ _
-      (fun x ↦ (NormedSpace.normalize_eq_zero_iff _).not.2 (hV₀ x))]
+    firstChernClass_planeFieldSpinCStructure_eq_orthogonalEulerClass]
   exact s.orthogonalEulerClass_eq_of_sameRay _ _ hV hV₀ hF fun x ↦
     SameRay.sameRay_nonneg_smul_left _ (inv_nonneg.2 (norm_nonneg _))
 
@@ -203,10 +202,7 @@ theorem firstChernClass_neg (hF : finrank ℝ F = 3) (c : VectorFieldClass F E) 
     (-c).firstChernClass s hF = -c.firstChernClass s hF := by
   induction c using VectorFieldClass.ind with
   | mk V hV hV₀ =>
-    have hV' := hV.neg_totalSpace ℝ
-    have hV₀' (x : X) : -V x ≠ 0 := neg_ne_zero.2 (hV₀ x)
-    rw [neg_mk hV hV₀ hV' hV₀', firstChernClass_mk, firstChernClass_mk,
-      s.orthogonalEulerClass_neg_section hV hV₀ hF hV' hV₀']
+    rw [neg_mk, firstChernClass_mk, firstChernClass_mk, s.orthogonalEulerClass_neg_section hV hV₀]
 
 end VectorFieldClass
 

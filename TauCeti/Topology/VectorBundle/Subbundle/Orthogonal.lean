@@ -154,17 +154,6 @@ section Section
 
 variable {V : Π x, E x}
 
-omit [NormedAddCommGroup F] [NormedSpace 𝕜 F] in
-/-- **The lines spanned by a nowhere vanishing section form a subbundle**: the section itself is a
-continuous frame. -/
-theorem hasLocalSubbundleFrames_span_singleton
-    (hV : Continuous fun x ↦ (⟨x, V x⟩ : TotalSpace F E)) (hV₀ : ∀ x, V x ≠ 0) :
-    HasLocalSubbundleFrames F (Fin 1) fun x ↦ 𝕜 ∙ V x :=
-  hasLocalSubbundleFrames_iff.2 fun x ↦ ⟨univ, isOpen_univ, mem_univ x, fun _ ↦ V,
-    { continuousOn _ := hV.continuousOn
-      linearIndependent {x} _ := linearIndependent_unique_iff.2 (hV₀ x)
-      span_eq _ := by rw [range_const] }⟩
-
 /-- **The orthogonal complement of a nowhere vanishing section is a subbundle** of corank one. -/
 theorem hasLocalSubbundleFrames_orthogonal_span_singleton [FiberBundle F E] [VectorBundle 𝕜 F E]
     [ContinuousFiberNorm F E] {k : ℕ}

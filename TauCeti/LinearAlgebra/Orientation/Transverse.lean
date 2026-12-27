@@ -64,6 +64,7 @@ fibres.
 
 * `Orientation.transverse_eq_orientation_iff`: a basis `b` of `W` is positive exactly when the
   basis `v, b 0, …, b (k - 1)` of `V` is.
+* `Orientation.exists_basis_transverse`: for `k ≠ 0` there are such positive bases.
 * `Orientation.transverse_eq_orientation_iff_det`: the same, read through the determinant with
   respect to any basis of `V`.
 * `Orientation.transverse_neg`: reversing the orientation of `V` reverses the induced
@@ -139,6 +140,22 @@ theorem transverse_eq_orientation_iff (b : Basis (Fin k) R W) (c : Basis (Fin (k
     rw [eq_comm, ← b₀.orientation_ne_iff_eq_neg, ← c₀.orientation_ne_iff_eq_neg, ne_comm,
       ne_comm (a := c.orientation)]
     exact not_congr key.symm
+
+/-- **Positive bases adapted to a transverse vector.** If `W` has dimension `k ≠ 0`, it has a basis
+`b`, positive for the orientation induced by `o` and `v ∉ W`, such that `v, b 0, …, b (k - 1)` is a
+positive basis `c` of `V`. For `k = 0` the only basis of `W` is empty, and the basis `v` of `V` may
+be negative. -/
+theorem exists_basis_transverse [NeZero k] :
+    ∃ (b : Basis (Fin k) R W) (c : Basis (Fin (k + 1)) R V),
+      b.orientation = o.transverse hV hW hv ∧ c.orientation = o ∧ c 0 = v ∧
+        ∀ i, c i.succ = b i := by
+  have : FiniteDimensional R V := .of_finrank_eq_succ hV
+  let b := (o.transverse hV hW hv).someBasis (by simp [hW])
+  have hb : b.orientation = o.transverse hV hW hv := someBasis_orientation _ _
+  let c := Basis.mkFinConsOfNotMem v b hv hV
+  have hc : ⇑c = Fin.cons v (W.subtype ∘ b) := Basis.coe_mkFinConsOfNotMem v b hv hV
+  exact ⟨b, c, hb, (o.transverse_eq_orientation_iff hV hW hv b c hc).1 hb.symm, by simp [hc],
+    fun i ↦ by simp [hc]⟩
 
 /-- **The transverse orientation through determinants.** For any basis `e` of `V`, a basis `b` of
 `W` is positive for the orientation induced by `o` and `v` exactly when the determinant
