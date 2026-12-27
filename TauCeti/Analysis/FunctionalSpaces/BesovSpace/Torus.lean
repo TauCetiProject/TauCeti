@@ -1183,25 +1183,22 @@ variable {ι X Y : Type*} [SeminormedAddCommGroup X] [NormedSpace ℂ X] [Semino
 /-- Bundles a bilinear series of formal Fourier series whose coefficientwise sums belong to
 `B^s_{p,q}(𝕋ᵈ)`, with a bilinear norm bound, as a continuous bilinear map into `B^s_{p,q}(𝕋ᵈ)`. -/
 def mkContinuousOfHasSum₂ : X →L[ℂ] Y →L[ℂ] BesovSpace φ s p q :=
-  .ofTendstoOfInjective₂ (l := atTop) (coeffₗ φ s p q) coeffₗ_injective
-    (fun t : Finset ι ↦ ∑ i ∈ t, term i) fun x y ↦ by simpa [HasSum] using h x y
+  .ofHasSumOfInjective₂ (coeffₗ φ s p q) coeffₗ_injective term h
 
 /-- The Fourier coefficients of `mkContinuousOfHasSum₂ term h x y` are the sum of the series
 `∑ᵢ term i x y`. -/
 theorem hasSum_mkContinuousOfHasSum₂ (x : X) (y : Y) :
-    HasSum (fun i ↦ term i x y) (mkContinuousOfHasSum₂ term h x y).coeff := by
-  simpa [HasSum, mkContinuousOfHasSum₂] using
-    ContinuousLinearMap.tendsto_ofTendstoOfInjective₂ (l := atTop) (coeffₗ φ s p q)
-      coeffₗ_injective (fun t : Finset ι ↦ ∑ i ∈ t, term i) (C := C) _ x y
+    HasSum (fun i ↦ term i x y) (mkContinuousOfHasSum₂ term h x y).coeff :=
+  ContinuousLinearMap.hasSum_ofHasSumOfInjective₂ (coeffₗ φ s p q) coeffₗ_injective term h x y
 
 /-- Pointwise norm bound for `mkContinuousOfHasSum₂`. -/
 theorem norm_mkContinuousOfHasSum₂_apply_le (x : X) (y : Y) :
     ‖mkContinuousOfHasSum₂ term h x y‖ ≤ C * ‖x‖ * ‖y‖ :=
-  ContinuousLinearMap.norm_ofTendstoOfInjective₂_apply_le _ _ _ _ x y
+  ContinuousLinearMap.norm_ofHasSumOfInjective₂_apply_le _ _ _ _ x y
 
 /-- Operator-norm bound for `mkContinuousOfHasSum₂`. -/
 theorem norm_mkContinuousOfHasSum₂_le (hC : 0 ≤ C) : ‖mkContinuousOfHasSum₂ term h‖ ≤ C :=
-  ContinuousLinearMap.norm_ofTendstoOfInjective₂_le _ _ _ _ hC
+  ContinuousLinearMap.norm_ofHasSumOfInjective₂_le _ _ _ _ hC
 
 end BilinearSeries
 

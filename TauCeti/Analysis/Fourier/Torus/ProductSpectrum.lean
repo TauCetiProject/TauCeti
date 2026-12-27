@@ -23,6 +23,9 @@ trigonometric polynomial, the coefficients of `f g` are the convolution
 ## Main declarations
 
 * `TauCeti.UnitAddTorus.hasSum_mFourierCoeff_lpSMul`: the convolution formula.
+* `TauCeti.UnitAddTorus.mFourierCoeff_lpSMul_eq_zero_of_forall_norm_le`: if `f` has frequencies in
+  a ball and `g` has no frequency `n - m` with `m` in that ball, then `n` is not a frequency of
+  `f g`.
 * `TauCeti.UnitAddTorus.mFourierCoeff_lpSMul_eq_zero_of_add_lt_norm`: if `f` and `g` have
   frequencies in the balls of radius `R₁` and `R₂`, then `f g` has frequencies in the ball of
   radius `R₁ + R₂`.
@@ -78,6 +81,18 @@ theorem hasSum_mFourierCoeff_lpSMul (hf : Summable (mFourierCoeff f))
   filter_upwards [Lp.coeFn_lpSMul (r := r) f g, hfF] with x hx hx'
   rw [hx, Pi.smul_apply', hx', smul_eq_mul]
 
+/-- If the frequencies of `f` lie in the ball of radius `R` and no frequency `m` in that ball has
+`n - m` among the frequencies of `g`, then `n` is not a frequency of `f g`. -/
+theorem mFourierCoeff_lpSMul_eq_zero_of_forall_norm_le {R : ℝ}
+    (hf : ∀ m, R < ‖latticePoint m‖ → mFourierCoeff f m = 0) {n : d → ℤ}
+    (hg : ∀ m, ‖latticePoint m‖ ≤ R → mFourierCoeff g (n - m) = 0) :
+    mFourierCoeff (f • g : Lp ℂ r (volume : Measure (UnitAddTorus d))) n = 0 := by
+  refine (hasSum_mFourierCoeff_lpSMul (summable_of_forall_lt_norm_latticePoint hf) g n).unique
+    (hasSum_zero.congr_fun fun m ↦ ?_)
+  rcases lt_or_ge R ‖latticePoint m‖ with hm | hm
+  · rw [hf m hm, zero_mul]
+  · rw [hg m hm, mul_zero]
+
 /-- **Frequencies of a product add up: balls.** If the frequencies of `f` lie in the ball of
 radius `R₁` and those of `g` in the ball of radius `R₂`, then the frequencies of `f g` lie in the
 ball of radius `R₁ + R₂`. -/
@@ -86,13 +101,9 @@ theorem mFourierCoeff_lpSMul_eq_zero_of_add_lt_norm {R₁ R₂ : ℝ}
     (hg : ∀ m, R₂ < ‖latticePoint m‖ → mFourierCoeff g m = 0) {n : d → ℤ}
     (hn : R₁ + R₂ < ‖latticePoint n‖) :
     mFourierCoeff (f • g : Lp ℂ r (volume : Measure (UnitAddTorus d))) n = 0 := by
-  refine (hasSum_mFourierCoeff_lpSMul (summable_of_forall_lt_norm_latticePoint hf) g n).unique
-    (hasSum_zero.congr_fun fun m ↦ ?_)
-  rcases lt_or_ge R₁ ‖latticePoint m‖ with hm | hm
-  · rw [hf m hm, zero_mul]
-  · rw [hg (n - m), mul_zero]
-    rw [latticePoint_sub]
-    linarith [norm_sub_norm_le (latticePoint n) (latticePoint m)]
+  refine mFourierCoeff_lpSMul_eq_zero_of_forall_norm_le hf fun m hm ↦ hg (n - m) ?_
+  rw [latticePoint_sub]
+  linarith [norm_sub_norm_le (latticePoint n) (latticePoint m)]
 
 /-- **Frequencies of a product add up: complements of balls.** If the frequencies of `f` lie in the
 ball of radius `R₁` and those of `g` outside the open ball of radius `R₂`, then the frequencies of
@@ -102,12 +113,8 @@ theorem mFourierCoeff_lpSMul_eq_zero_of_norm_lt_sub {R₁ R₂ : ℝ}
     (hg : ∀ m, ‖latticePoint m‖ < R₂ → mFourierCoeff g m = 0) {n : d → ℤ}
     (hn : ‖latticePoint n‖ < R₂ - R₁) :
     mFourierCoeff (f • g : Lp ℂ r (volume : Measure (UnitAddTorus d))) n = 0 := by
-  refine (hasSum_mFourierCoeff_lpSMul (summable_of_forall_lt_norm_latticePoint hf) g n).unique
-    (hasSum_zero.congr_fun fun m ↦ ?_)
-  rcases lt_or_ge R₁ ‖latticePoint m‖ with hm | hm
-  · rw [hf m hm, zero_mul]
-  · rw [hg (n - m), mul_zero]
-    rw [latticePoint_sub]
-    linarith [norm_sub_le (latticePoint n) (latticePoint m)]
+  refine mFourierCoeff_lpSMul_eq_zero_of_forall_norm_le hf fun m hm ↦ hg (n - m) ?_
+  rw [latticePoint_sub]
+  linarith [norm_sub_le (latticePoint n) (latticePoint m)]
 
 end TauCeti.UnitAddTorus

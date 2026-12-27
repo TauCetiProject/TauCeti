@@ -890,32 +890,30 @@ variable {X Y : Type*} [NormedAddCommGroup X] [NormedSpace ℂ X]
 /-- Bundles a bilinear series of `Lʳ` pieces whose sums in `𝓢'(E, F)` belong to `B^γ_{r,q}` with a
 bilinear norm bound as a continuous bilinear map into `B^γ_{r,q}`. -/
 def mkContinuousOfHasSum₂ : X →L[ℂ] Y →L[ℂ] BesovSpace F φ γ r q :=
-  .ofTendstoOfInjective₂ (toDistrCLM F φ γ r q) toDistrCLM_injective (l := Filter.atTop)
-    (fun t ↦ ∑ j ∈ t, (term j).compr₂ (Lp.toTemperedDistributionCLM F volume r).toLinearMap)
-    fun x y ↦ (hC x y).imp fun _ hw ↦ ⟨by
-      -- An unconditional sum is the `atTop` limit of the partial sums over finsets.
-      have h := hw.1
-      rw [HasSum, SummationFilter.unconditional_filter] at h
-      rw [toDistrCLM_apply]
-      exact h.congr fun t ↦ by simp, hw.2⟩
+  .ofHasSumOfInjective₂ (toDistrCLM F φ γ r q) toDistrCLM_injective
+    (fun j ↦ (term j).compr₂ (Lp.toTemperedDistributionCLM F volume r).toLinearMap)
+    fun x y ↦ by simpa using hC x y
 
 /-- The bilinear map built by `mkContinuousOfHasSum₂` has underlying tempered distribution equal to
 the sum of the series `∑' j, (term j x y : 𝓢'(E, F))`. -/
 theorem hasSum_mkContinuousOfHasSum₂ (x : X) (y : Y) :
     HasSum (fun j ↦ (term j x y : 𝓢'(E, F)))
       (mkContinuousOfHasSum₂ term hC x y).toDistr := by
-  rw [HasSum, SummationFilter.unconditional_filter, ← toDistrCLM_apply, mkContinuousOfHasSum₂]
-  exact (ContinuousLinearMap.tendsto_ofTendstoOfInjective₂ _ _ _ _ x y).congr fun t ↦ by simp
+  simpa [mkContinuousOfHasSum₂] using
+    ContinuousLinearMap.hasSum_ofHasSumOfInjective₂ (toDistrCLM F φ γ r q)
+      toDistrCLM_injective
+      (fun j ↦ (term j).compr₂ (Lp.toTemperedDistributionCLM F volume r).toLinearMap) (C := C)
+      _ x y
 
 /-- Pointwise norm bound for `mkContinuousOfHasSum₂`. -/
 theorem norm_mkContinuousOfHasSum₂_apply_le (x : X) (y : Y) :
     ‖mkContinuousOfHasSum₂ term hC x y‖ ≤ C * ‖x‖ * ‖y‖ :=
-  ContinuousLinearMap.norm_ofTendstoOfInjective₂_apply_le _ _ _ _ x y
+  ContinuousLinearMap.norm_ofHasSumOfInjective₂_apply_le _ _ _ _ x y
 
 /-- Operator-norm bound for `mkContinuousOfHasSum₂`. -/
 theorem norm_mkContinuousOfHasSum₂_le (hC0 : 0 ≤ C) :
     ‖mkContinuousOfHasSum₂ term hC‖ ≤ C :=
-  ContinuousLinearMap.norm_ofTendstoOfInjective₂_le _ _ _ _ hC0
+  ContinuousLinearMap.norm_ofHasSumOfInjective₂_le _ _ _ _ hC0
 
 end BilinearSeries
 
