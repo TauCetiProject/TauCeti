@@ -24,7 +24,7 @@ identifies morphisms into a relative affine spectrum with algebra maps on global
 
 public section
 
-open CategoryTheory Limits Opposite
+open CategoryTheory Limits Opposite MonoidalCategory
 
 universe schemeUniverse
 
@@ -171,6 +171,23 @@ theorem schemePointsAlgΓEquiv_precomp
   -- Both sides are the composite of the same three algebra homomorphisms. `Category.assoc` does not
   -- rewrite here, because the middle object has the two presentations of `algSpec_obj_eq_spec`.
   congr 1
+
+/-- **Rational points of a relative affine spectrum.** A section over `Spec R` of the spectrum of
+an `R`-algebra `A`, a morphism from the monoidal unit `Spec R` of `Over (Spec R)`, is the spectrum
+of an `R`-algebra homomorphism `A →ₐ[R] R`. -/
+theorem exists_algHom_left_eq_specMap {A : Type schemeUniverse} [CommRing A] [Algebra R A]
+    (g : 𝟙_ (Over (Spec (CommRingCat.of R))) ⟶
+      (Spec (CommRingCat.of A)).asOver (Spec (CommRingCat.of R))) :
+    ∃ φ : A →ₐ[R] R, g.left = Spec.map (CommRingCat.ofHom (φ : A →+* R)) := by
+  let ψ := Spec.preimage g.left
+  have hψ : Spec.map ψ = g.left := Spec.map_preimage g.left
+  have hw : CommRingCat.ofHom (algebraMap R A) ≫ ψ = 𝟙 _ := by
+    apply Spec.map_injective
+    rw [Spec.map_comp, hψ, Spec.map_id]
+    -- The structure morphism of `asOver` is the spectrum of the algebra map, and that of the
+    -- monoidal unit is the identity.
+    exact Over.w g
+  exact ⟨{ ψ.hom with commutes' := fun r ↦ congrArg (fun f ↦ f.hom r) hw }, hψ.symm⟩
 
 end SpecPoints
 

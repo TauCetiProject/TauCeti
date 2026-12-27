@@ -59,6 +59,8 @@ action transports across `R ⊗[R] V ≃ₗ[R] V` to a representation on `V` its
 * `TauCeti.Comodule.lid_endOfPoint`: the equivalence `R ⊗[R] M ≃ₗ[R] M` intertwines the two actions
   of a base-valued point; `TauCeti.Comodule.basePointsRepresentation_eq_conj_endOfPoint` states this
   as a conjugation of endomorphisms.
+* `TauCeti.Comodule.pointsAction_eq_baseChange`: on `R ⊗[R] M`, a base-valued point acts by the
+  base change of its action on `M`.
 * `TauCeti.Comodule.mapsTo_endOfPoint_baseChange_iff_basePointsRepresentation`: a base-valued point
   preserves a submodule exactly when it preserves its scalar extension along the identity.
 * `TauCeti.Comodule.isNilpotent_endOfPoint_sub_one_iff`: a base-valued point acts unipotently on
@@ -185,6 +187,24 @@ theorem basePointsRepresentation_eq_conj_endOfPoint (g : WithConv (H →ₐ[R] R
     basePointsRepresentation (H := H) M g = (TensorProduct.lid R M).conj (endOfPoint M g.ofConv) :=
   LinearMap.ext fun m ↦ by
     rw [LinearEquiv.conj_apply_apply, lid_endOfPoint, LinearEquiv.apply_symm_apply]
+
+/-- **Base-valued points act on the scalar extension along the identity by base change.** The
+automorphism of `R ⊗[R] M` given by a base-valued point is the base change of the automorphism of
+`M` given by `basePointsRepresentation`. -/
+theorem pointsAction_eq_baseChange (g : WithConv (H →ₐ[R] R)) :
+    pointsAction M g = ((LinearMap.GeneralLinearGroup.generalLinearEquiv R M)
+      (Representation.asGroupHom (basePointsRepresentation (H := H) M) g)).baseChange R R M M := by
+  apply LinearEquiv.toLinearMap_injective
+  refine TensorProduct.ext' fun r m ↦ ?_
+  have h1 : endOfPoint M g.ofConv (1 ⊗ₜ[R] m) =
+      1 ⊗ₜ[R] basePointsRepresentation (H := H) M g m := by
+    apply (TensorProduct.lid R M).injective
+    rw [lid_endOfPoint, TensorProduct.lid_tmul, TensorProduct.lid_tmul, one_smul, one_smul]
+  have h2 : r ⊗ₜ[R] m = r • (1 ⊗ₜ[R] m : R ⊗[R] M) := by
+    rw [TensorProduct.smul_tmul', smul_eq_mul, mul_one]
+  rw [pointsAction_toLinearMap, LinearEquiv.coe_toLinearMap, LinearEquiv.baseChange_tmul,
+    LinearMap.GeneralLinearGroup.coeFn_generalLinearEquiv, Representation.asGroupHom_apply,
+    h2, LinearMap.map_smul, h1, TensorProduct.smul_tmul', smul_eq_mul, mul_one]
 
 /-- A base-valued point preserves the scalar extension of a submodule along the identity exactly
 when it preserves the submodule. -/
