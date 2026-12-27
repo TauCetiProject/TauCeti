@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.BilinearMap
 public import Mathlib.LinearAlgebra.Quotient.Basic
 public import Mathlib.Algebra.Module.Projective
+public import Mathlib.RingTheory.Ideal.Operations
 import Mathlib.LinearAlgebra.Basis.VectorSpace
 import Mathlib.LinearAlgebra.Isomorphisms
 import Mathlib.LinearAlgebra.Quotient.Bilinear
@@ -23,6 +24,8 @@ through `V → V ⧸ A`, and add.
 
 Over a ring, a linear map factors through a surjection if and only if it vanishes on the kernel of
 the surjection, and then the factorization is unique (`LinearMap.existsUnique_comp_eq_iff_ker_le`).
+This is automatic for maps to a module with no nonzero submodule `Q` such that `Q ≤ I • Q`, when the
+kernel satisfies `I • ker f = ker f` (`LinearMap.existsUnique_comp_eq_of_smul_ker_eq`).
 
 Over any rings, a bilinear map which vanishes on the kernels of two surjections, one in each
 variable, descends uniquely along them (`LinearMap.liftOfSurjective₂`). This is the bilinear form
@@ -52,6 +55,16 @@ theorem existsUnique_comp_eq_iff_ker_le (g : M →ₗ[R] P) (f : M →ₗ[R] M')
   refine ⟨fun ⟨h, hh, _⟩ ↦ hh ▸ ker_le_ker_comp f h, fun hg ↦ ?_⟩
   have h : f.liftOfSurjective hf ⟨g, hg⟩ ∘ₗ f = g := by ext; simp
   exact ⟨_, h, fun h' hh' ↦ (cancel_right hf).1 (hh'.trans h.symm)⟩
+
+/-- **Factorization through a surjection whose kernel is `I`-divisible.** Let `I` be an ideal, and
+let `P` be a module whose only submodule `Q` with `Q ≤ I • Q` is zero. If `f` is surjective and
+`I • ker f = ker f`, then every linear map `g` to `P` factors uniquely through `f`. -/
+theorem existsUnique_comp_eq_of_smul_ker_eq (I : Ideal R)
+    (hP : ∀ Q : Submodule R P, Q ≤ I • Q → Q = ⊥) (g : M →ₗ[R] P) (f : M →ₗ[R] M')
+    (hf : Function.Surjective f) (hfI : I • ker f = ker f) : ∃! h : M' →ₗ[R] P, h ∘ₗ f = g := by
+  rw [existsUnique_comp_eq_iff_ker_le g f hf, le_ker_iff_map]
+  refine hP _ ?_
+  rw [← Submodule.map_smul'', hfI]
 
 attribute [local instance] SMulCommClass.symm
 

@@ -204,7 +204,7 @@ theorem kZeroEquiv_of_mk {e : Matrix ι ι R} (he : IsIdempotentElem e) (X : Fin
   exact SplitK0.grothendieckAddGroupEquiv_of_objectCode.{u} X
 
 -- Not `@[simp]`: the simp normal form of `GrothendieckAddGroup.of x` is
--- `AddLocalization.addMonoidOf ⊤ x`, as for `Algebra.GrothendieckAddGroup.lift_apply_of`.
+-- `AddLocalization.addMonoidOf ⊤ x`, as for `Algebra.GrothendieckAddGroup.lift_of`.
 /-- `TauCeti.IdempotentMonoid.kZeroEquiv` sends the class of the identity matrix of size `m` to
 `m[R]`, the class of the free right module `Rᵐ`. -/
 theorem kZeroEquiv_of_mk_one (m : ℕ) :
@@ -392,7 +392,7 @@ theorem map_comp_kZeroEquiv (f : R →+* S) :
           (IdempotentMonoid.map f.toNonUnitalRingHom))) := by
   refine _root_.Algebra.GrothendieckAddGroup.addHom_ext fun a ↦ ?_
   simp only [AddMonoidHom.comp_apply, AddEquiv.coe_toAddMonoidHom]
-  rw [_root_.Algebra.GrothendieckAddGroup.lift_apply_of, AddMonoidHom.comp_apply,
+  rw [_root_.Algebra.GrothendieckAddGroup.lift_of, AddMonoidHom.comp_apply,
     kZeroEquiv_of, kZeroEquiv_of, map_toKZero]
 
 end Functoriality
@@ -549,7 +549,7 @@ def toSplitK0 : IdempotentMonoid A →+ SplitK0.{u} (finiteProjectiveModules A).
   (splitK0Equiv A).toAddMonoidHom.comp GrothendieckAddGroup.of
 
 -- Not `@[simp]`: the simp normal form of `GrothendieckAddGroup.of x` is
--- `AddLocalization.addMonoidOf ⊤ x`, as for `Algebra.GrothendieckAddGroup.lift_apply_of`.
+-- `AddLocalization.addMonoidOf ⊤ x`, as for `Algebra.GrothendieckAddGroup.lift_of`.
 /-- On `V(A)`, the isomorphism `TauCeti.IdempotentMonoid.splitK0Equiv` is the class map
 `TauCeti.IdempotentMonoid.toSplitK0`. -/
 theorem splitK0Equiv_of (x : IdempotentMonoid A) :
