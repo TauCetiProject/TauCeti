@@ -8,8 +8,10 @@ module
 public import TauCeti.Geometry.Manifold.DeRham.PoincarePairing.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.SelfDual.Basic
 public import TauCeti.Geometry.Manifold.DifferentialForm.Interior
+import TauCeti.Geometry.Manifold.DifferentialForm.DegreeOne
 import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Regularity
 import TauCeti.Geometry.Manifold.Riemannian.HodgeStar.Pairing
+import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Dual
 
 /-!
 # The energy identity of a two-form split along a unit vector field
@@ -53,6 +55,11 @@ rules out solutions on `Spinᶜ` structures whose determinant class is not pulle
 
 * `TauCeti.RoughForm.two_smul_inner_wedge_interior_selfDualPart_smul_riemannianVolumeForm`: the
   pointwise identity of top forms on an oriented Riemannian four-manifold.
+* `TauCeti.RoughForm.`
+  `two_smul_inner_wedge_interior_selfDualPart_smul_riemannianVolumeForm_eq_wedge`: if `ι_T α = 0`,
+  then `2 ⟨σ ∧ ι_T F, α⁺⟩ vol = F ∧ α`.
+* `TauCeti.SmoothForm.exists_mem_compactlySupportedForms_coe_eq_wedge_interior`: `σ ∧ ι_T F` is
+  smooth and compactly supported.
 * `TauCeti.SmoothForm.two_mul_integralTopForm_inner_wedge_interior_selfDualPart`: the integrated
   identity for a compactly supported two-form.
 * `SmoothForm.two_mul_integralTopForm_inner_wedge_interior_selfDualPart_eq_add_poincarePairing`:
@@ -129,6 +136,32 @@ theorem two_smul_inner_wedge_interior_selfDualPart_smul_riemannianVolumeForm
     map_smul, map_add, hodgeStar_apply] at key ⊢
   linear_combination riemannianVolumeForm o x v * key
 
+/-- **The wedge product with a two-form without component along a unit vector field.** On an
+oriented Riemannian four-manifold, let `T` be a unit vector field with dual one-form `σ = ⟪T, ·⟫`,
+and let `F` and `α` be two-forms with `ι_T α = 0`. Then `2 ⟨σ ∧ ι_T F, α⁺⟩ vol = F ∧ α`. So the
+wedge product of `F` with `α` only depends on the component `ι_T F` of `F` along `T`. -/
+theorem two_smul_inner_wedge_interior_selfDualPart_smul_riemannianVolumeForm_eq_wedge
+    (hT : ∀ x, ‖T x‖ = 1)
+    (hσ : ∀ x, σ x =
+      ContinuousAlternatingMap.ofSubsingleton ℝ (TangentSpace I x) ℝ 0 (innerSL ℝ (T x)))
+    (F : RoughForm I M ℝ 2) {α : RoughForm I M ℝ 2} (hα : α.interior T = 0) :
+    ((2 : ℝ) • fun x ↦ alternatingFormInner (TangentSpace I x) 2 ((σ.wedge (F.interior T)) x)
+        (selfDualPart o α x) • riemannianVolumeForm o x) = F.wedge α := by
+  -- Polarize the energy identity: compare it for `F + α`, `F` and `α`.
+  have h (G : RoughForm I M ℝ 2) :=
+    two_smul_inner_wedge_interior_selfDualPart_smul_riemannianVolumeForm o hT hσ G
+  funext x
+  ext v
+  have h₁ := congr($(h (F + α)) x v)
+  have h₂ := congr($(h F) x v)
+  have h₃ := congr($(h α) x v)
+  have hc : α.wedge F x v = F.wedge α x v :=
+    (wedge_comm α F x v).trans (by simp [Even.neg_one_pow (by decide : Even (2 * 2))])
+  simp only [interior_add, hα, add_zero, map_add, wedge_add_left, wedge_add_right, Pi.add_apply,
+    Pi.smul_apply, _root_.smul_apply, _root_.add_apply, smul_eq_mul, Pi.zero_apply, map_zero,
+    zero_mul, wedge_zero_right, LinearMap.zero_apply, hc] at h₁ h₂ h₃ ⊢
+  linarith
+
 end RoughForm
 
 namespace SmoothForm
@@ -137,6 +170,27 @@ variable [IsManifold I ∞ M] [RiemannianBundle (fun x : M ↦ TangentSpace I x)
   [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
   (o : Manifold.Orientation I M (Fin (2 + 2))) {T : (x : M) → TangentSpace I x}
   {σ : RoughForm I M ℝ 1}
+
+omit [FiniteDimensional ℝ E] in
+/-- **The component of a two-form along a vector field is smooth.** For a smooth vector field `T`
+with dual one-form `σ = ⟪T, ·⟫` and a compactly supported two-form `F`, the two-form `σ ∧ ι_T F` is
+smooth and compactly supported. -/
+theorem exists_mem_compactlySupportedForms_coe_eq_wedge_interior
+    (hTs : ContMDiff I I.tangent ∞ fun x ↦ (T x : TangentBundle I M))
+    (hσ : ∀ x, σ x =
+      ContinuousAlternatingMap.ofSubsingleton ℝ (TangentSpace I x) ℝ 0 (innerSL ℝ (T x)))
+    {F : SmoothForm I M ℝ 2} (hF : F ∈ compactlySupportedForms I M 2) :
+    ∃ a ∈ compactlySupportedForms I M 2, a.val = σ.wedge (RoughForm.interior T F.val) := by
+  have hσs : IsSmoothForm I ∞ σ := by
+    rw [show σ = _ from funext hσ]
+    exact isSmoothForm_ofSubsingleton_iff.2
+      (IsContMDiffRiemannianBundle.contMDiff_innerSL.clm_bundle_apply hTs)
+  let ιF : SmoothForm I M ℝ 1 :=
+    ⟨RoughForm.interior T F.val, (F.isSmoothForm.interior hTs).mem_smoothBundleForms⟩
+  have hc : ιF ∈ compactlySupportedForms I M 1 := (mem_compactlySupportedForms I).mpr
+    (RoughForm.isCompact_tsupport_interior T ((mem_compactlySupportedForms I).mp hF))
+  exact ⟨wedge ⟨σ, hσs.mem_smoothBundleForms⟩ ιF, wedge_mem_compactlySupportedForms _ hc,
+    coe_wedge _ _⟩
 
 /-- **The integrated energy identity of a two-form split along a unit vector field.** On an
 oriented Riemannian four-manifold, let `T` be a smooth unit vector field with dual one-form
