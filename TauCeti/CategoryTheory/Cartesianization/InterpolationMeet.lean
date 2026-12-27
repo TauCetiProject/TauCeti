@@ -22,7 +22,7 @@ needed for the pullback test on rectangles.
 
 @[expose] public section
 
-universe u v
+universe u v w
 
 namespace CategoryTheory.Cartesianization.Shape
 
@@ -39,6 +39,22 @@ variable {p q : I →o P} {x : I →o Shape (P × P)}
 lemma InBox.comp (h : InBox p q x) {J : Type*} [LinearOrder J] (e : J →o I) :
     InBox (p.comp e) (q.comp e) (x.comp e) :=
   fun i j ↦ h (e i) (e j)
+
+/-- The simultaneous box condition is preserved by a monotone change of the indexing chain. -/
+lemma InBox.map (h : InBox p q x) {R : Type w} [LinearOrder R] [OrderTop R] [OrderBot R]
+    [Finite R] (d : P →o R) :
+    InBox (d.comp p) (d.comp q) ((Shape.map (d.prodMap d)).comp x) := by
+  intro i j
+  obtain ⟨h₁, h₂⟩ := h i j
+  constructor
+  · have e := (Shape.map (d.prodMap d)).monotone h₁
+    rw [Shape.map_inf, map_principal, map_principal] at e
+    refine le_trans ?_ e
+    exact inf_le_inf ((principal (R × R)).monotone ⟨le_rfl, bot_le⟩)
+      ((principal (R × R)).monotone ⟨bot_le, le_rfl⟩)
+  · change π _ (Shape.map (d.prodMap d) (x j)) ≤ _
+    rw [π_map _ (fun a b ↦ Prod.ext (d.monotone.map_inf a.1 b.1) (d.monotone.map_inf a.2 b.2))]
+    exact (d.prodMap d).monotone h₂
 
 private lemma cross_le (h : InBox p q x) (i j : I) :
     (x i ⊔ principal _ (⊥, q i)) ⊓ (x j ⊔ principal _ (p j, ⊥)) ≤ x i ⊔ x j := by

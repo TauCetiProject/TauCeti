@@ -92,18 +92,8 @@ lemma grid_map (d : P →o R) :
     (fun _ _ _ ↦ Subsingleton.elim _ _)
 
 lemma inBox_map (d : P →o R) (h : InBox z.p z.q z.x) :
-    InBox (z.map d).p (z.map d).q (z.map d).x := by
-  intro i j
-  obtain ⟨h₁, h₂⟩ := h i j
-  constructor
-  · have e := (Shape.map (d.prodMap d)).monotone h₁
-    rw [Shape.map_inf, map_principal, map_principal] at e
-    refine le_trans ?_ e
-    exact inf_le_inf ((principal (R × R)).monotone ⟨le_rfl, bot_le⟩)
-      ((principal (R × R)).monotone ⟨bot_le, le_rfl⟩)
-  · change π _ (Shape.map (d.prodMap d) (z.x j)) ≤ _
-    rw [π_map _ (fun a b ↦ Prod.ext (d.monotone.map_inf a.1 b.1) (d.monotone.map_inf a.2 b.2))]
-    exact (d.prodMap d).monotone h₂
+    InBox (z.map d).p (z.map d).q (z.map d).x :=
+  h.map d
 
 end GridParameters
 
