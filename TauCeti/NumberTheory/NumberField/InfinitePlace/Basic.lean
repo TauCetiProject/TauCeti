@@ -679,7 +679,7 @@ variable {w} {M : Type*} [CommMonoid M]
 @[to_additive /-- A sum over the embeddings at a real place has only one term. -/]
 theorem IsReal.finprod_embeddingAt (hw : w.IsReal) (σ : w.EmbeddingAt) (f : w.EmbeddingAt → M) :
     ∏ᶠ τ, f τ = f σ := by
-  let : Unique w.EmbeddingAt := ⟨⟨σ⟩, fun τ ↦ (subsingleton_of_isReal hw).elim τ σ⟩
+  let : Unique w.EmbeddingAt := @uniqueOfSubsingleton _ (subsingleton_of_isReal hw) σ
   exact finprod_unique f
 
 /-- A product over the embeddings at a complex place uses both members of the conjugate pair. -/
@@ -699,6 +699,7 @@ end InfinitePlace
 theorem InfinitePlace.finprod_mem_setOf_mk_eq_norm_apply (w : InfinitePlace K) (x : K) :
     ∏ᶠ τ ∈ {τ : K →+* ℂ | mk τ = w}, ‖τ x‖ = w x ^ w.mult := by
   rw [← finprod_set_coe_eq_finprod_mem]
+  -- The product lemmas need the raw subtype written as `w.EmbeddingAt` for `rw` to match.
   change ∏ᶠ τ : w.EmbeddingAt, ‖τ.val x‖ = _
   let σ : w.EmbeddingAt := ⟨w.embedding, mk_embedding w⟩
   rcases w.isReal_or_isComplex with hw | hw

@@ -88,12 +88,13 @@ abstract fraction field `K` are in `TauCeti/RingTheory/Localization/AtPrime/Frac
 
 The two definitions are adapted from LeanBridge (`github.com/CBirkbeck/LeanBridge`, Apache-2.0),
 file `LeanBridge/ForMathlib/4-EC.lean` at `JaneShi99/LeanBridge@d84dd305` (branch
-`formalize/ec-defs`), by Jane Shi, where they formalise the LMFDB knowls `ec.global_minimal_model`
-and `ec.semi_global_minimal_model`. Three departures: the semi-global predicate acquires the
-`IsGlobalMinimal` disjunct; it does not ask, as the LMFDB does, that the discriminant valuation at
-the exceptional prime exceed that of the minimal discriminant ideal by `12`; and both predicates
-carry `[W.IsElliptic]`. The descent theorem is
-proved afresh here; LeanBridge records only that it had been proved and then removed.
+`formalize/ec-defs`), by Jane Shi. LeanBridge cites the LMFDB knowls `ec.global_minimal_model`
+and `ec.semi_global_minimal_model`. Both LeanBridge and this file use a weaker semi-global
+condition than the latter knowl, which specifies a discriminant valuation excess of `12` at
+the exceptional prime; that notion is `WeierstrassCurve.IsSharpSemiGlobalMinimalAt`. Relative to
+LeanBridge, the semi-global predicate acquires the `IsGlobalMinimal` disjunct, and both predicates
+carry `[W.IsElliptic]`. The descent theorem is proved afresh here; LeanBridge records only that it
+had been proved and then removed.
 -/
 
 public section
