@@ -18,12 +18,14 @@ to prove that the antipode reverses multiplication.
 
 public section
 
-open Coalgebra TensorProduct WithConv
+open TensorProduct
 
-namespace TauCeti.WeakBialgebra
+namespace WithConv
 
-variable {R A B : Type*} [CommSemiring R] [Semiring A] [WeakBialgebra R A]
-  [Semiring B] [Algebra R B]
+open TauCeti.WeakBialgebra
+
+variable {R A B : Type*} [CommSemiring R] [Semiring A] [TauCeti.WeakBialgebra R A]
+  [NonUnitalNonAssocSemiring B] [Module R B] [SMulCommClass R B B] [IsScalarTower R B B]
 
 local notation "μ" => LinearMap.mul' R A
 
@@ -33,9 +35,9 @@ theorem toConv_comp_mul'_convMul (f g : WithConv (A →ₗ[R] B)) :
       toConv (f.ofConv ∘ₗ μ) * toConv (g.ofConv ∘ₗ μ) := by
   refine ofConv_injective (TensorProduct.ext' fun a b => ?_)
   rw [LinearMap.comp_apply, LinearMap.mul'_apply, LinearMap.convMul_apply, comul_mul,
-    LinearMap.convMul_apply, TensorProduct.comul_tmul, ← (ℛ R a).eq, ← (ℛ R b).eq]
-  simp only [Finset.sum_mul, Finset.mul_sum, sum_tmul, tmul_sum, map_sum,
-    Algebra.TensorProduct.tmul_mul_tmul, AlgebraTensorModule.tensorTensorTensorComm_tmul,
-    TensorProduct.map_tmul, LinearMap.comp_apply, LinearMap.mul'_apply]
+    LinearMap.convMul_apply, TensorProduct.comul_tmul]
+  rw [← LinearMap.mul'_apply (R := R), LinearMap.mul'_tensor]
+  simp only [LinearMap.comp_apply, AlgebraTensorModule.tensorTensorTensorComm_eq,
+    TensorProduct.map_map, LinearEquiv.coe_toLinearMap]
 
-end TauCeti.WeakBialgebra
+end WithConv

@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.Coalgebra.Convolution
 public import Mathlib.RingTheory.Coalgebra.TensorProduct
 public import TauCeti.Algebra.Coalgebra.Convolution
+import TauCeti.Algebra.Coalgebra.Basic
 import TauCeti.LinearAlgebra.TensorProduct.Dual
 
 /-!
@@ -28,23 +29,27 @@ public section
 open scoped TensorProduct
 open Coalgebra WithConv
 
-namespace LinearMap
-
 variable {R A B C : Type*} [CommSemiring R] [AddCommMonoid A] [Module R A] [CoalgebraStruct R A]
-  [AddCommMonoid B] [Module R B] [CoalgebraStruct R B] [Semiring C] [Algebra R C]
-
+  [AddCommMonoid B] [Module R B] [CoalgebraStruct R B] in
 /-- The convolution of two linear maps on a tensor product evaluates on a pure tensor by
 summing over the coproducts of its two factors. -/
-theorem convMul_apply_tmul (f g : WithConv (A ⊗[R] B →ₗ[R] C)) {a : A} {b : B}
+theorem WithConv.convMul_apply_tmul
+    [NonUnitalNonAssocSemiring C] [Module R C] [SMulCommClass R C C] [IsScalarTower R C C]
+    (f g : WithConv (A ⊗[R] B →ₗ[R] C)) {a : A} {b : B}
     {ι κ : Type*} (ra : Repr R a ι) (rb : Repr R b κ) :
     (f * g).ofConv (a ⊗ₜ[R] b) =
       ∑ i ∈ ra.index, ∑ j ∈ rb.index,
         f.ofConv (ra.left i ⊗ₜ[R] rb.left j) * g.ofConv (ra.right i ⊗ₜ[R] rb.right j) := by
-  rw [convMul_apply, TensorProduct.comul_tmul, ← ra.eq, ← rb.eq]
+  rw [LinearMap.convMul_apply, TensorProduct.comul_tmul, ← ra.eq, ← rb.eq]
   simp only [TensorProduct.tmul_sum, TensorProduct.sum_tmul, map_sum,
     TensorProduct.AlgebraTensorModule.tensorTensorTensorComm_tmul, TensorProduct.map_tmul,
-    mul'_apply]
+    LinearMap.mul'_apply]
   exact Finset.sum_comm
+
+namespace LinearMap
+
+variable {R A B C : Type*} [CommSemiring R] [AddCommMonoid A] [Module R A] [CoalgebraStruct R A]
+  [AddCommMonoid B] [Module R B] [CoalgebraStruct R B] [Semiring C] [Algebra R C]
 
 /-- The convolution product of the forms `a ⊗ b ↦ P(a, b)` and `a ⊗ b ↦ Q(a, b)` with values in
 `C` is `a ⊗ b ↦ Σ P(a₁, b₁) Q(a₂, b₂)`, in any representations of `Δ a` and `Δ b`. -/
@@ -54,7 +59,7 @@ theorem convMul_toConv_lift_apply_tmul (P Q : A →ₗ[R] B →ₗ[R] R) {a : A}
         toConv (Algebra.linearMap R C ∘ₗ TensorProduct.lift Q)) (a ⊗ₜ[R] b) =
       algebraMap R C (∑ i ∈ ra.index, ∑ j ∈ rb.index,
         P (ra.left i) (rb.left j) * Q (ra.right i) (rb.right j)) := by
-  rw [convMul_apply_tmul _ _ ra rb]
+  rw [WithConv.convMul_apply_tmul _ _ ra rb]
   simp only [comp_apply, TensorProduct.lift.tmul, Algebra.linearMap_apply, map_sum,
     map_mul]
 
@@ -76,15 +81,15 @@ variable [Coalgebra R A] [Coalgebra R B] {C : Type*} [Semiring C] [Algebra R C]
 
 /-- Pulling back two maps along the opposite tensor factors and multiplying by convolution
 evaluates on a pure tensor as their values in reverse order. -/
+@[simp↓] -- Evaluate before expanding the convolution or simplifying the product of the pullbacks.
 theorem mulTensor_one_left_mul_one_right_apply_tmul
     (f : WithConv (A →ₗ[R] C)) (g : WithConv (B →ₗ[R] C)) (a : A) (b : B) :
     (mulTensor 1 g * mulTensor f 1).ofConv (a ⊗ₜ[R] b) = g.ofConv b * f.ofConv a := by
   let ra := ℛ R a
   let rb := ℛ R b
   have ha := sum_counit_smul ra
-  have hb := congrArg (TensorProduct.rid R B) (sum_tmul_counit_eq rb)
-  simp only [map_sum, TensorProduct.rid_tmul, one_smul] at hb
-  rw [LinearMap.convMul_apply_tmul _ _ ra rb, Finset.sum_comm]
+  have hb := sum_smul_counit rb
+  rw [convMul_apply_tmul _ _ ra rb, Finset.sum_comm]
   simp only [mulTensor_apply_tmul, LinearMap.convOne_apply, Algebra.algebraMap_eq_smul_one,
     smul_mul_assoc, mul_smul_comm, one_mul, mul_one]
   simpa only [map_sum, map_smul, Finset.sum_mul_sum, smul_mul_assoc, mul_smul_comm,

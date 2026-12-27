@@ -38,7 +38,7 @@ public section
 
 universe u v
 
-open Coalgebra TensorProduct
+open Coalgebra TensorProduct WithConv
 
 namespace TauCeti
 
@@ -120,6 +120,54 @@ theorem antipode_mul_mul_antipode_apply (a : A) :
 theorem mul_map_sourceCounit_antipode_comul_apply (a : A) :
     LinearMap.mul' R A (map (sourceCounit R) (antipode R) (comul a)) = antipode R a := by
   rw [← mul_antipode_rTensor_comul, antipode_mul_mul_antipode_apply]
+
+/-- The antipode of a weak Hopf algebra preserves its counit. -/
+@[simp]
+theorem counit_antipode (a : A) : counit (R := R) (antipode R a) = counit a := by
+  have hc : counit ∘ₗ LinearMap.mul' R A ∘ₗ TensorProduct.map (sourceCounit R) (antipode R) =
+      counit ∘ₗ LinearMap.mul' R A ∘ₗ (antipode R).lTensor A := by
+    refine TensorProduct.ext' fun x y => ?_
+    simp
+  rw [← counit_targetCounit a, ← mul_map_sourceCounit_antipode_comul_apply (R := R) a,
+    ← mul_antipode_lTensor_comul_apply (R := R) a]
+  exact LinearMap.congr_fun hc (comul a)
+
+/-- The antipode of a weak Hopf algebra fixes the unit. -/
+@[simp]
+theorem antipode_one : antipode R (1 : A) = 1 := by
+  rw [← mul_map_sourceCounit_antipode_comul_apply, ← LinearMap.lTensor_comp_rTensor]
+  simp only [LinearMap.comp_apply, rTensor_sourceCounit_comul_one,
+    mul_antipode_lTensor_comul_apply, targetCounit_one]
+
+local notation "𝑰" => toConv (LinearMap.id : A →ₗ[R] A)
+local notation "𝑺" => toConv (antipode R (A := A))
+local notation "𝑻" => toConv (targetCounit R (A := A))
+local notation "𝑷" => toConv (sourceCounit R (A := A))
+
+/-- The identity convolved with the antipode is the target counital map. -/
+@[simp]
+theorem id_convMul_antipode : 𝑰 * 𝑺 = 𝑻 := by
+  ext a
+  simpa only [LinearMap.convMul_apply, ofConv_toConv, LinearMap.lTensor_def] using
+    mul_antipode_lTensor_comul_apply (R := R) a
+
+/-- The antipode convolved with the identity is the source counital map. -/
+@[simp]
+theorem antipode_convMul_id : 𝑺 * 𝑰 = 𝑷 := by
+  ext a
+  simpa only [LinearMap.convMul_apply, ofConv_toConv, LinearMap.rTensor_def] using
+    mul_antipode_rTensor_comul_apply (R := R) a
+
+/-- The source counital map acts as a left identity for convolution with the antipode. -/
+@[simp]
+theorem sourceCounit_convMul_antipode : 𝑷 * 𝑺 = 𝑺 := by
+  ext a
+  simpa using mul_map_sourceCounit_antipode_comul_apply (R := R) a
+
+/-- The target counital map acts as a right identity for convolution with the antipode. -/
+@[simp]
+theorem antipode_convMul_targetCounit : 𝑺 * 𝑻 = 𝑺 := by
+  rw [← id_convMul_antipode, ← mul_assoc, antipode_convMul_id, sourceCounit_convMul_antipode]
 
 /-- A weak Hopf algebra whose comultiplication and counit are unital is a Hopf algebra, with the
 same algebra, coalgebra and antipode. -/

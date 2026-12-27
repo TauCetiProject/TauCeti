@@ -664,26 +664,41 @@ section ExteriorConvolutionOne
 open WithConv
 
 variable {R C D S : Type*} [CommSemiring R]
-  [AddCommMonoid C] [Module R C] [Coalgebra R C]
-  [AddCommMonoid D] [Module R D] [Coalgebra R D] [Semiring S] [Algebra R S]
+  [AddCommMonoid C] [Module R C]
+  [AddCommMonoid D] [Module R D] [Semiring S] [Algebra R S]
 
 namespace WithConv
 
 /-- Pullback along the first tensor factor preserves convolution. -/
 @[simp]
-theorem mulTensor_one_mul_mulTensor_one (f g : WithConv (C →ₗ[R] S)) :
+theorem mulTensor_one_mul_mulTensor_one [CoalgebraStruct R C] [Coalgebra R D]
+    (f g : WithConv (C →ₗ[R] S)) :
     mulTensor f (1 : WithConv (D →ₗ[R] S)) * mulTensor g 1 = mulTensor (f * g) 1 := by
   rw [mulTensor_convMul_of_commute, one_mul]
   intro x y
+  rw [LinearMap.convOne_apply]
   exact Algebra.commute_algebraMap_left _ _
 
 /-- Pullback along the second tensor factor preserves convolution. -/
 @[simp]
-theorem one_mulTensor_mul_one_mulTensor (f g : WithConv (D →ₗ[R] S)) :
+theorem one_mulTensor_mul_one_mulTensor [Coalgebra R C] [CoalgebraStruct R D]
+    (f g : WithConv (D →ₗ[R] S)) :
     mulTensor (1 : WithConv (C →ₗ[R] S)) f * mulTensor 1 g = mulTensor 1 (f * g) := by
   rw [mulTensor_convMul_of_commute, one_mul]
   intro x y
+  rw [LinearMap.convOne_apply]
   exact Algebra.commute_algebraMap_right _ _
+
+/-- Convolving the two legwise pullbacks in tensor-factor order gives the exterior product. -/
+@[simp]
+theorem mulTensor_one_mul_one_mulTensor [Coalgebra R C] [Coalgebra R D]
+    (f : WithConv (C →ₗ[R] S)) (g : WithConv (D →ₗ[R] S)) :
+    mulTensor f (1 : WithConv (D →ₗ[R] S)) * mulTensor (1 : WithConv (C →ₗ[R] S)) g =
+      mulTensor f g := by
+  rw [mulTensor_convMul_of_commute, mul_one, one_mul]
+  intro x y
+  rw [LinearMap.convOne_apply, LinearMap.convOne_apply]
+  exact Algebra.commute_algebraMap_left _ _
 
 end WithConv
 

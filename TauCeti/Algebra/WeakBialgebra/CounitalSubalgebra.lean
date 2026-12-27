@@ -32,34 +32,6 @@ namespace TauCeti.WeakBialgebra
 
 variable {R A : Type*} [CommSemiring R] [Semiring A] [WeakBialgebra R A]
 
-/-- In a right factor under the counit, the target counital map can be omitted. -/
-@[simp]
-theorem counit_mul_targetCounit (a b : A) :
-    counit (R := R) (a * targetCounit R b) = counit (a * b) := by
-  rw [← mul_one a, counit_mul_mul_swap a 1 b, mul_one]
-  rw [targetCounit_apply, ← (ℛ R (1 : A)).eq]
-  simp [Finset.sum_mul, Finset.mul_sum, map_sum, smul_eq_mul]
-
-/-- In a left factor under the counit, the source counital map can be omitted. -/
-@[simp]
-theorem counit_sourceCounit_mul (a b : A) :
-    counit (R := R) (sourceCounit R a * b) = counit (a * b) := by
-  rw [← mul_one a, counit_mul_mul_swap a 1 b, mul_one]
-  rw [sourceCounit_apply, ← (ℛ R (1 : A)).eq]
-  simp [Finset.sum_mul, Finset.mul_sum, map_sum, smul_eq_mul, mul_comm]
-
-/-- Applying the target counital map absorbs a target counital map on the right. -/
-@[simp]
-theorem targetCounit_mul_targetCounit (a b : A) :
-    targetCounit R (a * targetCounit R b) = targetCounit R (a * b) := by
-  simp [targetCounit_apply (a * _), ← (ℛ R (1 : A)).eq, Finset.sum_mul, map_sum, ← mul_assoc]
-
-/-- Applying the source counital map absorbs a source counital map on the left. -/
-@[simp]
-theorem sourceCounit_sourceCounit_mul (a b : A) :
-    sourceCounit R (sourceCounit R a * b) = sourceCounit R (a * b) := by
-  simp [sourceCounit_apply (_ * b), ← (ℛ R (1 : A)).eq, Finset.mul_sum, map_sum, mul_assoc]
-
 -- Contract the first leg of both weak unit identities.
 private theorem comul_targetCounit_both (a : A) :
     comul (R := R) (targetCounit R a) = (targetCounit R a ⊗ₜ[R] 1) * comul 1 ∧

@@ -178,6 +178,34 @@ theorem counit_sourceCounit (a : A) : counit (R := R) (sourceCounit R a) = couni
     | add x y hx hy => simp [mul_add, hx, hy]
   rw [sourceCounit_apply, h, ← counit_mul_mul_swap, mul_one, mul_one]
 
+/-- In a right factor under the counit, the target counital map can be omitted. -/
+@[simp]
+theorem counit_mul_targetCounit (a b : A) :
+    counit (R := R) (a * targetCounit R b) = counit (a * b) := by
+  rw [← mul_one a, counit_mul_mul_swap a 1 b, mul_one]
+  rw [targetCounit_apply, ← (ℛ R (1 : A)).eq]
+  simp [Finset.sum_mul, Finset.mul_sum, map_sum, smul_eq_mul]
+
+/-- In a left factor under the counit, the source counital map can be omitted. -/
+@[simp]
+theorem counit_sourceCounit_mul (a b : A) :
+    counit (R := R) (sourceCounit R a * b) = counit (a * b) := by
+  rw [← mul_one a, counit_mul_mul_swap a 1 b, mul_one]
+  rw [sourceCounit_apply, ← (ℛ R (1 : A)).eq]
+  simp [Finset.sum_mul, Finset.mul_sum, map_sum, smul_eq_mul, mul_comm]
+
+/-- Applying the target counital map absorbs a target counital map on the right. -/
+@[simp]
+theorem targetCounit_mul_targetCounit (a b : A) :
+    targetCounit R (a * targetCounit R b) = targetCounit R (a * b) := by
+  simp [targetCounit_apply (a * _), ← (ℛ R (1 : A)).eq, Finset.sum_mul, map_sum, ← mul_assoc]
+
+/-- Applying the source counital map absorbs a source counital map on the left. -/
+@[simp]
+theorem sourceCounit_sourceCounit_mul (a b : A) :
+    sourceCounit R (sourceCounit R a * b) = sourceCounit R (a * b) := by
+  simp [sourceCounit_apply (_ * b), ← (ℛ R (1 : A)).eq, Finset.mul_sum, map_sum, mul_assoc]
+
 /-- The second tensor factor of `Δ(1)` lies in the image of the target counital map:
 `1₁ ⊗ ε_t(1₂) = 1₁ ⊗ 1₂`. -/
 theorem lTensor_targetCounit_comul_one :
