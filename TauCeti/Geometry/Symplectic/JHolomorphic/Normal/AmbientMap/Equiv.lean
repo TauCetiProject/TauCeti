@@ -37,8 +37,8 @@ This is the counterpart for maps of the target of the isomorphism
 
 ## Main results
 
-* `TauCeti.SmoothEmbedding.contMDiff_normalEquivOfComp`: it is `C^m` in `x` when `f` and `g` are
-  `C^(m + 1)`.
+* `TauCeti.SmoothEmbedding.contMDiff_normalEquivOfComp`: it is `C^m` on total spaces when `v`, `f`
+  and `g` are `C^(m + 1)` and `m ≤ ∞`.
 * `TauCeti.SmoothEmbedding.contMDiff_hom_normalEquivOfComp`: it is a `C^m` section of the bundle of
   real linear maps between the complex normal bundles.
 * `TauCeti.SmoothEmbedding.contMDiff_section_normalEquivOfComp`: it preserves `C^m` sections.
