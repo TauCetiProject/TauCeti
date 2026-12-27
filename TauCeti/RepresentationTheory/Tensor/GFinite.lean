@@ -11,8 +11,9 @@ import Mathlib.RingTheory.TensorProduct.Finite
 /-!
 # Finite orbit spans in a tensor product
 
-For a pure tensor the orbit under the diagonal action lies in the image of
-the tensor product of the two orbit spans.
+The tensor of two G-finite vectors is G-finite under the diagonal action
+(`Representation.IsGFinite.tmul`). This gives the finiteness condition for
+tensor products of (𝔤, K)-modules.
 -/
 
 public section

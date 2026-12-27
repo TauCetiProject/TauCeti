@@ -774,8 +774,7 @@ parameters `δ + δ' = 0`. -/
 def quotientSignStarAlgEquivOfAddEqZero {δ δ' : R} [Fact (IsSelfAdjoint δ)]
     [Fact (IsSelfAdjoint δ')] {tr : ∀ n : ℕ, TemperleyLieb R δ n →ₗ[R] R}
     {tr' : ∀ n : ℕ, TemperleyLieb R δ' n →ₗ[R] R}
-    (htr : IsMarkovTrace R δ tr) (htr' : IsMarkovTrace R δ' tr') (h : δ + δ' = 0) (n : ℕ)
-    [(htr.traceRadical n).IsStar] [(htr'.traceRadical n).IsStar] :
+    (htr : IsMarkovTrace R δ tr) (htr' : IsMarkovTrace R δ' tr') (h : δ + δ' = 0) (n : ℕ) :
     htr.Quotient n ≃⋆ₐ[R] htr'.Quotient n :=
   Ideal.quotientEquivStarAlg _ _ (signStarAlgEquivOfAddEqZero h n)
     (htr.map_traceRadical_signEquivOfAddEqZero htr' h n).symm
@@ -786,8 +785,7 @@ def quotientSignStarAlgEquivOfAddEqZero {δ δ' : R} [Fact (IsSelfAdjoint δ)]
 theorem toAlgEquiv_quotientSignStarAlgEquivOfAddEqZero {δ δ' : R} [Fact (IsSelfAdjoint δ)]
     [Fact (IsSelfAdjoint δ')] {tr : ∀ n : ℕ, TemperleyLieb R δ n →ₗ[R] R}
     {tr' : ∀ n : ℕ, TemperleyLieb R δ' n →ₗ[R] R}
-    (htr : IsMarkovTrace R δ tr) (htr' : IsMarkovTrace R δ' tr') (h : δ + δ' = 0) (n : ℕ)
-    [(htr.traceRadical n).IsStar] [(htr'.traceRadical n).IsStar] :
+    (htr : IsMarkovTrace R δ tr) (htr' : IsMarkovTrace R δ' tr') (h : δ + δ' = 0) (n : ℕ) :
     (htr.quotientSignStarAlgEquivOfAddEqZero htr' h n).toAlgEquiv =
       htr.quotientSignEquivOfAddEqZero htr' h n :=
   Ideal.toAlgEquiv_quotientEquivStarAlg _ _ _ _
@@ -799,7 +797,6 @@ theorem quotientSignStarAlgEquivOfAddEqZero_apply {δ δ' : R} [Fact (IsSelfAdjo
     [Fact (IsSelfAdjoint δ')] {tr : ∀ n : ℕ, TemperleyLieb R δ n →ₗ[R] R}
     {tr' : ∀ n : ℕ, TemperleyLieb R δ' n →ₗ[R] R}
     (htr : IsMarkovTrace R δ tr) (htr' : IsMarkovTrace R δ' tr') (h : δ + δ' = 0) (n : ℕ)
-    [(htr.traceRadical n).IsStar] [(htr'.traceRadical n).IsStar]
     (q : htr.Quotient n) :
     htr.quotientSignStarAlgEquivOfAddEqZero htr' h n q =
       htr.quotientSignEquivOfAddEqZero htr' h n q :=
@@ -809,8 +806,7 @@ theorem quotientSignStarAlgEquivOfAddEqZero_apply {δ δ' : R} [Fact (IsSelfAdjo
 def quotientSignStarAlgEquiv {δ : R} [Fact (IsSelfAdjoint δ)] [Fact (IsSelfAdjoint (-δ))]
     {tr : ∀ n : ℕ, TemperleyLieb R δ n →ₗ[R] R}
     {tr' : ∀ n : ℕ, TemperleyLieb R (-δ) n →ₗ[R] R}
-    (htr : IsMarkovTrace R δ tr) (htr' : IsMarkovTrace R (-δ) tr') (n : ℕ)
-    [(htr.traceRadical n).IsStar] [(htr'.traceRadical n).IsStar] :
+    (htr : IsMarkovTrace R δ tr) (htr' : IsMarkovTrace R (-δ) tr') (n : ℕ) :
     htr.Quotient n ≃⋆ₐ[R] htr'.Quotient n :=
   htr.quotientSignStarAlgEquivOfAddEqZero htr' (add_neg_cancel δ) n
 
@@ -819,8 +815,7 @@ def quotientSignStarAlgEquiv {δ : R} [Fact (IsSelfAdjoint δ)] [Fact (IsSelfAdj
 theorem toAlgEquiv_quotientSignStarAlgEquiv {δ : R} [Fact (IsSelfAdjoint δ)]
     [Fact (IsSelfAdjoint (-δ))] {tr : ∀ n : ℕ, TemperleyLieb R δ n →ₗ[R] R}
     {tr' : ∀ n : ℕ, TemperleyLieb R (-δ) n →ₗ[R] R}
-    (htr : IsMarkovTrace R δ tr) (htr' : IsMarkovTrace R (-δ) tr') (n : ℕ)
-    [(htr.traceRadical n).IsStar] [(htr'.traceRadical n).IsStar] :
+    (htr : IsMarkovTrace R δ tr) (htr' : IsMarkovTrace R (-δ) tr') (n : ℕ) :
     (htr.quotientSignStarAlgEquiv htr' n).toAlgEquiv = htr.quotientSignEquiv htr' n :=
   htr.toAlgEquiv_quotientSignStarAlgEquivOfAddEqZero htr' (add_neg_cancel δ) n
 
@@ -829,9 +824,7 @@ theorem toAlgEquiv_quotientSignStarAlgEquiv {δ : R} [Fact (IsSelfAdjoint δ)]
 theorem quotientSignStarAlgEquiv_apply {δ : R} [Fact (IsSelfAdjoint δ)]
     [Fact (IsSelfAdjoint (-δ))] {tr : ∀ n : ℕ, TemperleyLieb R δ n →ₗ[R] R}
     {tr' : ∀ n : ℕ, TemperleyLieb R (-δ) n →ₗ[R] R}
-    (htr : IsMarkovTrace R δ tr) (htr' : IsMarkovTrace R (-δ) tr') (n : ℕ)
-    [(htr.traceRadical n).IsStar] [(htr'.traceRadical n).IsStar]
-    (q : htr.Quotient n) :
+    (htr : IsMarkovTrace R δ tr) (htr' : IsMarkovTrace R (-δ) tr') (n : ℕ) (q : htr.Quotient n) :
     htr.quotientSignStarAlgEquiv htr' n q = htr.quotientSignEquiv htr' n q :=
   htr.quotientSignStarAlgEquivOfAddEqZero_apply htr' (add_neg_cancel δ) n q
 

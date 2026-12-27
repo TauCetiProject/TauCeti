@@ -305,8 +305,8 @@ theorem map_affine_cond_Iio_neg (a : ℝ) {b : ℝ} (hb : b < 0) (r : ℝ) :
 `x ↦ a + b * x`. For `b ≠ 0`, this is `|b|⁻¹ f ((y - a) / b)`.
 
 At `b = 0` this function is zero; the density transport theorems below deliberately require a
-nonzero slope because the affine image is then a Dirac measure rather than an absolutely
-continuous law. -/
+nonzero slope because for zero slope the affine image is a multiple of the Dirac measure at `a`, in
+general not absolutely continuous. -/
 noncomputable def affineDensity (a b : ℝ) (f : ℝ → ℝ≥0∞) (y : ℝ) : ℝ≥0∞ :=
   ENNReal.ofReal |b|⁻¹ * f ((y - a) / b)
 

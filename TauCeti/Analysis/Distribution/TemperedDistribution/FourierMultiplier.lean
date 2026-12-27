@@ -11,6 +11,7 @@ import TauCeti.Analysis.Distribution.SchwartzSpace.Basic
 import TauCeti.Analysis.Distribution.SchwartzSpace.Fourier
 import TauCeti.Analysis.Distribution.TemperateGrowth
 import TauCeti.Analysis.Distribution.TemperedDistribution.SmulLeft
+import TauCeti.Topology.Algebra.Module.Spaces.PointwiseConvergenceCLM
 
 /-!
 # Fourier multipliers on tempered distributions
@@ -37,6 +38,8 @@ over `ℂ`.
 ## Main results
 
 * `TemperedDistribution.fourierMultiplierCLM_add`: Fourier multipliers are additive in the symbol.
+* `TemperedDistribution.fourierMultiplierCLM_postcomp`: Fourier multipliers commute with a
+  continuous linear map applied to the values.
 * `TemperedDistribution.fourierMultiplierCLM_apply_apply_transpose`: the transpose of a multiplier
   is the multiplier on Schwartz functions with the reflected symbol, `(T_g u) f = u (T_{g(-·)} f)`.
 * `TemperedDistribution.fourierMultiplierCLM_apply_apply_of_even`: a multiplier with an even
@@ -134,6 +137,15 @@ theorem fourierMultiplierCLM_eq_zero_of_not_hasTemperateGrowth {g : E → ℂ}
   refine ContinuousLinearMap.ext fun f => ?_
   rw [fourierMultiplierCLM_apply, smulLeftCLM_eq_zero_of_not_hasTemperateGrowth hg, zero_apply,
     FourierTransform.fourierInv_zero, zero_apply]
+
+/-- Fourier multipliers commute with a continuous linear map `L` applied to the values of a tempered
+distribution. -/
+theorem fourierMultiplierCLM_postcomp {G : Type*} [NormedAddCommGroup G] [NormedSpace ℂ G]
+    (g : E → ℂ) (L : F →L[ℂ] G) (u : 𝓢'(E, F)) :
+    fourierMultiplierCLM G g (PointwiseConvergenceCLM.postcomp 𝓢(E, ℂ) L u) =
+      PointwiseConvergenceCLM.postcomp 𝓢(E, ℂ) L (fourierMultiplierCLM F g u) := by
+  ext ψ
+  simp only [fourierMultiplierCLM_apply_apply, PointwiseConvergenceCLM.postcomp_apply_apply]
 
 /-- **Fourier multipliers commute**, `T_{g₁} (T_{g₂} u) = T_{g₂} (T_{g₁} u)`, for arbitrary symbols:
 if one of them does not have temperate growth, its multiplier is `0` and both sides vanish. -/

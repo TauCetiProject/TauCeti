@@ -179,10 +179,7 @@ theorem parts_weightedRamificationPartition_of_isAlgClosed [IsAlgClosed k]
     (weightedRamificationPartition (k' := k) (F' := F') k F hF P).parts =
       (localData (k' := k) (F' := F') k F P).map Prod.fst := by
   apply parts_weightedRamificationPartition_of_relativeDegree_eq_one
-  intro P' _
-  have hdeg := degree_eq_degree_restrict_mul_relativeDegree k F P'
-  rw [P'.degree_eq_one_of_isAlgClosed_of_isFunctionField hF.finite_extension,
-    (P'.restrict k F).degree_eq_one_of_isAlgClosed_of_isFunctionField hF, one_mul] at hdeg
-  exact hdeg.symm
+  exact fun P' _ ↦ relativeDegree_eq_one_of_degree_eq_one k F
+    (P'.degree_eq_one_of_isAlgClosed_of_isFunctionField hF.finite_extension)
 
 end TauCeti.Place

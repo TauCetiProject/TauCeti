@@ -6,16 +6,15 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.GKModule.Compatible.Constructions
-public import TauCeti.RepresentationTheory.GKModule.TensorTrivial
+public import TauCeti.RepresentationTheory.GKModule.Tensor.Trivial
 
 /-!
 # Compatibility on the tensor product with a trivial factor
 
-In a representation factored into the archimedean and finite parts, the
-differential of the compact action on the tensor product can be tested on
-the archimedean factor alone, provided the second factor is nonzero.
-Tensoring with a fixed nonzero vector in this factor gives the injective
-morphism needed for the converse.
+Compatibility passes to the tensor product with any trivial module by
+`TauCeti.GKModule.IsCompatible.tensor` and `TauCeti.GKModule.isCompatible_trivial`.
+If the trivial factor is nonzero, `TauCeti.GKModule.isCompatible_tensorTrivial_iff`
+shows that the tensor product is compatible precisely when the original module is.
 -/
 
 public section
@@ -34,17 +33,11 @@ variable {k L : Type*} [NontriviallyNormedField k] [NormedAlgebra ℝ k] [LieRin
 
 local notation "T" => TrivialLieModule k L U
 
-/-- Compatibility passes to tensor products with arbitrary trivial factors. -/
-theorem IsCompatible.tensorTrivial (h : M.IsCompatible ι) (U : Type*)
-    [AddCommGroup U] [Module k U] : (M.tensorTrivial U).IsCompatible ι := by
-  rw [tensorTrivial_eq_tensor]
-  exact h.tensor isCompatible_trivial
-
 /-- A nonzero trivial tensor factor also reflects compatibility. -/
 @[simp]
 theorem isCompatible_tensorTrivial_iff [Nontrivial U] :
-    (M.tensorTrivial U).IsCompatible ι ↔ M.IsCompatible ι := by
-  refine ⟨fun h ↦ ?_, fun h ↦ h.tensorTrivial U⟩
+    (M.tensor (trivial Ad U)).IsCompatible ι ↔ M.IsCompatible ι := by
+  refine ⟨fun h ↦ ?_, fun h ↦ h.tensor isCompatible_trivial⟩
   have : Nontrivial T := (TrivialLieModule.equiv k L U).toEquiv.nontrivial
   obtain ⟨u, hu⟩ := exists_ne (0 : T)
   exact h.of_injective (Hom.tmulRight M u) (Hom.tmulRight_injective M hu)

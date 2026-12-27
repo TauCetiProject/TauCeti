@@ -7,7 +7,8 @@ module
 
 public import TauCeti.RepresentationTheory.GKModule.Compatible
 public import TauCeti.RepresentationTheory.GKModule.Hom
-public import TauCeti.RepresentationTheory.GKModule.TensorTrivial
+public import TauCeti.RepresentationTheory.GKModule.Tensor.Basic
+public import TauCeti.RepresentationTheory.GKModule.Trivial
 public import TauCeti.RepresentationTheory.GKModule.Twist
 import TauCeti.LinearAlgebra.Dual.Lemmas
 import TauCeti.LinearAlgebra.TensorProduct.Separation
@@ -32,6 +33,7 @@ the differential of `χ` has to vanish.
   one.
 * `TauCeti.GKModule.IsCompatible.submodule`, `TauCeti.GKModule.IsCompatible.quotient`,
   `TauCeti.GKModule.IsCompatible.directSum`: submodules, quotients and direct sums.
+* `TauCeti.GKModule.isCompatible_trivial` gives compatibility for every `ι`.
 * `TauCeti.GKModule.IsCompatible.tensor`: tensor products with the diagonal action.
 * `TauCeti.GKModule.IsCompatible.charTwist`,
   `TauCeti.GKModule.IsCompatible.charTwist_of_isLocallyConstant`: twists by characters of `K`.
@@ -107,7 +109,7 @@ private theorem isCompatible_iff_hasDifferential :
   ⟨fun h f v ↦ ⟨h.contMDiff f v, h.mfderiv_apply f v⟩,
     fun h ↦ ⟨fun f v ↦ (h f v).1, fun f v ↦ (h f v).2⟩⟩
 
-/-- Both the differential of the constant action and the Lie action vanish. -/
+/-- The `(𝔤, K)`-module with both actions trivial is compatible with every `ι`. -/
 @[simp]
 theorem isCompatible_trivial {U : Type*} [AddCommGroup U] [Module k U] :
     (trivial Ad U).IsCompatible ι := by
@@ -179,7 +181,7 @@ theorem IsCompatible.of_surjective (hM : M.IsCompatible ι) (φ : Hom M N)
 /-- A `(𝔤, K)`-submodule of a compatible `(𝔤, K)`-module is compatible. -/
 theorem IsCompatible.submodule (hM : M.IsCompatible ι) (P : GKSubmodule M) :
     (M.submodule P).IsCompatible ι :=
-  hM.of_injective ⟨P.toLieSubmodule.incl, M.submodule_ρ_apply_coe P⟩ Subtype.val_injective
+  hM.of_injective P.incl P.incl_injective
 
 /-- The quotient of a compatible `(𝔤, K)`-module by a `(𝔤, K)`-submodule is compatible. -/
 theorem IsCompatible.quotient (hM : M.IsCompatible ι) (P : GKSubmodule M) :
@@ -238,11 +240,11 @@ theorem IsCompatible.charTwist_of_isLocallyConstant (hM : M.IsCompatible ι) {χ
     ((h 1).mfderiv_eq.trans mfderiv_const)
 
 open scoped TensorProduct in
-/-- The diagonal tensor product of compatible modules is compatible. Products of
-linear forms separate tensors and the derivative of each resulting coefficient
-on a pure tensor is given by the product rule. -/
+/-- The diagonal tensor product of compatible modules is compatible.
+Neither factor needs to be finite-dimensional. -/
 theorem IsCompatible.tensor (hM : M.IsCompatible ι) (hN : N.IsCompatible ι) :
     (M.tensor N).IsCompatible ι := by
+  -- Products of linear forms separate tensors. On pure tensors we use the product rule.
   let F (f : Module.Dual k V) (g : Module.Dual k W) : Module.Dual k (V ⊗[k] W) :=
     (TensorProduct.lid k k).toLinearMap ∘ₗ TensorProduct.map f g
   have h (f : Module.Dual k V) (g : Module.Dual k W) (x : V ⊗[k] W) :
