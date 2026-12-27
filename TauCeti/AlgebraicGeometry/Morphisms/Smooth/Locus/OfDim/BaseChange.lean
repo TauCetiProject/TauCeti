@@ -5,11 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.Morphisms.SchemeTheoreticallyDominant
 public import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Locus.OfDim
 
 import TauCeti.AlgebraicGeometry.Morphisms.Flat.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.LocallyQuasiFinite
+import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Locus.BaseChange
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Locus.Dense
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.SourceDescent
 import TauCeti.AlgebraicGeometry.Noetherian
@@ -25,22 +25,21 @@ Along an étale morphism `f : X' ⟶ X` over `Spec R`, the inverse image of `X_s
 other because smoothness descends along the étale surjection onto the open image.
 
 Along the projection `g : X' ⟶ X` of a base change `X' = X ×_{Spec R} Spec S`, the inverse image of
-`X_sm^{(d)}` lies in `X'_sm^{(d)}`. For flat `R → S`, with `R` Noetherian, density of `X_sm^{(d)}`
-in `X` therefore gives density of `X'_sm^{(d)}` in `X'`. In particular, for an extension `k'/k` of
-fields, if `X` is reduced and pure of dimension `d` with dense smooth locus, then so is `X_{k'}`.
-Density of the smooth locus is needed for the reducedness: for an inseparable extension `K/k` of
-degree `p` the base change of `Spec K` to `K` is not reduced.
+`X_sm^{(d)}` lies in `X'_sm^{(d)}`, and equals it if `S` is flat over `R`. For flat `S` and
+Noetherian `R`, density of `X_sm^{(d)}` in `X` therefore gives density of `X'_sm^{(d)}` in `X'`. In
+particular, for an extension `k'/k` of fields, if `X` is reduced and pure of dimension `d` with
+dense smooth locus, then so is `X_{k'}`. Density of the smooth locus is needed for the reducedness:
+for an inseparable extension `K/k` of degree `p` the base change of `Spec K` to `K` is not reduced.
 
 ## Main results
 
 * `TauCeti.AlgebraicGeometry.preimage_smoothLocusOfDim_eq_of_etale`: compatibility with étale
   morphisms.
-* `TauCeti.AlgebraicGeometry.preimage_smoothLocusOfDim_le_of_isPullback`: base change.
+* `TauCeti.AlgebraicGeometry.preimage_smoothLocusOfDim_le_of_isPullback` and
+  `TauCeti.AlgebraicGeometry.preimage_smoothLocusOfDim_eq_of_isPullback`: base change, and flat base
+  change.
 * `TauCeti.AlgebraicGeometry.dense_smoothLocusOfDim_of_isPullback`: density passes to flat base
   changes.
-* `TauCeti.AlgebraicGeometry.isSchemeTheoreticallyDominant_homOfLE_smoothLocusOfDim_of_isPullback`:
-  if moreover `S` is reduced, the inverse image of `X_sm^{(d)}` is scheme-theoretically dense in
-  `X'_sm^{(d)}`.
 * `TauCeti.AlgebraicGeometry.isReduced_of_isPullback_of_dense_smoothLocusOfDim`: a reduced scheme
   over a field with dense smooth locus of dimension `d` stays reduced under extension of the field.
 -/
@@ -117,34 +116,38 @@ theorem preimage_smoothLocusOfDim_le_of_isPullback :
   rw [Scheme.Opens.ι_comp_over]
   infer_instance
 
-variable [Module.Flat R S] [IsNoetherianRing R] {d} (hX : Dense (smoothLocusOfDim R X d : Set X))
+variable [Module.Flat R S]
 
-include hX
+/-- **The smooth locus of dimension `d` under flat base change.** For `X' = X ×_{Spec R} Spec S`
+with `S` flat over `R`, the smooth locus of dimension `d` of `X'` over `Spec S` is the inverse image
+of that of `X` over `Spec R`. -/
+theorem preimage_smoothLocusOfDim_eq_of_isPullback :
+    g ⁻¹ᵁ smoothLocusOfDim R X d = smoothLocusOfDim S X' d := by
+  refine le_antisymm (preimage_smoothLocusOfDim_le_of_isPullback H d) fun x hx ↦ ?_
+  have : Flat (Spec.map (CommRingCat.ofHom (algebraMap R S))) :=
+    Flat.SpecMap_iff.mpr (RingHom.flat_algebraMap_iff.mpr ‹_›)
+  -- The image of `x` is a smooth point of `X`, of some dimension `e`, and then `e = d`.
+  have hgx : g x ∈ (X ↘ Spec (.of R)).smoothLocus := by
+    rw [← Scheme.Hom.mem_preimage, Scheme.Hom.preimage_smoothLocus_eq_of_isPullback_of_flat H]
+    exact smoothLocusOfDim_le_smoothLocus S X' d hx
+  rw [← iSup_smoothLocusOfDim_eq_smoothLocus, Opens.mem_iSup] at hgx
+  obtain ⟨e, he⟩ := hgx
+  obtain rfl : d = e := by
+    by_contra hde
+    exact (disjoint_smoothLocusOfDim S X' hde).le_bot
+      ⟨hx, preimage_smoothLocusOfDim_le_of_isPullback H e he⟩
+  exact he
 
-omit [LocallyOfFinitePresentation (X' ↘ Spec (.of S))] in
-/-- The inverse image of a dense smooth locus of dimension `d` is dense in a flat base change. -/
-private theorem dense_preimage_smoothLocusOfDim_of_isPullback :
-    Dense (g ⁻¹ᵁ smoothLocusOfDim R X d : Set X') := by
+/-- **Density of the smooth locus of dimension `d` passes to flat base changes** of a Noetherian
+ring. -/
+theorem dense_smoothLocusOfDim_of_isPullback [IsNoetherianRing R] {d}
+    (hX : Dense (smoothLocusOfDim R X d : Set X)) : Dense (smoothLocusOfDim S X' d : Set X') := by
   have := LocallyOfFiniteType.isLocallyNoetherian (X ↘ Spec (.of R))
   have : Flat (Spec.map (CommRingCat.ofHom (algebraMap R S))) :=
-    Flat.SpecMap_iff.mpr ((RingHom.flat_algebraMap_iff).mpr ‹_›)
+    Flat.SpecMap_iff.mpr (RingHom.flat_algebraMap_iff.mpr ‹_›)
   have : Flat g := MorphismProperty.of_isPullback H.flip this
+  rw [← preimage_smoothLocusOfDim_eq_of_isPullback H d]
   exact g.dense_preimage_of_flat hX
-
-/-- **Density of the smooth locus of dimension `d` passes to flat base changes.** -/
-theorem dense_smoothLocusOfDim_of_isPullback : Dense (smoothLocusOfDim S X' d : Set X') :=
-  (dense_preimage_smoothLocusOfDim_of_isPullback H hX).mono
-    (preimage_smoothLocusOfDim_le_of_isPullback H d)
-
-/-- For a flat base change `X' = X ×_{Spec R} Spec S` to a reduced ring `S`, the inverse image of a
-dense smooth locus of dimension `d` of `X` is scheme-theoretically dense in that of `X'`. -/
-theorem isSchemeTheoreticallyDominant_homOfLE_smoothLocusOfDim_of_isPullback
-    [_root_.IsReduced S] :
-    IsSchemeTheoreticallyDominant
-      (X'.homOfLE (preimage_smoothLocusOfDim_le_of_isPullback H d)) :=
-  Opens.isSchemeTheoreticallyDominant_homOfLE
-    (by rw [(dense_preimage_smoothLocusOfDim_of_isPullback H hX).closure_eq]
-        exact Set.subset_univ _) _
 
 end BaseChange
 

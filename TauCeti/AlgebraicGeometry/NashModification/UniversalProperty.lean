@@ -384,13 +384,13 @@ theorem existsUnique_comp_nashModificationToBase_eq_of_dense {Z : Scheme.{u}} [I
   exact existsUnique_comp_nashModificationToBase_eq F r U hF hr g q hq
 
 /-- **The universal property characterizes the Nash modification.** Let `X₁` be a reduced scheme and
-`p : X₁ ⟶ X` a morphism for which `p⁻¹(U)` is dense, and `q₁ : p^* F ⟶ Q₁` a locally free quotient
-of rank `r`. If `(X₁, p, q₁)` has the universal property of the Nash modification of `F` along a
-reduced open `U`, for reduced test schemes, then the lift `X₁ ⟶ N(X, F, r, U)` defined by `q₁` is an
-isomorphism. It is the only morphism over `X`, by
+`p : X₁ ⟶ X` a morphism for which `p⁻¹(U)` is scheme-theoretically dense, and `q₁ : p^* F ⟶ Q₁` a
+locally free quotient of rank `r`. If `(X₁, p, q₁)` has the universal property of the Nash
+modification of `F` along a reduced open `U`, for reduced test schemes, then the lift
+`X₁ ⟶ N(X, F, r, U)` defined by `q₁` is an isomorphism. It is the only morphism over `X`, by
 `AlgebraicGeometry.Scheme.Modules.nashModification_hom_ext`. -/
 theorem isIso_nashModificationLift_of_existsUnique [IsReduced U] {X₁ : Scheme.{u}} [IsReduced X₁]
-    (p : X₁ ⟶ X) (hD : Dense (p ⁻¹ᵁ U : Set X₁)) [IsSchemeTheoreticallyDominant (p ⁻¹ᵁ U).ι]
+    (p : X₁ ⟶ X) [IsSchemeTheoreticallyDominant (p ⁻¹ᵁ U).ι]
     {Q₁ : FiniteLocallyFreeSheaf X₁} (q₁ : (pullback p).obj F ⟶ Q₁.obj) [Epi q₁]
     (hq₁ : ∀ x, Q₁.rank x = r)
     (H : ∀ {Z : Scheme.{u}} [IsReduced Z] (g : Z ⟶ X), Dense (g ⁻¹ᵁ U : Set Z) →
@@ -399,6 +399,9 @@ theorem isIso_nashModificationLift_of_existsUnique [IsReduced U] {X₁ : Scheme.
           ∃ e : Q.obj ≅ (pullback l).obj Q₁.obj, q ≫ e.hom = (pullbackCongr hl.symm).hom.app F ≫
             (pullbackComp l p).inv.app F ≫ (pullback l).map q₁) :
     IsIso (nashModificationLift F r U hF hr p q₁ hq₁) := by
+  have hD : Dense (p ⁻¹ᵁ U : Set X₁) := by
+    have := IsSchemeTheoreticallyDominant.isDominant_of_isReduced (p ⁻¹ᵁ U).ι
+    simpa only [DenseRange, Scheme.Opens.range_ι] using (p ⁻¹ᵁ U).ι.denseRange
   -- Compatibility with the quotients is automatic for a morphism over `X`.
   have hcompat {Z : Scheme.{u}} [IsReduced Z] (g : Z ⟶ X) (hg : Dense (g ⁻¹ᵁ U : Set Z))
       {Q : FiniteLocallyFreeSheaf Z} (q : (pullback g).obj F ⟶ Q.obj) [Epi q]

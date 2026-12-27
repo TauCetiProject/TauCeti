@@ -13,7 +13,7 @@ public import TauCeti.AlgebraicGeometry.NashBlowup.UniversalProperty
 
 * Over the smooth locus of dimension `d` the Nash blowup is the smooth locus itself.
 * The Nash blowup commutes with every extension of the ground field, which need not be finite,
-  algebraic or separable, for a scheme pure of dimension `d` with dense smooth locus.
+  algebraic or separable, for every scheme locally of finite type.
 * The lift of the projection `ν` of the Nash blowup defined by the Nash cotangent bundle is the
   identity.
 * For `X` smooth of relative dimension `d` and any `h : Z ⟶ X`, the lift defined by a quotient of
@@ -61,10 +61,9 @@ example {k K : Type u} [Field k] [Field K] [Algebra k K] {X' X : Scheme.{u}}
     [X.Over (Spec (.of k))] [X'.Over (Spec (.of K))] [LocallyOfFiniteType (X ↘ Spec (.of k))]
     [LocallyOfFiniteType (X' ↘ Spec (.of K))] {g : X' ⟶ X}
     (H : IsPullback g (X' ↘ Spec (.of K)) (X ↘ Spec (.of k))
-      (Spec.map (CommRingCat.ofHom (algebraMap k K)))) {d : ℕ} (hd : IsPureDimensional d X)
-    (hX : Dense ((X ↘ Spec (.of k)).smoothLocus : Set X)) :
+      (Spec.map (CommRingCat.ofHom (algebraMap k K)))) (d : ℕ) :
     Nonempty (nashBlowup K X' d ≅ pullback (nashBlowup k X d ↘ Spec (.of k))
       (Spec.map (CommRingCat.ofHom (algebraMap k K)))) :=
-  ⟨nashBlowupBaseChangeIso H (dense_smoothLocusOfDim_iff.mpr ⟨hd, hX⟩)⟩
+  ⟨nashBlowupBaseChangeIso H d⟩
 
 end TauCeti.NashBlowupExample

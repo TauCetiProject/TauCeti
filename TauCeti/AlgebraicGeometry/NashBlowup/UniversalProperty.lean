@@ -93,12 +93,11 @@ end Lift
 
 /-- **The universal property characterizes the Nash blowup.** Let `X` be a scheme over a reduced
 ring `R` and `X₁` a reduced scheme with a morphism `p : X₁ ⟶ X` for which the inverse image of the
-smooth locus of dimension `d` of `X` is dense, and `q₁ : p^* Ω_{X/R} ⟶ Q₁` a locally free quotient
-of rank `d`. If `(X₁, p, q₁)` has the universal property of the Nash blowup, then the lift
-`X₁ ⟶ X*` is an isomorphism. It is the only morphism over `X`. -/
+smooth locus of dimension `d` of `X` is scheme-theoretically dense, and
+`q₁ : p^* Ω_{X/R} ⟶ Q₁` a locally free quotient of rank `d`. If `(X₁, p, q₁)` has the universal
+property of the Nash blowup, then the lift `X₁ ⟶ X*` is an isomorphism. It is the only morphism over `X`. -/
 theorem isIso_nashBlowupLift_of_existsUnique [_root_.IsReduced R] {X₁ : Scheme.{u}} [IsReduced X₁]
-    (p : X₁ ⟶ X) (hD : Dense (p ⁻¹ᵁ smoothLocusOfDim R X d : Set X₁))
-    [IsSchemeTheoreticallyDominant (p ⁻¹ᵁ smoothLocusOfDim R X d).ι]
+    (p : X₁ ⟶ X) [IsSchemeTheoreticallyDominant (p ⁻¹ᵁ smoothLocusOfDim R X d).ι]
     {Q₁ : FiniteLocallyFreeSheaf X₁}
     (q₁ : (Scheme.Modules.pullback p).obj (X.relativeDifferentials R) ⟶ Q₁.obj) [Epi q₁]
     (hq₁ : ∀ x, Q₁.rank x = d)
@@ -110,7 +109,7 @@ theorem isIso_nashBlowupLift_of_existsUnique [_root_.IsReduced R] {X₁ : Scheme
             (Scheme.Modules.pullbackCongr hl.symm).hom.app _ ≫
               (Scheme.Modules.pullbackComp l p).inv.app _ ≫ (Scheme.Modules.pullback l).map q₁) :
     IsIso (nashBlowupLift R d p q₁ hq₁) :=
-  Scheme.Modules.isIso_nashModificationLift_of_existsUnique _ _ _ _ _ p hD q₁ hq₁ H
+  Scheme.Modules.isIso_nashModificationLift_of_existsUnique _ _ _ _ _ p q₁ hq₁ H
 
 end Ring
 
