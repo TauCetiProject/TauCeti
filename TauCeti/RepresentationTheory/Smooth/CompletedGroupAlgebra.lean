@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Smooth.Basic
-public import TauCeti.Topology.Algebra.Group.Profinite.CompletedGroupAlgebra.Basic
+public import TauCeti.Topology.Algebra.Group.Profinite.CompletedGroupAlgebra.Map
 import TauCeti.RepresentationTheory.AsAlgebraHom
 import TauCeti.RepresentationTheory.Intertwining
 
@@ -70,6 +70,8 @@ The module structure is a definition depending on `ρ` rather than an instance, 
 * `Representation.IntertwiningMap.map_completedSMul`: intertwining maps are
   `R[[Γ]]`-linear, and `Subrepresentation.completedSMul_mem` shows that
   subrepresentations are `R[[Γ]]`-submodules.
+* `Representation.completedSMul_comp`: on the pullback of `ρ` along `Δ → Γ`, for instance on
+  the restriction of `ρ` to a subgroup, `R[[Δ]]` acts through `R[[Δ]] → R[[Γ]]`.
 * `Representation.completedSMul_of_isTrivial`: on a trivial representation, `R[[Γ]]` acts
   through the augmentation.
 
@@ -201,6 +203,21 @@ instance [HasOpenNormalInvariants ρ] (S : Subrepresentation ρ) :
     refine ⟨N, mem_invariants_comp_subtype_iff.2 ?_⟩
     rw [S.stabilizer_toRepresentation]
     exact mem_invariants_comp_subtype_iff.1 hv⟩
+
+/-- If every vector of `ρ` is fixed by an open normal subgroup, then the same holds for the pullback
+of `ρ` along a continuous homomorphism. -/
+theorem HasOpenNormalInvariants.comp {Δ : Type*} [Group Δ] [TopologicalSpace Δ]
+    [HasOpenNormalInvariants ρ] (f : Δ →* Γ) (hf : Continuous f) :
+    HasOpenNormalInvariants (ρ.comp f) :=
+  ⟨fun v ↦ by
+    obtain ⟨N, hv⟩ := HasOpenNormalInvariants.exists_mem_invariants (ρ := ρ) v
+    exact ⟨N.comap f hf, fun δ ↦ hv ⟨f δ, δ.property⟩⟩⟩
+
+/-- If every vector of `ρ` is fixed by an open normal subgroup, then the same holds for the
+restriction of `ρ` to a subgroup. -/
+instance [HasOpenNormalInvariants ρ] (H : Subgroup Γ) :
+    HasOpenNormalInvariants (ρ.comp H.subtype) :=
+  HasOpenNormalInvariants.comp ρ H.subtype H.continuous_subtype
 
 end HasOpenNormalInvariants
 
@@ -376,6 +393,24 @@ theorem completedSMul_unique (s : completedGroupAlgebra R Γ → V → V)
     rw [this, zero_completedSMul]
   | add a b _ _ ha hb => rw [hadd, add_completedSMul, ha, hb]
   | smul r a _ ha => rw [hsmul, smul_completedSMul, ha]
+
+/-- **Restriction of the group.** For a continuous homomorphism `f : Δ → Γ`, the algebra `R[[Δ]]`
+acts on the pullback of `ρ` along `f` through the induced map `R[[Δ]] → R[[Γ]]`. In particular, for
+a subgroup `H` of `Γ`, the action of `R[[H]]` on the restriction of `ρ` to `H` is the restriction of
+the action of `R[[Γ]]`. -/
+theorem completedSMul_comp {Δ : Type*} [Group Δ] [TopologicalSpace Δ] (f : Δ →* Γ)
+    (hf : Continuous f) [HasOpenNormalInvariants (ρ.comp f)] (x : completedGroupAlgebra R Δ)
+    (v : V) :
+    completedSMul (ρ.comp f) x v = ρ.completedSMul (completedGroupAlgebra.map R f hf x) v :=
+  (completedSMul_unique (ρ.comp f)
+    (fun x v ↦ ρ.completedSMul (completedGroupAlgebra.map R f hf x) v)
+    (fun _ _ _ ↦ by rw [map_add, add_completedSMul])
+    (fun _ _ _ ↦ by rw [map_smul, smul_completedSMul])
+    (fun _ _ ↦ by rw [completedGroupAlgebra.map_of, completedSMul_of, MonoidHom.comp_apply])
+    (fun v ↦ by
+      obtain ⟨N, hv⟩ := HasOpenNormalInvariants.exists_mem_invariants (ρ := ρ) v
+      exact ⟨N.comap f hf, fun x hx ↦ ρ.completedSMul_eq_zero_of_proj_eq_zero
+        ((completedGroupAlgebra.proj_map_eq_zero_iff R f hf N x).2 hx) hv⟩) x v).symm
 
 end Assembled
 

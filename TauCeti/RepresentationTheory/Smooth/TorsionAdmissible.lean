@@ -54,6 +54,8 @@ torsion-admissible exactly when the representation is locally admissible
   direct sums of torsion-admissible representations are torsion-admissible.
 * `Representation.IsTorsionAdmissible.comp`: restriction along a continuous open homomorphism, in
   particular to an open subgroup, preserves torsion admissibility.
+* `Representation.isTorsionAdmissible_comp_openSubgroup_iff`: torsion admissibility can be tested
+  after restriction to one open subgroup.
 * `Representation.IsTorsionAdmissible.of_dvd_pow`: torsion admissibility for `b` implies it for
   every `a` dividing a power of `b`.
 * `Representation.IsTorsionAdmissible.of_isFiniteLength`: a representation on a module of finite
@@ -231,6 +233,20 @@ torsion-admissible. -/
 instance IsTorsionAdmissible.comp_openSubgroup [IsTorsionAdmissible a ρ] (H : OpenSubgroup G) :
     IsTorsionAdmissible a (ρ.comp (H : Subgroup G).subtype) :=
   IsTorsionAdmissible.comp continuous_subtypeVal H.isOpen.isOpenMap_subtypeVal
+
+/-- **Torsion admissibility is local.** A representation of a topological group is
+torsion-admissible if and only if its restriction to one open subgroup is. -/
+theorem isTorsionAdmissible_comp_openSubgroup_iff [IsTopologicalGroup G] (H : OpenSubgroup G) :
+    IsTorsionAdmissible a (ρ.comp (H : Subgroup G).subtype) ↔ IsTorsionAdmissible a ρ := by
+  refine ⟨fun h ↦ ⟨fun K hK j ↦ ?_⟩, fun _ ↦ inferInstance⟩
+  let L : OpenSubgroup H := K.comap (H : Subgroup G).subtype continuous_subtypeVal
+  have hL : IsCompact (L : Set H) :=
+    H.isClosed.isClosedEmbedding_subtypeVal.isCompact_preimage hK
+  have hfin := h.isFiniteLength L hL j
+  have hinv : invariants (ρ.comp (K : Subgroup G).subtype) ≤
+      invariants ((ρ.comp (H : Subgroup G).subtype).comp (L : Subgroup H).subtype) :=
+    fun v hv l ↦ hv ⟨l.val.val, l.property⟩
+  exact hfin.of_injective (Submodule.inclusion_injective (inf_le_inf_right _ hinv))
 
 /-! ### Change of element and basic examples -/
 
