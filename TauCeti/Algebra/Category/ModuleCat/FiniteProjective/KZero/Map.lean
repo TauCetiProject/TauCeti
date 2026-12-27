@@ -40,6 +40,7 @@ class `[eRⁿ]` of the image of an idempotent matrix `e` goes to the class `[f(e
 * `TauCeti.KZero.map_of_linearEquiv`: `K₀(f)` sends `[P]` to the class of any module isomorphic to
   `P ⊗_R S`.
 * `TauCeti.KZero.map_id`, `TauCeti.KZero.map_comp`: functoriality.
+* `TauCeti.KZero.map_ringEquiv_bijective`: an isomorphism of rings induces a bijection.
 * `TauCeti.KZero.map_of_finiteProjectiveModulesRegular`: `[R] ↦ [S]`.
 * `TauCeti.KZero.map_kZeroEquiv_of_mk`: `[eRⁿ] ↦ [f(e)Sⁿ]` for an idempotent matrix `e`.
 * `TauCeti.KZero.map_toKZero`: `K₀(f)` is induced by the map `V(f) : V(R) → V(S)` of idempotent
@@ -119,6 +120,10 @@ theorem map_comp (f : R →+* S) (g : S →+* T) : map (g.comp f) = (map g).comp
 theorem map_map (f : R →+* S) (g : S →+* T) (x : KZero R) :
     map g (map f x) = map (g.comp f) x := by
   rw [map_comp, AddMonoidHom.comp_apply]
+
+/-- An isomorphism of rings induces a bijection on `K₀`. -/
+theorem map_ringEquiv_bijective (e : R ≃+* S) : Function.Bijective (map (e : R →+* S)) :=
+  Function.bijective_iff_has_inverse.2 ⟨map (e.symm : S →+* R), fun x ↦ by simp, fun x ↦ by simp⟩
 
 -- Not `@[simp]`: `simp` proves it from `TauCeti.KZero.map_of` and
 -- `TauCeti.SplitK0.of_extendScalars_obj_finiteProjectiveModulesRegular`.
