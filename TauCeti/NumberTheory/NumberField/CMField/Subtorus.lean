@@ -29,6 +29,7 @@ subgroup `TauCeti.cmSubtorusUnits E R` of the units `x` of `E ⊗_ℚ R` with
 
 * `TauCeti.complexConjBaseChange_apply_apply`, `TauCeti.complexConjBaseChange_symm`: `ι_E ⊗ id`
   is an involution.
+* `TauCeti.complexConjBaseChangeLeft_apply_apply`: so is `id ⊗ ι_E`.
 * `TauCeti.comm_complexConjBaseChange`: exchanging the factors turns `complexConjBaseChange` into
   `complexConjBaseChangeLeft`.
 * `TauCeti.mem_cmSubtorusUnits`: membership in `cmSubtorusUnits E R`.
@@ -89,21 +90,32 @@ abbrev complexConjBaseChangeLeft : R ⊗[ℚ] E →ₐ[R] R ⊗[ℚ] E :=
   Algebra.TensorProduct.lTensor (S := R) R
     ((NumberField.IsCMField.complexConj E).restrictScalars ℚ : E →ₐ[ℚ] E)
 
-/-- The conjugation `id ⊗ ι_E` of `R ⊗_ℚ E` is an involution. -/
-theorem involutive_complexConjBaseChangeLeft :
-    Function.Involutive (complexConjBaseChangeLeft E R) := fun x ↦ by
+variable {E R}
+
+/-- Applying the conjugation `id ⊗ ι_E` of `R ⊗_ℚ E` twice gives back the element. -/
+@[simp]
+theorem complexConjBaseChangeLeft_apply_apply (x : R ⊗[ℚ] E) :
+    complexConjBaseChangeLeft E R (complexConjBaseChangeLeft E R x) = x := by
   induction x using TensorProduct.inductionOn with
   | tmul r e => simp
   | add x y hx hy => rw [map_add, map_add, hx, hy]
 
-variable {E R}
+variable (E R) in
+/-- The conjugation `id ⊗ ι_E` of `R ⊗_ℚ E` is an involution. -/
+theorem involutive_complexConjBaseChangeLeft :
+    Function.Involutive (complexConjBaseChangeLeft E R) :=
+  complexConjBaseChangeLeft_apply_apply
 
 /-- Exchanging the factors of `E ⊗_ℚ R` turns `ι_E ⊗ id` into `id ⊗ ι_E`. -/
 theorem comm_complexConjBaseChange (x : E ⊗[ℚ] R) :
     Algebra.TensorProduct.comm ℚ E R (complexConjBaseChange E R x) =
       complexConjBaseChangeLeft E R (Algebra.TensorProduct.comm ℚ E R x) := by
-  rw [complexConjBaseChange_def]
-  exact Algebra.TensorProduct.comm_comp_map_apply _ _ x
+  have h : (complexConjBaseChangeLeft E R).restrictScalars ℚ =
+      Algebra.TensorProduct.map (AlgHom.id ℚ R)
+        ((NumberField.IsCMField.complexConj E).restrictScalars ℚ : E →ₐ[ℚ] E) := by
+    ext <;> simp
+  rw [complexConjBaseChange_def, Algebra.TensorProduct.comm_comp_map_apply, ← h,
+    AlgHom.restrictScalars_apply]
 
 variable (E R)
 

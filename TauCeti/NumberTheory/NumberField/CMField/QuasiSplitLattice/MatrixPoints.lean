@@ -134,18 +134,13 @@ section Map
 
 variable {S : Type*} [CommRing S] [Algebra ℚ S] (φ : R →ₐ[ℚ] S)
 
-omit [IsCMField F] in
-private theorem rTensor_algebraMap (r : R) :
-    rTensor (R := ℚ) F φ (algebraMap R (R ⊗[ℚ] F) r) = algebraMap S (S ⊗[ℚ] F) (φ r) := by
-  simp [Algebra.TensorProduct.algebraMap_apply]
-
 variable (F n) in
 /-- Change of rings on the matrix points of the unitary similitude group: a homomorphism `φ : R → S`
 of `ℚ`-algebras sends `(g, c)` to `((φ ⊗ 1)(g), φ(c))`. -/
 def unitarySimilitudeMatricesMap :
     unitarySimilitudeMatrices F n R →* unitarySimilitudeMatrices F n S :=
   similitudeGroupOf.map (rTensor (R := ℚ) F φ : R ⊗[ℚ] F →+* S ⊗[ℚ] F) (φ : R →+* S)
-    (rTensor_algebraMap φ)
+    (fun r ↦ by simp [Algebra.TensorProduct.algebraMap_apply])
     (fun x ↦ (AlgHom.lTensor_rTensor_comm ((complexConj F).restrictScalars ℚ : F →ₐ[ℚ] F) φ x).symm)
     (JAntidiag_map _)
 
@@ -161,7 +156,8 @@ theorem coe_unitarySimilitudeMatricesMap (p : unitarySimilitudeMatrices F n R) :
 @[simp]
 theorem unitarySimilitudeMatricesMap_id :
     unitarySimilitudeMatricesMap F n (AlgHom.id ℚ R) = MonoidHom.id _ := by
-  simp only [unitarySimilitudeMatricesMap, rTensor, Algebra.TensorProduct.map_id]
+  simp only [unitarySimilitudeMatricesMap, rTensor, Algebra.TensorProduct.map_id,
+    AlgHom.id_toRingHom]
   exact similitudeGroupOf.map_id
 
 /-- Change of rings along a composite is the composite of the changes of rings. -/
@@ -383,12 +379,11 @@ theorem eq_similitudePointsEquivMatrices_iff {p : D.similitudePoints R}
           D.vectorEquiv R x) ∧
       (q : GL (Fin (n + n)) (R ⊗[ℚ] F) × Rˣ).2 =
         (p : (R ⊗[ℤ] D.lattice ≃ₗ[R] R ⊗[ℤ] D.lattice) × Rˣ).2 := by
-  refine ⟨?_, fun ⟨h, hc⟩ ↦ Subtype.ext (Prod.ext (Units.ext ?_) ?_)⟩
+  refine ⟨?_, fun ⟨h, hc⟩ ↦ Subtype.ext (Prod.ext (D.matrixAut_injective
+    (LinearEquiv.ext fun x ↦ (D.vectorEquiv R).injective ?_)) ?_)⟩
   · rintro rfl
     exact ⟨D.vectorEquiv_similitudePoints p, D.coe_similitudePointsEquivMatrices_snd p⟩
-  · refine Matrix.ext_of_mulVec_single fun i ↦ ?_
-    obtain ⟨x, hx⟩ := (D.vectorEquiv R).surjective (Pi.single i 1)
-    rw [← hx, ← h, vectorEquiv_similitudePoints]
+  · rw [vectorEquiv_matrixAut, vectorEquiv_matrixAut, ← h, vectorEquiv_similitudePoints]
   · rw [hc, coe_similitudePointsEquivMatrices_snd]
 
 /-- **The identification with matrices is natural in the `ℚ`-algebra.** -/
