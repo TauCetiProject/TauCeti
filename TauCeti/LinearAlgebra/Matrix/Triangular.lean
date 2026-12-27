@@ -137,6 +137,7 @@ business importing Lie-algebra theory.
   unit `Eᵢⱼ` whose row is the least index, respectively whose column is the greatest, and
   `Matrix.IsUpperUnitriangular.eq_one_add_single` — an upper-unitriangular matrix vanishing away
   from the diagonal and one off-diagonal position `(i, j)` is `1 + t Eᵢⱼ`.
+* `Matrix.isNilpotent_of_weight_lt`: a strict increase of weights implies nilpotency.
 * `Matrix.isNilpotent_of_apply_eq_zero_of_le` — a matrix that is strictly block triangular for a
   ranking of its indices, not necessarily injective, is nilpotent.
 * `Matrix.StrictBlockTriangular.mul_eq_zero` — the product of two strictly block triangular
@@ -531,6 +532,14 @@ theorem isNilpotent_of_apply_eq_zero_of_le [Fintype m] [DecidableEq m] {α : Typ
     [LinearOrder α] {b : m → α} {M : Matrix m m S} (hM : ∀ i j, b j ≤ b i → M i j = 0) :
     _root_.IsNilpotent M :=
   ⟨Fintype.card m, pow_card_eq_zero_of_apply_eq_zero_of_le hM⟩
+
+/-- A matrix is nilpotent if its nonzero entries strictly increase a weight in a preorder. -/
+theorem isNilpotent_of_weight_lt [Fintype m] [DecidableEq m] {A : Type*} [Preorder A]
+    {X : Matrix m m S} (f : m → A) (hf : ∀ i j, X i j ≠ 0 → f i < f j) :
+    IsNilpotent X := by
+  obtain ⟨r, _, hr⟩ := TauCeti.exists_injective_nat_lt_of_apply_lt f
+  refine isNilpotent_of_apply_eq_zero_of_le (b := r) fun i j hij ↦ ?_
+  exact not_not.mp fun h ↦ (hr i j (hf i j h)).not_ge hij
 
 /-- The product of two strictly block triangular matrices for the same partition of the indices
 into two blocks, given by a ranking `b : m → Bool`, vanishes. In particular a matrix supported on

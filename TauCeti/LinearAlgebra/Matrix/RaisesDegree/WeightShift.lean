@@ -9,8 +9,8 @@ public import Mathlib.Algebra.Group.Commutator
 public import Mathlib.RingTheory.Nilpotent.Defs
 public import TauCeti.Algebra.Order.UpperLower
 public import TauCeti.LinearAlgebra.Matrix.RaisesDegree.WeightShift.Basic
+import Mathlib.Algebra.Order.Group.OrderIso
 import Mathlib.Algebra.Ring.GeomSum
-import TauCeti.Order.Preorder.Finite
 import TauCeti.Algebra.Algebra.Quasiregular
 import TauCeti.LinearAlgebra.Matrix.Triangular
 
@@ -23,7 +23,8 @@ moreover an upper set, `g⁻¹ - 1` shifts the weight into `S` whenever `g - 1` 
 
 ## Main results
 
-* `Matrix.HasWeightShift.isNilpotent`: a matrix with positive weight shifts is nilpotent.
+* `Matrix.HasWeightShift.isNilpotent` and `Matrix.HasWeightShift.isNilpotent_of_addLeftMono`:
+  a matrix with positive shifts is nilpotent under right strict or left order invariance.
 * `Matrix.HasWeightShift.units_inv_sub_one`: passage to the inverse.
 * `Matrix.HasWeightShift.commutator_sub_one`: the weight shifts of a commutator.
 
@@ -55,15 +56,25 @@ theorem HasWeightShift.of_sub_one [AddGroupWithOne R] {X : Matrix n n R}
 
 variable [Fintype n]
 
-/-- A matrix with positive weight shifts is nilpotent. -/
+/-- A matrix with positive weight shifts is nilpotent for a right-invariant strict order. -/
 theorem HasWeightShift.isNilpotent [AddRightStrictMono M] [Semiring R] {X : Matrix n n R}
-    (hX : HasWeightShift w S X) (hS : S ⊆ Set.Ioi 0) : IsNilpotent X := by
-  obtain ⟨r, _, hr⟩ := TauCeti.exists_injective_nat_lt_of_apply_lt w
-  refine isNilpotent_of_apply_eq_zero_of_le (b := OrderDual.toDual ∘ r) fun i j hij ↦ ?_
-  exact hX.apply_eq_zero fun h ↦
-    (hr j i (sub_pos.1 (hS h))).not_ge (OrderDual.toDual_le_toDual.1 hij)
+    (hX : HasWeightShift w S X) (hS : S ⊆ Set.Ioi 0) : IsNilpotent X :=
+  isNilpotent_of_weight_lt (OrderDual.toDual ∘ w) fun i j h ↦
+    OrderDual.toDual_lt_toDual.mpr (sub_pos.mp (hS (hasWeightShift_iff.mp hX i j h)))
 
-variable [AddLeftMono M] [Ring R]
+variable [AddLeftMono M]
+
+/-- A matrix with positive weight shifts is nilpotent when left translation preserves order.
+The negated weights increase along every nonzero entry. -/
+theorem HasWeightShift.isNilpotent_of_addLeftMono [Semiring R] {X : Matrix n n R}
+    (hX : HasWeightShift w S X) (hS : S ⊆ Set.Ioi 0) : IsNilpotent X := by
+  refine isNilpotent_of_weight_lt (fun i ↦ -w i) fun i j h ↦ ?_
+  have hlt : w i + -w i < w i + -w j := by
+    rw [add_neg_cancel, ← sub_eq_add_neg]
+    exact hS (hasWeightShift_iff.mp hX i j h)
+  exact (OrderIso.addLeft (w i)).lt_iff_lt.mp hlt
+
+variable [Ring R]
 
 /-- If `X - 1` and `Y - 1` shift the weight into an upper set of nonnegative elements, so does
 `X * Y - 1`. -/
@@ -79,19 +90,7 @@ theorem HasWeightShift.units_inv_sub_one {g : (Matrix n n R)ˣ}
     (h0 : S ⊆ Set.Ioi 0) : HasWeightShift w S (((g⁻¹ : (Matrix n n R)ˣ) : Matrix n n R) - 1) := by
   have hI : S ⊆ Set.Ici 0 := h0.trans Set.Ioi_subset_Ici_self
   set X : Matrix n n R := (g : Matrix n n R) - 1 with hX
-  -- Left translation by `w i` turns `-w i < -w j` into positivity of the shift.
-  obtain ⟨r, _, hr⟩ := TauCeti.exists_injective_nat_lt_of_apply_lt (fun i ↦ -w i)
-  have hn : IsNilpotent X := by
-    refine isNilpotent_of_apply_eq_zero_of_le (b := r) fun i j hij ↦ ?_
-    apply hg.apply_eq_zero
-    intro h
-    apply (hr i j ?_).not_ge hij
-    have hlt : w i + -w i < w i + -w j := by
-      rw [add_neg_cancel, ← sub_eq_add_neg]
-      exact h0 h
-    exact lt_iff_le_not_ge.2 ⟨(add_le_add_iff_left (w i)).mp hlt.le,
-      fun hge ↦ hlt.not_ge ((add_le_add_iff_left (w i)).mpr hge)⟩
-  obtain ⟨N, hN⟩ := hn.neg
+  obtain ⟨N, hN⟩ := (hg.isNilpotent_of_addLeftMono h0).neg
   have hsum : HasWeightShift w (Set.Ici 0) (∑ k ∈ Finset.range N, (-X) ^ k) :=
     HasWeightShift.sum fun k _ ↦ (hg.neg.mono hI).pow Set.self_mem_Ici
       ((IsUpperSet.Ici 0).add_subset_of_subset_Ici subset_rfl) k
