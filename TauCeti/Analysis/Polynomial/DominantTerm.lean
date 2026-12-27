@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.Normed.Field.Basic
 public import Mathlib.Analysis.Normed.Group.Ultra
 public import TauCeti.Algebra.Polynomial.Eval.Nonarchimedean
-import TauCeti.Analysis.Normed.Ring.Basic
+import TauCeti.Analysis.Normed.Ring.Ultra
 
 /-!
 # Dominant terms of polynomials over normed rings

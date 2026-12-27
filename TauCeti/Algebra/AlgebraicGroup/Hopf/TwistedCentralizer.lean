@@ -65,6 +65,8 @@ centralizer in `G(A)` of the Frobenius norm of `b`.
   by `σ`.
 * `AlgHom.twistedCentralizer_id`: for `σ = id` it is the centralizer of `b`, hence the whole group
   of points when also `b = 1` (`AlgHom.twistedCentralizer_id_one`).
+* `AlgHom.twistedCentralizerFunctor_naturality`: naturality of homomorphisms to the functor `J_b`
+  can be checked on the underlying points.
 * `AlgHom.twistedCentralizerFunctorIso_one` and `AlgHom.twistedCentralizerFunctorIso_mul`: the
   change of representative is compatible with the identity and with products.
 
@@ -503,6 +505,24 @@ theorem coe_twistedCentralizerFunctor_map_apply (b : WithConv (H →ₐ[R] L))
       mapValue (H := H) (Algebra.TensorProduct.map φ.hom (AlgHom.id R L)) x := by
   rw [twistedCentralizerFunctor_map]
   exact coe_twistedCentralizerBaseChangeMap_apply σ b φ.hom x
+
+/-- **Naturality of homomorphisms to the twisted centralizer functor** can be checked on the
+underlying points. Let `F` be a group-valued functor, `φ : A ⟶ B` a homomorphism, and let `f` and
+`g` be homomorphisms from `F(A)` and `F(B)` to the twisted centralizers of `b` with coefficients in
+`A` and `B`. The naturality square commutes if the point `g (F(φ) x)` is the image of `f x` under
+`φ ⊗ id` for all `x`. -/
+theorem twistedCentralizerFunctor_naturality {b : WithConv (H →ₐ[R] L)}
+    {F : CommAlgCat.{w} R ⥤ GrpCat.{max v w x}} {A B : CommAlgCat.{w} R} (φ : A ⟶ B)
+    (f : F.obj A →* twistedCentralizerBaseChange σ A b)
+    (g : F.obj B →* twistedCentralizerBaseChange σ B b)
+    (h : ∀ x, (g (F.map φ x) : WithConv (H →ₐ[R] B ⊗[R] L)) =
+      mapValue (Algebra.TensorProduct.map φ.hom (AlgHom.id R L)) (f x)) :
+    F.map φ ≫ GrpCat.ofHom g = GrpCat.ofHom f ≫ (twistedCentralizerFunctor σ b).map φ :=
+  -- `GrpCat.comp_apply` does not rewrite here, because the value of the functor at `A` is
+  -- `GrpCat.of` of the subgroup only after unfolding the functor. The term is checked by unfolding
+  -- it.
+  GrpCat.ext fun x ↦ Subtype.ext <|
+    (h x).trans (coe_twistedCentralizerFunctor_map_apply σ b φ (f x)).symm
 
 /-- **Change of representative.** If `c = g * b * σ(g)⁻¹`, the twisted centralizer functors of `b`
 and `c` are isomorphic. The component at `A` is conjugation by the image of `g` in the points with

@@ -10,7 +10,7 @@ public import Mathlib.FieldTheory.Minpoly.Field
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import Mathlib.NumberTheory.Padics.PadicNumbers
 public import TauCeti.Analysis.Normed.Ring.Basic
-import Mathlib.Analysis.Normed.Group.Ultra
+public import TauCeti.Analysis.Normed.Ring.Ultra
 import TauCeti.Analysis.Normed.Unbundled.SpectralNorm.Basic
 
 /-!

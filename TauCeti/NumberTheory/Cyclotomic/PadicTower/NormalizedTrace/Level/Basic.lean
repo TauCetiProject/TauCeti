@@ -10,7 +10,6 @@ public import TauCeti.NumberTheory.Cyclotomic.PadicTower.Generator.Basic
 
 import TauCeti.Analysis.Normed.Field.NormalizedTrace.KernelInverse
 import TauCeti.Analysis.Normed.Field.Ultra
-import TauCeti.Analysis.Normed.Ring.Basic
 import TauCeti.FieldTheory.Galois.Trace
 import TauCeti.FieldTheory.Trace
 import TauCeti.NumberTheory.Padics.AlgebraicClosure.Basic

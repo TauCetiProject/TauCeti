@@ -10,6 +10,7 @@ public import Mathlib.NumberTheory.Padics.Complex
 public import TauCeti.Topology.Algebra.IntermediateField
 public import TauCeti.NumberTheory.Cyclotomic.Tower
 public import TauCeti.RingTheory.Perfectoid.Field
+import TauCeti.Analysis.Normed.Group.Ultra
 import TauCeti.NumberTheory.Padics.RingHoms
 import TauCeti.NumberTheory.Padics.Basic
 import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
@@ -193,8 +194,8 @@ private theorem exists_norm_sum_pow_sub_le {x : ℂ_[p]} (hx : x ∈ padicCyclot
     (by positivity)
   rw [dist_eq_norm] at hdist
   have hx₀1 : ‖x₀‖ ≤ 1 := by
-    have h := IsUltrametricDist.norm_add_le_max x (-(x - x₀))
-    rw [norm_neg, ← sub_eq_add_neg, sub_sub_cancel] at h
+    have h := IsUltrametricDist.norm_sub_le_max x (x - x₀)
+    rw [sub_sub_cancel] at h
     exact h.trans (max_le hx1 (hdist.le.trans (inv_le_one_of_one_le₀ hp1.le)))
   obtain ⟨m, hm⟩ := mem_cyclotomicTower_iff.1 hx₀
   -- Pass to level `m + 2`, so that there is a `p`-th root of the generator.
@@ -203,9 +204,7 @@ private theorem exists_norm_sum_pow_sub_le {x : ℂ_[p]} (hx : x ∈ padicCyclot
     (hη.pow (pow_pos hp.pos _) (pow_succ' p (m + 1)))
     (monotone_adjoin_pow_eq_one p ℚ_[p] ℂ_[p] m.le_succ hm) hx₀1
   refine ⟨m, d, b, η, hη, ?_⟩
-  rw [← sub_add_sub_cancel _ x₀ x]
-  exact (IsUltrametricDist.norm_add_le_max _ _).trans
-    (max_le hb ((norm_sub_rev _ _).trans_le hdist.le))
+  exact (IsUltrametricDist.norm_sub_le_max_norm_sub _ x₀ _).trans (max_le hb hdist.le)
 
 /-- **The completed cyclotomic field is a perfectoid field** (Bhatt–Morrow–Scholze, *Integral
 `p`-adic Hodge theory*, Example 3.6). -/
@@ -226,8 +225,7 @@ instance isPerfectoidField_padicCyclotomic : IsPerfectoidField p (padicCyclotomi
   obtain ⟨m, d, b, η, hη, hb⟩ := exists_norm_sum_pow_sub_le p
     (x : padicCyclotomic p).property ((norm_coe p _).trans_le ((hle _).1 x.property))
   have hη1 : ‖η‖ = 1 :=
-    (pow_eq_one_iff_of_nonneg (norm_nonneg η) (pow_pos hp.pos (m + 2)).ne').1
-      (by rw [← norm_pow, hη.pow_eq_one, norm_one])
+    TauCeti.norm_eq_one_of_pow_eq_one hη.pow_eq_one (pow_pos hp.pos (m + 2)).ne'
   let e : O := ⟨⟨η, mem_padicCyclotomic_of_pow_eq_one p hη.pow_eq_one⟩,
     (hle _).2 ((norm_coe p _).symm.trans hη1).le⟩
   refine ⟨Ideal.Quotient.mk _ (∑ i ∈ Finset.range d, (b i : O) * (e - 1) ^ i), ?_⟩
