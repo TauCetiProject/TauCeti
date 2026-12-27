@@ -381,37 +381,23 @@ theorem gaugeCurvature_eq_zero_of_continuous_proj [PrincipalBundle G P] [FiniteD
 
 /-! ### The covering of a flat connection -/
 
-section Flat
-
-variable [PrincipalBundle G P] [FiniteDimensional ℝ EB] [FiniteDimensional ℝ EG]
-  [IB.Boundaryless] [IG.Boundaryless] {β : EG →L[ℝ] EG →L[ℝ] EG}
-
-/-- **Every point lies in a basic open set of the leaf topology** of a flat connection: the image
-of a horizontal local section over an open set of the base. -/
-theorem exists_isHorizontalSectionOn_mem_image_mk (hA : IsConnectionForm A)
-    (hF : gaugeCurvature β A = 0) (x : WithHorizontalLeafTopology A) :
-    ∃ (s : B → ManifoldTotalSpace G P) (U : Set B), IsOpen U ∧ IsHorizontalSectionOn A s U ∧
-      x ∈ (fun b ↦ (⟨s b⟩ : WithHorizontalLeafTopology A)) '' U := by
-  obtain ⟨U, hU, hxU, s, hs, hsx⟩ :=
-    hA.exists_isHorizontalSectionOn_of_gaugeCurvature_eq_zero hF x.toTotalSpace
-  exact ⟨s, U, hU, hs, _, hxU, WithHorizontalLeafTopology.ext hsx⟩
-
-/-- **The leaf topology is finer than the topology of the total space**, for a flat connection:
-the identity of the total space is continuous from the leaf topology. -/
-theorem continuous_toTotalSpace (hA : IsConnectionForm A) (hF : gaugeCurvature β A = 0) :
+omit [∀ b, MulAction Gᵐᵒᵖ (P b)] in
+/-- **The leaf topology is finer than the topology of the total space** whenever horizontal
+sections over open sets pass through all points of the total space. -/
+theorem continuous_toTotalSpace
+    (hsec : ∀ p : ManifoldTotalSpace G P, ∃ U : Set B, IsOpen U ∧
+      ManifoldTotalSpace.proj G P p ∈ U ∧ ∃ s : B → ManifoldTotalSpace G P,
+        IsHorizontalSectionOn A s U ∧ s (ManifoldTotalSpace.proj G P p) = p) :
     Continuous (toTotalSpace : WithHorizontalLeafTopology A → ManifoldTotalSpace G P) := by
   refine continuous_def.2 fun W hW ↦ isOpen_iff_mem_nhds.2 fun x hx ↦ ?_
-  obtain ⟨s, U, hU, hs, b, hbU, hb⟩ := exists_isHorizontalSectionOn_mem_image_mk hA hF x
-  have hsx : s b = x.toTotalSpace := congrArg toTotalSpace hb
-  have hsW : s b ∈ W := by rw [hsx]; exact hx
+  obtain ⟨U, hU, hbU, s, hs, hsx⟩ := hsec x.toTotalSpace
+  have hsW : s (proj x) ∈ W := by rw [proj_def, hsx]; exact hx
   -- The image of `s` over the open set `U ∩ s⁻¹(W)` is a neighbourhood of `x` inside `W`.
   have hV : IsOpen (U ∩ s ⁻¹' W) := hs.contMDiffOn.continuousOn.isOpen_inter_preimage hU hW
   refine Filter.mem_of_superset ((isOpen_image_mk (hs.mono inter_subset_left) hV).mem_nhds
-    ⟨b, ⟨hbU, hsW⟩, hb⟩) ?_
+    ⟨proj x, ⟨hbU, hsW⟩, WithHorizontalLeafTopology.ext hsx⟩) ?_
   rintro _ ⟨c, hc, rfl⟩
   exact hc.2
-
-end Flat
 
 /-- **A continuous leaf projection is a quotient covering.** Horizontal sections provide
 neighbourhoods disjoint from their right translates, and their images form a basis. -/
@@ -454,7 +440,8 @@ theorem isQuotientCoveringMap_proj [PrincipalBundle G P] [FiniteDimensional ℝ 
     (hA : IsConnectionForm A) (hF : gaugeCurvature β A = 0) :
     IsQuotientCoveringMap (proj : WithHorizontalLeafTopology A → B) Gᵐᵒᵖ :=
   isQuotientCoveringMap_proj_of_continuous hA <|
-    (ManifoldTotalSpace.contMDiff_proj ∞ G P IB IG).continuous.comp (continuous_toTotalSpace hA hF)
+    (ManifoldTotalSpace.contMDiff_proj ∞ G P IB IG).continuous.comp
+      (continuous_toTotalSpace (hA.exists_isHorizontalSectionOn_of_gaugeCurvature_eq_zero hF))
 
 /-! ### Parallel transport along continuous paths -/
 
