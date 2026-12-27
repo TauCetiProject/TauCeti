@@ -372,8 +372,7 @@ protected theorem IsRightContinuous.stopIndicator {ι Ω E : Type*} [LinearOrder
     {X : ι → Ω → E} {τ : Ω → WithTop ι} {ω : Ω} (hX : IsRightContinuous (X · ω)) :
     IsRightContinuous (MeasureTheory.stopIndicator τ X · ω) :=
   MeasureTheory.prop_stopIndicator_of_prop continuous_const.isRightContinuous
-    (fun _ _ _ hf ↦ hf.comp_monotone (monotone_id.min monotone_const)
-      (continuous_id.min continuous_const).isRightContinuous) hX
+    (fun _ u _ hf ↦ hf.comp_min_const u) hX
 
 namespace ProbabilityTheory
 

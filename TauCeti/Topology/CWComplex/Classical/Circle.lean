@@ -84,11 +84,7 @@ homeomorphism sending its pole to `0`. -/
 @[instance_reducible]
 def addCircleCWComplex : CWComplex (univ : Set (AddCircle p)) :=
   letI := sphereSpaceCWComplex (n := 1) (Fintype.card_fin 2)
-  letI := (sphereHomeomorphAddCircle p).isClosedEmbedding.relCWComplex
-    (C := (univ : Set (sphere (0 : EuclideanSpace ℝ (Fin 2)) 1))) (D := ∅)
-    (C' := (univ : Set (AddCircle p))) (D' := ∅)
-    (image_univ_of_surjective (sphereHomeomorphAddCircle p).surjective) (image_empty _)
-  RelCWComplex.toCWComplex univ
+  (sphereHomeomorphAddCircle p).cwComplex
 
 /-- The skeleta of the CW structure on the additive circle are the images of the skeleta of the
 two-cell decomposition of the unit circle of the Euclidean plane. -/
@@ -99,10 +95,7 @@ private theorem coe_skeletonLT_addCircleCWComplex (n : ℕ∞) :
       sphereHomeomorphAddCircle p ''
         (skeletonLT (univ : Set (sphere (0 : EuclideanSpace ℝ (Fin 2)) 1)) n) :=
   letI := sphereSpaceCWComplex (n := 1) (Fintype.card_fin 2)
-  (sphereHomeomorphAddCircle p).isClosedEmbedding.coe_skeletonLT_relCWComplex
-    (C := (univ : Set (sphere (0 : EuclideanSpace ℝ (Fin 2)) 1))) (D := ∅)
-    (C' := (univ : Set (AddCircle p))) (D' := ∅)
-    (image_univ_of_surjective (sphereHomeomorphAddCircle p).surjective) (image_empty _) n
+  (sphereHomeomorphAddCircle p).coe_skeletonLT_cwComplex n
 
 /-- The `0`-skeleton of the CW structure on the additive circle, `skeletonLT 1`, is the point
 `0`. -/
@@ -140,21 +133,15 @@ theorem finite_addCircleCWComplex :
     RelCWComplex.Finite (univ : Set (AddCircle p)) :=
   letI := sphereSpaceCWComplex (n := 1) (Fintype.card_fin 2)
   haveI := finite_sphereSpaceCWComplex (n := 1) (Fintype.card_fin 2)
-  (sphereHomeomorphAddCircle p).isClosedEmbedding.finite_relCWComplex
-    (C := (univ : Set (sphere (0 : EuclideanSpace ℝ (Fin 2)) 1))) (D := ∅)
-    (C' := (univ : Set (AddCircle p))) (D' := ∅)
-    (image_univ_of_surjective (sphereHomeomorphAddCircle p).surjective) (image_empty _)
+  (sphereHomeomorphAddCircle p).finite_cwComplex
 
 /-- The CW structure on the additive circle has no cells of dimension greater than `1`. -/
 theorem isEmpty_cell_addCircleCWComplex {m : ℕ} (hm : 2 ≤ m) :
     letI := addCircleCWComplex p
     IsEmpty (cell (univ : Set (AddCircle p)) m) :=
   letI := sphereSpaceCWComplex (n := 1) (Fintype.card_fin 2)
-  ((sphereHomeomorphAddCircle p).isClosedEmbedding.relCWComplexCellEquiv
-    (C := (univ : Set (sphere (0 : EuclideanSpace ℝ (Fin 2)) 1))) (D := ∅)
-    (C' := (univ : Set (AddCircle p))) (D' := ∅)
-    (image_univ_of_surjective (sphereHomeomorphAddCircle p).surjective) (image_empty _)
-    m).isEmpty_congr.2 (isEmpty_cell_sphereSpaceCWComplex (n := 1) (Fintype.card_fin 2) hm)
+  ((sphereHomeomorphAddCircle p).cwComplexCellEquiv m).isEmpty_congr.2
+    (isEmpty_cell_sphereSpaceCWComplex (n := 1) (Fintype.card_fin 2) hm)
 
 /-- The CW structure on the additive circle has one cell in dimension `0` and one in dimension
 `1`. -/
@@ -163,10 +150,7 @@ theorem nat_card_cell_addCircleCWComplex (m : ℕ) :
     Nat.card (cell (univ : Set (AddCircle p)) m) =
       (if m = 0 then 1 else 0) + if m = 1 then 1 else 0 :=
   letI := sphereSpaceCWComplex (n := 1) (Fintype.card_fin 2)
-  (Nat.card_congr ((sphereHomeomorphAddCircle p).isClosedEmbedding.relCWComplexCellEquiv
-    (C := (univ : Set (sphere (0 : EuclideanSpace ℝ (Fin 2)) 1))) (D := ∅)
-    (C' := (univ : Set (AddCircle p))) (D' := ∅)
-    (image_univ_of_surjective (sphereHomeomorphAddCircle p).surjective) (image_empty _) m)).trans
+  (Nat.card_congr ((sphereHomeomorphAddCircle p).cwComplexCellEquiv m)).trans
     (nat_card_cell_sphereSpaceCWComplex (Fintype.card_fin 2) m)
 
 /-- The open `1`-cell of the CW structure on the additive circle is the complement of `0`: it is

@@ -36,7 +36,10 @@ Let `C` be a CW complex relative to `D` in `X`, and let `f : X → Y` be a map.
   siblings). For an absolute CW complex, the base is `f '' ∅ = ∅`, and
   `Topology.RelCWComplex.toCWComplex` turns the result into an absolute CW complex.
 
-In both cases the two spaces lie in a common universe, since the cells of a CW complex are indexed
+* `Homeomorph.cwComplex` transports a CW structure on the whole space, with cells identified
+  by `Homeomorph.cwComplexCellEquiv` and maps given by `Homeomorph.coe_map_cwComplex`.
+
+In all cases the two spaces lie in a common universe, since the cells of a CW complex are indexed
 by types in the universe of its ambient space.
 
 ## References
@@ -379,3 +382,43 @@ lemma finite_relCWComplex [RelCWComplex.Finite C] :
   IsEmbedding.finite_relCWComplex _ _ _ _ _ _ _
 
 end Topology.IsClosedEmbedding
+
+namespace Homeomorph
+
+variable {X Y : Type u} [TopologicalSpace X] [TopologicalSpace Y] (e : X ≃ₜ Y)
+  [CWComplex (univ : Set X)]
+
+/-- Transport a CW structure on the whole space along a homeomorphism. -/
+@[instance_reducible]
+def cwComplex : CWComplex (univ : Set Y) :=
+  letI := e.isClosedEmbedding.relCWComplex (image_univ_of_surjective e.surjective) (image_empty _)
+  RelCWComplex.toCWComplex univ
+
+/-- The transported cells correspond to the original cells in each dimension. -/
+def cwComplexCellEquiv (n : ℕ) :
+    (letI := e.cwComplex; cell (univ : Set Y) n) ≃ cell (univ : Set X) n :=
+  e.isClosedEmbedding.relCWComplexCellEquiv (image_univ_of_surjective e.surjective)
+    (image_empty _) n
+
+/-- The transported characteristic maps are the original maps followed by the homeomorphism. -/
+@[simp]
+lemma coe_map_cwComplex (n : ℕ) (i : letI := e.cwComplex; cell (univ : Set Y) n) :
+    letI := e.cwComplex
+    ⇑(map (C := (univ : Set Y)) n i) = e ∘ map n (e.cwComplexCellEquiv n i) :=
+  e.isClosedEmbedding.coe_map_relCWComplex (image_univ_of_surjective e.surjective)
+    (image_empty _) n i
+
+/-- Transport along a homeomorphism preserves finiteness of the CW structure. -/
+lemma finite_cwComplex [RelCWComplex.Finite (univ : Set X)] :
+    letI := e.cwComplex
+    RelCWComplex.Finite (univ : Set Y) :=
+  e.isClosedEmbedding.finite_relCWComplex (image_univ_of_surjective e.surjective) (image_empty _)
+
+/-- The skeleta of a transported CW structure are the images of the original skeleta. -/
+lemma coe_skeletonLT_cwComplex [T2Space X] [T2Space Y] (n : ℕ∞) :
+    letI := e.cwComplex
+    (skeletonLT (univ : Set Y) n : Set Y) = e '' (skeletonLT (univ : Set X) n : Set X) :=
+  e.isClosedEmbedding.coe_skeletonLT_relCWComplex (image_univ_of_surjective e.surjective)
+    (image_empty _) n
+
+end Homeomorph

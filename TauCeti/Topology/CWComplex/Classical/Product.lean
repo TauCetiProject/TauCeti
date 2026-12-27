@@ -10,6 +10,7 @@ public import Mathlib.Topology.MetricSpace.Isometry
 public import TauCeti.Topology.CWComplex.Classical.Finite
 public import TauCeti.Topology.CWComplex.Classical.FiniteCWType
 public import TauCeti.Topology.PiCurry
+import TauCeti.Topology.CWComplex.Classical.Image
 import TauCeti.Topology.CWComplex.Classical.Quotient
 import TauCeti.Topology.MetricSpace.Isometry.Basic
 
@@ -55,6 +56,10 @@ condition is automatic (`Topology.CWComplex.mkFinite`).
   `TauCeti.skeleton_cwComplexProdOfLocallyCompactSpace`). It is not an instance, since it
   agrees with `TauCeti.cwComplexProd` on finite complexes only up to unfolding
   (`TauCeti.cwComplexProdOfLocallyCompactSpace_eq_cwComplexProd`).
+* `TauCeti.nonempty_cwComplex_pi`: a finite product of locally compact Hausdorff CW complexes
+  admits a CW structure, by the induction of `TauCeti.FiniteCWType.pi`.
+* `TauCeti.exists_finite_cwComplex_pi`: a finite product of finite CW complexes is a finite CW
+  complex.
 * `TauCeti.FiniteCWType.prod`: a product of two spaces of finite CW type has finite CW type.
 * `TauCeti.FiniteCWType.pi`: a finite product of spaces of finite CW type has finite CW type.
 
@@ -530,6 +535,48 @@ theorem cwComplexProdOfLocallyCompactSpace_eq_cwComplexProd :
   (rfl)
 
 end
+
+/-- A finite product of locally compact Hausdorff CW complexes admits a CW structure
+in the product topology. -/
+theorem nonempty_cwComplex_pi {ι : Type v} [Finite ι] (X : ι → Type u)
+    [∀ i, TopologicalSpace (X i)] [∀ i, T2Space (X i)] [∀ i, LocallyCompactSpace (X i)]
+    [∀ i, CWComplex (univ : Set (X i))] :
+    Nonempty (CWComplex (univ : Set (∀ i, X i))) := by
+  induction ι using Finite.induction_empty_option with
+  | of_equiv e ih =>
+    obtain ⟨_⟩ := ih (fun i ↦ X (e i))
+    exact ⟨(Homeomorph.piCongrLeft (Y := X) e).cwComplex⟩
+  | h_empty => exact ⟨inferInstance⟩
+  | @h_option α _ ih =>
+    obtain ⟨_⟩ := ih (fun i ↦ X (some i))
+    have : LocallyCompactSpace (univ : Set (∀ i : α, X (some i))) :=
+      isClosed_univ.locallyCompactSpace
+    have h := cwComplexProdOfLocallyCompactSpace (C := (univ : Set (X none)))
+      (D := (univ : Set (∀ i : α, X (some i))))
+    rw [univ_prod_univ] at h
+    exact ⟨(piOptionEquivProdHomeomorph X).symm.cwComplex⟩
+
+/-- **A finite product of finite CW complexes is a finite CW complex.** If each `X i` is a
+finite CW complex, then so is `∀ i, X i` over a finite index type, for some CW structure. For
+instance every finite torus is one, by `TauCeti.addCircleCWComplex`. -/
+theorem exists_finite_cwComplex_pi {ι : Type v} [Finite ι] (X : ι → Type u)
+    [∀ i, TopologicalSpace (X i)] [∀ i, CWComplex (univ : Set (X i))]
+    [∀ i, RelCWComplex.Finite (univ : Set (X i))] :
+    ∃ _ : CWComplex (univ : Set (∀ i, X i)), RelCWComplex.Finite (univ : Set (∀ i, X i)) := by
+  -- A CW structure on a whole space is carried along a homeomorphism.
+  have transport {Y Z : Type (max u v)} [TopologicalSpace Y] [TopologicalSpace Z] (e : Y ≃ₜ Z)
+      (h : ∃ _ : CWComplex (univ : Set Y), RelCWComplex.Finite (univ : Set Y)) :
+      ∃ _ : CWComplex (univ : Set Z), RelCWComplex.Finite (univ : Set Z) := by
+    obtain ⟨_, _⟩ := h
+    exact ⟨e.cwComplex, e.finite_cwComplex⟩
+  induction ι using Finite.induction_empty_option with
+  | of_equiv e ih => exact transport (Homeomorph.piCongrLeft (Y := X) e) (ih fun i ↦ X (e i))
+  | h_empty => exact ⟨inferInstance, inferInstance⟩
+  | h_option ih =>
+    obtain ⟨_, _⟩ := ih fun i ↦ X (some i)
+    refine transport (piOptionEquivProdHomeomorph X).symm ?_
+    rw [← univ_prod_univ]
+    exact ⟨inferInstance, inferInstance⟩
 
 /-- A product of two spaces of finite CW type has finite CW type: it is homotopy equivalent to the
 product of finite CW complexes modelling the factors. -/

@@ -70,14 +70,12 @@ cells. -/
 theorem of_homeomorph {Y : Type u} [TopologicalSpace Y] (h : HasConnectedEvenFiniteCWStructure X)
     (e : X ≃ₜ Y) : HasConnectedEvenFiniteCWStructure Y := by
   obtain ⟨_, _, h₀, hodd⟩ := hasConnectedEvenFiniteCWStructure_iff.1 h
-  let := e.isClosedEmbedding.relCWComplex (C := (univ : Set X)) (D := ∅) (C' := univ) (D' := ∅)
-    (image_univ_of_surjective e.surjective) (image_empty _)
   refine hasConnectedEvenFiniteCWStructure_iff.2
-    ⟨RelCWComplex.toCWComplex (univ : Set Y), e.isClosedEmbedding.finite_relCWComplex _ _,
-    (Nat.card_congr (e.isClosedEmbedding.relCWComplexCellEquiv _ _ 0)).trans h₀,
+    ⟨e.cwComplex, e.finite_cwComplex,
+    (Nat.card_congr (e.cwComplexCellEquiv 0)).trans h₀,
     fun n hn ↦ ?_⟩
   have := hodd n hn
-  exact (e.isClosedEmbedding.relCWComplexCellEquiv _ _ n).isEmpty
+  exact (e.cwComplexCellEquiv n).isEmpty
 
 /-- The product of two connected even finite CW structures is a connected even finite CW
 structure: its `n`-cells are the pairs of a `p`-cell and a `q`-cell with `p + q = n`, and one of
