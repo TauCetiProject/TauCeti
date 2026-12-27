@@ -10,7 +10,6 @@ public import TauCeti.RingTheory.WittVector.Truncated.Verschiebung
 
 import Mathlib.RingTheory.Finiteness.Ideal
 import Mathlib.RingTheory.Noetherian.OfPrime
-import TauCeti.RingTheory.WittVector.Frobenius.Basic
 
 /-!
 # Finiteness for truncated Witt rings
@@ -36,7 +35,7 @@ public section
 
 namespace TruncatedWittVector
 
-open TauCeti (powRingHom powRingHom_apply powRingHom_finite)
+open TauCeti (powRingHom powRingHom_finite)
 
 variable {p : ℕ} [Fact p.Prime] {A B : Type*} [CommRing A] [CommRing B]
 
@@ -55,6 +54,9 @@ private noncomputable def verschiebungLinear {n : ℕ} (f : B →+* TruncatedWit
           RingHom.id_apply]
         rw [mul_comm, verschiebung_mul_frobenius, mul_comm] }
 
+private theorem verschiebungLinear_apply {n : ℕ} (f : B →+* TruncatedWittVector p (n + 1) A)
+    (x : TruncatedWittVector p n A) : verschiebungLinear f x = verschiebung n x := (rfl)
+
 /-- Finiteness passes from the two ends of the Verschiebung sequence to the middle.
 The left term has its scalar action through the length-reducing Frobenius. -/
 private theorem finite_of_finite_frobenius_comp {n : ℕ} (f : B →+* TruncatedWittVector p (n + 1) A)
@@ -71,17 +73,9 @@ private theorem finite_of_finite_frobenius_comp {n : ℕ} (f : B →+* Truncated
   refine Module.Finite.of_exact (f := V) (g := π.toLinearMap) ?_ constantCoeff_surjective
   intro x
   simp only [AlgHom.toLinearMap_apply, Set.mem_range]
-  dsimp [π, V, verschiebungLinear]
+  dsimp [π, V]
+  simp only [verschiebungLinear_apply]
   rw [constantCoeff_apply, coeff_zero_eq_zero_iff_exists_verschiebung]
-
-/-- Over a ring killed by `p`, the zeroth coordinate intertwines Witt Frobenius
-with the `p`th power map. -/
-theorem constantCoeff_comp_frobenius (hp : (p : A) = 0) (n : ℕ) :
-    constantCoeff.comp (frobenius (p := p) (R := A) (n + 1)) =
-      (powRingHom A p hp).comp constantCoeff := by
-  ext x
-  simp only [RingHom.comp_apply, constantCoeff_apply, coeff_frobenius_zero,
-    hp, zero_mul, add_zero, powRingHom_apply]
 
 /-- Over a ring with finite Frobenius, the zeroth coordinate detects finiteness
 of maps into the truncated Witt ring of positive length. -/
@@ -184,31 +178,23 @@ theorem isNoetherianRing [IsNoetherianRing A] (hp : (p : A) = 0)
   | succ n =>
     let W := TruncatedWittVector p (n + 1) A
     have hker : (RingHom.ker (constantCoeff : W →+* A)).FG := by
+      -- For the identity map of W, the two actions in verschiebungLinear reduce
+      -- definitionally to the Frobenius action on the source and multiplication on W.
       let _ := (frobenius (p := p) (R := A) n).toAlgebra
       have : Module.Finite W (TruncatedWittVector p n A) := finite_frobenius hp hF n
       have hr : (verschiebungLinear (RingHom.id W)).range = RingHom.ker constantCoeff := by
         ext x
         rw [LinearMap.mem_range, RingHom.mem_ker, constantCoeff_apply]
-        exact coeff_zero_eq_zero_iff_exists_verschiebung.symm
+        rw [coeff_zero_eq_zero_iff_exists_verschiebung]
+        exact exists_congr fun y ↦ by rw [verschiebungLinear_apply]
       rw [← hr]
       exact Submodule.fg_range _
-    -- Every prime contains p, hence also every Verschiebung since V(x)² = p V(x²).
+    have hnil : RingHom.ker (constantCoeff : W →+* A) ≤ nilradical W :=
+      (PrimeSpectrum.denseRange_comap_iff_ker_le_nilRadical _).mp
+        (isHomeomorph_comap_constantCoeff hp).surjective.denseRange
     apply IsNoetherianRing.of_prime
     intro I hI
-    have hpI : (p : W) ∈ I := by
-      apply hI.mem_of_pow_mem (n + 1)
-      let g := map (p := p) (n + 1) (ZMod.castHom (ringChar.dvd hp) A)
-      rw [← Nat.cast_pow, ← map_natCast g, CharP.cast_eq_zero, map_zero]
-      exact I.zero_mem
-    have hle : RingHom.ker (constantCoeff : W →+* A) ≤ I := by
-      intro x hx
-      rw [RingHom.mem_ker, constantCoeff_apply, coeff_zero_eq_zero_iff_exists_verschiebung] at hx
-      obtain ⟨y, rfl⟩ := hx
-      obtain ⟨z, rfl⟩ := WittVector.truncate_surjective p n A y
-      apply hI.mem_of_pow_mem 2
-      rw [pow_two, verschiebung_wittVector_truncate, ← map_mul]
-      rw [WittVector.verschiebung_mul_verschiebung, map_mul, map_natCast]
-      exact I.mul_mem_right _ hpI
+    have hle := hnil.trans (nilradical_le_prime I)
     exact Ideal.fg_of_fg_map_of_fg_inf_ker_of_surjective
       (Ideal.fg_of_isNoetherianRing _) (by rw [inf_eq_right.mpr hle]; exact hker)
       constantCoeff_surjective

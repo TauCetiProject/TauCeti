@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.CharP.Frobenius.PowRingHom
 public import TauCeti.RingTheory.WittVector.Truncated.Basic
 
 import TauCeti.RingTheory.WittVector.Frobenius.Basic
@@ -93,6 +94,15 @@ theorem coeff_frobenius_zero (n : ℕ) (x : TruncatedWittVector p (n + 2) R) :
   obtain ⟨x, rfl⟩ := WittVector.truncate_surjective p (n + 2) R x
   simp only [frobenius_wittVector_truncate, WittVector.coeff_truncate,
     WittVector.coeff_frobenius_zero, Fin.val_zero, Fin.val_one]
+
+/-- Over a ring killed by `p`, the zeroth coordinate intertwines Witt Frobenius
+with the `p`th power map. -/
+theorem constantCoeff_comp_frobenius (hp : (p : R) = 0) (n : ℕ) :
+    constantCoeff.comp (frobenius (p := p) (R := R) (n + 1)) =
+      (TauCeti.powRingHom R p hp).comp constantCoeff := by
+  ext x
+  simp only [RingHom.comp_apply, constantCoeff_apply, coeff_frobenius_zero,
+    hp, zero_mul, add_zero, TauCeti.powRingHom_apply]
 
 /-- In characteristic `p`, finite Frobenius raises the retained coordinates to the `p`th power. -/
 @[simp]

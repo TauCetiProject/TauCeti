@@ -40,6 +40,13 @@ section PerfectRing
 
 variable {R : Type u} [CommRing R] [CharP R p] [PerfectRing R p]
 
+private theorem exists_finite_powRingHom (π : X ⟶ Spec (.of R)) [LocallyOfFiniteType π]
+    {U : X.Opens} (hU : IsAffineOpen U) :
+    ∃ hp : (p : Γ(X, U)) = 0, (TauCeti.powRingHom Γ(X, U) p hp).Finite := by
+  let φ := ((Scheme.ΓSpecIso (.of R)).inv ≫ π.appLE ⊤ U le_top).hom
+  have hp : (p : Γ(X, U)) = 0 := by rw [← map_natCast φ, CharP.cast_eq_zero R p, map_zero]
+  exact ⟨hp, TauCeti.powRingHom_finite hp φ (π.finiteType_ΓSpecIso_inv_comp_appLE hU)⟩
+
 /-- Let `X` be locally of finite type over a perfect ring of characteristic `p`.
 For positive length, a morphism `f : X ⟶ Y` is locally of finite type if and only if
 the induced maps on Witt sections over affine opens are of finite type. -/
@@ -61,11 +68,11 @@ theorem locallyOfFiniteType_iff_truncatedWittVectorSheafMap (f : X ⟶ Y)
     rw [truncatedWittVectorSheafMap_hom_app, Scheme.truncatedWittVectorSheaf_obj_map]
     exact ((CommRingCat.truncatedWittVector p n).map_comp (f.app U)
       (X.presheaf.map (homOfLE e).op)).symm
-  rw [he]
-  let φ := ((Scheme.ΓSpecIso (.of R)).inv ≫ π.appLE ⊤ V le_top).hom
-  have hp : (p : Γ(X, V)) = 0 := by rw [← map_natCast φ, CharP.cast_eq_zero R p, map_zero]
-  exact (TruncatedWittVector.finiteType_map_iff (n := n) (f.appLE U V e).hom hp
-    (TauCeti.powRingHom_finite hp φ (π.finiteType_ΓSpecIso_inv_comp_appLE hV))).symm
+  rw [he, CommRingCat.truncatedWittVector_map]
+  -- The sheaf sections reduce to the bundled Witt rings only after unfolding.
+  erw [CommRingCat.hom_ofHom]
+  obtain ⟨hp, hF⟩ := exists_finite_powRingHom p π hV
+  exact (TruncatedWittVector.finiteType_map_iff (n := n) (f.appLE U V e).hom hp hF).symm
 
 /-- Let `X` be locally of finite type over a perfect ring of characteristic `p`.
 For positive length, a morphism `f : X ⟶ Y` is finite if and only if it is affine and
@@ -76,11 +83,11 @@ theorem isFinite_iff_truncatedWittVectorSheafMap (f : X ⟶ Y)
       ((f.truncatedWittVectorSheafMap p n).hom.app (op U)).hom.Finite := by
   rw [isFinite_iff]
   refine and_congr_right fun hf => forall_congr' fun U => forall_congr' fun hU => ?_
-  rw [truncatedWittVectorSheafMap_hom_app]
-  let φ := ((Scheme.ΓSpecIso (.of R)).inv ≫ π.appLE ⊤ (f ⁻¹ᵁ U) le_top).hom
-  have hp : (p : Γ(X, f ⁻¹ᵁ U)) = 0 := by rw [← map_natCast φ, CharP.cast_eq_zero R p, map_zero]
-  exact (TruncatedWittVector.finite_map_iff (n := n) (f.app U).hom hp
-    (TauCeti.powRingHom_finite hp φ (π.finiteType_ΓSpecIso_inv_comp_appLE (hU.preimage f)))).symm
+  rw [truncatedWittVectorSheafMap_hom_app, CommRingCat.truncatedWittVector_map]
+  -- The pushforward sections unfold to the Witt ring over the preimage of U.
+  erw [CommRingCat.hom_ofHom]
+  obtain ⟨hp, hF⟩ := exists_finite_powRingHom p π (hU.preimage f)
+  exact (TruncatedWittVector.finite_map_iff (n := n) (f.app U).hom hp hF).symm
 
 /-- If `X` is locally of finite type over a perfect Noetherian ring of characteristic `p`,
 the rings of truncated Witt sections on affine opens of `X` are Noetherian. -/
@@ -89,12 +96,12 @@ theorem isNoetherianRing_truncatedWittVectorSheaf_obj [IsNoetherianRing R]
     IsNoetherianRing ((X.truncatedWittVectorSheaf p n).obj.obj (op U)) := by
   let φ := ((Scheme.ΓSpecIso (.of R)).inv ≫ π.appLE ⊤ U le_top).hom
   have hφ : φ.FiniteType := π.finiteType_ΓSpecIso_inv_comp_appLE hU
-  have hp : (p : Γ(X, U)) = 0 := by rw [← map_natCast φ, CharP.cast_eq_zero R p, map_zero]
+  obtain ⟨hp, hF⟩ := exists_finite_powRingHom p π hU
   let _ := φ.toAlgebra
   have : Algebra.FiniteType R Γ(X, U) := hφ
   have : IsNoetherianRing Γ(X, U) := Algebra.FiniteType.isNoetherianRing R _
   rw [Scheme.truncatedWittVectorSheaf_obj_obj, CommRingCat.truncatedWittVector_obj]
-  exact TruncatedWittVector.isNoetherianRing hp (TauCeti.powRingHom_finite hp φ hφ) n
+  exact TruncatedWittVector.isNoetherianRing hp hF n
 
 end PerfectRing
 
