@@ -39,8 +39,8 @@ its entries has modulus at most `1 / √2`.
 * `TauCeti.IsotropicSplitting.norm_le_sqrt_card_mul_norm_realLineEmbedding`,
   `TauCeti.IsotropicSplitting.norm_le_sqrt_card_mul_norm_realDualLineEmbedding`: the norm of `a` is
   at most a constant times that of its image;
-  `TauCeti.IsotropicSplitting.enorm_le_sqrt_card_mul_enorm_realLineEmbedding` and
-  `TauCeti.IsotropicSplitting.enorm_le_sqrt_card_mul_enorm_realDualLineEmbedding` are the same
+  `TauCeti.IsotropicSplitting.eNorm_le_sqrt_card_mul_eNorm_realLineEmbedding` and
+  `TauCeti.IsotropicSplitting.eNorm_le_sqrt_card_mul_eNorm_realDualLineEmbedding` are the same
   bounds for extended norms.
 
 ## References
@@ -237,7 +237,7 @@ theorem norm_le_sqrt_card_mul_norm_realDualLineEmbedding (hD : IsBaseAdapted S' 
     fun i ↦ norm_le_pi_norm (D.realDualLineEmbedding W a : _ ⊕ q → ℂ) (.inl (w, j, i)))
 
 /-- The bound `norm_le_sqrt_card_mul_norm_realLineEmbedding` for extended norms. -/
-theorem enorm_le_sqrt_card_mul_enorm_realLineEmbedding (hD : IsBaseAdapted S' S D)
+theorem eNorm_le_sqrt_card_mul_eNorm_realLineEmbedding (hD : IsBaseAdapted S' S D)
     (a : InfinitePlace E → ℂ) :
     ‖a‖ₑ ≤ NNReal.sqrt (Fintype.card n') * ‖(D.realLineEmbedding W a : _ ⊕ q → ℂ)‖ₑ := by
   rw [eNorm_eq_nnNorm, eNorm_eq_nnNorm, ← ENNReal.coe_mul, ENNReal.coe_le_coe,
@@ -246,7 +246,7 @@ theorem enorm_le_sqrt_card_mul_enorm_realLineEmbedding (hD : IsBaseAdapted S' S 
   exact norm_le_sqrt_card_mul_norm_realLineEmbedding W hD a
 
 /-- The bound `norm_le_sqrt_card_mul_norm_realDualLineEmbedding` for extended norms. -/
-theorem enorm_le_sqrt_card_mul_enorm_realDualLineEmbedding (hD : IsBaseAdapted S' S D)
+theorem eNorm_le_sqrt_card_mul_eNorm_realDualLineEmbedding (hD : IsBaseAdapted S' S D)
     (a : InfinitePlace E → ℂ) :
     ‖a‖ₑ ≤ NNReal.sqrt (Fintype.card n') * ‖(D.realDualLineEmbedding W a : _ ⊕ q → ℂ)‖ₑ := by
   rw [eNorm_eq_nnNorm, eNorm_eq_nnNorm, ← ENNReal.coe_mul, ENNReal.coe_le_coe,

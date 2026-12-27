@@ -521,7 +521,7 @@ theorem integral_pairTheta_realLineTerm_eq_mul_integral {r : ℝ} (hr : 0 < r)
   integral_pairTheta_mul_eq_mul_integral_localThetaIntegral_coneIntegrand W a₀ h₄ h₇ hθ m₁ hc h
     hΨ (A.realLineModel X W h₄ h₇ hA hX hT₁ hT₁0 hT₂ hT₂0)
     (continuous_realLineEmbedding X W).measurable
-    (enorm_le_sqrt_card_mul_enorm_realLineEmbedding W hX) Measure.haar
+    (eNorm_le_sqrt_card_mul_eNorm_realLineEmbedding W hX) Measure.haar
     (continuous_coneCompactCharacter μ) continuous_coneCompactUnitary μ hv
     (fun y ↦ A.realLineTerm X W h₄ h₇ hA hX hT₁ hT₁0 hT₂ hT₂0
       (scalar Unit (y : InfiniteAdeleRing E)))
@@ -546,7 +546,7 @@ theorem integrable_pairTheta_realLineTerm_mul_cpow {σ : ℂ} (hσ : 0 < σ.re)
   integrable_pairTheta_mul_cpow W a₀ b₀ h₄ h₇ hθ m₁ hc h hΨ
     (A.realLineModel X W h₄ h₇ hA hX hT₁ hT₁0 hT₂ hT₂0)
     (continuous_realLineEmbedding X W).measurable
-    (enorm_le_sqrt_card_mul_enorm_realLineEmbedding W hX) Measure.haar
+    (eNorm_le_sqrt_card_mul_eNorm_realLineEmbedding W hX) Measure.haar
     (continuous_coneCompactCharacter μ) continuous_coneCompactUnitary μ hv
     (fun y ↦ A.realLineTerm X W h₄ h₇ hA hX hT₁ hT₁0 hT₂ hT₂0
       (scalar Unit (y : InfiniteAdeleRing E)))
@@ -579,7 +579,7 @@ theorem integral_pairTheta_realDualLineTerm_eq_mul_integral {r : ℝ} (hr : 0 < 
   integral_pairTheta_mul_eq_mul_integral_localThetaIntegral_coneIntegrand W a₀ h₄ h₇ hθ m₁ hc h
     hΨ (A.realDualLineModel X W h₄ h₇ hA hX hT₃ hT₃0 hT₄ hT₄0)
     (continuous_realDualLineEmbedding A W).measurable
-    (enorm_le_sqrt_card_mul_enorm_realDualLineEmbedding W hA) Measure.haar
+    (eNorm_le_sqrt_card_mul_eNorm_realDualLineEmbedding W hA) Measure.haar
     (continuous_coneCompactCharacter μ) continuous_coneCompactUnitary μ hv
     (fun y ↦ A.realDualLineTerm X W h₄ h₇ hA hX hT₃ hT₃0 hT₄ hT₄0
       (scalar Unit (y : InfiniteAdeleRing E)))
@@ -604,7 +604,7 @@ theorem integrable_pairTheta_realDualLineTerm_mul_cpow {σ : ℂ} (hσ : 0 < σ.
   integrable_pairTheta_mul_cpow W a₀ b₀ h₄ h₇ hθ m₁ hc h hΨ
     (A.realDualLineModel X W h₄ h₇ hA hX hT₃ hT₃0 hT₄ hT₄0)
     (continuous_realDualLineEmbedding A W).measurable
-    (enorm_le_sqrt_card_mul_enorm_realDualLineEmbedding W hA) Measure.haar
+    (eNorm_le_sqrt_card_mul_eNorm_realDualLineEmbedding W hA) Measure.haar
     (continuous_coneCompactCharacter μ) continuous_coneCompactUnitary μ hv
     (fun y ↦ A.realDualLineTerm X W h₄ h₇ hA hX hT₃ hT₃0 hT₄ hT₄0
       (scalar Unit (y : InfiniteAdeleRing E)))
