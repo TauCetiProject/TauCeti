@@ -254,6 +254,7 @@ theorem mapOfCommSq_seminorm_apply (w : SchemeAnalytification W)
 
 /-- The structure map to `M(k)` after `TauCeti.SchemeAnalytification.mapOfCommSq` is the structure
 map to `M(K)` followed by `TauCeti.Spectrum.comap φ`. -/
+@[simp]
 theorem toSpectrum_mapOfCommSq (w : SchemeAnalytification W) :
     toSpectrum (mapOfCommSq φ hφ g hg w) = Spectrum.comap φ hφ (toSpectrum w) :=
   Spectrum.ext fun c ↦ by
@@ -902,8 +903,8 @@ private theorem mapOfCommSq_specMap_includeRight
       (specHomeomorph A).symm ((AffineAnalytification.fiberHomeomorph v).symm w).val := by
   refine (specHomeomorph A).injective (AffineAnalytification.ext fun a ↦ ?_)
   rw [specHomeomorph_mapOfCommSq_specMap, Homeomorph.apply_symm_apply, Homeomorph.apply_symm_apply,
-    AffineAnalytification.fiberHomeomorph_symm_apply]
-  rfl
+    AffineAnalytification.fiberHomeomorph_symm_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe,
+    Algebra.TensorProduct.includeRight_apply]
 
 /-- On an affine chart `j : Spec (ℋ(v) ⊗[k] A) → X ×_{Spec k} Spec ℋ(v)` lying over
 `ι : Spec A → X`, the map to `(X / k)^an` is the affine chart of `ι` after the inverse of the affine
@@ -934,7 +935,7 @@ private theorem mem_range_affineChart_baseChangeChart_iff [IsOpenImmersion ι]
       (algebraMap k v.toMulRingSeminorm.ResidueField)))).obj X)) :
     y ∈ range (affineChart (baseChangeChart v ι hι) (baseChangeChart_comp_hom v ι hι)) ↔
       (fromBaseChange X v y).point ∈ range ι := by
-  rw [range_affineChart, AlgebraicGeometry.range_tensorProductChart]
+  rw [range_affineChart, AlgebraicGeometry.range_tensorProductChart, mapOfCommSq_point]
   -- Every point of `Spec ℋ(v)` is in the image of the identity, and the other condition says that
   -- the projection of `y.point` to `X` lies in the image of `ι`.
   exact and_iff_right ⟨_, rfl⟩
@@ -1027,8 +1028,7 @@ theorem fiberHomeomorph_map {Y : Over (Spec (CommRingCat.of k))} (g : X ⟶ Y)
   obtain ⟨y, rfl⟩ := (fiberHomeomorph X v).symm.surjective y
   refine (fiberHomeomorph Y v).symm.injective (Subtype.ext ?_)
   rw [Homeomorph.symm_apply_apply, Homeomorph.apply_symm_apply]
-  change map g ((fiberHomeomorph X v).symm y).val = _
-  rw [coe_fiberHomeomorph_symm,
+  rw [Subtype.coe_mk, coe_fiberHomeomorph_symm,
     coe_fiberHomeomorph_symm, mapOfCommSq_map, map_mapOfCommSq]
   simp only [Over.pullback_map_left, pullback.lift_fst]
 
