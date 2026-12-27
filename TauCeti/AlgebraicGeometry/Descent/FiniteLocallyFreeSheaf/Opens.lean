@@ -71,20 +71,12 @@ private lemma pullbackConj_comp_eq_of_glue {X U V W : Scheme.{u}} {f : U ⟶ X} 
   simp only [Iso.trans_hom, Iso.app_hom, Iso.symm_hom, Iso.app_inv, Category.assoc,
     Iso.inv_hom_id_app, Category.comp_id, Scheme.Modules.pullbackCompIsoOfCommSq_hom_app,
     Scheme.Modules.pullbackCongr_refl, Iso.refl_inv, NatTrans.id_app, Functor.comp_obj] at h'
-  rw [Category.assoc, Category.assoc, Category.assoc, Category.assoc, h', Iso.inv_hom_id_app_assoc,
-    Iso.inv_hom_id_app_assoc, Scheme.Modules.pullbackCongr_refl, Iso.refl_inv, Iso.refl_hom,
-    NatTrans.id_app, NatTrans.id_app, Category.id_comp, Category.comp_id]
+  simp only [Category.assoc, h', Iso.inv_hom_id_app_assoc, Scheme.Modules.pullbackCongr_refl,
+    Iso.refl_inv, Iso.refl_hom, NatTrans.id_app, Category.id_comp, Category.comp_id]
 
 namespace FiniteLocallyFreeSheaf
 
 variable {X : Scheme.{u}} {E F : FiniteLocallyFreeSheaf X} {V V' W : X.Opens}
-
-/-- Every morphism between the module pullbacks of two finite locally free sheaves underlies a
-morphism of their pullbacks. -/
-private lemma toModuleHom_surjective {Y : Scheme.{u}} (j : Y ⟶ X) :
-    Function.Surjective (toModuleHom (j := j) (E := E) (F := F)) := fun m ↦
-  ⟨ObjectProperty.homMk (eqToHom (pullback_obj_obj _ E) ≫ m ≫
-    eqToHom (pullback_obj_obj _ F).symm), by simp [toModuleHom_def]⟩
 
 /-- A morphism of finite locally free sheaves over an open `W`, as a section over `W` of the
 presheaf of morphisms of quasi-coherent modules. -/
@@ -101,7 +93,7 @@ private lemma toPresheafHom_bijective (W : X.Opens) :
     have h' : (toPresheafHom W f).hom = (toPresheafHom W g).hom := congrArg _ h
     exact hom_ext_of_toModuleHom_eq h'
   · intro m
-    obtain ⟨g, hg⟩ := toModuleHom_surjective (ι W) m.hom
+    obtain ⟨g, hg⟩ := toModuleHom_surjective m.hom
     exact ⟨g, ObjectProperty.hom_ext _ hg⟩
 
 /-- The inclusion of an open in a larger one, as a morphism of schemes over `X`. -/
@@ -145,12 +137,9 @@ theorem existsUnique_restrictOpenHom_eq (hV : V ≤ W) (hV' : V' ≤ W) (hW : W 
       (F := Descent.qcohPseudofunctor) ((toQuasicoherent X).obj E) ((toQuasicoherent X).obj F))
   have : IsOpenImmersion (overOfLE hV).left := inferInstanceAs (IsOpenImmersion (X.homOfLE hV))
   have : IsOpenImmersion (overOfLE hV').left := inferInstanceAs (IsOpenImmersion (X.homOfLE hV'))
-  have hcover : (X.homOfLE hV).opensRange ⊔ (X.homOfLE hV').opensRange = ⊤ := by
-    rw [Scheme.opensRange_homOfLE, Scheme.opensRange_homOfLE, ← Scheme.Hom.preimage_sup,
-      eq_top_iff, ← (ι W).preimage_opensRange, opensRange_ι]
-    exact (ι W).preimage_mono hW
   obtain ⟨t, ht, ht'⟩ := Scheme.existsUnique_map_eq_of_opensRange_sup_eq_top
-    Scheme.zariskiTopology_le_fpqcTopology hP (overOfLE hV) (overOfLE hV') hcover
+    Scheme.zariskiTopology_le_fpqcTopology hP (overOfLE hV) (overOfLE hV')
+    (Scheme.opensRange_homOfLE_sup_eq_top hV hV' hW)
     (toPresheafHom V g) (toPresheafHom V' g') (by
       intro Y k k' _
       have hw : k.left ≫ ι V = k'.left ≫ ι V' := (Over.w k).trans (Over.w k').symm
@@ -198,17 +187,11 @@ theorem exists_iso_restrictOpenHom_eq (hV : V ≤ W) (hV' : V' ≤ W) (hW : W �
   exact ⟨⟨a, b, restrictOpenHom_ext hV hV' hW (by simp [ha, hb]) (by simp [ha', hb']),
     restrictOpenHom_ext hV hV' hW (by simp [ha, hb]) (by simp [ha', hb'])⟩, ha, ha'⟩
 
-/-- Restriction to the open `⊤` is an equivalence. -/
-private lemma isEquivalence_pullback_ι_top : (pullback (ι (⊤ : X.Opens))).IsEquivalence := by
-  have : IsIso (ι (⊤ : X.Opens)) := by rw [← Scheme.topIso_hom]; infer_instance
-  infer_instance
-
 /-- If `V` and `V'` cover `X`, a morphism of finite locally free sheaves on `X` is determined by its
 restrictions to `V` and `V'`. -/
 theorem hom_ext_of_sup_eq_top (hV : V ⊔ V' = ⊤) {f g : E ⟶ F}
     (h : (pullback (ι V)).map f = (pullback (ι V)).map g)
     (h' : (pullback (ι V')).map f = (pullback (ι V')).map g) : f = g :=
-  have := isEquivalence_pullback_ι_top (X := X)
   (pullback (ι (⊤ : X.Opens))).map_injective
     (restrictOpenHom_ext le_top le_top hV.ge (by simpa using h) (by simpa using h'))
 
@@ -222,7 +205,6 @@ theorem exists_iso_pullback_map_eq_of_sup_eq_top (hV : V ⊔ V' = ⊤)
     (h : restrictOpenHom (inf_le_left : V ⊓ V' ≤ V) g.hom =
       restrictOpenHom (inf_le_right : V ⊓ V' ≤ V') g'.hom) :
     ∃ f : E ≅ F, (pullback (ι V)).map f.hom = g.hom ∧ (pullback (ι V')).map f.hom = g'.hom := by
-  have := isEquivalence_pullback_ι_top (X := X)
   obtain ⟨a, ha, ha'⟩ := exists_iso_restrictOpenHom_eq le_top le_top hV.ge g g' h
   refine ⟨(pullback (ι (⊤ : X.Opens))).preimageIso a, ?_, ?_⟩
   · rw [← restrictOpenHom_map (le_top : V ≤ ⊤), Functor.preimageIso_hom, Functor.map_preimage, ha]

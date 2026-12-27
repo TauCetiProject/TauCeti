@@ -96,7 +96,7 @@ lemma LegsIsolated.comp {s : Set I} {x : I → (T ⟶ Over.mk f)} (h : LegsIsola
   exact Set.disjoint_left.mp (h i hi i' hi') (hφ i t) (ht' ▸ hφ i' t')
 
 /-- Isolated legs among isolated legs are isolated among all legs. -/
-lemma LegsIsolated.of_comp {ι : J → I} {κ : K → J} {x : I → (T ⟶ Over.mk f)}
+lemma LegsIsolated.range_comp {ι : J → I} {κ : K → J} {x : I → (T ⟶ Over.mk f)}
     (h : LegsIsolated (Set.range ι) x) (h' : LegsIsolated (Set.range κ) (x ∘ ι)) :
     LegsIsolated (Set.range (ι ∘ κ)) x := by
   rintro _ ⟨l, rfl⟩ i hi
@@ -130,7 +130,7 @@ lemma graphsCompl_comp [IsSeparated f] (s : Set I) (φ : T' ⟶ T) (x : I → (T
 
 /-- If the legs indexed by `s` are isolated, the complement of their graphs and the complement of
 the other graphs cover `T ×_B X`. -/
-lemma LegsIsolated.graphsCompl_sup [IsSeparated f] {s : Set I} {x : I → (T ⟶ Over.mk f)}
+lemma LegsIsolated.graphsCompl_sup_eq_top [IsSeparated f] {s : Set I} {x : I → (T ⟶ Over.mk f)}
     (h : LegsIsolated s x) : graphsCompl sᶜ x ⊔ graphsCompl s x = ⊤ := by
   refine top_le_iff.mp fun z _ ↦ ?_
   by_contra hz
@@ -296,13 +296,13 @@ theorem Point.existsUnique_agreeOver (a : Point f p n T) (ι : J → I)
   have hA := graphsCompl_inf_legsCompl_comp_le p ι a.legs
   refine existsUnique_of_exists_of_unique ?_ ?_
   · obtain ⟨b, hb, hab, -⟩ := Point.exists_agreeOver (r := p ∘ ι) (a := a)
-      (b := Point.unit (p ∘ ι) n (a.legs ∘ ι)) h.graphsCompl_sup (a.legs ∘ ι)
+      (b := Point.unit (p ∘ ι) n (a.legs ∘ ι)) h.graphsCompl_sup_eq_top (a.legs ∘ ι)
       (fun j ↦ inf_le_right.trans (hU j)) hA
       fun _ ↦ by rw [legs_unit]; exact inf_le_right
     exact ⟨b, hb, hab⟩
   · rintro b b' ⟨hb, hab⟩ ⟨hb', hab'⟩
     rw [← hb] at hU hA
-    refine eq_of_agreeOver (hb.trans hb'.symm) h.graphsCompl_sup
+    refine eq_of_agreeOver (hb.trans hb'.symm) h.graphsCompl_sup_eq_top
       (fun j ↦ inf_le_right.trans (hU j)) (hab.symm.trans hab' fun j ↦ inf_le_left.trans (hA j))
       (agreeOver_of_le hU ?_)
     rwa [hb'.trans hb.symm]
@@ -354,7 +354,7 @@ lemma Point.restrictLegs_restrictLegs [Fintype K] (a : Point f p n T) (ι : J �
     (h : LegsIsolated (Set.range ι) a.legs) (κ : K → J)
     (h' : LegsIsolated (Set.range κ) (a.restrictLegs ι h).legs) :
     (a.restrictLegs ι h).restrictLegs κ h' =
-      a.restrictLegs (ι ∘ κ) (h.of_comp (by simpa using h')) := by
+      a.restrictLegs (ι ∘ κ) (h.range_comp (by simpa using h')) := by
   refine ((restrictLegs_eq_iff (a := a) (ι := ι ∘ κ)).mpr
     ⟨(legs_restrictLegs (a.restrictLegs ι h) κ h').trans congr($(legs_restrictLegs a ι h) ∘ κ),
       ?_⟩).symm
@@ -392,8 +392,8 @@ theorem Point.existsUnique_restrictLegs_eq (b : Point f (p ∘ Sum.inl) n T)
       a.val.restrictLegs Sum.inl a.property = b ∧
         a.val.restrictLegs Sum.inr (legsIsolated_range_inr_iff.mpr a.property) = c := by
   refine existsUnique_of_exists_of_unique ?_ ?_
-  · obtain ⟨a, ha, hab, hac⟩ := exists_agreeOver (r := p) (a := b) (b := c) h.graphsCompl_sup _
-      (graphsCompl_inf_le_legsCompl p _ _)
+  · obtain ⟨a, ha, hab, hac⟩ := exists_agreeOver (r := p) (a := b) (b := c)
+      h.graphsCompl_sup_eq_top _ (graphsCompl_inf_le_legsCompl p _ _)
       (fun j ↦ inf_le_right.trans (legsCompl_le_legsCompl_comp p Sum.inl _ j))
       fun j ↦ inf_le_right.trans (legsCompl_le_legsCompl_comp p Sum.inr _ j)
     rw [← ha] at h hab hac
@@ -410,7 +410,8 @@ theorem Point.existsUnique_restrictLegs_eq (b : Point f (p ∘ Sum.inl) n T)
       rw [← Sum.elim_comp_inl_inr a.legs, ← Sum.elim_comp_inl_inr a'.legs, ← hb, ← hc, hb', hc']
     rw [← hl] at hab' hac'
     rw [Set.compl_range_inr] at hac hac'
-    refine Subtype.ext (eq_of_agreeOver hl ha.graphsCompl_sup (graphsCompl_inf_le_legsCompl p _ _)
+    refine Subtype.ext (eq_of_agreeOver hl ha.graphsCompl_sup_eq_top
+      (graphsCompl_inf_le_legsCompl p _ _)
       (hab.trans hab'.symm fun j ↦ ?_) (hac.trans hac'.symm fun j ↦ ?_))
     · rw [hb]
       exact inf_le_left.trans (inf_le_right.trans (legsCompl_le_legsCompl_comp p Sum.inl _ j))
@@ -447,6 +448,23 @@ def Point.factorizationEquiv :
     ((factorizationEquiv f n T p).symm b).val.legs = Sum.elim b.val.fst.legs b.val.snd.legs := by
   obtain ⟨a, rfl⟩ := (factorizationEquiv f n T p).surjective b
   simp
+
+/-- The point glued from `b` and `c` restricts to `b` on the legs indexed by `I`. -/
+@[simp] lemma Point.restrictLegs_inl_factorizationEquiv_symm_apply
+    (b : {b : Point f (p ∘ Sum.inl) n T × Point f (p ∘ Sum.inr) n T //
+      LegsIsolated (Set.range Sum.inl) (Sum.elim b.fst.legs b.snd.legs)}) :
+    ((factorizationEquiv f n T p).symm b).val.restrictLegs Sum.inl
+      ((factorizationEquiv f n T p).symm b).property = b.val.fst := by
+  rw [← factorizationEquiv_apply_fst, Equiv.apply_symm_apply]
+
+/-- The point glued from `b` and `c` restricts to `c` on the legs indexed by `J`. -/
+@[simp] lemma Point.restrictLegs_inr_factorizationEquiv_symm_apply
+    (b : {b : Point f (p ∘ Sum.inl) n T × Point f (p ∘ Sum.inr) n T //
+      LegsIsolated (Set.range Sum.inl) (Sum.elim b.fst.legs b.snd.legs)}) :
+    ((factorizationEquiv f n T p).symm b).val.restrictLegs Sum.inr
+      (legsIsolated_range_inr_iff.mpr ((factorizationEquiv f n T p).symm b).property) =
+        b.val.snd := by
+  rw [← factorizationEquiv_apply_snd, Equiv.apply_symm_apply]
 
 end Factorization
 
