@@ -52,6 +52,8 @@ and with success probability `p`, so that it succeeds with probability `1 - (1 -
   the discoveries of the current vertex are independent of the exploration from the next state.
 * `SimpleGraph.binomialRandom_setOf_forall_waiting_nonempty_succ`: the first-step decomposition
   of the event that the exploration keeps a waiting vertex.
+* `SimpleGraph.sum_binomialRandom_setOf_discoveries_eq_mul`: averaging a function of the number of
+  discoveries over the discovered set integrates it against `Bin(n, p)`.
 * `SimpleGraph.binomialRandom_le_componentSize_le_infinitePi_binomial`: the domination of the
   component of a vertex of `G(V, p)` by the walk of independent `Bin(m, p)` variables, for
   `|V| - 1 ≤ m`.
