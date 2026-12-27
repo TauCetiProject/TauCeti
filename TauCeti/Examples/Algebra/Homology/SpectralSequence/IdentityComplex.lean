@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Homology.Double
 public import TauCeti.Algebra.Homology.SpectralSequence.Filtered.Stupid
+import TauCeti.Algebra.Homology.HomologicalComplex.Double
 
 /-!
 # Check: the brutal filtration of `X = X` does not degenerate at the first page
@@ -26,19 +27,13 @@ namespace TauCeti.Examples.StupidFiltration
 
 variable {C : Type*} [Category* C] [Abelian C] {X : C}
 
-/-- The differential of the complex `𝟙 : X ⟶ X` in degrees `0` and `1` vanishes only if `X = 0`. -/
-theorem double_id_d_eq_zero_iff :
-    (HomologicalComplex.double (𝟙 X) (c := .up ℤ) (i₀ := 0) (i₁ := 1) rfl).d 0 1 = 0 ↔
-      IsZero X := by
-  rw [HomologicalComplex.double_d _ _ (by decide), IsZero.iff_id_eq_zero,
-    Preadditive.IsIso.comp_left_eq_zero, Preadditive.IsIso.comp_right_eq_zero]
-
 /-- The spectral sequence of the brutal filtration of `𝟙 : X ⟶ X` does not degenerate at the first
 page if `X` is nonzero. -/
 theorem not_degeneratesAt_one (hX : ¬ IsZero X) :
     ¬ (stupidFiltrationSpectralSequence
       (HomologicalComplex.double (𝟙 X) (c := .up ℤ) (i₀ := 0) (i₁ := 1) rfl)).DegeneratesAt 1 :=
-  fun h ↦ hX <| double_id_d_eq_zero_iff.1 <|
+  fun h ↦ hX <| (IsZero.iff_id_eq_zero X).2 <|
+    (HomologicalComplex.double_d_eq_zero_iff rfl (by decide)).1 <|
     (degeneratesAt_one_stupidFiltrationSpectralSequence_iff _).1 h 0 1
 
 /-- For the complex `K` given by `𝟙 : X ⟶ X` in degrees `0` and `1` with `X` nonzero, the map
@@ -46,7 +41,8 @@ theorem not_degeneratesAt_one (hX : ¬ IsZero X) :
 theorem not_mono_homologyMap (hX : ¬ IsZero X) :
     ¬ Mono (HomologicalComplex.homologyMap (stupidFiltration
       (HomologicalComplex.double (𝟙 X) (c := .up ℤ) (i₀ := 0) (i₁ := 1) rfl) (-1)).arrow 1) :=
-  fun h ↦ hX <| double_id_d_eq_zero_iff.1 <|
-    (mono_homologyMap_stupidFiltration_arrow_iff _ (-1)).1 h
+  fun h ↦ hX <| (IsZero.iff_id_eq_zero X).2 <|
+    (HomologicalComplex.double_d_eq_zero_iff rfl (by decide)).1 <|
+    (mono_homologyMap_stupidFiltration_arrow_iff _ (by simp) (by simp)).1 h
 
 end TauCeti.Examples.StupidFiltration

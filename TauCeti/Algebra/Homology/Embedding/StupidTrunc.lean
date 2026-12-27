@@ -61,7 +61,9 @@ double complex is filtered by its columns. The inclusion `σ^{≥ n} K ⟶ K` is
 isomorphism in every degree `≥ n` (`CochainComplex.isIso_ιStupidTrunc_embeddingUpIntGE_f`), so
 over any category with homology the inclusion `σ^{≥ n + 1} K ⟶ K` is an epimorphism on cohomology
 in degrees `> n` (`CochainComplex.epi_homologyMap_ιStupidTruncGE`) and an isomorphism in degrees
-`> n + 1` (`CochainComplex.isIso_homologyMap_ιStupidTruncGE`).
+`> n + 1` (`CochainComplex.isIso_homologyMap_ιStupidTruncGE`). In the lowest degree `n` of
+`σ^{≥ n} K` it is a monomorphism on cohomology exactly when the differential of `K` into `K.X n`
+vanishes (`CochainComplex.mono_homologyMap_ιStupidTruncGE_iff`).
 For a diagram `G` of cochain complexes, these short complexes form a short complex of diagrams
 `CategoryTheory.Functor.stupidTruncShortComplex G n`, whose maps are Mathlib's natural
 transformations `ComplexShape.Embedding.ιStupidTruncNatTrans` and
@@ -522,15 +524,40 @@ lemma isIso_ιStupidTrunc_embeddingUpIntGE_f (i : ℤ) (hi : n ≤ i) :
 
 variable [CategoryWithHomology C]
 
+/-- The inclusion `σ^{≥ n} K ⟶ K` of the brutal truncation in degrees `≥ n` is an isomorphism on
+cycles in every degree `≥ n`. -/
+lemma isIso_cyclesMap_ιStupidTruncGE (i : ℤ) (hi : n ≤ i) :
+    IsIso (cyclesMap (K.ιStupidTrunc (ComplexShape.embeddingUpIntGE n)) i) := by
+  have := K.isIso_ιStupidTrunc_embeddingUpIntGE_f n i hi
+  exact ShortComplex.isIso_cyclesMap_of_isIso_of_mono'
+    ((shortComplexFunctor C _ i).map (K.ιStupidTrunc (ComplexShape.embeddingUpIntGE n)))
+    (by dsimp; infer_instance) (by dsimp; infer_instance)
+
+variable {n} in
+/-- In the lowest degree `n` of the brutal truncation `σ^{≥ n} K`, the map
+`H^n(σ^{≥ n} K) ⟶ H^n(K)` is a monomorphism exactly when the differential of `K` into `K.X n`
+vanishes. -/
+lemma mono_homologyMap_ιStupidTruncGE_iff {m : ℤ} (hm : m + 1 = n) :
+    Mono (homologyMap (K.ιStupidTrunc (ComplexShape.embeddingUpIntGE n)) n) ↔ K.d m n = 0 := by
+  have hprev : (ComplexShape.up ℤ).prev n = m := (ComplexShape.up ℤ).prev_eq' hm
+  have := K.isIso_cyclesMap_ιStupidTruncGE n n le_rfl
+  have := (K.stupidTrunc (ComplexShape.embeddingUpIntGE n)).isIso_homologyπ m n hprev
+    ((K.isZero_stupidTrunc_embeddingUpIntGE_X n (by omega)).eq_of_src _ _)
+  -- On cycles the inclusion is an isomorphism, so the condition is on `homologyπ` of `K`.
+  rw [← mono_comp_iff_of_isIso ((K.stupidTrunc (ComplexShape.embeddingUpIntGE n)).homologyπ n),
+    homologyπ_naturality, mono_comp_iff_of_isIso]
+  refine ⟨fun _ ↦ ?_, fun h ↦ have := K.isIso_homologyπ m n hprev h; inferInstance⟩
+  have h : K.toCycles m n = 0 := by
+    rw [← cancel_mono (K.homologyπ n), K.toCycles_comp_homologyπ, zero_comp]
+  rw [← K.toCycles_i, h, zero_comp]
+
 /-- The inclusion `σ^{≥ n + 1} K ⟶ K` of the brutal truncation in degrees `> n` is an
 epimorphism on cohomology in every degree `> n`: it is an isomorphism on cycles there. -/
 lemma epi_homologyMap_ιStupidTruncGE (i : ℤ) (hi : n < i) :
     Epi (homologyMap (K.ιStupidTrunc (ComplexShape.embeddingUpIntGE (n + 1))) i) := by
-  have := K.isIso_ιStupidTrunc_embeddingUpIntGE_f (n + 1) i (by omega)
-  have := ShortComplex.isIso_cyclesMap_of_isIso_of_mono'
-    ((shortComplexFunctor C _ i).map (K.ιStupidTrunc (ComplexShape.embeddingUpIntGE (n + 1))))
-    (by dsimp; infer_instance) (by dsimp; infer_instance)
-  exact ShortComplex.epi_homologyMap_of_epi_cyclesMap' _ inferInstance
+  have := K.isIso_cyclesMap_ιStupidTruncGE (n + 1) i (by omega)
+  exact ShortComplex.epi_homologyMap_of_epi_cyclesMap' _
+    (inferInstanceAs (Epi (cyclesMap (K.ιStupidTrunc (ComplexShape.embeddingUpIntGE (n + 1))) i)))
 
 /-- The inclusion `σ^{≥ n + 1} K ⟶ K` of the brutal truncation in degrees `> n` is an
 isomorphism on cohomology in every degree `> n + 1`. -/

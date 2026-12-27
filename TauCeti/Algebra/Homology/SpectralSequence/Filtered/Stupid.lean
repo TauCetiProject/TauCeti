@@ -485,17 +485,15 @@ private lemma stupidFiltration_arrow_f_stupidFiltrationXIso_hom {p n : ℤ} (hn 
 of `K` in that degree is a cycle of `F_p`. -/
 private lemma epi_homologyMap_stupidFiltration_arrow {p n : ℤ} (hn : n = -p) :
     Epi (HomologicalComplex.homologyMap (K.stupidFiltration p).arrow n) := by
-  -- the cycles of `K` in the degree `n` lift to the cycles of `F_p`
-  let s : K.cycles n ⟶ (K.stupidFiltration p : CochainComplex C ℤ).cycles n :=
-    (K.stupidFiltration p : CochainComplex C ℤ).liftCycles
-      (K.iCycles n ≫ (stupidFiltrationXIso (K := K) (p := p) (n := n) (by omega)).hom) (n + 1)
-      (by simp) (by
-        rw [Category.assoc, stupidFiltrationXIso_hom_d (K := K) (by omega) (by omega),
-          HomologicalComplex.iCycles_d_assoc, zero_comp])
-  have hs : s ≫ HomologicalComplex.cyclesMap (K.stupidFiltration p).arrow n = 𝟙 _ := by
-    rw [← cancel_mono (K.iCycles n)]
-    simp [s]
-  exact ShortComplex.epi_homologyMap_of_epi_cyclesMap' _ (epi_of_epi_fac hs)
+  subst hn
+  have := K.isIso_cyclesMap_ιStupidTruncGE (-p) (-p) le_rfl
+  have : Epi (HomologicalComplex.homologyMap
+      (K.ιStupidTrunc (ComplexShape.embeddingUpIntGE (-p))) (-p)) :=
+    ShortComplex.epi_homologyMap_of_epi_cyclesMap' _ (inferInstanceAs (Epi
+      (HomologicalComplex.cyclesMap (K.ιStupidTrunc (ComplexShape.embeddingUpIntGE (-p))) (-p))))
+  rw [stupidFiltration_eq, ← Subobject.underlyingIso_hom_comp_eq_mk,
+    HomologicalComplex.homologyMap_comp]
+  infer_instance
 
 /-- The class of a cycle `x` of `F_p` in the degree `-p`, sent to the homology of the graded piece
 `F_p/F_{p-1}` and to `E¹_{p,0}` through the first page of `CochainComplex.spectralSequence`, is the
@@ -748,38 +746,12 @@ lemma degeneratesAt_one_stupidFiltrationSpectralSequence_iff :
 
 /-- In the degree `n = -p`, the first one of the subcomplex `F_p = σ^{≥ n} K`, the map
 `H^n(F_p) ⟶ H^n(K)` is a monomorphism exactly when the differential of `K` into `K^n` vanishes. -/
-lemma mono_homologyMap_stupidFiltration_arrow_iff (p : ℤ) :
-    Mono (HomologicalComplex.homologyMap (K.stupidFiltration p).arrow (-p)) ↔
-      K.d (-p - 1) (-p) = 0 := by
-  have hprev : (ComplexShape.up ℤ).prev (-p) = -p - 1 := by simp
-  have := isIso_stupidFiltration_arrow_f (K := K) (p := p) (i := -p) le_rfl
-  have hF := (K.stupidFiltration p : CochainComplex C ℤ).isIso_homologyπ (-p - 1) (-p) hprev
-    ((isZero_stupidFiltration_X (by omega)).eq_of_src _ _)
-  have hnat := HomologicalComplex.homologyπ_naturality (K.stupidFiltration p).arrow (-p)
-  refine ⟨fun _ ↦ ?_, fun h ↦ ?_⟩
-  · -- a boundary of `K` is a cycle of `F_p`, and its class dies in `H^n(K)`
-    let x : K.X (-p - 1) ⟶ (K.stupidFiltration p : CochainComplex C ℤ).cycles (-p) :=
-      (K.stupidFiltration p : CochainComplex C ℤ).liftCycles
-        (K.d (-p - 1) (-p) ≫ (stupidFiltrationXIso (K := K) (p := p) le_rfl).hom) (-p + 1)
-        (by simp) (by
-          rw [Category.assoc, stupidFiltrationXIso_hom_d (K := K) le_rfl (by omega),
-            HomologicalComplex.d_comp_d_assoc, zero_comp])
-    have hx : x ≫ HomologicalComplex.cyclesMap (K.stupidFiltration p).arrow (-p) =
-        K.toCycles (-p - 1) (-p) := by
-      rw [← cancel_mono (K.iCycles (-p))]
-      simp [x]
-    have hx₀ : x = 0 := by
-      rw [← cancel_mono ((K.stupidFiltration p : CochainComplex C ℤ).homologyπ (-p)),
-        ← cancel_mono (HomologicalComplex.homologyMap (K.stupidFiltration p).arrow (-p)),
-        Category.assoc, hnat, reassoc_of% hx]
-      simp
-    rw [← K.toCycles_i, ← hx, hx₀, zero_comp, zero_comp]
-  · have := K.isIso_homologyπ (-p - 1) (-p) hprev h
-    have : Mono ((K.stupidFiltration p : CochainComplex C ℤ).homologyπ (-p) ≫
-        HomologicalComplex.homologyMap (K.stupidFiltration p).arrow (-p)) := by
-      rw [hnat]
-      infer_instance
-    exact (mono_comp_iff_of_isIso _ _).1 this
+lemma mono_homologyMap_stupidFiltration_arrow_iff {p m n : ℤ} (hn : n = -p) (hm : m + 1 = n) :
+    Mono (HomologicalComplex.homologyMap (K.stupidFiltration p).arrow n) ↔ K.d m n = 0 := by
+  subst hn
+  rw [← K.mono_homologyMap_ιStupidTruncGE_iff hm, stupidFiltration_eq,
+    ← Subobject.underlyingIso_hom_comp_eq_mk, HomologicalComplex.homologyMap_comp,
+    mono_comp_iff_of_isIso]
 
 /-! ### Functoriality -/
 
