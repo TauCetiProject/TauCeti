@@ -57,6 +57,8 @@ and `TauCeti.TitsSystem.panelProj` is the resulting projection to the panel.
 * P. Abramenko and K. S. Brown, *Buildings: Theory and Applications* (2008), Definition 5.1 and
   §6.2 (Weyl distance and Tits systems), and §5.3 (projections).
 * N. Bourbaki, *Lie Groups and Lie Algebras, Chapters 4--6*, Chapter IV, §2.
+* X. He, *Cordial elements and dimensions of affine Deligne–Lusztig varieties*, §5 (the Weyl
+  distance and its behaviour in a panel).
 -/
 
 public section
@@ -143,11 +145,8 @@ theorem setOf_weylDist_mk_eq (g : G) (w : T.WeylGroup) :
   ext q
   induction q using QuotientGroup.induction_on with | _ h
   rw [Set.mem_ofPred_eq, weylDist_mk_eq_iff, Set.mem_smul_set_iff_inv_smul_mem,
-    MulAction.Quotient.smul_coe, smul_eq_mul]
-  refine ⟨Set.mem_image_of_mem _, ?_⟩
-  rintro ⟨c, hc, hch⟩
-  rw [← T.bruhatCell_mul_subgroupB w]
-  simpa only [mul_inv_cancel_left] using Set.mul_mem_mul hc (QuotientGroup.eq.mp hch)
+    MulAction.Quotient.smul_coe, smul_eq_mul, ← Set.mem_preimage (f := QuotientGroup.mk),
+    QuotientGroup.preimage_image_mk_eq_mul, T.bruhatCell_mul_subgroupB]
 
 /-- An isomorphism of groups with Tits systems preserves the Weyl distance, up to the induced
 isomorphism of Weyl groups. -/
