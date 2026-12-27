@@ -15,8 +15,8 @@ Let `f : X → G` be a bounded additive map from a complete normed group to a no
 `j : D → X` be additive. Suppose that every `f (j u)` is the image of an element whose norm is at
 most a fixed multiple of `‖f (j u)‖`. Then every limit of elements `f (j u)` is in the range of `f`
 (`AddMonoidHom.exists_apply_eq_of_mem_closure_range`). This is Mathlib's
-`controlled_closure_of_complete` for a dense subgroup given as the range of an additive map, without
-a sign condition on the constants.
+`controlled_closure_of_complete` for the subgroup of all `f (j u)`, the range of an additive map,
+without a sign condition on the constants (and without the norm bound on the preimage).
 -/
 
 public section

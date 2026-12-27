@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.PrincipalSymbol.Continuous
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Sobolev
-import TauCeti.Algebra.Algebra.Tower
 import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.CompactOperator
 import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.L2.EssentialNorm
 import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.OrderReduction
@@ -15,7 +14,7 @@ import TauCeti.Geometry.Manifold.DifferentialOperator.ChartCompression.UnitFrequ
 import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.SmoothDensity
 import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Hermitian
 import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.L2
-import TauCeti.Topology.Instances.RealVectorSpace
+import TauCeti.Topology.VectorBundle.RestrictScalars
 
 /-!
 # The principal symbol and the distance to the compact operators on Sobolev spaces
@@ -551,16 +550,9 @@ private theorem exists_essentialNorm_bounds [NeZero n] {α : Type*} [Fintype α]
   have := VectorBundle.isTopologicalAddGroup ℝ W F
   have := VectorBundle.continuousSMul ℝ W F
   have := VectorBundle.continuousSMul ℂ W F
-  -- The real scalar multiplications of the fibres are the restrictions of the complex ones, since
-  -- both are continuous.
-  have (x : M) := FiberBundle.t2Space V E x
-  have (x : M) := FiberBundle.t2Space W F x
-  have (x : M) : IsScalarTower ℝ ℂ (E x) := ContinuousSMul.isScalarTower_real ℂ (E x)
-  have (x : M) : IsScalarTower ℝ ℂ (F x) := ContinuousSMul.isScalarTower_real ℂ (F x)
-  obtain rfl : mE = fun x ↦ Module.complexToReal (E x) :=
-    funext fun x ↦ Module.ext_of_isScalarTower (S := ℂ) _ _ inferInstance inferInstance
-  obtain rfl : mF = fun x ↦ Module.complexToReal (F x) :=
-    funext fun x ↦ Module.ext_of_isScalarTower (S := ℂ) _ _ inferInstance inferInstance
+  -- The real scalar multiplications of the fibres are the restrictions of the complex ones.
+  obtain rfl := VectorBundle.moduleReal_eq_complexToReal V E
+  obtain rfl := VectorBundle.moduleReal_eq_complexToReal W F
   obtain ⟨gE, hgE, _, hE⟩ := exists_contMDiffRiemannianMetric_continuousFiberNorm
     (IB := 𝓘(ℝ, CoordinateSpace n)) (n := ⊤) (F := V) (V := E)
   obtain ⟨gF, hgF, _, hF⟩ := exists_contMDiffRiemannianMetric_continuousFiberNorm

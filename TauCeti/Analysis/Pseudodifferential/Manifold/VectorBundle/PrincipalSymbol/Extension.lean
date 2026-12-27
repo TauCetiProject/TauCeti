@@ -28,8 +28,9 @@ symbols are continuous, being locally uniform limits of continuous symbols.
 Suppose conversely that every `R u` is close to a closed subspace `𝒦` of `H` as soon as the readings
 of `σ u` at the unit frequencies over a partition of unity are small. Then the elements with
 vanishing extended symbol lie in `𝒦` (`TauCeti.mem_of_continuousSymbolExtension_eq_zero`). If
-moreover `𝒦` consists of elements of the closure with vanishing symbol, and every continuous symbol
-is a limit of symbols `σ u`, then the extended symbol map is surjective, by successive approximation
+moreover `H` is complete, `𝒦` consists of elements of the closure with vanishing symbol, and every
+continuous symbol is a limit of symbols `σ u`, then the extended symbol map is surjective, by
+successive approximation
 (`AddMonoidHom.exists_apply_eq_of_mem_closure_range`,
 `TauCeti.continuousSymbolExtension_surjective`). For the extensions of pseudodifferential operators
 to Sobolev spaces, and `𝒦` the compact operators, this is the exact sequence of compact operators,

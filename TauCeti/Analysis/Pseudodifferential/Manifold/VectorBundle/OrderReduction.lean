@@ -7,13 +7,12 @@ module
 
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Inverse.FunctionSpaces
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.PrincipalSymbol
-import TauCeti.Algebra.Algebra.Tower
 import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.ConnectionLaplacian
 import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Power.Group
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.ComplexStructure.Existence
 import TauCeti.Geometry.Manifold.VectorBundle.ModelFiber
 import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Hermitian
-import TauCeti.Topology.Instances.RealVectorSpace
+import TauCeti.Topology.VectorBundle.RestrictScalars
 
 /-!
 # Order-reducing operators on vector bundles
@@ -159,12 +158,8 @@ private theorem exists_monoidHom_of_innerProductSpace
   have := VectorBundle.isTopologicalAddGroup ℝ V E
   have := VectorBundle.continuousSMul ℝ V E
   have := VectorBundle.continuousSMul ℂ V E
-  -- The real scalar multiplication of the fibres is the restriction of the complex one, since both
-  -- are continuous.
-  have (x : M) := FiberBundle.t2Space V E x
-  have (x : M) : IsScalarTower ℝ ℂ (E x) := ContinuousSMul.isScalarTower_real ℂ (E x)
-  obtain rfl : mR = fun x ↦ Module.complexToReal (E x) :=
-    funext fun x ↦ Module.ext_of_isScalarTower (S := ℂ) _ _ inferInstance inferInstance
+  -- The real scalar multiplication of the fibres is the restriction of the complex one.
+  obtain rfl := VectorBundle.moduleReal_eq_complexToReal V E
   -- Choose a smooth fibre metric invariant under `i`.
   obtain ⟨g, hg⟩ := exists_contMDiffRiemannianMetric_inner_smul_I
     (IB := 𝓘(ℝ, CoordinateSpace n)) (n := ⊤) (F := V) (V := E)
