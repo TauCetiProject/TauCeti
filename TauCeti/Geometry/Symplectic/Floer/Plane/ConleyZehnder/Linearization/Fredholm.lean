@@ -48,8 +48,8 @@ In the namespace `TauCeti.Floer.PSSPlane`:
 * `memLp_top_floerFrameConformalJetCoeff`: the coefficient field on conformal jets of the linearized
   Floer operator is essentially bounded.
 * `isFredholm_jetOperator_floerFrameConformalJetCoeff`: the linearized Floer operator is Fredholm.
-* `isFredholm_jetOperator_floerFrameConformalJetCoeff_and_index_eq_conleyZehnderIndex`: its index is
-  `n + ε CZ(P)`.
+* `isFredholm_jetOperator_floerFrameConformalJetCoeff_and_index_eq_finrank_add_endSign_mul`:
+  its index is `n + ε CZ(P)`.
 
 ## References
 
@@ -152,11 +152,11 @@ private theorem memLp_top_inv_sqrt_cylindricalWeight_smul_floerFrameCoeff :
 /-- **The coefficient field of the linearized Floer operator along a PSS plane is bounded.** Let `u`
 be a solution of the Floer equation on a PSS plane, for data which are cylindrical far out on the
 end, which converges along the end to a one-periodic orbit `x`, as in
-`isFredholm_jetOperator_floerFrameConformalJetCoeff_and_index_eq_conleyZehnderIndex`. Let `χ` be a
-`C¹` complex frame along `u` over the whole plane which far out on the end is a unitary frame near
-the orbit. Then the coefficient field on conformal jets of the linearized Floer operator along `u`
-for a torsion-free connection, read in the frame `χ`, is essentially bounded for the cylindrical
-weight of the plane. The orbit need not be nondegenerate. -/
+`isFredholm_jetOperator_floerFrameConformalJetCoeff_and_index_eq_finrank_add_endSign_mul`.
+Let `χ` be a `C¹` complex frame along `u` over the whole plane which far out on the end is a
+unitary frame near the orbit. Then the coefficient field on conformal jets of the linearized Floer
+operator along `u` for a torsion-free connection, read in the frame `χ`, is essentially bounded for
+the cylindrical weight of the plane. The orbit need not be nondegenerate. -/
 theorem memLp_top_floerFrameConformalJetCoeff :
     MemLp (σ.floerFrameConformalJetCoeff cov cylindricalWeight
       (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
@@ -187,7 +187,7 @@ Then the linearized operator `D_u : W^{1,2}(ℂ, F) → L²(ℂ, F)` in the fram
 metric of the plane and any torsion-free connection, is Fredholm of index `n + ε CZ(P)`. Here `n` is
 the complex dimension of `F` and `P` is the propagator on `[0, 1]` of `ζ' = S(t) ζ`, for the
 coefficient `S_t = -Ψ_t⁻¹ Ψ'_t` of the orbit, given as a path between unspecified endpoints. -/
-theorem isFredholm_jetOperator_floerFrameConformalJetCoeff_and_index_eq_conleyZehnderIndex
+theorem isFredholm_jetOperator_floerFrameConformalJetCoeff_and_index_eq_finrank_add_endSign_mul
     {A B : F →L[ℝ] F} (P : Path A B)
     (hPω : ∀ t v w, imInnerSymplecticForm F (P t v) (P t w) = imInnerSymplecticForm F v w)
     (hP : ∀ t : unitInterval, P t = dysonSeriesLeft (trivializedCoeff Ψ fun _ ↦ 0) t) :
@@ -225,9 +225,10 @@ theorem isFredholm_jetOperator_floerFrameConformalJetCoeff_and_index_eq_conleyZe
 Floer equation on a PSS plane, for data which are cylindrical far out on the end, which converges
 along the end to a nondegenerate one-periodic orbit `x`, and let `χ` be a `C¹` complex frame along
 `u` which far out on the end is a unitary frame near the orbit, as in
-`isFredholm_jetOperator_floerFrameConformalJetCoeff_and_index_eq_conleyZehnderIndex`, which also
-computes the index. Then the linearized operator `W^{1,2}(ℂ, F) → L²(ℂ, F)` along `u` in the frame
-`χ`, for the cylindrical metric of the plane and any torsion-free connection, is Fredholm. -/
+`isFredholm_jetOperator_floerFrameConformalJetCoeff_and_index_eq_finrank_add_endSign_mul`,
+which also computes the index. Then the linearized operator `W^{1,2}(ℂ, F) → L²(ℂ, F)` along `u`
+in the frame `χ`, for the cylindrical metric of the plane and any torsion-free connection, is
+Fredholm. -/
 theorem isFredholm_jetOperator_floerFrameConformalJetCoeff :
     ((jetOperator 2 (volume.restrict univ)
         (σ.floerFrameConformalJetCoeff cov cylindricalWeight
@@ -238,8 +239,8 @@ theorem isFredholm_jetOperator_floerFrameConformalJetCoeff :
       (H1 F univ cylindricalWeight).subtypeL).IsFredholm := by
   have : CompleteSpace F := FiniteDimensional.completeSpace ℂ F
   have hSc := hΘ.contDiff_trivializedCoeff.continuous
-  exact (p.isFredholm_jetOperator_floerFrameConformalJetCoeff_and_index_eq_conleyZehnderIndex hσ cov
-    htor hH hHs hKH hJe hJₑ hJ hK hfl hx hus hχs hχJ hΘ hχe hnd (propagatorPath hSc)
+  exact (p.isFredholm_jetOperator_floerFrameConformalJetCoeff_and_index_eq_finrank_add_endSign_mul
+    hσ cov htor hH hHs hKH hJe hJₑ hJ hK hfl hx hus hχs hχJ hΘ hχe hnd (propagatorPath hSc)
     (imInnerSymplecticForm_propagatorPath_apply hSc (hΘ.im_inner_trivializedCoeff_add_eq_zero hσ))
     (propagatorPath_apply hSc)).1
 

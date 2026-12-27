@@ -38,12 +38,12 @@ which define the PSS maps between the quantum and the Floer homology of `M`.
 
 **Proof.** Without reference to caps, `D_u` is Fredholm of index `n + ε CZ(P)`, for the propagator
 `P` of `ζ' = S(t) ζ`, where `S` is the coefficient of the linearized flow along `x` in the unitary
-frame (`isFredholm_jetOperator_floerFrameConformalJetCoeff_and_index_eq_conleyZehnderIndex`, in the
-same namespace). This propagator is the linearized flow along `x` read in the limit `ρ` of the frame
-along the end. As the frame is defined over the whole plane, the Conley–Zehnder index read in `ρ` is
-the one at the cap `κ_u` (`TauCeti.Floer.PSSPlane.conleyZehnderIndex_capClass`), that is, the
-grading of `(x, κ_u)`. The recapping formula `μ(x, κ_u) = μ(x, κ) + 2 c₁(κ_u - κ)` passes to an
-arbitrary cap class.
+frame (`isFredholm_jetOperator_floerFrameConformalJetCoeff_and_index_eq_finrank_add_endSign_mul`,
+in the same namespace). This propagator is the linearized flow along `x` read in the limit `ρ` of
+the frame along the end. As the frame is defined over the whole plane, the Conley–Zehnder index
+read in `ρ` is the one at the cap `κ_u` (`TauCeti.Floer.PSSPlane.conleyZehnderIndex_capClass`),
+that is, the grading of `(x, κ_u)`. The recapping formula `μ(x, κ_u) = μ(x, κ) + 2 c₁(κ_u - κ)`
+passes to an arbitrary cap class.
 
 ## Main results
 
@@ -221,8 +221,8 @@ theorem isFredholm_jetOperator_floerFrameConformalJetCoeff_and_index_eq (p : PSS
   obtain ⟨ρ, hρ, hρΨ⟩ := hΘ.exists_isSymplecticFrame_orbitLoop hX₁ hΦσ
   intro D μ
   obtain ⟨hF, hind⟩ :=
-    p.isFredholm_jetOperator_floerFrameConformalJetCoeff_and_index_eq_conleyZehnderIndex hω cov htor
-      hH (hHs.of_le (by simp)) hKH hJe hJₑ hJ hK hfl
+    p.isFredholm_jetOperator_floerFrameConformalJetCoeff_and_index_eq_finrank_add_endSign_mul
+      hω cov htor hH (hHs.of_le (by simp)) hKH hJe hJₑ hJ hK hfl
       (contractiblePeriodicSolutions_subset x.property) hus hχs hχJ hΘ hχe hx (framePath _ _)
       (apply_framePath_apply hρ (continuous_orbitLinearizedFlow hX₁ x) hΦσ)
       (hΘ.framePath_orbitLoop_eq_dysonSeriesLeft hX₁ hρ.continuous hρΨ)
