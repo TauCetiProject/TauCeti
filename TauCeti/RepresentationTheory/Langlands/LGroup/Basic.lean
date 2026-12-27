@@ -49,6 +49,8 @@ trivially, the L-group is the product `G(K) × W`, by `SemidirectProduct.continu
   subgroup of `W` acts trivially.
 * `TauCeti.Langlands.LGroup.ker_toFiniteForm`: the kernel of the comparison with a finite form is
   the kernel of `W → Q`.
+* `TauCeti.Langlands.LGroup.finite_image_toFiniteForm_iff`: a set of elements has finite image in
+  a finite form exactly when its set of `G(K)`-coordinates is finite.
 * `TauCeti.Langlands.LGroup.continuous_toFiniteForm`: the comparison with a finite form is
   continuous if the kernel of `W → Q` is open.
 
@@ -198,6 +200,42 @@ theorem ker_toFiniteForm [Nontrivial K] :
     (toFiniteForm (K := K) h).ker = η.ker.map inr := by
   rw [toFiniteForm, MonoidHom.ker_comp_of_injective _ _ (ConstantGroup.semidirectPoint_injective ρ),
     ker_map_id_left]
+
+/-- A set of elements of the L-group has finite image in a finite form exactly when the set of its
+`G(K)`-coordinates is finite. So finiteness of the image does not depend on the finite form. -/
+theorem finite_image_toFiniteForm_iff {S : Set (LGroup σ K)} :
+    (toFiniteForm h '' S).Finite ↔ (SemidirectProduct.left '' S).Finite := by
+  cases subsingleton_or_nontrivial K
+  · -- Over the zero ring every group of points is trivial.
+    have (B : Type u) [CommRing B] [Algebra k B] : Subsingleton (WithConv (B →ₐ[k] K)) :=
+      ⟨fun x y ↦ WithConv.ofConv_injective (AlgHom.ext fun _ ↦ Subsingleton.elim _ _)⟩
+    exact iff_of_true (Set.toFinite _) (Set.toFinite _)
+  have hinj : Function.Injective fun x : WithConv (H →ₐ[k] K) × Q ↦
+      ConstantGroup.semidirectPoint ρ K ⟨x.1, x.2⟩ := fun x y hxy ↦
+    Prod.ext_iff.mpr (SemidirectProduct.ext_iff.mp (ConstantGroup.semidirectPoint_injective ρ hxy))
+  have himage : toFiniteForm h '' S = (fun x : WithConv (H →ₐ[k] K) × Q ↦
+      ConstantGroup.semidirectPoint ρ K ⟨x.1, x.2⟩) ''
+        ((fun x : LGroup σ K ↦ (x.left, η x.right)) '' S) := by
+    simp only [Set.image_image, toFiniteForm_apply]
+  rw [himage, Set.finite_image_iff hinj.injOn]
+  refine ⟨fun hS ↦ ?_, fun hS ↦ (hS.prod Set.finite_univ).subset ?_⟩
+  · simpa only [Set.image_image] using hS.image Prod.fst
+  · rintro _ ⟨x, hx, rfl⟩
+    exact ⟨⟨x, hx, rfl⟩, Set.mem_univ _⟩
+
+omit [Finite Q] h in
+/-- If `W` acts through a finite group of automorphisms, conjugation in the L-group preserves the
+sets of elements with finitely many `G(K)`-coordinates. -/
+@[simp]
+theorem finite_image_left_image_conj_iff [Finite σ.range] {S : Set (LGroup σ K)}
+    (x : LGroup σ K) : (SemidirectProduct.left '' (MulAut.conj x '' S)).Finite ↔
+      (SemidirectProduct.left '' S).Finite := by
+  have himage : toFiniteForm σ.subtype_comp_rangeRestrict '' (MulAut.conj x '' S) =
+      MulAut.conj (toFiniteForm σ.subtype_comp_rangeRestrict x) ''
+        (toFiniteForm σ.subtype_comp_rangeRestrict '' S) := by
+    simp only [Set.image_image, MulAut.conj_apply, map_mul, map_inv]
+  rw [← finite_image_toFiniteForm_iff σ.subtype_comp_rangeRestrict, himage,
+    Set.finite_image_iff (MulEquiv.injective _).injOn, finite_image_toFiniteForm_iff]
 
 /-- The comparison of the L-group with a finite form is continuous if the kernel of `W → Q` is
 open. -/
