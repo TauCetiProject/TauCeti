@@ -26,8 +26,11 @@ This is the sign with which a disconnected curve through fixed points is counted
 make sense the sign must not depend on an order of the components or of the points, and it must be
 the product of the signs of the components. In general, permuting the summands of a direct sum of
 Fredholm operators, or the conditions imposed on their kernels, changes orientations of
-determinant lines by Koszul signs. Here every condition takes values in a complex vector space,
-which has even real dimension, and no sign appears:
+determinant lines by Koszul signs. Here no sign appears, for two reasons. Reordering the points
+costs no sign because every condition takes values in a fibre `V j z`, a complex vector space,
+which has even real dimension. Permuting the components costs no sign because each `D j` is complex
+linear up to a compact perturbation, so its determinant line is complex oriented and its index is
+even:
 
 * **Product law**
   (`TauCeti.IsRealCauchyRiemannOperator.configurationIncidenceSign_eq_prod`): for every way `σ` of
@@ -102,18 +105,6 @@ local instance instAddCommGroupZeroOneSobolevSectionsConfiguration (j : κ) :
     AddCommGroup (zeroOneSobolevSections (A j) volume p 0) :=
   inferInstance
 
-variable (F) in
-omit [∀ j, ChartedSpace ℂ (M j)] [∀ j, IsManifold 𝓘(ℂ) ∞ (M j)] [∀ j, T2Space (M j)]
-  [∀ j x, IsTopologicalAddGroup (V j x)] [∀ j x, ContinuousSMul ℝ (V j x)]
-  [∀ j x, ContinuousSMul ℂ (V j x)] [∀ j, ContMDiffVectorBundle ∞ (F j) (V j) 𝓘(ℝ, ℂ)] in
-include F in
-/-- The sum of the fibres at finitely many points of the surfaces is finite dimensional. -/
-private theorem finiteDimensional_pi_fiber {P : Type*} [Finite P] (x : P → Σ j, M j) :
-    FiniteDimensional ℝ (Π i, V (x i).1 (x i).2) :=
-  have (i : P) : FiniteDimensional ℝ (V (x i).1 (x i).2) :=
-    VectorBundle.finiteDimensional ℝ (F (x i).1) (V (x i).1) (x i).2
-  inferInstance
-
 variable [Fintype κ]
 
 /-- The **incidence sign of a configuration**: for a finite family of smooth real Cauchy–Riemann
@@ -125,7 +116,7 @@ the realizations `W^{1,p}(M j, V j) → Lᵖ` relative to the evaluation at all 
 def configurationIncidenceSign (hp : 1 < p) (hp_top : p ≠ ⊤)
     (hc : ∀ j, SobolevSection.HasContinuousRepresentatives (A j) volume p 1)
     {P : Type*} [Finite P] (x : P → Σ j, M j) : SignType :=
-  have := finiteDimensional_pi_fiber F (V := V) x
+  have := VectorBundle.finiteDimensional_pi_sigma ℝ F (E := V) x
   Module.Ray.complexAugmentationSign
     (IsComplexLinearMap.canonicalDetLineOrientation
       (AlmostComplexStructure.isComplexLinearMap_piMap fun j ↦
@@ -178,7 +169,8 @@ theorem configurationIncidenceSign_eq_prod (hp : 1 < p) (hp_top : p ≠ ⊤)
     simpa using hx (σ.symm i).1 (σ.symm i).2
   have (j : κ) : FiniteDimensional ℝ (Π i, V j (z j i)) :=
     VectorBundle.finiteDimensional_pi ℝ (F j) (V j) (z j)
-  have := finiteDimensional_pi_fiber F (V := V) fun i : P ↦ ⟨(σ.symm i).1, z _ (σ.symm i).2⟩
+  have := VectorBundle.finiteDimensional_pi_sigma ℝ F (E := V)
+    fun i : P ↦ ⟨(σ.symm i).1, z _ (σ.symm i).2⟩
   -- Regrouping the fibres by components is complex linear, so it does not change the sign.
   let ψ : (Π j, Π i, V j (z j i)) ≃ₗ[ℂ] Π i, V (σ.symm i).1 (z _ (σ.symm i).2) :=
     (LinearEquiv.piCurry ℂ fun j i ↦ V j (z j i)).symm ≪≫ₗ
@@ -186,7 +178,9 @@ theorem configurationIncidenceSign_eq_prod (hp : 1 < p) (hp_top : p ≠ ⊤)
   rw [← complexAugmentationSign_canonicalDetLineOrientation_piMap A hD hDs hp hp_top hc z,
     configurationIncidenceSign_def]
   refine Eq.trans ?_ (Module.Ray.complexAugmentationSign_restrictScalars_comp ψ _)
-  rfl
+  -- The evaluation at the points is the evaluation grouped by components followed by `ψ`.
+  refine congrArg _ (LinearMap.ext fun s ↦ funext fun i ↦ ?_)
+  simp [ψ, Sigma.uncurry]
 
 /-- **The product law for configurations, over the fibres.** The incidence sign of a configuration
 is the product over the components of the incidence signs of `D j` at those of the points `x i`
@@ -261,7 +255,7 @@ theorem configurationIncidenceSign_eq_zero_iff (hp : 1 < p) (hp_top : p ≠ ⊤)
         ((fun j ↦ (hD j).sobolevL (A j) (hDs j) volume p (s j),
           fun i ↦ SobolevSection.evalL (hc (x i).1) (x i).2 (s (x i).1)) :
           (Π j, zeroOneSobolevSections (A j) volume p 0) × Π i, V (x i).1 (x i).2) := by
-  have := finiteDimensional_pi_fiber F (V := V) x
+  have := VectorBundle.finiteDimensional_pi_sigma ℝ F (E := V) x
   exact Module.Ray.complexAugmentationSign_eq_zero_iff ..
 
 end IsRealCauchyRiemannOperator

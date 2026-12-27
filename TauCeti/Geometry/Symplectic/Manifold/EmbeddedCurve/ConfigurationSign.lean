@@ -253,7 +253,7 @@ theorem prod_embeddedCurveWeight_eq_configurationSign_mul_prod
       exact ⟨j, Finset.mem_univ j, hj⟩
     · have hj := hC.mapsTo (mem_univ j)
       rw [hone _ hj.1 hj.2, embeddedCurveWeight_one_of_notMem hj.2]
-      rfl
+      exact SignType.castHom_apply _
   · exact Finset.prod_congr rfl fun S hS ↦
       embeddedCurveWeight_of_mem (Finset.mem_filter.1 hS).2 _
 
