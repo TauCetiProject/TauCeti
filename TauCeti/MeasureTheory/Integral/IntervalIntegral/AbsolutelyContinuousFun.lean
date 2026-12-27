@@ -88,8 +88,8 @@ where this derivative always exists, for the canonical one.
   of factorial bounds on iterated integrals.
 * `TauCeti.intervalIntegral.intervalIntegrable_mul_add_integral` and
   `TauCeti.intervalIntegral.sq_add_integral_sub_sq`: integrability and integration by parts for
-  the square of a primitive `c + ∫_{t₀}^· f` valued in a normed ring / finite-dimensional
-  commutative real normed algebra.
+  the square of a primitive `c + ∫_{t₀}^· f` valued in a normed ring / commutative real normed
+  algebra.
 * `TauCeti.intervalIntegral.sub_eq_add_integral_sub_of_eq_add_integral`,
   `TauCeti.intervalIntegral.intervalIntegrable_sub_mul_sub_of_eq_add_integral`,
   `TauCeti.intervalIntegral.sub_sq_sub_sub_sq_eq_of_eq_add_integral`,
@@ -690,15 +690,17 @@ theorem intervalIntegrable_mul_add_integral {A : Type*} [NormedRing A] [NormedSp
   exact hfab.mul_continuousOn hcont
 
 /-- **Integration by parts for the square of an indefinite integral.** If `f : ℝ → A` is interval
-integrable on `t₀..a` and `t₀..b` with values in a finite-dimensional commutative real normed
-algebra `A`, then
+integrable on `t₀..a` and `t₀..b` with values in a commutative real normed algebra `A`, then
 `(c + ∫ s in t₀..b, f s) ^ 2 - (c + ∫ s in t₀..a, f s) ^ 2 =
   2 * ∫ s in a..b, f s * (c + ∫ u in t₀..s, f u)`. -/
 theorem sq_add_integral_sub_sq {A : Type*} [NormedCommRing A] [NormedAlgebra ℝ A]
-    [FiniteDimensional ℝ A] {f : ℝ → A} (c : A) {t₀ a b : ℝ}
+    {f : ℝ → A} (c : A) {t₀ a b : ℝ}
     (hfa : IntervalIntegrable f volume t₀ a) (hfb : IntervalIntegrable f volume t₀ b) :
     (c + ∫ s in t₀..b, f s) ^ 2 - (c + ∫ s in t₀..a, f s) ^ 2 =
       2 * ∫ s in a..b, f s * (c + ∫ u in t₀..s, f u) := by
+  by_cases hA : CompleteSpace A
+  swap
+  · simp [_root_.intervalIntegral, integral_of_not_completeSpace hA]
   -- Re-center the primitive at `a` using additivity so all derivatives live on `uIcc a b`.
   have hfab : IntervalIntegrable f volume a b := hfa.symm.trans hfb
   let c' : A := c + ∫ u in t₀..a, f u
@@ -712,7 +714,6 @@ theorem sq_add_integral_sub_sq {A : Type*} [NormedCommRing A] [NormedAlgebra ℝ
   have hg_deriv : ∀ᵐ u, u ∈ uIoc a b → HasDerivAt g (f u) u := by
     filter_upwards [hfab.ae_hasDerivAt_integral] with u hu hmem
     exact (hu (uIoc_subset_uIcc hmem) a left_mem_uIcc).const_add c'
-  have := FiniteDimensional.completeSpace ℝ A
   have hibp := hg_ac.integral_mul_deriv_eq_deriv_mul_of_ae_hasDerivAt hg_ac hg_deriv hg_deriv
   have hcomm : (∫ s in a..b, g s * f s) = ∫ s in a..b, f s * g s :=
     _root_.intervalIntegral.integral_congr fun s _ ↦ mul_comm _ _
@@ -752,12 +753,12 @@ theorem intervalIntegrable_sub_mul_sub_of_eq_add_integral {A : Type*} [NormedRin
     (hG₁.trans ((hG₁.symm.trans hG₂).mono_set hsub)) (hX t ht) (hY t ht)]
 
 /-- **Square-difference identity for two integral equations sharing an additive driving term.**
-If `X` and `Y` take values in a finite-dimensional commutative real normed algebra `A` and satisfy
+If `X` and `Y` take values in a commutative real normed algebra `A` and satisfy
 `X t = x + w t + ∫ u in t₀..t, F u` and `Y t = y + w t + ∫ u in t₀..t, G u` for all
 `t ∈ uIcc t₁ t₂`, with `F` and `G` interval integrable on `t₀..t₁` and `t₀..t₂`, then
 `(X t₂ - Y t₂) ^ 2 - (X t₁ - Y t₁) ^ 2 = 2 * ∫ u in t₁..t₂, (F u - G u) * (X u - Y u)`. -/
 theorem sub_sq_sub_sub_sq_eq_of_eq_add_integral {A : Type*} [NormedCommRing A] [NormedAlgebra ℝ A]
-    [FiniteDimensional ℝ A] {x y : A} {w X Y F G : ℝ → A} {t₀ t₁ t₂ : ℝ}
+    {x y : A} {w X Y F G : ℝ → A} {t₀ t₁ t₂ : ℝ}
     (hF₁ : IntervalIntegrable F volume t₀ t₁) (hF₂ : IntervalIntegrable F volume t₀ t₂)
     (hG₁ : IntervalIntegrable G volume t₀ t₁) (hG₂ : IntervalIntegrable G volume t₀ t₂)
     (hX : ∀ t ∈ uIcc t₁ t₂, X t = x + w t + ∫ u in t₀..t, F u)
@@ -775,16 +776,15 @@ theorem sub_sq_sub_sub_sq_eq_of_eq_add_integral {A : Type*} [NormedCommRing A] [
   exact _root_.intervalIntegral.integral_congr fun u hu ↦ by rw [← hsub u hu]
 
 /-- **Sum-of-squares energy identity for two integral equations sharing an additive driving term.**
-If `X` and `Y` take values in `ι → A` for a finite-dimensional commutative real normed algebra `A`
-and satisfy `X t i = x i + w t i + ∫ u in t₀..t, F u i` and
-`Y t i = y i + w t i + ∫ u in t₀..t, G u i` for all `t ∈ uIcc t₁ t₂` and `i ∈ s`, with `F · i`
-and `G · i` interval integrable on `t₀..t₁` and `t₀..t₂`, then the change in
-`∑ i ∈ s, (X t i - Y t i) ^ 2` from `t₁` to `t₂` equals twice the integrated drift-difference
-pairing `∫ u in t₁..t₂, ∑ i ∈ s, (F u i - G u i) * (X u i - Y u i)`.
+If `X` and `Y` take values in `ι → A` for a commutative real normed algebra `A` and satisfy
+`X t i = x i + w t i + ∫ u in t₀..t, F u i` and `Y t i = y i + w t i + ∫ u in t₀..t, G u i` for
+all `t ∈ uIcc t₁ t₂` and `i ∈ s`, with `F · i` and `G · i` interval integrable on `t₀..t₁` and
+`t₀..t₂`, then the change in `∑ i ∈ s, (X t i - Y t i) ^ 2` from `t₁` to `t₂` equals twice the
+integrated drift-difference pairing `∫ u in t₁..t₂, ∑ i ∈ s, (F u i - G u i) * (X u i - Y u i)`.
 No continuity assumption on `X`, `Y`, or `w` is needed because the shared `w` cancels.
 For `A = ℝ`, this is the `ℓ²`-energy identity. -/
 theorem sum_sub_sq_eq_of_eq_add_integral {ι A : Type*} [NormedCommRing A] [NormedAlgebra ℝ A]
-    [FiniteDimensional ℝ A] (s : Finset ι) {x y : ι → A} {w X Y F G : ℝ → ι → A} {t₀ t₁ t₂ : ℝ}
+    (s : Finset ι) {x y : ι → A} {w X Y F G : ℝ → ι → A} {t₀ t₁ t₂ : ℝ}
     (hF₁ : ∀ i ∈ s, IntervalIntegrable (fun u ↦ F u i) volume t₀ t₁)
     (hF₂ : ∀ i ∈ s, IntervalIntegrable (fun u ↦ F u i) volume t₀ t₂)
     (hG₁ : ∀ i ∈ s, IntervalIntegrable (fun u ↦ G u i) volume t₀ t₁)
