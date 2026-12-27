@@ -60,7 +60,7 @@ theorem simple_iff_existsUnique_hasBlockSlopes {π : 𝒪[E]} (hπ : Irreducible
     Simple D ↔ ∃! q : ℚ, D.frobenius.HasBlockSlopes (algebraMap E (Breve E) π) {q} := by
   obtain ⟨S, hS, hunique⟩ := existsUnique_hasBlockSlopes hπ D.frobenius_injective
   refine (FiniteIsocrystal.simple_iff_exists_eq_singleton (frobenius_valuation_eq (E := E))
-    (isUniformizer_algebraMap_of_irreducible hπ) ((frobenius E).commutes _) hS).trans ?_
+    hπ.isUniformizer_algebraMap_breve ((frobenius E).commutes _) hS).trans ?_
   constructor
   · rintro ⟨q, rfl⟩
     exact ⟨q, hS, fun q' hq' => Multiset.singleton_inj.1 (hunique _ hq')⟩
@@ -73,6 +73,6 @@ theorem simple_standardBlock_iff {π : 𝒪[E]} (hπ : Irreducible π)
     {hπ₀ : algebraMap E (Breve E) π ≠ 0} {s : ℤ} {r : ℕ} [NeZero r] :
     Simple (FiniteIsocrystal.standardBlock (frobenius E) hπ₀ s r) ↔ s.natAbs.Coprime r :=
   FiniteIsocrystal.simple_standardBlock_iff (frobenius_valuation_eq (E := E))
-    (isUniformizer_algebraMap_of_irreducible hπ) ((frobenius E).commutes _)
+    hπ.isUniformizer_algebraMap_breve ((frobenius E).commutes _)
 
 end TauCeti.MaxUnramifiedCompletion

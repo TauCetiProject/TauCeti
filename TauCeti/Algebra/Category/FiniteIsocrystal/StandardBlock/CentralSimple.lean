@@ -81,11 +81,8 @@ private theorem exists_units_algebraMap_eq_zpow_neg {F : Type*} [Field F] [Algeb
     (e : fixedField (Subgroup.zpowers (σ ^ r)) ≃ₐ[E] F) (hσ : ∀ x, (e.symm (φ (e x)) : L) = σ x)
     (hπ : π ≠ 0) (hσπ : σ π = π) (s : ℤ) :
     ∃ b : Eˣ, algebraMap E L (b : E) = π ^ (-s) := by
-  have : IsGalois E (fixedField (Subgroup.zpowers (σ ^ r))) := .of_algEquiv e.symm
-  obtain ⟨a, ha⟩ := σ.mem_range_algebraMap_of_fixedField_pow r (τ := e.symm.autCongr φ)
-    (Subgroup.zpowers_apply_eq_top_of_surjective e.symm.autCongr.surjective
-      ((Subgroup.eq_top_iff' _).2 hφ))
-    (fun x ↦ by simpa [AlgEquiv.autCongr_apply] using hσ x) hσπ
+  obtain ⟨a, ha⟩ :=
+    σ.mem_range_algebraMap_of_fixedField_pow r ((Subgroup.eq_top_iff' _).2 hφ) e hσ hσπ
   have ha0 : a ≠ 0 := fun h ↦ hπ (by rw [← ha, h, map_zero])
   exact ⟨Units.mk0 a ha0 ^ (-s), by rw [Units.val_zpow_eq_zpow_val, map_zpow₀, Units.val_mk0, ha]⟩
 
@@ -109,7 +106,8 @@ theorem isSimpleRing_isCentral_finiteDimensional_end_standardBlock {F : Type*} [
   have : FiniteDimensional E (fixedField (Subgroup.zpowers (σ ^ r))) :=
     e.symm.toLinearEquiv.finiteDimensional
   obtain ⟨b, hb⟩ := exists_units_algebraMap_eq_zpow_neg hφ e hσ hπ hσπ s
-  let ψ := standardBlockCrossedProductEquivOfAlgEquiv (hπ := hπ) hφ hr e hσ b hb hσπ
+  let ψ := standardBlockCrossedProductEquivOfAlgEquiv (hπ := hπ) hφ
+    ((AlgEquiv.orderOf_eq_finrank_of_forall_mem_zpowers hφ).trans hr) e hσ b hb hσπ
   exact ⟨.of_ringEquiv ψ.toRingEquiv inferInstance, .of_algEquiv' E ψ,
     (standardBlockShiftPowEquiv hσπ).finiteDimensional⟩
 
@@ -136,8 +134,8 @@ theorem mk_end_standardBlock_eq_crossedProductClass {F : Type u} [Field F] [Alge
       BrauerGroup.crossedProductClass (TwoCocycle.cyclic hφ b) := by
   have : NeZero r := ⟨hr ▸ Module.finrank_pos.ne'⟩
   rw [BrauerGroup.crossedProductClass_def]
-  exact BrauerGroup.mk_eq_mk_of_algEquiv
-    (standardBlockCrossedProductEquivOfAlgEquiv hφ hr e hσ b hb hσπ).symm
+  exact BrauerGroup.mk_eq_mk_of_algEquiv (standardBlockCrossedProductEquivOfAlgEquiv hφ
+    ((AlgEquiv.orderOf_eq_finrank_of_forall_mem_zpowers hφ).trans hr) e hσ b hb hσπ).symm
 
 /-! ### Fixed field of `σ` equal to the base field -/
 
@@ -180,13 +178,5 @@ theorem finrank_end_standardBlock_eq_sq (hσ : fixedField (Subgroup.zpowers σ) 
     Module.finrank E (End (standardBlock σ hπ s r)) = r ^ 2 := by
   rw [finrank_end_standardBlock hσπ, AlgEquiv.finrank_fixedField_zpowers_pow hσ,
     AlgEquiv.orderOf_restrictFixedFieldPow σ r hc, sq]
-
-/-- If `σ` fixes exactly `E` and fixes `π`, then `End D(s, r)` is finite-dimensional over `E`. -/
-theorem finiteDimensional_end_standardBlock (hσ : fixedField (Subgroup.zpowers σ) = ⊥)
-    (hσπ : σ π = π) : FiniteDimensional E (End (standardBlock σ hπ s r)) := by
-  have := AlgEquiv.finiteDimensional_fixedField_zpowers_pow hσ (NeZero.ne r)
-  refine Module.finite_of_finrank_pos ?_
-  rw [finrank_end_standardBlock hσπ]
-  exact Nat.mul_pos (Nat.pos_of_neZero r) Module.finrank_pos
 
 end TauCeti.FiniteIsocrystal

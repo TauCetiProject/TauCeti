@@ -8,7 +8,9 @@ module
 public import TauCeti.Algebra.Category.FiniteIsocrystal.Classification.LocalField
 public import TauCeti.Algebra.Category.FiniteIsocrystal.StandardBlock.Invariant
 public import TauCeti.Algebra.Category.FiniteIsocrystal.StandardBlock.CrossedProduct
+import TauCeti.CategoryTheory.Endomorphism
 import TauCeti.CategoryTheory.Linear.Conj
+import TauCeti.FieldTheory.Galois.Cyclic
 
 /-!
 # The endomorphism algebra of a simple isocrystal over `Breve E`
@@ -38,9 +40,10 @@ algebra over `E` of dimension `r ^ 2` and invariant `-s / r`.
   `TauCeti.MaxUnramifiedCompletion.finrank_end_standardBlock`,
   `TauCeti.MaxUnramifiedCompletion.invMap_brauerGroupEquivBr_mk_end_standardBlock`: the algebra
   `End D(s, r)` is central simple over `E`, of dimension `r ^ 2` and invariant `-s / r`.
-* `TauCeti.MaxUnramifiedCompletion.isCentral_end`,
-  `TauCeti.MaxUnramifiedCompletion.finiteDimensional_end`: the division algebra `End D` of a simple
-  isocrystal `D` is central and finite-dimensional over `E`.
+* `TauCeti.MaxUnramifiedCompletion.finiteDimensional_end`: the algebra `End D` of every isocrystal
+  `D` is finite-dimensional over `E`.
+* `TauCeti.MaxUnramifiedCompletion.isCentral_end`: the division algebra `End D` of a simple
+  isocrystal `D` is central over `E`.
 * `TauCeti.MaxUnramifiedCompletion.finrank_end_of_hasBlockSlopes`,
   `TauCeti.MaxUnramifiedCompletion.invMap_brauerGroupEquivBr_mk_end_of_hasBlockSlopes`: for a simple
   isocrystal `D` of slope `q`, the dimension of `End D` is `q.den ^ 2` and its invariant is `-q`.
@@ -87,7 +90,9 @@ def crossedProductEquivEndStandardBlock (hπ₀ : algebraMap E (Breve E) π ≠ 
         End (standardBlock (frobenius E) hπ₀ s r) :=
   standardBlockCrossedProductEquivOfAlgEquiv
     (φ := frobeniusAlgEquiv (K := E) (L := unramifiedExtension E (AlgebraicClosure E) r))
-    (mem_zpowers_frobeniusAlgEquiv E _) (finrank_unramifiedExtension (NeZero.ne r))
+    (mem_zpowers_frobeniusAlgEquiv E _)
+    ((AlgEquiv.orderOf_eq_finrank_of_forall_mem_zpowers (mem_zpowers_frobeniusAlgEquiv E _)).trans
+      (finrank_unramifiedExtension (NeZero.ne r)))
     (fixedFieldFrobeniusPowEquiv E (NeZero.ne r))
     (coe_fixedFieldFrobeniusPowEquiv_symm_frobeniusAlgEquiv (NeZero.ne r)) (π ^ (-s))
     (by rw [Units.val_zpow_eq_zpow_val, map_zpow₀]) ((frobenius E).commutes _)
@@ -108,6 +113,27 @@ theorem crossedProductEquivEndStandardBlock_basis_pow (s : ℤ) {i : ℕ} (hi : 
       (frobeniusAlgEquiv (K := E) (L := unramifiedExtension E (AlgebraicClosure E) r) ^ i)) =
         standardBlockShift ((frobenius E).commutes _) ^ i :=
   standardBlockCrossedProductEquivOfAlgEquiv_basis_pow (hi := hi) ..
+
+/-- The presentation sends the basis element of the arithmetic Frobenius of `E_r / E` to the inverse
+shift `Π`, when `1 < r`. -/
+@[simp]
+theorem crossedProductEquivEndStandardBlock_basis_generator (s : ℤ) (h1 : 1 < r) :
+    crossedProductEquivEndStandardBlock π r hπ₀ s (CrossedProduct.basis _
+      (frobeniusAlgEquiv (K := E) (L := unramifiedExtension E (AlgebraicClosure E) r))) =
+        standardBlockShift ((frobenius E).commutes _) :=
+  standardBlockCrossedProductEquivOfAlgEquiv_basis_generator (h1 := h1) ..
+
+/-- The presentation sends the multiple of `a` by `x ∈ E_r` to the image of `a` composed with the
+diagonal endomorphism of the image of `x` in `Breve E`. -/
+@[simp]
+theorem crossedProductEquivEndStandardBlock_smul (s : ℤ)
+    (x : unramifiedExtension E (AlgebraicClosure E) r)
+    (a : CrossedProduct (TwoCocycle.cyclic (mem_zpowers_frobeniusAlgEquiv E
+      (unramifiedExtension E (AlgebraicClosure E) r)) (π ^ (-s)))) :
+    crossedProductEquivEndStandardBlock π r hπ₀ s (x • a) =
+      standardBlockDiagonal hπ₀ s r ((fixedFieldFrobeniusPowEquiv E (NeZero.ne r)).symm x) *
+        crossedProductEquivEndStandardBlock π r hπ₀ s a :=
+  standardBlockCrossedProductEquivOfAlgEquiv_smul ..
 
 end Presentation
 
@@ -138,8 +164,8 @@ theorem finrank_end_standardBlock {π : E} {hπ₀ : algebraMap E (Breve E) π �
     Module.finrank E (End (standardBlock (frobenius E) hπ₀ s r)) = r ^ 2 := by
   rcases Nat.eq_zero_or_pos r with rfl | hr
   · -- `D(s, 0)` is zero, and so is its endomorphism algebra.
-    have : Subsingleton (End (standardBlock (frobenius E) hπ₀ s 0)) :=
-      ⟨fun _ _ => End.ext (hom_ext (LinearMap.ext fun _ => Subsingleton.elim (α := Fin 0 → _) _ _))⟩
+    have := ((isZero_iff_subsingleton (standardBlock (frobenius E) hπ₀ s 0)).2
+      (Module.finrank_zero_iff.1 (finrank_standardBlock ..))).subsingleton_end
     exact Module.finrank_zero_of_subsingleton
   have : NeZero r := ⟨hr.ne'⟩
   rw [FiniteIsocrystal.finrank_end_standardBlock ((frobenius E).commutes _),
@@ -157,32 +183,23 @@ theorem finrank_end_of_hasBlockSlopes {π : E} (hπ₀ : algebraMap E (Breve E) 
   obtain ⟨e⟩ := (nonempty_iso_standardBlock_iff (hπ := hπ₀)).2 hD
   rw [(e.conjAlgEquiv E).toLinearEquiv.finrank_eq, finrank_end_standardBlock]
 
-variable (D) in
-/-- A simple isocrystal over `Breve E` is isomorphic to a standard block, for some uniformizer. -/
-private theorem exists_iso_standardBlock [Simple D] :
-    ∃ (π : E) (hπ₀ : algebraMap E (Breve E) π ≠ 0) (s : ℤ) (r : ℕ) (_ : NeZero r),
-      Nonempty (D ≅ standardBlock (frobenius E) hπ₀ s r) := by
-  obtain ⟨π, hπ⟩ := IsDiscreteValuationRing.exists_irreducible 𝒪[E]
-  obtain ⟨q, hq, _⟩ := (simple_iff_existsUnique_hasBlockSlopes hπ D).1 inferInstance
-  exact ⟨π, hπ.algebraMap_breve_ne_zero, q.num, q.den, ⟨q.den_ne_zero⟩,
-    nonempty_iso_standardBlock_iff.2 hq⟩
-
 /-- **The centre of the division algebra `End D` of a simple isocrystal `D` over `Breve E` is `E`.**
 The division ring structure is the `DivisionRing (End X)` instance of
 `Mathlib.CategoryTheory.Preadditive.Schur`. -/
 instance isCentral_end [Simple D] : Algebra.IsCentral E (End D) := by
-  obtain ⟨π, hπ₀, s, r, _, ⟨e⟩⟩ := exists_iso_standardBlock D
-  have := (isSimpleRing_isCentral_finiteDimensional_end_standardBlock (hπ₀ := hπ₀) (s := s)
-    (r := r)).2.1
+  obtain ⟨π, hπ⟩ := IsDiscreteValuationRing.exists_irreducible 𝒪[E]
+  obtain ⟨q, hq, _⟩ := (simple_iff_existsUnique_hasBlockSlopes hπ D).1 inferInstance
+  obtain ⟨e⟩ := (nonempty_iso_standardBlock_iff (hπ := hπ.algebraMap_breve_ne_zero)).2 hq
+  have : NeZero q.den := ⟨q.den_ne_zero⟩
+  have := (isSimpleRing_isCentral_finiteDimensional_end_standardBlock
+    (hπ₀ := hπ.algebraMap_breve_ne_zero) (s := q.num) (r := q.den)).2.1
   exact .of_algEquiv E _ _ (e.symm.conjAlgEquiv E)
 
-/-- The endomorphism algebra of a simple isocrystal over `Breve E` is finite-dimensional over
-`E`. -/
-instance finiteDimensional_end [Simple D] : FiniteDimensional E (End D) := by
-  obtain ⟨π, hπ₀, s, r, _, ⟨e⟩⟩ := exists_iso_standardBlock D
-  have := (isSimpleRing_isCentral_finiteDimensional_end_standardBlock (hπ₀ := hπ₀) (s := s)
-    (r := r)).2.2
-  exact (e.symm.conjAlgEquiv E).toLinearEquiv.finiteDimensional
+/-- The endomorphism algebra of every finite isocrystal over `Breve E`, simple or not, is
+finite-dimensional over `E`. -/
+instance finiteDimensional_end : FiniteDimensional E (End D) :=
+  FiniteIsocrystal.finiteDimensional_end
+    (fun _ hx => RingHom.mem_range.2 ((frobenius_eq_self_iff (E := E)).1 hx)) D
 
 end EndomorphismAlgebra
 
@@ -199,8 +216,7 @@ instance arguments, so that the theorem applies to the class formed with any pro
 see `isSimpleRing_isCentral_finiteDimensional_end_standardBlock`. -/
 theorem invMap_brauerGroupEquivBr_mk_end_standardBlock (hπ : IsUniformizer E π) (s : ℤ) (r : ℕ)
     [NeZero r] [IsSimpleRing (End (standardBlock (frobenius E) hπ₀ s r))]
-    [Algebra.IsCentral E (End (standardBlock (frobenius E) hπ₀ s r))]
-    [FiniteDimensional E (End (standardBlock (frobenius E) hπ₀ s r))] :
+    [Algebra.IsCentral E (End (standardBlock (frobenius E) hπ₀ s r))] :
     invMap E (brauerGroupEquivBr E (Additive.ofMul (BrauerGroup.mk
       (CSA.of E (End (standardBlock (frobenius E) hπ₀ s r)))))) =
         ((-s / r : ℚ) : AddCircle (1 : ℚ)) := by
@@ -222,7 +238,7 @@ algebra `End D` has invariant `-q` mod `ℤ`. -/
 theorem invMap_brauerGroupEquivBr_mk_end_of_hasBlockSlopes (hπ : IsUniformizer E π)
     {D : FiniteIsocrystal.{0} (frobenius E)} {q : ℚ}
     (hD : D.frobenius.HasBlockSlopes (algebraMap E (Breve E) π) {q})
-    [IsSimpleRing (End D)] [Algebra.IsCentral E (End D)] [FiniteDimensional E (End D)] :
+    [IsSimpleRing (End D)] [Algebra.IsCentral E (End D)] :
     invMap E (brauerGroupEquivBr E (Additive.ofMul (BrauerGroup.mk (CSA.of E (End D))))) =
       ((-q : ℚ) : AddCircle (1 : ℚ)) := by
   have hπ₀ : algebraMap E (Breve E) π ≠ 0 := by simp
@@ -235,20 +251,21 @@ theorem invMap_brauerGroupEquivBr_mk_end_of_hasBlockSlopes (hπ : IsUniformizer 
       (e.conjAlgEquiv E),
     invMap_brauerGroupEquivBr_mk_end_standardBlock hπ, neg_div, Rat.num_div_den]
 
-/-- Sign check: the block `D(-1, 2)` over `Breve E` is simple of slope `-1/2`, and its endomorphism
-algebra is a central division algebra of dimension `4` and invariant `1/2`. -/
+/-- Sign check: the block `D(-1, 3)` over `Breve E` is simple of slope `-1/3`, and its endomorphism
+algebra is a central division algebra of dimension `9` and invariant `1/3`, which is not `-1/3` mod
+`ℤ`. -/
 example (hπ : IsUniformizer E π) :
-    ∃ _ : Simple (standardBlock (frobenius E) hπ₀ (-1) 2),
-      Module.finrank E (End (standardBlock (frobenius E) hπ₀ (-1) 2)) = 4 ∧
+    ∃ _ : Simple (standardBlock (frobenius E) hπ₀ (-1) 3),
+      Module.finrank E (End (standardBlock (frobenius E) hπ₀ (-1) 3)) = 9 ∧
         invMap E (brauerGroupEquivBr E (Additive.ofMul (BrauerGroup.mk
-          (CSA.of E (End (standardBlock (frobenius E) hπ₀ (-1) 2)))))) =
-            ((1 / 2 : ℚ) : AddCircle (1 : ℚ)) := by
+          (CSA.of E (End (standardBlock (frobenius E) hπ₀ (-1) 3)))))) =
+            ((1 / 3 : ℚ) : AddCircle (1 : ℚ)) := by
   obtain ⟨ϖ, hϖ, h⟩ := (isUniformizer_iff_exists_irreducible E π).1 hπ
-  have hs : Simple (standardBlock (frobenius E) hπ₀ (-1) 2) := by
+  have hs : Simple (standardBlock (frobenius E) hπ₀ (-1) 3) := by
     simp only [← h]
     exact (simple_standardBlock_iff hϖ).2 (by decide)
   exact ⟨hs, finrank_end_standardBlock, by
-    simpa using invMap_brauerGroupEquivBr_mk_end_standardBlock (hπ₀ := hπ₀) hπ (-1) 2⟩
+    simpa using invMap_brauerGroupEquivBr_mk_end_standardBlock (hπ₀ := hπ₀) hπ (-1) 3⟩
 
 end Invariant
 

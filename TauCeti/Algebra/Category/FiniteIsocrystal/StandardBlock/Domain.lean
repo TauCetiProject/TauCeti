@@ -14,11 +14,14 @@ import TauCeti.FieldTheory.Galois.FixedField
 # The coprime standard blocks are the ones whose endomorphism ring is a domain
 
 Let `σ` be an automorphism of a field `L` over a field `E`, and let `π ∈ L` be nonzero and fixed by
-`σ`. For coprime `s` and `r > 0` the standard block `D(s, r)` is simple
-(`TauCeti.FiniteIsocrystal.simple_standardBlock`), so its endomorphism ring is a division ring. If
-`s` and `r > 0` have a common divisor `d > 1`, the endomorphism ring has zero divisors, whatever the
-fixed field of `σ` is. So the endomorphism ring of `D(s, r)` is a domain exactly when `s` and `r`
-are coprime.
+`σ`. If `s` and `r > 0` have a common divisor `d > 1`, the endomorphism ring of the standard block
+`D(s, r)` has zero divisors, whatever the fixed field of `σ` is.
+
+Suppose moreover that `σ` preserves a discrete valuation of rank one on `L` with uniformizer `π`.
+For coprime `s` and `r > 0` the block `D(s, r)` is then simple
+(`TauCeti.FiniteIsocrystal.simple_standardBlock`), so its endomorphism ring is a division ring. So
+under this hypothesis the endomorphism ring of `D(s, r)` is a domain exactly when `s` and `r` are
+coprime.
 
 For `s = d m` and `r = d n`, let `Π` be the inverse shift of `D(s, r)`, which satisfies
 `Π ^ r = π ^ (-s)`. The endomorphisms `Π ^ n` and `c = π ^ (-m)` commute and have the same `d`-th
@@ -28,8 +31,9 @@ power, so `(Π ^ n - c) * ∑ i < d, Π ^ (n i) c ^ (d - 1 - i) = 0`, and neithe
 
 * `TauCeti.FiniteIsocrystal.not_noZeroDivisors_end_standardBlock`: the endomorphism ring of a
   non-coprime block has zero divisors.
-* `TauCeti.FiniteIsocrystal.isDomain_end_standardBlock_iff`: the endomorphism ring of `D(s, r)` is a
-  domain exactly when `s` and `r` are coprime.
+* `TauCeti.FiniteIsocrystal.isDomain_end_standardBlock_iff`: if `σ` preserves a discrete valuation
+  of rank one and fixes its uniformizer `π`, the endomorphism ring of `D(s, r)` is a domain exactly
+  when `s` and `r` are coprime.
 
 ## References
 

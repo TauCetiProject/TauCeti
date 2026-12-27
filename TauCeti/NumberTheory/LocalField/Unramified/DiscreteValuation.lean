@@ -37,7 +37,8 @@ the normalized valuation has the same image as that of `E`. Completion adds no v
   `TauCeti.MaxUnramifiedCompletion.breveHenselianLocalRing`: `𝒪[E^{ur}]` and `𝒪[Breve E]` are
   discrete valuation rings, and `𝒪[Breve E]` is adically complete and Henselian.
 * `TauCeti.MaxUnramifiedCompletion.isUniformizer_algebraMap`,
-  `Irreducible.algebraMap_breve_ne_zero`, `Irreducible.valuation_algebraMap_breve_lt_one`,
+  `Irreducible.isUniformizer_algebraMap_breve`, `Irreducible.algebraMap_breve_ne_zero`,
+  `Irreducible.valuation_algebraMap_breve_lt_one`,
   `Irreducible.not_isSquare_algebraMap_breve`: uniformizers of `E` remain uniformizers of `Breve E`,
   so they are nonzero of valuation less than `1` there, and are not squares in `Breve E`.
 * `TauCeti.MaxUnramifiedCompletion.discreteNormalization_algebraMap_of_irreducible`: a uniformizer
@@ -185,7 +186,7 @@ theorem isUniformizer_algebraMap {π : Eˣ} (hπ : IsUniformizer E π) :
   isUniformizer_algebraMap_iff.2 hπ
 
 /-- The image in `Breve E` of an irreducible element of `𝒪[E]` is a uniformizer of `Breve E`. -/
-theorem isUniformizer_algebraMap_of_irreducible {π : 𝒪[E]} (hπ : Irreducible π) :
+theorem _root_.Irreducible.isUniformizer_algebraMap_breve {π : 𝒪[E]} (hπ : Irreducible π) :
     (valuation (Breve E)).IsUniformizer (algebraMap E (Breve E) (π : E)) := by
   have h := (irreducible_algebraMap_integer_breve_iff.2 hπ).isUniformizer_valuation (K := Breve E)
   rwa [Valuation.HasExtension.val_algebraMap] at h
@@ -193,7 +194,7 @@ theorem isUniformizer_algebraMap_of_irreducible {π : 𝒪[E]} (hπ : Irreducibl
 /-- A uniformizer of `E` has normalized valuation `exp (-1)` in `Breve E`. -/
 theorem discreteNormalization_algebraMap_of_irreducible {π : 𝒪[E]} (hπ : Irreducible π) :
     (valuation (Breve E)).discreteNormalization (algebraMap E (Breve E) π) = WithZero.exp (-1) :=
-  (isUniformizer_algebraMap_of_irreducible hπ).discreteNormalization_eq_exp_neg_one
+  hπ.isUniformizer_algebraMap_breve.discreteNormalization_eq_exp_neg_one
 
 /-- A uniformizer of `E` does not have normalized valuation `1` in `Breve E`. -/
 theorem discreteNormalization_algebraMap_ne_one_of_irreducible {π : 𝒪[E]} (hπ : Irreducible π) :

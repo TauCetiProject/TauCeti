@@ -8,7 +8,6 @@ module
 public import TauCeti.Algebra.Category.FiniteIsocrystal.StandardBlock
 public import TauCeti.Algebra.CrossedProduct.Congr
 public import TauCeti.Algebra.CrossedProduct.Cyclic
-import TauCeti.FieldTheory.Galois.Cyclic
 
 /-!
 # Standard-block endomorphisms as a crossed product
@@ -241,35 +240,29 @@ end FixedField
 
 section Transport
 
-variable {F : Type*} [Field F] [Algebra E F] [IsGalois E F] {φ : F ≃ₐ[E] F}
-  (hφ : ∀ ρ, ρ ∈ Subgroup.zpowers φ) (hr : Module.finrank E F = r)
+variable {F : Type*} [Field F] [Algebra E F] {φ : F ≃ₐ[E] F}
+  (hφ : ∀ ρ, ρ ∈ Subgroup.zpowers φ) (ho : orderOf φ = r)
   (e : fixedField (Subgroup.zpowers (σ ^ r)) ≃ₐ[E] F) (hσ : ∀ x, (e.symm (φ (e x)) : L) = σ x)
   (b : Eˣ) (hb : algebraMap E L (b : E) = π ^ (-s)) (hσπ : σ π = π)
 
-omit [IsGalois E F] [NeZero r] in
-include hφ in
-/-- Transport along `e` carries a generator of `Gal(F/E)` to a generator. -/
-private theorem mem_zpowers_autCongr_symm (ρ) : ρ ∈ Subgroup.zpowers (e.symm.autCongr φ) :=
-  (Subgroup.eq_top_iff' _).1 (Subgroup.zpowers_apply_eq_top_of_surjective
-    e.symm.autCongr.surjective ((Subgroup.eq_top_iff' _).2 hφ)) ρ
-
 /-- **The endomorphism algebra of `D(s,r)` as a cyclic algebra over a given model of the coefficient
-field.** Let `e` identify the field fixed by `σ^r` with a Galois extension `F` of the base field of
-degree `r`, such that a generator `φ` of `Gal(F/E)` becomes `σ`. The crossed product of the cyclic
-cocycle with parameter `π^(-s)` at `φ` is the endomorphism algebra of `D(s,r)`. -/
+field.** Let `e` identify the field fixed by `σ^r` with an extension `F` of the base field `E`, such
+that `σ` becomes a generator `φ`, of order `r`, of the group of `E`-automorphisms of `F`. The
+crossed product of the cyclic cocycle with parameter `π^(-s)` at `φ` is the endomorphism algebra of
+`D(s,r)`. -/
 def standardBlockCrossedProductEquivOfAlgEquiv :
     CrossedProduct (TwoCocycle.cyclic hφ b) ≃ₐ[E] End (standardBlock σ hπ s r) :=
-  (CrossedProduct.congr _ (TwoCocycle.cyclic (mem_zpowers_autCongr_symm hφ e) b) e.symm
+  have hg := (Subgroup.eq_top_iff' _).1 (Subgroup.zpowers_apply_eq_top_of_surjective
+    e.symm.autCongr.surjective ((Subgroup.eq_top_iff' _).2 hφ))
+  (CrossedProduct.congr _ (TwoCocycle.cyclic hg b) e.symm
       fun x y => (TwoCocycle.cyclic_toFun_autCongr hφ e.symm b x y).symm).trans
-    (standardBlockCrossedProductEquiv _ (mem_zpowers_autCongr_symm hφ e)
-      ((e.symm.autCongr.orderOf_eq φ).trans
-        ((AlgEquiv.orderOf_eq_finrank_of_forall_mem_zpowers hφ).trans hr))
+    (standardBlockCrossedProductEquiv _ hg ((e.symm.autCongr.orderOf_eq φ).trans ho)
       (fun x => by simpa [AlgEquiv.autCongr_apply] using hσ x) b hb hσπ)
 
 /-- The comparison sends the coefficient `x ∈ F` to the diagonal endomorphism of `e⁻¹ x`. -/
 @[simp]
 theorem standardBlockCrossedProductEquivOfAlgEquiv_inc (x : F) :
-    standardBlockCrossedProductEquivOfAlgEquiv (hπ := hπ) hφ hr e hσ b hb hσπ
+    standardBlockCrossedProductEquivOfAlgEquiv (hπ := hπ) hφ ho e hσ b hb hσπ
         (CrossedProduct.inc _ x) = standardBlockDiagonal hπ s r (e.symm x) := by
   simp [standardBlockCrossedProductEquivOfAlgEquiv]
 
@@ -277,10 +270,29 @@ theorem standardBlockCrossedProductEquivOfAlgEquiv_inc (x : F) :
 inverse shift, for `0 ≤ i < r`. -/
 @[simp]
 theorem standardBlockCrossedProductEquivOfAlgEquiv_basis_pow {i : ℕ} (hi : i < r) :
-    standardBlockCrossedProductEquivOfAlgEquiv (hπ := hπ) hφ hr e hσ b hb hσπ
+    standardBlockCrossedProductEquivOfAlgEquiv (hπ := hπ) hφ ho e hσ b hb hσπ
       (CrossedProduct.basis _ (φ ^ i)) = standardBlockShift hσπ ^ i := by
   rw [standardBlockCrossedProductEquivOfAlgEquiv, AlgEquiv.trans_apply, CrossedProduct.congr_basis,
     map_pow, standardBlockCrossedProductEquiv_basis_pow _ _ _ _ _ _ _ _ hi]
+
+/-- The comparison sends the cyclic basis element indexed by `φ` to the inverse shift, when
+`1 < r`. -/
+@[simp]
+theorem standardBlockCrossedProductEquivOfAlgEquiv_basis_generator (h1 : 1 < r) :
+    standardBlockCrossedProductEquivOfAlgEquiv (hπ := hπ) hφ ho e hσ b hb hσπ
+      (CrossedProduct.basis _ φ) = standardBlockShift hσπ := by
+  simpa only [pow_one] using
+    standardBlockCrossedProductEquivOfAlgEquiv_basis_pow (hπ := hπ) hφ ho e hσ b hb hσπ h1
+
+/-- The comparison sends the multiple of `a` by the coefficient `x ∈ F` to the image of `a` composed
+with the diagonal endomorphism of `e⁻¹ x`. -/
+@[simp]
+theorem standardBlockCrossedProductEquivOfAlgEquiv_smul (x : F)
+    (a : CrossedProduct (TwoCocycle.cyclic hφ b)) :
+    standardBlockCrossedProductEquivOfAlgEquiv (hπ := hπ) hφ ho e hσ b hb hσπ (x • a) =
+      standardBlockDiagonal hπ s r (e.symm x) *
+        standardBlockCrossedProductEquivOfAlgEquiv hφ ho e hσ b hb hσπ a := by
+  rw [CrossedProduct.smul_def, map_mul, standardBlockCrossedProductEquivOfAlgEquiv_inc]
 
 end Transport
 
