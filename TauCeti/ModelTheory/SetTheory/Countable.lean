@@ -7,6 +7,7 @@ module
 
 public import TauCeti.ModelTheory.SetTheory.Choice
 public import TauCeti.ModelTheory.SetTheory.Finite
+public import TauCeti.SetTheory.ZFC.Ordinal
 
 /-!
 # Countable sets in a transitive model of ZFC
@@ -30,7 +31,7 @@ model needs, and uses them to show that the `ℵ₁` of `M` has uncountable cofi
   the Feferman–Lévy model of ZF the set of real numbers is a countable union of countable sets,
   and `ℵ₁` has countable cofinality.
 * **Adding an element.** A set obtained from a set countable in `M` by adding an element of `M`
-  is countable in `M` (`ZFSet.IsTransitive.exists_mem_isInjFunc_omega0_insert`).
+  is countable in `M` (`ZFSet.IsTransitive.exists_mem_isInjFunc_insert_omega0`).
 * **Cantor's theorem.** `M` contains no injection into a set `x` of the subsets of `x` lying in
   `M` (`ZFSet.IsTransitive.not_isInjFunc_inter_powerset`).
 * **The `ℵ₁` of `M`.** If `M` satisfies Choice, then `M` contains an ordinal that is uncountable
@@ -53,7 +54,7 @@ needs that each countable family of countable ordinals of `M` is bounded below `
   injection of `ω × ω` into `ω`.
 * `ZFSet.IsTransitive.exists_mem_isInjFunc_omega0_of_forall_mem`: in a transitive model of ZFC, a
   countable union of countable sets is countable.
-* `ZFSet.IsTransitive.exists_mem_isInjFunc_omega0_insert`: adding an element to a countable set.
+* `ZFSet.IsTransitive.exists_mem_isInjFunc_insert_omega0`: adding an element to a countable set.
 * `ZFSet.IsTransitive.not_isInjFunc_inter_powerset`: Cantor's theorem in a transitive model of ZF.
 * `ZFSet.IsTransitive.exists_mem_isOrdinal_forall_not_isInjFunc_omega0`: the `ℵ₁` of a
   transitive model of ZFC.
@@ -95,31 +96,6 @@ private theorem natPairKey_inj {a b c d : ℕ} : natPairKey a b = natPairKey c d
   · rintro ⟨rfl, rfl⟩
     exact ⟨rfl, rfl, rfl⟩
 
-/-- The von Neumann ordinals of two natural numbers have as union the ordinal of their maximum. -/
-private theorem toZFSet_natCast_union (a b : ℕ) :
-    (a : Ordinal.{u}).toZFSet ∪ (b : Ordinal.{u}).toZFSet =
-      ((max a b : ℕ) : Ordinal.{u}).toZFSet := by
-  ext z
-  rw [mem_union]
-  rcases le_total a b with h | h
-  · rw [max_eq_right h]
-    exact ⟨fun h' ↦ h'.elim (fun hz ↦ Ordinal.toZFSet_subset_toZFSet_iff.2
-      (Nat.cast_le.2 h) hz) id, Or.inr⟩
-  · rw [max_eq_left h]
-    exact ⟨fun h' ↦ h'.elim id (fun hz ↦ Ordinal.toZFSet_subset_toZFSet_iff.2
-      (Nat.cast_le.2 h) hz), Or.inl⟩
-
-/-- The elements of the von Neumann ordinal `ω` are the natural numbers. -/
-private theorem mem_toZFSet_omega0_iff {x : ZFSet.{u}} :
-    x ∈ (ω : Ordinal.{u}).toZFSet ↔ ∃ n : ℕ, (n : Ordinal.{u}).toZFSet = x := by
-  rw [Ordinal.mem_toZFSet_iff]
-  constructor
-  · rintro ⟨a, ha, rfl⟩
-    obtain ⟨n, rfl⟩ := Ordinal.lt_omega0.1 ha
-    exact ⟨n, rfl⟩
-  · rintro ⟨n, rfl⟩
-    exact ⟨n, Ordinal.natCast_lt_omega0 n, rfl⟩
-
 /-- The relation `⟨a, b⟩ ≺ ⟨c, d⟩` saying that `a ∪ b ∈ c ∪ d`, or that `a ∪ b = c ∪ d` and
 `⟨a, b⟩` precedes `⟨c, d⟩` lexicographically. On pairs of natural numbers it orders the pairs by
 their maximum, then lexicographically. -/
@@ -136,12 +112,13 @@ private theorem pairLT_iff {a b c d : ℕ} :
   · rintro ⟨a', b', c', d', hq, hp, h⟩
     obtain ⟨rfl, rfl⟩ := pair_inj.1 hq.symm
     obtain ⟨rfl, rfl⟩ := pair_inj.1 hp.symm
-    simpa only [toZFSet_natCast_union, Ordinal.toZFSet_mem_toZFSet_iff, Nat.cast_lt,
-      Ordinal.toZFSet_injective.eq_iff, Nat.cast_inj] using h
-  · intro h
-    exact ⟨_, _, _, _, rfl, rfl, by simpa only [toZFSet_natCast_union,
+    simpa only [Ordinal.toZFSet_union_toZFSet, ← Nat.mono_cast.map_max,
       Ordinal.toZFSet_mem_toZFSet_iff, Nat.cast_lt, Ordinal.toZFSet_injective.eq_iff,
-      Nat.cast_inj] using h⟩
+      Nat.cast_inj] using h
+  · intro h
+    exact ⟨_, _, _, _, rfl, rfl, by simpa only [Ordinal.toZFSet_union_toZFSet,
+      ← Nat.mono_cast.map_max, Ordinal.toZFSet_mem_toZFSet_iff, Nat.cast_lt,
+      Ordinal.toZFSet_injective.eq_iff, Nat.cast_inj] using h⟩
 
 /-- The pairs of natural numbers preceding `p` for `≺`. -/
 private noncomputable def pairSeg (p : ZFSet.{u}) : ZFSet.{u} :=
@@ -155,22 +132,13 @@ private theorem pair_mem_pairSeg_iff {a b c d : ℕ} :
   exact and_iff_right ⟨Ordinal.toZFSet_mem_toZFSet_iff.2 (Ordinal.natCast_lt_omega0 a),
     Ordinal.toZFSet_mem_toZFSet_iff.2 (Ordinal.natCast_lt_omega0 b)⟩
 
-/-- A natural number, as a von Neumann ordinal, is a finite set. -/
-private theorem finite_toZFSet_natCast (n : ℕ) :
-    ((n : Ordinal.{u}).toZFSet : Set ZFSet.{u}).Finite :=
-  finite_coe_iff_exists_isInjFunc.2 ⟨n, exists_isInjFunc_iff_card_le.2 le_rfl⟩
-
 /-- The pairs of natural numbers preceding a pair of natural numbers form a finite set. -/
 private theorem finite_pairSeg (c d : ℕ) : (pairSeg (pair (c : Ordinal.{u}).toZFSet
     (d : Ordinal.{u}).toZFSet) : Set ZFSet.{u}).Finite := by
-  refine (finite_coe_prod (finite_toZFSet_natCast (max c d + 1))
-    (finite_toZFSet_natCast (max c d + 1))).subset fun q hq ↦ ?_
-  have hq' : q ∈ pairSeg (pair (c : Ordinal.{u}).toZFSet (d : Ordinal.{u}).toZFSet) := hq
-  obtain ⟨-, hlt⟩ := mem_sep.1 hq'
-  obtain ⟨a', b', c', d', rfl, -, -⟩ := hlt
-  obtain ⟨ha, hb⟩ := pair_mem_prod.1 (sep_subset hq')
-  obtain ⟨a, rfl⟩ := mem_toZFSet_omega0_iff.1 ha
-  obtain ⟨b, rfl⟩ := mem_toZFSet_omega0_iff.1 hb
+  refine (finite_coe_prod (Ordinal.finite_toZFSet_natCast (max c d + 1))
+    (Ordinal.finite_toZFSet_natCast (max c d + 1))).subset fun q hq ↦ ?_
+  have hq' := SetLike.mem_coe.1 hq
+  obtain ⟨a, b, rfl⟩ := mem_prod_toZFSet_omega0_iff.1 (sep_subset hq')
   have hk := pair_mem_pairSeg_iff.1 hq'
   have hmax : max a b ≤ max c d := by
     rcases natPairKey_lt_iff.1 hk with h | ⟨h, -⟩ <;> omega
@@ -195,9 +163,7 @@ private theorem card_pairSeg_lt {a b c d : ℕ} (h : natPairKey a b < natPairKey
     intro q hq
     rcases mem_insert_iff.1 hq with rfl | hq
     · exact pair_mem_pairSeg_iff.2 h
-    · obtain ⟨x, hx, y, hy, rfl⟩ := mem_prod.1 (sep_subset hq)
-      obtain ⟨a', rfl⟩ := mem_toZFSet_omega0_iff.1 hx
-      obtain ⟨b', rfl⟩ := mem_toZFSet_omega0_iff.1 hy
+    · obtain ⟨a', b', rfl⟩ := mem_prod_toZFSet_omega0_iff.1 (sep_subset hq)
       exact pair_mem_pairSeg_iff.2 ((pair_mem_pairSeg_iff.1 hq).trans h)
   have hle := card_mono hsub
   rw [card_insert fun hp ↦ lt_irrefl _ (pair_mem_pairSeg_iff.1 hp)] at hle
@@ -230,9 +196,7 @@ private theorem isInjFunc_natPairGraph :
   refine isInjFunc_iff.2 ⟨isFunc_iff_forall_mem.2 ⟨sep_subset, fun p hp ↦ ?_,
     fun p _ k hk k' hk' h h' ↦ ?_⟩,
     fun p p' k h h' ↦ ?_⟩
-  · obtain ⟨x, hx, y, hy, rfl⟩ := mem_prod.1 hp
-    obtain ⟨c, rfl⟩ := mem_toZFSet_omega0_iff.1 hx
-    obtain ⟨d, rfl⟩ := mem_toZFSet_omega0_iff.1 hy
+  · obtain ⟨c, d, rfl⟩ := mem_prod_toZFSet_omega0_iff.1 hp
     obtain ⟨n, hn⟩ := lt_aleph0.1 (card_pairSeg_lt_aleph0.{u} c d)
     refine ⟨(n : Ordinal.{u}).toZFSet, Ordinal.toZFSet_mem_toZFSet_iff.2
       (Ordinal.natCast_lt_omega0 n), pair_mem_natPairGraph_iff.2 ⟨hp,
@@ -240,40 +204,19 @@ private theorem isInjFunc_natPairGraph :
     rw [hn, Ordinal.card_toZFSet, Ordinal.card_nat]
   · obtain ⟨-, -, hc⟩ := pair_mem_natPairGraph_iff.1 h
     obtain ⟨-, -, hc'⟩ := pair_mem_natPairGraph_iff.1 h'
-    obtain ⟨m, rfl⟩ := mem_toZFSet_omega0_iff.1 hk
-    obtain ⟨m', rfl⟩ := mem_toZFSet_omega0_iff.1 hk'
+    obtain ⟨m, rfl⟩ := mem_omega_iff.1 (Ordinal.toZFSet_omega0 ▸ hk)
+    obtain ⟨m', rfl⟩ := mem_omega_iff.1 (Ordinal.toZFSet_omega0 ▸ hk')
     rw [Ordinal.card_toZFSet, Ordinal.card_nat] at hc hc'
     rw [Nat.cast_injective (hc.symm.trans hc')]
   · obtain ⟨hp, -, hc⟩ := pair_mem_natPairGraph_iff.1 h
     obtain ⟨hp', -, hc'⟩ := pair_mem_natPairGraph_iff.1 h'
-    obtain ⟨x, hx, y, hy, rfl⟩ := mem_prod.1 hp
-    obtain ⟨x', hx', y', hy', rfl⟩ := mem_prod.1 hp'
-    obtain ⟨c, rfl⟩ := mem_toZFSet_omega0_iff.1 hx
-    obtain ⟨d, rfl⟩ := mem_toZFSet_omega0_iff.1 hy
-    obtain ⟨c', rfl⟩ := mem_toZFSet_omega0_iff.1 hx'
-    obtain ⟨d', rfl⟩ := mem_toZFSet_omega0_iff.1 hy'
+    obtain ⟨c, d, rfl⟩ := mem_prod_toZFSet_omega0_iff.1 hp
+    obtain ⟨c', d', rfl⟩ := mem_prod_toZFSet_omega0_iff.1 hp'
     rcases lt_trichotomy (natPairKey c d) (natPairKey c' d') with hlt | heq | hlt
     · exact ((card_pairSeg_lt hlt).ne (hc.trans hc'.symm)).elim
     · obtain ⟨rfl, rfl⟩ := natPairKey_inj.1 heq
       rfl
     · exact ((card_pairSeg_lt hlt).ne (hc'.trans hc.symm)).elim
-
-/-- The successor `insert n n` of a natural number is a natural number. -/
-private theorem insert_mem_toZFSet_omega0 {n : ZFSet.{u}} (hn : n ∈ (ω : Ordinal.{u}).toZFSet) :
-    insert n n ∈ (ω : Ordinal.{u}).toZFSet := by
-  obtain ⟨k, rfl⟩ := mem_toZFSet_omega0_iff.1 hn
-  rw [← Ordinal.toZFSet_add_one, ← Nat.cast_succ]
-  exact Ordinal.toZFSet_mem_toZFSet_iff.2 (Ordinal.natCast_lt_omega0 _)
-
-/-- The successor operation `n ↦ insert n n` is injective. -/
-private theorem insert_self_injective {n m : ZFSet.{u}} (h : insert n n = insert m m) : n = m := by
-  have hn : n ∈ insert m m := h ▸ mem_insert n n
-  have hm : m ∈ insert n n := h ▸ mem_insert m m
-  rcases mem_insert_iff.1 hn with hn | hn
-  · exact hn
-  rcases mem_insert_iff.1 hm with hm | hm
-  · exact hm.symm
-  exact (mem_asymm hn hm).elim
 
 /-- Adding a new element `a` to a set `X` with an injection `g` into `ω`, an injection of
 `insert a X` into `ω` sends `a` to `∅` and each `x ∈ X` to the successor of its value. -/
@@ -282,8 +225,7 @@ private theorem isInjFunc_insert_pair_empty {a X g g₁ : ZFSet.{u}} (haX : a �
     (hg₁ : g₁ ⊆ prod X (ω : Ordinal.{u}).toZFSet)
     (hmem : ∀ x b, pair x b ∈ g₁ ↔ x ∈ X ∧ ∃ n, b = insert n n ∧ pair x n ∈ g) :
     IsInjFunc (insert a X) (ω : Ordinal.{u}).toZFSet (insert (pair a ∅) g₁) := by
-  have hempty : (∅ : ZFSet.{u}) ∈ (ω : Ordinal.{u}).toZFSet :=
-    Ordinal.toZFSet_zero ▸ Ordinal.toZFSet_mem_toZFSet_iff.2 Ordinal.omega0_pos
+  have hempty : (∅ : ZFSet.{u}) ∈ (ω : Ordinal.{u}).toZFSet := Ordinal.toZFSet_omega0 ▸ omega_zero
   refine isInjFunc_iff.2 ⟨isFunc_iff_forall_mem.2 ⟨fun w hw ↦ ?_, fun z hz ↦ ?_,
     fun z _ b _ b' _ hb hb' ↦ ?_⟩, fun z z' b hb hb' ↦ ?_⟩
   · rcases mem_insert_iff.1 hw with rfl | hw
@@ -293,7 +235,7 @@ private theorem isInjFunc_insert_pair_empty {a X g g₁ : ZFSet.{u}} (haX : a �
   · rcases mem_insert_iff.1 hz with rfl | hz
     · exact ⟨∅, hempty, mem_insert _ _⟩
     · obtain ⟨n, hn, hzn⟩ := hXg.isFunc.exists_mem hz
-      exact ⟨_, insert_mem_toZFSet_omega0 hn,
+      exact ⟨_, Ordinal.toZFSet_omega0 ▸ omega_succ (Ordinal.toZFSet_omega0 ▸ hn),
         mem_insert_of_mem _ ((hmem _ _).2 ⟨hz, n, rfl, hzn⟩)⟩
   · rcases mem_insert_iff.1 hb with hb | hb <;> rcases mem_insert_iff.1 hb' with hb' | hb'
     · exact (pair_inj.1 hb).2.trans (pair_inj.1 hb').2.symm
@@ -403,16 +345,14 @@ private theorem IsTransitive.natPairGraph_mem [M ⊨ Theory.zf] : natPairGraph.{
   · rintro ⟨p, hp, k, hk, he, hc⟩
     have hpM := hM.mem_trans hp hωω
     have hkM := hM.mem_trans hk hω
-    obtain ⟨x, hx, y, hy, rfl⟩ := mem_prod.1 hp
-    obtain ⟨c, rfl⟩ := mem_toZFSet_omega0_iff.1 hx
-    obtain ⟨d, rfl⟩ := mem_toZFSet_omega0_iff.1 hy
-    obtain ⟨n, rfl⟩ := mem_toZFSet_omega0_iff.1 hk
+    obtain ⟨c, d, rfl⟩ := mem_prod_toZFSet_omega0_iff.1 hp
+    obtain ⟨n, rfl⟩ := mem_omega_iff.1 (Ordinal.toZFSet_omega0 ▸ hk)
     have hsM := hM.pairSeg_mem hpM
     obtain ⟨g, hg⟩ := exists_isInjFunc_iff_card_le.2 hc.le
     obtain ⟨g', hg'⟩ := exists_isInjFunc_iff_card_le.2 hc.ge
     exact ⟨⟨_, hpM⟩, ⟨_, hkM⟩, ⟨_, hsM⟩, he, hp, hk, rfl,
-      ⟨⟨g, hM.mem_of_isFunc_of_finite hsM hkM (finite_pairSeg c d) hg.isFunc⟩, hg⟩,
-      ⟨g', hM.mem_of_isFunc_of_finite hkM hsM (finite_toZFSet_natCast n) hg'.isFunc⟩, hg'⟩
+      ⟨⟨g, hM.mem_of_isFunc_of_finite hsM hkM hg.isFunc (finite_pairSeg c d)⟩, hg⟩,
+      ⟨g', hM.mem_of_isFunc_of_finite hkM hsM hg'.isFunc (Ordinal.finite_toZFSet_natCast n)⟩, hg'⟩
   · rintro ⟨p, k, s, he, hp, hk, hs, ⟨g, hg⟩, g', hg'⟩
     rw [hs] at hg hg'
     exact ⟨p, hp, k, hk, he, le_antisymm hg.card_le hg'.card_le⟩
@@ -576,7 +516,7 @@ theorem IsTransitive.exists_mem_isInjFunc_omega0_of_forall_mem [M ⊨ Theory.zf]
 /-- **Adding an element to a countable set in a transitive model of ZF.** If a set `X` is
 countable in a transitive model `M` of ZF, as witnessed by an injection `g ∈ M` of `X` into `ω`,
 then so is `insert a X` for each `a ∈ M`. -/
-theorem IsTransitive.exists_mem_isInjFunc_omega0_insert [M ⊨ Theory.zf] {a X g : ZFSet.{u}}
+theorem IsTransitive.exists_mem_isInjFunc_insert_omega0 [M ⊨ Theory.zf] {a X g : ZFSet.{u}}
     (ha : a ∈ M) (hg : g ∈ M) (hXg : IsInjFunc X (ω : Ordinal.{u}).toZFSet g) :
     ∃ g' ∈ M, IsInjFunc (insert a X) (ω : Ordinal.{u}).toZFSet g' := by
   by_cases haX : a ∈ X
@@ -602,7 +542,9 @@ theorem IsTransitive.exists_mem_isInjFunc_omega0_insert [M ⊨ Theory.zf] {a X g
   · rintro ⟨hx, n, rfl, hxn⟩
     have hn := (pair_mem_prod.1 (hXg.isFunc.1 hxn)).2
     have hnM := hM.mem_trans hn hω
-    exact mem_sep.2 ⟨pair_mem_prod.2 ⟨hx, insert_mem_toZFSet_omega0 hn⟩,
+    have hsn : insert n n ∈ (ω : Ordinal.{u}).toZFSet :=
+      Ordinal.toZFSet_omega0 ▸ omega_succ (Ordinal.toZFSet_omega0 ▸ hn)
+    exact mem_sep.2 ⟨pair_mem_prod.2 ⟨hx, hsn⟩,
       ⟨x, hM.mem_trans hx hXM⟩, ⟨n, hnM⟩, ⟨_, hM.insert_mem hnM hnM⟩, rfl, rfl, hxn⟩
 
 /-! ### The first uncountable ordinal of a transitive model of ZFC -/
@@ -693,7 +635,7 @@ theorem IsTransitive.exists_mem_forall_pair_mem_mem [M ⊨ Theory.zf] (hC : M �
     (mem_insert_iff.1 hz).elim (· ▸ hSκ') fun h ↦ hSκ h
   rcases ((isOrdinal_succ hS).subset_iff_eq_or_mem hκ).1 hTκ with hTeq | hTκ'
   · obtain ⟨h, hhM, hh⟩ := hcount _ hSκ'
-    obtain ⟨h', hh'M, hh'⟩ := hM.exists_mem_isInjFunc_omega0_insert (hM.sUnion_mem hVM) hhM hh
+    obtain ⟨h', hh'M, hh'⟩ := hM.exists_mem_isInjFunc_insert_omega0 (hM.sUnion_mem hVM) hhM hh
     exact (hunc h' hh'M (hTeq ▸ hh')).elim
   refine ⟨_, hTκ', fun ξ η hξη ↦ ?_⟩
   rcases ((hκ.mem (hVκ (hmemV hξη))).subset_iff_eq_or_mem hS).1

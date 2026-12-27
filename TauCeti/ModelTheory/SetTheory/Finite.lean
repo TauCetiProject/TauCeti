@@ -67,7 +67,7 @@ include hM
 finite element `s` of a transitive model `M` of ZF to an element `t` of `M` belongs to `M`: it is
 a finite set of pairs of elements of `M`. -/
 theorem IsTransitive.mem_of_isFunc_of_finite {s t f : ZFSet.{u}} (hs : s ∈ M) (ht : t ∈ M)
-    (hsf : (s : Set ZFSet.{u}).Finite) (hf : IsFunc s t f) : f ∈ M := by
+    (hf : IsFunc s t f) (hsf : (s : Set ZFSet.{u}).Finite) : f ∈ M := by
   obtain ⟨g, hg⟩ := hf.exists_fun
   have : Finite s := by simpa only [SetLike.coe_sort_coe] using hsf.to_subtype
   refine hM.mem_of_subset_of_finite (fun z hz ↦ hM.mem_trans (hf.1 hz) (hM.prod_mem hs ht))
@@ -88,7 +88,7 @@ theorem IsTransitive.finite_coe_iff_exists_mem_isInjFunc {s : ZFSet.{u}} (hs : s
     -- The graph `f` is a function on the finite set `s`, so it belongs to `M`.
     have hfin : (s : Set ZFSet.{u}).Finite := finite_coe_iff_exists_isInjFunc.2 ⟨n, f, hf⟩
     exact ⟨_, Ordinal.toZFSet_mem_toZFSet_iff.2 (Ordinal.natCast_lt_omega0 n), f,
-      hM.mem_of_isFunc_of_finite hs hnM hfin hf.isFunc, hf⟩
+      hM.mem_of_isFunc_of_finite hs hnM hf.isFunc hfin, hf⟩
   · rintro ⟨m, hm, f, -, hf⟩
     obtain ⟨o, ho, rfl⟩ := Ordinal.mem_toZFSet_iff.1 hm
     obtain ⟨n, rfl⟩ := Ordinal.lt_omega0.1 ho
