@@ -33,6 +33,13 @@ noncomputable def cherryClosure : CombinatorialMap CherryDart :=
   closureMap cherry cherryLabel univ
     (bijective_closureRotation_tree (T := cherry) (ℓ := cherryLabel))
 
+/-- The closure of the cherry is the closed map of `cherry` with the labels `cherryLabel` and all
+corners active. -/
+theorem cherryClosure_def :
+    cherryClosure = closureMap cherry cherryLabel univ
+      (bijective_closureRotation_tree cherry cherryLabel) :=
+  (rfl)
+
 private theorem mem_cherryCornerSet0 {x : Fin (2 * 2)} :
     x ∈ cherry.closureCornerSet cherryLabel univ 0 ↔ x = 0 ∨ x = 3 := by
   rw [mem_closureCornerSet_iff, closureSucc_cherry]
@@ -84,7 +91,7 @@ private theorem cherryClosure_σ_true {d j y : Fin (2 * 2)} (hσ : cherry.σ d =
       (cherry.closureCornerSet cherryLabel univ j) j = y)
     (hne : y ≠ j) :
     cherryClosure.σ (⟨⟨d, mem_univ _⟩, true⟩) = (⟨⟨y, mem_univ _⟩, false⟩) := by
-  rw [cherryClosure, closureMap_σ_apply,
+  rw [cherryClosure_def, closureMap_σ_apply,
     closureRotation_true_of_mem (T := cherry) (ℓ := cherryLabel)
       (A := (univ : Set (Fin (2 * 2)))) (d := ⟨d, mem_univ _⟩) (mem_univ _)]
   rw [closureTarget_of_ne (T := cherry) (ℓ := cherryLabel) (A := (univ : Set (Fin (2 * 2))))
@@ -113,7 +120,7 @@ private theorem cherryClosure_σ_false {d j : Fin (2 * 2)}
     · have hj : j = 0 := by simpa using hs.symm
       subst hj
       exact cherry_inducedMap_cornerSet0_3
-  rw [cherryClosure, closureMap_σ_apply,
+  rw [cherryClosure_def, closureMap_σ_apply,
     closureRotation_false_of_closureSucc_eq_some (T := cherry) (ℓ := cherryLabel)
       (A := (univ : Set (Fin (2 * 2)))) (i := ⟨d, mem_univ _⟩) (j := j) hsucc]
   rw [closureTarget_of_eq (T := cherry) (ℓ := cherryLabel) (A := (univ : Set (Fin (2 * 2))))
