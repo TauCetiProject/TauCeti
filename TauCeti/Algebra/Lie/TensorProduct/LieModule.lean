@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Lie.TensorProduct
+public import TauCeti.LinearAlgebra.TensorProduct.Basic
 
 /-!
 # Tensor products of Lie modules
@@ -25,6 +26,8 @@ the swap, it also identifies the homomorphisms `N → Hom(M, P)` with the homomo
 
 * `TensorProduct.LieModule.liftLie_symm_apply`: the inverse of the tensor-hom adjunction sends a
   homomorphism `g` to `m ↦ (n ↦ g (m ⊗ n))`.
+* `TensorProduct.LieModule.tensorComponent_lie`: contracting the right factor of `⁅x, t⁆` against a
+  linear functional.
 
 ## References
 
@@ -74,5 +77,14 @@ modules corresponds to `m ↦ (n ↦ g (m ⊗ n))`. -/
 theorem liftLie_symm_apply (g : M ⊗[R] N →ₗ⁅R,L⁆ P) (m : M) (n : N) :
     (liftLie R L M N P).symm g m n = g (m ⊗ₜ n) := by
   rw [← liftLie_apply, LinearEquiv.apply_symm_apply]
+
+/-- Contracting the right factor of `⁅x, t⁆` against a linear functional `φ`: the element `x` acts
+on the contraction of `t`, and `φ` is composed with the action of `x` on the right factor. -/
+theorem tensorComponent_lie (φ : N →ₗ[R] R) (x : L) (t : M ⊗[R] N) :
+    LinearMap.tensorComponent φ ⁅x, t⁆ = ⁅x, LinearMap.tensorComponent φ t⁆ +
+      LinearMap.tensorComponent (φ ∘ₗ LieModule.toEnd R L N x) t := by
+  induction t using TensorProduct.inductionOn with
+  | tmul m n => simp
+  | add s t hs ht => simp only [lie_add, map_add, hs, ht]; abel
 
 end TensorProduct.LieModule

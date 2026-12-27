@@ -31,6 +31,8 @@ weight spaces of `M ⊗ N` and must agree with it termwise
 
 * `TauCeti.tmul_mem_maxGenEigenspace_add`: **generalized eigenvalues add on pure tensors**, the
   elementwise form of `LieModule.weight_vector_multiplication`.
+* `TauCeti.exists_pow_toEnd_tensorProduct_eq_zero`: an element acting locally nilpotently on `M` and
+  on `N` acts locally nilpotently on `M ⊗ N`.
 * `TauCeti.tmul_mem_eigenspace_add` and `TauCeti.map₂_mk_eigenspace_le`: **eigenvalues add on
   pure tensors**, for the honest eigenspaces of a single element.
 * `TauCeti.eigenspace_tensorProduct_eq_iSup_map₂_of_iSup_eq_top`: over a field of characteristic
@@ -107,6 +109,18 @@ theorem tmul_mem_maxGenEigenspace_add {φ ψ : R} {x : L} {m : M} {n : N}
     (LieModuleHom.id : (M ⊗[R] N) →ₗ⁅R, L⁆ (M ⊗[R] N)) φ ψ x
     ⟨(⟨m, hm⟩ : _) ⊗ₜ[R] (⟨n, hn⟩ : _), ?_⟩
   simp [TensorProduct.mapIncl]
+
+/-- An element acting locally nilpotently on `M` and on `N` acts locally nilpotently on `M ⊗ N`. -/
+theorem exists_pow_toEnd_tensorProduct_eq_zero {x : L}
+    (hM : ∀ m : M, ∃ k : ℕ, (toEnd R L M x ^ k) m = 0)
+    (hN : ∀ n : N, ∃ k : ℕ, (toEnd R L N x ^ k) n = 0) (t : M ⊗[R] N) :
+    ∃ k : ℕ, (toEnd R L (M ⊗[R] N) x ^ k) t = 0 := by
+  suffices t ∈ (toEnd R L (M ⊗[R] N) x).maxGenEigenspace 0 by simpa using this
+  induction t using TensorProduct.inductionOn with
+  | tmul m n =>
+    simpa only [add_zero] using tmul_mem_maxGenEigenspace_add (φ := (0 : R)) (ψ := 0)
+      (by simpa using hM m) (by simpa using hN n)
+  | add s t hs ht => exact add_mem hs ht
 
 /-- **Eigenvalues add on tensor products.** If `m` is an eigenvector of `x` at `μ` and `n` one
 at `ν`, then `m ⊗ₜ n` is an eigenvector of `x` at `μ + ν` on `M ⊗[R] N`. -/

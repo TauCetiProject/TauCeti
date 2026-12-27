@@ -155,6 +155,23 @@ theorem exists_nat_of_pow_negativeGenerator_eq_zero {μ : K}
         μ := ⟨hv0, hv, hpos⟩
     exact P.exists_nat_of_pow_toEnd_f_eq_zero hk
 
+omit hv in
+/-- A finite `eᵢ`-string from a nonzero `hᵢ`-eigenvector killed by `fᵢ` forces its eigenvalue
+to be the negative of a natural number. -/
+theorem exists_nat_of_pow_positiveGenerator_eq_zero {μ : K}
+    (hv : ⁅cartanElement R (R.coroot i), v⁆ = μ • v)
+    (hneg : ⁅negativeGenerator R i, v⁆ = 0) {k : ℕ}
+    (hk : (toEnd K (PresentedLieAlgebra R) M (positiveGenerator R i) ^ k) v = 0) :
+    ∃ n : ℕ, μ = -(n : K) := by
+  by_cases hi : cartanElement R (R.coroot i) = 0
+  · refine ⟨0, ?_⟩
+    simpa only [Nat.cast_zero, neg_zero] using
+      (smul_eq_zero.mp (by simpa [hi] using hv.symm)).resolve_right hv0
+  · have P : (isSl2Triple_generators hdiag hi).symm.HasPrimitiveVectorWith v (-μ) :=
+      ⟨hv0, by rw [neg_lie, hv, neg_smul], hneg⟩
+    obtain ⟨n, hn⟩ := P.exists_nat_of_pow_toEnd_f_eq_zero hk
+    exact ⟨n, neg_eq_iff_eq_neg.1 hn⟩
+
 end HighestWeight
 
 section LocalNilpotence

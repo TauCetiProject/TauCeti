@@ -25,11 +25,11 @@ space `H` together with elements `eᵢ`, `fᵢ`, subject to
 
 Over a field of characteristic zero, for a symmetrizable generalized Cartan matrix and a minimal
 realization, this is the Kac–Moody algebra `𝔤(A)` of Kac's book, by the Gabber–Kac theorem
-[Kac, Theorem 9.11], which is not proved here and is not claimed in other characteristics; a
-larger realization adds central directions. For a generalized Cartan matrix and `i ≠ j`
-the last relations are `(ad eᵢ) ^ (1 - Aᵢⱼ) eⱼ = 0` and its lowering analogue; the exponent is
-truncated at zero exactly as in Mathlib's `Matrix.ToLieAlgebra`, so that the derived algebra below
-is compared with that presentation relator by relator.
+[Kac, Theorem 9.11], proved in `TauCeti.Algebra.Lie.KacMoody.GabberKac` and not claimed in other
+characteristics; a larger realization adds central directions. For a generalized Cartan matrix
+and `i ≠ j` the last relations are `(ad eᵢ) ^ (1 - Aᵢⱼ) eⱼ = 0` and its lowering analogue; the
+exponent is truncated at zero exactly as in Mathlib's `Matrix.ToLieAlgebra`, so that the derived
+algebra below is compared with that presentation relator by relator.
 
 Unlike `Matrix.ToLieAlgebra`, which only has the generators `hᵢ`, `eᵢ`, `fᵢ` and presents the
 derived algebra, this presentation uses the full realization. That is what makes the simple roots

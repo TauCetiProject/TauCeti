@@ -36,7 +36,7 @@ an element of the coroot span representing `α`.
 The radical of the form is an ideal. When the form on `H` is nondegenerate, the radical is the
 largest ideal meeting `H` trivially, so that the form on `𝔤` is nondegenerate exactly when there is
 no such nonzero ideal. The absence of such ideals in the algebra presented by the Serre relations is
-the Gabber–Kac theorem [Kac, Theorem 9.11], which is not proved here.
+the Gabber–Kac theorem [Kac, Theorem 9.11], proved in `TauCeti.Algebra.Lie.KacMoody.GabberKac`.
 
 Kac constructs the form by extending it step by step along the principal grading. Here it is
 defined at once: any invariant form satisfies `α(h) (x, y) = (h, ⁅x, y⁆)` for `x ∈ 𝔤_α`, which
@@ -65,8 +65,7 @@ agree unless the weights are proportional.
   arbitrary invariant forms by their restriction to `H`.
 * `LinearMap.BilinForm.lieInvariant.le_ker_of_disjoint_kacMoodyCartanSubalgebra`,
   `LinearMap.BilinForm.lieInvariant.nondegenerate_iff_kacMoody`,
-  `TauCeti.KacMoody.disjoint_ker_invariantForm_cartanSubalgebra`,
-  `TauCeti.KacMoody.nondegenerate_invariantForm_iff`: the radical.
+  `TauCeti.KacMoody.disjoint_ker_invariantForm_cartanSubalgebra`: the radical.
 
 ## References
 
@@ -877,14 +876,6 @@ theorem disjoint_ker_invariantForm_cartanSubalgebra (hB : B.form.Nondegenerate) 
     simp only [LinearMap.zero_apply]
   rw [B.nondegenerate_form_iff_ker_eq_bot.1 hB, Submodule.mem_bot] at hh
   rw [hh, map_zero]
-
-/-- If the form on `H` is nondegenerate, the standard invariant form is nondegenerate exactly when
-no nonzero ideal of the Kac–Moody algebra meets `H` trivially. -/
-theorem nondegenerate_invariantForm_iff (hB : B.form.Nondegenerate) :
-    (invariantForm B).Nondegenerate ↔ ∀ J : LieIdeal K (PresentedLieAlgebra R),
-      Disjoint J.toSubmodule (cartanSubalgebra R).toSubmodule → J = ⊥ := by
-  exact (lieInvariant_invariantForm B).nondegenerate_iff_kacMoody
-    (isSymm_invariantForm B).isRefl (disjoint_ker_invariantForm_cartanSubalgebra B hB)
 
 end InvariantForm
 
