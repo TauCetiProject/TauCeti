@@ -29,6 +29,10 @@ localization of `R` away from `f`, so that `Spec φ` is the open immersion onto 
 `M~ ⟶ (Spec φ)_* N~` identifies `N~` with the restriction of `M~` to `D(f)`. Such morphisms are the
 transition maps along which associated sheaves on the affine charts of a glued scheme are glued.
 
+The morphisms `M~ ⟶ (Spec φ)_* N~` compose, and are compatible with commutative squares of rings
+and linear maps (`TauCeti.AlgebraicGeometry.tildeToPushforward_comp_map_of_comm`), in the form used
+to compare sheaves glued on two schemes along a morphism.
+
 ## References
 
 * R. Hartshorne, *Algebraic Geometry*, Proposition II.5.2(d).
@@ -261,6 +265,75 @@ theorem tildeToPushforward_comp_pushforwardCongr_app_apply_of_eq_comp {φ : R �
     ConcreteCategory.comp_apply] at key ⊢
   -- Sections of iterated pushforwards are definitionally sections over the iterated preimage.
   exact key
+
+section Square
+
+/-! ### Commutative squares
+
+The two morphisms from `M~` to the pushforward of `P~` to `Spec R` along the two sides of a
+commutative square of ring maps and linear maps agree. This compares them without naming the
+composite linear map `M → P` over the composite ring map. -/
+
+variable {S₁ S₂ : CommRingCat.{u}} {φ₁ : R ⟶ S₁} {ψ₁ : S₁ ⟶ T} {φ₂ : R ⟶ S₂} {ψ₂ : S₂ ⟶ T}
+  (hsq : Spec.map ψ₁ ≫ Spec.map φ₁ = Spec.map ψ₂ ≫ Spec.map φ₂)
+  {N₁ : ModuleCat.{u} S₁} {N₂ : ModuleCat.{u} S₂}
+  (g₁ : M ⟶ (ModuleCat.restrictScalars φ₁.hom).obj N₁)
+  (h₁ : N₁ ⟶ (ModuleCat.restrictScalars ψ₁.hom).obj P)
+  (g₂ : M ⟶ (ModuleCat.restrictScalars φ₂.hom).obj N₂)
+  (h₂ : N₂ ⟶ (ModuleCat.restrictScalars ψ₂.hom).obj P)
+
+/-- The morphisms `M~ ⟶ (Spec φ)_* N~` are compatible with commutative squares: for ring maps
+`φ₁ : R → S₁`, `ψ₁ : S₁ → T`, `φ₂ : R → S₂`, `ψ₂ : S₂ → T` whose two composites have the same map
+of spectra, and linear maps `g₁ : M → N₁`, `h₁ : N₁ → P`, `g₂ : M → N₂`, `h₂ : N₂ → P` with
+`h₁ ∘ g₁ = h₂ ∘ g₂`, the two induced morphisms from `M~` to the pushforward of `P~` to `Spec R`
+agree. -/
+theorem tildeToPushforward_comp_map_of_comm (hk : ∀ m, h₁ (g₁ m) = h₂ (g₂ m)) :
+    tildeToPushforward φ₁ g₁ ≫
+        (Scheme.Modules.pushforward (Spec.map φ₁)).map (tildeToPushforward ψ₁ h₁) ≫
+        (Scheme.Modules.pushforwardComp (Spec.map ψ₁) (Spec.map φ₁)).hom.app (tilde P) ≫
+          (Scheme.Modules.pushforwardCongr hsq).hom.app (tilde P) =
+      tildeToPushforward φ₂ g₂ ≫
+        (Scheme.Modules.pushforward (Spec.map φ₂)).map (tildeToPushforward ψ₂ h₂) ≫
+        (Scheme.Modules.pushforwardComp (Spec.map ψ₂) (Spec.map φ₂)).hom.app (tilde P) := by
+  -- The common composite `M → P`, as a linear map over the composite ring map `φ₁ ≫ ψ₁`.
+  let k : M ⟶ (ModuleCat.restrictScalars (φ₁ ≫ ψ₁).hom).obj P :=
+    g₁ ≫ (ModuleCat.restrictScalars φ₁.hom).map h₁ ≫
+      (ModuleCat.restrictScalarsComp'App φ₁.hom ψ₁.hom (φ₁ ≫ ψ₁).hom
+        (CommRingCat.hom_comp φ₁ ψ₁) P).inv
+  have hk₁ (m : M) : k m = h₁ (g₁ m) := by
+    simp only [k, ConcreteCategory.comp_apply, ModuleCat.restrictScalars.map_apply]
+    exact ModuleCat.restrictScalarsComp'App_inv_apply _ _ _ _ P _
+  have e₁ := tildeToPushforward_comp_pushforwardCongr_comp rfl rfl (Spec.map_comp φ₁ ψ₁) rfl
+    g₁ h₁ k hk₁
+  have e₂ := tildeToPushforward_comp_pushforwardCongr_comp rfl rfl (Spec.map_comp φ₁ ψ₁) hsq
+    g₂ h₂ k fun m ↦ (hk₁ m).trans (hk m)
+  simp only [Scheme.Modules.pushforwardCongr_refl, Iso.refl_hom, NatTrans.id_app,
+    Category.comp_id, Category.id_comp] at e₁ e₂
+  rw [← reassoc_of% e₁, ← reassoc_of% e₂]
+  simp only [Iso.inv_hom_id_app, Iso.inv_hom_id_app_assoc, Category.comp_id]
+
+/-- On sections over an open `V` of `Spec R`, the two composites of the morphisms
+`M~ ⟶ (Spec φ)_* N~` around a commutative square of rings and linear maps agree, after
+restriction along the equality of the two inverse images of `V` in `Spec T`. -/
+theorem tildeToPushforward_app_apply_of_comm (hk : ∀ m, h₁ (g₁ m) = h₂ (g₂ m))
+    (V : (Spec R).Opens) (s : Γ(tilde M, V)) :
+    (tilde P).presheaf.map (eqToHom ((Scheme.Hom.comp_preimage _ _ V).symm.trans
+        ((congrArg (· ⁻¹ᵁ V) hsq.symm).trans (Scheme.Hom.comp_preimage _ _ V)))).op
+      ((tildeToPushforward ψ₁ h₁).app (Spec.map φ₁ ⁻¹ᵁ V) ((tildeToPushforward φ₁ g₁).app V s)) =
+      (tildeToPushforward ψ₂ h₂).app (Spec.map φ₂ ⁻¹ᵁ V) ((tildeToPushforward φ₂ g₂).app V s) := by
+  -- This proof is adapted from that of
+  -- `tildeToPushforward_comp_pushforwardCongr_app_apply_of_eq_comp`.
+  have key := congr((Scheme.Modules.Hom.app
+    $(tildeToPushforward_comp_map_of_comm hsq g₁ h₁ g₂ h₂ hk) V).hom s)
+  simp only [Scheme.Modules.Hom.comp_app, ConcreteCategory.comp_apply] at key
+  simp only [Scheme.Modules.pushforwardCongr_hom_app_app,
+    Scheme.Modules.pushforwardComp_hom_app_app, Scheme.Modules.pushforward_map_app] at key
+  -- Each side of `key` contains the identity of the sections of an iterated pushforward. These are
+  -- definitionally sections over the iterated preimage, which `simp` does not see.
+  exact (congrArg _ (ConcreteCategory.id_apply _)).symm.trans
+    (key.trans (ConcreteCategory.id_apply _))
+
+end Square
 
 end Composition
 
