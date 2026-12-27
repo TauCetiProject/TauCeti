@@ -45,6 +45,8 @@ we compare derivatives and values at `1`. Over a field, `Polynomial.gegenbauer_e
 gives the usual quotient whenever the denominator is nonzero.
 At parameter `1/2` we recover the Legendre polynomial (DLMF 18.7.9), whose successive
 derivatives are odd double factorials times Gegenbauer polynomials.
+`Polynomial.coeff_jacobi_zero_zero_ne_zero` shows that the coefficient of `Xʲ` in
+`Pₙ^{(0,0)}` is nonzero when `j ≤ n` and `n − j` is even over a nontrivial commutative ℚ-algebra.
 
 Reference: NIST Digital Library of Mathematical Functions, equation 18.5.10 (the sum),
 Table 18.3.1 (the leading coefficient), Table 18.6.1 (the value at `1`), 18.9.19 (the derivative)

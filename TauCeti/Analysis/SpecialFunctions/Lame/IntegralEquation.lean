@@ -256,7 +256,10 @@ private lemma eval_lameSnOperator_X_pow (n : ℕ) (k : ℝ) (j : ℕ) (y : ℝ) 
     push_cast
     ring
   | j + 2 =>
-    simp [lameSnOperator]
+    simp only [lameSnOperator, derivative_X_pow_succ, Nat.cast_add, Nat.cast_one, map_add,
+      map_natCast, map_one, derivative_mul, derivative_natCast, derivative_one,
+      add_zero, zero_mul, zero_add, map_pow, map_mul, eval_sub, eval_add, eval_mul, eval_natCast,
+      eval_one, eval_pow, eval_X, eval_C, Nat.cast_ofNat, add_tsub_cancel_right]
     ring
 
 /-- The **moment recurrence**: since `L` is symmetric and `L R = −h R`,
@@ -295,8 +298,7 @@ private def lameKernelPoly (n : ℕ) (k : ℝ) (R : ℝ[X]) : ℝ[X] :=
 private lemma coeff_lameKernelPoly (n : ℕ) (k : ℝ) (R : ℝ[X]) (i : ℕ) :
     (lameKernelPoly n k R).coeff i = (jacobi (0 : ℝ) 0 n).coeff i * k ^ i * lameMoment k R i := by
   rw [lameKernelPoly, AddMonoidAlgebra.coeff_ofCoeff, Finsupp.coe_pointwise_smul]
-  change k ^ i * lameMoment k R i * (jacobi (0 : ℝ) 0 n).coeff i = _
-  rw [mul_comm, mul_assoc]
+  rw [Pi.smul_apply', smul_eq_mul, mul_comm, mul_assoc]
 
 /-- The integral `∫_{−2K}^{2K} Pₙ(k sn α sn θ) R(sn θ) dθ` is the value of `lameKernelPoly` at
 `sn α`. -/
@@ -309,7 +311,7 @@ private lemma integral_aeval_shiftedLegendre_mul (n : ℕ) (k : ℝ) (R : ℝ[X]
     ((jacobi (0 : ℝ) 0 n).comp (C (k * jacobiSn k α) * X)) R (N := n + 1)
     ((natDegree_comp_C_mul_X_le _ _).trans_lt (Nat.lt_succ_of_le (natDegree_jacobi_le _ _ _)))
   simp only [eval_comp, eval_mul, eval_C, eval_X, comp_C_mul_X_coeff] at h
-  simp_rw [aeval_shiftedLegendre]
+  simp_rw [aeval_one_sub_div_two_shiftedLegendre]
   have hd : (lameKernelPoly n k R).natDegree ≤ n := by
     refine natDegree_le_iff_coeff_eq_zero.mpr fun i hi ↦ ?_
     rw [coeff_lameKernelPoly, natDegree_le_iff_coeff_eq_zero.mp (natDegree_jacobi_le _ _ _) i hi,

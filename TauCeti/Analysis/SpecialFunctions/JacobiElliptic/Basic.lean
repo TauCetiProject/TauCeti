@@ -40,7 +40,7 @@ We prove the basic theory:
   giving the second derivative of `sn²`;
 * the antiperiods `2K` of `sn` and `cn`, hence their period `4K`, the period `2K` of `dn`, the
   reflections `sn(2K - u) = sn(u)`, `cn(2K - u) = -cn(u)`, `dn(2K - u) = dn(u)`, the
-  values at `u = K` and `sn(2K) = 0`;
+  values at `u = K` and at `u = 2K` (`sn(2K) = 0`, `cn(2K) = -1`, `dn(2K) = 1`);
 * the points where `sn = 1`, and hence that `4K` is the least positive period of `sn`; `sn` maps
   the principal interval `(-K, K)` into `(-1, 1)` and is strictly increasing on `[-K, K]`, `sn²` is
   strictly increasing on `[0, K]`, `sn` is positive on `(0, 2K)` and `cn` is positive on `(-K, K)`;

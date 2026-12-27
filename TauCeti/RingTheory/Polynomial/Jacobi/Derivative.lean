@@ -58,6 +58,8 @@ coefficient identity for each half.
 * `Polynomial.X_sub_one_mul_X_add_one_mul_derivative_jacobi_add_one`: the raising relation.
 * `Polynomial.one_sub_X_sq_mul_derivative_derivative_jacobi`: the Jacobi differential equation
   (DLMF Table 18.8.1), valid for arbitrary parameters.
+* `Polynomial.coeff_jacobi_same_add_two` relates coefficients two degrees apart in a symmetric
+  Jacobi polynomial.
 * `Polynomial.coeff_one_sub_X_sq_mul_derivative_derivative_add_of_natDegree_le`: the Jacobi
   differential operator is triangular in the monomial basis.
 * `Polynomial.eq_C_mul_jacobi_of_ode`: over a field of characteristic zero, when
@@ -268,8 +270,8 @@ theorem coeff_one_sub_X_sq_mul_derivative_derivative_add_of_natDegree_le (α β 
     Nat.cast_descFactorial_two, h₁, h₂]
   ring
 
-/-- Two-step coefficient recurrence for symmetric Jacobi polynomials, obtained by
-taking the coefficient of `X ^ i` in the Jacobi differential equation. -/
+/-- The coefficients `cᵢ` of the symmetric Jacobi polynomial `Pₙ^{(α,α)}` satisfy
+`(i + 2)(i + 1) cᵢ₊₂ = (i(i + 2α + 1) − n(n + 2α + 1)) cᵢ`. -/
 theorem coeff_jacobi_same_add_two (α : R) (n i : ℕ) :
     ((i : R) + 2) * (i + 1) * (jacobi α α n).coeff (i + 2) =
       ((i : R) * (i + 2 * α + 1) - n * (n + 2 * α + 1)) * (jacobi α α n).coeff i := by
