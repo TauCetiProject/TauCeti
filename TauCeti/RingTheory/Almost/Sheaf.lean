@@ -10,6 +10,7 @@ public import Mathlib.CategoryTheory.Abelian.SerreClass.Localization
 public import Mathlib.CategoryTheory.Localization.Linear
 public import Mathlib.CategoryTheory.Sites.Abelian
 public import TauCeti.CategoryTheory.Abelian.SerreClass.Linear
+import TauCeti.CategoryTheory.Abelian.SerreClass.MorphismProperty
 import TauCeti.CategoryTheory.Localization.Predicate
 public import TauCeti.CategoryTheory.Sites.Linear
 public import TauCeti.RingTheory.Almost.BasicSetup
@@ -126,14 +127,9 @@ isomorphisms of sheaves of `V`-modules. -/
 theorem isoModSerre_sheafAlmostZero_classical [HasSheafify J (ModuleCat.{v} V)] :
     ((classical V).sheafAlmostZero J).isoModSerre =
       MorphismProperty.isomorphisms (Sheaf J (ModuleCat.{v} V)) := by
-  refine le_antisymm (fun F G f hf ↦ ?_) (fun F G f (hf : IsIso f) ↦ ?_)
-  · rw [ObjectProperty.isoModSerre_iff, ObjectProperty.monoModSerre_iff,
-      ObjectProperty.epiModSerre_iff, sheafAlmostZero_classical_iff,
-      sheafAlmostZero_classical_iff] at hf
-    have := Preadditive.mono_of_isZero_kernel f hf.1
-    have := Preadditive.epi_of_isZero_cokernel f hf.2
-    exact isIso_of_mono_of_epi f
-  · exact ObjectProperty.isoModSerre_of_isIso _ f
+  ext F G f
+  exact (and_congr sheafAlmostZero_classical_iff sheafAlmostZero_classical_iff).trans
+    (ObjectProperty.isoModSerre_isZero_iff f)
 
 end Almost.BasicSetup
 
