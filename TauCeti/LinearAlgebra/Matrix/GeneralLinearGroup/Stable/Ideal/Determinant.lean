@@ -38,6 +38,8 @@ relative determinant is an isomorphism `K₁(R, I) ≃* U(R, I)`, and `K₁(R, I
   `K₁(R, I) ≃* U(R, I) × SK₁(R, I)`.
 * `TauCeti.idealAlgebraicK1.detEquiv`: the isomorphism `K₁(R, I) ≃* U(R, I)` given by the relative
   determinant when `SK₁(R, I)` is trivial, for instance when `I` lies in the Jacobson radical.
+* `TauCeti.specialIdealAlgebraicK1.map`: the homomorphism `SK₁(R, I) →* SK₁(S, J)` induced by a
+  morphism of pairs.
 
 ## Main results
 
@@ -52,6 +54,8 @@ relative determinant is an isomorphism `K₁(R, I) ≃* U(R, I)`, and `K₁(R, I
 * `StableGeneralLinearGroup.of_mem_relativeElementarySubgroup_iff_of_specialIdealAlgebraicK1_eq_bot`
   (in the namespace `TauCeti`): if `SK₁(R, I)` is trivial, then `E_∞(R, I)` contains the class of
   every matrix of determinant one congruent to the identity modulo `I`.
+* `TauCeti.specialIdealAlgebraicK1_eq_bot_iff_ofUnits_surjective`: `SK₁(R, I)` is trivial exactly
+  when every class of `K₁(R, I)` is the class of a unit.
 * `TauCeti.specialIdealAlgebraicK1_eq_bot_of_le_jacobson`: `SK₁(R, I)` is trivial when `I` lies
   in the Jacobson radical.
 * `TauCeti.idealAlgebraicK1.toAlgebraicK1_injective_of_specialIdealAlgebraicK1_eq_bot`,
@@ -272,15 +276,55 @@ theorem of_mem_relativeElementarySubgroup_iff_of_specialIdealAlgebraicK1_eq_bot
 
 end StableGeneralLinearGroup
 
+/-- `SK₁(R, I)` is trivial exactly when every class of `K₁(R, I)` is the class `[(u)]` of a unit
+`u ≡ 1 mod I`. -/
+theorem specialIdealAlgebraicK1_eq_bot_iff_ofUnits_surjective :
+    specialIdealAlgebraicK1 I = ⊥ ↔ Function.Surjective (ofUnits I) := by
+  refine ⟨fun h x ↦ ⟨det I x, det_injective_of_specialIdealAlgebraicK1_eq_bot h (det_ofUnits _)⟩,
+    fun h ↦ (Subgroup.eq_bot_iff_forall _).2 fun x hx ↦ ?_⟩
+  obtain ⟨u, rfl⟩ := h x
+  rw [mem_specialIdealAlgebraicK1_iff, det_ofUnits] at hx
+  rw [hx, map_one]
+
+/-! ### Functoriality of `SK₁` -/
+
+namespace specialIdealAlgebraicK1
+
+variable {T : Type*} [CommRing T] {J : TwoSidedIdeal S} {K : TwoSidedIdeal T}
+
+/-- The homomorphism `SK₁(R, I) →* SK₁(S, J)` induced by a ring homomorphism `f` carrying `I` into
+`J`, the restriction of `TauCeti.idealAlgebraicK1.map`. -/
+def map (f : R →+* S) (h : I ≤ J.comap f) :
+    specialIdealAlgebraicK1 I →* specialIdealAlgebraicK1 J :=
+  ((idealAlgebraicK1.map f h).comp (Subgroup.subtype _)).codRestrict _ fun x ↦ by
+    simp [mem_specialIdealAlgebraicK1_iff.1 x.property]
+
+/-- The class underlying the image of `x ∈ SK₁(R, I)` is the image of `x` in `K₁(S, J)`. -/
+@[simp]
+theorem coe_map (f : R →+* S) (h : I ≤ J.comap f) (x : specialIdealAlgebraicK1 I) :
+    (map f h x : idealAlgebraicK1 J) = idealAlgebraicK1.map f h x :=
+  (rfl)
+
+/-- The identity ring homomorphism induces the identity of `SK₁(R, I)`. -/
+@[simp]
+theorem map_id : map (RingHom.id R) (fun _ hx ↦ (mem_comap _).2 hx) =
+    MonoidHom.id (specialIdealAlgebraicK1 I) :=
+  MonoidHom.ext fun x ↦ Subtype.ext (by simp)
+
+/-- The induced maps on `SK₁` compose according to the ring homomorphisms. -/
+theorem map_comp (f : R →+* S) (g : S →+* T) (hf : I ≤ J.comap f) (hg : J ≤ K.comap g) :
+    map (g.comp f) (fun _ hx ↦ (mem_comap _).2 ((mem_comap g).1 (hg ((mem_comap f).1 (hf hx))))) =
+      (map g hg).comp (map f hf) :=
+  MonoidHom.ext fun x ↦ Subtype.ext (by simp [idealAlgebraicK1.map_comp f g hf hg])
+
+end specialIdealAlgebraicK1
+
 /-! ### Ideals in the Jacobson radical -/
 
 /-- **`SK₁(R, I)` vanishes for an ideal `I` in the Jacobson radical** of a commutative ring `R`. -/
 theorem specialIdealAlgebraicK1_eq_bot_of_le_jacobson (hI : I.asIdeal ≤ Ring.jacobson R) :
-    specialIdealAlgebraicK1 I = ⊥ := by
-  refine (Subgroup.eq_bot_iff_forall _).2 fun x hx ↦ ?_
-  obtain ⟨u, rfl⟩ := ofUnits_surjective_of_le_jacobson hI x
-  rw [mem_specialIdealAlgebraicK1_iff, det_ofUnits] at hx
-  rw [hx, map_one]
+    specialIdealAlgebraicK1 I = ⊥ :=
+  specialIdealAlgebraicK1_eq_bot_iff_ofUnits_surjective.2 (ofUnits_surjective_of_le_jacobson hI)
 
 /-- For an ideal `I` in the Jacobson radical of a commutative ring `R`, the forgetful map
 `K₁(R, I) → K₁(R)` is injective. -/

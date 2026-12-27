@@ -6,10 +6,8 @@ Authors: Axel Delaval, Zhiyuan Zhang, Leheng Chen
 module
 
 public import TauCeti.Geometry.Manifold.Riemannian.Jacobi.Exponential.JointRegularity
-public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Norm.Basic
 public import TauCeti.Analysis.Normed.Operator.NormedSpace
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Bilinear.Basic
-import TauCeti.Analysis.Convex.Topology
 import TauCeti.Analysis.InnerProductSpace.BilinearForm.Gram
 
 /-!
@@ -19,10 +17,7 @@ Bounds on derivatives of the radial Jacobi curvature coefficient control the cof
 time and the jets of the exponential pullback metric. The metric estimate uses the Gram form
 of the coframe with respect to the initial inner product.
 
-For order zero, the radial Jacobi curvature operator is bounded by the full Riemann curvature
-norm at each point of the ray times the squared norm of its initial velocity. A curvature
-bound along the unit ray therefore controls the operator norm of the pullback metric. The
-normal-domain parameter neighbourhood supplies a common interval for the Jacobi estimates.
+The normal-domain parameter neighbourhood supplies a common interval for the Jacobi estimates.
 
 ## References
 
@@ -141,28 +136,5 @@ theorem norm_iteratedFDeriv_riemannianExpPullbackMetric_le_of_radialJacobiCurvat
     (fun k hk ↦ hbound k (hk.trans hj))).trans ?_
   exact Real.exp_le_exp.mpr (mul_le_mul_of_nonneg_right
     (pow_le_pow_right₀ (by norm_num) hj) (le_trans zero_le_one (le_max_left _ _)))
-
-/-- The Riemann curvature bound along the unit ray controls the operator norm of the
-exponential pullback metric. Only the curvature on that ray enters the estimate. -/
-theorem norm_riemannianExpPullbackMetric_le_of_riemannCurvatureNorm_le
-    (h : IsNormalDomain I M p U) {x : V} (hx : x ∈ U) {C : ℝ} (hC : ∀ t ∈ Icc (0 : ℝ) 1,
-      (leviCivitaConnection I M).riemannCurvatureNorm (riemannianExp I M p (t • x)) ≤ C) :
-    ‖riemannianExpPullbackMetric I M p x‖ ≤ Real.exp (max 1 (C * ‖x‖ ^ 2)) ^ 2 := by
-  let b := stdOrthonormalBasis ℝ V
-  obtain ⟨l, r, hlr, W, hW, hxW, htime, hseg⟩ :=
-    h.isOpen.exists_open_radialParameterSet (h.smul_mem_Icc hx)
-  have hzero := htime _ (hxW 0 (left_mem_Icc.mpr zero_le_one))
-  have hsx := hseg _ (hxW 0 (left_mem_Icc.mpr zero_le_one))
-  have hcoef (j : ℕ) (hj : j ≤ 0) (s : ℝ) (hs : s ∈ Icc (0 : ℝ) 1) :
-      ‖iteratedFDeriv ℝ j (fun q ↦ h.radialJacobiCurvatureFamily b hlr.le (s, q)) x‖ ≤
-        C * ‖x‖ ^ 2 := by
-    have hj0 : j = 0 := Nat.eq_zero_of_le_zero hj
-    rw [hj0, norm_iteratedFDeriv_zero,
-      h.radialJacobiCurvatureFamily_eq b hlr.le (z := (s, x)) hsx]
-    exact (h.norm_radialJacobiCurvature_le b hlr hzero hsx (htime _ (hxW s hs))).trans
-      (mul_le_mul_of_nonneg_right (hC s hs) (sq_nonneg _))
-  simpa only [norm_iteratedFDeriv_zero, pow_zero, one_mul] using
-    h.norm_iteratedFDeriv_riemannianExpPullbackMetric_le_of_radialJacobiCurvatureFamily
-      b hlr 0 hW hxW htime hseg hcoef
 
 end TauCeti.Manifold.IsNormalDomain

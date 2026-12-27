@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Examples.MeasureTheory.OptimalTransport.MetricMeasure.GromovHausdorffProkhorov.TotallyBounded
+public import TauCeti.MeasureTheory.OptimalTransport.MetricMeasure.GromovHausdorffProkhorov.Rooted.Compactness
 import Mathlib.MeasureTheory.Measure.Prokhorov
-import TauCeti.Examples.MeasureTheory.OptimalTransport.MetricMeasure.GromovHausdorffProkhorov.TotallyBounded
-import TauCeti.MeasureTheory.OptimalTransport.MetricMeasure.GromovHausdorffProkhorov.Rooted.Compactness
 
 /-!
 # Examples: limits of roots
@@ -17,7 +17,12 @@ the factor `2` lost when a root is chosen in the second space is attained, and r
 only along a subsequence. The rooted probability spaces with one compact carrier are sequentially
 compact, and spaces of more and more points at mutual distances `1` have no convergent subsequence,
 whatever their roots.
+
+In the space of rooted classes, those with one unrooted class form a compact set. The compactness
+criterion applies to any set of rooted classes, and its covering hypothesis is needed.
 -/
+
+public section
 
 open MeasureTheory Filter Set TauCeti TauCeti.Examples.GromovHausdorffProkhorov
 open scoped ENNReal Topology unitInterval
@@ -96,20 +101,60 @@ example {X : Type*} [MetricSpace X] [CompactSpace X] [MeasurableSpace X] [BorelS
   exact ⟨y, ν, φ ∘ ψ, hφ.comp hψ, hy⟩
 
 /-- For the rooted distance, the spaces of `n + 1` points at mutual distances `1` have no
-subsequence converging to a space with measurable open sets, whatever their roots and measures. -/
-example (x : ∀ n, Vertices (n + 1)) (μ : ∀ n, Measure (Vertices (n + 1))) {φ : ℕ → ℕ}
-    (hφ : StrictMono φ) {Y : Type*} [PseudoEMetricSpace Y] [MeasurableSpace Y]
-    [OpensMeasurableSpace Y] (ν : Measure Y) (y : Y) :
-    ¬ Tendsto (fun n ↦ rootedGHPEDist (μ (φ n)) ν (x (φ n)) y) atTop (𝓝 0) := by
+subsequence converging to a measured space, whatever their roots and measures. The open sets of the
+limit need not be measurable, as only the Hausdorff distances of the carriers are used. -/
+theorem TauCeti.Examples.GromovHausdorffProkhorov.not_tendsto_rootedGHPEDist_vertices
+    (x : ∀ n, Vertices (n + 1)) (μ : ∀ n, Measure (Vertices (n + 1))) {φ : ℕ → ℕ}
+    (hφ : StrictMono φ) {Y : Type*} [PseudoEMetricSpace Y] [MeasurableSpace Y] (ν : Measure Y)
+    (y : Y) : ¬ Tendsto (fun n ↦ rootedGHPEDist (μ (φ n)) ν (x (φ n)) y) atTop (𝓝 0) := by
   intro h
   obtain ⟨N, hN⟩ := eventually_atTop.1 (h.eventually_lt_const (u := 1 / 2 / 2) (by simp))
-  have hlt : ghpEDist (μ (φ (N + 1))) (μ (φ N)) < 1 / 2 :=
-    calc ghpEDist (μ (φ (N + 1))) (μ (φ N))
-        ≤ rootedGHPEDist (μ (φ (N + 1))) (μ (φ N)) (x _) (x _) := ghpEDist_le_rootedGHPEDist _ _ _ _
-      _ ≤ rootedGHPEDist (μ (φ (N + 1))) ν (x _) y + rootedGHPEDist ν (μ (φ N)) y (x _) :=
-          rootedGHPEDist_triangle _ _ _ _ _ _
-      _ < 1 / 2 / 2 + 1 / 2 / 2 := by
-          rw [rootedGHPEDist_comm ν]
-          exact ENNReal.add_lt_add (hN _ N.le_succ) (hN _ le_rfl)
-      _ = 1 / 2 := ENNReal.add_halves _
+  -- Glue couplings of two consecutive spaces with `Y`, and compare the carriers with zero measures.
+  obtain ⟨f, hf, hfN⟩ := rootedGHPEDist_lt_iff.1 (hN _ N.le_succ)
+  obtain ⟨g, hg, hgN⟩ := rootedGHPEDist_lt_iff.1
+    ((rootedGHPEDist_comm _ _ _ _).trans_lt (hN _ le_rfl))
+  rw [ghpCost_def] at hfN hgN
+  have hlt : ghpEDist (0 : Measure (Vertices (φ (N + 1) + 1)))
+      (0 : Measure (Vertices (φ N + 1))) < 1 / 2 := by
+    let := (hf.comp hg).pseudoEMetricSpace
+    refine (ghpEDist_le_ghpCost (hf.comp hg) _ _).trans_lt ?_
+    rw [ghpCost_def, Measure.map_zero, Measure.map_zero, levyProkhorovEDist_self, add_zero]
+    refine (hf.hausdorffEDist_comp_le hg).trans_lt ?_
+    exact (ENNReal.add_lt_add ((le_self_add.trans le_add_self).trans_lt hfN)
+      ((le_self_add.trans le_add_self).trans_lt hgN)).trans_eq (ENNReal.add_halves _)
   exact (half_le_ghpEDist_vertices (Nat.succ_lt_succ (hφ N.lt_succ_self)) _ _).not_gt hlt
+
+section Classes
+
+/-- The rooted classes that give one unrooted class form a compact set. -/
+example (q : GHPSpace) : IsCompact {p : RootedGHPSpace | p.forgetRoot = q} :=
+  isCompact_singleton.preimage_forgetRoot
+
+/-- The compactness criterion for a set `t` of rooted classes, with the bounds on the chosen spaces
+of the classes. -/
+example {t : Set RootedGHPSpace} {D : ℝ} {r : ℕ → ℝ} {N : ℕ → ℕ} (hr : Tendsto r atTop (𝓝 0))
+    (hdiam : ∀ p ∈ t, Metric.diam (univ : Set p.Rep) ≤ D)
+    (hcover : ∀ p ∈ t, ∀ n, ∃ C : Finset p.Rep,
+      C.card ≤ N n ∧ univ ⊆ ⋃ z ∈ C, Metric.ball z (r n)) :
+    IsCompact (closure t) := by
+  simpa using isCompact_closure_range_toRootedGHPSpace_of_uniform_finite_cover
+    (fun p : t ↦ p.val.root) (fun p ↦ p.val.measure) hr (fun p ↦ hdiam p p.property)
+    fun p ↦ hcover p p.property
+
+/-- The covering hypothesis is needed: the rooted classes of `n + 1` points at mutual distances `1`
+have diameters at most `1`, but their closure is not compact, whatever the roots and the
+probability measures. -/
+example (x : ∀ n, Vertices (n + 1)) (μ : ∀ n, ProbabilityMeasure (Vertices (n + 1))) :
+    (∀ n, Metric.diam (univ : Set (Vertices (n + 1))) ≤ 1) ∧
+      ¬ IsCompact (closure (range fun n ↦ toRootedGHPSpace (Vertices (n + 1)) (x n) (μ n))) := by
+  refine ⟨fun n ↦ Metric.diam_le_of_forall_dist_le zero_le_one fun u _ v _ ↦ ?_, fun h ↦ ?_⟩
+  · obtain rfl | hne := eq_or_ne u v
+    · simp
+    · exact (pairwise_dist_vertices hne).le
+  obtain ⟨p, -, φ, hφ, hlim⟩ := h.tendsto_subseq fun n ↦ subset_closure (mem_range_self n)
+  refine not_tendsto_rootedGHPEDist_vertices x (fun n ↦ (μ n : Measure (Vertices (n + 1)))) hφ
+    (p.measure : Measure p.Rep) p.root ?_
+  simpa only [← edist_toRootedGHPSpace, RootedGHPSpace.toRootedGHPSpace_rep, Function.comp_apply]
+    using tendsto_iff_edist_tendsto_0.1 hlim
+
+end Classes

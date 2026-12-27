@@ -52,6 +52,10 @@ is bounded on `x ≥ 0`; for every real `σ` it is bounded on every half-line `x
   eventually bounded by `C exp (-μ t)`, so an exponential rate `k` cannot be improved.
 * `TauCeti.exp_neg_le_div_exp_sub_one`: `exp (-x) ≤ x / (exp x - 1)` for `0 < x`.
 * `TauCeti.div_exp_sub_one_le_one`: `x / (exp x - 1) ≤ 1` for `0 ≤ x`.
+* `TauCeti.one_div_sub_one_le_exp_neg_div_one_sub_exp_neg`: `1 / t - 1 ≤ exp (-t) / (1 - exp (-t))`
+  for every real `t`, and
+  `TauCeti.one_div_sub_one_div_two_le_exp_neg_div_one_sub_exp_neg_sq`:
+  `(1 / t - 1) / 2 ≤ exp (-t) / (1 - exp (-t) ^ 2)` for every real `t`.
 * `TauCeti.mul_inv_one_sub_exp_neg_le`: `x / (1 - exp (-x)) ≤ 2 ^ x` for `0 < x`.
 * `TauCeti.sq_add_add_half_div_sq_sub_add_half_le_exp_two_div`:
   the quadratic quotient `(t² + t + 1/2) / (t² - t + 1/2)` is bounded by `exp (2 / t)`
@@ -131,6 +135,9 @@ is bounded on `x ≥ 0`; for every real `σ` it is bounded on every half-line `x
   for `|u - v| ≤ A`, with its squared form `TauCeti.sq_exp_mul_le_of_abs_sub_le`.
 * `TauCeti.one_add_abs_add_rpow_mul_exp_le`: for `|a| ≤ m`,
   `(1 + |a + y|) ^ q exp (c |a + y|) ≤ (1 + m) ^ |q| exp (|c| m) (1 + |y|) ^ q exp (c |y|)`.
+* `TauCeti.one_add_abs_add_mul_pow_mul_exp_le`: its affine form, for a natural exponent `K`,
+  `(1 + |a + d t|) ^ K exp (r |a + d t|) ≤
+  ((1 + |a|) (1 + |d|)) ^ K exp (|r| |a|) (1 + |t|) ^ K exp (r |d| |t|)`.
 * `TauCeti.two_mul_mul_exp_lt_of_le_two_pow`: numerical exponential bound
   `2 * cardI * q * exp (-2 * (η * N)² / N) < 1` when `cardI ≤ 2 ^ m` and `m + q + 1 ≤ 2 η² N`
   (used as a union bound at deviation threshold `|η| * N`).
@@ -328,6 +335,42 @@ theorem div_exp_sub_one_le_one {x : ℝ} (hx : 0 ≤ x) : x / (exp x - 1) ≤ 1 
   · simp
   rw [div_le_one (sub_pos.2 (one_lt_exp_iff.2 hx))]
   linarith [add_one_le_exp x]
+
+/-- For every real `t`, `1 / t - 1 ≤ exp (-t) / (1 - exp (-t))`. This bounds the real-axis term
+in the minor-arc estimates for partition generating functions. -/
+theorem one_div_sub_one_le_exp_neg_div_one_sub_exp_neg (t : ℝ) :
+    1 / t - 1 ≤ exp (-t) / (1 - exp (-t)) := by
+  -- The right side is `1 / w - 1` with `w = 1 - exp (-t)`, and `w ≤ t` with `w` of the sign of `t`.
+  rcases eq_or_ne t 0 with rfl | ht
+  · simp
+  have hle : 1 - exp (-t) ≤ t := by linarith [one_sub_le_exp_neg t]
+  have hne : 1 - exp (-t) ≠ 0 :=
+    sub_ne_zero.2 fun h ↦ ht (by simpa using (exp_eq_one_iff _).1 h.symm)
+  rw [show exp (-t) / (1 - exp (-t)) = 1 / (1 - exp (-t)) - 1 by field_simp; ring]
+  gcongr ?_ - 1
+  rcases ht.lt_or_gt with ht | ht
+  · exact one_div_le_one_div_of_neg_of_le ht hle
+  · exact one_div_le_one_div_of_le (sub_pos.2 (exp_lt_one_iff.2 (neg_lt_zero.2 ht))) hle
+
+/-- For every real `t`, `(1 / t - 1) / 2 ≤ exp (-t) / (1 - exp (-t) ^ 2)`. -/
+theorem one_div_sub_one_div_two_le_exp_neg_div_one_sub_exp_neg_sq (t : ℝ) :
+    (1 / t - 1) / 2 ≤ exp (-t) / (1 - exp (-t) ^ 2) := by
+  have h := one_div_sub_one_le_exp_neg_div_one_sub_exp_neg t
+  set r := exp (-t)
+  have hr : 0 < r := exp_pos _
+  rcases eq_or_ne (1 - r) 0 with h1 | h1
+  · rw [show 1 - r ^ 2 = (1 - r) * (1 + r) by ring, h1, zero_mul, div_zero]
+    rw [h1, div_zero] at h
+    linarith
+  -- `r / (1 - r²) = (1 / (1 - r) - 1 / (1 + r)) / 2 = (r / (1 - r) + 1 - 1 / (1 + r)) / 2`.
+  have h2 : 1 + r ≠ 0 := by positivity
+  have hsplit : r / (1 - r ^ 2) = (r / (1 - r) + (1 - 1 / (1 + r))) / 2 := by
+    rw [show 1 - r ^ 2 = (1 - r) * (1 + r) by ring]
+    field_simp
+    ring
+  have h3 : 1 / (1 + r) ≤ 1 := (div_le_one (by positivity)).2 (by linarith)
+  rw [hsplit]
+  linarith
 
 /-- The remainder after subtracting the tangent at zero from `exp (-x)` is nonnegative. -/
 theorem _root_.Real.exp_neg_add_sub_one_nonneg (x : ℝ) : 0 ≤ exp (-x) + x - 1 :=
@@ -966,6 +1009,26 @@ theorem one_add_abs_add_rpow_mul_exp_le {a m : ℝ} (ham : |a| ≤ m) (q c y : �
       ≤ ((1 + m) ^ |q| * (1 + |y|) ^ q) * (Real.exp (|c| * m) * Real.exp (c * |y|)) :=
         mul_le_mul hrp hexp (Real.exp_pos _).le (by positivity)
     _ = (1 + m) ^ |q| * Real.exp (|c| * m) * (1 + |y|) ^ q * Real.exp (c * |y|) := by ring
+
+/-- At an affine height `y = a + d * t`, the weight `(1 + |y|) ^ K * exp (r * |y|)` is at most
+`((1 + |a|) * (1 + |d|)) ^ K * exp (|r| * |a|)` times the weight
+`(1 + |t|) ^ K * exp (r * |d| * |t|)`. -/
+theorem one_add_abs_add_mul_pow_mul_exp_le (a d r t : ℝ) (K : ℕ) :
+    (1 + |a + d * t|) ^ K * Real.exp (r * |a + d * t|) ≤
+      ((1 + |a|) * (1 + |d|)) ^ K * Real.exp (|r| * |a|) * (1 + |t|) ^ K *
+        Real.exp (r * |d| * |t|) := by
+  -- The shift `a` costs the factor `(1 + |a|) ^ K * exp (|r| * |a|)`.
+  have h := one_add_abs_add_rpow_mul_exp_le (le_refl |a|) K r (d * t)
+  simp only [Nat.abs_cast, Real.rpow_natCast, abs_mul, ← mul_assoc] at h
+  -- The slope `d` costs the factor `(1 + |d|) ^ K`.
+  have hd : 1 + |d| * |t| ≤ (1 + |d|) * (1 + |t|) := by
+    nlinarith [abs_nonneg d, abs_nonneg t]
+  calc (1 + |a + d * t|) ^ K * Real.exp (r * |a + d * t|)
+      ≤ (1 + |a|) ^ K * Real.exp (|r| * |a|) * (1 + |d| * |t|) ^ K *
+          Real.exp (r * |d| * |t|) := h
+    _ ≤ (1 + |a|) ^ K * Real.exp (|r| * |a|) * ((1 + |d|) * (1 + |t|)) ^ K *
+          Real.exp (r * |d| * |t|) := by gcongr
+    _ = _ := by rw [mul_pow, mul_pow]; ring
 
 /-- The squared form of `exp_mul_le_exp_abs_mul_mul_exp_of_abs_sub_le`, comparing the squared
 weights that enter weighted `L²` norms: `exp (c u)² ≤ exp (|c| A)² exp (c v)²` for

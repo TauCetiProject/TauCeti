@@ -6,9 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.Yamabe.Compactness
-import TauCeti.Geometry.Manifold.Riemannian.MaximumPrinciple.Strong.Elliptic
+import TauCeti.Analysis.SpecialFunctions.Pow.PowSign
 import TauCeti.Geometry.Manifold.Riemannian.Sobolev.Regularity.BrezisKato
 import TauCeti.Geometry.Manifold.Riemannian.Sobolev.Regularity.Basic
+import TauCeti.Geometry.Manifold.Riemannian.Sobolev.Regularity.Positivity
 import TauCeti.Geometry.Manifold.Riemannian.Sobolev.Regularity.Semilinear
 import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Support
 import TauCeti.MeasureTheory.Integral.AbsRpow
@@ -32,13 +33,15 @@ Lee–Parker, Theorem 4.1. Once `w ∈ L^q` for large `q`, the right-hand side `
 De Giorgi's theorem (`TauCeti.Manifold.SobolevH1.exists_continuous_ae_eq_of_dirichletForm_eq`)
 shows that `w` has a continuous representative.
 
-If moreover `w ≥ 0` is nonzero and `M` is connected, then `w` is smooth and positive. The
-nonlinearity `w ^ (pₙ - 1)` is `C¹` across zero, since `pₙ - 1 > 1`, so `w` is `C²`; the strong
-maximum principle makes it positive, and where `w > 0` the right-hand side is as regular as `w`, so
-`w` is smooth. This part only needs a continuous representative and works for the equations
-`L_g w = μ w ^ (q - 1)` with any `q ≥ 2`, which include the subcritical ones. Applied to the weak
-minimizer of the Yamabe quotient, it proves Theorem A of Yamabe, Trudinger and Aubin: below the
-sphere constant, the Yamabe quotient attains its infimum at a smooth positive function.
+If moreover `w ≥ 0` is nonzero and `M` is connected, then `w` is smooth and positive. With a
+continuous representative `u ≥ 0`, the equation reads `Δ⁺ w + V w = 0` for the continuous potential
+`V = aₙ⁻¹ (Scal_g - μ u ^ (pₙ - 2))`, so the strong maximum principle for weak solutions
+(`TauCeti.Manifold.SobolevH1.eq_zero_or_forall_pos_of_dirichletForm_add_eq`) makes `u` positive.
+Where `u > 0` the right-hand side is as regular as `u`, so `w` is smooth. This part only needs a
+continuous representative and works for the equations `L_g w = μ w ^ (q - 1)` with any `q ≥ 2`,
+which include the subcritical ones. Applied to the weak minimizer of the Yamabe quotient, it
+proves Theorem A of Yamabe, Trudinger and Aubin: below the sphere constant, the Yamabe quotient
+attains its infimum at a smooth positive function.
 
 ## Main results
 
@@ -206,8 +209,7 @@ theorem exists_weakYamabeQuotient_eq_sInf_and_continuous_of_lt [Nonempty M]
   congr 1
   refine integral_congr_ae (hw0.mono fun x hx ↦ ?_)
   dsimp only
-  rw [abs_of_nonneg hx, ← Real.rpow_add_one' hx (by linarith)]
-  ring_nf
+  rw [Real.abs_rpow_sub_two_mul_of_nonneg (one_lt_two.trans hP).ne' hx]
 
 /-! ### Smoothness and positivity -/
 
@@ -248,8 +250,9 @@ private theorem contMDiff_yamabeForcing {μ₀ q : ℝ} {u : M → ℝ} {k : ℕ
     ((hS.of_le (by exact_mod_cast le_top)).mul hu))
 
 /-- A continuous nonnegative function `u`, not identically zero, which weakly solves
-`Δ⁺ u = aₙ⁻¹ (μ u ^ (q - 1) - Scal_g u)` for some `q ≥ 2` is positive everywhere: it is `C²`, since
-the nonlinearity is `C¹` across zero, and the strong maximum principle applies. -/
+`Δ⁺ u = aₙ⁻¹ (μ u ^ (q - 1) - Scal_g u)` for some `q ≥ 2` is positive everywhere, by the strong
+maximum principle for weak solutions with the continuous potential `aₙ⁻¹ (Scal_g - μ u ^ (q - 2))`.
+-/
 private theorem pos_of_dirichletForm_ofSmooth_eq [PreconnectedSpace M] {μ₀ q : ℝ} (hq : 2 ≤ q)
     {w : SobolevH1 I M} {u : M → ℝ} (hu : Continuous u) (hu_nonneg : ∀ x, 0 ≤ u x)
     (hwu : SobolevH1.toLp w =ᵐ[riemannianVolume I M] u)
@@ -257,32 +260,22 @@ private theorem pos_of_dirichletForm_ofSmooth_eq [PreconnectedSpace M] {μ₀ q 
       ∫ x, (conformalCoefficient (finrank ℝ E))⁻¹ * (μ₀ * u x ^ (q - 1) -
         (CovariantDerivative.leviCivitaConnection I M).scalarCurvature x * u x) * φ x
         ∂riemannianVolume I M) {p : M} (hp : u p ≠ 0) (x : M) : 0 < u x := by
-  have hpow {k : ℕ} (hk1 : (k : ℝ) ≤ q - 1) (hk : ContMDiff I 𝓘(ℝ) k u) :
-      ContMDiff I 𝓘(ℝ) k fun x ↦ u x ^ (q - 1) :=
-    (Real.contDiff_rpow_const_of_le hk1).contMDiff.comp hk
-  have (k : ℕ) : IsContMDiffRiemannianBundle I (k + 1) E (fun x : M ↦ TangentSpace I x) :=
-    IsContMDiffRiemannianBundle.of_le (n := ∞) (by exact_mod_cast le_top)
-  have hu0 : ContMDiff I 𝓘(ℝ) (0 : ℕ) u := contMDiff_zero_iff.2 hu
-  have hu1 : ContMDiff I 𝓘(ℝ) (1 : ℕ) u := by
-    exact_mod_cast SobolevH1.contMDiff_succ_of_dirichletForm_eq
-      (contMDiff_yamabeForcing hu0 (hpow (by push_cast; linarith) hu0)) hu hwu hw
-  have hf1 := contMDiff_yamabeForcing (μ₀ := μ₀) hu1 (hpow (by push_cast; linarith) hu1)
-  have hu2 : ContMDiff I 𝓘(ℝ) 2 u := by
-    exact_mod_cast SobolevH1.contMDiff_succ_of_dirichletForm_eq hf1 hu hwu hw
-  have : IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x) :=
-    IsContMDiffRiemannianBundle.of_le (n := ∞) (by simp)
-  have hΔ := SobolevH1.neg_laplaceBeltrami_eq_of_dirichletForm_eq hu2 hf1.continuous hwu hw
-  -- The equation reads `Δu = aₙ⁻¹ (Scal_g - μ u ^ (q - 2)) u`.
-  refine pos_of_laplaceBeltrami_le_mul (c := fun x ↦ (conformalCoefficient (finrank ℝ E))⁻¹ *
-      ((CovariantDerivative.leviCivitaConnection I M).scalarCurvature x - μ₀ * u x ^ (q - 2))) hu2
-    (continuous_const.mul
+  -- `w` weakly solves `Δ⁺ w + V w = 0` for the continuous potential
+  -- `V = aₙ⁻¹ (Scal_g - μ u ^ (q - 2))`.
+  refine ((SobolevH1.eq_zero_or_forall_pos_of_dirichletForm_add_eq
+    (V := fun x ↦ (conformalCoefficient (finrank ℝ E))⁻¹ *
+      ((CovariantDerivative.leviCivitaConnection I M).scalarCurvature x - μ₀ * u x ^ (q - 2)))
+    (f := 0) (continuous_const.mul
       ((CovariantDerivative.leviCivitaConnection I M).continuous_scalarCurvature.sub
-        (continuous_const.mul (hu.rpow_const fun _ ↦ .inr (by linarith))))) hu_nonneg
-    (fun x ↦ le_of_eq ?_) ((hu_nonneg p).lt_of_ne' hp) x
-  have hx : u x ^ (q - 1) = u x ^ (q - 2) * u x := by
-    rw [← Real.rpow_add_one' (hu_nonneg x) (by linarith)]
-    ring_nf
-  linear_combination -(hΔ x) - (conformalCoefficient (finrank ℝ E))⁻¹ * μ₀ * hx
+        (continuous_const.mul (hu.rpow_const fun _ ↦ .inr (by linarith))))) MemLp.zero
+    Filter.EventuallyLE.rfl hu hwu hu_nonneg fun φ ↦ ?_).resolve_left fun h ↦ hp (congrFun h p)) x
+  simp only [Pi.zero_apply, zero_mul, integral_zero]
+  rw [hw φ, add_eq_zero_iff_eq_neg, ← integral_neg]
+  refine integral_congr_ae ?_
+  filter_upwards [hwu] with y hy
+  rw [hy, ← Real.abs_rpow_sub_two_mul_of_nonneg (one_lt_two.trans_le hq).ne' (hu_nonneg y),
+    abs_of_nonneg (hu_nonneg y)]
+  ring
 
 /-- **Smoothness and positivity of weak solutions of Yamabe-type equations.** On a closed connected
 manifold of dimension `n > 2` with a smooth Riemannian metric, let `w ∈ H¹(M)` be nonzero and
