@@ -42,7 +42,12 @@ vector of weight `n` by applying `l(T) g` after multiplication by `T⁻ⁿ`
 The coefficient formula then computes the action of conjugation on each weight component.
 The value `l(s)` at a unit `s` of an algebra acts on a vector of weight `m` by `s ^ m`
 (`BialgHom.endOfPoint_pointsHom_tmul_of_mem_cocharacterWeightSpace`, and
-`BialgHom.basePointsRepresentation_pointsHom_of_mem_cocharacterWeightSpace` over the base).
+`BialgHom.basePointsRepresentation_pointsHom_of_mem_cocharacterWeightSpace` over the base). If `s`
+has infinite order in a domain, the weight space of weight `m` on a torsion-free representation is
+the whole eigenspace of `l(s)` for `s ^ m`
+(`BialgHom.cocharacterWeightSpace_eq_eigenspace_pointsHom`). So
+`g l(s)` acts on such a vector as `s ^ m` times `g`
+(`BialgHom.basePointsRepresentation_mul_pointsHom_of_mem_cocharacterWeightSpace`).
 
 On a vector `v` of weight `n`, the coefficient of `Tʲ` in the action of the conjugate
 `l(T) g l(T)⁻¹` is the component of `g · v` of weight `n + j`
@@ -308,11 +313,14 @@ theorem basePointsRepresentation_evalZeroPoint_of_mem_cocharacterWeightSpace
 
 end Conjugate
 
+section BasePoints
+
+variable {R H V : Type*} [CommSemiring R] [Semiring H] [HopfAlgebra R H]
+  [AddCommMonoid V] [Module R V] [Comodule R H V]
+
 /-- A point `l(s)` of a cocharacter `l : H →ₐc[R] R[T;T⁻¹]` acts on the `m`-weight space of
 `l` by multiplication by `s ^ m`. -/
 theorem basePointsRepresentation_pointsHom_of_mem_cocharacterWeightSpace
-    {R H V : Type*} [CommSemiring R] [Semiring H] [HopfAlgebra R H]
-    [AddCommMonoid V] [Module R V] [Comodule R H V]
     (l : H →ₐc[R] LaurentPolynomial R) (s : Rˣ) {m : ℤ} {v : V}
     (hv : v ∈ l.cocharacterWeightSpace V m) :
     Comodule.basePointsRepresentation (H := H) V (Cocharacter.pointsHom R l s) v =
@@ -320,6 +328,35 @@ theorem basePointsRepresentation_pointsHom_of_mem_cocharacterWeightSpace
   rw [Comodule.basePointsRepresentation_apply,
     l.endOfPoint_pointsHom_tmul_of_mem_cocharacterWeightSpace s 1 hv, one_mul,
     TensorProduct.lid_tmul]
+
+/-- Let `s` be a unit of infinite order in a domain `R`. On a torsion-free representation, the
+`m`-weight space of a cocharacter `l` is the eigenspace of the point `l(s)` for the eigenvalue
+`s ^ m`. -/
+theorem cocharacterWeightSpace_eq_eigenspace_pointsHom {R H : Type*} [CommRing R] [IsDomain R]
+    [Semiring H] [HopfAlgebra R H] (l : H →ₐc[R] LaurentPolynomial R) (V : Type*) [AddCommGroup V]
+    [Module R V] [Module.IsTorsionFree R V] [Comodule R H V] {s : Rˣ} (hs : ¬IsOfFinOrder s)
+    (m : ℤ) : l.cocharacterWeightSpace V m =
+      (Comodule.basePointsRepresentation (H := H) V (Cocharacter.pointsHom R l s)).eigenspace
+        ((s ^ m : Rˣ) : R) := by
+  set f := Comodule.basePointsRepresentation (H := H) V (Cocharacter.pointsHom R l s)
+  have hle : l.cocharacterWeightSpace V ≤ fun n : ℤ ↦ f.eigenspace ((s ^ n : Rˣ) : R) :=
+    fun n v hv ↦ Module.End.mem_eigenspace_iff.mpr
+      (l.basePointsRepresentation_pointsHom_of_mem_cocharacterWeightSpace s hv)
+  have hind : iSupIndep fun n : ℤ ↦ f.eigenspace ((s ^ n : Rˣ) : R) :=
+    f.eigenspaces_iSupIndep.comp
+      (Units.val_injective.comp (injective_zpow_iff_not_isOfFinOrder.mpr hs))
+  exact congrFun ((hind.le_iff_eq_of_iSup_eq_top (l.iSup_cocharacterWeightSpace_eq_top V)).mp hle) m
+
+/-- On a vector of weight `m` for `l`, the product `g l(s)` acts as `s ^ m` times `g`. -/
+theorem basePointsRepresentation_mul_pointsHom_of_mem_cocharacterWeightSpace
+    (l : H →ₐc[R] LaurentPolynomial R) (g : WithConv (H →ₐ[R] R)) (s : Rˣ) {m : ℤ} {v : V}
+    (hv : v ∈ l.cocharacterWeightSpace V m) :
+    Comodule.basePointsRepresentation V (g * Cocharacter.pointsHom R l s) v =
+      ((s ^ m : Rˣ) : R) • Comodule.basePointsRepresentation V g v := by
+  rw [map_mul, mul_apply_eq_comp,
+    l.basePointsRepresentation_pointsHom_of_mem_cocharacterWeightSpace s hv, _root_.map_smul]
+
+end BasePoints
 
 section CoeffConjugate
 

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Combinatorics.ElectricalNetwork.DirichletProblem
+public import TauCeti.Combinatorics.ElectricalNetwork.Dirichlet.Problem
 public import TauCeti.Combinatorics.WeightedGraph.Laplacian.Basic
 public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 import Mathlib.LinearAlgebra.Matrix.ToLinearEquiv
@@ -70,6 +70,10 @@ disconnected network, even between two vertices of one component.
 * `TauCeti.ElectricalNetwork.existsUnique_eqOn_laplacian_mulVec_eq`: the Dirichlet problem for
   Poisson's equation, boundary values on `B` and the Laplacian outside `B` determine a unique
   potential when every vertex can reach `B`.
+* `TauCeti.ElectricalNetwork.rank_laplacian_lt_card`: the rank of the Laplacian of a nonempty
+  network is less than the number of vertices.
+* `TauCeti.ElectricalNetwork.laplacian_eq_sum_edgeCond_smul_edgeLapMatrix`: the Laplacian is the
+  sum over the unordered pairs `s(x, y)` of `c x y • (δ_x - δ_y) (δ_x - δ_y)ᵀ`.
 * `TauCeti.ElectricalNetwork.isUnit_det_laplacian_submatrix`: a principal submatrix of the
   Laplacian is invertible when every vertex can reach one of the deleted vertices.
 * `TauCeti.ElectricalNetwork.isUnit_det_groundedLaplacian_iff`: the grounded Laplacian is invertible
@@ -96,6 +100,9 @@ disconnected network, even between two vertices of one component.
   `TauCeti.ElectricalNetwork.sub_eq_effResistance_of_laplacian_mulVec_eq`: on a preconnected
   network every potential with Laplacian `δ_a - δ_z` has the voltage drops of the unit current from
   `a` to `z`, and drops by `R(a ↔ z)` from `a` to `z`.
+* `TauCeti.ElectricalNetwork.voltage_reweight_const` and
+  `TauCeti.ElectricalNetwork.effResistance_reweight_const`: multiplying all conductances by `c`
+  divides voltages and effective resistances by `c`.
 * `TauCeti.ElectricalNetwork.dotProduct_inv_groundedLaplacian_mulVec_eq_voltage_sub`: **voltage
   drops through any grounding**, `b_{xy}ᵀ (L_z)⁻¹ b_{ab} = v_{ab}(x) - v_{ab}(y)` for
   `b_{xy} = δ_x - δ_y` with the coordinate `z` deleted.
@@ -159,6 +166,20 @@ constant potential. -/
 theorem laplacian_mulVec_one : N.laplacian *ᵥ 1 = 0 :=
   WeightedGraph.laplacian_mulVec_one _
 
+/-- The Laplacian of a network with at least one vertex does not have full rank, since it
+annihilates the constant potentials. -/
+theorem rank_laplacian_lt_card [Nonempty V] : N.laplacian.rank < Fintype.card V :=
+  WeightedGraph.rank_laplacian_lt_card _
+
+/-- The Laplacian is the conductance-weighted sum of the edge Laplacians
+`(δ_x - δ_y) (δ_x - δ_y)ᵀ` over all unordered pairs `s(x, y)` of vertices. Only the edges of the
+network contribute: distinct vertices that are not adjacent have conductance zero, and a loop has
+edge Laplacian zero. -/
+theorem laplacian_eq_sum_edgeCond_smul_edgeLapMatrix :
+    N.laplacian = ∑ e : Sym2 V, N.edgeCond e • e.edgeLapMatrix ℝ := by
+  simpa only [laplacian_def, edgeCond_mk] using
+    WeightedGraph.laplacian_eq_sum_smul_edgeLapMatrix N.edgeCond
+
 /-- The Laplacian sends a potential `f` to the current `∑ y, c x y * (f x - f y)` leaving `x`. -/
 theorem laplacian_mulVec_apply (f : V → ℝ) (x : V) :
     (N.laplacian *ᵥ f) x = ∑ y, N.cond x y * (f x - f y) := by
@@ -221,6 +242,13 @@ theorem laplacian_reweight_const (c : ℝ≥0) :
     simp only [laplacian_apply_self, Matrix.smul_apply, smul_eq_mul, reweight_cond,
       weight_eq_sum, ← Finset.mul_sum, mul_sub]
   · simp only [laplacian_apply_of_ne _ h, Matrix.smul_apply, smul_eq_mul, reweight_cond, mul_neg]
+
+/-- Multiplying all factors of a reweighting by `c` scales the Laplacian of the reweighted network
+by `c`. -/
+@[simp]
+theorem laplacian_reweight_const_mul (c : ℝ≥0) (s : Sym2 V → ℝ≥0) :
+    (N.reweight fun e => c * s e).laplacian = (c : ℝ) • (N.reweight s).laplacian := by
+  rw [← reweight_reweight, laplacian_reweight_const]
 
 /-! ### Principal submatrices of the Laplacian -/
 
@@ -587,6 +615,57 @@ theorem sub_eq_effResistance_of_laplacian_mulVec_eq (hN : N.graph.Preconnected) 
     W a - W z = N.effResistance a z := by
   rw [N.sub_eq_voltage_sub_of_laplacian_mulVec_eq hN hW, voltage_apply_right, sub_zero,
     effResistance_def]
+
+/-- Multiplying all conductances by `c` divides the voltage of a unit current by `c`. No
+connectivity is assumed, and for `c = 0` both sides are `0`. -/
+@[simp]
+theorem voltage_reweight_const (c : ℝ≥0) (a z : V) :
+    (N.reweight fun _ => c).voltage a z = (c : ℝ)⁻¹ • N.voltage a z := by
+  by_cases hN' : (N.reweight fun _ => c).graph.Connected
+  · have hN : N.graph.Connected := hN'.mono (N.graph_reweight_le _)
+    rcases eq_or_ne c 0 with rfl | hc
+    · -- A connected network without edges has one vertex.
+      have hL := (N.reweight fun _ => (0 : ℝ≥0)).laplacian_mulVec_voltage
+        hN'.preconnected (a := a) (z := z)
+      have ha : a = z := by
+        by_contra ha
+        simpa [ha] using congrFun hL a
+      simp [ha]
+    · have hc' : (c : ℝ) ≠ 0 := NNReal.coe_ne_zero.2 hc
+      funext x
+      have h := (N.reweight fun _ => c).sub_eq_voltage_sub_of_laplacian_mulVec_eq
+        hN'.preconnected (W := (c : ℝ)⁻¹ • N.voltage a z) (a := a) (z := z)
+        (by rw [laplacian_reweight_const, smul_mulVec, mulVec_smul, smul_inv_smul₀ hc',
+          N.laplacian_mulVec_voltage hN.preconnected]) x z
+      simpa using h.symm
+  · rw [voltage_eq_zero_of_not_connected _ hN']
+    rcases eq_or_ne c 0 with rfl | hc
+    · simp
+    · rw [N.graph_reweight_of_pos _ fun _ _ => pos_iff_ne_zero.2 hc] at hN'
+      rw [N.voltage_eq_zero_of_not_connected hN', smul_zero]
+
+/-- Pulling a constant factor `c` out of a reweighting divides the voltage of a unit current by
+`c`. This is the form of `voltage_reweight_const` that applies to a network already reweighted. -/
+@[simp]
+theorem voltage_reweight_const_mul (c : ℝ≥0) (s : Sym2 V → ℝ≥0) (a z : V) :
+    (N.reweight fun e => c * s e).voltage a z = (c : ℝ)⁻¹ • (N.reweight s).voltage a z := by
+  rw [← reweight_reweight, voltage_reweight_const]
+
+/-- Multiplying all conductances by `c` divides every effective resistance by `c`. No connectivity
+is assumed, and for `c = 0` both sides are `0`. -/
+@[simp]
+theorem effResistance_reweight_const (c : ℝ≥0) (a z : V) :
+    (N.reweight fun _ => c).effResistance a z = (c : ℝ)⁻¹ * N.effResistance a z := by
+  simp [effResistance_def]
+
+/-- Pulling a constant factor `c` out of a reweighting divides every effective resistance by `c`.
+This is the form of `effResistance_reweight_const` that applies to a network already
+reweighted. -/
+@[simp]
+theorem effResistance_reweight_const_mul (c : ℝ≥0) (s : Sym2 V → ℝ≥0) (a z : V) :
+    (N.reweight fun e => c * s e).effResistance a z =
+      (c : ℝ)⁻¹ * (N.reweight s).effResistance a z := by
+  rw [← reweight_reweight, effResistance_reweight_const]
 
 /-- On a preconnected network, the inverse of the grounded Laplacian at `z` solves the Poisson
 equation `L W = f` for every `f` whose entries sum to `0`: extending `(L_z)⁻¹ f` by `0` at `z`

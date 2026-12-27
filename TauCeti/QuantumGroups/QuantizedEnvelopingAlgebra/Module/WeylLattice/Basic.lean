@@ -77,7 +77,8 @@ every commutative `A`-algebra `R`, `R ⊗_A V_A(λ)` is an `R ⊗_A U_A`-module 
 Checks: `V_A(0) = A v_0` for every `K` (`weylLattice_zero`). When `A → K` is injective, `U_A` acts
 on `V_A(0)` by its counit (`smul_eq_integralFormCounit_smul_of_mem_weylLattice_zero`), and in rank
 one, with `⟨λ, hᵢ⟩ = n ≥ 0`, `V_A(λ)` is free over `A` with basis `Fᵢ^(j) v_λ`, `0 ≤ j ≤ n`, for
-every pair of lattices `X`, `Y` (`weylLatticeBasisOfSubsingleton`), with examples for `A₁` on
+every pair of lattices `X`, `Y` (`weylLatticeBasisOfSubsingleton`, and
+`weylLatticeModuleBasisOfSubsingleton` for `V_A(λ)` as a `U_A`-module), with examples for `A₁` on
 `X = ℤω` and on `X = ℤω ⊕ ℤ`. When `⟨λ, hᵢ⟩ = 0` for every `i`, in particular for every `λ ∈ X`
 when there are no simple roots, `V_A(λ) = A v_λ` for every `K`
 (`weylLattice_eq_span_of_coweight_eq_zero`), which is free of rank one when `A → K` is injective
@@ -721,31 +722,19 @@ theorem weylLattice_eq_span_of_coweight_eq_zero (h : ∀ i, D.coweight lam i = 0
   refine le_antisymm (fun w hw => ?_) ((Submodule.span_singleton_le_iff_mem _ _).mpr
     highestVector_mem_weylLattice)
   obtain ⟨x, hx, rfl⟩ := mem_weylLattice_iff.mp hw
-  -- An element of `U_v` acting on `v_λ` by a scalar in `A` preserves `A v_λ`.
-  have hstable {g : U} (hg : ∃ a : ℤ[T;T⁻¹], g • highestVector D v lam =
-      algebraMap ℤ[T;T⁻¹] K a • highestVector D v lam) :
-      ∀ w ∈ ℤ[T;T⁻¹] ∙ highestVector D v lam, g • w ∈ ℤ[T;T⁻¹] ∙ highestVector D v lam := by
-    intro w hw
-    obtain ⟨b, rfl⟩ := Submodule.mem_span_singleton.mp hw
-    obtain ⟨a, ha⟩ := hg
-    rw [← algebraMap_smul K b, smul_comm, ha, algebraMap_smul, algebraMap_smul]
-    exact Submodule.smul_mem _ _ (Submodule.smul_mem _ _ (Submodule.mem_span_singleton_self _))
-  have htorus {g : U} (hg : g ∈ integralFormTorus D K) :=
-    hstable (exists_smul_eq_of_mem_integralFormTorus highestVector_mem_weightSpace hg)
-  refine smul_mem_of_mem_integralForm _ ((integralFormGenerators_subset_iff D K).mpr
-    ⟨fun i n => hstable ?_, fun i n => hstable ?_, fun y => htorus (k_mem_integralFormTorus D y),
-      fun i n => hstable ?_, fun y c n => htorus (toralBinomial_mem_integralFormTorus D y c n)⟩) hx
+  refine smul_mem_of_mem_integralForm _ (integralFormGenerators_subset_smul_mem_span ?_ ?_ ?_) hx
     (Submodule.mem_span_singleton_self _)
-  all_goals
-    rcases n with _ | n
-    · exact ⟨1, by simp⟩
-    refine ⟨0, ?_⟩
-    rw [map_zero, zero_smul]
-  · exact quantumDividedPower_e_succ_smul_eq_zero (e_smul_highestVector i) n _
-  · exact quantumDividedPower_smul_eq_zero_of_le
-      (f_pow_succ_smul_highestVector_eq_zero (n := 0) (h i)) (Nat.le_add_left 1 n) _
-  · exact simpleToralBinomial_succ_smul_eq_zero_of_coweight_eq_zero highestVector_mem_weightSpace
-      (h i) n
+  · rintro _ rfl
+    exact ⟨lam, highestVector_mem_weightSpace⟩
+  · rintro i (_ | n) _ rfl
+    · simp
+    rw [quantumDividedPower_e_succ_smul_eq_zero (e_smul_highestVector i)]
+    exact zero_mem _
+  · rintro i (_ | n) _ rfl
+    · simp
+    rw [quantumDividedPower_smul_eq_zero_of_le
+      (f_pow_succ_smul_highestVector_eq_zero (n := 0) (h i)) (Nat.le_add_left 1 n)]
+    exact zero_mem _
 
 variable (D K) in
 /-- **Check (weights orthogonal to the simple coroots)**: when `⟨λ, hᵢ⟩ = 0` for every `i` and
@@ -905,6 +894,22 @@ theorem coe_weylLatticeBasisOfSubsingleton_apply (i : ι) {n : ℕ} (hn : D.cowe
     (weylLatticeBasisOfSubsingleton (K := K) i hn j : IrreducibleIntegrable D v lam) =
       quantumDividedPower (v ^ D.symmetrizer i) (f D v i) j • highestVector D v lam := by
   simp [weylLatticeBasisOfSubsingleton, Basis.span_apply]
+
+/-- The basis `weylLatticeBasisOfSubsingleton`, as a basis of the `U_A`-module `V_A(λ)` with its
+structure of `ℤ[v, v⁻¹]`-module, instead of the `ℤ[v, v⁻¹]`-submodule of `V(λ)`. -/
+noncomputable def weylLatticeModuleBasisOfSubsingleton (i : ι) {n : ℕ}
+    (hn : D.coweight lam i = n) : Basis (Fin (n + 1)) ℤ[T;T⁻¹] (weylLattice D K lam) :=
+  (weylLatticeBasisOfSubsingleton i hn).map
+    ((Submodule.restrictScalarsEquiv ℤ[T;T⁻¹] _ _ (weylLattice D K lam)).restrictScalars ℤ[T;T⁻¹])
+
+@[simp]
+theorem coe_weylLatticeModuleBasisOfSubsingleton_apply (i : ι) {n : ℕ}
+    (hn : D.coweight lam i = n) (j : Fin (n + 1)) :
+    (weylLatticeModuleBasisOfSubsingleton (K := K) i hn j : IrreducibleIntegrable D v lam) =
+      quantumDividedPower (v ^ D.symmetrizer i) (f D v i) j • highestVector D v lam := by
+  rw [weylLatticeModuleBasisOfSubsingleton, Basis.map_apply, LinearEquiv.restrictScalars_apply]
+  -- `Submodule.restrictScalarsEquiv` does not change the underlying vector.
+  exact coe_weylLatticeBasisOfSubsingleton_apply i hn j
 
 end RankOne
 

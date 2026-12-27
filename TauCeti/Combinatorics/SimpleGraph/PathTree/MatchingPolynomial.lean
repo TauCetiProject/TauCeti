@@ -27,6 +27,8 @@ adjacency matrices.
 
 * `SimpleGraph.matchingPolynomial_induce_mul_pathTree`: Godsil's identity
   `μ(G - u) μ(T) = μ(G) μ(T - u)`.
+* `SimpleGraph.matchingPolynomial_induce_compl_pathTreeRoot`: `μ(T - u)` is the product of the
+  matching polynomials of the path trees of `G - u` at the neighbours of `u`.
 
 The proof is by induction on the number of vertices. Deleting the root of `T` leaves the
 disjoint union of the branches at the neighbours `w` of `u`, each a copy of the path tree of
@@ -158,5 +160,17 @@ theorem matchingPolynomial_induce_mul_pathTree [Finite V] :
     Fintype.sum_equiv e _ (fun w ↦ (G.induce ({u, w.val}ᶜ : Set V)).matchingPolynomial)
       fun _ ↦ rfl]
   ring
+
+/-- Deleting the root of the path tree `T` of `G` at `u` leaves the disjoint union of the path
+trees of `G - u` at the neighbours `w` of `u`, so `μ(T - u) = ∏_(w ~ u) μ(T(G - u, w))`. With
+Godsil's identity this computes `μ(T)` from `G - u` and the path trees of smaller graphs. -/
+theorem matchingPolynomial_induce_compl_pathTreeRoot [Finite V] [Fintype (G.neighborSet u)] :
+    ((G.pathTree u).induce {G.pathTreeRoot u}ᶜ).matchingPolynomial =
+      ∏ w : G.neighborSet u, ((G.induce ({u}ᶜ : Set V)).pathTree
+        ⟨w, G.neighborSet_subset_compl u w.property⟩).matchingPolynomial := by
+  classical
+  have := Fintype.ofFinite V
+  rw [← matchingPolynomial_congr (G.pathTreeRootDeletionIso u),
+    matchingPolynomial_iSup_map_sigmaMk]
 
 end SimpleGraph

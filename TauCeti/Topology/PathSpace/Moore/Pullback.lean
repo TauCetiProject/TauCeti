@@ -11,6 +11,8 @@ public import TauCeti.Topology.Homotopy.HomotopyEquiv.Basic
 public import TauCeti.Topology.Homotopy.FiberHomotopyEquiv.Basic
 public import Mathlib.Analysis.Convex.PathConnected
 public import TauCeti.Topology.PathSpace.Moore.Comparison.Basic
+public import TauCeti.Topology.Homotopy.HurewiczFibration.Basic
+import TauCeti.Topology.PathSpace.Moore.Replacement.Equiv
 
 /-!
 # Equivariant trivialization of a pulled-back Moore path fibration
@@ -21,6 +23,9 @@ gives an explicit fibre homotopy equivalence with `D × Ω_b X`. The forward map
 appends `τ d` to a loop; the inverse appends its reversal. Both maps and both
 inverse homotopies commute strictly with left concatenation by loops at `b`.
 All topologies are the raw compact-open Moore topologies, with duration retained.
+As a space, `MoorePathPullback f b` is the subspace of `D × P_b X` on which `f` agrees
+with the endpoint map (`homeomorphPullback`). Since the endpoint map is a Hurewicz fibration, so
+is the projection of the pullback to `D`, for any map `f` (`isHurewiczFibration_proj`).
 
 For a map on a star-convex set, `radialPaths` supplies this family by following
 a chosen path to the centre and then the image of a radial segment. In particular
@@ -31,7 +36,8 @@ It is a homotopy trivialization, not a homeomorphism or a strict inverse asserti
 A map `g : D' → D` of parameter spaces induces a loop-equivariant map `paramMap g` from the
 pullback along `f ∘ g` to the pullback along `f`, an open embedding when `g` is one. For a
 disjoint union of disks, it includes the pullback over a single disk into the pullback over all
-of them.
+of them. The pullback along `f ∘ g` is the pullback along `g` of the pullback along `f`
+(`homeomorphPullbackProj`).
 
 The part of the pullback over a subset `S` of the parameter space is the pullback along the
 restriction of `f` to `S` (`restrictHomeomorph`). Over a contractible parameter space the
@@ -54,6 +60,8 @@ public noncomputable section
 
 open scoped NNReal
 open unitInterval ContinuousMap
+
+universe w
 
 namespace TauCeti
 
@@ -125,6 +133,39 @@ def proj (f : C(D, X)) (b : X) : C(MoorePathPullback f b, D) :=
 
 @[simp]
 theorem proj_apply (x : MoorePathPullback f b) : proj f b x = x.point := (rfl)
+
+/-- The pullback along `f`, as the subspace of `D × P_b X` where `f` agrees with the end point map:
+the two are cut out by the same equation, read in opposite directions. -/
+def homeomorphPullback (f : C(D, X)) (b : X) :
+    MoorePathPullback f b ≃ₜ
+      {z : D × MoorePathFrom X b // f z.1 = MoorePathFrom.endpoint X b z.2} :=
+  Homeomorph.subtype (Homeomorph.refl _) fun _ ↦ by
+    simp [MoorePathFrom.endpoint_apply, eq_comm]
+
+/-- `TauCeti.MoorePathPullback.homeomorphPullback` is the identity on the underlying pairs. -/
+@[simp]
+theorem coe_homeomorphPullback (x : MoorePathPullback f b) :
+    (homeomorphPullback f b x : D × MoorePathFrom X b) = (x.point, toMoorePathFrom x) := (rfl)
+
+/-- The inverse of `TauCeti.MoorePathPullback.homeomorphPullback` keeps the parameter. -/
+@[simp]
+theorem point_homeomorphPullback_symm
+    (z : {z : D × MoorePathFrom X b // f z.1 = MoorePathFrom.endpoint X b z.2}) :
+    ((homeomorphPullback f b).symm z).point = z.val.1 := (rfl)
+
+/-- The inverse of `TauCeti.MoorePathPullback.homeomorphPullback` keeps the path from `b`. -/
+@[simp]
+theorem toMoorePathFrom_homeomorphPullback_symm
+    (z : {z : D × MoorePathFrom X b // f z.1 = MoorePathFrom.endpoint X b z.2}) :
+    toMoorePathFrom ((homeomorphPullback f b).symm z) = z.val.2 := (rfl)
+
+/-- **The pullback of the based path fibration `P_b X → X` along any map `f : D → X` is a Hurewicz
+fibration** over `D`, for test spaces in every universe. -/
+theorem isHurewiczFibration_proj (f : C(D, X)) (b : X) : IsHurewiczFibration.{w} (proj f b) := by
+  convert ((MoorePathFrom.isHurewiczFibration_endpoint.{w} b).pullback f).comp_homeomorph
+    (homeomorphPullback f b) using 1
+  ext x : 1
+  simp
 
 /-- Concatenate a loop in front using the action on the based path space. -/
 def leftAct (ω : MooreLoopSpace X b) (x : MoorePathPullback f b) :
@@ -241,6 +282,34 @@ theorem isOpenEmbedding_paramMap (hg : Topology.IsOpenEmbedding g) :
   refine ⟨isEmbedding_paramMap g hg.isEmbedding, ?_⟩
   rw [range_paramMap]
   exact hg.isOpen_range.preimage continuous_point
+
+/-- **Pasting pullbacks of the path fibration.** The pullback along `f ∘ g` is the pullback along
+`g` of the pullback along `f`: a path from `b` to `f (g d')` over `d'` is the pair of `d'` and the
+same path over `g d'`. -/
+def homeomorphPullbackProj :
+    MoorePathPullback (f.comp g) b ≃ₜ {p : D' × MoorePathPullback f b // g p.1 = proj f b p.2} where
+  toFun x := ⟨(x.point, paramMap g x), rfl⟩
+  invFun y := ⟨(y.val.1, toMoorePathFrom y.val.2), by
+    have h := y.property
+    simp only [proj_apply] at h
+    simp [h]⟩
+  left_inv x := ext (by simp) (by simp)
+  right_inv y := Subtype.ext (Prod.ext (by simp) (ext (by simpa using y.property) (by simp)))
+  continuous_toFun := by fun_prop
+  continuous_invFun := by fun_prop
+
+/-- `TauCeti.MoorePathPullback.homeomorphPullbackProj` keeps the parameter. -/
+@[simp]
+theorem fst_homeomorphPullbackProj (x : MoorePathPullback (f.comp g) b) :
+    (homeomorphPullbackProj g x).val.1 = x.point :=
+  (rfl)
+
+/-- `TauCeti.MoorePathPullback.homeomorphPullbackProj` sends a path over `d'` to the same path over
+`g d'`. -/
+@[simp]
+theorem snd_homeomorphPullbackProj (x : MoorePathPullback (f.comp g) b) :
+    (homeomorphPullbackProj g x).val.2 = paramMap g x :=
+  (rfl)
 
 end ParamMap
 

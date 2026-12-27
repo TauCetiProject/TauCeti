@@ -67,9 +67,12 @@ provided each element of its image lifts through `red`. The resulting representa
 * `Representation.weightSpace_prod`, `Representation.mem_weightSpace_directSum`: the weight space
   of a product or a direct sum is computed componentwise.
 * `Representation.Equiv.apply_mem_weightSpace_iff`: an equivalence of representations preserves
-  and reflects weight vectors.
+  and reflects weight vectors; `Representation.weightSpace_eq_bot_iff_of_equiv`: equivalent
+  representations have nonzero weight vectors of the same weights.
 * `Representation.map_mem_weightSpace_of_commute`: a linear map commuting with every `ρ g`
   preserves `ρ.weightSpace c`.
+* `Representation.linearCharacter_eq_one_of_apply_eq_self`: an element fixing a nonzero vector on
+  which it acts through a linear character lies in the kernel of that character.
 * `Representation.weightSpace_comp_map_subtype`: the weight space of `ρ` restricted to `K.map f`
   equals the weight space of `ρ.comp f` restricted to `K`.
 * `Representation.mem_weightSpace_comp_subtype_one_iff`: a vector is fixed by a submonoid `K`
@@ -187,11 +190,29 @@ theorem Equiv.apply_mem_weightSpace_iff {W : Type*} [AddCommMonoid W] [Module k 
     (IntertwiningMap.isIntertwining ρ σ e.toIntertwiningMap g v).symm
   rw [h, ← map_smul, (EquivLike.injective e).eq_iff]
 
+/-- Equivalent representations have a nonzero vector on which `G` acts through `c` together. -/
+theorem weightSpace_eq_bot_iff_of_equiv {W : Type*} [AddCommMonoid W] [Module k W]
+    {ρ : Representation k G V} {σ : Representation k G W} (e : ρ.Equiv σ) {c : G →* k} :
+    ρ.weightSpace c = ⊥ ↔ σ.weightSpace c = ⊥ := by
+  simp only [Submodule.eq_bot_iff]
+  refine ⟨fun h w hw ↦ ?_, fun h v hv ↦ ?_⟩
+  · rw [← e.apply_symm_apply w] at hw ⊢
+    rw [h _ (e.apply_mem_weightSpace_iff.mp hw), map_zero]
+  · exact (map_eq_zero_iff e (EquivLike.injective e)).mp (h _ (e.apply_mem_weightSpace_iff.mpr hv))
+
 /-- A linear map commuting with every `ρ g` preserves the subspace on which `ρ` acts through `c`. -/
 theorem map_mem_weightSpace_of_commute {ρ : Representation k G V} {c : G →* k} {v : V}
     {a : Module.End k V} (hv : v ∈ ρ.weightSpace c) (h_comm : ∀ g, Commute (ρ g) a) :
     a v ∈ ρ.weightSpace c := mem_weightSpace.mpr fun g ↦ by
   rw [(h_comm g).apply_apply, mem_weightSpace.mp hv g, map_smul]
+
+/-- An element fixing a nonzero vector on which it acts by the value of a character lies in the
+kernel of the character. -/
+theorem linearCharacter_eq_one_of_apply_eq_self {B M : Type*} [CommRing B] [IsDomain B]
+    [AddCommGroup M] [Module B M] [Module.IsTorsionFree B M] {τ : Representation B G M}
+    {χ : G →* Bˣ} {m : M} (hm : m ≠ 0) {g : G} (hχ : τ g m = (χ g : B) • m) (hg : τ g m = m) :
+    χ g = 1 :=
+  Units.ext (smul_left_injective B hm ((hχ.symm.trans hg).trans (one_smul B m).symm))
 
 /-- The trace of `ρ g` splits along the vectors on which `G` acts through `c`. -/
 theorem trace_eq_finrank_weightSpace_mul_add {F V : Type*} [Field F] [AddCommGroup V]

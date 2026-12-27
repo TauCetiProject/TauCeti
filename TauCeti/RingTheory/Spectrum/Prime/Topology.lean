@@ -35,7 +35,13 @@ nonzerodivisor `a` is dense, since minimal primes consist of zero divisors. Conv
 Noetherian ring `A` with `A / (a)` reduced, `a` is a nonzerodivisor as soon as `D(a)` is dense
 (`PrimeSpectrum.mem_nonZeroDivisors_iff_dense_basicOpen`). Over a discrete valuation ring this is
 the affine case of flatness of a scheme with reduced special fibre and dense generic fibre. A basic
-open set `D(f)` is the whole spectrum exactly when `f` is a unit.
+open set `D(f)` is the whole spectrum exactly when `f` is a unit. More generally, the map on prime
+spectra of a ring homomorphism `f` has its image in `D(a)` exactly when `f a` is a unit
+(`PrimeSpectrum.range_comap_subset_basicOpen_iff`).
+
+Since `D(a)` is dense for a nonzerodivisor `a`, its preimage under an open map of spectra is
+dense. If the source spectrum is reduced, the image of `a` under the corresponding ring map
+is therefore a nonzerodivisor (`IsOpenMap.algebraMap_mem_nonZeroDivisors`).
 
 An idempotent has empty basic open set exactly when it is zero
 (`PrimeSpectrum.basicOpen_eq_bot_iff_of_isIdempotentElem`), since an idempotent lying in every
@@ -231,6 +237,24 @@ theorem dense_basicOpen_of_mem_nonZeroDivisors {a : R} (ha : a ∈ nonZeroDiviso
   dense_of_forall_mem_minimalPrimes fun _ hp ↦
     Set.disjoint_right.mp (Ideal.disjoint_nonZeroDivisors_of_mem_minimalPrimes hp) ha
 
+/-- An open map on spectra with reduced source preserves nonzerodivisors on rings. -/
+theorem _root_.IsOpenMap.algebraMap_mem_nonZeroDivisors
+    {A : Type*} [CommSemiring A] [IsReduced A] [Algebra R A]
+    (h : IsOpenMap (comap (algebraMap R A))) {r : R} (hr : r ∈ nonZeroDivisors R) :
+    algebraMap R A r ∈ nonZeroDivisors A := by
+  rw [mem_nonZeroDivisors_iff_right]
+  intro z hz
+  by_contra hn
+  have hZ : (basicOpen z : Set (PrimeSpectrum A)).Nonempty :=
+    (basicOpen z).ne_bot_iff_nonempty.mp fun he ↦ hn (((basicOpen_eq_bot_iff z).mp he).eq_zero)
+  have hd := (dense_basicOpen_of_mem_nonZeroDivisors hr).preimage h
+  obtain ⟨p, hpr, hpz⟩ := hd.exists_mem_open (basicOpen z).isOpen hZ
+  simp only [Set.mem_preimage, SetLike.mem_coe, mem_basicOpen, comap_asIdeal,
+    Ideal.mem_comap] at hpr hpz
+  exact (p.isPrime.mul_mem_iff_mem_or_mem.mp
+    (show z * algebraMap R A r ∈ p.asIdeal by
+      simpa only [hz] using p.asIdeal.zero_mem)).elim hpz hpr
+
 section ReducedQuotient
 
 variable {A : Type*} [CommRing A] {a : A}
@@ -294,6 +318,13 @@ theorem basicOpen_eq_bot_iff_of_isIdempotentElem {e : R} (he : IsIdempotentElem 
 theorem basicOpen_eq_top_iff (f : R) : basicOpen f = ⊤ ↔ IsUnit f := by
   simpa only [ciSup_const, Set.range_const, Ideal.span_singleton_eq_top] using
     iSup_basicOpen_eq_top_iff (f := fun _ : Unit ↦ f)
+
+/-- The map on prime spectra of a ring homomorphism `f` has its image in the basic open set `D(a)`
+if and only if `f a` is a unit. -/
+theorem range_comap_subset_basicOpen_iff {S : Type*} [CommSemiring S] (f : R →+* S) (a : R) :
+    Set.range (comap f) ⊆ basicOpen a ↔ IsUnit (f a) := by
+  rw [← basicOpen_eq_top_iff, ← comap_basicOpen, ← top_le_iff, Set.range_subset_iff]
+  exact ⟨fun h x _ ↦ h x, fun h x ↦ h trivial⟩
 
 /-- **Specialization into the locus over the Jacobson radical.** Let `f : X → Spec S` be a closed
 map and `J` an ideal of `S` contained in the Jacobson radical. Every point of `X` specializes to a

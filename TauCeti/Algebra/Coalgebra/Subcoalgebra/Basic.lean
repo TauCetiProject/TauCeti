@@ -27,8 +27,10 @@ subcoalgebras can be expressed with `Module.Finite R D.toSubmodule`.
 
 ## References
 
-This follows the standard coalgebra definition: a subcoalgebra `D ≤ C` satisfies
-`Δ(D) ⊆ D ⊗ D`. See Sweedler, *Hopf Algebras*, Chapter 2.
+A subcoalgebra `D ≤ C` satisfies `Δ(D) ⊆ D ⊗ D`; see Sweedler, *Hopf Algebras*, Chapter 2. When
+`C` and `D` are flat, for instance over a field, this is the standard definition. In general it is
+only a condition on the image of `D ⊗ D` in `C ⊗ C`, and `D` need not carry an induced coalgebra
+structure.
 -/
 
 public section

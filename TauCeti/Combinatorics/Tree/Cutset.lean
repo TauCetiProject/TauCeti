@@ -37,6 +37,8 @@ contains a finite one.
 * `TauCeti.LocallyFiniteTree.exists_isRay_iff`: König's lemma.
 * `TauCeti.LocallyFiniteTree.subsingleton_setOf_isRay_iff`: a tree has at most one ray exactly when
   it is finite or has exactly one ray.
+* `TauCeti.LocallyFiniteTree.IsCutset.child`: a cutset that does not contain a given child of the
+  root restricts to a cutset of the subtree at that child.
 * `TauCeti.LocallyFiniteTree.IsCutset.exists_level`: a cutset cuts off a whole generation.
 * `TauCeti.LocallyFiniteTree.IsCutset.exists_finite_subset`: a cutset contains a finite cutset.
 * `TauCeti.LocallyFiniteTree.isCutset_empty_iff`: the empty set is a cutset exactly when the tree
@@ -123,6 +125,28 @@ theorem exists_isRay_forall_mem {U : Set (List ℕ)} (hU : ∀ x ∈ U, T.IsVert
   obtain ⟨j, hj⟩ : ∃ j, (g (n + 1)).drop n = [j] :=
     List.length_eq_one_iff.1 (by simp [hlen (n + 1)])
   exact ⟨j, by rw [← htake (Nat.le_succ n), ← hj, List.take_append_drop]⟩
+
+/-- A ray of the subtree at a child `[j]` of the root gives a ray of the tree through `[j]`: put the
+letter `j` in front of every term, and start at the root. -/
+theorem IsRay.cons {j : ℕ} (hr : (T.child j).IsRay r) :
+    T.IsRay fun n ↦ (j :: r n).take n := by
+  have htake (n : ℕ) : (j :: r (n + 1)).take (n + 1) = j :: r n := by
+    rw [List.take_succ_cons, hr.take_apply n.le_succ]
+  -- The first letter of the ray is a child of the root of the subtree, so `[j]` is a vertex.
+  have hj : T.IsVertex [j] := by
+    obtain ⟨k, hk⟩ := hr.exists_apply_succ 0
+    have h := hr.isVertex (0 + 1)
+    rw [hk, hr.apply_zero, List.nil_append, isVertex_singleton, rootDegree_child] at h
+    exact isVertex_of_val_ne_zero (by omega)
+  obtain ⟨hj1, hj2⟩ := isVertex_singleton.1 hj
+  refine isRay_iff.2 ⟨List.take_zero, fun n ↦ ?_⟩
+  rw [htake]
+  refine ⟨isVertex_cons.2 ⟨hj1, hj2, hr.isVertex n⟩, ?_⟩
+  cases n with
+  | zero => exact ⟨j, by simp [hr.apply_zero]⟩
+  | succ n =>
+    obtain ⟨k, hk⟩ := hr.exists_apply_succ n
+    exact ⟨k, by rw [htake, hk, List.cons_append]⟩
 
 /-- If only finitely many vertices of `T` do not extend `x`, then every ray of `T` goes through
 `x`. -/
@@ -250,6 +274,17 @@ variable (T) in
 theorem isCutset_empty_iff : T.IsCutset ∅ ↔ T.IsFinite := by
   rw [isCutset_iff, ← not_not (a := T.IsFinite), ← exists_isRay_iff]
   simp
+
+/-- A cutset `C` that does not contain the child `[j]` of the root restricts to a cutset of the
+subtree at `[j]`. -/
+theorem IsCutset.child (hC : T.IsCutset C) {j : ℕ} (hj : [j] ∉ C) :
+    (T.child j).IsCutset {u | j :: u ∈ C} := by
+  refine isCutset_iff.2 ⟨fun u hu ↦ ⟨(isVertex_cons.1 (hC.isVertex hu)).2.2, ?_⟩, fun r hr ↦ ?_⟩
+  · rintro rfl
+    exact hj hu
+  · obtain ⟨n, hn0, hn⟩ := hC.exists_pos_apply_mem hr.cons
+    obtain ⟨n, rfl⟩ := Nat.exists_eq_add_one_of_ne_zero hn0.ne'
+    exact ⟨n, by rwa [List.take_succ_cons, hr.take_apply n.le_succ] at hn⟩
 
 /-- **A cutset cuts off a whole generation.** For a cutset `C` there is a depth `N` such that every
 vertex of depth `N` has a non-root prefix of length at most `N` in `C`. This is the compactness of

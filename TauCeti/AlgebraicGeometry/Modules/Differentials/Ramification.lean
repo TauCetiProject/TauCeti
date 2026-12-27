@@ -30,6 +30,7 @@ import TauCeti.AlgebraicGeometry.Scheme.SpecOver
 import TauCeti.LinearAlgebra.Dimension.BaseChange
 import TauCeti.RingTheory.Kaehler.BaseChange
 import TauCeti.RingTheory.Kaehler.UnramifiedBase
+import TauCeti.RingTheory.Unramified.Differentials
 
 /-!
 # The ramification ideal sheaf and the Picard-group Riemann–Hurwitz relation
@@ -485,10 +486,8 @@ theorem cotangentMap_ne_zero_of_isDominant_of_formallySmooth [IsIntegral X] [IsI
   have : Algebra.FormallySmooth Y.functionField X.functionField := hsm
   have hne : ∃ z : Y.functionField, KaehlerDifferential.D R Y.functionField z ≠ 0 := by
     by_contra! hall
-    exact (top_ne_bot (α := Submodule Y.functionField Ω[Y.functionField⁄R])) <| by
-      rw [← KaehlerDifferential.span_range_derivation R Y.functionField, Submodule.span_eq_bot]
-      rintro _ ⟨z, rfl⟩
-      exact hall z
+    exact not_subsingleton _
+      (Algebra.FormallyUnramified.iff_forall_D_eq_zero.mpr hall).subsingleton_kaehlerDifferential
   obtain ⟨z, hz⟩ := hne
   obtain ⟨V, hV, b, rfl⟩ := Y.presheaf.exists_germ_eq z
   let _ : Nonempty V := ⟨⟨genericPoint Y, hV⟩⟩

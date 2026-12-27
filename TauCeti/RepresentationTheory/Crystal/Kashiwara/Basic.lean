@@ -55,6 +55,8 @@ determined by `wt`, `eᵢ` and `εᵢ`.
 * `TauCeti.KashiwaraCrystal.wt_of_f_eq_some`, `TauCeti.KashiwaraCrystal.ε_of_f_eq_some`,
   `TauCeti.KashiwaraCrystal.φ_of_e_eq_some`, `TauCeti.KashiwaraCrystal.φ_of_f_eq_some`: the
   shifts of weights and string functions along the root operators.
+* `TauCeti.KashiwaraCrystal.wt_of_iterate_e_eq_some`,
+  `TauCeti.KashiwaraCrystal.wt_of_iterate_f_eq_some`: the shifts of weights along their iterates.
 * `TauCeti.KashiwaraCrystal.iterate_e_eq_some_iff`: `eᵢⁿ` and `fᵢⁿ` are partial inverses.
 * `TauCeti.KashiwaraCrystal.φ_of_iterate_f_eq_some`,
   `TauCeti.KashiwaraCrystal.ε_of_iterate_f_eq_some`: the string functions along `fᵢⁿ`.
@@ -120,6 +122,17 @@ theorem e_eq_some_iff : c.e i x = some y ↔ c.f i y = some x :=
 theorem wt_of_f_eq_some (h : c.f i x = some y) : c.wt y = c.wt x - D.root i := by
   rw [c.wt_of_e_eq_some (c.f_eq_some_iff.1 h), add_sub_cancel_right]
 
+/-- Raising `n` times adds `n` times the simple root to the weight. -/
+theorem wt_of_iterate_e_eq_some {n : ℕ} (h : Option.iterate (c.e i) n x = some y) :
+    c.wt y = c.wt x + n • D.root i :=
+  Option.eq_add_nsmul_of_iterate_eq_some (fun _ _ => c.wt_of_e_eq_some) h
+
+/-- Lowering `n` times subtracts `n` times the simple root from the weight. -/
+theorem wt_of_iterate_f_eq_some {n : ℕ} (h : Option.iterate (c.f i) n x = some y) :
+    c.wt y = c.wt x - n • D.root i :=
+  eq_sub_of_add_eq (c.wt_of_iterate_e_eq_some
+    ((Option.iterate_eq_some_iff_iterate_eq_some fun _ _ => c.f_eq_some_iff).1 h)).symm
+
 /-- Lowering raises `εᵢ` by one. -/
 theorem ε_of_f_eq_some (h : c.f i x = some y) : c.ε i y = c.ε i x + 1 :=
   (c.ε_of_e_eq_some (c.f_eq_some_iff.1 h)).symm
@@ -165,6 +178,11 @@ theorem φ_of_e_eq_some (h : c.e i x = some y) : c.φ i y = c.φ i x + 1 := by
 /-- Lowering lowers `φᵢ` by one. -/
 theorem φ_of_f_eq_some (h : c.f i x = some y) : c.φ i y + 1 = c.φ i x :=
   (c.φ_of_e_eq_some (c.f_eq_some_iff.1 h)).symm
+
+/-- If `εᵢ` has no negative values, then `eᵢ x` is not defined when `εᵢ x = 0`. -/
+theorem e_eq_none_of_ε_eq_zero (h : ∀ y, 0 ≤ c.ε i y) (hx : c.ε i x = 0) : c.e i x = none :=
+  Option.eq_none_iff_forall_ne_some.2 fun y hy =>
+    (zero_lt_one.trans_le (le_add_of_nonneg_left (h y))).ne' ((c.ε_of_e_eq_some hy).trans hx)
 
 /-- No raising operator fixes an element, since it changes the weight by a simple root. -/
 theorem e_ne_some_self : c.e i x ≠ some x := fun h =>
