@@ -112,8 +112,8 @@ theorem isSinkAdmissible_iff (h : G.IsSimplyLacedLabeling q) (l : List V) :
 
 variable [Fintype V]
 
-/-- At a sink all incident arrows are incoming, each contributing one copy of the
-neighboring coordinate. -/
+/-- At a sink of `q`, the labeled reflection of `G` agrees with the ordinary simple
+reflection of `q`. -/
 theorem reflection_eq_vertexPreReflection (h : G.IsSimplyLacedLabeling q)
     {i : V} (hi : Quiver.IsSink i) (d : V → ℤ) :
     G.reflection i d = vertexPreReflection V i d := by
@@ -163,11 +163,11 @@ theorem finite_branchSystem (h : G.IsSimplyLacedLabeling q) (hpd : (titsForm V).
   rw [h.branchSystem_eq hpd]
   exact finite_setOf_nonneg_titsForm_eq_one V hpd
 
-/-- The simply laced branch count can be read off from the ordinary root system. -/
+/-- For a positive definite Tits form, the number of branches equals the number of
+positive roots, the nonnegative integral vectors of Tits norm one. -/
 theorem ncard_branchSystem (h : G.IsSimplyLacedLabeling q) (hpd : (titsForm V).PosDef) :
     G.branchSystem.ncard = Nat.card {d : V → ℤ // 0 ≤ d ∧ titsForm V d = 1} := by
-  rw [h.branchSystem_eq hpd]
-  exact (Nat.card_coe_set_eq _).symm
+  rw [h.branchSystem_eq hpd, ← Nat.card_coe_set_eq, Set.coe_ofPred]
 
 end IsSimplyLacedLabeling
 
