@@ -13,15 +13,15 @@ import TauCeti.RingTheory.RootsOfUnity.ZMod
 # The root-symbol map
 
 For a commutative semiring `R` and a natural number `n`, the symbols `{ζ, a}` with `ζ` an `n`-th
-root of unity and `a` a unit are killed by `n`. They are the values of the **root-symbol map**
+root of unity and `a` a unit are killed by `n`. They generate the image of the **root-symbol map**
 
 `γ : μₙ(R) ⊗ Rˣ → SymbolGroup R`, `ζ ⊗ a ↦ {ζ, a}`,
 
 into the symbol group `TauCeti.SymbolGroup R`. For a commutative ring this group is Milnor's
-`K₂ᴹ(R)`, and for a field it is Matsumoto's presentation of `K₂(R)`. If `R` is a domain with a
-primitive `n`-th root of unity `ζ`, then every element of the source is of the form `ζ ⊗ a`
-(`IsPrimitiveRoot.exists_toRootsOfUnity_tmul_eq`), so the image of `γ` consists of the symbols
-`{ζ, a}`.
+`K₂ᴹ(R)`, and for a field it is Matsumoto's presentation of `K₂(R)`. If `R` has a primitive `n`-th
+root of unity `ζ` and `μₙ(R)` is cyclic (as it is for a domain), then every element of the source is
+of the form `ζ ⊗ a` (`IsPrimitiveRoot.exists_toRootsOfUnity_tmul_eq`), so the image of `γ`
+consists of the symbols `{ζ, a}`.
 
 ## Main definitions
 

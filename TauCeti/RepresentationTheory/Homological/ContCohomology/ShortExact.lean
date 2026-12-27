@@ -676,10 +676,7 @@ variable {G : Type u} [Monoid G]
 projection, hence — the sequence being exact in the middle — comes from `A`. -/
 theorem proj_d1_eq_zero {e : G → B} {f : G → C} (he : ∀ g, S.proj (e g) = f g)
     (hf : groupCohomology.IsCocycle₁ f) (p : G × G) : S.proj (d1 G B e p) = 0 := by
-  obtain ⟨g, h⟩ := p
-  rw [map_d1_apply S.proj S.proj_equivariant]
-  simp only [he]
-  exact congrFun (d1_apply_eq_zero_iff.2 hf) (g, h)
+  simpa using S.toTopological.proj_d1_eq_zero (by simpa using he) hf p
 
 end ProjD1
 

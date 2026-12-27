@@ -20,9 +20,9 @@ with values in `B` that vanishes in `C` comes from `A`. So there is a connecting
 on the explicit low-degree cohomology of continuous inhomogeneous cocycles, and the sequence
 `H¹(G, B) → H¹(G, C) → H²(G, A) → H²(G, B) → H²(G, C)` is exact.
 
-The example this is for is the reduction sequence `0 → M → M → M/n → 0` of a compact module `M` on
-which multiplication by `n` is injective, such as a Tate twist `ℤ_ℓ(j)` with `n = ℓʳ`
-(`TauCeti.ContCohomology.TopologicalShortExact.ofNSMul`). There the exact sequence computes the
+The example this is for is the reduction sequence `0 → M → M → M/n → 0` of a compact Hausdorff
+module `M` on which multiplication by `n` is injective and whose quotient `M/n` is discrete, such as
+a Tate twist `ℤ_ℓ(j)` with `n = ℓʳ` (`TauCeti.ContCohomology.TopologicalShortExact.ofNSMul`). There the exact sequence computes the
 classes in `H²(G, M)` that are killed by `n` and those that are divisible by `n`.
 
 Every short exact sequence of discrete modules is an example; `ShortExact.lean` specializes the
@@ -40,7 +40,8 @@ short complex of bundled representations of a group in one universe. The explici
 
 ## Main results
 
-* `TauCeti.ContCohomology.TopologicalShortExact.explicitDelta1_apply`: `δ` on representatives.
+* `TauCeti.ContCohomology.TopologicalShortExact.explicitDelta1_apply` and
+  `TauCeti.ContCohomology.TopologicalShortExact.exists_explicitDelta1_eq`: `δ` on representatives.
 * `TauCeti.ContCohomology.TopologicalShortExact.range_explicitCoeff1_proj`,
   `TauCeti.ContCohomology.TopologicalShortExact.range_explicitDelta1` and
   `TauCeti.ContCohomology.TopologicalShortExact.range_explicitCoeff2_incl`: exactness at
@@ -172,6 +173,12 @@ private theorem proj_d1 (e : G → B) (p : G × G) :
   map_d1_apply (S.proj : B →+ C) (map_smul S.proj) e p.1 p.2
 
 omit [TopologicalSpace G] [IsTopologicalAddGroup B] [ContinuousSMul G B] in
+/-- If `e` lies over a `1`-cocycle `f` on `C`, then its coboundary `d¹ e` vanishes in `C`. -/
+theorem proj_d1_eq_zero {e : G → B} {f : G → C} (hef : ∀ g, S.proj (e g) = f g)
+    (hf : groupCohomology.IsCocycle₁ f) (p : G × G) : S.proj (d1 G B e p) = 0 := by
+  rw [S.proj_d1, funext hef, d1_apply_eq_zero_iff.2 hf, Pi.zero_apply]
+
+omit [TopologicalSpace G] [IsTopologicalAddGroup B] [ContinuousSMul G B] in
 /-- The inclusion of `A` commutes with the differential. -/
 private theorem incl_d1 (u : G → A) (p : G × G) :
     S.incl (d1 G A u p) = d1 G B (fun g ↦ S.incl (u g)) p :=
@@ -230,16 +237,22 @@ private theorem IsDelta1.eq_zero {y : H2 G A} (h : S.IsDelta1 0 y) : y = 0 := by
   rw [funext hef]
   exact H1pi_eq_zero_iff.1 hf
 
+omit [IsTopologicalAddGroup C] [ContinuousSMul G A] [ContinuousSMul G C] in
+/-- The coboundary of a continuous lift of a `1`-cocycle on `C` comes from a `2`-cocycle on `A`. -/
+private theorem exists_incl_eq_d1 {f : G → C} (hf : groupCohomology.IsCocycle₁ f) {e : G → B}
+    (he : Continuous e) (hef : ∀ g, S.proj (e g) = f g) :
+    ∃ a : Z2 G A, ∀ p, S.incl ((a : G × G → A) p) = d1 G B e p :=
+  let ⟨a, ha, hae⟩ := S.exists_continuous_incl_comp_eq (continuous_d1_apply he)
+    (S.proj_d1_eq_zero hef hf)
+  ⟨⟨a, mem_Z2_of_continuous_of_injective_comp_mem_Z2 (φ := S.incl) S.isEmbedding_incl.injective
+    (map_smul S.incl) ha hae (B2_le_Z2 G B (mem_B2_iff.2 ⟨e, he, rfl⟩))⟩, hae⟩
+
 private theorem exists_isDelta1 (x : H1 G C) : ∃ y, S.IsDelta1 x y := by
   obtain ⟨f, rfl⟩ := QuotientAddGroup.mk_surjective x
   obtain ⟨hfc, hf⟩ := mem_Z1_iff.1 f.property
   obtain ⟨e, he, hef⟩ := S.exists_continuous_proj_comp_eq hfc
-  obtain ⟨a, ha, hae⟩ := S.exists_continuous_incl_comp_eq (continuous_d1_apply he) fun p ↦ by
-    rw [S.proj_d1, funext hef, d1_apply_eq_zero_iff.2 hf, Pi.zero_apply]
-  have haZ : a ∈ Z2 G A := mem_Z2_of_continuous_of_injective_comp_mem_Z2
-    (φ := S.incl) S.isEmbedding_incl.injective (map_smul S.incl) ha hae
-    (B2_le_Z2 G B (mem_B2_iff.2 ⟨e, he, rfl⟩))
-  exact ⟨_, f, e, ⟨a, haZ⟩, rfl, rfl, he, hef, hae⟩
+  obtain ⟨a, hae⟩ := S.exists_incl_eq_d1 hf he hef
+  exact ⟨_, f, e, a, rfl, rfl, he, hef, hae⟩
 
 /-- **The connecting map** `δ : H¹(G, C) → H²(G, A)`. Lift a continuous `1`-cocycle on `C` to a
 continuous `1`-cochain on `B`; its coboundary comes from a `2`-cocycle on `A`, whose class is the
@@ -261,14 +274,23 @@ private theorem IsDelta1.explicitDelta1_eq {x : H1 G C} {y : H2 G A} (h : S.IsDe
 
 /-- **The connecting map on representatives.** For any continuous lift `e` to `B` of a continuous
 `1`-cocycle `f` on `C`, and any `2`-cocycle `a` on `A` whose image in `B` is the coboundary of `e`,
-`δ [f] = [a]`. Such an `a` exists by
-`TauCeti.ContCohomology.TopologicalShortExact.exists_continuous_incl_comp_eq` and
-`TauCeti.ContCohomology.mem_Z2_of_continuous_of_injective_comp_mem_Z2`. -/
+`δ [f] = [a]`. Such an `a` always exists, by
+`TauCeti.ContCohomology.TopologicalShortExact.exists_explicitDelta1_eq`. -/
 theorem explicitDelta1_apply (f : Z1 G C) {e : G → B} (he : Continuous e)
     (hef : ∀ g, S.proj (e g) = (f : G → C) g) (a : Z2 G A)
     (hae : ∀ p, S.incl ((a : G × G → A) p) = d1 G B e p) :
     S.explicitDelta1 (f : H1 G C) = (a : H2 G A) :=
   IsDelta1.explicitDelta1_eq ⟨f, e, a, rfl, rfl, he, hef, hae⟩
+
+/-- **The connecting map from any lift.** For any continuous lift `e` to `B` of a continuous
+`1`-cocycle `f` on `C`, the coboundary of `e` is the image of a `2`-cocycle on `A`, and `δ [f]` is
+the class of that cocycle. -/
+theorem exists_explicitDelta1_eq (f : Z1 G C) {e : G → B} (he : Continuous e)
+    (hef : ∀ g, S.proj (e g) = (f : G → C) g) :
+    ∃ a : Z2 G A, (∀ p, S.incl ((a : G × G → A) p) = d1 G B e p) ∧
+      S.explicitDelta1 (f : H1 G C) = (a : H2 G A) :=
+  (S.exists_incl_eq_d1 (mem_Z1_iff.1 f.property).2 he hef).imp fun a hae ↦
+    ⟨hae, S.explicitDelta1_apply f he hef a hae⟩
 
 /-- **Exactness at `H¹(G, C)`**: the connecting map vanishes exactly on the classes that come from
 `H¹(G, B)`. -/
