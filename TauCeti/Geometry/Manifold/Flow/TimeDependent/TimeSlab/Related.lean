@@ -211,6 +211,19 @@ theorem mem_timeDependentFlowDomainOn_of_restrict_opens
   (contMDiff_subtypeVal.mdifferentiable one_ne_zero).mem_timeDependentFlowDomainOn
     (fun _ z ↦ Manifold.mfderiv_subtype_val_apply z _) h
 
+/-- Restricting the field to `U` preserves values when ambient membership implies restricted
+membership. This includes the case when neither flow is defined. Pointwise `C¹` regularity
+at the points of `U` between the two times suffices. -/
+theorem timeDependentFlowOn_restrict_opens_of_mem_imp
+    (hX : ∀ u : J, (u : ℝ) ∈ uIcc (s : ℝ) t → ∀ z : U, ContMDiffAt (𝓘(ℝ, ℝ).prod I) I.tangent 1
+      (fun p : J × M ↦ (⟨p.2, X p.1 p.2⟩ : TangentBundle I M)) (u, (z : M)))
+    (h : (t, s, (y : M)) ∈ timeDependentFlowDomainOn X →
+      (t, s, y) ∈ timeDependentFlowDomainOn (I := I) (M := U) (fun u z ↦ X u z)) :
+    (timeDependentFlowOn (I := I) (M := U) (fun u z ↦ X u z) t s y : M) =
+      timeDependentFlowOn X t s y :=
+  (contMDiff_subtypeVal.mdifferentiable one_ne_zero).apply_timeDependentFlowOn_of_mem_imp le_rfl
+    hX (fun _ z ↦ Manifold.mfderiv_subtype_val_apply z _) h
+
 /-- **The flow of a restriction to an open submanifold is the ambient flow** wherever the
 restricted flow is defined. Regularity over `U` suffices at times between `s` and `t`. -/
 theorem _root_.ContMDiffOn.timeDependentFlowOn_restrict_opens {W : Set (J × M)}
@@ -220,9 +233,8 @@ theorem _root_.ContMDiffOn.timeDependentFlowOn_restrict_opens {W : Set (J × M)}
     (h : (t, s, y) ∈ timeDependentFlowDomainOn (I := I) (M := U) (fun u z ↦ X u z)) :
     (timeDependentFlowOn (I := I) (M := U) (fun u z ↦ X u z) t s y : M) =
       timeDependentFlowOn X t s y :=
-  (contMDiff_subtypeVal.mdifferentiable one_ne_zero).apply_timeDependentFlowOn
-    (fun u hu z ↦ hX.contMDiffAt (hW u hu z))
-    (fun _ z ↦ Manifold.mfderiv_subtype_val_apply z _) h
+  timeDependentFlowOn_restrict_opens_of_mem_imp (fun u hu z ↦ hX.contMDiffAt (hW u hu z))
+    fun _ ↦ h
 
 /-! ### Time-independent fields -/
 
