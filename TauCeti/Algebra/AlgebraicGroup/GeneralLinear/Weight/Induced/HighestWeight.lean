@@ -14,6 +14,17 @@ import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.UpperTriangular.SmoothConnec
 /-!
 # Highest weight vectors of lower Borel induced modules
 
+For an integer weight `d`, the induced module `∇(d)` is
+`TauCeti.GeneralLinear.lowerInduced R d`, the regular functions with
+`F(b g) = χ_d(b) F(g)` for lower triangular `b`, where `χ_d(b) = ∏ᵢ bᵢᵢ ^ dᵢ`.
+For dominant `d`, its canonical vector `F_d` is
+`TauCeti.GeneralLinear.lowerInduced.highestWeightVector` at `d`.
+
+Over any commutative ring `R`, the vectors of `∇(e)` on which the upper triangular Borel
+subgroup acts through `χ_d` are the multiples of `F_e` if `d = e` is dominant, and form the
+zero submodule if `d ≠ e`. The universal property of the Weyl module `Δ(d)` uses these weight
+spaces to compute `Hom(Δ(d), ∇(e))`.
+
 * `TauCeti.GeneralLinear.lowerInduced.highestWeightVector_mem_weightSpace`: the canonical
   vector of `∇(d)` has upper triangular weight `d`.
 * `TauCeti.GeneralLinear.lowerInduced.eq_counit_smul_highestWeightVector`: the upper triangular

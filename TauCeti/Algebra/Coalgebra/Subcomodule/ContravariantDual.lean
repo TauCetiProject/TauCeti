@@ -396,11 +396,10 @@ private theorem exists_hom_of_twisted_coact [Module.Projective R M]
       φ ∘ₗ F = Module.Dual.eval R V (LinearMap.tensorComponent φ t) := by
     apply LinearMap.ext
     intro ψ
-    rw [LinearMap.comp_apply, hF, Module.Dual.eval_apply]
-    clear hF F ht
-    induction t using TensorProduct.inductionOn with
-    | tmul x m => simp [mul_comm]
-    | add x y hx hy => simp only [map_add, hx, hy]
+    rw [LinearMap.comp_apply, hF, Module.Dual.eval_apply, ← LinearMap.comp_apply,
+      LinearMap.comp_tensorComponent, LinearMap.comp_apply, LinearMap.comp_apply,
+      LinearEquiv.coe_toLinearMap, LinearMap.rTensor_comm, TensorProduct.lid_comm,
+      LinearMap.tensorComponent_def, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
   refine ⟨⟨F, ?_⟩, ?_⟩
   · refine LinearMap.ext fun ψ ↦ (TensorProduct.comm R M H).injective
       (TensorProduct.tensor_eq_of_forall_tensorComponent_eq fun φ ↦ ?_)
