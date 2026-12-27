@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.DirichletProblem
+public import TauCeti.Analysis.Sobolev.Wkp.Laplacian
 public import Mathlib.Analysis.InnerProductSpace.Laplacian
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
 import TauCeti.Analysis.Sobolev.WeakDeriv.Laplacian
@@ -31,6 +32,8 @@ test functions are dense in `H¹₀(Ω)`, a distributional solution `u ∈ H¹(�
 * `TauCeti.PDE.isWeakSolutionDirichlet_one_zero_zero_iff_forall_neg_setIntegral_laplacian_mul_eq`:
   `u ∈ H¹₀(Ω)` is a weak solution of `-Δu = f` exactly when `-Δu = f` in the sense of
   distributions on `Ω`.
+* `TauCeti.PDE.isWeakSolutionDirichlet_neg_laplacianL`: a function in `H²(Ω) ∩ H¹₀(Ω)` with weak
+  Laplacian `Δu ∈ L²(Ω)` is the weak solution of the Dirichlet problem with right-hand side `-Δu`.
 
 ## References
 
@@ -123,6 +126,20 @@ theorem isWeakSolutionDirichlet_one_zero_zero_iff_forall_neg_setIntegral_laplaci
   (isWeakSolutionDirichlet_iff f u).trans
     (forall_energyFormH1_one_zero_zero_eq_setIntegral_iff_forall_neg_setIntegral_laplacian_mul_eq
       f u)
+
+/-- **A function in `H²(Ω) ∩ H¹₀(Ω)` is the weak solution of the Dirichlet problem for its own
+Laplacian**: if the value of `u ∈ H¹₀(Ω)` is that of `w ∈ H²(Ω)`, then `u` is a weak solution of
+`-Δu = f` with `f = -Δw ∈ L²(Ω)`. No regularity of `Ω` is assumed. -/
+theorem isWeakSolutionDirichlet_neg_laplacianL [DecidableEq ι] {u : W1p0 mu Omega 2}
+    {w : Wkp mu Omega 2 2} (hw : Wkp.value 2 w = W1p.value (u : W1p mu Omega 2)) :
+    IsWeakSolutionDirichlet (fun _ => 1) 0 0 (-Wkp.value 0 (Wkp.laplacianL 0 w)) u := by
+  have hneg := Lp.coeFn_neg (Wkp.value 0 (Wkp.laplacianL 0 w))
+  refine (isWeakSolutionDirichlet_iff _ u).2 fun v ↦
+    (energyFormH1_one_zero_zero_eq_setIntegral_of_forall_integral_laplacian_smul_eq .rfl
+      (Lp.memLp (Wkp.value 0 (Wkp.laplacianL 0 w))).neg (fun φ ↦ ?_) v).trans
+      (integral_congr_ae <| hneg.mono fun x hx ↦ by simp only [hx])
+  simpa only [← hw, Pi.neg_apply, smul_neg, integral_neg, neg_neg] using
+    Wkp.integral_laplacian_smul_value_eq_laplacianL 0 w φ
 
 end PDE
 

@@ -33,7 +33,8 @@ into an affine ODE in trial coordinates. Uniqueness uses
 `Convex.eqOn_of_hasDerivWithinAt_clm_apply`, based on Mathlib’s
 `ODE_solution_unique_of_mem_Icc_right`, the interval result underlying `ODE_solution_unique`.
 For a normed trial space the problem is linear in the pair of forcing and solution:
-`TauCeti.PDE.IsSemidiscreteSolution.add`, `neg`, `sub` and `const_smul`.
+`TauCeti.PDE.IsSemidiscreteSolution.add`, `neg`, `sub` and `const_smul`. A semidiscrete solution
+on a trial space is one on its closure (`TauCeti.PDE.IsSemidiscreteSolution.topologicalClosure`).
 
 `TauCeti.PDE.IsStrongSolution` is the exact problem on a time set, tested against every vector;
 on nonnegative time it is the semidiscrete problem with the whole space as trial space
@@ -123,6 +124,17 @@ theorem IsSemidiscreteSolution.congr (hu : IsSemidiscreteSolution ι A S f u)
     rw [derivWithin, derivWithin, fderivWithin_congr' hwu ht]
   rw [hd, hwu ht, hgf ht]
   exact hu.equation t ht v hv
+
+/-- A semidiscrete solution on the trial space `S` is a semidiscrete solution on the closure
+of `S`. -/
+theorem IsSemidiscreteSolution.topologicalClosure (hu : IsSemidiscreteSolution ι A S f u) :
+    IsSemidiscreteSolution ι A S.topologicalClosure f u := by
+  refine isSemidiscreteSolution_iff.2 ⟨fun t ht ↦ S.le_topologicalClosure (hu.mem_trial t ht),
+    hu.differentiableOn, fun t ht v hv ↦ ?_⟩
+  refine closure_minimal (s := (S : Set V)) (fun w hw ↦ hu.equation t ht w hw)
+    (isClosed_eq ?_ ?_) hv
+  · exact (continuous_const.inner ι.continuous).add (A (u t)).continuous
+  · exact continuous_const.inner ι.continuous
 
 -- Not `@[simp]`: keep the solution predicate bundled rather than expanding the quantified equation.
 /-- The strong solution condition on `I` is equivalent to differentiability and the equation tested

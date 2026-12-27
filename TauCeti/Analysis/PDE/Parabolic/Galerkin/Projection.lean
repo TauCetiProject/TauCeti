@@ -16,7 +16,9 @@ gives existence and uniqueness when the pivot map is injective on the trial subs
 admits orthogonal projection (in particular for finite-dimensional trial subspaces).
 `TauCeti.PDE.norm_le_of_isPivotProjection` bounds the projected norm by the norm of the data, and
 `TauCeti.PDE.IsPivotProjection.norm_inner_defect_le` bounds the pairing of the pivot defect with
-an operator whose discrete counterpart maps into the image of the trial subspace.
+an operator whose discrete counterpart maps into the image of the trial subspace. For a continuous
+pivot map, a pivot projection onto a trial subspace is one onto its closure
+(`TauCeti.PDE.IsPivotProjection.topologicalClosure`).
 -/
 
 public section
@@ -81,6 +83,17 @@ theorem norm_le_of_isPivotProjection {ι : V →ₗ[𝕜] H} {S : Submodule 𝕜
   apply (mul_self_le_mul_self_iff (norm_nonneg _) (norm_nonneg _)).mpr
   rw [hsq]
   exact le_add_of_nonneg_left (mul_self_nonneg _)
+
+/-- A pivot projection onto `S` is a pivot projection onto the closure of `S`, for a continuous
+pivot map. -/
+theorem IsPivotProjection.topologicalClosure [TopologicalSpace V] [ContinuousAdd V]
+    [ContinuousConstSMul 𝕜 V] {ι : V →L[𝕜] H} {S : Submodule 𝕜 V} {g : H} {p : V}
+    (hp : IsPivotProjection (ι : V →ₗ[𝕜] H) S g p) :
+    IsPivotProjection (ι : V →ₗ[𝕜] H) S.topologicalClosure g p where
+  mem := S.le_topologicalClosure hp.mem
+  inner_eq {χ} hχ := by
+    refine closure_minimal (s := (S : Set V)) (fun v hv ↦ hp.inner_eq hv)
+      (isClosed_eq ?_ ?_) hχ <;> exact continuous_const.inner ι.continuous
 
 /-- If `Th u` lies in the pivot image of the trial space, pairing `T u` with the pivot
 defect of `g` is bounded by the operator difference `T - Th`. -/
