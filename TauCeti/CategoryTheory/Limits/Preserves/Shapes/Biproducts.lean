@@ -154,6 +154,21 @@ theorem map_inr_mapBiprodIso_hom :
     Iso.comp_inv_eq]
   apply biprod.hom_ext <;> simp [← Functor.map_comp]
 
+/-- The image of `mapBiprodIso g h` under a further functor `H` is the isomorphism between the
+values of the composites with `H` that combines the images of `g` and `h`. -/
+theorem mapIso_mapBiprodIso {A : Type*} [Category* A] [HasZeroMorphisms A] (H : B ⥤ A)
+    [H.PreservesZeroMorphisms] [PreservesBinaryBiproduct X Y (F ⋙ H)]
+    [PreservesBinaryBiproduct X' Y' (G ⋙ H)] :
+    H.mapIso (mapBiprodIso g h) =
+      mapBiprodIso (F := F ⋙ H) (G := G ⋙ H) (H.mapIso g) (H.mapIso h) := by
+  refine Iso.ext (map_biprod_hom_ext (F := G ⋙ H) ?_ ?_)
+  · exact ((H.map_comp _ _).symm.trans <| (congrArg H.map (mapBiprodIso_hom_map_fst g h)).trans
+      (H.map_comp _ _)).trans
+      (mapBiprodIso_hom_map_fst (F := F ⋙ H) (G := G ⋙ H) (H.mapIso g) (H.mapIso h)).symm
+  · exact ((H.map_comp _ _).symm.trans <| (congrArg H.map (mapBiprodIso_hom_map_snd g h)).trans
+      (H.map_comp _ _)).trans
+      (mapBiprodIso_hom_map_snd (F := F ⋙ H) (G := G ⋙ H) (H.mapIso g) (H.mapIso h)).symm
+
 @[reassoc (attr := simp)]
 theorem mapBiprodIso_inv_map_fst :
     (mapBiprodIso g h).inv ≫ F.map biprod.fst = G.map biprod.fst ≫ g.inv := by

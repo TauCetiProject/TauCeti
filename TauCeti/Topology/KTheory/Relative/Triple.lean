@@ -1,0 +1,105 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Topology.KTheory.Relative.Pullback
+public import TauCeti.Topology.VectorBundle.FiniteRank.Atlas.Complement
+
+import TauCeti.CategoryTheory.GrothendieckGroup.Relative.StableIso
+import TauCeti.Topology.KTheory.Relative.Excision
+import TauCeti.Topology.VectorBundle.FiniteRank.Atlas.ClosedExtension
+
+/-!
+# The exact sequence of a triple in relative topological `K⁰`
+
+For subsets `Z ⊆ Y` of a space `X`, with `Z` closed in `X` and `Y` compact Hausdorff, or only
+compact and R₁, the sequence
+
+```text
+K(X, Y) ──▶ K(X, Z) ──▶ K(Y, Z)
+```
+
+of restriction maps is exact for real and complex bundles
+(`TauCeti.RelativeTopologicalKZero.exact_mapOfSubset_pullback_subtypeVal`). For `Z = ∅` it is the
+sequence `K(X, Y) → K⁰(X) → K⁰(Y)` of
+`TauCeti.RelativeTopologicalKZero.exact_toTopologicalKZero_topologicalKZeroPullback`.
+
+The proof represents a class in the kernel of pullback along a map of pairs
+`f : (X, Y) → (X', Y')`. After adding an identity triple, such a class is given by a triple
+`(E, F, σ)` over `(X', Y')` for which the pullback of `σ` to `Y` extends to an isomorphism
+`f* E ≅ f* F` over `X`
+(`TauCeti.RelativeTopologicalKZero.exists_eq_of_fiberMap_eq_of_pullback_eq_zero`). For the inclusion
+`(Y, Z) → (X, Z)` this extension is an isomorphism over `Y`, that is a triple over `(X, Y)`.
+
+## Main results
+
+* `TauCeti.RelativeTopologicalKZero.exists_eq_of_fiberMap_eq_of_pullback_eq_zero`: representatives
+  of the kernel of a pullback map.
+* `TauCeti.RelativeTopologicalKZero.exact_mapOfSubset_pullback_subtypeVal`: the exact sequence of a
+  triple.
+
+## References
+
+* M. Karoubi, *K-Theory: An Introduction*, Grundlehren **226**, Springer (1978), Chapter II, §§2–4.
+* A. Hatcher, *Vector Bundles and K-Theory*, version 2.2 (2017), Proposition 2.9.
+-/
+
+public section
+
+open CategoryTheory
+
+namespace TauCeti.RelativeTopologicalKZero
+
+open FiniteRankAtlas
+
+universe u u' v
+
+variable {𝕜 : Type v} [RCLike 𝕜] {X : Type u} [TopologicalSpace X]
+
+/-- **Representatives of the kernel of a pullback map.** Let `f : (X, Y) → (X', Y')` be a map of
+pairs with `X` paracompact and R₁ and `Y` closed, such that every bundle over `X` is a direct
+summand of a pullback along `f`; for a compact R₁ space `X` this holds by an instance. A class in
+`K(X', Y')` whose pullback to `K(X, Y)` vanishes is represented by a triple `(E, F, σ)` for which
+the pullback of `σ` to `Y` is the restriction of an isomorphism `f* E ≅ f* F` over `X`. -/
+theorem exists_eq_of_fiberMap_eq_of_pullback_eq_zero [ParacompactSpace X] [R1Space X] {Y : Set X}
+    (hY : IsClosed Y) {X' : Type u'} [TopologicalSpace X'] {Y' : Set X'} (f : C(X, X'))
+    (hf : Set.MapsTo f Y Y') [(pullbackFunctor 𝕜 f).IsSummandDense]
+    {z : RelativeTopologicalKZero 𝕜 X' Y'} (hz : pullback 𝕜 f hf z = 0) :
+    ∃ (A D : FiniteRankAtlas 𝕜 X')
+      (σ : (restrictFunctor 𝕜 X' Y').obj A ≅ (restrictFunctor 𝕜 X' Y').obj D)
+      (γ : A.pullback f ≅ D.pullback f), z = of ⟨A, D, σ⟩ ∧
+        ∀ y : Y, γ.hom.fiberMap y = σ.hom.fiberMap ⟨f y, hf y.property⟩ := by
+  obtain ⟨z, rfl⟩ := mk_surjective z
+  rw [pullback_mk, ← map_zero mk] at hz
+  have := full_pullbackFunctor_of_isClosedEmbedding (𝕜 := 𝕜) (i := .subtypeVal Y)
+    hY.isClosedEmbedding_subtypeVal
+  obtain ⟨⟨A, D, σ⟩, γ, rfl, h⟩ :=
+    RelativeK0.exists_eq_of_mapIso_eq_of_map_eq_zero (mk_injective hY hz)
+  refine ⟨A, D, σ, γ, mk_of _, fun y ↦ ?_⟩
+  exact (fiberMap_pullbackMap (.subtypeVal Y) γ.hom y).symm.trans <|
+    (congrArg (fun k ↦ Hom.fiberMap k.hom y)
+      (h.trans (tripleMap_pullbackFunctor_obj_iso f hf σ))).trans <|
+      fiberMap_pullbackMap ⟨hf.restrict f Y Y', f.continuous.restrict hf⟩ σ.hom y
+
+/-- **The exact sequence of a triple.** For `Z ⊆ Y ⊆ X` with `Z` closed in `X` and `Y` a compact R₁
+space, in particular for closed subspaces of a compact Hausdorff space, the sequence
+`K(X, Y) → K(X, Z) → K(Y, Z)` is exact at `K(X, Z)`. -/
+theorem exact_mapOfSubset_pullback_subtypeVal {Y Z : Set X} [CompactSpace Y] [R1Space Y]
+    (hZ : IsClosed Z) (hZY : Z ⊆ Y) :
+    Function.Exact (mapOfSubset 𝕜 hZY)
+      (pullback 𝕜 (.subtypeVal Y) (Set.mapsTo_preimage Subtype.val Z)) := by
+  refine fun z ↦ ⟨fun hz ↦ ?_, ?_⟩
+  · obtain ⟨A, D, σ, γ, rfl, h⟩ := exists_eq_of_fiberMap_eq_of_pullback_eq_zero
+      (hZ.preimage continuous_subtypeVal) (.subtypeVal Y) (Set.mapsTo_preimage _ Z) hz
+    refine ⟨of ⟨A, D, γ⟩, (mapOfSubset_of hZY γ).trans ?_⟩
+    refine congrArg (fun τ ↦ of ⟨A, D, τ⟩) (Iso.ext (FiniteRankAtlas.hom_ext fun x ↦ ?_))
+    exact (fiberMap_pullbackMap ⟨Set.inclusion hZY, continuous_inclusion hZY⟩ γ.hom x).trans
+      (h ⟨⟨x, hZY x.property⟩, x.property⟩)
+  · rintro ⟨z, rfl⟩
+    refine (pullback_mapOfSubset hZY _ _ z).trans ?_
+    rw [pullback_eq_zero_of_mapsTo_univ _ _ fun x _ ↦ x.property, zero_apply]
+
+end TauCeti.RelativeTopologicalKZero
