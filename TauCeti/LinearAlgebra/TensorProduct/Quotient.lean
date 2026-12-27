@@ -1198,3 +1198,10 @@ theorem LinearMap.rTensor_bijective_of_exact_smul {L : Type*} [AddCommGroup L] [
     LinearMap.rTensor_surjective L hf_surj⟩
 
 end ReductionMod
+
+/-- If `t` maps to `0` in an `A`-algebra `S`, then `1 ⊗ₜ (t • m) = 0` in `S ⊗[A] M`. -/
+theorem TensorProduct.one_tmul_smul_eq_zero_of_algebraMap_eq_zero {A : Type*} [CommSemiring A]
+    (S : Type*) [CommSemiring S] [Algebra A S] {t : A} (hS : algebraMap A S t = 0)
+    {M : Type*} [AddCommMonoid M] [Module A M] (m : M) :
+    (1 : S) ⊗ₜ[A] (t • m) = 0 := by
+  rw [← TensorProduct.smul_tmul, ← Algebra.algebraMap_eq_smul_one, hS, TensorProduct.zero_tmul]
