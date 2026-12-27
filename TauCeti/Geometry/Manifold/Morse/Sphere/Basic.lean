@@ -13,9 +13,9 @@ public import TauCeti.Geometry.Sphere.LinearIsometry
 import Mathlib.Analysis.Calculus.Deriv.Inv
 import Mathlib.Analysis.InnerProductSpace.Calculus
 import Mathlib.Analysis.Normed.Module.Connected
-import Mathlib.Topology.Separation.Connected
 import TauCeti.Analysis.Normed.Module.Ball
 import TauCeti.Analysis.Normed.Module.FiniteDimension
+import TauCeti.Analysis.Normed.Module.Sphere
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Geometry.Sphere.Connected
 
@@ -800,8 +800,8 @@ set. -/
 theorem infinite_setOf_sphereHeight_eq_zero (hE : 3 ≤ finrank ℝ E) (v : sphere (0 : E) 1) :
     {x | sphereHeight v x = 0}.Infinite := by
   have : FiniteDimensional ℝ E := .of_finrank_pos (by lia)
-  -- The equator contains the unit sphere of the hyperplane `(ℝ ∙ v)ᗮ`, which is connected
-  -- with more than one point because the hyperplane has dimension at least `2`.
+  -- The equator contains the unit sphere of the hyperplane `(ℝ ∙ v)ᗮ`, which is infinite because
+  -- the hyperplane has dimension at least `2`.
   have hK : 2 ≤ finrank ℝ (ℝ ∙ (v : E))ᗮ := by
     have h := Submodule.finrank_add_finrank_orthogonal (ℝ ∙ (v : E))
     rw [finrank_span_singleton (ne_zero_of_mem_unit_sphere v)] at h
@@ -809,15 +809,7 @@ theorem infinite_setOf_sphereHeight_eq_zero (hE : 3 ≤ finrank ℝ E) (v : sphe
   have hrank : 1 < Module.rank ℝ (ℝ ∙ (v : E))ᗮ := by
     rw [← Module.finrank_eq_rank]
     exact_mod_cast hK
-  have : Nontrivial (ℝ ∙ (v : E))ᗮ :=
-    Module.nontrivial_of_finrank_pos (R := ℝ) (two_pos.trans_le hK)
-  obtain ⟨w⟩ : Nonempty (sphere (0 : (ℝ ∙ (v : E))ᗮ) 1) :=
-    (NormedSpace.sphere_nonempty.2 zero_le_one).to_subtype
-  have hS : (sphere (0 : (ℝ ∙ (v : E))ᗮ) 1).Infinite :=
-    (isPreconnected_sphere hrank 0 1).infinite_of_nontrivial
-      ⟨w, w.property, ↑(-w), (-w).property, Subtype.coe_injective.ne
-          (ne_neg_of_mem_unit_sphere ℝ w)⟩
-  have := hS.to_subtype
+  have := (Metric.infinite_sphere hrank (0 : (ℝ ∙ (v : E))ᗮ) one_pos).to_subtype
   refine Set.infinite_of_injective_forall_mem
     (f := fun y : sphere (0 : (ℝ ∙ (v : E))ᗮ) 1 ↦ (⟨((y : (ℝ ∙ (v : E))ᗮ) : E),
       mem_sphere_zero_iff_norm.2 ((Submodule.norm_coe _).trans

@@ -57,9 +57,9 @@ namespace TauCeti
 open TemperedDistribution
 
 /-- **Blocks of a smooth distribution.** Let `M` be a natural number. There is `C`, depending only
-on `φ` and `M`, with the following property. Let the block `Δ_{j+1} T` of a tempered distribution
-be an `Lᵖ` function `w`, and let the derivatives `∂_{b_{i₁}} ⋯ ∂_{b_{i_M}} T` of order `M` along
-the standard orthonormal basis `b` be `Lᵖ` functions of norm at most `A`. Then
+on `F`, `φ` and `M`, with the following property. Let the block `Δ_{j+1} T` of a tempered
+distribution be an `Lᵖ` function `w`, and let the derivatives `∂_{b_{i₁}} ⋯ ∂_{b_{i_M}} T` of order
+`M` along the standard orthonormal basis `b` be `Lᵖ` functions of norm at most `A`. Then
 `‖w‖_p ≤ C A / (2^j)^M`. -/
 theorem exists_norm_littlewoodPaleyBlock_succ_le_of_iteratedLineDerivOp
     (φ : ContDiffBump (0 : E)) (M : ℕ) :
@@ -70,8 +70,7 @@ theorem exists_norm_littlewoodPaleyBlock_succ_le_of_iteratedLineDerivOp
       ‖w‖ ≤ C * A / (2 ^ j) ^ M := by
   set b := stdOrthonormalBasis ℝ E
   obtain ⟨Cr, hCr, hrev⟩ :=
-    b.exists_norm_le_div_pow_mul_sum_norm_of_iteratedLineDerivOp_eq (F := F)
-      (2 * φ.rOut / φ.rIn)
+    b.exists_norm_le_div_pow_mul_sum_norm_of_iteratedLineDerivOp_eq (2 * φ.rOut / φ.rIn)
   obtain ⟨CΔ, hΔ⟩ := exists_littlewoodPaleyBlock_eq_and_norm_le (F := F) φ
   have hrIn := φ.rIn_pos
   refine ⟨(Cr / φ.rIn) ^ M * Module.finrank ℝ E ^ M * max CΔ 0, by positivity,

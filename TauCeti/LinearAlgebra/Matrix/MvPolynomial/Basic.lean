@@ -13,6 +13,7 @@ public import Mathlib.RingTheory.MvPolynomial.MonomialOrder
 public import Mathlib.RingTheory.MvPowerSeries.NoZeroDivisors
 import Mathlib.Algebra.MvPolynomial.CommRing
 import TauCeti.Algebra.MvPolynomial.Support
+import TauCeti.LinearAlgebra.Matrix.Defs
 
 /-!
 # Determinants of matrices of multivariate polynomials
@@ -61,6 +62,8 @@ bases of determinantal and flag-minor algebras. For finite index types such as `
   matrix is nonzero for `n` nonempty.
 * `Matrix.aeval_det_submatrix_mvPolynomialX` and `Matrix.aeval_det_submatrix_pow_mvPolynomialX`:
   the minors of a matrix `Z`, and of `Z ^ j`, are evaluations of minors of the generic matrix.
+* `Matrix.eval_map_det_mvPolynomialX_pow`: the value of a power of the generic determinant at the
+  image of a matrix under a ring homomorphism.
 * `Matrix.eval_mvPolynomialX_pow_apply`: the entries of `Z ^ k` are evaluations of the entries
   of the `k`-th power of the generic matrix.
 * `Matrix.det_mvPolynomialX_mem_nonZeroDivisors`: the generic determinant is regular.
@@ -69,6 +72,8 @@ bases of determinantal and flag-minor algebras. For finite index types such as `
   `X ⟨τ, r i, c j⟩`.
 * `AlgHom.map_det_map_C_mul`: applying an `R`-algebra homomorphism `φ : MvPolynomial σ R →ₐ[R] S`
   to `det (ξ.map C * Y)` yields `det (ξ.map (algebraMap R S) * Y.map φ)`.
+* `Matrix.aeval_det_sum_X_smul_map_C`: the determinant of the generic linear combination
+  `∑ k, X k • M k` of matrices evaluates at `c` to `det (∑ k, c k • M k)`.
 * `Matrix.det_submatrix_mvPolynomialX_eq_sum_monomial`: the monomial expansion of a generic minor.
   For the full determinant, each support exponent comes from a column permutation, so the support
   has at most factorial size.
@@ -212,6 +217,16 @@ theorem aeval_det_submatrix_pow_mvPolynomialX [Fintype n] [DecidableEq n] (Z : M
     map_pow]
   exact congrArg (fun A : Matrix n n S ↦ ((A ^ j).submatrix r c).det)
     (mvPolynomialX_mapMatrix_aeval R Z)
+
+omit [Algebra R S] in
+/-- The value of a power of the generic determinant over `S` at the image of a matrix `Z` over `R`
+under a ring homomorphism `f : R →+* S` is the image of the power of `det Z`. -/
+theorem eval_map_det_mvPolynomialX_pow (f : R →+* S) (Z : Matrix l l R) (d : ℕ) :
+    eval (fun i ↦ f (Z i.1 i.2)) ((mvPolynomialX l l S).det ^ d) = f (Z.det ^ d) := by
+  have h : (of fun i j ↦ f (Z i j)) = f.mapMatrix Z := by
+    ext i j
+    rw [of_apply, RingHom.mapMatrix_apply, map_apply]
+  rw [map_pow, eval_det_mvPolynomialX, h, ← RingHom.map_det, map_pow]
 
 end Minors
 
@@ -408,6 +423,16 @@ theorem map_rename_sigmaMk_submatrix_mvPolynomialX {R Φ : Type*} [CommSemiring 
       Matrix.of fun i j ↦ (X ⟨τ, r i, c j⟩ : MvPolynomial (Σ τ, m τ × n τ) R) := by
   ext i j
   simp [mvPolynomialX_apply]
+
+/-- The determinant of the generic linear combination `∑ k, X k • M k` of a finite family of square
+matrices over `R` evaluates at a family `c` in an `R`-algebra `S` to `det (∑ k, c k • M k)`. -/
+@[simp]
+theorem aeval_det_sum_X_smul_map_C {R S κ n : Type*} [CommRing R] [CommRing S] [Algebra R S]
+    [Fintype κ] [Fintype n] [DecidableEq n] (M : κ → Matrix n n R) (c : κ → S) :
+    aeval c (∑ k, (X k : MvPolynomial κ R) • (M k).map C).det =
+      (∑ k, c k • (M k).map (algebraMap R S)).det := by
+  rw [AlgHom.map_det, AlgHom.mapMatrix_apply, map_sum_smul]
+  simp [Function.comp_def]
 
 end Matrix
 

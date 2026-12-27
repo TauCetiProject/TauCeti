@@ -81,6 +81,7 @@ algebra map `R → (ι → A)` of the product algebra.
   entries are all `0` or `1` is induced by a map `κ → ι`.
 * `AlgHom.exists_eq_comp_piEvalAlgHom`: an algebra homomorphism from a finite product of algebras
   into a domain factors through one of the projections.
+* `RingHom.exists_comp_evalRingHom_eq`: the same for homomorphisms of semirings.
 * `AlgHom.sigmaEquivPi`: maps from a finite product into a nontrivial semiring without zero divisors
   are precisely maps from one factor, precomposed with its projection.
 * `AlgHom.finsum_apply_pi`: `∑_{φ : ∏ Aᵢ → B} φ x = ∑ᵢ ∑_{σ : Aᵢ → B} σ (xᵢ)`.
@@ -302,6 +303,16 @@ theorem finsum_apply_pi {R ι : Type*} [CommSemiring R] [_root_.Finite ι]
   simp [finsum_eq_sum_of_fintype]
 
 end AlgHom
+
+/-- A homomorphism from a finite product of semirings to a nontrivial semiring without zero divisors
+factors through one of the projections. This is `AlgHom.exists_eq_comp_piEvalAlgHom` for
+homomorphisms of semirings. -/
+theorem RingHom.exists_comp_evalRingHom_eq {ι : Type*} [_root_.Finite ι] {B : ι → Type*}
+    [∀ i, Semiring (B i)] {D : Type*} [Semiring D] [NoZeroDivisors D] [Nontrivial D]
+    (g : (Π i, B i) →+* D) :
+    ∃ (i : ι) (h : B i →+* D), h.comp (Pi.evalRingHom B i) = g := by
+  obtain ⟨i, ψ, h⟩ := g.toNatAlgHom.exists_eq_comp_piEvalAlgHom
+  exact ⟨i, ψ, RingHom.ext fun x ↦ (AlgHom.congr_fun h x).symm⟩
 
 open scoped TensorProduct
 

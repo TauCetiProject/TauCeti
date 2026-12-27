@@ -56,13 +56,12 @@ theorem subsingleton_ext_one {E G : FinitelyPresentedSheaf X}
   have : ((toModules X).obj E).IsLocallyFree := hE.1
   have hS := shortExact_map_ihom ((toModules X).obj E) (hT.map_of_exact (toModules X))
   -- Lift the identity of `E`, seen as a class in `H⁰(X, 𝓗om(E, E))`, to `H⁰(X, 𝓗om(E, H))`.
-  let : X.Over (Spec (.of Γ(X, ⊤))) := ⟨X.toSpecΓ⟩
   obtain ⟨y, hy⟩ := cohomologyMap_surjective hS 0 1 rfl h
-    (homLinearEquivCohomologyZeroIhom Γ(X, ⊤) _ _ (𝟙 ((toModules X).obj E)))
-  obtain ⟨s, rfl⟩ := (homLinearEquivCohomologyZeroIhom Γ(X, ⊤) _ _).surjective y
+    (homAddEquivCohomologyZeroIhom _ _ (𝟙 ((toModules X).obj E)))
+  obtain ⟨s, rfl⟩ := (homAddEquivCohomologyZeroIhom _ _).surjective y
   refine ⟨(toModules X).preimage s, (toModules X).map_injective ?_⟩
   rw [Functor.map_comp, Functor.map_preimage, CategoryTheory.Functor.map_id]
-  apply (homLinearEquivCohomologyZeroIhom Γ(X, ⊤) _ _).injective
-  exact (cohomologyMap_ihom_map_homLinearEquivCohomologyZeroIhom _ _).symm.trans hy
+  apply (homAddEquivCohomologyZeroIhom _ _).injective
+  exact (cohomologyMap_ihom_map_homAddEquivCohomologyZeroIhom _ _).symm.trans hy
 
 end TauCeti.AlgebraicGeometry.FinitelyPresentedSheaf

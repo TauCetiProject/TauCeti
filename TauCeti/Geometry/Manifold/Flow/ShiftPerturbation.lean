@@ -402,8 +402,8 @@ theorem _root_.ContMDiff.exists_eventually_surjective_mfderiv_flowOf_add
   refine ⟨W, hW, hK, ?_⟩
   have hc : ContinuousAt (fun z : ℝ × M ↦ ((0 : E), z)) (T₀, p) :=
     continuousAt_const.prodMk continuousAt_id
-  exact (hc.eventually (hVs.eventually_surjective_mfderiv_flowOf_param hP' hs)).mono
-    fun _ h ↦ h.2
+  exact (hc.eventually (hVs.eventually_surjective_mfderiv_flowOf_param
+    BoundarylessManifold.isInteriorPoint hP' hs)).mono fun _ h ↦ h.2
 
 /-- **Surjectivity on a compact family of trajectories.** Suppose a C¹ field is smooth near
 the initial points of the trajectories in `S`. Each trajectory must exist through its prescribed

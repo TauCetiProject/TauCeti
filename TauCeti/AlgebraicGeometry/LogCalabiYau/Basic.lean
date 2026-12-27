@@ -128,11 +128,10 @@ theorem isIntegral (hD : D.IsLogCalabiYauPair k n) : IsIntegral X :=
 
 /-- The canonical class of a log Calabi–Yau pair is the class of the determinant of the sheaf of
 relative differentials, so `det Ω_{X/k} ≅ 𝒪_X(-D)`. -/
-theorem mk_det_relativeDifferentials (hD : D.IsLogCalabiYauPair k n)
+theorem mk_canonicalSheaf (hD : D.IsLogCalabiYauPair k n)
     (hI : D.IsEffectiveCartier) :
     haveI := SmoothOfRelativeDimension.smooth n (X ↘ Spec (.of k))
-    LineBundleClass.mk
-        (FiniteLocallyFreeSheaf.det (FiniteLocallyFreeSheaf.relativeDifferentials k X)) =
+    LineBundleClass.mk (X.canonicalSheaf k) =
       LineBundleClass.mk hI.toInvertibleSheaf := by
   rw [← LineBundleClass.mk_canonicalBundle_eq_mk_det k n, hD.mk_canonicalBundle]
 
@@ -244,7 +243,7 @@ theorem genus_subscheme_eq_one [X.IsProjectiveOver k] (hD : D.IsLogCalabiYauPair
   have hI := hD.isEffectiveCartier
   have h := hI.two_mul_genus_sub_two_eq_classIntersectionNumber_sub (k := k)
     (d := (LineBundleClass.mk hI.toInvertibleSheaf)⁻¹)
-    (by rw [inv_inv]; exact hD.mk_det_relativeDifferentials hI)
+    (by rw [inv_inv]; exact hD.mk_canonicalSheaf hI)
   rw [sub_self] at h
   omega
 
@@ -260,7 +259,7 @@ theorem classIntersectionNumber_boundary_eq_self_add_two (hD : D.IsLogCalabiYauP
   have := hD.isProjectiveOver
   have := hD.isIntegral
   exact hC.classIntersectionNumber_eq_self_add_two_of_anticanonical e
-    (by rw [inv_inv]; exact hD.mk_det_relativeDifferentials hI)
+    (by rw [inv_inv]; exact hD.mk_canonicalSheaf hI)
 
 end IsLogCalabiYauPair
 
