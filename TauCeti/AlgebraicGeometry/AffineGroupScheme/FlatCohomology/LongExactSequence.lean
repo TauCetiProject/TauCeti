@@ -67,20 +67,6 @@ variable {R : Type u} [CommRing R]
 
 section CoefficientSheaf
 
-/-- If the composite `G'(A) → G(A) → G''(A)` vanishes for every `A`, then so does the composite of
-the induced morphisms of coefficient sheaves. -/
-theorem coefficientSheafMap_comp_coefficientSheafMap_eq_zero {f : G' ⟶ G} {g : G ⟶ G''}
-    (w : pointsAddMap f ≫ pointsAddMap g = 0) :
-    coefficientSheafMap f ≫ coefficientSheafMap g = 0 := by
-  apply (sheafToPresheaf _ _).map_injective
-  rw [Functor.map_comp, Functor.map_zero, ← cancel_mono (coefficientSheafIso G'').hom, zero_comp,
-    ObjectProperty.ι_map, ObjectProperty.ι_map, Category.assoc,
-    coefficientSheafMap_hom_comp_coefficientSheafIso_hom,
-    coefficientSheafMap_hom_comp_coefficientSheafIso_hom_assoc, ← Functor.whiskerLeft_comp,
-    ← Functor.whiskerRight_comp, w, Functor.whiskerRight_zero]
-  ext : 2
-  simp
-
 /-- The sections of the coefficient sheaf over `Spec A` are the points `G(A)`. -/
 private noncomputable def sectionsAddEquiv
     (G : FiniteLocallyFreeCommAffineGroupSchemeCat (CommRingCat.of R)) (A : CommAlgCat.{u} R) :
@@ -98,6 +84,18 @@ private lemma sectionsAddEquiv_map {A B : CommAlgCat.{u} R} (φ : A ⟶ B)
     sectionsAddEquiv G B ((coefficientSheaf G).obj.map φ.op.op s) =
       (pointsAddFunctor G).map φ (sectionsAddEquiv G A s) :=
   congrArg ULift.down (NatTrans.naturality_apply (coefficientSheafIso G).hom φ.op.op s)
+
+/-- If the composite `G'(A) → G(A) → G''(A)` vanishes for every `A`, then so does the composite of
+the induced morphisms of coefficient sheaves. -/
+theorem coefficientSheafMap_comp_coefficientSheafMap_eq_zero {f : G' ⟶ G} {g : G ⟶ G''}
+    (w : pointsAddMap f ≫ pointsAddMap g = 0) :
+    coefficientSheafMap f ≫ coefficientSheafMap g = 0 := by
+  refine Sheaf.hom_ext (NatTrans.ext (funext fun ⟨⟨A⟩⟩ ↦ AddCommGrpCat.ext fun s ↦
+    (sectionsAddEquiv G'' A).injective ?_))
+  have hw := ConcreteCategory.congr_hom (NatTrans.congr_app w A) (sectionsAddEquiv G' A s)
+  rw [ObjectProperty.FullSubcategory.comp_hom, NatTrans.comp_app, ConcreteCategory.comp_apply,
+    sectionsAddEquiv_coefficientSheafMap, sectionsAddEquiv_coefficientSheafMap]
+  exact hw.trans (map_zero (sectionsAddEquiv G'' A)).symm
 
 /-- **A faithfully flat homomorphism is an epimorphism of fppf sheaves.** If the coordinate Hopf
 algebra map `H_{G''} → H_G` of `g : G ⟶ G''` is faithfully flat, then every point of `G''` lifts
@@ -243,69 +241,51 @@ lemma flatCohomologyδ_app_apply (n₀ n₁ : ℕ) (h : n₀ + 1 = n₁) (A : Co
     (flatCohomologyδ hS n₀ n₁ h).app A x = x.comp hS.extClass h :=
   flatCohomologyδApp_apply hS n₀ n₁ h A x
 
+/-- As a morphism of abelian groups, `(flatCohomologyMap f n).app A` is postcomposition of `Ext`
+classes with `coefficientSheafMap f`. The two sides have the same source and target by
+`flatCohomology_obj`. -/
+private lemma flatCohomologyMap_app_eq_ofHom (f : G' ⟶ G) (n : ℕ) (A : CommAlgCat.{u} R) :
+    (flatCohomologyMap f n).app A = AddCommGrpCat.ofHom
+      ((Abelian.Ext.mk₀ (coefficientSheafMap f)).postcomp
+        ((uliftFreeYonedaSheafFunctor.{u + 1} (CommAlgCat.fppfTopology R)).obj (op A))
+        (add_zero n)) :=
+  AddCommGrpCat.ext (flatCohomologyMap_app_apply f n A)
+
 include hS in
 /-- **Exactness at `Hⁿ_fppf(A, G)`**: the sequence
 `Hⁿ_fppf(A, G') → Hⁿ_fppf(A, G) → Hⁿ_fppf(A, G'')` is exact. -/
 theorem exact_flatCohomologyMap (n : ℕ) (A : CommAlgCat.{u} R) :
     Function.Exact ((flatCohomologyMap f n).app A) ((flatCohomologyMap g n).app A) := by
-  intro y
-  rw [flatCohomologyMap_app_apply]
-  refine ⟨fun hy ↦ ?_, ?_⟩
-  · obtain ⟨x, hx⟩ := Abelian.Ext.covariant_sequence_exact₂ _ hS y hy
-    exact ⟨x, (flatCohomologyMap_app_apply f n A x).trans hx⟩
-  · rintro ⟨x, rfl⟩
-    rw [flatCohomologyMap_app_apply]
-    have key (x : Abelian.Ext ((uliftFreeYonedaSheafFunctor.{u + 1}
-        (CommAlgCat.fppfTopology R)).obj (op A)) (coefficientSheaf G') n) :
-        (x.comp (Abelian.Ext.mk₀ (coefficientSheafMap f)) (add_zero n)).comp
-          (Abelian.Ext.mk₀ (coefficientSheafMap g)) (add_zero n) = 0 := by
-      rw [Abelian.Ext.comp_assoc_of_third_deg_zero, Abelian.Ext.mk₀_comp_mk₀,
-        coefficientSheafMap_comp_coefficientSheafMap_eq_zero w, Abelian.Ext.mk₀_zero,
-        Abelian.Ext.comp_zero]
-    exact key x
+  rw [flatCohomologyMap_app_eq_ofHom, flatCohomologyMap_app_eq_ofHom]
+  exact (ShortComplex.ab_exact_iff_function_exact _).1
+    (Abelian.Ext.covariant_sequence_exact₂' _ hS n)
 
 /-- **Exactness at `Hⁿ_fppf(A, G'')`**: the sequence
 `Hⁿ_fppf(A, G) → Hⁿ_fppf(A, G'') → Hⁿ⁺¹_fppf(A, G')` is exact. -/
 theorem exact_flatCohomologyMap_flatCohomologyδ (n₀ n₁ : ℕ) (h : n₀ + 1 = n₁)
     (A : CommAlgCat.{u} R) :
     Function.Exact ((flatCohomologyMap g n₀).app A) ((flatCohomologyδ hS n₀ n₁ h).app A) := by
-  intro y
-  rw [flatCohomologyδ_app_apply]
-  refine ⟨fun hy ↦ ?_, ?_⟩
-  · obtain ⟨x, hx⟩ := Abelian.Ext.covariant_sequence_exact₃ _ hS y h hy
-    exact ⟨x, (flatCohomologyMap_app_apply g n₀ A x).trans hx⟩
-  · rintro ⟨x, rfl⟩
-    rw [flatCohomologyMap_app_apply]
-    have key (x : Abelian.Ext ((uliftFreeYonedaSheafFunctor.{u + 1}
-        (CommAlgCat.fppfTopology R)).obj (op A)) (coefficientSheaf G) n₀) :
-        (x.comp (Abelian.Ext.mk₀ (coefficientSheafMap g)) (add_zero n₀)).comp
-          hS.extClass h = 0 := by
-      rw [Abelian.Ext.comp_assoc_of_second_deg_zero, hS.comp_extClass, Abelian.Ext.comp_zero]
-    exact key x
+  rw [flatCohomologyMap_app_eq_ofHom]
+  -- The component of `flatCohomologyδ` at `A` is `flatCohomologyδApp`, which is by definition
+  -- postcomposition with the extension class.
+  exact (ShortComplex.ab_exact_iff_function_exact _).1
+    (Abelian.Ext.covariant_sequence_exact₃' _ hS n₀ n₁ h)
 
 /-- **Exactness at `Hⁿ⁺¹_fppf(A, G')`**: the sequence
 `Hⁿ_fppf(A, G'') → Hⁿ⁺¹_fppf(A, G') → Hⁿ⁺¹_fppf(A, G)` is exact. -/
 theorem exact_flatCohomologyδ_flatCohomologyMap (n₀ n₁ : ℕ) (h : n₀ + 1 = n₁)
     (A : CommAlgCat.{u} R) :
     Function.Exact ((flatCohomologyδ hS n₀ n₁ h).app A) ((flatCohomologyMap f n₁).app A) := by
-  intro y
-  rw [flatCohomologyMap_app_apply]
-  refine ⟨fun hy ↦ ?_, ?_⟩
-  · obtain ⟨x, hx⟩ := Abelian.Ext.covariant_sequence_exact₁ _ hS y hy h
-    exact ⟨x, (flatCohomologyδ_app_apply hS n₀ n₁ h A x).trans hx⟩
-  · rintro ⟨x, rfl⟩
-    rw [flatCohomologyδ_app_apply]
-    have key (x : Abelian.Ext ((uliftFreeYonedaSheafFunctor.{u + 1}
-        (CommAlgCat.fppfTopology R)).obj (op A)) (coefficientSheaf G'') n₀) :
-        (x.comp hS.extClass h).comp (Abelian.Ext.mk₀ (coefficientSheafMap f))
-          (add_zero n₁) = 0 := by
-      rw [Abelian.Ext.comp_assoc_of_third_deg_zero, hS.extClass_comp, Abelian.Ext.comp_zero]
-    exact key x
+  rw [flatCohomologyMap_app_eq_ofHom]
+  -- The component of `flatCohomologyδ` at `A` is `flatCohomologyδApp`, which is by definition
+  -- postcomposition with the extension class.
+  exact (ShortComplex.ab_exact_iff_function_exact _).1
+    (Abelian.Ext.covariant_sequence_exact₁' _ hS n₀ n₁ h)
 
 /-- **The degree-zero part of the long exact sequence, on points.** The sequence
 `G(A) → G''(A) → H¹_fppf(A, G')` is exact, where the second map is the connecting homomorphism
 read on points through `flatCohomologyZeroAddEquiv`: a point of `G''` comes from `G` exactly when
-the class of the `G'`-torsor of its local lifts vanishes. -/
+its image under the connecting homomorphism vanishes. -/
 theorem exact_pointsAddMap_flatCohomologyδ (A : CommAlgCat.{u} R) :
     Function.Exact ((pointsAddMap g).app A) fun y ↦
       (flatCohomologyδ hS 0 1 rfl).app A ((flatCohomologyZeroAddEquiv G'' A).symm ⟨y⟩) := by
