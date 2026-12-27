@@ -19,11 +19,11 @@ Let `m : κ → E` be a finite family in a real vector space of finite dimension
 `∑ i, w i • m i` with all `w i ∈ [0, 1]` and at most `d` of the coefficients `w i` strictly
 between `0` and `1`.
 
-The coefficient vectors representing the point form a nonempty compact convex subset of the cube
-`[0, 1]^κ`, which has an extreme point by the Krein–Milman lemma. If more than `d` coordinates of
-that point were fractional, the corresponding vectors `m i` would be linearly dependent, and
-moving the point both ways along a dependence would exhibit it as the midpoint of two other
-representations.
+The coefficient vectors representing the point form a nonempty compact polyhedron (a fibre of
+the cube `[0, 1]^κ`), which has an extreme point by the Krein–Milman lemma. If more than `d`
+coordinates of that point were fractional, the corresponding vectors `m i` would be linearly
+dependent, and a dependence would be a nonzero direction annihilated by every constraint active
+at the point, contradicting the vertex criterion `TauCeti.mem_extremePoints_polyhedron_iff`.
 
 This is the finite-dimensional rounding step in the proof of Lyapunov's convexity theorem for
 the range of an atomless vector measure: on a fine partition of the space, a simple density with
@@ -49,6 +49,49 @@ namespace TauCeti
 
 variable {κ E : Type*} [Fintype κ] [AddCommGroup E] [Module ℝ E] [FiniteDimensional ℝ E]
 
+omit [Fintype κ] [FiniteDimensional ℝ E] in
+/-- For a linear map `L` on `κ → ℝ` and `v ∈ [0, 1]^κ`, some `w ∈ [0, 1]^κ` with `L w = L v` is
+rigid: every `y ∈ ker L` vanishing on the coordinates where `w` is `0` or `1` is zero. Such a `w`
+is an extreme point of the fibre `{w ∈ [0, 1]^κ | L w = L v}`, a compact polyhedron. -/
+private theorem exists_mem_Icc_forall_mem_ker_eq_zero [Finite κ] (L : (κ → ℝ) →ₗ[ℝ] E) (v : κ → ℝ)
+    (hv : ∀ i, v i ∈ Icc (0 : ℝ) 1) :
+    ∃ w : κ → ℝ, (∀ i, w i ∈ Icc (0 : ℝ) 1) ∧ L w = L v ∧
+      ∀ y, L y = 0 → (∀ i, w i ∉ Ioo (0 : ℝ) 1 → y i = 0) → y = 0 := by
+  -- The cube `[0, 1]^κ` is a compact polyhedron.
+  let f : κ ⊕ κ → Module.Dual ℝ (κ → ℝ) := Sum.elim (LinearMap.proj ·) (-LinearMap.proj ·)
+  let c : κ ⊕ κ → ℝ := Sum.elim 0 (-1)
+  have hcube (w : κ → ℝ) : w ∈ polyhedron f c ↔ ∀ i, w i ∈ Icc (0 : ℝ) 1 := by
+    simp [f, c, forall_and]
+  have hcubeK : IsCompact (polyhedron f c) := by
+    rw [show polyhedron f c = Set.pi univ fun _ ↦ Icc (0 : ℝ) 1 from
+      Set.ext fun w ↦ (hcube w).trans Set.mem_univ_pi.symm]
+    exact isCompact_univ_pi fun _ ↦ isCompact_Icc
+  -- The `x ∈ ker L` with `v + x` in the cube form a compact polyhedron `K` in `ker L`.
+  let K : Set (LinearMap.ker L) :=
+    polyhedron (fun j ↦ f j ∘ₗ (LinearMap.ker L).subtype) (fun j ↦ c j - f j v)
+  have hmemK (x : LinearMap.ker L) : x ∈ K ↔ v + (x : κ → ℝ) ∈ polyhedron f c := by
+    simp only [K, mem_polyhedron, LinearMap.comp_apply, Submodule.subtype_apply, map_add,
+      sub_le_iff_le_add']
+  have hK : IsCompact K := by
+    rw [show K = (fun x : LinearMap.ker L ↦ v + (x : κ → ℝ)) ⁻¹' polyhedron f c from
+      Set.ext hmemK]
+    exact ((Homeomorph.addLeft v).isClosedEmbedding.comp
+      (LinearMap.ker L).isClosed_of_finiteDimensional.isClosedEmbedding_subtypeVal
+      ).isCompact_preimage hcubeK
+  -- An extreme point `x` of `K` gives `w = v + x`, rigid by the vertex criterion.
+  obtain ⟨x, hx⟩ := hK.extremePoints_nonempty ⟨0, (hmemK 0).2 (by simpa [hcube] using hv)⟩
+  obtain ⟨hxK, hxext⟩ := mem_extremePoints_polyhedron_iff.1 hx
+  set w : κ → ℝ := v + (x : κ → ℝ) with hw
+  refine ⟨w, (hcube w).1 ((hmemK x).1 hxK), by
+    rw [hw, map_add, LinearMap.mem_ker.1 x.property, add_zero], fun y hy hy0 ↦
+    congrArg Subtype.val (hxext ⟨y, LinearMap.mem_ker.2 hy⟩ fun j hj ↦ ?_)⟩
+  replace hj : f j w = c j := by
+    rw [mem_activeSet, LinearMap.comp_apply, Submodule.subtype_apply] at hj
+    rw [hw, map_add, hj, add_sub_cancel]
+  rcases j with i | i
+  · simpa [f] using hy0 i (by simp [show w i = 0 by simpa [f, c] using hj])
+  · simpa [f] using hy0 i (by simp [show w i = 1 by simpa [f, c] using hj])
+
 /-- Every point `∑ i, v i • m i` of the zonotope spanned by a finite family `m` in a real vector
 space of finite dimension `d`, with coefficients `v i ∈ [0, 1]`, can be written as
 `∑ i, w i • m i` with coefficients `w i ∈ [0, 1]` of which at most `d` lie strictly between `0`
@@ -58,18 +101,8 @@ theorem exists_sum_smul_eq_card_fractional_le (m : κ → E) (v : κ → ℝ)
     ∃ w : κ → ℝ, (∀ i, w i ∈ Icc (0 : ℝ) 1) ∧ ∑ i, w i • m i = ∑ i, v i • m i ∧
       #{i | w i ∈ Ioo (0 : ℝ) 1} ≤ finrank ℝ E := by
   classical
-  -- The representations of the point form a compact convex set `K` in `κ → ℝ`.
   let L : (κ → ℝ) →ₗ[ℝ] E := Fintype.linearCombination ℝ m
-  let K : Set (κ → ℝ) := (Set.pi univ fun _ ↦ Icc (0 : ℝ) 1) ∩ (· - v) ⁻¹' (LinearMap.ker L)
-  have hmemK (w : κ → ℝ) : w ∈ K ↔ (∀ i, w i ∈ Icc (0 : ℝ) 1) ∧ L w = L v := by
-    simp only [K, Set.mem_inter_iff, Set.mem_pi, Set.mem_univ, true_implies, Set.mem_preimage,
-      SetLike.mem_coe, LinearMap.mem_ker, map_sub, sub_eq_zero]
-  have hK : IsCompact K :=
-    (isCompact_univ_pi fun _ ↦ isCompact_Icc).inter_right
-      ((LinearMap.ker L).isClosed_of_finiteDimensional.preimage (continuous_sub_right v))
-  obtain ⟨w, hw⟩ := hK.extremePoints_nonempty ⟨v, (hmemK v).2 ⟨hv, rfl⟩⟩
-  obtain ⟨hwK, hwext⟩ := mem_extremePoints.1 hw
-  obtain ⟨hw01, hwL⟩ := (hmemK w).1 hwK
+  obtain ⟨w, hw01, hwL, hrigid⟩ := exists_mem_Icc_forall_mem_ker_eq_zero L v hv
   refine ⟨w, hw01, by simpa [L, Fintype.linearCombination_apply] using hwL, ?_⟩
   set J : Finset κ := {i | w i ∈ Ioo (0 : ℝ) 1}
   by_contra! hJ
@@ -84,26 +117,8 @@ theorem exists_sum_smul_eq_card_fractional_le (m : κ → E) (v : κ → ℝ)
   have hLl : L l = 0 := by
     simpa [L, Fintype.linearCombination_apply, Finsupp.linearCombination_apply,
       Finsupp.sum_fintype] using hl0
-  have hlJ' (i : κ) (hi : w i ∉ Ioo (0 : ℝ) 1) : l i = 0 :=
-    Finsupp.notMem_support_iff.1 fun h ↦ hi (by simpa [J] using hlJ h)
-  -- The cube is a polyhedron, and `l` does not change the constraints active at `w`.
-  let f : κ ⊕ κ → Module.Dual ℝ (κ → ℝ) := Sum.elim (LinearMap.proj ·) (-LinearMap.proj ·)
-  let c : κ ⊕ κ → ℝ := Sum.elim 0 (-1)
-  have hcube (w : κ → ℝ) : w ∈ polyhedron f c ↔ ∀ i, w i ∈ Icc (0 : ℝ) 1 := by
-    simp [f, c, forall_and]
-  have hact (j) (hj : j ∈ activeSet f c w) : f j l = 0 := by
-    rcases j with i | i
-    · simpa [f] using hlJ' i (by simp [show w i = 0 by simpa [f, c] using hj])
-    · simpa [f] using hlJ' i (by simp [show w i = 1 by simpa [f, c] using hj])
-  obtain ⟨t, htpos, ht⟩ := exists_pos_forall_add_smul_mem_polyhedron ((hcube w).2 hw01) ⇑l
-  have hmem (r : ℝ) (hr : |r| ≤ t) : w + r • ⇑l ∈ K :=
-    (hmemK _).2 ⟨(hcube _).1 (ht r hr fun j hj ↦ by simp [hact j hj]), by
-      rw [map_add, map_smul, hLl, smul_zero, add_zero, hwL]⟩
-  have hseg : w ∈ openSegment ℝ (w + t • ⇑l) (w + -t • ⇑l) :=
-    ⟨1 / 2, 1 / 2, by norm_num, by norm_num, by norm_num, by module⟩
-  have h := (hwext _ (hmem t (abs_of_pos htpos).le) _
-    (hmem (-t) (by rw [abs_neg, abs_of_pos htpos])) hseg).1
-  rw [add_eq_left, smul_eq_zero] at h
-  exact hl (FunLike.coe_zero_iff.1 ((h.resolve_left htpos.ne')))
+  -- The dependence vanishes off `J`, so it is zero by rigidity of `w`.
+  refine hl (FunLike.coe_zero_iff.1 (hrigid _ hLl fun i hi ↦ ?_))
+  exact Finsupp.notMem_support_iff.1 fun h ↦ hi (by simpa [J] using hlJ h)
 
 end TauCeti

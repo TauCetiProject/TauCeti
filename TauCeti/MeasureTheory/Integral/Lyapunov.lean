@@ -270,13 +270,9 @@ theorem exists_measurableSet_subset_setIntegral_eq_sum [IsFiniteMeasure P] [NoAt
     | zero => simpa using h₀.sum_eq
     | succ n ih => rw [ih, (hstep n).sum_eq, Finset.sum_range_succ _ (n + 1), add_assoc]
   -- The sets `Bs n` are disjoint and lie in `⋃ i, C i`; their union is the required set.
-  have hBsd : Pairwise (Disjoint on Bs) := by
-    have key (m n : ℕ) (h : m < n) : Disjoint (Bs m) (Bs n) := by
-      obtain ⟨n, rfl⟩ := Nat.exists_eq_add_of_lt h
-      exact (hBsD m).mono_right ((hstep _).subset_iUnion.trans (hanti (by omega)))
-    intro m n hmn
-    rcases lt_or_gt_of_ne hmn with h | h
-    exacts [key m n h, (key n m h).symm]
+  have hBsd : Pairwise (Disjoint on Bs) := (pairwise_disjoint_on _).2 fun m n h ↦ by
+    obtain ⟨n, rfl⟩ := Nat.exists_eq_add_of_lt h
+    exact (hBsD m).mono_right ((hstep _).subset_iUnion.trans (hanti (by omega)))
   have hBsC (n) : Bs n ⊆ ⋃ i, C i := by
     cases n with
     | zero => exact h₀.subset_iUnion
