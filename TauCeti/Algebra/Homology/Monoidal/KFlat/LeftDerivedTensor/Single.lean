@@ -184,7 +184,7 @@ theorem CategoryTheory.Functor.mapDerivedTensorComparison_derivedTensorSingle (A
   have hB := F.mapDerivedCategorySingleFunctor_inv_app_mapDerivedCategoryFactors_hom_app B
   have hAB := F.mapDerivedCategorySingleFunctor_inv_app_mapDerivedCategoryFactors_hom_app (A ⊗ B)
   have hγ := F.mapDerivedTensorComparison_fac_app_app F.mapCochainTensorCurriedIso.hom L M
-  rw [derivedTensorOfMapToCochain_app_app, mapCochainTensorCurriedIso_hom_app_app] at hγ
+  rw [mapCochainTensorCurriedIso_hom_app_app] at hγ
   have hσ := F.mapDerivedCategoryFactors.inv.naturality
     ((MonoidalCategory.curriedTensor C).mapBifunctorSingleIso A B 0 0).hom
   have hc := TauCeti.derivedTensorCounit_naturality

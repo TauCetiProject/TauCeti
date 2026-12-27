@@ -48,6 +48,10 @@ if `c` is a biproduct bicone of `A` and `B`, for instance the concrete product
   annihilate `Hⁿ(G, A)` in every degree.
 * `TauCeti.groupCohomology.smul_bijective` and `TauCeti.groupCohomology.nsmul_bijective`: a
   bijective scalar action on `A` induces a bijective scalar action on `Hⁿ(G, A)`.
+* `groupCohomology.map_bijective`: a compatible pair of bijections induces a bijection on
+  cohomology in every degree.
+* `groupCohomology.map_zero_injective`: in degree zero a compatible pair `(f, φ)` with `φ` injective
+  induces an injection, whatever `f` is.
 * `groupCohomology.apply_sub_eq_of_d₀₁_eq_mapCocycles₁`: if the restriction of a one-cocycle `F`
   along `f` is the coboundary of `x`, then `ρ (f g) x - x = F (f g)`.
 * `groupCohomology.resNatTrans_app_H1π_eq_zero_iff`: a class in `H¹(G, A)` restricts to zero on a
@@ -228,6 +232,31 @@ namespace groupCohomology
 open TauCeti.groupCohomology
 
 variable {k G : Type u} [CommRing k] [Group G]
+
+/-- A compatible pair `(f, φ)` consisting of an isomorphism of groups and an isomorphism of
+representations induces a bijection on cohomology in every degree. -/
+theorem map_bijective {H : Type u} [Group H] {A : Rep k H} {B : Rep k G} {f : G →* H}
+    (hf : Function.Bijective f) {φ : res f A ⟶ B} (hφ : Function.Bijective φ.hom) (n : ℕ) :
+    Function.Bijective (map f φ n) := by
+  let e := (MulEquiv.ofBijective f hf).symm
+  let e' : A.V ≃ₗ[k] B.V := LinearEquiv.ofBijective φ.hom.toLinearMap hφ
+  have he (h : H) : e'.toLinearMap ∘ₗ A.ρ h = B.ρ (e h) ∘ₗ e'.toLinearMap := by
+    obtain ⟨g, rfl⟩ := hf.surjective h
+    rw [← MulEquiv.ofBijective_apply f hf, MulEquiv.symm_apply_apply]
+    exact LinearMap.ext fun v ↦ Rep.hom_comm_apply φ g v
+  have h : (mapIso e e' he n).hom = map f φ n := (mapIso_hom _ _ _ n).trans <|
+    map_congr (by ext; simp [e]) (by ext; simp [e']) n
+  exact h ▸ (mapIso e e' he n).toLinearEquiv.bijective
+
+/-- In degree zero, a compatible pair `(f, φ)` with `φ` injective induces an injection: on
+invariants it is the restriction of `φ`. No hypothesis on `f` is needed. -/
+theorem map_zero_injective {H : Type u} [Group H] {A : Rep k H} {B : Rep k G} (f : G →* H)
+    {φ : res f A ⟶ B} (hφ : Function.Injective φ.hom) : Function.Injective (map f φ 0) := by
+  have : Mono φ.toModuleCatHom := (ModuleCat.mono_iff_injective _).2 hφ
+  have h : Mono (map f φ 0 ≫ (H0Iso B).hom ≫ (shortComplexH0 B).f) := by
+    rw [map_H0Iso_hom_f]
+    exact mono_comp _ _
+  exact (ModuleCat.mono_iff_injective _).1 (mono_of_mono _ ((H0Iso B).hom ≫ (shortComplexH0 B).f))
 
 /-- If `m : ℕ` annihilates every element of the representation `A`, then `m` annihilates
 `Hⁿ(G, A)` in every degree `n`. -/

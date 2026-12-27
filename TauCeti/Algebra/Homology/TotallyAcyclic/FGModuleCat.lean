@@ -58,7 +58,7 @@ theorem isTotallyAcyclicProjective_iff_isTotallyAcyclic
       (((forget₂ (FGModuleCat.{v} A) (ModuleCat.{v} A)).mapHomologicalComplex _).obj P) := by
   let F := forget₂ (FGModuleCat.{v} A) (ModuleCat.{v} A)
   have hac : ((F.mapHomologicalComplex _).obj P).Acyclic ↔ P.Acyclic :=
-    forall_congr' fun n ↦ (P.sc n).exact_map_iff_of_faithful F
+    F.mapHomologicalComplex_obj_acyclic_iff
   rw [isTotallyAcyclicProjective_iff_factor]
   -- Below, linear maps out of the terms of the underlying complex of modules are used as linear
   -- maps out of the underlying modules of the terms of `P`, and conversely. This is the

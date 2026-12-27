@@ -207,7 +207,7 @@ instance preservesFiniteColimits_sheafCompose_forget₂_moduleCat
     PreservesFiniteColimits (sheafCompose J (forget₂ (ModuleCat.{w} R) AddCommGrpCat.{w})) :=
   have := preservesSheafification_of_adjunction J
     (Adjunction.ofIsLeftAdjoint (forget₂ (ModuleCat.{w} R) AddCommGrpCat.{w}))
-  preservesFiniteColimits_sheafCompose_of_preservesSheafification J _
+  Functor.preservesFiniteColimits_sheafCompose_of_preservesSheafification _
 
 /-- Forgetting the module structures of a short exact sequence of sheaves of `R`-modules
 sectionwise leaves a short exact sequence of abelian sheaves. -/
