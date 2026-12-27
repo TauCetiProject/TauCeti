@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.CStarAlgebra.C0DirectSum
 public import TauCeti.Analysis.Matrix.GeneralLinearGroup.Unitization.Sum
+import TauCeti.Analysis.Matrix.GeneralLinearGroup.Unitization.Orthogonal
 
 /-!
 # `K₁` of `c₀` direct sums
@@ -62,8 +63,8 @@ theorem map_c0SumTrunc_apply (s : Finset ι) (x : UnitizationKOne ℂ (lp.c0Sum 
   induction s using Finset.induction_on with
   | empty => simp
   | insert j s hj ih =>
-    rw [map_apply_eq_mul_of_orthogonal (φ := (lp.c0SumSingle A j).comp (lp.c0SumEval A j))
-      (ψ := lp.c0SumTrunc A s) (lp.c0SumTrunc_insert_apply hj)
+    rw [map_apply_eq_mul_of_mul_eq_zero (α := (lp.c0SumSingle A j).comp (lp.c0SumEval A j))
+      (β := lp.c0SumTrunc A s) (lp.c0SumTrunc_insert_apply hj)
       (fun a b ↦ lp.c0SumSingle_mul_c0SumTrunc hj _ b), ih, Finset.prod_insert hj, map_comp,
       MonoidHom.comp_apply]
 

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Matrix.GeneralLinearGroup.StableComponent.Countable
 public import TauCeti.Analysis.Matrix.GeneralLinearGroup.Unitization.Basic
+import TauCeti.Analysis.Matrix.GeneralLinearGroup.Unitization.Orthogonal
 
 /-!
 # Orthogonal sums and point-norm limits of star homomorphisms on `K₁`
@@ -23,8 +24,8 @@ general linear group over `B⁺` is locally constant.
 
 ## Main statements
 
-* `TauCeti.UnitizationKOne.map_eq_mul_of_orthogonal`, `map_apply_eq_mul_of_orthogonal`:
-  additivity of `K₁` on orthogonal sums of star homomorphisms.
+* `TauCeti.UnitizationKOne.map_eq_mul_of_orthogonal`: additivity of `K₁` on orthogonal sums of
+  star homomorphisms.
 * `TauCeti.UnitizationKOne.eventually_map_apply_eq_of_tendsto`: point-norm limits of star
   homomorphisms eventually induce the same map on each class of `K₁`.
 
@@ -49,21 +50,8 @@ variable {A B : Type*} [NonUnitalCStarAlgebra A] [NonUnitalCStarAlgebra B]
 /-- **`K₁` is additive on orthogonal sums.** If `φ(a) ψ(b) = 0` for all `a, b` and
 `χ(a) = φ(a) + ψ(a)`, then `χ_* = φ_* · ψ_*` on `K₁`. -/
 theorem map_eq_mul_of_orthogonal {φ ψ χ : A →⋆ₙₐ[ℂ] B} (hχ : ∀ a, χ a = φ a + ψ a)
-    (hφψ : ∀ a b, φ a * ψ b = 0) : map χ = map φ * map ψ := by
-  refine MonoidHom.ext fun x ↦ Subtype.ext ?_
-  obtain ⟨n, u, hu, hx⟩ := exists_mk_eq x.property
-  simp only [mul_apply, Subgroup.coe_mul, coe_map, ← hx, StableComponentGroup.map_mk,
-    ← map_mul]
-  congr 1
-  refine Units.ext ?_
-  simp only [Units.val_mul, Units.coe_map, RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass]
-  exact Matrix.map_starMap_eq_mul_of_orthogonal hχ hφψ <| Matrix.ext fun i j ↦ by
-    simpa using congr_fun₂ (mem_unitizationGLFstOne_iff.1 hu) i j
-
-/-- Pointwise form of `TauCeti.UnitizationKOne.map_eq_mul_of_orthogonal`. -/
-theorem map_apply_eq_mul_of_orthogonal {φ ψ χ : A →⋆ₙₐ[ℂ] B} (hχ : ∀ a, χ a = φ a + ψ a)
-    (hφψ : ∀ a b, φ a * ψ b = 0) (x : UnitizationKOne ℂ A) : map χ x = map φ x * map ψ x := by
-  rw [map_eq_mul_of_orthogonal hχ hφψ, mul_apply]
+    (hφψ : ∀ a b, φ a * ψ b = 0) : map χ = map φ * map ψ :=
+  MonoidHom.ext (map_apply_eq_mul_of_mul_eq_zero hχ hφψ)
 
 /-- **Point-norm continuity of `K₁`.** If star homomorphisms `φ s` converge pointwise to `ψ`
 along a filter, then for every class `x` of `K₁(A)`, eventually `(φ s)_* x = ψ_* x`. -/

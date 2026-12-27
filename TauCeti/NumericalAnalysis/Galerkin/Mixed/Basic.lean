@@ -70,6 +70,9 @@ mixed finite element methods to approximation estimates.
   PDEs*, Springer, 2021: Proposition 50.1, Lemmas 50.2 and 50.3, Corollary 50.5 and Remark 50.6.
 * D. Boffi, F. Brezzi and M. Fortin, *Mixed Finite Element Methods and Applications*,
   Springer, 2013, §5.2.
+* An earlier formalization of a uniform quasi-optimality constant is
+  `exists_mixed_quasi_optimal_constant` in B. Braams, `lean-NASC`,
+  `NASC/Galerkin/VariationalAndMixed.lean`, <https://github.com/bjbraams/lean-NASC>.
 -/
 
 public section
