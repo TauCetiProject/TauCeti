@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Manifold.DifferentialForm.Wedge.Smooth.OneForm
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.CovariantDerivative
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.TensorialForm.AdjointBundle
 public import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Smooth
@@ -50,6 +51,8 @@ is the bracket. So `∇_X (β Y) - ∇_Y (β X) - β [X, Y]` is the class of
   tensorial one-forms on the base.
 * `TauCeti.AssociatedBundle.adTensorialFormsEquivAdjointBundleForms_adCurvature_add_apply`: the
   curvature of `A + b` on the base.
+* `TauCeti.AssociatedBundle.smoothExteriorCovDeriv_add_wedgeOneSection_eq`:
+  `d_∇ α + ½ [α ∧ α] = F_{A + b} - F_A` for smooth sections on the base.
 
 ## References
 
@@ -283,5 +286,48 @@ theorem degreeOneEquiv_symm_adTensorialOneFormsEquivSection (b : adTensorialForm
     degreeOneEquiv.symm (adTensorialOneFormsEquivSection b) =
       adTensorialFormsEquivAdjointBundleForms G P IB IG 1 b :=
   degreeOneEquiv.symm_apply_apply _
+
+section Curvature
+
+-- The norm on the model fibre `Hom(Hom(E, F), Hom(Hom(E, F), Λ² E* ⊗ F))` of quadratic terms.
+attribute [local instance] SmoothBundleForm.normedAddCommGroupOneFormToTwoForm
+  SmoothBundleForm.normedSpaceOneFormToTwoForm
+
+/-- Addition of continuous linear maps is continuous. This shortcut is needed for the module
+structure on fibrewise bilinear maps, the search for which otherwise exceeds its limit. -/
+local instance continuousAddContinuousLinearMapAssociatedExterior {V W : Type*} [AddCommGroup V]
+    [Module ℝ V] [TopologicalSpace V] [AddCommGroup W] [Module ℝ W] [TopologicalSpace W]
+    [IsTopologicalAddGroup W] : ContinuousAdd (V →L[ℝ] W) :=
+  IsTopologicalAddGroup.toContinuousAdd
+
+/-- **The curvature of `A + η` relative to that of `A`**: `d_A η + ½ [η ∧ η] = F_{A + η} - F_A`, as
+smooth `ad(P)`-valued two-forms on the base. -/
+theorem smoothExteriorCovDeriv_add_wedgeOneSection_eq [FiniteDimensional ℝ EB] [IB.Boundaryless]
+    [T2Space B] [IG.Boundaryless]
+    [ContMDiffVectorBundle ∞ (AdjointModule IG G) (AdjointBundle IG G P) IB]
+    {β : EG →L[ℝ] EG →L[ℝ] EG} (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆)
+    (hA : IsConnectionForm A) (η : adTensorialForms G P IB IG 1) :
+    haveI := contMDiffCovariantDerivative_covariantDerivative (F := AdjointModule IG G) hA ⊤
+    (covariantDerivative (F := AdjointModule IG G) A).smoothExteriorCovDeriv
+        (adTensorialOneFormsEquivSection η) +
+      ((wedgeOneSection ((2⁻¹ : ℝ) • AdjointBundle.lieSection IG G P IB)).clmApply
+        (adTensorialOneFormsEquivSection η)).clmApply (adTensorialOneFormsEquivSection η) =
+    (adTensorialFormsEquivAdjointBundleForms G P IB IG 2 (adCurvature hβ
+      (hA.add_isAdTensorialForm (mem_adTensorialForms.1 η.property)))).toContMDiffSection -
+        (adTensorialFormsEquivAdjointBundleForms G P IB IG 2
+          (adCurvature hβ hA)).toContMDiffSection := by
+  have := contMDiffCovariantDerivative_covariantDerivative (F := AdjointModule IG G) hA ⊤
+  refine eq_sub_of_add_eq' (ContMDiffSection.ext fun x ↦ ContinuousAlternatingMap.ext fun w ↦ ?_)
+  obtain ⟨u, v, rfl⟩ : ∃ u v, w = ![u, v] :=
+    ⟨w 0, w 1, funext fun i ↦ by fin_cases i <;> rfl⟩
+  simp only [ContMDiffSection.coe_add, Pi.add_apply, add_apply,
+    toContMDiffSection_apply, CovariantDerivative.smoothExteriorCovDeriv_apply,
+    degreeOneEquiv_symm_adTensorialOneFormsEquivSection]
+  refine .trans ?_
+    (adTensorialFormsEquivAdjointBundleForms_adCurvature_add_apply hβ hA η x u v).symm
+  rw [add_assoc]
+  simp [smul_sub, adTensorialOneFormsEquivSection_apply_apply]
+
+end Curvature
 
 end TauCeti.AssociatedBundle

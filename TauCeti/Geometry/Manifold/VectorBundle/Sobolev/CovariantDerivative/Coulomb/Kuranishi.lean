@@ -44,9 +44,9 @@ on two-forms, as over a surface.
 
 * `CovariantDerivative.IsMetricCompatible.exists_openPartialHomeomorph_preimage_harmonicOneForms`:
   Kuranishi's chart, which straightens the thickening onto the harmonic one-forms.
-* `CovariantDerivative.IsMetricCompatible.coulomb_eq_zero_iff_mem_kuranishiThickening`: the
-  solutions of `d_∇ α + Q (α, α) = 0` in the thickening are those for which `Q (α, α)` is orthogonal
-  to `ker d_∇*`.
+* `IsMetricCompatible.smoothFormalAdjoint_eq_zero_and_smoothExteriorCovDeriv_add_eq_zero_iff`:
+  the solutions of `∇* α = 0` and `d_∇ α + Q (α, α) = 0` are the elements of the thickening for
+  which `Q (α, α)` is orthogonal to `ker d_∇*`.
 
 ## References
 
@@ -162,8 +162,8 @@ variable (B : SquareChartPartition κ 𝓘(ℝ, CoordinateSpace n) ((CoordinateS
 all two-forms `η` with `d_∇* η = 0`. On an oriented surface these `η` are the Hodge duals of the
 parallel sections of `V`, so that finitely many equations cut the solutions out of the thickening.
 -/
-theorem IsMetricCompatible.coulomb_eq_zero_iff_mem_kuranishiThickening [MeasurableSpace M]
-    [BorelSpace M] (hcov : cov.IsMetricCompatible)
+theorem IsMetricCompatible.smoothFormalAdjoint_eq_zero_and_smoothExteriorCovDeriv_add_eq_zero_iff
+    [MeasurableSpace M] [BorelSpace M] (hcov : cov.IsMetricCompatible)
     (α : Cₛ^∞⟮I₀; CoordinateSpace n →L[ℝ] F, fun x : M ↦ TangentSpace I₀ x →L[ℝ] V x⟯) :
     cov.smoothFormalAdjoint (leviCivitaConnection I₀ M) α = 0 ∧
         cov.smoothExteriorCovDeriv α + (Q.clmApply α).clmApply α = 0 ↔

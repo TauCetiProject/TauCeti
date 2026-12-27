@@ -5,11 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.InnerProductSpace.HilbertSchmidt.AlternatingMap
+public import TauCeti.Analysis.InnerProductSpace.HodgeStar.VectorValued
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Exterior.DifferentialOperator
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Metric.Hom
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Extension
+import TauCeti.Geometry.Manifold.VectorBundle.Section.FormInner
 import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Support
+import TauCeti.Topology.Algebra.Module.Alternating.Basic
 
 /-!
 # The exterior codifferential as a formal adjoint, and harmonic one-forms
@@ -24,13 +26,13 @@ exterior covariant derivative `d_∇` on one-forms,
 if `η` or `α` has compact support. The left inner product is the Hilbert–Schmidt one, and the right
 one is `TauCeti.valuedFormInner`, in which `e_i ∧ e_j` for `i < j` is orthonormal.
 
-On a compact manifold this gives the energy identity of `Δ = d_∇* d_∇ + ∇ ∇*`,
+This gives the energy identity of `Δ = d_∇* d_∇ + ∇ ∇*`,
 
-`∫ ⟪Δ α, β⟫ dV = ∫ ⟨d_∇ α, d_∇ β⟩ dV + ∫ ⟪∇* α, ∇* β⟫ dV`,
+`∫ ⟪Δ α, β⟫ dV = ∫ ⟨d_∇ α, d_∇ β⟩ dV + ∫ ⟪∇* α, ∇* β⟫ dV`
 
-so that `Δ α = 0` if and only if `α` is harmonic: `∇* α = 0` and `d_∇ α = 0`. If `∇` is flat, then
-`d_∇ ∘ ∇ = 0`, hence `∇* ∘ d_∇* = 0`, and an equation `Δ α + d_∇* ζ = 0` splits into `∇* α = 0` and
-`d_∇* (d_∇ α + ζ) = 0`.
+for compactly supported `β`. On a compact manifold `Δ α = 0` if and only if `α` is harmonic:
+`∇* α = 0` and `d_∇ α = 0`. If `∇` is flat, then `d_∇ ∘ ∇ = 0`, hence `∇* ∘ d_∇* = 0`, and an
+equation `Δ α + d_∇* ζ = 0` splits into `∇* α = 0` and `d_∇* (d_∇ α + ζ) = 0`.
 
 ## Main definitions
 
@@ -38,16 +40,14 @@ so that `Δ α = 0` if and only if `α` is harmonic: `∇* α = 0` and `d_∇ α
 
 ## Main results
 
-* `CovariantDerivative.smoothExteriorCovDeriv_apply_eq_hom_sub_hom`: `d_∇` as the antisymmetrization
-  of the covariant derivative, for a torsion-free connection on the tangent bundle.
-* `CovariantDerivative.smoothExteriorCovDeriv_smoothCovariantDerivative_apply`: `d_∇ ∘ ∇` is the
-  curvature.
 * `IsMetricCompatible.integral_hilbertSchmidtInner_smoothExteriorCodifferential`:
   integration by parts for `d_∇*`.
 * `IsMetricCompatible.integral_hilbertSchmidtInner_smoothOneFormLaplacian`: the
   energy identity.
 * `IsMetricCompatible.ker_smoothOneFormLaplacian`: the kernel of `Δ` is the space
   of harmonic one-forms.
+* `IsMetricCompatible.smoothCovariantDerivative_eq_zero_of_smoothFormalAdjoint_add_eq_zero`: for a
+  flat connection, `∇* (d_∇* ζ + ∇ σ) = 0` implies `∇ σ = 0`.
 * `IsMetricCompatible.smoothOneFormLaplacian_add_smoothExteriorCodifferential_eq_zero_iff`:
   for a flat connection, `Δ α + d_∇* ζ = 0` if and only if `∇* α = 0` and `d_∇* (d_∇ α + ζ) = 0`.
 * `IsMetricCompatible.smoothExteriorCovDeriv_add_eq_zero_iff`: the obstruction to
@@ -69,61 +69,6 @@ open Bundle FiberBundle MeasureTheory TauCeti
 open scoped ContDiff Manifold RealInnerProductSpace
 
 namespace CovariantDerivative
-
-section TorsionFree
-
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
-  {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [T2Space M] [IsManifold I ∞ M]
-  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
-  {V : M → Type*} [TopologicalSpace (TotalSpace F V)]
-  [∀ x, AddCommGroup (V x)] [∀ x, Module ℝ (V x)]
-  [∀ x, TopologicalSpace (V x)] [∀ x, IsTopologicalAddGroup (V x)]
-  [∀ x, ContinuousSMul ℝ (V x)]
-  [FiberBundle F V] [VectorBundle ℝ F V] [ContMDiffVectorBundle ∞ F V I]
-  (cov : _root_.CovariantDerivative I F V) [ContMDiffCovariantDerivative cov ∞]
-  {covT : _root_.CovariantDerivative I E (TangentSpace I : M → Type _)}
-
-/-- **The exterior covariant derivative is the antisymmetrized covariant derivative**: for a
-torsion-free connection `∇ᵀ` on the tangent bundle, `d_∇ α (u, v) = (∇_u α) v - (∇_v α) u`, for the
-connection on `Hom(TM, V)` induced by `∇ᵀ` and `∇`. -/
-theorem smoothExteriorCovDeriv_apply_eq_hom_sub_hom (ht : covT.torsion = 0)
-    (α : Cₛ^∞⟮I; E →L[ℝ] F, fun x : M ↦ TangentSpace I x →L[ℝ] V x⟯) (x : M)
-    (u v : TangentSpace I x) :
-    cov.smoothExteriorCovDeriv α x ![u, v] = covT.hom cov α x u v - covT.hom cov α x v u := by
-  obtain ⟨X, hX, rfl⟩ := exists_contMDiff_section_eq I E ∞ u
-  obtain ⟨Y, hY, rfl⟩ := exists_contMDiff_section_eq I E ∞ v
-  have hX' := hX.mdifferentiableAt (x := x) (by simp)
-  have hY' := hY.mdifferentiableAt (x := x) (by simp)
-  have hα := α.contMDiff.mdifferentiableAt (x := x) (by simp)
-  rw [cov.smoothExteriorCovDeriv_apply_pair α hX' hY', hom_apply covT cov hα hY',
-    hom_apply covT cov hα hX', ← (torsion_eq_zero_iff covT).1 ht hX' hY', map_sub]
-  abel
-
-/-- **The square of the exterior covariant derivative is the curvature**:
-`d_∇ (∇σ) (u, v) = R(u, v) σ`. This is `CovariantDerivative.exteriorCovDerivOne_covariantOneForm`
-for smooth sections of bundles of forms. -/
-theorem smoothExteriorCovDeriv_smoothCovariantDerivative_apply [FiniteDimensional ℝ F]
-    (σ : Cₛ^∞⟮I; F, V⟯) (x : M) (u v : TangentSpace I x) :
-    cov.smoothExteriorCovDeriv (cov.smoothCovariantDerivative σ) x ![u, v] =
-      cov.curvatureTensor x u v (σ x) := by
-  have h : SmoothBundleForm.degreeOneEquiv.symm (cov.smoothCovariantDerivative σ) =
-      cov.covariantOneForm σ := by
-    refine (LinearEquiv.symm_apply_eq _).2 (ContMDiffSection.ext fun y ↦ ?_)
-    ext w
-    simp
-  rw [← cov.exteriorCovDerivOne_covariantOneForm σ x u v, SmoothBundleForm.eval₂_apply,
-    smoothExteriorCovDeriv_apply, h]
-
-/-- For a flat connection `d_∇ ∘ ∇ = 0`. -/
-theorem smoothExteriorCovDeriv_comp_smoothCovariantDerivative_eq_zero [FiniteDimensional ℝ F]
-    (hflat : ∀ x, cov.curvatureTensor x = 0) :
-    cov.smoothExteriorCovDeriv ∘ₗ cov.smoothCovariantDerivative = 0 := by
-  refine LinearMap.ext fun σ ↦ ContMDiffSection.ext fun x ↦ ContinuousAlternatingMap.ext fun w ↦ ?_
-  obtain ⟨u, v, rfl⟩ : ∃ u v, w = ![u, v] := ⟨w 0, w 1, by ext i; fin_cases i <;> rfl⟩
-  simp [smoothExteriorCovDeriv_smoothCovariantDerivative_apply, hflat x]
-
-end TorsionFree
 
 section Harmonic
 
@@ -240,8 +185,6 @@ private theorem sum_hilbertSchmidtInner_hom_eq (cov : _root_.CovariantDerivative
           (covT.hom cov α x (stdOrthonormalBasis ℝ (TangentSpace I x) i)) =
       valuedFormInner (TangentSpace I x) (V x) 2 (η x) (cov.smoothExteriorCovDeriv α x) := by
   set b := stdOrthonormalBasis ℝ (TangentSpace I x)
-  have hswap (u v : TangentSpace I x) : η x ![u, v] = -η x ![v, u] := by
-    simpa using (η x).toAlternatingMap.map_swap ![v, u] (i := 0) (j := 1) (by decide)
   have h := two_mul_valuedFormInner_two_eq_sum b (η x) (cov.smoothExteriorCovDeriv α x)
   simp only [cov.smoothExteriorCovDeriv_apply_eq_hom_sub_hom ht, inner_sub_right,
     Finset.sum_sub_distrib] at h
@@ -250,7 +193,7 @@ private theorem sum_hilbertSchmidtInner_hom_eq (cov : _root_.CovariantDerivative
     SmoothBundleForm.toBilinearSection_apply_apply]
   have h' : ∑ j, ∑ i, ⟪η x ![b i, b j], covT.hom cov α x (b j) (b i)⟫ =
       -∑ i, ∑ j, ⟪η x ![b i, b j], covT.hom cov α x (b i) (b j)⟫ := by
-    simp only [← Finset.sum_neg_distrib, ← inner_neg_left, ← hswap]
+    simp only [← Finset.sum_neg_distrib, ← inner_neg_left, ← (η x).apply_vecCons_swap]
   rw [h'] at h
   simpa using (by linarith : _ = valuedFormInner (TangentSpace I x) (V x) 2 (η x) _)
 
@@ -286,6 +229,40 @@ theorem IsMetricCompatible.integral_hilbertSchmidtInner_smoothExteriorCodifferen
   simpa only [hilbertSchmidtRiemannianMetric_inner, smoothExteriorCodifferential_apply,
     sum_hilbertSchmidtInner_hom_eq cov (torsion_leviCivitaConnection_eq_zero I)] using key
 
+/-- **The energy of the one-form Laplacian**: for a metric connection,
+`∫ ⟪(d_∇* d_∇ + ∇ ∇*) α, β⟫ dV = ∫ ⟨d_∇ α, d_∇ β⟩ dV + ∫ ⟪∇* α, ∇* β⟫ dV` if `β` has compact
+support. -/
+theorem IsMetricCompatible.integral_hilbertSchmidtInner_smoothOneFormLaplacian
+    (hcov : cov.IsMetricCompatible)
+    (α β : Cₛ^∞⟮I; E →L[ℝ] F, fun x : M ↦ TangentSpace I x →L[ℝ] V x⟯)
+    (hβ : IsCompact β.tsupport) :
+    ∫ x, (cov.smoothOneFormLaplacian (leviCivitaConnection I M) α x).hilbertSchmidtInner (β x)
+        ∂riemannianVolume I M =
+      ∫ x, valuedFormInner (TangentSpace I x) (V x) 2 (cov.smoothExteriorCovDeriv α x)
+          (cov.smoothExteriorCovDeriv β x) ∂riemannianVolume I M +
+        ∫ x, ⟪cov.smoothFormalAdjoint (leviCivitaConnection I M) α x,
+          cov.smoothFormalAdjoint (leviCivitaConnection I M) β x⟫ ∂riemannianVolume I M := by
+  have : IsManifold I (∞ + 1) M := by simpa using (inferInstance : IsManifold I ∞ M)
+  have hint (γ : Cₛ^∞⟮I; E →L[ℝ] F, fun x : M ↦ TangentSpace I x →L[ℝ] V x⟯) :
+      Integrable (fun x ↦ (γ x).hilbertSchmidtInner (β x)) (riemannianVolume I M) :=
+    (γ.contMDiff.hilbertSchmidtInner_bundle β.contMDiff).continuous.integrable_of_hasCompactSupport
+      (.intro' hβ β.isClosed_tsupport fun x hx ↦ by simp [β.eq_zero_of_notMem_tsupport hx])
+  have hN : ∫ x, ⟪cov.smoothFormalAdjoint (leviCivitaConnection I M) β x,
+        cov.smoothFormalAdjoint (leviCivitaConnection I M) α x⟫ ∂riemannianVolume I M =
+      ∫ x, (β x).hilbertSchmidtInner (cov.smoothCovariantDerivative
+        (cov.smoothFormalAdjoint (leviCivitaConnection I M) α) x) ∂riemannianVolume I M := by
+    simpa only [coe_smoothCovariantDerivative, coe_smoothFormalAdjoint] using
+      hcov.integral_inner_formalAdjoint_of_isCompact_left β.contMDiff
+        (cov.smoothFormalAdjoint (leviCivitaConnection I M) α).contMDiff
+        (by simpa only [ContMDiffSection.tsupport_def] using hβ)
+  rw [← hcov.integral_hilbertSchmidtInner_smoothExteriorCodifferential _ _ (.inr hβ)]
+  simp_rw [real_inner_comm (cov.smoothFormalAdjoint (leviCivitaConnection I M) β _)] at hN ⊢
+  rw [hN]
+  simp_rw [(β _).hilbertSchmidtInner_comm]
+  rw [← integral_add (hint _) (hint _)]
+  simp only [smoothOneFormLaplacian_def, LinearMap.add_apply, LinearMap.comp_apply,
+    ContMDiffSection.coe_add, Pi.add_apply, ContinuousLinearMap.hilbertSchmidtInner_add_left]
+
 end FormalAdjoint
 
 section Compact
@@ -302,103 +279,7 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   [IsContMDiffRiemannianBundle I ∞ F V]
   {cov : _root_.CovariantDerivative I F V} [ContMDiffCovariantDerivative cov ∞]
 
-omit [T2Space M] in
-/-- The metric contraction of two smooth one-forms with values in a bundle carrying a smooth metric
-`g` is continuous. -/
-private theorem continuous_sum_inner {F' : Type*} [NormedAddCommGroup F'] [NormedSpace ℝ F']
-    {W : M → Type*} [TopologicalSpace (TotalSpace F' W)]
-    [∀ x, AddCommGroup (W x)] [∀ x, Module ℝ (W x)] [∀ x, TopologicalSpace (W x)]
-    [∀ x, IsTopologicalAddGroup (W x)] [∀ x, ContinuousSMul ℝ (W x)]
-    [FiberBundle F' W] [VectorBundle ℝ F' W]
-    (g : ContMDiffRiemannianMetric I ∞ F' W)
-    (A B : Cₛ^∞⟮I; E →L[ℝ] F', fun x : M ↦ TangentSpace I x →L[ℝ] W x⟯) :
-    Continuous fun x ↦ ∑ i, g.inner x (A x (stdOrthonormalBasis ℝ (TangentSpace I x) i))
-        (B x (stdOrthonormalBasis ℝ (TangentSpace I x) i)) := by
-  have : IsManifold I (∞ + 1) M := by simpa using (inferInstance : IsManifold I ∞ M)
-  let _ : RiemannianBundle W := ⟨g.toRiemannianMetric⟩
-  have : IsContMDiffRiemannianBundle I ∞ F' W := ⟨⟨g.inner, g.contMDiff, fun _ _ _ ↦ rfl⟩⟩
-  simpa only [ContinuousLinearMap.hilbertSchmidtInner_eq_sum _ _ (stdOrthonormalBasis ℝ _),
-    Bundle.ContMDiffRiemannianMetric.inner_riemannianBundle] using
-    (A.contMDiff.hilbertSchmidtInner_bundle B.contMDiff).continuous
-
-/-- The pointwise inner product of two smooth `V`-valued two-forms is continuous. -/
-theorem continuous_valuedFormInner_two
-    (φ ψ : Cₛ^∞⟮I; E [⋀^Fin 2]→L[ℝ] F, fun x : M ↦ TangentSpace I x [⋀^Fin 2]→L[ℝ] V x⟯) :
-    Continuous fun x ↦ valuedFormInner (TangentSpace I x) (V x) 2 (φ x) (ψ x) := by
-  have : IsManifold I (∞ + 1) M := by simpa using (inferInstance : IsManifold I ∞ M)
-  refine ((continuous_sum_inner (hilbertSchmidtRiemannianMetric I M ∞ F V)
-    (SmoothBundleForm.toBilinearSection (SmoothBundleForm.ofContMDiffSection φ))
-    (SmoothBundleForm.toBilinearSection (SmoothBundleForm.ofContMDiffSection ψ))).const_mul
-      (2⁻¹ : ℝ)).congr fun x ↦ ?_
-  have h := two_mul_valuedFormInner_two_eq_sum (stdOrthonormalBasis ℝ (TangentSpace I x))
-    (φ x) (ψ x)
-  simp only [hilbertSchmidtRiemannianMetric_inner,
-    ContinuousLinearMap.hilbertSchmidtInner_eq_sum _ _ (stdOrthonormalBasis ℝ (TangentSpace I x)),
-    SmoothBundleForm.toBilinearSection_apply_apply, SmoothBundleForm.coe_ofContMDiffSection,
-    ← h]
-  ring
-
-variable [CompactSpace M] [MeasurableSpace M] [BorelSpace M]
-
-/-- The `L²` inner product of two-forms is definite. -/
-theorem eq_zero_of_integral_valuedFormInner_self_eq_zero
-    {φ : Cₛ^∞⟮I; E [⋀^Fin 2]→L[ℝ] F, fun x : M ↦ TangentSpace I x [⋀^Fin 2]→L[ℝ] V x⟯}
-    (h : ∫ x, valuedFormInner (TangentSpace I x) (V x) 2 (φ x) (φ x) ∂riemannianVolume I M = 0) :
-    φ = 0 := by
-  have hc := continuous_valuedFormInner_two φ φ
-  have h0 := (hc.ae_eq_iff_eq (riemannianVolume I M) continuous_const).1
-    ((integral_eq_zero_iff_of_nonneg (fun x ↦ valuedFormInner_self_nonneg (φ x))
-      (hc.integrable_of_hasCompactSupport (.of_compactSpace _))).1 h)
-  exact ContMDiffSection.ext fun x ↦ valuedFormInner_self_eq_zero_iff.1 (congrFun h0 x)
-
-omit [T2Space M] [FiniteDimensional ℝ F] [ContMDiffVectorBundle ∞ F V I] in
-/-- The `L²` inner product of one-forms is definite. -/
-theorem eq_zero_of_integral_hilbertSchmidtInner_self_eq_zero
-    {α : Cₛ^∞⟮I; E →L[ℝ] F, fun x : M ↦ TangentSpace I x →L[ℝ] V x⟯}
-    (h : ∫ x, (α x).hilbertSchmidtInner (α x) ∂riemannianVolume I M = 0) : α = 0 := by
-  have : IsManifold I (∞ + 1) M := by simpa using (inferInstance : IsManifold I ∞ M)
-  have hc := (α.contMDiff.hilbertSchmidtInner_bundle α.contMDiff).continuous
-  have h0 := (hc.ae_eq_iff_eq (riemannianVolume I M) continuous_const).1
-    ((integral_eq_zero_iff_of_nonneg
-      (fun x ↦ ContinuousLinearMap.hilbertSchmidtInner_self_nonneg (α x))
-      (hc.integrable_of_hasCompactSupport (.of_compactSpace _))).1 h)
-  exact ContMDiffSection.ext fun x ↦
-    (ContinuousLinearMap.hilbertSchmidtInner_self_eq_zero_iff _).1 (congrFun h0 x)
-
-variable [I.Boundaryless]
-
-/-- **The energy of the one-form Laplacian**: for a metric connection,
-`∫ ⟪(d_∇* d_∇ + ∇ ∇*) α, β⟫ dV = ∫ ⟨d_∇ α, d_∇ β⟩ dV + ∫ ⟪∇* α, ∇* β⟫ dV`. -/
-theorem IsMetricCompatible.integral_hilbertSchmidtInner_smoothOneFormLaplacian
-    (hcov : cov.IsMetricCompatible)
-    (α β : Cₛ^∞⟮I; E →L[ℝ] F, fun x : M ↦ TangentSpace I x →L[ℝ] V x⟯) :
-    ∫ x, (cov.smoothOneFormLaplacian (leviCivitaConnection I M) α x).hilbertSchmidtInner (β x)
-        ∂riemannianVolume I M =
-      ∫ x, valuedFormInner (TangentSpace I x) (V x) 2 (cov.smoothExteriorCovDeriv α x)
-          (cov.smoothExteriorCovDeriv β x) ∂riemannianVolume I M +
-        ∫ x, ⟪cov.smoothFormalAdjoint (leviCivitaConnection I M) α x,
-          cov.smoothFormalAdjoint (leviCivitaConnection I M) β x⟫ ∂riemannianVolume I M := by
-  have : IsManifold I (∞ + 1) M := by simpa using (inferInstance : IsManifold I ∞ M)
-  have hint (γ δ : Cₛ^∞⟮I; E →L[ℝ] F, fun x : M ↦ TangentSpace I x →L[ℝ] V x⟯) :
-      Integrable (fun x ↦ (γ x).hilbertSchmidtInner (δ x)) (riemannianVolume I M) :=
-    (γ.contMDiff.hilbertSchmidtInner_bundle δ.contMDiff).continuous.integrable_of_hasCompactSupport
-      (.of_compactSpace _)
-  have hN : ∫ x, ⟪cov.smoothFormalAdjoint (leviCivitaConnection I M) β x,
-        cov.smoothFormalAdjoint (leviCivitaConnection I M) α x⟫ ∂riemannianVolume I M =
-      ∫ x, (β x).hilbertSchmidtInner (cov.smoothCovariantDerivative
-        (cov.smoothFormalAdjoint (leviCivitaConnection I M) α) x) ∂riemannianVolume I M := by
-    simpa only [coe_smoothCovariantDerivative, coe_smoothFormalAdjoint] using
-      hcov.integral_inner_formalAdjoint β.contMDiff
-        (cov.smoothFormalAdjoint (leviCivitaConnection I M) α).contMDiff
-        isClosed_closure.isCompact
-  rw [← hcov.integral_hilbertSchmidtInner_smoothExteriorCodifferential _ _
-    (.inl (ContMDiffSection.isClosed_tsupport _).isCompact)]
-  simp_rw [real_inner_comm (cov.smoothFormalAdjoint (leviCivitaConnection I M) β _)] at hN ⊢
-  rw [hN]
-  simp_rw [(β _).hilbertSchmidtInner_comm]
-  rw [← integral_add (hint _ _) (hint _ _)]
-  simp only [smoothOneFormLaplacian_def, LinearMap.add_apply, LinearMap.comp_apply,
-    ContMDiffSection.coe_add, Pi.add_apply, ContinuousLinearMap.hilbertSchmidtInner_add_left]
+variable [CompactSpace M] [MeasurableSpace M] [BorelSpace M] [I.Boundaryless]
 
 /-- **The obstruction to solving `d_∇ α + ζ = 0`.** Suppose that `d_∇* (d_∇ α + ζ) = 0` on a compact
 manifold. Then `d_∇ α + ζ` vanishes if and only if `ζ` is `L²`-orthogonal to every two-form `η` with
@@ -421,14 +302,16 @@ theorem IsMetricCompatible.smoothExteriorCovDeriv_add_eq_zero_iff
       (.inl (ContMDiffSection.isClosed_tsupport _).isCompact)
     simp only [hη, ContMDiffSection.coe_zero, Pi.zero_apply,
       ContinuousLinearMap.hilbertSchmidtInner_zero_left, integral_zero] at hd
-    have hint (ψ) := (continuous_valuedFormInner_two η ψ).integrable_of_hasCompactSupport
-      (μ := riemannianVolume I M) (.of_compactSpace _)
+    have hint (ψ) :=
+      (ContMDiffSection.continuous_valuedFormInner_two η ψ).integrable_of_hasCompactSupport
+        (μ := riemannianVolume I M) (.of_compactSpace _)
     simp only [ContMDiffSection.coe_add, Pi.add_apply, map_add]
     rw [integral_add (hint _) (hint _), ← hd, zero_add]
   refine ⟨fun h0 η hη ↦ ?_, fun h0 ↦ ?_⟩
   · rw [← key η hη, h0]
     simp
-  · exact eq_zero_of_integral_valuedFormInner_self_eq_zero ((key _ h).trans (h0 _ h))
+  · exact ContMDiffSection.eq_zero_of_integral_valuedFormInner_self_eq_zero
+      (ContMDiffSection.isClosed_tsupport _).isCompact ((key _ h).trans (h0 _ h))
 
 end Compact
 
@@ -449,7 +332,8 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
 
 namespace IsMetricCompatible
 
-/-- **The range of `d_∇*` meets the kernel of `d_∇` trivially.** -/
+/-- **The range of `d_∇*` meets the kernel of `d_∇` trivially**, on a compact manifold and for a
+metric connection. -/
 theorem disjoint_range_smoothExteriorCodifferential_ker_smoothExteriorCovDeriv
     (hcov : cov.IsMetricCompatible) :
     Disjoint (LinearMap.range (cov.smoothExteriorCodifferential (leviCivitaConnection I M)))
@@ -458,7 +342,8 @@ theorem disjoint_range_smoothExteriorCodifferential_ker_smoothExteriorCovDeriv
   have : BorelSpace M := ⟨rfl⟩
   refine Submodule.disjoint_def.2 ?_
   rintro _ ⟨η, rfl⟩ hη
-  refine eq_zero_of_integral_hilbertSchmidtInner_self_eq_zero ?_
+  refine ContMDiffSection.eq_zero_of_integral_hilbertSchmidtInner_self_eq_zero
+    (μ := riemannianVolume I M) (ContMDiffSection.isClosed_tsupport _).isCompact ?_
   rw [hcov.integral_hilbertSchmidtInner_smoothExteriorCodifferential _ _
     (.inl (ContMDiffSection.isClosed_tsupport _).isCompact), LinearMap.mem_ker.1 hη]
   simp
@@ -474,6 +359,7 @@ theorem ker_smoothOneFormLaplacian (hcov : cov.IsMetricCompatible) :
     (V := V)
   refine le_antisymm (fun α hα ↦ ?_) fun α hα ↦ ?_
   · have h := hcov.integral_hilbertSchmidtInner_smoothOneFormLaplacian α α
+      (ContMDiffSection.isClosed_tsupport _).isCompact
     rw [LinearMap.mem_ker.1 hα] at h
     simp only [ContMDiffSection.coe_zero, Pi.zero_apply,
       ContinuousLinearMap.hilbertSchmidtInner_zero_left, integral_zero] at h
@@ -482,10 +368,11 @@ theorem ker_smoothOneFormLaplacian (hcov : cov.IsMetricCompatible) :
       (integral_nonneg fun x ↦ real_inner_self_nonneg)).1 h.symm
     exact mem_harmonicOneForms.2 ⟨ContMDiffSection.eq_zero_of_integral_inner_self_eq_zero
       (ContMDiffSection.isClosed_tsupport _).isCompact h'.2,
-      eq_zero_of_integral_valuedFormInner_self_eq_zero h'.1⟩
+      ContMDiffSection.eq_zero_of_integral_valuedFormInner_self_eq_zero
+        (ContMDiffSection.isClosed_tsupport _).isCompact h'.1⟩
   · simp [smoothOneFormLaplacian_def, (mem_harmonicOneForms.1 hα).1, (mem_harmonicOneForms.1 hα).2]
 
-/-- **For a flat metric connection `∇* ∘ d_∇* = 0`.** -/
+/-- **For a flat metric connection `∇* ∘ d_∇* = 0`**, on a compact manifold. -/
 theorem smoothFormalAdjoint_comp_smoothExteriorCodifferential_eq_zero
     (hcov : cov.IsMetricCompatible) (hflat : ∀ x, cov.curvatureTensor x = 0) :
     cov.smoothFormalAdjoint (leviCivitaConnection I M) ∘ₗ
@@ -508,9 +395,26 @@ theorem smoothFormalAdjoint_comp_smoothExteriorCodifferential_eq_zero
     cov.smoothExteriorCovDeriv_comp_smoothCovariantDerivative_eq_zero hflat] at h
   simpa [hσ] using h
 
-/-- **Kuranishi's equations.** For a flat metric connection and a two-form `ζ`, the elliptic
-equation `(d_∇* d_∇ + ∇ ∇*) α + d_∇* ζ = 0` is equivalent to the two equations `∇* α = 0` and
-`d_∇* (d_∇ α + ζ) = 0`. -/
+/-- **The exact part of a solution of `∇* (d_∇* ζ + ∇ σ) = 0` vanishes**, on a compact manifold
+and for a flat metric connection: then `∇ σ = 0`. Indeed `∇* ∘ d_∇* = 0`, and the range of `∇` meets
+the kernel of `∇*` trivially. -/
+theorem smoothCovariantDerivative_eq_zero_of_smoothFormalAdjoint_add_eq_zero
+    (hcov : cov.IsMetricCompatible) (hflat : ∀ x, cov.curvatureTensor x = 0)
+    {ζ : Cₛ^∞⟮I; E [⋀^Fin 2]→L[ℝ] F, fun x : M ↦ TangentSpace I x [⋀^Fin 2]→L[ℝ] V x⟯}
+    {σ : Cₛ^∞⟮I; F, V⟯}
+    (h : cov.smoothFormalAdjoint (leviCivitaConnection I M)
+      (cov.smoothExteriorCodifferential (leviCivitaConnection I M) ζ +
+        cov.smoothCovariantDerivative σ) = 0) :
+    cov.smoothCovariantDerivative σ = 0 := by
+  rw [map_add, ← LinearMap.comp_apply (cov.smoothFormalAdjoint (leviCivitaConnection I M)),
+    hcov.smoothFormalAdjoint_comp_smoothExteriorCodifferential_eq_zero hflat,
+    LinearMap.zero_apply, zero_add] at h
+  exact Submodule.disjoint_def.1
+    hcov.disjoint_range_smoothCovariantDerivative_ker_smoothFormalAdjoint _ ⟨_, rfl⟩ h
+
+/-- **Kuranishi's equations.** On a compact manifold, for a flat metric connection and a two-form
+`ζ`, the elliptic equation `(d_∇* d_∇ + ∇ ∇*) α + d_∇* ζ = 0` is equivalent to the two equations
+`∇* α = 0` and `d_∇* (d_∇ α + ζ) = 0`. -/
 theorem smoothOneFormLaplacian_add_smoothExteriorCodifferential_eq_zero_iff
     (hcov : cov.IsMetricCompatible) (hflat : ∀ x, cov.curvatureTensor x = 0)
     (α : Cₛ^∞⟮I; E →L[ℝ] F, fun x : M ↦ TangentSpace I x →L[ℝ] V x⟯)
@@ -529,13 +433,9 @@ theorem smoothOneFormLaplacian_add_smoothExteriorCodifferential_eq_zero_iff
     exact add_right_comm _ _ _
   rw [hΔ]
   refine ⟨fun h ↦ ?_, fun h ↦ by rw [h.1, h.2, map_zero, add_zero]⟩
-  -- Applying `∇*` gives `∇* ∇ ∇* α = 0`, hence `∇ ∇* α = 0` and `∇* α = 0`.
-  have h' := congrArg (cov.smoothFormalAdjoint (leviCivitaConnection I M)) h
-  rw [map_add, ← LinearMap.comp_apply (cov.smoothFormalAdjoint (leviCivitaConnection I M)),
-    hcov.smoothFormalAdjoint_comp_smoothExteriorCodifferential_eq_zero hflat,
-    LinearMap.zero_apply, zero_add, map_zero] at h'
-  have h1 := Submodule.disjoint_def.1
-    hcov.disjoint_range_smoothCovariantDerivative_ker_smoothFormalAdjoint _ ⟨_, rfl⟩ h'
+  -- Applying `∇*` gives `∇ ∇* α = 0`, hence `∇* α = 0`.
+  have h1 := hcov.smoothCovariantDerivative_eq_zero_of_smoothFormalAdjoint_add_eq_zero hflat
+    ((congrArg (cov.smoothFormalAdjoint (leviCivitaConnection I M)) h).trans (map_zero _))
   refine ⟨Submodule.disjoint_def.1
     hcov.disjoint_range_smoothFormalAdjoint_ker_smoothCovariantDerivative _ ⟨_, rfl⟩ h1, ?_⟩
   rwa [h1, add_zero] at h

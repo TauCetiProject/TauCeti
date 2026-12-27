@@ -9,7 +9,6 @@ public import TauCeti.Analysis.Calculus.CoordinateDeriv
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Exterior.FormalAdjoint
 import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Elliptic.RealCokernel
 import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.SmoothDensity
-import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Metric.Hom
 
 /-!
 # The Hodge decomposition of vector-valued one-forms
@@ -110,8 +109,10 @@ theorem isCompl_range_ker_smoothOneFormLaplacian (hcov : cov.IsMetricCompatible)
       (leviCivitaConnection I₀ M)).isSectionElliptic fun α β ↦ ?_
   simp only [hilbertSchmidtRiemannianMetric_inner]
   simp_rw [(α _).hilbertSchmidtInner_comm]
-  rw [hcov.integral_hilbertSchmidtInner_smoothOneFormLaplacian,
-    hcov.integral_hilbertSchmidtInner_smoothOneFormLaplacian]
+  rw [hcov.integral_hilbertSchmidtInner_smoothOneFormLaplacian _ _
+      (ContMDiffSection.isClosed_tsupport _).isCompact,
+    hcov.integral_hilbertSchmidtInner_smoothOneFormLaplacian _ _
+      (ContMDiffSection.isClosed_tsupport _).isCompact]
   simp_rw [valuedFormInner_comm (cov.smoothExteriorCovDeriv α _),
     real_inner_comm (cov.smoothFormalAdjoint (leviCivitaConnection I₀ M) α _)]
 
@@ -132,10 +133,6 @@ theorem range_smoothExteriorCodifferential_le_range_smoothOneFormLaplacian
     LinearMap.range (cov.smoothExteriorCodifferential (leviCivitaConnection I₀ M)) ≤
       LinearMap.range (cov.smoothOneFormLaplacian (leviCivitaConnection I₀ M)) := by
   rintro _ ⟨η, rfl⟩
-  have hNd := hcov.smoothFormalAdjoint_comp_smoothExteriorCodifferential_eq_zero hflat
-  have hN (ζ) : cov.smoothFormalAdjoint (leviCivitaConnection I₀ M)
-      (cov.smoothExteriorCodifferential (leviCivitaConnection I₀ M) ζ) = 0 :=
-    LinearMap.congr_fun hNd ζ
   -- Decompose `d_∇* η = Δ β + h` with `h` harmonic.
   obtain ⟨_, ⟨β, rfl⟩, h, hh, hsum⟩ := Submodule.mem_sup.1
     (hcov.isCompl_range_ker_smoothOneFormLaplacian.sup_eq_top ▸ Submodule.mem_top
@@ -149,10 +146,13 @@ theorem range_smoothExteriorCodifferential_le_range_smoothOneFormLaplacian
   -- Applying `∇*` gives `∇ ∇* β = 0`, so `h` is coexact and closed.
   have h1 : cov.smoothCovariantDerivative
       (cov.smoothFormalAdjoint (leviCivitaConnection I₀ M) β) = 0 := by
-    refine Submodule.disjoint_def.1
-      hcov.disjoint_range_smoothCovariantDerivative_ker_smoothFormalAdjoint _ ⟨_, rfl⟩ ?_
+    refine hcov.smoothCovariantDerivative_eq_zero_of_smoothFormalAdjoint_add_eq_zero hflat
+      (ζ := cov.smoothExteriorCovDeriv β) ?_
     have := congrArg (cov.smoothFormalAdjoint (leviCivitaConnection I₀ M)) hsum
-    rwa [hΔ, map_add, map_add, hN, hN, (mem_harmonicOneForms.1 hh).1, zero_add, add_zero] at this
+    rwa [map_add, (mem_harmonicOneForms.1 hh).1, add_zero, hΔ, ← LinearMap.comp_apply
+      (cov.smoothFormalAdjoint (leviCivitaConnection I₀ M)),
+      hcov.smoothFormalAdjoint_comp_smoothExteriorCodifferential_eq_zero hflat,
+      LinearMap.zero_apply] at this
   have h2 : h = 0 := by
     refine Submodule.disjoint_def.1
       hcov.disjoint_range_smoothExteriorCodifferential_ker_smoothExteriorCovDeriv _

@@ -8,7 +8,6 @@ module
 public import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Exterior
 public import TauCeti.Geometry.Manifold.VectorBundle.Associated.Metric
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CovariantDerivative.Coulomb.Kuranishi
-import TauCeti.Geometry.Lie.FundamentalVectorField.Adjoint
 import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Curvature
 import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Metric
 
@@ -23,7 +22,10 @@ relative to `Θ` with the same curvature solve
 
 `d_Θ^* η = 0`,  `F_{Θ + η} - F_Θ = d_Θ η + ½ [η ∧ η] = 0`.
 
-The connection which `Θ` induces on `ad(P)` is flat, since `F_Θ` acts on `ad(P)` by the bracket. So
+The connection which `Θ` induces on `ad(P)` is flat, since `F_Θ` acts on `ad(P)` by the bracket
+(`TauCeti.AssociatedBundle.curvatureTensor_covariantDerivative_adjointModule_eq_zero`), and
+`d_Θ η + ½ [η ∧ η] = F_{Θ + η} - F_Θ`
+(`TauCeti.AssociatedBundle.smoothExteriorCovDeriv_add_wedgeOneSection_eq`). So
 the results on `CovariantDerivative.kuranishiThickening` apply. The connections with `d_Θ^* η = 0`
 and `d_Θ^* (F_{Θ + η} - F_Θ) = 0` form, near `Θ`, an analytic submanifold of the connections of
 class `H^s` modelled on the finite-dimensional space of harmonic `ad(P)`-valued one-forms, and in it
@@ -32,16 +34,13 @@ with the `ad(P)`-valued two-forms `ζ` with `d_Θ^* ζ = 0`.
 
 ## Main results
 
-* `TauCeti.AssociatedBundle.curvatureTensor_covariantDerivative_adjointModule_eq_zero`: a connection
-  form with central curvature induces a flat connection on `ad(P)`.
-* `TauCeti.AssociatedBundle.smoothExteriorCovDeriv_add_wedgeOneSection_eq`:
-  `d_Θ η + ½ [η ∧ η] = F_{Θ + η} - F_Θ` for smooth sections on the base.
 * `TauCeti.AssociatedBundle.adTensorialOneFormsEquivSection_mem_kuranishiThickening_iff`: the
   thickening in terms of the curvature of `Θ + η`.
 * `TauCeti.AssociatedBundle.exists_openPartialHomeomorph_preimage_harmonicOneForms`: Kuranishi's
   chart of the thickening.
-* `TauCeti.AssociatedBundle.gaugeCurvature_add_eq_iff_mem_kuranishiThickening`: the connections with
-  curvature `F_Θ` in the thickening.
+* `TauCeti.AssociatedBundle.smoothFormalAdjoint_eq_zero_and_gaugeCurvature_add_eq_iff`: the
+  connections in Coulomb gauge with curvature `F_Θ` are the elements of the thickening cut out by
+  the orthogonality conditions.
 
 ## References
 
@@ -90,52 +89,7 @@ variable {EB : Type*} [NormedAddCommGroup EB] [NormedSpace ℝ EB] [FiniteDimens
   {β : EG →L[ℝ] EG →L[ℝ] EG} (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆)
   {Θ : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1} (hΘ : IsConnectionForm Θ)
 
-include hβ in
-/-- **A connection with central curvature is flat on the adjoint bundle.** If the values of the
-curvature `F_Θ` commute with `𝔤`, then the covariant derivative which `Θ` induces on `ad(P)` has
-zero curvature. In particular this holds if `F_Θ = 0`. -/
-theorem curvatureTensor_covariantDerivative_adjointModule_eq_zero
-    (hcentral : ∀ p v z, β ((gaugeCurvature β Θ).val p v) z = 0) (x : M) :
-    haveI := contMDiffCovariantDerivative_covariantDerivative (F := AdjointModule IG G) hΘ ⊤
-    (covariantDerivative (F := AdjointModule IG G) Θ).curvatureTensor x = 0 := by
-  have := contMDiffCovariantDerivative_covariantDerivative (F := AdjointModule IG G) hΘ ⊤
-  have := fun y ↦ nonempty_fiber_of_nonempty G P y
-  have : CompleteSpace EG := FiniteDimensional.completeSpace ℝ EG
-  ext u v w
-  obtain ⟨z, rfl⟩ := (mk_bijective (G := G) (F := AdjointModule IG G)
-    ((trivializationAt G P x).symm x 1)).2 w
-  obtain ⟨z, rfl⟩ := (AdjointModule.of (I := IG) (G := G)).surjective z
-  rw [curvatureTensor_covariantDerivative_mk hβ hΘ]
-  refine (congrArg (mk G _) ((AdjointModule.fundamentalLinearMap_of hβ _ z).trans ?_)).trans
-    (mk_zero _)
-  rw [mpullback_apply]
-  exact (congrArg _ (hcentral _ _ z)).trans (map_zero _)
-
 variable [IB.Boundaryless] [IG.Boundaryless]
-
-/-- **The curvature of `Θ + η` relative to that of `Θ`**: `d_Θ η + ½ [η ∧ η] = F_{Θ + η} - F_Θ`, as
-smooth `ad(P)`-valued two-forms on the base. -/
-theorem smoothExteriorCovDeriv_add_wedgeOneSection_eq (η : adTensorialForms G P IB IG 1) :
-    haveI := contMDiffCovariantDerivative_covariantDerivative (F := AdjointModule IG G) hΘ ⊤
-    (covariantDerivative (F := AdjointModule IG G) Θ).smoothExteriorCovDeriv
-        (adTensorialOneFormsEquivSection η) +
-      ((wedgeOneSection ((2⁻¹ : ℝ) • AdjointBundle.lieSection IG G P IB)).clmApply
-        (adTensorialOneFormsEquivSection η)).clmApply (adTensorialOneFormsEquivSection η) =
-    (adTensorialFormsEquivAdjointBundleForms G P IB IG 2 (adCurvature hβ
-      (hΘ.add_isAdTensorialForm (mem_adTensorialForms.1 η.property)))).toContMDiffSection -
-        (adTensorialFormsEquivAdjointBundleForms G P IB IG 2
-          (adCurvature hβ hΘ)).toContMDiffSection := by
-  have := contMDiffCovariantDerivative_covariantDerivative (F := AdjointModule IG G) hΘ ⊤
-  refine eq_sub_of_add_eq' (ContMDiffSection.ext fun x ↦ ContinuousAlternatingMap.ext fun w ↦ ?_)
-  obtain ⟨u, v, rfl⟩ : ∃ u v, w = ![u, v] :=
-    ⟨w 0, w 1, funext fun i ↦ by fin_cases i <;> rfl⟩
-  simp only [ContMDiffSection.coe_add, Pi.add_apply, add_apply,
-    toContMDiffSection_apply, CovariantDerivative.smoothExteriorCovDeriv_apply,
-    degreeOneEquiv_symm_adTensorialOneFormsEquivSection]
-  refine .trans ?_
-    (adTensorialFormsEquivAdjointBundleForms_adCurvature_add_apply hβ hΘ η x u v).symm
-  rw [add_assoc]
-  simp [smul_sub, adTensorialOneFormsEquivSection_apply_apply]
 
 variable [RiemannianBundle (fun x : M ↦ TangentSpace IB x)]
   [IsContMDiffRiemannianBundle IB ∞ EB (fun x : M ↦ TangentSpace IB x)]
@@ -236,7 +190,7 @@ include hβ in
 gauge relative to `Θ` has the curvature `F_{Θ + η} = F_Θ` if and only if `η` lies in the thickening
 and `½ [η ∧ η]` is `L²`-orthogonal to every `ad(P)`-valued two-form `ζ` with `d_Θ^* ζ = 0`. If `Θ`
 is flat, these are the flat connections in the slice. -/
-theorem gaugeCurvature_add_eq_iff_mem_kuranishiThickening [MeasurableSpace M] [BorelSpace M]
+theorem smoothFormalAdjoint_eq_zero_and_gaugeCurvature_add_eq_iff [MeasurableSpace M] [BorelSpace M]
     (η : adTensorialForms G P I₀ IG 1) :
     haveI := contMDiffCovariantDerivative_covariantDerivative (F := AdjointModule IG G) hΘ ⊤
     (covariantDerivative (F := AdjointModule IG G) Θ).smoothFormalAdjoint
@@ -251,7 +205,7 @@ theorem gaugeCurvature_add_eq_iff_mem_kuranishiThickening [MeasurableSpace M] [B
               (adTensorialOneFormsEquivSection η)) x) ∂riemannianVolume I₀ M = 0 := by
   have := contMDiffCovariantDerivative_covariantDerivative (F := AdjointModule IG G) hΘ ⊤
   rw [← (isMetricCompatible_covariantDerivative
-      hΘ).coulomb_eq_zero_iff_mem_kuranishiThickening,
+      hΘ).smoothFormalAdjoint_eq_zero_and_smoothExteriorCovDeriv_add_eq_zero_iff,
     smoothExteriorCovDeriv_add_wedgeOneSection_eq hβ hΘ, sub_eq_zero,
     toContMDiffSection_injective.eq_iff, EmbeddingLike.apply_eq_iff_eq]
   exact and_congr_right fun _ ↦
