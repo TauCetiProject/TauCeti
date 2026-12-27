@@ -22,9 +22,9 @@ bounded windows `B₁, …, Bₘ` and an assignment `c` of `n` indices to the wi
 indices assigned to `Bⱼ` and `a^{(k)}` is the falling factorial
 (`TauCeti.PointMeasure.factorialCountMoment`). Bounded windows are measurable sets with compact
 closure. The definition makes sense on every topological space with a σ-algebra, but it is meant for
-a σ-compact space with its Borel σ-algebra, such as a locally compact Polish space, which is
-exhausted by countably many bounded windows. The kernel determinants are required to be almost
-everywhere nonnegative and enter the integral through their real parts.
+a σ-compact R₁ (for example Hausdorff) space with its Borel σ-algebra, such as a locally compact
+Polish space. Such a space is exhausted by countably many bounded windows. The kernel determinants
+are required to be almost everywhere nonnegative and enter the integral through their real parts.
 
 The first consequences read off single cases of the definition. With no indices, `P` is a
 probability measure. With one index, the diagonal `K x x` has nonnegative real part almost
@@ -32,14 +32,14 @@ everywhere, and for σ-finite `μ` the expected count of a bounded window is the
 diagonal over it. If moreover `S` is a σ-compact R₁ space whose open sets are measurable, then the
 intensity is `K x x μ(dx)`, the mean of a linear statistic `∫ f dN` is `∫ f(x) K x x dμ` (Campbell's
 formula), and by Markov's inequality a window, bounded or not, holds a point with probability at
-most `∫_B K x x dμ`. With one index in each of two disjoint windows, the mixed moment `𝔼 N(B) N(B')`
-is the integral of the two-point kernel determinant over `B × B'`. For an almost everywhere positive
-semidefinite kernel, Hadamard's inequality bounds every factorial count moment by
-`∏ᵢ ∫_{B_{c i}} K x x dμ`, the corresponding factorial moment of the Poisson process with intensity
-`K x x μ(dx)`.
+most `∫_B K x x dμ`. For σ-finite `μ`, with one index in each of two disjoint bounded windows, the
+mixed moment `𝔼 N(B) N(B')` is the integral of the two-point kernel determinant over `B × B'`. For
+σ-finite `μ` and an almost everywhere positive semidefinite kernel, Hadamard's inequality bounds
+every factorial count moment on pairwise disjoint bounded windows by `∏ᵢ ∫_{B_{c i}} K x x dμ`, the
+corresponding factorial moment of the Poisson process with intensity `K x x μ(dx)`.
 
-A single point drawn with density `‖φ‖²` with respect to `μ` is determinantal with the rank-one
-kernel `φ(x) conj (φ(y))`: the projection process of rank one.
+For σ-finite `μ`, a single point drawn with density `‖φ‖²` with respect to `μ` is determinantal with
+the rank-one kernel `φ(x) conj (φ(y))`: the projection process of rank one.
 
 ## Main definitions
 
@@ -107,8 +107,8 @@ its real part, over `B (c 0) × ⋯ × B (c (n - 1))`. With `n = 0` this says th
 probability measure.
 
 The definition tests bounded windows only, the measurable sets with compact closure. It is meant for
-a σ-compact space `S` with its Borel σ-algebra, such as a locally compact Polish space; on other
-spaces there may be few bounded windows and the condition may say little. -/
+a σ-compact R₁ (for example Hausdorff) space `S` with its Borel σ-algebra, such as a locally compact
+Polish space; on other spaces there may be few bounded windows and the condition may say little. -/
 structure IsDeterminantal (P : Measure Ω) (N : Ω → PointMeasure S) (K : S → S → 𝕜)
     (μ : Measure S) : Prop where
   /-- The point process is measurable. -/
