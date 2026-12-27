@@ -480,8 +480,7 @@ theorem adFramedDeformationSpaceEquivAdHolonomyCocycles₁_ofCurve
     adFramedDeformationSpaceEquivAdHolonomyCocycles₁ hβ hA hF x₀ hx₀ x
         (FundamentalGroup.ofCurve hc.continuous hs ht) =
       Neg.neg (α := EG) (Lie.adjointContinuousLinearMap (I := IG) (holonomy A c s t x₀)
-        (adFramedDeformationSpace.horizontalPeriod hβ hA x₀ hc (hx₀.trans hs.symm)
-          (ht.trans hs.symm) x)) := by
+        (adFramedDeformationSpace.horizontalPeriod hβ hA x₀ hc (ht.trans hs.symm) x)) := by
   obtain ⟨b, rfl⟩ := adFramedDeformationSpace.mk_surjective hβ hA x₀ x
   rw [adFramedDeformationSpaceEquivAdHolonomyCocycles₁_mk_ofCurve (hc := hc),
     adFramedDeformationSpace.horizontalPeriod_mk]

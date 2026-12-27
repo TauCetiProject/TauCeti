@@ -95,7 +95,7 @@ private theorem exists_continuousAt_horizontalLift_eq_op_smul (hA : ∀ x, IsCon
   have hγ₂ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ := hγ.of_le (by norm_num)
   set σ := horizontalLift (A x₀) γ s p₀
   have hσ : ContMDiff 𝓘(ℝ, ℝ) (IB.prod IG) ((1 : ℕ∞) + 1) σ :=
-    (hA x₀).contMDiff_horizontalLift (n := 2) (by norm_num) (by exact_mod_cast hγ) hp₀
+    (hA x₀).contMDiff_horizontalLift (n := 2) (by exact_mod_cast hγ)
   have hσγ : ∀ t, proj G P (σ t) = γ t := (hA x₀).proj_horizontalLift hγ₂ hp₀
   let a : X → ℝ → EG := fun x t ↦ -(A x).val (σ t) ![mfderiv 𝓘(ℝ, ℝ) (IB.prod IG) σ t 1]
   have ha (x : X) : ContDiff ℝ 1 (a x) := ((A x).contDiff_apply_mfderiv_one hσ).neg

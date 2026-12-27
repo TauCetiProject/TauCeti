@@ -521,12 +521,20 @@ theorem eq_horizontalLift (hA : IsConnectionForm A)
   · rename_i h
     exact (h ⟨p, hp, hph, hpγ, rfl⟩).elim
 
-/-- The horizontal lift of a `C^(n + 1)` path, `1 ≤ n`, is `C^n`. -/
-theorem contMDiff_horizontalLift (hA : IsConnectionForm A) {n : ℕ∞} (hn : 1 ≤ n)
-    (hγ : ContMDiff 𝓘(ℝ, ℝ) IB (n + 1) γ) (hp₀ : proj G P p₀ = γ s) :
+/-- The horizontal lift of a `C^(n + 1)` path is `C^n`, including the constant fallback. -/
+theorem contMDiff_horizontalLift (hA : IsConnectionForm A) {n : ℕ∞}
+    (hγ : ContMDiff 𝓘(ℝ, ℝ) IB (n + 1) γ) :
     ContMDiff 𝓘(ℝ, ℝ) (IB.prod IG) n (horizontalLift A γ s p₀) := by
-  obtain ⟨p, hpd, hph, hpp, hps⟩ := hA.exists_contMDiff_isHorizontalMap hn hγ s hp₀
-  have hn0 : (n : ℕ∞ω) ≠ 0 := WithTop.coe_ne_zero.2 (Order.one_le_iff_ne_zero.1 hn)
+  by_cases hp₀ : proj G P p₀ = γ s
+  case neg =>
+    rw [horizontalLift_of_proj_ne A γ s p₀ hp₀]
+    exact contMDiff_const
+  by_cases hn : n = 0
+  · subst n
+    exact contMDiff_zero_iff.2 (mdifferentiable_horizontalLift A γ s p₀).continuous
+  obtain ⟨p, hpd, hph, hpp, hps⟩ :=
+    hA.exists_contMDiff_isHorizontalMap (Order.one_le_iff_ne_zero.2 hn) hγ s hp₀
+  have hn0 : (n : ℕ∞ω) ≠ 0 := WithTop.coe_ne_zero.2 hn
   rw [← hps, ← hA.eq_horizontalLift (hpd.mdifferentiable hn0) hph hpp s]
   exact hpd
 
