@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.Flat.Basic
 import Mathlib.LinearAlgebra.TensorProduct.Finiteness
+import TauCeti.LinearAlgebra.TensorProduct.Pi.Basic
 
 /-!
 # Separating tensors with a flat factor by linear maps
@@ -58,14 +59,11 @@ theorem tensor_eq_zero_of_forall_rTensor_eq_zero_of_flat
       · exact congrFun hm ⟨i, hi⟩
       · exact ht hi m.property
   have hy : y = 0 := by
-    refine Module.Flat.rTensor_preserves_injective_linearMap (M := N) g hg ?_
-    have hsum : g = ∑ i : t, LinearMap.single R (fun i : t => P i) i ∘ₗ f i ∘ₗ L.subtype := by
-      ext m i
-      simp [g, LinearMap.sum_apply, Finset.sum_apply]
-    rw [map_zero, hsum, ← LinearMap.coe_rTensorHom, map_sum, LinearMap.sum_apply]
-    refine Finset.sum_eq_zero fun i _ => ?_
-    rw [LinearMap.coe_rTensorHom, LinearMap.rTensor_comp_apply, LinearMap.rTensor_comp_apply, hx i,
-      map_zero]
+    refine (TensorProduct.comm R L N).map_eq_zero_iff.1 <|
+      (TensorProduct.pi_lTensor_injective_iff _).2
+        (Module.Flat.lTensor_preserves_injective_linearMap g hg) <| funext fun i => ?_
+    rw [map_zero, LinearMap.pi_apply, LinearMap.lTensor_comm, LinearMap.rTensor_comp_apply, hx i,
+      map_zero, Pi.zero_apply]
   rw [hy, map_zero]
 
 end TauCeti
