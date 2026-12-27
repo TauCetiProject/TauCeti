@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.Normed.Operator.Banach
 public import TauCeti.Analysis.Normed.Algebra.Multiplier.Basic
 public import TauCeti.Topology.ApproximateUnit
-import TauCeti.Analysis.Normed.Operator.Dense
+import TauCeti.Analysis.Normed.Operator.Dense.Basic
 
 /-!
 # Double centralizers of nondegenerate Banach algebras
