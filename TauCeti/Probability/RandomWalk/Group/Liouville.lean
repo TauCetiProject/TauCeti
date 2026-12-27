@@ -12,7 +12,6 @@ import TauCeti.Probability.MarkovChain.Lazy
 import TauCeti.Probability.MarkovChain.TailInvariants
 import TauCeti.Probability.RandomWalk.Group.Lazy
 import TauCeti.Probability.RandomWalk.Group.TailEntropy
-import TauCeti.Probability.RandomWalk.Group.Translation
 
 /-!
 # The entropy criterion for the Liouville property of a random walk
@@ -30,8 +29,8 @@ the tail σ-algebra of the walk.
   then almost surely constant, so `u (x * g) = u x` for every `g` charged by `μ`. As this holds for
   every `x`, the elements that leave `u` invariant form a subgroup, and `u` is constant if the
   points charged by `μ` generate `G` as a group.
-* If the walk has the Liouville property, its invariant σ-algebra is trivial from every start. Then
-  so is that of the lazy walk, with step law `ν = (δ₁ + μ) / 2`, which has the same harmonic
+* If the walk has the Liouville property, its invariant σ-algebra is trivial from every start `x`.
+  Then so is that of the lazy walk, with step law `ν = (δ₁ + μ) / 2`, which has the same harmonic
   functions. Its tail σ-algebra is therefore trivial too, since the tail events of a lazy chain are
   invariant events up to null sets. So `h(ν) = 0`, and `h(ν) = h(μ) / 2`.
 
@@ -47,8 +46,8 @@ without any generation hypothesis.
 
 * `ProbabilityTheory.Kernel.IsHarmonic.apply_mul_eq_of_avezEntropy_eq_zero`: if the Avez entropy
   vanishes, bounded harmonic functions are invariant under the points charged by `μ`.
-* `MeasureTheory.Measure.avezEntropy_eq_zero_of_forall_invariants_trivial`: if the invariant
-  σ-algebra is trivial from every start, the Avez entropy vanishes.
+* `MeasureTheory.Measure.avezEntropy_eq_zero_of_invariants_trivial`: if the invariant
+  σ-algebra is trivial from some start, the Avez entropy vanishes.
 * `MeasureTheory.Measure.hasLiouvilleProperty_of_avezEntropy_eq_zero` and
   `MeasureTheory.Measure.avezEntropy_eq_zero_of_hasLiouvilleProperty`: the two implications.
 * `MeasureTheory.Measure.hasLiouvilleProperty_iff_avezEntropy_eq_zero`: the entropy criterion, and
@@ -83,19 +82,20 @@ theorem ProbabilityTheory.Kernel.IsHarmonic.apply_mul_eq_of_avezEntropy_eq_zero 
     (hu : (multiplicativeWalk μ).IsHarmonic u) (hub : ∃ C, ∀ x, |u x| ≤ C)
     (hh : μ.avezEntropy = 0) {g : M} (hg : μ {g} ≠ 0) (x : M) : u (x * g) = u x := by
   -- Invariant events are tail events, which are trivial from `x` because the entropy vanishes.
-  have h := hu.ae_eq_of_invariants_trivial (measurable_of_countable u) hub (x := x) fun A hA ↦
-    markovChainLaw_eq_zero_or_one_of_avezEntropy_eq_zero μ x hh (invariants_shift_le_pathTail A hA)
-  rw [multiplicativeWalk_apply, ae_map_iff (by fun_prop) (Set.to_countable _).measurableSet,
-    ae_iff_of_countable] at h
+  have h := hu.ae_eq_of_invariants_trivial (measurable_of_countable u) hub (x := x) (fun A hA ↦
+    markovChainLaw_eq_zero_or_one_of_avezEntropy_eq_zero μ x hh
+      (invariants_shift_le_pathTail A hA)) 1
+  rw [pow_one, multiplicativeWalk_apply, ae_map_iff (by fun_prop)
+    (Set.to_countable _).measurableSet, ae_iff_of_countable] at h
   exact h g hg
 
 /-- **Trivial invariant events force zero entropy.** Let `μ` be a probability measure of finite
-entropy on a countable discrete left-cancellative monoid. If for the random walk with step law `μ`,
-from every start, each shift-invariant event has probability `0` or `1`, then the Avez entropy of
+entropy on a countable discrete left-cancellative monoid. If for the random walk with step law `μ`
+started at some `x` each shift-invariant event has probability `0` or `1`, then the Avez entropy of
 `μ` is `0`. -/
-theorem MeasureTheory.Measure.avezEntropy_eq_zero_of_forall_invariants_trivial
-    (hμ : countablePartitionEntropy μ id ≠ ∞)
-    (htriv : ∀ x, ∀ A : Set (ℕ → M), MeasurableSet[MeasurableSpace.invariants (shift M)] A →
+theorem MeasureTheory.Measure.avezEntropy_eq_zero_of_invariants_trivial
+    (hμ : countablePartitionEntropy μ id ≠ ∞) (x : M)
+    (htriv : ∀ A : Set (ℕ → M), MeasurableSet[MeasurableSpace.invariants (shift M)] A →
       markovChainLaw (dirac x) (multiplicativeWalk μ) A = 0 ∨
         markovChainLaw (dirac x) (multiplicativeWalk μ) A = 1) : μ.avezEntropy = 0 := by
   -- It is enough to treat the lazy step law `ν`, as `h(ν) = h(μ) / 2`.
@@ -107,11 +107,23 @@ theorem MeasureTheory.Measure.avezEntropy_eq_zero_of_forall_invariants_trivial
     rw [multiplicativeWalk_lazyStep]
     exact Kernel.inv_two_le_lazyKernel_apply_of_mem _ rfl
   -- The invariant events of the lazy walk are trivial too, hence so are its tail events.
-  refine (forall_pathTail_markovChainLaw_eq_zero_or_one_iff_avezEntropy_eq_zero _ 1 hν).1 <|
+  refine (forall_pathTail_markovChainLaw_eq_zero_or_one_iff_avezEntropy_eq_zero _ x hν).1 <|
     (Kernel.pathTail_trivial_iff_invariants_trivial_of_tendsto_tvDist
       (Kernel.tendsto_tvDist_pow_apply_pow_succ_apply_of_lazy hlazy) _).2 ?_
   simp only [multiplicativeWalk_lazyStep]
-  exact Kernel.forall_invariants_trivial_lazyKernel_iff.2 htriv 1
+  exact Kernel.invariants_trivial_lazyKernel_iff.2 htriv
+
+/-- **The entropy criterion for the invariant σ-algebra.** For the random walk on a countable
+discrete left-cancellative monoid whose step law `μ` has finite entropy, and any start `x`, every
+shift-invariant event has probability `0` or `1` exactly when the Avez entropy of `μ` is `0`. The
+points charged by `μ` need not generate the monoid. -/
+theorem MeasureTheory.Measure.invariants_trivial_iff_avezEntropy_eq_zero
+    (hμ : countablePartitionEntropy μ id ≠ ∞) (x : M) :
+    (∀ A : Set (ℕ → M), MeasurableSet[MeasurableSpace.invariants (shift M)] A →
+      markovChainLaw (dirac x) (multiplicativeWalk μ) A = 0 ∨
+        markovChainLaw (dirac x) (multiplicativeWalk μ) A = 1) ↔ μ.avezEntropy = 0 :=
+  ⟨avezEntropy_eq_zero_of_invariants_trivial hμ x, fun hh A hA ↦
+    markovChainLaw_eq_zero_or_one_of_avezEntropy_eq_zero μ x hh (invariants_shift_le_pathTail A hA)⟩
 
 /-- **The Liouville property forces zero entropy.** If `μ` is a probability measure of finite
 entropy on a countable discrete left-cancellative monoid and the random walk with step law `μ` has
@@ -119,7 +131,7 @@ the Liouville property, then the Avez entropy of `μ` is `0`. -/
 theorem MeasureTheory.Measure.avezEntropy_eq_zero_of_hasLiouvilleProperty
     (hμ : countablePartitionEntropy μ id ≠ ∞)
     (hL : (multiplicativeWalk μ).HasLiouvilleProperty) : μ.avezEntropy = 0 :=
-  avezEntropy_eq_zero_of_forall_invariants_trivial hμ fun _ _ ↦
+  avezEntropy_eq_zero_of_invariants_trivial hμ 1 fun _ ↦
     Kernel.invariants_trivial_of_hasLiouvilleProperty hL _
 
 end Monoid
@@ -155,20 +167,5 @@ theorem hasLiouvilleProperty_iff_avezEntropy_eq_zero
     (multiplicativeWalk μ).HasLiouvilleProperty ↔ μ.avezEntropy = 0 :=
   ⟨avezEntropy_eq_zero_of_hasLiouvilleProperty hμ,
     hasLiouvilleProperty_of_avezEntropy_eq_zero hgen⟩
-
-/-- **The entropy criterion for the invariant σ-algebra.** For the random walk on a countable group
-whose step law `μ` has finite entropy, and any start `x`, every shift-invariant event has
-probability `0` or `1` exactly when the Avez entropy of `μ` is `0`. The points charged by `μ` need
-not generate the group. -/
-theorem invariants_trivial_iff_avezEntropy_eq_zero
-    (hμ : countablePartitionEntropy μ id ≠ ∞) (x : G) :
-    (∀ A : Set (ℕ → G), MeasurableSet[MeasurableSpace.invariants (shift G)] A →
-      markovChainLaw (dirac x) (multiplicativeWalk μ) A = 0 ∨
-        markovChainLaw (dirac x) (multiplicativeWalk μ) A = 1) ↔ μ.avezEntropy = 0 :=
-  -- By left translation, triviality from `x` is triviality from every start.
-  ⟨fun h ↦ avezEntropy_eq_zero_of_forall_invariants_trivial hμ fun y ↦
-      (forall_invariants_markovChainLaw_dirac_multiplicativeWalk_eq_zero_or_one_iff μ x y).1 h,
-    fun hh A hA ↦ markovChainLaw_eq_zero_or_one_of_avezEntropy_eq_zero μ x hh
-      (invariants_shift_le_pathTail A hA)⟩
 
 end MeasureTheory.Measure
