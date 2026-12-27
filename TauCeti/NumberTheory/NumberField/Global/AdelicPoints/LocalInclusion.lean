@@ -96,6 +96,7 @@ theorem finiteLocalProjection_finiteLocalInclusion_self (g : LocalPoints R K H v
     finiteLocalProjection R K H v (finiteLocalInclusion R K H v g) = g := by
   rw [← finiteAwayContinuousMulEquiv_apply_fst (Set.finite_singleton v) _ ⟨v, rfl⟩,
     finiteAwayContinuousMulEquiv_finiteLocalInclusion]
+  -- The default element of the singleton subtype is definitionally ⟨v, rfl⟩.
   exact (MulEquiv.piUnique fun w : ({v} : Set (HeightOneSpectrum R)) ↦
     LocalPoints R K H w.val).apply_symm_apply g
 
@@ -119,8 +120,8 @@ theorem finiteLocalProjection_finiteLocalInclusion_of_ne {w : HeightOneSpectrum 
   rw [finiteAwayProjection_apply_apply, FiniteAdeleRing.restrictAway_apply] at h₁
   rw [finiteLocalProjection_apply_apply, h₁, AlgHom.convOne_apply, AlgHom.convOne_apply,
     FiniteAdeleRing.Away.algebraMap_apply]
-  -- the coercion `K → K_w` is by definition the structure map
-  rfl
+  rw [HeightOneSpectrum.algebraMap_adicCompletion, Function.comp_apply,
+    Algebra.algebraMap_self_apply]
 
 /-- The components of `ι_v(g)`. -/
 theorem finiteLocalProjection_finiteLocalInclusion [DecidableEq (HeightOneSpectrum R)]
@@ -162,6 +163,7 @@ theorem finiteLocalInclusion_injective : Function.Injective (finiteLocalInclusio
 /-- The inclusion at `v` is continuous. -/
 @[fun_prop]
 theorem continuous_finiteLocalInclusion : Continuous (finiteLocalInclusion R K H v) :=
+  -- The MulEquiv and Homeomorph in the inclusion and this proof both use Equiv.piUnique.
   (finiteAwayContinuousMulEquiv R K H (Set.finite_singleton v)).symm.continuous.comp <|
     (Homeomorph.piUnique fun w : ({v} : Set (HeightOneSpectrum R)) ↦
       LocalPoints R K H w.val).symm.continuous.prodMk continuous_const
@@ -291,6 +293,7 @@ def finiteLocalProdKerContinuousMulEquiv :
 @[simp]
 theorem finiteLocalProdKerContinuousMulEquiv_apply_fst (x : FiniteAdelicPoints R K H) :
     (finiteLocalProdKerContinuousMulEquiv R K H v x).1 = finiteLocalProjection R K H v x := by
+  -- The splitting swaps the factors of mulEquivKerProdOfRightInverse by definition.
   exact MonoidHom.mulEquivKerProdOfRightInverse_snd _ _ _ _ x
 
 @[simp]
@@ -298,6 +301,7 @@ theorem finiteLocalProdKerContinuousMulEquiv_symm_apply
     (p : LocalPoints R K H v × (finiteLocalProjection R K H v).ker) :
     (finiteLocalProdKerContinuousMulEquiv R K H v).symm p =
       finiteLocalInclusion R K H v p.1 * p.2 := by
+  -- The inverse first swaps the factors, then inverts mulEquivKerProdOfRightInverse.
   exact (MonoidHom.mulEquivKerProdOfRightInverse_symm_apply _ _ _ _ p.swap).trans
     (commute_finiteLocalInclusion p.1 p.2.property).symm.eq
 
@@ -379,7 +383,6 @@ theorem restrictedProductContinuousMulEquiv_finiteLocalInclusion
       RestrictedProduct.mulSingleMonoidHom M.level v g := by
   ext w : 1
   rw [restrictedProductContinuousMulEquiv_apply, finiteLocalProjection_finiteLocalInclusion]
-  -- the coordinates of `RestrictedProduct.mulSingle` are by definition those of `Pi.mulSingle`
-  rfl
+  rw [RestrictedProduct.mulSingleMonoidHom_apply, RestrictedProduct.coe_mulSingle_apply]
 
 end TauCeti.IntegralModel.SIntegerModel
