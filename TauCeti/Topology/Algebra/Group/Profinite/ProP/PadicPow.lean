@@ -56,6 +56,7 @@ abelian pro-`p` groups is stated.
   trivial on `a` is trivial on its `p`-adic powers.
 * `TauCeti.IsProP.eq_zero_of_padicPow_mem`: a closed subgroup containing no `p`-power `a ^ (p ^ k)`
   contains the `p`-adic power `a ^ l` only for `l = 0`.
+* `TauCeti.IsProP.pow_left_bijective`: the `n`-th power map is bijective for `n` prime to `p`.
 * `TauCeti.IsProP.conj_padicPow`: the power commutes with conjugation;
   `TauCeti.IsProP.commute_padicPow`: powers of commuting elements commute.
 * `TauCeti.IsProP.padicPow_padicPow_inv`, `TauCeti.IsProP.padicPow_left_inj`,
@@ -399,6 +400,15 @@ an element of order `p`, the power by `p` identifies it with `1`. -/
 theorem padicPow_left_injective (hA : IsProP p A) (u : ℤ_[p]ˣ) :
     Function.Injective fun a : A ↦ hA.padicPow a u :=
   (hA.padicPowHomeomorph u).injective
+
+/-- **Roots prime to `p`.** In a pro-`p` group the `n`-th power map is bijective for every `n` prime
+to `p`. This is the pro-`p` form of `Nat.Coprime.pow_left_bijective`. -/
+theorem pow_left_bijective (hA : IsProP p A) {n : ℕ} (hn : p.Coprime n) :
+    Function.Bijective (· ^ n : A → A) := by
+  obtain ⟨u, hu⟩ := PadicInt.isUnit_iff.mpr (PadicInt.norm_natCast_eq_one_iff.mpr hn)
+  have h : (· ^ n : A → A) = hA.padicPowHomeomorph u := funext fun a ↦ by
+    rw [padicPowHomeomorph_apply, hu, hA.padicPow_natCast]
+  exact h ▸ (hA.padicPowHomeomorph u).bijective
 
 /-- Two elements with the same `p`-adic power by a unit are equal. -/
 @[simp]

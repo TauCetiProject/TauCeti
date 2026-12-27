@@ -72,7 +72,7 @@ theorem ker_inertiaPadicTameCharacter_le_ker_of_pow_eq_one
   intro σ h
   obtain ⟨π, hπ⟩ := exists_isUniformizer (K := K)
   obtain ⟨τ, hτ⟩ := exists_topologicalClosure_zpowers_inertiaTameCharacter_eq_top K
-  have hw := wildInertiaSubgroup_le_ker_of_pow_eq_one hf (hp.pow_left r) hexp
+  have hw := wildInertiaSubgroup_le_ker_of_pow_eq_one (hp.pow_left r) hexp
   obtain ⟨n, hn, hd⟩ :=
     exists_zpow_eq_and_inertiaKummerCharacter_eq_one_iff_dvd hf hw (hp.pow_left r) hπ hτ σ
   have he := proj_inertiaPadicKummerCharacter_apply hp π σ r
@@ -155,7 +155,7 @@ theorem eq_one_iff_inertiaKummerCharacter_eq_one [Fact p.Prime] (hf : IsLocallyC
     (σ : inertiaSubgroup K) :
     f σ = 1 ↔ inertiaKummerCharacter K p hp π σ = 1 := by
   obtain ⟨τ, hτ⟩ := exists_topologicalClosure_zpowers_inertiaTameCharacter_eq_top K
-  have hw := wildInertiaSubgroup_le_ker_of_pow_eq_one hf hp hexp
+  have hw := wildInertiaSubgroup_le_ker_of_pow_eq_one hp hexp
   obtain ⟨n, hn, hd⟩ :=
     exists_zpow_eq_and_inertiaKummerCharacter_eq_one_iff_dvd hf hw hp hπ hτ σ
   rw [hd, ← hn, ← orderOf_dvd_iff_zpow_eq_one,

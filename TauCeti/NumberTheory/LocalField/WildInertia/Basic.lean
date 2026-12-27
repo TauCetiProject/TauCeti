@@ -19,6 +19,7 @@ import TauCeti.NumberTheory.LocalField.Units.Decomposition
 import TauCeti.NumberTheory.LocalField.Unramified.Inertia.Finite
 import TauCeti.Topology.Algebra.Group.Profinite.Generation
 import TauCeti.Topology.Algebra.Group.Profinite.ProP.Burnside
+import TauCeti.Topology.Algebra.Group.Profinite.ProP.PadicPow
 import TauCeti.Topology.Algebra.Group.Profinite.ProP.Subgroup
 import TauCeti.Topology.Algebra.Group.Profinite.Sylow.Conjugacy
 import TauCeti.Topology.Algebra.Group.Profinite.Sylow.Functoriality
@@ -93,8 +94,8 @@ finite quotients of `G_K` through which `⁅P_K, P_K⁆` dies by tuples of a fix
 * `TauCeti.le_wildInertiaSubgroup_of_isProP`: every pro-`p` subgroup of `I_K` lies in `P_K`.
 * `TauCeti.LocalFieldsRamification.wildInertiaSubgroup_le_ker_of_coprime_card`: a continuous
   homomorphism to a discrete group of order prime to the residue characteristic kills `P_K`.
-* `TauCeti.wildInertiaSubgroup_le_ker_of_pow_eq_one`: a locally constant homomorphism whose
-  inertia image has exponent prime to the residue characteristic kills `P_K`.
+* `TauCeti.wildInertiaSubgroup_le_ker_of_pow_eq_one`: a homomorphism whose inertia image has
+  exponent prime to the residue characteristic kills `P_K`.
 * `TauCeti.wildInertiaSubgroup_smul_eq_self`: wild inertia fixes a point whose stabilizer on
   inertia is open and whose `I_K`-action has exponent prime to the residue characteristic.
 * `TauCeti.isProPSylow_wildInertiaSubgroup` and
@@ -637,21 +638,21 @@ theorem wildInertiaSubgroup_smul_eq_self {M : Type*} [MulAction (Field.absoluteG
   exact mul_mem (zpow_mem hpk a) (zpow_mem hm_mem b)
 
 variable {K} in
-/-- A locally constant homomorphism whose inertia image has exponent dividing an integer
-prime to the residue characteristic is trivial on wild inertia. -/
-theorem wildInertiaSubgroup_le_ker_of_pow_eq_one {H : Type*} [Group H]
-    {f : Field.absoluteGaloisGroup K →* H} {m : ℕ} (hf : IsLocallyConstant f)
+/-- A homomorphism whose inertia image has exponent dividing an integer prime to the residue
+characteristic is trivial on wild inertia. The homomorphism need not be continuous. -/
+theorem wildInertiaSubgroup_le_ker_of_pow_eq_one {H : Type*} [Monoid H]
+    {f : Field.absoluteGaloisGroup K →* H} {m : ℕ}
     (hp : m.Coprime (ringChar 𝓀[K])) (hexp : ∀ σ ∈ inertiaSubgroup K, f σ ^ m = 1) :
     wildInertiaSubgroup K ≤ f.ker := by
-  let : MulAction (Field.absoluteGaloisGroup K) H := MulAction.compHom H f
   intro σ hσ
-  have h : σ • (1 : H) = 1 := by
-    refine wildInertiaSubgroup_smul_eq_self
-      ((CharP.prime_ringChar 𝓀[K]).coprime_iff_not_dvd.mp hp.symm) (fun i hi ↦ ?_) ?_ hσ
-    · rw [MulAction.compHom_smul_def, map_pow, hexp i hi, one_smul]
-    · filter_upwards [hf.eventually_eq 1] with g hg _
-      rw [MulAction.compHom_smul_def, hg, map_one, one_smul]
-  simpa only [MonoidHom.mem_ker, MulAction.compHom_smul_def, smul_eq_mul, mul_one] using h
+  have : Fact (ringChar 𝓀[K]).Prime := ⟨CharP.prime_ringChar 𝓀[K]⟩
+  have : CompactSpace (wildInertiaSubgroup K) :=
+    isCompact_iff_compactSpace.1 (isClosed_wildInertiaSubgroup K).isCompact
+  -- `P_K` is pro-`p`, so `σ` is the `m`-th power of an element of `P_K`.
+  obtain ⟨y, hy⟩ := ((isProP_wildInertiaSubgroup K (ringChar 𝓀[K])).pow_left_bijective
+    hp.symm).surjective ⟨σ, hσ⟩
+  obtain rfl : (y : Field.absoluteGaloisGroup K) ^ m = σ := congrArg Subtype.val hy
+  rw [MonoidHom.mem_ker, map_pow, hexp y (wildInertiaSubgroup_le_inertiaSubgroup K y.property)]
 
 /-- **Wild inertia is the pro-`p` Sylow subgroup of inertia**: `P_K`, viewed as a subgroup of the
 inertia subgroup `I_K`, is a Sylow pro-`p` subgroup of `I_K`, for `p` the residue

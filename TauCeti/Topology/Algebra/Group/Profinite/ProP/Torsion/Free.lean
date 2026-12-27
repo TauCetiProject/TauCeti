@@ -57,18 +57,15 @@ variable {B : Type*} [CommGroup B] [TopologicalSpace B] [IsTopologicalGroup B] [
 omit [CompactSpace B] in
 /-- **Roots prime to `p` in a compact pro-`p` subgroup.** In a torsion-free commutative
 topological group, a compact totally disconnected pro-`p` subgroup `U` contains `b` as soon as it
-contains `b ^ n` for some `n` prime to `p`: the `n`-th root of `b ^ n` taken in `U` with the
-`p`-adic exponent `n⁻¹` is an `n`-th root of `b ^ n` in the whole group, hence is `b`. -/
+contains `b ^ n` for some `n` prime to `p`: the `n`-th root of `b ^ n` in `U`
+(`TauCeti.IsProP.pow_left_bijective`) is an `n`-th root of `b ^ n` in the whole group, hence is
+`b`. -/
 theorem mem_of_pow_mem_of_not_dvd {U : Subgroup B} [CompactSpace U] [TotallyDisconnectedSpace U]
     (hU : IsProP p U) {b : B} {n : ℕ} (hn : ¬p ∣ n) (hbn : b ^ n ∈ U) : b ∈ U := by
   have hn0 : n ≠ 0 := by rintro rfl; exact hn (dvd_zero p)
-  -- `n` is a unit of `ℤ_[p]`, so `c = (b ^ n) ^ n⁻¹` is an `n`-th root of `b ^ n` lying in `U`.
-  let v : ℤ_[p]ˣ := (PadicInt.isUnit_iff.mpr (PadicInt.norm_natCast_eq_one_iff.mpr
-    ((Nat.Prime.coprime_iff_not_dvd hp.out).mpr hn))).unit
-  set c : U := hU.padicPow ⟨b ^ n, hbn⟩ ↑v⁻¹
-  have hc : c ^ n = ⟨b ^ n, hbn⟩ := by
-    rw [← hU.padicPow_natCast]
-    exact hU.padicPow_inv_padicPow _ v
+  -- The `n`-th power map of `U` is bijective, so `b ^ n` has an `n`-th root `c` in `U`.
+  obtain ⟨c, hc : c ^ n = ⟨b ^ n, hbn⟩⟩ := (hU.pow_left_bijective
+    ((Nat.Prime.coprime_iff_not_dvd hp.out).mpr hn)).surjective ⟨b ^ n, hbn⟩
   have hcb : (c : B) = b :=
     (Commute.all _ _).eq_of_pow_eq_pow hn0 (by rw [← Subgroup.coe_pow, hc])
   exact hcb ▸ c.property

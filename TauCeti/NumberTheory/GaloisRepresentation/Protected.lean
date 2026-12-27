@@ -160,13 +160,15 @@ variable {ρ : Field.absoluteGaloisGroup K →* GL n k}
   (h : ρ.IsProtectedAt (inertiaSubgroup K)) (hc : IsLocallyConstant ρ)
   (hp : p.Coprime (ringChar 𝓀[K]))
 
-include h hc hp
+include h hp
 
-/-- Away from the residue characteristic, a locally constant protected representation is trivial on
-wild inertia. -/
+/-- Away from the residue characteristic, a protected representation is trivial on wild inertia. The
+representation need not be continuous. -/
 theorem wildInertiaSubgroup_le_ker : wildInertiaSubgroup K ≤ ρ.ker :=
-  wildInertiaSubgroup_le_ker_of_pow_eq_one hc (hp.pow_left (Fintype.card n))
+  wildInertiaSubgroup_le_ker_of_pow_eq_one (hp.pow_left (Fintype.card n))
     (h.pow_eq_one (Nat.lt_pow_self (Fact.out : p.Prime).one_lt).le)
+
+include hc
 
 /-- Away from the residue characteristic, a topological generator of tame inertia acts nontrivially
 in a locally constant protected representation. -/
@@ -177,7 +179,7 @@ theorem apply_ne_one_of_topologicalClosure_zpowers_eq_top {τ : inertiaSubgroup 
   have : DiscreteTopology (GL n k) := ⟨rfl⟩
   apply h.not_le_ker
   rw [← Subgroup.map_eq_bot_iff, map_inertiaSubgroup_eq_zpowers_of_discrete hc.continuous
-    (h.wildInertiaSubgroup_le_ker hc hp) hτ, h1, Subgroup.zpowers_one_eq_bot]
+    (h.wildInertiaSubgroup_le_ker hp) hτ, h1, Subgroup.zpowers_one_eq_bot]
 
 variable (hn : Fintype.card n ≤ p)
 include hn

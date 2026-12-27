@@ -167,17 +167,14 @@ theorem mem_unramifiedH1_iff_firstOrderMatrix_sub_one_sq_eq_zero
         (absoluteGaloisGroupRestrictEquiv K (τ : Field.absoluteGaloisGroup K)))) :
           Matrix (Fin 2) (Fin 2) k[ε]) - 1) ^ 2 = 0 := by
   have hpℓ : ¬ p ∣ ringChar 𝓀[K] := (Fact.out : p.Prime).coprime_iff_not_dvd.1 hp
-  have hw : wildInertiaSubgroup K ≤ ρ.ker := wildInertiaSubgroup_le_ker_of_pow_eq_one hc hp
-    fun σ hσ ↦ by
-      simpa using h.pow_eq_one (r := 1) (by simpa using (Fact.out : p.Prime).two_le) σ hσ
   -- Multiplication by the residue characteristic is injective on `ad⁰ ρ`, since it is a nonzero
   -- scalar of `k`.
   have hM (m : M) (hm : ringChar 𝓀[K] • m = 0) : m = 0 := by
     rw [← ψ.map_eq_zero_iff] at hm ⊢
     rw [map_nsmul, ← Nat.cast_smul_eq_nsmul k, smul_eq_zero] at hm
     exact hm.resolve_left ((CharP.cast_eq_zero_iff k p _).not.2 hpℓ)
-  exact TauCeti.mem_unramifiedH1_iff_firstOrderMatrix_sub_one_sq_eq_zero hψ hw hM
-    (Ne.isUnit h2) hτ (h.map_inertiaSubgroup_eq_zpowers_and_isConj hc hp
+  exact TauCeti.mem_unramifiedH1_iff_firstOrderMatrix_sub_one_sq_eq_zero hψ
+    (h.wildInertiaSubgroup_le_ker hp) hM (Ne.isUnit h2) hτ (h.map_inertiaSubgroup_eq_zpowers_and_isConj hc hp
       (topologicalClosure_zpowers_inertiaPadicTameCharacter_eq_top hp hτ)).2 c
 
 omit [TopologicalSpace M] [IsTopologicalAddGroup M] [DiscreteTopology M]

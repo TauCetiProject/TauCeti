@@ -121,6 +121,7 @@ theorem comap_charpolyOn {H : Type*} [Monoid H] [TopologicalSpace H] (ι : H →
 
 /-- A continuous lift to a complete coefficient ring satisfies `charpolyOn S P h` exactly when
 `ρ g` has characteristic polynomial `P g` for every `g` in `S`. -/
+@[simp high]
 theorem mem_charpolyOn_continuousLiftSubfunctor_obj_iff {C : CompleteLocalAlg Λ k}
     {ρ : ContinuousLift ρbar C} :
     ρ ∈ (charpolyOn S P h).continuousLiftSubfunctor.obj C ↔
@@ -141,7 +142,8 @@ theorem mem_charpolyOn_continuousLiftSubfunctor_obj_iff {C : CompleteLocalAlg Λ
     refine CompleteLocalAlg.eq_of_forall_algHom_truncation_eq fun m f hf ↦ ?_
     rw [← RingHom.coe_coe, ← Polynomial.coeff_map, (key m f hf g).mp (hρ m g hg),
       Polynomial.coeff_map]
-  · exact (key m _ (C.toTruncation_hom_left_hom_apply m) g).mpr (congrArg _ (hρ g hg))
+  · obtain ⟨f, hf⟩ := C.exists_algHom_truncation_apply_eq_mk m
+    exact (key m f hf g).mpr (congrArg _ (hρ g hg))
 
 end DeformationProblem
 

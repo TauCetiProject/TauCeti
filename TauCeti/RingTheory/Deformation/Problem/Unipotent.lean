@@ -113,6 +113,7 @@ theorem comap_unipotentAt {H : Type*} [Monoid H] [TopologicalSpace H] (ι : H �
 
 /-- A continuous lift to a complete coefficient ring satisfies `unipotentAt g m h` exactly when
 `(ρ g - 1) ^ m = 0`. -/
+@[simp high]
 theorem mem_unipotentAt_continuousLiftSubfunctor_obj_iff {C : CompleteLocalAlg Λ k} {g : G} {m : ℕ}
     {h : ((ρbar g : Matrix n n k) - 1) ^ m = 0} {ρ : ContinuousLift ρbar C} :
     ρ ∈ (unipotentAt Λ g m h).continuousLiftSubfunctor.obj C ↔
@@ -128,8 +129,8 @@ theorem mem_unipotentAt_continuousLiftSubfunctor_obj_iff {C : CompleteLocalAlg �
   · ext i j
     refine CompleteLocalAlg.eq_of_forall_algHom_truncation_eq fun l f hf ↦ ?_
     simpa using (congrFun₂ (key l f hf) i j).symm.trans (congrFun₂ (hρ l) i j)
-  · refine (key l _ (C.toTruncation_hom_left_hom_apply l)).trans ?_
-    rw [hρ]
+  · obtain ⟨f, hf⟩ := C.exists_algHom_truncation_apply_eq_mk l
+    rw [key l f hf, hρ]
     -- The carrier of the truncation is the quotient ring by definition.
     exact Matrix.map_zero _ (map_zero _)
 

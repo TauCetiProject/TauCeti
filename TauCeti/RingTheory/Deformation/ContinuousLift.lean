@@ -291,6 +291,29 @@ def conj (ρ : ContinuousLift ρbar A) : ContinuousLift ρbar' A where
 theorem conj_apply (ρ : ContinuousLift ρbar A) (g : G) : ρ.conj Q hQ g = Q * ρ g * Q⁻¹ :=
   (rfl)
 
+/-- Conjugation by the identity matrix is the identity. -/
+@[simp]
+theorem conj_one (hQ : ∀ g, ρbar g = GeneralLinearGroup.map (A.augmentation : A.obj.left →+* k) 1 *
+    ρbar g * (GeneralLinearGroup.map (A.augmentation : A.obj.left →+* k) 1)⁻¹)
+    (ρ : ContinuousLift ρbar A) : ρ.conj 1 hQ = ρ :=
+  ext fun g ↦ by simp
+
+/-- Conjugating by `Q` and then by `Q'` is conjugating by `Q' * Q`. -/
+@[simp]
+theorem conj_conj {ρbar'' : G →* GL n k} (Q' : GL n A.obj.left)
+    (hQ' : ∀ g, ρbar'' g = GeneralLinearGroup.map (A.augmentation : A.obj.left →+* k) Q' *
+      ρbar' g * (GeneralLinearGroup.map (A.augmentation : A.obj.left →+* k) Q')⁻¹)
+    (ρ : ContinuousLift ρbar A) :
+    (ρ.conj Q hQ).conj Q' hQ' =
+      ρ.conj (Q' * Q) fun g ↦ by simp only [hQ', hQ, map_mul, _root_.mul_inv_rev, mul_assoc] :=
+  ext fun g ↦ by simp [mul_assoc]
+
+/-- Conjugation commutes with restriction along a continuous homomorphism `ι`. -/
+theorem restrict_conj {H : Type*} [Monoid H] [TopologicalSpace H] (ι : H →ₜ* G)
+    (ρ : ContinuousLift ρbar A) :
+    (ρ.conj Q hQ).restrict ι = (ρ.restrict ι).conj Q fun h ↦ hQ (ι h) :=
+  ext fun h ↦ by simp
+
 /-- Conjugation commutes with pushforward along a morphism `f` of `\hat{C}_Λ`: the pushforward of
 the conjugate by `Q` is the conjugate of the pushforward by the image of `Q`. -/
 theorem map_conj (f : A ⟶ B) (ρ : ContinuousLift ρbar A) :
@@ -304,8 +327,8 @@ theorem map_conj (f : A ⟶ B) (ρ : ContinuousLift ρbar A) :
 def conjEquiv : ContinuousLift ρbar A ≃ ContinuousLift ρbar' A where
   toFun := conj Q hQ
   invFun := conj Q⁻¹ fun g ↦ by simp [hQ g, mul_assoc]
-  left_inv ρ := ext fun g ↦ by simp [mul_assoc]
-  right_inv ρ := ext fun g ↦ by simp [mul_assoc]
+  left_inv ρ := by simp
+  right_inv ρ := by simp
 
 @[simp]
 theorem conjEquiv_apply (ρ : ContinuousLift ρbar A) : conjEquiv Q hQ ρ = ρ.conj Q hQ :=

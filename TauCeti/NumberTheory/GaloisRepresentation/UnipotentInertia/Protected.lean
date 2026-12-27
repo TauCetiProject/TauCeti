@@ -117,6 +117,7 @@ theorem mem_unipotentInertiaProblem_obj_iff {A : ArtinLocalAlg Λ k} {ρ : Lift 
 /-- A continuous lift to a complete coefficient ring satisfies the unipotent-inertia problem exactly
 when every inertia element has characteristic polynomial `(X - 1) ^ n` and the determinant is
 `ψ`. -/
+@[simp high]
 theorem mem_unipotentInertiaProblem_continuousLiftSubfunctor_obj_iff {A : CompleteLocalAlg Λ k}
     {ρ : ContinuousLift ρbar A} :
     ρ ∈ (h.unipotentInertiaProblem ψ hψ).continuousLiftSubfunctor.obj A ↔
@@ -174,7 +175,7 @@ theorem forall_charpoly_eq_iff_sub_one_sq_eq_zero {A : ArtinLocalAlg Λ k} (ρ :
   let : TopologicalSpace (GL (Fin 2) A.obj.left) := ⊥
   have : DiscreteTopology (GL (Fin 2) A.obj.left) := ⟨rfl⟩
   have hI := map_inertiaSubgroup_eq_zpowers_of_discrete ρ.isLocallyConstant.continuous
-    (ρ.wildInertiaSubgroup_le_ker (h.wildInertiaSubgroup_le_ker hc hp)
+    (ρ.wildInertiaSubgroup_le_ker (h.wildInertiaSubgroup_le_ker hp)
       (FiniteField.natCast_natCard_ne_zero hp k)) hτ
   have hmem : ρ g ∈ Subgroup.zpowers (ρ τ) := hI ▸ ⟨g, hg, rfl⟩
   have hfin : IsOfFinOrder (ρ τ) :=
@@ -245,7 +246,7 @@ theorem natCard_mul_trace_sq_eq {A : CompleteLocalAlg Λ k} {ρ : ContinuousLift
   obtain ⟨τ, hτ, hne⟩ := not_le_iff_exists_mem_notMem.mp h.not_le_ker
   obtain ⟨i, j, hij, h0⟩ := h.exists_ne_apply_ne_zero hτ hne
   refine hφ.natCard_mul_trace_sq_eq (r := ρ.toMonoidHom)
-    (ρ.wildInertiaSubgroup_le_ker (h.wildInertiaSubgroup_le_ker ρ.isLocallyConstant_residual hp)
+    (ρ.wildInertiaSubgroup_le_ker (h.wildInertiaSubgroup_le_ker hp)
       (FiniteField.natCast_natCard_ne_zero hp k)) hτ ?_ hij ?_
   · simpa [hρ τ hτ] using (ρ τ : Matrix (Fin 2) (Fin 2) A.obj.left).aeval_self_charpoly
   · rw [CompleteLocalAlg.isUnit_iff_augmentation_ne_zero, ContinuousLift.coe_toMonoidHom]
@@ -320,7 +321,7 @@ theorem exists_isUnipotentInertiaNormalForm [HenselianLocalRing Λ]
       (h.isNilpotent_sub_one _ τ.property)
       (h.apply_ne_one_of_topologicalClosure_zpowers_eq_top hc hp hτ))
   obtain ⟨P, rfl⟩ := GeneralLinearGroup.map_surjective (algebraMap Λ k) hk Pbar
-  have hw := h.wildInertiaSubgroup_le_ker hc hp
+  have hw := h.wildInertiaSubgroup_le_ker hp
   obtain ⟨ρ', hρ', -⟩ := (existsUnique_comp_toIwasawaGroup_eq_iff hσ hτ
     ((MulAut.conj (GeneralLinearGroup.map (algebraMap Λ k) P)).toMonoidHom.comp ρbar)).mpr
     (hw.trans (ker_comp_of_injective _ _ (MulAut.conj _).injective).ge)
@@ -450,6 +451,7 @@ variable {A B : CompleteLocalAlg Λ k} (φ : mvPowerSeries Λ (Fin 3) hk ⟶ A)
 /-- The value at `g` of the lift attached to `φ : Λ⟦X₀, X₁, X₂⟧ ⟶ A` is the conjugate by `P⁻¹` of
 the value of the lift attached to `φ` by
 `TauCeti.Deformation.galoisUnipotentInertiaHomEquiv`. -/
+@[simp]
 theorem coe_unipotentInertiaHomEquiv_apply (g : Field.absoluteGaloisGroup K) :
     (h.unipotentInertiaHomEquiv hp hψ hk hσ hτ hn hP hχ A φ).val g =
       (GeneralLinearGroup.map (algebraMap Λ A.obj.left) P)⁻¹ *
