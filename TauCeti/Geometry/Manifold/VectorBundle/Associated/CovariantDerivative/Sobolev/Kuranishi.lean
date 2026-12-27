@@ -112,6 +112,60 @@ theorem adTensorialOneFormsEquivSection_mem_kuranishiThickening_iff
 
 end Curvature
 
+section ZeroLocus
+
+variable {EB : Type*} [NormedAddCommGroup EB] [NormedSpace ℝ EB] [FiniteDimensional ℝ EB]
+  {HB : Type*} [TopologicalSpace HB] {IB : ModelWithCorners ℝ EB HB} [IB.Boundaryless]
+  {M : Type*} [TopologicalSpace M] [ChartedSpace HB M] [IsManifold IB ∞ M] [T2Space M]
+  [CompactSpace M] [RiemannianBundle (fun x : M ↦ TangentSpace IB x)]
+  [IsContMDiffRiemannianBundle IB ∞ EB (fun x : M ↦ TangentSpace IB x)]
+  {EG : Type*} [NormedAddCommGroup EG] [InnerProductSpace ℝ EG] [FiniteDimensional ℝ EG]
+  {HG : Type*} [TopologicalSpace HG] {IG : ModelWithCorners ℝ EG HG} [IG.Boundaryless]
+  {G : Type*} [Group G] [TopologicalSpace G] [ChartedSpace HG G] [LieGroup IG ∞ G]
+  {P : M → Type*} [TopologicalSpace (TotalSpace G P)] [∀ x, TopologicalSpace (P x)]
+  [FiberBundle G P] [∀ x, MulAction Gᵐᵒᵖ (P x)] [PrincipalBundle G P]
+  [ContMDiffFiberBundle ∞ G P IB IG]
+  [IsIsometricSMul G (AdjointModule IG G)]
+  [ContMDiffVectorBundle ∞ (AdjointModule IG G) (AdjointBundle IG G P) IB]
+  {β : EG →L[ℝ] EG →L[ℝ] EG} (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆)
+  {Θ : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1} (hΘ : IsConnectionForm Θ)
+
+local instance instIsContinuousRiemannianBundleTangentSpaceAssociatedZeroLocus :
+    IsContinuousRiemannianBundle EB (fun x : M ↦ TangentSpace IB x) :=
+  IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle
+    (IB := IB) (n := ∞) (F := EB) (V := fun x : M ↦ TangentSpace IB x)
+
+/- The quadratic term `(a, b) ↦ ½ [a ∧ b]` of the curvature, on `ad(P)`-valued one-forms. -/
+local notation "Q₀" => wedgeOneSection ((2⁻¹ : ℝ) • AdjointBundle.lieSection IG G P IB)
+
+include hβ in
+/-- **The connections with the curvature of `Θ` in the thickening.** A connection `Θ + η` in Coulomb
+gauge relative to `Θ` has the curvature `F_{Θ + η} = F_Θ` if and only if `η` lies in the thickening
+and `½ [η ∧ η]` is `L²`-orthogonal to every `ad(P)`-valued two-form `ζ` with `d_Θ^* ζ = 0`. If `Θ`
+is flat, these are the flat connections in the slice. -/
+theorem smoothFormalAdjoint_eq_zero_and_gaugeCurvature_add_eq_iff [MeasurableSpace M] [BorelSpace M]
+    (η : adTensorialForms G P IB IG 1) :
+    haveI := contMDiffCovariantDerivative_covariantDerivative (F := AdjointModule IG G) hΘ ⊤
+    (covariantDerivative (F := AdjointModule IG G) Θ).smoothFormalAdjoint
+          (leviCivitaConnection IB M) (adTensorialOneFormsEquivSection η) = 0 ∧
+        gaugeCurvature β (Θ + (η : SmoothForm _ _ EG 1)) = gaugeCurvature β Θ ↔
+      adTensorialOneFormsEquivSection η ∈ (covariantDerivative (F := AdjointModule IG G)
+          Θ).kuranishiThickening Q₀ (leviCivitaConnection IB M) ∧
+        ∀ ζ, (covariantDerivative (F := AdjointModule IG G) Θ).smoothExteriorCodifferential
+            (leviCivitaConnection IB M) ζ = 0 →
+          ∫ x, valuedFormInner (TangentSpace IB x) (AdjointBundle IG G P x) 2 (ζ x)
+            (((ContMDiffSection.clmApply Q₀ (adTensorialOneFormsEquivSection η)).clmApply
+              (adTensorialOneFormsEquivSection η)) x) ∂riemannianVolume IB M = 0 := by
+  have := contMDiffCovariantDerivative_covariantDerivative (F := AdjointModule IG G) hΘ ⊤
+  rw [← (isMetricCompatible_covariantDerivative
+      hΘ).smoothFormalAdjoint_eq_zero_and_smoothExteriorCovDeriv_add_eq_zero_iff,
+    smoothExteriorCovDeriv_add_wedgeOneSection_eq hβ hΘ, sub_eq_zero,
+    toContMDiffSection_injective.eq_iff, EmbeddingLike.apply_eq_iff_eq]
+  exact and_congr_right fun _ ↦
+    (Subtype.ext_iff.trans (by rw [coe_adCurvature, coe_adCurvature])).symm
+
+end ZeroLocus
+
 section Chart
 
 variable {κ : Type*} [Fintype κ]
@@ -176,34 +230,6 @@ theorem exists_openPartialHomeomorph_preimage_harmonicOneForms
   exact (isMetricCompatible_covariantDerivative
     hΘ).exists_openPartialHomeomorph_preimage_harmonicOneForms B _
       (curvatureTensor_covariantDerivative_adjointModule_eq_zero hβ hΘ hcentral) hs
-
-variable [IG.Boundaryless]
-
-include hβ in
-/-- **The connections with the curvature of `Θ` in the thickening.** A connection `Θ + η` in Coulomb
-gauge relative to `Θ` has the curvature `F_{Θ + η} = F_Θ` if and only if `η` lies in the thickening
-and `½ [η ∧ η]` is `L²`-orthogonal to every `ad(P)`-valued two-form `ζ` with `d_Θ^* ζ = 0`. If `Θ`
-is flat, these are the flat connections in the slice. -/
-theorem smoothFormalAdjoint_eq_zero_and_gaugeCurvature_add_eq_iff [MeasurableSpace M] [BorelSpace M]
-    (η : adTensorialForms G P I₀ IG 1) :
-    haveI := contMDiffCovariantDerivative_covariantDerivative (F := AdjointModule IG G) hΘ ⊤
-    (covariantDerivative (F := AdjointModule IG G) Θ).smoothFormalAdjoint
-          (leviCivitaConnection I₀ M) (adTensorialOneFormsEquivSection η) = 0 ∧
-        gaugeCurvature β (Θ + (η : SmoothForm _ _ EG 1)) = gaugeCurvature β Θ ↔
-      adTensorialOneFormsEquivSection η ∈ (covariantDerivative (F := AdjointModule IG G)
-          Θ).kuranishiThickening Q₀ (leviCivitaConnection I₀ M) ∧
-        ∀ ζ, (covariantDerivative (F := AdjointModule IG G) Θ).smoothExteriorCodifferential
-            (leviCivitaConnection I₀ M) ζ = 0 →
-          ∫ x, valuedFormInner (TangentSpace I₀ x) (AdjointBundle IG G P x) 2 (ζ x)
-            (((ContMDiffSection.clmApply Q₀ (adTensorialOneFormsEquivSection η)).clmApply
-              (adTensorialOneFormsEquivSection η)) x) ∂riemannianVolume I₀ M = 0 := by
-  have := contMDiffCovariantDerivative_covariantDerivative (F := AdjointModule IG G) hΘ ⊤
-  rw [← (isMetricCompatible_covariantDerivative
-      hΘ).smoothFormalAdjoint_eq_zero_and_smoothExteriorCovDeriv_add_eq_zero_iff,
-    smoothExteriorCovDeriv_add_wedgeOneSection_eq hβ hΘ, sub_eq_zero,
-    toContMDiffSection_injective.eq_iff, EmbeddingLike.apply_eq_iff_eq]
-  exact and_congr_right fun _ ↦
-    (Subtype.ext_iff.trans (by rw [coe_adCurvature, coe_adCurvature])).symm
 
 end Chart
 

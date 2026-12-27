@@ -112,6 +112,53 @@ theorem mem_kuranishiThickening
 
 end Thickening
 
+/-! ### The zero locus -/
+
+section ZeroLocus
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
+  {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M] [T2Space M]
+  [CompactSpace M] [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
+  [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
+  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
+  {V : M → Type*} [TopologicalSpace (TotalSpace F V)]
+  [∀ x, NormedAddCommGroup (V x)] [∀ x, InnerProductSpace ℝ (V x)]
+  [FiberBundle F V] [VectorBundle ℝ F V] [ContMDiffVectorBundle ∞ F V I]
+  [IsContMDiffRiemannianBundle I ∞ F V]
+  {cov : _root_.CovariantDerivative I F V} [ContMDiffCovariantDerivative cov ∞]
+  (Q : Cₛ^∞⟮I; (E →L[ℝ] F) →L[ℝ] (E →L[ℝ] F) →L[ℝ] E [⋀^Fin 2]→L[ℝ] F,
+    fun x : M ↦ (TangentSpace I x →L[ℝ] V x) →L[ℝ] (TangentSpace I x →L[ℝ] V x) →L[ℝ]
+      TangentSpace I x [⋀^Fin 2]→L[ℝ] V x⟯)
+
+local instance instIsContinuousRiemannianBundleTangentSpaceCoulombZeroLocus :
+    IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x) :=
+  IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle
+    (IB := I) (n := ∞) (F := E) (V := fun x : M ↦ TangentSpace I x)
+
+/-- **The zero locus in the thickening.** A one-form `α` solves `∇* α = 0` and
+`d_∇ α + Q (α, α) = 0` if and only if it lies in the thickening and `Q (α, α)` is `L²`-orthogonal to
+all two-forms `η` with `d_∇* η = 0`. On an oriented surface these `η` are the Hodge duals of the
+parallel sections of `V`, so that finitely many equations cut the solutions out of the thickening.
+-/
+theorem IsMetricCompatible.smoothFormalAdjoint_eq_zero_and_smoothExteriorCovDeriv_add_eq_zero_iff
+    [MeasurableSpace M] [BorelSpace M] (hcov : cov.IsMetricCompatible)
+    (α : Cₛ^∞⟮I; E →L[ℝ] F, fun x : M ↦ TangentSpace I x →L[ℝ] V x⟯) :
+    cov.smoothFormalAdjoint (leviCivitaConnection I M) α = 0 ∧
+        cov.smoothExteriorCovDeriv α + (Q.clmApply α).clmApply α = 0 ↔
+      α ∈ cov.kuranishiThickening Q (leviCivitaConnection I M) ∧
+        ∀ η, cov.smoothExteriorCodifferential (leviCivitaConnection I M) η = 0 →
+          ∫ x, valuedFormInner (TangentSpace I x) (V x) 2 (η x) ((Q.clmApply α).clmApply α x)
+            ∂riemannianVolume I M = 0 := by
+  rw [mem_kuranishiThickening, and_assoc]
+  refine and_congr_right fun _ ↦ ⟨fun hF ↦ ?_, fun h ↦
+    (hcov.smoothExteriorCovDeriv_add_eq_zero_iff h.1).2 h.2⟩
+  have hd := (congrArg (cov.smoothExteriorCodifferential (leviCivitaConnection I M)) hF).trans
+    (map_zero _)
+  exact ⟨hd, (hcov.smoothExteriorCovDeriv_add_eq_zero_iff hd).1 hF⟩
+
+end ZeroLocus
+
 /-! ### The chart -/
 
 variable {κ : Type*} [Fintype κ]
@@ -151,27 +198,6 @@ variable (B : SquareChartPartition κ 𝓘(ℝ, CoordinateSpace n) ((CoordinateS
       (TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] V x) →L[ℝ]
         TangentSpace 𝓘(ℝ, CoordinateSpace n) x [⋀^Fin 2]→L[ℝ] V x⟯)
   {s : ℝ}
-
-/-- **The zero locus in the thickening.** A one-form `α` solves `∇* α = 0` and
-`d_∇ α + Q (α, α) = 0` if and only if it lies in the thickening and `Q (α, α)` is `L²`-orthogonal to
-all two-forms `η` with `d_∇* η = 0`. On an oriented surface these `η` are the Hodge duals of the
-parallel sections of `V`, so that finitely many equations cut the solutions out of the thickening.
--/
-theorem IsMetricCompatible.smoothFormalAdjoint_eq_zero_and_smoothExteriorCovDeriv_add_eq_zero_iff
-    [MeasurableSpace M] [BorelSpace M] (hcov : cov.IsMetricCompatible)
-    (α : Cₛ^∞⟮I₀; CoordinateSpace n →L[ℝ] F, fun x : M ↦ TangentSpace I₀ x →L[ℝ] V x⟯) :
-    cov.smoothFormalAdjoint (leviCivitaConnection I₀ M) α = 0 ∧
-        cov.smoothExteriorCovDeriv α + (Q.clmApply α).clmApply α = 0 ↔
-      α ∈ cov.kuranishiThickening Q (leviCivitaConnection I₀ M) ∧
-        ∀ η, cov.smoothExteriorCodifferential (leviCivitaConnection I₀ M) η = 0 →
-          ∫ x, valuedFormInner (TangentSpace I₀ x) (V x) 2 (η x) ((Q.clmApply α).clmApply α x)
-            ∂riemannianVolume I₀ M = 0 := by
-  rw [mem_kuranishiThickening, and_assoc]
-  refine and_congr_right fun _ ↦ ⟨fun hF ↦ ?_, fun h ↦
-    (hcov.smoothExteriorCovDeriv_add_eq_zero_iff h.1).2 h.2⟩
-  have hd := (congrArg (cov.smoothExteriorCodifferential (leviCivitaConnection I₀ M)) hF).trans
-    (map_zero _)
-  exact ⟨hd, (hcov.smoothExteriorCovDeriv_add_eq_zero_iff hd).1 hF⟩
 
 /-- **Kuranishi's chart in the Coulomb slice.** Let `∇` be a flat metric connection on a Riemannian
 vector bundle `V` over a compact Riemannian manifold `M` and `Q` a smooth fibrewise bilinear map
