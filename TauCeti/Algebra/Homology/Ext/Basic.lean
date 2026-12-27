@@ -479,6 +479,11 @@ theorem smul_eq_zero_of_smul_id_eq_zero {R : Type*} [Ring R] [Linear R C] {N M :
     {n : ℕ} (hM : r • 𝟙 M = 0) (y : Ext.{w} N M n) : r • y = 0 := by
   rw [Ext.smul_eq_comp_mk₀, hM, Ext.mk₀_zero, Ext.comp_zero]
 
+/-- If `r • 𝟙 N = 0`, then `r` annihilates `Extⁿ(N, M)` for every `M` and `n`. -/
+theorem smul_eq_zero_of_smul_id_eq_zero_left {R : Type*} [Ring R] [Linear R C] {N M : C} {r : R}
+    {n : ℕ} (hN : r • 𝟙 N = 0) (y : Ext.{w} N M n) : r • y = 0 := by
+  rw [← mk₀_smul_id_comp, hN, Ext.mk₀_zero, Ext.zero_comp]
+
 /-- If `ℓ • 𝟙 M = 0`, then `ℓ` annihilates `Extⁿ(N, M)` for every `N` and `n`. -/
 theorem nsmul_eq_zero_of_nsmul_id_eq_zero {N M : C} {ℓ n : ℕ} (hM : ℓ • 𝟙 M = 0)
     (y : Ext.{w} N M n) : ℓ • y = 0 := by
