@@ -25,6 +25,9 @@ If `C` has enough injectives, the map is bijective in degree `0` for all `Y`, an
 
 * `CategoryTheory.Functor.mapExtPrecomp`: the map `Extⁿ(P, Y) ⟶ Extⁿ(Q, F Y)`.
 * `CategoryTheory.Functor.mapExtPrecomp_comp`: naturality for `Ext` classes in the second variable.
+* `CategoryTheory.Functor.mapExtPrecomp_mapExtPrecomp`: compatibility with composition of functors.
+* `CategoryTheory.Functor.mapExtPrecomp_comp_mk₀_natTransApp`: compatibility with natural
+  transformations of functors.
 * `CategoryTheory.Functor.mapExtPrecomp_bijective`: the criterion for bijectivity.
 * `CategoryTheory.Functor.mapExtPrecompEquiv`: the resulting isomorphism.
 -/
@@ -33,7 +36,7 @@ public section
 
 open CategoryTheory Limits Abelian
 
-universe w w' w₁ v v' u u'
+universe w w' w₁ w₂ v v' v₂ u u' u₂
 
 namespace CategoryTheory.Functor
 
@@ -59,6 +62,16 @@ lemma mapExtPrecomp_mk₀ {Y : C} (f : P ⟶ Y) :
     F.mapExtPrecomp c Y 0 (Ext.mk₀ f) = (Ext.mk₀ (c ≫ F.map f) : Ext.{w'} _ _ 0) := by
   rw [mapExtPrecomp_apply, Ext.mapExactFunctor_mk₀, Ext.mk₀_comp_mk₀]
 
+/-- In degree `0`, under the identification of `Ext⁰` with morphisms, the map
+`Ext⁰(P, Y) ⟶ Ext⁰(Q, F Y)` is `f ↦ c ≫ F f`. -/
+@[simp]
+lemma addEquiv₀_mapExtPrecomp {Y : C} (x : Ext.{w} P Y 0) :
+    Ext.addEquiv₀ (F.mapExtPrecomp c Y 0 x : Ext.{w'} Q (F.obj Y) 0) =
+      c ≫ F.map (Ext.addEquiv₀ x) := by
+  obtain ⟨f, rfl⟩ := Ext.addEquiv₀.symm.surjective x
+  rw [AddEquiv.apply_symm_apply, Ext.addEquiv₀_symm_apply, mapExtPrecomp_mk₀,
+    ← Ext.addEquiv₀_symm_apply, AddEquiv.apply_symm_apply]
+
 /-- The map `Extⁿ(P, Y) ⟶ Extⁿ(Q, F Y)` is compatible with composition with a class in
 `Extᵐ(Y, Z)`. -/
 lemma mapExtPrecomp_comp {Y Z : C} {n m p : ℕ} (x : Ext.{w} P Y n) (y : Ext.{w} Y Z m)
@@ -67,6 +80,33 @@ lemma mapExtPrecomp_comp {Y Z : C} {n m p : ℕ} (x : Ext.{w} P Y n) (y : Ext.{w
       (F.mapExtPrecomp c Y n x).comp (y.mapExactFunctor F) h := by
   rw [mapExtPrecomp_apply, mapExtPrecomp_apply, Ext.mapExactFunctor_comp,
     Ext.comp_assoc _ _ _ (zero_add n) h (by lia)]
+
+/-- The map `Extⁿ(P, Y) ⟶ Extⁿ(Q, F Y)` is natural in `Y`. -/
+lemma mapExtPrecomp_comp_mk₀ {Y Z : C} {n : ℕ} (x : Ext.{w} P Y n) (f : Y ⟶ Z) :
+    F.mapExtPrecomp c Z n (x.comp (Ext.mk₀ f) (add_zero n)) =
+      (F.mapExtPrecomp c Y n x : Ext.{w'} Q (F.obj Y) n).comp (Ext.mk₀ (F.map f))
+        (add_zero n) := by
+  rw [mapExtPrecomp_comp, Ext.mapExactFunctor_mk₀]
+
+/-- The map `Extⁿ(P, Y) ⟶ Extⁿ(Q, F Y)`, followed by a natural transformation `τ : F ⟶ F'`, is the
+map `Extⁿ(P, Y) ⟶ Extⁿ(Q, F' Y)` for the morphism `Q ⟶ F P ⟶ F' P`. -/
+lemma mapExtPrecomp_comp_mk₀_natTransApp {F' : C ⥤ D} [F'.Additive] [PreservesFiniteLimits F']
+    [PreservesFiniteColimits F'] (τ : F ⟶ F') {Y : C} {n : ℕ} (x : Ext.{w} P Y n) :
+    (F.mapExtPrecomp c Y n x : Ext.{w'} Q (F.obj Y) n).comp (Ext.mk₀ (τ.app Y)) (add_zero n) =
+      F'.mapExtPrecomp (c ≫ τ.app P) Y n x := by
+  rw [mapExtPrecomp_apply, mapExtPrecomp_apply, Ext.comp_assoc_of_third_deg_zero,
+    Ext.mapExactFunctor_comp_mk₀_natTransApp, ← Ext.comp_assoc_of_second_deg_zero,
+    Ext.mk₀_comp_mk₀]
+
+/-- Applying the maps on `Ext` given by `(F, c)` and by `(G, d)` in succession is the map given by
+the composite functor and the morphism `R ⟶ G Q ⟶ G (F P)`. -/
+lemma mapExtPrecomp_mapExtPrecomp {E : Type u₂} [Category.{v₂} E] [Abelian E] [HasExt.{w₂} E]
+    (G : D ⥤ E) [G.Additive] [PreservesFiniteLimits G] [PreservesFiniteColimits G] {R : E}
+    (d : R ⟶ G.obj Q) {Y : C} {n : ℕ} (x : Ext.{w} P Y n) :
+    G.mapExtPrecomp d (F.obj Y) n (F.mapExtPrecomp c Y n x : Ext.{w'} Q (F.obj Y) n) =
+      ((F ⋙ G).mapExtPrecomp (d ≫ G.map c) Y n x : Ext.{w₂} R (G.obj (F.obj Y)) n) := by
+  rw [mapExtPrecomp_apply, mapExtPrecomp_apply, mapExtPrecomp_apply, Ext.mapExactFunctor_comp,
+    Ext.mapExactFunctor_mk₀, Ext.mk₀_comp_mk₀_assoc, Ext.comp_mapExactFunctor]
 
 /-- The map which an exact functor induces on `Ext` does not depend on the universe of the source
 groups. -/

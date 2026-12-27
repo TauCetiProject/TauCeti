@@ -12,6 +12,7 @@ public import TauCeti.CategoryTheory.Preadditive.TorsionFree
 import Mathlib.Algebra.Category.Grp.Adjunctions
 import Mathlib.Algebra.Category.Grp.EpiMono
 import Mathlib.Algebra.FreeAbelianGroup.Finsupp
+import TauCeti.Algebra.Category.Grp.TorsionFree
 import TauCeti.CategoryTheory.Sites.Limits
 
 /-!

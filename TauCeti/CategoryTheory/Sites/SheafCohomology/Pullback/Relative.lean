@@ -158,34 +158,29 @@ functor `pb` and a natural comparison `c : ℤ[u(-)] ⟶ pb ℤ[-]` of free abel
 commutative square `i' ≫ b = a ≫ u(i)`: a class in `Extⁿ(ℤ_{V,U}, G)` is sent to its image under
 `pb`, precomposed with the comparison `ℤ_{V',U'} ⟶ pb ℤ_{V,U}`. -/
 def pullback (n : ℕ) : G.relativeH' i n →+ (pb.obj G).relativeH' i' n :=
-  ((Ext.mk₀ (relativeFreeYonedaSheafToPullback pb c i i' a b w)).precomp _ (zero_add n)).comp
-    (pb.mapExtAddHom _ G n)
+  pb.mapExtPrecomp (relativeFreeYonedaSheafToPullback pb c i i' a b w) G n
 
 /-- The defining formula of `pullback`. -/
 lemma pullback_apply {n : ℕ} (x : G.relativeH' i n) :
     pullback pb c G i i' a b w n x =
       (Ext.mk₀ (relativeFreeYonedaSheafToPullback pb c i i' a b w)).comp
         (x.mapExactFunctor pb) (zero_add n) :=
-  (rfl)
+  pb.mapExtPrecomp_apply _ x
 
 /-- The pullback of relative cohomology is natural in the coefficient sheaf. -/
 lemma pullback_naturality {G₁ G₂ : Sheaf J AddCommGrpCat.{v}} (f : G₁ ⟶ G₂) {n : ℕ}
     (x : G₁.relativeH' i n) :
     pullback pb c G₂ i i' a b w n (x.comp (Ext.mk₀ f) (add_zero n)) =
-      (pullback pb c G₁ i i' a b w n x).comp (Ext.mk₀ (pb.map f)) (add_zero n) := by
-  rw [pullback_apply, pullback_apply, Ext.mapExactFunctor_comp, Ext.mapExactFunctor_mk₀,
-    Ext.comp_assoc_of_third_deg_zero]
+      (pullback pb c G₁ i i' a b w n x).comp (Ext.mk₀ (pb.map f)) (add_zero n) :=
+  pb.mapExtPrecomp_comp_mk₀ _ x f
 
 /-- In degree zero, the pullback sends the class of a map `g : ℤ_{V,U} ⟶ G` to the composite
 `ℤ_{V',U'} ⟶ pb ℤ_{V,U} ⟶ pb G`. -/
 @[simp]
 lemma addEquiv₀_pullback (x : G.relativeH' i 0) :
     Ext.addEquiv₀ (pullback pb c G i i' a b w 0 x) =
-      relativeFreeYonedaSheafToPullback pb c i i' a b w ≫ pb.map (Ext.addEquiv₀ x) := by
-  obtain ⟨g, rfl⟩ := Ext.addEquiv₀.symm.surjective x
-  rw [AddEquiv.apply_symm_apply, pullback_apply, Ext.addEquiv₀_symm_apply,
-    Ext.mapExactFunctor_mk₀, Ext.mk₀_comp_mk₀, ← Ext.addEquiv₀_symm_apply,
-    AddEquiv.apply_symm_apply]
+      relativeFreeYonedaSheafToPullback pb c i i' a b w ≫ pb.map (Ext.addEquiv₀ x) :=
+  pb.addEquiv₀_mapExtPrecomp _ x
 
 section map
 

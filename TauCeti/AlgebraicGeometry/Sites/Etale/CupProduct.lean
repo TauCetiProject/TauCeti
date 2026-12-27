@@ -8,6 +8,7 @@ module
 public import Mathlib.AlgebraicGeometry.Sites.AffineEtale
 public import Mathlib.CategoryTheory.Abelian.GrothendieckCategory.EnoughInjectives
 public import Mathlib.CategoryTheory.Abelian.GrothendieckCategory.HasExt
+public import TauCeti.AlgebraicGeometry.Sites.Etale.Cohomology
 public import TauCeti.AlgebraicGeometry.Sites.Etale.Derived.Tensor
 public import TauCeti.CategoryTheory.Sites.SheafCohomology.Module.CupProduct
 public import TauCeti.CategoryTheory.Sites.SheafCohomology.Module.Pullback
@@ -21,22 +22,20 @@ this file defines the cup product
 `Λ`-modules, and proves that it is natural in `X`. No condition is imposed on `X` or `Λ`. The cup
 product is the case of the small étale site of `CategoryTheory.Sheaf.H.cup`, which is defined on
 sites with sheafification compatible with tensor products and enough injective sheaves of modules.
-Its bilinearity and its naturality in `F` and `G` are proved there. Likewise the pullback along a
-morphism of schemes is the case of the small étale sites of `CategoryTheory.Sheaf.H.pullbackModule`.
+Its bilinearity and its naturality in `F` and `G` are proved there.
 
-The étale cohomology `Hⁿ(X, F)` has two descriptions: as `Extⁿ(Λ, F)` in étale sheaves of
-`Λ`-modules, where `Λ` is the constant sheaf, which is the unit of the tensor product; and as
-Mathlib's `CategoryTheory.Sheaf.H`, the group `Extⁿ(ℤ, F)` for the underlying abelian sheaf of `F`.
-They are identified by the isomorphism `CategoryTheory.Sheaf.extUnitEquivH F n`. In the first
-description the cup product is `CategoryTheory.Abelian.Ext.cup`, by
-`CategoryTheory.Sheaf.extUnitEquivH_cup`.
+The étale cohomology `Hⁿ(X, F)`, which is `AlgebraicGeometry.Scheme.EtaleH F n`, has two
+descriptions: as `Extⁿ(Λ, F)` in étale sheaves of `Λ`-modules, where `Λ` is the constant sheaf,
+which is the unit of the tensor product; and as Mathlib's `CategoryTheory.Sheaf.H`, the group
+`Extⁿ(ℤ, F)` for the underlying abelian sheaf of `F`. They are identified by the isomorphism
+`CategoryTheory.Sheaf.extUnitEquivH F n`. In the first description the cup product is
+`CategoryTheory.Abelian.Ext.cup`, by `CategoryTheory.Sheaf.extUnitEquivH_cup`.
 
 ## Main declarations
 
-* `AlgebraicGeometry.Scheme.EtaleH F n`: the étale cohomology of a sheaf of `Λ`-modules.
 * `AlgebraicGeometry.Scheme.EtaleH.cup`: the cup product, a biadditive map.
-* `AlgebraicGeometry.Scheme.Hom.etaleHPullback`: the map `Hⁿ(Y, F) → Hⁿ(X, f^* F)` for `f : X ⟶ Y`.
-* `AlgebraicGeometry.Scheme.Hom.etaleHPullback_cup`: compatibility of cup products with it.
+* `AlgebraicGeometry.Scheme.Hom.etaleHPullback_cup`: compatibility of cup products with
+  the pullback `AlgebraicGeometry.Scheme.Hom.etaleHPullback` along a morphism of schemes.
 
 ## References
 
@@ -57,11 +56,6 @@ namespace AlgebraicGeometry.Scheme
 variable {X : Scheme.{u}} {Λ : Type u} [CommRing Λ]
   [HasExt.{t} (Sheaf (smallEtaleTopology X) AddCommGrpCat.{u})]
 
-/-- The étale cohomology `Hⁿ(X, F)` of an étale sheaf of `Λ`-modules `F` on `X`: the cohomology of
-the underlying abelian sheaf. -/
-abbrev EtaleH (F : Sheaf (smallEtaleTopology X) (ModuleCat.{u} Λ)) (n : ℕ) : Type t :=
-  Sheaf.H.{t} ((sheafCompose _ (forget₂ (ModuleCat.{u} Λ) AddCommGrpCat.{u})).obj F) n
-
 /-- **The cup product on étale cohomology.** For étale sheaves of `Λ`-modules `F` and `G` on a
 scheme `X`, the biadditive map `Hⁱ(X, F) × Hʲ(X, G) → Hⁿ(X, F ⊗ G)` for `i + j = n`. This
 abbreviates `CategoryTheory.Sheaf.H.cup` for the small étale site, whose lemmas apply to it: it is
@@ -76,15 +70,6 @@ abbrev EtaleH.cup (F G : Sheaf (smallEtaleTopology X) (ModuleCat.{u} Λ)) {i j n
 namespace Hom
 
 variable {Y : Scheme.{u}} [HasExt.{t'} (Sheaf (smallEtaleTopology Y) AddCommGrpCat.{u})] (f : X ⟶ Y)
-
-/-- The pullback `Hⁿ(Y, F) → Hⁿ(X, f^* F)` on étale cohomology along a morphism of schemes
-`f : X ⟶ Y`, where `f^* F` is the inverse image as a sheaf of `Λ`-modules. This abbreviates
-`CategoryTheory.Sheaf.H.pullbackModule` for the base change functor between the small étale sites,
-whose lemmas apply to it: it is natural in `F` by `CategoryTheory.Sheaf.H.pullbackModule_map`, and
-`CategoryTheory.Sheaf.extUnitEquivH_mapExtPrecomp` describes it on the groups `Extⁿ(Λ, F)`. -/
-abbrev etaleHPullback (F : Sheaf (smallEtaleTopology Y) (ModuleCat.{u} Λ)) (n : ℕ) :
-    EtaleH.{t'} F n →+ EtaleH.{t} ((f.smallEtalePullback (ModuleCat.{u} Λ)).obj F) n :=
-  Sheaf.H.pullbackModule (smallEtaleTopology X) f.smallEtaleBaseChange F n
 
 /-- **Naturality of the cup product in the scheme.** For a morphism of schemes `f : X ⟶ Y` and
 classes `x ∈ Hⁱ(Y, F)` and `y ∈ Hʲ(Y, G)`, the classes `f^* x ∪ f^* y` and `f^* (x ∪ y)` correspond

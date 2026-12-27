@@ -287,13 +287,22 @@ def extUnitEquivH (F : Sheaf J (ModuleCat.{w} Λ)) (n : ℕ) :
   Functor.mapExtPrecompEquiv _ (intToForgetUnit J Λ) (intToForgetUnit_comp_bijective J Λ)
     (fun I _ n ↦ subsingleton_H_forget_of_injective I n) F n
 
+/-- The isomorphism `Extⁿ(Λ, F) ≃+ Hⁿ(F)` is the map on `Ext` induced by the functor forgetting the
+module structures and the morphism `ℤ ⟶ Λ`. -/
+lemma extUnitEquivH_eq_mapExtPrecomp {F : Sheaf J (ModuleCat.{w} Λ)} {n : ℕ}
+    (x : Ext.{t} (𝟙_ (Sheaf J (ModuleCat.{w} Λ))) F n) :
+    extUnitEquivH.{t, t'} F n x =
+      (sheafCompose J (forget₂ (ModuleCat.{w} Λ) AddCommGrpCat.{w})).mapExtPrecomp
+        (intToForgetUnit J Λ) F n x :=
+  Functor.mapExtPrecompEquiv_apply _ _ _ _ x
+
 /-- The formula for the isomorphism `Extⁿ(Λ, F) ≃+ Hⁿ(F)`. -/
 lemma extUnitEquivH_apply {F : Sheaf J (ModuleCat.{w} Λ)} {n : ℕ}
     (x : Ext.{t} (𝟙_ (Sheaf J (ModuleCat.{w} Λ))) F n) :
     extUnitEquivH.{t, t'} F n x = (Ext.mk₀ (intToForgetUnit J Λ)).comp
       (x.mapExactFunctor (sheafCompose J (forget₂ (ModuleCat.{w} Λ) AddCommGrpCat.{w})))
         (zero_add n) :=
-  (Functor.mapExtPrecompEquiv_apply _ _ _ _ x).trans (Functor.mapExtPrecomp_apply _ _ x)
+  (extUnitEquivH_eq_mapExtPrecomp x).trans (Functor.mapExtPrecomp_apply _ _ x)
 
 /-- In degree `0`, the isomorphism `Ext⁰(Λ, F) ≃+ H⁰(F)` sends the class of `f : Λ ⟶ F` to the
 class of the composite of `ℤ ⟶ Λ` with the morphism of abelian sheaves underlying `f`. -/
@@ -301,7 +310,7 @@ class of the composite of `ℤ ⟶ Λ` with the morphism of abelian sheaves unde
 lemma extUnitEquivH_mk₀ {F : Sheaf J (ModuleCat.{w} Λ)} (f : 𝟙_ (Sheaf J (ModuleCat.{w} Λ)) ⟶ F) :
     extUnitEquivH.{t, t'} F 0 (Ext.mk₀ f) = Ext.mk₀ (intToForgetUnit J Λ ≫
       (sheafCompose J (forget₂ (ModuleCat.{w} Λ) AddCommGrpCat.{w})).map f) :=
-  (Functor.mapExtPrecompEquiv_apply _ _ _ _ _).trans (Functor.mapExtPrecomp_mk₀ _ _ f)
+  (extUnitEquivH_eq_mapExtPrecomp _).trans (Functor.mapExtPrecomp_mk₀ _ _ f)
 
 /-- The isomorphism `Extⁿ(Λ, F) ≃+ Hⁿ(F)` does not depend on the universe of the group
 `Extⁿ(Λ, F)`. -/

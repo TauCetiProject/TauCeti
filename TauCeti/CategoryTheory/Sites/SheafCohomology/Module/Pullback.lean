@@ -5,40 +5,32 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.Sites.ComposeAndSheafify
 public import TauCeti.CategoryTheory.Sites.Pullback.Monoidal
 public import TauCeti.CategoryTheory.Sites.SheafCohomology.Module.CupProduct
-public import TauCeti.CategoryTheory.Sites.SheafCohomology.Pullback
+public import TauCeti.CategoryTheory.Sites.SheafCohomology.Module.Pullback.Basic
 import TauCeti.CategoryTheory.Limits.Final
 
 /-!
-# Inverse images and the cohomology of sheaves of modules
+# Inverse images and cup products on the cohomology of sheaves of modules
 
 Let `u : C ⥤ D` be a continuous functor between sites `(C, J)` and `(D, K)`, with inverse image
-functors `u^*` on sheaves of `Λ`-modules and on abelian sheaves. For a sheaf of `Λ`-modules `F` on
-`(C, J)`, there is a canonical morphism from the inverse image of the underlying abelian sheaf of
-`F` to the underlying abelian sheaf of `u^* F`, natural in `F` and adjoint to `F ⟶ u_* u^* F`. It is
-`CategoryTheory.Functor.sheafComposeCompSheafPullback` for the functor which forgets the module
-structures.
-
+functors `u^*` on sheaves of `Λ`-modules and on abelian sheaves, where `Λ` is a commutative ring.
 If `u` is final and `u^*` is exact on abelian sheaves, for example if `u` defines a morphism of
-sites, composing the pullback of cohomology of abelian sheaves with this morphism gives the pullback
-`Hⁿ(F) → Hⁿ(u^* F)`, where `Hⁿ(F)` is the cohomology of the underlying abelian sheaf of `F`.
+sites, there is a pullback `Hⁿ(F) → Hⁿ(u^* F)` on the cohomology of the underlying abelian sheaves,
+`CategoryTheory.Sheaf.H.pullbackModule`.
 
-Suppose moreover that `Λ` is commutative and that `u^*` is exact on sheaves of `Λ`-modules. If the
-comparison `u^* Λ ⟶ Λ` is an isomorphism, then the pullback corresponds to the map which `u^*`
-induces on the groups `Extⁿ(Λ, F)`. If the comparisons `u^* (F ⊗ G) ⟶ u^* F ⊗ u^* G` are also
-isomorphisms, then the pullback is compatible with cup products. The proof compares the morphisms
-`ℤ ⟶ Λ` of abelian sheaves given by `1 ∈ Λ` (`CategoryTheory.Sheaf.intToForgetUnit`) on the two
-sites.
+Suppose moreover that `u^*` is exact on sheaves of `Λ`-modules. If the comparison `u^* Λ ⟶ Λ` is an
+isomorphism, then the pullback corresponds to the map which `u^*` induces on the groups
+`Extⁿ(Λ, F)`. If the comparisons `u^* (F ⊗ G) ⟶ u^* F ⊗ u^* G` are also isomorphisms, then the
+pullback is compatible with cup products. The proof compares the morphisms `ℤ ⟶ Λ` of abelian
+sheaves given by `1 ∈ Λ` (`CategoryTheory.Sheaf.intToForgetUnit`) on the two sites.
 
 ## Main declarations
 
 * `CategoryTheory.Functor.sheafPullback_map_intToForgetUnit`: compatibility of the morphisms
   `ℤ ⟶ Λ` with inverse image.
-* `CategoryTheory.Sheaf.H.pullbackModule`: the pullback `Hⁿ(F) → Hⁿ(u^* F)`.
-* `CategoryTheory.Sheaf.H.pullbackModule_map`: its naturality in `F`.
-* `CategoryTheory.Sheaf.extUnitEquivH_mapExtPrecomp`: its description on `Extⁿ(Λ, F)`.
+* `CategoryTheory.Sheaf.extUnitEquivH_mapExtPrecomp`: the description of the pullback on
+  `Extⁿ(Λ, F)`.
 * `CategoryTheory.Sheaf.H.cup_pullbackModule`: its compatibility with cup products.
 -/
 
@@ -113,57 +105,6 @@ end PullbackUnit
 
 namespace Sheaf
 
-section Cohomology
-
-variable {C : Type*} [Category* C] {J : GrothendieckTopology C}
-  {D : Type*} [Category* D] {K : GrothendieckTopology D} (u : C ⥤ D) [u.IsContinuous J K] [u.Final]
-  {Λ : Type w} [Ring Λ] [(u.sheafPushforwardContinuous AddCommGrpCat.{w} J K).IsRightAdjoint]
-  [(u.sheafPushforwardContinuous (ModuleCat.{w} Λ) J K).IsRightAdjoint]
-  [HasSheafify J AddCommGrpCat.{w}] [HasSheafify K AddCommGrpCat.{w}]
-  [HasExt.{t₁} (Sheaf J AddCommGrpCat.{w})] [HasExt.{t₂} (Sheaf K AddCommGrpCat.{w})]
-  [PreservesFiniteLimits (u.sheafPullback AddCommGrpCat.{w} J K)]
-
-variable (K) in
-/-- The pullback `Hⁿ(F) → Hⁿ(u^* F)` on the cohomology of sheaves of `Λ`-modules along a morphism of
-sites given by `u : C ⥤ D`, where `u^* F` is the inverse image as a sheaf of `Λ`-modules. It is the
-pullback `CategoryTheory.Sheaf.H.pullback` of cohomology of abelian sheaves, followed by the
-canonical morphism from the inverse image of the underlying abelian sheaf of `F` to the underlying
-abelian sheaf of `u^* F`. -/
-def H.pullbackModule (F : Sheaf J (ModuleCat.{w} Λ)) (n : ℕ) :
-    H.{t₁} ((sheafCompose J (forget₂ (ModuleCat.{w} Λ) AddCommGrpCat.{w})).obj F) n →+
-      H.{t₂} ((sheafCompose K (forget₂ (ModuleCat.{w} Λ) AddCommGrpCat.{w})).obj
-        ((u.sheafPullback (ModuleCat.{w} Λ) J K).obj F)) n :=
-  (H.map
-    ((u.sheafComposeCompSheafPullback J K (forget₂ (ModuleCat.{w} Λ) AddCommGrpCat.{w})).app F)
-      n).comp
-    (H.pullback (u.sheafPullback AddCommGrpCat.{w} J K)
-      (u.sheafPullbackConstantSheafIso AddCommGrpCat.{w} J K (.of (ULift.{w} ℤ))).inv _ n)
-
-/-- The formula for the pullback on the cohomology of sheaves of modules. -/
-lemma H.pullbackModule_apply {F : Sheaf J (ModuleCat.{w} Λ)} {n : ℕ}
-    (x : H.{t₁} ((sheafCompose J (forget₂ (ModuleCat.{w} Λ) AddCommGrpCat.{w})).obj F) n) :
-    H.pullbackModule.{t₁, t₂} K u F n x = H.map
-      ((u.sheafComposeCompSheafPullback J K (forget₂ (ModuleCat.{w} Λ) AddCommGrpCat.{w})).app F)
-      n (H.pullback (u.sheafPullback AddCommGrpCat.{w} J K)
-        (u.sheafPullbackConstantSheafIso AddCommGrpCat.{w} J K (.of (ULift.{w} ℤ))).inv _ n x) :=
-  (rfl)
-
-/-- The pullback on the cohomology of sheaves of modules is natural in the sheaf. -/
-lemma H.pullbackModule_map {F G : Sheaf J (ModuleCat.{w} Λ)} (φ : F ⟶ G) {n : ℕ}
-    (x : H.{t₁} ((sheafCompose J (forget₂ (ModuleCat.{w} Λ) AddCommGrpCat.{w})).obj F) n) :
-    H.pullbackModule.{t₁, t₂} K u G n
-        (H.map ((sheafCompose J (forget₂ (ModuleCat.{w} Λ) AddCommGrpCat.{w})).map φ) n x) =
-      H.map ((sheafCompose K (forget₂ (ModuleCat.{w} Λ) AddCommGrpCat.{w})).map
-        ((u.sheafPullback (ModuleCat.{w} Λ) J K).map φ)) n
-          (H.pullbackModule.{t₁, t₂} K u F n x) := by
-  have h :=
-    (u.sheafComposeCompSheafPullback J K (forget₂ (ModuleCat.{w} Λ) AddCommGrpCat.{w})).naturality φ
-  rw [Functor.comp_map, Functor.comp_map] at h
-  rw [H.pullbackModule_apply, H.pullbackModule_apply, H.pullback_naturality]
-  simp only [H.map_apply, Ext.comp_assoc_of_third_deg_zero, Ext.mk₀_comp_mk₀, h]
-
-end Cohomology
-
 section Cup
 
 variable {C : Type u₁} [Category.{v₁} C] {J : GrothendieckTopology C}
@@ -202,16 +143,11 @@ theorem extUnitEquivH_mapExtPrecomp [HasExt.{s₁} (Sheaf J (ModuleCat.{w} Λ))]
       (u.sheafPullback_map_intToForgetUnit (J := J) (K := K) Λ)).symm.trans ?_
     refine (Category.assoc _ _ _).trans (congrArg (_ ≫ ·) ((Category.assoc _ _ _).trans ?_))
     exact (congrArg (κ.app _ ≫ ·) hη).trans (Category.comp_id _)
-  -- Exchange the class of `x` with the natural transformation `κ`.
-  have hκ := x.mapExactFunctor_comp_mk₀_natTransApp κ
-  rw [Ext.comp_mapExactFunctor, Ext.comp_mapExactFunctor] at hκ
-  -- Write both sides as composites of degree `0` classes with the images of `x`.
-  rw [H.pullbackModule_apply, extUnitEquivH_apply, extUnitEquivH_apply,
-    Functor.mapExtPrecomp_apply, H.pullback_apply, H.map_apply]
-  simp only [Ext.mapExactFunctor_comp, Ext.mapExactFunctor_mk₀]
-  -- Collapse the degree `0` classes, and compare them by `h`.
-  rw [Ext.mk₀_comp_mk₀_assoc, h, ← Ext.mk₀_comp_mk₀_assoc, ← hκ, Ext.mk₀_comp_mk₀_assoc,
-    Ext.comp_assoc_of_third_deg_zero]
+  -- Both sides are given by composite functors, which `κ` compares.
+  rw [H.pullbackModule_apply, extUnitEquivH_eq_mapExtPrecomp, extUnitEquivH_eq_mapExtPrecomp,
+    H.pullback_eq_mapExtPrecomp, H.map_apply, Functor.mapExtPrecomp_mapExtPrecomp,
+    Functor.mapExtPrecomp_mapExtPrecomp, h]
+  exact (Functor.mapExtPrecomp_comp_mk₀_natTransApp _ _ κ x).symm
 
 /-- **Cup products are compatible with inverse image.** For a morphism of sites given by
 `u : C ⥤ D` whose inverse image commutes with tensor products of sheaves of `Λ`-modules, and for

@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Category.ModuleCat.Basic
 public import Mathlib.Algebra.Homology.ShortComplex.Exact
 public import Mathlib.LinearAlgebra.TensorProduct.Tower
 public import TauCeti.CategoryTheory.Preadditive.TorsionFree
+import TauCeti.Algebra.Category.Grp.TorsionFree
 import Mathlib.Algebra.Category.Grp.ZModuleEquivalence
 import Mathlib.Algebra.Category.ModuleCat.ChangeOfRings
 import Mathlib.Algebra.Homology.ShortComplex.Ab
