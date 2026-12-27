@@ -10,7 +10,6 @@ public import TauCeti.AlgebraicGeometry.BaseChangeSection
 public import TauCeti.AlgebraicGeometry.IdealSheaf.Locality
 public import TauCeti.AlgebraicGeometry.Morphisms.Finite.Basic
 public import TauCeti.RingTheory.Norm.FullSetOfSections.Projective
-import TauCeti.AlgebraicGeometry.Morphisms.Affine.BaseChange
 import TauCeti.AlgebraicGeometry.Morphisms.Flat.Rank
 import TauCeti.AlgebraicGeometry.Restrict
 import TauCeti.AlgebraicGeometry.Scheme.Opens
@@ -129,22 +128,13 @@ noncomputable def fullSetLocus : S.IdealSheafData where
   map_ideal_basicOpen U f := by
     have hle : g ⁻¹ᵁ S.basicOpen f ≤ g ⁻¹ᵁ U.val := g.preimage_mono (S.basicOpen_le f)
     -- `Γ(Z, g⁻¹ D(f))` is the pushout of `Γ(S, D(f))` and `Γ(Z, g⁻¹ U)` over `Γ(S, U)`
-    have hpush := g.isPushout_app_restrict U.property (S.affineBasicOpen f).property
-      (S.basicOpen_le f)
-    algebraize [(g.app U).hom, (S.presheaf.map (homOfLE (S.basicOpen_le f)).op).hom,
-      (g.app (S.basicOpen f)).hom, (Z.presheaf.map (homOfLE hle).op).hom,
-      (Z.presheaf.map (homOfLE hle).op).hom.comp (g.app U).hom]
-    have : IsScalarTower Γ(S, U) Γ(S, S.basicOpen f) Γ(Z, g ⁻¹ᵁ S.basicOpen f) :=
-      .of_algebraMap_eq' congr($(g.naturality (homOfLE (S.basicOpen_le f)).op).hom).symm
-    have : Algebra.IsPushout Γ(S, U) Γ(S, S.basicOpen f) Γ(Z, g ⁻¹ᵁ U)
-        Γ(Z, g ⁻¹ᵁ S.basicOpen f) :=
-      (CommRingCat.isPushout_iff_isPushout).1 hpush
-    have : Module.Finite Γ(S, U) Γ(Z, g ⁻¹ᵁ U) := g.finite_app U U.property
-    have := g.projective_app U
-    have : Module.Finite Γ(S, S.basicOpen f) Γ(Z, g ⁻¹ᵁ S.basicOpen f) :=
-      g.finite_app _ (S.affineBasicOpen f).property
-    have : Module.Projective Γ(S, S.basicOpen f) Γ(Z, g ⁻¹ᵁ S.basicOpen f) :=
-      g.projective_app (S.affineBasicOpen f)
+    let := (g.app U).hom.toAlgebra
+    let := (g.app (S.basicOpen f)).hom.toAlgebra
+    let := (S.presheaf.map (homOfLE (S.basicOpen_le f)).op).hom.toAlgebra
+    let := (Z.presheaf.map (homOfLE hle).op).hom.toAlgebra
+    let := (S.presheaf.map (homOfLE (S.basicOpen_le f)).op ≫ g.app (S.basicOpen f)).hom.toAlgebra
+    obtain ⟨_, _, _, ⟨_, _⟩, _, _⟩ := g.isPushout_and_projective_app_restrict
+      (W := S.basicOpen f) U.property (S.affineBasicOpen f).property (S.basicOpen_le f)
     refine map_fullSetLocusIdeal_of_isPushout (A' := Γ(S, S.basicOpen f))
       (B' := Γ(Z, g ⁻¹ᵁ S.basicOpen f)) _ _ fun i b ↦ ?_
     -- `sectionAlgHom` evaluates `appLE`; write both sides as composites to use its naturality

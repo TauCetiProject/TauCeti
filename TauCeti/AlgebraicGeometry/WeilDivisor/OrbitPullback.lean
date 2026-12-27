@@ -18,7 +18,8 @@ import TauCeti.GroupTheory.Perm.Partition
 # Divisors on an orbit set and invariant divisors
 
 Let `φ` be a permutation of a type `Y`, and let `r : Y → 𝕜` be a positive function with values in an
-Archimedean linearly ordered semifield, such as `ℝ` or `ℝ≥0`, such that `r (φ y) = q * r y` for a
+Archimedean linearly ordered semifield satisfying `ExistsAddOfLE`, such as `ℝ` or `ℝ≥0`,
+such that `r (φ y) = q * r y` for a
 constant `q > 1`. A *band* is a set `r ⁻¹' Set.Icc a b` with `0 < a`. Under these hypotheses,
 pullback along the orbit map identifies the Weil divisors on the set of `φ`-orbits with the
 `φ`-invariant integer functions on `Y` that have finite support in every band. This is the
@@ -120,7 +121,8 @@ private theorem finite_support_of_comp_orbit (hr : ∀ y, 0 < r y) (hq : 1 < q)
   · exact MulAction.orbitRel.Quotient.quotient_smul_eq
       (g := (⟨φ ^ (-n), Subgroup.zpow_mem_zpowers φ (-n)⟩ : Subgroup.zpowers φ))
 
-/-- Let `r` be positive with `r (φ y) = q * r y` and `q > 1`. Pullback along the orbit map is an
+/-- Let `r` be positive in an Archimedean linearly ordered semifield satisfying `ExistsAddOfLE`,
+with `r (φ y) = q * r y` and `q > 1`. Pullback along the orbit map is an
 order isomorphism from the Weil divisors on the set of `φ`-orbits to the `φ`-invariant integer
 functions on `Y` with finite support in every band. -/
 noncomputable def orbitPullbackEquiv (hr : ∀ y, 0 < r y) (hq : 1 < q)
@@ -143,9 +145,14 @@ noncomputable def orbitPullbackEquiv (hr : ∀ y, 0 < r y) (hq : 1 < q)
       Quotient.lift f.val fun _ _ h =>
         (φ.orbitRel_zpowers_apply.mp h).apply_eq_of_apply_eq f.property.1
     have hg := finite_support_of_comp_orbit hr hq hφ f g fun _ => rfl
-    exact ⟨Finsupp.ofSupportFinite g hg, Subtype.ext (funext fun _ => rfl)⟩
+    refine ⟨Finsupp.ofSupportFinite g hg, Subtype.ext (funext fun y ↦ ?_)⟩
+    change Finsupp.ofSupportFinite g hg (Quotient.mk'' y) = f.val y
+    rw [Finsupp.ofSupportFinite_coe]
+    rfl
   { Equiv.ofBijective pull hbij with
-    map_add' := fun _ _ => rfl
+    map_add' := fun D E ↦ Subtype.ext (funext fun y ↦ by
+      change (D + E) (Quotient.mk'' y) = D (Quotient.mk'' y) + E (Quotient.mk'' y)
+      rw [add_apply])
     map_le_map_iff' := fun {_ _} =>
       ⟨fun h x => Quotient.inductionOn x h, fun h _ => h _⟩ }
 
