@@ -77,7 +77,8 @@ theorem standardize_lt_standardize_iff_of_lt (i : Fin n → α) {x y : Fin n} (h
 
 /-- Reading the word `w` in the order `ρ` and standardizing preserves the strict comparison of
 two positions whose reading positions are in weakly increasing order. -/
-theorem standardize_comp_lt_iff_of_symm_le (w : Fin n → α) (ρ : Equiv.Perm (Fin n)) {x y : Fin n}
+theorem standardize_comp_lt_standardize_comp_iff_of_symm_le {ι : Type*}
+    (w : ι → α) (ρ : Fin n ≃ ι) {x y : ι}
     (hxy : ρ.symm x ≤ ρ.symm y) :
     standardize (w ∘ ρ) (ρ.symm y) < standardize (w ∘ ρ) (ρ.symm x) ↔ w y < w x := by
   rcases hxy.lt_or_eq with hxy | hxy
@@ -103,8 +104,8 @@ theorem standardize_le_standardize_iff {i : Fin n → α} {x y : Fin n} (hxy : x
 
 /-- Reading the word `w` in the order `ρ` and standardizing preserves the weak comparison of two
 positions whose reading positions are in weakly increasing order. -/
-theorem standardize_comp_le_iff_of_symm_le {w : Fin n → α} {ρ : Equiv.Perm (Fin n)}
-    {x y : Fin n} (hxy : ρ.symm x ≤ ρ.symm y) :
+theorem standardize_comp_le_standardize_comp_iff_of_symm_le {ι : Type*}
+    {w : ι → α} {ρ : Fin n ≃ ι} {x y : ι} (hxy : ρ.symm x ≤ ρ.symm y) :
     standardize (w ∘ ρ) (ρ.symm x) ≤ standardize (w ∘ ρ) (ρ.symm y) ↔ w x ≤ w y := by
   simpa only [Function.comp_apply, Equiv.apply_symm_apply] using
     standardize_le_standardize_iff (i := w ∘ ρ) hxy

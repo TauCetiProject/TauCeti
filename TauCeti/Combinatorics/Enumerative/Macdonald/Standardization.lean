@@ -13,7 +13,7 @@ public import TauCeti.RingTheory.MvPolynomial.Quasisymmetric.PPartition.Fundamen
 
 An attack characteristic function expands in fundamental quasisymmetric polynomials once
 ties are broken in a reading order in which attacks and corners point forwards
-(`attackCharacteristic_eq_sum_fundamental`, in the attack-characteristic module, which
+(`attackCharacteristic_eq_sum_fundamentalQuasisymmetric`, in the attack-characteristic module, which
 evaluates standardization classes by `TauCeti.sum_prod_X_filter_standardize_eq`). The
 fundamental index is the descent composition of the inverse of the standardized word in that
 reading order.
@@ -66,7 +66,6 @@ theorem parkingStandardize_eq_mul {α : Type*} [LinearOrder α]
   simp only [Function.comp_apply, Tuple.standardize_def, Equiv.Perm.inv_def,
     Equiv.apply_symm_apply]
 
-@[simp]
 theorem parkingStandardize_apply {α : Type*} [LinearOrder α]
     (a : Fin n → Fin n) (w : Fin n → α) (i : Fin n) :
     parkingStandardize a w i = Tuple.standardize (w ∘ Tuple.sort a) ((Tuple.sort a).symm i) := by
@@ -90,25 +89,26 @@ theorem parkingStandardize_coe (a : Fin n → Fin n) (σ : Equiv.Perm (Fin n)) :
     mul_inv_cancel_right]
 
 /-- Every attack points forwards in diagonal reading order. -/
-theorem sort_symm_lt_of_attack (a : Fin n → Fin n) {i j : Fin n} (h : attack a i j) :
+theorem sort_symm_lt_sort_symm_of_attack (a : Fin n → Fin n) {i j : Fin n} (h : attack a i j) :
     (Tuple.sort a).symm i < (Tuple.sort a).symm j := by
   rw [← Equiv.Perm.inv_def, ← Tuple.standardize_def, Tuple.standardize_lt_standardize_iff]
   exact (isAttackSet_attackSet a).lt ((mem_attackSet a).mpr h)
 
 /-- Every vertical corner points forwards in diagonal reading order. -/
-theorem sort_symm_lt_of_mem_columnSet (a : Fin n → Fin n) {c : Fin n × Fin n}
+theorem sort_symm_lt_sort_symm_of_mem_columnSet (a : Fin n → Fin n) {c : Fin n × Fin n}
     (hc : c ∈ columnSet a) :
     (Tuple.sort a).symm c.1 < (Tuple.sort a).symm c.2 := by
   rw [← Equiv.Perm.inv_def, ← Tuple.standardize_def, Tuple.standardize_lt_standardize_iff]
   exact (isAttackSet_insert_attackSet a hc).lt (Finset.mem_insert_self _ _)
 
 /-- Diagonal standardization preserves the inversion status of every attack. -/
-theorem parkingStandardize_lt_iff_of_attack {α : Type*} [LinearOrder α]
+theorem parkingStandardize_lt_parkingStandardize_iff_of_attack {α : Type*} [LinearOrder α]
     (a : Fin n → Fin n) (w : Fin n → α)
     {i j : Fin n} (h : attack a i j) :
     parkingStandardize a w j < parkingStandardize a w i ↔ w j < w i := by
   simp only [parkingStandardize_apply]
-  exact Tuple.standardize_comp_lt_iff_of_symm_le w _ (sort_symm_lt_of_attack a h).le
+  exact Tuple.standardize_comp_lt_standardize_comp_iff_of_symm_le w _
+    (sort_symm_lt_sort_symm_of_attack a h).le
 
 /-- Diagonal standardization preserves `dinv`. -/
 @[simp]
@@ -117,8 +117,8 @@ theorem wordDinv_parkingStandardize (a : Fin n → Fin n) (w : Fin n → Fin m) 
   classical
   simp only [wordDinv_eq_attackInv, parkingStandardize_eq_mul, Equiv.Perm.coe_mul,
     Equiv.Perm.inv_def]
-  exact attackInv_standardize_reading (attackSet a) (Tuple.sort a)
-    (fun e he => (sort_symm_lt_of_attack a ((mem_attackSet a).mp he)).le) w
+  exact attackInv_standardize_comp_symm (attackSet a) (Tuple.sort a)
+    (fun e he => (sort_symm_lt_sort_symm_of_attack a ((mem_attackSet a).mp he)).le) w
 
 /-- Diagonal standardization preserves, and detects, the strict vertical parking condition. -/
 @[simp]
@@ -131,7 +131,8 @@ theorem wordParking_parkingStandardize (a : Fin n → Fin n)
   apply forall_congr'
   intro hc
   simp only [parkingStandardize_apply]
-  exact Tuple.standardize_comp_lt_iff_of_symm_le w _ (sort_symm_lt_of_mem_columnSet a hc).le
+  exact Tuple.standardize_comp_lt_standardize_comp_iff_of_symm_le w _
+    (sort_symm_lt_sort_symm_of_mem_columnSet a hc).le
 
 /-! ### Parking polynomials in the fundamental basis -/
 
@@ -139,7 +140,7 @@ open Classical in
 /-- The parking sum on a fixed area sequence expands over its parking permutations.
 The permutation `σ` lists ranks in diagonal reading order, so its inverse descent set is
 the fundamental index; `σ ∘ (Tuple.sort a).symm` labels the original rows. -/
-theorem sum_wordParking_eq_sum_fundamental [CommSemiring R]
+theorem sum_wordParking_eq_sum_fundamentalQuasisymmetric [CommSemiring R]
     (a : Fin n → Fin n) (ha : ∀ i, (a i).val ≤ i.val) (r : R) :
     (∑ w : Fin n → Fin m with wordParking a w,
       C (r ^ wordDinv a w) * ∏ i, X (w i)) =
@@ -150,9 +151,9 @@ theorem sum_wordParking_eq_sum_fundamental [CommSemiring R]
           (Composition.ofDescentSet n (descentSet ⇑σ⁻¹)) := by
   classical
   rw [sum_wordParking_eq_attackCharacteristic ha,
-    attackCharacteristic_eq_sum_fundamental (ρ := Tuple.sort a)
-      (hE := fun e he => (sort_symm_lt_of_attack a ((mem_attackSet a).mp he)).le)
-      (hK := fun _ hc => (sort_symm_lt_of_mem_columnSet a hc).le), sum_filter]
+    attackCharacteristic_eq_sum_fundamentalQuasisymmetric (ρ := Tuple.sort a)
+      (hE := fun e he => (sort_symm_lt_sort_symm_of_attack a ((mem_attackSet a).mp he)).le)
+      (hK := fun _ hc => (sort_symm_lt_sort_symm_of_mem_columnSet a hc).le), sum_filter]
   apply sum_congr rfl
   intro σ _
   have hc (c : Fin n × Fin n) :
@@ -168,7 +169,8 @@ open Classical in
 /-- The fundamental expansion of the parking polynomial with prescribed touch composition.
 The area sequences keep their original bottom-to-top order, and only the labels are read
 in diagonal order to form the inverse descent set. -/
-theorem compositionalParkingPolynomial_eq_sum_fundamental (α : Composition n) (m : ℕ) :
+theorem compositionalParkingPolynomial_eq_sum_fundamentalQuasisymmetric
+    (α : Composition n) (m : ℕ) :
     compositionalParkingPolynomial α m =
       ∑ a : TauCeti.DyckArea n with a.touchComposition = α,
         ∑ σ : Equiv.Perm (Fin n) with
@@ -181,14 +183,14 @@ theorem compositionalParkingPolynomial_eq_sum_fundamental (α : Composition n) (
   apply sum_congr rfl
   intro a _
   rw [← sum_wordParking_eq_attackCharacteristic
-    ((dyckArea_iff _).mp (dyckArea_toFin a)).1, sum_wordParking_eq_sum_fundamental]
+    ((dyckArea_iff _).mp (dyckArea_toFin a)).1, sum_wordParking_eq_sum_fundamentalQuasisymmetric]
   · simp only [mul_sum, ← mul_assoc, ← C_mul, mul_comm (t ^ a.area)]
   · exact ((dyckArea_iff _).mp (dyckArea_toFin a)).1
 
 open Classical in
 /-- The total parking polynomial is the area- and `dinv`-weighted fundamental expansion
 over Dyck paths and their parking permutations, indexed by diagonal inverse descents. -/
-theorem parkingPolynomial_eq_sum_fundamental (n m : ℕ) :
+theorem parkingPolynomial_eq_sum_fundamentalQuasisymmetric (n m : ℕ) :
     parkingPolynomial n m = ∑ a : TauCeti.DyckArea n,
       ∑ σ : Equiv.Perm (Fin n) with
           wordParking a.toFin (⇑(σ : Equiv.Perm (Fin n)) ∘ (Tuple.sort a.toFin).symm),
@@ -197,7 +199,7 @@ theorem parkingPolynomial_eq_sum_fundamental (n m : ℕ) :
             (Composition.ofDescentSet n (descentSet ⇑σ⁻¹)) := by
   classical
   rw [← sum_compositionalParkingPolynomial]
-  simp only [compositionalParkingPolynomial_eq_sum_fundamental, sum_fiberwise]
+  simp only [compositionalParkingPolynomial_eq_sum_fundamentalQuasisymmetric, sum_fiberwise]
 
 end
 

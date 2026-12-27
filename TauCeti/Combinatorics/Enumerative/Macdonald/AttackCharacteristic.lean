@@ -54,8 +54,8 @@ intermediate positions; it is included here, as their preceding inversion count 
 
 * `attackCharacteristic_isSymmetric`: symmetry of the characteristic function with weighted
   corners.
-* `attackCharacteristic_eq_sum_fundamental`: when all attacks and corners point forwards in a
-  reading order, grouping words by their standardization in that order expands the
+* `attackCharacteristic_eq_sum_fundamentalQuasisymmetric`: when all attacks and corners point
+  forwards in a reading order, grouping words by their standardization in that order expands the
   characteristic function in fundamental quasisymmetric polynomials, indexed by inverse descent
   sets. This needs neither interval closure nor symmetry; the standardization classes are
   evaluated by `TauCeti.sum_prod_X_filter_standardize_eq`.
@@ -544,23 +544,23 @@ variable {n : ℕ}
 
 /-- Standardization preserves attack inversions if all attacks point forwards in the
 reading order `ρ`. Here `ρ` sends reading positions to the original positions. -/
-theorem attackInv_standardize_reading {α : Type*} [LinearOrder α]
-    (E : Finset (Fin n × Fin n)) (ρ : Equiv.Perm (Fin n))
-    (hE : ∀ e ∈ E, ρ.symm e.1 ≤ ρ.symm e.2) (w : Fin n → α) :
+theorem attackInv_standardize_comp_symm {α : Type*} [LinearOrder α]
+    (E : Finset (ι × ι)) (ρ : Fin n ≃ ι)
+    (hE : ∀ e ∈ E, ρ.symm e.1 ≤ ρ.symm e.2) (w : ι → α) :
     attackInv E (Tuple.standardize (w ∘ ρ) ∘ ρ.symm) = attackInv E w := by
   classical
   simp only [attackInv_def]
   congr 1
   apply filter_congr
   intro e he
-  exact Tuple.standardize_comp_lt_iff_of_symm_le w ρ (hE e he)
+  exact Tuple.standardize_comp_lt_standardize_comp_iff_of_symm_le w ρ (hE e he)
 
 /-- The fundamental expansion of an attack characteristic function with weighted corners.
-The permutation `ρ` sends reading positions to original positions; both attacks and corners
+The enumeration `ρ` sends reading positions to original positions; both attacks and corners
 must point forwards in this order. No interval-closure or symmetry hypothesis is required. -/
-theorem attackCharacteristic_eq_sum_fundamental [CommSemiring R]
-    (E K : Finset (Fin n × Fin n)) (wt : Fin n × Fin n → R) (q : R)
-    (ρ : Equiv.Perm (Fin n))
+theorem attackCharacteristic_eq_sum_fundamentalQuasisymmetric
+    [Fintype ι] [DecidableEq ι] [CommSemiring R]
+    (E K : Finset (ι × ι)) (wt : ι × ι → R) (q : R) (ρ : Fin n ≃ ι)
     (hE : ∀ e ∈ E, ρ.symm e.1 ≤ ρ.symm e.2)
     (hK : ∀ e ∈ K, ρ.symm e.1 ≤ ρ.symm e.2) :
     attackCharacteristic m E K wt q = ∑ σ : Equiv.Perm (Fin n),
@@ -569,31 +569,31 @@ theorem attackCharacteristic_eq_sum_fundamental [CommSemiring R]
       fundamentalQuasisymmetric (Fin m) R
         (Composition.ofDescentSet n (descentSet ⇑σ⁻¹)) := by
   classical
-  have hweight (w : Fin n → Fin m) :
+  have hweight (w : ι → Fin m) :
       (∏ c ∈ K with Tuple.standardize (w ∘ ρ) (ρ.symm c.1) ≤
           Tuple.standardize (w ∘ ρ) (ρ.symm c.2), wt c) =
         ∏ c ∈ K with w c.1 ≤ w c.2, wt c := by
     apply prod_congr
     · apply filter_congr
       intro c hc
-      exact Tuple.standardize_comp_le_iff_of_symm_le (hK c hc)
+      exact Tuple.standardize_comp_le_standardize_comp_iff_of_symm_le (hK c hc)
     · intros; rfl
-  rw [attackCharacteristic_def, ← sum_fiberwise univ (fun w : Fin n → Fin m =>
+  rw [attackCharacteristic_def, ← sum_fiberwise univ (fun w : ι → Fin m =>
     Tuple.standardize (w ∘ ρ))]
   apply sum_congr rfl
   intro σ _
   calc
     _ = C (q ^ attackInv E (σ ∘ ρ.symm) *
           ∏ c ∈ K with σ (ρ.symm c.1) ≤ σ (ρ.symm c.2), wt c) *
-        ∑ w : Fin n → Fin m with Tuple.standardize (w ∘ ρ) = σ, ∏ i, X (w i) := by
+        ∑ w : ι → Fin m with Tuple.standardize (w ∘ ρ) = σ, ∏ i, X (w i) := by
       rw [mul_sum]
       apply sum_congr rfl
       intro w hw
-      rw [← (mem_filter_univ _).mp hw, attackInv_standardize_reading E ρ hE, hweight]
+      rw [← (mem_filter_univ _).mp hw, attackInv_standardize_comp_symm E ρ hE, hweight]
     _ = _ := by
       congr 1
       rw [← sum_prod_X_filter_standardize_eq]
-      have harrow (w : Fin n → Fin m) :
+      have harrow (w : ι → Fin m) :
           Equiv.arrowCongr ρ.symm (Equiv.refl (Fin m)) w = w ∘ ρ := by
         ext i
         rw [Equiv.arrowCongr_apply, Equiv.symm_symm, Equiv.coe_refl, Function.id_comp]
