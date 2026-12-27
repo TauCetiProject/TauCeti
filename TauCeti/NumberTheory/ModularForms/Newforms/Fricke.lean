@@ -45,9 +45,9 @@ The argument has three inputs.
   since `(-1) ^ k = 1` by the parity lemma when `f ≠ 0` has trivial nebentypus.
 
 For a nontrivial nebentypus `χ` the operator `𝒲_N` carries `S_k(N, χ)` to `S_k(N, χ⁻¹)`, and a
-newform goes to a multiple of its conjugate newform `f_ρ`, not of itself (Miyake,
-Theorem 4.6.15(2)): `𝒲_N f = λ_N(f) • f_ρ`, the scalar `λ_N(f)` being the **Fricke
-pseudo-eigenvalue** of Atkin and Li. The argument is the same multiplicity-one step, now in
+newform `f` goes to a multiple of its conjugate newform `f_ρ` (Miyake, Theorem 4.6.15(2)), which is
+`f` itself only when `f` is self-dual: `𝒲_N f = λ_N(f) • f_ρ`, the scalar `λ_N(f)` being the
+**Fricke pseudo-eigenvalue** of Atkin and Li. The argument is the same multiplicity-one step, now in
 `S_k(N, χ⁻¹)`: Fricke multiplies the good eigenvalue `λ_p` by `χ(p)⁻¹`
 (`TauCeti.heckeTCuspNat_normalizedFrickeOperatorCusp_eq_smul_iff_heckeTCuspNat_eq_smul`), and
 `χ(p)⁻¹ λ_p = conj λ_p` is the eigenvalue of `f_ρ` at `p`. Unitarity of `𝒲_N` and of

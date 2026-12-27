@@ -121,10 +121,14 @@ theorem exists_flow_forall_mem_normalCore_iff_aestabilizer_eq_top [ConnectedSpac
     hρ.injective (by rw [map_mul, hu, hu, hu, expUnit_add_smul])
   have hle (P : Subgroup G)
       (h : E ≤ (P.map ρ).linearLieSubalgebra.toSubmodule) : P = ⊤ := by
-    have ht : IsConnected ((⊤ : Subgroup G) : Set G) := isConnected_univ
+    have ht : IsConnected ((⊤ : Subgroup G) : Set G) := by
+      rw [Subgroup.coe_top]
+      exact isConnected_univ
     have : ConnectedSpace (⊤ : Subgroup G) := isConnected_iff_connectedSpace.mp ht
     apply top_unique
-    apply hρ.le_of_linearTangent_le (show IsClosed ((⊤ : Subgroup G) : Set G) from isClosed_univ)
+    refine hρ.le_of_linearTangent_le ?_ ?_
+    · rw [Subgroup.coe_top]
+      exact isClosed_univ
     rw [linearTangent_def, linearTangent_def, Subgroup.map_top]
     exact h
   refine ⟨u, hcont, h0, hm, ?_, ?_⟩

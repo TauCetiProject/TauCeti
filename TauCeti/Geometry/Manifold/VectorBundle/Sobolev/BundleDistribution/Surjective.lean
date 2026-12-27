@@ -70,8 +70,10 @@ The isomorphism then follows from the open mapping theorem.
   of a Sobolev section whose support lies inside one chart.
 * `TauCeti.FiniteBundleAtlas.exists_ofSection_eq_of_memBesselPotential`: an `H^{0,p}`
   distributional section is the distributional section of a locally integrable section.
-* `TauCeti.SquareChartPartition.exists_ofSection_eq_toDistribution`: its consequence that every
-  element of `H^s(V)`, `s ≥ 0`, is given by a locally integrable section.
+* `TauCeti.SquareChartPartition.exists_ofSection_eq_besselPotentialToDistribution` and
+  `TauCeti.SquareChartPartition.exists_ofSection_eq_toDistribution`: its consequence that every
+  element of `H^{s,p}(V)`, respectively of `H^s(V)`, with `s ≥ 0` is given by a locally integrable
+  section.
 * `TauCeti.SobolevSection.exists_toBundleDistribution_eq`: an `H^{k,p}` distributional section is
   the distributional section of an element of `W^{k,p}(V)`, and
   `TauCeti.SobolevSection.memBesselPotential_iff_exists_toBundleDistribution_eq` the resulting
@@ -290,6 +292,20 @@ variable {E : Type u} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDi
   {V : M → Type*} [TopologicalSpace (TotalSpace F V)] [∀ x, AddCommGroup (V x)]
   [∀ x, Module ℝ (V x)] [∀ x, TopologicalSpace (V x)] [FiberBundle F V] [VectorBundle ℝ F V]
   [ContMDiffVectorBundle ∞ F V 𝓘(ℝ, E)]
+
+/-- **Elements of `H^{s,p}`, `s ≥ 0`, are sections.** On a compact manifold, for `1 < p < ∞`, the
+distributional section of every element of `H^{s,p}(V)`, `s ≥ 0`, is that of a locally integrable
+section. -/
+theorem exists_ofSection_eq_besselPotentialToDistribution {κ : Type*} [Fintype κ]
+    (P : SquareChartPartition κ 𝓘(ℝ, E) (F →L[ℝ] ℝ)
+      (fun x ↦ V x →L[ℝ] DensityBundle 𝓘(ℝ, E) M x))
+    {s : ℝ} (hs : 0 ≤ s) {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp : 1 < p) (hp_top : p ≠ (∞ : ℝ≥0∞))
+    (u : P.besselPotentialSpace s p) :
+    ∃ v : ∀ x, V x, LocallyIntegrableSection 𝓘(ℝ, E) F v ∧
+      BundleDistribution.ofSection 𝓘(ℝ, E) F v = P.besselPotentialToDistribution s p u := by
+  obtain ⟨A⟩ := FiniteBundleAtlas.nonempty (E := E) (M := M) (F := F) (V := V)
+  exact A.exists_ofSection_eq_of_memBesselPotential hp hp_top P
+    ((P.memBesselPotential_besselPotentialToDistribution u).of_le hs)
 
 /-- **Elements of `H^s`, `s ≥ 0`, are sections.** On a compact manifold the distributional section
 of every element of `H^s(V)`, `s ≥ 0`, is that of a locally integrable section. -/
