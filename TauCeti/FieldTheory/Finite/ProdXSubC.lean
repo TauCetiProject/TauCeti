@@ -20,6 +20,8 @@ product of the linear factors `X - a` over all `a : K`.
 ## Main results
 
 * `TauCeti.FiniteField.prod_X_sub_C_eq_X_pow_card_sub_X`: `∏ a : K, (X - a) = X ^ q - X`.
+* `TauCeti.FiniteField.prod_sub_algebraMap_eq_pow_card_sub`: `∏ c : K, (x - c) = x ^ q - x` for `x`
+  in a commutative `K`-algebra; `Polynomial.prod_sub_C_eq_pow_card_sub` is the case of `K[X]`.
 * `Polynomial.card_roots_toFinset_eq_natDegree_gcd`: for `f ≠ 0`, the number of distinct roots
   of `f` in `K` is the degree of `gcd (X ^ q - X) f`.
 -/
@@ -42,6 +44,19 @@ theorem prod_X_sub_C_eq_X_pow_card_sub_X :
     (monic_X_pow_sub (p := (X : K[X])) (by rw [degree_X]; exact_mod_cast hcard))
     (by rw [natDegree_X_pow_sub_X hcard, hroots]; simp)
   rwa [hroots] at h
+
+/-- For an element `x` of a commutative algebra over a finite field `K` with `q` elements,
+`∏ c : K, (x - c)` is `x ^ q - x`. -/
+theorem prod_sub_algebraMap_eq_pow_card_sub {A : Type*} [CommRing A] [Algebra K A] (x : A) :
+    ∏ c : K, (x - algebraMap K A c) = x ^ Fintype.card K - x := by
+  simpa only [map_prod, map_sub, map_pow, aeval_X, aeval_C] using
+    congrArg (aeval x) (prod_X_sub_C_eq_X_pow_card_sub_X K)
+
+variable {K} in
+/-- For `h : K[X]`, with `K` a finite field of `q` elements, `∏ c : K, (h - C c) = h ^ q - h`. -/
+theorem _root_.Polynomial.prod_sub_C_eq_pow_card_sub (h : K[X]) :
+    ∏ c : K, (h - C c) = h ^ Fintype.card K - h := by
+  simpa only [algebraMap_eq] using prod_sub_algebraMap_eq_pow_card_sub K h
 
 end TauCeti.FiniteField
 

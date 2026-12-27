@@ -63,8 +63,6 @@ theorem tamagawaNumberAt_pos (E : WeierstrassCurve K) [E.IsElliptic]
     (v : HeightOneSpectrum R) : 0 < E.tamagawaNumberAt v := by
   let : HenselianLocalRing (valuation (v.adicCompletion K)).valuationSubring :=
     inferInstanceAs (HenselianLocalRing 𝒪[v.adicCompletion K])
-  let : Finite (IsLocalRing.ResidueField (valuation (v.adicCompletion K)).valuationSubring) :=
-    inferInstanceAs (Finite 𝓀[v.adicCompletion K])
   rw [tamagawaNumberAt_def]
   exact tamagawaNumber_pos _ _
 

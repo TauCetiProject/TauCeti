@@ -7,11 +7,14 @@ module
 
 public import Mathlib.LinearAlgebra.FreeModule.Basic
 public import Mathlib.RingTheory.AdicCompletion.Completeness
+public import Mathlib.RingTheory.Flat.Basic
 public import TauCeti.RingTheory.AdicCompletion.Bijective
+import TauCeti.Algebra.Module.Submodule.Quotient.Basic
 import TauCeti.LinearAlgebra.Basis.ExtendedIdeal
 import TauCeti.LinearAlgebra.Submodule.Quotient
 import TauCeti.RingTheory.AdicCompletion.Basic
 import TauCeti.RingTheory.AdicCompletion.Finite
+import TauCeti.RingTheory.Flat.AdicComplete
 import TauCeti.RingTheory.Ideal.Operations
 
 /-!
@@ -49,11 +52,13 @@ modules (`TauCeti.isOrthonormalizable_iff_exists_linearEquiv`).
   bijection on completions.
 * `TauCeti.isOrthonormalizable_iff_exists_linearEquiv`: for `I` finitely generated, `V` is
   orthonormalizable exactly when it is isomorphic to the completion of a free module.
+* `TauCeti.IsOrthonormalizable.flat`: over a noetherian ring an orthonormalizable module is
+  flat.
 
 ## References
 
 * M. Emerton, *Local-global compatibility in the p-adic Langlands programme for GL₂/ℚ*,
-  draft of 23 March 2011, Appendix B, Definition B.1 and Lemma B.2.
+  draft of 23 March 2011, Appendix B, Definition B.1, Lemma B.2 and, for flatness, Lemma B.6.
 -/
 
 public section
@@ -103,10 +108,8 @@ instance of_finite_free [IsAdicComplete I R] [Module.Free R V] [Module.Finite R 
 /-- Orthonormalizability is invariant under linear equivalence. -/
 theorem of_linearEquiv [IsOrthonormalizable I V] (e : V ≃ₗ[R] W) : IsOrthonormalizable I W where
   isAdicComplete := .of_linearEquiv e
-  free_quotientSMulTop n := .of_equiv <|
-    (Submodule.Quotient.equiv _ _ e (by
-      rw [Submodule.map_smul'', Submodule.map_top, LinearEquiv.range])).extendScalarsOfSurjective
-      Ideal.Quotient.mk_surjective
+  free_quotientSMulTop _ := .of_equiv <|
+    (e.quotientSMulTopCongr _).extendScalarsOfSurjective Ideal.Quotient.mk_surjective
 
 /-- For a finitely generated ideal `I`, the `I`-adic completion of a module all of whose
 reductions `M ⧸ Iⁿ M` are free over `R ⧸ Iⁿ`, such as a free module, is orthonormalizable: its
@@ -121,6 +124,11 @@ theorem adicCompletion (hI : I.FG) {M : Type*} [AddCommGroup M] [Module R M]
         (AdicCompletion.eval_surjective I M n))).extendScalarsOfSurjective
       Ideal.Quotient.mk_surjective).symm
 
+/-- **Orthonormalizable modules over a noetherian ring are flat.** In particular, over a
+noetherian ring the `I`-adic completion of a free module is flat. -/
+theorem flat [IsNoetherianRing R] (I : Ideal R) [IsOrthonormalizable I V] : Module.Flat R V :=
+  Module.Flat.of_forall_flat_quotient_pow_of_isAdicComplete (I := I) fun _ ↦ inferInstance
+
 section LiftedBasis
 
 variable [IsOrthonormalizable I V] {ι : Type*}
@@ -134,9 +142,9 @@ basis of `V ⧸ I V` over `R ⧸ I`. Then the linear combinations of `v` induce 
 theorem bijective_map_linearCombination :
     Function.Bijective (AdicCompletion.map I (Finsupp.linearCombination R v)) := by
   refine AdicCompletion.map_bijective_of_projective ?_ ?_
-  · rw [← LinearMap.range_eq_top]
-    simp [LinearMap.range_comp, Finsupp.range_linearCombination,
-      Submodule.map_mkQ_span_eq_restrictScalars_span hv, b.span_eq]
+  · rw [Submodule.surjective_mkQ_comp_linearCombination_iff]
+    simp_rw [hv]
+    exact b.span_eq
   · -- A combination in `I V` has coefficients whose classes vanish, by independence of `b`.
     intro c hc
     rw [Submodule.mem_comap, ← Submodule.Quotient.mk_eq_zero,

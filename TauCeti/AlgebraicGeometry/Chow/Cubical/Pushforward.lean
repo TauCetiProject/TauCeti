@@ -5,9 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.Chow.Cubical.Basic
-import TauCeti.AlgebraicGeometry.AlgebraicCycle.Specializing
 public import TauCeti.AlgebraicGeometry.AffineSpace.BaseChange
+public import TauCeti.AlgebraicGeometry.Chow.Cubical.Basic
+public import TauCeti.AlgebraicGeometry.Chow.Pushforward
+import TauCeti.AlgebraicGeometry.AlgebraicCycle.Specializing
 
 /-!
 # Proper pushforward of face-admissible cubical cycles
@@ -19,7 +20,8 @@ Universal closedness suffices for this argument and for the native height-weight
 The resulting homomorphism preserves the dimension grading in each cube degree. For
 equidimensional schemes `X` and `Y` of finite type over a field, pushforward along `X ⟶ Y`
 sends codimension `p` to `p + dim Y − dim X`. Its multiplicities are those of Mathlib's
-`AlgebraicCycle.map`.
+`AlgebraicCycle.map`. In cube degree zero it is the pushforward `Chow.cyclesMap` of cycles on
+the base (`Chow.cubicalCyclesZeroEquiv_cubicalCyclesMap`).
 See Burgos Gil and Feliu, [*Higher arithmetic Chow groups*](https://arxiv.org/abs/0907.5169),
 §2.2.
 -/
@@ -113,5 +115,28 @@ lemma cubicalCyclesMap_comp (f : X ⟶ Y) (g : Y ⟶ Z) [UniversallyClosed f] [U
   simp only [AddMonoidHom.comp_apply, coe_cubicalCyclesMap, AffineSpace.map_comp]
   exact AlgebraicCycle.map_height_comp_of_specializingMap _ _
     (Scheme.Hom.isClosedMap _).specializingMap (Scheme.Hom.isClosedMap _).specializingMap _
+
+/-- In cube degree zero, the pushforward of cubical cycles is the pushforward `Chow.cyclesMap` of
+cycles on the base. -/
+lemma cubicalCyclesZeroEquiv_cubicalCyclesMap {k : Type u} [Field k] [X.Over (Spec (.of k))]
+    [Y.Over (Spec (.of k))] [LocallyOfFiniteType (X ↘ Spec (.of k))]
+    [LocallyOfFiniteType (Y ↘ Spec (.of k))] (f : X ⟶ Y) [f.IsOver (Spec (.of k))]
+    [UniversallyClosed f] (α : cubicalCycles X j 0) :
+    cubicalCyclesZeroEquiv Y j (cubicalCyclesMap f j 0 α) =
+      cyclesMap k f (cubicalCyclesZeroEquiv X j α) := by
+  -- The identification in degree zero is the pushforward along the projection of the cube.
+  have h (S : Scheme.{u}) (β : cubicalCycles S j 0) :
+      (cubicalCyclesZeroEquiv S j β : AlgebraicCycle S ℤ) =
+        AlgebraicCycle.map (𝔸(ULift.{u} (Fin 0); S) ↘ S) height height β.val := by
+    ext s
+    obtain ⟨y, rfl⟩ := (𝔸(ULift.{u} (Fin 0); S) ↘ S).surjective s
+    rw [cubicalCyclesZeroEquiv_apply, AlgebraicCycle.map_height_apply_of_isClosedImmersion]
+  have hs {S T : Scheme.{u}} (g : S ⟶ T) [UniversallyClosed g] : SpecializingMap g :=
+    g.isClosedMap.specializingMap
+  apply Subtype.ext
+  rw [h, coe_cubicalCyclesMap, coe_cyclesMap, h,
+    ← AlgebraicCycle.map_height_comp_of_specializingMap _ _ (hs _) (hs _),
+    ← AlgebraicCycle.map_height_comp_of_specializingMap _ _ (hs _) (hs _)]
+  simp only [map_over]
 
 end TauCeti.AlgebraicGeometry.Chow

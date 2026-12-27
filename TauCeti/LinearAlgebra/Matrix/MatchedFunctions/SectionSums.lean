@@ -10,6 +10,7 @@ public import TauCeti.LinearAlgebra.Matrix.MatchedFunctions.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Frame
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UnimodularFrame.WeightedCosetSum
 import TauCeti.LinearAlgebra.Matrix.MatchedFunctions.Evaluation
+import TauCeti.LinearAlgebra.Matrix.MatchedFunctions.Support
 import TauCeti.LinearAlgebra.Matrix.Submatrix.Basic
 
 /-!
@@ -53,22 +54,6 @@ private theorem frameSection_eq_of_normalizations
     xᵀ.frameSection r (fun g ↦ χ g.val.det) (fun Z ↦ Φ Zᵀ) =
       χ k.val.det * y.frameSection s (fun g ↦ χ g.val.det) Ψ := by
   intro x y ⟨v, X, B, hB, hX⟩ ⟨u, Y, L, hL, hY⟩
-  have hΦ (Z : Matrix (b ⊕ a) a A) (hZ : Φ Zᵀ ≠ 0) :
-      ∃ U ∈ unimodularFrames O (b ⊕ a) a, U.map O.subtype = Z := by
-    obtain ⟨g, hg⟩ := h.row_support Zᵀ hZ
-    refine ⟨g⁻¹.val.toRows₂ᵀ, mem_unimodularFrames_iff.mpr ⟨g.val.toCols₂ᵀ, ?_⟩, ?_⟩
-    · -- The last rows and columns restrict the inverse identity along `Sum.inr`.
-      have hg₁ : g⁻¹.val.toRows₂ * g.val.toCols₂ = 1 :=
-        submatrix_mul_submatrix_eq_one Sum.inr_injective (Units.inv_mul g)
-      rw [← transpose_mul, hg₁, transpose_one]
-    · simpa only [transpose_map, transpose_transpose, Subring.coe_subtype] using
-        congrArg transpose hg
-  have hΨ (Z : Matrix (b ⊕ a) b A) (hZ : Ψ Z ≠ 0) :
-      ∃ U ∈ unimodularFrames O (b ⊕ a) b, U.map O.subtype = Z := by
-    obtain ⟨g, hg⟩ := h.col_support Z hZ
-    -- The first rows and columns restrict the inverse identity along `Sum.inl`.
-    exact ⟨g.val.toCols₁, mem_unimodularFrames_iff.mpr
-      ⟨g⁻¹.val.toRows₁, submatrix_mul_submatrix_eq_one Sum.inl_injective (Units.inv_mul g)⟩, hg⟩
   have transpose_normalization (U : Matrix a (b ⊕ a) O) (w : GL a A) :
       Uᵀ.map O.subtype = xᵀ * w.val ↔ U.map O.subtype = w.valᵀ * x := by
     rw [← transpose_inj (A := U.map O.subtype), transpose_mul, transpose_transpose, ← transpose_map]
@@ -76,12 +61,14 @@ private theorem frameSection_eq_of_normalizations
     mem_unimodularFrames_iff.mpr ⟨Bᵀ, by rw [← transpose_mul, hB, transpose_one]⟩
   obtain ⟨X', hX'mem, hX', hrow⟩ :=
     xᵀ.exists_mem_unimodularFrames_and_frameSection_eq O.subtype_injective hr
-      (fun g ↦ χ g.val.det) (fun Z ↦ Φ Zᵀ) (fun _ hq ↦ hΦ _ (right_ne_zero_of_mul hq))
+      (fun g ↦ χ g.val.det) (fun Z ↦ Φ Zᵀ) (fun _ hq ↦
+        h.exists_mem_unimodularFrames_of_row_ne_zero (right_ne_zero_of_mul hq))
       v hXT ((transpose_normalization X v).mpr hX)
   obtain ⟨B', hB'⟩ := mem_unimodularFrames_iff.mp hX'mem
   obtain ⟨Y', hY'mem, hY', hcol⟩ :=
     y.exists_mem_unimodularFrames_and_frameSection_eq O.subtype_injective hs
-      (fun g ↦ χ g.val.det) Ψ (fun _ hq ↦ hΨ _ (right_ne_zero_of_mul hq))
+      (fun g ↦ χ g.val.det) Ψ (fun _ hq ↦
+        h.exists_mem_unimodularFrames_of_col_ne_zero (right_ne_zero_of_mul hq))
       u (mem_unimodularFrames_iff.mpr ⟨L, hL⟩) hY
   obtain ⟨L', hL'⟩ := mem_unimodularFrames_iff.mp hY'mem
   have hX'' := (transpose_normalization X'ᵀ (r (QuotientGroup.mk v))).mp

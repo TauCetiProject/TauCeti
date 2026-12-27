@@ -56,6 +56,9 @@ For maps, and coefficients pulled back to the domain along any `φ : ℝ × ℝ 
 and for `ξ₂ = 0` it is the quadratic estimate
 `‖F(w + ξ) - F(w) - D_w ξ‖ ≤ C (‖ξ‖² (1 + ‖∂t w - X_Kt(w)‖) + ‖ξ‖ ‖∂t ξ‖)`
 (`exists_pos_forall_norm_floerOperator_add_sub_floerOperator_sub_floerLinearization_le`).
+If `F(w) = 0` and `F(w + ξ) = 0`, the left side is `‖D_w ξ‖`, so the linearized operator is
+quadratically small on differences of solutions
+(`exists_pos_forall_norm_floerLinearization_le_of_floerOperator_eq_zero`).
 Taking `φ = id` gives domain-dependent coefficients over a compact part of the domain; taking
 `φ z = z.2` gives `t`-dependent coefficients with constants uniform over a whole strip
 `ℝ × [0, 1]`, as on the cylindrical ends used in gluing.
@@ -416,6 +419,42 @@ theorem exists_pos_forall_norm_floerOperator_add_sub_floerOperator_sub_floerLine
   convert h using 2
   simp only [norm_zero, max_eq_left (norm_nonneg _), sub_zero, zero_mul, add_zero]
   ring
+
+/-- **The linearized operator is quadratically small on differences of solutions.** Let `K` be a
+compact set of pairs `(p, y)` of a parameter and a target point at which `J` is jointly `C²` and the
+Hamiltonians `Ks`, `Kt` are jointly `C³`, and let `B` be a constant. There are `δ > 0` and `A > 0`
+such that for every parameter map `φ : ℝ × ℝ → P` and maps `w`, `ξ` differentiable at a domain point
+`z` with `(φ z, w z) ∈ K`, `‖∂t w - X_Kt(w)‖ ≤ B` at `z` and `‖ξ z‖ ≤ δ`, if the Floer operator with
+coefficients `J (φ z)`, `Ks (φ z)`, `Kt (φ z)` vanishes at `z` on `w` and on `w + ξ`, then
+`‖D_w ξ‖ ≤ A ‖ξ‖ (‖∂t ξ‖ + ‖ξ‖)` at `z`. -/
+theorem exists_pos_forall_norm_floerLinearization_le_of_floerOperator_eq_zero
+    (hK : IsCompact K) (hJ : ∀ q ∈ K, ContDiffAt ℝ 2 (Function.uncurry J) q)
+    (hKs : ∀ q ∈ K, ContDiffAt ℝ 3 (Function.uncurry Ks) q)
+    (hKt : ∀ q ∈ K, ContDiffAt ℝ 3 (Function.uncurry Kt) q) (B : ℝ) :
+    ∃ δ > 0, ∃ A > 0, ∀ (φ : ℝ × ℝ → P) (w ξ : ℝ × ℝ → V) (z : ℝ × ℝ), DifferentiableAt ℝ w z →
+      DifferentiableAt ℝ ξ z → (φ z, w z) ∈ K →
+      ‖fderiv ℝ w z stdComplexLineImag - ω.hamiltonianVectorField (Kt (φ z)) (w z)‖ ≤ B →
+      ‖ξ z‖ ≤ δ →
+      ω.floerOperator (fun z ↦ J (φ z)) (fun z ↦ Ks (φ z)) (fun z ↦ Kt (φ z)) w z = 0 →
+      ω.floerOperator (fun z ↦ J (φ z)) (fun z ↦ Ks (φ z)) (fun z ↦ Kt (φ z)) (w + ξ) z = 0 →
+      ‖ω.floerLinearization (fun z ↦ J (φ z)) (fun z ↦ Ks (φ z)) (fun z ↦ Kt (φ z)) w ξ z‖ ≤
+        A * ‖ξ z‖ * (‖fderiv ℝ ξ z stdComplexLineImag‖ + ‖ξ z‖) := by
+  obtain ⟨δ, hδ, C, hC⟩ :=
+    ω.exists_pos_forall_norm_floerOperator_add_sub_floerOperator_sub_floerLinearization_le
+      hK hJ hKs hKt
+  refine ⟨δ, hδ, |C| * (1 + |B|) + 1, by positivity, fun φ w ξ z hw hξ hzw hB hξδ hFw hFξ ↦ ?_⟩
+  -- `D_w ξ = -(F(w + ξ) - F(w) - D_w ξ)`, which the quadratic estimate bounds.
+  have h := hC φ w ξ z hw hξ hzw hξδ
+  rw [hFξ, hFw, sub_zero, zero_sub, norm_neg] at h
+  have hB' := hB.trans (le_abs_self B)
+  refine h.trans ?_
+  calc _ ≤ |C| * (‖ξ z‖ ^ 2 * (1 + |B|) + ‖ξ z‖ * ‖fderiv ℝ ξ z stdComplexLineImag‖) :=
+        mul_le_mul (le_abs_self C) (by gcongr) (by positivity) (abs_nonneg C)
+    _ ≤ |C| * (‖ξ z‖ ^ 2 * (1 + |B|) + ‖ξ z‖ * ‖fderiv ℝ ξ z stdComplexLineImag‖) +
+          (|C| * |B| * (‖ξ z‖ * ‖fderiv ℝ ξ z stdComplexLineImag‖) +
+            ‖ξ z‖ * (‖fderiv ℝ ξ z stdComplexLineImag‖ + ‖ξ z‖)) :=
+        le_add_of_nonneg_right (by positivity)
+    _ = _ := by ring
 
 /-! ### The quadratic estimate in `Lᵖ` -/
 

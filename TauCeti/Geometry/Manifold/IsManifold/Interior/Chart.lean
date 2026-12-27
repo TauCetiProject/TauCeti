@@ -38,12 +38,17 @@ when the model `I` itself has a boundary.
   `I.interiorChart`, is a chart of the `C^n` maximal atlas.
 * `OpenPartialHomeomorph.trans_interiorChart_trans_trans_interiorChart_symm_mem_maximalAtlas`: a
   chart of the maximal atlas read in `E`, followed by a chart of the maximal atlas of `E` and by the
-  inverse of `I.interiorChart`, is a chart of the `C^n` maximal atlas.
+  inverse of `I.interiorChart`, is a chart of the `C^n` maximal atlas; for a boundaryless model its
+  extension along `I` is the extension of the first chart followed by the second
+  (`OpenPartialHomeomorph.extend_trans_interiorChart_trans_trans_interiorChart_symm_apply`).
 * `OpenPartialHomeomorph.transHomeomorph_toHomeomorph_symm_mem_maximalAtlas`: for a boundaryless
   model, an open partial homeomorphism from a manifold to `E` that is `C^n` with `C^n` inverse,
   read in `H` through `I.toHomeomorph.symm`, is a chart of the `C^n` maximal atlas; extending it
   along `I` recovers the original map
   (`OpenPartialHomeomorph.extend_transHomeomorph_toHomeomorph_symm`).
+* `PartialDiffeomorph.exists_maximalAtlas_extend_eq`: for a boundaryless model, every partial
+  diffeomorphism from a manifold onto an open subset of `E` is the extension of a chart of the
+  maximal atlas.
 
 ## References
 
@@ -193,6 +198,18 @@ theorem extend_transHomeomorph_toHomeomorph_symm (φ : OpenPartialHomeomorph M E
     simp [hI]
   · simp
 
+omit [ChartedSpace H M] in
+/-- For a boundaryless model, extending the chart
+`((e.trans I.interiorChart).trans σ).trans I.interiorChart.symm` along `I` gives the extension of
+`e` followed by `σ`. -/
+theorem extend_trans_interiorChart_trans_trans_interiorChart_symm_apply
+    (e : OpenPartialHomeomorph M H) (σ : OpenPartialHomeomorph E E) (y : M) :
+    (((e.trans I.interiorChart).trans σ).trans I.interiorChart.symm).extend I y =
+      σ (e.extend I y) := by
+  simp only [extend_coe, coe_trans, ModelWithCorners.interiorChart_coe,
+    ModelWithCorners.interiorChart_coe_symm, Function.comp_apply]
+  exact I.right_inv (I.range_eq_univ ▸ mem_univ _)
+
 /-- A vector-space-valued chart of a manifold with boundaryless model, `C^n` with `C^n` inverse,
 read in the model space `H`, is a chart of the `C^n` maximal atlas. -/
 theorem transHomeomorph_toHomeomorph_symm_mem_maximalAtlas {n : ℕ∞ω} [IsManifold I n M]
@@ -223,5 +240,17 @@ theorem eqOn_extend_transHomeomorph_toHomeomorph_symm {φ : OpenPartialHomeomorp
   rw [hD _ (φ.map_target hv), φ.right_inv hv]
 
 end OpenPartialHomeomorph
+
+/-- On a boundaryless model, every partial diffeomorphism `e` from `M` onto an open subset of the
+model vector space is the extension of a chart of the maximal atlas, namely of `e` read in the model
+space `H` through the inverse of the model. This is a converse of
+`OpenPartialHomeomorph.toPartialDiffeomorphOfMemMaximalAtlas`. -/
+theorem PartialDiffeomorph.exists_maximalAtlas_extend_eq {n : ℕ∞ω} [IsManifold I n M]
+    (e : PartialDiffeomorph I 𝓘(𝕜, E) M E n) :
+    ∃ φ ∈ IsManifold.maximalAtlas I n M, φ.extend I = e.toPartialEquiv :=
+  ⟨e.toOpenPartialHomeomorph.transHomeomorph I.toHomeomorph.symm,
+    e.toOpenPartialHomeomorph.transHomeomorph_toHomeomorph_symm_mem_maximalAtlas e.contMDiffOn
+      e.symm.contMDiffOn,
+    e.toOpenPartialHomeomorph.extend_transHomeomorph_toHomeomorph_symm⟩
 
 end Boundaryless

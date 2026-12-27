@@ -12,6 +12,10 @@ public import Mathlib.Data.Fintype.Sort
 public import Mathlib.Data.Nat.Choose.Basic
 public import Mathlib.Data.Fintype.Perm
 public import Mathlib.Logic.Equiv.Fin.Basic
+public import Mathlib.Data.Finsupp.Basic
+public import Mathlib.Data.Fintype.Pi
+public import Mathlib.Data.Fintype.Sum
+import Mathlib.Algebra.BigOperators.Finsupp.Basic
 import Mathlib.Data.Fintype.Powerset
 import Mathlib.GroupTheory.Perm.Finite
 import Mathlib.Order.Fin.Basic
@@ -39,7 +43,11 @@ identities behind its algebraic laws, stated for sums of arbitrary functions ove
 * every bijection `Fin m ⊕ Fin n ≃ Fin (m + n)` is a permutation of each block followed by a
   shuffle (`Equiv.exists_sumCongr_trans_finSumEquivOfFinset`), so a sum over shuffles of a function
   insensitive to permuting the blocks is invariant under permuting the positions
-  (`TauCeti.sum_finShuffles_trans`).
+  (`TauCeti.sum_finShuffles_trans`);
+* every word in `ι ⊕ ι'` is the shuffle of a word in `ι` and a word in `ι'`
+  (`TauCeti.exists_mem_finShuffles_sumMap_comp_symm_eq`), and the words with letter counts
+  `l.sumElim l'` correspond one-to-one to the triples of a shuffle, a word with letter counts `l`
+  and a word with letter counts `l'` (`TauCeti.sum_sumElim_eq_sum_finShuffles`).
 
 ## Main declarations
 
@@ -403,5 +411,100 @@ theorem sum_finShuffles_assoc (F : (Fin m ⊕ (Fin n ⊕ Fin p) ≃ Fin (m + (n 
         F ((sumCongr (Equiv.refl _) f).trans e) := by
   rw [sum_finShuffles_finShuffles_eq_sum_finShuffles₃',
     sum_finShuffles_finShuffles_eq_sum_finShuffles₃]
+
+/-! ### Words with prescribed letter counts -/
+
+section Words
+
+variable {ι ι' : Type*}
+
+/-- The letter counts of the word obtained by placing a word `u` in `ι` and a word `v` in `ι'`
+along a bijection `e`: the counts of `u` on the left letters and those of `v` on the right ones. -/
+theorem sum_single_sumMap_comp_symm (u : Fin m → ι) (v : Fin n → ι')
+    (e : Fin m ⊕ Fin n ≃ Fin (m + n)) :
+    ∑ t, Finsupp.single ((Sum.map u v ∘ e.symm) t) 1 =
+      (∑ t, Finsupp.single (u t) 1 : ι →₀ ℕ).sumElim (∑ t, Finsupp.single (v t) 1) := by
+  classical
+  simp only [comp_apply]
+  rw [e.symm.sum_comp fun z ↦ Finsupp.single (Sum.map u v z) 1, Fintype.sum_sum_type]
+  ext (j | j) <;> simp [Finsupp.single_apply]
+
+/-- The positions of the left block of a bijection `e` are the positions carrying a left letter
+in any word placed along `e`. -/
+private theorem range_comp_inl_eq_setOf_isLeft (u : Fin m → ι) (v : Fin n → ι')
+    (e : Fin m ⊕ Fin n ≃ Fin (m + n)) :
+    Set.range (e ∘ Sum.inl) = {t | ((Sum.map u v ∘ e.symm) t).isLeft} := by
+  ext t
+  obtain ⟨z, rfl⟩ := e.surjective t
+  rcases z with i | j <;> simp
+
+/-- A word in `ι ⊕ ι'` with `m` left letters is the word obtained by placing a word in `ι` and a
+word in `ι'` along a shuffle. -/
+theorem exists_mem_finShuffles_sumMap_comp_symm_eq (w : Fin (m + n) → ι ⊕ ι')
+    (hw : #{t | (w t).isLeft} = m) :
+    ∃ e ∈ finShuffles m n, ∃ (u : Fin m → ι) (v : Fin n → ι'), Sum.map u v ∘ e.symm = w := by
+  set s : Finset (Fin (m + n)) := {t | (w t).isLeft}
+  have hn : #sᶜ = n := card_compl_of_card_eq (Fintype.card_fin _) hw
+  -- the shuffle placing the left block at the positions of the left letters
+  set e := finSumEquivOfFinset hw hn
+  have hl : ∀ i, (w (e (Sum.inl i))).isLeft := fun i ↦ by
+    have h := s.orderEmbOfFin_mem hw i
+    rw [← finSumEquivOfFinset_inl hw hn, mem_filter] at h
+    exact h.2
+  have hr : ∀ j, (w (e (Sum.inr j))).isRight := fun j ↦ by
+    have h := sᶜ.orderEmbOfFin_mem hn j
+    rw [← finSumEquivOfFinset_inr hw hn, mem_compl, mem_filter] at h
+    simpa only [mem_univ, true_and, Sum.not_isLeft] using h
+  refine ⟨e, finSumEquivOfFinset_mem_finShuffles hw hn,
+    fun i ↦ (w (e (Sum.inl i))).getLeft (hl i), fun j ↦ (w (e (Sum.inr j))).getRight (hr j),
+    funext fun t ↦ ?_⟩
+  obtain ⟨z, rfl⟩ := e.surjective t
+  rcases z with i | j <;> simp
+
+variable [Fintype ι] [Fintype ι'] [DecidableEq ι] [DecidableEq ι']
+
+/-- A word in `ι ⊕ ι'` with letter counts `l.sumElim l'` is obtained in exactly one way by
+shuffling a word in `ι` with letter counts `l` and a word in `ι'` with letter counts `l'`. So a sum
+over such words is a sum over the triples of a shuffle and the two words. -/
+theorem sum_sumElim_eq_sum_finShuffles {β : Type*} [AddCommMonoid β] (l : ι →₀ ℕ) (l' : ι' →₀ ℕ)
+    (hl : ∑ j, l j = m) (F : (Fin (m + n) → ι ⊕ ι') → β) :
+    ∑ w : Fin (m + n) → ι ⊕ ι' with ∑ t, Finsupp.single (w t) 1 = l.sumElim l', F w =
+      ∑ u : Fin m → ι with ∑ t, Finsupp.single (u t) 1 = l,
+        ∑ v : Fin n → ι' with ∑ t, Finsupp.single (v t) 1 = l',
+          ∑ e ∈ finShuffles m n, F (Sum.map u v ∘ e.symm) := by
+  rw [← sum_product', ← sum_product']
+  symm
+  refine sum_bij (fun q _ ↦ Sum.map q.1.1 q.1.2 ∘ q.2.symm) (fun q hq ↦ ?_)
+    (fun q hq q' hq' h ↦ ?_) (fun w hw ↦ ?_) fun _ _ ↦ rfl
+  · simp only [mem_product, mem_filter, mem_univ, true_and] at hq ⊢
+    rw [sum_single_sumMap_comp_symm, hq.1.1, hq.1.2]
+  · obtain ⟨⟨u, v⟩, e⟩ := q
+    obtain ⟨⟨u', v'⟩, e'⟩ := q'
+    simp only [mem_product] at hq hq'
+    -- the shuffle is recovered from the positions of the left letters, then the two words
+    obtain rfl : e = e' := eq_of_range_inl_eq hq.2 hq'.2 (by
+      rw [range_comp_inl_eq_setOf_isLeft u v, range_comp_inl_eq_setOf_isLeft u' v', h])
+    have hu : u = u' := funext fun i ↦ by simpa using congrFun h (e (Sum.inl i))
+    have hv : v = v' := funext fun j ↦ by simpa using congrFun h (e (Sum.inr j))
+    rw [hu, hv]
+  · rw [mem_filter] at hw
+    -- the left letters of `w` occur `m` times in total
+    have hs : #{t | (w t).isLeft} = m := by
+      have h := congrArg (fun f : ι ⊕ ι' →₀ ℕ ↦ ∑ j, f (Sum.inl j)) hw.2
+      simp only [_root_.sum_apply, Finsupp.sumElim_inl] at h
+      rw [sum_comm] at h
+      refine Eq.trans ?_ (h.trans hl)
+      rw [card_filter]
+      refine sum_congr rfl fun t _ ↦ ?_
+      rcases w t with x | y <;> simp [Finsupp.single_apply]
+    obtain ⟨e, he, u, v, rfl⟩ := exists_mem_finShuffles_sumMap_comp_symm_eq w hs
+    have hcount := hw.2
+    rw [sum_single_sumMap_comp_symm] at hcount
+    refine ⟨((u, v), e), ?_, rfl⟩
+    simp only [mem_product, mem_filter, mem_univ, true_and]
+    exact ⟨⟨Finsupp.ext fun j ↦ by simpa using DFunLike.congr_fun hcount (Sum.inl j),
+      Finsupp.ext fun j ↦ by simpa using DFunLike.congr_fun hcount (Sum.inr j)⟩, he⟩
+
+end Words
 
 end TauCeti

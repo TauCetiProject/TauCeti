@@ -51,8 +51,14 @@ relations `AddChar.sum_mulShift`.
   trace.
 * `TauCeti.FiniteField.isPrimitive_stdAddChar`: `ψ_F` is primitive.
 * `TauCeti.FiniteField.stdAddChar_zmod`: over `ZMod p`, `ψ_F` is `ZMod.stdAddChar`.
+* `TauCeti.FiniteField.liftTrace_zmod_stdAddChar`: `ψ_F` is the lift of `ZMod.stdAddChar`
+  through the trace.
 * `TauCeti.FiniteField.liftTrace_stdAddChar`: for an extension `E/F` of finite fields, the lift
   `ψ_F ∘ Tr_{E/F}` of `ψ_F` is `ψ_E`, by the transitivity of the trace.
+* `TauCeti.FiniteField.stdAddChar_algebraMap`: for an extension `E/F` of degree `n`, `ψ_E`
+  restricts on `F` to `ψ_Fⁿ`;
+  `TauCeti.FiniteField.stdAddChar_compAddMonoidHom_algebraMap_eq_one_iff`: this restriction is
+  trivial exactly when the characteristic divides `n`.
 * `TauCeti.FiniteField.existsUnique_ne_zero_mulShift_stdAddChar_eq`: every nontrivial complex
   additive character of `F` is `ψ_F.mulShift u` for exactly one `u ≠ 0`.
 
@@ -149,6 +155,34 @@ theorem liftTrace_stdAddChar (E : Type*) [Field E] [Finite E] [Algebra F E] :
   ext x
   rw [AddChar.liftTrace_apply, stdAddChar_apply (p := ringChar F),
     stdAddChar_apply (p := ringChar F), Algebra.trace_trace]
+
+/-- The lift of `ZMod.stdAddChar` to a `ZMod p`-algebra `F` through the trace is the canonical
+additive character of `F`. -/
+@[simp]
+theorem liftTrace_zmod_stdAddChar {p : ℕ} [Fact p.Prime] [Algebra (ZMod p) F] :
+    (ZMod.stdAddChar (N := p)).liftTrace F = stdAddChar F := by
+  ext x
+  rw [AddChar.liftTrace_apply, stdAddChar_apply (p := p)]
+
+/-- **Restriction to a subfield is a power.** For an extension `E/F` of finite fields of degree
+`n`, the canonical additive character of `E` restricts on `F` to `ψ_Fⁿ`, as `Tr_{E/F}(a) = n a`
+for `a ∈ F`. -/
+theorem stdAddChar_algebraMap (E : Type*) [Field E] [Finite E] [Algebra F E] (a : F) :
+    stdAddChar E (algebraMap F E a) = stdAddChar F a ^ Module.finrank F E := by
+  rw [← liftTrace_stdAddChar F E, AddChar.liftTrace_algebraMap]
+
+/-- For an extension `E/F` of finite fields of degree `n`, the restriction of the canonical
+additive character of `E` to `F` is trivial exactly when the characteristic divides `n`. -/
+theorem stdAddChar_compAddMonoidHom_algebraMap_eq_one_iff (E : Type*) [Field E] [Finite E]
+    [Algebra F E] :
+    (stdAddChar E).compAddMonoidHom (algebraMap F E : F →+ E) = 1 ↔
+      ringChar F ∣ Module.finrank F E := by
+  have h : (stdAddChar E).compAddMonoidHom (algebraMap F E : F →+ E) =
+      (stdAddChar F).mulShift (Module.finrank F E : F) := by
+    ext a
+    rw [← AddChar.pow_mulShift, pow_apply, ← stdAddChar_algebraMap, AddChar.compAddMonoidHom_apply,
+      AddMonoidHom.coe_ofClass]
+  rw [h, (isPrimitive_stdAddChar F).mulShift_eq_one_iff, ringChar.spec]
 
 variable {F}
 

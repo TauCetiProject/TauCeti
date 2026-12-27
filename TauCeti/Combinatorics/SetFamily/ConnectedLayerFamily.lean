@@ -41,6 +41,7 @@ The link of a family at an element `e` has as layer `i` the sets `A \ {e}` for t
 * `Finset.IsConnectedLayerFamily.of_subset`, `Finset.IsConnectedLayerFamily.of_le`,
   `Finset.IsConnectedLayerFamily.shift`: restriction to a ground set containing the members, to
   the first layers and to the last layers, reindexed from `0`.
+* `Finset.IsConnectedLayerFamily.reverse`: the layers in reverse order.
 * `Finset.IsConnectedLayerFamily.of_le_blockUnion`: the first `t + 1` layers as a family on the
   union `TauCeti.blockUnion L t` of their members.
 * `Finset.IsConnectedLayerFamily.length_add_one_le_choose`: choosing one member per layer,
@@ -50,7 +51,8 @@ The proof of `TauCeti.exists_isConnectedLayerFamily_length_sub` takes as layer `
 `i ≤ n - d`, the single window `{x | i ≤ x < i + d}`.
 
 The Larman–Barnette bound is in
-`TauCeti.Combinatorics.SetFamily.ConnectedLayerFamily.Larman`.
+`TauCeti.Combinatorics.SetFamily.ConnectedLayerFamily.Larman`, and the Kalai–Kleitman bound in
+`TauCeti.Combinatorics.SetFamily.ConnectedLayerFamily.KalaiKleitman`.
 
 ## References
 
@@ -256,6 +258,18 @@ theorem shift (hL : V.IsConnectedLayerFamily d N L) {s : ℕ} (hs : s ≤ N) :
     omega
   star_interval S i j k hij hjk hk := hL.star_interval S (s + i) (s + j) (s + k) (by omega)
     (by omega) (by omega)
+
+/-- The layers of a connected layer family of length `N` in reverse order, `L N, …, L 0`, form a
+connected layer family of length `N`. -/
+theorem reverse (hL : V.IsConnectedLayerFamily d N L) :
+    V.IsConnectedLayerFamily d N (fun i ↦ L (N - i)) where
+  layer_nonempty i _ := hL.layer_nonempty (N - i) (Nat.sub_le N i)
+  layer_subset i _ := hL.layer_subset (N - i) (Nat.sub_le N i)
+  layer_unique A i hi j hj hAi hAj := by
+    have := hL.layer_unique A (N - i) (Nat.sub_le N i) (N - j) (Nat.sub_le N j) hAi hAj
+    omega
+  star_interval S i j k hij hjk hk hA hC :=
+    hL.star_interval S (N - k) (N - j) (N - i) (by omega) (by omega) (Nat.sub_le N i) hC hA
 
 /-- Choosing a member in each layer, the length `N` of a connected layer family of rank `d` on
 `n` points satisfies `N + 1 ≤ C(n, d)`. -/

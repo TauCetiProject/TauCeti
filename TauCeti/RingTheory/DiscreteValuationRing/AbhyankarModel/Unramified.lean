@@ -28,7 +28,7 @@ that of each of these localizations over the Kummer ring. If `A → B` is also e
 of finite type, these localizations are formally unramified over the Kummer ring.
 
 This is the Kummer base-change computation in Abhyankar's lemma for discrete
-valuation rings, Stacks Project, Lemma 15.116.4 (Tag 0BRM). The model has already
+valuation rings, Stacks Project, Lemma 15.117.4 (Tag 0BRM). The model has already
 been identified with the normalization of the root extraction; the results here
 measure its ramification over the new base, rather than over `B`.
 -/
@@ -64,7 +64,7 @@ theorem map_maximalIdeal_abhyankarModelKummerHom :
         maximalIdeal (Localization.AtPrime M) := by
   have hn := mul_ne_zero he.neZero_natCast.out hd
   have := standardTameCover_isLocalRing ((mem_maximalIdeal π).mpr hπ.not_isUnit) hn
-  have hmax := (isEisensteinAt_X_pow_sub_C_of_irreducible hπ (Nat.pos_of_ne_zero hn)
+  have hmax := (isEisensteinAt_X_pow_sub_C_of_irreducible hπ (e * d)
     ).eq_span_singleton_of_isMaximal
       (by rw [AdjoinRoot.aeval_eq, AdjoinRoot.mk_self]) AdjoinRoot.adjoinRoot_eq_top
       (maximalIdeal (standardTameCover A π (e * d)))
@@ -164,7 +164,7 @@ include hπ hϖ hu he hd in
 /-- Each maximal localization of the Abhyankar model is formally unramified over the Kummer
 root ring `A[π^(1/(ed))]` when `A → B` is essentially of finite type with separable residue
 extension. No invertibility of `d` is required. This is the Kummer-base local computation
-in SGA 1, Exposé X, Lemme 3.6 and Stacks, Lemma 15.116.4 (0BRM). -/
+in SGA 1, Exposé X, Lemme 3.6 and Stacks, Lemma 15.117.4 (0BRM). -/
 theorem formallyUnramified_abhyankarModelKummerHom
     [IsLocalHom (algebraMap A B)] [Algebra.EssFiniteType A B]
     [Algebra.IsSeparable (ResidueField A) (ResidueField B)] :

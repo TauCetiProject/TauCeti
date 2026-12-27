@@ -9,6 +9,8 @@ public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
+import TauCeti.Analysis.Calculus.InverseFunctionTheorem.DomRestrict
+import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 import Mathlib.Analysis.Calculus.ContDiff.Deriv
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Analysis.Calculus.Deriv.Slope
@@ -46,6 +48,8 @@ turning point by the Airy functions `Ai(u^{2/3} ζ)` and `Bi(u^{2/3} ζ)`.
   on `I`, and `Cⁿ` there when `p` is;
 * `TauCeti.contDiffOn_langerZeta`: `ζ` is `C^{n+1}` on `I` when `p` is `Cⁿ`; in particular `ζ` is
   `C³` when `p` is `C²`, as in Olver's lemma;
+* `TauCeti.isOpen_image_langerZeta` and `TauCeti.contDiffOn_invFunOn_langerZeta`: the image is
+  open and the inverse is `C^{n+1}` there;
 * `TauCeti.langerZeta_const_mul_sub`: for a linear `f(x) = c (x - x₀)`, `ζ(x) = c^{1/3} (x - x₀)`.
 
 The interval is given as an open, order-connected set `I`, as in
@@ -400,6 +404,33 @@ theorem contDiffOn_langerZeta {n : ℕ∞} (hI : IsOpen I) (hI' : I.OrdConnected
   refine ⟨fun x hx ↦ (hd x hx).differentiableAt.differentiableWithinAt, by simp, ?_⟩
   refine ((hp.div hq fun x hx ↦ (hq0 x hx).ne').sqrt fun x hx ↦
     (div_pos (hp0 x hx) (hq0 x hx)).ne').congr fun x hx ↦ (hd x hx).deriv
+
+section
+
+variable (hI : IsOpen I) (hc : I.OrdConnected) (hx₀ : x₀ ∈ I)
+  (hpos : ∀ t ∈ I, 0 < p t) (hf : ∀ t ∈ I, f t = (t - x₀) * p t)
+
+include hI hc hx₀ hpos hf
+
+private theorem isInvertible_fderiv_langerZeta (hp' : ContinuousOn p I) (t : ℝ) (ht : t ∈ I) :
+    (fderiv ℝ (langerZeta f x₀) t).IsInvertible := by
+  rw [← toSpanSingleton_deriv, ContinuousLinearMap.isInvertible_toSpanSingleton_iff]
+  exact (deriv_langerZeta_pos hI hc hx₀ hp' hpos hf ht).ne'
+
+/-- The Langer coordinate has open image even for a merely continuous factor. -/
+theorem isOpen_image_langerZeta (hp' : ContinuousOn p I) : IsOpen (langerZeta f x₀ '' I) := by
+  have hz := contDiffOn_langerZeta (n := 0) hI hc hx₀ (contDiffOn_zero.mpr hp') hpos hf
+  exact hz.isOpen_image_of_isInvertible
+    (by simp) hI (isInvertible_fderiv_langerZeta hI hc hx₀ hpos hf hp')
+
+/-- The inverse Langer coordinate has the same smoothness as the forward coordinate. -/
+theorem contDiffOn_invFunOn_langerZeta {n : ℕ∞} (hp' : ContDiffOn ℝ n p I) :
+    ContDiffOn ℝ (n + 1) (Function.invFunOn (langerZeta f x₀) I) (langerZeta f x₀ '' I) :=
+  (contDiffOn_langerZeta hI hc hx₀ hp' hpos hf).contDiffOn_invFunOn (by simp) hI
+    (strictMonoOn_langerZeta hI hc hx₀ hp'.continuousOn hpos hf).injOn
+    (isInvertible_fderiv_langerZeta hI hc hx₀ hpos hf hp'.continuousOn)
+
+end
 
 /-- For a linear `f(x) = c (x - x₀)` with `c ≥ 0` the Langer variable is `ζ(x) = c^{1/3} (x - x₀)`;
 for `c = 1` it is `x - x₀` itself. -/

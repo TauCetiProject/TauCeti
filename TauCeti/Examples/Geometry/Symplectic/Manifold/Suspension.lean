@@ -7,11 +7,15 @@ module
 
 public import TauCeti.AlgebraicTopology.Singular.LefschetzNumber.Torus
 public import TauCeti.AlgebraicTopology.Singular.MappingTorus.Rank
+public import TauCeti.Geometry.Manifold.Instances.MappingTorus.ClosedOrbit.PeriodSpecialization
 public import TauCeti.Geometry.Symplectic.Manifold.Suspension.Chamber
 public import TauCeti.LinearAlgebra.CliffordAlgebra.Spin.CircleLift
 import TauCeti.AlgebraicTopology.Singular.MappingTorus.Refl
 import TauCeti.AlgebraicTopology.Singular.Torus.AddCircle
 import TauCeti.Analysis.SpecialFunctions.Complex.Circle.Inner
+import TauCeti.Dynamics.TorusAutomorphism.FixedPointIndex
+import TauCeti.Geometry.Symplectic.Manifold.PeriodPerturbation
+import TauCeti.Geometry.Symplectic.Manifold.Torus.Basic
 
 /-!
 # Examples: the product `S¹ × Y` and the symplectic suspension of a surface map
@@ -43,7 +47,10 @@ their normalizations, and shows the value a competing convention would give.
 * **The identity of the two-torus.** Every point is fixed by the identity, so its return map is
   degenerate and an orbit product over its fixed points is undefined. The homological Lefschetz
   series `det (1 - t P) / (1 - t) ^ 2` with `P = 1` is `(1 - t) ^ 2 / (1 - t) ^ 2 = 1`
-  (`lefschetzZeta_id_pi_addCircle`): every nonvacuum coefficient vanishes.
+  (`lefschetzZeta_id_pi_addCircle`): every nonvacuum coefficient vanishes. The orbit zeta
+  function of the identity through its Hamiltonian perturbations, which is defined without such a
+  product, specializes along the time period to this series: its specialization is `1`
+  (`mapRingHom_perturbedOrbitZeta_one_pi_addCircle`).
 * **The three-torus.** The mapping torus `T³` of the identity of `T²` has
   `b₁ = dim ker (1 - 1) + 1 = 2 + 1 = 3` (`finrank_homology_one_mappingTorus_refl_pi_addCircle`),
   so `b₁ > 1` and the product `S¹ × T³ = T⁴` falls under the comparison for `b₂⁺ > 1`.
@@ -184,6 +191,36 @@ theorem lefschetzZeta_id_pi_addCircle (p : ℝ) [NeZero p] (k : Type) [Field k] 
     hchar]
   push_cast
   rw [← mul_pow, mul_comm, PowerSeries.mk_one_mul_one_sub_eq_one, one_pow]
+
+section PerturbedOrbitZeta
+
+open scoped _root_.Manifold ContDiff
+
+/-- **The orbit zeta function of the identity of the two-torus specializes to `1`.** The identity
+of the two-torus `∀ i : Unit ⊕ Unit, AddCircle p` is degenerate in every period, so it has no
+product over its periodic orbits. It preserves the standard symplectic form, so Hamiltonian
+perturbations nondegenerate up to every period cutoff exist, and the pushforward along the integral
+time period of its orbit zeta function through these perturbations is `1`, the image of its
+fixed-point index zeta function: every nonvacuum coefficient vanishes. -/
+theorem mapRingHom_perturbedOrbitZeta_one_pi_addCircle (p : ℝ) [Fact (0 < p)] (k : Type) [Field k]
+    [Algebra ℚ k] :
+    NovikovSeries.mapRingHom (RingHom.id k)
+        (SmoothMappingTorus.intTimePeriodHom (1 : (∀ _ : Unit ⊕ Unit, AddCircle p) ≃ₘ⟮
+          (ModelWithCorners.pi fun _ : Unit ⊕ Unit ↦ 𝓘(ℝ)),
+          (ModelWithCorners.pi fun _ : Unit ⊕ Unit ↦ 𝓘(ℝ))⟯ ∀ _ : Unit ⊕ Unit, AddCircle p))
+        (SmoothMappingTorus.exists_period_rescale_intTimePeriodHom _)
+        (SmoothMappingTorus.perturbedOrbitZeta k 1) = 1 := by
+  -- Hamiltonian perturbations of the identity, nondegenerate up to every period cutoff.
+  have hex (C : ℕ) := (SmoothTwoForm.IsSymplectic.exists_mul_final_eq_isNondegenerateUpToPeriod
+    (isSymplectic_torusSymplecticForm fun _ : Unit ⊕ Unit ↦ p) (by simp) 1
+    (by simp [SmoothForm.mpullback_id]) C).imp fun _ ↦ Exists.imp fun _ h ↦ And.intro h.1 h.2.2.2
+  rw [SmoothMappingTorus.mapRingHom_perturbedOrbitZeta_eq_ofPowerSeries_fixedPointIndexZeta k hex]
+  -- The continuous map underlying the identity diffeomorphism is `⟨id, _⟩`, which is
+  -- `ContinuousMap.id` by definition.
+  simp only [Diffeomorph.coe_one]
+  exact (congrArg _ (AddCircle.fixedPointIndexZeta_id p k)).trans (map_one _)
+
+end PerturbedOrbitZeta
 
 /-- **The first Betti number of the three-torus is `3`.** Over any field, the mapping torus of the
 identity of the two-torus `Fin 2 → AddCircle p` has `b₁ = dim ker (1 - 1) + 1 = 2 + 1 = 3`. -/

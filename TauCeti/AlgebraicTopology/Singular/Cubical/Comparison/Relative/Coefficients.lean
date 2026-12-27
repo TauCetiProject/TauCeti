@@ -37,6 +37,9 @@ coefficients in any ring.
 
 * `TopPair.IsCubicalRepresentative.mapRingHom`: change of coefficients on representatives.
 * `TopPair.cubicalHomologyMapRingHom_homologyMap`: naturality in maps of pairs.
+* `TopPair.exists_map_eq_ofCube_sub_boundary`: if `Hₙ(X, A; k)` vanishes, every relative `n`-cube is
+  a boundary modulo chains of `A`, with coefficients in every ring that receives a homomorphism
+  from `k`.
 
 ## References
 
@@ -191,5 +194,21 @@ theorem cubicalHomologyMapRingHom_homologyMap {P' : TopPair.{u}} (f : P ⟶ P') 
   refine cubicalHomologyMapRingHom_eq_of_isCubicalRepresentative _ (hc.map f) ?_
   rw [NormalizedCubicalChain.mapRingHom_map]
   exact (hc.mapRingHom φ).map f
+
+/-- **Relative cubes bound when relative homology vanishes.** If `Hₙ(X, A; k) = 0`, then a singular
+`n`-cube `c` of `X` with boundary in `A` is the boundary of a chain of `X` up to a chain of `A`,
+with coefficients in any ring `R` that receives a homomorphism from `k`. -/
+theorem exists_map_eq_ofCube_sub_boundary {R : Type*} [Ring R] (φ : k →+* R)
+    (hP : IsZero (P.singularHomology (ModuleCat.of k k) n)) {c : SingularCube P.fst n}
+    (hc : Set.MapsTo c (Cube.boundary (Fin n)) (Set.range P.map)) :
+    ∃ (a : NormalizedCubicalChain P.fst R (n + 1)) (b : NormalizedCubicalChain P.snd R n),
+      NormalizedCubicalChain.map R P.map.hom n b =
+        NormalizedCubicalChain.ofCube P.fst R c - NormalizedCubicalChain.boundary P.fst R n a := by
+  obtain ⟨μ, hμ⟩ := exists_isCubicalRepresentative_ofCube k c hc
+  have := ModuleCat.subsingleton_of_isZero (hP.of_iso (singularCubicalHomologyIso k P n).symm)
+  obtain ⟨a, b, hab⟩ := hμ.eq_zero_iff_exists_map_eq.1 (Subsingleton.elim μ 0)
+  refine ⟨NormalizedCubicalChain.mapRingHom _ φ _ a, NormalizedCubicalChain.mapRingHom _ φ _ b, ?_⟩
+  rw [← NormalizedCubicalChain.mapRingHom_map, hab, map_sub,
+    NormalizedCubicalChain.mapRingHom_boundary, NormalizedCubicalChain.mapRingHom_ofCube]
 
 end TopPair

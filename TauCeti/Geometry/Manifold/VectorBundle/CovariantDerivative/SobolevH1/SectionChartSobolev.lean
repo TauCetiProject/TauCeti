@@ -80,7 +80,7 @@ All in the namespace `CovariantDerivative.SobolevH1`:
 public section
 
 open Bundle MeasureTheory TauCeti
-open scoped ContDiff Manifold InnerProductSpace NNReal Distributions
+open scoped ContDiff Manifold InnerProductSpace Distributions
 
 noncomputable section
 
@@ -188,32 +188,19 @@ private theorem exists_norm_toSectionChartSobolevSpace_le_and_norm_ofSmooth_le :
       hE hcov he ψ t ρ hρ b hψ hρψ f)
   have hker := cov.ker_sectionChartSobolevRealization_id_add_complexSmoothRoughLaplacian_eq_bot hJ
     hE hcov he ψ t ρ hρ b hψ hρψ
-  -- The norm of `H^{(1/2) · 2}(M; E) = H¹(M; E)` is equivalent to `‖A^{1/2} ·‖`.
-  obtain ⟨C, hC⟩ := hPe.exists_norm_le_mul_norm_posPow hA h hpos hP hker (1 / 2)
-  refine ⟨C, fun u ↦ ?_⟩
-  set x := toSectionChartSobolevSpace he ψ t ρ hρ b (((1 / 2 : ℝ≥0) : ℝ) * 2) u
-  -- `‖u‖_{H¹(E)} = ‖A^{1/2} u‖`.
-  obtain ⟨hu, hAu⟩ := LinearPMap.re_inner_apply_eq_norm_posPow_half_sq hpos hker
-    ⟨_, toLp_mem_domain_sectionChartSobolevRealization _ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ
-      _ _ u⟩
-  rw [← norm_ofSmooth_sq_eq_re_inner hJ hE hcov he ψ t ρ hρ b hψ hρψ u] at hAu
-  have hnorm := (pow_left_inj₀ (norm_nonneg _) (norm_nonneg _) two_ne_zero).1 hAu
-  -- The element `x` of `H^{(1/2) · 2}(M; E)` has value `u` in `L²(E)`, and the norm of `u` in
-  -- `H¹(M; E)`.
-  have hx : (⟨_, hA.sectionChartSobolevToLpSection_mem_domain_posPow h hpos hP hker x⟩ :
-      (LinearPMap.posPow _ hA h (1 / 2)).domain) = ⟨_, hu⟩ :=
-    Subtype.ext (sectionChartSobolevToLpSection_toSectionChartSobolevSpace _ _ _ _ _ _ _ _ _ _ u)
-  have hx' : ‖x‖ = ‖toSectionChartSobolevSpace he ψ t ρ hρ b 1 u‖ := by
-    rw [LinearMap.norm_toRangeClosure, LinearMap.norm_toRangeClosure]
-    -- The orders `(1 / 2) · 2` and `1` are equal but not definitionally so.
-    have key (s : ℝ) (hs : s = 1) :
-        ‖sectionChartReading he ψ t ρ hρ b s u‖ = ‖sectionChartReading he ψ t ρ hρ b 1 u‖ := by
-      subst hs
-      rfl
-    exact key _ (by norm_num)
-  obtain ⟨h₁, h₂⟩ := hC x
-  rw [hx, ← hnorm, hx'] at h₁ h₂
-  exact ⟨h₁, h₂⟩
+  -- `‖u‖²_{H¹(M; E)}` is equivalent to the quadratic form of `A`, which is `‖u‖²_{H¹(E)}`.
+  obtain ⟨C, hC⟩ := hPe.exists_norm_sq_le_mul_re_inner_and_re_inner_le_mul_norm_sq hA h hpos hP
+    hker one_add_one_eq_two
+  have hsqrt {a c : ℝ} (ha : 0 ≤ a) (hc : 0 ≤ c) (hac : a ^ 2 ≤ C * c ^ 2) : a ≤ √C * c :=
+    calc a = √(a ^ 2) := (Real.sqrt_sq ha).symm
+      _ ≤ √(C * c ^ 2) := Real.sqrt_le_sqrt hac
+      _ = √C * c := by rw [Real.sqrt_mul' _ (sq_nonneg c), Real.sqrt_sq hc]
+  refine ⟨√C, fun u ↦ ?_⟩
+  obtain ⟨h₁, h₂⟩ := hC ⟨_, toLp_mem_domain_sectionChartSobolevRealization _ he ψ t ρ hρ b hψ hρψ
+    he ψ t ρ hρ b hψ hρψ _ _ u⟩ (toSectionChartSobolevSpace he ψ t ρ hρ b 1 u)
+    (sectionChartSobolevToLpSection_toSectionChartSobolevSpace _ _ _ _ _ _ _ _ _ _ u)
+  rw [← norm_ofSmooth_sq_eq_re_inner hJ hE hcov he ψ t ρ hρ b hψ hρψ u] at h₁ h₂
+  exact ⟨hsqrt (norm_nonneg _) (norm_nonneg _) h₁, hsqrt (norm_nonneg _) (norm_nonneg _) h₂⟩
 
 /-! ### The isomorphism `H¹(E) ≃ H¹(M; E)` -/
 

@@ -46,6 +46,9 @@ centre, and is `TauCeti.isClassEigenrow_classSumRow` applied to a central charac
   identity `ωᵪ(K_C) · χ(1) = |C| · χ(g)`, in its division-free form, with
   `TauCeti.Representation.centralCharacter_classSumCenter` the quotient form for an invertible
   degree.
+* `Representation.apply_classSumCenter_mul_character_one`: the same identity for any `k`-algebra
+  homomorphism `ψ : Z(k[G]) → k` by which the centre acts on a representation, over any field, with
+  `Representation.apply_classSumCenter` the quotient form.
 * `TauCeti.Representation.centralCharacter_eq_of_equiv`: equivalent irreducible representations
   have the same central character.
 * `Representation.sum_mul_character_mul_mul_character_one`: for a class function `f`, the identity
@@ -53,6 +56,10 @@ centre, and is `TauCeti.isClassEigenrow_classSumRow` applied to a central charac
   central element `∑_g f(g) g`.
 * `TauCeti.Representation.isIntegral_centralCharacter_classSumCenter`: the values of the central
   character on the class sums are algebraic integers.
+* `Representation.card_mul_character_div_sub_eq_centralCharacter_sub`,
+  `Representation.isIntegral_card_mul_character_div_sub`: for irreducible characters `χ` and `ψ`
+  over an algebraically closed field of characteristic zero, `|C| (χ(g)/χ(1) - ψ(g)/ψ(1))` is the
+  difference of two central characters on the class sum of `C`, and it is an algebraic integer.
 * `TauCeti.Representation.centralCharacter_trivial_classSumCenter`: the worked case of the trivial
   representation, where the value on a class sum is the size of the class.
 
@@ -60,8 +67,11 @@ centre, and is `TauCeti.isClassEigenrow_classSumRow` applied to a central charac
 
 These declarations live in `TauCeti.Representation`, not in the root `Representation` namespace, so
 dot notation on a representation does not reach them: they are applied as `centralCharacter ρ`. The
-exception is `Representation.sum_mul_character_mul_mul_character_one`, which mentions no central
-character in its statement and lives in the root namespace, so that it applies as
+exceptions are `Representation.apply_classSumCenter_mul_character_one`,
+`Representation.apply_classSumCenter`, `Representation.sum_mul_character_mul_mul_character_one`,
+`Representation.card_mul_character_div_sub_eq_centralCharacter_sub` and
+`Representation.isIntegral_card_mul_character_div_sub`, which are statements about characters and
+live in the root namespace, so that they apply as
 `ρ.sum_mul_character_mul_mul_character_one`.
 
 ## References
@@ -74,6 +84,41 @@ public section
 
 open Module (finrank)
 open scoped MonoidAlgebra
+
+/-! ### Scalar actions of the centre on class sums -/
+
+namespace Representation
+
+open TauCeti
+
+variable {k G V : Type*} [Field k] [Group G] [AddCommGroup V] [Module k V]
+  (ρ : Representation k G V) [Fintype G] [DecidableEq G]
+
+/-- **A scalar action of the centre on a class sum.** If every central element `z` of `k[G]` acts
+on `V` as the scalar `ψ(z)`, for a `k`-algebra homomorphism `ψ : Z(k[G]) → k`, then the value of `ψ`
+on the class sum of `C`, times the degree `χ(1)`, is the size of `C` times the character value on
+`C`. Neither irreducibility nor an algebraically closed field is needed. -/
+theorem apply_classSumCenter_mul_character_one {ψ : Subalgebra.center k k[G] →ₐ[k] k}
+    (hψ : ∀ z : Subalgebra.center k k[G],
+      ρ.asAlgebraHom (z : k[G]) = algebraMap k (Module.End k V) (ψ z))
+    {C : ConjClasses G} {g : G} (hg : ConjClasses.mk g = C) :
+    ψ (classSumCenter C) * ρ.character 1 = Nat.card C.carrier * ρ.character g := by
+  by_cases hV : FiniteDimensional k V
+  · rw [ρ.char_one, ← TauCeti.Representation.trace_asAlgebraHom_classSum ρ hg,
+      ← classSumCenter_coe, hψ, Algebra.algebraMap_eq_smul_one, map_smul, LinearMap.trace_one,
+      smul_eq_mul]
+  · simp [ρ.character_eq_zero_of_not_finite hV]
+
+/-- A scalar action of the centre on a class sum, in quotient form, when the degree of the
+representation is nonzero in `k`. -/
+theorem apply_classSumCenter {ψ : Subalgebra.center k k[G] →ₐ[k] k}
+    (hψ : ∀ z : Subalgebra.center k k[G],
+      ρ.asAlgebraHom (z : k[G]) = algebraMap k (Module.End k V) (ψ z))
+    {C : ConjClasses G} {g : G} (hg : ConjClasses.mk g = C) (hχ : ρ.character 1 ≠ 0) :
+    ψ (classSumCenter C) = Nat.card C.carrier * ρ.character g / ρ.character 1 :=
+  eq_div_of_mul_eq hχ (ρ.apply_classSumCenter_mul_character_one hψ hg)
+
+end Representation
 
 namespace TauCeti
 
@@ -169,9 +214,9 @@ needed; see `TauCeti.Representation.centralCharacter_classSumCenter` for the quo
 theorem centralCharacter_classSumCenter_mul_character_one {C : ConjClasses G} {g : G}
     (hg : ConjClasses.mk g = C) :
     centralCharacter ρ (classSumCenter C) * ρ.character 1 =
-      Nat.card C.carrier * ρ.character g := by
-  rw [ρ.char_one, ← trace_asAlgebraHom_center ρ (classSumCenter C), classSumCenter_coe,
-    trace_asAlgebraHom_classSum ρ hg]
+      Nat.card C.carrier * ρ.character g :=
+  ρ.apply_classSumCenter_mul_character_one (fun z ↦ by
+    rw [asAlgebraHom_center, Algebra.algebraMap_eq_smul_one, Module.End.one_eq_id]) hg
 
 /-- The central character on a class sum, in quotient form, when the degree of the representation
 is nonzero in `k`; it is nonzero whenever `k` has characteristic zero. -/
@@ -188,7 +233,39 @@ theorem isIntegral_centralCharacter_classSumCenter (C : ConjClasses G) :
     IsIntegral ℤ (centralCharacter ρ (classSumCenter C)) :=
   (isIntegral_classSumCenter k C).map ((centralCharacter ρ).restrictScalars ℤ)
 
+variable [CharZero k] {W : Type*} [AddCommGroup W] [Module k W] [FiniteDimensional k W]
+  (σ : _root_.Representation k G W) [σ.IsIrreducible]
+
+/-- **The difference of two central characters on a class sum.** For irreducible characters `χ` and
+`ψ` of a finite group over an algebraically closed field of characteristic zero, and `g` with
+conjugacy class `C`, the number `|C| (χ(g)/χ(1) - ψ(g)/ψ(1))` is the difference of the values of the
+central characters of `χ` and `ψ` on the class sum of `C`. -/
+theorem _root_.Representation.card_mul_character_div_sub_eq_centralCharacter_sub (g : G) :
+    (Nat.card (ConjClasses.mk g).carrier : k) *
+        (ρ.character g / ρ.character 1 - σ.character g / σ.character 1) =
+      centralCharacter ρ (classSumCenter (ConjClasses.mk g)) -
+        centralCharacter σ (classSumCenter (ConjClasses.mk g)) := by
+  rw [centralCharacter_classSumCenter ρ rfl
+      (by rw [ρ.char_one]; exact Representation.IsIrreducible.natCast_finrank_ne_zero ‹_›),
+    centralCharacter_classSumCenter σ rfl
+      (by rw [σ.char_one]; exact Representation.IsIrreducible.natCast_finrank_ne_zero ‹_›),
+    mul_sub, mul_div_assoc, mul_div_assoc]
+
 end Finite
+
+/-- For irreducible characters `χ` and `ψ` of a finite group over an algebraically closed field of
+characteristic zero, and `g` with conjugacy class `C`, the number `|C| (χ(g)/χ(1) - ψ(g)/ψ(1))` is
+an algebraic integer. -/
+theorem _root_.Representation.isIntegral_card_mul_character_div_sub [Finite G] [CharZero k]
+    {W : Type*} [AddCommGroup W] [Module k W] [FiniteDimensional k W]
+    (σ : _root_.Representation k G W) [σ.IsIrreducible] (g : G) :
+    IsIntegral ℤ ((Nat.card (ConjClasses.mk g).carrier : k) *
+      (ρ.character g / ρ.character 1 - σ.character g / σ.character 1)) := by
+  classical
+  have := Fintype.ofFinite G
+  rw [ρ.card_mul_character_div_sub_eq_centralCharacter_sub]
+  exact (isIntegral_centralCharacter_classSumCenter ρ _).sub
+    (isIntegral_centralCharacter_classSumCenter σ _)
 
 /-! ### The trivial representation -/
 

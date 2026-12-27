@@ -15,7 +15,6 @@ import TauCeti.Geometry.Symplectic.Floer.Sobolev.Catenation
 import TauCeti.Geometry.Symplectic.Floer.Sobolev.DecayingPerturbation
 import TauCeti.Geometry.Symplectic.Floer.Sobolev.Parametrix
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Orbit
-import TauCeti.Topology.MetricSpace.Pseudo.Basic
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.Family.EndStructure
 import TauCeti.Geometry.Symplectic.Floer.Continuation.Path
 import TauCeti.Analysis.InnerProductSpace.Calculus
@@ -1010,38 +1009,6 @@ theorem
     hux hδ hFred
   exact ⟨hFJ, by rw [hindJ]; exact hind⟩
 
-/-- **Exponential convergence on an end gives the end hypotheses.** If the loops of `u ∘ φ'_q`
-converge to an orbit `y` of the end Hamiltonian `H'_q`, and the derivatives of `u ∘ φ'_q` to that
-of the stationary cylinder over `y`, at an exponential rate on `t ∈ [0, 1]`, then the loops
-converge uniformly and the slice defects of `u ∘ φ'_q` tend uniformly to zero. -/
-theorem tendstoUniformlyOn_and_sliceDefect_of_norm_sub_le_exp {H : Puncture → ℝ → F → ℝ}
-    {q : Puncture} (hHs : ContDiff ℝ 2 (uncurry (H q))) {y : ℝ → F}
-    (hy : ∀ t, HasDerivAt y
-      ((imInnerSymplecticForm F).hamiltonianVectorField (positiveEndHamiltonian H q t) (y t)) t)
-    {u : ℝ × ℝ → F} {C κ : ℝ} (hκ : 0 < κ)
-    (hux : ∀ᶠ s in atTop, ∀ t ∈ Icc (0 : ℝ) 1,
-      ‖(u ∘ positiveEndChart q) (s, t) - y t‖ ≤ C * Real.exp (-(κ * s)))
-    (hdux : ∀ᶠ s in atTop, ∀ t ∈ Icc (0 : ℝ) 1,
-      ‖fderiv ℝ (u ∘ positiveEndChart q) (s, t) - (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight
-        ((imInnerSymplecticForm F).hamiltonianVectorField (positiveEndHamiltonian H q t) (y t))‖ ≤
-          C * Real.exp (-(κ * s))) :
-    TendstoUniformlyOn (fun s t ↦ u (positiveEndChart q (s, t))) y atTop (Icc 0 1) ∧
-    TendstoUniformlyOn (fun s t ↦ sliceDefect
-      (fun t ↦ (imInnerSymplecticForm F).hamiltonianVectorField (positiveEndHamiltonian H q t))
-        (u ∘ positiveEndChart q) (s, t)) 0 atTop (Icc 0 1) := by
-  have hc := Real.tendsto_const_mul_exp_neg_mul_atTop C hκ
-  have hU : TendstoUniformlyOn (fun s t ↦ u (positiveEndChart q (s, t))) y atTop (Icc 0 1) :=
-    tendstoUniformlyOn_of_dist_le hc (hux.mono fun s hs t ht ↦ by
-      rw [dist_eq_norm]
-      exact hs t ht)
-  refine ⟨hU, tendstoUniformlyOn_sliceDefect_of_fderiv
-    ((imInnerSymplecticForm F).contDiff_hamiltonianVectorField_uncurry (n := 1)
-      (contDiff_uncurry_positiveEndHamiltonian hHs)).continuous hy hU
-    ((tendstoUniformlyOn_of_dist_le hc (hdux.mono fun s hs t ht ↦ by
-      rw [dist_eq_norm]
-      exact hs t ht)).congr_right fun t _ ↦ ContinuousLinearMap.ext fun p ↦ ?_)⟩
-  simp [(hy t).hasFDerivAt.fderiv]
-
 /-- **The index of a pair of pants converging to its orbits.** Let `F` be a finite-dimensional
 complex inner product space of complex dimension `n`, with the symplectic form `ω = Im ⟪·, ·⟫`,
 and let `H_q` be period-one, jointly `C³` Hamiltonians on the three ends `q` of the pair of pants
@@ -1110,8 +1077,10 @@ theorem isFredholm_floerConformalSobolevOperator_and_index_eq_sum_orbitConleyZeh
           (continuous_iff_continuousAt.2 fun t ↦ (hy q t).continuousAt) -
         Module.finrank ℂ F := by
   have hend (q : Puncture) :=
-    tendstoUniformlyOn_and_sliceDefect_of_norm_sub_le_exp ((hHs q).of_le (by norm_num)) (hy q)
-      (hκ q) (hux q) (hdux q)
+    tendstoUniformlyOn_and_sliceDefect_of_norm_sub_le
+      ((imInnerSymplecticForm F).contDiff_hamiltonianVectorField_uncurry (n := 1)
+        (contDiff_uncurry_positiveEndHamiltonian ((hHs q).of_le (by norm_num)))).continuous
+      (hy q) (tendsto_const_mul_exp_neg_mul_atTop (C q) (hκ q)) (hux q) (hdux q)
   exact
     isFredholm_floerConformalSobolevOperator_and_index_eq_sum_orbitConleyZehnderIndex_sub_of_tendsto
         hH hHs hX hy hyp hnd hJ hJt hJr hJc hu hKs hKt hK hF (fun q ↦ (hend q).1)

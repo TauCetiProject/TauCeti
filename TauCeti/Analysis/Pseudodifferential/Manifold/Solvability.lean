@@ -182,7 +182,7 @@ private theorem IsClassicalElliptic.toChartSobolevSpace_mem_range_of_forall_inte
       (e.symm : Lp ℂ 2 μ →L[ℂ] chartSobolevSpace hc' φ 0)
   set R := LinearMap.range (chartSobolevExtension hc ψ hc' φ P m (m - m)).toLinearMap
   have hR : IsClosed (R : Set (chartSobolevSpace hc' φ (m - m))) :=
-    (hPe.isFredholm_chartSobolevExtension hP hψ hφ m).isClosed_range
+    (hPe.isFredholm_chartSobolevExtension hψ hφ m).isClosed_range
   have hJ (u : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) :
       J (ContMDiffMap.toL2 μ u) = toChartSobolevSpace hc' φ (m - m) u := by
     rw [ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe, ContMDiffMap.toL2_apply,
@@ -224,7 +224,7 @@ theorem IsClassicalElliptic.exists_eq_iff_forall_integral_inner_eq_zero
     hPe.toChartSobolevSpace_mem_range_of_forall_integral_inner_eq_zero hμ hPQ hψ' hψ' hf
   -- The solution `x ∈ H^m(M)` is smooth, by elliptic regularity.
   have hxt (t : ℝ) (ht : m ≤ t) : x ∈ range (chartSobolevInclusion hc ψ ht) :=
-    hPe.exists_chartSobolevInclusion_eq hP hψ' hψ' ht (y := toChartSobolevSpace hc ψ (t - m) f)
+    hPe.exists_chartSobolevInclusion_eq hψ' hψ' ht (y := toChartSobolevSpace hc ψ (t - m) f)
       (by rw [LinearMap.rangeClosureMap_toRangeClosure]; exact hx)
   obtain ⟨u, rfl⟩ := (mem_range_toChartSobolevSpace_iff hc ψ hψ' x).2 hxt
   refine ⟨u, toChartSobolevSpace_injective hc ψ hψ' (m - m) ?_⟩
@@ -268,7 +268,7 @@ theorem IsClassicalElliptic.mem_range_chartSobolevExtension_iff
     (K := LinearMap.ker Q) (chartReading hc' φ (s - m)).denseRange_toRangeClosure
     (fun v _ hv ↦ eq_zero_of_chartSobolevPairing_toChartSobolevSpace_self_eq_zero hμ hφ
       (by simpa using hv))
-    (hPe.isFredholm_chartSobolevExtension hP hψ hφ s).isClosed_range (fun g hg ↦ ?_)
+    (hPe.isFredholm_chartSobolevExtension hψ hφ s).isClosed_range (fun g hg ↦ ?_)
     fun v hv ↦ by simpa using hf v hv
   obtain ⟨u, hu⟩ := (hPe.exists_eq_iff_forall_integral_inner_eq_zero hμ hPQ g).2 fun v hv ↦ by
     rw [← chartSobolevPairing_toChartSobolevSpace hμ hφ v (s - m)]
@@ -301,6 +301,7 @@ theorem IsClassicalElliptic.finrank_quotient_range_chartSobolevExtension
       (by simpa using hv))
     fun f ↦ by simpa using hPe.mem_range_chartSobolevExtension_iff hμ hPQ hψ hφ s f
 
+omit [CompactSpace M] in
 /-- **The index of an elliptic operator is `dim ker P - dim ker Q`.** Let `P` be an elliptic
 classical pseudodifferential operator of order `m` on a compact manifold, with formal adjoint `Q`
 for a finite measure `μ` with a smooth positive density. For every real `s`, the index of the
@@ -315,10 +316,12 @@ theorem IsClassicalElliptic.index_chartSobolevExtension_eq_finrank_sub_finrank
     (hφ : ∀ x, ∑ j, (c' j).cutoffPullback (hc' j) (φ j) 1 x = 1) (s : ℝ) :
     (chartSobolevExtension hc ψ hc' φ P s (s - m)).index =
       Module.finrank ℂ (LinearMap.ker P) - Module.finrank ℂ (LinearMap.ker Q) := by
+  have := compactSpace_of_forall_sum_cutoffPullback_eq_one hc ψ hψ
   rw [ContinuousLinearMap.index_eq_finrank_sub,
     hPe.finrank_quotient_range_chartSobolevExtension hμ hPQ hψ hφ s,
     ← hPe.finrank_ker_chartSobolevExtension hψ hφ s]
 
+omit [CompactSpace M] in
 /-- **Formally self-adjoint elliptic operators have index `0`.** If an elliptic classical
 pseudodifferential operator `P` of order `m` on a compact manifold is formally self-adjoint for a
 finite measure `μ` with a smooth positive density, then its extension `H^s(M) → H^{s - m}(M)` has
@@ -331,6 +334,7 @@ theorem IsClassicalElliptic.index_chartSobolevExtension_eq_zero
     (hψ : ∀ x, ∑ i, (c i).cutoffPullback (hc i) (ψ i) 1 x = 1)
     (hφ : ∀ x, ∑ j, (c' j).cutoffPullback (hc' j) (φ j) 1 x = 1) (s : ℝ) :
     (chartSobolevExtension hc ψ hc' φ P s (s - m)).index = 0 := by
+  have := compactSpace_of_forall_sum_cutoffPullback_eq_one hc ψ hψ
   rw [hPe.index_chartSobolevExtension_eq_finrank_sub_finrank hμ hPP hψ hφ s, sub_self]
 
 end TauCeti

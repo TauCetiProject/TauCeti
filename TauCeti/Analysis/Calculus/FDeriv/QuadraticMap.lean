@@ -110,12 +110,10 @@ theorem quadratic_polynomial_derivatives (y : E) (c : F) (α : E →L[ℝ] F)
   have hφ (z : E) : HasFDerivAt (fun z ↦ c + α (z - y) + (1 / 2 : ℝ) • B (z - y) (z - y))
       (α + B (z - y)) z := by
     have h := ((hasFDerivAt_const c z).add (α.hasFDerivAt.comp z (hsub z))).add
-      (((B.hasFDerivAt_apply_self (z - y)).comp z (hsub z)).const_smul (1 / 2 : ℝ))
-    refine h.congr_fderiv (ContinuousLinearMap.ext fun h ↦ ?_)
-    simp only [_root_.add_apply, _root_.smul_apply, ContinuousLinearMap.coe_comp,
-      Function.comp_apply, ContinuousLinearMap.id_apply, ContinuousLinearMap.flip_apply, zero_add]
-    rw [hB h (z - y), ← two_smul ℝ (B (z - y) h), smul_smul]
-    norm_num
+      ((B.hasFDerivAt_inv_two_smul_apply_self_of_symm hB (z - y)).comp z (hsub z))
+    rw [ContinuousLinearMap.comp_id, ContinuousLinearMap.comp_id, zero_add] at h
+    rw [one_div]
+    exact h
   have hD : fderiv ℝ (fun z ↦ c + α (z - y) + (1 / 2 : ℝ) • B (z - y) (z - y)) =
       fun z ↦ α + B (z - y) :=
     funext fun z ↦ (hφ z).fderiv

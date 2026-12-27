@@ -48,7 +48,9 @@ inputs, uniform in `R`, are the following; the first three are proved, together 
   `D_{w_R} : W^{1,p}_0 → Lᵖ(ρ_R ds dt)` (`TauCeti.SymplecticForm.floerConformalW1pOperator`),
   which are a hypothesis here, as in the conditional gluing theorems at the ends of the pair of
   pants (`TauCeti.SymplecticForm.exists_eventually_exists_floerOperator_eq_zero_preglueEnd`) and of
-  the associativity family.
+  the associativity family. For regular `u` and `u'` they are constructed in
+  `TauCeti.Geometry.Symplectic.Floer.PairOfPants.Plumbing.Pregluing.Linearization`, which states
+  the resulting gluing theorem.
 
 **Classical glued solutions.** For data of class `C^ℓ`, `1 ≤ ℓ ≤ ∞`, with Hamiltonians of class
 `C^(ℓ+1)`, the weak solutions are classical: for every large `R` a map of class `C^ℓ` on the plumbed
@@ -482,7 +484,7 @@ theorem exists_eventually_exists_floerOperator_eq_zero_preglueComposition
       ({z : ℝ × ℝ | ∀ i, Complex.equivRealProdCLM.symm z ≠
         ![q.endCenter, q.plumbingMap (2 * R) 1, r.endCenter] i} ×ˢ univ) := by
     filter_upwards [eventually_gt_atTop 2] with R hR
-    rw [setOf_forall_ne_endCenter_plumbingMap_endCenter hq hrq hr]
+    rw [← Puncture.plumbedCenters_def, setOf_forall_ne_endCenter_plumbingMap_endCenter hq hrq hr]
     exact contDiffOn_uncurry_plumbedPerturbation hq hHa hHb hHas hHbs hab (by linarith) v
   exact ω.exists_eventually_exists_floerOperator_eq_zero_of_forall_hasBoundedGeometry
     (w := fun R ↦ preglueComposition q x u u' R)

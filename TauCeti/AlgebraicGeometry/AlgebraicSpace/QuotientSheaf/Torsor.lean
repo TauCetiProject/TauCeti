@@ -93,8 +93,8 @@ noncomputable def quotientSheaf.isoOfIsPullback {ι : Type v} [Small.{u} ι] (q 
     (hpb : IsPullback (Sigma.desc fun _ ↦ 𝟙 U) (Sigma.desc ρ) q q)
     (hρ : ∀ i, ρ i = 𝟙 U ∨ (∃ r : U ⟶ R, r ≫ t = 𝟙 U ∧ r ≫ s = ρ i) ∨
       ∃ r : U ⟶ R, r ≫ t = ρ i ∧ r ≫ s = 𝟙 U) :
-    quotientSheaf s t ≅ Scheme.fppfTopology.uliftYoneda.{u + 1}.obj M :=
-  TauCeti.CategoryTheory.quotientSheaf.isoOfRelSieveMem.{u + 1} hq
+    quotientSheaf s t ≅ Scheme.fppfTopology.uliftYoneda.{0}.obj M :=
+  TauCeti.CategoryTheory.quotientSheaf.isoOfRelSieveMem.{0} hq
     (Sheaf.isLocallySurjective_uliftYoneda_map_of_mem
       (Precoverage.generate_mem_toGrothendieck q.singleton_mem_fppfPrecoverage))
     (fun _ a b hab ↦ quotientSheaf.relSieve_mem_of_isPullback hpb hρ a b hab)
@@ -107,7 +107,7 @@ theorem quotientSheaf.isoOfIsPullback_hom {ι : Type v} [Small.{u} ι] (q : U �
     (hρ : ∀ i, ρ i = 𝟙 U ∨ (∃ r : U ⟶ R, r ≫ t = 𝟙 U ∧ r ≫ s = ρ i) ∨
       ∃ r : U ⟶ R, r ≫ t = ρ i ∧ r ≫ s = 𝟙 U) :
     (quotientSheaf.isoOfIsPullback q hq hpb hρ).hom =
-      TauCeti.CategoryTheory.quotientSheaf.desc (Scheme.fppfTopology.uliftYoneda.{u + 1}.map q)
+      TauCeti.CategoryTheory.quotientSheaf.desc (Scheme.fppfTopology.uliftYoneda.{0}.map q)
         (TauCeti.CategoryTheory.quotientSheaf.uliftYoneda_map_condition hq) := by
   unfold quotientSheaf.isoOfIsPullback
   exact TauCeti.CategoryTheory.quotientSheaf.isoOfRelSieveMem_hom _ _ _
@@ -122,7 +122,7 @@ theorem quotientSheaf.π_isoOfIsPullback_hom {ι : Type v} [Small.{u} ι] (q : U
       ∃ r : U ⟶ R, r ≫ t = ρ i ∧ r ≫ s = 𝟙 U) :
     TauCeti.CategoryTheory.quotientSheaf.π Scheme.fppfTopology s t ≫
         (quotientSheaf.isoOfIsPullback q hq hpb hρ).hom =
-      Scheme.fppfTopology.uliftYoneda.{u + 1}.map q :=
+      Scheme.fppfTopology.uliftYoneda.{0}.map q :=
   TauCeti.CategoryTheory.quotientSheaf.π_isoOfRelSieveMem_hom _ _ _
 
 section Torsor
@@ -139,7 +139,7 @@ need not be reflexive, is `h_{Spec A}`. -/
 noncomputable def quotientSheaf.torsorIso [h : IsFiniteEtaleTorsor G A B] (σ : G)
     (hσ : ∀ g : G, g = 1 ∨ g = σ ∨ g = σ⁻¹) :
     quotientSheaf (𝟙 (Spec (.of B))) (specComap B G σ) ≅
-      Scheme.fppfTopology.uliftYoneda.{u + 1}.obj (Spec (.of A)) :=
+      Scheme.fppfTopology.uliftYoneda.{0}.obj (Spec (.of A)) :=
   have := h.faithfullyFlat
   have := h.etale
   quotientSheaf.isoOfIsPullback (Spec.algebraMap A B) (by simp)
@@ -155,7 +155,7 @@ theorem quotientSheaf.torsorIso_hom [h : IsFiniteEtaleTorsor G A B] (σ : G)
     (hσ : ∀ g : G, g = 1 ∨ g = σ ∨ g = σ⁻¹) :
     (quotientSheaf.torsorIso σ hσ).hom =
       TauCeti.CategoryTheory.quotientSheaf.desc
-        (Scheme.fppfTopology.uliftYoneda.{u + 1}.map (Spec.algebraMap A B))
+        (Scheme.fppfTopology.uliftYoneda.{0}.map (Spec.algebraMap A B))
         (TauCeti.CategoryTheory.quotientSheaf.uliftYoneda_map_condition
           (by simp)) := by
   have := h.faithfullyFlat
@@ -170,7 +170,7 @@ theorem quotientSheaf.π_torsorIso_hom [h : IsFiniteEtaleTorsor G A B] (σ : G)
     (hσ : ∀ g : G, g = 1 ∨ g = σ ∨ g = σ⁻¹) :
     TauCeti.CategoryTheory.quotientSheaf.π Scheme.fppfTopology (𝟙 (Spec (.of B)))
         (specComap B G σ) ≫ (quotientSheaf.torsorIso σ hσ).hom =
-      Scheme.fppfTopology.uliftYoneda.{u + 1}.map (Spec.algebraMap A B) := by
+      Scheme.fppfTopology.uliftYoneda.{0}.map (Spec.algebraMap A B) := by
   have := h.faithfullyFlat
   have := h.etale
   unfold quotientSheaf.torsorIso

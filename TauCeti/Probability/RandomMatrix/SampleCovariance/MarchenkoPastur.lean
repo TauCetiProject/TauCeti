@@ -11,6 +11,7 @@ public import TauCeti.Probability.RandomMatrix.SampleCovariance.ZeroMass
 import TauCeti.Analysis.Complex.Basic
 import TauCeti.Analysis.Matrix.SampleCovariance.SelfConsistency
 import TauCeti.Analysis.Matrix.SpectralMeasure.Scaling
+import TauCeti.Probability.Independence.InfinitePi
 import TauCeti.Probability.RandomMatrix.SampleCovariance.Approximation
 import TauCeti.Probability.RandomMatrix.SampleCovariance.ExpectedSpectralMeasure
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
@@ -343,10 +344,9 @@ private theorem ae_tendsto_spectralMeasure_sampleCovariance_infinitePi
   refine ae_tendsto_spectralMeasure_sampleCovariance_of_hasSubgaussianMGF
     (P := Q) (X := Y) (K := K) ?_ ?_ ?_ hy hy₀
   · intro m
-    -- Pull back the joint product law and all its marginals along the same projection.
-    have hL := fun ij ↦ hasLaw_map (hcoord m ij)
-    exact (iIndepFun_iff_hasLaw_pi_pi (fun ij ↦ (hL ij).fun_comp (he m).hasLaw)).2
-      (((hind m).hasLaw_pi hL).fun_comp (he m).hasLaw)
+    -- Pull back the joint law along the projection.
+    have hL := hasLaw_map (AEMeasurable.of_eval (hcoord m))
+    exact (hind m).of_identDistrib (hL.identDistrib (hL.fun_comp (he m).hasLaw))
   · intro m i j u
     have hL := hasLaw_map (hX m i j u).aemeasurable
     exact (hX m i j u).congr_identDistrib (hL.identDistrib (hL.fun_comp (he m).hasLaw))

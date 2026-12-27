@@ -30,6 +30,8 @@ charts, when its derivative has a generalized inverse. The component of the map 
 
 * `TauCeti.AbstractNormalForm 𝕜 E F n`: the structure, with the map `A x = A.linear x +
   A.singular x` as coercion to a function.
+* `TauCeti.AbstractNormalForm.ofLinear`: a continuous linear map with chosen complements of its
+  kernel and range, as the abstract normal form with singular part `0`.
 * `TauCeti.AbstractNormalForm.hasFDerivAt_zero`: the derivative of `A` at `0` is `A.linear`.
 * `TauCeti.AbstractNormalForm.contDiffOn`: `A` is `C^n` on its source.
 * `TauCeti.AbstractNormalForm.projectionL_range_apply`: the range component of `A x` is
@@ -221,6 +223,65 @@ whole space. -/
 theorem singular_eq_zero_of_ker_eq_bot (h : A.linear.ker = ⊥) : A.singular = 0 := by
   have hC : A.coimage = ⊤ := eq_top_of_bot_isCompl (h ▸ A.isTopCompl_ker_coimage.isCompl)
   exact funext fun x ↦ A.singular_eq_zero_of_mem_coimage (hC ▸ Submodule.mem_top)
+
+/-! ### Linear normal forms -/
+
+/-- The abstract normal form of a continuous linear map `T`, given a complement `C` of its kernel
+and a complement `Q` of its range: linear part `T`, coimage `C`, cokernel `Q`, source the whole
+space and singular part `0`. As a map it is `T` (`TauCeti.AbstractNormalForm.ofLinear_apply`). -/
+def ofLinear (T : E →L[𝕜] F) (C : Submodule 𝕜 E) (Q : Submodule 𝕜 F) (hC : T.ker.IsTopCompl C)
+    (hQ : Q.IsTopCompl T.range) : AbstractNormalForm 𝕜 E F n where
+  linear := T
+  coimage := C
+  cokernel := Q
+  isTopCompl_ker_coimage := hC
+  isTopCompl_cokernel_range := hQ
+  source := univ
+  isOpen_source := isOpen_univ
+  zero_mem_source := mem_univ 0
+  singular := 0
+  singular_mem_cokernel_of_mem_source _ _ := zero_mem Q
+  singular_eq_zero_of_mem_source_of_mem_coimage _ _ _ := rfl
+  singular_eq_zero_of_notMem_source _ _ := rfl
+  contDiffOn_singular := contDiffOn_const
+  hasFDerivAt_singular_zero := hasFDerivAt_const 0 0
+
+section ofLinear
+
+variable (T : E →L[𝕜] F) (C : Submodule 𝕜 E) (Q : Submodule 𝕜 F) (hC : T.ker.IsTopCompl C)
+  (hQ : Q.IsTopCompl T.range)
+
+/-- The linear part of `ofLinear T C Q hC hQ` is `T`. -/
+@[simp]
+theorem ofLinear_linear : (ofLinear (n := n) T C Q hC hQ).linear = T :=
+  (rfl)
+
+/-- The coimage of `ofLinear T C Q hC hQ` is `C`. -/
+@[simp]
+theorem ofLinear_coimage : (ofLinear (n := n) T C Q hC hQ).coimage = C :=
+  (rfl)
+
+/-- The cokernel of `ofLinear T C Q hC hQ` is `Q`. -/
+@[simp]
+theorem ofLinear_cokernel : (ofLinear (n := n) T C Q hC hQ).cokernel = Q :=
+  (rfl)
+
+/-- The source of `ofLinear T C Q hC hQ` is the whole space. -/
+@[simp]
+theorem ofLinear_source : (ofLinear (n := n) T C Q hC hQ).source = univ :=
+  (rfl)
+
+/-- The singular part of `ofLinear T C Q hC hQ` is `0`. -/
+@[simp]
+theorem ofLinear_singular : (ofLinear (n := n) T C Q hC hQ).singular = 0 :=
+  (rfl)
+
+/-- The abstract normal form `ofLinear T C Q hC hQ` is the map `T`. -/
+@[simp]
+theorem ofLinear_apply (x : E) : ofLinear (n := n) T C Q hC hQ x = T x := by
+  rw [apply_def, ofLinear_linear, ofLinear_singular, Pi.zero_apply, add_zero]
+
+end ofLinear
 
 /-! ### The Kuranishi map -/
 

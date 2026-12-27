@@ -5,11 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.Prismatic.FrobeniusIdeal
+public import TauCeti.RingTheory.Prismatic.Frobenius.Ideal
 public import TauCeti.RingTheory.Prismatic.Prism
 import Mathlib.Algebra.GroupWithZero.Action.Regular
 import Mathlib.Order.Lattice.Nat
 import Mathlib.RingTheory.Flat.Localization
+import TauCeti.RingTheory.Ideal.Annihilator
+import TauCeti.RingTheory.Ideal.Dual
 import TauCeti.RingTheory.Ideal.Maps
 import TauCeti.RingTheory.Ideal.Quotient.Regular
 import TauCeti.RingTheory.Jacobson.Basic
@@ -24,7 +26,8 @@ Let `(A, I)` be a transversal prism, that is, `p` is a nonzerodivisor on `A / I`
 `I_r = I · φ(I) A ⋯ φ^(r - 1)(I) A` (`TauCeti.Prismatic.BKTwist.Ir`). Following Bhatt and Lurie
 (§2.2), this file shows:
 
-* each quotient `A / φ^s(I) A` has no `p`-torsion, and each ideal `φ^s(I) A` is faithful;
+* each quotient `A / φ^s(I) A` has no `p`-torsion, and each ideal `φ^s(I) A`, hence each `I_r`, is
+  faithful;
 * `I_r` is the intersection of the ideals `φ^s(I) A` for `s < r`, and in particular
   `I_r ∩ φ^r(I) A = I_(r + 1)`;
 * `A / I_r` and `A / φ(I_r) A` have no `p`-torsion;
@@ -44,6 +47,8 @@ inverse limit `A{1} = lim_r I_r / I_r ^ 2` along the maps `c_r`.
 
 * `TauCeti.Prism.IsTransversal.isLeftRegular_natCast_quotient_frobeniusIdeal`: `A / φ^s(I) A` has
   no `p`-torsion.
+* `TauCeti.Prism.IsTransversal.isLeftRegular_natCast_quotient_ideal_pow`: `A / I ^ n` has no
+  `p`-torsion.
 * `TauCeti.Prism.IsTransversal.Ir_eq_iInf`: `I_r = ⋂_{s < r} φ^s(I) A`.
 * `TauCeti.Prism.IsTransversal.Ir_inf_frobeniusIdeal`: `I_r ∩ φ^r(I) A = I_(r + 1)`.
 * `TauCeti.Prism.IsTransversal.isLeftRegular_natCast_quotient_Ir`: `A / I_r` has no `p`-torsion.
@@ -51,6 +56,7 @@ inverse limit `A{1} = lim_r I_r / I_r ^ 2` along the maps `c_r`.
   `p`-torsion.
 * `TauCeti.Prism.IsTransversal.frobeniusIdeal_sup_Ir`: `φ^r(I) A + I_r = (p) + I_r`.
 * `TauCeti.Prism.IsTransversal.faithfulSMul_frobeniusIdeal`: `φ^s(I) A` is a faithful `A`-module.
+* `TauCeti.Prism.IsTransversal.faithfulSMul_Ir`: `I_r` is a faithful `A`-module.
 * `TauCeti.Prism.IsTransversal.isSMulRegular_cotangent_Ir`: `I_r / I_r ^ 2` has no `p`-torsion.
 * `TauCeti.Prism.IsTransversal.Ir_sq_inf_Ir_succ`: `I_r ^ 2 ∩ I_(r + 1) = I_r I_(r + 1)`.
 * `TauCeti.Prism.IsTransversal.cotangentTransition`: the divided transition map `c_r`, with
@@ -394,6 +400,14 @@ theorem isLeftRegular_natCast_quotient_frobeniusIdeal (k : ℕ) :
   rw [hspan]
   exact h.mem_of_natCast_mul_mem' k this
 
+/-- For a transversal prism `(B, I)`, `p` is a nonzerodivisor on `B ⧸ I ^ n` for every `n`. -/
+theorem isLeftRegular_natCast_quotient_ideal_pow (n : ℕ) :
+    IsLeftRegular (p : B ⧸ P.ideal ^ n) := by
+  have hp := P.isTransversal_iff.1 hP
+  rw [← map_natCast (Ideal.Quotient.mk _), Ideal.Quotient.isLeftRegular_mk_iff] at hp ⊢
+  intro x hx
+  simpa using P.ideal.pow_mul_mem_pow_of_forall_mul_mem (c := 1) (by simpa using hp) n hx
+
 /-- For a transversal prism `(B, I)`, the product `I_r = I · φ(I) B ⋯ φ^(r - 1)(I) B` is the
 intersection of its factors (Bhatt and Lurie, §2.2). -/
 theorem Ir_eq_iInf (r : ℕ) :
@@ -480,6 +494,18 @@ theorem faithfulSMul_frobeniusIdeal (k : ℕ) :
   refine hP.isLeftRegular_natCast ?_
   simp only [Submodule.coe_smul, smul_eq_mul, Submodule.coe_zero, mul_zero]
   linear_combination hzJ y y.property
+
+/-- For a transversal prism `(B, I)`, each ideal `I_r = I · φ(I) B ⋯ φ^(r - 1)(I) B` is a faithful
+`B`-module, since each of its factors `φ^s(I) B` is (`Ideal.faithfulSMul_mul`). -/
+theorem faithfulSMul_Ir (r : ℕ) : FaithfulSMul B (Ir (frobenius p B) P.ideal r) := by
+  induction r with
+  | zero =>
+    rw [Ir_zero]
+    infer_instance
+  | succ r ih =>
+    have := hP.faithfulSMul_frobeniusIdeal r
+    rw [Ir_succ]
+    exact Ideal.faithfulSMul_mul _ _
 
 /-- Near each maximal ideal `m` of a transversal prism, the transversal chain generating the ideals
 `φ^k(I) B_m` consists of nonzerodivisors. -/

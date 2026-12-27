@@ -7,7 +7,7 @@ module
 
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.SaturatedLattice.Basic
 import TauCeti.LinearAlgebra.Matrix.Range
-import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.FrameSaturation
+import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Frame.Saturation
 
 /-!
 # Primitive bases of saturated adelic lattices

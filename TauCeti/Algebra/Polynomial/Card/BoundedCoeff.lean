@@ -11,6 +11,8 @@ public import Mathlib.Data.Fintype.Pi
 public import Mathlib.Data.Int.Interval
 public import Mathlib.Data.Set.Card
 
+import Mathlib.Algebra.BigOperators.Fin
+import Mathlib.Algebra.Polynomial.Degree.IsMonicOfDegree
 import Mathlib.Algebra.Polynomial.OfFn
 import TauCeti.Data.Int.Interval
 
@@ -56,6 +58,9 @@ rather than exposing it.
 * `TauCeti.Polynomial.ncard_natDegree_le_coeff_mem_pi`,
   `TauCeti.Polynomial.finite_setOf_natDegree_le_coeff_mem_pi`: the coefficient-dependent version,
   exactly `∏ᵢ #(s i)` polynomials of degree `≤ d` whose `i`-th coefficient lies in `s i`.
+* `TauCeti.Polynomial.ncard_monic_natDegree_eq_coeff_mem_pi`,
+  `TauCeti.Polynomial.finite_setOf_monic_natDegree_eq_coeff_mem_pi`: the analogous results for
+  monic polynomials of degree `d`, prescribing only the `d` lower coefficients.
 * `TauCeti.Polynomial.ncard_natDegree_le_abs_intCoeff_le`: exactly `(2 * B + 1) ^ (d + 1)`
   integer polynomials of degree `≤ d` with every coefficient bounded by `B` in absolute value.
 * `TauCeti.Polynomial.finite_setOf_natDegree_le_abs_intCoeff_le`: that family is finite.
@@ -120,6 +125,41 @@ theorem finite_setOf_natDegree_le_coeff_mem_pi (d : ℕ) {s : Fin (d + 1) → Se
   refine ((Set.Finite.pi hs).subset ?_).of_finite_image
     ((coeff_injOn_natDegree_le d).mono fun _ hf => hf.1)
   exact Set.image_subset_iff.2 fun _ hf i _ => hf.2 i
+
+private theorem monic_coeff_box_eq [Nontrivial R] (n : ℕ) (s : Fin n → Finset R) :
+    {f : R[X] | f.Monic ∧ f.natDegree = n ∧ ∀ i : Fin n, f.coeff i ∈ s i} =
+      {f : R[X] | f.natDegree ≤ n ∧ ∀ i : Fin (n + 1),
+        f.coeff i ∈ Fin.lastCases (motive := fun _ ↦ Finset R) {1} s i} := by
+  ext f
+  simp only [Set.mem_ofPred, Fin.forall_fin_succ', Fin.lastCases_castSucc, Fin.val_castSucc,
+    Fin.lastCases_last, Fin.val_last, Finset.mem_singleton]
+  have h := (isMonicOfDegree_iff' f n).symm.trans (isMonicOfDegree_iff f n)
+  rw [← and_assoc, and_comm (a := f.Monic), h]
+  exact and_assoc.trans (and_congr_right' and_comm)
+
+/-- Over a nontrivial semiring, each choice of the lower coefficients gives exactly one
+monic polynomial of degree `n`. -/
+theorem ncard_monic_natDegree_eq_coeff_mem_pi [Nontrivial R] (n : ℕ) (s : Fin n → Finset R) :
+    {f : R[X] | f.Monic ∧ f.natDegree = n ∧ ∀ i : Fin n, f.coeff i ∈ s i}.ncard =
+      ∏ i, (s i).card := by
+  rw [monic_coeff_box_eq, ncard_natDegree_le_coeff_mem_pi, Fin.prod_univ_castSucc]
+  simp
+
+/-- Monic degree-`n` polynomials with finitely many choices for each lower coefficient
+form a finite set. -/
+theorem finite_setOf_monic_natDegree_eq_coeff_mem_pi (n : ℕ) {s : Fin n → Set R}
+    (hs : ∀ i, (s i).Finite) :
+    {f : R[X] | f.Monic ∧ f.natDegree = n ∧ ∀ i : Fin n, f.coeff i ∈ s i}.Finite := by
+  let box : Fin (n + 1) → Set R := Fin.lastCases {1} s
+  have hbox : ∀ i, (box i).Finite := by
+    simp only [Fin.forall_fin_succ', box, Fin.lastCases_castSucc, Fin.lastCases_last]
+    exact ⟨hs, Set.finite_singleton _⟩
+  apply (finite_setOf_natDegree_le_coeff_mem_pi n hbox).subset
+  rintro f ⟨hm, hd, hc⟩
+  refine ⟨hd.le, ?_⟩
+  simp only [Fin.forall_fin_succ', box, Fin.lastCases_castSucc, Fin.val_castSucc,
+    Fin.lastCases_last, Fin.val_last, Set.mem_singleton_iff]
+  exact ⟨hc, hd ▸ hm.coeff_natDegree⟩
 
 /-- The polynomials of degree at most `d` whose coefficients all lie in a finite set `U` form a
 finite set: they lie among those whose first `d + 1` coefficients `coeff 0, …, coeff d` lie in `U`,

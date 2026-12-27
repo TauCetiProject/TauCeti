@@ -28,14 +28,19 @@ functional is the weighted sum of the powers of the distances to those points. A
 inequality between powers of distances integrates to the same inequality between power functionals
 (`TauCeti.mul_frechetPower_add_le_of_forall`).
 
-For `1 ≤ p`, on a proper metric space, a probability law whose radius is finite somewhere has a
-nonempty compact set of Fréchet barycenters. The proof uses the reverse triangle inequality for
-radii: the sublevel through one finite-radius point is closed and bounded, hence compact, and
-contains every global minimizer.
+The radius is lower semicontinuous in the center for every exponent and every measure
+(`TauCeti.lowerSemicontinuous_frechetRadius`). On a proper metric space, for a nonzero exponent and
+a nonzero measure, every sublevel below a finite value is therefore compact
+(`TauCeti.isCompact_setOfPred_frechetRadius_le`), and so is the set of Fréchet barycenters. On a
+proper metric space every measure and exponent has a barycenter as soon as the radius is finite
+somewhere (`TauCeti.exists_isFrechetBarycenter`).
 
-For a finite measure and a finite exponent `1 ≤ p`, a power functional that is finite at one point
-is finite everywhere, and its real value is continuous; this is what minimization arguments on
-spaces that are not proper use in place of compactness.
+For a finite measure and every exponent, a radius that is finite at one point is finite everywhere.
+For a probability law and `1 ≤ p`, the real value of the radius is `1`-Lipschitz.
+
+For a finite measure, the real value of the power functional is continuous, and a power functional
+that is finite at one point is finite everywhere, for every exponent. This is what minimization
+arguments on spaces that are not proper use in place of compactness.
 
 At exponent `∞`, `TauCeti.chebyshevRadius` exposes the same functional as an essential supremum
 and `TauCeti.IsChebyshevCenter` gives its finite minimizers.
@@ -233,6 +238,39 @@ theorem isFrechetBarycenter_top_iff_isChebyshevCenter {μ : Measure X} {x : X}
 
 /-! ### Metric estimates and existence on proper spaces -/
 
+/-- The Fréchet radius is lower semicontinuous in the center, for every exponent and every
+measure. -/
+theorem lowerSemicontinuous_frechetRadius (p : ℝ≥0∞) (μ : Measure X) :
+    LowerSemicontinuous (frechetRadius p μ) := by
+  refine lowerSemicontinuous_iff_isClosed_preimage.2 fun c ↦ ?_
+  rcases eq_or_ne c ⊤ with rfl | hc
+  · simp
+  refine IsSeqClosed.isClosed fun u x hu hx ↦ ?_
+  simp only [mem_preimage, mem_Iic, frechetRadius_def] at hu ⊢
+  -- A radius below `c < ∞` makes the distance to `u n` measurable.
+  have hmeas (n : ℕ) : AEStronglyMeasurable (fun y ↦ edist (u n) y) μ := by
+    by_contra h
+    exact hc (top_le_iff.1 (by simpa [eLpNorm_of_not_aestronglyMeasurable h] using hu n))
+  exact eLpNorm_ennreal_le_of_ae_tendsto (u := Filter.atTop) (fun n ↦ (hmeas n).aemeasurable)
+    (.of_forall fun y ↦ hx.edist tendsto_const_nhds) (.of_forall hu)
+
+/-- For a nonzero exponent and a nonzero measure, the distance between two centers, times the
+`1 / p`-th power of the total mass, is bounded by the sum of their Fréchet radii, up to the constant
+of the triangle inequality in `Lᵖ`. -/
+theorem edist_mul_measure_univ_rpow_le {p : ℝ≥0∞} (hp₀ : p ≠ 0) (μ : Measure X) [NeZero μ]
+    (x₀ x₁ : X) :
+    edist x₀ x₁ * μ univ ^ (1 / p.toReal) ≤
+      ENNReal.LpAddConst p * (frechetRadius p μ x₀ + frechetRadius p μ x₁) := by
+  rw [← eNorm_eq_self (edist x₀ x₁), ← eLpNorm_const _ hp₀ (NeZero.ne μ), frechetRadius_def,
+    frechetRadius_def]
+  calc eLpNorm (fun _ : X ↦ edist x₀ x₁) p μ
+      ≤ eLpNorm ((fun y ↦ edist x₀ y) + fun y ↦ edist x₁ y) p μ :=
+        eLpNorm_mono_eNorm aestronglyMeasurable_const fun y ↦ by
+          simpa [edist_comm y x₁] using edist_triangle x₀ y x₁
+    _ ≤ ENNReal.LpAddConst p *
+          (eLpNorm (fun y ↦ edist x₀ y) p μ + eLpNorm (fun y ↦ edist x₁ y) p μ) :=
+        eLpNorm_add_le' p
+
 section Estimates
 
 variable {p : ℝ≥0∞} (hp : 1 ≤ p) (μ : Measure X) [IsProbabilityMeasure μ]
@@ -243,12 +281,12 @@ include hp
 direction. -/
 theorem frechetRadius_le_add [OpensMeasurableSpace X] (x₀ x₁ : X) :
     frechetRadius p μ x₁ ≤ edist x₁ x₀ + frechetRadius p μ x₀ := by
+  have hmeas : AEStronglyMeasurable (fun y ↦ edist x₁ y) μ :=
+    (continuous_const.edist continuous_id).measurable.aestronglyMeasurable
   have hp₀ : p ≠ 0 := (zero_lt_one.trans_le hp).ne'
   have hconst : eLpNorm (fun _ : X ↦ edist x₁ x₀) p μ = edist x₁ x₀ := by
     rw [eLpNorm_const _ hp₀ (IsProbabilityMeasure.ne_zero μ)]
     simp
-  have hmeas : AEStronglyMeasurable (fun y ↦ edist x₁ y) μ :=
-    (continuous_const.edist continuous_id).measurable.aestronglyMeasurable
   rw [frechetRadius_def, frechetRadius_def, ← hconst]
   calc
     eLpNorm (fun y ↦ edist x₁ y) p μ ≤
@@ -261,21 +299,8 @@ theorem frechetRadius_le_add [OpensMeasurableSpace X] (x₀ x₁ : X) :
 /-- The distance between two centers is bounded by the sum of their Fréchet radii. -/
 theorem edist_le_frechetRadius_add (x₀ x₁ : X) :
     edist x₀ x₁ ≤ frechetRadius p μ x₀ + frechetRadius p μ x₁ := by
-  have hp₀ : p ≠ 0 := (zero_lt_one.trans_le hp).ne'
-  have hconst : eLpNorm (fun _ : X ↦ edist x₀ x₁) p μ = edist x₀ x₁ := by
-    rw [eLpNorm_const _ hp₀ (IsProbabilityMeasure.ne_zero μ)]
-    simp
-  have hmeas : AEStronglyMeasurable (fun _ : X ↦ edist x₀ x₁) μ :=
-    aestronglyMeasurable_const
-  rw [← hconst, frechetRadius_def, frechetRadius_def]
-  calc
-    eLpNorm (fun _ : X ↦ edist x₀ x₁) p μ ≤
-        eLpNorm ((fun y ↦ edist x₀ y) + fun y ↦ edist x₁ y) p μ :=
-      eLpNorm_mono_eNorm hmeas fun y ↦ by
-        simpa [edist_comm y x₁] using edist_triangle x₀ y x₁
-    _ ≤ eLpNorm (fun y ↦ edist x₀ y) p μ +
-        eLpNorm (fun y ↦ edist x₁ y) p μ :=
-      eLpNorm_add_le hp
+  simpa [ENNReal.LpAddConst_of_one_le hp] using
+    edist_mul_measure_univ_rpow_le (zero_lt_one.trans_le hp).ne' μ x₀ x₁
 
 variable {μ} in
 /-- A Fréchet barycenter lies within twice the Fréchet radius of any center. -/
@@ -290,27 +315,98 @@ end Estimates
 
 section Proper
 
-variable {Y : Type u} [PseudoMetricSpace Y] [MeasurableSpace Y] [OpensMeasurableSpace Y]
-  {p : ℝ≥0∞} (hp : 1 ≤ p)
+variable {Y : Type u} [PseudoMetricSpace Y] [MeasurableSpace Y]
+
+/-- On a proper metric space, for a nonzero exponent and a nonzero measure, every sublevel of the
+Fréchet radius below a finite value is compact. -/
+theorem isCompact_setOfPred_frechetRadius_le [ProperSpace Y] {p : ℝ≥0∞} (hp₀ : p ≠ 0)
+    (μ : Measure Y) [NeZero μ] {c : ℝ≥0∞} (hc : c ≠ ⊤) :
+    IsCompact {x | frechetRadius p μ x ≤ c} := by
+  refine Metric.isCompact_of_isClosed_isBounded
+    ((lowerSemicontinuous_frechetRadius p μ).isClosed_preimage c) ?_
+  rcases {x | frechetRadius p μ x ≤ c}.eq_empty_or_nonempty with h | ⟨b, hb⟩
+  · exact h ▸ Bornology.isBounded_empty
+  have hm : μ univ ^ (1 / p.toReal) ≠ 0 := by simp [ENNReal.rpow_eq_zero_iff, NeZero.ne μ]
+  have hfin : ENNReal.LpAddConst p * (c + c) ≠ ⊤ :=
+    ENNReal.mul_ne_top (ENNReal.LpAddConst_lt_top p).ne (ENNReal.add_ne_top.2 ⟨hc, hc⟩)
+  refine Metric.isBounded_iff_subset_closedBall b |>.2
+    ⟨(ENNReal.LpAddConst p * (c + c) / μ univ ^ (1 / p.toReal)).toReal, fun x hx ↦ ?_⟩
+  have hle : edist x b * μ univ ^ (1 / p.toReal) ≤ ENNReal.LpAddConst p * (c + c) :=
+    (edist_mul_measure_univ_rpow_le hp₀ μ x b).trans (by gcongr; exacts [hx, hb])
+  have hdist := (ENNReal.le_div_iff_mul_le (.inl hm) (.inr hfin)).2 hle
+  rw [Metric.mem_closedBall, dist_edist]
+  exact ENNReal.toReal_mono (ENNReal.div_ne_top hfin hm) hdist
+
+/-- On a proper metric space, a measure whose `p`-Fréchet radius is finite somewhere has a Fréchet
+barycenter, for every exponent `p`. -/
+theorem exists_isFrechetBarycenter [ProperSpace Y] {p : ℝ≥0∞} (μ : Measure Y) {x₀ : Y}
+    (h₀ : frechetRadius p μ x₀ ≠ ⊤) : ∃ x, IsFrechetBarycenter p μ x := by
+  by_cases hdeg : p = 0 ∨ μ = 0
+  · -- The radius takes no finite value other than `0`.
+    have hzero : frechetRadius p μ x₀ = 0 := by
+      rcases hdeg with rfl | rfl
+      · rw [frechetRadius_def] at h₀ ⊢
+        by_cases hm : AEStronglyMeasurable (fun y ↦ edist x₀ y) μ
+        · exact eLpNorm_exponent_zero hm
+        · exact absurd (eLpNorm_of_not_aestronglyMeasurable hm) h₀
+      · simp [frechetRadius_def]
+    exact ⟨x₀, h₀, fun y ↦ hzero ▸ zero_le⟩
+  obtain ⟨hp₀, hμ⟩ := not_or.1 hdeg
+  have : NeZero μ := ⟨hμ⟩
+  obtain ⟨x, hx, hmin⟩ :=
+    ((lowerSemicontinuous_frechetRadius p μ).lowerSemicontinuousOn _).exists_isMinOn
+      (s := {x | frechetRadius p μ x ≤ frechetRadius p μ x₀}) ⟨x₀, mem_ofPred.2 le_rfl⟩
+      (isCompact_setOfPred_frechetRadius_le hp₀ μ h₀)
+  refine ⟨x, ne_top_of_le_ne_top h₀ hx, fun y ↦ ?_⟩
+  by_cases hy : frechetRadius p μ y ≤ frechetRadius p μ x₀
+  · exact hmin hy
+  · exact hx.trans (le_of_not_ge hy)
+
+/-- On a proper metric space, for a nonzero exponent, the set of `p`-Fréchet barycenters of a
+nonzero measure is compact. It is empty if the Fréchet radius is infinite at every point. -/
+theorem isCompact_frechetBarycenters [ProperSpace Y] {p : ℝ≥0∞} (hp₀ : p ≠ 0) (μ : Measure Y)
+    [NeZero μ] : IsCompact (frechetBarycenters p μ) := by
+  rcases (frechetBarycenters p μ).eq_empty_or_nonempty with h | ⟨b, hb⟩
+  · exact h ▸ isCompact_empty
+  rw [mem_frechetBarycenters, isFrechetBarycenter_iff, isFrechetMinimizer_iff] at hb
+  have h : frechetBarycenters p μ = {x | frechetRadius p μ x ≤ frechetRadius p μ b} := by
+    ext x
+    rw [mem_frechetBarycenters, isFrechetBarycenter_iff, isFrechetMinimizer_iff, mem_ofPred_eq]
+    exact ⟨fun hx ↦ hx.2 b,
+      fun hx ↦ ⟨ne_top_of_le_ne_top hb.1 hx, fun y ↦ hx.trans (hb.2 y)⟩⟩
+  exact h ▸ isCompact_setOfPred_frechetRadius_le hp₀ μ hb.1
+
+/-- For a finite measure and every exponent, if the Fréchet radius is finite at one point, it is
+finite everywhere. -/
+theorem frechetRadius_ne_top_of_ne_top [OpensMeasurableSpace Y] {p : ℝ≥0∞} (μ : Measure Y)
+    [IsFiniteMeasure μ] {x₀ : Y} (h₀ : frechetRadius p μ x₀ ≠ ⊤) (x : Y) :
+    frechetRadius p μ x ≠ ⊤ := by
+  rw [frechetRadius_def] at h₀ ⊢
+  refine ne_top_of_le_ne_top ?_ ((eLpNorm_mono_eNorm
+    (g := (fun _ : Y ↦ edist x x₀) + fun y ↦ edist x₀ y)
+    (continuous_const.edist continuous_id).measurable.aestronglyMeasurable
+    fun y ↦ by simpa using edist_triangle x x₀ y).trans (eLpNorm_add_le' p))
+  exact ENNReal.mul_ne_top (ENNReal.LpAddConst_lt_top p).ne (ENNReal.add_ne_top.2
+    ⟨(memLp_const_eNorm (edist_ne_top x x₀)).eLpNorm_lt_top.ne, h₀⟩)
+
+variable [OpensMeasurableSpace Y] {p : ℝ≥0∞} (hp : 1 ≤ p)
   (μ : Measure Y) [IsProbabilityMeasure μ]
 
 include hp
 
-/-- If the Fréchet radius is finite at one point, it is finite everywhere. -/
-theorem frechetRadius_ne_top_of_ne_top
-    {x₀ : Y} (h₀ : frechetRadius p μ x₀ ≠ ⊤)
-    (x : Y) : frechetRadius p μ x ≠ ⊤ :=
-  ne_top_of_le_ne_top ((ENNReal.add_ne_top).2 ⟨edist_ne_top _ _, h₀⟩)
-    (frechetRadius_le_add hp μ x₀ x)
-
-/-- When it is finite somewhere, the real-valued Fréchet radius is `1`-Lipschitz. -/
-theorem lipschitzWith_one_toReal_frechetRadius {x₀ : Y}
-    (h₀ : frechetRadius p μ x₀ ≠ ⊤) :
+/-- The real-valued Fréchet radius is `1`-Lipschitz. If the Fréchet radius is infinite at one point,
+it is infinite everywhere, and its real value is constantly `0`. -/
+theorem lipschitzWith_one_toReal_frechetRadius :
     LipschitzWith 1 (fun x ↦ (frechetRadius p μ x).toReal) := by
+  by_cases h : ∃ x₀, frechetRadius p μ x₀ ≠ ⊤
+  swap
+  · push Not at h
+    simpa only [h, ENNReal.toReal_top] using LipschitzWith.const' (0 : ℝ)
+  obtain ⟨x₀, h₀⟩ := h
   rw [lipschitzWith_iff_dist_le_mul]
   intro x y
-  have hx := frechetRadius_ne_top_of_ne_top hp μ h₀ x
-  have hy := frechetRadius_ne_top_of_ne_top hp μ h₀ y
+  have hx := frechetRadius_ne_top_of_ne_top μ h₀ x
+  have hy := frechetRadius_ne_top_of_ne_top μ h₀ y
   have hxy := (ENNReal.toReal_le_toReal hx
     ((ENNReal.add_ne_top).2 ⟨edist_ne_top _ _, hy⟩)).2 (frechetRadius_le_add hp μ y x)
   have hyx := (ENNReal.toReal_le_toReal hy
@@ -322,109 +418,92 @@ theorem lipschitzWith_one_toReal_frechetRadius {x₀ : Y}
   simp only [NNReal.coe_one, one_mul]
   exact abs_le.2 ⟨by linarith, by linarith⟩
 
-/-- On a proper metric space, every sublevel of a Fréchet radius that is finite somewhere is
-compact. -/
-theorem isCompact_frechetRadius_sublevel [ProperSpace Y] {x₀ : Y}
-    (h₀ : frechetRadius p μ x₀ ≠ ⊤) (r : ℝ) :
+omit hp [IsProbabilityMeasure μ] in
+/-- On a proper metric space, for a nonzero exponent and a nonzero finite measure, every sublevel of
+the real value of a Fréchet radius that is finite somewhere is compact. -/
+theorem isCompact_frechetRadius_sublevel [ProperSpace Y] (hp₀ : p ≠ 0) [IsFiniteMeasure μ]
+    [NeZero μ] {x₀ : Y} (h₀ : frechetRadius p μ x₀ ≠ ⊤) (r : ℝ) :
     IsCompact {x | (frechetRadius p μ x).toReal ≤ r} := by
-  have hR := lipschitzWith_one_toReal_frechetRadius hp μ h₀
-  apply Metric.isCompact_of_isClosed_isBounded
-  · exact isClosed_le hR.continuous continuous_const
-  · refine Metric.isBounded_iff_subset_closedBall x₀ |>.2
-      ⟨r + (frechetRadius p μ x₀).toReal, fun x hx ↦ ?_⟩
-    rw [mem_ofPred_eq] at hx
-    rw [Metric.mem_closedBall]
-    have hx_ne := frechetRadius_ne_top_of_ne_top hp μ h₀ x
-    have hdist := (ENNReal.toReal_le_toReal (edist_ne_top _ _)
-      ((ENNReal.add_ne_top).2 ⟨hx_ne, h₀⟩)).2 (edist_le_frechetRadius_add hp μ x x₀)
-    rw [ENNReal.toReal_add hx_ne h₀, ← dist_edist] at hdist
-    linarith
-
-/-- On a proper metric space, a probability law with finite `p`-Fréchet radius somewhere has a
-Fréchet barycenter. -/
-theorem exists_isFrechetBarycenter [ProperSpace Y] {x₀ : Y}
-    (h₀ : frechetRadius p μ x₀ ≠ ⊤) : ∃ x, IsFrechetBarycenter p μ x := by
-  have hR := lipschitzWith_one_toReal_frechetRadius hp μ h₀
-  have hfinite := frechetRadius_ne_top_of_ne_top hp μ h₀
-  have hx₀K : x₀ ∈ {x | (frechetRadius p μ x).toReal ≤ (frechetRadius p μ x₀).toReal} :=
-    mem_ofPred.2 le_rfl
-  obtain ⟨x, -, hxmin⟩ := (isCompact_frechetRadius_sublevel hp μ h₀ _).exists_isMinOn
-    ⟨x₀, hx₀K⟩ hR.continuous.continuousOn
-  refine ⟨x, hfinite x, fun y ↦ ?_⟩
-  rw [← ENNReal.toReal_le_toReal (hfinite x) (hfinite y)]
-  by_cases hy : (frechetRadius p μ y).toReal ≤ (frechetRadius p μ x₀).toReal
-  · exact hxmin (mem_ofPred.2 hy)
-  · exact (hxmin hx₀K).trans (not_le.1 hy).le
-
-/-- On a proper metric space, the set of `p`-Fréchet barycenters of a probability law with
-finite radius somewhere is compact. -/
-theorem isCompact_frechetBarycenters [ProperSpace Y] {x₀ : Y}
-    (h₀ : frechetRadius p μ x₀ ≠ ⊤) : IsCompact (frechetBarycenters p μ) := by
-  obtain ⟨b, hb⟩ := exists_isFrechetBarycenter hp μ h₀
-  have hfinite := frechetRadius_ne_top_of_ne_top hp μ h₀
-  have hB : frechetBarycenters p μ =
-      {x | (frechetRadius p μ x).toReal ≤ (frechetRadius p μ b).toReal} := by
+  rcases lt_or_ge r 0 with hr | hr
+  · have h : {x | (frechetRadius p μ x).toReal ≤ r} = ∅ :=
+      eq_empty_of_forall_notMem fun x (hx : (frechetRadius p μ x).toReal ≤ r) ↦
+        (hr.trans_le ENNReal.toReal_nonneg).not_ge hx
+    exact h ▸ isCompact_empty
+  have h : {x | (frechetRadius p μ x).toReal ≤ r} =
+      {x | frechetRadius p μ x ≤ ENNReal.ofReal r} := by
     ext x
-    rw [mem_frechetBarycenters, isFrechetBarycenter_iff, isFrechetMinimizer_iff, mem_ofPred_eq,
-      ENNReal.toReal_le_toReal (hfinite x) (hfinite b)]
-    exact ⟨fun hx ↦ hx.2 b, fun hx ↦ ⟨hfinite x, fun y ↦ hx.trans (hb.2 y)⟩⟩
-  rw [hB]
-  exact isCompact_frechetRadius_sublevel hp μ h₀ _
+    exact (ENNReal.le_ofReal_iff_toReal_le (frechetRadius_ne_top_of_ne_top μ h₀ x) hr).symm
+  exact h ▸ isCompact_setOfPred_frechetRadius_le hp₀ μ ENNReal.ofReal_ne_top
 
 end Proper
 
 section FiniteMeasure
 
-variable {Y : Type u} [PseudoMetricSpace Y] [MeasurableSpace Y] [OpensMeasurableSpace Y]
-  {p : ℝ≥0∞} (hp : 1 ≤ p) (hp_top : p ≠ ⊤) (μ : Measure Y) [IsFiniteMeasure μ]
+variable {Y : Type u} [PseudoMetricSpace Y] [MeasurableSpace Y]
+  {p : ℝ≥0∞} (μ : Measure Y) [IsFiniteMeasure μ]
 
-include hp hp_top
-
-/-- The power functional of a nonzero finite measure is its total mass times the power of the
-Fréchet radius of its normalization. -/
-private theorem frechetPower_eq_mul_frechetRadius_rpow [NeZero μ] (x : Y) :
-    frechetPower p μ x = μ univ * frechetRadius p ((μ univ)⁻¹ • μ) x ^ p.toReal := by
-  have hp₀ : p ≠ 0 := (zero_lt_one.trans_le hp).ne'
-  rw [frechetRadius_rpow_eq_frechetPower hp₀ hp_top
-      (continuous_const.edist continuous_id).measurable.aemeasurable,
-    frechetPower_smul_measure, smul_eq_mul, ← mul_assoc,
-    ENNReal.mul_inv_cancel (NeZero.ne (μ univ)) (measure_ne_top μ univ), one_mul]
-
-/-- The power functional of a nonzero finite measure is finite exactly where the Fréchet radius of
-its normalization is. -/
-private theorem frechetPower_ne_top_iff_frechetRadius_ne_top [NeZero μ] (x : Y) :
-    frechetPower p μ x ≠ ⊤ ↔ frechetRadius p ((μ univ)⁻¹ • μ) x ≠ ⊤ := by
-  have hpos : 0 < p.toReal := ENNReal.toReal_pos (zero_lt_one.trans_le hp).ne' hp_top
-  rw [frechetPower_eq_mul_frechetRadius_rpow hp hp_top μ, ne_eq, ENNReal.mul_eq_top,
-    ENNReal.rpow_eq_top_iff_of_pos hpos]
-  simp [NeZero.ne (μ univ), measure_ne_top μ univ]
-
-/-- For a finite measure and a finite exponent `1 ≤ p`, if the Fréchet power functional is finite
-at one point, it is finite everywhere. -/
+/-- For a finite measure and every exponent, if the Fréchet power functional is finite at one point,
+it is finite everywhere. -/
 theorem frechetPower_ne_top_of_ne_top {x₀ : Y} (h₀ : frechetPower p μ x₀ ≠ ⊤) (x : Y) :
     frechetPower p μ x ≠ ⊤ := by
-  rcases eq_zero_or_neZero μ with rfl | hμ
-  · simp
-  rw [frechetPower_ne_top_iff_frechetRadius_ne_top hp hp_top μ] at h₀ ⊢
-  exact frechetRadius_ne_top_of_ne_top hp _ h₀ x
+  rw [frechetPower_def] at h₀ ⊢
+  rcases (ENNReal.toReal_nonneg (a := p)).eq_or_lt with hr | hr
+  · simp [← hr, measure_ne_top]
+  have hs : 0 < min 1 p.toReal⁻¹ := lt_min one_pos (inv_pos.2 hr)
+  have hle := lintegral_rpow_rpow_min_le_add (μ := μ) aemeasurable_const hr
+    fun z ↦ edist_triangle x x₀ z
+  rw [lintegral_const] at hle
+  have hfin := ne_top_of_le_ne_top (ENNReal.add_ne_top.2
+    ⟨ENNReal.rpow_ne_top_of_nonneg hs.le (ENNReal.mul_ne_top
+      (ENNReal.rpow_ne_top_of_nonneg hr.le (edist_ne_top x x₀)) (measure_ne_top μ univ)),
+    ENNReal.rpow_ne_top_of_nonneg hs.le h₀⟩) hle
+  exact mt (fun h ↦ (ENNReal.rpow_eq_top_iff_of_pos hs).2 h) hfin
 
-/-- For a finite measure and a finite exponent `1 ≤ p`, if the Fréchet power functional is finite
-at one point, its real value is continuous. -/
-theorem continuous_toReal_frechetPower {x₀ : Y} (h₀ : frechetPower p μ x₀ ≠ ⊤) :
-    Continuous fun x ↦ (frechetPower p μ x).toReal := by
-  rcases eq_zero_or_neZero μ with rfl | hμ
-  · simpa using continuous_const
-  have hpos : 0 < p.toReal := ENNReal.toReal_pos (zero_lt_one.trans_le hp).ne' hp_top
-  have hR₀ := (frechetPower_ne_top_iff_frechetRadius_ne_top hp hp_top μ x₀).1 h₀
-  have hfun : (fun x ↦ (frechetPower p μ x).toReal) =
-      fun x ↦ (μ univ).toReal * (frechetRadius p ((μ univ)⁻¹ • μ) x).toReal ^ p.toReal :=
-    funext fun x ↦ by
-      rw [frechetPower_eq_mul_frechetRadius_rpow hp hp_top μ, ENNReal.toReal_mul,
-        ENNReal.toReal_rpow]
-  rw [hfun]
-  exact continuous_const.mul
-    ((lipschitzWith_one_toReal_frechetRadius hp _ hR₀).continuous.rpow_const
-      fun _ ↦ Or.inr hpos.le)
+/-- For a finite measure, the real value of the Fréchet power functional is continuous. If the
+functional is infinite at one point, it is infinite everywhere, and its real value is constantly
+`0`. -/
+theorem continuous_toReal_frechetPower : Continuous fun x ↦ (frechetPower p μ x).toReal := by
+  simp only [frechetPower_def]
+  rcases (ENNReal.toReal_nonneg (a := p)).eq_or_lt with hr | hr
+  · simpa only [← hr, ENNReal.rpow_zero] using continuous_const
+  set r := p.toReal
+  set s := min 1 r⁻¹
+  have hs : 0 < s := lt_min one_pos (inv_pos.2 hr)
+  set F : Y → ℝ≥0∞ := fun x ↦ (∫⁻ z, edist x z ^ r ∂μ) ^ s
+  have hc (x y : Y) : (edist x y ^ r * μ univ) ^ s ≠ ⊤ :=
+    ENNReal.rpow_ne_top_of_nonneg hs.le (ENNReal.mul_ne_top
+      (ENNReal.rpow_ne_top_of_nonneg hr.le (edist_ne_top _ _)) (measure_ne_top μ univ))
+  have hF : Continuous fun x ↦ (F x).toReal := by
+    by_cases h : ∃ x₀, F x₀ ≠ ⊤
+    swap
+    · push Not at h
+      simpa only [h, ENNReal.toReal_top] using continuous_const
+    obtain ⟨x₀, h₀⟩ := h
+    have h₀' : frechetPower p μ x₀ ≠ ⊤ := by
+      rw [frechetPower_def]
+      exact mt (fun h ↦ (ENNReal.rpow_eq_top_iff_of_pos hs).2 h) h₀
+    have hfin (x : Y) : F x ≠ ⊤ := by
+      have := frechetPower_ne_top_of_ne_top μ h₀' x
+      rw [frechetPower_def] at this
+      exact ENNReal.rpow_ne_top_of_nonneg hs.le this
+    have hreal (x y : Y) :
+        (F x).toReal ≤ (dist x y ^ r * μ.real univ) ^ s + (F y).toReal := by
+      have hle := lintegral_rpow_rpow_min_le_add (μ := μ) aemeasurable_const hr
+        fun z ↦ edist_triangle x y z
+      rw [lintegral_const] at hle
+      have := ENNReal.toReal_mono (ENNReal.add_ne_top.2 ⟨hc x y, hfin y⟩) hle
+      rwa [ENNReal.toReal_add (hc x y) (hfin y), ← ENNReal.toReal_rpow (_ * _),
+        ENNReal.toReal_mul, ← ENNReal.toReal_rpow (edist x y), ← dist_edist] at this
+    refine continuous_iff_continuousAt.2 fun x ↦ tendsto_iff_dist_tendsto_zero.2 ?_
+    have h : Continuous fun y ↦ (dist y x ^ r * μ.real univ) ^ s :=
+      (((continuous_id.dist continuous_const).rpow_const fun _ ↦ Or.inr hr.le).mul
+        continuous_const).rpow_const fun _ ↦ Or.inr hs.le
+    refine squeeze_zero (fun _ ↦ dist_nonneg) (fun y ↦ ?_)
+      (by simpa [Real.zero_rpow hr.ne', Real.zero_rpow hs.ne'] using h.tendsto x)
+    rw [Real.dist_eq]
+    exact abs_le.2 ⟨by linarith [dist_comm x y ▸ hreal x y], by linarith [hreal y x]⟩
+  convert hF.rpow_const (p := s⁻¹) fun _ ↦ Or.inr (inv_pos.2 hs).le using 2 with x
+  rw [ENNReal.toReal_rpow, ← ENNReal.rpow_mul, mul_inv_cancel₀ hs.ne', ENNReal.rpow_one]
 
 end FiniteMeasure
 

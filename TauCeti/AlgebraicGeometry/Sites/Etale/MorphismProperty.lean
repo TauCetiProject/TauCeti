@@ -5,13 +5,17 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.AlgebraicGeometry.Morphisms.QuasiFinite
 public import Mathlib.AlgebraicGeometry.Sites.Etale
 public import TauCeti.AlgebraicGeometry.Descent.Fppf
 public import TauCeti.AlgebraicGeometry.Sites.MorphismProperty
 import Mathlib.AlgebraicGeometry.Morphisms.Separated
 import Mathlib.RingTheory.Unramified.LocalStructure
 import Mathlib.Tactic.Algebraize
+import TauCeti.AlgebraicGeometry.Descent.LocallyQuasiFinite
 import TauCeti.AlgebraicGeometry.Morphisms.FinitePresentation.SourceDescent
+import TauCeti.AlgebraicGeometry.Morphisms.FiniteType.SourceDescent
+import TauCeti.AlgebraicGeometry.Morphisms.LocallyQuasiFinite
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.SourceDescent
 import TauCeti.AlgebraicGeometry.Morphisms.StalkMap
 import TauCeti.AlgebraicGeometry.Sites.Etale.Covering
@@ -41,13 +45,11 @@ morphisms of algebraic spaces through étale charts, independently of the charts
 The two localities alone do not suffice (Stacks, Example 35.32.2 (04QY)); the stability under
 postcomposition with open immersions is used for postcomposition with étale morphisms.
 
-Smooth, flat, étale morphisms and morphisms locally of finite presentation satisfy the three
-hypotheses. The locality at the target comes from fppf descent, through
-`CategoryTheory.MorphismProperty.isLocalAtTarget_precoverage_of_descendsAlong`, and the locality at
-the source from the descent of these properties along surjective flat or smooth morphisms of the
-source. Morphisms locally of finite type satisfy the locality at the target and the stability under
-postcomposition with open immersions; their locality at the source for the étale topology rests on
-the descent of finite type along étale surjections of the source, which is not proved here.
+Smooth, flat, étale and locally quasi-finite morphisms, and morphisms locally of finite presentation
+or locally of finite type, satisfy the three hypotheses. The locality at the target comes from fppf
+descent, through `CategoryTheory.MorphismProperty.isLocalAtTarget_precoverage_of_descendsAlong`, and
+the locality at the source from the descent of these properties along surjective flat, smooth or
+étale morphisms of the source.
 
 ## Main results
 
@@ -60,8 +62,8 @@ the descent of finite type along étale surjections of the source, which is not 
   commutative square with étale vertical sides.
 * the instances `MorphismProperty.IsLocalAtSource P Scheme.etalePrecoverage`,
   `MorphismProperty.IsLocalAtTarget P Scheme.etalePrecoverage` and
-  `MorphismProperty.RespectsRight P @IsOpenImmersion` for `P` smooth, flat, étale and locally of
-  finite presentation, and the last two for `P` locally of finite type. For `P` étale, locally of
+  `MorphismProperty.RespectsRight P @IsOpenImmersion` for `P` smooth, flat, étale, locally
+  quasi-finite, locally of finite presentation and locally of finite type. For `P` étale, locally of
   finite presentation or locally of finite type, the two-sided
   `MorphismProperty.Respects P @IsOpenImmersion` is also recorded, as Mathlib does for smooth and
   flat morphisms.
@@ -428,11 +430,12 @@ theorem iff_of_etale_surjective_commSq (P : MorphismProperty Scheme.{u})
 
 end CategoryTheory.MorphismProperty
 
-/-! ### Smooth, flat and étale morphisms, and morphisms locally of finite presentation or type
+/-! ### Smooth, flat, étale and locally quasi-finite morphisms, and morphisms locally of finite
+presentation or type
 
 Instance search does not apply the instances stated for a bundled `MorphismProperty` to the
-predicates `@Smooth`, `@Flat`, `@Etale` and `@LocallyOfFinitePresentation`, whose binders differ, so
-each instance below names its property as a `MorphismProperty` first. -/
+predicates `@Smooth`, `@Flat`, `@Etale`, `@LocallyOfFinitePresentation` and so on, whose binders
+differ, so each instance below names its property as a `MorphismProperty` first. -/
 
 namespace AlgebraicGeometry
 
@@ -577,6 +580,17 @@ instance LocallyOfFinitePresentation.respectsRight_isOpenImmersion :
     RespectsRight @LocallyOfFinitePresentation.{u} @IsOpenImmersion :=
   Respects.toRespectsRight
 
+/-- Being locally of finite type is local at the source for the étale precoverage: it descends along
+smooth surjections of the source. -/
+instance LocallyOfFiniteType.isLocalAtSource_etalePrecoverage :
+    IsLocalAtSource @LocallyOfFiniteType.{u} Scheme.etalePrecoverage :=
+  let L : MorphismProperty Scheme.{u} := @LocallyOfFiniteType
+  have : IsZariskiLocalAtSource L := HasRingHomProperty.instIsZariskiLocalAtSource
+  have : L.HasOfPrecompProperty (@Surjective ⊓ @Etale) :=
+    ⟨fun g f ⟨_, (_ : Etale g)⟩ (_ : LocallyOfFiniteType (g ≫ f)) ↦
+      LocallyOfFiniteType.of_comp_surjective g f⟩
+  isLocalAtSource_etalePrecoverage_of_comp_surjective L fun _ _ f (_ : Etale f) ↦ inferInstance
+
 /-- Being locally of finite type is local at the target for the étale precoverage, by fpqc
 descent. -/
 instance LocallyOfFiniteType.isLocalAtTarget_etalePrecoverage :
@@ -602,5 +616,54 @@ instance LocallyOfFiniteType.respects_isOpenImmersion :
 instance LocallyOfFiniteType.respectsRight_isOpenImmersion :
     RespectsRight @LocallyOfFiniteType.{u} @IsOpenImmersion :=
   Respects.toRespectsRight
+
+/-- Being locally quasi-finite is local at the source for the étale precoverage: it descends along
+flat open surjections of the source, such as étale surjections. -/
+instance LocallyQuasiFinite.isLocalAtSource_etalePrecoverage :
+    IsLocalAtSource @LocallyQuasiFinite.{u} Scheme.etalePrecoverage :=
+  let L : MorphismProperty Scheme.{u} := @LocallyQuasiFinite
+  have : IsZariskiLocalAtSource L := HasRingHomProperty.instIsZariskiLocalAtSource
+  have : L.HasOfPrecompProperty (@Surjective ⊓ @Etale) :=
+    ⟨fun g f ⟨_, (_ : Etale g)⟩ (_ : LocallyQuasiFinite (g ≫ f)) ↦
+      LocallyQuasiFinite.of_comp_surjective g f g.isOpenMap⟩
+  isLocalAtSource_etalePrecoverage_of_comp_surjective L fun _ _ f (_ : Etale f) ↦ inferInstance
+
+/-- Being locally quasi-finite is local at the target for the étale precoverage: it descends along
+surjections. -/
+instance LocallyQuasiFinite.isLocalAtTarget_etalePrecoverage :
+    IsLocalAtTarget @LocallyQuasiFinite.{u} Scheme.etalePrecoverage :=
+  let L : MorphismProperty Scheme.{u} := @LocallyQuasiFinite
+  have : IsZariskiLocalAtTarget L := HasRingHomProperty.instIsZariskiLocalAtTarget _
+  have : L.DescendsAlong @Surjective := LocallyQuasiFinite.descendsAlong_surjective
+  have : L.DescendsAlong (@Surjective ⊓ @Etale) := .of_le inf_le_left
+  have : L.IsStableUnderBaseChangeAgainst @Etale := ⟨fun _ _ _ _ ↦ inferInstance⟩
+  isLocalAtTarget_etalePrecoverage_of_descendsAlong L
+
+/-- Being locally quasi-finite is stable under postcomposition with open immersions. -/
+instance LocallyQuasiFinite.respectsRight_isOpenImmersion :
+    RespectsRight @LocallyQuasiFinite.{u} @IsOpenImmersion :=
+  Respects.toRespectsRight
+
+/-! The intersection of being locally of finite type and locally quasi-finite, which is the Stacks
+Project's notion of a locally quasi-finite morphism. Instance search does not apply the instances
+for `⊓` to it, so they are stated for it directly. -/
+
+/-- Being locally of finite type and locally quasi-finite is local at the source for the étale
+precoverage. -/
+instance isLocalAtSource_etalePrecoverage_locallyOfFiniteType_inf_locallyQuasiFinite :
+    IsLocalAtSource (@LocallyOfFiniteType.{u} ⊓ @LocallyQuasiFinite.{u}) Scheme.etalePrecoverage :=
+  .inf _ _
+
+/-- Being locally of finite type and locally quasi-finite is local at the target for the étale
+precoverage. -/
+instance isLocalAtTarget_etalePrecoverage_locallyOfFiniteType_inf_locallyQuasiFinite :
+    IsLocalAtTarget (@LocallyOfFiniteType.{u} ⊓ @LocallyQuasiFinite.{u}) Scheme.etalePrecoverage :=
+  .inf _ _
+
+/-- Being locally of finite type and locally quasi-finite is stable under postcomposition with open
+immersions. -/
+instance respectsRight_isOpenImmersion_locallyOfFiniteType_inf_locallyQuasiFinite :
+    RespectsRight (@LocallyOfFiniteType.{u} ⊓ @LocallyQuasiFinite.{u}) @IsOpenImmersion :=
+  .inf _ _ _
 
 end AlgebraicGeometry

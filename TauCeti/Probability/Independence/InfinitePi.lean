@@ -8,6 +8,7 @@ module
 public import Mathlib.Probability.IdentDistrib
 public import Mathlib.Probability.Independence.InfinitePi
 import Mathlib.MeasureTheory.Measure.WithDensityFinite
+import Mathlib.Probability.IdentDistribIndep
 import TauCeti.MeasureTheory.Measure.PiWithDensity
 import TauCeti.MeasureTheory.Measure.Typeclasses.NullSingletonClass
 import TauCeti.Probability.Independence.DisjointBlocks
@@ -18,13 +19,22 @@ import TauCeti.Probability.ProductMeasure.Prod
 
 The coordinates of a product sample are independent, and those of a countable power of one
 probability law are moreover identically distributed: they realize an i.i.d. sequence with that law.
+Mutual independence of a jointly almost everywhere measurable family depends only on its joint law
+(`ProbabilityTheory.iIndepFun.of_identDistrib`).
 
 The restrictions of a product sample to disjoint index sets are independent, and so are its
-selections along maps with disjoint ranges.  The resulting joint-law identities are useful when a
-conditionally independent process is split into observed and unobserved coordinates. In particular,
+selections along maps with disjoint ranges.  The events of prescribing the coordinates on pairwise
+disjoint countable blocks are mutually independent
+(`TauCeti.Probability.iIndepSet_setOf_forall_eq_infinitePi`), in particular on regularly spaced
+blocks of a sequence (`TauCeti.Probability.iIndepSet_setOf_block_eq_infinitePi`).  The resulting
+joint-law identities are useful when a conditionally independent process is split into observed and
+unobserved coordinates. In particular,
 a coordinate outside a finite set of indices is independent of the restriction to that set, and
 together they have the product law
-(`TauCeti.Probability.measurePreserving_eval_restrict_infinitePi`).
+(`TauCeti.Probability.measurePreserving_eval_restrict_infinitePi`). For a field indexed by words,
+the subfields below the words of a prefix-free family are independent of each other and of the
+field at the words that have no prefix in the family
+(`TauCeti.Probability.infinitePi_map_pair_append`).
 
 When one of two factors has no atoms, the two corresponding coordinates of a product sample are
 moreover almost surely different, so a sample can be used to order the indices it is attached to.
@@ -32,7 +42,9 @@ For a finite product of σ-finite measures with null singletons, almost every sa
 distinct coordinates (`TauCeti.Probability.ae_injective_pi`).
 A product law pushed forward coordinatewise by measurable maps gives the product of the
 pushed-forward marginal laws, and independent random variables with a common law keep their joint
-law when they are reindexed along an injective map.
+law when they are reindexed along an injective map. For values in a countable space, an event about
+finitely many independent variables keeps its probability under a reindexing that is injective on
+their indices and preserves their laws (`ProbabilityTheory.iIndepFun.measure_setOf_comp_eq`).
 
 On the product of a probability space with an infinite product of probability measures, the first
 factor and the coordinates of the second factor are independent
@@ -55,6 +67,20 @@ public section
 open MeasureTheory ProbabilityTheory
 
 namespace ProbabilityTheory
+
+/-- **Independence depends only on the joint law.** If the families `X` and `Y` are
+jointly almost everywhere measurable and have the same joint law, and `X` is independent, then so
+is `Y`. -/
+theorem iIndepFun.of_identDistrib {Ω Ω' ι : Type*} {β : ι → Type*} [MeasurableSpace Ω]
+    [MeasurableSpace Ω'] [∀ i, MeasurableSpace (β i)] {P : Measure Ω} {Q : Measure Ω'}
+    {X : ∀ i, Ω → β i} {Y : ∀ i, Ω' → β i} (hX : iIndepFun X P)
+    (h : IdentDistrib (fun ω i ↦ X i ω) (fun ω i ↦ Y i ω) P Q) : iIndepFun Y Q := by
+  have := hX.isProbabilityMeasure
+  have : IsProbabilityMeasure Q := ⟨by simpa using (h.measure_mem_eq .univ).symm⟩
+  have hlaw (i : ι) : P.map (X i) = Q.map (Y i) := (h.comp (measurable_pi_apply i)).map_eq
+  rw [iIndepFun_iff_map_fun_eq_infinitePi_map₀ h.aemeasurable_snd, ← h.map_eq,
+    hX.map_fun_eq_infinitePi_map₀ h.aemeasurable_fst]
+  simp_rw [hlaw]
 
 /-- Pushing a product law forward coordinatewise by measurable maps gives the product of the
 pushed-forward marginal laws. -/
@@ -81,6 +107,20 @@ theorem iIndepFun.map_fun_comp_eq_map_fun {Ω ι β : Type*} [MeasurableSpace Ω
   rw [((h.precomp hg).hasLaw_infinitePi (fun i => hlaw (g i))
       ((measurable_pi_iff.mpr fun i => measurable_pi_apply (g i)).comp_aemeasurable hX)).map_eq,
     (h.hasLaw_infinitePi hlaw hX).map_eq]
+
+/-- For independent variables `X i` with values in a countable space, an event about the variables
+with index in a finite set `Δ` keeps its probability when the family is reindexed along a map `g`
+which is injective on `Δ` and such that `X (g i)` has the law of `X i` for each `i ∈ Δ`: for
+instance, when an i.i.d. sequence is shifted. -/
+theorem iIndepFun.measure_setOf_comp_eq {Ω ι β : Type*} [MeasurableSpace Ω] [MeasurableSpace β]
+    [MeasurableSingletonClass β] [Countable β] {P : Measure Ω} {X : ι → Ω → β}
+    (h : iIndepFun X P) {g : ι → ι} {Δ : Set ι} (hΔ : Δ.Finite) (hg : Set.InjOn g Δ)
+    (hident : ∀ i ∈ Δ, IdentDistrib (X (g i)) (X i) P P) {q : (ι → β) → Prop}
+    (hq : DependsOn q Δ) : P {ω | q fun i ↦ X (g i) ω} = P {ω | q (X · ω)} := by
+  have : Finite Δ := hΔ.to_subtype
+  obtain ⟨r, rfl⟩ := dependsOn_iff_exists_comp.mp hq
+  exact (IdentDistrib.pi (fun i : Δ ↦ hident i i.property) (h.precomp hg.injective)
+    (h.precomp Subtype.val_injective)).measure_mem_eq (Set.to_countable {x | r x}).measurableSet
 
 /-- The probability that independent random variables with a common law `μ` lie jointly in a set
 `A` is the measure of `A` under the product of copies of `μ`, for a set `A` that is null
@@ -119,6 +159,41 @@ variable {ι : Type*} {α : ι → Type*} [∀ i, MeasurableSpace (α i)]
 theorem iIndepFun_eval_infinitePi (P : ∀ i, Measure (α i)) [∀ i, IsProbabilityMeasure (P i)] :
     iIndepFun (fun i (x : ∀ j, α j) => x i) (Measure.infinitePi P) :=
   iIndepFun_infinitePi (X := fun i : ι => (id : α i → α i)) fun _ => measurable_id
+
+/-- Under a product probability law, the events of prescribing the coordinates on pairwise disjoint
+countable blocks `Set.range (e j)` are independent. -/
+theorem iIndepSet_setOf_forall_eq_infinitePi {τ : Type*} {κ : τ → Type*} [∀ j, Countable (κ j)]
+    (P : ∀ i, Measure (α i)) [∀ i, IsProbabilityMeasure (P i)] {e : ∀ j, κ j → ι}
+    [∀ j a, MeasurableSingletonClass (α (e j a))]
+    (he : Pairwise (Function.onFun Disjoint fun j ↦ Set.range (e j)))
+    (y : ∀ j a, α (e j a)) :
+    iIndepSet (fun j ↦ {x : ∀ i, α i | ∀ a, x (e j a) = y j a}) (Measure.infinitePi P) := by
+  have hmeas (j : τ) : MeasurableSet[blockSigma (fun i (x : ∀ i, α i) ↦ x i) (Set.range (e j))]
+      {x : ∀ i, α i | ∀ a, x (e j a) = y j a} := by
+    rw [Set.ofPred_forall]
+    exact .iInter fun a ↦
+      measurable_blockSigma_of_mem (Z := fun i (x : ∀ i, α i) ↦ x i) (Set.mem_range_self a)
+        (measurableSet_singleton (y j a))
+  exact ((iIndepFun_eval_infinitePi P).iIndep_blockSigma (fun _ _ _ ↦ measurable_pi_apply _)
+    he).iIndepSets'.iIndepSet_of_mem hmeas
+      fun j ↦ blockSigma_le _ (fun _ _ ↦ measurable_pi_apply _) _ (hmeas j)
+
+/-- Under a product probability law on sequences, the events of prescribing the words on the blocks
+`[i * m, i * m + ℓ)`, `i : ℕ`, are independent when the stride `m` is at least the length `ℓ` of the
+blocks. The words may depend on the block. For `ℓ = 0` all these events are the whole space. -/
+theorem iIndepSet_setOf_block_eq_infinitePi {α : ℕ → Type*} [∀ i, MeasurableSpace (α i)]
+    (P : ∀ i, Measure (α i)) [∀ i, IsProbabilityMeasure (P i)] {ℓ m : ℕ}
+    [∀ i (a : Fin ℓ), MeasurableSingletonClass (α (i * m + a))] (hℓ : ℓ ≤ m)
+    (y : ∀ i (a : Fin ℓ), α (i * m + a)) :
+    iIndepSet (fun i ↦ {x : ∀ i, α i | ∀ a : Fin ℓ, x (i * m + a) = y i a})
+      (Measure.infinitePi P) := by
+  refine iIndepSet_setOf_forall_eq_infinitePi P (e := fun i (a : Fin ℓ) ↦ i * m + a)
+    (fun i j hij ↦ ?_) y
+  -- The block of index `i` lies in the fiber over `i` of the division by `m`.
+  refine (pairwise_disjoint_fiber (· / m) hij).mono ?_ ?_ <;>
+  · rintro _ ⟨a, rfl⟩
+    have ha := a.isLt.trans_le hℓ
+    simp [mul_comm _ m, Nat.mul_add_div (Nat.zero_lt_of_lt ha), Nat.div_eq_of_lt ha]
 
 /-- Restrictions to disjoint coordinate sets are independent under a product probability law. -/
 theorem indepFun_domRestrict_infinitePi (P : ∀ i, Measure (α i))
@@ -178,6 +253,35 @@ theorem infinitePi_map_pair_comp {ι κ₁ κ₂ β : Type*} [MeasurableSpace β
     (Measurable.of_eval fun a => measurable_pi_apply _).aemeasurable
     (Measurable.of_eval fun b => measurable_pi_apply _).aemeasurable,
     Measure.map_infinitePi_infinitePi_of_inj hg]
+
+/-- **Splitting a field of independent variables indexed by words.** Let `g` be a prefix-free
+family of words, and let `e` be a family of words none of which has a prefix in `g`. Under a product
+law, the field at the words `e a` is independent of the subfields `v ↦ x (g b ++ v)` below the words
+`g b`, and these subfields are independent, each with the product of its factors as its law. The
+family `e` need not be injective. -/
+theorem infinitePi_map_pair_append {ι κ₁ κ₂ β : Type*} [MeasurableSpace β]
+    (P : List ι → Measure β) [∀ u, IsProbabilityMeasure (P u)] {e : κ₁ → List ι}
+    {g : κ₂ → List ι} (hg : ∀ b b', g b <+: g b' → b = b') (heg : ∀ a b, ¬g b <+: e a) :
+    (Measure.infinitePi P).map (fun x => (fun a => x (e a), fun b v => x (g b ++ v))) =
+      ((Measure.infinitePi P).map fun x a => x (e a)).prod
+        (Measure.infinitePi fun b => Measure.infinitePi fun v => P (g b ++ v)) := by
+  let f : κ₂ × List ι → List ι := fun p => g p.1 ++ p.2
+  have hf : Function.Injective f := by
+    rintro ⟨b, v⟩ ⟨b', v'⟩ (h : g b ++ v = g b' ++ v')
+    obtain rfl : b = b' := (List.prefix_or_prefix_of_prefix (List.prefix_append (g b) v)
+      (h ▸ List.prefix_append (g b') v')).elim (hg b b') fun h' => (hg b' b h').symm
+    rw [List.append_cancel_left h]
+  have hdisj : Disjoint (Set.range e) (Set.range f) := by
+    refine Set.disjoint_left.2 ?_
+    rintro _ ⟨a, rfl⟩ ⟨⟨b, v⟩, h⟩
+    exact heg a b ⟨v, h⟩
+  have hcurry : (fun x : List ι → β => (fun a => x (e a), fun b v => x (g b ++ v))) =
+      Prod.map id (MeasurableEquiv.curry κ₂ (List ι) β) ∘
+        fun x => (fun a => x (e a), fun p => x (f p)) := by
+    ext <;> simp [MeasurableEquiv.coe_curry, f]
+  rw [hcurry, ← Measure.map_map (by fun_prop) (by fun_prop), infinitePi_map_pair_comp P hf hdisj,
+    ← Measure.map_prod_map _ _ measurable_id (MeasurableEquiv.measurable _), Measure.map_id,
+    Measure.infinitePi_map_curry fun b v => P (g b ++ v)]
 
 /-- Under a product probability law, a coordinate `i` outside a finite set `s` of indices is
 independent of the restriction to `s`. The pair of the coordinate and the restriction therefore

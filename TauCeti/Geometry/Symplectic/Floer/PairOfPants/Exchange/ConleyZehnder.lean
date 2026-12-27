@@ -119,13 +119,13 @@ private theorem compatible_of_comp_positiveEndChart_eq {V : Type*} [AddCommGroup
     (positiveEndChart_mem_thricePuncturedSphereReal (lt_max_of_lt_right two_pos)))
 
 /-- **A map whose output end, recentred at `c`, is an orbit solves the Floer equation there.** If
-`J ∘ (c + φ'_∞)` is a family `J_∞(t)` of structures of the end coordinate and `u ∘ (c + φ'_∞)` is
-the orbit `y` of `H'_∞` beyond the height `T ≥ 2` of the output end recentred at `c`, then `u`
-solves the Floer equation of the member `K_c` of the input-exchange family at the points
-`z + (c, 0)` with `z` beyond `T` in the output end where it is differentiable. -/
+`H_∞` has period one, `J ∘ (c + φ'_∞)` is a family `J_∞(t)` of structures of the end coordinate and
+`u ∘ (c + φ'_∞)` is the orbit `y` of `H'_∞` beyond the height `T ≥ 2` of the output end recentred at
+`c`, then `u` solves the Floer equation of the member `K_c` of the input-exchange family at the
+points `z + (c, 0)` with `z` beyond `T` in the output end where it is differentiable. -/
 private theorem isComplexLinearMap_perturbedFDeriv_exchangePerturbation_add
-    {H : Puncture → ℝ → F → ℝ} (hH : ∀ q, Periodic (H q) 1)
-    (hHd : ∀ q t, Differentiable ℝ (H q t)) {c : ℝ} (hc₀ : 0 ≤ c) (hc₁ : c ≤ 1) {y : ℝ → F}
+    {H : Puncture → ℝ → F → ℝ} (hH : Periodic (H inf) 1)
+    (hHd : ∀ t, Differentiable ℝ (H inf t)) {c : ℝ} (hc₀ : 0 ≤ c) (hc₁ : c ≤ 1) {y : ℝ → F}
     (hy : ∀ t, HasDerivAt y
       ((imInnerSymplecticForm F).hamiltonianVectorField (positiveEndHamiltonian H inf t) (y t)) t)
     {J : ℝ × ℝ → F → AlmostComplexStructure F} {Je : ℝ → F → AlmostComplexStructure F} {T : ℝ}
@@ -219,12 +219,13 @@ theorem isFredholm_floerConformalSobolevOperator_exchangePerturbation_of_comp_po
     (fun ζ hζ ↦ hJr_inf ζ (by linarith)) hJ
     (fun z hz ↦ (hu.contDiffAt (isOpen_thricePuncturedSphereReal.mem_nhds hz))) hJc
     (fun q hq z hz hzT ↦ isComplexLinearMap_perturbedFDeriv_of_comp_positiveEndChart_eq
-      (ω := imInnerSymplecticForm F) (Je := Je q) hH hHd h2T (fun ζ hζ ↦ hJr q hq ζ (hRT.trans hζ))
+      (ω := imInnerSymplecticForm F) (Je := Je q) (hH q) (hHd q) h2T
+      (fun ζ hζ ↦ hJr q hq ζ (hRT.trans hζ))
       (fun w _ hw ↦ exchangePerturbation_components_eq_of_pos_fst_positiveEndCoord hc₀ hc₁ hq
         (by linarith))
       (hy q) (fun ζ hζ ↦ hur q hq ζ (hRT.trans hζ)) hz (by linarith) (huS z hz))
-    (fun z hzT ↦ isComplexLinearMap_perturbedFDeriv_exchangePerturbation_add hH hHd hc₀ hc₁
-      (hy inf) h2T (fun ζ hζ ↦ hJr_inf ζ (hRT.trans hζ)) (fun ζ hζ ↦ hur_inf ζ (hRT.trans hζ))
+    (fun z hzT ↦ isComplexLinearMap_perturbedFDeriv_exchangePerturbation_add (hH inf) (hHd inf) hc₀
+      hc₁ (hy inf) h2T (fun ζ hζ ↦ hJr_inf ζ (hRT.trans hζ)) (fun ζ hζ ↦ hur_inf ζ (hRT.trans hζ))
       (by linarith) (hduinf z (by linarith)))
     (fun q hq ↦ (hlim q hq).1.tendstoUniformlyOn) hlim_inf.1.tendstoUniformlyOn
     (fun q hq ↦ (hlim q hq).2.tendstoUniformlyOn) hlim_inf.2.tendstoUniformlyOn

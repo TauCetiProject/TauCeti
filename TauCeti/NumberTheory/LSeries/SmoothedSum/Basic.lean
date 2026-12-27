@@ -6,11 +6,11 @@ Authors: Claude
 module
 
 public import Mathlib.NumberTheory.Chebyshev
-public import Mathlib.NumberTheory.LSeries.Basic
+public import Mathlib.NumberTheory.LSeries.Dirichlet
 public import TauCeti.Analysis.MellinInversion
 public import TauCeti.Analysis.MellinTransform.SmoothCutoff
 public import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.Basic
-import TauCeti.Algebra.Order.Floor.Semifield
+import TauCeti.Algebra.Order.Floor.Semiring
 import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
 
 /-!
@@ -48,6 +48,14 @@ Two weights are recorded.
 * `TauCeti.hasSum_mul_mellinInv`: the smoothed sum of a general Dirichlet series against the
   weight `mellinInv σ F`.
 * `TauCeti.LSeries.hasSum_mul_mellinInv`: the same formula for `LSeries`.
+* `TauCeti.LSeries.hasSum_mul_of_mellinConvergent`: by Mellin inversion, `∑ₙ f(n) ψ(n x)` is the
+  Mellin inverse at `x > 0` of `mellin ψ (s) L(f, s)`, for a weight `ψ` whose Mellin transform
+  converges absolutely and is integrable on the line, provided `f 0 * ψ 0 = 0`.
+* `TauCeti.hasSum_vonMangoldt_mul_of_mellinConvergent`: the case `f = Λ`, on a line
+  `Re s = c > 1`, where `L(Λ, s) = -ζ'/ζ(s)`.
+* `TauCeti.hasSum_vonMangoldt_mul_add_inv_div`: the prime side of Weil's explicit formula,
+  `∑ₙ Λ(n) (φ(n) + φ(1/n)/n)` as an integral of `-ζ'/ζ` along `Re s = c > 1` against
+  `Φ(s) + Φ(1 - s)`, where `Φ = mellin φ`.
 * `TauCeti.hasSum_mellinInv_Gamma_mul`, `TauCeti.LSeries.hasSum_mellinInv_Gamma_mul_LSeries`: the
   exponentially smoothed sums.
 * `TauCeti.LSeries.hasSum_mul_smoothCutoff`: the sum `∑ₙ a(n) χ_ε(n / X)` as an inverse Mellin
@@ -161,6 +169,79 @@ theorem LSeries.hasSum_mul_mellinInv {f : ℕ → ℂ} {σ : ℝ} {F : ℂ → �
   · ext n
     rcases eq_or_ne n 0 with rfl | hn <;> simp [a, *]
   · simp only [hL]
+
+/-- **Sums of an `LSeries` against a Mellin-convergent weight.** Let the L-series of `f` converge
+absolutely on the line `Re s = c`, and let `ψ` have an absolutely convergent Mellin transform on
+that line, integrable along it. Let `x > 0`, with `ψ` continuous at `n x` for every `n > 0` where
+`f n ≠ 0`. If `f 0 * ψ 0 = 0`, then `∑ₙ f(n) ψ(n x)` is the Mellin inverse at `x` of
+`mellin ψ (s) L(f, s)` on that line. -/
+theorem LSeries.hasSum_mul_of_mellinConvergent {f : ℕ → ℂ} {ψ : ℝ → ℂ} {c : ℝ}
+    (hf : f 0 * ψ 0 = 0) (hs : LSeriesSummable f c) (hψ : MellinConvergent ψ c)
+    (hv : VerticalIntegrable (mellin ψ) c) {x : ℝ} (hx : 0 < x)
+    (hcont : ∀ n : ℕ, 0 < n → f n ≠ 0 → ContinuousAt ψ (n * x)) :
+    HasSum (fun n : ℕ ↦ f n * ψ (n * x))
+      (mellinInv c (fun s ↦ mellin ψ s * LSeries f s) x) := by
+  refine (LSeries.hasSum_mul_mellinInv hv hs hx).congr_fun fun n ↦ ?_
+  rcases Nat.eq_zero_or_pos n with rfl | hn
+  · simpa [mellinInv_zero] using hf
+  rcases eq_or_ne (f n) 0 with h | h
+  · simp [h]
+  rw [mellinInv_mellin_eq c ψ (mul_pos (Nat.cast_pos.2 hn) hx) hψ hv (hcont n hn h)]
+
+open ArithmeticFunction in
+/-- **Sums of the von Mangoldt function against a Mellin-convergent weight.** Let `c > 1`, and let
+`ψ` have an absolutely convergent Mellin transform `Ψ` on `Re s = c`, integrable along that line,
+with `ψ` continuous at the prime powers. Then
+`∑ₙ Λ(n) ψ(n) = -(2π)⁻¹ ∫ (ζ'/ζ)(c + it) Ψ(c + it) dt`. -/
+theorem hasSum_vonMangoldt_mul_of_mellinConvergent {ψ : ℝ → ℂ} {c : ℝ} (hc : 1 < c)
+    (hψ : MellinConvergent ψ c) (hv : VerticalIntegrable (mellin ψ) c)
+    (hcont : ∀ n : ℕ, Λ n ≠ 0 → ContinuousAt ψ n) :
+    HasSum (fun n : ℕ ↦ (Λ n : ℂ) * ψ n)
+      (-((2 * π : ℂ)⁻¹ * ∫ t : ℝ, logDeriv riemannZeta (c + t * I) * mellin ψ (c + t * I))) := by
+  have h := LSeries.hasSum_mul_of_mellinConvergent (f := fun n ↦ (Λ n : ℂ)) (by simp)
+    (LSeriesSummable_vonMangoldt (by simpa using hc)) hψ hv one_pos
+    fun n _ hn ↦ by simpa using hcont n fun h ↦ hn (by simp [h])
+  simp only [mul_one] at h
+  convert h using 1
+  have hL (t : ℝ) : mellin ψ (c + t * I) * LSeries (fun n ↦ (Λ n : ℂ)) (c + t * I) =
+      -(logDeriv riemannZeta (c + t * I) * mellin ψ (c + t * I)) := by
+    rw [LSeries_vonMangoldt_eq_deriv_riemannZeta_div (by simpa using hc), logDeriv_apply]
+    ring
+  simp only [mellinInv, ofReal_one, one_cpow, one_smul, hL, integral_neg, smul_neg,
+    Complex.real_smul]
+  push_cast
+  ring
+
+open ArithmeticFunction in
+/-- **The prime side of Weil's explicit formula.** Let `c > 1`, and let the Mellin transform of `φ`
+converge absolutely at `c` and at `1 - c`, and be integrable along `Re s = c` and `Re s = 1 - c`.
+If `φ` is continuous at the prime powers and at their reciprocals, then Mellin inversion against
+`-ζ'/ζ` on `Re s = c`, applied to `φ` and to `t ↦ φ(1/t)/t`, gives
+`∑_n Λ(n) (φ(n) + φ(1/n)/n)`. -/
+theorem hasSum_vonMangoldt_mul_add_inv_div {φ : ℝ → ℂ} {c : ℝ} (hc : 1 < c)
+    (hφ : MellinConvergent φ c) (hφ' : MellinConvergent φ (1 - (c : ℂ)))
+    (h₁ : Integrable fun y : ℝ ↦ mellin φ (c + y * I))
+    (h₂ : Integrable fun y : ℝ ↦ mellin φ (1 - (c + y * I)))
+    (hcont : ∀ n : ℕ, Λ n ≠ 0 → ContinuousAt φ n)
+    (hcont' : ∀ n : ℕ, Λ n ≠ 0 → ContinuousAt φ (n : ℝ)⁻¹) :
+    HasSum (fun n : ℕ ↦ (Λ n : ℂ) * (φ n + φ (n : ℝ)⁻¹ / n))
+      (-((2 * π : ℂ)⁻¹ * ((∫ t : ℝ, logDeriv riemannZeta (c + t * I) * mellin φ (c + t * I)) +
+        ∫ t : ℝ, logDeriv riemannZeta (c + t * I) * mellin φ (1 - (c + t * I))))) := by
+  have hinv (n : ℕ) (hn : Λ n ≠ 0) : ContinuousAt (fun t : ℝ ↦ (t : ℂ)⁻¹ • φ t⁻¹) n := by
+    have hn' : (n : ℝ) ≠ 0 := by
+      rintro h
+      simp [Nat.cast_eq_zero.1 h] at hn
+    exact (continuous_ofReal.continuousAt.inv₀ (by exact_mod_cast hn')).smul
+      (ContinuousAt.comp (g := φ) (f := fun t : ℝ ↦ t⁻¹) (hcont' n hn) (continuousAt_inv₀ hn'))
+  have hP₁ := hasSum_vonMangoldt_mul_of_mellinConvergent hc hφ h₁ hcont
+  have hP₂ := hasSum_vonMangoldt_mul_of_mellinConvergent hc (mellinConvergent_inv_smul_comp_inv hφ')
+    (by simpa only [VerticalIntegrable, mellin_inv_smul_comp_inv] using h₂) hinv
+  simp only [mellin_inv_smul_comp_inv] at hP₂
+  convert hP₁.add hP₂ using 1
+  · funext n
+    simp only [ofReal_natCast, smul_eq_mul, div_eq_mul_inv]
+    ring
+  · ring
 
 /-- **Smoothed sums of an `LSeries`.** If `f 0 = 0` and the L-series of `f` converges absolutely on
 the line `Re s = σ > 0`, then for `x > 0` the smoothed sum `∑ₙ f(n) e^{-n x}` is the Mellin
@@ -302,7 +383,7 @@ theorem norm_sum_sub_tsum_mul_smoothCutoff_le {f : ℕ → ℂ} {B : ℝ}
     have hzy : 2 ^ (-ε) * X ≤ 2 ^ ε * X := by
       gcongr
       exacts [by norm_num, by linarith]
-    have := card_Ioo_floor_ceil_le (by positivity) hzy
+    have := card_Ioo_floor_ceil_le hzy
     nlinarith [rpow_sub_rpow_neg_le two_pos hε.le hε1]
   rw [sum_sub_tsum_mul_smoothCutoff_eq hνs hνm hε hε1 hX0]
   calc _ ≤ T.card * (3 * B * Real.log X) := by simpa using norm_sum_le_of_le T hterm

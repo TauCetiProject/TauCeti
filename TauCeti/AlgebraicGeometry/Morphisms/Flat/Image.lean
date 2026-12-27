@@ -9,9 +9,11 @@ public import Mathlib.AlgebraicGeometry.Morphisms.ClosedImmersion
 public import Mathlib.AlgebraicGeometry.Morphisms.Flat
 public import Mathlib.RingTheory.Flat.Localization
 public import Mathlib.RingTheory.Flat.TorsionFree
+public import TauCeti.AlgebraicGeometry.Morphisms.SchemeTheoreticallyDominant
 public import TauCeti.AlgebraicGeometry.Scheme.GenericPoint.Basic
+import TauCeti.AlgebraicGeometry.Morphisms.Dominant
 import TauCeti.AlgebraicGeometry.SchemeTheoreticImage.Basic
-import TauCeti.RingTheory.Localization.PrincipalIdealRing
+import TauCeti.AlgebraicGeometry.StructureSheaf.Stalk.Basic
 
 /-!
 # Flatness of scheme-theoretic images over a base with valuation ring stalks
@@ -30,6 +32,11 @@ ideals are valuation rings are flat
 Over a discrete valuation ring this is the flatness of the scheme-theoretic closure of the
 generic fibre: closing up a subscheme of `X_K` inside `X` yields a flat model of it.
 
+Consequently a scheme over `S` whose generic fibre is scheme-theoretically dense is flat, and
+flatness passes from a flat scheme over `S` to the target of any scheme-theoretically dominant
+morphism out of it; for instance, from the complement of an effective Cartier divisor to the whole
+scheme. Over Dedekind schemes, this flatness criterion is Liu, Proposition 4.3.9.
+
 ## Main results
 
 * `AlgebraicGeometry.Scheme.Hom.flat_imageι_comp_of_valuationRing`: over an integral scheme `S`
@@ -37,9 +44,14 @@ generic fibre: closing up a subscheme of `X_K` inside `X` yields a flat model of
   scheme over `Spec K(S)` is flat over `S`.
 * `AlgebraicGeometry.Scheme.Hom.flat_imageι_comp`: the special case of an affine base `Spec R`
   with `R` a Bezout domain and a scheme over any field `K` containing `R`.
+* `AlgebraicGeometry.Scheme.Hom.flat_of_isSchemeTheoreticallyDominant_fst_fromSpecStalk`: a scheme
+  over `S` whose generic fibre is scheme-theoretically dense is flat.
+* `AlgebraicGeometry.Scheme.Hom.flat_of_isSchemeTheoreticallyDominant_of_flat_comp`: the target of a
+  scheme-theoretically dominant morphism from a flat scheme over `S` is flat.
 
 ## References
 
+* Q. Liu, *Algebraic Geometry and Arithmetic Curves*, §4.3.
 * [The Stacks Project, Tag 0539](https://stacks.math.columbia.edu/tag/0539), flatness over
   valuation rings.
 * The Stacks Project, Tag 0AUW (torsion-free modules over a Dedekind domain are flat).
@@ -47,7 +59,7 @@ generic fibre: closing up a subscheme of `X_K` inside `X` yields a flat model of
 
 public section
 
-open CategoryTheory AlgebraicGeometry
+open CategoryTheory Limits AlgebraicGeometry
 
 namespace AlgebraicGeometry.Scheme.Hom
 
@@ -92,6 +104,36 @@ theorem flat_imageι_comp_of_valuationRing {X S : Scheme.{u}} {p : X ⟶ S} [IsI
   rw [map_zero, ← hunit.mul_right_eq_zero, ← map_mul]
   exact (congrArg (g.toImage.app V) hrb).trans (map_zero _)
 
+/-- Over an integral scheme `S` whose stalks are valuation rings, a scheme whose generic fibre is
+scheme-theoretically dense is flat. The converse holds over any integral scheme, since
+scheme-theoretic dominance is stable under flat base change. -/
+theorem flat_of_isSchemeTheoreticallyDominant_fst_fromSpecStalk {X S : Scheme.{u}} [IsIntegral S]
+    (hS : ∀ s : S, ValuationRing (S.presheaf.stalk s)) (p : X ⟶ S)
+    [IsSchemeTheoreticallyDominant (pullback.fst p (S.fromSpecStalk (genericPoint S)))] :
+    Flat p := by
+  let q := pullback.fst p (S.fromSpecStalk (genericPoint S))
+  have := flat_imageι_comp_of_valuationRing hS q (pullback.snd _ _) pullback.condition
+  rw [← IsIso.inv_hom_id_assoc q.imageι p]
+  infer_instance
+
+/-- Over an integral scheme `S` whose stalks are valuation rings, for instance the spectrum of a
+Bezout domain, the target of a scheme-theoretically dominant morphism from a flat scheme over `S`
+is flat over `S`. -/
+theorem flat_of_isSchemeTheoreticallyDominant_of_flat_comp {S X Z : Scheme.{u}} [IsIntegral S]
+    (hS : ∀ s : S, ValuationRing (S.presheaf.stalk s)) (h : Z ⟶ X)
+    [IsSchemeTheoreticallyDominant h] (toBase : X ⟶ S) [Flat (h ≫ toBase)] : Flat toBase := by
+  let j := S.fromSpecStalk (genericPoint S)
+  have : IsSchemeTheoreticallyDominant j := .of_isDominant _
+  have : IsSchemeTheoreticallyDominant (pullback.fst (h ≫ toBase) j) :=
+    .of_isPullback (IsPullback.of_hasPullback _ _).flip
+  -- The generic fibre of `Z` maps to `X` through the generic fibre of `X`.
+  let m := pullback.map (h ≫ toBase) j toBase j h (𝟙 _) (𝟙 _) (by simp) (by simp)
+  have : IsSchemeTheoreticallyDominant (m ≫ pullback.fst toBase j) := by
+    rw [show m ≫ pullback.fst toBase j = pullback.fst (h ≫ toBase) j ≫ h by simp [m]]
+    infer_instance
+  have := IsSchemeTheoreticallyDominant.of_comp m (pullback.fst toBase j)
+  exact flat_of_isSchemeTheoreticallyDominant_fst_fromSpecStalk hS toBase
+
 /-- Let `R` be a Bezout domain with an injective map to a field `K`, let `g : X ⟶ Spec R`, and
 let `f : Y ⟶ X` be quasi-compact with `f ≫ g` factoring through `Spec K`. Then the
 scheme-theoretic image of `f` is flat over `R`. This is the case of
@@ -103,14 +145,6 @@ theorem flat_imageι_comp {R K : Type u} [CommRing R]
     (toK : Y ⟶ Spec (.of K))
     (h : f ≫ g = toK ≫ Spec.map (CommRingCat.ofHom (algebraMap R K))) :
     Flat (f.imageι ≫ g) := by
-  -- The stalks of `Spec R` are localizations of `R`, so local Bezout domains.
-  have hS (s : Spec (.of R)) : ValuationRing ((Spec (.of R)).presheaf.stalk s) := by
-    let P : PrimeSpectrum R := s
-    let : Algebra R ((Spec (.of R)).presheaf.stalk s) := StructureSheaf.stalkAlgebra _ P
-    have : IsLocalization.AtPrime ((Spec (.of R)).presheaf.stalk s) P.asIdeal :=
-      StructureSheaf.IsLocalization.to_stalk _ P
-    have := IsLocalization.isBezout P.asIdeal.primeCompl ((Spec (.of R)).presheaf.stalk s)
-    infer_instance
   -- The map `R → K` factors through the function field `Frac R` of `Spec R`.
   let φ : (Spec (.of R)).functionField →+* K :=
     IsFractionRing.lift (FaithfulSMul.algebraMap_injective R K)
@@ -120,7 +154,8 @@ theorem flat_imageι_comp {R K : Type u} [CommRing R]
     congr 1
     ext r
     exact IsFractionRing.lift_algebraMap (FaithfulSMul.algebraMap_injective R K) r
-  exact flat_imageι_comp_of_valuationRing hS f (toK ≫ Spec.map (CommRingCat.ofHom φ))
+  exact flat_imageι_comp_of_valuationRing (fun _ ↦ inferInstance) f
+    (toK ≫ Spec.map (CommRingCat.ofHom φ))
     (h.trans ((congrArg (toK ≫ ·) hφ).symm.trans (Category.assoc _ _ _).symm))
 
 end AlgebraicGeometry.Scheme.Hom

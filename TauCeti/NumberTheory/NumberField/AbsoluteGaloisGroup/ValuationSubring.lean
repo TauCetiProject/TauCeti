@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Decomposition
+public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Inertia.Above
 public import TauCeti.NumberTheory.NumberField.IntegralClosure
 public import TauCeti.RingTheory.Valuation.LocalizationAtCenter
 import Mathlib.RingTheory.Ideal.GoingUp
@@ -36,7 +37,8 @@ only valuation subring centred at `Q`. So valuation subrings of `F^alg` correspo
 correspondence:
 
 * the decomposition group `D_Q` is the decomposition subgroup of `A_Q`;
-* the inertia group `I_Q` is the image of the inertia subgroup of `A_Q`;
+* the inertia group `I_Q` is the image of the inertia subgroup of `A_Q`, so it lies in the inertia
+  `TauCeti.GaloisRep.inertiaAbove` above any set of places containing the place under `Q`;
 * `σ` is an arithmetic Frobenius element at `Q` (`IsArithFrobAtIntegralPrime`) exactly when it
   lies in the decomposition subgroup of `A_Q` and acts on the residue field of `A_Q` by
   `x ↦ x ^ q`, `q = #(𝓞 F ⧸ Q ∩ 𝓞 F)`.
@@ -62,6 +64,9 @@ a separate argument.
   subgroup of `A_Q`.
 * `TauCeti.GaloisRep.inertiaGroup_eq_map_inertiaSubgroup`: `I_Q` is the image of the inertia
   subgroup of `A_Q`.
+* `TauCeti.GaloisRep.inertiaGroup_subset_inertiaAbove`: `I_Q` lies in the inertia above any set
+  of places containing the place under `Q`; so the inertia above a nonempty set contains `1`
+  (`TauCeti.GaloisRep.one_mem_inertiaAbove`).
 * `TauCeti.GaloisRep.isArithFrobAtIntegralPrime_iff_residue`: arithmetic Frobenius elements at
   `Q` are the elements of the decomposition subgroup of `A_Q` acting on its residue field by the
   `q`-power map.
@@ -167,6 +172,16 @@ theorem inertiaGroup_eq_map_inertiaSubgroup :
         ((Q.valuationSubringAtPrime (AlgebraicClosure F)).decompositionSubgroup F).subtype :=
   Ideal.isCenteredAt_valuationSubringAtPrime.map_inertiaSubgroup_eq.symm
 
+/-- **The inertia group of a prime lies in the inertia above its place**: if `Q` lies over a place
+`v ∈ T`, then `I_Q ⊆ I_T`. -/
+theorem inertiaGroup_subset_inertiaAbove {T : Set (IsDedekindDomain.HeightOneSpectrum (𝓞 F))}
+    {v : IsDedekindDomain.HeightOneSpectrum (𝓞 F)} (hv : v ∈ T) (hQv : Q.under (𝓞 F) = v.asIdeal) :
+    (inertiaGroup F Q : Set (Field.absoluteGaloisGroup F)) ⊆
+      inertiaAbove F (AlgebraicClosure F) T := by
+  rw [inertiaGroup_eq_map_inertiaSubgroup Q]
+  exact map_inertiaSubgroup_subset_inertiaAbove hv
+    (hQv ▸ Ideal.isCenteredAt_valuationSubringAtPrime.under)
+
 /-- **Arithmetic Frobenius elements at a prime and at its valuation subring**: `σ ∈ G_F` is an
 arithmetic Frobenius element at `Q` exactly when it lies in the decomposition subgroup of `O_Q`
 and acts on the residue field of `O_Q` as `y ↦ y ^ q`, where `q = #(𝓞 F ⧸ Q ∩ 𝓞 F)`. -/
@@ -188,6 +203,15 @@ theorem exists_isCenteredAt_under_eq (p : Ideal (𝓞 F)) [p.IsPrime] :
   obtain ⟨⟨Q, hQ, hQp⟩⟩ := p.nonempty_primesOver (S := integralClosure (𝓞 F) (AlgebraicClosure F))
   exact ⟨Q.valuationSubringAtPrime _, Q, hQ, Ideal.isCenteredAt_valuationSubringAtPrime,
     ((Ideal.liesOver_iff _ _).mp hQp).symm⟩
+
+omit [Q.IsPrime] in
+variable (F) in
+/-- The inertia above a nonempty set of places contains `1`. -/
+theorem one_mem_inertiaAbove {T : Set (IsDedekindDomain.HeightOneSpectrum (𝓞 F))}
+    (hT : T.Nonempty) : 1 ∈ inertiaAbove F (AlgebraicClosure F) T := by
+  obtain ⟨v, hv⟩ := hT
+  obtain ⟨-, Q, hQ, -, hQv⟩ := exists_isCenteredAt_under_eq F v.asIdeal
+  exact inertiaGroup_subset_inertiaAbove Q hv hQv (one_mem _)
 
 variable {Q} in
 omit [Q.IsPrime] in

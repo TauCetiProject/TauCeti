@@ -219,6 +219,13 @@ theorem mpPattern_apply_pos_iff (A : Matrix n n (WithBot R)) (i j : n) :
   rw [mpPattern_apply]
   split_ifs with h <;> simp [h]
 
+/-- Adding a finite constant to every entry keeps the pattern. -/
+@[simp]
+theorem mpPattern_map_add [Add R] (A : Matrix n n (WithBot R)) (a : R) :
+    mpPattern (A.map (· + (a : WithBot R))) = mpPattern A := by
+  ext i j
+  simp [mpPattern_apply]
+
 variable [Fintype n] [DecidableEq n] [Add R] [Zero R]
 
 /-- The entry `(i, j)` of the `k`-th max-plus power is finite if and only if the entry `(i, j)` of

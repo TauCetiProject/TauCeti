@@ -90,6 +90,12 @@ theorem phase_le_phase_iff_slope_le_slope {X Y : C} (hX : ¬ IsZero X) (hY : ¬ 
   rw [Z.phase_eq_phaseOfSlope hX, Z.phase_eq_phaseOfSlope hY,
     WithTop.phaseOfSlope_strictMono.le_iff_le]
 
+/-- For nonzero objects, strict phase inequalities agree with strict slope inequalities. -/
+theorem phase_lt_phase_iff_slope_lt_slope {X Y : C} (hX : ¬ IsZero X) (hY : ¬ IsZero Y) :
+    Z.phase X < Z.phase Y ↔
+      Z.toWeakStabilityFunction.slope X < Z.toWeakStabilityFunction.slope Y :=
+  lt_iff_lt_of_le_iff_le (Z.phase_le_phase_iff_slope_le_slope hY hX)
+
 /-- **Semistable objects agree**: an object is semistable for `Z` as a weak stability function,
 in the sense of slopes, exactly when it is semistable for `Z`, in the sense of phases. -/
 theorem isSemistable_toWeakStabilityFunction_iff {X : C} :

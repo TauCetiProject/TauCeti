@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.Localization.Away.Basic
+public import TauCeti.RingTheory.Henselian.Approximation.LocalizationTopology
 public import TauCeti.RingTheory.Huber.Basic
 public import TauCeti.RingTheory.Huber.Uniform
 
@@ -42,6 +42,8 @@ own topology instance; `TauCeti.Huber.hasBasis_nhds_zero_awayTopology` supplies 
 
 * `TauCeti.Huber.isTopologicalRing_awayTopology`, `TauCeti.Huber.nonarchimedeanRing_awayTopology`:
   `awayTopology` is a nonarchimedean ring topology.
+* `TauCeti.Huber.awayTopology_eq_localizedTopology_top`: it is the `(π, I)`-adic topology for the
+  total ideal `I`.
 * `TauCeti.Huber.hasBasis_awayNhd_of_pow_associated`: the `π`-adic and `w`-adic neighbourhood
   bases are cofinal and give the same neighbourhood filter of zero when `π` is associated to
   `w ^ n` with `n ≠ 0`.
@@ -52,7 +54,9 @@ own topology instance; `TauCeti.Huber.hasBasis_nhds_zero_awayTopology` supplies 
   `TauCeti.Huber.isBounded_range_algebraMap_of_hasBasis`: the image of `A₀` is open and bounded.
 * `TauCeti.Huber.isOpen_subring_of_hasBasis`, `TauCeti.Huber.isBounded_subring_of_hasBasis`: the
   same for a subring `S ⊆ A` with the topology of basis `ϖⁿ S`.
-* `TauCeti.Huber.isPseudoUniformizer_algebraMap_of_hasBasis`: `π` is a pseudouniformiser of `A`.
+* `TauCeti.Huber.isTopologicallyNilpotent_algebraMap_of_hasBasis`,
+  `TauCeti.Huber.isPseudoUniformizer_algebraMap_of_hasBasis`: `π` is topologically nilpotent in any
+  `A₀`-algebra with this basis, and a pseudouniformiser of `A = A₀[1/π]`.
 * `TauCeti.Huber.isTateRing_of_hasBasis`: `A` is a Tate ring.
 * `TauCeti.Huber.t2Space_of_hasBasis`: `A` is Hausdorff if `π` is a nonzerodivisor and `A₀` is
   `π`-adically separated.
@@ -82,7 +86,7 @@ variable {A₀ : Type*} [CommRing A₀] (π : A₀) (A : Type*) [CommRing A] [Al
 /-- The additive subgroup `πⁿ A₀` of `A`: the image of the ideal `(πⁿ)` of `A₀`. These are the
 basic neighbourhoods of zero of the `π`-adic topology on `A₀[1/π]`. -/
 def awayNhd (n : ℕ) : AddSubgroup A :=
-  (Ideal.span {π ^ n}).toAddSubgroup.map (algebraMap A₀ A).toAddMonoidHom
+  HenselianApproximation.localizedSubgroup π ⊤ A n
 
 variable {π A}
 
@@ -90,13 +94,19 @@ variable {π A}
 @[simp]
 theorem mem_awayNhd {n : ℕ} {x : A} :
     x ∈ awayNhd π A n ↔ ∃ a : A₀, algebraMap A₀ A (π ^ n * a) = x := by
-  simp only [awayNhd, AddSubgroup.mem_map, Submodule.mem_toAddSubgroup,
+  simp only [awayNhd, HenselianApproximation.mem_localizedSubgroup,
+    HenselianApproximation.filtrationIdeal_def, Ideal.span_singleton_pow, Ideal.mul_top,
     Ideal.mem_span_singleton']
   constructor
   · rintro ⟨_, ⟨a, rfl⟩, rfl⟩
-    exact ⟨a, by rw [mul_comm]; rfl⟩
+    exact ⟨a, by rw [mul_comm]⟩
   · rintro ⟨a, rfl⟩
-    exact ⟨_, ⟨a, mul_comm a _⟩, rfl⟩
+    exact ⟨_, ⟨a, mul_comm _ _⟩, rfl⟩
+
+/-- The subgroups `πⁿ A₀` are the images of the `(π, I)`-adic filtration for the total ideal
+`I`. -/
+theorem awayNhd_eq_localizedSubgroup_top (n : ℕ) :
+    awayNhd π A n = HenselianApproximation.localizedSubgroup π ⊤ A n := (rfl)
 
 /-- The image of `πⁿ a` lies in `πⁿ A₀`. -/
 theorem algebraMap_pow_mul_mem_awayNhd (n : ℕ) (a : A₀) :
@@ -109,10 +119,9 @@ theorem coe_awayNhd_zero : (awayNhd π A 0 : Set A) = Set.range (algebraMap A₀
   simp
 
 /-- The neighbourhoods `πⁿ A₀` decrease. -/
-theorem awayNhd_antitone : Antitone (awayNhd π A) := fun m n hmn x hx ↦ by
-  obtain ⟨a, rfl⟩ := mem_awayNhd.mp hx
-  rw [← Nat.add_sub_cancel' hmn, pow_add, mul_assoc]
-  exact algebraMap_pow_mul_mem_awayNhd _ _
+theorem awayNhd_antitone : Antitone (awayNhd π A) := fun m n hmn ↦ by
+  simpa only [awayNhd_eq_localizedSubgroup_top] using
+    HenselianApproximation.localizedSubgroup_antitone π ⊤ A hmn
 
 /-- Multiplication by the image of `πᵏ a` carries `πⁿ A₀` into `πⁿ⁺ᵏ A₀`. -/
 theorem algebraMap_pow_mul_mul_mem_awayNhd {n k : ℕ} (a : A₀) {x : A} (hx : x ∈ awayNhd π A n) :
@@ -124,48 +133,36 @@ theorem algebraMap_pow_mul_mul_mem_awayNhd {n k : ℕ} (a : A₀) {x : A} (hx : 
 /-- The product of two elements of `πⁿ A₀` lies in `πⁿ A₀`. -/
 theorem mul_mem_awayNhd {n : ℕ} {x y : A} (hx : x ∈ awayNhd π A n) (hy : y ∈ awayNhd π A n) :
     x * y ∈ awayNhd π A n := by
-  obtain ⟨a, rfl⟩ := mem_awayNhd.mp hx
-  exact awayNhd_antitone (Nat.le_add_right n n) (algebraMap_pow_mul_mul_mem_awayNhd a hy)
+  rw [awayNhd_eq_localizedSubgroup_top] at hx hy ⊢
+  exact HenselianApproximation.mul_mem_localizedSubgroup hx hy
 
 variable [IsLocalization.Away π A]
-
-/-- Multiplication by a fixed element `x = a / πᵏ` of `A₀[1/π]` carries `πⁿ⁺ᵏ A₀` into `πⁿ A₀`. -/
-private theorem exists_mul_mem_awayNhd (x : A) (n : ℕ) :
-    ∃ m, ∀ y ∈ awayNhd π A m, x * y ∈ awayNhd π A n := by
-  obtain ⟨k, a, ha⟩ := IsLocalization.Away.surj π x
-  refine ⟨n + k, fun y hy ↦ ?_⟩
-  obtain ⟨b, rfl⟩ := mem_awayNhd.mp hy
-  have hx : x * algebraMap A₀ A (π ^ k) = algebraMap A₀ A a := by rw [map_pow, ha]
-  rw [show π ^ (n + k) * b = π ^ k * (π ^ n * b) by ring, map_mul, ← mul_assoc, hx, ← map_mul,
-    mul_left_comm]
-  exact algebraMap_pow_mul_mem_awayNhd _ _
-
-variable (π A) in
-private theorem awayBasis : RingSubgroupsBasis (awayNhd π A) :=
-  .of_comm _ (fun i j ↦ ⟨max i j, le_inf (awayNhd_antitone (le_max_left i j))
-      (awayNhd_antitone (le_max_right i j))⟩)
-    (fun i ↦ ⟨i, fun _ ⟨_, hx, _, hy, hxy⟩ ↦ hxy ▸ mul_mem_awayNhd hx hy⟩)
-    fun x i ↦ (exists_mul_mem_awayNhd x i).imp fun _ h y hy ↦ h y hy
 
 variable (π A) in
 /-- **The `π`-adic topology on `A₀[1/π]`**: the ring topology on a localisation `A` of `A₀` away
 from `π` whose neighbourhoods of zero have basis the images `πⁿ A₀` of the ideals `(πⁿ)`. It is not
 an instance; `hasBasis_nhds_zero_awayTopology` is its contract. -/
 @[instance_reducible] noncomputable def awayTopology : TopologicalSpace A :=
-  (awayBasis π A).topology
+  HenselianApproximation.localizedTopology π ⊤ A
+
+/-- `awayTopology` is the `(π, I)`-adic topology of `A` for the total ideal `I`. -/
+theorem awayTopology_eq_localizedTopology_top :
+    awayTopology π A = HenselianApproximation.localizedTopology π ⊤ A := (rfl)
 
 /-- The contract of `awayTopology`: the subgroups `πⁿ A₀` are a basis of neighbourhoods of zero. -/
 theorem hasBasis_nhds_zero_awayTopology :
-    (@nhds A (awayTopology π A) 0).HasBasis (fun _ : ℕ ↦ True) fun n ↦ (awayNhd π A n : Set A) :=
-  (awayBasis π A).hasBasis_nhds_zero
+    (@nhds A (awayTopology π A) 0).HasBasis (fun _ : ℕ ↦ True) fun n ↦ (awayNhd π A n : Set A) := by
+  simpa only [awayTopology_eq_localizedTopology_top, awayNhd_eq_localizedSubgroup_top, sub_zero,
+    SetLike.setOfPred_mem_eq] using
+    HenselianApproximation.hasBasis_nhds_localizedTopology π ⊤ A 0
 
 /-- `awayTopology` is a ring topology. -/
 theorem isTopologicalRing_awayTopology : @IsTopologicalRing A (awayTopology π A) _ :=
-  (awayBasis π A).toRingFilterBasis.isTopologicalRing
+  HenselianApproximation.localizedTopology_isTopologicalRing π ⊤ A
 
 /-- `awayTopology` is nonarchimedean. -/
 theorem nonarchimedeanRing_awayTopology : @NonarchimedeanRing A _ (awayTopology π A) :=
-  (awayBasis π A).nonarchimedean
+  HenselianApproximation.localizedTopology_nonarchimedeanRing π ⊤ A
 
 variable (π A) in
 /-- **The `π`-adic uniformity on `A₀[1/π]`**: the additive group uniformity induced by
@@ -228,15 +225,22 @@ theorem isBounded_range_algebraMap_of_hasBasis :
   rw [mul_comm]
   simpa using hn (algebraMap_pow_mul_mul_mem_awayNhd (k := 0) a hx)
 
+omit [IsLocalization.Away π A] in
+/-- **The image of `π` is topologically nilpotent** for the `π`-adic topology, in any
+`A₀`-algebra `A`. -/
+theorem isTopologicallyNilpotent_algebraMap_of_hasBasis :
+    IsTopologicallyNilpotent (algebraMap A₀ A π) :=
+  h.tendsto_right_iff.mpr fun n _ ↦ by
+    filter_upwards [eventually_ge_atTop n] with m hm
+    rw [← map_pow, ← Nat.add_sub_cancel' hm, pow_add]
+    exact algebraMap_pow_mul_mem_awayNhd _ _
+
 /-- **`π` is a pseudouniformiser** of `A₀[1/π]` for the `π`-adic topology: it is a unit, and its
 powers tend to zero. -/
 theorem isPseudoUniformizer_algebraMap_of_hasBasis :
-    IsPseudoUniformizer (algebraMap A₀ A π) := by
-  refine isPseudoUniformizer_iff.mpr
-    ⟨IsLocalization.Away.algebraMap_isUnit π, h.tendsto_right_iff.mpr fun n _ ↦ ?_⟩
-  filter_upwards [eventually_ge_atTop n] with m hm
-  rw [← map_pow, ← Nat.add_sub_cancel' hm, pow_add]
-  exact algebraMap_pow_mul_mem_awayNhd _ _
+    IsPseudoUniformizer (algebraMap A₀ A π) :=
+  isPseudoUniformizer_iff.mpr
+    ⟨IsLocalization.Away.algebraMap_isUnit π, isTopologicallyNilpotent_algebraMap_of_hasBasis h⟩
 
 /-- **`A₀[1/π]` is a Tate ring** for the `π`-adic topology, with pair of definition the image of
 `A₀` and its ideal generated by `π` (`TauCeti.Huber.PairOfDefinition.ofIsPseudoUniformizer`). -/

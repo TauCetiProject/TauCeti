@@ -11,6 +11,8 @@ public import TauCeti.Geometry.Symplectic.Manifold.DuistermaatHeckman.ReducedSpa
 public import TauCeti.Geometry.Symplectic.Manifold.LiouvilleMeasure.Integral
 public import TauCeti.Geometry.Symplectic.Manifold.Volume.Polynomial
 
+import TauCeti.Topology.Connected.Basic
+
 /-!
 # Reduced volumes are polynomial over a star-shaped set of regular values
 
@@ -368,8 +370,6 @@ theorem exists_totalDegree_le_liouvilleMeasure_real_univ_eq_eval [T2Space M]
   have : PreconnectedSpace P₀ := ⟨by
     rw [← hi₀.isEmbedding.isInducing.isPreconnected_image, image_univ, hi₀μ]
     exact hlevel⟩
-  have : PreconnectedSpace (MulAction.orbitRel.Quotient G P₀) :=
-    Quotient.mk_surjective.denseRange.preconnectedSpace continuous_quotient_mk'
   -- The polynomial computes every reduced volume up to sign: the transported orientation is the
   -- symplectic orientation of `Θ^* τ c` or its opposite, as `P₀ ⧸ G` is connected.
   have habs (c : Module.Dual ℝ (GroupLieAlgebra I G)) (hc : c ∈ U) :

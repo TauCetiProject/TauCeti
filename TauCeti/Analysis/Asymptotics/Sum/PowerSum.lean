@@ -51,7 +51,8 @@ that term in absolute value.
 * `TauCeti.integrableOn_Ioi_bernoulliFun_fract_mul_cpow` and
   `TauCeti.norm_integral_bernoulliFun_fract_mul_cpow_le`: the remainder integral converges
   absolutely and is at most `M n^(Re α + 1 - k) / (k - 1 - Re α)` in norm when `|Bₖ| ≤ M` on
-  `[0, 1]`.
+  `[0, 1]`; by `TauCeti.differentiableOn_integral_bernoulliFun_fract_mul_cpow` it is holomorphic
+  in `α` on `Re α < k - 1`.
 * `TauCeti.hasAsymptoticExpansion_sum_Ico_cpow_sub_riemannZeta`: the expansion, as
   `Asymptotics.HasAsymptoticExpansion` of `∑_{j=1}^{n-1} j^α - ζ(-α)` in the scale `n^(α+1-s)`
   with coefficients `C(α+1, s) Bₛ / (α+1)`, together with
@@ -260,8 +261,9 @@ private theorem riemannZeta₀_add_dslope {α : ℂ} (hα : α ≠ -1) (n : ℕ)
   field_simp
   ring
 
-/-- The remainder integral `∫_n^∞ Bₖ({x}) x^(α-k) dx` is holomorphic in `α` on `Re α < k - 1`. -/
-private theorem differentiableOn_integral_bernoulliFun_fract_mul_cpow (k : ℕ) {c : ℝ}
+/-- For `c > 0`, the remainder integral `∫_c^∞ Bₖ({x}) x^(α-k) dx` is holomorphic in `α` on
+`Re α < k - 1`. -/
+theorem differentiableOn_integral_bernoulliFun_fract_mul_cpow (k : ℕ) {c : ℝ}
     (hc : 0 < c) :
     DifferentiableOn ℂ (fun α : ℂ => ∫ x in Set.Ioi c,
       (bernoulliFun k (Int.fract x) : ℂ) * (x : ℂ) ^ (α - k)) {α | α.re < k - 1} := by
