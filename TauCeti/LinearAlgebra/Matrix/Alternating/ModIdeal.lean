@@ -31,6 +31,7 @@ every characteristic: `g` preserves the form with coefficient matrix `M` exactly
 * `Matrix.IsAltMod.sum_mul_mul_mem` and `Matrix.IsAltMod.dotProduct_mulVec_mem`: the quadratic
   expression of such a matrix lies in the ideal.
 * `Matrix.isAltMod_iff_forall_dotProduct_mulVec_mem`: the converse, over a commutative ring.
+* `Matrix.transpose_mul_mul_add_transpose`: framing `N ↦ Pᵀ N P` commutes with `N ↦ N + Nᵀ`.
 * `Matrix.IsAltMod.transpose_mul_mul`: stability under framing `N ↦ Pᵀ N P`.
 * `Matrix.IsAltMod.map`: stability under a ring morphism carrying the ideal into another.
 * `Matrix.altRelationSet`: the diagonal entries and symmetric sums, which generate the smallest
@@ -69,6 +70,12 @@ def IsAltMod (I : Ideal S) (N : Matrix ι ι S) : Prop :=
 theorem isAltMod_iff {I : Ideal S} {N : Matrix ι ι S} :
     IsAltMod I N ↔ (∀ i, N i i ∈ I) ∧ ∀ i j, N i j + N j i ∈ I :=
   Iff.rfl
+
+/-- Framing commutes with symmetrization: the sum of `Pᵀ N P` and its transpose is
+`Pᵀ (N + Nᵀ) P`, for any matrix `P`, square or not. -/
+theorem transpose_mul_mul_add_transpose [Fintype ι] (N : Matrix ι ι S) (P : Matrix ι κ S) :
+    Pᵀ * N * P + (Pᵀ * N * P)ᵀ = Pᵀ * (N + Nᵀ) * P := by
+  simp only [transpose_mul, transpose_transpose, Matrix.mul_add, Matrix.add_mul, Matrix.mul_assoc]
 
 namespace IsAltMod
 
@@ -131,13 +138,7 @@ theorem transpose_mul_mul [Fintype ι] (hN : IsAltMod I N) (P : Matrix ι κ S) 
     rw [Matrix.mul_assoc]
     simp only [Matrix.mul_apply, Matrix.transpose_apply, dotProduct, Matrix.mulVec,
       Matrix.col_apply]
-  · have hsum : (Pᵀ * N * P) k l + (Pᵀ * N * P) l k = (Pᵀ * (N + Nᵀ) * P) k l := by
-      rw [Matrix.mul_add, Matrix.add_mul, Matrix.add_apply]
-      congr 1
-      rw [← Matrix.transpose_apply (Pᵀ * N * P) k l, Matrix.transpose_mul,
-        Matrix.transpose_mul, Matrix.transpose_transpose]
-      simp only [Matrix.mul_assoc]
-    rw [hsum]
+  · rw [← transpose_apply (Pᵀ * N * P) k l, ← Matrix.add_apply, transpose_mul_mul_add_transpose]
     exact Matrix.mul_mul_apply_mem (fun i j => hN.add_transpose_mem i j) _ _ k l
 
 /-- The sum of two matrices alternating modulo `I` is alternating modulo `I`. -/
@@ -301,12 +302,10 @@ theorem IsAltMod.exists_eq_add_sub_transpose [Finite ι] {I : Ideal S} {N : Matr
 theorem IsAltMod.transpose_mul_add_transpose_mul [Fintype ι] {M' : Matrix ι ι S}
     {M : Matrix κ κ S} {W : Matrix ι κ S} (h : IsAltMod ⊥ (Wᵀ * M' * W - M)) :
     Wᵀ * (M' + M'ᵀ) * W = M + Mᵀ := by
+  rw [← transpose_mul_mul_add_transpose]
   ext i j
   have hij := h.add_transpose_mem i j
-  have ht : (Wᵀ * M'ᵀ * W) i j = (Wᵀ * M' * W) j i := by
-    rw [← transpose_apply (Wᵀ * M' * W), transpose_mul, transpose_mul, transpose_transpose,
-      Matrix.mul_assoc]
-  rw [Matrix.mul_add, Matrix.add_mul, Matrix.add_apply, Matrix.add_apply, transpose_apply, ht]
+  rw [Matrix.add_apply, Matrix.add_apply, transpose_apply, transpose_apply]
   rw [Ideal.mem_bot, Matrix.sub_apply, Matrix.sub_apply] at hij
   linear_combination hij
 

@@ -9,7 +9,6 @@ public import TauCeti.LinearAlgebra.Matrix.Alternating.ModIdeal
 public import TauCeti.LinearAlgebra.QuadraticForm.HalfDiscriminant
 public import TauCeti.LinearAlgebra.QuadraticForm.Matrix
 import Mathlib.LinearAlgebra.TensorProduct.Pi
-import TauCeti.Data.Matrix.DotProduct
 import TauCeti.LinearAlgebra.QuadraticForm.FppfNormalForm
 import TauCeti.LinearAlgebra.TensorProduct.Range
 
@@ -230,12 +229,8 @@ private theorem IsDiscrNondegenerate.isRepresenting {A : Type u} [CommRing A] {l
     exact .zero
   obtain ⟨S, _, _, P, _, hP⟩ := isFlatLocallySplit_iff.mp hq.isFlatLocallySplit
   refine .of_map S ((isRepresenting_splitForm S n).of_congr P ?_)
-  rw [isAltMod_bot_iff]
-  intro x
-  have h := isSplitting_iff.mp hP x
-  rw [baseChangeForm_apply, ← baseChangeForm_self (splitForm S _), baseChangeForm_apply,
-    Algebra.algebraMap_self, RingHom.coe_id, Matrix.map_id] at h
-  rw [sub_mulVec, dotProduct_sub, Matrix.dotProduct_transpose_mul_mul_mulVec, h, sub_self]
+  rw [← coefficientMatrix_baseChangeForm]
+  exact isAltMod_transpose_mul_coefficientMatrix_mul_sub_iff.mpr (isSplitting_iff.mp hP)
 
 /-- **Every quadratic form is `x ↦ b_q(x, E x) + c q(x)`**, for `q` nondegenerate over any
 commutative ring, with coefficient matrix `M`: for every matrix `C` with entries in an ideal `I`

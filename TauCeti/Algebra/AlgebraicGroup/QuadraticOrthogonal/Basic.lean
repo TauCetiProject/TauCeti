@@ -12,7 +12,6 @@ public import TauCeti.LinearAlgebra.Matrix.ToLin
 public import TauCeti.LinearAlgebra.QuadraticForm.Matrix
 public import TauCeti.LinearAlgebra.QuadraticForm.OrthogonalGroup.Basic
 import TauCeti.LinearAlgebra.Matrix.Congruence
-import TauCeti.Data.Matrix.DotProduct
 
 /-!
 # The orthogonal group scheme of a quadratic form
@@ -71,7 +70,7 @@ smaller: over `𝔽₂` with `q = x²` the polar form is zero while `O(q)` is `�
 public section
 
 open CategoryTheory Matrix WithConv
-open QuadraticForm (coefficientMatrix baseChangeForm baseChangeForm_apply)
+open QuadraticForm (coefficientMatrix baseChangeForm)
 
 namespace TauCeti.QuadraticOrthogonal
 
@@ -295,8 +294,8 @@ theorem mem_pointsSubgroup_iff_isAltMod (g : GL (Fin n) A) :
           (coefficientMatrix q (Pi.basisFun R (Fin n))).map (algebraMap R A) *
           (g : Matrix (Fin n) (Fin n) A) -
         (coefficientMatrix q (Pi.basisFun R (Fin n))).map (algebraMap R A)) := by
-  simp only [mem_pointsSubgroup_iff, isAltMod_bot_iff, baseChangeForm_apply,
-    Matrix.sub_mulVec, dotProduct_sub, Matrix.dotProduct_transpose_mul_mul_mulVec, sub_eq_zero]
+  rw [mem_pointsSubgroup_iff, ← QuadraticForm.coefficientMatrix_baseChangeForm,
+    QuadraticForm.isAltMod_transpose_mul_coefficientMatrix_mul_sub_iff]
 
 variable (R n q A)
 

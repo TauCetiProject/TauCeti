@@ -101,7 +101,8 @@ private theorem formallySmooth_detKernelCoordinateHopfAlgebra (hn : Odd n)
     ⟨(mem_pointsSubgroup_iff_isAltMod G).mpr h, h1⟩⟩).ofConv, toConv_injective ?_⟩
   apply (detKernelPointsMulEquiv R n q (B ⧸ I)).injective
   refine Subtype.ext ?_
-  rw [← AlgHom.mapValue_apply, coe_detKernelPointsMulEquiv_mapValue, MulEquiv.apply_symm_apply]
+  rw [← AlgHom.mapValue_apply, coe_detKernelPointsMulEquiv_mapValue, MulEquiv.apply_symm_apply,
+    ← AlgHom.toRingHom_eq_coe, Ideal.Quotient.mkₐ_toRingHom]
   exact hG
 
 /-- **`SO(q)` is smooth for a nondegenerate form `q` of odd rank** over any commutative ring, with

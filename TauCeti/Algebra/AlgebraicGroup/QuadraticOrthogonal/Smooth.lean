@@ -94,7 +94,8 @@ private theorem formallySmooth_coordinateHopfAlgebra
     ⟨G, (mem_pointsSubgroup_iff_isAltMod G).mpr h⟩).ofConv, toConv_injective ?_⟩
   apply (pointsMulEquiv R n q (B ⧸ I)).injective
   refine Subtype.ext ?_
-  rw [← AlgHom.mapValue_apply, coe_pointsMulEquiv_mapValue, MulEquiv.apply_symm_apply]
+  rw [← AlgHom.mapValue_apply, coe_pointsMulEquiv_mapValue, MulEquiv.apply_symm_apply,
+    ← AlgHom.toRingHom_eq_coe, Ideal.Quotient.mkₐ_toRingHom]
   exact hG
 
 /-- **`O(q)` is smooth when the polar form of `q` is perfect**: if the discriminant of the polar
