@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.Singular.Fibration.Excision
 public import TauCeti.AlgebraicTopology.Singular.MayerVietoris.Excisive.Family
+public import TauCeti.AlgebraicTopology.Singular.Subdivision.Small.Relative
 import Mathlib.Algebra.Homology.DerivedCategory.KProjective
 import TauCeti.Algebra.Category.ModuleCat.AB
 import TauCeti.AlgebraicTopology.SimplicialSet.Homology.Excisive
@@ -34,7 +35,7 @@ simplices lying over `A₁` and over one of `A₂, …, Aₘ` are those lying ov
 
 The statements hold for an arbitrary family of subcomplexes, because the image in `B` of a singular
 simplex is compact, hence lies in finitely many members as soon as it lies in their union
-(`TauCeti.exists_finset_subset_iUnion_of_isCompact`). The finite case is the one needed for the
+(`TauCeti.exists_finset_subset_biUnion_subcomplex_of_isCompact`). The finite case suffices for the
 products of a Serre spectral sequence, where the filtration of a product of two CW complexes by
 skeleta is a finite union `⋃_{s + t = m} Xₛ × Yₜ` in each degree.
 
@@ -159,7 +160,8 @@ theorem quasiIso_chainComplexMap_homOfLE_preimage_iUnion (hp : serreFibrations p
     have h₂ : ⋃ a : Set.range A, p ⁻¹' (a.val : Set B) = ⋃ i, p ⁻¹' (A i : Set B) :=
       iSup_range' (fun a : Subcomplex C ↦ p ⁻¹' (a : Set B)) A
     exact (TauCeti.SSet.quasiIso_chainComplexMap_homOfLE_congr R h₁ (by rw [h₂])).1 h
-  · obtain ⟨s, hs⟩ := exists_finset_subset_iUnion_of_isCompact (Subtype.val : Set.range A → _)
+  · obtain ⟨s, hs⟩ := exists_finset_subset_biUnion_subcomplex_of_isCompact
+      (Subtype.val : Set.range A → _)
       (hK.image p.hom.continuous) (by
         rw [Set.image_subset_iff, Set.preimage_iUnion]
         exact hKA)

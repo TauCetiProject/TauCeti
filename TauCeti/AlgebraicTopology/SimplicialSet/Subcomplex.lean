@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-import TauCeti.AlgebraicTopology.SimplicialSet.Restrict
 import TauCeti.CategoryTheory.Subfunctor.Image
 public import Mathlib.AlgebraicTopology.SimplicialSet.Nonempty
 public import Mathlib.CategoryTheory.MorphismProperty.Basic

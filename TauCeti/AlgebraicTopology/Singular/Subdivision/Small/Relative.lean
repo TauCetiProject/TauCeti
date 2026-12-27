@@ -28,6 +28,9 @@ homology of a topological pair with that of its singular pair restricted to the 
 subordinate to any open cover of the ambient space, and is the input from the small-chain theorem
 to excision for relative singular homology.
 
+For an indexed family `W` and a subset `A ⊆ W i`, `TopCat.toSmallSingularSubcomplexPair` maps
+the singular pair of `(X, A)` to the pair of `X` relative to simplices lying in a member of `W`.
+
 For a family in a subset `S`, no openness assumption is needed to compare `X` relative to its
 small simplices with `(X, S)`. The map `TopCat.smallSingularSubcomplexPairToSubset` commutes with
 the quotient on chains (`TopCat.chainComplexπ_smallSingularSubcomplexPairToSubset`) and is natural
@@ -161,7 +164,8 @@ lemma toSmallSingularSubcomplexPair_right {A : Set X} {i : ι} (h : A ⊆ W i) :
 
 /-- Comparing with the containing subset recovers the inclusion of pairs. -/
 @[reassoc (attr := simp)]
-lemma toSmallSingularSubcomplexPair_comp_toSubset {A : Set X} {i : ι} (h : A ⊆ W i) :
+lemma toSmallSingularSubcomplexPair_comp_smallSingularSubcomplexPairToSubset
+    {A : Set X} {i : ι} (h : A ⊆ W i) :
     X.toSmallSingularSubcomplexPair W h ≫ X.smallSingularSubcomplexPairToSubset W hW =
       TopPair.toSSetPair.map (TopPair.ofSubsetMap (𝟙 X) (h.trans (hW i))) := by
   refine MorphismProperty.Arrow.Hom.ext ?_ ?_
@@ -272,7 +276,9 @@ lemma quasiIso_chainComplexMap_smallSingularSubcomplexToSubset_iff_homOfLE :
 
 end Comparison
 
-variable [Abelian C]
+section ChainMaps
+
+variable [Preadditive C]
 
 /-- The chain map induced by the ambient component of `TopCat.toSmallSingularSubcomplexPair` is
 the identity. Not `@[simp]`: `TopCat.toSmallSingularSubcomplexPair_right` already rewrites its
@@ -304,6 +310,10 @@ lemma chainComplexπ_smallSingularSubcomplexPairToSubset :
   rw [← SSetPair.chainComplexπ_naturality, smallSingularSubcomplexPairToSubset_right]
   exact (SSet.chainComplexMap_id (toSSet.obj X) R =≫
     (TopPair.ofSubset S).singularChainComplexπ R).trans (Category.id_comp _)
+
+end ChainMaps
+
+variable [Abelian C]
 
 /-- If `TopCat.smallSingularSubcomplexToSubset` is a quasi-isomorphism on chains, then the chains of
 `X` relative to its singular simplices lying in a member of the family map to the relative chains of

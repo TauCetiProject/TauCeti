@@ -151,7 +151,8 @@ variable {X : Type*} [TopologicalSpace X] [T2Space X] {C D : Set X} [RelCWComple
 /-- **Compact subsets of a union of subcomplexes.** A compact subset of the union of a family of
 subcomplexes of a relative CW complex in a Hausdorff space lies in the union of finitely many
 members. -/
-theorem exists_finset_subset_iUnion_of_isCompact {ι : Type*} (A : ι → Subcomplex C) {K : Set X}
+theorem exists_finset_subset_biUnion_subcomplex_of_isCompact {ι : Type*}
+    (A : ι → Subcomplex C) {K : Set X}
     (hK : IsCompact K) (hKA : K ⊆ ⋃ i, (A i : Set X)) :
     ∃ s : Finset ι, K ⊆ ⋃ i ∈ s, (A i : Set X) := by
   classical

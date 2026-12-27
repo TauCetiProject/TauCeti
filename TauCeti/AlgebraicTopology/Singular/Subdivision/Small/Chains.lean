@@ -359,7 +359,8 @@ lemma toSmallSingularSubcomplex_comp_smallSingularSubcomplexToSubset {A : Set X}
     smallSingularSubcomplexToSubset_comp, toSmallSingularSubcomplex_ι, ← Functor.map_comp,
     ofHom_inclusion_comp_ofHom_subtypeVal]
 
-/-- Restriction to a larger subset commutes with the map induced by a reindexed family. -/
+/-- The comparison maps are natural in maps `f : X ⟶ Y` carrying `S` into `T` and each member
+`W i` into `V (r i)`. -/
 @[reassoc]
 lemma smallSingularSubcomplexToSubset_comp_restrict {Y : TopCat.{w}} {κ : Type*}
     (V : κ → Set Y) {T : Set Y} (hV : ∀ i, V i ⊆ T) (f : X ⟶ Y)

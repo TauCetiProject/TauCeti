@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Abelian.GrothendieckAxioms.Basic
-public import TauCeti.AlgebraicTopology.Singular.MayerVietoris.Relative
+public import TauCeti.AlgebraicTopology.Singular.Subdivision.Small.Equiv
 import TauCeti.AlgebraicTopology.SimplicialSet.Homology.Excisive
 import Mathlib.Order.CompleteLattice.Finset
 
@@ -30,8 +30,9 @@ this file compares the first two forms below for arbitrary subsets. The third is
   (`TopCat.quasiIso_chainComplexMap_smallSingularSubcomplexPairToSubset_of_quasiIso`, for
   `S = ⋃ᵢ Uᵢ`).
 
-A family is excisive as soon as its finite subfamilies are, provided that every compact subset of
-the union lies in finitely many members, since the image of a singular simplex is compact
+Suppose colimits indexed by finite subsets exist in types and in the coefficient category,
+and are exact in the latter. A family is excisive if its finite subfamilies are and every compact
+subset of the union lies in a finite subunion. This uses compactness of the image of a simplex
 (`TopCat.quasiIso_chainComplexMap_homOfLE_iUnion_of_finset`).
 
 ## Main results
@@ -73,13 +74,6 @@ lemma quasiIso_chainComplexMap_smallSingularSubcomplex_ι_iff_homOfLE {S : Set X
   rw [← TauCeti.SSet.quasiIso_chainComplexMap_preimage_ι_iff, preimage_smallSingularSubcomplex]
   -- The preimage along the subtype inclusion is definitionally the family pulled back by ↑.
   exact Iff.rfl
-
-/-- Enlarging a subspace enlarges its subcomplex of singular simplices. -/
-lemma range_toSSet_subtypeVal_mono {X : TopCat.{w}} {A B : Set X} (h : A ⊆ B) :
-    SSet.Subcomplex.range (toSSet.map (ofHom (ContinuousMap.subtypeVal A))) ≤
-      SSet.Subcomplex.range (toSSet.map (ofHom (ContinuousMap.subtypeVal B))) :=
-  fun n σ hσ ↦ (mem_range_toSSet_subtypeVal_iff _ n σ).2
-    (((mem_range_toSSet_subtypeVal_iff _ n σ).1 hσ).trans h)
 
 variable [Abelian C]
 

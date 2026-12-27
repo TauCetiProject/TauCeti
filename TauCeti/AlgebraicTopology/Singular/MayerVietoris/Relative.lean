@@ -91,13 +91,9 @@ corner pair with `(A ∪ B, C ∪ D)`.
   with the quotient maps (`TopCat.chainComplexπ_smallSingularSubcomplexPairToUnion`) and natural
   along the maps `TopCat.smallSingularSubcomplexPairMap`
   (`TopCat.smallSingularSubcomplexPairToUnion_comp_ofSubsetMap`).
-* `TopCat.toSmallSingularSubcomplexPair`: the map of singular pairs from `(X, A)`, for `A`
-  contained in `U` or in `V`, to `X` relative to its singular simplices lying in `U` or in `V`;
-  followed by `TopCat.smallSingularSubcomplexPairToUnion` it is the map `(X, A) ⟶ (X, U ∪ V)`
-  (`TopCat.toSmallSingularSubcomplexPair_comp_smallSingularSubcomplexPairToUnion`), compatible
-  with the quotient maps (`TopCat.singularChainComplexπ_toSmallSingularSubcomplexPair`) and natural
-  along the maps `TopCat.smallSingularSubcomplexPairMap`
-  (`TopCat.toSmallSingularSubcomplexPair_comp_smallSingularSubcomplexPairMap`).
+* `TopCat.toSmallSingularSubcomplexPair_comp_smallSingularSubcomplexPairToUnion`: for the
+  family `![U, V]`, the general map `TopCat.toSmallSingularSubcomplexPair` followed by comparison
+  with the union is the map of singular pairs induced by `(X, A) ⟶ (X, U ∪ V)`.
 * `TopCat.smallSingularPair`, `TopCat.toSmallSingularPair` and `TopCat.smallSingularPairToUnion`:
   the square of singular pairs underlying the sequence of two pairs and its comparison with
   `(A ∪ B, C ∪ D)`, through `TopCat.smallSingularSubcomplexToUnion`; they are shared with the
@@ -338,7 +334,7 @@ lemma toSmallSingularSubcomplexPair_comp_smallSingularSubcomplexPairToUnion {A :
     (h : A ⊆ ![U, V] i) (h' : A ⊆ U ∪ V) :
     toSmallSingularSubcomplexPair X ![U, V] h ≫ smallSingularSubcomplexPairToUnion U V =
       TopPair.toSSetPair.map (TopPair.ofSubsetMap (𝟙 X) h') :=
-  X.toSmallSingularSubcomplexPair_comp_toSubset ![U, V] _ h
+  X.toSmallSingularSubcomplexPair_comp_smallSingularSubcomplexPairToSubset ![U, V] _ h
 
 /-- The singular simplices of `X` lying in `U` or in `V` compute the homology of `U ∪ V`, by the
 small-chain theorem for the cover of `U ∪ V` by `U` and `V`, which only needs to be open in
