@@ -53,15 +53,19 @@ theorem isBase_iff : matroid.IsBase B ↔
   · rintro (rfl | rfl | rfl | rfl | rfl) <;>
       simp [encard_pair, pair_eq_pair_iff]
 
-/-- Starting with the bases `{0, 2}` and `{1, 3}`, either element of the second can replace
-`0` in the first. Only `1` also admits the reverse exchange, since replacing `3` with `0`
-would create the forbidden pair. -/
-theorem isBase_exchange_zero_and_symm_exchange_iff {f : Fin 4}
-    (hf : f ∈ ({1, 3} : Set (Fin 4))) :
-    matroid.IsBase (insert f ({0, 2} \ {0})) ∧
-      (matroid.IsBase (insert 0 ({1, 3} \ {f})) ↔ f = 1) := by
+/-- Either element of `{1, 3}` can replace `0` in the base `{0, 2}`. -/
+theorem isBase_exchange_zero {f : Fin 4} (hf : f ∈ ({1, 3} : Set (Fin 4))) :
+    matroid.IsBase (insert f ({0, 2} \ {0})) := by
   simp only [mem_insert_iff, mem_singleton_iff] at hf
   rcases hf with rfl | rfl <;> simp [encard_pair, pair_eq_pair_iff]
+
+/-- Only `1` admits the reverse exchange, since replacing `3` with `0` in `{1, 3}` would
+create the forbidden pair. -/
+theorem isBase_reverse_exchange_iff_eq_one {f : Fin 4} :
+    matroid.IsBase (insert 0 ({1, 3} \ {f})) ↔ f = 1 := by
+  simp only [isBase_iff, Set.ext_iff, mem_insert_iff, mem_sdiff, mem_singleton_iff]
+  revert f
+  decide
 
 /-- If the parallel elements tie and both they and `2` outweigh `3`, the maximizing bases
 consist of `2` together with either parallel element. For instance, weights `3, 3, 2, 1`
