@@ -398,19 +398,6 @@ theorem height_succ_le_countingFunction (hi : i < P.sortedReps.length)
   rw [Nat.add_sub_cancel' (by omega), P.rep_coe_of_mem_sortedReps (List.getElem_mem hi)] at h
   omega
 
-/-- Inside the block of a class of `β` the walk descends to `Z` of its representative, so it
-stays at or above that value. -/
-theorem countingFunction_le_height_succ (hi : i < P.sortedReps.length)
-    (hβ : (P.sortedReps[i] : AddCircle (1 : ℚ)) ∈ P.β) :
-    P.countingFunction P.sortedReps[i] ≤ P.height (i + 1) := by
-  have h₁ := P.blockStart_le hi
-  have h₂ := P.lt_blockStart_add_count hi
-  rw [P.count_add_of_mem_β hβ] at h₂
-  have h := P.height_blockStart_add_of_mem_β hβ
-    (j := i + 1 - P.blockStart (P.sortedReps[i] : AddCircle (1 : ℚ))) (by omega)
-  rw [Nat.add_sub_cancel' (by omega), P.rep_coe_of_mem_sortedReps (List.getElem_mem hi)] at h
-  omega
-
 /-! ### The swap -/
 
 @[simp]
@@ -438,6 +425,14 @@ theorem height_swap (i : ℕ) : P.swap.height i = -P.height i := by
 @[simp]
 theorem countingFunction_swap (x : ℚ) : P.swap.countingFunction x = -P.countingFunction x := by
   simp [countingFunction]
+
+/-- Inside the block of a class of `β` the walk descends to `Z` of its representative, so it
+stays at or above that value. This is `height_succ_le_countingFunction` for the swap. -/
+theorem countingFunction_le_height_succ (hi : i < P.sortedReps.length)
+    (hβ : (P.sortedReps[i] : AddCircle (1 : ℚ)) ∈ P.β) :
+    P.countingFunction P.sortedReps[i] ≤ P.height (i + 1) := by
+  simpa using P.swap.height_succ_le_countingFunction (i := i) (by simpa using hi)
+    (by simpa [swap_α] using hβ)
 
 /-! ### Shifts -/
 

@@ -66,6 +66,10 @@ For the pair of degree `0` nothing is recorded; then `m = w = 0` and the Hodge v
 * R. Fedorov, *Variations of Hodge structures for hypergeometric differential operators and
   parabolic Higgs bundles*, Int. Math. Res. Not. IMRN (2018), Theorem 1.
 * The LMFDB knowl `hgm.zigzagplot`.
+* M. Watkins, *Hypergeometric motives package*, Magma (2015), the intrinsic `Weight` (the
+  sorted-height form of the weight).
+* Sage, the module `sage.modular.hypergeometric_motive` (F. Chapoton, K. Kedlaya), the method
+  `HypergeometricData.weight` (the sorted-height form of the weight).
 -/
 
 public section
@@ -99,54 +103,6 @@ theorem card_recordedHeights : Multiset.card P.recordedHeights = P.degree := by
 @[simp]
 theorem recordedHeights_eq_zero_iff : P.recordedHeights = 0 ↔ P.degree = 0 := by
   rw [← Multiset.card_eq_zero, card_recordedHeights]
-
-/-- The recorded heights in walk form: they are the heights of the walk at the entries of the
-sorted list that come from `α`, the positions of its up-steps. -/
-theorem mem_recordedHeights_iff_exists_height : h ∈ P.recordedHeights ↔
-    ∃ i, ∃ hi : i < P.sortedReps.length,
-      (P.sortedReps[i] : AddCircle (1 : ℚ)) ∈ P.α ∧ P.height i = h := by
-  rw [mem_recordedHeights]
-  constructor
-  · -- The copy recorded at `Z(rep a) - 1 - j` leaves from position `blockStart a + (c - 1 - j)`.
-    rintro ⟨a, ha, j, hj, rfl⟩
-    have hlen := P.blockStart_add_count_le a
-    rw [P.count_add_of_mem_α ha] at hlen
-    refine ⟨P.blockStart a + (P.α.count a - 1 - j), by rw [length_sortedReps]; omega, ?_, ?_⟩
-    · rw [P.getElem_sortedReps_of_le_of_lt (a := a) (by omega)
-        (by rw [P.count_add_of_mem_α ha]; omega), coe_rep]
-      exact ha
-    · rw [P.height_blockStart_add_of_mem_α ha (by omega)]
-      push_cast [Nat.sub_sub, Nat.cast_sub (by omega : 1 + j ≤ P.α.count a)]
-      ring
-  · -- Conversely, an `α`-entry at position `i` is a copy in the block of its class.
-    rintro ⟨i, hi, hα, rfl⟩
-    have h₁ := P.blockStart_le hi
-    have h₂ := P.lt_blockStart_add_count hi
-    set a : AddCircle (1 : ℚ) := ((P.sortedReps[i] : ℚ) : AddCircle (1 : ℚ))
-    rw [P.count_add_of_mem_α hα] at h₂
-    refine ⟨a, hα, P.α.count a - 1 - (i - P.blockStart a), by omega, ?_⟩
-    have := P.height_blockStart_add_of_mem_α hα (j := i - P.blockStart a) (by omega)
-    rw [Nat.add_sub_cancel' h₁] at this
-    rw [this]
-    push_cast [Nat.sub_sub, Nat.cast_sub h₁, Nat.cast_sub (by omega : 1 + (i - P.blockStart a) ≤
-      P.α.count a)]
-    ring
-
-/-- The recorded heights in up-step form: they are the heights from which the walk takes an
-up-step. -/
-theorem mem_recordedHeights_iff_exists_height_succ : h ∈ P.recordedHeights ↔
-    ∃ i < 2 * P.degree, P.height i = h ∧ P.height (i + 1) = h + 1 := by
-  rw [mem_recordedHeights_iff_exists_height]
-  constructor
-  · rintro ⟨i, hi, hα, rfl⟩
-    refine ⟨i, by simpa using hi, rfl, ?_⟩
-    rw [P.height_succ hi, P.step_of_mem hα]
-  · rintro ⟨i, hi, rfl, h'⟩
-    have hi' : i < P.sortedReps.length := by simpa using hi
-    refine ⟨i, hi', by_contra fun hα ↦ ?_, rfl⟩
-    have := P.height_succ hi'
-    rw [P.step_of_notMem hα] at this
-    omega
 
 /-- The up-steps of the walk are the positions in the blocks of the classes of `α`. -/
 private theorem filter_range_height_succ_eq_biUnion :
@@ -211,6 +167,33 @@ theorem recordedHeights_eq_map_height : P.recordedHeights =
   congr 1
   push_cast [Nat.sub_sub, Nat.cast_sub (by omega : 1 + j ≤ P.α.count a)]
   ring
+
+/-- The recorded heights in up-step form: they are the heights from which the walk takes an
+up-step. -/
+theorem mem_recordedHeights_iff_exists_height_succ : h ∈ P.recordedHeights ↔
+    ∃ i < 2 * P.degree, P.height i = h ∧ P.height (i + 1) = h + 1 := by
+  rw [recordedHeights_eq_map_height]
+  simp only [Multiset.mem_map, Multiset.mem_filter, Multiset.mem_range]
+  constructor
+  · rintro ⟨i, ⟨hi, hup⟩, rfl⟩
+    exact ⟨i, hi, rfl, hup⟩
+  · rintro ⟨i, hi, rfl, hup⟩
+    exact ⟨i, ⟨hi, hup⟩, rfl⟩
+
+/-- The recorded heights in walk form: they are the heights of the walk at the entries of the
+sorted list that come from `α`, the positions of its up-steps. -/
+theorem mem_recordedHeights_iff_exists_height : h ∈ P.recordedHeights ↔
+    ∃ i, ∃ hi : i < P.sortedReps.length,
+      (P.sortedReps[i] : AddCircle (1 : ℚ)) ∈ P.α ∧ P.height i = h := by
+  rw [mem_recordedHeights_iff_exists_height_succ]
+  constructor
+  · rintro ⟨i, hi, rfl, hup⟩
+    have hi' : i < P.sortedReps.length := by simpa using hi
+    refine ⟨i, hi', by_contra fun hα ↦ ?_, rfl⟩
+    rw [P.height_succ hi', P.step_of_notMem hα] at hup
+    omega
+  · rintro ⟨i, hi, hα, rfl⟩
+    exact ⟨i, by simpa using hi, rfl, by rw [P.height_succ hi, P.step_of_mem hα]⟩
 
 /-! ### The extreme heights -/
 
@@ -309,61 +292,56 @@ theorem weight_of_degree_eq_zero (hd : P.degree = 0) : P.weight = 0 := by
 
 /-! ### The extreme heights of the walk -/
 
+/-- For positive degree every height of the walk is reached at a position `j < 2d`, since the
+walk ends where it starts. -/
+private theorem exists_lt_two_mul_degree_height_eq (hd : 0 < P.degree) (l : ℕ) :
+    ∃ j < 2 * P.degree, P.height j = P.height l := by
+  rcases lt_or_ge l (2 * P.degree) with hl | hl
+  · exact ⟨l, hl, rfl⟩
+  · exact ⟨0, by omega, by rw [height_zero, P.height_of_two_mul_degree_le hl]⟩
+
 /-- The walk never rises above `maxHeight + 1`: its highest point is reached by an up-step. -/
 theorem height_le_maxHeight_add_one (i : ℕ) : P.height i ≤ P.maxHeight + 1 := by
   rcases Nat.eq_zero_or_pos P.degree with hd | hd
   · rw [P.height_of_two_mul_degree_le (by omega), P.maxHeight_of_degree_eq_zero hd]
     norm_num
-  -- The walk takes its greatest value at a position `k + 1 ≤ 2d`, since it ends where it starts.
-  obtain ⟨j, hj, hjmax⟩ := (Finset.range (2 * P.degree + 1)).exists_max_image P.height
-    ⟨0, by simp⟩
-  have hle (k : ℕ) : P.height k ≤ P.height j := by
-    rcases le_or_gt k (2 * P.degree) with hk | hk
-    · exact hjmax k (by simp only [Finset.mem_range]; omega)
-    · rw [P.height_of_two_mul_degree_le hk.le, ← P.height_zero]
-      exact hjmax 0 (by simp)
-  obtain ⟨k, hk, hkmax⟩ : ∃ k < 2 * P.degree, ∀ l, P.height l ≤ P.height (k + 1) := by
+  -- The walk takes its greatest value at a position `j < 2d`.
+  obtain ⟨j, hj, hjmax⟩ := (Finset.range (2 * P.degree)).exists_max_image P.height
+    ⟨0, by simpa⟩
+  rw [Finset.mem_range] at hj
+  have hle (l : ℕ) : P.height l ≤ P.height j := by
+    obtain ⟨m, hm, hml⟩ := P.exists_lt_two_mul_degree_height_eq hd l
+    exact hml ▸ hjmax m (Finset.mem_range.2 hm)
+  -- That value is reached by the step from `j - 1`, or from `2d - 1` when `j = 0`, since the walk
+  -- ends where it starts; that step is an up-step, so it leaves from a recorded height.
+  obtain ⟨k, hk, hkj⟩ : ∃ k < 2 * P.degree, P.height (k + 1) = P.height j := by
     rcases Nat.eq_zero_or_pos j with rfl | hj0
-    · refine ⟨2 * P.degree - 1, by omega, fun l ↦ ?_⟩
-      rw [Nat.sub_add_cancel (by omega), height_two_mul_degree, ← P.height_zero]
-      exact hle l
-    · refine ⟨j - 1, ?_, fun l ↦ ?_⟩
-      · simp only [Finset.mem_range] at hj
-        omega
-      · rw [Nat.sub_add_cancel hj0]
-        exact hle l
-  -- That step is an up-step, so it leaves from a recorded height.
+    · exact ⟨2 * P.degree - 1, by omega, by
+        rw [Nat.sub_add_cancel (by omega), height_two_mul_degree, height_zero]⟩
+    · exact ⟨j - 1, by omega, by rw [Nat.sub_add_cancel hj0]⟩
   have hup : P.height (k + 1) = P.height k + 1 := by
-    have := hkmax k
+    have := hle k
     rcases P.height_succ_eq_add_one_or_sub_one hk with h | h <;> omega
   have := P.le_maxHeight (P.mem_recordedHeights_iff_exists_height_succ.2 ⟨k, hk, rfl, hup⟩)
-  linarith [hkmax i]
+  linarith [hle i]
 
 /-- The walk never falls below `minHeight`: its lowest point is left by an up-step. -/
 theorem minHeight_le_height (i : ℕ) : P.minHeight ≤ P.height i := by
   rcases Nat.eq_zero_or_pos P.degree with hd | hd
   · rw [P.height_of_two_mul_degree_le (by omega), P.minHeight_of_degree_eq_zero hd]
-  -- The walk takes its least value at a position `k < 2d`, since it ends where it starts.
-  obtain ⟨j, hj, hjmin⟩ := (Finset.range (2 * P.degree + 1)).exists_min_image P.height
-    ⟨0, by simp⟩
-  have hle (k : ℕ) : P.height j ≤ P.height k := by
-    rcases le_or_gt k (2 * P.degree) with hk | hk
-    · exact hjmin k (by simp only [Finset.mem_range]; omega)
-    · rw [P.height_of_two_mul_degree_le hk.le, ← P.height_zero]
-      exact hjmin 0 (by simp)
-  obtain ⟨k, hk, hkmin⟩ : ∃ k < 2 * P.degree, ∀ l, P.height k ≤ P.height l := by
-    simp only [Finset.mem_range] at hj
-    rcases (Nat.lt_succ_iff.1 hj).lt_or_eq with hj | rfl
-    · exact ⟨j, hj, hle⟩
-    · refine ⟨0, by omega, fun l ↦ ?_⟩
-      rw [height_zero, ← P.height_two_mul_degree]
-      exact hle l
+  -- The walk takes its least value at a position `k < 2d`.
+  obtain ⟨k, hk, hkmin⟩ := (Finset.range (2 * P.degree)).exists_min_image P.height
+    ⟨0, by simpa⟩
+  rw [Finset.mem_range] at hk
+  have hle (l : ℕ) : P.height k ≤ P.height l := by
+    obtain ⟨m, hm, hml⟩ := P.exists_lt_two_mul_degree_height_eq hd l
+    exact hml ▸ hkmin m (Finset.mem_range.2 hm)
   -- The next step is an up-step, so the least value is a recorded height.
   have hup : P.height (k + 1) = P.height k + 1 := by
-    have := hkmin (k + 1)
+    have := hle (k + 1)
     rcases P.height_succ_eq_add_one_or_sub_one hk with h | h <;> omega
   have := P.minHeight_le (P.mem_recordedHeights_iff_exists_height_succ.2 ⟨k, hk, rfl, hup⟩)
-  linarith [hkmin i]
+  linarith [hle i]
 
 /-- For positive degree the walk ranges exactly over `[m, m + w + 1]`, with `m = minHeight` and
 `m + w = maxHeight`. -/
