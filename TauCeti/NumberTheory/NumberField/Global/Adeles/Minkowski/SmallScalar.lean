@@ -9,6 +9,7 @@ public import Mathlib.Analysis.SpecialFunctions.Log.Base
 public import Mathlib.NumberTheory.NumberField.Discriminant.Defs
 public import TauCeti.NumberTheory.NumberField.Global.Places.Basic
 import TauCeti.NumberTheory.NumberField.CanonicalEmbedding.ConvexBody
+import TauCeti.NumberTheory.NumberField.Global.Adeles.FiniteNorm
 import TauCeti.NumberTheory.NumberField.Global.Adeles.GeneralizedIndex
 
 /-!
@@ -40,7 +41,8 @@ A finite idele `t` with `‖t_v‖ = R v` at every finite place
 (`NumberField.FiniteAdeleRing.exists_units_forall_norm_apply_eq`) has as fractional ideal `𝔞` the
 set of the elements of `K` satisfying the finite conditions
 (`NumberField.FiniteAdeleRing.mem_toFractionalIdeal_iff_forall_norm_le`), and the absolute norm of
-`𝔞` is `(∏_v R v)⁻¹` (`NumberField.FiniteAdeleRing.genIndex_units_eq_inv_norm`). The hypothesis is
+`𝔞` is `(∏_v R v)⁻¹`
+(`NumberField.FiniteAdeleRing.absNorm_toFractionalIdeal_eq_inv_finprod_norm`). The hypothesis is
 then the criterion `NumberField.mixedEmbedding.minkowskiBound_le_volume_setOf_forall_normAtPlace_le`
 for the closed box of radii `R' w` and the ideal `𝔞`, and Minkowski's theorem for a fractional ideal
 and a closed box (`NumberField.mixedEmbedding.exists_ne_zero_mem_ideal_le`) produces `a`. Because
@@ -87,10 +89,8 @@ theorem exists_ne_zero_forall_norm_le (R : HeightOneSpectrum (𝓞 K) → ℝ)
   -- The fractional ideal of `t` has absolute norm `(∏_v R v)⁻¹`.
   have hN : (FractionalIdeal.absNorm (toFractionalIdeal t : FractionalIdeal (𝓞 K)⁰ K) : ℝ) =
       (∏ᶠ v, R v)⁻¹ := by
-    rw [← genIndex_units, genIndex_units_eq_inv_norm, norm_eq_finprod_of_unit, finprod_congr ht]
-  have hpos : 0 < ∏ᶠ v, R v := by
-    rw [← inv_pos, ← hN, ← genIndex_units]
-    exact_mod_cast genIndex_units_pos t
+    rw [absNorm_toFractionalIdeal_eq_inv_finprod_norm, finprod_congr ht]
+  have hpos : 0 < ∏ᶠ v, R v := finprod_congr ht ▸ finprod_norm_units_pos t
   have hle := minkowskiBound_le_volume_setOf_forall_normAtPlace_le (toFractionalIdeal t) hR' <| by
     rw [hN, inv_mul_le_iff₀ hpos]
     exact h

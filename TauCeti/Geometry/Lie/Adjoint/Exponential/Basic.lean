@@ -25,6 +25,8 @@ follow from the Lie-group structure.
 * `TauCeti.Lie.conj_mulInvariantExp_eq_adjointContinuousLinearEquiv`: the same formula with
   `adjointContinuousLinearEquiv g X` in place of `tangentAd g X`.
 * `TauCeti.Lie.conj_lieExp`: conjugating `lieExp X` by `g` gives the exponential of `Ad g X`.
+* `TauCeti.Lie.commute_lieExp_of_Ad_apply_eq_self`: if `Ad g X = X`, then `g` commutes with
+  `lieExp X`.
 -/
 
 public section
@@ -124,6 +126,15 @@ theorem conj_lieExp (g : G) (X : LeftInvariantDerivation I G) :
   rw [← leftInvariantDerivationLieEquivGroupLieAlgebra_apply,
     ← leftInvariantDerivationLieEquivGroupLieAlgebra_apply]
   exact (leftInvariantDerivationLieEquivGroupLieAlgebra_Ad (I := I) g X).symm
+
+/-- If the adjoint action of `g` fixes `X`, then `g` commutes with the exponential of `X`. -/
+theorem commute_lieExp_of_Ad_apply_eq_self {g : G} {X : LeftInvariantDerivation I G}
+    (h : Ad (I := I) g X = X) :
+    let _ : T2Space G := I.t2Space_of_lieGroup ∞
+    Commute g (lieExp (I := I) X) := by
+  have hconj := conj_lieExp (I := I) g X
+  rw [h] at hconj
+  exact mul_inv_eq_iff_eq_mul.mp hconj
 
 end Derivation
 

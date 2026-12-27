@@ -83,6 +83,8 @@ plane is counted
   `TauCeti.Floer.PSSPlane.capClass_eq_of_continuous`,
   `TauCeti.Floer.PSSPlane.orbitCapClass_eq_of_continuous`: the cap of a plane is constant along a
   continuous family of planes with a fixed asymptotic loop.
+* `TauCeti.Floer.PSSPlane.exists_isSmoothBasedCap`: the asymptotic loop of a plane has a smooth
+  based cap, if the end loops converge to a smooth loop through a chart.
 * `TauCeti.Floer.PSSPlane.pantsGlue_orbitCapClass_left`,
   `TauCeti.Floer.PSSPlane.pantsGlue_orbitCapClass_right`: a plane glued into an input of a seamed
   pair of pants gives a seamed cylinder.
@@ -338,6 +340,30 @@ theorem contMDiff_endLoopMap (p : PSSPlane) (hu : ContMDiff 𝓘(ℝ, ℝ × ℝ
     ContMDiff 𝓘(ℝ, ℝ × ℝ) I n (p.endLoopMap u) :=
   hu.comp ((contDiff_realChart p.contDiff_cylindricalEndLift).comp
     ((contDiff_const.mul contDiff_fst).prodMk contDiff_snd)).contMDiff
+
+/-- **A plane converging along its end caps its asymptotic loop smoothly.** If the end loops of a
+continuous plane `u` converge to `γ`, and converge pointwise through a chart `Φ` to a smooth
+periodic `ξ`, then `γ = Φ⁻¹ ∘ ξ` is smooth, and it is null-homotopic since `u` caps it, so `γ` has a
+smooth based cap. -/
+theorem exists_isSmoothBasedCap [FiniteDimensional ℝ E] [I.Boundaryless]
+    [IsManifold I ((⊤ : ℕ∞) : WithTop ℕ∞) M] [T2Space M] {V : Type*} [NormedAddCommGroup V]
+    [NormedSpace ℝ V] {y : M} {γ : Path y y}
+    {Φ : PartialDiffeomorph I 𝓘(ℝ, V) M V ((⊤ : ℕ∞) : WithTop ℕ∞)} {ξ : ℝ → V} (p : PSSPlane)
+    (hu : Continuous u)
+    (hγ : ∀ t : unitInterval, Tendsto (p.endLoopMap u) (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ t)))
+    (hξ : ContDiff ℝ ((⊤ : ℕ∞) : WithTop ℕ∞) ξ) (hξp : Function.Periodic ξ 1)
+    (hξΦ : ∀ t, ξ t ∈ Φ.target) (hsrc : ∀ t, ∀ᶠ s in atTop, p.endLoopMap u (s, t) ∈ Φ.source)
+    (hconv : ∀ t, Tendsto (fun s ↦ Φ (p.endLoopMap u (s, t))) atTop (𝓝 (ξ t))) :
+    ∃ w, IsSmoothBasedCap I γ w := by
+  refine exists_isSmoothBasedCap_iff.2 ⟨RawCap.nonempty_iff.1 ⟨p.rawCap hu hγ⟩,
+    fun t ↦ Φ.symm (ξ t), Φ.symm.contMDiffOn.comp_contMDiff hξ.contMDiff hξΦ,
+    fun t ↦ by simp only [hξp t], fun t ↦ ?_⟩
+  -- Along the end, `u` is `Φ⁻¹` of `Φ ∘ u`, which tends to `ξ`.
+  refine tendsto_nhds_unique (((Φ.symm.contMDiffOn.continuousOn.continuousAt
+    (Φ.open_target.mem_nhds (hξΦ t))).tendsto.comp (hconv t)).congr' ?_)
+    ((hγ t).comp (tendsto_id.prodMk tendsto_const_nhds))
+  filter_upwards [hsrc t] with s hs
+  exact Φ.left_inv hs
 
 end Smooth
 
