@@ -319,6 +319,8 @@ theorem primaryComponent_continuousCohomology_int_eq_bot (p : ℕ) [NeZero p] (m
     let S := (integralBocksteinShortExact G (p ^ k)).topShortExact
     have hincl := congrArg (fun f ↦ f.hom x)
       (coeffMap_integralBocksteinShortExact_incl G (p ^ k) (i + 1))
+    simp only [TopModuleCat.hom_nsmul, smul_apply, continuousCohomologyFunctor_obj,
+      TopModuleCat.hom_id, ContinuousLinearMap.id_apply] at hincl
     obtain ⟨y, rfl⟩ := (S.longExact_exact₁ i x).1 (hincl.trans hk)
     exact (map_nsmul (S.delta i).hom _ y).symm.trans
       ((congrArg _ (h k y)).trans (_root_.map_zero _))

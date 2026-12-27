@@ -11,6 +11,7 @@ public import TauCeti.RepresentationTheory.Homological.ContCohomology.Continuous
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Devissage
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.HomologySequence
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Shapiro.AllDegrees
+public import TauCeti.Topology.Algebra.ConstMulAction
 
 /-!
 # Finiteness of continuous cohomology with finite coefficients, from an open normal subgroup
@@ -80,9 +81,10 @@ theorem finite_continuousCohomology_of_forall_natCard_prime {N n : ℕ}
       Nat.card A ∣ N → (∀ (g : G) (a : A), g • a = a) →
       Finite (continuousCohomology n (ofDiscreteModule ℤ G A)))
     (M : Type u) [AddCommGroup M] [TopologicalSpace M] [DiscreteTopology M]
-    [DistribMulAction G M] [ContinuousSMul G M] [Finite M] (hN : ∀ m : M, N • m = 0)
+    [DistribMulAction G M] [Finite M] (hN : ∀ m : M, N • m = 0)
     (htriv : ∀ (g : G) (m : M), g • m = m) :
     Finite (continuousCohomology n (ofDiscreteModule ℤ G M)) := by
+  have : ContinuousSMul G M := TauCeti.continuousSMul_of_forall_smul_eq_self htriv
   -- dévissage along subgroups of prime order dividing `N`, inside the trivial modules killed by `N`
   -- (elaborated before unifying with the goal, which otherwise unfolds `ofDiscreteModule`)
   refine (finite_induction_of_exists_addSubgroup

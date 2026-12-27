@@ -106,49 +106,6 @@ theorem subsingleton_continuousCohomology_of_forall_strictCohomologicalDimension
     j).subsingleton_of_forall_primaryComponent_eq_bot
     fun p hp ↦ strictCohomologicalDimensionLE_iff.1 (h p hp) M (j + 1) hi
 
-/-- Let `0 → K → M → I → 0` and `0 → I → M → Q → 0` be short exact sequences of discrete
-`G`-modules such that the composite `M → I → M` is multiplication by `p`. If `Hʲ⁺¹(G, K)` and
-`Hʲ(G, Q)` vanish, then multiplication by `p` is injective on `Hʲ⁺¹(G, M)`. -/
-private theorem nsmul_right_injective_of_shortExact {K M I Q : Type u}
-    [AddCommGroup K] [TopologicalSpace K] [DiscreteTopology K] [DistribMulAction G K]
-    [AddCommGroup M] [TopologicalSpace M] [DiscreteTopology M] [DistribMulAction G M]
-    [ContinuousSMul G M]
-    [AddCommGroup I] [TopologicalSpace I] [DiscreteTopology I] [DistribMulAction G I]
-    [AddCommGroup Q] [TopologicalSpace Q] [DiscreteTopology Q] [DistribMulAction G Q]
-    (S₁ : DiscreteShortExact G K M I) (S₂ : DiscreteShortExact G I M Q)
-    (hS : ∀ m, S₂.incl (S₁.proj m) = p • m) (j : ℕ)
-    [Subsingleton (continuousCohomology (j + 1) (ofDiscreteModule ℤ G K))]
-    [Subsingleton (continuousCohomology j (ofDiscreteModule ℤ G Q))] :
-    Function.Injective
-      fun x : continuousCohomology (j + 1) (ofDiscreteModule ℤ G M) ↦ p • x := by
-  -- `Hʲ⁺¹(G, M) → Hʲ⁺¹(G, I)` and `Hʲ⁺¹(G, I) → Hʲ⁺¹(G, M)` are injective
-  have hinj₁ := S₁.coeffMap_proj_injective (n := j + 1)
-  have hinj₂ := S₂.coeffMap_incl_injective (n := j)
-  -- multiplication by `p` on `M`, as the composite `M → I → M`
-  have hfac : ofDiscreteModuleMap (nsmulAddMonoidHom p : M →+ M).toIntLinearMap
-        (fun g m ↦ smul_comm p g m) =
-      ofDiscreteModuleMap S₁.proj.toIntLinearMap S₁.proj_equivariant ≫
-        ofDiscreteModuleMap S₂.incl.toIntLinearMap S₂.incl_equivariant := by
-    ext m
-    exact (hS m).symm
-  have hmap : (continuousCohomologyFunctor ℤ G (j + 1)).map
-      (ofDiscreteModuleMap (nsmulAddMonoidHom p : M →+ M).toIntLinearMap
-        (fun g m ↦ smul_comm p g m)) =
-      p • 𝟙 (continuousCohomology (j + 1) (ofDiscreteModule ℤ G M)) :=
-    ContinuousCohomology.coeffMap_nsmulAddMonoidHom (G := G) p (j + 1)
-  rw [hfac, CategoryTheory.Functor.map_comp] at hmap
-  have hcomp (x : continuousCohomology (j + 1) (ofDiscreteModule ℤ G M)) :
-      p • x = (continuousCohomologyFunctor _ _ (j + 1)).map
-        (ofDiscreteModuleMap S₂.incl.toIntLinearMap S₂.incl_equivariant)
-          ((continuousCohomologyFunctor _ _ (j + 1)).map
-            (ofDiscreteModuleMap S₁.proj.toIntLinearMap S₁.proj_equivariant) x) := by
-    simpa only [ConcreteCategory.comp_apply, TopModuleCat.hom_nsmul, smul_apply,
-      continuousCohomologyFunctor_obj, TopModuleCat.hom_id, ContinuousLinearMap.id_apply] using
-      (congrArg (fun f ↦ (f : continuousCohomology (j + 1) _ ⟶ _) x) hmap).symm
-  refine fun x y hxy ↦ hinj₁ (hinj₂ ?_)
-  rw [← hcomp, ← hcomp]
-  exact hxy
-
 /-- **Multiplication by `p` is injective above `cd_p + 1`.** For a topological group `G` with
 `CohomologicalDimensionLE p G n`, multiplication by `p` is injective on `Hⁱ(G, M)` for every
 `i > n + 1` and every discrete `G`-module `M` with continuous action, `p`-primary or not. -/
@@ -195,9 +152,10 @@ theorem CohomologicalDimensionLE.nsmul_right_injective {n : ℕ}
     | H m => exact ⟨1, (QuotientAddGroup.eq_zero_iff _).2 (by simp [I])⟩
   have := cohomologicalDimensionLE_iff.1 h K hKp (j + 1) (by omega)
   have := cohomologicalDimensionLE_iff.1 h (M ⧸ I) hQp j (by omega)
-  exact nsmul_right_injective_of_shortExact S₁ S₂
-    (fun m ↦ congrArg (fun f : I →+ M ↦ f (S₁.proj m))
-      (DiscreteShortExact.ofAddSubgroup_incl I hI)) j
+  refine S₁.nsmul_right_injective_of_shortExact S₂ (fun m ↦ ?_) j
+  simp only [S₂, DiscreteShortExact.ofAddSubgroup_incl, S₁, AddSubgroup.coe_subtype]
+  exact (AddMonoidHom.coe_rangeRestrict (nsmulAddMonoidHom p : M →+ M) m).trans
+    (nsmulAddMonoidHom_apply p m)
 
 /-- **`cd_p ≤ n` implies `scd_p ≤ n + 1`** (NSW (3.3.3)). For a topological group `G`, if `Hⁱ(G, A)`
 vanishes for every `i > n` and every discrete `p`-primary torsion `G`-module `A`, then the

@@ -28,7 +28,8 @@ sequence. This applies to compact coefficients, for which the section exists whe
 modules are profinite as additive groups
 (`AddMonoidHom.exists_continuous_section_of_surjective`), and to sequences such as
 `0 → T → V → V/T → 0` for a lattice `T` in a `ℚ_p`-vector space, where the quotient is discrete.
-For discrete coefficients it is the long exact sequence of
+For compact `G` and discrete coefficients the sequence agrees, after forgetting topologies, with the
+long exact sequence of
 `TauCeti.RepresentationTheory.Homological.ContCohomology.HomologySequence`.
 
 The connecting map `δ` is the snake-lemma connecting map of the short exact sequence of

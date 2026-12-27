@@ -20,8 +20,8 @@ A finite `p`-primary module `M` is killed by some `p ^ k`. The sequence
 `M / pM` is killed by `p`. Exactness in the middle of the cohomology sequence gives the induction.
 The action need not be trivial, and `G` need not be pro-`p`.
 
-Combined with the finite single-degree criterion, this gives a test for `cd_p G ≤ n` using
-only degree `n + 1` and finite coefficients killed by `p`. These are finite vector spaces over
+Combined with the finite single-degree criterion, this gives, for compact `G` and `p ≠ 0`, a test
+for `cd_p G ≤ n` using only degree `n + 1` and finite coefficients killed by `p`. These are finite vector spaces over
 `ZMod p` when `p` is prime, so the criterion is the reduction preceding the test on simple
 representations of finite quotients.
 
