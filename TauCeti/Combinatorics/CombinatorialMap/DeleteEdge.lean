@@ -225,9 +225,8 @@ private theorem coe_deleteEdge_facePerm_apply [Finite D] (d : ({r, M.α r}ᶜ : 
     · exact openFacePerm_self.symm
     · exact openFacePerm_α.symm
   · rw [openFacePerm_of_mem d.property, facePerm_apply]
-  · obtain ⟨n, hn, h⟩ := mem_periodicPts.1 (M.σ.injective.mem_periodicPts (M.α d))
-    exact positiveReturnTime_ne_top_iff.2
-      ⟨n, hn, h.eq.symm ▸ M.mapsTo_α_compl_pair r d.property⟩
+  · exact positiveReturnTime_ne_top_of_mem_periodicPts (M.σ.injective.mem_periodicPts (M.α d))
+      (M.mapsTo_α_compl_pair r d.property)
 
 private theorem sameCycle_facePerm_deleteEdge_iff [Finite D] {d d' : ({r, M.α r}ᶜ : Set D)} :
     (M.deleteEdge r).facePerm.SameCycle d d' ↔ (openFacePerm M r).SameCycle d d' :=
