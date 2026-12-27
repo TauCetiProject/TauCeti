@@ -110,8 +110,8 @@ theorem identityComponentHopfIdeal_toIdeal_eq_ker_baseChangeMap_coordinateInl_if
       (baseChangeMap_surjective (D).coordinateInl (D).coordinateInl_surjective)
     exact (PrimeSpectrum.homeomorphOfRingEquiv e).connectedSpace_iff.mp hI
   intro h
-  refine le_antisymm (identityComponentHopfIdeal_toIdeal_le_ker_of_connected
-    (baseChangeMap (K := K) (D).coordinateInl)) ?_
+  refine le_antisymm (HopfAlgebra.identityComponentHopfIdeal_toIdeal_le_ker
+    (baseChangeMap (K := K) (D).coordinateInl).hom) ?_
   intro x hx
   apply Ideal.Quotient.eq_zero_iff_mem.mp
   exact ker_baseChangeMap_coordinateInl_le_ker a K

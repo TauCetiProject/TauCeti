@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Homology.Single
 public import TauCeti.Algebra.Homology.MixedComplex.DegreeZero
+public import TauCeti.RingTheory.CyclicCohomology.Normalized.HKR.Antisymmetrization
 public import TauCeti.RingTheory.CyclicCohomology.Normalized.MixedComplex
 
 /-!
@@ -49,52 +50,12 @@ example : normalizedHochschildChains R R 0 ≃ₗ[R] R := zeroEquiv R R
 example : B R R 0 (tensor R R 0 ![1]) = 0 :=
   Subsingleton.elim _ _
 
-/-- The normalized Hochschild complex of `R` over itself is zero in positive degrees. -/
-lemma isZero_chainComplex_X_succ (n : ℕ) : IsZero ((chainComplex R R).X (n + 1)) :=
-  (ModuleCat.isZero_of_subsingleton (.of R (normalizedHochschildChains R R (n + 1)))).of_iso
-    (chainComplexXIso R R (n + 1))
-
 /-- `HHₙ(R/R) = 0` for `n ≥ 1`. -/
 theorem isZero_homology_succ (n : ℕ) : IsZero ((chainComplex R R).homology (n + 1)) :=
-  ShortComplex.isZero_homology_of_isZero_X₂ _ (isZero_chainComplex_X_succ R n)
+  ShortComplex.isZero_homology_of_isZero_X₂ _ (isZero_chainComplex_self_X_succ R n)
 
-/-- `HH₀(R/R) ≅ R`. -/
-noncomputable def homologyZeroIso : (chainComplex R R).homology 0 ≅ ModuleCat.of R R :=
-  ((chainComplex R R).isoHomologyπ 1 0 (by simp)
-      ((isZero_chainComplex_X_succ R 0).eq_of_src _ _)).symm ≪≫
-    (chainComplex R R).iCyclesIso 0 0 (by simp) ((chainComplex R R).shape _ _ (by simp)) ≪≫
-    chainComplexXIso R R 0 ≪≫ (zeroEquiv R R).toModuleIso
-
-/-- `homologyZeroIso` sends the class of a degree-zero cycle to its image under `zeroEquiv`. -/
-@[reassoc (attr := simp), elementwise (attr := simp)]
-theorem homologyπ_homologyZeroIso_hom :
-    (chainComplex R R).homologyπ 0 ≫ (homologyZeroIso R).hom =
-      (chainComplex R R).iCycles 0 ≫ (chainComplexXIso R R 0).hom ≫
-        ModuleCat.ofHom (zeroEquiv R R).toLinearMap := by
-  simp [homologyZeroIso]
-
-/-- `homologyZeroIso` sends `r` back to the class of the degree-zero chain `r`. -/
-@[simp]
-theorem homologyZeroIso_inv_apply (r : R) :
-    (homologyZeroIso R).inv r = (chainComplex R R).homologyπ 0
-      (((chainComplex R R).iCyclesIso 0 0 (by simp) ((chainComplex R R).shape _ _ (by simp))).inv
-        ((chainComplexXIso R R 0).inv (tensor R R 0 fun _ ↦ r))) := by
-  apply (ModuleCat.mono_iff_injective (homologyZeroIso R).hom).1 inferInstance
-  rw [Iso.inv_hom_id_apply, homologyπ_homologyZeroIso_hom_apply,
-    ← HomologicalComplex.iCyclesIso_hom _ 0 0 (by simp) ((chainComplex R R).shape _ _ (by simp)),
-    Iso.inv_hom_id_apply]
-  simp
-
-open ComplexShape in
-/-- The normalized Hochschild mixed complex of `R` over itself vanishes away from degree zero. -/
-lemma isZero_mixedComplex_X {i : ℤ} (hi : i ≠ 0) : IsZero ((mixedComplex R R).complex.X i) := by
-  rw [mixedComplex_complex]
-  rcases lt_or_ge i 0 with h | h
-  · exact (chainComplex R R).isZero_extend_embeddingDownNatDownInt_X h
-  · obtain ⟨n, rfl⟩ := Int.eq_ofNat_of_zero_le h
-    obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : n ≠ 0)
-    exact (isZero_chainComplex_X_succ R m).of_iso
-      ((chainComplex R R).extendXIso _ (embeddingDownNatDownInt_f (m + 1)))
+/-- `HH₀(R/R) ≃ R`, as for every commutative algebra. -/
+noncomputable example : (chainComplex R R).homology 0 ≃ₗ[R] R := hkrZeroEquiv R R
 
 /-- `(R, 0, 0)`: `R` in degree zero with `b = B = 0`, as a mixed complex. -/
 noncomputable abbrev unitMixedComplex : MixedComplex (ModuleCat R) :=
@@ -115,18 +76,19 @@ noncomputable def mixedComplexIso : mixedComplex R R ≅ unitMixedComplex R :=
       (fun i ↦ if h : i = 0 then
           (mixedComplex R R).complex.XIsoOfEq h ≪≫ mixedComplexXZeroIso R ≪≫
             (HomologicalComplex.singleObjXIsoOfEq _ 0 _ i h).symm
-        else (isZero_mixedComplex_X R h).iso (HomologicalComplex.isZero_single_obj_X _ _ _ _ h))
+        else (isZero_mixedComplex_self_X R h).iso
+          (HomologicalComplex.isZero_single_obj_X _ _ _ _ h))
       (fun i j hij ↦ by
         by_cases h : i = 0
         · have hj : j ≠ 0 := by rw [ComplexShape.down_Rel] at hij; omega
           exact (HomologicalComplex.isZero_single_obj_X _ _ _ _ hj).eq_of_tgt _ _
-        · exact (isZero_mixedComplex_X R h).eq_of_src _ _))
+        · exact (isZero_mixedComplex_self_X R h).eq_of_src _ _))
     (fun i j ↦ by
       rw [MixedComplex.ofComplex_obj_B, comp_zero]
       by_cases hij : i + 1 = j
       · by_cases h : i = 0
         · exact ((HomologicalComplex.isZero_single_obj_X _ _ _ j (by omega)).eq_of_tgt _ _).symm
-        · exact ((isZero_mixedComplex_X R h).eq_of_src _ _).symm
+        · exact ((isZero_mixedComplex_self_X R h).eq_of_src _ _).symm
       · rw [(mixedComplex R R).shape_B i j hij, zero_comp])
 
 /-- The normalized Hochschild mixed complex of `R` over itself is quasi-isomorphic to
@@ -142,7 +104,7 @@ theorem quasiIso_mixedComplexIso :
 of `u ^ (-m)`. -/
 noncomputable def cyclicHomologyIso (n : ℤ) (m : ℕ) (h : n = 2 * m) :
     (mixedComplex R R).cyclic.homology n ≅ ModuleCat.of R R :=
-  MixedComplex.cyclicHomologyIsoOfIsZero (fun _ ↦ isZero_mixedComplex_X R) n m (by omega) ≪≫
+  MixedComplex.cyclicHomologyIsoOfIsZero (fun _ ↦ isZero_mixedComplex_self_X R) n m (by omega) ≪≫
     mixedComplexXZeroIso R
 
 /-- The isomorphism `HC_n(R/R) ≅ R` sends the class of a cycle to its component in the column of
@@ -151,7 +113,8 @@ noncomputable def cyclicHomologyIso (n : ℤ) (m : ℕ) (h : n = 2 * m) :
 lemma homologyπ_cyclicHomologyIso_hom (n : ℤ) (m : ℕ) (h : n = 2 * m) :
     (mixedComplex R R).cyclic.homologyπ n ≫ (cyclicHomologyIso R n m h).hom =
       (mixedComplex R R).cyclic.iCycles n ≫
-        (MixedComplex.cyclicXIsoOfIsZero (fun _ ↦ isZero_mixedComplex_X R) n m (by omega)).hom ≫
+        (MixedComplex.cyclicXIsoOfIsZero
+            (fun _ ↦ isZero_mixedComplex_self_X R) n m (by omega)).hom ≫
           (mixedComplexXZeroIso R).hom := by
   simp [cyclicHomologyIso]
 
@@ -165,17 +128,14 @@ theorem cyclicHomologyS_cyclicHomologyIso_hom (n : ℤ) (m : ℕ) (h : n = 2 * (
   exact MixedComplex.cyclicHomologyS_cyclicHomologyIsoOfIsZero_hom_assoc _ n m (by omega) _
 
 /-- `HC_n(R/R) = 0` for odd `n`. -/
-theorem isZero_cyclic_homology_of_odd {n : ℤ} (hn : Odd n) :
-    IsZero ((mixedComplex R R).cyclic.homology n) :=
-  MixedComplex.isZero_cyclic_homology_of_isZero (fun _ ↦ isZero_mixedComplex_X R) fun i ↦ by
-    obtain ⟨k, rfl⟩ := hn
-    omega
+example {n : ℤ} (hn : Odd n) : IsZero ((mixedComplex R R).cyclic.homology n) :=
+  isZero_mixedComplex_self_cyclic_homology_of_odd R hn
 
 /-- `HC⁻_n(R/R) ≅ R` for `n = -2 m ≤ 0`: `r` corresponds to the class of `r` as the coefficient
 of `u ^ m`. -/
 noncomputable def negativeCyclicHomologyIso (n : ℤ) (m : ℕ) (h : n = -(2 * m)) :
     (mixedComplex R R).negativeCyclic.homology n ≅ ModuleCat.of R R :=
-  MixedComplex.negativeCyclicHomologyIsoOfIsZero (fun _ ↦ isZero_mixedComplex_X R) n m
+  MixedComplex.negativeCyclicHomologyIsoOfIsZero (fun _ ↦ isZero_mixedComplex_self_X R) n m
       (by omega) ≪≫
     mixedComplexXZeroIso R
 
@@ -201,13 +161,13 @@ theorem negativeCyclicHomologyU_negativeCyclicHomologyIso_hom (n : ℤ) (m : ℕ
 /-- `HC⁻_n(R/R) = 0` for `n > 0`. -/
 theorem isZero_negativeCyclic_homology_of_pos {n : ℤ} (hn : 0 < n) :
     IsZero ((mixedComplex R R).negativeCyclic.homology n) :=
-  MixedComplex.isZero_negativeCyclic_homology_of_isZero (fun _ ↦ isZero_mixedComplex_X R)
+  MixedComplex.isZero_negativeCyclic_homology_of_isZero (fun _ ↦ isZero_mixedComplex_self_X R)
     fun i ↦ by omega
 
 /-- `HC⁻_n(R/R) = 0` for odd `n`. -/
 theorem isZero_negativeCyclic_homology_of_odd {n : ℤ} (hn : Odd n) :
     IsZero ((mixedComplex R R).negativeCyclic.homology n) :=
-  MixedComplex.isZero_negativeCyclic_homology_of_isZero (fun _ ↦ isZero_mixedComplex_X R)
+  MixedComplex.isZero_negativeCyclic_homology_of_isZero (fun _ ↦ isZero_mixedComplex_self_X R)
     fun i ↦ by
       obtain ⟨k, rfl⟩ := hn
       omega
@@ -216,7 +176,7 @@ theorem isZero_negativeCyclic_homology_of_odd {n : ℤ} (hn : Odd n) :
 coefficient of `u ^ (-m)`. -/
 noncomputable def periodicCyclicHomologyIso (n m : ℤ) (h : n = 2 * m) :
     (mixedComplex R R).periodicCyclic.homology n ≅ ModuleCat.of R R :=
-  MixedComplex.periodicCyclicHomologyIsoOfIsZero (fun _ ↦ isZero_mixedComplex_X R) n m h ≪≫
+  MixedComplex.periodicCyclicHomologyIsoOfIsZero (fun _ ↦ isZero_mixedComplex_self_X R) n m h ≪≫
     mixedComplexXZeroIso R
 
 /-- The isomorphism `HP_n(R/R) ≅ R` sends the class of a cycle to its coefficient of
@@ -225,14 +185,14 @@ noncomputable def periodicCyclicHomologyIso (n m : ℤ) (h : n = 2 * m) :
 lemma homologyπ_periodicCyclicHomologyIso_hom (n m : ℤ) (h : n = 2 * m) :
     (mixedComplex R R).periodicCyclic.homologyπ n ≫ (periodicCyclicHomologyIso R n m h).hom =
       (mixedComplex R R).periodicCyclic.iCycles n ≫
-        (MixedComplex.periodicCyclicXIsoOfIsZero (fun _ ↦ isZero_mixedComplex_X R) n m h).hom ≫
+        (MixedComplex.periodicCyclicXIsoOfIsZero (fun _ ↦ isZero_mixedComplex_self_X R) n m h).hom ≫
           (mixedComplexXZeroIso R).hom := by
   simp [periodicCyclicHomologyIso]
 
 /-- `HP_n(R/R) = 0` for odd `n`. -/
 theorem isZero_periodicCyclic_homology_of_odd {n : ℤ} (hn : Odd n) :
     IsZero ((mixedComplex R R).periodicCyclic.homology n) :=
-  MixedComplex.isZero_periodicCyclic_homology_of_isZero (fun _ ↦ isZero_mixedComplex_X R) hn
+  MixedComplex.isZero_periodicCyclic_homology_of_isZero (fun _ ↦ isZero_mixedComplex_self_X R) hn
 
 /-- `HC_2(R/R) ≅ R` whereas `HC⁻_2(R/R) = 0`, so the cyclic and negative cyclic totalizations
 differ for `R` over itself as soon as `R` is nonzero. -/
