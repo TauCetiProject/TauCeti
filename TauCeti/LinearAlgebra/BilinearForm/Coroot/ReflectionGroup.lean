@@ -46,12 +46,6 @@ variable {K V : Type*} [Field K] [AddCommGroup V] [Module K V] {B : LinearMap.Bi
   {t : Submodule K V} {hB : (B.restrict t).toQuadraticMap.Anisotropic} [FiniteDimensional K t]
   {S : Set (Dual K t)}
 
-/-- In characteristic two every coroot is zero. -/
-private theorem coroot_eq_zero_of_two_eq_zero (h2 : (2 : K) = 0) (γ : Dual K t) :
-    B.coroot hB γ = 0 := by
-  obtain ⟨a, ha⟩ := exists_forall_apply_eq hB γ
-  rw [coroot_eq_of_forall_apply_eq hB ha, h2, zero_div, zero_smul]
-
 /-- The coroot of a nonzero form is a reflective vector of `t`. -/
 theorem isReflective_coroot [NeZero (2 : K)] {γ : Dual K t} (hγ : γ ≠ 0) :
     IsReflective (B.restrict t) (B.coroot hB γ) := by
@@ -66,6 +60,7 @@ theorem ne_zero_of_isReflective_coroot {γ : Dual K t}
   simpa using h.regular.ne_zero
 
 /-- The form that Mathlib attaches to the coroot of `γ`, as a reflective vector, is `γ`. -/
+@[simp]
 theorem isReflective_coroot_coroot {γ : Dual K t}
     (h : IsReflective (B.restrict t) (B.coroot hB γ)) :
     IsReflective.coroot (B.restrict t) h = γ := by

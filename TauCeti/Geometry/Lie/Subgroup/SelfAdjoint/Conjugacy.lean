@@ -225,6 +225,7 @@ theorem IsRegularElement.smul (hH₀ : G.IsRegularElement 𝔞 H₀)
 
 /-- **`N_K(𝔞)` permutes the restricted roots**: `H ↦ μ (k * H * kᵀ)` is a restricted root if and
 only if `μ` is one. If `Z` is a root vector for `μ`, then `k⁻¹ * Z * k` is one for the other. -/
+@[simp↓]
 theorem comp_orthogonalNormalizerRepresentation_mem_restrictedRoots_iff
     (k : G.orthogonalNormalizer 𝔞) {μ : Dual ℝ 𝔞} :
     μ ∘ₗ G.orthogonalNormalizerRepresentation 𝔞 k ∈ G.restrictedRoots 𝔞 ↔

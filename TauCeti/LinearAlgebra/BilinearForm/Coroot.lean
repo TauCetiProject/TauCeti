@@ -40,7 +40,8 @@ abelian subalgebra.
   (`LinearMap.BilinForm.eq_zero_of_mem_span_coroot`).
 * The coroot of `c γ` is `c⁻¹ γ^∨` (`LinearMap.BilinForm.coroot_smul`), in particular the coroot of
   `-γ` is `-γ^∨` (`LinearMap.BilinForm.coroot_neg`), and the coroot of a nonzero form is nonzero
-  (`LinearMap.BilinForm.coroot_ne_zero`).
+  (`LinearMap.BilinForm.coroot_ne_zero`), except in characteristic two, where every coroot is zero
+  (`LinearMap.BilinForm.coroot_eq_zero_of_two_eq_zero`).
 * The reflection `δ - δ(γ^∨) γ` of a nonzero form `δ` is nonzero
   (`LinearMap.BilinForm.sub_apply_coroot_smul_ne_zero`).
 * A nonzero form is recovered from its coroot `c` as `γ = (2 / B(c, c)) B(c, ·)`
@@ -181,6 +182,12 @@ theorem coroot_smul (c : K) (γ : Dual K t) : B.coroot hB (c • γ) = c⁻¹ �
 @[simp]
 theorem coroot_neg (γ : Dual K t) : B.coroot hB (-γ) = -B.coroot hB γ := by
   rw [← neg_one_smul K γ, coroot_smul, inv_neg, inv_one, neg_one_smul]
+
+/-- In characteristic two every coroot is zero. -/
+theorem coroot_eq_zero_of_two_eq_zero (h2 : (2 : K) = 0) (γ : Dual K t) :
+    B.coroot hB γ = 0 := by
+  obtain ⟨a, ha⟩ := exists_forall_apply_eq hB γ
+  rw [coroot_eq_of_forall_apply_eq hB ha, h2, zero_div, zero_smul]
 
 variable [NeZero (2 : K)]
 
