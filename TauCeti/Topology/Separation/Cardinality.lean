@@ -20,8 +20,9 @@ which is how a representation on a large Hilbert space is reduced to subrepresen
 Hilbert spaces in a fixed universe.
 
 Let `f : A → X` be a map with dense range into a Hausdorff space. A point of `X` is determined by
-the trace of its neighbourhood filter on `A`, so `X` has at most `2 ^ 2 ^ #A` points,
-`DenseRange.lift_mk_le_two_pow_two_pow`.
+the trace of its neighbourhood filter on `A` (`DenseRange.injective_comap_nhds_sets`).
+Thus `X` has at most `2 ^ 2 ^ #A` points (`DenseRange.lift_mk_le_two_pow_two_pow`), and if
+`A` is `w`-small then so is `X` (`DenseRange.small`).
 
 For a Fréchet–Urysohn space there is also the bound `#A ^ ℵ₀`, which is stronger when `A` is
 infinite: `DenseRange.lift_mk_le_pow_aleph0` in `TauCeti.Topology.Sequences.Small`.
@@ -33,29 +34,33 @@ universe u v w
 
 open Cardinal Filter Topology
 
+/-- For a map with dense range into a Hausdorff space, the sets in the pullback of a point's
+neighbourhood filter determine that point. -/
+theorem DenseRange.injective_comap_nhds_sets {X : Type u} {A : Type v} [TopologicalSpace X]
+    [T2Space X] {f : A → X} (hf : DenseRange f) :
+    Function.Injective (fun x : X ↦ (comap f (𝓝 x)).sets) := by
+  intro x y hxy
+  have : (comap f (𝓝 x)).NeBot := comap_neBot fun _ ht ↦ hf.mem_nhds ht
+  exact tendsto_nhds_unique tendsto_comap (tendsto_iff_comap.2 (filter_eq hxy).le)
+
 /-- A Hausdorff space that receives a map with dense range from `A` has cardinality at most
 `2 ^ 2 ^ #A`. -/
 theorem DenseRange.lift_mk_le_two_pow_two_pow {X : Type u} {A : Type v} [TopologicalSpace X]
     [T2Space X] {f : A → X} (hf : DenseRange f) :
     Cardinal.lift.{v} #X ≤ (2 : Cardinal) ^ (2 : Cardinal) ^ Cardinal.lift.{u} #A := by
-  have hinj : Function.Injective (fun x : X ↦ (comap f (𝓝 x)).sets) := by
-    intro x y hxy
-    have : (comap f (𝓝 x)).NeBot := comap_neBot fun _ ht ↦ hf.mem_nhds ht
-    exact tendsto_nhds_unique tendsto_comap (tendsto_iff_comap.2 (filter_eq hxy).le)
-  simpa [mk_set] using lift_mk_le_lift_mk_of_injective hinj
+  simpa [mk_set] using lift_mk_le_lift_mk_of_injective hf.injective_comap_nhds_sets
+
+/-- A Hausdorff space that receives a map with dense range from a `w`-small type is `w`-small. -/
+theorem DenseRange.small {X : Type u} {A : Type v} [TopologicalSpace X] [T2Space X]
+    [Small.{w} A] {f : A → X} (hf : DenseRange f) : Small.{w} X :=
+  small_of_injective hf.injective_comap_nhds_sets
 
 namespace Set
 
 /-- In a Hausdorff space, the closure of a `w`-small set is `w`-small: a point of the closure is
 determined by the trace of its neighbourhood filter on the set. -/
 theorem small_closure {X : Type*} [TopologicalSpace X] [T2Space X] (s : Set X) [Small.{w} s] :
-    Small.{w} (closure s) := by
-  refine small_of_injective (β := Set (Set s))
-    (f := fun x : closure s ↦ (Filter.comap ((↑) : s → X) (𝓝 x.val)).sets) fun x y hxy ↦ ?_
-  have hxy : Filter.comap ((↑) : s → X) (𝓝 x.val) = Filter.comap (↑) (𝓝 y.val) :=
-    Filter.filter_eq hxy
-  have : (Filter.comap ((↑) : s → X) (𝓝 x.val)).NeBot := mem_closure_iff_comap_neBot.mp x.property
-  exact Subtype.ext
-    (tendsto_nhds_unique Filter.tendsto_comap (Filter.tendsto_comap.mono_left hxy.le))
+    Small.{w} (closure s) :=
+  ((denseRange_inclusion_iff (subset_closure : s ⊆ closure s)).2 subset_rfl).small
 
 end Set

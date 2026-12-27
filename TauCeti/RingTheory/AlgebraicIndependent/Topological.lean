@@ -177,8 +177,7 @@ theorem small_of_topologicalTrdeg_lt_top [T2Space L] [Small.{w} K]
   let R := Algebra.adjoin K (Set.range ((↑) : s → A))
   have : Algebra.IsAlgebraic R A := hs.isAlgebraic
   have : Small.{w} A := Algebra.IsAlgebraic.small R A
-  have := Set.small_closure.{w} (A : Set L)
-  rwa [hA.closure_eq, small_univ_iff] at this
+  exact hA.denseRange_subtypeVal.small
 
 /-- The topological transcendence degree vanishes if and only if some dense intermediate field is
 algebraic over `K`. -/
