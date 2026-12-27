@@ -74,6 +74,27 @@ theorem edist_le_propagation {x y : X} {v : E x} (hv : T (lp.single p x v) y ≠
     edist x y ≤ T.propagation :=
   le_of_not_gt fun h => hv (propagation_le_iff.mp le_rfl x y v h)
 
+/-- The extended diameter bounds the propagation of every operator on the sum. -/
+theorem propagation_le_ediam (T : lp E p →L[𝕜] lp E p) :
+    T.propagation ≤ Metric.ediam (Set.univ : Set X) := by
+  simp only [propagation, Metric.ediam, Set.mem_univ, iSup_true, iSup_le_iff]
+  exact fun x y _ => le_iSup_of_le x (le_iSup_of_le y le_rfl)
+
+/-- On scalar sums the diameter bound is sharp. For each pair of indices, the operator
+copying the first coordinate to the second witnesses their distance as a lower bound. -/
+theorem iSup_propagation_eq_ediam (𝕜 X : Type*) [NormedField 𝕜] [EDist X]
+    (p : ℝ≥0∞) [Fact (1 ≤ p)] :
+    (⨆ T : lp (fun _ : X => 𝕜) p →L[𝕜] lp (fun _ : X => 𝕜) p, T.propagation) =
+      Metric.ediam (Set.univ : Set X) := by
+  classical
+  refine le_antisymm (iSup_le propagation_le_ediam) ?_
+  simp only [Metric.ediam, iSup_le_iff]
+  intro x _ y _
+  let T := (lp.singleContinuousLinearMap 𝕜 (fun _ : X => 𝕜) p y).comp
+    (lp.evalCLM 𝕜 (fun _ : X => 𝕜) p x)
+  refine le_iSup_of_le T (edist_le_propagation (v := 1) ?_)
+  simp [T]
+
 open Classical in
 /-- Blocks at distances strictly greater than the propagation vanish. -/
 theorem apply_lp_single_eq_zero_of_propagation_lt {x y : X} (v : E x)
