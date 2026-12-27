@@ -50,6 +50,8 @@ chooses one of its points.
 
 An open set is not preconnected exactly when it is the union of two disjoint nonempty open sets
 (`IsOpen.not_isPreconnected_iff`), as for clopen sets in Mathlib.
+The union of two closed sets is disconnected by removing a set that contains their common points and
+neither of the two sets (`IsClosed.not_isPreconnected_union_sdiff`).
 In a normal space two disjoint open sets can cover a closed set that fails to be preconnected
 while each meeting it (`IsClosed.exists_isOpen_disjoint_of_not_isPreconnected`).
 
@@ -296,6 +298,17 @@ theorem IsOpen.not_isPreconnected_iff {s : Set α} (hs : IsOpen s) :
   · rintro ⟨a, b, ha, hb, ⟨x, hx⟩, ⟨y, hy⟩, hab, rfl⟩ h
     obtain ⟨z, -, hza, hzb⟩ := h a b ha hb subset_rfl ⟨x, Or.inl hx, hx⟩ ⟨y, Or.inr hy, hy⟩
     exact disjoint_left.1 hab hza hzb
+
+/-- The union of two closed sets is disconnected by removing a set `u` that contains all their
+common points, provided that `u` contains neither of the two sets. -/
+theorem IsClosed.not_isPreconnected_union_sdiff {s t u : Set α} (hs : IsClosed s) (ht : IsClosed t)
+    (hu : s ∩ t ⊆ u) (hsu : (s \ u).Nonempty) (htu : (t \ u).Nonempty) :
+    ¬ IsPreconnected ((s ∪ t) \ u) := fun h ↦ by
+  obtain ⟨a, ha⟩ := hsu
+  obtain ⟨b, hb⟩ := htu
+  obtain ⟨x, hx, hxst⟩ := isPreconnected_closed_iff.1 h s t hs ht sdiff_subset
+    ⟨a, ⟨Or.inl ha.1, ha.2⟩, ha.1⟩ ⟨b, ⟨Or.inr hb.1, hb.2⟩, hb.1⟩
+  exact hx.2 (hu hxst)
 
 /-- In a normal space a closed set that is not preconnected admits a cover by two disjoint
 open sets, each meeting it. -/
