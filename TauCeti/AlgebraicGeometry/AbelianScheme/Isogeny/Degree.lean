@@ -137,10 +137,10 @@ theorem isIso_iff_degree_eq_one (hf : IsIsogeny f) :
 theorem degree_eq_deg {K : Type u} [Field K] {A B : AbelianScheme (Spec (.of K))} {f : A ⟶ B}
     (hf : IsIsogeny f) (s : Spec (.of K)) :
     GroupScheme.degree (toGrpFunctor.map f) s =
-      AbelianVariety.deg (toAbelianVarietyFunctor.map f) := by
-  have hf' := (isIsogeny_toAbelianVarietyFunctor_map_iff f).mpr hf
-  have h : AbelianVariety.Hom.toSchemeHom (toAbelianVarietyFunctor.map f) = (toOverHom f).left :=
-    congrArg Over.Hom.left (toOverHom_toAbelianVarietyFunctor_map f)
+      AbelianVariety.deg (toAbelianVarietyHom f) := by
+  have hf' := (isIsogeny_toAbelianVarietyHom_iff f).mpr hf
+  have h : AbelianVariety.Hom.toSchemeHom (toAbelianVarietyHom f) = (toOverHom f).left :=
+    congrArg Over.Hom.left (toOverHom_toAbelianVarietyHom f)
   have hs : B.toOver.hom (B.zeroSection s) = s := by
     rw [← Scheme.Hom.comp_apply, zeroSection_comp_toOver_hom]
     rfl
@@ -157,7 +157,7 @@ induces on the fibres over `s`. -/
 theorem degree_eq_deg_baseChange_fromSpecResidueField (hf : IsIsogeny f) (s : S) :
     GroupScheme.degree (toGrpFunctor.map f) s =
       AbelianVariety.deg
-        (toAbelianVarietyFunctor.map ((baseChangeFunctor (S.fromSpecResidueField s)).map f)) := by
+        (toAbelianVarietyHom ((baseChangeFunctor (S.fromSpecResidueField s)).map f)) := by
   let t : Spec (S.residueField s) := IsLocalRing.closedPoint _
   calc GroupScheme.degree (toGrpFunctor.map f) s
       = GroupScheme.degree (toGrpFunctor.map f) (S.fromSpecResidueField s t) := by
