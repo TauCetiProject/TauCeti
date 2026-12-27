@@ -193,6 +193,13 @@ theorem blockMap_e (i : Fin n → I) :
       ∑ j : Fin m → I with (fun r : Fin n ↦ j ⟨a + r, by omega⟩) = i, e j :=
   (lift_e _ i).trans (blockE_eq_sum i)
 
+/-- A placed sequence idempotent is the diagonal indicator of that sequence on the block. -/
+theorem blockMap_e_eq_diagonal (i : Fin n → I) :
+    blockMap P a n m h (e i) =
+      diagonal (fun j ↦ if (fun r : Fin n ↦ j ⟨a + r, by omega⟩) = i then 1 else 0) := by
+  rw [blockMap_e, diagonal_def, Finset.sum_filter]
+  simp only [ite_smul, one_smul, zero_smul]
+
 /-- A block map shifts dot indices by the initial position of the block. -/
 @[simp]
 theorem blockMap_y (r : Fin n) : blockMap P a n m h (y r) = y ⟨a + r, by omega⟩ :=
@@ -459,6 +466,19 @@ theorem concat_e_comp_castAdd_tmul_e_comp_natAdd {n m : ℕ} (f : Fin (n + m) �
   rw [concat_e_tmul_e]
   congr 1
   exact Fin.append_castAdd_natAdd (f := f)
+
+/-- Lift a diagonal element to the tensor product by splitting its sequence idempotents
+at the block boundary. -/
+def concatDiagonal (P : Parameters A k) {n m : ℕ} (f : (Fin (n + m) → I) → k) :
+    QuiverHeckeAlgebra P n ⊗[k] QuiverHeckeAlgebra P m :=
+  ∑ i, f i • (e (i ∘ Fin.castAdd m) ⊗ₜ[k] e (i ∘ Fin.natAdd n))
+
+/-- Concatenation sends the split diagonal to the diagonal in the full algebra. -/
+@[simp]
+theorem concat_concatDiagonal {n m : ℕ} (f : (Fin (n + m) → I) → k) :
+    concat P n m (concatDiagonal P f) = diagonal f := by
+  simp only [concatDiagonal, map_sum, map_smul, concat_e_comp_castAdd_tmul_e_comp_natAdd,
+    diagonal_def]
 
 open _root_.MvPolynomial in
 /-- **Concatenation of normal forms.** Concatenation sends `ψ_ω y^a e(i) ⊗ ψ_ω′ y^b e(j)` to the
