@@ -162,18 +162,13 @@ private theorem isSkorokhodIntegral_step (hW : IsIsonormal W P)
   · -- the coordinates of `a ψ`
     simp only
     rw [← integral_add_timeMeasure_prod_mul (T := T) (t₀ := t₀) (e n)
-      (timeSlab_mono (Ioc_subset_Ioc (by simp) (by gcongr; exact min_le_right _ _)) hψ),
+      (timeTensor_min_mem_timeSlab _ _ _ _ _),
       ← integral_const_mul]
     refine integral_congr_ae ?_
-    filter_upwards [timeTensor_min_ae_eq t₀ r r' T (indicatorConstLp 2 hA hνA 1),
-      Measure.quasiMeasurePreserving_snd.ae (indicatorConstLp_coeFn (p := 2) (hs := hA)
-        (hμs := hνA) (c := (1 : ℝ)))] with z hz hzA
-    rw [hz, hzA]
-    simp only [Pi.one_def]
+    filter_upwards [timeTensor_min_indicatorConstLp_ae_eq t₀ r r' T hA hνA] with z hz
+    rw [hz]
     ring
-  · filter_upwards [hW.cylindricalWiener_sub_ae_eq t₀ (min_le_min_right T hr)
-      (indicatorConstLp 2 hA hνA 1)] with ω hω
-    simp only [martingaleMeasure_eq_cylindricalWiener]
+  · filter_upwards [hW.martingaleMeasure_sub_ae_eq t₀ (min_le_min_right T hr) hA hνA] with ω hω
     rw [← hω, Pi.sub_apply]
   · simp only [martingaleMeasure_def]
     exact (ha.mono ((hℱ r).trans (blockSigma_le_isonormalSigma W _)) le_rfl).mul

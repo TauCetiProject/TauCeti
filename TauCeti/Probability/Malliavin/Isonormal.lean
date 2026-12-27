@@ -24,6 +24,7 @@ import TauCeti.Analysis.InnerProductSpace.Isometry
 import TauCeti.MeasureTheory.Function.ConditionalExpectation.AEMeasurable
 import TauCeti.Probability.Distributions.Gaussian.IsGaussianProcess.Basic
 import TauCeti.Probability.Distributions.Gaussian.Multivariate
+import TauCeti.Probability.Distributions.Gaussian.Symmetry
 import TauCeti.Probability.Independence.Limit
 import TauCeti.Probability.RandomField.GaussianField.Basic
 
@@ -225,14 +226,14 @@ theorem hasLaw (hW : IsIsonormal W P) (h : H) :
 one, so the indicator of this event is not almost surely constant. -/
 theorem not_ae_eq_const_indicator_pos (hW : IsIsonormal W P) {k : H} (hk : k ≠ 0) (c : ℝ) :
     ¬ ({ω | 0 < W k ω}.indicator 1 : Ω → ℝ) =ᵐ[P] fun _ ↦ c := fun h ↦ by
-  have := (gaussianReal_absolutelyContinuous' 0
-    (v := ‖k‖₊ ^ 2) (by simpa using hk)).isOpenPosMeasure
+  have hv : ‖k‖₊ ^ 2 ≠ 0 := by simpa using hk
+  have h₂ : (2⁻¹ : ℝ≥0∞) ≠ 0 := by simp
   by_cases hc : c = 0
-  · refine isOpen_Ioi.measure_ne_zero (gaussianReal 0 (‖k‖₊ ^ 2)) (Set.nonempty_Ioi (a := 0)) ?_
+  · refine h₂ ((Probability.gaussianReal_zero_Ioi_zero hv).symm.trans ?_)
     rw [← (hW.hasLaw k).map_eq, Measure.map_apply (hW.measurable k) measurableSet_Ioi]
     exact measure_eq_zero_iff_ae_notMem.2 <| h.mono fun ω hω (hlt : 0 < W k ω) ↦ by
       simp [hlt, hc] at hω
-  · refine isOpen_Iio.measure_ne_zero (gaussianReal 0 (‖k‖₊ ^ 2)) (Set.nonempty_Iio (a := 0)) ?_
+  · refine h₂ ((Probability.gaussianReal_zero_Iio_zero hv).symm.trans ?_)
     rw [← (hW.hasLaw k).map_eq, Measure.map_apply (hW.measurable k) measurableSet_Iio]
     refine measure_eq_zero_iff_ae_notMem.2 <| h.mono fun ω hω (hlt : W k ω < 0) ↦ hc ?_
     simpa [hlt.not_gt] using hω.symm

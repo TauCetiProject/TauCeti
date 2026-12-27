@@ -61,20 +61,13 @@ private theorem exists_mem_timeSlab_of_mem_elementaryWalsh_bot (hW : IsIsonormal
     obtain ⟨c, rfl⟩ := eq_const_of_measurable_bot ha
     set ψ := timeTensor ν (t₀ + (min r T : ℝ≥0)) (t₀ + (min r' T : ℝ≥0))
       (indicatorConstLp 2 hA hνA 1)
-    refine ⟨c • ψ, Submodule.smul_mem _ c (timeSlab_mono (Ioc_subset_Ioc (by simp) ?_)
-      (timeTensor_mem_timeSlab _ _ _)), ?_, fun ω ↦ ?_⟩
-    · gcongr
-      exact min_le_right _ _
+    refine ⟨c • ψ, Submodule.smul_mem _ c (timeTensor_min_mem_timeSlab _ _ _ _ _), ?_, fun ω ↦ ?_⟩
     · filter_upwards [hW.isLinearRandomField.apply_smul c ψ,
-        hW.cylindricalWiener_sub_ae_eq t₀ (min_le_min_right T hr) (indicatorConstLp 2 hA hνA 1)]
-        with ω h₁ h₂
-      simp only [martingaleMeasure_eq_cylindricalWiener]
+        hW.martingaleMeasure_sub_ae_eq t₀ (min_le_min_right T hr) hA hνA] with ω h₁ h₂
       rw [h₁, Pi.smul_apply, ← h₂, Pi.sub_apply, smul_eq_mul]
-    · filter_upwards [timeTensor_min_ae_eq t₀ r r' T (indicatorConstLp 2 hA hνA 1),
-        Measure.quasiMeasurePreserving_snd.ae (indicatorConstLp_coeFn (p := 2) (hs := hA)
-          (hμs := hνA) (c := (1 : ℝ))), hq.ae (Lp.coeFn_smul c ψ)] with z h₁ hA₁ h₂
-      rw [h₂, Pi.smul_apply, h₁, hA₁, smul_eq_mul]
-      simp only [Pi.one_def]
+    · filter_upwards [timeTensor_min_indicatorConstLp_ae_eq t₀ r r' T hA hνA,
+        hq.ae (Lp.coeFn_smul c ψ)] with z h₁ h₂
+      rw [h₂, Pi.smul_apply, h₁, smul_eq_mul]
       ring
   | zero =>
     refine ⟨0, zero_mem _, hW.isLinearRandomField.apply_zero.symm, fun ω ↦ ?_⟩

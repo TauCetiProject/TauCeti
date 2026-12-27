@@ -11,6 +11,7 @@ public import TauCeti.MeasureTheory.Function.Lp.Product
 public import TauCeti.MeasureTheory.Function.Lp.VanishingOn
 public import TauCeti.Probability.Process.TimeMeasure
 import TauCeti.Analysis.InnerProductSpace.L2.Product
+import TauCeti.MeasureTheory.Function.LpSeminorm.Support
 
 /-!
 # Square-integrable functions on space-time supported in a set of times
@@ -327,11 +328,8 @@ theorem eLpNorm_add_timeMeasure_prod {t₀ : ℝ} {T : ℝ≥0}
     (hφ : φ ∈ timeSlab ν (Ioc t₀ (t₀ + T))) :
     eLpNorm (fun z : ℝ≥0 × E ↦ φ (t₀ + z.1, z.2)) 2 ((Probability.timeMeasure T).prod ν) =
       ‖φ‖ₑ := by
-  have h₀ : (Ioc t₀ (t₀ + T) ×ˢ univ).indicator φ =ᵐ[(volume : Measure ℝ).prod ν] φ := by
-    filter_upwards [mem_timeSlab_iff.1 hφ] with z hz
-    exact indicator_apply_eq_self.2 fun h ↦ hz fun h' ↦ h ⟨h', mem_univ _⟩
-  rw [Lp.eNorm_def, ← eLpNorm_congr_ae h₀,
-    eLpNorm_indicator_eq_eLpNorm_restrict (measurableSet_Ioc.prod .univ).nullMeasurableSet]
+  rw [Lp.eNorm_def, ← eLpNorm_restrict_eq_of_ae_compl_eq_zero (s := Ioc t₀ (t₀ + T) ×ˢ univ)
+    ((mem_timeSlab_iff.1 hφ).mono fun z hz h ↦ hz fun h' ↦ h ⟨h', mem_univ _⟩)]
   exact eLpNorm_comp_measurePreserving (Lp.aestronglyMeasurable φ).restrict
     (measurePreserving_add_timeMeasure_prod ν t₀ T)
 
@@ -348,6 +346,14 @@ theorem integral_add_timeMeasure_prod_mul {t₀ : ℝ} {T : ℝ≥0}
     exact ((Lp.aestronglyMeasurable φ).inner (Lp.aestronglyMeasurable ψ)).restrict
   · filter_upwards [mem_timeSlab_iff.1 hψ] with z hz hzs
     rw [hz fun h ↦ hzs ⟨h, mem_univ _⟩, inner_zero_right]
+
+/-- For an interval clipped at the horizon `T`, the function `1_{(t₀ + r, t₀ + r']} ⊗ φ` is
+supported in the times `(t₀, t₀ + T]`. -/
+theorem timeTensor_min_mem_timeSlab (t₀ : ℝ) (r r' T : ℝ≥0) (φ : Lp ℝ 2 ν) :
+    timeTensor ν (t₀ + (min r T : ℝ≥0)) (t₀ + (min r' T : ℝ≥0)) φ ∈
+      timeSlab ν (Ioc t₀ (t₀ + T)) :=
+  timeSlab_mono (Ioc_subset_Ioc (by simp) (by gcongr; exact min_le_right _ _))
+    (timeTensor_mem_timeSlab _ _ _)
 
 /-- The values of `1_{(t₀ + r, t₀ + r']} ⊗ φ` with times counted from `t₀`, for an interval clipped
 at the horizon `T`. -/
@@ -366,6 +372,18 @@ theorem timeTensor_min_ae_eq (t₀ : ℝ) (r r' T : ℝ≥0) (φ : Lp ℝ 2 ν) 
   by_cases hs : z.1 ∈ Ioc r r'
   · simp only [indicator_of_mem hs, indicator_of_mem (hiff.2 hs), Pi.one_apply, one_mul]
   · simp only [indicator_of_notMem hs, indicator_of_notMem (mt hiff.1 hs), zero_mul]
+
+/-- The case of `timeTensor_min_ae_eq` where `φ` is the indicator of a set. -/
+theorem timeTensor_min_indicatorConstLp_ae_eq (t₀ : ℝ) (r r' T : ℝ≥0) {A : Set E}
+    (hA : MeasurableSet A) (hνA : ν A ≠ ∞) :
+    ∀ᵐ z ∂(Probability.timeMeasure T).prod ν,
+      timeTensor ν (t₀ + (min r T : ℝ≥0)) (t₀ + (min r' T : ℝ≥0)) (indicatorConstLp 2 hA hνA 1)
+        (t₀ + z.1, z.2) = (Ioc r r').indicator 1 z.1 * A.indicator 1 z.2 := by
+  filter_upwards [timeTensor_min_ae_eq t₀ r r' T (indicatorConstLp 2 hA hνA 1),
+    Measure.quasiMeasurePreserving_snd.ae (indicatorConstLp_coeFn (p := 2) (hs := hA) (hμs := hνA)
+      (c := (1 : ℝ)))] with z hz hzA
+  rw [hz, hzA]
+  simp only [Pi.one_def]
 
 end ElapsedTime
 
