@@ -43,6 +43,9 @@ finite-colimit exactness.
 * `TauCeti.ExactStructure.ReflectsConflations`: a functor detects the distinguished
   conflations, with the corresponding composition, natural-isomorphism and duality API
   (`TauCeti.ExactStructure.ReflectsConflations.op`).
+* `TauCeti.ExactStructure.ReflectsConflations.isDeflation_of_isDeflation_map`: a fully faithful
+  functor which reflects conflations reflects the deflations whose kernels lie in its essential
+  image.
 * `TauCeti.ExactStructure.isConflationExact_op_iff` and
   `TauCeti.ExactStructure.reflectsConflations_op_iff`: both properties hold for a functor exactly
   when they hold for its opposite between the opposite exact structures.
@@ -199,6 +202,19 @@ theorem op [F.Additive] (hF : E.ReflectsConflations E' F) :
   reflects_conflation {S} hS := by
     rw [op_conflation, ShortComplex.unop_map_op] at hS
     exact (E.op_conflation S).mpr (hF.reflects_conflation hS)
+
+/-- **Reflecting deflations.** A fully faithful functor `F` which reflects conflations reflects
+every deflation `F X ↠ F Y` whose kernel lies in the essential image of `F`. -/
+theorem isDeflation_of_isDeflation_map [F.Additive] [F.Full] [F.Faithful]
+    (hF : E.ReflectsConflations E' F) {X Y : C} {p : X ⟶ Y} (hp : E'.IsDeflation (F.map p))
+    (hker : ∀ {K : D} {i : K ⟶ F.obj X} (w : i ≫ F.map p = 0),
+      E'.Conflation (ShortComplex.mk i (F.map p) w) → F.essImage K) : E.IsDeflation p := by
+  obtain ⟨K, i, w, hS⟩ := (ConflationClass.isDeflation_iff E'.toConflationClass _).1 hp
+  obtain ⟨K', ⟨e⟩⟩ := hker w hS
+  have w' : F.preimage (e.hom ≫ i) ≫ p = 0 := F.map_injective (by simp [w])
+  exact E.isDeflation_g (S := ShortComplex.mk _ p w') (hF.reflects_conflation
+    (E'.conflation_of_iso (S := ShortComplex.mk i (F.map p) w)
+      (ShortComplex.isoMk e.symm (Iso.refl _) (Iso.refl _) (by simp) (by simp)) hS))
 
 end ReflectsConflations
 

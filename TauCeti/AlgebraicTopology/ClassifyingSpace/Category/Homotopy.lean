@@ -42,7 +42,7 @@ classifying spaces (`CategoryTheory.Functor.classifyingSpaceMap_homotopic_of_zig
   `CategoryTheory.Limits.IsInitial.contractibleSpace_classifyingSpace`). The empty category has
   neither, and its classifying space is empty. It also holds for a preorder contracted in two steps,
   `A ≤ L A ≥ z`, by a monotone map `L`
-  (`TauCeti.CategoryTheory.contractibleSpace_classifyingSpace_of_isThin`).
+  (`TauCeti.CategoryTheory.contractibleSpace_classifyingSpace_of_isThin_of_conicalContraction`).
 
 ## References
 
@@ -257,8 +257,8 @@ theorem contractibleSpace_classifyingSpace_of_zigzag {c : C}
 that is, a preorder. If there are an object `z` and a map `L` on objects, monotone for the
 existence of arrows, with arrows `A ⟶ L A` and `z ⟶ L A` for every `A`, then the classifying space
 of `C` is contractible. -/
-theorem contractibleSpace_classifyingSpace_of_isThin [Quiver.IsThin C] (L : C → C) (z : C)
-    (hL : ∀ A, Nonempty (A ⟶ L A)) (hz : ∀ A, Nonempty (z ⟶ L A))
+theorem contractibleSpace_classifyingSpace_of_isThin_of_conicalContraction [Quiver.IsThin C]
+    (L : C → C) (z : C) (hL : ∀ A, Nonempty (A ⟶ L A)) (hz : ∀ A, Nonempty (z ⟶ L A))
     (hmap : ∀ {A A' : C}, (A ⟶ A') → Nonempty (L A ⟶ L A')) :
     ContractibleSpace (classifyingSpace C) :=
   let T : C ⥤ C :=

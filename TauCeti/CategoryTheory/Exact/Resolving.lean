@@ -59,9 +59,6 @@ never a splitting, and are what make the Euler class of a finite resolution well
   the kernel.
 * `TauCeti.ExactEquiv.isResolving_inverseImage_inverse`: resolving properties are transported along
   exact equivalences.
-* `TauCeti.ExactStructure.ReflectsConflations.isDeflation_of_isDeflation_map`: a fully faithful
-  functor which reflects conflations reflects the deflations whose kernels lie in its essential
-  image.
 
 ## References
 
@@ -241,26 +238,6 @@ theorem IsResolving.prop_X₁_of_exists_finiteResolution_length_le_one {S : Shor
   simpa using r.prop_syzygy hr
 
 end DimensionShifting
-
-section Functor
-
-variable {E} {D : Type u'} [Category.{v'} D] [Preadditive D] [HasZeroObject D]
-  [HasBinaryBiproducts D] {E' : ExactStructure D} {F : C ⥤ D} [F.Additive]
-
-/-- **Reflecting deflations.** A fully faithful functor `F` which reflects conflations reflects
-every deflation `F X ↠ F Y` whose kernel lies in the essential image of `F`. -/
-theorem ReflectsConflations.isDeflation_of_isDeflation_map [F.Full] [F.Faithful]
-    (hF : E.ReflectsConflations E' F) {X Y : C} {p : X ⟶ Y} (hp : E'.IsDeflation (F.map p))
-    (hker : ∀ {K : D} {i : K ⟶ F.obj X} (w : i ≫ F.map p = 0),
-      E'.Conflation (ShortComplex.mk i (F.map p) w) → F.essImage K) : E.IsDeflation p := by
-  obtain ⟨K, i, w, hS⟩ := (ConflationClass.isDeflation_iff E'.toConflationClass _).1 hp
-  obtain ⟨K', ⟨e⟩⟩ := hker w hS
-  have w' : F.preimage (e.hom ≫ i) ≫ p = 0 := F.map_injective (by simp [w])
-  exact E.isDeflation_g (S := ShortComplex.mk _ p w') (hF.reflects_conflation
-    (E'.conflation_of_iso (S := ShortComplex.mk i (F.map p) w)
-      (ShortComplex.isoMk e.symm (Iso.refl _) (Iso.refl _) (by simp) (by simp)) hS))
-
-end Functor
 
 end ExactStructure
 

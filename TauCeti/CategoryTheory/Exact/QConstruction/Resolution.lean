@@ -84,9 +84,6 @@ section Cover
 variable {C : Type u} [Category.{v} C] [Preadditive C] [HasZeroObject C] [HasBinaryBiproducts C]
   {E : ExactStructure C} {P : ObjectProperty C} {X : C}
 
-/-- Deflations contain the identities and are closed under composition. -/
-private instance : E.deflations.IsMultiplicative where
-
 variable (E P X) in
 /-- The category of deflations `V ↠ X` from an object `V` of `P`, whose morphisms are the
 deflations over `X`. -/
@@ -323,7 +320,7 @@ private theorem contractibleSpace_classifyingSpace_costructuredArrow_toEssImage
       (map hF).map (ofInflation k hk) ≫ ofInflation j hj = ofInflation i hi :=
     (congrArg (· ≫ ofInflation j hj) (map_map_ofInflation hF k hk)).trans
       ((ofInflation_comp _ hj).symm.trans (ofInflation_inj.2 h))
-  refine contractibleSpace_classifyingSpace_of_isThin
+  refine contractibleSpace_classifyingSpace_of_isThin_of_conicalContraction
     (fun A ↦ overMk hF (ofInflation (i A) (hi A))) (overMk hF (W := 0) (ofInflation 0 h0))
     (fun A ↦ ⟨overHomMk hF (ofDeflation (p A) (hp A)) ((hdefl (hp A) (hi A)).trans (h A))⟩)
     (fun A ↦ ⟨overHomMk hF (ofInflation 0 (E'.isInflation_zero _)) (hinfl _ (hi A) (by simp))⟩)
