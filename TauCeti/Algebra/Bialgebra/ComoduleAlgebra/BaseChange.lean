@@ -39,6 +39,7 @@ bijective Galois map (`TauCeti.ComoduleAlgebra.galoisMap_baseChange_self_bijecti
   `B'`-algebra homomorphism.
 * `TauCeti.ComoduleAlgebra.baseChange`: the comodule algebra structure on `B' ⊗[B] A`, selected
   explicitly as a local instance.
+* `TauCeti.ComoduleAlgebra.baseChangeSelf`: the comodule algebra `S ⊗[R] H` of the trivial torsor.
 * `TauCeti.ComoduleAlgebra.baseChangeMkHom`: the comodule morphism `a ↦ b' ⊗ a` from `A` to
   `B' ⊗[B] A`.
 * `TauCeti.ComoduleAlgebra.galoisHom`: the Galois map as a morphism of comodules.
@@ -178,6 +179,13 @@ noncomputable abbrev baseChange (hB : ∀ b : B, algebraMap B A b ∈ coinvarian
       simp [φ]
   coact_one := map_one (baseChangeCoact B' hB)
   coact_mul := map_mul (baseChangeCoact B' hB)
+
+/-- The coordinate algebra `S ⊗[R] H` of the trivial torsor over an algebra `S`, with the coaction
+of `H` by right translation: the base change of the coaction of `H` on itself. It is not an
+instance, since `S ⊗[R] H` can carry other coactions. -/
+noncomputable abbrev baseChangeSelf (R H S : Type*) [CommSemiring R] [CommSemiring H]
+    [Bialgebra R H] [CommSemiring S] [Algebra R S] : ComoduleAlgebra R H (S ⊗[R] H) :=
+  baseChange S fun r ↦ (coinvariants R H H).algebraMap_mem r
 
 /-- On the base change `B' ⊗[B] A`, the coaction is `TauCeti.ComoduleAlgebra.baseChangeCoact`. -/
 @[simp]
