@@ -209,6 +209,13 @@ lemma isCofibrant_span_iff (S : WalkingSpan ⥤ C) :
     · exact (hleg _).2
         ⟨hc0, (cofibration_iff _).1 hsnd⟩
 
+/-- A span is projectively fibrant exactly when its three objects are fibrant. -/
+@[simp high]
+lemma isFibrant_span_iff (S : WalkingSpan ⥤ C) : IsFibrant S ↔ ∀ j, IsFibrant (S.obj j) := by
+  rw [isFibrant_iff, fibration_span_iff]
+  exact forall_congr' fun j ↦ (isFibrant_iff_of_isTerminal _
+    (terminalIsTerminal.isTerminalObj ((evaluation _ _).obj j) _)).symm
+
 end Model
 
 end HomotopicalAlgebra.Projective

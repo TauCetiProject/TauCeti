@@ -147,16 +147,20 @@ lemma cofibration_square_components {S T : Square C} (φ : S ⟶ T) (hφ : Cofib
     ((cofibration_arrow_iff _).1 hr).1, cofibration_arrow_right _ hr⟩
 
 /-- A square is projectively cofibrant exactly when its top-left object is cofibrant, its left and
-top maps are cofibrations, and the relative latching map to its bottom-right object is a
+top maps are cofibrations, and the map from their pushout to its bottom-right object is a
 cofibration. -/
 @[simp high]
 lemma isCofibrant_square_iff (S : Square C) :
     IsCofibrant S ↔ (IsCofibrant S.X₁ ∧ Cofibration S.f₁₃) ∧
       (Cofibration S.f₁₂ ∧
-        Cofibration (arrowLatchingMap (Square.arrowArrowEquivalence.functor.obj S).hom)) := by
+        Cofibration (pushout.desc S.f₃₄ S.f₂₄ S.fac.symm : pushout S.f₁₃ S.f₁₂ ⟶ S.X₄)) := by
   let E := Square.arrowArrowEquivalence (C := C)
   have hE : IsInitial (E.functor.obj (⊥_ (Square C))) :=
     initialIsInitial.isInitialObj E.functor (⊥_ (Square C))
+  have hd : arrowLatchingMap (E.functor.obj S).hom =
+      (pushout.desc S.f₃₄ S.f₂₄ S.fac.symm : pushout S.f₁₃ S.f₁₂ ⟶ S.X₄) :=
+    pushout.hom_ext ((inl_arrowLatchingMap _).trans (pushout.inl_desc _ _ _).symm)
+      ((inr_arrowLatchingMap _).trans (pushout.inr_desc _ _ _).symm)
   calc
     IsCofibrant S ↔ Cofibration (E.functor.map (initial.to S)) := by
       rw [isCofibrant_iff, cofibration_iff, cofibrations_square_def, inverseImage_iff,
@@ -166,8 +170,25 @@ lemma isCofibrant_square_iff (S : Square C) :
     _ ↔ IsCofibrant (E.functor.obj S).left ∧ Cofibration (E.functor.obj S).hom :=
       isCofibrant_arrow_iff _
     _ ↔ _ := by
-      rw [isCofibrant_arrow_iff, cofibration_arrow_iff (E.functor.obj S).hom]
+      rw [isCofibrant_arrow_iff, cofibration_arrow_iff (E.functor.obj S).hom, hd]
       -- The edges of `E.functor.obj S` are by definition the maps `S.f₁₃` and `S.f₁₂`.
+      exact Iff.rfl
+
+/-- A square is projectively fibrant exactly when its four objects are fibrant. -/
+@[simp high]
+lemma isFibrant_square_iff (S : Square C) :
+    IsFibrant S ↔ (IsFibrant S.X₁ ∧ IsFibrant S.X₃) ∧ (IsFibrant S.X₂ ∧ IsFibrant S.X₄) := by
+  let E := Square.arrowArrowEquivalence (C := C)
+  have hE : IsTerminal (E.functor.obj (⊤_ (Square C))) :=
+    terminalIsTerminal.isTerminalObj E.functor (⊤_ (Square C))
+  calc
+    IsFibrant S ↔ Fibration (E.functor.map (terminal.from S)) := by
+      rw [isFibrant_iff, fibration_iff, fibrations_square_def, inverseImage_iff, fibration_iff]
+    _ ↔ IsFibrant (E.functor.obj S) :=
+      (isFibrant_iff_of_isTerminal (E.functor.map (terminal.from S)) hE).symm
+    _ ↔ _ := by
+      rw [isFibrant_arrow_iff, isFibrant_arrow_iff, isFibrant_arrow_iff]
+      -- The vertices of `E.functor.obj S` are by definition the objects of `S`.
       exact Iff.rfl
 
 end Model
