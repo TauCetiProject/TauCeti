@@ -145,6 +145,14 @@ theorem integral_smul_fourierInv_sub_clm
     innerₗ_apply_apply, ContinuousLinearMap.coe_coe, real_inner_comm ξ, u, Circle.smul_def]
   exact smul_comm _ _ _
 
+/-- Convolution against a complex density is multiplication by its Fourier–Stieltjes symbol
+on inverse transforms of integrable frequency data. -/
+theorem integral_smul_fourierInv_eq {μ : Measure E} [SigmaFinite μ] {K : E → ℂ}
+    (hK : Integrable K μ) (hg : Integrable g) (x : E) :
+    (∫ y, K y • 𝓕⁻ g (x - y) ∂μ) =
+      𝓕⁻ (fun ξ ↦ (∫ y, 𝐞 (-⟪y, ξ⟫) • K y ∂μ) • g ξ) x :=
+  hK.integral_smul_fourierInv_sub_clm hg (ContinuousLinearMap.id ℝ E) x
+
 /-- Convolution of an inverse Fourier transform along `v` has the line symbol evaluated
 at the frequency component `⟪ξ, v⟫`. No normalization of `v` is necessary. -/
 theorem integral_smul_fourierInv_sub_smul {K : ℝ → ℂ}

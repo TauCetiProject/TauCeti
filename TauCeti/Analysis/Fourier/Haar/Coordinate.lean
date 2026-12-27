@@ -86,10 +86,13 @@ theorem eLpNorm_sum_fourierInv_fourier_shiftCorrelation_haarStep_smul_le_of_conv
     simpa only [v, EuclideanSpace.inner_single_right, RCLike.conj_to_real, one_mul, K,
       Module.finrank_self, pow_one, inv_inv, he, φ, smul_eq_mul, Complex.real_smul,
       Complex.ofReal_mul] using fourier_inv_pow_finrank_smul_comp_inv_smul φ hc (ξ j)
-  have hb := eLpNorm_sum_smul_fourierInv_fourier_inner_smul_le_of_convolution hK
+  have hb := eLpNorm_sum_smul_fourierInv_fourier_inner_smul_le_of_convolution
+    (K := fun i t ↦ (K i t : ℂ)) (fun i ↦ (hK i).ofReal)
     (μ := Measure.pi fun _ : ι ↦ ν) (r := fun i z ↦ (z i : ℂ))
     (fun i ↦ (Circle.measurable_coe.comp (measurable_pi_apply i)).aestronglyMeasurable)
-    hA hv hg hgp
+    (by
+      intro f hf
+      simpa only [convolution_lsmul, Complex.coe_smul, K] using hA f hf) hv hg hgp
   simpa only [hφ] using hb
 
 namespace MihlinBound

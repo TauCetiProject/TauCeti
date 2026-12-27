@@ -8,7 +8,8 @@ module
 public import TauCeti.Analysis.Fourier.RieszTransform.Hilbert.Annular.Limits
 public import TauCeti.Analysis.Fourier.RieszTransform.Hilbert.Basic
 public import TauCeti.Analysis.Fourier.RieszTransform.Hilbert.Truncation
-import TauCeti.Analysis.Fourier.Multiplier.Measure
+import TauCeti.Analysis.Fourier.Continuous
+import TauCeti.Analysis.Fourier.Convolution
 import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence
 
 /-!

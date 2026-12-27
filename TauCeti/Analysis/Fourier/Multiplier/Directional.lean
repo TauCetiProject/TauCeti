@@ -56,23 +56,20 @@ namespace TauCeti
 variable {ι Ω 𝕜 : Type*} [Fintype ι] [MeasurableSpace Ω] {μ : Measure Ω} [SFinite μ]
   [TopologicalSpace 𝕜] [SMul 𝕜 X] [ContinuousSMul 𝕜 X] {p : ℝ≥0∞}
 
-/-- A randomized convolution estimate with real kernels on the line transfers to their
+/-- A randomized convolution estimate with complex kernels on the line transfers to their
 directional Fourier multipliers, with no change in the constant. -/
 theorem eLpNorm_sum_smul_fourierInv_fourier_inner_smul_le_of_convolution
-    {K : ι → ℝ → ℝ} (hK : ∀ i, Integrable (K i))
+    {K : ι → ℝ → ℂ} (hK : ∀ i, Integrable (K i))
     {r : ι → Ω → 𝕜} (hr : ∀ i, AEStronglyMeasurable (r i) μ)
     {C : ℝ≥0∞}
     (h : ∀ f : ℝ → X, MemLp f p volume →
-      eLpNorm (fun z : ℝ × Ω ↦ ∑ i, r i z.2 • (K i ⋆ f) z.1) p (volume.prod μ) ≤
+      eLpNorm (fun z : ℝ × Ω ↦ ∑ i, r i z.2 • (K i ⋆[.lsmul ℂ ℂ] f) z.1) p (volume.prod μ) ≤
         C * eLpNorm f p volume)
     {v : E} (hv : ‖v‖ = 1) (hg : Integrable g) (hgp : MemLp (𝓕⁻ g) p volume) :
     eLpNorm (fun z : E × Ω ↦ ∑ i, r i z.2 •
-      𝓕⁻ (fun ξ ↦ 𝓕 (fun t ↦ (K i t : ℂ)) ⟪ξ, v⟫ • g ξ) z.1) p (volume.prod μ) ≤
+      𝓕⁻ (fun ξ ↦ 𝓕 (K i) ⟪ξ, v⟫ • g ξ) z.1) p (volume.prod μ) ≤
         C * eLpNorm (𝓕⁻ g) p volume := by
-  have heq (i : ι) (x : E) : (∫ t : ℝ, K i t • 𝓕⁻ g (x - t • v)) =
-      𝓕⁻ (fun ξ ↦ 𝓕 (fun t ↦ (K i t : ℂ)) ⟪ξ, v⟫ • g ξ) x := by
-    have hi : Integrable (fun t ↦ (K i t : ℂ)) := (hK i).ofReal
-    simpa only [Complex.coe_smul] using hi.integral_smul_fourierInv_sub_smul hg v x
+  have heq (i : ι) := (hK i).integral_smul_fourierInv_sub_smul hg v
   simp_rw [← heq]
   exact eLpNorm_sum_smul_integral_smul_comp_sub_smul_le_of_convolution
     (fun i ↦ (hK i).aestronglyMeasurable) hr h hv hgp

@@ -54,17 +54,9 @@ open scoped ENNReal FourierTransform RealInnerProductSpace
 variable {V F : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V]
   [FiniteDimensional ℝ V] [MeasurableSpace V] [BorelSpace V]
   [NormedAddCommGroup F] [NormedSpace ℂ F]
-  {μ : Measure V} [SigmaFinite μ] {k : V → ℂ} {v : V → F}
+  {v : V → F}
 
 namespace TauCeti
-
-/-- Convolution against a complex density is multiplication by its Fourier–Stieltjes symbol
-on inverse transforms of integrable frequency data. -/
-theorem _root_.MeasureTheory.Integrable.integral_smul_fourierInv_eq
-    (hk : Integrable k μ) (hv : Integrable v) (x : V) :
-    (∫ y, k y • 𝓕⁻ v (x - y) ∂μ) =
-      𝓕⁻ (fun ξ ↦ (∫ y, 𝐞 (-⟪y, ξ⟫) • k y ∂μ) • v ξ) x :=
-  hk.integral_smul_fourierInv_sub_clm hv (ContinuousLinearMap.id ℝ V) x
 
 /-- **Averaging over translates.** For a finite measure `μ`, the average over `y` of the translates
 `𝓕⁻ v (x + y)` of the inverse transform of integrable frequency data is the inverse transform of

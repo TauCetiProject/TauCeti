@@ -39,17 +39,18 @@ namespace TauCeti
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
   [MeasurableSpace E] [BorelSpace E] [FiniteDimensional ℝ E] {f : E → X}
-  {ι Ω 𝕜 : Type*} [Fintype ι] [MeasurableSpace Ω] {μ : Measure Ω} [SFinite μ]
-  [NormedSpace ℝ X] [TopologicalSpace 𝕜] [SMul 𝕜 X] [ContinuousSMul 𝕜 X]
+  {ι Ω R 𝕜 : Type*} [Fintype ι] [MeasurableSpace Ω] {μ : Measure Ω} [SFinite μ]
+  [NormedSpace ℝ X] [TopologicalSpace R] [SMul R X] [ContinuousSMul R X]
+  [NontriviallyNormedField 𝕜] [NormedSpace 𝕜 X]
 
 /-- A randomized convolution estimate on the line holds along every unit direction
 with the same constant. This includes the infinite exponent. -/
 theorem eLpNorm_sum_smul_integral_smul_comp_sub_smul_le_of_convolution
-    {K : ι → ℝ → ℝ} (hK : ∀ i, AEStronglyMeasurable (K i) volume)
-    {r : ι → Ω → 𝕜} (hr : ∀ i, AEStronglyMeasurable (r i) μ)
+    {K : ι → ℝ → 𝕜} (hK : ∀ i, AEStronglyMeasurable (K i) volume)
+    {r : ι → Ω → R} (hr : ∀ i, AEStronglyMeasurable (r i) μ)
     {C : ℝ≥0∞}
     (h : ∀ g : ℝ → X, MemLp g p volume →
-      eLpNorm (fun z : ℝ × Ω ↦ ∑ i, r i z.2 • (K i ⋆ g) z.1) p (volume.prod μ) ≤
+      eLpNorm (fun z : ℝ × Ω ↦ ∑ i, r i z.2 • (K i ⋆[.lsmul 𝕜 𝕜] g) z.1) p (volume.prod μ) ≤
         C * eLpNorm g p volume)
     {v : E} (hv : ‖v‖ = 1) (hf : MemLp f p volume) :
     eLpNorm (fun z : E × Ω ↦ ∑ i, r i z.2 •
