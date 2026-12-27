@@ -81,6 +81,9 @@ not a domain.
   the homogeneous components of a basis vector.
 * `TauCeti.LaurentRing.NewtonGraded.newtonSymbol_eq_proj_toGr`: the symbol of `f ∈ F_a` is the
   degree-`a` component of its image under the coefficient map.
+* `TauCeti.LaurentRing.NewtonGraded.toGr_ofGr` and `TauCeti.LaurentRing.NewtonGraded.ofGr_toGr`:
+  the coefficient map and the monomial lift are mutually inverse between the cone algebra
+  `⋃_a F_a` and `gr`.
 
 ## Implementation notes
 
@@ -510,7 +513,8 @@ noncomputable def toGr : LaurentRing R K →ₗ[R] NewtonGraded φ :=
 
 variable (φ) in
 /-- The lift from `gr` to the Laurent ring sending the basis vector `x^m` to the monomial `x^m`, a
-right inverse of `TauCeti.LaurentRing.NewtonGraded.toGr`. -/
+right inverse of `TauCeti.LaurentRing.NewtonGraded.toGr`. Its values lie in the cone algebra, where
+it is also a left inverse (`TauCeti.LaurentRing.NewtonGraded.ofGr_toGr`). -/
 noncomputable def ofGr : NewtonGraded φ →ₗ[R] LaurentRing R K :=
   (coeffLinearEquiv R).symm.toLinearMap ∘ₗ Finsupp.lmapDomain R R Subtype.val ∘ₗ
     (basis φ).repr.toLinearMap
@@ -536,6 +540,24 @@ theorem coeff_ofGr_of_notMem (x : NewtonGraded φ) {m : K →₀ ℤ}
 theorem toGr_ofGr (x : NewtonGraded φ) : toGr φ (ofGr φ x) = x :=
   (basis φ).repr.injective <| Finsupp.ext fun m ↦ by rw [basis_repr_toGr, coeff_ofGr]
 
+/-- The lift of the basis vector `x^m` of `gr` is the monomial `x^m`. -/
+@[simp]
+theorem ofGr_basis (m : newtonConeMonoid φ) : ofGr φ (basis φ m) = single (m : K →₀ ℤ) 1 := by
+  simp [ofGr]
+
+/-- The coefficient map sends a monomial `r x^m` with `m` in the Newton cone to `r` times the basis
+vector `x^m`. -/
+theorem toGr_single_of_mem {m : K →₀ ℤ} (hm : m ∈ newtonConeMonoid φ) (r : R) :
+    toGr φ (single m r) = r • basis φ ⟨m, hm⟩ := by
+  rw [← toGr_ofGr (r • basis φ ⟨m, hm⟩), map_smul, ofGr_basis, smul_single, smul_eq_mul, mul_one]
+
+/-- The coefficient map kills the monomials outside the Newton cone. -/
+theorem toGr_single_of_notMem {m : K →₀ ℤ} (hm : m ∉ newtonConeMonoid φ) (r : R) :
+    toGr φ (single m r) = 0 :=
+  (basis φ).repr.injective <| Finsupp.ext fun m' ↦ by
+    have hne : m ≠ m' := fun h ↦ hm (h ▸ m'.property)
+    simp [coeff_single, hne]
+
 theorem ofGr_injective : Function.Injective (ofGr φ) :=
   Function.LeftInverse.injective toGr_ofGr
 
@@ -548,6 +570,27 @@ theorem ofGr_mem_newtonFiltration {x : NewtonGraded φ} {b : ℝ}
     rw [← coeff_ofGr]
     exact Finsupp.mem_support_iff.1 hm
   · exact absurd (coeff_ofGr_of_notMem x hmc) (Finsupp.mem_support_iff.1 hm)
+
+/-- The lift of an element of `gr` lies in the cone algebra `⋃_a F_a`. -/
+theorem ofGr_mem_iSup_newtonFiltration (x : NewtonGraded φ) :
+    ofGr φ x ∈ ⨆ a, newtonFiltration φ a := by
+  rw [iSup_newtonFiltration, mem_supported]
+  refine fun m hm ↦ mem_newtonConeMonoid.1 ?_
+  by_contra hmc
+  exact Finsupp.mem_support_iff.1 hm (coeff_ofGr_of_notMem x hmc)
+
+/-- On the cone algebra `⋃_a F_a`, the lift `ofGr` is also a left inverse of the coefficient map
+`toGr`. With `TauCeti.LaurentRing.NewtonGraded.toGr_ofGr`, the two maps are mutually inverse between
+`gr` and the cone algebra. -/
+theorem ofGr_toGr {f : LaurentRing R K} (hf : f ∈ ⨆ a, newtonFiltration φ a) :
+    ofGr φ (toGr φ f) = f := by
+  rw [iSup_newtonFiltration, mem_supported] at hf
+  ext m
+  by_cases hm : m ∈ newtonConeMonoid φ
+  · rw [coeff_ofGr _ ⟨m, hm⟩, basis_repr_toGr]
+  · rw [coeff_ofGr_of_notMem _ hm]
+    by_contra h
+    exact hm (mem_newtonConeMonoid.2 (hf (Finsupp.mem_support_iff.2 (Ne.symm h))))
 
 /-- The symbol of `f ∈ F_b` is the degree-`b` component of its coefficients. -/
 theorem newtonSymbol_eq_proj_toGr {b : ℝ} (f : newtonFiltration φ b) :

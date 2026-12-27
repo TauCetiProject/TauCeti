@@ -439,10 +439,7 @@ private theorem nonempty_linearEquiv_quotient :
   -- the lifts of monomials of `gr` are supported on the cone
   have hVA : V ≤ A := by
     rintro _ ⟨w, -, rfl⟩
-    rw [show A = _ from iSup_newtonFiltration φ, mem_supported]
-    refine fun m hm ↦ mem_newtonConeMonoid.1 ?_
-    by_contra hmc
-    exact Finsupp.mem_support_iff.1 hm (coeff_ofGr_of_notMem w hmc)
+    exact ofGr_mem_iSup_newtonFiltration w
   -- `V` is a complement of `∑ᵢ D_i(A)` in `A`
   have hcompl :
       IsCompl (⨆ i, LinearMap.range (newtonConeTwistedEuler φ i)) (V.comap A.subtype) := by
