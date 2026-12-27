@@ -407,9 +407,12 @@ theorem odd_cohomology_one_eq_zero (n : ℕ) (hn : Odd n)
 
 include h₁ in
 /-- Multiplication by a positive odd integer has trivial kernel in integral second cohomology. -/
-theorem odd_smul_eq_zero (n : ℕ) (hn : Odd n) (hpos : 0 < n)
+theorem odd_smul_eq_zero (n : ℕ) (hn : Odd n)
     (y : B.singularCohomology (ModuleCat.of ℤ (ULift.{u} ℤ)) ℤ
       (ModuleCat.of ℤ (ULift.{u} ℤ)) 2) (hy : (n : ℤ) • y = 0) : y = 0 := by
+  have hpos : 0 < n := by
+    obtain ⟨k, hk⟩ := hn
+    omega
   let : NeZero n := ⟨Nat.ne_of_gt hpos⟩
   have he := B.singularCohomology_exact_coefficient₁ (ModuleCat.of ℤ (ULift.{u} ℤ)) ℤ
     (zmodCoefficientSequence_shortExact n) 1 2
@@ -498,7 +501,7 @@ theorem positive_smul_eq_zero (n : ℕ) (hn : 0 < n)
       rcases ih k hlt hpos ((2 : ℤ) • y) hky with hzero | ht
       · exact (two_smul_eq_zero_iff B h₁ y).mp hzero
       · exact (two_smul_ne_torsionClass B h₁ y ht).elim
-    · exact Or.inl (odd_smul_eq_zero B h₁ n hodd hn y hy)
+    · exact Or.inl (odd_smul_eq_zero B h₁ n hodd y hy)
 
 /-- The Bockstein class belongs to the actual integral torsion subgroup. -/
 theorem torsionClass_mem_torsion : torsionClass B h₁ ∈ AddCommGroup.torsion
@@ -567,7 +570,7 @@ end Cohomology
 
 /-- A quotient-cover presentation uses the same marked homology comparison through the native
 regularity theorem and the native acting-group-to-deck equivalence. -/
-def quotientHomologyOneEquiv [SimplyConnectedSpace E] {G : Type u} [Group G] [MulAction G E]
+def quotientHomologyOneEquiv [SimplyConnectedSpace E] {G : Type*} [Group G] [MulAction G E]
     (hq : IsQuotientCoveringMap p G) (e : p ⁻¹' {x})
     (d : G ≃* Multiplicative (ZMod 2)) :
     ((singularHomologyFunctor (ModuleCat.{u} ℤ) 1).obj
