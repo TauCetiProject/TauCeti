@@ -5,14 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.ConstantGroup.SemidirectProduct.Points
-public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.BaseChange
+public import TauCeti.Algebra.AlgebraicGroup.ConstantGroup.SemidirectProduct.Topology
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.ClosedImmersion
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Coordinate.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.StandardComodule
 public import TauCeti.RepresentationTheory.OfGL
-public import TauCeti.Topology.Algebra.Group.Semidirect.Product
-import TauCeti.Algebra.AlgebraicGroup.BaseChange.Naturality
 
 /-!
 # Faithful tests of a semidirect product by a finite constant group
@@ -51,17 +48,6 @@ variable (R : Type u) [CommRing R] [Algebra k R]
 
 local notation "Pairs" => WithConv (H →ₐ[k] R) ⋊[CommHopfAlgCat.pointsAction a R] Q
 
-/-- With the finite factor discrete the map from pairs to points is continuous. -/
-theorem continuous_semidirectPoint [TopologicalSpace R] [TopologicalSpace Q]
-    [DiscreteTopology Q] : Continuous (semidirectPoint a R) := by
-  rw [← SemidirectProduct.homeomorphProd.symm.comp_continuous_iff',
-    continuous_prod_of_discrete_right]
-  intro q
-  refine continuous_withConv_iff.mpr fun f ↦ ?_
-  simp only [Function.comp_apply, SemidirectProduct.homeomorphProd_symm_apply,
-    ofConv_semidirectPoint_apply]
-  exact continuous_eval_ofConv _
-
 namespace LinearTest
 
 variable {a} {K : Type*} [CommRing K] [Algebra k K] (s : LinearTest a K)
@@ -88,15 +74,21 @@ theorem realize_eq_iff {x y : Pairs} :
 theorem realize_injective [Nontrivial R] : Function.Injective (s.realize R) :=
   fun _ _ h ↦ semidirectPoint_injective a ((s.realize_eq_iff R).mp h)
 
-/-- A test acts continuously when the finite group is discrete. -/
-theorem continuous_realize [TopologicalSpace R] [IsTopologicalRing R]
+/-- A test acts continuously for a discrete finite factor. Extending a point on a pure
+tensor only multiplies its value by a fixed scalar, so separate continuity suffices. -/
+theorem continuous_realize [TopologicalSpace R] [ContinuousAdd R] [SeparatelyContinuousMul R]
     [TopologicalSpace Q] [DiscreteTopology Q] : Continuous (s.realize R) := by
   have h : Continuous (AlgHom.baseChangePointsMulEquiv (k := k) (K := K)
       (A := (D).coordinateHopfAlgebra) (R := R)) := by
-    rw [← coe_baseChangeConvHomeomorph_symm]
-    exact (baseChangeConvHomeomorph k K (D).coordinateHopfAlgebra R).symm.continuous
-  exact (s.isEmbedding_onPoints R).continuous.comp
-    (h.comp (continuous_semidirectPoint a R))
+    refine isHomeomorph_ofConv.isEmbedding.isInducing.continuous_iff.mpr ?_
+    refine continuous_of_continuous_tmul _ fun c b ↦ ?_
+    simp only [Function.comp_apply, AlgHom.baseChangePointsMulEquiv_apply_tmul, Algebra.smul_def]
+    exact (continuous_eval_ofConv b).const_mul _
+  refine ((GeneralLinear.continuous_pointsMulEquiv s.dim).comp
+    ((BialgHom.continuous_mapDomain s.coord).comp (h.comp (continuous_semidirectPoint a R)))).congr
+    fun x ↦ ?_
+  rw [realize_apply, GeneralLinear.ClosedImmersion.onPoints_eq]
+  simp only [Function.comp_apply]
 
 variable {R} in
 /-- Change the value algebra of both the pair and its matrix. -/
@@ -113,10 +105,10 @@ def normalRep : Representation R (WithConv (H →ₐ[k] R)) (Fin s.dim → R) :=
   Representation.ofGL ((s.realize R).comp SemidirectProduct.inl)
 
 /-- A point of the normal subgroup acts through the matrix of its inclusion. -/
+@[simp]
 theorem normalRep_apply (x : WithConv (H →ₐ[k] R)) :
     s.normalRep R x = (s.realize R (SemidirectProduct.inl x)).val.mulVecLin := by
-  rw [normalRep, Representation.ofGL_apply]
-  rfl
+  rw [normalRep, Representation.ofGL_apply, MonoidHom.comp_apply, Matrix.toLin'_apply']
 
 /-- Restricting the faithful action to the normal factor preserves faithfulness. -/
 theorem normalRep_injective : Function.Injective (s.normalRep R) := by
@@ -128,7 +120,7 @@ theorem normalRep_injective : Function.Injective (s.normalRep R) := by
 
 section Normal
 
-open GeneralLinear TensorProduct
+open GeneralLinear
 
 variable {E : Type u} [CommRing E] [Algebra k E] [Algebra E R] [IsScalarTower k E R]
   (e : LinearTest a E)
@@ -151,24 +143,14 @@ theorem normalCoord_apply (f : coordinateHopfAlgebra R e.dim) :
             ((coordinateHopfAlgebraBaseChangeIso E R e.dim).inv.hom f))) := by
   rw [normalCoord, BialgHom.comp_apply, BialgHom.comp_apply, BialgHom.comp_apply]
 
-private theorem eval_normal (x : WithConv (CommHopfAlgCat.baseChange (K := R) H →ₐ[R] R))
-    (b : E ⊗[k] (D).coordinateHopfAlgebra) :
-    x.ofConv ((CommHopfAlgCat.baseChangeMap (K := R) (D).coordinateInl).hom
-      ((CommHopfAlgCat.baseChangeTowerIso (E := E) k R (D).coordinateHopfAlgebra).hom.hom
-        (1 ⊗ₜ[E] b))) =
-      (AlgHom.baseChangePointsMulEquiv (k := k) (K := E)
-        (A := (D).coordinateHopfAlgebra) (R := R)
-        ((D).coordinateInl.hom.mapDomain
-          ((AlgHom.baseChangePointsMulEquiv (k := k) (K := R)
-            (A := H) (R := R)).symm x))).ofConv b := by
-  induction b using TensorProduct.inductionOn with
-  | add b c hb hc => simp only [tmul_add, map_add, hb, hc]
-  | tmul t b =>
-    rw [CommHopfAlgCat.baseChangeTowerIso_hom_apply, CommHopfAlgCat.baseChangeMap_apply_tmul,
-      BialgHom.baseChangePointsMulEquiv_mapDomain_apply_tmul,
-      AlgHom.baseChangePointsMulEquiv_symm_apply, Algebra.smul_def t (1 : R),
-      mul_one, Algebra.smul_def t, ← smul_eq_mul, ← map_smul, TensorProduct.smul_tmul',
-      smul_eq_mul, mul_one]
+/-- The restriction to the normal subgroup is a closed immersion over every test algebra. -/
+theorem normalCoord_surjective : Function.Surjective (e.normalCoord R) := by
+  have h := _root_.CommHopfAlgCat.baseChangeMap_surjective_of_iso
+    (_root_.CommHopfAlgCat.ofHom e.coord) e.surjective
+    (coordinateHopfAlgebraBaseChangeIso E R e.dim).symm
+    (CommHopfAlgCat.baseChangeTowerIso (E := E) k R (D).coordinateHopfAlgebra)
+  exact (CommHopfAlgCat.baseChangeMap_surjective (K := R) (D).coordinateInl
+    (D).coordinateInl_surjective).comp h
 
 /-- On points the algebraic restriction gives the matrix of the pair with second
 coordinate equal to the identity. -/
@@ -177,13 +159,18 @@ theorem pointsMulEquiv_mapDomain_normalCoord
     pointsMulEquiv e.dim ((e.normalCoord R).mapDomain x) =
       e.realize R (SemidirectProduct.inl
         ((AlgHom.baseChangePointsMulEquiv (k := k) (K := R) (A := H) (R := R)).symm x)) := by
-  apply Units.ext
-  ext i j
-  rw [realize_apply, semidirectPoint_inl, ClosedImmersion.onPoints_apply,
-    pointsMulEquiv_apply, pointToGeneralLinear_apply, BialgHom.mapDomain_apply_apply,
-    normalCoord_apply, coordinateHopfAlgebraBaseChangeIso_inv_X,
-    CommHopfAlgCat.baseChangeMap_apply_tmul, genericMatrix_apply]
-  exact eval_normal R x _
+  let y := (CommHopfAlgCat.baseChangeTowerIso (E := E) k R
+    (D).coordinateHopfAlgebra).hom.hom.mapDomain
+    ((CommHopfAlgCat.baseChangeMap (K := R) (D).coordinateInl).hom.mapDomain x)
+  rw [realize_apply, semidirectPoint_inl, ClosedImmersion.onPoints_eq,
+    ← CommHopfAlgCat.baseChangePointsMulEquiv_symm_mapDomain_baseChangeTowerIso,
+    pointsMulEquiv_apply, pointsMulEquiv_apply]
+  -- Read the matrix only after absorbing the tower and the normal inclusion into y.
+  have h := pointToGeneralLinear_baseChangeMap E R e.dim _
+    (_root_.CommHopfAlgCat.ofHom e.coord) y
+  rw [_root_.CommHopfAlgCat.hom_comp, _root_.CommHopfAlgCat.hom_ofHom] at h
+  simpa only [y, normalCoord, BialgHom.mapDomain_apply, WithConv.ofConv_toConv,
+    BialgHom.comp_toAlgHom, AlgHom.comp_assoc, _root_.CommHopfAlgCat.hom_ofHom] using h
 
 attribute [local instance] GeneralLinear.standardComodule in
 /-- The rational action attached to the normal factor gives precisely the restriction
@@ -199,8 +186,7 @@ theorem basePointsRepresentation_normalCoord
   refine LinearMap.ext fun v ↦ ?_
   rw [Comodule.basePointsRepresentation_corestrict (e.normalCoord R) x,
     GeneralLinear.basePointsRepresentation_eq_mulVec, ← GeneralLinear.pointsMulEquiv_apply,
-    pointsMulEquiv_mapDomain_normalCoord, normalRep_apply]
-  rfl
+    pointsMulEquiv_mapDomain_normalCoord, normalRep_apply, Matrix.mulVecLin_apply]
 
 end Normal
 

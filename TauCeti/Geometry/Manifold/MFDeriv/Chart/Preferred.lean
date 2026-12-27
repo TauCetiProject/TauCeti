@@ -57,7 +57,8 @@ chart, as in Morse theory, are identified with the zeros of `mvfderiv`.
     image of the point, with derivative there its manifold derivative.
 * **Charts of the maximal atlas**:
   - `TauCeti.mdifferentiable_of_mem_maximalAtlas` and `TauCeti.isInvertible_mvfderiv_extend`:
-    differentiability and invertibility of the differential for charts of the `C¹` maximal atlas.
+    differentiability and invertibility of the differential for charts of the `C¹` maximal atlas,
+    with `TauCeti.isInvertible_mvfderiv_extChartAt` for the preferred charts.
   - `ModelWithCorners.det_fderiv_extendCoordChange_ne_zero`,
     `OpenPartialHomeomorph.mdifferentiableAt_extend_symm_of_mem_interior`,
     `OpenPartialHomeomorph.mfderivWithin_extend_symm_of_mem_interior`, and
@@ -321,6 +322,14 @@ theorem isInvertible_mvfderiv_extend {x : M} {e : OpenPartialHomeomorph M H}
   unfold mvfderiv
   exact ContinuousLinearMap.IsInvertible.comp ⟨NormedSpace.fromTangentSpace (e.extend I x), rfl⟩
     (isInvertible_mfderiv_extend he hx)
+
+/-- The derivative of the preferred extended chart at `x₀`, read as a map into the model space, is
+invertible at every point of the chart source. -/
+theorem isInvertible_mvfderiv_extChartAt [IsManifold I 1 M] {x₀ x : M}
+    (hx : x ∈ (extChartAt I x₀).source) : (mvfderiv I (extChartAt I x₀) x).IsInvertible := by
+  rw [extChartAt_source] at hx
+  rw [extChartAt]
+  exact isInvertible_mvfderiv_extend (IsManifold.chart_mem_maximalAtlas x₀) hx
 
 end TauCeti
 

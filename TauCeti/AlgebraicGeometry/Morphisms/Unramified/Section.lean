@@ -7,10 +7,12 @@ module
 
 public import TauCeti.AlgebraicGeometry.Morphisms.Unramified.Basic
 import Mathlib.AlgebraicGeometry.Morphisms.IsIso
+import TauCeti.AlgebraicGeometry.Limits.Coproduct.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.LocallyQuasiFinite
 import TauCeti.AlgebraicGeometry.Morphisms.OpenImmersion
 import TauCeti.AlgebraicGeometry.Morphisms.Separated
+import TauCeti.AlgebraicGeometry.RationalPoint.Basic
 
 /-!
 # Images of sections of unramified morphisms
@@ -28,9 +30,16 @@ morphisms on the right. The fibres of `f` are discrete, since `f` is locally qua
 preconnected, so each of them is the single point it shares with the image of `s`; thus `s` is
 surjective.
 
+For an unramified morphism, a family of sections exhibits the source as a coproduct
+exactly when each point is covered once
+(`AlgebraicGeometry.Scheme.Hom.isIso_sigmaDesc_iff_existsUnique_section`). Over a one-point
+base this amounts to a bijection on points
+(`AlgebraicGeometry.Scheme.Hom.isIso_sigmaDesc_iff_bijective_of_subsingleton`).
+
 ## References
 
 * The Stacks Project, [Tag 024T](https://stacks.math.columbia.edu/tag/024T).
+
 -/
 
 public section
@@ -149,5 +158,47 @@ theorem isIso_of_comp_eq_id_of_unramified {X Y : Scheme.{u}} (f : X ⟶ Y) [Unra
   refine ⟨f x, hsub ?_ (Set.mem_preimage.2 (Set.mem_singleton _))⟩
   rw [Set.mem_preimage, Set.mem_singleton_iff, ← Scheme.Hom.comp_apply, hs]
   simp
+
+open CategoryTheory.Limits
+
+variable {ι : Type*} [Small.{u} ι]
+
+/-- A family of sections of an unramified morphism exhibits its source as a disjoint
+union of copies of the base exactly when each point lies on a unique section. -/
+theorem isIso_sigmaDesc_iff_existsUnique_section (f : X ⟶ S) [Unramified f]
+    (s : ι → (S ⟶ X)) (hs : ∀ i, s i ≫ f = 𝟙 _) :
+    IsIso (Sigma.desc s) ↔ ∀ x : X, ∃! i, s i (f x) = x := by
+  have hf (i : ι) (t : S) : f (s i t) = t :=
+    TauCeti.AlgebraicGeometry.section_apply (hs i) t
+  have hi (i : ι) (t : S) : Sigma.desc s (Sigma.ι (fun _ ↦ S) i t) = s i t := by
+    rw [← comp_apply, Sigma.ι_comp_desc]
+  constructor
+  · intro h x
+    obtain ⟨y, rfl⟩ := (Sigma.desc s).surjective x
+    obtain ⟨i, t, rfl⟩ := sigmaι_jointly_surjective (fun _ : ι ↦ S) y
+    rw [hi, hf]
+    refine ⟨i, rfl, fun j hj ↦ ?_⟩
+    dsimp only at hj
+    rw [← hi j, ← hi i, (Sigma.desc s).isOpenEmbedding.injective.eq_iff,
+      sigmaι_eq_iff] at hj
+    exact congrArg Sigma.fst hj
+  · intro h
+    have : ∀ i, IsOpenImmersion (s i) := fun i ↦ (s i).isOpenImmersion_of_comp_eq_id (hs i)
+    refine (isIso_iff_isOpenImmersion_and_surjective _).mpr
+      ⟨isOpenImmersion_sigmaDesc _ _ ?_, ⟨fun x ↦ ?_⟩⟩
+    · intro i j hij
+      apply Set.disjoint_left.mpr
+      rintro x ⟨t, ht⟩ ⟨u, hu⟩
+      exact hij ((h x).unique (by rw [← ht, hf]) (by rw [← hu, hf]))
+    · obtain ⟨i, hx⟩ := (h x).exists
+      exact ⟨Sigma.ι (fun _ ↦ S) i (f x), (hi i _).trans hx⟩
+
+/-- Over a one-point base, a family of sections splits an unramified morphism exactly
+when the corresponding points label the source bijectively. -/
+theorem isIso_sigmaDesc_iff_bijective_of_subsingleton [Subsingleton S]
+    (f : X ⟶ S) [Unramified f] (s : ι → (S ⟶ X)) (hs : ∀ i, s i ≫ f = 𝟙 _) (t : S) :
+    IsIso (Sigma.desc s) ↔ Function.Bijective (fun i ↦ s i t) := by
+  rw [f.isIso_sigmaDesc_iff_existsUnique_section s hs, Function.bijective_iff_existsUnique]
+  exact forall_congr' fun x ↦ by rw [Subsingleton.elim (f x) t]
 
 end AlgebraicGeometry.Scheme.Hom
