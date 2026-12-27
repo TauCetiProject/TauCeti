@@ -33,6 +33,8 @@ can be computed in the localized basis.
 * `Module.Basis.ker_mulVecLin_toMatrix`: its kernel is the space of linear relations among `y`.
 * `Module.Basis.range_mulVecLin_toMatrix`: its range is the image of the span of `y` in
   coordinates.
+* `Module.Basis.isUnit_toMatrix_iff_span_eq_top`: the square coordinate matrix of a family `y`
+  indexed like the basis is invertible if and only if `y` spans `M`.
 * `Module.Basis.linearIndependent_row_toMatrix_iff`: over a field, its rows are linearly
   independent if and only if `y` spans `M`.
 * `Module.Basis.toMatrix_localizationLocalization`: coordinates in a localized basis.
@@ -98,6 +100,14 @@ theorem range_mulVecLin_toMatrix (b : Basis ι R M) (y : κ → M) :
     LinearMap.range (b.toMatrix y).mulVecLin =
       (span R (Set.range y)).map b.equivFun.toLinearMap := by
   rw [mulVecLin_toMatrix, LinearMap.range_comp, Fintype.range_linearCombination]
+
+/-- The coordinate matrix in a basis `b` of a family `y` with the same index type is invertible if
+and only if the vectors `y i` span the whole module. -/
+theorem isUnit_toMatrix_iff_span_eq_top {ι : Type*} [Fintype ι] [DecidableEq ι] (b : Basis ι R M)
+    (y : ι → M) : IsUnit (b.toMatrix y) ↔ span R (Set.range y) = ⊤ := by
+  rw [← mulVec_surjective_iff_isUnit, ← coe_mulVecLin, ← LinearMap.range_eq_top,
+    range_mulVecLin_toMatrix]
+  exact Submodule.map_eq_top_iff
 
 end CommRing
 
