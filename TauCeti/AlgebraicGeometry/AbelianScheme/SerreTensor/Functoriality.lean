@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicGeometry.AbelianScheme.MulBy
 public import TauCeti.AlgebraicGeometry.AbelianScheme.SerreTensor.Basic
 public import TauCeti.CategoryTheory.Preadditive.BalancedHom.Biproduct
 public import TauCeti.LinearAlgebra.RegularRightModule
@@ -16,7 +17,8 @@ Let a ring `R` act on commutative abelian schemes `A` and `A'` over an arbitrary
 linear map `f : M → M'` of finite projective right `R`-modules and an `R`-equivariant homomorphism
 `u : A ⟶ A'` induce a homomorphism `f ⊗ u : M ⊗_R A ⟶ M' ⊗_R A'`, given on points by
 `m ⊗ x ↦ f m ⊗ u x`. This is functorial and additive in both variables, and the Serre tensor
-commutes with finite products in both variables.
+commutes with finite products in both variables. The base-change isomorphism is natural in both
+variables.
 
 Equivariance of `u` is stated as `ρ r ≫ u = u ≫ ρ' r` for all `r`, in the category of commutative
 group schemes. The diagonal action on `A ×_S A'` is any action for which both projections are
@@ -51,7 +53,7 @@ open CategoryTheory AlgebraicGeometry MonObj MulOpposite CategoryTheory.Preaddit
 
 open scoped CategoryTheory.MonObj
 
-universe w v u
+universe w w' w'' v u
 
 namespace TauCeti.AlgebraicGeometry.AbelianScheme
 
@@ -59,7 +61,8 @@ variable {S : Scheme.{u}} {A A' A'' : AbelianScheme S} [IsCommMonObj A.toOver]
   [IsCommMonObj A'.toOver] [IsCommMonObj A''.toOver] {R : Type v} [Ring R]
   (ρ : R →+* End (CommGrp.mk A.toOver)) (ρ' : R →+* End (CommGrp.mk A'.toOver))
   (ρ'' : R →+* End (CommGrp.mk A''.toOver))
-  {M M' M'' : Type w} [AddCommGroup M] [Module Rᵐᵒᵖ M] [Module.Finite Rᵐᵒᵖ M]
+  {M : Type w} {M' : Type w'} {M'' : Type w''}
+  [AddCommGroup M] [Module Rᵐᵒᵖ M] [Module.Finite Rᵐᵒᵖ M]
   [Module.Projective Rᵐᵒᵖ M] [AddCommGroup M'] [Module Rᵐᵒᵖ M'] [Module.Finite Rᵐᵒᵖ M']
   [Module.Projective Rᵐᵒᵖ M'] [AddCommGroup M''] [Module Rᵐᵒᵖ M''] [Module.Finite Rᵐᵒᵖ M'']
   [Module.Projective Rᵐᵒᵖ M'']
@@ -178,6 +181,12 @@ theorem serreTensorBalancedHom_comp_endAction (g : Module.End Rᵐᵒᵖ M) (m :
       (serreTensorBalancedHom ρ M).val (g m) := by
   simp [serreTensorEndAction]
 
+variable (M) in
+/-- Multiplication by an integer `n` on the module induces `[n]` on `M ⊗_R A`. -/
+theorem serreTensorEndAction_intCast_apply_asHom_hom_hom_hom (n : ℤ) :
+    (serreTensorEndAction ρ M n).asHom.hom.hom.hom = (serreTensor ρ M).mulBy n := by
+  rw [map_intCast, CommGrp.intCast_hom_hom_hom, mulBy_eq_zpow]
+
 /-! ### Regular, free and zero modules -/
 
 /-- **`R ⊗_R A ≅ A`.** -/
@@ -207,6 +216,19 @@ theorem serreTensorBalancedHom_comp_piIso_hom_comp_powProj {n : ℕ} (m : Fin n 
   rw [← Category.assoc]
   exact (congrArg (· ≫ homEquivCommGrp _ _ (A.powProj i)) h).trans
     (BalancedHom.ofSplitting_id_val_apply_comp_π _ m i)
+
+/-- The coordinate `i` of `Rⁿ ⊗_R A ≅ Aⁿ` is induced by the projection of `Rⁿ` to its coordinate
+`i`. -/
+@[reassoc (attr := simp)]
+theorem serreTensorPiIso_hom_powProj {n : ℕ} (i : Fin n) :
+    (serreTensorPiIso ρ n).hom ≫ A.powProj i =
+      serreTensorMap ρ ρ (.proj i : (Fin n → R) →ₗ[Rᵐᵒᵖ] R) (𝟙 A) (by simp) ≫
+        (serreTensorRegularIso ρ).hom :=
+  serreTensor_hom_ext fun m ↦ by
+    rw [homEquivCommGrp_comp, serreTensorBalancedHom_comp_piIso_hom_comp_powProj,
+      homEquivCommGrp_comp, ← Category.assoc, serreTensorBalancedHom_comp_map,
+      homEquivCommGrp_id, Category.id_comp, serreTensorBalancedHom_comp_regularIso_hom,
+      LinearMap.proj_apply]
 
 /-- **`0 ⊗_R A` is the identity abelian scheme `S`.** -/
 def serreTensorIsoIdentity [Subsingleton M] : serreTensor ρ M ≅ identity S :=
@@ -303,6 +325,45 @@ theorem serreTensorProdIso_hom_snd :
         (serreTensorBalancedHom_comp_map .id _ hsnd m).symm
 
 end ProdObject
+
+/-! ### Base change -/
+
+section BaseChange
+
+variable {ρ ρ'} {T : Scheme.{u}} (s : T ⟶ S) (f : M →ₗ[Rᵐᵒᵖ] M') (u : A ⟶ A')
+  (hu : ∀ r, (ρ r).asHom ≫ homEquivCommGrp A A' u = homEquivCommGrp A A' u ≫ (ρ' r).asHom)
+
+/-- The naturality of the base-change isomorphism, for homomorphisms `t` and `w` between base
+changes which are given on commutative group schemes by the pullbacks of `u` and `f ⊗ u`. -/
+private theorem serreTensorMap_comp_baseChangeIso_hom_of_eq (t : A.baseChange s ⟶ A'.baseChange s)
+    (ht : homEquivCommGrp _ _ t = (Over.pullback s).mapCommGrp.map (homEquivCommGrp A A' u))
+    (ht' : ∀ r, (baseChangeAction ρ s r).asHom ≫ homEquivCommGrp _ _ t =
+      homEquivCommGrp _ _ t ≫ (baseChangeAction ρ' s r).asHom)
+    (w : (serreTensor ρ M).baseChange s ⟶ (serreTensor ρ' M').baseChange s)
+    (hw : homEquivCommGrp _ _ w =
+      (Over.pullback s).mapCommGrp.map (homEquivCommGrp _ _ (serreTensorMap ρ ρ' f u hu))) :
+    serreTensorMap (baseChangeAction ρ s) (baseChangeAction ρ' s) f t ht' ≫
+        (serreTensorBaseChangeIso ρ' M' s).hom = (serreTensorBaseChangeIso ρ M s).hom ≫ w :=
+  serreTensor_hom_ext fun m ↦ by
+    rw [homEquivCommGrp_comp, ← Category.assoc, serreTensorBalancedHom_comp_map, Category.assoc,
+      serreTensorBalancedHom_comp_baseChangeIso_hom, serreTensorBalancedHomBaseChange_val_apply, ht,
+      homEquivCommGrp_comp, ← Category.assoc, serreTensorBalancedHom_comp_baseChangeIso_hom,
+      serreTensorBalancedHomBaseChange_val_apply, hw]
+    exact (Functor.map_comp _ _ _).symm.trans ((congrArg (Over.pullback s).mapCommGrp.map
+      (serreTensorBalancedHom_comp_map f u hu m).symm).trans (Functor.map_comp _ _ _))
+
+/-- **The base-change isomorphism `M ⊗_R A_T ≅ (M ⊗_R A)_T` is natural** in the module and in the
+abelian scheme with its action. -/
+@[reassoc]
+theorem serreTensorMap_comp_baseChangeIso_hom :
+    serreTensorMap (baseChangeAction ρ s) (baseChangeAction ρ' s) f ((baseChangeFunctor s).map u)
+        (baseChangeAction_comp_map s u hu) ≫ (serreTensorBaseChangeIso ρ' M' s).hom =
+      (serreTensorBaseChangeIso ρ M s).hom ≫
+        (baseChangeFunctor s).map (serreTensorMap ρ ρ' f u hu) :=
+  serreTensorMap_comp_baseChangeIso_hom_of_eq s f u hu _
+    (homEquivCommGrp_baseChangeFunctor_map s u) _ _ (homEquivCommGrp_baseChangeFunctor_map s _)
+
+end BaseChange
 
 end TauCeti.AlgebraicGeometry.AbelianScheme
 

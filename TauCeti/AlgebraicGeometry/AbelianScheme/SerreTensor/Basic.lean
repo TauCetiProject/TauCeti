@@ -267,18 +267,50 @@ theorem baseChangeAction_apply_asHom (r : R) : (baseChangeAction ρ s r).asHom =
     (Over.pullback s).mapCommGrp.map (ρ r).asHom :=
   CommGrp.hom_ext _ _ (baseChangeAction_apply_asHom_hom_hom_hom ρ s r)
 
+/-- Base change of homomorphisms of commutative abelian schemes is the pullback functor on
+commutative group objects. -/
+theorem homEquivCommGrp_baseChangeFunctor_map {B : AbelianScheme S} [IsCommMonObj B.toOver]
+    (u : A ⟶ B) :
+    homEquivCommGrp (A.baseChange s) (B.baseChange s) ((baseChangeFunctor s).map u) =
+      (Over.pullback s).mapCommGrp.map (homEquivCommGrp A B u) :=
+  CommGrp.hom_ext _ _ <| (homEquivCommGrp_apply_hom_hom_hom _).trans <|
+    (toOverHom_baseChangeFunctor_map s u).trans <|
+      congrArg (Over.pullback s).map (homEquivCommGrp_apply_hom_hom_hom u).symm
+
+variable {ρ} in
+/-- The base change of an equivariant homomorphism is equivariant for the actions on the base
+changes. -/
+theorem baseChangeAction_comp_map {B : AbelianScheme S} [IsCommMonObj B.toOver]
+    {τ : R →+* End (CommGrp.mk B.toOver)} (u : A ⟶ B)
+    (hu : ∀ r, (ρ r).asHom ≫ homEquivCommGrp A B u = homEquivCommGrp A B u ≫ (τ r).asHom) (r : R) :
+    (baseChangeAction ρ s r).asHom ≫
+        homEquivCommGrp (A.baseChange s) (B.baseChange s) ((baseChangeFunctor s).map u) =
+      homEquivCommGrp (A.baseChange s) (B.baseChange s) ((baseChangeFunctor s).map u) ≫
+        (baseChangeAction τ s r).asHom := by
+  rw [baseChangeAction_apply_asHom, baseChangeAction_apply_asHom,
+    homEquivCommGrp_baseChangeFunctor_map]
+  exact (Functor.map_comp _ _ _).symm.trans
+    ((congrArg (Over.pullback s).mapCommGrp.map (hu r)).trans (Functor.map_comp _ _ _))
+
 /-- The base change of the universal balanced map of the Serre tensor `M ⊗_R A`. -/
 def serreTensorBalancedHomBaseChange : BalancedHom (baseChangeAction ρ s) M
     (CommGrp.mk ((serreTensor ρ M).baseChange s).toOver) :=
   BalancedHom.functorMap (Over.pullback s).mapCommGrp
     (baseChangeAction_apply_asHom ρ s) (serreTensorBalancedHom ρ M)
 
+/-- The base change of the universal balanced map sends `m` to the base change of its value at
+`m`. -/
+theorem serreTensorBalancedHomBaseChange_val_apply (m : M) :
+    (serreTensorBalancedHomBaseChange ρ M s).val m =
+      (Over.pullback s).mapCommGrp.map ((serreTensorBalancedHom ρ M).val m) :=
+  BalancedHom.functorMap_apply_val_apply (Over.pullback s).mapCommGrp
+    (baseChangeAction_apply_asHom ρ s) (serreTensorBalancedHom ρ M) m
+
 @[simp]
 theorem serreTensorBalancedHomBaseChange_val_apply_hom_hom_hom (m : M) :
     ((serreTensorBalancedHomBaseChange ρ M s).val m).hom.hom.hom =
       (Over.pullback s).map ((serreTensorBalancedHom ρ M).val m).hom.hom.hom :=
-  congrArg (fun g ↦ g.hom.hom.hom) (BalancedHom.functorMap_apply_val_apply
-    (Over.pullback s).mapCommGrp (baseChangeAction_apply_asHom ρ s) (serreTensorBalancedHom ρ M) m)
+  congrArg (fun g ↦ g.hom.hom.hom) (serreTensorBalancedHomBaseChange_val_apply ρ M s m)
 
 /-- The base change of the universal balanced map is universal over the new base. -/
 theorem isUniversal_serreTensorBalancedHomBaseChange :

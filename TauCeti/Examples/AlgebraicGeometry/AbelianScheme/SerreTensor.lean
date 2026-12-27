@@ -11,7 +11,8 @@ public import TauCeti.AlgebraicGeometry.AbelianScheme.SerreTensor.Functoriality
 # Examples of the Serre tensor construction
 
 The basic cases of `M ⊗_R A`: the regular module gives `A`, the zero module gives the base scheme,
-and the free module of rank `n` gives `Aⁿ`.
+and the free module of rank `n` gives `Aⁿ`. Multiplication by an integer `n` on the module induces
+multiplication by `n` on the tensor.
 
 The last case is Morita theory. If a ring `R₀` acts on an abelian scheme `B`, then the matrix ring
 `R = Mₙ(R₀)` acts on `Bⁿ`, and for a diagonal matrix unit `e = eᵢᵢ` the right ideal `e R` gives
@@ -63,6 +64,26 @@ example (n : ℕ) : serreTensor ρ (Fin n → R₀) ≅ B.pow n :=
 /-- For `n = 0`, the free module gives the identity abelian scheme. -/
 example : serreTensor ρ (Fin 0 → R₀) ≅ identity S :=
   serreTensorIsoIdentity ρ
+
+/-! ### Multiplication by integers -/
+
+section MulBy
+
+variable (M : Type v) [AddCommGroup M] [Module R₀ᵐᵒᵖ M] [Module.Finite R₀ᵐᵒᵖ M]
+  [Module.Projective R₀ᵐᵒᵖ M]
+
+/-- For the regular module, multiplication by `n` induces `[n]` on `B`. -/
+example (n : ℤ) :
+    toOverHom (serreTensorRegularIso ρ).inv ≫ (serreTensorEndAction ρ R₀ n).asHom.hom.hom.hom ≫
+      toOverHom (serreTensorRegularIso ρ).hom = B.mulBy n := by
+  rw [serreTensorEndAction_intCast_apply_asHom_hom_hom_hom, mulBy_comp, ← Category.assoc, ← toOverHom_comp,
+    Iso.inv_hom_id, toOverHom_id, Category.id_comp]
+
+/-- The zero map of the module induces the zero homomorphism. -/
+example : serreTensorEndAction ρ M 0 = 0 :=
+  map_zero _
+
+end MulBy
 
 /-! ### Matrix rings -/
 
