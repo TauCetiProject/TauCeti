@@ -15,9 +15,7 @@ import TauCeti.Analysis.SpecialFunctions.Gaussian.Basic
 The weight `(1 + ‖x‖) ^ n * exp (-b ‖x‖ ^ 2)` with `b > 0` is integrable against every measure of
 temperate growth on a normed group
 (`MeasureTheory.Measure.integrable_one_add_norm_pow_mul_exp_neg_mul_sq_norm`), in particular
-against every additive Haar measure of a finite-dimensional normed space. The same holds for
-`‖x‖ ^ n * exp (-b ‖x‖ ^ 2)`
-(`MeasureTheory.Measure.integrable_norm_pow_mul_exp_neg_mul_sq_norm`).
+against every additive Haar measure of a finite-dimensional normed space.
 -/
 
 public section
@@ -42,17 +40,6 @@ theorem integrable_one_add_norm_pow_mul_exp_neg_mul_sq_norm (μ : Measure E)
   calc (1 + ‖x‖) ^ n * Real.exp (-b * ‖x‖ ^ 2) * (1 + ‖x‖) ^ μ.integrablePower
       = (1 + ‖x‖) ^ (n + μ.integrablePower) * Real.exp (-b * ‖x‖ ^ 2) := by ring
     _ ≤ M := hM ‖x‖
-
-/-- For `b > 0`, the function `‖x‖ ^ n * exp (-b ‖x‖ ^ 2)` is integrable against every measure of
-temperate growth. -/
-theorem integrable_norm_pow_mul_exp_neg_mul_sq_norm (μ : Measure E) [μ.HasTemperateGrowth] {b : ℝ}
-    (hb : 0 < b) (n : ℕ) :
-    Integrable (fun x ↦ ‖x‖ ^ n * Real.exp (-b * ‖x‖ ^ 2)) μ := by
-  refine (integrable_one_add_norm_pow_mul_exp_neg_mul_sq_norm μ hb n).mono'
-    (by fun_prop : Measurable _).aestronglyMeasurable (.of_forall fun x ↦ ?_)
-  rw [Real.norm_of_nonneg (by positivity)]
-  gcongr
-  exact le_add_of_nonneg_left zero_le_one
 
 /-- For `b > 0`, the weight `(1 + ‖x‖) ^ n * exp (-b ‖x‖ ^ 2 / 2)` is integrable against every
 measure of temperate growth. -/

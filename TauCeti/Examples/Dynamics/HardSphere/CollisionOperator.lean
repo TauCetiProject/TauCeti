@@ -7,8 +7,9 @@ module
 
 public import TauCeti.Dynamics.HardSphere.CollisionOperator.WeakForm
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
-import Mathlib.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
+import TauCeti.Analysis.InnerProductSpace.OrthogonalSpanSingleton
 import TauCeti.Analysis.SpecialFunctions.Gaussian.Moments
+import TauCeti.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
 
 /-!
 # Examples: the Boltzmann collision operator
@@ -50,9 +51,7 @@ theorem collisionOperator_gaussian {E : Type*} [NormedAddCommGroup E] [InnerProd
 theorem integral_norm_mul_exp_neg_norm_sq_div_two :
     ∫ w : EuclideanSpace ℝ (Fin 3), ‖w‖ * Real.exp (-(1 / 2) * ‖w‖ ^ 2) = 8 * π := by
   have hball : (volume : Measure (EuclideanSpace ℝ (Fin 3))).real (ball 0 1) = π * 4 / 3 := by
-    simp only [measureReal_def, EuclideanSpace.volume_ball_fin_three, ENNReal.ofReal_one, one_pow,
-      one_mul]
-    exact ENNReal.toReal_ofReal (by positivity)
+    simpa using EuclideanSpace.volume_real_ball_fin_three 0 zero_le_one
   have hr : ∫ r in Ioi (0 : ℝ), r ^ (Module.finrank ℝ (EuclideanSpace ℝ (Fin 3)) - 1) •
       (r * Real.exp (-(1 / 2) * r ^ 2)) = 2 := by
     have h := integral_Ioi_pow_two_mul_add_one_mul_exp_neg_mul_sq (b := 1 / 2) (by norm_num) 1
@@ -80,7 +79,8 @@ theorem collisionLoss_standardGaussian :
     field_simp
     norm_num
   have hball : (volume : Measure (EuclideanSpace ℝ (Fin (3 - 1)))).real (ball 0 1) = π := by
-    simp [measureReal_def, Real.pi_nonneg]
+    simpa using TauCeti.volume_real_ball_of_finrank_eq_two (V := EuclideanSpace ℝ (Fin (3 - 1)))
+      (by simp) 0 zero_le_one
   have hint : ∫ w : EuclideanSpace ℝ (Fin 3),
       ‖w‖ * ((2 * π) ^ (-(3 / 2) : ℝ) * Real.exp (-(1 / 2) * ‖w‖ ^ 2)) = √(8 / π) := by
     simp only [mul_left_comm ‖_‖, integral_const_mul, integral_norm_mul_exp_neg_norm_sq_div_two, hc]
@@ -116,16 +116,9 @@ private theorem volume_far_eq_top (ω : EuclideanSpace ℝ (Fin 2)) (hω : ‖ω
   have hopen : IsOpen {w | 1 < ⟪w, ω⟫_ℝ ∧ 1 < ‖w - ⟪w, ω⟫_ℝ • ω‖} := by
     rw [ofPred_and]
     exact (isOpen_lt (by fun_prop) (by fun_prop)).inter (isOpen_lt (by fun_prop) (by fun_prop))
-  have hω₂ : ω 0 ^ 2 + ω 1 ^ 2 = 1 := by
-    have h := EuclideanSpace.norm_sq_eq ω
-    simpa [hω, Fin.sum_univ_two] using h.symm
-  let η : EuclideanSpace ℝ (Fin 2) := !₂[-ω 1, ω 0]
-  have hη : ‖η‖ = 1 := by
-    rw [EuclideanSpace.norm_eq, Real.sqrt_eq_one]
-    simpa [η, Fin.sum_univ_two, add_comm] using hω₂
-  have hηω : ⟪η, ω⟫_ℝ = 0 := by
-    simp [η, PiLp.inner_apply, Fin.sum_univ_two]
-    ring
+  obtain ⟨η, hη, hωη⟩ := TauCeti.exists_norm_eq_one_inner_eq_zero_of_one_lt_rank (𝕜 := ℝ)
+    (Module.one_lt_rank_of_one_lt_finrank (by simp)) ω
+  have hηω : ⟪η, ω⟫_ℝ = 0 := by rwa [real_inner_comm]
   have hin : ⟪(2 : ℝ) • ω + (2 : ℝ) • η, ω⟫_ℝ = 2 := by
     simp [inner_add_left, real_inner_smul_left, hηω, hω]
   have hne : {w | 1 < ⟪w, ω⟫_ℝ ∧ 1 < ‖w - ⟪w, ω⟫_ℝ • ω‖}.Nonempty :=
