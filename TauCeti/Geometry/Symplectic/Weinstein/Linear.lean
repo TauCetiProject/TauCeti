@@ -58,11 +58,14 @@ theorem isWeinstein_norm_sq (ω : SymplecticForm E) :
     exact Set.finite_singleton 0
   gradientLike := by
     -- `‖x‖² = ⟪S x, x⟫ / 2` for `S = 2`, and `⟪S (x / 2), x⟫ = ‖x‖²`.
-    have hS : (((2 : ℝ) • ContinuousLinearMap.id ℝ E : E →L[ℝ] E) : E →ₗ[ℝ] E).IsSymmetric :=
-      fun v w ↦ by simp [real_inner_smul_left, real_inner_smul_right]
-    simpa [real_inner_smul_left] using
-      hS.exists_pos_forall_mul_le_mvfderiv_inner_apply_self_div_two
-        (A := (2⁻¹ : ℝ) • ContinuousLinearMap.id ℝ E) one_pos (fun v ↦ by simp)
-        (Z := fun x ↦ (2⁻¹ : ℝ) • x) fun x ↦ NormedSpace.fromTangentSpace_apply _ _
+    let S : E →L[ℝ] E := (2 : ℝ) • ContinuousLinearMap.id ℝ E
+    have hS : (S : E →ₗ[ℝ] E).IsSymmetric :=
+      fun v w ↦ by simp [S, real_inner_smul_left, real_inner_smul_right]
+    have hφ : (fun y : E ↦ ‖y‖ ^ 2) = fun y ↦ inner ℝ (S y) y / 2 :=
+      funext fun y ↦ by simp [S, real_inner_smul_left]
+    rw [hφ]
+    exact hS.exists_pos_forall_mul_le_mvfderiv_inner_apply_self_div_two
+      (A := (2⁻¹ : ℝ) • ContinuousLinearMap.id ℝ E) one_pos (fun v ↦ by simp [S])
+      (Z := fun x ↦ (2⁻¹ : ℝ) • x) fun x ↦ NormedSpace.fromTangentSpace_apply _ _
 
 end TauCeti.SymplecticForm
