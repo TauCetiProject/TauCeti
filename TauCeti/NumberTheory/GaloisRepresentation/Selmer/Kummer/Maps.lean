@@ -96,8 +96,9 @@ variable [Fact ℓ.Prime] {D : RelationSetting (K := K) (Ω := Ω) (ZMod (ℓ ^ 
 `ℓ ^ ν`. Suppose `Gal(Ω/E)` acts on `ℤ/ℓ^ν` through `χ ^ (-e)`, the kernel of `χ` lies in the
 subgroup `U` of `D`, and `c ∈ Gal(Ω/K)` fixes `ℤ/ℓ^ν` and inverts the root of unity of `D`. Then a
 Kummer map `ψ` is locally constant and, on the kernel of `χ`, a homomorphism negated by the
-conjugation by `c` and multiplied by `χ(g) ^ (e + 1)` under the conjugation by `g`. -/
-theorem hasKummerType [∀ i, HasEnoughRootsOfUnity Ω (ℓ ^ i)] [Normal K E]
+conjugation by `c` and multiplied by `χ(g) ^ (e + 1)` under the conjugation by `g`. The field `Ω`
+need not contain all `ℓ`-power roots of unity: if it does not, `χ` is trivial. -/
+theorem hasKummerType [Normal K E]
     (hψ : IsKummerMap D T ψ) (e : ℕ)
     (hM : ∀ (g : Gal(Ω/E)) (a : ZMod (ℓ ^ ν)), AlgEquiv.restrictScalarsHom K g • a =
       (((cyclotomicCharacterModPow ℓ E Ω ν g)⁻¹ ^ e : (ZMod (ℓ ^ ν))ˣ) : ZMod (ℓ ^ ν)) * a)
@@ -117,14 +118,16 @@ theorem hasKummerType [∀ i, HasEnoughRootsOfUnity Ω (ℓ ^ i)] [Normal K E]
       y (σ * AlgEquiv.restrictScalarsHom K a * σ⁻¹) 1 =
         ZMod.toRatAddCircle (ℓ ^ ν) ((k : ZMod (ℓ ^ ν)) * ((σ⁻¹ • (1 : ZMod (ℓ ^ ν))) * ψ a)) := by
     rw [hy.map_conj σ k hk _ (hU a ha), hyψ, ← nsmul_eq_mul, map_nsmul]
-  refine ⟨?_, fun {a b} ha hb ↦ ?_, fun {a} ha ↦ ?_, fun g a ha ↦ ?_⟩
+  have h_add {a b : Gal(Ω/E)} (ha : cyclotomicCharacterModPow ℓ E Ω ν a = 1)
+      (hb : cyclotomicCharacterModPow ℓ E Ω ν b = 1) : ψ (a * b) = ψ a + ψ b := by
+    apply ZMod.toRatAddCircle_injective
+    rw [map_add, h_val, h_val, h_val, map_mul, hy.map_mul_eq_add _ (hU a ha) _ (hU b hb)]
+    rfl
+  refine ⟨?_, h_add, fun {a} ha ↦ ?_, fun g a ha ↦ ?_⟩
   · refine .desc ψ (ZMod.toRatAddCircle (ℓ ^ ν)) ?_ (ZMod.toRatAddCircle_injective _)
     rw [Function.comp_def, funext h_val]
     exact ((hy.isLocallyConstant.comp_continuous
       (AlgEquiv.continuous_restrictScalarsHom K E Ω)).comp fun f ↦ f 1 :)
-  · apply ZMod.toRatAddCircle_injective
-    rw [map_add, h_val, h_val, h_val, map_mul, hy.map_mul_eq_add _ (hU a ha) _ (hU b hb)]
-    rfl
   · -- `c` inverts `ζ`, so it acts on the values by `ℓ ^ ν - 1`, which is `-1` modulo `ℓ ^ ν`.
     have h_pos : 1 ≤ ℓ ^ ν := Nat.one_le_iff_ne_zero.2 (NeZero.ne _)
     have hk : c D.root = D.root ^ (ℓ ^ ν - 1) := by
@@ -134,7 +137,9 @@ theorem hasKummerType [∀ i, HasEnoughRootsOfUnity Ω (ℓ ^ i)] [Normal K E]
     rw [h_val, AlgEquiv.restrictScalarsHom_algAutCongr, h_conj c _ hk ha,
       inv_smul_eq_iff.2 (hcM 1).symm, Nat.cast_sub h_pos, ZMod.natCast_self]
     simp
+  by_cases H : ∀ i, ∃ ζ : Ω, IsPrimitiveRoot ζ (ℓ ^ i)
   · -- `g` acts on `ζ` by `χ(g)` and on the module by `χ(g) ^ (-e)`.
+    have (i : ℕ) : HasEnoughRootsOfUnity Ω (ℓ ^ i) := ⟨H i, inferInstance⟩
     have hk : AlgEquiv.restrictScalarsHom K g D.root =
         D.root ^ (cyclotomicCharacterModPow ℓ E Ω ν g : ZMod (ℓ ^ ν)).val :=
       cyclotomicCharacterModPow_spec g D.isPrimitiveRoot_root.pow_eq_one
@@ -142,6 +147,13 @@ theorem hasKummerType [∀ i, HasEnoughRootsOfUnity Ω (ℓ ^ i)] [Normal K E]
     rw [h_val, map_mul, map_mul, map_inv, h_conj _ _ hk ha, ← map_inv, hM, ZMod.natCast_zmod_val,
       pow_succ']
     simp [mul_assoc]
+  · -- Otherwise `χ` is trivial, so `ψ` is additive on `Gal(Ω/E)` and invariant under conjugation.
+    have h1 (b : Gal(Ω/E)) : cyclotomicCharacterModPow ℓ E Ω ν b = 1 :=
+      cyclotomicCharacterModPow_eq_one_of_cyclotomicCharacter_eq_one
+        (cyclotomicCharacter_eq_one_of_not_forall_isPrimitiveRoot ℓ H _)
+    have h_one : ψ 1 = 0 := by simpa using h_add (h1 1) (h1 1)
+    rw [h1, Units.val_one, one_pow, one_mul, h_add (h1 _) (h1 _), h_add (h1 _) (h1 _),
+      add_right_comm, ← h_add (h1 _) (h1 _), mul_inv_cancel, h_one, zero_add]
 
 /-- **The reciprocity law** for a Kummer map `ψ` off `T`: for a finite family of split primes of
 `D` at distinct places outside `T`, with Frobenius elements `φ_j` coming from `g_j ∈ Gal(Ω/E)` and
