@@ -73,6 +73,8 @@ their restrictions to the module.
   is precomplete at its own maximal ideal, without a Noetherian hypothesis.
 * `IsAdicComplete.of_finite_of_isLocalRing`: a finite local algebra over a complete Noetherian
   local ring is complete at its own maximal ideal.
+* `AdicCompletion.ofTensorProduct_bijective_of_finite_projective`: completion of a finite
+  projective module agrees with scalar extension to the completed ring.
 * `AdicCompletion.linearMap_ext_of_finite`: a linear map over the completion out of the completion
   of a finite module is determined on the image of the module, since
   `AdicCompletion.ofTensorProduct` is surjective.
@@ -287,6 +289,23 @@ theorem IsAdicComplete.of_finite_of_isLocalRing (R S : Type*) [CommRing R] [IsLo
   exact {
     toIsHausdorff := inferInstance
     toIsPrecomplete := IsPrecomplete.of_finite_of_isLocalRing R S }
+
+/-- For a finite projective module, completion agrees with extension of scalars to the
+completed ring over any commutative ring. -/
+theorem AdicCompletion.ofTensorProduct_bijective_of_finite_projective
+    {R : Type*} [CommRing R] (I : Ideal R)
+    (M : Type*) [AddCommGroup M] [Module R M] [Module.Finite R M] [Module.Projective R M] :
+    Function.Bijective (ofTensorProduct I M) := by
+  obtain ⟨n, f, g, -, -, hfg⟩ := Module.Finite.exists_comp_eq_id_of_projective R M
+  refine ⟨?_, ofTensorProduct_surjective_of_finite I M⟩
+  have hs := LinearMap.injective_of_comp_eq_id (g.baseChange (AdicCompletion I R))
+    (f.baseChange _) (by rw [← LinearMap.baseChange_comp, hfg, LinearMap.baseChange_id])
+  intro a b hab
+  apply hs
+  apply (ofTensorProduct_bijective_of_pi_of_fintype I (Fin n)).injective
+  have he := ofTensorProduct_naturality I g
+  exact (LinearMap.congr_fun he a).symm.trans
+    ((congrArg (map I g) hab).trans (LinearMap.congr_fun he b))
 
 variable {M} in
 /-- Linear maps over the completion out of the completion of a finite module are determined by
