@@ -103,25 +103,63 @@ theorem Submodule.exists_finset_norming (M : Submodule 𝕜 (E →L[𝕜] F))
 
 end Finite
 
+section Ball
+
+variable {𝕜 𝕜₂ E F : Type*} [DenselyNormedField 𝕜] [NontriviallyNormedField 𝕜₂]
+  [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
+  [SeminormedAddCommGroup F] [NormedSpace 𝕜₂ F] {σ₁₂ : 𝕜 →+* 𝕜₂}
+
+/-- Over a densely normed field, `ρ ‖f‖` is the supremum of `‖f h‖` over the closed ball
+`‖h‖ ≤ ρ` of radius `ρ > 0`: every `a < ‖f‖` has some `h` with `‖h‖ ≤ ρ` and `a ρ < ‖f h‖`.
+No isometry assumption on `σ₁₂` is needed: when `0 < ‖f‖`, the bounded semilinear map `f` has a
+nonzero value, which forces `‖σ₁₂ c‖ = ‖c‖`. -/
+theorem ContinuousLinearMap.exists_norm_le_mul_lt_apply_of_lt_opNorm (f : E →SL[σ₁₂] F) {ρ a : ℝ}
+    (hρ : 0 < ρ) (ha : a < ‖f‖) : ∃ h : E, ‖h‖ ≤ ρ ∧ a * ρ < ‖f h‖ := by
+  rcases lt_or_ge a 0 with ha0 | ha0
+  · exact ⟨0, by simpa using hρ.le, by simpa using mul_neg_of_neg_of_pos ha0 hρ⟩
+  -- `0 < ‖f‖`, so `f` has a bound `C`, and some `y` has `a ‖y‖ < ‖f y‖`
+  have hbdd : BddBelow {c | 0 ≤ c ∧ ∀ x, ‖f x‖ ≤ c * ‖x‖} := ⟨0, fun _ hc ↦ hc.1⟩
+  obtain ⟨C, -, hC⟩ : ∃ C, 0 ≤ C ∧ ∀ x, ‖f x‖ ≤ C * ‖x‖ := by
+    by_contra h
+    have hS : {c | 0 ≤ c ∧ ∀ x, ‖f x‖ ≤ c * ‖x‖} = ∅ :=
+      eq_empty_iff_forall_notMem.2 fun c hc ↦ h ⟨c, hc⟩
+    rw [f.norm_def, hS, Real.sInf_empty] at ha
+    linarith
+  obtain ⟨y, hy⟩ : ∃ y, a * ‖y‖ < ‖f y‖ := by
+    by_contra! h
+    exact ha.not_ge (f.norm_def ▸ csInf_le hbdd ⟨ha0, h⟩)
+  have hfy : 0 < ‖f y‖ := (mul_nonneg ha0 (norm_nonneg y)).trans_lt hy
+  have := f.toLinearMap.ringHomIsometric_of_bound hC hfy.ne'
+  have hy0 : 0 < ‖y‖ := (norm_nonneg y).lt_of_ne fun h ↦ by
+    have := f.le_opNorm y
+    rw [← h, mul_zero] at this
+    linarith
+  -- a multiple `c y` with `a ρ / ‖f y‖ < ‖c‖ < ρ / ‖y‖`
+  obtain ⟨c, hc1, hc2⟩ := NormedField.exists_lt_norm_lt 𝕜 (by positivity)
+    ((div_lt_div_iff₀ hfy hy0).2 (by nlinarith) : a * ρ / ‖f y‖ < ρ / ‖y‖)
+  rw [div_lt_iff₀ hfy] at hc1
+  rw [lt_div_iff₀ hy0] at hc2
+  exact ⟨c • y, by rw [norm_smul]; exact hc2.le, by
+    rwa [map_smulₛₗ, norm_smul, RingHomIsometric.norm_map]⟩
+
+end Ball
+
 section Countable
 
 variable {𝕜 E F : Type*} [DenselyNormedField 𝕜]
-  [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+  [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
   [SeminormedAddCommGroup F] [NormedSpace 𝕜 F]
 
 /-- A continuous linear map admits a sequence in the domain unit ball along which the norms
 of its values tend to its operator norm. -/
 theorem ContinuousLinearMap.exists_seq_norm_apply_tendsto_opNorm (f : E →L[𝕜] F) :
     ∃ v : ℕ → E, (∀ n, ‖v n‖ ≤ 1) ∧ Tendsto (fun n ↦ ‖f (v n)‖) atTop (𝓝 ‖f‖) := by
-  have hb : BddAbove ((fun x ↦ ‖f x‖) '' ball 0 1) := by
-    refine ⟨‖f‖, ?_⟩
-    rintro _ ⟨x, hx, rfl⟩
-    exact f.unit_le_opNorm x (mem_ball_zero_iff.mp hx).le
-  obtain ⟨a, -, ha, hamem⟩ := exists_seq_tendsto_sSup
-    ((nonempty_ball.mpr zero_lt_one).image (fun x ↦ ‖f x‖)) hb
-  choose v hv hav using hamem
-  refine ⟨v, fun n ↦ (mem_ball_zero_iff.mp (hv n)).le, ?_⟩
-  simpa only [hav, f.sSup_unit_ball_eq_norm] using ha
+  choose v hv hlt using fun n : ℕ ↦ f.exists_norm_le_mul_lt_apply_of_lt_opNorm one_pos
+    (sub_lt_self ‖f‖ (Nat.one_div_pos_of_nat (n := n)))
+  have hlim : Tendsto (fun n : ℕ ↦ ‖f‖ - 1 / ((n : ℝ) + 1)) atTop (𝓝 ‖f‖) := by
+    simpa using tendsto_const_nhds.sub (tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ))
+  exact ⟨v, hv, tendsto_of_tendsto_of_tendsto_of_le_of_le hlim tendsto_const_nhds
+    (fun n ↦ (mul_one (‖f‖ - _)).symm.trans_le (hlt n).le) fun n ↦ f.unit_le_opNorm _ (hv n)⟩
 
 /-- A norm-separable set of continuous linear maps admits a countable norming set in
 the domain unit ball. The same set recovers the norm of every map in the
@@ -168,47 +206,6 @@ theorem TopologicalSpace.IsSeparable.exists_countable_norming
     exact f.unit_le_opNorm x (htunit x hx)))
 
 end Countable
-
-section Ball
-
-variable {𝕜 𝕜₂ E F : Type*} [DenselyNormedField 𝕜] [NontriviallyNormedField 𝕜₂]
-  [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
-  [SeminormedAddCommGroup F] [NormedSpace 𝕜₂ F] {σ₁₂ : 𝕜 →+* 𝕜₂}
-
-/-- Over a densely normed field, `ρ ‖f‖` is the supremum of `‖f h‖` over the closed ball
-`‖h‖ ≤ ρ` of radius `ρ > 0`: every `a < ‖f‖` has some `h` with `‖h‖ ≤ ρ` and `a ρ < ‖f h‖`.
-No isometry assumption on `σ₁₂` is needed: when `0 < ‖f‖`, the bounded semilinear map `f` has a
-nonzero value, which forces `‖σ₁₂ c‖ = ‖c‖`. -/
-theorem ContinuousLinearMap.exists_norm_le_mul_lt_apply_of_lt_opNorm (f : E →SL[σ₁₂] F) {ρ a : ℝ}
-    (hρ : 0 < ρ) (ha : a < ‖f‖) : ∃ h : E, ‖h‖ ≤ ρ ∧ a * ρ < ‖f h‖ := by
-  rcases lt_or_ge a 0 with ha0 | ha0
-  · exact ⟨0, by simpa using hρ.le, by simpa using mul_neg_of_neg_of_pos ha0 hρ⟩
-  -- `0 < ‖f‖`, so `f` has a bound `C`, and some `y` has `a ‖y‖ < ‖f y‖`
-  have hbdd : BddBelow {c | 0 ≤ c ∧ ∀ x, ‖f x‖ ≤ c * ‖x‖} := ⟨0, fun _ hc ↦ hc.1⟩
-  obtain ⟨C, -, hC⟩ : ∃ C, 0 ≤ C ∧ ∀ x, ‖f x‖ ≤ C * ‖x‖ := by
-    by_contra h
-    have hS : {c | 0 ≤ c ∧ ∀ x, ‖f x‖ ≤ c * ‖x‖} = ∅ :=
-      eq_empty_iff_forall_notMem.2 fun c hc ↦ h ⟨c, hc⟩
-    rw [f.norm_def, hS, Real.sInf_empty] at ha
-    linarith
-  obtain ⟨y, hy⟩ : ∃ y, a * ‖y‖ < ‖f y‖ := by
-    by_contra! h
-    exact ha.not_ge (f.norm_def ▸ csInf_le hbdd ⟨ha0, h⟩)
-  have hfy : 0 < ‖f y‖ := (mul_nonneg ha0 (norm_nonneg y)).trans_lt hy
-  have := f.toLinearMap.ringHomIsometric_of_bound hC hfy.ne'
-  have hy0 : 0 < ‖y‖ := (norm_nonneg y).lt_of_ne fun h ↦ by
-    have := f.le_opNorm y
-    rw [← h, mul_zero] at this
-    linarith
-  -- a multiple `c y` with `a ρ / ‖f y‖ < ‖c‖ < ρ / ‖y‖`
-  obtain ⟨c, hc1, hc2⟩ := NormedField.exists_lt_norm_lt 𝕜 (by positivity)
-    ((div_lt_div_iff₀ hfy hy0).2 (by nlinarith) : a * ρ / ‖f y‖ < ρ / ‖y‖)
-  rw [div_lt_iff₀ hfy] at hc1
-  rw [lt_div_iff₀ hy0] at hc2
-  exact ⟨c • y, by rw [norm_smul]; exact hc2.le, by
-    rwa [map_smulₛₗ, norm_smul, RingHomIsometric.norm_map]⟩
-
-end Ball
 
 section SeparableDomain
 

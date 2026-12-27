@@ -223,6 +223,20 @@ theorem d_leibniz {m n : ℕ} (α : Forms A B m) (β : Forms A B n) :
     KaehlerDeRham.extDeriv_mul_of_mem_exteriorPower α.property, ← Int.cast_smul_eq_zsmul B]
   simp
 
+/-- The graded Leibniz rule in the homogeneous component of degree `m + n + 1`. -/
+theorem d_wedge {m n : ℕ} (α : Forms A B m) (β : Forms A B n) :
+    d A B (m + n) (exteriorPower.wedge B Ω[B⁄A] m n α β) =
+      cast (congrArg (Forms A B) (Nat.succ_add m n))
+        (exteriorPower.wedge B Ω[B⁄A] (m + 1) n (d A B m α) β) +
+      (-1 : ℤ) ^ m • exteriorPower.wedge B Ω[B⁄A] m (n + 1) α (d A B n β) := by
+  apply Subtype.ext
+  -- The second wedge has degree `m + (n + 1)`, definitionally `(m + n) + 1`.
+  let P (k : ℕ) : Set (ExteriorAlgebra B Ω[B⁄A]) := ⋀[B]^k Ω[B⁄A]
+  erw [AddMemClass.coe_add,
+    set_coe_cast (congrArg P (Nat.succ_add m n)) (congrArg (Forms A B) (Nat.succ_add m n)),
+    Submodule.coe_smul_of_tower, exteriorPower.coe_wedge, exteriorPower.coe_wedge]
+  exact d_leibniz α β
+
 /-- **Scalar Leibniz rule**: for `b : B` and `ω : Forms A B n`,
 `d (b • ω) = Db ∧ ω + b • d ω`. -/
 theorem d_smul (b : B) (ω : Forms A B n) :

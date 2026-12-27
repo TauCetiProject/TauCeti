@@ -37,6 +37,7 @@ specializations of the negative-binomial ones.
   sequence in `ℝ≥0∞`.
 * `integral_id_map_cast_geometricMeasure` and `variance_id_map_cast_geometricMeasure` compute the
   mean and variance of the real cast of a geometric law.
+  `variance_natCast_geometricMeasure` is the variance on the native carrier.
 * `integrableExpSet_id_map_cast_geometricMeasure` and `mgf_id_map_cast_geometricMeasure` give its
   exact moment-generating domain and moment-generating function.
 * `integrable_pow_geometricMeasure_iff` and `pgf_geometricMeasure` give the exact
@@ -193,6 +194,16 @@ theorem geometricMeasure_singleton_eq_ofReal_mul_pow (hp : p ≠ 0) (k : ℕ) :
   rw [geometricMeasure_singleton hp, ENNReal.ofReal_mul (pow_nonneg hq k), ENNReal.ofReal_pow hq,
     mul_comm]
 
+/-- At a parameter other than `0` and `1`, no number has full mass under the geometric law. At the
+parameters `0` and `1` the law is the Dirac mass at `0`. -/
+theorem geometricMeasure_singleton_ne_one (hp : p ≠ 0) (hp1 : p ≠ 1) (k : ℕ) :
+    geometricMeasure p {k} ≠ 1 := by
+  rw [geometricMeasure_singleton_eq_ofReal_mul_pow hp]
+  have hlt : ENNReal.ofReal p < 1 := ENNReal.ofReal_lt_one.2 (unitInterval.lt_one_iff_ne_one.2 hp1)
+  have hle : ENNReal.ofReal (1 - (p : ℝ)) ≤ 1 :=
+    ENNReal.ofReal_le_one.2 (sub_le_self 1 p.property.1)
+  exact ((mul_le_of_le_one_right' (pow_le_one hle k)).trans_lt hlt).ne
+
 /-- At a nonzero parameter, each successive singleton mass is the preceding mass
 multiplied by the failure probability. -/
 theorem geometricMeasure_singleton_succ (hp : p ≠ 0) (n : ℕ) :
@@ -241,6 +252,13 @@ theorem variance_id_map_cast_geometricMeasure :
   · rw [geometricMeasure_eq_negativeBinomialMeasure_one p hp,
       variance_id_map_cast_negativeBinomialMeasure zero_le_one
         (unitInterval.coe_pos.mpr (unitInterval.pos_iff_ne_zero.mpr hp)) p.property.2, one_mul]
+
+/-- The variance of the inclusion of `ℕ` in the reals under a geometric law. At the parameter `0`,
+at which the law is the point mass at `0`, both sides are `0`. -/
+theorem variance_natCast_geometricMeasure :
+    Var[fun k : ℕ ↦ (k : ℝ); geometricMeasure p] = (1 - (p : ℝ)) / (p : ℝ) ^ 2 := by
+  rw [← variance_id_map_cast_geometricMeasure, variance_map aemeasurable_id .of_discrete,
+    Function.id_comp]
 
 /-- The characteristic function of the real cast of a nonzero-parameter geometric law. -/
 theorem charFun_map_cast_geometricMeasure (hp : p ≠ 0) (t : ℝ) :

@@ -94,6 +94,12 @@ def spin (x : ι → Bool) (i : ι) : ℝ :=
 theorem bit_def (x : ι → Bool) (i : ι) : bit x i = if x i then 1 else 0 :=
   (rfl)
 
+/-- Encoding a Boolean input as a real vector commutes with fixing a set of bits. -/
+theorem _root_.Finset.bit_piecewise (S : Finset ι) [∀ i, Decidable (i ∈ S)] (a x : ι → Bool) :
+    bit (S.piecewise a x) = S.piecewise (bit a) (bit x) := by
+  simpa only [funext (bit_def _), Finset.piecewise_coe] using
+    ((S : Set ι).piecewise_op a x (fun _ b ↦ if b then (1 : ℝ) else 0)).symm
+
 theorem spin_eq_boolSign (x : ι → Bool) (i : ι) : spin x i = boolSign (x i) :=
   (rfl)
 
@@ -250,6 +256,11 @@ theorem spin_not (x : ι → Bool) (i : ι) : spin (fun j ↦ !x j) i = -spin x 
 theorem spin_xor (x y : ι → Bool) (i : ι) :
     spin (fun j ↦ xor (x j) (y j)) i = spin x i * spin y i :=
   boolSign_xor (x i) (y i)
+
+/-- Reading a configuration along a map of sites reads its spins along that map. -/
+@[simp]
+theorem spin_comp {κ : Type*} (x : ι → Bool) (f : κ → ι) (k : κ) : spin (x ∘ f) k = spin x (f k) :=
+  (rfl)
 
 @[simp]
 theorem spin_bitFlip_self [DecidableEq ι] (i : ι) (x : ι → Bool) :

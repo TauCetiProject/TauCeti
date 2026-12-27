@@ -237,9 +237,8 @@ private theorem hasCrossCov_innovation_innovation_of_lt (h : M.IsSecondOrderMode
   -- The earlier innovation is an affine function of the observations up to time `n`.
   obtain ⟨g, hg⟩ := M.exists_affineMap_innovation y (Nat.lt_succ_iff.mp hjk)
   rw [show M.innovation y j = fun ω ↦ g (obsWindow y n ω) from funext hg]
-  exact hasCrossCov_affineMap_pi_zero (Y := obsWindow y n) (h.memLp_innovation (n + 1))
-    (fun i ↦ by simpa using h.memLp_obs i)
-    (fun i ↦ by simpa using h.hasCrossCov_innovation_obs i.isLt hR) g
+  exact h.hasCrossCov_affineMap_obsWindow (h.memLp_innovation (n + 1))
+    (fun i hi ↦ h.hasCrossCov_innovation_obs (Nat.lt_succ_of_le hi) hR) g
 
 /-- In a second-order model on a probability space whose observation-noise covariances before
 time `max j k` are positive definite, the innovations at distinct times `j` and `k` are

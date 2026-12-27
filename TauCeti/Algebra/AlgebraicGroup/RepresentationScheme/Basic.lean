@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.FiniteType
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.Conjugation.Tuple
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.Map
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.WordEvaluation
+public import TauCeti.Algebra.AlgebraicGroup.IdentityLocus
 import TauCeti.GroupTheory.FreeGroup.Basic
 import TauCeti.RingTheory.Ideal.Maps
 import TauCeti.RingTheory.PiTensorProduct.FiniteType
@@ -48,6 +49,8 @@ suffice to generate the ideal (`relationIdeal_eq_span_of_ker_eq_normalClosure`).
 ## Main results
 
 * `TauCeti.RepresentationScheme.homEquiv_comp`: naturality of the points.
+* `TauCeti.RepresentationScheme.instNontrivial`: the representing algebra over a nontrivial ring is
+  nontrivial.
 * `TauCeti.RepresentationScheme.homEquiv_comp_map`: `map` on points.
 * `TauCeti.RepresentationScheme.map_surjective`: a surjection `Γ' → Γ` and a closed immersion
   `G → G'` induce a closed immersion `Hom(Γ, G) → Hom(Γ', G')`.
@@ -98,6 +101,16 @@ variable {s} in
 theorem relation_mem_relationIdeal {w : FreeGroup S} (hw : w ∈ (FreeGroup.lift s).ker) (a : A) :
     relation k A w a ∈ relationIdeal k A s :=
   Ideal.subset_span ⟨w, hw, a, rfl⟩
+
+/-- The relation ideal is the sum of the identity ideals of the universal word points
+for words that are trivial in the group. -/
+theorem relationIdeal_eq_iSup_identityIdeal : relationIdeal k A s =
+    ⨆ w ∈ (FreeGroup.lift s).ker, (HopfAlgebra.universalWordPoint k A w).identityIdeal := by
+  refine le_antisymm (Ideal.span_le.mpr ?_) (iSup₂_le fun w hw ↦ identityIdeal_le_iff.mpr ?_)
+  · rintro _ ⟨w, hw, a, rfl⟩
+    exact le_iSup₂ (f := fun w _ ↦ (HopfAlgebra.universalWordPoint k A w).identityIdeal) w hw
+      (sub_mem_identityIdeal _ a)
+  · exact relation_mem_relationIdeal k A hw
 
 /-- The coordinate ring of the representation scheme of a group `Γ` with generators `s i`: the
 quotient of the coordinate ring of `G^S` by the relations between the generators. -/
@@ -277,6 +290,12 @@ noncomputable def homEquiv :
     simp only [MonoidHom.comp_apply, AlgHom.mapValue_apply, ofConv_toConv, AlgHom.comp_apply,
       universalHom_apply_generator]
     rw [ofHom_mk, HopfAlgebra.tupleEval_singleAlgHom, Function.comp_apply]
+
+omit [Fintype S] in
+/-- The representing algebra over a nontrivial ring is nontrivial, by the trivial homomorphism. -/
+instance instNontrivial [Finite S] [Nontrivial k] : Nontrivial (RepresentationAlgebra k A s) :=
+  have := Fintype.ofFinite S
+  (ofHom s (1 : Γ →* WithConv (A →ₐ[k] k))).toRingHom.domain_nontrivial
 
 /-- The homomorphism attached to a point is the image of the universal homomorphism. -/
 theorem homEquiv_apply (f : RepresentationAlgebra k A s →ₐ[k] R) :

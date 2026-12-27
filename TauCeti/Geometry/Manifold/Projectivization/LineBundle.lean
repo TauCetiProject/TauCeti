@@ -420,6 +420,15 @@ theorem homogeneousSection_coord {d : ℕ} {P : MvPolynomial (Fin (n + 1)) 𝕜}
   rw [TauCeti.eval_dehomogenize_div j hP _ ((mem_affineOpen_iff j x).1 hj), inv_pow,
     div_eq_inv_mul]
 
+/-- The chart equations of a polynomial family in the chart `j` are `C^r` on its domain. -/
+theorem contMDiffOn_eval_dehomogenize_affineChart {ι : Type*} [Fintype ι]
+    (p : ι → MvPolynomial (Fin (n + 1)) 𝕜) (j : Fin (n + 1)) (r : ℕ∞ω) :
+    ContMDiffOn 𝓘(𝕜, Fin n → 𝕜) 𝓘(𝕜, ι → 𝕜) r
+      (fun w ↦ fun l ↦ eval (affineChart j w) (TauCeti.dehomogenize j (p l))) (affineOpen j) :=
+  ((contDiff_pi.2 fun l ↦ (AnalyticOnNhd.eval_continuousLinearMap
+    (ContinuousLinearMap.id 𝕜 (Fin n → 𝕜)) (TauCeti.dehomogenize j (p l))).contDiff).contMDiff
+      |>.comp_contMDiffOn (contMDiffOn_affineChart j r) :)
+
 /-- **Homogeneous polynomials are global sections.** For `P` homogeneous of degree `d`, the
 section `homogeneousSection d P` of `𝒪(d)` is `C^r` for every `r`, including the analytic order
 `ω`; for `𝕜 = ℂ` it is a global holomorphic section. -/
