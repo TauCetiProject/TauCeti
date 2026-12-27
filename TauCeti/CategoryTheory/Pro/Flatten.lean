@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Adjunction.PartialAdjoint
-public import Mathlib.CategoryTheory.Limits.Preserves.Basic
+public import Mathlib.CategoryTheory.Adjunction.Opposites
 public import TauCeti.CategoryTheory.Pro.Basic
+import TauCeti.CategoryTheory.Limits.Indization.Adjunction
 
 /-!
 # The limit of a pro-object, and flattening of pro-objects
@@ -15,15 +15,16 @@ public import TauCeti.CategoryTheory.Pro.Basic
 If `C` has cofiltered limits, the constant pro-object functor `C ⥤ Pro C` has a right adjoint,
 which sends a presented pro-object to the limit of its presentation. Since `Pro C` has cofiltered
 limits, this applies to pro-objects of pro-objects and gives the flattening functor
-`Pro (Pro C) ⥤ Pro C`. Dually, if `E` has filtered colimits, `Ind.yoneda : E ⥤ Ind E` has a left
-adjoint.
+`Pro (Pro C) ⥤ Pro C`. The adjoint is the opposite of the left adjoint of `Ind.yoneda`.
 
 ## Main definitions
 
 * `TauCeti.Pro.limitFunctor`: the right adjoint of `Pro.const`, for `C` with cofiltered limits.
 * `TauCeti.Pro.constAdj`: the adjunction `Pro.const ⊣ Pro.limitFunctor`.
 * `TauCeti.Pro.limitFunctorObjMkIso`: the value on a presented pro-object is the limit of the
-  presentation, under the same hypothesis on `C`.
+  presentation, under the same hypothesis on `C`. It is natural in the presentation
+  (`TauCeti.Pro.limitFunctor_map_lim_map_comp_limitFunctorObjMkIso_hom`) and identifies the counit
+  of `constAdj` with the canonical comparison (`TauCeti.Pro.constAdj_counit_app_mk_π`).
 * `TauCeti.Pro.flatten`: the flattening functor `Pro (Pro C) ⥤ Pro C`.
 
 ## References
@@ -37,37 +38,6 @@ public section
 universe v u
 
 open CategoryTheory Limits Opposite
-
-namespace CategoryTheory.Ind
-
-/-- If `E` has filtered colimits, the embedding of `E` into its ind-category has a left adjoint:
-the colimit of an ind-object. -/
-instance isRightAdjoint_yoneda {E : Type u} [Category.{v} E]
-    [HasFilteredColimitsOfSize.{v, v} E] : (Ind.yoneda (C := E)).IsRightAdjoint := by
-  refine Functor.isRightAdjoint_of_leftAdjointObjIsDefined_eq_top (top_unique fun A _ ↦ ?_)
-  let P := Ind.presentation A
-  let c : Cocone (P.F ⋙ Ind.yoneda) :=
-    { pt := A
-      ι :=
-        { app := fun i ↦ Ind.inclusion.fullyFaithful.preimage
-            ((Ind.yonedaCompInclusion.hom.app (P.F.obj i)) ≫ P.ι.app i)
-          naturality := fun i j f ↦ Ind.inclusion.fullyFaithful.map_injective (by
-            have h := Ind.yonedaCompInclusion.hom.naturality (P.F.map f)
-            have w := P.ι.naturality f
-            dsimp at h w ⊢
-            simp only [Functor.map_comp, Functor.FullyFaithful.map_preimage,
-              Category.comp_id] at w ⊢
-            rw [reassoc_of% h, w]) } }
-  have hc : IsColimit c := isColimitOfReflects (Ind.inclusion E)
-    ((IsColimit.precomposeHomEquiv (Functor.isoWhiskerLeft P.F Ind.yonedaCompInclusion.symm)
-      _).toFun (IsColimit.ofIsoColimit P.isColimit (Cocone.ext (Iso.refl _) fun i ↦ by
-        simp [c, Cocone.precompose, Functor.FullyFaithful.map_preimage])))
-  refine Functor.leftAdjointObjIsDefined_of_isColimit hc fun i ↦ ?_
-  exact Functor.CorepresentableBy.isCorepresentable (X := P.F.obj i)
-    { homEquiv := Ind.yoneda.fullyFaithful.homEquiv
-      homEquiv_comp := fun _ _ ↦ Ind.yoneda.map_comp _ _ }
-
-end CategoryTheory.Ind
 
 namespace TauCeti.Pro
 
@@ -84,16 +54,9 @@ noncomputable def limitFunctor : Pro C ⥤ C :=
 
 /-- The constant pro-object functor is left adjoint to the limit of pro-objects. -/
 noncomputable def constAdj : const (C := C) ⊣ limitFunctor C :=
-  Adjunction.mkOfHomEquiv
-    { homEquiv := fun X Y ↦ (opEquiv _ _).trans
-        (((Adjunction.ofIsRightAdjoint (Ind.yoneda (C := Cᵒᵖ))).homEquiv Y.unop (op X)).symm.trans
-          (opEquiv _ (op X)))
-      homEquiv_naturality_left_symm := fun f g ↦ Quiver.Hom.unop_inj
-        ((Adjunction.ofIsRightAdjoint (Ind.yoneda (C := Cᵒᵖ))).homEquiv_naturality_right
-          g.op f.op)
-      homEquiv_naturality_right := fun f g ↦ Quiver.Hom.op_inj
-        ((Adjunction.ofIsRightAdjoint (Ind.yoneda (C := Cᵒᵖ))).homEquiv_naturality_left_symm
-          g.unop f.unop) }
+  -- By definition `const` is `Ind.yoneda.rightOp`, and `rightOp.leftOp` returns `Ind.yoneda`.
+  Adjunction.leftOp (G := (Ind.yoneda (C := Cᵒᵖ)).rightOp)
+    (Adjunction.ofIsRightAdjoint (Ind.yoneda (C := Cᵒᵖ)))
 
 variable {C}
 variable {I : Type v} [SmallCategory I] [IsCofiltered I]
@@ -118,6 +81,30 @@ theorem limitFunctorObjMkIso_hom_π (F : I ⥤ C) (i : I) :
   simp
   -- The two sides differ only in the vertex of `mkCone F`, which is `mk F` by `mkCone_pt`.
   rfl
+
+/-- The identification of the limit of a presented pro-object with the limit of the presentation
+is natural in the presentation. -/
+@[reassoc (attr := simp)]
+theorem limitFunctor_map_lim_map_comp_limitFunctorObjMkIso_hom {F G : I ⥤ C} (α : F ⟶ G) :
+    (limitFunctor C).map (lim.map α) ≫ (limitFunctorObjMkIso G).hom =
+      (limitFunctorObjMkIso F).hom ≫ limMap α := by
+  refine limit.hom_ext fun i ↦ ?_
+  have h := (constAdj C).unit.naturality (α.app i)
+  simp only [Functor.id_map, Functor.comp_map] at h
+  simp only [Category.assoc, limitFunctorObjMkIso_hom_π, limMap_π, limitFunctorObjMkIso_hom_π_assoc,
+    ← Functor.map_comp_assoc, lim_map_π]
+  rw [Functor.map_comp, Category.assoc]
+  refine congrArg ((limitFunctor C).map (π F i) ≫ ·) ?_
+  rw [IsIso.comp_inv_eq, Category.assoc, h, IsIso.inv_hom_id_assoc]
+
+/-- The counit of `constAdj` at a presented pro-object is the canonical comparison from the
+constant pro-object on the limit of the presentation: its stages are the limit projections. -/
+@[reassoc (attr := simp)]
+theorem constAdj_counit_app_mk_π (F : I ⥤ C) (i : I) :
+    (constAdj C).counit.app (mk F) ≫ π F i =
+      const.map (limitFunctorObjMkIso F).hom ≫ const.map (limit.π F i) := by
+  rw [← Functor.map_comp, limitFunctorObjMkIso_hom_π, Functor.map_comp, Functor.map_inv,
+    Adjunction.inv_map_unit, Adjunction.counit_naturality]
 
 end Limits
 
