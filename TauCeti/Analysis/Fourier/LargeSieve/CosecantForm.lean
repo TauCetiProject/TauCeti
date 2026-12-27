@@ -406,6 +406,24 @@ theorem norm_sum_div_sub_le [Fintype ι] {freq δ : ι → ℝ} (hδ : ∀ i, 0 
     (fun i _ ↦ hδ i) (fun i _ j _ hij ↦ hsep i j hij)
   rwa [show π * (3 / 2) = 3 * π / 2 by ring] at h
 
+/-- The weighted Hilbert inequality for coefficients and frequencies indexed by a finite set `s`,
+with the diagonal terms omitted. -/
+private theorem norm_sum_sum_erase_div_sub_le [DecidableEq ι] (s : Finset ι) {freq δ : ι → ℝ}
+    (hδ : ∀ i ∈ s, 0 < δ i) (hsep : ∀ i ∈ s, ∀ j ∈ s, i ≠ j → δ i ≤ |freq i - freq j|)
+    (u : ι → ℂ) :
+    ‖∑ i ∈ s, ∑ j ∈ s.erase i, u i * conj (u j) / ((freq i : ℂ) - (freq j : ℂ))‖ ≤
+      3 * π / 2 * ∑ i ∈ s, ‖u i‖ ^ 2 / δ i := by
+  have h := norm_sum_div_sub_le (ι := s) (freq := fun i ↦ freq i) (δ := fun i ↦ δ i)
+    (fun i ↦ hδ i i.property)
+    (fun i j hij ↦ hsep i i.property j j.property (Subtype.coe_ne_coe.mpr hij)) (fun i ↦ u i)
+  rw [Finset.sum_coe_sort s (fun i ↦ ‖u i‖ ^ 2 / δ i)] at h
+  refine le_of_eq_of_le (congrArg norm ?_) h
+  rw [← Finset.sum_coe_sort s]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [Finset.sum_erase _ (by simp), ← Finset.sum_coe_sort s]
+  refine Finset.sum_congr rfl fun j _ ↦ ?_
+  rw [starRingEnd_apply, ofReal_sub]
+
 /-- **The Montgomery–Vaughan mean value theorem** for finite exponential sums. Let `δ i > 0` be at
 most the distance from `ν i` to every other frequency of `s`. Over any interval, the integrated
 square of `∑ cᵢ exp (i νᵢ t)` differs from `(b - a) ∑ ‖cᵢ‖²` by at most `3π ∑ ‖cᵢ‖² / δᵢ`, a
@@ -428,21 +446,10 @@ theorem abs_intervalIntegral_norm_sum_mul_exp_sq_sub_le (s : Finset ι) (c : ι 
   have hform (t : ℝ) : ‖∑ i ∈ s, ∑ j ∈ s.erase i,
       (c i * exp (↑(ν i) * t * I)) * conj (c j * exp (↑(ν j) * t * I)) /
         ((ν i : ℂ) - (ν j : ℂ))‖ ≤ 3 * π / 2 * ∑ i ∈ s, ‖c i‖ ^ 2 / δ i := by
-    let u (i : ι) := c i * exp (↑(ν i) * t * I)
-    have hu (i : ι) : ‖u i‖ = ‖c i‖ := by
+    have hu (i : ι) : ‖c i * exp (↑(ν i) * t * I)‖ = ‖c i‖ := by
       rw [norm_mul, ← ofReal_mul, norm_exp_ofReal_mul_I, mul_one]
-    have h := norm_sum_div_sub_le (ι := s) (freq := fun i ↦ ν i) (δ := fun i ↦ δ i)
-      (fun i ↦ hδ i i.property)
-      (fun i j hij ↦ hsep i i.property j j.property (Subtype.coe_ne_coe.mpr hij))
-      (fun i ↦ u i)
-    simp only [hu] at h
-    rw [Finset.sum_coe_sort s (fun i ↦ ‖c i‖ ^ 2 / δ i)] at h
-    convert h using 2
-    rw [← Finset.sum_coe_sort s]
-    refine Finset.sum_congr rfl fun i _ ↦ ?_
-    rw [Finset.sum_erase _ (by simp), ← Finset.sum_coe_sort s]
-    refine Finset.sum_congr rfl fun j _ ↦ ?_
-    rw [starRingEnd_apply, ofReal_sub]
+    simpa only [hu] using
+      norm_sum_sum_erase_div_sub_le s hδ hsep fun i ↦ c i * exp (↑(ν i) * t * I)
   have h := ofReal_intervalIntegral_norm_sum_mul_exp_sq s c ν hinj a b
   dsimp only at h
   rw [← Real.norm_eq_abs, ← Complex.norm_real, Complex.ofReal_sub, h]

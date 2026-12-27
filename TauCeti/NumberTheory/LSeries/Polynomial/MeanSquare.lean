@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 import TauCeti.Analysis.Fourier.LargeSieve.CosecantForm
 import TauCeti.Analysis.Fourier.MeanSquare
 import TauCeti.Analysis.SpecialFunctions.Log.Basic
+import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 
 /-!
 # The mean square of a Dirichlet polynomial
@@ -44,14 +45,6 @@ open scoped ComplexConjugate Real
 
 namespace TauCeti.LSeries
 
-/-- The term `n^(-it)` of a Dirichlet polynomial is the exponential at frequency `-log n`. -/
-private theorem exp_neg_log_mul_I {n : ℕ} (hn : n ≠ 0) (t : ℝ) :
-    exp (↑(-Real.log n) * t * I) = (n : ℂ) ^ (-(t : ℂ) * I) := by
-  have hn' : (0 : ℝ) < n := Nat.cast_pos.mpr (Nat.pos_of_ne_zero hn)
-  rw [cpow_def_of_ne_zero (Nat.cast_ne_zero.mpr hn), ← ofReal_natCast, ← ofReal_log hn'.le]
-  push_cast
-  ring_nf
-
 /-- The mean square of a Dirichlet polynomial on `[-T,T]`, written as its diagonal and two
 Hilbert forms. The support may be any finite set of positive indices. This is an equality
 of complex numbers, with the real integral on the left embedded in `ℂ`. -/
@@ -70,8 +63,10 @@ theorem ofReal_intervalIntegral_norm_sum_mul_natCast_cpow_sq (s : Finset ℕ) (h
     intro m hm n hns h
     exact_mod_cast Real.log_injOn_pos (hn m hm) (hn n hns) (neg_injective h)
   have hp (n : ℕ) (hs : n ∈ s) (t : ℝ) :
-      exp (↑(ν n) * t * I) = (n : ℂ) ^ (-(t : ℂ) * I) :=
-    exp_neg_log_mul_I (fun h ↦ h₀ (h ▸ hs)) t
+      exp (↑(ν n) * t * I) = (n : ℂ) ^ (-(t : ℂ) * I) := by
+    rw [← ofReal_neg, natCast_cpow_ofReal_mul (fun h ↦ h₀ (h ▸ hs))]
+    push_cast [ν]
+    ring_nf
   have hP (t : ℝ) : (∑ n ∈ s, a n * exp (↑(ν n) * t * I)) =
       ∑ n ∈ s, a n * (n : ℂ) ^ (-(t : ℂ) * I) :=
     sum_congr rfl fun n hn' ↦ by rw [hp n hn']
@@ -106,7 +101,10 @@ theorem abs_intervalIntegral_norm_sum_mul_natCast_cpow_sq_sub_le (s : Finset ℕ
     (-T) T
   have hP (t : ℝ) : (∑ n ∈ s, a n * exp (↑(-Real.log n) * t * I)) =
       ∑ n ∈ s, a n * (n : ℂ) ^ (-(t : ℂ) * I) :=
-    sum_congr rfl fun n hn ↦ by rw [exp_neg_log_mul_I (hpos n hn).ne']
+    sum_congr rfl fun n hn ↦ by
+      rw [← ofReal_neg, natCast_cpow_ofReal_mul (hpos n hn).ne']
+      push_cast
+      ring_nf
   simpa only [hP, sub_neg_eq_add, ← two_mul, div_inv_eq_mul, mul_comm (‖a _‖ ^ 2)] using h
 
 /-- **The mean value theorem for Dirichlet polynomials** in the form
