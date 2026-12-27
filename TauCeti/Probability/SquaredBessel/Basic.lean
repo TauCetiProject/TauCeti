@@ -46,8 +46,9 @@ determinacy for vectors in `[0, ∞]ⁿ`
 
 ## References
 
-* Peter Mörters and Yuval Peres, *Brownian Motion*, Cambridge University Press, 2010, §6.4
-  (squared Bessel processes and the Ray–Knight theorems).
+* Peter Mörters and Yuval Peres, *Brownian Motion*, Cambridge University Press, 2010:
+  Theorem 6.28 (the first Ray–Knight theorem) and Lemmas 6.35 and 12.16 (the squared Bessel
+  transition in dimension `2`).
 * Tokuzo Shiga and Shinzo Watanabe, *Bessel diffusions as a one-parameter family of diffusion
   processes*, Z. Wahrscheinlichkeitstheorie verw. Gebiete 27 (1973), 37–46.
 -/
@@ -123,6 +124,14 @@ theorem congr (hZ : IsBESQLaw P δ x T Z) {Y : ℝ≥0 → Ω → ℝ}
       _ = _ := by
           congr 1
           exact lintegral_congr_ae ((hpath.and ha).mono fun ω hω ↦ by simp only [hω.1, hω.2])
+
+/-- The squared Bessel law on a horizon restricts to every smaller horizon. -/
+theorem mono (hZ : IsBESQLaw P δ x T Z) {T' : ℝ≥0∞} (hT : T' ≤ T) : IsBESQLaw P δ x T' Z where
+  aemeasurable h hh := hZ.aemeasurable h (hh.trans hT)
+  ae_continuousOn := hZ.ae_continuousOn.mono fun _ hω ↦ hω.mono fun _ hh ↦ le_trans hh hT
+  ae_nonneg h hh := hZ.ae_nonneg h (hh.trans hT)
+  ae_eq_start := hZ.ae_eq_start
+  lintegral_mul_exp a b hab hbT := hZ.lintegral_mul_exp a b hab (hbT.trans hT)
 
 /-- **The one-level Laplace transform** of the squared Bessel law:
 `E e^{-λ Z_h} = (1 + 2λh)^{-δ/2} exp(-λx / (1 + 2λh))` for `λ ≥ 0` and `h ≤ T`. -/
