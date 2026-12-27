@@ -57,17 +57,12 @@ variable {k : Type u} [Field k] {H : _root_.CommHopfAlgCat.{u} k} {L : Type u} [
 `G(L)` by `z`. It commutes with the Galois actions, see
 `TauCeti.PureInnerTwist.pointsEquiv_smul`. -/
 noncomputable def pointsEquiv : NonabelianH1.Twist P.cocycle ≃* GaloisPoints k P.form L :=
-  (NonabelianH1.Twist.continuousMulEquiv P.cocycle).toMulEquiv.trans <|
-    (mapOver P.iso.hom).toMulEquiv (mapOver P.iso.inv)
-      (MonoidHom.ext fun _ ↦ by
-        rw [MonoidHom.comp_apply, mapOver_inv_mapOver_hom, MonoidHom.id_apply])
-      (MonoidHom.ext fun _ ↦ by
-        rw [MonoidHom.comp_apply, mapOver_hom_mapOver_inv, MonoidHom.id_apply])
+  (NonabelianH1.Twist.continuousMulEquiv P.cocycle).toMulEquiv.trans <| mapOverEquiv P.iso
 
 /-- The isomorphism `G(L) ≃* G'(L)` is `ψ` on points. -/
 theorem pointsEquiv_apply (g : NonabelianH1.Twist P.cocycle) :
     P.pointsEquiv g = mapOver P.iso.hom g.toOriginal := by
-  rw [pointsEquiv, MulEquiv.trans_apply, MonoidHom.toMulEquiv_apply,
+  rw [pointsEquiv, MulEquiv.trans_apply, mapOverEquiv_apply,
     ContinuousMulEquiv.toMulEquiv_eq_coe, MulEquiv.coe_toMulEquiv,
     NonabelianH1.Twist.coe_continuousMulEquiv]
 
