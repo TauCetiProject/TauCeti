@@ -16,13 +16,13 @@ import Mathlib.RingTheory.Artinian.Ring
 import Mathlib.RingTheory.HopkinsLevitzki
 import Mathlib.RingTheory.Ideal.Quotient.Operations
 import Mathlib.RingTheory.LocalProperties.Submodule
-import Mathlib.RingTheory.Spectrum.Prime.Noetherian
 import TauCeti.Algebra.Module.LocalizedModule.Basic
 import TauCeti.Algebra.Module.LocalizedModule.DirectSum
 import TauCeti.Algebra.Module.Torsion.Basic
 import TauCeti.Data.DFinsupp.Basic
 import TauCeti.RingTheory.Artinian.FiniteLength
 import TauCeti.RingTheory.Ideal.Basic
+import TauCeti.RingTheory.Ideal.Quotient.Semilocal
 import TauCeti.RingTheory.Localization.AtPrime.Basic
 import TauCeti.RingTheory.Support.Basic
 
@@ -139,19 +139,10 @@ theorem finite_setOf_mk_one_ne_zero_of_isArtinian_span_singleton {x : M}
       LocalizedModule.mk x (1 : 𝔐.asIdeal.primeCompl) ≠ 0}.Finite := by
   have : IsArtinianRing (B ⧸ (B ∙ x).annihilator) :=
     TauCeti.isArtinianRing_quotient_annihilator_span_singleton hx
-  have hsupp : (Module.support B (B ∙ x)).Finite :=
-    Module.finite_support_of_isArtinianRing_quotient_annihilator
-  refine (hsupp.preimage MaximalSpectrum.toPrimeSpectrum_injective.injOn).subset ?_
-  intro 𝔐 h𝔐
-  rw [Set.mem_preimage, Module.mem_support_iff_exists_annihilator]
-  refine ⟨⟨x, Submodule.mem_span_singleton_self x⟩, ?_⟩
-  have hle : (B ∙ x).annihilator ≤ 𝔐.asIdeal := by
-    by_contra hnot
-    exact h𝔐 ((LocalizedModule.mk_eq_zero_iff_not_annihilator_le (1 : 𝔐.asIdeal.primeCompl)).mpr
-      hnot)
-  refine fun r hr ↦ hle ?_
-  rw [Submodule.mem_annihilator_span_singleton] at hr ⊢
-  exact congrArg Subtype.val hr
+  exact ((B ∙ x).annihilator.finite_setOfPred_isMaximal_and_le.preimage
+    (f := MaximalSpectrum.asIdeal) fun _ _ _ _ h ↦ MaximalSpectrum.ext h).subset
+    fun 𝔐 h ↦ ⟨𝔐.isMaximal,
+      not_not.mp (mt (LocalizedModule.mk_eq_zero_iff_not_annihilator_le _).mpr h)⟩
 
 private abbrev mapQuotientMaximal (I : Ideal B) (𝔐 : MaximalSpectrum B) (hI : I ≤ 𝔐.asIdeal) :
     MaximalSpectrum (B ⧸ I) :=

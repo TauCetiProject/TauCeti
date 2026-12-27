@@ -140,11 +140,7 @@ example {A B : Type*} [CommRing A] [CommRing B] [Algebra A B]
   intro 𝔔 _ h𝔔
   have hnot : 𝔐 ≠ 𝔔 := fun heq ↦ hne (by rw [← hover, heq, h𝔔])
   have hnotle : ¬ 𝔐 ≤ 𝔔 := fun hle ↦ hnot (‹𝔐.IsMaximal›.eq_of_le ‹𝔔.IsMaximal›.ne_top hle)
-  obtain ⟨r, hr, hr𝔔⟩ := not_le_iff_exists_mem_notMem.mp hnotle
-  exact (LocalizedModule.subsingleton_iff (S := 𝔔.primeCompl) (M := B ⧸ 𝔐)).mpr fun y ↦
-    ⟨r, hr𝔔, by
-      obtain ⟨b, rfl⟩ := Ideal.Quotient.mk_surjective y
-      rw [Algebra.smul_def, Ideal.Quotient.algebraMap_eq, ← map_mul]
-      exact Ideal.Quotient.eq_zero_iff_mem.mpr (𝔐.mul_mem_right b hr)⟩
+  exact (Module.notMem_support_iff (p := ⟨𝔔, inferInstance⟩)).mp
+    (by simpa [Module.support_of_algebra, Ideal.Quotient.algebraMap_eq, Ideal.mk_ker] using hnotle)
 
 end TauCeti.Examples.LocallyFinite
