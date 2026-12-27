@@ -82,28 +82,25 @@ private theorem relativeDegree_determinantDivisor_of_map
     SchemeWeilDivisor.relativeDegree (X ↘ Spec (.of k))
       (determinantDivisor (asIso ((genericFiber X).map φ))) = degree k F - degree k E := by
   classical
+  have hr : E.rank (genericPoint X) = F.rank (genericPoint X) := by
+    rw [← finrank_genericFiber, ← finrank_genericFiber]
+    let g := asIso ((genericFiber X).map φ)
+    exact ((finiteProjectiveModules _).ι.mapIso g).toLinearEquiv.finrank_eq
+  generalize he : E.rank (genericPoint X) = r at hr
+  obtain ⟨A, rfl⟩ : ∃ A : FixedRank X r, A.obj = E := ⟨_, E.toFixedRank_obj he⟩
+  obtain ⟨B, rfl⟩ : ∃ B : FixedRank X r, B.obj = F := ⟨_, F.toFixedRank_obj hr.symm⟩
   let g := asIso ((genericFiber X).map φ)
   have hg : g.hom = (genericFiber X).map φ := rfl
   have : IsNoetherian X := isNoetherian_of_finiteType (X ↘ Spec (.of k))
   have : Mono φ.hom := by
     rw [← genericFiber_map_injective_iff, ← hg]
     exact Function.LeftInverse.injective (g := g.inv.hom) (Iso.hom_inv_id_apply g)
-  have hr (x : X) : E.rank x = F.rank x := by
-    rw [E.rank.apply_eq_of_preconnectedSpace x (genericPoint X),
-      F.rank.apply_eq_of_preconnectedSpace x (genericPoint X),
-      ← finrank_genericFiber, ← finrank_genericFiber]
-    exact ((finiteProjectiveModules _).ι.mapIso g).toLinearEquiv.finrank_eq
-  have hf := finite_setOf_nontrivial_stalk_cokernel hd φ (fun x _ ↦ hr x)
-  let A : FixedRank X (E.rank (genericPoint X)) :=
-    ⟨E, (isConstantRank_iff E _).mpr fun y ↦ E.rank.apply_eq_of_preconnectedSpace y _⟩
-  let B : FixedRank X (E.rank (genericPoint X)) :=
-    ⟨F, (isConstantRank_iff F _).mpr fun y ↦ (hr y).symm.trans
-      (E.rank.apply_eq_of_preconnectedSpace y _)⟩
+  have hf := finite_setOf_nontrivial_stalk_cokernel hd φ
+    (fun x _ ↦ (A.rank_apply x).trans (B.rank_apply x).symm)
   have h :=
     FixedRank.vectorBundleDegree_eq_add_eulerCharBelow_of_shortExact_of_topologicalKrullDim_le_one
       k hd (E₁ := A) (E₂ := B) (TauCeti.cokernelSequence_shortExact φ.hom)
   rw [← degree_obj, ← degree_obj] at h
-  change degree k F = degree k E + _ at h
   have : (cokernel φ.hom).IsQuasicoherent := isQuasicoherent_cokernel _
   have : (cokernel φ.hom).IsFiniteType := isFiniteType_of_epi (cokernel.π φ.hom)
   rw [h, add_sub_cancel_left, eulerCharBelow_eq_finsum_of_finite_support k _ hf 1,
