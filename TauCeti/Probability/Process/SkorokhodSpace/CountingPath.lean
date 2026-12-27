@@ -60,7 +60,7 @@ theorem coe_countingPath : ⇑(countingPath A hA) = fun t ↦ (A ∩ Iic t).ncar
   simp
 
 /-- The counting path starts at `1` if `0` belongs to `A`, and at `0` otherwise. -/
-theorem countingPath_apply_zero [Decidable (0 ∈ A)] :
+@[simp high] theorem countingPath_apply_zero [Decidable (0 ∈ A)] :
     countingPath A hA 0 = if 0 ∈ A then 1 else 0 := by
   split_ifs with h0 <;> simp [isBot_zero.isMin.Iic_eq, h0]
 
@@ -76,7 +76,7 @@ variable {t}
     leftLim (countingPath A hA) t = (A ∩ Iio t).ncard := by
   have : (𝓝[<] t).NeBot := nhdsLT_neBot_of_exists_lt ⟨0, ht⟩
   rw [coe_countingPath]
-  exact ((hA t).subset (inter_subset_inter_right A Iio_subset_Iic_self)).leftLim_ncard_inter_Iic
+  exact leftLim_ncard_inter_Iic A t
 
 variable (t)
 
@@ -107,7 +107,7 @@ jump. -/
     Probability.IsSimpleCountingPath (countingPath A hA) ↔ 0 ∉ A := by
   classical
   refine ⟨fun h h0 ↦ ?_, fun h0 ↦ ?_⟩
-  · simpa [countingPath_apply_zero, h0, -countingPath_apply] using h.apply_zero
+  · simpa [h0] using h.apply_zero
   · rw [coe_countingPath]
     exact Probability.isSimpleCountingPath_ncard_inter_Iic hA h0
 

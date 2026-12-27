@@ -10,6 +10,7 @@ public import TauCeti.Probability.Process.SkorokhodSpace.CountingPath
 import Mathlib.Analysis.SpecificLimits.Basic
 import Mathlib.Data.Set.Card.Arithmetic
 import Mathlib.Order.Interval.Set.Nat
+import TauCeti.Algebra.Order.Floor.Semiring
 import TauCeti.Data.Set.Card
 import TauCeti.Topology.Order.Cadlag.Counting
 
@@ -25,8 +26,9 @@ explicit sets of times:
   not a jump time;
 * the counting path of the positive integers is `t ↦ ⌊t⌋`;
 * negative control: the times `1 - 1 / k`, for `k ≥ 2`, accumulate at `1`, so they do not form a
-  locally finite set. Their counting function is `f = ∑_{k ≥ 2} 1_{[1 - 1 / k, 1)}`, which jumps by
-  one at each `1 - 1 / k` and has no left limit at `1`. It is not càdlàg, and `Cadlag.ofFun f` is
+  locally finite set. Their counting function is `f = ∑_{k ≥ 2} 1_{[1 - 1 / k, 1)}`, with value `0`
+  from time `1` on, where there are infinitely many times to count and `Set.ncard` is `0`. It jumps
+  by one at each `1 - 1 / k` and has no left limit at `1`. It is not càdlàg, and `Cadlag.ofFun f` is
   the constant path `0`.
 -/
 
@@ -63,19 +65,10 @@ end Singleton
 
 section PositiveIntegers
 
-/-- The positive integers up to `t` are the integers from `1` to `⌊t⌋`. -/
-theorem image_natCast_Ici_one_inter_Iic (t : ℝ≥0) :
-    ((↑) '' Ici 1 : Set ℝ≥0) ∩ Iic t = Nat.cast '' Icc 1 ⌊t⌋₊ := by
-  rw [← image_inter_preimage, Nat.preimage_Iic zero_le, Ici_inter_Iic]
-
-/-- The positive integers are locally finite. -/
-theorem finite_image_natCast_Ici_one_inter_Iic (t : ℝ≥0) :
-    (((↑) '' Ici 1 : Set ℝ≥0) ∩ Iic t).Finite :=
-  image_natCast_Ici_one_inter_Iic t ▸ (finite_Icc _ _).image _
-
 /-- The counting path of the positive integers is `t ↦ ⌊t⌋`. -/
-example (t : ℝ≥0) : countingPath _ finite_image_natCast_Ici_one_inter_Iic t = ⌊t⌋₊ := by
-  rw [countingPath_apply, image_natCast_Ici_one_inter_Iic,
+example (t : ℝ≥0) :
+    countingPath (Nat.cast '' Ici 1) (finite_image_natCast_inter_Iic _) t = ⌊t⌋₊ := by
+  rw [countingPath_apply, Nat.image_natCast_Ici_inter_Iic 1 zero_le,
     ncard_image_of_injective _ Nat.cast_injective, ncard_Icc_nat, Nat.add_sub_cancel]
 
 end PositiveIntegers
@@ -85,13 +78,17 @@ section NegativeControl
 /-- The times `1 - 1 / k` for `k ≥ 2`, indexed by `n = k - 2`. -/
 noncomputable def time (n : ℕ) : ℝ≥0 := 1 - ((n + 2 : ℕ) : ℝ≥0)⁻¹
 
-/-- The counting function of the times `1 - 1 / k` for `k ≥ 2`. -/
+/-- The counting function of the times `1 - 1 / k` for `k ≥ 2`. For `t < 1` its value is the number
+of these times in `[0, t]`. For `t ≥ 1` there are infinitely many, and the value is `0`, by the
+convention for `Set.ncard`. -/
 noncomputable def countTime (t : ℝ≥0) : ℕ := (range time ∩ Iic t).ncard
 
 /-- The time of index `n` is `1 - 1 / (n + 2)`. -/
 theorem time_def (n : ℕ) : time n = 1 - ((n + 2 : ℕ) : ℝ≥0)⁻¹ := (rfl)
 
-/-- The counting function of the times `1 - 1 / k` at `t` is the number of them in `[0, t]`. -/
+/-- The value at `t` of the counting function of the times `1 - 1 / k` is the `Set.ncard` of the set
+of those in `[0, t]`: their number if `t < 1`, and `0` if `t ≥ 1`, as there are then infinitely
+many. -/
 theorem countTime_apply (t : ℝ≥0) : countTime t = (range time ∩ Iic t).ncard := (rfl)
 
 /-- The times `1 - 1 / k` are smaller than `1`. -/
@@ -139,7 +136,7 @@ example (n : ℕ) : leftLim countTime (time n) + 1 = countTime (time n) := by
   have : (𝓝[<] (time n)).NeBot := nhdsLT_neBot_of_exists_lt ⟨0, time_pos n⟩
   have hfin := (finite_range_time_inter_Iic (time_lt_one n)).subset
     (inter_subset_inter_right _ Iio_subset_Iic_self)
-  rw [countTime_apply, funext countTime_apply, hfin.leftLim_ncard_inter_Iic,
+  rw [countTime_apply, funext countTime_apply, leftLim_ncard_inter_Iic,
     hfin.ncard_inter_Iic_of_mem (mem_range_self n)]
 
 /-- The counting function of the times `1 - 1 / k` tends to infinity at `1` from the left. -/
