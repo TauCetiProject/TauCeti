@@ -29,11 +29,11 @@ a partition, which are either equal or disjoint.
 * A regular pair is vertex-box regular with the same parameter.
 * For disjoint sets and `0 ≤ ε`, vertex-box regularity at `δ ≤ ε ^ 2` gives pair regularity at
   `ε`, since a box of two sides of relative sizes at least `ε` has relative size at least `ε ^ 2`.
-* For a set paired with itself, the converse needs large sets: once `ε * #s ≤ 1`, the box
-  `{u} ×ˢ {u}` passes the thresholds of pair regularity at `ε`, where every color has density
-  zero, but it carries no distinct pair, so the vertex-box condition at a positive parameter
-  never tests it. If `2 ≤ ε * #s`, vertex-box regularity at `δ` with
-  `2 * δ ≤ ε ^ 2` gives pair regularity at `ε`.
+* For a set paired with itself, the converse needs large sets: if `2 ≤ #s` and `ε * #s ≤ 1`, the box
+  `{u} ×ˢ {u}` passes the thresholds of pair regularity at `ε`, where every color has density zero,
+  but it carries no distinct pair, so the vertex-box condition at a positive parameter never tests
+  it. If `2 ≤ ε * #s`, vertex-box regularity at `δ` with `2 * δ ≤ ε ^ 2` gives pair regularity at
+  `ε`.
 
 For lower skeletons this says that pair-color regularity implies vertex-box regularity of every
 pair of cells, and conversely when all cells are large.
@@ -168,9 +168,9 @@ theorem IsVertexBoxRegularPair.isRegularPair_of_disjoint (h : S.IsVertexBoxRegul
   nlinarith [mul_le_mul hs ht (by positivity) (Nat.cast_nonneg _)]
 
 /-- **Vertex-box regularity implies pair regularity for a large set paired with itself.** If
-`(s, s)` is `δ`-vertex-box-regular, `2 * δ ≤ ε ^ 2` and `2 ≤ ε * #s`, then `(s, s)` is
-`ε`-regular. Some size condition is needed: once `ε * #s ≤ 1`, the box `{u} ×ˢ {u}` passes
-the thresholds of pair regularity but carries no distinct pair. -/
+`(s, s)` is `δ`-vertex-box-regular, `2 * δ ≤ ε ^ 2` and `2 ≤ ε * #s`, then `(s, s)` is `ε`-regular.
+Some size condition is needed: if `2 ≤ #s` and `ε * #s ≤ 1`, the box `{u} ×ˢ {u}` passes the
+thresholds of pair regularity but carries no distinct pair. -/
 theorem IsVertexBoxRegularPair.isRegularPair_self (h : S.IsVertexBoxRegularPair δ s s)
     (hδ : 2 * δ ≤ ε ^ 2) (hs : 2 ≤ ε * #s) : S.IsRegularPair ε s s := by
   obtain hε₁ | hε₁ := le_or_gt 1 ε
