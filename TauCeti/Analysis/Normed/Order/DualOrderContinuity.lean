@@ -50,6 +50,9 @@ by `φ`. The decreasing sequence `φ - ∑_{m < n} ψ m` then has norm-null succ
 * `TauCeti.hasOrderContinuousDualNorm_iff_hasWeaklyNullBoundedDisjointPositiveSequences`:
   the two conditions are equivalent on a Banach lattice.
 
+* `TauCeti.hasOrderContinuousDualNorm_iff_tendsto_toWeakSpace_zero_of_disjoint`: the criterion
+  for all norm-bounded disjoint sequences, with signs allowed.
+
 ## References
 
 * P. van den Bosch, *The Grothendieck property of Weak Lp spaces and Marcinkiewicz spaces*,
@@ -457,5 +460,25 @@ theorem hasOrderContinuousDualNorm_iff_hasWeaklyNullBoundedDisjointPositiveSeque
   ⟨fun h ↦ hasWeaklyNullBoundedDisjointPositiveSequences_of_hasSequentiallyOrderContinuousDualNorm
       (hasSequentiallyOrderContinuousDualNorm_of_hasOrderContinuousDualNorm h),
     hasOrderContinuousDualNorm_of_hasWeaklyNullBoundedDisjointPositiveSequences⟩
+
+/-- A Banach lattice has order-continuous dual norm iff every norm-bounded disjoint
+sequence is weakly null. -/
+theorem hasOrderContinuousDualNorm_iff_tendsto_toWeakSpace_zero_of_disjoint [CompleteSpace E] :
+    HasOrderContinuousDualNorm.{v} E ↔
+      ∀ u : ℕ → E, Bornology.IsBounded (range u) → Pairwise (fun i j ↦ |u i| ⊓ |u j| = 0) →
+      Tendsto (fun n ↦ toWeakSpace ℝ E (u n)) atTop (𝓝 0) := by
+  constructor
+  · intro h u hu hd
+    exact tendsto_toWeakSpace_zero_of_hasSequentiallyOrderContinuousDualNorm
+      (hasSequentiallyOrderContinuousDualNorm_of_hasOrderContinuousDualNorm h) hu hd
+  · intro h
+    apply hasOrderContinuousDualNorm_of_hasWeaklyNullBoundedDisjointPositiveSequences
+    intro u hu hn hd φ
+    have hb : Bornology.IsBounded (range u) :=
+      isBounded_iff_forall_norm_le.2 ⟨1, forall_mem_range.2 hn⟩
+    have hw := h u hb fun i j hij ↦ by
+      simpa only [abs_of_nonneg (hu i), abs_of_nonneg (hu j)] using hd hij
+    rw [← map_zero (toWeakSpace ℝ E), tendsto_toWeakSpace_iff_forall_eval_tendsto] at hw
+    simpa only [map_zero] using hw φ
 
 end TauCeti
