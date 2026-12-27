@@ -57,7 +57,7 @@ theorem ringEquivPiQuotientMinimalPrimes_apply [Finite (minimalPrimes A)]
     (h : ∀ (m : Ideal A) [m.IsMaximal], IsDomain (Localization.AtPrime m)) (a : A)
     (p : minimalPrimes A) :
     ringEquivPiQuotientMinimalPrimes h a p = Quotient.mk (p : Ideal A) a := by
-  rw [ringEquivPiQuotientMinimalPrimes, RingEquiv.trans_apply]
+  rw [ringEquivPiQuotientMinimalPrimes, RingEquiv.trans_apply, RingEquiv.quotientBot_symm_mk]
   exact quotientEquivPiOfEqInf_mk _ _ a p
 
 /-- If all localizations of `A` at maximal ideals are integrally closed domains, then the quotient
