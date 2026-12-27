@@ -5,9 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Group.Torsion
 public import Mathlib.Algebra.Group.ULift
-import Mathlib.Algebra.Group.Hom.Defs
 import Mathlib.Logic.Function.ULift
 
 /-!
