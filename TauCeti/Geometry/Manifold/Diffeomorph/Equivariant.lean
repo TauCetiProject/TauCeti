@@ -35,7 +35,8 @@ variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
 
 /-- The inverse of an equivariant diffeomorphism is equivariant. -/
 theorem symm_apply_smul {Γ : Type*} [SMul Γ M] [SMul Γ N] (e : M ≃ₘ^n⟮I, J⟯ N)
-    (he : ∀ (g : Γ) x, e (g • x) = g • e x) (g : Γ) (y : N) : e.symm (g • y) = g • e.symm y := by
-  conv_lhs => rw [← e.apply_symm_apply y, ← he, e.symm_apply_apply]
+    (he : ∀ (g : Γ) x, e (g • x) = g • e x) (g : Γ) (y : N) : e.symm (g • y) = g • e.symm y :=
+  Function.Semiconj.inverse_left (f := e) (ga := (g • ·)) (gb := (g • ·)) (he g)
+    e.symm_apply_apply e.apply_symm_apply y
 
 end Diffeomorph

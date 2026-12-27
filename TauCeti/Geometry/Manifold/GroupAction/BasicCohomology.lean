@@ -6,13 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Lie.Adjoint.Representation.Coadjoint.Basic
-public import TauCeti.Geometry.Lie.FundamentalVectorField
 public import TauCeti.Geometry.Manifold.DeRham.Subcomplex
+public import TauCeti.Geometry.Manifold.DifferentialForm.Gauge.Coadjoint
 public import TauCeti.Geometry.Manifold.Diffeomorph.Equivariant
 public import TauCeti.Geometry.Manifold.GroupAction.InvariantForm
-public import Mathlib.Geometry.Manifold.Diffeomorph
 import TauCeti.Geometry.Lie.Interior
-import TauCeti.Geometry.Manifold.DifferentialForm.Gauge.Coadjoint
 import TauCeti.Geometry.Manifold.DifferentialForm.Naturality
 import TauCeti.LinearAlgebra.Alternating.Curry
 
@@ -467,8 +465,7 @@ variable {F₃ : Type*} [NormedAddCommGroup F₃] [NormedSpace ℝ F₃] [Comple
 reverse order. -/
 theorem equivOfDiffeomorph_trans (e : M ≃ₘ⟮I', J⟯ N) (he : ∀ (g : G) x, e (g • x) = g • e x)
     (e' : N ≃ₘ⟮J, J₃⟯ P) (he' : ∀ (g : G) y, e' (g • y) = g • e' y) (k : ℕ) :
-    equivOfDiffeomorph (I := I) (e.trans e')
-        (fun g x ↦ (congrArg e' (he g x)).trans (he' g (e x))) k =
+    equivOfDiffeomorph (I := I) (e.trans e') (fun g ↦ Function.Semiconj.trans (he g) (he' g)) k =
       (equivOfDiffeomorph (I := I) e' he' k).trans (equivOfDiffeomorph e he k) :=
   LinearEquiv.toLinearMap_injective
     (map_comp contMDiff_id contMDiff_id e e.contMDiff he e' e'.contMDiff he' k)
@@ -517,6 +514,18 @@ theorem _root_.TauCeti.mapCoeff_mextDerivₗ_mem_basicForms_of_connection
   exact mextDerivₗ_mem_basicForms_of_apply_fundamentalVectorField_eq (c := -ν)
     (fun g ↦ Lie.mpullback_mapCoeff_eq_self_of_coadjointRepresentation_eq (hAinv g) (hν g))
     fun x ξ ↦ Lie.mapCoeff_apply_eq_neg_of_apply_eq_neg (hA x ξ) ν
+
+omit [CompleteSpace E] [LieGroup I ∞ G] [CompleteSpace E'] [MulAction G M]
+  [ContMDiffSMul I I' ∞ G M] [FiniteDimensional ℝ E'] [I'.Boundaryless] [T2Space M] in
+variable [FiniteDimensional ℝ E] in
+/-- The pairing `⟨ν, dA⟩` of a covector `ν` with the derivative of a `𝔤`-valued one-form `A` is
+closed. -/
+theorem _root_.TauCeti.mextDerivₗ_mapCoeff_mextDerivₗ_eq_zero
+    (ν : Module.Dual ℝ (GroupLieAlgebra I G)) (A : SmoothForm I' M E 1) :
+    mextDerivₗ I' 2 (SmoothForm.mapCoeff (F := E) (LinearMap.toContinuousLinearMap ν)
+      (mextDerivₗ I' 1 A)) = 0 := by
+  rw [SmoothForm.mextDerivₗ_mapCoeff]
+  exact (congrArg _ (LinearMap.congr_fun (mextDerivₗ_comp_mextDerivₗ I' 1) A)).trans (map_zero _)
 
 /-- The **transgression** of an invariant one-form `α` taking the constant value `c(ξ)` on every
 fundamental vector field `ξ_M`: the class of the closed basic two-form `dα`. It is not zero in
@@ -568,9 +577,8 @@ def curvaturePairing (ν : Module.Dual ℝ (GroupLieAlgebra I G))
       SmoothForm.mapCoeff (F := E) (G := E) (Lie.adjointContinuousLinearMap (I := I) g) A)
     (hA : ∀ x (ξ : GroupLieAlgebra I G), A.val x ![fundamentalVectorField I' ξ x] = -ξ) :
     basicCohomology I G I' M 2 :=
-  mk I G _ (mapCoeff_mextDerivₗ_mem_basicForms_of_connection hν hAinv hA) <| by
-    rw [SmoothForm.mextDerivₗ_mapCoeff]
-    exact (congrArg _ (LinearMap.congr_fun (mextDerivₗ_comp_mextDerivₗ I' 1) A)).trans (map_zero _)
+  mk I G _ (mapCoeff_mextDerivₗ_mem_basicForms_of_connection hν hAinv hA)
+    (mextDerivₗ_mapCoeff_mextDerivₗ_eq_zero ν A)
 
 section CurvaturePairing
 
@@ -582,12 +590,10 @@ variable [FiniteDimensional ℝ E] {A : SmoothForm I' M E 1}
   {ν ν' : Module.Dual ℝ (GroupLieAlgebra I G)}
 
 /-- The class `[⟨ν, dA⟩]` is the class of the closed basic form `⟨ν, dA⟩`. -/
-theorem curvaturePairing_def (hν : ∀ g : G, Lie.coadjointRepresentation ℝ I G g ν = ν)
-    (hbasic : SmoothForm.mapCoeff (F := E) (LinearMap.toContinuousLinearMap ν)
-      (mextDerivₗ I' 1 A) ∈ basicForms I G I' M ℝ 2)
-    (hclosed : mextDerivₗ I' 2 (SmoothForm.mapCoeff (F := E) (LinearMap.toContinuousLinearMap ν)
-      (mextDerivₗ I' 1 A)) = 0) :
-    curvaturePairing ν hν A hAinv hA = mk I G _ hbasic hclosed :=
+theorem curvaturePairing_def (hν : ∀ g : G, Lie.coadjointRepresentation ℝ I G g ν = ν) :
+    curvaturePairing ν hν A hAinv hA =
+      mk I G _ (mapCoeff_mextDerivₗ_mem_basicForms_of_connection hν hAinv hA)
+        (mextDerivₗ_mapCoeff_mextDerivₗ_eq_zero ν A) :=
   (rfl)
 
 /-- The class `[⟨ν, dA⟩]` is additive in the covector `ν`. -/
@@ -629,16 +635,11 @@ theorem curvaturePairing_zero :
 /-- **The class `[⟨ν, dA⟩]` is a transgression.** It is the transgression of the invariant
 one-form `⟨ν, A⟩`, which takes the constant value `-ν(ξ)` on every fundamental vector field. -/
 theorem curvaturePairing_eq_transgression
-    (hν : ∀ g : G, Lie.coadjointRepresentation ℝ I G g ν = ν)
-    (hinv : ∀ g : G, SmoothForm.mpullback (fun x : M ↦ g • x)
-        (ContMDiffSMul.contMDiff_const_smul (I := I) g)
-        (SmoothForm.mapCoeff (F := E) (LinearMap.toContinuousLinearMap ν) A) =
-      SmoothForm.mapCoeff (F := E) (LinearMap.toContinuousLinearMap ν) A)
-    (hα : ∀ x ξ, (SmoothForm.mapCoeff (F := E) (LinearMap.toContinuousLinearMap ν) A).val x
-      ![fundamentalVectorField I' ξ x] = -ν ξ) :
+    (hν : ∀ g : G, Lie.coadjointRepresentation ℝ I G g ν = ν) :
     curvaturePairing ν hν A hAinv hA =
       transgression (c := -ν) (SmoothForm.mapCoeff (F := E) (LinearMap.toContinuousLinearMap ν) A)
-        hinv hα := by
+        (fun g ↦ Lie.mpullback_mapCoeff_eq_self_of_coadjointRepresentation_eq (hAinv g) (hν g))
+        (fun x ξ ↦ Lie.mapCoeff_apply_eq_neg_of_apply_eq_neg (hA x ξ) ν) := by
   rw [curvaturePairing, transgression]
   congr 1
   exact (SmoothForm.mextDerivₗ_mapCoeff _ _).symm
@@ -652,12 +653,7 @@ theorem curvaturePairing_eq {A' : SmoothForm I' M E 1}
     (hA' : ∀ x (ξ : GroupLieAlgebra I G), A'.val x ![fundamentalVectorField I' ξ x] = -ξ)
     (hν : ∀ g : G, Lie.coadjointRepresentation ℝ I G g ν = ν) :
     curvaturePairing ν hν A hAinv hA = curvaturePairing ν hν A' hAinv' hA' := by
-  rw [curvaturePairing_eq_transgression hν
-      (fun g ↦ Lie.mpullback_mapCoeff_eq_self_of_coadjointRepresentation_eq (hAinv g) (hν g))
-      (fun x ξ ↦ Lie.mapCoeff_apply_eq_neg_of_apply_eq_neg (hA x ξ) ν),
-    curvaturePairing_eq_transgression hν
-      (fun g ↦ Lie.mpullback_mapCoeff_eq_self_of_coadjointRepresentation_eq (hAinv' g) (hν g))
-      (fun x ξ ↦ Lie.mapCoeff_apply_eq_neg_of_apply_eq_neg (hA' x ξ) ν)]
+  rw [curvaturePairing_eq_transgression hν, curvaturePairing_eq_transgression hν]
   exact transgression_eq _ _ _ _
 
 end CurvaturePairing
@@ -681,8 +677,10 @@ theorem map_curvaturePairing (hf : ContMDiff I' J ∞ f) (hfG : ∀ (g : G) x, f
     (hA : ∀ y (ξ : GroupLieAlgebra I G), A.val y ![fundamentalVectorField J ξ y] = -ξ) :
     map contMDiff_id f hf hfG 2 (curvaturePairing ν hν A hAinv hA) =
       curvaturePairing ν hν (SmoothForm.mpullback f hf A)
-        (fun g ↦ SmoothForm.mpullback_smul_mpullback_eq_mapCoeff_of_map_smul (I := I) hf (hfG g)
-          (hAinv g))
+        (fun g ↦
+          haveI := ContMDiffSMul.contMDiffConstSMul I (I' := I') (G := G) (M := M) (n := ∞)
+          haveI := ContMDiffSMul.contMDiffConstSMul I (I' := J) (G := G) (M := N) (n := ∞)
+          SmoothForm.mpullback_smul_mpullback_eq_mapCoeff_of_map_smul hf (hfG g) (hAinv g))
         (fun x ξ ↦
           (SmoothForm.mpullback_apply_fundamentalVectorField_of_map_smul hf hfG A x ξ).trans
             (hA (f x) ξ)) := by

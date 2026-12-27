@@ -341,7 +341,7 @@ theorem gaussManinTransport_basicClass_of_connection (hσ : σ.IsClosed)
   have hα (p : P₀) (ξ : GroupLieAlgebra I G) :=
     Lie.mapCoeff_apply_eq_neg_of_apply_eq_neg (hA p ξ) (c₁ - c₀)
   rw [h.gaussManinTransport_basicClass hμG b hμp hreg hi₀ hi₁ hi₀G hi₁G hi₀μ hi₁μ hσ hσinv
-    hαinv hα, basicCohomology.curvaturePairing_eq_transgression hc hαinv hα]
+    hαinv hα, basicCohomology.curvaturePairing_eq_transgression hc]
 
 end GaussManin
 
