@@ -173,14 +173,13 @@ theorem range_laurentRepresentation_sup_range_lmul :
   refine le_antisymm (sup_le ?_ ?_) (LaurentRing.demazureLusztigSubalgebra_le_iff.mpr
     ⟨fun i ↦ Algebra.mem_sup_left ⟨(q : R) • T q i, ?_⟩, fun p ↦
       Algebra.mem_sup_right ⟨p, by
-        rw [AlgHom.toRingHom_eq_coe, RingHom.coe_coe, Algebra.lmul_eq_lsmul,
-          Algebra.lsmul_eq_mulLeft]⟩⟩)
+        rw [AlgHom.toRingHom_eq_coe, RingHom.coe_coe, Algebra.lmul_eq_mulLeft]⟩⟩)
   · rw [← Algebra.adjoin_image_eq_range _ adjoin_range_T, Algebra.adjoin_le_iff]
     rintro _ ⟨_, ⟨i, rfl⟩, rfl⟩
     rw [SetLike.mem_coe, hT]
     exact Subalgebra.smul_mem _ (by simp) _
   · rintro _ ⟨p, rfl⟩
-    rw [AlgHom.toRingHom_eq_coe, RingHom.coe_coe, Algebra.lmul_eq_lsmul, Algebra.lsmul_eq_mulLeft]
+    rw [AlgHom.toRingHom_eq_coe, RingHom.coe_coe, Algebra.lmul_eq_mulLeft]
     exact LaurentRing.mulLeft_mem_demazureLusztigSubalgebra _ p
   · simp only [AlgHom.toRingHom_eq_coe, RingHom.coe_coe, map_smul, hT, smul_smul, Units.mul_inv,
       one_smul]

@@ -9,7 +9,6 @@ public import Mathlib.Algebra.Algebra.Subalgebra.Lattice
 public import TauCeti.Algebra.Algebra.Subalgebra.LmulCentralizer
 public import TauCeti.Algebra.MvPolynomial.Laurent.Basic
 import TauCeti.Algebra.Algebra.Bilinear
-import TauCeti.Algebra.Algebra.Subalgebra.Centralizer
 import TauCeti.Algebra.MvPolynomial.Laurent.Partial
 
 /-!
@@ -54,22 +53,17 @@ theorem centralizer_range_mulLeft_X_union (ℱ : Set (Module.End R (LaurentRing 
     Subalgebra.centralizer R
       (Set.range (fun i : K ↦ LinearMap.mulLeft R (X i : LaurentRing R K)) ∪ ℱ) =
       (Subalgebra.lmulCentralizer R ℱ).map (Algebra.lmul R _) := by
-  ext f
-  simp only [Subalgebra.mem_centralizer_iff, Set.mem_union, or_imp, forall_and,
-    Set.forall_mem_range, Subalgebra.mem_map]
-  constructor
-  · rintro ⟨hX, hℱ⟩
+  refine le_antisymm ?_ (Subalgebra.map_lmulCentralizer_le_centralizer_union ?_)
+  · intro f hf
+    simp only [Subalgebra.mem_centralizer_iff, Set.mem_union, or_imp, forall_and,
+      Set.forall_mem_range] at hf
+    obtain ⟨hX, hℱ⟩ := hf
     have hf : Algebra.lmul R (LaurentRing R K) (f 1) = f := by
-      rw [Algebra.lmul_eq_lsmul, Algebra.lsmul_eq_mulLeft]
+      rw [Algebra.lmul_eq_mulLeft]
       exact (commute_mulLeft_X_iff.mp fun i ↦ (hX i).symm).symm
-    refine ⟨f 1, ?_, hf⟩
+    refine Subalgebra.mem_map.mpr ⟨f 1, ?_, hf⟩
     rwa [Subalgebra.lmulCentralizer_def, Subalgebra.mem_comap, hf, Subalgebra.mem_centralizer_iff]
-  · rintro ⟨p, hp, rfl⟩
-    rw [Subalgebra.lmulCentralizer_def, Subalgebra.mem_comap, Subalgebra.mem_centralizer_iff] at hp
-    refine ⟨fun i ↦ ?_, hp⟩
-    rw [← Algebra.lsmul_eq_mulLeft, ← Algebra.lmul_eq_lsmul]
-    have h := Subalgebra.apply_mem_centralizer_range R (Algebra.lmul R (LaurentRing R K)) p
-    rw [Subalgebra.mem_centralizer_iff] at h
-    exact h _ ⟨X i, rfl⟩
+  · rintro _ ⟨i, rfl⟩
+    exact ⟨X i, Algebra.lmul_eq_mulLeft _ _ _⟩
 
 end TauCeti.LaurentRing

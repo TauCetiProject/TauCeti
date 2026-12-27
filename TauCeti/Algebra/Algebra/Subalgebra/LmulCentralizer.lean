@@ -11,6 +11,7 @@ public import Mathlib.Algebra.Group.Subgroup.Defs
 public import Mathlib.Algebra.Regular.SMul
 
 import Mathlib.Algebra.GroupWithZero.Regular
+import TauCeti.Algebra.Algebra.Subalgebra.Centralizer
 import TauCeti.Algebra.Divisibility.PowCancel
 
 /-!
@@ -148,6 +149,21 @@ theorem mem_lmulCentralizer_of_forall_smul_mem {A : Set B}
   rw [← G.map_smul, ← mul_smul_comm, hy G hG _ hrx, G.map_smul, mul_smul_comm]
 
 end Semiring
+
+/-- In a commutative algebra, left multiplications centralizing a family also centralize
+any additional set of left multiplications. -/
+theorem map_lmulCentralizer_le_centralizer_union {R B : Type*} [CommSemiring R]
+    [CommSemiring B] [Algebra R B] {ℱ s : Set (Module.End R B)}
+    (hs : s ⊆ Set.range (Algebra.lmul R B)) :
+    (lmulCentralizer R ℱ).map (Algebra.lmul R B) ≤ centralizer R (s ∪ ℱ) := by
+  intro f hf
+  obtain ⟨p, hp, rfl⟩ := mem_map.mp hf
+  rw [lmulCentralizer_def, mem_comap, mem_centralizer_iff] at hp
+  rw [mem_centralizer_iff]
+  intro G hG
+  rcases hG with hG | hG
+  · exact (mem_centralizer_iff R).mp (apply_mem_centralizer_range R (Algebra.lmul R B) p) G (hs hG)
+  · exact hp G hG
 
 section Ring
 
