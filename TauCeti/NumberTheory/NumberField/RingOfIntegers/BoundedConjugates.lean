@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Data.Matrix.Basic
 public import Mathlib.NumberTheory.NumberField.InfinitePlace.Basic
+import Mathlib.LinearAlgebra.Matrix.Vec
 import Mathlib.NumberTheory.NumberField.House
 import Mathlib.RingTheory.FractionalIdeal.Operations
 import TauCeti.NumberTheory.NumberField.RingOfIntegers.Norm
@@ -38,6 +40,9 @@ finiteness of algebraic integers with bounded conjugates.
   `(1 + 2r) ^ (2 · #ι · f′)` elements.
 * `NumberField.RingOfIntegers.encard_le_pow_of_forall_infinitePlace_le`: for `b ≥ 3`, when
   `r = b ^ m`, such a set has `encard` at most `b ^ ((m + 1) · 2 · #ι · f′)`.
+* `NumberField.RingOfIntegers.encard_matrix_le_pow_of_forall_infinitePlace_le`: for `b ≥ 3`, a
+  set of `ι₁ × ι₂` matrices over `𝓞 K` with entries bounded by `b ^ m` at every infinite place
+  has `encard` at most `b ^ ((m + 1) · 2 · #ι₁ · #ι₂ · f′)`.
 * `Submodule.FG.finite_setOf_forall_infinitePlace_le`: finitely generated submodules have finite
   subsets of elements bounded at every infinite place.
 
@@ -156,6 +161,24 @@ theorem encard_le_pow_of_forall_infinitePlace_le {b : ℝ} (hb : 3 ≤ b) {m : �
         pow_le_pow_left₀ (by positivity) hrad _
     _ = b ^ ((m + 1) * (2 * Nat.card ι * Fintype.card (InfinitePlace K))) := by
         rw [← pow_mul]
+
+/-- For finite row and column index types `ι₁` and `ι₂` and a real base `b ≥ 3`, any set of
+`ι₁ × ι₂` matrices over `𝓞 K` whose entries have absolute value at most `b ^ m` at every infinite
+place of `K` has at most `b ^ ((m + 1) · 2 · #ι₁ · #ι₂ · f′)` elements, where `f′` is the number
+of infinite places of `K`. -/
+theorem encard_matrix_le_pow_of_forall_infinitePlace_le {ι₁ ι₂ : Type*} [Finite ι₁] [Finite ι₂]
+    {b : ℝ} (hb : 3 ≤ b) {m : ℕ} {A : Set (Matrix ι₁ ι₂ (𝓞 K))}
+    (hA : ∀ Z ∈ A, ∀ i j (w : InfinitePlace K), w (Z i j) ≤ b ^ m) :
+    A.encard ≤ ENNReal.ofReal
+      (b ^ ((m + 1) * (2 * (Nat.card ι₁ * Nat.card ι₂) * Fintype.card (InfinitePlace K)))) := by
+  have hcount := encard_le_pow_of_forall_infinitePlace_le hb (S := Matrix.vec '' A) (m := m)
+    fun _ hZ ⟨j, i⟩ w ↦ by
+      obtain ⟨Z, hZA, rfl⟩ := hZ
+      simp only [Matrix.vec_eq_uncurry, Function.uncurry_apply_pair]
+      exact hA Z hZA i j w
+  rw [Matrix.vec_bijective.injective.encard_image, Nat.card_prod,
+    mul_comm (Nat.card ι₂)] at hcount
+  exact hcount
 
 end NumberField.RingOfIntegers
 

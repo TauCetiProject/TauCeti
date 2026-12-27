@@ -9,7 +9,6 @@ public import TauCeti.LinearAlgebra.Matrix.LU
 public import TauCeti.LinearAlgebra.Matrix.RowPad
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.GeneralizedIndex
 public import TauCeti.NumberTheory.SecondMoment.Filling
-import Mathlib.LinearAlgebra.Matrix.Vec
 import TauCeti.NumberTheory.NumberField.RingOfIntegers.BoundedConjugates
 import TauCeti.RingTheory.IntegralClosure.IsIntegral.Basic
 
@@ -55,11 +54,12 @@ near terms, and proves the integral-matrix counting bounds and the combined expo
   `genIndex_algebraMap_frameModulus_le_discriminantBound_sq`: under the archimedean bound
   `v δ ^ 2 ≤ b ^ (270 n²)` at every infinite place `v`, both `M · δ` and `S.frameModulus j Z` have
   generalised index at most `S.discriminantBound ^ 2 = b ^ (2 n³ f)`.
-* `TauCeti.SecondMoment.Filling.encard_frameProducts_le`,
-  `encard_sharedVectors_le`: counting bounds for frame-product matrices and
-  shared-vector matrices with bounded conjugates.
-* `TauCeti.SecondMoment.Filling.card_cellRank_le`, `frameCount_rounds_le`: the cell-rank bound
-  `ϱ + 2 ≤ b ^ (2 f)` and the combined three-round budget `≤ b ^ (2000 n⁶ (l + 1) f)`.
+* `TauCeti.SecondMoment.Filling.encard_matrix_fin_succ_le_b_pow`,
+  `encard_matrix_fin_le_b_pow`: counting bounds for `(ϱ + 1) × (ϱ + 1)` and `ϱ × (ϱ + 1)`
+  integral matrices with bounded conjugates.
+* `TauCeti.SecondMoment.Filling.add_two_le_b_pow`,
+  `b_pow_mul_discriminantBound_sq_pow_le_b_pow`: the bound `ϱ + 2 ≤ b ^ (2 f)` and the combined
+  three-round exponent budget `≤ b ^ (2000 n⁶ (l + 1) f)`.
 
 ## References
 
@@ -234,30 +234,15 @@ theorem genIndex_algebraMap_frameModulus_le_discriminantBound_sq {j : Fin (ϱ + 
 
 /-! ### Counting bounds for integral matrices and the three-round budget -/
 
-/-- For finite row and column index types `ι₁` and `ι₂`, any set of `ι₁ × ι₂` integral matrices
-over `𝓞 E` whose entries have absolute value at most `S.b ^ m` at every infinite place has at most
-`b ^ ((m + 1) · 2 · #ι₁ · #ι₂ · f)` elements. -/
-private theorem encard_integral_matrices_le {ι₁ ι₂ : Type*} [Finite ι₁] [Finite ι₂] {m : ℕ}
-    {A : Set (Matrix ι₁ ι₂ (𝓞 E))}
-    (hA : ∀ Z ∈ A, ∀ a b (v : InfinitePlace E), v (Z a b) ≤ S.b ^ m) :
-    A.encard ≤ ENNReal.ofReal
-      (S.b ^ ((m + 1) * (2 * (Nat.card ι₁ * Nat.card ι₂) * Fintype.card (InfinitePlace E)))) := by
-  have hcount := RingOfIntegers.encard_le_pow_of_forall_infinitePlace_le
-    (b := S.b) (by linarith [S.thousand_le_b]) (S := Matrix.vec '' A) (m := m) fun _ hZ p v ↦ by
-      obtain ⟨Z, hZA, rfl⟩ := hZ
-      exact hA Z hZA p.2 p.1 v
-  rw [Matrix.vec_bijective.injective.encard_image, Nat.card_prod,
-    mul_comm (Nat.card ι₂)] at hcount
-  exact hcount
-
 /-- Any set of `(ϱ + 1) × (ϱ + 1)` integral matrices over `𝓞 E` whose entries have absolute value
 at most `S.b ^ (134 (ϱ + 1))` at every infinite place has at most `b ^ (270 (ϱ + 1) ^ 3 f)`
 elements. -/
-theorem encard_frameProducts_le {A : Set (Matrix (Fin (ϱ + 1)) (Fin (ϱ + 1)) (𝓞 E))}
+theorem encard_matrix_fin_succ_le_b_pow {A : Set (Matrix (Fin (ϱ + 1)) (Fin (ϱ + 1)) (𝓞 E))}
     (hA : ∀ Z ∈ A, ∀ a b (v : InfinitePlace E), v (Z a b) ≤ S.b ^ (134 * (ϱ + 1))) :
     A.encard ≤ ENNReal.ofReal (S.b ^ (270 * (ϱ + 1) ^ 3 * Fintype.card (InfinitePlace E))) := by
   have hb : 1 ≤ S.b := by linarith [S.thousand_le_b]
-  refine (S.encard_integral_matrices_le hA).trans
+  refine (RingOfIntegers.encard_matrix_le_pow_of_forall_infinitePlace_le
+    (by linarith [S.thousand_le_b]) hA).trans
     (ENNReal.ofReal_le_ofReal (pow_le_pow_right₀ hb ?_))
   simp only [Nat.card_eq_fintype_card, Fintype.card_fin]
   have hbase : (134 * (ϱ + 1) + 1) * (2 * ((ϱ + 1) * (ϱ + 1))) ≤ 270 * (ϱ + 1) ^ 3 := by
@@ -273,11 +258,12 @@ theorem encard_frameProducts_le {A : Set (Matrix (Fin (ϱ + 1)) (Fin (ϱ + 1)) (
 /-- Any set of `ϱ × (ϱ + 1)` integral matrices over `𝓞 E` whose entries have absolute value at most
 `S.b ^ (182 (ϱ + 1) ^ 2)` at every infinite place has at most `b ^ (366 (ϱ + 1) ^ 4 f)`
 elements. -/
-theorem encard_sharedVectors_le {A : Set (Matrix (Fin ϱ) (Fin (ϱ + 1)) (𝓞 E))}
+theorem encard_matrix_fin_le_b_pow {A : Set (Matrix (Fin ϱ) (Fin (ϱ + 1)) (𝓞 E))}
     (hA : ∀ M ∈ A, ∀ a k (v : InfinitePlace E), v (M a k) ≤ S.b ^ (182 * (ϱ + 1) ^ 2)) :
     A.encard ≤ ENNReal.ofReal (S.b ^ (366 * (ϱ + 1) ^ 4 * Fintype.card (InfinitePlace E))) := by
   have hb : 1 ≤ S.b := by linarith [S.thousand_le_b]
-  refine (S.encard_integral_matrices_le hA).trans
+  refine (RingOfIntegers.encard_matrix_le_pow_of_forall_infinitePlace_le
+    (by linarith [S.thousand_le_b]) hA).trans
     (ENNReal.ofReal_le_ofReal (pow_le_pow_right₀ hb ?_))
   simp only [Nat.card_eq_fintype_card, Fintype.card_fin]
   have hbase : (182 * (ϱ + 1) ^ 2 + 1) * (2 * (ϱ * (ϱ + 1))) ≤ 366 * (ϱ + 1) ^ 4 := by
@@ -295,8 +281,8 @@ theorem encard_sharedVectors_le {A : Set (Matrix (Fin ϱ) (Fin (ϱ + 1)) (𝓞 E
           (mul_assoc _ _ _).symm
     _ ≤ 366 * (ϱ + 1) ^ 4 * Fintype.card (InfinitePlace E) := Nat.mul_le_mul_right _ hbase
 
-/-- The number `ϱ + 2` of possible cell ranks is at most `b ^ (2 f)`. -/
-theorem card_cellRank_le : ((ϱ + 2 : ℕ) : ℝ) ≤ S.b ^ (2 * Fintype.card (InfinitePlace E)) := by
+/-- `ϱ + 2 ≤ b ^ (2 f)`. -/
+theorem add_two_le_b_pow : ((ϱ + 2 : ℕ) : ℝ) ≤ S.b ^ (2 * Fintype.card (InfinitePlace E)) := by
   have hb : 1 ≤ S.b := by linarith [S.thousand_le_b]
   calc ((ϱ + 2 : ℕ) : ℝ) ≤ S.b ^ 2 := by
         have hsucc := S.succ_le_b
@@ -308,7 +294,7 @@ theorem card_cellRank_le : ((ϱ + 2 : ℕ) : ℝ) ≤ S.b ^ (2 * Fintype.card (I
 /-- The combined exponent budget of the three rounds counting frames over a lattice of corank `l`
 and discriminant at most `S.discriminantBound`: the product of the cell-rank, frame-product,
 shared-vector, and three-round index factors is at most `b ^ (2000 (ϱ + 1) ^ 6 (l + 1) f)`. -/
-theorem frameCount_rounds_le (l : ℕ) :
+theorem b_pow_mul_discriminantBound_sq_pow_le_b_pow (l : ℕ) :
     S.b ^ (2 * Fintype.card (InfinitePlace E)) *
         S.b ^ (270 * (ϱ + 1) ^ 3 * Fintype.card (InfinitePlace E)) *
         S.b ^ (366 * (ϱ + 1) ^ 4 * Fintype.card (InfinitePlace E)) *
@@ -324,14 +310,13 @@ theorem frameCount_rounds_le (l : ℕ) :
     have h1 : 1 ≤ (ϱ + 1) ^ 3 := Nat.one_le_pow 3 (ϱ + 1) (Nat.succ_pos ϱ)
     have h2 : (ϱ + 1) ^ 3 ≤ (ϱ + 1) ^ 4 := Nat.pow_le_pow_right (Nat.succ_pos ϱ) (by omega)
     have h3 : (ϱ + 1) ^ 4 ≤ (ϱ + 1) ^ 6 := Nat.pow_le_pow_right (Nat.succ_pos ϱ) (by omega)
-    have h4 : (ϱ + 1) ^ 5 ≤ (ϱ + 1) ^ 6 := Nat.pow_le_pow_right (Nat.succ_pos ϱ) (by omega)
     have h5 : 2 * (ϱ + 1) ^ 3 * (ϱ + l * (ϱ + 1) + (ϱ + 1) * ϱ) ≤
         4 * (ϱ + 1) ^ 6 * (l + 1) := by
       have hsub : ϱ + l * (ϱ + 1) + (ϱ + 1) * ϱ ≤ (ϱ + 1) ^ 2 * (2 * (l + 1)) := by nlinarith
       calc 2 * (ϱ + 1) ^ 3 * (ϱ + l * (ϱ + 1) + (ϱ + 1) * ϱ)
           ≤ 2 * (ϱ + 1) ^ 3 * ((ϱ + 1) ^ 2 * (2 * (l + 1))) := Nat.mul_le_mul_left _ hsub
         _ = 4 * (ϱ + 1) ^ 5 * (l + 1) := by ring
-        _ ≤ 4 * (ϱ + 1) ^ 6 * (l + 1) := by gcongr
+        _ ≤ 4 * (ϱ + 1) ^ 6 * (l + 1) := by gcongr; omega
     have h6 : (ϱ + 1) ^ 6 ≤ (ϱ + 1) ^ 6 * (l + 1) :=
       Nat.le_mul_of_pos_right _ (Nat.succ_pos l)
     linarith [h1, h2, h3, h5, h6]
