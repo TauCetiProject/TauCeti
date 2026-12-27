@@ -8,11 +8,12 @@ module
 public import Mathlib.Topology.Algebra.MulAction
 public import TauCeti.Topology.Spectral.ConstructibleTopology
 public import TauCeti.Topology.Spectral.Quotient
-import Mathlib.Topology.LocallyConstant.Basic
 import Mathlib.Topology.WithTopology
 import TauCeti.Topology.Algebra.GroupAction.Quotient
+import TauCeti.Topology.Algebra.MulAction.CompactOpen
 import TauCeti.Topology.Algebra.ProperAction.Basic
 import TauCeti.Topology.Spectral.Limits.Basic
+import TauCeti.Topology.Spectral.SpectralMap
 
 /-!
 # Orbit spaces of spectral spaces under compact groups
@@ -23,11 +24,8 @@ the orbit space. This applies in particular to profinite `G`. The multiplication
 of `G` need not be continuous.
 
 The main point is that the action stays jointly continuous for the constructible topology of `X`,
-because for every compact open `U ⊆ X` the set `g⁻¹ • U` is locally constant in `g`. For `g` near
-`g₀` it contains `g₀⁻¹ • U`, since `g₀⁻¹ • U` is compact. If inversion is continuous, the other
-inclusion holds near `g₀` too, since `U` is compact. If `G` is compact, finitely many of the sets
-`g⁻¹ • U` are such that each set contains one of them. So there is a minimal one, and since `G`
-permutes these sets transitively, no two of them are properly contained in each other.
+because for every compact open `U ⊆ X` the set `g⁻¹ • U` is locally constant in `g`
+(`TauCeti.MulAction.isLocallyConstant_preimage_smul_of_compactSpace`).
 
 When `X` is spectral, the constructible topology is compact and Hausdorff, so the orbit relation is
 pro-constructible. The locally spectral case follows, since every compact open set lies in a
@@ -68,46 +66,6 @@ namespace TauCeti
 variable {G X : Type*} [Group G] [TopologicalSpace G] [TopologicalSpace X] [MulAction G X]
   [ContinuousSMul G X]
 
-/-- For `g` near `g₀`, the inverse image of a compact open set under `g` contains the inverse image
-under `g₀`. -/
-private theorem eventually_preimage_smul_subset {U : Set X} (hUo : IsOpen U) (hUc : IsCompact U)
-    (g₀ : G) : ∀ᶠ g in 𝓝 g₀, (g₀ • ·) ⁻¹' U ⊆ (g • ·) ⁻¹' U :=
-  ((Homeomorph.smul g₀).isCompact_preimage.2 hUc).eventually_forall_of_forall_eventually
-    fun _ hy ↦ continuous_smul.continuousAt.preimage_mem_nhds (hUo.mem_nhds hy)
-
-/-- For a group with continuous inversion, the inverse image of a compact open set under `g` is
-locally constant in `g`. -/
-private theorem isLocallyConstant_preimage_smul [ContinuousInv G] {U : Set X} (hUo : IsOpen U)
-    (hUc : IsCompact U) : IsLocallyConstant fun g : G ↦ (g • ·) ⁻¹' U := by
-  refine (IsLocallyConstant.iff_eventually_eq _).2 fun g₀ ↦ ?_
-  have hinv : ∀ᶠ g in 𝓝 g₀, ∀ x ∈ U, g₀ • g⁻¹ • x ∈ U :=
-    hUc.eventually_forall_of_forall_eventually fun x hx ↦
-      ((continuous_fst.inv.smul continuous_snd).const_smul g₀).continuousAt.preimage_mem_nhds
-        (hUo.mem_nhds (by simpa using hx))
-  filter_upwards [hinv, eventually_preimage_smul_subset hUo hUc g₀] with g h₁ h₂
-  exact Subset.antisymm (fun y hy ↦ by simpa using h₁ _ hy) h₂
-
-/-- For a compact group, the inverse image of a compact open set under `g` is locally constant in
-`g`. -/
-private theorem isLocallyConstant_preimage_smul_of_compactSpace [CompactSpace G] {U : Set X}
-    (hUo : IsOpen U) (hUc : IsCompact U) : IsLocallyConstant fun g : G ↦ (g • ·) ⁻¹' U := by
-  let V (g : G) : Set X := (g • ·) ⁻¹' U
-  have hsub (g₀ : G) : ∀ᶠ g in 𝓝 g₀, V g₀ ⊆ V g := eventually_preimage_smul_subset hUo hUc g₀
-  -- each `V g` contains one of finitely many, so there is a minimal `V m`
-  obtain ⟨t, ht⟩ := CompactSpace.elim_nhds_subcover (fun g₀ ↦ {g | V g₀ ⊆ V g}) hsub
-  have hcov (g : G) : ∃ h ∈ t, V h ⊆ V g := by
-    simpa using ht.ge (mem_univ g)
-  obtain ⟨m, -, hm⟩ := t.exists_minimalFor V ((hcov 1).imp fun _ h ↦ h.1)
-  have hmin {g : G} (hg : V g ⊆ V m) : V m ⊆ V g := by
-    obtain ⟨j, hj, hjg⟩ := hcov g
-    exact (hm hj (hjg.trans hg)).trans hjg
-  -- right translation by `g⁻¹ * m` moves `V g` to `V m`, so every `V g` is minimal
-  refine (IsLocallyConstant.iff_eventually_eq _).2 fun g₀ ↦ (hsub g₀).mono fun g hg ↦ ?_
-  refine Subset.antisymm (fun y hy ↦ ?_) hg
-  have h : V m ⊆ V (g₀ * (g⁻¹ * m)) := hmin fun x hx ↦ by
-    simpa [V, mul_smul] using hg (show (g⁻¹ * m) • x ∈ V g₀ by simpa [V, mul_smul] using hx)
-  simpa [V, mul_smul] using h (show m⁻¹ • g • y ∈ V m by simpa [V] using hy)
-
 /-- If the inverse images of compact open sets under `g` are locally constant in `g`, then the
 action is jointly continuous for the constructible topology. -/
 private theorem continuous_smul_withConstructibleTopology_of_isLocallyConstant
@@ -140,7 +98,7 @@ theorem continuous_smul_withConstructibleTopology [ContinuousInv G] :
     Continuous fun p : G × WithConstructibleTopology X ↦
       (WithTopology.toTopology _ (p.1 • p.2.ofTopology) : WithConstructibleTopology X) :=
   continuous_smul_withConstructibleTopology_of_isLocallyConstant fun _ ↦
-    isLocallyConstant_preimage_smul
+    MulAction.isLocallyConstant_preimage_smul
 
 variable [CompactSpace G]
 
@@ -151,7 +109,7 @@ theorem continuous_smul_withConstructibleTopology_of_compactSpace :
     Continuous fun p : G × WithConstructibleTopology X ↦
       (WithTopology.toTopology _ (p.1 • p.2.ofTopology) : WithConstructibleTopology X) :=
   continuous_smul_withConstructibleTopology_of_isLocallyConstant fun _ ↦
-    isLocallyConstant_preimage_smul_of_compactSpace
+    MulAction.isLocallyConstant_preimage_smul_of_compactSpace
 
 section SpectralSpace
 
@@ -237,14 +195,9 @@ variable (X) in
 /-- The orbit space of a quasiseparated space under a jointly continuous action of a compact group
 is quasiseparated. -/
 theorem quasiSeparatedSpace_quotient_orbitRel_of_compactSpace :
-    QuasiSeparatedSpace (Quotient (MulAction.orbitRel G X)) := by
-  have hq : IsSpectralMap (Quotient.mk (MulAction.orbitRel G X)) :=
-    MulAction.isProperMap_quotientMk_of_compactSpace.isSpectralMap
-  refine ⟨fun U V hUo hUc hVo hVc ↦ ?_⟩
-  rw [← image_preimage_eq (U ∩ V) Quotient.mk_surjective, preimage_inter]
-  exact (QuasiSeparatedSpace.inter_isCompact _ _ (hUo.preimage hq.continuous)
-    (hUc.preimage_of_isOpen hq hUo) (hVo.preimage hq.continuous)
-    (hVc.preimage_of_isOpen hq hVo)).image hq.continuous
+    QuasiSeparatedSpace (Quotient (MulAction.orbitRel G X)) :=
+  MulAction.isProperMap_quotientMk_of_compactSpace.isSpectralMap.quasiSeparatedSpace
+    Quotient.mk_surjective
 
 end QuasiSeparatedSpace
 
