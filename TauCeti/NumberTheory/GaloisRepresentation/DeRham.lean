@@ -23,8 +23,8 @@ that the fixed vectors of the diagonal action span over the period field,
 or equivalently that there is a fixed basis. In particular there is no
 need to identify the full field of constants of the action of j.
 
-For a representation over a coefficient field E first restrict scalars
-to ℚₚ. Enlarging E preserves and reflects the test.
+For coefficients in a commutative ℚₚ-algebra E, first restrict scalars to ℚₚ.
+A nontrivial free extension of E preserves and reflects the test.
 
 ## References
 
@@ -112,11 +112,13 @@ theorem Equiv.isDeRham_iff (e : ρ.Equiv σ) (j : Γ →* (PadicAlgCl p ≃ₐ[�
   have : SMulCommClass Γ ℚ_[p] B := SMul.comp.smulCommClass j
   exact periodComparison_surjective_iff_of_equiv B ℚ_[p] e
 
-/-- Extending the coefficient field preserves and reflects the condition. -/
+/-- A nontrivial free extension of coefficients, in particular a field extension,
+preserves and reflects the de Rham condition. -/
 @[simp]
-theorem isDeRham_baseChange_iff {E : Type*} [Field E] [Algebra ℚ_[p] E]
-    [Module E V] [IsScalarTower ℚ_[p] E V] (E' : Type*) [Field E'] [Algebra ℚ_[p] E']
-    [Algebra E E'] [IsScalarTower ℚ_[p] E E'] (τ : Representation E Γ V) :
+theorem isDeRham_baseChange_iff {E : Type*} [CommRing E] [Algebra ℚ_[p] E]
+    [Module E V] [IsScalarTower ℚ_[p] E V] (E' : Type*) [Ring E'] [Nontrivial E']
+    [Algebra ℚ_[p] E'] [Algebra E E'] [Module.Free E E'] [IsScalarTower ℚ_[p] E E']
+    (τ : Representation E Γ V) :
     ((τ.baseChange E').restrictScalars ℚ_[p]).IsDeRham p j ↔
       (τ.restrictScalars ℚ_[p]).IsDeRham p j := by
   let := MulSemiringAction.compHom B j
