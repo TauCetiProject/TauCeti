@@ -41,6 +41,8 @@ for any subgroups `U_i` fixing `v_i`.
   composition, factorization, restriction to a subrepresentation and exactness.
 * `Representation.finite_asModule_comp_of_finite_image`: finite generation passes to the restriction
   along `f : H →* G` if `G = f(H) C` and each vector has finitely many translates by `C`.
+* `Representation.finite_asModule_of_isSimpleOrder`: an irreducible representation is finitely
+  generated.
 * `Representation.finite_asModule_directSum`: a finite direct sum of finitely generated
   representations is finitely generated.
 * `Representation.finite_asModule_ofMulAction`: a permutation representation `A[X]` with finitely
@@ -81,6 +83,17 @@ theorem span_biUnion_range_apply_eq_top (ρ : Representation A G V) {T : Set ρ.
   rw [Submodule.span_iUnion₂, iSup_subtype', eq_top_iff]
   simp_rw [← toSubmodule_cyclicSubrepresentation]
   exact fun w _ ↦ Subrepresentation.mem_iSup_asSubmodule_iff.1 (h Submodule.mem_top)
+
+/-- **Irreducible representations are finitely generated.** A representation without proper nonzero
+subrepresentations is generated over `A[G]` by any nonzero vector. Over a field the instance
+hypothesis is `ρ.IsIrreducible`. -/
+theorem finite_asModule_of_isSimpleOrder (ρ : Representation A G V)
+    [h : IsSimpleOrder (Subrepresentation ρ)] : Module.Finite A[G] ρ.asModule := by
+  have := Subrepresentation.subrepresentationSubmoduleOrderIso.isSimpleOrder_iff.1 h
+  obtain ⟨v, -, hv⟩ := Submodule.exists_mem_ne_zero_of_ne_bot
+    (bot_ne_top (α := Submodule A[G] ρ.asModule)).symm
+  exact ⟨{v}, by
+    simpa using (eq_bot_or_eq_top (Submodule.span A[G] {v})).resolve_left (by simpa using hv)⟩
 
 /-- **Finite generation passes to quotients.** -/
 theorem finite_asModule_of_surjective [Module.Finite A[G] ρ.asModule] (f : IntertwiningMap ρ σ)

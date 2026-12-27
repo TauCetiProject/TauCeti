@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RepresentationTheory.Subrepresentation
+public import TauCeti.RepresentationTheory.Subrepresentation.Comap
 import TauCeti.LinearAlgebra.LinearMap.Ker
 
 /-!
@@ -14,7 +14,10 @@ import TauCeti.LinearAlgebra.LinearMap.Ker
 Mathlib's `Subrepresentation.quotient` is the representation a subrepresentation `W'` of `ρ`
 induces on the quotient `W ⧸ W'`. The quotient map `Subrepresentation.mkQ` is an intertwining map
 from `ρ` onto it, the analogue of `Submodule.mkQ`; it is surjective and, with the inclusion
-`Subrepresentation.subtype`, forms the short exact sequence `0 → W' → W → W ⧸ W' → 0`.
+`Subrepresentation.subtype`, forms the short exact sequence `0 → W' → W → W ⧸ W' → 0`. An
+intertwining map vanishing on `W'` descends to the quotient (`Subrepresentation.liftQ`). For
+subrepresentations `S ≤ T` of `ρ`, the subquotient `T ⧸ S` is `(S.comap T.subtype).quotient`; it
+is irreducible when nothing lies strictly between `S` and `T`.
 
 ## The quotient by a subrepresentation with a complement
 
@@ -34,12 +37,19 @@ complement.
 
 * `Subrepresentation.mkQ`: the quotient map onto the quotient by a subrepresentation, as an
   intertwining map.
+* `Subrepresentation.liftQ`: the intertwining map induced on the quotient by one that vanishes on
+  the subrepresentation.
 * `Subrepresentation.quotientEquivOfIsCompl`: the quotient by a subrepresentation is equivalent to
   any complementary subrepresentation.
 * `Representation.IntertwiningMap.equivOfSurjectiveOfKerEq`: two surjective intertwining maps with
   the same kernel have equivalent targets, by the first isomorphism theorem.
 * `Representation.IntertwiningMap.quotientRangeCongr`: isomorphic intertwining maps have
   isomorphic cokernels.
+
+## Main results
+
+* `Subrepresentation.isSimpleOrder_quotient_comap_subtype_of_covBy`: if `T` covers `S`, then the
+  subquotient `T ⧸ S` has no proper nonzero subrepresentation.
 -/
 
 public section
@@ -84,6 +94,68 @@ quotient map is the subrepresentation. -/
 theorem exact_subtype_mkQ (ρ' : Subrepresentation ρ) : Function.Exact ρ'.subtype ρ'.mkQ := by
   rw [coe_subtype, coe_mkQ]
   exact LinearMap.exact_subtype_mkQ ρ'.toSubmodule
+
+/-- **Descent to the quotient by a subrepresentation**: an intertwining map `f` vanishing on `ρ'`
+induces an intertwining map out of `ρ'.quotient`. The linear map underlying it is
+`Submodule.liftQ`. -/
+def liftQ {U : Type*} [AddCommGroup U] [Module A U] {σ : Representation A G U}
+    (ρ' : Subrepresentation ρ) (f : ρ.IntertwiningMap σ) (h : ρ' ≤ f.ker) :
+    ρ'.quotient.IntertwiningMap σ where
+  toLinearMap := ρ'.toSubmodule.liftQ f.toLinearMap
+    (f.ker_toSubmodule ▸ Subrepresentation.toSubmodule_le_toSubmodule.2 h)
+  isIntertwining' g := by
+    ext w
+    simp only [LinearMap.comp_apply, Submodule.mkQ_apply, quotient_apply_quotientMk,
+      Submodule.liftQ_apply, Representation.IntertwiningMap.toLinearMap_apply, f.isIntertwining]
+
+/-- The descended map sends the class of a vector to its image. -/
+@[simp]
+theorem liftQ_apply_mk {U : Type*} [AddCommGroup U] [Module A U] {σ : Representation A G U}
+    (ρ' : Subrepresentation ρ) (f : ρ.IntertwiningMap σ) (h : ρ' ≤ f.ker) (w : W) :
+    ρ'.liftQ f h (Submodule.Quotient.mk w) = f w :=
+  -- The body of `liftQ` is `Submodule.liftQ`, which computes on classes.
+  (rfl)
+
+/-- The descended map composed with the quotient map is the original map. -/
+@[simp]
+theorem liftQ_comp_mkQ {U : Type*} [AddCommGroup U] [Module A U] {σ : Representation A G U}
+    (ρ' : Subrepresentation ρ) (f : ρ.IntertwiningMap σ) (h : ρ' ≤ f.ker) :
+    (ρ'.liftQ f h).comp ρ'.mkQ = f :=
+  DFunLike.ext _ _ fun w ↦ by
+    rw [Representation.IntertwiningMap.comp_apply, coe_mkQ, Submodule.mkQ_apply, liftQ_apply_mk]
+
+/-- **Consecutive subrepresentations have an irreducible subquotient.** If `T` covers `S` in the
+lattice of subrepresentations, then `T ⧸ S` is nonzero without proper nonzero subrepresentations.
+Over a field the conclusion is `Representation.IsIrreducible`. -/
+theorem isSimpleOrder_quotient_comap_subtype_of_covBy {S T : Subrepresentation ρ} (h : S ⋖ T) :
+    IsSimpleOrder (Subrepresentation (S.comap T.subtype).quotient) := by
+  let q := (S.comap T.subtype).mkQ
+  have hq (x : T.toSubmodule) : q x = 0 ↔ (x : W) ∈ S := by
+    rw [coe_mkQ, Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero, mem_toSubmodule, mem_comap,
+      coe_subtype]
+  obtain ⟨x, hxT, hxS⟩ := exists_mem_notMem_of_lt h.lt
+  have : Nontrivial (T.toSubmodule ⧸ (S.comap T.subtype).toSubmodule) :=
+    ⟨q ⟨x, hxT⟩, 0, fun h0 ↦ hxS ((hq _).1 h0)⟩
+  refine ⟨fun U ↦ ?_⟩
+  -- `R` is the inverse image of `U` in `T`, a subrepresentation between `S` and `T`.
+  let R := (T.subtype.comp (U.comap q).subtype).range
+  have hR (y : T.toSubmodule) : (y : W) ∈ R ↔ q y ∈ U := by
+    rw [Representation.IntertwiningMap.mem_range]
+    refine ⟨?_, fun hy ↦ ⟨⟨y, mem_comap.2 hy⟩, by simp⟩⟩
+    rintro ⟨z, hz⟩
+    obtain rfl : (z : T.toSubmodule) = y := Subtype.ext (by simpa using hz)
+    exact mem_comap.1 z.property
+  have hSR : S ≤ R := fun s hs ↦
+    (hR ⟨s, h.le hs⟩).2 ((hq ⟨s, h.le hs⟩).2 hs ▸ U.toSubmodule.zero_mem)
+  have hRT : R ≤ T := by
+    rintro _ ⟨z, rfl⟩
+    simp
+  refine (h.eq_or_eq hSR hRT).imp (fun hRS ↦ eq_bot_iff.2 fun u hu ↦ ?_)
+    fun hRT ↦ eq_top_iff.2 fun u _ ↦ ?_
+  · obtain ⟨y, rfl⟩ := (S.comap T.subtype).mkQ_surjective u
+    exact mem_bot.2 ((hq y).2 (hRS ▸ (hR y).2 hu))
+  · obtain ⟨y, rfl⟩ := (S.comap T.subtype).mkQ_surjective u
+    exact (hR y).1 (hRT.symm ▸ y.property)
 
 /-- **The quotient by a subrepresentation is equivalent to any complement of it.** If `ρ₁` and
 `ρ₂` are complementary subrepresentations of `ρ`, the representation `ρ₁.quotient` on `W ⧸ ρ₁` is

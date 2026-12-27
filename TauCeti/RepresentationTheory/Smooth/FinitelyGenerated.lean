@@ -53,6 +53,12 @@ generation passes to finite direct sums and quotients.
   supply finite-length inducing data for finiteness and presentation arguments.
 * `Representation.finite_asModule_comp_subtype_of_isCompact`: if `G = P C` with `C` compact, a
   finitely generated smooth representation of `G` is finitely generated over the subgroup `P`.
+* `Representation.finite_of_finite_asModule_of_compactSpace`: a finitely generated smooth
+  representation of a compact group is a finitely generated `A`-module; in particular an irreducible
+  one is (`Representation.finite_of_isSimpleOrder_of_compactSpace`).
+* `OpenSubgroup.exists_subrepresentation_compactInductionLift_surjective`: a finitely generated
+  smooth representation is a quotient of the compact induction, from a given compact open subgroup
+  `U`, of a `U`-stable finitely generated submodule.
 * `Representation.finite_asModule_compactInduction`: compact induction from an open subgroup of a
   smooth finitely generated module is finitely generated.
 * `Representation.finite_asModule_iff_exists_compactInduction_surjective`: when the group has a
@@ -75,7 +81,9 @@ generation passes to finite direct sums and quotients.
 * P. Colmez, G. Dospinescu, and W. Nizioł, *Factorisation de la cohomologie étale p-adique
   de la tour de Drinfeld*, Forum of Mathematics, Pi 11 (2023), e16, §1.1.2, p. 10
   (the finite-length coefficient version in
-  `Representation.exists_compactInduction_surjective_isFiniteLength_of_isTorsion`).
+  `Representation.exists_compactInduction_surjective_isFiniteLength_of_isTorsion`), and
+  Proposition 1.19, p. 17 (compact induction from a prescribed compact open subgroup in
+  `OpenSubgroup.exists_subrepresentation_compactInductionLift_surjective`).
 -/
 
 public section
@@ -131,6 +139,24 @@ theorem finite_asModule_comp_subtype_of_isCompact [ContinuousConstSMul G G] [IsS
     (ρ.isLocallyConstant_orbit v).finite_image_of_isCompact hC
   obtain ⟨p, hp, c, hc, h⟩ := Set.mem_mul.1 (hPC ▸ Set.mem_univ g)
   exact ⟨⟨p, hp⟩, c, hc, h⟩
+
+variable (ρ) in
+/-- **Finitely generated smooth representations of a compact group are finite.** Each vector has
+finitely many translates, so the translates of finitely many generators over `A[G]` are finitely
+many generators over `A`. -/
+theorem finite_of_finite_asModule_of_compactSpace [ContinuousConstSMul G G] [CompactSpace G]
+    [IsSmooth ρ] [Module.Finite A[G] ρ.asModule] : Module.Finite A V := by
+  obtain ⟨s, hs⟩ := Module.Finite.fg_top (R := A[G]) (M := ρ.asModule)
+  exact ⟨Submodule.fg_def.2 ⟨_, s.finite_toSet.biUnion fun v _ ↦
+    (ρ.isLocallyConstant_orbit _).range_finite, ρ.span_biUnion_range_apply_eq_top hs⟩⟩
+
+variable (ρ) in
+/-- An irreducible smooth representation of a compact group is a finitely generated module. Over a
+field the last instance hypothesis is `ρ.IsIrreducible`. -/
+theorem finite_of_isSimpleOrder_of_compactSpace [ContinuousConstSMul G G] [CompactSpace G]
+    [IsSmooth ρ] [IsSimpleOrder (Subrepresentation ρ)] : Module.Finite A V :=
+  have := ρ.finite_asModule_of_isSimpleOrder
+  ρ.finite_of_finite_asModule_of_compactSpace
 
 /-- **Compact induction of a finitely generated module is finitely generated.** For an open
 subgroup `H` and a smooth representation `τ` of `H` on a finitely generated `A`-module, the compact
@@ -212,6 +238,38 @@ theorem _root_.OpenSubgroup.exists_compactInduction_surjective_of_finite
   exact f.mem_range_compactInductionLift U.isOpen
     (IsSmooth.isOpen_stabilizer (ρ := trivial A (U : Subgroup G) S)
       ⟨v i, Submodule.subset_span (Set.mem_range_self i)⟩)
+
+/-- Given a compact open subgroup `U`, a finitely generated smooth representation `ρ` is a quotient
+of `c-Ind_U^G S` for a `U`-stable finitely generated submodule `S`, through the extension of the
+inclusion `S → ρ`: one may take for `S` the span of the `U`-translates of finitely many
+generators. See Colmez–Dospinescu–Nizioł (2023), Proposition 1.19, p. 17. -/
+theorem _root_.OpenSubgroup.exists_subrepresentation_compactInductionLift_surjective
+    [IsSmooth ρ] [Module.Finite A[G] ρ.asModule] (U : OpenSubgroup G)
+    (hU : IsCompact (U : Set G)) :
+    ∃ S : Subrepresentation (ρ.comp (U : Subgroup G).subtype), Module.Finite A S.toSubmodule ∧
+      Function.Surjective (S.subtype.compactInductionLift U.isOpen) := by
+  have : CompactSpace (U : Subgroup G) := isCompact_iff_compactSpace.1 hU
+  have : SeparatelyContinuousMul (U : Subgroup G) :=
+    (U : Subgroup G).toSubmonoid.separatelyContinuousMul
+  obtain ⟨n, s, hs⟩ := Module.Finite.exists_fin (R := A[G]) (M := ρ.asModule)
+  let σ : Representation A (U : Subgroup G) V := ρ.comp (U : Subgroup G).subtype
+  let S : Subrepresentation σ := Subrepresentation.ofSubmodule'
+    (Submodule.span A[(U : Subgroup G)] (Set.range fun i ↦
+      σ.asModuleEquiv.symm (ρ.asModuleEquiv (s i))))
+  have hsS (i) : ρ.asModuleEquiv (s i) ∈ S :=
+    Subrepresentation.mem_ofSubmodule'_iff.2 (Submodule.subset_span ⟨i, rfl⟩)
+  have : Module.Finite A[(U : Subgroup G)] S.asSubmodule := by
+    have h : S.asSubmodule = Submodule.span _ _ :=
+      Subrepresentation.subrepresentationSubmoduleOrderIso.right_inv _
+    rw [h]
+    exact Module.Finite.span_of_finite _ (Set.finite_range _)
+  have : Module.Finite A[(U : Subgroup G)] S.toRepresentation.asModule :=
+    .equiv S.asModuleEquivAsSubmodule.symm
+  refine ⟨S, S.toRepresentation.finite_of_finite_asModule_of_compactSpace,
+    IntertwiningMap.surjective_of_span_eq_top _ hs fun i ↦ ?_⟩
+  simpa only [Subrepresentation.coe_subtype] using
+    S.subtype.mem_range_compactInductionLift U.isOpen
+      (IsSmooth.isOpen_stabilizer (ρ := S.toRepresentation) ⟨_, hsS i⟩)
 
 /-- If `G` admits a compact open subgroup, a smooth representation of finite type whose finitely
 generated submodules have finite length is a quotient of compact induction from a compact open
