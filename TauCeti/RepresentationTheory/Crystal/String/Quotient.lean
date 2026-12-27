@@ -12,10 +12,11 @@ public import TauCeti.LinearAlgebra.Basis.Subquotient
 # The quotients of the filtration by string length
 
 Let `V` be a module over a ring `A` with a basis `G` indexed by a set `B`, and let `ε` and `φ` be
-functions from `B` to `ℕ`. In a crystal with the functions `ε` and `φ` of one simple root,
-`ε b + φ b` is the length of the string of `b`. The span `W l` of the `G b` with `ε b + φ b ≥ l` is
-a step of the filtration of `V` by string length. This file describes the quotient
-`W l / W (l + 1)` and the maps that endomorphisms of `V` induce on it.
+functions from `B` to `ℕ`. In a seminormal crystal with the functions `ε` and `φ` of one simple
+root, `ε b + φ b` is the length of the string of `b`. For general `ε` and `φ` it need not be, and
+"string length" is here only a name for `ε + φ`. The span `W l` of the `G b` with `ε b + φ b ≥ l` is
+a step of the filtration of `V` by string length. This file describes the quotient `W l / W (l + 1)`
+and the maps that endomorphisms of `V` induce on it.
 
 The classes of the `G b` with `ε b + φ b = l` are a basis of `W l / W (l + 1)`.
 
@@ -45,9 +46,10 @@ proved here. Let the divided powers satisfy the recursion `F 0 = 1` and
 one for `F 1` by `TauCeti.dividedPower_apply_sub_mem_span` and
 `TauCeti.apply_sub_mem_span_stringLength_lt`, and similarly for `E k`, with `ε` and `φ` exchanged.
 This does not apply if one of `[1], …, [k]` is a zero divisor, as can happen at a root of unity. If
-`b₀` is the upper end of its string, so that `ε b₀ = 0` and `φ b₀ = l`, the results are
-`F (x j) = [j + k choose k] • x (j + k)` and `E (x (j + k)) = [l - j choose k] • x j`. These are the
-formulas for the Weyl lattice of highest weight `l` in rank one.
+the crystal is seminormal and `b₀` is the upper end of its string, then `ε b₀ = 0` and `φ b₀ = l`,
+and the results are `F (x j) = [j + k choose k] • x (j + k)` and
+`E (x (j + k)) = [l - j choose k] • x j`. These are the formulas for the Weyl lattice of highest
+weight `l` in rank one.
 
 ## Main definitions
 
