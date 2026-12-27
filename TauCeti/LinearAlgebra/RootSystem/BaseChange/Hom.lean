@@ -37,6 +37,8 @@ coweight spaces covariantly.
 
 ## Main results
 
+* `RootPairing.Equiv.root'_baseChange_coweightEquiv_symm_apply`: the values of the extended roots
+  after the extension of the contragredient of an equivalence.
 * `RootPairing.Equiv.baseChangeHom_smul_tmul`: the extension of `g` sends `a ⊗ x` to `a ⊗ g x`.
 * `RootPairing.Equiv.baseChangeHom_injective`: an automorphism is determined by its extension.
 * `RootPairing.Equiv.baseChangeHom_reflection` and
@@ -142,6 +144,18 @@ theorem coweightEquiv_baseChange (e : P.Equiv Q) (y : S ⊗[R] N₂) :
     (e.baseChange S).coweightEquiv y = (e.coweightEquiv : N₂ →ₗ[R] N).baseChange S y := by
   rw [coweightEquiv_apply, toHom_baseChange, Hom.coweightMap_baseChange]
   exact congr(LinearMap.baseChange S $(LinearMap.ext fun z ↦ (e.coweightEquiv_apply z).symm) y)
+
+/-- The extension of the contragredient action of an equivalence `e` on the coweights carries the
+root functionals of the extensions as `e` carries the roots. -/
+theorem root'_baseChange_coweightEquiv_symm_apply (e : P.Equiv Q) (i : ι₂) (y : S ⊗[R] N) :
+    (Q.baseChange S).root' i ((e.coweightEquiv.symm : N →ₗ[R] N₂).baseChange S y) =
+      (P.baseChange S).root' (e.indexEquiv.symm i) y := by
+  induction y using TensorProduct.inductionOn with
+  | tmul a y =>
+    have h := e.root'_coweightEquiv (e.indexEquiv.symm i) y
+    rw [_root_.Equiv.apply_symm_apply] at h
+    simp [h]
+  | add y z hy hz => rw [map_add, map_add, hy, hz, map_add]
 
 /-- Extension of scalars sends the identity equivalence to the identity equivalence. -/
 @[simp]

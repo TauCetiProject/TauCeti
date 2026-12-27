@@ -6,8 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Eigenspace.DiagonalBasis
-public import Mathlib.LinearAlgebra.Dimension.Finite
-import Mathlib.LinearAlgebra.Eigenspace.Triangularizable
+import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Basic
 import TauCeti.Order.SupIndep
 
 /-!
@@ -16,7 +15,7 @@ import TauCeti.Order.SupIndep
 `Module.End.eigenPart` intersects a subspace with the sum of the eigenspaces
 for a chosen set of eigenvalues. This construction works for every endomorphism.
 
-When the eigenspaces span a finite-dimensional space, each partition of the
+When the eigenspaces span the space, each partition of the
 eigenvalues splits every invariant subspace. For a map diagonal in a basis,
 `Module.Basis.iSup_eigenspace_eq_top` gives the spanning hypothesis.
 `Module.Basis.mem_eigenPart_iff` tests membership using coordinates.
@@ -130,18 +129,19 @@ theorem eq_zero_of_mem_eigenPart_of_mem_eigenspace {p : K → Prop} {r : K} {x :
 
 section Spanning
 
-variable [FiniteDimensional K V]
-
 /-- Suppose an invariant subspace lies in the sum of the eigenspaces.
 To prove that it lies in `U`, it suffices to test its eigenvectors. -/
 theorem le_of_forall_mem_eigenspace (h : D ≤ ⨆ r : K, F.eigenspace r)
     (hd : ∀ x ∈ D, F x ∈ D) {U : Submodule K V}
     (he : ∀ r : K, ∀ x ∈ D, x ∈ F.eigenspace r → x ∈ U) : D ≤ U := by
+  have hsplit := D.inf_iSup_iInf_eigenspace (f := fun _ : Unit ↦ F)
+    (fun _ _ hx ↦ hd _ hx) (fun r : K ↦ fun _ ↦ r)
+  simp only [iInf_const] at hsplit
   refine (le_inf le_rfl h).trans ?_
-  rw [Submodule.inf_iSup_genEigenspace hd 1]
+  rw [hsplit]
   exact iSup_le fun r x hx ↦ he r x hx.1 hx.2
 
-variable (h : (⨆ r : K, F.eigenspace r) = ⊤)
+variable (h : D ≤ ⨆ r : K, F.eigenspace r)
 
 include h
 
@@ -149,7 +149,7 @@ include h
 theorem eigenPart_sup_eigenPart_eq (hd : ∀ x ∈ D, F x ∈ D) {p q : K → Prop}
     (hc : ∀ r, p r ∨ q r) : F.eigenPart D p ⊔ F.eigenPart D q = D := by
   refine le_antisymm (sup_le inf_le_left inf_le_left)
-    (le_of_forall_mem_eigenspace (le_top.trans h.ge) hd ?_)
+    (le_of_forall_mem_eigenspace h hd ?_)
   intro r x hx he
   rcases hc r with hr | hr
   · exact Submodule.mem_sup_left (mem_eigenPart_of_mem_eigenspace hx he hr)
@@ -180,9 +180,8 @@ theorem mem_eigenPart_iff {p : K → Prop} {x : V} :
   exact and_congr_right fun _ ↦ by simp [Set.subset_def, not_imp_comm]
 
 /-- The coordinate test for containment of an invariant subspace. -/
-theorem le_of_forall_repr_eq_zero [Finite ι] (hd : ∀ x ∈ D, F x ∈ D) {U : Submodule K V}
+theorem le_of_forall_repr_eq_zero (hd : ∀ x ∈ D, F x ∈ D) {U : Submodule K V}
     (he : ∀ r : K, ∀ x ∈ D, (∀ i, a i ≠ r → b.repr x i = 0) → x ∈ U) : D ≤ U := by
-  have := Module.Finite.of_basis b
   exact Module.End.le_of_forall_mem_eigenspace
       (le_top.trans (b.iSup_eigenspace_eq_top hf).ge) hd fun r x hx hy ↦
     he r x hx ((b.mem_eigenspace_iff_of_apply_eq_smul hf).mp hy)

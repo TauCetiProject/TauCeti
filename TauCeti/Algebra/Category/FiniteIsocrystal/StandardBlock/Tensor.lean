@@ -35,12 +35,16 @@ dualizing negates slopes and tensoring adds them.
 
 The summands `D(t, m)` need not have coprime parameters: if `s / r + s' / r'` has reduced
 denominator `h`, the Dieudonné–Manin classification over an algebraically closed residue field
-splits `D(t, m)` further into `m / h` copies of the simple block of that slope. Over `k((X))`,
-with `k` algebraically closed and `σ` raising each coefficient to the power `p ^ f` for some
-`f > 0` and fixing `π`, that splitting is `TauCeti.FiniteIsocrystal.standardBlockReducedPiIso`,
-and the resulting tensor product formula is
+splits `D(t, m)` further into `m / h` copies of the simple block of that slope. If `σ` fixes `π` and
+some element of `L` has minimal period `m` under `σ`, that splitting is
+`TauCeti.FiniteIsocrystal.standardBlockReducedPiIso`, and the resulting tensor product formula is
 `TauCeti.FiniteIsocrystal.standardBlockTensorReducedIso`, both in
-`TauCeti.Algebra.Category.FiniteIsocrystal.EqualCharacteristic`.
+`TauCeti.Algebra.Category.FiniteIsocrystal.StandardBlock.Reduced`. Elements of every period
+`n ≠ 0` exist over the completed maximal unramified extension `Breve E` of a nonarchimedean local
+field with its Frobenius (`TauCeti.MaxUnramifiedCompletion.exists_minimalPeriod_frobenius_eq`), and
+over `k((X))` with `k` algebraically closed of characteristic `p` and `σ` raising each coefficient
+to the power `p ^ f` for some `f > 0`
+(`TauCeti.LaurentSeries.exists_minimalPeriod_coefficientFrobenius_eq`).
 
 ## Main definitions
 
@@ -62,7 +66,7 @@ and the resulting tensor product formula is
 
 * L. Fargues and J.-M. Fontaine, *Courbes et fibrés vectoriels en théorie de Hodge p-adique*,
   Astérisque 406 (2018), §8.2.3, Proposition 8.2.6.
-* K. S. Kedlaya, *A p-adic local monodromy theorem*, Ann. of Math. 160 (2004), Lemma 4.1.2.
+* K. S. Kedlaya, *Slope filtrations revisited*, Doc. Math. 10 (2005), Lemma 4.1.2.
 -/
 
 public section

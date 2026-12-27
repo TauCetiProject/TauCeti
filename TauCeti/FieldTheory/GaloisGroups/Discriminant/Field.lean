@@ -35,8 +35,9 @@ field is `F`.
 
 The discriminant field is determined by the discriminant alone. The comparison theorem
 `TauCeti.fixedField_evenAutSubgroup` characterizes it additionally through the action on the roots
-of `f`: in a Galois splitting extension and away from characteristic `2`, the discriminant field is
-exactly the field fixed by the automorphisms that permute the roots of `f` evenly. That subgroup is
+of `f`: for separable `f`, in a Galois splitting extension and away from characteristic `2`, the
+discriminant field is exactly the field fixed by the automorphisms that permute the roots of `f`
+evenly. That subgroup is
 `TauCeti.evenAutSubgroup f E`. The transformation law `AlgEquiv.map_discrSqrt` makes both
 inclusions short: an even automorphism fixes `δ`, and an odd one negates it, which is a genuine move
 because `δ ≠ 0` and `2 ≠ 0`.
@@ -72,9 +73,10 @@ discriminant field is trivial exactly when the Galois image is contained in the 
 * `TauCeti.isGalois_discrField`: away from characteristic `2`, it is a Galois extension of `F`.
 * `TauCeti.irreducible_map_discrField_congr`: irreducibility over the discriminant field does not
   depend on the extension in which the discriminant field is taken.
-* `TauCeti.fixedField_evenAutSubgroup`: **the comparison theorem**, that the discriminant field is
-  the fixed field of the even part of the Galois group, and `TauCeti.fixingSubgroup_discrField`:
-  conversely, the even part of the Galois group is the subgroup fixing the discriminant field.
+* `TauCeti.fixedField_evenAutSubgroup`: **the comparison theorem**, that for separable `f` the
+  discriminant field is the fixed field of the even part of the Galois group, and
+  `TauCeti.fixingSubgroup_discrField`: conversely, the even part of the Galois group is the
+  subgroup fixing the discriminant field.
 * `TauCeti.irreducible_map_discrField_iff`: `f` stays irreducible over the discriminant field
   exactly when the even part of its Galois image is transitive on the roots.
 * `TauCeti.discrField_eq_bot_iff_range_le_alternatingGroup`,

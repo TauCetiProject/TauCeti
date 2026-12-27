@@ -68,14 +68,11 @@ theorem variance_id_irwinHallMeasure (n : ℕ) :
     Var[id; irwinHallMeasure n] = (n : ℝ) / 12 := by
   rw [← Fintype.card_fin n, ← map_sum_pi_uniformMeasure_zero_one,
     variance_map aemeasurable_id (by fun_prop), Function.id_comp]
-  have hLp : MemLp id 2 (uniformMeasure 0 1) := by
-    apply memLp_of_mem_interior_integrableExpSet
-    simp
   have hsum : (fun x : Fin n → ℝ ↦ ∑ i, x i) =
       ∑ i, fun x : Fin n → ℝ ↦ id (x i) := by
     ext x
     simp
-  rw [hsum, variance_sum_pi (fun _ ↦ hLp)]
+  rw [hsum, variance_sum_pi (fun _ ↦ memLp_id_uniformMeasure 2)]
   simp [variance_id_uniformMeasure zero_lt_one.le, div_eq_mul_inv]
 
 /-- Away from zero, the Irwin–Hall mgf is `((exp t - 1) / t) ^ n`.

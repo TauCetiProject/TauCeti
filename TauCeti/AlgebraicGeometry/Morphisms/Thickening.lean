@@ -52,6 +52,8 @@ module of homomorphisms into `I`.
   `TauCeti.AlgebraicGeometry.IsFirstOrderThickening.exists_iso_quotient`: `Spec (B ⧸ I) ⟶ Spec B`
   is a first-order thickening when `I ^ 2 = ⊥`, and every first-order thickening of an affine
   scheme is of this form up to isomorphism.
+* `AlgebraicGeometry.IsClosedImmersion.exists_iso_quotient`: every closed immersion into an affine
+  scheme is `Spec (B ⧸ I) ⟶ Spec B` up to isomorphism, and `I` is nilpotent if its ideal sheaf is.
 * `TauCeti.AlgebraicGeometry.IsFirstOrderThickening.SpecMap_fstHom`: the closed immersion
   `Spec R ⟶ Spec (TrivSqZeroExt R M)` given by the projection to `R` is a first-order thickening.
 * `TauCeti.AlgebraicGeometry.isUniversalHomeomorphism_SpecMap_algebraMap_trivSqZeroExt`:
@@ -337,6 +339,25 @@ instance isUniversalHomeomorphism_SpecMap_algebraMap_trivSqZeroExt {R M : Type u
 
 namespace IsFirstOrderThickening
 
+/-- A closed immersion `i : X ⟶ S` with `S` affine is, up to isomorphisms of source and target, the
+closed immersion `Spec (B ⧸ I) ⟶ Spec B` for `B = Γ(S, ⊤)` and an ideal `I` of `B`, which is
+nilpotent if the ideal sheaf of `i` is. -/
+theorem _root_.AlgebraicGeometry.IsClosedImmersion.exists_iso_quotient {S : Scheme.{u}} [IsAffine S]
+    (i : X ⟶ S) [IsClosedImmersion i] :
+    ∃ (I : Ideal Γ(S, ⊤)) (e : X ≅ Spec (.of (Γ(S, ⊤) ⧸ I))), (IsNilpotent i.ker → IsNilpotent I) ∧
+      i ≫ S.isoSpec.hom = e.hom ≫ Spec.map (CommRingCat.ofHom (Ideal.Quotient.mk I)) := by
+  obtain ⟨I, e, he⟩ := (IsClosedImmersion.Spec_iff (f := i ≫ S.isoSpec.hom)).1 inferInstance
+  refine ⟨I, e, fun hnil ↦ ?_, he⟩
+  obtain ⟨n, hn⟩ := Scheme.IdealSheafData.isNilpotent_ideal
+    (Scheme.IdealSheafData.isNilpotent_ker_of_isPullback
+      (i' := Spec.map (CommRingCat.ofHom (Ideal.Quotient.mk I))) (g := e.inv)
+      (f := S.isoSpec.inv) i (IsPullback.of_vert_isIso
+        ⟨by rw [Iso.comp_inv_eq, Category.assoc, he, Iso.inv_hom_id_assoc]⟩) hnil)
+    ⟨⊤, isAffineOpen_top _⟩
+  rw [Scheme.Hom.ker_Spec_map_ideal_top, CommRingCat.hom_ofHom, Ideal.mk_ker, ← Ideal.map_pow] at hn
+  exact ⟨n, (Ideal.map_eq_bot_iff_of_injective
+    (ConcreteCategory.bijective_of_isIso (Scheme.ΓSpecIso _).inv).1).mp hn⟩
+
 /-- A first-order thickening `i : T ⟶ T'` with `T'` affine is, up to isomorphisms of source and
 target, the closed immersion `Spec (B ⧸ I) ⟶ Spec B` for `B = Γ(T', ⊤)` and an ideal `I` of `B`
 with `I ^ 2 = ⊥`. -/
@@ -344,7 +365,7 @@ theorem exists_iso_quotient {T T' : Scheme.{u}} [IsAffine T']
     (i : T ⟶ T') [IsFirstOrderThickening i] :
     ∃ (I : Ideal Γ(T', ⊤)) (e : T ≅ Spec (.of (Γ(T', ⊤) ⧸ I))), I ^ 2 = ⊥ ∧
       i ≫ T'.isoSpec.hom = e.hom ≫ Spec.map (CommRingCat.ofHom (Ideal.Quotient.mk I)) := by
-  obtain ⟨I, e, he⟩ := (IsClosedImmersion.Spec_iff (f := i ≫ T'.isoSpec.hom)).1 inferInstance
+  obtain ⟨I, e, -, he⟩ := IsClosedImmersion.exists_iso_quotient i
   refine ⟨I, e, ?_, he⟩
   have : IsFirstOrderThickening (Spec.map (CommRingCat.ofHom (Ideal.Quotient.mk I))) := by
     rw [← (Iso.inv_comp_eq _).2 he]

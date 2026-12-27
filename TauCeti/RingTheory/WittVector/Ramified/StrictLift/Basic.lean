@@ -9,10 +9,14 @@ public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 public import TauCeti.RingTheory.WittVector.Ramified.AdicLift
 
 import Mathlib.FieldTheory.Finite.Basic
+import TauCeti.RingTheory.AdicCompletion.AlgHom
 import TauCeti.RingTheory.AdicCompletion.Basic
 import TauCeti.RingTheory.AdicCompletion.Pi
+import TauCeti.RingTheory.AdicCompletion.Pow
 import TauCeti.RingTheory.AdicCompletion.RingHom
+import TauCeti.RingTheory.Etale.Lifting
 import TauCeti.RingTheory.Ideal.Quotient.KerEquiv
+import TauCeti.RingTheory.Ideal.Quotient.Nilpotent
 import TauCeti.RingTheory.LocalRing.ResidueField.Quotient
 import TauCeti.RingTheory.Perfect.Basic
 
@@ -41,7 +45,10 @@ characteristic, or `O` itself for `A = 𝔽_q`, is a ring of ramified Witt vecto
 
 Strict lifts are also functorial. If `R` is any `π`-adically complete `O`-algebra, reduction modulo
 `π` is a bijection from the `O`-algebra maps `S → R` to the `O`-algebra maps `A → R ⧸ π`
-(`TauCeti.IsStrictLift.liftEquiv`).
+(`TauCeti.IsStrictLift.liftEquiv`). More generally, an `O`-algebra map `A → B` lifts uniquely along
+any surjection `R → B` for whose kernel `R` is complete
+(`TauCeti.IsStrictLift.existsUnique_comp_eq`). The kernel may be larger than `π R`, which allows
+`R` to be a strict lift over a ramified extension of `O`.
 
 ## Main definitions
 
@@ -60,7 +67,7 @@ Strict lifts are also functorial. If `R` is any `π`-adically complete `O`-algeb
 * `TauCeti.IsStrictLift.algEquiv_frobenius`: so does the isomorphism between two strict lifts.
 * `TauCeti.IsStrictLift.eq_lift`: uniqueness of the lift of a map `A → R ⧸ π`.
 * `TauCeti.IsStrictLift.existsUnique_comp_eq`: an `O`-algebra map `A → B` lifts to exactly one
-  `O`-algebra map from a strict lift of `A` to a complete lift of `B`.
+  `O`-algebra map from a strict lift of `A` to any complete `R` surjecting onto `B`.
 * `TauCeti.isStrictLift_toAlgHom_residueField`: a complete local `O`-algebra with maximal ideal
   `(π)` is a strict lift of its residue field, if that is perfect.
 * `TauCeti.isStrictLift_residue`: a complete `O` is a strict lift of its residue field.
@@ -148,6 +155,12 @@ theorem apply_eq_zero_iff (hρ : IsStrictLift π ρ) {s : S} : ρ s = 0 ↔ alge
 theorem algebraMap_eq_zero (hρ : IsStrictLift π ρ) : algebraMap O A π = 0 := by
   rw [← ρ.commutes, hρ.apply_eq_zero_iff]
 
+/-- The element `π` vanishes in every algebra receiving an `O`-algebra map from an algebra which has
+a strict lift along `π`. -/
+theorem algebraMap_eq_zero_of_algHom (hρ : IsStrictLift π ρ) (ψ : A →ₐ[O] B) :
+    algebraMap O B π = 0 := by
+  rw [← ψ.commutes, hρ.algebraMap_eq_zero, map_zero]
+
 /-- An element of a strict lift is a unit exactly when its reduction is. -/
 theorem isUnit_apply_iff (hρ : IsStrictLift π ρ) {s : S} : IsUnit (ρ s) ↔ IsUnit s := by
   have := hρ.isAdicComplete
@@ -201,21 +214,35 @@ section Lift
 
 variable [Fact (maximalIdeal O = Ideal.span {π})] {R : Type*} [CommRing R] [Algebra O R]
 
-/-- **Maps out of a strict lift are determined by their reductions.** Two `O`-algebra maps from a
-strict lift to a `π`-adically separated `O`-algebra are equal if they agree modulo `π`. -/
+/-- **Maps out of a strict lift are determined by their reductions.** Let `τ : R → B` be an
+`O`-algebra map such that `R` is separated for the topology defined by `ker τ` and `π` vanishes in
+`B`. Two `O`-algebra maps from a strict lift to `R` are equal if they agree after composing with
+`τ`. -/
+theorem algHom_ext_of_comp_eq (hρ : IsStrictLift π ρ) {τ : R →ₐ[O] B}
+    [IsHausdorff (RingHom.ker (τ : R →+* B)) R] (hπ : algebraMap O B π = 0) {g h : S →ₐ[O] R}
+    (H : τ.comp g = τ.comp h) : g = h := by
+  have hJ : algebraMap O R π ∈ RingHom.ker (τ : R →+* B) := by simp [RingHom.mem_ker, hπ]
+  refine AlgHom.toRingHom_injective <| IsHausdorff.ringHom_ext_of_forall_exists_pow_add_mul
+    (Ideal.mem_of_dvd _
+      (algebraMap_dvd_natCard_residueField (Fact.out : maximalIdeal O = _).le) hJ)
+    (ϖ := algebraMap O S π) (fun s ↦ ?_) (by simpa using hJ) (by simp) (RingHom.ext fun s ↦ ?_)
+  · obtain ⟨a, ha⟩ := hρ.perfectRing.bijective_frobenius.surjective (ρ s)
+    obtain ⟨c, rfl⟩ := hρ.surjective a
+    obtain ⟨d, hd⟩ := hρ.apply_eq_zero_iff.1 (show ρ (s - c ^ q) = 0 by
+      rw [map_sub, map_pow, ← ha, sub_self])
+    exact ⟨c, d, by rw [← hd, add_sub_cancel]⟩
+  · simpa [Ideal.Quotient.eq, RingHom.mem_ker, sub_eq_zero] using DFunLike.congr_fun H s
+
+/-- Two `O`-algebra maps from a strict lift to a `π`-adically separated `O`-algebra are equal if
+they agree modulo `π`. -/
 theorem algHom_ext_of_mk_eq [IsHausdorff (Ideal.span {algebraMap O R π}) R]
     (hρ : IsStrictLift π ρ) {g h : S →ₐ[O] R}
     (H : ∀ s, Ideal.Quotient.mk (Ideal.span {algebraMap O R π}) (g s) = Ideal.Quotient.mk _ (h s)) :
     g = h := by
-  refine AlgHom.toRingHom_injective <| IsHausdorff.ringHom_ext_of_forall_exists_pow_add_mul
-    (Ideal.mem_span_singleton.2 <|
-      algebraMap_dvd_natCard_residueField (Fact.out : maximalIdeal O = _).le)
-    (ϖ := algebraMap O S π) (fun s ↦ ?_) (by simp) (by simp) (RingHom.ext H)
-  obtain ⟨a, ha⟩ := hρ.perfectRing.bijective_frobenius.surjective (ρ s)
-  obtain ⟨c, rfl⟩ := hρ.surjective a
-  obtain ⟨d, hd⟩ := hρ.apply_eq_zero_iff.1 (show ρ (s - c ^ q) = 0 by
-    rw [map_sub, map_pow, ← ha, sub_self])
-  exact ⟨c, d, by rw [← hd, add_sub_cancel]⟩
+  have : IsHausdorff (RingHom.ker (Ideal.Quotient.mkₐ O (Ideal.span {algebraMap O R π}) :
+      R →+* R ⧸ Ideal.span {algebraMap O R π})) R := by rwa [Ideal.Quotient.mkₐ_ker]
+  exact hρ.algHom_ext_of_comp_eq (τ := Ideal.Quotient.mkₐ O _)
+    (by simp [← Ideal.Quotient.mk_algebraMap]) (AlgHom.ext H)
 
 end Lift
 
@@ -360,23 +387,78 @@ theorem liftEquiv_symm_apply (hρ : IsStrictLift π ρ) (g : S →ₐ[O] R) (s :
     hρ.liftEquiv.symm g (ρ s) = Ideal.Quotient.mk _ (g s) := by
   rw [← hρ.mk_lift, ← liftEquiv_apply, Equiv.apply_symm_apply]
 
-/-- **Functoriality of strict lifts.** Let `S` be a strict lift of `A`, and let `τ : R → B` be a
-surjective `O`-algebra map with kernel `π R` from a `π`-adically complete `O`-algebra. Every
-`O`-algebra map `ψ : A → B` lifts to exactly one `O`-algebra map `S → R`. -/
-theorem existsUnique_comp_eq (hρ : IsStrictLift π ρ) {τ : R →ₐ[O] B} (hτ : Function.Surjective τ)
-    (hker : RingHom.ker (τ : R →+* B) = Ideal.span {algebraMap O R π}) (ψ : A →ₐ[O] B) :
-    ∃! g : S →ₐ[O] R, τ.comp g = ψ.comp ρ := by
-  let e : (R ⧸ Ideal.span {algebraMap O R π}) ≃ₐ[O] B :=
-    TauCeti.Ideal.quotientAlgEquivOfKerEq hτ hker
-  have he (r : R) : e (Ideal.Quotient.mk _ r) = τ r :=
-    TauCeti.Ideal.quotientAlgEquivOfKerEq_mk hτ hker r
-  refine ⟨hρ.lift ((e.symm : B →ₐ[O] _).comp ψ), AlgHom.ext fun s ↦ ?_, fun g hg ↦ ?_⟩
-  · rw [AlgHom.comp_apply, ← he, mk_lift]
-    simp
-  · refine hρ.eq_lift _ fun s ↦ e.injective ?_
-    simpa [he] using DFunLike.congr_fun hg s
-
 end Functoriality
+
+section Surjective
+
+variable {R : Type*} [CommRing R] [Algebra O R]
+
+/-- The existence part of `existsUnique_comp_eq` when the kernel of `τ` is nilpotent. Then `R` is
+`π`-adically complete, so it suffices to lift `ψ` to a map `A → R ⧸ π`, and `A` is formally étale
+over the residue field of `O`, being perfect. -/
+private theorem exists_comp_eq_of_ker_pow_eq_bot (hρ : IsStrictLift π ρ) {τ : R →ₐ[O] B}
+    (hτ : Function.Surjective τ) {n : ℕ} (hn : RingHom.ker (τ : R →+* B) ^ n = ⊥) (ψ : A →ₐ[O] B) :
+    ∃ g : S →ₐ[O] R, τ.comp g = ψ.comp ρ := by
+  have hle : Ideal.span {algebraMap O R π} ≤ RingHom.ker (τ : R →+* B) := by
+    simp [RingHom.mem_ker, hρ.algebraMap_eq_zero_of_algHom ψ]
+  have : IsAdicComplete (Ideal.span {algebraMap O R π}) R :=
+    .of_pow_le_of_pow_le (I := ⊥) (k := n) (l := 1) ((Ideal.pow_right_mono hle n).trans hn.le)
+      (by simp)
+  have hmax : maximalIdeal O = Ideal.span {π} := Fact.out
+  have hle' : ∀ a ∈ Ideal.span {algebraMap O R π}, τ a = 0 := fun a ha ↦ by simpa using hle ha
+  have hmk (r : R) : Ideal.Quotient.liftₐ _ τ hle' (Ideal.Quotient.mk _ r) = τ r :=
+    (Ideal.Quotient.liftₐ_apply ..).trans (Ideal.Quotient.lift_mk ..)
+  -- `τ` factors through `R ⧸ π`, and `ψ` lifts to a map `φ : A → R ⧸ π` since `A` is perfect.
+  have := hρ.perfectRing
+  obtain ⟨φ, hφ, -⟩ := Algebra.FormallyEtale.existsUnique_lift_of_perfectRing
+    (B := R ⧸ Ideal.span {algebraMap O R π})
+    (by simpa [hmax, Ideal.span_singleton_le_iff_mem] using hρ.algebraMap_eq_zero)
+    (by simp [hmax, RingHom.mem_ker, ← Ideal.Quotient.mk_algebraMap])
+    (Ideal.Quotient.liftₐ _ τ hle')
+    (by simpa [Function.Surjective] using Ideal.Quotient.lift_surjective_of_surjective _ hle' hτ)
+    ⟨n, Ideal.ker_liftₐ_pow_eq_bot hle' (by simp [hn])⟩ ψ
+  refine ⟨hρ.lift φ, AlgHom.ext fun s ↦ ?_⟩
+  rw [AlgHom.comp_apply, ← hmk, hρ.mk_lift, ← AlgHom.comp_apply, hφ, AlgHom.comp_apply]
+
+/-- **Functoriality of strict lifts.** Let `S` be a strict lift of `A`, and let `τ : R → B` be a
+surjective `O`-algebra map such that `R` is complete for the topology defined by `ker τ`. Every
+`O`-algebra map `ψ : A → B` lifts to exactly one `O`-algebra map `S → R`.
+
+The ideal `ker τ` contains `π`, but it need not be generated by it: for instance, `R` may be a
+strict lift over a ramified extension of `O`. -/
+theorem existsUnique_comp_eq (hρ : IsStrictLift π ρ) {τ : R →ₐ[O] B} (hτ : Function.Surjective τ)
+    [IsAdicComplete (RingHom.ker (τ : R →+* B)) R] (ψ : A →ₐ[O] B) :
+    ∃! g : S →ₐ[O] R, τ.comp g = ψ.comp ρ := by
+  have hπB : algebraMap O B π = 0 := hρ.algebraMap_eq_zero_of_algHom ψ
+  let J := RingHom.ker (τ : R →+* B)
+  -- Lift `ψ ∘ ρ` along the maps `τ' n : R ⧸ J ^ (n + 1) → B`, whose kernels are nilpotent.
+  have hJ (n : ℕ) : ∀ a ∈ J ^ (n + 1), τ a = 0 := fun a ha ↦ by
+    simpa [J] using Ideal.pow_le_self n.succ_ne_zero ha
+  let τ' (n : ℕ) : R ⧸ J ^ (n + 1) →ₐ[O] B := Ideal.Quotient.liftₐ _ τ (hJ n)
+  have hτ' (n : ℕ) (r : R) : τ' n (Ideal.Quotient.mk _ r) = τ r :=
+    (Ideal.Quotient.liftₐ_apply ..).trans (Ideal.Quotient.lift_mk ..)
+  have hnil (n : ℕ) : RingHom.ker (τ' n : R ⧸ J ^ (n + 1) →+* B) ^ (n + 1) = ⊥ :=
+    Ideal.ker_liftₐ_pow_eq_bot (hJ n) le_rfl
+  have hsurj (n : ℕ) : Function.Surjective (τ' n) := by
+    simpa [Function.Surjective, τ'] using
+      Ideal.Quotient.lift_surjective_of_surjective _ (hJ n) hτ
+  choose g hg using fun n ↦ hρ.exists_comp_eq_of_ker_pow_eq_bot (hsurj n) (hnil n) ψ
+  have hcompat {m n : ℕ} (h : m ≤ n) : (Ideal.Quotient.factorₐ O
+      (Ideal.pow_le_pow_right (I := J) (Nat.succ_le_succ h))).comp (g n) = g m := by
+    have : IsHausdorff (RingHom.ker (τ' m : R ⧸ J ^ (m + 1) →+* B)) (R ⧸ J ^ (m + 1)) :=
+      (IsAdicComplete.of_pow_le_of_pow_le (I := ⊥) (k := m + 1) (l := 1) (hnil m).le
+        (by simp)).toIsHausdorff
+    refine hρ.algHom_ext_of_comp_eq (τ := τ' m) hπB ?_
+    rw [hg, ← hg n, ← AlgHom.comp_assoc]
+    congr 1
+    exact Ideal.Quotient.algHom_ext _ (AlgHom.ext fun r ↦ ((hτ' m r).trans (hτ' n r).symm))
+  have hlift : τ.comp (IsAdicComplete.liftAlgHomSucc J g hcompat) = ψ.comp ρ := by
+    rw [← hg 0]
+    ext s
+    rw [AlgHom.comp_apply, ← hτ' 0, IsAdicComplete.mk_liftAlgHomSucc, AlgHom.comp_apply]
+  exact ⟨_, hlift, fun h hh ↦ hρ.algHom_ext_of_comp_eq hπB (hh.trans hlift.symm)⟩
+
+end Surjective
 
 section AlgEquiv
 

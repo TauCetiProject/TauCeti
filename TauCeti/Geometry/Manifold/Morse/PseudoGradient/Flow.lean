@@ -43,6 +43,9 @@ critical points `x`, and also of their unstable sets `W^u(x)`.
   unit speed.
 * `TauCeti.IsAdaptedPseudoGradient.apply_le_apply_flow_neg`: moving a point back along the flow
   does not lower `f`.
+* `TauCeti.IsAdaptedPseudoGradient.apply_le_of_mem_stableSet` and
+  `TauCeti.IsAdaptedPseudoGradient.apply_le_of_mem_unstableSet`: a point of a stable set `W^s(z)`
+  lies at or above the level of `z`, and a point of an unstable set `W^u(z)` at or below it.
 * `TauCeti.IsAdaptedPseudoGradient.flow_apply_of_mfderiv_eq_zero`: critical points are rest points.
 * `TauCeti.IsAdaptedPseudoGradient.mfderiv_flow_ne_zero`: so the orbit of a regular point consists
   of regular points.
@@ -80,6 +83,9 @@ critical points `x`, and also of their unstable sets `W^u(x)`.
   whose only critical point is `x` converges to `x`.
 * `TauCeti.IsAdaptedPseudoGradient.eq_of_mem_unstableSet_inter_stableSet`: an orbit converging to
   the same point in both directions of time is that point.
+* `TauCeti.IsAdaptedPseudoGradient.apply_lt_of_mem_unstableSet_inter_stableSet`: for
+  pseudo-gradients `X₀` and `X₁` of `f` and `g`, a point of `W^u_{X₀}(p) ∩ W^s_{X₁}(q)` at which
+  `f` and `g` agree forces `g q < f p`, unless it is `p = q`.
 * `TauCeti.IsAdaptedPseudoGradient.exists_mem_unstableSet_inter_stableSet_of_mem_unstableSet` and
   `TauCeti.IsAdaptedPseudoGradient.exists_mem_unstableSet_inter_stableSet_of_mem_stableSet`: a point
   of `W^u(p)` other than `p` lies on a trajectory from `p`, and a point of `W^s(r)` other than `r`
@@ -221,6 +227,18 @@ theorem apply_flow_eq_sub {s : Set ℝ} (hs : IsOpen s) [hsc : s.OrdConnected]
 /-- For `t ≥ 0`, moving a point back along the flow for the time `t` does not lower `f`. -/
 theorem apply_le_apply_flow_neg {t : ℝ} (ht : 0 ≤ t) (y : M) : f y ≤ f (hX.flow (-t) y) := by
   simpa only [Flow.map_zero_apply] using hX.antitone_flow y (neg_nonpos.2 ht)
+
+/-- A point of the stable set `W^s(z)` lies at or above the level of `z`, since `f` decreases along
+its orbit, which converges to `z`. -/
+theorem apply_le_of_mem_stableSet {y z : M} (hy : y ∈ hX.flow.stableSet z) : f z ≤ f y :=
+  hX.isBottAdaptedPseudoGradient.apply_le_of_mem_stableSet
+    (hX.isBottAdaptedPseudoGradient_flow.symm ▸ hy)
+
+/-- A point of the unstable set `W^u(z)` lies at or below the level of `z`, since `f` decreases
+along its orbit, which converges to `z` backward in time. -/
+theorem apply_le_of_mem_unstableSet {y z : M} (hy : y ∈ hX.flow.unstableSet z) : f y ≤ f z :=
+  hX.isBottAdaptedPseudoGradient.apply_le_of_mem_unstableSet
+    (hX.isBottAdaptedPseudoGradient_flow.symm ▸ hy)
 
 /-- Critical points of `f` are rest points of the flow. -/
 theorem flow_apply_of_mfderiv_eq_zero {x : M} (hx : mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f x = 0) (t : ℝ) :
@@ -520,6 +538,24 @@ theorem unstableSet_inter_stableSet_self {x : M} (hx : mfderiv 𝓘(ℝ, E) 𝓘
   eq_singleton_iff_unique_mem.2
     ⟨hX.mem_unstableSet_inter_stableSet_self hx,
       fun _ hy ↦ hX.eq_of_mem_unstableSet_inter_stableSet hy⟩
+
+/-- **An intersection of an unstable and a stable manifold descends, for two functions.** Let `X₀`
+and `X₁` be pseudo-gradients adapted to `f` and `g`, and `y` a point of `W^u_{X₀}(p) ∩ W^s_{X₁}(q)`
+at which `f` and `g` agree. Unless `y = p = q`, the value drops from `p` to `q`, that is
+`g q < f p`: `f` decreases along the flow of `X₀` and `g` along that of `X₁`, strictly away from
+the rest points. -/
+theorem apply_lt_of_mem_unstableSet_inter_stableSet {g : M → ℝ}
+    {X₀ X₁ : (x : M) → TangentSpace 𝓘(ℝ, E) x} (hX₀ : IsAdaptedPseudoGradient f X₀)
+    (hX₁ : IsAdaptedPseudoGradient g X₁) {p q y : M}
+    (hy : y ∈ hX₀.flow.unstableSet p ∩ hX₁.flow.stableSet q) (hfg : f y = g y)
+    (hne : y ≠ p ∨ y ≠ q) : g q < f p := by
+  rcases hne with h | h
+  · have hlt := hX₀.isBottAdaptedPseudoGradient.apply_lt_of_mem_unstableSet_of_ne
+      (hX₀.isBottAdaptedPseudoGradient_flow ▸ hy.1) h
+    exact (hX₁.apply_le_of_mem_stableSet hy.2).trans_lt (hfg ▸ hlt)
+  · have hlt := hX₁.isBottAdaptedPseudoGradient.lt_apply_of_mem_stableSet_of_ne
+      (hX₁.isBottAdaptedPseudoGradient_flow ▸ hy.2) h
+    exact (hfg ▸ hlt).trans_le (hX₀.apply_le_of_mem_unstableSet hy.1)
 
 /-- **A critical point lies only on its own unstable manifold.** If `x` is a critical point of `f`
 and `x ∈ W^u(p)`, then `x = p`: the flow fixes `x`, so `x ∈ W^u(x)`, and unstable sets of distinct
