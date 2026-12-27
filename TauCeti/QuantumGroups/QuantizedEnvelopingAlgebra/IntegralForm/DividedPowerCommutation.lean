@@ -13,9 +13,10 @@ import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.DividedPowerCommutation
 
 Let `A = ℤ[v, v⁻¹]` and let `U_R = R ⊗_A U_A` be the specialization of Lusztig's integral form at a
 commutative `A`-algebra `R`. This file proves the commutation formulas of `Eᵢ^(a)` and `Fᵢ^(b)` in
-`U_R`, in both orders. The toral factor `[Kᵢ; c choose t]`, in the parameter `vᵢ = v^(dᵢ)`, is the
-element `specializedToralBinomialPow` of `U_R`, the image of an element of `U_A`. So the formulas
-hold for every `R`, also when the image of `v` in `R` is a root of unity.
+`U_R`, in both orders, and that `Eᵢ^(a)` and `Fⱼ^(b)` commute for `i ≠ j`. The toral
+factor `[Kᵢ; c choose t]`, in the parameter `vᵢ = v^(dᵢ)`, is the element
+`specializedToralBinomialPow` of `U_R`, the image of an element of `U_A`. So the formulas hold for
+every `R`, also when the image of `v` in `R` is a root of unity.
 
 ## Main results
 
@@ -23,6 +24,7 @@ hold for every `R`, also when the image of `v` in `R` is a root of unity.
   `Eᵢ^(a) Fᵢ^(b) = ∑_t Fᵢ^(b-t) [Kᵢ; 2t-a-b choose t] Eᵢ^(a-t)`.
 * `specializedDividedF_mul_specializedDividedE`:
   `Fᵢ^(a) Eᵢ^(b) = ∑_t Eᵢ^(b-t) [Kᵢ⁻¹; 2t-a-b choose t] Fᵢ^(a-t)`.
+* `commute_specializedDividedE_specializedDividedF`: `Eᵢ^(a)` and `Fⱼ^(b)` commute for `i ≠ j`.
 
 ## References
 
@@ -81,6 +83,14 @@ theorem specializedDividedF_mul_specializedDividedE (i : ι) (a b : ℕ) :
     (quantumDividedPower_e_mul_quantumDividedPower_f (D := D) (q := v₀) i a b
       (quantumFactorial_pow_symmetrizer_ne_zero i _))
   simpa [D.simpleTorus_def] using h
+
+variable {D R} in
+/-- `Eᵢ^(a)` and `Fⱼ^(b)` commute in `U_R` for `i ≠ j`. -/
+theorem commute_specializedDividedE_specializedDividedF {i j : ι} (hij : i ≠ j) (a b : ℕ) :
+    Commute (specializedDividedE D R i a) (specializedDividedF D R j b) := by
+  rw [commute_iff_eq, specializedDividedE_def, specializedDividedF_def,
+    Algebra.TensorProduct.tmul_mul_tmul, Algebra.TensorProduct.tmul_mul_tmul]
+  exact congrArg _ (Subtype.ext (quantumDividedPower_e_mul_quantumDividedPower_f_of_ne hij _ _ a b))
 
 end QuantizedEnvelopingAlgebra
 

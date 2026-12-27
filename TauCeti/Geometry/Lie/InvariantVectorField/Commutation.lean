@@ -5,226 +5,86 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Calculus.ParametricFDeriv
-public import TauCeti.Geometry.Lie.Exponential.Derivative.Basic
 public import TauCeti.Geometry.Lie.RightInvariantVectorField
-public import TauCeti.Geometry.Manifold.VectorField.LieBracket
-public import TauCeti.Geometry.Lie.Interior
+public import TauCeti.Geometry.Manifold.VectorField.Frame.Deriv
+import TauCeti.Geometry.Manifold.VectorField.LieBracket
+import TauCeti.Geometry.Manifold.VectorField.Prod
+import TauCeti.Geometry.Manifold.VectorField.Related
 
 /-!
 # Commutation of left- and right-invariant vector fields
 
-This file proves that left- and right-invariant differentiation commute. The proof uses Clairaut
-symmetry for a smooth scalar function evaluated on two multiplied exponential lines, then uses
-the tangent-vector/point-derivation equivalence to identify the vector-field bracket.
+This file proves that left- and right-invariant vector fields on a Lie group commute. Over any
+nontrivially normed field, multiplication `G × G → G` relates the horizontal lift of the
+right-invariant field of `X` and the vertical lift of the left-invariant field of `Y` to these two
+fields, and the lifts commute. So the derivatives of a function along a right-invariant and a
+left-invariant field, which are its left and right differentiation, commute too.
 
 ## Main results
 
-* `contDiff_comp_mulInvariantExp_mul_mulInvariantExp`: a vector-valued function on two exponential
-  lines multiplied around a fixed group element is smooth in both parameters.
-* `spatialFDeriv_mulInvariantExp_mul_mulInvariantExp` and
-  `timeFDeriv_mulInvariantExp_mul_mulInvariantExp`: identify its two partial derivatives with
-  left- and right-invariant differentiation.
-* `mvfderiv_mulRightInvariantVectorField_mulInvariantVectorField_commute`: left- and
-  right-invariant scalar differentiation commute at every group point.
-* `mlieBracket_mulRightInvariantVectorField_mulInvariantVectorField`: the corresponding
-  vector-field bracket vanishes everywhere.
-* `mlieBracket_mulInvariantVectorField_mulRightInvariantVectorField`: the same vanishing result
-  with the bracket arguments reversed.
+* `TauCeti.Lie.mlieBracket_mulRightInvariantVectorField_mulInvariantVectorField`: the bracket of a
+  right-invariant and a left-invariant vector field vanishes everywhere.
+* `TauCeti.Lie.mlieBracket_mulInvariantVectorField_mulRightInvariantVectorField`: the same vanishing
+  result with the bracket arguments reversed.
+* `TauCeti.frameDeriv_mulRightInvariantVectorField_mulInvariantVectorField_comm`: left and right
+  differentiation of vector-valued functions commute, `L_X (R_Y f) = R_Y (L_X f)`.
 -/
 
 public section
 
 noncomputable section
 
-namespace TauCeti.Lie
+namespace TauCeti
 
-open Manifold VectorField
-open scoped ContDiff Manifold
+open _root_.Manifold VectorField
+open scoped ContDiff _root_.Manifold
 
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
+  {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E] [CompleteSpace E]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners 𝕜 E H}
   {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [Group G]
-  [LieGroup I ∞ G]
+  [LieGroup I (minSmoothness 𝕜 3) G]
 
-attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
-attribute [local instance] ContMDiffMul.boundarylessManifold
-
-section Complete
-
-variable [CompleteSpace E]
-variable {F' : Type*} [NormedAddCommGroup F'] [NormedSpace ℝ F']
-
-/-- A smooth vector-valued function evaluated on two exponential lines multiplied around a fixed
-group element is smooth in both parameters. -/
-theorem contDiff_comp_mulInvariantExp_mul_mulInvariantExp
-    {f : G → F'} (hf : ContMDiff I 𝓘(ℝ, F') ∞ f) (g : G)
-    (X Y : GroupLieAlgebra I G) :
-    let _ : T2Space G := I.t2Space_of_lieGroup ∞
-    ContDiff ℝ ∞ (fun p : ℝ × ℝ =>
-      f (mulInvariantExp (I := I) (G := G) (p.1 • X) * g *
-        mulInvariantExp (I := I) (G := G) (p.2 • Y))) := by
-  let _ : T2Space G := I.t2Space_of_lieGroup ∞
-  dsimp only
-  exact (hf.comp (contMDiff_mulInvariantExp_smul_mul_mul_mulInvariantExp_smul g X Y)).contDiff
-
-/-- Differentiating the second exponential parameter gives left-invariant differentiation by
-`Y`. -/
-theorem spatialFDeriv_mulInvariantExp_mul_mulInvariantExp
-    (f : C^∞⟮I, G; 𝓘(ℝ, F'), F'⟯) (g : G)
-    (X Y : GroupLieAlgebra I G) (s : ℝ) :
-    let _ : T2Space G := I.t2Space_of_lieGroup ∞
-    spatialFDeriv (𝕜 := ℝ) (fun p : ℝ × ℝ =>
-      f (mulInvariantExp (I := I) (G := G) (p.1 • X) * g *
-        mulInvariantExp (I := I) (G := G) (p.2 • Y))) 0 s 1 =
-      mvfderiv I f (mulInvariantExp (I := I) (G := G) (s • X) * g)
-        (mulInvariantVectorField Y
-          (mulInvariantExp (I := I) (G := G) (s • X) * g)) := by
-  let _ : T2Space G := I.t2Space_of_lieGroup ∞
-  dsimp only
-  let F : ℝ × ℝ → F' := fun p =>
-    f (mulInvariantExp (I := I) (G := G) (p.1 • X) * g *
-      mulInvariantExp (I := I) (G := G) (p.2 • Y))
-  have hF : ContDiff ℝ 2 F :=
-    (contDiff_comp_mulInvariantExp_mul_mulInvariantExp f.contMDiff g X Y).of_le
-      (by simp)
-  have hFdiff : DifferentiableAt ℝ F (s, 0) := hF.differentiable (by norm_num) (s, 0)
-  have hpartial := (hasFDerivAt_timeSlice hFdiff).hasDerivAt
-  have hfAt := f.contMDiff.mdifferentiable (by simp)
-    (mulInvariantExp (I := I) (G := G) (s • X) * g) |>.hasMFDerivAt
-  have hdirection := HasMFDerivAt.hasDerivAt_comp_mul_mulInvariantExp_smul_zero hfAt Y
-  have hdirection' : HasDerivAt (fun t => F (s, t))
-      ((mfderiv I 𝓘(ℝ, F') f (mulInvariantExp (I := I) (G := G) (s • X) * g))
-        (mulInvariantVectorField Y
-          (mulInvariantExp (I := I) (G := G) (s • X) * g))) 0 := by
-    -- Naming the hypothesis makes the canonical real scalar-structure identification explicit.
-    exact hdirection
-  rw [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply]
-  exact hpartial.unique hdirection'
-
-/-- Differentiating the first exponential parameter gives right-invariant differentiation by
-`X`. -/
-theorem timeFDeriv_mulInvariantExp_mul_mulInvariantExp
-    (f : C^∞⟮I, G; 𝓘(ℝ, F'), F'⟯) (g : G)
-    (X Y : GroupLieAlgebra I G) (t : ℝ) :
-    let _ : T2Space G := I.t2Space_of_lieGroup ∞
-    timeFDeriv (fun p : ℝ × ℝ =>
-      f (mulInvariantExp (I := I) (G := G) (p.1 • X) * g *
-        mulInvariantExp (I := I) (G := G) (p.2 • Y))) 0 t =
-      mvfderiv I f (g * mulInvariantExp (I := I) (G := G) (t • Y))
-        (mulRightInvariantVectorField X
-          (g * mulInvariantExp (I := I) (G := G) (t • Y))) := by
-  let _ : T2Space G := I.t2Space_of_lieGroup ∞
-  dsimp only
-  let F : ℝ × ℝ → F' := fun p =>
-    f (mulInvariantExp (I := I) (G := G) (p.1 • X) * g *
-      mulInvariantExp (I := I) (G := G) (p.2 • Y))
-  have hF : ContDiff ℝ 2 F :=
-    (contDiff_comp_mulInvariantExp_mul_mulInvariantExp f.contMDiff g X Y).of_le
-      (by simp)
-  have hFdiff : DifferentiableAt ℝ F (0, t) := hF.differentiable (by norm_num) (0, t)
-  have hpartial := hasDerivAt_parameterCurve hFdiff
-  have hfAt := f.contMDiff.mdifferentiable (by simp)
-    (g * mulInvariantExp (I := I) (G := G) (t • Y)) |>.hasMFDerivAt
-  have hdirection := HasMFDerivAt.hasDerivAt_comp_mulInvariantExp_smul_mul_zero hfAt X
-  have hdirection' : HasDerivAt (fun s => F (s, t))
-      ((mfderiv I 𝓘(ℝ, F') f (g * mulInvariantExp (I := I) (G := G) (t • Y)))
-        (mulRightInvariantVectorField X
-          (g * mulInvariantExp (I := I) (G := G) (t • Y)))) 0 := by
-    -- Reassociate the product while naming the canonical real scalar-structure identification.
-    rw [show (fun s => F (s, t)) = fun s =>
-      f (mulInvariantExp (I := I) (G := G) (s • X) *
-        (g * mulInvariantExp (I := I) (G := G) (t • Y))) by
-      funext s
-      simp only [F, mul_assoc]]
-    exact hdirection
-  rw [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply]
-  exact hpartial.unique hdirection'
-
-/-- Left- and right-invariant scalar differentiation commute at every group point. -/
-theorem mvfderiv_mulRightInvariantVectorField_mulInvariantVectorField_commute
-    (f : C^∞⟮I, G; ℝ⟯) (g : G) (X Y : GroupLieAlgebra I G) :
-    mvfderiv I (tangentToLeftInvariantDerivation Y f) g
-        (mulRightInvariantVectorField X g) =
-      mvfderiv I (rightInvariantDerivative X f) g
-        (mulInvariantVectorField Y g) := by
-  let _ : T2Space G := I.t2Space_of_lieGroup ∞
-  let γX : ℝ → G := fun t => mulInvariantExp (I := I) (G := G) (t • X)
-  let γY : ℝ → G := fun t => mulInvariantExp (I := I) (G := G) (t • Y)
-  let F : ℝ × ℝ → ℝ := fun p => f (γX p.1 * g * γY p.2)
-  let LYf := tangentToLeftInvariantDerivation (I := I) (G := G) Y f
-  let RXf := rightInvariantDerivative (I := I) X f
-  have hF : ContDiff ℝ 2 F :=
-    (contDiff_comp_mulInvariantExp_mul_mulInvariantExp f.contMDiff g X Y).of_le
-      (by simp)
-  -- Identify the two partial derivatives with the invariant directional derivatives.
-  have hspaceFun : (fun s => spatialFDeriv (𝕜 := ℝ) F 0 s 1) =
-      fun s => LYf (γX s * g) := by
-    funext s
-    simpa only [LYf, tangentToLeftInvariantDerivation_apply] using
-      spatialFDeriv_mulInvariantExp_mul_mulInvariantExp f g X Y s
-  have htimeFun : timeFDeriv F 0 =
-      fun t => RXf (g * γY t) := by
-    funext t
-    simpa only [RXf, rightInvariantDerivative_apply] using
-      timeFDeriv_mulInvariantExp_mul_mulInvariantExp f g X Y t
-  -- Clairaut symmetry equates the derivatives of those two partial-derivative functions.
-  have hFmin : ContDiffAt ℝ (minSmoothness ℝ 2) F (0, 0) := by
-    simpa using hF.contDiffAt
-  have hmixed := deriv_spatialFDeriv_apply (F := F) (x := (0 : ℝ)) (w := (1 : ℝ)) hFmin
-  rw [hspaceFun, htimeFun, fderiv_apply_one_eq_deriv] at hmixed
-  -- Transport the two one-variable derivatives back to manifold derivatives at `g`.
-  have hLY := HasMFDerivAt.hasDerivAt_comp_mulInvariantExp_smul_mul_zero
-    (LYf.contMDiff.mdifferentiable (by simp) g |>.hasMFDerivAt) X
-  have hRX := HasMFDerivAt.hasDerivAt_comp_mul_mulInvariantExp_smul_zero
-    (RXf.contMDiff.mdifferentiable (by simp) g |>.hasMFDerivAt) Y
-  rw [hLY.deriv, hRX.deriv] at hmixed
-  rw [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply,
-    mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply]
-  exact hmixed
-
-end Complete
-
-variable [FiniteDimensional ℝ E]
+namespace Lie
 
 /-- Right- and left-invariant vector fields commute everywhere. -/
 @[simp]
 theorem mlieBracket_mulRightInvariantVectorField_mulInvariantVectorField
     (X Y : GroupLieAlgebra I G) :
     mlieBracket I (mulRightInvariantVectorField X) (mulInvariantVectorField Y) = 0 := by
-  let _ : T2Space G := I.t2Space_of_lieGroup ∞
+  have : LieGroup I 1 G := LieGroup.of_le (I := I) (G := G) (m := 1) (n := minSmoothness 𝕜 3)
+    ((show (1 : ℕ∞ω) ≤ 3 by norm_num).trans le_minSmoothness)
+  have : IsManifold I (minSmoothness 𝕜 2) G :=
+    .of_le (n := minSmoothness 𝕜 3) (minSmoothness_monotone (by norm_num))
+  have hmul : ContMDiff (I.prod I) I (minSmoothness 𝕜 3) fun p : G × G ↦ p.1 * p.2 :=
+    contMDiff_mul I _
+  have hd (p : G × G) : MDifferentiableAt (I.prod I) I (fun p : G × G ↦ p.1 * p.2) p :=
+    (contMDiff_mul I 1).mdifferentiableAt one_ne_zero
   funext g
-  apply tangentToPointDerivation_injective (I := I) g
-  rw [Pi.zero_apply, map_zero]
-  ext f
-  rw [_root_.zero_apply]
-  -- The pointed smooth-map argument is a different bundle from `ContMDiffMap`, so the public
-  -- `tangentToPointDerivation_apply` lemma does not rewrite this coercion directly.
-  change mvfderiv I f g
-    (mlieBracket I (mulRightInvariantVectorField X) (mulInvariantVectorField Y) g) = 0
-  rw [mvfderiv_mlieBracket
-    (f := (f : G → ℝ))
-    (V := mulRightInvariantVectorField X)
-    (W := mulInvariantVectorField Y)
-    (x := g)
-    f.contMDiff.contMDiffAt
-    (by simp)
-    ((contMDiff_mulRightInvariantVectorField_infty X).mdifferentiable
-      (by simp)).mdifferentiableAt
-    ((contMDiff_mulInvariantVectorField_infty Y).mdifferentiable
-      (by simp)).mdifferentiableAt]
-  have hcomm :=
-    mvfderiv_mulRightInvariantVectorField_mulInvariantVectorField_commute f g X Y
-  have hLY : (fun y => mvfderiv I f y (mulInvariantVectorField Y y)) =
-      tangentToLeftInvariantDerivation Y f := by
-    funext y
-    exact (tangentToLeftInvariantDerivation_apply Y f y).symm
-  have hRX : (fun y => mvfderiv I f y (mulRightInvariantVectorField X y)) =
-      rightInvariantDerivative X f := by
-    funext y
-    exact (rightInvariantDerivative_apply X f y).symm
-  rw [hLY, hRX]
-  exact sub_eq_zero.mpr hcomm
+  -- Multiplication relates the lifts `(X^R, 0)` and `(0, Y^L)`, which commute, to `X^R` and `Y^L`.
+  have h := mfderiv_mlieBracket_of_eventually_related (y := ((1 : G), g))
+    (V := Manifold.prodVectorField (mulRightInvariantVectorField X) 0)
+    (W := Manifold.prodVectorField 0 (mulInvariantVectorField Y))
+    (V' := mulRightInvariantVectorField X) (W' := mulInvariantVectorField Y)
+    hmul.contMDiffAt (minSmoothness_monotone (by norm_num))
+    (Manifold.mdifferentiableAt_prodVectorField
+      (GroupLieAlgebra.mdifferentiableAt_mulRightInvariantVectorField X)
+      ((Bundle.contMDiff_zeroSection 𝕜 (TangentSpace I)).mdifferentiableAt one_ne_zero))
+    (Manifold.mdifferentiableAt_prodVectorField
+      ((Bundle.contMDiff_zeroSection 𝕜 (TangentSpace I)).mdifferentiableAt one_ne_zero)
+      (mdifferentiableAt_mulInvariantVectorField Y))
+    (GroupLieAlgebra.mdifferentiableAt_mulRightInvariantVectorField X)
+    (mdifferentiableAt_mulInvariantVectorField Y)
+    (.of_forall fun p ↦ by
+      refine (mfderiv_prod_eq_add_apply (hd p)).trans ?_
+      simp [mfderiv_mul_right_mulRightInvariantVectorField])
+    (.of_forall fun p ↦ by
+      refine (mfderiv_prod_eq_add_apply (hd p)).trans ?_
+      simp [mfderiv_mul_left_mulInvariantVectorField])
+  rw [Manifold.mlieBracket_prodVectorField_horizontal_vertical
+    (GroupLieAlgebra.mdifferentiableAt_mulRightInvariantVectorField X)
+    (mdifferentiableAt_mulInvariantVectorField Y), map_zero, one_mul] at h
+  exact h.symm
 
 /-- Left- and right-invariant vector fields commute everywhere, with the bracket arguments in the
 opposite order. -/
@@ -234,4 +94,25 @@ theorem mlieBracket_mulInvariantVectorField_mulRightInvariantVectorField
     mlieBracket I (mulInvariantVectorField X) (mulRightInvariantVectorField Y) = 0 := by
   rw [mlieBracket_swap, mlieBracket_mulRightInvariantVectorField_mulInvariantVectorField, neg_zero]
 
-end TauCeti.Lie
+end Lie
+
+/-- **Left and right differentiation commute**: `L_X (R_Y f) = R_Y (L_X f)` for a function `f` with
+values in a normed space, where `L_X` is the derivative along the right-invariant vector field of
+`X`, and `R_Y` the derivative along the left-invariant vector field of `Y`. -/
+theorem frameDeriv_mulRightInvariantVectorField_mulInvariantVectorField_comm
+    {F : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F] (X Y : GroupLieAlgebra I G) {f : G → F}
+    (hf : ContMDiff I 𝓘(𝕜, F) (minSmoothness 𝕜 2) f) :
+    frameDeriv I mulRightInvariantVectorField X (frameDeriv I mulInvariantVectorField Y f) =
+      frameDeriv I mulInvariantVectorField Y (frameDeriv I mulRightInvariantVectorField X f) := by
+  funext g
+  have h := mvfderiv_mlieBracket (hf.contMDiffAt (x := g)) le_rfl
+    (GroupLieAlgebra.mdifferentiableAt_mulRightInvariantVectorField X)
+    (mdifferentiableAt_mulInvariantVectorField Y)
+  rw [Lie.mlieBracket_mulRightInvariantVectorField_mulInvariantVectorField, Pi.zero_apply,
+    map_zero] at h
+  rw [frameDeriv_apply _ X, frameDeriv_apply _ Y,
+    funext (frameDeriv_apply mulInvariantVectorField Y f),
+    funext (frameDeriv_apply mulRightInvariantVectorField X f)]
+  exact sub_eq_zero.1 h.symm
+
+end TauCeti
