@@ -8,6 +8,7 @@ module
 public import Mathlib.RepresentationTheory.Coinvariants
 public import Mathlib.RepresentationTheory.Invariants
 public import TauCeti.RepresentationTheory.BaseChange
+import TauCeti.LinearAlgebra.Isomorphisms
 
 /-!
 # The norm of a finite group into the invariants
@@ -111,22 +112,18 @@ then `res` is an isomorphism from `U` onto the invariants of `V`. Its inverse is
 noncomputable def invariantsEquivOfTransfer (hG : IsUnit (Nat.card G : k))
     (h₁ : tr ∘ₗ res = Nat.card G • LinearMap.id) (h₂ : res ∘ₗ tr = ρ.norm) :
     U ≃ₗ[k] ρ.invariants :=
-  have h₁' (x : U) : tr (res x) = (Nat.card G : k) • x := by
-    simpa [Nat.cast_smul_eq_nsmul] using LinearMap.congr_fun h₁ x
-  have h₂' (v : V) : res (tr v) = ρ.norm v := LinearMap.congr_fun h₂ v
+  have h₁' : tr ∘ₗ res = (Nat.card G : k) • LinearMap.id := by rw [h₁, Nat.cast_smul_eq_nsmul]
   .ofBijective
     (res.codRestrict ρ.invariants fun x ↦ (mem_invariants _ _).2 fun g ↦
       -- `|G| res x = res (tr (res x))` is a norm
       hG.smul_left_cancel.1 <| by
-        rw [← map_smul (ρ g), ← map_smul, ← h₁', h₂', self_norm_apply])
-    ⟨(injective_iff_map_eq_zero _).2 fun x hx ↦ hG.smul_left_cancel.1 <| by
-        rw [← LinearMap.mem_ker, LinearMap.ker_codRestrict, LinearMap.mem_ker] at hx
-        rw [← h₁', hx, map_zero, smul_zero],
-      fun v ↦ by
-        obtain ⟨u, hu⟩ := hG
-        refine ⟨(↑u⁻¹ : k) • tr v, Subtype.ext ?_⟩
-        rw [LinearMap.codRestrict_apply, map_smul, h₂', norm_apply_of_mem_invariants ρ v.property,
-          ← Nat.cast_smul_eq_nsmul k, ← hu, smul_smul, Units.inv_mul, one_smul]⟩
+        rw [← map_smul (ρ g), ← map_smul, ← LinearMap.id_apply (R := k) x, ← LinearMap.smul_apply,
+          ← h₁', LinearMap.comp_apply, ← LinearMap.comp_apply res, h₂, self_norm_apply])
+    (LinearMap.bijective_of_comp_eq_smul (g := tr ∘ₗ ρ.invariants.subtype) hG
+      (by rw [LinearMap.comp_assoc, LinearMap.subtype_comp_codRestrict, h₁'])
+      (LinearMap.ext fun v ↦ Subtype.ext <| by
+        simpa [Nat.cast_smul_eq_nsmul, norm_apply_of_mem_invariants ρ v.property] using
+          LinearMap.congr_fun h₂ v))
 
 /-- `Representation.invariantsEquivOfTransfer` is the restriction map. -/
 @[simp]

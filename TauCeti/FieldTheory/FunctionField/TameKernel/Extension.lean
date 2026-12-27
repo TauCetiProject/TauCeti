@@ -25,11 +25,8 @@ that move `k'`, if `k' / k` is integral.
 
 ## Main results
 
-* `TauCeti.Place.tameHom_map`: transport of the tame symbol along an isomorphism.
 * `TauCeti.Place.tameHom_degreeMap_algebraMap`: the ramification formula on `K₂ᴹ(F)`.
 * `TauCeti.tameKernel_eq_of_isIntegral`: `tameKernel k F' = tameKernel k' F'` for `k' / k` integral.
-* `TauCeti.degreeMap_mem_tameKernel_iff`: an isomorphism over `k` carries tame kernels to tame
-  kernels.
 * `TauCeti.degreeMap_algEquiv_mem_tameKernel_iff`: an automorphism of `F' / F` preserves the
   tame kernel of `F' / k'` for `k' / k` integral, although it can move `k'`.
 * `TauCeti.degreeMap_algebraMap_mem_tameKernel_of_mem`: restriction preserves tame kernels.
@@ -47,42 +44,6 @@ namespace TauCeti
 
 open SymbolCandidate
 open scoped WithZero
-
-/-! ### Transport along isomorphisms -/
-
-section Map
-
-variable {k K K' : Type*} [Field k] [Field K] [Field K'] [Algebra k K] [Algebra k K']
-
-/-- **Transport of the tame symbol**: along an isomorphism `e`, the tame symbol at `P.map e` of the
-image of `x` is the image of the tame symbol of `x` at `P`. -/
-theorem Place.tameHom_map (e : K ≃ₐ[k] K') (P : Place k K) (x : MilnorK.degree K 2) :
-    (P.map e).tameHom (MilnorK.degreeMap (e : K →+* K') 2 x) =
-      (Units.map (P.residueFieldEquivMap e : P.ResidueField →* (P.map e).ResidueField)).toAdditive
-        (P.tameHom x) := by
-  obtain ⟨α, rfl⟩ := toK2_surjective x
-  induction α using Finsupp.induction_linear with
-  | zero => simp
-  | add α β hα hβ => simp only [map_add, hα, hβ]
-  | single fg n =>
-    rw [degreeMap_toK2_single, tameHom_toK2, tameHom_toK2, tame_single, tame_single]
-    exact congrArg Additive.ofMul ((congrArg (· ^ n) (P.tameValue_map e fg.1 fg.2)).trans
-      (map_zpow _ _ n).symm)
-
-/-- **An isomorphism over `k` carries tame kernels to tame kernels.** -/
-theorem degreeMap_mem_tameKernel_iff (e : K ≃ₐ[k] K') {x : MilnorK.degree K 2} :
-    MilnorK.degreeMap (e : K →+* K') 2 x ∈ tameKernel k K' ↔ x ∈ tameKernel k K := by
-  rw [mem_tameKernel_iff, mem_tameKernel_iff, ← (Place.mapEquiv e).forall_congr_right]
-  refine forall_congr' fun P ↦ ?_
-  let φ := Units.map (P.residueFieldEquivMap e : P.ResidueField →* (P.map e).ResidueField)
-  have hφ : Function.Injective φ.toAdditive :=
-    Units.map_injective (P.residueFieldEquivMap e).injective
-  rw [Place.mapEquiv_apply, Place.tameHom_map]
-  exact map_eq_zero_iff φ.toAdditive hφ
-
-end Map
-
-/-! ### Extensions -/
 
 variable {k k' F F' : Type*} [Field k] [Field F] [Algebra k F] [Field k'] [Field F']
   [Algebra k k'] [Algebra k' F'] [Algebra F F'] [Algebra k F'] [IsScalarTower k k' F']

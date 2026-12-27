@@ -261,13 +261,12 @@ variable {k F F'} in
 /-- Restriction maps constants and torsion to constants and torsion. -/
 theorem restriction_mem_constantsSupTorsion [Algebra.IsIntegral F F'] {x : tameKernel k F}
     (hx : x ∈ constantsSupTorsion k F) :
-    restriction k k' F F' x ∈ constantsSupTorsion k' F' := by
-  obtain ⟨y, hy⟩ := mem_constantsSupTorsion_iff.1 hx
-  refine mem_constantsSupTorsion_iff.2 ⟨MilnorK.degreeMap (algebraMap k k') 2 y, ?_⟩
-  have := (MilnorK.degreeMap (algebraMap F F') 2).toAddMonoidHom.isOfFinAddOrder hy
-  rwa [LinearMap.toAddMonoidHom_coe, map_sub, MilnorK.degreeMap_degreeMap,
-    ← IsScalarTower.algebraMap_eq, IsScalarTower.algebraMap_eq k k' F',
-    ← MilnorK.degreeMap_degreeMap] at this
+    restriction k k' F F' x ∈ constantsSupTorsion k' F' :=
+  mem_constantsSupTorsion_of_coe_eq (MilnorK.degreeMap (algebraMap F F') 2)
+    (fun y ↦ ⟨MilnorK.degreeMap (algebraMap k k') 2 y, by
+      rw [MilnorK.degreeMap_algebraMap_degreeMap_algebraMap,
+        MilnorK.degreeMap_algebraMap_degreeMap_algebraMap, sub_self]
+      exact .zero⟩) hx (coe_restriction_apply k' x)
 
 variable {k' F F'} in
 /-- The Galois action preserves constants and torsion if `k' / k` is normal, since `k'` is then
@@ -275,14 +274,14 @@ stable under automorphisms. -/
 theorem galoisRepresentation_mem_constantsSupTorsion [Normal k k'] (σ : F' ≃ₐ[F] F')
     {x : tameKernel k' F'} (hx : x ∈ constantsSupTorsion k' F') :
     galoisRepresentation k k' F F' σ x ∈ constantsSupTorsion k' F' := by
-  obtain ⟨y, hy⟩ := mem_constantsSupTorsion_iff.1 hx
   let τ : k' ≃ₐ[k] k' := (σ.restrictScalars k).restrictNormal k'
   have hτ : (σ : F' →+* F').comp (algebraMap k' F') = (algebraMap k' F').comp (τ : k' →+* k') :=
     RingHom.ext fun c ↦ ((σ.restrictScalars k).restrictNormal_commutes k' c).symm
-  refine mem_constantsSupTorsion_iff.2 ⟨MilnorK.degreeMap (τ : k' →+* k') 2 y, ?_⟩
-  have := (MilnorK.degreeMap (σ : F' →+* F') 2).toAddMonoidHom.isOfFinAddOrder hy
-  rwa [LinearMap.toAddMonoidHom_coe, map_sub, MilnorK.degreeMap_degreeMap, hτ,
-    ← MilnorK.degreeMap_degreeMap, ← coe_galoisRepresentation_apply k] at this
+  refine mem_constantsSupTorsion_of_coe_eq (MilnorK.degreeMap (σ : F' →+* F') 2)
+    (fun y ↦ ⟨MilnorK.degreeMap (τ : k' →+* k') 2 y, ?_⟩) hx
+    (coe_galoisRepresentation_apply k k' σ x)
+  rw [MilnorK.degreeMap_degreeMap, hτ, ← MilnorK.degreeMap_degreeMap, sub_self]
+  exact .zero
 
 /-- **Restriction modulo constants and torsion.** -/
 noncomputable def quotientRestriction [Algebra.IsIntegral F F'] :
@@ -350,7 +349,6 @@ theorem transfer_mem_constantsSupTorsion [FiniteDimensional F F'] [IsGalois F F'
     (hex : IsIntegrallyClosedIn k F) (hcomp : constantCompositum F k' F' = ⊤)
     {x : tameKernel k' F'} (hx : x ∈ constantsSupTorsion k' F') :
     transfer k h hF' hunr x ∈ constantsSupTorsion k F := by
-  obtain ⟨y, hy⟩ := mem_constantsSupTorsion_iff.1 hx
   obtain ⟨S, hS⟩ := IntermediateField.fg_top k k'
   -- Generators of `k' / k` generate `F' / F`, and the degrees agree.
   have h₀ : adjoin k {b | b ∈ S.toList} = ⊤ := by simpa using hS
@@ -361,17 +359,13 @@ theorem transfer_mem_constantsSupTorsion [FiniteDimensional F F'] [IsGalois F F'
     simp
   have hd : finrank F F' = finrank k k' := by
     rw [← finrank_constantCompositum_eq_finrank_of_isSeparable F k' F' hex, hcomp, finrank_top']
-  refine mem_constantsSupTorsion_iff.2 ⟨MilnorK.towerTransfer h₀ 2 y, ?_⟩
-  rw [coe_transfer_apply, MilnorK.degreeMap_algebraMap_towerTransfer_of_finrank_eq h₀ h₁ hd]
+  refine mem_constantsSupTorsion_of_coe_eq (MilnorK.towerTransfer h 2)
+    (fun y ↦ ⟨MilnorK.towerTransfer h₀ 2 y, ?_⟩) hx (coe_transfer_apply h hF' hunr x)
+  rw [MilnorK.degreeMap_algebraMap_towerTransfer_of_finrank_eq h₀ h₁ hd]
   -- Two tower transfers of `F' / F` differ by torsion.
-  have htor : IsOfFinAddOrder
-      (MilnorK.towerTransfer h 2 (MilnorK.degreeMap (algebraMap k' F') 2 y) -
-        MilnorK.towerTransfer h₁ 2 (MilnorK.degreeMap (algebraMap k' F') 2 y)) :=
-    isOfFinAddOrder_iff_nsmul_eq_zero.2 ⟨finrank F F', finrank_pos, by
-      rw [smul_sub, MilnorK.finrank_nsmul_towerTransfer_eq (M := F') h h₁
-        (fun z ↦ IsGalois.splits F z), sub_self]⟩
-  have := ((MilnorK.towerTransfer h 2).toAddMonoidHom.isOfFinAddOrder hy).add htor
-  rwa [LinearMap.toAddMonoidHom_coe, map_sub, sub_add_sub_cancel] at this
+  exact isOfFinAddOrder_iff_nsmul_eq_zero.2 ⟨finrank F F', finrank_pos, by
+    rw [smul_sub, MilnorK.finrank_nsmul_towerTransfer_eq (M := F') h h₁
+      (fun z ↦ IsGalois.splits F z), sub_self]⟩
 
 variable (hF : IsFunctionField k F) (hex : IsIntegrallyClosedIn k F)
   (hcomp : constantCompositum F k' F' = ⊤)

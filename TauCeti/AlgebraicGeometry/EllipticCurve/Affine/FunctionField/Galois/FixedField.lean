@@ -111,14 +111,6 @@ theorem algebraMap_functionFieldGaloisEquiv_symm_apply [FiniteDimensional F K] [
   rw [← functionFieldGaloisAction_algebraMap, ← functionFieldGaloisEquiv_apply,
     MulEquiv.apply_symm_apply]
 
-/-- **Base change of a finite Galois extension keeps the degree**: `[K(W) : F(W)] = [K : F]`. -/
-theorem finrank_functionFieldBaseChange [FiniteDimensional F K] [IsGalois F K] :
-    Module.finrank W.toAffine.FunctionField (W⁄K).toAffine.FunctionField = Module.finrank F K := by
-  have := finiteDimensional_functionFieldBaseChange K W
-  have := isGalois_functionFieldBaseChange K W
-  rw [← IsGalois.card_aut_eq_finrank, ← IsGalois.card_aut_eq_finrank,
-    Nat.card_congr (functionFieldGaloisEquiv W).toEquiv]
-
 end WeierstrassCurve
 
 end

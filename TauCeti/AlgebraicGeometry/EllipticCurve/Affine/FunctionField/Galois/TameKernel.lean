@@ -6,9 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.FunctionField.Galois.FixedField
+public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.FunctionField.Genus
 public import TauCeti.FieldTheory.FunctionField.TameKernel.GaloisDescent
-import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.FunctionField.Finrank
-import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.FunctionField.Genus
 import TauCeti.RepresentationTheory.Invariants
 
 /-!
@@ -24,13 +23,11 @@ of `K₂ᴹ` of the constants.
 In particular an invariant class of the tame kernel of `k'(W) / k'`, for instance one constructed
 from torsion points of `W` that are not defined over `k`, comes from the tame kernel of `k(W) / k`
 after tensoring with a ring in which `[k' : k]` is invertible, such as `ℚ`. Integrally, `[k' : k]`
-times the class does (`TauCeti.tameKernel.finrank_nsmul_mem_range_restriction`).
+times the class does (`WeierstrassCurve.finrank_nsmul_mem_range_restriction`).
 
 Both statements are the specialization to `k'(W) = k(W) · k'` of the descent theorems for constant
 extensions of function fields in `TauCeti.FieldTheory.FunctionField.TameKernel.GaloisDescent`.
-There the inverse isomorphisms are also described: they are the transfer divided by the degree
-(`TauCeti.tameKernel.finrank_nsmul_galoisDescent_symm_apply`,
-`TauCeti.tameKernel.finrank_nsmul_quotientGaloisDescent_symm_apply`).
+The inverse isomorphisms are the transfer divided by `[k' : k]`.
 
 ## Main definitions
 
@@ -39,6 +36,14 @@ There the inverse isomorphisms are also described: they are the transfer divided
   kernel of `k'(W) / k'`, and on its quotient by constants and torsion.
 * `WeierstrassCurve.tameKernelGaloisDescent`,
   `WeierstrassCurve.tameKernelQuotientGaloisDescent`: the descent isomorphisms.
+
+## Main results
+
+* `WeierstrassCurve.finrank_nsmul_mem_range_restriction`: integrally, `[k' : k]` times an invariant
+  class comes from `k(W)`.
+* `WeierstrassCurve.finrank_nsmul_tameKernelGaloisDescent_symm_apply`,
+  `WeierstrassCurve.finrank_nsmul_tameKernelQuotientGaloisDescent_symm_apply`: the inverse of descent
+  is the transfer divided by `[k' : k]`.
 
 ## References
 
@@ -105,6 +110,36 @@ theorem tameKernelQuotientGaloisRepresentation_mk (σ : k' ≃ₐ[k] k')
           tameKernel.constantsSupTorsion k' (W⁄k').toAffine.FunctionField) :=
   tameKernel.quotientGaloisRepresentation_mk k k' (functionFieldGaloisEquiv W σ) x
 
+/-- The Galois group of `k' / k` has the same invariants in the tame kernel of `k'(W) / k'` as that of
+`k'(W) / k(W)`. -/
+theorem invariants_tameKernelGaloisRepresentation :
+    (tameKernelGaloisRepresentation k' W).invariants =
+      (tameKernel.galoisRepresentation k k' W.toAffine.FunctionField
+        (W⁄k').toAffine.FunctionField).invariants :=
+  Representation.invariants_comp_of_surjective _ _ (functionFieldGaloisEquiv W).surjective
+
+/-- The Galois group of `k' / k` has the same invariants in the tame kernel of `k'(W) / k'` modulo
+constants and torsion as that of `k'(W) / k(W)`. -/
+theorem invariants_tameKernelQuotientGaloisRepresentation :
+    (tameKernelQuotientGaloisRepresentation k' W).invariants =
+      (tameKernel.quotientGaloisRepresentation k k' W.toAffine.FunctionField
+        (W⁄k').toAffine.FunctionField).invariants :=
+  Representation.invariants_comp_of_surjective _ _ (functionFieldGaloisEquiv W).surjective
+
+variable {k' W} in
+/-- **Integral Galois descent for the tame kernel up to the degree**: `[k' : k]` times a Galois
+invariant class of the tame kernel of `k'(W) / k'` is the restriction of a class of the tame kernel
+of `k(W) / k`. -/
+theorem finrank_nsmul_mem_range_restriction {y : tameKernel k' (W⁄k').toAffine.FunctionField}
+    (hy : y ∈ (tameKernelGaloisRepresentation k' W).invariants) :
+    finrank k k' • y ∈ (tameKernel.restriction k k' W.toAffine.FunctionField
+      (W⁄k').toAffine.FunctionField).range := by
+  rw [← finrank_functionFieldBaseChange k' W]
+  exact tameKernel.finrank_nsmul_mem_range_restriction k k' _ _ (W⁄k').toAffine.isFunctionField
+    (Place.ramificationIdx_eq_one_of_constantCompositum_eq_top (k := k)
+      (constantCompositum_functionField_eq_top k' W))
+    (invariants_tameKernelGaloisRepresentation k' W ▸ hy)
+
 variable (R : Type*) [CommRing R] (hR : IsUnit (finrank k k' : R))
 
 /-- **Galois descent for the tame kernel of a Weierstrass curve.** Let `k' / k` be a finite Galois
@@ -133,6 +168,20 @@ theorem coe_tameKernelGaloisDescent_apply
           (W⁄k').toAffine.FunctionField).baseChange R x :=
   tameKernel.coe_galoisDescent_apply ..
 
+/-- **The inverse of `WeierstrassCurve.tameKernelGaloisDescent` is the transfer divided by
+`[k' : k]`**, for every list `l` that generates `k'(W)` over `k(W)`. -/
+theorem finrank_nsmul_tameKernelGaloisDescent_symm_apply {l : List (W⁄k').toAffine.FunctionField}
+    (h : IntermediateField.adjoin W.toAffine.FunctionField {b | b ∈ l} = ⊤)
+    (y : ((tameKernelGaloisRepresentation k' W).baseChange R).invariants) :
+    finrank k k' • (tameKernelGaloisDescent k' W R hR).symm y =
+      (tameKernel.transfer k h (W⁄k').toAffine.isFunctionField
+        (Place.ramificationIdx_eq_one_of_constantCompositum_eq_top (k := k)
+          (constantCompositum_functionField_eq_top k' W))).baseChange R
+            (y : R ⊗[ℤ] tameKernel k' (W⁄k').toAffine.FunctionField) := by
+  rw [← finrank_functionFieldBaseChange k' W, tameKernelGaloisDescent, LinearEquiv.trans_symm,
+    LinearEquiv.trans_apply, tameKernel.finrank_nsmul_galoisDescent_symm_apply h,
+    LinearEquiv.ofEq_symm, LinearEquiv.coe_ofEq_apply]
+
 /-- **Galois descent for the tame kernel of an elliptic curve modulo constants and torsion.** Let
 `k' / k` be a finite Galois extension and let `R` be a ring in which `[k' : k]` is invertible. Then
 restriction is an isomorphism from `R ⊗ (tameKernel k k(W) ⧸ constants and torsion)` onto the Galois
@@ -160,5 +209,22 @@ theorem coe_tameKernelQuotientGaloisDescent_apply [W.IsElliptic]
           (tameKernel.quotientRestriction k k' W.toAffine.FunctionField
             (W⁄k').toAffine.FunctionField).baseChange R x :=
   tameKernel.coe_quotientGaloisDescent_apply ..
+
+/-- **The inverse of `WeierstrassCurve.tameKernelQuotientGaloisDescent` is the transfer divided by
+`[k' : k]`**, for every list `l` that generates `k'(W)` over `k(W)`. -/
+theorem finrank_nsmul_tameKernelQuotientGaloisDescent_symm_apply [W.IsElliptic]
+    {l : List (W⁄k').toAffine.FunctionField}
+    (h : IntermediateField.adjoin W.toAffine.FunctionField {b | b ∈ l} = ⊤)
+    (y : ((tameKernelQuotientGaloisRepresentation k' W).baseChange R).invariants) :
+    finrank k k' • (tameKernelQuotientGaloisDescent k' W R hR).symm y =
+      (tameKernel.quotientTransfer W.toAffine.isFunctionField
+        W.toAffine.isIntegrallyClosedIn_functionField
+        (constantCompositum_functionField_eq_top k' W) h).baseChange R
+          (y : R ⊗[ℤ] (tameKernel k' (W⁄k').toAffine.FunctionField ⧸
+            tameKernel.constantsSupTorsion k' (W⁄k').toAffine.FunctionField)) := by
+  rw [← finrank_functionFieldBaseChange k' W, tameKernelQuotientGaloisDescent,
+    LinearEquiv.trans_symm, LinearEquiv.trans_apply,
+    tameKernel.finrank_nsmul_quotientGaloisDescent_symm_apply _ _ _ h, LinearEquiv.ofEq_symm,
+    LinearEquiv.coe_ofEq_apply]
 
 end WeierstrassCurve

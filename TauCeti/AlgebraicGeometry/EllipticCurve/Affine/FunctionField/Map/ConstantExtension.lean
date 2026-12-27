@@ -7,8 +7,10 @@ module
 
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.FunctionField.Map.Basic
 public import TauCeti.FieldTheory.FunctionField.GeometricDegree
+import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.FunctionField.Finrank
 import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.FunctionField.GeneratedByY
 import TauCeti.FieldTheory.FunctionField.ConstantExtension.Algebraic
+import TauCeti.FieldTheory.FunctionField.ConstantExtension.LinearDisjoint
 
 /-!
 # Weierstrass function fields under constant field extension
@@ -29,6 +31,7 @@ available for Weierstrass curves.
 * `WeierstrassCurve.isScalarTower_functionFieldBaseChangeAlgebra`: it extends the structure of a
   `k`-algebra.
 * `WeierstrassCurve.constantCompositum_functionField_eq_top`: `k'(W) = k(W) · k'`.
+* `WeierstrassCurve.finrank_functionFieldBaseChange`: `[k'(W) : k(W)] = [k' : k]`.
 * `WeierstrassCurve.finiteDimensional_functionFieldBaseChange` and
   `WeierstrassCurve.isGalois_functionFieldBaseChange`: `k'(W) / k(W)` is finite, respectively
   Galois, if `k' / k` is.
@@ -38,7 +41,7 @@ public section
 
 open TauCeti
 
-open scoped WeierstrassCurve
+open scoped RatFunc WeierstrassCurve
 
 namespace WeierstrassCurve
 
@@ -52,13 +55,6 @@ noncomputable abbrev functionFieldBaseChangeAlgebra :
   (Affine.FunctionField.map W.toAffine (algebraMap k k')).toAlgebra
 
 attribute [local instance] functionFieldBaseChangeAlgebra
-
-/-- The algebra map of `WeierstrassCurve.functionFieldBaseChangeAlgebra` is
-`WeierstrassCurve.Affine.FunctionField.map`. -/
-theorem algebraMap_functionFieldBaseChangeAlgebra :
-    algebraMap W.toAffine.FunctionField (W⁄k').toAffine.FunctionField =
-      Affine.FunctionField.map W.toAffine (algebraMap k k') :=
-  (rfl)
 
 /-- The embedding `k(W) → k'(W)` is linear over `k`. -/
 theorem isScalarTower_functionFieldBaseChangeAlgebra :
@@ -76,6 +72,24 @@ theorem constantCompositum_functionField_eq_top :
   exact IntermediateField.adjoin.mono _ _ _ <| Set.pair_subset
     ⟨_, Affine.FunctionField.map_genericX W.toAffine (algebraMap k k')⟩
     ⟨_, Affine.FunctionField.map_genericY W.toAffine (algebraMap k k')⟩
+
+/-- **Extending the constants keeps the degree**: `[k'(W) : k(W)] = [k' : k]` for every field
+extension `k' / k`. -/
+theorem finrank_functionFieldBaseChange :
+    Module.finrank W.toAffine.FunctionField (W⁄k').toAffine.FunctionField =
+      Module.finrank k k' := by
+  have := isScalarTower_functionFieldBaseChangeAlgebra k' W
+  have hcomp := constantCompositum_functionField_eq_top k' W
+  -- Both function fields have degree two over the rational functions in `x`.
+  have H := linearDisjoint_of_finrank_ratFunc_eq (k := k) hcomp
+    (by
+      rw [← RatFunc.algebraMap_X, ← RatFunc.algebraMap_X,
+        ← IsScalarTower.algebraMap_apply (Polynomial k) (RatFunc k),
+        ← IsScalarTower.algebraMap_apply (Polynomial k') (RatFunc k')]
+      exact Affine.FunctionField.map_algebraMap_X W.toAffine (algebraMap k k'))
+    (by rw [Affine.finrank_functionField, Affine.finrank_functionField])
+  rw [← finrank_constantCompositum_eq_finrank_of_linearDisjoint _ _ _ H, hcomp,
+    IntermediateField.finrank_top']
 
 /-- `k'(W) / k(W)` is finite if `k' / k` is. -/
 theorem finiteDimensional_functionFieldBaseChange [FiniteDimensional k k'] :

@@ -37,6 +37,9 @@ image of `K₂(k)`.
 * `TauCeti.SymbolCandidate.toK2_mem_tameKernel_iff`: the class of `α` lies in the tame kernel
   exactly when `α` has tame value one at every place.
 * `TauCeti.degreeMap_algebraMap_mem_tameKernel`: the image of `K₂ᴹ(k)` lies in the tame kernel.
+* `TauCeti.Place.tameHom_map`: transport of the tame symbol along an isomorphism.
+* `TauCeti.degreeMap_mem_tameKernel_iff`: an isomorphism over `k` carries tame kernels to tame
+  kernels.
 
 ## References
 
@@ -124,5 +127,39 @@ theorem degreeMap_algebraMap_mem_tameKernel (y : MilnorK.degree k 2) :
     MilnorK.degreeMap (algebraMap k K) 2 y ∈ tameKernel k K :=
   degreeMap_mem_of_forall_toK2_single_mem _ (fun c d ↦ toK2_mem_tameKernel_iff.2 fun P ↦ by
     rw [tame_single, P.tameValue_of_ord_eq_zero (by simp) (by simp), one_zpow]) y
+
+/-! ### Transport along isomorphisms -/
+
+section Map
+
+variable {K' : Type*} [Field K'] [Algebra k K']
+
+/-- **Transport of the tame symbol**: along an isomorphism `e`, the tame symbol at `P.map e` of the
+image of `x` is the image of the tame symbol of `x` at `P`. -/
+theorem Place.tameHom_map (e : K ≃ₐ[k] K') (P : Place k K) (x : MilnorK.degree K 2) :
+    (P.map e).tameHom (MilnorK.degreeMap (e : K →+* K') 2 x) =
+      (Units.map (P.residueFieldEquivMap e : P.ResidueField →* (P.map e).ResidueField)).toAdditive
+        (P.tameHom x) := by
+  obtain ⟨α, rfl⟩ := toK2_surjective x
+  induction α using Finsupp.induction_linear with
+  | zero => simp
+  | add α β hα hβ => simp only [map_add, hα, hβ]
+  | single fg n =>
+    rw [degreeMap_toK2_single, tameHom_toK2, tameHom_toK2, tame_single, tame_single]
+    exact congrArg Additive.ofMul ((congrArg (· ^ n) (P.tameValue_map e fg.1 fg.2)).trans
+      (map_zpow _ _ n).symm)
+
+/-- **An isomorphism over `k` carries tame kernels to tame kernels.** -/
+theorem degreeMap_mem_tameKernel_iff (e : K ≃ₐ[k] K') {x : MilnorK.degree K 2} :
+    MilnorK.degreeMap (e : K →+* K') 2 x ∈ tameKernel k K' ↔ x ∈ tameKernel k K := by
+  rw [mem_tameKernel_iff, mem_tameKernel_iff, ← (Place.mapEquiv e).forall_congr_right]
+  refine forall_congr' fun P ↦ ?_
+  let φ := Units.map (P.residueFieldEquivMap e : P.ResidueField →* (P.map e).ResidueField)
+  have hφ : Function.Injective φ.toAdditive :=
+    Units.map_injective (P.residueFieldEquivMap e).injective
+  rw [Place.mapEquiv_apply, Place.tameHom_map]
+  exact map_eq_zero_iff φ.toAdditive hφ
+
+end Map
 
 end TauCeti
