@@ -29,6 +29,12 @@ is needed: module endofunctors commute with the action of `C` through their line
   lineators of module endofunctors.
 * `TauCeti.ModuleFunctor.actionLeftUnitProdIso F`: the action of `(𝟙_ C, F)` is `F`, naturally in
   equivariant transformations.
+
+## References
+
+* [P. Etingof, S. Gelaki, D. Nikshych, V. Ostrik, *Tensor categories*][egno15],
+  Proposition 7.11.1 and §7.12 (Definition 7.12.2 and Example 7.12.3).
+  Their lineator `F(X ⊗ m) → X ⊗ F(m)` corresponds to `δₗ`.
 -/
 
 public section
@@ -221,8 +227,7 @@ lineator of the first module endofunctor. -/
 /-- The action of `(𝟙_ C, F)` is the module endofunctor `F`, through the action unitor. -/
 def actionLeftUnitProdIso (F : ModuleFunctor R C M M) :
     actionLeft M ((𝟙_ C, F) : C × ModuleFunctor R C M M) ≅ F.toFunctor :=
-  NatIso.ofComponents (fun m ↦ λₗ (F.toFunctor.obj m)) fun f ↦
-    (actionUnitIso_hom_naturality (F.toFunctor.map f)).symm
+  Functor.isoWhiskerLeft F.toFunctor (actionUnitNatIso C M)
 
 /-- The forward unit comparison is the action unitor. -/
 @[simp] theorem actionLeftUnitProdIso_hom_app (F : ModuleFunctor R C M M) (m : M) :
