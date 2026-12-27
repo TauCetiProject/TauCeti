@@ -13,6 +13,7 @@ import Mathlib.LinearAlgebra.Isomorphisms
 import Mathlib.RingTheory.Ideal.Quotient.Operations
 import TauCeti.Algebra.Module.LinearMap.EndQuotient
 import TauCeti.RingTheory.Ideal.Operations
+import TauCeti.RingTheory.Ideal.Span.Basic
 
 /-!
 # Lifting projectivity along a nilpotent element
@@ -111,19 +112,21 @@ private theorem exists_linearMap_ker_sub_mem (b : Basis ι A F) (hπ : Function.
     Submodule.subtype_apply] at this
   rw [this, LinearMap.mem_ker.mp x.property, Submodule.Quotient.mk_zero, map_zero]
 
-/-- The main argument, for a cover `π : F → M` by a free module `F` with basis `b`. It is stated
-for an abstract `F`, rather than for `M →₀ A`, because instance search does not find the ring
-structure on the endomorphisms of a submodule of `M →₀ A`. -/
-private theorem of_quotient_smul_top_of_surjective (b : Basis ι A F) (hπ : Function.Surjective π)
-    (hϖ : IsNilpotent ϖ)
+/-- **Projectivity lifts along a nilpotent element.** Let `ϖ` be nilpotent in `A`. If
+`M ⧸ ϖ M` is projective over `A ⧸ ϖ A` and every element of `M` killed by `ϖ` lies in
+`ann(ϖ) • M`, then `M` is projective over `A`. -/
+theorem of_quotient_smul_top (hϖ : IsNilpotent ϖ)
     [Projective (A ⧸ Ideal.span {ϖ}) (M ⧸ Ideal.span {ϖ} • (⊤ : Submodule A M))]
     (hM : ∀ x : M, ϖ • x = 0 → x ∈ (Ideal.span {ϖ}).annihilator • (⊤ : Submodule A M)) :
     Projective A M := by
+  -- Cover `M` by a free module `F`. It is kept abstract, because instance search does not find the
+  -- ring structure on the endomorphisms of a submodule of `M →₀ A`.
+  obtain ⟨F, _, _, ⟨b⟩, π, hπ⟩ : ∃ (F : Type _) (_ : AddCommGroup F) (_ : Module A F),
+      Nonempty (Basis M A F) ∧ ∃ π : F →ₗ[A] M, Function.Surjective π :=
+    ⟨M →₀ A, _, _, ⟨Finsupp.basisSingleOne⟩, _, Finsupp.linearCombination_id_surjective A M⟩
   set K := LinearMap.ker π
   have := Projective.of_basis b
-  have hI : IsNilpotent (Ideal.span {ϖ}) := by
-    obtain ⟨n, hn⟩ := hϖ
-    exact ⟨n, by simp [Ideal.span_singleton_pow, hn]⟩
+  have hI : IsNilpotent (Ideal.span {ϖ}) := Ideal.isNilpotent_span_singleton.mpr hϖ
   -- A map `r₀ : F → K` which is the identity on `K` modulo `ϖ K` restricts to a unit of `End K`.
   obtain ⟨r₀, hr₀⟩ := exists_linearMap_ker_sub_mem (ϖ := ϖ) b hπ
   have hu : IsUnit (r₀ ∘ₗ K.subtype) := by
@@ -150,15 +153,5 @@ private theorem of_quotient_smul_top_of_surjective (b : Basis ι A F) (hπ : Fun
   have hsymm : (π.quotKerEquivOfSurjective hπ).symm (π c) = K.mkQ c := by
     rw [LinearEquiv.symm_apply_eq, mkQ_apply, LinearMap.quotKerEquivOfSurjective_apply_mk]
   simp [hsymm, t, LinearMap.mem_ker.mp (r c).property]
-
-/-- **Projectivity lifts along a nilpotent element.** Let `ϖ` be nilpotent in `A`. If
-`M ⧸ ϖ M` is projective over `A ⧸ ϖ A` and every element of `M` killed by `ϖ` lies in
-`ann(ϖ) • M`, then `M` is projective over `A`. -/
-theorem of_quotient_smul_top (hϖ : IsNilpotent ϖ)
-    [Projective (A ⧸ Ideal.span {ϖ}) (M ⧸ Ideal.span {ϖ} • (⊤ : Submodule A M))]
-    (hM : ∀ x : M, ϖ • x = 0 → x ∈ (Ideal.span {ϖ}).annihilator • (⊤ : Submodule A M)) :
-    Projective A M :=
-  of_quotient_smul_top_of_surjective (Finsupp.basisSingleOne (R := A) (ι := M))
-    (Finsupp.linearCombination_id_surjective A M) hϖ hM
 
 end Module.Projective

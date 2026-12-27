@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Homology.DG.Algebra.Cohomology
-public import TauCeti.RingTheory.Kaehler.DeRham.LieDerivative
+public import TauCeti.RingTheory.Kaehler.DeRham.LieDerivative.Basic
 
 /-!
 # Lie derivatives on algebraic de Rham cohomology

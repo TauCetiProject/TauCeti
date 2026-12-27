@@ -100,8 +100,7 @@ theorem exists_isIsogeny_isKernelPair (A : AbelianVariety K) [GrpObj H] (i : H �
     exact (isIsogeny_mulBy A hn).isFinite.toIsAffineHom
   obtain ⟨B, q, -, hq, hk⟩ := A'.exists_isIsogeny_isKernelPair_of_finrank i' hH
   obtain ⟨q', hq'⟩ : ∃ q' : A ⟶ B.toAbelianVariety, Hom.toOverHom q' = AbelianScheme.toOverHom q :=
-    ⟨AbelianScheme.toAbelianVarietyFunctor.map q,
-      AbelianScheme.toOverHom_toAbelianVarietyFunctor_map q⟩
+    ⟨AbelianScheme.toAbelianVarietyHom q, AbelianScheme.toOverHom_toAbelianVarietyHom q⟩
   refine ⟨B.toAbelianVariety, q', ?_, ?_⟩
   · rw [isIsogeny_iff, Hom.toSchemeHom, hq']
     exact ⟨hq.isFinite, hq.surjective⟩

@@ -31,6 +31,8 @@ proves that the walk is `Z` read at the ends of its blocks of equal entries:
   `Z(rep a) - c`, and its copies are recorded at the `c` consecutive heights
   `Z(rep a) - c, …, Z(rep a) - 1`, not all at `Z(rep a) - 1`. For `α = (1/2, 1/2)`,
   `β = (1, 1)` the walk is `0, 1, 2, 1, 0` and the two copies of `1/2` are recorded at `0` and `1`.
+* inside the block of a class of `α` the walk stays at or below `Z` of its representative, and
+  inside a block of `β` at or above it.
 
 The swap reflects the walk and negates `Z`, and a shift by `μ` translates `Z` at the shifted
 representatives by `-Z(1 - rep μ)`.
@@ -47,9 +49,10 @@ representatives by `-Z(1 - rep μ)`.
   `height_card_filter_rep_le`, `height_succ_eq_countingFunction` and its behaviour
   `countingFunction_vadd_rep_add` under shifts.
 * `TauCeti.Hypergeometric.Parameters.blockStart`: the position of the block of a class, with
-  `take_count_drop_blockStart`, `height_blockStart`, the block form
-  `height_blockStart_add_of_mem_α`, and `blockStart_le`, `lt_blockStart_add_count` (every entry
-  lies in the block of its class).
+  `take_count_drop_blockStart`, `getElem_sortedReps_of_le_of_lt`, `height_blockStart`, the block
+  form `height_blockStart_add_of_mem_α`, `blockStart_le`, `lt_blockStart_add_count` (every entry
+  lies in the block of its class), and the bounds `height_succ_le_countingFunction`,
+  `countingFunction_le_height_succ` inside a block.
 
 ## References
 
@@ -263,6 +266,13 @@ private theorem card_filter_rep_le (s : Multiset (AddCircle (1 : ℚ))) (a : Add
   rw [Multiset.count_eq_card_filter_eq, ← Multiset.card_add, Multiset.filter_add_filter]
   simp [le_iff_lt_or_eq, rep_inj, eq_comm, h]
 
+/-- The block of a class `a` ends within the sorted list. -/
+theorem blockStart_add_count_le (a : AddCircle (1 : ℚ)) :
+    P.blockStart a + (P.α + P.β).count a ≤ 2 * P.degree := by
+  rw [blockStart, ← card_filter_rep_le]
+  calc _ ≤ Multiset.card (P.α + P.β) := Multiset.card_le_card (Multiset.filter_le _ _)
+    _ = 2 * P.degree := by simp [two_mul]
+
 /-- The block of a class `a`: the `c` entries of `sortedReps` from position `blockStart a` on,
 with `c` the multiplicity of `a` in `α + β`, all equal `rep a`. -/
 theorem take_count_drop_blockStart (a : AddCircle (1 : ℚ)) :
@@ -279,8 +289,7 @@ theorem take_count_drop_blockStart (a : AddCircle (1 : ℚ)) :
       List.drop_countP_eq_filter (hpw.imp fun hxy ↦ by simpa using fun h ↦ hxy.trans_lt h)]
     exact List.filter_congr fun x _ ↦ by simp only [← decide_not, not_lt]
   have hlen : P.blockStart a + (P.α + P.β).count a ≤ P.sortedReps.length := by
-    rw [blockStart, ← card_filter_rep_le, ← Multiset.coe_card, coe_sortedReps, Multiset.card_map]
-    exact Multiset.card_le_card (Multiset.filter_le _ _)
+    simpa using P.blockStart_add_count_le a
   rw [List.eq_replicate_iff]
   refine ⟨by rw [List.length_take, List.length_drop]; omega, fun q hq ↦ le_antisymm ?_ ?_⟩
   · rw [List.take_drop, hle] at hq
@@ -366,6 +375,29 @@ theorem lt_blockStart_add_count (hi : i < P.sortedReps.length) :
     obtain ⟨m, hm, rfl⟩ := List.mem_take_iff_getElem.1 hy
     simpa [← hx] using P.sortedLE_sortedReps.getElem_le_getElem_of_le (by omega : m ≤ i)
 
+/-- Every position in the block of a class `a` holds `rep a`. -/
+theorem getElem_sortedReps_of_le_of_lt (h₁ : P.blockStart a ≤ i)
+    (h₂ : i < P.blockStart a + (P.α + P.β).count a) :
+    P.sortedReps[i]'(by rw [length_sortedReps]; have := P.blockStart_add_count_le a; omega) =
+      rep a := by
+  have hlen := P.blockStart_add_count_le a
+  have hget := List.getElem_of_eq (P.take_count_drop_blockStart a) (i := i - P.blockStart a)
+    (by rw [List.length_take, List.length_drop, length_sortedReps]; omega)
+  simpa [List.getElem_take, List.getElem_drop, Nat.add_sub_cancel' h₁] using hget
+
+/-- Inside the block of a class of `α` the walk climbs to `Z` of its representative, so it stays
+at or below that value. -/
+theorem height_succ_le_countingFunction (hi : i < P.sortedReps.length)
+    (hα : (P.sortedReps[i] : AddCircle (1 : ℚ)) ∈ P.α) :
+    P.height (i + 1) ≤ P.countingFunction P.sortedReps[i] := by
+  have h₁ := P.blockStart_le hi
+  have h₂ := P.lt_blockStart_add_count hi
+  rw [P.count_add_of_mem_α hα] at h₂
+  have h := P.height_blockStart_add_of_mem_α hα
+    (j := i + 1 - P.blockStart (P.sortedReps[i] : AddCircle (1 : ℚ))) (by omega)
+  rw [Nat.add_sub_cancel' (by omega), P.rep_coe_of_mem_sortedReps (List.getElem_mem hi)] at h
+  omega
+
 /-! ### The swap -/
 
 @[simp]
@@ -393,6 +425,14 @@ theorem height_swap (i : ℕ) : P.swap.height i = -P.height i := by
 @[simp]
 theorem countingFunction_swap (x : ℚ) : P.swap.countingFunction x = -P.countingFunction x := by
   simp [countingFunction]
+
+/-- Inside the block of a class of `β` the walk descends to `Z` of its representative, so it
+stays at or above that value. This is `height_succ_le_countingFunction` for the swap. -/
+theorem countingFunction_le_height_succ (hi : i < P.sortedReps.length)
+    (hβ : (P.sortedReps[i] : AddCircle (1 : ℚ)) ∈ P.β) :
+    P.countingFunction P.sortedReps[i] ≤ P.height (i + 1) := by
+  simpa using P.swap.height_succ_le_countingFunction (i := i) (by simpa using hi)
+    (by simpa [swap_α] using hβ)
 
 /-! ### Shifts -/
 

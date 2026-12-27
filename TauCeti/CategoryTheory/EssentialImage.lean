@@ -16,7 +16,9 @@ essential image (`CategoryTheory.Functor.essImage_op`).
 
 Natural transformations between functors out of the target of an essentially surjective functor are
 determined by their components on the image of that functor
-(`CategoryTheory.NatTrans.ext_of_essSurj`).
+(`CategoryTheory.NatTrans.ext_of_essSurj`). The supremum of an isomorphism-invariant function over
+the target of such a functor is the supremum over its values
+(`CategoryTheory.Functor.iSup_comp_obj`).
 -/
 
 public section
@@ -31,6 +33,14 @@ image of `F`. -/
 lemma essImage_op (F : C ⥤ D) : F.op.essImage = F.essImage.op := by
   ext Y
   exact ⟨fun ⟨X, ⟨e⟩⟩ ↦ ⟨X.unop, ⟨e.symm.unop⟩⟩, fun ⟨X, ⟨e⟩⟩ ↦ ⟨.op X, ⟨e.symm.op⟩⟩⟩
+
+/-- For an essentially surjective functor `F : C ⥤ D` and a function `f` on the objects of `D` that
+takes equal values at isomorphic objects, the supremum of `f` over the objects `F.obj X` is its
+supremum over all objects of `D`. -/
+theorem iSup_comp_obj (F : C ⥤ D) [F.EssSurj] {α : Type*} [SupSet α] {f : D → α}
+    (hf : ∀ ⦃X Y : D⦄, (X ≅ Y) → f X = f Y) : ⨆ X, f (F.obj X) = ⨆ Y, f Y :=
+  congrArg sSup ((Set.range_comp_subset_range F.obj f).antisymm
+    (Set.range_subset_iff.2 fun Y ↦ ⟨F.objPreimage Y, hf (F.objObjPreimageIso Y)⟩))
 
 end CategoryTheory.Functor
 

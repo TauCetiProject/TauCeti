@@ -113,20 +113,12 @@ theorem surjective_algebraMap_residueField_of_forall_exists_map_sub_lt
     (h : ∀ c : F, c ≠ 0 → ∃ a : K, vF (c - algebraMap K F a) < vF c) :
     Function.Surjective (algebraMap (ResidueField K₀) (ResidueField F₀)) := by
   intro r
-  obtain ⟨y, rfl⟩ := residue_surjective r
-  rcases eq_or_ne (y : F) 0 with hy | hy
-  · refine ⟨0, ?_⟩
-    rw [map_zero, eq_comm, residue_eq_zero_iff, show y = 0 from Subtype.ext hy]
-    exact zero_mem _
-  -- An approximation `a` of `y` lies in `K₀` and has the residue of `y`.
-  obtain ⟨a, ha⟩ := h y hy
-  have hva : vF (algebraMap K F a) = vF y := vF.map_eq_of_sub_lt (by rwa [vF.map_sub_swap])
+  obtain ⟨a, ha, rfl⟩ := vF.exists_residue_eq_of_forall_exists_map_sub_lt (algebraMap K F)
+    (fun y hy ↦ (h y (vF.ne_zero_iff.1 (hy ▸ one_ne_zero))).imp fun _ hb ↦
+      (vF.map_sub_swap _ _).trans_lt (hb.trans_eq hy)) r
   have haK : a ∈ K₀ := by
-    rw [mem_valuationSubring_iff, ← val_map_le_one_iff vK vF, hva]
-    exact y.property
-  refine ⟨residue K₀ ⟨a, haK⟩, ?_⟩
-  rw [algebraMap_residue_eq_residue_algebraMap, eq_comm, vF.residue_eq_residue_iff_sub_lt_one]
-  simpa [coe_algebraMap_valuationSubring_eq] using ha.trans_le y.property
+    rwa [mem_valuationSubring_iff, ← val_map_le_one_iff vK vF, ← mem_valuationSubring_iff]
+  exact ⟨residue K₀ ⟨a, haK⟩, algebraMap_residue_eq_residue_algebraMap ..⟩
 
 /-- **Immediate extensions are those approximated by the base.** An extension `vF` of `vK` has
 ramification index `[Γ_F : Γ_K] = 1` and surjective residue field map `k_K → k_F` exactly when
