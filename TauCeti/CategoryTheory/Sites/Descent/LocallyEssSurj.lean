@@ -493,4 +493,24 @@ theorem full_precomp (J : GrothendieckTopology C) [η.IsLocallyFull J]
 
 end Prestack
 
+variable (J) in
+/-- A prestack that receives a strong transformation which is full on fibres and locally
+essentially surjective, from a pseudofunctor with thin fibres, has thin fibres. -/
+theorem isThin_obj_of_isLocallyEssSurj (η : StrongTrans F G) [η.IsLocallyEssSurj J]
+    [G.IsPrestack J] [∀ V : C, (η.app (.mk (op V))).toFunctor.Full]
+    (hF : ∀ V : C, Quiver.IsThin (F.obj (.mk (op V)))) (U : C) :
+    Quiver.IsThin (G.obj (.mk (op U))) := by
+  intro M N
+  refine ⟨fun φ ψ ↦ ?_⟩
+  obtain ⟨R, hR, hM⟩ := IsLocallyEssSurj.exists_covering_lift (η := η) (J := J) M
+  obtain ⟨S, hS, hN⟩ := IsLocallyEssSurj.exists_covering_lift (η := η) (J := J) N
+  refine IsPrestack.hom_ext (J.intersection_covering hR hS) fun V f hf ↦ ?_
+  obtain ⟨x, ⟨ex⟩⟩ := hM f hf.1
+  obtain ⟨y, ⟨ey⟩⟩ := hN f hf.2
+  have : Subsingleton (x ⟶ y) := hF V x y
+  have : Subsingleton ((η.app (.mk (op V))).toFunctor.obj x ⟶
+      (η.app (.mk (op V))).toFunctor.obj y) :=
+    ((η.app (.mk (op V))).toFunctor.map_surjective).subsingleton
+  exact (ex.homCongr ey).symm.subsingleton.elim _ _
+
 end CategoryTheory.Pseudofunctor.StrongTrans
