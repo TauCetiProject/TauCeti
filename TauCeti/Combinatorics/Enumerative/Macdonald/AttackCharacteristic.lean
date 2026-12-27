@@ -553,8 +553,7 @@ theorem attackInv_standardize_reading {α : Type*} [LinearOrder α]
   congr 1
   apply filter_congr
   intro e he
-  simpa only [Function.comp_apply, Equiv.apply_symm_apply] using
-    Tuple.standardize_lt_standardize_iff_of_lt (w ∘ ρ) (hE e he)
+  exact Tuple.standardize_comp_lt_iff_of_symm_lt w ρ (hE e he)
 
 /-- The fundamental expansion of an attack characteristic function with weighted corners.
 The permutation `ρ` sends reading positions to original positions; both attacks and corners
@@ -577,8 +576,7 @@ theorem attackCharacteristic_eq_sum_fundamental [CommSemiring R]
     apply prod_congr
     · apply filter_congr
       intro c hc
-      simpa only [Function.comp_apply, Equiv.apply_symm_apply] using
-        (Tuple.standardize_le_standardize_iff (i := w ∘ ρ) (hK c hc).le)
+      exact Tuple.standardize_comp_le_iff_of_symm_le (hK c hc).le
     · intros; rfl
   rw [attackCharacteristic_def, ← sum_fiberwise univ (fun w : Fin n → Fin m =>
     Tuple.standardize (w ∘ ρ))]

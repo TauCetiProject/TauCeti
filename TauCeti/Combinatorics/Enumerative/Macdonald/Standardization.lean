@@ -51,30 +51,39 @@ increasing row area and then from bottom to top. The result labels the original 
 permutation, rather than changing the order of the rows. -/
 def parkingStandardize {α : Type*} [LinearOrder α] (a : Fin n → Fin n) (w : Fin n → α) :
     Equiv.Perm (Fin n) :=
-  Tuple.standardize (w ∘ Tuple.sort a) * (Tuple.sort a)⁻¹
+  Tuple.standardize fun x ↦ toLex (w x, a x)
+
+/-- Parking standardization is the standardization of the word read in diagonal order,
+relabelled back to the original rows. -/
+theorem parkingStandardize_eq_mul {α : Type*} [LinearOrder α]
+    (a : Fin n → Fin n) (w : Fin n → α) :
+    parkingStandardize a w = Tuple.standardize (w ∘ Tuple.sort a) * (Tuple.sort a)⁻¹ := by
+  rw [← Tuple.standardize_def, Tuple.standardize_mul_standardize, parkingStandardize]
+  simp only [Function.comp_apply, Tuple.standardize_def, Equiv.Perm.inv_def,
+    Equiv.apply_symm_apply]
 
 @[simp]
 theorem parkingStandardize_apply {α : Type*} [LinearOrder α]
     (a : Fin n → Fin n) (w : Fin n → α) (i : Fin n) :
-    parkingStandardize a w i = Tuple.standardize (w ∘ Tuple.sort a) ((Tuple.sort a).symm i) :=
-  (rfl)
+    parkingStandardize a w i = Tuple.standardize (w ∘ Tuple.sort a) ((Tuple.sort a).symm i) := by
+  rw [parkingStandardize_eq_mul]
+  rfl
 
 /-- Standardized labels compare lexicographically by label, area and original row. -/
 theorem parkingStandardize_lt_parkingStandardize_iff {α : Type*} [LinearOrder α]
     (a : Fin n → Fin n) (w : Fin n → α) (i j : Fin n) :
     parkingStandardize a w i < parkingStandardize a w j ↔
       w i < w j ∨ (w i = w j ∧ (a i < a j ∨ (a i = a j ∧ i < j))) := by
-  rw [parkingStandardize_apply, parkingStandardize_apply,
-    Tuple.standardize_lt_standardize_iff, Prod.Lex.toLex_lt_toLex]
-  simp only [Function.comp_apply, Equiv.apply_symm_apply]
-  rw [← Equiv.Perm.inv_def, ← Tuple.standardize_def,
-    Tuple.standardize_lt_standardize_iff, Prod.Lex.toLex_lt_toLex]
+  rw [parkingStandardize, Tuple.standardize_lt_standardize_iff, Prod.Lex.toLex_lt_toLex,
+    Prod.Lex.toLex_lt_toLex]
+  simp only [toLex_inj, Prod.mk.injEq]
+  tauto
 
 /-- A permutation of the row labels is already standardized. -/
 @[simp]
 theorem parkingStandardize_perm (a : Fin n → Fin n) (σ : Equiv.Perm (Fin n)) :
     parkingStandardize a σ = σ := by
-  simp only [parkingStandardize, ← Equiv.Perm.coe_mul, Tuple.standardize_coe,
+  simp only [parkingStandardize_eq_mul, ← Equiv.Perm.coe_mul, Tuple.standardize_coe,
     mul_inv_cancel_right]
 
 /-- Every attack points forwards in diagonal reading order. -/
@@ -96,16 +105,14 @@ theorem parkingStandardize_lt_iff_of_attack {α : Type*} [LinearOrder α]
     {i j : Fin n} (h : attack a i j) :
     parkingStandardize a w j < parkingStandardize a w i ↔ w j < w i := by
   simp only [parkingStandardize_apply]
-  simpa only [Function.comp_apply, Equiv.apply_symm_apply] using
-    Tuple.standardize_lt_standardize_iff_of_lt (w ∘ Tuple.sort a)
-      (sort_symm_lt_of_attack a h)
+  exact Tuple.standardize_comp_lt_iff_of_symm_lt w _ (sort_symm_lt_of_attack a h)
 
 /-- Diagonal standardization preserves `dinv`. -/
 @[simp]
 theorem wordDinv_parkingStandardize (a : Fin n → Fin n) (w : Fin n → Fin m) :
     wordDinv a (parkingStandardize a w) = wordDinv a w := by
   classical
-  simp only [wordDinv_eq_attackInv, parkingStandardize, Equiv.Perm.coe_mul,
+  simp only [wordDinv_eq_attackInv, parkingStandardize_eq_mul, Equiv.Perm.coe_mul,
     Equiv.Perm.inv_def]
   exact attackInv_standardize_reading (attackSet a) (Tuple.sort a)
     (fun e he => sort_symm_lt_of_attack a ((mem_attackSet a).mp he)) w
@@ -121,9 +128,7 @@ theorem wordParking_parkingStandardize (a : Fin n → Fin n)
   apply forall_congr'
   intro hc
   simp only [parkingStandardize_apply]
-  simpa only [Function.comp_apply, Equiv.apply_symm_apply] using
-    Tuple.standardize_lt_standardize_iff_of_lt (w ∘ Tuple.sort a)
-      (sort_symm_lt_of_mem_columnSet a hc)
+  exact Tuple.standardize_comp_lt_iff_of_symm_lt w _ (sort_symm_lt_of_mem_columnSet a hc)
 
 /-! ### Parking polynomials in the fundamental basis -/
 

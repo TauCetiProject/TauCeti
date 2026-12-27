@@ -75,6 +75,14 @@ theorem standardize_lt_standardize_iff_of_lt (i : Fin n → α) {x y : Fin n} (h
     standardize i y < standardize i x ↔ i y < i x := by
   simp [standardize_lt_standardize_iff, Prod.Lex.toLex_lt_toLex, hxy.not_gt]
 
+/-- Reading the word `w` in the order `ρ` and standardizing preserves the strict comparison of
+two positions whose reading positions are in increasing order. -/
+theorem standardize_comp_lt_iff_of_symm_lt (w : Fin n → α) (ρ : Equiv.Perm (Fin n)) {x y : Fin n}
+    (hxy : ρ.symm x < ρ.symm y) :
+    standardize (w ∘ ρ) (ρ.symm y) < standardize (w ∘ ρ) (ρ.symm x) ↔ w y < w x := by
+  simpa only [Function.comp_apply, Equiv.apply_symm_apply] using
+    standardize_lt_standardize_iff_of_lt (w ∘ ρ) hxy
+
 /-- **A word and its standardization have the same inversions**: the pairs of positions `x < y` in
 `s` at which the letters decrease. -/
 @[simp]
@@ -89,6 +97,14 @@ theorem standardize_le_standardize_iff {i : Fin n → α} {x y : Fin n} (hxy : x
     standardize i x ≤ standardize i y ↔ i x ≤ i y := by
   rw [← not_lt, standardize_lt_standardize_iff, not_lt, Prod.Lex.toLex_le_toLex]
   simp [hxy, ← le_iff_lt_or_eq]
+
+/-- Reading the word `w` in the order `ρ` and standardizing preserves the weak comparison of two
+positions whose reading positions are in weakly increasing order. -/
+theorem standardize_comp_le_iff_of_symm_le {w : Fin n → α} {ρ : Equiv.Perm (Fin n)}
+    {x y : Fin n} (hxy : ρ.symm x ≤ ρ.symm y) :
+    standardize (w ∘ ρ) (ρ.symm x) ≤ standardize (w ∘ ρ) (ρ.symm y) ↔ w x ≤ w y := by
+  simpa only [Function.comp_apply, Equiv.apply_symm_apply] using
+    standardize_le_standardize_iff (i := w ∘ ρ) hxy
 
 /-- A permutation `w` is the standardization of `i` exactly when `w x < w y` implies
 `(i x, x) < (i y, y)` in the lexicographic order. -/
