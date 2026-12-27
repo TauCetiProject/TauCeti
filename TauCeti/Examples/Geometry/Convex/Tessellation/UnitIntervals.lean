@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Convex.Tessellation.Basic
+public import TauCeti.Topology.Algebra.NonemptyCompacts
 
 import Mathlib.Algebra.Order.Interval.Set.Group
 import Mathlib.Algebra.Order.ToIntervalMod
@@ -21,7 +22,8 @@ The intervals `[n, n + 1]`, `n ∈ ℤ`, form a tessellation of `ℝ`
 meet in a common endpoint or not at all, and it is normal
 (`TauCeti.isNormal_range_unitIntervalCell`): its vertices are the integers, each of which lies in
 exactly the `2 = 1 - 0 + 1` cells `[j - 1, j]` and `[j, j + 1]`, and each cell is its own
-`1`-face, which lies in one cell.
+`1`-face, which lies in one cell. Translating it by an integer permutes its cells
+(`TauCeti.image_shift_intCast_range_unitIntervalCell`).
 -/
 
 public section
@@ -102,6 +104,35 @@ theorem isFaceToFace_range_unitIntervalCell : IsFaceToFace (range unitIntervalCe
       eq_empty_of_forall_notMem fun z hz ↦ by linarith [hz.1.2, hz.2.1]]
     exact isExposed_empty
 
+/-- Every vertex (`0`-face) of the unit interval `[m, m + 1]` is one of its two endpoints. -/
+theorem eq_or_eq_of_mem_faces_zero_unitIntervalCell {m : ℤ} {F : NonemptyCompacts ℝ}
+    (hF : F ∈ faces 0 (unitIntervalCell m)) : F = {(m : ℝ)} ∨ F = {(m : ℝ) + 1} := by
+  obtain ⟨hFm, hF0⟩ := mem_faces.1 hF
+  obtain ⟨z, hz⟩ := F.nonempty
+  have hFz : (F : Set ℝ) = {z} :=
+    ((vectorSpan_eq_bot_iff_subsingleton ℝ).1
+      (Submodule.finrank_eq_zero.1 hF0)).eq_singleton_of_mem hz
+  have hext : z ∈ extremePoints ℝ (Icc (m : ℝ) (m + 1)) := by
+    rw [← isExtreme_singleton, ← hFz, ← coe_unitIntervalCell]
+    exact hFm.isExtreme
+  rw [extremePoints_Icc (by linarith)] at hext
+  have hF : F = {z} := NonemptyCompacts.ext (by rw [hFz, NonemptyCompacts.coe_singleton])
+  rcases hext with rfl | rfl
+  exacts [Or.inl hF, Or.inr hF]
+
+/-- Translating the unit intervals by an integer permutes them. -/
+theorem image_shift_intCast_range_unitIntervalCell (n : ℤ) :
+    (fun K ↦ NonemptyCompacts.shift ((n : ℝ), K)) '' range unitIntervalCell =
+      range unitIntervalCell := by
+  have h : (fun K ↦ NonemptyCompacts.shift ((n : ℝ), K)) ∘ unitIntervalCell =
+      unitIntervalCell ∘ (· + n) := by
+    funext m
+    refine NonemptyCompacts.ext ?_
+    simp only [Function.comp_apply, NonemptyCompacts.coe_shift, coe_unitIntervalCell,
+      image_add_const_Icc, Int.cast_add]
+    ring_nf
+  rw [← range_comp, h, (add_right_surjective n).range_comp]
+
 /-- The integer `j` lies in exactly two unit intervals, `[j - 1, j]` and `[j, j + 1]`. -/
 theorem setOf_intCast_mem_unitIntervalCell (j : ℤ) :
     {K ∈ range unitIntervalCell | (j : ℝ) ∈ (K : Set ℝ)} =
@@ -139,18 +170,10 @@ theorem isNormal_range_unitIntervalCell : IsNormal (range unitIntervalCell) wher
       exact absurd hF (notMem_empty F)
     · -- A vertex is a single endpoint `j` of a cell, which lies in `[j - 1, j]` and `[j, j + 1]`.
       obtain ⟨_, ⟨m, rfl⟩, hFm⟩ := mem_tessFaces.1 hF
-      obtain ⟨hFm, hF0⟩ := mem_faces.1 hFm
-      have hsub : (F : Set ℝ).Subsingleton :=
-        (vectorSpan_eq_bot_iff_subsingleton ℝ).1 (Submodule.finrank_eq_zero.1 hF0)
-      obtain ⟨z, hz⟩ := F.nonempty
-      have hFz : (F : Set ℝ) = {z} := hsub.eq_singleton_of_mem hz
-      have hext : z ∈ extremePoints ℝ (Icc (m : ℝ) (m + 1)) := by
-        rw [← isExtreme_singleton, ← hFz, ← coe_unitIntervalCell]
-        exact hFm.isExtreme
-      rw [extremePoints_Icc (by linarith)] at hext
-      obtain ⟨j, rfl⟩ : ∃ j : ℤ, z = j := by
-        rcases hext with rfl | rfl
-        exacts [⟨m, rfl⟩, ⟨m + 1, by push_cast; ring⟩]
+      obtain ⟨j, hFz⟩ : ∃ j : ℤ, (F : Set ℝ) = {(j : ℝ)} := by
+        rcases eq_or_eq_of_mem_faces_zero_unitIntervalCell hFm with rfl | rfl
+        exacts [⟨m, NonemptyCompacts.coe_singleton _⟩,
+          ⟨m + 1, by rw [NonemptyCompacts.coe_singleton]; push_cast; rfl⟩]
       have hcells : {K ∈ range unitIntervalCell | (F : Set ℝ) ⊆ K} =
           {unitIntervalCell (j - 1), unitIntervalCell j} := by
         simp only [hFz, singleton_subset_iff, setOf_intCast_mem_unitIntervalCell]

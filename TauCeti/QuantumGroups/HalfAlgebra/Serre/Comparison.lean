@@ -137,14 +137,7 @@ theorem halfSerreToHalf_injective (hgen : ∀ i, IsGenericQuantumParameter (q ^ 
       (fun j => isEmptyElim j)
     rwa [halfSerreIdeal_eq_bot, ← h, mem_halfIdeal]
   · obtain ⟨i⟩ := hI
-    have hq : IsGenericQuantumParameter q := by
-      refine isGenericQuantumParameter_iff.mpr ⟨?_, fun n hn hpow => ?_⟩
-      · intro he
-        have hne := (hgen i).ne_zero
-        rw [he, zero_pow (D.symmetrizer_pos i).ne'] at hne
-        exact hne rfl
-      · apply (hgen i).pow_ne_one hn
-        rw [← pow_mul, Nat.mul_comm, pow_mul, hpow, one_pow]
+    have hq : IsGenericQuantumParameter q := (hgen i).of_pow
     exact halfSerreToHalf_injective_of_generic D q hfac hq
 
 /-- At generic simple-root parameters, the radical ideal of Lusztig's form is generated

@@ -57,6 +57,8 @@ derivatives.
   finite family of functionals on a real vector space of any dimension.
 * `Set.Finite.mem_convexHull_image_iff_forall_exists_apply_le'`: the same for a finite family of
   continuous functionals.
+* `LinearMap.convex_range_toContinuousLinearMap_iff`: in finite dimensions, a family of functionals
+  has convex image in the continuous dual exactly when it has convex image in the algebraic dual.
 
 ## References
 
@@ -70,6 +72,19 @@ open Set Module
 
 variable {V X : Type*} [AddCommGroup V] [Module ℝ V] [FiniteDimensional ℝ V]
   [TopologicalSpace X] {s : Set X} {ν : X → Dual ℝ V} {p : Dual ℝ V}
+
+/-- **Convexity in the algebraic and in the continuous dual.** On a finite-dimensional Hausdorff
+real topological vector space `W`, the set of values of a family `ν` of linear functionals is convex
+in the continuous dual exactly when it is convex in the algebraic dual. -/
+theorem LinearMap.convex_range_toContinuousLinearMap_iff {W X : Type*} [AddCommGroup W] [Module ℝ W]
+    [TopologicalSpace W] [IsTopologicalAddGroup W] [ContinuousSMul ℝ W] [T2Space W]
+    [FiniteDimensional ℝ W] {ν : X → Dual ℝ W} :
+    Convex ℝ (Set.range fun x ↦ (LinearMap.toContinuousLinearMap (ν x) : StrongDual ℝ W)) ↔
+      Convex ℝ (Set.range ν) := by
+  let e := LinearMap.toContinuousLinearMap (𝕜 := ℝ) (E := W) (F' := ℝ)
+  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
+  · simpa [← Set.range_comp, Function.comp_def, e] using h.linear_image e.symm.toLinearMap
+  · simpa [← Set.range_comp, Function.comp_def, e] using h.linear_image e.toLinearMap
 
 /-- **Convex hulls of compact families of functionals by support functions.** For a family `ν` of
 linear functionals on a finite-dimensional real vector space whose evaluations are continuous on

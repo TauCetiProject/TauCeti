@@ -19,8 +19,9 @@ sense over any field `K` with a parameter `v`. This file proves that three of th
 is not a root of unity in `K`, for instance in the field of fractions of `A`: the divided powers
 `Eᵢ^(n)` and `Fᵢ^(n)` and the toral binomials `[K_y; c choose n]` for `y` in the full coweight
 lattice. Their images generate the `R`-algebra `U_R` for every `R`, also when `v` is a root of unity
-in `R`. It follows that an `R`-submodule of a `U_R`-module is stable under `U_R` if it is stable
-under these elements.
+in `R`. This gives an induction principle for `U_R`, and an algebra homomorphism out of `U_R` is
+determined by its values on these elements. It also follows that an `R`-submodule of a `U_R`-module
+is stable under `U_R` if it is stable under these elements.
 
 ## Main results
 
@@ -29,6 +30,9 @@ under these elements.
 * `TauCeti.QuantizedEnvelopingAlgebra.specializedGenerators`: the images of the three families in
   `U_R`.
 * `TauCeti.QuantizedEnvelopingAlgebra.adjoin_specializedGenerators_eq_top`: they generate `U_R`.
+* `TauCeti.QuantizedEnvelopingAlgebra.integralFormBaseChange_induction`,
+  `TauCeti.QuantizedEnvelopingAlgebra.integralFormBaseChange_algHom_ext`: an induction principle for
+  `U_R`, and extensionality for algebra homomorphisms out of it.
 * `TauCeti.QuantizedEnvelopingAlgebra.smul_mem_of_specializedGenerators_subset`: a submodule stable
   under these generators is stable under `U_R`.
 * `TauCeti.QuantizedEnvelopingAlgebra.one_tmul_smul_mem_of_mem_adjoin`: the same for the subalgebra
@@ -131,6 +135,43 @@ theorem adjoin_specializedGenerators_eq_top :
   rw [← Algebra.TensorProduct.adjoin_one_tmul_image_eq_top (A := R) s hs]
   simp only [specializedGenerators, s, Set.image_union, ← Set.range_comp, Function.comp_def,
     specializedDividedE_def, specializedDividedF_def, specializedToralBinomial_def]
+
+/-- **Induction on the specialized integral form**: a predicate that holds on the images of the
+divided powers and of the toral binomials and on the scalars, and is closed under addition and
+multiplication, holds everywhere. -/
+@[elab_as_elim]
+theorem integralFormBaseChange_induction {P : IntegralFormBaseChange D R → Prop}
+    (dividedE : ∀ i n, P (specializedDividedE D R i n))
+    (dividedF : ∀ i n, P (specializedDividedF D R i n))
+    (toralBinomial : ∀ y c n, P (specializedToralBinomial D R y c n))
+    (scalar : ∀ r, P (algebraMap R _ r))
+    (add : ∀ x y, P x → P y → P (x + y)) (mul : ∀ x y, P x → P y → P (x * y))
+    (x : IntegralFormBaseChange D R) : P x := by
+  have hP : specializedGenerators D R ⊆ {x | P x} :=
+    (specializedGenerators_subset_iff D R).2 ⟨dividedE, dividedF, toralBinomial⟩
+  have hx : x ∈ Algebra.adjoin R (specializedGenerators D R) := by
+    rw [adjoin_specializedGenerators_eq_top]
+    exact Algebra.mem_top
+  induction hx using Algebra.adjoin_induction with
+  | mem y hy => exact Set.mem_ofPred.1 (hP hy)
+  | algebraMap r => exact scalar r
+  | add y z _ _ hy hz => exact add y z hy hz
+  | mul y z _ _ hy hz => exact mul y z hy hz
+
+/-- Two algebra homomorphisms out of the specialized integral form are equal when they agree on the
+images of the divided powers and of the toral binomials. The priority is above that of
+`Algebra.TensorProduct.ext`, which also applies to `U_R = R ⊗ U_A`. -/
+@[ext (high + 1)]
+theorem integralFormBaseChange_algHom_ext {B : Type*} [Semiring B] [Algebra R B]
+    {f g : IntegralFormBaseChange D R →ₐ[R] B}
+    (dividedE : ∀ i n, f (specializedDividedE D R i n) = g (specializedDividedE D R i n))
+    (dividedF : ∀ i n, f (specializedDividedF D R i n) = g (specializedDividedF D R i n))
+    (toralBinomial : ∀ y c n, f (specializedToralBinomial D R y c n) =
+      g (specializedToralBinomial D R y c n)) : f = g := by
+  have h : specializedGenerators D R ⊆ {x | f x = g x} :=
+    (specializedGenerators_subset_iff D R).2 ⟨dividedE, dividedF, toralBinomial⟩
+  exact AlgHom.ext_of_adjoin_eq_top (adjoin_specializedGenerators_eq_top D R)
+    fun _ hx => Set.mem_ofPred.1 (h hx)
 
 section Stable
 

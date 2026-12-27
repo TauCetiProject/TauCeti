@@ -12,6 +12,7 @@ public import Mathlib.RingTheory.RingHom.Flat
 import Mathlib.RingTheory.Ideal.Maps
 import Mathlib.Tactic.Algebraize
 import TauCeti.RingTheory.LocalRing.Module
+import TauCeti.RingTheory.RingHom.Basis
 
 /-!
 # Free ring homomorphisms
@@ -93,14 +94,9 @@ element of `S` is uniquely of the form `∑ i, v i * f (a i)`: then `v` is a bas
 through `f`. Since `R` and `S` are different types here, this also applies to an endomorphism
 `f : R →+* R` without confusing the module structure through `f` with multiplication. -/
 theorem of_bijective_sum_mul {ι : Type*} [Fintype ι] {f : R →+* S} (v : ι → S)
-    (hv : Function.Bijective fun a : ι → R ↦ ∑ i, v i * f (a i)) : f.Free := by
-  algebraize [f]
-  let e : (ι → R) →ₗ[R] S :=
-    { toFun a := ∑ i, v i * f (a i)
-      map_add' a b := by simp [mul_add, Finset.sum_add_distrib]
-      map_smul' c a := by
-        simp [Finset.mul_sum, RingHom.smul_toAlgebra, mul_left_comm] }
-  exact .of_equiv (LinearEquiv.ofBijective e hv)
+    (hv : Function.Bijective fun a : ι → R ↦ ∑ i, v i * f (a i)) : f.Free :=
+  letI := f.toAlgebra
+  .of_basis (basisOfBijectiveSumMul f v hv)
 
 end Free
 

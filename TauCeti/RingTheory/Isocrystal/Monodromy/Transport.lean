@@ -119,8 +119,7 @@ theorem isUnit_monodromyTransport {N : A} (hN : IsNilpotent N) (c : K) :
 theorem monodromyTransport_eq_one_sub_smul {N : A} (hN : N ^ 2 = 0) (c : K) :
     monodromyTransport c N = 1 - c • N := by
   have h : (-(c • N)) ^ 2 = 0 := by rw [neg_sq, smul_pow, hN, smul_zero]
-  rw [monodromyTransport_def, exp_eq_sum h]
-  simp [Finset.sum_range_succ, sub_eq_add_neg]
+  rw [monodromyTransport_def, exp_eq_one_add_of_sq_eq_zero h, sub_eq_add_neg]
 
 /-- For nilpotent monodromy, the transport is compatible with `K`-algebra homomorphisms. -/
 theorem map_monodromyTransport {B F : Type*} [Ring B] [Algebra K B] [Module ℚ B] [FunLike F A B]

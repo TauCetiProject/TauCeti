@@ -131,6 +131,16 @@ theorem simpleK_mem_gradedPiece (i : ι) : simpleK D q i ∈ gradedPiece D q 0 :
 theorem simpleKInv_mem_gradedPiece (i : ι) : simpleKInv D q i ∈ gradedPiece D q 0 :=
   simpleKInv_def D q i ▸ k_mem_gradedPiece (-D.simpleTorus i)
 
+/-- The torus map `K[Y] → U` takes values in degree `0`. -/
+theorem torusAlgHom_mem_gradedPiece (x : AddMonoidAlgebra K Y) :
+    torusAlgHom D q x ∈ gradedPiece D q 0 := by
+  induction x using AddMonoidAlgebra.induction_linear with
+  | zero => rw [map_zero]; exact zero_mem _
+  | add x y hx hy => rw [map_add]; exact add_mem hx hy
+  | single y c =>
+    rw [torusAlgHom_single]
+    exact Submodule.smul_mem _ _ (k_mem_gradedPiece y)
+
 /-- Multiplication respects `gradedPiece D q`, giving a graded monoid structure for all `q : K`. -/
 instance instGradedMonoid (D : CartanDatum ι X Y) (q : K) :
     SetLike.GradedMonoid (gradedPiece D q) :=
@@ -630,14 +640,27 @@ theorem coe_decompose_chevalleyInvolution (x : QuantizedEnvelopingAlgebra D q) (
   simpa only [AddMonoidHom.coe_ofClass] using h.symm
 
 /-- On any homogeneous element `x ∈ gradedPiece D q c`, diagonal rescaling `rescale D q s` acts
+by multiplication by the scalar `TauCeti.GradedAlgebra.rescaleChar s c`. -/
+theorem rescale_eq_rescaleChar_smul (s : ι → Kˣ) {c : ι →₀ ℤ}
+    {x : QuantizedEnvelopingAlgebra D q} (hx : x ∈ gradedPiece D q c) :
+    rescale D q s x = TauCeti.GradedAlgebra.rescaleChar s c • x := by
+  rw [← gradedAlgebraRescale_apply, TauCeti.GradedAlgebra.rescale_of_mem _ _ hx]
+
+/-- On any homogeneous element `x ∈ gradedPiece D q c`, diagonal rescaling `rescale D q s` acts
 by multiplication by `∏ i ∈ c.support, (s i : K) ^ c i`. -/
 theorem rescale_of_mem_gradedPiece (s : ι → Kˣ) {c : ι →₀ ℤ}
     {x : QuantizedEnvelopingAlgebra D q} (hx : x ∈ gradedPiece D q c) :
     rescale D q s x = (∏ i ∈ c.support, (s i : K) ^ c i) • x := by
-  simp only [← gradedAlgebraRescale_apply,
-    TauCeti.GradedAlgebra.rescale_of_mem (gradedPiece D q)
-      (TauCeti.GradedAlgebra.rescaleChar s) hx,
-    TauCeti.GradedAlgebra.rescaleChar_apply, Units.val_zpow_eq_zpow_val]
+  simp only [rescale_eq_rescaleChar_smul s hx, TauCeti.GradedAlgebra.rescaleChar_apply,
+    Units.val_zpow_eq_zpow_val]
+
+/-- Two algebra homomorphisms out of `QuantizedEnvelopingAlgebra D q` which agree on every
+homogeneous piece are equal. -/
+theorem algHom_ext_of_gradedPiece {A : Type*} [Semiring A] [Algebra K A]
+    {φ ψ : QuantizedEnvelopingAlgebra D q →ₐ[K] A}
+    (h : ∀ c, ∀ x ∈ gradedPiece D q c, φ x = ψ x) : φ = ψ :=
+  hom_ext (fun i => h _ _ (e_mem_gradedPiece i)) (fun i => h _ _ (f_mem_gradedPiece i))
+    fun y => h _ _ (k_mem_gradedPiece y)
 
 end GradedAlgebra
 

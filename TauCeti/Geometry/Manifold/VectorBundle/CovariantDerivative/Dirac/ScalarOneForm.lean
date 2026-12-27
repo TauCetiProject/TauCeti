@@ -20,7 +20,7 @@ commuting with Clifford multiplication, such as multiplication by `i` on a compl
 module, and let `θ` be a smooth real one-form. This file applies the Weitzenböck formula
 (`CovariantDerivative.diracOperator_diracOperator_eq_roughLaplacian_add`) and the energy identity of
 a Dirac operator split along a parallel unit field
-(`CovariantDerivative.IsMetricCompatible.integral_norm_diracOperator_sq_eq_sum_curvatureOperator`)
+(`CovariantDerivative.IsMetricCompatible.integral_norm_diracOperator_sq_eq_sum_curvatureTensor`)
 to the twisted connection `∇' = ∇ + θ ⊗ J` (`CovariantDerivative.smulRightOneForm`).
 
 The twisted connection satisfies the hypotheses of these identities: it is smooth and metric
@@ -64,16 +64,14 @@ structure and the spin connection `∇_{A₀}` of a reference connection `A₀` 
 the connection `A₀ + 2 i b` gives `∇_{A₀} + b ⊗ i`, and the twisting term is `i c₂(db) σ`, with
 `c₂(db) = ∑_{i < j} db(eᵢ, eⱼ) c(eᵢ) c(eⱼ)`.
 
-**The split energy identity.** For a parallel unit field `T` and smooth fields `e₁, …, eₖ`
-completing it to an orthonormal frame and commuting with it, the curvature term of the energy
-identity splits as
+**The split energy identity.** For a parallel unit field `T` and an orthonormal basis `(eᵢ)` of
+each tangent space, the curvature term of the energy identity splits as
 
-`c(T) ∑ᵢ c(eᵢ) R'(T, eᵢ) σ = c(T) ∑ᵢ c(eᵢ) R(T, eᵢ) σ + c(T) c(a) J σ`,  `a = ∑ᵢ dθ(T, eᵢ) eᵢ`
+`c(T) ∑ᵢ c(eᵢ) R'(T, eᵢ) σ = c(T) ∑ᵢ c(eᵢ) R(T, eᵢ) σ + c(T) c(a) J σ`,  `a = ∑ᵢ dθ(T, eᵢ) eᵢ`.
 
-(`CovariantDerivative.sum_clifford_curvatureOperator_addOneForm_smulRightOneForm`). The vector `a`
-is the metric dual of the contraction `ι_T dθ`, since `dθ(T, T) = 0`. When the curvature of `∇`
-vanishes along `T`, as on a Riemannian product `S¹ × Y` with `T = ∂ₛ`, only the twisting term
-remains, and for every compactly supported smooth section `σ`
+The vector `a` is the metric dual of the contraction `ι_T dθ`. When the curvature of `∇`
+vanishes along `T`, as on a Riemannian product `S¹ × Y` with `T = ∂ₛ` when `V` and `∇` are pulled
+back from `Y`, only the twisting term remains, and for every compactly supported smooth section `σ`
 
 `∫ ‖D' σ‖² dV = ∫ ‖∇'_T σ‖² dV + ∫ ‖B'_T σ‖² dV + ∫ ⟪σ, c(T) c(a) J σ⟫ dV`
 
@@ -103,8 +101,6 @@ computed in `TauCeti.SeibergWitten.re_inner_I_div_two_smul_ι_mul_ι_twoVectorCo
 * `IsMetricCompatible.`
   `laplaceBeltrami_norm_sq_div_two_eq_of_diracOperator_addOneForm_smulRightOneForm_eq_zero`, in the
   namespace `CovariantDerivative`: the Bochner identity for such a solution.
-* `CovariantDerivative.sum_clifford_curvatureOperator_addOneForm_smulRightOneForm`: the frame sum
-  `∑ᵢ c(eᵢ) R'(T, eᵢ) σ` of the twisted connection.
 * `IsMetricCompatible.integral_norm_diracOperator_addOneForm_smulRightOneForm_sq_eq_sum`, in the
   namespace `CovariantDerivative`: the energy identity of the twisted Dirac operator.
 * `IsMetricCompatible.integral_norm_diracOperator_addOneForm_smulRightOneForm_sq_eq`, in the
@@ -160,28 +156,6 @@ theorem addOneForm_smulRightOneForm_clifford_apply (θ : SmoothForm I M ℝ 1)
   abel
 
 end Clifford
-
-omit [FiniteDimensional ℝ E] in
-/-- **The frame sum of the curvature of the twisted connection.** If `J` is parallel for `∇`
-along `σ` at `x`, then for vector fields `T` and `e₁, …, eₖ`
-
-`∑ᵢ c(eᵢ) R^(∇ + θ ⊗ J)(T, eᵢ) σ = ∑ᵢ c(eᵢ) R^∇(T, eᵢ) σ + c(∑ᵢ dθ(T, eᵢ) eᵢ) J σ`
-
-at `x`. The other hypotheses are the differentiability at `x` of the vector fields and of the
-sections `∇_T σ`, `∇_{eᵢ} σ` and `J σ`. -/
-theorem sum_clifford_curvatureOperator_addOneForm_smulRightOneForm [IsManifold I 1 M]
-    (θ : SmoothForm I M ℝ 1) (cov : _root_.CovariantDerivative I F V) {ι : Type*} [Fintype ι]
-    {e : ι → Π y : M, TangentSpace I y} {σ : Π y : M, V y} {x : M}
-    (hT : MDiffAt (T% T) x) (he : ∀ i, MDiffAt (T% (e i)) x)
-    (hTσ : MDiffAt (T% (fun y ↦ cov σ y (T y))) x)
-    (heσ : ∀ i, MDiffAt (T% (fun y ↦ cov σ y (e i y))) x)
-    (hJσ : MDiffAt (T% (fun y ↦ J y (σ y))) x)
-    (hJ : ∀ v, cov (fun y ↦ J y (σ y)) x v = J x (cov σ x v)) :
-    ∑ i, c x (e i x) (curvatureOperator (cov.addOneForm (smulRightOneForm θ J)) T (e i) σ x) =
-      ∑ i, c x (e i x) (curvatureOperator cov T (e i) σ x) +
-        c x (∑ i, mextDeriv θ.val x ![T x, e i x] • e i x) (J x (σ x)) := by
-  simp only [curvatureOperator_addOneForm_smulRightOneForm cov θ J hT (he _) hTσ (heσ _) hJσ hJ,
-    map_add, map_smul, Finset.sum_add_distrib, map_sum, sum_apply, smul_apply]
 
 section Weitzenbock
 
@@ -347,10 +321,10 @@ namespace IsMetricCompatible
 metric connection compatible with a smooth Clifford multiplication `c` by skew-adjoint
 endomorphisms satisfying the Clifford relation `c(v) c(v) = -⟪v, v⟫`, and with the Levi-Civita
 connection. Let `J` be a smooth field of skew-adjoint endomorphisms commuting with Clifford
-multiplication, let `θ` be a smooth real one-form, and let `T` be a parallel unit vector field
-completed to an orthonormal frame by smooth fields `e₁, …, eₖ` commuting with `T`. Let `σ` be a
-compactly supported smooth section along which `J` is parallel. Then the Dirac operator `D'` and the
-transverse Dirac operator `B'_T` of `∇' = ∇ + θ ⊗ J` satisfy
+multiplication, let `θ` be a smooth real one-form, let `T` be a parallel unit vector field and let
+`(eᵢ)` be an orthonormal basis of each tangent space. Let `σ` be a compactly supported smooth
+section along which `J` is parallel. Then the Dirac operator `D'` and the transverse Dirac operator
+`B'_T` of `∇' = ∇ + θ ⊗ J` satisfy
 
 `∫ ‖D' σ‖² dV = ∫ ‖∇'_T σ‖² dV + ∫ ‖B'_T σ‖² dV`
 `    + ∫ ⟪σ, c(T) (∑ᵢ c(eᵢ) R^∇(T, eᵢ) σ + c(∑ᵢ dθ(T, eᵢ) eᵢ) J σ)⟫ dV`
@@ -372,38 +346,29 @@ theorem integral_norm_diracOperator_addOneForm_smulRightOneForm_sq_eq_sum (θ : 
     (hJc : ∀ x (v : TangentSpace I x) (s : V x), J x (c x v s) = c x v (J x s))
     {σ : Π y : M, V y} (hJpar : ∀ x v, cov (fun y ↦ J y (σ y)) x v = J x (cov σ x v))
     (hTs : CMDiff ∞ (T% T)) (hTpar : ∀ x, leviCivitaConnection I M T x = 0)
-    {ι : Type*} [Fintype ι] (e : ι → Π y : M, TangentSpace I y) (he : ∀ i, CMDiff ∞ (T% (e i)))
-    (hframe : ∀ x, ∃ b : OrthonormalBasis (Option ι) ℝ (TangentSpace I x),
-      b none = T x ∧ ∀ i, b (some i) = e i x)
-    (hbr : ∀ i x, VectorField.mlieBracket I T (e i) x = 0)
-    (hσ : CMDiff ∞ (T% σ)) (hσc : IsCompact (closure {x | σ x ≠ 0})) :
+    (hT1 : ∀ x, ‖T x‖ = 1) (hσ : CMDiff ∞ (T% σ)) (hσc : IsCompact (closure {x | σ x ≠ 0}))
+    {ι : Type*} [Fintype ι] (b : ∀ x, OrthonormalBasis ι ℝ (TangentSpace I x)) :
     ∫ x, ‖(cov.addOneForm (smulRightOneForm θ J)).diracOperator c σ x‖ ^ 2
         ∂riemannianVolume I M =
       ∫ x, ‖cov.addOneForm (smulRightOneForm θ J) σ x (T x)‖ ^ 2 ∂riemannianVolume I M +
         ∫ x, ‖(cov.addOneForm (smulRightOneForm θ J)).transverseDiracOperator c T σ x‖ ^ 2
           ∂riemannianVolume I M +
-          ∫ x, ⟪σ x, c x (T x) (∑ i, c x (e i x) (curvatureOperator cov T (e i) σ x) +
-            c x (∑ i, mextDeriv θ.val x ![T x, e i x] • e i x) (J x (σ x)))⟫
+          ∫ x, ⟪σ x, c x (T x) (∑ i, c x (b x i) (cov.curvatureTensor x (T x) (b x i) (σ x)) +
+            c x (∑ i, mextDeriv θ.val x ![T x, b x i] • b x i) (J x (σ x)))⟫
               ∂riemannianVolume I M := by
   have := contMDiffCovariantDerivative_addOneForm_smulRightOneForm
     (inferInstance : ContMDiffCovariantDerivative cov ∞) θ hJs
-  rw [integral_norm_diracOperator_sq_eq_sum_curvatureOperator hc hskew
+  rw [integral_norm_diracOperator_sq_eq_sum_curvatureTensor hc hskew
     (fun Y τ hY hτ x u ↦ addOneForm_smulRightOneForm_clifford_apply θ (hJc x) (hcomp Y τ hY hτ x u))
-    (hcov.addOneForm_smulRightOneForm θ hJskew) hcl hTs hTpar e he hframe hbr hσ hσc]
-  congr 1
-  refine integral_congr_ae (.of_forall fun x ↦ ?_)
-  have hσ' : CMDiff (∞ + 1) (T% σ) := by simpa using hσ
-  dsimp only
-  rw [sum_clifford_curvatureOperator_addOneForm_smulRightOneForm θ cov
-    (hTs.mdifferentiableAt (by simp)) (fun i ↦ (he i).mdifferentiableAt (by simp))
-    ((cov.contMDiff_apply hTs hσ').mdifferentiableAt (by simp))
-    (fun i ↦ (cov.contMDiff_apply (he i) hσ').mdifferentiableAt (by simp))
-    ((hJs.clm_bundle_apply hσ).mdifferentiableAt (by simp)) (hJpar x)]
+    (hcov.addOneForm_smulRightOneForm θ hJskew) hcl hTs hTpar hT1 hσ hσc b]
+  simp only [curvatureTensor_addOneForm_smulRightOneForm cov θ hJs hσ (hJpar _), map_add, map_smul,
+    Finset.sum_add_distrib, map_sum, sum_apply, smul_apply]
 
 /-- **The energy identity of a Dirac operator twisted by a scalar one-form, on a product.** Under
 the hypotheses of
 `IsMetricCompatible.integral_norm_diracOperator_addOneForm_smulRightOneForm_sq_eq_sum`, if the
-curvature `R^∇(T, eᵢ) σ` of `∇` vanishes, as on a Riemannian product `S¹ × Y` with `T = ∂ₛ`, then
+curvature `R^∇(T, v) σ` of `∇` vanishes for every `v`, as on a Riemannian product `S¹ × Y` with
+`T = ∂ₛ` when `V` and `∇` are pulled back from `Y`, then
 
 `∫ ‖D' σ‖² dV = ∫ ‖∇'_T σ‖² dV + ∫ ‖B'_T σ‖² dV + ∫ ⟪σ, c(T) c(∑ᵢ dθ(T, eᵢ) eᵢ) J σ⟫ dV`
 
@@ -424,21 +389,18 @@ theorem integral_norm_diracOperator_addOneForm_smulRightOneForm_sq_eq (θ : Smoo
     (hJc : ∀ x (v : TangentSpace I x) (s : V x), J x (c x v s) = c x v (J x s))
     {σ : Π y : M, V y} (hJpar : ∀ x v, cov (fun y ↦ J y (σ y)) x v = J x (cov σ x v))
     (hTs : CMDiff ∞ (T% T)) (hTpar : ∀ x, leviCivitaConnection I M T x = 0)
-    {ι : Type*} [Fintype ι] (e : ι → Π y : M, TangentSpace I y) (he : ∀ i, CMDiff ∞ (T% (e i)))
-    (hframe : ∀ x, ∃ b : OrthonormalBasis (Option ι) ℝ (TangentSpace I x),
-      b none = T x ∧ ∀ i, b (some i) = e i x)
-    (hbr : ∀ i x, VectorField.mlieBracket I T (e i) x = 0)
-    (hσ : CMDiff ∞ (T% σ)) (hσc : IsCompact (closure {x | σ x ≠ 0}))
-    (hR : ∀ i x, curvatureOperator cov T (e i) σ x = 0) :
+    (hT1 : ∀ x, ‖T x‖ = 1) (hσ : CMDiff ∞ (T% σ)) (hσc : IsCompact (closure {x | σ x ≠ 0}))
+    {ι : Type*} [Fintype ι] (b : ∀ x, OrthonormalBasis ι ℝ (TangentSpace I x))
+    (hR : ∀ x (v : TangentSpace I x), cov.curvatureTensor x (T x) v (σ x) = 0) :
     ∫ x, ‖(cov.addOneForm (smulRightOneForm θ J)).diracOperator c σ x‖ ^ 2
         ∂riemannianVolume I M =
       ∫ x, ‖cov.addOneForm (smulRightOneForm θ J) σ x (T x)‖ ^ 2 ∂riemannianVolume I M +
         ∫ x, ‖(cov.addOneForm (smulRightOneForm θ J)).transverseDiracOperator c T σ x‖ ^ 2
           ∂riemannianVolume I M +
-          ∫ x, ⟪σ x, c x (T x) (c x (∑ i, mextDeriv θ.val x ![T x, e i x] • e i x)
+          ∫ x, ⟪σ x, c x (T x) (c x (∑ i, mextDeriv θ.val x ![T x, b x i] • b x i)
             (J x (σ x)))⟫ ∂riemannianVolume I M := by
   rw [integral_norm_diracOperator_addOneForm_smulRightOneForm_sq_eq_sum θ hc hskew hcomp hcov hcl
-    hJs hJskew hJc hJpar hTs hTpar e he hframe hbr hσ hσc]
+    hJs hJskew hJc hJpar hTs hTpar hT1 hσ hσc b]
   simp only [hR, map_zero, Finset.sum_const_zero, zero_add]
 
 end IsMetricCompatible

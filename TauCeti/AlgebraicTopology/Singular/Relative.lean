@@ -43,6 +43,9 @@ coproducts and homology. Degree equalities induce canonical isomorphisms on rela
 (`TopPair.singularHomologyCongrDegreeIso`). The relative singular chains are additive in the
 coefficient object (the `Functor.Additive` instance on `TopPair.singularChainComplexFunctor`).
 
+The map `Hₙ(X) ⟶ Hₙ(X, A)` is `TopPair.singularHomologyπ`, and the sequence
+`Hₙ(A) ⟶ Hₙ(X) ⟶ Hₙ(X, A)` is `TopPair.singularHomologyShortComplex`.
+
 In abelian coefficients, the long exact sequence of a pair gives five lemmas comparing maps of
 pairs: on relative homology (`TopPair.isIso_singularHomologyMap_of_isIso`) and on the homology of
 the ambient spaces when the relative homology vanishes (`TopPair.isIso_homologyMap_fst_of_isZero`).
@@ -816,6 +819,12 @@ theorem isIso_singularHomologyMap_of_bijective_toSSet {P Q : TopPair.{w}} (f : P
   exact SSetPair.isIso_homologyMap_of_relativeSimplex_equiv (toSSetPair.map f) R
     (fun n ↦ (Equiv.ofBijective _ (hf (.op (.mk n)))).subtypeEquiv fun σ ↦ (hmem _ σ).not)
     (fun _ _ ↦ rfl) n
+
+/-- The sequence `Hₙ(A) ⟶ Hₙ(X) ⟶ Hₙ(X, A)` of a pair, with the first map written as a value of the
+singular homology functor. It is exact by `TopPair.singularHomology_exact_space`. -/
+abbrev singularHomologyShortComplex (n : ℕ) : ShortComplex C :=
+  .mk (((AlgebraicTopology.singularHomologyFunctor C n).obj R).map P.map) (P.singularHomologyπ R n)
+    (P.homologyMap_comp_singularHomologyπ R n)
 
 end Homology
 

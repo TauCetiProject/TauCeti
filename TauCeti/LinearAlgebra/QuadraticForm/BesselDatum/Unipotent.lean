@@ -323,11 +323,7 @@ theorem besselUnipotent_map_isometryEquiv :
   ext g
   rw [Subgroup.mem_map_equiv, mem_besselUnipotent_iff, mem_besselUnipotent_iff]
   have hflag : ∀ j y, y ∈ spanFlag R (D.map φ.toIsometry).e j ↔ φ.symm y ∈ spanFlag R D.e j :=
-      fun j y ↦ by
-    rw [spanFlag_map_e]
-    refine ⟨?_, fun h ↦ ⟨φ.symm y, h, by simp⟩⟩
-    rintro ⟨z, hz, rfl⟩
-    simpa using hz
+    mem_spanFlag_iff_symm_mem φ.toLinearEquiv (fun k ↦ (D.map_e φ.toIsometry k).symm)
   simp only [hflag, map_e, map_sub,
     QuadraticMap.IsometryEquiv.coe_specialOrthogonalGroupCongr_symm_apply,
     QuadraticMap.IsometryEquiv.toIsometry_apply, QuadraticMap.IsometryEquiv.symm_apply_apply]

@@ -9,6 +9,7 @@ public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Grading
 public import TauCeti.QuantumGroups.QuantumInteger.CommutatorString
 
 import TauCeti.Data.Nat.Choose.Basic
+import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.QCommString
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Serre.Basic
 
 /-!
@@ -30,8 +31,8 @@ the braid images.
   quantum Serre relation.
 * `commute_simpleKInv_mul_e_adStringE_top`, `commute_f_mul_simpleK_adStringF_top`: for `i ≠ j` with
   `[1 - aᵢⱼ]_(qᵢ)! ≠ 0` and `n = -aᵢⱼ`, `xₙ` commutes with `Kᵢ⁻¹ Eᵢ`, and `yₙ` with `Fᵢ Kᵢ`.
-* `adStringE_succ_mul_f_sub`: `xᵣ₊₁ Fᵢ - Fᵢ xᵣ₊₁ = -[-aᵢⱼ - r]ᵢ xᵣ Kᵢ⁻¹`, and its Chevalley
-  image `adStringF_succ_mul_e_sub`.
+* `adStringE_succ_mul_f_sub`: `xᵣ₊₁ Fᵢ - Fᵢ xᵣ₊₁ = -[-aᵢⱼ - r]ᵢ xᵣ Kᵢ⁻¹` for `i ≠ j` and
+  `[r + 1]ᵢ! ≠ 0`, and its Chevalley image `adStringF_succ_mul_e_sub`.
 * `adStringE_one_eq_reverse`, `adStringF_one_eq_reverse`: the strings of length one of `j` over
   `i` are the reversed strings of length one of `i` over `j`.
 * `smul_adStringE_succ_mul_adStringF_succ_sub`: the recursion for `[xᵣ, yₛ]` in `s`.
@@ -61,8 +62,6 @@ public section
 open Finset
 
 namespace TauCeti
-
-
 
 namespace QuantizedEnvelopingAlgebra
 
@@ -156,76 +155,15 @@ theorem simpleKInv_mul_adStringE (i j : ι) (r : ℕ) :
     simp only [map_neg, mul_neg, ← neg_add, zpow_neg, zpow_pairing_adString]
   rw [simpleKInv_def, k_mul_adStringE, hexp]
 
-/-- The `Kᵢ`-part of the lowering recursion:
-`[Eᵢ, Fᵢ] xᵣ - qᵢ^(aᵢⱼ+2r) xᵣ [Eᵢ, Fᵢ] = [aᵢⱼ + 2r] xᵣ Kᵢ⁻¹`. -/
-private theorem commutator_adStringE (i j : ι) (r : ℕ) :
-    (e D q i * f D q i - f D q i * e D q i) * adStringE D q i j r -
-        (q ^ D.symmetrizer i) ^ (D.cartan i j + 2 * r) •
-          (adStringE D q i j r * (e D q i * f D q i - f D q i * e D q i)) =
-      quantumInteger (q ^ D.symmetrizer i) (D.cartan i j + 2 * r) •
-        (adStringE D q i j r * simpleKInv D q i) := by
-  rw [e_mul_f_sub_f_mul_e_self, quantumInteger_def]
-  simp only [smul_mul_assoc, sub_mul, mul_sub, mul_smul_comm, simpleK_mul_adStringE,
-    simpleKInv_mul_adStringE, zpow_neg]
-  module
-
-private theorem adStringE_lower_step {i j : ι} (r : ℕ)
-    (hr : quantumFactorial (q ^ D.symmetrizer i) (r + 1) ≠ 0) (y : QuantizedEnvelopingAlgebra D q)
-    (hδ : adStringE D q i j r * f D q i - f D q i * adStringE D q i j r =
-      -quantumInteger (q ^ D.symmetrizer i) (-D.cartan i j - r + 1) • (y * simpleKInv D q i))
-    (hy : e D q i * y - (q ^ D.symmetrizer i) ^ (D.cartan i j + 2 * r - 2) • (y * e D q i) =
-      quantumInteger (q ^ D.symmetrizer i) r • adStringE D q i j r) :
-    adStringE D q i j (r + 1) * f D q i - f D q i * adStringE D q i j (r + 1) =
-      -quantumInteger (q ^ D.symmetrizer i) (-D.cartan i j - r) •
-        (adStringE D q i j r * simpleKInv D q i) := by
-  set qi := q ^ D.symmetrizer i
-  have hq : qi ≠ 0 := ne_zero_of_quantumFactorial_ne_zero (Nat.succ_ne_zero r) hr
-  have h1 : quantumInteger qi ((r : ℤ) + 1) ≠ 0 := by
-    exact quantumInteger_succ_ne_zero_of_quantumFactorial_ne_zero hr
-  have hraise := mul_qCommString_sub (a := D.cartan i j) (e D q i) (e D q j) hr
-  rw [← adStringE_def, ← adStringE_def] at hraise
-  have hKE : simpleKInv D q i * e D q i = qi ^ (-2 : ℤ) • (e D q i * simpleKInv D q i) := by
-    rw [simpleKInv_mul_e, D.cartan_apply_self]
-  have hw : qi ^ (D.cartan i j + 2 * r) * qi ^ (-2 : ℤ) = qi ^ (D.cartan i j + 2 * r - 2) := by
-    rw [← zpow_add₀ hq]; ring_nf
-  have hB : e D q i * (adStringE D q i j r * f D q i - f D q i * adStringE D q i j r) -
-      qi ^ (D.cartan i j + 2 * r) •
-        ((adStringE D q i j r * f D q i - f D q i * adStringE D q i j r) * e D q i) =
-      -(quantumInteger qi (-D.cartan i j - r + 1) * quantumInteger qi r) •
-        (adStringE D q i j r * simpleKInv D q i) := by
-    have hy' := congrArg (· * simpleKInv D q i) hy
-    simp only [sub_mul, smul_mul_assoc, ← hw, ← smul_smul] at hy'
-    rw [hδ, smul_mul_assoc, mul_smul_comm, mul_assoc y, hKE, mul_smul_comm, ← mul_assoc,
-      ← mul_assoc]
-    linear_combination (norm := module) (-quantumInteger qi (-D.cartan i j - r + 1)) • hy'
-  have hsub := quantumInteger_sub qi r (-D.cartan i j - r)
-  rw [show (r : ℤ) - (-D.cartan i j - r) = D.cartan i j + 2 * r by ring] at hsub
-  refine smul_right_injective _ h1 ?_
-  simp only
-  rw [smul_sub, ← smul_mul_assoc, ← mul_smul_comm, ← hraise, commutator_twistedComm_left,
-    commutator_adStringE, hB, hsub, smul_smul]
-  module
-
-/-- Lowering a raising string: `xᵣ₊₁ Fᵢ - Fᵢ xᵣ₊₁ = -[-aᵢⱼ - r]ᵢ xᵣ Kᵢ⁻¹` for `i ≠ j`. -/
+/-- Lowering a raising string: `xᵣ₊₁ Fᵢ - Fᵢ xᵣ₊₁ = -[-aᵢⱼ - r]ᵢ xᵣ Kᵢ⁻¹` for `i ≠ j` and
+`[r + 1]ᵢ! ≠ 0`. -/
 theorem adStringE_succ_mul_f_sub {i j : ι} (hij : i ≠ j) (r : ℕ)
     (hr : quantumFactorial (q ^ D.symmetrizer i) (r + 1) ≠ 0) :
     adStringE D q i j (r + 1) * f D q i - f D q i * adStringE D q i j (r + 1) =
       -quantumInteger (q ^ D.symmetrizer i) (-D.cartan i j - r) •
         (adStringE D q i j r * simpleKInv D q i) := by
-  induction r with
-  | zero =>
-    refine adStringE_lower_step 0 hr 0 ?_ ?_
-    · rw [adStringE_zero, (commute_e_f D q hij.symm).eq, sub_self, zero_mul, smul_zero]
-    · simp
-  | succ r ih =>
-    refine adStringE_lower_step (r + 1) hr (adStringE D q i j r) ?_ ?_
-    · rw [ih (quantumFactorial_ne_zero_of_le (Nat.le_succ _) hr)]
-      congr 3; push_cast; ring_nf
-    · have h := mul_qCommString_sub (a := D.cartan i j) (e D q i) (e D q j)
-        (quantumFactorial_ne_zero_of_le (Nat.le_succ _) hr)
-      rw [← adStringE_def, ← adStringE_def] at h
-      convert h using 3
-      all_goals push_cast; ring_nf
+  simpa only [adStringE_def] using
+    qCommString_succ_mul_f_sub (commute_e_f D q hij.symm).eq (simpleK_mul_e D q i j) r hr
 
 /-- For `i ≠ j`, the string of length `1 - aᵢⱼ` is `±` the quantum Serre element, so it vanishes
 when `[1 - aᵢⱼ]_(qᵢ)! ≠ 0`. -/
@@ -343,7 +281,8 @@ theorem simpleKInv_mul_adStringF_mul_simpleK (i j : ι) (r : ℕ) :
   rw [← mul_assoc, simpleKInv_mul_adStringF, smul_mul_assoc, mul_assoc, simpleKInv_mul_simpleK,
     mul_one]
 
-/-- Raising a lowering string: `yᵣ₊₁ Eᵢ - Eᵢ yᵣ₊₁ = -[-aᵢⱼ - r]ᵢ yᵣ Kᵢ` for `i ≠ j`. -/
+/-- Raising a lowering string: `yᵣ₊₁ Eᵢ - Eᵢ yᵣ₊₁ = -[-aᵢⱼ - r]ᵢ yᵣ Kᵢ` for `i ≠ j` and
+`[r + 1]ᵢ! ≠ 0`. -/
 theorem adStringF_succ_mul_e_sub {i j : ι} (hij : i ≠ j) (r : ℕ)
     (hr : quantumFactorial (q ^ D.symmetrizer i) (r + 1) ≠ 0) :
     adStringF D q i j (r + 1) * e D q i - e D q i * adStringF D q i j (r + 1) =
@@ -441,15 +380,6 @@ theorem commute_adStringE_adStringF {i j l : ι} (hij : i ≠ j) (hil : i ≠ l)
 
 /-! ### The commutator of a raising and a lowering string with the same index -/
 
-omit [DecidableEq ι] in
-/-- `q^⟨αᵢ, dⱼhⱼ + s dᵢhᵢ⟩ = qᵢ^(aᵢⱼ + 2s)`. -/
-private theorem zpow_pairing_toral (i j : ι) (s : ℤ) :
-    q ^ D.pairing (D.root i) (D.simpleTorus j + s • D.simpleTorus i) =
-      (q ^ D.symmetrizer i) ^ (D.cartan i j + 2 * s) := by
-  rw [map_add, map_zsmul, D.pairing_root_simpleTorus, D.pairing_root_simpleTorus_self,
-    ← zpow_natCast, ← zpow_mul]
-  congr 1; simp only [smul_eq_mul]; ring
-
 /-- The closed form of `[s]ᵢ! [xᵣ, yₛ] / ∏_{t<r} [-aᵢⱼ - t]ᵢ` for `s ≤ r`, up to the factor
 `(qⱼ - qⱼ⁻¹)⁻¹`, namely
 `(-1)^s qᵢ^e ((qᵢ - qᵢ⁻¹)^(r-s) K_(dⱼhⱼ + s dᵢhᵢ) Eᵢ^(r-s) - δᵣₛ K_(-(dⱼhⱼ + s dᵢhᵢ)))`
@@ -468,13 +398,13 @@ private theorem e_mul_k_toral (i j : ι) (s : ℤ) :
     e D q i * k D q (D.simpleTorus j + s • D.simpleTorus i) =
       (q ^ D.symmetrizer i) ^ (-(D.cartan i j + 2 * s)) •
         (k D q (D.simpleTorus j + s • D.simpleTorus i) * e D q i) := by
-  rw [e_mul_k, zpow_neg, zpow_pairing_toral, zpow_neg]
+  rw [e_mul_k, zpow_neg, zpow_pairing_simpleTorus_add_zsmul, zpow_neg]
 
 private theorem e_mul_k_neg_toral (i j : ι) (s : ℤ) :
     e D q i * k D q (-(D.simpleTorus j + s • D.simpleTorus i)) =
       (q ^ D.symmetrizer i) ^ (D.cartan i j + 2 * s) •
         (k D q (-(D.simpleTorus j + s • D.simpleTorus i)) * e D q i) := by
-  rw [e_mul_k, map_neg, neg_neg, zpow_pairing_toral]
+  rw [e_mul_k, map_neg, neg_neg, zpow_pairing_simpleTorus_add_zsmul]
 
 /-- Raising the `s = 0` closed form by `Eᵢ`. -/
 private theorem e_mul_commValue_zero_sub (i j : ι) (r : ℕ)
@@ -529,7 +459,7 @@ private theorem f_mul_k_toral (i j : ι) (s : ℤ) :
     f D q i * k D q (D.simpleTorus j + s • D.simpleTorus i) =
       (q ^ D.symmetrizer i) ^ (D.cartan i j + 2 * s) •
         (k D q (D.simpleTorus j + s • D.simpleTorus i) * f D q i) := by
-  rw [f_mul_k, zpow_pairing_toral]
+  rw [f_mul_k, zpow_pairing_simpleTorus_add_zsmul]
 
 private theorem k_toral_mul_simpleK (i j : ι) (s : ℤ) :
     k D q (D.simpleTorus j + s • D.simpleTorus i) * simpleK D q i =

@@ -9,9 +9,10 @@ public import Mathlib.Geometry.Manifold.Submersion
 public import Mathlib.Analysis.Normed.Module.ContinuousInverse
 public import Mathlib.Geometry.Manifold.MFDeriv.Defs
 public import Mathlib.Geometry.Manifold.IsManifold.InteriorBoundary
+import Mathlib.Analysis.Convex.PathConnected
 import Mathlib.Geometry.Manifold.MFDeriv.Atlas
-import Mathlib.Geometry.Manifold.MFDeriv.SpecificFunctions
 import TauCeti.Geometry.Manifold.ContMDiff.Atlas
+import TauCeti.Geometry.Manifold.MFDeriv.Chart.Comp
 import TauCeti.Topology.Maps.LocalSections
 
 -- Access the body of `Manifold.IsSubmersionOfComplement`, which Mathlib does not expose, to supply
@@ -56,6 +57,10 @@ constant on the fibres factors through a unique `C^m` map
   regularity order preserves submersions.
 * `Manifold.IsSubmersionAtOfComplement.mfderiv_extend_comp_mfderiv`: the derivative of a
   submersion in its normal-form charts.
+* `Manifold.IsSubmersionAtOfComplement.of_extChartAt_comp`: for a boundaryless source model, a map
+  continuous at a point is a submersion there when it is one after reading it in the preferred
+  extended chart of the target; `Manifold.IsSubmersionAtOfComplement.exists_domChart_extChartAt`
+  gives the chart of the source, with the preferred chart of the target.
 * `Manifold.IsSubmersionAtOfComplement.surjective_mfderiv`,
   `Manifold.IsSubmersionAt.surjective_mfderiv` and `Manifold.IsSubmersion.surjective_mfderiv`: the
   derivative of a submersion is surjective. Mathlib lists this as a TODO.
@@ -79,6 +84,10 @@ constant on the fibres factors through a unique `C^m` map
   boundaryless manifold, maps open subsets of a neighbourhood of that point to open sets.
 * `Manifold.IsSubmersion.finrank_le`: a submersion out of a nonempty manifold does not raise
   dimension.
+* `Manifold.IsSubmersionAtOfComplement.exists_isOpen_subset_isPreconnected_inter_preimage` and
+  `Manifold.IsSubmersionAt.exists_isOpen_subset_isPreconnected_inter_preimage`: a real submersion
+  at `x` has arbitrarily small open neighbourhoods of `x` meeting every fibre in a preconnected
+  set.
 * `Manifold.IsSubmersionAt.contMDiffAt_comp_iff`, `Manifold.IsSubmersion.contMDiff_comp_iff`,
   `Manifold.IsSubmersionAt.mdifferentiableAt_comp_iff`: smoothness and differentiability descend
   along a submersion.
@@ -237,17 +246,11 @@ derivative of `φ` followed by the projection `u ↦ (L u).1`. -/
 theorem mfderiv_extend_comp_mfderiv (hn : n ≠ 0) {y : M} (hy : y ∈ h.domChart.source) :
     (mfderiv J 𝓘(𝕜, E'') (h.codChart.extend J) (f y)).comp (mfderiv I J f y) =
       h.projection.comp (mfderiv I 𝓘(𝕜, E) (h.domChart.extend I) y) := by
-  have hfy : f y ∈ h.codChart.source := h.source_subset_preimage_source hy
-  have hψ : MDifferentiableAt J 𝓘(𝕜, E'') (h.codChart.extend J) (f y) :=
-    (h.codChart.contMDiffAt_extend h.codChart_mem_maximalAtlas hfy).mdifferentiableAt hn
-  have hφ : MDifferentiableAt I 𝓘(𝕜, E) (h.domChart.extend I) y :=
-    (h.domChart.contMDiffAt_extend h.domChart_mem_maximalAtlas hy).mdifferentiableAt hn
-  have hf : MDifferentiableAt I J f y :=
-    ((h.contMDiffOn y hy).contMDiffAt (h.domChart.open_source.mem_nhds hy)).mdifferentiableAt hn
-  have heq : h.codChart.extend J ∘ f =ᶠ[𝓝 y] h.projection ∘ h.domChart.extend I :=
-    eventually_of_mem (h.domChart.open_source.mem_nhds hy) fun z hz ↦ h.codChart_extend_apply hz
-  exact hasMFDerivAt_unique (hψ.hasMFDerivAt.comp y hf.hasMFDerivAt)
-    ((h.projection.hasMFDerivAt.comp y hφ.hasMFDerivAt).congr_of_eventuallyEq_abuse heq)
+  have hn' : 1 ≤ n := ENat.one_le_iff_ne_zero_withTop.2 hn
+  exact TauCeti.mfderiv_extend_comp_mfderiv_of_eqOn_extend
+    (IsManifold.maximalAtlas_subset_of_le hn' h.domChart_mem_maximalAtlas)
+    (IsManifold.maximalAtlas_subset_of_le hn' h.codChart_mem_maximalAtlas)
+    h.mapsto_domChart_source_codChart_source h.writtenInCharts hy
 
 /-- The derivative of a submersion at any point of the source of its domain chart is
 surjective. -/
@@ -429,6 +432,47 @@ theorem exists_domChart_of_codChart [I.Boundaryless] [J.Boundaryless] [IsManifol
       Homeomorph.liftCodTransition_apply_fst, ContinuousLinearEquiv.coe_toHomeomorph,
       OpenPartialHomeomorph.trans_apply, codChart_extendTrans_symm_equiv_fst h hzd]
     simp
+
+/-- For a boundaryless source model, let `f` be continuous at `x` and a submersion at `x` when read
+in the preferred extended chart of the target at `f x`. Then there is a chart `φ` of the maximal
+atlas around `x`, sending `φ.source` into the domain of the preferred chart at `f x`, in which `f`
+reads against that chart as the first projection of the linear equivalence of the given normal form.
+The target model may have boundary. -/
+theorem exists_domChart_extChartAt [I.Boundaryless] [IsManifold I n M] (hf : ContinuousAt f x)
+    (h : IsSubmersionAtOfComplement F I 𝓘(𝕜, E'') n (extChartAt J (f x) ∘ f) x) :
+    ∃ φ : OpenPartialHomeomorph M H,
+      φ ∈ IsManifold.maximalAtlas I n M ∧
+      x ∈ φ.source ∧
+      φ.source ⊆ f ⁻¹' (chartAt G (f x)).source ∧
+      Set.EqOn ((chartAt G (f x)).extend J ∘ f ∘ (φ.extend I).symm) (Prod.fst ∘ h.equiv)
+        (φ.extend I).target := by
+  -- Retarget the normal form onto the identity chart of the model space `E''`.
+  obtain ⟨φ, hφ, hxφ, -, heq⟩ := h.exists_domChart_of_codChart
+    (ψ := OpenPartialHomeomorph.refl E'') (StructureGroupoid.id_mem_maximalAtlas _) (Set.mem_univ _)
+  -- Restrict the chart to an open set which `f` sends into the domain of the chart at `f x`.
+  obtain ⟨V, hVc, hV, hxV⟩ := mem_nhds_iff.1 <|
+    hf.preimage_mem_nhds (chart_source_mem_nhds G (f x))
+  have hsource : (φ.restr V).source = φ.source ∩ V := φ.restr_source' V hV
+  have heq' : ∀ z ∈ (φ.restr V).source,
+      extChartAt J (f x) (f z) = (h.equiv ((φ.restr V).extend I z)).1 := fun z hz ↦ by
+    simpa using heq z (hsource.subset hz).1
+  refine ⟨φ.restr V, restr_mem_maximalAtlas (contDiffGroupoid n I) hφ hV,
+    hsource.superset ⟨hxφ, hxV⟩, fun z hz ↦ hVc (hsource.subset hz).2, fun u hu ↦ ?_⟩
+  have hu' : ((φ.restr V).extend I).symm u ∈ (φ.restr V).source := by
+    simpa only [(φ.restr V).extend_source] using ((φ.restr V).extend I).map_target hu
+  simpa only [Function.comp_apply, ((φ.restr V).extend I).right_inv hu, extChartAt] using
+    heq' _ hu'
+
+/-- For a boundaryless source model, a map continuous at `x` which is a submersion at `x` when read
+in the preferred extended chart of the target at `f x` is a submersion at `x`, with the same
+complement. The target model may have boundary. -/
+theorem of_extChartAt_comp [I.Boundaryless] [IsManifold I n M] [IsManifold J n N]
+    (hf : ContinuousAt f x)
+    (h : IsSubmersionAtOfComplement F I 𝓘(𝕜, E'') n (extChartAt J (f x) ∘ f) x) :
+    IsSubmersionAtOfComplement F I J n f x := by
+  obtain ⟨φ, hφ, hxφ, hsub, heq⟩ := h.exists_domChart_extChartAt hf
+  exact mk_of_charts h.equiv φ (chartAt G (f x)) hxφ (mem_chart_source G (f x)) hφ
+    (IsManifold.chart_mem_maximalAtlas (f x)) hsub heq
 
 end IsSubmersionAtOfComplement
 
@@ -671,5 +715,79 @@ theorem IsSubmersion.existsUnique_contMDiff_comp_eq [I.Boundaryless] (h : IsSubm
 end Descent
 
 end LocalSection
+
+section PreconnectedSlice
+
+open Function Filter Metric Set
+open scoped Manifold Topology ContDiff
+
+universe u
+
+variable {E : Type u} [NormedAddCommGroup E] [NormedSpace ℝ E]
+  {E'' : Type*} [NormedAddCommGroup E''] [NormedSpace ℝ E'']
+  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+  {H : Type*} [TopologicalSpace H] {G : Type*} [TopologicalSpace G]
+  {I : ModelWithCorners ℝ E H} {J : ModelWithCorners ℝ E'' G}
+  {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
+  {N : Type*} [TopologicalSpace N] [ChartedSpace G N]
+  {n : ℕ∞ω} {f : M → N} {x : M}
+
+/-- **Preconnected fibre slices of a real submersion.** If `f` is a submersion at `x` with
+complement `F`, every neighbourhood `U` of `x` contains an open neighbourhood `W` of `x` meeting
+every fibre of `f` in a preconnected set. -/
+theorem IsSubmersionAtOfComplement.exists_isOpen_subset_isPreconnected_inter_preimage
+    (h : IsSubmersionAtOfComplement F I J n f x) {U : Set M} (hU : U ∈ 𝓝 x) :
+    ∃ W ⊆ U, IsOpen W ∧ x ∈ W ∧ ∀ y : N, IsPreconnected (W ∩ f ⁻¹' {y}) := by
+  -- In the extended normal-form chart, `W` is the trace of a ball on the convex range of the
+  -- model, and its fibre slices are the slices of that convex set by the affine subspaces
+  -- parallel to `F`.
+  set φ := h.domChart.extend I
+  have hxφ : x ∈ h.domChart.source := h.mem_domChart_source
+  have hφs : φ.source = h.domChart.source := h.domChart.extend_source
+  have hT : φ '' (U ∩ h.domChart.source) ∈ 𝓝[range I] (φ x) := by
+    rw [← h.domChart.map_extend_nhds hxφ]
+    exact image_mem_map (inter_mem hU (h.domChart.open_source.mem_nhds hxφ))
+  obtain ⟨r, hr, hrU⟩ := Metric.mem_nhdsWithin_iff.1 hT
+  have hBt : ball (φ x) r ∩ range I ⊆ φ.target := hrU.trans <|
+    (image_mono inter_subset_right).trans h.domChart.extend_target_eq_image_source.symm.subset
+  refine ⟨h.domChart.source ∩ φ ⁻¹' ball (φ x) r, fun z ⟨hz, hzr⟩ ↦ ?_,
+    h.domChart.isOpen_extend_preimage isOpen_ball, ⟨hxφ, mem_ball_self hr⟩, fun y ↦ ?_⟩
+  · obtain ⟨w, ⟨hwU, hw⟩, hwz⟩ := hrU ⟨hzr, by simp [φ]⟩
+    rwa [← φ.injOn (hφs ▸ hw) (hφs ▸ hz) hwz]
+  rcases (h.domChart.source ∩ φ ⁻¹' ball (φ x) r ∩ f ⁻¹' {y}).eq_empty_or_nonempty with
+    he | ⟨z₀, ⟨hz₀, -⟩, hfz₀⟩
+  · rw [he]
+    exact isPreconnected_empty
+  -- The slice over `y` is the image under `φ⁻¹` of the slice of `ball ∩ range I` on which the
+  -- normal-form projection takes its value at `z₀`.
+  have hslice : h.domChart.source ∩ φ ⁻¹' ball (φ x) r ∩ f ⁻¹' {y} = φ.symm ''
+      (ball (φ x) r ∩ range I ∩ (h.projection : E →ₗ[ℝ] E'') ⁻¹' {h.projection (φ z₀)}) := by
+    ext z
+    simp only [mem_inter_iff, mem_preimage, mem_singleton_iff, mem_image,
+      ContinuousLinearMap.coe_coe]
+    constructor
+    · rintro ⟨⟨hz, hzr⟩, hfz⟩
+      refine ⟨φ z, ⟨⟨hzr, by simp [φ]⟩, ?_⟩, φ.left_inv (hφs ▸ hz)⟩
+      rw [projection_apply, projection_apply, ← h.apply_eq_iff_equiv_fst_eq hz hz₀, hfz, hfz₀]
+    · rintro ⟨q, ⟨⟨hqr, hqI⟩, hq⟩, rfl⟩
+      have hqt := hBt ⟨hqr, hqI⟩
+      have hzs : φ.symm q ∈ h.domChart.source := hφs ▸ φ.map_target hqt
+      refine ⟨⟨hzs, by rwa [φ.right_inv hqt]⟩, ?_⟩
+      rw [← hfz₀, h.apply_eq_iff_equiv_fst_eq hzs hz₀, ← projection_apply, ← projection_apply,
+        φ.right_inv hqt, hq]
+  rw [hslice]
+  exact (((convex_ball _ _).inter I.convex_range).inter
+    ((convex_singleton _).linear_preimage _)).isPreconnected.image _
+    (h.domChart.continuousOn_extend_symm.mono (inter_subset_left.trans hBt))
+
+/-- **Preconnected fibre slices of a real submersion.** If `f` is a submersion at `x`, every
+neighbourhood `U` of `x` contains an open neighbourhood `W` of `x` meeting every fibre of `f` in a
+preconnected set. -/
+theorem IsSubmersionAt.exists_isOpen_subset_isPreconnected_inter_preimage
+    (h : IsSubmersionAt I J n f x) {U : Set M} (hU : U ∈ 𝓝 x) :
+    ∃ W ⊆ U, IsOpen W ∧ x ∈ W ∧ ∀ y : N, IsPreconnected (W ∩ f ⁻¹' {y}) :=
+  h.isSubmersionAtOfComplement_complement.exists_isOpen_subset_isPreconnected_inter_preimage hU
+
+end PreconnectedSlice
 
 end Manifold

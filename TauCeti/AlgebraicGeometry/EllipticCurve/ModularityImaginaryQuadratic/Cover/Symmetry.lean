@@ -7,6 +7,8 @@ module
 
 public import TauCeti.AlgebraicGeometry.EllipticCurve.ModularityImaginaryQuadratic.Cover.Genus
 public import TauCeti.FieldTheory.Kummer.Dihedral
+import TauCeti.GroupTheory.Subgroup.CyclicExtension
+import TauCeti.GroupTheory.Subgroup.InvertingInvolution
 
 /-!
 # The dihedral symmetry of an elliptic cyclic cover
@@ -27,7 +29,11 @@ The cover carries two kinds of automorphisms.
   `w(P, Y) = (-P, Y⁻¹)` is an `F`-automorphism of `L`: it acts on `F(W)` as negation and sends
   `y` to `y⁻¹` (`WeierstrassCurve.Affine.coverReflection`).
 
-They satisfy `w² = 1` and `w u_ζ w = u_{ζ⁻¹}`, the dihedral relations. The reflection is defined
+They satisfy `w² = 1` and `w u_ζ w = u_{ζ⁻¹}`, the dihedral relations. So, read as
+`F`-automorphisms, the rotations form a group `U` normalized by `w`
+(`WeierstrassCurve.Affine.coverRotationGroup`), and together with `w` they generate the dihedral
+group `U ⊔ ⟨w⟩` of the rotations `u_ζ` and the reflections `w u_ζ`
+(`WeierstrassCurve.Affine.coverDihedralGroup`). The reflection is defined
 over `F`, while a rotation needs `ζ ∈ F`. So when the curve is defined over a smaller field `k`
 not containing the `m`-th roots of unity, its cover has rotations only over `F = k(μ_m)`. Twisting
 the cover by the cocycle that sends a Galois element `g` to `w` or `1`, according as `g` inverts or
@@ -39,6 +45,8 @@ is the reflection twist.
 * `WeierstrassCurve.Affine.coverRotation`: the rotations `u_ζ`, as a homomorphism from the `m`-th
   roots of unity of `F` to `Aut_{F(W)}(L)`.
 * `WeierstrassCurve.Affine.coverReflection`: the reflection `w`.
+* `WeierstrassCurve.Affine.coverRotationGroup` and `WeierstrassCurve.Affine.coverDihedralGroup`:
+  the rotation group and the dihedral group, as groups of `F`-automorphisms.
 
 ## Main results
 
@@ -49,6 +57,10 @@ is the reflection twist.
 * `WeierstrassCurve.Affine.coverReflection_mul_self`: `w * w = 1`.
 * `WeierstrassCurve.Affine.coverReflection_mul_coverRotation_mul_coverReflection`:
   `w * u_ζ * w = u_{ζ⁻¹}`.
+* `WeierstrassCurve.Affine.natCard_coverRotationGroup` and
+  `WeierstrassCurve.Affine.mem_coverDihedralGroup`: the rotation group has order `m` when `F`
+  contains a primitive `m`-th root of unity, and the dihedral group consists of the rotations
+  and the reflections `w u_ζ`.
 
 ## References
 
@@ -194,5 +206,143 @@ theorem coverReflection_mul_coverRotation_mul_coverReflection (ζ : rootsOfUnity
   exact AlgEquiv.commutes _ _
 
 end Reflection
+
+section Groups
+
+/-- **The rotation group of the cyclic cover**: the rotations `u_ζ`, for `ζ` an `m`-th root of
+unity of `F`, as a group of `F`-automorphisms of the function field of the cover. -/
+noncomputable def coverRotationGroup : Subgroup (L ≃ₐ[F] L) :=
+  ((AlgEquiv.restrictScalarsHom F).comp (coverRotation hgen hy hS hR hnegR)).range
+
+/-- An automorphism belongs to the rotation group exactly when it is a rotation `u_ζ`. -/
+theorem mem_coverRotationGroup {σ : L ≃ₐ[F] L} :
+    σ ∈ coverRotationGroup hgen hy hS hR hnegR ↔
+      ∃ ζ, (coverRotation hgen hy hS hR hnegR ζ).restrictScalars F = σ := by
+  simp [coverRotationGroup]
+
+/-- The rotations belong to the rotation group. -/
+@[simp]
+theorem restrictScalars_coverRotation_mem_coverRotationGroup (ζ : rootsOfUnity m F) :
+    (coverRotation hgen hy hS hR hnegR ζ).restrictScalars F ∈
+      coverRotationGroup hgen hy hS hR hnegR :=
+  (mem_coverRotationGroup hgen hy hS hR hnegR).2 ⟨ζ, rfl⟩
+
+/-- The rotation group of the cyclic cover is finite. -/
+instance finite_coverRotationGroup : Finite (coverRotationGroup hgen hy hS hR hnegR) := by
+  have := neZero_of_pow_eq_coverFunction hy hS hR hnegR
+  -- The rotation group is the range of a homomorphism from the finite group of roots of unity.
+  rw [coverRotationGroup, ← SetLike.coe_sort_coe, MonoidHom.coe_range]
+  exact (Set.finite_range _).to_subtype
+
+/-- The rotation group has order `m` when `F` contains a primitive `m`-th root of unity. -/
+theorem natCard_coverRotationGroup {ζ : F} (hζ : IsPrimitiveRoot ζ m) :
+    Nat.card (coverRotationGroup hgen hy hS hR hnegR) = m := by
+  have := neZero_of_pow_eq_coverFunction hy hS hR hnegR
+  have hinj : Function.Injective
+      ((AlgEquiv.restrictScalarsHom F).comp (coverRotation hgen hy hS hR hnegR)) :=
+    fun _ _ h ↦ coverRotation_injective hgen hy hS hR hnegR
+      (AlgEquiv.restrictScalarsHom_injective F h)
+  rw [coverRotationGroup, ← Nat.card_congr (MonoidHom.ofInjective hinj).toEquiv,
+    hζ.card_rootsOfUnity]
+
+/-- **The reflection inverts the rotation group**: `w σ w⁻¹ = σ⁻¹` for every rotation `σ`. -/
+theorem coverReflection_mul_mul_inv_of_mem_coverRotationGroup {σ : L ≃ₐ[F] L}
+    (hσ : σ ∈ coverRotationGroup hgen hy hS hR hnegR) :
+    coverReflection hgen hy hS hR hnegR * σ * (coverReflection hgen hy hS hR hnegR)⁻¹ = σ⁻¹ := by
+  obtain ⟨ζ, rfl⟩ := (mem_coverRotationGroup hgen hy hS hR hnegR).1 hσ
+  rw [inv_eq_of_mul_eq_one_right (coverReflection_mul_self hgen hy hS hR hnegR),
+    coverReflection_mul_coverRotation_mul_coverReflection, ← AlgEquiv.restrictScalarsHom_apply,
+    ← AlgEquiv.restrictScalarsHom_apply, map_inv, map_inv]
+
+/-- **The reflection normalizes the rotation group**: it conjugates `u_ζ` to `u_{ζ⁻¹}`. -/
+theorem coverReflection_mem_normalizer_coverRotationGroup :
+    coverReflection hgen hy hS hR hnegR ∈
+      Subgroup.normalizer (coverRotationGroup hgen hy hS hR hnegR : Set (L ≃ₐ[F] L)) :=
+  Subgroup.mem_normalizer_of_conj_eq_inv fun _ ↦
+    coverReflection_mul_mul_inv_of_mem_coverRotationGroup hgen hy hS hR hnegR
+
+/-- **The dihedral group of the cyclic cover**: the group of `F`-automorphisms of the function
+field of the cover generated by the rotations `u_ζ` and the reflection `w`. Its elements are the
+rotations and the reflections `w u_ζ` (`WeierstrassCurve.Affine.mem_coverDihedralGroup`). -/
+noncomputable def coverDihedralGroup : Subgroup (L ≃ₐ[F] L) :=
+  coverRotationGroup hgen hy hS hR hnegR ⊔ Subgroup.zpowers (coverReflection hgen hy hS hR hnegR)
+
+/-- The dihedral group is generated by the rotation group and the reflection. -/
+theorem coverDihedralGroup_eq_sup :
+    coverDihedralGroup hgen hy hS hR hnegR =
+      coverRotationGroup hgen hy hS hR hnegR ⊔
+        Subgroup.zpowers (coverReflection hgen hy hS hR hnegR) :=
+  (rfl)
+
+/-- An automorphism belongs to the dihedral group exactly when it or its composite with the
+reflection is a rotation. -/
+theorem mem_coverDihedralGroup_iff_mem_or_coverReflection_mul_mem {σ : L ≃ₐ[F] L} :
+    σ ∈ coverDihedralGroup hgen hy hS hR hnegR ↔ σ ∈ coverRotationGroup hgen hy hS hR hnegR ∨
+      coverReflection hgen hy hS hR hnegR * σ ∈ coverRotationGroup hgen hy hS hR hnegR :=
+  Subgroup.mem_sup_zpowers_iff_of_sq_mem _
+    (coverReflection_mem_normalizer_coverRotationGroup hgen hy hS hR hnegR)
+    (by rw [sq, coverReflection_mul_self]; exact one_mem _)
+
+/-- **The elements of the dihedral group** are the rotations `u_ζ` and the reflections `w u_ζ`. -/
+theorem mem_coverDihedralGroup {σ : L ≃ₐ[F] L} :
+    σ ∈ coverDihedralGroup hgen hy hS hR hnegR ↔
+      ∃ ζ, σ = (coverRotation hgen hy hS hR hnegR ζ).restrictScalars F ∨
+        σ = coverReflection hgen hy hS hR hnegR *
+          (coverRotation hgen hy hS hR hnegR ζ).restrictScalars F := by
+  have hw := coverReflection_mul_self hgen hy hS hR hnegR
+  -- `w σ = u_ζ` exactly when `σ = w u_ζ`.
+  have hiff (ζ : rootsOfUnity m F) :
+      (coverRotation hgen hy hS hR hnegR ζ).restrictScalars F =
+          coverReflection hgen hy hS hR hnegR * σ ↔
+        σ = coverReflection hgen hy hS hR hnegR *
+          (coverRotation hgen hy hS hR hnegR ζ).restrictScalars F := by
+    constructor <;> intro h <;> rw [h, ← mul_assoc, hw, one_mul]
+  simp only [mem_coverDihedralGroup_iff_mem_or_coverReflection_mul_mem, mem_coverRotationGroup,
+    hiff, ← exists_or, eq_comm (b := σ)]
+
+/-- The rotation group is contained in the dihedral group. -/
+theorem coverRotationGroup_le_coverDihedralGroup :
+    coverRotationGroup hgen hy hS hR hnegR ≤ coverDihedralGroup hgen hy hS hR hnegR :=
+  le_sup_left
+
+/-- The reflection belongs to the dihedral group. -/
+@[simp]
+theorem coverReflection_mem_coverDihedralGroup :
+    coverReflection hgen hy hS hR hnegR ∈ coverDihedralGroup hgen hy hS hR hnegR :=
+  Subgroup.mem_sup_right (Subgroup.mem_zpowers _)
+
+/-- The rotations `u_ζ` belong to the dihedral group. -/
+@[simp]
+theorem restrictScalars_coverRotation_mem_coverDihedralGroup (ζ : rootsOfUnity m F) :
+    (coverRotation hgen hy hS hR hnegR ζ).restrictScalars F ∈
+      coverDihedralGroup hgen hy hS hR hnegR :=
+  coverRotationGroup_le_coverDihedralGroup hgen hy hS hR hnegR
+    (restrictScalars_coverRotation_mem_coverRotationGroup hgen hy hS hR hnegR ζ)
+
+/-- The reflections `w u_ζ` belong to the dihedral group. -/
+@[simp]
+theorem coverReflection_mul_restrictScalars_coverRotation_mem_coverDihedralGroup
+    (ζ : rootsOfUnity m F) :
+    coverReflection hgen hy hS hR hnegR * (coverRotation hgen hy hS hR hnegR ζ).restrictScalars F ∈
+      coverDihedralGroup hgen hy hS hR hnegR :=
+  mul_mem (coverReflection_mem_coverDihedralGroup hgen hy hS hR hnegR)
+    (restrictScalars_coverRotation_mem_coverDihedralGroup hgen hy hS hR hnegR ζ)
+
+/-- The dihedral group of the cyclic cover is finite. -/
+instance finite_coverDihedralGroup : Finite (coverDihedralGroup hgen hy hS hR hnegR) :=
+  Subgroup.finite_sup_zpowers _ two_pos
+    (coverReflection_mem_normalizer_coverRotationGroup hgen hy hS hR hnegR)
+    (by rw [sq, coverReflection_mul_self]; exact one_mem _)
+
+/-- **The reflections of the cyclic cover are involutions**: `(w u_ζ) ^ 2 = 1`. -/
+theorem coverReflection_mul_restrictScalars_coverRotation_sq (ζ : rootsOfUnity m F) :
+    (coverReflection hgen hy hS hR hnegR *
+      (coverRotation hgen hy hS hR hnegR ζ).restrictScalars F) ^ 2 = 1 := by
+  rw [TauCeti.mul_sq_eq_sq_of_conj_eq_inv
+    (coverReflection_mul_mul_inv_of_mem_coverRotationGroup hgen hy hS hR hnegR
+      (restrictScalars_coverRotation_mem_coverRotationGroup hgen hy hS hR hnegR ζ)), sq,
+    coverReflection_mul_self]
+
+end Groups
 
 end WeierstrassCurve.Affine

@@ -96,28 +96,15 @@ instance instDiscreteTopologyTateDual (A : GalRep n F) : DiscreteTopology (tateD
     (InternalHom (Field.absoluteGaloisGroup F) A.V (muNRep n F).V))
 
 /-- The carrier of the Tate dual is the group of additive maps `A →+ μₙ`. -/
-def tateDualEquiv (A : GalRep n F) : (tateDual A).V ≃+ (A.V →+ (muNRep n F).V) where
-  toFun φ := InternalHom.evalPairing (Field.absoluteGaloisGroup F) φ
-  invFun f := InternalHom.of (Field.absoluteGaloisGroup F) f
-  -- `(tateDual A).V` is `InternalHom _ A.V (muNRep n F).V` only by unfolding `ofDiscreteModule`
-  -- (`ofDiscreteModule_V`), so `φ` is retyped before the `InternalHom` lemmas can match it.
-  left_inv φ := by
-    change InternalHom (Field.absoluteGaloisGroup F) A.V (muNRep n F).V at φ
-    exact (congrArg (InternalHom.of (Field.absoluteGaloisGroup F))
-      (InternalHom.evalPairing_apply φ)).trans (InternalHom.of_toAddMonoidHom φ)
-  -- The composite is stated on the `InternalHom` carrier so that `evalPairing_apply` matches.
-  right_inv f := by
-    change InternalHom.evalPairing (Field.absoluteGaloisGroup F)
-      (InternalHom.of (Field.absoluteGaloisGroup F) f) = f
-    rw [InternalHom.evalPairing_apply]
-  map_add' := map_add (InternalHom.evalPairing (Field.absoluteGaloisGroup F))
+def tateDualEquiv (A : GalRep n F) : (tateDual A).V ≃+ (A.V →+ (muNRep n F).V) :=
+  InternalHom.toAddMonoidHomAddEquiv (Field.absoluteGaloisGroup F) A.V (muNRep n F).V
 
 /-- The carrier equivalence of the Tate dual forgets only the conjugation action. This mentions the
 `InternalHom` carrier hidden by `tateDual`, so it is private; consumers use the `tateDualEquiv`
 API below. -/
 private theorem tateDualEquiv_apply (A : GalRep n F) (φ : (tateDual A).V) :
     tateDualEquiv A φ = φ.toAddMonoidHom :=
-  InternalHom.evalPairing_apply φ
+  InternalHom.toAddMonoidHomAddEquiv_apply φ
 
 /-- The action on the Tate dual is the conjugation action `homAction` on additive maps. -/
 theorem tateDualEquiv_ρ (A : GalRep n F) (g : Field.absoluteGaloisGroup F)

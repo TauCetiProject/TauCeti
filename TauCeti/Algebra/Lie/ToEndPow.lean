@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Lie.OfAssociative
 import Mathlib.Tactic.Module
 -- Non-public: the associative commutator identities that the formulas below are images of.
+import TauCeti.Algebra.Lie.Basic
 import TauCeti.Algebra.Lie.Sl2.Associative
 
 /-!
@@ -67,8 +68,7 @@ theorem lie_pow_toEnd_of_lie_eq {e y z : L} (hez : ⁅e, z⁆ = y) (hyz : ⁅y, 
   have hxy : toEnd R L M e * toEnd R L M z = toEnd R L M z * toEnd R L M e + toEnd R L M y := by
     rw [← hez, LieHom.map_lie, Ring.lie_def]
     abel
-  have hcomm : Commute (toEnd R L M z) (toEnd R L M y) := by
-    rw [commute_iff_lie_eq, ← LieHom.map_lie, ← lie_skew, hyz, neg_zero, map_zero]
+  have hcomm := (LieModule.commute_toEnd_of_lie_eq_zero (R := R) M hyz).symm
   have h := LinearMap.congr_fun
     (Associative.mul_pow_eq_pow_mul_add_nsmul_of_commutator_eq hxy hcomm k) w
   rw [(hcomm.pow_left (k - 1)).eq] at h

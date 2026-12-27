@@ -12,6 +12,7 @@ public import Mathlib.Topology.Order.Cadlag
 public import TauCeti.Order.Interval.Set.Prod
 public import TauCeti.Order.LeftStep
 import Mathlib.MeasureTheory.Constructions.Polish.StronglyMeasurable
+import TauCeti.Algebra.Notation.Indicator
 import TauCeti.MeasureTheory.Function.LpSeminorm.Truncation
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.Basic
 import TauCeti.Topology.Order.LeftStep
@@ -20,9 +21,11 @@ import TauCeti.Topology.Order.LeftStep
 # Elementary predictable sets and predictability of strongly adapted processes
 
 Strongly predictable processes are stable under the pointwise algebraic operations, under
-continuous maps, and under multiplication by the indicator of an event known at the initial time;
+continuous maps, and under multiplication by the indicator of a predictable set, in particular of an
+event known at the initial time;
 processes constant in time with a value known at the initial time are strongly predictable. The
-sample coordinate is measurable from the predictable sigma-algebra to the initial one. Truncating
+sample coordinate is measurable from the predictable sigma-algebra to the initial one, and the
+section of a predictable set at a time `t` is known at time `t`. Truncating
 a strongly predictable process where its norm exceeds a level gives strongly predictable processes
 that are bounded and converge pointwise to it, as needed to reduce statements to bounded
 integrands.
@@ -48,7 +51,11 @@ map measurable at each time induces a measurable map of predictable sigma-algebr
 
 A strongly adapted process with values in a completely metrizable space, whose paths satisfy these
 conditions almost surely, has a predictable indistinguishable version, even when the filtration is
-neither complete nor right-continuous. This does not assert literal predictability of the original
+neither complete nor right-continuous. More generally, a modification of a strongly adapted process
+which need not be adapted itself, but whose paths satisfy these conditions almost surely, is
+indistinguishable from a predictable process
+(`MeasureTheory.StronglyAdapted.exists_isStronglyPredictable_indist_of_forall_ae_eq_of_covBy`).
+This does not assert literal predictability of the original
 process or everywhere left continuity of the selected version.
 
 The time projection is measurable for the predictable sigma-algebra, so deterministic Borel
@@ -96,6 +103,18 @@ theorem MeasureTheory.Filtration.stronglyMeasurable_indicator_Ioi_predictable
     StronglyMeasurable[ℱ.predictable]
       (fun p : ι × Ω ↦ (Ioi s).indicator (fun _ ↦ a p.2) p.1) :=
   ha.indicator_prod (fun _ hA ↦ measurableSet_predictable_Ioi_prod hA)
+
+/-- The process `1_(s, t](r) a(ω)` is strongly predictable when `a` is strongly measurable for the
+filtration at the left endpoint `s`. -/
+theorem MeasureTheory.isStronglyPredictable_indicator_Ioc_mul
+    {ι Ω E : Type*} {m : MeasurableSpace Ω} [LinearOrder ι] [OrderBot ι]
+    [TopologicalSpace E] [MulZeroOneClass E] {ℱ : Filtration ι m} {s : ι} {a : Ω → E}
+    (ha : StronglyMeasurable[ℱ s] a) (t : ι) :
+    IsStronglyPredictable ℱ fun r ω ↦ (Ioc s t).indicator 1 r * a ω := by
+  rw [IsStronglyPredictable]
+  convert ℱ.stronglyMeasurable_indicator_Ioc_predictable s t ha using 1
+  ext ⟨r, ω⟩
+  by_cases hr : r ∈ Ioc s t <;> simp [hr]
 
 section Arithmetic
 
@@ -204,6 +223,15 @@ theorem MeasureTheory.IsStronglyPredictable.norm {E : Type*} [SeminormedAddGroup
     IsStronglyPredictable ℱ (fun t ω ↦ ‖H t ω‖) :=
   hH.continuous_comp continuous_norm
 
+/-- A strongly predictable process, extended by zero outside a predictable set of pairs `(t, ω)`, is
+strongly predictable. -/
+protected theorem MeasureTheory.IsStronglyPredictable.indicator [Zero E]
+    (hH : IsStronglyPredictable ℱ H) {S : Set (ι × Ω)} (hS : MeasurableSet[ℱ.predictable] S) :
+    IsStronglyPredictable ℱ (Function.curry (S.indicator (Function.uncurry H))) := by
+  -- Uncurrying a curried function gives it back; predictability is strong measurability.
+  unfold IsStronglyPredictable at *
+  exact StronglyMeasurable.indicator hH hS
+
 end Arithmetic
 
 section Initial
@@ -239,15 +267,26 @@ initial time preserves strong predictability. -/
 theorem MeasureTheory.IsStronglyPredictable.indicator_of_bot [TopologicalSpace E] [Zero E]
     {H : ι → Ω → E} (hH : IsStronglyPredictable ℱ H) {A : Set Ω}
     (hA : MeasurableSet[ℱ ⊥] A) : IsStronglyPredictable ℱ (fun t ↦ A.indicator (H t)) := by
-  have he : Function.uncurry (fun t ↦ A.indicator (H t)) =
-      (univ ×ˢ A).indicator (Function.uncurry H) := by
-    ext ⟨t, ω⟩
-    by_cases hω : ω ∈ A <;> simp [hω]
   unfold IsStronglyPredictable at *
-  rw [he]
-  exact hH.indicator (measurableSet_predictable_univ_prod hA)
+  rw [uncurry_indicator]
+  exact hH.indicator (ℱ.measurable_snd_predictable hA)
 
 end Initial
+
+/-- The section map `ω ↦ (t, ω)` at a fixed time `t` is measurable from `ℱ t` to the predictable
+sigma-algebra: the section of a predictable set at time `t` is known at time `t`. -/
+theorem MeasureTheory.Filtration.measurable_prodMk_predictable {ι Ω : Type*}
+    {m : MeasurableSpace Ω} [Preorder ι] [OrderBot ι] (ℱ : Filtration ι m) (t : ι) :
+    Measurable[ℱ t, ℱ.predictable] (Prod.mk t : Ω → ι × Ω) := by
+  classical
+  rw [measurable_iff_comap_le, MeasurableSpace.comap_le_iff_le_map]
+  refine measurableSpace_le_predictable_of_measurableSet (fun A hA ↦ ?_) (fun i A hA ↦ ?_)
+  · rw [MeasurableSpace.map_def, mk_preimage_prod_right_eq_if]
+    split_ifs
+    exacts [ℱ.mono bot_le _ hA, @MeasurableSet.empty _ (ℱ t)]
+  · rw [MeasurableSpace.map_def, mk_preimage_prod_right_eq_if]
+    split_ifs with hi
+    exacts [ℱ.mono (le_of_lt hi) _ hA, @MeasurableSet.empty _ (ℱ t)]
 
 /-- For an event `A` known at the initial time, the set `Iic i ×ˢ A` is predictable. -/
 theorem MeasureTheory.measurableSet_predictable_Iic_prod {ι Ω : Type*} {m : MeasurableSpace Ω}
@@ -361,6 +400,18 @@ theorem isPiSystem_predictable_generators :
   · refine Or.inr ⟨max i j, A ∩ B,
       (ℱ.mono (le_max_left i j) _ hA).inter (ℱ.mono (le_max_right i j) _ hB), ?_⟩
     rw [prod_inter_prod, Ioi_inter_Ioi]
+
+/-- The part up to time `T` of a generator of the predictable sigma-algebra, `{⊥} ×ˢ A` with
+`A ∈ ℱ ⊥` or `Ioi i ×ˢ A` with `A ∈ ℱ i`, is an elementary predictable set. -/
+theorem inter_Iic_prod_univ_mem_elementarySets {u : Set (ι × Ω)}
+    (hu : u ∈ {s | ∃ A, MeasurableSet[ℱ ⊥] A ∧ s = {⊥} ×ˢ A} ∪
+      {s | ∃ i A, MeasurableSet[ℱ i] A ∧ s = Ioi i ×ˢ A}) (T : ι) :
+    u ∩ Iic T ×ˢ univ ∈ ℱ.elementarySets := by
+  rcases hu with ⟨A, hA, rfl⟩ | ⟨i, A, hA, rfl⟩
+  · rw [prod_inter_prod, inter_univ, inter_eq_left.2 (singleton_subset_iff.2 (mem_Iic.2 bot_le))]
+    exact ℱ.singleton_bot_prod_mem_elementarySets hA
+  · rw [prod_inter_prod, inter_univ, Ioi_inter_Iic]
+    exact ℱ.Ioc_prod_mem_elementarySets i T hA
 
 -- High priority, so that `simp` tries this before unfolding with `mem_elementarySets_iff`.
 /-- The empty set is an elementary predictable set. -/
@@ -526,6 +577,28 @@ theorem isStronglyPredictable_of_isLeftContinuous_of_covBy [PseudoMetrizableSpac
     (tendsto_pi_nhds.2 fun p ↦ (hc p.2 p.1).tendsto_comp_leftStep
       (fun q ↦ hcov p.2 q p.1) (fun q ↦ hs q p.1) (hs' p.1))
 
+/-- Let `u` be a strongly adapted process and `Y` a modification of `u`, not assumed adapted, whose
+sample paths are almost surely left-continuous without jumps at the times that cover another time.
+Then `Y` is indistinguishable from a predictable process on the same raw filtration. -/
+theorem exists_isStronglyPredictable_indist_of_forall_ae_eq_of_covBy
+    [IsCompletelyMetrizableSpace E] {P : Measure Ω} {Y : ι → Ω → E}
+    (hu : StronglyAdapted ℱ u) (hY : ∀ t, u t =ᵐ[P] Y t)
+    (hc : ∀ᵐ ω ∂P, IsLeftContinuous (fun t ↦ Y t ω))
+    (hcov : ∀ᵐ ω ∂P, ∀ s t, s ⋖ t → Y t ω = Y s ω) :
+    ∃ v : ι → Ω → E, IsStronglyPredictable ℱ v ∧ v ≡ᵐ[P] Y := by
+  rcases isEmpty_or_nonempty E with hE | hE
+  · exact ⟨Y, .of_subsingleton_cod, .rfl⟩
+  obtain ⟨s, -, hs, hs'⟩ := exists_seq_finset_tendsto_leftStep ι
+  refine ⟨fun t ω ↦ limUnder atTop (fun n ↦ u ((s n).leftStep t) ω), ?_, ?_⟩
+  · let : MeasurableSpace (ι × Ω) := ℱ.predictable
+    exact StronglyMeasurable.limUnder fun n ↦ hu.isStronglyPredictable_comp_leftStep (s n)
+  · have hD : (⋃ n, (↑(insert ⊥ (s n)) : Set ι)).Countable :=
+      countable_iUnion fun n ↦ (insert ⊥ (s n)).countable_toSet
+    filter_upwards [hc, hcov, (ae_ball_iff hD).2 fun t _ ↦ hY t] with ω hω hcovω huω t
+    have h := (hω t).tendsto_comp_leftStep (fun p ↦ hcovω p t) (fun p ↦ hs p t) (hs' t)
+    refine (h.congr fun n ↦ (huω _ (mem_iUnion.2 ⟨n, ?_⟩)).symm).limUnder_eq
+    exact Finset.mem_coe.2 (Finset.leftStep_mem_insert_bot _ _)
+
 /-- A strongly adapted process whose sample paths are almost surely left-continuous without jumps at
 the times that cover another time has a predictable indistinguishable version on the same raw
 filtration. No completeness or right continuity of the filtration is required. The selected version
@@ -534,15 +607,8 @@ theorem exists_isStronglyPredictable_indist_of_ae_isLeftContinuous_of_covBy
     [IsCompletelyMetrizableSpace E] {P : Measure Ω}
     (hu : StronglyAdapted ℱ u) (hc : ∀ᵐ ω ∂P, IsLeftContinuous (fun t ↦ u t ω))
     (hcov : ∀ᵐ ω ∂P, ∀ s t, s ⋖ t → u t ω = u s ω) :
-    ∃ v : ι → Ω → E, IsStronglyPredictable ℱ v ∧ v ≡ᵐ[P] u := by
-  rcases isEmpty_or_nonempty E with hE | hE
-  · exact ⟨u, .of_subsingleton_cod, .rfl⟩
-  obtain ⟨s, -, hs, hs'⟩ := exists_seq_finset_tendsto_leftStep ι
-  refine ⟨fun t ω ↦ limUnder atTop (fun n ↦ u ((s n).leftStep t) ω), ?_, ?_⟩
-  · let : MeasurableSpace (ι × Ω) := ℱ.predictable
-    exact StronglyMeasurable.limUnder fun n ↦ hu.isStronglyPredictable_comp_leftStep (s n)
-  · filter_upwards [hc, hcov] with ω hω hcovω t
-    exact ((hω t).tendsto_comp_leftStep (fun p ↦ hcovω p t) (fun p ↦ hs p t) (hs' t)).limUnder_eq
+    ∃ v : ι → Ω → E, IsStronglyPredictable ℱ v ∧ v ≡ᵐ[P] u :=
+  hu.exists_isStronglyPredictable_indist_of_forall_ae_eq_of_covBy (fun _ ↦ .rfl) hc hcov
 
 variable [DenselyOrdered ι]
 

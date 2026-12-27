@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.FinTwo
+public import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.Topology
 public import TauCeti.Algebra.AlgebraicGroup.CharacterVariety.Basic
 public import TauCeti.Algebra.AlgebraicGroup.CharacterVariety.Matrix
+public import TauCeti.Algebra.AlgebraicGroup.CharacterVariety.OuterAction
 public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeGroup.Topology
 import TauCeti.Topology.Algebra.Group.Subgroup
 
@@ -27,6 +29,10 @@ generator.
   generator mapped to a diagonal matrix, for example `diag(2, 3)` over `ℝ`, is reductive.
 * `TauCeti.CharacterVarietyExample.multiplicativeGroupHomeomorph`: the character variety of `Γ` with
   values in the multiplicative group is the space of characters `Γ →* kˣ`.
+* `TauCeti.CharacterVarietyExample.multiplicativeGroupHomeomorph_mulEquivInv_smul_apply_ofAdd_one`
+  and `TauCeti.CharacterVarietyExample.additiveGroupHomeomorph_mulEquivInv_smul_apply_ofAdd_one`:
+  the class of `-1 ∈ Aut(ℤ)` acts on the character variety `kˣ` of `ℤ` for the multiplicative group
+  by inversion, and on the character variety `k` for the additive group by negation.
 -/
 
 public section
@@ -161,5 +167,91 @@ theorem multiplicativeGroupHomeomorph_mk_apply [TopologicalSpace k] [IsTopologic
     multiplicativeGroupHomeomorph k Γ (.mk ρ) γ =
       MultiplicativeGroup.pointsMulEquiv (ρ.val γ : WithConv (k[T;T⁻¹] →ₐ[k] k)) := by
   simp [multiplicativeGroupHomeomorph]
+
+/-! ### The outer action -/
+
+/-- The identification of the character variety for the multiplicative group with the characters
+of `Γ` is equivariant for automorphisms of `Γ`, for example for `Γ` free of infinite rank. -/
+theorem multiplicativeGroupHomeomorph_mulAut_smul [TopologicalSpace k] [IsTopologicalSemiring k]
+    {Γ : Type*} [Group Γ] (φ : MulAut Γ)
+    (x : CharacterVariety Γ (⊤ : Subgroup (WithConv (k[T;T⁻¹] →ₐ[k] k)))) :
+    multiplicativeGroupHomeomorph k Γ (φ • x) = φ • multiplicativeGroupHomeomorph k Γ x := by
+  induction x with | _ ρ
+  ext1 γ
+  rw [CharacterVariety.mulAut_smul_mk, MonoidHom.mulAut_smul_apply,
+    multiplicativeGroupHomeomorph_mk_apply, multiplicativeGroupHomeomorph_mk_apply,
+    coe_mulAut_smul_reductiveHoms, MonoidHom.mulAut_smul_apply]
+
+/-- **On `𝒳(ℤ, 𝔾ₘ) = kˣ` the class of `-1 ∈ Aut(ℤ)` acts by inversion.** -/
+theorem multiplicativeGroupHomeomorph_mulEquivInv_smul_apply_ofAdd_one [TopologicalSpace k]
+    [IsTopologicalSemiring k]
+    (x : CharacterVariety (Multiplicative ℤ) (⊤ : Subgroup (WithConv (k[T;T⁻¹] →ₐ[k] k)))) :
+    multiplicativeGroupHomeomorph k _
+        (((MulEquiv.inv (Multiplicative ℤ) : MulAut _) : OuterAut (Multiplicative ℤ)) • x)
+          (.ofAdd 1) =
+      (multiplicativeGroupHomeomorph k _ x (.ofAdd 1))⁻¹ := by
+  rw [CharacterVariety.outerAut_coe_smul, multiplicativeGroupHomeomorph_mulAut_smul,
+    MonoidHom.mulAut_smul_apply, MulEquiv.inv_symm, MulEquiv.inv_apply, map_inv]
+
+/-- **The points of `𝒳(ℤ, 𝔾ₘ) = kˣ` fixed by `-1 ∈ Aut(ℤ)` are `±1`.** -/
+theorem mulEquivInv_smul_eq_self_iff_eq_one_or_eq_neg_one [TopologicalSpace k]
+    [IsTopologicalSemiring k]
+    (x : CharacterVariety (Multiplicative ℤ) (⊤ : Subgroup (WithConv (k[T;T⁻¹] →ₐ[k] k)))) :
+    ((MulEquiv.inv (Multiplicative ℤ) : MulAut _) : OuterAut (Multiplicative ℤ)) • x = x ↔
+      multiplicativeGroupHomeomorph k _ x (.ofAdd 1) = 1 ∨
+        multiplicativeGroupHomeomorph k _ x (.ofAdd 1) = -1 := by
+  rw [← Units.inv_eq_self_iff, ← multiplicativeGroupHomeomorph_mulEquivInv_smul_apply_ofAdd_one]
+  exact ⟨fun h ↦ by rw [h], fun h ↦
+    (multiplicativeGroupHomeomorph k _).injective (MonoidHom.ext_mint h)⟩
+
+variable (k) in
+/-- **The character variety with values in the additive group**, a unipotent group, is the space
+of additive characters of `Γ`. -/
+noncomputable def additiveGroupHomeomorph [TopologicalSpace k] [IsTopologicalSemiring k]
+    (Γ : Type*) [Group Γ] :
+    CharacterVariety Γ (⊤ : Subgroup (WithConv (SymmetricAlgebra k k →ₐ[k] k))) ≃ₜ
+      (Γ →* Multiplicative k) :=
+  (CharacterVariety.homeomorphOfIsCocomm Γ _).trans
+    (Subgroup.topContinuousMulEquiv.trans
+      (AdditiveGroup.gaPointsContinuousMulEquiv k k)).monoidHomCongrRightHomeomorph
+
+@[simp]
+theorem additiveGroupHomeomorph_mk_apply [TopologicalSpace k] [IsTopologicalSemiring k]
+    {Γ : Type*} [Group Γ]
+    (ρ : reductiveHoms Γ (⊤ : Subgroup (WithConv (SymmetricAlgebra k k →ₐ[k] k)))) (γ : Γ) :
+    additiveGroupHomeomorph k Γ (.mk ρ) γ =
+      AdditiveGroup.gaPointsMulEquiv (ρ.val γ : WithConv (SymmetricAlgebra k k →ₐ[k] k)) := by
+  simp [additiveGroupHomeomorph]
+
+/-- The identification of the character variety for the additive group with the additive characters
+of `Γ` is equivariant for automorphisms of `Γ`. -/
+theorem additiveGroupHomeomorph_mulAut_smul [TopologicalSpace k] [IsTopologicalSemiring k]
+    {Γ : Type*} [Group Γ] (φ : MulAut Γ)
+    (x : CharacterVariety Γ (⊤ : Subgroup (WithConv (SymmetricAlgebra k k →ₐ[k] k)))) :
+    additiveGroupHomeomorph k Γ (φ • x) = φ • additiveGroupHomeomorph k Γ x := by
+  induction x with | _ ρ
+  ext1 γ
+  rw [CharacterVariety.mulAut_smul_mk, MonoidHom.mulAut_smul_apply,
+    additiveGroupHomeomorph_mk_apply, additiveGroupHomeomorph_mk_apply,
+    coe_mulAut_smul_reductiveHoms, MonoidHom.mulAut_smul_apply]
+
+/-- **On `𝒳(ℤ, 𝔾ₐ) = k` the class of `-1 ∈ Aut(ℤ)` acts by `t ↦ -t`.** -/
+theorem additiveGroupHomeomorph_mulEquivInv_smul_apply_ofAdd_one [TopologicalSpace k]
+    [IsTopologicalSemiring k]
+    (x : CharacterVariety (Multiplicative ℤ)
+      (⊤ : Subgroup (WithConv (SymmetricAlgebra k k →ₐ[k] k)))) :
+    (additiveGroupHomeomorph k _
+        (((MulEquiv.inv (Multiplicative ℤ) : MulAut _) : OuterAut (Multiplicative ℤ)) • x)
+          (.ofAdd 1)).toAdd =
+      -(additiveGroupHomeomorph k _ x (.ofAdd 1)).toAdd := by
+  rw [CharacterVariety.outerAut_coe_smul, additiveGroupHomeomorph_mulAut_smul,
+    MonoidHom.mulAut_smul_apply, MulEquiv.inv_symm, MulEquiv.inv_apply, map_inv, toAdd_inv]
+
+/-- The outer automorphisms of `ℤ` keep the class of `!![1, 1; 0, 1]` outside the character
+variety with values in `SL₂(k)`. -/
+theorem outerAut_smul_conjugacyClass_unipotentSL_notMem_range (a : OuterAut (Multiplicative ℤ)) :
+    a • (unipotentSL k).conjugacyClass ∉ Set.range CharacterVariety.toConjugacyClass := by
+  rw [CharacterVariety.outerAut_smul_mem_range_toConjugacyClass_iff]
+  exact conjugacyClass_unipotentSL_notMem_range
 
 end TauCeti.CharacterVarietyExample

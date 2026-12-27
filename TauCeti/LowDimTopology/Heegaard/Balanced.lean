@@ -161,8 +161,8 @@ theorem genus_eq : g = n + 1 - Fintype.card Basepoint := by
   omega
 
 /-- The basepoints of a balanced diagram lie in distinct regions. -/
-theorem basepoint_injective : Injective H.basepoint := fun z z' h =>
-  hH.eq_of_sameAlphaComponent z z' (h ▸ .refl _)
+theorem basepoint_injective : Injective H.basepoint :=
+  basepoint_injective_of_sameAlphaComponent hH.eq_of_sameAlphaComponent
 
 /-- A balanced diagram has a basepoint, in the component of `Σ - α` of any region. -/
 theorem nonempty_basepoint : Nonempty Basepoint :=

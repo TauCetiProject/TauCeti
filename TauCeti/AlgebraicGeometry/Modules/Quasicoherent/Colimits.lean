@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Basic
 public import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Restriction
 public import TauCeti.AlgebraicGeometry.Modules.Tensor.Product
 import Mathlib.Algebra.Category.ModuleCat.Kernels
+import TauCeti.AlgebraicGeometry.Modules.Sheaf
 
 /-!
 # Colimits of quasicoherent sheaves
@@ -51,6 +52,8 @@ components.
   `TauCeti.AlgebraicGeometry.preservesColimit_sectionsFunctor`, and
   `TauCeti.AlgebraicGeometry.preservesColimit_parallelPair_zero_sectionsFunctor`: sections over an
   affine open preserve small colimits, and in particular cokernels, of quasicoherent sheaves;
+* `TauCeti.AlgebraicGeometry.isColimitOfIsColimitMapCoconeSections`: conversely, a cocone of
+  quasicoherent sheaves whose sections over every affine open form a colimit is a colimit;
 * `TauCeti.AlgebraicGeometry.cokernelSectionsEquiv`: sections of `cokernel φ` over an affine open
   are the quotient of the target sections by the range of `φ`;
 * `TauCeti.AlgebraicGeometry.toModule_sectionsFunctor_map_bijective`: the sections over an affine
@@ -219,6 +222,38 @@ def isColimitMapCoconeSectionsFunctor {K : J ⥤ X.Modules} (hK : ∀ j, (K.obj 
     (isColimitMapCoconeModuleSpecΓFunctor (K := K ⋙ restrictFunctor hU.fromSpec)
       (fun j ↦ have := hK j; isQuasicoherent_restrictFunctor _ _)
       (isColimitOfPreserves (restrictFunctor hU.fromSpec) hc))
+
+/-- A cocone over a small diagram of quasicoherent sheaves is a colimit, in the category of all
+sheaves of modules, as soon as its sections over every affine open form a colimit cocone of
+abelian groups: the comparison morphism from the colimit is then an isomorphism on the basis of
+affine opens, since sections over an affine open also preserve the colimit. -/
+def isColimitOfIsColimitMapCoconeSections {K : J ⥤ X.Modules}
+    (hK : ∀ j, (K.obj j).IsQuasicoherent) (t : Cocone K)
+    (ht : ∀ ⦃V : X.Opens⦄, IsAffineOpen V →
+      IsColimit ((sectionsFunctor V ⋙ forget₂ _ AddCommGrpCat).mapCocone t)) :
+    IsColimit t := by
+  -- Replace the index category by a small model, so that the forgetful functor to abelian groups
+  -- preserves the colimits in question.
+  let e := (equivSmallModel.{u} J).symm
+  refine IsColimit.ofWhiskerEquivalence e ?_
+  let hc := colimit.isColimit (e.functor ⋙ K)
+  let t' := t.whisker e.functor
+  suffices IsIso (hc.desc t') from IsColimit.ofPointIso hc
+  refine Scheme.Modules.Hom.isIso_of_isBasis _ (B := fun V : X.affineOpens ↦ V.val)
+    (by simpa using X.isBasis_affineOpens) fun V ↦ ?_
+  let E := sectionsFunctor V.val ⋙ forget₂ (ModuleCat Γ(X, V.val)) AddCommGrpCat
+  have h₁ : IsColimit (E.mapCocone (colimit.cocone (e.functor ⋙ K))) :=
+    isColimitOfPreserves (forget₂ (ModuleCat Γ(X, V.val)) AddCommGrpCat)
+      (isColimitMapCoconeSectionsFunctor (fun j ↦ hK (e.functor.obj j)) hc V.property)
+  have h₂ : IsColimit (E.mapCocone t') := (ht V.property).whiskerEquivalence e
+  have : IsIso (E.map (hc.desc t')) := by
+    have : E.map (hc.desc t') = (IsColimit.coconePointUniqueUpToIso h₁ h₂).hom :=
+      h₁.hom_ext fun j ↦ by
+        rw [IsColimit.comp_coconePointUniqueUpToIso_hom, Functor.mapCocone_ι_app,
+          Functor.mapCocone_ι_app, ← E.map_comp, hc.fac]
+    rw [this]
+    infer_instance
+  rwa [Functor.comp_map, forget₂_map_sectionsFunctor_map] at this
 
 /-- Sections over an affine open `U` preserve the colimit of any small diagram of quasicoherent
 `𝒪_X`-modules. -/

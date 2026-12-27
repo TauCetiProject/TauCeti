@@ -13,6 +13,7 @@ import Mathlib.Algebra.Module.BigOperators
 import Mathlib.Algebra.Ring.GeomSum
 import TauCeti.Algebra.BigOperators.AlternatingSum
 import TauCeti.Data.Fin.PartialProd
+import TauCeti.Data.Fin.Sum
 import TauCeti.Logic.Equiv.Fin.Rotate
 import TauCeti.Data.Fin.SuccAbove
 import TauCeti.Data.Fin.Tuple.Basic
@@ -430,6 +431,49 @@ theorem hochschildFace_insertNth_wrap {X : Type*} [CommMagma X] {n : ℕ}
   funext k
   simp only [hochschildFace_values, Fin.val_last, Fin.val_succ, Fin.val_zero, zero_add]
   exact faceNat_insert_wrap f x (Nat.le_of_lt_succ k.isLt)
+
+/-- For commutative multiplication, the two faces adjacent to an inserted entry cancel in the sum
+over all noninitial insertion positions. -/
+private theorem sum_hochschildFace_insertNth_neighbour_sub {X N : Type*} [CommMagma X]
+    [AddCommGroup N] {n : ℕ} (g : (Fin (n + 2) → X) → N) (x : X) (a : Fin (n + 2) → X) :
+    ∑ p : Fin (n + 2), (g (hochschildFace p.castSucc (p.succ.insertNth x a)) -
+      g (hochschildFace p.succ (p.succ.insertNth x a))) = 0 := by
+  rw [Finset.sum_sub_distrib, sub_eq_zero]
+  symm
+  refine Fintype.sum_equiv (finRotate (n + 2)) _ _ fun p ↦ ?_
+  cases p using Fin.lastCases with
+  | last =>
+    have h : (Fin.last (n + 1)).succ = Fin.last (n + 2) := Fin.succ_last _
+    rw [finRotate_last, Fin.castSucc_zero]
+    nth_rewrite 1 [h]
+    rw [hochschildFace_insertNth_wrap]
+  | cast p =>
+    rw [Fin.finRotate_castSucc, ← Fin.succ_castSucc, hochschildFace_insertNth_neighbour]
+
+/-- **Signed insertion anticommutes with the alternating sum of faces.** For commutative
+multiplication, inserting a fixed entry `x` with alternating signs into the noninitial positions of
+a tuple and then taking the alternating sum of the Hochschild faces is the negative of taking the
+alternating sum of the faces first and inserting `x` afterwards. The summands are read through an
+arbitrary function `g` of tuples, for instance a universal multilinear map into chains. -/
+theorem sum_sum_neg_one_pow_zsmul_hochschildFace_insertNth {X N : Type*} [CommMagma X]
+    [AddCommGroup N] {n : ℕ} (g : (Fin (n + 2) → X) → N) (x : X) (a : Fin (n + 2) → X) :
+    ∑ p : Fin (n + 2), (-1 : ℤ) ^ p.val • ∑ i : Fin (n + 3), (-1 : ℤ) ^ i.val •
+        g (hochschildFace i (p.succ.insertNth x a)) =
+      -∑ j : Fin (n + 2), (-1 : ℤ) ^ j.val • ∑ q : Fin (n + 1), (-1 : ℤ) ^ q.val •
+        g (q.succ.insertNth x (hochschildFace j a)) := by
+  simp_rw [← Finset.sum_zsmul, ← mul_zsmul, ← pow_add, Fin.sum_zsmul_neg_one_pow_add_split_adjacent]
+  rw [Finset.sum_add_distrib, sum_hochschildFace_insertNth_neighbour_sub, zero_add,
+    Finset.sum_comm, ← Finset.sum_neg_distrib]
+  refine Finset.sum_congr rfl fun j _ ↦ ?_
+  rw [Fin.sum_univ_succAbove _ j]
+  simp only [ite_true, zero_add, ← Finset.sum_neg_distrib]
+  refine Finset.sum_congr rfl fun q _ ↦ ?_
+  rw [ite_eq_right (Fin.succAbove_ne j q), hochschildFace_insertNth_disjoint]
+  have hsign : (j.succAbove q).val + ((j.succAbove q).succ.succAbove j).val =
+      j.val + q.val + 1 := by
+    simp only [Fin.val_succAbove, Fin.val_succ]
+    split_ifs <;> omega
+  rw [hsign, pow_succ, mul_neg, mul_one, neg_zsmul]
 
 
 /-! ### Cochains and the Hochschild coboundary -/

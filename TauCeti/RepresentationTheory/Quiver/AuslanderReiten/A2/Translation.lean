@@ -55,13 +55,11 @@ theorem translate_a2VertexEquiv (i : Fin 3) :
       (indecomposable_indecProjRep_of_isAcyclic Quiver.Kronecker.isAcyclic tgt) with h | h | h
     · obtain ⟨e⟩ := h
       have h := congrFun (dimVector_eq_of_iso e) src
-      rw [dimVector_indecProjRep, dimVector_simpleRep] at h
       simp at h
     · obtain ⟨e⟩ := h
       exact Projective.of_iso e inferInstance
     · obtain ⟨e⟩ := h
       have h := congrFun (dimVector_eq_of_iso e) src
-      rw [dimVector_indecProjRep, dimVector_indecProjRep] at h
       simp at h
   · simp only [a2VertexEquiv_two, show (2 : Fin 3) ≠ 0 by decide, ↓reduceIte,
       ARTranslation.translate_of_eq_none_iff]

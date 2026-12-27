@@ -107,6 +107,8 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
   converges as `Φ_{-t} w` converges along the unstable manifold.
 * `injective_unstableFrame_of_mem`, `surjective_stableNormal_of_mem`: the frame is injective and
   the normal coordinates are onto at every point of the unstable, respectively stable, manifold.
+* `prodMk_unstableFrame_ne_zero_of_mem`: next to a line, `(μ, v) ↦ (μ, F v)` is injective at every
+  point of the unstable manifold.
 * `exact_unstableFrame_neg_stableNormal`, `exact_neg_unstableFrame_stableNormal`: the unstable
   frame of `X` and the normal coordinates of the stable manifold of `-X`, read in the negated Morse
   chart, form a short exact sequence `0 → V⁻ → T_y M → V⁺ → 0` at the points of the unstable
@@ -789,6 +791,18 @@ theorem injective_unstableFrame_of_mem (hf : IsMorse 𝓘(ℝ, E) f) {y : M}
     (hy : y ∈ hX.flow.unstableSet x) : Injective (hX.unstableFrame φ y) := by
   obtain ⟨T, hT⟩ := (hX.eventually_mem_linearBackwardTimes hφ hf hy).exists
   exact hX.injective_unstableFrame hφ hT
+
+/-- **The unstable frame next to a line is injective**: at every point `y` of the unstable
+manifold, a nonzero vector `v` of `ℝ × V⁻` has nonzero image `(v.1, F v.2)`, `F` the unstable
+frame. -/
+theorem prodMk_unstableFrame_ne_zero_of_mem (hf : IsMorse 𝓘(ℝ, E) f) {y : M}
+    (hy : y ∈ hX.flow.unstableSet x) {v : ℝ × ({i // φ.weight i < 0} → ℝ)} (hv : v ≠ 0) :
+    ((v.1, (hX.unstableFrame φ y v.2 : E)) : ℝ × E) ≠ 0 := by
+  intro h0
+  have h₁ : v.1 = 0 := congrArg Prod.fst h0
+  have h₂ : v.2 = 0 :=
+    injective_unstableFrame_of_mem hφ hf hy ((congrArg Prod.snd h0).trans (map_zero _).symm)
+  exact hv (Prod.ext h₁ h₂)
 
 /-- **The normal coordinates are onto** at every point of the stable manifold. -/
 theorem surjective_stableNormal_of_mem {y : M} (hy : y ∈ hX.flow.stableSet x) :

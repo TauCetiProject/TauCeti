@@ -6,9 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.GroupTheory.Commutator.Basic
+public import Mathlib.GroupTheory.FreeGroup.IsFreeGroup
 public import TauCeti.GroupTheory.GroupAlgGeom.AlgebraicSet
-public import TauCeti.GroupTheory.GroupAlgGeom.EquationallyNoetherian
-public import TauCeti.GroupTheory.GroupAlgGeom.FreeGGroup
 public import TauCeti.GroupTheory.GroupAlgGeom.VarSubgroup
 public import TauCeti.Logic.ForallExistsAlt
 import TauCeti.GroupTheory.FreeGroup.Basis
@@ -16,7 +15,10 @@ import TauCeti.GroupTheory.FreeGroup.CSA
 import TauCeti.GroupTheory.FreeGroup.Merzljakov.FormalSolution
 import TauCeti.GroupTheory.FreeGroup.ProperPower.Basic
 import TauCeti.GroupTheory.FreeGroup.Vaught
+import TauCeti.GroupTheory.GroupAlgGeom.FreeDiscrimination
+import TauCeti.GroupTheory.GroupAlgGeom.FreeGGroup
 import TauCeti.GroupTheory.GroupAlgGeom.Linear
+import TauCeti.GroupTheory.GroupAlgGeom.Separated
 import TauCeti.GroupTheory.GroupAlgGeom.SingleEquation
 
 /-!
@@ -34,21 +36,17 @@ A formal solution makes the sentence true in every group `H` receiving the coeff
 homomorphism `G →* H`: given values of the `x i` in `H`, the values of the words `q i` are
 witnesses for the `y i`, and the value of `q i` depends only on `x₀, …, x_i`.
 
-**Merzljakov's theorem** proves the converse when `G` is a nonabelian free group:
-* for any finite system `S` over an arbitrary nonabelian free group `G` (of finite or infinite
-  rank), if `∀ x₀ ∃ y₀ … ∀ x_{k-1} ∃ y_{k-1} (S(x, y) = 1)` holds in `G`, then `S` has a formal
-  solution (`exists_isFormalSolution_of_finite`);
-* when `G` is equationally Noetherian over itself—which every free group is—the same
-  equivalence holds for *every* (possibly infinite) system `S`
-  (`exists_isFormalSolution_iff_forallExistsAlt_of_isEquationallyNoetherian`,
-  `exists_isFormalSolution_iff_forallExistsAlt`, Kharlampovich–Myasnikov §4.4, Theorem 4).
+**Merzljakov's theorem** proves the converse when `G` is a nonabelian free group, of finite or
+infinite rank: for any system `S` over `G`, finite or infinite, if
+`∀ x₀ ∃ y₀ … ∀ x_{k-1} ∃ y_{k-1} (S(x, y) = 1)` holds in `G`, then `S` has a formal solution
+(`exists_isFormalSolution`, `exists_isFormalSolution_iff_forallExistsAlt`, Kharlampovich–Myasnikov
+§4.4, Theorem 4). An infinite system reduces to a finite one because free groups are equationally
+Noetherian (`isEquationallyNoetherian_of_isFreeGroup`).
 
 Consequently, any positive sentence of this form that holds in a nonabelian free group `G` transfers
-along every homomorphism `G →* H` (`forallExistsAlt_of_forallExistsAlt_id_of_finite`,
-`forallExistsAlt_of_forallExistsAlt_id_of_isEquationallyNoetherian`,
-`forallExistsAlt_of_forallExistsAlt_id`). Both rank `0` and rank `1` fail the converse
-(`not_isFormalSolution_var`, `not_isFormalSolution_commutator_inl`), so `¬IsMulCommutative G` is
-sharp.
+along every homomorphism `G →* H` (`forallExistsAlt_of_forallExistsAlt_id`). Both rank `0` and
+rank `1` fail the converse (`not_isFormalSolution_var`, `not_isFormalSolution_commutator_inl`), so
+`¬IsMulCommutative G` is sharp.
 
 ## Main definitions
 
@@ -61,19 +59,12 @@ sharp.
   formal solution solve the system, for any values of the universally quantified variables.
 * `TauCeti.GroupAlgGeom.IsFormalSolution.forallExistsAlt`: a formal solution makes the sentence
   true in every group receiving the coefficients.
-* `TauCeti.GroupAlgGeom.exists_isFormalSolution_singleton`,
-  `TauCeti.GroupAlgGeom.exists_isFormalSolution_of_finite`,
-  `TauCeti.GroupAlgGeom.exists_isFormalSolution_iff_forallExistsAlt_of_finite`: Merzljakov's
-  theorem for single equations and finite systems over any nonabelian free group.
-* `TauCeti.GroupAlgGeom.exists_isFormalSolution_of_isEquationallyNoetherian`,
-  `TauCeti.GroupAlgGeom.exists_isFormalSolution_iff_forallExistsAlt_of_isEquationallyNoetherian`,
-  `TauCeti.GroupAlgGeom.exists_isFormalSolution`,
+* `TauCeti.GroupAlgGeom.exists_isFormalSolution_singleton`: Merzljakov's theorem for a single
+  equation over a nonabelian free group.
+* `TauCeti.GroupAlgGeom.exists_isFormalSolution`,
   `TauCeti.GroupAlgGeom.exists_isFormalSolution_iff_forallExistsAlt`: Merzljakov's theorem for
-  arbitrary systems over nonabelian free groups (which are equationally Noetherian over
-  themselves).
-* `TauCeti.GroupAlgGeom.forallExistsAlt_of_forallExistsAlt_id_of_finite`,
-  `TauCeti.GroupAlgGeom.forallExistsAlt_of_forallExistsAlt_id_of_isEquationallyNoetherian`,
-  `TauCeti.GroupAlgGeom.forallExistsAlt_of_forallExistsAlt_id`: transfer of positive sentences from
+  arbitrary systems over a nonabelian free group.
+* `TauCeti.GroupAlgGeom.forallExistsAlt_of_forallExistsAlt_id`: transfer of positive sentences from
   a nonabelian free group along any homomorphism.
 * `TauCeti.GroupAlgGeom.not_isFormalSolution_var`,
   `TauCeti.GroupAlgGeom.not_isFormalSolution_commutator_inl`: failure of the converse in
@@ -232,91 +223,6 @@ theorem exists_isFormalSolution_singleton [IsFreeGroup G] (hG : ¬IsMulCommutati
         (FreeGroup.ext_hom _ _ fun z => by cases z <;> simp [eX, eXY])
     simpa [hw'] using DFunLike.congr_fun hhom s
 
-/-- **Merzljakov's theorem** (finite systems): over any nonabelian free group `G` (of finite or
-infinite rank), if the positive sentence `∀ x₀ ∃ y₀ … ∀ x_{k-1} ∃ y_{k-1} (S(x, y) = 1)` holds in
-`G` for a finite system `S`, then `S` has a formal solution in `G[x₀, …, x_{k-1}]`. -/
-theorem exists_isFormalSolution_of_finite [IsFreeGroup G] (hG : ¬IsMulCommutative G)
-    {S : Set (GX G (Fin k ⊕ Fin k))} (hS : S.Finite)
-    (h : ForallExistsAlt k fun x y : Fin k → G => Sum.elim x y ∈ V (.id G) S) :
-    ∃ q, IsFormalSolution S q := by
-  have : IsFreeGroup (GX G (Fin k)) := (isFreeGGroup_inl (Fin k) (G := G)).isFreeGroup
-  obtain ⟨a, b, hab⟩ : ∃ a b : G, ¬Commute a b := by
-    simpa [isMulCommutative_iff, ← commute_iff_eq] using hG
-  obtain ⟨s, hs⟩ := exists_forall_V_singleton_eq_of_finite a b hS
-  have hVG : V (.id G) {s} = V (.id G) S :=
-    hs (.id G) IsFreeGroup.isVaught IsFreeGroup.isCSA hab
-  have hVGX : V (inl : G →* GX G (Fin k)) {s} = V inl S :=
-    hs (inl : G →* GX G (Fin k)) IsFreeGroup.isVaught IsFreeGroup.isCSA
-      fun hc => hab (by simpa using hc.map (eval (.id G) (1 : Fin k → G)))
-  obtain ⟨q, hq⟩ := exists_isFormalSolution_singleton (s := s) hG (by simpa only [← hVG] using h)
-  exact ⟨q, hq.mem_varSubgroup, hVGX ▸ hq.sumElim_mem_V⟩
-
-/-- **Merzljakov's theorem** for finite systems (equivalence): over any nonabelian free group `G`,
-a finite system `S` has a formal solution if and only if the positive sentence
-`∀ x₀ ∃ y₀ … ∀ x_{k-1} ∃ y_{k-1} (S(x, y) = 1)` holds in `G`. -/
-theorem exists_isFormalSolution_iff_forallExistsAlt_of_finite [IsFreeGroup G]
-    (hG : ¬IsMulCommutative G) {S : Set (GX G (Fin k ⊕ Fin k))} (hS : S.Finite) :
-    (∃ q, IsFormalSolution S q) ↔
-      ForallExistsAlt k fun x y : Fin k → G => Sum.elim x y ∈ V (.id G) S :=
-  ⟨fun ⟨_, hq⟩ => hq.forallExistsAlt (.id G), exists_isFormalSolution_of_finite hG hS⟩
-
-/-- Over any nonabelian free group `G`, a positive sentence for a finite system `S` that holds in
-`G` transfers along every homomorphism `ι : G →* H`, by Merzljakov's theorem and specialisation
-(`IsFormalSolution.forallExistsAlt`). -/
-theorem forallExistsAlt_of_forallExistsAlt_id_of_finite [IsFreeGroup G]
-    (hG : ¬IsMulCommutative G) {S : Set (GX G (Fin k ⊕ Fin k))} (hS : S.Finite) (ι : G →* H)
-    (h : ForallExistsAlt k fun x y : Fin k → G => Sum.elim x y ∈ V (.id G) S) :
-    ForallExistsAlt k fun x y : Fin k → H => Sum.elim x y ∈ V ι S :=
-  let ⟨_, hq⟩ := exists_isFormalSolution_of_finite hG hS h
-  hq.forallExistsAlt ι
-
-/-- **Merzljakov's theorem** for arbitrary systems under equational Noetherianity: if `G` is a
-nonabelian free group that is equationally Noetherian over itself, then any system `S` (finite or
-infinite) whose positive sentence holds in `G` admits a formal solution in `G[x₀, …, x_{k-1}]`. -/
-theorem exists_isFormalSolution_of_isEquationallyNoetherian [IsFreeGroup G]
-    (hG : ¬IsMulCommutative G) (hnoeth : IsEquationallyNoetherian (.id G))
-    {S : Set (GX G (Fin k ⊕ Fin k))}
-    (h : ForallExistsAlt k fun x y : Fin k → G => Sum.elim x y ∈ V (.id G) S) :
-    ∃ q, IsFormalSolution S q := by
-  obtain ⟨S₀, _, hfin, hV⟩ := hnoeth.exists_finite S
-  obtain ⟨q, hq⟩ := exists_isFormalSolution_of_finite hG hfin (by simpa only [hV] using h)
-  refine ⟨q, hq.mem_varSubgroup, mem_V.2 fun s hs => ?_⟩
-  set w : GX G (Fin k) := eval inl (Sum.elim (fun i => inr (of i)) q) s
-  have hw_eval (x : Fin k → G) : eval (.id G) x w = 1 := by
-    have hx := mem_V.1 (hV ▸ hq.sumElim_eval_mem_V (.id G) x) s hs
-    rwa [← funext (wordMap_apply q x), eval_sumElim_wordMap] at hx
-  let w' : GX G (Fin k ⊕ Fin k) := Monoid.Coprod.map (.id G) (FreeGroup.map Sum.inl) w
-  have hw'_fa : ForallExistsAlt k fun x y : Fin k → G => Sum.elim x y ∈ V (.id G) {w'} :=
-    forallExistsAlt_of_skolem (fun _ => 1) (fun _ _ _ _ => rfl) fun x =>
-      mem_V.2 fun t ht => by
-        rw [Set.mem_singleton_iff.1 ht]
-        simpa [w', Function.comp_def] using hw_eval x
-  obtain ⟨q', hq'⟩ := exists_isFormalSolution_singleton hG hw'_fa
-  simpa [w', Function.comp_def] using hq'.eval_eq_one rfl
-
-/-- **Merzljakov's theorem** for arbitrary systems under equational Noetherianity (equivalence):
-over a nonabelian free group `G` that is equationally Noetherian over itself, a system `S` has a
-formal solution if and only if the positive sentence
-`∀ x₀ ∃ y₀ … ∀ x_{k-1} ∃ y_{k-1} (S(x, y) = 1)` holds in `G`. -/
-theorem exists_isFormalSolution_iff_forallExistsAlt_of_isEquationallyNoetherian [IsFreeGroup G]
-    (hG : ¬IsMulCommutative G) (hnoeth : IsEquationallyNoetherian (.id G))
-    (S : Set (GX G (Fin k ⊕ Fin k))) :
-    (∃ q, IsFormalSolution S q) ↔
-      ForallExistsAlt k fun x y : Fin k → G => Sum.elim x y ∈ V (.id G) S :=
-  ⟨fun ⟨_, hq⟩ => hq.forallExistsAlt (.id G),
-    exists_isFormalSolution_of_isEquationallyNoetherian hG hnoeth⟩
-
-/-- Over a nonabelian free group `G` that is equationally Noetherian over itself, any positive
-sentence (for a possibly infinite system `S`) that holds in `G` transfers along every homomorphism
-`ι : G →* H`. -/
-theorem forallExistsAlt_of_forallExistsAlt_id_of_isEquationallyNoetherian [IsFreeGroup G]
-    (hG : ¬IsMulCommutative G) (hnoeth : IsEquationallyNoetherian (.id G))
-    {S : Set (GX G (Fin k ⊕ Fin k))} (ι : G →* H)
-    (h : ForallExistsAlt k fun x y : Fin k → G => Sum.elim x y ∈ V (.id G) S) :
-    ForallExistsAlt k fun x y : Fin k → H => Sum.elim x y ∈ V ι S :=
-  let ⟨_, hq⟩ := exists_isFormalSolution_of_isEquationallyNoetherian hG hnoeth h
-  hq.forallExistsAlt ι
-
 /-- **Merzljakov's theorem** for arbitrary systems over a nonabelian free group
 (Kharlampovich–Myasnikov §4.4, Theorem 4): if `G` is a nonabelian free group, then any
 system `S` (finite or infinite) whose positive sentence holds in `G` admits a formal solution in
@@ -324,9 +230,20 @@ system `S` (finite or infinite) whose positive sentence holds in `G` admits a fo
 theorem exists_isFormalSolution [IsFreeGroup G] (hG : ¬IsMulCommutative G)
     {S : Set (GX G (Fin k ⊕ Fin k))}
     (h : ForallExistsAlt k fun x y : Fin k → G => Sum.elim x y ∈ V (.id G) S) :
-    ∃ q, IsFormalSolution S q :=
-  exists_isFormalSolution_of_isEquationallyNoetherian hG
-    (isEquationallyNoetherian_of_isFreeGroup (.id G)) h
+    ∃ q, IsFormalSolution S q := by
+  -- `S` has the same solutions in `G` as a finite subsystem `S₀`, and `S₀` as a single equation
+  obtain ⟨S₀, _, hfin, hV⟩ := (isEquationallyNoetherian_of_isFreeGroup (.id G)).exists_finite S
+  obtain ⟨a, b, hab⟩ : ∃ a b : G, ¬Commute a b := by
+    simpa [isMulCommutative_iff, ← commute_iff_eq] using hG
+  obtain ⟨s₀, hs₀⟩ := exists_V_singleton_eq_of_finite (ι := .id G) (a := a) (b := b)
+    IsFreeGroup.isVaught IsFreeGroup.isCSA hab hfin
+  have hVG : V (.id G) {s₀} = V (.id G) S := hs₀.trans hV
+  obtain ⟨q, hq⟩ := exists_isFormalSolution_singleton (s := s₀) hG (by simpa only [← hVG] using h)
+  -- `G[x₀, …, x_{k-1}]` is separated by `G`, so `s₀` and `S` also have the same solutions there
+  have hsep := (GX.isDiscriminatedBy_of_isFreeGroup (X := Fin k) hG).isSeparatedBy
+  have hVGX : V (inl : G →* GX G (Fin k)) {s₀} = V inl S := by
+    rw [← hsep.V_Rad {s₀}, ← hsep.V_Rad S, Rad_def, Rad_def, hVG]
+  exact ⟨q, hq.mem_varSubgroup, hVGX ▸ hq.sumElim_mem_V⟩
 
 /-- **Merzljakov's theorem** for arbitrary systems over a nonabelian free group
 (equivalence, Kharlampovich–Myasnikov §4.4, Theorem 4): over a nonabelian free group `G`,
@@ -336,8 +253,7 @@ theorem exists_isFormalSolution_iff_forallExistsAlt [IsFreeGroup G]
     (hG : ¬IsMulCommutative G) (S : Set (GX G (Fin k ⊕ Fin k))) :
     (∃ q, IsFormalSolution S q) ↔
       ForallExistsAlt k fun x y : Fin k → G => Sum.elim x y ∈ V (.id G) S :=
-  exists_isFormalSolution_iff_forallExistsAlt_of_isEquationallyNoetherian hG
-    (isEquationallyNoetherian_of_isFreeGroup (.id G)) S
+  ⟨fun ⟨_, hq⟩ => hq.forallExistsAlt (.id G), exists_isFormalSolution hG⟩
 
 /-- Over a nonabelian free group `G`, any positive sentence (for a possibly infinite
 system `S`) that holds in `G` transfers along every homomorphism `ι : G →* H`. -/
@@ -345,8 +261,8 @@ theorem forallExistsAlt_of_forallExistsAlt_id [IsFreeGroup G]
     (hG : ¬IsMulCommutative G) {S : Set (GX G (Fin k ⊕ Fin k))} (ι : G →* H)
     (h : ForallExistsAlt k fun x y : Fin k → G => Sum.elim x y ∈ V (.id G) S) :
     ForallExistsAlt k fun x y : Fin k → H => Sum.elim x y ∈ V ι S :=
-  forallExistsAlt_of_forallExistsAlt_id_of_isEquationallyNoetherian hG
-    (isEquationallyNoetherian_of_isFreeGroup (.id G)) ι h
+  let ⟨_, hq⟩ := exists_isFormalSolution hG h
+  hq.forallExistsAlt ι
 
 end Merzljakov
 
