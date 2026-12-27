@@ -12,6 +12,7 @@ import TauCeti.Analysis.Calculus.FDeriv.EuclideanMatrix
 import TauCeti.Analysis.Calculus.FDeriv.Matrix
 import TauCeti.Analysis.Matrix.PosSemidef.Basic
 import TauCeti.LinearAlgebra.Matrix.AbsoluteValue
+import TauCeti.MeasureTheory.Constructions.BorelSpace.Basic
 import TauCeti.MeasureTheory.Integral.Lebesgue.Encard
 import TauCeti.MeasureTheory.MeasurableSpace.Projection
 import TauCeti.MeasureTheory.Measure.WithDensity.Convolution
@@ -326,9 +327,7 @@ private theorem lintegral_encard_commonZeros_eq_of_mulVec_ne_zero (hS : ∀ i, (
       DifferentiableAt ℝ (c i) t := by
     simp only [c, Matrix.mulVec_apply_eq_sum]
     exact DifferentiableAt.fun_sum fun k _ ↦ (hφ t ht i k).const_mul _
-  have hcm (i : Fin m) : Measurable (c i) := by
-    simp only [c, Matrix.mulVec_apply_eq_sum]
-    exact Finset.measurable_sum _ fun k _ ↦ (hφm i k).const_mul _
+  have hcm (i : Fin m) : Measurable (c i) := by fun_prop
   let g (i : Fin m) (t : EuclideanSpace ℝ (Fin m)) : ℝ := S i (κ i) (κ i) * (c i t)⁻¹
   have hg0 {t : EuclideanSpace ℝ (Fin m)} (ht : t ∈ B) (i : Fin m) : g i t ≠ 0 :=
     mul_ne_zero (hκκ i) (inv_ne_zero (hκ t ht i))
@@ -380,10 +379,8 @@ theorem lintegral_encard_commonZeros_eq_setLIntegral_kacRiceKernel (hS : ∀ i, 
   let ψ (i : Fin m) (k : ι i) : EuclideanSpace ℝ (Fin m) → ℝ := U.indicator (φ i k)
   have hψ {t : EuclideanSpace ℝ (Fin m)} (ht : t ∈ B) (i : Fin m) (k : ι i) :
       ψ i k =ᶠ[𝓝 t] φ i k := (eqOn_indicator (s := U)).eventuallyEq_of_mem (hU.mem_nhds (hBU ht))
-  have hψm (i : Fin m) (k : ι i) : Measurable (ψ i k) := by
-    classical
-    simp only [ψ, ← piecewise_eq_indicator]
-    exact (hφ i k).continuousOn.measurable_piecewise continuousOn_const hU.measurableSet
+  have hψm (i : Fin m) (k : ι i) : Measurable (ψ i k) :=
+    (hφ i k).continuousOn.measurable_indicator hU.measurableSet
   have hψd (t : EuclideanSpace ℝ (Fin m)) (ht : t ∈ B) (i : Fin m) (k : ι i) :
       DifferentiableAt ℝ (ψ i k) t :=
     (hψ ht i k).differentiableAt_iff.2 ((hφ i k).differentiableAt (hU.mem_nhds (hBU ht)))
@@ -401,15 +398,9 @@ theorem lintegral_encard_commonZeros_eq_setLIntegral_kacRiceKernel (hS : ∀ i, 
       lintegral_encard_commonZeros_eq_of_mulVec_ne_zero hS hA hind hψm hC
         (fun t ht ↦ hψd t (hCB ht).1) fun t ht ↦ (hCB ht).2
   · rw [ofPred_forall]
-    refine .iInter fun i ↦ (measurableSet_singleton (0 : ℝ)).compl.preimage ?_
-    simp only [Matrix.mulVec_apply_eq_sum]
-    exact Finset.measurable_sum _ fun k _ ↦ (hψm i k).const_mul _
-  · have h (i : Fin m) : ∃ k, (S i *ᵥ (ψ i · t)) k ≠ 0 := by
-      by_contra! h0
-      refine (hq t ht i).ne' (Finset.sum_eq_zero fun k _ ↦ ?_)
-      have := h0 k
-      simp only [ψ, indicator_of_mem (hBU ht)] at this
-      simp [this]
+    exact .iInter fun i ↦ (measurableSet_singleton (0 : ℝ)).compl.preimage (by fun_prop)
+  · have h (i : Fin m) : ∃ k, (S i *ᵥ (ψ i · t)) k ≠ 0 :=
+      Function.ne_iff.1 ((hS i).dotProduct_mulVec_pos_iff.1 (by simpa [ψ, hBU ht] using hq t ht i))
     choose κ hκ using h
     exact mem_iUnion.2 ⟨κ, hκ⟩
   · exact aemeasurable_encard_commonZeros (fun i ↦ (hA i).aemeasurable) hC

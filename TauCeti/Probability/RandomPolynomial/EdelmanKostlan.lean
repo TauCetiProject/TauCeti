@@ -10,6 +10,7 @@ public import Mathlib.Probability.Distributions.Gaussian.Multivariate
 public import TauCeti.Probability.RandomPolynomial.ZeroGram
 import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Basic
 import TauCeti.Analysis.Matrix.PosSemidef.Basic
+import TauCeti.MeasureTheory.Constructions.BorelSpace.Basic
 import TauCeti.MeasureTheory.Integral.Lebesgue.Encard
 import TauCeti.MeasureTheory.MeasurableSpace.Projection
 import TauCeti.Probability.Distributions.Gaussian.Conditional.CoordinateResidual
@@ -61,11 +62,6 @@ private theorem mulVec_mul_add_mul_apply (S : Matrix ι ι ℝ) (c d : ℝ) (y z
     (S *ᵥ fun i ↦ c * y i + d * z i) k = c * (S *ᵥ y) k + d * (S *ᵥ z) k := by
   have h : (fun i ↦ c * y i + d * z i) = c • y + d • z := by ext i; simp
   simp [h, Matrix.mulVec_add, Matrix.mulVec_smul]
-
-private theorem measurable_mulVec_apply (S : Matrix ι ι ℝ) {φ : ι → ℝ → ℝ}
-    (hφm : ∀ i, Measurable (φ i)) (k : ι) : Measurable fun t ↦ (S *ᵥ (φ · t)) k := by
-  simp only [Matrix.mulVec_apply_eq_sum]
-  exact Finset.measurable_sum _ fun i _ ↦ (hφm i).const_mul _
 
 private theorem measurable_uncurry_sum_mul {φ : ι → ℝ → ℝ} (hφm : ∀ i, Measurable (φ i)) :
     Measurable (uncurry fun (t : ℝ) (x : EuclideanSpace ℝ ι) ↦ ∑ i, x i * φ i t) := by
@@ -148,7 +144,7 @@ private theorem lintegral_encard_zeros_eq_of_mulVec_ne_zero (hS : S.PosSemidef)
       HasDerivAt g ((S *ᵥ (fun i ↦ deriv (φ i) t)) k) t := by
     simp only [g, Matrix.mulVec_apply_eq_sum]
     exact HasDerivAt.fun_sum fun i _ ↦ (hφ t ht i).hasDerivAt.const_mul _
-  have hgm : Measurable g := measurable_mulVec_apply S hφm k
+  have hgm : Measurable g := by fun_prop
   have hc {t : ℝ} (ht : t ∈ B) := ((hg ht).fun_inv (hk t ht)).const_mul (S k k)
   have hψ := lintegral_encard_zeros_eq_of_mulVec_eq hS ha hkk
     (φ := fun i s ↦ S k k * (g s)⁻¹ * φ i s) (fun i ↦ (hgm.inv.const_mul _).mul (hφm i)) hB
@@ -189,7 +185,7 @@ private theorem lintegral_encard_zeros_eq_of_measurable (hS : S.PosSemidef)
   have := ha.hasGaussianLaw.isProbabilityMeasure
   refine lintegral_encard_sep_eq_setLIntegral_of_subset_iUnion
     (W := fun k : ι ↦ {t | (S *ᵥ (φ · t)) k ≠ 0}) hB
-    (fun k ↦ (measurableSet_singleton (0 : ℝ)).compl.preimage (measurable_mulVec_apply S hφm k))
+    (fun k ↦ (measurableSet_singleton (0 : ℝ)).compl.preimage (by fun_prop))
     (fun t ht ↦ mem_iUnion.2 (hk t ht)) (fun C _ hC ↦ ?_) fun k C hCB hC ↦
       lintegral_encard_zeros_eq_of_mulVec_ne_zero hS ha hφm hC (fun t ht ↦ hφ t (hCB ht).1) k
         fun t ht ↦ (hCB ht).2
@@ -220,22 +216,16 @@ theorem lintegral_encard_zeros_eq (hS : S.PosSemidef)
   have hψ {t : ℝ} (ht : t ∈ B) (i : ι) : U.indicator (φ i) =ᶠ[𝓝 t] φ i :=
     (eqOn_indicator (s := U)).eventuallyEq_of_mem (hU.mem_nhds (hBU ht))
   have h := lintegral_encard_zeros_eq_of_measurable hS ha (φ := fun i ↦ U.indicator (φ i))
-    (fun i ↦ ?_) hB (fun t ht i ↦ (hψ ht i).differentiableAt_iff.2
-      ((hφ i).differentiableAt (hU.mem_nhds (hBU ht)))) fun t ht ↦ ?_
-  · have hset (ω : Ω) : {t ∈ B | ∑ i, a ω i * U.indicator (φ i) t = 0} =
-        {t ∈ B | ∑ i, a ω i * φ i t = 0} := by
-      ext t
-      exact and_congr_right fun ht ↦ by simp [hBU ht]
-    simp_rw [hset] at h
-    rw [h]
-    exact setLIntegral_congr_fun hB fun t ht ↦ by rw [S.zeroIntensity_congr (hψ ht)]
-  · classical
-    rw [← piecewise_eq_indicator]
-    exact (hφ i).continuousOn.measurable_piecewise continuousOn_const hU.measurableSet
-  · by_contra! h0
-    refine (hq t ht).ne' (Finset.sum_eq_zero fun i _ ↦ ?_)
-    have := h0 i
-    simp only [indicator_of_mem (hBU ht)] at this
-    simp [this]
+    (fun i ↦ (hφ i).continuousOn.measurable_indicator hU.measurableSet) hB
+    (fun t ht i ↦ (hψ ht i).differentiableAt_iff.2
+      ((hφ i).differentiableAt (hU.mem_nhds (hBU ht)))) fun t ht ↦
+        Function.ne_iff.1 (hS.dotProduct_mulVec_pos_iff.1 (by simpa [hBU ht] using hq t ht))
+  have hset (ω : Ω) : {t ∈ B | ∑ i, a ω i * U.indicator (φ i) t = 0} =
+      {t ∈ B | ∑ i, a ω i * φ i t = 0} := by
+    ext t
+    exact and_congr_right fun ht ↦ by simp [hBU ht]
+  simp_rw [hset] at h
+  rw [h]
+  exact setLIntegral_congr_fun hB fun t ht ↦ by rw [S.zeroIntensity_congr (hψ ht)]
 
 end TauCeti
