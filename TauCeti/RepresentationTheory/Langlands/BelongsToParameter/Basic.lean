@@ -119,13 +119,13 @@ theorem BelongsTo.val_eq [IsDomain K] [Module.IsTorsionFree K V] (h : BelongsTo 
   rw [← evalCocycle_ι]
   exact AlgHom.OccursAt.apply_eq h hV hM
 
-/-- If `M` has multiplicity one in `V`, then all parameters to which `M` belongs have the same
-evaluation. -/
-theorem BelongsTo.evalCocycle_eq_of_finrank_eq_one [IsDomain K]
-    [Module.IsTorsionFree K V] (hM : Module.finrank K (M →ₗ[H] V) = 1)
+/-- If `M` has multiplicity at most one in `V`, then all parameters to which `M` belongs have the
+same evaluation. -/
+theorem BelongsTo.evalCocycle_eq_of_rank_le_one [IsDomain K]
+    [Module.IsTorsionFree K V] (hM : Module.rank K (M →ₗ[H] V) ≤ 1)
     {c' : CrossedCocycle ((φ (.of K K)).comp q)} (h : BelongsTo ρ c M) (h' : BelongsTo ρ c' M) :
     evalCocycle (hφ := hφ) c = evalCocycle c' :=
-  AlgHom.OccursAt.eq_of_finrank_eq_one hM h h'
+  AlgHom.OccursAt.eq_of_rank_le_one hM h h'
 
 end CommRing
 

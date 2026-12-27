@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.DualNumber
 public import TauCeti.LinearAlgebra.Eigenspace.EquivariantBlock
 import Mathlib.LinearAlgebra.Dimension.Constructions
+import TauCeti.Algebra.TrivSqZeroExt.Basic
 
 /-!
 # Examples of modules occurring in blocks
@@ -44,8 +45,7 @@ theorem finrank_linearMap_maxGenCharSubmodule_lmul_dualNumber :
     finrank K (K →ₗ[K] (Algebra.lmul K K[ε]).maxGenCharSubmodule (TrivSqZeroExt.fstHom K K K)) =
       2 := by
   rw [(LinearMap.ringLmapEquivSelf K K _).finrank_eq, maxGenCharSubmodule_lmul_dualNumber,
-    finrank_top]
-  exact (finrank_prod (R := K) (M := K) (M' := K)).trans (by simp)
+    finrank_top, (TrivSqZeroExt.linearEquivProd K K K).finrank_eq, finrank_prod, finrank_self]
 
 /-- The joint eigenspace of `K[ε]` for the character `ε ↦ 0` is only the line of `ε`. -/
 theorem iInf_eigenspace_lmul_dualNumber :

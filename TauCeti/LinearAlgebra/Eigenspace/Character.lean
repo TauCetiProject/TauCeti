@@ -8,14 +8,15 @@ module
 public import Mathlib.LinearAlgebra.Eigenspace.Pi
 public import TauCeti.LinearAlgebra.Eigenspace.Commute
 public import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Exists
+import TauCeti.Algebra.Algebra.Hom.Interpolation
 import TauCeti.LinearAlgebra.Eigenspace.Transport
 
 /-!
-# Generalized character spaces of a commuting algebra of endomorphisms
+# Generalized character spaces of an algebra of endomorphisms
 
-Let `ρ : A →ₐ[R] Module.End R M` be a representation of an `R`-algebra `A` whose image
-consists of pairwise commuting endomorphisms, for instance the inclusion of a commutative
-subalgebra of `Module.End R M`. For a function `χ : A → R`, the *generalized character space*
+Let `ρ : A →ₐ[R] Module.End R M` be a representation of an `R`-algebra `A`, for instance the
+inclusion of a subalgebra of `Module.End R M`. For a function `χ : A → R`, the *generalized
+character space*
 
 `ρ.maxGenCharSpace χ = ⨅ a, (ρ a).maxGenEigenspace (χ a)`
 
@@ -23,10 +24,15 @@ consists of the vectors killed by a power of `ρ a - χ a` for every `a`. It pla
 algebras of operators the role that Mathlib's `LieModule.genWeightSpace` plays for nilpotent Lie
 algebras.
 
-Over a domain acting torsion-freely, only characters carry nonzero generalized character spaces:
-if `ρ.maxGenCharSpace χ ≠ ⊥`, then `χ` is an `R`-algebra homomorphism `A →ₐ[R] R`. The
-generalized character spaces of distinct characters are independent, and only finitely many of
-them are nonzero on a Noetherian module. Over a field, in finite dimension and when every `ρ a`
+The following results hold for every representation. A linear map that intertwines two
+representations sends generalized character spaces to generalized character spaces. Over a domain
+acting torsion-freely, the generalized character spaces of distinct characters `A →ₐ[R] R` are
+independent, and only finitely many of them are nonzero on a Noetherian module.
+
+The other main results are for representations whose operators `ρ a` commute with each other. Then
+the generalized character spaces are invariant. Over a domain acting torsion-freely, only characters
+carry nonzero generalized character spaces: if `ρ.maxGenCharSpace χ ≠ ⊥`, then `χ` is an
+`R`-algebra homomorphism `A →ₐ[R] R`. Over a field, in finite dimension and when every `ρ a`
 is triangularizable (automatic over an algebraically closed field), they also span, so the module
 is the internal direct sum of the generalized character spaces of the characters of `A`. This is
 the primary decomposition of a finite-dimensional space under a commutative algebra of operators,
@@ -190,23 +196,6 @@ theorem eigenvalueHomOfMaxGenCharSpace_apply (hρ : ∀ a b, Commute (ρ a) (ρ 
     ρ.eigenvalueHomOfMaxGenCharSpace hρ χ h a = χ a :=
   (rfl)
 
-omit [IsTorsionFree R M] in
-/-- Finitely many characters can be separated from another character `χ` by one element: there is
-an element at which they vanish but `χ` does not. -/
-theorem exists_apply_ne_zero_of_notMem {χ : A →ₐ[R] R} {s : Finset (A →ₐ[R] R)} (hs : χ ∉ s) :
-    ∃ a, χ a ≠ 0 ∧ ∀ ψ ∈ s, ψ a = 0 := by
-  classical
-  let _ : Ring A := Algebra.semiringToRing R
-  induction s using Finset.induction_on with
-  | empty => exact ⟨1, by simp, by simp⟩
-  | insert ψ s _ ih =>
-    rw [Finset.mem_insert, not_or] at hs
-    obtain ⟨a, ha, has⟩ := ih hs.2
-    obtain ⟨b, hb⟩ := DFunLike.ne_iff.mp hs.1
-    refine ⟨a * (b - algebraMap R A (ψ b)), ?_, ?_⟩
-    · simpa [ha, sub_eq_zero] using hb
-    · simpa using fun θ hθ ↦ Or.inl (has θ hθ)
-
 /-- The generalized character spaces of the characters of `A` are independent. The operators `ρ a`
 need not commute. -/
 theorem iSupIndep_maxGenCharSpace : iSupIndep fun χ : A →ₐ[R] R ↦ ρ.maxGenCharSpace χ := by
@@ -215,7 +204,7 @@ theorem iSupIndep_maxGenCharSpace : iSupIndep fun χ : A →ₐ[R] R ↦ ρ.maxG
   rw [iSup_subtype', Submodule.mem_iSup_iff_exists_finset] at hm'
   obtain ⟨s, hs⟩ := hm'
   -- An element `a` with `χ a ≠ 0` at which all characters in `s` vanish.
-  obtain ⟨a, ha, has⟩ := exists_apply_ne_zero_of_notMem (χ := χ)
+  obtain ⟨a, ha, has⟩ := exists_apply_ne_zero_and_forall_mem_apply_eq_zero (χ := χ)
     (s := s.map (Function.Embedding.subtype _)) (by simp)
   refine Submodule.disjoint_def.mp (disjoint_genEigenspace (ρ a) ha ⊤ ⊤) m
     (ρ.maxGenCharSpace_le χ a hm) ?_

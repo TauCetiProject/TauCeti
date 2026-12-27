@@ -11,7 +11,7 @@ import TauCeti.Algebra.Module.Submodule.RestrictScalars
 import TauCeti.LinearAlgebra.Dimension.DirectSum
 
 /-!
-# Modules occurring in the blocks of a commuting algebra of module endomorphisms
+# Modules occurring in the blocks of an algebra of module endomorphisms
 
 Let `H` be an algebra over a commutative ring `R`, let `V` be an `H`-module, and let
 `ρ : A →ₐ[R] Module.End H V` be an action of an `R`-algebra `A` on `V` by `H`-linear endomorphisms.
@@ -24,8 +24,8 @@ generated, then the maps from `M` to the block for `χ` form the generalized cha
 multiplicity space for `χ`. The following results hold without this finiteness assumption.
 
 * The multiplicity spaces of `M` in the blocks for different characters are independent. So a module
-  of multiplicity one occurs in the block of at most one character. In general a module can occur in
-  more than one block.
+  of multiplicity at most one occurs in the block of at most one character. In general a module can
+  occur in more than one block.
 * If the operators `ρ a` commute with each other, then over an algebraically closed field, a
   multiplicity space of finite dimension is the direct sum of the multiplicity spaces in the blocks.
   So the multiplicities add up, and a module with a nonzero map to `V` occurs in at least one block.
@@ -53,8 +53,8 @@ The typical example is the space of cusp forms of level `U`, with the full Hecke
 * `AlgHom.OccursAt.apply_eq`: if an operator `ρ a` is the action of an element `z` of `H`, then `z`
   can act on a module that occurs in the block for `χ` only by the scalar `χ a`.
 * `AlgHom.finsum_finrank_linearMap_maxGenCharSubmodule`: the multiplicities in the blocks add up.
-* `AlgHom.exists_occursAt` and `AlgHom.OccursAt.eq_of_finrank_eq_one`: existence of a block, and its
-  uniqueness for multiplicity one.
+* `AlgHom.exists_occursAt` and `AlgHom.OccursAt.eq_of_rank_le_one`: existence of a block, and its
+  uniqueness for multiplicity at most one.
 
 ## References
 
@@ -242,27 +242,13 @@ theorem occursAt_iff :
     ρ.OccursAt χ M ↔ ∃ f : M →ₗ[H] V, f ≠ 0 ∧ LinearMap.range f ≤ ρ.maxGenCharSubmodule χ :=
   (Iff.rfl)
 
-/-- `M` occurs in the block for `χ` if and only if there is a nonzero `H`-linear map from `M` to
-the block. -/
-theorem occursAt_iff_nontrivial :
-    ρ.OccursAt χ M ↔ Nontrivial (M →ₗ[H] ρ.maxGenCharSubmodule χ) := by
-  rw [nontrivial_iff_exists_ne 0]
-  refine ⟨fun ⟨f, hf, hle⟩ ↦ ⟨f.codRestrict _ fun m ↦ hle ⟨m, rfl⟩, fun h ↦ hf ?_⟩,
-    fun ⟨f, hf⟩ ↦ ⟨Submodule.subtype _ ∘ₗ f, fun h ↦ hf ?_, ?_⟩⟩
-  · rw [← LinearMap.subtype_comp_codRestrict f _ fun m ↦ hle ⟨m, rfl⟩, h, LinearMap.comp_zero]
-  · exact LinearMap.cancel_left (Submodule.injective_subtype _) |>.mp
-      (h.trans (LinearMap.comp_zero _).symm)
-  · exact (LinearMap.range_comp_le_range _ _).trans (Submodule.range_subtype _).le
-
 /-- A simple module occurs in the block for `χ` if and only if it embeds in the block. -/
 theorem occursAt_iff_exists_injective [IsSimpleModule H M] :
     ρ.OccursAt χ M ↔
       ∃ f : M →ₗ[H] V, Function.Injective f ∧ LinearMap.range f ≤ ρ.maxGenCharSubmodule χ := by
   have := IsSimpleModule.nontrivial H M
-  refine exists_congr fun f ↦ and_congr_left fun _ ↦
-    ⟨LinearMap.injective_of_ne_zero, fun hf h ↦ ?_⟩
-  obtain ⟨m, hm⟩ := exists_ne (0 : M)
-  exact hm (hf (by simp [h]))
+  exact exists_congr fun f ↦ and_congr_left fun _ ↦
+    ⟨LinearMap.injective_of_ne_zero, LinearMap.ne_zero_of_injective⟩
 
 /-- A finitely generated module occurs in the block for `χ` if and only if the multiplicity space
 has a nonzero generalized character space for `χ`. -/
@@ -282,7 +268,7 @@ theorem OccursAt.of_injective {σ : A →ₐ[R] Module.End H W} (h : ρ.OccursAt
     (hinj : Function.Injective φ) (hφ : ∀ a v, φ (ρ a v) = σ a (φ v)) : σ.OccursAt χ M := by
   obtain ⟨f, hf, hle⟩ := h
   refine ⟨φ ∘ₗ f, fun h0 ↦ hf ?_, ?_⟩
-  · exact LinearMap.ext fun m ↦ hinj (by simpa using LinearMap.congr_fun h0 m)
+  · exact (LinearMap.cancel_left hinj).mp (h0.trans (LinearMap.comp_zero φ).symm)
   · rw [LinearMap.range_comp, Submodule.map_le_iff_le_comap]
     exact hle.trans (maxGenCharSubmodule_le_comap hφ χ)
 
@@ -314,6 +300,13 @@ theorem occursAt_iff_multiplicitySubmodule_ne_bot :
     ρ.OccursAt χ M ↔ ρ.multiplicitySubmodule M χ ≠ ⊥ := by
   simp_rw [Submodule.ne_bot_iff, mem_multiplicitySubmodule, OccursAt, and_comm]
 
+/-- `M` occurs in the block for `χ` if and only if there is a nonzero `H`-linear map from `M` to
+the block. -/
+theorem occursAt_iff_nontrivial :
+    ρ.OccursAt χ M ↔ Nontrivial (M →ₗ[H] ρ.maxGenCharSubmodule χ) := by
+  rw [occursAt_iff_multiplicitySubmodule_ne_bot, ← Submodule.nontrivial_iff_ne_bot,
+    (ρ.multiplicitySubmoduleEquiv M χ).toEquiv.nontrivial_congr]
+
 /-- If the multiplicity space is Noetherian, then `M` occurs in only finitely many blocks. This
 applies if `M` is finitely generated over `H` and `V` is Noetherian over `R`, by
 `TauCeti.isNoetherian_linearMap_of_finite`. -/
@@ -322,25 +315,21 @@ theorem finite_setOf_occursAt [IsDomain R] [IsTorsionFree R V] [IsNoetherian R (
   simp only [occursAt_iff_multiplicitySubmodule_ne_bot]
   exact WellFoundedGT.finite_ne_bot_of_iSupIndep (ρ.iSupIndep_multiplicitySubmodule M)
 
-/-- A module of multiplicity one in `V` occurs in the block of at most one character of `A`. -/
-theorem OccursAt.eq_of_finrank_eq_one [IsDomain R] [IsTorsionFree R V]
-    (hM : finrank R (M →ₗ[H] V) = 1) {χ ψ : A →ₐ[R] R} (hχ : ρ.OccursAt χ M)
+/-- A module of multiplicity at most one in `V` occurs in the block of at most one character of
+`A`. -/
+theorem OccursAt.eq_of_rank_le_one [IsDomain R] [IsTorsionFree R V]
+    (hM : Module.rank R (M →ₗ[H] V) ≤ 1) {χ ψ : A →ₐ[R] R} (hχ : ρ.OccursAt χ M)
     (hψ : ρ.OccursAt ψ M) : χ = ψ := by
   obtain ⟨f, hf, hfχ⟩ := hχ
   obtain ⟨g, hg, hgψ⟩ := hψ
   by_contra hne
-  -- The lines of `f` and `g` are independent, so the multiplicity is at least two.
-  have hdisj := (ρ.iSupIndep_multiplicitySubmodule M).pairwiseDisjoint hne
-  have hli : LinearIndependent R ![f, g] := LinearIndependent.pair_iff.mpr fun s t hst ↦ by
-    have hs : s • f = 0 := Submodule.disjoint_def.mp hdisj _
-      (Submodule.smul_mem _ s (ρ.mem_multiplicitySubmodule.mpr hfχ)) <| by
-        rw [eq_neg_of_add_eq_zero_left hst]
-        exact neg_mem (Submodule.smul_mem _ t (ρ.mem_multiplicitySubmodule.mpr hgψ))
-    have ht : t • g = 0 := by rwa [hs, zero_add] at hst
-    exact ⟨(smul_eq_zero.mp hs).resolve_right hf, (smul_eq_zero.mp ht).resolve_right hg⟩
-  have hcard := hli.cardinal_lift_le_rank
-  rw [rank_eq_one_iff_finrank_eq_one.mpr hM] at hcard
-  simp at hcard
+  -- The maps `f` and `g` lie in independent submodules, so the multiplicity is at least two.
+  have hli : LinearIndependent R ![f, g] :=
+    ((ρ.iSupIndep_multiplicitySubmodule M).comp (f := ![χ, ψ])
+      (Matrix.injective_pair_iff_ne.mpr hne)).linearIndependent _
+      (by simpa [Fin.forall_fin_two] using ⟨hfχ, hgψ⟩)
+      (by simpa [Fin.forall_fin_two] using ⟨hf, hg⟩)
+  simpa using hli.cardinal_lift_le_rank.trans (Cardinal.lift_le.mpr hM)
 
 end Occurs
 

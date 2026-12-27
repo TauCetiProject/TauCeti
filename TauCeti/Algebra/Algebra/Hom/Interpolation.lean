@@ -19,9 +19,14 @@ every other `η t'` (`TauCeti.exists_forall_algHom_apply_eq_ite_of_prod_sub_dvd`
 method these elements of a group algebra cut out one character among several up to the constant
 `C`.
 
+If `R` is a domain, then an algebra map `χ : A →ₐ[R] R` can be separated from finitely many other
+algebra maps by one element of `A`, at which they vanish but `χ` does not
+(`AlgHom.exists_apply_ne_zero_and_forall_mem_apply_eq_zero`).
+
 ## Provenance
 
-The statement follows `New.Selmer.exists_apply_eq_ite_of_prod_dvd` in grh-lean
+`TauCeti.exists_forall_algHom_apply_eq_ite_of_prod_sub_dvd` follows
+`New.Selmer.exists_apply_eq_ite_of_prod_dvd` in grh-lean
 (https://github.com/lsernau/grh-lean, at commit `72fead102f663d5c7a407964a13dc0cf9d977207`,
 Apache 2.0, Copyright 2026 Anthropic, PBC), used in the file
 `src/New/Congruences/FirstOrder/RibetLemma.lean`.
@@ -49,3 +54,20 @@ theorem exists_forall_algHom_apply_eq_ite_of_prod_sub_dvd {R A T : Type*} [CommR
   · rw [Finset.prod_eq_zero (i := t') (by simpa using ht) (sub_self _), mul_zero]
 
 end TauCeti
+
+/-- Over a domain `R`, finitely many algebra maps `A →ₐ[R] R` can be separated from another one `χ`
+by one element: there is an element at which they vanish but `χ` does not. -/
+theorem AlgHom.exists_apply_ne_zero_and_forall_mem_apply_eq_zero {R A : Type*} [CommRing R]
+    [IsDomain R] [Semiring A] [Algebra R A] {χ : A →ₐ[R] R} {s : Finset (A →ₐ[R] R)}
+    (hs : χ ∉ s) : ∃ a, χ a ≠ 0 ∧ ∀ ψ ∈ s, ψ a = 0 := by
+  classical
+  let _ : Ring A := Algebra.semiringToRing R
+  induction s using Finset.induction_on with
+  | empty => exact ⟨1, by simp, by simp⟩
+  | insert ψ s _ ih =>
+    rw [Finset.mem_insert, not_or] at hs
+    obtain ⟨a, ha, has⟩ := ih hs.2
+    obtain ⟨b, hb⟩ := DFunLike.ne_iff.mp hs.1
+    refine ⟨a * (b - algebraMap R A (ψ b)), ?_, ?_⟩
+    · simpa [ha, sub_eq_zero] using hb
+    · simpa using fun θ hθ ↦ Or.inl (has θ hθ)

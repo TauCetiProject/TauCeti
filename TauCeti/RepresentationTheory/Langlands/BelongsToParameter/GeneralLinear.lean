@@ -20,16 +20,16 @@ module that belongs to `σ` only by the scalar `tr (σ γ)`. For a Hecke operato
 place and a Frobenius element `γ`, this is the relation between Hecke eigenvalues and traces of
 Frobenius elements.
 
-If `K` is a field and `M` has multiplicity one in `V`, then the semisimple parameter to which `M`
-belongs is unique up to conjugation. Without semisimplicity this fails, because the evaluation at
-`σ` depends only on the semisimplification of `σ`.
+If `K` is a field and `M` has multiplicity at most one in `V`, then the semisimple parameter to
+which `M` belongs is unique up to conjugation. Without semisimplicity this fails, because the
+evaluation at `σ` depends only on the semisimplification of `σ`.
 
 ## Main results
 
 * `TauCeti.GeneralLinear.belongsTo_ofMonoidHom_toPoints_iff`: the relation in terms of the
   evaluation at `σ`.
 * `TauCeti.GeneralLinear.trace_eq_of_occursAt`: Hecke eigenvalues are traces.
-* `TauCeti.GeneralLinear.exists_conj_eq_of_occursAt`: uniqueness for multiplicity one.
+* `TauCeti.GeneralLinear.exists_conj_eq_of_occursAt`: uniqueness for multiplicity at most one.
 
 ## References
 
@@ -81,15 +81,15 @@ variable {K : Type u} [Field K] [Algebra K H] [Module K V] [IsScalarTower K H V]
     CommAlgCat.{u} K ⥤ _) (fun _ ↦ (1 : Q →* _)) (map_one_apply _) q →ₐ[K] Module.End H V}
   {σ τ : Γ →* GL (Fin d) K}
 
-/-- If `M` has multiplicity one in `V`, then two semisimple parameters to which `M` belongs are
-conjugate. -/
-theorem exists_conj_eq_of_occursAt (hM : Module.finrank K (M →ₗ[H] V) = 1)
+/-- If `M` has multiplicity at most one in `V`, then two semisimple parameters to which `M` belongs
+are conjugate. -/
+theorem exists_conj_eq_of_occursAt (hM : Module.rank K (M →ₗ[H] V) ≤ 1)
     (hσ : (Representation.ofGL σ).IsSemisimpleRepresentation)
     (hτ : (Representation.ofGL τ).IsSemisimpleRepresentation)
     (h : ρ.OccursAt (evalInvariantWord K q σ) M) (h' : ρ.OccursAt (evalInvariantWord K q τ) M) :
     ∃ p : GL (Fin d) K, ∀ γ, τ γ = p * σ γ * p⁻¹ :=
   (evalInvariantWord_eq_iff_exists_conj_eq hσ hτ).mp <|
-    h.eq_of_finrank_eq_one hM h'
+    h.eq_of_rank_le_one hM h'
 
 end Field
 
