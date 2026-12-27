@@ -188,22 +188,15 @@ theorem spinor_smul_eq_zero_iff (u : C^∞⟮IB, B; 𝓡 1, Circle⟯)
     (c : s.MonopoleConfiguration o hQ b ρ hρ IB) : (u • c).spinor = 0 ↔ c.spinor = 0 := by
   simp [DFunLike.ext_iff]
 
-/-- **Gauge transformations preserve the curvature**, since `u⁻¹ du` is closed. -/
+/-- **Gauge transformations preserve the curvature.** -/
 theorem circleCurvature_connection_smul (u : C^∞⟮IB, B; 𝓡 1, Circle⟯)
     (c : s.MonopoleConfiguration o hQ b ρ hρ IB) :
     (u • c).connection.isConnectionForm.circleCurvature =
       c.connection.isConnectionForm.circleCurvature := by
-  have hu : mextDerivₗ IB 1 u.circleLogDeriv = 0 :=
-    Subtype.ext <| by rw [mextDerivₗ_apply, u.mextDeriv_circleLogDeriv, Submodule.coe_zero]
-  -- The curvature of a translate `A + π^* (i θ)` is `F_A + dθ`, here with `dθ = 0`.
-  have key : ∀ A' (hA' : IsConnectionForm A'), A' = c.connection.val +
-      SmoothForm.mpullback _ (ManifoldTotalSpace.contMDiff_proj ∞ Circle _ IB (𝓡 1))
-        (SmoothForm.mapCoeff realToCircleLieAlgebra ((-2 : ℝ) • u.circleLogDeriv)) →
-      hA'.circleCurvature = c.connection.isConnectionForm.circleCurvature := by
-    rintro _ hA' rfl
-    rw [c.connection.isConnectionForm.circleCurvature_add_mpullback_proj_mapCoeff _ hA',
-      _root_.map_smul, hu, smul_zero, add_zero]
-  exact key _ _ (coe_connection_smul u c)
+  rw [IsConnectionForm.circleCurvature_def, IsConnectionForm.circleCurvature_def]
+  exact c.connection.isConnectionForm.curvaturePairing_mpullback_gaugeMap
+    ((gaugeGroupEquivContMDiffMap Circle (spinCDetCircleBundle 4 hpos s.P) IB (𝓡 1)).symm
+      (u ^ 2))⁻¹.property
 
 end MonopoleConfiguration
 
