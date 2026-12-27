@@ -29,6 +29,8 @@ such as the Kac–Moody `2`-categories, which are quotients of such free `2`-cat
   `TauCeti.TwoComputad.Interpretation.strictLinearLift`: the locally linear pseudofunctor, and for
   strict targets the locally linear strict pseudofunctor, induced by an interpretation.
 * `TauCeti.TwoComputad.linearInterpretationEquiv`: the universal property.
+* `TauCeti.TwoComputad.LinearFree.inclusion`: the locally linear strict pseudofunctor between free
+  linear `2`-categories induced by adding generating `2`-morphisms.
 
 ## Main results
 
@@ -45,7 +47,7 @@ such as the Kac–Moody `2`-categories, which are quotients of such free `2`-cat
 
 public noncomputable section
 
-universe w' w w₂ v v₂ u u₂
+universe w' w w₁ w₂ v v₂ u u₂
 
 namespace TauCeti.TwoComputad
 
@@ -132,5 +134,40 @@ theorem linearInterpretationEquiv_symm_apply [Bicategory.Strict C]
       .ofStrictPseudofunctor ((Linearization.embedding R).comp F.val) := by
   rw [linearInterpretationEquiv, Equiv.symm_trans_apply, Linearization.strictLiftEquiv_symm_apply,
     interpretationEquiv_symm_apply]
+
+/-! ### Adding generating 2-morphisms -/
+
+section AddCells
+
+variable (T : ∀ ⦃a b : S.Obj⦄, Path a b → Path a b → Type w₁)
+
+/-- The locally `R`-linear strict pseudofunctor between free strict linear `2`-categories induced by
+adding generating `2`-morphisms. It is the identity on objects and `1`-morphisms. -/
+abbrev LinearFree.inclusion : StrictPseudofunctor (S.LinearFree R) ((S.addCells T).LinearFree R) :=
+  Linearization.strictLift R ((Free.inclusion T).comp (Linearization.embedding R))
+
+theorem LinearFree.inclusion_map₂_cell {a b : S.Obj} {p q : Path a b} (α : S.Cell p q) :
+    (inclusion R T).map₂ (cell R α) = cell (S := S.addCells T) R (.inl α) :=
+  (Linearization.lift_map₂_embedding_map₂ _ _).trans
+    (congrArg (Linearization.embedding R).map₂ (Free.inclusion_map₂_cell T α))
+
+variable {T}
+
+/-- The locally linear pseudofunctors induced by an interpretation of `S.addCells T` and by its
+restriction to `S` agree on the `2`-morphisms of the free strict linear `2`-category on `S`. -/
+theorem Interpretation.linearLift_map₂_inclusion_map₂ (I : (S.addCells T).Interpretation C)
+    {x y : S.LinearFree R} {f g : x ⟶ y} (η : f ⟶ g) :
+    (I.linearLift R).map₂ ((LinearFree.inclusion R T).map₂ η) =
+      (I.restrict.linearLift R).map₂ η := by
+  have h : (LinearFree.inclusion R T).toPrelaxFunctor.comp (I.linearLift R).toPrelaxFunctor =
+      (I.restrict.linearLift R).toPrelaxFunctor := by
+    refine Linearization.prelaxFunctor_ext (R := R) <|
+      PrelaxFunctor.hext (fun _ ↦ rfl) (fun _ ↦ HEq.rfl) fun η ↦ heq_of_eq ?_
+    refine (congrArg (I.linearLift R).map₂ (Linearization.lift_map₂_embedding_map₂ _ η)).trans ?_
+    exact (Linearization.lift_map₂_embedding_map₂ _ _).trans <|
+      (I.lift_map₂_inclusion_map₂ η).trans (Linearization.lift_map₂_embedding_map₂ _ η).symm
+  exact eq_of_heq (congr_arg_heq (fun K : PrelaxFunctor (S.LinearFree R) C ↦ K.map₂ η) h)
+
+end AddCells
 
 end TauCeti.TwoComputad

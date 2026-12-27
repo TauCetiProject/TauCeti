@@ -21,7 +21,9 @@ locally on `X` it is killed by a power of `𝒥`
 (`TauCeti.FormalScheme.IdealSheafData.formallySupported`).
 
 On a quasi-compact `X` a single power of `𝒥` kills `F`
-(`formallySupported_iff_exists_pow_le_annihilator`). The modules formally supported on `Y` form a
+(`formallySupported_iff_exists_pow_le_annihilator`), and on any `X` finitely many modules formally
+supported on `Y` are killed by a common power of `𝒥` near each point
+(`exists_forall_ofOpen_mul_pow_le_annihilator`). The modules formally supported on `Y` form a
 Serre class of the abelian category of `𝒪_X`-modules, so they are closed under submodules,
 quotients and extensions, and the class depends only on the powers of `𝒥`: it grows with `Y`
 (`formallySupported_anti`) and does not change when `𝒥` is replaced by `𝒥 ^ n` with `n ≠ 0`
@@ -93,6 +95,25 @@ theorem formallySupported_iff_exists_ge (n₀ : ℕ) :
     exact ⟨max n n₀, le_max_right _ _, (mul_mono (R := X.sheaf) _ _ le_rfl
       (SheafOfModules.Submodule.pow_le_pow_right (R := X.sheaf) _ (le_max_left _ _))).trans hn⟩
   · exact fun ⟨n, _, hn⟩ ↦ ⟨n, hn⟩
+
+/-- Finitely many modules formally supported on `V(𝒥)` are killed, near a given point, by one common
+power of `𝒥`. -/
+theorem exists_forall_ofOpen_mul_pow_le_annihilator {ι : Type*} {F : ι → X.Modules}
+    {t : Finset ι} (hF : ∀ i ∈ t, 𝒥.formallySupported (F i)) (x : X) :
+    ∃ U : Opens X, x ∈ U ∧ ∃ n : ℕ, ∀ i ∈ t,
+      ofOpen X.sheaf U * 𝒥 ^ n ≤ SheafOfModules.annihilator (R := X.sheaf) (F i) := by
+  classical
+  induction t using Finset.induction_on with
+  | empty => exact ⟨⊤, trivial, 0, by simp⟩
+  | insert i t _ ih =>
+    obtain ⟨U, hxU, m, hm⟩ := ih fun j hj ↦ hF j (Finset.mem_insert_of_mem hj)
+    obtain ⟨V, hxV, n, hn⟩ := formallySupported_iff.mp (hF i (Finset.mem_insert_self i t)) x
+    refine ⟨U ⊓ V, ⟨hxU, hxV⟩, m ⊔ n, fun j hj ↦ ?_⟩
+    obtain rfl | hj := Finset.mem_insert.mp hj
+    · exact (mul_mono (R := X.sheaf) _ _ (ofOpen_mono (R := X.sheaf) inf_le_right)
+        (SheafOfModules.Submodule.pow_le_pow_right (R := X.sheaf) _ le_sup_right)).trans hn
+    · exact (mul_mono (R := X.sheaf) _ _ (ofOpen_mono (R := X.sheaf) inf_le_left)
+        (SheafOfModules.Submodule.pow_le_pow_right (R := X.sheaf) _ le_sup_left)).trans (hm j hj)
 
 /-- A module killed by a power of `𝒥` is formally supported on `V(𝒥)`. -/
 theorem formallySupported_of_pow_le_annihilator {n : ℕ}

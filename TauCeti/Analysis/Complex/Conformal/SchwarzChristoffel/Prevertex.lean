@@ -383,32 +383,15 @@ theorem eqOn_const_mul_schwarzChristoffelPrimitive_add_of_tendsto {ι : Type*} [
     (hinfty : Tendsto φ (cobounded ℂ) (𝓝 0)) :
     EqOn f (fun z => deriv f z₀ / schwarzChristoffelIntegrand a e z₀ *
       schwarzChristoffelPrimitive a e z₀ z + f z₀) upperHalfPlaneSet := by
-  classical
-  have hcast : ∀ i j : ι, ((a i : ℝ) : ℂ) = ((a j : ℝ) : ℂ) ↔ i = j := fun i j => by
-    rw [Complex.ofReal_inj, ha.eq_iff]
-  set S : Finset ℂ := Finset.univ.image fun i => ((a i : ℝ) : ℂ) with hS
-  have hSc : (↑S : Set ℂ) = range fun i => ((a i : ℝ) : ℂ) := by simp [hS]
-  -- The residue function, read off the prevertex the point comes from.
-  set c : ℂ → ℂ := fun z => ∑ i, if ((a i : ℝ) : ℂ) = z then ((e i : ℝ) : ℂ) else 0 with hc
-  have hcval : ∀ i, c ((a i : ℝ) : ℂ) = ((e i : ℝ) : ℂ) := fun i => by simp [hc, hcast]
-  have hpoleS : ∀ s ∈ S, Tendsto (fun z => (z - s) * φ z) (𝓝[≠] s) (𝓝 (c s)) := by
-    intro s hs
-    obtain ⟨i, -, rfl⟩ := Finset.mem_image.mp hs
-    rw [hcval i]
-    exact hpole i
-  have hsum : EqOn φ (fun z => ∑ s ∈ S, c s / (z - s)) (↑S : Set ℂ)ᶜ :=
-    Contour.eqOn_sum_div_sub_of_tendsto (by rwa [hSc]) hpoleS hinfty
+  have hsum := Contour.eqOn_sum_div_sub_of_tendsto_of_injective
+    (Complex.ofReal_injective.comp ha) hφ hpole hinfty
   have hpre : EqOn (logDeriv (deriv f))
       (fun z => ∑ i, ((e i : ℝ) : ℂ) / (z - ((a i : ℝ) : ℂ))) upperHalfPlaneSet := by
     intro z hz
-    have hzS : z ∈ (↑S : Set ℂ)ᶜ := by
-      rw [hSc]
-      rintro ⟨i, rfl⟩
-      simp at hz
-    rw [← hφf hz, hsum hzS]
-    simp only [hS]
-    rw [Finset.sum_image fun i _ j _ hij => (hcast i j).mp hij]
-    exact Finset.sum_congr rfl fun i _ => by rw [hcval i]
+    rw [← hφf hz]
+    refine hsum ?_
+    rintro ⟨i, rfl⟩
+    simp at hz
   exact eqOn_const_mul_schwarzChristoffelPrimitive_add_of_logDeriv_deriv_eqOn a e z₀ hfn hpre
 
 end TauCeti

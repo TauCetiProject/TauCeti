@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Topology.MappingSpace.Based
-public import TauCeti.Topology.MappingSpace.FreeLoop
+public import TauCeti.Topology.MappingSpace.FreeLoop.Basic
 public import TauCeti.Topology.Sphere.Suspension
 
 /-!

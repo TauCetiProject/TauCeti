@@ -26,6 +26,8 @@ For `ℚ` and `N ≥ 1` the quotient `ℤ ⧸ Nℤ` is `ℤ/N`, and the reductio
 ## Main definitions
 
 * `IsDedekindDomain.FiniteAdeleRing.integralAdelesToZMod N`: the reduction `Ô → ℤ/N` for `ℚ`.
+* `IsDedekindDomain.FiniteAdeleRing.quotientCompletedIdealEquivZMod N`: the isomorphism
+  `Ô/NÔ ≃ ℤ/N` that it induces.
 
 ## Main results
 
@@ -129,6 +131,19 @@ variable (N : ℕ) [NeZero N]
 noncomputable def integralAdelesToZMod : integralAdeles ℤ ℚ →+* ZMod N :=
   (Int.quotientSpanNatEquivZMod N).toRingHom.comp
     (integralAdelesToQuotient ℚ (Ideal.span_singleton_natCast_ne_bot (NeZero.ne N)))
+
+/-- The isomorphism `Ô/NÔ ≃ ℤ/N` induced by the reduction `Ô → ℤ/N`. -/
+noncomputable def quotientCompletedIdealEquivZMod :
+    integralAdeles ℤ ℚ ⧸ completedIdeal ℚ (Ideal.span {(N : ℤ)}) ≃+* ZMod N :=
+  (quotientEquivQuotientCompletedIdeal ℚ
+      (Ideal.span_singleton_natCast_ne_bot (NeZero.ne N))).symm.trans
+    (Int.quotientSpanNatEquivZMod N)
+
+/-- The isomorphism `Ô/NÔ ≃ ℤ/N` sends the class of `x` to the reduction of `x`. -/
+@[simp]
+theorem quotientCompletedIdealEquivZMod_mk (x : integralAdeles ℤ ℚ) :
+    quotientCompletedIdealEquivZMod N (Ideal.Quotient.mk _ x) = integralAdelesToZMod N x := by
+  simp [quotientCompletedIdealEquivZMod, integralAdelesToZMod, integralAdelesToQuotient_apply]
 
 /-- The reduction `Ô → ℤ/N` is surjective. -/
 theorem integralAdelesToZMod_surjective : Function.Surjective (integralAdelesToZMod N) :=

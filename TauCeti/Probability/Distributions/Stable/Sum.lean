@@ -9,6 +9,7 @@ public import TauCeti.Probability.Distributions.Stable.Basic
 public import TauCeti.Probability.InfinitelyDivisible.Stable
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.Basic.Real.Sign
+import TauCeti.Probability.Independence.ConvolutionPower
 
 /-!
 # Sums of independent draws from a stable law
@@ -29,6 +30,9 @@ characteristic function of `ν` at `t` with its value at `n ^ (1 / α) t`.
   two formulas for the centering constants.
 * `TauCeti.Probability.iidSumLaw_stableMeasure_eq_map`: the stability relation of
   `stableMeasure α β s m`, with these centering constants.
+* `ProbabilityTheory.iIndepFun.hasLaw_finset_sum_sub_div_stableMeasure`: for independent random
+  variables with law `stableMeasure α β s m`, the centered and normalized sum of `n ≥ 1` of them
+  has the same law.
 
 ## References
 
@@ -119,5 +123,26 @@ theorem iidSumLaw_stableMeasure_eq_map (α β : ℝ) (s : ℝ≥0) (m : ℝ) {n 
       Real.sign_mul_of_pos (Real.rpow_pos_of_pos hn' _) t, stableCentering_of_ne_one hα1]
     push_cast
     ring
+
+/-- **Normalized sums of stable variables are stable.** If the `X i` are independent with law
+`ν = stableMeasure α β s m`, then for a nonempty finite set `t` of `n` indices
+`(∑ i ∈ t, X i - stableCentering α β s m n) / n ^ (1 / α)` has law `ν`. -/
+theorem _root_.ProbabilityTheory.iIndepFun.hasLaw_finset_sum_sub_div_stableMeasure {Ω ι : Type*}
+    [MeasurableSpace Ω] {P : Measure Ω} {X : ι → Ω → ℝ} {β : ℝ} {s : ℝ≥0} {m : ℝ}
+    (hindep : iIndepFun X P) (hlaw : ∀ i, HasLaw (X i) (stableMeasure α β s m) P)
+    {t : Finset ι} (ht : t.Nonempty) :
+    HasLaw (fun ω ↦ (∑ i ∈ t, X i ω - stableCentering α β s m t.card) / (t.card : ℝ) ^ α⁻¹)
+      (stableMeasure α β s m) P := by
+  have ha : (t.card : ℝ) ^ α⁻¹ ≠ 0 :=
+    (Real.rpow_pos_of_pos (Nat.cast_pos.2 ht.card_pos) _).ne'
+  have hsum := hindep.hasLaw_finset_sum_convolutionPower hlaw t
+  rw [← iidSumLaw_eq_convolutionPower, iidSumLaw_stableMeasure_eq_map α β s m ht.card_pos] at hsum
+  have hnorm : HasLaw (fun y ↦ (y - stableCentering α β s m t.card) / (t.card : ℝ) ^ α⁻¹)
+      (stableMeasure α β s m) ((stableMeasure α β s m).map fun x ↦
+        (t.card : ℝ) ^ α⁻¹ * x + stableCentering α β s m t.card) := by
+    refine ⟨by fun_prop, ?_⟩
+    rw [Measure.map_map (by fun_prop) (by fun_prop)]
+    simp [Function.comp_def, ha]
+  simpa only [Finset.sum_apply] using hnorm.fun_comp hsum
 
 end TauCeti.Probability

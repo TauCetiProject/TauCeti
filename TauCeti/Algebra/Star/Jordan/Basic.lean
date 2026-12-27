@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Algebra.Complex
 public import TauCeti.Algebra.Star.Symmetrized
 import TauCeti.Algebra.Star.SelfAdjoint
 

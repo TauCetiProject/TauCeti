@@ -42,7 +42,9 @@ deterministic unit-coefficient estimates to sums of independent symmetric vector
 
 For a field-symmetric law `g` and `1 ≤ p ≤ ∞`, the contraction principle follows: multiplying
 the vectors by scalars of norm at most `M` multiplies the random norm by at most `M`
-(`MeasureTheory.Measure.lawNorm_smul_le_of_forall_norm_le`). Combined with conditioning, this
+(`MeasureTheory.Measure.lawNorm_smul_le_of_forall_norm_le`). In particular, the random norm of
+a weighted tuple is monotone in the modulus of each weight
+(`MeasureTheory.Measure.lawNorm_smul_mono`). Combined with conditioning, the contraction principle
 bounds the random norm with law `g` of a weighted tuple `aᵢ • yᵢ` by the `Lᵖ(g)` norm of the
 weighted maximum `maxᵢ |zᵢ aᵢ|` times the random norm of `y` with a field-symmetric unit law
 (`MeasureTheory.Measure.lawNorm_smul_le_eLpNorm_mul_lawNorm`).
@@ -154,6 +156,22 @@ theorem lawNorm_smul_le_of_forall_norm_le (hg : TauCeti.SymmetricLaw 𝕜 id g) 
   exact hind.eLpNorm_sum_smul_le_of_phase_invariant_except_one
     (fun i ↦ (by fun_prop : Continuous fun z : ι → 𝕜 ↦ z i • y i).aestronglyMeasurable) j
     (fun i _ ↦ hsym i) ha hp
+
+/-- For a field-symmetric coefficient law and `1 ≤ p ≤ ∞`, the random norm of a weighted tuple
+is monotone in the modulus of each weight. Zero weights are allowed, and no moment of `g` is
+needed. -/
+theorem lawNorm_smul_mono (hg : TauCeti.SymmetricLaw 𝕜 id g) (hp : 1 ≤ p)
+    {a b : ι → 𝕜} (hab : ∀ i, ‖a i‖ ≤ ‖b i‖) (y : ι → E) :
+    lawNorm g p (a • y) ≤ lawNorm g p (b • y) := by
+  have h : a • y = (a / b) • b • y := by
+    funext i
+    by_cases hb : b i = 0
+    · have ha : a i = 0 := norm_le_zero_iff.mp (by simpa [hb] using hab i)
+      simp [ha, hb]
+    · simp [smul_smul, hb]
+  rw [h]
+  simpa using lawNorm_smul_le_of_forall_norm_le hg hp (M := 1) (a := a / b)
+    (fun i ↦ by simpa using div_le_one_of_le₀ (hab i) (norm_nonneg _)) (b • y)
 
 /-- **Contraction with random coefficients.** For a field-symmetric coefficient law `g`, a
 field-symmetric law `u` of scalars of norm one and `1 ≤ p ≤ ∞`, the `g`-random norm of a

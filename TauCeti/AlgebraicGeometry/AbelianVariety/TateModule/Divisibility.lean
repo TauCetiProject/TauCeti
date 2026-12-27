@@ -7,16 +7,17 @@ module
 
 public import TauCeti.AlgebraicGeometry.AbelianVariety.Hom.Divisibility
 public import TauCeti.AlgebraicGeometry.AbelianVariety.TateModule.Basic
+import TauCeti.AlgebraicGeometry.AbelianVariety.End.Etale
 import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.Etale
 
 /-!
 # Divisibility of geometric points and of Tate maps
 
-Let `A` be an abelian variety over a field `K` and `ℓ` a prime such that multiplication by `ℓ`
-on `A` is surjective and étale; this holds whenever `ℓ` is nonzero in `K`. Then the points of `A`
-with values in a separably closed field `Ω` containing `K` form an `ℓ`-divisible group: the fibre
-of `[ℓ]` over an `Ω`-valued point is a nonempty étale `Ω`-scheme, so it has an `Ω`-valued point.
-Consequently multiplication by `ℓ` maps the `ℓ ^ (n + 1)`-torsion of `A(K^sep)` onto its
+Let `A` be an abelian variety over a field `K` and `ℓ` a prime such that multiplication by `ℓ` on
+`A` is étale, hence a surjective isogeny; this holds whenever `ℓ` is nonzero in `K`. Then the points
+of `A` with values in a separably closed field `Ω` containing `K` form an `ℓ`-divisible group: the
+fibre of `[ℓ]` over an `Ω`-valued point is a nonempty étale `Ω`-scheme, so it has an `Ω`-valued
+point. Consequently multiplication by `ℓ` maps the `ℓ ^ (n + 1)`-torsion of `A(K^sep)` onto its
 `ℓ ^ n`-torsion, every point of `A[ℓ ^ n](K^sep)` is the projection of a point of the Tate module
 `T_ℓ A`, and `T_ℓ A / ℓ ^ n T_ℓ A ≅ A[ℓ ^ n](K^sep)` by `TauCeti.TateModule.quotientEquivLevel`.
 
@@ -28,7 +29,7 @@ projection of a point of `T_ℓ A`; as `A[ℓ ^ r]` is étale, `f` then kills th
 
 ## Main results
 
-* `AbelianVariety.exists_zpow_eq_of_isSepClosed`: if `[n]` is surjective and étale, every
+* `AbelianVariety.exists_zpow_eq_of_isSepClosed`: if `[n]` is étale, every
   `Ω`-valued point of `A` is the `n`-th multiple of one.
 * `AbelianVariety.tateModuleTransition_surjective`: the transition maps of the `ℓ`-power torsion
   tower of `A(K^sep)` are surjective.
@@ -54,22 +55,22 @@ universe u
 
 variable {K : Type u} [Field K]
 
-/-- **Geometric points are divisible.** If multiplication by `n` on `A` is surjective and étale,
-then every point of `A` with values in a separably closed field `Ω` containing `K` is the `n`-th
+/-- **Geometric points are divisible.** If multiplication by `n` on `A` is étale, then every
+point of `A` with values in a separably closed field `Ω` containing `K` is the `n`-th
 multiple of such a point, written `z ^ n` for the group law on points. -/
 theorem exists_zpow_eq_of_isSepClosed (A : AbelianVariety K) (n : ℤ) {Ω : Type u} [Field Ω]
-    [IsSepClosed Ω] [Algebra K Ω] [Surjective (Hom.toSchemeHom (mulBy A n))]
-    [Etale (Hom.toSchemeHom (mulBy A n))]
+    [IsSepClosed Ω] [Algebra K Ω] [Etale (Hom.toSchemeHom (mulBy A n))]
     (y : Over.mk (Spec.map (CommRingCat.ofHom (algebraMap K Ω))) ⟶ A.toOver) :
     ∃ z : Over.mk (Spec.map (CommRingCat.ofHom (algebraMap K Ω))) ⟶ A.toOver, z ^ n = y := by
+  have := (isIsogeny_mulBy_of_etale A n).surjective
   obtain ⟨z, hz⟩ := exists_comp_eq_of_isSepClosed (f := mulBy A n) y
   exact ⟨z, by rwa [← comp_toOverHom_mulBy]⟩
 
 /-- **The `ℓ`-power torsion tower of `A(K^sep)` has surjective transitions.** If multiplication
-by `ℓ` on `A` is surjective and étale, then multiplication by `ℓ` maps the `ℓ ^ (n + 1)`-torsion
+by `ℓ` on `A` is étale, then multiplication by `ℓ` maps the `ℓ ^ (n + 1)`-torsion
 of the points of `A` over the separable closure of `K` onto the `ℓ ^ n`-torsion. -/
 theorem tateModuleTransition_surjective (A : AbelianVariety K) (ℓ : ℕ)
-    [Surjective (Hom.toSchemeHom (mulBy A ℓ))] [Etale (Hom.toSchemeHom (mulBy A ℓ))] (n : ℕ) :
+    [Etale (Hom.toSchemeHom (mulBy A ℓ))] (n : ℕ) :
     Function.Surjective (tateModuleTransition ℓ (A.Points (SeparableClosure K)) n) := by
   rintro ⟨x, hx⟩
   obtain ⟨z, hz⟩ := exists_zpow_eq_of_isSepClosed A ℓ x.toMul
@@ -80,20 +81,17 @@ theorem tateModuleTransition_surjective (A : AbelianVariety K) (ℓ : ℕ)
   exact AddSubgroup.torsionBy.nsmul_iff.mp hx
 
 /-- **Tate maps detect divisibility.** Let `ℓ` be a prime such that multiplication by `ℓ` on `A`
-is surjective and étale, as it is when `ℓ` is nonzero in `K`. A homomorphism `f : A ⟶ B` is
+is étale, as it is when `ℓ` is nonzero in `K`. A homomorphism `f : A ⟶ B` is
 `ℓ ^ r` times a homomorphism if and only if its Tate map `T_ℓ f` is `ℓ ^ r` times a `ℤ_ℓ`-linear
 map `T_ℓ A → T_ℓ B`. -/
 theorem exists_pow_eq_iff_exists_smul_eq_tateMap {A B : AbelianVariety K} (ℓ : ℕ)
-    [Fact ℓ.Prime] [Surjective (Hom.toSchemeHom (mulBy A ℓ))]
-    [Etale (Hom.toSchemeHom (mulBy A ℓ))] (f : A ⟶ B) (r : ℕ) :
+    [Fact ℓ.Prime] [Etale (Hom.toSchemeHom (mulBy A ℓ))] (f : A ⟶ B) (r : ℕ) :
     (∃ h : A ⟶ B, h ^ (ℓ ^ r) = f) ↔
       ∃ h : A.tateModule ℓ →ₗ[ℤ_[ℓ]] B.tateModule ℓ, (ℓ ^ r : ℤ_[ℓ]) • h = tateMap ℓ f := by
   constructor
   · rintro ⟨h, rfl⟩
     exact ⟨tateMap ℓ h, by rw [tateMap_pow, ← Nat.cast_smul_eq_nsmul ℤ_[ℓ], Nat.cast_pow]⟩
   rintro ⟨h, hh⟩
-  have : Surjective (Hom.toSchemeHom (mulBy A ((ℓ : ℤ) ^ r))) :=
-    toSchemeHom_mulBy_pow_mem @Surjective.{u} A ℓ ‹_› r
   have : Etale (Hom.toSchemeHom (mulBy A ((ℓ : ℤ) ^ r))) :=
     toSchemeHom_mulBy_pow_mem @Etale.{u} A ℓ ‹_› r
   suffices hf : ∃! g : A ⟶ B, g ≫ mulBy B ((ℓ : ℤ) ^ r) = f by
