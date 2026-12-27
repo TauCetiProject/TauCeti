@@ -200,6 +200,8 @@ theorem LocallyOfFiniteTypeComplexScheme.exists_isOpenImmersion_specQuotient
     e.toRingEquiv.toCommRingCatIso
   have hψ : CommRingCat.ofHom (algebraMap ℂ (MvPolynomial (Fin n) ℂ ⧸ I)).ulift ≫ ψ.hom = φ := by
     ext c
+    -- `φ` is the algebra map of `R`, and the lift of `algebraMap ℂ _` is that of the source of `e`,
+    -- both by definition.
     exact e.commutes c
   have hw : (Spec.map ψ.inv ≫ g) ≫ Y.obj.hom =
       Spec.map (CommRingCat.ofHom (algebraMap ℂ (MvPolynomial (Fin n) ℂ ⧸ I)).ulift) := by

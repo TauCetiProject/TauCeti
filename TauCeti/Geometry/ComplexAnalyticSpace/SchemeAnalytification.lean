@@ -247,6 +247,25 @@ theorem map_comp_comparison (f : X ⟶ Y) :
   exact IsComplexAnalyticSpace.ι.partialRightAdjointHomEquiv_map
     (toPartialRightAdjointSource.map f)
 
+/-- **Naturality of the comparison, on underlying morphisms** of locally ringed spaces. -/
+@[reassoc]
+theorem map_hom_left_comp_comparison_left (f : X ⟶ Y) :
+    (complexSchemeAnalytification.map f).hom.left ≫ (comparison Y).left =
+      (comparison X).left ≫ (forgetToLocallyRingedSpace.map f).left := by
+  rw [← Over.comp_left, map_comp_comparison, Over.comp_left]
+
+/-- **Naturality of the comparison on points**, `φ_Y (f^an x) = f (φ_X x)`. -/
+@[simp]
+theorem comparison_base_map_base (f : X ⟶ Y)
+    (x : (complexSchemeAnalytification.obj X).obj.left) :
+    (comparison Y).left.base ((complexSchemeAnalytification.map f).hom.left.base x) =
+      f.hom.left ((comparison X).left.base x) := by
+  have h := congrArg (fun k ↦ k.base x) (map_hom_left_comp_comparison_left f)
+  rw [LocallyRingedSpace.comp_base, LocallyRingedSpace.comp_base, TopCat.comp_app,
+    TopCat.comp_app] at h
+  -- The map on points of `forgetToLocallyRingedSpace.map f` is that of `f.hom.left` by definition.
+  exact h
+
 /-- The universal property is natural in the scheme: composing with `f^an` corresponds to
 composing with `f`. -/
 theorem homEquiv_comp_map (l : A ⟶ complexSchemeAnalytification.obj X) (f : X ⟶ Y) :
@@ -353,7 +372,7 @@ theorem complexPoint_comparison_map_base (f : X ⟶ Y)
   (complexPoint_comp (f := Y.obj.hom) (complexSchemeAnalytification.map f)
     (comparison Y) x).symm.trans <|
       complexPoint_map (f := X.obj.hom) (g := Y.obj.hom) (comparison X) f.hom.left (Over.w f.hom) _
-        (congrArg (fun k ↦ k.left) (map_comp_comparison f)) x
+        (map_hom_left_comp_comparison_left f) x
 
 /-- Under the identifications of the points of `X^an` and `Y^an` with the complex points of `X` and
 `Y`, the morphism `f^an` is composition with `f`. The `simp` form of this statement is

@@ -56,22 +56,6 @@ namespace TauCeti
 
 variable {X Y : LocallyOfFiniteTypeComplexScheme.{u}}
 
-/-- The diagonal of a separated morphism, formed in complex schemes locally of finite type, is a
-closed immersion. -/
-instance LocallyOfFiniteTypeComplexScheme.isClosedImmersion_diagonal (f : X ⟶ Y)
-    [IsSeparated f.hom.left] : IsClosedImmersion (pullback.diagonal f).hom.left := by
-  let F := ObjectProperty.ι (MorphismProperty.overObj @LocallyOfFiniteType
-    (X := Spec (.of (ULift.{u} ℂ)))) ⋙ Over.forget _
-  -- The fibre product is that of schemes, so this is the diagonal of the morphism of schemes.
-  have h : IsPullback (F.map (pullback.fst f f)) (F.map (pullback.snd f f)) (F.map f) (F.map f) :=
-    ((IsPullback.of_hasPullback f f).map (ObjectProperty.ι _)).map (Over.forget _)
-  have hδ : F.map (pullback.diagonal f) ≫ h.isoPullback.hom = pullback.diagonal (F.map f) := by
-    ext1 <;> simp [← Functor.map_comp]
-  have hs : IsClosedImmersion (pullback.diagonal (F.map f)) :=
-    IsSeparated.isClosedImmersion_diagonal (f := f.hom.left)
-  rw [← hδ, MorphismProperty.cancel_right_of_respectsIso @IsClosedImmersion] at hs
-  exact hs
-
 namespace complexSchemeAnalytification
 
 variable (f : X ⟶ Y)
@@ -107,7 +91,7 @@ instance isFinite_map [IsFinite f.hom.left] :
       comparison_base_injective.injOn
     refine (f.hom.left.finite_preimage_singleton ((comparison Y).left.base y)).subset ?_
     rintro _ ⟨x, rfl, rfl⟩
-    exact congrArg (fun k ↦ k.left.base x) (map_comp_comparison f).symm
+    exact (comparison_base_map_base f x).symm
 
 end complexSchemeAnalytification
 

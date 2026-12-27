@@ -5,13 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicGeometry.Morphisms.FiniteType.Limits
 public import TauCeti.Geometry.ComplexAnalyticSpace.SchemeAnalytification
 
 import Mathlib.CategoryTheory.Limits.Constructions.Over.Connected
-import Mathlib.CategoryTheory.Limits.MorphismProperty
 import Mathlib.CategoryTheory.Limits.Preserves.Shapes.Over
 import TauCeti.AlgebraicGeometry.Limits.LocallyRingedSpace
-import TauCeti.AlgebraicGeometry.Morphisms.FiniteType.Basic
 
 /-!
 # Analytification preserves fibre products
@@ -32,8 +31,10 @@ over `ℂ` to products and sends the diagonal of `X` over `S` to that of `X^an` 
 
 ## Main results
 
-* `TauCeti.LocallyOfFiniteTypeComplexScheme.hasFiniteLimits`: complex schemes locally of finite type
-  have finite limits, computed in schemes over `ℂ`.
+* `TauCeti.LocallyOfFiniteTypeComplexScheme.preservesFiniteLimits_forgetToLocallyRingedSpace`:
+  finite limits of complex schemes locally of finite type, which exist by
+  `AlgebraicGeometry.LocallyOfFiniteType.hasFiniteLimits_overObj`, are limits in locally ringed
+  spaces over `ℂ`.
 * `TauCeti.complexSchemeAnalytification.preservesFiniteLimits`: analytification preserves finite
   limits.
 * `TauCeti.complexSchemeAnalytification.isPullback_map`: analytification sends cartesian squares to
@@ -55,45 +56,6 @@ open CategoryTheory Limits AlgebraicGeometry Opposite
 namespace TauCeti
 
 namespace LocallyOfFiniteTypeComplexScheme
-
-/-- The schemes locally of finite type over `ℂ` are closed under fibre products over `ℂ`. -/
-instance isClosedUnderLimitsOfShape_walkingCospan :
-    (MorphismProperty.overObj @LocallyOfFiniteType
-      (X := Spec (.of (ULift.{u} ℂ)))).IsClosedUnderLimitsOfShape WalkingCospan :=
-  have := MorphismProperty.HasOfPostcompProperty.of_le (W := @LocallyOfFiniteType.{u})
-    (W' := @LocallyOfFiniteType) ⊤ le_top
-  Over.closedUnderLimitsOfShape_pullback _
-
-/-- `Spec ℂ` is locally of finite type over `ℂ`. -/
-instance isClosedUnderLimitsOfShape_pempty :
-    (MorphismProperty.overObj @LocallyOfFiniteType
-      (X := Spec (.of (ULift.{u} ℂ)))).IsClosedUnderLimitsOfShape (Discrete PEmpty.{1}) :=
-  have : MorphismProperty.ContainsIdentities (C := Scheme.{u}) @LocallyOfFiniteType :=
-    ⟨fun _ ↦ inferInstance⟩
-  have : MorphismProperty.RespectsIso (C := Scheme.{u}) @LocallyOfFiniteType :=
-    MorphismProperty.IsStableUnderBaseChange.respectsIso
-  Over.closedUnderLimitsOfShape_discrete_empty _
-
-/-- Complex schemes locally of finite type have fibre products. -/
-instance hasPullbacks : HasPullbacks LocallyOfFiniteTypeComplexScheme.{u} :=
-  hasLimitsOfShape_of_closedUnderLimits _ _
-
-/-- Complex schemes locally of finite type have a terminal object, `Spec ℂ`. -/
-instance hasTerminal : HasTerminal LocallyOfFiniteTypeComplexScheme.{u} :=
-  hasLimitsOfShape_of_closedUnderLimits _ _
-
-/-- Complex schemes locally of finite type have finite limits. -/
-instance hasFiniteLimits : HasFiniteLimits LocallyOfFiniteTypeComplexScheme.{u} :=
-  hasFiniteLimits_of_hasTerminal_and_pullbacks
-
-/-- The inclusion of complex schemes locally of finite type into schemes over `ℂ` preserves finite
-limits. -/
-instance preservesFiniteLimits_ι :
-    PreservesFiniteLimits (MorphismProperty.overObj @LocallyOfFiniteType
-      (X := Spec (.of (ULift.{u} ℂ)))).ι :=
-  have : PreservesLimitsOfShape (Discrete PEmpty.{1}) (MorphismProperty.overObj
-      @LocallyOfFiniteType (X := Spec (.of (ULift.{u} ℂ)))).ι := inferInstance
-  preservesFiniteLimits_of_preservesTerminal_and_pullbacks _
 
 /-- The forgetful functor from complex schemes locally of finite type to locally ringed spaces over
 `ℂ` preserves finite limits. -/
