@@ -18,7 +18,7 @@ import TauCeti.MeasureTheory.Integral.Bochner.Set
 import TauCeti.MeasureTheory.Integral.Exp.Damped
 import TauCeti.MeasureTheory.Integral.Exp.Decay
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
-import TauCeti.MeasureTheory.Integral.IntervalIntegral.Primitive.Basic
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.Primitive
 
 /-!
 # Tauberian theorems for Laplace integrals at the origin

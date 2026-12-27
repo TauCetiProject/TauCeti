@@ -13,7 +13,7 @@ import Mathlib.MeasureTheory.Group.Integral
 import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import TauCeti.MeasureTheory.Integral.Exp.Complex
-import TauCeti.MeasureTheory.Integral.IntervalIntegral.Primitive.Basic
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.Primitive
 import TauCeti.Topology.Instances.RealVectorSpace
 
 /-!

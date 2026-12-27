@@ -9,7 +9,7 @@ public import TauCeti.Analysis.Distribution.TestFunction.LineDeriv
 public import TauCeti.Analysis.ODE.DysonSeries
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 import TauCeti.Analysis.Calculus.LineDeriv.IntegrationByParts
-import TauCeti.MeasureTheory.Integral.IntervalIntegral.Primitive.Basic
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.Primitive
 
 /-!
 # Compactly supported solutions of linear equations on the line

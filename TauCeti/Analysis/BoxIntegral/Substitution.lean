@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.BoxIntegral.FundThmCalculus
-public import TauCeti.MeasureTheory.Integral.IntervalIntegral.Primitive.Basic
+public import TauCeti.MeasureTheory.Integral.IntervalIntegral.Primitive
 import Mathlib.Topology.Order.Compact
 
 /-!

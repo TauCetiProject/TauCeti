@@ -16,7 +16,7 @@ public import TauCeti.Geometry.Symplectic.Flux.PathClass
 public import TauCeti.Geometry.Symplectic.Flux.Reparam
 
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Module
-import TauCeti.MeasureTheory.Integral.IntervalIntegral.Primitive.Basic
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.Primitive
 
 /-!
 # Symplectic isotopies of zero flux are homotopic to Hamiltonian isotopies

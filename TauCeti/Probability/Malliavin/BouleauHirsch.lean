@@ -9,8 +9,7 @@ public import TauCeti.Probability.Malliavin.Derivative
 import TauCeti.MeasureTheory.Function.ContinuousApproximation
 import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence.Smul
 import TauCeti.MeasureTheory.Function.LpSeminorm.LpNorm
-import TauCeti.MeasureTheory.Integral.IntervalIntegral.Primitive.Basic
-import TauCeti.MeasureTheory.Integral.IntervalIntegral.Primitive.Convergence
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.Primitive
 import TauCeti.Probability.Malliavin.ChainRule
 
 /-!
