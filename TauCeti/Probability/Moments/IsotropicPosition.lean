@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.AffineSpace.AffineEquiv
 public import Mathlib.MeasureTheory.Group.Measure
 public import TauCeti.Probability.Moments.CenteredCovariance
 public import TauCeti.Probability.Moments.SecondOrder
+import TauCeti.Analysis.InnerProductSpace.Adjoint
 import TauCeti.Analysis.InnerProductSpace.Positive.Definite
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.MeasureTheory.Measure.Haar.InnerProductSpace
@@ -107,12 +108,10 @@ theorem exists_affineEquiv_isCenteredWithCovariance_id_iff [IsProbabilityMeasure
     have hXeq : (fun ω ↦ ⟪u, X ω⟫) = fun ω ↦ ⟪u, T.symm 0 + L (T (X ω))⟫ := by
       funext ω
       simpa [L, add_comm] using congrArg (⟪u, ·⟫) (T.symm.map_vadd 0 (T (X ω)))
-    -- The variance of `⟪u, X⟫` is `‖L† u‖²`, which is positive because `L` is surjective.
+    -- The variance of `⟪u, X⟫` is `‖L† u‖²`, which is positive because `L†` is injective.
     have hLu : L.adjoint u ≠ 0 := by
-      intro h0
-      have h := LinearMap.adjoint_inner_left L (T.symm.linear.symm u) u
-      rw [h0, inner_zero_left] at h
-      exact hu (by simpa [L] using h.symm)
+      have h := T.symm.linear.toContinuousLinearEquiv.adjoint_bijective.1.ne hu
+      rwa [map_zero, ← ContinuousLinearMap.coe_coe, ← ContinuousLinearMap.adjoint_toLinearMap] at h
     rw [hXeq, (hT.comp L).variance_inner_add, LinearMap.id_comp, LinearMap.comp_apply,
       ← LinearMap.adjoint_inner_left]
     exact real_inner_self_pos.2 hLu
@@ -129,21 +128,18 @@ theorem exists_affineEquiv_isCenteredWithCovariance_id_iff [IsProbabilityMeasure
     obtain ⟨e, he⟩ := exists_continuousLinearEquiv_inner_map_map (𝕜 := ℝ) S hS.isSymmetric
       (fun v hv ↦ by simpa [real_inner_comm] using hSpos v hv)
     -- `B = e†` normalizes the covariance: `B S B† = e† S e = id`.
-    set B : F →ₗ[ℝ] F := LinearMap.adjoint (e : F →ₗ[ℝ] F)
+    set B : F →ₗ[ℝ] F := (ContinuousLinearMap.adjoint (e : F →L[ℝ] F)).toLinearMap
     have hB : B ∘ₗ (S : F →ₗ[ℝ] F) ∘ₗ B.adjoint = LinearMap.id := by
       refine LinearMap.ext fun v ↦ ext_inner_left ℝ fun u ↦ ?_
-      simpa [B, LinearMap.adjoint_inner_right, real_inner_comm] using he v u
-    have hBinj : Function.Injective B := by
-      refine (injective_iff_map_eq_zero B).2 fun x hx ↦ (inner_self_eq_zero (𝕜 := ℝ)).1 ?_
-      have h := LinearMap.adjoint_inner_left (e : F →ₗ[ℝ] F) (e.symm x) x
-      simpa [B, hx] using h.symm
+      simpa [B, ContinuousLinearMap.adjoint_toLinearMap, ContinuousLinearMap.adjoint_inner_right,
+        real_inner_comm] using he v u
     set T : F ≃ᵃ[ℝ] F :=
-      (AffineEquiv.vaddConst ℝ m).symm.trans (LinearEquiv.ofInjectiveEndo B hBinj).toAffineEquiv
+      (AffineEquiv.vaddConst ℝ m).symm.trans e.adjointEquiv.toLinearEquiv.toAffineEquiv
     refine ⟨T, ?_⟩
     have h := hS.comp B
     rw [hB] at h
     convert h using 2 with ω
-    simp [T]
+    simp [T, B]
 
 namespace IsCenteredWithCovariance
 
