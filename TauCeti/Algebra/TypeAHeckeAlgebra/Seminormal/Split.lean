@@ -16,6 +16,7 @@ import Mathlib.LinearAlgebra.Matrix.Reindex
 import Mathlib.RingTheory.SimpleModule.WedderburnArtin
 import TauCeti.Algebra.Algebra.Subalgebra.Pi
 import TauCeti.Combinatorics.Young.RSK
+import TauCeti.Combinatorics.Young.StandardTableau.Order
 import TauCeti.Combinatorics.Young.StandardTableau.Separation
 
 /-!
@@ -114,6 +115,25 @@ private theorem seminormalPi_additiveJucysMurphy_apply
   funext U
   simp only [seminormalPi_apply, cast_additiveJucysMurphy, toLinAlgEquiv'_toMatrixAlgEquiv',
     seminormalRep_additiveJucysMurphy_apply, toLinAlgEquiv'_apply, mulVec_diagonal]
+
+/-- Distinct standard tableaux of one shape have additive contents differing by a unit at
+some label. Only the quantum integers strictly below the size of the shape need be nonzero,
+since the cells of all but the last label determine the tableau. -/
+theorem exists_isUnit_sub_unitAdditiveContent_labelContent (Q : Kˣ) {μ : YoungDiagram}
+    (hμ : ∀ d : ℕ, 0 < d → d < μ.card → additiveContent (Q : K) d ≠ 0)
+    (s u : StandardYoungTableau μ) (hsu : s ≠ u) :
+    ∃ i, IsUnit (unitAdditiveContent Q (labelContent s.toTableau i) -
+      unitAdditiveContent Q (labelContent u.toTableau i)) := by
+  by_contra! h
+  apply hsu
+  refine s.ext_of_cell_eq_except_last u fun i hi ↦ ?_
+  exact StandardYoungTableau.cell_eq_of_comp_labelContent_eq_prefix (n := i.val + 1)
+    (additiveContent (Q : K)) (fun κ hκ ↦
+      κ.injOn_additiveContent_cellContent_of_forall_ne_zero Q.ne_zero
+        (fun d hd hdκ ↦ hμ d hd ((hdκ.trans hκ).trans_lt hi)))
+    s u hi.le hi.le (fun j ↦ by
+      simpa only [unitAdditiveContent_eq_additiveContent, isUnit_iff_ne_zero, not_not,
+        sub_eq_zero] using h (j.castLE hi.le)) ⟨i, Nat.lt_succ_self _⟩
 
 private theorem jointDiagonal_range_le_map_adjoin
     (hn : ∀ d : ℕ, 0 < d → d ≤ n → additiveContent ((q : K) ^ 2) d ≠ 0) :

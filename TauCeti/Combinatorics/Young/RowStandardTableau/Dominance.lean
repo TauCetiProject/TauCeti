@@ -51,6 +51,8 @@ combinatorics of that induction:
   (`TauCeti.RowStandardTableau.exists_rowIndex_succ_lt`,
   `TauCeti.StandardYoungTableau.exists_rowIndex_succ_lt`), and exchanging them moves strictly up
   (`TauCeti.StandardYoungTableau.lt_swap_iff`);
+* if an exchange raises `S`, any tableau whose exchange dominates `S` already dominates it
+  (`TauCeti.StandardYoungTableau.le_of_le_swap`);
 * hence a property of standard tableaux holding at the row-reading tableau and passing down along
   these exchanges holds everywhere (`TauCeti.StandardYoungTableau.induction_swap`).
 
@@ -236,6 +238,15 @@ theorem lt_swap_iff (T : StandardYoungTableau μ) (k : ℕ) (hk : k + 1 < μ.car
   rw [swap_swap] at this
   simpa only [toTableau_swap, rowIndex_relabel, Equiv.swap_inv, Equiv.swap_apply_left,
     Equiv.swap_apply_right] using this
+
+/-- If exchanging consecutive labels raises `S`, then any standard tableau whose exchange
+dominates `S` already dominates `S`. -/
+theorem le_of_le_swap {S U : StandardYoungTableau μ}
+    {k : ℕ} {hk : k + 1 < μ.card} {hS hU}
+    (hs : S < S.swap k hk hS) (hu : S ≤ U.swap k hk hU) : S ≤ U := by
+  rw [lt_swap_iff] at hs
+  rw [le_iff_tabloidDominates, toTableau_swap] at hu
+  exact le_iff_tabloidDominates.mpr (tabloidDominates_of_relabel_swap hk hs.le hu)
 
 /-- Every standard tableau other than the row-reading one has two consecutive labels `k` and
 `k + 1` with `k + 1` in a higher row than `k`. -/

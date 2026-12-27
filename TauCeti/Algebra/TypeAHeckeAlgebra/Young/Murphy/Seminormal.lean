@@ -128,7 +128,7 @@ theorem seminormalBlockRep_youngRowSymmetrizer_single_rowSuperstandard
 
 /-- Under the criterion, the product of the quantum factorials of the parts of a partition of `n`
 is nonzero. -/
-private theorem prod_qFactorial_parts_ne_zero
+theorem prod_qFactorial_parts_ne_zero
     (hn : ∀ d : ℕ, 0 < d → d ≤ n → additiveContent ((q : K) ^ 2) d ≠ 0) (p : n.Partition) :
     (p.parts.map fun r ↦ ∏ d ∈ Finset.Icc 1 r, ∑ j ∈ Finset.range d, (q : K) ^ (2 * j)).prod ≠
       0 := by

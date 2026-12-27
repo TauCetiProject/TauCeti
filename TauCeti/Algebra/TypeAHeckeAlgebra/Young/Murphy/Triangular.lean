@@ -7,15 +7,11 @@ module
 
 public import TauCeti.Algebra.Cellular.JucysMurphy
 public import TauCeti.Algebra.TypeAHeckeAlgebra.Young.Murphy.BaseChange
-public import TauCeti.Algebra.TypeAHeckeAlgebra.JucysMurphy.Finite
-public import TauCeti.Combinatorics.Young.StandardTableau.Lifting
-public import TauCeti.Algebra.TypeAHeckeAlgebra.Seminormal.Split
-import all TauCeti.Algebra.TypeAHeckeAlgebra.Young.Murphy.Seminormal
+public import TauCeti.Algebra.TypeAHeckeAlgebra.Young.Murphy.Seminormal
 import TauCeti.Algebra.TypeAHeckeAlgebra.JucysMurphy.Reverse
 import TauCeti.Algebra.TypeAHeckeAlgebra.JucysMurphy.Polynomial
 import TauCeti.Algebra.Polynomial.Laurent.Units
 import TauCeti.LinearAlgebra.Matrix.Triangular.Diagonalization
-import TauCeti.Combinatorics.Young.StandardTableau.Separation
 
 /-!
 # Dominance triangularity on Murphy's Specht modules
@@ -75,11 +71,10 @@ private theorem intertwiner_rowSuperstandard (hp : IsUnit P)
   have hx : c.cellRep p x *ᵥ v = ((c.gramMatrix p).row t ⬝ᵥ v) • Pi.single t 1 := by
     have hxt : x = c.basis ⟨p, t, t⟩ := (murphyCellularBasis_basis_rowSuperstandard q n p).symm
     rw [hxt]
-    funext w
-    by_cases hw : w = t
-    · subst w
-      simp [mulVec, dotProduct]
-    · simp [mulVec, dotProduct, hw]
+    simpa only [CellularBasis.cellModuleEquiv_smul, LinearEquiv.apply_symm_apply, map_smul,
+      CellularBasis.cellForm_apply, CellularBasis.cellModuleEquiv_cellBasis,
+      single_one_dotProduct, Matrix.mulVec_apply] using
+      congrArg (c.cellModuleEquiv p) (c.basis_smul p t t ((c.cellModuleEquiv p).symm v))
   have h := congrArg (· *ᵥ v) (he x)
   rw [← mulVec_mulVec, ← mulVec_mulVec, hv, hx, mulVec_smul, mulVec_single_one,
     ← seminormalBlockRep_apply, seminormalBlockRep_youngRowSymmetrizer_single_rowSuperstandard] at h
@@ -93,42 +88,10 @@ private theorem intertwiner_rowSuperstandard (hp : IsUnit P)
   rw [Pi.smul_apply, Pi.smul_apply, Pi.single_eq_of_ne hut, smul_zero, smul_eq_mul] at h'
   exact (mul_eq_zero.mp h').resolve_left hne
 
-/-- When exchanging consecutive labels raises a tableau, the corresponding generator sends
-the raised Murphy basis vector back to the original one. -/
-theorem col_cellRep_murphyCellularBasis_T_swap {R : Type*} [CommRing R] (q : Rˣ)
-    (p : (n.Partition)ᵒᵈ) (s : StandardYoungTableau (ofPartition (ofDual p)))
-    (k : ℕ) (hk : k + 1 < (ofPartition (ofDual p)).card) {h}
-    (hs : s < s.swap k hk h) :
-    ((murphyCellularBasis q n).cellRep p
-      (T q ⟨k, by rw [card_ofPartition] at hk; omega⟩)).col (s.swap k hk h) = Pi.single s 1 := by
-  let i : Fin ((ofPartition (ofDual p)).card - 1) := ⟨k, by omega⟩
-  rw [lt_swap_iff] at hs
-  have hi : BraidGroup.strand i = ⟨k, by omega⟩ := Fin.ext (by simp [i])
-  have hi' : BraidGroup.strandSucc i = ⟨k + 1, hk⟩ := Fin.ext (by simp [i])
-  have hrow : rowIndex (s.swap k hk h).toRowStandard.toTableau (BraidGroup.strand i) <
-      rowIndex (s.swap k hk h).toRowStandard.toTableau (BraidGroup.strandSucc i) := by
-    simpa only [toRowStandard_toTableau, toTableau_swap, rowIndex_relabel, Equiv.swap_inv,
-      hi, hi', Equiv.swap_apply_left, Equiv.swap_apply_right] using hs
-  have he := T_mul_murphyElement_of_rowIndex_lt q hrow (s.swap k hk h).toRowStandard
-  rw [toRowStandard_swap, BraidGroup.transposition_eq_swap, hi,
-    hi', smul_smul, Equiv.swap_mul_self, one_smul] at he
-  have ha := congrArg (AlgEquiv.cast (R := R) (A := TypeAHeckeAlgebra R q)
-    (card_ofPartition (ofDual p))) he
-  rw [map_mul, cast_T] at ha
-  simp only [i, Fin.cast_mk] at ha
-  have hb : T q (n := n) ⟨k, by rw [card_ofPartition] at hk; omega⟩ *
-      (murphyCellularBasis q n).basis ⟨p, s.swap k hk h, s.swap k hk h⟩ =
-      (murphyCellularBasis q n).basis ⟨p, s, s.swap k hk h⟩ := by
-    simpa only [murphyCellularBasis_basis, murphyFamily_apply, toRowStandard_swap] using ha
-  funext u
-  rw [Matrix.col_apply, CellularBasis.cellRep_apply]
-  rw [hb, Module.Basis.repr_self]
-  simp [Finsupp.single_apply, Pi.single_apply, eq_comm]
-
 /-- **Triangular change to seminormal coordinates.** Every isomorphism from a Murphy cell
 representation to its seminormal block sends the basis vector of `s` to a combination of
 vectors indexed by tableaux dominating `s`. -/
-private theorem apply_eq_zero_of_mul_cellRep_murphyCellularBasis_eq (hp : IsUnit P)
+theorem apply_eq_zero_of_mul_cellRep_murphyCellularBasis_eq (hp : IsUnit P)
     (he : ∀ a, P * (murphyCellularBasis q n).cellRep p a =
       seminormalPiEquiv hn a (ofDual p) * P)
     (u s : StandardYoungTableau (ofPartition (ofDual p)))
@@ -242,28 +205,6 @@ variable {K : Type*} [Field K] {q : Kˣ}
   (hn : ∀ d : ℕ, 0 < d → d ≤ n → additiveContent ((q : K) ^ 2) d ≠ 0)
   (p : (n.Partition)ᵒᵈ)
 
-include hn in
-/-- Under the split criterion the additive contents of distinct standard tableaux of a
-cell differ by a unit at some label, including at the group-algebra parameter. -/
-theorem exists_isUnit_sub_unitAdditiveContent_labelContent
-    (s u : StandardYoungTableau (ofPartition (ofDual p))) (hsu : s ≠ u) :
-    ∃ i : Fin n, IsUnit
-      (unitAdditiveContent (q ^ 2)
-          (labelContent s.toTableau (Fin.cast (card_ofPartition (ofDual p)).symm i)) -
-        unitAdditiveContent (q ^ 2)
-          (labelContent u.toTableau (Fin.cast (card_ofPartition (ofDual p)).symm i))) := by
-  have hinj := sigma_comp_labelContent_injective_of_injOn_addables (n := n)
-    (additiveContent ((q : K) ^ 2)) (fun μ hμ ↦
-      μ.injOn_additiveContent_cellContent_of_forall_ne_zero (pow_ne_zero 2 q.ne_zero)
-        (fun d hd hdμ ↦ hn d hd (hdμ.trans hμ)))
-  by_contra! h
-  apply hsu
-  have he : (⟨ofDual p, s⟩ : Σ μ : n.Partition, StandardYoungTableau (ofPartition μ)) =
-      ⟨ofDual p, u⟩ := hinj (funext fun i ↦ by
-    simpa only [unitAdditiveContent_eq_additiveContent, Units.val_pow_eq_pow_val,
-      isUnit_iff_ne_zero, not_not, sub_eq_zero] using h i)
-  simpa using he
-
 /-- **The seminormal basis in Murphy coordinates.** Projecting the Murphy basis vector
 of a tableau onto its own path gives the unitriangular seminormal basis vector, with
 no further normalization. -/
@@ -278,7 +219,12 @@ theorem col_cellRep_murphyCellularBasis_seminormalPathIdempotent
     (p := p) (u := u) (s := s)
     (seminormalPiEquiv_seminormalPathIdempotent hn ⟨ofDual p, s⟩ (ofDual p))
   refine h.eq_triangularEigenvector (μ := p) (t := s)
-    (fun u hsu ↦ exists_isUnit_sub_unitAdditiveContent_labelContent hn p s u hsu.ne) ?_ ?_ ?_
+    (fun u hsu ↦ ?_) ?_ ?_ ?_
+  · obtain ⟨j, hj⟩ := exists_isUnit_sub_unitAdditiveContent_labelContent (q ^ 2)
+      (fun d hd h ↦ by
+        rw [card_ofPartition] at h
+        simpa only [Units.val_pow_eq_pow_val] using hn d hd h.le) s u hsu.ne
+    exact ⟨Fin.cast (card_ofPartition (ofDual p)) j, by simpa using hj⟩
   · rw [Matrix.col_apply, ht (lt_irrefl s), diagonal_apply_eq, ite_eq_left rfl]
   · intro u hsu
     rw [Matrix.col_apply, ht (u := u) (fun hlt ↦ hsu hlt.le),
