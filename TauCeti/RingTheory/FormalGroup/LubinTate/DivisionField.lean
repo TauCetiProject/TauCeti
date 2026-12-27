@@ -7,6 +7,7 @@ module
 
 public import Mathlib.FieldTheory.IntermediateField.Adjoin.Basic
 public import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
+public import Mathlib.FieldTheory.IsSepClosed
 public import Mathlib.NumberTheory.LocalField.Basic
 public import Mathlib.RingTheory.Polynomial.Eisenstein.Distinguished
 public import TauCeti.RingTheory.FormalGroup.LubinTate.FormalModule
@@ -73,13 +74,23 @@ degree and splitting statement of Lubin and Tate's Theorem 2. For `K = ℚ_p` an
   generates all roots of the iterate.
 * `TauCeti.IsLubinTatePolynomial.aevalRoot_formalModule_act_eq_of_sub_mem`: `[a]_f(s)` depends
   only on `a` modulo `π ^ m`.
+* `TauCeti.IsLubinTatePolynomial.algHom_apply_eq_aevalRoot_formalModule_act`: an `O`-algebra
+  endomorphism acts on the roots of the iterate as a single `[a]_f`.
+* `TauCeti.IsLubinTatePolynomial.aeval_aevalRoot_formalModuleHom`: for two Lubin–Tate polynomials
+  `f` and `g`, the homomorphism `[a]_(f, g)` maps roots of the iterates of `g` to roots of the
+  iterates of `f`.
+* `TauCeti.IsLubinTatePolynomial.map_iterate_eq_X_pow_of_not_faithfulSMul`,
+  `TauCeti.IsLubinTatePolynomial.faithfulSMul_of_aeval_iterate_ne_zero`: over a domain not
+  containing `O` the iterates are powers of `X`, so a domain with a primitive root contains `O`.
 * `TauCeti.IsLubinTatePolynomial.exists_aeval_iterate_succ_eq_zero_and_ne_zero`: primitive roots
-  exist in an algebraically closed field.
+  exist in every domain over which the iterate splits.
 * `TauCeti.IsLubinTatePolynomial.card_roots_toFinset_map_iterate`,
   `TauCeti.IsLubinTatePolynomial.splits_map_iterate`,
   `TauCeti.IsLubinTatePolynomial.nodup_roots_map_iterate`: in a domain containing a primitive
   root, the iterate has `q ^ m` simple roots and splits.
-* `TauCeti.IsLubinTatePolynomial.separable_map_iterate`: the iterates are separable over `K`.
+* `TauCeti.IsLubinTatePolynomial.separable_map_iterate`,
+  `TauCeti.IsLubinTatePolynomial.splits_map_iterate_of_isSepClosed`: the iterates are separable
+  over `K`, so they split over a separably closed field.
 * `TauCeti.finrank_adjoin_primitive_lubinTate_root`: both statements over a nonarchimedean local
   field, inside an algebraic closure.
 
@@ -192,19 +203,24 @@ theorem finrank_adjoin_eq {K L : Type*} [Field K] [Algebra O K] [IsFractionRing 
     hg.monic.natDegree_map, hg.natDegree_eq]
 
 /-- **Primitive Lubin–Tate roots exist.** If `f` is a Lubin–Tate polynomial for a uniformizer `π`
-and `L` is an algebraically closed field containing `O`, then the `(m + 1)`-st iterate of `f` has a
-root in `L` which is not a root of the `m`-th iterate. -/
-theorem exists_aeval_iterate_succ_eq_zero_and_ne_zero {L : Type*} [Field L] [Algebra O L]
-    [FaithfulSMul O L] [IsAlgClosed L] (hπ : Irreducible π) (hf : IsLubinTatePolynomial π q f)
-    (m : ℕ) : ∃ t : L, aeval t (f.comp^[m + 1] X) = 0 ∧ aeval t (f.comp^[m] X) ≠ 0 := by
+and its `(m + 1)`-st iterate splits over a domain `B` containing `O`, then that iterate has a root
+in `B` which is not a root of the `m`-th iterate. -/
+theorem exists_aeval_iterate_succ_eq_zero_and_ne_zero {B : Type*} [CommRing B] [IsDomain B]
+    [Algebra O B] [FaithfulSMul O B] (hπ : Irreducible π) (hf : IsLubinTatePolynomial π q f)
+    {m : ℕ} (hB : ((f.comp^[m + 1] X).map (algebraMap O B)).Splits) :
+    ∃ t : B, aeval t (f.comp^[m + 1] X) = 0 ∧ aeval t (f.comp^[m] X) ≠ 0 := by
   obtain ⟨g, hg, -, -, hfg, h, h₀, rfl⟩ := exists_isEisensteinAt_factor hπ hf m
   have hq := hf.two_le hπ.not_isUnit
-  obtain ⟨t, ht⟩ := IsAlgClosed.exists_aeval_eq_zero L _ <| by
-    rw [degree_eq_natDegree hg.monic.ne_zero, hg.natDegree_eq]
+  have hsplit : ((h.comp (f.comp^[m] X)).map (algebraMap O B)).Splits :=
+    hB.of_dvd ((hf.isMonicOfDegree_iterate _).monic.map _).ne_zero
+      (Polynomial.map_dvd _ (hfg ▸ dvd_mul_left _ _))
+  obtain ⟨t, ht⟩ := hsplit.exists_eval_eq_zero <| by
+    rw [hg.monic.degree_map, degree_eq_natDegree hg.monic.ne_zero, hg.natDegree_eq]
     exact_mod_cast (Nat.mul_pos (by omega) (by positivity)).ne'
+  rw [eval_map_algebraMap] at ht
   refine ⟨t, by rw [hfg, map_mul, ht, mul_zero], fun ht' ↦ ?_⟩
   rw [aeval_comp, ht', ← coeff_zero_eq_aeval_zero', h₀] at ht
-  exact hπ.ne_zero ((FaithfulSMul.algebraMap_injective O L).eq_iff.mp (ht.trans (map_zero _).symm))
+  exact hπ.ne_zero ((FaithfulSMul.algebraMap_injective O B).eq_iff.mp (ht.trans (map_zero _).symm))
 
 end Degree
 
@@ -220,21 +236,74 @@ include hπ hf
 
 variable [IsAdicComplete (maximalIdeal O) O] {m : ℕ}
 
+/-- The homomorphism `[a]_(f, g) : F_g → F_f` of Lubin–Tate modules maps roots of the `m`-th
+iterate of `g` to roots of the `m`-th iterate of `f`. -/
+theorem aeval_aevalRoot_formalModuleHom {g : O[X]}
+    (hg : IsLubinTatePolynomial π (Nat.card (ResidueField O)) g) {s : B}
+    (hs : aeval s (g.comp^[m] X) = 0) (a : O) :
+    aeval ((hg.isDistinguishedAt_iterate m).aevalRoot hs
+      (hf.isLubinTateSeries.formalModuleHom hg.isLubinTateSeries hπ a).toPowerSeries)
+        (f.comp^[m] X) = 0 := by
+  set φ := hf.isLubinTateSeries.formalModuleHom hg.isLubinTateSeries hπ a
+  rw [Polynomial.IsDistinguishedAt.aeval_aevalRoot _ _ _ φ.hasSubst,
+    ← hf.formalModule_act_uniformizer_pow hπ, ← φ.comp_act_toPowerSeries,
+    Polynomial.IsDistinguishedAt.aevalRoot_subst _ _ (hg.isDistinguishedAt_iterate m)
+      (FormalModule.act _ _).hasSubst (by
+        rw [hg.formalModule_act_uniformizer_pow hπ, Polynomial.IsDistinguishedAt.aevalRoot_coe, hs,
+          hg.aeval_zero_iterate])]
+  exact (hg.isDistinguishedAt_iterate m).aevalRoot_eq_zero _
+    (by rw [hg.formalModule_act_uniformizer_pow hπ, Polynomial.IsDistinguishedAt.aevalRoot_coe,
+      hs])
+    φ.zero_constantCoeff
+
+omit [IsAdicComplete (maximalIdeal O) O] in
+/-- If a domain `B` over `O` does not contain `O`, then `π` vanishes in `B`, and the `m`-th iterate
+of `f` becomes the power `X ^ q ^ m` over `B`. -/
+theorem map_iterate_eq_X_pow_of_not_faithfulSMul [IsDomain B] (hB : ¬ FaithfulSMul O B) (m : ℕ) :
+    (f.comp^[m] X).map (algebraMap O B) = X ^ Nat.card (ResidueField O) ^ m := by
+  have hker : RingHom.ker (algebraMap O B) ≠ ⊥ := fun h ↦
+    hB <| (faithfulSMul_iff_algebraMap_injective O B).mpr <|
+      (RingHom.injective_iff_ker_eq_bot _).mpr h
+  have hπB : algebraMap O B π = 0 := by
+    rw [← RingHom.mem_ker, IsLocalRing.eq_maximalIdeal
+      ((RingHom.ker_isPrime (algebraMap O B)).isMaximal hker)]
+    exact (mem_maximalIdeal π).mpr hπ.not_isUnit
+  apply Polynomial.coe_injective B
+  rw [polynomial_map_coe, ← hf.formalModule_act_uniformizer_pow hπ,
+    hf.isLubinTateSeries.map_formalModule_act_uniformizer_pow hπ hπB, coe_pow, coe_X]
+
+omit [IsAdicComplete (maximalIdeal O) O] in
+/-- A domain over `O` in which some root of an iterate of `f` is not a root of the preceding one
+contains `O`. -/
+theorem faithfulSMul_of_aeval_iterate_ne_zero [IsDomain B] {t : B}
+    (ht : aeval t (f.comp^[m] X) = 0) (ht' : aeval t (f.comp^[m - 1] X) ≠ 0) :
+    FaithfulSMul O B := by
+  by_contra hB
+  rw [← eval_map_algebraMap, map_iterate_eq_X_pow_of_not_faithfulSMul hπ hf hB, eval_pow,
+    eval_X] at ht
+  exact ht' (by rw [eq_zero_of_pow_eq_zero ht, hf.aeval_zero_iterate])
+
 /-- `[a]_f` maps roots of the `m`-th iterate to roots of the `m`-th iterate. -/
 theorem aeval_aevalRoot_formalModule_act {s : B} (hs : aeval s (f.comp^[m] X) = 0) (a : O) :
     aeval ((hf.isDistinguishedAt_iterate m).aevalRoot hs
       ((hf.isLubinTateSeries.formalModule hπ).act a).toPowerSeries) (f.comp^[m] X) = 0 := by
-  set ρ := hf.isLubinTateSeries.formalModule hπ
-  rw [Polynomial.IsDistinguishedAt.aeval_aevalRoot _ _ _ (ρ.act a).hasSubst,
-    ← hf.formalModule_act_uniformizer_pow hπ, ← ρ.act_mul_toPowerSeries, mul_comm,
-    ρ.act_mul_toPowerSeries,
-    Polynomial.IsDistinguishedAt.aevalRoot_subst _ _ (ρ.act _).hasSubst (by
-      rw [hf.formalModule_act_uniformizer_pow hπ, Polynomial.IsDistinguishedAt.aevalRoot_coe, hs,
-        hf.aeval_zero_iterate])]
-  exact (hf.isDistinguishedAt_iterate m).aevalRoot_eq_zero _
-    (by rw [hf.formalModule_act_uniformizer_pow hπ, Polynomial.IsDistinguishedAt.aevalRoot_coe,
-      hs])
-    (ρ.act a).zero_constantCoeff
+  simpa only [IsLubinTateSeries.formalModuleHom_self_toFormalGroupHom] using
+    aeval_aevalRoot_formalModuleHom hπ hf hf hs a
+
+/-- For Lubin–Tate polynomials `f`, `g`, `h`, evaluating `[a b]_(f, h)` at a root `s` of the
+`m`-th iterate of `h` is evaluating `[a]_(f, g)` at `[b]_(g, h)(s)`. -/
+theorem aevalRoot_formalModuleHom_mul {g h : O[X]}
+    (hg : IsLubinTatePolynomial π (Nat.card (ResidueField O)) g)
+    (hh : IsLubinTatePolynomial π (Nat.card (ResidueField O)) h) {s : B}
+    (hs : aeval s (h.comp^[m] X) = 0) (a b : O) :
+    (hh.isDistinguishedAt_iterate m).aevalRoot hs
+        (hf.isLubinTateSeries.formalModuleHom hh.isLubinTateSeries hπ (a * b)).toPowerSeries =
+      (hg.isDistinguishedAt_iterate m).aevalRoot (aeval_aevalRoot_formalModuleHom hπ hg hh hs b)
+        (hf.isLubinTateSeries.formalModuleHom hg.isLubinTateSeries hπ a).toPowerSeries := by
+  rw [← hf.isLubinTateSeries.formalModuleHom_comp_formalModuleHom hg.isLubinTateSeries,
+    FormalModule.Hom.comp_toFormalGroupHom, FormalGroupHom.comp_toPowerSeries,
+    Polynomial.IsDistinguishedAt.aevalRoot_subst]
+  exact FormalGroupHom.hasSubst _
 
 /-- Evaluating `[a b]_f` at a root `s` of the `m`-th iterate is evaluating `[a]_f` at `[b]_f(s)`.
 -/
@@ -243,8 +312,19 @@ theorem aevalRoot_formalModule_act_mul {s : B} (hs : aeval s (f.comp^[m] X) = 0)
         ((hf.isLubinTateSeries.formalModule hπ).act (a * b)).toPowerSeries =
       (hf.isDistinguishedAt_iterate m).aevalRoot (aeval_aevalRoot_formalModule_act hπ hf hs b)
         ((hf.isLubinTateSeries.formalModule hπ).act a).toPowerSeries := by
-  rw [FormalModule.act_mul_toPowerSeries, Polynomial.IsDistinguishedAt.aevalRoot_subst _ _
-    ((hf.isLubinTateSeries.formalModule hπ).act b).hasSubst]
+  simpa only [IsLubinTateSeries.formalModuleHom_self_toFormalGroupHom] using
+    aevalRoot_formalModuleHom_mul hπ hf hf hf hs a b
+
+/-- The comparisons `[1]_(f, g)` and `[1]_(g, f)` of two Lubin–Tate modules are inverse to each
+other on torsion points: `[1]_(f, g)([1]_(g, f)(s)) = s` for a root `s` of an iterate of `f`. -/
+theorem aevalRoot_formalModuleHom_one_aevalRoot {g : O[X]}
+    (hg : IsLubinTatePolynomial π (Nat.card (ResidueField O)) g) {s : B}
+    (hs : aeval s (f.comp^[m] X) = 0) :
+    (hg.isDistinguishedAt_iterate m).aevalRoot (aeval_aevalRoot_formalModuleHom hπ hg hf hs 1)
+      (hf.isLubinTateSeries.formalModuleHom hg.isLubinTateSeries hπ 1).toPowerSeries = s := by
+  rw [← aevalRoot_formalModuleHom_mul hπ hf hg hf hs, one_mul,
+    IsLubinTateSeries.formalModuleHom_self_one, FormalModule.Hom.id_toFormalGroupHom,
+    FormalGroupHom.id_toPowerSeries, Polynomial.IsDistinguishedAt.aevalRoot_X]
 
 /-- If `t` is a root of the `m`-th iterate but not of the `(m - 1)`-st, then `[a]_f(t)` determines
 `a` modulo `π ^ m`. -/
@@ -382,6 +462,22 @@ theorem exists_aevalRoot_formalModule_act_eq [IsDomain B] {t : B}
   obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective x
   exact ⟨a, (formalModuleOrbitMap_mk hπ hf ht a).symm.trans (congrArg Subtype.val hx)⟩
 
+/-- **Algebra endomorphisms act on the torsion through scalars.** If an `O`-algebra endomorphism `ψ`
+of a domain sends one root `t` of the `m`-th iterate, not a root of the `(m - 1)`-st, to `[a]_f(t)`,
+then it acts as `[a]_f` on every root of the `m`-th iterate. -/
+theorem algHom_apply_eq_aevalRoot_formalModule_act [IsDomain B] {t : B}
+    (ht : aeval t (f.comp^[m] X) = 0) (ht' : aeval t (f.comp^[m - 1] X) ≠ 0) (ψ : B →ₐ[O] B)
+    {a : O} (ha : ψ t = (hf.isDistinguishedAt_iterate m).aevalRoot ht
+      ((hf.isLubinTateSeries.formalModule hπ).act a).toPowerSeries)
+    {s : B} (hs : aeval s (f.comp^[m] X) = 0) :
+    ψ s = (hf.isDistinguishedAt_iterate m).aevalRoot hs
+      ((hf.isLubinTateSeries.formalModule hπ).act a).toPowerSeries := by
+  -- Write `s = [b]_f(t)`; then `ψ(s) = [b]_f(ψ t) = [b]_f([a]_f(t)) = [a]_f([b]_f(t))`.
+  obtain ⟨b, rfl⟩ := exists_aevalRoot_formalModule_act_eq hπ hf ht ht' hs
+  have H := hf.isDistinguishedAt_iterate m
+  rw [H.map_aevalRoot, H.aevalRoot_congr _ H (aeval_aevalRoot_formalModule_act hπ hf ht a) ha,
+    ← aevalRoot_formalModule_act_mul hπ hf, mul_comm, aevalRoot_formalModule_act_mul hπ hf]
+
 /-- If the `m`-th iterate of `f` has a root in a domain `B` which is not a root of the
 `(m - 1)`-st, then it splits over `B`. -/
 theorem splits_map_iterate [IsDomain B] {t : B} (ht : aeval t (f.comp^[m] X) = 0)
@@ -392,6 +488,27 @@ theorem splits_map_iterate [IsDomain B] {t : B} (ht : aeval t (f.comp^[m] X) = 0
   rw [(hf.isMonicOfDegree_iterate m).monic.natDegree_map,
     (hf.isMonicOfDegree_iterate m).natDegree_eq, ← card_roots_toFinset_map_iterate hπ hf ht ht']
   exact Multiset.toFinset_card_le _
+
+/-- **Splitting does not depend on the Lubin–Tate polynomial.** If the `m`-th iterate of a
+Lubin–Tate polynomial `f` splits over a domain `B`, then so does the `m`-th iterate of every other
+Lubin–Tate polynomial for the same uniformizer. -/
+theorem splits_map_iterate_of_splits [IsDomain B] {g : O[X]}
+    (hg : IsLubinTatePolynomial π (Nat.card (ResidueField O)) g)
+    (hB : ((f.comp^[m] X).map (algebraMap O B)).Splits) :
+    ((g.comp^[m] X).map (algebraMap O B)).Splits := by
+  by_cases hO : FaithfulSMul O B
+  swap
+  · rw [map_iterate_eq_X_pow_of_not_faithfulSMul hπ hg hO]
+    exact .X_pow _
+  obtain _ | m := m
+  · simp
+  -- The comparison `[1]_(g, f)` carries a primitive root for `f` to a primitive root for `g`.
+  obtain ⟨t, ht, ht'⟩ := exists_aeval_iterate_succ_eq_zero_and_ne_zero hπ hf hB
+  refine splits_map_iterate hπ hg (aeval_aevalRoot_formalModuleHom hπ hg hf ht 1) fun h ↦ ht' ?_
+  have h' := aeval_aevalRoot_formalModuleHom hπ hf hg h 1
+  rwa [(hg.isDistinguishedAt_iterate _).aevalRoot_congr _ (hg.isDistinguishedAt_iterate _)
+    (aeval_aevalRoot_formalModuleHom hπ hg hf ht 1) rfl,
+    aevalRoot_formalModuleHom_one_aevalRoot hπ hf hg ht] at h'
 
 /-- If the `m`-th iterate of `f` has a root in a domain `B` which is not a root of the
 `(m - 1)`-st, then its roots in `B` are simple. -/
@@ -430,11 +547,21 @@ theorem separable_map_iterate (K : Type*) [Field K] [Algebra O K] [FaithfulSMul 
   have : FaithfulSMul O L := (faithfulSMul_iff_algebraMap_injective O L).mpr <| by
     rw [IsScalarTower.algebraMap_eq O K L]
     exact (algebraMap K L).injective.comp (FaithfulSMul.algebraMap_injective O K)
-  obtain ⟨t, ht, ht'⟩ := exists_aeval_iterate_succ_eq_zero_and_ne_zero (L := L) hπ hf m
+  obtain ⟨t, ht, ht'⟩ := exists_aeval_iterate_succ_eq_zero_and_ne_zero hπ hf
+    (IsAlgClosed.splits ((f.comp^[m + 1] X).map (algebraMap O L)))
   rw [← separable_map (algebraMap K L), map_map, ← IsScalarTower.algebraMap_eq,
     ← nodup_roots_iff_of_splits ((hf.isMonicOfDegree_iterate _).monic.map _).ne_zero
       (splits_map_iterate hπ hf ht ht')]
   exact nodup_roots_map_iterate hπ hf ht ht'
+
+/-- Every iterate of a Lubin–Tate polynomial splits over a separably closed field, in every
+characteristic. -/
+theorem splits_map_iterate_of_isSepClosed (L : Type*) [Field L] [Algebra O L] [IsSepClosed L]
+    (m : ℕ) : ((f.comp^[m] X).map (algebraMap O L)).Splits := by
+  by_cases hO : FaithfulSMul O L
+  · exact IsSepClosed.splits_of_separable _ (separable_map_iterate hπ hf L)
+  · rw [map_iterate_eq_X_pow_of_not_faithfulSMul hπ hf hO]
+    exact .X_pow _
 
 end Splitting
 
