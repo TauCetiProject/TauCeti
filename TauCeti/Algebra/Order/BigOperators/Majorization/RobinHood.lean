@@ -188,28 +188,20 @@ theorem robinHood_add_add (x y : ι → M) (i j : ι) (δ ε : M) :
   simp only [robinHood_def, Pi.single_add]
   abel
 
-/-- The transfer of `δ` from `i` to `j` is the transfer of `x i - x j - δ` followed by swapping
-the two coordinates. -/
-theorem robinHood_eq_robinHood_sub_comp_swap (x : ι → M) (i j : ι) (δ : M) :
-    robinHood x i j δ = robinHood x i j (x i - x j - δ) ∘ Equiv.swap i j := by
-  rcases eq_or_ne i j with rfl | hij
-  · simp
-  ext k
-  rcases eq_or_ne k i with rfl | hki
-  · simp only [comp_apply, Equiv.swap_apply_left, robinHood_apply_left x hij,
-      robinHood_apply_right x hij]
-    abel
-  rcases eq_or_ne k j with rfl | hkj
-  · simp only [comp_apply, Equiv.swap_apply_right, robinHood_apply_right x hij,
-      robinHood_apply_left x hij]
-    abel
-  · simp [robinHood_apply_of_ne x hki hkj, Equiv.swap_apply_of_ne_of_ne hki hkj]
-
 /-- The transfer of the whole difference `x i - x j` from `i` to `j` swaps the two
 coordinates. -/
 theorem robinHood_sub_eq_comp_swap (x : ι → M) (i j : ι) :
     robinHood x i j (x i - x j) = x ∘ Equiv.swap i j := by
-  rw [robinHood_eq_robinHood_sub_comp_swap, sub_self, robinHood_zero]
+  rw [robinHood_def, sub_add, ← sub_comp_swap_eq_single_sub_single, sub_sub_cancel]
+
+/-- The transfer of `δ` from `i` to `j` is the transfer of `x i - x j - δ` followed by swapping
+the two coordinates. -/
+theorem robinHood_eq_robinHood_sub_comp_swap (x : ι → M) (i j : ι) (δ : M) :
+    robinHood x i j δ = robinHood x i j (x i - x j - δ) ∘ Equiv.swap i j := by
+  simp only [robinHood_comp_equiv, Equiv.symm_swap, Equiv.swap_apply_left, Equiv.swap_apply_right]
+  rw [← robinHood_sub_eq_comp_swap]
+  simp only [robinHood_def, Pi.single_sub]
+  abel
 
 section LinearOrder
 
