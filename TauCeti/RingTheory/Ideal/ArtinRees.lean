@@ -68,6 +68,8 @@ Lemma 3.27).
   form used to compare natural topologies of finite modules over Huber rings.
 * `Ideal.exists_inf_pow_add_le_pow_smul`: one shift `k` gives `J ⊓ I ^ (n + k) ≤ I ^ n • J` for
   ideals `I` and `J` and all `n`, so the `I`-adic topology of `R` induces that of `J`.
+* `Ideal.exists_pow_inf_pow_le_of_inf_le_radical`: if `I₁ ⊓ I₂ ≤ √J`, then
+  `I₁ ^ k ⊓ I₂ ^ k ≤ J` for some `k`.
 * `Ideal.exists_mem_pow_smul_top_of_range_le`: there is a shift `k` such that a linear map between
   finite modules with values in `I ^ (n + k) N` lies in `I ^ n • Hom(M, N)`.
 * `Ideal.exists_mkQ_comp_eq_factorPow_comp`: there is a shift `k` such that the reduction modulo
@@ -180,6 +182,20 @@ theorem exists_inf_pow_add_le_pow_smul [IsNoetherianRing R] (I J : Ideal R) :
   rw [smul_eq_mul, Ideal.mul_top] at h
   rw [inf_comm, h]
   exact Submodule.smul_mono le_rfl inf_le_right
+
+/-- If the intersection of two ideals of a noetherian ring lies in the radical of `J`, then the
+intersection of two sufficiently high powers of them lies in `J`. -/
+theorem exists_pow_inf_pow_le_of_inf_le_radical [IsNoetherianRing R] {I₁ I₂ J : Ideal R}
+    (h : I₁ ⊓ I₂ ≤ J.radical) : ∃ k : ℕ, I₁ ^ k ⊓ I₂ ^ k ≤ J := by
+  obtain ⟨n, hn⟩ := exists_pow_le_of_le_radical_of_fg h (IsNoetherian.noetherian _)
+  obtain ⟨k, hk⟩ := I₁.exists_inf_pow_add_le_pow_smul (I₂ ^ n)
+  refine ⟨n + k, ?_⟩
+  calc I₁ ^ (n + k) ⊓ I₂ ^ (n + k) ≤ I₂ ^ n ⊓ I₁ ^ (n + k) := by
+        rw [inf_comm]
+        exact inf_le_inf_right _ (pow_le_pow_right (Nat.le_add_right n k))
+    _ ≤ I₁ ^ n * I₂ ^ n := hk n
+    _ = (I₁ * I₂) ^ n := (mul_pow I₁ I₂ n).symm
+    _ ≤ J := (pow_right_mono mul_le_inf n).trans hn
 
 section Hom
 
