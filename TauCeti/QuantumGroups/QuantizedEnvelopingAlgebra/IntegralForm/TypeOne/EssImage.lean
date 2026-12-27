@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.RankOneHom
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.TypeOne.ChangeOfDatum
+import TauCeti.Algebra.Algebra.Tower
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Weight.Extend
 
 /-!
@@ -57,12 +58,13 @@ private theorem mem_essImage_changeOfDatum (φ : CartanDatum.Hom D D') {M : Type
   obtain ⟨ρ, G, hρ, hG⟩ := (isWeightGrading_iff_satisfiesWeightLaws.mpr
     M.satisfiesWeightLaws_grading).exists_algHom_specializedFormMap φ h
   let : Module (IntegralFormBaseChange D' k) M.obj := Module.compHom M.obj ρ.toRingHom
+  -- This is the definition of `Module.compHom`.
   have hsmul (u : IntegralFormBaseChange D' k) (m : M.obj) : u • m = ρ u m := rfl
-  have : IsScalarTower k (IntegralFormBaseChange D' k) M.obj := .of_algebraMap_smul fun a m => by
-    rw [hsmul, AlgHom.commutes, Module.algebraMap_end_apply]
+  have := ρ.isScalarTower_compHom (M := M.obj)
   have hG' : IsWeightGrading D' G := ⟨fun μ m hm =>
     integralFormWeightIdeal_le_ker_toSpanSingleton_iff.mp fun u hu => by
       rw [LinearMap.mem_ker, LinearMap.toSpanSingleton_apply, hsmul, hG μ m hm u hu]⟩
+  -- The underlying module of `FiniteHopfModuleCat.of` is `M.obj` by definition.
   let e₀ : M.obj ≃ₗ[IntegralFormBaseChange D' k]
       FiniteHopfModuleCat.of (k := k) (H := IntegralFormBaseChange D' k) M.obj :=
     LinearEquiv.refl _ _

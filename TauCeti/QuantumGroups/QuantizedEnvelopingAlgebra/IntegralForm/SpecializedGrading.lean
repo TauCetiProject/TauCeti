@@ -155,6 +155,12 @@ theorem specializedGrading_piece_le_iff {ν : X} {N : Submodule R (IntegralFormB
   rintro _ ⟨x, hx, rfl⟩
   exact h c x hc (mem_integralFormGrading_piece.1 hx)
 
+/-- The degrees of `U_R` are integral combinations of simple roots. -/
+theorem exists_linearCombination_eq_of_specializedGrading_piece_ne_bot {ν : X}
+    (h : (specializedGrading D R).piece ν ≠ ⊥) : ∃ c, Finsupp.linearCombination ℤ D.root c = ν := by
+  by_contra! hc
+  exact h (eq_bot_iff.mpr (specializedGrading_piece_le_iff.mpr fun c _ h _ => (hc c h).elim))
+
 theorem specializedK_mem_specializedGrading (y : Y) :
     specializedK D R y ∈ (specializedGrading D R).piece 0 := by
   simpa [specializedK_def] using one_tmul_mem_specializedGrading (R := R)
