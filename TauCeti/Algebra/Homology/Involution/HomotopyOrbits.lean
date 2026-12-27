@@ -40,6 +40,8 @@ map `X ⟶ X_{hC₂}`, `x ↦ x ⊗ e₀`.
 * `ChainComplex.homotopyOrbits`: the complex `X_{hC₂}` of a complex with an involution.
 * `ChainComplex.homotopyOrbitsIncl`: the inclusion `x ↦ x ⊗ e_s` of `X_p` in degree `p + s`.
 * `ChainComplex.homotopyOrbitsDesc`: the morphism out of `X_{hC₂}` with given restrictions.
+* `ChainComplex.homotopyOrbitsIsColimit`: the term of `X_{hC₂}` in degree `n` is a coproduct along
+  these inclusions.
 * `ChainComplex.homotopyOrbitsMap`: the chain map induced by an equivariant chain map.
 * `ChainComplex.homotopyOrbitsι`: the chain map `X ⟶ X_{hC₂}`, `x ↦ x ⊗ e₀`.
 * `Homotopy.homotopyOrbitsMap`: the homotopy between maps of homotopy orbits induced by a homotopy
@@ -208,6 +210,19 @@ lemma homotopyOrbits_hom_ext {n : ℤ} {Z : C} {f g : (X.homotopyOrbits T hT).X 
       X.homotopyOrbitsIncl T hT s hp ≫ f = X.homotopyOrbitsIncl T hT s hp ≫ g) : f = g :=
   orbits_hom_ext h
 
+/-- The term of `X_{hC₂}` in degree `n` is the coproduct of the terms `X_p` with `p + s = n`, for
+`s ≥ 0`, along the inclusions `x ↦ x ⊗ e_s`. The degrees are given by a family `p`, so that they
+need not be written `n - s`. -/
+def homotopyOrbitsIsColimit {n : ℤ} (p : ℕ → ℤ) (h : ∀ s, p s + s = n) :
+    IsColimit (Cofan.mk _ fun s ↦ X.homotopyOrbitsIncl T hT s (h s)) :=
+  Cofan.IsColimit.mk _
+    (fun c ↦ X.homotopyOrbitsDesc T hT fun s q hq ↦
+      (X.XIsoOfEq (show q = p s by have := h s; omega)).hom ≫ c.inj s)
+    (fun c s ↦ by simp)
+    fun c m hm ↦ homotopyOrbits_hom_ext fun s q hq ↦ by
+      obtain rfl : q = p s := by have := h s; omega
+      simpa using hm s
+
 /-- The differential of `X_{hC₂}` sends `x ⊗ e₀` to `d x ⊗ e₀`. -/
 @[reassoc]
 lemma homotopyOrbitsIncl_zero_d {p q n m : ℤ} (h : p + (0 : ℕ) = n) (h' : q + (0 : ℕ) = m) :
@@ -230,11 +245,10 @@ inclusion of that summand is an isomorphism. -/
 lemma isIso_homotopyOrbitsIncl (s : ℕ) {p n : ℤ} (h : p + s = n)
     (hX : ∀ (t : ℕ) (q : ℤ), q + t = n → t ≠ s → IsZero (X.X q)) :
     IsIso (X.homotopyOrbitsIncl T hT s h) := by
-  have : IsIso (Sigma.ι (fun s : ℕ ↦ X.X (n - s)) s) :=
-    Cofan.IsColimit.isIso_inj_of_isInitial (coproductIsCoproduct _) s fun t ht ↦
-      (hX t _ (by omega) ht).isInitial
-  rw [homotopyOrbitsIncl, orbitsIncl]
-  exact IsIso.comp_isIso' inferInstance this
+  obtain rfl : p = n - s := by omega
+  exact Cofan.IsColimit.isIso_inj_of_isInitial
+    (X.homotopyOrbitsIsColimit T hT (fun t ↦ n - t) fun t ↦ sub_add_cancel n t) s fun t ht ↦
+      (hX t _ (sub_add_cancel n t) ht).isInitial
 
 /-! ### Functoriality -/
 

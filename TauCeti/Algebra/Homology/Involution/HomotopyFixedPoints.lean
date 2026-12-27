@@ -44,6 +44,8 @@ coefficients, its functoriality in equivariant chain maps, the chain map `X^{hC�
 * `ChainComplex.homotopyFixedPointsCoeff`: the coefficient `φ ↦ φ_s`, from degree `n` to
   `X_{n + s}`.
 * `ChainComplex.homotopyFixedPointsLift`: the morphism into `X^{hC₂}` with given coefficients.
+* `ChainComplex.homotopyFixedPointsIsLimit`: the term of `X^{hC₂}` in degree `n` is a product along
+  the coefficients.
 * `ChainComplex.homotopyFixedPointsSingle`: the morphism into `X^{hC₂}` with a single nonzero
   coefficient.
 * `ChainComplex.homotopyFixedPointsMap`: the chain map induced by an equivariant chain map.
@@ -206,6 +208,13 @@ lemma homotopyFixedPoints_hom_ext {n : ℤ} {Z : C} {f g : Z ⟶ (X.homotopyFixe
     (h : ∀ s, f ≫ X.homotopyFixedPointsCoeff T hT n s = g ≫ X.homotopyFixedPointsCoeff T hT n s) :
     f = g :=
   Pi.hom_ext _ _ h
+
+/-- The term of `X^{hC₂}` in degree `n` is the product of the terms `X_{n + s}`, for `s ≥ 0`, along
+the coefficients `φ ↦ φ_s`. -/
+noncomputable def homotopyFixedPointsIsLimit (n : ℤ) :
+    IsLimit (Fan.mk _ (X.homotopyFixedPointsCoeff T hT n)) :=
+  Fan.IsLimit.mk _ (fun c ↦ X.homotopyFixedPointsLift T hT n c.proj)
+    (fun c s ↦ by simp) fun c m hm ↦ homotopyFixedPoints_hom_ext fun s ↦ by simpa using hm s
 
 /-- Precomposing `homotopyFixedPointsLift` precomposes each coefficient. -/
 @[reassoc]

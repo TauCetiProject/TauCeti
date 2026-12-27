@@ -61,25 +61,34 @@ private lemma homotopyOrbitsIncl_op_comp_XIsoOfEq {n a b : ℤ} (s : ℕ) (hab :
   subst hab
   simp
 
-/-- The homotopy fixed points of the opposite of the involution `T`. -/
-private abbrev opFixedPoints : ChainComplex Cᵒᵖ ℤ :=
-  ((opEquivalence C).functor.obj (op X)).homotopyFixedPoints ((opEquivalence C).functor.map T.op)
-    (opEquivalence_map_op_comp_self hT)
+/-- The comparison of the terms of degree `n` in `homotopyOrbitsOpIso`: the opposite of a coproduct
+is the product of the opposites. -/
+private def homotopyOrbitsOpXIso (n : ℤ) :
+    ((opEquivalence C).functor.obj (op (X.homotopyOrbits T hT))).X n ≅
+      (((opEquivalence C).functor.obj (op X)).homotopyFixedPoints
+        ((opEquivalence C).functor.map T.op) (opEquivalence_map_op_comp_self hT)).X n :=
+  -- The term of degree `k` of the regraded opposite of a complex `K` is by definition the opposite
+  -- of `K.X (-k)`.
+  opCoproductIsoProduct' (Z := fun s : ℕ ↦ X.X (-(n + s)))
+    (X.homotopyOrbitsIsColimit T hT (n := -n) (fun s ↦ -(n + s)) fun s ↦ by omega)
+    (((opEquivalence C).functor.obj (op X)).homotopyFixedPointsIsLimit
+      ((opEquivalence C).functor.map T.op) (opEquivalence_map_op_comp_self hT) n)
 
-/-- The coefficient in position `s` of the homotopy fixed points of the opposite of `T`. -/
-private abbrev opFixedPointsCoeff (n : ℤ) (s : ℕ) :
-    (opFixedPoints hT).X n ⟶ ((opEquivalence C).functor.obj (op X)).X (n + s) :=
-  ((opEquivalence C).functor.obj (op X)).homotopyFixedPointsCoeff _
-    (opEquivalence_map_op_comp_self hT) n s
+@[reassoc (attr := simp)]
+private lemma homotopyOrbitsOpXIso_hom_coeff (n : ℤ) (s : ℕ) :
+    (homotopyOrbitsOpXIso hT n).hom ≫
+        ((opEquivalence C).functor.obj (op X)).homotopyFixedPointsCoeff
+          ((opEquivalence C).functor.map T.op) (opEquivalence_map_op_comp_self hT) n s =
+      (X.homotopyOrbitsIncl T hT s (show -(n + s) + s = -n by omega)).op :=
+  opCoproductIsoProduct'_hom_comp_proj _ _ s
 
-/-- The comparison between the opposite of the homotopy orbits of `T` and the homotopy fixed points
-of the opposite of `T`: the coefficient in position `s` is the opposite of the inclusion
-`x ↦ x ⊗ e_s`. -/
-private def opOrbitsHom :
-    (opEquivalence C).functor.obj (op (X.homotopyOrbits T hT)) ⟶ opFixedPoints hT where
-  f n := homotopyFixedPointsLift _ _ _ n fun s ↦
-    (X.homotopyOrbitsIncl T hT s (show -(n + s) + s = -n by omega)).op
-  comm' n m h := by
+/-- **Homotopy orbits and homotopy fixed points are dual.** The regraded opposite of the homotopy
+orbits of an involution `T` is the complex of homotopy fixed points of the opposite of `T`. -/
+def homotopyOrbitsOpIso :
+    (opEquivalence C).functor.obj (op (X.homotopyOrbits T hT)) ≅
+      ((opEquivalence C).functor.obj (op X)).homotopyFixedPoints
+        ((opEquivalence C).functor.map T.op) (opEquivalence_map_op_comp_self hT) :=
+  Hom.isoOfComponents (homotopyOrbitsOpXIso hT) fun n m h ↦ by
     simp only [ComplexShape.down_Rel] at h
     refine homotopyFixedPoints_hom_ext fun s ↦ ?_
     rcases s with _ | s
@@ -96,39 +105,6 @@ private def opOrbitsHom :
         homotopyOrbitsIncl_op_comp_XIsoOfEq, homotopyOrbitsIncl_op_comp_XIsoOfEq_assoc,
         Units.smul_def]
 
-@[reassoc]
-private lemma opOrbitsHom_f_coeff (n : ℤ) (s : ℕ) (h : -(n + s) + s = -n) :
-    (opOrbitsHom hT).f n ≫ opFixedPointsCoeff hT n s = (X.homotopyOrbitsIncl T hT s h).op :=
-  homotopyFixedPointsLift_coeff _ _ _ n _ s
-
-/-- The comparison is an isomorphism in each degree, because the opposite of a coproduct is a
-product. -/
-private instance isIso_opOrbitsHom_f (n : ℤ) : IsIso ((opOrbitsHom hT).f n) := by
-  let g : (X.homotopyOrbits T hT).X (-n) ⟶ ((opFixedPoints hT).X n).unop :=
-    X.homotopyOrbitsDesc T hT fun s p h ↦ (X.XIsoOfEq (show p = -(n + s) by omega)).hom ≫
-      (opFixedPointsCoeff hT n s).unop
-  have hg (s : ℕ) (h : -(n + s) + s = -n) :
-      X.homotopyOrbitsIncl T hT s h ≫ g = (opFixedPointsCoeff hT n s).unop := by
-    simp [g]
-  refine ⟨g.op, Quiver.Hom.unop_inj ?_, homotopyFixedPoints_hom_ext fun s ↦ ?_⟩
-  · refine homotopyOrbits_hom_ext (hT := hT) (n := -n) fun s p h ↦ ?_
-    obtain rfl : p = -(n + s) := by omega
-    rw [unop_comp, Quiver.Hom.unop_op, reassoc_of% hg s h, ← unop_comp,
-      opOrbitsHom_f_coeff hT n s h]
-    simp
-  · rw [Category.assoc, opOrbitsHom_f_coeff hT n s (by omega), ← op_comp, hg]
-    simp
-
-private instance isIso_opOrbitsHom : IsIso (opOrbitsHom hT) := Hom.isIso_of_components _
-
-/-- **Homotopy orbits and homotopy fixed points are dual.** The regraded opposite of the homotopy
-orbits of an involution `T` is the complex of homotopy fixed points of the opposite of `T`. -/
-def homotopyOrbitsOpIso :
-    (opEquivalence C).functor.obj (op (X.homotopyOrbits T hT)) ≅
-      ((opEquivalence C).functor.obj (op X)).homotopyFixedPoints
-        ((opEquivalence C).functor.map T.op) (opEquivalence_map_op_comp_self hT) :=
-  asIso (opOrbitsHom hT)
-
 /-- Under `homotopyOrbitsOpIso`, the coefficient of the homotopy fixed points in position `s` is the
 opposite of the inclusion `x ↦ x ⊗ e_s`. -/
 @[reassoc]
@@ -137,7 +113,7 @@ lemma homotopyOrbitsOpIso_hom_f_coeff (n : ℤ) (s : ℕ) (h : -(n + s) + s = -n
         ((opEquivalence C).functor.obj (op X)).homotopyFixedPointsCoeff
           ((opEquivalence C).functor.map T.op) (opEquivalence_map_op_comp_self hT) n s =
       (X.homotopyOrbitsIncl T hT s h).op :=
-  opOrbitsHom_f_coeff hT n s h
+  homotopyOrbitsOpXIso_hom_coeff hT n s
 
 /-- Under the inverse of `homotopyOrbitsOpIso`, the opposite of the inclusion `x ↦ x ⊗ e_s` is the
 coefficient of the homotopy fixed points in position `s`. -/
