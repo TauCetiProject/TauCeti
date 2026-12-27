@@ -38,15 +38,19 @@ direct sum is the polygon of the sum of the multisets.
 ## Main results
 
 * `Multiset.isLeast_hnPolygon`: the Legendre transform formula.
-* `Multiset.hnPolygon_add_cons_sum_fst_add`: the polygon is affine of slope `μ` on the segment of a
+* For nonnegative ranks and slopes in decreasing order across the split,
+  `Multiset.hnPolygon_add_cons_sum_fst_add`: the polygon is affine of slope `μ` on the segment of a
   piece of slope `μ`; `Multiset.hnPolygon_add_sum_fst` gives the vertices.
-* `Multiset.hnPolygon_of_nonpos`, `Multiset.hnPolygon_of_sum_fst_le`: the constant values before and
+* For nonnegative ranks, `Multiset.hnPolygon_of_nonpos`, `Multiset.hnPolygon_of_sum_fst_le`:
+  the constant values
+  before and
   after the two endpoints; `Multiset.hnPolygon_sum_fst` is the value at the total rank.
 * `Multiset.exists_hnPolygon_eq_add_mul`: for `M ≠ 0`, the interpolation at any `x` between `0` and
   the total rank, on the segment that contains `x`. The polygon of `M = 0` is `0`
   (`Multiset.hnPolygon_zero`).
 * `Multiset.concaveOn_hnPolygon`: concavity on `[0, total rank]`.
-* `Multiset.hnPolygon_le_hnPolygon_iff`: for equal total ranks, the order of polygons is the
+* `Multiset.hnPolygon_le_hnPolygon_iff`: for equal total ranks and nonnegative ranks in the
+  lower list, the order of polygons is the
   order of the functions `hnExcess`.
 * `TauCeti.RankDegree.degree_sub_le_hnPolygon`: for a series `p` with semistable steps and `c`
   between its ends, the point `(rank c - rank p.head, degree c - degree p.head)` lies on or below
@@ -108,10 +112,10 @@ theorem hnExcess_nonneg (hM : ∀ p ∈ M, 0 ≤ p.1) (t : 𝕜) : 0 ≤ hnExces
     exact mul_nonneg (hM p hp) (le_max_right _ _)
 
 /-- The polygon of the pieces `(rank, slope)` of `M`, evaluated at `x`: the minimum of
-`t * x' + hnExcess M t` over the slopes `t` of `M` and `t = 0`, where `x'` is `x` moved into the
-interval from `0` to the total rank. So the function is constant beyond the two endpoints. The value
-`t = 0` makes the minimum meaningful for `M = 0`. If all ranks in `M` are nonnegative, this is the
-concave polygon whose segments are the pieces of `M` in order of decreasing slope. -/
+`t * x' + hnExcess M t` over the slopes `t` of `M` and `t = 0`, where `x' = max 0 (min x R)`
+and `R` is the total rank. If `R < 0`, then `x' = 0` for every `x`. The slope `t = 0` ensures
+that the minimum exists even for `M = 0`. For nonnegative ranks this is the concave polygon
+with pieces in order of decreasing slope, extended constantly beyond both endpoints. -/
 def hnPolygon (M : Multiset (𝕜 × 𝕜)) (x : 𝕜) : 𝕜 :=
   (insert 0 (M.map Prod.snd).toFinset).inf' (Finset.insert_nonempty _ _)
     fun t ↦ t * max 0 (min x (M.map Prod.fst).sum) + hnExcess M t
@@ -130,7 +134,8 @@ theorem hnPolygon_zero (x : 𝕜) : hnPolygon (0 : Multiset (𝕜 × 𝕜)) x = 
   simp [hnPolygon_def]
 
 omit [IsStrictOrderedRing 𝕜] in
-/-- The polygon at `x` is its value at `x` moved into the interval from `0` to the total rank. -/
+/-- For total rank `R`, the polygon at `x` equals its value at `max 0 (min x R)`.
+This argument is `0` when `R < 0`. -/
 theorem hnPolygon_max_min (M : Multiset (𝕜 × 𝕜)) (x : 𝕜) :
     hnPolygon M (max 0 (min x (M.map Prod.fst).sum)) = hnPolygon M x := by
   have h : max 0 (min (max 0 (min x (M.map Prod.fst).sum)) (M.map Prod.fst).sum) =
@@ -161,8 +166,9 @@ theorem hnExcess_of_forall_ge {t : 𝕜} (hB : ∀ p ∈ B, p.2 ≤ t) :
     obtain ⟨p, hp, rfl⟩ := Multiset.mem_map.1 hx
     rw [max_eq_right (sub_nonpos.2 (hB p hp)), mul_zero]
 
-/-- A point of the segment of the piece `(r, μ)` is a value of `t * x + hnExcess M t` at
-`t = μ`, and no other `t` gives a smaller value. -/
+/-- For nonnegative ranks in `A` and `B`, with slopes in `A` at least `μ` and those in `B` at
+most `μ`, the minimum of `t * x + hnExcess M t` for the pieces `A + (r, μ) ::ₘ B` occurs at
+`t = μ` when `x` is the total rank of `A` plus `c` and `0 ≤ c ≤ r`. -/
 private theorem segment_bounds {r μ c : 𝕜} (hA : ∀ p ∈ A, 0 ≤ p.1)
     (hB : ∀ p ∈ B, 0 ≤ p.1) (hAμ : ∀ p ∈ A, μ ≤ p.2) (hBμ : ∀ p ∈ B, p.2 ≤ μ)
     (hc : 0 ≤ c) (hcr : c ≤ r) :
@@ -317,9 +323,9 @@ theorem exists_hnPolygon_eq_add_mul (hM : M ≠ 0) {x : 𝕜} (hx : 0 ≤ x)
   rw [hsplit, mul_add_hnExcess_add x hA' (Multiset.forall_mem_cons.2 ⟨le_rfl, hB'⟩)]
   linear_combination q.2 * hx'
 
-/-- **The segments of the polygon.** If the pieces of `A` have slope at least `μ` and those of `B`
-have slope at most `μ`, then on the segment of the piece `(r, μ)`, which starts at the total rank of
-`A`, the polygon has slope `μ`. -/
+/-- **The segments of the polygon.** Suppose the ranks in `A` and `B` are nonnegative, the
+slopes in `A` are at least `μ` and those in `B` are at most `μ`. For `0 ≤ c ≤ r`, the value at
+the total rank of `A` plus `c` is the total degree of `A` plus `c * μ`. -/
 theorem hnPolygon_add_cons_sum_fst_add {r μ c : 𝕜} (hA : ∀ p ∈ A, 0 ≤ p.1)
     (hB : ∀ p ∈ B, 0 ≤ p.1) (hAμ : ∀ p ∈ A, μ ≤ p.2) (hBμ : ∀ p ∈ B, p.2 ≤ μ)
     (hc : 0 ≤ c) (hcr : c ≤ r) :
@@ -335,8 +341,9 @@ theorem hnPolygon_add_cons_sum_fst_add {r μ c : 𝕜} (hA : ∀ p ∈ A, 0 ≤ 
   obtain ⟨t, ht⟩ := h.1
   exact (hlow t).trans_eq ht
 
-/-- **The vertices of the polygon.** If every slope of `B` is at most every slope of `A`, then the
-polygon of `A + B` passes through the point (total rank of `A`, total degree of `A`). -/
+/-- **The vertices of the polygon.** If the ranks in `A` and `B` are nonnegative and every slope
+of `B` is at most every slope of `A`, the polygon of `A + B` passes through the point
+(total rank of `A`, total degree of `A`). -/
 theorem hnPolygon_add_sum_fst (hA : ∀ p ∈ A, 0 ≤ p.1) (hB : ∀ p ∈ B, 0 ≤ p.1)
     (hAB : ∀ a ∈ A, ∀ b ∈ B, b.2 ≤ a.2) :
     hnPolygon (A + B) (A.map Prod.fst).sum = (A.map fun p ↦ p.1 * p.2).sum := by
@@ -356,23 +363,24 @@ theorem hnPolygon_add_sum_fst (hA : ∀ p ∈ A, 0 ≤ p.1) (hB : ∀ p ∈ B, 0
     rw [← hs, hnExcess_add]
     linarith [sum_mul_sub_le_hnExcess hA s, hnExcess_nonneg hB s]
 
-/-- The polygon starts at `(0, 0)`. -/
+/-- For nonnegative ranks, the polygon starts at `(0, 0)`. -/
 @[simp]
 theorem hnPolygon_apply_zero (hM : ∀ p ∈ M, 0 ≤ p.1) : hnPolygon M 0 = 0 := by
   simpa using hnPolygon_add_sum_fst (A := 0) (B := M) (by simp) hM (by simp)
 
-/-- The polygon ends at (total rank, total degree). -/
+/-- For nonnegative ranks, the polygon ends at (total rank, total degree). -/
 @[simp]
 theorem hnPolygon_sum_fst (hM : ∀ p ∈ M, 0 ≤ p.1) :
     hnPolygon M (M.map Prod.fst).sum = (M.map fun p ↦ p.1 * p.2).sum := by
   simpa only [add_zero] using hnPolygon_add_sum_fst (A := M) (B := 0) hM (by simp) (by simp)
 
-/-- Before its start the polygon is constant with value `0`. -/
+/-- For nonnegative ranks and `x ≤ 0`, the polygon has value `0`. -/
 theorem hnPolygon_of_nonpos (hM : ∀ p ∈ M, 0 ≤ p.1) {x : 𝕜} (hx : x ≤ 0) :
     hnPolygon M x = 0 := by
   rw [← hnPolygon_max_min, max_eq_left ((min_le_left _ _).trans hx), hnPolygon_apply_zero hM]
 
-/-- After its end the polygon is constant, and its value is the total degree. -/
+/-- For nonnegative ranks and `x` at least the total rank, the polygon has value the total
+degree. -/
 theorem hnPolygon_of_sum_fst_le (hM : ∀ p ∈ M, 0 ≤ p.1) {x : 𝕜} (hx : (M.map Prod.fst).sum ≤ x) :
     hnPolygon M x = (M.map fun p ↦ p.1 * p.2).sum := by
   rw [← hnPolygon_max_min, min_eq_right hx, max_eq_right (sum_map_nonneg hM),

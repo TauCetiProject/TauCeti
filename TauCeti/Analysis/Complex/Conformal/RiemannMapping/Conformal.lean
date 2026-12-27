@@ -23,8 +23,8 @@ unbundled Riemann-map statement.
 
 * `TauCeti.riemannMapping_openPartialHomeomorph` — a Riemann map packaged with its inverse,
   source, target, holomorphy, and conformality.
-* `TauCeti.riemannMapping_homeomorph` — the resulting homeomorphism
-  `Ω ≃ₜ Complex.UnitDisc`.
+* `TauCeti.riemannMapping_homeomorph` — the topological consequence: `Ω` is homeomorphic to
+  `Complex.UnitDisc`.
 
 ## References
 
@@ -40,10 +40,8 @@ open Complex Metric Set
 /-- **The Riemann mapping theorem as a homeomorphism.** A simply connected open proper subset of
 `ℂ`, regarded as a subtype, is homeomorphic to `Complex.UnitDisc`.
 
-The homeomorphism is induced by the holomorphic bijection supplied by `TauCeti.riemannMapping`;
-its forward and inverse formulas are
-`DifferentiableOn.toHomeomorphOfBijOn_apply` and
-`DifferentiableOn.toHomeomorphOfBijOn_symm_apply`. -/
+Only the existence of a homeomorphism is stated. For one which is holomorphic with holomorphic
+inverse, see `TauCeti.riemannMapping_openPartialHomeomorph`. -/
 theorem riemannMapping_homeomorph {Ω : Set ℂ}
     (hΩo : IsOpen Ω) (hΩc : IsSimplyConnected Ω) (hΩ : Ω ≠ univ) :
     Nonempty (Ω ≃ₜ Complex.UnitDisc) := by

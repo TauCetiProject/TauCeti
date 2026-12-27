@@ -10,7 +10,8 @@ public import Mathlib.RingTheory.Ideal.Over
 public import TauCeti.Algebra.Algebra.Equiv
 public import TauCeti.GroupTheory.FixedSubgroup
 import Mathlib.GroupTheory.FixedPointFree
-import TauCeti.GroupTheory.FixedSubgroup.Orbit
+import TauCeti.FieldTheory.Galois.Restriction
+import TauCeti.GroupTheory.FixedSubgroup.Orbit.Basic
 import TauCeti.NumberTheory.NumberField.AlgEquiv
 import TauCeti.NumberTheory.NumberField.AutomorphismAction
 import TauCeti.NumberTheory.NumberField.SplitsCompletely.Basic
@@ -29,19 +30,26 @@ fix some prime above `𝔭`. So `σ` fixes exactly one prime above `𝔭` exactl
 fixes only the identity of `Gal(E/K)`
 (`TauCeti.NumberField.existsUnique_mem_primesOver_map_eq_self_iff_fixedSubgroup_eq_bot`).
 
-This is the counting argument behind the criterion of Feng, Galatius and Venkatesh for the primes
-above `p` fixed by complex conjugation in the `p`-Hilbert class field of `ℚ(ζ_{p ^ n})`, where
-`𝔭 = (1 - ζ)` is principal and so splits completely.
+In a tower `F ⊆ K ⊆ L` with `K/F` normal and `L/K` Galois, let `P` be a prime of `L` lying above a
+prime of `K` that splits completely in `L`. Then restriction to `K` is injective on the
+decomposition group of `P` in `Gal(L/F)`
+(`Ideal.restrictNormalHom_comp_subtype_stabilizer_injective`).
+
+Feng, Galatius and Venkatesh use both statements for the `p`-Hilbert class field of `ℚ(ζ_{p ^ n})`,
+where `𝔭 = (1 - ζ)` is principal and so splits completely: the first is the counting argument behind
+their criterion for the primes above `p` fixed by complex conjugation, and the second computes the
+decomposition groups above `p`.
 
 ## References
 
 * T. Feng, S. Galatius, A. Venkatesh, *The Galois action on symplectic K-theory*, Invent. Math.
-  230 (2022), 225–319, Remark 7.9.
+  230 (2022), 225–319, Remark 7.9 and §7.5, Lemmas 7.12–7.13.
 -/
 
 public section
 
-open NumberField
+open NumberField MulAction
+open scoped Pointwise
 
 namespace TauCeti.NumberField
 
@@ -103,5 +111,28 @@ theorem existsUnique_mem_primesOver_map_eq_self_iff_fixedSubgroup_eq_bot {τ : K
     obtain ⟨g, rfl⟩ := hfree.commutatorMap_surjective a
     exact ⟨g⁻¹, by simp [div_eq_mul_inv]⟩
   exact (hiff P₀ hP₀).mpr h
+
+/-- **The decomposition group of a prime above a completely split prime.** Let `F ⊆ K ⊆ L` with
+`K/F` normal and `L/K` Galois, and `P` a prime of `L` whose contraction to `K` splits completely in
+`L`. Then restriction to `K` is injective on the decomposition group of `P` in `Gal(L/F)`. If `L/F`
+is Galois, its image is the decomposition group of the contraction, by
+`Ideal.map_stabilizer_restrictNormalHom`. -/
+theorem _root_.Ideal.restrictNormalHom_comp_subtype_stabilizer_injective {F K L : Type*} [Field F]
+    [Field K] [Field L] [NumberField L] [Algebra F K] [Algebra K L] [Algebra F L]
+    [IsScalarTower F K L] [Normal F K] [IsGalois K L] (P : Ideal (𝓞 L)) [P.IsPrime]
+    (hsplit : ((P.under (𝓞 K)).primesOver (𝓞 L)).ncard = Module.finrank K L) :
+    Function.Injective ((AlgEquiv.restrictNormalHom K : Gal(L/F) →* Gal(K/F)).comp
+      (stabilizer Gal(L/F) P).subtype) := by
+  -- The kernel is the decomposition group of `P` over `K`, which is trivial.
+  have : CharZero K := (algebraMap K L).charZero
+  have : NumberField K := NumberField.of_tower ℚ L K
+  rw [_root_.NumberField.ncard_primesOver_eq_finrank_iff_stabilizer_eq_bot K L _ P] at hsplit
+  rw [injective_iff_map_eq_one]
+  intro σ hσ
+  rw [MonoidHom.comp_apply, Subgroup.subtype_apply, ← MonoidHom.mem_ker,
+    ← AlgEquiv.range_restrictScalarsHom_eq_ker_restrictNormalHom] at hσ
+  have h := Ideal.map_stabilizer_restrictScalarsHom (K := F) (M := K) P
+  rw [hsplit, Subgroup.map_bot] at h
+  exact Subtype.ext (Subgroup.mem_bot.1 (h.ge ⟨σ.property, hσ⟩))
 
 end TauCeti.NumberField

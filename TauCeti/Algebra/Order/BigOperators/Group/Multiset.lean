@@ -108,7 +108,7 @@ theorem exists_cons_le_prod_le_and_lt_mul_prod {M : Type*} [CommMonoid M] [Linea
   exact ⟨S, q, hqS_le, hS_ne, hS_prod, by simpa [Multiset.prod_cons] using hqS_prod⟩
 
 /-- If `f` is nonnegative on `s`, then the sum of its values is nonnegative. -/
-theorem sum_map_nonneg {α G : Type*} [AddCommMonoid G] [PartialOrder G] [IsOrderedAddMonoid G]
+theorem sum_map_nonneg {α G : Type*} [AddCommMonoid G] [Preorder G] [IsOrderedAddMonoid G]
     {s : Multiset α} {f : α → G} (h : ∀ a ∈ s, 0 ≤ f a) : 0 ≤ (s.map f).sum :=
   sum_nonneg (by simpa using h)
 
