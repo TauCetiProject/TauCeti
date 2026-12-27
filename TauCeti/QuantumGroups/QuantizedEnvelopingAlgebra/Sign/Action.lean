@@ -53,17 +53,16 @@ theorem signGroup_mul_self (g : SignGroup Y) : g * g = 1 := by
 
 /-- The signs `(-1)^⟨αᵢ, y⟩` in a ring `R`, as a homomorphism on `Y / 2Y`. -/
 def rootSigns (D : CartanDatum ι X Y) (R : Type*) [Ring R] : SignGroup Y →* (ι → Rˣ) :=
-  QuotientGroup.lift _
-    { toFun := fun y i => (-1) ^ D.pairing (D.root i) y.toAdd
-      map_one' := by ext; simp
-      map_mul' := fun y z => by ext; simp [zpow_add] } <| by
+  QuotientGroup.lift _ (MonoidHom.pi fun i =>
+    (zpowersHom Rˣ (-1)).comp (D.pairing (D.root i)).toAddMonoidHom.toMultiplicative) <| by
     rintro _ ⟨y, rfl⟩
     ext i
     simp [zpow_mul]
 
 @[simp]
 theorem rootSigns_mk (D : CartanDatum ι X Y) (R : Type*) [Ring R] (y : Multiplicative Y) (i : ι) :
-    rootSigns D R (y : SignGroup Y) i = (-1) ^ D.pairing (D.root i) y.toAdd := (rfl)
+    rootSigns D R (y : SignGroup Y) i = (-1) ^ D.pairing (D.root i) y.toAdd := by
+  simp [rootSigns]
 
 /-- Ring homomorphisms preserve the signs of the roots. -/
 @[simp]
