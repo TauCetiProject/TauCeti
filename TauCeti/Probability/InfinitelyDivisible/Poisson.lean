@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 import TauCeti.Analysis.Bochner.CharFun.Basic
+import TauCeti.MeasureTheory.Function.LpSeminorm.Truncation
 public import Mathlib.Probability.Distributions.Poisson.Basic
 public import TauCeti.Probability.Distributions.CompoundPoisson.Intensity
 public import TauCeti.Probability.InfinitelyDivisible.Exponent
@@ -37,13 +38,16 @@ More generally, the compound Poisson law with finite jump measure `λ` has the t
   `(r, 0, r δ₁)`.
 * `TauCeti.hasLevyTriplet_poisson_iff`: a law has triplet `(r, 0, r δ₁)` iff it is the Poisson
   law of mean `r`.
-* `TauCeti.LevyTriplet.smul_poisson`: `c • (r, 0, r δ₁) = (c r, 0, c r δ₁)`.
+* `TauCeti.LevyTriplet.poisson_zero`, `TauCeti.LevyTriplet.poisson_add_poisson` and
+  `TauCeti.LevyTriplet.smul_poisson`: `(r, 0, r δ₁)` depends linearly on `r`.
 * `TauCeti.LevyTriplet.exponent_compoundPoisson`: the exponent of the compound Poisson triplet
   with jump measure `λ` is `∫ (e^{itx} - 1) dλ(x)`.
 * `TauCeti.LevyTriplet.exponent_compoundPoisson_smul`: for the jump measure `c • ν` with `ν` a
   probability law, it is `c (φ_ν(t) - 1)`.
-* `TauCeti.LevyTriplet.smul_compoundPoisson`: `c` times the triplet with jump measure `λ` is the
-  triplet with jump measure `c λ`.
+* `TauCeti.LevyTriplet.compoundPoisson_zero`,
+  `TauCeti.LevyTriplet.compoundPoisson_add_compoundPoisson` and
+  `TauCeti.LevyTriplet.smul_compoundPoisson`: the compound Poisson triplet depends linearly on its
+  jump measure.
 * `TauCeti.LevyTriplet.gaussian_add_compoundPoisson`: a triplet with a finite Lévy measure is the
   sum of a Gaussian and a compound Poisson triplet.
 * `TauCeti.hasLevyTriplet_compoundPoissonMeasure`: the compound Poisson law with jump measure `λ`
@@ -107,6 +111,16 @@ theorem exponent_poisson (u : ℝ) : (poisson r).exponent u = r * (cexp (u * I) 
 theorem smul_poisson (c : ℝ≥0) : c • poisson r = poisson (c * r) := by
   ext <;> simp [smul_smul]
 
+/-- The Poisson triplet of mean `0` is the zero triplet. -/
+@[simp]
+theorem poisson_zero : poisson 0 = 0 := by
+  ext1 <;> simp
+
+/-- The sum of `(r, 0, r δ₁)` and `(r', 0, r' δ₁)` is `(r + r', 0, (r + r') δ₁)`. -/
+@[simp]
+theorem poisson_add_poisson (r' : ℝ≥0) : poisson r + poisson r' = poisson (r + r') := by
+  ext1 <;> simp [add_smul]
+
 /-- The triplet `(∫ x 1_{|x| ≤ 1} dλ, 0, λ|_{ℝ ∖ {0}})` of the compound Poisson law with finite
 jump measure `λ`. -/
 def compoundPoisson (l : Measure ℝ) [IsFiniteMeasure l] : LevyTriplet where
@@ -145,6 +159,23 @@ measure `c λ`. -/
 theorem smul_compoundPoisson (c : ℝ≥0) :
     c • compoundPoisson l = compoundPoisson (c • l) := by
   ext1 <;> simp [integral_smul_nnreal_measure, NNReal.smul_def]
+
+/-- The compound Poisson triplet with jump measure `0` is the zero triplet. -/
+@[simp]
+theorem compoundPoisson_zero : compoundPoisson 0 = 0 := by
+  ext1 <;> simp
+
+/-- The sum of the compound Poisson triplets with jump measures `λ` and `λ'` is the one with jump
+measure `λ + λ'`. -/
+@[simp]
+theorem compoundPoisson_add_compoundPoisson (l' : Measure ℝ) [IsFiniteMeasure l'] :
+    compoundPoisson l + compoundPoisson l' = compoundPoisson (l + l') := by
+  have hint (m : Measure ℝ) [IsFiniteMeasure m] : Integrable (Real.truncate 1) m :=
+    memLp_one_iff_integrable.1 (aemeasurable_id.memLp_truncate_comp 1 1)
+  ext1
+  · simp [integral_add_measure (hint l) (hint l')]
+  · simp
+  · simp
 
 /-- The exponent of the compound Poisson triplet with jump measure `λ` is
 `ψ(t) = ∫ (e^{itx} - 1) dλ(x)`. -/
