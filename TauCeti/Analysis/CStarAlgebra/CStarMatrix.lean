@@ -52,6 +52,8 @@ criterion and positivity-preserving matrix operations, see
   `CStarMatrix.ofMatrixL_symm_apply`, `CStarMatrix.trace_ofMatrix_symm_unitary_conj`, and
   `CStarMatrix.continuous_trace_ofMatrix_symm` do the same for the other algebraic operations,
   `CStarMatrix.ofMatrixL.symm`, and unitary invariance and continuity of the matrix trace.
+* `CStarMatrix.of_mul_of`, `CStarMatrix.conjTranspose_of`: products and conjugate transposes of
+  matrices of the form `ofMatrix M` are computed on the ordinary matrices.
 * `CStarMatrix.ofMatrixStarAlgEquiv_apply`, `CStarMatrix.ofMatrixStarAlgEquiv_symm_apply`: the
   star algebra equivalence `ofMatrixStarAlgEquiv` is `ofMatrix`, and its inverse is
   `ofMatrix.symm`.
@@ -267,6 +269,19 @@ lemma ofMatrix_symm_mul {m k : Type*} [Fintype n] [Mul A] [AddCommMonoid A]
 @[simp]
 lemma ofMatrix_symm_conjTranspose {m : Type*} [Star A] (M : CStarMatrix m n A) :
     ofMatrix.symm M.conjTranspose = (ofMatrix.symm M)ᴴ := (rfl)
+
+/-- `CStarMatrix.ofMatrix` respects multiplication of rectangular matrices. As in Mathlib's
+`CStarMatrix.of_add_of`, the simp-normal form has `ofMatrix` on the outside. -/
+@[simp]
+lemma of_mul_of {m k : Type*} [Fintype n] [Mul A] [AddCommMonoid A]
+    (M : Matrix m n A) (N : Matrix n k A) :
+    ofMatrix M * ofMatrix N = ofMatrix (M * N) := (rfl)
+
+/-- `CStarMatrix.ofMatrix` preserves the conjugate transpose of rectangular matrices. The
+simp-normal form has `ofMatrix` on the outside. -/
+@[simp]
+lemma conjTranspose_of {m : Type*} [Star A] (M : Matrix m n A) :
+    (ofMatrix M).conjTranspose = ofMatrix Mᴴ := (rfl)
 
 /-- Reading a C⋆-matrix as an ordinary matrix sends `star` to the conjugate transpose. -/
 @[simp]
