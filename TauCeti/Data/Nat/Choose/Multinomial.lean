@@ -55,11 +55,11 @@ import TauCeti.Data.Nat.Factorial.Basic
   coefficient (`Nat.multinomial_univ_comp_fst`). For two copies this is the count
   `centralBinom n * multinomial(m)²` of closed lattice paths with `mⱼ` steps each way along the
   `j`-th axis.
-* Among count vectors with a given total, `l ↦ multinomial s l * ∏ i, k i ^ l i` is largest at
+* Among count vectors with a given total, `l ↦ multinomial s l * ∏ i ∈ s, k i ^ l i` is largest at
   `l = k` (`Nat.multinomial_mul_prod_pow_le`). For a positive total this says that the type
   class of a count vector is most likely under its own empirical law. The maximal term is at
-  least `(∑ i, k i) ^ (∑ i, k i)` divided by `(∑ i, k i + 1) ^ card ι`, an upper bound on the
-  number of vectors with that total (`Nat.pow_le_mul_multinomial_mul_prod_pow`).
+  least `N ^ N` divided by `(N + 1) ^ #s`, an upper bound on the number of vectors with
+  total `N = ∑ i ∈ s, k i` (`Nat.pow_le_mul_multinomial_mul_prod_pow`).
 * Pascal's rule: unless all parts are `0`, a multinomial coefficient is the sum of those obtained
   by lowering one nonzero part by `1` (`Nat.multinomial_eq_sum_multinomial_sub_single`).
 * Indexing the multinomial theorem for `(1 + x₁ + ⋯ + xₘ)^d` by the multi-indices
@@ -288,23 +288,27 @@ theorem multinomial_mul_prod_pow_le {ι : Type*} (s : Finset ι) {k l : ι → �
           ring
 
 
-/-- The term of a count vector `k` in the multinomial expansion of `(∑ i, k i) ^ (∑ i, k i)` is
-the largest one, so it is at least the whole expansion divided by the number
-`(∑ i, k i + 1) ^ card ι` of count vectors bounded by the total. -/
-theorem pow_le_mul_multinomial_mul_prod_pow {ι : Type*} [Fintype ι] (k : ι → ℕ) :
-    (∑ i, k i) ^ (∑ i, k i) ≤
-      (∑ i, k i + 1) ^ Fintype.card ι * (multinomial univ k * ∏ i, k i ^ k i) := by
+/-- The term indexed by `k` in the multinomial expansion of `N ^ N` for `N = ∑ i ∈ s, k i`
+is maximal. There are at most `(N + 1) ^ #s` count vectors on `s` with total `N`, so multiplying
+this term by that bound gives at least the whole expansion. -/
+theorem pow_le_mul_multinomial_mul_prod_pow {ι : Type*} (s : Finset ι) (k : ι → ℕ) :
+    (∑ i ∈ s, k i) ^ (∑ i ∈ s, k i) ≤
+      (∑ i ∈ s, k i + 1) ^ #s * (multinomial s k * ∏ i ∈ s, k i ^ k i) := by
   classical
-  have hcard : #((univ : Finset ι).piAntidiag (∑ i, k i)) ≤ (∑ i, k i + 1) ^ Fintype.card ι := by
-    exact (card_le_card (subset_biUnion_of_mem (piAntidiag univ) (self_mem_range_succ _))).trans
-      (card_biUnion_range_piAntidiag_le _)
-  calc (∑ i, k i) ^ (∑ i, k i) = ∑ l ∈ univ.piAntidiag (∑ i, k i),
-        multinomial univ l * ∏ i, k i ^ l i := sum_pow_eq_sum_piAntidiag _ _ _
-    _ ≤ ∑ _l ∈ univ.piAntidiag (∑ i, k i), multinomial univ k * ∏ i, k i ^ k i :=
-        sum_le_sum fun l hl ↦ multinomial_mul_prod_pow_le univ (mem_piAntidiag.1 hl).1
-    _ ≤ (∑ i, k i + 1) ^ Fintype.card ι * (multinomial univ k * ∏ i, k i ^ k i) := by
-        rw [sum_const, smul_eq_mul]
-        exact Nat.mul_le_mul_right _ hcard
+  have bound (f : s → ℕ) : (∑ i, f i) ^ (∑ i, f i) ≤
+      (∑ i, f i + 1) ^ Fintype.card s * (multinomial univ f * ∏ i, f i ^ f i) := by
+    have hcard : #((univ : Finset s).piAntidiag (∑ i, f i)) ≤ (∑ i, f i + 1) ^ Fintype.card s := by
+      exact (card_le_card (subset_biUnion_of_mem (piAntidiag univ) (self_mem_range_succ _))).trans
+        (card_biUnion_range_piAntidiag_le _)
+    calc (∑ i, f i) ^ (∑ i, f i) = ∑ l ∈ univ.piAntidiag (∑ i, f i),
+          multinomial univ l * ∏ i, f i ^ l i := sum_pow_eq_sum_piAntidiag _ _ _
+      _ ≤ ∑ _l ∈ univ.piAntidiag (∑ i, f i), multinomial univ f * ∏ i, f i ^ f i :=
+          sum_le_sum fun l hl ↦ multinomial_mul_prod_pow_le univ (mem_piAntidiag.1 hl).1
+      _ ≤ (∑ i, f i + 1) ^ Fintype.card s * (multinomial univ f * ∏ i, f i ^ f i) := by
+          rw [sum_const, smul_eq_mul]
+          exact Nat.mul_le_mul_right _ hcard
+  simpa only [multinomial, sum_coe_sort, prod_coe_sort s (fun i ↦ (k i)!),
+    prod_coe_sort s (fun i ↦ k i ^ k i), Fintype.card_coe] using bound (fun i ↦ k i)
 
 end Nat
 

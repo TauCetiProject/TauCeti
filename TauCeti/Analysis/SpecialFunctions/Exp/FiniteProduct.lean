@@ -25,9 +25,9 @@ the relative entropy of the empirical law with respect to `m`.
 
 * `Finset.prod_pow_le_prod_factorial_mul_exp_sum_div`: `∏ xᵢ ^ nᵢ ≤ (∏ nᵢ! tⁿⁱ) exp (∑ xᵢ / t)`.
 * `Finset.sqrt_prod_pow_le_exp_of_sum_le`: the square-root form with growth rate `L`.
-* `Finset.prod_pow_eq_mul_exp`: for `N ≠ 0` and `m a > 0` wherever `c a ≠ 0`, the product
-  `∏ a, m a ^ c a` equals `∏ a, (c a / N) ^ c a` times `exp (-N D)`, where
-  `D = ∑ a, (c a / N) * log ((c a / N) / m a)`.
+* `Finset.prod_pow_eq_mul_exp`: for `N ≠ 0` and `m a > 0` for `a ∈ s` with `c a ≠ 0`, the product
+  `∏ a ∈ s, m a ^ c a` equals `∏ a ∈ s, (c a / N) ^ c a` times `exp (-N D)`, where
+  `D = ∑ a ∈ s, (c a / N) * log ((c a / N) / m a)`.
 * `Finset.norm_prod_pow_le_prod_factorial_mul_exp_sum_sq`: for real bases of either sign,
   `‖∏ xᵢ ^ nᵢ‖ ≤ (∏ nᵢ! e) exp (∑ xᵢ²)`.
 
@@ -112,21 +112,21 @@ theorem sqrt_prod_pow_le_exp_of_sum_le {ι : Type*} (s : Finset ι)
       congr 1
       ring
 
-/-- On a finite type, a product of powers `∏ a, m a ^ c a` with `m a > 0` wherever `c a ≠ 0` is
+/-- A product of powers `∏ a ∈ s, m a ^ c a` with `m a > 0` wherever `c a ≠ 0` is
 the same product for the frequencies `c a / N` times `exp (-N D)`, where `D` is the sum of
 `(c a / N) * log ((c a / N) / m a)`. -/
-theorem prod_pow_eq_mul_exp {α : Type*} [Fintype α] (m : α → ℝ) (c : α → ℕ)
+theorem prod_pow_eq_mul_exp {α : Type*} (s : Finset α) (m : α → ℝ) (c : α → ℕ)
     {N : ℕ} (hN : N ≠ 0)
-    (hm : ∀ a, c a ≠ 0 → 0 < m a) :
-    ∏ a, m a ^ c a = (∏ a, ((c a : ℝ) / N) ^ c a) *
-      Real.exp (-(N * ∑ a, (c a : ℝ) / N * Real.log ((c a : ℝ) / N / m a))) := by
+    (hm : ∀ a ∈ s, c a ≠ 0 → 0 < m a) :
+    ∏ a ∈ s, m a ^ c a = (∏ a ∈ s, ((c a : ℝ) / N) ^ c a) *
+      Real.exp (-(N * ∑ a ∈ s, (c a : ℝ) / N * Real.log ((c a : ℝ) / N / m a))) := by
   have hN' : (N : ℝ) ≠ 0 := Nat.cast_ne_zero.2 hN
   rw [mul_sum, ← sum_neg_distrib, Real.exp_sum, ← prod_mul_distrib]
-  refine prod_congr rfl fun a _ ↦ ?_
+  refine prod_congr rfl fun a ha ↦ ?_
   rcases eq_or_ne (c a) 0 with hc | hc
   · simp [hc]
   have hr : 0 < (c a : ℝ) / N / m a := div_pos (div_pos (Nat.cast_pos.2 (Nat.pos_of_ne_zero hc))
-    (Nat.cast_pos.2 (Nat.pos_of_ne_zero hN))) (hm a hc)
+    (Nat.cast_pos.2 (Nat.pos_of_ne_zero hN))) (hm a ha hc)
   rw [← mul_assoc, mul_div_cancel₀ _ hN']
   rw [Real.exp_neg, Real.exp_natCast_mul, Real.exp_log hr, ← inv_pow, ← mul_pow]
   congr 1

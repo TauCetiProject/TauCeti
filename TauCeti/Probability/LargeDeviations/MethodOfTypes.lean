@@ -104,8 +104,8 @@ private theorem exists_eq_mul_exp_of_ac (μ ν : Measure α)
     rw [← hc, sum_pow_eq_sum_piAntidiag]
     exact single_le_sum (f := fun l ↦ Nat.multinomial univ l * ∏ a, c a ^ l a)
       (fun _ _ ↦ Nat.zero_le _) (mem_piAntidiag.2 ⟨rfl, fun a _ ↦ mem_univ a⟩)
-  have hG2 := Nat.pow_le_mul_multinomial_mul_prod_pow c
-  rw [hc] at hG2
+  have hG2 := Nat.pow_le_mul_multinomial_mul_prod_pow univ c
+  rw [hc, card_univ] at hG2
   refine ⟨G / (N : ℝ) ^ N, ∑ a, (c a : ℝ) / N * Real.log ((c a : ℝ) / N / μ.real {a}),
     by positivity, (div_le_one (by positivity)).2 (by exact_mod_cast hG1), ?_, ?_, ?_⟩
   · have h1 : (1 : ℝ) ≤ ((N : ℝ) + 1) ^ Fintype.card α * (G / (N : ℝ) ^ N) := by
@@ -124,8 +124,8 @@ private theorem exists_eq_mul_exp_of_ac (μ ν : Measure α)
     congr 1
     simp only [ENNReal.toReal_mul, ENNReal.toReal_natCast, ENNReal.toReal_prod,
       ENNReal.toReal_pow, measureReal_def]
-    rw [prod_pow_eq_mul_exp _ c (Nat.succ_ne_zero n) fun a h ↦ ENNReal.toReal_pos (hac a h)
-      (measure_ne_top _ _), ← mul_assoc]
+    rw [prod_pow_eq_mul_exp univ _ c (Nat.succ_ne_zero n) fun a _ h ↦
+      ENNReal.toReal_pos (hac a h) (measure_ne_top _ _), ← mul_assoc]
     congr 1
     simp only [G, div_pow, prod_div_distrib, prod_pow_eq_pow_sum, hc]
     push_cast [N]
