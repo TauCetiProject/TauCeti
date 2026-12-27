@@ -17,6 +17,10 @@ public import TauCeti.Geometry.Symplectic.Complex.InnerProductSpace
 A real bundle metric becomes invariant under multiplication by `i` after averaging with its
 pullback by `i`. The original real and complex scalar actions and fibre topology are retained.
 The invariant metric gives the native complex inner product with that same real norm.
+Real scalar actions compatible with the complex ones are the restrictions of scalars
+(`TauCeti.eq_complexToReal_of_isScalarTower`), so the real part of that inner product is again
+a smooth Riemannian metric
+(`Bundle.ContMDiffRiemannianMetric.isContMDiffRiemannianBundle_rclikeToReal`).
 
 ## References
 
@@ -29,6 +33,20 @@ public noncomputable section
 
 open Bundle
 open scoped Manifold ContDiff
+
+namespace TauCeti
+
+/-- **Compatible real structures are restrictions of scalars.** A family of real module structures
+on complex vector spaces `V x` that form scalar towers `ℝ → ℂ → V x` is the restriction of the
+complex scalar multiplications to `ℝ`. -/
+theorem eq_complexToReal_of_isScalarTower {ι : Type*} {V : ι → Type*} [∀ x, AddCommGroup (V x)]
+    [∀ x, Module ℂ (V x)] (inst : ∀ x, Module ℝ (V x)) [∀ x, IsScalarTower ℝ ℂ (V x)] :
+    inst = fun x ↦ Module.complexToReal (V x) := by
+  funext x
+  ext r v
+  exact (algebraMap_smul ℂ r v).symm
+
+end TauCeti
 
 namespace Bundle.ContMDiffRiemannianMetric
 
@@ -150,10 +168,7 @@ theorem isContMDiffRiemannianBundle_rclikeToReal (g : ContMDiffRiemannianMetric 
     letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (V x)
     IsContMDiffRiemannianBundle IB n F V := by
   -- The given real scalar multiplications are the restrictions of the complex ones.
-  obtain rfl : ‹∀ x, Module ℝ (V x)› = fun x ↦ Module.complexToReal (V x) := by
-    funext x
-    ext r v
-    exact (algebraMap_smul ℂ r v).symm
+  obtain rfl := TauCeti.eq_complexToReal_of_isScalarTower ‹∀ x, Module ℝ (V x)›
   let : RiemannianBundle V := ⟨g.toRiemannianMetric⟩
   let := g.complexInnerProductSpace hI
   let := fun x ↦ InnerProductSpace.rclikeToReal ℂ (V x)

@@ -26,10 +26,11 @@ the principal symbol `σ_m(P)`, with constants independent of `P`:
 
 * the readings of `σ_m(P)` over a compact set of positions and nonzero frequencies, in any chart of
   `M` and any trivializations of `E` and `F`, are bounded by `C ‖T_P - K‖` for every compact
-  operator `K` (`TauCeti.exists_forall_norm_chartFrameReading_le_mul_norm_sub`);
+  operator `K`
+  (`TauCeti.exists_forall_norm_chartFrameReading_le_mul_norm_sectionChartSobolevExtension_sub`);
 * if the readings of `σ_m(P)` at the unit frequencies over the supports of a partition of unity are
   bounded by `r`, there is a compact operator `K` with `‖T_P - K‖ ≤ C r`
-  (`TauCeti.exists_forall_exists_isCompactOperator_norm_sub_le`).
+  (`TauCeti.exists_forall_exists_isCompactOperator_norm_sectionChartSobolevExtension_sub_le`).
 
 Neither statement involves a metric on `M`, `E` or `F`, or a measure on `M`. The norms of the
 Sobolev spaces depend on the chart and frame data that define them, so only an estimate up to
@@ -40,19 +41,18 @@ distance is equal to the supremum of `‖σ₀(P)(x, ξ)‖`
 The argument reduces to that case. Choose metrics on `M`, `E` and `F`, and invertible elliptic
 operators `A` of order `-s` on `Γ(E)` and `B` of order `s - m` on `Γ(F)`
 (`TauCeti.exists_monoidHom_sectionClassicalPrincipalSymbol_eq_norm_rpow_smul`). They extend to
-isomorphisms `L²(M; E) ≃ H^s(M; E)` and `H^{s - m}(M; F) ≃ L²(M; F)`, which carry `T_P` to the
+isomorphisms `L²(M; E) ≃ H^s(M; E)` and `H^{s - m}(M; F) ≃ L²(M; F)`
+(`TauCeti.exists_continuousLinearEquiv_toSectionChartSobolevSpace_eq`), which carry `T_P` to the
 extension of the operator `B P A` of order `0`, and compact operators to compact operators. The
 symbols of `A`, `B` and their inverses have bounded readings over compact sets, so the readings of
 `σ_m(P)` and of `σ₀(B P A) = σ_{s - m}(B) σ_m(P) σ_{-s}(A)` bound each other.
 
 ## Main results
 
-* `TauCeti.exists_continuousLinearEquiv_toSectionChartSobolevSpace_eq`: an invertible operator of
-  order `a` whose inverse has order `-a` extends to an isomorphism `H^s(M; E) ≃ H^{s - a}(M; E)`.
-* `TauCeti.exists_forall_norm_chartFrameReading_le_mul_norm_sub`: the principal symbol is bounded by
-  the distance to the compact operators.
-* `TauCeti.exists_forall_exists_isCompactOperator_norm_sub_le`: a bound for the principal symbol
-  gives a compact operator at a comparable distance.
+* `TauCeti.exists_forall_norm_chartFrameReading_le_mul_norm_sectionChartSobolevExtension_sub`: the
+  principal symbol is bounded by the distance to the compact operators.
+* `TauCeti.exists_forall_exists_isCompactOperator_norm_sectionChartSobolevExtension_sub_le`: a bound
+  for the principal symbol gives a compact operator at a comparable distance.
 
 ## References
 
@@ -73,49 +73,6 @@ namespace TauCeti
 open Bundle.Trivialization (chartFrameDomain chartFrameReading chartFrameReading_apply
   chartFrameReading_comp frameReading_apply mem_chartFrameDomain
   tsupport_prod_sphere_subset_chartFrameDomain)
-
-/-! ### Invertible operators as isomorphisms of Sobolev spaces -/
-
-section Units
-
-variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpace n) M]
-  [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M]
-  {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V] [FiniteDimensional ℂ V]
-  {E : M → Type*} [TopologicalSpace (TotalSpace V E)] [∀ x, AddCommGroup (E x)]
-  [∀ x, Module ℝ (E x)] [∀ x, Module ℂ (E x)] [∀ x, TopologicalSpace (E x)] [FiberBundle V E]
-  [VectorBundle ℝ V E] [VectorBundle ℂ V E] [ContMDiffVectorBundle ∞ V E 𝓘(ℝ, CoordinateSpace n)]
-  {ι κ : Type*} [Fintype ι] [Fintype κ]
-  {e : κ → OpenPartialHomeomorph M (CoordinateSpace n)}
-  {he : ∀ i, e i ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M}
-  {ψ : ∀ i, 𝓓(⟨(e i).target, (e i).open_target⟩, ℝ)} {t : κ → Trivialization V (π V E)}
-  [∀ i, MemTrivializationAtlas (t i)] {ρ : κ → C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯}
-  {hρ : ∀ i, tsupport (ρ i) ⊆ (t i).baseSet} {b : Module.Basis ι ℂ V}
-
-/-- **Invertible operators shift the Sobolev scale.** Let `A` be an invertible operator on `Γ(E)`
-such that `A` is a classical pseudodifferential operator of order `a` and `A⁻¹` one of order `-a`.
-For every real `s`, `A` extends to an isomorphism `H^s(M; E) ≃ H^{s - a}(M; E)`. -/
-theorem exists_continuousLinearEquiv_toSectionChartSobolevSpace_eq
-    {A : (Module.End ℂ Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯)ˣ} {a : ℝ}
-    (hA : A.val ∈ sectionClassicalPseudodifferentialOperators a)
-    (hA' : A⁻¹.val ∈ sectionClassicalPseudodifferentialOperators (-a))
-    (hψ : ∀ x, ∑ i, (e i).cutoffPullback (he i) (ψ i) 1 x = 1)
-    (hρψ : ∀ i, ∀ y ∈ tsupport (ψ i), ρ i ((e i).symm y) = 1) {s q : ℝ} (hq : q = s - a) :
-    ∃ L : sectionChartSobolevSpace he ψ t ρ hρ b s ≃L[ℂ] sectionChartSobolevSpace he ψ t ρ hρ b q,
-      ∀ u, L (toSectionChartSobolevSpace he ψ t ρ hρ b s u) =
-        toSectionChartSobolevSpace he ψ t ρ hρ b q (A.val u) := by
-  -- The bounds of `A` and `A⁻¹` between the Sobolev norms of smooth sections.
-  have h₁ := exists_norm_sectionChartReading_apply_le (t := t) (hρ := hρ) (b := b) (he' := he)
-    (φ := ψ) (t' := t) (hχ := hρ) (b' := b) hA hψ hρψ hq.le
-  have h₂ := exists_norm_sectionChartReading_apply_le (t := t) (hρ := hρ) (b := b) (he' := he)
-    (φ := ψ) (t' := t) (hχ := hρ) (b' := b) (s := q) (q := s) hA' hψ hρψ (by linarith)
-  exact ⟨(LinearMap.GeneralLinearGroup.generalLinearEquiv ℂ _ A).extend
-    (toSectionChartSobolevSpace he ψ t ρ hρ b s) (toSectionChartSobolevSpace he ψ t ρ hρ b q)
-    (denseRange_toSectionChartSobolevSpace he ψ t ρ hρ b s) (by simpa using h₁)
-    (denseRange_toSectionChartSobolevSpace he ψ t ρ hρ b q)
-    (by simpa only [LinearMap.norm_toRangeClosure] using! h₂),
-    fun u ↦ LinearEquiv.extend_eq ..⟩
-
-end Units
 
 /-! ### Symbols of threefold compositions -/
 
@@ -175,11 +132,10 @@ private theorem exists_forall_norm_chartFrameReading_comp_comp_le
   rw [hσ, t.chartFrameReading_comp t' t' _ _ (hQt' z hz).1.2.2,
     t.chartFrameReading_comp t t' _ _ (hQt' z hz).1.2.1]
   calc _ ≤ ‖chartFrameReading t' t' c (sectionClassicalPrincipalSymbol b B) z‖ *
-        (‖chartFrameReading t t' c (sectionClassicalPrincipalSymbol m P) z‖ *
-          ‖chartFrameReading t t c (sectionClassicalPrincipalSymbol a A) z‖) :=
-        (ContinuousLinearMap.opNorm_comp_le _ _).trans (mul_le_mul_of_nonneg_left
-          (ContinuousLinearMap.opNorm_comp_le _ _) (norm_nonneg _))
-    _ ≤ |C₂| * (‖chartFrameReading t t' c (sectionClassicalPrincipalSymbol m P) z‖ * |C₁|) := by
+        ‖chartFrameReading t t' c (sectionClassicalPrincipalSymbol m P) z‖ *
+          ‖chartFrameReading t t c (sectionClassicalPrincipalSymbol a A) z‖ :=
+        ContinuousLinearMap.opNorm_comp_comp_le _ _ _
+    _ ≤ |C₂| * ‖chartFrameReading t t' c (sectionClassicalPrincipalSymbol m P) z‖ * |C₁| := by
         gcongr
         · exact (hC₂ z hz).trans (le_abs_self _)
         · exact (hC₁ z hz).trans (le_abs_self _)
@@ -383,9 +339,11 @@ private theorem exists_sectionLpExtension_comp_comp_eq [SecondCountableTopology 
     rw [hinv']
     exact (hΛ' _).1
   obtain ⟨L, hL⟩ := exists_continuousLinearEquiv_toSectionChartSobolevSpace_eq (t := t) (hρ := hρ)
-    (b := b) hA hA' hψ hρψ (s := 0) (q := s) (by ring)
+    (b := b) (t' := t) (hχ := hρ) (b' := b) hA hA' (Units.inv_mul _) (Units.mul_inv _) hψ hρψ hψ hρψ
+    (s := 0) (q := s) (by ring)
   obtain ⟨L', hL'⟩ := exists_continuousLinearEquiv_toSectionChartSobolevSpace_eq (t := t')
-    (hρ := hχ) (b := b') hB hB' hφ hχφ (s := s - m) (q := 0) (by ring)
+    (hρ := hχ) (b := b') (t' := t') (hχ := hχ) (b' := b') hB hB' (Units.inv_mul _) (Units.mul_inv _)
+    hφ hχφ hφ hχφ (s := s - m) (q := 0) (by ring)
   refine ⟨Λ (.ofAdd (-s)), Λ' (.ofAdd (s - m)), hA, by simpa using hA', hB, by simpa using hB',
     (sectionChartSobolevSpaceZeroEquivLpSection μ he ψ t ρ hρ b hμ hψ hρψ).symm.trans L,
     L'.trans (sectionChartSobolevSpaceZeroEquivLpSection μ he' φ t' χ hχ b' hμ hφ hχφ),
@@ -402,21 +360,10 @@ private theorem exists_sectionLpExtension_comp_comp_eq [SecondCountableTopology 
     sectionChartSobolevExtension_toSectionChartSobolevSpace_of_mem hP hψ hρψ le_rfl, hL',
     sectionChartSobolevSpaceZeroEquivLpSection_toSectionChartSobolevSpace]
 
-/-- Composing two operators with fixed operators on both sides changes their distance by at most the
-norms of these. -/
-private theorem norm_comp_comp_sub_comp_comp_le {X₁ X₂ Y₁ Y₂ : Type*} [NormedAddCommGroup X₁]
-    [NormedSpace ℂ X₁] [NormedAddCommGroup X₂] [NormedSpace ℂ X₂] [NormedAddCommGroup Y₁]
-    [NormedSpace ℂ Y₁] [NormedAddCommGroup Y₂] [NormedSpace ℂ Y₂] (S : Y₁ →L[ℂ] Y₂)
-    (T K : X₁ →L[ℂ] Y₁) (R : X₂ →L[ℂ] X₁) :
-    ‖S ∘L T ∘L R - S ∘L K ∘L R‖ ≤ ‖S‖ * ‖R‖ * ‖T - K‖ := by
-  rw [← ContinuousLinearMap.comp_sub, ← ContinuousLinearMap.sub_comp]
-  calc _ ≤ ‖S‖ * (‖T - K‖ * ‖R‖) := (ContinuousLinearMap.opNorm_comp_le _ _).trans
-        (mul_le_mul_of_nonneg_left (ContinuousLinearMap.opNorm_comp_le _ _) (norm_nonneg _))
-    _ = _ := by ring
-
 /-- The bound of the principal symbol of an operator of order `m` by the distance to a compact
 operator, for bundles with smooth Hermitian metrics over a Riemannian manifold. -/
-private theorem exists_forall_norm_chartFrameReading_le_mul_norm_sub_of_hermitian
+private theorem
+    exists_forall_norm_chartFrameReading_le_mul_norm_sectionChartSobolevExtension_sub_of_hermitian
     [SecondCountableTopology M] [MeasurableSpace M] [BorelSpace M] {μ : Measure M}
     [IsFiniteMeasure μ] [ContinuousFiberNorm V E] [ContinuousFiberNorm W F]
     (hμ : HasSmoothPositiveDensity (CoordinateSpace n) μ)
@@ -463,12 +410,13 @@ private theorem exists_forall_norm_chartFrameReading_le_mul_norm_sub_of_hermitia
   refine (h₂ _ hP₀ (Ψ.toContinuousLinearMap ∘L K ∘L Φ.toContinuousLinearMap)
     ((hK.comp_clm _).clm_comp _) z hz).trans ?_
   gcongr
-  rw [hext P hP]
-  exact norm_comp_comp_sub_comp_comp_le _ _ _ _
+  rw [hext P hP, ← ContinuousLinearMap.comp_sub, ← ContinuousLinearMap.sub_comp, mul_right_comm]
+  exact ContinuousLinearMap.opNorm_comp_comp_le _ _ _
 
 /-- A bound for the principal symbol of an operator of order `m` gives a compact operator at a
 comparable distance, for bundles with smooth Hermitian metrics over a Riemannian manifold. -/
-private theorem exists_forall_exists_isCompactOperator_norm_sub_le_of_hermitian
+private theorem
+    exists_forall_exists_isCompactOperator_norm_sectionChartSobolevExtension_sub_le_of_hermitian
     [SecondCountableTopology M] [MeasurableSpace M] [BorelSpace M] {μ : Measure M}
     [IsFiniteMeasure μ] [ContinuousFiberNorm V E] [ContinuousFiberNorm W F]
     (hμ : HasSmoothPositiveDensity (CoordinateSpace n) μ)
@@ -521,9 +469,9 @@ private theorem exists_forall_exists_isCompactOperator_norm_sub_le_of_hermitian
     simp
   refine ⟨Ψ.symm.toContinuousLinearMap ∘L K₀ ∘L Φ.symm.toContinuousLinearMap,
     (hK₀.comp_clm Φ.symm.toContinuousLinearMap).clm_comp Ψ.symm.toContinuousLinearMap, ?_⟩
-  rw [hT]
-  refine (norm_comp_comp_sub_comp_comp_le _ _ _ _).trans ?_
-  rw [mul_assoc _ _ r, mul_assoc C₂]
+  rw [hT, ← ContinuousLinearMap.comp_sub, ← ContinuousLinearMap.sub_comp]
+  refine (ContinuousLinearMap.opNorm_comp_comp_le _ _ _).trans ?_
+  rw [mul_right_comm, mul_assoc _ _ r, mul_assoc C₂]
   gcongr
 
 end Reduction
@@ -626,13 +574,7 @@ private theorem exists_essentialNorm_bounds [NeZero n]
   have : SecondCountableTopology M :=
     ChartedSpace.secondCountable_of_sigmaCompact (CoordinateSpace n) M
   -- A Riemannian metric on `M`, whose volume has a smooth positive density.
-  obtain ⟨g⟩ := nonempty_contMDiffRiemannianMetric (IB := 𝓘(ℝ, CoordinateSpace n)) (n := ⊤)
-    (F := CoordinateSpace n) (E := fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x)
-  let : RiemannianBundle (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x) :=
-    ⟨g.toRiemannianMetric⟩
-  have : IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ (CoordinateSpace n)
-      (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x) :=
-    Bundle.instIsContMDiffRiemannianBundle g
+  refine of_forall_riemannianBundle (I := 𝓘(ℝ, CoordinateSpace n)) (M := M) fun {_ _} ↦ ?_
   have : IsContinuousRiemannianBundle (CoordinateSpace n)
       (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x) :=
     IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := 𝓘(ℝ, CoordinateSpace n))
@@ -640,14 +582,8 @@ private theorem exists_essentialNorm_bounds [NeZero n]
   have hμ : HasSmoothPositiveDensity (CoordinateSpace n)
       (riemannianVolume 𝓘(ℝ, CoordinateSpace n) M) := hasSmoothPositiveDensity_riemannianVolume
   -- The real scalar multiplications of the fibres are the restrictions of the complex ones.
-  obtain rfl : mE = fun x ↦ Module.complexToReal (E x) := by
-    funext x
-    ext r v
-    exact (algebraMap_smul ℂ r v).symm
-  obtain rfl : mF = fun x ↦ Module.complexToReal (F x) := by
-    funext x
-    ext r v
-    exact (algebraMap_smul ℂ r v).symm
+  obtain rfl := eq_complexToReal_of_isScalarTower mE
+  obtain rfl := eq_complexToReal_of_isScalarTower mF
   have := VectorBundle.isTopologicalAddGroup ℝ V E
   have := VectorBundle.continuousSMul ℝ V E
   have := VectorBundle.continuousSMul ℂ V E
@@ -660,9 +596,11 @@ private theorem exists_essentialNorm_bounds [NeZero n]
   let := gE.complexInnerProductSpace hgE
   let : RiemannianBundle F := ⟨gF.toRiemannianMetric⟩
   let := gF.complexInnerProductSpace hgF
-  exact ⟨exists_forall_norm_chartFrameReading_le_mul_norm_sub_of_hermitian hμ hE hF hψ hρψ hφ hχφ
-      m s,
-    exists_forall_exists_isCompactOperator_norm_sub_le_of_hermitian hμ hE hF hψ hρψ hφ hχφ m s⟩
+  exact
+    ⟨exists_forall_norm_chartFrameReading_le_mul_norm_sectionChartSobolevExtension_sub_of_hermitian
+      hμ hE hF hψ hρψ hφ hχφ m s,
+    exists_forall_exists_isCompactOperator_norm_sectionChartSobolevExtension_sub_le_of_hermitian
+      hμ hE hF hψ hρψ hφ hχφ m s⟩
 
 /-- **The principal symbol is bounded by the distance to the compact operators.** Let `c` be a chart
 of a compact manifold, `t₀`, `t₀'` trivializations of `E`, `F`, and `Q` a compact set of positions
@@ -670,7 +608,7 @@ over their base sets and nonzero frequencies. There is a constant `C` such that 
 pseudodifferential operator `P : Γ(E) → Γ(F)` of order `m`, with extension
 `T_P : H^s(M; E) → H^{s - m}(M; F)`, and every compact operator `K` between these Sobolev spaces,
 the readings of `σ_m(P)` over `Q` are bounded by `C ‖T_P - K‖`. -/
-theorem exists_forall_norm_chartFrameReading_le_mul_norm_sub
+theorem exists_forall_norm_chartFrameReading_le_mul_norm_sectionChartSobolevExtension_sub
     (hψ : ∀ x, ∑ i, (e i).cutoffPullback (he i) (ψ i) 1 x = 1)
     (hρψ : ∀ i, ∀ y ∈ tsupport (ψ i), ρ i ((e i).symm y) = 1)
     (hφ : ∀ x, ∑ j, (e' j).cutoffPullback (he' j) (φ j) 1 x = 1)
@@ -699,7 +637,7 @@ trivializations `Tᵢ`, `T'ᵢ` of `E`, `F`. There is a constant `C` such that f
 pseudodifferential operator `P : Γ(E) → Γ(F)` of order `m`, with extension
 `T_P : H^s(M; E) → H^{s - m}(M; F)`, a bound `r` for the readings of `σ_m(P)` at the unit
 frequencies over the supports of the `θᵢ` gives a compact operator `K` with `‖T_P - K‖ ≤ C r`. -/
-theorem exists_forall_exists_isCompactOperator_norm_sub_le
+theorem exists_forall_exists_isCompactOperator_norm_sectionChartSobolevExtension_sub_le
     (hψ : ∀ x, ∑ i, (e i).cutoffPullback (he i) (ψ i) 1 x = 1)
     (hρψ : ∀ i, ∀ y ∈ tsupport (ψ i), ρ i ((e i).symm y) = 1)
     (hφ : ∀ x, ∑ j, (e' j).cutoffPullback (he' j) (φ j) 1 x = 1)

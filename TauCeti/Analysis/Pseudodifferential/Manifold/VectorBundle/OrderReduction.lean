@@ -161,10 +161,7 @@ theorem exists_monoidHom_sectionClassicalPrincipalSymbol_eq_norm_rpow_smul :
           sectionClassicalPrincipalSymbol z (Λ (.ofAdd z)).val x ξ =
             ((‖ξ‖ ^ z : ℝ) : ℂ) • LinearMap.id := by
   -- The real scalar multiplication of the fibres is the restriction of the complex one.
-  obtain rfl : mR = fun x ↦ Module.complexToReal (E x) := by
-    funext x
-    ext r v
-    exact (algebraMap_smul ℂ r v).symm
+  obtain rfl := eq_complexToReal_of_isScalarTower mR
   have : ∀ x, ContinuousConstSMul ℂ (E x) := fun x ↦
     have := VectorBundle.continuousSMul ℂ V E x
     inferInstance

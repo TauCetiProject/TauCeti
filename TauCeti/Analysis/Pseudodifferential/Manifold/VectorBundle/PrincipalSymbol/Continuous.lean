@@ -33,8 +33,6 @@ and `u ≠ 0`.
 
 ## Main definitions
 
-* `Bundle.Trivialization.chartFrameDomain`: the positions over the base sets of two trivializations
-  and the nonzero frequencies, in a chart.
 * `TauCeti.continuousSectionHomogeneousCotangentSymbols n V E W F m`: the continuous positively
   homogeneous `Hom(E, F)`-valued symbols of degree `m` on the cotangent bundle.
 
@@ -57,49 +55,6 @@ noncomputable section
 
 open Bundle Set TauCeti
 open scoped ContDiff Manifold Distributions Topology
-
-/-! ### The domain of the readings -/
-
-namespace Bundle.Trivialization
-
-section Domain
-
-variable {n : ℕ} {M V W : Type*} [TopologicalSpace M] [TopologicalSpace V] [TopologicalSpace W]
-  {E : M → Type*} [TopologicalSpace (TotalSpace V E)] {F : M → Type*}
-  [TopologicalSpace (TotalSpace W F)]
-
-/-- The domain of the readings in a chart `c` of `M` and trivializations `t`, `t'` of `E`, `F`: the
-pairs `(y, u)` of a position `y` in the target of `c` with `c⁻¹ y` in the base sets of `t` and `t'`,
-and a frequency `u ≠ 0`. -/
-def chartFrameDomain (t : Trivialization V (π V E)) (t' : Trivialization W (π W F))
-    (c : OpenPartialHomeomorph M (CoordinateSpace n)) :
-    Set (CoordinateSpace n × CoordinateSpace n) :=
-  (c.target ∩ c.symm ⁻¹' (t.baseSet ∩ t'.baseSet)) ×ˢ {u | u ≠ 0}
-
-variable {t : Trivialization V (π V E)} {t' : Trivialization W (π W F)}
-  {c : OpenPartialHomeomorph M (CoordinateSpace n)}
-
-@[simp]
-theorem mem_chartFrameDomain {z : CoordinateSpace n × CoordinateSpace n} :
-    z ∈ t.chartFrameDomain t' c ↔
-      (z.1 ∈ c.target ∧ c.symm z.1 ∈ t.baseSet ∧ c.symm z.1 ∈ t'.baseSet) ∧ z.2 ≠ 0 :=
-  Iff.rfl
-
-variable (t t' c) in
-theorem isOpen_chartFrameDomain : IsOpen (t.chartFrameDomain t' c) :=
-  (c.isOpen_inter_preimage_symm (t.open_baseSet.inter t'.open_baseSet)).prod isOpen_ne
-
-/-- The positions over the support of a chart cutoff `θ` and the unit frequencies lie in the domain
-of the readings when the image of the support lies in the base sets. -/
-theorem tsupport_prod_sphere_subset_chartFrameDomain {θ : 𝓓(⟨c.target, c.open_target⟩, ℝ)}
-    (hθ : c.symm '' tsupport θ ⊆ t.baseSet ∩ t'.baseSet) :
-    tsupport θ ×ˢ Metric.sphere (0 : CoordinateSpace n) 1 ⊆ t.chartFrameDomain t' c :=
-  fun z hz ↦ ⟨⟨θ.tsupport_subset hz.1, hθ (mem_image_of_mem _ hz.1)⟩,
-    ne_zero_of_mem_unit_sphere ⟨z.2, hz.2⟩⟩
-
-end Domain
-
-end Bundle.Trivialization
 
 namespace TauCeti
 

@@ -30,26 +30,28 @@ positively homogeneous `Hom(E, F)`-valued symbols of degree `m`
 
 The symbol extends since the readings of `σ_m(P)` over a compact set of positions and nonzero
 frequencies are bounded by a multiple of `‖T_P‖`
-(`TauCeti.exists_forall_norm_chartFrameReading_le_mul_norm_sub`), and the extended symbols are
-continuous as locally uniform limits of smooth ones. The kernel consists of compact operators since
-the distance from `T_P` to the compact operators is bounded by a multiple of the size of `σ_m(P)`
-(`TauCeti.exists_forall_exists_isCompactOperator_norm_sub_le`). By the same estimate every symbol
-`σ_m(P)` is the symbol of an operator `T_P - K` whose norm is bounded by its size. Every continuous
-homogeneous symbol is a limit of principal symbols `σ_m(P)`
+(`TauCeti.exists_forall_norm_chartFrameReading_le_mul_norm_sectionChartSobolevExtension_sub`), and
+the extended symbols are continuous as locally uniform limits of smooth ones. The kernel consists of
+compact operators since the distance from `T_P` to the compact operators is bounded by a multiple of
+the size of `σ_m(P)`
+(`TauCeti.exists_forall_exists_isCompactOperator_norm_sectionChartSobolevExtension_sub_le`). By the
+same estimate every symbol `σ_m(P)` is the symbol of an operator `T_P - K` whose norm is bounded by
+its size. Every continuous homogeneous symbol is a limit of principal symbols `σ_m(P)`
 (`TauCeti.exists_mem_forall_dist_chartFrameReading_lt`), so by successive approximation it is the
 symbol of an operator in `𝒫^m_s`.
 
 ## Main definitions
 
-* `TauCeti.sectionChartSobolevExtensionLinearMap`: the linear map `P ↦ T_P` from the classical
-  operators of order `m` to the bounded operators `H^s(M; E) → H^{s - m}(M; F)`. The space `𝒫^m_s`
-  is its `LinearMap.rangeClosure`.
-* `TauCeti.sectionPseudodifferentialOperatorClosure`: the space `𝒫^m_s`.
+* `TauCeti.sectionPseudodifferentialOperatorClosure`: the space `𝒫^m_s`, the
+  `LinearMap.rangeClosure` of the linear map `P ↦ T_P`
+  (`TauCeti.sectionChartSobolevExtensionLinearMap`).
 * `TauCeti.closurePrincipalSymbol`: the principal symbol `𝒫^m_s → Σ^m(E, F)`.
 
 ## Main results
 
 * `TauCeti.coe_closurePrincipalSymbol_toRangeClosure`: the extended symbol of `T_P` is `σ_m(P)`.
+* `TauCeti.eq_closurePrincipalSymbol`: the extended symbol is the only linear map with continuous
+  readings which sends `T_P` to `σ_m(P)`.
 * `TauCeti.exists_forall_norm_chartFrameReading_closurePrincipalSymbol_le`: the readings of the
   symbol of `T` are bounded by the distance from `T` to any compact operator.
 * `TauCeti.ker_closurePrincipalSymbol`: the kernel of the extended symbol is the space of compact
@@ -76,7 +78,7 @@ namespace TauCeti
 open Bundle.Trivialization (chartFrameDomain chartFrameReading
   tsupport_prod_sphere_subset_chartFrameDomain)
 
-/-! ### The extensions as a linear map -/
+/-! ### The norm closure of the extensions -/
 
 section LinearMap
 
@@ -103,27 +105,6 @@ variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpa
   (hχ : ∀ j, tsupport (χ j) ⊆ (t' j).baseSet) (b' : Module.Basis τ ℂ W)
   (hψ : ∀ x, ∑ i, (e i).cutoffPullback (he i) (ψ i) 1 x = 1)
   (hρψ : ∀ i, ∀ y ∈ tsupport (ψ i), ρ i ((e i).symm y) = 1) (m s : ℝ)
-
-/-- **The extensions to Sobolev spaces as a linear map.** For chart and frame data on `E` forming a
-partition, the linear map which sends a classical pseudodifferential operator `P : Γ(E) → Γ(F)` of
-order `m` to its extension `H^s(M; E) → H^{s - m}(M; F)`. The closure of its range
-(`LinearMap.rangeClosure`) is the space of operator-norm limits of these extensions. -/
-def sectionChartSobolevExtensionLinearMap :
-    sectionClassicalPseudodifferentialOperators (n := n) (V := V) (E := E) (W := W) (F := F) m
-      →ₗ[ℂ] sectionChartSobolevSpace he ψ t ρ hρ b s →L[ℂ]
-        sectionChartSobolevSpace he' φ t' χ hχ b' (s - m) where
-  toFun P := sectionChartSobolevExtension he ψ t ρ hρ b he' φ t' χ hχ b' P s (s - m)
-  map_add' P Q :=
-    sectionChartSobolevExtension_add_of_mem P.property Q.property hψ hρψ le_rfl le_rfl
-  map_smul' a P := sectionChartSobolevExtension_smul_of_mem a P.property hψ hρψ le_rfl
-
-@[simp]
-theorem sectionChartSobolevExtensionLinearMap_apply
-    (P : sectionClassicalPseudodifferentialOperators (n := n) (V := V) (E := E) (W := W) (F := F)
-      m) :
-    sectionChartSobolevExtensionLinearMap he ψ t ρ hρ b he' φ t' χ hχ b' hψ hρψ m s P =
-      sectionChartSobolevExtension he ψ t ρ hρ b he' φ t' χ hχ b' P s (s - m) :=
-  (rfl)
 
 /-- **The norm closure of the operators of order `m`.** The closed subspace of the bounded operators
 `H^s(M; E) → H^{s - m}(M; F)` formed by the operator-norm limits of extensions of classical
@@ -162,31 +143,6 @@ private theorem coe_continuousPrincipalSymbolLinearMap
   coe_sectionClassicalPrincipalSymbolLinearMap_apply P
 
 end LinearMap
-
-/-! ### A partition over trivializations -/
-
-/-- Charts of a compact manifold with cutoffs whose pullbacks add up to `1`, supported over
-trivializations of `E` and `F`. -/
-private theorem exists_charts_partition (n : ℕ) {M : Type*} [TopologicalSpace M]
-    [ChartedSpace (CoordinateSpace n) M] [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M]
-    [CompactSpace M] (V : Type*) [NormedAddCommGroup V] (E : M → Type*)
-    [TopologicalSpace (TotalSpace V E)] [∀ x, TopologicalSpace (E x)] [FiberBundle V E]
-    (W : Type*) [NormedAddCommGroup W] (F : M → Type*) [TopologicalSpace (TotalSpace W F)]
-    [∀ x, TopologicalSpace (F x)] [FiberBundle W F] : ∃ (N : ℕ) (x : Fin N → M)
-    (θ : ∀ i, 𝓓(⟨(chartAt (CoordinateSpace n) (x i)).target,
-      (chartAt (CoordinateSpace n) (x i)).open_target⟩, ℝ)),
-    (∀ i, (chartAt (CoordinateSpace n) (x i)).symm '' tsupport (θ i) ⊆
-      (trivializationAt V E (x i)).baseSet ∩ (trivializationAt W F (x i)).baseSet) ∧
-    ∀ y, ∑ i, (chartAt (CoordinateSpace n) (x i)).cutoffPullback
-      (IsManifold.chart_mem_maximalAtlas (x i)) (θ i) 1 y = 1 := by
-  obtain ⟨N, x, θ, hθU, hθ⟩ := isCompact_univ.exists_sum_cutoffPullback_eq_one_of_mem_nhds
-    (E := CoordinateSpace n) (M := M)
-    (U := fun x ↦ (trivializationAt V E x).baseSet ∩ (trivializationAt W F x).baseSet)
-    fun x _ ↦ Filter.inter_mem ((trivializationAt V E x).open_baseSet.mem_nhds
-      (FiberBundle.mem_baseSet_trivializationAt V E x))
-      ((trivializationAt W F x).open_baseSet.mem_nhds
-        (FiberBundle.mem_baseSet_trivializationAt W F x))
-  exact ⟨N, x, θ, fun i ↦ (hθU i).2, fun y ↦ hθ y (mem_univ y)⟩
 
 /-! ### The symbol of a limit -/
 
@@ -228,8 +184,9 @@ private theorem isReadingBounded_sectionChartSobolevExtensionLinearMap :
       (sectionChartSobolevExtensionLinearMap he ψ t ρ hρ b he' φ t' χ hχ b' hψ hρψ m s)
       (continuousPrincipalSymbolLinearMap (V := V) (E := E) (W := W) (F := F) m) := by
   refine isReadingBounded_iff.2 fun c hc t₀ _ t₀' _ Q hQt hQ ↦ ?_
-  obtain ⟨C, -, hC⟩ := exists_forall_norm_chartFrameReading_le_mul_norm_sub (t := t) (hρ := hρ)
-    (b := b) (t' := t') (hχ := hχ) (b' := b') hψ hρψ hφ hχφ m s hc t₀ t₀' hQ hQt
+  obtain ⟨C, -, hC⟩ :=
+    exists_forall_norm_chartFrameReading_le_mul_norm_sectionChartSobolevExtension_sub (t := t)
+    (hρ := hρ) (b := b) (t' := t') (hχ := hχ) (b' := b') hψ hρψ hφ hχφ m s hc t₀ t₀' hQ hQt
   refine ⟨C, fun P z hz ↦ ?_⟩
   have h := hC P P.property 0 isCompactOperator_zero z hz
   rwa [sub_zero, ← coe_continuousPrincipalSymbolLinearMap] at h
@@ -259,6 +216,36 @@ theorem coe_closurePrincipalSymbol_toRangeClosure
     (isReadingBounded_sectionChartSobolevExtensionLinearMap he ψ t ρ hρ b he' φ t' χ hχ b' hψ hρψ
       hφ hχφ m s) P)).trans (coe_continuousPrincipalSymbolLinearMap m P)
 
+/-- The readings of the extended symbol depend continuously on the operator in the closure. -/
+theorem continuous_chartFrameReading_closurePrincipalSymbol
+    (c : OpenPartialHomeomorph M (CoordinateSpace n))
+    (t₀ : Trivialization V (π V E)) [MemTrivializationAtlas t₀]
+    (t₀' : Trivialization W (π W F)) [MemTrivializationAtlas t₀']
+    (z : CoordinateSpace n × CoordinateSpace n) :
+    Continuous fun T ↦ chartFrameReading t₀ t₀' c
+      (closurePrincipalSymbol he ψ t ρ hρ b he' φ t' χ hχ b' hψ hρψ hφ hχφ m s T).val z :=
+  continuous_chartFrameReading_continuousSymbolExtension _ c t₀ t₀' z
+
+/-- **Uniqueness of the extended principal symbol.** A linear map from the closure of the operators
+of order `m` to the continuous homogeneous symbols whose readings depend continuously on the
+operator, and which sends every extension `T_P` to `σ_m(P)`, is the extended principal symbol. -/
+theorem eq_closurePrincipalSymbol
+    {τ : sectionPseudodifferentialOperatorClosure he ψ t ρ hρ b he' φ t' χ hχ b' hψ hρψ m s
+      →ₗ[ℂ] continuousSectionHomogeneousCotangentSymbols n V E W F m}
+    (hτ : ∀ c ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M,
+      ∀ (t₀ : Trivialization V (π V E)) [MemTrivializationAtlas t₀]
+        (t₀' : Trivialization W (π W F)) [MemTrivializationAtlas t₀'] (z),
+        Continuous fun T ↦ chartFrameReading t₀ t₀' c (τ T).val z)
+    (hτσ : ∀ P : sectionClassicalPseudodifferentialOperators (n := n) (V := V) (E := E) (W := W)
+        (F := F) m,
+      (τ (LinearMap.toRangeClosure (𝕜 := ℂ) (H := sectionChartSobolevSpace he ψ t ρ hρ b s →L[ℂ]
+          sectionChartSobolevSpace he' φ t' χ hχ b' (s - m))
+        (sectionChartSobolevExtensionLinearMap he ψ t ρ hρ b he' φ t' χ hχ b' hψ hρψ m s) P)).val =
+        sectionClassicalPrincipalSymbol m P.val) :
+    τ = closurePrincipalSymbol he ψ t ρ hρ b he' φ t' χ hχ b' hψ hρψ hφ hχφ m s :=
+  eq_continuousSymbolExtension _ hτ fun P ↦
+    Subtype.ext ((hτσ P).trans (coe_continuousPrincipalSymbolLinearMap m P).symm)
+
 variable {he ψ t ρ hρ b he' φ t' χ hχ b'}
 
 /-- **The symbol is bounded by the distance to the compact operators.** Over a compact set of
@@ -278,8 +265,9 @@ theorem exists_forall_norm_chartFrameReading_closurePrincipalSymbol_le
       ‖chartFrameReading t₀ t₀' c
         (closurePrincipalSymbol he ψ t ρ hρ b he' φ t' χ hχ b' hψ hρψ hφ hχφ m s T).val z‖ ≤
           C * ‖T.val - K‖ := by
-  obtain ⟨C, hC₀, hC⟩ := exists_forall_norm_chartFrameReading_le_mul_norm_sub (t := t) (hρ := hρ)
-    (b := b) (t' := t') (hχ := hχ) (b' := b') hψ hρψ hφ hχφ m s hc t₀ t₀' hQ hQt
+  obtain ⟨C, hC₀, hC⟩ :=
+    exists_forall_norm_chartFrameReading_le_mul_norm_sectionChartSobolevExtension_sub (t := t)
+    (hρ := hρ) (b := b) (t' := t') (hχ := hχ) (b' := b') hψ hρψ hφ hχφ m s hc t₀ t₀' hQ hQt
   refine ⟨C, hC₀, fun T K hK z hz ↦ norm_chartFrameReading_continuousSymbolExtension_le
     (isReadingBounded_sectionChartSobolevExtensionLinearMap he ψ t ρ hρ b he' φ t' χ hχ b' hψ hρψ
       hφ hχφ m s) t₀ t₀' (fun P ↦ ?_) T⟩
@@ -291,7 +279,9 @@ private theorem closurePrincipalSymbol_eq_zero_of_isCompactOperator
     {T : sectionPseudodifferentialOperatorClosure he ψ t ρ hρ b he' φ t' χ hχ b' hψ hρψ m s}
     (hT : IsCompactOperator T.val) :
     closurePrincipalSymbol he ψ t ρ hρ b he' φ t' χ hχ b' hψ hρψ hφ hχφ m s T = 0 := by
-  obtain ⟨N, x, θ, hθT, hθ⟩ := exists_charts_partition n V E W F
+  obtain ⟨N, x, θ, hθ, hθT⟩ :=
+    exists_sum_cutoffPullback_eq_one_and_image_subset_baseSet_inter (EM := CoordinateSpace n) V E
+      W F
   have h₁ := mem_continuousSectionHomogeneousCotangentSymbols_iff.1
     (closurePrincipalSymbol he ψ t ρ hρ b he' φ t' χ hχ b' hψ hρψ hφ hχφ m s T).property
   have h₀ := mem_continuousSectionHomogeneousCotangentSymbols_iff.1
@@ -322,9 +312,12 @@ theorem ker_closurePrincipalSymbol :
             s).subtype := by
   refine le_antisymm (fun T hT ↦ ?_) fun T hT ↦
     closurePrincipalSymbol_eq_zero_of_isCompactOperator hψ hρψ hφ hχφ m s hT
-  obtain ⟨N, x, θ, hθT, hθ⟩ := exists_charts_partition n V E W F
-  obtain ⟨C, -, hC⟩ := exists_forall_exists_isCompactOperator_norm_sub_le (t := t) (hρ := hρ)
-    (b := b) (t' := t') (hχ := hχ) (b' := b') hψ hρψ hφ hχφ m s
+  obtain ⟨N, x, θ, hθ, hθT⟩ :=
+    exists_sum_cutoffPullback_eq_one_and_image_subset_baseSet_inter (EM := CoordinateSpace n) V E
+      W F
+  obtain ⟨C, -, hC⟩ :=
+    exists_forall_exists_isCompactOperator_norm_sectionChartSobolevExtension_sub_le (t := t)
+    (hρ := hρ) (b := b) (t' := t') (hχ := hχ) (b' := b') hψ hρψ hφ hχφ m s
     (fun i ↦ IsManifold.chart_mem_maximalAtlas (x i)) (fun i ↦ trivializationAt V E (x i))
     (fun i ↦ trivializationAt W F (x i)) hθ hθT
   exact mem_of_continuousSymbolExtension_eq_zero (𝒦 := compactOperator (RingHom.id ℂ) _ _)
@@ -341,11 +334,14 @@ in the norm closure of the classical pseudodifferential operators of order `m`. 
 Atiyah and Singer's sequence (5.2) on the right. -/
 theorem closurePrincipalSymbol_surjective : Function.Surjective
     (closurePrincipalSymbol he ψ t ρ hρ b he' φ t' χ hχ b' hψ hρψ hφ hχφ m s) := by
-  obtain ⟨N, x, θ, hθT, hθ⟩ := exists_charts_partition n V E W F
+  obtain ⟨N, x, θ, hθ, hθT⟩ :=
+    exists_sum_cutoffPullback_eq_one_and_image_subset_baseSet_inter (EM := CoordinateSpace n) V E
+      W F
   have hc (i : Fin N) := IsManifold.chart_mem_maximalAtlas (I := 𝓘(ℝ, CoordinateSpace n))
     (n := ∞) (x i)
-  obtain ⟨C, -, hC⟩ := exists_forall_exists_isCompactOperator_norm_sub_le (t := t) (hρ := hρ)
-    (b := b) (t' := t') (hχ := hχ) (b' := b') hψ hρψ hφ hχφ m s hc
+  obtain ⟨C, -, hC⟩ :=
+    exists_forall_exists_isCompactOperator_norm_sectionChartSobolevExtension_sub_le (t := t)
+    (hρ := hρ) (b := b) (t' := t') (hχ := hχ) (b' := b') hψ hρψ hφ hχφ m s hc
     (fun i ↦ trivializationAt V E (x i)) (fun i ↦ trivializationAt W F (x i)) hθ hθT
   refine continuousSymbolExtension_surjective
     (isReadingBounded_sectionChartSobolevExtensionLinearMap he ψ t ρ hρ b he' φ t' χ hχ b' hψ hρψ
