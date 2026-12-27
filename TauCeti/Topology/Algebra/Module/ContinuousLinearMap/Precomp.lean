@@ -163,17 +163,18 @@ theorem precomp_precomp_comp_of_forall_apply_eq (u : E →L[𝕜] F)
   ext x ψ
   simp [he₁, he₂]
 
-/-- When `E` and `F` carry topological linear isomorphisms with `(E →L[𝕜] G) →L[𝕜] G` and
-`(F →L[𝕜] G) →L[𝕜] G` (for `G = 𝕜`, their strong biduals) agreeing with canonical evaluation,
-conjugating the double transpose `precomp G (precomp G u)` by these isomorphisms recovers `u`. -/
+/-- Let `e₁ : E → (E →L[𝕜] G) →L[𝕜] G` be a continuous linear map and
+`e₂ : F ≃ (F →L[𝕜] G) →L[𝕜] G` a topological linear isomorphism, both agreeing with canonical
+evaluation (for `G = 𝕜` their targets are the strong biduals). Then composing the double transpose
+`precomp G (precomp G u)` with `e₁` and with the inverse of `e₂` recovers `u`. -/
 theorem symm_comp_precomp_precomp_comp_of_forall_apply_eq (u : E →L[𝕜] F)
-    {e₁ : E ≃L[𝕜] (E →L[𝕜] G) →L[𝕜] G} {e₂ : F ≃L[𝕜] (F →L[𝕜] G) →L[𝕜] G}
+    {e₁ : E →L[𝕜] (E →L[𝕜] G) →L[𝕜] G} {e₂ : F ≃L[𝕜] (F →L[𝕜] G) →L[𝕜] G}
     (he₁ : ∀ x (φ : E →L[𝕜] G), e₁ x φ = φ x)
     (he₂ : ∀ y (ψ : F →L[𝕜] G), e₂ y ψ = ψ y) :
     e₂.symm.toContinuousLinearMap.comp
-      ((precomp G (precomp G u)).comp e₁.toContinuousLinearMap) = u :=
+      ((precomp G (precomp G u)).comp e₁) = u :=
   ((e₂.eq_toContinuousLinearMap_symm_comp u
-    ((precomp G (precomp G u)).comp e₁.toContinuousLinearMap)).2
+    ((precomp G (precomp G u)).comp e₁)).2
     (precomp_precomp_comp_of_forall_apply_eq u he₁ he₂).symm).symm
 
 end EvaluationMaps

@@ -7,7 +7,7 @@ module
 
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.Fourier.AdeleTensor.SchwartzBruhat
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.Fourier.SchwartzBruhat.Partial
-public import TauCeti.LinearAlgebra.Basis.BaseChange
+public import TauCeti.LinearAlgebra.Basis.BaseChange.Basic
 public import TauCeti.LinearAlgebra.BilinearForm.Dual.Orthogonal
 
 /-!

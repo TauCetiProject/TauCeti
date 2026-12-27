@@ -249,12 +249,13 @@ section Connectivity
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 
-/-- **Connectivity of Stiefel manifolds.** For a finite-dimensional real inner product space `E`,
+/-- **Connectivity of Stiefel manifolds.** For a real inner product space `E`,
 the Stiefel manifold `V_k(E)` is `(finrank ℝ E - k - 1)`-connected: its homotopy group indexed by
 a finite type `M` is trivial whenever `Nat.card M + k < finrank ℝ E`. -/
-theorem subsingleton_homotopyGroup_stiefel [FiniteDimensional ℝ E] {M : Type*} {k : ℕ}
+theorem subsingleton_homotopyGroup_stiefel {M : Type*} {k : ℕ}
     (h : Nat.card M + k < finrank ℝ E) (v : stiefel E k) :
     Subsingleton (HomotopyGroup M (stiefel E k) v) := by
+  have : FiniteDimensional ℝ E := .of_finrank_pos (by omega)
   let L : E ≃ₗᵢ[ℝ] EuclideanSpace ℝ (Fin (finrank ℝ E)) := (stdOrthonormalBasis ℝ E).repr
   let φ : stiefel E k ≃ₜ finiteOrthonormalFrame ℝ k (finrank ℝ E) :=
     (L.stiefelHomeomorph k).trans (stiefel.finiteOrthonormalFrameHomeomorph k (finrank ℝ E))
@@ -262,8 +263,9 @@ theorem subsingleton_homotopyGroup_stiefel [FiniteDimensional ℝ E] {M : Type*}
   exact (HomotopyGroup.homeomorphEquiv φ v).subsingleton
 
 /-- For `k < finrank ℝ E`, the Stiefel manifold `V_k(E)` is path-connected. -/
-theorem pathConnectedSpace_stiefel [FiniteDimensional ℝ E] {k : ℕ} (h : k < finrank ℝ E) :
+theorem pathConnectedSpace_stiefel {k : ℕ} (h : k < finrank ℝ E) :
     PathConnectedSpace (stiefel E k) := by
+  have : FiniteDimensional ℝ E := .of_finrank_pos (by omega)
   obtain ⟨v, hv⟩ := (nonempty_stiefel (E := E) (k := k)).2 h.le
   exact (pathConnectedSpace_iff_subsingleton_homotopyGroup_zero (N := Fin 0) ⟨v, hv⟩).2
     (subsingleton_homotopyGroup_stiefel (by simpa using h) ⟨v, hv⟩)

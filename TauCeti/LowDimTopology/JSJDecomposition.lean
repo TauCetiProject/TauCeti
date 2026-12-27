@@ -317,9 +317,7 @@ theorem JSJTheorem.card_eq {n n' : ℕ} {T : Fin n → C(Circle × Circle, M)}
       exact congrArg (· '' _) (funext Φ.finalHomeomorph_apply)))
   rw [← hcard T hT.isTorusDecomposition.pairwise_disjoint,
     ← hcard T' hT'.isTorusDecomposition.pairwise_disjoint]
-  exact Nat.card_congr (e.isQuotientMap.isCoinducing.connectedComponentsHomeomorph fun y ↦ by
-    rw [← e.image_symm, image_singleton]
-    exact isConnected_singleton).toEquiv
+  exact Nat.card_congr e.connectedComponentsCongr.toEquiv
 
 end Apply
 

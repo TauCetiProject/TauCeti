@@ -6,13 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Examples.Probability.Process.SkorokhodSpace.FiniteDimensional
-public import TauCeti.Probability.Process.SkorokhodSpace.JumpFunctional
+public import TauCeti.Probability.Process.SkorokhodSpace.Jump.Functional
 import TauCeti.Probability.Process.SkorokhodSpace.Measurable
 
 /-!
 # Checks: the jump functional and continuous limits of càdlàg paths
 
-These examples check the statements of `TauCeti.Probability.Process.SkorokhodSpace.JumpFunctional`
+These examples check the statements of `TauCeti.Probability.Process.SkorokhodSpace.Jump.Functional`
 on the paths `1_{[a, ∞)}`:
 
 * for `a > 0`, the jump functional of `1_{[a, ∞)}` is `e⁻ᵃ`, so the constant sequence at

@@ -145,9 +145,7 @@ theorem comap_extended (I : Ideal R) : (extended I).comap (algebraMap R (algebra
 
 /-- The extension of a maximal ideal to the henselization is a maximal ideal: the quotient by
 it is the residue field `R ⧸ I`. -/
-instance isMaximal_extended (I : Ideal R) [I.IsMaximal] : (extended I).IsMaximal := by
-  rw [Ideal.Quotient.maximal_ideal_iff_isField_quotient]
-  exact (RingEquiv.ofBijective _ (quotient_bijective I)).symm.toMulEquiv.isField
-    ((Ideal.Quotient.maximal_ideal_iff_isField_quotient I).mp ‹_›)
+instance isMaximal_extended (I : Ideal R) [I.IsMaximal] : (extended I).IsMaximal :=
+  isMaximal_map_of_reducedMap_bijective I (quotient_bijective I)
 
 end TauCeti.Henselization

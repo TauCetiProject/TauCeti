@@ -16,12 +16,17 @@ intersect Mathlib's measurable hull `toMeasurable μ A` with `Ω`.
 A measurable hull of `A` for a sum `μ + ν` of measures with `(μ + ν) A` finite is a measurable hull
 for each summand.
 
+For the trivial σ-algebra, the measurable hull of a nonempty set is the whole space, so every
+nonempty set has full outer measure.
+
 ## Main results
 
 * `MeasureTheory.exists_measurableSet_subset_measure_eq`: the measurable hull of `A` inside `Ω`.
 * `MeasureTheory.Measure.measure_toMeasurable_add_left`,
   `MeasureTheory.Measure.measure_toMeasurable_add_right`: a measurable hull for `μ + ν` has the
   `μ`-measure and the `ν`-measure of the set.
+* `MeasureTheory.measure_eq_measure_univ_of_eq_bot_of_nonempty`: for the trivial σ-algebra, a
+  nonempty set has the measure of the whole space.
 -/
 
 public section
@@ -40,6 +45,15 @@ theorem exists_measurableSet_subset_measure_eq {A : Set E} (hΩ : MeasurableSet 
     (measurableSet_toMeasurable μ A).inter hΩ,
     le_antisymm ((measure_mono inter_subset_left).trans_eq (measure_toMeasurable A))
       (measure_mono (subset_inter (subset_toMeasurable μ A) hA))⟩
+
+/-- For the trivial σ-algebra, every nonempty set has the measure of the whole space. -/
+theorem measure_eq_measure_univ_of_eq_bot_of_nonempty {α : Type*} {m : MeasurableSpace α}
+    (hm : m = ⊥) (μ : Measure α) {s : Set α} (hs : s.Nonempty) : μ s = μ univ := by
+  have hmeas : MeasurableSet[⊥] (toMeasurable μ s) := hm ▸ measurableSet_toMeasurable μ s
+  rw [← measure_toMeasurable s]
+  rcases MeasurableSpace.measurableSet_bot_iff.mp hmeas with h | h
+  · exact absurd h (hs.mono (subset_toMeasurable μ s)).ne_empty
+  · rw [h]
 
 namespace Measure
 

@@ -5,13 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.AlgebraicGeometry.IdealSheaf.Basic
+public import Mathlib.AlgebraicGeometry.IdealSheaf.Subscheme
+import TauCeti.AlgebraicGeometry.IdealSheaf.SubschemeMap
 
 /-!
-# Finite products of ideal sheaves
+# Finite products and intersections of ideal sheaves
 
 The support of a finite product of ideal sheaves is the union of their supports, and the open
 complement of the support of a product of two is the intersection of theirs (`compl_support_mul`).
+The support of an intersection `I ⊓ J` is also the union of the supports (`support_inf`).
 When the supports of finitely many ideal sheaves are pairwise disjoint, their
 product equals their intersection.
 This identifies the sum of section divisors with their set-theoretic union, and of disjoint
@@ -21,6 +23,18 @@ section divisors with their scheme-theoretic union.
 public section
 
 namespace AlgebraicGeometry.Scheme.IdealSheafData
+
+section
+variable {X : Scheme} {ι : Type*}
+
+/-- A finite product lies in every factor indexed by the set. -/
+theorem finset_prod_le_of_mem (J : ι → X.IdealSheafData) {s : Finset ι} {i : ι}
+    (hi : i ∈ s) : ∏ j ∈ s, J j ≤ J i := by
+  obtain ⟨K, hK⟩ := Finset.dvd_prod_of_mem J hi
+  rw [hK]
+  exact mul_le_of_le_one_right bot_le le_top
+
+end
 
 /-- The support of a finite product of ideal sheaves is the supremum of their supports. -/
 @[simp]
@@ -37,12 +51,34 @@ theorem coe_support_prod {X : Scheme} {ι : Type*} [Fintype ι] (I : ι → X.Id
     ((∏ i, I i).support : Set X) = ⋃ i, (I i).support := by
   simp
 
+section
+variable {X : Scheme} {ι : Type*} [Fintype ι] (J : ι → X.IdealSheafData)
+
+/-- The factors cover the scheme cut out by their product. -/
+theorem exists_mem_range_inclusion_prod (x : (∏ j, J j).subscheme) :
+    ∃ i, x ∈ Set.range (inclusion (finset_prod_le_of_mem J (Finset.mem_univ i))) := by
+  refine exists_mem_range_inclusion_of_support_cover
+    (fun i ↦ finset_prod_le_of_mem J (Finset.mem_univ i)) ?_ x
+  intro y hy
+  rw [← SetLike.mem_coe, coe_support_prod] at hy
+  exact Set.mem_iUnion.mp hy
+
+end
+
 /-- The open complement of the support of a product of two ideal sheaves is the intersection of
 the open complements of their supports. -/
 theorem compl_support_mul {X : Scheme} (I J : X.IdealSheafData) :
     (I * J).support.compl = I.support.compl ⊓ J.support.compl := by
   ext1
   simp
+
+/-- The support of the intersection of two ideal sheaves is the union of their supports. -/
+@[simp]
+theorem support_inf {X : Scheme} (I J : X.IdealSheafData) :
+    (I ⊓ J).support = I.support ⊔ J.support := by
+  refine le_antisymm ?_ (sup_le (support_antitone inf_le_left) (support_antitone inf_le_right))
+  rw [← support_mul]
+  exact support_antitone fun _ ↦ Ideal.mul_le_inf
 
 /-- Two ideal sheaves generate the unit ideal sheaf together if and only if their supports are
 disjoint. -/

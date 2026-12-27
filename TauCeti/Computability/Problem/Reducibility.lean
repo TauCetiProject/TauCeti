@@ -581,12 +581,13 @@ theorem codesJump_iff_tj_computableReducible {P : Problem} :
 
 /-- The identity problem strongly Weihrauch-reduces to the Turing jump problem. -/
 theorem id_strongWeihrauchReducible_tj : Problem.id ≤_sW Problem.tj := by
-  obtain ⟨f, hf, -, hpre⟩ := Set.exists_primrec_injective_preimage_jump
+  obtain ⟨f, hf, -, hfj⟩ := Set.exists_primrec_oneOneReducible_jump_uniform
   obtain ⟨Ψ, hΨ⟩ := exists_code_computesCharFun_preimage hf.to_comp
   refine ⟨.oracle, Ψ, fun X _ =>
     ⟨X, by simp, computesCharFun_oracle X, fun Y hY => ⟨X, Problem.mem_solutions_id.2 rfl, ?_⟩⟩⟩
   rw [Problem.mem_solutions_tj.1 hY]
-  simpa [hpre X] using hΨ X.jump
+  have hpre : f ⁻¹' X.jump = X := Set.ext fun x => (hfj X x).symm
+  simpa [hpre] using hΨ X.jump
 
 /-- The Turing jump problem does not `ω`-model reduce to the identity problem: the computable
 sets `REC` form a Turing ideal satisfying `Problem.id` but not `Problem.tj`. -/

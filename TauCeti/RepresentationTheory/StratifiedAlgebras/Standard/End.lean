@@ -29,7 +29,11 @@ namespace TauCeti.StratifiedAlgebras
 
 universe u v w
 
-variable {R : Type u} [Ring R] {I : Type w} [LE I]
+variable {R : Type u} [Ring R] {I : Type w}
+
+section
+
+variable [LE I]
   (D : LabelledCovers.{u, v} R I) (i : I)
 
 /-- The division condition on standard endomorphisms, without a splitness assumption. -/
@@ -43,7 +47,26 @@ theorem hasDivisionStandardEnds_def :
       ∀ f : standardQuotient D.P i ⟶ standardQuotient D.P i, f ≠ 0 → IsIso f :=
   Iff.rfl
 
-variable (hi : i ≤ i)
+end
+
+/-- The division condition passes between arbitrary relations with isomorphic
+labelled standard quotients. -/
+theorem HasDivisionStandardEnds.of_nonempty_iso_standardQuotient
+    {D : LabelledCovers.{u, v} R I} [r : LE I]
+    (h : HasDivisionStandardEnds D)
+    (s : LE I) (e : ∀ i, Nonempty ((letI := r; standardQuotient D.P i) ≅
+      (letI := s; standardQuotient D.P i))) :
+    letI := s; HasDivisionStandardEnds D := by
+  let := r
+  apply (letI := s; hasDivisionStandardEnds_def D).mpr
+  intro i
+  have he : (letI := r; standardQuotient D.P i) = (letI := s; standardQuotient D.P i) :=
+    congrArg (fun K : Submodule R (D.P i) ↦ ModuleCat.of R (D.P i ⧸ K))
+      ((nonempty_iso_standardQuotient_iff_standardKernel_eq D.P s.le i).mp (e i))
+  rw [← he]
+  exact (hasDivisionStandardEnds_def D).mp h i
+
+variable [LE I] (D : LabelledCovers.{u, v} R I) (i : I) (hi : i ≤ i)
 
 /-- The action of endomorphisms of the standard module on its simple head. -/
 noncomputable def standardHeadEndHom : End (standardQuotient D.P i) →+* End (D.L i) :=

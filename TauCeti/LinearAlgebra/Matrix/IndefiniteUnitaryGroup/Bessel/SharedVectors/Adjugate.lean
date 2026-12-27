@@ -143,7 +143,7 @@ theorem BesselNormOnePairOccursFrom.exists_mulVec_eq_and_rowPad_mulVec_eq_single
       (1 : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) K).submatrix id besselFrame *ᵥ x =
         γ.submatrix id besselFrame *ᵥ x' ∧
       rowPad (fun i : Fin (ϱ + 1) ↦ i.val < j) (frameGram T γ) *ᵥ x' = Pi.single b 1 := by
-  obtain ⟨x, x', hxx', hx'⟩ := h.exists_mulVec_eq_and_apply_eq (Pi.single b 1)
+  obtain ⟨x, x', hxx', hx', -⟩ := h.exists_mulVec_eq_and_apply_eq (Pi.single b 1)
   refine ⟨x, x', hxx', funext fun i ↦ ?_⟩
   by_cases hi : i.val < j
   · -- A row `i < j ≤ b ≤ ϱ` is neither `b` nor the last one, where `Z x'` may not vanish.

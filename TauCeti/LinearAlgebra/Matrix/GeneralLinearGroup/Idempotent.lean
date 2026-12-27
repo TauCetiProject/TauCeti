@@ -30,8 +30,9 @@ endomorphism of `Matrix n n A` (`IsIdempotentElem.cut`), hence induces a group e
 * `IsIdempotentElem.val_cutGL`: characterizing formula for the underlying matrix of `he.cutGL g`.
 * `IsIdempotentElem.det_cut`, `IsIdempotentElem.val_det_cutGL`: the determinant of the cut of a
   matrix `M` along `e` is `e * det M + (1 - e)`, in particular for `he.cutGL g`.
-* `IsIdempotentElem.val_cutGL_mulVec_smul`, `IsIdempotentElem.val_cutGL_mulVec_one_sub_smul`: the
-  cut of `g` acts as `g` on the vectors `e • v` and as the identity on the vectors `(1 - e) • v`.
+* `IsIdempotentElem.val_cutGL_mulVec_smul`, `IsIdempotentElem.val_cutGL_mulVec_one_sub_smul`,
+  `IsIdempotentElem.val_cutGL_mul_smul`, `IsIdempotentElem.val_cutGL_mul_one_sub_smul`: the cut of
+  `g` acts as `g` on `e`-scaled vectors and matrices and as the identity on `(1 - e)`-scaled ones.
 * `IsIdempotentElem.continuous_cutGL`: cutting is continuous when addition and multiplication by
   constants are.
 * `IsIdempotentElem.val_mul_cutGL_inv_mul`: patching `c` and `d` along `e` gives
@@ -61,8 +62,11 @@ endomorphism of `Matrix n n A` (`IsIdempotentElem.cut`), hence induces a group e
 ## References
 
 * L. Alpöge and L. Sernau, Lean formalization of the generalized Riemann hypothesis for Dirichlet
-  `L`-functions (`Lib/General/LinearAlgebra/IntegralLattices.lean`, `New.cutGL`),
-  <https://github.com/lsernau/grh-lean> (Apache 2.0).
+  `L`-functions (`Lib/General/LinearAlgebra/IntegralLattices.lean`, `New.cutGL`;
+  `Lib/SiegelWeil/SingularForms/UnimodularCoefficients.lean`,
+  `New.Exchange.AgreesOnClosure.closurePart_self`,
+  commit `72fead102f663d5c7a407964a13dc0cf9d977207`),
+  <https://github.com/lsernau/grh-lean> (Apache 2.0, Copyright 2026 Anthropic, PBC).
 -/
 
 public section
@@ -119,6 +123,20 @@ theorem val_cutGL_mulVec_smul (he : IsIdempotentElem e) (g : GL n A) (v : n → 
 theorem val_cutGL_mulVec_one_sub_smul (he : IsIdempotentElem e) (g : GL n A) (v : n → A) :
     (he.cutGL g).val *ᵥ ((1 - e) • v) = (1 - e) • v := by
   simp [add_mulVec, smul_mulVec, mulVec_smul, smul_smul, he.one_sub_mul_self, he.one_sub.eq]
+
+/-- On matrices of the form `e • K` the cut of `g` along `e` acts as `g`. -/
+@[simp↓]
+theorem val_cutGL_mul_smul {p : Type*} (he : IsIdempotentElem e) (g : GL n A)
+    (K : Matrix n p A) :
+    (he.cutGL g).val * (e • K) = g.val * (e • K) :=
+  Matrix.ext_col fun j ↦ he.val_cutGL_mulVec_smul g (K.col j)
+
+/-- On matrices of the form `(1 - e) • K` the cut of `g` along `e` acts as the identity. -/
+@[simp↓]
+theorem val_cutGL_mul_one_sub_smul {p : Type*} (he : IsIdempotentElem e) (g : GL n A)
+    (K : Matrix n p A) :
+    (he.cutGL g).val * ((1 - e) • K) = (1 - e) • K :=
+  Matrix.ext_col fun j ↦ he.val_cutGL_mulVec_one_sub_smul g (K.col j)
 
 /-- If addition and multiplication by constants are continuous on `A`, then cutting along an
 idempotent is continuous. -/
