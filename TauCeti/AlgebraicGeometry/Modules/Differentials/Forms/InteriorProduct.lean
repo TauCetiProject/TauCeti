@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Category.ModuleCat.Sheaf.KoszulComplex.Basic
 public import TauCeti.AlgebraicGeometry.Modules.Differentials.Forms.DeRham
 public import TauCeti.AlgebraicGeometry.Modules.Differentials.VectorField
+public import TauCeti.AlgebraicGeometry.Modules.KoszulComplex
 import TauCeti.CategoryTheory.EqToHom
 
 /-!
@@ -23,9 +23,9 @@ morphism `Ω_{X/k} ⟶ 𝒪_X`. Its Koszul differential is the interior product
   `ι_D ∘ ι_D = 0` (`interiorProduct_comp_interiorProduct`).
 * `AlgebraicGeometry.Scheme.VectorField.interiorProduct_zero_comp_differentialFormsZeroIso_hom`: on
   `1`-forms, `ι_D` is the morphism `Ω_{X/k} ⟶ 𝒪_X` corresponding to `D`.
-* `AlgebraicGeometry.Scheme.VectorField.interiorProduct_app_exteriorPowerSections_mk`: the value of
-  `ι_D` on a wedge `m₀ ∧ ⋯ ∧ mₚ` of sections of `Ω_{X/k}` over any open, and
-  `interiorProduct_app_exteriorPowerSections_mk_d` for a wedge `dv₀ ∧ ⋯ ∧ dvₚ`.
+* `AlgebraicGeometry.Scheme.VectorField.interiorProduct_app_exteriorPowerSections`: on wedges of
+  sections of `Ω_{X/k}` over any open, `ι_D` is the Koszul differential of the functional given by
+  `D`, and `interiorProduct_app_exteriorPowerSections_mk_d` is its value on `dv₀ ∧ ⋯ ∧ dvₚ`.
 * `AlgebraicGeometry.Scheme.VectorField.interiorProduct_app_differentialFormsSectionsEquiv`: over an
   affine open `U`, `ι_D` is the contraction of algebraic forms with the derivation `D_U`.
 -/
@@ -69,8 +69,7 @@ theorem interiorProduct_zero_comp_differentialFormsZeroIso_hom (D : X.VectorFiel
     D.interiorProduct 0 ≫ (differentialFormsZeroIso k (X ↘ Spec (.of k))).hom =
       (differentialFormsOneIso k X).hom ≫ (X.relativeDifferentialsHomEquiv k _).symm D := by
   rw [interiorProduct_def, differentialFormsZeroIso_hom, differentialFormsOneIso_hom]
-  simp only [Category.assoc, eqToHom_trans_assoc, eqToHom_refl, Category.id_comp]
-  exact congrArg (eqToHom (differentialForms_def k X 1) ≫ ·)
+  exact eqToHom_conjugate_comp_eqToHom_comp (C := X.Modules) _ _
     (SheafOfModules.koszulDifferential_zero_comp_exteriorPowerZeroIso_hom_app (R := X.sheaf)
       ((X.relativeDifferentialsHomEquiv k _).symm D))
 
@@ -82,29 +81,19 @@ theorem interiorProduct_comp_interiorProduct (D : X.VectorField k) (p : ℕ) :
     (SheafOfModules.koszulDifferential_comp_koszulDifferential (R := X.sheaf)
       ((X.relativeDifferentialsHomEquiv k _).symm D) p)
 
-/-- On sections over any open, `ι_D (m₀ ∧ ⋯ ∧ mₚ)` is the sum over `i` of `(-1) ^ i φ(mᵢ)` times the
-wedge of the `mⱼ` with `j ≠ i`, where `φ : Ω_{X/k} ⟶ 𝒪_X` is the morphism corresponding to `D`. -/
-theorem interiorProduct_app_exteriorPowerSections_mk (D : X.VectorField k) (U : X.Opens) (p : ℕ)
-    (m : Fin (p + 1) → Γ(X.relativeDifferentials k, U)) :
+/-- On sections over any open `U`, in particular on wedges `m₀ ∧ ⋯ ∧ mₚ` of sections of `Ω_{X/k}`,
+the interior product with `D` is the Koszul differential of the functional
+`Γ(Ω_{X/k}, U) → Γ(X, U)` given by the morphism `Ω_{X/k} ⟶ 𝒪_X` corresponding to `D`. -/
+theorem interiorProduct_app_exteriorPowerSections (D : X.VectorField k) (U : X.Opens) (p : ℕ)
+    (x : ⋀[Γ(X, U)]^(p + 1) Γ(X.relativeDifferentials k, U)) :
     (D.interiorProduct p).app U ((eqToHom (differentialForms_def k X (p + 1)).symm).app U
-        ((X.relativeDifferentials k).exteriorPowerSections U (p + 1)
-          (ModuleCat.exteriorPower.mk m))) =
-      ∑ i : Fin (p + 1), ((-1 : Γ(X, U)) ^ (i : ℕ) *
-          SheafOfModules.sectionsFunctional (R := X.sheaf)
-            ((X.relativeDifferentialsHomEquiv k _).symm D) (op U) (m i)) •
-        (eqToHom (differentialForms_def k X p).symm).app U
-          ((X.relativeDifferentials k).exteriorPowerSections U p
-            (ModuleCat.exteriorPower.mk (i.removeNth m))) := by
-  let φ := (X.relativeDifferentialsHomEquiv k (SheafOfModules.unit X.ringCatSheaf)).symm D
-  have h := SheafOfModules.koszulDifferential_val_app_mk (R := X.sheaf) φ p (op U) m
-  -- `Hom.app` of a morphism of modules is `Hom.val.app` seen through the forgetful functor.
-  have h' := (congrArg (Modules.Hom.app (X := X) (SheafOfModules.koszulDifferential φ p) U)
-    ((X.relativeDifferentials k).exteriorPowerSections_mk U _)).trans (h.trans
-      (Finset.sum_congr rfl fun i _ ↦ congrArg (_ • ·)
-        ((X.relativeDifferentials k).exteriorPowerSections_mk U _).symm))
-  refine (Modules.eqToHom_conjugate_app _ (differentialForms_def k X p) _ U _).trans
-    ((congrArg _ h').trans ?_)
-  exact (map_sum _ _ _).trans (Finset.sum_congr rfl fun i _ ↦ Modules.Hom.app_smul _ _ _)
+        ((X.relativeDifferentials k).exteriorPowerSections U (p + 1) x)) =
+      (eqToHom (differentialForms_def k X p).symm).app U
+        ((X.relativeDifferentials k).exteriorPowerSections U p
+          (koszulDifferential (SheafOfModules.sectionsFunctional (R := X.sheaf)
+            ((X.relativeDifferentialsHomEquiv k _).symm D) (op U)) p x)) :=
+  (Modules.eqToHom_conjugate_app _ (differentialForms_def k X p) _ U _).trans
+    (congrArg _ (Modules.koszulDifferential_app_exteriorPowerSections _ U p x))
 
 /-- On sections over any open, `ι_D (dv₀ ∧ ⋯ ∧ dvₚ)` is the sum over `i` of
 `(-1) ^ i D(vᵢ)` times the wedge of the `dvⱼ` with `j ≠ i`. -/
@@ -120,12 +109,19 @@ theorem interiorProduct_app_exteriorPowerSections_mk_d (D : X.VectorField k) (U 
           ((X.relativeDifferentials k).exteriorPowerSections U p
             (ModuleCat.exteriorPower.mk fun j ↦
               (X.universalDerivation k).d (X := op U) (i.removeNth v j))) := by
-  let φ := (X.relativeDifferentialsHomEquiv k (SheafOfModules.unit X.ringCatSheaf)).symm D
-  refine (D.interiorProduct_app_exteriorPowerSections_mk U p _).trans
-    (Finset.sum_congr rfl fun i _ ↦ ?_)
-  refine congrArg (fun a : Γ(X, U) ↦ ((-1 : Γ(X, U)) ^ (i : ℕ) * a) • _) ?_
-  exact (SheafOfModules.sectionsFunctional_apply (R := X.sheaf) φ (op U) _).trans
-    ((X.relativeDifferentialsHomEquiv_symm_app_d k D (v i)).trans (D.app_apply U (v i)).symm)
+  let f : Module.Dual Γ(X, U) Γ(X.relativeDifferentials k, U) :=
+    SheafOfModules.sectionsFunctional (R := X.sheaf)
+      ((X.relativeDifferentialsHomEquiv k _).symm D) (op U)
+  have hf (a : Γ(X, U)) : f ((X.universalDerivation k).d (X := op U) a) = D.app U a :=
+    (SheafOfModules.sectionsFunctional_apply (R := X.sheaf) _ (op U) _).trans
+      ((X.relativeDifferentialsHomEquiv_symm_app_d k D a).trans (D.app_apply U a).symm)
+  refine (D.interiorProduct_app_exteriorPowerSections U p _).trans ?_
+  -- `ModuleCat.exteriorPower.mk` is `exteriorPower.ιMulti` for the bundled exterior power.
+  refine (congrArg _ (congrArg _ (koszulDifferential_ιMulti f p _))).trans ?_
+  refine (congrArg _ (map_sum _ _ _)).trans ((map_sum _ _ _).trans
+    (Finset.sum_congr rfl fun i _ ↦ ?_))
+  rw [hf]
+  exact (congrArg _ (map_smul _ _ _)).trans (Modules.Hom.app_smul _ _ _)
 
 /-- Over an affine open `U`, the interior product with `D` is the contraction of algebraic
 differential forms with the linear form on `Ω[Γ(X, U)⁄k]` induced by the derivation `D_U`. -/
@@ -139,7 +135,8 @@ theorem interiorProduct_app_differentialFormsSectionsEquiv (D : X.VectorField k)
   | add ω₁ ω₂ h₁ h₂ => simp only [map_add, h₁, h₂]
   | elem c v =>
     rw [differentialFormsSectionsEquiv_elementary, Modules.Hom.app_smul,
-      interiorProduct_app_exteriorPowerSections_mk_d, DeRham.elementary_def, map_smul, map_smul, koszulDifferential_ιMulti, map_sum]
+      interiorProduct_app_exteriorPowerSections_mk_d, DeRham.elementary_def, map_smul, map_smul,
+      koszulDifferential_ιMulti, map_sum]
     refine congrArg (c • ·) (Finset.sum_congr rfl fun i _ ↦ ?_)
     rw [map_smul, differentialFormsSectionsEquiv_ιMulti,
       Derivation.liftKaehlerDifferential_comp_D]
