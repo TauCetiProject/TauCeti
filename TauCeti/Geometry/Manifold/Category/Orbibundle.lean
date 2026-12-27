@@ -141,10 +141,6 @@ noncomputable def actEquiv {x y : C} (a : x ⟶ y) [IsIso a] : V x ≃L[𝕜] V 
 theorem actEquiv_apply {x y : C} (a : x ⟶ y) [IsIso a] (v : V x) : ρ.actEquiv a v = ρ.act a v :=
   (rfl)
 
-/-- An isomorphism acts by an invertible continuous linear map. -/
-theorem isInvertible_act {x y : C} (a : x ⟶ y) [IsIso a] : (ρ.act a).IsInvertible :=
-  ⟨ρ.actEquiv a, ContinuousLinearMap.ext (ρ.actEquiv_apply a)⟩
-
 @[simp]
 theorem actEquiv_symm_apply {x y : C} (a : x ⟶ y) [IsIso a] (v : V y) :
     (ρ.actEquiv a).symm v = ρ.act (inv a) v :=

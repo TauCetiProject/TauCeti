@@ -32,9 +32,10 @@ induces the identity germ near `x`
 groupoid acts freely on its tangent frames exactly when its only ineffective arrows are identities
 (`TauCeti.IsProperEtaleGroupoid.forall_eq_id_of_fiberMap_frameAction_tangent_eq_self_iff`). The
 effective reduction is such a groupoid, so it acts freely on its tangent frames
-(`TauCeti.EffectiveQuotient.fiberMap_frameAction_tangent_eq_self_iff`). An ineffective presentation
-does not: its ineffective kernel fixes every frame, which is why the frame-bundle description of an
-orbifold as the quotient of a manifold by a compact Lie group concerns its effective reduction.
+(`TauCeti.EffectiveQuotient.fiberMap_frameAction_tangent_eq_self_iff_eq_id`). An ineffective
+presentation does not: its ineffective kernel fixes every frame, which is why the frame-bundle
+description of an orbifold as the quotient of a manifold by a compact Lie group concerns its
+effective reduction.
 
 ## Main definitions
 
@@ -48,8 +49,8 @@ orbifold as the quotient of a manifold by a compact Lie group concerns its effec
   smooth.
 * `TauCeti.IsProperEtaleGroupoid.fiberMap_frameAction_tangent_eq_self_iff`: in a proper étale Lie
   groupoid, the arrows fixing a tangent frame are the ineffective ones.
-* `TauCeti.EffectiveQuotient.fiberMap_frameAction_tangent_eq_self_iff`: the effective reduction of
-  a proper étale Lie groupoid acts freely on its tangent frames.
+* `TauCeti.EffectiveQuotient.fiberMap_frameAction_tangent_eq_self_iff_eq_id`: the effective
+  reduction of a proper étale Lie groupoid acts freely on its tangent frames.
 
 ## References
 
@@ -85,50 +86,38 @@ variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜]
   [∀ x, IsTopologicalAddGroup (V x)] [∀ x, ContinuousSMul 𝕜 (V x)]
   (ρ : Orbibundle J n F V) (m : ℕ)
 
+/-- The frames `𝕜ᵐ ≃ V x` at the points of `C`, with an arrow acting by postcomposition with its
+action on fibres. -/
+private def frames : C ⥤ Type _ where
+  obj x := (Fin m → 𝕜) ≃L[𝕜] V x
+  map a := TypeCat.ofHom fun f ↦ f.trans (ρ.actEquiv a)
+  map_id x := by ext f w; simp
+  map_comp a b := by ext f w; simp
+
+/-- The frame bundle is the total space of the functor of frames. -/
+private def framesEquiv : FrameBundle 𝕜 m F V ≃ Σ x, (frames ρ m).obj x where
+  toFun v := ⟨v.proj, v.frameEquiv⟩
+  invFun f := FrameBundle.mk f.1 f.2
+  left_inv := mk_frameEquiv
+  right_inv f := Sigma.ext rfl (heq_of_eq (frameEquiv_mk f.1 f.2))
+
 /-- The **frame action** of an orbibundle over a groupoid: an arrow `a : x ⟶ y` sends a frame
 `f : 𝕜ᵐ ≃ V x` at its source to the frame `a • f : 𝕜ᵐ ≃ V y` at its target, `f` followed by the
 action of `a` on fibres. -/
 @[instance_reducible]
-def frameAction : GroupoidAction C (proj : FrameBundle 𝕜 m F V → C) where
-  act a v h :=
-    FrameBundle.mk a.right (v.frameEquiv.trans (ρ.actEquiv (Quiver.homOfEq a.hom h rfl)))
-  p_act _ _ _ := rfl
-  act_unit v := by
-    rw [Quiver.homOfEq_rfl]
-    convert mk_frameEquiv v
-    ext w
-    simp
-  act_comp a b v ha hab := by
-    obtain ⟨al, ar, a⟩ := a
-    obtain ⟨bl, br, b⟩ := b
-    dsimp only at ha hab
-    subst ha hab
-    -- Read the composite total arrow through `Quiver.Total.comp_def`; the arrow is transported
-    -- along a proof depending on it, so it is generalized first.
-    have key : ∀ T : Quiver.Total C, T = ⟨v.proj, br, a ≫ eqToHom rfl ≫ b⟩ →
-        ∀ hT : T.left = v.proj,
-        (FrameBundle.mk T.right (v.frameEquiv.trans (ρ.actEquiv (Quiver.homOfEq T.hom hT rfl))) :
-          FrameBundle 𝕜 m F V) =
-          FrameBundle.mk br ((v.frameEquiv.trans (ρ.actEquiv a)).trans (ρ.actEquiv b)) := by
-      rintro _ rfl _
-      congr 1
-      ext w
-      simp
-    refine (key _ (Quiver.Total.comp_def _ _ _) _).trans ?_
-    -- The frame `a • v` is `FrameBundle.mk ar _` by definition, with fibre map `act a ∘ v` and
-    -- base point `ar`, so `b` acts on it without transport.
-    congr 1
-    ext w
-    simp only [ContinuousLinearEquiv.trans_apply, actEquiv_apply, frameEquiv_apply]
-    rw [FrameBundle.mk_apply, ContinuousLinearEquiv.trans_apply, actEquiv_apply, frameEquiv_apply]
-    rfl
+def frameAction : GroupoidAction C (proj : FrameBundle 𝕜 m F V → C) :=
+  -- The action of the functor of frames on its total space, transported to the frame bundle.
+  ofEquiv (p := Sigma.fst) (framesEquiv ρ m) fun _ ↦ rfl
 
 /-- **The frame action.** An arrow `a` sends a frame `v` at its source to the frame given by the
 isomorphism underlying `v` followed by the action of `a`. -/
 theorem frameAction_act (a : Quiver.Total C) (v : FrameBundle 𝕜 m F V) (h : a.left = v.proj) :
     (ρ.frameAction m).act a v h =
       FrameBundle.mk a.right (v.frameEquiv.trans (ρ.actEquiv (Quiver.homOfEq a.hom h rfl))) :=
-  (rfl)
+  -- The inverse of `framesEquiv` is `FrameBundle.mk`, and `frames` sends an arrow to
+  -- postcomposition with its action.
+  (act_ofEquiv (framesEquiv ρ m) (fun _ ↦ rfl) a v h).trans
+    (congrArg (framesEquiv ρ m).symm (act_sigma (frames ρ m) a _ _))
 
 /-- An arrow `a : x ⟶ y` sends the frame given by `f : 𝕜ᵐ ≃ V x` to the frame given by `f`
 followed by the action of `a`. -/
@@ -138,7 +127,9 @@ theorem frameAction_act_mk {x y : C} (a : x ⟶ y) (f : (Fin m → 𝕜) ≃L[�
       FrameBundle.mk y (f.trans (ρ.actEquiv a)) := by
   refine (frameAction_act ρ m _ _ _).trans ?_
   rw [frameEquiv_mk]
-  rfl
+  -- The source of `a` is the base point `x` of `FrameBundle.mk x f` by `proj_mk`, so the cast of
+  -- `a` is a cast along `rfl`, which `rw` cannot see through.
+  exact congrArg (fun g : x ⟶ y ↦ FrameBundle.mk y (f.trans (ρ.actEquiv g))) (Quiver.homOfEq_rfl a)
 
 /-- The frame vectors of `a • v` are the images under the action of `a` of the frame vectors of
 `v`, as points of the total space of `V`. -/
@@ -149,6 +140,8 @@ theorem totalSpaceMk_frameEquiv_frameAction_act (a : Quiver.Total C) (v : FrameB
       TotalSpace.mk' F a.right (ρ.act (Quiver.homOfEq a.hom h rfl) (v.frameEquiv w)) := by
   rw [frameAction_act, frameEquiv_apply, FrameBundle.mk_apply, ContinuousLinearEquiv.trans_apply,
     actEquiv_apply]
+  -- The base points agree by `proj_mk`, which `rw` cannot apply under the dependent fibre; it holds
+  -- by `rfl`, which closes the goal.
   rfl
 
 /-- **The frame action commutes with the general linear group**: acting by an arrow on a frame
@@ -199,7 +192,7 @@ private theorem inCoordinates_act_homOfEq (T : Quiver.Total C) {z : C} (hz : T.l
         (ρ.act (Quiver.homOfEq T.hom hz rfl)) =
       ContinuousLinearMap.inCoordinates F V F V x₀ T.left y₀ T.right (ρ.act T.hom) := by
   subst hz
-  rfl
+  rw [Quiver.homOfEq_rfl]
 
 /-- **Smooth families of arrows act smoothly on smooth families of frames.** If the arrows `a y`
 and the frames `v y` at their sources are `C^n` functions of a parameter `y` at `y₀`, and the
@@ -213,7 +206,8 @@ theorem contMDiffAt_frameAction_act {EM HM M : Type*} [NormedAddCommGroup EM] [N
     ContMDiffAt L (I.prod 𝓘(𝕜, (Fin m → 𝕜) →L[𝕜] F)) n
       (fun y ↦ (ρ.frameAction m).act (a y) (v y) (h y)) y₀ := by
   rw [FrameBundle.contMDiffAt_iff] at hv ⊢
-  refine ⟨ht.comp y₀ ha, fun w ↦ ?_⟩
+  refine ⟨(ht.comp y₀ ha).congr_of_eventuallyEq
+    (.of_forall fun y ↦ (ρ.frameAction m).p_act (a y) (v y) (h y)), fun w ↦ ?_⟩
   -- The action of `a y`, read in trivializations at `v y₀` and at the target of `a y₀`.
   have hψ : ContMDiffAt L 𝓘(𝕜, F →L[𝕜] F) n (fun y ↦ ContinuousLinearMap.inCoordinates F V F V
       (v y₀).proj (v y).proj (a y₀).right (a y).right
@@ -343,7 +337,7 @@ variable {E H E' H' : Type*}
 étale Lie groupoid, itself a proper étale Lie groupoid by
 `TauCeti.IsProperEtaleGroupoid.effectiveQuotient`, acts on the frames of the tangent spaces of its
 objects through its tangent orbibundle, and an arrow fixing a frame is an identity. -/
-theorem fiberMap_frameAction_tangent_eq_self_iff :
+theorem fiberMap_frameAction_tangent_eq_self_iff_eq_id :
     haveI := IsLieGroupoid.isTopologicalGroupoid I J C
     letI := chartedSpaceArrows (H := H)
       (IsProperEtaleGroupoid.isLocalDiffeomorph_source (I := I) (J := J) (C := C)).isLocalHomeomorph
