@@ -72,6 +72,13 @@ theorem dedekindZetaC_conj (s : ℂ) :
   simpa only [dedekindZetaC_def, hseries, Function.comp_apply, Complex.conj_conj] using
     congrFun (meromorphicContinuation_conj_conj 1 (NumberField.dedekindZeta K)) (conj s)
 
+variable {K} in
+/-- The Dedekind zeta functions of isomorphic number fields agree under canonical
+meromorphic continuation on the whole complex plane, including at the pole. -/
+theorem _root_.RingEquiv.dedekindZetaC_eq {F : Type*} [Field F] [NumberField F] (e : K ≃+* F) :
+    dedekindZetaC K = dedekindZetaC F := by
+  rw [dedekindZetaC_def, dedekindZetaC_def, e.dedekindZeta_eq]
+
 /-- The continued Dedekind zeta function is in meromorphic normal form on the plane. -/
 theorem meromorphicNFOn_dedekindZetaC : MeromorphicNFOn (dedekindZetaC K) univ :=
   meromorphicNFOn_meromorphicContinuation _ _
