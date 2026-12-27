@@ -6,8 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Matrix.Rank
-public import Mathlib.MeasureTheory.Integral.Bochner.Basic
-public import Mathlib.MeasureTheory.Measure.Support
 public import TauCeti.LinearAlgebra.Matrix.Hankel.PosSemidef
 public import TauCeti.Probability.Distributions.Rademacher.Basic
 import Mathlib.Algebra.Order.Star.Real
