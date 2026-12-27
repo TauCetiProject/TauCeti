@@ -12,6 +12,7 @@ import TauCeti.Probability.Process.SkorokhodSpace.Convergence.Local
 import TauCeti.Probability.Process.SkorokhodSpace.Evaluation
 import TauCeti.Topology.Order.Cadlag
 import TauCeti.Topology.Order.LeftRightLim
+import TauCeti.Topology.Separation.Hausdorff
 
 /-!
 # Càdlàg paths tested on their coordinates and on pairwise sums of coordinates
@@ -21,11 +22,11 @@ Let the topology of `E` be induced by a family of maps `f i : E → G`, `i : ι`
 product topology, and its coordinates. If the paths `f i ∘ x` converge for the J1 topology, the
 paths `x` need not converge: two coordinates may jump at slightly different times, while their
 limits jump at the same time. This cannot happen if the paths `(f i + f j) ∘ x`, `i ≠ j`, converge
-too, since a sum of two such coordinates makes two jumps close to each other. So the J1 topology on
-the paths in `E` can be tested on the coordinates and on their pairwise sums:
+too, since the sum of two such coordinates would make two jumps close to each other. So the J1
+topology on the paths in `E` can be tested on the coordinates and on their pairwise sums:
 
-* `Topology.IsInducing.tendsto_cadlag_iff_cadlagMap_add`: paths converge if and only if their images
-  under the `f i` and the `f i + f j` do.
+* `Topology.IsInducing.tendsto_cadlag_iff_cadlagMap_add`: paths converge to a given path `y` if and
+  only if their images under the `f i` and the `f i + f j` converge to the images of `y`.
 
 If moreover the image of `E` in the product is closed, these maps also detect the existence of
 limits, compactness and tightness:
@@ -65,6 +66,16 @@ namespace Topology.IsInducing
 variable {α E G ι : Type*} [PseudoEMetricSpace E] [EMetricSpace G] [Add G] [ContinuousAdd G]
   {f : ι → E → G} {l : Filter α} {x : α → Cadlag E}
 
+/-- If the images of paths under continuous maps `g`, `h` and `g + h` converge along a nontrivial
+filter, then the third limit is the sum of the first two. -/
+private theorem _root_.Filter.Tendsto.coe_cadlag_eq_add [l.NeBot] {g h : E → G} {u v w : Cadlag G}
+    (hu : Tendsto (fun a ↦ Cadlag.map g (x a)) l (𝓝 u))
+    (hv : Tendsto (fun a ↦ Cadlag.map h (x a)) l (𝓝 v))
+    (hw : Tendsto (fun a ↦ Cadlag.map (g + h) (x a)) l (𝓝 w)) (hg : Continuous g)
+    (hh : Continuous h) : ⇑w = u + v :=
+  funext <| hu.cadlag_apply_eq_of_eventually hv hw continuous_add fun t ↦
+    .of_forall fun a ↦ congrFun ((x a).coe_map_add hg hh) t
+
 /-- The jump times of the coordinates `f i ∘ x a` near a time `t` can be chosen independently of
 `i`. -/
 private theorem exists_forall_tendstoJump [IsCancelAdd G] [l.NeBot] (hf : ∀ i, Continuous (f i))
@@ -94,9 +105,7 @@ private theorem exists_forall_tendstoJump [IsCancelAdd G] [l.NeBot] (hf : ∀ i,
   rcases eq_or_ne i j with rfl | hij
   · exact hs i
   have hc : Continuous (f i + f j) := (hf i).add (hf j)
-  have hsum : ⇑(z i j) = w i + w j := funext <| (hw i).cadlag_apply_eq_of_eventually (hw j)
-    (hz hij) continuous_add fun u ↦ .of_forall fun a ↦
-      congrFun ((x a).coe_map_add (hf i) (hf j)) u
+  have hsum := (hw i).coe_cadlag_eq_add (hw j) (hz hij) (hf i) (hf j)
   obtain ⟨r, hr⟩ := Cadlag.tendsto_iff_forall_exists_tendstoJump.1 (hz hij) t
   have hleft : leftLim (⇑(w i) + ⇑(w j)) t = leftLim (w i) t + leftLim (w j) t :=
     leftLim_add ((w i).isCadlag.tendsto_nhdsLT t) ((w j).isCadlag.tendsto_nhdsLT t)
@@ -104,8 +113,11 @@ private theorem exists_forall_tendstoJump [IsCancelAdd G] [l.NeBot] (hf : ∀ i,
   exact hj.congr_time ((hs i).eventuallyEq_of_add hj hr hi hjt).symm
 
 /-- **J1 convergence through coordinates and their pairwise sums.** If the maps `f i` induce the
-topology of `E`, paths in `E` converge in the J1 topology if and only if their images under every
-`f i`, and under every `f i + f j` with `i ≠ j`, do. -/
+topology of `E`, paths in `E` converge to a path `y` in the J1 topology if and only if their images
+under every `f i`, and under every `f i + f j` with `i ≠ j`, converge to the corresponding images of
+`y`. That the images converge to some paths does not suffice in general: see
+`Topology.IsInducing.exists_tendsto_cadlag_of_cadlagMap_add`, where the image of `E` in the product
+is closed. -/
 theorem tendsto_cadlag_iff_cadlagMap_add [IsCancelAdd G] (hf : IsInducing fun e i ↦ f i e)
     {y : Cadlag E} :
     Tendsto x l (𝓝 y) ↔
@@ -154,8 +166,7 @@ theorem exists_tendsto_cadlag_of_cadlagMap_add [IsCancelAdd G] [l.NeBot]
   have hsum {i j : ι} (hij : i ≠ j) : Cadlag.map (f i + f j) ⟨y, hyc⟩ = z i j := by
     refine DFunLike.coe_injective ?_
     rw [Cadlag.coe_map_add _ (hfc i) (hfc j), hwy i, hwy j]
-    exact funext fun t ↦ ((hw i).cadlag_apply_eq_of_eventually (hw j) (hz hij) continuous_add
-      (fun u ↦ .of_forall fun a ↦ congrFun ((x a).coe_map_add (hfc i) (hfc j)) u) t).symm
+    exact ((hw i).coe_cadlag_eq_add (hw j) (hz hij) (hfc i) (hfc j)).symm
   exact ⟨⟨y, hyc⟩, hf.tendsto_cadlag_iff_cadlagMap_add.2
     ⟨by simpa only [hwy] using hw, fun i j hij ↦ by simpa only [hsum hij] using hz hij⟩⟩
 
@@ -168,10 +179,8 @@ theorem isCompact_closure_cadlag_iff_cadlagMap_add [IsCancelAdd G]
     IsCompact (closure A) ↔ (∀ i, IsCompact (closure (Cadlag.map (f i) '' A))) ∧
       Pairwise fun i j ↦ IsCompact (closure (Cadlag.map (f i + f j) '' A)) := by
   have hfc : ∀ i, Continuous (f i) := continuous_pi_iff.1 hf.continuous
-  have himage {g : E → G} (hg : Continuous g) (h : IsCompact (closure A)) :
-      IsCompact (closure (Cadlag.map g '' A)) :=
-    (h.image hg.cadlagMap).closure_of_subset (image_mono subset_closure)
-  refine ⟨fun h ↦ ⟨fun i ↦ himage (hfc i) h, fun i j _ ↦ himage ((hfc i).add (hfc j)) h⟩,
+  refine ⟨fun h ↦ ⟨fun i ↦ h.closure_image (hfc i).cadlagMap.continuousOn,
+      fun i j _ ↦ h.closure_image ((hfc i).add (hfc j)).cadlagMap.continuousOn⟩,
     fun ⟨hw, hz⟩ ↦ isCompact_iff_ultrafilter_le_nhds'.2 fun U hU ↦ ?_⟩
   -- Along an ultrafilter on `closure A`, the images of the paths converge.
   have hlim {g : E → G} (hg : Continuous g) (h : IsCompact (closure (Cadlag.map g '' A))) :
@@ -210,9 +219,10 @@ theorem isTightMeasureSet_cadlag_iff_cadlagMap_add [IsCancelAdd G] [Countable ι
     (Sum.rec hw fun p ↦ hz p.property)
   have hsub (k) : Cadlag.map (g k) '' (⋂ k, Cadlag.map (g k) ⁻¹' K k) ⊆ K k :=
     image_subset_iff.2 (iInter_subset _ k)
-  exact (hf.isCompact_closure_cadlag_iff_cadlagMap_add hc).2
+  exact ⟨_, (hf.isCompact_closure_cadlag_iff_cadlagMap_add hc).2
     ⟨fun i ↦ (hK (.inl i)).closure_of_subset (hsub (.inl i)),
-      fun i j hij ↦ (hK (.inr ⟨(i, j), hij⟩)).closure_of_subset (hsub (.inr ⟨(i, j), hij⟩))⟩
+      fun i j hij ↦ (hK (.inr ⟨(i, j), hij⟩)).closure_of_subset (hsub (.inr ⟨(i, j), hij⟩))⟩,
+    subset_closure⟩
 
 /-- **Tightness of laws of images of càdlàg paths through coordinates and their pairwise sums.**
 Suppose that countably many maps `f i` induce the topology of `E`, that the image of `E` in the

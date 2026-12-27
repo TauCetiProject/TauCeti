@@ -19,8 +19,9 @@ near a fixed time: the limit may jump at `t`, and the functions `x i` make about
 slightly different times.
 
 Two families of functions that converge to genuine jumps at `t` (`a ≠ b`) need not make them at the
-same times, and then their sums make two jumps near `t`. Conversely, if the sums make a single jump
-near `t`, then the two families jump at the same times. This is how the convergence of the
+same times, and then their sums may make two jumps near `t`. Conversely, for a continuous
+cancellative addition on a Hausdorff space, if the sums converge to a single jump at `t`, then
+eventually the two families jump at the same times. This is how the convergence of the
 coordinates of vector-valued functions and of their pairwise sums gives that of the functions
 themselves.
 
@@ -35,9 +36,12 @@ themselves.
   to `t` can only converge to `a` or to `b`.
 * `Topology.IsInducing.tendstoJump_iff` and `TauCeti.tendstoJump_pi_iff`: inducing maps and
   products.
-* `TauCeti.TendstoJump.eventuallyEq_of_mul` and `TauCeti.TendstoJump.eventuallyEq_of_add`: two
-  families of functions converging to genuine jumps, whose products or sums converge to a single
-  jump, eventually jump at the same times.
+* `TauCeti.TendstoJump.mul` and `TauCeti.TendstoJump.add`: products and sums of functions that
+  converge to jumps taking place at the same times.
+* `TauCeti.TendstoJump.eventuallyEq_of_mul` and `TauCeti.TendstoJump.eventuallyEq_of_add`: for a
+  continuous cancellative operation on a Hausdorff space, two families of functions converging to
+  genuine jumps, whose products or sums converge to a single jump, eventually jump at the same
+  times.
 
 ## References
 
@@ -94,10 +98,11 @@ theorem TendstoJump.tendsto_apply_of_le (h : TendstoJump x l s t a b) {u : ι �
 theorem TendstoJump.congr_time (h : TendstoJump x l s t a b) (hs : s =ᶠ[l] s') :
     TendstoJump x l s' t a b := by
   have hs' : ∀ᶠ p : ι × X in l ×ˢ 𝓝 t, s p.1 = s' p.1 := tendsto_fst.eventually hs
-  refine ⟨h.tendsto_time.congr' hs, h.tendsto_left.mono_left ?_, h.tendsto_right.mono_left ?_⟩ <;>
-  · refine le_inf inf_le_left (le_principal_iff.2 ?_)
-    filter_upwards [mem_inf_of_left hs', mem_inf_of_right (mem_principal_self _)] with p hp hp'
-    simpa only [mem_ofPred_eq, hp] using hp'
+  exact ⟨h.tendsto_time.congr' hs,
+    h.tendsto_left.mono_left <| eventuallySubset_iff_inf_principal_le.1 <|
+      hs'.mono fun p hp hlt ↦ by rwa [mem_ofPred_eq, hp],
+    h.tendsto_right.mono_left <| eventuallySubset_iff_inf_principal_le.1 <|
+      hs'.mono fun p hp hle ↦ by rwa [mem_ofPred_eq, hp]⟩
 
 /-- For a map `f` that induces the topology of `E`, the functions `x i` converge to a jump from `a`
 to `b` exactly when the functions `f ∘ x i` converge to a jump from `f a` to `f b`. -/
@@ -117,6 +122,16 @@ theorem tendstoJump_pi_iff {κ : Type*} {F : κ → Type*} [∀ k, TopologicalSp
     tendsto_pi_nhds.1 h.tendsto_right k⟩⟩,
   fun h ↦ ⟨h.1, tendsto_pi_nhds.2 fun k ↦ (h.2 k).tendsto_left,
     tendsto_pi_nhds.2 fun k ↦ (h.2 k).tendsto_right⟩⟩
+
+/-- If `x i` and `x' i` converge to jumps from `a` to `b` and from `a'` to `b'` taking place at the
+same times, then their products converge to a jump from `a * a'` to `b * b'` at these times. -/
+@[to_additive /-- If `x i` and `x' i` converge to jumps from `a` to `b` and from `a'` to `b'` taking
+place at the same times, then their sums converge to a jump from `a + a'` to `b + b'` at these
+times. -/]
+theorem TendstoJump.mul [Mul E] [ContinuousMul E] {x' : ι → X → E} {a' b' : E}
+    (h : TendstoJump x l s t a b) (h' : TendstoJump x' l s t a' b') :
+    TendstoJump (fun i u ↦ x i u * x' i u) l s t (a * a') (b * b') :=
+  ⟨h.tendsto_time, h.tendsto_left.mul h'.tendsto_left, h.tendsto_right.mul h'.tendsto_right⟩
 
 end Preorder
 
@@ -162,15 +177,18 @@ private theorem TendstoJump.eq_or_eq_of_frequently_lt {F G : Type*} [Topological
   exact (hφx.mono inf_le_left).eq_or_eq_of_tendsto_apply hs
     ((hφ.tendsto (b, a')).comp (hb.prodMk_nhds ha'))
 
-/-- **Jumps of a product determine whether the factors jump together.** Let `x i` and `x' i`
-converge to genuine jumps at `t`, taking place at the times `s i` and `s' i`. If their products
-converge to a single jump between the products of the limits, then eventually `s i = s' i`.
-Otherwise the products would take, between the two times, values close to `b * a'` or to
-`a * b'`. -/
+/-- **Jumps of a product determine whether the factors jump together.** Let `x i` and `x' i` take
+values in a Hausdorff space with a continuous cancellative multiplication, and converge to genuine
+jumps at `t`, taking place at the times `s i` and `s' i`. If their products converge to a single
+jump between the products of the limits, then eventually `s i = s' i`. Otherwise the products would
+take, between the two times, values close to `b * a'` or to `a * b'`, which by cancellation are
+neither of the two sides of that jump. -/
 @[to_additive /-- **Jumps of a sum determine whether the summands jump together.** Let `x i` and
-`x' i` converge to genuine jumps at `t`, taking place at the times `s i` and `s' i`. If their sums
-converge to a single jump between the sums of the limits, then eventually `s i = s' i`. Otherwise
-the sums would take, between the two times, values close to `b + a'` or to `a + b'`. -/]
+`x' i` take values in a Hausdorff space with a continuous cancellative addition, and converge to
+genuine jumps at `t`, taking place at the times `s i` and `s' i`. If their sums converge to a single
+jump between the sums of the limits, then eventually `s i = s' i`. Otherwise the sums would take,
+between the two times, values close to `b + a'` or to `a + b'`, which by cancellation are neither of
+the two sides of that jump. -/]
 theorem TendstoJump.eventuallyEq_of_mul {G : Type*} [TopologicalSpace G] [T2Space G] [Mul G]
     [IsCancelMul G] [ContinuousMul G] {x x' : ι → X → G} {s'' : ι → X} {a b a' b' : G}
     (h : TendstoJump x l s t a b) (h' : TendstoJump x' l s' t a' b')
