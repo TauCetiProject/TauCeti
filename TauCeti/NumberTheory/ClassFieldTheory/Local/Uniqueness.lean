@@ -25,24 +25,16 @@ with both properties is `artinMap K` (`eq_artinMap_of_isArithFrobeniusLift_of_no
 the stated direction of the norm condition is used, and no existence theorem, so the result holds
 in either characteristic.
 
-Along the way, the abelian norm criterion is recorded in the form used for subfields of the
-algebraic closure: for a finite abelian `M/K` inside `AlgebraicClosure K`, an element is a norm
-from `M` exactly when a lift of its Artin symbol fixes `M`
-(`mem_normGroup_iff_mem_fixingSubgroup_of_mk_eq_artinMap`).
-
 ## Main results
 
-* `TauCeti.ClassFieldTheory.mem_normGroup_iff_mem_fixingSubgroup_of_mk_eq_artinMap`: for a finite
-  abelian extension `M` of `K` inside the algebraic closure, `x` is a norm from `M` exactly when a
-  lift of `artinMap K x` fixes `M` pointwise.
 * `TauCeti.ClassFieldTheory.eq_artinMap_of_isArithFrobeniusLift_of_normGroup`: **uniqueness of the
   local Artin map**: a homomorphism `Kˣ →* G_K^ab` sending uniformizers to classes of arithmetic
   Frobenius lifts, and trivial on a finite abelian `L/K` only at norms from `L`, is `artinMap K`.
 
 ## Implementation notes
 
-The uniformizers generate `Kˣ`, and an element of `G_K^ab` is determined by its restrictions to
-finite abelian extensions
+The uniformizers generate `Kˣ` (`TauCeti.monoidHom_ext_of_isUniformizer`), and an element of
+`G_K^ab` is determined by its restrictions to finite abelian extensions
 (`TopologicalAbelianization.eq_iff_forall_abelianizationRestrictNormal_eq`), so it suffices that
 lifts `σ` of `r(π)` and `τ` of `artinMap K π` agree on every finite abelian `L/K`, for a
 uniformizer `π`. Let `d = [L : K]`, let `K_d` be the unramified extension of degree `d`, and let
@@ -66,34 +58,6 @@ namespace TauCeti.ClassFieldTheory
 
 variable {K : Type} [Field K] [ValuativeRel K] [TopologicalSpace K]
   [IsNonarchimedeanLocalField K]
-
-/-- **The abelian norm criterion inside the algebraic closure.** Let `M` be a finite abelian
-extension of `K` inside `AlgebraicClosure K`, and let `σ` represent the absolute Artin symbol of
-`x ∈ Kˣ`. Then `x` is a norm from `M` exactly when `σ` fixes `M` pointwise. -/
-theorem mem_normGroup_iff_mem_fixingSubgroup_of_mk_eq_artinMap {x : Kˣ}
-    (σ : Field.absoluteGaloisGroup K)
-    (hσ : (σ : Field.absoluteGaloisGroupAbelianization K) = artinMap K x)
-    (M : IntermediateField K (AlgebraicClosure K)) [FiniteDimensional K M]
-    [IsAbelianGalois K M] :
-    x ∈ normGroup K M ↔ σ ∈ M.fixingSubgroup := by
-  -- `M` is separable over `K`, so it embeds in the separable closure.
-  let ι : M →ₐ[K] SeparableClosure K :=
-    M.val.codRestrict (separableClosure K (AlgebraicClosure K)).toSubalgebra
-      fun z ↦ mem_separableClosure_iff.2 ((Algebra.IsSeparable.isSeparable K z).map M.val
-        M.val.injective)
-  have hιcoe (y : M) : ((ι y : SeparableClosure K) : AlgebraicClosure K) = y :=
-    AlgHom.coe_codRestrict _ _ _ y
-  -- Restricting through `ι` is ordinary restriction to `M`.
-  let σ₀ : Gal(AlgebraicClosure K/K) := σ
-  have hres : ι.restrictNormalHom (absoluteGaloisGroupRestrictEquiv K σ) =
-      AlgEquiv.restrictNormalHom M σ₀ := by
-    refine AlgEquiv.ext fun y ↦ ι.injective <|
-      (ι.restrictNormalHom_commutes _ y).trans (Subtype.ext ?_)
-    rw [coe_absoluteGaloisGroupRestrictEquiv_apply K σ (ι y), hιcoe, AlgHom.toRingHom_eq_coe,
-      RingHom.coe_coe, hιcoe, AlgEquiv.restrictNormalHom_apply]
-  rw [mem_normGroup_iff_restrictNormalHom_eq_one_of_mk_eq_artinMap K M ι σ hσ, hres,
-    ← MonoidHom.mem_ker, restrictNormalHom_ker]
-  exact Iff.rfl
 
 /-- **The key step of uniqueness.** Let `σ` and `τ` be arithmetic Frobenius lifts such that `τ`
 fixes every finite abelian extension of `K` inside `AlgebraicClosure K` that `σ` fixes. Then `σ`
@@ -190,10 +154,9 @@ theorem eq_artinMap_of_isArithFrobeniusLift_of_normGroup
     -- extension that `σ` fixes.
     have hfix (M : IntermediateField K (AlgebraicClosure K)) [FiniteDimensional K M]
         [IsAbelianGalois K M] (hσM : σ₀ ∈ M.fixingSubgroup) : τ₀ ∈ M.fixingSubgroup := by
-      refine (mem_normGroup_iff_mem_fixingSubgroup_of_mk_eq_artinMap τ hτ M).1 <|
+      refine (mem_normGroup_iff_mem_fixingSubgroup_of_mk_eq_artinMap K τ hτ M).1 <|
         hnorm M (fun g h ↦ mul_comm g h) π σ hσ ?_
-      rw [← restrictNormalHom_ker] at hσM
-      exact hσM
+      rwa [← restrictNormalHom_ker, MonoidHom.mem_ker] at hσM
     rw [← hσ, ← hτ]
     refine (TopologicalAbelianization.eq_iff_forall_abelianizationRestrictNormal_eq
       (Ω := AlgebraicClosure K) _ _).2 fun L _ _ ↦ ?_
@@ -203,21 +166,7 @@ theorem eq_artinMap_of_isArithFrobeniusLift_of_normGroup
     rw [← restrictNormalHom_ker, MonoidHom.mem_ker, map_mul, map_inv, inv_mul_eq_one] at h
     exact (abelianizationRestrictNormal_mk L σ₀).trans
       (h.trans (abelianizationRestrictNormal_mk L τ₀).symm)
-  -- The uniformizers generate `Kˣ`: `x = (x π ^ (1 - n)) · π ^ (n - 1)` with `n = v(x)`.
-  obtain ⟨π, hπ⟩ := exists_isUniformizer K
-  ext x
-  set n := (normalizedValuation K x).toAdd
-  have hxπ : IsUniformizer K (x * π ^ (1 - n)) := by
-    rw [isUniformizer_def, map_mul, map_zpow, (isUniformizer_def π).1 hπ, ← ofAdd_zsmul,
-      ← ofAdd_toAdd (normalizedValuation K x), ← ofAdd_add, smul_eq_mul, mul_one]
-    congr 1
-    omega
-  have hx : x = x * π ^ (1 - n) * π ^ (n - 1) := by
-    rw [mul_assoc, ← zpow_add, show 1 - n + (n - 1) = 0 by omega, zpow_zero, mul_one]
-  calc r x = r (x * π ^ (1 - n) * π ^ (n - 1)) := by rw [← hx]
-    _ = artinMap K (x * π ^ (1 - n) * π ^ (n - 1)) := by
-      rw [map_mul r, map_mul (artinMap K), map_zpow r, map_zpow (artinMap K), hunif _ hxπ,
-        hunif _ hπ]
-    _ = artinMap K x := by rw [← hx]
+  -- The uniformizers generate `Kˣ`.
+  exact monoidHom_ext_of_isUniformizer hunif
 
 end TauCeti.ClassFieldTheory
