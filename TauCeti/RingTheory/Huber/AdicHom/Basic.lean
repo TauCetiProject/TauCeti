@@ -166,14 +166,26 @@ theorem isOpen_map [SeparatelyContinuousAdd B] (hf : IsAdicHom f) {I : Ideal A}
 definition `A₀` of `A` and `B₀` of `B` with `f(A₀) ⊆ B₀`, and any ideal `I` of `A₀`, finitely
 generated or not, whose adic topology is the topology of `A₀`, the topology of `B₀` is the
 `f(I) · B₀`-adic one. See Huber, *Continuous valuations*, Lemma 1.8(ii). -/
-theorem isAdic_map_idealOfDefinition [IsTopologicalAddGroup A]
-    [ContinuousAdd B] [SeparatelyContinuousMul B]
+theorem isAdic_map_idealOfDefinition [SeparatelyContinuousMul B]
     (hf : IsAdicHom f) (P : PairOfDefinition A)
     (Q : PairOfDefinition B) (h : ∀ a ∈ P.ringOfDefinition, f a ∈ Q.ringOfDefinition)
     {I : Ideal P.ringOfDefinition} (hI : IsAdic I) :
     IsAdic (I.map (f.restrict _ _ h)) := by
-  have hP := P.isAdic_map_idealOfDefinition Q f h hf.continuous
-    (hf.isOpen_map P.isOpen_extendedIdealOfDefinition)
+  obtain ⟨P₀, Q₀, heq⟩ := hf.exists_map_extendedIdealOfDefinition_eq
+  have hP : (P.extendedIdealOfDefinition : Set A) ∈ 𝓝 (0 : A) := by
+    refine Filter.mem_of_superset (P.hasBasis_nhds_zero.mem_of_mem (i := 1) trivial) ?_
+    rw [← pow_one P.extendedIdealOfDefinition, P.extendedIdealOfDefinition_pow]
+    exact Ideal.subset_span
+  have hQ : (Q₀.extendedIdealOfDefinition : Set B) ∈ 𝓝 (0 : B) := by
+    refine Filter.mem_of_superset (Q₀.hasBasis_nhds_zero.mem_of_mem (i := 1) trivial) ?_
+    rw [← pow_one Q₀.extendedIdealOfDefinition, Q₀.extendedIdealOfDefinition_pow]
+    exact Ideal.subset_span
+  obtain ⟨n, hn⟩ := P₀.exists_pow_le_of_mem_nhds_zero hP
+  have hmap : (P.extendedIdealOfDefinition.map f : Set B) ∈ 𝓝 (0 : B) := by
+    refine Filter.mem_of_superset (Q₀.pow_mem_nhds_zero_of_mem_nhds_zero hQ n) ?_
+    rw [← heq, ← Ideal.map_pow]
+    exact Ideal.map_mono hn
+  have hP := P.isAdic_map_idealOfDefinition_of_mem_nhds Q f h hf.continuousAt_zero hmap
   exact hI.map_of_isAdic_map P.isAdic_idealOfDefinition hP
 
 variable [IsTopologicalRing B]

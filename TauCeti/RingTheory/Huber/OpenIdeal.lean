@@ -458,20 +458,27 @@ theorem addSubgroupClosure_pow_mul_mem_nhds (P : PairOfDefinition A) {T U : Set 
   exact sum_mem fun t ht ↦ AddSubgroup.subset_closure ⟨t, hFT ht, w t, hr (hw t ht), rfl⟩
 
 omit [SeparatelyContinuousAdd A] in
-/-- For compatible rings of definition, a continuous map extending a source ideal of definition
-to an open ambient ideal makes its extension an ideal of definition in the target subring.
+/-- For compatible rings of definition, a map continuous at zero extending a source ideal of
+definition to a neighbourhood of zero makes its extension an ideal of definition in the
+target subring.
 Only separate continuity of multiplication is needed in the ambient target: the adic topology
 already makes its ring of definition a topological ring. -/
-theorem isAdic_map_idealOfDefinition {B : Type*} [CommRing B] [TopologicalSpace B]
+theorem isAdic_map_idealOfDefinition_of_mem_nhds {B : Type*} [CommRing B] [TopologicalSpace B]
     [SeparatelyContinuousMul B] (P : PairOfDefinition A) (Q : PairOfDefinition B)
     (f : A →+* B) (h : ∀ a ∈ P.ringOfDefinition, f a ∈ Q.ringOfDefinition)
-    (hf : Continuous f) (hopen : IsOpen (P.extendedIdealOfDefinition.map f : Set B)) :
+    (hf : ContinuousAt f 0)
+    (hopen : (P.extendedIdealOfDefinition.map f : Set B) ∈ nhds (0 : B)) :
     IsAdic (P.idealOfDefinition.map (f.restrict _ _ h)) := by
   classical
   have : IsTopologicalRing Q.ringOfDefinition :=
     Q.isAdic_idealOfDefinition ▸ Q.idealOfDefinition.nonarchimedean.toIsTopologicalRing
   let f₀ := f.restrict _ _ h
-  have hc : Continuous f₀ := (hf.comp continuous_subtypeVal).subtype_mk _
+  have : IsTopologicalRing P.ringOfDefinition :=
+    P.isAdic_idealOfDefinition ▸ P.idealOfDefinition.nonarchimedean.toIsTopologicalRing
+  have hc₀ : ContinuousAt (f ∘ (Subtype.val : P.ringOfDefinition → A)) 0 :=
+    hf.comp (x := (0 : P.ringOfDefinition)) continuous_subtypeVal.continuousAt
+  have hc : Continuous f₀ := continuous_of_continuousAt_zero f₀ <|
+    Q.isOpen_ringOfDefinition.isOpenEmbedding_subtypeVal.isInducing.continuousAt_iff.mpr hc₀
   have hrad := P.isAdic_idealOfDefinition.map_le_radical_of_continuous
     Q.isAdic_idealOfDefinition hc
   apply Q.isAdic_idealOfDefinition.isAdic_iff_isOpen_and_exists_pow_le.mpr
@@ -483,7 +490,7 @@ theorem isAdic_map_idealOfDefinition {B : Type*} [CommRing B] [TopologicalSpace 
     rw [P.extendedIdealOfDefinition_def, ← hG, Ideal.map_map, Ideal.map_span]
     simp [T, Finset.coe_image, RingHom.coe_comp]
   obtain ⟨n, hn⟩ := Q.exists_forall_mem_idealImage_exists_sum_eq T
-    (hT ▸ hopen.mem_nhds (Ideal.zero_mem _)) 0
+    (hT ▸ hopen) 0
   apply (P.idealOfDefinition.map f₀).toAddSubgroup.isOpen_of_mem_nhds
   apply Filter.mem_of_superset (Q.isAdic_idealOfDefinition.hasBasis_nhds_zero.mem_of_mem
     (i := n) trivial)
@@ -507,6 +514,16 @@ theorem isAdic_map_idealOfDefinition {B : Type*} [CommRing B] [TopologicalSpace 
   have hgI : g ∈ P.idealOfDefinition := hG ▸ Ideal.subset_span hg
   convert Ideal.mem_map_of_mem f₀ hgI using 1
   exact Subtype.ext hgt.symm
+
+omit [SeparatelyContinuousAdd A] in
+/-- The open-ideal form of the criterion for compatible rings of definition. -/
+theorem isAdic_map_idealOfDefinition {B : Type*} [CommRing B] [TopologicalSpace B]
+    [SeparatelyContinuousMul B] (P : PairOfDefinition A) (Q : PairOfDefinition B)
+    (f : A →+* B) (h : ∀ a ∈ P.ringOfDefinition, f a ∈ Q.ringOfDefinition)
+    (hf : Continuous f) (hopen : IsOpen (P.extendedIdealOfDefinition.map f : Set B)) :
+    IsAdic (P.idealOfDefinition.map (f.restrict _ _ h)) :=
+  P.isAdic_map_idealOfDefinition_of_mem_nhds Q f h hf.continuousAt
+    (hopen.mem_nhds (Ideal.zero_mem _))
 
 end PairOfDefinition
 
@@ -710,7 +727,7 @@ hypothesis of `TauCeti.Huber.IsBounded.image`, and for every homomorphism out of
 theorem IsBounded.image_of_map_extendedIdealOfDefinition_mem_nhds [SeparatelyContinuousMul B]
     {S : Set A} (hS : IsBounded S)
     (P : PairOfDefinition A) (Q : PairOfDefinition B) {f : A →+* B} (hf : ContinuousAt f 0)
-    (hP : (Ideal.map f P.extendedIdealOfDefinition : Set B) ∈ 𝓝 (0 : B)) :
+    (hP : (Ideal.map f P.extendedIdealOfDefinition : Set B) ∈ nhds (0 : B)) :
     IsBounded (f '' S) := by
   classical
   -- Each element of a small enough `Jⁿ` is a combination of the images of finitely many
@@ -725,7 +742,7 @@ theorem IsBounded.image_of_map_extendedIdealOfDefinition_mem_nhds [SeparatelyCon
   -- The images of finitely many generators of `Iᵖ` span the open ideal `f(I)ᵖ · B`.
   obtain ⟨G, hG⟩ := P.fg_idealOfDefinition.pow (n := p)
   set T : Finset B := G.image fun z : P.ringOfDefinition ↦ f z
-  have hT : (Ideal.span (T : Set B) : Set B) ∈ 𝓝 (0 : B) := by
+  have hT : (Ideal.span (T : Set B) : Set B) ∈ nhds (0 : B) := by
     have hspan : Ideal.map f (P.extendedIdealOfDefinition ^ p) = Ideal.span (T : Set B) := by
       rw [P.extendedIdealOfDefinition_def, ← Ideal.map_pow, ← hG, Ideal.map_span, Ideal.map_span,
         Set.image_image]
@@ -753,7 +770,7 @@ preserves power-boundedness.** This is
 theorem IsPowerBounded.map_of_map_extendedIdealOfDefinition_mem_nhds
     [SeparatelyContinuousMul B] {a : A} (ha : IsPowerBounded a)
     (P : PairOfDefinition A) (Q : PairOfDefinition B) {f : A →+* B} (hf : ContinuousAt f 0)
-    (hP : (Ideal.map f P.extendedIdealOfDefinition : Set B) ∈ 𝓝 (0 : B)) :
+    (hP : (Ideal.map f P.extendedIdealOfDefinition : Set B) ∈ nhds (0 : B)) :
     IsPowerBounded (f a) := by
   have h := (isPowerBounded_iff.mp ha).image_of_map_extendedIdealOfDefinition_mem_nhds P Q hf hP
   refine isPowerBounded_iff.mpr <| h.subset ?_
