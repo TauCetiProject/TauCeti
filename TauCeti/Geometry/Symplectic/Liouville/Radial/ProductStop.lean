@@ -6,6 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Normed.Module.Normalize
+public import TauCeti.Geometry.Symplectic.Liouville.RelativeSkeleton
+public import TauCeti.Geometry.Symplectic.Liouville.IdealBoundary.Basic
+import TauCeti.Geometry.Manifold.Flow.NormedSpace
 
 /-!
 # Product stops for radial Liouville spaces
@@ -13,7 +16,9 @@ public import TauCeti.Analysis.Normed.Module.Normalize
 For the radial Liouville field the flow scales vectors by positive scalars. Each escaping
 orbit meets the unit sphere once, so a stop can be specified by its unit directions.
 On a product we use the max norm section of the diagonal scaling action. Its corners do
-not matter for this set-theoretic model of the ideal boundary.
+not affect the homeomorphism to the ideal contact boundary. The inverse takes an orbit
+class to its normalized representative. We use the dilation flow description of the
+relative Liouville skeleton to identify it with the cone on these representatives.
 
 We prove the relative skeleton product formula of Ganatra–Pardon–Shende, *Sectorial descent
 for wrapped Fukaya categories*, §1.2, (1.5), in this model. Intersecting a linear subspace
@@ -24,6 +29,7 @@ subspace. This includes stabilization by the two ends of a real line in the plan
 public section
 
 open NormedSpace Set
+open scoped Manifold Pointwise
 
 namespace TauCeti.Radial
 
@@ -32,16 +38,16 @@ variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
 /-- The radial relative skeleton, consisting of the origin and all rays with direction in
 `s`. Only the unit vectors of `s` contribute. -/
-def relativeSkeleton (s : Set E) : Set E := {x | x = 0 ∨ normalize x ∈ s}
+def relativeSkeleton (s : Set E) : Set E := {x | x = 0 ∨ NormedSpace.normalize x ∈ s}
 
 /-- The relative skeleton as a set of rays together with the origin. -/
 theorem relativeSkeleton_def (s : Set E) :
-    relativeSkeleton s = {x | x = 0 ∨ normalize x ∈ s} := by
+    relativeSkeleton s = {x | x = 0 ∨ NormedSpace.normalize x ∈ s} := by
   rw [relativeSkeleton]
 
 /-- A nonzero vector belongs exactly when its direction lies in the stop. -/
 @[simp, grind =] theorem mem_relativeSkeleton {x : E} {s : Set E} :
-    x ∈ relativeSkeleton s ↔ x = 0 ∨ normalize x ∈ s := Iff.rfl
+    x ∈ relativeSkeleton s ↔ x = 0 ∨ NormedSpace.normalize x ∈ s := Iff.rfl
 
 /-- The origin belongs to every relative skeleton. -/
 theorem zero_mem_relativeSkeleton (s : Set E) : (0 : E) ∈ relativeSkeleton s :=
@@ -57,14 +63,18 @@ theorem zero_mem_relativeSkeleton (s : Set E) : (0 : E) ∈ relativeSkeleton s :
     relativeSkeleton s ⊆ relativeSkeleton t :=
   fun _ hx ↦ mem_relativeSkeleton.mpr ((mem_relativeSkeleton.mp hx).imp_right (@h _))
 
+/-- A unit vector is skeletal precisely when it is stopped. -/
+theorem mem_relativeSkeleton_of_norm_eq_one {x : E} {s : Set E} (hx : ‖x‖ = 1) :
+    x ∈ relativeSkeleton s ↔ x ∈ s := by
+  have h : x ≠ 0 := norm_ne_zero_iff.mp (by simp [hx])
+  rw [mem_relativeSkeleton, or_iff_right h, normalize_eq_self_of_norm_eq_one hx]
+
 /-- The unit section recovers exactly the unit directions of the stop. -/
 @[simp] theorem sphere_inter_relativeSkeleton (s : Set E) :
     Metric.sphere 0 1 ∩ relativeSkeleton s = Metric.sphere 0 1 ∩ s := by
   ext x
   simp only [mem_inter_iff, Metric.mem_sphere, dist_zero_right]
-  refine and_congr_right fun hx ↦ ?_
-  have h : x ≠ 0 := norm_ne_zero_iff.mp (by simp [hx])
-  rw [mem_relativeSkeleton, or_iff_right h, normalize_eq_self_of_norm_eq_one hx]
+  exact and_congr_right fun hx ↦ mem_relativeSkeleton_of_norm_eq_one hx
 
 /-- Discarding directions off the unit sphere leaves the cone unchanged. -/
 @[simp] theorem relativeSkeleton_sphere_inter (s : Set E) :
@@ -109,10 +119,12 @@ theorem productStop_def (s : Set E) (t : Set F) :
 /-- An empty right stop leaves only directions along the first factor. -/
 @[simp] theorem productStop_empty_right (s : Set E) :
     productStop s (∅ : Set F) = (Metric.sphere 0 1 ∩ s) ×ˢ {0} := by
-  rw [productStop_def, relativeSkeleton_empty, ← sphere_inter_relativeSkeleton s]
+  rw [productStop_def, relativeSkeleton_empty]
   ext ⟨x, y⟩
   by_cases hy : y = 0
-  · simp [hy, Prod.norm_def, -sphere_inter_relativeSkeleton]
+  · simp only [hy, mem_inter_iff, Metric.mem_sphere, dist_zero_right, Prod.norm_def,
+      norm_zero, max_eq_left (norm_nonneg x), mem_prod, mem_singleton_iff, and_true]
+    exact and_congr_right fun hx ↦ mem_relativeSkeleton_of_norm_eq_one hx
   simp [hy]
 
 /-- An empty left stop leaves only directions along the second factor. -/
@@ -144,7 +156,7 @@ the two strata where exactly one factor is zero. -/
   have hr := inv_pos.mpr (norm_pos_iff.mpr hp)
   rw [mem_relativeSkeleton, or_iff_right hp, mem_productStop, norm_normalize hp,
     and_iff_right rfl, mem_prod]
-  simp only [normalize, Prod.smul_fst, Prod.smul_snd, smul_mem_relativeSkeleton_iff hr]
+  simp only [NormedSpace.normalize, Prod.smul_fst, Prod.smul_snd, smul_mem_relativeSkeleton_iff hr]
 
 /-- The unit directions of a real subspace generate exactly that subspace. -/
 @[simp] theorem _root_.Submodule.relativeSkeleton_coe (V : Submodule ℝ E) :
@@ -153,6 +165,94 @@ the two strata where exactly one factor is zero. -/
   by_cases hx : x = 0
   · simp [hx]
   simp only [mem_relativeSkeleton, hx, false_or, SetLike.mem_coe]
-  rw [normalize, V.smul_mem_iff (inv_ne_zero (norm_ne_zero_iff.mpr hx))]
+  rw [NormedSpace.normalize, V.smul_mem_iff (inv_ne_zero (norm_ne_zero_iff.mpr hx))]
+
+/-- The cone on a sphere section is the relative Liouville skeleton for every positive
+dilation rate, in particular for the radial Liouville field of rate one half. -/
+theorem relativeLiouvilleSkeleton_sphere_inter {c : ℝ} (hc : 0 < c) (s : Set E) :
+    relativeLiouvilleSkeleton (I := 𝓘(ℝ, E)) (fun x : E ↦ c • x) (Metric.sphere 0 1 ∩ s) =
+      relativeSkeleton s := by
+  rw [relativeLiouvilleSkeleton_dilation hc]
+  ext x
+  rw [mem_insert_iff, mem_relativeSkeleton]
+  by_cases hx : x = 0
+  · simp [hx]
+  rw [or_iff_right hx, or_iff_right hx, Set.mem_smul]
+  constructor
+  · rintro ⟨r, hr, y, ⟨hy, hys⟩, rfl⟩
+    rwa [normalize_smul_of_pos (mem_Ioi.mp hr),
+      normalize_eq_self_of_norm_eq_one (mem_sphere_zero_iff_norm.mp hy)]
+  · exact fun h ↦ ⟨‖x‖, norm_pos_iff.mpr hx, NormedSpace.normalize x,
+      ⟨mem_sphere_zero_iff_norm.mpr (norm_normalize hx), h⟩, norm_smul_normalize x⟩
+
+/-- The diagonal dilation trajectory meets the product stop or stays skeletal exactly
+when each component is in the corresponding relative Liouville skeleton. -/
+theorem relativeLiouvilleSkeleton_productStop {c : ℝ} (hc : 0 < c) (s : Set E) (t : Set F) :
+    relativeLiouvilleSkeleton (I := 𝓘(ℝ, E × F)) (fun p : E × F ↦ c • p) (productStop s t) =
+      relativeLiouvilleSkeleton (I := 𝓘(ℝ, E)) (fun x : E ↦ c • x) (Metric.sphere 0 1 ∩ s) ×ˢ
+      relativeLiouvilleSkeleton (I := 𝓘(ℝ, F)) (fun y : F ↦ c • y) (Metric.sphere 0 1 ∩ t) := by
+  have h : Metric.sphere 0 1 ∩ productStop s t = productStop s t := by
+    rw [productStop_def, ← inter_assoc, inter_self]
+  rw [← h, relativeLiouvilleSkeleton_sphere_inter hc, relativeSkeleton_productStop,
+    relativeLiouvilleSkeleton_sphere_inter hc, relativeLiouvilleSkeleton_sphere_inter hc]
+
+open IdealContactBoundary
+
+/-- The unit sphere is a global section of the escaping dilation orbits. -/
+noncomputable def sphereHomeomorph {c : ℝ} (hc : 0 < c) :
+    Metric.sphere (0 : E) 1 ≃ₜ
+      IdealContactBoundary (show (x : E) → TangentSpace 𝓘(ℝ, E) x from fun x ↦ c • x) := by
+  let Z : (x : E) → TangentSpace 𝓘(ℝ, E) x := fun x ↦ c • x
+  have hZ : liouvilleSkeleton Z = {0} := liouvilleSkeleton_dilation hc
+  have hn (x : ↥(liouvilleSkeleton Z)ᶜ) : (x : E) ≠ 0 := by
+    simpa only [mem_compl_iff, hZ, mem_singleton_iff] using x.property
+  have hs (x : Metric.sphere (0 : E) 1) : (x : E) ∈ (liouvilleSkeleton Z)ᶜ := by
+    rw [mem_compl_iff, hZ, mem_singleton_iff]
+    exact norm_ne_zero_iff.mp ((mem_sphere_zero_iff_norm.mp x.property).trans_ne one_ne_zero)
+  let σ : C(Metric.sphere (0 : E) 1, ↥(liouvilleSkeleton Z)ᶜ) :=
+    ⟨fun x ↦ ⟨x, hs x⟩, continuous_subtypeVal.subtype_mk hs⟩
+  refine homeomorphOfSection σ (normalizeToSphere Subtype.val continuous_subtypeVal hn) ?_ ?_ ?_
+  · intro x y t h
+    apply Subtype.ext
+    rw [coe_normalizeToSphere_apply, coe_normalizeToSphere_apply, ← h]
+    simp only [flowOf_dilation, normalize_smul_of_pos (Real.exp_pos _)]
+  · intro x
+    apply Subtype.ext
+    rw [coe_normalizeToSphere_apply]
+    exact normalize_eq_self_of_norm_eq_one (mem_sphere_zero_iff_norm.mp x.property)
+  · intro x
+    symm
+    apply mk_eq_mk_of_flowOf_eq (t := -Real.log ‖(x : E)‖ / c)
+    simp only [flowOf_dilation, mul_div_cancel₀ _ hc.ne', Real.exp_neg,
+      Real.exp_log (norm_pos_iff.mpr (hn x)), σ, ContinuousMap.coe_mk,
+      coe_normalizeToSphere_apply, NormedSpace.normalize]
+
+/-- The section representative of an escaping trajectory is its unit direction. -/
+@[simp] theorem coe_sphereHomeomorph_symm_mk {c : ℝ} (hc : 0 < c)
+    (x : ↥(liouvilleSkeleton (I := 𝓘(ℝ, E)) (fun x : E ↦ c • x))ᶜ) :
+    ((sphereHomeomorph (E := E) hc).symm (mk x) : E) = NormedSpace.normalize (x : E) := by
+  rw [sphereHomeomorph, homeomorphOfSection_symm_mk, coe_normalizeToSphere_apply]
+
+/-- On the ideal contact boundary the product stop consists exactly of the classes
+represented by escaping points of the product of the two relative skeleta. -/
+theorem preimage_productStop_sphereHomeomorph_symm {c : ℝ} (hc : 0 < c)
+    (s : Set E) (t : Set F) :
+    (fun q ↦ ((sphereHomeomorph (E := E × F) hc).symm q : E × F)) ⁻¹' productStop s t =
+      mk '' {p : ↥(liouvilleSkeleton (I := 𝓘(ℝ, E × F)) (fun p : E × F ↦ c • p))ᶜ |
+        (p : E × F) ∈ relativeSkeleton s ×ˢ relativeSkeleton t} := by
+  ext q
+  obtain ⟨p, rfl⟩ := mk_surjective q
+  have h (x : ↥(liouvilleSkeleton (I := 𝓘(ℝ, E × F)) (fun p : E × F ↦ c • p))ᶜ) :
+      ((sphereHomeomorph (E := E × F) hc).symm (mk x) : E × F) ∈ productStop s t ↔
+        (x : E × F) ∈ relativeSkeleton s ×ˢ relativeSkeleton t := by
+    have hx : (x : E × F) ≠ 0 := by
+      simpa only [mem_compl_iff, liouvilleSkeleton_dilation hc, mem_singleton_iff] using x.property
+    rw [coe_sphereHomeomorph_symm_mk, ← relativeSkeleton_productStop, mem_relativeSkeleton,
+      or_iff_right hx]
+  rw [mem_preimage]
+  exact ⟨fun hp ↦ ⟨p, (h p).mp hp, rfl⟩, by
+    rintro ⟨x, hx, he⟩
+    rw [← he]
+    exact (h x).mpr hx⟩
 
 end TauCeti.Radial
