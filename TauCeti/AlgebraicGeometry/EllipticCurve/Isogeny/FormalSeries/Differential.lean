@@ -10,7 +10,6 @@ public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.FormalSeries.Hom
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Hom.Ring
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.InvariantDifferential
 import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.IsElliptic
-import TauCeti.RingTheory.FormalGroup.Logarithm.Naturality
 
 /-!
 # Pullback of the invariant differential along the formal series of an isogeny
@@ -186,8 +185,8 @@ formal series**: when `W₁` and `W₂` are elliptic,
 theorem Hom.differentialScalar_eq_coeff_one_formalSeries [W₁.IsElliptic] [W₂.IsElliptic]
     (f : Hom W₁.toAffine W₂.toAffine) :
     f.differentialScalar = PowerSeries.coeff 1 f.formalSeries :=
-  (Hom.differentialScalar_eq_of_pullbackDifferential_eq_smul
-    (Hom.pullbackDifferential_invariantDifferential_eq_smul f)).symm
+  Hom.differentialScalar_eq_of_pullbackDifferential_eq_smul
+    (Hom.pullbackDifferential_invariantDifferential_eq_smul f)
 
 end Differential
 
@@ -206,11 +205,7 @@ equals the linear coefficient of the induced formal series
 noncomputable def endDifferentialRingHom : Hom W.toAffine W.toAffine →+* F where
   toFun := Hom.differentialScalar
   map_zero' := Hom.differentialScalar_zero
-  map_one' := by
-    rw [Hom.one_def]
-    symm
-    refine Hom.differentialScalar_eq_of_pullbackDifferential_eq_smul (c := 1) ?_
-    rw [Hom.pullbackDifferential_id, LinearMap.id_apply, one_smul]
+  map_one' := by simp
   map_add' := Hom.differentialScalar_add
   map_mul' f g := by
     rw [Hom.mul_def, Hom.differentialScalar_comp, mul_comm]

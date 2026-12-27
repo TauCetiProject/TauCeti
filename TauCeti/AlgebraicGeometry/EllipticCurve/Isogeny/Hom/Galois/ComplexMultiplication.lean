@@ -87,12 +87,13 @@ theorem endDifferentialRingHom_galoisConj (f : Hom (W⁄K).toAffine (W⁄K).toAf
   apply smul_left_injective K (invariantDifferential_ne_zero (W⁄K).toAffine)
   dsimp only
   rw [WeierstrassCurve.endDifferentialRingHom_apply,
-    ← pullbackDifferential_eq_smul_differentialScalar]
+    ← pullbackDifferential_invariantDifferential_eq_differentialScalar_smul]
   rcases eq_zero_or_exists_ofIsogeny f with rfl | ⟨φ, rfl⟩
   · simp
   rw [galoisConj_ofIsogeny, pullbackDifferential_ofIsogeny]
   refine Isogeny.pullbackDifferential_galoisConj_invariantDifferential_eq_smul W W φ σ ?_
-  rw [← pullbackDifferential_ofIsogeny, pullbackDifferential_eq_smul_differentialScalar,
+  rw [← pullbackDifferential_ofIsogeny,
+    pullbackDifferential_invariantDifferential_eq_differentialScalar_smul,
     WeierstrassCurve.endDifferentialRingHom_apply]
 
 section CharZero

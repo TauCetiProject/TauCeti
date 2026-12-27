@@ -37,8 +37,8 @@ that statement about fields is not formalised here.
 
 ## Main definitions
 
-* `WeierstrassCurve.intEndRingEquiv`: for an elliptic curve over `ℚ`, the ring equivalence
-  `ℤ ≃+* Hom E E`.
+* `WeierstrassCurve.intEndRingEquiv`: for an elliptic curve over a formally real field, the
+  ring equivalence `ℤ ≃+* Hom E E`.
 
 ## Main results
 
@@ -100,21 +100,22 @@ theorem intCastRingHom_bijective_of_isFormallyReal {K : Type*} [Field K] [IsForm
     simpa only [Set.mem_range, eq_intCast] using
       mem_range_intCast_of_endDifferentialRingHom_mem_range (F := K) W (f := f) ⟨_, rfl⟩⟩
 
-/-- **The endomorphism ring of an elliptic curve over `ℚ` is `ℤ`**: the canonical ring map
-`ℤ → Hom E E` is a ring equivalence. -/
-noncomputable def intEndRingEquiv (E : WeierstrassCurve ℚ) [E.IsElliptic] :
-    ℤ ≃+* Hom E.toAffine E.toAffine :=
-  RingEquiv.ofBijective (Int.castRingHom (Hom E.toAffine E.toAffine))
-    (intCastRingHom_bijective_of_isFormallyReal E)
+/-- **The endomorphism ring of an elliptic curve over a formally real field is `ℤ`**: the
+canonical ring map `ℤ → Hom E E` is a ring equivalence. -/
+noncomputable def intEndRingEquiv {K : Type*} [Field K] [IsFormallyReal K]
+    (W : WeierstrassCurve K) [W.IsElliptic] :
+    ℤ ≃+* Hom W.toAffine W.toAffine :=
+  RingEquiv.ofBijective (Int.castRingHom (Hom W.toAffine W.toAffine))
+    (intCastRingHom_bijective_of_isFormallyReal W)
 
 /-- The inverse of `intEndRingEquiv` is the differential scalar, read as an integer. -/
-theorem differentialScalar_eq_intEndRingEquiv_symm (E : WeierstrassCurve ℚ) [E.IsElliptic]
-    (f : Hom E.toAffine E.toAffine) :
-    f.differentialScalar = (((E.intEndRingEquiv).symm f : ℤ) : ℚ) := by
-  have h : (((E.intEndRingEquiv).symm f : ℤ) : Hom E.toAffine E.toAffine) = f := by
-    simpa using (E.intEndRingEquiv).apply_symm_apply f
-  exact (WeierstrassCurve.Affine.differentialScalar_eq_intCast_iff E.toAffine f
-    ((E.intEndRingEquiv).symm f : ℤ)).mpr h.symm
+theorem differentialScalar_eq_intEndRingEquiv_symm {K : Type*} [Field K] [IsFormallyReal K]
+    (W : WeierstrassCurve K) [W.IsElliptic] (f : Hom W.toAffine W.toAffine) :
+    f.differentialScalar = ((W.intEndRingEquiv.symm f : ℤ) : K) := by
+  have h : ((W.intEndRingEquiv.symm f : ℤ) : Hom W.toAffine W.toAffine) = f := by
+    simpa using W.intEndRingEquiv.apply_symm_apply f
+  exact (WeierstrassCurve.Affine.differentialScalar_eq_intCast_iff W.toAffine f
+    (W.intEndRingEquiv.symm f : ℤ)).mpr h.symm
 
 end WeierstrassCurve
 
@@ -130,9 +131,7 @@ variable (W : WeierstrassCurve.Affine ℚ) [W.IsElliptic]
 
 example : (0 : Hom W W).differentialScalar = 0 := by simp
 
-example : (1 : Hom W W).differentialScalar = 1 := by
-  rw [← WeierstrassCurve.endDifferentialRingHom_apply]
-  simp
+example : (1 : Hom W W).differentialScalar = 1 := by simp
 
 example : ((-2 : ℤ) : Hom W W).differentialScalar = -2 := by
   rw [W.differentialScalar_intCast]

@@ -399,8 +399,8 @@ the endomorphism `z` of `y² = x³ + a₄x` has differential scalar `z.re + z.im
 theorem differentialScalar_gaussianIntCMAction (ha₆ : W.a₆ = 0) {i : K} (hi : i ^ 2 = -1)
     (z : GaussianInt) :
     (W.gaussianIntCMAction ha₆ i hi z).differentialScalar = (z.re : K) + z.im * i :=
-  (Hom.differentialScalar_eq_of_pullbackDifferential_eq_smul
-    (W.pullbackDifferential_gaussianIntCMAction_invariantDifferential ha₆ hi z)).symm
+  Hom.differentialScalar_eq_of_pullbackDifferential_eq_smul
+    (W.pullbackDifferential_gaussianIntCMAction_invariantDifferential ha₆ hi z)
 
 /-- **The Gaussian integer `i` acts on the invariant differential by `i`**: the endomorphism
 `(x, y) ↦ (-x, iy)` of `y² = x³ + a₄x` has differential scalar `i`. -/

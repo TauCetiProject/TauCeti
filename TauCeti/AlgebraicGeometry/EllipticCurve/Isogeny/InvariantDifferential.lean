@@ -55,9 +55,10 @@ zeros or poles, and since `F` is the exact constant field of `F(W₁)`, `a` is a
 * `TauCeti.Isogeny.Hom.eq_of_pullbackDifferential_invariantDifferential_eq`: in characteristic
   zero, a morphism is determined by its pullback of the invariant differential.
 * `TauCeti.Isogeny.Hom.differentialScalar_zero`, `differentialScalar_add`,
-  `differentialScalar_neg`, `differentialScalar_sub`, `differentialScalar_comp` and
-  `differentialScalar_zsmul`: the differential scalar is additive, multiplicative under
-  composition, and compatible with negation and integer scalar multiplication.
+  `differentialScalar_id`, `differentialScalar_neg`, `differentialScalar_sub`,
+  `differentialScalar_comp` and `differentialScalar_zsmul`: the differential scalar is
+  additive, multiplicative under composition, and compatible with identity, negation and
+  integer scalar multiplication.
 * `TauCeti.Isogeny.Hom.differentialScalar_map`: base change commutes with the differential
   scalar.
 * `TauCeti.Isogeny.Hom.differentialScalar_eq_zero_iff` and `differentialScalar_injective`: in
@@ -236,7 +237,7 @@ noncomputable def differentialScalar (f : Hom W₁ W₂) : F :=
   (f.existsUnique_pullbackDifferential_invariantDifferential_eq_smul).choose
 
 /-- The defining property of the differential scalar. -/
-theorem pullbackDifferential_eq_smul_differentialScalar (f : Hom W₁ W₂) :
+theorem pullbackDifferential_invariantDifferential_eq_differentialScalar_smul (f : Hom W₁ W₂) :
     f.pullbackDifferential (invariantDifferential W₂) =
       f.differentialScalar • invariantDifferential W₁ :=
   (f.existsUnique_pullbackDifferential_invariantDifferential_eq_smul).choose_spec.1
@@ -245,21 +246,20 @@ theorem pullbackDifferential_eq_smul_differentialScalar (f : Hom W₁ W₂) :
 theorem differentialScalar_eq_of_pullbackDifferential_eq_smul {f : Hom W₁ W₂} {c : F}
     (hc : f.pullbackDifferential (invariantDifferential W₂) =
       c • invariantDifferential W₁) :
-    c = f.differentialScalar :=
-  (f.existsUnique_pullbackDifferential_invariantDifferential_eq_smul).choose_spec.2 c hc
+    f.differentialScalar = c :=
+  ((f.existsUnique_pullbackDifferential_invariantDifferential_eq_smul).choose_spec.2 c hc).symm
 
 /-- Base change along a field homomorphism commutes with the differential scalar. -/
 @[simp]
 theorem differentialScalar_map {L : Type*} [Field L] (f : Hom W₁ W₂) (g : F →+* L) :
     (f.map g).differentialScalar = g f.differentialScalar :=
-  (differentialScalar_eq_of_pullbackDifferential_eq_smul
+  differentialScalar_eq_of_pullbackDifferential_eq_smul
     (map_pullbackDifferential_invariantDifferential_eq_smul f g
-      (pullbackDifferential_eq_smul_differentialScalar f))).symm
+      (pullbackDifferential_invariantDifferential_eq_differentialScalar_smul f))
 
 /-- The zero morphism has differential scalar `0`. -/
 @[simp]
 theorem differentialScalar_zero : (0 : Hom W₁ W₂).differentialScalar = 0 := by
-  symm
   refine differentialScalar_eq_of_pullbackDifferential_eq_smul (c := 0) ?_
   rw [Hom.pullbackDifferential_zero, LinearMap.zero_apply, zero_smul]
 
@@ -267,20 +267,18 @@ theorem differentialScalar_zero : (0 : Hom W₁ W₂).differentialScalar = 0 := 
 @[simp]
 theorem differentialScalar_add (f g : Hom W₁ W₂) :
     (f + g).differentialScalar = f.differentialScalar + g.differentialScalar := by
-  symm
   refine differentialScalar_eq_of_pullbackDifferential_eq_smul ?_
   rw [Hom.pullbackDifferential_add_invariantDifferential,
-    pullbackDifferential_eq_smul_differentialScalar f,
-    pullbackDifferential_eq_smul_differentialScalar g, add_smul]
+    pullbackDifferential_invariantDifferential_eq_differentialScalar_smul f,
+    pullbackDifferential_invariantDifferential_eq_differentialScalar_smul g, add_smul]
 
 /-- The differential scalar is negated by negation of the morphism. -/
 @[simp]
 theorem differentialScalar_neg (f : Hom W₁ W₂) :
     (-f).differentialScalar = -f.differentialScalar := by
-  symm
   refine differentialScalar_eq_of_pullbackDifferential_eq_smul ?_
   rw [Hom.pullbackDifferential_neg_invariantDifferential,
-    pullbackDifferential_eq_smul_differentialScalar f, neg_smul]
+    pullbackDifferential_invariantDifferential_eq_differentialScalar_smul f, neg_smul]
 
 /-- The differential scalar is subtracted under subtraction of morphisms. -/
 @[simp]
@@ -293,29 +291,36 @@ theorem differentialScalar_sub (f g : Hom W₁ W₂) :
 theorem differentialScalar_comp {W₃ : WeierstrassCurve.Affine F} [W₃.IsElliptic]
     (g : Hom W₂ W₃) (f : Hom W₁ W₂) :
     (g.comp f).differentialScalar = f.differentialScalar * g.differentialScalar := by
-  symm
   refine differentialScalar_eq_of_pullbackDifferential_eq_smul ?_
   rw [Hom.pullbackDifferential_comp, LinearMap.comp_apply,
-    pullbackDifferential_eq_smul_differentialScalar g,
-    LinearMap.map_smul, pullbackDifferential_eq_smul_differentialScalar f, smul_smul, mul_comm]
+    pullbackDifferential_invariantDifferential_eq_differentialScalar_smul g,
+    LinearMap.map_smul,
+    pullbackDifferential_invariantDifferential_eq_differentialScalar_smul f, smul_smul,
+    mul_comm]
+
+/-- The identity morphism has differential scalar `1`. -/
+@[simp]
+theorem differentialScalar_id (W : WeierstrassCurve.Affine F) [W.IsElliptic] :
+    (Hom.id W).differentialScalar = 1 := by
+  refine differentialScalar_eq_of_pullbackDifferential_eq_smul ?_
+  rw [Hom.pullbackDifferential_id, LinearMap.id_apply, one_smul]
 
 /-- The differential scalar scales with an integer multiple of the morphism. -/
 @[simp]
 theorem differentialScalar_zsmul (f : Hom W₁ W₂) (n : ℤ) :
     (n • f).differentialScalar = n • f.differentialScalar := by
-  symm
   refine differentialScalar_eq_of_pullbackDifferential_eq_smul ?_
   rw [Hom.pullbackDifferential_zsmul_invariantDifferential,
-    pullbackDifferential_eq_smul_differentialScalar f, ← Int.cast_smul_eq_zsmul F n, smul_smul,
-    zsmul_eq_mul]
+    pullbackDifferential_invariantDifferential_eq_differentialScalar_smul f,
+    ← Int.cast_smul_eq_zsmul F n, smul_smul, zsmul_eq_mul]
 
 /-- **The differential scalar is injective on morphisms in characteristic zero**. -/
 theorem differentialScalar_injective [CharZero F] :
     Function.Injective (differentialScalar : Hom W₁ W₂ → F) := by
   intro f g h
   apply Hom.eq_of_pullbackDifferential_invariantDifferential_eq
-  rw [pullbackDifferential_eq_smul_differentialScalar f,
-    pullbackDifferential_eq_smul_differentialScalar g, h]
+  rw [pullbackDifferential_invariantDifferential_eq_differentialScalar_smul f,
+    pullbackDifferential_invariantDifferential_eq_differentialScalar_smul g, h]
 
 /-- **The differential scalar vanishes only for the zero morphism in characteristic zero**. -/
 @[simp]
