@@ -147,7 +147,7 @@ lemma frontCostructuredArrow_comp_map {i j : Fin (n + 1)} (h : i ≤ j) :
     exact frontOver_comp_map (s ⋙ p) h
 
 /-- Forgetting the structure maps of the front face of full dimension gives back the string. -/
--- High priority, as `frontCostructuredArrow_comp_proj` also applies, and leaves a reindexing of `s`.
+-- High priority, as `frontCostructuredArrow_comp_proj` also applies and leaves a reindexing of `s`.
 @[simp high]
 lemma frontCostructuredArrow_last_comp_proj :
     s.frontCostructuredArrow p (Fin.last n) ⋙ CostructuredArrow.proj p _ = s :=
