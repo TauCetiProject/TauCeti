@@ -311,25 +311,6 @@ theorem baseField_int_mul_mem_lattice {L : PeriodPair} {t : ℂ} (hcm : L.IsCMPo
       (by have := P.d_mod_eight; omega) (algebraMap P.baseField ℂ)
       ((a : P.baseField) : ℂ)).mp ⟨a, rfl⟩) hl
 
-open scoped nonZeroDivisors in
-/-- **Periods of the frame forms of the host along powers of a primitive root.** For a family of
-powers `w j = z ^ e j` of a primitive `q₁`-th root of unity `z`, every row of the host frame matrix
-sends `star δ • γ` (with `γ` having coordinates in `𝔞₀`) into every `𝓞 K`-stable subgroup of `ℂ`
-containing `b * conj δ`. -/
-theorem frameMatrix_mulVec_realImage_star_smul_mem_of_isPrimitiveRoot
-    {n I : Type*} [Fintype n] [DecidableEq n] {Λ : Submodule ℤ ℂ}
-    (hΛ : ∀ a : 𝓞 P.baseField, ∀ l ∈ Λ, ((a : P.baseField) : ℂ) * l ∈ Λ)
-    {b : ℂ} {δ : P.baseField} (hb : b * conj (δ : ℂ) ∈ Λ)
-    {z : P.hostField s} (hz : IsPrimitiveRoot z (P.q₁ s)) (e : I → ℕ)
-    {γ : n → P.hostField s} (i : I × n)
-    (hγ : γ i.2 ∈ (toFractionalIdeal (P.hostWeilData s).α :
-      FractionalIdeal (𝓞 (P.hostField s))⁰ (P.hostField s))) :
-    ((P.hostWeilData s).frameMatrix n b (fun j ↦ z ^ e j) *ᵥ
-      (P.hostWeilData s).realImage (star (algebraMap P.baseField (P.hostField s) δ) • γ)) i ∈
-      Λ :=
-  P.frameMatrix_mulVec_realImage_star_smul_mem s hΛ hb i
-    (P.pow_mem_toFractionalIdeal_of_isPrimitiveRoot s hz (e i.1)) hγ
-
 end Frame
 
 end TauCeti.OneSidedBound.Parameters

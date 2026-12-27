@@ -5,10 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.SpecialFunctions.Elliptic.CMLattice.Theta.Conjugate.Translate
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Host.WeilData
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Vacuum.Scale.Basic
 import TauCeti.Analysis.SpecialFunctions.Elliptic.CMLattice.Covolume
 import TauCeti.Analysis.SpecialFunctions.Elliptic.CMLattice.Discriminant
+import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.ThetaProduct.Basic
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Vacuum.Scale.Criterion
 
@@ -46,6 +48,8 @@ constant `⌈M⌉₊ + 2`.
 
 * `TauCeti.OneSidedBound.Parameters.vacuumBoundConst`: the uniform natural-number constant `C`
   depending only on `P`.
+* `TauCeti.OneSidedBound.Parameters.vacuumBoundConst_def`: the defining equation of
+  `P.vacuumBoundConst`.
 * `TauCeti.OneSidedBound.Parameters.exists_isVacuumScale_hostWeilData`: at every level `s`, every
   rank-one standard space of data for `P.hostWeilData s` and lattice-invariant form `θ` has a
   vacuum scale with constant `P.vacuumBoundConst` at level `P.q₁ s`.
@@ -79,6 +83,12 @@ def vacuumBoundConst (P : Parameters) : ℕ :=
   ⌈(PeriodPair.IsCMLattice.exists_norm_map_twistedTranslate_translatedTheta_zero_le
     P.prime_d.squarefree P.d_mod_eight).choose⌉₊ + 2
 
+/-- The defining equation of `P.vacuumBoundConst`. -/
+theorem vacuumBoundConst_def (P : Parameters) :
+    P.vacuumBoundConst =
+      ⌈(PeriodPair.IsCMLattice.exists_norm_map_twistedTranslate_translatedTheta_zero_le
+        P.prime_d.squarefree P.d_mod_eight).choose⌉₊ + 2 := (rfl)
+
 /-- For a rank-one index type `n`,
 `(q₁(s)²) ^ #(InfinitePlace (P.hostField s) × n) ≤ exp(2 q₁²)`. -/
 private theorem sq_q₁_pow_card_infinitePlace_le (P : Parameters) (s : ℕ) {n : Type*} [Fintype n]
@@ -91,19 +101,14 @@ private theorem sq_q₁_pow_card_infinitePlace_le (P : Parameters) (s : ℕ) {n 
     exact Nat.totient_le _
   have h1 : (1 : ℝ) ≤ (P.q₁ s : ℝ) ^ 2 :=
     one_le_pow₀ (by exact_mod_cast P.q₁_pos s : (1 : ℝ) ≤ P.q₁ s)
-  have hexp : (P.q₁ s : ℝ) ≤ Real.exp (P.q₁ s) := by
-    linarith [Real.add_one_le_exp (P.q₁ s : ℝ)]
   calc
     (((P.q₁ s ^ 2) ^ Fintype.card (InfinitePlace (P.hostField s) × n) : ℕ) : ℝ)
         = ((P.q₁ s : ℝ) ^ 2) ^ Fintype.card (InfinitePlace (P.hostField s) × n) := by push_cast; rfl
     _ ≤ ((P.q₁ s : ℝ) ^ 2) ^ P.q₁ s := pow_le_pow_right₀ h1 hf
     _ = (P.q₁ s : ℝ) ^ (2 * P.q₁ s) := by rw [← pow_mul]
-    _ ≤ Real.exp (P.q₁ s) ^ (2 * P.q₁ s) := pow_le_pow_left₀ (by positivity) hexp _
-    _ = Real.exp (2 * (P.q₁ s : ℝ) ^ 2) := by
-        rw [← Real.exp_natCast_mul]
-        congr 1
-        push_cast
-        ring
+    _ ≤ Real.exp (((2 * P.q₁ s : ℕ) : ℝ) * (P.q₁ s : ℝ)) :=
+        Real.pow_le_exp_mul (Nat.cast_nonneg (P.q₁ s)) (2 * P.q₁ s)
+    _ = Real.exp (2 * (P.q₁ s : ℝ) ^ 2) := by congr 1; push_cast; ring
 
 /-- For a CM lattice `L` with covolume `‖Ω₀‖² √d / 2`, the scale `Ω₀ / q₁(s)` matches the
 `q₁(s)`-fold repeated cyclotomic frame of bound `q₁(s)²`. -/
