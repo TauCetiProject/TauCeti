@@ -51,7 +51,9 @@ torsion and the image of `K₂ᴹ` of the constants, the action if `k' / k` is n
   tame kernel of `F' / k'` for `k' / k` integral, although it can move `k'`.
 * `TauCeti.degreeMap_algebraMap_mem_tameKernel_of_mem`: restriction preserves tame kernels.
 * `TauCeti.degreeMap_algebraMap_mem_tameKernel_iff`: for an unramified extension, a class of
-  `K₂ᴹ(F)` is tame exactly when its restriction to `F'` is.
+  `K₂ᴹ(F)` is tame exactly when its restriction to `F'` is. In general
+  `TauCeti.nsmul_mem_tameKernel_of_degreeMap_algebraMap_mem` holds: a common multiple of the
+  ramification indices times the class is tame.
 * `TauCeti.tameKernel.restriction_apply_mem_invariants`,
   `TauCeti.tameKernel.quotientRestriction_apply_mem_invariants`: restriction has invariant values.
 * `TauCeti.tameKernel.finrank_nsmul_eq_zero_of_restriction_eq_zero`: the kernel of restriction is
@@ -123,6 +125,25 @@ theorem degreeMap_algebraMap_mem_tameKernel_of_mem {x : MilnorK.degree F 2}
   mem_tameKernel_iff.2 fun P' ↦ by
     rw [P'.tameHom_degreeMap_algebraMap (k := k), mem_tameKernel_iff.1 hx, map_zero, smul_zero]
 
+/-- **Tame classes descend up to ramification**: if the restriction to `F'` of a class `x` of
+`K₂ᴹ(F)` is tame, then `e x` is tame for every multiple `e` of all ramification indices of the
+function field `F' / k'` over `F`. -/
+theorem nsmul_mem_tameKernel_of_degreeMap_algebraMap_mem [Algebra.IsIntegral k k']
+    (hF' : IsFunctionField k' F') {e : ℕ} (he : ∀ P' : Place k' F', P'.ramificationIdx F ∣ e)
+    {x : MilnorK.degree F 2} (hx : MilnorK.degreeMap (algebraMap F F') 2 x ∈ tameKernel k' F') :
+    e • x ∈ tameKernel k F := by
+  refine mem_tameKernel_iff.2 fun P ↦ ?_
+  obtain ⟨P', rfl⟩ := Place.restrict_surjective (k := k) (F := F) hF' P
+  obtain ⟨m, hm⟩ := he P'
+  have h := mem_tameKernel_iff.1 hx P'
+  have hφ := Units.map_injective
+    (f := (algebraMap (P'.restrict k F).ResidueField P'.ResidueField :
+      (P'.restrict k F).ResidueField →* P'.ResidueField))
+    (algebraMap (P'.restrict k F).ResidueField P'.ResidueField).injective
+  rw [P'.tameHom_degreeMap_algebraMap (k := k), ← map_nsmul, MonoidHom.toAdditive_apply_apply,
+    ofMul_eq_zero, map_eq_one_iff _ hφ, toMul_eq_one] at h
+  rw [map_nsmul, hm, mul_nsmul, h, nsmul_zero]
+
 /-- **Tame classes descend along unramified extensions**: if every place of the function field
 `F' / k'` is unramified over `F`, a class of `K₂ᴹ(F)` lies in the tame kernel exactly when its
 restriction to `F'` does. -/
@@ -130,15 +151,8 @@ theorem degreeMap_algebraMap_mem_tameKernel_iff [Algebra.IsIntegral k k']
     (hF' : IsFunctionField k' F') (hunr : ∀ P' : Place k' F', P'.ramificationIdx F = 1)
     {x : MilnorK.degree F 2} :
     MilnorK.degreeMap (algebraMap F F') 2 x ∈ tameKernel k' F' ↔ x ∈ tameKernel k F := by
-  refine ⟨fun hx ↦ mem_tameKernel_iff.2 fun P ↦ ?_, degreeMap_algebraMap_mem_tameKernel_of_mem⟩
-  obtain ⟨P', rfl⟩ := Place.restrict_surjective (k := k) (F := F) hF' P
-  have h := mem_tameKernel_iff.1 hx P'
-  have hφ := Units.map_injective
-    (f := (algebraMap (P'.restrict k F).ResidueField P'.ResidueField :
-      (P'.restrict k F).ResidueField →* P'.ResidueField))
-    (algebraMap (P'.restrict k F).ResidueField P'.ResidueField).injective
-  rwa [P'.tameHom_degreeMap_algebraMap (k := k), hunr, one_smul, MonoidHom.toAdditive_apply_apply,
-    ofMul_eq_zero, map_eq_one_iff _ hφ, toMul_eq_one] at h
+  refine ⟨fun hx ↦ ?_, degreeMap_algebraMap_mem_tameKernel_of_mem⟩
+  simpa using nsmul_mem_tameKernel_of_degreeMap_algebraMap_mem hF' (fun P' ↦ (hunr P').dvd) hx
 
 end Integral
 
