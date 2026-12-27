@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Probability.Martingale.Transform.OperatorField.LpExtension
+public import TauCeti.Probability.Martingale.Transform.OperatorField.Lp.Extension
 import TauCeti.MeasureTheory.Function.ConditionalExpectation.LpOperator
 import TauCeti.Probability.Martingale.Convergence.Generated
 
@@ -67,10 +67,8 @@ theorem map_smul_of_ae_eq_martingaleTransform [NormedField 𝕜] [NormedSpace �
       u =ᵐ[μ] g b → T u =ᵐ[μ] martingaleTransform z v a g b)
     (c : 𝕜) (u : Lp E p μ) (hu : AEStronglyMeasurable[⨆ j, ℱ j] u μ) :
     T (c • u) = c • T u := by
-  refine Set.EqOn.closure ?_ (T.continuous.comp (continuous_const_smul c))
-    ((continuous_const_smul c).comp T.continuous)
-    (mem_closure_setOf_ae_eq_martingaleOnCover hp hp_top hu)
-  rintro w ⟨a, b, hab, g, hg, hga, hgb, hw⟩
+  refine eq_of_forall_finiteTest hp hp_top (T.continuous.comp (continuous_const_smul c))
+    ((continuous_const_smul c).comp T.continuous) (fun a b hab g hg hga hgb w hw ↦ ?_) hu
   -- `c • g` is a finite test with terminal value `c • g b`, and its transform is `c` times that
   -- of `g`.
   have hcw := hT hab (hg.smul c) (fun j hj ↦ by rw [Pi.smul_apply, Pi.smul_apply, hga j hj])

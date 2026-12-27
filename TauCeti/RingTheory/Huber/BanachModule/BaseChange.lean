@@ -39,7 +39,7 @@ local notation:max V " ⊗̂[" A "] " W => CompletedTensor A V W
 
 section CommAndUnit
 
-variable (A : Type*) [CommRing A] [TopologicalSpace A] [IsTopologicalRing A]
+variable (A : Type*) [CommRing A] [TopologicalSpace A]
   (V : Type*) [AddCommGroup V] [Module A V] [TopologicalSpace V]
   (W : Type*) [AddCommGroup W] [Module A W] [TopologicalSpace W]
 
@@ -152,13 +152,12 @@ end CommAndUnit
 
 section BaseChange
 
-variable {A : Type*} [CommRing A] [TopologicalSpace A] [IsTopologicalRing A]
+variable {A : Type*} [CommRing A] [TopologicalSpace A]
   (S : Type*) [CommRing S] [TopologicalSpace S] [IsTopologicalRing S] [Algebra A S]
   {M : Type*} [AddCommGroup M] [Module A M] [TopologicalSpace M]
   {N : Type*} [AddCommGroup N] [Module A N] [TopologicalSpace N]
   {P : Type*} [AddCommGroup P] [Module A P] [TopologicalSpace P]
 
-omit [IsTopologicalRing A] in
 /-- Two continuous `S`-linear maps out of `S ⊗̂_A M` into a Hausdorff `S`-module agree as soon as
 they agree on all unit elementary tensors `1 ⊗ m`. -/
 theorem ext_baseChange {E : Type*} [AddCommGroup E] [Module S E] [TopologicalSpace E] [T2Space E]
@@ -273,7 +272,7 @@ theorem baseChangeCongr_symm (e : M ≃L[A] N) :
 
 /-- **Identity base change.** Along `S = A`, the unit equivalences `lid A M` and `lid A N`
 intertwine `baseChange A f` with `f`. -/
-theorem lid_baseChange_apply
+theorem lid_baseChange_apply [IsTopologicalRing A]
     {M : Type*} [AddCommGroup M] [Module A M] [UniformSpace M] [IsUniformAddGroup M]
     [NonarchimedeanAddGroup M] [ContinuousSMul A M] [CompleteSpace M] [T0Space M]
     {N : Type*} [AddCommGroup N] [Module A N] [UniformSpace N] [IsUniformAddGroup N]

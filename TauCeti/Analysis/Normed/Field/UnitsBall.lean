@@ -29,13 +29,8 @@ For a nonarchimedean local field the analogous statement on the unit filtration 
 The norm form here needs no discreteness, so it applies over an algebraic closure of `ℚ_[p]` and
 over `ℂ_[p]`, where the eigenvalues of `p`-adic matrices live.
 
-## Main definitions
-
-* `TauCeti.unitsBallSubgroup K hr₀ hr₁`: the subgroup of units `u` with `‖u - 1‖ < r`.
-
 ## Main results
 
-* `TauCeti.mem_unitsBallSubgroup`: membership is the distance condition.
 * `TauCeti.isMulTorsionFree_unitsBallSubgroup`: if `‖p‖ < 1` and `r ^ (p - 1) ≤ ‖p‖`, the
   subgroup is torsion free.
 * `TauCeti.isMulTorsionFree_closure_of_norm_sub_one_pow_lt`: units `u` with
@@ -46,26 +41,7 @@ public section
 
 namespace TauCeti
 
-variable (K : Type*) [NormedField K] [IsUltrametricDist K]
-
-/-- The units of an ultrametric normed field at distance less than `r` from one, a subgroup of
-`Kˣ` for `0 < r ≤ 1`. -/
-def unitsBallSubgroup {r : ℝ} (hr₀ : 0 < r) (hr₁ : r ≤ 1) : Subgroup Kˣ where
-  carrier := {u | ‖(u : K) - 1‖ < r}
-  mul_mem' {u v} hu hv := by
-    simpa using norm_mul_sub_one_lt hr₁ hu hv
-  one_mem' := by simpa using hr₀
-  inv_mem' {u} hu := by
-    simpa [norm_inv_sub_one_eq (hu.trans_le hr₁)] using hu
-
-variable {K}
-
-/-- A unit lies in `unitsBallSubgroup K hr₀ hr₁` exactly when its distance from one is less
-than `r`. -/
-@[simp]
-theorem mem_unitsBallSubgroup {r : ℝ} {hr₀ : 0 < r} {hr₁ : r ≤ 1} {u : Kˣ} :
-    u ∈ unitsBallSubgroup K hr₀ hr₁ ↔ ‖(u : K) - 1‖ < r :=
-  Iff.rfl
+variable {K : Type*} [NormedField K] [IsUltrametricDist K]
 
 /-- **Units near one are torsion free.** If a prime `p` has norm less than one and
 `r ^ (p - 1) ≤ ‖p‖`, the units within distance `r` of one form a torsion-free group. -/

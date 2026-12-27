@@ -90,20 +90,13 @@ theorem identityComponentHopfIdeal_toIdeal_eq_ker_baseChangeMap_coordinateInl_if
       (H := baseChange (K := K) (action a).coordinateHopfAlgebra)).toIdeal =
       RingHom.ker (baseChangeMap (K := K) (action a).coordinateInl).hom.toAlgHom.toRingHom ↔
       ConnectedSpace (PrimeSpectrum (baseChange (K := K) H)) := by
+  rw [HopfAlgebra.identityComponentHopfIdeal_toIdeal_eq_ker_iff _
+    (baseChangeMap_surjective (action a).coordinateInl (action a).coordinateInl_surjective)]
+  refine and_iff_left ?_
   let S := baseChange (K := K) (action a).coordinateHopfAlgebra
   let I := HopfAlgebra.identityComponentHopfIdeal (k := K) (H := S)
-  have hI : ConnectedSpace (PrimeSpectrum (S ⧸ I.toIdeal)) :=
+  have : ConnectedSpace (PrimeSpectrum (S ⧸ I.toIdeal)) :=
     HopfAlgebra.connectedSpace_quotient_identityComponentHopfIdeal (k := K) (H := S)
-  constructor
-  · intro h
-    rw [show I.toIdeal = _ from h] at hI
-    let e := RingHom.quotientKerEquivOfSurjective
-      (f := (baseChangeMap (K := K) (action a).coordinateInl).hom.toAlgHom.toRingHom)
-      (baseChangeMap_surjective (action a).coordinateInl (action a).coordinateInl_surjective)
-    exact (PrimeSpectrum.homeomorphOfRingEquiv e).connectedSpace_iff.mp hI
-  intro h
-  refine le_antisymm (HopfAlgebra.identityComponentHopfIdeal_toIdeal_le_ker
-    (baseChangeMap (K := K) (action a).coordinateInl).hom) ?_
   intro x hx
   apply Ideal.Quotient.eq_zero_iff_mem.mp
   refine ker_baseChangeMap_coordinateInl_le_ker a K ?_
