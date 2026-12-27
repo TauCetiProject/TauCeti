@@ -123,8 +123,8 @@ theorem mahlerMeasure_polynomial_aeval_X (i : σ) (p : Polynomial ℂ) :
     mahlerMeasure (Polynomial.aeval (X i : MvPolynomial σ ℂ) p) = p.mahlerMeasure := by
   -- `p(xᵢ)` is `Polynomial.toMvPolynomial i p`, the renaming `() ↦ i` of `p` read in the
   -- variables `Unit`.
-  change mahlerMeasure (Polynomial.toMvPolynomial i p) = _
-  rw [Polynomial.toMvPolynomial_eq_rename_comp, AlgHom.comp_apply,
+  rw [← Polynomial.toMvPolynomial_X (R := ℂ), Polynomial.aeval_algHom_apply,
+    Polynomial.aeval_X_left_apply, Polynomial.toMvPolynomial_eq_rename_comp, AlgHom.comp_apply,
     mahlerMeasure_rename (Function.injective_of_subsingleton _),
     (logMahlerMeasure_eq_polynomial _).2, AlgEquiv.coe_toAlgHom, AlgEquiv.apply_symm_apply]
 
