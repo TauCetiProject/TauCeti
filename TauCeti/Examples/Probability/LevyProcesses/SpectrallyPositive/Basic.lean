@@ -17,7 +17,7 @@ public import TauCeti.Probability.Process.MonotoneAE
 Checks for `TauCeti.IsSpectrallyPositive`:
 
 * The drift `t ↦ -c t` with `c > 0` is spectrally positive.
-* Brownian motion with drift, `t ↦ B t + μ t`, is spectrally positive.
+* Brownian motion with measurable coordinates and drift, `t ↦ B t + μ t`, is spectrally positive.
 * A Poisson process with càdlàg paths minus a drift, `t ↦ N t - c t` with `c > 0`, is spectrally
   positive.
 * A Poisson process is not spectrally positive.
@@ -40,7 +40,8 @@ example [IsProbabilityMeasure P] {c : ℝ} (hc : 0 < c) :
   obtain ⟨_, h⟩ := hmono.exists
   exact absurd (h (zero_le_one : (0 : ℝ≥0) ≤ 1)) (by simpa using hc)
 
-/-- Brownian motion with drift `t ↦ B t + μ t` is spectrally positive. -/
+/-- Brownian motion with measurable coordinates and drift, `t ↦ B t + μ t`, is spectrally
+positive. -/
 example {B : ℝ≥0 → Ω → ℝ} (hB : IsBrownianReal B P) (hm : ∀ t, Measurable (B t)) (μ : ℝ) :
     IsSpectrallyPositive (fun t ω ↦ B t ω + μ * t) P := by
   have hX : IsLevyProcess (fun t ω ↦ B t ω + μ * t) P := by

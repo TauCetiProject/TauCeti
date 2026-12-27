@@ -22,12 +22,13 @@ starting point of the fluctuation theory around its running infimum.
 
 ## Main results
 
-* `TauCeti.IsLevyProcess.isSpectrallyPositive_of_ae_continuous`: a Lévy process with almost surely
-  continuous paths whose paths are not almost surely nondecreasing is spectrally positive.
+* `TauCeti.IsLevyProcessInLaw.isSpectrallyPositive_of_ae_continuous`: a Lévy process in law with
+  almost surely continuous paths that are not almost surely nondecreasing is spectrally positive.
 * `TauCeti.IsSpectrallyPositive.const_mul`: a positive scalar multiple of a spectrally positive
   Lévy process is spectrally positive.
-* `TauCeti.IsSpectrallyPositive.map_eval_Iio_zero_ne_zero`: a spectrally positive Lévy process is
-  negative at every nonzero time with positive probability, `P.map (X t) (Iio 0) ≠ 0`.
+* `TauCeti.IsSpectrallyPositive.map_eval_Iio_zero_ne_zero`: if `X` is a spectrally positive Lévy
+  process, then for each fixed nonzero time `t`, `X t` is negative with positive probability,
+  `P.map (X t) (Iio 0) ≠ 0`.
 
 ## References
 
@@ -57,12 +58,12 @@ structure IsSpectrallyPositive (X : ℝ≥0 → Ω → ℝ) (P : Measure Ω) : P
   /-- The paths are not almost surely nondecreasing: the process is not a subordinator. -/
   not_ae_monotone : ¬ ∀ᵐ ω ∂P, Monotone fun t ↦ X t ω
 
-/-- If a Lévy process has almost surely continuous paths and its paths are not almost surely
+/-- If a Lévy process in law has almost surely continuous paths and its paths are not almost surely
 nondecreasing, then it is spectrally positive. -/
-theorem IsLevyProcess.isSpectrallyPositive_of_ae_continuous (hX : IsLevyProcess X P)
+theorem IsLevyProcessInLaw.isSpectrallyPositive_of_ae_continuous (hX : IsLevyProcessInLaw X P)
     (hc : ∀ᵐ ω ∂P, Continuous fun t ↦ X t ω)
     (hm : ¬ ∀ᵐ ω ∂P, Monotone fun t ↦ X t ω) : IsSpectrallyPositive X P where
-  isLevyProcess := hX
+  isLevyProcess := ⟨hX, hc.mono fun _ h ↦ h.isCadlag⟩
   ae_leftLim_le := hc.mono fun _ h _ ↦ le_of_eq h.continuousWithinAt.leftLim_eq
   not_ae_monotone := hm
 
@@ -81,8 +82,8 @@ theorem IsSpectrallyPositive.const_mul (hX : IsSpectrallyPositive X P) {c : ℝ}
   not_ae_monotone := fun hm ↦ hX.not_ae_monotone <|
     hm.mono fun _ h s t hst ↦ le_of_mul_le_mul_left (h hst) hc
 
-/-- **A spectrally positive Lévy process is negative at every nonzero time with positive
-probability.** -/
+/-- Let `X` be a spectrally positive Lévy process. For each fixed nonzero time `t`, `X t` is
+negative with positive probability. -/
 theorem IsSpectrallyPositive.map_eval_Iio_zero_ne_zero (hX : IsSpectrallyPositive X P) {t : ℝ≥0}
     (ht : t ≠ 0) : P.map (X t) (Iio 0) ≠ 0 := fun h0 ↦
   hX.not_ae_monotone <| (hX.isLevyProcess.ae_monotone_iff_map_eval_Iio_zero_eq_zero ht).2 h0
