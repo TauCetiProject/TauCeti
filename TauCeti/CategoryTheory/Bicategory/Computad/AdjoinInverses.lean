@@ -565,17 +565,22 @@ theorem quotientFunctor_comp_adjoinInversesFunctor_comp_presentedLift
       (adjoinInversesFunctor_map₂_quotientFunctor_map₂ M rels η)).trans <|
         (TwoIdeal.lift_map₂ _ _ (I.satisfies_iff_span_le.1 h) _).trans
           (I.linearLift_map₂_inclusion_map₂ R η)
-  -- The lift to the quotient by a 2-ideal, and the linear extension of the lift of an
-  -- interpretation, keep the comparisons, so in both cases these are those of `I`.
-  · have h₁ : (Interpretation.presentedLift h).mapId
-        (((quotientFunctor rels).comp (adjoinInversesFunctor M rels)).obj a) =
-          (I.restrict.linearLift R).mapId a := rfl
-    exact (StrictPseudofunctor.comp_mapId_heq _ _ a).trans (heq_of_eq h₁)
-  · have h₁ : (Interpretation.presentedLift h).mapComp
-        (((quotientFunctor rels).comp (adjoinInversesFunctor M rels)).map f)
-        (((quotientFunctor rels).comp (adjoinInversesFunctor M rels)).map g) =
-          (I.restrict.linearLift R).mapComp f g := rfl
-    exact (StrictPseudofunctor.comp_mapComp_heq _ _ f g).trans (heq_of_eq h₁)
+  · refine (StrictPseudofunctor.comp_mapId_heq _ _ a).trans (heq_of_eq ?_)
+    refine (TwoIdeal.lift_mapId _ _ (I.satisfies_iff_span_le.1 h)
+      ((LinearFree.inclusion R (InverseCell M)).obj a)).trans ?_
+    exact (Linearization.lift_mapId (R := R) I.lift ⟨a.as.as⟩).trans <|
+      (I.lift_mapId a.as.as).trans <|
+        (I.restrict.lift_mapId a.as.as).symm.trans
+          (Linearization.lift_mapId (R := R) I.restrict.lift a.as).symm
+  · refine (StrictPseudofunctor.comp_mapComp_heq _ _ f g).trans (heq_of_eq ?_)
+    let inclusion := LinearFree.inclusion R (InverseCell M)
+    refine (TwoIdeal.lift_mapComp _ _ (I.satisfies_iff_span_le.1 h)
+      (inclusion.map f) (inclusion.map g)).trans ?_
+    refine (Linearization.lift_mapComp (R := R) I.lift _ _).trans ?_
+    refine Eq.trans ?_ (Linearization.lift_mapComp (R := R) I.restrict.lift _ _).symm
+    -- Restriction keeps the prefunctor on generating arrows, so both lifts evaluate
+    -- the same paths and use the same path-composition comparison.
+    exact (I.lift_mapComp f g).trans (I.restrict.lift_mapComp f g).symm
 
 end Presented
 

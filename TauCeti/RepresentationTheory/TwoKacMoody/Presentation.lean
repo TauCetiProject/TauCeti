@@ -235,18 +235,16 @@ theorem freeFamily_map_linearLift (J : (computad D).Interpretation C) :
   refine Family.ext rfl HEq.rfl HEq.rfl (heq_of_eq ?_) (heq_of_eq ?_) (heq_of_eq ?_) (heq_of_eq ?_)
   · funext i x y h
     exact (Linearization.lift_map₂_embedding_map₂ _ _).trans (J.lift_map₂_cell _)
-  · funext i j x y y' z hj hi hi' hj'
-    exact (congrArg₂ (fun i j ↦ Iso.homCongr i j _) (hcomp _ _) (hcomp _ _)).trans <|
+  all_goals
+    first | funext i j x y y' z hj hi hi' hj' | funext i x y h
+    simp only [Family.map_crossing, Family.map_unit, Family.map_counit,
+      freeFamily_crossing, freeFamily_unit, freeFamily_counit, familyEquiv_apply_crossing,
+      familyEquiv_apply_unit, familyEquiv_apply_counit]
+    -- The free strands reduce to single-arrow paths, so the comparisons are reflexive.
+    refine (congrArg₂ (fun i j ↦ Iso.homCongr i j _) ?_ ?_).trans <|
       (Iso.homCongr_refl _).trans <|
         (Linearization.lift_map₂_embedding_map₂ _ _).trans (J.lift_map₂_cell _)
-  · funext i x y h
-    exact (congrArg₂ (fun i j ↦ Iso.homCongr i j _) (hid _) (hcomp _ _)).trans <|
-      (Iso.homCongr_refl _).trans <|
-        (Linearization.lift_map₂_embedding_map₂ _ _).trans (J.lift_map₂_cell _)
-  · funext i x y h
-    exact (congrArg₂ (fun i j ↦ Iso.homCongr i j _) (hcomp _ _) (hid _)).trans <|
-      (Iso.homCongr_refl _).trans <|
-        (Linearization.lift_map₂_embedding_map₂ _ _).trans (J.lift_map₂_cell _)
+    all_goals first | exact hcomp _ _ | exact hid _
 
 end Interpretation
 
@@ -305,6 +303,7 @@ private theorem isIso_map_invertedMatrix_sideways_iff
     (hi' : x' + D.root i = y') :
     IsIso ((invertedMatrix D k (.sideways hij hi hj hj' hi')).map Φ.toPrelaxFunctor) ↔
       IsIso (((freeFamily D k).map Φ).sideways hi hj hj' hi') :=
+  -- The sideways constructor is a single-entry matrix of the free family's sideways crossing.
   (CellMatrix.isIso_map_of_iff _ _).trans
     ((freeFamily D k).isIso_sideways_map_iff Φ hi hj hj' hi').symm
 
@@ -318,6 +317,7 @@ private theorem isIso_map_invertedMatrix_rho_iff
   refine iff_of_eq (congrArg (fun m ↦ IsIso m) ?_)
   apply Mat_.hom_ext
   intro a b
+  -- The rho constructor's source, target, and entries are the free family's rho data.
   exact CellMatrix.map_apply (invertedMatrix D k (.rho i h h')) Φ.toPrelaxFunctor a b
 
 variable [∀ a b : C, Linear k (a ⟶ b)] [Φ.toPrelaxFunctor.LocallyLinear k]

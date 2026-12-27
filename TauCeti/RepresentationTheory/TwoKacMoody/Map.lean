@@ -225,18 +225,10 @@ variable (Φ : C ⥤ᵖ C')
 theorem map_map {C'' : Type u₃} [Bicategory.{w₃, v₃} C''] (Ψ : C' ⥤ᵖ C'') :
     (G.map Φ).map Ψ = G.map (Φ.comp Ψ) := by
   refine Family.ext rfl HEq.rfl HEq.rfl HEq.rfl (heq_of_eq ?_) (heq_of_eq ?_) (heq_of_eq ?_)
-  · funext i j x y y' z hj hi hi' hj'
-    simp only [map_crossing, Pseudofunctor.comp_map₂, Pseudofunctor.comp_mapComp]
-    exact (congrArg _ ((Ψ.mapFunctor _ _).map_homCongr _ _ _)).trans
-      (Iso.homCongr_trans _ _ _ _ _).symm
-  · funext i x y h
-    simp only [map_unit, Pseudofunctor.comp_map₂, Pseudofunctor.comp_mapId,
-      Pseudofunctor.comp_mapComp]
-    exact (congrArg _ ((Ψ.mapFunctor _ _).map_homCongr _ _ _)).trans
-      (Iso.homCongr_trans _ _ _ _ _).symm
-  · funext i x y h
-    simp only [map_counit, Pseudofunctor.comp_map₂, Pseudofunctor.comp_mapId,
-      Pseudofunctor.comp_mapComp]
+  all_goals
+    first | funext i j x y y' z hj hi hi' hj' | funext i x y h
+    simp only [map_crossing, map_unit, map_counit, Pseudofunctor.comp_map₂,
+      Pseudofunctor.comp_mapId, Pseudofunctor.comp_mapComp]
     exact (congrArg _ ((Ψ.mapFunctor _ _).map_homCongr _ _ _)).trans
       (Iso.homCongr_trans _ _ _ _ _).symm
 
@@ -244,17 +236,14 @@ theorem map_map {C'' : Type u₃} [Bicategory.{w₃, v₃} C''] (Ψ : C' ⥤ᵖ 
 @[simp]
 theorem map_id : G.map (Pseudofunctor.id C) = G := by
   refine Family.ext rfl HEq.rfl HEq.rfl HEq.rfl (heq_of_eq ?_) (heq_of_eq ?_) (heq_of_eq ?_)
-  · funext i j x y y' z hj hi hi' hj'
-    simp only [map_crossing, Pseudofunctor.id_mapComp]
-    exact Iso.homCongr_refl _
-  · funext i x y h
-    simp only [map_unit, Pseudofunctor.id_mapComp, Pseudofunctor.id_mapId]
-    exact Iso.homCongr_refl _
-  · funext i x y h
-    simp only [map_counit, Pseudofunctor.id_mapComp, Pseudofunctor.id_mapId]
+  all_goals
+    first | funext i j x y y' z hj hi hi' hj' | funext i x y h
+    simp only [map_crossing, map_unit, map_counit, Pseudofunctor.id_mapComp,
+      Pseudofunctor.id_mapId]
     exact Iso.homCongr_refl _
 
 /-- The left crossing of a mapped family is the mapped left crossing, with comparison maps. -/
+@[simp]
 theorem map_crossingLeft {i j l : I} {x x' y y' z : X} (hl : x + D.root l = x')
     (hj : x' + D.root j = y) (hi : y + D.root i = z) (hi' : x' + D.root i = y')
     (hj' : y' + D.root j = z) :
@@ -268,6 +257,7 @@ theorem map_crossingLeft {i j l : I} {x x' y y' z : X} (hl : x + D.root l = x')
 
 /-- The sideways crossing of the image of a family is the image of the sideways crossing, up to the
 comparison isomorphisms. -/
+@[simp]
 theorem map_sideways {i j : I} {x x' y y' : X} (hi : x + D.root i = y) (hj : x + D.root j = x')
     (hj' : y + D.root j = y') (hi' : x' + D.root i = y') :
     (G.map Φ).sideways hi hj hj' hi' =
@@ -291,6 +281,7 @@ theorem isIso_sideways_map_iff {i j : I} {x x' y y' : X} (hi : x + D.root i = y)
 
 /-- The dotted counits of the image of a family are the images of the dotted counits, up to the
 comparison isomorphisms. -/
+@[simp]
 theorem map_dotCounit (i : I) {x y : X} (h : x + D.root i = y) (r : ℕ) :
     (G.map Φ).dotCounit i h r =
       (Φ.mapComp _ _).inv ≫ Φ.map₂ (G.dotCounit i h r) ≫ (Φ.mapId _).hom := by
@@ -304,6 +295,7 @@ theorem map_dotCounit (i : I) {x y : X} (h : x + D.root i = y) (r : ℕ) :
 
 /-- The dotted units of the image of a family are the images of the dotted units, up to the
 comparison isomorphisms. -/
+@[simp]
 theorem map_unitDot (i : I) {x y : X} (h : x + D.root i = y) (r : ℕ) :
     (G.map Φ).unitDot i h r =
       (Φ.mapId _).inv ≫ Φ.map₂ (G.unitDot i h r) ≫ (Φ.mapComp _ _).hom := by
@@ -323,6 +315,7 @@ variable {k : Type w} [CommSemiring k]
   [Φ.toPrelaxFunctor.LocallyLinear k]
 
 /-- Evaluating at two dots commutes with a locally linear pseudofunctor up to comparison. -/
+@[simp]
 theorem map_evalDots₂ {i j : I} {x y z : X} (hj : x + D.root j = y) (hi : y + D.root i = z)
     (p : MvPolynomial (Fin 2) k) :
     (G.map Φ).evalDots₂ hj hi p =
@@ -333,6 +326,7 @@ theorem map_evalDots₂ {i j : I} {x y z : X} (hj : x + D.root j = y) (hi : y + 
   exact map_evalDots₂_aux Φ (G.dot j hj) (G.dot i hi) p
 
 /-- Evaluating at three dots commutes with a locally linear pseudofunctor up to comparison. -/
+@[simp]
 theorem map_evalDots₃ {i j l : I} {x y y' z : X} (hl : x + D.root l = y)
     (hj : y + D.root j = y') (hi : y' + D.root i = z) (p : MvPolynomial (Fin 3) k) :
     (G.map Φ).evalDots₃ hl hj hi p =
@@ -437,6 +431,8 @@ theorem isIso_rho_map_iff_entrywise (i : I) {x y z : X}
     (Equiv.refl (Unit ⊕ Fin (-D.coroot i y).toNat)) (Equiv.refl (Unit ⊕ Fin (D.coroot i y).toNat))
     (fun | Sum.inl _ => Φ.mapComp _ _ | Sum.inr _ => Φ.mapId _)
     (fun | Sum.inl _ => Φ.mapComp _ _ | Sum.inr _ => Φ.mapId _) ?_).symm
+  -- At each constructor the comparison isomorphisms and the `Sum.elim` summands reduce
+  -- together with the mapped strand projections of `Family.map`.
   rintro (_ | r) (_ | s)
   · simp only [Equiv.refl_apply, rho_inl_inl]
     exact (Iso.inv_comp_eq _).1 (G.map_sideways Φ h h h' h').symm

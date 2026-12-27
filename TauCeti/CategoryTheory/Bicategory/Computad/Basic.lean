@@ -446,6 +446,9 @@ theorem lift_mapComp_arrow {x y z : S.Obj}
     I.lift.mapComp (Free.ofPath e.toPath)
       (Free.ofPath e'.toPath) = Iso.refl _ := by
   refine (I.lift_mapComp _ _).trans (Iso.ext ?_)
+  -- The path boundary equality is reflexive for generating arrows, so the first
+  -- isomorphism contributes an identity. Interpreting each one-arrow path gives
+  -- the one-arrow path of its image.
   exact (Category.id_comp _).trans
     (congrArg Iso.hom (Path.evalComp_toPath_toPath (I.map e) (I.map e')))
 

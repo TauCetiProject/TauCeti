@@ -132,21 +132,17 @@ open Bicategory
 `G`, up to the equality `F.map (𝟙 a) = 𝟙 (F.obj a)`. -/
 theorem comp_mapId_heq {D : Type u₃} [Bicategory.{w₃, v₃} D] (F : StrictPseudofunctor B C)
     (G : C ⥤ᵖ D) (a : B) :
-    HEq ((F.toPseudofunctor.comp G).mapId a) (G.mapId (F.obj a)) :=
-  (heq_of_eq (congrArg (fun j ↦ G.map₂Iso j ≪≫ G.mapId (F.obj a))
-    (F.mapId_eq_eqToIso a))).trans (by
-      rw [PrelaxFunctor.map₂Iso_eqToIso]
-      exact Iso.eqToIso_trans_heq _ _)
+    HEq ((F.toPseudofunctor.comp G).mapId a) (G.mapId (F.obj a)) := by
+  rw [Pseudofunctor.comp_mapId, F.mapId_eq_eqToIso, PrelaxFunctor.map₂Iso_eqToIso]
+  exact Iso.eqToIso_trans_heq _ _
 
 /-- The composition comparisons of a pseudofunctor `G` precomposed with a strict 2-functor `F` are
 those of `G`, up to the equality `F.map (f ≫ g) = F.map f ≫ F.map g`. -/
 theorem comp_mapComp_heq {D : Type u₃} [Bicategory.{w₃, v₃} D] (F : StrictPseudofunctor B C)
     (G : C ⥤ᵖ D) {a b c : B} (f : a ⟶ b) (g : b ⟶ c) :
-    HEq ((F.toPseudofunctor.comp G).mapComp f g) (G.mapComp (F.map f) (F.map g)) :=
-  (heq_of_eq (congrArg (fun j ↦ G.map₂Iso j ≪≫ G.mapComp (F.map f) (F.map g))
-    (F.mapComp_eq_eqToIso f g))).trans (by
-      rw [PrelaxFunctor.map₂Iso_eqToIso]
-      exact Iso.eqToIso_trans_heq _ _)
+    HEq ((F.toPseudofunctor.comp G).mapComp f g) (G.mapComp (F.map f) (F.map g)) := by
+  rw [Pseudofunctor.comp_mapComp, F.mapComp_eq_eqToIso, PrelaxFunctor.map₂Iso_eqToIso]
+  exact Iso.eqToIso_trans_heq _ _
 
 /-- A strict 2-functor preserves left whiskering up to heterogeneous equality. -/
 theorem map₂_whisker_left_heq (F : StrictPseudofunctor B C) {a b c : B}
