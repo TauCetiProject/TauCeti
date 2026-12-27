@@ -51,7 +51,8 @@ a solution from a point mass is not computed here.
   known at the initial time, and translation in time.
 * `TauCeti.lintegral_enorm_heatKernel_sub_sq_timeMeasure`: the energy of the kernel.
 * `TauCeti.IsLineWalshMildSolution.integral_eq_integral_gaussWeierstrass`: the mean of a solution
-  whose second moments are bounded almost everywhere.
+  for which the stochastic convolution has finite mean energy, which holds for almost everywhere
+  bounded second moments (`TauCeti.lintegral_fieldEnergy_duhamelField_heatKernel_ne_top`).
 * `TauCeti.IsLineWalshMildSolution.not_forall_lintegral_enorm_sq_le_of_dirac`: solutions from a
   point mass have unbounded second moments, for `κ > 0` and `T > 0`.
 * `TauCeti.isLineWalshMildSolution_gaussWeierstrass`: for `β = 0` the heat flow of a deterministic
@@ -212,24 +213,27 @@ theorem lintegral_fieldEnergy_duhamelField_heatKernel_ne_top [SFinite P]
     (h : ∀ᵐ z ∂(Probability.timeMeasure r).prod volume, ∫⁻ ω, ‖Z z.1 z.2 ω‖ₑ ^ 2 ∂P ≤ M) (x : ℝ) :
     ∫⁻ ω, (volume : Measure ℝ).fieldEnergy
       (duhamelField (fun t x y ↦ heatKernel (κ * t / 2) (x - y)) r x Z) r ω ∂P ≠ ∞ := by
-  refine ne_top_of_le_ne_top (ENNReal.mul_ne_top hM ?_)
-    (lintegral_fieldEnergy_duhamelField_le hZ (measurable_lineKernel_sub κ x r).aemeasurable h)
-  rw [lintegral_enorm_heatKernel_sub_sq_timeMeasure]
-  exact ENNReal.ofReal_ne_top
+  have hK := measurable_lineKernel_sub κ x r
+  refine ne_top_of_le_ne_top ?_ (lintegral_fieldEnergy_duhamelField_le (M := fun _ _ ↦ M) hZ
+    hK.aemeasurable h)
+  rw [lintegral_const_mul _ (hK.eNorm.pow_const 2), lintegral_enorm_heatKernel_sub_sq_timeMeasure]
+  exact ENNReal.mul_ne_top hM ENNReal.ofReal_ne_top
 
 namespace IsLineWalshMildSolution
 
-/-- **The mean of a solution.** If the second moments of a solution are bounded at almost every
-point of `(0, r] × ℝ`, then `E Z(r, x)` is the mean of the heat flow of the initial datum. For a
-deterministic datum `μ₀` the right-hand side is `gaussWeierstrass μ₀ (κ r / 2) x`. -/
+/-- **The mean of a solution.** If the integrand of the stochastic integral at `(r, x)` has finite
+mean energy, then `E Z(r, x)` is the mean of the heat flow of the initial datum. For a deterministic
+datum `μ₀` the right-hand side is `gaussWeierstrass μ₀ (κ r / 2) x`. The energy is finite if the
+second moments of the solution are bounded at almost every point of `(0, r] × ℝ`, see
+`TauCeti.lintegral_fieldEnergy_duhamelField_heatKernel_ne_top`; for bounds that depend on the point
+see `TauCeti.lintegral_fieldEnergy_duhamelField_le`. -/
 theorem integral_eq_integral_gaussWeierstrass (hZ : IsLineWalshMildSolution κ β ℱ t₀ W P T Z₀ Z)
-    (hW : IsSpaceTimeWhiteNoise ℱ t₀ W P) (hr : r ∈ Ioc 0 T) {M : ℝ≥0∞} (hM : M ≠ ∞)
-    (h : ∀ᵐ z ∂(Probability.timeMeasure r).prod volume, ∫⁻ ω, ‖Z z.1 z.2 ω‖ₑ ^ 2 ∂P ≤ M) (x : ℝ) :
+    (hW : IsSpaceTimeWhiteNoise ℱ t₀ W P) (hr : r ∈ Ioc 0 T)
+    (hfin : ∫⁻ ω, (volume : Measure ℝ).fieldEnergy
+      (duhamelField (fun t x y ↦ heatKernel (κ * t / 2) (x - y)) r x Z) r ω ∂P ≠ ∞) :
     ∫ ω, Z r x ω ∂P = ∫ ω, gaussWeierstrass (Z₀ ω) (κ * r / 2) x ∂P := by
-  have := hW.isProbabilityMeasure
-  simpa only [gaussWeierstrass_def] using hZ.toIsWalshMildSolution.integral_eq hW hr (mem_univ x)
-    (lintegral_fieldEnergy_duhamelField_heatKernel_ne_top
-      hZ.isPredictableField.measurable.aemeasurable hM h x)
+  simpa only [gaussWeierstrass_def] using
+    hZ.toIsWalshMildSolution.integral_eq hW hr (mem_univ x) hfin
 
 /-- **Point masses.** Let `κ > 0` and `T > 0`. The second moments of a solution whose initial datum
 is the point mass at `x₀` are not uniformly bounded on `(0, T] × ℝ`: a uniform bound would force the
@@ -243,9 +247,11 @@ theorem not_forall_lintegral_enorm_sq_le_of_dirac {x₀ : ℝ}
   have := hW.isProbabilityMeasure
   have key (r : ℝ≥0) (hr : r ∈ Ioc 0 T) : (2 * π * κ * r)⁻¹ ≤ M.toReal := by
     have hr₀ : (0 : ℝ) < r := NNReal.coe_pos.2 hr.1
-    have hmean := hZ.integral_eq_integral_gaussWeierstrass hW hr hM
-      ((Probability.ae_mem_Ioc_timeMeasure_prod volume r).mono fun z hz ↦
-        h _ (Ioc_subset_Ioc_right hr.2 hz) _) x₀
+    have hmean := hZ.integral_eq_integral_gaussWeierstrass hW hr
+      (lintegral_fieldEnergy_duhamelField_heatKernel_ne_top
+        hZ.isPredictableField.measurable.aemeasurable hM
+        ((Probability.ae_mem_Ioc_timeMeasure_prod volume r).mono fun z hz ↦
+          h _ (Ioc_subset_Ioc_right hr.2 hz) _) x₀)
     have hK : heatKernel (κ * r / 2) (0 : ℝ) ^ 2 = (2 * π * κ * r)⁻¹ := by
       rw [heatKernel_real_zero, inv_pow, sq_sqrt (by positivity)]
       ring

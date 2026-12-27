@@ -13,6 +13,7 @@ public import TauCeti.MeasureTheory.Function.Lp.ExtendByZero
 public import TauCeti.MeasureTheory.Measure.NNReal
 public import Mathlib.MeasureTheory.Function.L2Space
 import Mathlib.MeasureTheory.Measure.Haar.Unique
+import TauCeti.MeasureTheory.Group.LIntegral
 import TauCeti.MeasureTheory.Integral.Bochner.Cumulative
 import TauCeti.MeasureTheory.Integral.MeanInequalities
 
@@ -137,10 +138,8 @@ the lower integral of `f` over `(0, T)`. The function need not be measurable. -/
 theorem lintegral_sub_coe_timeMeasure (T : ℝ≥0) (f : ℝ → ℝ≥0∞) :
     ∫⁻ s : ℝ≥0, f (T - s) ∂timeMeasure T = ∫⁻ u in Ioo 0 (T : ℝ), f u := by
   rw [← NNReal.isClosedEmbedding_coe.measurableEmbedding.lintegral_map fun s : ℝ ↦ f (T - s),
-    map_coe_timeMeasure, setLIntegral_congr Ioo_ae_eq_Ioc.symm,
-    (volume.measurePreserving_sub_left (T : ℝ)).setLIntegral_comp_emb
-      (MeasurableEquiv.subLeft (T : ℝ)).measurableEmbedding, image_const_sub_Ioo, sub_self,
-    sub_zero]
+    map_coe_timeMeasure, restrict_Ioc_eq_restrict_Icc, restrict_Ioo_eq_restrict_Icc,
+    setLIntegral_Icc_comp_sub_left f, sub_self, sub_zero]
 
 /-- The Cauchy–Schwarz inequality on a finite horizon: the square of a time integral is at most the
 length of the horizon times the integral of the square. The function need not be measurable. -/

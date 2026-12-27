@@ -43,8 +43,9 @@ agrees with it almost surely at every time in `(0, T]` and every point of `D` gi
 
 ## Main results
 
-* `TauCeti.lintegral_fieldEnergy_duhamelField_le`: a bound on the second moments of `Z` and the
-  `L²` norm of the kernel bound the mean energy of the integrand.
+* `TauCeti.lintegral_fieldEnergy_duhamelField_le`: the mean energy of the integrand is at most
+  the integral of a bound on the second moments of `Z`, which may depend on the point, against the
+  squared kernel.
 * `TauCeti.IsWalshMildSolution.ae_fieldEnergy_lt_top`: if `ν` is s-finite, the integrand has almost
   surely finite energy.
 * `TauCeti.IsWalshMildSolution.add`, `TauCeti.IsWalshMildSolution.mul_of_measurable_zero` and
@@ -147,17 +148,18 @@ theorem IsPredictableField.duhamelField (hZ : IsPredictableField ℱ Z)
     ℱ.measurable_fst_predictable (isPredictableField_iff.1 hZ) hK r
 
 /-- **The mean energy of the integrand.** If, up to the time `r`, the field and the kernel are
-almost everywhere jointly measurable and the second moments of the field are at most `M` at almost
-every point of `(0, r] × E`, the mean energy of the integrand is at most `M` times the squared `L²`
-norm of the kernel. -/
+almost everywhere jointly measurable and the second moment of the field is at most `M s y` at almost
+every point `(s, y)` of `(0, r] × E`, the mean energy of the integrand is at most
+`∫_(0,r] ∫ M s y K_(r-s)(x, y)² ν(dy) ds`. The bound `M` may depend on the point and need not be
+measurable. -/
 theorem lintegral_fieldEnergy_duhamelField_le [SFinite P] [SFinite ν]
     (hZ : AEMeasurable (fun p : (ℝ≥0 × Ω) × E ↦ Z p.1.1 p.2 p.1.2)
       (((Probability.timeMeasure r).prod P).prod ν))
     (hK : AEMeasurable (fun z : ℝ≥0 × E ↦ K (r - z.1) x z.2)
-      ((Probability.timeMeasure r).prod ν)) {M : ℝ≥0∞}
-    (hM : ∀ᵐ z ∂(Probability.timeMeasure r).prod ν, ∫⁻ ω, ‖Z z.1 z.2 ω‖ₑ ^ 2 ∂P ≤ M) :
+      ((Probability.timeMeasure r).prod ν)) {M : ℝ≥0 → E → ℝ≥0∞}
+    (hM : ∀ᵐ z ∂(Probability.timeMeasure r).prod ν, ∫⁻ ω, ‖Z z.1 z.2 ω‖ₑ ^ 2 ∂P ≤ M z.1 z.2) :
     ∫⁻ ω, ν.fieldEnergy (duhamelField K r x Z) r ω ∂P ≤
-      M * ∫⁻ z, ‖K (r - z.1) x z.2‖ₑ ^ 2 ∂(Probability.timeMeasure r).prod ν := by
+      ∫⁻ z, M z.1 z.2 * ‖K (r - z.1) x z.2‖ₑ ^ 2 ∂(Probability.timeMeasure r).prod ν := by
   have hZ' : AEMeasurable (fun q : Ω × ℝ≥0 × E ↦ Z q.2.1 q.2.2 q.1)
       (P.prod ((Probability.timeMeasure r).prod ν)) :=
     hZ.comp_quasiMeasurePreserving ((measurePreserving_prodRightComm _ ν P).comp
@@ -166,12 +168,11 @@ theorem lintegral_fieldEnergy_duhamelField_le [SFinite P] [SFinite ν]
       (P.prod ((Probability.timeMeasure r).prod ν)) :=
     (hK.comp_snd.mul hZ').indicator (measurable_snd.fst measurableSet_Iio)
   simp only [Measure.fieldEnergy_def]
-  rw [lintegral_lintegral_swap (hm.eNorm.pow_const 2),
-    ← lintegral_const_mul'' _ (hK.eNorm.pow_const 2)]
+  rw [lintegral_lintegral_swap (hm.eNorm.pow_const 2)]
   refine lintegral_mono_ae (hM.mono fun z hz ↦ ?_)
   rcases lt_or_ge z.1 r with h | h
   · simp only [duhamelField_of_lt h, eNorm_mul, mul_pow]
-    rw [lintegral_const_mul' _ _ (by finiteness), mul_comm M]
+    rw [lintegral_const_mul' _ _ (by finiteness), mul_comm (M z.1 z.2)]
     gcongr
   · simp [h]
 
