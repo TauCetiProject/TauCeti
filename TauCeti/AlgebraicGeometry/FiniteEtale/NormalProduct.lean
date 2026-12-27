@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicGeometry.FiniteEtale.Equivariant
 public import TauCeti.AlgebraicGeometry.FiniteEtale.Galois.Category
 public import TauCeti.AlgebraicGeometry.Frobenius.Partial.Basic
 public import TauCeti.AlgebraicGeometry.Scheme.Normal
+import Mathlib.AlgebraicGeometry.Sites.EtalePoint
 import TauCeti.AlgebraicGeometry.FiniteEtale.ConnectedProduct
 import TauCeti.AlgebraicGeometry.FiniteEtale.Galois.Connected
 import TauCeti.AlgebraicGeometry.FiniteEtale.PartialFrobenius
@@ -17,7 +18,6 @@ import TauCeti.AlgebraicGeometry.Frobenius.Partial.Invariant
 import TauCeti.AlgebraicGeometry.Morphisms.Dominant
 import TauCeti.AlgebraicGeometry.Morphisms.FormallyUnramified.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.FpqcCover
-import TauCeti.AlgebraicGeometry.Morphisms.LocallyQuasiFinite
 import TauCeti.AlgebraicGeometry.Morphisms.Unramified.Basic
 import TauCeti.AlgebraicGeometry.Normalization.GenericPoints
 import TauCeti.AlgebraicGeometry.ResidueField
@@ -418,8 +418,8 @@ theorem exists_isGalois_forall_exists_isPullback [ConnectedSpace X] [Smooth f] [
     exact ⟨e.hom.left, Over.w e.hom, congrArg (·.left) he⟩
   -- the lifts of `c` to the generic fibre of `V`, one through every point
   let z := pullback.fst Y.fromGenericPointScheme V.obj.hom
-  choose b hbz hb using fun i ↦ z.exists_comp_eq_and_apply_eq_of_isAlgClosed (c := c') (x := i)
-    (t := default) (Subsingleton.elim _ _)
+  choose b hbz hb using fun i ↦
+    Scheme.exists_fac_of_etale_of_isSepClosed z c' i (Subsingleton.elim _ _)
   have : Finite ↥(Limits.pullback Y.fromGenericPointScheme V.obj.hom) :=
     Set.finite_univ_iff.mp (z.finite_preimage Set.finite_univ)
   have hbf (i) : Flat (b i) :=
@@ -429,7 +429,7 @@ theorem exists_isGalois_forall_exists_isPullback [ConnectedSpace X] [Smooth f] [
   refine ⟨U, V, hU, fun {S pr₁ pr₂} hS ↦ ?_⟩
   obtain ⟨β, hβ₁, hβ₂, hβ₃, hβ₄⟩ := exists_comp_eq_of_genericFibre h ha T hf' hR hε₂' hε₁
     (exists_comp_eq_of_isPullback_of_mem_fpqcPrecoverage h ha T _ hδ₁ hδ₂ hδ₃ hU' hf' hR hε₂' hε₁
-      hε₃ b (ofArrows_mem_fpqcPrecoverage_of_finite b fun i ↦ ⟨i, default, hb i _⟩)
+      hε₃ b (ofArrows_mem_fpqcPrecoverage_of_finite b fun i ↦ ⟨i, default, hb i⟩)
       fun i ↦ by rw [← pullback.condition, reassoc_of% hbz i]) hS
   let j := hS.lift (pullback.fst (x ≫ f) (V.obj.hom ≫ g) ≫ y.left) (pullback.snd _ _)
     (by rw [Category.assoc, hf', hR.w])

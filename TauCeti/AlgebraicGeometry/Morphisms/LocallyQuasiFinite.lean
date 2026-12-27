@@ -8,7 +8,6 @@ module
 
 public import Mathlib.AlgebraicGeometry.QuasiAffine
 public import Mathlib.AlgebraicGeometry.ZariskisMainTheorem
-public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.RingTheory.Unramified.LocalStructure
 public import TauCeti.AlgebraicGeometry.Morphisms.Dominant
 public import TauCeti.AlgebraicGeometry.Scheme.Normal
@@ -47,8 +46,6 @@ of the chart is mapped into a hypersurface.
   at a point where a morphism is quasi-finite is finite;
   `AlgebraicGeometry.Scheme.Hom.finite_residueField` is the instance for a locally
   quasi-finite morphism.
-* `AlgebraicGeometry.Scheme.Hom.exists_comp_eq_and_apply_eq_of_isAlgClosed`: geometric points of
-  the target of a locally quasi-finite morphism lift through every point over their image.
 * `AlgebraicGeometry.Scheme.Hom.strictMono`: a locally quasi-finite morphism
   is strictly monotone for the specialization order.
 * `AlgebraicGeometry.Scheme.Hom.not_subsingleton_range_comp_of_locallyQuasiFinite`: a nontrivial
@@ -180,30 +177,6 @@ instance Scheme.Hom.finite_residueField {X Y : Scheme.{u}} (f : X ⟶ Y)
     letI := (f.residueFieldMap x).hom.toAlgebra
     Module.Finite (Y.residueField (f x)) (X.residueField x) :=
   (f.quasiFiniteAt x).finite_residueField
-
-/-- **Geometric points lift along locally quasi-finite morphisms.** Let `f : X ⟶ S` be locally
-quasi-finite and `c : Spec Ω ⟶ S` a morphism, with `Ω` an algebraically closed field. Every point
-`x` of `X` over the image of `c` is the image of a lift `Spec Ω ⟶ X` of `c`. -/
-theorem Scheme.Hom.exists_comp_eq_and_apply_eq_of_isAlgClosed {X S : Scheme.{u}} (f : X ⟶ S)
-    [LocallyQuasiFinite f] {Ω : Type u} [Field Ω] [IsAlgClosed Ω] {c : Spec (.of Ω) ⟶ S} {x : X}
-    {t : Spec (.of Ω)} (hx : f x = c t) :
-    ∃ b : Spec (.of Ω) ⟶ X, b ≫ f = c ∧ ∀ t', b t' = x := by
-  -- `c` is an embedding `j` into `Ω` of the residue field at a point of `S`, which is `f x`
-  obtain ⟨⟨y, j⟩, rfl⟩ := (Scheme.SpecToEquivOfField Ω S).symm.surjective c
-  rw [Scheme.SpecToEquivOfField_symm_apply] at hx ⊢
-  rw [Scheme.Hom.comp_apply, Scheme.fromSpecResidueField_apply] at hx
-  subst hx
-  -- `κ(x)` is finite over `κ(f x)`, so it embeds into `Ω` over `κ(f x)` along `j`
-  let := (f.residueFieldMap x).hom.toAlgebra
-  let := j.hom.toAlgebra
-  let ψ : X.residueField x →ₐ[S.residueField (f x)] Ω := IsAlgClosed.lift
-  refine ⟨Spec.map (CommRingCat.ofHom ψ.toRingHom) ≫ X.fromSpecResidueField x, ?_,
-    fun _ ↦ X.fromSpecResidueField_apply x _⟩
-  rw [Category.assoc, ← Scheme.Hom.SpecMap_residueFieldMap_fromSpecResidueField,
-    ← Spec.map_comp_assoc]
-  congr 2
-  ext a
-  exact ψ.commutes a
 
 /-- A quasi-compact scheme with a separated, locally quasi-finite morphism locally of finite type
 to an affine scheme is quasi-affine (a consequence of Zariski's main theorem). -/
