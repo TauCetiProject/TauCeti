@@ -10,19 +10,24 @@ public import Mathlib.NumberTheory.NumberField.Discriminant.Defs
 public import TauCeti.NumberTheory.NumberField.CanonicalEmbedding.PoissonSummation.Basic
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.FractionalIdeal
 import TauCeti.NumberTheory.NumberField.CanonicalEmbedding.Basic
+import TauCeti.NumberTheory.NumberField.CanonicalEmbedding.Covering
 import TauCeti.NumberTheory.NumberField.CanonicalEmbedding.TraceDual
 import TauCeti.NumberTheory.NumberField.Global.Adeles.Basic
 import TauCeti.NumberTheory.NumberField.Global.Adeles.FiniteNorm
+import TauCeti.NumberTheory.NumberField.Global.Adeles.GeneralizedIndex
 
 /-!
-# Covering by adelic balls: the lattice of a family of balls
+# Covering by adelic balls
 
 Let `K` be a number field of degree `r` with discriminant `d_K`. Take at every finite place `v`
 the closed ball of `K_v` of centre `c_v` and radius `‖t_v‖`, for a finite adele `c` and a finite
 idele `t`, and at every infinite place `w` the closed ball of `K_w` of centre `c'_w` and radius
 `R'_w > 0`. Strong approximation with explicit radii says that some element of `K` lies in every
-ball once `r ^ r |d_K| ≤ ∏_v ‖t_v‖ · ∏_w R'_w ^ mult w`. This file reduces it to the covering
-radius of one lattice and bounds the dual of that lattice.
+ball once `r ^ r |d_K| ≤ ∏_v ‖t_v‖ · ∏_w R'_w ^ mult w`. This file proves it, in the form with
+centres `c v` and radii `R v` given place by place, the finite balls being the rings of integers at
+almost all places (`TauCeti.GlobalNumberFields.exists_mem_closedBalls`): it reduces the statement
+to the covering radius of one lattice, bounds the dual of that lattice, and applies a covering
+transference theorem.
 
 The elements of `K` in all the finite balls form a coset `y₀ + 𝔟` of the fractional ideal `𝔟` of
 `t` (`NumberField.FiniteAdeleRing.exists_forall_norm_sub_le`,
@@ -37,9 +42,11 @@ length at least `r ^ 3`
 (`TauCeti.GlobalNumberFields.finrank_pow_three_le_mixedInner_self_of_mem_mixedDual`). This is the
 bound on the dual of a scaled ideal lattice
 (`TauCeti.NumberField.mixedEmbedding.finrank_mul_rpow_le_mixedInner_self_of_mem_mixedDual`), with
-`N(𝔟) = (∏_v ‖t_v‖)⁻¹`. A covering transference theorem, which bounds the covering radius of a
-lattice of dimension `r` by `r / λ₁` for the length `λ₁` of the shortest nonzero dual vector, then
-gives the covering radius `r / r ^ (3 / 2) ≤ 1` that the reduction asks for.
+`N(𝔟) = (∏_v ‖t_v‖)⁻¹`. Regev's covering transference theorem bounds the distance from any point
+to a lattice of dimension `r` by `r / ρ` when the nonzero dual vectors have length at least `ρ`
+(`Submodule.exists_mem_norm_sub_le_finrank_div_of_le_norm_dual`); read in the mixed space
+(`TauCeti.NumberField.mixedEmbedding.exists_mem_mixedInner_sub_le_of_forall_mixedDual`) it gives
+the covering radius `r / r ^ (3 / 2) ≤ 1` that the reduction asks for.
 
 ## Main results
 
@@ -51,6 +58,7 @@ gives the covering radius `r / r ^ (3 / 2) ≤ 1` that the reduction asks for.
   vectors of the dual of `L` have squared Euclidean length at least `r ^ 3`.
 * `TauCeti.GlobalNumberFields.exists_forall_norm_sub_le_of_forall_exists_mixedInner_sub_le_one`: if
   `L` has covering radius at most `1`, some element of `K` lies in every ball.
+* `TauCeti.GlobalNumberFields.exists_mem_closedBalls`: covering by adelic balls.
 
 ## References
 
@@ -58,6 +66,8 @@ gives the covering radius `r / r ^ (3 / 2) ≤ 1` that the reduction asks for.
   pp. 78–79), which uses Banaszczyk's covering bound; not peer reviewed.
 * W. Banaszczyk, *New bounds in some transference theorems in the geometry of numbers*, Math. Ann.
   296 (1993), 625–635.
+* O. Regev, *Transference theorems*, Lecture 11 of *Lattices in Computer Science* (2004),
+  Theorem 4, whose covering bound is used here in place of Banaszczyk's.
 -/
 
 public section
@@ -186,5 +196,61 @@ theorem exists_forall_norm_sub_le_of_forall_exists_mixedInner_sub_le_one (c : �
     rw [Pi.sub_apply, InfiniteAdeleRing.algebraMap_apply]
   rw [norm_sub_rev, ← hcoord]
   simpa [↓map_mul, abs_of_pos (hR' w), inv_mul_le_iff₀ (hR' w)] using hw
+
+open scoped Classical in
+/-- **Covering by adelic balls.** Let `K` be a number field of degree `r` with discriminant `d_K`.
+Take at every finite place `v` the closed ball of `K_v` of centre `c v` and radius `R v`, a nonzero
+value of the norm of `K_v`, the ball being the ring of integers of `K_v` (`R v = 1` and
+`‖c v‖ ≤ 1`) at all but finitely many `v`, and at every infinite place `w` the closed ball of
+`K_w` of centre `c' w` and radius `R' w > 0`. If `r ^ r |d_K| ≤ ∏_v R v · ∏_w (R' w) ^ (mult w)`,
+some `y ∈ K` lies in every ball. -/
+theorem exists_mem_closedBalls (c : ∀ v : HeightOneSpectrum (𝓞 K), v.adicCompletion K)
+    (c' : ∀ w : InfinitePlace K, w.Completion)
+    (R : HeightOneSpectrum (𝓞 K) → ℝ) (R' : InfinitePlace K → ℝ)
+    (hR : ∀ v, ∃ y : v.adicCompletion K, y ≠ 0 ∧ ‖y‖ = R v) (hR' : ∀ w, 0 < R' w)
+    (hcof : ∀ᶠ v in Filter.cofinite, R v = 1 ∧ ‖c v‖ ≤ 1)
+    (hρ : (finrank ℚ K : ℝ) ^ finrank ℚ K * |(discr K : ℝ)| ≤
+      (∏ᶠ v, R v) * ∏ w, R' w ^ w.mult) :
+    ∃ y : K, (∀ v, ‖(y : v.adicCompletion K) - c v‖ ≤ R v) ∧
+      ∀ w, ‖(y : w.Completion) - c' w‖ ≤ R' w := by
+  set r : ℕ := finrank ℚ K
+  have hr : (1 : ℝ) ≤ r := Nat.one_le_cast.mpr finrank_pos
+  -- the centres at the finite places form a finite adele
+  have hc : ∀ᶠ v in Filter.cofinite, c v ∈ v.adicCompletionIntegers K := hcof.mono fun v hv ↦ by
+    rw [HeightOneSpectrum.mem_adicCompletionIntegers, ← Valued.toNormedField.norm_le_one_iff]
+    exact hv.2
+  let a : 𝔸ᶠ[K] := RestrictedProduct.mk c hc
+  have ha (v : HeightOneSpectrum (𝓞 K)) : a v = c v := RestrictedProduct.mk_apply (i := v) ..
+  -- a finite idele with the radii at the finite places as the norms of its components
+  obtain ⟨t, ht⟩ := exists_units_forall_norm_apply_eq hR (hcof.mono fun _ h ↦ h.1)
+  -- `R'⁻¹` is a unit of the mixed space
+  have hinv : mixedSpaceOfRealSpace R' * mixedSpaceOfRealSpace R'⁻¹ = 1 := by
+    ext w <;> simp [mixedSpaceOfRealSpace_apply, (hR' _).ne']
+  obtain ⟨u, hu⟩ : IsUnit (mixedSpaceOfRealSpace R'⁻¹) := .of_mul_eq_one_right _ hinv
+  set L := (idealLattice K (toFractionalIdeal t)).map
+    (LinearMap.mulLeft ℤ (mixedSpaceOfRealSpace R'⁻¹))
+  -- `L` is the preimage of the discrete lattice `σ(𝔟)` under multiplication by `u⁻¹`,
+  -- a continuous linear equivalence
+  have hL : L = ZLattice.comap ℝ (idealLattice K (toFractionalIdeal t))
+      (ContinuousLinearEquiv.smulLeft (R₁ := ℝ) (M₁ := mixedSpace K) u⁻¹).toLinearMap := by
+    ext x
+    simp [L, ← hu, ZLattice.mem_comap, Submodule.mem_map, Units.smul_def,
+      ← Units.eq_inv_mul_iff_mul_eq]
+  have : DiscreteTopology L := by
+    rw [hL]
+    infer_instance
+  -- the nonzero vectors of the dual of `L` have squared length at least `r ^ 3`
+  have hdual (y : mixedSpace K) (hy : y ∈ mixedDual K L) (hy0 : y ≠ 0) :
+      (r : ℝ) ^ 3 ≤ mixedInner K y y :=
+    finrank_pow_three_le_mixedInner_self_of_mem_mixedDual (by rwa [finprod_congr ht]) hy hy0
+  -- so every point lies within squared distance `r ^ 2 / r ^ 3 ≤ 1` of `L`
+  obtain ⟨y, hfin, hinf⟩ := exists_forall_norm_sub_le_of_forall_exists_mixedInner_sub_le_one
+    a c' t hR' fun x ↦ by
+      obtain ⟨ℓ, hℓ, h⟩ :=
+        exists_mem_mixedInner_sub_le_of_forall_mixedDual L (by positivity) hdual x
+      refine ⟨ℓ, hℓ, h.trans ?_⟩
+      rw [div_le_one (by positivity)]
+      exact pow_le_pow_right₀ hr (by norm_num)
+  exact ⟨y, fun v ↦ by simpa only [ha, ht] using hfin v, hinf⟩
 
 end TauCeti.GlobalNumberFields

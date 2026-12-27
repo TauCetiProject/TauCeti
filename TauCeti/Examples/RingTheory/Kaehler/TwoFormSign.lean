@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.MvPolynomial.PDeriv
-public import TauCeti.RingTheory.Kaehler.DeRham.LieDerivative
+public import TauCeti.RingTheory.Kaehler.DeRham.LieDerivative.Basic
 import TauCeti.RingTheory.Derivation.PPow
 
 /-!
