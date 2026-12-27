@@ -21,7 +21,7 @@ branch sections, so no flatness assumption on `S` is needed. The induced ring pu
 scheme pullback record the compatibility needed for affine clutching under base change.
 
 Adapted from the GromovWitten contributors' [affine clutching base-change
-module](https://github.com/Paul-Lez/GromovWitten/blob/f27f369076556f42df6f09bb02cdd802fc0bfa2f/GromovWitten/AlgebraicGeometry/Curves/Clutching/BaseChange.lean), this supplies the affine algebra step toward [StableReduction/README.md §3.7, Self-clutching and the clutching obligations](https://github.com/TauCetiProject/TauCetiRoadmap/blob/41ded93226f8a887dd0b39c1b2eb177c40bcc2dd/TauCetiRoadmap/StableReduction/README.md#37-self-clutching-and-the-clutching-obligations).
+module](https://github.com/Paul-Lez/GromovWitten/blob/f27f369076556f42df6f09bb02cdd802fc0bfa2f/GromovWitten/AlgebraicGeometry/Curves/Clutching/BaseChange.lean), this supplies the affine algebra step toward [StableReduction/README.md §3.7, Self-clutching and the clutching obligations](https://github.com/TauCetiProject/TauCetiRoadmap/blob/2995feba00c09d826ee1d3cd59b567181a981214/TauCetiRoadmap/StableReduction/README.md#37-self-clutching-and-the-clutching-obligations).
 -/
 
 public section
@@ -85,8 +85,10 @@ abbrev baseChangedFiberProduct (εA : A →ₐ[R] R) (εB : B →ₐ[R] R) :
 
 end BaseChangedFiberProduct
 
+section Comparison
+
 variable {R S A B : Type u}
-variable [CommRing R] [CommRing S] [CommRing A] [CommRing B]
+variable [CommSemiring R] [CommSemiring S] [Semiring A] [Semiring B]
 variable [Algebra R S] [Algebra R A] [Algebra R B]
 
 variable (εA : A →ₐ[R] R) (εB : B →ₐ[R] R)
@@ -248,6 +250,22 @@ theorem comparison_tmul (s : S) (p : P) :
   apply Subtype.ext
   simp only [comparison, AlgHom.coe_pullbackLift_apply, baseChangeMap_tmul]
 
+end Comparison
+
+section Equivalence
+
+variable {R S A B : Type u}
+variable [CommRing R] [CommRing S] [CommRing A] [CommRing B]
+variable [Algebra R S] [Algebra R A] [Algebra R B]
+
+variable (εA : A →ₐ[R] R) (εB : B →ₐ[R] R)
+
+local notation "P" => AlgHom.pullback εA εB
+local notation "AS" => S ⊗[R] A
+local notation "BS" => S ⊗[R] B
+local notation "PS" => S ⊗[R] P
+local notation "P'" => baseChangedFiberProduct (S := S) εA εB
+
 private def comparisonInvFun : P' → PS := fun x =>
   branchSectionA_s εA εB x.val.1 + branchSectionB_s εA εB x.val.2 -
     algebraMap S PS (baseChangeAugmentation (εA := εA) x.val.1)
@@ -404,7 +422,7 @@ theorem baseChangeEquiv_apply (z : PS) :
   unfold baseChangeEquiv
   exact AlgEquiv.ofBijective_apply _ _ _
 
-end
+end Equivalence
 
 section RingPushout
 
@@ -412,16 +430,16 @@ variable {R S A B : Type u} [CommRing R] [CommRing S] [CommRing A] [CommRing B]
   [Algebra R S] [Algebra R A] [Algebra R B]
   (εA : A →ₐ[R] R) (εB : B →ₐ[R] R)
 
-local notation "P" => AlgHom.pullback εA εB
-local notation "P'" => baseChangedFiberProduct (S := S) εA εB
+local notation "Q" => AlgHom.pullback εA εB
+local notation "Q'" => baseChangedFiberProduct (S := S) εA εB
 
 /-- The affine base-change square is a genuine pushout square of commutative rings. -/
 theorem baseChange_isPushout :
-    IsPushout (CommRingCat.ofHom (algebraMap R P))
+    IsPushout (CommRingCat.ofHom (algebraMap R Q))
       (CommRingCat.ofHom (algebraMap R S))
       (CommRingCat.ofHom (baseChangeRingHom (S := S) εA εB))
-      (CommRingCat.ofHom (algebraMap S P')) := by
-  refine (CommRingCat.isPushout_tensorProduct R S P).flip.of_iso
+      (CommRingCat.ofHom (algebraMap S Q')) := by
+  refine (CommRingCat.isPushout_tensorProduct R S Q).flip.of_iso
     (Iso.refl _) (Iso.refl _) (Iso.refl _)
     (baseChangeEquiv (S := S) εA εB).toRingEquiv.toCommRingCatIso ?_ ?_ ?_ ?_
   · simp
@@ -435,8 +453,8 @@ theorem baseChange_isPushout :
     apply CommRingCat.hom_ext
     apply RingHom.ext
     intro s
-    change baseChangeEquiv (S := S) εA εB (s ⊗ₜ[R] (1 : P)) =
-      algebraMap S P' s
+    change baseChangeEquiv (S := S) εA εB (s ⊗ₜ[R] (1 : Q)) =
+      algebraMap S Q' s
     have hs := (baseChangeEquiv (S := S) εA εB).commutes s
     rw [Algebra.TensorProduct.algebraMap_apply] at hs
     exact hs
@@ -445,11 +463,12 @@ theorem baseChange_isPushout :
 theorem baseChange_isPullback :
     IsPullback
       (Spec.map (CommRingCat.ofHom (baseChangeRingHom (S := S) εA εB)))
-      (Spec.map (CommRingCat.ofHom (algebraMap S P')))
-      (Spec.map (CommRingCat.ofHom (algebraMap R P)))
+      (Spec.map (CommRingCat.ofHom (algebraMap S Q')))
+      (Spec.map (CommRingCat.ofHom (algebraMap R Q)))
       (Spec.map (CommRingCat.ofHom (algebraMap R S))) :=
   isPullback_SpecMap_of_isPushout _ _ _ _ (baseChange_isPushout (S := S) εA εB)
 
 end RingPushout
+end
 end AffinePushout
 end AlgebraicGeometry
