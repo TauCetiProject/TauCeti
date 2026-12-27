@@ -11,7 +11,7 @@ import Mathlib.GroupTheory.QuotientGroup.Defs
 /-!
 # Exact augmentation of the free abelian group on an abelian group
 
-For an abelian group `A`, the first two free terms of the finite-power resolution can be taken
+For an abelian group `A`, the first two free terms of the Breen–Deligne resolution can be taken
 to be `ℤ[A × A]` and `ℤ[A]`. The boundary is the sum of the maps induced by the two projections
 minus the map induced by addition. The augmentation evaluates a formal sum in `A`.
 
@@ -20,7 +20,12 @@ minus the map induced by addition. The augmentation evaluates a formal sum in `A
 * `FreeAddCommGroup.addBoundary_naturality` and `FreeAddCommGroup.lift_id_naturality` give
   functoriality of these maps.
 
-This proves the exact augmentation step of VS2.1 of the Tau Ceti roadmap.
+Thus the sequence `ℤ[A × A] → ℤ[A] → A → 0` is exact.
+
+## References
+
+* Peter Scholze (joint work with Dustin Clausen), *Lectures on Condensed Mathematics*,
+  Lecture IV, pp. 23–24, Theorem 4.5. The boundary here is the negative of the map on p. 23.
 -/
 
 public section
@@ -33,7 +38,13 @@ variable {A : Type*} {B : Type*} [AddCommGroup A] [AddCommGroup B]
 def addBoundary (A : Type*) [AddCommGroup A] : FreeAddCommGroup (A × A) →+ FreeAddCommGroup A :=
   map Prod.fst + map Prod.snd - map (fun p ↦ p.1 + p.2)
 
+/-- The boundary is the sum of the two projection maps minus the map induced by addition. -/
+lemma addBoundary_def (A : Type*) [AddCommGroup A] :
+    addBoundary A = map Prod.fst + map Prod.snd - map (fun p ↦ p.1 + p.2) :=
+  (rfl)
+
 /-- The boundary on a generator records the additive relation. -/
+@[simp]
 lemma addBoundary_of (a b : A) :
     addBoundary A (of (a, b)) = of a + of b - of (a + b) := by
   simp [addBoundary]
@@ -43,7 +54,7 @@ lemma addBoundary_naturality (f : A →+ B) :
     (map f).comp (addBoundary A) = (addBoundary B).comp (map (Prod.map f f)) := by
   apply lift_ext
   rintro ⟨a, b⟩
-  simp [addBoundary_of]
+  simp
 
 /-- Evaluation commutes with additive homomorphisms. -/
 lemma lift_id_naturality (f : A →+ B) :
@@ -62,7 +73,7 @@ lemma range_addBoundary (A : Type*) [AddCommGroup A] :
   · rw [AddMonoidHom.range_le_ker_iff]
     apply lift_ext
     rintro ⟨a, b⟩
-    simp [addBoundary_of]
+    simp
   · let q := QuotientAddGroup.mk' (addBoundary A).range
     let s : A →+ (FreeAddCommGroup A ⧸ (addBoundary A).range) :=
       AddMonoidHom.mk' (fun a ↦ q (of a)) fun a b ↦ by
@@ -74,8 +85,7 @@ lemma range_addBoundary (A : Type*) [AddCommGroup A] :
       apply lift_ext
       intro a
       rw [AddMonoidHom.comp_apply, lift_apply_of, id_eq]
-      -- The underlying function of the local homomorphism s is a ↦ q (of a).
-      exact (rfl)
+      simp only [s, q, AddMonoidHom.mk'_apply]
     intro x hx
     apply (QuotientAddGroup.eq_zero_iff x).mp
     rw [← QuotientAddGroup.mk'_apply, hs, AddMonoidHom.comp_apply,
