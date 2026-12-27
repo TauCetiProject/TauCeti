@@ -29,9 +29,12 @@ Hecke eigenvector.
   (`T i x = t i • x`) and satisfies `q ^ i.choose 2 * ℓ (T i x) = e_i(θ) * ℓ x`, then the roots of
   `glnHeckePolynomial n q t` are a permutation of `θ`.
 
-* `TauCeti.exists_normalizedSatakeParameters_of_last_ne_zero`: over an algebraically
-  closed field with a unit square root of the residue cardinality, `T 0 = 1` and
-  `T (Fin.last n) ≠ 0` give nonzero normalized parameters unique up to permutation.
+* `TauCeti.exists_forall_ne_zero_and_eq_pow_mul_esymm_of_last_ne_zero_of_splits`: over an integral
+  domain, a unit `s`, splitting of the Hecke polynomial at `s ^ 2`, `T 0 = 1` and
+  `T (Fin.last n) ≠ 0` give nonzero normalized Satake parameters unique up to permutation.
+* `TauCeti.exists_forall_ne_zero_and_eq_pow_mul_esymm_of_last_ne_zero`: over an
+  algebraically closed field with a unit square root of the residue cardinality, `T 0 = 1` and
+  `T (Fin.last n) ≠ 0` give nonzero normalized Satake parameters unique up to permutation.
 
 ## References
 
@@ -69,35 +72,52 @@ theorem exists_glnHeckePolynomial_eq_prod_X_sub_C {A : Type*} [CommRing A] {n : 
   obtain ⟨a, ha⟩ := hsplits.exists_eq_prod_X_sub_C (monic_glnHeckePolynomial hT0)
   exact ⟨a ∘ finCongr hdeg.symm, ha.trans (Equiv.prod_comp (finCongr hdeg.symm) _).symm⟩
 
-/-- Let `A` be an algebraically closed field and `s` a unit with normalization `q = s ^ 2`.
+/-- Let `A` be an integral domain and `s` a unit. Assume the Hecke polynomial at `q = s ^ 2` splits.
 If `T 0 = 1` and `T (Fin.last n) ≠ 0`, there is a tuple `z` of nonzero elements such that
 `T i = s ^ (i * (n - i)) * e_i(z)` for every `i`. Every tuple satisfying these equations
 is a permutation of `z`. -/
-theorem exists_normalizedSatakeParameters_of_last_ne_zero {A : Type*} [Field A]
-    [IsAlgClosed A] {n : ℕ} {s : A} (hs : IsUnit s) {T : Fin (n + 1) → A}
-    (hT0 : T 0 = 1) (hTn : T (Fin.last n) ≠ 0) :
+theorem exists_forall_ne_zero_and_eq_pow_mul_esymm_of_last_ne_zero_of_splits {A : Type*}
+    [CommRing A] [IsDomain A] {n : ℕ} {s : A} (hs : IsUnit s) {T : Fin (n + 1) → A}
+    (hT0 : T 0 = 1) (hTn : T (Fin.last n) ≠ 0)
+    (hsplits : (glnHeckePolynomial n (s ^ 2) T).Splits) :
     ∃ z : Fin n → A, (∀ j, z j ≠ 0) ∧
       (∀ i : Fin (n + 1), T i = s ^ ((i : ℕ) * (n - i)) * (Finset.univ.val.map z).esymm i) ∧
       ∀ w : Fin n → A,
         (∀ i : Fin (n + 1), T i = s ^ ((i : ℕ) * (n - i)) * (Finset.univ.val.map w).esymm i) →
         ∃ σ : Equiv.Perm (Fin n), ∀ j, w j = z (σ j) := by
-  have hsplit : (glnHeckePolynomial n (s ^ 2) T).Splits := by
-    simpa only [map_id] using
-      IsAlgClosed.splits_domain (f := RingHom.id A) (glnHeckePolynomial n (s ^ 2) T)
-  obtain ⟨y, hy⟩ := exists_glnHeckePolynomial_eq_prod_X_sub_C hT0 hsplit
+  obtain ⟨y, hy⟩ := exists_glnHeckePolynomial_eq_prod_X_sub_C hT0 hsplits
   have hy0 : ∏ j, y j ≠ 0 := by
     rw [prod_eq_pow_choose_two_mul_last_of_glnHeckePolynomial_eq_prod_X_sub_C hy]
     exact mul_ne_zero (pow_ne_zero _ (pow_ne_zero _ hs.ne_zero)) hTn
-  let z := fun j ↦ (s ^ (n - 1))⁻¹ * y j
+  let u := (hs.pow (n - 1)).unit
+  let z := fun j ↦ (↑(u⁻¹) : A) * y j
+  have hscale (j : Fin n) : s ^ (n - 1) * z j = y j :=
+    u.mul_inv_cancel_left (y j)
   have hz : glnHeckePolynomial n (s ^ 2) T = ∏ j, (X - C (s ^ (n - 1) * z j)) := by
-    simpa only [z, mul_inv_cancel_left₀ (pow_ne_zero _ hs.ne_zero)] using hy
-  refine ⟨z, fun j ↦ mul_ne_zero (inv_ne_zero (pow_ne_zero _ hs.ne_zero))
+    simp only [hscale]
+    exact hy
+  refine ⟨z, fun j ↦ mul_ne_zero (Units.ne_zero (u⁻¹))
     (Finset.prod_ne_zero_iff.mp hy0 j (Finset.mem_univ j)),
     (glnHeckePolynomial_eq_prod_X_sub_C_iff_eq_pow_mul_esymm hs).mp hz, ?_⟩
   intro w hw
   have hw' := (glnHeckePolynomial_eq_prod_X_sub_C_iff_eq_pow_mul_esymm hs).mpr hw
   obtain ⟨σ, hσ⟩ := exists_perm_of_prod_X_sub_C_eq_prod_X_sub_C (hz.symm.trans hw')
   exact ⟨σ, fun j ↦ mul_left_cancel₀ (pow_ne_zero _ hs.ne_zero) (hσ j)⟩
+
+/-- Let `A` be an algebraically closed field and `s` a unit with normalization `q = s ^ 2`.
+If `T 0 = 1` and `T (Fin.last n) ≠ 0`, there is a tuple `z` of nonzero elements such that
+`T i = s ^ (i * (n - i)) * e_i(z)` for every `i`. Every tuple satisfying these equations
+is a permutation of `z`. -/
+theorem exists_forall_ne_zero_and_eq_pow_mul_esymm_of_last_ne_zero {A : Type*}
+    [Field A] [IsAlgClosed A] {n : ℕ} {s : A} (hs : IsUnit s) {T : Fin (n + 1) → A}
+    (hT0 : T 0 = 1) (hTn : T (Fin.last n) ≠ 0) :
+    ∃ z : Fin n → A, (∀ j, z j ≠ 0) ∧
+      (∀ i : Fin (n + 1), T i = s ^ ((i : ℕ) * (n - i)) * (Finset.univ.val.map z).esymm i) ∧
+      ∀ w : Fin n → A,
+        (∀ i : Fin (n + 1), T i = s ^ ((i : ℕ) * (n - i)) * (Finset.univ.val.map w).esymm i) →
+        ∃ σ : Equiv.Perm (Fin n), ∀ j, w j = z (σ j) := by
+  exact exists_forall_ne_zero_and_eq_pow_mul_esymm_of_last_ne_zero_of_splits hs hT0 hTn
+    (IsAlgClosed.splits (glnHeckePolynomial n (s ^ 2) T))
 
 end TauCeti
 
