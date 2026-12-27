@@ -52,24 +52,25 @@ theorem RandomBound.surjective_inclusionInDoubleDual {𝕜 : Type*} [RCLike 𝕜
   by_contra hE
   obtain ⟨θ, hθ, hf⟩ :=
     exists_bounded_binary_martingale_of_not_surjective_inclusionInDoubleDual hE
-  let θ' : ℝ≥0 := ⟨θ, hθ.le⟩
-  have hbound : (θ' : ℝ≥0∞) * (⨆ n : ℕ, betaCubeRandom (Fin n → ℝ) true p) ≤
+  lift θ to ℝ≥0 using hθ.le
+  have hbound : (θ : ℝ≥0∞) * (⨆ n : ℕ, betaCubeRandom (Fin n → ℝ) true p) ≤
       (C : ℝ≥0∞) ^ 2 := by
     rw [ENNReal.mul_iSup]
     refine iSup_le fun n ↦ ?_
     obtain ⟨f, hfm, hfb, hfj⟩ := hf n
-    have hj (i : Fin n) : (θ' : ℝ≥0∞) ≤
+    have hj (i : Fin n) : (θ : ℝ≥0∞) ≤
         eLpNorm (f (i + 1) - f i) p (uniformOn univ) := by
       have hp0 := (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne'
       simpa using le_eLpNorm_of_bddBelow (f := f (i + 1) - f i) (μ := uniformOn univ)
-        hp0 hp θ' (s := univ) (.of_forall fun ω _ ↦ NNReal.coe_le_coe.mp (hfj i i.isLt ω))
+        hp0 hp θ (s := univ) (.of_forall fun ω _ ↦ by
+          simpa only [← NNReal.coe_le_coe, coe_nnNorm, Pi.sub_apply] using hfj i i.isLt ω)
     have hn : eLpNorm (f n) p (uniformOn univ) ≤ 1 := by
       simpa using eLpNorm_le_of_ae_bound (p := p) (μ := uniformOn univ) (f := f n)
         .of_discrete (.of_forall (hfb n))
     exact (mul_le_mul_right (betaCubeRandom_le_betaRandom true p) _).trans
       ((h.mul_betaRandom_sup_le_of_martingale hp hfm (Function.Embedding.refl _) hj).trans
         (mul_le_of_le_one_right' hn))
-  have hθ' : θ' ≠ 0 := ne_of_gt hθ
+  have hθ' : θ ≠ 0 := (NNReal.coe_pos.mp hθ).ne'
   rw [iSup_betaCubeRandom_sup_eq_top Fact.out, ENNReal.mul_top (by simpa using hθ')] at hbound
   exact ENNReal.pow_ne_top ENNReal.coe_ne_top (top_unique hbound)
 

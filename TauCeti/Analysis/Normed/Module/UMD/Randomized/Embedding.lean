@@ -10,15 +10,13 @@ public import TauCeti.Analysis.Normed.Module.RademacherSum.Embedding
 public import TauCeti.Probability.Martingale.Basic
 import TauCeti.Analysis.Normed.Module.UMD.Randomized.Bochner
 import TauCeti.Analysis.Normed.Module.UMD.Randomized.Symmetrization
-import TauCeti.MeasureTheory.Function.LpSeminorm.Comp
 
 /-!
 # Randomized bounds from embeddings of finite supremum spaces
 
-A linear embedding pulls either randomized martingale bound back at the cost of its
-distortion. Applied to Rademacher synthesis, this controls the corresponding constant of
-a finite real supremum space by the moment of a family of vectors and a common lower
-bound on their norms.
+Pulling either randomized martingale bound back along Rademacher synthesis controls
+the corresponding constant of a finite real supremum space by the moment of a family
+of vectors and a common lower bound on their norms.
 
 For martingale jumps of Lᵖ norm at least `θ`, an upper randomized bound `A` gives
 `θ βₚ⁺(ℓ∞ⁿ) ≤ A² ‖fₙ‖ₚ`. The terminal norm includes the initial value, even though the
@@ -39,34 +37,8 @@ open scoped ENNReal NNReal
 
 namespace TauCeti.UMD
 
-variable {E G : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
-  [NormedAddCommGroup G] [NormedSpace ℝ G] [CompleteSpace G]
-  {upper : Bool} {p C : ℝ≥0∞}
-
-/-- Either randomized bound pulls back along a continuous linear embedding with loss
-at most the operator norm times a Lipschitz constant of the inverse on the range. -/
-theorem RandomBound.of_antilipschitz (h : RandomBound G upper p C) (T : E →L[ℝ] G)
-    {K : ℝ≥0} (hT : AntilipschitzWith K T) :
-    RandomBound E upper p (K * C * ‖T‖ₑ) := by
-  rw [randomBound_iff]
-  intro N μ _ F n d hd
-  have hpull {Ω Ω' : Type} [MeasurableSpace Ω] [MeasurableSpace Ω']
-      [Finite Ω] [MeasurableSingletonClass Ω] {ν : Measure Ω} {ν' : Measure Ω'}
-      {f : Ω → E} {g : Ω' → E}
-      (ht : eLpNorm (fun ω ↦ T (f ω)) p ν ≤ C * eLpNorm (fun ω ↦ T (g ω)) p ν') :
-      eLpNorm f p ν ≤ K * C * ‖T‖ₑ * eLpNorm g p ν' := by
-    have hlo := eLpNorm_le_mul_eLpNorm_of_ae_le_mul (μ := ν) (f := f)
-      (g := fun ω ↦ T (f ω)) .of_discrete
-      (.of_forall fun ω ↦ T.bound_of_antilipschitz hT (f ω)) p
-    rw [ENNReal.ofReal_coe_nnreal] at hlo
-    rw [mul_assoc, mul_assoc]
-    exact hlo.trans (mul_le_mul_right (ht.trans (mul_le_mul_right T.eLpNorm_comp_le _)) _)
-  have ht := (randomBound_iff upper p C).mp h N μ F n _ (hd.map T)
-  rw [rademacherELpNorm_eq_eLpNorm_prod _ p μ (fun _ ↦ .of_discrete)] at ht ⊢
-  simp only [← map_sum, Units.smul_def, ← map_zsmul] at ht
-  cases upper <;> exact hpull ht
-
-variable {ι : Type*} [Fintype ι] [Fact (1 ≤ p)] {θ : ℝ≥0}
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
+  {upper : Bool} {p C : ℝ≥0∞} {ι : Type*} [Fintype ι] [Fact (1 ≤ p)] {θ : ℝ≥0}
 
 /-- A family with norms at least `θ` bounds the corresponding randomized constant of the
 real supremum space in terms of its Rademacher moment. The two directions of randomization
