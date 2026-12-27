@@ -58,7 +58,7 @@ section Limit
 
 variable {K : Type u} [Field K] [Algebra k K]
 
--- The stages are base changes of the fibre over `g`, with affine transition maps.
+-- The diagram uses `Over.lift`, so the scheme underlying each stage is a spectrum by definition.
 local instance (i : (FiniteSubextension k K)ᵒᵖ) :
     IsAffine ((finiteSubextensionSpecOverDiagram k K g).obj i).left :=
   inferInstanceAs (IsAffine (Spec _))
@@ -112,8 +112,9 @@ theorem exists_finiteSubextension_pullback_eq_pullback [Algebra.IsAlgebraic k K]
         LineBundleClass.pullback_comp, Over.w] using! hab)
   let e := finiteSubextensionSpecOverDiagramObjIso k K g F
   refine ⟨F.val, F.property, ?_⟩
-  simpa only [π, Functor.comp_map, Over.forget_map, LineBundleClass.pullback_comp, Over.w]
-    using! congrArg (LineBundleClass.pullback ((Over.pullback f).map e.inv).left) ht
+  have h := congrArg (LineBundleClass.pullback ((Over.pullback f).map e.inv).left) ht
+  simp only [π, Functor.comp_map, Over.forget_map, LineBundleClass.pullback_comp, Over.w] at h
+  simpa only [Over.pullback_obj_hom, Over.mk_hom] using h
 
 /-- **Line-bundle classes on `X_K` descend to a finite subextension.** Let `f : X ⟶ S` have
 quasi-compact and quasi-separated fibre over `g : Spec k ⟶ S`, and let `K / k` be algebraic. Then

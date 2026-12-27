@@ -16,17 +16,18 @@ If the exponent of a purely inseparable extension `L/K` is at most `n`, then the
 Frobenii. This keeps the specified exponent even for an infinite extension or a noncompact
 scheme. It allows descent of finite étale covers and of powers of line bundles.
 
-The construction uses Mathlib's `IsPurelyInseparable.iterateFrobenius` with codomain `K`
-and is extracted from `TauCeti.FiniteEtaleScheme.exists_isPullback_of_hasExponent`.
+The construction uses Mathlib's `IsPurelyInseparable.iterateFrobenius` with codomain `K`.
+The factorization is used in `TauCeti.FiniteEtaleScheme.exists_isPullback_of_hasExponent`
+and `CategoryTheory.IsPullback.exists_pullback_comp_eq_pow_of_exponent_le`.
 -/
 
 public section
 
-open CategoryTheory
+open CategoryTheory AlgebraicGeometry
 
 universe u
 
-namespace AlgebraicGeometry.Scheme
+namespace CategoryTheory.IsPullback
 
 /-- The projection from a base change along a purely inseparable field extension of exponent
 at most `n` factors the `n`-fold absolute Frobenius on both sides. -/
@@ -35,8 +36,8 @@ theorem exists_comp_eq_iterateFrobenius_of_hasExponent {K L : Type u} [Field K] 
     {φ : T ⟶ S} {r : T ⟶ Spec (.of L)} {s : S ⟶ Spec (.of K)}
     (sq : IsPullback φ r s (Spec.algebraMap K L)) (p : ℕ) [Fact p.Prime] [CharP K p]
     {n : ℕ} (hn : IsPurelyInseparable.exponent K L ≤ n) :
-    let hS := natCast_eq_zero_of_hom s (natCast_spec_eq_zero (p := p) (.of K))
-    ∃ ψ : S ⟶ T, φ ≫ ψ = T.iterateFrobenius p (natCast_eq_zero_of_hom φ hS) n ∧
+    let hS := Scheme.natCast_eq_zero_of_hom s (Scheme.natCast_spec_eq_zero (p := p) (.of K))
+    ∃ ψ : S ⟶ T, φ ≫ ψ = T.iterateFrobenius p (Scheme.natCast_eq_zero_of_hom φ hS) n ∧
       ψ ≫ φ = S.iterateFrobenius p hS n := by
   dsimp only
   have : CharP L p := charP_of_injective_algebraMap (algebraMap K L).injective p
@@ -66,4 +67,4 @@ theorem exists_comp_eq_iterateFrobenius_of_hasExponent {K L : Type u} [Field K] 
   · rw [Category.assoc, sq.lift_snd, ← Category.assoc, sq.w, Category.assoc, hθ₂,
       Scheme.iterateFrobenius_naturality hT hL]
 
-end AlgebraicGeometry.Scheme
+end CategoryTheory.IsPullback

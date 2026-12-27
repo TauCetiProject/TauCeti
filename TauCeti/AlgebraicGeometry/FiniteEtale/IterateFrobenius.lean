@@ -97,7 +97,7 @@ theorem exists_isPullback_of_hasExponent {K L : Type u} [Field K] [Field L] [Alg
     exact ⟨A, α ≫ φ, inferInstance, inferInstance, 𝟙 _, i, .of_horiz_isIso ⟨by simp⟩, by simp, hi⟩
   · -- In characteristic `p` the `n`-fold Frobenius of `L` has values in `K` for some `n`.
     have : Fact p.Prime := ⟨hprime⟩
-    obtain ⟨ψ, hφ, hψ⟩ := Scheme.exists_comp_eq_iterateFrobenius_of_hasExponent sq p hn
+    obtain ⟨ψ, hφ, hψ⟩ := sq.exists_comp_eq_iterateFrobenius_of_hasExponent p hn
     exact exists_isPullback_of_comp_eq_iterateFrobenius p n _ _ hφ hψ α q i hi
 
 end TauCeti.FiniteEtaleScheme

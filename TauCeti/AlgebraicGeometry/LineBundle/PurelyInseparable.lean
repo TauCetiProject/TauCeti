@@ -18,16 +18,19 @@ import TauCeti.FieldTheory.PurelyInseparable.Exponent
 Let `Y` be the base change of a scheme `X` along a purely inseparable field extension `K/k`
 of exponential characteristic `p`. If the extension has exponent at most `n`, there is a
 morphism `X ⟶ Y` whose pullback inverts Picard pullback up to the `p ^ n`-th power.
-In particular, for a finite extension, the degree kills both the kernel and the cokernel.
-The two-sided formula uses `LineBundleClass.pullback_frobenius` and
-`TauCeti.IsPurelyInseparable.exponent_le_of_finrank_le_pow`.
+Thus `p ^ n` kills both the kernel and the cokernel, even for an infinite extension.
+The two-sided formula uses `LineBundleClass.pullback_iterateFrobenius`. In the finite case,
+`TauCeti.IsPurelyInseparable.exponent_le_of_finrank_le_pow` gives the degree bound for the
+cokernel. The degree bound for the kernel holds for every finite field extension by
+`CategoryTheory.IsPullback.isTorsionBy_ker_picardPullbackLinearMap` in
+`TauCeti.AlgebraicGeometry.LineBundle.Norm.Pullback`.
 
 For a quasi-compact quasi-separated `X`, even if the extension has no finite exponent,
 every line bundle and every equality of classes descend to a finite subextension. The kernel
 and cokernel are therefore elementwise killed by powers of `p`. This gives the rational
 Picard comparison needed to pass from a separable closure to an algebraic closure without
 any perfectness assumption on the ground field. The map in
-`Scheme.Hom.bijective_picardPullbackLinearMap_baseChange_rat_of_isPurelyInseparable`
+`CategoryTheory.IsPullback.bijective_picardPullbackLinearMap_baseChange_rat_of_isPurelyInseparable`
 is the scalar extension of the usual integral pullback.
 
 ## References
@@ -42,22 +45,12 @@ open CategoryTheory AlgebraicGeometry
 
 universe u
 
-namespace TauCeti.AlgebraicGeometry.LineBundleClass
+namespace CategoryTheory.IsPullback
+
+open TauCeti.AlgebraicGeometry LineBundleClass
 
 variable {X Y : Scheme.{u}}
-
-/-- Pullback by the `n`-fold absolute Frobenius is the `p ^ n`-th tensor power. -/
-@[simp]
-theorem pullback_iterateFrobenius {p : ℕ} [Fact p.Prime] (hX : (p : Γ(X, ⊤)) = 0)
-    (n : ℕ) (a : LineBundleClass X) :
-    pullback (X.iterateFrobenius p hX n) a = a ^ p ^ n := by
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    rw [Scheme.iterateFrobenius_succ, ← pullback_comp, pullback_frobenius, pullback_pow, ih,
-      pow_succ, pow_mul]
-
-variable {k K : Type u} [Field k] [Field K] [Algebra k K]
+  {k K : Type u} [Field k] [Field K] [Algebra k K]
   {π : Y ⟶ X} {f : X ⟶ Spec (.of k)} {g : Y ⟶ Spec (.of K)}
   (H : IsPullback π g f (Spec.algebraMap k K))
 
@@ -76,7 +69,7 @@ theorem exists_pullback_comp_eq_pow_of_exponent_le [IsPurelyInseparable.HasExpon
     have : IsIso π := H.isIso_fst_of_isIso
     exact ⟨inv π, by simp, by simp⟩
   · have : Fact p.Prime := ⟨hp⟩
-    obtain ⟨ψ, hπ, hψ⟩ := Scheme.exists_comp_eq_iterateFrobenius_of_hasExponent H p hn
+    obtain ⟨ψ, hπ, hψ⟩ := H.exists_comp_eq_iterateFrobenius_of_hasExponent p hn
     exact ⟨ψ, by simp [hπ], by simp [hψ]⟩
 
 /-- For a finite purely inseparable extension the two Picard pullbacks can be taken to
@@ -89,7 +82,7 @@ theorem exists_pullback_comp_eq_pow_finrank_of_isPurelyInseparable
   obtain ⟨n, hn⟩ := IsPurelyInseparable.finrank_eq_pow k K p
   rw [hn]
   exact exists_pullback_comp_eq_pow_of_exponent_le H p
-    (IsPurelyInseparable.exponent_le_of_finrank_le_pow k K p hn.le)
+    (TauCeti.IsPurelyInseparable.exponent_le_of_finrank_le_pow k K p hn.le)
 
 section Arbitrary
 
@@ -134,31 +127,33 @@ theorem exists_pow_eq_one_of_pullback_eq_one_of_isPurelyInseparable (p : ℕ) [E
 
 end Arbitrary
 
-end TauCeti.AlgebraicGeometry.LineBundleClass
-
-namespace AlgebraicGeometry.Scheme.Hom
-
-open TauCeti.AlgebraicGeometry LineBundleClass
-
-variable {k K : Type u} [Field k] [Field K] [Algebra k K] [IsPurelyInseparable k K]
-  {X Y : Scheme.{u}} {π : Y ⟶ X} {f : X ⟶ Spec (.of k)} {g : Y ⟶ Spec (.of K)}
-  (H : IsPullback π g f (Spec.algebraMap k K))
-
-include H
-
-/-- The degree of a finite purely inseparable extension kills the kernel of Picard pullback.
-For infinite extensions `finrank` is zero and the assertion is automatic. -/
-theorem isTorsionBy_ker_picardPullbackLinearMap_of_isPurelyInseparable :
-    Module.IsTorsionBy ℤ (LinearMap.ker π.picardPullbackLinearMap) (Module.finrank k K) := by
+/-- If the exponent is at most `n`, then `p ^ n` kills the kernel of Picard pullback. -/
+theorem isTorsionBy_ker_picardPullbackLinearMap_of_exponent_le
+    [IsPurelyInseparable.HasExponent k K] (p : ℕ) [ExpChar k p] {n : ℕ}
+    (hn : IsPurelyInseparable.exponent k K ≤ n) :
+    Module.IsTorsionBy ℤ (LinearMap.ker π.picardPullbackLinearMap) ((p : ℤ) ^ n) := by
+  obtain ⟨ψ, -, hψ⟩ := H.exists_pullback_comp_eq_pow_of_exponent_le p hn
   intro a
-  by_cases h : FiniteDimensional k K
-  · obtain ⟨ψ, -, hψ⟩ := exists_pullback_comp_eq_pow_finrank_of_isPurelyInseparable H
-    have ha := congrArg Additive.toMul (LinearMap.mem_ker.mp a.property)
-    rw [toMul_picardPullbackLinearMap_apply, toMul_zero] at ha
-    apply Subtype.ext
-    apply Additive.toMul.injective
-    simp [← hψ, ha]
-  · rw [Module.finrank_of_not_finite h, Nat.cast_zero, zero_smul]
+  have ha := congrArg Additive.toMul (LinearMap.mem_ker.mp a.property)
+  rw [Scheme.Hom.toMul_picardPullbackLinearMap_apply, toMul_zero] at ha
+  apply Subtype.ext
+  apply Additive.toMul.injective
+  rw [← Nat.cast_pow, Nat.cast_smul_eq_nsmul]
+  simp [← hψ, ha]
+
+/-- If the exponent is at most `n`, then `p ^ n` kills the cokernel of Picard pullback. -/
+theorem isTorsionBy_coker_picardPullbackLinearMap_of_exponent_le
+    [IsPurelyInseparable.HasExponent k K] (p : ℕ) [ExpChar k p] {n : ℕ}
+    (hn : IsPurelyInseparable.exponent k K ≤ n) :
+    Module.IsTorsionBy ℤ (Additive (LineBundleClass Y) ⧸ LinearMap.range π.picardPullbackLinearMap)
+      ((p : ℤ) ^ n) := by
+  obtain ⟨ψ, hψ, -⟩ := H.exists_pullback_comp_eq_pow_of_exponent_le p hn
+  refine (Module.isTorsionBy_quotient_iff _ _).2 fun b ↦ ⟨ψ.picardPullbackLinearMap b, ?_⟩
+  apply Additive.toMul.injective
+  rw [← Nat.cast_pow, Nat.cast_smul_eq_nsmul]
+  simp [hψ]
+
+variable [IsPurelyInseparable k K]
 
 /-- The degree of a finite purely inseparable extension kills the cokernel of Picard pullback
 on any scheme. For infinite extensions `finrank` is zero and the assertion is automatic. -/
@@ -166,10 +161,11 @@ theorem isTorsionBy_coker_picardPullbackLinearMap_of_isPurelyInseparable :
     Module.IsTorsionBy ℤ (Additive (LineBundleClass Y) ⧸ LinearMap.range π.picardPullbackLinearMap)
       (Module.finrank k K) := by
   by_cases h : FiniteDimensional k K
-  · obtain ⟨ψ, hψ, -⟩ := exists_pullback_comp_eq_pow_finrank_of_isPurelyInseparable H
-    refine (Module.isTorsionBy_quotient_iff _ _).2 fun b ↦ ⟨ψ.picardPullbackLinearMap b, ?_⟩
-    apply Additive.toMul.injective
-    simp [hψ]
+  · obtain ⟨p, hp⟩ := ExpChar.exists k
+    obtain ⟨n, hn⟩ := IsPurelyInseparable.finrank_eq_pow k K p
+    rw [hn, Nat.cast_pow]
+    exact H.isTorsionBy_coker_picardPullbackLinearMap_of_exponent_le p
+      (TauCeti.IsPurelyInseparable.exponent_le_of_finrank_le_pow k K p hn.le)
   · intro b
     rw [Module.finrank_of_not_finite h, Nat.cast_zero, zero_smul]
 
@@ -181,7 +177,7 @@ theorem isTorsion'_ker_picardPullbackLinearMap_of_isPurelyInseparable (p : ℕ) 
     Module.IsTorsion' (LinearMap.ker π.picardPullbackLinearMap) (Submonoid.powers (p : ℤ)) := by
   refine (Submodule.isTorsion'_powers_iff _).2 fun a ↦ ?_
   have ha := congrArg Additive.toMul (LinearMap.mem_ker.mp a.property)
-  rw [toMul_picardPullbackLinearMap_apply, toMul_zero] at ha
+  rw [Scheme.Hom.toMul_picardPullbackLinearMap_apply, toMul_zero] at ha
   obtain ⟨n, hn⟩ := exists_pow_eq_one_of_pullback_eq_one_of_isPurelyInseparable H p ha
   refine ⟨n, Subtype.ext (Additive.toMul.injective ?_)⟩
   rw [← Nat.cast_pow, Nat.cast_smul_eq_nsmul]
@@ -211,4 +207,4 @@ theorem bijective_picardPullbackLinearMap_baseChange_rat_of_isPurelyInseparable 
     ⟨(isTorsion'_ker_picardPullbackLinearMap_of_isPurelyInseparable H p).mono h,
       (isTorsion'_coker_picardPullbackLinearMap_of_isPurelyInseparable H p).mono h⟩
 
-end AlgebraicGeometry.Scheme.Hom
+end CategoryTheory.IsPullback
