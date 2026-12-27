@@ -145,7 +145,7 @@ private theorem exists_generator [HenselianRing O (maximalIdeal O)]
 theorem nonempty_generators [IsFractionRing O K] [HenselianRing O (maximalIdeal O)]
     (hϖ : IsUniformizer D.order ϖ) (Λ₀ : D.Lattice) : Nonempty (Generators hϖ Λ₀) := by
   have h (L : Set.Ioc (ϖ • Λ₀) Λ₀) : ∃ Λ', Λ' ⋖ L.val :=
-    (Lattice.exists_le_covBy L.property.1).imp fun _ h ↦ h.2
+    (exists_le_covBy_of_lt L.property.1).imp fun _ h ↦ h.2
   choose Λ' hcov using h
   choose Q i₁ i₂ i₃ i₄ f h₁ h₂ h₃ using fun L ↦ exists_generator hϖ (Λ' L) L.val
   have huniq (L : Set.Ioc (ϖ • Λ₀) Λ₀) {M : D.Lattice} (hM : M ⋖ L.val) : M = Λ' L :=
@@ -221,9 +221,6 @@ section Sum
 
 variable {R : Type u} [CommRing R] [Algebra O R] (P : PeriodicSystem.{u, w} D R)
   (m : ∀ L, G.obj L →+ P.obj L)
-
-private noncomputable instance : Fintype (Set.Ioc (ϖ • Λ₀) Λ₀) :=
-  ((Lattice.finite_Icc (ϖ • Λ₀) Λ₀).subset Set.Ioc_subset_Icc_self).fintype
 
 /-- The map `(q_L) ↦ ∑_L ϖ ^ k(L, Λ) m(q_L)` from the product of the modules `Q_L` to the module
 `M_Λ` of a periodic system, given by maps `m : Q_L → M_L`. -/
@@ -374,7 +371,7 @@ private theorem exists_smul_eq_of_sum_eq_zero {q : ∀ L, G.obj L} (hq : ∑ L, 
   intro L
   induction L using WellFoundedGT.induction with
   | _ L ih =>
-    obtain ⟨Λ', hΛ', h⟩ := Lattice.exists_le_covBy L.property.1
+    obtain ⟨Λ', hΛ', h⟩ := exists_le_covBy_of_lt L.property.1
     refine G.exists_smul_eq L h _ ?_
     rw [← Finset.add_sum_erase _ _ (Finset.mem_univ L)] at hq
     rw [eq_neg_of_add_eq_zero_left hq]

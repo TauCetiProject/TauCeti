@@ -23,9 +23,8 @@ interval `ϖ Λ₀ ≤ Λ ≤ Λ₀`.
 
 ## Main results
 
-* `TauCeti.ELDatum.Lattice.finite_Icc`: intervals in `𝓛` are finite.
-* `TauCeti.ELDatum.Lattice.exists_le_covBy`: a lattice strictly containing another one has a
-  predecessor containing it.
+* The instance `LocallyFiniteOrder D.Lattice`: intervals in `𝓛` are finite. So a lattice strictly
+  containing another one has an immediate predecessor containing it, by `exists_le_covBy_of_lt`.
 * `TauCeti.ELDatum.Lattice.exists_pow_smul_le`: `ϖ ^ n Λ ≤ Λ'` for some `n`.
 * `TauCeti.ELDatum.Lattice.exists_zpow_smul_mem_Icc`: every lattice has a multiple `ϖ ^ k Λ` with
   `ϖ Λ₀ ≤ ϖ ^ k Λ ≤ Λ₀`.
@@ -53,7 +52,7 @@ section Finite
 variable [IsFractionRing O K]
 
 /-- There are only finitely many lattices of an EL datum between two given ones. -/
-theorem finite_Icc (Λ Λ' : D.Lattice) : (Set.Icc Λ Λ').Finite := by
+noncomputable instance : LocallyFiniteOrder D.Lattice := .ofFiniteIcc fun Λ Λ' ↦ by
   rcases le_or_gt Λ Λ' with h | h
   swap
   · exact Set.Icc_eq_empty_of_lt h ▸ Set.finite_empty
@@ -69,12 +68,6 @@ theorem finite_Icc (Λ Λ' : D.Lattice) : (Set.Icc Λ Λ').Finite := by
   have := hf.wellFoundedLT
   have := hf.wellFoundedGT
   exact Finite.of_wellFoundedLT_of_wellFoundedGT (Set.Icc Λ Λ')
-
-/-- If a lattice `Λ` strictly contains a lattice `L`, one of the lattices containing `L` is an
-immediate predecessor of `Λ`. -/
-theorem exists_le_covBy {L Λ : D.Lattice} (h : L < Λ) : ∃ Λ', L ≤ Λ' ∧ Λ' ⋖ Λ := by
-  let := LocallyFiniteOrder.ofFiniteIcc (finite_Icc (D := D))
-  exact exists_le_covBy_of_lt h
 
 end Finite
 

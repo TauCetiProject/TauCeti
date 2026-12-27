@@ -64,12 +64,12 @@ private theorem gen_of_le {Λ' Λ : D.Lattice} (h : Λ' ≤ Λ) (m : P.obj Λ) :
     ∃ n ∈ N Λ, ∃ m', m = n + P.transition h m' := by
   let S : Set D.Lattice := {M | ∃ (_ : Λ' ≤ M) (h : M ≤ Λ), ∀ m,
     ∃ n ∈ N Λ, ∃ m', m = n + P.transition h m'}
-  have hS : S.Finite := (Lattice.finite_Icc Λ' Λ).subset fun M hM ↦ ⟨hM.1, hM.2.1⟩
+  have hS : S.Finite := (Set.finite_Icc Λ' Λ).subset fun M hM ↦ ⟨hM.1, hM.2.1⟩
   obtain ⟨M, ⟨hM, hMΛ, hgenM⟩, hmin⟩ := hS.exists_minimal
     ⟨Λ, h, le_rfl, fun m ↦ ⟨0, zero_mem _, m, by simp⟩⟩
   rcases hM.eq_or_lt with rfl | hlt
   · exact hgenM m
-  obtain ⟨M', hM', hcov⟩ := Lattice.exists_le_covBy hlt
+  obtain ⟨M', hM', hcov⟩ := exists_le_covBy_of_lt hlt
   refine absurd (hmin (y := M') ⟨hM', hcov.le.trans hMΛ, fun m ↦ ?_⟩ hcov.le) hcov.lt.not_ge
   obtain ⟨n, hn, m₁, rfl⟩ := hgenM m
   obtain ⟨n₁, hn₁, m₂, rfl⟩ := P.gen_of_covBy hϖ N hN Λ₀ hgen hcov m₁
@@ -107,15 +107,14 @@ immediate predecessor of a lattice `Λ` in the period `ϖ Λ₀ < Λ ≤ Λ₀`.
 theorem exists_sub_one_mem_forall_smul_mem [∀ Λ, Module.Finite R (P.obj Λ)] :
     ∃ r : R, r - 1 ∈ (maximalIdeal O).map (algebraMap O R) ∧ ∀ Λ, ∀ m : P.obj Λ, r • m ∈ N Λ := by
   choose r hr hrN using P.exists_smul_mem hϖ N hN Λ₀ hgen
-  let s := (Lattice.finite_Icc (ϖ • Λ₀) Λ₀).toFinset
+  let s := Finset.Icc (ϖ • Λ₀) Λ₀
   refine ⟨∏ Λ ∈ s, r Λ, ?_, fun Λ m ↦ ?_⟩
   · rw [← Ideal.Quotient.mk_eq_mk_iff_sub_mem, map_prod]
     exact (Finset.prod_congr rfl fun Λ _ ↦ (Ideal.Quotient.mk_eq_mk_iff_sub_mem _ _).2 (hr Λ)).trans
       (by simp)
   · obtain ⟨k, hk⟩ := Lattice.exists_zpow_smul_mem_Icc hϖ Λ₀ Λ
     have h1 : ∀ x : P.obj (ϖ ^ k • Λ), (∏ Λ ∈ s, r Λ) • x ∈ N _ := fun x ↦ by
-      rw [← Finset.mul_prod_erase s r ((Lattice.finite_Icc _ _).mem_toFinset.2 hk), mul_comm,
-        mul_smul]
+      rw [← Finset.mul_prod_erase s r (Finset.mem_Icc.2 hk), mul_comm, mul_smul]
       exact Submodule.smul_mem _ _ (hrN _ x)
     have h2 := hN _ (inv_smul_smul (ϖ ^ k) Λ).le _ (h1 (P.periodicity _ _ m))
     rwa [← P.periodicity_symm_apply, map_smul, LinearEquiv.symm_apply_apply] at h2

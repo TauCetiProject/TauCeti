@@ -196,7 +196,7 @@ private theorem exists_hom_forall_smul_mem_range
       ∀ Λ m, ∃ x, f.hom Λ x = r • m := by
   obtain ⟨G⟩ := nonempty_generators hϖ Λ₀
   have hL (L : Set.Ioc (ϖ • Λ₀) Λ₀) : ∃ Λ', Λ' ⋖ L.val :=
-    (Lattice.exists_le_covBy L.property.1).imp fun _ h ↦ h.2
+    (exists_le_covBy_of_lt L.property.1).imp fun _ h ↦ h.2
   choose Λ' hcov using hL
   let e (L) := (h' (hcov L) L.property).some
   have hm (L) : ∃ m : G.obj L →+ P.obj L, (∀ a q, m (a • q) = P.action L a (m q)) ∧
@@ -377,12 +377,12 @@ private theorem exists_notMem_forall_nonempty {P : PeriodicSystem.{u, w} D R}
       exact ⟨b, hb, fun hΛ ↦ by obtain rfl := hΛ.unique_left h; exact he⟩
     · exact ⟨1, p.asIdeal.one_notMem, fun hΛ ↦ (h ⟨_, hΛ⟩).elim⟩
   choose b hb hbe using hq
-  let I := (Lattice.finite_Icc (ϖ • Λ₀) Λ₀).toFinset
+  let I := Finset.Icc (ϖ • Λ₀) Λ₀
   let s := ∏ Λ ∈ I, a Λ * b Λ
   have hu {Λ} (hΛ : Λ ∈ Set.Icc (ϖ • Λ₀) Λ₀) :
       IsUnit (algebraMap R (Localization.Away s) (a Λ * b Λ)) :=
     isUnit_of_dvd_unit (map_dvd _ <| Finset.dvd_prod_of_mem (fun Λ ↦ a Λ * b Λ) <|
-      (Set.Finite.mem_toFinset _).2 hΛ) (IsLocalization.Away.algebraMap_isUnit s)
+      Finset.mem_Icc.2 hΛ) (IsLocalization.Away.algebraMap_isUnit s)
   simp only [map_mul] at hu
   refine ⟨s, fun h ↦ ?_, fun Λ hΛ ↦ nonempty_equiv_standard (hae Λ) _
     (isUnit_of_mul_isUnit_left (hu hΛ)), fun {Λ' Λ} hΛ hmem ↦ nonempty_equiv_quotient (hbe Λ hΛ) _
