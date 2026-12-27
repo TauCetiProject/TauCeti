@@ -27,14 +27,16 @@ image in isotropic position exactly when its covariance is positive definite, th
 nonzero coordinate `⟪u, X⟫` has positive variance
 (`TauCeti.exists_affineEquiv_isCenteredWithCovariance_id_iff`), and that this isotropic image is
 unique up to a linear isometry (`TauCeti.IsCenteredWithCovariance.comp_affineEquiv_id_iff`,
-`TauCeti.IsCenteredWithCovariance.exists_linearIsometryEquiv_comp_eq`). If `S` is the
-covariance operator of `X` and `m` its mean, one isotropic image is `S^{-1/2} (X - m)`.
+`TauCeti.IsCenteredWithCovariance.exists_linearIsometryEquiv_comp_eq`, and
+`TauCeti.IsCenteredWithCovariance.exists_linearIsometryEquiv_comp_eq_of_map` for measures).
+If `S` is the covariance operator of `X` and `m` its mean, one isotropic image is
+`S^{-1/2} (X - m)`.
 
-The covariance is positive definite whenever the law of `X` is absolutely continuous with respect
-to a Haar measure, since hyperplanes are Haar-null
-(`TauCeti.variance_inner_pos_of_absolutelyContinuous`). This applies in particular to log-concave
-probability measures, whose isotropic position is the normalization under which their geometry
-(thin-shell estimates, the isotropic constant) is studied.
+For a square-integrable `X` under a probability measure, the covariance is positive definite
+whenever the law of `X` is absolutely continuous with respect to a Haar measure, since hyperplanes
+are Haar-null (`TauCeti.variance_inner_pos_of_absolutelyContinuous`). This applies in particular
+to log-concave probability measures, whose isotropic position is the normalization under which
+their geometry (thin-shell estimates, the isotropic constant) is studied.
 
 ## Main results
 
@@ -46,8 +48,12 @@ probability measures, whose isotropic position is the normalization under which 
   isotropic random vector isotropic exactly when it is a linear isometry.
 * `TauCeti.IsCenteredWithCovariance.exists_linearIsometryEquiv_comp_eq`: two affine bijections
   putting `X` in isotropic position differ by a linear isometry.
-* `TauCeti.variance_inner_pos_of_absolutelyContinuous`: a random vector whose law is absolutely
-  continuous with respect to a Haar measure has positive variance in every direction.
+* `TauCeti.IsCenteredWithCovariance.exists_linearIsometryEquiv_comp_eq_of_map`: the same for
+  measures: two affine bijections whose images of a probability measure are isotropic differ by a
+  linear isometry.
+* `TauCeti.variance_inner_pos_of_absolutelyContinuous`: under a nonzero finite measure, a random
+  vector whose law is absolutely continuous with respect to a Haar measure has positive variance
+  in every direction in which it is square integrable.
 
 ## References
 
@@ -100,11 +106,7 @@ theorem exists_affineEquiv_isCenteredWithCovariance_id_iff [IsProbabilityMeasure
     set L : F →ₗ[ℝ] F := T.symm.linear.toLinearMap
     have hXeq : (fun ω ↦ ⟪u, X ω⟫) = fun ω ↦ ⟪u, T.symm 0 + L (T (X ω))⟫ := by
       funext ω
-      congr 1
-      have h := T.symm.map_vadd 0 (T (X ω))
-      simp only [vadd_eq_add, add_zero, AffineEquiv.symm_apply_apply] at h
-      rw [add_comm] at h
-      exact h
+      simpa [L, add_comm] using congrArg (⟪u, ·⟫) (T.symm.map_vadd 0 (T (X ω)))
     -- The variance of `⟪u, X⟫` is `‖L† u‖²`, which is positive because `L` is surjective.
     have hLu : L.adjoint u ≠ 0 := by
       intro h0
@@ -130,10 +132,7 @@ theorem exists_affineEquiv_isCenteredWithCovariance_id_iff [IsProbabilityMeasure
     set B : F →ₗ[ℝ] F := LinearMap.adjoint (e : F →ₗ[ℝ] F)
     have hB : B ∘ₗ (S : F →ₗ[ℝ] F) ∘ₗ B.adjoint = LinearMap.id := by
       refine LinearMap.ext fun v ↦ ext_inner_left ℝ fun u ↦ ?_
-      have h := he v u
-      rw [LinearMap.adjoint_adjoint, LinearMap.comp_apply, LinearMap.comp_apply,
-        LinearMap.adjoint_inner_right, real_inner_comm, LinearMap.id_apply, real_inner_comm v u]
-      exact h
+      simpa [B, LinearMap.adjoint_inner_right, real_inner_comm] using he v u
     have hBinj : Function.Injective B := by
       refine (injective_iff_map_eq_zero B).2 fun x hx ↦ (inner_self_eq_zero (𝕜 := ℝ)).1 ?_
       have h := LinearMap.adjoint_inner_left (e : F →ₗ[ℝ] F) (e.symm x) x
@@ -156,11 +155,7 @@ theorem comp_affineEquiv_id_iff [IsProbabilityMeasure P]
     IsCenteredWithCovariance (fun ω ↦ T (X ω)) LinearMap.id P ↔ ∃ U : F ≃ₗᵢ[ℝ] G, ⇑T = U := by
   have : FiniteDimensional ℝ G := T.linear.finiteDimensional
   set L : F →ₗ[ℝ] G := T.linear.toLinearMap
-  have hdec (x : F) : T x = T 0 + L x := by
-    have h := T.map_vadd 0 x
-    simp only [vadd_eq_add, add_zero] at h
-    rw [h, add_comm]
-    rfl
+  have hdec (x : F) : T x = T 0 + L x := by simpa [L, add_comm] using T.map_vadd 0 x
   constructor
   · intro hT
     -- `T X` has mean `T 0`, so `T 0 = 0`.
@@ -183,11 +178,7 @@ theorem comp_affineEquiv_id_iff [IsProbabilityMeasure P]
   · rintro ⟨U, hU⟩
     have hUU : (U.toLinearEquiv : F →ₗ[ℝ] G) ∘ₗ LinearMap.id ∘ₗ
         (U.toLinearEquiv : F →ₗ[ℝ] G).adjoint = LinearMap.id := by
-      have hadj : (U.symm.toLinearEquiv : G →ₗ[ℝ] F) = (U.toLinearEquiv : F →ₗ[ℝ] G).adjoint := by
-        rw [LinearMap.eq_adjoint_iff]
-        intro x y
-        simpa using (U.inner_map_map (U.symm x) y).symm
-      rw [← hadj]
+      rw [LinearMap.id_comp, U.adjoint_toLinearMap_eq_symm]
       ext x
       simp
     have h := hX.comp (U.toLinearEquiv : F →ₗ[ℝ] G)
@@ -205,11 +196,30 @@ theorem exists_linearIsometryEquiv_comp_eq [IsProbabilityMeasure P] {T₁ : F �
   obtain ⟨U, hU⟩ := (h₁.comp_affineEquiv_id_iff (T₁.symm.trans T₂)).1 (by simpa using h₂)
   exact ⟨U, funext fun x ↦ by simpa using congr_fun hU (T₁ x)⟩
 
+/-- **Isotropic position of a measure is unique up to a linear isometry.** If two affine
+bijections `T₁` and `T₂` both send a probability measure `μ` on `F` to an isotropic measure
+(centred, with the identity as covariance operator), then `T₂ = U ∘ T₁` for a linear isometry
+`U`. -/
+theorem exists_linearIsometryEquiv_comp_eq_of_map [MeasurableSpace F] [BorelSpace F]
+    [MeasurableSpace G] [BorelSpace G] [MeasurableSpace G'] [BorelSpace G'] {μ : Measure F}
+    [IsProbabilityMeasure μ] {T₁ : F ≃ᵃ[ℝ] G} {T₂ : F ≃ᵃ[ℝ] G'}
+    (h₁ : IsCenteredWithCovariance id LinearMap.id (μ.map T₁))
+    (h₂ : IsCenteredWithCovariance id LinearMap.id (μ.map T₂)) :
+    ∃ U : G ≃ₗᵢ[ℝ] G', ⇑T₂ = U ∘ T₁ := by
+  have : FiniteDimensional ℝ G := T₁.linear.finiteDimensional
+  have : FiniteDimensional ℝ G' := T₂.linear.finiteDimensional
+  have hT₁ : Continuous T₁ := T₁.toAffineMap.continuous_of_finiteDimensional
+  have hT₂ : Continuous T₂ := T₂.toAffineMap.continuous_of_finiteDimensional
+  exact exists_linearIsometryEquiv_comp_eq (X := id)
+    ((isCenteredWithCovariance_id_map_iff hT₁.aemeasurable).1 h₁)
+    ((isCenteredWithCovariance_id_map_iff hT₂.aemeasurable).1 h₂)
+
 end IsCenteredWithCovariance
 
-/-- A random vector whose law is absolutely continuous with respect to a Haar measure has positive
-variance in every direction `u ≠ 0` in which it is square integrable: otherwise it would lie
-almost surely on a hyperplane `{⟪u, ·⟫ = c}`, which is Haar-null. -/
+/-- Under a nonzero finite measure, a random vector whose law is absolutely continuous with respect
+to a Haar measure has positive variance in every direction `u ≠ 0` in which it is square
+integrable: otherwise it would lie almost surely on a hyperplane `{⟪u, ·⟫ = c}`, which is
+Haar-null. -/
 theorem variance_inner_pos_of_absolutelyContinuous [MeasurableSpace F] [BorelSpace F]
     [IsFiniteMeasure P] (hP : P ≠ 0) (hX : AEMeasurable X P) {ρ : Measure F}
     [ρ.IsAddHaarMeasure] (hac : P.map X ≪ ρ) {u : F} (hu : u ≠ 0)

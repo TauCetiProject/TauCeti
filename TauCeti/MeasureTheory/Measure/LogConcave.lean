@@ -483,8 +483,8 @@ theorem HasLogConcaveDensity.covarianceBilin_self_pos [IsFiniteMeasure μ]
 /-- **Isotropic position of a log-concave probability measure.** A probability measure with a
 log-concave Haar density has an affine image that is isotropic, that is, centred with the identity
 as covariance operator, and that still has a log-concave Haar density. Such an image is unique up
-to a linear isometry: apply `TauCeti.IsCenteredWithCovariance.exists_linearIsometryEquiv_comp_eq`
-to the identity, through `TauCeti.isCenteredWithCovariance_id_map_iff`. -/
+to a linear isometry
+(`TauCeti.IsCenteredWithCovariance.exists_linearIsometryEquiv_comp_eq_of_map`). -/
 theorem HasLogConcaveDensity.exists_affineEquiv_isCenteredWithCovariance_id
     [IsProbabilityMeasure μ] (hμ : μ.HasLogConcaveDensity ρ) :
     ∃ T : V ≃ᵃ[ℝ] V, IsCenteredWithCovariance id LinearMap.id (μ.map T) ∧
