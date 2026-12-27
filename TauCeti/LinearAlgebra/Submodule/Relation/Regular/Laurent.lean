@@ -17,10 +17,9 @@ import TauCeti.Algebra.Algebra.Tower
 For a periodic word the regular quotient C♯/C♭ remembers the monodromy of one period.
 We make the quotient itself a Laurent module by evaluating at `Submodule.relRegularEquiv`.
 Thus the variable acts in the direction of the relation. Maps of relations, the binary
-direct sum comparison and cyclic shifts are Laurent-linear. By
-`Submodule.relRegularShift_relRegularShift` and `Submodule.T_one_smul_relRegular`,
-moving the cut through both pieces acts by the Laurent variable. Reversing the relation
-is semilinear for the substitution T ↦ T⁻¹.
+direct sum comparison and cyclic shifts are Laurent-linear. Moving the cut through both
+pieces acts by the Laurent variable. Reversing the relation is semilinear for the
+substitution T ↦ T⁻¹.
 
 This gives the linear relation part of the periodic filtration functor in
 W. Crawley-Boevey, *Classification of modules for infinite-dimensional string algebras*,
@@ -100,6 +99,16 @@ theorem relRegularLaurentMap_comp {C : Submodule R (M × M)} {D : Submodule R (N
   simp only [relRegularLaurentMap_apply, LinearMap.comp_apply]
   rw [relRegularMap_comp hg hf, LinearMap.comp_apply]
 
+/-- The Laurent action on morphisms preserves addition. -/
+theorem relRegularLaurentMap_add {C : Submodule R (M × M)} {D : Submodule R (N × N)}
+    {f g : M →ₗ[R] N} (hf : C.RelMapsTo D f f) (hg : C.RelMapsTo D g g) :
+    C.relRegularLaurentMap D (f + g) (hf.add hg) =
+      C.relRegularLaurentMap D f hf + C.relRegularLaurentMap D g hg := by
+  apply LinearMap.ext
+  intro x
+  simpa only [relRegularLaurentMap_apply, LinearMap.add_apply] using
+    DFunLike.congr_fun (relRegularMap_add hf hg) x
+
 /-- The regular quotient of a binary direct sum splits over the Laurent ring. -/
 noncomputable def relProdRegularLaurentEquiv :
     (C.relProd D).RelRegular ≃ₗ[R[T;T⁻¹]] C.RelRegular × D.RelRegular where
@@ -135,6 +144,13 @@ theorem relInvRegularLaurentEquiv_apply (x : C.relInv.RelRegular) :
 theorem relInvRegularLaurentEquiv_symm_apply (x : C.RelRegular) :
     C.relInvRegularLaurentEquiv.symm x = C.relInvRegularEquiv.symm x := (rfl)
 
+/-- The semilinear reversal of a relation commutes with the Laurent-linear quotient maps. -/
+theorem relInvRegularLaurentEquiv_relRegularLaurentMap (f : M →ₗ[R] N)
+    (h : C.RelMapsTo D f f) (x : C.relInv.RelRegular) :
+    D.relInvRegularLaurentEquiv (C.relInv.relRegularLaurentMap D.relInv f h.relInv x) =
+      C.relRegularLaurentMap D f h (C.relInvRegularLaurentEquiv x) :=
+  relInvRegularEquiv_relRegularMap C D f h x
+
 variable (A : Submodule R (M × N)) (B : Submodule R (N × M))
 
 /-- Moving the cut of a period is a Laurent-linear equivalence. -/
@@ -152,6 +168,24 @@ theorem relRegularLaurentShift_apply (x : (A.relComp B).RelRegular) :
 theorem relRegularLaurentShift_symm_apply (x : (B.relComp A).RelRegular) :
     (A.relRegularLaurentShift B).symm x = (A.relRegularShift B).symm x := (rfl)
 
+/-- Moving the cut through both pieces of the period multiplies by the Laurent variable. -/
+theorem relRegularLaurentShift_relRegularLaurentShift (x : (A.relComp B).RelRegular) :
+    B.relRegularLaurentShift A (A.relRegularLaurentShift B x) = (T 1 : R[T;T⁻¹]) • x := by
+  simpa only [relRegularLaurentShift_apply, T_one_smul_relRegular] using
+    A.relRegularShift_relRegularShift B x
+
+/-- The Laurent-linear shift commutes with maps preserving the two pieces. -/
+theorem relRegularLaurentShift_relRegularLaurentMap
+    {M' N' : Type*} [AddCommGroup M'] [Module R M'] [AddCommGroup N'] [Module R N']
+    {A' : Submodule R (M' × N')} {B' : Submodule R (N' × M')}
+    {f : M →ₗ[R] M'} {g : N →ₗ[R] N'} (hA : A.RelMapsTo A' f g) (hB : B.RelMapsTo B' g f)
+    (x : (A.relComp B).RelRegular) :
+    A'.relRegularLaurentShift B' ((A.relComp B).relRegularLaurentMap (A'.relComp B') f
+      (hA.relComp hB) x) =
+      (B.relComp A).relRegularLaurentMap (B'.relComp A') g (hB.relComp hA)
+        (A.relRegularLaurentShift B x) :=
+  relRegularShift_relRegularMap A B hA hB x
+
 variable {X : Type*} {Y : Type*}
   [AddCommGroup X] [Module R X] [AddCommGroup Y] [Module R Y]
 
@@ -167,6 +201,13 @@ theorem relRegularLaurentCongr_apply {C D : Submodule R (X × X)} (h : C = D)
     (x : C.RelRegular) : relRegularLaurentCongr h x = relRegularCongr h x := by
   subst D
   rw [relRegularCongr_refl]
+  rfl
+
+/-- Reversing the equality reverses transport of the Laurent module. -/
+@[simp]
+theorem relRegularLaurentCongr_symm {C D : Submodule R (X × X)} (h : C = D) :
+    (relRegularLaurentCongr h).symm = relRegularLaurentCongr h.symm := by
+  subst D
   rfl
 
 /-- Transport commutes with the map on regular quotients. -/

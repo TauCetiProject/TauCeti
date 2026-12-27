@@ -21,6 +21,11 @@ chain spaces record whether the sequence can be continued indefinitely or can
 be chosen eventually zero. Applying this in both directions gives the numerator
 and denominator of the periodic filtration functor.
 
+`periodicFiltration` is additive and takes values in Laurent modules, with the
+variable acting by one traversal of the period. The natural isomorphism
+`periodicShiftIso` compares the functors for two choices of cut, and
+`periodicReverse` compares the two directions of traversal by Laurent inversion.
+
 See W. Crawley-Boevey, *Classification of modules for infinite-dimensional string
 algebras*, §§4, 6–7. Neither admissibility nor primitivity enters this construction.
 -/
@@ -55,6 +60,7 @@ theorem letterRel_inr {i j : Q} (e : j ⟶ i) :
       (M.map e.toPath).hom.graph.relInv := (rfl)
 
 /-- Reversing a letter exchanges the input and output of its relation. -/
+@[simp]
 theorem letterRel_reverse (e : a ⟶ b) :
     letterRel M (Quiver.reverse e) = (letterRel M e).relInv := by
   cases e with
@@ -70,6 +76,7 @@ def wordRel : {b : Symmetrify Q} → Path a b → Submodule k (M.obj a × M.obj 
 theorem wordRel_nil : wordRel M (.nil : Path a a) = LinearMap.id.graph := (rfl)
 
 /-- Appending a letter adds one relational step. -/
+@[simp]
 theorem wordRel_cons (p : Path a b) (e : b ⟶ c) :
     wordRel M (p.cons e) = (wordRel M p).relComp (letterRel M e) := (rfl)
 
@@ -77,7 +84,7 @@ theorem wordRel_cons (p : Path a b) (e : b ⟶ c) :
 theorem wordRel_toPath (e : a ⟶ b) : wordRel M e.toPath = letterRel M e :=
   graph_id_relComp _
 
-/-- The intermediate vector is existentially quantified by relational composition. -/
+/-- Concatenating paths composes their relations in traversal order. -/
 theorem wordRel_comp (p : Path a b) (q : Path b c) :
     wordRel M (p.comp q) = (wordRel M p).relComp (wordRel M q) := by
   induction q with
@@ -89,8 +96,7 @@ theorem wordRel_reverse (p : Path a b) :
     wordRel M p.reverse = (wordRel M p).relInv := by
   induction p with
   | nil =>
-    -- The empty path and its reversal both act by the diagonal relation.
-    change LinearMap.id.graph = (LinearMap.id.graph : Submodule k (M.obj a × M.obj a)).relInv
+    rw [Path.reverse, wordRel_nil]
     ext ⟨x, y⟩
     simp [LinearMap.mem_graph_iff, eq_comm]
   | cons p e ih =>
@@ -99,9 +105,20 @@ theorem wordRel_reverse (p : Path a b) :
 
 variable {M} {N : QuiverRep.{u, v, w, t} k Q}
 
-/-- Naturality of an arrow map also controls the formal reverse. -/
+/-- The vertex component of a representation morphism, indexed by a doubled-quiver vertex. -/
+-- Expose the component so clients can use it with maps indexed by the path category.
+@[expose]
+def vertexMap (f : M ⟶ N) (a : Symmetrify Q) : M.obj a →ₗ[k] N.obj a :=
+  (f.app a).hom
+
+private theorem vertexMap_add (f g : M ⟶ N) (a : Symmetrify Q) :
+    vertexMap (f + g) a = vertexMap f a + vertexMap g a :=
+  (congrArg ModuleCat.Hom.hom (NatTrans.app_add (C := Paths Q) a f g)).trans
+    (ModuleCat.hom_add _ _)
+
+/-- A morphism of representations preserves the relation of each letter, direct or inverse. -/
 theorem relMapsTo_letterRel (f : M ⟶ N) (e : a ⟶ b) :
-    (letterRel M e).RelMapsTo (letterRel N e) (f.app a).hom (f.app b).hom := by
+    (letterRel M e).RelMapsTo (letterRel N e) (vertexMap f a) (vertexMap f b) := by
   cases e with
   | inl g =>
     exact (LinearMap.relMapsTo_graph_iff ..).mpr
@@ -112,7 +129,7 @@ theorem relMapsTo_letterRel (f : M ⟶ N) (e : a ⟶ b) :
 
 /-- A morphism of representations preserves all word relations. -/
 theorem relMapsTo_wordRel (f : M ⟶ N) (p : Path a b) :
-    (wordRel M p).RelMapsTo (wordRel N p) (f.app a).hom (f.app b).hom := by
+    (wordRel M p).RelMapsTo (wordRel N p) (vertexMap f a) (vertexMap f b) := by
   induction p with
   | nil => exact (LinearMap.relMapsTo_graph_iff ..).mpr rfl
   | cons p e ih => exact ih.relComp (relMapsTo_letterRel f e)
@@ -122,23 +139,37 @@ variable (M)
 /-- A family of traversals, one per index. At indices in `s` every visited vector
 must vanish, including all intermediate vectors. The last letter uses the graph
 or inverse graph equation, and the prefix uses the same condition recursively. -/
-def Compatible (s : Set ℕ) : {b : Symmetrify Q} → Path a b →
+def WordCompatible (s : Set ℕ) : {b : Symmetrify Q} → Path a b →
     (ℕ → M.obj a) → (ℕ → M.obj b) → Prop
   | _, .nil, x, y => x = y ∧ ∀ n ∈ s, x n = 0
   | _, .cons p e, x, y =>
-    ∃ z, Compatible s p x z ∧ (∀ n, (z n, y n) ∈ letterRel M e) ∧ ∀ n ∈ s, y n = 0
+    ∃ z, WordCompatible s p x z ∧ (∀ n, (z n, y n) ∈ letterRel M e) ∧ ∀ n ∈ s, y n = 0
 
-/-- Intermediate vectors can be chosen simultaneously, with prescribed zero
-traversals wherever both endpoints vanish. -/
-theorem compatible_iff (s : Set ℕ) (p : Path a b) (x : ℕ → M.obj a) (y : ℕ → M.obj b) :
-    Compatible M s p x y ↔
+/-- The empty path identifies the two families and requires zero vectors at indices in `s`. -/
+@[simp]
+theorem wordCompatible_nil (s : Set ℕ) (x y : ℕ → M.obj a) :
+    WordCompatible M s (.nil : Path a a) x y ↔ x = y ∧ ∀ n ∈ s, x n = 0 := (Iff.rfl)
+
+/-- A traversal of an appended path factors through a family of intermediate vectors at the
+last letter. The prefix is compatible and the final vectors vanish at indices in `s`. -/
+@[simp]
+theorem wordCompatible_cons (s : Set ℕ) (p : Path a b) (e : b ⟶ c)
+    (x : ℕ → M.obj a) (y : ℕ → M.obj c) :
+    WordCompatible M s (p.cons e) x y ↔
+      ∃ z, WordCompatible M s p x z ∧ (∀ n, (z n, y n) ∈ letterRel M e) ∧
+        ∀ n ∈ s, y n = 0 := (Iff.rfl)
+
+/-- Two vector families are compatible along `p` exactly when each pair of endpoints lies in
+`wordRel M p` and both families vanish at every index in `s`. -/
+theorem wordCompatible_iff (s : Set ℕ) (p : Path a b) (x : ℕ → M.obj a) (y : ℕ → M.obj b) :
+    WordCompatible M s p x y ↔
       (∀ n, (x n, y n) ∈ wordRel M p) ∧ (∀ n ∈ s, x n = 0) ∧ ∀ n ∈ s, y n = 0 := by
   induction p with
   | nil =>
-    simp only [Compatible, wordRel_nil, LinearMap.mem_graph_iff, LinearMap.id_apply]
+    simp only [wordCompatible_nil, wordRel_nil, LinearMap.mem_graph_iff, LinearMap.id_apply]
     exact ⟨fun ⟨h, hx⟩ => ⟨congrFun h.symm, hx, h ▸ hx⟩, fun ⟨h, hx, _⟩ => ⟨(funext h).symm, hx⟩⟩
   | @cons b c p e ih =>
-    rw [Compatible, wordRel_cons]
+    rw [wordCompatible_cons, wordRel_cons]
     constructor
     · rintro ⟨z, hz, he, hy⟩
       obtain ⟨hp, hx, _⟩ := (ih z).mp hz
@@ -158,21 +189,22 @@ theorem compatible_iff (s : Set ℕ) (p : Path a b) (x : ℕ → M.obj a) (y : �
 Period `n` runs from `x (n + 1)` to `x n`. -/
 theorem mem_wordRel_relInfiniteChain (p : Path a a) (v : M.obj a) :
     v ∈ (wordRel M p).relInfiniteChain ↔
-      ∃ x : ℕ → M.obj a, x 0 = v ∧ Compatible M ∅ p (fun n => x (n + 1)) x := by
-  simp [mem_relInfiniteChain, compatible_iff]
+      ∃ x : ℕ → M.obj a, x 0 = v ∧ WordCompatible M ∅ p (fun n => x (n + 1)) x := by
+  simp [mem_relInfiniteChain, wordCompatible_iff]
 
 /-- Requiring all letters of sufficiently distant periods to carry zero gives
 the finite chain space. -/
 theorem mem_wordRel_relFiniteChain (p : Path a a) (v : M.obj a) :
     v ∈ (wordRel M p).relFiniteChain ↔
-      ∃ x : ℕ → M.obj a, x 0 = v ∧ ∃ N, Compatible M (Set.Ici N) p (fun n => x (n + 1)) x := by
+      ∃ x : ℕ → M.obj a, x 0 = v ∧ ∃ N,
+        WordCompatible M (Set.Ici N) p (fun n => x (n + 1)) x := by
   rw [mem_relFiniteChain_iff_eventually_zero]
   constructor
   · rintro ⟨x, h, hx, N, hz⟩
-    exact ⟨x, h, N, (compatible_iff ..).mpr
+    exact ⟨x, h, N, (wordCompatible_iff ..).mpr
       ⟨hx, fun n hn => hz _ (Nat.le_succ_of_le hn), hz⟩⟩
   · rintro ⟨x, h, N, hw⟩
-    obtain ⟨hx, _, hz⟩ := (compatible_iff ..).mp hw
+    obtain ⟨hx, _, hz⟩ := (wordCompatible_iff ..).mp hw
     exact ⟨x, h, hx, N, hz⟩
 
 /-- The upper filtration terms for the two tails intersect in the regular numerator. -/
@@ -194,38 +226,45 @@ section Laurent
 
 variable (R : Type u) [CommRing R]
 
-/-- The periodic filtration functor. Multiplication by the Laurent variable
-traverses the given period once, in the order of its letters. -/
+/-- The periodic filtration of a closed path `p` sends `V` to the regular quotient C♯/C♭
+for C = `wordRel V p`. A morphism acts by the map induced by its component at `a`.
+Multiplication by the Laurent variable traverses the given period once. -/
 -- The object must reduce to the regular quotient for clients to use its representatives.
 @[expose]
 noncomputable def periodicFiltration (p : Path a a) :
     QuiverRep.{u, v, w, t} R Q ⥤ ModuleCat.{t} R[T;T⁻¹] where
   obj V := ModuleCat.of _ (wordRel V p).RelRegular
   map {V W} f := ModuleCat.ofHom <|
-    (wordRel V p).relRegularLaurentMap (wordRel W p) (f.app a).hom (relMapsTo_wordRel f p)
+    (wordRel V p).relRegularLaurentMap (wordRel W p) (vertexMap f a) (relMapsTo_wordRel f p)
   map_id V := congrArg ModuleCat.ofHom (relRegularLaurentMap_id (wordRel V p))
   map_comp f g := congrArg ModuleCat.ofHom
     (relRegularLaurentMap_comp (relMapsTo_wordRel g p) (relMapsTo_wordRel f p))
 
+variable {R} {V W : QuiverRep.{u, v, w, t} R Q}
+
+/-- The map of periodic filtrations is the Laurent-linear map induced at the chosen vertex. -/
+@[simp]
+theorem periodicFiltration_map_hom (p : Path a a) (f : V ⟶ W) :
+    ((periodicFiltration R p).map f).hom =
+      (wordRel V p).relRegularLaurentMap (wordRel W p) (vertexMap f a)
+        (relMapsTo_wordRel f p) := (rfl)
+
+/-- Evaluation of the map of periodic filtrations on the regular quotient. -/
+theorem periodicFiltration_map_hom_apply (p : Path a a) (f : V ⟶ W)
+    (x : (wordRel V p).RelRegular) :
+    ((periodicFiltration R p).map f).hom x =
+      (wordRel V p).relRegularLaurentMap (wordRel W p) (vertexMap f a)
+        (relMapsTo_wordRel f p) x := (rfl)
+
 /-- Additivity gives compatibility with finite direct sums. -/
 instance (p : Path a a) : (periodicFiltration.{u, v, w, t} R p).Additive where
-  map_add {V W f g} := by
-    apply ModuleCat.hom_ext
-    apply LinearMap.ext
-    intro x
-    -- The components are indexed by Paths Q, definitionally the same vertices as
-    -- Symmetrify Q. State the equality on the two underlying vertex maps.
-    let h := relMapsTo_wordRel f p
-    let g' := relMapsTo_wordRel g p
-    let C := wordRel V p
-    let D := wordRel W p
-    change C.relRegularLaurentMap D _ (h.add g') x =
-      C.relRegularLaurentMap D _ h x + C.relRegularLaurentMap D _ g' x
-    erw [relRegularLaurentMap_apply C D _ (h.add g') x,
-      relRegularLaurentMap_apply C D _ h x, relRegularLaurentMap_apply C D _ g' x]
-    exact DFunLike.congr_fun (relRegularMap_add h g') x
+  map_add {V W f g} := ModuleCat.hom_ext <| LinearMap.ext <|
+    fun (x : (wordRel V p).RelRegular) => by
+      simp only [ModuleCat.hom_add, periodicFiltration_map_hom_apply, vertexMap_add]
+      exact DFunLike.congr_fun (relRegularLaurentMap_add (relMapsTo_wordRel f p)
+        (relMapsTo_wordRel g p)) x
 
-variable {R} (V : QuiverRep.{u, v, w, t} R Q)
+variable (V)
 
 /-- Moving the cut past the first of two pieces. -/
 noncomputable def periodicShift (p : Path a b) (q : Path b a) :
@@ -242,7 +281,28 @@ theorem periodicShift_apply (p : Path a b) (q : Path b a)
   simp only [periodicShift, LinearEquiv.trans_apply, relRegularLaurentCongr_apply,
     relRegularLaurentShift_apply]
 
-/-- Reversing the traversal inverts the parameter. -/
+/-- On regular quotients the inverse cyclic shift is the inverse shift of the composed relations. -/
+theorem periodicShift_symm_apply (p : Path a b) (q : Path b a)
+    (x : (wordRel V (q.comp p)).RelRegular) :
+    (periodicShift V p q).symm x = relRegularCongr (wordRel_comp V p q).symm
+      (((wordRel V p).relRegularShift (wordRel V q)).symm
+        (relRegularCongr (wordRel_comp V q p) x)) := by
+  simp only [periodicShift, LinearEquiv.trans_symm, LinearEquiv.trans_apply,
+    relRegularLaurentCongr_symm, relRegularLaurentShift_symm_apply,
+    relRegularLaurentCongr_apply]
+
+/-- Shifting the cut past both pieces multiplies by the Laurent variable. -/
+theorem periodicShift_periodicShift (p : Path a b) (q : Path b a)
+    (x : (wordRel V (p.comp q)).RelRegular) :
+    periodicShift V q p (periodicShift V p q x) = (T 1 : R[T;T⁻¹]) • x := by
+  apply (relRegularLaurentCongr (wordRel_comp V p q)).injective
+  simp only [periodicShift, LinearEquiv.trans_apply,
+    ← relRegularLaurentCongr_symm (wordRel_comp V p q),
+    ← relRegularLaurentCongr_symm (wordRel_comp V q p), LinearEquiv.apply_symm_apply,
+    relRegularLaurentShift_relRegularLaurentShift, map_smul]
+
+/-- The regular quotient of `p.reverse` is equivalent to that of `p` by a map semilinear
+for the Laurent inversion T ↦ T⁻¹. -/
 noncomputable def periodicReverse (p : Path a a) :
     (wordRel V p.reverse).RelRegular ≃ₛₗ[(invert (R := R)).toRingEquiv.toRingHom]
       (wordRel V p).RelRegular :=
@@ -255,49 +315,45 @@ theorem periodicReverse_apply (p : Path a a) (x : (wordRel V p.reverse).RelRegul
   simp only [periodicReverse, LinearEquiv.trans_apply, relInvRegularLaurentEquiv_apply,
     relRegularLaurentCongr_apply]
 
-variable {V} {W : QuiverRep.{u, v, w, t} R Q}
+/-- The inverse of reversal uses the inverse equivalence for the inverse relation. -/
+theorem periodicReverse_symm_apply (p : Path a a) (x : (wordRel V p).RelRegular) :
+    (periodicReverse V p).symm x =
+      relRegularCongr (wordRel_reverse V p).symm ((wordRel V p).relInvRegularEquiv.symm x) := by
+  simp only [periodicReverse, LinearEquiv.trans_symm, LinearEquiv.trans_apply,
+    relRegularLaurentCongr_symm, relInvRegularLaurentEquiv_symm_apply, relRegularLaurentCongr_apply]
+
+variable {V}
 
 /-- Reversal commutes with maps of representations. -/
 theorem periodicReverse_naturality (f : V ⟶ W) (p : Path a a)
     (x : (wordRel V p.reverse).RelRegular) :
     periodicReverse W p (((periodicFiltration R p.reverse).map f).hom x) =
       ((periodicFiltration R p).map f).hom (periodicReverse V p x) := by
-  let h := relMapsTo_wordRel f p
-  unfold periodicReverse
-  simp only [LinearEquiv.trans_apply, periodicFiltration, ModuleCat.hom_ofHom]
-  -- The vertex a is shared by the doubled quiver and the path category. The
-  -- transport rewrite must unfold both type aliases.
-  erw [relRegularLaurentCongr_relRegularLaurentMap (wordRel_reverse V p)
+  simp only [periodicReverse, LinearEquiv.trans_apply, periodicFiltration_map_hom_apply]
+  rw [relRegularLaurentCongr_relRegularLaurentMap (wordRel_reverse V p)
     (wordRel_reverse W p) (relMapsTo_wordRel f p.reverse) x]
-  simp only [relInvRegularLaurentEquiv_apply, relRegularLaurentMap_apply]
-  erw [relRegularLaurentMap_apply _ _ _ h]
-  exact relInvRegularEquiv_relRegularMap _ _ _ h _
+  exact relInvRegularLaurentEquiv_relRegularLaurentMap _ _ _ (relMapsTo_wordRel f p) _
+
+/-- Moving the cut commutes with maps of representations. -/
+theorem periodicShift_naturality (f : V ⟶ W) (p : Path a b) (q : Path b a)
+    (x : (wordRel V (p.comp q)).RelRegular) :
+    periodicShift W p q (((periodicFiltration R (p.comp q)).map f).hom x) =
+      ((periodicFiltration R (q.comp p)).map f).hom (periodicShift V p q x) := by
+  have hp := relMapsTo_wordRel f p
+  have hq := relMapsTo_wordRel f q
+  simp only [periodicShift, LinearEquiv.trans_apply, periodicFiltration_map_hom_apply]
+  rw [relRegularLaurentCongr_relRegularLaurentMap (wordRel_comp V p q)
+      (wordRel_comp W p q) (relMapsTo_wordRel f (p.comp q)) x,
+    ← relRegularLaurentCongr_relRegularLaurentMap (wordRel_comp V q p).symm
+      (wordRel_comp W q p).symm (hq.relComp hp),
+    relRegularLaurentShift_relRegularLaurentMap _ _ hp hq]
 
 /-- Cyclically permuting the two pieces gives naturally isomorphic functors. -/
 noncomputable def periodicShiftIso (R : Type u) [CommRing R] (p : Path a b) (q : Path b a) :
     periodicFiltration.{u, v, w, t} R (p.comp q) ≅ periodicFiltration R (q.comp p) :=
   NatIso.ofComponents (fun V => (periodicShift V p q).toModuleIso) (by
     intro V W f
-    let h := relMapsTo_wordRel f p
-    let g := relMapsTo_wordRel f q
-    apply ModuleCat.hom_ext
-    apply LinearMap.ext
-    intro x
-    -- Evaluate the component square on the regular quotients. As for reversal,
-    -- the vertex indices agree after unfolding Paths and Symmetrify.
-    change periodicShift W p q
-        ((wordRel V (p.comp q)).relRegularLaurentMap _ _ (relMapsTo_wordRel f _) x) =
-      (wordRel V (q.comp p)).relRegularLaurentMap _ _ (relMapsTo_wordRel f _)
-        (periodicShift V p q x)
-    simp only [periodicShift, LinearEquiv.trans_apply]
-    erw [relRegularLaurentCongr_relRegularLaurentMap (wordRel_comp V p q)
-        (wordRel_comp W p q) (relMapsTo_wordRel f (p.comp q)) x,
-      ← relRegularLaurentCongr_relRegularLaurentMap (wordRel_comp V q p).symm
-        (wordRel_comp W q p).symm (g.relComp h)]
-    simp only [relRegularLaurentShift_apply, relRegularLaurentMap_apply]
-    erw [relRegularLaurentShift_apply (wordRel V p) (wordRel V q)]
-    exact congrArg (relRegularLaurentCongr (wordRel_comp W q p).symm)
-      (relRegularShift_relRegularMap _ _ h g _))
+    exact ModuleCat.hom_ext (LinearMap.ext (periodicShift_naturality f p q)))
 
 /-- The forward component of the cyclic isomorphism moves the cut past the first piece. -/
 @[simp]
