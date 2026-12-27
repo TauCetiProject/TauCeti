@@ -26,7 +26,8 @@ namespace TauCeti
 variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
 variable {k : ℝ} {u v : V → ℂ} {U : Set V}
 
-/-- A classical solution of the Helmholtz equation `Δu + k²u = 0` on `U`. -/
+/-- A classical solution of the Helmholtz equation `Δu + k²u = 0` on `U`. It is meant for open `U`,
+where the ambient Laplacian is that of the restriction of `u`. -/
 structure IsHelmholtzOn (k : ℝ) (u : V → ℂ) (U : Set V) : Prop where
   /-- Twice continuous differentiability on the domain. -/
   contDiffOn : ContDiffOn ℝ 2 u U
