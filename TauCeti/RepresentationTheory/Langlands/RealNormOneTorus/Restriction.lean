@@ -9,6 +9,7 @@ public import TauCeti.GroupTheory.GroupExtension.ActionOnSplittings
 public import TauCeti.RepresentationTheory.Langlands.RealNormOneTorus.Basic
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import TauCeti.FieldTheory.IsAlgClosed.Units
+import TauCeti.GroupTheory.CrossedCocycle.Splitting
 
 /-!
 # Restriction of real norm-one torus parameters
@@ -84,7 +85,7 @@ theorem exists_splitting_iff (χ : ℂˣ →* ℂˣ) :
       ∀ z, (σ (includeComplex z)).left = χ z) ↔
       ∀ r : ℝˣ, χ (Units.map (algebraMap ℝ ℂ : ℝ →* ℂ) r) = 1 := by
   let ι := Units.map (algebraMap ℝ ℂ : ℝ →* ℂ)
-  have hneg : ι (-1) = -1 := by ext; simp [ι]
+  have hneg : ι (-1) = -1 := Units.map_neg_one (algebraMap ℝ ℂ)
   have hn (z : ℂˣ) : ι (norm (includeComplex z)) = star z * z := by
     ext
     simp [ι, Complex.normSq_eq_conj_mul_self]
@@ -107,18 +108,21 @@ theorem exists_splitting_iff (χ : ℂˣ →* ℂˣ) :
       apply eq_inv_of_mul_eq_one_left
       rw [← map_mul, ← hn]
       exact h _
-    let f : ℂˣ →* WeilLGroup := {
-      toFun z := ⟨χ z, includeComplex z⟩
-      map_one' := by apply SemidirectProduct.ext <;> simp
-      map_mul' x y := by apply SemidirectProduct.ext <;> simp }
+    let f := TauCeti.CrossedCocycle.toSemidirectHom
+      (β := galoisAction.comp toGalois.toMonoidHom) (η := includeComplex)
+      (.ofMonoidHom χ (by intros; simp))
     have hj : (inr j : WeilLGroup) ^ 2 = f (-1) := by
       rw [← map_pow, j_sq]
       apply SemidirectProduct.ext <;> simp [f, hm]
     have hcomm (z : ℂˣ) : inr j * f z = f (star z) * inr j := by
       apply SemidirectProduct.ext <;> simp [f, hc]
     let σ := WeilGroupReal.lift f (inr j) hj hcomm
-    have hr (w : WeilGroupReal) : (σ w).right = w := by
+    have hr : Function.RightInverse σ
+        (toGroupExtension (galoisAction.comp toGalois.toMonoidHom)).rightHom := by
+      intro w
+      change (σ w).right = w
       obtain ⟨z, rfl⟩ | ⟨z, rfl⟩ := exists_includeComplex_or_j_mul w <;> simp [σ, f]
-    exact ⟨⟨σ, hr⟩, fun z ↦ show (σ (includeComplex z)).left = χ z by simp [σ, f]⟩
+    refine ⟨⟨σ, hr⟩, fun z ↦ ?_⟩
+    simp [σ, f]
 
 end TauCeti.Langlands.RealNormOneTorus
