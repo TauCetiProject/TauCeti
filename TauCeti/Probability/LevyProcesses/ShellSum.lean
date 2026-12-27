@@ -10,6 +10,7 @@ public import TauCeti.Probability.PointProcess.Poisson.Basic
 public import TauCeti.MeasureTheory.Measure.NNReal
 public import Mathlib.MeasureTheory.Measure.CharacteristicFunction.Basic
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
+import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence
 import TauCeti.MeasureTheory.Measure.Measurability
 import TauCeti.Probability.InfinitelyDivisible.Exponent
 import TauCeti.Probability.LevyProcesses.LargeJumpSum
@@ -52,6 +53,8 @@ so the characteristic functions of the shell sums converge to
   `∫_{|r| ≤ 1} r² dν < ∞`.
 * `TauCeti.Probability.memLp_two_indicator_snd_Ioc_prod`: the marks in a set `B` of the points with
   times in `(0, t]` are square integrable against `Leb ⊗ ν` when `∫_B r² dν < ∞`.
+* `TauCeti.Probability.tendsto_eLpNorm_indicator_snd_Ioc_prod_smallJumpShell_sub`: the marks in the
+  shells `S_n` converge in `L²(Leb ⊗ ν)` to the marks of size at most `1`.
 * `TauCeti.Probability.measurable_compensatedSmallJumps`: `M_t` is measurable when `N` is.
 * `TauCeti.Probability.IsPoissonRandomMeasure.integral_compensatedShellSum`: `E M^n_t = 0`.
 * `TauCeti.Probability.IsPoissonRandomMeasure.charFun_map_compensatedShellSum`: the
@@ -243,6 +246,30 @@ theorem memLp_two_indicator_snd_Ioc_prod {B : Set ℝ} (hB : MeasurableSet B)
   rw [memLp_indicator_iff_restrict (measurableSet_Ioc.prod hB).nullMeasurableSet,
     ← Measure.prod_restrict]
   exact hsq.comp_snd _
+
+/-- The marks in the shell `S_n` of the points with times in `(0, t]` converge, as `n → ∞`, to the
+marks of size at most `1`, in `L²(Leb ⊗ ν)`, when `∫_{|r| ≤ 1} r² dν < ∞`. -/
+theorem tendsto_eLpNorm_indicator_snd_Ioc_prod_smallJumpShell_sub
+    (hν : ∫⁻ r in {r : ℝ | |r| ≤ 1}, ENNReal.ofReal (r ^ 2) ∂ν < ∞) (t : ℝ≥0) :
+    Tendsto (fun n ↦ eLpNorm ((Ioc 0 t ×ˢ smallJumpShell n).indicator Prod.snd -
+      (Ioc 0 t ×ˢ {r : ℝ | |r| ≤ 1}).indicator Prod.snd) 2 (nnvolume.prod ν)) atTop (𝓝 0) := by
+  refine tendsto_eLpNorm_sub_of_ae_tendsto_of_eNorm_le ENNReal.ofNat_ne_top
+    (.of_forall fun n ↦ (measurable_snd.indicator
+      (measurableSet_Ioc.prod (measurableSet_smallJumpShell n))).aestronglyMeasurable)
+    (memLp_two_indicator_snd_Ioc_prod (measurableSet_le measurable_norm measurable_const) hν
+      t).eNorm (.of_forall fun n ↦ ae_of_all _
+      (eNorm_indicator_le_of_subset (prod_mono subset_rfl (smallJumpShell_subset n)) _))
+    (ae_of_all _ fun p ↦ ?_)
+  have hmono : Monotone fun n ↦ Ioc 0 t ×ˢ smallJumpShell n :=
+    fun _ _ h ↦ prod_mono subset_rfl (monotone_smallJumpShell h)
+  -- The shells exhaust the marks of size at most `1` except for `0`, where both sides vanish.
+  have hp : (Ioc 0 t ×ˢ {r : ℝ | |r| ≤ 1}).indicator Prod.snd p =
+      (⋃ n, Ioc 0 t ×ˢ smallJumpShell n).indicator Prod.snd p := by
+    classical
+    rw [← prod_iUnion, iUnion_smallJumpShell]
+    by_cases h0 : p.2 = 0 <;> simp [indicator_apply, h0]
+  rw [hp]
+  exact (hmono.tendsto_indicator _ Prod.snd p).mono_right (pure_le_nhds _)
 
 /-- For a Poisson random measure of intensity `Leb ⊗ ν` and a shell of finite `ν`-measure, the
 shell sum is integrable. -/
