@@ -93,6 +93,39 @@ theorem le_genEigenspace_of_apply_sub_smul_mem {a : R} {m : ℤ} {k : ℕ} (hbot
   rw [mem_genEigenspace_nat, LinearMap.mem_ker, ← Submodule.mem_bot R, ← hbot]
   exact pow_sub_smul_one_apply_mem hc hx
 
+/-- Let `f` act on the graded pieces `F i / F (i + 1)`, `i < n`, of a family of submodules indexed by
+`ℕ` by scalars `c i` with `a - c i` a unit, and let `N ≤ F 0` be a submodule stable under `f`. Then
+the generalized `a`-eigenvectors of `f` in `N` lie in `F n`. The family need not be decreasing. -/
+theorem maxGenEigenspace_inf_le_of_apply_sub_smul_mem_nat {F : ℕ → Submodule R M}
+    {N : Submodule R M} (hN : N ≤ N.comap f) (hNF : N ≤ F 0) {c : ℕ → R} {a : R} {n : ℕ}
+    (hc : ∀ i < n, ∀ x ∈ F i, f x - c i • x ∈ F (i + 1)) (hu : ∀ i < n, IsUnit (a - c i)) :
+    f.maxGenEigenspace a ⊓ N ≤ F n := by
+  induction n with
+  | zero => exact inf_le_right.trans hNF
+  | succ n ih =>
+    have hle := ih (fun i hi ↦ hc i (by omega)) fun i hi ↦ hu i (by omega)
+    rintro x ⟨hx, hxN⟩
+    obtain ⟨k, hk⟩ := (f.mem_maxGenEigenspace a x).1 hx
+    induction k generalizing x with
+    | zero => simp_all
+    | succ k ihk =>
+      -- `(a - c n) x = (f x - c n x) - (f x - a x)`, and `f x - a x` is killed by `(f - a) ^ k`
+      rw [pow_succ, mul_apply_eq_comp] at hk
+      have hy := ihk ((f.mem_maxGenEigenspace a _).2 ⟨k, hk⟩)
+        (by simpa using sub_mem (Submodule.mem_comap.1 (hN hxN)) (N.smul_mem a hxN)) hk
+      refine (Submodule.smul_mem_iff_of_isUnit _ (hu n n.lt_succ_self)).1 ?_
+      convert sub_mem (hc n n.lt_succ_self x (hle ⟨hx, hxN⟩)) hy using 1
+      simp [sub_smul]
+
+/-- Let `F 0 = M` and let `f` act on the graded pieces `F i / F (i + 1)`, `i < n`, by scalars `c i`
+with `a - c i` a unit. Then the generalized `a`-eigenspace of `f` is contained in `F n`. This is the
+analogue of `Module.End.maxGenEigenspace_le_of_apply_sub_smul_mem` for filtrations indexed by `ℕ`,
+which need not be decreasing here. -/
+theorem maxGenEigenspace_le_of_apply_sub_smul_mem_nat {F : ℕ → Submodule R M} (htop : F 0 = ⊤)
+    {c : ℕ → R} {a : R} {n : ℕ} (hc : ∀ i < n, ∀ x ∈ F i, f x - c i • x ∈ F (i + 1))
+    (hu : ∀ i < n, IsUnit (a - c i)) : f.maxGenEigenspace a ≤ F n := by
+  simpa using maxGenEigenspace_inf_le_of_apply_sub_smul_mem_nat (N := ⊤) (by simp) htop.ge hc hu
+
 /-- Let `F` be an exhaustive decreasing filtration on which `f` acts on each graded piece
 `F i / F (i + 1)`, `i < m`, by a scalar `c i` with `a - c i` a unit. Then the generalized
 `a`-eigenspace of `f` is contained in `F m`. -/
@@ -100,17 +133,17 @@ theorem maxGenEigenspace_le_of_apply_sub_smul_mem (hF : Antitone F) (hex : ⨆ i
     {c : ℤ → R} {a : R} {m : ℤ} (hc : ∀ i < m, ∀ x ∈ F i, f x - c i • x ∈ F (i + 1))
     (hu : ∀ i < m, IsUnit (a - c i)) : f.maxGenEigenspace a ≤ F m := by
   intro x hx
-  obtain ⟨k, hk⟩ := (f.mem_maxGenEigenspace a x).mp hx
-  -- Peel off one factor of `f - a` at a time, starting from `(f - a) ^ k x = 0 ∈ F m`.
-  suffices h : ∀ j : ℕ, ∀ y : M, ((f - a • 1) ^ j) y ∈ F m → y ∈ F m from
-    h k x (hk ▸ zero_mem _)
-  intro j
-  induction j with
-  | zero => simp
-  | succ j ih =>
-    intro y hy
-    rw [pow_succ, mul_apply_eq_comp] at hy
-    exact mem_of_apply_sub_smul_mem hF hex hc hu (by simpa using ih _ hy)
+  obtain ⟨m₀, hm₀⟩ := (Submodule.mem_iSup_of_directed F hF.directed_le).1 (hex ▸ Submodule.mem_top)
+  rcases le_or_gt m m₀ with h | h
+  · exact hF h hm₀
+  obtain ⟨n, rfl⟩ := Int.le.dest h.le
+  -- `F m₀` is stable under `f`, so the steps `F (m₀ + i)`, `i : ℕ`, suffice
+  refine maxGenEigenspace_inf_le_of_apply_sub_smul_mem_nat (F := fun i : ℕ ↦ F (m₀ + i))
+    (N := F m₀) (c := fun i ↦ c (m₀ + i)) (fun y hy ↦ ?_) (by simp)
+    (fun i hi y hy ↦ by simpa [add_assoc] using hc _ (by omega) y hy)
+    (fun i hi ↦ hu _ (by omega)) ⟨hx, hm₀⟩
+  exact (Submodule.sub_mem_iff_left _ (Submodule.smul_mem _ (c m₀) hy)).1
+    (hF (by omega) (hc m₀ (by omega) y hy))
 
 /-- **The generalized eigenspace of an endomorphism acting by scalars on graded pieces.** Let `F`
 be an exhaustive decreasing filtration with `F (m + k) = 0`, and let `f` act on each graded piece
@@ -189,29 +222,6 @@ theorem disjoint_eigenspace_of_apply_sub_smul_mem {a : R} {m n : ℕ} (hmn : m �
     eval_prod] at h
   refine (IsUnit.smul_eq_zero (IsUnit.prod_iff.2 fun i hi ↦ ?_)).1 h
   simpa using hu i (mem_Ico.1 hi).1 (mem_Ico.1 hi).2
-
-/-- Let `F 0 = M` and let `f` act on the graded pieces `F i / F (i + 1)`, `i < n`, by scalars `c i`
-with `a - c i` a unit. Then the generalized `a`-eigenspace of `f` is contained in `F n`. This is the
-analogue of `Module.End.maxGenEigenspace_le_of_apply_sub_smul_mem` for filtrations indexed by `ℕ`,
-which need not be decreasing here. -/
-theorem maxGenEigenspace_le_of_apply_sub_smul_mem_nat (htop : F 0 = ⊤) {a : R} {n : ℕ}
-    (hc : ∀ i < n, ∀ x ∈ F i, f x - c i • x ∈ F (i + 1)) (hu : ∀ i < n, IsUnit (a - c i)) :
-    f.maxGenEigenspace a ≤ F n := by
-  induction n with
-  | zero => simp [htop]
-  | succ n ih =>
-    have hle := ih (fun i hi ↦ hc i (by omega)) fun i hi ↦ hu i (by omega)
-    intro x hx
-    obtain ⟨k, hk⟩ := (f.mem_maxGenEigenspace a x).1 hx
-    induction k generalizing x with
-    | zero => simp_all
-    | succ k ihk =>
-      -- `(a - c n) x = (f x - c n x) - (f x - a x)`, and `f x - a x` is killed by `(f - a) ^ k`
-      rw [pow_succ, mul_apply_eq_comp] at hk
-      have hy := ihk ((f.mem_maxGenEigenspace a _).2 ⟨k, hk⟩) hk
-      refine (Submodule.smul_mem_iff_of_isUnit _ (hu n n.lt_succ_self)).1 ?_
-      convert sub_mem (hc n n.lt_succ_self x (hle hx)) hy using 1
-      simp [sub_smul]
 
 /-- **A filtration with distinct scalars on its graded pieces splits.** Let `F 0 = M` and
 `F N = 0`, and let `f` act on `F i / F (i + 1)` by scalars `c i`, `i < N`, whose differences are

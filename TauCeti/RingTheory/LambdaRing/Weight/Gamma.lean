@@ -20,12 +20,12 @@ import TauCeti.RingTheory.LambdaRing.Gamma.ZerothQuotient
 
 Let `R` be a special λ-ring with an augmentation `ε : R → H` onto a λ-ring on which the Adams
 operations `ψᵏ`, `k ≥ 1`, are the identity, such as the rank on `K₀`. The γ-filtration `Fⁿ` of
-`ker ε` is an Adams filtration (`TauCeti.IsAdamsFiltration`): `ψᵏ` acts on `Fⁿ / Fⁿ⁺¹` as `kⁿ`.
-Hence, if some `Fᵇ` is torsion, `R_ℚ = ℚ ⊗ R` is the direct sum of the subspaces of weight `i < b`,
-on which `ψᵏ` acts as `kⁱ`, and `Fⁿ_ℚ` is the sum of those of weight at least `n`. The same holds
-for a nonunital λ-algebra, such as the higher `K`-groups with their auxiliary product, and for the
-filtration induced on a subgroup stable under the Adams operations
-(`TauCeti.IsAdamsFiltration.comap`).
+`ker ε` is an Adams weight filtration (`TauCeti.IsAdamsWeightFiltration`): `ψᵏ` acts on `Fⁿ / Fⁿ⁺¹`
+as `kⁿ`. Hence, if some `Fᵇ` is torsion, `R_ℚ = ℚ ⊗ R` is the direct sum of the subspaces of weight
+`i < b`, on which `ψᵏ` acts as `kⁱ`, and `Fⁿ_ℚ` is the sum of those of weight at least `n`. The same
+holds for a nonunital λ-algebra, such as the higher `K`-groups with their auxiliary product, and for
+the filtration induced on a subgroup stable under the Adams operations
+(`TauCeti.IsAdamsWeightFiltration.comap`).
 
 Products add weights, in a special λ-ring `R` as well as in a nonunital λ-algebra `I` over `R`, and
 so does the action of `R` on `I`. If some `Fᵇ` is torsion, a section `σ : H → R` of `ε` that
@@ -34,11 +34,11 @@ weight `i` of `I_ℚ` is the preimage of that of the rationalized unitization `R
 
 ## Main results
 
-* `TauCeti.PreLambdaStructure.IsSpecial.isAdamsFiltration_gammaFiltration`,
-  `TauCeti.PreLambdaHom.isAdamsFiltration_gammaFiltration` and
-  `TauCeti.NonUnitalPreLambdaStructure.IsSpecialOver.isAdamsFiltration_nonUnitalGammaFiltration`:
-  γ-filtrations are Adams filtrations. The weight decomposition is then
-  `TauCeti.IsAdamsFiltration.isInternal_adamsWeightSpace`.
+* `TauCeti.PreLambdaStructure.IsSpecial.isAdamsWeightFiltration_gammaFiltration`,
+  `TauCeti.PreLambdaHom.isAdamsWeightFiltration_gammaFiltration` and
+  `NonUnitalPreLambdaStructure.IsSpecialOver.isAdamsWeightFiltration_nonUnitalGammaFiltration`:
+  γ-filtrations are Adams weight filtrations. The weight decomposition is then
+  `TauCeti.IsAdamsWeightFiltration.isInternal_adamsWeightSpace`.
 * `TauCeti.PreLambdaStructure.IsSpecial.gradedMonoid_adamsWeightSpace`,
   `TauCeti.NonUnitalPreLambdaStructure.IsSpecialOver.gradedMul_adamsWeightSpace` and
   `TauCeti.NonUnitalPreLambdaStructure.IsSpecialOver.smul_mem_adamsWeightSpace_add`: products add
@@ -65,41 +65,43 @@ open scoped TensorProduct
 
 namespace TauCeti
 
-/-! ### γ-filtrations are Adams filtrations -/
+/-! ### γ-filtrations are Adams weight filtrations -/
 
 section Filtration
 
 variable {R H I : Type*} [CommRing R] [CommRing H] {Λ : PreLambdaStructure R}
   {Λ' : PreLambdaStructure H}
 
-/-- In a special λ-ring, the γ-filtration of an ideal `I` is an Adams filtration, if every `ψᵏ`,
-`k ≥ 1`, is the identity modulo `F¹`. -/
-theorem PreLambdaStructure.IsSpecial.isAdamsFiltration_gammaFiltration (hΛ : Λ.IsSpecial)
+/-- In a special λ-ring, the γ-filtration of an ideal `I` is an Adams weight filtration, if every
+`ψᵏ`, `k ≥ 1`, is the identity modulo `F¹`. -/
+theorem PreLambdaStructure.IsSpecial.isAdamsWeightFiltration_gammaFiltration (hΛ : Λ.IsSpecial)
     {I : Ideal R} (hI : ∀ k ≠ 0, ∀ r, Λ.adams k r - r ∈ Λ.gammaFiltration I 1) :
-    IsAdamsFiltration Λ.adams fun n ↦ (Λ.gammaFiltration I n).toAddSubgroup where
+    IsAdamsWeightFiltration Λ.adams fun n ↦ (Λ.gammaFiltration I n).toAddSubgroup where
   antitone _ _ hmn := Submodule.toAddSubgroup_mono (PreLambdaStructure.gammaFiltration_antitone hmn)
   zero_eq_top := by simp
   apply_comm _ _ x := by rw [hΛ.adams_adams, hΛ.adams_adams, mul_comm]
   apply_sub_pow_smul_mem hk x hx := by
     simpa [nsmul_eq_mul] using hΛ.adams_sub_pow_mul_mem_gammaFiltration (hI _ hk) hx
 
-/-- **The γ-filtration of an augmentation is an Adams filtration.** Here `ε : R → H` is a morphism
-from a special λ-ring to one on which `ψᵏ` is the identity for `k ≥ 1`, such as a binomial ring. -/
-theorem PreLambdaHom.isAdamsFiltration_gammaFiltration (ε : PreLambdaHom Λ Λ') (hΛ : Λ.IsSpecial)
-    (hψ : ∀ k ≠ 0, ∀ h, Λ'.adams k h = h) :
-    IsAdamsFiltration Λ.adams fun n ↦
+/-- **The γ-filtration of an augmentation is an Adams weight filtration.** Here `ε : R → H` is a
+morphism from a special λ-ring to one on which `ψᵏ` is the identity for `k ≥ 1`, such as a binomial
+ring. -/
+theorem PreLambdaHom.isAdamsWeightFiltration_gammaFiltration (ε : PreLambdaHom Λ Λ')
+    (hΛ : Λ.IsSpecial) (hψ : ∀ k ≠ 0, ∀ h, Λ'.adams k h = h) :
+    IsAdamsWeightFiltration Λ.adams fun n ↦
       (Λ.gammaFiltration (RingHom.ker (ε : R →+* H)) n).toAddSubgroup :=
-  hΛ.isAdamsFiltration_gammaFiltration fun k hk ↦ ε.adams_sub_mem_gammaFiltration_one (hψ k hk)
+  hΛ.isAdamsWeightFiltration_gammaFiltration fun k hk ↦
+    ε.adams_sub_mem_gammaFiltration_one (hψ k hk)
 
 variable [NonUnitalCommRing I] [Module R I] [IsScalarTower R I I] [SMulCommClass R I I]
 
-/-- **The γ-filtration of a nonunital λ-algebra is an Adams filtration**, if every `ψᵏ`, `k ≥ 1`, is
-the identity of the unitization modulo `F¹`. -/
-theorem NonUnitalPreLambdaStructure.IsSpecialOver.isAdamsFiltration_nonUnitalGammaFiltration
+/-- **The γ-filtration of a nonunital λ-algebra is an Adams weight filtration**, if every `ψᵏ`,
+`k ≥ 1`, is the identity of the unitization modulo `F¹`. -/
+theorem NonUnitalPreLambdaStructure.IsSpecialOver.isAdamsWeightFiltration_nonUnitalGammaFiltration
     {N : NonUnitalPreLambdaStructure I} (h : N.IsSpecialOver Λ) {K : Ideal (Unitization R I)}
     (hK : ∀ k ≠ 0, ∀ z,
       (Λ.unitization N).adams k z - z ∈ (Λ.unitization N).gammaFiltration K 1) :
-    IsAdamsFiltration N.adams fun n ↦ (Λ.nonUnitalGammaFiltration N K n).toAddSubgroup where
+    IsAdamsWeightFiltration N.adams fun n ↦ (Λ.nonUnitalGammaFiltration N K n).toAddSubgroup where
   antitone _ _ hmn :=
     Submodule.toAddSubgroup_mono (PreLambdaStructure.nonUnitalGammaFiltration_antitone hmn)
   zero_eq_top := by simp
@@ -172,7 +174,7 @@ theorem ker_baseChange_eq_iSup_adamsWeightSpace :
     ext x
     simp [AddSubgroup.mem_toIntSubmodule, RingHom.mem_ker]
   rw [LinearMap.ker_baseChange_of_flat, hker,
-    ← (ε.isAdamsFiltration_gammaFiltration hΛ hψ).baseChange_eq_iSup_adamsWeightSpace hb 1,
+    ← (ε.isAdamsWeightFiltration_gammaFiltration hΛ hψ).baseChange_eq_iSup_adamsWeightSpace hb 1,
     PreLambdaStructure.gammaFiltration_one ε.isLambdaIdeal_ker]
 
 /-- **The part of weight zero.** Let `ψᵏ` be the identity on `H` for `k ≥ 1` and let some step `Fᵇ`
