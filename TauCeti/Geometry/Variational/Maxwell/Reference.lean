@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Variational.Maxwell.Derivative
+import Mathlib.Analysis.Calculus.FDeriv.Add
 import Mathlib.Tactic.Abel
 
 /-!
@@ -30,28 +31,11 @@ local notation "ℝ³" => EuclideanSpace ℝ (Fin 3)
 
 variable (b a d : ContDiffBump (0 : ℝ³)) (c : ℝ)
 
-/-- Add this pair to perturbations at cutoff `b` to use cutoff `a` instead. -/
-def referenceShift : Perturbation :=
-  ⟨(hasCompactSupport_electricField_sub b a c).toSchwartzMap
-      ((contDiff_electricField b c).sub (contDiff_electricField a c)),
-    (hasCompactSupport_potential_sub b a c).toSchwartzMap
-      ((contDiff_potential b c).sub (contDiff_potential a c))⟩
-
-@[simp]
-theorem referenceShift_fst :
-    ⇑(referenceShift b a c).1 = electricField b c - electricField a c :=
-  (rfl)
-
-@[simp]
-theorem referenceShift_snd :
-    ⇑(referenceShift b a c).2 = potential b c - potential a c :=
-  (rfl)
-
 theorem referenceShift_fst_eq_neg_gradientCLM :
     (referenceShift b a c).1 = -gradientCLM ℝ³ (referenceShift b a c).2 := by
   refine SchwartzMap.ext fun x ↦ ?_
   rw [neg_apply, gradientCLM_apply, referenceShift_fst, referenceShift_snd,
-    electricField_sub_eq_gradient, ← gradient_neg, neg_sub]
+    referenceField_sub_eq_gradient, ← gradient_neg, neg_sub]
 
 @[simp]
 theorem referenceShift_self : referenceShift b b c = 0 := by
@@ -67,33 +51,33 @@ theorem referenceShift_add_referenceShift :
   · simp only [Prod.snd_add, FunLike.coe_add, referenceShift_snd]
     abel
 
-theorem relativeDensity_referenceShift_add (z : Perturbation) (x : ℝ³) :
+theorem relativeDensity_referenceShift_add (z : ReferencePerturbation) (x : ℝ³) :
     relativeDensity a c (referenceShift b a c + z) x =
       relativeDensity b c z x + relativeDensity a c (referenceShift b a c) x := by
-  have he : electricField a c + ⇑(referenceShift b a c).1 = electricField b c := by
+  have he : referenceField a c + ⇑(referenceShift b a c).1 = referenceField b c := by
     rw [referenceShift_fst, add_sub_cancel]
-  have hp : potential a c + ⇑(referenceShift b a c).2 = potential b c := by
+  have hp : referencePotential a c + ⇑(referenceShift b a c).2 = referencePotential b c := by
     rw [referenceShift_snd, add_sub_cancel]
   simp only [relativeDensity_apply, Prod.fst_add, Prod.snd_add, FunLike.coe_add, ← add_assoc,
     he, hp]
   abel
 
 /-- The change of normalization is a constant on the whole sector. -/
-theorem energy_referenceShift_add (z : Perturbation) :
-    energy a c (referenceShift b a c + z) =
-      energy b c z + energy a c (referenceShift b a c) := by
-  simp_rw [energy_eq_integral, relativeDensity_referenceShift_add]
+theorem relativeEnergy_referenceShift_add (z : ReferencePerturbation) :
+    relativeEnergy a c (referenceShift b a c + z) =
+      relativeEnergy b c z + relativeEnergy a c (referenceShift b a c) := by
+  simp_rw [relativeEnergy_eq_integral, relativeDensity_referenceShift_add]
   exact integral_add (integrable_relativeDensity b c z)
     (integrable_relativeDensity a c (referenceShift b a c))
 
 /-- The first variation is unchanged when the perturbation is translated to a new cutoff. -/
-theorem firstVariation_referenceShift_add (z : Perturbation) :
+theorem firstVariation_referenceShift_add (z : ReferencePerturbation) :
     firstVariation a c (referenceShift b a c + z) = firstVariation b c z := by
-  let t := referenceShift b a c
-  have h := (hasFDerivAt_energy a c (t + z)).comp z
-    ((hasFDerivAt_id (𝕜 := ℝ) z).const_add t)
-  have h' := (hasFDerivAt_energy b c z).add_const (energy a c t)
+  have h := (hasFDerivAt_comp_add_left (referenceShift b a c)).mpr
+    (hasFDerivAt_relativeEnergy a c (referenceShift b a c + z))
+  have h' := (hasFDerivAt_relativeEnergy b c z).add_const
+    (relativeEnergy a c (referenceShift b a c))
   apply h.unique
-  exact h'.congr_of_eventuallyEq (.of_forall fun y ↦ energy_referenceShift_add b a c y)
+  exact h'.congr_of_eventuallyEq (.of_forall fun y ↦ relativeEnergy_referenceShift_add b a c y)
 
 end TauCeti.Maxwell

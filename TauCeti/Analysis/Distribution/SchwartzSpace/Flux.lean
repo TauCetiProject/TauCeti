@@ -27,8 +27,9 @@ namespace SchwartzMap
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [MeasurableSpace E]
   (V : 𝓢(E, E)) (ν : Measure (sphere (0 : E) 1)) [IsFiniteMeasure ν]
 
-/-- A positive fraction `δ` of the radius separates the sphere from the origin.
-The angular measure can be any finite measure. -/
+/-- If `‖z‖ + δ * ‖r‖ ≤ ‖r‖` with `δ > 0`, the absolute value of the integral of
+`r ^ k * ⟪V (z + r • u), u⟫` is bounded by `δ⁻¹ ^ k` times the Schwartz seminorm
+of order `(k, 0)` and the mass of the finite angular measure `ν`. -/
 theorem norm_pow_mul_integral_sphere_inner_le_of_add_le (k : ℕ) {r : ℝ} {z : E}
     {δ : ℝ} (hδ : 0 < δ) (hz : ‖z‖ + δ * ‖r‖ ≤ ‖r‖) :
     ‖r ^ k * ∫ u : sphere (0 : E) 1, ⟪V (z + r • (u : E)), u⟫ ∂ν‖ ≤
@@ -48,6 +49,9 @@ theorem norm_pow_mul_integral_sphere_inner_le_of_add_le (k : ℕ) {r : ℝ} {z :
   rw [hu, mul_one, mul_pow, mul_assoc]
   exact mul_le_mul_of_nonneg_left (V.norm_pow_mul_le_seminorm ℝ k _) (by positivity)
 
+/-- For a sphere centred at zero, the absolute value of the integral of
+`r ^ k * ⟪V (r • u), u⟫` is at most the Schwartz seminorm of order `(k, 0)`
+times the mass of `ν`. -/
 theorem norm_pow_mul_integral_sphere_inner_le (k : ℕ) (r : ℝ) :
     ‖r ^ k * ∫ u : sphere (0 : E) 1, ⟪V (r • (u : E)), u⟫ ∂ν‖ ≤
       SchwartzMap.seminorm ℝ k 0 V * ν.real univ := by
@@ -68,7 +72,8 @@ theorem tendsto_pow_mul_integral_sphere_inner_of_eventually_add_le (k : ℕ) {z 
   simpa only [C, pow_succ, norm_mul, Real.norm_of_nonneg hr.le, mul_right_comm]
     using V.norm_pow_mul_integral_sphere_inner_le_of_add_le ν (k + 1) hδ h'
 
-/-- This includes the geometric area factor when `k = dim E - 1`. -/
+/-- The integral of `r ^ k * ⟪V (r • u), u⟫` tends to zero as `r` tends to infinity
+for every natural number `k`. Taking `k = dim E - 1` includes the surface area factor. -/
 theorem tendsto_pow_mul_integral_sphere_inner (k : ℕ) :
     Tendsto (fun r : ℝ ↦ r ^ k * ∫ u : sphere (0 : E) 1, ⟪V (r • (u : E)), u⟫ ∂ν)
       atTop (𝓝 0) := by

@@ -13,11 +13,10 @@ import Mathlib.Tactic.Ring
 /-!
 # Electric energy relative to a Coulomb reference
 
-Write the electric part of the Hamiltonian density as `‖F‖²/2 - A₀ div F` and subtract
-its value at the reference pair. In the difference, the terms linear in the electric
-perturbation combine into a divergence. This uses the same scalar potential for the
-multiplier and for the electric background. The Gauss term multiplying the perturbation
-of the scalar potential remains.
+The electric Hamiltonian density is `‖F‖²/2 − A₀ div F`. Subtracting its value at the
+reference pair `(E₀, Φ₀)`, where `E₀ = −∇Φ₀`, gives the relative density. For a perturbation
+`(u, φ)`, the terms linear in `u` alone combine into `−div (Φ₀ u)`. The multiplier
+perturbation `φ` couples to the total charge density `div (E₀ + u)`.
 -/
 
 public section
@@ -34,37 +33,37 @@ local notation "ℝ³" => EuclideanSpace ℝ (Fin 3)
 variable (b : ContDiffBump (0 : ℝ³)) (c : ℝ)
 
 /-- The charge density of the reference as a Schwartz function. -/
-def referenceCharge : 𝓢(ℝ³, ℝ) :=
-  (hasCompactSupport_trace_fderiv_electricField b c).toSchwartzMap (by
+def referenceChargeDensity : 𝓢(ℝ³, ℝ) :=
+  (hasCompactSupport_trace_fderiv_referenceField b c).toSchwartzMap (by
     have h := (traceCLM ℝ ℝ³).contDiff (n := ∞) |>.comp
-      ((contDiff_electricField b c).fderiv_right (m := ∞) le_rfl)
+      ((contDiff_referenceField b c).fderiv_right (m := ∞) le_rfl)
     simpa only [Function.comp_def, traceCLM_apply] using h)
 
-theorem referenceCharge_apply (x : ℝ³) :
-    referenceCharge b c x = LinearMap.trace ℝ ℝ³ (fderiv ℝ (electricField b c) x : ℝ³ →ₗ[ℝ] ℝ³) :=
+theorem referenceChargeDensity_apply (x : ℝ³) :
+    referenceChargeDensity b c x =
+      LinearMap.trace ℝ ℝ³ (fderiv ℝ (referenceField b c) x : ℝ³ →ₗ[ℝ] ℝ³) :=
   (rfl)
 
-theorem referenceCharge_add_divergenceCLM_apply (u : 𝓢(ℝ³, ℝ³)) (x : ℝ³) :
-    (referenceCharge b c + divergenceCLM ℝ³ u) x =
-      LinearMap.trace ℝ ℝ³ (fderiv ℝ (electricField b c + ⇑u) x : ℝ³ →ₗ[ℝ] ℝ³) := by
-  simp only [add_apply, referenceCharge_apply, divergenceCLM_apply, trace_fderiv_electricField_add]
+theorem referenceChargeDensity_add_divergenceCLM_apply (u : 𝓢(ℝ³, ℝ³)) (x : ℝ³) :
+    (referenceChargeDensity b c + divergenceCLM ℝ³ u) x =
+      LinearMap.trace ℝ ℝ³ (fderiv ℝ (referenceField b c + ⇑u) x : ℝ³ →ₗ[ℝ] ℝ³) := by
+  simp only [add_apply, referenceChargeDensity_apply, divergenceCLM_apply,
+    trace_fderiv_referenceField_add]
 
 @[simp]
-theorem referenceCharge_zero : referenceCharge b 0 = 0 := by
+theorem referenceChargeDensity_zero : referenceChargeDensity b 0 = 0 := by
   refine SchwartzMap.ext fun x ↦ ?_
-  simp [referenceCharge_apply]
+  simp [referenceChargeDensity_apply]
 
-theorem referenceCharge_eq_zero_of_lt_norm {x : ℝ³} (hx : b.rOut < ‖x‖) :
-    referenceCharge b c x = 0 := by
-  rw [referenceCharge_apply, trace_fderiv_electricField_eq_zero_of_lt_norm b c hx]
+theorem referenceChargeDensity_eq_zero_of_lt_norm {x : ℝ³} (hx : b.rOut < ‖x‖) :
+    referenceChargeDensity b c x = 0 := by
+  rw [referenceChargeDensity_apply, trace_fderiv_referenceField_eq_zero_of_lt_norm b c hx]
 
-theorem integral_referenceCharge_add_divergenceCLM (u : 𝓢(ℝ³, ℝ³)) :
-    ∫ x, (referenceCharge b c + divergenceCLM ℝ³ u) x = 4 * π * c := by
-  simp_rw [referenceCharge_add_divergenceCLM_apply]
-  exact integral_trace_fderiv_of_mem_sector ((mem_sector_iff b c).mpr ⟨u, rfl⟩)
-
-/-- Changes in the electric field and in the scalar multiplier, respectively. -/
-abbrev Perturbation := 𝓢(ℝ³, ℝ³) × 𝓢(ℝ³, ℝ)
+/-- Adding a Schwartz perturbation to the reference field leaves the total charge at `4πc`. -/
+theorem integral_referenceChargeDensity_add_divergenceCLM (u : 𝓢(ℝ³, ℝ³)) :
+    ∫ x, (referenceChargeDensity b c + divergenceCLM ℝ³ u) x = 4 * π * c := by
+  simp_rw [referenceChargeDensity_add_divergenceCLM_apply]
+  exact integral_trace_fderiv_of_mem_fluxSector ((mem_fluxSector_iff b c).mpr ⟨u, rfl⟩)
 
 section
 
@@ -81,15 +80,16 @@ theorem electricHamiltonianDensity_apply (F : E → E) (a : E → ℝ) (x : E) :
 
 end
 
-/-- Pointwise difference of the two densities, before integration. -/
-def relativeDensity (z : Perturbation) (x : ℝ³) : ℝ :=
-  electricHamiltonianDensity (electricField b c + ⇑z.1) (potential b c + ⇑z.2) x -
-    electricHamiltonianDensity (electricField b c) (potential b c) x
+/-- For `z = (u, φ)`, the value of `electricHamiltonianDensity` at `(E₀ + u, Φ₀ + φ)`
+minus its value at the reference pair `(E₀, Φ₀)`, evaluated at `x`. -/
+def relativeDensity (z : ReferencePerturbation) (x : ℝ³) : ℝ :=
+  electricHamiltonianDensity (referenceField b c + ⇑z.1) (referencePotential b c + ⇑z.2) x -
+    electricHamiltonianDensity (referenceField b c) (referencePotential b c) x
 
-theorem relativeDensity_apply (z : Perturbation) (x : ℝ³) :
+theorem relativeDensity_apply (z : ReferencePerturbation) (x : ℝ³) :
     relativeDensity b c z x =
-      electricHamiltonianDensity (electricField b c + ⇑z.1) (potential b c + ⇑z.2) x -
-        electricHamiltonianDensity (electricField b c) (potential b c) x :=
+      electricHamiltonianDensity (referenceField b c + ⇑z.1) (referencePotential b c + ⇑z.2) x -
+        electricHamiltonianDensity (referenceField b c) (referencePotential b c) x :=
   (rfl)
 
 @[simp]
@@ -99,14 +99,14 @@ theorem relativeDensity_zero : relativeDensity b c 0 = 0 := by
 
 /-- For perturbations `(u, φ)` and reference pair `(E₀, Φ₀)`, the relative density is
 `‖u‖²/2 − φ (div E₀ + div u) − div (Φ₀ u)`. The vector field `Φ₀ u` is Schwartz. -/
-theorem relativeDensity_eq_sub_divergence (z : Perturbation) (x : ℝ³) :
+theorem relativeDensity_eq_sub_divergence (z : ReferencePerturbation) (x : ℝ³) :
     relativeDensity b c z x = ‖z.1 x‖ ^ 2 / 2 -
-      z.2 x * (referenceCharge b c + divergenceCLM ℝ³ z.1) x -
-      divergenceCLM ℝ³ (smulLeftCLM ℝ³ (potential b c) z.1) x := by
+      z.2 x * (referenceChargeDensity b c + divergenceCLM ℝ³ z.1) x -
+      divergenceCLM ℝ³ (smulLeftCLM ℝ³ (referencePotential b c) z.1) x := by
   rw [relativeDensity_apply, electricHamiltonianDensity_apply, electricHamiltonianDensity_apply,
-    Pi.add_apply, Pi.add_apply, norm_add_sq_real, referenceCharge_add_divergenceCLM_apply,
-    trace_fderiv_electricField_add, divergenceCLM_smulLeftCLM_apply
-      (hasTemperateGrowth_potential b c), divergenceCLM_apply, electricField_apply,
+    Pi.add_apply, Pi.add_apply, norm_add_sq_real, referenceChargeDensity_add_divergenceCLM_apply,
+    trace_fderiv_referenceField_add, divergenceCLM_smulLeftCLM_apply
+      (hasTemperateGrowth_referencePotential b c), divergenceCLM_apply, referenceField_apply,
     inner_neg_left, inner_gradient_left]
   ring
 

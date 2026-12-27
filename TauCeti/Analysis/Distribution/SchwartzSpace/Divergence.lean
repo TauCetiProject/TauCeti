@@ -5,14 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Distribution.SchwartzSpace.Deriv
 public import Mathlib.LinearAlgebra.Trace
 public import TauCeti.Analysis.Calculus.Gradient
-public import TauCeti.Analysis.Distribution.SchwartzSpace.Basic
-public import TauCeti.Analysis.Distribution.TemperateGrowth
+public import TauCeti.Analysis.Distribution.SchwartzSpace.Deriv
+public import TauCeti.Analysis.Distribution.SchwartzSpace.Lp
 import TauCeti.Analysis.Calculus.FDeriv.Smul
 import TauCeti.Analysis.Calculus.LineDeriv.IntegrationByParts
-import Mathlib.Analysis.Calculus.MeanValue
 import TauCeti.Topology.Algebra.Module.Trace
 
 /-!
@@ -36,28 +34,7 @@ variable {E : Type*} [NormedAddCommGroup E]
 
 section Normed
 
-variable [NormedSpace ℝ E]
-
-/-- On a nontrivial real normed space, a Schwartz map has zero derivative exactly when it
-vanishes. No finite-dimensionality or completeness assumption is needed. -/
-@[simp]
-theorem fderivCLM_eq_zero_iff [Nontrivial E] {F : Type*} [NormedAddCommGroup F]
-    [NormedSpace ℝ F] {f : 𝓢(E, F)} : fderivCLM ℝ E F f = 0 ↔ f = 0 := by
-  refine ⟨fun h ↦ ?_, fun h ↦ by rw [h, map_zero]⟩
-  have hd (x : E) : fderiv ℝ f x = 0 := by
-    rw [← fderivCLM_apply ℝ, h, zero_apply]
-  have hc := is_const_of_fderiv_eq_zero (fun _ ↦ f.differentiableAt) hd
-  -- The first decay bound rules out a nonzero constant even without compact balls.
-  obtain ⟨C, _, hC⟩ := f.decay 1 0
-  refine SchwartzMap.ext fun x ↦ ?_
-  rw [zero_apply]
-  by_contra hx
-  obtain ⟨y, hy⟩ := NormedSpace.exists_lt_norm ℝ E (C / ‖f x‖)
-  have hb := hC y
-  rw [pow_one, norm_iteratedFDeriv_zero, hc y x] at hb
-  exact (not_lt_of_ge hb) ((div_lt_iff₀ (norm_pos_iff.mpr hx)).mp hy)
-
-variable [FiniteDimensional ℝ E]
+variable [NormedSpace ℝ E] [FiniteDimensional ℝ E]
 
 variable (E) in
 /-- Divergence, as a continuous map of Schwartz spaces. -/
@@ -138,7 +115,7 @@ when it vanishes. -/
 @[simp]
 theorem gradientCLM_eq_zero_iff [CompleteSpace E] [Nontrivial E] {a : 𝓢(E, ℝ)} :
     gradientCLM E a = 0 ↔ a = 0 := by
-  refine ⟨fun h ↦ fderivCLM_eq_zero_iff.mp ?_, fun h ↦ by rw [h, map_zero]⟩
+  refine ⟨fun h ↦ (fderivCLM_eq_zero_iff ℝ).mp ?_, fun h ↦ by rw [h, map_zero]⟩
   refine SchwartzMap.ext fun x ↦ ?_
   rw [fderivCLM_apply, zero_apply, ← TauCeti.gradient_eq_zero_iff,
     ← gradientCLM_apply, h, zero_apply]

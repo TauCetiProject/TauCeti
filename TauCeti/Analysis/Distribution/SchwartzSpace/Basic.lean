@@ -12,7 +12,6 @@ import Mathlib.Analysis.Distribution.AEEqOfIntegralContDiff
 import Mathlib.Analysis.Distribution.SchwartzSpace.CompactSupport
 import Mathlib.Analysis.RCLike.Lemmas
 import TauCeti.Analysis.Distribution.TemperateGrowth
-import TauCeti.MeasureTheory.Function.L2Space
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.MeasureTheory.Function.Lp.Norm
 
@@ -59,7 +58,6 @@ Schwartz functions is integrable, which justifies splitting `L²` pairings of Sc
 * `SchwartzMap.seminorm_eq_seminorm`: the Schwartz seminorms do not depend on the scalar field.
 * `SchwartzMap.seminorm_postcompCLM_linearIsometry`: postcomposition with a linear isometry
   preserves the Schwartz seminorms.
-* `SchwartzMap.inner_toLp`: the `L²` inner product is the integral of the pointwise inner product.
 * `SchwartzMap.norm_toLp_sq`: the squared `L²` norm of `f` is `∫ ‖f x‖²`.
 * `SchwartzMap.conjnegCLM`: the continuous conjugate-linear reversed-conjugation involution,
   with exact reflected-support, compact-support and near-origin cutoff laws.
@@ -229,15 +227,6 @@ theorem norm_toLp_sq [OpensMeasurableSpace E] [SecondCountableTopologyEither E F
     ‖f.toLp 2 μ‖ ^ 2 = ∫ x, ‖f x‖ ^ 2 ∂μ := by
   rw [f.toLp_of_ne_zero two_ne_zero]
   exact (f.memLp 2 two_ne_zero μ).norm_toLp_sq
-
-omit [BorelSpace E] [SecondCountableTopology E] in
-/-- The `L²` inner product of two Schwartz functions is the integral of their pointwise
-inner product, over either the real or the complex scalars. -/
-theorem inner_toLp {𝕜 : Type*} [RCLike 𝕜] [InnerProductSpace 𝕜 F]
-    [OpensMeasurableSpace E] [SecondCountableTopologyEither E F] (f g : 𝓢(E, F)) :
-    ⟪f.toLp 2 μ, g.toLp 2 μ⟫_𝕜 = ∫ x, ⟪f x, g x⟫_𝕜 ∂μ := by
-  rw [f.toLp_of_ne_zero two_ne_zero]
-  exact L2.toLp_inner_of_ae_eq _ (g.coeFn_toLp two_ne_zero μ)
 
 omit [SecondCountableTopology E] in
 /-- A Schwartz function vanishes if and only if the integral of its squared norm does, against a

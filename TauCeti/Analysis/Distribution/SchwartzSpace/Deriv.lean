@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Calculus.FDeriv.Symmetric
 public import Mathlib.Analysis.Distribution.SchwartzSpace.Deriv
 public import TauCeti.Analysis.Distribution.SchwartzSpace.Basic
 public import TauCeti.Analysis.Distribution.TemperateGrowth
+import Mathlib.Analysis.Calculus.MeanValue
 import TauCeti.Analysis.Calculus.IteratedFDeriv.FDerivApply
 import TauCeti.Analysis.Normed.Operator.Basic
 import TauCeti.Data.Fin.Tuple.Basic
@@ -16,6 +17,8 @@ import TauCeti.Data.Fin.Tuple.Basic
 /-!
 # Directional differentiation and linear maps on Schwartz space
 
+On a nontrivial real normed space, a Schwartz function with zero Fréchet derivative vanishes
+(`SchwartzMap.fderivCLM_eq_zero_iff`).
 Directional derivatives of a Schwartz function commute, since its second derivative is symmetric,
 and they commute with translation (`SchwartzMap.lineDerivOp_compSubConstCLM`) and with
 multiplication by a constant from any normed field acting on the values, provided this action
@@ -77,6 +80,26 @@ variable {𝕜 V F G : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
 section RCLike
 
 variable [RCLike 𝕜] [NormedSpace 𝕜 F] [NormedSpace 𝕜 G]
+
+variable (𝕜) in
+/-- On a nontrivial real normed space, a Schwartz map has zero derivative exactly when it
+vanishes. No finite-dimensionality or completeness assumption is needed. -/
+@[simp]
+theorem fderivCLM_eq_zero_iff [SMulCommClass ℝ 𝕜 F] [Nontrivial V] {f : 𝓢(V, F)} :
+    fderivCLM 𝕜 V F f = 0 ↔ f = 0 := by
+  refine ⟨fun h ↦ ?_, fun h ↦ by rw [h, map_zero]⟩
+  have hd (x : V) : fderiv ℝ f x = 0 := by
+    rw [← fderivCLM_apply 𝕜, h, zero_apply]
+  have hc := is_const_of_fderiv_eq_zero (fun _ ↦ f.differentiableAt) hd
+  -- The first decay bound rules out a nonzero constant even without compact balls.
+  obtain ⟨C, _, hC⟩ := f.decay 1 0
+  refine SchwartzMap.ext fun x ↦ ?_
+  rw [zero_apply]
+  by_contra hx
+  obtain ⟨y, hy⟩ := NormedSpace.exists_lt_norm ℝ V (C / ‖f x‖)
+  have hb := hC y
+  rw [pow_one, norm_iteratedFDeriv_zero, hc y x] at hb
+  exact (not_lt_of_ge hb) ((div_lt_iff₀ (norm_pos_iff.mpr hx)).mp hy)
 
 /-- Directional differentiation commutes with a continuous linear map on the values of a
 Schwartz function. -/
