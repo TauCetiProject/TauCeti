@@ -5,13 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Matrix.IterativeMethods.ConjugateGradient
+public import TauCeti.Analysis.Matrix.SpectralMeasure.ConjugateGradient
 public import TauCeti.Analysis.SpecialFunctions.Trigonometric.Chebyshev.ShiftedResidual
 import Mathlib.RingTheory.Polynomial.Tower
+import TauCeti.Algebra.Polynomial.Degree.Operations
 import TauCeti.Algebra.Polynomial.DivX
 import TauCeti.Analysis.Matrix.ApproximateInverse
 import TauCeti.Analysis.Matrix.Eigenvalues.Basic
-import TauCeti.Analysis.Matrix.SpectralMeasure.ConjugateGradient
 import TauCeti.Analysis.Matrix.SpectralMeasure.Moments
 import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
 
@@ -157,20 +157,6 @@ theorem IsCGIterate.energyNorm_sub_le (hA : A.IsHermitian) (hα : 0 < α)
     have heq := hx.eq_of_ncard_range_eigenvalues_le hpos (hcard.trans (Nat.succ_pos k))
     simp [heq, div_self hα.ne']
 
-/-- A real polynomial of degree at most `k` with value one at zero bounds the relative
-energy error of conjugate gradients by its largest absolute value on the spectrum. -/
-theorem IsCGIterate.energyNorm_sub_le_of_abs_eval_le (hA : A.PosDef) {b x₀ x : ι → 𝕜}
-    {k : ℕ} (hx : IsCGIterate A b x₀ k x) {p : ℝ[X]} (hp : p.natDegree ≤ k)
-    (hp0 : p.eval 0 = 1) {M : ℝ} (hM : ∀ i, |p.eval (hA.isHermitian.eigenvalues i)| ≤ M) :
-    energyNorm A (x - A⁻¹ *ᵥ b) ≤ M * energyNorm A (x₀ - A⁻¹ *ᵥ b) := by
-  have hp' : (p.map (algebraMap ℝ 𝕜)).natDegree ≤ k := natDegree_map_le.trans hp
-  refine (hx.energyNorm_le_energyNorm_aeval_mulVec hA.isUnit hp'
-    (by rw [eval_zero_map, hp0, map_one])).trans ?_
-  rw [aeval_map_algebraMap, energyNorm_def, energyNorm_def]
-  exact hA.posSemidef.sqrt_re_star_dotProduct_mulVec_aeval_mulVec_le _
-    fun _ ht ↦ hA.isHermitian.support_vectorSpectralMeasure_subset
-      (s := {t | |p.eval t| ≤ M}) hM _ ht
-
 /-- **Conjugate gradients with outlying eigenvalues.** If the eigenvalues outside
 `[a, c]` belong to `O`, spending one degree on each point of `O` leaves a Chebyshev
 bound on the smaller interval. The points need not be eigenvalues or even positive. -/
@@ -182,8 +168,8 @@ theorem IsCGIterate.energyNorm_sub_le_of_outliers (hA : A.PosDef) {a c : ℝ}
       2 * (∏ t ∈ O, max |1 - a / t| |1 - c / t|) *
         ((√(c / a) - 1) / (√(c / a) + 1)) ^ (k - O.card) * energyNorm A (x₀ - A⁻¹ *ᵥ b) := by
   let F (t : ℝ) : ℝ[X] := 1 - X * C t⁻¹
-  have hd (t : ℝ) : (F t).natDegree ≤ 1 :=
-    (natDegree_sub_le ..).trans (max_le (by simp) ((natDegree_mul_C_le ..).trans (by simp)))
+  have hd (t : ℝ) : (F t).natDegree ≤ 1 := by
+    simpa only [F, X_mul_C] using natDegree_one_sub_C_mul_X_le t⁻¹
   let m := k - O.card
   obtain ⟨p, hp, hp0, hbound⟩ : ∃ p : ℝ[X], p.natDegree ≤ m ∧ p.eval 0 = 1 ∧
       ∀ u ∈ Set.Icc a c, |p.eval u| ≤ 2 * ((√(c / a) - 1) / (√(c / a) + 1)) ^ m := by
@@ -203,7 +189,7 @@ theorem IsCGIterate.energyNorm_sub_le_of_outliers (hA : A.PosDef) {a c : ℝ}
   refine hx.energyNorm_sub_le_of_abs_eval_le hA hdeg (by simp [eval_prod, F, hp0]) fun i ↦ ?_
   let u := hA.isHermitian.eigenvalues i
   have hpos : 0 ≤ (√(c / a) - 1) / (√(c / a) + 1) :=
-    div_nonneg (sub_nonneg.mpr (Real.one_le_sqrt.mpr (by rwa [le_div_iff₀ ha, one_mul])))
+    div_nonneg (sub_nonneg.mpr (Real.one_le_sqrt.mpr ((one_le_div ha).2 hac)))
       (by positivity)
   have hnn : 0 ≤ ∏ t ∈ O, max |1 - a / t| |1 - c / t| :=
     Finset.prod_nonneg fun _ _ ↦ (abs_nonneg _).trans (le_max_left ..)
