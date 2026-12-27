@@ -9,6 +9,7 @@ public import TauCeti.MeasureTheory.Integral.CalderonZygmund.T1.Basic
 import Mathlib.MeasureTheory.Integral.Prod
 import TauCeti.Analysis.Distribution.SchwartzSpace.Cutoff
 import TauCeti.MeasureTheory.Integral.BoundedContinuousFunction
+import TauCeti.MeasureTheory.Measure.Typeclasses.Finite
 
 /-!
 # The pairing with `T1` is locally a continuous functional
@@ -22,10 +23,9 @@ every ball has a cutoff `η` with these properties, which gives a cutoff and a f
 (`TauCeti.IsStandardKernel.exists_cutoff_clm_apply_eq_pairingOne`).
 
 In the proof of the `T(1)` theorem the paraproduct with symbol `T1` is built from the functions
-`b_j x = ⟨T1, ψ_j (· - x)⟩`. The functional of this file replaces `T1` in two steps there. It is
-applied under the integral sign, `∫ b_j x (θ_j ⋆ g) x dx = ⟨T1, ψ_j ⋆ (θ_j ⋆ g)⟩`, and it passes
-to the limit, `⟨T1, Φ_{2 ^ J} ⋆ g⟩ → ⟨T1, g⟩` as `J → ∞`. Together these show that the paraproduct
-takes `1` to `T1`.
+`b_j x = ⟨T1, ψ_j (· - x)⟩`. The functional of this file gives the continuity and the Carleson
+condition of the `b_j`. Together with the `BMO` bound on the low frequencies `Φ_{2 ^ (-J)} ⋆ g`, it
+is used to prove that the paraproduct takes `1` to `T1`.
 
 ## References
 
@@ -56,9 +56,8 @@ theorem IsStandardKernel.exists_clm_apply_eq_pairingOne_of_support_subset
     (hη : ∀ y ∈ ball x₀ (2 * r), η y = 1) :
     ∃ u : 𝓢(V, ℂ) →L[ℂ] ℂ,
       ∀ g : 𝓢(V, ℂ), support g ⊆ ball x₀ r → u g = pairingOne B K μ x₀ η g := by
-  have : IsLocallyFiniteMeasure μ := ⟨fun x ↦ ⟨closedBall x₀ (dist x x₀ + 1),
-    closedBall_mem_nhds_of_mem (mem_ball.2 (lt_add_one _)),
-    (hμ _ (by positivity)).trans_lt (by finiteness)⟩⟩
+  have := μ.isLocallyFiniteMeasure_of_measure_closedBall_lt_top fun ρ hρ ↦
+    (hμ ρ hρ).trans_lt (by finiteness)
   have hr : μ (ball x₀ r) < ⊤ := by
     have hsub : ball x₀ r ⊆ closedBall x₀ (|r| + 1) :=
       ball_subset_closedBall.trans (closedBall_subset_closedBall (by linarith [le_abs_self r]))

@@ -84,8 +84,9 @@ derivatives are bounded independently of `R`, so its `(k, n)` seminorm is `O(R�
   the bump function.
 * Mathlib's `SchwartzMap.dense_hasCompactSupport`: compactly supported functions are dense in
   `𝓢(E, F)` for finite-dimensional `E`.
-* `IsCompact.exists_schwartzMap_cutoff`: a compact subset `K` of an open set `U` has a compactly
-  supported Schwartz cutoff `χ : 𝓢(E, ℂ)` with support in `U` and equal to `1` near `K`.
+* `IsCompact.exists_schwartzMap_cutoff_norm_le_one`: a compact subset `K` of an open set `U` has a
+  compactly supported Schwartz cutoff `χ : 𝓢(E, ℂ)` with support in `U`, equal to `1` near `K` and
+  at most `1` in norm; `IsCompact.exists_schwartzMap_cutoff` is the same without the norm bound.
 * `SchwartzMap.exists_hasCompactSupport_norm_le_one_eq_one_on_ball`: every ball has a compactly
   supported Schwartz cutoff that is `1` on the ball and at most `1` in norm.
 * `SchwartzMap.eq_zero_or_finiteDimensional_of_tsupport_subset_ball`: a Schwartz function whose
@@ -616,34 +617,42 @@ end FourierKernel
 end ContDiffBump
 
 /-- A compact subset `K` of an open set `U` of a finite-dimensional space has a compactly supported
-Schwartz cutoff, with topological support in `U` and equal to `1` on a neighbourhood of `K`. -/
-theorem IsCompact.exists_schwartzMap_cutoff [FiniteDimensional ℝ E] {K U : Set E}
+Schwartz cutoff, with topological support in `U`, at most `1` in norm and equal to `1` on a
+neighbourhood of `K`. -/
+theorem IsCompact.exists_schwartzMap_cutoff_norm_le_one [FiniteDimensional ℝ E] {K U : Set E}
     (hK : IsCompact K) (hU : IsOpen U) (hKU : K ⊆ U) :
-    ∃ χ : 𝓢(E, ℂ), HasCompactSupport χ ∧ tsupport χ ⊆ U ∧ ∀ᶠ x in 𝓝ˢ K, χ x = 1 := by
-  obtain ⟨ψ, hψ, -, hψ1, hψc, hψU⟩ := hK.exists_contDiff_cutoff hU hKU
+    ∃ χ : 𝓢(E, ℂ), HasCompactSupport χ ∧ tsupport χ ⊆ U ∧ (∀ x, ‖χ x‖ ≤ 1) ∧
+      ∀ᶠ x in 𝓝ˢ K, χ x = 1 := by
+  obtain ⟨ψ, hψ, hψr, hψ1, hψc, hψU⟩ := hK.exists_contDiff_cutoff hU hKU
   have hc : HasCompactSupport fun x ↦ (ψ x : ℂ) := hψc.comp_left Complex.ofReal_zero
   have hd : ContDiff ℝ ∞ fun x ↦ (ψ x : ℂ) := Complex.ofRealCLM.contDiff.comp hψ
   have hχ : ⇑(hc.toSchwartzMap hd) = fun x ↦ (ψ x : ℂ) := funext (hc.toSchwartzMap_toFun hd)
-  refine ⟨hc.toSchwartzMap hd, by rwa [hχ], ?_, ?_⟩
+  refine ⟨hc.toSchwartzMap hd, by rwa [hχ], ?_, fun x ↦ ?_, ?_⟩
   · rw [hχ]
     exact (tsupport_comp_subset Complex.ofReal_zero ψ).trans hψU
+  · have h01 := hψr (Set.mem_range_self x)
+    simpa only [hχ, Complex.norm_real, Real.norm_of_nonneg h01.1] using h01.2
   filter_upwards [subset_interior_iff_mem_nhdsSet.1 hψ1] with x hx
   rw [Set.mem_preimage, Set.mem_singleton_iff] at hx
   rw [hχ]
   simp [hx]
+
+/-- A compact subset `K` of an open set `U` of a finite-dimensional space has a compactly supported
+Schwartz cutoff, with topological support in `U` and equal to `1` on a neighbourhood of `K`. -/
+theorem IsCompact.exists_schwartzMap_cutoff [FiniteDimensional ℝ E] {K U : Set E}
+    (hK : IsCompact K) (hU : IsOpen U) (hKU : K ⊆ U) :
+    ∃ χ : 𝓢(E, ℂ), HasCompactSupport χ ∧ tsupport χ ⊆ U ∧ ∀ᶠ x in 𝓝ˢ K, χ x = 1 := by
+  obtain ⟨χ, hχc, hχU, -, hχ1⟩ := hK.exists_schwartzMap_cutoff_norm_le_one hU hKU
+  exact ⟨χ, hχc, hχU, hχ1⟩
 
 /-- For every ball of a finite-dimensional space there is a compactly supported Schwartz function
 that is equal to `1` on the ball and at most `1` in norm everywhere. -/
 theorem SchwartzMap.exists_hasCompactSupport_norm_le_one_eq_one_on_ball
     [FiniteDimensional ℝ E] (x : E) (R : ℝ) :
     ∃ η : 𝓢(E, ℂ), HasCompactSupport η ∧ (∀ y, ‖η y‖ ≤ 1) ∧ ∀ y ∈ ball x R, η y = 1 := by
-  let φ : ContDiffBump (0 : E) := ⟨1, 2, one_pos, one_lt_two⟩
-  have hφ : φ.rIn = 1 := rfl
-  have hs : 0 < max R 1 := lt_max_of_lt_right one_pos
-  refine ⟨φ.cutoffAt x hs.ne', φ.hasCompactSupport_cutoffAt x _, φ.norm_cutoffAt_le_one x _,
-    fun y hy ↦ φ.cutoffAt_eq_one_of_mem_closedBall hs ?_⟩
-  rw [hφ, mul_one]
-  exact ball_subset_closedBall (ball_subset_ball (le_max_left R 1) hy)
+  obtain ⟨η, hηc, -, hη, h1⟩ := (isCompact_closedBall x R).exists_schwartzMap_cutoff_norm_le_one
+    isOpen_univ (Set.subset_univ _)
+  exact ⟨η, hηc, hη, fun y hy ↦ h1.self_of_nhdsSet y (ball_subset_closedBall hy)⟩
 
 /-- Let `η` be a complex Schwartz function with compact support that is equal to `1` on
 `ball x (2 * r)`, and let `g` be a Schwartz function with `tsupport g ⊆ ball x r`. Then `g = 0` or

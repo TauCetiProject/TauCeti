@@ -13,14 +13,16 @@ import TauCeti.Analysis.Distribution.SchwartzSpace.Convolution.Integral
 import TauCeti.Analysis.Distribution.SchwartzSpace.Cutoff
 import TauCeti.Analysis.Normed.Group.Tannery
 import TauCeti.MeasureTheory.Measure.Lebesgue.EqHaar
+import TauCeti.MeasureTheory.Measure.Typeclasses.Finite
 import TauCeti.Topology.Algebra.Support
 
 /-!
 # The pairing with `T1` as a limit
 
-Let the bilinear form `B` have an off-diagonal kernel that is a standard kernel. The pairing
-`⟨T1, g⟩`, `∫ g = 0`, is the limit of `B (F a) g` for uniformly bounded cutoffs `F a` with compact
-support that are eventually `1` on every ball
+Let the bilinear form `B` have an off-diagonal kernel that is a standard kernel, let
+`μ (closedBall x ρ) ≤ A ρⁿ` for all `x` and `ρ > 0`, and let `g` have support in a ball and
+`∫ g = 0`. The pairing `⟨T1, g⟩` is the limit of `B (F a) g` for uniformly bounded cutoffs `F a`
+with compact support that are eventually `1` on every ball
 (`TauCeti.HasOffDiagKernel.tendsto_apply_pairingOne`).
 
 For a form `B f g = ∑' j, ∫ b_j (φ_j ⋆ f) (κ_j ⋆ g)` given by a sum over the scales `2 ^ j`, where
@@ -58,8 +60,8 @@ theorem HasOffDiagKernel.tendsto_apply_pairingOne {V : Type*} [NormedAddCommGrou
   obtain rfl | hV :=
     SchwartzMap.eq_zero_or_finiteDimensional_of_tsupport_subset_ball hηc hη hg
   · simpa only [map_zero, pairingOne_zero_right] using tendsto_const_nhds
-  have : IsLocallyFiniteMeasure μ := ⟨fun x ↦ ⟨closedBall x 1, closedBall_mem_nhds x one_pos,
-    (hμ x 1 one_pos).trans_lt (by finiteness)⟩⟩
+  have := μ.isLocallyFiniteMeasure_of_measure_closedBall_lt_top fun ρ hρ ↦
+    (hμ x₀ ρ hρ).trans_lt (by finiteness)
   have hgi := g.continuous.integrable_of_hasCompactSupport (μ := μ) (.of_tsupport_subset_ball hg)
   -- The tail of the pairing, with the cutoff replaced by the indicator of a ball.
   set w : V → ℂ := (ball x₀ (2 * r))ᶜ.indicator fun _ ↦ 1

@@ -24,11 +24,13 @@ import TauCeti.Topology.Algebra.Support
 Write `h_j x = |2 ^ (j n)| h (2 ^ j x)` for a function `h` on a real inner product space of
 dimension `n`. Let `Φ`, `ψ`, `θ` be Schwartz functions with support in the unit ball, `∫ Φ = 1`,
 `∫ θ = 0` and `Φ_{j+1} ⋆ f - Φ_j ⋆ f = θ_j ⋆ (ψ_j ⋆ f)`, and let `b_j x = ⟨T1, ψ_j (· - x)⟩`. The
-paraproduct of `T1` is the bilinear form `Π f g = ∑' j, ∫ b_j (Φ_j ⋆ f) (θ_j ⋆ g)`. This file proves
-the two identities by which subtracting `Π` reduces the `T(1)` theorem to the case `T1 = T*1 = 0`:
+paraproduct of `T1` is the bilinear form `Π f g = ∑' j, ∫ b_j (Φ_j ⋆ f) (θ_j ⋆ g)`. For `g` with
+compact support and `∫ g = 0`, this file proves the two identities by which subtracting `Π` reduces
+the `T(1)` theorem to the case `T1 = T*1 = 0`:
 
 * `TauCeti.HasOffDiagKernel.pairingOne_flip_eq_zero_of_hasSum`: `⟨Π*1, g⟩ = 0`.
-* `TauCeti.HasOffDiagKernel.pairingOne_eq_pairingOne_of_hasSum`: `⟨Π1, g⟩ = ⟨T1, g⟩`.
+* `TauCeti.HasOffDiagKernel.pairingOne_eq_pairingOne_of_hasSum`: `⟨Π1, g⟩ = ⟨T1, g⟩`, if `T1 ∈ BMO`
+  (`TauCeti.HasPairingOneBMO`).
 
 ## References
 
