@@ -11,6 +11,7 @@ public import Mathlib.Topology.DiscreteSubset
 public import Mathlib.Topology.Separation.Hausdorff
 
 import TauCeti.Topology.Connected.Basic
+import TauCeti.Topology.Maps.OpenQuotient
 
 /-!
 # Punctured neighbourhoods of discrete subsets
@@ -38,6 +39,9 @@ nonzero set is codiscrete, and a codiscrete subset of a compact space is cofinit
 In a T1 space, a set is closed and discrete exactly when it meets some neighbourhood of each point
 in a finite set (`TauCeti.isClosed_and_isDiscrete_iff_forall_finite_inter`).
 
+A closed map, which need not be continuous, carries a closed discrete set to a discrete set
+(`IsDiscrete.image_of_isClosedMap`).
+
 Near any point `x`, the points of a finite set specialise to `x`
 (`Set.Finite.eventually_mem_imp_specializes`).
 
@@ -54,6 +58,7 @@ Near any point `x`, the points of a finite set specialise to `x`
 * `TauCeti.finite_setOf_eq_zero_of_forall_eventually`: on a connected compact space, a function
   which is not identically zero, and near each point vanishes identically or has no other zero, has
   finitely many zeros.
+* `IsDiscrete.image_of_isClosedMap`: a closed map carries closed discrete sets to discrete sets.
 * `TauCeti.isClosed_and_isDiscrete_iff_forall_finite_inter`: in a T1 space, a set is closed and
   discrete exactly when it meets some neighbourhood of each point in a finite set.
 * `Set.Finite.eventually_mem_imp_specializes`: near a point `x`, the points of a finite set
@@ -63,6 +68,15 @@ Near any point `x`, the points of a finite set specialise to `x`
 public section
 
 open Filter Set Topology
+
+/-- A closed map carries a closed discrete set `s` to a discrete set: every subset of `s` is closed,
+so every subset of the image is closed. The map need not be continuous. -/
+theorem IsDiscrete.image_of_isClosedMap {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y]
+    {f : X → Y} {s : Set X} (hs : IsDiscrete s) (hc : IsClosed s) (hf : IsClosedMap f) :
+    IsDiscrete (f '' s) := by
+  have := hs.to_subtype
+  exact ⟨((hf.mapsToRestrict hc (mapsTo_image f s)).isQuotientMap continuous_of_discreteTopology
+    (surjective_mapsTo_image_restrict f s)).discreteTopology⟩
 
 /-- If `U ∩ S` is discrete, then `U \ S` is a punctured neighbourhood within `U` of every point of
 `U ∩ S`. -/

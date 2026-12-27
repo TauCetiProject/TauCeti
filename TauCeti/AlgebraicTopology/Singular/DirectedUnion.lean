@@ -184,7 +184,7 @@ section Opens
 
 open TopologicalSpace
 
-variable {A : Type w} [Ring A] (M : ModuleCat.{w} A) (n : ℕ) {X : TopCat.{w}} {J : Type}
+variable {A : Type w} [Ring A] (M : ModuleCat.{w} A) (n : ℕ) {X : TopCat.{w}} {J : Type w}
   [Preorder J] {U : J → Opens X} (hU : Monotone U) (hcover : ⨆ j, U j = ⊤)
 
 /-- The inclusions of the members of a monotone family of open sets of `X`, as a cocone with apex
@@ -215,8 +215,6 @@ image of a class of one of its members. -/
 theorem exists_singularHomologyMap_inclusion'_eq_of_iSup_eq_top [IsDirected J (· ≤ ·)]
     [Nonempty J] (x : ((singularHomologyFunctor (ModuleCat.{w} A) n).obj M).obj X) :
     ∃ j y, ((singularHomologyFunctor _ n).obj M).map (Opens.inclusion' (U j)) y = x := by
-  have : PreservesFilteredColimitsOfSize.{0, 0} (forget (ModuleCat.{w} A)) :=
-    preservesSmallestFilteredColimits_of_preservesFilteredColimits _
   exact Concrete.isColimit_exists_rep _ (isColimitMapCoconeOpensInclusionCocone M n hU hcover) x
 
 include hcover in
@@ -231,8 +229,6 @@ theorem exists_singularHomologyMap_toTopCat_map_eq_zero_of_iSup_eq_top [IsDirect
       ((singularHomologyFunctor _ n).obj M).map ((Opens.toTopCat X).map (homOfLE (hU hij))) y =
         0 := by
   have : Nonempty J := ⟨i⟩
-  have : PreservesFilteredColimitsOfSize.{0, 0} (forget (ModuleCat.{w} A)) :=
-    preservesSmallestFilteredColimits_of_preservesFilteredColimits _
   obtain ⟨j, f, g, hfg⟩ := Concrete.isColimit_exists_of_rep_eq (j := i) _
     (isColimitMapCoconeOpensInclusionCocone M n hU hcover) y 0 (by rw [map_zero]; exact hy)
   rw [map_zero] at hfg

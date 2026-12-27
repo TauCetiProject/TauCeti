@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.Coalgebra.Comodule.LinearlyReductive.Decomposition
 public import TauCeti.Algebra.HopfAlgebra.Integral
-import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Matrix
+import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Matrix.Basic
 import TauCeti.Algebra.Coalgebra.Subcomodule.Finite
 
 /-!

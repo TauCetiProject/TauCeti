@@ -14,6 +14,7 @@ import TauCeti.AlgebraicGeometry.Hilbert.RelativeDivisor
 import TauCeti.AlgebraicGeometry.PicardFunctor.Abel.Fppf.Basic
 import TauCeti.AlgebraicGeometry.PicardFunctor.Abel.Sum
 import TauCeti.AlgebraicGeometry.PicardFunctor.Abel.LocalSections
+import TauCeti.AlgebraicGeometry.PicardFunctor.SheafPoints
 import TauCeti.AlgebraicGeometry.Descent.LocalSections
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.GeometricallyReduced
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.GeometricallyIntegral
@@ -79,9 +80,12 @@ private theorem comp_eq_of_abelJacobiMapOfDegreeToPicZeroFppf_eq
   let τ := hilbertFunctorIsoRelativeEffectiveCartierDegreeSubfunctor f d
   let D := τ.hom.app _ (e.homEquiv x)
   let E := τ.hom.app _ (e.homEquiv y)
+  have : IsIntegral (pullback g f) := GeometricallyIntegral.isIntegral_pullback f g
+  have : Subsingleton (LineBundleClass (Over.mk g).left) :=
+    inferInstanceAs (Subsingleton (LineBundleClass (Spec (.of K))))
   have hclass :=
     lineBundleClass_mk_toInvertibleSheaf_eq_of_abelJacobiMapOfDegreeToPicZeroFppf_eq
-      f hx₀ g D E (by
+      f hx₀ (relativePicardToFppfSheaf_app_injective f g) D E (by
         simpa only [Functor.RepresentableBy.ofIso_homEquiv_apply, D, E, τ] using h)
   refine (LineBundleClass.mk_toInvertibleSheaf_congr _ _ ?_).trans
     (hclass.trans (LineBundleClass.mk_toInvertibleSheaf_congr _ _ ?_))

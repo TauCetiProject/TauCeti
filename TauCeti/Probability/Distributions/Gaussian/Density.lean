@@ -79,7 +79,7 @@ finite on balls (`measure_norm_le_lt_top_of_integrable_multivariateGaussianPDFRe
 * `TauCeti.Probability.support_multivariateGaussian` — the support at a positive-semidefinite
   covariance is the affine range `m + range S`;
 * `TauCeti.Probability.ae_mem_affineRange_multivariateGaussian` — the law is almost surely in
-  this affine range;
+  `m + range S`, for every matrix `S`;
 * `TauCeti.Probability.ae_exists_sub_eq_mul_multivariateGaussian_vecMulVec_self` — at a rank-one
   covariance `c cᵀ` the law is almost surely on the line through `m` in the direction `c`;
 * `TauCeti.Probability.multivariateGaussian_eq_withDensity` — the density presentation of the law;
@@ -562,15 +562,17 @@ theorem support_multivariateGaussian (hS : S.PosSemidef) (m : EuclideanSpace ℝ
       abel
   rw [hrange, hAclosed.closure_eq]
 
-/-- A multivariate Gaussian measure with positive-semidefinite covariance is almost surely in the
-affine range of its covariance. -/
-theorem ae_mem_affineRange_multivariateGaussian (hS : S.PosSemidef)
-    (m : EuclideanSpace ℝ ι) :
+/-- A multivariate Gaussian measure is almost surely in the affine range of its covariance, for
+every matrix `S`: if `S` is not positive semidefinite, the law is the point mass at the mean. -/
+theorem ae_mem_affineRange_multivariateGaussian (m : EuclideanSpace ℝ ι) (S : Matrix ι ι ℝ) :
     ∀ᵐ x ∂multivariateGaussian m S,
       x ∈ (AffineSubspace.mk' m (LinearMap.range (Matrix.toEuclideanLin S)) :
         Set (EuclideanSpace ℝ ι)) := by
-  exact Filter.eventually_mem_set.mpr <|
-    support_multivariateGaussian hS m ▸ (multivariateGaussian m S).support_mem_ae
+  by_cases hS : S.PosSemidef
+  · exact Filter.eventually_mem_set.mpr <|
+      support_multivariateGaussian hS m ▸ (multivariateGaussian m S).support_mem_ae
+  · rw [multivariateGaussian_of_not_posSemidef m hS, ae_dirac_eq, Filter.eventually_pure]
+    exact AffineSubspace.self_mem_mk' _ _
 
 open Matrix in
 /-- A Gaussian vector with rank-one covariance `c cᵀ` lies almost surely on the line through
@@ -578,8 +580,7 @@ its mean in the direction `c`. -/
 theorem ae_exists_sub_eq_mul_multivariateGaussian_vecMulVec_self (m : EuclideanSpace ℝ ι)
     (c : ι → ℝ) :
     ∀ᵐ x ∂multivariateGaussian m (vecMulVec c c), ∃ t : ℝ, ∀ j, x j - m j = t * c j := by
-  filter_upwards [ae_mem_affineRange_multivariateGaussian
-    (posSemidef_vecMulVec_self c) m] with x hx
+  filter_upwards [ae_mem_affineRange_multivariateGaussian m (vecMulVec c c)] with x hx
   simp only [SetLike.mem_coe, AffineSubspace.mem_mk', vsub_eq_sub, LinearMap.mem_range] at hx
   obtain ⟨y, hy⟩ := hx
   refine ⟨c ⬝ᵥ y, fun j ↦ ?_⟩
@@ -747,7 +748,7 @@ theorem mutuallySingular_multivariateGaussian_volume (hS : ¬ S.PosDef)
       A.isClosed_of_finiteDimensional.measurableSet.compl
     refine ⟨(A : Set (EuclideanSpace ℝ ι))ᶜ, hAc, ?_, ?_⟩
     · simpa only [hA, hp] using
-        mem_ae_iff.mp (Filter.eventually_mem_set.mp (ae_mem_affineRange_multivariateGaussian hSS m))
+        mem_ae_iff.mp (Filter.eventually_mem_set.mp (ae_mem_affineRange_multivariateGaussian m S))
     · rw [compl_compl]
       exact Measure.addHaar_affineSubspace volume A hAtop
   · rw [multivariateGaussian_of_not_posSemidef m hSS]

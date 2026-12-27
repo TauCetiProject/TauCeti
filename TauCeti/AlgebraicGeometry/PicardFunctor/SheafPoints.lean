@@ -10,7 +10,6 @@ public import TauCeti.AlgebraicGeometry.LineBundle.LocalRing
 public import TauCeti.AlgebraicGeometry.PicardFunctor.Fppf
 public import TauCeti.AlgebraicGeometry.PicardFunctor.PicZero.Fppf.Basic
 public import TauCeti.AlgebraicGeometry.Sites.FppfAlgClosed
-import TauCeti.AlgebraicGeometry.PicardFunctor.BaseChange
 import TauCeti.AlgebraicGeometry.PicardFunctor.Rigidified.Sheaf
 import TauCeti.AlgebraicGeometry.PicardFunctor.Rigidity
 import TauCeti.AlgebraicGeometry.Sites.Fpqc
@@ -50,7 +49,10 @@ rigidifies line bundles on every base change of `X_k`, so the relative Picard pr
 `X_k ⟶ Spec k` is already an fppf sheaf
 (`TauCeti.AlgebraicGeometry.isIso_relativePicardToFppfSheaf_of_hasTrivialRigidifiedAutomorphisms`),
 and the relative Picard sheaf of `X_k` over `k` is that of `X` over `S` restricted to schemes over
-`Spec k` (`TauCeti.AlgebraicGeometry.relativePicardFppfSheafBaseChangeIso`).
+`Spec k` (`TauCeti.AlgebraicGeometry.relativePicardFppfSheafBaseChangeIso`). For the same reason,
+`Pic(T ×_S X) / Pic(T) → Pic_{X/S}(T)` is bijective for every scheme `T` over `Spec k`, not only
+for `T = Spec k`
+(`TauCeti.AlgebraicGeometry.relativePicardToFppfSheaf_app_map_obj_bijective_of_section`).
 
 ## Main declarations
 
@@ -64,6 +66,12 @@ and the relative Picard sheaf of `X_k` over `k` is that of `X` over `S` restrict
   quasi-separated over `k`, the map `Pic(X_k) / Pic(Spec k) → Pic_{X/S}(Spec k)` is injective;
 * `TauCeti.AlgebraicGeometry.relativePicardToFppfSheaf_app_bijective_of_section`: it is bijective
   when moreover the fibre has a `k`-rational point;
+* `TauCeti.AlgebraicGeometry.relativePicardToFppfSheaf_app_map_obj_bijective_of_section`: in that
+  case `Pic(T ×_S X) / Pic(T) → Pic_{X/S}(T)` is bijective for every scheme `T` over `Spec k`; this
+  holds over any `g : S' ⟶ S` whose base change has a section with trivial rigidified
+  automorphisms
+  (`relativePicardToFppfSheaf_app_map_obj_bijective_of_hasTrivialRigidifiedAutomorphisms`, in
+  `TauCeti.AlgebraicGeometry.PicardFunctor.Rigidified.Sheaf`);
 * `TauCeti.AlgebraicGeometry.relativePicardFppfSheafObjMulEquivOfSection`: in that case
   `Pic_{X/S}(Spec k)` is the Picard group `Pic(X_k)` of the fibre;
 * `TauCeti.AlgebraicGeometry.relativePicardToFppfSheaf_app_bijective_of_isAlgClosed`: at a
@@ -168,19 +176,26 @@ theorem relativePicardDegreeZeroToFppfSheaf_app_injective [IsProper f]
     {k : Type u} [Field k] (g : Spec (.of k) ⟶ S) :
     Function.Injective ((relativePicardDegreeZeroToFppfSheaf f).app (op (Over.mk g))) := by
   have : Smooth f := SmoothOfRelativeDimension.smooth 1 f
-  let T := op (Over.mk g)
-  intro c d h
-  apply (AddCommGrpCat.mono_iff_injective ((relativePicardDegreeZeroAddPresheafι f).app T)).mp
-    inferInstance
-  apply relativePicardToFppfSheaf_app_injective f g
-  rw [← relativePicardDegreeZeroFppfSheafι_hom_app_toFppfSheaf f c,
-    ← relativePicardDegreeZeroFppfSheafι_hom_app_toFppfSheaf f d, h]
+  exact relativePicardDegreeZeroToFppfSheaf_app_injective_of_injective f
+    (relativePicardToFppfSheaf_app_injective f g)
 
 section RationalPoint
 
 variable {k : Type u} [Field k] (g : Spec (.of k) ⟶ S) [IsIntegral (pullback g f)]
   [UniversallyClosed (pullback.fst g f)] [QuasiSeparated (pullback.fst g f)]
   (σ : Spec (.of k) ⟶ pullback g f) (hσ : σ ≫ pullback.fst g f = 𝟙 _)
+
+include hσ in
+/-- **Test schemes over a field-valued point with a rational point.** Let `g : Spec k ⟶ S` be a
+point of `S` with values in a field whose fibre `X_k = Spec k ×_S X` is integral, universally
+closed and quasi-separated over `k` and has a `k`-rational point `σ`. Then for every scheme `T`
+over `Spec k`, viewed over `S` through `g`, the canonical map
+`Pic(T ×_S X) / Pic(T) → Pic_{X/S}(T)` is bijective. In particular two line bundles on `T ×_S X`
+with the same section of `Pic_{X/S}` over `T` differ by a line bundle pulled back from `T`. -/
+theorem relativePicardToFppfSheaf_app_map_obj_bijective_of_section (T : Over (Spec (.of k))) :
+    Function.Bijective ((relativePicardToFppfSheaf f).app (op ((Over.map g).obj T))) :=
+  relativePicardToFppfSheaf_app_map_obj_bijective_of_hasTrivialRigidifiedAutomorphisms f g σ hσ
+    (hasTrivialRigidifiedAutomorphisms_of_universallyClosed _ σ hσ) T
 
 include hσ in
 /-- **Field-valued points of the relative Picard sheaf, with a rational point.** If
@@ -191,25 +206,11 @@ point it need not be surjective: for the pointless real conic, `Pic(X) = 2ℤ` w
 `Pic_{X/ℝ}(ℝ) = ℤ`. -/
 theorem relativePicardToFppfSheaf_app_bijective_of_section :
     Function.Bijective ((relativePicardToFppfSheaf f).app (op (Over.mk g))) := by
-  refine ⟨relativePicardToFppfSheaf_app_injective f g, ?_⟩
-  -- Rigidified along `σ`, the relative Picard presheaf of `X_k ⟶ Spec k` is an fppf sheaf.
-  have := isIso_relativePicardToFppfSheaf_of_hasTrivialRigidifiedAutomorphisms
-    (pullback.fst g f) σ hσ (hasTrivialRigidifiedAutomorphisms_of_universallyClosed _ σ hσ)
-  -- Its sections over `Spec k` map onto those of the relative Picard sheaf of `X` over `g`,
-  -- through the base change of the relative Picard sheaves along `g`.
-  have h := ConcreteCategory.congr_hom (NatTrans.congr_app
-    (relativePicardToFppfSheaf_comp_baseChangeIso_hom f g) (op (Over.mk (𝟙 _))))
-  simp only [NatTrans.comp_app, ConcreteCategory.comp_apply, Functor.whiskerLeft_app] at h
-  have hsurj : Function.Surjective ((relativePicardToFppfSheaf f).app
-      ((Over.map g).op.obj (op (Over.mk (𝟙 _))))) := fun y ↦ by
-    obtain ⟨x, hx⟩ := (ConcreteCategory.bijective_of_isIso
-      ((relativePicardToFppfSheaf (pullback.fst g f)).app (op (Over.mk (𝟙 _))) ≫
-        (relativePicardFppfSheafBaseChangeIso f g).hom.hom.app (op (Over.mk (𝟙 _))))).2 y
-    rw [ConcreteCategory.comp_apply, h] at hx
-    exact ⟨_, hx⟩
+  have h := relativePicardToFppfSheaf_app_map_obj_bijective_of_section f g σ hσ
+    (Over.mk (𝟙 _))
   have e : (Over.map g).obj (Over.mk (𝟙 (Spec (.of k)))) = Over.mk g :=
     congrArg Over.mk (Category.id_comp g)
-  rwa [Functor.op_obj, e] at hsurj
+  rwa [e] at h
 
 /-- **The relative Picard sheaf at a field-valued point with a rational point.** If
 `g : Spec k ⟶ S` is a point of `S` with values in a field whose fibre `X_k = Spec k ×_S X` is

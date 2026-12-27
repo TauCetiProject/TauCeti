@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.Rescaling.Soft
 public import TauCeti.Geometry.Symplectic.Floer.Rescaling.WholePlane
-import TauCeti.Analysis.Normed.Module.Ball.Rescale
+import TauCeti.Analysis.Normed.Module.Ball.Rescale.Basic
 import TauCeti.Geometry.Symplectic.Floer.Compactness.RemovableSingularity.Discrete
 import TauCeti.Geometry.Symplectic.Floer.Manifold.Integral
 import TauCeti.MeasureTheory.Integral.EnergyConcentration
@@ -75,7 +75,8 @@ of the composed rescalings off finitely many points is, in the namespace
 `TauCeti.SmoothTwoForm.IsNondegenerate`,
 `exists_pos_forall_tendstoLocallyUniformlyOn_comp_rescale_subseq_off_finset_parametric`, and the
 limit extends across its bubbling points by the removal of singularities
-(`TauCeti.SmoothTwoForm.IsNondegenerate.exists_eqOn_and_contMDiffOn_of_finite_energy`).
+(in the namespace `TauCeti.SmoothTwoForm.IsNondegenerate`,
+`exists_eventuallyEq_and_contMDiffOn_of_isComplexLinearMap_perturbedMFDeriv_zero_of_finite`).
 
 Taking `a = m - δ / 2` when `δ < 2 m`, every bubbling point of a level carries at least `δ`
 and at most `m - δ / 2`, so its mass is at least `δ / 2` below `m`. The threshold `δ` depends on
@@ -507,10 +508,12 @@ theorem exists_pos_forall_exists_rescale_of_tendsto_setIntegral_ball_add_smul
   obtain ⟨φ, Z, v, m', hφ, hZ, hδm, hvC1, hconv, -, hdconv, hveq, hintv, hmass, hsum⟩ :=
     hsoft hu hfl hint hA hp hE hS
   -- The limit extends across its bubbling points.
+  have : T2Space M :=
+    .of_injective_continuous he_inj (continuous_iff_continuousAt.2 fun x ↦ (he x).continuousAt)
   obtain ⟨w, hwv, hwC, hwhol, hintw, hwR, hwz⟩ :=
-    hω.exists_eventuallyEq_and_contMDiffOn_of_finite_energy_of_finite J₀
-      (fun x ↦ hJ₀ x ▸ hJt p₀ hp₀ z₀ hz₀ x) he he_inj hc (fun x ↦ hJ₀ x ▸ hJc p₀ hp₀ z₀ hz₀ x)
-      isOpen_ball hZ hvC1 (fun y hy ↦ hJ₀ (v y) ▸ hveq y hy) hintv
+    hω.exists_eventuallyEq_and_contMDiffOn_of_isComplexLinearMap_perturbedMFDeriv_zero_of_finite
+      J₀ (fun x ↦ hJ₀ x ▸ hJt p₀ hp₀ z₀ hz₀ x) isOpen_ball hZ hvC1
+      (fun y hy ↦ hJ₀ (v y) ▸ hveq y hy) hintv
   -- Every bubbling point of the rescaled maps carries at most `a`.
   have hma (z : ℝ × ℝ) (hz : z ∈ Z) : m' z ≤ a :=
     le_of_tendsto_setIntegral_ball_add_smul_add_smul (J := fun n ↦ J (p n))
