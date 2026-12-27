@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.Eigenspace.Pi
 public import TauCeti.LinearAlgebra.Eigenspace.Commute
 public import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Exists
 import TauCeti.Algebra.Algebra.Hom.Interpolation
+import TauCeti.LinearAlgebra.Eigenspace.Separation
 import TauCeti.LinearAlgebra.Eigenspace.Transport
 
 /-!
@@ -177,10 +178,8 @@ variable {ρ} in
 /-- If a nonzero vector of the generalized character space for `χ` is an eigenvector of `ρ a`, then
 its eigenvalue is `χ a`. -/
 theorem apply_eq_of_mem_maxGenCharSpace {χ : A → R} {m : M} (hm : m ∈ ρ.maxGenCharSpace χ)
-    (hm₀ : m ≠ 0) {a : A} {c : R} (h : ρ a m = c • m) : χ a = c := by
-  by_contra hne
-  exact hm₀ <| Submodule.disjoint_def.mp (disjoint_genEigenspace (ρ a) (Ne.symm hne) 1 ⊤) m
-    (mem_eigenspace_iff.mpr h) (ρ.maxGenCharSpace_le χ a hm)
+    (hm₀ : m ≠ 0) {a : A} {c : R} (h : ρ a m = c • m) : χ a = c :=
+  eq_of_mem_genEigenspace_of_apply_eq_smul (ρ.maxGenCharSpace_le χ a hm) hm₀ h
 
 /-- The **character of a nonzero generalized character space**: if `ρ.maxGenCharSpace χ ≠ ⊥`
 for a commuting representation `ρ`, then `χ` is an `R`-algebra homomorphism `A →ₐ[R] R`. -/

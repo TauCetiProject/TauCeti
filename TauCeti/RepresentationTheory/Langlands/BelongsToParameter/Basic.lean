@@ -12,10 +12,12 @@ public import TauCeti.LinearAlgebra.Eigenspace.EquivariantBlock
 # Hecke modules that belong to a Langlands parameter
 
 Let `Q` act on a group functor `N` over a commutative ring `K`, and let `q : Γ →* Q` be a
-homomorphism of groups. The invariant word algebra of `Γ` and `N` is the algebra of excursion
-operators of V. Lafforgue. Let it act on a module `V` over a `K`-algebra `H` by `H`-linear
-endomorphisms. In the main example `V` is the space of cusp forms of level `U`, and `H` is the full
-Hecke algebra of level `U`.
+homomorphism of groups. The invariant word algebra of `Γ` and `N` is meant to model the algebra of
+excursion operators of V. Lafforgue, but the identification with that algebra is not proved. Let
+`ρ` be any action of the invariant word algebra on a module `V` over a `K`-algebra `H` by `H`-linear
+endomorphisms. The operators `ρ a` play the role of the excursion operators, and we call them so. In
+the intended example `V` is the space of cusp forms of level `U`, and `H` is the full Hecke algebra
+of level `U`.
 
 A crossed cocycle `c` of `Γ` with values in `N(K)`, that is, a homomorphism `Γ → N(K) ⋊ Q` over `Q`,
 gives a character of the invariant word algebra, by evaluation. An `H`-module `M`, for example
