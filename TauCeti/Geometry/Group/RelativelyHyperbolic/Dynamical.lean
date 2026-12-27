@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Group.RelativelyHyperbolic.Peripheral
+public import TauCeti.Algebra.Group.Subgroup.Conjugates.Family
 public import TauCeti.Topology.Algebra.GroupAction.Convergence.GeometricallyFinite
 import Mathlib.Algebra.Group.Shrink
 import Mathlib.Topology.Instances.Shrink
@@ -17,7 +17,8 @@ import TauCeti.Topology.Bases
 
 A group is hyperbolic relative to a set `ℋ` of subgroups in the dynamical sense if it has a
 geometrically finite convergence action on a compact metrizable space with at least three points
-whose set of peripheral subgroups is `ℋ`. This is the definition used by Blayac and Viaggi.
+whose set of peripheral subgroups is `ℋ`. This is the definition of Blayac and Viaggi, after Yaman,
+without the condition that the members of `ℋ` are finitely generated.
 
 The definition by actions on fine hyperbolic graphs is in
 `TauCeti.Geometry.Group.RelativelyHyperbolic.Basic`. The two definitions differ in elementary cases.
@@ -49,6 +50,8 @@ the sense of graphs is a theorem of Yaman, which is not formalized here.
   Publ. Math. IHÉS 141 (2025), Definition 6.7.
 * B. H. Bowditch, *Relatively hyperbolic groups*, Internat. J. Algebra Comput. 22 (2012), 1250016,
   §6.
+* A. Yaman, *A topological characterisation of relatively hyperbolic groups*, J. reine angew. Math.
+  566 (2004), 41–89.
 -/
 
 public section
@@ -167,14 +170,22 @@ theorem isDynamicallyHyperbolicRelativeToFamily_congr
 
 /-- Hyperbolicity relative to a family in the dynamical sense does not depend on how the family is
 indexed. -/
+@[simp]
 theorem isDynamicallyHyperbolicRelativeToFamily_comp_equiv {κ : Type*} (e : κ ≃ ι) :
     IsDynamicallyHyperbolicRelativeToFamily (P ∘ e) ↔
       IsDynamicallyHyperbolicRelativeToFamily P := by
   rw [isDynamicallyHyperbolicRelativeToFamily_iff, isDynamicallyHyperbolicRelativeToFamily_iff,
     familyConjugates_comp e.surjective, pairwiseNotConj_comp_equiv]
 
+/-- In the dynamical sense, hyperbolicity relative to the empty family is hyperbolicity relative to
+the empty set. -/
+@[simp]
+theorem isDynamicallyHyperbolicRelativeToFamily_iff_of_isEmpty [IsEmpty ι] :
+    IsDynamicallyHyperbolicRelativeToFamily P ↔ IsDynamicallyHyperbolicRelativeTo G ∅ := by
+  simp [isDynamicallyHyperbolicRelativeToFamily_iff]
+
 /-- The members of a peripheral family are infinite. -/
-theorem IsDynamicallyHyperbolicRelativeToFamily.infinite
+theorem IsDynamicallyHyperbolicRelativeToFamily.infinite_apply
     (h : IsDynamicallyHyperbolicRelativeToFamily P) (i : ι) : Infinite (P i) :=
   h.isDynamicallyHyperbolicRelativeTo.infinite_of_mem (apply_mem_familyConjugates P i)
 
@@ -185,5 +196,14 @@ theorem IsDynamicallyHyperbolicRelativeToFamily.map
     IsDynamicallyHyperbolicRelativeToFamily fun i ↦ (P i).map φ.toMonoidHom :=
   ⟨(pairwiseNotConj_map_iff φ).2 h.pairwiseNotConj,
     image_map_familyConjugates φ P ▸ h.isDynamicallyHyperbolicRelativeTo.map φ⟩
+
+/-- Hyperbolicity relative to a family in the dynamical sense is invariant under group
+isomorphisms. -/
+theorem _root_.MulEquiv.isDynamicallyHyperbolicRelativeToFamily_map_iff (φ : G ≃* H) :
+    IsDynamicallyHyperbolicRelativeToFamily (fun i ↦ (P i).map φ.toMonoidHom) ↔
+      IsDynamicallyHyperbolicRelativeToFamily P := by
+  rw [isDynamicallyHyperbolicRelativeToFamily_iff, isDynamicallyHyperbolicRelativeToFamily_iff,
+    pairwiseNotConj_map_iff, ← image_map_familyConjugates,
+    φ.isDynamicallyHyperbolicRelativeTo_image_map_iff]
 
 end Group

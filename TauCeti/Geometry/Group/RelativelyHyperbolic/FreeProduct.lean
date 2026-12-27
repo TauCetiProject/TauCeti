@@ -22,16 +22,19 @@ import TauCeti.GroupTheory.GroupAction.Stabilizer.Basic
 
 A group that acts on a tree without inversions, with finitely many orbits of edges and finite edge
 stabilizers, is hyperbolic relative to the set of infinite vertex stabilizers. For the Bass–Serre
-tree of a free product of finitely many groups and a free group of finite rank, this shows that the
-free product is hyperbolic relative to the family of its infinite factors. In particular `ℤ² ∗ ℤ` is
-hyperbolic relative to `(ℤ², ℤ)`.
+tree of a free product `(∗ᵢ Mᵢ) ∗ F(X)` of finitely many groups `Mᵢ` and a free group of finite rank,
+this shows that the free product is hyperbolic relative to the family of the infinite groups among
+the `Mᵢ`. The free group `F(X)` is not a member of this family. A free product `M ∗ N` of two
+infinite groups is hyperbolic relative to `(M, N)`; for example, `ℤ² ∗ ℤ` is hyperbolic relative to
+`(ℤ², ℤ)`.
 
 ## Main results
 
 * `TauCeti.GTree.isRelativelyHyperbolicGraphAction`: the action on the simple graph of a tree
   satisfies the conditions in the definition of relative hyperbolicity.
 * `Group.isHyperbolicRelativeToFamily_coprod_coprodI_freeGroup`: the free product
-  `(∗ᵢ Mᵢ) ∗ F(X)`, for finite index types, is hyperbolic relative to its infinite factors `Mᵢ`.
+  `(∗ᵢ Mᵢ) ∗ F(X)`, for finite index types, is hyperbolic relative to the infinite groups among the
+  `Mᵢ`.
 * `Group.isHyperbolicRelativeToFamily_coprodI`: the same for `∗ᵢ Mᵢ`.
 * `Group.isHyperbolicRelativeToFamily_coprod`: a free product `M ∗ N` of two infinite groups is
   hyperbolic relative to `(M, N)`.

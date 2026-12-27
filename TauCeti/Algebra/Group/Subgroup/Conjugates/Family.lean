@@ -1,0 +1,135 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Algebra.Group.Subgroup.Conjugates
+import TauCeti.Algebra.Group.Subgroup.Pointwise
+
+/-!
+# Conjugates of a family of subgroups
+
+A family of subgroups gives the set of all conjugates of its members, a union of orbits of the
+conjugation action. The family lists each conjugacy class of this set once if its members lie in
+different classes, that is, if they are pairwise non-conjugate.
+
+## Main definitions
+
+* `TauCeti.familyConjugates P`: the conjugates of the members of the family `P`.
+* `TauCeti.PairwiseNotConj P`: no member of the family `P` is a conjugate of another one.
+
+## Main results
+
+* `TauCeti.familyConjugates_congr`, `TauCeti.pairwiseNotConj_congr`: neither notion changes when
+  the members of a family are replaced by conjugates.
+* `TauCeti.image_map_familyConjugates`, `TauCeti.pairwiseNotConj_map_iff`: both notions are
+  compatible with group isomorphisms.
+-/
+
+public section
+
+open Function MulAction Set
+open scoped Pointwise
+
+namespace TauCeti
+
+variable {G H ι κ : Type*} [Group G] [Group H] {P Q : ι → Subgroup G}
+
+/-- The set of all conjugates of the members of a family of subgroups. -/
+def familyConjugates (P : ι → Subgroup G) : Set (Subgroup G) :=
+  ⋃ i, orbit (ConjAct G) (P i)
+
+/-- The set of conjugates of a family is the union of the conjugacy classes of its members. -/
+theorem familyConjugates_eq_iUnion_orbit (P : ι → Subgroup G) :
+    familyConjugates P = ⋃ i, orbit (ConjAct G) (P i) := (rfl)
+
+/-- Membership in the set of conjugates of the members of a family. -/
+theorem mem_familyConjugates_iff {R : Subgroup G} :
+    R ∈ familyConjugates P ↔ ∃ (i : ι) (g : G), MulAut.conj g • P i = R := by
+  simp [familyConjugates, map_conj_eq_conj_smul]
+
+/-- The members of a family belong to its set of conjugates. -/
+@[simp]
+theorem apply_mem_familyConjugates (P : ι → Subgroup G) (i : ι) : P i ∈ familyConjugates P :=
+  mem_iUnion_of_mem i (mem_orbit_self _)
+
+/-- The set of conjugates of a family is closed under conjugation. -/
+@[simp]
+theorem conj_smul_mem_familyConjugates_iff (g : G) {R : Subgroup G} :
+    MulAut.conj g • R ∈ familyConjugates P ↔ R ∈ familyConjugates P := by
+  simp only [familyConjugates, mem_iUnion, ← Subgroup.toConjAct_smul_eq_mulAut_conj_smul,
+    ← orbit_eq_iff, orbit_smul]
+
+/-- The empty family has no conjugates. -/
+@[simp]
+theorem familyConjugates_of_isEmpty [IsEmpty ι] (P : ι → Subgroup G) : familyConjugates P = ∅ :=
+  iUnion_of_empty _
+
+/-- Reindexing a family along a surjection does not change its set of conjugates. -/
+theorem familyConjugates_comp {f : κ → ι} (hf : Surjective f) (P : ι → Subgroup G) :
+    familyConjugates (P ∘ f) = familyConjugates P :=
+  hf.iUnion_comp fun i ↦ orbit (ConjAct G) (P i)
+
+/-- Replacing the members of a family by conjugates does not change its set of conjugates. -/
+theorem familyConjugates_congr (h : ∀ i, ∃ g : G, MulAut.conj g • P i = Q i) :
+    familyConjugates P = familyConjugates Q :=
+  iUnion_congr fun i ↦ by
+    obtain ⟨g, hg⟩ := h i
+    rw [← hg, ← Subgroup.toConjAct_smul_eq_mulAut_conj_smul, orbit_smul]
+
+/-- An isomorphism maps the conjugates of a family to the conjugates of the image family. -/
+theorem image_map_familyConjugates (φ : G ≃* H) (P : ι → Subgroup G) :
+    Subgroup.map φ.toMonoidHom '' familyConjugates P =
+      familyConjugates fun i ↦ (P i).map φ.toMonoidHom := by
+  ext R
+  simp only [mem_image, mem_familyConjugates_iff, φ.surjective.exists, ← map_conj_eq_conj_smul,
+    ← MulEquiv.toMonoidHom_eq_coe, ← φ.coe_toMonoidHom, ← Subgroup.map_map_conj]
+  exact ⟨fun ⟨_, ⟨i, g, rfl⟩, hR⟩ ↦ ⟨i, g, hR⟩, fun ⟨i, g, hR⟩ ↦ ⟨_, ⟨i, g, rfl⟩, hR⟩⟩
+
+/-- A family of subgroups is pairwise non-conjugate if members with different indices lie in
+different conjugacy classes. In particular, the family has no repetitions. -/
+def PairwiseNotConj (P : ι → Subgroup G) : Prop :=
+  Injective fun i ↦ (Quotient.mk'' (P i) : orbitRel.Quotient (ConjAct G) (Subgroup G))
+
+/-- A family is pairwise non-conjugate if and only if the map to conjugacy classes is injective. -/
+theorem pairwiseNotConj_iff_injective : PairwiseNotConj P ↔
+    Injective fun i ↦ (Quotient.mk'' (P i) : orbitRel.Quotient (ConjAct G) (Subgroup G)) := Iff.rfl
+
+/-- In a pairwise non-conjugate family, conjugate members have the same index. -/
+theorem pairwiseNotConj_iff :
+    PairwiseNotConj P ↔ ∀ (i j : ι) (g : G), MulAut.conj g • P i = P j → i = j := by
+  refine forall₂_congr fun i j ↦ ?_
+  rw [Quotient.eq'', orbitRel_apply, mem_orbit_symm, mem_orbit_conjAct_iff, forall_exists_index]
+  simp only [map_conj_eq_conj_smul]
+
+/-- Being pairwise non-conjugate does not change when the members of a family are replaced by
+conjugates. -/
+theorem pairwiseNotConj_congr (h : ∀ i, ∃ g : G, MulAut.conj g • P i = Q i) :
+    PairwiseNotConj P ↔ PairwiseNotConj Q := by
+  refine iff_of_eq (congrArg Injective (funext fun i ↦ Quotient.eq''.2 ?_))
+  rw [orbitRel_apply, mem_orbit_symm, mem_orbit_conjAct_iff]
+  simpa only [map_conj_eq_conj_smul] using h i
+
+/-- Being pairwise non-conjugate does not depend on how the family is indexed. -/
+@[simp]
+theorem pairwiseNotConj_comp_equiv (e : κ ≃ ι) : PairwiseNotConj (P ∘ e) ↔ PairwiseNotConj P :=
+  e.injective_comp fun i ↦ (Quotient.mk'' (P i) : orbitRel.Quotient (ConjAct G) (Subgroup G))
+
+/-- The members of a pairwise non-conjugate family are distinct. -/
+theorem PairwiseNotConj.injective (h : PairwiseNotConj P) : Injective P :=
+  Injective.of_comp (f := Quotient.mk'') h
+
+/-- The empty family is pairwise non-conjugate. -/
+@[simp]
+theorem pairwiseNotConj_of_isEmpty [IsEmpty ι] (P : ι → Subgroup G) : PairwiseNotConj P :=
+  injective_of_subsingleton _
+
+/-- An isomorphism preserves and reflects that a family is pairwise non-conjugate. -/
+theorem pairwiseNotConj_map_iff (φ : G ≃* H) :
+    PairwiseNotConj (fun i ↦ (P i).map φ.toMonoidHom) ↔ PairwiseNotConj P := by
+  simpa [comp_def, PairwiseNotConj] using φ.orbitRelQuotientSubgroupEquiv.comp_injective
+    fun i ↦ (Quotient.mk'' (P i) : orbitRel.Quotient (ConjAct G) (Subgroup G))
+
+end TauCeti

@@ -5,9 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Group.Subgroup.Conjugates.Family
 public import TauCeti.Combinatorics.SimpleGraph.Fine
 public import TauCeti.Geometry.Group.Hyperbolic.Basic
-public import TauCeti.Geometry.Group.RelativelyHyperbolic.Peripheral
+public import TauCeti.GroupTheory.GroupAction.Stabilizer.Infinite
 import Mathlib.Algebra.Group.Shrink
 import Mathlib.Algebra.Module.PUnit
 import TauCeti.GroupTheory.GroupAction.Stabilizer.Basic
@@ -17,12 +18,12 @@ import TauCeti.GroupTheory.GroupAction.Stabilizer.Basic
 
 A group `G` is hyperbolic relative to a set `ℋ` of subgroups if it acts on a connected fine
 hyperbolic graph with finitely many orbits of edges and finite edge stabilizers, and `ℋ` is the set
-of infinite vertex stabilizers. This is Bowditch's second definition. The set `ℋ` is then closed
-under conjugation. A family of subgroups is a peripheral family of `G` if its members are pairwise
-non-conjugate and `G` is hyperbolic relative to the set of all their conjugates.
+of infinite vertex stabilizers. The set `ℋ` is then closed under conjugation. A family of subgroups
+is a peripheral family of `G` if its members are pairwise non-conjugate and `G` is hyperbolic
+relative to the set of all their conjugates.
 
-The members of `ℋ` are not required to be finitely generated, which some authors add as a further
-condition.
+This is Bowditch's Definition 2 without its clause (4), which requires the members of `ℋ` to be
+finitely generated.
 
 ## Main definitions
 
@@ -63,8 +64,8 @@ namespace TauCeti
 
 variable {G H : Type*} {V W : Type*} [Group G] [Group H] [MulAction G V] [MulAction H W]
 
-/-- The conditions on an action of a group `G` on a simple graph `K` in Bowditch's definition of
-relative hyperbolicity: `G` acts by graph automorphisms on the connected, fine and hyperbolic graph
+/-- The conditions on an action of a group `G` on a simple graph `K` in the graph form of relative
+hyperbolicity: `G` acts by graph automorphisms on the connected, fine and hyperbolic graph
 `K`, with finitely many orbits of edges and finite edge stabilizers.
 
 Hyperbolicity is stated by slim triangles of shortest walks. By
@@ -142,12 +143,12 @@ theorem map (h : IsRelativelyHyperbolicGraphAction G K) (φ : G ≃* H) (e : K �
     refine φ.surjective.forall.2 fun g hg ↦ mem_image_of_mem _ ?_
     exact Sym2.map.injective e.injective ((hmap g t).symm.trans hg)
 
-/-- There are at most as many vertices as pairs of a group element and a member of some finite set.
-So the vertex set is small in every universe in which the group is small. -/
+/-- The vertex set is small in every universe in which the group is small. -/
 theorem small (h : IsRelativelyHyperbolicGraphAction G K) [Small.{w} G] : Small.{w} V := by
   obtain ⟨A, hA, hAV⟩ := h.exists_finite_forall_exists_smul_mem
   have := hA.to_subtype
   have := Countable.toSmall.{w} A
+  -- There are at most as many vertices as pairs of a group element and a member of `A`.
   refine small_of_surjective (f := fun x : G × A ↦ x.1 • (x.2 : V)) fun v ↦ ?_
   obtain ⟨g, hg⟩ := hAV v
   exact ⟨(g⁻¹, ⟨_, hg⟩), inv_smul_smul g v⟩
@@ -176,7 +177,7 @@ theorem isHyperbolicRelativeTo_iff : IsHyperbolicRelativeTo G ℋ ↔
     ∃ (V : Type u) (_ : MulAction G V) (K : SimpleGraph V),
       IsRelativelyHyperbolicGraphAction G K ∧ infiniteStabilizers G V = ℋ := Iff.rfl
 
-/-- An action on a graph as in Bowditch's definition, with vertices in any universe, makes the group
+/-- An action on a graph as in the definition, with vertices in any universe, makes the group
 hyperbolic relative to the set of infinite vertex stabilizers. -/
 theorem _root_.TauCeti.IsRelativelyHyperbolicGraphAction.isHyperbolicRelativeTo {V : Type w}
     [MulAction G V] {K : SimpleGraph V} (h : IsRelativelyHyperbolicGraphAction G K) :
@@ -251,6 +252,7 @@ theorem isHyperbolicRelativeToFamily_congr (h : ∀ i, ∃ g : G, MulAut.conj g 
   simp only [isHyperbolicRelativeToFamily_iff, pairwiseNotConj_congr h, familyConjugates_congr h]
 
 /-- Hyperbolicity relative to a family does not depend on how the family is indexed. -/
+@[simp]
 theorem isHyperbolicRelativeToFamily_comp_equiv (e : κ ≃ ι) :
     IsHyperbolicRelativeToFamily (P ∘ e) ↔ IsHyperbolicRelativeToFamily P := by
   rw [isHyperbolicRelativeToFamily_iff, isHyperbolicRelativeToFamily_iff,
@@ -266,18 +268,20 @@ theorem isHyperbolicRelativeToFamily_iff_of_isEmpty [IsEmpty ι] :
 namespace IsHyperbolicRelativeToFamily
 
 /-- The members of a peripheral family are infinite. -/
-theorem infinite (h : IsHyperbolicRelativeToFamily P) (i : ι) : Infinite (P i) :=
+theorem infinite_apply (h : IsHyperbolicRelativeToFamily P) (i : ι) : Infinite (P i) :=
   h.isHyperbolicRelativeTo.infinite_of_mem (apply_mem_familyConjugates P i)
 
 /-- A peripheral family is finite. -/
 theorem finite (h : IsHyperbolicRelativeToFamily P) : Finite ι := by
   obtain ⟨𝒦, -, h𝒦, hP⟩ := h.isHyperbolicRelativeTo.exists_finite_forall_exists_conj_smul_mem
-  choose g hg using fun i ↦ hP _ (apply_mem_familyConjugates P i)
-  have := h𝒦.to_subtype
-  refine .of_injective (fun i ↦ (⟨_, hg i⟩ : 𝒦)) fun i j hij ↦
-    pairwiseNotConj_iff.1 h.pairwiseNotConj i j ((g j)⁻¹ * g i) ?_
-  rw [map_mul, mul_smul, map_inv, inv_smul_eq_iff]
-  exact congrArg Subtype.val hij
+  -- The members represent distinct conjugacy classes, each of which has a representative in `𝒦`.
+  have : Finite (range fun i ↦
+      (Quotient.mk'' (P i) : orbitRel.Quotient (ConjAct G) (Subgroup G))) := by
+    refine ((h𝒦.image Quotient.mk'').subset (range_subset_iff.2 fun i ↦ ?_)).to_subtype
+    obtain ⟨g, hg⟩ := hP _ (apply_mem_familyConjugates P i)
+    rw [← Subgroup.toConjAct_smul_eq_mulAut_conj_smul] at hg
+    exact ⟨_, hg, orbitRel.Quotient.quotient_smul_eq⟩
+  exact .of_injective_finite_range (pairwiseNotConj_iff_injective.1 h.pairwiseNotConj)
 
 /-- Hyperbolicity relative to a family is transported along group isomorphisms. -/
 theorem map (h : IsHyperbolicRelativeToFamily P) (φ : G ≃* H) :
@@ -287,13 +291,21 @@ theorem map (h : IsHyperbolicRelativeToFamily P) (φ : G ≃* H) :
 
 end IsHyperbolicRelativeToFamily
 
+/-- Hyperbolicity relative to a family is invariant under group isomorphisms. -/
+theorem _root_.MulEquiv.isHyperbolicRelativeToFamily_map_iff (φ : G ≃* H) :
+    IsHyperbolicRelativeToFamily (fun i ↦ (P i).map φ.toMonoidHom) ↔
+      IsHyperbolicRelativeToFamily P := by
+  rw [isHyperbolicRelativeToFamily_iff, isHyperbolicRelativeToFamily_iff,
+    pairwiseNotConj_map_iff, ← image_map_familyConjugates,
+    φ.isHyperbolicRelativeTo_image_map_iff]
+
 /-! ### The two extreme cases -/
 
-/-- **Hyperbolic groups are hyperbolic relative to the empty set.** The graph is the Cayley graph of
-a finite generating set. -/
+/-- **Hyperbolic groups are hyperbolic relative to the empty set.** -/
 theorem IsHyperbolic.isHyperbolicRelativeTo_empty [h : IsHyperbolic G] :
     IsHyperbolicRelativeTo G ∅ := by
   classical
+  -- The group acts on the Cayley graph of a finite generating set.
   obtain ⟨S, hS, hclosure, hδ⟩ := isHyperbolic_iff_exists_isRipsHyperbolicWith.1 h
   have hstab : infiniteStabilizers G G = ∅ := infiniteStabilizers_eq_empty_iff.2 fun g ↦ by
     rw [IsCancelSMul.stabilizer_eq_bot]
@@ -317,12 +329,13 @@ theorem IsHyperbolic.isHyperbolicRelativeTo_empty [h : IsHyperbolic G] :
     simp only [mem_ofPred_eq, Sym2.map_mk, smul_eq_mul, Sym2.eq_iff, mul_eq_right] at hg
     exact hg.imp And.left fun hg ↦ eq_mul_inv_of_mul_eq hg.1
 
-/-- **An infinite group is hyperbolic relative to itself**, and a finite one is not. The graph has
-one vertex and no edges. -/
+/-- **An infinite group is hyperbolic relative to itself**, and a finite one is not. -/
+@[simp]
 theorem isHyperbolicRelativeTo_singleton_top_iff :
     IsHyperbolicRelativeTo G {⊤} ↔ Infinite G := by
   have htop : Infinite (⊤ : Subgroup G) ↔ Infinite G := Subgroup.topEquiv.toEquiv.infinite_iff
   refine ⟨fun h ↦ htop.1 (h.infinite_of_mem rfl), fun hG ↦ ?_⟩
+  -- The group acts on the graph with one vertex and no edges.
   have hstab : infiniteStabilizers G PUnit.{1} = {⊤} := by
     have (x : PUnit.{1}) : stabilizer G x = ⊤ := eq_top_iff.2 fun _ _ ↦ rfl
     ext P
