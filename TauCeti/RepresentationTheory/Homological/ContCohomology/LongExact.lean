@@ -333,7 +333,7 @@ the corresponding statements for `S.toTopological`. -/
 
 section DegreeTwo
 
-variable {G : Type u} [Group G] [TopologicalSpace G] [ContinuousMul G]
+variable {G : Type u} [Monoid G] [TopologicalSpace G] [ContinuousMul G]
   {A : Type vA} [AddCommGroup A] [TopologicalSpace A] [DiscreteTopology A]
     [DistribMulAction G A] [ContinuousSMul G A]
   {B : Type vB} [AddCommGroup B] [TopologicalSpace B] [DiscreteTopology B]
@@ -381,7 +381,7 @@ exact sequence of discrete `G`-modules whose second map is multiplication by `n`
 multiplication by `n` is injective on `H²(G, B)` exactly when the connecting map
 `H¹(G, B) → H²(G, A)` is surjective. -/
 theorem nsmul_H2_injective_iff_explicitDelta1_surjective
-    {G : Type u} [Group G] [TopologicalSpace G] [ContinuousMul G]
+    {G : Type u} [Monoid G] [TopologicalSpace G] [ContinuousMul G]
     {A : Type vA} [AddCommGroup A] [TopologicalSpace A] [DiscreteTopology A]
     [DistribMulAction G A] [ContinuousSMul G A]
     {B : Type vB} [AddCommGroup B] [TopologicalSpace B] [DiscreteTopology B]

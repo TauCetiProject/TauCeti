@@ -27,7 +27,9 @@ classes in `H²(G, M)` that are killed by `n` and those that are divisible by `n
 
 Every short exact sequence of discrete modules is an example; `ShortExact.lean` specializes the
 connecting map to that case. In terms of Mathlib's homogeneous cochains, the connecting maps for
-topological coefficients are `CategoryTheory.ShortComplex.TopShortExact.delta`.
+topological coefficients are `CategoryTheory.ShortComplex.TopShortExact.delta`. Those start from a
+short complex of bundled representations of a group in one universe. The explicit groups `H¹` and
+`H²` are formed from unbundled modules over a monoid, and so are the sequences here.
 
 ## Main definitions
 
@@ -130,9 +132,10 @@ def ofNSMul {G : Type*} [Monoid G]
     TopologicalShortExact G M M N where
   incl := { nsmulAddMonoidHom n with map_smul' := fun g m ↦ (smul_comm g n m).symm }
   proj := q
+  -- the underlying function of `incl` is `m ↦ n • m`, by definition
   isEmbedding_incl := ((continuous_nsmul n).isClosedEmbedding hn).isEmbedding
   continuous_proj := hq
-  exact := hker
+  exact m := (hker m).trans (by simp [← DistribMulActionHom.toFun_eq_coe])
   exists_continuous_section :=
     ⟨Function.surjInv hqs, continuous_of_discreteTopology, Function.surjInv_eq hqs⟩
 
@@ -161,23 +164,6 @@ variable {G : Type*} [Monoid G] [TopologicalSpace G]
   [DistribMulAction G B] [ContinuousSMul G B]
   {C : Type*} [AddCommGroup C] [TopologicalSpace C] [DistribMulAction G C]
   (S : TopologicalShortExact G A B C)
-
-omit [ContinuousSMul G B] in
-/-- A `2`-cochain with values in `A` whose image in `B` is a continuous `2`-cocycle is a continuous
-`2`-cocycle. -/
-theorem mem_Z2_of_incl_comp_mem_Z2 [IsTopologicalAddGroup A] {b : G × G → B} (hb : b ∈ Z2 G B)
-    {a : G × G → A} (hab : ∀ p, S.incl (a p) = b p) : a ∈ Z2 G A := by
-  obtain ⟨hc, hz⟩ := mem_Z2_iff.1 hb
-  refine mem_Z2_iff.2 ⟨S.isEmbedding_incl.continuous_iff.2 ?_, fun g h j ↦
-    S.isEmbedding_incl.injective ?_⟩
-  · simpa only [Function.comp_def, hab] using hc
-  · simpa only [map_add, map_smul, hab] using hz g h j
-
-/-- A `2`-cochain with values in `A` that becomes the coboundary of a continuous `1`-cochain in `B`
-is a continuous `2`-cocycle. -/
-theorem mem_Z2_of_incl_comp_eq_d1 [IsTopologicalAddGroup A] [ContinuousMul G] {e : G → B}
-    (he : Continuous e) {a : G × G → A} (hae : ∀ p, S.incl (a p) = d1 G B e p) : a ∈ Z2 G A :=
-  S.mem_Z2_of_incl_comp_mem_Z2 (B2_le_Z2 G B (mem_B2_iff.2 ⟨e, he, rfl⟩)) hae
 
 omit [TopologicalSpace G] [IsTopologicalAddGroup B] [ContinuousSMul G B] in
 /-- The projection to `C` commutes with the differential. -/
@@ -248,9 +234,12 @@ private theorem exists_isDelta1 (x : H1 G C) : ∃ y, S.IsDelta1 x y := by
   obtain ⟨f, rfl⟩ := QuotientAddGroup.mk_surjective x
   obtain ⟨hfc, hf⟩ := mem_Z1_iff.1 f.property
   obtain ⟨e, he, hef⟩ := S.exists_continuous_proj_comp_eq hfc
-  obtain ⟨a, -, hae⟩ := S.exists_continuous_incl_comp_eq (continuous_d1_apply he) fun p ↦ by
+  obtain ⟨a, ha, hae⟩ := S.exists_continuous_incl_comp_eq (continuous_d1_apply he) fun p ↦ by
     rw [S.proj_d1, funext hef, d1_apply_eq_zero_iff.2 hf, Pi.zero_apply]
-  exact ⟨_, f, e, ⟨a, S.mem_Z2_of_incl_comp_eq_d1 he hae⟩, rfl, rfl, he, hef, hae⟩
+  have haZ : a ∈ Z2 G A := mem_Z2_of_continuous_of_injective_comp_mem_Z2
+    (φ := S.incl) S.isEmbedding_incl.injective (map_smul S.incl) ha hae
+    (B2_le_Z2 G B (mem_B2_iff.2 ⟨e, he, rfl⟩))
+  exact ⟨_, f, e, ⟨a, haZ⟩, rfl, rfl, he, hef, hae⟩
 
 /-- **The connecting map** `δ : H¹(G, C) → H²(G, A)`. Lift a continuous `1`-cocycle on `C` to a
 continuous `1`-cochain on `B`; its coboundary comes from a `2`-cocycle on `A`, whose class is the
@@ -272,8 +261,9 @@ private theorem IsDelta1.explicitDelta1_eq {x : H1 G C} {y : H2 G A} (h : S.IsDe
 
 /-- **The connecting map on representatives.** For any continuous lift `e` to `B` of a continuous
 `1`-cocycle `f` on `C`, and any `2`-cocycle `a` on `A` whose image in `B` is the coboundary of `e`,
-`δ [f] = [a]`. A cochain `a` with this property is automatically a continuous cocycle, by
-`TauCeti.ContCohomology.TopologicalShortExact.mem_Z2_of_incl_comp_eq_d1`. -/
+`δ [f] = [a]`. Such an `a` exists by
+`TauCeti.ContCohomology.TopologicalShortExact.exists_continuous_incl_comp_eq` and
+`TauCeti.ContCohomology.mem_Z2_of_continuous_of_injective_comp_mem_Z2`. -/
 theorem explicitDelta1_apply (f : Z1 G C) {e : G → B} (he : Continuous e)
     (hef : ∀ g, S.proj (e g) = (f : G → C) g) (a : Z2 G A)
     (hae : ∀ p, S.incl ((a : G × G → A) p) = d1 G B e p) :
@@ -350,9 +340,11 @@ theorem range_explicitCoeff2_incl :
     obtain ⟨e, he, heu⟩ := S.exists_continuous_proj_comp_eq hu
     have hbe : (b : G × G → B) - d1 G B e ∈ Z2 G B :=
       sub_mem b.property (B2_le_Z2 G B (mem_B2_iff.2 ⟨e, he, rfl⟩))
-    obtain ⟨a, -, hae⟩ := S.exists_continuous_incl_comp_eq (mem_Z2_iff.1 hbe).1 fun p ↦ by
+    obtain ⟨a, ha, hae⟩ := S.exists_continuous_incl_comp_eq (mem_Z2_iff.1 hbe).1 fun p ↦ by
       rw [Pi.sub_apply, map_sub, S.proj_d1, funext heu, hub, S.cocyclesMap2_proj_apply, sub_self]
-    refine ⟨((⟨a, S.mem_Z2_of_incl_comp_mem_Z2 hbe hae⟩ : Z2 G A) : H2 G A), ?_⟩
+    have haZ : a ∈ Z2 G A := mem_Z2_of_continuous_of_injective_comp_mem_Z2
+      (φ := S.incl) S.isEmbedding_incl.injective (map_smul S.incl) ha hae hbe
+    refine ⟨((⟨a, haZ⟩ : Z2 G A) : H2 G A), ?_⟩
     rw [explicitCoeff2_mk, H2pi_eq_iff, mem_B2_iff]
     refine ⟨-e, he.neg, funext fun p ↦ ?_⟩
     rw [Pi.sub_apply, S.cocyclesMap2_incl_apply, hae, map_neg, Pi.neg_apply, Pi.sub_apply,
