@@ -40,14 +40,8 @@ theorem MeasureTheory.IsStoppingTime.exists_stochGraph_eq_of_subset
     (hsub : A ⊆ stochGraph τ) : ∃ σ, IsStoppingTime F σ ∧ stochGraph σ = A := by
   classical
   have h := hτ.measurableSet_snd_stochGraph_inter_of_progressive hA
-  rw [inter_eq_self_of_subset_right hsub] at h
   refine ⟨_, hτ.piecewise_top h, ?_⟩
-  rw [stochGraph_piecewise_top]
-  refine Subset.antisymm ?_ fun p hp ↦ ⟨hsub hp, trivial, mem_image_of_mem _ hp⟩
-  rintro ⟨t, ω⟩ ⟨ht, -, ⟨s, ω'⟩, hs, rfl⟩
-  obtain rfl : t = s :=
-    WithTop.coe_injective ((mem_stochGraph.mp ht).trans (mem_stochGraph.mp (hsub hs)).symm)
-  exact hs
+  rw [stochGraph_piecewise_top_snd_image_inter, inter_eq_self_of_subset_right hsub]
 
 /-- A progressive set covered by countably many stopping-time graphs is the disjoint union
 of stopping-time graphs. The new graphs are subsets of the original ones in order. -/
@@ -80,30 +74,26 @@ private theorem exists_predictable_symmDiff_subset_iUnion_stochGraph
     (hA : MeasurableSet[F.optional] A) :
     ∃ B, MeasurableSet[F.predictable] B ∧ ∃ τ : ℕ → Ω → WithTop ι,
       (∀ n, IsStoppingTime F (τ n)) ∧ A ∆ B ⊆ ⋃ n, stochGraph (τ n) := by
-  let : MeasurableSpace (ι × Ω) := F.predictable
-  let M : MeasurableSpace (ι × Ω) :=
-    { MeasurableSet' := fun S ↦ ∃ B, MeasurableSet[F.predictable] B ∧
-        ∃ τ : ℕ → Ω → WithTop ι, (∀ n, IsStoppingTime F (τ n)) ∧
-          S ∆ B ⊆ ⋃ n, stochGraph (τ n)
-      measurableSet_empty := ⟨∅, .empty, fun _ _ ↦ ⊤, fun _ ↦ isStoppingTime_top F, by simp⟩
-      measurableSet_compl := by
-        rintro _ ⟨B, hB, τ, hτ, hsub⟩
-        exact ⟨_, hB.compl, τ, hτ, by rwa [compl_symmDiff_compl]⟩
-      measurableSet_iUnion := by
-        intro s hs
-        choose B hB τ hτ hsub using hs
-        refine ⟨_, .iUnion hB, fun n ↦ τ (Nat.pairEquiv.symm n).1 (Nat.pairEquiv.symm n).2,
-          fun _ ↦ hτ _ _, iUnion_symmDiff_iUnion_subset.trans ?_⟩
-        rw [Nat.pairEquiv.symm.surjective.iUnion_comp
-          (fun p : ℕ × ℕ ↦ stochGraph (τ p.1 p.2)), iUnion_prod']
-        exact iUnion_mono hsub }
-  have hle : F.optional ≤ M := by
+  let l := Filter.countableGenerate {S | ∃ τ, IsStoppingTime F τ ∧ S = (stochGraph τ)ᶜ}
+  have hle : F.optional ≤ eventuallyMeasurableSpace F.predictable l := by
     rw [F.optional_eq_rayMeasurableSpace, rayMeasurableSpace_le_iff]
     intro τ hτ
-    refine ⟨_, hτ.measurableSet_predictable_lt, fun _ ↦ τ, fun _ ↦ hτ, ?_⟩
-    rw [symmDiff_of_ge (ofPred_subset_ofPred.mpr fun _ h ↦ h.le)]
-    rw [iUnion_const, stochGraph_eq_diff, stochIco_top_eq, stochIoo_top_eq]
-  exact hle _ hA
+    refine ⟨_, hτ.measurableSet_predictable_lt, Filter.eventuallyEqSet_iff.mpr ?_⟩
+    have hg : (stochGraph τ)ᶜ ∈ l := Filter.CountableGenerateSets.basic ⟨τ, hτ, rfl⟩
+    filter_upwards [hg] with p hp
+    simp only [mem_compl_iff, mem_stochGraph] at hp
+    exact (Ne.symm hp).le_iff_lt
+  obtain ⟨B, hB, heq⟩ := hle _ hA
+  obtain ⟨S, hS, hc, hsub⟩ := Filter.mem_countableGenerate_iff.mp
+    (Filter.eventuallyEqSet_iff.mp heq)
+  choose τ hτ hgraph using fun s : S ↦ hS s.property
+  have := hc.to_subtype
+  obtain ⟨σ, hσ, hσeq⟩ := exists_seq_forall_iUnion_stochGraph_eq (isStoppingTime_top F) hτ
+  refine ⟨B, hB, σ, hσ, ?_⟩
+  rw [hσeq, ← compl_subset_compl, compl_iUnion, compl_symmDiff]
+  rw [sInter_eq_iInter] at hsub
+  simp_rw [hgraph] at hsub
+  exact fun _ hp ↦ mem_bihimp_iff.mpr (hsub hp)
 
 /-- A set is optional exactly when its symmetric difference with some predictable set
 is a countable disjoint union of stopping-time graphs. The equality holds pointwise. -/
