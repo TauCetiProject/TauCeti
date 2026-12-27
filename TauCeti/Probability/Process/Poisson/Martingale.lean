@@ -8,9 +8,8 @@ module
 public import TauCeti.Probability.Process.Poisson.Filtered
 public import Mathlib.Probability.Martingale.Basic
 import Mathlib.Probability.ConditionalExpectation
-import Mathlib.MeasureTheory.Function.LpSpace.Basic
 import TauCeti.Probability.Distributions.Poisson.Basic
-import TauCeti.Probability.Martingale.Basic
+import TauCeti.Probability.Martingale.ContinuousStopping
 import TauCeti.Probability.Martingale.SecondMoment
 
 /-!
@@ -21,12 +20,17 @@ For a rate-`α` Poisson process relative to a filtration, the compensated count
 Both processes have every finite moment. The conditional mean and conditional square
 of a compensated increment are zero and `α * (t - s)`, respectively.
 
+If the paths are almost surely right-continuous, optional sampling of the compensated martingale
+shows that the mean of the count at an almost surely bounded stopping time `τ` is `α` times the mean
+of `τ` (`integral_stoppedValue`).
+
 These identities identify the deterministic compensator of a Poisson count and the
 predictable bracket of its compensated martingale once path regularity is available.
 They use independence from the
-entire earlier sigma algebra, not just the Poisson marginal laws. No path regularity,
-completeness or right continuity of the filtration is assumed. In particular the results
-apply after ambient-null augmentation through `IsFilteredPoissonProcess.ambientNullAugmentation`.
+entire earlier sigma algebra, not just the Poisson marginal laws. Completeness or right
+continuity of the filtration is never assumed, and path regularity only for the values at stopping
+times. In particular the results apply after ambient-null augmentation through
+`IsFilteredPoissonProcess.ambientNullAugmentation`.
 The conditional square follows from the martingale identity
 `MeasureTheory.Martingale.condExp_sq`, shared with
 `TauCeti.Probability.IsFilteredPreBrownianReal.condExp_sq`, using centered Poisson increments.
@@ -110,6 +114,38 @@ theorem martingale_compensated (hN : IsFilteredPoissonProcess ℱ α N P) :
   simpa only [hN.integral_eval] using
     hN.stronglyAdapted.martingale_sub_integral_of_indep_sub
       (fun t ↦ (hN.memLp_eval t 1).integrable (by simp)) hN.indep_sub
+
+/-- If the paths of a Poisson process are almost surely right-continuous, its value at a stopping
+time which is almost surely bounded by a deterministic time is integrable. -/
+theorem integrable_stoppedValue (hN : IsFilteredPoissonProcess ℱ α N P)
+    (hrc : ∀ᵐ ω ∂P, IsRightContinuous (N · ω)) {τ : Ω → WithTop ℝ≥0} (hτ : IsStoppingTime ℱ τ)
+    (hb : ∀ᵐ ω ∂P, τ ω ≤ t) : Integrable (stoppedValue N τ) P := by
+  have := hN.isProbabilityMeasure
+  have hX := hN.martingale_compensated.integrable_stoppedValue
+    (hrc.mono fun _ hω ↦ hω.fun_sub (by fun_prop : Continuous _).isRightContinuous)
+    (hτ.min_const t) fun _ ↦ min_le_right _ _
+  have hT := integrable_untopA_of_le hτ.measurable'.aemeasurable hb
+  refine (hX.add (hT.const_mul (α : ℝ))).congr (hb.mono fun ω hω ↦ ?_)
+  simp only [Pi.add_apply, stoppedValue, min_eq_left hω, sub_add_cancel]
+
+/-- **Mean of a Poisson process at a bounded stopping time.** If the paths are almost surely
+right-continuous, the mean of the process of rate `α` at a stopping time `τ` which is almost surely
+bounded by a deterministic time is `α` times the mean of `τ`. -/
+theorem integral_stoppedValue (hN : IsFilteredPoissonProcess ℱ α N P)
+    (hrc : ∀ᵐ ω ∂P, IsRightContinuous (N · ω)) {τ : Ω → WithTop ℝ≥0} (hτ : IsStoppingTime ℱ τ)
+    (hb : ∀ᵐ ω ∂P, τ ω ≤ t) :
+    ∫ ω, stoppedValue N τ ω ∂P = α * ∫ ω, ((τ ω).untopA : ℝ) ∂P := by
+  have := hN.isProbabilityMeasure
+  -- The compensated process has the same mean at `min τ t` as at `t`, and this mean is zero.
+  have hX := hN.martingale_compensated.setIntegral_stoppedValue_eq
+    (hrc.mono fun _ hω ↦ hω.fun_sub (by fun_prop : Continuous _).isRightContinuous)
+    (hτ.min_const t) (fun _ ↦ min_le_right _ _) MeasurableSet.univ
+  simp only [Measure.restrict_univ] at hX
+  rw [integral_sub ((hN.memLp_eval t 1).integrable (by simp)) (integrable_const _),
+    hN.integral_eval, integral_const, probReal_univ, one_smul, sub_self] at hX
+  rw [← sub_eq_zero, ← integral_const_mul, ← integral_sub (hN.integrable_stoppedValue hrc hτ hb)
+    ((integrable_untopA_of_le hτ.measurable'.aemeasurable hb).const_mul _), ← hX]
+  exact integral_congr_ae (hb.mono fun ω hω ↦ by simp only [stoppedValue, min_eq_left hω])
 
 /-- A compensated Poisson increment has conditional mean zero given the past. -/
 theorem condExp_sub_sub_mul (hN : IsFilteredPoissonProcess ℱ α N P) (hst : s ≤ t) :
