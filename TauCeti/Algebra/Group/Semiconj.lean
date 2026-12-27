@@ -45,6 +45,8 @@ with the `Commute` specialization `Commute.apply_apply`). When the maps also pre
   `(u, F)` is replaced by `(g * u * g⁻¹, g * F * (θ g)⁻¹)`.
 * `MonoidHom.semiconjBy_map_inv_of_map_conj_eq_pow`: if `u (φ τ φ⁻¹) = u τ ^ q` for a monoid
   hom `u` out of a group, then `u φ⁻¹` semiconjugates `u τ ^ q` to `u τ`.
+* `TauCeti.pow_mul_mul_inv_pow_of_mul_mul_inv_eq_pow`: if `s * t * s⁻¹ = t ^ q` in a group, then
+  `s ^ j * t * (s ^ j)⁻¹ = t ^ q ^ j`.
 * `Set.pow_mul_mul_inv_mem_of_forall`, `Set.inv_pow_mul_mul_mem_of_forall`: a set stable under
   conjugation by `t`, or by `t⁻¹`, is stable under conjugation by its powers.
 * `SemiconjBy.apply_apply`, `Commute.apply_apply`: pointwise form `g (A v) = B (g v)` (resp.
@@ -123,6 +125,18 @@ theorem MonoidHom.semiconjBy_map_inv_of_map_conj_eq_pow {G M : Type*} [Group G] 
   rw [SemiconjBy, ← h, ← map_mul, ← map_mul]
   congr 1
   group
+
+namespace TauCeti
+
+/-- If `s * t * s⁻¹ = t ^ q` in a group, then `s ^ j * t * (s ^ j)⁻¹ = t ^ q ^ j`. -/
+theorem pow_mul_mul_inv_pow_of_mul_mul_inv_eq_pow {G : Type*} [Group G] {s t : G} {q : ℕ}
+    (h : s * t * s⁻¹ = t ^ q) (j : ℕ) : s ^ j * t * (s ^ j)⁻¹ = t ^ q ^ j := by
+  have h1 := (MonoidHom.semiconjBy_map_inv_of_map_conj_eq_pow (u := MonoidHom.id G) h)
+    |>.pow_left_pow_pow j
+  rw [MonoidHom.id_apply, MonoidHom.id_apply, inv_pow] at h1
+  rw [mul_assoc, ← h1.eq, mul_inv_cancel_left]
+
+end TauCeti
 
 /-- A set stable under conjugation by `t` is stable under conjugation by the powers of `t`. -/
 theorem Set.pow_mul_mul_inv_mem_of_forall {G : Type*} [Group G] {s : Set G} {t : G}

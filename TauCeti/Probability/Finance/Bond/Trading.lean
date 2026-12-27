@@ -75,11 +75,8 @@ theorem vectorMeasureIcc_bondPrice (hr : ContinuousOn r (Icc 0 T)) (hT : 0 ≤ T
     (fun t ht ↦ (continuousOn_bondPrice hr β₀ t ht).mono
       (Icc_subset_Icc_left ht.1)) _).2
   constructor
-  · ext s hs : 1
-    rw [VectorMeasure.restrict_apply _ measurableSet_Ioc hs,
-      withDensityᵥ_apply hint (hs.inter measurableSet_Ioc), withDensityᵥ_apply hint hs]
-    rw [Measure.restrict_restrict_of_subset inter_subset_right,
-      Measure.restrict_restrict hs]
+  · rw [restrict_withDensityᵥ hint measurableSet_Ioc, Measure.restrict_restrict measurableSet_Ioc,
+      inter_self]
   · intro t ht
     rw [withDensityᵥ_apply hint measurableSet_Ioc,
       Measure.restrict_restrict_of_subset (Ioc_subset_Ioc_right ht.2),

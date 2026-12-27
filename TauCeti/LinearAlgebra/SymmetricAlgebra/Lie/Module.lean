@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Lie.Abelian
 public import TauCeti.LinearAlgebra.SymmetricAlgebra.Derivation.OfEnd
+public import TauCeti.LinearAlgebra.SymmetricAlgebra.Derivation.PDeriv
 public import TauCeti.LinearAlgebra.SymmetricAlgebra.Grading
 import TauCeti.Algebra.DirectSum.Internal
 import TauCeti.RingTheory.Derivation.Basic
@@ -49,6 +50,10 @@ functions `S(L*)^L` with the Weyl-invariant polynomial functions on a Cartan sub
 ## Main results
 
 * `TauCeti.SymmetricAlgebra.lieModuleDerivation_ι`: `x` sends a generator `ι m` to `ι ⁅x, m⁆`.
+* `TauCeti.SymmetricAlgebra.lieModuleDerivation_pderiv`: the commutator of the action of `x` with
+  the derivative along a linear form `φ` is the derivative along `⁅x, φ⁆`.
+* `TauCeti.SymmetricAlgebra.lift_lieModuleDerivation`: the derivative of a function along the
+  action of `x`, evaluated at a linear form.
 * `LieModuleHom.map_apply_lieModuleDerivation`: naturality under Lie module maps.
 * `LieHom.map_apply_lieModuleDerivation`: naturality of the adjoint action under Lie algebra maps.
 * `TauCeti.SymmetricAlgebra.lieModuleDerivation_mem_homogeneousSubmodule`: the action preserves
@@ -139,6 +144,31 @@ theorem lieModuleDerivation_decompose (x : L) (p : S) (n : ℕ) :
     (lieModuleDerivation R L M x).toLinearMap.toAddMonoidHom id
     Function.injective_id (fun _ _ hq ↦ lieModuleDerivation_mem_homogeneousSubmodule R L M x hq)
     n p
+
+section PDeriv
+
+variable {R L M}
+
+/-- The commutator of the action of `x : L` on `S(M)` with the derivative along a linear form `φ`
+on `M` is the derivative along `⁅x, φ⁆`. -/
+theorem lieModuleDerivation_pderiv (x : L) (φ : Module.Dual R M) (p : S) :
+    lieModuleDerivation R L M x (pderiv φ p) =
+      pderiv φ (lieModuleDerivation R L M x p) + pderiv ⁅x, φ⁆ p := by
+  have h : ⁅lieModuleDerivation R L M x, pderiv φ⁆ = pderiv ⁅x, φ⁆ :=
+    derivation_ext fun m ↦ by simp [Derivation.commutator_apply]
+  rw [← h, Derivation.commutator_apply, add_sub_cancel]
+
+/-- The action of `x : L` on a polynomial function, evaluated at a linear form `φ`, is minus the
+derivative along the infinitesimal motion `⁅x, φ⁆` of `φ`. -/
+theorem lift_lieModuleDerivation (x : L) (φ : Module.Dual R M) (p : S) :
+    lift φ (lieModuleDerivation R L M x p) = -lift φ (pderiv ⁅x, φ⁆ p) := by
+  induction p using _root_.SymmetricAlgebra.induction with
+  | algebraMap r => simp
+  | ι m => simp
+  | mul p q hp hq => simp only [Derivation.leibniz, smul_eq_mul, map_add, map_mul, hp, hq]; ring
+  | add p q hp hq => simp only [map_add, hp, hq, neg_add]
+
+end PDeriv
 
 section Naturality
 

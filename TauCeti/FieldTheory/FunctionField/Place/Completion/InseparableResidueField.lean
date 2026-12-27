@@ -31,7 +31,7 @@ no coefficient field over `k` and no `k`-linear identification of `𝒪̂_P` wit
 
 The hypotheses hold over every imperfect field. If `a ∈ k` is not a `p`-th power, the polynomial
 `X ^ p - a` is irreducible, and at its place on `k(x)` the function `x ^ p - a` is a prime element.
-For example, `a` may be the variable of `k = 𝔽_p(a)` (`TauCeti.ratFunc_pow_ne_X`). Expansions and
+For example, `a` may be the variable of `k = 𝔽_p(a)` (`RatFunc.pow_ne_X`). Expansions and
 residues at places with inseparable residue field therefore cannot be set up over `k` in the way
 they are at places with separable residue field. A coefficient field that is only linear over the
 prime field still exists (`TauCeti.Place.exists_completionResidueFieldSection`), and through it
@@ -179,7 +179,7 @@ private theorem ord_adicOfIrreducible_X_pow_sub_algebraMap :
 `k`**: the residue field `k[X] / (X ^ p - a)` has no copy over `k` in the completed valuation
 ring. For `p` prime, `X ^ p - a` is irreducible as soon as `a` is not a `p`-th power
 (`irreducible_X_pow_sub_C_of_prime`), so this happens over every imperfect field, for example
-over `𝔽_p(a)` (`TauCeti.ratFunc_pow_ne_X`). The hypothesis `p ≠ 1` excludes characteristic
+over `𝔽_p(a)` (`RatFunc.pow_ne_X`). The hypothesis `p ≠ 1` excludes characteristic
 zero, where the place of `X - a` is rational. -/
 theorem isEmpty_completionIntegers_algEquiv_powerSeries_adicOfIrreducible_X_pow_sub_C
     (hp : p ≠ 1) :

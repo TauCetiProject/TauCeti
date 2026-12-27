@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Probability.Moments.SubGaussian
 import TauCeti.Analysis.Normed.Group.Real
+import TauCeti.Analysis.SpecialFunctions.Log.ScaledExp
 import TauCeti.MeasureTheory.Measure.Real
 import TauCeti.MeasureTheory.Measure.Tail
 import TauCeti.Probability.Moments.SubGaussian.LinearForms
@@ -141,9 +142,6 @@ theorem measure_max_abs_gt_le {Ω ι : Type*} [MeasurableSpace Ω] {μ : Measure
       2 * exp (-t) := by
   have : IsFiniteMeasure μ := (hZ _ hs.choose_spec).isFiniteMeasure
   have hN : (0 : ℝ) < s.card := by exact_mod_cast hs.card_pos
-  -- Each of the `s.card` terms of the union bound is `2 exp (-t) / s.card`.
-  have hexp : exp (-(Real.log s.card + t)) = exp (-t) / s.card := by
-    rw [neg_add_rev, ← sub_eq_add_neg, Real.exp_sub, Real.exp_log hN]
   set r := √(2 * c * (Real.log s.card + t))
   have hset : {ω | r < s.sup' hs (fun j ↦ |Z j ω|)} = ⋃ j ∈ s, {ω | r < |Z j ω|} := by
     ext ω
@@ -156,7 +154,8 @@ theorem measure_max_abs_gt_le {Ω ι : Type*} [MeasurableSpace Ω] {μ : Measure
     _ ≤ ∑ _j ∈ s, 2 * exp (-(Real.log s.card + t)) :=
         Finset.sum_le_sum fun j hj ↦ (hZ j hj).measureReal_abs_gt_sqrt_le _
     _ = 2 * exp (-t) := by
-        rw [Finset.sum_const, nsmul_eq_mul, hexp]
+        -- Each of the `s.card` terms of the union bound is `2 exp (-t) / s.card`.
+        rw [Finset.sum_const, nsmul_eq_mul, Real.exp_neg_log_add hN]
         field_simp
 
 end TauCeti
