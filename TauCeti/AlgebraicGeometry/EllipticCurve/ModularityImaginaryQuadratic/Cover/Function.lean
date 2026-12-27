@@ -129,6 +129,15 @@ theorem ord_coverFunction_zsmul_eq_one (n : ℤ) (R : W.Point)
   simp [WeilDivisor.pointDifference, WeilDivisor.coeff_sub, WeilDivisor.coeff_zsmul, hS, hR, hnegR]
 
 /-- If the marked point `n • R` is distinct from its negative and from both `R` and `-R`, then
+the cover function is not the constant `-1`, since it has a zero there. -/
+theorem coverFunction_ne_neg_one (n : ℤ) (R : W.Point)
+    (hS : n • R ≠ -(n • R)) (hR : n • R ≠ R) (hnegR : n • R ≠ -R) :
+    (W.coverFunction n R : W.FunctionField) ≠ -1 := fun h ↦ by
+  have h1 := W.ord_coverFunction_zsmul_eq_one n R hS hR hnegR
+  rw [h, Place.ord_neg, Place.ord_one] at h1
+  exact zero_ne_one h1
+
+/-- If the marked point `n • R` is distinct from its negative and from both `R` and `-R`, then
 the cover function has a simple pole at `-(n • R)`. -/
 theorem ord_coverFunction_neg_zsmul_eq_neg_one (n : ℤ) (R : W.Point)
     (hS : n • R ≠ -(n • R)) (hR : n • R ≠ R) (hnegR : n • R ≠ -R) :

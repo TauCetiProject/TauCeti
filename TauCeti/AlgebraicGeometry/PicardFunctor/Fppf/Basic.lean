@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.PicardFunctor.Relative
 import TauCeti.AlgebraicGeometry.LineBundle.Zariski.Cohomology
 import TauCeti.AlgebraicGeometry.Sites.Fppf.Covering
+import TauCeti.AlgebraicGeometry.Sites.Fppf.Field
 public import Mathlib.Algebra.Category.Grp.Colimits
 public import Mathlib.Algebra.Category.Grp.EquivalenceGroupAddGroup
 public import Mathlib.Algebra.Category.Grp.Limits
@@ -16,7 +17,6 @@ public import Mathlib.AlgebraicGeometry.Sites.Fpqc
 public import Mathlib.CategoryTheory.HomCongr
 public import Mathlib.CategoryTheory.ShrinkYoneda
 public import Mathlib.CategoryTheory.Sites.LeftExact
-import TauCeti.AlgebraicGeometry.Morphisms.FiniteType.Basic
 import TauCeti.CategoryTheory.Sites.LocallyBijective
 import TauCeti.CategoryTheory.Sites.Whiskering
 
@@ -552,22 +552,12 @@ theorem exists_isFinite_relativePicardToFppfSheaf_app_eq {k : Type u} [Field k]
         (relativePicardAddPresheafMk f (op (Over.mk (e ≫ g))) a) =
           (relativePicardFppfSheaf f).obj.map
             (Over.homMk e : Over.mk (e ≫ g) ⟶ Over.mk g).op s := by
-  obtain ⟨𝒰, h𝒰⟩ := exists_fppfCover_relativePicardToFppfSheaf_app_eq_map f s
-  obtain ⟨p⟩ : Nonempty (Spec (CommRingCat.of k)) := inferInstance
-  obtain ⟨i, x, -⟩ := 𝒰.exists_eq p
-  have : LocallyOfFinitePresentation (𝒰.f i) := (𝒰.map_prop i).2
-  have : Nonempty (𝒰.X i) := ⟨x⟩
-  obtain ⟨K, _, e, he⟩ := (𝒰.f i).exists_finite_extension_point
-  obtain ⟨a, ha⟩ := h𝒰 i
-  -- Pull the line bundle on the member of the cover back to the finite point `e` of that member.
-  let U : Over S := Over.mk (𝒰.f i ≫ g)
-  let j : Over.mk ((e ≫ 𝒰.f i) ≫ g) ⟶ U := Over.homMk e (Category.assoc _ _ _).symm
-  refine ⟨K, inferInstance, e ≫ 𝒰.f i, he,
-    LineBundleClass.pullback ((Over.pullback f).map j).left a, ?_⟩
-  refine (relativePicardFppfSheaf_map_toFppfSheaf_mk f j a).symm.trans ?_
-  refine (congrArg ((relativePicardFppfSheaf f).obj.map j.op) ha).trans ?_
-  rw [← Functor.map_comp_apply, ← op_comp]
-  exact congrArg (fun φ : Over.mk ((e ≫ 𝒰.f i) ≫ g) ⟶ Over.mk g ↦
-    (relativePicardFppfSheaf f).obj.map φ.op s) (Over.OverMorphism.ext rfl)
+  have hl : Presheaf.IsLocallySurjective (Scheme.fppfTopology.over S)
+    (relativePicardToFppfSheaf f) := inferInstance
+  obtain ⟨K, _, _, _, c, hc⟩ :=
+    Scheme.exists_finite_extension_of_mem_fppfTopology_over k g (hl.imageSieve_mem s)
+  obtain ⟨a, rfl⟩ := relativePicardAddPresheafMk_surjective f _ c
+  exact ⟨K, inferInstance, Spec.map (CommRingCat.ofHom (algebraMap k K)),
+    (IsFinite.SpecMap_iff _).2 (RingHom.finite_algebraMap.2 inferInstance), a, hc⟩
 
 end TauCeti.AlgebraicGeometry

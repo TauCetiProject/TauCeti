@@ -18,6 +18,8 @@ public import Mathlib.Algebra.Group.Action.Defs
   restriction along a scalar tower.
 * `TauCeti.smul_smul_eq_mul_mul_inv_smul_smul`: acting by `g` carries the action of `n` to the
   action of the conjugate `g * n * g⁻¹`.
+* `TauCeti.smul_smul_eq_of_smul_eq`: the translate by `g` of a point that `e x` fixes is fixed by
+  `e (g • x)`, for a family of scalars with `g • e x = e (g • x)`.
 -/
 
 public section
@@ -44,5 +46,12 @@ theorem smulCommClass_of_isScalarTower {R S : Type*} (T : Type*) {M : Type*}
 theorem smul_smul_eq_mul_mul_inv_smul_smul {G Ω : Type*} [Group G] [MulAction G Ω] (g n : G)
     (a : Ω) : g • n • a = (g * n * g⁻¹) • g • a := by
   rw [smul_smul, smul_smul, inv_mul_cancel_right]
+
+/-- Let `g • e x = e (g • x)`. If `e x` fixes `m`, then `e (g • x)` fixes the translate `g • m`. For
+idempotents this says that `g` maps the component `e x • M` to the component `e (g • x) • M`. -/
+theorem smul_smul_eq_of_smul_eq {G S M X : Type*} [SMul G X] [SMul G S] [SMul G M] [SMul S M]
+    [SMulDistribClass G S M] {e : X → S} (hG : ∀ (g : G) x, g • e x = e (g • x)) {x : X} {m : M}
+    (hm : e x • m = m) (g : G) : e (g • x) • g • m = g • m := by
+  rw [← hG, ← smul_distrib_smul, hm]
 
 end TauCeti

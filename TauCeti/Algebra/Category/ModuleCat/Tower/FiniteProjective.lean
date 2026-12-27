@@ -36,7 +36,7 @@ namespace TauCeti.CompactCoefficients.Tower
 
 /-- Semilinear restrictions between finite projective modules over a tower of complete normed
 rings have vanishing `lim¹` if ring restrictions are continuous with dense range and each
-module restriction generates its target over the smaller ring. -/
+module restriction has image spanning the target over the target ring `R n`. -/
 theorem subsingleton_limOne_of_finite_projective
     {R : ℕ → Type*} {M : ℕ → Type*} [∀ n, NormedRing (R n)] [∀ n, CompleteSpace (R n)]
     [∀ n, AddCommGroup (M n)] [∀ n, Module (R n) (M n)]
@@ -45,7 +45,7 @@ theorem subsingleton_limOne_of_finite_projective
     (hc : ∀ n, Continuous (σ n)) (hd : ∀ n, DenseRange (σ n))
     (hspan : ∀ n, Submodule.span (R n) (Set.range (t n)) = ⊤) :
     Subsingleton (Tower.mk M (fun n ↦ (t n).toAddMonoidHom)).limOne := by
-  choose p hp using fun n ↦ Module.Finite.exists_norm_of_projective (R n) (M n)
+  choose p hp using fun n ↦ TauCeti.exists_norm_of_finite_projective (R n) (M n)
   let : ∀ n, NormedAddCommGroup (M n) := fun n ↦ (p n).toNormedAddCommGroup
   have : ∀ n, IsModuleTopology (R n) (M n) := hp
   have : ∀ n, CompleteSpace (M n) :=

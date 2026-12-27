@@ -5,10 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Normed.MulAction
+public import Mathlib.Analysis.Normed.Ring.Basic
 public import Mathlib.RingTheory.Finiteness.Projective
 public import Mathlib.Topology.Algebra.Module.ModuleTopology
+import Mathlib.Analysis.Normed.Operator.LinearIsometry
 import Mathlib.Analysis.Normed.Ring.Lemmas
+import TauCeti.Topology.Algebra.Module.ModuleTopology
 
 /-!
 # Norms on finite projective modules
@@ -22,25 +24,18 @@ public section
 
 /-- A finite projective module over a normed ring admits a norm inducing its module topology.
 Pull back a finite product norm along a linear section of a finite free presentation. -/
-theorem Module.Finite.exists_norm_of_projective (R M : Type*) [NormedRing R]
+theorem TauCeti.exists_norm_of_finite_projective (R M : Type*) [NormedRing R]
     [AddCommGroup M] [Module R M] [Module.Finite R M] [Module.Projective R M] :
     ∃ p : AddGroupNorm M, let := p.toNormedAddCommGroup
       IsModuleTopology R M := by
   obtain ⟨n, f, g, -, hg, hfg⟩ := Module.Finite.exists_comp_eq_id_of_projective R M
-  have hf : @Continuous _ _ _ (moduleTopology R M) f := by
-    let := moduleTopology R M
-    have := ModuleTopology.continuousAdd R M
-    exact IsModuleTopology.continuous_of_linearMap f
   let := NormedAddCommGroup.induced M (Fin n → R) g hg
   let p := normAddGroupNorm M
   refine ⟨p, ?_⟩
   let := p.toNormedAddCommGroup
-  have hn (x : M) : ‖x‖ = ‖g x‖ := rfl
-  have : IsBoundedSMul R M := .of_norm_smul_le fun r x ↦ by
-    rw [hn, map_smul, hn]
-    exact norm_smul_le r (g x)
-  apply IsModuleTopology.of_continuous_id
-  have hgc : Continuous g := (AddMonoidHomClass.isometry_of_norm g fun x ↦ (hn x).symm).continuous
-  have heq : f ∘ g = id := congr(↑$hfg)
-  rw [← heq]
-  exact @Continuous.comp M (Fin n → R) M _ _ (moduleTopology R M) g f hf hgc
+  have : IsModuleTopology R (LinearMap.range g) := by
+    refine IsModuleTopology.submodule_of_retraction _ (g.rangeRestrict.comp f) ?_
+    rintro ⟨_, x, rfl⟩
+    exact Subtype.ext (congrArg g (DFunLike.congr_fun hfg x))
+  let e : M →ₗᵢ[R] (Fin n → R) := ⟨g, fun _ ↦ rfl⟩
+  exact IsModuleTopology.iso e.equivRange.toContinuousLinearEquiv.symm
