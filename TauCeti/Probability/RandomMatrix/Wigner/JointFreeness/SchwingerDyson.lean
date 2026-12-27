@@ -199,7 +199,8 @@ private theorem norm_trace_value_sub_le (hR : IsWordBound D x R)
           value D x (w.take i) := by
     rw [sub_mul, sub_sub_cancel]
   rw [hsplit, mul_sub, trace_sub, mul_sub]
-  refine (norm_sub_le _ _).trans (add_le_add_right ?_ _)
+  refine (norm_sub_le _ _).trans ?_
+  gcongr
   calc _ ≤ 2 * (Real.sqrt n)⁻¹ * R *
         ((2 * w.length * (Real.sqrt n)⁻¹ * R ^ w.length) * R ^ w.length) := by
         refine (norm_mul_le_of_norm_le_one_left (norm_mark_le _ _) _).trans
@@ -820,13 +821,10 @@ private theorem norm_integral_trace_letter_mul_value_sub_le (hn : 0 < n) (hX : i
         (card_finStrictUpper_le_sqrt_pow n) le_rfl)
     rw [Real.sq_sqrt n.cast_nonneg, sum_add_distrib, sum_comm]
     simp only [← mul_sum, sum_add_distrib, sum_const, card_univ, Fintype.card_fin, nsmul_eq_mul]
-    have hγ := (sum_le_sum fun (i : Fin w.length) (_ : i ∈ univ) ↦
-      sum_integral_norm_mul_norm_le hXm hR hRi₂ (htk i) (hdr i)).trans_eq (sum_const _)
-    refine (add_le_add_left (add_le_add_left (add_le_add_right (mul_le_mul_of_nonneg_left
-      (mul_le_mul_of_nonneg_left (add_le_add_left hγ _) hs0) (inv_nonneg.2 n.cast_nonneg)) _) _)
-        _).trans_eq ?_
-    rw [card_univ, Fintype.card_fin, nsmul_eq_mul]
-    ring
+    grw [sum_le_sum fun (i : Fin w.length) (_ : i ∈ univ) ↦
+      sum_integral_norm_mul_norm_le hXm hR hRi₂ (htk i) (hdr i)]
+    rw [sum_const, card_univ, Fintype.card_fin, nsmul_eq_mul]
+    exact le_of_eq (by ring)
 
 omit [Countable κ] in
 /-- **The variance bound, in coordinates.** -/
