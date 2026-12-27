@@ -227,6 +227,13 @@ at `a j` exceeds `-1`. -/
 def schwarzChristoffelVertex (a e : ι → ℝ) (z₀ : UpperHalfPlane) (j : ι) : ℂ :=
   limUnder (𝓝[upperHalfPlaneSet] ((a j : ℂ))) (schwarzChristoffelPrimitive a e z₀)
 
+/-- The Schwarz--Christoffel vertex is, by definition, the limit of the primitive at the prevertex
+from the upper half-plane. -/
+theorem schwarzChristoffelVertex_eq_limUnder (a e : ι → ℝ) (z₀ : UpperHalfPlane) (j : ι) :
+    schwarzChristoffelVertex a e z₀ j =
+      limUnder (𝓝[upperHalfPlaneSet] ((a j : ℂ))) (schwarzChristoffelPrimitive a e z₀) := by
+  rfl
+
 /-- Coincident prevertices carry the same vertex: `schwarzChristoffelVertex` depends on the index
 `j` only through the prevertex `a j`. -/
 theorem schwarzChristoffelVertex_congr (a e : ι → ℝ) (z₀ : UpperHalfPlane) {j k : ι}

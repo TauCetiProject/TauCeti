@@ -101,10 +101,10 @@ theorem schwarzChristoffelBoundary_injective_of_edge_intersections
   · exact hrightImage ▸ ⟨x, hx, rfl⟩
   · obtain ⟨i, hi⟩ := hmem y hy
     exact (hleft i (B y) hi (by simpa only [L, u] using hyL)).trans
-      (schwarzChristoffelBoundary_apply_prevertex a e z₀ 0 (hfinite 0)).symm
+      (schwarzChristoffelBoundary_apply_prevertex a e z₀ 0).symm
   · obtain ⟨i, hi⟩ := hmem y hy
     exact (hright i (B y) hi (by simpa only [R] using hyR)).trans
-      (schwarzChristoffelBoundary_apply_prevertex a e z₀ _ (hfinite _)).symm
+      (schwarzChristoffelBoundary_apply_prevertex a e z₀ _).symm
 
 end TauCeti
 

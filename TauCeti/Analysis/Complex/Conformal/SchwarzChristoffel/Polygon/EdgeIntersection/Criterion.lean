@@ -91,7 +91,7 @@ theorem schwarzChristoffelBoundary_injective_of_polygon_edge_intersections
       have hya : y = a 0 := hbounded
         ⟨(lt_of_not_ge hy₀).le, (lt_of_not_ge hyn).le⟩
         ⟨le_rfl, ha.monotone (Fin.zero_le _)⟩
-        (hyL.trans (schwarzChristoffelBoundary_apply_prevertex a e z₀ 0 (hfinite 0)).symm)
+        (hyL.trans (schwarzChristoffelBoundary_apply_prevertex a e z₀ 0).symm)
       exact (lt_of_not_ge hy₀).ne' hya
   · by_cases hyn : a (Fin.last (n + 1)) ≤ y
     · obtain ⟨i, hi⟩ := exists_mem_edgeSet_schwarzChristoffelBoundary_of_mem_Icc a e z₀
@@ -103,7 +103,7 @@ theorem schwarzChristoffelBoundary_injective_of_polygon_edge_intersections
       have hxa : x = a (Fin.last (n + 1)) := hbounded
         ⟨(lt_of_not_ge hx₀).le, (lt_of_not_ge hxn).le⟩
         ⟨ha.monotone (Fin.zero_le _), le_rfl⟩
-        (hxR.trans (schwarzChristoffelBoundary_apply_prevertex a e z₀ _ (hfinite _)).symm)
+        (hxR.trans (schwarzChristoffelBoundary_apply_prevertex a e z₀ _).symm)
       exact (lt_of_not_ge hxn).ne hxa
     · exact hxy.ne (hbounded
         ⟨(lt_of_not_ge hx₀).le, (lt_of_not_ge hxn).le⟩
@@ -151,7 +151,7 @@ theorem schwarzChristoffelBoundary_ne_vertexAtInfinity_of_left_edge_intersection
     exact (hleft i _ hi (heq ▸ hv)).symm.trans heq
   exact (schwarzChristoffelBoundary_ne_vertexAtInfinity_of_forall_ge
     a e z₀ (hfinite 0) hfirst hS)
-    ((schwarzChristoffelBoundary_apply_prevertex a e z₀ 0 (hfinite 0)).trans hLV)
+    ((schwarzChristoffelBoundary_apply_prevertex a e z₀ 0).trans hLV)
 
 /-- A side-intersection criterion for simplicity of the compactified
 Schwarz--Christoffel boundary. The finite prevertices are strictly ordered, their exponents
