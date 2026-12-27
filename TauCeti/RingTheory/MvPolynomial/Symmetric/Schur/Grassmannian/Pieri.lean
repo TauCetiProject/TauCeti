@@ -124,22 +124,27 @@ structure IsGrassmannianColumnPieri (σ : Set.Iic (YoungDiagram.rect n m) → A)
 variable {σ : Set.Iic (YoungDiagram.rect n m) → A}
 
 open scoped Classical in
+/-- Applying the Pieri rule to the empty diagram gives the class of the unique strip. -/
+private theorem apply_eq_of_pieri_bot {a : A} {P : YoungDiagram → YoungDiagram → Prop} {k : ℕ}
+    {μ : Set.Iic (YoungDiagram.rect n m)} (hbot : σ ⊥ = 1)
+    (hpieri : a * σ ⊥ = ∑ ν : Set.Iic (YoungDiagram.rect n m) with
+      P ν.val (⊥ : Set.Iic (YoungDiagram.rect n m)).val ∧
+        ν.val.card = (⊥ : Set.Iic (YoungDiagram.rect n m)).val.card + k, σ ν)
+    (hstrip : ∀ ν : YoungDiagram, P ν ⊥ ∧ ν.card = k ↔ ν = μ.val) : σ μ = a := by
+  simp only [hbot, mul_one, Set.Iic.coe_bot, YoungDiagram.card_bot, zero_add] at hpieri
+  rw [filter_congr (fun (ν : Set.Iic (YoungDiagram.rect n m)) _ ↦
+      (hstrip ν.val).trans Subtype.ext_iff.symm),
+    filter_eq', ite_eq_left (mem_univ _), sum_singleton] at hpieri
+  exact hpieri.symm
+
+open scoped Classical in
 /-- The special element of degree `j + 1` is the class of the one-row diagram of that size. -/
 theorem IsGrassmannianRowPieri.apply_rect {c : Fin m → A} (h : IsGrassmannianRowPieri σ c)
     (hn : 0 < n) (j : Fin m) :
     σ ⟨YoungDiagram.rect 1 (j + 1), YoungDiagram.le_rect_iff.mpr
       (by simpa using And.intro (Nat.succ_le_of_lt hn) (Nat.succ_le_of_lt j.isLt))⟩ = c j := by
-  let μ : Set.Iic (YoungDiagram.rect n m) := ⟨YoungDiagram.rect 1 (j + 1),
-    YoungDiagram.le_rect_iff.mpr
-      (by simpa using And.intro (Nat.succ_le_of_lt hn) (Nat.succ_le_of_lt j.isLt))⟩
-  have heq : (univ.filter fun ν : Set.Iic (YoungDiagram.rect n m) ↦
-      ν.val.InterlacedBy ⊥ ∧ ν.val.card = j + 1) = {μ} := by
-    ext ν
-    simpa only [mem_filter, mem_univ, true_and, mem_singleton, Subtype.ext_iff, μ] using
-      (YoungDiagram.interlacedBy_bot_and_card_eq_iff (μ := ν.val) (k := j + 1))
-  simpa only [h.apply_bot, mul_one, Set.Iic.coe_bot, YoungDiagram.card_bot, zero_add, heq,
-    sum_singleton] using
-    (h.mul_apply j ⊥).symm
+  exact apply_eq_of_pieri_bot h.apply_bot (h.mul_apply j ⊥)
+    fun _ ↦ YoungDiagram.interlacedBy_bot_and_card_eq_iff
 
 open scoped Classical in
 /-- The special element of degree `i + 1` is the class of the one-column diagram of that size. -/
@@ -147,17 +152,8 @@ theorem IsGrassmannianColumnPieri.apply_rect {d : Fin n → A} (h : IsGrassmanni
     (hm : 0 < m) (i : Fin n) :
     σ ⟨YoungDiagram.rect (i + 1) 1, YoungDiagram.le_rect_iff.mpr
       (by simpa using And.intro (Nat.succ_le_of_lt i.isLt) (Nat.succ_le_of_lt hm))⟩ = d i := by
-  let μ : Set.Iic (YoungDiagram.rect n m) := ⟨YoungDiagram.rect (i + 1) 1,
-    YoungDiagram.le_rect_iff.mpr
-      (by simpa using And.intro (Nat.succ_le_of_lt i.isLt) (Nat.succ_le_of_lt hm))⟩
-  have heq : (univ.filter fun ν : Set.Iic (YoungDiagram.rect n m) ↦
-      ν.val.IsVerticalStrip ⊥ ∧ ν.val.card = i + 1) = {μ} := by
-    ext ν
-    simpa only [mem_filter, mem_univ, true_and, mem_singleton, Subtype.ext_iff, μ] using
-      (YoungDiagram.isVerticalStrip_bot_and_card_eq_iff (μ := ν.val) (k := i + 1))
-  simpa only [h.apply_bot, mul_one, Set.Iic.coe_bot, YoungDiagram.card_bot, zero_add, heq,
-    sum_singleton] using
-    (h.mul_apply i ⊥).symm
+  exact apply_eq_of_pieri_bot h.apply_bot (h.mul_apply i ⊥)
+    fun _ ↦ YoungDiagram.isVerticalStrip_bot_and_card_eq_iff
 
 variable {B F : Type*} [Semiring B] [FunLike F A B] [RingHomClass F A B]
 

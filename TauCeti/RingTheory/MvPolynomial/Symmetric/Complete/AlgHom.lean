@@ -53,8 +53,8 @@ an `ℕ`-linear combination of `h₁²` and `h₂`.
 ## References
 
 * I. G. Macdonald, *Symmetric Functions and Hall Polynomials*, 2nd ed., Oxford University Press,
-  1995, Chapter I, (2.4) and (2.6′) for the generating series and (2.8), p. 22, with the
-  Remark there for finitely many variables.
+  1995, Chapter I, (2.4) for the fundamental theorem, (2.6) and (2.6′) for the generating series
+  and its coefficient relations, and (2.8), p. 22, including the Remark for finitely many variables.
 * The definitions and proofs are adapted from B. Braams, `lean-POLY`, files
   `POLY/Symmetric/Complete.lean` and `POLY/Symmetric/VarSeq.lean`,
   <https://github.com/bjbraams/lean-POLY>.
@@ -110,7 +110,7 @@ noncomputable def hsymmOfEsymm (n : ℕ) (R : Type*) [CommRing R] :
       varSeq n R (r + 1) * ((-1) ^ (k - r) * hsymmOfEsymm n R (k - r))
 decreasing_by omega
 
-/-- `E₀ = 1`. -/
+/-- The constant term of the inverse series is `hsymmOfEsymm n R 0 = 1`. -/
 @[simp]
 theorem hsymmOfEsymm_zero : hsymmOfEsymm n R 0 = 1 := by
   rw [hsymmOfEsymm]
@@ -189,7 +189,7 @@ theorem chernPolynomial_X_mul_mk_signed_hsymmOfEsymm :
   simpa using RingHom.chernPolynomial_mul_mk_signed_hsymm
     (esymmAlgEquiv (Fin n) R (Fintype.card_fin n)).symm.toAlgHom.toRingHom
 
-/-- The image of `Eₖ` under `Yᵣ ↦ hᵣ` is `eₖ`, for `k ≤ n`. -/
+/-- The image of `hsymmOfEsymm n R k` under `Yᵣ ↦ hᵣ` is `eₖ`, for `k ≤ n`. -/
 theorem hsymmAlgHom_hsymmOfEsymm {k : ℕ} (hk : k ≤ n) :
     (hsymmAlgHom σ R n (hsymmOfEsymm n R k) : MvPolynomial σ R) = esymm σ R k := by
   induction k using Nat.strong_induction_on with
@@ -202,7 +202,7 @@ theorem hsymmAlgHom_hsymmOfEsymm {k : ℕ} (hk : k ≤ n) :
   rw [Finset.mem_range] at hr
   rw [varSeq_succ_of_lt (by omega), aeval_X, ← hsymmAlgHom_apply, ih (k - r) (by omega) (by omega)]
 
-/-- Following the substitution `Yᵣ ↦ Eᵣ` of `R[Y₁, …, Yₙ]` by `Yᵣ ↦ hᵣ` gives `Yᵣ ↦ eᵣ`. -/
+/-- Substituting `Yᵣ ↦ hsymmOfEsymm n R r` and then `Yᵣ ↦ hᵣ` gives `Yᵣ ↦ eᵣ`. -/
 theorem hsymmAlgHom_comp_aeval_hsymmOfEsymm :
     (hsymmAlgHom σ R n).comp
         (aeval (R := R) fun i : Fin n ↦ hsymmOfEsymm n R (i + 1)) =
@@ -211,8 +211,8 @@ theorem hsymmAlgHom_comp_aeval_hsymmOfEsymm :
   rw [AlgHom.comp_apply, aeval_X, hsymmAlgHom_hsymmOfEsymm (by omega), esymmAlgHom_apply,
     aeval_X]
 
-/-- The substitution `Yᵣ ↦ Eᵣ` of `R[Y₁, …, Yₙ]` is surjective: each `Y_{k+1}` is recovered
-from `E_{k+1}` and the lower terms. -/
+/-- The substitution `Yᵣ ↦ hsymmOfEsymm n R r` is surjective: each `Y_{k+1}` is recovered
+from `hsymmOfEsymm n R (k + 1)` and the lower terms. -/
 theorem aeval_hsymmOfEsymm_surjective :
     Function.Surjective (aeval (R := R) fun i : Fin n ↦ hsymmOfEsymm n R (i + 1)) := by
   refine aeval_surjective_of_varSeq_mem (hsymmOfEsymm n R) hsymmOfEsymm_zero
