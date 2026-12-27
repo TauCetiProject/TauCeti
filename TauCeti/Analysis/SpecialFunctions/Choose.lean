@@ -69,8 +69,6 @@ coefficients in the binomial basis.
   infinity.
 * `TauCeti.tendsto_choose_div_pow_of_tendsto_div` — the normalized fixed-order binomial
   coefficient along an asymptotically proportional sequence.
-* `TauCeti.tendsto_choose_mul_pow_atTop_of_tendsto_mul` — `n.choose k * p ^ k` tends to infinity
-  when `n p` does, for `0 ≤ p ≤ 1` and a fixed positive `k`.
 * `Finsupp.tendsto_card_degree_lt_div_pow` — the number of monomials of degree less than `n` in `d`
   variables is asymptotic to `n ^ d / d!`.
 * `TauCeti.tendsto_sqrt_choose_div_choose` — the square root of the ratio of fixed-order
@@ -125,33 +123,6 @@ theorem tendsto_choose_div_pow_of_tendsto_div {α 𝕜 : Type*} [Field 𝕜] [Ch
   simp_rw [Nat.cast_choose_eq_descPochhammer_div, descPochhammer_eval_eq_prod_range, div_eq_mul_inv,
     ← sub_mul, Finset.prod_mul_distrib, Finset.prod_const, Finset.card_range]
   ring
-
-/-- If `n p → ∞` with `0 ≤ p ≤ 1`, then `n.choose k * p ^ k → ∞` for every fixed positive `k`. Along
-such a sequence, the mean number of `k`-element sets all of whose elements are selected, when each
-of `n` elements is selected independently with probability `p`, tends to infinity. -/
-theorem tendsto_choose_mul_pow_atTop_of_tendsto_mul {α : Type*} {l : Filter α} {n : α → ℕ}
-    {p : α → ℝ} (h₀ : ∀ᶠ i in l, 0 ≤ p i) (h₁ : ∀ᶠ i in l, p i ≤ 1)
-    (h : Tendsto (fun i ↦ (n i : ℝ) * p i) l atTop) {k : ℕ} (hk : k ≠ 0) :
-    Tendsto (fun i ↦ ((n i).choose k : ℝ) * p i ^ k) l atTop := by
-  have hlim : Tendsto (fun i ↦ ((n i : ℝ) * p i - k) ^ k / k.factorial) l atTop :=
-    ((tendsto_pow_atTop hk).comp (tendsto_atTop_add_const_right l (-(k : ℝ)) h)).atTop_div_const
-      (by positivity)
-  refine tendsto_atTop_mono' l ?_ hlim
-  filter_upwards [h₀, h₁, h.eventually_ge_atTop (k : ℝ)] with i hi₀ hi₁ hi
-  -- `n p - k ≤ (n + 1 - k) p`
-  have hle : (n i : ℝ) * p i - k ≤ ((n i + 1 - k : ℕ) : ℝ) * p i := by
-    have hsub : (n i : ℝ) - k ≤ ((n i + 1 - k : ℕ) : ℝ) := by
-      rw [sub_le_iff_le_add]
-      exact_mod_cast (by omega : n i ≤ n i + 1 - k + k)
-    nlinarith [mul_le_mul_of_nonneg_right hsub hi₀,
-      mul_le_of_le_one_right (Nat.cast_nonneg (α := ℝ) k) hi₁]
-  calc ((n i : ℝ) * p i - k) ^ k / k.factorial
-      ≤ (((n i + 1 - k : ℕ) : ℝ) * p i) ^ k / k.factorial := by
-        gcongr
-    _ = ((n i + 1 - k : ℕ) : ℝ) ^ k / k.factorial * p i ^ k := by rw [mul_pow, div_mul_eq_mul_div]
-    _ ≤ ((n i).choose k : ℝ) * p i ^ k := by
-        gcongr
-        exact Nat.pow_le_choose k (n i)
 
 /-- The number of exponent vectors of degree less than `n` in `d = card σ` variables is asymptotic
 to `n ^ d / d!`: its ratio to `n ^ d` tends to `1 / d!`. -/
