@@ -13,6 +13,7 @@ import Mathlib.Algebra.Module.ZMod
 import Mathlib.Algebra.Polynomial.Bivariate
 import Mathlib.Algebra.Field.ZMod
 import Mathlib.LinearAlgebra.Dual.Lemmas
+import Mathlib.LinearAlgebra.TensorProduct.Basis
 import Mathlib.RingTheory.PowerSeries.Binomial
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.Module.ZMod.Sign
@@ -34,7 +35,7 @@ other Adem relations, which express `P^i β P^j`, say that the family
 `P^(i + 1) β P^j - β P^(i + 1) P^j` is an Adem family as well
 (`TauCeti.IsAdemFamily.succ_sub_succ_iff`).
 
-This file proves four facts about Adem families in an `𝔽_p`-vector space. The two identities and the
+This file proves five facts about Adem families in an `𝔽_p`-vector space. The two identities and the
 statement on the Cartan formula are used to construct modules over the Steenrod algebra. The
 statement on the coefficients of polynomials gives the Adem relations for the reduced powers in the
 dual of the Milnor Hopf algebra.
@@ -55,6 +56,8 @@ dual of the Milnor Hopf algebra.
   (`TauCeti.IsAdemFamily.sum_antidiagonal_choose_smul_add_eq`).
 * The coefficients of a polynomial in `x + y` and `x ^ p * y` form an Adem family
   (`TauCeti.isAdemFamily_coeff_coeff_of_mem_adjoin`).
+* Bilinear maps, with the Cartan formula, combine two Adem families to an Adem family
+  (`TauCeti.IsAdemFamily.sum_antidiagonal_apply`).
 * The families obtained from Adem families by the Cartan formula, with the operations
   `P^i y^q = (q choose i) y^(q + (p - 1) i)` on the powers of a class `y` in the other factor, are
   Adem families (`TauCeti.isAdemFamily_sum_antidiagonal_choose_mul_choose_smul`). Negative `q` are
@@ -81,6 +84,7 @@ public section
 namespace TauCeti
 
 open Finset PowerSeries
+open scoped TensorProduct
 
 /-- A family `a i j` is an *Adem family* for `p` if it satisfies the Adem relations of the reduced
 powers modulo `p`, with `a i j` in the place of `P^i P^j`. -/
@@ -650,6 +654,39 @@ private theorem isAdemFamily_iff_dual {M : Type*} [AddCommGroup M] [Module (ZMod
   dsimp only at h
   simp only [map_sub, map_sum, map_zsmul, h, sub_self]
 
+/-- **The Cartan formula preserves the Adem relations.** Let `a` and `b` be Adem families, in the
+place of `P^k P^l x` and `P^k P^l y`, and let `B` be a bilinear map. The family of the elements
+`P^k P^l (B x y)`, computed by the Cartan formula, is an Adem family. -/
+theorem IsAdemFamily.sum_antidiagonal_apply {M N L : Type*} [AddCommGroup M] [Module (ZMod p) M]
+    [AddCommGroup N] [Module (ZMod p) N] [AddCommGroup L] [Module (ZMod p) L] {a : ℕ → ℕ → M}
+    {b : ℕ → ℕ → N} (ha : IsAdemFamily p a) (hb : IsAdemFamily p b)
+    (B : M →ₗ[ZMod p] N →ₗ[ZMod p] L) :
+    IsAdemFamily p fun k l ↦ ∑ ii ∈ antidiagonal k, ∑ jj ∈ antidiagonal l,
+      B (a ii.1 jj.1) (b ii.2 jj.2) := by
+  -- It is enough to consider the coordinates of the universal bilinear map in a basis.
+  let bM := Module.Basis.ofVectorSpace (ZMod p) M
+  let bN := Module.Basis.ofVectorSpace (ZMod p) N
+  have h : IsAdemFamily p fun k l ↦ ∑ ii ∈ antidiagonal k, ∑ jj ∈ antidiagonal l,
+      a ii.1 jj.1 ⊗ₜ[ZMod p] b ii.2 jj.2 := by
+    refine .of_map_injective (f := ((FunLike.coeAddMonoidHom (_ →₀ ZMod p)).comp
+      (bM.tensorProduct bN).repr.toLinearMap.toAddMonoidHom)) (DFunLike.coe_injective.comp
+        (bM.tensorProduct bN).repr.injective) (.pi fun ⟨u, v⟩ ↦ ?_)
+    refine isAdemFamily_of_isDicksonInvariant fun n x₁ y₁ x₂ y₂ h₁ h₂ ↦ ?_
+    have h (k l : ℕ) : ((FunLike.coeAddMonoidHom (_ →₀ ZMod p)).comp
+        (bM.tensorProduct bN).repr.toLinearMap.toAddMonoidHom) (∑ ii ∈ antidiagonal k,
+          ∑ jj ∈ antidiagonal l, a ii.1 jj.1 ⊗ₜ[ZMod p] b ii.2 jj.2) (u, v) =
+        ∑ ii ∈ antidiagonal k, ∑ jj ∈ antidiagonal l,
+          bM.coord u (a ii.1 jj.1) * bN.coord v (b ii.2 jj.2) := by
+      simp [mul_comm]
+    simp only [h]
+    rw [degreeEval_convolution (fun _ k l ↦ bM.coord u (a k l))
+      (fun _ k l ↦ bN.coord v (b k l)), degreeEval_convolution
+        (fun _ k l ↦ bM.coord u (a k l)) (fun _ k l ↦ bN.coord v (b k l))]
+    refine sum_congr rfl fun ee _ ↦ ?_
+    rw [isAdemFamily_iff_isDicksonInvariant.1 (isAdemFamily_iff_dual.1 ha _) _ x₁ y₁ x₂ y₂ h₁ h₂,
+      isAdemFamily_iff_isDicksonInvariant.1 (isAdemFamily_iff_dual.1 hb _) _ x₁ y₁ x₂ y₂ h₁ h₂]
+  simpa using h.map (TensorProduct.lift B).toAddMonoidHom
+
 /-- **The Adem relations with arbitrary parameters.** For an Adem family `a` in an `𝔽_p`-vector
 space, a degree `n`, an integer `r` and a natural number `s`,
 `∑_{k + l = n} (-1)^l (r - (p - 1) l choose s - k) a k l =
@@ -725,8 +762,8 @@ theorem IsAdemFamily.sum_antidiagonal_choose_smul_add_eq {M : Type*} [AddCommGro
   rw [hc, ha.sum_antidiagonal_choose_smul_eq n s r]
   simpa only [smul_sub, sum_sub_distrib, sub_add_sub_comm, sub_eq_zero] using hd
 
-/-- **The Cartan formula preserves the Adem relations.** Let `b e` be an Adem family for every `e`,
-in the place of `P^k P^l z_e`, and let `y` be a class with
+/-- **The Cartan formula preserves the Adem relations**, for products with powers of a class. Let
+`b e` be an Adem family for every `e`, in the place of `P^k P^l z_e`, and let `y` be a class with
 `P^i y^q = (q choose i) y^(q + (p - 1) i)` for every integer `q`. The coefficient of `y^m` in
 `P^k P^l (∑_e y^(m - (p - 1) e) ⊗ z_e)`, computed by the Cartan formula, is an Adem family. -/
 theorem isAdemFamily_sum_antidiagonal_choose_mul_choose_smul {M : Type*} [AddCommGroup M]
