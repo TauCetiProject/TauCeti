@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Combinatorics.Ramsey.Rado.Basic
 
-import Mathlib.Data.Fin.VecNotation
+import Mathlib.LinearAlgebra.FiniteDimensional.Basic
 import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.NormNum
 import TauCeti.Combinatorics.Ramsey.Rado.Sufficiency
@@ -67,13 +67,9 @@ theorem columnsCondition_single_iff [Nonempty κ] (a : κ → ℚ) (ha : ∀ i, 
     · have hmem : (of fun (_ : Fin 1) i ↦ a i).col j ∈ Submodule.span ℚ
           ((of fun (_ : Fin 1) i ↦ a i).col '' {i | (if i ∈ I then 0 else 1 : Fin 2) < 1}) :=
         Submodule.subset_span ⟨j, by simp [hj], rfl⟩
-      have hsum : ∑ i with (if i ∈ I then 0 else 1 : Fin 2) = 1,
-          (of fun (_ : Fin 1) i ↦ a i).col i =
-            ((∑ i ∈ Iᶜ, a i) / a j) • (of fun (_ : Fin 1) i ↦ a i).col j := by
-        ext k
-        simp [hcol, Finset.sum_apply, ha j, filter_not, compl_eq_univ_sdiff]
-      rw [hsum]
-      exact Submodule.smul_mem _ _ hmem
+      exact (Submodule.span_singleton_le_iff_mem _ _).2 hmem <| Submodule.mem_span_singleton.2 <|
+        exists_smul_eq_of_finrank_eq_one (Module.finrank_fin_fun ℚ)
+          (fun h ↦ ha j (congrFun h 0)) _
 
 /-- **Rado's theorem for one equation**: for nonempty `κ` and nonzero coefficients `a`, the equation
 `∑ i, a i x i = 0` is partition regular exactly when some nonempty set of the coefficients sums
