@@ -5,8 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Distribution.SchwartzSpace.Deriv
-public import Mathlib.MeasureTheory.Constructions.HaarToSphere
+public import Mathlib.Analysis.Distribution.SchwartzSpace.Basic
 import Mathlib.Tactic.Linarith
 
 /-!

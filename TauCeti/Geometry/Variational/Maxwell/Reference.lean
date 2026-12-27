@@ -32,15 +32,17 @@ variable (b a d : ContDiffBump (0 : ℝ³)) (c : ℝ)
 
 /-- Add this pair to perturbations at cutoff `b` to use cutoff `a` instead. -/
 def referenceShift : Perturbation :=
-  ⟨(hasCompactSupport_electric_sub b a c).toSchwartzMap
-      ((contDiff_electric b c).sub (contDiff_electric a c)),
+  ⟨(hasCompactSupport_electricField_sub b a c).toSchwartzMap
+      ((contDiff_electricField b c).sub (contDiff_electricField a c)),
     (hasCompactSupport_potential_sub b a c).toSchwartzMap
       ((contDiff_potential b c).sub (contDiff_potential a c))⟩
 
+@[simp]
 theorem referenceShift_fst :
-    ⇑(referenceShift b a c).1 = electric b c - electric a c :=
+    ⇑(referenceShift b a c).1 = electricField b c - electricField a c :=
   (rfl)
 
+@[simp]
 theorem referenceShift_snd :
     ⇑(referenceShift b a c).2 = potential b c - potential a c :=
   (rfl)
@@ -49,8 +51,9 @@ theorem referenceShift_fst_eq_neg_gradientCLM :
     (referenceShift b a c).1 = -gradientCLM ℝ³ (referenceShift b a c).2 := by
   refine SchwartzMap.ext fun x ↦ ?_
   rw [neg_apply, gradientCLM_apply, referenceShift_fst, referenceShift_snd,
-    electric_sub_eq_gradient, ← gradient_neg, neg_sub]
+    electricField_sub_eq_gradient, ← gradient_neg, neg_sub]
 
+@[simp]
 theorem referenceShift_self : referenceShift b b c = 0 := by
   apply Prod.ext <;> apply DFunLike.coe_injective
   · rw [referenceShift_fst, sub_self, Prod.fst_zero, FunLike.coe_zero]
@@ -67,7 +70,7 @@ theorem referenceShift_add_referenceShift :
 theorem relativeDensity_referenceShift_add (z : Perturbation) (x : ℝ³) :
     relativeDensity a c (referenceShift b a c + z) x =
       relativeDensity b c z x + relativeDensity a c (referenceShift b a c) x := by
-  have he : electric a c + ⇑(referenceShift b a c).1 = electric b c := by
+  have he : electricField a c + ⇑(referenceShift b a c).1 = electricField b c := by
     rw [referenceShift_fst, add_sub_cancel]
   have hp : potential a c + ⇑(referenceShift b a c).2 = potential b c := by
     rw [referenceShift_snd, add_sub_cancel]
@@ -83,6 +86,7 @@ theorem energy_referenceShift_add (z : Perturbation) :
   exact integral_add (integrable_relativeDensity b c z)
     (integrable_relativeDensity a c (referenceShift b a c))
 
+/-- The first variation is unchanged when the perturbation is translated to a new cutoff. -/
 theorem firstVariation_referenceShift_add (z : Perturbation) :
     firstVariation a c (referenceShift b a c + z) = firstVariation b c z := by
   let t := referenceShift b a c

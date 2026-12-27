@@ -42,6 +42,7 @@ def potential (x : E) : ℝ := (1 - b x) * (c / ‖x‖)
 theorem potential_apply (x : E) : potential b c x = (1 - b x) * (c / ‖x‖) :=
   (rfl)
 
+@[simp]
 theorem potential_zero : potential b 0 = 0 := by
   funext x
   simp [potential_apply]
@@ -91,52 +92,56 @@ section
 
 variable [CompleteSpace E]
 
-/-- Electric reference field paired with the same scalar potential in the Hamiltonian. -/
-def electric : E → E := ∇ (-potential b c)
+/-- The reference electric field is the negative gradient of `potential b c`. It equals
+`(c / ‖x‖³) • x` outside the cutoff. -/
+def electricField : E → E := ∇ (-potential b c)
 
-theorem electric_eq_gradient : electric b c = ∇ (-potential b c) := (rfl)
+theorem electricField_eq_gradient : electricField b c = ∇ (-potential b c) := (rfl)
 
-theorem electric_apply (x : E) : electric b c x = -∇ (potential b c) x := by
-  rw [electric_eq_gradient, gradient_neg]
+theorem electricField_apply (x : E) : electricField b c x = -∇ (potential b c) x := by
+  rw [electricField_eq_gradient, gradient_neg]
 
-theorem electric_zero : electric b 0 = 0 := by
+@[simp]
+theorem electricField_zero : electricField b 0 = 0 := by
   funext x
-  simp [electric_apply, potential_zero, gradient]
+  simp [electricField_apply, gradient]
 
 /-- Changing the cutoff changes the electric field by a gradient. -/
-theorem electric_sub_eq_gradient :
-    electric b c - electric a c = ∇ (potential a c - potential b c) := by
+theorem electricField_sub_eq_gradient :
+    electricField b c - electricField a c = ∇ (potential a c - potential b c) := by
   funext x
-  rw [Pi.sub_apply, electric_apply, electric_apply,
+  rw [Pi.sub_apply, electricField_apply, electricField_apply,
     gradient_sub ((contDiff_potential a c).differentiable (by simp) x)
       ((contDiff_potential b c).differentiable (by simp) x)]
   abel
 
-theorem contDiff_electric : ContDiff ℝ ∞ (electric b c) :=
+theorem contDiff_electricField : ContDiff ℝ ∞ (electricField b c) :=
   (contDiff_potential b c).neg.gradient_right le_rfl
 
 /-- The antisymmetric part of the first derivative vanishes even in the cutoff region. -/
-theorem vorticity_electric (x : E) : vorticity (electric b c) x = 0 :=
+@[simp]
+theorem vorticity_electricField (x : E) : vorticity (electricField b c) x = 0 :=
   vorticity_gradient (((contDiff_potential b c).neg.of_le (by simp)).contDiffAt)
 
-theorem electric_eq_of_lt_norm {x : E} (hx : b.rOut < ‖x‖) :
-    electric b c x = (c / ‖x‖ ^ 3) • x := by
+/-- Beyond the outer radius the electric field has the Coulomb form. -/
+theorem electricField_eq_of_lt_norm {x : E} (hx : b.rOut < ‖x‖) :
+    electricField b c x = (c / ‖x‖ ^ 3) • x := by
   have h : potential b c =ᶠ[𝓝 x] (fun y ↦ c * ‖y‖ ^ (-1 : ℝ)) := by
     filter_upwards [(continuous_norm.tendsto x).eventually (lt_mem_nhds hx)] with y hy
     rw [potential_eq_of_le_norm b c (le_of_lt hy), Real.rpow_neg_one, div_eq_mul_inv]
-  rw [electric_apply, h.gradient_eq, gradient_const_mul, gradient_norm_rpow]
+  rw [electricField_apply, h.gradient_eq, gradient_const_mul, gradient_norm_rpow]
   norm_num [Real.rpow_neg (norm_nonneg x), div_eq_mul_inv, smul_smul]
 
 end
 
-theorem hasCompactSupport_electric_sub [ProperSpace E] :
-    HasCompactSupport (electric b c - electric a c) := by
-  rw [electric_sub_eq_gradient]
+theorem hasCompactSupport_electricField_sub [ProperSpace E] :
+    HasCompactSupport (electricField b c - electricField a c) := by
+  rw [electricField_sub_eq_gradient]
   exact (hasCompactSupport_potential_sub a b c).gradient
 
-theorem hasTemperateGrowth_electric [ProperSpace E] :
-    Function.HasTemperateGrowth (electric b c) := by
-  rw [electric_eq_gradient, gradient_eq_toDual_symm_comp_fderiv]
+theorem hasTemperateGrowth_electricField [ProperSpace E] :
+    Function.HasTemperateGrowth (electricField b c) := by
+  rw [electricField_eq_gradient, gradient_eq_toDual_symm_comp_fderiv]
   exact (toDual ℝ E).symm.toContinuousLinearEquiv.hasTemperateGrowth.comp
     (hasTemperateGrowth_potential b c).neg.fderiv
 

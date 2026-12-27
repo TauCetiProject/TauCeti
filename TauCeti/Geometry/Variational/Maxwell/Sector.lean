@@ -36,30 +36,51 @@ local notation "ℝ³" => EuclideanSpace ℝ (Fin 3)
 variable (b a : ContDiffBump (0 : ℝ³)) (c : ℝ)
 
 /-- The electric fields differing from the reference by a Schwartz function. -/
-def sector : Set (ℝ³ → ℝ³) := {F | ∃ u : 𝓢(ℝ³, ℝ³), F = electric b c + ⇑u}
+def sector : Set (ℝ³ → ℝ³) := {F | ∃ u : 𝓢(ℝ³, ℝ³), F = electricField b c + ⇑u}
 
 theorem mem_sector_iff {F : ℝ³ → ℝ³} :
-    F ∈ sector b c ↔ ∃ u : 𝓢(ℝ³, ℝ³), F = electric b c + ⇑u :=
+    F ∈ sector b c ↔ ∃ u : 𝓢(ℝ³, ℝ³), F = electricField b c + ⇑u :=
   Iff.rfl
 
-theorem electric_mem_sector : electric b c ∈ sector b c :=
+@[simp]
+theorem electricField_mem_sector : electricField b c ∈ sector b c :=
   ⟨0, by simp⟩
 
+/-- Translation by a Schwartz vector field preserves membership in a charge sector. -/
+@[simp]
+theorem add_mem_sector_iff {F : ℝ³ → ℝ³} (u : 𝓢(ℝ³, ℝ³)) :
+    F + ⇑u ∈ sector b c ↔ F ∈ sector b c := by
+  constructor
+  · rintro ⟨v, h⟩
+    exact ⟨v - u, by rw [FunLike.coe_sub, ← add_sub_assoc, ← h, add_sub_cancel_right]⟩
+  · rintro ⟨v, rfl⟩
+    exact ⟨v + u, by rw [FunLike.coe_add, add_assoc]⟩
+
+/-- Two fields in the same sector differ by a Schwartz vector field. -/
+theorem exists_schwartz_sub_of_mem_sector {b : ContDiffBump (0 : ℝ³)} {c : ℝ}
+    {F G : ℝ³ → ℝ³} (hF : F ∈ sector b c) (hG : G ∈ sector b c) :
+    ∃ u : 𝓢(ℝ³, ℝ³), F - G = ⇑u := by
+  obtain ⟨u, rfl⟩ := hF
+  obtain ⟨v, rfl⟩ := hG
+  refine ⟨u - v, ?_⟩
+  rw [FunLike.coe_sub, add_sub_add_left_eq_sub]
+
+/-- The charge sector is independent of the choice of cutoff. -/
 theorem sector_eq : sector b c = sector a c := by
   suffices ∀ b a : ContDiffBump (0 : ℝ³), sector b c ⊆ sector a c from
     Set.Subset.antisymm (this b a) (this a b)
   rintro b a _ ⟨u, rfl⟩
-  have hs := (contDiff_electric b c).sub (contDiff_electric a c)
-  refine ⟨(hasCompactSupport_electric_sub b a c).toSchwartzMap hs + u, ?_⟩
+  have hs := (contDiff_electricField b c).sub (contDiff_electricField a c)
+  refine ⟨(hasCompactSupport_electricField_sub b a c).toSchwartzMap hs + u, ?_⟩
   funext x
   simp [HasCompactSupport.toSchwartzMap_toFun]
   abel
 
-theorem trace_fderiv_electric_add (u : 𝓢(ℝ³, ℝ³)) (x : ℝ³) :
-    LinearMap.trace ℝ ℝ³ (fderiv ℝ (electric b c + ⇑u) x : ℝ³ →ₗ[ℝ] ℝ³) =
-      LinearMap.trace ℝ ℝ³ (fderiv ℝ (electric b c) x : ℝ³ →ₗ[ℝ] ℝ³) +
+theorem trace_fderiv_electricField_add (u : 𝓢(ℝ³, ℝ³)) (x : ℝ³) :
+    LinearMap.trace ℝ ℝ³ (fderiv ℝ (electricField b c + ⇑u) x : ℝ³ →ₗ[ℝ] ℝ³) =
+      LinearMap.trace ℝ ℝ³ (fderiv ℝ (electricField b c) x : ℝ³ →ₗ[ℝ] ℝ³) +
       LinearMap.trace ℝ ℝ³ (fderiv ℝ u x : ℝ³ →ₗ[ℝ] ℝ³) := by
-  rw [fderiv_add ((contDiff_electric b c).differentiable (by simp) x) u.differentiableAt,
+  rw [fderiv_add ((contDiff_electricField b c).differentiable (by simp) x) u.differentiableAt,
     ContinuousLinearMap.toLinearMap_add, map_add]
 
 variable {b c} {F : ℝ³ → ℝ³}
@@ -67,29 +88,30 @@ variable {b c} {F : ℝ³ → ℝ³}
 theorem integrable_trace_fderiv_of_mem_sector (h : F ∈ sector b c) :
     Integrable (fun x ↦ LinearMap.trace ℝ ℝ³ (fderiv ℝ F x : ℝ³ →ₗ[ℝ] ℝ³)) := by
   obtain ⟨u, rfl⟩ := h
-  simp_rw [trace_fderiv_electric_add]
-  exact (integrable_trace_fderiv_electric b c).add u.integrable_trace_fderiv
+  simp_rw [trace_fderiv_electricField_add]
+  exact (integrable_trace_fderiv_electricField b c).add u.integrable_trace_fderiv
 
+/-- Every field in the charge sector has total divergence `4πc`. -/
 theorem integral_trace_fderiv_of_mem_sector (h : F ∈ sector b c) :
     ∫ x, LinearMap.trace ℝ ℝ³ (fderiv ℝ F x : ℝ³ →ₗ[ℝ] ℝ³) = 4 * π * c := by
   obtain ⟨u, rfl⟩ := h
-  simp_rw [trace_fderiv_electric_add]
-  rw [integral_add (integrable_trace_fderiv_electric b c) u.integrable_trace_fderiv,
-    integral_trace_fderiv_electric, u.integral_trace_fderiv_eq_zero, add_zero]
+  simp_rw [trace_fderiv_electricField_add]
+  rw [integral_add (integrable_trace_fderiv_electricField b c) u.integrable_trace_fderiv,
+    integral_trace_fderiv_electricField, u.integral_trace_fderiv_eq_zero, add_zero]
 
 /-- Once the sphere encloses the cutoff, the error in its flux is exactly the
 flux of the perturbation. The perturbation need not have compact support. -/
-theorem flux_electric_add_sub (b : ContDiffBump (0 : ℝ³)) (c : ℝ) (u : 𝓢(ℝ³, ℝ³))
+theorem flux_electricField_add_sub (b : ContDiffBump (0 : ℝ³)) (c : ℝ) (u : 𝓢(ℝ³, ℝ³))
     {z : ℝ³} {r : ℝ} (hr : b.rOut + ‖z‖ < r) :
     r ^ 2 * (∫ w : sphere (0 : ℝ³) 1,
-      ⟪(electric b c + ⇑u) (z + r • (w : ℝ³)), w⟫ ∂volume.toSphere) - 4 * π * c =
+      ⟪(electricField b c + ⇑u) (z + r • (w : ℝ³)), w⟫ ∂volume.toSphere) - 4 * π * c =
     r ^ 2 * ∫ w : sphere (0 : ℝ³) 1, ⟪u (z + r • (w : ℝ³)), w⟫ ∂volume.toSphere := by
   have hi (v : ℝ³ → ℝ³) (hv : Continuous v) :
       Integrable (fun w : sphere (0 : ℝ³) 1 ↦ ⟪v (z + r • (w : ℝ³)), w⟫) volume.toSphere :=
     Continuous.integrable_of_hasCompactSupport (by fun_prop) (HasCompactSupport.of_compactSpace _)
   simp_rw [Pi.add_apply, inner_add_left]
-  rw [integral_add (hi _ (contDiff_electric b c).continuous) (hi _ u.continuous),
-    mul_add, flux_electric_of_add_lt b c hr, add_sub_cancel_left]
+  rw [integral_add (hi _ (contDiff_electricField b c).continuous) (hi _ u.continuous),
+    mul_add, flux_electricField_of_add_lt b c hr, add_sub_cancel_left]
 
 /-- The flux error decays faster than any inverse power, even when the centre moves
 with the radius. The ball must contain a concentric-at-zero ball of radius `δ * r`
@@ -106,7 +128,7 @@ theorem tendsto_pow_mul_flux_sub_of_mem_sector (h : F ∈ sector b c) (k : ℕ)
   have he : b.rOut + ‖z r‖ < r := by
     rw [id_eq] at hr'
     linarith
-  rw [flux_electric_add_sub b c u he, pow_add, mul_assoc]
+  rw [flux_electricField_add_sub b c u he, pow_add, mul_assoc]
 
 /-- The limiting flux is independent of both the cutoff and the fixed centre. -/
 theorem tendsto_flux_of_mem_sector (h : F ∈ sector b c) (z : ℝ³) :
@@ -119,12 +141,13 @@ theorem tendsto_flux_of_mem_sector (h : F ∈ sector b c) (z : ℝ³) :
   have ht := tendsto_pow_mul_flux_sub_of_mem_sector h 0 (z := fun _ ↦ z) (by norm_num) hz
   simpa using ht.add_const (4 * π * c)
 
+/-- Two sectors are disjoint exactly when their charges differ. -/
 theorem disjoint_sector_iff {a : ContDiffBump (0 : ℝ³)} {d : ℝ} :
     Disjoint (sector b c) (sector a d) ↔ c ≠ d := by
   constructor
   · rintro h rfl
     rw [← sector_eq b a c] at h
-    exact Set.disjoint_left.mp h (electric_mem_sector b c) (electric_mem_sector b c)
+    exact Set.disjoint_left.mp h (electricField_mem_sector b c) (electricField_mem_sector b c)
   · intro h
     refine Set.disjoint_left.mpr fun F h₁ h₂ ↦ h ?_
     exact mul_left_cancel₀ (by positivity : (4 : ℝ) * π ≠ 0)

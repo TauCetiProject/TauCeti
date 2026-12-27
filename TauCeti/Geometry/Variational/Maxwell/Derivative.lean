@@ -49,15 +49,13 @@ def firstVariation (z : Perturbation) : Perturbation →L[ℝ] ℝ :=
 theorem firstVariation_apply (z w : Perturbation) :
     firstVariation b c z w = (∫ x, ⟪z.1 x + ∇ z.2 x, w.1 x⟫) -
       ∫ x, w.2 x * LinearMap.trace ℝ ℝ³
-        (fderiv ℝ (electric b c + ⇑z.1) x : ℝ³ →ₗ[ℝ] ℝ³) := by
+        (fderiv ℝ (electricField b c + ⇑z.1) x : ℝ³ →ₗ[ℝ] ℝ³) := by
   rw [firstVariation, sub_apply, comp_apply, comp_apply]
   simp only [electricL2, multiplierL2, comp_apply, coe_fst', coe_snd', toLpCLM_apply]
   rw [innerSL_apply_apply, innerSL_apply_apply, real_inner_comm (w.2.toLp 2 volume) _,
-    (z.1 + gradientCLM ℝ³ z.2).toLp_of_ne_zero two_ne_zero,
-    L2.toLp_inner_of_ae_eq _ (w.1.coeFn_toLp two_ne_zero volume),
-    w.2.toLp_of_ne_zero two_ne_zero, L2.toLp_inner_of_ae_eq _
-      ((referenceCharge b c + divergenceCLM ℝ³ z.1).coeFn_toLp two_ne_zero volume)]
-  simp only [Real.inner_apply, add_apply, gradientCLM_apply, ← charge_add_divergenceCLM_apply]
+    inner_toLp, inner_toLp]
+  simp only [Real.inner_apply, add_apply, gradientCLM_apply,
+    ← referenceCharge_add_divergenceCLM_apply]
 
 private theorem firstVariation_eq_inner (z w : Perturbation) :
     firstVariation b c z w = ⟪electricL2 z, electricL2 w⟫ -
@@ -71,7 +69,7 @@ private theorem firstVariation_eq_inner (z w : Perturbation) :
     real_inner_comm (w.2.toLp 2 volume) ((divergenceCLM ℝ³ z.1).toLp 2 volume)]
   abel
 
-/-- Simultaneously vary the electric field and the scalar multiplier. -/
+/-- The energy is Fréchet differentiable at each `z` with derivative `firstVariation b c z`. -/
 theorem hasFDerivAt_energy (z : Perturbation) :
     HasFDerivAt (energy b c) (firstVariation b c z) z := by
   let I := ContinuousLinearMap.id ℝ (Lp ℝ³ 2 (volume : Measure ℝ³))
@@ -91,7 +89,7 @@ theorem hasFDerivAt_energy (z : Perturbation) :
   · refine ContinuousLinearMap.ext fun w ↦ ?_
     rw [firstVariation_eq_inner, sub_apply, comp_apply, comp_apply,
       IsBoundedBilinearMap.deriv_apply]
-    simp only [p, M, ContinuousLinearMap.prod_apply, Prod.fst_add, Prod.snd_add, zero_add]
-    rfl
+    simp only [p, M, I, q, ContinuousLinearMap.prod_apply, Prod.fst_add, Prod.snd_add, zero_add,
+      ContinuousLinearMap.bilinearComp_apply, id_apply, innerSL_apply_apply]
 
 end TauCeti.Maxwell

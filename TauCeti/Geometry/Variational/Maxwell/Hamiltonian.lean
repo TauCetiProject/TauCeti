@@ -31,7 +31,7 @@ variable (b : ContDiffBump (0 : ℝ³)) (c : ℝ)
 theorem fderiv_energy_apply (z w : Perturbation) :
     fderiv ℝ (energy b c) z w = (∫ x, ⟪z.1 x + ∇ z.2 x, w.1 x⟫) -
       ∫ x, w.2 x * LinearMap.trace ℝ ℝ³
-        (fderiv ℝ (electric b c + ⇑z.1) x : ℝ³ →ₗ[ℝ] ℝ³) := by
+        (fderiv ℝ (electricField b c + ⇑z.1) x : ℝ³ →ₗ[ℝ] ℝ³) := by
   rw [(hasFDerivAt_energy b c z).fderiv, firstVariation_apply]
 
 /-- Both coefficients paired against the variation belong to Schwartz space. -/
@@ -40,7 +40,7 @@ theorem fderiv_energy_eq_pairing (z w : Perturbation) :
       (∫ x, ⟪(z.1 + gradientCLM ℝ³ z.2) x, w.1 x⟫) -
         ∫ x, w.2 x * (referenceCharge b c + divergenceCLM ℝ³ z.1) x := by
   rw [fderiv_energy_apply]
-  simp_rw [← charge_add_divergenceCLM_apply]
+  simp_rw [← referenceCharge_add_divergenceCLM_apply]
   simp only [add_apply, gradientCLM_apply]
 
 /-- At the reference no bare Coulomb field remains in the electric variation. -/
@@ -48,8 +48,9 @@ theorem fderiv_energy_zero_apply (w : Perturbation) :
     fderiv ℝ (energy b c) 0 w = -∫ x, w.2 x * referenceCharge b c x := by
   simp [fderiv_energy_eq_pairing]
 
-/-- Hold the matching multiplier fixed when differentiating in the electric variable. -/
-theorem hasFDerivAt_energy_fixed_multiplier_zero :
+/-- For every charge, the derivative in the electric perturbation at zero vanishes
+when the multiplier perturbation is zero. -/
+theorem hasFDerivAt_energy_mk_zero_zero :
     HasFDerivAt (fun u ↦ energy b c (u, 0)) (0 : 𝓢(ℝ³, ℝ³) →L[ℝ] ℝ) 0 := by
   let ι : 𝓢(ℝ³, ℝ³) →L[ℝ] Perturbation := ContinuousLinearMap.inl ℝ _ _
   refine ((hasFDerivAt_energy b c (ι 0)).comp 0 ι.hasFDerivAt).congr_fderiv ?_
@@ -58,7 +59,7 @@ theorem hasFDerivAt_energy_fixed_multiplier_zero :
     fderiv_energy_zero_apply]
   simp [ι]
 
-/-- The two independent tests recover the two Euler equations. -/
+/-- The pair `(u, φ)` is stationary exactly when `u + ∇φ = 0` and `div E₀ + div u = 0`. -/
 theorem fderiv_energy_eq_zero_iff (z : Perturbation) :
     fderiv ℝ (energy b c) z = 0 ↔
       z.1 + gradientCLM ℝ³ z.2 = 0 ∧ referenceCharge b c + divergenceCLM ℝ³ z.1 = 0 := by
@@ -78,14 +79,13 @@ theorem fderiv_energy_eq_zero_iff (z : Perturbation) :
     simp [fderiv_energy_eq_pairing, hv, ha]
 
 /-- For this electric functional without matter the only joint stationary point is
-the zero pair in the zero-flux sector. The proof first integrates the Gauss equation.
-Then a divergence-free Schwartz gradient vanishes by integration by parts. -/
-theorem stationary_iff (z : Perturbation) :
+the zero pair in the zero-flux sector. -/
+theorem fderiv_energy_eq_zero_iff_eq_zero (z : Perturbation) :
     fderiv ℝ (energy b c) z = 0 ↔ c = 0 ∧ z = 0 := by
   rw [fderiv_energy_eq_zero_iff]
   constructor
   · rintro ⟨hv, ha⟩
-    have hq := integral_charge_add_divergenceCLM b c z.1
+    have hq := integral_referenceCharge_add_divergenceCLM b c z.1
     rw [ha] at hq
     have hc : c = 0 := by simpa [Real.pi_ne_zero] using hq.symm
     subst c
@@ -100,6 +100,6 @@ theorem stationary_iff (z : Perturbation) :
     rw [hu, zero_add] at hv
     exact ⟨rfl, Prod.ext hu (gradientCLM_eq_zero_iff.mp hv)⟩
   · rintro ⟨rfl, rfl⟩
-    simp [referenceCharge_zero]
+    simp
 
 end TauCeti.Maxwell
