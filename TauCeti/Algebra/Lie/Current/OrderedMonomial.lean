@@ -108,7 +108,7 @@ theorem orderedMonomial_eq_standardMonomial (α : (ℤ ×ₗ ι) →₀ ℕ) : o
   (rfl)
 
 /-- The ordered monomial is the PBW monomial of the sorted list of the modes with multiplicities. -/
-theorem orderedMonomial_def (α : (ℤ ×ₗ ι) →₀ ℕ) : orderedMonomial Φ hΦ hΦs b α =
+theorem orderedMonomial_eq_pbwMonomial (α : (ℤ ×ₗ ι) →₀ ℕ) : orderedMonomial Φ hΦ hΦs b α =
     pbwMonomial R E (basisMode Φ hΦ hΦs b) (α.toMultiset.sort (· ≤ ·)) := by
   rw [orderedMonomial, standardMonomial_def, pbwMonomial_def, List.map_map, Function.comp_def]
 
@@ -205,7 +205,7 @@ theorem exists_mem_orderedMonomialSpan_sub_mk_mem_orderLeftIdeal {a : R} (n : �
       ((cyclicMk J).restrictScalars R) := by
     have hspan : Submodule.span R ((fun α ↦ cyclicMk J (orderedMonomial Φ hΦ hΦs b α)) ''
         {α | ∀ x ∈ α.support, (ofLex x).1 < n}) = ⊤ := by
-      simpa only [orderedMonomial_def] using
+      simpa only [orderedMonomial_eq_pbwMonomial] using
         (orderCharacter Φ hΦ hΦs a n).span_cyclicMk_pbwMonomial_eq_top hv J
           (comap_mk_orderLeftIdeal_eq_span_range_ι_sub_algebraMap Φ hΦ hΦs a n)
     rw [orderedMonomialSpan_def, Submodule.map_span, ← Set.range_comp]
@@ -261,7 +261,7 @@ theorem mk_linearCombination_orderedMonomial_mem_orderLeftIdeal_iff {n : ℕ}
     exact h
   have hli : LinearIndepOn K (fun α ↦ cyclicMk J (orderedMonomial Φ hΦ hΦs b α))
       {α | ∀ x ∈ α.support, (ofLex x).1 < n} := by
-    simpa only [orderedMonomial_def] using
+    simpa only [orderedMonomial_eq_pbwMonomial] using
       (orderCharacter Φ hΦ hΦs a n).linearIndepOn_cyclicMk_pbwMonomial
         (isCompl_map_truncSubmodule_orderExtensionLieSubalgebra Φ hΦ hΦs n)
         ((truncModeBasis Φ hΦ hΦs b n).reindex (toLex.subtypeEquiv fun _ ↦ Iff.rfl)) J hJ

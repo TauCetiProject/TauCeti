@@ -113,7 +113,7 @@ def orderedProd [Monoid A] (x : ι × ℤ → A) (m : ι × ℤ →₀ ℕ) : A 
   standardMonomial (x ∘ indexEquiv.symm) (m.mapDomain indexEquiv)
 
 /-- The ordered product is the product along the list of the ordered factors. -/
-theorem orderedProd_def [Monoid A] (x : ι × ℤ → A) (m : ι × ℤ →₀ ℕ) :
+theorem orderedProd_eq_prod_map_orderedFactors [Monoid A] (x : ι × ℤ → A) (m : ι × ℤ →₀ ℕ) :
     orderedProd x m = ((orderedFactors m).map x).prod := by
   rw [orderedProd, standardMonomial_def, ← Finsupp.toMultiset_map, orderedFactors, List.map_map]
 

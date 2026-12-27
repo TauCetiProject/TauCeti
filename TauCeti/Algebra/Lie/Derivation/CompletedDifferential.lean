@@ -113,8 +113,7 @@ private theorem continuous_toEnd (ξ : CompletedDifferential ι k) :
       (continuousDerivationLieAlgebra.continuous (δ p)).tendsto' 0 0 (map_zero _)
         (hU.mem_nhds U.zero_mem)
   filter_upwards [hnhds, hV] with b hb hbV
-  refine (U.toAddSubgroup.isClosed_of_isOpen hU).mem_of_tendsto (hasSum_toEnd c hc hδ ξ b)
-    (Eventually.of_forall fun s ↦ U.sum_mem fun p _ ↦ ?_)
+  refine (hasSum_toEnd c hc hδ ξ b).mem (U.toAddSubgroup.isClosed_of_isOpen hU) fun p ↦ ?_
   by_cases hp : -((max N₁ N₂ : ℕ) : ℤ) ≤ p.2
   · by_cases hpξ : proj (max N₁ N₂) (coeff p ξ) = 0
     · exact h₁ _ (proj_eq_zero_of_le (le_max_left _ _) hpξ) _

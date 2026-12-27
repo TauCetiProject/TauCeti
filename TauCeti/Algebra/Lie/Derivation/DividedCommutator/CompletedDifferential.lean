@@ -345,9 +345,9 @@ theorem completedDifferentialToDerivation_d [LinearOrder ι] (z : LaurentCoordin
   have hsm : s (ofMvPolynomial ι k (MvPolynomial.monomial m 1)) =
       ((orderedFactors m).map x).prod := by
     refine Subtype.ext ?_
-    rw [hsA, orderedLift_monomial, ← orderedProd_def]
+    rw [hsA, orderedLift_monomial, ← orderedProd_eq_prod_map_orderedFactors]
     exact (map_orderedProd ((Subalgebra.center k B).comap π).val x m).symm
-  rw [LinearMap.comp_apply, hsm, ← orderedProd_coord, orderedProd_def]
+  rw [LinearMap.comp_apply, hsm, ← orderedProd_coord, orderedProd_eq_prod_map_orderedFactors]
   exact completedDifferentialToDerivation_d_prod π h hcentral hregular hkernel hopen hind c hc hx
     hxc _
 
@@ -355,7 +355,7 @@ include hxc in
 /-- **The value of `θ` at an exact differential** `dz` is the outer derivation attached to the
 central element `c z`: the class of the derivation given by divided commutators with any lift of
 `c z`. Here `A` is complete and Hausdorff with a topology defined by left ideals, and the `x (i,j)`
-are lifts of `c q_(i,j)`; the proof uses their ordered substitution. -/
+are lifts of `c q_(i,j)`. -/
 theorem completedDifferentialToOuterDerivation_d (z : LaurentCoordinateAlgebra ι k) :
     θ hx (d ι k z) = centerToOuterDerivation π h hopen.surjective hcentral hregular hkernel
       (continuous_centerDividedDerivation π h hcentral hregular hkernel hopen.isQuotientMap hind)

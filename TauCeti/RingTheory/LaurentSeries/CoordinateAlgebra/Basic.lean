@@ -14,6 +14,7 @@ public import Mathlib.Topology.Algebra.Algebra
 public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Basic
 public import TauCeti.RingTheory.TowerLimit.Topology
 import TauCeti.Order.Filter.AtTopBot.Group
+import TauCeti.RingTheory.Derivation.Topology
 import TauCeti.RingTheory.HahnSeries.Map
 import TauCeti.RingTheory.MvPolynomial.Ideal
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Extend
@@ -874,8 +875,8 @@ theorem derivation_ext_of_continuous {M : Type*} [AddCommMonoid M] [Module k M]
     [Module (LaurentCoordinateAlgebra ι k) M] [TopologicalSpace M] [T2Space M]
     {D₁ D₂ : Derivation k (LaurentCoordinateAlgebra ι k) M} (h₁ : Continuous D₁)
     (h₂ : Continuous D₂) (h : ∀ i j, D₁ (coord i j) = D₂ (coord i j)) : D₁ = D₂ :=
-  DFunLike.coe_injective <| h₁.ext_on dense_adjoin_range_coord h₂ <|
-    Derivation.eqOn_adjoin (Set.forall_mem_range.2 fun p ↦ h p.1 p.2)
+  Derivation.ext_of_dense_adjoin dense_adjoin_range_coord h₁ h₂ <|
+    Set.forall_mem_range.2 fun p ↦ h p.1 p.2
 
 /-- Evaluation at a tuple of Laurent series with bounded poles is continuous, for any topology on
 the coefficient algebra. -/

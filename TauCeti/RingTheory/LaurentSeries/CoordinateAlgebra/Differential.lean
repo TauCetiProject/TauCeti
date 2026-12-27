@@ -344,9 +344,9 @@ theorem continuous_lift : Continuous (lift σ hσ m hm) := by
     hasBasis_nhds_zero.tendsto_iff (IsLinearTopology.hasBasis_open_submodule S)]
   intro U hU
   obtain ⟨N, h₁, h₂⟩ := exists_nat_forall_smul_mem hσ hm (hU.mem_nhds U.zero_mem)
-  exact ⟨N, trivial, fun ξ hξ ↦ (U.toAddSubgroup.isClosed_of_isOpen hU).mem_of_tendsto
-    (hasSum_lift hσ hm ξ) (Eventually.of_forall fun s ↦ U.sum_mem fun p _ ↦
-      smul_mem_of_not_mem h₁ h₂ fun h ↦ h.2 (mem_stageKer.1 hξ p h.1))⟩
+  exact ⟨N, trivial, fun ξ hξ ↦
+    (hasSum_lift hσ hm ξ).mem (U.toAddSubgroup.isClosed_of_isOpen hU) fun p ↦
+      smul_mem_of_not_mem h₁ h₂ fun h ↦ h.2 (mem_stageKer.1 hξ p h.1)⟩
 
 end Lift
 
