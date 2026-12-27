@@ -11,9 +11,13 @@ public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 public import TauCeti.LinearAlgebra.Matrix.Companion.Basic
 import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.Ring
+import Mathlib.Algebra.CharP.Lemmas
+import Mathlib.Algebra.CharP.Pi
 import Mathlib.Algebra.CharP.Two
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
+import TauCeti.Algebra.CharP.LinearMaps
 import TauCeti.Algebra.Group.Conj
+import TauCeti.GroupTheory.OrderOfElement.Basic
 import TauCeti.GroupTheory.Sylow.Basic
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Card
@@ -64,19 +68,14 @@ theorem lineStabilizer_hyperplaneStabilizer_gassmann_triple (i : Fin 3) :
 theorem finrank_ker_sub_one_of_orderOf_eq_two {g : G} (hg : orderOf g = 2) :
     finrank F (LinearMap.ker ((g : M).mulVecLin - 1)) = 2 := by
   let f := (g : M).mulVecLin - 1
-  have hsq : g * g = 1 := by
-    simpa only [hg, sq] using pow_orderOf_eq_one g
+  have hsq : g ^ 2 = 1 := by simpa only [hg] using pow_orderOf_eq_one g
   have hle : LinearMap.range f ≤ LinearMap.ker f := by
     -- In characteristic two the square of the difference from the identity vanishes.
-    rw [LinearMap.range_le_ker_iff, ← Module.End.mul_eq_comp]
-    simp only [f, sub_mul, mul_sub, one_mul, mul_one, Module.End.mul_eq_comp,
-      ← Matrix.mulVecLin_mul, ← Units.val_mul, hsq, Units.val_one, Matrix.mulVecLin_one]
-    rw [sub_eq_zero, Module.End.one_eq_id]
-    apply LinearMap.ext
-    intro v
-    rw [LinearMap.sub_apply, LinearMap.sub_apply]
-    funext j
-    rw [Pi.sub_apply, Pi.sub_apply, CharTwo.sub_eq_add, CharTwo.sub_eq_add, add_comm]
+    rw [LinearMap.range_le_ker_iff, ← Module.End.mul_eq_comp, ← sq]
+    dsimp only [f]
+    rw [sub_pow_char_of_commute 2 (Commute.one_right _), ← Matrix.mulVecLin_pow,
+      ← Units.val_pow_eq_pow_val, hsq, Units.val_one, Matrix.mulVecLin_one, one_pow,
+      Module.End.one_eq_id, sub_self]
   have hne : LinearMap.ker f ≠ ⊤ := by
     intro h
     have hg1 : g = 1 := by
@@ -214,7 +213,8 @@ theorem isConj_singerCycle_or_inv_of_orderOf_eq_seven {g : G} (hg : orderOf g = 
   have h4 : IsConj singerCycle (singerCycle ^ 4) := h2.trans (by
     rw [show 4 = 2 * 2 from rfl, pow_mul]
     exact h2.pow 2)
-  have h7 : singerCycle ^ 7 = 1 := orderOf_dvd_iff_pow_eq_one.mp orderOf_singerCycle.dvd
+  have hinv := @inv_pow_eq_pow_orderOf_sub G _ singerCycle
+  rw [orderOf_singerCycle] at hinv
   rw [Finset.mem_range] at hk
   have hcases : k = 0 ∨ k = 1 ∨ k = 2 ∨ k = 3 ∨ k = 4 ∨ k = 5 ∨ k = 6 := by omega
   rcases hcases with rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -222,26 +222,25 @@ theorem isConj_singerCycle_or_inv_of_orderOf_eq_seven {g : G} (hg : orderOf g = 
     simp [h] at hg
   · exact Or.inl (by simpa only [pow_one] using h)
   · exact Or.inl (h.trans h2.symm)
-  · have e : singerCycle ^ 3 = (singerCycle ^ 4)⁻¹ :=
-      eq_inv_of_mul_eq_one_left (by rw [← pow_add]; exact h7)
-    rw [e] at h
+  · rw [← hinv (m := 4) (by decide)] at h
     exact Or.inr (h.trans (isConj_inv_iff.mpr h4.symm))
   · exact Or.inl (h.trans h4.symm)
-  · have e : singerCycle ^ 5 = (singerCycle ^ 2)⁻¹ :=
-      eq_inv_of_mul_eq_one_left (by rw [← pow_add]; exact h7)
-    rw [e] at h
+  · rw [← hinv (m := 2) (by decide)] at h
     exact Or.inr (h.trans (isConj_inv_iff.mpr h2.symm))
-  · have e : singerCycle ^ 6 = singerCycle⁻¹ :=
-      eq_inv_of_mul_eq_one_left (by rw [← pow_succ]; exact h7)
-    exact Or.inr (e ▸ h)
+  · rw [← hinv (m := 1) (by decide), pow_one] at h
+    exact Or.inr h
 
 /-- No element of order seven in the Fano plane group is conjugate to its inverse transpose. -/
 theorem not_isConj_inverseTranspose_of_orderOf_eq_seven {g : G} (hg : orderOf g = 7) :
     ¬ IsConj g (GeneralLinearGroup.inverseTranspose g) := by
   intro h
-  have hi := h.trans (GeneralLinearGroup.isConj_inv_inverseTranspose g).symm
+  have ht := GeneralLinearGroup.isConj_transpose g⁻¹
+  rw [GeneralLinearGroup.unop_transposeMulEquiv_eq_inverseTranspose_inv, inv_inv] at ht
+  have hi := h.trans ht.symm
   apply not_isConj_inverseTranspose_singerCycle
-  refine IsConj.trans ?_ (GeneralLinearGroup.isConj_inv_inverseTranspose singerCycle)
+  have hs := GeneralLinearGroup.isConj_transpose singerCycle⁻¹
+  rw [GeneralLinearGroup.unop_transposeMulEquiv_eq_inverseTranspose_inv, inv_inv] at hs
+  refine IsConj.trans ?_ hs
   rcases isConj_singerCycle_or_inv_of_orderOf_eq_seven hg with hc | hc
   · exact hc.symm.trans (hi.trans (isConj_inv_iff.mpr hc))
   · have hinv : IsConj g⁻¹ singerCycle := by simpa only [inv_inv] using isConj_inv_iff.mpr hc

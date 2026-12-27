@@ -9,6 +9,7 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.LineHyperplane
 public import Mathlib.Algebra.Field.ZMod
 public import Mathlib.LinearAlgebra.Matrix.ToLin
 import Mathlib.FieldTheory.Finiteness
+import TauCeti.Data.ZMod.Two
 import TauCeti.GroupTheory.GroupAction.Transitive
 import TauCeti.GroupTheory.GroupAction.SubMulAction
 import TauCeti.LinearAlgebra.FixedSubmodule
@@ -40,7 +41,7 @@ theorem lineStabilizer_zmod_two (i : n) :
   refine Submodule.smul_span_singleton_eq_iff.trans ?_
   refine ⟨?_, fun h ↦ ⟨1, by simpa using h⟩⟩
   rintro ⟨c, hc⟩
-  rcases (show ∀ x : ZMod 2, x = 0 ∨ x = 1 by decide) c with rfl | rfl
+  rcases ZMod.eq_zero_or_eq_one c with rfl | rfl
   · rw [zero_smul] at hc
     exact ((smul_ne_zero_iff_ne g).mpr (Pi.single_ne_zero_iff.mpr one_ne_zero) hc).elim
   · rwa [one_smul] at hc
