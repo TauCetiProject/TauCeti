@@ -67,15 +67,6 @@ variable {k : Type w} [CommRing k] {H : Type v} [CommRing H] [HopfAlgebra k H]
     (loopMaurerCartanAction k H Φ).completedEnvelopingAut hΦ hΦs a g
       (z : CompletedEnveloping Φ hΦ hΦs a) = z)
 
-include hz₀ in
-/-- Loops which fix the center preserve every character `χ₀` of the center. -/
-theorem comp_centerCongr_completedEnvelopingAut_symm
-    (χ₀ : Subalgebra.center k (CompletedEnveloping Φ hΦ hΦs a) →ₐ[k] k)
-    (g : Derivation.adjointFormStabilizer k⸨X⸩ Φ) :
-    χ₀.comp (Subalgebra.centerCongr
-      ((loopMaurerCartanAction k H Φ).completedEnvelopingAut hΦ hΦs a g).symm).toAlgHom = χ₀ :=
-  Subalgebra.comp_centerCongr_symm_of_forall_apply_eq (hz₀ g) χ₀
-
 /-- **The loop action on a character fiber.** The action by twists of the loops over `k` which
 preserve `Φ` on the discrete modules over the completed enveloping algebra with central character
 `χ₀`, as a pseudofunctor. The hypothesis `hz₀` says that the loops fix the center. -/
@@ -86,7 +77,7 @@ abbrev loopCharacterAction
   letI := ((loopMaurerCartanAction k H Φ).completedEnvelopingAut hΦ hΦs
     a).discreteCentralCharacterMonoidalLeftAction.{u} χ₀
       ((loopMaurerCartanAction k H Φ).continuous_completedEnvelopingAut_symm hΦ hΦs a)
-      (comp_centerCongr_completedEnvelopingAut_symm hΦ hΦs a hz₀ χ₀)
+      (fun g ↦ Subalgebra.comp_centerCongr_symm_of_forall_apply_eq (hz₀ g) χ₀)
   pseudofunctor _ (discreteCentralCharacterModules.{u} χ₀).FullSubcategory
 
 variable {Γ₀ : Type u₁} [Category.{v₁} Γ₀]

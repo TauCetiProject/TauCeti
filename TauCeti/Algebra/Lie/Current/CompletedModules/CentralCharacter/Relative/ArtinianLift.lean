@@ -198,8 +198,8 @@ def toPointLift : PointLift hΦ hΦs a (completedEnvelopingAut_apply_eq_self_of_
     (b := (loopMaurerCartanAction k H Φ).completedEnvelopingAut hΦ hΦs a) Function.bijective_id
     (ofId_comp_residueCharacter hΦ hΦs a χ)
     ((loopMaurerCartanAction k H Φ).continuous_completedEnvelopingAut_symm hΦ hΦs a)
-    (fun p ↦ comp_centerCongr_completedEnvelopingAut_symm hΦ hΦs a
-      (completedEnvelopingAut_apply_eq_self_of_forget hΦ hΦs a hz) (residueCharacter hΦ hΦs a χ p))
+    (fun p g ↦ Subalgebra.comp_centerCongr_symm_of_forall_apply_eq
+      (completedEnvelopingAut_apply_eq_self_of_forget hΦ hΦs a hz g) (residueCharacter hΦ hΦs a χ p))
     (fun g ↦ baseChangeLoopCompletedEnvelopingRingAut_self_tmul (R := k) (H := H) (hΦ := hΦ)
       (hΦs := hΦs) (a := a) g 1)).2 (L.property.isLinear_lift (ArtinLocalAlg.residue k k))
   ⟨_, h⟩
@@ -214,8 +214,8 @@ theorem toPointLift_val :
       (b := (loopMaurerCartanAction k H Φ).completedEnvelopingAut hΦ hΦs a) Function.bijective_id
       (ofId_comp_residueCharacter hΦ hΦs a χ)
       ((loopMaurerCartanAction k H Φ).continuous_completedEnvelopingAut_symm hΦ hΦs a)
-      (fun p ↦ comp_centerCongr_completedEnvelopingAut_symm hΦ hΦs a
-        (completedEnvelopingAut_apply_eq_self_of_forget hΦ hΦs a hz)
+      (fun p g ↦ Subalgebra.comp_centerCongr_symm_of_forall_apply_eq
+        (completedEnvelopingAut_apply_eq_self_of_forget hΦ hΦs a hz g)
         (residueCharacter hΦ hΦs a χ p))
       (fun g ↦ baseChangeLoopCompletedEnvelopingRingAut_self_tmul (R := k) (H := H) (hΦ := hΦ)
         (hΦs := hΦs) (a := a) g 1) :=
