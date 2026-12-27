@@ -92,8 +92,8 @@ theorem ker_torsionι_left_eq_ker_zero_pow (h : E.IsSupersingular N) :
   exact hr ▸ h.eq_ker_zero_pow_finrank le_rfl default
 
 omit [NeZero N] in
-/-- **If `E[N]` is connected, a finite subgroup scheme of order `N` is `N [0]`.** It is killed by
-`N`, hence contained in `E[N]`. -/
+/-- **If `E[N]` is connected, a finite subgroup scheme of order `N` is `N [0]`.** The subgroup
+scheme is given by its ideal sheaf `I` in `E`. -/
 theorem eq_ker_zero_pow (h : E.IsSupersingular N)
     (hgrp : ∃ _ : GrpObj (Over.mk (I.subschemeι ≫ E.structureMap)),
       IsMonHom (Over.homMk I.subschemeι :
@@ -106,12 +106,13 @@ theorem eq_ker_zero_pow (h : E.IsSupersingular N)
       ((η[Over.mk (I.subschemeι ≫ E.structureMap)]).left (default : Spec (.of K)))
     rw [hN] at this
     omega⟩
+  -- the subgroup scheme is killed by `N`, hence contained in `E[N]`
   have := h.eq_ker_zero_pow_finrank (ker_torsionι_le_of_subschemeι_comp_mulBy
     (subschemeι_comp_mulBy_of_finrank hgrp hfinite inferInstance hN)) default
   rwa [hN] at this
 
-/-- **The only Drinfeld basis of a connected `E[N]` is the zero homomorphism.** It is a Drinfeld
-basis because `E[N]` is the origin counted `N ^ 2` times. -/
+/-- **The only Drinfeld basis of a connected `E[N]` is the zero homomorphism.** So the zero
+homomorphism is a Drinfeld basis here, although it is not injective for `N ≠ 1`. -/
 theorem isDrinfeldBasis_iff_eq_one (h : E.IsSupersingular N)
     {φ : Multiplicative (ZMod N × ZMod N) →*
       (𝟙_ (Over (Spec (.of K))) ⟶ Over.mk E.structureMap)} :
@@ -119,6 +120,7 @@ theorem isDrinfeldBasis_iff_eq_one (h : E.IsSupersingular N)
   refine ⟨fun _ ↦ MonoidHom.ext fun a ↦ h.eq_one_of_pow_eq_one ?_, ?_⟩
   · simpa using (range_le_ker_mulBy φ) ⟨a, rfl⟩
   · rintro rfl
+    -- `E[N]` is the origin counted `N ^ 2` times
     rw [isDrinfeldBasis_iff, ← E.ker_torsionι_left, h.ker_torsionι_left_eq_ker_zero_pow]
     simp [pointsDivisor_def, hom_one_left, sq]
 

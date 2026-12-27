@@ -189,8 +189,9 @@ theorem ker_kernel_ι_iterateRelativeFrobenius :
 
 include hS in
 /-- **The zero section has exact order `p ^ n`** over every base of characteristic `p`: the divisor
-`p ^ n [0]` is the kernel of the `n`-fold relative Frobenius, hence a subgroup scheme. -/
+`p ^ n [0]` is a subgroup scheme of `E`. -/
 theorem isOfExactOrder_one_prime_pow : E.IsOfExactOrder 1 (p ^ n) := by
+  -- the divisor `p ^ n [0]` is the kernel of the `n`-fold relative Frobenius
   rw [isOfExactOrder_iff_of_multiplesDivisor_eq (multiplesDivisor_one_left (p ^ n)),
     ← E.ker_zero_comap_iterateRelativeFrobenius p hS n]
   let F : Over.mk E.structureMap ⟶

@@ -186,9 +186,9 @@ namespace IsSupersingular
 
 variable {N : ℕ} [NeZero N]
 
-/-- If `E[N]` is connected and `N ≠ 0`, then `E[N]` has at most one point: it is finite over the
-field, hence discrete. -/
+/-- If `E[N]` is connected and `N ≠ 0`, then the scheme `E[N]` has at most one point. -/
 theorem subsingleton_torsion (h : E.IsSupersingular N) : Subsingleton (E.torsion N).X.left :=
+  -- `E[N]` is finite over the field, hence discrete
   have : ConnectedSpace (E.torsion N).X.left := isSupersingular_iff.mp h
   have : IsLocallyArtinian (E.torsion N).X.left := .of_locallyQuasiFinite (E.torsion N).X.hom
   subsingleton_of_preconnected_totallyDisconnected
@@ -220,10 +220,11 @@ theorem coe_support_ker_torsionι_left (h : E.IsSupersingular N) :
       rw [← Scheme.Hom.comp_apply, h1]⟩
 
 omit [NeZero N] in
-/-- **If `E[N]` is connected and `N ≠ 1`, then `N = 0` in the field.** Otherwise `E[N]` is étale,
-hence reduced, and being supported at the origin it is the origin, of rank one instead of
-`N ^ 2`. -/
+/-- **If `E[N]` is connected and `N ≠ 1`, then `N = 0` in the field.** For `N ≠ 0` this says that
+the characteristic of the field is positive and divides `N`. -/
 theorem natCast_eq_zero (h : E.IsSupersingular N) (hN : N ≠ 1) : (N : K) = 0 := by
+  -- otherwise `E[N]` is étale, hence reduced, and being supported at the origin it is the origin,
+  -- of rank one instead of `N ^ 2`
   by_contra hK
   have : NeZero N := ⟨by rintro rfl; simp at hK⟩
   have : Etale (E.torsion N).X.hom := E.etale_torsion_hom (by exact_mod_cast hK)
