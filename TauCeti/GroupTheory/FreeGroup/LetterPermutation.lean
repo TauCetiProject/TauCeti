@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Group.End
-public import Mathlib.GroupTheory.FreeGroup.Orbit
+public import Mathlib.GroupTheory.FreeGroup.Reduce
 import TauCeti.Geometry.Group.WordMetric.Free
 import TauCeti.GroupTheory.FreeGroup.Nielsen.Basic
 
