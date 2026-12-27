@@ -8,7 +8,7 @@ module
 public import TauCeti.LinearAlgebra.Basis.Semilinear
 
 /-!
-# Determinants under conjugation by conjugate-linear isomorphisms
+# Determinants and semilinear maps
 
 Conjugating a linear endomorphism `A` of a module `M` over a commutative star ring by
 a linear isomorphism `M ≃ N` leaves its determinant unchanged (`LinearMap.det_conj`). Conjugating
@@ -22,8 +22,15 @@ The proof writes `K` as the linear isomorphism `K ∘ K₀⁻¹`, whose conjugat
 Conjugating by `K₀` conjugates every matrix entry, and the determinant of the conjugated matrix
 is the conjugate of the determinant (`RingHom.map_det`).
 
+For a homomorphism `σ` of commutative rings and a `σ`-semilinear map `F : M → M'` that need not be
+bijective, suppose that `M` is finite free, that the range of `F` spans `M'`, and that `M` and `M'`
+have the same rank. If `F` intertwines an endomorphism `f` of `M` with an endomorphism `g` of `M'`,
+then `det g = σ (det f)`.
+
 ## Main results
 
+* `LinearMap.det_eq_map_of_comp_eq`: `det g = σ (det f)` when `g F = F f` for a `σ`-semilinear map
+  `F` with spanning range from a finite free module to a module of the same rank.
 * `LinearMap.det_conjₛₗ`: conjugation by a conjugate-linear isomorphism conjugates
   the determinant.
 * `LinearMap.even_finrank_of_conjLinear_sq_eq_neg`: a conjugate-linear endomorphism squaring to
@@ -35,6 +42,21 @@ is the conjugate of the determinant (`RingHom.map_det`).
 public section
 
 namespace LinearMap
+
+open Module in
+/-- **Determinants of intertwined endomorphisms.** Let `F : M → M'` be a `σ`-semilinear map from a
+finite free module over a commutative ring `R` to a module of the same rank over a commutative ring
+`S`, and let the range of `F` span `M'`. If `F` intertwines an endomorphism `f` of `M` with an
+endomorphism `g` of `M'`, then the determinant of `g` is the image under `σ` of the determinant of
+`f`. -/
+theorem det_eq_map_of_comp_eq {R S M M' : Type*} [CommRing R] [CommRing S] {σ : R →+* S}
+    [AddCommGroup M] [Module R M] [Module.Free R M] [Module.Finite R M] [AddCommGroup M']
+    [Module S M'] {F : M →ₛₗ[σ] M'} (hF : Submodule.span S (Set.range F) = ⊤)
+    (hrank : finrank R M = finrank S M') {f : M →ₗ[R] M} {g : M' →ₗ[S] M'}
+    (h : ∀ x, g (F x) = F (f x)) : LinearMap.det g = σ (LinearMap.det f) := by
+  let b := Free.chooseBasis R M
+  obtain ⟨c, -, hc⟩ := exists_basis_toMatrix_eq_map b hF hrank h
+  rw [← det_toMatrix c, hc, ← det_toMatrix b, RingHom.map_det, RingHom.mapMatrix_apply]
 
 variable {R M : Type*} [CommRing R] [StarRing R] [AddCommGroup M] [Module R M]
 
