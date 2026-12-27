@@ -9,10 +9,10 @@ public import Mathlib.Algebra.Polynomial.RingDivision
 public import Mathlib.Data.Nat.Prime.Defs
 public import Mathlib.Data.Set.Finite.Basic
 public import Mathlib.Data.ZMod.Basic
+public import Mathlib.RingTheory.Polynomial.Content
 import Mathlib.Algebra.BigOperators.Associated
 import Mathlib.Data.Fin.VecNotation
 import Mathlib.RingTheory.Int.Basic
-import Mathlib.Tactic.NormNum.Prime
 import TauCeti.Algebra.Polynomial.Map.ZMod
 
 /-!
@@ -33,8 +33,8 @@ one of them takes it as an explicit hypothesis.
 
 ## Main definitions
 
-* `TauCeti.IsBouniakowskyPolynomial f`: positive leading coefficient and no fixed prime divisor.
-* `TauCeti.BouniakowskyAdmissible f`: `f` is an irreducible Bouniakowsky polynomial.
+* `Polynomial.IsBouniakowskyPolynomial f`: positive leading coefficient and no fixed prime divisor.
+* `Polynomial.BouniakowskyAdmissible f`: `f` is an irreducible Bouniakowsky polynomial.
 * `TauCeti.IsSchinzelTuple F`: positive leading coefficients and, for each prime `p`, a common
   argument at which `p` divides no value.
 * `TauCeti.SchinzelAdmissible F`: `F` is a Schinzel tuple of irreducible polynomials.
@@ -44,14 +44,18 @@ one of them takes it as an explicit hypothesis.
 
 ## Main results
 
-* `TauCeti.isBouniakowskyPolynomial_iff_exists_eval_map_ne_zero`,
+* `Polynomial.isBouniakowskyPolynomial_iff_exists_eval_map_ne_zero`,
   `TauCeti.isSchinzelTuple_iff_exists_eval_map_ne_zero`: the local conditions in terms of the
   reductions modulo `p`.
-* `TauCeti.isBouniakowskyPolynomial_iff_exists_nat_lt`, `TauCeti.isSchinzelTuple_iff_exists_nat_lt`:
-  at each prime `p` the local condition is a finite check over the arguments `0, …, p - 1`.
+* `Polynomial.isBouniakowskyPolynomial_iff_exists_nat_lt`,
+  `TauCeti.isSchinzelTuple_iff_exists_nat_lt`: at each prime `p` the candidate arguments can be taken among `0, …, p - 1`; for a single
+  polynomial or a finite family this makes the local condition at `p` a finite check.
 * `TauCeti.isSchinzelTuple_iff_prod`: for a finite family, the shared local condition is the local
   condition for the product.
-* `TauCeti.BouniakowskyAdmissible.natDegree_pos`: an admissible polynomial is not constant.
+* `Polynomial.IsBouniakowskyPolynomial.isPrimitive`: a Bouniakowsky polynomial is primitive.
+* `Polynomial.IsBouniakowskyPolynomial.natDegree_pos`,
+  `Polynomial.BouniakowskyAdmissible.natDegree_pos`: a Bouniakowsky polynomial that is not a unit,
+  in particular an admissible one, is not constant.
 * `TauCeti.schinzelAdmissible_iff_of_unique`: a one-entry family is Schinzel-admissible exactly
   when its entry is Bouniakowsky-admissible.
 * `TauCeti.SchinzelHypothesisH.infinite_primeArguments`: Hypothesis (H), stated for tuples indexed
@@ -70,17 +74,15 @@ one of them takes it as an explicit hypothesis.
 
 public section
 
-open Polynomial
+namespace Polynomial
 
-namespace TauCeti
-
-variable {ι κ : Type*} {f : ℤ[X]} {F : ι → ℤ[X]}
+variable {f : ℤ[X]}
 
 /-! ### Bouniakowsky polynomials -/
 
 /-- An integer polynomial is a Bouniakowsky polynomial if its leading coefficient is positive and
 for every prime `p` some integer value `f(n)` is not divisible by `p`. Irreducibility is not
-required; see `TauCeti.BouniakowskyAdmissible`. -/
+required; see `Polynomial.BouniakowskyAdmissible`. -/
 @[mk_iff]
 structure IsBouniakowskyPolynomial (f : ℤ[X]) : Prop where
   /-- The leading coefficient is positive. -/
@@ -115,17 +117,39 @@ theorem isBouniakowskyPolynomial_iff_exists_nat_lt :
   simpa only [forall_const] using
     (exists_nat_lt_forall_not_dvd_eval_iff (fun _ : Unit ↦ f) hp.ne_zero).symm
 
-/-- A Bouniakowsky-admissible polynomial is not constant: an irreducible constant is, up to
-sign, a prime, which divides every value. -/
-theorem BouniakowskyAdmissible.natDegree_pos (hf : BouniakowskyAdmissible f) :
-    0 < f.natDegree := by
+/-- A Bouniakowsky polynomial is primitive: a constant `r` dividing it divides every value, so a
+prime factor of a nonunit `r` would be a fixed prime divisor. -/
+theorem IsBouniakowskyPolynomial.isPrimitive (hf : IsBouniakowskyPolynomial f) : f.IsPrimitive := by
+  refine isPrimitive_iff_isUnit_of_C_dvd.2 fun r hr ↦ ?_
+  by_contra hu
+  obtain ⟨p, hp, hpr⟩ := Nat.exists_prime_and_dvd fun h ↦ hu (Int.isUnit_iff_natAbs_eq.2 h)
+  obtain ⟨n, hn⟩ := hf.exists_not_dvd_eval p hp
+  exact hn ((Int.natCast_dvd.2 hpr).trans (by simpa only [eval_C] using eval_dvd (x := n) hr))
+
+/-- A Bouniakowsky polynomial that is not a unit is not constant: a constant other than `± 1` has
+a prime factor, which divides every value. Irreducibility is not needed. -/
+theorem IsBouniakowskyPolynomial.natDegree_pos (hf : IsBouniakowskyPolynomial f)
+    (hu : ¬IsUnit f) : 0 < f.natDegree := by
   by_contra hdeg
   obtain ⟨c, rfl⟩ := natDegree_eq_zero.1 (Nat.eq_zero_of_not_pos hdeg)
-  have hc : c.natAbs ≠ 1 := fun h ↦
-    hf.irreducible.not_isUnit (isUnit_C.2 (Int.isUnit_iff_natAbs_eq.2 h))
+  have hc : c.natAbs ≠ 1 := fun h ↦ hu (isUnit_C.2 (Int.isUnit_iff_natAbs_eq.2 h))
   obtain ⟨p, hp, hpc⟩ := Nat.exists_prime_and_dvd hc
   obtain ⟨n, hn⟩ := hf.exists_not_dvd_eval p hp
   exact hn (by simpa only [eval_C] using Int.natCast_dvd.2 hpc)
+
+/-- A Bouniakowsky-admissible polynomial is not constant, since an irreducible polynomial is not a
+unit. -/
+theorem BouniakowskyAdmissible.natDegree_pos (hf : BouniakowskyAdmissible f) :
+    0 < f.natDegree :=
+  hf.toIsBouniakowskyPolynomial.natDegree_pos hf.irreducible.not_isUnit
+
+end Polynomial
+
+open Polynomial
+
+namespace TauCeti
+
+variable {ι κ : Type*} {F : ι → ℤ[X]}
 
 /-! ### Schinzel tuples -/
 
@@ -153,8 +177,9 @@ theorem isSchinzelTuple_iff_exists_eval_map_ne_zero :
       ∃ a : ZMod p, ∀ i, ((F i).map (Int.castRingHom (ZMod p))).eval a ≠ 0 := by
   simp only [isSchinzelTuple_iff, exists_forall_eval_map_intCastRingHom_zmod_ne_zero_iff]
 
-/-- The local condition of a Schinzel tuple is a finite check at each prime: a common argument
-avoiding divisibility by `p` can be taken among the natural numbers below `p`. -/
+/-- At each prime `p`, a common argument at which `p` divides no value of a Schinzel tuple can be
+taken among the natural numbers below `p`. For a finite family this makes the local condition at
+`p` a finite check. -/
 theorem isSchinzelTuple_iff_exists_nat_lt :
     IsSchinzelTuple F ↔ (∀ i, 0 < (F i).leadingCoeff) ∧ ∀ p : ℕ, p.Prime →
       ∃ n < p, ∀ i, ¬(p : ℤ) ∣ (F i).eval (n : ℤ) := by
@@ -308,7 +333,7 @@ Bouniakowsky polynomial. -/
 example : ¬IsBouniakowskyPolynomial (X ^ 2 + X + C 2) := fun h ↦ by
   obtain ⟨n, hn⟩ := h.exists_not_dvd_eval 2 Nat.prime_two
   refine hn ?_
-  have := (Int.even_mul_succ_self n).two_dvd
+  have := Int.two_dvd_mul_add_one n
   simp only [eval_add, eval_pow, eval_X, eval_C, Nat.cast_ofNat]
   grind
 

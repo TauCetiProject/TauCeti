@@ -123,8 +123,8 @@ theorem exists_nat_lt_forall_not_dvd_eval_iff {ι : Sort*} (F : ι → ℤ[X]) (
     (∃ a < n, ∀ i, ¬(n : ℤ) ∣ (F i).eval (a : ℤ)) ↔ ∃ a : ℤ, ∀ i, ¬(n : ℤ) ∣ (F i).eval a := by
   refine ⟨fun ⟨a, _, ha⟩ ↦ ⟨a, ha⟩, fun ⟨a, ha⟩ ↦ ?_⟩
   have hn0 : (n : ℤ) ≠ 0 := mod_cast hn
-  refine ⟨(a % n).toNat, (Int.toNat_lt_of_ne_zero hn).2 (Int.emod_lt_of_pos a (by omega)), ?_⟩
-  simpa only [Int.toNat_of_nonneg (Int.emod_nonneg a hn0), dvd_eval_emod_iff] using ha
+  refine ⟨a.natMod n, Int.natMod_lt hn, ?_⟩
+  simpa only [Int.natMod, Int.toNat_of_nonneg (Int.emod_nonneg a hn0), dvd_eval_emod_iff] using ha
 
 /-- Two integer polynomials agree modulo `n` exactly when `C n` divides their difference. -/
 theorem C_natCast_dvd_sub_iff_map_zmod_eq {f g : ℤ[X]} :
