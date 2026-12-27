@@ -362,7 +362,7 @@ theorem valuedFormInner_self_nonneg (φ : E [⋀^Fin k]→L[ℝ] G) : 0 ≤ valu
 
 /-- The inner product of `G`-valued forms is definite. -/
 @[simp]
-theorem valuedFormInner_self_eq_zero_iff {φ : E [⋀^Fin k]→L[ℝ] G} :
+theorem valuedFormInner_self_eq_zero {φ : E [⋀^Fin k]→L[ℝ] G} :
     valuedFormInner E G k φ φ = 0 ↔ φ = 0 := by
   rw [valuedFormInner_apply, LinearMap.BilinForm.vectorFormInner_self_eq_zero,
     EmbeddingLike.map_eq_zero_iff]
