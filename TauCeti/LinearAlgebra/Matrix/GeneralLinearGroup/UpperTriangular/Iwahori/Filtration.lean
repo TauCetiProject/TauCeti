@@ -31,8 +31,8 @@ factor in `J`, and the weight `j - i` for its position, and the total weight has
 ## Main results
 
 * `TauCeti.mul_mem_iwahoriRadicalPow`: the product of `𝔓 ^ r` and `𝔓 ^ s` lies in `𝔓 ^ (r + s)`.
-* `TauCeti.mem_iwahoriFiltration_iff_sub_one_mem`: `g` lies in the step `r` exactly when `g - 1` lies
-  in `𝔓 ^ r`.
+* `TauCeti.mem_iwahoriFiltration_iff_sub_one_mem`: `g` lies in the step `r` exactly when `g - 1`
+  lies in `𝔓 ^ r`.
 * `TauCeti.iwahoriFiltration_zero`: the first step is the subgroup of matrices which are upper
   triangular modulo `J`.
 * `TauCeti.iwahoriFiltration_one`: the step `1` is the subgroup of matrices which are upper

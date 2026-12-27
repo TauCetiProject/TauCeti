@@ -7,6 +7,7 @@ module
 
 public import Mathlib.FieldTheory.IsSepClosed
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
+import TauCeti.LinearAlgebra.Basis.Semilinear
 import TauCeti.LinearAlgebra.LinearIndependent.Iterate
 import TauCeti.LinearAlgebra.Matrix.SemilinearMap
 
@@ -101,12 +102,10 @@ theorem surjective_sub_id_of_pow_eq (hf : f ≠ 0) {τ : k →+* k} (hτ : ∀ c
   · -- a section `G` of `F` is semilinear for the Frobenius, and `x = G w` for `G w - w = -v`
     let b := finBasis k V
     choose w hw using fun i ↦ range_eq_top.1 hF (b i)
-    let G : V →ₛₗ[_root_.iterateFrobenius k p f] V :=
-      { toFun x := ∑ i, _root_.iterateFrobenius k p f (b.repr x i) • w i
-        map_add' x y := by simp [add_smul, Finset.sum_add_distrib]
-        map_smul' c x := by simp [mul_smul, Finset.smul_sum] }
+    let G := (b.semilinearMapEquivFun k (_root_.iterateFrobenius k p f)).symm w
     have hG (x : V) : F (G x) = x := by
-      simp [G, hw, _root_.iterateFrobenius_def, hτ', b.sum_repr]
+      rw [Module.Basis.semilinearMapEquivFun_symm_apply, Finsupp.sum_fintype _ _ (by simp)]
+      simp [hw, _root_.iterateFrobenius_def, hτ', b.sum_repr]
     obtain ⟨x, hx⟩ := surjective_sub_id_iterateFrobenius hf G (-v)
     exact ⟨G x, by beta_reduce at hx ⊢; rw [hG, ← neg_sub, hx, neg_neg]⟩
   · -- the range of `F` contains `F v`, and `F` acts on it

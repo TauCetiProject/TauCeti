@@ -11,6 +11,7 @@ public import Mathlib.RingTheory.DiscreteValuationRing.Basic
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Root.ExtendedAffine
 public import TauCeti.Algebra.Group.Action.TwistedConj
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iwahori.Basic
+import TauCeti.Algebra.Algebra.Hom
 import TauCeti.GroupTheory.FixedSubgroup.Torus
 import TauCeti.NumberTheory.HeckeStacks.ADLV.Lang
 import TauCeti.NumberTheory.HeckeStacks.ADLV.Levi.GeneralLinear
@@ -81,18 +82,17 @@ variable {O : Type*} [CommRing O] {L : Type*} [Field L] [Algebra O L] {n : ℕ} 
 
 /-- The `φ`-semilinear map `z ↦ x * (m * σ z * m⁻¹)` on matrices. -/
 private def twist (x : Matrix (Fin n) (Fin n) L) (m : GL (Fin n) L) :
-    Matrix (Fin n) (Fin n) L →ₛₗ[φ] Matrix (Fin n) (Fin n) L where
-  toFun z := x * (m.val * z.map σ * m⁻¹.val)
-  map_add' y z := by rw [Matrix.map_add _ (map_add σ)]; noncomm_ring
-  map_smul' c z := by
-    have : (c • z).map σ = φ c • z.map σ := by
-      ext i j
-      rw [Matrix.map_apply, Matrix.smul_apply, Matrix.smul_apply, Matrix.map_apply,
-        Algebra.smul_def, Algebra.smul_def, map_mul, hσ]
-    rw [this, Matrix.mul_smul, Matrix.smul_mul, Matrix.mul_smul]
+    Matrix (Fin n) (Fin n) L →ₛₗ[φ] Matrix (Fin n) (Fin n) L :=
+  LinearMap.mulLeft O x ∘ₛₗ LinearMap.mulLeftRight O (m.val, m⁻¹.val) ∘ₛₗ
+    (σ.toSemilinearMapOfAlgebra hσ).mapMatrix
 
 private theorem twist_apply (x z : Matrix (Fin n) (Fin n) L) (m : GL (Fin n) L) :
-    twist hσ x m z = x * (m.val * z.map σ * m⁻¹.val) := rfl
+    twist hσ x m z = x * (m.val * z.map σ * m⁻¹.val) := by
+  have h : z.map (σ.toSemilinearMapOfAlgebra hσ) = z.map σ := by
+    ext i j
+    simp
+  rw [twist, LinearMap.comp_apply, LinearMap.comp_apply, LinearMap.mapMatrix_apply, h,
+    LinearMap.mulLeft_apply, LinearMap.mulLeftRight_apply]
 
 /-- The semilinear map for `x` sends the identity matrix to `x`. -/
 private theorem twist_one (x : Matrix (Fin n) (Fin n) L) (m : GL (Fin n) L) :

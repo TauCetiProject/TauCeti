@@ -239,10 +239,9 @@ omit [IsLocalRing O] [Fact p.Prime] [CharP (ResidueField O) p] [IsSepClosed (Res
   [Module.Finite O M] [IsAdicComplete (maximalIdeal O) M] in
 /-- **Perturbation of `Ψ - 1`.** Let `O` be a Noetherian ring which is `(π)`-adically complete, let
 `φ` be an endomorphism of `O` which fixes `π`, and let `Ψ` be a `φ`-semilinear endomorphism of an
-`O`-module. Suppose that `x ↦ Ψ x - x` maps a finitely generated submodule `Λ`
-onto a set containing `Λ`. If `C` is an `O`-linear endomorphism that maps `Λ` into `π Λ`, then every
-`y ∈ Λ` is of the form `Ψ x + C (Ψ x) - x` with `x ∈ Λ`. The submodule `Λ` need not be stable under
-`Ψ`. -/
+`O`-module. Suppose that `x ↦ Ψ x - x` maps a finitely generated submodule `Λ` onto a set containing
+`Λ`. If `C` is an `O`-linear endomorphism that maps `Λ` into `π Λ`, then every `y ∈ Λ` is of the form
+`Ψ x + C (Ψ x) - x` with `x ∈ Λ`. The submodule `Λ` need not be stable under `Ψ`. -/
 theorem surjOn_add_sub_id_of_surjOn_sub_id [IsNoetherianRing O] {π : O}
     [IsAdicComplete (Ideal.span {π}) O] (hφπ : φ π = π) (Ψ : M →ₛₗ[φ] M)
     {Λ : Submodule O M} (hΛ : Λ.FG) (hΨ : Set.SurjOn (fun x ↦ Ψ x - x) Λ Λ) (C : M →ₗ[O] M)
@@ -254,17 +253,12 @@ theorem surjOn_add_sub_id_of_surjOn_sub_id [IsNoetherianRing O] {π : O}
   have : Module.Finite O N := .of_injective (inclusion inf_le_left) (inclusion_injective _)
   have : IsAdicComplete (Ideal.span {π}) N := .of_finite _ _
   have : IsAdicComplete (Ideal.span {π}) Λ := .of_finite _ _
-  let P₀ (x : N) : Λ := ⟨Ψ x + C (Ψ x) - x, by
-    obtain ⟨y, hy, h⟩ := hC _ x.property.2
-    exact h ▸ sub_mem (add_mem x.property.2 (Λ.smul_mem _ hy)) x.property.1⟩
-  let P : N →+ Λ :=
-    { toFun := P₀
-      map_zero' := by simp [P₀]
-      map_add' x y := by
-        ext
-        simp only [P₀, Submodule.coe_add, map_add]
-        abel }
-  have hP (x : N) : (P x : M) = Ψ x + C (Ψ x) - x := rfl
+  let P : N →+ Λ := ((Ψ.toAddMonoidHom + C.toAddMonoidHom.comp Ψ.toAddMonoidHom - .id M).comp
+    N.subtype.toAddMonoidHom).codRestrict Λ fun x ↦ by
+      have hx : Ψ x ∈ Λ := mem_comap.1 x.property.2
+      obtain ⟨y, hy, h⟩ := hC _ hx
+      simpa [h] using sub_mem (add_mem hx (Λ.smul_mem π hy)) x.property.1
+  have hP (x : N) : (P x : M) = Ψ x + C (Ψ x) - x := by simp [P]
   have h := P.surjective_of_forall_exists_sub_eq_smul (a := π) (b := π) (fun x ↦ ?_) fun z ↦ ?_
   · intro y hy
     obtain ⟨x, hx⟩ := h ⟨y, hy⟩
