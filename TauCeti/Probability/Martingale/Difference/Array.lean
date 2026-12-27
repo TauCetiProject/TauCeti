@@ -42,6 +42,8 @@ difference sequence scaled by a constant in each row, as in the central limit th
   constant.
 * `TauCeti.MeasureTheory.IsMartingaleDiffArray.of_filtration_le`: passing to a smaller
   filtration for which the entries are still adapted.
+* `TauCeti.MeasureTheory.IsMartingaleDiffArray.of_forall_const`: from all constant row lengths to
+  arbitrary ones.
 * `TauCeti.MeasureTheory.IsMartingaleDiffArray.mul_left`,
   `TauCeti.MeasureTheory.IsMartingaleDiffArray.indicator`: multiplying entry `j` by an
   `ℱ n j`-measurable factor, provided the products stay integrable; for instance by the indicator
@@ -190,6 +192,14 @@ theorem of_filtration_le (hX : IsMartingaleDiffArray μ ℱ k X) (h𝒢 : ∀ n,
       have hσ𝒢 : ¬SigmaFinite (μ.trim ((𝒢 n).le j)) := fun h ↦
         hσ (sigmaFiniteTrim_mono ((ℱ n).le j) (h𝒢 n j))
       rw [condExp_of_not_sigmaFinite _ hσ𝒢]
+
+/-- If `X` is a martingale difference array for every constant row length `K`, it is one for any row
+lengths. -/
+theorem of_forall_const (hX : ∀ K : ℕ, IsMartingaleDiffArray μ ℱ (fun _ ↦ K) X) (k : ℕ → ℕ) :
+    IsMartingaleDiffArray μ ℱ k X where
+  stronglyMeasurable _ j _ := (hX (j + 1)).stronglyMeasurable j.lt_succ_self
+  integrable _ j _ := (hX (j + 1)).integrable j.lt_succ_self
+  condExp_eq_zero _ j _ := (hX (j + 1)).condExp_eq_zero j.lt_succ_self
 
 /-- Multiplying entry `j` of row `n` by an `ℱ n j`-measurable factor `H n j` keeps a martingale
 difference array one, provided the products stay integrable (for instance when the factors are
