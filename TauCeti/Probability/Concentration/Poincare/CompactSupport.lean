@@ -95,7 +95,9 @@ theorem poincareInequality_iff_forall_hasCompactSupport :
       TauCeti.exists_contDiff_hasCompactSupport_approximation_norm_le (μ := μ)
         ENNReal.ofNat_ne_top (m := ⊤) hf 1 le_top hmem
     have hvalue : Tendsto (fun n ↦ eLpNorm (g n - f) 2 μ) atTop (𝓝 0) :=
-      (hlim 0 zero_le_one).congr fun n ↦ TauCeti.eLpNorm_iteratedFDeriv_zero_sub _ _ _ _
+      (hlim 0 zero_le_one).congr fun n ↦ by
+        rw [← iteratedFDeriv_sub (i := 0) ((hg n).1.of_le bot_le) (hf.of_le bot_le),
+          TauCeti.eLpNorm_iteratedFDeriv_zero]
     have hgL₂ (n : ℕ) : MemLp (g n) 2 μ :=
       TauCeti.memLp_iteratedFDeriv_zero_iff.1 (hgL n 0 zero_le_one)
     -- L² continuity supplies both limits, without a sign restriction on C.

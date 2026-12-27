@@ -283,7 +283,9 @@ theorem exists_contDiff_hasCompactSupport_tendsto_eLpNorm_sub_fderiv_sub
   obtain ⟨g, hg, -, -, hlim, -⟩ := exists_contDiff_hasCompactSupport_approximation_norm_le hp hf 1
     (by exact_mod_cast hm) hmem
   have hg1 (n : ℕ) : ContDiff ℝ 1 (g n) := (hg n).1.of_le (by exact_mod_cast hm)
-  refine ⟨g, hg, (hlim 0 zero_le_one).congr fun n ↦ eLpNorm_iteratedFDeriv_zero_sub _ _ _ _,
+  refine ⟨g, hg, (hlim 0 zero_le_one).congr fun n ↦ by
+    rw [← iteratedFDeriv_sub (i := 0) ((hg1 n).of_le zero_le_one) (hf1.of_le zero_le_one),
+      eLpNorm_iteratedFDeriv_zero],
     (hlim 1 le_rfl).congr fun n ↦ ?_⟩
   · refine eLpNorm_congr_norm_ae
       (((hg1 n).continuous_iteratedFDeriv le_rfl).sub
@@ -312,7 +314,9 @@ theorem exists_contDiff_hasCompactSupport_tendsto_eLpNorm_fderiv
         rw [Nat.le_zero.1 hi0]
         exact memLp_iteratedFDeriv_zero_iff.2 hup
     exact ⟨g, 0, fun n ↦ (hg n).1, fun n ↦ (hg n).2,
-      (hlim 0 le_rfl).congr fun n ↦ eLpNorm_iteratedFDeriv_zero_sub _ _ _ _,
+      (hlim 0 le_rfl).congr fun n ↦ by
+        rw [← iteratedFDeriv_sub (i := 0) ((hg n).1.of_le bot_le) (hu.of_le bot_le),
+          eLpNorm_iteratedFDeriv_zero],
       tendsto_const_nhds, by simp [htop]⟩
   obtain ⟨g, hg, hval, hlim⟩ := exists_contDiff_hasCompactSupport_tendsto_eLpNorm_sub_fderiv_sub
     (μ := μ) hp hu hm hup
