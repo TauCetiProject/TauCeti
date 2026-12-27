@@ -132,11 +132,11 @@ lemma isLE_obj₁_of_epi_of_isIso (T : Pretriangulated.Triangle (DerivedCategory
 
 open HomologicalComplex ComplexShape in
 /-- A morphism from an object `≥ p` to an object `≤ p` of the derived category factors through an
-object of `C` placed in degree `p`. The proof represents the morphism by a chain map `K ⟶ L` with
-`L` zero in degrees `> p`; it factors through the brutal truncation of `K` in degrees `≤ p`. -/
+object of `C` placed in degree `p`. -/
 lemma exists_comp_singleFunctor_eq {Y X : DerivedCategory C} (p : ℤ) [Y.IsGE p] [X.IsLE p]
     (f : Y ⟶ X) : ∃ (B : C) (u : Y ⟶ (singleFunctor C p).obj B)
       (v : (singleFunctor C p).obj B ⟶ X), u ≫ v = f := by
+  -- Represent the morphism by a chain map to a complex zero above p and truncate the source.
   obtain ⟨K₀, _, ⟨e⟩⟩ := Y.exists_iso_Q_obj_of_isGE p
   obtain ⟨L, _, ⟨e'⟩⟩ := X.exists_iso_Q_obj_of_isLE p
   obtain ⟨K, s, _, g, hg⟩ := right_fac (e.inv ≫ f ≫ e'.hom)

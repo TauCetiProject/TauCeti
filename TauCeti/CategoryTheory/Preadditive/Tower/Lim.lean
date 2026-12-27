@@ -265,12 +265,12 @@ section SplitEpi
 variable {F : ℕᵒᵖ ⥤ C} [HasProduct fun n : ℕ ↦ F.obj (op n)]
 
 /-- **Eventually split towers.** If every transition `Fₙ₊₁ ⟶ Fₙ` with `n ≥ N` has a section,
-the product–difference map of the tower is a split epimorphism: every morphism to a term `Fₙ` with
-`n ≥ N` lifts along the transition, so `exists_comp_towerDifference_eq` applies to the identity. -/
+the product–difference map of the tower is a split epimorphism. -/
 theorem isSplitEpi_towerDifference_of_le (N : ℕ)
     (t : ∀ n, N ≤ n → (F.obj (op n) ⟶ F.obj (op (n + 1))))
     (ht : ∀ n (h : N ≤ n), t n h ≫ F.map (homOfLE (Nat.le_add_right n 1)).op = 𝟙 _) :
     IsSplitEpi F.towerDifference := by
+  -- Lift all maps to the terms from N onwards and apply the result to the identity.
   obtain ⟨x, -, hx⟩ := F.exists_comp_towerDifference_eq N
     (fun r hr v ↦ ⟨v ≫ t r hr, by simp [ht r hr]⟩) 0 (𝟙 _)
   exact ⟨⟨x, hx⟩⟩
