@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.Singular.InvarianceOfDomain
+public import TauCeti.Analysis.InnerProductSpace.SkewPartBasis
 public import TauCeti.Geometry.Manifold.Riemannian.Isometry.LieGroup
 public import TauCeti.Geometry.Manifold.Riemannian.Isometry.Tangent.Continuous
 
@@ -20,8 +21,9 @@ components, every model space `F` of a charted-space structure on `M ≃ᵢ M` h
 (`IsometryEquiv.finrank_le_card_connectedComponents_mul`). For connected `M` this is the classical
 bound `n * (n + 1) / 2` (`IsometryEquiv.finrank_le_of_preconnectedSpace`), attained by the round
 sphere, whose isometry group is the orthogonal group `O(n + 1)`. In particular the isometry group
-of a compact connected Riemannian manifold is a Lie group of dimension at most `n * (n + 1) / 2`
-(`IsometryEquiv.exists_lieGroup_of_preconnectedSpace`).
+of a compact Riemannian manifold is a Lie group of dimension at most `k * (n * (n + 1) / 2)`
+(`IsometryEquiv.exists_le_card_connectedComponents_mul_lieGroup`), and at most `n * (n + 1) / 2`
+when `M` is connected (`IsometryEquiv.exists_le_lieGroup_of_preconnectedSpace`).
 
 The factor `k` is needed: the disjoint union of two unit round `2`-spheres has the isometry group
 `(O(3) × O(3)) ⋊ C₂`, of dimension `6 = 2 * 3`. The Riemannian distance between points of different
@@ -34,7 +36,10 @@ component.
   at most the number of connected components times `n * (n + 1) / 2`.
 * `IsometryEquiv.finrank_le_of_preconnectedSpace`: on a connected manifold it is at most
   `n * (n + 1) / 2`.
-* `IsometryEquiv.exists_lieGroup_of_preconnectedSpace`: the isometry group of a compact connected
+* `IsometryEquiv.exists_le_card_connectedComponents_mul_lieGroup`: the isometry group of a compact
+  Riemannian manifold is a Lie group of dimension at most the number of connected components times
+  `n * (n + 1) / 2`.
+* `IsometryEquiv.exists_le_lieGroup_of_preconnectedSpace`: the isometry group of a compact connected
   Riemannian manifold is a Lie group of dimension at most `n * (n + 1) / 2`.
 
 ## Implementation notes
@@ -52,10 +57,11 @@ If two isometries `g` and `h` near the identity give the same data, then `g p = 
 `L g = L h ∘ A` for the orthogonal map `A = (dh_p)⁻¹ ∘ dg_p` of `T_p M`. With `L h = 1 + X` and
 `A = 1 + Y`, orthogonality says that the self-adjoint part of `Y` is `-Y⋆Y / 2`, quadratic in
 `Y`, and equality of the skew-adjoint parts of `L g` and `L h` says that the skew-adjoint part of
-`Y` equals that of `-X Y`. Hence `‖Y‖` is bounded by a multiple of `(‖X‖ + ‖Y‖) * ‖Y‖`, which
-forces `Y = 0` when `X` and `Y` are small. So `g` and `h` agree on a frame at `p`, and an isometry
-is determined by its values on one frame in each component
-(`TauCeti.RiemannianIsometry.exists_orthonormalBasis_injective_tangentMap`).
+`Y` equals that of `-X Y` (`Module.Basis.inner_sub_inner_eq_of_forall_lt` recovers the whole
+skew-adjoint part from its upper triangular entries). Hence `‖Y‖` is bounded by a multiple of
+`(‖X‖ + ‖Y‖) * ‖Y‖`, which forces `Y = 0` when `X` and `Y` are small. So `g` and `h` agree on a
+frame at `p`, and an isometry is determined by its values on one frame in each component
+(`IsometryEquiv.exists_orthonormalBasis_isClosedEmbedding_tangentMap`).
 
 ## References
 
@@ -175,11 +181,10 @@ omit [FiniteDimensional ℝ E] [I.Boundaryless] [RiemannianBundle (fun x : M ↦
   [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
   [IsRiemannianManifold I M] in
 private theorem tangentCoord_one (p : M) : tangentCoord I p 1 = 1 := by
-  ext v
-  rw [tangentCoord_apply_of_mem p (by simp)]
-  simp only [coe_one, tangentMap, mfderiv_id]
-  simp only [ContinuousLinearMap.id_apply, ContinuousLinearMap.one_def]
-  exact tangentCoordChange_self (I := I) (mem_extChartAt_source p)
+  simp only [tangentCoord, coe_one, mfderiv_id, id_eq]
+  rw [TangentBundle.continuousLinearMapAt_trivializationAt (mem_chart_source H p),
+    mfderiv_extChartAt_self]
+  rfl
 
 private theorem continuousOn_tangentCoord_apply (p : M) (v : TangentSpace I p) :
     ContinuousOn (fun g ↦ tangentCoord I p g v) {g : M ≃ᵢ M | g p ∈ (chartAt H p).source} := by
@@ -223,6 +228,17 @@ private theorem finrank_upperPairs (n : ℕ) : finrank ℝ (UpperPairs n → ℝ
   rw [Module.finrank_fintype_fun_eq_card, Fintype.card_subtype, Fintype.card_product_filter_lt,
     Fintype.card_fin, Nat.choose_two_right]
 
+/-- The frame coordinates at `k` points take values in a space of dimension
+`k * (n * (n + 1) / 2)`. -/
+private theorem finrank_pi_prod_upperPairs (k : ℕ) :
+    finrank ℝ (Fin k → E × (UpperPairs (finrank ℝ E) → ℝ)) =
+      k * (finrank ℝ E * (finrank ℝ E + 1) / 2) := by
+  rw [Module.finrank_pi_fintype, Module.finrank_prod, finrank_upperPairs, Finset.sum_const,
+    Finset.card_univ, Fintype.card_fin, smul_eq_mul, mul_comm (finrank ℝ E) (finrank ℝ E + 1)]
+  have h := Nat.triangle_succ (finrank ℝ E)
+  rw [Nat.add_sub_cancel] at h
+  exact congrArg (k * ·) (h.trans (add_comm _ _)).symm
+
 variable (I) in
 /-- The frame coordinates of an isometry `g` at `p`, relative to an orthonormal basis `b` of
 `T_p M`: the chart coordinates of `g p`, and the strictly upper triangular entries of the
@@ -244,29 +260,6 @@ private theorem continuousOn_frameCoord (p : M)
       {g : M ≃ᵢ M | g p ∈ (chartAt H p).source} :=
     continuousOn_const.inner (continuousOn_tangentCoord_apply p (b j))
   exact hp.prodMk (continuousOn_pi.2 fun ij ↦ (hL _ _).sub (hL _ _))
-
-/-- If the skew-adjoint parts of two endomorphisms have the same strictly upper triangular entries
-in an orthonormal basis, they are equal. -/
-private theorem inner_sub_inner_eq_of_forall_lt {V : Type*} [NormedAddCommGroup V]
-    [InnerProductSpace ℝ V] {n : ℕ} (b : OrthonormalBasis (Fin n) ℝ V) {S T : V →L[ℝ] V}
-    (h : ∀ i j, i < j →
-      ⟪b i, S (b j)⟫_ℝ - ⟪b j, S (b i)⟫_ℝ = ⟪b i, T (b j)⟫_ℝ - ⟪b j, T (b i)⟫_ℝ)
-    (u w : V) : ⟪u, S w⟫_ℝ - ⟪w, S u⟫_ℝ = ⟪u, T w⟫_ℝ - ⟪w, T u⟫_ℝ := by
-  -- Both sides are bilinear in `(u, w)`; compare them on pairs of basis vectors.
-  let β (R : V →L[ℝ] V) : V →ₗ[ℝ] V →ₗ[ℝ] ℝ :=
-    LinearMap.mk₂ ℝ (fun u w ↦ ⟪u, R w⟫_ℝ - ⟪w, R u⟫_ℝ)
-      (fun _ _ _ ↦ by simp only [map_add, inner_add_left, inner_add_right]; ring)
-      (fun _ _ _ ↦ by simp only [map_smul, real_inner_smul_left, real_inner_smul_right]; ring)
-      (fun _ _ _ ↦ by simp only [map_add, inner_add_left, inner_add_right]; ring)
-      (fun _ _ _ ↦ by simp only [map_smul, real_inner_smul_left, real_inner_smul_right]; ring)
-  have hβ : β S = β T := by
-    refine LinearMap.ext_basis b.toBasis b.toBasis fun i j ↦ ?_
-    simp only [OrthonormalBasis.coe_toBasis, LinearMap.mk₂_apply, β]
-    rcases lt_trichotomy i j with hij | rfl | hij
-    · exact h i j hij
-    · simp
-    · linarith [h j i hij]
-  exact congrArg (fun B : V →ₗ[ℝ] V →ₗ[ℝ] ℝ ↦ B u w) hβ
 
 /-- Two isometries in `frameNhd I p` with the same frame coordinates at `p` agree at `p`, with the
 same differential there. -/
@@ -294,17 +287,18 @@ private theorem tangentMap_eq_of_frameCoord_eq (p : M)
     have h3 : mfderiv I I h p (e.symm (mfderiv I I g p v)) = mfderiv I I g p v := by
       rw [← he']
       exact e.apply_symm_apply _
-    have key : ∀ y z : M, y = z → ∀ x : E,
-        (trivializationAt E (TangentSpace I) p).continuousLinearMapAt ℝ y x =
-          (trivializationAt E (TangentSpace I) p).continuousLinearMapAt ℝ z x := by
-      rintro y z rfl x
-      rfl
-    simp only [tangentCoord, A]
-    exact (congrArg _ h3).trans (key _ _ hq.symm _)
-  have hskew := inner_sub_inner_eq_of_forall_lt b (S := tangentCoord I p g)
-    (T := tangentCoord I p h) (fun i j hij ↦ congrFun (congrArg Prod.snd he) ⟨(i, j), hij⟩)
+    change (trivializationAt E (TangentSpace I) p).continuousLinearMapAt ℝ (h p)
+        (mfderiv I I h p (e.symm (mfderiv I I g p v))) =
+      (trivializationAt E (TangentSpace I) p).continuousLinearMapAt ℝ (g p) (mfderiv I I g p v)
+    -- Rewriting `g p` to `h p` is type-correct as all the tangent spaces are `E`.
+    rw [h3, hq]
+  have hskew := b.toBasis.inner_sub_inner_eq_of_forall_lt (S := tangentCoord I p g)
+    (T := tangentCoord I p h) fun i j hij ↦ by
+      simpa only [frameCoord, OrthonormalBasis.coe_toBasis, ContinuousLinearMap.coe_coe] using
+        congrFun (congrArg Prod.snd he) ⟨(i, j), hij⟩
   have hA1 : A = 1 := eq_one_of_inner_sub_inner_eq hA hh.2 (hLA ▸ hg.2) fun u w ↦ by
-    simpa only [← ContinuousLinearMap.comp_apply, hLA] using hskew u w
+    simpa only [ContinuousLinearMap.coe_coe, ← ContinuousLinearMap.comp_apply, hLA] using
+      hskew u w
   have hL : tangentCoord I p g v = tangentCoord I p h v := by
     rw [← hLA, hA1, ContinuousLinearMap.one_def, ContinuousLinearMap.comp_id]
   rw [tangentCoord_apply_of_mem p hg.1, tangentCoord_apply_of_mem p hh.1] at hL
@@ -329,9 +323,8 @@ theorem finrank_le_card_connectedComponents_mul {F : Type*} [NormedAddCommGroup 
     [NormedSpace ℝ F] [ChartedSpace F (M ≃ᵢ M)] :
     finrank ℝ F ≤
       Nat.card (ConnectedComponents M) * (finrank ℝ E * (finrank ℝ E + 1) / 2) := by
-  obtain ⟨k, p, b, hp, hinj⟩ :=
-    TauCeti.RiemannianIsometry.exists_orthonormalBasis_injective_tangentMap
-      (I := I) (J := I) (M := M) (N := M)
+  obtain ⟨k, p, b, hp, hemb⟩ :=
+    exists_orthonormalBasis_isClosedEmbedding_tangentMap (I := I) (M := M)
   -- Frame coordinates at one point of each component are continuous and injective near `1`.
   let U : Set (M ≃ᵢ M) := ⋂ c, frameNhd I (p c)
   have hU : U ∈ 𝓝 (1 : M ≃ᵢ M) := iInter_mem.2 fun c ↦ frameNhd_mem_nhds (p c)
@@ -347,10 +340,7 @@ theorem finrank_le_card_connectedComponents_mul {F : Type*} [NormedAddCommGroup 
     have heval : (fun c ↦ (g (p c), fun i ↦ tangentMap I I g ⟨p c, b c i⟩)) =
         (fun c ↦ (h (p c), fun i ↦ tangentMap I I h ⟨p c, b c i⟩)) :=
       funext fun c ↦ Prod.ext (congrArg TotalSpace.proj (key c 0)) (funext fun i ↦ key c _)
-    have h' := hinj (a₁ := g.toRiemannianIsometry I I) (a₂ := h.toRiemannianIsometry I I)
-      (by simpa only [coe_toRiemannianIsometry] using heval)
-    exact IsometryEquiv.ext fun x ↦ by
-      simpa only [coe_toRiemannianIsometry] using DFunLike.congr_fun h' x
+    exact hemb.injective heval
   -- Read them in the chart of `M ≃ᵢ M` at `1` and apply invariance of dimension.
   let φ := chartAt F (1 : M ≃ᵢ M)
   have h1 : (1 : M ≃ᵢ M) ∈ φ.source := mem_chart_source F 1
@@ -363,9 +353,7 @@ theorem finrank_le_card_connectedComponents_mul {F : Type*} [NormedAddCommGroup 
     (hΦc.comp (φ.continuousOn_symm.mono inter_subset_left) fun y hy ↦ interior_subset hy.2)
     fun y hy z hz hyz ↦ φ.symm.injOn hy.1 hz.1
       (hΦi (interior_subset hy.2) (interior_subset hz.2) hyz)
-  rw [Module.finrank_pi_fintype, Finset.sum_const, Finset.card_univ, Fintype.card_fin,
-    smul_eq_mul, Module.finrank_prod, finrank_upperPairs, add_comm, ← Nat.triangle_succ,
-    Nat.add_sub_cancel, mul_comm (finrank ℝ E + 1)] at hle
+  rw [finrank_pi_prod_upperPairs] at hle
   rwa [← Nat.card_eq_of_bijective _ hp, Nat.card_eq_fintype_card, Fintype.card_fin]
 
 variable (I) in
@@ -384,16 +372,32 @@ theorem finrank_le_of_preconnectedSpace [PreconnectedSpace M] {F : Type*} [Norme
 
 variable (I) in
 include I in
-/-- **The isometry group of a compact connected Riemannian manifold is a Lie group of dimension at
-most `n * (n + 1) / 2`**, where `n` is the dimension of the manifold. -/
-theorem exists_lieGroup_of_preconnectedSpace [PreconnectedSpace M] :
-    ∃ d ≤ finrank ℝ E * (finrank ℝ E + 1) / 2,
+/-- **The isometry group of a compact Riemannian manifold is a Lie group of dimension at most
+`k * (n * (n + 1) / 2)`**, where `n` is the dimension of the manifold and `k` the number of its
+connected components. For connected `M`, see
+`IsometryEquiv.exists_le_lieGroup_of_preconnectedSpace`. -/
+theorem exists_le_card_connectedComponents_mul_lieGroup :
+    ∃ d ≤ Nat.card (ConnectedComponents M) * (finrank ℝ E * (finrank ℝ E + 1) / 2),
       ∃ atlas : ChartedSpace (EuclideanSpace ℝ (Fin d)) (M ≃ᵢ M),
         letI := atlas
         LieGroup 𝓘(ℝ, EuclideanSpace ℝ (Fin d)) ∞ (M ≃ᵢ M) := by
   obtain ⟨d, atlas, hG⟩ := exists_lieGroup I (M := M)
   let := atlas
   refine ⟨d, ?_, atlas, hG⟩
-  simpa using finrank_le_of_preconnectedSpace I (M := M) (F := EuclideanSpace ℝ (Fin d))
+  simpa using finrank_le_card_connectedComponents_mul I (M := M) (F := EuclideanSpace ℝ (Fin d))
+
+variable (I) in
+include I in
+/-- **The isometry group of a compact connected Riemannian manifold is a Lie group of dimension at
+most `n * (n + 1) / 2`**, where `n` is the dimension of the manifold. -/
+theorem exists_le_lieGroup_of_preconnectedSpace [PreconnectedSpace M] :
+    ∃ d ≤ finrank ℝ E * (finrank ℝ E + 1) / 2,
+      ∃ atlas : ChartedSpace (EuclideanSpace ℝ (Fin d)) (M ≃ᵢ M),
+        letI := atlas
+        LieGroup 𝓘(ℝ, EuclideanSpace ℝ (Fin d)) ∞ (M ≃ᵢ M) := by
+  obtain ⟨d, hd, hG⟩ := exists_le_card_connectedComponents_mul_lieGroup I (M := M)
+  refine ⟨d, hd.trans ?_, hG⟩
+  simpa using Nat.mul_le_mul_right (finrank ℝ E * (finrank ℝ E + 1) / 2)
+    (Finite.card_le_one_iff_subsingleton.2 inferInstance : Nat.card (ConnectedComponents M) ≤ 1)
 
 end IsometryEquiv
