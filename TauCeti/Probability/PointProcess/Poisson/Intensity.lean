@@ -25,6 +25,8 @@ the count is almost surely infinite. For `f` integrable against `Λ`, the integr
 
 * `TauCeti.Probability.IsPoissonRandomMeasure.lintegral_apply`: `∫⁻ ω, N ω B ∂P = Λ B` for
   measurable `B`.
+* `TauCeti.Probability.IsPoissonRandomMeasure.ae_eq_zero_iff`: almost surely no point lies in a
+  measurable set if and only if its intensity is `0`.
 * `TauCeti.Probability.IsPoissonRandomMeasure.intensity_eq`: `intensity P N = Λ`.
 * `TauCeti.Probability.IsPoissonRandomMeasure.ae_ae_of_ae`: a property holding `Λ`-almost
   everywhere holds `N ω`-almost everywhere for almost every `ω`.
@@ -77,6 +79,12 @@ theorem IsPoissonRandomMeasure.lintegral_apply (h : IsPoissonRandomMeasure P N �
         rw [hlaw.map_eq]
         exact lintegral_map measurable_id (by fun_prop)
       _ = Λ B := by rw [lintegral_natCast_poissonMeasure, ENNReal.coe_toNNReal hΛ.ne]
+
+/-- A Poisson random measure almost surely has no point in a measurable set if and only if the set
+has zero intensity. The set may have infinite intensity. -/
+theorem IsPoissonRandomMeasure.ae_eq_zero_iff (h : IsPoissonRandomMeasure P N Λ) {B : Set X}
+    (hB : MeasurableSet B) : (∀ᵐ ω ∂P, N ω B = 0) ↔ Λ B = 0 :=
+  ⟨fun h0 ↦ (h.lintegral_apply hB).symm.trans (lintegral_eq_zero_of_ae_eq_zero h0), h.ae_eq_zero⟩
 
 /-- The intensity measure of a Poisson random measure is its parameter. -/
 theorem IsPoissonRandomMeasure.intensity_eq (h : IsPoissonRandomMeasure P N Λ) :
