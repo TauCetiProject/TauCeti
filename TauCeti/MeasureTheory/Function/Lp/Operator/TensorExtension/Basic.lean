@@ -50,6 +50,8 @@ General properties of the extension:
   takes values in the classes supported on a σ-finite set (`TauCeti.linftySigma`), so does `T_X`.
 * `MeasureTheory.Lp.tensorToLp`: the map from the algebraic tensor product `Lᵖ(μ) ⊗ X` onto the
   span of the elementary tensors, dense for `p < ∞` (`MeasureTheory.Lp.denseRange_tensorToLp`).
+  It sends `∑ i, φ i ⊗ x i` to the class of `s ↦ ∑ i, φ i (s) x i`
+  (`MeasureTheory.Lp.coeFn_tensorToLp_sum_tmul`).
   On it the extension acts termwise
   (`ContinuousLinearMap.HasTensorExtension.tensorExtension_tensorToLp`), and bounded operators
   `X → Y` act on the fibre factor (`ContinuousLinearMap.compLp_tensorToLp`). On a finite sum
@@ -87,7 +89,9 @@ everywhere nonnegative real classes to such classes, in the order of `RCLike`
 * **Positive operators.** A positive `T` is monotone
   (`ContinuousLinearMap.IsPositiveOnLp.ae_le_of_ae_le`) and satisfies `|T h| ≤ re (T F)` whenever
   `|h| ≤ F` (`ContinuousLinearMap.IsPositiveOnLp.ae_norm_le_re_of_ae_norm_le`), so `g ↦ re (T g)`
-  is a positive majorant of `T`. Hence `T` has a tensor extension to `X`
+  is a positive majorant of `T`; it is the restriction of `T` to real functions, and has the same
+  norm (`ContinuousLinearMap.IsPositiveOnLp.exists_real_restriction`). Hence `T` has a tensor
+  extension to `X`
   (`ContinuousLinearMap.IsPositiveOnLp.hasTensorExtension`), dominated pointwise by `T`
   (`ContinuousLinearMap.IsPositiveOnLp.ae_norm_tensorExtension_le`), and `‖T_X‖ = ‖T‖` for a
   nonzero fibre (`ContinuousLinearMap.IsPositiveOnLp.norm_tensorExtension`).
@@ -149,6 +153,17 @@ theorem tensorToLp_tmul (φ : Lp 𝕜 p μ) (x : X) :
     tensorToLp 𝕜 X p μ (φ ⊗ₜ x) = (toSpanSingleton 𝕜 x).compLp φ := by
   simp [tensorToLp]
 
+/-- `MeasureTheory.Lp.tensorToLp` sends `∑ i, φ i ⊗ x i` to the class of `s ↦ ∑ i, φ i (s) x i`. -/
+theorem coeFn_tensorToLp_sum_tmul {ι : Type*} (t : Finset ι) (φ : ι → Lp 𝕜 p μ) (x : ι → X) :
+    tensorToLp 𝕜 X p μ (∑ i ∈ t, φ i ⊗ₜ x i) =ᵐ[μ] fun s ↦ ∑ i ∈ t, φ i s • x i := by
+  rw [map_sum]
+  simp only [tensorToLp_tmul]
+  filter_upwards [Lp.coeFn_fun_finsetSum t fun i ↦ (toSpanSingleton 𝕜 (x i)).compLp (φ i),
+    (Filter.eventually_all_finset t).2 fun i _ ↦ (toSpanSingleton 𝕜 (x i)).coeFn_compLp (φ i)]
+    with s hs hc
+  rw [hs]
+  exact Finset.sum_congr rfl fun i hi ↦ by rw [hc i hi, toSpanSingleton_apply]
+
 /-- For `p < ∞`, finite sums of elementary tensors are dense in `Lᵖ(μ; X)`. -/
 theorem denseRange_tensorToLp [Fact (1 ≤ p)] (hp : p ≠ ∞) : DenseRange (tensorToLp 𝕜 X p μ) := by
   have hle : Submodule.span 𝕜 {f : Lp X p μ | ∃ (φ : Lp 𝕜 p μ) (x : X),
@@ -177,13 +192,10 @@ theorem eNorm_tensorToLp_sum_tmul_of_orthonormal (ψ : ι → Lp 𝕜 p μ) {e :
     have h := he.synthesisMapIsometry.norm_map (WithLp.toLp 2 c : EuclideanSpace 𝕜 ι)
     rw [Orthonormal.synthesisMapIsometry_apply, EuclideanSpace.norm_eq] at h
     simpa using h
-  rw [Lp.eNorm_def, map_sum]
-  simp only [tensorToLp_tmul]
+  rw [Lp.eNorm_def]
   refine eLpNorm_congr_norm_ae (Lp.aestronglyMeasurable _) (aestronglyMeasurable_sqrt_sum_sq ψ) ?_
-  filter_upwards [Lp.coeFn_finsetSum Finset.univ fun i ↦ (toSpanSingleton 𝕜 (e i)).compLp (ψ i),
-    ae_all_iff.2 fun i ↦ (toSpanSingleton 𝕜 (e i)).coeFn_compLp (ψ i)] with s hs hc
-  rw [hs, Finset.sum_apply]
-  simp only [hc, toSpanSingleton_apply, hnorm, Real.norm_of_nonneg (Real.sqrt_nonneg _)]
+  filter_upwards [coeFn_tensorToLp_sum_tmul Finset.univ ψ e] with s hs
+  rw [hs, hnorm, Real.norm_of_nonneg (Real.sqrt_nonneg _)]
 
 end Orthonormal
 
@@ -802,6 +814,32 @@ private theorem ae_nonneg_ofRealLI_normLp (hT : T.IsPositiveOnLp) (f : Lp X p μ
     filter_upwards [Lp.coeFn_ofRealLI_normLp (𝕜 := 𝕜) f] with s hs
     rw [hs]
     exact ofReal_nonneg.2 (norm_nonneg _))
+
+/-- **Positive operators restrict to real functions.** A positive operator `T : Lᵖ(μ) → L^q(ν)`
+over `𝕜 = ℝ` or `ℂ` maps real functions to real functions. Its restriction is a positive real
+operator with the same norm. -/
+theorem IsPositiveOnLp.exists_real_restriction (hT : T.IsPositiveOnLp) :
+    ∃ D : Lp ℝ p μ →L[ℝ] Lp ℝ q ν, D.IsPositiveOnLp ∧ ‖D‖ = ‖T‖ ∧
+      ∀ g, Lp.ofRealLI 𝕜 q ν (D g) = T (Lp.ofRealLI 𝕜 p μ g) := by
+  refine ⟨reRestrict T, hT.isPositiveOnLp_reRestrict, norm_reRestrict_le.antisymm ?_,
+    fun g ↦ Lp.ext ?_⟩
+  · refine opNorm_le_bound _ (norm_nonneg _) fun φ ↦ ?_
+    calc ‖T φ‖ ≤ ‖reRestrict T (Lp.normLp φ)‖ := Lp.norm_le_norm_of_ae_le (by
+          filter_upwards [hT.ae_norm_le_reRestrict φ] with t ht
+          exact ht.trans (Real.le_norm_self _))
+      _ ≤ ‖reRestrict T‖ * ‖φ‖ := (le_opNorm _ _).trans_eq (by rw [Lp.norm_normLp])
+  · have hle := hT.ae_le_of_ae_le (φ := Lp.ofRealLI 𝕜 p μ g)
+      (ψ := Lp.ofRealLI 𝕜 p μ (Lp.normLp g)) (by
+        filter_upwards [Lp.coeFn_ofRealLI (𝕜 := 𝕜) g, Lp.coeFn_ofRealLI_normLp (𝕜 := 𝕜) g]
+          with s hs hs'
+        rw [hs, hs']
+        exact ofReal_le_ofReal.2 (Real.le_norm_self _))
+    -- `T g ≤ T |g|` and `0 ≤ T |g|`, so `T g` has vanishing imaginary part.
+    filter_upwards [Lp.coeFn_ofRealLI (𝕜 := 𝕜) (reRestrict T g), coeFn_reRestrict (T := T) g, hle,
+      ae_nonneg_ofRealLI_normLp hT g] with t hD ht hle hnonneg
+    rw [hD, ht]
+    refine RCLike.ext (ofReal_re _) ?_
+    rw [ofReal_im, (le_iff_re_im.1 hle).2, (nonneg_iff.1 hnonneg).2]
 
 /-- **Pointwise domination.** For `p < ∞`, the extension of a positive operator `T` satisfies
 `‖T_X f(t)‖ ≤ (T F)(t)` almost everywhere whenever `‖f(s)‖ ≤ F(s)` almost everywhere, in the
