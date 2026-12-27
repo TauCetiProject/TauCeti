@@ -8,8 +8,9 @@ module
 public import Mathlib.Analysis.Complex.Basic
 public import TauCeti.Analysis.Analytic.Relations
 import Mathlib.Algebra.Polynomial.OfFn
-import Mathlib.Algebra.Polynomial.Roots
 import TauCeti.Algebra.Polynomial.Lifts
+import TauCeti.Algebra.Polynomial.Roots
+import TauCeti.Algebra.Polynomial.Taylor
 import TauCeti.Analysis.Analytic.Germ
 import TauCeti.Analysis.Analytic.SingularDirection
 import TauCeti.Analysis.Complex.Weierstrass
@@ -198,12 +199,6 @@ private theorem evalAt_taylor_monicOfCoeff {d : ℕ} (c : Fin d → E → ℂ) (
   rw [evalAt_taylor, evalAt_apply, Polynomial.map_monicOfCoeff, ← sub_eq_add_neg]
   simp only [Pi.evalRingHom_apply]
 
-omit [NormedAddCommGroup E] [NormedSpace ℂ E] in
-private theorem monic_taylor_monicOfCoeff {d : ℕ} (c : Fin d → E → ℂ) (w₀ : ℂ) :
-    (taylor (fun _ ↦ -w₀) (Polynomial.monicOfCoeff c)).Monic := by
-  rw [Monic, leadingCoeff_taylor]
-  exact Polynomial.monic_monicOfCoeff c
-
 omit [NormedSpace ℂ E] in
 private theorem degree_taylor_monicOfCoeff {d : ℕ} (c : Fin d → E → ℂ) (w₀ : ℂ) :
     (taylor (fun _ ↦ -w₀) (Polynomial.monicOfCoeff c)).degree = d := by
@@ -219,11 +214,9 @@ private theorem exists_analyticOrderAt_evalAt_eq {Q : (E → ℂ)[X]} (hQm : Q.M
   have hqm : q.Monic := hQm.map _
   refine ⟨q.rootMultiplicity y.2, ?_, by
     simpa only [evalAt_apply] using Polynomial.analyticOrderAt_eval hqm.ne_zero y.2⟩
-  classical
-  calc q.rootMultiplicity y.2 = q.roots.count y.2 := (count_roots q).symm
-    _ ≤ Multiset.card q.roots := Multiset.count_le_card _ _
-    _ ≤ q.natDegree := card_roots' q
-    _ = Q.natDegree := hQm.natDegree_map _
+  have hle : q.rootMultiplicity y.2 ≤ q.natDegree := by
+    simpa using Polynomial.sum_rootMultiplicity_le_natDegree q {y.2}
+  exact hle.trans_eq (hQm.natDegree_map _)
 
 variable [FiniteDimensional ℂ E]
 
@@ -296,7 +289,7 @@ private theorem exists_cofactor_of_monic {Q : (E → ℂ)[X]} (hQm : Q.Monic) {y
           (fun z ↦ evalAt z T * b z) =ᶠ[𝓝 y] fun z ↦ evalAt z S := by
   obtain ⟨d, c, u, hc, hc0, hu, hu0, hprep⟩ := exists_weierstrassPreparation_of_monic hQm hQ
   set W := taylor (fun _ ↦ -y.2) (Polynomial.monicOfCoeff c)
-  have hWm : W.Monic := monic_taylor_monicOfCoeff c y.2
+  have hWm : W.Monic := (Polynomial.monic_monicOfCoeff c).taylor _
   have hW : W ∈ anCoeffs y.1 := taylor_mem_anCoeffs (monicOfCoeff_mem_anCoeffs hc) _
   -- the quotient by `W` of a polynomial which is a multiple of `W` near `y` is that multiple
   have key (H : (E → ℂ)[X]) (b : E × ℂ → ℂ) (hH : H ∈ anCoeffs y.1) (hb : AnalyticAt ℂ b y)
@@ -601,8 +594,8 @@ private theorem exists_monic_of_slice {g : E × ℂ → ℂ} {p : E × ℂ} (hg 
   obtain ⟨d, hd⟩ := ENat.ne_top_iff_exists.1 hslice
   obtain ⟨c, u, hc, -, hu, hu0, hprep⟩ := hg.exists_weierstrassPreparation hd.symm
   refine ⟨taylor (fun _ ↦ -p.2) (Polynomial.monicOfCoeff c), u,
-    taylor_mem_anCoeffs (monicOfCoeff_mem_anCoeffs hc) _, monic_taylor_monicOfCoeff c _, hu, hu0,
-    ?_⟩
+    taylor_mem_anCoeffs (monicOfCoeff_mem_anCoeffs hc) _,
+    (Polynomial.monic_monicOfCoeff c).taylor _, hu, hu0, ?_⟩
   filter_upwards [hprep] with z hz
   rw [hz, evalAt_taylor_monicOfCoeff, smul_eq_mul, mul_comm]
 
