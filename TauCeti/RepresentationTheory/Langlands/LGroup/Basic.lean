@@ -207,8 +207,6 @@ theorem finite_image_toFiniteForm_iff {S : Set (LGroup σ K)} :
     (toFiniteForm h '' S).Finite ↔ (SemidirectProduct.left '' S).Finite := by
   cases subsingleton_or_nontrivial K
   · -- Over the zero ring every group of points is trivial.
-    have (B : Type u) [CommRing B] [Algebra k B] : Subsingleton (WithConv (B →ₐ[k] K)) :=
-      ⟨fun x y ↦ WithConv.ofConv_injective (AlgHom.ext fun _ ↦ Subsingleton.elim _ _)⟩
     exact iff_of_true (Set.toFinite _) (Set.toFinite _)
   have himage : toFiniteForm h '' S =
       (ConstantGroup.semidirectPoint ρ K ∘ SemidirectProduct.equivProd.symm) ''

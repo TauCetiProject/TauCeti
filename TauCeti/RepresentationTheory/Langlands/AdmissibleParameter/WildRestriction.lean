@@ -150,8 +150,8 @@ def wildClass (i : P →* W) :
       MulAction.orbitRel.Quotient (rightHom : LGroup σ k →* W).ker
         (admissibleWildParameters σ I i) :=
   MulActionHom.orbitRelQuotientMap (σ := id)
-    ⟨fun φ ↦ ⟨φ.toWildInertialParameter i, φ.toWildInertialParameter_mem i⟩,
-      fun x φ ↦ Subtype.ext (φ.toWildInertialParameter_smul x i)⟩
+    ⟨Set.codRestrict (wildRestriction σ I i) _ (toWildInertialParameter_mem · i),
+      fun x φ ↦ Subtype.ext (map_smul (wildRestriction σ I i) x φ)⟩
 
 @[simp]
 theorem wildClass_mk (φ : AdmissibleParameter σ I) (i : P →* W) :
@@ -163,8 +163,8 @@ theorem wildClass_mk (φ : AdmissibleParameter σ I) (i : P →* W) :
 admissible parameters. -/
 theorem wildClass_surjective (i : P →* W) :
     Function.Surjective (wildClass (σ := σ) (I := I) i) :=
-  MulActionHom.orbitRelQuotientMap_surjective _ fun ⟨_, hρ⟩ ↦
-    (mem_admissibleWildParameters.mp hρ).imp fun _ h ↦ Subtype.ext h
+  MulActionHom.orbitRelQuotientMap_surjective _ <|
+    (Set.surjective_codRestrict _).mpr (MulActionHom.coe_range _).symm
 
 end AdmissibleParameter
 
