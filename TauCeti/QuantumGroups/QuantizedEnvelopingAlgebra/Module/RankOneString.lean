@@ -292,13 +292,16 @@ theorem e_pow_smul_f_pow_smul_eq_zero (he : e D q i • m = 0) {a b : ℕ} (hab 
       smul_zero, zero_add, mul_smul]
     exact ih (e_smul_simpleK_sub_simpleKInv_smul i _ _ he) (by omega)
 
+omit [Module K M] [IsScalarTower K (QuantizedEnvelopingAlgebra D q) M] in
 /-- On a vector `m` with `Eᵢm = 0`, `Eᵢ^(a) Fᵢ^(b) m = 0` for `b < a`, for all parameters `c` and
 `d` of the divided powers. -/
 theorem quantumDividedPower_e_smul_quantumDividedPower_f_smul_eq_zero (he : e D q i • m = 0)
     {a b : ℕ} (hab : b < a) (c d : K) :
     quantumDividedPower c (e D q i) a • quantumDividedPower d (f D q i) b • m = 0 := by
-  simp only [quantumDividedPower_def, smul_assoc, smul_comm (e D q i ^ a) (_ : K),
-    e_pow_smul_f_pow_smul_eq_zero i he hab, smul_zero]
+  -- Collect the scalars in `U`, since `K` need not act on `M`.
+  rw [quantumDividedPower_def, quantumDividedPower_def, ← mul_smul, smul_mul_assoc, mul_smul_comm,
+    smul_smul, Algebra.smul_def, mul_smul, mul_smul, e_pow_smul_f_pow_smul_eq_zero i he hab,
+    smul_zero]
 
 /-- For generic `qᵢ`, a vector `m ∈ M_λ` with `Eᵢm = 0` on which `Fᵢ` is nilpotent is killed by
 `Fᵢ ^ (p + 1).toNat`, `p = ⟨λ, hᵢ⟩` (so `m = 0` when `p < 0`). -/
