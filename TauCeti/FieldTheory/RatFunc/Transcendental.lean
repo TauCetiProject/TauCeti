@@ -578,6 +578,9 @@ theorem _root_.Transcendental.isFractionRing_adjoin_simple {R K E : Type*} [Comm
     (.ofCommutes (RatFunc.algEquivOfTranscendental y hy).toRingEquiv fun f ↦ ?_ :
       RatFunc K ≃ₐ[R[X]] K⟮y⟯)
   rw [IsScalarTower.algebraMap_apply R[X] K[X] (RatFunc K)]
-  exact (RatFunc.algEquivOfTranscendental_algebraMap y hy _).trans (aeval_map_algebraMap K _ f)
+  -- The structure map `R[X] → K[X]` is `mapRingHom`, and `R[X] → K⟮y⟯` is evaluation at `y`.
+  rw [Polynomial.algebraMap_def, coe_mapRingHom, RingHom.algebraMap_toAlgebra,
+    AlgEquiv.coe_toRingEquiv, RatFunc.algEquivOfTranscendental_algebraMap, aeval_map_algebraMap,
+    AlgHom.toRingHom_eq_coe, RingHom.coe_coe]
 
 end TauCeti

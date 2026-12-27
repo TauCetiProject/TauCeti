@@ -21,8 +21,7 @@ sends `a ⊗ (m₁ ∧ ⋯ ∧ mₙ)` to `a • (f m₁ ∧ ⋯ ∧ f mₙ)` and
 with `f`, and it commutes with the wedge product of exterior powers
 (`IsBaseChange.wedge_exteriorPowerEquiv_one_tmul`). Over an `A`-algebra `B`, it is compatible with
 the identifications `B ⊗[A] N ≃ B ⊗[R] M` cancelling the base change
-(`IsBaseChange.exteriorPower_cancelBaseChange`). The whole exterior algebra of `N` is likewise the
-scalar extension of that of `M` (`IsBaseChange.exteriorAlgebra`).
+(`IsBaseChange.exteriorPower_cancelBaseChange`).
 
 In particular, a map on exterior powers sending each wedge to the wedge of the images is a
 localization when `f` is a localization. This allows the sectionwise exterior power of a
@@ -77,28 +76,6 @@ theorem exteriorPower (h : IsBaseChange A f) (n : ℕ) :
     IsBaseChange A ((h.exteriorPowerEquiv n).toLinearMap.restrictScalars R ∘ₗ
       TensorProduct.mk R A (⋀[R]^n M) 1) :=
   .of_equiv (h.exteriorPowerEquiv n) fun _ ↦ rfl
-
-/-- **Exterior algebras commute with base change**: if `f : M → N` exhibits `N` as the base change
-of `M` to `A`, then the algebra homomorphism `⋀[R] M → ⋀[A] N` extending `f` exhibits `⋀[A] N` as
-the base change of `⋀[R] M` to `A`. -/
-theorem exteriorAlgebra (h : IsBaseChange A f) {g : ExteriorAlgebra R M →ₐ[R] ExteriorAlgebra A N}
-    (hg : ∀ m, g (ExteriorAlgebra.ι R m) = ExteriorAlgebra.ι A (f m)) :
-    IsBaseChange A g.toLinearMap := by
-  have he : Function.Bijective (ExteriorAlgebra.map h.equiv.toLinearMap) :=
-    ⟨ExteriorAlgebra.map_injective
-      ⟨h.equiv.symm.toLinearMap, LinearMap.ext h.equiv.symm_apply_apply⟩,
-      ExteriorAlgebra.map_surjective_iff.mpr h.equiv.surjective⟩
-  refine .of_equiv ((ExteriorAlgebra.baseChangeEquiv R M A).trans
-    (AlgEquiv.ofBijective _ he)).toLinearEquiv fun x ↦ ?_
-  simp only [AlgEquiv.toLinearEquiv_apply, AlgEquiv.trans_apply, AlgEquiv.coe_ofBijective,
-    AlgHom.toLinearMap_apply]
-  induction x using ExteriorAlgebra.induction with
-  | algebraMap r => simp [← IsScalarTower.algebraMap_apply]
-  | ι m => simp [ExteriorAlgebra.baseChangeEquiv_apply, hg]
-  | mul x y hx hy =>
-    simp only [← Algebra.TensorProduct.includeRight_apply, map_mul] at hx hy ⊢
-    rw [hx, hy]
-  | add x y hx hy => simp only [TensorProduct.tmul_add, map_add, hx, hy]
 
 /-- **Exterior powers commute with cancelling a base change.** For an `A`-algebra `B`, the two
 identifications of `⋀[B]^n (B ⊗[A] N)` with `B ⊗[R] ⋀[R]^n M`, through `⋀[B]^n (B ⊗[R] M)` and

@@ -11,7 +11,7 @@ public import TauCeti.RingTheory.Kaehler.DeRham.Basic
 import Mathlib.RingTheory.Etale.Kaehler
 import Mathlib.RingTheory.Flat.TorsionFree
 import TauCeti.LinearAlgebra.CliffordAlgebra.Dimension
-import TauCeti.LinearAlgebra.ExteriorPower.Localization
+import TauCeti.LinearAlgebra.ExteriorAlgebra.BaseChange
 
 /-!
 # The de Rham algebra of a localization

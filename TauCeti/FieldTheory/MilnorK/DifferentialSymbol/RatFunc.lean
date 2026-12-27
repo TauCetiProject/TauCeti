@@ -103,24 +103,24 @@ private theorem dlog_perfectField_ratFuncResidue_eq_zero {K : Type*} [Field K] [
     (IsDedekindDomain.HeightOneSpectrum.ofIrreducible hi).asIdeal.primeCompl
   have := Algebra.FormallySmooth.comp K k k[X]
   have := Algebra.FormallySmooth.comp K k[X] v.valuationSubring
-  rw [ratFuncResidue_eq_map_milnorResidue hi (ord_polyUnit_self hi)]
+  -- The identification of the residue field with `k[t]/(π)` is `K`-linear.
+  have he (r : K) : (residueFieldEquivQuotient hi).toRingHom
+      (algebraMap K (IsLocalRing.ResidueField v.valuationSubring) r) = algebraMap K _ r := by
+    have h : algebraMap K (IsLocalRing.ResidueField v.valuationSubring) r =
+        IsLocalRing.residue _ ⟨algebraMap k[X] (RatFunc k) (algebraMap K k[X] r),
+          (algebraMap k[X] v.valuationSubring (algebraMap K k[X] r)).property⟩ := by
+      rw [IsScalarTower.algebraMap_apply K v.valuationSubring,
+        IsLocalRing.ResidueField.algebraMap_eq]
+      refine congrArg _ (Subtype.ext ?_)
+      simp only [← ValuationSubring.algebraMap_apply, ← IsScalarTower.algebraMap_apply]
+    rw [h, RingEquiv.coe_toRingHom, residueFieldEquivQuotient_residue,
+      ← Ideal.Quotient.algebraMap_eq, ← IsScalarTower.algebraMap_apply]
   let e : IsLocalRing.ResidueField v.valuationSubring →ₐ[K] k[X] ⧸ Ideal.span {π} :=
-    { ((adicOfIrreducible hi).residueFieldEquivValuationSubring.symm.trans
-        (adicOfIrreducibleResidueFieldEquiv hi).symm.toRingEquiv).toRingHom with
-      commutes' r := by
-        have h : algebraMap K (IsLocalRing.ResidueField v.valuationSubring) r =
-            (adicOfIrreducible hi).residueFieldEquivValuationSubring
-              (algebraMap k (adicOfIrreducible hi).ResidueField (algebraMap K k r)) := by
-          rw [algebraMap_residueField, residueFieldEquivValuationSubring_residue,
-            IsScalarTower.algebraMap_apply K v.valuationSubring,
-            IsLocalRing.ResidueField.algebraMap_eq]
-          refine congrArg _ (Subtype.ext ?_)
-          simp only [← ValuationSubring.algebraMap_apply, ← IsScalarTower.algebraMap_apply]
-        simp [h, ← IsScalarTower.algebraMap_apply] }
-  -- By definition, `e` is the identification of residue fields in the goal.
-  change dlog K (map
-    (e : IsLocalRing.ResidueField v.valuationSubring →+* k[X] ⧸ Ideal.span {π}) _) = 0
-  rw [← map_dlog, v.dlog_milnorResidue_eq_zero _ (ord_polyUnit_self hi) hx, map_zero]
+    { (residueFieldEquivQuotient hi).toRingHom with commutes' := he }
+  have hv := ord_polyUnit_self hi
+  rw [ratFuncResidue_eq_map_milnorResidue hi hv,
+    show (residueFieldEquivQuotient hi).toRingHom = e from (AlgHom.toRingHom_mk _ _).symm,
+    ← map_dlog, v.dlog_milnorResidue_eq_zero _ hv hx, map_zero]
 
 /-- The case of `TauCeti.MilnorK.dlog_ratFuncResidue_eq_zero` where `k` contains a perfect
 field `K`. -/

@@ -612,7 +612,8 @@ theorem serreMap_map_algebraMap_valuationSubring (x : MilnorK v.valuationSubring
   have hr : v.unitPartResidue t ht (Units.map (algebraMap v.valuationSubring F : _ →* F) u) =
       Units.map (IsLocalRing.residue v.valuationSubring : _ →* _) u := by
     ext
-    exact v.coe_unitPartResidue_eq_residue t ht (by simp [hu])
+    rw [Units.coe_map, MonoidHom.coe_ofClass]
+    exact v.coe_unitPartResidue_eq_residue t ht (x := (u : v.valuationSubring)) (by simp [hu])
   simp [hu, hr]
 
 /-- The specialization of a class of the valuation ring is its reduction to the residue field. -/
