@@ -121,11 +121,8 @@ theorem volume_le_map_restrict_preimage_orthogonalProjectionOnto_orthogonal_of_f
     exact (ENNReal.mul_le_mul_iff_left (measure_ball_pos volume (p x) hε).ne'
       measure_ball_lt_top.ne).mp hvol
   rw [hc]
-  refine Measure.le_iff'.2 fun A ↦ ?_
-  rw [Measure.coe_nnreal_smul_apply]
-  calc
-    volume A = 1 * volume A := (one_mul _).symm
-    _ ≤ (c : ℝ≥0∞) * volume A := by gcongr
+  have h1 : (1 : ℝ≥0) ≤ c := by exact_mod_cast hc'
+  simpa only [one_smul] using IsOrderedSMul.smul_le_smul_right _ _ h1 (volume : Measure S)
 
 private theorem not_disjoint_of_ball_growth_lt_two (S : Submodule ℝ V) [FiniteDimensional ℝ S]
     (μ : Measure V) {D E : Set Sᗮ} (hE : MeasurableSet E) (hdis : Disjoint D E) {B : ℝ} {m : ℝ≥0}
