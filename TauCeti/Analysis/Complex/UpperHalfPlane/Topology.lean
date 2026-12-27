@@ -583,7 +583,8 @@ theorem isCompact_setOf_re_mem_Icc_im_mem_Icc {a b c d : ℝ} (hc : 0 < c) :
     exact hc.trans_le (Complex.mem_reProdIm.mp hw).2.1).mpr
     (isCompact_Icc.reProdIm isCompact_Icc)
 
-/-- There is a continuous bijection from `ℂ` onto `ℍ`, namely `w ↦ re w + exp (im w) i`. -/
+/-- There is a continuous bijection from `ℂ` onto `ℍ`, for example
+`w ↦ re w + exp (im w) i`. -/
 theorem exists_continuous_bijective_complex :
     ∃ f : ℂ → ℍ, Continuous f ∧ Function.Bijective f := by
   refine ⟨fun w ↦ ⟨w.re + Real.exp w.im * Complex.I,

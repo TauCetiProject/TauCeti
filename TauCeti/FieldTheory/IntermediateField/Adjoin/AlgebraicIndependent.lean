@@ -185,7 +185,7 @@ theorem pow_ne_of_mem_adjoin (hx : AlgebraicIndependent k x) {n : ℕ} (hn : 1 <
     rw [adjoin_adjoin_left, ← image_singleton, ← image_union, compl_union_self, image_univ]
   let e := RatFunc.algEquivOfTranscendental (x i) ht
   rw [← hM, mem_restrictScalars] at hr
-  refine TauCeti.ratFunc_pow_ne_X hn (e.symm ⟨r, hr⟩) (e.injective ?_)
+  refine RatFunc.pow_ne_X hn (e.symm ⟨r, hr⟩) (e.injective ?_)
   ext
   simp [h, e]
 

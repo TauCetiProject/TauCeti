@@ -9,7 +9,8 @@ public import
   TauCeti.RepresentationTheory.Homological.ContCohomology.CohomologicalDimension.GroupExtension
 public import
   TauCeti.RepresentationTheory.Homological.ContCohomology.CohomologicalDimension.ContinuousMulEquiv
-import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
+import Mathlib.Topology.Separation.Connected
+import TauCeti.Algebra.Group.Subgroup.Prod
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.QuotientKerEquiv
 import TauCeti.Topology.Algebra.ContinuousMulEquiv
 
@@ -29,8 +30,8 @@ namespace TauCeti
 universe u
 
 variable {G H : Type u} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
-  [T2Space G] [CompactSpace G] [TotallyDisconnectedSpace G] [Group H] [TopologicalSpace H]
-  [IsTopologicalGroup H] [T2Space H] [CompactSpace H] [TotallyDisconnectedSpace H]
+  [CompactSpace G] [TotallyDisconnectedSpace G] [Group H] [TopologicalSpace H]
+  [IsTopologicalGroup H] [CompactSpace H] [TotallyDisconnectedSpace H]
 
 /-- The kernel of the first projection is the second factor and the quotient is the first.
 Thus `cd_p (G × H) ≤ cd_p G + cd_p H`. -/
@@ -38,21 +39,21 @@ theorem cohomologicalDimensionAt_le_add_prod (p : ℕ) :
     cohomologicalDimensionAt.{u} p (G × H) ≤
       cohomologicalDimensionAt.{u} p G + cohomologicalDimensionAt.{u} p H := by
   let f := ContinuousMonoidHom.fst G H
-  let g := (MonoidHom.snd G H).comp f.ker.subtype
-  have hbij : Function.Bijective g := by
-    constructor
-    · intro x y h
-      exact Subtype.ext (Prod.ext (x.property.trans y.property.symm) h)
-    · exact fun y ↦ ⟨⟨(1, y), rfl⟩, rfl⟩
+  let g := (MulEquiv.refl (G × H)).kerFstEquivSnd (f := f.toMonoidHom) rfl
+  have hg : Continuous g := by
+    have h : ⇑g = fun x : f.ker ↦ x.val.2 := by
+      funext x
+      exact (MulEquiv.refl (G × H)).kerFstEquivSnd_apply (f := f.toMonoidHom) rfl x
+    rw [h]
+    exact continuous_snd.comp continuous_subtypeVal
   have : CompactSpace f.ker := isCompact_iff_compactSpace.mp f.isClosed_ker.isCompact
-  let e := ContinuousMulEquiv.ofBijectiveOfCompact g
-    (continuous_snd.comp continuous_subtypeVal) hbij
-  let q := ContinuousMulEquiv.quotientKerEquivOfSurjective f.toMonoidHom
-    (isOpenMap_fst.isStrictMap continuous_fst) (fun x ↦ ⟨(x, 1), rfl⟩)
+  let e := ContinuousMulEquiv.ofBijectiveOfCompact g hg g.bijective
+  let q := f.quotientKerEquivOfSurjective Prod.fst_surjective
   calc
     _ ≤ cohomologicalDimensionAt.{u} p f.ker + cohomologicalDimensionAt.{u} p ((G × H) ⧸ f.ker) :=
       cohomologicalDimensionAt_le_add_quotient (p := p) f.isClosed_ker
-    _ = _ := by
-      rw [cohomologicalDimensionAt_congr e, cohomologicalDimensionAt_congr q, add_comm]
+    _ = cohomologicalDimensionAt.{u} p H + cohomologicalDimensionAt.{u} p G :=
+      congrArg₂ (· + ·) (cohomologicalDimensionAt_congr e) (cohomologicalDimensionAt_congr q)
+    _ = _ := add_comm _ _
 
 end TauCeti

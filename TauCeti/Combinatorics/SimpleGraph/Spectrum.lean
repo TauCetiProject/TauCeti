@@ -39,7 +39,8 @@ multiset of the integer characteristic polynomial mapped to `ℝ`. The multiplic
 adjacency spectrum is the dimension of the eigenspace of `A` at `θ`. Consequently the
 characteristic polynomial vanishes at the largest eigenvalue `θ₁` and is nonnegative, indeed
 positive, beyond it; by interlacing, `θ₁` bounds the adjacency spectrum of every induced subgraph,
-including one on an empty vertex type. For a `k`-regular graph,
+including one on an empty vertex type. The smallest eigenvalue `θₙ` is the least element of the
+adjacency spectrum. For a `k`-regular graph,
 `L = k I - A` reverses the order of the eigenvalues and `Q = k I + A` keeps it:
 `ν_{i+1} = k - θ_{n-i}` and `q_{i+1} = k + θ_{i+1}`.
 
@@ -70,6 +71,8 @@ adjacency spectrum with multiplicities.
 * `SimpleGraph.charpoly_adjMatrix_eq_prod`: `χ_A = ∏_{θ ∈ adjSpectrum} (X - θ)`.
 * `SimpleGraph.adjSpectrum_eq_roots`: the adjacency spectrum is the root multiset of the integer
   characteristic polynomial.
+* `SimpleGraph.smallestEigenvalue_eq_of_isLeast`: the least element of the adjacency spectrum is
+  the smallest eigenvalue.
 * `SimpleGraph.count_adjSpectrum`: the multiplicity of `θ` is the dimension of its eigenspace.
 * `SimpleGraph.count_adjSpectrum_eq_card_sub_rank`: the multiplicity of `θ` is the nullity of
   `θ I - A`.
@@ -346,6 +349,27 @@ theorem le_largestEigenvalue_of_mem_adjSpectrum [Nonempty V] {θ : ℝ} (h : θ 
     θ ≤ G.largestEigenvalue := by
   obtain ⟨i, -, rfl⟩ := Multiset.mem_map.1 h
   exact G.adjEigenvalues_le_largestEigenvalue i
+
+/-! ### The smallest eigenvalue -/
+
+/-- The smallest adjacency eigenvalue lies in the adjacency spectrum. -/
+theorem smallestEigenvalue_mem_adjSpectrum [Nonempty V] :
+    G.smallestEigenvalue ∈ G.adjSpectrum := by
+  rw [smallestEigenvalue_def, adjSpectrum_def]
+  exact Multiset.mem_map_of_mem _ (mem_univ_val _)
+
+/-- Every element of the adjacency spectrum is at least the smallest adjacency eigenvalue. -/
+theorem smallestEigenvalue_le_of_mem_adjSpectrum [Nonempty V] {θ : ℝ} (h : θ ∈ G.adjSpectrum) :
+    G.smallestEigenvalue ≤ θ := by
+  obtain ⟨i, -, rfl⟩ := Multiset.mem_map.1 h
+  exact G.smallestEigenvalue_le_adjEigenvalues i
+
+/-- The smallest adjacency eigenvalue is the least element of the adjacency spectrum: a value
+that lies in the spectrum and bounds it from below is the smallest eigenvalue. -/
+theorem smallestEigenvalue_eq_of_isLeast [Nonempty V] {θ : ℝ}
+    (h : IsLeast {x | x ∈ G.adjSpectrum} θ) : G.smallestEigenvalue = θ :=
+  le_antisymm (G.smallestEigenvalue_le_of_mem_adjSpectrum h.1)
+    (h.2 G.smallestEigenvalue_mem_adjSpectrum)
 
 /-- The Ramanujan property read on the adjacency spectrum: every eigenvalue `θ` with
 `|θ| ≠ q + 1` satisfies `|θ| ≤ 2 √q`. -/

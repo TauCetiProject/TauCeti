@@ -13,18 +13,20 @@ import TauCeti.Analysis.PDE.EnergyForm.Garding
 /-!
 # Weak maximum and comparison principles
 
-For a coercive divergence-form energy form, a weak subsolution with nonpositive boundary data
-is nonpositive almost everywhere. The boundary condition is expressed by membership of the
-positive part in `W^{1,2}_0(Ω)`. It is meaningful on arbitrary open domains and requires no trace
-operator or regularity of the boundary. The corresponding condition on `(u - v)⁺` gives the
-weak comparison principle. For nonnegative potential, a boundary bound `k ≥ 0` is expressed
-by `(u - k)⁺ ∈ W^{1,2}_0(Ω)` and implies `u ≤ k` almost everywhere.
+For a coercive divergence-form energy form, a weak subsolution with nonpositive boundary data is
+nonpositive almost everywhere. The boundary condition is expressed by membership of the positive
+part in `W^{1,2}_0(Ω)`. It is meaningful on arbitrary open domains and requires no trace operator or
+regularity of the boundary. When the energy density is essentially bounded, the corresponding
+condition on `(u - v)⁺` gives the weak comparison principle; if moreover the potential is
+nonnegative, a boundary bound `k ≥ 0` is expressed by `(u - k)⁺ ∈ W^{1,2}_0(Ω)` and implies `u ≤ k`
+almost everywhere.
 
-For `-div(a ∇u) + b · ∇u + c u`, uniform ellipticity, bounded measurable coefficients,
-`c ≥ 0`, a Poincaré bound `P`, and drift smallness `βP < λ` suffice. On a domain contained
-in a ball of radius `R`, one may take `P = 2R`. For weak Dirichlet solutions, nonpositive
-forcing gives a nonpositive solution, and ordered forcing terms give ordered solutions, with a
-positive quadratic lower bound.
+For `-div(a ∇u) + b · ∇u + c u`, uniform ellipticity with lower constant `λ`, bounded measurable
+coefficients with `‖b‖ ≤ β`, `c ≥ 0`, a Poincaré bound `P`, and drift smallness `βP < λ` suffice.
+For Lebesgue measure on a domain of `ℝⁿ⁺¹` contained in a ball of radius `R`, one may take `P = 2R`.
+For weak Dirichlet solutions, nonpositive forcing gives a nonpositive solution when the energy form
+has a positive quadratic lower bound; when the energy density is moreover essentially bounded,
+ordered forcing terms give ordered solutions.
 
 ## Main declarations
 
@@ -87,8 +89,9 @@ theorem energyFormH1_posPart_right (u : W1p mu Omega 2) :
     rw [hjet]
     simp only [map_zero]
 
-/-- The energy of `(u - k)⁺` is bounded by the energy obtained by testing `u` against it,
-provided the potential and the truncation level `k` are nonnegative. -/
+/-- The energy of `(u - k)⁺` is bounded by the energy obtained by testing `u` against it, provided
+the energy density is essentially bounded and the potential and the truncation level `k` are
+nonnegative. -/
 theorem energyFormH1_posPartAbove_self_le
     (hcoeff : MemLp (fun x ↦ energyIntegrand (a x) (b x) (c x)) ⊤ (mu.restrict Omega))
     (hc : ∀ᵐ x ∂mu.restrict Omega, 0 ≤ c x) {k : ℝ} (hk : 0 ≤ k)
@@ -165,9 +168,9 @@ theorem value_nonpos_of_energyFormH1_nonpos {u : W1p mu Omega 2}
   rw [hz] at hx
   exact (le_max_left _ _).trans hx.symm.le
 
-/-- A weak subsolution with boundary values at most `k ≥ 0` is at most `k` almost everywhere
-when the potential is nonnegative and the energy is coercive on `W^{1,2}_0(Ω)`. The boundary
-condition is expressed by `(u - k)⁺ ∈ W^{1,2}_0(Ω)`. -/
+/-- A weak subsolution with boundary values at most `k ≥ 0` is at most `k` almost everywhere when
+the energy density is essentially bounded, the potential is nonnegative and the energy is coercive
+on `W^{1,2}_0(Ω)`. The boundary condition is expressed by `(u - k)⁺ ∈ W^{1,2}_0(Ω)`. -/
 theorem value_le_of_energyFormH1_nonpos
     (hcoeff : MemLp (fun x ↦ energyIntegrand (a x) (b x) (c x)) ⊤ (mu.restrict Omega))
     (hc : ∀ᵐ x ∂mu.restrict Omega, 0 ≤ c x) {k : ℝ} (hk : 0 ≤ k)
@@ -193,8 +196,8 @@ theorem value_le_of_energyFormH1_nonpos
   rw [hz] at hx
   exact sub_nonpos.mp ((le_max_left _ _).trans hx.symm.le)
 
-/-- Weak comparison for a coercive energy form: ordered weak operator values and
-`(u - v)⁺ ∈ W^{1,2}_0(Ω)` imply `u ≤ v` almost everywhere. -/
+/-- Weak comparison for a coercive energy form with essentially bounded energy density: ordered weak
+operator values and `(u - v)⁺ ∈ W^{1,2}_0(Ω)` imply `u ≤ v` almost everywhere. -/
 theorem value_le_of_energyFormH1_le {u v : W1p mu Omega 2}
     (hcoeff : MemLp (fun x ↦ energyIntegrand (a x) (b x) (c x)) ⊤ (mu.restrict Omega))
     (hboundary : W1p.posPart (by norm_num) (u - v) ∈ w1p0Submodule mu Omega 2)
@@ -235,7 +238,8 @@ theorem IsWeakSolutionDirichlet.value_nonpos_of_energy_bound
     mul_nonpos_of_nonpos_of_nonneg hx.1 hx.2)
 
 /-- Homogeneous weak Dirichlet solutions with ordered forcing are ordered almost everywhere
-when the energy form is bounded and has a positive quadratic lower bound on `W^{1,2}_0(Ω)`. -/
+when the energy density is essentially bounded and the energy form has a positive quadratic lower
+bound on `W^{1,2}_0(Ω)`. -/
 theorem IsWeakSolutionDirichlet.value_le_of_energy_bound
     {f g : Lp ℝ 2 (mu.restrict Omega)} {u v : W1p0 mu Omega 2}
     (hu : IsWeakSolutionDirichlet a b c f u) (hv : IsWeakSolutionDirichlet a b c g v)
@@ -367,8 +371,8 @@ variable {n : ℕ} {Omega : Opens (EuclideanSpace ℝ (Fin (n + 1)))}
   {b : EuclideanSpace ℝ (Fin (n + 1)) → EuclideanSpace ℝ (Fin (n + 1))}
   {c : EuclideanSpace ℝ (Fin (n + 1)) → ℝ} {lam Lam beta gamma : ℝ}
 
-/-- For `-div(a ∇u) + b · ∇u + cu` on `Ω ⊆ B(z, R)` with uniformly elliptic,
-bounded measurable coefficients, `c ≥ 0`, and `β(2R) < λ`, a weak subsolution with
+/-- For `-div(a ∇u) + b · ∇u + cu` on `Ω ⊆ B(z, R) ⊆ ℝⁿ⁺¹`, with Lebesgue measure, uniformly
+elliptic, bounded measurable coefficients, `c ≥ 0`, and `β(2R) < λ`, a weak subsolution with
 `u⁺ ∈ W^{1,2}_0(Ω)` is nonpositive almost everywhere. -/
 theorem UniformlyEllipticOn.value_nonpos_of_small_drift_of_subset_ball
     (h : UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ (Fin (n + 1)))) a lam Lam)
@@ -392,8 +396,8 @@ theorem UniformlyEllipticOn.value_nonpos_of_small_drift_of_subset_ball
     (fun w ↦ W1p.norm_value_le_mul_norm_gradient_of_subset_ball hOmega w.property)
     hsmall hboundary hu
 
-/-- For `-div(a ∇u) + b · ∇u + cu` on `Ω ⊆ B(z, R)` with uniformly elliptic,
-bounded measurable coefficients, `c ≥ 0`, and `β(2R) < λ`, a weak subsolution with
+/-- For `-div(a ∇u) + b · ∇u + cu` on `Ω ⊆ B(z, R) ⊆ ℝⁿ⁺¹`, with Lebesgue measure, uniformly
+elliptic, bounded measurable coefficients, `c ≥ 0`, and `β(2R) < λ`, a weak subsolution with
 `k ≥ 0` and `(u - k)⁺ ∈ W^{1,2}_0(Ω)` is at most `k` almost everywhere. -/
 theorem UniformlyEllipticOn.value_le_const_of_small_drift_of_subset_ball
     (h : UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ (Fin (n + 1)))) a lam Lam)
@@ -417,8 +421,8 @@ theorem UniformlyEllipticOn.value_le_const_of_small_drift_of_subset_ball
     (fun w ↦ W1p.norm_value_le_mul_norm_gradient_of_subset_ball hOmega w.property)
     hsmall hk hboundary hu
 
-/-- For `-div(a ∇u) + b · ∇u + cu` on `Ω ⊆ B(z, R)` with uniformly elliptic,
-bounded measurable coefficients, `c ≥ 0`, and `β(2R) < λ`, ordered weak operator values
+/-- For `-div(a ∇u) + b · ∇u + cu` on `Ω ⊆ B(z, R) ⊆ ℝⁿ⁺¹`, with Lebesgue measure, uniformly
+elliptic, bounded measurable coefficients, `c ≥ 0`, and `β(2R) < λ`, ordered weak operator values
 and `(u - v)⁺ ∈ W^{1,2}_0(Ω)` imply `u ≤ v` almost everywhere. -/
 theorem UniformlyEllipticOn.value_le_of_small_drift_of_subset_ball
     (h : UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ (Fin (n + 1)))) a lam Lam)
