@@ -33,6 +33,8 @@ scheme is its local ring.
 
 ## Main definitions and results
 
+* `Ideal.ResidueField.exists_mul_algebraMap_eq`: every element of `κ(P)` is a fraction `x / y` of
+  elements of `R` with `y ∉ P`.
 * `Ideal.ResidueField.map_comp_map`: the residue field maps of `f` and `g` compose to that of
   `g ∘ f`.
 * `Ideal.ResidueField.map_bijective_of_comap`: if an `R`-algebra retraction `τ : S →ₐ[R] R` pulls a
@@ -56,6 +58,16 @@ scheme is its local ring.
 public section
 
 variable {R S T : Type*} [CommRing R] [CommRing S] [CommRing T]
+
+/-- Every element `z` of the residue field `κ(P)` at a prime ideal `P` is a fraction `x / y` of
+elements of `R` with `y ∉ P`. -/
+theorem Ideal.ResidueField.exists_mul_algebraMap_eq (P : Ideal R) [P.IsPrime] (z : P.ResidueField) :
+    ∃ x, ∃ y ∉ P, z * algebraMap R P.ResidueField y = algebraMap R P.ResidueField x := by
+  obtain ⟨⟨x, y, hy⟩, hxy⟩ := IsLocalization.surj (nonZeroDivisors (R ⧸ P)) z
+  obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective x
+  obtain ⟨y, rfl⟩ := Ideal.Quotient.mk_surjective y
+  exact ⟨x, y, fun h ↦ nonZeroDivisors.ne_zero hy (Ideal.Quotient.eq_zero_iff_mem.mpr h),
+    by simpa only [Ideal.algebraMap_quotient_residueField_mk] using hxy⟩
 
 /-- The residue field maps `κ(P) → κ(Q)` along `f` and `κ(Q) → κ(Q')` along `g` compose to the
 residue field map `κ(P) → κ(Q')` along `g ∘ f`. -/
