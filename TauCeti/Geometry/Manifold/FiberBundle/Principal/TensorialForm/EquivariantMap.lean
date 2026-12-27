@@ -182,7 +182,7 @@ theorem exists_isAdTensorialForm_mpullback_fiberwiseMap_eq
     filter_upwards [hU.mem_nhds hb₁] with b hb
     exact ⟨hσ.contMDiffAt (hU.mem_nhds hb), by simp⟩
   · -- `x` and `x'` lie over the same point, so they differ by an element `g` of `G`.
-    obtain ⟨g, rfl⟩ := exists_op_smul_eq_of_proj_eq (x := x) (y := x') <| by
+    obtain ⟨g, rfl⟩ := ManifoldTotalSpace.exists_op_smul_eq_of_proj_eq G (x := x) (y := x') <| by
       rw [← proj_fiberwiseMap (F' := H) f x, ← proj_fiberwiseMap (F' := H) f x', hx,
         ManifoldTotalSpace.proj_smul]
     have ha : φ g = a := op_smul_eq_op_smul_iff.1

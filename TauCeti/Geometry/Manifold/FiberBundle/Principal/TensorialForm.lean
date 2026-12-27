@@ -413,7 +413,7 @@ theorem isBasic_proj_of_mpullback_eq {α : RoughForm (IB.prod IG) (ManifoldTotal
     (ManifoldTotalSpace.contMDiff_proj 1 G P IB IG |>.mdifferentiable one_ne_zero)
     (fun g ↦ (contMDiff_const_smul (op g)).mdifferentiable one_ne_zero)
     (fun g ↦ funext (proj_smul (op g)))
-    (fun _ _ h ↦ .inr (exists_op_smul_eq_of_proj_eq h)) hvert hα
+    (fun _ _ h ↦ .inr (ManifoldTotalSpace.exists_op_smul_eq_of_proj_eq G h)) hvert hα
 
 namespace IsAdTensorialForm
 
