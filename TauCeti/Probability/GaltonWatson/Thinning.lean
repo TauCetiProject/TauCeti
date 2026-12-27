@@ -32,6 +32,7 @@ the critical point and the survival probability of that cluster are computed.
 
 * `TauCeti.Probability.thinLaw_apply`: the mass of a set is `∑_k ν{k} Bin(k, p)(s)`.
 * `TauCeti.Probability.thinLaw_dirac`: the thinning of `δ_n` is `Bin(n, p)`.
+* `TauCeti.Probability.thinLaw_binomial`: the thinning of `Bin(n, p)` by `q` is `Bin(n, p q)`.
 * `TauCeti.Probability.thinLaw_one`, `TauCeti.Probability.thinLaw_zero`: `thinLaw 1 ν = ν`, and
   `thinLaw 0 ν` is the point mass at `0` with the total mass of `ν`.
 * `TauCeti.Probability.offspringMean_binomial`: the mean of `Bin(n, p)` is `n p`, in `[0, ∞]`.
@@ -144,6 +145,14 @@ theorem pgf_thinLaw [IsFiniteMeasure ν] {s : ℝ} (hs : |s| ≤ 1) :
   rw [Measure.integral_bind (measurable_of_countable _).aemeasurable hint]
   refine integral_congr_ae (Filter.Eventually.of_forall fun k ↦ ?_)
   simpa [pgf_def] using pgf_binomial k p s
+
+/-- **Thinning a binomial law.** Keeping each success of `Bin(n, p)` independently with
+probability `q` leaves `Bin(n, p q)` successes. -/
+@[simp]
+theorem thinLaw_binomial (n : ℕ) (p q : I) : thinLaw q (binomial n p) = binomial n (p * q) := by
+  refine measure_eq_of_pgf_eqOn fun s hs ↦ ?_
+  rw [pgf_thinLaw q _ (abs_le.2 ⟨hs.1.le, hs.2.le⟩), pgf_binomial, pgf_binomial, Set.Icc.coe_mul]
+  ring
 
 end TauCeti.Probability
 

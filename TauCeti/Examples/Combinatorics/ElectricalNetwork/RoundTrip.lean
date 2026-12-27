@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Examples.Combinatorics.ElectricalNetwork.EdgeResistance
+import TauCeti.Examples.Combinatorics.ElectricalNetwork.EscapeProbability
 
 /-!
 # Escape and round trips on small networks
@@ -29,11 +30,7 @@ open TauCeti.ElectricalNetwork ElectricalNetworkEdgeResistance
 `0` with probability `2/3`. -/
 theorem escapeProb_complete_four :
     (⊤ : SimpleGraph (Fin 4)).unitNetwork.escapeProb {0} {1} 0 = 2 / 3 := by
-  have h : (⊤ : SimpleGraph (Fin 4)).unitNetwork.graph.Preconnected := by
-    rw [SimpleGraph.graph_unitNetwork]
-    exact SimpleGraph.preconnected_top
-  rw [escapeProb_eq h (by decide),
-    weight_unitNetwork_top, SimpleGraph.effResistance_unitNetwork_top (by decide)]
+  rw [ElectricalNetworkEscapeProbability.escapeProb_unitNetwork_top (by decide)]
   norm_num
 
 /-- On the unit complete graph on four vertices the mean round trip from `0` to `1`
