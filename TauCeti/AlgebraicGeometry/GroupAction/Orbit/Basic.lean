@@ -28,7 +28,8 @@ For the two-sided action `g • y = f₁ g * y * (f₂ g)⁻¹` of `G` on a grou
 homomorphisms, the orbit of `a` is the image of `g ↦ (f₁ g)⁻¹ * a * f₂ g` (`orbit_twoSided`).
 
 Translation by any section of `G` preserves all
-three sets, and moving the base section by the action gives the same orbit.
+three sets, and moving the base section by the action gives the same orbit
+(`orbit_smul`) and the same orbit closure (`orbitClosure_smul`).
 The translation homeomorphisms assemble into an action of the sections of `G`
 on the underlying space of `X`, under which the orbit is invariant.
 Equivariant morphisms carry orbit images onto orbit images. Lifts of ambient
@@ -280,6 +281,12 @@ theorem orbit_smul (g : 𝟙_ (Over S) ⟶ G) (x : 𝟙_ (Over S) ⟶ X) :
   simpa only [orbit, Over.comp_left, Scheme.Hom.comp_base, TopCat.coe_comp,
     Set.range_comp, hs.range_eq, Set.image_univ] using
       congrArg (fun f : G.left ⟶ X.left ↦ Set.range f) h
+
+/-- Moving the base section by a group section leaves its orbit closure unchanged. -/
+@[simp]
+theorem orbitClosure_smul (g : 𝟙_ (Over S) ⟶ G) (x : 𝟙_ (Over S) ⟶ X) :
+    orbitClosure G (g • x) = orbitClosure G x := by
+  rw [orbitClosure_def, orbit_smul, orbitClosure_def]
 
 section Translation
 
