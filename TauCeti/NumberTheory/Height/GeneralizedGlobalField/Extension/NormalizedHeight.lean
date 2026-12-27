@@ -72,8 +72,8 @@ theorem normalizedHeight_extend (x : ι → Ω) :
   have hF : extendAbsValues K' F = extendAbsValues K F := by
     simpa using congrArg (·.toAdmissibleAbsValues) (extend_trans (K := K) K' F)
   have h0 : (finrank K K' : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr finrank_pos.ne'
-  rw [normalizedHeight_algHom_comp K' F F.val y, hK, hF, ← finrank_mul_finrank K K' F,
-    Nat.cast_mul, mul_inv, ← mul_assoc, ← mul_assoc, mul_inv_cancel₀ h0, one_mul]
+  rw [normalizedHeight_algHom_comp K' F F.val y, hK, hF, ← finrank_mul_finrank K K' F]
+  simp only [Nat.cast_mul, mul_inv, mul_assoc, mul_inv_cancel_left₀ h0]
 
 end GeneralizedGlobalField
 
@@ -129,15 +129,12 @@ open Height.GeneralizedGlobalField
 example (K : Type*) [Field K] [NumberField K] :
     normalizedHeight ℚ ![(2 : K), 1] = Real.log 2 ∧
       normalizedHeight K ![(2 : K), 1] = finrank ℚ K * Real.log 2 := by
-  have h : ![(2 : K), 1] = algebraMap ℚ K ∘ ((↑) : ℤ → ℚ) ∘ ![2, 1] := by
+  have h : ![(2 : K), 1] = algebraMap ℚ K ∘ ![(2 : ℚ), 1] := by
     ext i
     fin_cases i <;> simp
-  have hsup : (⨆ i : Fin 2, |(![2, 1] : Fin 2 → ℤ) i|) = 2 :=
-    le_antisymm (ciSup_le (by decide)) (le_ciSup_of_le (Set.finite_range _).bddAbove 0 (by decide))
   have hℚ : normalizedHeight ℚ ![(2 : K), 1] = Real.log 2 := by
-    rw [h, normalizedHeight_algebraMap_comp, Rat.logHeight_eq_max_abs_of_gcd_eq_one (by decide),
-      hsup]
-    norm_num
+    rw [h, normalizedHeight_algebraMap_comp, ← Height.logHeight₁_eq_logHeight]
+    simpa using Rat.logHeight₁_natCast 2
   have hK := normalizedHeight_eq_finrank_mul_of_numberField ℚ K ![(2 : K), 1]
   exact ⟨hℚ, by rw [hK, hℚ]⟩
 
