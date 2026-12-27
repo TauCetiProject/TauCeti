@@ -146,13 +146,14 @@ noncomputable def orbitPullbackEquiv (hr : ∀ y, 0 < r y) (hq : 1 < q)
         (φ.orbitRel_zpowers_apply.mp h).apply_eq_of_apply_eq f.property.1
     have hg := finite_support_of_comp_orbit hr hq hφ f g fun _ => rfl
     refine ⟨Finsupp.ofSupportFinite g hg, Subtype.ext (funext fun y ↦ ?_)⟩
-    change Finsupp.ofSupportFinite g hg (Quotient.mk'' y) = f.val y
+    dsimp only [pull]
     rw [Finsupp.ofSupportFinite_coe]
     rfl
   { Equiv.ofBijective pull hbij with
     map_add' := fun D E ↦ Subtype.ext (funext fun y ↦ by
-      change (D + E) (Quotient.mk'' y) = D (Quotient.mk'' y) + E (Quotient.mk'' y)
-      rw [add_apply])
+      dsimp only [pull]
+      rw [AddSubgroup.coe_add, Pi.add_apply]
+      exact add_apply D E _)
     map_le_map_iff' := fun {_ _} =>
       ⟨fun h x => Quotient.inductionOn x h, fun h _ => h _⟩ }
 
