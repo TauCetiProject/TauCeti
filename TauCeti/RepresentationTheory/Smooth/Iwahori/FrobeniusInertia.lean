@@ -43,9 +43,9 @@ This file provides:
   anisotropic sesquilinear form and sorted pro-`p` Iwahori polynomial compatibility for
   `F, T : Aˣ`.
 * `Representation.trace_mul_smul_aeval_doubleCosetOperator_eq`:
-  for a line-stabilizer parahoric eigenspace (`χ u ≠ 0` and `(χ u) ^ b` distinct for `b : Fin N`),
-  parahoric compatibility on a submodule `S` containing `y` and `U y` yields the Frobenius–Hecke
-  trace identity
+  for a line-stabilizer parahoric eigenspace (`χ u ≠ 0` and `(χ u) ^ b` distinct for
+  `b : Fin (Fintype.card m)`), parahoric compatibility on a submodule `S` containing `y` and `U y`
+  yields the Frobenius–Hecke trace identity
   `e.symm ((T₀ - 1) * M).trace • aeval U G y = e.symm (aeval F (G.map e) * (T₀ - 1) * M).trace • y`
   for every polynomial `G` and matrix `M`.
 
@@ -171,7 +171,10 @@ theorem isParahoricCompatible_of_mem_parahoricEigenspace
         𝒪.unitGroupMulEquiv ⟨t i, (Valuation.mem_unitGroup_iff (v := Valued.v) (x := t i)).mpr
           (ht i)⟩,
         TauCeti.leviSubgroup_le_parahoricSubgroup τ _ (TauCeti.diagGL_mem_leviSubgroup τ _),
-        by rw [TauCeti.map_diagGL]; congr 1⟩)
+        by
+          rw [TauCeti.map_diagGL]
+          refine congrArg GeneralLinearGroup.diagonal (funext fun i ↦ Units.ext ?_)
+          simp [Units.coe_map, ValuationSubring.coe_unitGroupMulEquiv_apply]⟩)
       (fun σ hσ ↦ ⟨c (TauCeti.permutationGL σ), hy_P _ <| Subgroup.mem_map.mpr
         ⟨TauCeti.permutationGL σ,
           TauCeti.leviSubgroup_le_parahoricSubgroup τ _
@@ -188,8 +191,7 @@ theorem isParahoricCompatible_of_mem_parahoricEigenspace
         Finset.prod_dvd_prod_of_dvd (s := Finset.univ) (fun i ↦ X - C (e ((θ ∘ σ) i u : ℂ)))
           (fun _ ↦ p) fun i _ ↦ Polynomial.dvd_iff_isRoot.mpr (by
             simpa only [Function.comp_apply, hθ (σ i) u hu] using hp (σ i))
-    obtain ⟨q, hq⟩ := hdvd
-    rw [hq, map_mul, hT_kill, zero_mul]
+    exact Polynomial.aeval_eq_zero_of_dvd_aeval_eq_zero hdvd hT_kill
   · have h_one : aeval ((F * T * F⁻¹ * T⁻¹ : Aˣ) : A) (X - 1 : L[X]) = 0 :=
       TauCeti.Polynomial.aeval_eq_zero_of_aeval_pow_eq_zero_of_squarefree hS₂_sqf hS₂_eval
         (n := N)
@@ -211,31 +213,40 @@ end Producer
 
 section Consumer
 
-variable {R L K Γ₀ V n : Type*} [CommRing R] [IsDomain R] [CommRing L] [IsDomain L] [Field K]
+variable {R L K Γ₀ V m n : Type*} [CommRing R] [IsDomain R] [CommRing L] [Field K]
   [LinearOrderedCommGroupWithZero Γ₀] [Valued K Γ₀] [AddCommGroup V] [Module R V]
-  [Fintype n] [DecidableEq n] {N : ℕ} [NeZero N]
+  [Fintype m] [LinearOrder m] [OrderBot m] [Fintype n] [DecidableEq n]
+
+local instance [CompactSpace ((TauCeti.parahoricSubgroup (fun i : m ↦ decide (i = ⊥))
+    (IsLocalRing.maximalIdeal (Valued.v (R := K)).valuationSubring)).map
+    (GeneralLinearGroup.map (algebraMap _ K)))] :
+    CompactSpace ((TauCeti.iwahoriOne m (Valued.v (R := K)).valuationSubring).map
+      (GeneralLinearGroup.map (algebraMap _ K))) :=
+  Subgroup.compactSpace_of_le_of_isOpen_subgroupOf
+    (Subgroup.map_mono TauCeti.iwahoriOne_le_parahoricSubgroup_decide_eq_bot)
+    (Subgroup.subgroupOf_isOpen _ _ (TauCeti.isOpen_map_iwahoriOne (K := K) (m := m)))
 
 /-- **Frobenius–Hecke trace identity on a line-stabilizer parahoric eigenspace.**
-Let `ρ` be a smooth `R`-linear representation of `GL_N(K)` over an integral domain `R`, let
-`e : R ≃+* L` be a ring isomorphism to an integral domain `L`, let `ϖ` be a uniformizer of `K`
+Let `ρ` be a smooth `R`-linear representation of `GL_m(K)` over an integral domain `R`, let
+`e : R ≃+* L` be a ring isomorphism to a commutative ring `L`, let `ϖ` be a uniformizer of `K`
 and `δ : Kˣ →* Rˣ` a character normalized by `q * δ ϖ = 1`, where `q` is the residue cardinality,
 and let `U = [I₁ diag(ϖ, 1, …, 1) I₁]` be the pro-`p` Iwahori double coset operator. Suppose the
 line-stabilizer parahoric subgroup `P` is compact with invertible pro-order in `R`, `χ : K → R`
-satisfies `χ u ≠ 0` with pairwise distinct powers `(χ u) ^ b` for `b : Fin N`, `S` is an
-`R`-submodule of `V` such that every nonzero vector `z` in
-`S ∩ ρ.parahoricEigenspace (fun i ↦ decide (i = 0)) (fun k ↦ χ (k 0 0))` is parahoric compatible
-with `(F, T₀)` at `(ϖ, fun i ↦ χ (diag(mulSingle i u) 0 0))`, and `y` lies in `S` and the
+satisfies `χ u ≠ 0` with pairwise distinct powers `(χ u) ^ b` for `b : Fin (Fintype.card m)`,
+`S` is an `R`-submodule of `V` such that every nonzero vector `z` in
+`S ∩ ρ.parahoricEigenspace (fun i ↦ decide (i = ⊥)) (fun k ↦ χ (k ⊥ ⊥))` is parahoric compatible
+with `(F, T₀)` at `(ϖ, fun i ↦ χ (diag(mulSingle i u) ⊥ ⊥))`, and `y` lies in `S` and the
 parahoric eigenspace with `U y ∈ S`. Then for every polynomial `G : R[X]` and every matrix
 `M : Matrix n n L`,
 `e.symm ((T₀ - 1) * M).trace • aeval U G y = e.symm (aeval F (G.map e) * (T₀ - 1) * M).trace • y`.
 -/
 theorem trace_mul_smul_aeval_doubleCosetOperator_eq
-    (ρ : Representation R (GL (Fin N) K) V) [IsSmooth ρ]
-    [CompactSpace ((TauCeti.parahoricSubgroup (fun i : Fin N ↦ decide (i = 0))
+    (ρ : Representation R (GL m K) V) [IsSmooth ρ]
+    [CompactSpace ((TauCeti.parahoricSubgroup (fun i : m ↦ decide (i = ⊥))
       (IsLocalRing.maximalIdeal (Valued.v (R := K)).valuationSubring)).map
       (GeneralLinearGroup.map (algebraMap _ K)))]
     (hP : TauCeti.HasUnitProOrder R
-      ((TauCeti.parahoricSubgroup (fun i : Fin N ↦ decide (i = 0))
+      ((TauCeti.parahoricSubgroup (fun i : m ↦ decide (i = ⊥))
         (IsLocalRing.maximalIdeal (Valued.v (R := K)).valuationSubring)).map
         (GeneralLinearGroup.map (algebraMap _ K))))
     (δ : Kˣ →* Rˣ) (e : R ≃+* L) {ϖ u : Kˣ}
@@ -247,50 +258,40 @@ theorem trace_mul_smul_aeval_doubleCosetOperator_eq
       (Valued.v (R := K)).valuationSubring) : R) * (δ ϖ : R) = 1)
     (S : Submodule R V) {y : V} (hyS : y ∈ S)
     (hUy : ρ.doubleCosetOperator
-      ((TauCeti.iwahoriOne (Fin N) (Valued.v (R := K)).valuationSubring).map
+      ((TauCeti.iwahoriOne m (Valued.v (R := K)).valuationSubring).map
         (GeneralLinearGroup.map (algebraMap _ K)))
-      (GeneralLinearGroup.diagonal (Pi.mulSingle 0 ϖ)) y ∈ S)
+      (GeneralLinearGroup.diagonal (Pi.mulSingle (⊥ : m) ϖ)) y ∈ S)
     (χ : K → R) (hχ : χ (u : K) ≠ 0)
-    (hζ_inj : Function.Injective fun b : Fin N ↦ χ (u : K) ^ b.val)
+    (hζ_inj : Function.Injective fun b : Fin (Fintype.card m) ↦ χ (u : K) ^ b.val)
     {F T₀ : Matrix n n L}
-    (hcompat : ∀ z ∈ S ⊓ ρ.parahoricEigenspace (fun i : Fin N ↦ decide (i = 0))
-        (fun k ↦ χ ((k : Matrix (Fin N) (Fin N) K) 0 0)), z ≠ 0 →
-      have : CompactSpace ((TauCeti.iwahoriOne (Fin N) (Valued.v (R := K)).valuationSubring).map
-          (GeneralLinearGroup.map (algebraMap _ K))) :=
-        Subgroup.compactSpace_of_le_of_isOpen_subgroupOf
-          (Subgroup.map_mono TauCeti.iwahoriOne_le_parahoricSubgroup_decide_eq_bot)
-          (Subgroup.subgroupOf_isOpen _ _ (TauCeti.isOpen_map_iwahoriOne (K := K) (m := Fin N)))
+    (hcompat : ∀ z ∈ S ⊓ ρ.parahoricEigenspace (fun i : m ↦ decide (i = ⊥))
+        (fun k ↦ χ ((k : Matrix m m K) ⊥ ⊥)), z ≠ 0 →
       ρ.IsParahoricCompatible
         (hP.of_le_of_isOpen_subgroupOf
           (Subgroup.map_mono TauCeti.iwahoriOne_le_parahoricSubgroup_decide_eq_bot)
-          (Subgroup.subgroupOf_isOpen _ _ (TauCeti.isOpen_map_iwahoriOne (K := K) (m := Fin N))))
+          (Subgroup.subgroupOf_isOpen _ _ (TauCeti.isOpen_map_iwahoriOne (K := K) (m := m))))
         δ e.toRingHom z ϖ
-        (fun i : Fin N ↦ χ ((GeneralLinearGroup.diagonal (Pi.mulSingle i u) :
-          Matrix (Fin N) (Fin N) K) 0 0)) F T₀)
-    (hyP : y ∈ ρ.parahoricEigenspace (fun i : Fin N ↦ decide (i = 0))
-      (fun k ↦ χ ((k : Matrix (Fin N) (Fin N) K) 0 0)))
+        (fun i : m ↦ χ ((GeneralLinearGroup.diagonal (Pi.mulSingle i u) :
+          Matrix m m K) ⊥ ⊥)) F T₀)
+    (hyP : y ∈ ρ.parahoricEigenspace (fun i : m ↦ decide (i = ⊥))
+      (fun k ↦ χ ((k : Matrix m m K) ⊥ ⊥)))
     (G : R[X]) (M : Matrix n n L) :
     let U := ρ.doubleCosetOperator
-      ((TauCeti.iwahoriOne (Fin N) (Valued.v (R := K)).valuationSubring).map
+      ((TauCeti.iwahoriOne m (Valued.v (R := K)).valuationSubring).map
         (GeneralLinearGroup.map (algebraMap _ K)))
-      (GeneralLinearGroup.diagonal (Pi.mulSingle 0 ϖ))
+      (GeneralLinearGroup.diagonal (Pi.mulSingle (⊥ : m) ϖ))
     e.symm ((T₀ - 1) * M).trace • aeval U G y =
       e.symm (aeval F (G.map e.toRingHom) * (T₀ - 1) * M).trace • y := by
   intro U
-  have : CompactSpace ((TauCeti.iwahoriOne (Fin N) (Valued.v (R := K)).valuationSubring).map
-      (GeneralLinearGroup.map (algebraMap _ K))) :=
-    Subgroup.compactSpace_of_le_of_isOpen_subgroupOf
-      (Subgroup.map_mono TauCeti.iwahoriOne_le_parahoricSubgroup_decide_eq_bot)
-      (Subgroup.subgroupOf_isOpen _ _ (TauCeti.isOpen_map_iwahoriOne (K := K) (m := Fin N)))
+  let : IsDomain L := e.symm.injective.isDomain e.symm
+  have : NeZero (Fintype.card m) := ⟨Fintype.card_ne_zero⟩
   have hϖ_le : Valued.v (ϖ : K) ≤ 1 :=
-    ((Valuation.isEquiv_valuation_valuationSubring (Valued.v (R := K))).le_one_iff_le_one).mpr
-      hϖ_lt.le
-  refine Matrix.trace_mul_smul_aeval_eq_of_trace_mul_smul_apply_eq e U y F (T₀ - 1) M
-    (fun B ↦ ?_) G
+    (Valuation.isEquiv_valuation_valuationSubring (Valued.v (R := K))).le_one_iff_le_one.2 hϖ_lt.le
+  refine Matrix.trace_mul_smul_aeval_eq_of_trace_mul_smul_apply_eq e U y F (T₀ - 1) M (fun B ↦ ?_) G
   let z : V := e.symm (B * (T₀ - 1) * M).trace • U y - e.symm (B * F * (T₀ - 1) * M).trace • y
   refine eq_of_sub_eq_zero (by_contra fun hz_ne : z ≠ 0 ↦ ?_)
-  have hz : z ∈ S ⊓ ρ.parahoricEigenspace (fun i : Fin N ↦ decide (i = 0))
-      (fun k ↦ χ ((k : Matrix (Fin N) (Fin N) K) 0 0)) :=
+  have hz : z ∈ S ⊓ ρ.parahoricEigenspace (fun i : m ↦ decide (i = ⊥))
+      (fun k ↦ χ ((k : Matrix m m K) ⊥ ⊥)) :=
     sub_mem (Submodule.smul_mem _ _ ⟨hUy,
       ρ.doubleCosetOperator_diagGL_mulSingle_bot_mem_parahoricEigenspace hP hϖ_le χ hyP⟩)
       (Submodule.smul_mem _ _ ⟨hyS, hyP⟩)
@@ -298,29 +299,34 @@ theorem trace_mul_smul_aeval_doubleCosetOperator_eq
   have hχ_one : χ 1 = 1 := mul_right_cancel₀ hℓz <| by
     simpa [smul_eq_mul] using
       congrArg ℓ ((mem_parahoricEigenspace_iff.mp hz.2).2 1 (one_mem _)).symm
-  let d : Fin N → R :=
-    fun i ↦ χ ((GeneralLinearGroup.diagonal (Pi.mulSingle i u) : Matrix (Fin N) (Fin N) K) 0 0)
-  have hd_ne (i : Fin N) (hi : i ≠ 0) : d i = 1 := by
-    simp [d, Pi.mulSingle_eq_of_ne hi.symm, hχ_one]
-  have hℓU : ℓ (U y) = (θ 0 ϖ : R) * ℓ y :=
+  let d : m → R := fun i ↦ χ ((GeneralLinearGroup.diagonal (Pi.mulSingle i u) : Matrix m m K) ⊥ ⊥)
+  have hd_ne (i : m) (hi : i ≠ ⊥) : d i = 1 := by simp [d, Pi.mulSingle_eq_of_ne hi.symm, hχ_one]
+  have hℓU : ℓ (U y) = (θ ⊥ ϖ : R) * ℓ y :=
     hℓ.map_doubleCosetOperator_diagGL_mulSingle_bot_apply hϖ_lt hϖ_max hδ
       (fun t ht ↦ by simp) (mem_parahoricEigenspace_iff.mp hyP).1
-  have hT_semi : (T₀ - 1) * T₀ = e (d 0) • (T₀ - 1) := by
-    have h_ev := hT_roots ((X - 1) * (X - C (e (d 0)))) fun i ↦ by
-      by_cases hi : i = 0 <;> simp [IsRoot, d, hi, hχ_one]
+  have hT_semi : (T₀ - 1) * T₀ = e (d ⊥) • (T₀ - 1) := by
+    have h_ev := hT_roots ((X - 1) * (X - C (e (d ⊥)))) fun i ↦ by
+      by_cases hi : i = ⊥ <;> simp [IsRoot, d, hi, hχ_one]
     simpa [mul_sub, sub_eq_zero, Algebra.algebraMap_eq_smul_one] using h_ev
-  have hFT : F * (T₀ - 1) = e (θ 0 ϖ : R) • (T₀ - 1) :=
-    TauCeti.mul_sub_one_eq_smul_sub_one_of_aeval_prod_eq_zero
-      (α := fun i : Fin N ↦ e (θ i ϖ : R)) (d := fun i : Fin N ↦ e (d i))
-      (fun i hi ↦ by simp [hd_ne i hi]) (by simpa [d] using hχ)
-      (fun a b hab ↦ hζ_inj (e.injective (by simpa [d, ← map_pow] using hab)))
-      (fun i _ ↦ by simp) hcomm hT_semi
+  let em : Fin (Fintype.card m) ≃o m := Fintype.orderIsoFinOfCardEq m rfl
+  have h_em : em 0 = ⊥ := OrderIso.map_bot em
+  have hFT : F * (T₀ - 1) = e (θ ⊥ ϖ : R) • (T₀ - 1) := by
+    simpa only [h_em] using TauCeti.mul_sub_one_eq_smul_sub_one_of_aeval_prod_eq_zero
+      (α := fun i : Fin (Fintype.card m) ↦ e (θ (em i) ϖ : R))
+      (d := fun i : Fin (Fintype.card m) ↦ e (d (em i)))
+      (fun i hi ↦ by simp [hd_ne (em i) (by rwa [← h_em, ne_eq, EmbeddingLike.apply_eq_iff_eq])])
+      (by simpa [d, h_em] using hχ)
+      (fun a b hab ↦ hζ_inj (e.injective (by simpa [d, h_em, ← map_pow] using hab)))
+      (fun i _ ↦ by simp) hcomm (by simpa [h_em] using hT_semi)
       (fun b ↦ by
+        rw [Fintype.prod_equiv em.toEquiv
+          (fun i ↦ X - C (e (θ (em i) ϖ : R) * e (d (em i)) ^ b.val))
+          (fun i ↦ X - C (e (θ i ϖ : R) * e (d i) ^ b.val)) fun _ ↦ rfl]
         simpa only [d, RingEquiv.toRingHom_eq_coe, RingHom.coe_coe, map_mul, map_pow] using
           hFT_roots b.val)
   have htr : e.symm (B * F * (T₀ - 1) * M).trace =
-      e.symm (B * (T₀ - 1) * M).trace * (θ 0 ϖ : R) := by
-    rw [show B * F * (T₀ - 1) * M = e (θ 0 ϖ : R) • (B * (T₀ - 1) * M) by
+      e.symm (B * (T₀ - 1) * M).trace * (θ ⊥ ϖ : R) := by
+    rw [show B * F * (T₀ - 1) * M = e (θ ⊥ ϖ : R) • (B * (T₀ - 1) * M) by
       rw [mul_assoc B F (T₀ - 1), hFT, mul_smul_comm, smul_mul_assoc],
       Matrix.trace_smul, smul_eq_mul, map_mul, e.symm_apply_apply, mul_comm]
   exact hℓz (by

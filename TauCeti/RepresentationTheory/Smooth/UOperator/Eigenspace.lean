@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.Eigenspace.Basic
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iwahori.Valuation
 public import TauCeti.RepresentationTheory.Smooth.UOperator.Basic
 public import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Iwahori
