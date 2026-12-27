@@ -46,7 +46,7 @@ theorem eventually_hasSum_laurentSeries {φ : meromorphicGerms 𝕜 a} {f : 𝕜
   have hzero (j : ℤ) (hj : j < -(N : ℤ)) :
       (single (-(N : ℤ)) 1 * ofPowerSeries ℤ 𝕜 (taylorSeries g a)).coeff j * (z - a) ^ j = 0 := by
     rw [coeff_single_mul, one_mul, PowerSeries.coeff_coe,
-      if_pos (show j - -(N : ℤ) < 0 by omega), zero_mul]
+      ite_eq_left (show j - -(N : ℤ) < 0 by omega), zero_mul]
   apply (hasSum_int_iff_natCast_sub hzero).mpr
   simp only [coeff_single_mul, one_mul, sub_neg_eq_add, sub_add_cancel,
     ofPowerSeries_apply_coeff]
