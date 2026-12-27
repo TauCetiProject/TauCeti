@@ -217,13 +217,15 @@ theorem iff_pullback_snd_of_isFpqcCover
     IsProperSpace f ↔ IsProperSpace (pullback.snd f b) :=
   ⟨fun h ↦ h.pullback_snd hE b, of_pullback_snd_of_isFpqcCover hF hF' hG hG' hb⟩
 
-/-- **Locality on the target**, for an étale atlas. -/
-theorem iff_pullback_snd_of_etaleAtlas
-    (hF : ∃ (U : Scheme.{u}) (a : yoneda.obj U ⟶ F), EtaleAtlas a) (hF' : RepresentableDiagonal F)
-    (hG' : RepresentableDiagonal G) {V : Scheme.{u}} {b : yoneda.obj V ⟶ G} (hb : EtaleAtlas b)
-    {f : F ⟶ G} : IsProperSpace f ↔ IsProperSpace (pullback.snd f b) :=
-  iff_pullback_snd_of_isFpqcCover hF hF' ⟨V, b, hb⟩ hG' ⟨V, 𝟙 _, .of_isIso _⟩
-    hb.presheaf_isFpqcCover
+/-- **Locality on the target**, for an étale atlas. Of `F` only the representable diagonal is
+needed. -/
+theorem iff_pullback_snd_of_etaleAtlas (hF : RepresentableDiagonal F) {V : Scheme.{u}}
+    {b : yoneda.obj V ⟶ G} (hb : EtaleAtlas b) {f : F ⟶ G} :
+    IsProperSpace f ↔ IsProperSpace (pullback.snd f b) := by
+  rw [isProperSpace_iff, isProperSpace_iff, IsSeparatedSpace.iff_pullback_snd_of_etaleAtlas hF hb,
+    LocallyOfFiniteTypeSpace.iff_pullback_snd_of_etaleAtlas hb,
+    QuasiCompactSpace.iff_pullback_snd_of_etaleAtlas hb,
+    UniversallyClosedSpace.iff_pullback_snd_of_etaleAtlas hb]
 
 end IsProperSpace
 

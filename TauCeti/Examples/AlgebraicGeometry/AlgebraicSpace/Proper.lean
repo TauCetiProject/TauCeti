@@ -51,9 +51,9 @@ open SeparatedExample
 
 variable (k : Type u) [Field k]
 
-/-- The affine line over a field is not universally closed: its ring of functions is not a
-field. -/
+/-- The affine line over a field is not universally closed. -/
 theorem not_universallyClosed_affineLineToSpec : ¬ UniversallyClosed (affineLineToSpec k) :=
+  -- Otherwise its ring of functions would be a field.
   fun _ ↦ Polynomial.not_isField k <|
     (Scheme.ΓSpecIso (.of k[X])).symm.commRingCatIsoToRingEquiv.toMulEquiv.isField
       (isField_of_universallyClosed k (affineLineToSpec k))
@@ -75,15 +75,16 @@ example : IsSeparatedSpace (yoneda.map (affineLineToSpec k)) ∧
 
 variable {k}
 
-/-- The folded line is quasi-compact over every affine scheme: it has the affine line as an étale
-atlas. -/
+/-- In characteristic different from `2`, the folded line is quasi-compact over every affine
+scheme. -/
 theorem quasiCompactSpace_foldedLine (h2 : (2 : k) ≠ 0) {S : Scheme.{u}} [IsAffine S]
     (f : foldedLine k ⟶ yoneda.obj S) : QuasiCompactSpace f := by
+  -- The affine line is an étale atlas of the folded line.
   have ha := quotientSpace.etaleAtlas_π (EtaleEquivRel.coprodDesc_gmToAffineLine h2.isUnit)
   exact (QuasiCompactSpace.iff_compactSpace ⟨_, _, ha⟩).2
     (SurjectiveOnPoints.iff_surjective_ofHom.2 ha.ofHom_surjective).compactSpace
 
-/-- The folded line is not proper over any scheme, since it is not separated. -/
+/-- In characteristic different from `2`, the folded line is not proper over any scheme. -/
 theorem not_isProperSpace_foldedLine (h2 : (2 : k) ≠ 0) {S : Scheme.{u}}
     (f : foldedLine k ⟶ yoneda.obj S) : ¬ IsProperSpace f :=
   fun hf ↦ not_isSeparatedSpace_foldedLine h2 f hf.isSeparatedSpace

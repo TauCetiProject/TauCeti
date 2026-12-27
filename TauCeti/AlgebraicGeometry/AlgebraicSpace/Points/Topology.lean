@@ -173,20 +173,22 @@ instance compactSpace_yoneda_obj (X : Scheme.{u}) [CompactSpace X] :
 theorem isClosedMap_map_of_isIso (f : F ⟶ G) [IsIso f] : IsClosedMap (map f) :=
   .of_inverse (continuous_map (inv f)) (fun p ↦ by simp) fun p ↦ by simp
 
-/-- A morphism `f : F ⟶ G` is closed on points if all its base changes to schemes are: the inverse
-image in a scheme `T` of the image of `W` is the image of the inverse image of `W` in `F ×_G T`. -/
+/-- A morphism `f : F ⟶ G` is closed on points if all its base changes to schemes are. -/
 theorem isClosedMap_map_of_forall_pullback_snd {f : F ⟶ G}
     (h : ∀ ⦃T : Scheme.{u}⦄ (t : yoneda.obj T ⟶ G), IsClosedMap (map (pullback.snd f t))) :
     IsClosedMap (map f) := fun W hW ↦ isClosed_iff.2 fun T t ↦ by
+  -- The inverse image in `T` of the image of `W` is the image of the inverse image of `W` in
+  -- `F ×_G T`.
   rw [← map_comp_homeomorphOfScheme, Set.preimage_comp,
     preimage_map_image_map (.of_hasPullback f t)]
   exact (h t _ (hW.preimage (continuous_map _))).preimage (homeomorphOfScheme T).continuous
 
-/-- A morphism `f : F ⟶ G` is open on points if all its base changes to schemes are: the inverse
-image in a scheme `T` of the image of `W` is the image of the inverse image of `W` in `F ×_G T`. -/
+/-- A morphism `f : F ⟶ G` is open on points if all its base changes to schemes are. -/
 theorem isOpenMap_map_of_forall_pullback_snd {f : F ⟶ G}
     (h : ∀ ⦃T : Scheme.{u}⦄ (t : yoneda.obj T ⟶ G), IsOpenMap (map (pullback.snd f t))) :
     IsOpenMap (map f) := fun W hW ↦ isOpen_iff.2 fun T t ↦ by
+  -- The inverse image in `T` of the image of `W` is the image of the inverse image of `W` in
+  -- `F ×_G T`.
   rw [← map_comp_homeomorphOfScheme, Set.preimage_comp,
     preimage_map_image_map (.of_hasPullback f t)]
   exact (h t _ (hW.preimage (continuous_map _))).preimage (homeomorphOfScheme T).continuous
