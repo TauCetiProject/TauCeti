@@ -84,8 +84,8 @@ theorem exists_generalLinearGroup_map_eq (hc : IsColimit c) {ι : Type*} [Fintyp
   obtain ⟨j, f, hf⟩ := exists_matrix_map_family_eq hc (fun _ : Unit ↦ hmat)
   exact ⟨j, f, Units.ext (hf ())⟩
 
-/-- An elementary matrix over a filtered colimit of rings lifts to an elementary matrix of the
-same size at some stage. -/
+/-- An element of the elementary subgroup over a filtered colimit of rings lifts to an element
+of the elementary subgroup of the same matrix size at some stage. -/
 theorem exists_elementarySubgroup_lift {F : J ⥤ RingCat.{max v u}} {c : Cocone F}
     (hc : IsColimit c) {ι : Type*} [Fintype ι] [DecidableEq ι] {x : GL ι c.pt}
     (hx : x ∈ elementarySubgroup ι c.pt) :
@@ -93,7 +93,7 @@ theorem exists_elementarySubgroup_lift {F : J ⥤ RingCat.{max v u}} {c : Cocone
       Units.map (c.ι.app i).hom.mapMatrix.toMonoidHom y = x := by
   let : PreservesFilteredColimitsOfSize.{v, v} (forget RingCat.{max v u}) :=
     preservesFilteredColimitsOfSize_shrink _
-  -- An elementary matrix at one stage moves to every later stage without changing its image.
+  -- Moving an element of the elementary subgroup to a later stage preserves its colimit image.
   have hmove {i k : J} (f : i ⟶ k) {y : GL ι (F.obj i)} (hy : y ∈ elementarySubgroup ι (F.obj i)) :
       ∃ z ∈ elementarySubgroup ι (F.obj k), Units.map (c.ι.app k).hom.mapMatrix.toMonoidHom z =
         Units.map (c.ι.app i).hom.mapMatrix.toMonoidHom y := by

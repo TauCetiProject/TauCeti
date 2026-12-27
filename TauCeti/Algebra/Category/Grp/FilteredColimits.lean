@@ -167,10 +167,9 @@ noncomputable def isColimitGrpCatOfJointlySurjective {J : Type v} [Category.{w} 
   refine IsColimit.ofFaithful Φ hc
     (fun s ↦ GrpCat.ofHom (MonoidHom.mk' (hc.desc (Φ.mapCocone s)) fun x y ↦ ?_))
     fun s ↦ rfl
-  obtain ⟨i, xi, rfl⟩ := hsurj x
-  obtain ⟨j, yj, rfl⟩ := hsurj y
-  rw [← c.w (IsFiltered.leftToMax i j), ← c.w (IsFiltered.rightToMax i j)]
-  simp only [GrpCat.comp_apply]
+  obtain ⟨j, a, b, rfl, rfl⟩ :
+      ∃ (j : J) (a b : F.obj j), c.ι.app j a = x ∧ c.ι.app j b = y :=
+    Types.FilteredColimit.jointly_surjective_of_isColimit₂ hc x y
   rw [← map_mul, hfac, map_mul, hfac, hfac]
 
 /-- The image of a cocone under a functor `G` to groups is colimiting when the values of `G` are

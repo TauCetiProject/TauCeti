@@ -39,10 +39,11 @@ later stage `j`. No transition map is assumed to be injective.
   `TauCeti.preservesFilteredColimits_algebraicK1Functor`: the three functors preserve filtered
   colimits.
 
-The bundled preservation statements follow the template of the finite-rank formalization
-`TauCeti.preservesFilteredColimits_generalLinearGroupFunctor`: a finite-stage lifting statement and
-a finite-stage equality statement are transported through the object identifications of the
-functor.
+For `GL_∞` and `E_∞` the preservation proofs follow the finite-rank formalization
+`TauCeti.preservesFilteredColimits_generalLinearGroupFunctor`. They transport finite-stage
+lifting and equality through the object isomorphisms of each functor. For `K₁` we deduce
+preservation from that of `GL_∞` by abelianization, then use preservation to prove eventual
+equality of classes.
 
 ## References
 
