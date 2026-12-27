@@ -260,15 +260,6 @@ section Zero
 variable (Q) (hQ : TopCat.Presheaf.IsSheaf (X := X)
   (Q ⋙ forget₂ (AlgCat.{u} R) (ModuleCat.{u} R)))
 
-private theorem cechCohomologyZeroIso_hom_eq (F : X.Sheaf (ModuleCat.{u} R)) :
-    (cechCohomologyZeroIso F).hom =
-      (TauCeti.CategoryTheory.cechCohomologyZeroIso PointOpenCover.toFormalCoproduct
-        (fun _ _ h ↦ h) isTerminalTop F.obj
-        (fun U ↦ quasiIsoAt_cechAugmentation_zero_of_iSup_eq_top U.opens U.isOpenCover F)).hom := by
-  let U : PointOpenCover X := default
-  rw [cechCohomologyZeroIso_hom F U,
-    TauCeti.CategoryTheory.cechCohomologyZeroIso_hom _ _ _ _ _ U]
-
 /-- The unit section represents the Čech unit class in degree zero. -/
 theorem cechCohomologyZeroIso_hom_one :
     (cechCohomologyZeroIso ⟨_, hQ⟩).hom.hom (1 : Q.obj (Opposite.op ⊤)) =

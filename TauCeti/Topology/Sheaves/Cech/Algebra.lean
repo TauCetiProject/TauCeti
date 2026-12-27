@@ -32,15 +32,18 @@ public section
 
 noncomputable section
 
-open CategoryTheory TopologicalSpace
+open CategoryTheory Limits TopologicalSpace
 open scoped DirectSum
 open TauCeti.CategoryTheory
 
-universe u
+universe u u'
 
 namespace TauCeti.Topology
 
-variable {X : TopCat.{u}} {R : Type u} [CommRing R] (P : X.Presheaf (AlgCat.{u} R))
+section Presheaf
+
+variable {X : TopCat.{u}} {R : Type u'} [CommRing R] (P : X.Presheaf (AlgCat.{u} R))
+  [HasColimitsOfShape (PointOpenCover X) (ModuleCat.{u} R)]
 
 /-- Total Čech cohomology of a presheaf of algebras on a space. -/
 abbrev cechAlgebra :=
@@ -51,7 +54,9 @@ abbrev cechAlgebra.grade (n : ℕ) : Submodule R (cechAlgebra P) :=
   DirectSum.summand R
     (fun i ↦ ↥(cechAlgebraComponent PointOpenCover.toFormalCoproduct (fun _ _ h ↦ h) P i)) n
 
-variable (X R)
+end Presheaf
+
+variable (X : TopCat.{u}) (R : Type u) [CommRing R]
 
 /-- The total Čech cohomology algebra of `X` with constant coefficients in `R`. -/
 abbrev constCechAlgebra := cechAlgebra (TopCat.locallyConstantAlgCatPresheaf X R)
@@ -82,12 +87,14 @@ open TauCeti.Topology.constCechAlgebra
 
 namespace TopCat.Hom
 
-variable {X Y Z : TopCat.{u}} (f : X ⟶ Y) (R : Type u) [CommRing R]
+variable {X Y Z : TopCat.{u}} (f : X ⟶ Y)
 
 section Presheaf
 
-variable {R} {P : Y.Presheaf (AlgCat.{u} R)} {Q : X.Presheaf (AlgCat.{u} R)}
+variable {R : Type u'} [CommRing R] {P : Y.Presheaf (AlgCat.{u} R)} {Q : X.Presheaf (AlgCat.{u} R)}
   (α : P ⟶ (Presheaf.pushforward (AlgCat.{u} R) f).obj Q)
+  [HasColimitsOfShape (PointOpenCover X) (ModuleCat.{u} R)]
+  [HasColimitsOfShape (PointOpenCover Y) (ModuleCat.{u} R)]
 
 private def pullbackAlgHom : cechAlgebra P →ₐ[R] cechAlgebra Q :=
   DirectSum.toAlgebra R _
@@ -130,6 +137,8 @@ theorem cechCohomologyPullbackGradedAlgHom_of (n : ℕ)
   f.pullbackAlgHom_of α n a
 
 end Presheaf
+
+variable (R : Type u) [CommRing R]
 
 /-- Pullback along a continuous map on the total Čech algebra, preserving the grading
 by cohomological degree. -/
@@ -246,12 +255,5 @@ theorem constCechPullback_zeroEquiv (a : LocallyConstant Y R) :
   apply congrArg (TauCeti.Topology.cechCohomologyZeroIso
     (TopCat.locallyConstantModuleCatSheaf X R)).hom.hom
   exact f.locallyConstantAlgCatComap_app_apply R (Opposite.op ⊤) _
-
--- The three simp rules below already normalize both sides, so simpNF rejects a fourth.
-/-- The inclusion of locally constant functions into the Čech algebra commutes with pullback. -/
-theorem constCechPullbackGradedAlgHom_ofLocallyConstant (a : LocallyConstant Y R) :
-    f.constCechPullbackGradedAlgHom R (ofLocallyConstant Y R a) =
-      ofLocallyConstant X R (a.comap f.hom) := by
-  simp only [ofLocallyConstant_apply, constCechPullbackGradedAlgHom_of, constCechPullback_zeroEquiv]
 
 end TopCat.Hom

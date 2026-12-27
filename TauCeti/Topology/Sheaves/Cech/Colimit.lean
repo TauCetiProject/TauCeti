@@ -102,6 +102,15 @@ def cechCohomologyZeroIso : F.obj.obj (op ⊤) ≅ (cechCohomology X A 0).obj F.
   TauCeti.CategoryTheory.cechCohomologyZeroIso _ _ isTerminalTop F.obj fun U ↦
     quasiIsoAt_cechAugmentation_zero_of_iSup_eq_top U.opens U.isOpenCover F
 
+/-- The degree-zero comparison on a space is the general Čech comparison for the system
+of point-neighborhood covers. -/
+theorem cechCohomologyZeroIso_hom_eq :
+    (cechCohomologyZeroIso F).hom =
+      (TauCeti.CategoryTheory.cechCohomologyZeroIso PointOpenCover.toFormalCoproduct
+        (fun _ _ h ↦ h) isTerminalTop F.obj
+        (fun U ↦ quasiIsoAt_cechAugmentation_zero_of_iSup_eq_top U.opens U.isOpenCover F)).hom :=
+  (rfl)
+
 /-- The identification of the degree `0` Čech cohomology of a sheaf with its global sections is
 the augmentation of the Čech complex of any point-neighborhood cover `U`, followed by the
 structure map of the colimit at `U`. -/

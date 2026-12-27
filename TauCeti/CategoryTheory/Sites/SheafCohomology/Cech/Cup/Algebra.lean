@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Category.ModuleCat.Monoidal.GradedRing
+public import Mathlib.Algebra.DirectSum.Algebra
+public import TauCeti.Algebra.DirectSum.Ring
 public import TauCeti.CategoryTheory.Sites.SheafCohomology.Cech.Cup.Colimit
 
 /-!
@@ -15,22 +16,22 @@ For a nonempty directed system of families, the cup product and unit class give 
 sum of the Čech groups of a presheaf of algebras its graded algebra structure. On a thin
 category, commutativity of sections gives the Koszul sign rule on homogeneous classes.
 
-As in `TauCeti.TateCohomology.trivialGAlgebra`, we express the cup laws as identities of
-module morphisms to use `TauCeti.ModuleCat.gAlgebraOfHomogeneous`. Its monoidal unit and
-the coefficient ring live in the same universe.
+As in `TauCeti.TopPairing.cohomologyGRing`, we use `TauCeti.DirectSum.gRingOfMul`
+on the underlying bi-additive product. This keeps the universe of the coefficient ring
+independent of the universe of the sections.
 -/
 
 public section
 
 noncomputable section
 
-open CategoryTheory Limits MonoidalCategory
+open CategoryTheory Limits
 
-universe w t v u
+universe w t v u u'
 
 namespace TauCeti.CategoryTheory
 
-variable {C : Type u} [Category.{v} C] [HasFiniteProducts C] {R : Type w} [CommRing R]
+variable {C : Type u} [Category.{v} C] [HasFiniteProducts C] {R : Type u'} [CommRing R]
   {J : Type t} [Preorder J] [IsDirectedOrder J] (E : J → FormalCoproduct.{w} C)
   (hE : ∀ ⦃i j : J⦄, i ≤ j → Nonempty (E j ⟶ E i)) [HasColimitsOfShape J (ModuleCat.{w} R)]
   (F : Cᵒᵖ ⥤ AlgCat.{w} R)
@@ -41,78 +42,32 @@ abbrev cechAlgebraComponent (n : ℕ) : ModuleCat.{w} R :=
 
 namespace cechAlgebraComponent
 
-private abbrev cupHom (p q : ℕ) :
-    cechAlgebraComponent E hE F p ⊗ cechAlgebraComponent E hE F q ⟶
-      cechAlgebraComponent E hE F (p + q) :=
-  ModuleCat.ofHom (TensorProduct.lift (cechCohomologyCup E hE F p q (p + q) rfl))
-
-private theorem cupHom_tmul {p q : ℕ} (x : cechAlgebraComponent E hE F p)
-    (y : cechAlgebraComponent E hE F q) :
-    (cupHom E hE F p q).hom (x ⊗ₜ y) = cechCohomologyCup E hE F p q (p + q) rfl x y := rfl
-
-private theorem eqToHom_cup {p q m n : ℕ} (h : p + q = m) (h' : p + q = n)
-    (e : cechAlgebraComponent E hE F m = cechAlgebraComponent E hE F n)
+private theorem mk_cup {p q n : ℕ} (h : p + q = n)
     (x : cechAlgebraComponent E hE F p) (y : cechAlgebraComponent E hE F q) :
-    (eqToHom e).hom (cechCohomologyCup E hE F p q m h x y) =
-      cechCohomologyCup E hE F p q n h' x y := by
-  subst m n
+    GradedMonoid.mk (A := fun i ↦ ↥(cechAlgebraComponent E hE F i)) (p + q)
+        (cechCohomologyCup E hE F p q (p + q) rfl x y) =
+      GradedMonoid.mk n (cechCohomologyCup E hE F p q n h x y) := by
+  subst n
   rfl
 
 variable [Nonempty J]
 
-private abbrev oneHom : 𝟙_ (ModuleCat.{w} R) ⟶ cechAlgebraComponent E hE F 0 :=
-  ModuleCat.ofHom (LinearMap.toSpanSingleton R _ (cechCohomologyOne E hE F))
-
-omit [IsDirectedOrder J] in
-private theorem oneHom_apply (r : R) :
-    (oneHom E hE F).hom r = r • cechCohomologyOne E hE F := rfl
-
-private theorem one_mul (n : ℕ) :
-    (oneHom E hE F ▷ _) ≫ cupHom E hE F 0 n =
-      (λ_ _).hom ≫ eqToHom (congrArg (cechAlgebraComponent E hE F) (zero_add n).symm) :=
-  ModuleCat.MonoidalCategory.tensor_ext fun r x ↦ by
-    simp only [ModuleCat.hom_comp, LinearMap.comp_apply,
-      ModuleCat.MonoidalCategory.whiskerRight_apply,
-      ModuleCat.MonoidalCategory.leftUnitor_hom_apply, oneHom_apply, cupHom_tmul]
-    rw [← eqToHom_cup E hE F (zero_add n) rfl
-      (congrArg (cechAlgebraComponent E hE F) (zero_add n).symm)]
-    simp
-
-private theorem mul_one (n : ℕ) :
-    (_ ◁ oneHom E hE F) ≫ cupHom E hE F n 0 =
-      (ρ_ _).hom ≫ eqToHom (congrArg (cechAlgebraComponent E hE F) (add_zero n).symm) :=
-  ModuleCat.MonoidalCategory.tensor_ext fun x r ↦ by
-    simp only [ModuleCat.hom_comp, LinearMap.comp_apply,
-      ModuleCat.MonoidalCategory.whiskerLeft_apply,
-      ModuleCat.MonoidalCategory.rightUnitor_hom_apply, oneHom_apply]
-    rw [cupHom_tmul]
-    simp
-
-private theorem mul_assoc (p q r : ℕ) :
-    (cupHom E hE F p q ▷ _) ≫ cupHom E hE F (p + q) r =
-      (α_ _ _ _).hom ≫ (_ ◁ cupHom E hE F q r) ≫ cupHom E hE F p (q + r) ≫
-        eqToHom (congrArg (cechAlgebraComponent E hE F) (add_assoc p q r).symm) :=
-  ModuleCat.MonoidalCategory.tensor_ext₃' fun x y z ↦ by
-    simp only [ModuleCat.hom_comp, LinearMap.comp_apply,
-      ModuleCat.MonoidalCategory.associator_hom_apply]
-    rw [ModuleCat.MonoidalCategory.whiskerLeft_apply]
-    simp only [ModuleCat.MonoidalCategory.whiskerRight_apply, cupHom_tmul,
-      eqToHom_cup E hE F rfl (add_assoc p q r).symm]
-    exact cechCohomologyCup_assoc E hE F rfl rfl rfl (add_assoc p q r).symm x y z
-
 /-- The cup product and degree-zero unit make Čech cohomology a graded ring. -/
 instance gRing : DirectSum.GRing (fun i ↦ ↥(cechAlgebraComponent E hE F i)) :=
-  TauCeti.ModuleCat.gRingOfHomogeneous (cechAlgebraComponent E hE F)
-    (ModuleCat.ofHom (LinearMap.toSpanSingleton R _ (cechCohomologyOne E hE F)))
-    (fun p q ↦ ModuleCat.ofHom (TensorProduct.lift (cechCohomologyCup E hE F p q (p + q) rfl)))
-    (by exact one_mul E hE F) (by exact mul_one E hE F) (by exact mul_assoc E hE F)
-
-/-- Scalars act by cup product with multiples of the unit. -/
-instance gAlgebra : DirectSum.GAlgebra R (fun i ↦ ↥(cechAlgebraComponent E hE F i)) :=
-  TauCeti.ModuleCat.gAlgebraOfHomogeneous (cechAlgebraComponent E hE F)
-    (ModuleCat.ofHom (LinearMap.toSpanSingleton R _ (cechCohomologyOne E hE F)))
-    (fun p q ↦ ModuleCat.ofHom (TensorProduct.lift (cechCohomologyCup E hE F p q (p + q) rfl)))
-    (by exact one_mul E hE F) (by exact mul_one E hE F) (by exact mul_assoc E hE F)
+  TauCeti.DirectSum.gRingOfMul
+    (fun p q ↦ LinearMap.toAddMonoidHom'.comp
+      (cechCohomologyCup E hE F p q (p + q) rfl).toAddMonoidHom)
+    (cechCohomologyOne E hE F)
+    (by
+      intro p x
+      exact (mk_cup E hE F (zero_add p) _ x).trans
+        (congrArg (GradedMonoid.mk p) (cechCohomologyOne_cechCohomologyCup E hE F x)))
+    (fun {p} x ↦ congrArg (GradedMonoid.mk p) (cechCohomologyCup_cechCohomologyOne E hE F x))
+    (by
+      intro p q r x y z
+      exact (mk_cup E hE F (add_assoc p q r) _ z).trans
+        (congrArg (GradedMonoid.mk _) (cechCohomologyCup_assoc E hE F rfl (add_assoc p q r)
+          rfl rfl x y z)))
 
 /-- The homogeneous multiplication is the cup product. -/
 @[simp]
@@ -124,8 +79,29 @@ theorem gMul_mul {p q : ℕ} (a : cechAlgebraComponent E hE F p) (b : cechAlgebr
 @[simp]
 theorem gOne_one :
     GradedMonoid.GOne.one (A := fun i ↦ ↥(cechAlgebraComponent E hE F i)) =
-      cechCohomologyOne E hE F :=
-  (oneHom_apply E hE F 1).trans (one_smul R _)
+      cechCohomologyOne E hE F := (rfl)
+
+private theorem smul_one_cup (r : R) {n : ℕ} (x : cechAlgebraComponent E hE F n) :
+    GradedMonoid.mk (A := fun i ↦ ↥(cechAlgebraComponent E hE F i)) 0
+        (r • cechCohomologyOne E hE F) * GradedMonoid.mk n x =
+      GradedMonoid.mk n (r • x) := by
+  rw [GradedMonoid.mk_mul_mk, gMul_mul, mk_cup E hE F (zero_add n)]
+  simp
+
+/-- Scalars act by cup product with multiples of the unit. -/
+instance gAlgebra : DirectSum.GAlgebra R (fun i ↦ ↥(cechAlgebraComponent E hE F i)) where
+  toFun := (LinearMap.toSpanSingleton R _ (cechCohomologyOne E hE F)).toAddMonoidHom
+  map_one := one_smul R _
+  map_mul r s := by
+    refine Eq.trans ?_ (smul_one_cup E hE F r (s • cechCohomologyOne E hE F)).symm
+    rw [← mul_smul]
+    rfl
+  commutes r x := by
+    refine (smul_one_cup E hE F r x.2).trans ?_
+    refine Eq.trans ?_ (GradedMonoid.mk_mul_mk
+      (A := fun i ↦ ↥(cechAlgebraComponent E hE F i)) x.2 (r • cechCohomologyOne E hE F)).symm
+    simp
+  smul_def r x := by exact (smul_one_cup E hE F r x.2).symm
 
 /-- The scalar class in degree zero is the corresponding multiple of the unit. -/
 @[simp]
@@ -141,8 +117,7 @@ theorem of_mul_of_comm [Quiver.IsThin C] (hF : ∀ U (a b : F.obj U), a * b = b 
         (DirectSum.of (fun i ↦ ↥(cechAlgebraComponent E hE F i)) p a * DirectSum.of _ q b) := by
   rw [DirectSum.of_mul_of, DirectSum.of_mul_of, ← map_zsmul]
   apply DirectSum.of_eq_of_gradedMonoid_eq
-  rw [gMul_mul, gMul_mul, ← TauCeti.ModuleCat.gradedMonoid_mk_eqToHom_hom
-    (cechAlgebraComponent E hE F) (add_comm q p), eqToHom_cup E hE F rfl (add_comm q p),
+  rw [gMul_mul, gMul_mul, mk_cup E hE F (add_comm q p),
     cechCohomologyCup_comm E hE F hF rfl (add_comm q p)]
 
 end cechAlgebraComponent
