@@ -27,9 +27,11 @@ The statement is used to compute charts of a quotient `U/R` over a representable
 chart `U' → T` of the base change is presented by `R'`.
 
 More generally, the base may be any sheaf: for `φ : U/R ⟶ Z` and `ψ : F ⟶ Z`, a representable
-chart `h_{U'}` of `h_U ×_Z F` presents `(U/R) ×_Z F`. In particular, let `S ⇉ V` be an equivalence
-relation. This applies to the projection `h_V ⟶ V/S` and the morphism `U/R ⟶ V/S` induced by
-compatible morphisms `a : U ⟶ V` and `r : R ⟶ S`; then the chart is `U ×_V S`.
+chart `h_{U'}` of `h_U ×_Z F` presents `(U/R) ×_Z F`, by the relation `R' = R ×_U U'` along `t`,
+with `t'` the projection to `U'` and `s' : R' ⟶ U'` lying over `s` with the same image in `F`
+as `t'`. In particular, let `S ⇉ V` be an equivalence relation. This applies to the projection
+`h_V ⟶ V/S` and the morphism `U/R ⟶ V/S` induced by compatible morphisms `a : U ⟶ V` and
+`r : R ⟶ S`; then the chart is `U ×_V S`.
 
 ## Main definitions
 
@@ -45,8 +47,9 @@ compatible morphisms `a : U ⟶ V` and `r : R ⟶ S`; then the chart is `U ×_V 
   covers `(U/R) ×_Z F`.
 * `TauCeti.CategoryTheory.quotientSheaf.isKernelPair_lift_of_isPullback`: if `h_{U'}` represents
   `h_U ×_Z F`, then `h_{R'} ⇉ h_{U'}` is the kernel pair of `h_{U'} ⟶ (U/R) ×_Z F`.
-* `TauCeti.CategoryTheory.quotientSheaf.isPullback_uliftYoneda_map_comp_π`: the fibre product
-  `U ×_V S` represents `h_U ×_{V/S} h_V`, for any map `a : U ⟶ V`.
+* `TauCeti.CategoryTheory.quotientSheaf.isPullback_uliftYoneda_map_comp_π`: for an equivalence
+  relation `S ⇉ V` and any map `a : U ⟶ V`, the fibre product `U ×_V S` represents
+  `h_U ×_{V/S} h_V`.
 * `TauCeti.CategoryTheory.quotientSheaf.isPullback_uliftYoneda_map_π_map`: for the morphism
   `U/R ⟶ V/S` induced by compatible `a : U ⟶ V` and `r : R ⟶ S`, with `S ⇉ V` an equivalence
   relation, `U ×_V S` is a chart of `h_U ×_{V/S} h_V`.
@@ -173,8 +176,9 @@ theorem quotientSheaf.isPullback_uliftYoneda_map_comp_π [IsEquivalenceRelation 
   exact (hU'.map J.uliftYoneda.{w}).paste_vert
     (quotientSheaf.kernelPair.{w} (J := J) ‹IsEquivalenceRelation tV sV›).flip
 
-/-- The chart `U ×_V S` of `h_U ×_{V/S} h_V`, for the morphism `U/R ⟶ V/S` of quotient sheaves
-induced by compatible morphisms `a : U ⟶ V` and `r : R ⟶ S`. -/
+/-- Let `(tV, sV)` be an equivalence relation on `V`, and let `a : U ⟶ V` and `r : R ⟶ S` be
+compatible morphisms. The fibre product `U' = U ×_V S` along `a` and `sV` represents
+`h_U ×_{V/S} h_V` for the induced morphism `U/R ⟶ V/S`, with projections `u` and `e ≫ tV`. -/
 theorem quotientSheaf.isPullback_uliftYoneda_map_π_map [IsEquivalenceRelation tV sV]
     (hs : r ≫ sV = s ≫ a) (ht : r ≫ tV = t ≫ a) (hU' : IsPullback u e a sV) :
     IsPullback (J.uliftYoneda.{w}.map u) (J.uliftYoneda.{w}.map (e ≫ tV))
