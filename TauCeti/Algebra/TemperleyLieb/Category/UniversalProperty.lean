@@ -15,6 +15,7 @@ import TauCeti.Algebra.TemperleyLieb.Category.Presentation
 import TauCeti.CategoryTheory.Functor.MapBijective
 import TauCeti.CategoryTheory.Monoidal.Free.CupCapWord
 import TauCeti.CategoryTheory.Monoidal.NaturalTransformation
+import TauCeti.CategoryTheory.Monoidal.Rigid.Functor.Bending
 import TauCeti.Combinatorics.PlanarMatching.Tower
 
 /-!
@@ -278,19 +279,6 @@ private theorem eq_of_isTLWord {n : ℕ} {f g : tensorPow generator n ⟶ tensor
 
 /-! ### The comparison functor is an equivalence -/
 
-/-- The comparison functor commutes with bending the first factor of the source of a morphism to
-the target, by the self-duality of the generator and that of a single boundary point. -/
-private theorem toTLDiagCat_map_tensorLeftHomEquiv {X Z : CircleCentralSelfDualityCat}
-    (f : generator ⊗ X ⟶ Z) :
-    toTLDiagCat.map (tensorLeftHomEquiv X generator generator Z f) =
-      tensorLeftHomEquiv (toTLDiagCat.obj X) (TLDiagCat.of 1) (TLDiagCat.of 1)
-        (toTLDiagCat.obj Z) (toTLDiagCat.map f) := by
-  simp only [tensorLeftHomEquiv, Equiv.coe_fn_mk, Functor.map_comp, lift_map_whiskerLeft,
-    lift_map_whiskerRight, lift_map_associator_hom, lift_map_leftUnitor_inv,
-    lift_map_coevaluation]
-  -- The generator is sent to `of 1` and tensor products to tensor products by definition.
-  rfl
-
 private theorem map_injective_tensorUnit (Y : CircleCentralSelfDualityCat) :
     Function.Injective (toTLDiagCat.map : (𝟙_ _ ⟶ Y) → _) := by
   intro f g h
@@ -310,8 +298,8 @@ private theorem map_injective_tensorPow (n : ℕ) (Y : CircleCentralSelfDualityC
   induction n generalizing Y with
   | zero => exact map_injective_tensorUnit Y
   | succ n ih =>
-    exact fun f g h ↦ (tensorLeftHomEquiv _ generator generator Y).injective <| ih _ <| by
-      rw [toTLDiagCat_map_tensorLeftHomEquiv, toTLDiagCat_map_tensorLeftHomEquiv, h]
+    exact (toTLDiagCat.map_injective_tensorLeft_iff (tensorPow generator n) generator generator
+      Y).2 (ih _)
 
 /-- **The comparison functor is faithful**: morphisms of the presented monoidal category with the
 same diagram are equal. -/
@@ -420,11 +408,8 @@ private theorem map_surjective_tensorPow_add_iff (a m n : ℕ) :
   | zero => rfl
   | succ a ih =>
     -- Bend the first factor of the source to the target.
-    have h := funext fun f ↦ toTLDiagCat_map_tensorLeftHomEquiv
-      (X := tensorPow generator (m + a)) (Z := tensorPow generator n) f
-    have h' := ((tensorLeftHomEquiv _ generator generator _).surjective_comp _).symm.trans
-      ((congrArg Function.Surjective h).to_iff.trans (Equiv.comp_surjective _ _))
-    refine h'.symm.trans ((ih (n + 1)).trans ?_)
+    refine (toTLDiagCat.map_surjective_tensorLeft_iff (tensorPow generator (m + a)) generator
+      generator (tensorPow generator n)).trans ((ih (n + 1)).trans ?_)
     rw [Nat.add_right_comm n 1 a, Nat.add_assoc n a 1]
 
 private theorem map_surjective_tensorPow (m n : ℕ) : Function.Surjective
