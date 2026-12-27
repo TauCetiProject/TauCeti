@@ -198,10 +198,10 @@ theorem apply_lie_cyclic (hΦ : Φ.lieInvariant L) (hΦs : Φ.IsSymm) (a b c : L
     Φ ⁅b, c⁆ a = Φ ⁅a, b⁆ c := by
   rw [hΦ, ← lie_skew a b, map_neg, LinearMap.neg_apply, hΦs.eq]
 
-/-- Invariance moves the bracket `⁅x, y⁆` to the left as `⁅h, x⁆`, which acts by the scalar
-`c` when `x` is an eigenvector of `ad h`. -/
-theorem apply_lie_of_lie_eq_smul (hΦ : Φ.lieInvariant L) {h x : L} {c : R}
-    (hx : ⁅h, x⁆ = c • x) (y : L) : Φ h ⁅x, y⁆ = c * Φ x y := by
+/-- For an invariant form `Φ`, if `⁅h, x⁆ = c • v` then `Φ h ⁅x, y⁆ = c * Φ v y` for every
+`y`. -/
+theorem apply_lie_of_lie_eq_smul (hΦ : Φ.lieInvariant L) {h x v : L} {c : R}
+    (hx : ⁅h, x⁆ = c • v) (y : L) : Φ h ⁅x, y⁆ = c * Φ v y := by
   rw [← neg_eq_iff_eq_neg.2 (hΦ x h y), ← lie_skew x h, hx]
   simp [smul_eq_mul]
 
