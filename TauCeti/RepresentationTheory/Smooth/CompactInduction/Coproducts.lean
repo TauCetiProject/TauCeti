@@ -16,7 +16,7 @@ import TauCeti.RepresentationTheory.Smooth.Induction.Invariants
 # Compact induction commutes with direct sums
 
 This file shows that induction of smooth representations is compatible with direct sums, over a
-commutative coefficient ring and for a group `G` with separately continuous multiplication.
+coefficient ring and for a group `G` with separately continuous multiplication.
 `TauCeti.SmoothRep.preservesColimitsOfShape_discrete_cIndFunctor` says that compact induction from
 any subgroup `H` preserves coproducts. If `G ⧸ H` is compact, compact induction is smooth
 induction (`TauCeti.SmoothRep.cIndFunctorIsoIndFunctor`), so smooth induction preserves coproducts
@@ -37,7 +37,7 @@ universe w' w u v
 
 namespace TauCeti.SmoothRep
 
-variable {A : Type u} [CommRing A] {G : Type v} [Group G] [TopologicalSpace G]
+variable {A : Type u} [Ring A] {G : Type v} [Group G] [TopologicalSpace G]
   [SeparatelyContinuousMul G] {H : Subgroup G}
 
 /-- If every vector of `Y` has only finitely many nonzero components under morphisms `pr i`, then

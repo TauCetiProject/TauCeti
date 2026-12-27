@@ -47,11 +47,13 @@ colimits, computed in `Rep A G`, and the inclusion `SmoothRep A G ⥤ Rep A G` p
 
 open CategoryTheory Limits Representation Function
 
-universe w w' u v
+universe w w' w'' u v
 
 namespace TauCeti
 
 namespace SmoothRep
+
+section Colimits
 
 variable (A : Type u) [Ring A] (G : Type v) [Group G] [TopologicalSpace G]
   [SeparatelyContinuousMul G]
@@ -76,31 +78,63 @@ instance preservesColimitsOfSize_ι : PreservesColimitsOfSize.{w, w} (ι.{w} A G
 
 variable {A G}
 
-/-- The ranges of the legs of a colimit cocone in `SmoothRep A G` span its point. The cocone need
-not be a colimit in `Rep A G` a priori, so there is no condition on the size of `J`. -/
-theorem iSup_range_eq_top_of_isColimit {J : Type*} [Category* J] {F : J ⥤ SmoothRep.{w} A G}
+/-- The ranges of the legs of a colimit cocone in `SmoothRep A G` span its point.
+The inclusion preserves colimits of any shape by the smooth part adjunction. -/
+theorem iSup_range_eq_top_of_isColimit {J : Type w'} [Category.{w''} J] {F : J ⥤ SmoothRep.{w} A G}
     {c : Cocone F} (hc : IsColimit c) :
     ⨆ j, LinearMap.range (Rep.Hom.hom (B := c.pt.obj) (c.ι.app j).hom).toLinearMap = ⊤ := by
-  set T := ⨆ j, LinearMap.range (Rep.Hom.hom (B := c.pt.obj) (c.ι.app j).hom).toLinearMap
-  have hT (g : G) : T ≤ T.comap (c.pt.obj.ρ g) := iSup_le fun j ↦ by
-    rintro _ ⟨v, rfl⟩
-    exact Submodule.mem_iSup_of_mem j ⟨_, Rep.hom_comm_apply (c.ι.app j).hom g v⟩
-  -- The quotient `c.pt ⧸ T` is smooth, and the projection onto it vanishes on every leg.
-  have : Epi (Rep.mkQ c.pt.obj T hT) :=
-    (Rep.epi_iff_surjective _).2 (Submodule.mkQ_surjective T)
-  let q : c.pt ⟶ ⟨_, (isSmoothProperty A G).prop_of_epi (Rep.mkQ c.pt.obj T hT) c.pt.property⟩ :=
-    ObjectProperty.homMk (Rep.mkQ c.pt.obj T hT)
-  have h : q = 0 := hc.hom_ext fun j ↦ by
-    refine ObjectProperty.hom_ext _ (Rep.hom_ext (DFunLike.ext _ _ fun v ↦ ?_))
-    exact (Submodule.Quotient.mk_eq_zero T).2
-      (Submodule.mem_iSup_of_mem j (LinearMap.mem_range_self _ v))
-  exact eq_top_iff.2 fun x _ ↦ (Submodule.Quotient.mk_eq_zero T).1 congr(($h).hom.hom x)
+  let : PreservesColimitsOfSize.{w'', w'} (ι.{w} A G) :=
+    (smoothPartAdjunction.{w} A G).leftAdjoint_preservesColimits
+  exact Rep.iSup_range_eq_top_of_isColimit (isColimitOfPreserves (ι A G) hc)
+
+end Colimits
 
 section Coproduct
 
+variable {A : Type u} [Semiring A] {G : Type v} [Group G] [TopologicalSpace G]
 variable {α : Type w'} {X : α → SmoothRep.{w} A G} {c : Cofan X}
 
-omit [SeparatelyContinuousMul G] in
+/-- Finiteness of the components bounds the support after applying any cofan legs. -/
+private theorem coproductSupport (pr : ∀ i, c.pt ⟶ X i)
+    (fin : ∀ p : c.pt.obj, {i | (pr i).hom.hom p ≠ 0}.Finite)
+    (s : Cofan X) (p : c.pt.obj) :
+    (support fun i ↦ (s.inj i).hom.hom ((pr i).hom.hom p)).Finite :=
+    (fin p).subset fun i hi h ↦ hi ((congrArg (s.inj i).hom.hom h).trans (map_zero _))
+
+/-- Sum the components of a vector along the legs of a cofan. -/
+private noncomputable def coproductDesc (pr : ∀ i, c.pt ⟶ X i)
+    (fin : ∀ p : c.pt.obj, {i | (pr i).hom.hom p ≠ 0}.Finite)
+    (s : Cofan X) : c.pt ⟶ s.pt :=
+  ObjectProperty.homMk <| Rep.ofHom
+      { toFun := fun p ↦ ∑ᶠ i, (s.inj i).hom.hom ((pr i).hom.hom p)
+        map_add' := fun x y ↦ by
+          rw [← finsum_add_distrib (coproductSupport pr fin s x) (coproductSupport pr fin s y)]
+          simp only [map_add]
+        map_smul' := fun a x ↦ by
+          rw [RingHom.id_apply, smul_finsum' a (coproductSupport pr fin s x)]
+          simp only [map_smul]
+        isIntertwining' := fun g ↦ LinearMap.ext fun p ↦ by
+          refine Eq.trans (finsum_congr fun i ↦ ?_)
+            (map_finsum (s.pt.obj.ρ g) (coproductSupport pr fin s p)).symm
+          rw [Rep.hom_comm_apply (pr i).hom]
+          exact Rep.hom_comm_apply (s.inj i).hom g _ }
+
+/-- The sum evaluates to the finite sum of the images of the components. -/
+private theorem coproductDesc_apply (pr : ∀ i, c.pt ⟶ X i)
+    (fin : ∀ p : c.pt.obj, {i | (pr i).hom.hom p ≠ 0}.Finite)
+    (s : Cofan X) (p : c.pt.obj) :
+    (coproductDesc pr fin s).hom.hom p = ∑ᶠ i, (s.inj i).hom.hom ((pr i).hom.hom p) := rfl
+
+/-- The sum of components restricts to the corresponding leg on each summand. -/
+private theorem coproductDesc_inj (pr : ∀ i, c.pt ⟶ X i)
+    (fin : ∀ p : c.pt.obj, {i | (pr i).hom.hom p ≠ 0}.Finite)
+    (self : ∀ i, c.inj i ≫ pr i = 𝟙 _) (ne : ∀ i j, i ≠ j → c.inj i ≫ pr j = 0)
+    (s : Cofan X) (j : α) : c.inj j ≫ coproductDesc pr fin s = s.inj j := by
+  refine ObjectProperty.hom_ext _ (Rep.hom_ext (DFunLike.ext _ _ fun x ↦ ?_))
+  refine (coproductDesc_apply pr fin s _).trans ((finsum_eq_single _ j fun i h ↦ ?_).trans ?_)
+  · exact (congrArg (s.inj i).hom.hom congr(($(ne j i h.symm)).hom.hom x)).trans (map_zero _)
+  · exact congrArg (s.inj j).hom.hom congr(($(self j)).hom.hom x)
+
 /-- A cofan of smooth representations is a coproduct if it has projections such that every vector
 of its point is the sum of the images of its components. Only finitely many components are then
 nonzero, since the sum over an infinite support is zero by definition. -/
@@ -117,34 +151,20 @@ theorem nonempty_isColimit_of_finsum_eq (pr : ∀ i, c.pt ⟶ X i)
     have h0 : p = 0 := (total p).symm.trans
       (finsum_of_infinite_support fun h ↦ hf (h.subset hs))
     exact hf (by simp [h0])
-  have hsupp (s : Cofan X) (p : c.pt.obj) :
-      (support fun i ↦ (s.inj i).hom.hom ((pr i).hom.hom p)).Finite :=
-    (fin p).subset fun i hi h ↦ hi ((congrArg (s.inj i).hom.hom h).trans (map_zero _))
-  let d (s : Cofan X) : c.pt ⟶ s.pt :=
-    ObjectProperty.homMk <| Rep.ofHom
-      { toFun := fun p ↦ ∑ᶠ i, (s.inj i).hom.hom ((pr i).hom.hom p)
-        map_add' := fun x y ↦ by
-          rw [← finsum_add_distrib (hsupp s x) (hsupp s y)]
-          simp only [map_add]
-        map_smul' := fun a x ↦ by
-          rw [RingHom.id_apply, smul_finsum' a (hsupp s x)]
-          simp only [map_smul]
-        isIntertwining' := fun g ↦ LinearMap.ext fun p ↦ by
-          refine Eq.trans (finsum_congr fun i ↦ ?_) (map_finsum (s.pt.obj.ρ g) (hsupp s p)).symm
-          rw [Rep.hom_comm_apply (pr i).hom]
-          exact Rep.hom_comm_apply (s.inj i).hom g _ }
-  have d_apply (s : Cofan X) (p : c.pt.obj) :
-      (d s).hom.hom p = ∑ᶠ i, (s.inj i).hom.hom ((pr i).hom.hom p) := rfl
-  refine ⟨Cofan.IsColimit.mk c d (fun s j ↦ ?_) fun s m hm ↦ ?_⟩
-  · refine ObjectProperty.hom_ext _ (Rep.hom_ext (DFunLike.ext _ _ fun x ↦ ?_))
-    refine (d_apply s _).trans ((finsum_eq_single _ j fun i h ↦ ?_).trans ?_)
-    · exact (congrArg (s.inj i).hom.hom congr(($(ne j i h.symm)).hom.hom x)).trans (map_zero _)
-    · exact congrArg (s.inj j).hom.hom congr(($(self j)).hom.hom x)
-  · refine ObjectProperty.hom_ext _ (Rep.hom_ext (DFunLike.ext _ _ fun p ↦ ?_))
-    refine (congrArg m.hom.hom (total p).symm).trans <|
-      (map_finsum m.hom.hom (hsupp c p)).trans <|
-        (finsum_congr fun i ↦ ?_).trans (d_apply s p).symm
-    exact congr(($(hm i)).hom.hom ((pr i).hom.hom p))
+  refine ⟨Cofan.IsColimit.mk c (coproductDesc pr fin)
+    (coproductDesc_inj pr fin self ne) fun s m hm ↦ ?_⟩
+  refine ObjectProperty.hom_ext _ (Rep.hom_ext (DFunLike.ext _ _ fun p ↦ ?_))
+  refine (congrArg m.hom.hom (total p).symm).trans <|
+      (map_finsum m.hom.hom (coproductSupport pr fin c p)).trans <|
+        (finsum_congr fun i ↦ ?_).trans (coproductDesc_apply pr fin s p).symm
+  exact congr(($(hm i)).hom.hom ((pr i).hom.hom p))
+
+end Coproduct
+
+section Coproduct
+
+variable {A : Type u} [Ring A] {G : Type v} [Group G] [TopologicalSpace G]
+  [SeparatelyContinuousMul G] {α : Type w'} {X : α → SmoothRep.{w} A G} {c : Cofan X}
 
 /-- In a coproduct of smooth representations, every vector has only finitely many nonzero
 components. -/
@@ -171,22 +191,10 @@ components. -/
 theorem finsum_inj_apply_eq_of_isColimit (hc : IsColimit c) (pr : ∀ i, c.pt ⟶ X i)
     (self : ∀ i, c.inj i ≫ pr i = 𝟙 _) (ne : ∀ i j, i ≠ j → c.inj i ≫ pr j = 0)
     (p : c.pt.obj) : ∑ᶠ i, (c.inj i).hom.hom ((pr i).hom.hom p) = p := by
-  have hsupp (x : c.pt.obj) : (support fun i ↦ (c.inj i).hom.hom ((pr i).hom.hom x)).Finite :=
-    (finite_ne_zero_of_isColimit hc pr ne x).subset fun i hi h ↦
-      hi ((congrArg (c.inj i).hom.hom h).trans (map_zero _))
-  have hp : p ∈ ⨆ j, LinearMap.range (Rep.Hom.hom (B := c.pt.obj) (c.ι.app j).hom).toLinearMap :=
-    iSup_range_eq_top_of_isColimit hc ▸ Submodule.mem_top
-  induction hp using Submodule.iSup_induction' with
-  | mem j x hx =>
-    obtain ⟨j⟩ := j
-    obtain ⟨y, rfl⟩ := hx
-    refine (finsum_eq_single _ j fun i h ↦ ?_).trans ?_
-    · exact (congrArg (c.inj i).hom.hom congr(($(ne j i h.symm)).hom.hom y)).trans (map_zero _)
-    · exact congrArg (c.inj j).hom.hom congr(($(self j)).hom.hom y)
-  | zero => simp
-  | add x y _ _ hx hy =>
-    simp only [map_add]
-    rw [finsum_add_distrib (hsupp x) (hsupp y), hx, hy]
+  let fin := finite_ne_zero_of_isColimit hc pr ne
+  have h : coproductDesc pr fin c = 𝟙 _ := Cofan.IsColimit.hom_ext hc _ _ fun j ↦
+    (coproductDesc_inj pr fin self ne c j).trans (Category.comp_id _).symm
+  exact (coproductDesc_apply pr fin c p).symm.trans congr(($h).hom.hom p)
 
 end Coproduct
 
