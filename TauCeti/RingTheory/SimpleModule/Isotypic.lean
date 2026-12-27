@@ -75,6 +75,12 @@ nonzero maps from only finitely many of a family of pairwise non-isomorphic simp
   non-isomorphic simple modules whose product is finite over its endomorphism ring, an element of
   the ring acts as the identity on one of them and as zero on the others.
 
+* `IsSemisimpleRing.smul_eq_ite_of_forall_ideal`: over a semisimple ring one element acts as the
+  identity on every simple module of a given type and as zero on every other simple module. Its
+  action on any module is the projection onto the isotypic component:
+  `isotypicComponent.smul_mem_of_forall_smul_eq_ite` and
+  `isotypicComponent.mem_iff_of_forall_smul_eq_ite`.
+
 * `IsIsotypic.isotypicComponents_eq_singleton_top`: a nonzero isotypic semisimple module is its
   only isotypic component.
 -/
@@ -347,6 +353,74 @@ theorem exists_forall_smul_eq_ite_of_pairwise {ι : Type*} [Finite ι] [Decidabl
 end Projection
 
 end IsSemisimpleModule
+
+section SemisimpleRing
+
+variable {R : Type*} [Ring R] (S : Type*) [AddCommGroup S] [Module R S]
+
+/-- A ring is finitely generated, by `1`, as a module over its endomorphism ring, which contains
+the right multiplications. -/
+instance Module.finite_moduleEnd_self : Module.Finite (Module.End R R) R :=
+  .of_surjective (LinearMap.toSpanSingleton (Module.End R R) R 1) fun x ↦
+    ⟨LinearMap.toSpanSingleton R R x, by simp⟩
+
+open scoped Classical in
+/-- **Isotypic projections over a semisimple ring.** Over a semisimple ring `R`, let `a : R` act on
+the simple left ideals isomorphic to `S` as the identity and on the other simple left ideals as
+zero; such elements exist by `IsSemisimpleModule.exists_forall_smul_eq_ite`. Then `a` acts in the
+same way on all simple `R`-modules. -/
+theorem IsSemisimpleRing.smul_eq_ite_of_forall_ideal [IsSemisimpleRing R] {a : R}
+    (ha : ∀ I : Ideal R, IsSimpleModule R I → ∀ x ∈ I,
+      a • x = if Nonempty (I ≃ₗ[R] S) then x else 0)
+    {Y : Type*} [AddCommGroup Y] [Module R Y] [IsSimpleModule R Y] (y : Y) :
+    a • y = if Nonempty (S ≃ₗ[R] Y) then y else 0 := by
+  obtain ⟨I, ⟨e⟩⟩ := IsSemisimpleRing.exists_linearEquiv_ideal_of_isSimpleModule R Y
+  exact IsSemisimpleModule.smul_eq_ite_of_injective ha (I.subtype ∘ₗ e.toLinearMap)
+    (I.subtype_injective.comp e.injective) y
+
+namespace isotypicComponent
+
+variable {S} {M : Type*} [AddCommGroup M] [Module R M] {a : R}
+
+open scoped Classical in
+/-- An element acting as in `IsSemisimpleRing.smul_eq_ite_of_forall_ideal` on the simple submodules
+of a semisimple module maps the module into its `S`-isotypic component. -/
+theorem smul_mem_of_forall_smul_eq_ite [IsSemisimpleModule R M]
+    (ha : ∀ T : Submodule R M, IsSimpleModule R T → ∀ y : T,
+      a • y = if Nonempty (S ≃ₗ[R] T) then y else 0) (x : M) :
+    a • x ∈ isotypicComponent R M S := by
+  have hx : x ∈ sSup {m : Submodule R M | IsSimpleModule R m} :=
+    IsSemisimpleModule.sSup_simples_eq_top R M ▸ Submodule.mem_top
+  rw [sSup_eq_iSup'] at hx
+  refine Submodule.iSup_induction _ (motive := fun x ↦ a • x ∈ isotypicComponent R M S) hx
+    (fun T y hy ↦ ?_) (by simp) fun y z hy hz ↦ by simpa using add_mem hy hz
+  have h := congrArg Subtype.val (ha T.val T.property ⟨y, hy⟩)
+  rw [Submodule.coe_smul] at h
+  rw [h]
+  split_ifs with hS
+  · rw [hS.some.isotypicComponent_eq]
+    exact T.val.le_isotypicComponent hy
+  · exact zero_mem _
+
+open scoped Classical in
+/-- An element acting as in `IsSemisimpleRing.smul_eq_ite_of_forall_ideal` on the simple submodules
+of a semisimple module cuts out the `S`-isotypic component, for simple `S`: the component consists
+of the vectors fixed by the element. -/
+theorem mem_iff_of_forall_smul_eq_ite [IsSemisimpleModule R M] [IsSimpleModule R S]
+    (ha : ∀ T : Submodule R M, IsSimpleModule R T → ∀ y : T,
+      a • y = if Nonempty (S ≃ₗ[R] T) then y else 0) {x : M} :
+    x ∈ isotypicComponent R M S ↔ a • x = x := by
+  refine ⟨fun hx ↦ ?_, fun hx ↦ hx ▸ smul_mem_of_forall_smul_eq_ite ha x⟩
+  rw [isotypicComponent, sSup_eq_iSup'] at hx
+  refine Submodule.iSup_induction _ (motive := fun x ↦ a • x = x) hx (fun T y hy ↦ ?_) (by simp)
+    fun y z hy hz ↦ by rw [smul_add, hy, hz]
+  obtain ⟨e⟩ := T.property
+  have h := congrArg Subtype.val (ha T.val (.congr e) ⟨y, hy⟩)
+  rwa [ite_eq_left ⟨e.symm⟩] at h
+
+end isotypicComponent
+
+end SemisimpleRing
 
 namespace TauCeti
 
