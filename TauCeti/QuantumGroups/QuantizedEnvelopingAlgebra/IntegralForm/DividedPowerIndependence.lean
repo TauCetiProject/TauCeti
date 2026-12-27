@@ -11,6 +11,7 @@ public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Bore
 import Mathlib.Algebra.Algebra.Subalgebra.Pointwise
 import Mathlib.LinearAlgebra.LinearIndependent.Lemmas
 import TauCeti.Algebra.Algebra.Subalgebra.Equalizer
+import TauCeti.QuantumGroups.HalfAlgebra.IntegralForm
 import TauCeti.QuantumGroups.HalfAlgebra.PolynomialProjection
 import TauCeti.QuantumGroups.HalfAlgebra.RankOne
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Borel.Triangular
@@ -18,6 +19,7 @@ import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Borel.Chara
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Chevalley
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Torus.Specialization
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Triangular
+import TauCeti.RingTheory.IntegralOrder.LeftOrder
 
 /-!
 # The divided powers of a simple generator are independent in every specialization
@@ -100,10 +102,9 @@ private noncomputable abbrev toPolynomial (hv : IsGenericQuantumParameter v) (i 
 `θᵢⁿ` in `z`. -/
 private noncomputable def powerCoeff (hv : IsGenericQuantumParameter v) (i : ι) (n : ℕ) :
     QuantizedEnvelopingAlgebra D v →ₗ[K] QuantizedEnvelopingAlgebra D v :=
-  triangularMap D v ∘ₗ
-    LinearMap.lTensor _ (LinearMap.lTensor _ (Algebra.linearMap K (Half χ hχ) ∘ₗ
-      Polynomial.lcoeff K n ∘ₗ (toPolynomial hv i).toLinearMap)) ∘ₗ
-        (triangularEquiv hv.ne_zero).symm.toLinearMap
+  (triangularEquiv hv.ne_zero).conj
+    (.lTensor _ (.lTensor _ (Algebra.linearMap K (Half χ hχ) ∘ₗ
+      Polynomial.lcoeff K n ∘ₗ (toPolynomial hv i).toLinearMap)))
 
 private theorem powerCoeff_mul_positiveHalf (hv : IsGenericQuantumParameter v) (i : ι) (n : ℕ)
     {b : QuantizedEnvelopingAlgebra D v} (hb : b ∈ negativeBorel D v) (z : Half χ hχ) :
@@ -111,7 +112,8 @@ private theorem powerCoeff_mul_positiveHalf (hv : IsGenericQuantumParameter v) (
   rw [← Subalgebra.mem_toSubmodule, ← range_negativeBorelMap] at hb
   obtain ⟨w, rfl⟩ := hb
   induction w using TensorProduct.inductionOn with
-  | tmul x a => simp [powerCoeff, mul_assoc, Algebra.algebraMap_eq_smul_one]
+  | tmul x a =>
+    simp [powerCoeff, LinearEquiv.conj_apply_apply, mul_assoc, Algebra.algebraMap_eq_smul_one]
   | add w₁ w₂ h₁ h₂ => rw [map_add, add_mul, map_add, h₁, h₂, smul_add]
 
 /-- The coefficient map is linear over the negative Borel subalgebra. -/
@@ -119,16 +121,15 @@ private theorem powerCoeff_mul (hv : IsGenericQuantumParameter v) (i : ι) (n : 
     {b : QuantizedEnvelopingAlgebra D v} (hb : b ∈ negativeBorel D v)
     (u : QuantizedEnvelopingAlgebra D v) :
     powerCoeff hv i n (b * u) = b * powerCoeff hv i n u := by
-  have h : powerCoeff hv i n ∘ₗ LinearMap.mulLeft K b ∘ₗ triangularMap D v =
-      LinearMap.mulLeft K b ∘ₗ powerCoeff hv i n ∘ₗ triangularMap D v := by
-    refine TensorProduct.ext_threefold' fun x a z => ?_
-    have hxa := mul_mem (negativeHalf_mem_negativeBorel D v x) (torusAlgHom_mem_negativeBorel D v a)
-    simp only [LinearMap.comp_apply, LinearMap.mulLeft_apply, triangularMap_tmul]
+  have h : powerCoeff hv i n ∘ₗ LinearMap.mulLeft K b =
+      LinearMap.mulLeft K b ∘ₗ powerCoeff hv i n := by
+    refine linearMap_ext_triangular fun x w z => ?_
+    have hxw := mul_mem (negativeHalf_mem_negativeBorel D v x) (k_mem_negativeBorel D v w)
+    simp only [LinearMap.comp_apply, LinearMap.mulLeft_apply]
     rw [← mul_assoc (negativeHalf D v x), ← mul_assoc,
-      powerCoeff_mul_positiveHalf hv i n (mul_mem hb hxa),
-      powerCoeff_mul_positiveHalf hv i n hxa, mul_smul_comm]
-  obtain ⟨w, rfl⟩ := (triangularMap_bijective hv.ne_zero).surjective u
-  exact LinearMap.congr_fun h w
+      powerCoeff_mul_positiveHalf hv i n (mul_mem hb hxw),
+      powerCoeff_mul_positiveHalf hv i n hxw, mul_smul_comm]
+  exact LinearMap.congr_fun h u
 
 /-- If the numbers `[n]! cₙ(z)` lie in `A`, then so do the numbers `[n]! cₙ(θⱼ^(m) z)`. -/
 private theorem factorial_mul_coeff_dividedPower_mul_mem (hv : IsGenericQuantumParameter v)
@@ -157,37 +158,27 @@ private theorem factorial_mul_coeff_dividedPower_mul_mem (hv : IsGenericQuantumP
     | zero => simpa using hz n
     | succ m => simp [zero_mem]
 
-/-- On the positive part `U_A⁺`, the forms `[n]! cₙ` take values in `A`. -/
-private theorem exists_positiveHalf_eq (hv : IsGenericQuantumParameter v) (i : ι)
-    {p : QuantizedEnvelopingAlgebra D v} (hp : p ∈ integralFormPositive D K) :
-    ∃ z : Half χ hχ, positiveHalf D v z = p ∧ ∀ n,
-      quantumFactorial (v ^ D.symmetrizer i) n * (toPolynomial hv i z).coeff n ∈
-        (algebraMap ℤ[T;T⁻¹] K).range := by
-  rw [mem_integralFormPositive_iff] at hp
-  induction hp using Submodule.span_induction with
-  | mem p hp =>
-    induction hp using Submonoid.closure_induction_left with
-    | one =>
-      refine ⟨1, map_one _, fun n => ?_⟩
-      cases n with
-      | zero => simp [one_mem]
-      | succ n => simp [Polynomial.coeff_one, zero_mem]
-    | mul_left g hg y _ ih =>
-      obtain ⟨⟨j, m⟩, rfl⟩ := hg
-      obtain ⟨z, rfl, hz⟩ := ih
-      exact ⟨quantumDividedPower (v ^ D.symmetrizer j) (θ j) m * z, by simp,
-        factorial_mul_coeff_dividedPower_mul_mem hv i j m hz⟩
-  | zero => exact ⟨0, map_zero _, fun n => by simp [zero_mem]⟩
-  | add p₁ p₂ _ _ h₁ h₂ =>
-    obtain ⟨z₁, rfl, h₁⟩ := h₁
-    obtain ⟨z₂, rfl, h₂⟩ := h₂
-    exact ⟨z₁ + z₂, map_add _ _ _, fun n => by
-      rw [map_add, Polynomial.coeff_add, mul_add]; exact add_mem (h₁ n) (h₂ n)⟩
-  | smul a p _ h =>
-    obtain ⟨z, rfl, h⟩ := h
-    refine ⟨algebraMap ℤ[T;T⁻¹] K a • z, by rw [map_smul, algebraMap_smul], fun n => ?_⟩
-    rw [map_smul, AddMonoidAlgebra.coeff_smul_apply, smul_eq_mul, mul_left_comm]
-    exact mul_mem ⟨a, rfl⟩ (h n)
+/-- On the integral half, the forms `[n]! cₙ` take values in `A`. -/
+private theorem factorial_mul_coeff_mem (hv : IsGenericQuantumParameter v) (i : ι) {z : Half χ hχ}
+    (hz : z ∈ halfDividedForm D K) (n : ℕ) :
+    quantumFactorial (v ^ D.symmetrizer i) n * (toPolynomial hv i z).coeff n ∈
+      (algebraMap ℤ[T;T⁻¹] K).range := by
+  let S : Submodule ℤ[T;T⁻¹] (Half χ hχ) := ⨅ n, (LinearMap.range (Algebra.linearMap _ K)).comap
+    ((quantumFactorial (v ^ D.symmetrizer i) n • Polynomial.lcoeff K n ∘ₗ
+      (toPolynomial hv i).toLinearMap).restrictScalars ℤ[T;T⁻¹])
+  have hS (z : Half χ hχ) : z ∈ S ↔ ∀ n, quantumFactorial (v ^ D.symmetrizer i) n *
+      (toPolynomial hv i z).coeff n ∈ (algebraMap ℤ[T;T⁻¹] K).range := by
+    simp [S, Submodule.mem_iInf]
+  have h1 : (1 : Half χ hχ) ∈ S := (hS 1).2 fun n => by
+    cases n with
+    | zero => simp [one_mem]
+    | succ n => simp [Polynomial.coeff_one, zero_mem]
+  have h : halfDividedForm D K ≤ S.leftOrder := by
+    rw [halfDividedForm_def, Algebra.adjoin_le_iff]
+    rintro _ ⟨⟨j, m⟩, rfl⟩
+    exact Submodule.mem_leftOrder_iff.2 fun z hz =>
+      (hS _).2 (factorial_mul_coeff_dividedPower_mul_mem hv i j m ((hS z).1 hz))
+  exact (hS z).1 (mul_one z ▸ Submodule.mem_leftOrder_iff.1 (h hz) 1 h1) n
 
 private theorem integralFormTorus_le_negativeBorel :
     integralFormTorus D K ≤ (negativeBorel D v).restrictScalars ℤ[T;T⁻¹] := fun _ ht =>
@@ -198,19 +189,25 @@ private theorem integralFormTorus_le_negativeBorel :
 private theorem quantumFactorial_smul_powerCoeff_mem (hv : IsGenericQuantumParameter v)
     (i : ι) (n : ℕ) {u : QuantizedEnvelopingAlgebra D v} (hu : u ∈ integralForm D K) :
     quantumFactorial (v ^ D.symmetrizer i) n • powerCoeff hv i n u ∈ integralForm D K := by
-  rw [← Subalgebra.mem_toSubmodule, toSubmodule_integralForm_eq_mul hv] at hu
-  induction hu using Submodule.mul_induction_on' with
-  | mem_mul_mem b hb p hp =>
+  have h : Subalgebra.toSubmodule (integralForm D K) ≤
+      (Subalgebra.toSubmodule (integralForm D K)).comap
+        ((quantumFactorial (v ^ D.symmetrizer i) n • powerCoeff hv i n).restrictScalars
+          ℤ[T;T⁻¹]) := by
+    conv_lhs => rw [toSubmodule_integralForm_eq_mul hv]
+    refine Submodule.mul_le.2 fun b hb p hp => ?_
     have hb₁ := Subalgebra.mul_toSubmodule_le _ _ hb
-    obtain ⟨z, rfl, hz⟩ := exists_positiveHalf_eq hv i hp
-    obtain ⟨a, ha⟩ := hz n
-    rw [powerCoeff_mul_positiveHalf hv i n (sup_le (integralFormNegative_le_iff.2
-      fun j m => Subalgebra.quantumDividedPower_mem _ (f_mem_negativeBorel D v j) _ m)
-        integralFormTorus_le_negativeBorel hb₁) z,
-      smul_smul, ← ha, algebraMap_smul]
+    rw [Subalgebra.mem_toSubmodule, ← map_positiveHalf_halfDividedForm] at hp
+    obtain ⟨z, hz, rfl⟩ := Subalgebra.mem_map.1 hp
+    obtain ⟨a, ha⟩ := factorial_mul_coeff_mem hv i hz n
+    have hbB := sup_le (integralFormNegative_le_iff.2 fun j m =>
+      Subalgebra.quantumDividedPower_mem _ (f_mem_negativeBorel D v j) _ m)
+        integralFormTorus_le_negativeBorel hb₁
+    rw [Submodule.mem_comap, LinearMap.restrictScalars_apply, LinearMap.smul_apply,
+      AlgHom.restrictScalars_apply, Subalgebra.mem_toSubmodule,
+      powerCoeff_mul_positiveHalf hv i n hbB z, smul_smul, ← ha, algebraMap_smul]
     exact Subalgebra.smul_mem _ (sup_le (integralFormNegative_le_integralForm D K)
       (integralFormTorus_le_integralForm D) hb₁) a
-  | add x₁ _ x₂ _ h₁ h₂ => rw [map_add, smul_add]; exact add_mem h₁ h₂
+  exact h hu
 
 private theorem quantumFactorial_smul_powerCoeff_dividedPower (hv : IsGenericQuantumParameter v)
     (i : ι) (n m : ℕ) :
@@ -311,20 +308,6 @@ private theorem specializedPowerCoeff_specializedDividedE (i : ι) (n m : ℕ) :
   rw [specializedDividedE_def, specializedPowerCoeff, LinearMap.baseChange_tmul, h]
   split_ifs <;> simp [Algebra.TensorProduct.one_def]
 
-private theorem specializedPowerCoeff_one_tmul_mul (i : ι) (n : ℕ) {b : integralForm D 𝕂}
-    (hb : (b : QuantizedEnvelopingAlgebra D (laurentParameter 𝕂)) ∈ negativeBorel D _)
-    (u : IntegralFormBaseChange D R) :
-    specializedPowerCoeff D R i n (1 ⊗ₜ b * u) = 1 ⊗ₜ b * specializedPowerCoeff D R i n u := by
-  induction u using TensorProduct.inductionOn with
-  | tmul r u =>
-    have h : integralPowerCoeff D i n (b * u) = b * integralPowerCoeff D i n u :=
-      Subtype.ext <| by
-        rw [Subalgebra.coe_mul, coe_integralPowerCoeff, coe_integralPowerCoeff, Subalgebra.coe_mul,
-          powerCoeff_mul hv i n hb, mul_smul_comm]
-    simp only [specializedPowerCoeff, Algebra.TensorProduct.tmul_mul_tmul,
-      LinearMap.baseChange_tmul, h]
-  | add u w hu hw => rw [mul_add, map_add, hu, hw, map_add, mul_add]
-
 /-- The map `[n]! cₙ` on `U_R` is linear over `B_R`. -/
 private theorem specializedPowerCoeff_mul (i : ι) (n : ℕ) {b : IntegralFormBaseChange D R}
     (hb : b ∈ specializedNegativeBorel D R) (u : IntegralFormBaseChange D R) :
@@ -332,9 +315,15 @@ private theorem specializedPowerCoeff_mul (i : ι) (n : ℕ) {b : IntegralFormBa
   have key {x : integralForm D 𝕂}
       (hx : (x : QuantizedEnvelopingAlgebra D (laurentParameter 𝕂)) ∈ negativeBorel D _) :
       1 ⊗ₜ x ∈ intertwiningSubalgebra (specializedPowerCoeff D R i n) (Algebra.lmul R _)
-        (Algebra.lmul R (IntegralFormBaseChange D R)) :=
-    mem_intertwiningSubalgebra.2 <| LinearMap.ext fun u => by
-      simpa using specializedPowerCoeff_one_tmul_mul D R i n hx u
+        (Algebra.lmul R (IntegralFormBaseChange D R)) := by
+    have h : integralPowerCoeff D i n * Algebra.lmul ℤ[T;T⁻¹] _ x =
+        Algebra.lmul ℤ[T;T⁻¹] _ x * integralPowerCoeff D i n := LinearMap.ext fun u =>
+      Subtype.ext <| by
+        simp only [mul_apply_eq_comp, Algebra.coe_lmul_eq_mul, LinearMap.mul_apply',
+          Subalgebra.coe_mul, coe_integralPowerCoeff, powerCoeff_mul hv i n hx, mul_smul_comm]
+    refine mem_intertwiningSubalgebra.2 ?_
+    simpa only [specializedPowerCoeff, LinearMap.baseChange_mul, Algebra.baseChange_lmul] using
+      congrArg (LinearMap.baseChange R) h
   have h : specializedNegativeBorel D R ≤ intertwiningSubalgebra (specializedPowerCoeff D R i n)
       (Algebra.lmul R _) (Algebra.lmul R _) := specializedNegativeBorel_le_iff.2 ⟨fun j m => by
       rw [specializedDividedF_def]
