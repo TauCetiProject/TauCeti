@@ -60,12 +60,7 @@ variable {ι : Type uι} {X : Type uX} {Y : Type uY} {K : Type uK} [AddCommGroup
 
 local notation "U" => QuantizedEnvelopingAlgebra D q
 
-local notation "Σα" => Finsupp.linearCombination ℕ D.root
-
-variable (D) in
-omit [DecidableEq ι] in
-private theorem linearCombination_root_injective : Function.Injective Σα :=
-  (D.linearIndependent_root.restrict_scalars' ℕ).finsuppLinearCombination_injective
+local notation "Σα" => D.degreeWeight
 
 /-! ### The generating series of the weight multiplicities -/
 
@@ -116,8 +111,8 @@ private theorem multSeries_vermaModule (hq : IsGenericQuantumParameter q) (lam :
     rw [one_mul, coeff_vermaSeries, map_add, add_sub_cancel_left, add_tsub_cancel_left]
   · rw [Nat.cast_eq_zero]
     by_contra h0
-    obtain ⟨β, hβ⟩ := exists_linearCombination_eq_of_vermaMultiplicity_ne_zero hq h0
-    have hγ : δ + β = γ := linearCombination_root_injective D <| by
+    obtain ⟨β, hβ⟩ := exists_degreeWeight_eq_of_vermaMultiplicity_ne_zero hq h0
+    have hγ : δ + β = γ := D.degreeWeight_injective <| by
       rw [map_add, hβ, add_sub_cancel]
     exact h (hγ ▸ le_self_add)
 
@@ -135,10 +130,10 @@ private theorem coeff_mul_vermaSeries (hq : IsGenericQuantumParameter q) (B : Mv
   · refine sum_congr rfl fun p hp => ?_
     rw [coeff_vermaSeries, ← mem_antidiagonal.mp hp, map_add, add_sub_cancel_left]
   · intro γ hγ
-    obtain ⟨β, hβ⟩ := exists_linearCombination_eq_of_vermaMultiplicity_ne_zero hq
+    obtain ⟨β, hβ⟩ := exists_degreeWeight_eq_of_vermaMultiplicity_ne_zero hq
       (Nat.cast_ne_zero.mp (right_ne_zero_of_mul hγ))
     refine mem_coe.mpr (mem_image.mpr ⟨(γ, β), mem_antidiagonal.mpr ?_, rfl⟩)
-    refine linearCombination_root_injective D ?_
+    refine D.degreeWeight_injective ?_
     rw [map_add, hβ, add_sub_cancel]
 
 /-- If `N_(λ - δ) = 0` for all `δ ≤ γ`, then `x^γ` does not occur in the product of the series of
@@ -234,8 +229,8 @@ private theorem IsCasimirScalar.e_smul_eq_zero (h : IsCasimirScalar hq hφ N lam
   have hw := e_smul_mem_weightSpace hn i
   have hbot := (Submodule.ne_bot_iff _).mpr ⟨_, hw, h0⟩
   obtain ⟨β, hβ⟩ := h.exists_add_eq _ hbot
-  have hβδ : β + Finsupp.single i 1 = δ := linearCombination_root_injective D <| by
-    rw [map_add, Finsupp.linearCombination_single, one_smul]
+  have hβδ : β + Finsupp.single i 1 = δ := D.degreeWeight_injective <| by
+    rw [map_add, D.degreeWeight_single, one_smul]
     linear_combination (norm := module) hβ
   refine hbot ?_
   rw [eq_sub_of_add_eq hβ]
@@ -281,7 +276,7 @@ private theorem weightSpace_ker_eq_bot (hq : IsGenericQuantumParameter q) {δ δ
   obtain ⟨β, hβ⟩ := exists_add_eq_of_weightSpace_ne_bot hq vermaVector_mem_weightSpace
     e_smul_vermaVector span_vermaVector ((Submodule.ne_bot_iff _).mpr
       ⟨_, ha', fun h0 => ha0 (Subtype.ext h0)⟩)
-  have hδ : δ + β = δ' := linearCombination_root_injective D <| by
+  have hδ : δ + β = δ' := D.degreeWeight_injective <| by
     rw [map_add]
     linear_combination (norm := module) hβ
   have hβ0 : β = 0 := by
@@ -376,7 +371,7 @@ private theorem coeff_multSeries_mul_vermaSeriesInv_eq_zero_of_span_singleton_eq
 omit [DecidableEq ι] in
 private theorem lam_sub_injective (lam : X) :
     Function.Injective fun γ : ι →₀ ℕ => lam - Σα γ := fun _ _ h =>
-  linearCombination_root_injective D (sub_right_injective h)
+  D.degreeWeight_injective (sub_right_injective h)
 
 /-- If the weights of `M` lie in `λ - Q⁺`, then the coefficients `c(λ - γ)` of the quotient of its
 series by that of `M(0)` satisfy `dim M_ν = ∑_μ c(μ) P (μ - ν)`. -/
@@ -405,7 +400,7 @@ private theorem finrank_weightSpace_eq_finsum_extend {M : Type*} [AddCommGroup M
     refine (finsum_eq_zero_of_forall_eq_zero fun mu => ?_).symm
     by_contra h
     obtain ⟨γ, -, rfl⟩ := Function.support_extend_zero_subset (left_ne_zero_of_mul h)
-    obtain ⟨β, hβ⟩ := exists_linearCombination_eq_of_vermaMultiplicity_ne_zero hq
+    obtain ⟨β, hβ⟩ := exists_degreeWeight_eq_of_vermaMultiplicity_ne_zero hq
       (Nat.cast_ne_zero.mp (right_ne_zero_of_mul h))
     exact hnu ⟨γ + β, by simp only [map_add, hβ]; abel⟩
 
@@ -422,7 +417,7 @@ theorem exists_finrank_weightSpace_eq_finsum_vermaMultiplicity {M : Type*} [AddC
     {lam : X} {v : M} (hv : v ∈ weightSpace D q M lam) (hv0 : v ≠ 0) (he : ∀ i, e D q i • v = 0)
     (hspan : Submodule.span (QuantizedEnvelopingAlgebra D q) {v} = ⊤) :
     ∃ c : X → ℤ, c lam = 1 ∧
-      (∀ mu, c mu ≠ 0 → ∃ γ : ι →₀ ℕ, mu + Finsupp.linearCombination ℕ D.root γ = lam) ∧
+      (∀ mu, c mu ≠ 0 → ∃ γ : ι →₀ ℕ, mu + D.degreeWeight γ = lam) ∧
       (∀ φ, D.IsCasimirExponent φ → ∀ mu, c mu ≠ 0 → φ mu = φ lam) ∧
       ∀ nu, (finrank K (weightSpace D q M nu) : ℤ) =
         ∑ᶠ mu, c mu * vermaMultiplicity D q (mu - nu) := by

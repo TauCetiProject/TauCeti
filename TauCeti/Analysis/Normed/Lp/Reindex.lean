@@ -693,6 +693,17 @@ theorem lpCongrLeft_trans_apply (e₁ : α ≃ β) (e₂ : β ≃ γ) (v : lp (f
     lpCongrLeft q 𝕜 H e₂ (lpCongrLeft q 𝕜 H e₁ v) = lpCongrLeft q 𝕜 H (e₁.trans e₂) v := by
   rw [← LinearIsometryEquiv.trans_apply, lpCongrLeft_trans]
 
+/-- Reindexing by a product of permutations composes the two isometries. -/
+theorem lpCongrLeft_mul (e f : Equiv.Perm α) :
+    lpCongrLeft q 𝕜 H (e * f) = lpCongrLeft q 𝕜 H e * lpCongrLeft q 𝕜 H f := by
+  rw [Equiv.Perm.mul_def, LinearIsometryEquiv.mul_def, lpCongrLeft_trans]
+
+/-- Reindexing by an integer power gives the same power of the isometry. -/
+theorem lpCongrLeft_zpow (e : Equiv.Perm α) (k : ℤ) :
+    lpCongrLeft q 𝕜 H (e ^ k) = lpCongrLeft q 𝕜 H e ^ k :=
+  map_zpow (MonoidHom.mk' (fun f : Equiv.Perm α ↦ lpCongrLeft q 𝕜 H f)
+    lpCongrLeft_mul) e k
+
 /-- `LinearIsometryEquiv.lpCongrLeft` transports single-coordinate vectors along `e`. -/
 @[simp high]
 theorem lpCongrLeft_single [DecidableEq α] [DecidableEq β] (e : α ≃ β) (i : α) (v : H) :

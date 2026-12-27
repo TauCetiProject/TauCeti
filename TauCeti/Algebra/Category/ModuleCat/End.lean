@@ -225,6 +225,6 @@ theorem isNilpotent_hom_map_asHom_iff [Preadditive C] [F.PreservesZeroMorphisms]
     {N : End X} : IsNilpotent (F.map N.asHom).hom ↔ IsNilpotent N := by
   refine exists_congr fun r ↦ ?_
   rw [← F.hom_map_asHom_pow, ← ModuleCat.hom_zero, ModuleCat.hom_ext_iff.symm, F.map_eq_zero_iff]
-  exact ⟨fun h ↦ End.ext h, fun h ↦ congrArg End.asHom h⟩
+  exact End.ext_iff.symm
 
 end CategoryTheory.Functor

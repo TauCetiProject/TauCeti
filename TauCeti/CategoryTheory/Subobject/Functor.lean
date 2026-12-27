@@ -14,6 +14,7 @@ public import Mathlib.CategoryTheory.Subobject.Limits
 public import Mathlib.CategoryTheory.Subobject.NoetherianObject
 import Mathlib.CategoryTheory.Limits.Preserves.Shapes.BinaryProducts
 import TauCeti.CategoryTheory.Subobject.Image
+import TauCeti.CategoryTheory.Subobject.Limits
 
 /-!
 # Subobjects and chain conditions along a functor
@@ -94,7 +95,7 @@ theorem mapSubobject_map {Y : C} (f : X ⟶ Y) [Mono f] (B : Subobject X) :
 /-- A functor that preserves monomorphisms sends the largest subobject to the largest one. -/
 @[simp]
 theorem mapSubobject_top : F.mapSubobject X ⊤ = ⊤ :=
-  (Subobject.isIso_iff_mk_eq_top (F.map (⊤ : Subobject X).arrow)).1 inferInstance
+  Subobject.mk_eq_top_of_isIso (F.map (⊤ : Subobject X).arrow)
 
 section Zero
 
@@ -142,7 +143,7 @@ theorem mapSubobject_exists (f : X ⟶ Y) (B : Subobject X) :
     F.mapSubobject Y ((Subobject.exists f).obj B) =
       (Subobject.exists (F.map f)).obj (F.mapSubobject X B) := by
   rw [Subobject.exists_eq_imageSubobject, mapSubobject_imageSubobject, F.map_comp,
-    ← Subobject.exists_obj_imageSubobject, imageSubobject_mono, mapSubobject_apply]
+    mapSubobject_apply, Subobject.exists_mk_eq_imageSubobject]
 
 variable [HasBinaryCoproducts C] [HasBinaryCoproducts D]
   [PreservesColimitsOfShape (Discrete WalkingPair) F]
@@ -152,24 +153,22 @@ target, commutes with suprema of subobjects. -/
 @[simp]
 theorem mapSubobject_sup (A B : Subobject X) :
     F.mapSubobject X (A ⊔ B) = F.mapSubobject X A ⊔ F.mapSubobject X B := by
-  refine le_antisymm ?_ ((F.mapSubobject X).monotone.le_map_sup A B)
-  -- `A ⊔ B` is contained in the image of `A ⨿ B ⟶ X`, and `F` preserves this image.
-  have h : A ⊔ B ≤ imageSubobject (coprod.desc A.arrow B.arrow) := sup_le
-    (Subobject.le_of_comm (coprod.inl ≫ factorThruImageSubobject _) (by simp))
-    (Subobject.le_of_comm (coprod.inr ≫ factorThruImageSubobject _) (by simp))
-  refine ((F.mapSubobject X).monotone h).trans ?_
-  rw [mapSubobject_imageSubobject]
-  let S := F.mapSubobject X A ⊔ F.mapSubobject X B
-  have hA : Subobject.mk (F.map A.arrow) ≤ S := le_sup_left
-  have hB : Subobject.mk (F.map B.arrow) ≤ S := le_sup_right
-  have hc := isColimitOfHasBinaryCoproductOfPreservesColimit F (A : C) (B : C)
-  obtain ⟨l, hl, hr⟩ := BinaryCofan.IsColimit.desc' hc (Subobject.ofMkLE _ S hA)
-    (Subobject.ofMkLE _ S hB)
-  refine imageSubobject_le _ l (BinaryCofan.IsColimit.hom_ext hc ?_ ?_)
-  · rw [reassoc_of% hl, Subobject.ofMkLE_arrow]
-    simp [← F.map_comp]
-  · rw [reassoc_of% hr, Subobject.ofMkLE_arrow]
-    simp [← F.map_comp]
+  have hF : coprodComparison F (A : C) (B : C) ≫ F.map (coprod.desc A.arrow B.arrow) =
+      coprod.desc (F.map A.arrow) (F.map B.arrow) := by
+    ext <;> simp [← F.map_comp]
+  have hS : coprod.map (Subobject.underlyingIso (F.map A.arrow)).inv
+        (Subobject.underlyingIso (F.map B.arrow)).inv ≫
+      coprod.desc (Subobject.mk (F.map A.arrow)).arrow (Subobject.mk (F.map B.arrow)).arrow =
+        coprod.desc (F.map A.arrow) (F.map B.arrow) := by simp
+  -- Both sides are the image of `F.obj A ⨿ F.obj B ⟶ F.obj X`.
+  calc F.mapSubobject X (A ⊔ B)
+      = imageSubobject (F.map (coprod.desc A.arrow B.arrow)) := by
+        rw [Subobject.sup_eq_imageSubobject, mapSubobject_imageSubobject]
+    _ = imageSubobject (coprod.desc (F.map A.arrow) (F.map B.arrow)) := by
+        rw [← imageSubobject_congr hF, imageSubobject_iso_comp]
+    _ = F.mapSubobject X A ⊔ F.mapSubobject X B := by
+        rw [← imageSubobject_congr hS, imageSubobject_iso_comp,
+          ← Subobject.sup_eq_imageSubobject, mapSubobject_apply, mapSubobject_apply]
 
 open scoped ZeroObject in
 /-- A functor that preserves monomorphisms, epimorphisms and binary coproducts, with balanced
@@ -249,18 +248,13 @@ subobjects. -/
 theorem mapSubobject_le_iff_le {A B : Subobject X} :
     F.mapSubobject X A ≤ F.mapSubobject X B ↔ A ≤ B := by
   refine ⟨fun h ↦ ?_, fun h ↦ (F.mapSubobject X).monotone h⟩
-  rw [mapSubobject_apply, mapSubobject_apply] at h
-  -- After applying `F`, the projection from `A ×[X] B` to `A` has a section, so it is an
-  -- isomorphism.
-  let s := ((IsPullback.of_hasPullback A.arrow B.arrow).map F).lift (𝟙 _)
-    (Subobject.ofMkLEMk _ _ h) (by simp)
-  have hs : s ≫ F.map (pullback.fst A.arrow B.arrow) = 𝟙 _ := IsPullback.lift_fst ..
-  have : IsSplitEpi (F.map (pullback.fst A.arrow B.arrow)) := ⟨⟨⟨s, hs⟩⟩⟩
-  have : IsIso (F.map (pullback.fst A.arrow B.arrow)) := isIso_of_mono_of_isSplitEpi _
-  have := isIso_of_reflects_iso (pullback.fst A.arrow B.arrow) F
-  exact Subobject.le_of_comm
-    (CategoryTheory.inv (pullback.fst A.arrow B.arrow) ≫ pullback.snd A.arrow B.arrow)
-    (by rw [Category.assoc, ← pullback.condition, IsIso.inv_hom_id_assoc])
+  -- `F` sends `A ⊓ B` to a pullback, so `A` and `A ⊓ B` have the same image.
+  by_contra hAB
+  refine (F.mapSubobject_strictMono X (inf_lt_left.2 hAB)).not_ge ?_
+  rw [mapSubobject_apply, mapSubobject_apply] at h ⊢
+  have sq := (Subobject.inf_isPullback A B).map F
+  exact Subobject.mk_le_mk_of_comm (sq.lift (𝟙 _) (Subobject.ofMkLEMk _ _ h) (by simp)) (by
+    rw [← Subobject.inf_comp_left, F.map_comp, sq.lift_fst_assoc, Category.id_comp])
 
 /-- A functor that preserves pullbacks and reflects isomorphisms is injective on subobjects. -/
 theorem mapSubobject_injective : Function.Injective (F.mapSubobject X) := fun _ _ h ↦
