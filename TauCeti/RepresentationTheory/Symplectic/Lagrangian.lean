@@ -120,11 +120,8 @@ theorem isIsotropic_bot : M.IsIsotropic ⊥ :=
 
 /-- Every cyclic submodule is isotropic, since the pairing is alternating. -/
 @[simp]
-theorem isIsotropic_span_singleton (x : V) : M.IsIsotropic (A ∙ x) := by
-  refine isIsotropic_iff.2 fun y hy z hz ↦ ?_
-  obtain ⟨a, rfl⟩ := mem_span_singleton.1 hy
-  obtain ⟨b, rfl⟩ := mem_span_singleton.1 hz
-  simp
+theorem isIsotropic_span_singleton (x : V) : M.IsIsotropic (A ∙ x) :=
+  (span_singleton_le_iff_mem _ _).2 (by simp)
 
 theorem isLagrangian_iff_orthogonalBilin_eq : M.IsLagrangian W ↔ W.orthogonalBilin M.form = W :=
   Iff.rfl
@@ -177,11 +174,10 @@ include he
 
 /-- Composing the pairing with an injective map `e : L → A`, for instance a trivialisation of the
 similitude line, gives a nondegenerate bilinear form. -/
-theorem nondegenerate_compr₂ : LinearMap.BilinForm.Nondegenerate (M.form.compr₂ e) := by
-  refine (M.isAlt.isRefl.compr₂_of_injective he).nondegenerate_iff_separatingLeft.2 <|
-    LinearMap.separatingLeft_iff_ker_eq_bot.2 <| LinearMap.ker_eq_bot.2 fun x y hxy ↦ ?_
-  refine M.form_bijective.1 <| LinearMap.ext fun z ↦ he ?_
-  simpa using LinearMap.congr_fun hxy z
+theorem nondegenerate_compr₂ : LinearMap.BilinForm.Nondegenerate (M.form.compr₂ e) :=
+  (M.isAlt.isRefl.compr₂_of_injective he).nondegenerate_iff_separatingLeft.2 <|
+    LinearMap.separatingLeft_iff_injective.2 <|
+      LinearMap.injective_compr₂_of_injective _ _ M.form_bijective.1 he
 
 /-- A Lagrangian for the bilinear form obtained by composing with an injective map `e : L → A`,
 in the sense of `LinearMap.BilinForm.IsLagrangian`, is exactly a complemented Lagrangian of the
