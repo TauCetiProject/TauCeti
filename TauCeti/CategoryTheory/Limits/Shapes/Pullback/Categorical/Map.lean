@@ -7,6 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Functor.ReflectsIso.Basic
 public import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Categorical.Basic
+import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Categorical.MapBase
 
 /-!
 # Functors of categorical pullbacks induced by a transformation of cospans
@@ -111,18 +112,16 @@ instance essSurj_map [ψ.left.EssSurj] [ψ.right.EssSurj] [ψ.base.Full]
         ψ.base.obj (G.obj (ψ.right.objPreimage x.snd)) :=
       ψ.squareLeft.iso.app _ ≪≫ F'.mapIso a ≪≫ x.iso ≪≫ (G'.mapIso c).symm ≪≫
         (ψ.squareRight.iso.app _).symm
-    have : IsIso (ψ.base.map (ψ.base.preimage e.hom)) := by
-      rw [Functor.map_preimage]
-      infer_instance
-    have := isIso_of_reflects_iso (ψ.base.preimage e.hom) ψ.base
-    refine ⟨⟨_, _, asIso (ψ.base.preimage e.hom)⟩, ⟨mkIso a c ?_⟩⟩
+    obtain ⟨i, hi⟩ := essImage_mapBase_iff.1 <|
+      Functor.EssSurj.mem_essImage (F := mapBase F G ψ.base) ⟨_, _, e⟩
+    have hi' : ψ.base.map i.hom = e.hom := congrArg Iso.hom hi
+    refine ⟨⟨_, _, i⟩, ⟨mkIso a c ?_⟩⟩
     rw [map_obj_iso_hom]
     have h : F'.map a.hom ≫ x.iso.hom =
         (F'.map a.hom ≫ x.iso.hom ≫ G'.map c.inv) ≫ G'.map c.hom := by
       simp [← Functor.map_comp]
-    simp only [e, Iso.trans_hom, asIso_hom, Functor.map_preimage, Iso.symm_hom,
-      Functor.mapIso_hom, Functor.mapIso_inv, Iso.app_hom, Iso.app_inv, Category.assoc,
-      Iso.inv_hom_id_app, Iso.inv_hom_id_app_assoc]
+    simp only [hi', e, Iso.trans_hom, Iso.symm_hom, Functor.mapIso_hom, Functor.mapIso_inv,
+      Iso.app_hom, Iso.app_inv, Category.assoc, Iso.inv_hom_id_app, Iso.inv_hom_id_app_assoc]
     -- The identity left over from the square lies over an object that is `G' (R c)` only by
     -- definition, so `simp` cannot remove it.
     exact h.trans <| congrArg (· ≫ G'.map c.hom) <|
