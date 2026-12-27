@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicGeometry.Morphisms.Smooth.EtaleCoordinates
 public import Mathlib.AlgebraicGeometry.ResidueField
 import Mathlib.AlgebraicGeometry.PullbackCarrier
 import TauCeti.AlgebraicGeometry.Morphisms.Finite.TargetLocal
+import TauCeti.AlgebraicGeometry.Restrict
 
 /-!
 # The relative Frobenius of a smooth morphism is finite locally free
@@ -110,20 +111,23 @@ theorem finrank_relativeFrobenius_of_smoothOfRelativeDimension (n : ℕ)
   have (i : 𝒰.I₀) : Etale (g' i) := (hg i).1
   simpa using finrank_relativeFrobenius_of_openCover π hS 𝒰 g' fun i ↦ (hg i).2
 
-/-- **The rank of the relative Frobenius near a point.** Let `π : X ⟶ S` be smooth, and let its
-restriction to an open subscheme `V` of `X` be smooth of relative dimension `n`. Then the relative
-Frobenius of `X` has rank `p ^ n` at every point of the twist `X^{(p)}` that lies over `V`. -/
-theorem finrank_relativeFrobenius_apply_of_fst_mem (V : X.Opens) (n : ℕ)
+omit [Smooth π] in
+/-- **The rank of the relative Frobenius near a point.** Let the relative Frobenius of `π : X ⟶ S`
+be finite and flat, and let the restriction of `π` to an open subscheme `V` of `X` be smooth of
+relative dimension `n`. Then the relative Frobenius of `X` has rank `p ^ n` at every point of the
+twist `X^{(p)}` that lies over `V`. -/
+theorem finrank_relativeFrobenius_apply_of_fst_mem [Flat (π.relativeFrobenius p hS)]
+    [IsFinite (π.relativeFrobenius p hS)] (V : X.Opens) (n : ℕ)
     [SmoothOfRelativeDimension n (V.ι ≫ π)] (y : ↥(pullback π (S.frobenius p hS)))
     (hy : pullback.fst π (S.frobenius p hS) y ∈ V) :
     (π.relativeFrobenius p hS).finrank y = p ^ n := by
-  obtain ⟨x, rfl⟩ := (π.relativeFrobenius p hS).surjective y
-  have hx : x ∈ V := by
-    rwa [← Scheme.Hom.comp_apply, relativeFrobenius_fst, frobenius_apply] at hy
-  let z : V.toScheme := ⟨x, hx⟩
   have h := (isPullback_relativeFrobenius_of_etale hS π V.ι rfl).flip
-  have hz : V.ι z = x := V.ι_apply ⟨x, hx⟩
-  rw [← hz, ← Scheme.Hom.comp_apply, h.w, Scheme.Hom.comp_apply, ← finrank_of_isPullback _ _ _ _ h,
+  -- The twist of `V` maps onto the part of the twist of `X` over `V`.
+  obtain ⟨z, rfl⟩ : y ∈ Set.range (pullback.map (V.ι ≫ π) (S.frobenius p hS) π (S.frobenius p hS)
+      V.ι (𝟙 S) (𝟙 S) (by simp) (by simp)) := by
+    rw [Scheme.Pullback.range_map, Scheme.Opens.range_ι]
+    exact ⟨hy, pullback.snd π (S.frobenius p hS) y, by simp⟩
+  rw [← finrank_of_isPullback _ _ _ _ h,
     finrank_relativeFrobenius_of_smoothOfRelativeDimension _ hS n]
 
 omit [Smooth π] in
@@ -138,9 +142,8 @@ theorem finrank_relativeFrobenius_of_smooth (d : X → ℕ)
   choose V hV hVd using hd
   have : IsZariskiLocalAtSource @Smooth.{u} := HasRingHomProperty.instIsZariskiLocalAtSource
   have : Smooth π :=
-    IsZariskiLocalAtSource.of_iSup_eq_top V
-      (top_le_iff.mp fun x _ ↦ TopologicalSpace.Opens.mem_iSup.mpr ⟨x, hV x⟩)
-      fun x ↦ have := hVd x; SmoothOfRelativeDimension.smooth (d x) _
+    IsZariskiLocalAtSource.of_forall_exists_ι_comp fun x ↦
+      ⟨V x, hV x, have := hVd x; SmoothOfRelativeDimension.smooth (d x) _⟩
   ext y
   have := hVd (pullback.fst π (S.frobenius p hS) y)
   exact π.finrank_relativeFrobenius_apply_of_fst_mem hS (V _) _ y (hV _)
