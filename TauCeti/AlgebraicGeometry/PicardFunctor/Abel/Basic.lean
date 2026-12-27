@@ -148,6 +148,22 @@ theorem pullback_graphDivisorIdealClass_of_base [IsSeparated f] [SmoothOfRelativ
   rw [graphDivisorIdealClass_def, ← heq]
   exact LineBundleClass.pullback_pullback_of_comp_eq_id (IsIso.inv_hom_id _) _
 
+/-- Precomposing a point with a map of test schemes pulls back its graph ideal class. -/
+theorem graphDivisorIdealClass_comp [IsSeparated f] [SmoothOfRelativeDimension 1 f]
+    {T U : Over S} (p : T ⟶ U) (y : U ⟶ Over.mk f) :
+    graphDivisorIdealClass f (p ≫ y) =
+      LineBundleClass.pullback ((Over.pullback f).map p).left (graphDivisorIdealClass f y) := by
+  let j := ((Over.pullback f).map p).left
+  let h := Scheme.Hom.isRelativeEffectiveCartier_ker_of_smoothOfRelativeDimension _
+    (graphSection_fst y)
+  let h' := Scheme.Hom.isRelativeEffectiveCartier_ker_of_smoothOfRelativeDimension _
+    (graphSection_fst (p ≫ y))
+  have hk : (graphSection (p ≫ y)).ker = (graphSection y).ker.comap j := ker_graphSection_comp p y
+  have hcomap : ((graphSection y).ker.comap j).IsEffectiveCartier := hk ▸ h'.isEffectiveCartier
+  rw [graphDivisorIdealClass_def, graphDivisorIdealClass_def]
+  exact (LineBundleClass.mk_toInvertibleSheaf_congr h'.isEffectiveCartier hcomap hk).trans
+    (h.isEffectiveCartier.pullback_mk_toInvertibleSheaf hcomap).symm
+
 /-- The iterated pullback comparison identifies the ideal classes of the two graphs. -/
 theorem pullback_graphDivisorIdealClass [IsSeparated f] [SmoothOfRelativeDimension 1 f]
     {S' : Scheme.{u}} (g : S' ⟶ S) {T : Over S'}

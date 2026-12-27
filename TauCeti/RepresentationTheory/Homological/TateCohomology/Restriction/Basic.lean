@@ -327,12 +327,9 @@ theorem HNegOneRes_natural {N : Rep R G} (f : M ⟶ N) :
     (tateCohomologyFunctor (-1)).map f ≫ HNegOneRes N H =
       HNegOneRes M H ≫ (tateCohomologyFunctor (-1)).map ((Rep.resFunctor H.subtype).map f) := by
   let g := (Rep.resFunctor H.subtype).map f
-  -- Along the identity of the group, Tate cohomology of a morphism is coefficient functoriality
-  -- (`map_refl`), so `HNegOneπ_comp_map` computes both coefficient maps.
-  have hmap := HNegOneπ_comp_map (e := MulEquiv.refl G) f
-  have hmapH := HNegOneπ_comp_map (e := MulEquiv.refl H) (M := Rep.res H.subtype M)
+  have hmap := HNegOneπ_comp_tateCohomologyFunctor_map f
+  have hmapH := HNegOneπ_comp_tateCohomologyFunctor_map (M := Rep.res H.subtype M)
     (N := Rep.res H.subtype N) g
-  rw [map_refl] at hmap hmapH
   -- The relative transfer commutes with the coefficient map on norm kernels.
   have htransfer : ModuleCat.ofHom (mapKerNorm (e := MulEquiv.refl G) f) ≫
         ModuleCat.ofHom (Representation.relTransferKerNorm N.ρ H) =

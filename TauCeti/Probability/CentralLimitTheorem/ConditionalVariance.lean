@@ -8,6 +8,8 @@ module
 public import TauCeti.Probability.CentralLimitTheorem.McLeish
 import TauCeti.Algebra.BigOperators.Finset.PartialSum
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
+import TauCeti.MeasureTheory.Integral.Bochner.Basic
+import TauCeti.MeasureTheory.Integral.Lebesgue.Supremum
 import TauCeti.Probability.Martingale.Difference.SumSq
 import TauCeti.Probability.Martingale.Dvoretzky
 import TauCeti.Probability.Process.Stopping
@@ -179,30 +181,20 @@ private lemma lintegral_sup_sq_stopCondVar_le [IsProbabilityMeasure μ]
     ∫⁻ ω, (((range (k n)).sup fun j ↦ ‖stopCondVar μ ℱ X c n j ω‖₊ : ℝ≥0) : ℝ≥0∞) ^ 2 ∂μ ≤ c := by
   have hYL2 (j : ℕ) (hj : j < k n) : MemLp (stopCondVar μ ℱ X c n j) 2 μ :=
     (hL2 n j hj).indicator ((ℱ n).le j _ (measurableSet_stopCondVar c n j)).nullMeasurableSet
-  have hint : Integrable (fun ω ↦ ∑ j ∈ range (k n), stopCondVar μ ℱ X c n j ω ^ 2) μ :=
-    integrable_finsetSum _ fun j hj ↦ (hYL2 j (mem_range.1 hj)).integrable_sq
-  calc _ ≤ ∫⁻ ω, ENNReal.ofReal (∑ j ∈ range (k n), stopCondVar μ ℱ X c n j ω ^ 2) ∂μ :=
-        lintegral_mono fun ω ↦ ?_
-    _ = ENNReal.ofReal (∫ ω, ∑ j ∈ range (k n), stopCondVar μ ℱ X c n j ω ^ 2 ∂μ) :=
-        (ofReal_integral_eq_lintegral_ofReal hint (.of_forall fun ω ↦ by positivity)).symm
+  calc _ ≤ ∑ j ∈ range (k n), ∫⁻ ω, (‖stopCondVar μ ℱ X c n j ω‖₊ : ℝ≥0∞) ^ 2 ∂μ :=
+        lintegral_finsetSup_pow_le _ (fun j hj ↦
+          (hYL2 j (mem_range.1 hj)).aestronglyMeasurable.aemeasurable.nnNorm) two_ne_zero
+    _ = ∑ j ∈ range (k n), ENNReal.ofReal (∫ ω, stopCondVar μ ℱ X c n j ω ^ 2 ∂μ) :=
+        sum_congr rfl fun j hj ↦ by
+          simpa only [Real.norm_eq_abs, sq_abs, eNorm_eq_nnNorm] using
+            ((hYL2 j (mem_range.1 hj)).integrable_norm_pow
+              two_ne_zero).lintegral_enorm_pow_eq_ofReal_integral
+    _ = ENNReal.ofReal (∫ ω, ∑ j ∈ range (k n), stopCondVar μ ℱ X c n j ω ^ 2 ∂μ) := by
+        rw [integral_finsetSum _ fun j hj ↦ (hYL2 j (mem_range.1 hj)).integrable_sq,
+          ENNReal.ofReal_sum_of_nonneg fun j _ ↦ integral_nonneg fun ω ↦ sq_nonneg _]
     _ ≤ ENNReal.ofReal c :=
         ENNReal.ofReal_le_ofReal (integral_sum_sq_stopCondVar_le hL2 c.coe_nonneg n)
     _ = c := ENNReal.ofReal_coe_nnreal
-  -- The squared maximum of the norms of a row is at most the sum of their squares.
-  set a : ℕ → ℝ≥0 := fun j ↦ ‖stopCondVar μ ℱ X c n j ω‖₊
-  have hsup : ((range (k n)).sup a) ^ 2 ≤ ∑ j ∈ range (k n), a j ^ 2 := by
-    rcases (range (k n)).eq_empty_or_nonempty with h | h
-    · simp [h]
-    obtain ⟨j, hj, hja⟩ := exists_mem_eq_sup _ h a
-    rw [hja]
-    exact single_le_sum (f := fun j ↦ a j ^ 2) (fun _ _ ↦ zero_le) hj
-  have hsum : ENNReal.ofReal (∑ j ∈ range (k n), stopCondVar μ ℱ X c n j ω ^ 2) =
-      ((∑ j ∈ range (k n), a j ^ 2 : ℝ≥0) : ℝ≥0∞) := by
-    rw [← ENNReal.ofReal_coe_nnreal]
-    congr 1
-    simp [a]
-  rw [hsum, ← ENNReal.coe_pow]
-  exact ENNReal.coe_le_coe.2 hsup
 
 /-! ### The martingale central limit theorem with conditional variances -/
 

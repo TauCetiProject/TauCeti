@@ -66,8 +66,11 @@ travel.
   (`TauCeti.IsPerfectMatching.even_card_of_mapsTo`).
 * `TauCeti.card_perfectMatching`: a type of cardinality `2 * m` has `(2 * m - 1)‼` perfect
   matchings.
+* `TauCeti.nonempty_perfectMatching_iff`: a finite type has a perfect matching exactly when its
+  cardinality is even.
 * `TauCeti.IsPerfectMatching.sign_eq`: a perfect matching of a type of cardinality `2 * m` has
   sign `(-1) ^ m`.
+* `TauCeti.IsPerfectMatching.cycleType_eq`: every cycle of a perfect matching has length two.
 * `TauCeti.IsPerfectMatching.two_mul_orbitCount`: a perfect matching has half as many orbits as
   points.
 * `TauCeti.IsPerfectMatching.even_orbitCount_mul`: the product of two perfect matchings has an even
@@ -767,6 +770,14 @@ theorem card_perfectMatching (α : Type u) [Fintype α] [DecidableEq α] {m : �
     (hcard : Fintype.card α = 2 * m) : Fintype.card (PerfectMatching α) = (2 * m - 1)‼ :=
   card_perfectMatching_aux m hcard
 
+/-- **A finite type has a perfect matching exactly when its cardinality is even.** -/
+theorem nonempty_perfectMatching_iff {α : Type u} [Fintype α] :
+    Nonempty (PerfectMatching α) ↔ Even (Fintype.card α) := by
+  classical
+  refine ⟨even_card_of_nonempty_perfectMatching α, fun ⟨m, hm⟩ ↦ ?_⟩
+  rw [← Fintype.card_pos_iff, card_perfectMatching α (hm.trans (two_mul m).symm)]
+  exact Nat.doubleFactorial_pos _
+
 section Parity
 
 /-- **The sign of a perfect matching.** A perfect matching of a finite type is a product of half
@@ -779,6 +790,16 @@ theorem IsPerfectMatching.sign_eq [Fintype α] [DecidableEq α] {f : Equiv.Perm 
     Fintype.card_eq_zero_iff.mpr ⟨fun a => hf.2 a a.property⟩
   rw [Equiv.Perm.sign_of_pow_two_eq_one hsq, hfix, Nat.sub_zero]
 
+/-- **The cycle type of a perfect matching.** A perfect matching of a finite type consists of
+two-cycles, half as many as the type has elements. -/
+theorem IsPerfectMatching.cycleType_eq [Fintype α] [DecidableEq α] {f : Equiv.Perm α}
+    (hf : IsPerfectMatching f) :
+    f.cycleType = Multiset.replicate (Fintype.card α / 2) 2 := by
+  have hsupp : f.supportFinset = Finset.univ :=
+    Finset.eq_univ_of_forall fun a => Equiv.Perm.mem_supportFinset_iff.mpr (hf.2 a)
+  rw [Equiv.Perm.cycleType_eq_replicate_of_forall_minimalPeriod_eq
+    fun a _ => hf.minimalPeriod_eq_two a, hsupp, Finset.card_univ]
+
 /-- **A perfect matching has half as many orbits as points**: its orbits are its pairs. -/
 theorem IsPerfectMatching.two_mul_orbitCount {f : Equiv.Perm α}
     (hf : IsPerfectMatching f) : 2 * orbitCount f = Nat.card α := by
@@ -787,10 +808,9 @@ theorem IsPerfectMatching.two_mul_orbitCount {f : Equiv.Perm α}
   · have := Fintype.ofFinite α
     have hsupp : f.supportFinset = Finset.univ :=
       Finset.eq_univ_of_forall fun a => Equiv.Perm.mem_supportFinset_iff.mpr (hf.2 a)
-    have hsq : f ^ 2 = 1 := Equiv.ext fun a => by simp [sq, hf.1 a]
     -- Every orbit of `f` is a pair: `f` has no fixed points, and its cycles have length `2`.
     have hpair : ∀ k ∈ f.partition.parts, k = 2 := fun k hk => by
-      rw [Equiv.Perm.parts_partition, Equiv.Perm.cycleType_of_pow_prime_eq_one hsq] at hk
+      rw [Equiv.Perm.parts_partition, hf.cycleType_eq] at hk
       exact Multiset.eq_of_mem_replicate (by simpa [hsupp] using hk)
     rw [f.orbitCount_eq_card_parts_partition, Nat.card_eq_fintype_card]
     refine .trans ?_ f.partition.parts_sum
