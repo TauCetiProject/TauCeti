@@ -17,10 +17,15 @@ back. These are the coefficient legs, with unit coefficients, of corestriction a
 along `L/K`; they involve no exponent, Kummer map or Hilbert 90, so they live here rather than in
 `TauCeti.FieldTheory.GaloisCohomology.Kummer.Basic`, which uses them for the Kummer sequence.
 
+For an arbitrary extension `L/K`, not necessarily algebraic, a `K`-embedding `τ : Kˢ →ₐ[K] Lˢ` of
+separable closures still maps the units of `Kˢ` to the units of `Lˢ`. This is the coefficient leg
+of base change from `K` to `L`.
+
 ## Main definitions
 
 * `TauCeti.unitsCoeffMapSymm`: the units of `Lˢ` as units of `Kˢ`.
 * `TauCeti.unitsCoeffMap`: the units of `Kˢ` as units of `Lˢ`, its inverse.
+* `TauCeti.unitsCoeffBaseChange τ`: the map `(Kˢ)ˣ → (Lˢ)ˣ` along `τ : Kˢ →ₐ[K] Lˢ`.
 
 ## Main results
 
@@ -36,6 +41,10 @@ along `L/K`; they involve no exponent, Kummer map or Hilbert 90, so they live he
   `TauCeti.unitsCoeffMap_coe_embeddedUnitsInvariants`,
   `TauCeti.unitsCoeffMap_coe_baseUnitsEquivInvariants`: their effect on the invariants attached to
   units of `L` and of `K`.
+* `TauCeti.unitsCoeffBaseChange_smul`: the map along `τ` is equivariant along `G_L → G_K`, and
+  `TauCeti.unitsCoeffBaseChange_comp`: changing `τ` by an automorphism of `Kˢ` precomposes it with
+  the action of that automorphism.
+* `TauCeti.unitsCoeffBaseChange_coe_baseUnitsEquivInvariants`: its effect on units of `K`.
 -/
 
 public section
@@ -169,5 +178,57 @@ theorem unitsCoeffMap_coe_baseUnitsEquivInvariants (a : Additive Kˣ) :
       baseUnitsEquivInvariants L (Additive.ofMul (Units.map (algebraMap K L : K →* L) a.toMul)) :=
   Additive.toMul.injective <| Units.ext <| by
     simp [IsScalarTower.algebraMap_apply K L (SeparableClosure L)]
+
+/-! ### Arbitrary extensions -/
+
+section BaseChange
+
+variable {K L : Type*} [Field K] [Field L] [Algebra K L]
+  (τ : SeparableClosure K →ₐ[K] SeparableClosure L)
+
+/-- **The units of `Kˢ` as units of `Lˢ`** along an embedding `τ : Kˢ →ₐ[K] Lˢ`: the coefficient
+leg of base change, for instance of Brauer classes. -/
+def unitsCoeffBaseChange : UnitsCoeff K →+ UnitsCoeff L :=
+  MonoidHom.toAdditive (Units.map (τ : SeparableClosure K →* SeparableClosure L))
+
+/-- The defining equation of `TauCeti.unitsCoeffBaseChange`. -/
+theorem unitsCoeffBaseChange_def :
+    unitsCoeffBaseChange τ =
+      MonoidHom.toAdditive (Units.map (τ : SeparableClosure K →* SeparableClosure L)) :=
+  (rfl)
+
+/-- `unitsCoeffBaseChange τ` applies `τ` to a unit. -/
+@[simp]
+theorem toMul_unitsCoeffBaseChange (x : UnitsCoeff K) :
+    (unitsCoeffBaseChange τ x).toMul =
+      Units.map (τ : SeparableClosure K →* SeparableClosure L) x.toMul :=
+  (rfl)
+
+/-- **`unitsCoeffBaseChange τ` is equivariant** along `absoluteGaloisGroupMap τ : G_L → G_K`. -/
+theorem unitsCoeffBaseChange_smul (g : AbsoluteGaloisGroup L) (x : UnitsCoeff K) :
+    unitsCoeffBaseChange τ (absoluteGaloisGroupMap τ g • x) = g • unitsCoeffBaseChange τ x := by
+  refine Additive.toMul.injective (Units.ext ?_)
+  simp only [toMul_unitsCoeffBaseChange, Additive.toMul_smul, AlgEquiv.smul_units_def,
+    Units.coe_map, MonoidHom.coe_ofClass, absoluteGaloisGroupMap_commutes]
+
+/-- Changing the embedding `τ` by an automorphism `h` of `Kˢ` precomposes the coefficient map with
+the action of `h`. -/
+theorem unitsCoeffBaseChange_comp (h : AbsoluteGaloisGroup K) (x : UnitsCoeff K) :
+    unitsCoeffBaseChange (τ.comp (h : SeparableClosure K →ₐ[K] SeparableClosure K)) x =
+      unitsCoeffBaseChange τ (h • x) := by
+  refine Additive.toMul.injective (Units.ext ?_)
+  simp only [toMul_unitsCoeffBaseChange, Additive.toMul_smul, AlgEquiv.smul_units_def,
+    Units.coe_map, MonoidHom.coe_ofClass, AlgHom.comp_apply, AlgEquiv.coe_toAlgHom]
+
+/-- `unitsCoeffBaseChange τ` carries the invariant of `G_K` attached to `a ∈ Kˣ` to the invariant of
+`G_L` attached to the image of `a` in `Lˣ`. -/
+@[simp]
+theorem unitsCoeffBaseChange_coe_baseUnitsEquivInvariants (a : Additive Kˣ) :
+    unitsCoeffBaseChange τ (baseUnitsEquivInvariants K a) =
+      baseUnitsEquivInvariants L (Additive.ofMul (Units.map (algebraMap K L : K →* L) a.toMul)) :=
+  Additive.toMul.injective <| Units.ext <| by
+    simp [IsScalarTower.algebraMap_apply K L (SeparableClosure L)]
+
+end BaseChange
 
 end TauCeti

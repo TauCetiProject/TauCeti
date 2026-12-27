@@ -35,7 +35,8 @@ bijective coefficient map the pullback restricts to zero on `T` exactly when the
 zero on `φ(T)` (`ContinuousMonoidHom.explicitRes1_explicitMap1_eq_zero_iff`). Pullback
 along an isomorphism onto a subgroup `S` followed by its inclusion, with a continuous bijective
 coefficient map, vanishes exactly when restriction to `S` does
-(`explicitMap1_eq_zero_iff_explicitRes1_eq_zero`).
+(`explicitMap1_eq_zero_iff_explicitRes1_eq_zero`); in degree two the same holds for a topological
+isomorphism of coefficients (`explicitMap2_eq_zero_iff_explicitRes2_eq_zero`).
 For trivial actions, `H1EquivOfSmulEqSelf_explicitMap1` describes the pullback on characters: the
 character `χ : G → M` goes to `f ∘ χ ∘ φ : H → N`.
 On `H²`, restriction to `S` followed by pullback along the inclusion `T ≤ S` is restriction to `T`
@@ -815,6 +816,32 @@ theorem explicitRes2_eq_explicitMap2 (S : Subgroup G) [ContinuousMul G] [Continu
       explicitMap2 G M S M (ContinuousMonoidHom.subgroupSubtype S) (AddMonoidHom.id M)
         continuous_id (ContinuousMonoidHom.id_subgroupSubtype_smul M S) := by
   rfl
+
+variable {G M} in
+/-- **Pullback along an isomorphism onto a subgroup detects restriction to that subgroup**, in
+degree two. If `φ : H → G` is a continuous isomorphism `e : H ≃ₜ* S` onto a subgroup `S` of `G`
+followed by the inclusion, and `f : M ≃ N` is a compatible topological isomorphism of coefficient
+modules, then a class of `H²(G, M)` pulls back to zero along `(φ, f)` exactly when its restriction
+to `S` vanishes. -/
+theorem explicitMap2_eq_zero_iff_explicitRes2_eq_zero [ContinuousMul G]
+    {H : Type uH} [Group H] [TopologicalSpace H] [ContinuousMul H]
+    {N : Type uN} [AddCommGroup N] [TopologicalSpace N]
+    [IsTopologicalAddGroup N] [DistribMulAction H N] [ContinuousSMul H N]
+    {S : Subgroup G} [ContinuousMul S] (e : H ≃ₜ* S) {φ : H →ₜ* G}
+    (hφ : φ = (ContinuousMonoidHom.subgroupSubtype S).comp e.toContinuousMonoidHom) (f : M ≃+ N)
+    (hf : Continuous f) (hf' : Continuous f.symm)
+    (hequiv : ∀ (h : H) (m : M), f (φ h • m) = h • f m) {c : H2 G M} :
+    explicitMap2 G M H N φ (f : M →+ N) hf hequiv c = 0 ↔ explicitRes2 G M S c = 0 := by
+  subst hφ
+  -- the inclusion of `S` sends `e h` to its underlying element, which acts on `M` as `e h` does
+  have hequiv' (h : H) (m : M) : f (e h • m) = h • f m := hequiv h m
+  have hcomp := DFunLike.congr_fun (explicitMap2_comp G M S M
+    (ContinuousMonoidHom.subgroupSubtype S) (.id M) continuous_id
+    (ContinuousMonoidHom.id_subgroupSubtype_smul M S) H N e.toContinuousMonoidHom
+    f.toAddMonoidHom hf hequiv') c
+  rw [explicitRes2_eq_explicitMap2,
+    ← (explicitMap2Equiv S M H N e f hf hf' hequiv').map_eq_zero_iff]
+  exact Eq.congr_left hcomp
 
 /-- Restricting explicit `H²` first to `S` and then to a subgroup `T` of `S` is restriction
 along the composite inclusion. -/

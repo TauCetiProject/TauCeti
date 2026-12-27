@@ -41,6 +41,8 @@ completion of `Kˣ`; its inverse and the adic Kummer map both reduce to the Kumm
   Kummer class to level `ℓʳ` is the Kummer class.
 * `TauCeti.exists_padicTateTwistKummerMap_rootsOfUnity_eq_mk`: the adic Kummer class of an
   `ℓʳ`-th root of unity, computed from a lift to `ℤ_ℓ(1)`.
+* `TauCeti.explicitMap1_padicTateTwistKummerMap`: the pullback of the adic Kummer class of `a ∈ Kˣ`
+  along an embedding of separable closures is the adic Kummer class of the image of `a` in `Lˣ`.
 
 ## References
 
@@ -150,6 +152,23 @@ theorem exists_padicTateTwistKummerMap_rootsOfUnity_eq_mk (hℓ : IsUnit (ℓ : 
   refine ⟨c, ?_, hcz⟩
   rw [toAdd_padicTateTwistKummerMap, hc]
   exact congrArg _ (Subtype.ext hz'.symm)
+
+/-- **The adic Kummer map commutes with change of field**: for an extension `L/K`, algebraic or not,
+the pullback of the adic Kummer class of `a ∈ Kˣ` along an embedding `τ : Kˢ → Lˢ` of separable
+closures is the adic Kummer class of the image of `a` in `Lˣ`. -/
+theorem explicitMap1_padicTateTwistKummerMap {L : Type*} [Field L] [Algebra K L]
+    (τ : SeparableClosure K →ₐ[K] SeparableClosure L) (hℓ : IsUnit (ℓ : K)) (a : Kˣ) :
+    explicitMap1 (AbsoluteGaloisGroup K) (PadicTateTwist ℓ (SeparableClosure K))
+        (AbsoluteGaloisGroup L) (PadicTateTwist ℓ (SeparableClosure L)) (absoluteGaloisGroupMap τ)
+        (TateModule.map (unitsCoeffBaseChange τ)) (TateModule.continuous_map _)
+        (fun g x ↦ TateModule.map_smul_of_equivariant (unitsCoeffBaseChange_smul τ g) x)
+        (padicTateTwistKummerMap ℓ K hℓ a).toAdd =
+      (padicTateTwistKummerMap ℓ L (by simpa using hℓ.map (algebraMap K L))
+        (Units.map (algebraMap K L) a)).toAdd := by
+  rw [toAdd_padicTateTwistKummerMap, toAdd_padicTateTwistKummerMap]
+  refine (explicitMap1_tateKummerMap _ _ _ _
+    (unitsCoeffBaseChange_smul τ) _).trans (congrArg _ (Subtype.ext ?_))
+  simp
 
 end TauCeti
 
