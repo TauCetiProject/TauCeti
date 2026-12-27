@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RepresentationTheory.Invariants
+public import Mathlib.RepresentationTheory.Irreducible
 
 /-!
 # Restricting the scalars of a representation
@@ -31,6 +32,8 @@ taken in `Rep ℤ G`.
 * `Representation.Equiv.restrictScalars`: the same change of scalars on equivalences.
 * `Representation.restrictScalars_prod`: restriction of scalars commutes with products of
   representations.
+* `Representation.IsIrreducible.of_restrictScalars`: a representation is irreducible if it is so
+  over a smaller coefficient ring.
 -/
 
 public section
@@ -107,5 +110,18 @@ no product instance for `LinearMap.CompatibleSMul` (only the pi-type instance
 theorem restrictScalars_prod (ρ : Representation k G V) (σ : Representation k G W) :
     (ρ.prod σ).restrictScalars R = (ρ.restrictScalars R).prod (σ.restrictScalars R) := by
   ext g v <;> simp [Representation.restrictScalars_apply]
+
+/-- A representation that is irreducible after restricting its scalars is irreducible: a stable
+subspace over the larger ring is one over the smaller ring. -/
+theorem IsIrreducible.of_restrictScalars {k R G V : Type*} [Field k] [Field R] [SMul R k]
+    [Monoid G] [AddCommGroup V] [Module k V] [Module R V] [IsScalarTower R k V]
+    {ρ : Representation k G V} (h : (ρ.restrictScalars R).IsIrreducible) : ρ.IsIrreducible := by
+  let F (W : Subrepresentation ρ) : Subrepresentation (ρ.restrictScalars R) :=
+    ⟨W.toSubmodule.restrictScalars R, fun g _ hv ↦ W.apply_mem_toSubmodule g hv⟩
+  have hF : Function.Injective F := fun W W' hW ↦ Subrepresentation.toSubmodule_injective <|
+    Submodule.restrictScalars_injective R k V congr(($hW).toSubmodule)
+  have : Nontrivial (Subrepresentation ρ) :=
+    ⟨⊥, ⊤, fun hW ↦ bot_ne_top (α := Subrepresentation (ρ.restrictScalars R)) congr(F $hW)⟩
+  exact ⟨fun W ↦ (eq_bot_or_eq_top (F W)).imp (fun hW ↦ hF hW) fun hW ↦ hF hW⟩
 
 end Representation
