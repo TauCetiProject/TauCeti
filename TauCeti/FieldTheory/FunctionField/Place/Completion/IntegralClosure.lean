@@ -153,6 +153,7 @@ variable {k F F' : Type*} [Field k] [Field F] [Field F']
 
 /-- Over a common constant field `k`, the completed place `P'.completionPlace` restricts to
 `P.completionPlace` along the completed field extension. -/
+@[simp]
 theorem completionPlace_restrict :
     letI := P.completionExtensionAlgebra P' hP
     letI := P.isScalarTower_completionExtensionAlgebra P' hP

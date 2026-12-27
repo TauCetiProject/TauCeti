@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Field.ZMod
 public import TauCeti.FieldTheory.FunctionField.Place.ArtinSchreier
 public import TauCeti.FieldTheory.FunctionField.Place.Completion.Basic
 public import TauCeti.FieldTheory.FunctionField.Place.RatFunc.Order
+import TauCeti.FieldTheory.RatFunc.Valuation
 
 /-!
 # Artin–Schreier reduction fails over `𝔽_p(a)`
@@ -59,7 +60,7 @@ theorem not_exists_reduced_artinSchreier_representative_ratFunc_ratFunc :
             (algebraMap (RatFunc (ZMod p)) (RatFunc (RatFunc (ZMod p))) RatFunc.X /
               RatFunc.X ^ p - (w ^ p - w))) :=
   not_exists_reduced_artinSchreier_representative_of_degree_eq_one _
-    (by simp) (Fact.out : p.Prime).one_lt (RatFunc.pow_ne_X (Fact.out : p.Prime).one_lt)
+    (by simp) (Fact.out : p.Prime).one_lt (ratFunc_pow_ne_X (Fact.out : p.Prime).one_lt)
     (by simp)
 
 /-- **No reduced Artin–Schreier representative in `𝔽_p(a)((t))`.** In the completion of
@@ -80,6 +81,6 @@ theorem not_exists_reduced_artinSchreier_representative_completion_ratFunc_ratFu
                 (w ^ p - w))) :=
   not_exists_reduced_artinSchreier_representative_of_degree_eq_one _
     (by simp [degree_completionPlace]) (Fact.out : p.Prime).one_lt
-    (RatFunc.pow_ne_X (Fact.out : p.Prime).one_lt) (by simp)
+    (ratFunc_pow_ne_X (Fact.out : p.Prime).one_lt) (by simp)
 
 end TauCeti.Place
