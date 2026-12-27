@@ -6,10 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Convex.Sequence.SlopeData.TerminalRay
-public import TauCeti.Analysis.Convex.Sequence.TerminalRay
 
 /-!
-# Changing the value monoid of compressed slope data
+# Changing the value monoid of terminal-ray slope data
 
 An order-preserving additive map can identify distinct slopes. For a finite polygon
 `FiniteCompressedSlopeData.map` adds the lengths of segments with equal images using
@@ -31,110 +30,9 @@ namespace TauCeti
 
 variable {Γ Γ' Γ'' : Type*}
 
-namespace FiniteCompressedSlopeData
-
-section Map
-
-variable [Preorder Γ] [Preorder Γ'] [Preorder Γ'']
-  [AddZeroClass Γ] [AddZeroClass Γ'] [AddZeroClass Γ'']
-  (d : FiniteCompressedSlopeData Γ) (f : Γ →+o Γ')
-
-/-- Transport the anchor height and collect the lengths over each image slope. -/
-noncomputable def map : FiniteCompressedSlopeData Γ' where
-  start := d.start
-  initialHeight := f d.initialHeight
-  lengths := d.lengths.mapDomain f
-
-@[simp] theorem map_start : (d.map f).start = d.start := (rfl)
-
-@[simp] theorem map_initialHeight : (d.map f).initialHeight = f d.initialHeight := (rfl)
-
-/-- Segments with equal image slopes contribute to a single length. -/
-@[simp] theorem map_lengths : (d.map f).lengths = d.lengths.mapDomain f := (rfl)
-
-@[simp] theorem map_id : d.map (OrderAddMonoidHom.id Γ) = d := by
-  ext <;> simp
-
-@[simp] theorem map_map (g : Γ' →+o Γ'') : (d.map f).map g = d.map (g.comp f) := by
-  apply FiniteCompressedSlopeData.ext <;> simp [Finsupp.mapDomain_comp]
-
-end Map
-
-variable [LinearOrder Γ] [LinearOrder Γ'] [AddCommMonoid Γ] [AddCommMonoid Γ']
-  (d : FiniteCompressedSlopeData Γ) (f : Γ →+o Γ')
-
-/-- Expanding after transport gives the image of every unit slope, with repetitions. -/
-@[simp] theorem expand_map : (d.map f).expand = d.expand.map f := by
-  apply FiniteSlopeData.eq_of_slopeMultiset_eq (by simp) (by simp)
-  simp [Finsupp.toMultiset_map]
-
-/-- Transport acts pointwise on heights, including the infinite heights outside the domain. -/
-@[simp] theorem heights_map (n : ℕ) :
-    (d.map f).heights n = WithTop.map f (d.heights n) := by
-  rw [heights_def, expand_map, FiniteSlopeData.heights_map, heights_def]
-
-end FiniteCompressedSlopeData
-
-/-- Compressing a mapped sequence merges exactly the same slopes as mapping its compression. -/
-@[simp]
-theorem FiniteSlopeData.compress_map [Preorder Γ] [Preorder Γ'] [DecidableEq Γ] [DecidableEq Γ']
-    [AddCommMonoid Γ] [AddCommMonoid Γ'] (d : FiniteSlopeData Γ) (f : Γ →+o Γ') :
-    (d.map f).compress = d.compress.map f := by
-  have h : d.compress.lengths.toMultiset = d.slopeMultiset := by
-    ext m
-    rw [Finsupp.count_toMultiset, compress_lengths]
-  ext m
-  · simp
-  · simp
-  · rw [compress_lengths, slopeMultiset_map, ← h, Finsupp.toMultiset_map,
-      Finsupp.count_toMultiset, FiniteCompressedSlopeData.map_lengths]
-
-namespace InfiniteSlopeData
-
-/-- Truncation commutes with changing the value monoid. -/
-@[simp] theorem truncate_map [Preorder Γ] [Preorder Γ'] [AddCommMonoid Γ] [AddCommMonoid Γ']
-    (d : InfiniteSlopeData Γ) (f : Γ →+o Γ') (n : ℕ) :
-    (d.map f).truncate n = (d.truncate n).map f := by
-  apply FiniteSlopeData.ext_of_slope (by simp) (by simp) (by simp)
-  intro i
-  simp
-
-/-- Extending a truncation by one edge inserts the next unit slope. -/
-theorem slopeMultiset_truncate_succ [Preorder Γ] (d : InfiniteSlopeData Γ) (n : ℕ) :
-    (d.truncate (n + 1)).slopeMultiset = (d.truncate n).slopeMultiset + {d.slope n} := by
-  have h (k : ℕ) : (d.truncate k).slopeMultiset =
-      (List.ofFn fun i : Fin k => d.slope i : Multiset Γ) := by
-    rw [FiniteSlopeData.slopeMultiset_def, List.ofFn_congr (d.truncate_length k)]
-    simp
-  rw [h, h, List.ofFn_succ', List.concat_eq_append, ← Multiset.coe_add,
-    Multiset.coe_singleton]
-  simp
-
-end InfiniteSlopeData
-
 namespace TerminalRaySlopeData
 
 variable [LinearOrder Γ] [LinearOrder Γ'] [LinearOrder Γ'']
-
-/-- Once a truncation reaches the ray, deleting the ray slope from its compressed lengths
-recovers the finite prefix. The truncation length is measured from the anchor. -/
-theorem erase_compress_truncate_lengths (d : TerminalRaySlopeData Γ) {n : ℕ}
-    (hn : d.prefix.expand.length ≤ n) :
-    (d.expand.truncate n).compress.lengths.erase d.raySlope = d.prefix.lengths := by
-  ext m
-  by_cases hm : m = d.raySlope
-  · subst m
-    rw [Finsupp.erase_same]
-    exact Eq.symm <| Finsupp.notMem_support_iff.mp fun h => (d.lt_raySlope _ h).false
-  rw [Finsupp.erase_ne hm]
-  induction n, hn using Nat.le_induction with
-  | base => rw [expand_truncate_length, FiniteCompressedSlopeData.compress_expand]
-  | succ n hn ih =>
-    rw [FiniteSlopeData.compress_lengths, InfiniteSlopeData.slopeMultiset_truncate_succ,
-      d.expand_slope_of_le hn, Multiset.count_add]
-    rw [FiniteSlopeData.compress_lengths] at ih
-    simp only [ih, Multiset.count_singleton, ite_eq_right hm, add_zero]
-
 variable [AddCommMonoid Γ] [AddCommMonoid Γ'] [AddCommMonoid Γ'']
   (d : TerminalRaySlopeData Γ) (f : Γ →+o Γ')
 
@@ -190,12 +88,12 @@ theorem map_prefix_eq_iff :
   have h : f d.raySlope ∉ (d.prefix.lengths.mapDomain f).support ↔
       ∀ m ∈ d.prefix.lengths.support, f m ≠ f d.raySlope := by
     simp [Finsupp.mapDomain_support_of_subsingletonAddUnits]
-  rw [← h, Finsupp.notMem_support_iff]
+  rw [← h]
   constructor
   · intro he
+    apply Finsupp.notMem_support_iff.mpr
     exact (congrArg (fun l => l (f d.raySlope)) he).symm.trans Finsupp.erase_same
-  · intro he
-    rw [Finsupp.erase_eq_update_zero, ← he, Finsupp.update_self]
+  · exact Finsupp.erase_of_notMem_support
 
 /-- A strictly monotone map preserves the whole finite prefix. -/
 theorem map_prefix_of_strictMono (hf : StrictMono f) :
@@ -215,23 +113,6 @@ infinite heights. -/
 @[simp] theorem map_map (g : Γ' →+o Γ'') : (d.map f).map g = d.map (g.comp f) := by
   apply expand_injective
   ext <;> simp
-
-/-- The terminal ray of the real polygon starts exactly at the end of the prefix. -/
-theorem isTerminalRay_heights (r : TerminalRaySlopeData ℝ) :
-    IsTerminalRay r.heights (r.prefix.start + r.prefix.expand.length) r.raySlope := by
-  rw [isTerminalRay_iff]
-  constructor
-  · refine eqAffineFrom_iff_finite_and_unitSlope_eq.mpr ⟨fun n hn =>
-      r.heights_ne_top_iff.mpr (by omega), fun n hn => ?_⟩
-    obtain ⟨i, rfl⟩ := Nat.exists_eq_add_of_le (show r.prefix.start ≤ n by omega)
-    rw [unitSlope_heights, expand_slope_of_le _ (by omega)]
-  · intro p hp
-    obtain ⟨hfin, hs⟩ := eqAffineFrom_iff_finite_and_unitSlope_eq.mp hp
-    obtain ⟨i, rfl⟩ := Nat.exists_eq_add_of_le (r.heights_ne_top_iff.mp (hfin p le_rfl))
-    have hi := hs _ le_rfl
-    rw [unitSlope_heights] at hi
-    exact Nat.add_le_add_left (le_of_not_gt fun h =>
-      ((r.expand_slope_lt_raySlope_iff i).mpr h).ne hi) _
 
 /-- A real realization preserves the first index of the ray exactly when no finite
 segment maps to its slope. In particular the rational cast preserves this index. -/
