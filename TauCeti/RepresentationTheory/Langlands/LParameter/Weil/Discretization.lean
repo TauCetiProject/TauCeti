@@ -119,8 +119,8 @@ private theorem exists_forall_apply_eq_of_normal {n : ℕ}
     MonoidHom.mem_ker.1 (ker_le_ker_pointsAction ρ A (MonoidHom.mem_ker.2 h))
   have hα : N.comap (toWeil Δ) ≤ α.ker := fun x hx ↦
     hαρ x (by rw [show η (toWeil Δ x) = 1 by simpa using hNη hx, _root_.map_one])
-  let g : α.ker →* WithConv (H →ₐ[R] A) := MonoidHom.mk' (fun x ↦ c x) fun x y ↦ by
-    rw [Subgroup.coe_mul, c.apply_mul, MonoidHom.mem_ker.1 x.property, MulAut.one_apply]
+  let g : α.ker →* WithConv (H →ₐ[R] A) := CrossedCocycle.equivMonoidHom <|
+    c.comapOfEq α.ker.subtype <| MonoidHom.ext fun x ↦ MonoidHom.mem_ker.1 x.property
   have hg {x} (hx : x ∈ α.ker) : g ⟨x, hx⟩ = c x := by simp [g]
   have hclass {x y : α.ker} (hx : toWeil Δ x ∈ N) (hy : toWeil Δ y ∈ N)
       (h : toTame Δ x = toTame Δ y) : g x = g y := by

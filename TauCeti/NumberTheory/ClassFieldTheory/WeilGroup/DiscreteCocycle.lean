@@ -253,12 +253,12 @@ theorem exists_isLocallyConstant_comap_toWeil_eq_iff {φ : WeilGroup K}
   have hβN (x : WeilDiscretization Δ) (hx : toWeil Δ x ∈ N) : β (toWeil Δ x) = 1 :=
     MonoidHom.mem_ker.1 (hNβ hx)
   -- On the preimage of `N` in `W_K⁰`, the cocycle `c` is a homomorphism.
-  let f : N.comap (toWeil Δ) →* H := MonoidHom.mk' (fun x ↦ c x) fun x y ↦ by
-    simp [c.apply_mul, hβN x x.property]
+  let f : N.comap (toWeil Δ) →* H := CrossedCocycle.equivMonoidHom <|
+    c.comapOfEq (N.comap (toWeil Δ)).subtype <| MonoidHom.ext fun x ↦ hβN x x.property
   have : Finite f.range := by
     refine Set.Finite.to_subtype (hfin.subset ?_)
     rintro _ ⟨⟨x, hx⟩, rfl⟩
-    exact ⟨x, by simpa [ker_weilDegree] using hNI hx, rfl⟩
+    exact ⟨x, by simpa [ker_weilDegree] using hNI hx, by simp [f]⟩
   -- Near `1`, the values of `c` are powers of values in the finite group `f.range`, so trivial.
   obtain ⟨V, hV, hVx⟩ := Filter.mem_comap.1 <| eventually_exists_apply_eq_pow hφ hτ hΔ (c := c)
     hNo hβN (fun w hw ↦ hNc w (by simpa using hw)) (Nat.card_pos (α := f.range)).ne'

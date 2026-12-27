@@ -12,11 +12,12 @@ import TauCeti.GroupTheory.CrossedCocycle.Continuous
 /-!
 # L-parameters that are trivial on an open normal subgroup
 
-Let `Γ` be a topological group with a continuous homomorphism `η` to a discrete group `Q` that acts
-on an affine group `G`, and let `N` be an open normal subgroup of `Γ` on which the action is
+Let `Γ` be a topological group with a continuous homomorphism `η` to a topological group `Q` that
+acts on an affine group `G`, and let `N` be an open normal subgroup of `Γ` on which the action is
 trivial. The quotient `Γ ⧸ N` is discrete, so there is no continuity condition on its crossed
 cocycles. Hence the L-parameters of `Γ` that are trivial on `N` are the crossed cocycles of the
-abstract group `Γ ⧸ N`, by inflation. This is compatible with change of coefficients and with gauge.
+abstract group `Γ ⧸ N`, by inflation. This is compatible with change of coefficients and, if `Q` is
+discrete, with gauge.
 
 As in `TauCeti/GroupTheory/CrossedCocycle/Inflation.lean`, the action `ρ'` of `Γ ⧸ N` is given with
 a hypothesis that it induces the action of `Γ`.
