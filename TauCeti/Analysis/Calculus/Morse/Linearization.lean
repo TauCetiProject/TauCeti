@@ -61,6 +61,8 @@ results that identify the operator as the derivative of the gradient and prove s
 * `TauCeti.hessianOperator_congr_of_eventuallyEq`: the operator depends only on the germ of the
   function at the point.
 * `TauCeti.hessianOperator_neg`: the Hessian operator of `-f` is the negative of that of `f`.
+* `TauCeti.hessianOperator_const_smul`, `ContDiffAt.hessianOperator_add` and
+  `TauCeti.hessianOperator_sum`: the Hessian operator is linear in the function.
 * `ContDiff.contDiff_hessianOperator`: the Hessian operator of a `C^{m+2}` function is `Cᵐ`.
 * `ContDiffAt.isSelfAdjoint_hessianOperator`: symmetry of the second derivative becomes
   self-adjointness of the Hessian operator.
@@ -188,6 +190,31 @@ theorem hessianOperator_neg (f : E → ℝ) (x : E) :
   ext v
   refine ext_inner_right ℝ fun w ↦ ?_
   simp [h, fderiv_neg]
+
+/-- The Hessian operator of `c • f` is `c` times the Hessian operator of `f`, with no regularity
+assumption: both sides use Mathlib's totalized derivatives. -/
+@[simp]
+theorem hessianOperator_const_smul (c : ℝ) (f : E → ℝ) (x : E) :
+    hessianOperator (c • f) x = c • hessianOperator f x := by
+  ext v
+  refine ext_inner_right ℝ fun w ↦ ?_
+  simp [fderiv_fderiv_const_smul, real_inner_smul_left]
+
+/-- The Hessian operator is additive at a point where both functions are `C²`. -/
+theorem _root_.ContDiffAt.hessianOperator_add (hf : ContDiffAt ℝ 2 f x) (hg : ContDiffAt ℝ 2 g x) :
+    hessianOperator (f + g) x = hessianOperator f x + hessianOperator g x := by
+  ext v
+  refine ext_inner_right ℝ fun w ↦ ?_
+  simp [fderiv_fderiv_add hf hg, inner_add_left]
+
+/-- The Hessian operator of a finite sum of functions that are `C²` at a point is the sum of their
+Hessian operators there. -/
+theorem hessianOperator_sum {ι : Type*} {s : Finset ι} {f : ι → E → ℝ}
+    (hf : ∀ i ∈ s, ContDiffAt ℝ 2 (f i) x) :
+    hessianOperator (∑ i ∈ s, f i) x = ∑ i ∈ s, hessianOperator (f i) x := by
+  ext v
+  refine ext_inner_right ℝ fun w ↦ ?_
+  simp [fderiv_fderiv_sum hf, sum_inner, _root_.sum_apply]
 
 end TauCeti
 

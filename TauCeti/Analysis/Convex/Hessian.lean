@@ -40,6 +40,7 @@ the positivity criterion and `ConvexOn.isPositive_of_hasFDerivAt_gradient` are c
 * `TauCeti.isPositive_of_hasFDerivAt_gradient` and
   `ConvexOn.isPositive_of_hasFDerivAt_gradient` — the Hessian of a convex function, extended-real
   or real-valued, is a positive operator;
+* `ConvexOn.isPositive_hessianOperator` — the same for `hessianOperator` at a `C²` point;
 * `StrongConvexOn.isInvertible_hessianOperator` — a positive strong convexity modulus
   gives an invertible Hessian at interior points of twice differentiability;
 * `Convex.strongConvexOn_of_hasFDerivAt_gradient` — a function whose Hessian is bounded below by
@@ -117,6 +118,15 @@ theorem _root_.ConvexOn.isPositive_of_hasFDerivAt_gradient {s : Set E} {F : E �
   · rwa [setOf_ite_ne_top, isOpen_interior.interior_eq]
   · filter_upwards [hd, hF'.eventuallyEq_nhds] with y hy hFy
     exact hy.congr_of_eventuallyEq hFy
+
+/-- The Hessian operator of a real convex function is positive at every interior point of the domain
+at which the function is `C²`. -/
+theorem _root_.ConvexOn.isPositive_hessianOperator {s : Set E} {F : E → ℝ} (hF : ConvexOn ℝ s F)
+    {x : E} (hx : s ∈ 𝓝 x) (hF₂ : ContDiffAt ℝ 2 F x) :
+    (hessianOperator F x : E →ₗ[ℝ] E).IsPositive :=
+  hF.isPositive_of_hasFDerivAt_gradient hx
+    ((hF₂.eventually (by simp)).mono fun _ hy => hy.differentiableAt two_ne_zero)
+    hF₂.hasFDerivAt_gradient
 
 /-- At an interior point where the derivative is differentiable, the Hessian operator of a
 strongly convex function with positive modulus is invertible, even in infinite dimension. -/

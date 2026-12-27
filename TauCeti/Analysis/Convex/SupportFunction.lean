@@ -58,8 +58,10 @@ space satisfies these hypotheses (`TauCeti.fenchelConjugate_innerₗ_supportFunc
   (`Set.realSupportFunction_convexHull`, `Set.realSupportFunction_closure`), is attained on
   nonempty compact sets (`IsCompact.isGreatest_realSupportFunction`), is nonnegatively
   homogeneous in the direction (`Set.realSupportFunction_smul_right`), and satisfies the
-  closed-ball estimate `Set.abs_realSupportFunction_sub_le_of_subset_closedBall`, so it is
-  continuous for bounded sets (`Set.continuous_realSupportFunction`). It transforms under
+  closed-ball estimate `Set.abs_realSupportFunction_sub_le_of_subset_closedBall`, so for bounded
+  sets it is Lipschitz (`Set.exists_lipschitzWith_realSupportFunction`) and continuous
+  (`Set.continuous_realSupportFunction`); it is then also convex
+  (`Set.convexOn_realSupportFunction`). It transforms under
   linear isometries by `Set.realSupportFunction_image_linearIsometryEquiv`, and the support
   function of a closed ball is `Set.realSupportFunction_closedBall`. The support function of a
   pair of points and of a segment is the larger of the two endpoint values
@@ -457,16 +459,33 @@ theorem abs_realSupportFunction_sub_le_of_subset_closedBall {R : ℝ}
     linarith
   exact abs_sub_le_iff.mpr ⟨hsub u v, norm_sub_rev v u ▸ hsub v u⟩
 
-/-- The real support function of a bounded set is continuous: it is Lipschitz with constant the
-radius of a ball about zero containing the set. -/
-theorem continuous_realSupportFunction (hK : Bornology.IsBounded K) :
-    Continuous (realSupportFunction K) := by
+/-- The real support function of a bounded set is Lipschitz. -/
+theorem exists_lipschitzWith_realSupportFunction (hK : Bornology.IsBounded K) :
+    ∃ L, LipschitzWith L (realSupportFunction K) := by
   obtain ⟨R, hR⟩ := hK.subset_closedBall 0
   have hR' : K ⊆ Metric.closedBall (0 : E) (max R 0) :=
     hR.trans (Metric.closedBall_subset_closedBall (le_max_left _ _))
-  refine (LipschitzWith.of_dist_le_mul (K := (max R 0).toNNReal) fun u v ↦ ?_).continuous
+  refine ⟨(max R 0).toNNReal, LipschitzWith.of_dist_le_mul fun u v ↦ ?_⟩
   rw [Real.dist_eq, dist_eq_norm, Real.coe_toNNReal _ (le_max_right _ _)]
   exact abs_realSupportFunction_sub_le_of_subset_closedBall hR' (le_max_right _ _) u v
+
+/-- The real support function of a bounded set is continuous. -/
+theorem continuous_realSupportFunction (hK : Bornology.IsBounded K) :
+    Continuous (realSupportFunction K) :=
+  (exists_lipschitzWith_realSupportFunction hK).elim fun _ h ↦ h.continuous
+
+/-- The real support function of a bounded set is convex. -/
+theorem convexOn_realSupportFunction (hK : Bornology.IsBounded K) :
+    ConvexOn ℝ univ (realSupportFunction K) := by
+  obtain rfl | hne := K.eq_empty_or_nonempty
+  · rw [funext (realSupportFunction_empty (E := E))]
+    exact convexOn_const 0 convex_univ
+  have hb (u : E) : BddAbove ((fun x ↦ ⟪x, u⟫) '' K) := (hK.image_inner u).bddAbove
+  refine ⟨convex_univ, fun u _ v _ a b ha hb' _ ↦ ?_⟩
+  refine (realSupportFunction_le_iff hne (hb _)).2 fun x hx ↦ ?_
+  rw [inner_add_right, real_inner_smul_right, real_inner_smul_right, smul_eq_mul, smul_eq_mul]
+  exact add_le_add (mul_le_mul_of_nonneg_left (le_realSupportFunction hx (hb u)) ha)
+    (mul_le_mul_of_nonneg_left (le_realSupportFunction hx (hb v)) hb')
 
 /-- The real support function of the image of a set under a linear isometric equivalence `f` is
 the support function of the set, read in the direction `f.symm u`. -/

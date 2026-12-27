@@ -1,0 +1,317 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Analysis.InnerProductSpace.PiL2
+public import Mathlib.MeasureTheory.Integral.Bochner.Basic
+public import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
+public import TauCeti.Analysis.Calculus.Morse.Linearization
+public import TauCeti.Analysis.Convex.MixedVolume.Basic
+public import TauCeti.Analysis.Convex.SupportFunction
+public import TauCeti.LinearAlgebra.Matrix.Determinant.MixedDiscriminant
+import TauCeti.Analysis.Convex.MongeAmpere.SupportFunction
+import TauCeti.Analysis.Normed.Operator.ContinuousLinearEquiv
+
+/-!
+# Minkowski's theorem on mixed volumes
+
+Minkowski's theorem says that the volume of a Minkowski combination `∑ c i • P i` of nonempty
+bounded convex sets with coefficients `c i ≥ 0` is a homogeneous polynomial of degree `n` in the
+coefficients, whose coefficients are the mixed volumes of the `P i`
+(`TauCeti.factorial_mul_volume_sum_smul`). It follows that on nonempty bounded convex sets the
+mixed volume is additive and positively homogeneous in each argument
+(`TauCeti.mixedVolume_update_add_smul`), and it is nonnegative (`TauCeti.mixedVolume_nonneg`). In
+particular all this holds for polytopes, the convex hulls of nonempty finite sets.
+
+The proof represents the mixed volume as an integral. Let `φ i` be a convex `C²` function on `ℝⁿ`
+at bounded distance from the support function of `P i`. For every `c i ≥ 0` the function
+`∑ c i φ i` is convex and at bounded distance from the support function of `∑ c i • P i`, whose
+volume is therefore `∫ det (∑ c i D²(φ i))`
+(`TauCeti.integral_det_hessianOperator_eq_of_abs_sub_realSupportFunction_le`). Polarizing the
+determinant gives
+
+  `mixedVolume P = ∫ mixedDiscriminant (D²(φ 1), …, D²(φ n))`
+
+(`TauCeti.mixedVolume_eq_integral_mixedDiscriminant`), and the properties of the mixed volume are
+those of the mixed discriminant of positive semidefinite matrices.
+
+## Main results
+
+* `TauCeti.mixedVolume_eq_integral_mixedDiscriminant`: the mixed volume is the integral of the
+  mixed discriminant of the Hessians of functions near the support functions.
+* `TauCeti.factorial_mul_volume_sum_smul`: Minkowski's theorem.
+* `TauCeti.mixedVolume_update_add_smul`: multiadditivity and positive homogeneity.
+* `TauCeti.mixedVolume_nonneg`: nonnegativity.
+
+## References
+
+* H. Minkowski, *Theorie der konvexen Körper, insbesondere Begründung ihres Oberflächenbegriffs*,
+  Gesammelte Abhandlungen II, Teubner, 1911, 131–229.
+* M. Gromov, *Convex sets and Kähler manifolds*, in *Advances in Differential Geometry and
+  Topology*, World Scientific, 1990, 1–38, for the proof through gradient images of sums of convex
+  functions.
+* P. Mondal, *How many zeroes? Counting the number of solutions of systems of polynomials via
+  geometry at infinity*, CMS/CAIMS Books in Mathematics 2, Springer, 2021 (arXiv:1806.05346),
+  Theorem D.8, for the statement for polytopes.
+* The statements for convex bodies, in the normalization `V(K, …, K) = vol K`, are also formalized
+  in google-deepmind/formal-papers (`PaperLib/Geometry/Convex/MixedVolume/`).
+-/
+
+public section
+
+open Bornology MeasureTheory Set
+open scoped Finset Pointwise
+
+namespace TauCeti
+
+variable {n : ℕ}
+
+/-- The matrix of the Hessian of `φ` at `x` in the standard basis. -/
+private noncomputable def hessMatrix (φ : EuclideanSpace ℝ (Fin n) → ℝ)
+    (x : EuclideanSpace ℝ (Fin n)) : Matrix (Fin n) (Fin n) ℝ :=
+  LinearMap.toMatrix (EuclideanSpace.basisFun (Fin n) ℝ).toBasis
+    (EuclideanSpace.basisFun (Fin n) ℝ).toBasis (hessianOperator φ x).toLinearMap
+
+private theorem hessMatrix_smul (c : ℝ) (φ : EuclideanSpace ℝ (Fin n) → ℝ)
+    (x : EuclideanSpace ℝ (Fin n)) : hessMatrix (c • φ) x = c • hessMatrix φ x := by
+  simp [hessMatrix]
+
+private theorem hessMatrix_sum {ι : Type*} {s : Finset ι} {φ : ι → EuclideanSpace ℝ (Fin n) → ℝ}
+    (hφ : ∀ i ∈ s, ContDiff ℝ 2 (φ i)) (x : EuclideanSpace ℝ (Fin n)) :
+    hessMatrix (∑ i ∈ s, φ i) x = ∑ i ∈ s, hessMatrix (φ i) x := by
+  simp [hessMatrix, hessianOperator_sum fun i hi => (hφ i hi).contDiffAt,
+    ContinuousLinearMap.toLinearMap_sum]
+
+/-- `φ` is a potential of `P`: a convex `C²` function at bounded distance from the support function
+of the nonempty bounded convex set `P`, read in Euclidean space. -/
+private structure IsPotential (φ : EuclideanSpace ℝ (Fin n) → ℝ) (P : Set (Fin n → ℝ)) :
+    Prop where
+  convex : Convex ℝ P
+  nonempty : P.Nonempty
+  isBounded : IsBounded P
+  contDiff : ContDiff ℝ 2 φ
+  convexOn : ConvexOn ℝ univ φ
+  exists_bound : ∃ C, ∀ x, |φ x - realSupportFunction (WithLp.toLp 2 '' P) x| ≤ C
+
+/-- Passing to Euclidean space preserves boundedness. -/
+private theorem isBounded_image_toLp {P : Set (Fin n → ℝ)} (hP : IsBounded P) :
+    IsBounded (WithLp.toLp 2 '' P : Set (EuclideanSpace ℝ (Fin n))) :=
+  (EuclideanSpace.equiv (Fin n) ℝ).symm.isBounded_image_iff.2 hP
+
+private theorem exists_isPotential {P : Set (Fin n → ℝ)} (hP : Convex ℝ P) (hne : P.Nonempty)
+    (hb : IsBounded P) : ∃ φ, IsPotential φ P := by
+  obtain ⟨φ, hφ, hconv, hd⟩ :=
+    (isBounded_image_toLp hb).exists_contDiff_convexOn_abs_sub_realSupportFunction_le
+  exact ⟨φ, hP, hne, hb, hφ.of_le (by norm_cast), hconv, 1, hd⟩
+
+namespace IsPotential
+
+variable {φ ψ : EuclideanSpace ℝ (Fin n) → ℝ} {P Q : Set (Fin n → ℝ)}
+
+private theorem zero : IsPotential (0 : EuclideanSpace ℝ (Fin n) → ℝ) 0 where
+  convex := convex_singleton 0
+  nonempty := singleton_nonempty 0
+  isBounded := isBounded_singleton
+  contDiff := contDiff_const
+  convexOn := convexOn_const 0 convex_univ
+  exists_bound := ⟨0, fun x => by simp [← singleton_zero]⟩
+
+private theorem add (hφ : IsPotential φ P) (hψ : IsPotential ψ Q) :
+    IsPotential (φ + ψ) (P + Q) where
+  convex := hφ.convex.add hψ.convex
+  nonempty := hφ.nonempty.add hψ.nonempty
+  isBounded := hφ.isBounded.add hψ.isBounded
+  contDiff := hφ.contDiff.add hψ.contDiff
+  convexOn := hφ.convexOn.add hψ.convexOn
+  exists_bound := by
+    obtain ⟨C, hC⟩ := hφ.exists_bound
+    obtain ⟨D, hD⟩ := hψ.exists_bound
+    refine ⟨C + D, fun x => ?_⟩
+    have himage : (WithLp.toLp 2 '' (P + Q) : Set (EuclideanSpace ℝ (Fin n))) =
+        WithLp.toLp 2 '' P + WithLp.toLp 2 '' Q :=
+      image_add (EuclideanSpace.equiv (Fin n) ℝ).symm
+    rw [himage, realSupportFunction_add_of_bddAbove (hφ.nonempty.image _) (hψ.nonempty.image _) x
+      ((isBounded_image_toLp hφ.isBounded).image_inner x).bddAbove
+      ((isBounded_image_toLp hψ.isBounded).image_inner x).bddAbove, Pi.add_apply, add_sub_add_comm]
+    exact (abs_add_le _ _).trans (add_le_add (hC x) (hD x))
+
+private theorem smul (hφ : IsPotential φ P) {c : ℝ} (hc : 0 ≤ c) :
+    IsPotential (c • φ) (c • P) where
+  convex := hφ.convex.smul c
+  nonempty := hφ.nonempty.smul_set
+  isBounded := hφ.isBounded.smul₀ c
+  contDiff := hφ.contDiff.const_smul c
+  convexOn := hφ.convexOn.smul hc
+  exists_bound := by
+    obtain ⟨C, hC⟩ := hφ.exists_bound
+    refine ⟨c * C, fun x => ?_⟩
+    have himage : (WithLp.toLp 2 '' (c • P) : Set (EuclideanSpace ℝ (Fin n))) =
+        c • WithLp.toLp 2 '' P :=
+      image_smul_set (EuclideanSpace.equiv (Fin n) ℝ).symm c P
+    rw [himage, realSupportFunction_smul _ x hc, Pi.smul_apply, smul_eq_mul, ← mul_sub, abs_mul,
+      abs_of_nonneg hc]
+    exact mul_le_mul_of_nonneg_left (hC x) hc
+
+private theorem sum {ι : Type*} {s : Finset ι} {φ : ι → EuclideanSpace ℝ (Fin n) → ℝ}
+    {P : ι → Set (Fin n → ℝ)} (h : ∀ i ∈ s, IsPotential (φ i) (P i)) :
+    IsPotential (∑ i ∈ s, φ i) (∑ i ∈ s, P i) := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simpa using zero
+  | insert a s ha ih =>
+    rw [Finset.forall_mem_insert] at h
+    rw [Finset.sum_insert ha, Finset.sum_insert ha]
+    exact h.1.add (ih h.2)
+
+private theorem posSemidef (hφ : IsPotential φ P) (x : EuclideanSpace ℝ (Fin n)) :
+    (hessMatrix φ x).PosSemidef :=
+  (LinearMap.posSemidef_toMatrix_iff _).2
+    (hφ.convexOn.isPositive_hessianOperator Filter.univ_mem hφ.contDiff.contDiffAt)
+
+private theorem integrable_det (hφ : IsPotential φ P) :
+    Integrable fun x => (hessMatrix φ x).det := by
+  obtain ⟨C, hC⟩ := hφ.exists_bound
+  simpa only [hessMatrix, LinearMap.det_toMatrix, ContinuousLinearMap.det] using
+    integrable_det_hessianOperator_of_abs_sub_realSupportFunction_le volume
+      (hφ.convex.linear_image (EuclideanSpace.equiv (Fin n) ℝ).symm.toLinearMap)
+      (hφ.nonempty.image _) (isBounded_image_toLp hφ.isBounded) hφ.convexOn hφ.contDiff hC
+
+private theorem integral_det (hφ : IsPotential φ P) :
+    ∫ x, (hessMatrix φ x).det = volume.real P := by
+  obtain ⟨C, hC⟩ := hφ.exists_bound
+  simp only [hessMatrix, LinearMap.det_toMatrix]
+  rw [integral_det_hessianOperator_eq_of_abs_sub_realSupportFunction_le volume
+    (hφ.convex.linear_image (EuclideanSpace.equiv (Fin n) ℝ).symm.toLinearMap)
+    (hφ.nonempty.image _) (isBounded_image_toLp hφ.isBounded) hφ.convexOn hφ.contDiff hC]
+  have himage : (WithLp.toLp 2 '' P : Set (EuclideanSpace ℝ (Fin n))) =
+      (MeasurableEquiv.toLp 2 (Fin n → ℝ)).symm ⁻¹' P :=
+    (MeasurableEquiv.toLp 2 (Fin n → ℝ)).image_eq_preimage_symm P
+  exact congrArg ENNReal.toReal ((congrArg volume himage).trans
+    ((PiLp.volume_preserving_ofLp (Fin n)).measure_preimage_equiv
+      (f := (MeasurableEquiv.toLp 2 (Fin n → ℝ)).symm) P))
+
+end IsPotential
+
+section Integral
+
+variable {φ : Fin n → EuclideanSpace ℝ (Fin n) → ℝ} {P : Fin n → Set (Fin n → ℝ)}
+
+/-- The mixed discriminant of the Hessians of potentials, as a signed sum of determinants of
+Hessians of potentials. -/
+private theorem mixedDiscriminant_hessMatrix (h : ∀ i, IsPotential (φ i) (P i))
+    (x : EuclideanSpace ℝ (Fin n)) :
+    Matrix.mixedDiscriminant (Fin n) ℝ (fun i => hessMatrix (φ i) x) =
+      ∑ I : Finset (Fin n), (-1) ^ (n + #I) * (hessMatrix (∑ i ∈ I, φ i) x).det := by
+  simp only [Matrix.mixedDiscriminant_eq_sum_neg_one_pow, Fintype.card_fin,
+    hessMatrix_sum fun i _ => (h i).contDiff]
+
+private theorem integrable_mixedDiscriminant (h : ∀ i, IsPotential (φ i) (P i)) :
+    Integrable fun x => Matrix.mixedDiscriminant (Fin n) ℝ fun i => hessMatrix (φ i) x := by
+  simp only [mixedDiscriminant_hessMatrix h]
+  exact integrable_finsetSum _ fun I _ =>
+    (IsPotential.sum fun i _ => h i).integrable_det.const_mul _
+
+private theorem mixedVolume_eq_integral (h : ∀ i, IsPotential (φ i) (P i)) :
+    mixedVolume P =
+      ∫ x, Matrix.mixedDiscriminant (Fin n) ℝ fun i => hessMatrix (φ i) x := by
+  have hs (I : Finset (Fin n)) := IsPotential.sum (s := I) fun i _ => h i
+  simp only [mixedDiscriminant_hessMatrix h]
+  rw [integral_finsetSum _ fun I _ => (hs I).integrable_det.const_mul _, mixedVolume_def]
+  exact Finset.sum_congr rfl fun I _ => by rw [integral_const_mul, (hs I).integral_det]
+
+/-- **The mixed volume as an integral of mixed discriminants.** Let `P i` be nonempty bounded convex
+sets and let `φ i` be convex `C²` functions on `ℝⁿ` at bounded distance from their support
+functions. Then the mixed volume of the `P i` is the integral over `ℝⁿ` of the mixed discriminant
+of the Hessian matrices of the `φ i`. -/
+theorem mixedVolume_eq_integral_mixedDiscriminant (hP : ∀ i, Convex ℝ (P i))
+    (hne : ∀ i, (P i).Nonempty) (hb : ∀ i, IsBounded (P i)) (hφ : ∀ i, ContDiff ℝ 2 (φ i))
+    (hconv : ∀ i, ConvexOn ℝ univ (φ i))
+    (hd : ∀ i, ∃ C, ∀ x, |φ i x - realSupportFunction (WithLp.toLp 2 '' P i) x| ≤ C) :
+    mixedVolume P = ∫ x, Matrix.mixedDiscriminant (Fin n) ℝ fun i =>
+      LinearMap.toMatrix (EuclideanSpace.basisFun (Fin n) ℝ).toBasis
+        (EuclideanSpace.basisFun (Fin n) ℝ).toBasis (hessianOperator (φ i) x).toLinearMap :=
+  mixedVolume_eq_integral fun i => ⟨hP i, hne i, hb i, hφ i, hconv i, hd i⟩
+
+end Integral
+
+/-- **Minkowski's theorem.** For nonempty bounded convex sets `P i` and coefficients `c i ≥ 0`,
+`n!` times the volume of the Minkowski combination `∑ i, c i • P i` is the homogeneous polynomial
+of degree `n` in the `c i` with the mixed volumes of the `P i` as coefficients. -/
+theorem factorial_mul_volume_sum_smul {ι : Type*} [Fintype ι] {P : ι → Set (Fin n → ℝ)}
+    (hP : ∀ i, Convex ℝ (P i)) (hne : ∀ i, (P i).Nonempty) (hb : ∀ i, IsBounded (P i))
+    {c : ι → ℝ} (hc : ∀ i, 0 ≤ c i) :
+    n.factorial * volume.real (∑ i, c i • P i) =
+      ∑ w : Fin n → ι, (∏ k, c (w k)) * mixedVolume (P ∘ w) := by
+  choose φ hφ using fun i => exists_isPotential (hP i) (hne i) (hb i)
+  have hsum : IsPotential (∑ i, c i • φ i) (∑ i, c i • P i) :=
+    IsPotential.sum fun i _ => (hφ i).smul (hc i)
+  -- Expand the mixed discriminant on the diagonal at the Hessian of `∑ i, c i • φ i`.
+  have hexpand (x : EuclideanSpace ℝ (Fin n)) :
+      n.factorial * (hessMatrix (∑ i, c i • φ i) x).det =
+        ∑ w : Fin n → ι, (∏ k, c (w k)) *
+          Matrix.mixedDiscriminant (Fin n) ℝ fun k => hessMatrix (φ (w k)) x := by
+    have h := Matrix.mixedDiscriminant_const (hessMatrix (∑ i, c i • φ i) x)
+    rw [Fintype.card_fin] at h
+    rw [← h, hessMatrix_sum fun i _ => ((hφ i).smul (hc i)).contDiff,
+      MultilinearMap.map_sum _ fun (_ : Fin n) i => hessMatrix (c i • φ i) x]
+    refine Finset.sum_congr rfl fun w _ => ?_
+    simp only [hessMatrix_smul]
+    exact MultilinearMap.map_smul_univ _ (fun k => c (w k)) fun k => hessMatrix (φ (w k)) x
+  rw [← hsum.integral_det, ← integral_const_mul]
+  simp only [hexpand]
+  rw [integral_finsetSum _ fun w _ =>
+    (integrable_mixedDiscriminant fun k => hφ (w k)).const_mul _]
+  refine Finset.sum_congr rfl fun w _ => ?_
+  rw [integral_const_mul, mixedVolume_eq_integral (P := P ∘ w) fun k => hφ (w k)]
+
+/-- **Multiadditivity of the mixed volume.** On nonempty bounded convex sets the mixed volume is
+additive and positively homogeneous in each argument, for Minkowski combinations with nonnegative
+coefficients. -/
+theorem mixedVolume_update_add_smul {P : Fin n → Set (Fin n → ℝ)} (j : Fin n)
+    (hP : ∀ i ≠ j, Convex ℝ (P i)) (hne : ∀ i ≠ j, (P i).Nonempty)
+    (hb : ∀ i ≠ j, IsBounded (P i)) {Q R : Set (Fin n → ℝ)} (hQ : Convex ℝ Q) (hQne : Q.Nonempty)
+    (hQb : IsBounded Q) (hR : Convex ℝ R) (hRne : R.Nonempty) (hRb : IsBounded R) {a b : ℝ}
+    (ha : 0 ≤ a) (hb' : 0 ≤ b) :
+    mixedVolume (Function.update P j (a • Q + b • R)) =
+      a * mixedVolume (Function.update P j Q) + b * mixedVolume (Function.update P j R) := by
+  have hex (i : Fin n) : ∃ φ, i ≠ j → IsPotential φ (P i) := by
+    by_cases hi : i = j
+    · exact ⟨0, fun h => absurd hi h⟩
+    · exact (exists_isPotential (hP i hi) (hne i hi) (hb i hi)).imp fun _ h _ => h
+  choose φ hφ using hex
+  obtain ⟨ψ, hψ⟩ := exists_isPotential hQ hQne hQb
+  obtain ⟨χ, hχ⟩ := exists_isPotential hR hRne hRb
+  have hupdate {θ : EuclideanSpace ℝ (Fin n) → ℝ} {S : Set (Fin n → ℝ)} (hθ : IsPotential θ S)
+      (i : Fin n) : IsPotential (Function.update φ j θ i) (Function.update P j S i) := by
+    by_cases hi : i = j
+    · subst hi
+      simpa using hθ
+    · simpa [hi] using hφ i hi
+  have hmatrix (θ : EuclideanSpace ℝ (Fin n) → ℝ) (x : EuclideanSpace ℝ (Fin n)) :
+      (fun i => hessMatrix (Function.update φ j θ i) x) =
+        Function.update (fun i => hessMatrix (φ i) x) j (hessMatrix θ x) :=
+    funext fun i => Function.apply_update (fun _ θ => hessMatrix θ x) φ j θ i
+  have hadd (x : EuclideanSpace ℝ (Fin n)) :
+      hessMatrix (a • ψ + b • χ) x = a • hessMatrix ψ x + b • hessMatrix χ x := by
+    simp [hessMatrix, ((hψ.smul ha).contDiff.contDiffAt).hessianOperator_add
+      (hχ.smul hb').contDiff.contDiffAt]
+  rw [mixedVolume_eq_integral (hupdate ((hψ.smul ha).add (hχ.smul hb'))),
+    mixedVolume_eq_integral (hupdate hψ), mixedVolume_eq_integral (hupdate hχ),
+    ← integral_const_mul, ← integral_const_mul,
+    ← integral_add ((integrable_mixedDiscriminant (hupdate hψ)).const_mul a)
+      ((integrable_mixedDiscriminant (hupdate hχ)).const_mul b)]
+  simp only [hmatrix, hadd, MultilinearMap.map_update_add, MultilinearMap.map_update_smul,
+    smul_eq_mul, RingHom.id_apply]
+
+/-- The mixed volume of nonempty bounded convex sets is nonnegative. -/
+theorem mixedVolume_nonneg {P : Fin n → Set (Fin n → ℝ)} (hP : ∀ i, Convex ℝ (P i))
+    (hne : ∀ i, (P i).Nonempty) (hb : ∀ i, IsBounded (P i)) : 0 ≤ mixedVolume P := by
+  choose φ hφ using fun i => exists_isPotential (hP i) (hne i) (hb i)
+  rw [mixedVolume_eq_integral hφ]
+  exact integral_nonneg fun x =>
+    Matrix.mixedDiscriminant_nonneg fun i => (hφ i).posSemidef x
+
+end TauCeti
