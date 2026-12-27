@@ -22,7 +22,7 @@ totally real field.
 * `AddMonoidHom.nonneg_of_finite_setOf_le`: such an `ℓ` is nonnegative; finiteness of the single
   sublevel set `{ℓ ≤ 0}` suffices. No cancellation in `A` is needed.
 * `AddMonoidHom.finite_setOf_add_eq`: every element has only finitely many decompositions.
-* `Finset.antidiagonalOfFiniteLevels`: hence `A` carries a `Finset.HasAntidiagonal` structure.
+* `Finset.antidiagonalOfFiniteSublevels`: hence `A` carries a `Finset.HasAntidiagonal` structure.
   Since that structure is a subsingleton, it agrees with any other one on `A`.
 
 This is the hypothesis under which the formal series `R⟦A⟧` of all functions `A → R`, Mathlib's
@@ -68,7 +68,7 @@ theorem AddMonoidHom.finite_setOf_add_eq (hℓ : ∀ c : M, {a | ℓ a ≤ c}.Fi
 `ℓ : A →+ M` whose sublevel sets are finite: the antidiagonal of `n` is the finite set of pairs
 adding up to `n` (`AddMonoidHom.finite_setOf_add_eq`). Use it with `letI` or to define an
 instance. -/
-noncomputable abbrev Finset.antidiagonalOfFiniteLevels (ℓ : A →+ M)
+noncomputable abbrev Finset.antidiagonalOfFiniteSublevels (ℓ : A →+ M)
     (hℓ : ∀ c : M, {a | ℓ a ≤ c}.Finite) : HasAntidiagonal A where
   antidiagonal n := (ℓ.finite_setOf_add_eq hℓ n).toFinset
   mem_antidiagonal := by simp

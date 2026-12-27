@@ -34,7 +34,7 @@ result `TauCeti.NovikovSeries.instIsDomain` for Novikov series, which compares l
 applies to every submonoid `P` of a `ℚ`-vector space admitting such an `ℓ` (such a `P` has unique
 sums), over a domain `S` that is a ring.
 
-Every monoid with such an `ℓ` has finite decompositions (`Finset.antidiagonalOfFiniteLevels`); by
+Every monoid with such an `ℓ` has finite decompositions (`Finset.antidiagonalOfFiniteSublevels`); by
 subsingletonness of `Finset.HasAntidiagonal`, the results here apply to whichever structure is
 given.
 

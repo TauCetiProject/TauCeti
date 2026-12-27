@@ -8,7 +8,7 @@ module
 public import Mathlib.Algebra.TotalMonoidAlgebra.Defs
 public import Mathlib.GroupTheory.Finiteness
 public import Mathlib.RingTheory.Finiteness.Basic
-public import TauCeti.Algebra.Order.Antidiag.FiniteLevels
+public import TauCeti.Algebra.Order.Antidiag.FiniteSublevels
 public import TauCeti.Algebra.TotalMonoidAlgebra.NovikovSeries
 public import TauCeti.NumberTheory.NumberField.TotallyPositive
 import Mathlib.Algebra.AffineMonoid.Irreducible
@@ -179,7 +179,7 @@ instance instSubsingletonAddUnitsTotallyPositiveCone (Λ : Submodule ℤ K) :
 
 /-- For a finitely generated `Λ`, only finitely many elements of `P_Λ` have trace at most `c`.
 With the trace, which is additive and positive on `Λ_+` (`NumberField.IsTotallyPositive.trace_pos`),
-this makes the trace a degree function with finite levels on `P_Λ`. -/
+this makes the trace a degree function with finite sublevel sets on `P_Λ`. -/
 theorem finite_setOf_mem_totallyPositiveCone_trace_le (hΛ : Λ.FG) (c : ℝ) :
     {ξ | ξ ∈ Λ.totallyPositiveCone ∧ (Algebra.trace ℚ K ξ : ℝ) ≤ c}.Finite := by
   -- `Λ` lies in the finitely generated `𝓞 K`-submodule spanned by its generators, and on `P_Λ` the
@@ -267,7 +267,7 @@ and `R⟦P_Λ⟧` is local when `R` is (`TotalAddMonoidAlgebra.instIsLocalRing`)
 noncomputable instance instHasAntidiagonalTotallyPositiveCone [Module.Finite ℤ Λ] :
     Finset.HasAntidiagonal Λ.totallyPositiveCone :=
   -- Both summands have trace at most the trace of their sum.
-  Finset.antidiagonalOfFiniteLevels Λ.totallyPositiveConeTrace
+  Finset.antidiagonalOfFiniteSublevels Λ.totallyPositiveConeTrace
     (finite_setOf_totallyPositiveConeTrace_le (Module.Finite.iff_fg.mp ‹_›))
 
 /-- For a finitely generated `Λ` and a domain `R`, the ring `R⟦P_Λ⟧` of formal series with

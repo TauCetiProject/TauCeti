@@ -14,7 +14,7 @@ public import Mathlib.Basic.Finite.Prod
 public import Mathlib.Data.Fintype.Pi
 public import Mathlib.Data.Int.Interval
 public import TauCeti.Algebra.BigOperators.Pi
-import TauCeti.Algebra.Order.Antidiag.FiniteLevels
+import TauCeti.Algebra.Order.Antidiag.FiniteSublevels
 
 /-!
 # Positive degree data
@@ -193,11 +193,11 @@ theorem finite_add_fiber (n : d.monoid) :
   (d.degree.comp d.monoid.subtype).finite_setOf_add_eq (by simpa using d.finite_setOf_degree_le) n
 
 /-- The finite addition fibers, packaged for Mathlib's convolution and power-series APIs: the
-structure `Finset.antidiagonalOfFiniteLevels` for the degree restricted to `d.monoid`.
+structure `Finset.antidiagonalOfFiniteSublevels` for the degree restricted to `d.monoid`.
 Use `letI := d.hasAntidiagonal` when working on the subtype `d.monoid`. -/
 @[instance_reducible]
 noncomputable def hasAntidiagonal : Finset.HasAntidiagonal d.monoid :=
-  Finset.antidiagonalOfFiniteLevels (d.degree.comp d.monoid.subtype)
+  Finset.antidiagonalOfFiniteSublevels (d.degree.comp d.monoid.subtype)
     (by simpa using d.finite_setOf_degree_le)
 
 /-- The nonzero allowed degrees are closed under addition. -/
