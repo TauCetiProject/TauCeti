@@ -33,6 +33,9 @@ specializations of the negative-binomial ones.
 
 ## Main results
 
+* `pgf_geometricMeasure_eq_one_sub` and `pgf_geometricMeasure_eq_inv` evaluate the generating
+  function on the full closed interval, including the zero-parameter law.
+
 * `geometricMeasure_singleton_eq_ofReal_mul_pow` writes the singleton masses as a geometric
   sequence in `ℝ≥0∞`.
 * `integral_id_map_cast_geometricMeasure` and `variance_id_map_cast_geometricMeasure` compute the
@@ -384,6 +387,41 @@ theorem pgf_geometricMeasure_zero (t : ℝ) : pgf id (geometricMeasure 0) t = 1 
   rw [geometricMeasure_zero]
   rw [measureReal_def, Measure.dirac_apply_of_mem (by simp)]
   simp
+
+/-- On `[-1, 1]`, the probability-generating function of `geometricMeasure p` has the
+fractional-linear form `1 - m * (1 - s) / (1 + m * (1 - s))` with `m = (1 - p) / p`, for every `p`
+in the unit interval (including `p = 0`, where `geometricMeasure 0 = dirac 0` and `m = 0`). -/
+theorem pgf_geometricMeasure_eq_one_sub (p : unitInterval) {s : ℝ} (hs : |s| ≤ 1) :
+    pgf id (geometricMeasure p) s =
+      1 - ((1 - (p : ℝ)) / p) * (1 - s) / (1 + ((1 - (p : ℝ)) / p) * (1 - s)) := by
+  rcases eq_or_ne p 0 with rfl | hp
+  · simp [pgf_geometricMeasure_zero]
+  · have hp0 : 0 < (p : ℝ) := unitInterval.coe_pos.mpr (unitInterval.pos_iff_ne_zero.mpr hp)
+    have hq0 : 0 ≤ 1 - (p : ℝ) := sub_nonneg.mpr (unitInterval.le_one p)
+    have ht : |(1 - (p : ℝ)) * s| < 1 := by
+      rw [abs_mul, abs_of_nonneg hq0]
+      calc (1 - (p : ℝ)) * |s| ≤ (1 - (p : ℝ)) * 1 := mul_le_mul_of_nonneg_left hs hq0
+        _ < 1 := by linarith
+    have hs1 : 0 ≤ 1 - s := sub_nonneg.mpr (abs_le.mp hs).right
+    have hden1 : 0 < 1 - (1 - (p : ℝ)) * s := by linarith [(abs_lt.mp ht).right]
+    have hden2 : 0 < 1 + (1 - (p : ℝ)) / p * (1 - s) := by positivity
+    rw [pgf_geometricMeasure hp ht]
+    field_simp [hp0.ne', hden1.ne', hden2.ne']
+    ring
+
+/-- On `[-1, 1]`, the probability-generating function of `geometricMeasure p` equals
+`(1 + ((1 - p) / p) * (1 - s))⁻¹`, for every `p` in the unit interval. -/
+theorem pgf_geometricMeasure_eq_inv (p : unitInterval) {s : ℝ} (hs : |s| ≤ 1) :
+    pgf id (geometricMeasure p) s = (1 + ((1 - (p : ℝ)) / p) * (1 - s))⁻¹ := by
+  rw [pgf_geometricMeasure_eq_one_sub p hs]
+  set x : ℝ := (1 - (p : ℝ)) / p * (1 - s)
+  have hden : 0 < 1 + x := by
+    have : 0 ≤ x := mul_nonneg
+      (div_nonneg (sub_nonneg.mpr (unitInterval.le_one p)) (unitInterval.nonneg p))
+      (sub_nonneg.mpr (abs_le.mp hs).right)
+    linarith
+  field_simp [hden.ne']
+  ring
 
 end Probability
 

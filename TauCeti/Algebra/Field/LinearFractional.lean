@@ -8,6 +8,9 @@ module
 public import Mathlib.Algebra.CharZero.Defs
 public import Mathlib.Algebra.Field.Basic
 public import Mathlib.Algebra.Ring.Hom.Defs
+public import Mathlib.Algebra.Ring.GeomSum
+public import Mathlib.Data.Set.Function
+import Mathlib.Tactic.NormNum
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Ring
@@ -29,6 +32,9 @@ the disc coordinates centred at a point and at its image, in
 `TauCeti/Analysis/Complex/UpperHalfPlane/DiscCoordinate.lean`.
 
 ## Main results
+
+* `TauCeti.iterate_eq_one_sub_of_fractionalLinear`: the iterates of a fractional-linear
+  map fixing one, provided the intermediate denominators are nonzero.
 
 * `TauCeti.one_add_div_one_sub_sub_mul_div_one_sub`: affine factors under the chart
   `u ↦ u / (1 - u)` over a division ring.
@@ -324,5 +330,45 @@ theorem one_sub_div_mul_one_sub_mul_inv_one_sub_div {𝕜 : Type*} [Field 𝕜] 
   rw [inv_mul_eq_div, one_sub_div hz₀, one_sub_div hz₀, inv_div, div_mul_div_cancel₀ hz₀]
   field_simp [sub_ne_zero.mpr hzz₀.symm]
   ring
+
+open Set Finset in
+/-- Closed-form `n`-th iterate of a fractional-linear map fixing `1` over an arbitrary field: if
+`f` preserves a set `S` and satisfies `f t = 1 - m * (1 - t) / (1 + α * (1 - t))` on `S`, then
+`f^[n] s = 1 - m ^ n * (1 - s) / (1 + α * (∑ k ∈ range n, m ^ k) * (1 - s))` for every `s ∈ S`
+whose strictly earlier denominators `1 + α * (∑ i ∈ range k, m ^ i) * (1 - s)` (`k < n`) are
+nonzero. -/
+theorem iterate_eq_one_sub_of_fractionalLinear {𝕜 : Type*} [Field 𝕜] {f : 𝕜 → 𝕜} {S : Set 𝕜}
+    {m α : 𝕜} (hmaps : MapsTo f S S)
+    (hf : ∀ t ∈ S, f t = 1 - m * (1 - t) / (1 + α * (1 - t))) (n : ℕ) {s : 𝕜} (hs : s ∈ S)
+    (hD : ∀ k < n, 1 + α * (∑ i ∈ range k, m ^ i) * (1 - s) ≠ 0) :
+    f^[n] s = 1 - m ^ n * (1 - s) / (1 + α * (∑ k ∈ range n, m ^ k) * (1 - s)) := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    set Sn : 𝕜 := ∑ i ∈ range n, m ^ i
+    set D : 𝕜 := 1 + α * Sn * (1 - s)
+    set D' : 𝕜 := 1 + α * (Sn + m ^ n) * (1 - s) with hD'
+    have hDn : D ≠ 0 := hD n (Nat.lt_succ_self n)
+    have hih : f^[n] s = 1 - m ^ n * (1 - s) / D :=
+      ih fun k hk => hD k (hk.trans (Nat.lt_succ_self n))
+    rw [Function.iterate_succ_apply', hf _ (hmaps.iterate n hs), hih, Finset.sum_range_succ]
+    have h1 : 1 - (1 - m ^ n * (1 - s) / D) = m ^ n * (1 - s) / D := by ring
+    have hden : 1 + α * (m ^ n * (1 - s) / D) = D' / D := by
+      rw [eq_div_iff hDn, add_mul, one_mul, mul_assoc, div_mul_cancel₀ _ hDn]
+      dsimp only [D, D']; ring
+    rw [h1, hden, ← hD']
+    by_cases hDn1 : D' = 0
+    · simp [hDn1]
+    · rw [pow_succ']; field_simp [hDn, hDn1]
+
+open Finset in
+/-- Sharpness of `hD` in `iterate_eq_one_sub_of_fractionalLinear`: for `m = 1, α = -1, s = 0` and
+`n = 2`, the denominator at `k = 1` vanishes, giving `f^[2] 0 = 1 ≠ 2`. -/
+example :
+    let f : ℚ → ℚ := fun t => 1 - 1 * (1 - t) / (1 + (-1) * (1 - t))
+    f^[2] 0 ≠ 1 - (1 : ℚ) ^ 2 * (1 - 0) /
+      (1 + (-1) * (∑ k ∈ range 2, (1 : ℚ) ^ k) * (1 - 0)) := by
+  intro f
+  norm_num [f, Function.iterate_succ_apply', Finset.sum_range_succ]
 
 end TauCeti

@@ -39,6 +39,8 @@ ring `R`, whose algebraic structure Mathlib provides in
   `n : ℕ`.
 * `unitInterval.eq_or_of_sub_eq_intCast`: two points of the unit interval differing by an integer
   are equal or are its two endpoints.
+* `unitInterval.coe_projIcc_inv`: projecting a reciprocal with denominator at least one
+  leaves its value unchanged.
 * `unitInterval.dense_Ioo`: the open interval `(0, 1)` is dense in the unit interval.
 * `Set.Icc.dist_convexComb_left`: the convex combination of `x` and `y` with parameter `s` lies
   at distance `s * dist x y` from `x`.
@@ -118,6 +120,12 @@ theorem Set.Icc.dist_convexComb_left {a b : ℝ} (x y : Icc a b) (s : I) :
     dist (Icc.convexComb x y s) x = s * dist x y := by
   rw [Subtype.dist_eq, Subtype.dist_eq, Icc.coe_convexComb, ← AffineMap.lineMap_apply_ring,
     dist_lineMap_left, Real.norm_eq_abs, abs_of_nonneg s.property.1]
+
+/-- For `1 ≤ D`, clamping `D⁻¹` to `[0, 1]` leaves its real value unchanged. -/
+theorem unitInterval.coe_projIcc_inv {D : ℝ} (hD : 1 ≤ D) :
+    ((Set.projIcc (0 : ℝ) 1 zero_le_one D⁻¹ : unitInterval) : ℝ) = D⁻¹ :=
+  congrArg Subtype.val <| Set.projIcc_of_mem zero_le_one
+    ⟨inv_nonneg.mpr (lt_of_lt_of_le zero_lt_one hD).le, inv_le_one_of_one_le₀ hD⟩
 
 namespace TauCeti
 
