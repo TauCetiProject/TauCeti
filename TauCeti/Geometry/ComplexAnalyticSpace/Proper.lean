@@ -68,12 +68,13 @@ class IsSeparated (f : X ⟶ Y) : Prop where
     LocallyRingedSpace.IsClosedImmersion (pullback.diagonal f).hom.left
 
 /-- The fibre product of a separated morphism with itself exists. -/
-theorem IsSeparated.hasPullback (f : X ⟶ Y) [h : IsSeparated f] : HasPullback f f :=
+instance IsSeparated.hasPullback (f : X ⟶ Y) [h : IsSeparated f] : HasPullback f f :=
   h.exists_isClosedImmersion_diagonal.choose
 
-/-- An isomorphism of complex analytic spaces is an isomorphism of locally ringed spaces. -/
-instance isIso_hom_left (f : X ⟶ Y) [IsIso f] : IsIso f.hom.left :=
-  inferInstanceAs (IsIso ((ObjectProperty.ι _ ⋙ Over.forget _).map f))
+/-- The diagonal of a separated morphism is a closed immersion. -/
+instance IsSeparated.isClosedImmersion_diagonal (f : X ⟶ Y) [h : IsSeparated f] :
+    LocallyRingedSpace.IsClosedImmersion (pullback.diagonal f).hom.left :=
+  h.exists_isClosedImmersion_diagonal.choose_spec
 
 /-- **Separatedness on a chosen fibre product.** If `P` is a fibre product of `f : X ⟶ Y` with
 itself, then `f` is separated exactly when the diagonal `X ⟶ P` is a closed immersion. -/
@@ -86,7 +87,7 @@ theorem isSeparated_iff_of_isPullback {P : ComplexAnalyticSpace.{u}} {f : X ⟶ 
   have hδ' : pullback.diagonal f ≫ h.isoPullback.inv = δ := by
     rw [← hδ, Category.assoc, Iso.hom_inv_id, Category.comp_id]
   constructor
-  · rintro ⟨_, hf⟩
+  · intro _
     rw [← hδ']
     exact LocallyRingedSpace.IsClosedImmersion.comp (pullback.diagonal f).hom.left
       h.isoPullback.inv.hom.left
@@ -107,22 +108,6 @@ class IsProper (f : X ⟶ Y) : Prop extends IsSeparated f where
 class IsFinite (f : X ⟶ Y) : Prop extends IsProper f where
   /-- The fibres of a finite morphism are finite. -/
   finite_preimage_singleton : ∀ y, (f.hom.left.base ⁻¹' {y}).Finite
-
-/-- **Complex analytic spaces are locally Hausdorff and locally compact.** -/
-theorem exists_opens_t2Space_locallyCompactSpace (x : X.obj.left) :
-    ∃ V : Opens X.obj.left, x ∈ V ∧ T2Space V ∧ LocallyCompactSpace V := by
-  obtain ⟨n, U, J, -, f, hf, hx⟩ :=
-    (isComplexAnalyticSpace_iff_exists_isOpenImmersion X.obj).mp X.property x
-  have he : IsOpenEmbedding f.left.base :=
-    PresheafedSpace.IsOpenImmersion.base_open (f := f.left.toHom)
-  let e : ULift.{u} (closedAnalyticSubspace.zeroLocus J) ≃ₜ Set.range f.left.base :=
-    he.toIsEmbedding.toHomeomorph
-  have : LocallyCompactSpace U := U.isOpen.locallyCompactSpace
-  have : LocallyCompactSpace (closedAnalyticSubspace.zeroLocus J) :=
-    (closedAnalyticSubspace.isClosed_zeroLocus J).isClosedEmbedding_subtypeVal.locallyCompactSpace
-  have : LocallyCompactSpace (ULift.{u} (closedAnalyticSubspace.zeroLocus J)) :=
-    Homeomorph.ulift.isClosedEmbedding.locallyCompactSpace
-  exact ⟨⟨_, he.isOpen_range⟩, hx, e.t2Space, e.symm.isClosedEmbedding.locallyCompactSpace⟩
 
 /-- **Proper morphisms are universally closed.** A morphism of complex analytic spaces is proper
 exactly when it is separated and its underlying continuous map is proper. -/

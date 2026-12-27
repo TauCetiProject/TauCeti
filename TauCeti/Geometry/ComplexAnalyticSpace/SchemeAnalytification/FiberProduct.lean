@@ -11,6 +11,7 @@ import Mathlib.CategoryTheory.Limits.Constructions.Over.Connected
 import Mathlib.CategoryTheory.Limits.MorphismProperty
 import Mathlib.CategoryTheory.Limits.Preserves.Shapes.Over
 import TauCeti.AlgebraicGeometry.Limits.LocallyRingedSpace
+import TauCeti.AlgebraicGeometry.Morphisms.FiniteType.Basic
 
 /-!
 # Analytification preserves fibre products
@@ -55,17 +56,12 @@ namespace TauCeti
 
 namespace LocallyOfFiniteTypeComplexScheme
 
-/-- If a composition is locally of finite type, so is its first factor. -/
-private theorem hasOfPostcompProperty :
-    MorphismProperty.HasOfPostcompProperty (C := Scheme.{u}) @LocallyOfFiniteType
-      @LocallyOfFiniteType where
-  of_postcomp f g _ _ := locallyOfFiniteType_of_comp f g
-
 /-- The schemes locally of finite type over `ℂ` are closed under fibre products over `ℂ`. -/
 instance isClosedUnderLimitsOfShape_walkingCospan :
     (MorphismProperty.overObj @LocallyOfFiniteType
       (X := Spec (.of (ULift.{u} ℂ)))).IsClosedUnderLimitsOfShape WalkingCospan :=
-  have := hasOfPostcompProperty.{u}
+  have := MorphismProperty.HasOfPostcompProperty.of_le (W := @LocallyOfFiniteType.{u})
+    (W' := @LocallyOfFiniteType) ⊤ le_top
   Over.closedUnderLimitsOfShape_pullback _
 
 /-- `Spec ℂ` is locally of finite type over `ℂ`. -/

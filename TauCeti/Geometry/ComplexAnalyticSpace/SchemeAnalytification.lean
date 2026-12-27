@@ -58,6 +58,8 @@ the complex points of `X` carrying their classical topology.
   `φ_Y ∘ f^an = f ∘ φ_X`.
 * `TauCeti.complexSchemeAnalytification.range_comparison_base`: the image of `φ_X` is the set of
   closed points of `X`.
+* `TauCeti.complexSchemeAnalytification.complexPointHomeomorph_map_base`: on complex points, `f^an`
+  is composition with `f`.
 
 ## References
 
@@ -338,6 +340,40 @@ theorem complexPointHomeomorph_apply (x : (complexSchemeAnalytification.obj X).o
     complexSchemeAnalytification.complexPointHomeomorph X x =
       complexPoint (f := X.obj.hom) (comparison X) x :=
   ComplexAnalyticSpace.complexPointHomeomorph_apply (f := X.obj.hom) _ bijective_comp_comparison x
+
+/-- **The analytification of a morphism on complex points.** The complex point of `Y` under
+`f^an x` is the composite with `f` of the complex point of `X` under `x`. -/
+@[simp]
+theorem complexPoint_comparison_map_base (f : X ⟶ Y)
+    (x : (complexSchemeAnalytification.obj X).obj.left) :
+    complexPoint (f := Y.obj.hom) (comparison Y)
+        ((complexSchemeAnalytification.map f).hom.left.base x) =
+      SchemePointTopology.map (R := ULift.{u} ℂ) f.hom.left (Over.w f.hom)
+        (complexPoint (f := X.obj.hom) (comparison X) x) :=
+  (complexPoint_comp (f := Y.obj.hom) (complexSchemeAnalytification.map f)
+    (comparison Y) x).symm.trans <|
+      complexPoint_map (f := X.obj.hom) (g := Y.obj.hom) (comparison X) f.hom.left (Over.w f.hom) _
+        (congrArg (fun k ↦ k.left) (map_comp_comparison f)) x
+
+/-- Under the identifications of the points of `X^an` and `Y^an` with the complex points of `X` and
+`Y`, the morphism `f^an` is composition with `f`. The `simp` form of this statement is
+`complexPoint_comparison_map_base`, since `simp` unfolds the identifications by
+`complexPointHomeomorph_apply`. -/
+theorem complexPointHomeomorph_map_base (f : X ⟶ Y)
+    (x : (complexSchemeAnalytification.obj X).obj.left) :
+    complexPointHomeomorph Y ((complexSchemeAnalytification.map f).hom.left.base x) =
+      SchemePointTopology.map (R := ULift.{u} ℂ) f.hom.left (Over.w f.hom)
+        (complexPointHomeomorph X x) := by
+  simp
+
+/-- On points, `f^an` is the map of complex points induced by `f`, conjugated by the identifications
+of the points of `X^an` and `Y^an` with the complex points of `X` and `Y`. -/
+theorem coe_map_base_eq (f : X ⟶ Y) :
+    ⇑(complexSchemeAnalytification.map f).hom.left.base =
+      (complexPointHomeomorph Y).symm ∘
+        SchemePointTopology.map (R := ULift.{u} ℂ) f.hom.left (Over.w f.hom) ∘
+          complexPointHomeomorph X :=
+  funext fun x ↦ (complexPointHomeomorph Y).eq_symm_apply.mpr (complexPointHomeomorph_map_base f x)
 
 /-- The analytification of a separated complex scheme is Hausdorff. -/
 instance t2Space [IsSeparated X.obj.hom] : T2Space (complexSchemeAnalytification.obj X).obj.left :=

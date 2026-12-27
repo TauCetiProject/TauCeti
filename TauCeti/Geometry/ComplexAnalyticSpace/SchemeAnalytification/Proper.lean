@@ -90,13 +90,7 @@ theorem isProperMap_map_base [IsProper f.hom.left] :
   have : IsLocallyNoetherian Y.obj.left := LocallyOfFiniteType.isLocallyNoetherian Y.obj.hom
   have h := SchemePointTopology.isProperMap_map_of_isProper (K := ULift.{u} ℂ) f.hom.left
     (Over.w f.hom)
-  have hf : ⇑(complexSchemeAnalytification.map f).hom.left.base =
-      (complexPointHomeomorph Y).symm ∘
-        SchemePointTopology.map (R := ULift.{u} ℂ) f.hom.left (Over.w f.hom) ∘
-          complexPointHomeomorph X :=
-    funext fun x ↦
-      (complexPointHomeomorph Y).eq_symm_apply.mpr (complexPointHomeomorph_map_base f x)
-  rw [hf]
+  rw [coe_map_base_eq]
   exact (complexPointHomeomorph Y).symm.isProperMap.comp
     (h.comp (complexPointHomeomorph X).isProperMap)
 

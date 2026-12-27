@@ -9,10 +9,8 @@ public import TauCeti.Geometry.ComplexAnalyticSpace.Affine.ClosedImmersion
 public import TauCeti.Geometry.ComplexAnalyticSpace.SchemeAnalytification.Affine
 public import TauCeti.Geometry.RingedSpace.LocallyRingedSpace.ClosedImmersion
 
-import TauCeti.AlgebraicGeometry.Morphisms.FiniteType.Basic
 import TauCeti.Analysis.Normed.Ring.Units
 import TauCeti.Geometry.ComplexAnalyticSpace.SchemeAnalytification.OpenImmersion
-import TauCeti.RingTheory.FiniteType.ULift
 import TauCeti.Topology.Algebra.PointTopology.Scheme.ClosedImmersion
 
 /-!
@@ -70,32 +68,6 @@ local notation "𝒰" => (⊤ : Opens (Fin n → ℂ))
 local notation "𝒪" => TopCat.Sheaf.presheaf (C := CommRingCat)
   (holomorphicStructureSheaf 𝓘(ℂ, Fin n → ℂ) 𝒰)
 
-/-- The closed subscheme `Spec (ℂ[X] ⧸ J)` of `Spec (ℂ[X] ⧸ I)`, for polynomial ideals `I ≤ J`, as a
-morphism of complex schemes locally of finite type. -/
-def specQuotientInclusion : J.specQuotient.{u} ⟶ I.specQuotient.{u} :=
-  ObjectProperty.homMk (Over.homMk
-    (Spec.map (CommRingCat.ofHom (Ideal.Quotient.factor h).ulift)) (by
-      refine (Spec.map_comp _ _).symm.trans (congrArg Spec.map ?_)
-      -- `Ideal.Quotient.factor h` fixes the classes of constants by definition.
-      ext c
-      rfl))
-
-/-- The underlying morphism of schemes of the inclusion of `Spec (ℂ[X] ⧸ J)` is induced by the
-quotient map `ℂ[X] ⧸ I → ℂ[X] ⧸ J`. -/
-@[simp]
-theorem specQuotientInclusion_hom_left : (specQuotientInclusion.{u} h).hom.left =
-    Spec.map (CommRingCat.ofHom (Ideal.Quotient.factor h).ulift) :=
-  (rfl)
-
-/-- The inclusion of `Spec (ℂ[X] ⧸ J)` into `Spec (ℂ[X] ⧸ I)` is a closed immersion. -/
-instance isClosedImmersion_specQuotientInclusion :
-    IsClosedImmersion (specQuotientInclusion.{u} h).hom.left := by
-  rw [specQuotientInclusion_hom_left]
-  refine IsClosedImmersion.spec_of_surjective _ ?_
-  rintro ⟨x⟩
-  obtain ⟨y, rfl⟩ := Ideal.Quotient.factor_surjective h x
-  exact ⟨⟨y⟩, rfl⟩
-
 /-- The affine closed inclusion of analytic models lies over the inclusion of the closed subscheme
 `Spec (ℂ[X] ⧸ J)` of `Spec (ℂ[X] ⧸ I)`. -/
 @[reassoc]
@@ -128,15 +100,15 @@ theorem affineClosedInclusion_hom_comp_toSpecQuotient :
 private theorem toStalk_mem_stalkIdeal_ker {p : MvPolynomial (Fin n) ℂ} (hp : p ∈ J)
     (y : I.specQuotient.{u}.obj.left) :
     StructureSheaf.toStalk _ y (ULift.up (Ideal.Quotient.mk I p)) ∈
-      (LocallyRingedSpace.ker (specQuotientInclusion.{u} h).hom.left.toLRSHom).stalkIdeal
+      (specQuotientInclusion.{u} h).hom.left.toLRSHom.ker.stalkIdeal
         (R := I.specQuotient.{u}.obj.left.sheaf) y := by
   let φ := CommRingCat.ofHom (Ideal.Quotient.factor h).ulift.{u}
   have hφ : φ (ULift.up (Ideal.Quotient.mk I p)) = 0 :=
     congrArg ULift.up ((Ideal.Quotient.factor_mk h p).trans (Ideal.Quotient.eq_zero_iff_mem.mpr hp))
   have hmem : (Scheme.ΓSpecIso _).inv (ULift.up (Ideal.Quotient.mk I p)) ∈
-      (LocallyRingedSpace.ker (specQuotientInclusion.{u} h).hom.left.toLRSHom).sections
+      (specQuotientInclusion.{u} h).hom.left.toLRSHom.ker.sections
         (.op ⊤) := by
-    refine (LocallyRingedSpace.mem_ker_sections_iff _).mpr ?_
+    refine (LocallyRingedSpace.Hom.mem_ker_sections_iff _).mpr ?_
     refine (ConcreteCategory.congr_hom (Scheme.ΓSpecIso_inv_naturality φ)
       (ULift.up (Ideal.Quotient.mk I p))).symm.trans ?_
     exact (congrArg (Scheme.ΓSpecIso _).inv hφ).trans (map_zero _)
@@ -161,7 +133,7 @@ private theorem mem_map_of_factor_cast_eq_zero {p q : 𝒰} (hpq : p = q)
 the closed subscheme. -/
 private theorem ker_stalkMap_affineClosedInclusion_le (x : J.toComplexAnalyticSpace.{u}.obj.left) :
     RingHom.ker ((affineClosedInclusion.{u} h).hom.left.stalkMap x).hom ≤
-      ((LocallyRingedSpace.ker (specQuotientInclusion.{u} h).hom.left.toLRSHom).stalkIdeal
+      ((specQuotientInclusion.{u} h).hom.left.toLRSHom.ker.stalkIdeal
         (R := I.specQuotient.{u}.obj.left.sheaf)
         (I.toSpecQuotient.left.base ((affineClosedInclusion.{u} h).hom.left.base x))).map
         (I.toSpecQuotient.left.stalkMap ((affineClosedInclusion.{u} h).hom.left.base x)).hom := by
@@ -190,32 +162,6 @@ end Affine
 section Charts
 
 variable {X Y : LocallyOfFiniteTypeComplexScheme.{u}}
-
-attribute [local instance] ULift.algebra' in
-/-- Every point of a complex scheme locally of finite type has an open neighbourhood of the form
-`Spec (ℂ[X₀, …, Xₙ₋₁] ⧸ I)`. -/
-theorem LocallyOfFiniteTypeComplexScheme.exists_isOpenImmersion_specQuotient (y : Y.obj.left) :
-    ∃ (n : ℕ) (I : Ideal (MvPolynomial (Fin n) ℂ)) (j : I.specQuotient.{u} ⟶ Y),
-      IsOpenImmersion j.hom.left ∧ y ∈ Set.range j.hom.left := by
-  obtain ⟨R, g, _, z, φ, hφ, rfl, hfin⟩ := Y.obj.hom.exists_isOpenImmersion_finiteType y
-  let : Algebra (ULift.{u} ℂ) R := φ.hom.toAlgebra
-  have : Algebra.FiniteType (ULift.{u} ℂ) R := hfin
-  obtain ⟨n, I, ⟨e⟩⟩ := Algebra.FiniteType.exists_uliftMvPolynomialQuotient_algEquiv.{0, u, u}
-    (R := ℂ) R
-  let ψ : CommRingCat.of (ULift.{u} (MvPolynomial (Fin n) ℂ ⧸ I)) ≅ R :=
-    e.toRingEquiv.toCommRingCatIso
-  have hψ : CommRingCat.ofHom (algebraMap ℂ (MvPolynomial (Fin n) ℂ ⧸ I)).ulift ≫ ψ.hom = φ := by
-    ext c
-    exact e.commutes c
-  have hw : (Spec.map ψ.inv ≫ g) ≫ Y.obj.hom =
-      Spec.map (CommRingCat.ofHom (algebraMap ℂ (MvPolynomial (Fin n) ℂ ⧸ I)).ulift) := by
-    rw [Category.assoc, ← hφ, ← Spec.map_comp, ← hψ, Category.assoc, ψ.hom_inv_id,
-      Category.comp_id]
-  refine ⟨n, I, ObjectProperty.homMk (Over.homMk (Spec.map ψ.inv ≫ g) hw),
-    inferInstanceAs (IsOpenImmersion (Spec.map ψ.inv ≫ g)), Spec.map ψ.hom z, ?_⟩
-  have hz : Spec.map ψ.hom ≫ Spec.map ψ.inv ≫ g = g := by
-    rw [← Spec.map_comp_assoc, ψ.inv_hom_id, Spec.map_id, Category.id_comp]
-  exact (Scheme.Hom.comp_apply _ _ z).symm.trans (congrArg (fun k : Spec R ⟶ _ ↦ k z) hz)
 
 /-- A quotient of `ℂ[X₀, …, Xₙ₋₁] ⧸ I` is, up to isomorphism, the quotient by an ideal `J` of the
 polynomial ring containing `I`. -/
@@ -292,20 +238,6 @@ open LocallyOfFiniteTypeComplexScheme (forgetToLocallyRingedSpace)
 
 variable {X Y : LocallyOfFiniteTypeComplexScheme.{u}}
 
-/-- **The analytification of a morphism on complex points.** Under the identifications of the points
-of `X^an` and `Y^an` with the complex points of `X` and `Y`, the morphism `f^an` is composition with
-`f`. -/
-theorem complexPointHomeomorph_map_base (f : X ⟶ Y)
-    (x : (complexSchemeAnalytification.obj X).obj.left) :
-    complexPointHomeomorph Y ((complexSchemeAnalytification.map f).hom.left.base x) =
-      SchemePointTopology.map (R := ULift.{u} ℂ) f.hom.left (Over.w f.hom)
-        (complexPointHomeomorph X x) := by
-  rw [complexPointHomeomorph_apply, complexPointHomeomorph_apply]
-  refine (ComplexAnalyticSpace.complexPoint_comp (f := Y.obj.hom)
-    (complexSchemeAnalytification.map f) (comparison Y) x).symm.trans ?_
-  exact ComplexAnalyticSpace.complexPoint_map (f := X.obj.hom) (g := Y.obj.hom) (comparison X)
-    f.hom.left (Over.w f.hom) _ (congrArg (fun k ↦ k.left) (map_comp_comparison f)) x
-
 section ModelChart
 
 variable {n : ℕ} {I : Ideal (MvPolynomial (Fin n) ℂ)} (j : I.specQuotient.{u} ⟶ Y)
@@ -314,15 +246,9 @@ variable {n : ℕ} {I : Ideal (MvPolynomial (Fin n) ℂ)} (j : I.specQuotient.{u
 private def modelChart : I.toComplexAnalyticSpace.{u} ⟶ complexSchemeAnalytification.obj Y :=
   I.specQuotientAnalytificationIso.inv ≫ complexSchemeAnalytification.map j
 
-private theorem isIso_specQuotientAnalytificationIso_inv_left :
-    IsIso I.specQuotientAnalytificationIso.{u}.inv.hom.left :=
-  inferInstanceAs (IsIso ((ObjectProperty.ι _ ⋙ Over.forget _).map
-    I.specQuotientAnalytificationIso.{u}.inv))
-
 /-- The chart over an open immersion is an open immersion. -/
 private theorem isOpenImmersion_modelChart [IsOpenImmersion j.hom.left] :
     LocallyRingedSpace.IsOpenImmersion (modelChart j).hom.left :=
-  have := isIso_specQuotientAnalytificationIso_inv_left (I := I)
   inferInstanceAs (LocallyRingedSpace.IsOpenImmersion
     (I.specQuotientAnalytificationIso.inv.hom.left ≫
       (complexSchemeAnalytification.map j).hom.left))
@@ -331,7 +257,6 @@ private theorem isOpenImmersion_modelChart [IsOpenImmersion j.hom.left] :
 private theorem range_modelChart_base [IsOpenImmersion j.hom.left] :
     Set.range (modelChart j).hom.left.base =
       (comparison Y).left.base ⁻¹' Set.range j.hom.left := by
-  have := isIso_specQuotientAnalytificationIso_inv_left (I := I)
   have hs : Function.Surjective I.specQuotientAnalytificationIso.{u}.inv.hom.left.base :=
     (TopCat.homeoOfIso (LocallyRingedSpace.forgetToTop.mapIso
       (asIso I.specQuotientAnalytificationIso.{u}.inv.hom.left))).surjective
@@ -357,13 +282,7 @@ theorem isClosedEmbedding_map_base :
     Topology.IsClosedEmbedding (complexSchemeAnalytification.map i).hom.left.base := by
   have h := SchemePointTopology.isClosedEmbedding_of_isClosedImmersion (R := ULift.{u} ℂ)
     i.hom.left (Over.w i.hom)
-  have hi : ⇑(complexSchemeAnalytification.map i).hom.left.base =
-      (complexPointHomeomorph Y).symm ∘
-        SchemePointTopology.map (R := ULift.{u} ℂ) i.hom.left (Over.w i.hom) ∘
-          complexPointHomeomorph X :=
-    funext fun x ↦
-      (complexPointHomeomorph Y).eq_symm_apply.mpr (complexPointHomeomorph_map_base i x)
-  rw [hi]
+  rw [coe_map_base_eq]
   exact (complexPointHomeomorph Y).symm.isClosedEmbedding.comp
     (h.comp (complexPointHomeomorph X).isClosedEmbedding)
 
@@ -462,9 +381,9 @@ ideal of `X` in `Y`. -/
 private theorem stalkIdeal_ker_map_le (x : (complexSchemeAnalytification.obj X).obj.left)
     {y : (complexSchemeAnalytification.obj Y).obj.left}
     (hy : (complexSchemeAnalytification.map i).hom.left.base x = y) :
-    (LocallyRingedSpace.ker (complexSchemeAnalytification.map i).hom.left).stalkIdeal
+    (complexSchemeAnalytification.map i).hom.left.ker.stalkIdeal
         (R := (complexSchemeAnalytification.obj Y).obj.left.sheaf) y ≤
-      ((LocallyRingedSpace.ker (forgetToLocallyRingedSpace.map i).left).stalkIdeal
+      ((forgetToLocallyRingedSpace.map i).left.ker.stalkIdeal
         (R := (forgetToLocallyRingedSpace.obj Y).left.sheaf) ((comparison Y).left.base y)).map
           ((comparison Y).left.stalkMap y).hom := by
   obtain ⟨n, I, J, h, j, k, a, b, _, _, hkj, hr', _, _, ha, hab, hr, hya⟩ := exists_chart i y
@@ -489,7 +408,7 @@ private theorem stalkIdeal_ker_map_le (x : (complexSchemeAnalytification.obj X).
     (congrArg (fun l ↦ (forgetToLocallyRingedSpace.map l).left) hkj) hr'
     (I.toSpecQuotient.left.base v)
   have h₄ := LocallyRingedSpace.map_stalkMap_eq_of_comp_eq
-    (LocallyRingedSpace.ker (forgetToLocallyRingedSpace.map i).left)
+    (forgetToLocallyRingedSpace.map i).left.ker
     (p := a.hom.left) (f := (comparison Y).left) (f' := I.toSpecQuotient.left)
     (q := (forgetToLocallyRingedSpace.map j).left) (congrArg (fun k ↦ k.left) ha) v
   exact (h₁.trans h₂).le.trans <|
@@ -500,9 +419,9 @@ the ideal sheaf of `X^an` in `Y^an` is the extension of the ideal sheaf of `X` i
 at a point `y` of `Y^an`, it is generated by the image of the ideal of `X` under
 `O_{Y,φ(y)} ⟶ O_{Y^an,y}`. No radical is taken. -/
 theorem stalkIdeal_ker_map (y : (complexSchemeAnalytification.obj Y).obj.left) :
-    (LocallyRingedSpace.ker (complexSchemeAnalytification.map i).hom.left).stalkIdeal
+    (complexSchemeAnalytification.map i).hom.left.ker.stalkIdeal
         (R := (complexSchemeAnalytification.obj Y).obj.left.sheaf) y =
-      ((LocallyRingedSpace.ker (forgetToLocallyRingedSpace.map i).left).stalkIdeal
+      ((forgetToLocallyRingedSpace.map i).left.ker.stalkIdeal
         (R := (forgetToLocallyRingedSpace.obj Y).left.sheaf) ((comparison Y).left.base y)).map
           ((comparison Y).left.stalkMap y).hom := by
   refine le_antisymm ?_ (LocallyRingedSpace.map_stalkIdeal_ker_le
@@ -512,7 +431,7 @@ theorem stalkIdeal_ker_map (y : (complexSchemeAnalytification.obj Y).obj.left) :
     exact stalkIdeal_ker_map_le i x hx
   · -- Outside the image of `X^an`, the point `φ(y)` is not in `X`, so both ideals are the unit
     -- ideal.
-    rw [LocallyRingedSpace.stalkIdeal_ker_eq_top _ (comparison_base_notMem_closure_range i hy),
+    rw [LocallyRingedSpace.Hom.stalkIdeal_ker_eq_top _ (comparison_base_notMem_closure_range i hy),
       Ideal.map_top]
     exact le_top
 
@@ -522,8 +441,8 @@ comparison `Y^an ⟶ Y` kills the ideal sheaf of `X`. -/
 theorem exists_comp_map_eq_iff {A : ComplexAnalyticSpace.{u}}
     (l : A ⟶ complexSchemeAnalytification.obj Y) :
     (∃ m : A ⟶ complexSchemeAnalytification.obj X, m ≫ complexSchemeAnalytification.map i = l) ↔
-      LocallyRingedSpace.ker (forgetToLocallyRingedSpace.map i).left ≤
-        LocallyRingedSpace.ker (l.hom.left ≫ (comparison Y).left) := by
+      (forgetToLocallyRingedSpace.map i).left.ker ≤
+        (l.hom.left ≫ (comparison Y).left).ker := by
   have : LocallyRingedSpace.IsClosedImmersion (forgetToLocallyRingedSpace.map i).left :=
     LocallyRingedSpace.isClosedImmersion_toLRSHom i.hom.left
   rw [← LocallyRingedSpace.IsClosedImmersion.exists_comp_eq_iff]

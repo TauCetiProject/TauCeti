@@ -8,9 +8,11 @@ module
 public import Mathlib.NumberTheory.LocalField.Basic
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ChartEquality
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.HomogeneousCoordinates
-public import TauCeti.Topology.Algebra.Field.ULift
+public import TauCeti.Analysis.Normed.Field.ULift
 public import TauCeti.Topology.Algebra.PointTopology.Scheme.Charts
+public import TauCeti.Topology.MetricSpace.ProperSpace.ULift
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.LinearAction
+import TauCeti.Analysis.Normed.Field.DivMul
 import TauCeti.RingTheory.Ideal.Span.Basic
 import TauCeti.RingTheory.Valuation.ValuationSubring
 import TauCeti.Topology.Algebra.Field
@@ -52,10 +54,8 @@ of the compactness of the points of a proper scheme over a locally compact field
 * `TauCeti.SchemePointTopology.continuous_projPoint`: over a topological field, the point
   depends continuously on its nonzero coordinate vector.
 * `TauCeti.SchemePointTopology.compactSpace_points_projToSpec_of_properSpace`: over a normed field
-  `K` with compact closed balls, the `K`-points of `Proj (Sym_K M)` form a compact space for every
-  finite-dimensional `M`.
-* `TauCeti.SchemePointTopology.compactSpace_points_projToSpec_ulift`: the same over the universe
-  lift of such a field.
+  `K` with compact closed balls, such as `ℂ` or `ULift ℂ`, the `K`-points of `Proj (Sym_K M)` form a
+  compact space for every finite-dimensional `M`.
 * `TauCeti.SchemePointTopology.compactSpace_points_projToSpec_of_isNonarchimedeanLocalField`:
   the same over a nonarchimedean local field.
 
@@ -70,7 +70,7 @@ public section
 open CategoryTheory AlgebraicGeometry HomogeneousLocalization TauCeti.SymmetricAlgebra
 open scoped TauCeti.PointTopology TauCeti.SchemePointTopology
 
-universe u v
+universe u
 
 namespace TauCeti.SchemePointTopology
 
@@ -344,15 +344,6 @@ theorem compactSpace_points_projToSpec_of_isCompact {B : Set K} (hB : IsCompact 
     (continuous_map_of_isOpenImmersion (R := K) p.inv hp') fun y ↦ ⟨map p.hom hp y, Subtype.ext ?_⟩
   rw [map_val, map_val, Category.assoc, p.hom_inv_id, Category.comp_id]
 
-/-- Every nonzero vector over a normed field has a nonzero coordinate of largest norm. -/
-private theorem exists_ne_zero_and_norm_div_le {F : Type*} [NormedField F] {κ : Type*} [Finite κ]
-    {v : κ → F} (hv : v ≠ 0) : ∃ k, v k ≠ 0 ∧ ∀ i, ‖v i / v k‖ ≤ 1 := by
-  obtain ⟨i₀, hi₀⟩ := Function.ne_iff.mp hv
-  have : Nonempty κ := ⟨i₀⟩
-  obtain ⟨k, hk⟩ := Finite.exists_max fun i ↦ ‖v i‖
-  have hpos : 0 < ‖v k‖ := (norm_pos_iff.mpr hi₀).trans_le (hk i₀)
-  exact ⟨k, norm_pos_iff.mp hpos, fun i ↦ by rw [norm_div]; exact div_le_one_of_le₀ (hk i) hpos.le⟩
-
 end Compact
 
 section Instances
@@ -360,23 +351,13 @@ section Instances
 variable (M : Type u) [AddCommGroup M]
 
 /-- **Projective space over a normed field with compact closed balls is compact.** This applies to
-`ℝ` and `ℂ`. -/
+`ℝ`, to `ℂ`, and to their universe lifts, such as `ULift ℂ`, the coefficient field of complex
+schemes in a higher universe. -/
 instance compactSpace_points_projToSpec_of_properSpace {K : Type u} [NormedField K] [ProperSpace K]
     [Module K M] [Module.Finite K M] : CompactSpace (Points (R := K) (projToSpec K M)) :=
   compactSpace_points_projToSpec_of_isCompact (isCompact_closedBall (0 : K) 1) M
-    fun v hv ↦ by simpa only [mem_closedBall_zero_iff] using exists_ne_zero_and_norm_div_le hv
-
-/-- Projective space over the universe lift of a normed field with compact closed balls is compact.
-This applies to `ULift ℂ`, the coefficient field of complex schemes in a higher universe. -/
-instance compactSpace_points_projToSpec_ulift {F : Type v} [NormedField F] [ProperSpace F]
-    (M : Type max u v) [AddCommGroup M] [Module (ULift.{u} F) M] [Module.Finite (ULift.{u} F) M] :
-    CompactSpace (Points (R := ULift.{u} F) (projToSpec (ULift.{u} F) M)) :=
-  compactSpace_points_projToSpec_of_isCompact
-    (Homeomorph.ulift.isCompact_preimage.mpr (isCompact_closedBall (0 : F) 1)) M fun v hv ↦ by
-      obtain ⟨k, hk, h⟩ := exists_ne_zero_and_norm_div_le (v := fun i ↦ (v i).down)
-        fun h ↦ hv (funext fun i ↦ ULift.down_injective (congrFun h i))
-      exact ⟨k, fun hk' ↦ hk (congrArg ULift.down hk'),
-        fun i ↦ mem_closedBall_zero_iff.mpr (h i)⟩
+    fun v hv ↦ by simpa only [mem_closedBall_zero_iff] using
+      exists_ne_zero_and_forall_norm_div_le_one hv
 
 open ValuativeRel
 

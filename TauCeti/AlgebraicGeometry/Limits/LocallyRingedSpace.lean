@@ -96,6 +96,14 @@ private theorem exists_comp_ι_eq {T : LocallyRingedSpace.{u}} (l : T ⟶ X.toLo
   ⟨LocallyRingedSpace.IsOpenImmersion.lift _ l hr,
     LocallyRingedSpace.IsOpenImmersion.lift_fac _ _ _⟩
 
+/-- The restriction of a morphism of schemes to open subschemes is compatible with the inclusions,
+as morphisms of locally ringed spaces. -/
+@[reassoc]
+private theorem resLE_toLRSHom_comp_ι_toLRSHom (f : X ⟶ Y) (U : Y.Opens) (V : X.Opens)
+    (e : V ≤ f ⁻¹ᵁ U) :
+    (f.resLE U V e).toLRSHom ≫ U.ι.toLRSHom = V.ι.toLRSHom ≫ f.toLRSHom :=
+  congrArg Hom.toLRSHom (f.resLE_comp_ι e)
+
 /-- Two morphisms from a locally ringed space to a fibre product of schemes agree if their
 projections do. -/
 private theorem hom_ext_of_isPullback (h : IsPullback fst snd f g) {T : LocallyRingedSpace.{u}}
@@ -115,17 +123,13 @@ private theorem hom_ext_of_isPullback (h : IsPullback fst snd f g) {T : LocallyR
     (fst ⁻¹ᵁ U t ⊓ snd ⁻¹ᵁ V t) fun s ↦ s.property
   obtain ⟨m', hm'⟩ := exists_comp_ι_eq (T.ofRestrict (N t).isOpenEmbedding ≫ l') _
     fun s ↦ hl' s.val s.property
-  have k₁ : (fst.resLE (U t) _ (e₁ t)).toLRSHom ≫ (U t).ι.toLRSHom =
-      (fst ⁻¹ᵁ U t ⊓ snd ⁻¹ᵁ V t).ι.toLRSHom ≫ fst.toLRSHom :=
-    congrArg Hom.toLRSHom (fst.resLE_comp_ι (e₁ t))
-  have k₂ : (snd.resLE (V t) _ (e₂ t)).toLRSHom ≫ (V t).ι.toLRSHom =
-      (fst ⁻¹ᵁ U t ⊓ snd ⁻¹ᵁ V t).ι.toLRSHom ≫ snd.toLRSHom :=
-    congrArg Hom.toLRSHom (snd.resLE_comp_ι (e₂ t))
   have : m = m' := (hp t).hom_ext
     ((cancel_mono (U t).ι.toLRSHom).mp (by
-      rw [Category.assoc, Category.assoc, k₁, reassoc_of% hm, reassoc_of% hm', h₁]))
+      rw [Category.assoc, Category.assoc, resLE_toLRSHom_comp_ι_toLRSHom,
+        reassoc_of% hm, reassoc_of% hm', h₁]))
     ((cancel_mono (V t).ι.toLRSHom).mp (by
-      rw [Category.assoc, Category.assoc, k₂, reassoc_of% hm, reassoc_of% hm', h₂]))
+      rw [Category.assoc, Category.assoc, resLE_toLRSHom_comp_ι_toLRSHom,
+        reassoc_of% hm, reassoc_of% hm', h₂]))
   rw [← hm, ← hm', this]
 
 /-- A pair of compatible morphisms from a locally ringed space to schemes `X` and `Y` over `S`
@@ -144,20 +148,11 @@ private theorem exists_local_lift (h : IsPullback fst snd f g) {T : LocallyRinge
   obtain ⟨n, hn⟩ := exists_comp_ι_eq (T.ofRestrict N.isOpenEmbedding ≫ b) V fun s ↦ s.property.2
   have hmn : m ≫ (f.resLE W U hU).toLRSHom = n ≫ (g.resLE W V hV).toLRSHom := by
     refine (cancel_mono W.ι.toLRSHom).mp ?_
-    have k₁ : (f.resLE W U hU).toLRSHom ≫ W.ι.toLRSHom = U.ι.toLRSHom ≫ f.toLRSHom :=
-      congrArg Hom.toLRSHom (f.resLE_comp_ι hU)
-    have k₂ : (g.resLE W V hV).toLRSHom ≫ W.ι.toLRSHom = V.ι.toLRSHom ≫ g.toLRSHom :=
-      congrArg Hom.toLRSHom (g.resLE_comp_ι hV)
-    rw [Category.assoc, Category.assoc, k₁, k₂, reassoc_of% hm, reassoc_of% hn, hab]
+    rw [Category.assoc, Category.assoc, resLE_toLRSHom_comp_ι_toLRSHom,
+      resLE_toLRSHom_comp_ι_toLRSHom, reassoc_of% hm, reassoc_of% hn, hab]
   refine ⟨N, hp.lift m n hmn ≫ (fst ⁻¹ᵁ U ⊓ snd ⁻¹ᵁ V).ι.toLRSHom, ⟨hx, hy⟩, ?_, ?_⟩
-  · have k : (fst.resLE U _ e₁).toLRSHom ≫ U.ι.toLRSHom =
-        (fst ⁻¹ᵁ U ⊓ snd ⁻¹ᵁ V).ι.toLRSHom ≫ fst.toLRSHom :=
-      congrArg Hom.toLRSHom (fst.resLE_comp_ι e₁)
-    rw [Category.assoc, ← k, hp.lift_fst_assoc, hm]
-  · have k : (snd.resLE V _ e₂).toLRSHom ≫ V.ι.toLRSHom =
-        (fst ⁻¹ᵁ U ⊓ snd ⁻¹ᵁ V).ι.toLRSHom ≫ snd.toLRSHom :=
-      congrArg Hom.toLRSHom (snd.resLE_comp_ι e₂)
-    rw [Category.assoc, ← k, hp.lift_snd_assoc, hn]
+  · rw [Category.assoc, ← resLE_toLRSHom_comp_ι_toLRSHom _ _ _ e₁, hp.lift_fst_assoc, hm]
+  · rw [Category.assoc, ← resLE_toLRSHom_comp_ι_toLRSHom _ _ _ e₂, hp.lift_snd_assoc, hn]
 
 /-- **Fibre products of schemes are fibre products of locally ringed spaces.** A cartesian square of
 schemes is cartesian in the category of locally ringed spaces. -/

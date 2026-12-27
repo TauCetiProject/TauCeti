@@ -80,22 +80,22 @@ variable (f : X ⟶ Y) [IsClosedImmersion f]
 
 /-- **A closed immersion is a closed subspace.** The isomorphism of the source of a closed immersion
 `f : X ⟶ Y` with the closed subspace of `Y` cut out by the kernel of `f`. -/
-noncomputable def isoClosedSubspace : X ≅ Y.closedSubspace (ker f) :=
-  have := isIso_closedSubspaceLift (𝒥 := ker f) f (fun _ _ ↦ mem_ker_sections_iff f)
+noncomputable def isoClosedSubspace : X ≅ Y.closedSubspace f.ker :=
+  have := isIso_closedSubspaceLift (𝒥 := f.ker) f (fun _ _ ↦ f.mem_ker_sections_iff)
     isClosedEmbedding stalkMap_surjective
-  asIso (closedSubspaceLift f fun _ _ ↦ (mem_ker_sections_iff f).mp)
+  asIso (closedSubspaceLift f fun _ _ ↦ f.mem_ker_sections_iff.mp)
 
 /-- The identification with a closed subspace of `Y`, followed by the inclusion, is `f`. -/
 @[reassoc (attr := simp)]
 theorem isoClosedSubspace_hom_comp_closedSubspaceι :
-    (isoClosedSubspace f).hom ≫ Y.closedSubspaceι (ker f) = f :=
-  closedSubspaceLift_closedSubspaceι f fun _ _ ↦ (mem_ker_sections_iff f).mp
+    (isoClosedSubspace f).hom ≫ Y.closedSubspaceι f.ker = f :=
+  closedSubspaceLift_closedSubspaceι f fun _ _ ↦ f.mem_ker_sections_iff.mp
 
 /-- The inverse of the identification with a closed subspace of `Y`, followed by `f`, is the
 inclusion. -/
 @[reassoc (attr := simp)]
 theorem isoClosedSubspace_inv_comp :
-    (isoClosedSubspace f).inv ≫ f = Y.closedSubspaceι (ker f) := by
+    (isoClosedSubspace f).inv ≫ f = Y.closedSubspaceι f.ker := by
   rw [Iso.inv_comp_eq, isoClosedSubspace_hom_comp_closedSubspaceι]
 
 /-- A closed immersion is a monomorphism. -/
@@ -107,14 +107,14 @@ instance mono : Mono f := by
 closed immersion `f : X ⟶ Y` exactly when it kills the kernel of `f`. The factorization is unique,
 since `f` is a monomorphism. -/
 theorem exists_comp_eq_iff {T : LocallyRingedSpace.{u}} (g : T ⟶ Y) :
-    (∃ k : T ⟶ X, k ≫ f = g) ↔ ker f ≤ ker g := by
+    (∃ k : T ⟶ X, k ≫ f = g) ↔ f.ker ≤ g.ker := by
   have h : (∃ k : T ⟶ X, k ≫ f = g) ↔
-      ∃ k : T ⟶ Y.closedSubspace (ker f), k ≫ Y.closedSubspaceι (ker f) = g :=
+      ∃ k : T ⟶ Y.closedSubspace f.ker, k ≫ Y.closedSubspaceι f.ker = g :=
     ⟨fun ⟨k, hk⟩ ↦ ⟨k ≫ (isoClosedSubspace f).hom, by simpa using hk⟩,
       fun ⟨k, hk⟩ ↦ ⟨k ≫ (isoClosedSubspace f).inv, by simpa using hk⟩⟩
-  rw [h, exists_comp_closedSubspaceι_eq_iff, le_iff_sections (N₁ := ker f)]
-  exact ⟨fun h U s hs ↦ (mem_ker_sections_iff g).mpr (h U.unop s hs),
-    fun h U s hs ↦ (mem_ker_sections_iff g).mp (h (op U) hs)⟩
+  rw [h, exists_comp_closedSubspaceι_eq_iff, le_iff_sections (N₁ := f.ker)]
+  exact ⟨fun h U s hs ↦ g.mem_ker_sections_iff.mpr (h U.unop s hs),
+    fun h U s hs ↦ g.mem_ker_sections_iff.mp (h (op U) hs)⟩
 
 end
 

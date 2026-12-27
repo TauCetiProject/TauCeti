@@ -85,25 +85,25 @@ variable {X Y Z : FormalScheme.{u}}
 
 /-- The kernel of the structure-sheaf map `O_Y → f_* O_X` of a morphism `f : X ⟶ Y`. -/
 noncomputable def ker (f : X ⟶ Y) : Y.IdealSheafData :=
-  LocallyRingedSpace.ker f.hom
+  f.hom.ker
 
 /-- A section lies in the kernel of `f` exactly when `f` sends it to zero. -/
 theorem mem_ker_sections_iff (f : X ⟶ Y) {U : Opens Y} {s : Y.presheaf.obj (op U)} :
     s ∈ (ker f).sections (op U) ↔ f.hom.c.app (op U) s = 0 :=
-  LocallyRingedSpace.mem_ker_sections_iff f.hom
+  f.hom.mem_ker_sections_iff
 
 /-- The sections of the kernel of `f` over `U` form the kernel of the ring map `f.hom.c.app U`.
 This is the simp normal form of `mem_ker_sections_iff`, matching `Sheaf.idealKernel_obj`. -/
 @[simp]
 theorem ker_toSubmodule_obj (f : X ⟶ Y) (U : (Opens Y)ᵒᵖ) :
     (ker f).toSubmodule.obj U = RingHom.ker (f.hom.c.app U).hom :=
-  LocallyRingedSpace.ker_toSubmodule_obj f.hom U
+  f.hom.ker_toSubmodule_obj U
 
 /-- The kernel of an isomorphism, in particular of an identity, is zero. -/
 @[simp]
 theorem ker_eq_bot_of_isIso (f : X ⟶ Y) [IsIso f] : ker f = ⊥ :=
   have : IsIso f.hom := inferInstanceAs (IsIso (forgetToLocallyRingedSpace.map f))
-  LocallyRingedSpace.ker_eq_bot_of_isIso f.hom
+  f.hom.ker_eq_bot_of_isIso
 
 /-- Every section is killed by a morphism out of the empty formal scheme. -/
 @[simp]
@@ -433,7 +433,7 @@ theorem stalkIdeal_extension (𝒥 : Y.IdealSheafData) (f : X ⟶ Y) (x : X) :
 of local rings `O_{X,f(z)} → O_{Z,z}`. -/
 theorem stalkIdeal_ker_le (f : Z ⟶ X) (z : Z) :
     (ker f).stalkIdeal (R := X.sheaf) (f.hom.base z) ≤ RingHom.ker (f.hom.stalkMap z).hom :=
-  LocallyRingedSpace.stalkIdeal_ker_le f.hom z
+  f.hom.stalkIdeal_ker_le z
 
 /-- **Stalks of a kernel.** If the topology of `Z` is induced along `f : Z ⟶ X`, for instance if `f`
 is a closed immersion, then the stalk of the kernel of `f` at a point `f z` is the kernel of the map
@@ -446,7 +446,7 @@ theorem stalkIdeal_ker {f : Z ⟶ X} (hf : Topology.IsInducing f.hom.base) (z : 
 of `f`. -/
 theorem stalkIdeal_ker_eq_top (f : Z ⟶ X) {x : X} (hx : x ∉ closure (Set.range f.hom.base)) :
     (ker f).stalkIdeal (R := X.sheaf) x = ⊤ :=
-  LocallyRingedSpace.stalkIdeal_ker_eq_top f.hom hx
+  f.hom.stalkIdeal_ker_eq_top hx
 
 section Spf
 
