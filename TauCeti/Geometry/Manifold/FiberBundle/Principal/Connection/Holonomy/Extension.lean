@@ -68,7 +68,7 @@ Assume `c` is invariant under left multiplication by the based holonomies of `A`
 ## References
 
 * S. Kobayashi and K. Nomizu, *Foundations of Differential Geometry*, Vol. I, Interscience, 1963,
-  Chapter II, §§3, 4 and 7 (parallel displacement, the holonomy group and the holonomy bundle).
+  Chapter II, ``3, 4 and 7 (parallel displacement, the holonomy group and the holonomy bundle).
 -/
 
 public section
@@ -216,18 +216,9 @@ private theorem horizontalExtension_horizontalLift_of_rest {y : ManifoldTotalSpa
     (hγ₁ : ∀ t, 1 ≤ t → γ t = b) :
     horizontalExtension A x₀ c (horizontalLift A γ 0 y 1) = horizontalExtension A x₀ c y := by
   obtain ⟨γ', hγ', h₀, h₁, k, hk, hy⟩ := exists_horizontalExtension_eq hA (c := c) y
-  have hx₀γ' : proj G P x₀ = γ' 0 := (h₀ 0 le_rfl).symm
-  -- Concatenate the chosen path of `y` with `γ`.
-  have hlift : op k • horizontalLift A (curveConcat γ' γ) 0 x₀ 1 = horizontalLift A γ 0 y 1 := by
-    rw [hA.horizontalLift_curveConcat hγ' hγ h₁ hγ₀ hx₀γ', ← hk,
-      hA.horizontalLift_op_smul]
-  rw [horizontalExtension_eq_of_rest hA hc (hγ'.curveConcat hγ h₁ hγ₀) (fun t ht ↦ ?_)
-    (fun t ht ↦ ?_) hlift, hy]
-  · rw [curveConcat_of_le (by linarith : t ≤ 2⁻¹)]
-    exact h₀ _ (by linarith)
-  · rw [curveConcat_of_lt (by linarith : 2⁻¹ < t), hA.proj_horizontalLift hγ (hγ₀ 0 le_rfl).symm,
-      hγ₁ 1 le_rfl]
-    exact hγ₁ _ (by linarith)
+  obtain ⟨hc₀, hc₁, hlift⟩ :=
+    hA.op_smul_horizontalLift_curveConcat_of_rest hγ' hγ h₀ h₁ hγ₀ hγ₁ hk
+  rw [horizontalExtension_eq_of_rest hA hc (hγ'.curveConcat hγ h₁ hγ₀) hc₀ hc₁ hlift, hy]
 
 /-- If `c` is invariant under left multiplication by the based holonomies of `A` at `x₀`, its
 horizontal extension is invariant under parallel transport along any `C²` path between any two

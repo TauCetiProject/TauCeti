@@ -66,7 +66,7 @@ equal.
 ## References
 
 * S. Kobayashi and K. Nomizu, *Foundations of Differential Geometry*, Vol. I, Interscience, 1963,
-  Chapter II, §§3, 4 and 7 (parallel displacement, the holonomy group, and the holonomy bundle).
+  Chapter II, ``3, 4 and 7 (parallel displacement, the holonomy group, and the holonomy bundle).
 * I. Kolář, P. W. Michor, J. Slovák, *Natural Operations in Differential Geometry*, Springer, 1993,
   Theorem 11.7 (holonomy of principal connections).
 -/
@@ -219,21 +219,11 @@ private theorem holonomyComparison_horizontalLift_of_rest {y : ManifoldTotalSpac
       horizontalLift A γ 0 (holonomyComparison A A' x₀ x₀' g y) 1 := by
   obtain ⟨γc, hγc, hc₀, hc₁, kc, hkc, hdef⟩ :=
     holonomyComparison_spec (A := A) (x₀ := x₀) (g := g) hA' y
-  have hx₀'γc : proj G P' x₀' = γc 0 := (hc₀ 0 le_rfl).symm
-  -- The `A'`-transport of `y` along `γ` is the `A'`-transport of `x₀'` along the chosen path
-  -- followed by `γ`, translated by `kc`.
-  have hlift : op kc • horizontalLift A' (curveConcat γc γ) 0 x₀' 1 =
-      horizontalLift A' γ 0 y 1 := by
-    rw [hA'.horizontalLift_curveConcat hγc hγ hc₁ hγ₀ hx₀'γc, ← hkc,
-      hA'.horizontalLift_op_smul]
-  rw [holonomyComparison_eq hA hA' hhol (hγc.curveConcat hγ hc₁ hγ₀) (fun t ht ↦ ?_)
-      (fun t ht ↦ ?_) hlift, hA.horizontalLift_curveConcat hγc hγ hc₁ hγ₀ (hx.trans hx₀'γc), hdef,
+  obtain ⟨h₀, h₁, hlift⟩ :=
+    hA'.op_smul_horizontalLift_curveConcat_of_rest hγc hγ hc₀ hc₁ hγ₀ hγ₁ hkc
+  rw [holonomyComparison_eq hA hA' hhol (hγc.curveConcat hγ hc₁ hγ₀) h₀ h₁ hlift,
+    hA.horizontalLift_curveConcat hγc hγ hc₁ hγ₀ (hx.trans (hc₀ 0 le_rfl).symm), hdef,
     hA.horizontalLift_op_smul]
-  · rw [curveConcat_of_le (by linarith : t ≤ 2⁻¹)]
-    exact hc₀ _ (by linarith)
-  · rw [curveConcat_of_lt (by linarith : 2⁻¹ < t),
-      hA'.proj_horizontalLift hγ (hγ₀ 0 le_rfl).symm, hγ₁ 1 le_rfl]
-    exact hγ₁ _ (by linarith)
 
 /-- **The comparison map carries `A'`-transport to `A`-transport** along every `C²` path, between
 any two times. -/

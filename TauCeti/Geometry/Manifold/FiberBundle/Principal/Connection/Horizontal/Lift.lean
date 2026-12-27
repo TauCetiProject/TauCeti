@@ -128,7 +128,7 @@ and `γ` stays in its open domain, the horizontal lift through `s (γ t₀)` is 
 ## References
 
 * S. Kobayashi and K. Nomizu, *Foundations of Differential Geometry*, Vol. I, Interscience, 1963,
-  Chapter II, §3, Proposition 3.1 (existence and uniqueness of horizontal lifts, through the group
+  Chapter II, `3, Proposition 3.1 (existence and uniqueness of horizontal lifts, through the group
   equation in a local section).
 * I. Kolář, P. W. Michor, J. Slovák, *Natural Operations in Differential Geometry*, Springer, 1993,
   Theorem 11.6 (parallel transport of principal connections, defined for all times).
@@ -909,6 +909,25 @@ theorem horizontalLift_curveConcat (hA : IsConnectionForm A) {γ₁ γ₂ : ℝ 
   rw [hL₂ (by norm_num : (1 : ℝ) ∈ Ioi (1 / 3)), hM₂, comp_apply,
     show (3 : ℝ) * (1 / 2) - 2 = -1 / 2 by norm_num, show (3 : ℝ) * 1 - 2 = 1 by norm_num,
     ← hA.horizontalLift_horizontalLift hpz' 0, hz₀]
+
+/-- For a principal connection with complete group model, suppose `y` is the translate by `k` of
+transport along a resting `C²` path. Appending a second resting `C²` path from the base point of
+`y` gives a resting path whose transport, translated by the same `k`, ends at the transport of `y`
+along the second path. -/
+theorem op_smul_horizontalLift_curveConcat_of_rest (hA : IsConnectionForm A)
+    {γ₁ γ₂ : ℝ → B} {y : ManifoldTotalSpace G P} {k : G} {b : B}
+    (hγ₁ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ₁) (hγ₂ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ₂)
+    (h₀ : ∀ t ≤ 0, γ₁ t = proj G P p₀) (h₁ : ∀ t, 1 ≤ t → γ₁ t = proj G P y)
+    (h₂ : ∀ t ≤ 0, γ₂ t = proj G P y) (h₃ : ∀ t, 1 ≤ t → γ₂ t = b)
+    (hk : op k • horizontalLift A γ₁ 0 p₀ 1 = y) :
+    (∀ t ≤ 0, curveConcat γ₁ γ₂ t = proj G P p₀) ∧
+      (∀ t, 1 ≤ t → curveConcat γ₁ γ₂ t = proj G P (horizontalLift A γ₂ 0 y 1)) ∧
+      op k • horizontalLift A (curveConcat γ₁ γ₂) 0 p₀ 1 = horizontalLift A γ₂ 0 y 1 := by
+  refine ⟨fun _ ht ↦ curveConcat_eq_of_nonpos h₀ ht, fun t ht ↦ ?_, ?_⟩
+  · rw [curveConcat_eq_of_one_le h₃ ht, hA.proj_horizontalLift hγ₂ (h₂ 0 le_rfl).symm,
+      h₃ 1 le_rfl]
+  · rw [hA.horizontalLift_curveConcat hγ₁ hγ₂ h₁ h₂ (h₀ 0 le_rfl).symm, ← hk,
+      hA.horizontalLift_op_smul]
 
 /-- **Every point is a right translate of a parallel transport.** Over a preconnected base, for
 points `x₀` and `y` of the total space there are a `C²` path `γ` with `γ 0` the base point of `x₀`
