@@ -271,7 +271,7 @@ preimages of the strata stratify the source. -/
 theorem IsConstructible.pullback [CompactSpace X] [QuasiSeparatedSpace Y]
     {F : X.Sheaf (ModuleCat.{u} Λ)} (hF : F.IsConstructible) (f : Y ⟶ X) (hf : IsSpectralMap f) :
     ((TopCat.Sheaf.pullback (ModuleCat.{u} Λ) f).obj F).IsConstructible :=
-  hF.preimage hf fun _ h ↦ h.pullback f
+  hF.preimage_of_isSpectralMap hf fun _ h ↦ h.pullback f
 
 /-- Over a nontrivial ring, the constant sheaf on a nonempty space whose value is the free module
 `ℕ →₀ Λ` of countable rank is not constructible: its stalks are not finitely generated. -/

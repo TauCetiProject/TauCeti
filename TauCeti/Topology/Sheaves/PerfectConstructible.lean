@@ -22,6 +22,8 @@ the constant complex associated with a perfect complex of `Λ`-modules, and *per
 subset `Z` (`TopCat.Sheaf.IsPerfectConstantOn`) when its restriction to `Z` is perfect-constant. It
 is *perfect-constructible* (`TopCat.Sheaf.IsPerfectConstructible`) when `X` is the disjoint union of
 finitely many constructible locally closed subsets on each of which `K` is perfect-constant.
+The fixed-subset predicate needs derived categories only for `X` and `Z`. For stratifications
+we choose a derived category for each subset of `X`.
 
 Inverse images, constant sheaves and stalks are exact functors, and they act on the derived
 categories termwise, see `TauCeti.Topology.Sheaves.DerivedPullback`.
@@ -64,7 +66,7 @@ noncomputable section
 
 open CategoryTheory Limits TopologicalSpace Topology Function TauCeti.DerivedDeRham
 
-universe w w' w'' u
+universe w w' w'' w''' u
 
 namespace TopCat.Sheaf
 
@@ -157,19 +159,23 @@ theorem isPerfect_stalk_derivedPullback_iff [HasDerivedCategory.{w''} (Y.Sheaf (
 
 end PerfectConstant
 
--- The restrictions to all subsets need a derived category for each of these spaces.
-variable [∀ X : TopCat.{u}, HasDerivedCategory.{w} (X.Sheaf (ModuleCat.{u} Λ))]
+variable [HasDerivedCategory.{w} (X.Sheaf (ModuleCat.{u} Λ))]
 
 section PerfectConstantOn
 
 /-- An object of the derived category of sheaves of `Λ`-modules is *perfect-constant on* a subset
 `Z` when its restriction to `Z`, with the subspace topology, is isomorphic to the constant complex
 associated with a perfect complex of `Λ`-modules. -/
-def IsPerfectConstantOn (K : DerivedCategory (X.Sheaf (ModuleCat.{u} Λ))) (Z : Set X) : Prop :=
+def IsPerfectConstantOn (K : DerivedCategory (X.Sheaf (ModuleCat.{u} Λ))) (Z : Set X)
+    [HasDerivedCategory.{w''} ((TopCat.of Z).Sheaf (ModuleCat.{u} Λ))] : Prop :=
   ObjectProperty.inverseImage IsPerfectConstant (derivedPullback (ModuleCat.{u} Λ)
     (TopCat.ofHom (ContinuousMap.subtypeVal Z) : TopCat.of Z ⟶ X)) K
 
 variable {K L : DerivedCategory (X.Sheaf (ModuleCat.{u} Λ))} {Z Z' : Set X}
+
+section FixedSubset
+
+variable [HasDerivedCategory.{w''} ((TopCat.of Z).Sheaf (ModuleCat.{u} Λ))]
 
 theorem isPerfectConstantOn_iff :
     IsPerfectConstantOn K Z ↔ IsPerfectConstant
@@ -189,7 +195,8 @@ theorem isPerfectConstantOn_iff_of_iso (e : K ≅ L) :
 /-- If `K` is perfect-constant on `Z`, then its inverse image along any continuous map with values
 in `Z` is perfect-constant. -/
 theorem IsPerfectConstantOn.isPerfectConstant_pullback (hK : IsPerfectConstantOn K Z)
-    {T : TopCat.{u}} (φ : T ⟶ X) (hφ : ∀ t, φ t ∈ Z) :
+    {T : TopCat.{u}} [HasDerivedCategory.{w'''} (T.Sheaf (ModuleCat.{u} Λ))]
+    (φ : T ⟶ X) (hφ : ∀ t, φ t ∈ Z) :
     IsPerfectConstant ((derivedPullback (ModuleCat.{u} Λ) φ).obj K) :=
   -- `φ` factors through the inclusion of `Z`.
   let i : TopCat.of Z ⟶ X := TopCat.ofHom (ContinuousMap.subtypeVal Z)
@@ -199,9 +206,17 @@ theorem IsPerfectConstantOn.isPerfectConstant_pullback (hK : IsPerfectConstantOn
       (TopCat.ext fun t ↦ φ.hom.coe_codRestrict_apply Z hφ t)).app K)
 
 /-- A complex that is perfect-constant on `Z` is perfect-constant on every subset of `Z`. -/
-theorem IsPerfectConstantOn.mono (hK : IsPerfectConstantOn K Z) (hZ : Z' ⊆ Z) :
+theorem IsPerfectConstantOn.mono
+    [HasDerivedCategory.{w'''} ((TopCat.of Z').Sheaf (ModuleCat.{u} Λ))]
+    (hK : IsPerfectConstantOn K Z) (hZ : Z' ⊆ Z) :
     IsPerfectConstantOn K Z' :=
   hK.isPerfectConstant_pullback _ fun z ↦ hZ z.property
+
+end FixedSubset
+
+section Refinement
+
+variable [∀ s : Set X, HasDerivedCategory.{w''} ((TopCat.of s).Sheaf (ModuleCat.{u} Λ))]
 
 /-- A constructible refinement `S` of a stratification `T` on whose strata `K` is perfect-constant
 witnesses the perfect-constructibility of `K`. -/
@@ -211,28 +226,39 @@ theorem isConstructible_and_isPerfectConstantOn_of_le {S T : TauCeti.FiniteStrat
     ∀ s ∈ S.parts, Topology.IsConstructible s ∧ IsPerfectConstantOn K s :=
   TauCeti.FiniteStratification.isConstructible_and_of_le hST hS (fun _ _ h h' ↦ h'.mono h) hT
 
+end Refinement
+
 /-- The inverse image along `f` of a complex that is perfect-constant on `Z` is perfect-constant on
 `f ⁻¹' Z`. -/
-theorem IsPerfectConstantOn.pullback (hK : IsPerfectConstantOn K Z) (f : Y ⟶ X) :
+theorem IsPerfectConstantOn.pullback
+    [HasDerivedCategory.{w''} ((TopCat.of Z).Sheaf (ModuleCat.{u} Λ))]
+    [HasDerivedCategory.{w} (Y.Sheaf (ModuleCat.{u} Λ))]
+    (hK : IsPerfectConstantOn K Z) (f : Y ⟶ X)
+    [HasDerivedCategory.{w} ((TopCat.of ↑(f ⁻¹' Z)).Sheaf (ModuleCat.{u} Λ))] :
     IsPerfectConstantOn ((derivedPullback (ModuleCat.{u} Λ) f).obj K) (f ⁻¹' Z) :=
   let j : TopCat.of ↑(f ⁻¹' Z) ⟶ Y := TopCat.ofHom (ContinuousMap.subtypeVal _)
   (hK.isPerfectConstant_pullback (j ≫ f) fun y ↦ y.property).of_iso
     ((derivedPullbackCompIsoOfEq (ModuleCat.{u} Λ) rfl).app K).symm
 
 /-- A perfect-constant complex is perfect-constant on every subset. -/
-theorem IsPerfectConstant.isPerfectConstantOn (hK : IsPerfectConstant K) (Z : Set X) :
+theorem IsPerfectConstant.isPerfectConstantOn (hK : IsPerfectConstant K) (Z : Set X)
+    [HasDerivedCategory.{w''} ((TopCat.of Z).Sheaf (ModuleCat.{u} Λ))] :
     IsPerfectConstantOn K Z :=
   hK.pullback _
 
 /-- A complex is perfect-constant on the whole space exactly when it is perfect-constant. -/
 @[simp]
-theorem isPerfectConstantOn_univ_iff : IsPerfectConstantOn K Set.univ ↔ IsPerfectConstant K :=
+theorem isPerfectConstantOn_univ_iff
+    [HasDerivedCategory.{w''} ((TopCat.of (Set.univ : Set X)).Sheaf (ModuleCat.{u} Λ))] :
+    IsPerfectConstantOn K Set.univ ↔ IsPerfectConstant K :=
   ⟨fun hK ↦ (hK.isPerfectConstant_pullback (𝟙 X) fun _ ↦ Set.mem_univ _).of_iso
     ((derivedPullbackIdIso (ModuleCat.{u} Λ) X).app K),
     fun hK ↦ hK.isPerfectConstantOn _⟩
 
 /-- If `K` is perfect-constant on `Z`, its stalks at the points of `Z` are perfect. -/
-theorem IsPerfectConstantOn.isPerfect_stalk (hK : IsPerfectConstantOn K Z) {x : X} (hx : x ∈ Z) :
+theorem IsPerfectConstantOn.isPerfect_stalk
+    [HasDerivedCategory.{w''} ((TopCat.of Z).Sheaf (ModuleCat.{u} Λ))]
+    (hK : IsPerfectConstantOn K Z) {x : X} (hx : x ∈ Z) :
     IsPerfect Λ ((forget (ModuleCat.{u} Λ) X ⋙
       Presheaf.stalkFunctor (ModuleCat.{u} Λ) x).mapDerivedCategory.obj K) := by
   let j : TopCat.of Z ⟶ X := TopCat.ofHom (ContinuousMap.subtypeVal Z)
@@ -243,18 +269,21 @@ end PerfectConstantOn
 
 section PerfectConstructible
 
+variable [∀ s : Set X, HasDerivedCategory.{w''} ((TopCat.of s).Sheaf (ModuleCat.{u} Λ))]
+
 /-- An object of the derived category of sheaves of `Λ`-modules is *perfect-constructible* when the
 space is the union of finitely many pairwise disjoint constructible locally closed subsets on each
 of which the object is perfect-constant. -/
 def IsPerfectConstructible (K : DerivedCategory (X.Sheaf (ModuleCat.{u} Λ))) : Prop :=
-  TauCeti.HasConstructibleStratification (IsPerfectConstantOn K)
+  TauCeti.HasConstructibleStratification (fun s ↦ IsPerfectConstantOn K s)
 
 variable {K L : DerivedCategory (X.Sheaf (ModuleCat.{u} Λ))}
 
 /-- Perfect-constructibility is the existence of a finite constructible stratification on whose
 strata the complex is perfect-constant. -/
 theorem isPerfectConstructible_def :
-    IsPerfectConstructible K ↔ TauCeti.HasConstructibleStratification (IsPerfectConstantOn K) :=
+    IsPerfectConstructible K ↔
+      TauCeti.HasConstructibleStratification (fun s ↦ IsPerfectConstantOn K s) :=
   Iff.rfl
 
 /-- Perfect-constructibility in terms of a finite family of strata, some of which may be empty. -/
@@ -262,7 +291,7 @@ theorem isPerfectConstructible_iff :
     IsPerfectConstructible K ↔ ∃ (n : ℕ) (Z : Fin n → Set X),
       (∀ i, Topology.IsConstructible (Z i) ∧ IsLocallyClosed (Z i)) ∧
       Pairwise (Disjoint on Z) ∧ ⋃ i, Z i = Set.univ ∧ ∀ i, IsPerfectConstantOn K (Z i) :=
-  TauCeti.hasConstructibleStratification_iff_exists_fin
+  TauCeti.hasConstructibleStratification_iff_exists_fin (P := fun s ↦ IsPerfectConstantOn K s)
 
 /-- Perfect-constructibility is invariant under isomorphism in the derived category. -/
 theorem IsPerfectConstructible.of_iso (e : K ≅ L) (hK : IsPerfectConstructible K) :
@@ -277,7 +306,7 @@ theorem isPerfectConstructible_iff_of_iso (e : K ≅ L) :
 stratum. -/
 theorem IsPerfectConstant.isPerfectConstructible (hK : IsPerfectConstant K) :
     IsPerfectConstructible K :=
-  .of_univ (hK.isPerfectConstantOn _)
+  TauCeti.HasConstructibleStratification.of_univ (hK.isPerfectConstantOn _)
 
 /-- A zero object is perfect-constructible. -/
 theorem isPerfectConstructible_of_isZero (hK : IsZero K) : IsPerfectConstructible K :=
@@ -294,16 +323,18 @@ theorem IsPerfectConstructible.hasConstructibleStratification_and (hK : IsPerfec
 theorem IsPerfectConstructible.isPerfect_stalk (hK : IsPerfectConstructible K) (x : X) :
     IsPerfect Λ ((forget (ModuleCat.{u} Λ) X ⋙
       Presheaf.stalkFunctor (ModuleCat.{u} Λ) x).mapDerivedCategory.obj K) :=
-  let ⟨_, hx, h⟩ := hK.exists_mem x
+  let ⟨_, hx, h⟩ := TauCeti.HasConstructibleStratification.exists_mem hK x
   h.isPerfect_stalk hx
 
 /-- The inverse image of a perfect-constructible complex along a spectral map from a quasi-separated
 space to a quasi-compact space, for instance a spectral map of spectral spaces, is
 perfect-constructible: the preimages of the strata stratify the source. -/
 theorem IsPerfectConstructible.pullback [CompactSpace X] [QuasiSeparatedSpace Y]
+    [HasDerivedCategory.{w} (Y.Sheaf (ModuleCat.{u} Λ))]
+    [∀ s : Set Y, HasDerivedCategory.{w} ((TopCat.of s).Sheaf (ModuleCat.{u} Λ))]
     (hK : IsPerfectConstructible K) (f : Y ⟶ X) (hf : IsSpectralMap f) :
     IsPerfectConstructible ((derivedPullback (ModuleCat.{u} Λ) f).obj K) :=
-  hK.preimage hf fun _ h ↦ h.pullback f
+  hK.preimage_of_isSpectralMap hf fun _ h ↦ h.pullback f
 
 /-- On a nonempty space, the constant complex associated with a complex `P` of modules is
 perfect-constructible exactly when `P` is perfect. -/

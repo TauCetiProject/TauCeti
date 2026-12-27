@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Sites.LocalSite
+import Mathlib.CategoryTheory.Monad.Adjunction
+import Mathlib.Topology.Sheaves.SheafCondition.Sites
 public import TauCeti.Topology.Sheaves.Stalks.ConstantSheaf
 
 /-!
@@ -89,15 +91,12 @@ variable {A : Type*} [Category.{u} A] [IndiscreteTopology X]
 sections: the only other open set is the empty one, whose sections are a terminal object. -/
 theorem isIso_of_isIso_app_top {F G : X.Sheaf A} (f : F ⟶ G)
     [IsIso (f.hom.app (op ⊤))] : IsIso f := by
-  have (U : (Opens X)ᵒᵖ) : IsIso (f.hom.app U) := by
-    induction U using Opposite.rec with | _ U
-    obtain rfl | rfl := U.eq_bot_or_top
-    · exact isIso_of_isTerminal F.isTerminalOfEmpty G.isTerminalOfEmpty _
-    · infer_instance
-  have : IsIso ((sheafToPresheaf _ A).map f) := NatIso.isIso_of_isIso_app f.hom
-  exact isIso_of_reflects_iso f (sheafToPresheaf _ A)
+  apply isIso_iff_isIso_basis (B := fun _ : Unit ↦ ⊤) _ (fun _ ↦ inferInstance)
+  refine Opens.isBasis_iff_nbhd.2 fun {U x} hx ↦ ?_
+  have hU : U = ⊤ := U.eq_bot_or_top.resolve_left fun h ↦ by simp [h] at hx
+  exact ⟨⊤, ⟨(), rfl⟩, Opens.mem_top x, hU.ge⟩
 
-variable [HasColimits A] [HasProducts.{u} A] [HasWeakSheafify (Opens.grothendieckTopology X) A]
+variable [HasColimits A] [HasWeakSheafify (Opens.grothendieckTopology X) A]
 
 variable (A) in
 /-- On an indiscrete space, every sheaf is the constant sheaf associated with its stalk at any point
@@ -113,9 +112,10 @@ def stalkFunctorCompConstantSheafIso (x : X) :
       -- elaborated without the expected type, whose objects are the sections only after unfolding
       (fun F : X.Sheaf A ↦ (asIso (F.presheaf.germ ⊤ x (Opens.mem_top x)) :))
       fun f ↦ (stalkFunctor_map_germ ⊤ x (Opens.mem_top x) f.hom).symm
-  haveI := GrothendieckTopology.IsLocalSite.full_constantSheaf.{u} (Opens.grothendieckTopology X) A
-  haveI := GrothendieckTopology.IsLocalSite.faithful_constantSheaf.{u}
-    (Opens.grothendieckTopology X) A
+  let ff := adj.fullyFaithfulLOfCompIsoId
+    (Functor.isoWhiskerLeft _ γ ≪≫ constantSheafCompStalkFunctorIso x)
+  letI := ff.full
+  letI := ff.faithful
   haveI (F : X.Sheaf A) : IsIso (adj.counit.app F) :=
     -- the constant sheaf functor is fully faithful, so the counit is invertible on global sections
     haveI : IsIso ((adj.counit.app F).hom.app (op ⊤)) :=

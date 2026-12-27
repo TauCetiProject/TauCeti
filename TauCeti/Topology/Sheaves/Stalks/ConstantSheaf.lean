@@ -59,10 +59,8 @@ theorem germ_stalkConstIso_hom (M : C) (U : Opens X) (x : X) (hx : x ∈ U) :
 @[reassoc]
 theorem stalkFunctor_map_const_map_comp_stalkConstIso_hom {M N : C} (f : M ⟶ N) (x : X) :
     (stalkFunctor C x).map ((Functor.const (Opens X)ᵒᵖ).map f) ≫ (stalkConstIso N x).hom =
-      (stalkConstIso M x).hom ≫ f := by
-  refine stalk_hom_ext _ fun U hx ↦ ?_
-  rw [stalkFunctor_map_germ_assoc, germ_stalkConstIso_hom, germ_stalkConstIso_hom_assoc]
-  simp
+      (stalkConstIso M x).hom ≫ f :=
+  (colimConstAdj (J := (OpenNhds x)ᵒᵖ) (C := C)).counit.naturality f
 
 end TopCat.Presheaf
 

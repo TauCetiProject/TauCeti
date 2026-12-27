@@ -28,7 +28,8 @@ satisfy `P`.
 * `TauCeti.HasConstructibleStratification.exists_mem`: each point lies in a subset with `P`.
 * `TauCeti.HasConstructibleStratification.and`: a common stratification for two properties that
   pass to smaller subsets.
-* `TauCeti.HasConstructibleStratification.preimage`: preimages under a spectral map.
+* `TauCeti.HasConstructibleStratification.preimage`: preimages along continuous maps preserving
+  constructibility, with the spectral case `preimage_of_isSpectralMap`.
 -/
 
 public section
@@ -60,11 +61,10 @@ theorem hasConstructibleStratification_iff_exists_fin :
   · let e := S.parts.equivFin.symm
     refine ⟨_, fun i ↦ (e i : Set X),
       fun i ↦ ⟨(hS _ (e i).property).1, S.isLocallyClosed _ (e i).property⟩,
-      fun i j hij ↦ S.toFinpartition.disjoint (e i).property (e j).property
-        fun h ↦ hij (e.injective (Subtype.ext h)), ?_, fun i ↦ (hS _ (e i).property).2⟩
-    refine eq_univ_of_forall fun x ↦ ?_
-    obtain ⟨s, hs, hx⟩ := S.exists_mem x
-    exact mem_iUnion.2 ⟨e.symm ⟨s, hs⟩, by rwa [e.apply_symm_apply]⟩
+      S.toFinpartition.disjoint.on_injective (Subtype.val_injective.comp e.injective)
+        (fun i ↦ (e i).property), ?_, fun i ↦ (hS _ (e i).property).2⟩
+    exact (e.surjective.iUnion_comp Subtype.val).trans
+      (Set.sUnion_eq_iUnion.symm.trans S.sUnion_parts)
   · classical
     refine ⟨.ofErase (Finset.univ.image Z) ?_ ?_ ?_, ?_⟩
     · rw [Finset.coe_image, Finset.coe_univ, image_univ]
@@ -116,15 +116,22 @@ theorem and (hP : HasConstructibleStratification P) (hQ : HasConstructibleStrati
   exact ⟨(hS s hs).1.inter (hT t ht).1, hP' inter_subset_left (hS s hs).2,
     hQ' inter_subset_right (hT t ht).2⟩
 
+/-- A continuous map that preserves constructible subsets under preimages pulls back a
+constructible stratification with a property on each stratum. -/
+theorem preimage (hP : HasConstructibleStratification P) {f : Y → X} (hf : Continuous f)
+    (hc : ∀ s, IsConstructible s → IsConstructible (f ⁻¹' s))
+    {R : Set Y → Prop} (h : ∀ s, P s → R (f ⁻¹' s)) : HasConstructibleStratification R := by
+  obtain ⟨S, hS⟩ := hP
+  refine ⟨S.comap f hf, fun u hu ↦ ?_⟩
+  obtain ⟨-, s, hs, rfl⟩ := FiniteStratification.mem_comap_parts.1 hu
+  exact ⟨hc s (hS s hs).1, h s (hS s hs).2⟩
+
 /-- Constructible stratifications pull back along a spectral map from a quasi-separated space to a
 quasi-compact space, for instance a spectral map of spectral spaces. -/
-theorem preimage [CompactSpace X] [QuasiSeparatedSpace Y] (hP : HasConstructibleStratification P)
-    {f : Y → X} (hf : IsSpectralMap f) {R : Set Y → Prop} (h : ∀ s, P s → R (f ⁻¹' s)) :
-    HasConstructibleStratification R := by
-  obtain ⟨S, hS⟩ := hP
-  refine ⟨S.comap f hf.continuous, fun u hu ↦ ?_⟩
-  obtain ⟨-, s, hs, rfl⟩ := FiniteStratification.mem_comap_parts.1 hu
-  exact ⟨hf.isConstructible_preimage (hS s hs).1, h s (hS s hs).2⟩
+theorem preimage_of_isSpectralMap [CompactSpace X] [QuasiSeparatedSpace Y]
+    (hP : HasConstructibleStratification P) {f : Y → X} (hf : IsSpectralMap f)
+    {R : Set Y → Prop} (h : ∀ s, P s → R (f ⁻¹' s)) : HasConstructibleStratification R :=
+  hP.preimage hf.continuous (fun _ hs ↦ hf.isConstructible_preimage hs) h
 
 end HasConstructibleStratification
 
