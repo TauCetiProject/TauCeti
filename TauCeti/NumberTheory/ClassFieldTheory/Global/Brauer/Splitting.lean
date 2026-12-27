@@ -29,8 +29,8 @@ gives a criterion in terms of the local invariants over `K`.
   a Brauer class killed by `n` if its local degrees above the support of the class are multiples
   of `n` and the archimedean invariants over the extension vanish.
 * `brBaseChange_eq_zero_of_dvd_finrank_adicCompletion_of_even_imp_isTotallyComplex`:
-  the
-  archimedean condition holds if the extension is totally complex or `n` is odd.
+  an extension splits a Brauer class killed by `n` if its local degrees above the support are
+  multiples of `n` and it is totally complex when `n` is even.
 
 ## References
 

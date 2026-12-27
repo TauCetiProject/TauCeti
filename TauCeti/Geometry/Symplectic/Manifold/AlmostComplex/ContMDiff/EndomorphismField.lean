@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Endomorphism.Field
+public import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Endomorphism.Chart
+public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Chart
 public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.ContMDiff.Topology
 
 /-!
@@ -33,6 +34,8 @@ The topology is a scoped instance, available after
 
 ## Main results
 
+* `TauCeti.ContMDiffAlmostComplexStructure.inChart_toEndomorphism`: the endomorphism field of a
+  structure, read in a chart, is the structure read in the chart.
 * `TauCeti.ContMDiffAlmostComplexStructure.isEmbedding_toEndomorphism`: the topology is induced
   from the endomorphism fields.
 * `TauCeti.ContMDiffAlmostComplexStructure.isClosed_tangentSpace`,
@@ -59,6 +62,13 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M] {n : ℕ∞}
 
 namespace ContMDiffAlmostComplexStructure
+
+/-- The endomorphism field of an almost complex structure, read in a chart, is the structure read in
+the chart. -/
+@[simp]
+theorem inChart_toEndomorphism (J : ContMDiffAlmostComplexStructure I n M) (x : M) :
+    EndomorphismField.inChart J.toEndomorphism x = J.inChart x :=
+  funext fun z ↦ by rw [EndomorphismField.inChart_def, J.inChart_def]
 
 /-- The trivialization of `End(TM)` around `x`. -/
 private abbrev frame (x : M) :=

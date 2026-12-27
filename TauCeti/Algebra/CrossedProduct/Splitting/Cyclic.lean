@@ -52,8 +52,9 @@ universe u
 
 /-- An algebra equivalence transports conjugation, the scalar power and the unique expansion
 of a cyclic generator. Here `n` is the exponent and `f` gives the coefficients in the algebra. -/
-theorem AlgEquiv.map_cyclic_generator {K A B X : Type*} [CommSemiring K] [Ring A] [Ring B]
-    [Algebra K A] [Algebra K B] (e : A ≃ₐ[K] B) {f g : X → A} {u : Aˣ} {a : K} {n : ℕ}
+theorem AlgEquiv.map_cyclic_generator {K A B X : Type*} [CommSemiring K] [Semiring A]
+    [Semiring B] [Algebra K A] [Algebra K B] (e : A ≃ₐ[K] B) {f g : X → A} {u : Aˣ}
+    {a : K} {n : ℕ}
     (hconj : ∀ x, (u : A) * f x * (↑u⁻¹ : A) = g x)
     (hpow : (u : A) ^ n = algebraMap K A a)
     (hbasis : ∀ y, ∃! c : Fin n → X, ∑ i, f (c i) * (u : A) ^ (i : ℕ) = y) :

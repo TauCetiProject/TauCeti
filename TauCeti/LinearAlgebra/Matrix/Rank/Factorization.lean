@@ -26,6 +26,8 @@ rank at most `r` is fixed by left multiplication by a product `U * W` of matrice
   differ by a unit on the intermediate space.
 * `Matrix.exists_unit_eq_mul_of_rank_eq_card`: so do two factorizations of a square matrix of
   full rank through any finite intermediate type.
+* `Matrix.existsUnique_mul_mul_of_rank_factorization`: a matrix obtained from `H = O * R`
+  by both left and right multiplication has a unique representation `O * A * R`.
 * `Matrix.exists_mul_mul_eq_self_of_rank_le`: a matrix `M` of rank at most `r` satisfies
   `U * W * M = M` for some `U` with `r` columns and `W` with `r` rows.
 
@@ -142,6 +144,40 @@ theorem exists_unit_eq_mul_of_rank_eq_card {n : Type*} [Fintype n] {ι : Type*}
   refine ⟨W * W'⁻¹, ?_, ?_⟩
   · simp [Units.val_mul, ← Matrix.mul_assoc, hL, ← hL']
   · simp [hR, Units.val_mul, ← Matrix.mul_assoc, ← hR']
+
+omit [Finite n] in
+/-- Suppose `H = O * R` is an exact-rank factorization. If `H'` can be obtained from `H`
+by left multiplication by `F` and also by right multiplication by `D`, there is a unique
+middle factor `A` with `O * A * R = H'`. It satisfies `F * O = O * A`. -/
+theorem existsUnique_mul_mul_of_rank_factorization [Fintype m] [Fintype n]
+    {r : Type*} [Fintype r]
+    (O : Matrix m r 𝕜) (R : Matrix r n 𝕜) {H H' : Matrix m n 𝕜}
+    {F : Matrix m m 𝕜} {D : Matrix n n 𝕜} (hF : F * H = H') (hD : H * D = H')
+    (hr : H.rank = Fintype.card r) (hOR : O * R = H) :
+    (∃! A : Matrix r r 𝕜, O * A * R = H') ∧
+      ∀ A : Matrix r r 𝕜, O * A * R = H' → F * O = O * A := by
+  classical
+  have hOrank := rank_left_factor_eq hr hOR.symm
+  have hO := (rank_eq_card_iff_mulVec_injective O).mp hOrank
+  have hR : R.rank = Fintype.card r := by
+    rw [← rank_mul_eq_right_of_rank_eq_card O R hOrank, hOR, hr]
+  obtain ⟨L, hL⟩ := exists_mul_eq_one_of_linearIndependent_col (mulVec_injective_iff.mp hO)
+  obtain ⟨S, hRS⟩ := mulVec_surjective_iff_exists_right_inverse.mp
+    (mulVec_surjective_iff_rank_eq_card.mpr hR)
+  have hshift (A : Matrix r r 𝕜) (hA : O * A * R = H') : F * O = O * A := by
+    apply mul_left_injective_of_inv R S hRS
+    calc
+      F * O * R = F * (O * R) := Matrix.mul_assoc _ _ _
+      _ = H' := by rw [hOR, hF]
+      _ = O * A * R := hA.symm
+  refine ⟨⟨L * (F * O), ?_, ?_⟩, hshift⟩
+  · calc
+      O * (L * (F * O)) * R = O * (L * H') := by simp only [Matrix.mul_assoc, hOR, hF]
+      _ = O * (L * (O * (R * D))) := by rw [← hD, ← hOR, Matrix.mul_assoc O]
+      _ = O * (R * D) := by rw [← Matrix.mul_assoc L, hL, Matrix.one_mul]
+      _ = H' := by rw [← Matrix.mul_assoc, hOR, hD]
+  · intro A hA
+    rw [hshift A hA, ← Matrix.mul_assoc, hL, Matrix.one_mul]
 
 end Uniqueness
 

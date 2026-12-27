@@ -11,6 +11,7 @@ import Mathlib.Algebra.Field.Shrink
 import Mathlib.RingTheory.SimpleRing.Congr
 import TauCeti.Algebra.CentralSimple.Subfield
 import TauCeti.Algebra.CrossedProduct.Splitting.Cyclic
+import TauCeti.Algebra.Group.Subgroup.ZPowers
 import TauCeti.Algebra.Subalgebra.Center.Basic
 import TauCeti.NumberTheory.ClassFieldTheory.Global.Brauer.Index
 import TauCeti.NumberTheory.ClassFieldTheory.Global.Brauer.Splitting
@@ -71,9 +72,8 @@ theorem exists_isCyclic_finrank_eq_and_brBaseChange_eq_zero (K : Type) [Field K]
     brBaseChange_eq_zero_of_dvd_finrank_adicCompletion_of_even_imp_isTotallyComplex K L hx
       (fun w hv ↦ (hloc _ hv w).symm.dvd) hcomplex⟩
 
-/-- The splitting field of prime degree, for a number field and an algebra in `Type`, where the
-local invariants are defined. The algebra is finite-dimensional, central and simple. The field
-is cyclic because it is Galois of prime degree. -/
+/-- A central simple algebra `D` of prime degree over a number field `K`, both in `Type`,
+has a Galois splitting field of degree `Algebra.deg K D` over `K`. -/
 private theorem exists_isGalois_isSplittingField_of_type (K : Type) [Field K] [NumberField K]
     (D : Type) [Ring D] [Algebra K D] [Algebra.IsCentral K D] [IsSimpleRing D]
     (hp : (Algebra.deg K D).Prime) :
@@ -88,19 +88,9 @@ private theorem exists_isGalois_isSplittingField_of_type (K : Type) [Field K] [N
   exact ⟨L, inferInstance, inferInstance, inferInstance, hgal, hL,
     (brBaseChange_brauerGroupEquivBr_mk_eq_zero_iff (CSA.of K D)).1 h⟩
 
-/-- Along a surjective base map, restriction sends a generator to a generator. -/
-private theorem forall_mem_zpowers_restrictScalars {K₀ K L : Type*} [Field K₀] [Field K]
-    [Field L] [Algebra K₀ K] [Algebra K₀ L] [Algebra K L] [IsScalarTower K₀ K L]
-    (hsurj : Function.Surjective (algebraMap K₀ K)) {g : Gal(L/K)}
-    (hg : ∀ σ, σ ∈ Subgroup.zpowers g) (σ : Gal(L/K₀)) :
-    σ ∈ Subgroup.zpowers (g.restrictScalars K₀) := by
-  obtain ⟨n, hn⟩ := Subgroup.mem_zpowers_iff.mp (hg (σ.extendScalarsOfSurjective hsurj))
-  refine Subgroup.mem_zpowers_iff.mpr ⟨n, ?_⟩
-  rw [← AlgEquiv.restrictScalarsHom_apply, ← map_zpow, hn,
-    AlgEquiv.restrictScalarsHom_apply, AlgEquiv.restrictScalars_extendScalarsOfSurjective]
-
-/-- A central simple algebra over a number field can be presented over copies in `Type`.
-The given equivalences preserve degree and the resulting algebra is central and simple. -/
+/-- Let `D` be central simple of prime degree over a number field `K`. For copies `K₀` and `D₀`
+in `Type`, the degree of `D₀` over `K₀` equals that of `D` over `K`, and a Galois extension
+of `K₀` of this degree splits `D₀`. -/
 private theorem exists_isGalois_isSplittingField_of_equiv (K : Type u) [Field K] [NumberField K]
     (D : Type v) [Ring D] [Algebra K D] [Algebra.IsCentral K D] [IsSimpleRing D]
     (hp : (Algebra.deg K D).Prime) {K₀ D₀ : Type} [Field K₀] [Ring D₀]
@@ -177,7 +167,10 @@ theorem exists_isCyclic_algHom_forall_exists_generator (K : Type u) [Field K] [N
   have : IsSimpleRing D₀ := .of_ringEquiv ψ.symm.toRingEquiv inferInstance
   have : Algebra.IsCentral K D₀ := .of_algEquiv' K ψ.symm
   have : Algebra.IsCentral K₀ D₀ := .of_surjective_algebraMap hsurj
-  have hg₀ := forall_mem_zpowers_restrictScalars hsurj hg
+  have hg₀ : ∀ σ, σ ∈ Subgroup.zpowers (g.restrictScalars K₀) :=
+    (Subgroup.eq_top_iff' _).1 (Subgroup.zpowers_apply_eq_top_of_surjective
+      (AlgEquiv.extendScalarsHomOfSurjective hsurj (A := L)).symm.surjective
+      ((Subgroup.eq_top_iff' _).2 hg))
   obtain ⟨a, u, -, hconj, hpow, hbasis⟩ := hsplit.exists_cyclic_generator_of_algHom
     (by rw [hL, Algebra.deg_sq]) hg₀ f₀
   rw [hKL] at hpow hbasis
