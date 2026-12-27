@@ -51,6 +51,8 @@ with model `Spec (ι → F)` and compatibility with both pullback projections.
   spectra over `Spec R`.
 * `TauCeti.AlgebraicGeometry.pullbackSpecIsoOfAlgEquiv`: an algebra equivalence
   identifies an affine base change over its new base.
+* `TauCeti.AlgebraicGeometry.homMk_SpecMap_comp_pullbackSpecIsoOfAlgEquiv_inv`: this identification
+  is natural in the algebra.
 * `TauCeti.AlgebraicGeometry.isPullback_SpecMap_of_algEquiv`: an isomorphism `T ⊗[R] B ≃ₐ[T] C`
   exhibits `Spec C` as the base change of `Spec B`.
 * `CategoryTheory.IsPullback.exists_split`: a scheme split over a commutative ring stays split
@@ -187,6 +189,42 @@ theorem pullbackSpecIsoOfAlgEquiv_hom_left (R B T C : Type u)
         (pullbackSpecIso R T B).hom ≫ Spec.map (CommRingCat.ofHom e.symm.toRingHom) :=
   (rfl)
 
+/-- The affine base-change isomorphisms are natural in the algebra: if `g : C →ₐ[T] C'` is the
+extension of scalars of `f : B →ₐ[R] B'`, then `Spec g` is the pullback of `Spec f`. -/
+@[reassoc]
+theorem homMk_SpecMap_comp_pullbackSpecIsoOfAlgEquiv_inv {R B B' T C C' : Type u}
+    [CommRing R] [CommRing B] [CommRing B'] [CommRing T] [CommRing C] [CommRing C']
+    [Algebra R B] [Algebra R B'] [Algebra R T] [Algebra T C] [Algebra T C'] (e : T ⊗[R] B ≃ₐ[T] C)
+    (e' : T ⊗[R] B' ≃ₐ[T] C') (f : B →ₐ[R] B') (g : C →ₐ[T] C')
+    (h : ∀ b, g (e (1 ⊗ₜ b)) = e' (1 ⊗ₜ f b)) :
+    Over.homMk (U := Over.mk (Spec.algebraMap T C')) (V := Over.mk (Spec.algebraMap T C))
+        (Spec.map (CommRingCat.ofHom (g : C →+* C')))
+        (by simp only [Over.mk_hom, Spec.algebraMap, ← Spec.map_comp, ← CommRingCat.ofHom_comp,
+          AlgHom.comp_algebraMap]) ≫
+        (pullbackSpecIsoOfAlgEquiv R B T C e).inv =
+      (pullbackSpecIsoOfAlgEquiv R B' T C' e').inv ≫
+        (Over.pullback (Spec.algebraMap R T)).map
+          (Over.homMk (U := Over.mk (Spec.algebraMap R B')) (V := Over.mk (Spec.algebraMap R B))
+            (Spec.map (CommRingCat.ofHom (f : B →+* B')))
+            (by simp only [Over.mk_hom, Spec.algebraMap, ← Spec.map_comp, ← CommRingCat.ofHom_comp,
+              AlgHom.comp_algebraMap])) := by
+  ext1
+  apply pullback.hom_ext
+  · suffices Spec.map (CommRingCat.ofHom (((g : C →+* C').comp (e : T ⊗[R] B →+* C)).comp
+          (Algebra.TensorProduct.includeRight : B →ₐ[R] T ⊗[R] B).toRingHom)) =
+        Spec.map (CommRingCat.ofHom (((e' : T ⊗[R] B' →+* C').comp
+          (Algebra.TensorProduct.includeRight : B' →ₐ[R] T ⊗[R] B').toRingHom).comp
+            (f : B →+* B'))) by
+      simpa [pullbackSpecIsoOfAlgEquiv] using this
+    exact congrArg (fun k ↦ Spec.map (CommRingCat.ofHom k)) (RingHom.ext h)
+  · suffices Spec.map (CommRingCat.ofHom (((g : C →+* C').comp (e : T ⊗[R] B →+* C)).comp
+          Algebra.TensorProduct.includeLeftRingHom)) =
+        Spec.map (CommRingCat.ofHom ((e' : T ⊗[R] B' →+* C').comp
+          Algebra.TensorProduct.includeLeftRingHom)) by
+      simpa [pullbackSpecIsoOfAlgEquiv] using this
+    refine congrArg (fun k ↦ Spec.map (CommRingCat.ofHom k)) (RingHom.ext fun t ↦ ?_)
+    -- Both sides are the structure map of the `T`-algebra `C'`.
+    exact (congrArg g (e.commutes t)).trans ((g.commutes t).trans (e'.commutes t).symm)
 /-- An isomorphism `e : T ⊗[R] B ≃ₐ[T] C` of `T`-algebras exhibits `Spec C` as the base change of
 `Spec B` along `Spec T ⟶ Spec R`, with projection to `Spec B` given by `b ↦ e (1 ⊗ b)`. -/
 theorem isPullback_SpecMap_of_algEquiv {R B T C : Type u} [CommRing R] [CommRing B] [CommRing T]
