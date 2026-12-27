@@ -11,6 +11,7 @@ public import Mathlib.RingTheory.TensorProduct.Maps
 public import TauCeti.Algebra.GroupAction.AlgHom
 
 import Mathlib.LinearAlgebra.TensorProduct.RightExactness
+import Mathlib.RingTheory.Coalgebra.CoassocSimps
 import TauCeti.Algebra.Algebra.Subalgebra.Basic
 import TauCeti.LinearAlgebra.TensorProduct.Basic
 import TauCeti.RingTheory.TensorProduct.LiftEquiv
@@ -111,6 +112,8 @@ ones, so the public `LinearMap.baseChange` API applies.
 * `Algebra.TensorProduct.map_comm_comp_map_includeLeft`,
   `Algebra.TensorProduct.map_comm_comp_map_includeRight`: the flip of the first two factors
   after `includeLeft ⊗ id` or `includeRight ⊗ id`.
+* `Algebra.TensorProduct.map_map_comp_assoc_comp_map`: naturality of reassociation after mapping
+  the first factor into a tensor product.
 * `Algebra.TensorProduct.map_comp_map_of_comp_eq_left`,
   `Algebra.TensorProduct.map_comp_map_of_comp_eq_right`: `g ⊗ id` and `id ⊗ g` commute with
   tensor maps when `g` commutes with their factors.
@@ -504,6 +507,18 @@ theorem map_comm_comp_map_includeRight :
 
 variable {D E F : Type*} [Semiring D] [Algebra R D] [Semiring E] [Algebra R E] [Semiring F]
   [Algebra R F]
+
+/-- After splitting the first factor by `c`, mapping the three factors commutes with
+reassociation. -/
+theorem map_map_comp_assoc_comp_map {G : Type*} [Semiring G] [Algebra R G]
+    (c : A →ₐ[R] B ⊗[R] C) (f : B →ₐ[R] D) (g : C →ₐ[R] E) (h : F →ₐ[R] G) :
+    (map f (map g h)).comp ((Algebra.TensorProduct.assoc R R R B C F).toAlgHom.comp
+      (map c (AlgHom.id R F))) =
+      (Algebra.TensorProduct.assoc R R R D E G).toAlgHom.comp (map ((map f g).comp c) h) := by
+  -- Forgetting multiplication sends both tensor maps and associators to
+  -- their module counterparts, so linear naturality applies directly.
+  exact AlgHom.toLinearMap_injective (CoassocSimps.assoc_comp_map_map_comp
+    f.toLinearMap g.toLinearMap h.toLinearMap c.toLinearMap).symm
 
 /-- A map `g' ⊗ id` after `φ ⊗ χ` is `ψ ⊗ χ` after `g ⊗ id` when `ψ ∘ g = g' ∘ φ`. -/
 theorem map_comp_map_of_comp_eq_left {φ : A →ₐ[R] B} {g : A →ₐ[R] C} {g' : B →ₐ[R] D}
