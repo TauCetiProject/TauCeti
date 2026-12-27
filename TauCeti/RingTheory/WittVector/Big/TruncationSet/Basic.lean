@@ -198,6 +198,10 @@ theorem divisors_le_divisors_of_dvd (hm : m ≠ 0) (h : k ∣ m) : divisors k �
 theorem mem_divisors_trans (he : e ∈ divisors d) (hd : d ∈ divisors m) : e ∈ divisors m :=
   (divisors m).mem_of_dvd hd (mem_divisors.1 he).1
 
+theorem div_pos_of_mem_divisors (h : d ∈ divisors m) : 0 < m / d :=
+  Nat.div_pos (Nat.le_of_dvd (Nat.pos_of_ne_zero (mem_divisors.1 h).2) (mem_divisors.1 h).1)
+    (pos_of_mem h)
+
 /-- If `d` divides `m ≠ 0`, then `gcd(d, k)` lies in `Div(d)`. -/
 theorem gcd_mem_divisors_left (hd : d ∈ divisors m) (k : ℕ) : d.gcd k ∈ divisors d :=
   mem_divisors.2 ⟨Nat.gcd_dvd_left d k, ne_zero_of_mem hd⟩

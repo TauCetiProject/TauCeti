@@ -67,8 +67,25 @@ theorem divisorsVerschiebung_apply (h : d ∈ divisors m) (x : BigWittVector (di
     divisorsVerschiebung h x = verschiebung (m / d) (restrict (divisors_div_div h).le x) :=
   (rfl)
 
--- The Frobenius depends only on the numerical value of its index.
-private theorem restrict_frobenius_congr {n n' : ℕ} (hn : n = n') (h : T ≤ S / n)
+/-- The coordinates of `V_{m/d} x` are those of `x` at the multiples of `m / d`, and zero
+elsewhere. -/
+theorem coeff_divisorsVerschiebung (h : d ∈ divisors m) (x : BigWittVector (divisors d) R)
+    (n : ℕ) :
+    (divisorsVerschiebung h x).coeff n = if m / d ∣ n then x.coeff (n / (m / d)) else 0 := by
+  have hx : (divisors d : Set ℕ).indicator x.coeff = x.coeff :=
+    Set.indicator_eq_self.2 (Function.support_subset_iff'.2 x.coeff_eq_zero_of_notMem)
+  rw [divisorsVerschiebung_apply, coeff_verschiebung, coeff_restrict, divisors_div_div h, hx]
+
+/-- The coordinate of `V_{m/d} x` of index `m / d` is the first coordinate of `x`. -/
+@[simp]
+theorem coeff_div_divisorsVerschiebung (h : d ∈ divisors m) (x : BigWittVector (divisors d) R) :
+    (divisorsVerschiebung h x).coeff (m / d) = x.coeff 1 := by
+  rw [coeff_divisorsVerschiebung, ite_eq_left dvd_rfl, Nat.div_self (div_pos_of_mem_divisors h)]
+
+/-- The Frobenius depends only on the numerical value of its index. This replaces the index under a
+restriction map, where rewriting is not possible because the source of the restriction map depends
+on the index. -/
+theorem restrict_frobenius_congr {n n' : ℕ} (hn : n = n') (h : T ≤ S / n)
     (h' : T ≤ S / n') (x : BigWittVector S R) :
     restrict h (frobenius n x) = restrict h' (frobenius n' x) := by
   subst hn; rfl
