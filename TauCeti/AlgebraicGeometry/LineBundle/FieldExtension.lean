@@ -7,10 +7,8 @@ module
 
 public import TauCeti.AlgebraicGeometry.Cohomology.Trivial
 public import TauCeti.AlgebraicGeometry.Fibers.FieldTower
-public import TauCeti.AlgebraicGeometry.LineBundle.Endomorphisms
 public import TauCeti.AlgebraicGeometry.LineBundle.Functoriality
-public import TauCeti.AlgebraicGeometry.LineBundle.Hom.Basic
-public import TauCeti.AlgebraicGeometry.Modules.Dual
+public import TauCeti.AlgebraicGeometry.LineBundle.NonzeroSections
 public import Mathlib.AlgebraicGeometry.Morphisms.Proper
 public import Mathlib.AlgebraicGeometry.Geometrically.Integral
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
@@ -33,9 +31,9 @@ change `X ×_k T` along any nonempty `k`-scheme `T`, by passing to the residue f
 of `T`.
 
 Over a field extension, flat base change in degree zero gives nonzero global sections of both
-the line bundle and its dual. Their composition is a nonzero global function, hence a unit
-because `Γ(X, 𝒪_X)` is a field. The resulting isomorphism trivializes the line bundle. No
-dimension bound or cohomological finiteness assumption is needed.
+the line bundle and its dual, which trivialize it
+(`TauCeti.AlgebraicGeometry.LineBundleClass.mk_eq_one_of_ne_zero`). No dimension bound or
+cohomological finiteness assumption is needed.
 
 The scheme need not be smooth, geometrically integral or have a rational point, and `X_K` need
 not be reduced or irreducible. Without universal closedness the statement fails: the Picard group
@@ -112,27 +110,7 @@ private theorem pullback_injective_of_algebraMap : Function.Injective (pullback 
   have hdual : pullback g (mk L.dual) = 1 := by
     rw [← inv_mk, pullback_inv, ha, inv_one]
   obtain ⟨t, ht⟩ := exists_nonzero_unitHom_of_pullback_eq_one H L.dual hdual
-  -- The section `s` is a nonzero functional `β` on the dual, which is mono since `X` is integral.
-  let eD : L.dual.obj ≅ (ihom L.obj).obj (𝟙_ X.Modules) :=
-    eqToIso (InvertibleSheaf.dual_obj L)
-  let β : L.dual.obj ⟶ 𝟙_ X.Modules :=
-    eD.hom ≫ (Scheme.Modules.dualHomUnitEquiv L.obj).symm s
-  have hβ : β ≠ 0 := by
-    rwa [Ne, Preadditive.IsIso.comp_left_eq_zero, Equiv.symm_apply_eq,
-      Scheme.Modules.dualHomUnitEquiv_zero]
-  have : Mono β := L.dual.mono_of_ne_zero_to_unit β hβ
-  -- The composite `t ≫ β` is a nonzero global function, hence an isomorphism because
-  -- `Γ(X, 𝒪_X)` is a field. So `β` is also epi, and it trivializes the dual of `L`.
-  have hcomp : t ≫ β ≠ 0 := by
-    intro hz
-    apply ht
-    exact (cancel_mono β).mp (hz.trans (zero_comp).symm)
-  have : IsIso (t ≫ β) :=
-    (t ≫ β).isIso_of_ne_zero_of_isField_of_isInvertible (isField_of_universallyClosed k fX) hcomp
-  have : Epi β := epi_of_epi t β
-  have : IsIso β := isIso_of_mono_of_epi β
-  have : mk L.dual = 1 := mk_eq_one_iff.mpr ⟨asIso β⟩
-  simpa only [← inv_mk, inv_eq_one] using this
+  exact mk_eq_one_of_ne_zero fX L hs ht
 
 omit [Algebra k K] in
 /-- **Line-bundle classes are detected after any nonempty base change.** Let `X` be integral,

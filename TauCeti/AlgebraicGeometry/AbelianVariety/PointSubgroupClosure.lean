@@ -23,6 +23,8 @@ rational points has finitely many connected components. Its identity component i
 variety, and the inclusion into the original variety is a closed immersion. Applied to the
 subgroup of prime-power torsion points, this supplies the abelian subvariety used in the
 dimension comparison in Milne, *Abelian Varieties* (2022), §12, in the lemma on torsion density.
+Applied to the points orthogonal to an abelian subvariety, it supplies the complement in Poincaré's
+reducibility theorem.
 
 If moreover every point of the subgroup `H` is an `n`-th power of a point of `H` for every
 `n > 0` (`H.IsRootable`), then every point of `H` factors through the identity component, since a
@@ -34,6 +36,9 @@ corresponding results for group schemes locally of finite type in
 
 ## Main results
 
+* `AbelianVariety.exists_pos_forall_exists_comp_toOverHom_eq_pow`: for an arbitrary subgroup `H`,
+  the `n`-th powers of the points of `H` factor through the identity component of its closure, for
+  some `n > 0`.
 * `AbelianVariety.exists_comp_toOverHom_pointSubgroupClosureIdentityComponentι`: for such `H`,
   every point of `H` factors through the identity component of its closure.
 * `AbelianVariety.range_pointSubgroupClosureIdentityComponentι_of_isRootable`: for
@@ -152,7 +157,48 @@ instance finite_connectedComponents_pointSubgroupClosure :
   have := TauCeti.AlgebraicGeometry.isNoetherian_of_finiteType (closureGroup A H).X.hom
   infer_instance
 
+/-- The points of `H` which factor through the identity component of the closure of `H` form a
+subgroup of finite index: there is `n > 0` such that the `n`-th power of every point of `H` factors
+through the identity component. -/
+theorem exists_pos_forall_exists_comp_toOverHom_eq_pow :
+    ∃ n : ℕ, 0 < n ∧ ∀ x ∈ H,
+      ∃ q : 𝟙_ (Over (Spec (.of K))) ⟶ (A.pointSubgroupClosureIdentityComponent H).toOver,
+        q ≫ Hom.toOverHom (A.pointSubgroupClosureIdentityComponentι H) = x ^ n := by
+  let P : Grp (Over (Spec (.of K))) :=
+    (ClosedSubgroupScheme.ofPointSubgroup (G := Grp.mk A.toOver) H).val
+  let i : P.X ⟶ A.toOver :=
+    (ClosedSubgroupScheme.ofPointSubgroup (G := Grp.mk A.toOver) H).val.arrow.hom.hom
+  have : Finite (ConnectedComponents P.X.left) :=
+    A.finite_connectedComponents_pointSubgroupClosure H
+  refine ⟨P.identityComponentPoints.index,
+    Nat.pos_of_ne_zero Subgroup.FiniteIndex.index_ne_zero, fun x hx ↦ ?_⟩
+  obtain ⟨q, rfl⟩ := (ClosedSubgroupScheme.exists_comp_ofPointSubgroup_arrow_iff
+    (G := Grp.mk A.toOver) H).2 (subset_closure ⟨x, hx, rfl⟩)
+  obtain ⟨r, hr⟩ := (Grp.mem_identityComponentPoints_iff _).1
+    (P.identityComponentPoints.pow_index_mem q)
+  -- The comparison isomorphism is an isomorphism in `Over (Spec K)`, through `Grp.forget`.
+  have : IsIso (A.pointSubgroupClosureIdentityComponentIso H).hom.hom.hom :=
+    inferInstanceAs (IsIso ((Grp.forget _).map (A.pointSubgroupClosureIdentityComponentIso H).hom))
+  refine ⟨r ≫ inv (A.pointSubgroupClosureIdentityComponentIso H).hom.hom.hom, ?_⟩
+  rw [toOverHom_pointSubgroupClosureIdentityComponentι, Category.assoc, IsIso.inv_hom_id_assoc,
+    reassoc_of% hr]
+  exact map_pow (IsMonHom.monoidHom i _) q _
+
 variable {A H}
+
+/-- If the points of `H` contain every rational point of their closure, then every rational point of
+the identity component of the closure lies in `H`. -/
+theorem comp_toOverHom_pointSubgroupClosureIdentityComponentι_mem
+    (hH : ∀ x : 𝟙_ (Over (Spec (.of K))) ⟶ A.toOver,
+      Over.pointValue x ∈ closure (Over.pointValue '' (H : Set (𝟙_ _ ⟶ A.toOver))) → x ∈ H)
+    (q : 𝟙_ (Over (Spec (.of K))) ⟶ (A.pointSubgroupClosureIdentityComponent H).toOver) :
+    q ≫ Hom.toOverHom (A.pointSubgroupClosureIdentityComponentι H) ∈ H := by
+  refine hH _ ((ClosedSubgroupScheme.exists_comp_ofPointSubgroup_arrow_iff
+    (G := Grp.mk A.toOver) H).1 ⟨q ≫ (A.pointSubgroupClosureIdentityComponentIso H).hom.hom.hom ≫
+      (((ClosedSubgroupScheme.ofPointSubgroup (G := Grp.mk A.toOver) H).val :
+        Grp (Over (Spec (.of K)))).identityComponentι).hom.hom, ?_⟩)
+  rw [toOverHom_pointSubgroupClosureIdentityComponentι]
+  simp only [Category.assoc]
 
 /-- Let `H` be a rootable subgroup of rational points of `A`. Then every point of `H` factors
 through the identity component of the closure of `H`. -/
