@@ -874,6 +874,17 @@ theorem ascPochhammer_eval_neg_mul_ascPochhammer_eval_add_two [CommRing R] (a : 
     rw [ascPochhammer_succ_eval, ascPochhammer_succ_eval, Finset.prod_range_succ, pow_succ]
     linear_combination ((-a + k) * (a + 2 + k)) * ih
 
+/-- The rising factorial of length `2k` from `a − k + 1` is the product of the falling factorial
+of length `k` from `a` and the rising factorial of length `k` from `a + 1`:
+`(a − k + 1)₂ₖ = (−1)ᵏ (−a)ₖ (a + 1)ₖ`. Over `ℂ` it is the polynomial form of
+`Γ(a + k + 1) / Γ(a − k + 1)`. -/
+theorem ascPochhammer_two_mul_eval_sub_natCast_add_one [Ring R] (a : R) (k : ℕ) :
+    (ascPochhammer R (2 * k)).eval (a - k + 1) =
+      (-1) ^ k * (ascPochhammer R k).eval (-a) * (ascPochhammer R k).eval (a + 1) := by
+  rw [two_mul, ascPochhammer_add_eval, ascPochhammer_eval_neg_eq_descPochhammer,
+    descPochhammer_eval_eq_ascPochhammer, show a - k + 1 + k = a + 1 by abel, ← mul_assoc,
+    ← pow_add, ← two_mul, pow_mul, neg_one_sq, one_pow, one_mul]
+
 /-- `2ᵏ (b/2)ₖ = ∏_{l<k} (2l + b)`. -/
 theorem two_pow_mul_ascPochhammer_eval_div_two {K : Type*} [Field K] [NeZero (2 : K)] (b : K)
     (k : ℕ) :
