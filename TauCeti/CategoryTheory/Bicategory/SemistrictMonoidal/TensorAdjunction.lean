@@ -183,18 +183,19 @@ theorem tensorAdjunction_counit_slide (ε : g' ≫ g ⟶ 𝟙 d) :
 
 -- Both comparison proofs need the same full structural normalization. Keeping this local
 -- avoids duplicating the canonical-instance expansion and its ordered whiskering reductions.
-local macro "tensor_adjunction_nf" : tactic => `(tactic|
+local macro "tensor_adjunction_nf" : tactic => `(tactic| (
   dsimp only [bicategoricalComp, BicategoricalCoherence.iso, BicategoricalCoherence.refl,
     BicategoricalCoherence.whiskerLeft, BicategoricalCoherence.whiskerRight,
     BicategoricalCoherence.tensorRight, BicategoricalCoherence.tensorRight',
     BicategoricalCoherence.left, BicategoricalCoherence.left',
     BicategoricalCoherence.right, BicategoricalCoherence.right',
     BicategoricalCoherence.assoc, BicategoricalCoherence.assoc', Iso.trans, Iso.symm,
-    Iso.refl, whiskerLeftIso, whiskerRightIso]
-  simp_rw (config := { failIfUnchanged := false }) [comp_whiskerLeft, whiskerRight_comp, whiskerLeft_comp, comp_whiskerRight, whiskerLeft_id, id_whiskerRight,
+    Iso.refl, whiskerLeftIso, whiskerRightIso];
+  simp_rw (config := { failIfUnchanged := false }) [comp_whiskerLeft, whiskerRight_comp,
+    whiskerLeft_comp, comp_whiskerRight, whiskerLeft_id, id_whiskerRight,
     Strict.associator_eqToIso, Strict.leftUnitor_eqToIso, Strict.rightUnitor_eqToIso,
     eqToIso.hom, eqToIso.inv, whiskerLeft_eqToHom, eqToHom_whiskerRight,
-    eqToHom_trans, eqToHom_trans_assoc, Category.id_comp, Category.comp_id, Category.assoc])
+    eqToHom_trans, eqToHom_trans_assoc, Category.id_comp, Category.comp_id, Category.assoc]))
 
 /-- The transported unit is the binary tensor of the units, followed by its compositor.
 The local functor's public object formula supplies the two endpoint identifications. -/
