@@ -21,7 +21,6 @@ import TauCeti.Analysis.PDE.Regularity.DivergenceFormSchauder.Basic
 import TauCeti.Analysis.Sobolev.W1p.Convex
 import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity.Basic
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
-import TauCeti.Topology.MetricSpace.Holder
 
 /-!
 # Interior `W^{1,p}` regularity for coefficients of vanishing mean oscillation

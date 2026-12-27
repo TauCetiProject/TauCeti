@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Complex.Wirtinger.InteriorEstimate
 public import TauCeti.Analysis.Sobolev.TestFunctionLp.Basic
 import TauCeti.Data.ENNReal.Inv
 import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity.Basic
+import TauCeti.MeasureTheory.Function.LpSeminorm.CompareExp
 import TauCeti.Analysis.Calculus.BumpFunction.Convolution
 import Mathlib.Topology.MetricSpace.Thickening
 
@@ -38,7 +39,7 @@ public section
 
 namespace TauCeti
 
-open MeasureTheory TopologicalSpace ContinuousLinearMap Complex Set Metric Filter
+open _root_.MeasureTheory TopologicalSpace ContinuousLinearMap Complex Set Metric Filter
 open scoped ContDiff Convolution Distributions ENNReal NNReal Topology
 
 variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F] [CompleteSpace F]
@@ -113,7 +114,7 @@ omit [CompleteSpace F] in
 /-- A test bound proved for `u ∈ Lᵖ(U)` holds for every `u`, with the constant `max 1 C`: if the
 `Lᵖ` seminorm of `u` is infinite, then the right-hand side is infinite or the left-hand side
 vanishes. -/
-private theorem enorm_integral_lineDeriv_smul_le_of_memLp_imp (hp : p ≠ 0) {U V : Opens ℂ}
+private theorem enorm_integral_lineDeriv_smul_le_of_memLp_imp {U V : Opens ℂ}
     {u : ℂ → F} {a : ℝ≥0∞} {C : ℝ≥0}
     (h : MemLp u p (volume.restrict U) → ∀ (φ : 𝓓(V, ℝ)) (v : ℂ),
       ‖∫ z, lineDeriv ℝ (φ : ℂ → ℝ) z v • u z‖ₑ ≤
@@ -127,7 +128,7 @@ private theorem enorm_integral_lineDeriv_smul_le_of_memLp_imp (hp : p ≠ 0) {U 
     gcongr
     exact le_max_right _ _
   have htop : eLpNorm u p (volume.restrict U) = (∞ : ℝ≥0∞) := by
-    simpa [memLp_iff_eLpNorm_of_ne_zero hp] using hu
+    simpa [memLp_iff_eLpNorm_of_ne_zero (ENNReal.HolderConjugate.ne_zero p q)] using hu
   obtain rfl | hv := eq_or_ne v 0
   · simp [_root_.lineDeriv_zero]
   by_cases hφ : eLpNorm (φ : ℂ → ℝ) q volume = 0
@@ -169,7 +170,7 @@ theorem exists_enorm_integral_lineDeriv_smul_le_of_integral_conjWirtingerDeriv_e
     exists_eLpNorm_fderiv_le_eLpNorm_conjWirtingerDeriv_add_eLpNorm (F := F) hp hp_top
       (U := W) (K := closure V₀) hWo hVc hVW
   refine ⟨V, hKV, hVc, hVU, max 1 C, fun u f h =>
-    enorm_integral_lineDeriv_smul_le_of_memLp_imp (zero_lt_one.trans hp).ne' fun hu φ v => ?_⟩
+    enorm_integral_lineDeriv_smul_le_of_memLp_imp fun hu φ v => ?_⟩
   let u₀ := (U : Set ℂ).indicator u
   have hu₀ : MemLp u₀ p volume :=
     (memLp_indicator_iff_restrict U.isOpen.measurableSet.nullMeasurableSet).2 hu
@@ -251,12 +252,8 @@ theorem exists_enorm_integral_lineDeriv_smul_le_of_integral_conjWirtingerDeriv_e
     isFiniteMeasure_restrict.mpr
       ((measure_mono (thickening_subset_cthickening R K)).trans_lt
         hK.cthickening.measure_lt_top).ne
-  have hp0 : p ≠ 0 := (zero_lt_one.trans hp).ne'
-  have hexp : 0 ≤ 1 / p.toReal - 1 / r.toReal :=
-    ENNReal.one_div_toReal_sub_one_div_toReal_nonneg hp0 hpr
-  have hfinite : (volume.restrict (W : Set ℂ)) univ ^ (1 / p.toReal - 1 / r.toReal) ≠ ⊤ :=
-    ENNReal.rpow_ne_top_of_nonneg hexp (measure_ne_top _ _)
-  let A := ((volume.restrict (W : Set ℂ)) univ ^ (1 / p.toReal - 1 / r.toReal)).toNNReal
+  obtain ⟨A, hA⟩ := _root_.MeasureTheory.exists_eLpNorm_le_mul_eLpNorm_of_le
+    (μ := volume.restrict (W : Set ℂ)) (E := F) hpr
   let B := max 1 A
   have hB1 : (1 : ℝ≥0∞) ≤ B := by exact_mod_cast (le_max_left (1 : ℝ≥0) A)
   have hBA : (A : ℝ≥0∞) ≤ B := by exact_mod_cast (le_max_right (1 : ℝ≥0) A)
@@ -264,16 +261,8 @@ theorem exists_enorm_integral_lineDeriv_smul_le_of_integral_conjWirtingerDeriv_e
     exists_enorm_integral_lineDeriv_smul_le_of_integral_conjWirtingerDeriv_eq
       (F := F) (q := q) hp hp_top hK hKW
   refine ⟨V, hKV, hVc, hVW.trans hWU, C * B, fun u f h φ v => ?_⟩
-  have hemb : eLpNorm u p (volume.restrict W) ≤ A * eLpNorm u r (volume.restrict U) := by
-    calc eLpNorm u p (volume.restrict W) ≤ eLpNorm u r (volume.restrict W) *
-        (volume.restrict (W : Set ℂ)) univ ^ (1 / p.toReal - 1 / r.toReal) :=
-          eLpNorm_le_eLpNorm_mul_rpow_measure_univ_of_pos hpr hp0.pos
-      _ ≤ eLpNorm u r (volume.restrict U) *
-          (volume.restrict (W : Set ℂ)) univ ^ (1 / p.toReal - 1 / r.toReal) := by
-        gcongr
-      _ = A * eLpNorm u r (volume.restrict U) := by
-        rw [ENNReal.coe_toNNReal hfinite]
-        exact mul_comm _ _
+  have hemb : eLpNorm u p (volume.restrict W) ≤ A * eLpNorm u r (volume.restrict U) :=
+    (hA u).trans (by gcongr)
   have hsum : eLpNorm f p (volume.restrict W) + eLpNorm u p (volume.restrict W) ≤
       B * (eLpNorm f p (volume.restrict U) + eLpNorm u r (volume.restrict U)) := by
     calc _ ≤ eLpNorm f p (volume.restrict U) + A * eLpNorm u r (volume.restrict U) :=

@@ -16,7 +16,6 @@ import TauCeti.Analysis.Convolution.Young
 import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence
 import TauCeti.MeasureTheory.Function.Lp.Holder
 import Mathlib.MeasureTheory.Function.Holder
-import Mathlib.MeasureTheory.Function.LpSeminorm.LpNorm
 
 /-!
 # Smooth approximate identities in `Lᵖ`
@@ -188,7 +187,8 @@ theorem norm_normedBumpLp_le_one (hp : p ≠ ∞) (phi : ContDiffBump (0 : E)) :
 
 /-- Convolution with a normalized smooth bump does not increase the `Lᵖ` seminorm,
 for `1 ≤ p ≤ ∞`. This is Young's inequality for a kernel of `L¹` norm `1`. -/
-theorem _root_.ContDiffBump.eLpNorm_normed_convolution_le (phi : ContDiffBump (0 : E)) (f : E → F) :
+theorem _root_.ContDiffBump.eLpNorm_normed_convolution_le {c : E} (phi : ContDiffBump c)
+    (f : E → F) :
     eLpNorm (phi.normed mu ⋆[lsmul ℝ ℝ, mu] f) p mu ≤ eLpNorm f p mu := by
   by_cases hf : AEStronglyMeasurable f mu
   · have h := eLpNorm_convolution_le (lsmul ℝ ℝ)
@@ -550,8 +550,7 @@ theorem exists_contDiff_eLpNorm_le_tendsto_eLpNorm_sub [CompleteSpace F] {q : �
   refine ⟨fun k ↦ (φ k).normed mu ⋆[lsmul ℝ ℝ, mu] g, hsmooth,
     fun k ↦ ((φ k).eLpNorm_normed_convolution_le g).trans_eq
       (eLpNorm_indicator_eq_eLpNorm_restrict ht.nullMeasurableSet),
-    fun k ↦ (memLp_iff_eLpNorm_of_ne_zero (zero_lt_one.trans_le hq1).ne').2
-      (((φ k).eLpNorm_normed_convolution_le g).trans_lt hgq.eLpNorm_lt_top),
+    fun k ↦ (φ k).integrable_normed.memLp_convolution (lsmul ℝ ℝ) hgq hq1,
     ?_⟩
   -- On `t`, `fₖ - f = fₖ - g`, and `fₖ → g` in `Lᵠ`.
   refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
