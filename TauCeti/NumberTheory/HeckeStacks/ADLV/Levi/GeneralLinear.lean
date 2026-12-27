@@ -61,26 +61,22 @@ private theorem leviSubgroup_toDual (ν : Fin n → α) :
 step `1`. -/
 private theorem mem_iwahoriFiltration_one {ν : Fin n → α} {g : GL (Fin n) R}
     (hg : g ∈ unitriangularSubgroup ν R ⊓ iwahoriFiltration n J 0) :
-    g ∈ iwahoriFiltration n J 1 :=
-  mem_iwahoriFiltration_one_of_apply_self hg.2 fun i ↦ by
-    simpa using blockUnitriangular_iff_forall_le.1 ((mem_unitriangularSubgroup ν).1 hg.1) i i le_rfl
+    g ∈ iwahoriFiltration n J 1 := by
+  rw [iwahoriFiltration_one, mem_upperUnitriangularCongruenceSubgroup_iff]
+  refine ⟨mem_upperTriangularCongruenceSubgroup_iff.1 (iwahoriFiltration_zero (J := J) ▸ hg.2),
+    fun i ↦ ?_⟩
+  simp [blockUnitriangular_iff_forall_le.1 ((mem_unitriangularSubgroup ν).1 hg.1) i i le_rfl]
 
 /-- An element of the first step of the filtration is a diagonal matrix modulo the step `1`. -/
 private theorem exists_diagonal_inv_mul_mem (hJ : J ≤ Ring.jacobson R) {x : GL (Fin n) R}
     (hx : x ∈ iwahoriFiltration n J 0) :
     ∃ d, GeneralLinearGroup.diagonal d ∈ iwahoriFiltration n J 0 ∧
       (GeneralLinearGroup.diagonal d)⁻¹ * x ∈ iwahoriFiltration n J 1 := by
-  have hx' := iwahoriFiltration_zero (R := R) (n := n) (J := J) ▸ hx
-  choose d hd using isUnit_diag_of_mem_upperTriangularCongruenceSubgroup hJ hx'
-  have hd₀ : GeneralLinearGroup.diagonal d ∈ iwahoriFiltration n J 0 := by
-    rw [iwahoriFiltration_zero, mem_upperTriangularCongruenceSubgroup_iff]
-    intro i j hij
-    simp [hij.ne']
-  refine ⟨d, hd₀, mem_iwahoriFiltration_one_of_apply_self (mul_mem (inv_mem hd₀) hx) fun i ↦ ?_⟩
-  have h : (GeneralLinearGroup.diagonal d * ((GeneralLinearGroup.diagonal d)⁻¹ * x)).val i i =
-      d i := by rw [mul_inv_cancel_left, hd]
-  rw [Units.val_mul, GeneralLinearGroup.coe_diagonal_apply, Matrix.diagonal_mul] at h
-  exact (d i).isUnit.mul_left_cancel (h.trans (mul_one _).symm)
+  rw [iwahoriFiltration_zero] at hx ⊢
+  choose d hd using isUnit_diag_of_mem_upperTriangularCongruenceSubgroup hJ hx
+  refine ⟨d, diagGL_mem_upperTriangularCongruenceSubgroup d, ?_⟩
+  rw [iwahoriFiltration_one, inv_diagGL_mul_mem_upperUnitriangularCongruenceSubgroup_iff hx]
+  simp [hd]
 
 /-- An element of the step `r` is a product of its three block parts modulo the step `r + 1`. -/
 private theorem exists_inv_mul_mem_iwahoriFiltration (hJ : J ≤ Ring.jacobson R) (ν : Fin n → α)

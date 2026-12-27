@@ -25,7 +25,7 @@ If the residue field is algebraically closed and `f ≠ 0`, then every *differen
 `x ↦ ∑ᵢ aᵢ φⁱ(x)` with a unit among its coefficients is surjective on `O`. Reduction modulo `π`
 gives the additive polynomial `ξ ↦ ∑ᵢ āᵢ ξ ^ (p ^ (f i))`, which is nonzero and hence surjective on
 the residue field. As the difference polynomial commutes with multiplication by `π`, successive
-approximation makes it surjective on `O`. For the surjectivity of `φ` itself it is enough that the
+approximation makes it surjective on `O`. For the bijectivity of `φ` itself it is enough that the
 residue field is perfect.
 
 The ring `O` is not assumed to be a domain. The consequences for the fraction field of a discrete
@@ -35,6 +35,7 @@ valuation ring are in `TauCeti.RingTheory.DiscreteValuationRing.DifferenceEquati
 
 * `TauCeti.IsLocalRing.surjective_of_residue_eq_pow`: `φ` is surjective if the residue field is
   perfect.
+* `TauCeti.IsLocalRing.bijective_of_residue_eq_pow`: under the same hypotheses `φ` is bijective.
 * `TauCeti.IsLocalRing.surjective_sum_mul_iterate`: a difference polynomial with a unit among its
   coefficients is surjective if the residue field is algebraically closed.
 
@@ -68,6 +69,30 @@ theorem surjective_of_residue_eq_pow [IsLocalRing O] [CharP (ResidueField O) p]
   refine ⟨x, Ideal.mem_span_singleton.1 ?_⟩
   rw [← hπ, ← residue_eq_zero_iff, map_sub, sub_eq_zero, ← hξ, iterateFrobenius_def]
   exact (hφ x).symm
+
+/-- **Bijectivity of a Frobenius lift.** Let `O` be a complete local ring with maximal ideal `(π)`
+and perfect residue field of characteristic `p`. An endomorphism of `O` which fixes `π` and lifts
+the `p ^ f`-power Frobenius is bijective. -/
+theorem bijective_of_residue_eq_pow [IsLocalRing O] [CharP (ResidueField O) p]
+    [PerfectRing (ResidueField O) p] [IsAdicComplete (maximalIdeal O) O]
+    (hφ : ∀ x, residue O (φ x) = residue O x ^ p ^ f) (hπ : maximalIdeal O = Ideal.span {π})
+    (hφπ : φ π = π) : Bijective φ := by
+  refine ⟨(injective_iff_map_eq_zero φ).2 fun x hx ↦ ?_, surjective_of_residue_eq_pow hφ hπ hφπ⟩
+  by_contra hx₀
+  -- a nonzero `x` is `π ^ n * u` for a unit `u`, and `φ` maps units to units
+  have hfin : FiniteMultiplicity π x := by
+    by_contra h
+    refine hx₀ (IsHausdorff.haus (I := maximalIdeal O) inferInstance x fun n ↦ ?_)
+    rw [SModEq.zero, smul_eq_mul, Ideal.mul_top, hπ, Ideal.span_singleton_pow,
+      Ideal.mem_span_singleton]
+    exact FiniteMultiplicity.not_iff_forall.1 h n
+  obtain ⟨u, hu', h⟩ := hfin.exists_eq_pow_mul_and_not_dvd
+  have hu : IsUnit (φ u) := by
+    rw [← residue_ne_zero_iff_isUnit, hφ]
+    refine pow_ne_zero _ fun h' ↦ h ?_
+    rwa [residue_eq_zero_iff, hπ, Ideal.mem_span_singleton] at h'
+  rw [hu', map_mul, map_pow, hφπ, hu.mul_left_eq_zero] at hx
+  exact hx₀ (by rw [hu', hx, zero_mul])
 
 /-- Let `O` be a complete local ring with maximal ideal `(π)` and algebraically closed residue
 field of characteristic `p`, and let `φ` be an endomorphism of `O` which fixes `π` and lifts the

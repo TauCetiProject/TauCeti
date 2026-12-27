@@ -10,7 +10,7 @@ public import TauCeti.Algebra.Group.Hom.TwistedNorm.Straight
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iwahori.Basic
 public import TauCeti.NumberTheory.HeckeStacks.ADLV.Framing
 public import TauCeti.NumberTheory.LocalField.Unramified.Frobenius
-public import TauCeti.RingTheory.Isocrystal.DecentBasis.WittVector
+public import TauCeti.RingTheory.WittVector.FractionRing
 import TauCeti.LinearAlgebra.RootSystem.Weyl.IwahoriWeyl.Straight
 import TauCeti.NumberTheory.HeckeStacks.ADLV.Lang
 import TauCeti.NumberTheory.HeckeStacks.ADLV.Levi.Fundamental
@@ -48,8 +48,8 @@ of any characteristic.
 
 * `TauCeti.ADLV.exists_twistedConjugate_eq_iwahoriWeylLift_of_isStraight`: every element of `I m I`
   is `σ`-conjugate to `m` by an element of `I`.
-* `TauCeti.ADLV.exists_mk_eq_of_mem_affineDeligneLusztigPoints_of_isStraight`: every point of
-  `X_w(b)` has a representative `g` with `g⁻¹ b σ(g) = m`.
+* `TauCeti.ADLV.exists_twistedConjugate_eq_of_mem_affineDeligneLusztigPoints_of_isStraight`: every
+  point of `X_w(b)` has a representative `g` with `g⁻¹ b σ(g) = m`.
 * `TauCeti.ADLV.affineDeligneLusztigPoints_nonempty_iff_of_isStraight`: `X_w(b)` is nonempty if and
   only if `b` is `σ`-conjugate to `m`.
 * `TauCeti.ADLV.isPretransitive_affineDeligneLusztigSubMulAction_of_isStraight`: the
@@ -98,7 +98,7 @@ private theorem exists_fundamental_of_isStraight :
   have hper : diagonalExtendedAffineWeylGroupMulEquiv.{v} _ w ∈ periodicPts (MonoidHom.id _) :=
     mk_mem_periodicPts one_pos rfl
   obtain ⟨m, x, h⟩ := RootPairing.exists_isNormTranslation hper
-  have hν := apply_right_of_isNormTranslation h
+  have hν := apply_up_right_apply_eq_of_isNormTranslation h
   refine ⟨fun i ↦ x (.up i), hν, fun i j hij ↦ ?_⟩
   obtain rfl | hne := eq_or_ne i j
   · simp
@@ -140,11 +140,12 @@ theorem exists_twistedConjugate_eq_iwahoriWeylLift_of_isStraight {x : GL (Fin (n
 
 /-- Every point of the affine Deligne–Lusztig set of `b` and a straight element `w` is the coset of
 an element `g` with `g⁻¹ b σ(g) = m`. -/
-theorem exists_mk_eq_of_mem_affineDeligneLusztigPoints_of_isStraight {q : GL (Fin (n + 1)) L ⧸ I}
+theorem exists_twistedConjugate_eq_of_mem_affineDeligneLusztigPoints_of_isStraight
+    {q : GL (Fin (n + 1)) L ⧸ I}
     (hq : q ∈ affineDeligneLusztigPoints (GeneralLinearGroup.map σ) I b (iwahoriWeylLift u w)) :
     ∃ g, (GeneralLinearGroup.map σ).twistedConjugate b g = iwahoriWeylLift u w ∧
       (g : GL (Fin (n + 1)) L ⧸ I) = q :=
-  exists_twistedConjugate_eq_of_mem
+  exists_twistedConjugate_eq_of_mem_affineDeligneLusztigPoints
     (fun _ ↦ exists_twistedConjugate_eq_iwahoriWeylLift_of_isStraight hw hσ hf hφ hπ hφπ hu) hq
 
 /-- **Nonemptiness for straight elements.** The affine Deligne–Lusztig set of `b` and a straight

@@ -12,6 +12,7 @@ public import TauCeti.NumberTheory.HeckeStacks.ADLV.Framing
 import TauCeti.GroupTheory.DoubleCoset.Identity
 import TauCeti.GroupTheory.FixedSubgroup.InnerTwist
 import TauCeti.GroupTheory.QuotientGroup.Congr
+import TauCeti.NumberTheory.HeckeStacks.ADLV.Levi.TwistedProduct
 
 /-!
 # Cells which are a single twisted conjugacy class, and the locus without modification
@@ -44,8 +45,9 @@ can have a locus with two points on which the `σ`-centralizer acts trivially.
 
 * `TauCeti.ADLV.mk_mem_affineDeligneLusztigPoints_one_iff`,
   `TauCeti.ADLV.affineDeligneLusztigPoints_one_one`: the locus for `w = 1`, and for `b = w = 1`.
-* `TauCeti.ADLV.exists_twistedConjugate_eq_of_mem`: every point has a representative `g` with
-  `g⁻¹ * b * σ g = w`, if `I w I` is a single `σ`-conjugacy class under `I`.
+* `TauCeti.ADLV.exists_twistedConjugate_eq_of_mem_affineDeligneLusztigPoints`: every point has a
+  representative `g` with `g⁻¹ * b * σ g = w`, if `I w I` is a single `σ`-conjugacy class under
+  `I`.
 * `TauCeti.ADLV.nonempty_affineDeligneLusztigPoints_iff_mk_eq_mk`: under the same hypothesis the
   locus is nonempty exactly when `b` is `σ`-conjugate to `w`.
 * `TauCeti.ADLV.isPretransitive_affineDeligneLusztigSubMulAction`: under the same hypothesis the
@@ -97,7 +99,7 @@ variable {w : H}
 
 /-- If every element of `I w I` is `σ`-conjugate to `w` by an element of `I`, every point of the
 locus for `b` and `w` is the coset of an element `g` with `g⁻¹ * b * σ g = w`. -/
-theorem exists_twistedConjugate_eq_of_mem
+theorem exists_twistedConjugate_eq_of_mem_affineDeligneLusztigPoints
     (hw : ∀ x ∈ DoubleCoset.doubleCoset w I I, ∃ g ∈ I, σ.twistedConjugate x g = w) {q : H ⧸ I}
     (hq : q ∈ affineDeligneLusztigPoints σ I b w) :
     ∃ g, σ.twistedConjugate b g = w ∧ (g : H ⧸ I) = q := by
@@ -114,7 +116,7 @@ theorem nonempty_affineDeligneLusztigPoints_iff_mk_eq_mk
       TwistedConjClasses.mk σ b = TwistedConjClasses.mk σ w := by
   constructor
   · rintro ⟨q, hq⟩
-    obtain ⟨g, hg, -⟩ := exists_twistedConjugate_eq_of_mem hw hq
+    obtain ⟨g, hg, -⟩ := exists_twistedConjugate_eq_of_mem_affineDeligneLusztigPoints hw hq
     rw [← hg, twistedConjugate_apply, TwistedConjClasses.mk_inv_mul_mul]
   · intro hb
     obtain ⟨g, hg⟩ := TwistedConjClasses.mk_eq_mk_iff.mp hb.symm
@@ -131,8 +133,8 @@ theorem isPretransitive_affineDeligneLusztigSubMulAction
   exists_smul_eq := by
     rintro ⟨q, hq⟩ ⟨q', hq'⟩
     rw [mem_affineDeligneLusztigSubMulAction_iff] at hq hq'
-    obtain ⟨g, hg, rfl⟩ := exists_twistedConjugate_eq_of_mem hw hq
-    obtain ⟨h, hh, rfl⟩ := exists_twistedConjugate_eq_of_mem hw hq'
+    obtain ⟨g, hg, rfl⟩ := exists_twistedConjugate_eq_of_mem_affineDeligneLusztigPoints hw hq
+    obtain ⟨h, hh, rfl⟩ := exists_twistedConjugate_eq_of_mem_affineDeligneLusztigPoints hw hq'
     -- `h * g⁻¹` centralizes `b`, since `g` and `h` conjugate `b` to the same element
     refine ⟨⟨h * g⁻¹, ?_⟩, Subtype.ext ?_⟩
     · rw [stabilizer_twistedConjAction]
@@ -145,8 +147,7 @@ its image under `σ`, then the same holds for every element of `I w I`. -/
 theorem exists_twistedConjugate_eq_of_mem_doubleCoset (hI : I ≤ I.map σ)
     (hw : ∀ x ∈ I, ∃ g ∈ I, σ.twistedConjugate (x * w) g = w) {x : H}
     (hx : x ∈ DoubleCoset.doubleCoset w I I) : ∃ g ∈ I, σ.twistedConjugate x g = w := by
-  obtain ⟨y, hy, _, hz', rfl⟩ := DoubleCoset.mem_doubleCoset.mp hx
-  obtain ⟨z, hz, rfl⟩ := hI hz'
+  obtain ⟨y, hy, z, hz, rfl⟩ := mem_twistedCell_iff.mp (doubleCoset_subset_twistedCell hI hx)
   obtain ⟨g, hg, h⟩ := hw (z * y) (I.mul_mem hz hy)
   refine ⟨z⁻¹ * g, I.mul_mem (I.inv_mem hz) hg, ?_⟩
   have hz' : σ.twistedConjugate (y * w * σ z) z⁻¹ = z * y * w := by simp [mul_assoc]
@@ -181,7 +182,7 @@ theorem range_mapComap_eq_affineDeligneLusztigPoints_one_one (hι : ι.range = f
     refine mem_affineDeligneLusztigPoints_iff.mpr ⟨ι x, ?_, (QuotientGroup.mapComap_mk ι I x).symm⟩
     simp [doubleCoset_one_self, hx]
   · intro hq
-    obtain ⟨g, hg, rfl⟩ := exists_twistedConjugate_eq_of_mem
+    obtain ⟨g, hg, rfl⟩ := exists_twistedConjugate_eq_of_mem_affineDeligneLusztigPoints
       (fun _ ↦ exists_twistedConjugate_eq_one_of_surjOn hLang) hq
     have hgσ : g ∈ fixedSubgroup σ := by
       rw [mem_fixedSubgroup]

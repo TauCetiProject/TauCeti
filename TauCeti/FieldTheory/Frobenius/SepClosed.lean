@@ -113,7 +113,7 @@ theorem surjective_sub_id_of_pow_eq (hf : f ≠ 0) {τ : k →+* k} (hτ : ∀ c
     obtain ⟨⟨w, _⟩, hw⟩ := ih _ (hn ▸ finrank_lt hF)
       (F.restrict fun x (_ : x ∈ range F) ↦ mem_range_self F x) rfl ⟨F v, mem_range_self F v⟩
     refine ⟨w - v, ?_⟩
-    have hw : F w - w = F v := congrArg Subtype.val hw
+    have hw : F w - w = F v := by simpa using congrArg Subtype.val hw
     beta_reduce
     rw [map_sub, ← hw]
     abel

@@ -185,9 +185,10 @@ theorem surjective_sub_id_of_residue_pow_eq (h𝔪 : (maximalIdeal O).FG) (hf : 
     rw [← hφ]
     exact pow_ne_zero _ hx⟩
   simpa [Set.surjOn_univ] using surjOn_sub_id_pow_smul_top h𝔪 (τ := ResidueField.map φ)
-    (fun _ ↦ rfl) Ψ (fun _ _ ↦ surjective_sub_id_of_pow_eq hf fun c ↦ by
+    (fun x ↦ (ResidueField.map_residue φ x).symm) Ψ
+    (fun _ _ ↦ surjective_sub_id_of_pow_eq hf fun c ↦ by
       obtain ⟨c, rfl⟩ := residue_surjective c
-      exact hφ c) 0
+      rw [ResidueField.map_residue, hφ]) 0
 
 /-- **Surjectivity of `Ψ - 1` on a stable submodule.** Let `O` be a local ring with finitely
 generated maximal ideal `𝔪` and separably closed residue field of characteristic `p`, and let `φ` be
@@ -200,8 +201,9 @@ theorem surjOn_sub_id_of_mapsTo {E : Type*} [AddCommGroup E] [Module O E]
     (hΨ : Set.MapsTo Ψ Λ Λ) : Set.SurjOn (fun x ↦ Ψ x - x) Λ Λ := by
   have : Module.Finite O Λ := .iff_fg.2 hΛ
   intro y hy
-  obtain ⟨x, hx⟩ := surjective_sub_id_of_residue_eq_pow h𝔪 hf hφ (Ψ.restrict hΨ) ⟨y, hy⟩
-  exact ⟨x, x.property, congrArg Subtype.val hx⟩
+  obtain ⟨x, hx⟩ := surjective_sub_id_of_residue_eq_pow h𝔪 hf hφ
+    (Ψ.restrict fun _ hx ↦ hΨ hx) ⟨y, hy⟩
+  exact ⟨x, x.property, by simpa using congrArg Subtype.val hx⟩
 
 /-- **Surjectivity of `Ψ - 1` on a submodule which `Ψ` expands.** Let `O` be a local ring with
 finitely generated maximal ideal `𝔪` and separably closed residue field of characteristic `p`, and
@@ -227,7 +229,7 @@ theorem surjOn_sub_id_of_subset_image {E : Type*} [AddCommGroup E] [Module O E]
   intro y hy
   obtain ⟨x, hx⟩ := surjective_sub_id_of_residue_pow_eq h𝔪 hf
     (fun c ↦ by rw [← hφ]; exact congrArg _ (he c)) Θ (-Θ ⟨y, hy⟩)
-  have h : θ x - x = -θ ⟨y, hy⟩ := congrArg Subtype.val hx
+  have h : θ x - x = -θ ⟨y, hy⟩ := by simpa [Θ] using congrArg Subtype.val hx
   have h := congrArg Ψ h
   rw [map_sub, map_neg, (hθ _).2, (hθ _).2] at h
   exact ⟨x, x.property, by beta_reduce; rw [← neg_sub, h, neg_neg]⟩
@@ -237,9 +239,9 @@ omit [Fact p.Prime] [CharP (ResidueField O) p] [IsSepClosed (ResidueField O)] [M
 /-- **Perturbation of `Ψ - 1`.** Let `O` be a complete Noetherian local ring with principal maximal
 ideal `𝔪 = (π)`, let `φ` be an endomorphism of `O` which fixes `π`, and let `Ψ` be a `φ`-semilinear
 endomorphism of an `O`-module. Suppose that `x ↦ Ψ x - x` maps a finitely generated submodule `Λ`
-onto a set containing `Λ`. If `C` is an additive map that commutes with `π` and maps `Λ` into `π Λ`,
-then every `y ∈ Λ` is of the form `Ψ x + C (Ψ x) - x` with `x ∈ Λ`. The submodule `Λ` need not be
-stable under `Ψ`. -/
+onto a set containing `Λ`. If `C` is an `O`-linear endomorphism that maps `Λ` into `π Λ`, then every
+`y ∈ Λ` is of the form `Ψ x + C (Ψ x) - x` with `x ∈ Λ`. The submodule `Λ` need not be stable under
+`Ψ`. -/
 theorem surjOn_add_sub_id_of_surjOn_sub_id [IsNoetherianRing O] [IsAdicComplete (maximalIdeal O) O]
     {π : O} (hπ : maximalIdeal O = Ideal.span {π}) (hφπ : φ π = π) (Ψ : M →ₛₗ[φ] M)
     {Λ : Submodule O M} (hΛ : Λ.FG) (hΨ : Set.SurjOn (fun x ↦ Ψ x - x) Λ Λ) (C : M →ₗ[O] M)
@@ -273,7 +275,7 @@ theorem surjOn_add_sub_id_of_surjOn_sub_id [IsNoetherianRing O] [IsAdicComplete 
   · obtain ⟨x, hx, hxz⟩ := hΨ z.property
     have hΨx : Ψ x = z + x := eq_add_of_sub_eq hxz
     obtain ⟨y, hy, h⟩ := hC (Ψ x) (hΨx ▸ add_mem z.property hx)
-    refine ⟨⟨x, hx, show Ψ x ∈ Λ from hΨx ▸ add_mem z.property hx⟩, -⟨y, hy⟩, ?_⟩
+    refine ⟨⟨x, hx, mem_comap.2 (hΨx ▸ add_mem z.property hx)⟩, -⟨y, hy⟩, ?_⟩
     ext
     simp only [SetLike.val_smul, NegMemClass.coe_neg, AddSubgroupClass.coe_sub, hP, h]
     rw [hΨx]

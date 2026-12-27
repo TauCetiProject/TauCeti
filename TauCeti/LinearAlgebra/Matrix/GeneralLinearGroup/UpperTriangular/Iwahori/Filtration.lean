@@ -8,7 +8,6 @@ module
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Congruence
 import Mathlib.Algebra.Order.Floor.Semifield
 import TauCeti.LinearAlgebra.Matrix.EntryFiltration
-import TauCeti.LinearAlgebra.Matrix.Triangular
 
 /-!
 # The radical filtration of an Iwahori subgroup of `GL_n`
@@ -32,6 +31,8 @@ factor in `J`, and the weight `j - i` for its position, and the total weight has
 
 * `TauCeti.iwahoriFiltration_zero`: the first step is the subgroup of matrices which are upper
   triangular modulo `J`.
+* `TauCeti.iwahoriFiltration_one`: the step `1` is the subgroup of matrices which are upper
+  unitriangular modulo `J`.
 * `TauCeti.mem_iwahoriFiltration_mul_iff`: the step `n * k` consists of the matrices `g` for which
   the entries of `g - 1` lie in `J ^ k`, and in `J ^ (k + 1)` below the diagonal.
 * `TauCeti.conj_mem_iwahoriFiltration`: every step is normal in the first one.
@@ -189,35 +190,30 @@ theorem iwahoriFiltration_zero :
   · simp [hji, Matrix.one_apply_ne hji.ne']
   · simp [hji]
 
-/-- A matrix of `𝔄` with zero diagonal lies in `𝔓`. -/
-private theorem mem_radicalPow_one {A : Matrix (Fin n) (Fin n) R} (hA : A ∈ radicalPow n J 0)
-    (hd : ∀ i, A i i = 0) : A ∈ radicalPow n J 1 := by
-  rw [mem_radicalPow_iff] at hA ⊢
-  intro i j
-  have hn : (0 : ℚ) < n := by exact_mod_cast i.pos
-  have hi : (i : ℚ) + 1 ≤ n := by exact_mod_cast i.isLt
-  have hj₀ : (0 : ℚ) ≤ j := Nat.cast_nonneg _
-  obtain hij | rfl | hij := lt_trichotomy i j
-  · have hij : (i : ℚ) + 1 ≤ j := by exact_mod_cast hij
-    have : ⌈((1 : ℕ) + i - j : ℚ) / n⌉₊ = 0 :=
-      Nat.ceil_eq_zero.2 (div_nonpos_of_nonpos_of_nonneg (by push_cast; linarith) hn.le)
-    rw [this]
-    simp
-  · simp [hd]
-  · have hij : (j : ℚ) < i := by exact_mod_cast hij
-    refine Ideal.pow_le_pow_right (Nat.ceil_le.2 ?_) (hA i j)
-    have : 1 ≤ ⌈((0 : ℕ) + i - j : ℚ) / n⌉₊ :=
-      Nat.one_le_ceil_iff.2 (div_pos (by push_cast; linarith) hn)
-    refine le_trans ?_ (Nat.one_le_cast.2 this)
-    rw [div_le_one hn]
-    push_cast
-    linarith
-
-/-- A matrix `g` of the first step with diagonal entries `1` lies in the step `1`. -/
-theorem mem_iwahoriFiltration_one_of_apply_self {g : GL (Fin n) R}
-    (hg : g ∈ iwahoriFiltration n J 0) (hd : ∀ i, g i i = 1) : g ∈ iwahoriFiltration n J 1 := by
-  rw [mem_iwahoriFiltration_iff_radicalPow] at hg ⊢
-  exact mem_radicalPow_one hg fun i ↦ by simp [hd]
+/-- The step `1` of the filtration is the subgroup of matrices which are upper unitriangular
+modulo `J`. -/
+theorem iwahoriFiltration_one :
+    iwahoriFiltration n J 1 = upperUnitriangularCongruenceSubgroup (Fin n) J := by
+  have key (i j : Fin n) : ⌈((1 : ℕ) + i - j : ℚ) / n⌉₊ = if j ≤ i then 1 else 0 := by
+    have hn : (0 : ℚ) < n := by exact_mod_cast i.pos
+    split_ifs with h
+    · have h : (j : ℚ) ≤ i := by exact_mod_cast h
+      have hi : (i : ℚ) + 1 ≤ n := by exact_mod_cast i.isLt
+      refine (Nat.ceil_eq_iff one_ne_zero).2 ⟨?_, ?_⟩
+      · simpa using div_pos (by linarith) hn
+      · rw [div_le_iff₀ hn]
+        push_cast
+        linarith
+    · have h : (i : ℚ) + 1 ≤ j := by exact_mod_cast not_le.1 h
+      exact Nat.ceil_eq_zero.2 (div_nonpos_of_nonpos_of_nonneg (by push_cast; linarith) hn.le)
+  ext g
+  simp only [mem_iwahoriFiltration_iff, key, mem_upperUnitriangularCongruenceSubgroup_iff]
+  refine ⟨fun h ↦ ⟨fun i j hij ↦ ?_, fun i ↦ by simpa using h i i⟩, fun ⟨h, h'⟩ i j ↦ ?_⟩
+  · simpa [hij.le, Matrix.one_apply_ne hij.ne'] using h i j
+  · obtain hij | rfl | hij := lt_trichotomy i j
+    · simp [hij.not_ge]
+    · simpa using h' i
+    · simpa [hij.le, Matrix.one_apply_ne hij.ne'] using h hij
 
 /-- Every step of the filtration is normalized by the first one. -/
 theorem conj_mem_iwahoriFiltration {r : ℕ} {g x : GL (Fin n) R} (hg : g ∈ iwahoriFiltration n J 0)
@@ -277,13 +273,9 @@ theorem exists_mem_iwahoriFiltration_coe_eq_one_add (hJ : J ≤ Ring.jacobson R)
     refine Ideal.pow_le_self (Nat.ceil_pos.2 (div_pos ?_ ?_)).ne' (hA i j)
     · linarith
     · exact_mod_cast i.pos
-  have := isLocalHom_of_le_jacobson hJ
-  have hdet : IsUnit (1 + A).det := by
-    refine isUnit_det_of_isUpperTriangular_map (f := Ideal.Quotient.mk J) (fun i j hij ↦ ?_)
-      fun i ↦ ?_
-    · have hij : j < i := hij
-      simpa [Matrix.one_apply_ne hij.ne'] using Ideal.Quotient.eq_zero_iff_mem.2 (hA' hij.le)
-    · simp [Ideal.Quotient.eq_zero_iff_mem.2 (hA' le_rfl)]
-  exact ⟨GeneralLinearGroup.mk'' _ hdet, fun i j ↦ by simpa using hA i j, by simp⟩
+  obtain ⟨g, -, hg⟩ := exists_mem_upperUnitriangularCongruenceSubgroup_coe_eq hJ (M := 1 + A)
+    (fun i j hij ↦ by simpa [Matrix.one_apply_ne hij.ne'] using hA' hij.le)
+    fun i ↦ by simpa using hA' le_rfl
+  exact ⟨g, fun i j ↦ by simpa [hg] using hA i j, hg⟩
 
 end TauCeti

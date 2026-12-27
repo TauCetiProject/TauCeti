@@ -209,7 +209,7 @@ theorem alcoveShift_diagonalExtendedAffineWeylGroupMulEquiv (n : ℕ)
 
 /-- If a power of `g` is the translation by `x`, then `x` is invariant under the permutation of `g`,
 since `g` commutes with its powers. -/
-theorem apply_right_of_isNormTranslation {n m : ℕ}
+theorem apply_up_right_apply_eq_of_isNormTranslation {n m : ℕ}
     {g : PermutationWreathProduct (Multiplicative ℤ) (Perm (Fin n)) (Fin n)}
     {x : ULift.{u} (Fin n) → ℤ}
     (h : (diagonalRootDatum.{u} n).extendedAffineWeylGroup.subtype.IsNormTranslation
@@ -266,6 +266,28 @@ theorem iwahoriWeylLift_apply (u : kˣ)
     iwahoriWeylLift u g =
       Matrix.GeneralLinearGroup.diagonal (fun i ↦ u ^ (-(g.left i).toAdd)) *
         permutationGL g.right := (rfl)
+
+/-- The lift of the translation by `a` is the diagonal matrix with entries `u ^ (-a i)`. -/
+@[simp]
+theorem iwahoriWeylLift_inl (u : kˣ) (a : ι → Multiplicative ℤ) :
+    iwahoriWeylLift u (SemidirectProduct.inl a) =
+      Matrix.GeneralLinearGroup.diagonal fun i ↦ u ^ (-(a i).toAdd) := by
+  simp [iwahoriWeylLift_apply]
+
+/-- The lift of a permutation is its permutation matrix. -/
+@[simp]
+theorem iwahoriWeylLift_inr (u : kˣ) (σ : Perm ι) :
+    iwahoriWeylLift u (SemidirectProduct.inr σ) = permutationGL σ := by
+  simp [iwahoriWeylLift_apply, ← Pi.one_def]
+
+/-- Conjugation by the lift of `(a, σ)` moves the entry of a matrix at `(σ⁻¹ i, σ⁻¹ j)` to the
+position `(i, j)` and multiplies it by `u ^ (a j - a i)`. -/
+theorem coe_iwahoriWeylLift_mul_mul_inv_apply (u : kˣ)
+    (g : PermutationWreathProduct (Multiplicative ℤ) (Perm ι) ι) (x : Matrix ι ι k) (i j : ι) :
+    ((iwahoriWeylLift u g).val * x * (iwahoriWeylLift u g)⁻¹.val) i j =
+      (u ^ ((g.left j).toAdd - (g.left i).toAdd) : kˣ) * x (g.right⁻¹ i) (g.right⁻¹ j) := by
+  rw [iwahoriWeylLift_apply, coe_diagGL_mul_permutationGL_mul_mul_inv_apply, mul_right_comm,
+    ← Units.val_mul, ← zpow_neg, neg_neg, ← zpow_add, neg_add_eq_sub]
 
 /-- A ring homomorphism sends the lift for `u` to the lift for the image of `u`. -/
 @[simp]
