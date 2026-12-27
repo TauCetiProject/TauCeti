@@ -151,14 +151,13 @@ local notation "δ[" h "]" => BMaxAwayPeriod.toBDeRham (NeZero.ne (p : 𝓞_ℂ_
 
 /-- The extended coordinates preserve ratios by an algebraic number `α` which, up to a power of
 `p`, is a value of `θ` on the ring `S` of the chart. -/
-private theorem extendedCoord_ratio (hξ : IsSMulRegular (WittVector p (PreTilt 𝓞_ℂ_[p] p) ⧸
-      Ideal.span {(p : WittVector p (PreTilt 𝓞_ℂ_[p] p))}) (xi p ε))
+private theorem extendedCoord_ratio
     (hE : Associated c.E (xi p ε)) (hϖ : c.uniformizer ≠ 0) (i : c.adicBasisIndex hϖ)
     {α : PadicAlgCl p} {n : ℕ} {s : WittVector p (PreTilt 𝓞_ℂ_[p] p)} (hs : s ∈ c.S)
     (hα : (fontaineTheta 𝓞_ℂ_[p] p s : ℂ_[p]) = p ^ n * α) {x y : BMaxPlus p ε}
     (h : ι[hε] x = PadicAlgCl.toBDeRhamPlus p α * ι[hε] y) :
-    ι[hε] (c.extendedCoord hξ hE hϖ i x) =
-      PadicAlgCl.toBDeRhamPlus p α * ι[hε] (c.extendedCoord hξ hE hϖ i y) := by
+    ι[hε] (c.extendedCoord hξ[hε] hE hϖ i x) =
+      PadicAlgCl.toBDeRhamPlus p α * ι[hε] (c.extendedCoord hξ[hε] hE hϖ i y) := by
   have hmax := maximalIdeal_bDeRhamPlus_of_isAlgClosed p ℂ_[p] 𝓞_ℂ_[p]
   have hker := ker_fontaineTheta_eq_span_xi hε
   have hkerB := ker_fontaineThetaBDeRhamPlus_eq_span 𝓞_ℂ_[p] p hker
@@ -170,8 +169,8 @@ private theorem extendedCoord_ratio (hξ : IsSMulRegular (WittVector p (PreTilt 
     { __ := ι[hε], commutes' := BMaxPlus.toBDeRhamPlus_algebraMap_padic p _ _ }
   have hi₀ (y : BMaxPlus p ε) : i₀ y = ι[hε] y := rfl
   refine AlgHom.map_eq_mul_of_residue_mem_subalgebra i₀ hirr T
-    (c.extendedCoord hξ hE hϖ i).toAddMonoidHom
-    (fun t ht x ↦ c.extendedCoord_mul_of_mem_SB hξ hE hϖ i ht x) (fun m x hx ↦ ?_)
+    (c.extendedCoord hξ[hε] hE hϖ i).toAddMonoidHom
+    (fun t ht x ↦ c.extendedCoord_mul_of_mem_SB hξ[hε] hE hϖ i ht x) (fun m x hx ↦ ?_)
     (α := PadicAlgCl.toBDeRhamPlus p α) ?_
     ⟨algebraMap ℚ_[p] _ ((p : ℚ_[p]) ^ n)⁻¹ * algebraMap _ _ s,
       mul_mem (c.algebraMap_padic_mem_SB ε _) (c.algebraMap_mem_SB ε hs), ?_⟩ h
@@ -179,7 +178,8 @@ private theorem extendedCoord_ratio (hξ : IsSMulRegular (WittVector p (PreTilt 
     rw [hi₀, BMaxPlus.toBDeRhamPlus_xi_pow_dvd_iff] at hx ⊢
     rw [← ((hE.map (algebraMap _ (BMaxPlus p ε))).pow_pow).dvd_iff_dvd_left] at hx ⊢
     obtain ⟨z, rfl⟩ := hx
-    exact ⟨_, c.extendedCoord_mul_of_mem_SB hξ hE hϖ i (pow_mem (c.algebraMap_E_mem_SB ε) m) z⟩
+    exact ⟨_, c.extendedCoord_mul_of_mem_SB hξ[hε] hE hϖ i
+      (pow_mem (c.algebraMap_E_mem_SB ε) m) z⟩
   · exact (minpoly.irreducible (PadicAlgCl.isIntegral_toBDeRhamPlus α)).separable
   · rw [← Ideal.mem_span_singleton, ← hkerB, ← ker_bDeRhamPlusResidue 𝓞_ℂ_[p] p ℂ_[p],
       RingHom.mem_ker, map_sub, PadicAlgCl.bDeRhamPlusResidue_toBDeRhamPlus, sub_eq_zero]
@@ -188,8 +188,12 @@ private theorem extendedCoord_ratio (hξ : IsSMulRegular (WittVector p (PreTilt 
       (c := algebraMap ℚ_[p] ℂ_[p]) (c₀ := PadicComplex.integralCoefficientMap p)
       (RingHom.ext (PadicComplex.integralCoefficientMap_coe p))) ((p : ℚ_[p]) ^ n)⁻¹
     rw [RingHom.comp_apply] at hc
-    rw [map_mul, AlgHom.commutes, hi₀, map_mul, BMaxPlus.toBDeRhamPlus_algebraMap,
-      bDeRhamPlusResidue_toBDeRhamPlus, hc, map_inv₀, map_pow, map_natCast]
+    have hi₀_mul : i₀ (algebraMap ℚ_[p] _ ((p : ℚ_[p]) ^ n)⁻¹ * algebraMap _ _ s) =
+        algebraMap ℚ_[p] (BDeRhamPlus 𝓞_ℂ_[p] p) ((p : ℚ_[p]) ^ n)⁻¹ *
+          toBDeRhamPlus 𝓞_ℂ_[p] p s := by
+      simp [hi₀]
+    simp only [hi₀_mul, map_mul, bDeRhamPlusResidue_toBDeRhamPlus, hc, map_inv₀, map_pow,
+      map_natCast]
     exact (congrArg _ hα).trans (inv_mul_cancel_left₀ hp _)
 
 /-- **Algebraic ratios of elements of `B_max`.** Let `α` be algebraic over `ℚ_p` and suppose that
@@ -227,7 +231,7 @@ theorem exists_natCast_pow_mul_eq_mul_of_toBDeRham_eq_mul {α : PadicAlgCl p} {n
   exact c.exists_natCast_pow_mul_eq_mul_of_extendedCoord hξ[hε] hE hϖ
     (PadicAlgCl.isIntegral_toBDeRhamPlus α).algebraMap
     (fun i x y h ↦ (congrArg (algebraMap (BDeRhamPlus 𝓞_ℂ_[p] p) _)
-      (c.extendedCoord_ratio hε hξ[hε] hE hϖ i hs hα
+      (c.extendedCoord_ratio hε hE hϖ i hs hα
         (hinj (h.trans (map_mul _ _ _).symm)))).trans (map_mul _ _ _)) hab
 
 end PadicComplex

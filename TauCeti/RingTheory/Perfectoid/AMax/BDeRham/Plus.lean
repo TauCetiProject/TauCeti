@@ -208,13 +208,14 @@ theorem toBDeRhamPlus_algebraMap (a : WittVector p (PreTilt A p)) :
 theorem toBDeRhamPlus_algebraMap_padic [Algebra ℤ_[p] (WittVector p (PreTilt A p))] (r : ℚ_[p]) :
     toBDeRhamPlus p hξ hker (algebraMap ℚ_[p] (BMaxPlus p ε) r) =
       algebraMap ℚ_[p] (BDeRhamPlus A p) r := by
+  have hpadic : algebraMap ℤ_[p] (WittVector p (PreTilt A p)) =
+      TauCeti.WittVector.padicIntHom p (PreTilt A p) :=
+    PadicInt.ringHom_eq_of_isHausdorff _ _
   refine RingHom.congr_fun (f := (toBDeRhamPlus p hξ hker).comp (algebraMap ℚ_[p] _))
     (IsLocalization.ringHom_ext (nonZeroDivisors ℤ_[p]) (RingHom.ext fun a ↦ ?_)) r
-  rw [RingHom.comp_assoc, ← IsScalarTower.algebraMap_eq, RingHom.comp_apply,
-    IsScalarTower.algebraMap_apply ℤ_[p] (WittVector p (PreTilt A p)) (BMaxPlus p ε),
-    toBDeRhamPlus_algebraMap, RingHom.comp_apply, PadicInt.algebraMap_apply,
-    algebraMap_bDeRhamPlus_padicInt, PadicInt.ringHom_eq_of_isHausdorff (algebraMap ℤ_[p] _)
-      (TauCeti.WittVector.padicIntHom p (PreTilt A p))]
+  rw [RingHom.comp_assoc, ← IsScalarTower.algebraMap_eq]
+  simp [IsScalarTower.algebraMap_apply ℤ_[p] (WittVector p (PreTilt A p)) (BMaxPlus p ε),
+    PadicInt.algebraMap_apply, algebraMap_bDeRhamPlus_padicInt, hpadic]
 
 /-- An element of `B⁺_max` is divisible by `ξ ^ n` if and only if its image in `B_dR⁺` is. -/
 theorem toBDeRhamPlus_xi_pow_dvd_iff {n : ℕ} {y : BMaxPlus p ε} :
