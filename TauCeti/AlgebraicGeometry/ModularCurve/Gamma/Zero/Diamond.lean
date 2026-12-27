@@ -7,7 +7,6 @@ module
 
 public import TauCeti.AlgebraicGeometry.ModularCurve.Gamma.Zero.Basic
 import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.ExactOrder.Naive
-import TauCeti.GroupTheory.OrderOfElement.ZMod
 
 /-!
 # Diamond operators on generators of a cyclic subgroup
@@ -36,20 +35,18 @@ theorem existsUnique_gammaOneDiamondHom_app_eq (hN : (N : K) ≠ 0)
   let X : EllObj B := ⟨_, b, E⟩
   let P := (gammaOneEquiv X a).val
   let R := (gammaOneEquiv X c).val
-  have hN₀ : N ≠ 0 := fun h0 ↦ hN (by simp [h0])
+  have : NeZero N := ⟨fun h0 ↦ hN (by simp [h0])⟩
   have hD : E.multiplesDivisor P N = E.multiplesDivisor R N :=
     (gammaZeroEquiv_gammaOneToGammaZero_app X a).symm.trans
       ((congrArg (fun z ↦ (gammaZeroEquiv X z).val) h).trans
         (gammaZeroEquiv_gammaOneToGammaZero_app X c))
-  let p : Spec (.of K) := IsLocalRing.closedPoint K
-  have hR : R.left p ∈ ((E.multiplesDivisor P N).support : Set E.carrier) := by
-    rw [hD, EllipticCurveGeom.coe_support_multiplesDivisor]
-    simp only [Set.mem_iUnion]
-    exact ⟨0, Nat.pos_of_ne_zero hN₀, p, by simp⟩
-  obtain ⟨k, _, hk⟩ := EllipticCurveGeom.exists_eq_pow_of_mem_support_multiplesDivisor R p hR
-  have hu := existsUnique_unit_zpow_eq ((gammaOneEquiv X a).property.orderOf_eq hN)
-    ((gammaOneEquiv X c).property.orderOf_eq hN) hN₀ hk
-  refine (existsUnique_congr fun u ↦ ?_).mp hu
-  rw [← (gammaOneEquiv X).injective.eq_iff, Subtype.ext_iff, gammaOneEquiv_gammaOneDiamondHom_app]
+  have hP := (gammaOneEquiv X a).property
+  obtain ⟨u, hu⟩ := (EllipticCurveGeom.multiplesDivisor_eq_iff hP.pow_eq_one).mp hD.symm
+  have he (v : (ZMod N)ˣ) : (gammaOneDiamondHom v).app _ a = c ↔ P ^ (v.val.cast : ℤ) = R := by
+    rw [← (gammaOneEquiv X).injective.eq_iff, Subtype.ext_iff, gammaOneEquiv_gammaOneDiamondHom_app]
+  refine ⟨u, (he u).mpr hu.symm, fun v hv ↦ ?_⟩
+  have hvu := ((he v).mp hv).trans hu
+  rw [zpow_eq_zpow_iff_modEq, hP.orderOf_eq hN, ← ZMod.intCast_eq_intCast_iff] at hvu
+  simpa [Units.ext_iff] using hvu
 
 end TauCeti.AlgebraicGeometry.ModuliProblem

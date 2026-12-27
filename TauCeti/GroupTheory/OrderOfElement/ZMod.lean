@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Data.ZMod.Basic
 import Mathlib.Data.ZMod.QuotientGroup
+import Mathlib.Data.ZMod.Units
 import Mathlib.GroupTheory.SpecificGroups.Cyclic
 
 /-!
@@ -28,6 +29,9 @@ subgroup `zmultiples p`. For elements of infinite order the counterpart is
   `1 : ZMod n` has order `n`.
 * `TauCeti.zmodEquivZMultiples`: `ZMod n ≃+ zmultiples p` for an element `p` of order `n`, sending
   `1` to `p`.
+* `Subgroup.zpowers_eq_zpowers_iff_exists_units`: for `x ^ n = 1` with `n ≠ 0`, the generators of
+  the subgroup of powers of `x` are the powers of `x` by the units of `ZMod n`. The additive form is
+  `AddSubgroup.zmultiples_eq_zmultiples_iff_exists_units`.
 -/
 
 public section
@@ -75,23 +79,27 @@ theorem zmodEquivZMultiples_symm_mk_zsmul {G : Type*} [AddGroup G] {p : G} {n : 
     (zmodEquivZMultiples hp).symm ⟨k • p, AddSubgroup.zsmul_mem_zmultiples p k⟩ = k :=
   (zmodEquivZMultiples hp).symm_apply_eq.2 (Subtype.ext (by simp))
 
-/-- Two elements of order `N`, one a power of the other, differ by the power of a unique unit
-modulo `N`. -/
-theorem existsUnique_unit_zpow_eq {G : Type*} [Group G] {N k : ℕ} {P R : G}
-    (hP : orderOf P = N) (hR : orderOf R = N) (hN : N ≠ 0) (hk : R = P ^ k) :
-    ∃! u : (ZMod N)ˣ, P ^ (u.val.cast : ℤ) = R := by
-  have key (m n : ℤ) : P ^ m = P ^ n ↔ (m : ZMod N) = n := by
-    rw [zpow_eq_zpow_iff_modEq, hP, ZMod.intCast_eq_intCast_iff]
-  have hc : k.Coprime N := by
-    have h : orderOf (P ^ k) = orderOf P / (orderOf P).gcd k :=
-      (orderOf_pos_iff.mp (by lia)).orderOf_pow ..
-    rw [← hk, hP, hR, eq_comm, Nat.div_eq_self] at h
-    exact (Nat.gcd_comm _ _).trans (h.resolve_left hN)
-  refine ⟨ZMod.unitOfCoprime k hc, ?_, fun u hu ↦ Units.ext ?_⟩
-  · change P ^ ((ZMod.unitOfCoprime k hc).val.cast : ℤ) = R
-    rw [hk, ← zpow_natCast, key]
-    simp
-  · rw [hk, ← zpow_natCast, key] at hu
-    simpa using hu
-
 end TauCeti
+
+/-- Let `x` be an element of a group with `x ^ n = 1`, where `n ≠ 0`. The elements generating the
+same subgroup as `x` are the powers of `x` by the units of `ZMod n`. Here `n` need not be the order
+of `x`. -/
+@[to_additive AddSubgroup.zmultiples_eq_zmultiples_iff_exists_units
+/-- Let `x` be an element of an additive group with `n • x = 0`, where `n ≠ 0`. The
+elements generating the same subgroup as `x` are the multiples of `x` by the units of `ZMod n`. Here
+`n` need not be the order of `x`. -/]
+theorem Subgroup.zpowers_eq_zpowers_iff_exists_units {G : Type*} [Group G] {n : ℕ} [NeZero n]
+    {x y : G} (hx : x ^ n = 1) :
+    zpowers y = zpowers x ↔ ∃ a : (ZMod n)ˣ, y = x ^ (a.val.cast : ℤ) := by
+  have hn : orderOf x ∣ n := orderOf_dvd_of_pow_eq_one hx
+  have key (k : ℤ) : zpowers (x ^ k) = zpowers x ↔ IsUnit (k : ZMod (orderOf x)) := by
+    rw [ZMod.isUnit_intCast_iff_isCoprime, isCoprime_comm, Int.isCoprime_iff_gcd_eq_one]
+    simpa using Subgroup.zpowers_eq_zpowers_iff' x k 1
+  refine ⟨fun h ↦ ?_, ?_⟩
+  · obtain ⟨k, rfl⟩ : y ∈ zpowers x := h ▸ mem_zpowers y
+    obtain ⟨a, ha⟩ := ZMod.unitsMap_surjective hn ((key k).1 h).unit
+    refine ⟨a, zpow_eq_zpow_iff_modEq.2 <| (ZMod.intCast_eq_intCast_iff _ _ _).1 ?_⟩
+    rw [ZMod.intCast_cast, ← ZMod.unitsMap_val hn, ha, IsUnit.unit_spec]
+  · rintro ⟨a, rfl⟩
+    rw [key, ZMod.intCast_cast]
+    exact ZMod.isUnit_cast_of_dvd hn a
