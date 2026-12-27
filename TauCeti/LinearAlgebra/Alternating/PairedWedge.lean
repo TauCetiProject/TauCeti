@@ -40,6 +40,8 @@ linear map from the free module on the arguments (`AlternatingMap.pairedWedge_co
 Paired wedges with a `0`-form multiply by its value
 (`AlternatingMap.pairedWedge_fin_zero_left`, `AlternatingMap.pairedWedge_fin_zero_right`), as there
 is a single shuffle when one of the two blocks is empty (`Equiv.Perm.subsingleton_modSumCongr`).
+Linear maps on the values pass through the pairing
+(`AlternatingMap.pairedWedge_compAlternatingMap`, `LinearMap.compAlternatingMap_pairedWedge`).
 
 The continuous real counterpart with the same normalization is
 `ContinuousAlternatingMap.pairedWedge`, which divides the full alternatization by `k! l!`; its
@@ -115,6 +117,33 @@ theorem pairedWedge_compLinearMap {E' : Type*} [AddCommMonoid E'] [Module R E']
   simp only [pairedWedge_def, compLinearMap_apply, LinearMap.compAlternatingMap_apply,
     domDomCongr_apply, domCoprod_apply, _root_.sum_apply]
   congr 1
+  refine Finset.sum_congr rfl fun σ _ ↦ ?_
+  induction σ using Quotient.inductionOn with | h σ => ?_
+  simp [domCoprod.summand_mk'']
+
+/-- Coefficient maps applied to the two factors of a paired wedge are absorbed into the pairing. -/
+@[simp]
+theorem pairedWedge_compAlternatingMap {F₁' F₂' : Type*} [AddCommGroup F₁'] [Module R F₁']
+    [AddCommGroup F₂'] [Module R F₂'] (μ : F₁ →ₗ[R] F₂ →ₗ[R] F₃) (f : F₁' →ₗ[R] F₁)
+    (g : F₂' →ₗ[R] F₂) {k l : ℕ} (φ : E [⋀^Fin k]→ₗ[R] F₁') (ψ : E [⋀^Fin l]→ₗ[R] F₂') :
+    pairedWedge μ (f.compAlternatingMap φ) (g.compAlternatingMap ψ) =
+      pairedWedge (μ.compl₁₂ f g) φ ψ := by
+  ext v
+  simp only [pairedWedge_def, LinearMap.compAlternatingMap_apply, domDomCongr_apply,
+    domCoprod_apply, _root_.sum_apply, map_sum]
+  refine Finset.sum_congr rfl fun σ _ ↦ ?_
+  induction σ using Quotient.inductionOn with | h σ => ?_
+  simp [domCoprod.summand_mk'']
+
+/-- A coefficient map applied to a paired wedge is absorbed into the pairing. -/
+@[simp]
+theorem _root_.LinearMap.compAlternatingMap_pairedWedge {F₃' : Type*} [AddCommGroup F₃']
+    [Module R F₃'] (μ : F₁ →ₗ[R] F₂ →ₗ[R] F₃) (f : F₃ →ₗ[R] F₃') {k l : ℕ}
+    (φ : E [⋀^Fin k]→ₗ[R] F₁) (ψ : E [⋀^Fin l]→ₗ[R] F₂) :
+    f.compAlternatingMap (pairedWedge μ φ ψ) = pairedWedge (μ.compr₂ f) φ ψ := by
+  ext v
+  simp only [pairedWedge_def, LinearMap.compAlternatingMap_apply, domDomCongr_apply,
+    domCoprod_apply, _root_.sum_apply, map_sum]
   refine Finset.sum_congr rfl fun σ _ ↦ ?_
   induction σ using Quotient.inductionOn with | h σ => ?_
   simp [domCoprod.summand_mk'']
