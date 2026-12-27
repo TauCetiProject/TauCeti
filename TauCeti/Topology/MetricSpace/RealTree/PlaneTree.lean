@@ -89,7 +89,7 @@ theorem CodedTree.dist_proj_contourTime (ha : 0 ≤ a) (j k : ℕ) :
 
 /-- During the step `k` of the walk around `t`, the coded point of `T_{a C}` is on the segment
 between the points coded by the start and by the end of the step. For the last grid time,
-`k = 2(n - 1)`, both ends are the root. -/
+`k = 2(n - 1)`, these two points are the same; for `a ≥ 0` they are the root. -/
 theorem CodedTree.proj_mem_treeSegment_contourTime (a : ℝ) {s : I} {k : ℕ}
     (hs : ((2 * (t.size - 1) : ℕ) : ℝ) * s ∈ Icc (k : ℝ) (k + 1)) :
     proj (a • t.contourFunction) s ∈
