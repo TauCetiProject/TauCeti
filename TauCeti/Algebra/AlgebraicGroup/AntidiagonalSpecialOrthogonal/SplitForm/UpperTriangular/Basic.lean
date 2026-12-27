@@ -146,8 +146,11 @@ theorem pointsSubgroupMap_surjective (f : A →+* B) (hf : Function.Surjective f
   obtain ⟨g', hg', hq', hdet', hmap⟩ :=
     QuadraticForm.exists_isUpperTriangular_map_eq f hf hu hg hq hdet
   refine ⟨⟨Matrix.GeneralLinearGroup.mk'' g' (by rw [hdet']; exact isUnit_one),
-    (mem_pointsSubgroup_iff _).mpr ⟨⟨hq', hdet'⟩, hg'⟩⟩, Subtype.ext (Units.ext ?_)⟩
-  exact hmap
+    (mem_pointsSubgroup_iff _).mpr ⟨⟨hq', hdet'⟩, hg'⟩⟩, Subtype.ext ?_⟩
+  rw [coe_pointsSubgroupMap]
+  ext i j
+  rw [Matrix.GeneralLinearGroup.map_apply]
+  exact congrArg (fun M ↦ M i j) hmap
 
 end PointsSubgroup
 

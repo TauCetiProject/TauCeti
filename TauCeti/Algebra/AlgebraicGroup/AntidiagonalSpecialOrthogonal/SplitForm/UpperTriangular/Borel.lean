@@ -57,6 +57,8 @@ In the namespace `TauCeti.AntidiagonalSpecialOrthogonal.SplitFormUpperTriangular
   `SO(q_l)` for odd `l`, is a Borel subgroup over every commutative ring.
 * `isBorelOver_evenHopfIdeal`: the upper triangular subgroup of `SO(q_{2n})` is a Borel subgroup
   over every commutative ring.
+* `isBorel_orthogonalHopfIdeal` and `isBorel_evenHopfIdeal`: the same over every field, for the
+  predicate `TauCeti.HopfIdeal.IsBorel`.
 
 ## References
 
@@ -578,6 +580,26 @@ theorem isBorelOver_evenHopfIdeal :
     (map_baseChangeHopfIdeal_evenHopfIdeal R n k) (isBorelOverAlgClosed_evenHopfIdeal k n)
 
 end BorelOver
+
+section Field
+
+variable (k : Type u) [Field k]
+
+/-- **The upper triangular subgroup of `ker(det) ⊆ O(q_l)` is a Borel subgroup over every field**,
+including those of characteristic two. For odd `l` this is a Borel subgroup of `SO(q_l)`. -/
+theorem isBorel_orthogonalHopfIdeal (l : ℕ) :
+    HopfIdeal.IsBorel k (QuadraticOrthogonal.detKernelCoordinateHopfAlgebra k l (splitForm k l))
+      (orthogonalHopfIdeal k l) :=
+  (isBorelOver_orthogonalHopfIdeal k l).isBorel
+
+/-- **The upper triangular subgroup of `SO(q_{2n})` is a Borel subgroup over every field**,
+including those of characteristic two. -/
+theorem isBorel_evenHopfIdeal (n : ℕ) [NeZero n] :
+    HopfIdeal.IsBorel k (QuadraticOrthogonal.splitDicksonKernelCoordinateHopfAlgebra k n)
+      (evenHopfIdeal k n) :=
+  (isBorelOver_evenHopfIdeal k n).isBorel
+
+end Field
 
 end SplitFormUpperTriangular
 

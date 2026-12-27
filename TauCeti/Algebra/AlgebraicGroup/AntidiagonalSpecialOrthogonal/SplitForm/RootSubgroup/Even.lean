@@ -35,7 +35,8 @@ In the namespace `TauCeti.AntidiagonalSpecialOrthogonal`:
   `splitDicksonKernelPointsMulEquiv_splitEvenRootSubgroupCoordinateMap_apply`: on points, the root
   subgroup of `SO(q_{2n})` is `a ↦ x_α(a)`, as a matrix and as an automorphism of the split even
   space.
-* `splitEvenRootSubgroupPoints`: the root subgroup as a homomorphism of groups of Hopf points.
+* `splitEvenRootSubgroupPoints`: the root subgroup as a homomorphism of groups of Hopf points, with
+  matrices `pointsMulEquiv_quotientPointsHom_splitEvenRootSubgroupPoints`.
 * `splitEvenRootSubgroup_comp_splitDicksonKernelInclusion`: the root subgroups of `SO(q_{2n})` and
   of `ker(det)` agree in `O(q_{2n})`.
 
@@ -203,6 +204,19 @@ theorem splitEvenRootSubgroupPoints_apply {A : Type w} [CommRing A] [Algebra R A
     splitEvenRootSubgroupPoints α R f =
       toConv (f.ofConv.comp (splitEvenRootSubgroupCoordinateMap α R).hom) :=
   CommHopfAlgCat.Hom.mapPointsFunctor_app_apply _ (CommAlgCat.of R A) f
+
+/-- **The matrix of a point of the root subgroup of `SO(q_{2n})`**: under the inclusion of
+`SO(q_{2n})` into `O(q_{2n})`, the point `splitEvenRootSubgroupPoints α R f` has matrix `x_α(a)`,
+where `a` is the additive parameter of `f`. -/
+@[simp↓]
+theorem pointsMulEquiv_quotientPointsHom_splitEvenRootSubgroupPoints {A : Type w} [CommRing A]
+    [Algebra R A] (f : WithConv (AdditiveGroup.coordinateHopfAlgebra R →ₐ[R] A)) :
+    (QuadraticOrthogonal.pointsMulEquiv R (2 * n) (splitForm R (2 * n)) A
+        (CommHopfAlgCat.quotientPointsHom _ (QuadraticOrthogonal.splitDicksonKernelHopfIdeal R n)
+          (CommAlgCat.of R A) (splitEvenRootSubgroupPoints α R f)) : GL (Fin (2 * n)) A) =
+      splitFormRootHom α A (AdditiveGroup.gaPointsMulEquiv f) := by
+  rw [splitEvenRootSubgroupPoints_apply,
+    pointsMulEquiv_quotientPointsHom_splitEvenRootSubgroupCoordinateMap]
 
 /-- **The root subgroup** `x_α : 𝔾ₐ → SO(q_{2n})`, as a morphism of affine group schemes over an
 arbitrary commutative ring. -/
