@@ -9,6 +9,7 @@ public import Mathlib.Topology.UnitInterval
 import Mathlib.Order.Monotone.Union
 import TauCeti.Order.Hom.Set
 import TauCeti.Topology.Instances.NNReal.OrderIso
+import TauCeti.Topology.Order.NeighborhoodBasis
 import TauCeti.Topology.UnitInterval.NNReal
 
 /-!
@@ -29,8 +30,8 @@ order automorphism that moves every time by less than any given `c > dist u v`
 
 public section
 
-open Filter Set unitInterval
-open scoped NNReal Topology
+open Set unitInterval
+open scoped NNReal
 
 namespace OrderIso
 
@@ -96,14 +97,11 @@ theorem unitInterval.exists_orderIso_apply_eq_dist_lt {u v : I} (hu : u ∈ Ioo 
   · obtain ⟨r, hr, hrc⟩ := this hv hu (by rwa [dist_comm]) (le_of_not_ge huv)
     refine ⟨r.symm, by rw [← hr, r.symm_apply_apply], fun t ↦ ?_⟩
     simpa [dist_comm] using hrc (r.symm t)
-  -- Fix every time outside an interval `(a, b)` slightly larger than `[u, v]`.
-  have hδ : 0 < (c - dist u v) / 2 := half_pos (sub_pos.2 hc)
-  have := nhdsLT_neBot_of_exists_lt ⟨0, hu.1⟩
-  have := nhdsGT_neBot_of_exists_gt ⟨1, hv.2⟩
-  obtain ⟨a, hda, hau⟩ := (Filter.Eventually.and (f := 𝓝[<] u)
-    (mem_nhdsWithin_of_mem_nhds (Metric.ball_mem_nhds u hδ)) self_mem_nhdsWithin).exists
-  obtain ⟨b, hdb, hvb⟩ := (Filter.Eventually.and (f := 𝓝[>] v)
-    (mem_nhdsWithin_of_mem_nhds (Metric.ball_mem_nhds v hδ)) self_mem_nhdsWithin).exists
+  -- Fix every time outside an interval `(a, b)` around `[u, v]`, with `dist a b < c`.
+  obtain ⟨a, ⟨-, hau⟩, hac⟩ := Filter.Eventually.exists_mem_Ioo_left (mem_nhdsWithin_of_mem_nhds
+    ((continuous_id.dist continuous_const).tendsto u |>.eventually_lt_const hc)) hu.1
+  obtain ⟨b, ⟨hvb, -⟩, hbc⟩ := Filter.Eventually.exists_mem_Ioo_right (mem_nhdsWithin_of_mem_nhds
+    ((continuous_const.dist continuous_id).tendsto v |>.eventually_lt_const hac)) hv.2
   obtain ⟨r, hr, hfix⟩ :=
     exists_orderIso_apply_eq_of_lt hau (hau.trans_le huv) (huv.trans_lt hvb) hvb
   refine ⟨r, hr, fun t ↦ ?_⟩
@@ -114,12 +112,5 @@ theorem unitInterval.exists_orderIso_apply_eq_dist_lt {u v : I} (hu : u ∈ Ioo 
   -- Both `t` and `r t` lie in `[a, b]`, whose end points are fixed.
   have hra : a ≤ r t := (hfix a (.inl le_rfl)).ge.trans (r.monotone ht.1.le)
   have hrb : r t ≤ b := (r.monotone ht.2.le).trans_eq (hfix b (.inr le_rfl))
-  calc dist (r t) t
-      = dist (r t : ℝ) t := Subtype.dist_eq _ _
-    _ ≤ b - a := Real.dist_le_of_mem_Icc ⟨hra, hrb⟩ ⟨ht.1.le, ht.2.le⟩
-    _ < c := by
-      rw [Subtype.dist_eq, Real.dist_eq, abs_lt] at hda hdb
-      have h : v - u ≤ dist u v := by
-        rw [dist_comm, Subtype.dist_eq, Real.dist_eq]
-        exact le_abs_self _
-      linarith [hda.1, hdb.2]
+  exact (Real.dist_le_of_mem_uIcc (Icc_subset_uIcc ⟨hra, hrb⟩)
+    (Icc_subset_uIcc ⟨ht.1.le, ht.2.le⟩)).trans_lt hbc

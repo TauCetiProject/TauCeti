@@ -41,7 +41,8 @@ example : ¬CompleteSpace (CadlagUnit ℝ) := by
 noncomputable def initialStep (n : ℕ) : Cadlag ℝ := finStepPath ![2⁻¹ ^ n] ![1, 0]
 
 /-- The values of `1_{[0, 2⁻ⁿ)}`. -/
-example (n : ℕ) (t : ℝ≥0) : initialStep n t = if t < 2⁻¹ ^ n then 1 else 0 := by
+@[simp] theorem initialStep_apply {n : ℕ} {t : ℝ≥0} :
+    initialStep n t = if t < 2⁻¹ ^ n then 1 else 0 := by
   rw [initialStep, coe_finStepPath_one]
 
 /-- The jump times `2⁻ⁿ` tend to `0` from the right. -/
@@ -58,11 +59,11 @@ example : CauchySeq fun n ↦ restrictUnit 1 (initialStep n) := by
 example (y : CadlagUnit ℝ) : ¬Tendsto (fun n ↦ restrictUnit 1 (initialStep n)) atTop (𝓝 y) := by
   simp only [initialStep]
   exact fun h ↦ one_ne_zero (α := ℝ)
-    (CadlagUnit.inseparable_of_tendsto_restrictUnit_finStepPath tendsto_jumpTime h).eq
+    (tendsto_jumpTime.inseparable_of_tendsto_restrictUnit_finStepPath h).eq
 
 /-- On the half-line, the paths `1_{[0, 2⁻ⁿ)}` do not converge. -/
 theorem not_tendsto_initialStep (y : Cadlag ℝ) : ¬Tendsto initialStep atTop (𝓝 y) := fun h ↦
-  one_ne_zero (α := ℝ) (inseparable_of_tendsto_finStepPath tendsto_jumpTime h).eq
+  one_ne_zero (α := ℝ) (tendsto_jumpTime.inseparable_of_tendsto_finStepPath h).eq
 
 /-- On the half-line, the paths `1_{[0, 2⁻ⁿ)}` are not Cauchy for the distance of Ethier and
 Kurtz. -/

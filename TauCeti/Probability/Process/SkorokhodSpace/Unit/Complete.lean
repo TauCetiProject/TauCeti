@@ -26,8 +26,8 @@ two such paths are at distance at most `|u - v|`, because a time change of `[0,1
 and moves no time by much more than `|u - v|`
 (`TauCeti.CadlagUnit.lipschitzOnWith_restrictUnit_finStepPath`). So these paths are Cauchy as
 `u ↓ 0`. They do not converge unless `a` and `b` are inseparable
-(`TauCeti.CadlagUnit.inseparable_of_tendsto_restrictUnit_finStepPath`), since a limit would take the
-value `a` at time `0` and the value `b` at all later times.
+(`Filter.Tendsto.inseparable_of_tendsto_restrictUnit_finStepPath`), since the values of a limit
+would be inseparable from `a` at time `0` and from `b` at all later times.
 
 On the half-line, the distance of Ethier and Kurtz also controls the slopes of the time changes, and
 is complete when `E` is (`TauCeti.Cadlag.completeSpace_j1PseudoEMetricSpace`).
@@ -49,8 +49,8 @@ variable {E : Type*} [PseudoEMetricSpace E]
 
 /-- The path on the unit interval that jumps once, from `a` to `b`, at an interior time `u`, is a
 `1`-Lipschitz function of `u` for the J1 distance, whatever the size of the jump. The end points are
-excluded: with the jump at time `0` the path is constant, and with the jump at time `1` it takes the
-value `b` only at the final time. -/
+excluded: with the jump at time `0` the path is constant, equal to `b`, and with the jump at time
+`1` it takes the value `a` before the final time and the value `b` at the final time. -/
 theorem lipschitzOnWith_restrictUnit_finStepPath (a b : E) :
     LipschitzOnWith 1 (fun u : ℝ≥0 ↦ restrictUnit 1 (finStepPath ![u] ![a, b])) (Ioo 0 1) := by
   rintro _ hu _ hv
@@ -78,12 +78,12 @@ theorem cauchy_map_restrictUnit_finStepPath (a b : E) :
 
 /-- If paths that jump once from `a` to `b`, at positive times tending to `0`, converge along a
 nontrivial filter, then `a` and `b` are inseparable. -/
-theorem inseparable_of_tendsto_restrictUnit_finStepPath {ι : Type*} {l : Filter ι} [l.NeBot]
-    {a b : E} {u : ι → ℝ≥0} (hu : Tendsto u l (𝓝[>] 0)) {y : CadlagUnit E}
+theorem _root_.Filter.Tendsto.inseparable_of_tendsto_restrictUnit_finStepPath {ι : Type*}
+    {l : Filter ι} [l.NeBot] {a b : E} {u : ι → ℝ≥0} (hu : Tendsto u l (𝓝[>] 0)) {y : CadlagUnit E}
     (h : Tendsto (fun i ↦ restrictUnit 1 (finStepPath ![u i] ![a, b])) l (𝓝 y)) :
     Inseparable a b := by
   -- Extended to the half-line, the paths with a jump time below `1` are the half-line step paths.
-  refine Cadlag.inseparable_of_tendsto_finStepPath hu (y := extendUnit y)
+  refine hu.inseparable_of_tendsto_finStepPath (y := extendUnit y)
     (((continuous_extendUnit.tendsto y).comp h).congr' ?_)
   filter_upwards [(tendsto_nhdsWithin_iff.1 hu).1.eventually_lt_const one_pos] with i hi
   rw [Function.comp_apply, extendUnit_restrictUnit_one]
@@ -96,7 +96,7 @@ theorem completeSpace_iff_indiscreteTopology :
     CompleteSpace (CadlagUnit E) ↔ IndiscreteTopology E := by
   refine ⟨fun _ ↦ .of_forall_inseparable fun a b ↦ ?_, fun _ ↦ ?_⟩
   · obtain ⟨y, hy⟩ := CompleteSpace.complete (cauchy_map_restrictUnit_finStepPath a b)
-    exact inseparable_of_tendsto_restrictUnit_finStepPath tendsto_id hy
+    exact tendsto_id.inseparable_of_tendsto_restrictUnit_finStepPath hy
   · have : IndiscreteTopology (CadlagUnit E) := .of_forall_inseparable fun f g ↦
       EMetric.inseparable_iff.2 <| nonpos_iff_eq_zero.1 <| edist_le_of_forall_edist_le fun t ↦
         (EMetric.inseparable_iff.1 (Inseparable.all (f t) (g t))).le

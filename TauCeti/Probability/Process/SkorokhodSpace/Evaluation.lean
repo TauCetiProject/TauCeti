@@ -54,7 +54,8 @@ unless `a` and `b` are inseparable.
   limit differs from the value at `t` of a cluster point by at most its jump at `t`.
 * `MapClusterPt.tendsto_cadlag_nhdsWithin`: the values of a cluster point are the right limits of
   the limiting values.
-* `TauCeti.Cadlag.inseparable_of_tendsto_finStepPath`: a jump cannot move to time `0` in the limit.
+* `Filter.Tendsto.inseparable_of_tendsto_finStepPath`: a jump from `a` to `b` cannot move to time
+  `0` in the limit, unless `a` and `b` are inseparable.
 
 ## References
 
@@ -283,11 +284,11 @@ theorem _root_.MapClusterPt.tendsto_cadlag_nhdsWithin (hx : MapClusterPt x l Z) 
 
 /-- If paths that jump once from `a` to `b`, at positive times tending to `0`, converge along a
 nontrivial filter, then `a` and `b` are inseparable. -/
-theorem inseparable_of_tendsto_finStepPath [l.NeBot] {a b : E} {u : ι → ℝ≥0}
-    (hu : Tendsto u l (𝓝[>] 0)) {y : Cadlag E}
+theorem _root_.Filter.Tendsto.inseparable_of_tendsto_finStepPath [l.NeBot] {a b : E}
+    {u : ι → ℝ≥0} (hu : Tendsto u l (𝓝[>] 0)) {y : Cadlag E}
     (h : Tendsto (fun i ↦ finStepPath ![u i] ![a, b]) l (𝓝 y)) : Inseparable a b := by
   obtain ⟨hu0, hupos⟩ := tendsto_nhdsWithin_iff.1 hu
-  -- The limit starts at `a`, and its values at positive times are `b`.
+  -- The value of the limit at time `0` is inseparable from `a`, and its right limit there from `b`.
   have ha : Inseparable a (y 0) := by
     refine tendsto_nhds_unique_inseparable (tendsto_const_nhds.congr' ?_)
       ((continuous_eval_zero.tendsto y).comp h)
