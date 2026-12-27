@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.Kaehler.DeRham.LieDerivative
 public import TauCeti.RingTheory.Kaehler.DeRham.Polynomial.Basic
+import TauCeti.Data.Multiset.Sort
 import TauCeti.RingTheory.MvPolynomial.WeightedHomogeneous.Derivation
 
 /-!
@@ -60,8 +61,8 @@ theorem deRhamLieDeriv_mvPolynomialFormBasis [LinearOrder σ] {w : σ → ℕ}
     E.deRhamLieDeriv E.D_apply_algebraMap_eq_zero (mvPolynomialFormBasis R σ x) =
       (Finsupp.weight w x.1 + ∑ j ∈ x.2, w j) • mvPolynomialFormBasis R σ x := by
   have hsum : (x.2.sort.map fun j ↦ (w j : R)).sum = ((∑ j ∈ x.2, w j : ℕ) : R) := by
-    rw [Nat.cast_sum, Finset.sum_eq_multiset_sum, ← Finset.sort_eq x.2 (· ≤ ·), Multiset.map_coe,
-      Multiset.sum_coe]
+    rw [Nat.cast_sum, Finset.sum_eq_multiset_sum]
+    exact Multiset.sum_map_sort (· ≤ ·) _ _
   rw [mvPolynomialFormBasis_eq_smul_prod, Derivation.deRhamLieDeriv_smul,
     deRhamLieDeriv_prod_ι_D_X (c := fun j ↦ (w j : R)) fun j ↦ by rw [hE, Nat.cast_smul_eq_nsmul],
     (isWeightedHomogeneous_monomial w x.1 1 rfl).derivation_eq_nsmul E hE, hsum,
