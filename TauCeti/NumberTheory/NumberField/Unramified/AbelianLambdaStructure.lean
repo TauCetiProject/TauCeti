@@ -79,11 +79,11 @@ theorem isPerfect_abelianLambdaStructure (hΔ : discr K ∣ Δ) :
     convert (localizationAut Δ R (artinAut hΔ m)).bijective
     exact funext fun a ↦ adams_abelianLambdaStructure R hΔ m a
 
-/-- The inverse of the Adams operation `ψ_m` is the action of the inverse of `artinAut hΔ m`. -/
+/-- The inverse of the Adams operation `ψ_m` is the inverse of the action of `artinAut hΔ m`. -/
 @[simp]
 theorem adamsEquiv_symm_abelianLambdaStructure (hΔ : discr K ∣ Δ) (m : ℕ+) (a : R) :
     ((isPerfect_abelianLambdaStructure R hΔ).adamsEquiv m).symm a =
-      localizationAut Δ R (artinAut hΔ m)⁻¹ a := by
+      (localizationAut Δ R (artinAut hΔ m)).symm a := by
   rw [RingEquiv.symm_apply_eq]
   simp
 

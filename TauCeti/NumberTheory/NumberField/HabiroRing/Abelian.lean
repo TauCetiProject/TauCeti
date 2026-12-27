@@ -70,14 +70,14 @@ variable {R}
 @[simp]
 theorem coe_abelianScalarMap (hΔ : discr K ∣ Δ) (a : R) :
     (abelianScalarMap R hΔ a : TaylorProduct R) =
-      TaylorProduct.constants R fun m ↦ localizationAut Δ R (artinAut hΔ m)⁻¹ a := by
+      TaylorProduct.constants R fun m ↦ (localizationAut Δ R (artinAut hΔ m)).symm a := by
   have := etale_localization_away_of_discr_dvd K (𝓞 K) hΔ (R := R)
   simp [abelianScalarMap, RingEquiv.coe_subringCongr_apply]
 
 /-- The component of order `m` of the image of `a` is the constant `φ_m⁻¹ a`. -/
 theorem coe_abelianScalarMap_apply (hΔ : discr K ∣ Δ) (a : R) (m : ℕ+) :
     (abelianScalarMap R hΔ a : TaylorProduct R) m =
-      algebraMap R _ (localizationAut Δ R (artinAut hΔ m)⁻¹ a) := by
+      algebraMap R _ ((localizationAut Δ R (artinAut hΔ m)).symm a) := by
   rw [coe_abelianScalarMap, TaylorProduct.constants_apply]
 
 /-- On the image of a ring `A` that is epi over `ℤ`, for instance `A = ℤ[1/Δ]`, the scalar embedding
@@ -86,14 +86,14 @@ theorem coe_abelianScalarMap_algebraMap {A : Type*} [CommRing A] [Algebra A R] [
     (hΔ : discr K ∣ Δ) (a : A) :
     (abelianScalarMap R hΔ (algebraMap A R a) : TaylorProduct R) =
       algebraMap R _ (algebraMap A R a) := by
-  simp only [coe_abelianScalarMap, localizationAut_algebraMap_of_isEpi,
+  simp only [coe_abelianScalarMap, localizationAut_symm_algebraMap_of_isEpi,
     TaylorProduct.constants_const]
 
 /-- Multiplication by the image of `a` multiplies the coordinates of order `m` by `φ_m⁻¹ a`. -/
 theorem coord_abelianScalarMap_mul (hΔ : discr K ∣ Δ) (a : R) (f : habiroRing R hΔ) (m : ℕ+)
     (k j : ℕ) :
     TaylorProduct.coord m k j (abelianScalarMap R hΔ a * f : habiroRing R hΔ) =
-      localizationAut Δ R (artinAut hΔ m)⁻¹ a *
+      (localizationAut Δ R (artinAut hΔ m)).symm a *
         TaylorProduct.coord m k j (f : TaylorProduct R) := by
   rw [Subring.coe_mul, coe_abelianScalarMap, TaylorProduct.coord_constants_mul]
 
@@ -162,7 +162,7 @@ theorem coe_abelianBaseChangeEquiv_tmul_apply (hΔ : discr K ∣ Δ) (a : R) (m 
     letI := abelianScalarAlgebra R hΔ
     ∀ f : arithmeticHabiroRing A,
       (abelianBaseChangeEquiv R A hΔ (a ⊗ₜ f) : TaylorProduct R) m =
-        algebraMap R _ (localizationAut Δ R (artinAut hΔ m)⁻¹ a) *
+        algebraMap R _ ((localizationAut Δ R (artinAut hΔ m)).symm a) *
           TaylorProduct.map (algebraMap A R) f m := fun f ↦ by
   rw [coe_abelianBaseChangeEquiv_tmul, Pi.mul_apply, coe_abelianScalarMap_apply]
 
