@@ -28,6 +28,11 @@ cohomology object of `K` (`CategoryTheory.Functor.isZero_mapDerivedCategory_obj_
 object `X` of `C₁` placed in one degree it is zero exactly when `F.obj X` is
 (`CategoryTheory.Functor.isZero_mapDerivedCategory_singleFunctor_obj_iff`).
 
+The derived essential image of a single object placed in degree `n` is detected by
+membership of that object in the essential image of `F`. The same test applies to a
+degreewise truncation via its cohomology object. These are the single-degree steps for
+the pullbacks in Scholze, *Étale cohomology of diamonds*, Proposition 14.16.
+
 Consequently `F.mapDerivedCategory` is `t`-exact for the canonical `t`-structures
 `DerivedCategory.TStructure.t` (`CategoryTheory.Functor.tExact_mapDerivedCategory`): it sends
 complexes with homology concentrated in degrees `≤ n` (or `≥ n`) to such complexes. When `F` is
@@ -106,6 +111,39 @@ lemma isZero_mapDerivedCategory_singleFunctor_obj_iff (X : C₁) (n : ℤ) :
     IsZero (F.mapDerivedCategory.obj ((singleFunctor C₁ n).obj X)) ↔ IsZero (F.obj X) :=
   ((F.mapDerivedCategorySingleFunctor n).app X).isZero_iff.trans
     ⟨IsZero.of_full_of_faithful_of_isZero (singleFunctor C₂ n) _, (singleFunctor C₂ n).map_isZero⟩
+
+/-- Every cohomology object of a complex in the derived essential image lies in the
+essential image of the original functor. -/
+theorem homology_mem_essImage_of_mem_mapDerivedCategory_essImage
+    {X : DerivedCategory C₂} (h : F.mapDerivedCategory.essImage X) (n : ℤ) :
+    F.essImage ((homologyFunctor C₂ n).obj X) := by
+  obtain ⟨Y, ⟨e⟩⟩ := h
+  exact ⟨(homologyFunctor C₁ n).obj Y,
+    ⟨((F.mapDerivedCategoryCompHomologyFunctorIso n).app Y).symm ≪≫
+      (homologyFunctor C₂ n).mapIso e⟩⟩
+
+/-- A complex concentrated in a single degree belongs to the derived essential image
+exactly when its coefficient object belongs to the original essential image. -/
+@[simp]
+theorem singleFunctor_mem_mapDerivedCategory_essImage_iff (A : C₂) (n : ℤ) :
+    F.mapDerivedCategory.essImage ((singleFunctor C₂ n).obj A) ↔ F.essImage A := by
+  constructor
+  · intro h
+    exact Functor.essImage.ofIso ((singleFunctorCompHomologyFunctorIso C₂ n).app A)
+      (F.homology_mem_essImage_of_mem_mapDerivedCategory_essImage h n)
+  · rintro ⟨B, ⟨e⟩⟩
+    exact ⟨(singleFunctor C₁ n).obj B,
+      ⟨(F.mapDerivedCategorySingleFunctor n).app B ≪≫ (singleFunctor C₂ n).mapIso e⟩⟩
+
+/-- For the canonical t-structure, membership of the degree `n` truncation in the
+derived essential image is tested by the degree `n` cohomology object placed in degree zero. -/
+theorem truncGETruncLT_mem_mapDerivedCategory_essImage_iff (X : DerivedCategory C₂) (n : ℤ) :
+    F.mapDerivedCategory.essImage
+      ((TStructure.t.truncGE n).obj ((TStructure.t.truncLT (n + 1)).obj X)) ↔
+      F.mapDerivedCategory.essImage ((singleFunctor C₂ 0).obj ((homologyFunctor C₂ n).obj X)) := by
+  rw [F.mapDerivedCategory.essImage.prop_iff_of_iso (truncGETruncLTIsoSingleFunctor X n),
+    F.singleFunctor_mem_mapDerivedCategory_essImage_iff,
+    F.singleFunctor_mem_mapDerivedCategory_essImage_iff]
 
 /-- The functor induced by an exact functor on derived categories is `t`-exact for the canonical
 `t`-structures: it preserves the complexes whose homology vanishes in degrees `> n`, and those
