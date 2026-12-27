@@ -12,6 +12,7 @@ public import TauCeti.CategoryTheory.Triangulated.Karoubi.Basic
 
 import TauCeti.CategoryTheory.Localization.Coproducts
 import TauCeti.CategoryTheory.Localization.Preadditive
+import TauCeti.CategoryTheory.Localization.Predicate
 import TauCeti.CategoryTheory.Localization.Triangulated
 import TauCeti.CategoryTheory.ObjectProperty.Orthogonal
 import TauCeti.CategoryTheory.Triangulated.CoproductTriangle
@@ -140,14 +141,11 @@ theorem isLocalization_inverseImage_ι_localizingClosure [HasCoproductsOfShape �
   obtain rfl := P.not_nonempty_iff_eq_bot.1 h
   have h₁ : (triangEnvelope (⊥ : ObjectProperty T)).inverseImage (ι IsCompactForCoproducts) ≤
       IsZero := fun X hX ↦ ((triangEnvelope_bot (C := T)).le _ hX).elim
-  let W := ((triangEnvelope (⊥ : ObjectProperty T)).inverseImage (ι IsCompactForCoproducts)).trW
   have h₂ : (localizingClosure (⊥ : ObjectProperty T)).inverseImage (ι IsCompactForCoproducts) ≤
       IsZero := fun X hX ↦ .of_full_of_faithful_of_isZero (ι IsCompactForCoproducts) X <|
     (localizingClosure_le (Q := IsZero) bot_le) _ hX
-  have : (𝟭 (FullSubcategory (IsCompactForCoproducts (C := T)))).IsLocalization W :=
-    .of_isEquivalence _ _ fun _ _ f ↦ (trW_isInvertedBy_iff _ (𝟭 _)).2 h₁ f
-  have : L₁.IsEquivalence := Functor.isEquivalence_of_iso
-    (Localization.compUniqFunctor (𝟭 _) L₁ W)
+  have : L₁.IsEquivalence := Functor.IsLocalization.isEquivalence_of_le_isomorphisms L₁ _
+    fun _ _ f ↦ (trW_isInvertedBy_iff _ (𝟭 _)).2 h₁ f
   exact .of_isEquivalence _ _ fun _ _ f ↦ (trW_isInvertedBy_iff _ (𝟭 _)).2 h₂ f
 
 /-! ### The quotient -/
