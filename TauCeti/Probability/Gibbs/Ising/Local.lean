@@ -107,17 +107,14 @@ theorem IsLocal.exists_eq_sub_antitone (hf : IsLocal f) :
     obtain ⟨C, hC⟩ := (finite_range fun η ↦ |F η|).bddAbove
     exact ⟨C, fun ω ↦ hC (mem_range_self _)⟩
   let n (i : Site d) : IsingConfig d → ℝ := (plusOn {i}).indicator 1
-  let k : IsingConfig d → ℝ := ∑ i ∈ Λ, fun ω ↦ 2 * C * n i ω
+  let k : IsingConfig d → ℝ := fun ω ↦ 2 * C * ∑ i ∈ Λ, n i ω
   have hC0 : 0 ≤ 2 * C := mul_nonneg zero_le_two ((abs_nonneg _).trans (hC (plusConfig d)))
-  have hn (i : Site d) : Antitone (n i) := antitone_indicator_plusOn {i}
-  have hterm (i : Site d) {ω ω' : IsingConfig d} (h : ω ≤ ω') :
-      2 * C * n i ω' ≤ 2 * C * n i ω := mul_le_mul_of_nonneg_left (hn i h) hC0
-  have hk : Antitone k := fun ω ω' h ↦ by
-    simp only [k, Finset.sum_apply]
-    exact Finset.sum_le_sum fun i _ ↦ hterm i h
-  have hkloc : IsLocal k := IsLocal.sum fun i _ ↦ by
-    obtain ⟨Δ, hΔ⟩ := isLocal_indicator_plusOn (d := d) {i}
-    exact ⟨Δ, fun ω ω' h ↦ congrArg (2 * C * ·) (hΔ ω ω' h)⟩
+  have hk : Antitone k := fun _ _ h ↦
+    mul_le_mul_of_nonneg_left (Finset.sum_le_sum fun i _ ↦ antitone_indicator_plusOn {i} h) hC0
+  have hkloc : IsLocal k := by
+    obtain ⟨Δ, hΔ⟩ := IsLocal.sum (s := Λ) fun i _ ↦ isLocal_indicator_plusOn (d := d) {i}
+    refine ⟨Δ, fun ω ω' h ↦ congrArg (2 * C * ·) ?_⟩
+    simpa only [Finset.sum_apply] using hΔ ω ω' h
   refine ⟨f + k, k, fun ω ω' h ↦ ?_, hloc.add hkloc, hk, hkloc, (add_sub_cancel_right f k).symm⟩
   by_cases heq : ∀ i ∈ Λ, ω.val i = ω'.val i
   · exact add_le_add (hΛ ω ω' heq).ge (hk h)
@@ -129,13 +126,8 @@ theorem IsLocal.exists_eq_sub_antitone (hf : IsLocal f) :
     revert hne hle
     cases ω.val i <;> cases ω'.val i <;> simp
   have hkey : k ω' + 2 * C ≤ k ω := by
-    simp only [k, Finset.sum_apply]
-    rw [← Finset.add_sum_erase _ _ hi, ← Finset.add_sum_erase _ _ hi]
-    have h2 : n i ω = 1 := Set.indicator_of_mem (by simpa using h0) _
-    have h3 : n i ω' = 0 := Set.indicator_of_notMem (by simp [h1]) _
-    have h4 := Finset.sum_le_sum fun j (_ : j ∈ Λ.erase i) ↦ hterm j h
-    rw [h2, h3]
-    linarith
+    have h2 := sum_indicator_plusOn_add_one_le h hi (by simpa using h0) (by simp [h1])
+    simpa only [mul_add, mul_one] using mul_le_mul_of_nonneg_left h2 hC0
   have h5 := (abs_le.1 (hC ω')).2
   have h6 := (abs_le.1 (hC ω)).1
   simp only [Pi.add_apply]

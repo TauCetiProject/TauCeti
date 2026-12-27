@@ -276,6 +276,17 @@ theorem antitone_indicator_plusOn (A : Finset (Site d)) :
   · rw [Set.indicator_of_notMem hω']
     exact Set.indicator_nonneg (fun _ _ ↦ zero_le_one) _
 
+/-- If the spins do not increase from `ω` to `ω'` and one spin in `A` changes from `+1` to `-1`, the
+number of spins `+1` in `A` drops by at least `1`. -/
+theorem sum_indicator_plusOn_add_one_le {A : Finset (Site d)} {ω ω' : IsingConfig d}
+    (hω : ω ≤ ω') {j : Site d} (hjA : j ∈ A) (hj : ω ∈ plusOn {j}) (hj' : ω' ∉ plusOn {j}) :
+    ∑ i ∈ A, (plusOn {i}).indicator (1 : IsingConfig d → ℝ) ω' + 1 ≤
+      ∑ i ∈ A, (plusOn {i}).indicator 1 ω := by
+  have h := Finset.sum_le_sum fun i (_ : i ∈ A.erase j) ↦ antitone_indicator_plusOn {i} hω
+  rw [← Finset.add_sum_erase _ _ hjA, ← Finset.add_sum_erase A _ hjA,
+    Set.indicator_of_notMem hj', Set.indicator_of_mem hj, Pi.one_apply]
+  linarith
+
 /-- The number of spins `+1` in `A`, less the indicator that all of them are `+1`, is nondecreasing
 in the spins. -/
 theorem antitone_sum_indicator_plusOn_sub (A : Finset (Site d)) :
@@ -292,11 +303,9 @@ theorem antitone_sum_indicator_plusOn_sub (A : Finset (Site d)) :
     · -- One spin in `A` changes, and this makes up for the indicator.
       obtain ⟨j, hj, hj'⟩ : ∃ j ∈ A, ω' ∉ plusOn {j} := by
         simpa [mem_plusOn] using hA'
-      have h := Finset.sum_le_sum fun i (_ : i ∈ A.erase j) ↦ hi i
-      rw [← Finset.add_sum_erase _ _ hj, ← Finset.add_sum_erase _ _ hj,
-        Set.indicator_of_notMem hj', Set.indicator_of_notMem hA', Set.indicator_of_mem hA,
-        Set.indicator_of_mem (show ω ∈ plusOn {j} by simpa using mem_plusOn.1 hA j hj)]
-      simpa using h
+      have h := sum_indicator_plusOn_add_one_le hω hj (by simpa using mem_plusOn.1 hA j hj) hj'
+      rw [Set.indicator_of_notMem hA', Set.indicator_of_mem hA, Pi.one_apply]
+      linarith
   · have hA' : ω' ∉ plusOn A := fun h ↦ hA (mem_plusOn_of_le hω h)
     simpa [Set.indicator_of_notMem hA, Set.indicator_of_notMem hA'] using
       Finset.sum_le_sum fun i (_ : i ∈ A) ↦ hi i
@@ -678,7 +687,8 @@ theorem isingKernel_mono_field (hβ : 0 ≤ β) (Λ : Finset (Site d)) (ω : Isi
   have key := Potential.integral_gibbsDistribution_le_of_monotone_sub
     (isAbsSummable_isingPotential d β h') (isAbsSummable_isingPotential d β h)
     (isSubmodular_isingPotential d hβ h') (monotone_isingPotential_sub hh) Λ (le_refl ω.val)
-    (f := fun x ↦ -f ⟨x, Subshift.mem_top x⟩) fun _ _ hab ↦ neg_le_neg (hf hab)
+    (f := fun x ↦ -f ⟨x, Subshift.mem_top x⟩) fun _ _ hab ↦
+      neg_le_neg (hf (Subtype.mk_le_mk.mpr hab))
   rw [integral_neg, integral_neg, neg_le_neg_iff] at key
   simpa only [integral_isingKernel] using key
 

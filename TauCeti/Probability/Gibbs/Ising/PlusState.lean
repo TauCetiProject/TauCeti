@@ -364,35 +364,27 @@ theorem IsIsingGibbs.integral_isingKernel_minusConfig_le_integral (hβ : 0 ≤ �
   rw [integral_neg', integral_neg', neg_le_neg_iff]
   exact isingKernel_mono_boundary hβ h Λ (le_minusConfig ω) hf
 
--- Apply this upper bound to the negated function for the lower bound.
-private theorem integral_le_of_isingKernelLimit {μ ν : Measure (IsingConfig d)}
-    {ξ : IsingConfig d} (hμ : IsingKernelLimit β h ξ μ)
-    (hν : IsIsingGibbs d β h ν) {f : IsingConfig d → ℝ} (hloc : IsLocal f)
-    (hle : ∀ Λ ω, ∫ x, f x ∂isingKernel d β h Λ ω ≤ ∫ x, f x ∂isingKernel d β h Λ ξ) :
-    ∫ x, f x ∂ν ≤ ∫ x, f x ∂μ := by
-  have := hμ.isProbabilityMeasure
-  have := (isIsingGibbs_def.1 hν).1
-  obtain ⟨Λ, hΛ⟩ := exists_seq_tendsto (atTop : Filter (Finset (Site d)))
-  exact ge_of_tendsto' (hloc.tendsto_integral (hμ Λ hΛ)) fun n ↦
-    hν.integral_le_integral_isingKernel (hloc.integrable ν) (hle (Λ n))
-
 /-- For `β ≥ 0`, the plus state maximizes the expectation of each local function nondecreasing
 in the spins among Ising Gibbs measures. -/
 theorem IsIsingGibbs.integral_le_of_isPlusState (hβ : 0 ≤ β) {μ ν : Measure (IsingConfig d)}
     (hμ : IsPlusState d β h μ) (hν : IsIsingGibbs d β h ν) {f : IsingConfig d → ℝ}
-    (hf : Antitone f) (hloc : IsLocal f) : ∫ x, f x ∂ν ≤ ∫ x, f x ∂μ :=
-  integral_le_of_isingKernelLimit (ξ := plusConfig d) hμ.2 hν hloc fun Λ ω ↦
-    isingKernel_mono_boundary hβ h Λ (plusConfig_le ω) hf
+    (hf : Antitone f) (hloc : IsLocal f) : ∫ x, f x ∂ν ≤ ∫ x, f x ∂μ := by
+  have := hμ.isProbabilityMeasure
+  have := (isIsingGibbs_def.1 hν).1
+  obtain ⟨Λ, hΛ⟩ := exists_seq_tendsto (atTop : Filter (Finset (Site d)))
+  exact ge_of_tendsto' (hloc.tendsto_integral (hμ.2 Λ hΛ)) fun n ↦
+    hν.integral_le_integral_isingKernel_plusConfig hβ hf (hloc.integrable ν) (Λ n)
 
 /-- For `β ≥ 0`, the minus state minimizes the expectation of each local function nondecreasing
 in the spins among Ising Gibbs measures. -/
 theorem IsIsingGibbs.le_integral_of_isMinusState (hβ : 0 ≤ β) {μ ν : Measure (IsingConfig d)}
     (hμ : IsMinusState d β h μ) (hν : IsIsingGibbs d β h ν) {f : IsingConfig d → ℝ}
     (hf : Antitone f) (hloc : IsLocal f) : ∫ x, f x ∂μ ≤ ∫ x, f x ∂ν := by
-  rw [← neg_le_neg_iff, ← integral_neg', ← integral_neg']
-  refine integral_le_of_isingKernelLimit (ξ := minusConfig d) hμ.2 hν hloc.neg fun Λ ω ↦ ?_
-  rw [integral_neg', integral_neg', neg_le_neg_iff]
-  exact isingKernel_mono_boundary hβ h Λ (le_minusConfig ω) hf
+  have := hμ.isProbabilityMeasure
+  have := (isIsingGibbs_def.1 hν).1
+  obtain ⟨Λ, hΛ⟩ := exists_seq_tendsto (atTop : Filter (Finset (Site d)))
+  exact le_of_tendsto' (hloc.tendsto_integral (hμ.2 Λ hΛ)) fun n ↦
+    hν.integral_isingKernel_minusConfig_le_integral hβ hf (hloc.integrable ν) (Λ n)
 
 /-- For `β ≥ 0`, every Ising Gibbs measure lies between the minus and plus states
 on local functions nondecreasing in the spins. -/
