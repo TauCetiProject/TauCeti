@@ -1,0 +1,112 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.CategoryTheory.Monoidal.Action.TensorAction
+public import TauCeti.CategoryTheory.Monoidal.Mod.MapFunctoriality
+
+/-!
+# Transport of categories of module objects by a tensor action
+
+Let a monoidal category `S` act on a monoidal category `C` by monoidal functors, and let `A` be a
+monoid object of `C`. Each `s : S` sends `A`-modules to modules over the monoid object `s ⊙ₗ A`.
+This file records that these functors are compatible with the tensor product of `S`, and that they
+are equivalences if `S` is the discrete monoidal category of a group.
+
+## Main declarations
+
+* `TauCeti.actionModTensorIso`: transport by `s ⊗ t` is transport by `t`, then transport by `s`,
+  then restriction of scalars along the associator of the action.
+* `TauCeti.actionModUnitNatIso`: transport by the unit of `S` is restriction of scalars along the
+  unitor of the action.
+* `TauCeti.actionModEquivalence`: for a group `G`, the equivalence `Mod C A ≌ Mod C (g ⊙ₗ A)`.
+-/
+
+public section
+
+universe v₁ v₂ u₁ u₂
+
+namespace TauCeti
+
+open _root_.CategoryTheory _root_.CategoryTheory.MonoidalCategory
+  _root_.CategoryTheory.MonoidalCategory.MonoidalLeftAction _root_.CategoryTheory.MonObj
+  _root_.CategoryTheory.Functor
+open scoped _root_.CategoryTheory.Obj
+
+variable {C : Type u₁} [Category.{v₁} C] [MonoidalCategory C]
+
+section
+
+variable {S : Type u₂} [Category.{v₂} S] [MonoidalCategory S] [MonoidalLeftAction S C]
+  [TensorAction S C]
+
+/-- Transport of modules by `s ⊗ t` is transport by `t`, then transport by `s`, then restriction
+of scalars along the associator of the action. -/
+def actionModTensorIso (s t : S) (A : C) [MonObj A] :
+    haveI := isMonHom_app_comp (actionLeftTensorIso C s t).hom A
+    (actionLeft C (s ⊗ t)).mapMod A ≅
+      ((actionLeft C t).mapMod A ⋙ (actionLeft C s).mapMod ((actionLeft C t).obj A)) ⋙
+        Mod.comap (D := C) ((actionLeftTensorIso C s t).hom.app A :
+          (actionLeft C (s ⊗ t)).obj A ⟶ (actionLeft C s).obj ((actionLeft C t).obj A)) :=
+  mapModCompIso (actionLeftTensorIso C s t) A
+
+/-- The underlying morphism of a component of `actionModTensorIso`. -/
+@[simp]
+theorem actionModTensorIso_hom_app_hom (s t : S) (A : C) [MonObj A]
+    (M : Mod C A) : ((actionModTensorIso s t A).hom.app M).hom = (αₗ s t M.X).hom :=
+  (mapModCompIso_hom_app_hom _ _ _).trans (actionLeftTensorIso_hom_app _ _ _ _)
+
+/-- The underlying inverse morphism of a component of `actionModTensorIso`. -/
+@[simp]
+theorem actionModTensorIso_inv_app_hom (s t : S) (A : C) [MonObj A]
+    (M : Mod C A) : ((actionModTensorIso s t A).inv.app M).hom = (αₗ s t M.X).inv :=
+  (mapModCompIso_inv_app_hom _ _ _).trans (actionLeftTensorIso_inv_app _ _ _ _)
+
+/-- Transport of modules by the unit of `S` is restriction of scalars along the unitor of the
+action. -/
+def actionModUnitNatIso (A : C) [MonObj A] :
+    haveI := isMonHom_app_id (actionUnitNatIso S C).hom A
+    (actionLeft C (𝟙_ S)).mapMod A ≅
+      Mod.comap (D := C)
+        ((actionUnitNatIso S C).hom.app A : (actionLeft C (𝟙_ S)).obj A ⟶ A) :=
+  mapModIsoComap (actionUnitNatIso S C) A
+
+/-- The underlying morphism of a component of `actionModUnitNatIso`. -/
+@[simp]
+theorem actionModUnitNatIso_hom_app_hom (A : C) [MonObj A]
+    (M : Mod C A) : ((actionModUnitNatIso (S := S) A).hom.app M).hom = (λₗ M.X).hom :=
+  mapModIsoComap_hom_app_hom _ _ _
+
+/-- The underlying inverse morphism of a component of `actionModUnitNatIso`. -/
+@[simp]
+theorem actionModUnitNatIso_inv_app_hom (A : C) [MonObj A]
+    (M : Mod C A) : ((actionModUnitNatIso (S := S) A).inv.app M).hom = (λₗ M.X).inv :=
+  mapModIsoComap_inv_app_hom _ _ _
+
+end
+
+section Group
+
+variable {G : Type u₂} [Group G] [MonoidalLeftAction (Discrete G) C] [TensorAction (Discrete G) C]
+
+/-- An element of a group acting on `C` by monoidal functors induces an equivalence from the
+`A`-modules to the modules over its transport of `A`. -/
+noncomputable def actionModEquivalence (g : G) (A : C) [MonObj A] :
+    Mod C A ≌ Mod C ((actionLeft C (Discrete.mk g)).obj A) :=
+  haveI : (actionLeft C (Discrete.mk g)).IsEquivalence :=
+    actionLeftEquivalence_functor C g ▸ (actionLeftEquivalence C g).isEquivalence_functor
+  ((actionLeft C (Discrete.mk g)).mapMod A).asEquivalence
+
+/-- The functor of `actionModEquivalence` is the functor on module objects induced by the action
+functor. -/
+@[simp]
+theorem actionModEquivalence_functor (g : G) (A : C) [MonObj A] :
+    (actionModEquivalence g A).functor = (actionLeft C (Discrete.mk g)).mapMod A :=
+  (rfl)
+
+end Group
+
+end TauCeti
