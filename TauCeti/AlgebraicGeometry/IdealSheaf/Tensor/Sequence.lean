@@ -141,10 +141,8 @@ theorem tensorPushforwardSubschemeHom_naturality {M N : X.Modules} (a : M ⟶ N)
 theorem tensorPushforwardSubschemeHom_unit (M : X.Modules) :
     (ρ_ M).inv ≫ M ◁ I.toPushforwardSubscheme ≫ I.tensorPushforwardSubschemeHom M =
       (pullbackPushforwardAdjunction I.subschemeι).unit.app M := by
-  have hε : I.toPushforwardSubscheme = ε (pushforward I.subschemeι) :=
-    I.toPushforwardSubscheme_def.trans (pushforward_ε I.subschemeι).symm
-  rw [hε, tensorPushforwardSubschemeHom_def,
-    Scheme.Hom.rightUnitor_inv_whiskerLeft_ε_tensorPushforwardHom_assoc,
+  rw [toPushforwardSubscheme_def, tensorPushforwardSubschemeHom_def,
+    Scheme.Hom.rightUnitor_inv_whiskerLeft_unitToPushforwardObjUnit_tensorPushforwardHom_assoc,
     ← CategoryTheory.Functor.map_comp, Iso.inv_hom_id, CategoryTheory.Functor.map_id,
     Category.comp_id]
 

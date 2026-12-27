@@ -12,18 +12,20 @@ public import TauCeti.AlgebraicGeometry.Modules.Pullback.Basic
 
 Let `f : Y ⟶ X` be a morphism of schemes. The projection morphism `M ⊗ f_* N ⟶ f_* (f^* M ⊗ N)`
 turns a map `c : f^* M ⟶ E` of modules on `Y` and a map `u : A ⟶ f_* N` of modules on `X` into a map
-`M ⊗ A ⟶ f_* (E ⊗ N)`. It is natural in `u`. If `u` is the map `𝒪_X ⟶ f_* 𝒪_Y` given by pulling back
-functions along `f`, it is the transpose `M ⟶ f_* E` of `c`, up to the unitors of `M` and `E`.
+`M ⊗ A ⟶ f_* (E ⊗ N)`, natural in `M`, `E` and `u`. If `u` is the map `𝒪_X ⟶ f_* 𝒪_Y` given by
+pulling back functions along `f`, it is the transpose `M ⟶ f_* E` of `c`, up to the unitors of `M`
+and `E`.
 
 ## Main declarations
 
-* `AlgebraicGeometry.Scheme.Hom.rightUnitor_inv_whiskerLeft_ε_tensorPushforwardHom`: the projection
+In the namespace `AlgebraicGeometry.Scheme.Hom`:
+
+* `rightUnitor_inv_whiskerLeft_unitToPushforwardObjUnit_tensorPushforwardHom`: the projection
   morphism for `N = 𝒪_Y`, preceded by `𝒪_X ⟶ f_* 𝒪_Y`, is the adjunction unit `M ⟶ f_* f^* M`, up to
   unitors.
-* `AlgebraicGeometry.Scheme.Hom.tensorToPushforward`: the map `M ⊗ A ⟶ f_* (E ⊗ N)` of
-  `c : f^* M ⟶ E` and `u : A ⟶ f_* N`.
-* `AlgebraicGeometry.Scheme.Hom.tensorShortComplexToPushforward`: the morphism of short complexes
-  `M ⊗ S ⟶ f_* (E ⊗ T)` of `c : f^* M ⟶ E` and `φ : S ⟶ f_* T`.
+* `tensorToPushforward`: the map `M ⊗ A ⟶ f_* (E ⊗ N)` of `c : f^* M ⟶ E` and `u : A ⟶ f_* N`.
+* `tensorShortComplexToPushforward`: the morphism of short complexes `M ⊗ S ⟶ f_* (E ⊗ T)` of
+  `c : f^* M ⟶ E` and `φ : S ⟶ f_* T`.
 
 ## References
 
@@ -39,7 +41,7 @@ functions along `f`, it is the transpose `M ⟶ f_* E` of `c`, up to the unitors
 public section
 
 open CategoryTheory MonoidalCategory
-open Functor.LaxMonoidal (ε right_unitality_inv)
+open Functor.LaxMonoidal (right_unitality_inv)
 
 universe u
 
@@ -52,12 +54,16 @@ variable {X Y : Scheme.{u}} (f : Y ⟶ X)
 /-- The map `𝒪_X ⟶ f_* 𝒪_Y` tensored with `M`, followed by the projection morphism
 `M ⊗ f_* 𝒪_Y ⟶ f_* (f^* M ⊗ 𝒪_Y)`, is the adjunction unit `M ⟶ f_* f^* M`, up to the unitors of `M`
 and `f^* M`. -/
-@[reassoc]
-lemma rightUnitor_inv_whiskerLeft_ε_tensorPushforwardHom (M : X.Modules) :
-    (ρ_ M).inv ≫ M ◁ ε (Modules.pushforward f) ≫ f.tensorPushforwardHom M (𝟙_ Y.Modules) =
+@[reassoc (attr := simp)]
+lemma rightUnitor_inv_whiskerLeft_unitToPushforwardObjUnit_tensorPushforwardHom (M : X.Modules) :
+    (ρ_ M).inv ≫
+        whiskerLeft M (Y₁ := 𝟙_ X.Modules) (Y₂ := (Modules.pushforward f).obj (𝟙_ Y.Modules))
+          (SheafOfModules.unitToPushforwardObjUnit f.toRingCatSheafHom) ≫
+        f.tensorPushforwardHom M (𝟙_ Y.Modules) =
       (Modules.pullbackPushforwardAdjunction f).unit.app M ≫
         (Modules.pushforward f).map (ρ_ ((Modules.pullback f).obj M)).inv := by
-  rw [tensorPushforwardHom_def, whisker_exchange_assoc, ← rightUnitor_inv_naturality_assoc]
+  rw [← Modules.pushforward_ε, tensorPushforwardHom_def, whisker_exchange_assoc,
+    ← rightUnitor_inv_naturality_assoc]
   dsimp only [Functor.comp_obj, Functor.id_obj]
   rw [right_unitality_inv]
 
@@ -90,15 +96,38 @@ lemma tensorToPushforward_comp_map {A A' : X.Modules} {N N' : Y.Modules} {a : A 
     ← f.tensorPushforwardHom_naturality_right_assoc, ← MonoidalCategory.whiskerLeft_comp_assoc, h,
     MonoidalCategory.whiskerLeft_comp_assoc]
 
-/-- For `u` the map `ε : 𝒪_X ⟶ f_* 𝒪_Y` given by pulling back functions along `f`, the map
+/-- The map `tensorToPushforward` is natural in `E`: composing with the direct image of `e ⊗ N`, for
+`e : E ⟶ E'`, replaces `c` by `c ≫ e`. -/
+@[reassoc]
+lemma tensorToPushforward_comp_map_whiskerRight {A : X.Modules} {N E' : Y.Modules}
+    (u : A ⟶ (Modules.pushforward f).obj N) (e : E ⟶ E') :
+    f.tensorToPushforward c u ≫ (Modules.pushforward f).map (e ▷ N) =
+      f.tensorToPushforward (c ≫ e) u := by
+  simp only [tensorToPushforward_def, Category.assoc, comp_whiskerRight,
+    CategoryTheory.Functor.map_comp]
+
+/-- The map `tensorToPushforward` is natural in `M`: composing `a ⊗ A`, for `a : M' ⟶ M`, with it
+replaces `c` by `f^* a ≫ c`. -/
+@[reassoc]
+lemma whiskerRight_tensorToPushforward {M' A : X.Modules} {N : Y.Modules} (a : M' ⟶ M)
+    (u : A ⟶ (Modules.pushforward f).obj N) :
+    a ▷ A ≫ f.tensorToPushforward c u =
+      f.tensorToPushforward ((Modules.pullback f).map a ≫ c) u := by
+  rw [tensorToPushforward_def, tensorToPushforward_def, ← whisker_exchange_assoc,
+    f.tensorPushforwardHom_naturality_left_assoc, comp_whiskerRight,
+    CategoryTheory.Functor.map_comp]
+
+/-- For `u` the map `𝒪_X ⟶ f_* 𝒪_Y` given by pulling back functions along `f`, the map
 `tensorToPushforward` is `M ⟶ f_* f^* M ⟶ f_* E`, the adjunction unit followed by the direct image
 of `c`, up to the unitors of `M` and `E`. -/
-@[reassoc]
-lemma rightUnitor_inv_tensorToPushforward_ε :
-    (ρ_ M).inv ≫ f.tensorToPushforward c (ε (Modules.pushforward f)) =
+@[reassoc (attr := simp)]
+lemma rightUnitor_inv_tensorToPushforward_unitToPushforwardObjUnit :
+    (ρ_ M).inv ≫ f.tensorToPushforward (A := 𝟙_ X.Modules) (N := 𝟙_ Y.Modules) c
+        (SheafOfModules.unitToPushforwardObjUnit f.toRingCatSheafHom) =
       (Modules.pullbackPushforwardAdjunction f).unit.app M ≫ (Modules.pushforward f).map c ≫
         (Modules.pushforward f).map (ρ_ E).inv := by
-  rw [tensorToPushforward_def, rightUnitor_inv_whiskerLeft_ε_tensorPushforwardHom_assoc,
+  rw [← Modules.pushforward_ε, tensorToPushforward_def, Modules.pushforward_ε,
+    rightUnitor_inv_whiskerLeft_unitToPushforwardObjUnit_tensorPushforwardHom_assoc,
     ← CategoryTheory.Functor.map_comp, ← CategoryTheory.Functor.map_comp,
     rightUnitor_inv_naturality]
 

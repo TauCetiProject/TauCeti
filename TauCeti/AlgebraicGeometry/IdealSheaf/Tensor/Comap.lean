@@ -51,7 +51,7 @@ variable {X Y : Scheme.{u}} (I : X.IdealSheafData) {f : Y ⟶ X} {M : X.Modules}
 `f : Y ⟶ X` a morphism and `c : f^* M ⟶ E` a map of modules on `Y`. Restricting a section of `M` to
 `Z`, as a section of `M ⊗ 𝒪_Z`, and applying `M ⊗ 𝒪_Z ⟶ f_* (E ⊗ 𝒪_{f⁻¹ Z})` is pulling it back to
 a section of `f^* M`, applying `c` and restricting to `f⁻¹ Z`. -/
-@[reassoc]
+@[reassoc (attr := simp)]
 lemma toPushforwardSubscheme_tensorToPushforward :
     (ρ_ M).inv ≫ M ◁ I.toPushforwardSubscheme ≫
         f.tensorToPushforward c (I.pushforwardSubschemeComap f) =
@@ -59,6 +59,6 @@ lemma toPushforwardSubscheme_tensorToPushforward :
         (Modules.pushforward f).map ((ρ_ E).inv ≫ E ◁ (I.comap f).toPushforwardSubscheme) := by
   rw [← f.tensorToPushforward_comp_map c
     (I.toPushforwardSubscheme_pushforwardSubschemeComap f).symm, CategoryTheory.Functor.map_comp,
-    f.rightUnitor_inv_tensorToPushforward_ε_assoc]
+    Modules.pushforward_ε, f.rightUnitor_inv_tensorToPushforward_unitToPushforwardObjUnit_assoc]
 
 end AlgebraicGeometry.Scheme.IdealSheafData
