@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Combinatorics.Young.OfRowLens
 import Mathlib.Order.SuccPred.Nat
+import TauCeti.Data.Fintype.Fin
 import TauCeti.Order.SuccPred.IntermediateValue
 
 /-!
@@ -145,11 +146,11 @@ private theorem exists_strictAntiOn_map_rowLen_add_eq {S : Multiset ℕ} (hcard 
     omega
   have hcol := colLen_zero_ofRowLensFin_le _ hanti.antitone
   refine ⟨ofRowLensFin _ hanti.antitone, hcol, ?_, fun i hi j hj hij ↦ ?_⟩
-  · rw [← Nat.Iio_eq_range, ← Fin.map_valEmbedding_univ, map_val, Multiset.map_map]
+  · rw [range_val, ← Fin.univ_val_map_eq_map_range]
     trans univ.val.map fun j : Fin l.length ↦ l[j]
     · refine Multiset.map_congr rfl fun j _ ↦ ?_
       have := hle j
-      simp only [Function.comp_apply, Fin.valEmbedding_apply, rowLen_ofRowLensFin]
+      simp only [rowLen_ofRowLensFin]
       omega
     · simp [Fin.univ_val_map]
   · have hi' := rowLen_ofRowLensFin _ hanti.antitone ⟨i, hi.trans_le hcol⟩
@@ -168,10 +169,9 @@ theorem existsUnique_map_rowLen_add_eq_and_strictAntiOn (μ : YoungDiagram) (m :
       StrictAntiOn ν.rowLen (Set.Iio (ν.colLen 0)) := by
   set M := (range m).val.map fun j ↦ μ.rowLen j + j with hM
   -- `n` is the least element of `M`, or `m` if that is smaller; it is the number of rows of `ν`.
-  obtain ⟨n, hn, hmin⟩ : ∃ n, (n = m ∨ n ∈ M) ∧ ∀ x, x = m ∨ x ∈ M → n ≤ x := by
-    have h : ∃ n, n = m ∨ n ∈ M := ⟨m, .inl rfl⟩
-    exact ⟨Nat.find h, Nat.find_spec h, fun _ ↦ Nat.find_min' h⟩
-  obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le (hmin m (.inl rfl))
+  obtain ⟨n, hn, hmin⟩ : ∃ n, IsLeast {x | x = m ∨ x ∈ M} n :=
+    ⟨_, Nat.isLeast_find ⟨m, .inl rfl⟩⟩
+  obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le (hmin (.inl rfl))
   have hsub : (Multiset.range k).map (n + ·) ≤ M := by
     refine (Multiset.le_iff_subset ((Multiset.nodup_range k).map (add_right_injective n))).2 ?_
     intro x hx
@@ -185,7 +185,7 @@ theorem existsUnique_map_rowLen_add_eq_and_strictAntiOn (μ : YoungDiagram) (m :
       Multiset.card_range] at this
     omega
   obtain ⟨ν, hν, hνS, hνanti⟩ := exists_strictAntiOn_map_rowLen_add_eq hcard fun x hx ↦
-    hmin x (.inr (hS ▸ Multiset.mem_add.2 (.inr hx)))
+    hmin (.inr (hS ▸ Multiset.mem_add.2 (.inr hx)))
   have hνM : (range (n + k)).val.map (fun j ↦ ν.rowLen j + j) = M := by
     rw [map_rowLen_add_range_add hν, hνS, hS, add_comm]
   exact ⟨ν, ⟨hν.trans (n.le_add_right k), hνM, hνanti⟩, fun ξ ⟨hξ, hξM, hξanti⟩ ↦
