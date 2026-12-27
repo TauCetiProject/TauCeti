@@ -33,20 +33,25 @@ curves by their classes.
   `TauCeti.EmbeddedPseudoholomorphicCurve.`
   `exists_forall_ncard_range_inter_range_le_mul_and_intersectionForm_homologyClass_self_eq_mul`,
   whose sign `ε` is the one of positivity of intersections.
-  Fixing the sign `+`, which needs the local comparison of the orientations of `Σ`, of `N_C` and of
-  `X` through the tube, is not done here. The sign does not matter for the absolute value, so
-  `|A · A| = |⟨c₁(N_C), [Σ]⟩|`
+  For the complex orientation of `X` the sign is `+`, by the local comparison of the orientations
+  of `Σ`, of `N_C` and of `X` through the tube
+  (`TauCeti.Geometry.Symplectic.Manifold.EmbeddedCurve.Adjunction`). The sign does not matter for
+  the absolute value, so `|A · A| = |⟨c₁(N_C), [Σ]⟩|`
   (`TauCeti.EmbeddedPseudoholomorphicCurve.abs_intersectionForm_homologyClass_self`), and `A` has
   square zero exactly when the normal Chern number vanishes
   (`TauCeti.EmbeddedPseudoholomorphicCurve.intersectionForm_homologyClass_self_eq_zero_iff`).
 * **The adjunction identity in terms of the class**
   (`TauCeti.EmbeddedPseudoholomorphicCurve.singularKronecker_firstChernClass_homologyClass_eq`),
   for the complex orientation of `Σ`, which is its canonical homological orientation
-  (`TauCeti.toHomologicalOrientation_orientation_ofComplexManifold`).
+  (`TauCeti.toHomologicalOrientation_orientation_ofComplexManifold`). Since the class and the genus
+  are determined by the image of the curve, so is the normal Chern number
+  (`TauCeti.EmbeddedPseudoholomorphicCurve.normalChernNumber_eq_of_range_eq`).
 * **The adjunction formula up to sign.** With `κ = -c₁(TX, J)`, the canonical class, the two
   identities give `2 g - 2 = ±(A · A) + κ · A`, for every orientation of `X`
   (`TauCeti.EmbeddedPseudoholomorphicCurve.two_mul_genus_sub_two_eq_or_eq`); the sign `+` is the
-  adjunction formula. What does not depend on the sign holds as stated:
+  adjunction formula, which holds for the complex orientation of `X`
+  (`TauCeti.Geometry.Symplectic.Manifold.EmbeddedCurve.Adjunction`). What does not depend on the
+  sign holds as stated:
   - the index `d(A) = A · A - κ · A` of the class of an embedded curve is even
     (`TauCeti.EmbeddedPseudoholomorphicCurve.`
     `even_intersectionForm_homologyClass_self_add_singularKronecker_firstChernClass`);
@@ -169,6 +174,19 @@ theorem singularKronecker_firstChernClass_homologyClass_eq (hE : finrank ℝ E =
   rw [hc] at h
   rw [homologyClass_def, normalChernNumber_def]
   exact h
+
+variable {C} in
+/-- **The normal Chern number of an embedded curve depends only on its image.** -/
+theorem normalChernNumber_eq_of_range_eq {D : EmbeddedPseudoholomorphicCurve J}
+    {hE : finrank ℝ E = 4} (h : range C.toFun = range D.toFun) :
+    C.normalChernNumber hE = D.normalChernNumber hE := by
+  have : Fact (finrank ℝ E = 2 * finrank ℂ (ℂ × ℂ)) := ⟨by simp [hE]⟩
+  -- By the adjunction identity it is determined by the class and the genus.
+  have hC := C.singularKronecker_firstChernClass_homologyClass_eq (ℂ × ℂ) hE
+  have hD := D.singularKronecker_firstChernClass_homologyClass_eq (ℂ × ℂ) hE
+  rw [homologyClass_eq_of_range_eq C D h,
+    (reparam C D h).toHomeomorph.toHomotopyEquiv.genus_eq] at hC
+  linarith
 
 /-- **The genus of an embedded curve is bounded by its class.** For an embedded pseudoholomorphic
 curve of genus `g` in the class `A` of a closed almost complex four-manifold,

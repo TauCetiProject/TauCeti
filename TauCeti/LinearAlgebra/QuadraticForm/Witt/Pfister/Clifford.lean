@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.QuadraticForm.RegularFormClass.Clifford.Basic
+public import TauCeti.LinearAlgebra.QuadraticForm.RegularFormClass.Quaternion
 public import TauCeti.LinearAlgebra.QuadraticForm.Witt.Pfister.Basic
+import TauCeti.Algebra.Quaternion.AlgEquiv
 
 /-!
 # Clifford invariants of Pfister generators
@@ -18,6 +20,11 @@ values on the additive generators of the square and cube of the fundamental idea
 Adjoining a two-fold Pfister form to any even-rank class multiplies its Clifford invariant
 by the corresponding quaternion symbol.
 
+The form `⟨⟨a,b⟩⟩` is the norm form of the quaternion algebra `ℍ[K,a,b]`. Since its Clifford
+invariant is the class of that algebra, quaternion algebras `ℍ[K,a,b]` with nonzero `a` and `b` over
+a field `K` in which `2` is invertible are classified by their norm forms
+(`TauCeti.QuaternionAlgebra.nonempty_algEquiv_iff_equivalent_normForm`).
+
 Together with additivity and descent to Witt classes, these generator values determine the
 Clifford homomorphism on the square of the fundamental ideal and its vanishing on the cube.
 
@@ -27,10 +34,13 @@ invariant, defined by the Clifford algebra in even rank, and its binary-plane re
 ## References
 
 * T. Y. Lam, *Introduction to Quadratic Forms over Fields* (2005), Chapter V, §3,
-  especially Theorem 3.4.
+  especially Theorem 3.4, and Chapter III, §2 (quaternion algebras and their norm
+  forms).
 -/
 
 public section
+
+open scoped Quaternion
 
 namespace TauCeti
 
@@ -124,5 +134,28 @@ theorem cliffordInvariant_pfisterFormClass_three (a b c : Kˣ) :
     BrauerGroup.quaternionClass_sq]
 
 end RegularFormClass
+
+namespace QuaternionAlgebra
+
+variable {K : Type*} [Field K] [Invertible (2 : K)]
+
+/-- **Quaternion algebras are classified by their norm forms.** Let `K` be a field in which `2` is
+invertible. Two quaternion algebras `ℍ[K,a,b]` and `ℍ[K,c,d]` with nonzero parameters are isomorphic
+exactly when their norm forms are isometric. -/
+theorem nonempty_algEquiv_iff_equivalent_normForm {a b c d : Kˣ} :
+    Nonempty (ℍ[K,(a : K),(b : K)] ≃ₐ[K] ℍ[K,(c : K),(d : K)]) ↔
+      (_root_.QuaternionAlgebra.normForm (a : K) 0 (b : K)).Equivalent
+        (_root_.QuaternionAlgebra.normForm (c : K) 0 (d : K)) := by
+  refine ⟨fun ⟨e⟩ ↦ ⟨_root_.QuaternionAlgebra.normFormIsometryEquivOfAlgEquiv
+    (isUnit_of_invertible (2 : K)).isRegular e⟩, fun h ↦ ?_⟩
+  -- The Clifford invariant of the norm form is the Brauer class of the algebra.
+  rw [← BrauerGroup.quaternionClass_eq_iff,
+    ← RegularFormClass.cliffordInvariant_pfisterFormClass_two,
+    ← RegularFormClass.cliffordInvariant_pfisterFormClass_two, pfisterFormClass_two,
+    pfisterFormClass_two, RegularFormClass.mk_eq_mk_iff.mpr
+      (((equivalent_normForm_presentedForm a b).symm.trans h).trans
+        (equivalent_normForm_presentedForm c d))]
+
+end QuaternionAlgebra
 
 end TauCeti

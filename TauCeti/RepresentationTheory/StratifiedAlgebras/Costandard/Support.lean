@@ -7,8 +7,7 @@ module
 
 public import TauCeti.Algebra.Module.Injective.Envelope.Support
 public import TauCeti.Algebra.Module.ProjectiveCover.Support
-public import TauCeti.RepresentationTheory.StratifiedAlgebras.Costandard.Basic
-import TauCeti.CategoryTheory.Abelian.Injective.SimpleSocle
+public import TauCeti.RepresentationTheory.StratifiedAlgebras.Costandard.Envelope
 import TauCeti.CategoryTheory.Abelian.SimpleDetection
 
 /-!
@@ -46,9 +45,10 @@ variable {R : Type u} [Ring R] {I : Type w} {D : LabelledCovers.{u, v} R I}
 
 include hι in
 /-- Each labelled socle lies in the costandard submodule of its envelope. -/
-theorem socle_comp_eq_zero_of_not_le [Preorder I] (i j : I) (hj : ¬ j ≤ i) (f : E i ⟶ E j) :
+theorem socle_comp_eq_zero_of_not_le [r : LE I] [Std.Refl r.le] (i j : I)
+    (hj : ¬ j ≤ i) (f : E i ⟶ E j) :
     ι i ≫ f = 0 :=
-  (hι j).hom_eq_zero_of_not_iso (fun e ↦ hj (D.distinct i j e).ge) _
+  socle_comp_eq_zero_of_not_le_of_distinct D.distinct hι i (Std.Refl.refl i) j hj f
 
 /-- Support at a label only needs injectivity and embeddings of simples at excluded labels. -/
 theorem supportedOn_costandard_of_mono [LE I] (i : I)
@@ -65,7 +65,7 @@ theorem supportedOn_costandard_of_mono [LE I] (i : I)
 include hι in
 /-- The projective support of a costandard is contained in the lower set of its label. -/
 theorem supportedOn_costandard [r : LE I] [∀ i, Injective (E i)] (i : I) :
-    D.supportedOn {j | j ≤ i} (costandard E i) :=
+    D.supportedOn {j | r.le j i} (costandard E i) :=
   supportedOn_costandard_of_mono i (fun j _ ↦ ⟨ι j, (hι j).mono⟩) (fun _ _ ↦ inferInstance)
 
 variable [r : LE I]

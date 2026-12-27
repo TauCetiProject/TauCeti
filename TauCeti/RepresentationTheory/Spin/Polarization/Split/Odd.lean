@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Spin.Polarization.Basic
+public import TauCeti.RepresentationTheory.Spin.Polarization.Split.Even
 public import Mathlib.LinearAlgebra.QuadraticForm.Dual
 public import Mathlib.LinearAlgebra.StdBasis
 public import TauCeti.LinearAlgebra.QuadraticForm.OrthogonalGroup.HyperbolicPair
@@ -29,6 +30,8 @@ polarization can be used directly by the type-`B` spin representation.
 
 * `TauCeti.SplitOddSpace`: the standard split quadratic space `(M* × M) × K`.
 * `TauCeti.splitOddForm`: its quadratic form `((f, x), z) ↦ f x + z²`.
+* `TauCeti.splitFormOddIsometryEquiv`: the isometry from the coordinate split form `q_{2n+1}`
+  (`TauCeti.QuadraticForm.splitForm`) to `TauCeti.splitOddForm`.
 * `TauCeti.splitOddPolarization`: its canonical polarization.
 * `TauCeti.splitOddBasis`: the coordinate basis of the first isotropic summand.
 * `TauCeti.splitOddRemainderOne`: the distinguished norm-one remainder vector.
@@ -64,6 +67,12 @@ def splitOddForm (K : Type u) [CommRing K] (n : ℕ) :
 theorem splitOddForm_apply (K : Type u) [CommRing K] (n : ℕ)
     (x : SplitOddSpace K n) : splitOddForm K n x = x.1.1 x.1.2 + x.2 * x.2 := by
   simp [splitOddForm, QuadraticMap.sq]
+
+/-- The standard split odd form is the orthogonal sum of the split even form and `z²`. -/
+theorem splitOddForm_eq_prod (K : Type u) [CommRing K] (n : ℕ) :
+    splitOddForm K n = (splitEvenForm K n).prod QuadraticMap.sq := by
+  ext x
+  rw [splitOddForm_apply, QuadraticMap.prod_apply, splitEvenForm_apply, QuadraticMap.sq_apply]
 
 /-- Polarization formula for the standard split odd quadratic form. -/
 @[simp]
@@ -324,5 +333,34 @@ theorem isHyperbolicFamily_splitOddForm (K : Type u) [CommRing K] (n : ℕ) :
   polar_left_left _ _ _ := by simp
   polar_left_right_of_ne _ _ hij := by simp [Pi.single_eq_of_ne' hij]
   polar_right_right _ _ _ := by simp
+
+/-! ### The split form in coordinates -/
+
+/-- **The split form `q_{2n+1}` in coordinates.** The isometry from
+`q_{2n+1}(x) = Σ_{i < n} x_i x_{2n-i} + x_n²` to the split odd form on `(M* × M) × K`, `M = Kⁿ`: the
+isometry `TauCeti.splitFormIsometryEquiv` on the outer coordinates, and the middle coordinate. -/
+noncomputable def splitFormOddIsometryEquiv (K : Type u) [CommRing K] (n : ℕ) :
+    (QuadraticForm.splitForm K (2 * n + 1)).IsometryEquiv (splitOddForm K n) where
+  toLinearEquiv := (QuadraticForm.splitFormTwoMulAddOneIsometryEquivProdSq K n).toLinearEquiv.trans
+    ((splitFormIsometryEquiv K n).toLinearEquiv.prodCongr (.refl K K))
+  map_app' x := by
+    simp [splitOddForm_eq_prod, QuadraticForm.splitForm_two_mul_add_one_apply]
+
+/-- The even part of the image of `x` is the image of its outer coordinates. -/
+@[simp]
+theorem splitFormOddIsometryEquiv_apply_fst (K : Type u) [CommRing K] (n : ℕ)
+    (x : Fin (2 * n + 1) → K) :
+    (splitFormOddIsometryEquiv K n x).1 =
+      splitFormIsometryEquiv K n fun i ↦ x ((⟨n, by omega⟩ : Fin (2 * n + 1)).succAbove i) := by
+  rw [← QuadraticMap.IsometryEquiv.coe_toLinearEquiv, splitFormOddIsometryEquiv]
+  simp
+
+/-- The remaining coordinate of the image of `x` is its middle coordinate. -/
+@[simp]
+theorem splitFormOddIsometryEquiv_apply_snd (K : Type u) [CommRing K] (n : ℕ)
+    (x : Fin (2 * n + 1) → K) :
+    (splitFormOddIsometryEquiv K n x).2 = x ⟨n, by omega⟩ := by
+  rw [← QuadraticMap.IsometryEquiv.coe_toLinearEquiv, splitFormOddIsometryEquiv]
+  simp
 
 end TauCeti

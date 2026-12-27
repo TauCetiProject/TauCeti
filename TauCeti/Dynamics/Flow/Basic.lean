@@ -5,12 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Order.Archimedean.Basic
 public import Mathlib.Dynamics.Flow
 public import Mathlib.Topology.Homotopy.Basic
 public import Mathlib.Topology.UniformSpace.UniformConvergence
+import Mathlib.Dynamics.FixedPoints.Basic
 import Mathlib.Topology.Compactness.Compact
 import Mathlib.Topology.Maps.Proper.Basic
 import Mathlib.Topology.UniformSpace.CompactConvergence
+import Mathlib.Topology.UniformSpace.HeineCantor
 
 /-!
 # Invariant sets and basic flow lemmas
@@ -40,12 +43,29 @@ This file supplements Mathlib's `IsInvariant` predicate and `Flow` API from
   identity.
 * `Flow.tendstoUniformly_nhds`: on a compact uniform space, the time-`r` maps converge uniformly
   to the time-`s` map as `r → s`.
+* `Flow.exists_mem_uniformity_forall_mem_flow_mem_of_isCompact_of_isCompact`: uniform
+  equicontinuity, at the points of a compact set, of the time-`u` maps for `u` in a compact set of
+  times.
+* `Flow.exists_mem_uniformity_forall_mem_flow_mem_of_isCompact`: the same at all points of a
+  compact space.
 * `Flow.exists_pos_forall_abs_le_dist_apply_le`: on a compact pseudometric space, a flow of `ℝ`
   moves no point far in a short time.
 * `Flow.exists_nhds_isOpen_mapsTo`: near any time, a fixed nonempty open set flows into a given
   nonempty open set.
 * `Flow.continuousVAdd`: the action `ϕ.toAddAction` of a flow is jointly continuous.
 * `Flow.map_nsmul`: the time-`(k • t)` map is the `k`-th iterate of the time-`t` map.
+* `Flow.exists_apply_eq_apply_iterate`: for `0 < T`, the time-`t` map with `t ≥ N • T` is a
+  time-`s` map, `0 ≤ s < T`, after at least `N` iterates of the time-`T` map.
+* `Flow.nsmul_apply_eq_self`: a point fixed at time `L` is fixed at every multiple of `L`.
+* `Flow.orbit_eq_of_apply_eq_self`: if a point returns to itself at a positive time of an
+  Archimedean ordered time monoid, every point of its orbit has the same orbit. For a semiflow the
+  orbit is the forward orbit.
+* `Flow.exists_mem_Ico_apply_eq_of_apply_eq_self`: if a point returns to itself at a time `L > 0`,
+  every time can be reduced to one in `[0, L)` without changing the point of the orbit.
+* `Flow.exists_mem_Ico_apply_eq_of_apply_eq_self_of_lt`: if a point returns to itself at two times
+  `a < b`, every time can be reduced to one in `[a, b)` in the same sense.
+* `Flow.apply_eq_self_of_forall_le`: a point fixed at all small nonnegative times is fixed at every
+  time.
 * `Flow.coe_toHomeomorph`, `Flow.coe_toHomeomorph_symm`: the homeomorphism `ϕ.toHomeomorph t` is
   the time-`t` map, with inverse the time-`(-t)` map.
 * `Flow.timeChange`: the time change `t ↦ ϕ (c * t)` of a flow by a factor `c`.
@@ -58,6 +78,8 @@ This file supplements Mathlib's `IsInvariant` predicate and `Flow` API from
   by `c`.
 * `IsInvariant.flow_reverse`, `IsInvariant.flow_timeChange`: a set invariant under a flow is
   invariant under its reversal and under its time changes.
+* `Flow.isInvariant_reverse_iff`: a set is invariant under the reversed flow exactly when it is
+  invariant under the flow.
 * `Flow.exists_forall_exists_mem_Ioo_apply_mem`: if the forward orbits of the points of a compact
   set all meet an open set, they all meet it before a common time.
 * `Flow.exists_mapsTo_neg_interior_of_isCompact`: if the interior of a backward-invariant set
@@ -188,6 +210,34 @@ theorem tendstoUniformly_nhds {X : Type*} [UniformSpace X] [CompactSpace X] [Add
   ContinuousMap.tendsto_iff_tendstoUniformly.1
     ((ContinuousMap.curry ⟨_, ϕ.cont'⟩).continuous.tendsto s)
 
+open scoped Uniformity in
+/-- The time-`u` maps of a flow for `u` in a compact set `K` of times are uniformly equicontinuous
+at the points of a compact set `L`: every entourage `U` has an entourage `V` such that the pairs
+`(x, y) ∈ V` with `x ∈ L` stay in `U` under all of them. The point `y` need not lie in `L`. -/
+theorem exists_mem_uniformity_forall_mem_flow_mem_of_isCompact_of_isCompact {X : Type*}
+    [UniformSpace X] [AddZero τ] (ϕ : Flow τ X) {K : Set τ} (hK : IsCompact K) {L : Set X}
+    (hL : IsCompact L) {U : SetRel X X} (hU : U ∈ 𝓤 X) :
+    ∃ V ∈ 𝓤 X, ∀ x ∈ L, ∀ y, (x, y) ∈ V → ∀ u ∈ K, (ϕ u x, ϕ u y) ∈ U := by
+  have : CompactSpace K := isCompact_iff_compactSpace.1 hK
+  -- The map sending `x` to its flow line on `K` is continuous for the uniform convergence on `K`,
+  -- hence uniformly continuous at the points of the compact set `L`.
+  let F : C(X, C(K, X)) := ContinuousMap.curry
+    ⟨fun p : X × K ↦ ϕ p.2 p.1, ϕ.continuous (continuous_subtypeVal.comp continuous_snd)
+      continuous_fst⟩
+  exact ⟨_, hL.uniformContinuousAt_of_continuousAt F (fun _ _ ↦ F.continuous.continuousAt)
+    (ContinuousMap.hasBasis_compactConvergenceUniformity_of_compact.mem_of_mem hU),
+    fun x hx y hxy u hu ↦ hxy hx ⟨u, hu⟩⟩
+
+open scoped Uniformity in
+/-- On a compact uniform space, the time-`u` maps of a flow for `u` in a compact set `K` of times
+are uniformly equicontinuous: every entourage `U` has an entourage `V` whose pairs stay in `U` under
+all of them. -/
+theorem exists_mem_uniformity_forall_mem_flow_mem_of_isCompact {X : Type*} [UniformSpace X]
+    [CompactSpace X] [AddZero τ] (ϕ : Flow τ X) {K : Set τ} (hK : IsCompact K) {U : SetRel X X}
+    (hU : U ∈ 𝓤 X) : ∃ V ∈ 𝓤 X, ∀ x y, (x, y) ∈ V → ∀ u ∈ K, (ϕ u x, ϕ u y) ∈ U := by
+  simpa only [Set.mem_univ, true_imp_iff] using
+    ϕ.exists_mem_uniformity_forall_mem_flow_mem_of_isCompact_of_isCompact hK isCompact_univ hU
+
 /-- On a compact space a flow moves no point far in a short time. -/
 theorem exists_pos_forall_abs_le_dist_apply_le {X : Type*} [PseudoMetricSpace X] [CompactSpace X]
     (g : Flow ℝ X) {η : ℝ} (hη : 0 < η) :
@@ -228,6 +278,101 @@ theorem map_nsmul [AddMonoid τ] (ϕ : Flow τ α) (k : ℕ) (t : τ) : ϕ (k �
   | succ k ih =>
     funext x
     rw [succ_nsmul', ϕ.map_add, ih, Function.iterate_succ_apply']
+
+/-- **Division of a time by a period.** For `0 < T` and `N • T ≤ t`, write `t = n • T + s` with
+`n ≥ N` and `0 ≤ s < T`. Then the time-`t` map of a flow is `n` iterates of the time-`T` map
+followed by the time-`s` map. -/
+theorem exists_apply_eq_apply_iterate [AddCommGroup τ] [LinearOrder τ] [IsOrderedAddMonoid τ]
+    [Archimedean τ] (ϕ : Flow τ α) {T t : τ} (hT : 0 < T) {N : ℕ} (hN : N • T ≤ t) :
+    ∃ n ≥ N, ∃ s ∈ Set.Ico 0 T, n • T + s = t ∧ ∀ x, ϕ t x = ϕ s ((ϕ T)^[n] x) := by
+  obtain ⟨k, ⟨hk, hk'⟩, -⟩ := existsUnique_zsmul_near_of_pos hT (t - N • T)
+  have hk₀ : 0 ≤ k := Int.lt_add_one_iff.1 <|
+    (zsmul_lt_zsmul_iff_left hT).1 ((zero_zsmul T).trans_le (sub_nonneg.2 hN) |>.trans_lt hk')
+  lift k to ℕ using hk₀
+  rw [add_zsmul, one_zsmul, natCast_zsmul] at hk'
+  rw [natCast_zsmul] at hk
+  have hs : (N + k) • T + (t - N • T - k • T) = t := by rw [add_nsmul]; abel
+  refine ⟨N + k, Nat.le_add_right N k, t - N • T - k • T,
+    ⟨sub_nonneg.2 hk, sub_lt_iff_lt_add'.2 hk'⟩, hs, fun x ↦ ?_⟩
+  rw [← ϕ.map_nsmul, ← ϕ.map_add, add_comm, hs]
+
+/-- A point fixed at time `L` is fixed at every multiple of `L`. -/
+theorem nsmul_apply_eq_self [AddMonoid τ] {ϕ : Flow τ α} {x : α} {L : τ} (hx : ϕ L x = x) (n : ℕ) :
+    ϕ (n • L) x = x := by
+  rw [map_nsmul]
+  exact Function.IsFixedPt.iterate hx n
+
+/-- If `ϕ L x = x` for a positive time `L`, every point of the orbit of `x` has the same orbit as
+`x`. The times form an Archimedean ordered monoid; for a semiflow, whose times are the nonnegative
+reals, the orbit is the forward orbit. -/
+theorem orbit_eq_of_apply_eq_self [AddCommMonoid τ] [PartialOrder τ] [Archimedean τ]
+    [ExistsAddOfLE τ] {ϕ : Flow τ α} {x y : α} {L : τ} (hL : 0 < L) (hx : ϕ L x = x)
+    (hy : y ∈ orbit ϕ x) : orbit ϕ y = orbit ϕ x := by
+  obtain ⟨s, rfl⟩ := ϕ.mem_orbit_iff.1 hy
+  -- A multiple of `L` exceeds `s`, so `x` is on the orbit of `ϕ s x`.
+  obtain ⟨n, hn⟩ := Archimedean.arch s hL
+  obtain ⟨r, hr⟩ := exists_add_of_le hn
+  have hrx : ϕ r (ϕ s x) = x := by
+    rw [← map_add, add_comm, ← hr, nsmul_apply_eq_self hx]
+  refine Set.Subset.antisymm ?_ ?_ <;> rintro z hz <;> obtain ⟨t, rfl⟩ := ϕ.mem_orbit_iff.1 hz
+  · exact ϕ.mem_orbit_iff.2 ⟨t + s, map_add _ _ _ _⟩
+  · exact ϕ.mem_orbit_iff.2 ⟨t + r, by rw [map_add, hrx]⟩
+
+section LinearOrder
+
+variable [AddCommMonoid τ] [LinearOrder τ] [IsOrderedAddMonoid τ] [Archimedean τ] [ExistsAddOfLE τ]
+  {ϕ : Flow τ α} {x : α}
+
+/-- If `ϕ L x = x` for a positive time `L`, every point of the orbit of `x` is `ϕ r x` for some
+time `r ∈ [0, L)`. -/
+theorem exists_mem_Ico_apply_eq_of_apply_eq_self {L : τ} (hL : 0 < L) (hx : ϕ L x = x) (t : τ) :
+    ∃ r ∈ Set.Ico 0 L, ϕ t x = ϕ r x := by
+  wlog ht : 0 ≤ t generalizing t
+  · -- Adding a multiple of `L` makes a negative time nonnegative.
+    obtain ⟨s, hs⟩ := exists_add_of_le (le_of_not_ge ht)
+    obtain ⟨n, hn⟩ := Archimedean.arch s hL
+    obtain ⟨r, hr, h⟩ := this (t + n • L) (hs.trans_le (by gcongr))
+    exact ⟨r, hr, by rwa [map_add, nsmul_apply_eq_self hx] at h⟩
+  -- Let `n` be the least number with `t ≤ n • L`.
+  classical
+  have hex := Archimedean.arch t hL
+  obtain ⟨n, hn, hmin⟩ : ∃ n : ℕ, t ≤ n • L ∧ ∀ m < n, ¬ t ≤ m • L :=
+    ⟨Nat.find hex, Nat.find_spec hex, fun _ ↦ Nat.find_min hex⟩
+  -- If `t` is this multiple of `L`, then `ϕ t x = x`; otherwise subtract `(n - 1) • L`.
+  rcases hn.eq_or_lt with rfl | hlt
+  · exact ⟨0, ⟨le_rfl, hL⟩, by rw [nsmul_apply_eq_self hx, map_zero_apply]⟩
+  cases n with
+  | zero => exact absurd ht (by simpa using hlt)
+  | succ m =>
+    have hm : m • L < t := not_le.1 (hmin m m.lt_succ_self)
+    obtain ⟨r, rfl⟩ := exists_add_of_le hm.le
+    refine ⟨r, ⟨le_of_not_gt fun hr ↦ ?_, lt_of_not_ge fun hr ↦ ?_⟩, ?_⟩
+    · exact hm.not_ge (add_le_of_nonpos_right hr.le)
+    · exact hlt.not_ge (by rw [succ_nsmul]; gcongr)
+    · rw [add_comm, map_add, nsmul_apply_eq_self hx]
+
+/-- If `ϕ a x = x` and `ϕ b x = x` for two times `a < b`, every point of the orbit of `x` is
+`ϕ r x` for some time `r ∈ [a, b)`. -/
+theorem exists_mem_Ico_apply_eq_of_apply_eq_self_of_lt {a b : τ} (hab : a < b) (ha : ϕ a x = x)
+    (hb : ϕ b x = x) (t : τ) : ∃ r ∈ Set.Ico a b, ϕ t x = ϕ r x := by
+  obtain ⟨L, rfl⟩ := exists_add_of_le hab.le
+  have hL : ϕ L x = x := by rwa [add_comm, map_add, ha] at hb
+  obtain ⟨r, hr, htr⟩ := exists_mem_Ico_apply_eq_of_apply_eq_self (pos_of_lt_add_right hab) hL t
+  have har : ϕ (a + r) x = ϕ r x := by rw [add_comm, map_add, ha]
+  have hle : a + r ≤ a + L := by gcongr; exact hr.2.le
+  -- Addition need not be strictly monotone: if `a + r = a + L`, the time `a` takes its place.
+  rcases hle.eq_or_lt with h | h
+  · exact ⟨a, ⟨le_rfl, hab⟩, by rw [htr, ← har, h, hb, ha]⟩
+  · exact ⟨a + r, ⟨le_add_of_nonneg_right hr.1, h⟩, htr.trans har.symm⟩
+
+/-- A point fixed by a flow at all times in an interval `[0, δ]` with `δ > 0` is fixed at every
+time. -/
+theorem apply_eq_self_of_forall_le {δ : τ} (hδ : 0 < δ) (h : ∀ r, 0 ≤ r → r ≤ δ → ϕ r x = x)
+    (t : τ) : ϕ t x = x := by
+  obtain ⟨r, hr, ht⟩ := exists_mem_Ico_apply_eq_of_apply_eq_self hδ (h δ hδ.le le_rfl) t
+  rw [ht, h r hr.1 hr.2.le]
+
+end LinearOrder
 
 /-- The homeomorphism `ϕ.toHomeomorph t` is the time-`t` map. -/
 @[simp]
@@ -304,6 +449,12 @@ theorem timeChange_neg [NonUnitalNonAssocRing τ] [IsTopologicalRing τ] (ϕ : F
 theorem _root_.IsInvariant.flow_reverse [SubtractionCommMonoid τ] [ContinuousNeg τ]
     {ϕ : Flow τ α} {s : Set α} (h : IsInvariant ϕ s) : IsInvariant ϕ.reverse s :=
   fun t ↦ by rw [coe_reverse_apply]; exact h (-t)
+
+/-- A set is invariant under the reversed flow if and only if it is invariant under the flow. -/
+@[simp]
+theorem isInvariant_reverse_iff [SubtractionCommMonoid τ] [ContinuousNeg τ] {ϕ : Flow τ α}
+    {s : Set α} : IsInvariant ϕ.reverse s ↔ IsInvariant ϕ s :=
+  ⟨fun h ↦ ϕ.reverse_reverse ▸ h.flow_reverse, IsInvariant.flow_reverse⟩
 
 /-- A set invariant under a flow is invariant under every time change of it. -/
 theorem _root_.IsInvariant.flow_timeChange [NonUnitalNonAssocSemiring τ] [ContinuousMul τ]

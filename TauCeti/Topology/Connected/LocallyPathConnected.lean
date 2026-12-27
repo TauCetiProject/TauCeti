@@ -25,6 +25,8 @@ its compactness.
 Local path-connectedness is a local property: a space in which every point has a neighbourhood
 that is locally path-connected as a subspace is locally path-connected. It also passes to
 retracts, since a retraction with a continuous section is a quotient map.
+A locally path-connected second factor also lifts local disjoint open path-connected covers
+of complements along the first projection.
 
 ## Main results
 
@@ -33,6 +35,8 @@ retracts, since a retraction with a continuous section is a quotient map.
 * `LocallyPathConnectedSpace.of_forall_exists_mem_nhds` — local path-connectedness is local.
 * `Function.LeftInverse.locallyPathConnectedSpace` — a retract of a locally path-connected space
   is locally path-connected.
+* `TauCeti.exists_isOpen_isPathConnected_cover_sdiff_preimage_fst` — lift local covers of
+  a complement along the first projection of a product.
 -/
 
 public section
@@ -40,6 +44,31 @@ public section
 open Set Topology
 
 namespace TauCeti
+
+open Function in
+/-- A local disjoint open path-connected cover of the complement of `B` lifts along
+`Prod.fst` when the second factor is locally path-connected. -/
+theorem exists_isOpen_isPathConnected_cover_sdiff_preimage_fst {X K ι : Type*}
+    [TopologicalSpace X] [TopologicalSpace K] [LocallyPathConnectedSpace K]
+    {p : X × K} {B : Set X}
+    (hcover : ∀ S ∈ 𝓝 p.1, ∃ (W : Set X) (U : ι → Set X), IsOpen W ∧ p.1 ∈ W ∧ W ⊆ S ∧
+      (∀ i, IsOpen (U i) ∧ IsPathConnected (U i)) ∧ Pairwise (Disjoint on U) ∧
+      (⋃ i, U i) = W \ B)
+    {t : Set (X × K)} (ht : t ∈ 𝓝 p) :
+    ∃ (W : Set (X × K)) (U : ι → Set (X × K)), IsOpen W ∧ p ∈ W ∧ W ⊆ t ∧
+      (∀ i, IsOpen (U i) ∧ IsPathConnected (U i)) ∧ Pairwise (Disjoint on U) ∧
+      (⋃ i, U i) = W \ Prod.fst ⁻¹' B := by
+  obtain ⟨S, hS, V, hV, hSV⟩ := mem_nhds_prod_iff.mp ht
+  obtain ⟨W, U, hW, hpW, hsub, hU, hd, hUcover⟩ := hcover S hS
+  obtain ⟨D, ⟨hD, hpD, hDpath⟩, hDV⟩ := (isOpen_isPathConnected_basis p.2).mem_iff.mp hV
+  refine ⟨W ×ˢ D, fun i ↦ U i ×ˢ D, hW.prod hD, ⟨hpW, hpD⟩,
+    (Set.prod_mono hsub hDV).trans hSV,
+    fun i ↦ ⟨(hU i).1.prod hD, (hU i).2.prod hDpath⟩,
+    fun _ _ hij ↦ (hd hij).set_prod_left _ _, ?_⟩
+  rw [← iUnion_prod_const, hUcover]
+  ext z
+  simp only [mem_prod, mem_sdiff, mem_preimage]
+  tauto
 
 variable {X : Type*} [TopologicalSpace X]
 

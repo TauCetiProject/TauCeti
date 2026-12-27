@@ -365,16 +365,16 @@ theorem generated_coe (A : Fragment L) :
     generated (A : Set (Σ n, L.BoundedFormulaω Empty n)) = A :=
   le_antisymm (generated_le_iff.2 le_rfl) (subset_generated _)
 
-/-- Atomic formulas have no components, so a set of atomic formulas generates the fragment
+/-- `⊥` and atomic formulas have no components, so a set of such formulas generates the fragment
 consisting of exactly those formulas. -/
-theorem coe_generated_of_forall_isAtomic {S : Set (Σ n, L.BoundedFormulaω Empty n)}
-    (hS : ∀ p ∈ S, p.2.IsAtomic) :
+theorem coe_generated_of_forall_eq_bot_or_isAtomic {S : Set (Σ n, L.BoundedFormulaω Empty n)}
+    (hS : ∀ p ∈ S, p.2 = ⊥ ∨ p.2.IsAtomic) :
     ((generated S : Fragment L) : Set (Σ n, L.BoundedFormulaω Empty n)) = S := by
   refine Set.Subset.antisymm (fun p hp => ?_) (subset_generated _)
   induction hp with
   | base h => exact h
   | imp_left _ ih | imp_right _ ih | all_body _ ih | iInf_comp _ _ ih | iSup_comp _ _ ih =>
-    cases hS _ ih
+    rcases hS _ ih with h | h <;> cases h
 
 /-! ### Countability -/
 

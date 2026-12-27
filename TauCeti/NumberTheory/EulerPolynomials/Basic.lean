@@ -114,13 +114,10 @@ theorem euler_generating_function {A : Type*} [CommRing A] [Algebra ℚ A] (t : 
     rw [PowerSeries.coeff_mk, TauCeti.coeff_egf, map_smul, Algebra.smul_def]
   have hexp := (TauCeti.egf_eq_egf_mul_exp_iff a
     fun n => ∑ k ∈ range (n + 1), n.choose k • a k).2 fun _ => rfl
-  have hrhs : 2 * PowerSeries.rescale t (PowerSeries.exp A) = TauCeti.egf fun n => 2 * t ^ n := by
-    ext n
-    rw [two_mul, map_add, PowerSeries.coeff_rescale, PowerSeries.coeff_exp, TauCeti.coeff_egf]
-    ring
-  rw [hmk, mul_add, mul_one, ← hexp, ← TauCeti.egf_add, hrhs, TauCeti.egf_inj]
+  rw [hmk, mul_add, mul_one, ← hexp, ← TauCeti.egf_add, TauCeti.rescale_exp_eq_egf,
+    two_mul, ← TauCeti.egf_add, TauCeti.egf_inj]
   funext n
-  simpa only [Pi.add_apply, a, map_add, map_sum, Nat.cast_smul_eq_nsmul, map_nsmul, map_mul,
-    map_ofNat, aeval_X_pow] using congrArg (aeval t) (sum_range_choose_smul_euler_add n)
+  simpa only [Pi.add_apply, a, two_mul, map_add, map_sum, Nat.cast_smul_eq_nsmul, map_nsmul,
+    aeval_X_pow] using congrArg (aeval t) (sum_range_choose_smul_euler_add n)
 
 end Polynomial

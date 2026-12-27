@@ -110,6 +110,7 @@ monoid.
   `Finset.sum_range_natCast_sq_mul_six`: Gauss's sum in a ring and the sum of squares below `n`.
 * `Finset.sum_range_natCast_add_one_sq_mul_six`: the sum of the squares of `1, …, n` in a
   semiring.
+* `Nat.sum_Icc_two_two_mul_sub_two`: `∑ k ∈ Icc 2 m, (2 * k - 2) = m * (m - 1)`.
 * `Finset.sum_range_div`: `∑ i < n, i / H = H (q choose 2) + ρ q` with `q = n / H`, `ρ = n % H`.
 * `Finset.sum_range_sub_mul_two`: twice the sum of `r + 1 - j` over `j < e` is `e (2 r + 3 - e)`.
 * `Finset.sum_range_sub_id`: the sum of `n - j` over `j < n` is `n (n + 1) / 2`.
@@ -149,6 +150,8 @@ monoid.
 * `Finset.sum_Ioc_sub_sub_one`: the backward differences `x j - x (j - 1)` of `x : ℤ → G` over
   `a < j ≤ b` telescope to `x b - x a`, the integer-indexed counterpart of Mathlib's
   `Finset.sum_Ico_sub`.
+* `Finset.sum_Ico_zsmul_sub_add_one`: summation by parts against the identity of `ℤ`,
+  `∑_{a ≤ i < b} i • (f i - f (i + 1)) = a • f a + ∑_{a < i ≤ b} f i - b • f b`.
 * `Finset.sum_Ioc_ite_forall_Ico_eq_sub`: summing the increments `x j - x (j - 1)` over `(k, n]`
   for as long as a predicate has held since `k` telescopes to `x m - x k`, where `m` is the first
   index at which it fails, or `n`.
@@ -777,6 +780,18 @@ theorem sum_Ioc_sub_sub_one {G : Type*} [AddCommGroup G] (x : ℤ → G) {a b : 
     rw [← insert_Ioc_right_eq_Ioc_add_one hab, sum_insert (by simp), ih, add_sub_cancel_right,
       sub_add_sub_cancel]
 
+/-- **Summation by parts** against the identity function of `ℤ`: for `a ≤ b`,
+`∑_{a ≤ i < b} i • (f i - f (i + 1)) = a • f a + ∑_{a < i ≤ b} f i - b • f b`. -/
+theorem sum_Ico_zsmul_sub_add_one {G : Type*} [AddCommGroup G] (f : ℤ → G) {a b : ℤ}
+    (h : a ≤ b) :
+    ∑ i ∈ Ico a b, i • (f i - f (i + 1)) = a • f a + ∑ i ∈ Ioc a b, f i - b • f b := by
+  induction b, h using Int.leInduction with
+  | base => simp
+  | succ b hb ih =>
+    rw [← insert_Ico_right_eq_Ico_add_one hb, sum_insert (by simp), ih,
+      ← insert_Ioc_right_eq_Ioc_add_one hb, sum_insert (by simp), smul_sub, add_smul, one_smul]
+    abel
+
 /-- Summing the increments of `x` over `(k, n]` for as long as `P` has held at every index from
 `k` on telescopes to `x m - x k`, where `m` is the first index from `k` on at which `P` fails, or
 `n` if there is none. -/
@@ -881,5 +896,15 @@ theorem sum_Icc_one_two_mul_sub_one (z : ℕ) :
 theorem card_Ico_two_pow (k : ℕ) : (Finset.Ico (2 ^ k) (2 ^ (k + 1))).card = 2 ^ k := by
   rw [Nat.card_Ico, pow_succ]
   omega
+
+/-- The even numbers `2 k - 2` over `2 ≤ k ≤ m` sum to `m (m - 1)`. -/
+theorem sum_Icc_two_two_mul_sub_two (m : ℕ) :
+    ∑ k ∈ Finset.Icc 2 m, (2 * k - 2) = m * (m - 1) := by
+  cases m with
+  | zero => rfl
+  | succ n =>
+    rw [← Finset.sum_range_id_mul_two, Finset.sum_range_succ', add_zero, Finset.sum_mul,
+      ← Finset.Ico_add_one_right_eq_Icc, Finset.sum_Ico_eq_sum_range]
+    exact Finset.sum_congr (by congr 1) fun i _ ↦ by omega
 
 end Nat

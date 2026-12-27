@@ -11,6 +11,7 @@ public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Gamma.Over
 public import TauCeti.NumberTheory.ModularForms.Degeneracy.ConjScale
 public import TauCeti.NumberTheory.Padics.PadicInt.LocalizationAway
 import Mathlib.NumberTheory.Padics.RingHoms
+import TauCeti.GroupTheory.PushoutI.Basic
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic
 import TauCeti.RingTheory.Localization.Ideal
 import TauCeti.RingTheory.Localization.Int
@@ -50,12 +51,16 @@ fundamental domain, and Serre's theorem applies.
 
 ## Main results
 
+* `TauCeti.gammaAwayEdgeHom_injective`: the two embeddings of `Γ(N) ∩ Γ₀(p)` in `Γ(N)` are
+  injective.
 * `TauCeti.range_gammaAwayVertexHom`: the images of the two embeddings of `Γ(N)` are the
   stabilizers of the two endpoints of the fundamental edge.
 * `TauCeti.range_ofGamma_comp_inclusion_eq_stabilizer_gammaAwayEdge`: the image of `Γ(N) ∩ Γ₀(p)`
   is the stabilizer of the fundamental edge.
 * `TauCeti.lift_gammaAwayVertexHom_bijective`: the homomorphism from the amalgam to `Γ_N(ℤ[1/p])`
   is bijective.
+* `TauCeti.existsUnique_comp_gammaAwayVertexHom_eq`: a pair of homomorphisms from `Γ(N)` whose
+  pullbacks to `Γ(N) ∩ Γ₀(p)` agree comes from a unique homomorphism from `Γ_N(ℤ[1/p])`.
 
 ## References
 
@@ -164,6 +169,27 @@ theorem gammaAwayVertexHom_comp_gammaAwayEdgeHom (hpN : p.Coprime N) (b : Bool) 
       Int.mul_ediv_cancel' (mem_Gamma0_iff_dvd.1 g.property.2)]
   ext i j
   fin_cases i <;> fin_cases j <;> simp [mul_comm, ← hc]
+
+/-- The composites `Γ(N) ∩ Γ₀(p) → Γ(N) → Γ_N(ℤ[1/p])` through the two copies of `Γ(N)` are
+equal. -/
+theorem gammaAwayVertexHom_comp_gammaAwayEdgeHom_false_eq_true (hpN : p.Coprime N) :
+    (gammaAwayVertexHom N p R false).comp (gammaAwayEdgeHom hpN false) =
+      (gammaAwayVertexHom N p R true).comp (gammaAwayEdgeHom hpN true) :=
+  (gammaAwayVertexHom_comp_gammaAwayEdgeHom p hpN false).trans
+    (gammaAwayVertexHom_comp_gammaAwayEdgeHom p hpN true).symm
+
+variable {p} in
+/-- Both embeddings of `Γ(N) ∩ Γ₀(p)` in `Γ(N)` are injective, for `p ≠ 0`. -/
+theorem gammaAwayEdgeHom_injective [NeZero p] (hpN : p.Coprime N) (b : Bool) :
+    Function.Injective (gammaAwayEdgeHom hpN b) := by
+  -- Followed by the embedding in `Γ_N(ℤ[1/p])`, both become the inclusion of `Γ(N) ∩ Γ₀(p)`.
+  let R := Localization.Away (p : ℤ)
+  have : CharZero R := charZero_localizationAway (Int.natCast_ne_zero.2 (NeZero.ne p)) R
+  have h : Function.Injective
+      ((gammaAwayVertexHom N p R b).comp (gammaAwayEdgeHom hpN b)) := by
+    rw [gammaAwayVertexHom_comp_gammaAwayEdgeHom]
+    exact GammaOver.ofGamma_injective.comp (Subgroup.inclusion_injective _)
+  exact Function.Injective.of_comp h
 
 end Homs
 
@@ -444,6 +470,19 @@ theorem gammaAwayAmalgamEquiv_base (hpN : p.Coprime N) (γ : ↥(Gamma N ⊓ Gam
     gammaAwayAmalgamEquiv R hpN (Monoid.PushoutI.base _ γ) =
       GammaOver.ofGamma N R (Subgroup.inclusion inf_le_left γ) :=
   Monoid.PushoutI.lift_base _ _ (gammaAwayVertexHom_comp_gammaAwayEdgeHom p hpN) γ
+
+/-- **An agreeing pair of characters descends to `Γ_N(ℤ[1/p])`.** Let `χ false` and `χ true` be
+homomorphisms from `Γ(N)` to a monoid `M` such that `χ false g = χ true (A g A⁻¹)` for
+`g ∈ Γ(N) ∩ Γ₀(p)`, where `A = diag(p, 1)`. Then there is a unique homomorphism `Γ_N(ℤ[1/p]) → M`
+whose pullbacks along the inclusion of `Γ(N)` and along `g ↦ A⁻¹ g A` are `χ false` and
+`χ true`. -/
+theorem existsUnique_comp_gammaAwayVertexHom_eq (hpN : p.Coprime N) {M : Type*} [Monoid M]
+    {χ : Bool → (Gamma N →* M)}
+    (hχ : (χ false).comp (gammaAwayEdgeHom hpN false) =
+      (χ true).comp (gammaAwayEdgeHom hpN true)) :
+    ∃! ψ : GammaOver N R →* M, ∀ b, ψ.comp (gammaAwayVertexHom N p R b) = χ b :=
+  Monoid.PushoutI.existsUnique_comp_eq_of_bijective_lift (lift_gammaAwayVertexHom_bijective hpN)
+    (Bool.forall_bool.2 ⟨hχ, rfl⟩)
 
 end Tree
 

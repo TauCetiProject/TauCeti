@@ -98,8 +98,8 @@ identity of `Spec K` as a section. -/
 theorem not_isSheaf (hL : 1 < Module.finrank K L) :
     ¬ Presheaf.IsSheaf Scheme.fppfTopology
       (quotientPresheaf (pullback.snd (q K L) (q K L)) (pullback.fst (q K L) (q K L)) ⋙
-        uliftFunctor.{u + 1}) := fun hP ↦
+        uliftFunctor.{0}) := fun hP ↦
   not_exists_comp_eq_id (by rw [← Module.finrank_eq_rank]; exact_mod_cast hL)
-    (quotientSheaf.exists_comp_eq_id_of_isSheaf.{u + 1} pullback.condition hP)
+    (quotientSheaf.exists_comp_eq_id_of_isSheaf.{0} pullback.condition hP)
 
 end TauCeti.QuotientSheafFieldExtensionExample

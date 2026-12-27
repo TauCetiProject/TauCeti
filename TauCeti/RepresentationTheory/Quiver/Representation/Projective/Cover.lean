@@ -58,13 +58,13 @@ two further bridges — the identification of the image of `Pᵢ` with the left 
 the comparison of an essential epimorphism of `ModuleCat` with a superfluous kernel — and neither
 is built here.
 
-Every statement here compares `Pᵢ` with `Sᵢ`, so every statement here takes the field in the
-universe `max v w` of the vertices and the arrows: that is the restriction under which the two
-objects lie in a common category at all, and the implementation notes of
-`TauCeti.RepresentationTheory.Quiver.Representation.Comparison` document it. The generation
-lemmas mention only `Pᵢ` and carry no such restriction, which is a second reason they live
-upstream in `TauCeti.RepresentationTheory.Quiver.Representation.Projective.Basic` rather than
-here.
+Every statement here compares `Pᵢ` with `Sᵢ`, and is made for a field in the universe `max v w` of
+the vertices and the arrows, the least one in which the two objects lie in a common category. The
+surjection `Pᵢ ↠ Sᵢ` itself is defined for a field in any universe `max v w x`, in
+`TauCeti.RepresentationTheory.Quiver.Representation.Comparison`, whose implementation notes say why
+the field cannot be in an arbitrary universe. The generation lemmas mention only `Pᵢ` and carry no
+such restriction, which is a second reason they live upstream in
+`TauCeti.RepresentationTheory.Quiver.Representation.Projective.Basic` rather than here.
 
 ## Main results
 

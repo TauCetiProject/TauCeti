@@ -132,11 +132,9 @@ private def whiteheadComplexMap (ζ : ℂ) : ℂ × ℂ :=
 private def whiteheadMap (ζ : ℂ) : EuclideanSpace ℝ (Fin 4) :=
   complexProdToEuclideanFour (WithLp.toLp 2 (whiteheadComplexMap ζ))
 
-/-- The map to `ℝ⁴` is the map to `ℂ × ℂ` followed by a continuous linear equivalence. -/
-private theorem whiteheadMap_eq_comp : whiteheadMap =
-    ⇑((WithLp.prodContinuousLinearEquiv 2 ℝ ℂ ℂ).symm.trans
-      complexProdToEuclideanFour.toContinuousLinearEquiv) ∘ whiteheadComplexMap :=
-  (rfl)
+/-- The map to `ℝ⁴` is the map to `ℂ × ℂ` followed by the real coordinates `complexProdL`. -/
+private theorem whiteheadMap_eq_comp : whiteheadMap = complexProdL ∘ whiteheadComplexMap :=
+  funext fun ζ ↦ (complexProdL_apply (whiteheadComplexMap ζ)).symm
 
 private theorem norm_whiteheadMap (z : Circle) : ‖whiteheadMap z‖ = 1 := by
   rw [whiteheadMap, LinearIsometryEquiv.norm_map]

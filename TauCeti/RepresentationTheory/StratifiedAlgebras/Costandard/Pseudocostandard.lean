@@ -52,7 +52,9 @@ theorem pseudocostandardι_hom :
 theorem range_pseudocostandardι :
     LinearMap.range (pseudocostandardι E i).hom =
       Module.cotraceFamily R (fun j : {j // i < j} ↦ ↥(E j)) (E i) := by
-  simp only [pseudocostandardι_hom, Submodule.range_subtype, not_not]
+  rw [pseudocostandardι_hom, Submodule.range_subtype]
+  ext x
+  simp only [Module.mem_cotraceFamily_iff, Subtype.forall, not_not]
 
 /-- The inclusion kills every map to a strictly higher label. -/
 @[reassoc]
@@ -106,7 +108,7 @@ theorem supportedOn_pseudocostandard
     (hu : ∀ j, i < j → ∃ u : D.L j ⟶ E j, Mono u)
     (hE : ∀ j, i < j → Injective (E j)) :
     D.supportedOn {j | ¬ i < j} (pseudocostandard E i) := by
-  letI := LE.ofLT I
+  let := LE.ofLT I
   exact supportedOn_costandard_of_mono (D := D) (E := E) i
     (fun j hj ↦ hu j (by simpa only [LE.ofLT_le_iff, not_not] using hj))
     (fun j hj ↦ hE j (by simpa only [LE.ofLT_le_iff, not_not] using hj))

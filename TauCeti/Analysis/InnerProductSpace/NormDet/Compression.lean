@@ -24,6 +24,13 @@ For injective `u`, the map `u` factors as the inclusion of `range u` after the b
 splits off `det (u† u) = u.normDet ^ 2`, by `ContinuousLinearMap.det_compression_of_bijective`.
 If `u` has a kernel, both sides vanish.
 
+For linear maps `Θ : Y → V`, `G : F → V` and `Θ° : Y → F` of finite-dimensional spaces with
+`c G* Θ = Θ°`, `c ≠ 0`, the operator `N G G*` pairs on the range of `Θ` as
+`N |c|⁻² ⟨Θ° y', Θ° y⟩` (`LinearMap.inner_smul_comp_adjoint_apply_of_smul_adjoint_comp_eq`), so
+`normDet (Θ) ^ 2` times the determinant of its compression to `range Θ` is
+`(N |c|⁻²)^(dim Y) det (Θ°* Θ°)`
+(`LinearMap.normDet_sq_mul_det_orthogonalCompression_of_smul_adjoint_comp_eq`).
+
 ## References
 
 * The injective case is adapted from `New.Data.normDet_sq_mul_det_compression` in the file
@@ -32,6 +39,11 @@ If `u` has a kernel, both sides vanish.
   descended from https://github.com/lsernau/grh-lean). The source is finite-dimensional and
   complex; here the scalars are `RCLike`, the ambient space is any Hilbert space, and `u` need
   not be injective.
+* The two `LinearMap` results are adapted from `New.Data.inner_goodLift_comparisonOp` and
+  `New.Data.IsComparisonOperator.exists_normDet_sq_mul_det_eq` in the same file of
+  https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6`. There `Θ` is
+  a theta lift, `G` a gluing map and the comparison operator a structure; here they are arbitrary
+  maps.
 * The statement and the singular case are adapted from
   [Tau Ceti PR #49025](https://github.com/TauCetiProject/TauCeti/pull/49025) by joethegrapedev.
 -/
@@ -126,3 +138,48 @@ theorem normDet_sq_mul_det_compression_range_of_inner_eq_smul
   rw [T.normDet_sq_mul_det_compression_range u, hcomp, ContinuousLinearMap.det_smul]
 
 end ContinuousLinearMap
+
+namespace LinearMap
+
+open Module
+
+variable {𝕜 Y F V : Type*} [RCLike 𝕜] [NormedAddCommGroup Y] [InnerProductSpace 𝕜 Y]
+  [FiniteDimensional 𝕜 Y] [NormedAddCommGroup F] [InnerProductSpace 𝕜 F] [FiniteDimensional 𝕜 F]
+  [NormedAddCommGroup V] [InnerProductSpace 𝕜 V] [FiniteDimensional 𝕜 V]
+
+omit [FiniteDimensional 𝕜 Y] in
+/-- **Comparison through a gluing map.** If `c G* Θ = Θ°` with `c ≠ 0`, then
+`⟨Θ y', N G G* Θ y⟩ = N |c|⁻² ⟨Θ° y', Θ° y⟩`. -/
+theorem inner_smul_comp_adjoint_apply_of_smul_adjoint_comp_eq (Θ : Y →ₗ[𝕜] V) (G : F →ₗ[𝕜] V)
+    (Θ₀ : Y →ₗ[𝕜] F) {c : 𝕜} (hc : c ≠ 0) (h : c • G.adjoint ∘ₗ Θ = Θ₀) (N : 𝕜) (y' y : Y) :
+    ⟪Θ y', (N • G ∘ₗ G.adjoint) (Θ y)⟫_𝕜 = N / (‖c‖ ^ 2 : ℝ) * ⟪Θ₀ y', Θ₀ y⟫_𝕜 := by
+  have hG (z : Y) : G.adjoint (Θ z) = c⁻¹ • Θ₀ z := by
+    rw [← h, LinearMap.smul_apply, LinearMap.comp_apply, smul_smul, inv_mul_cancel₀ hc, one_smul]
+  have hc' : ((‖c‖ ^ 2 : ℝ) : 𝕜) = (starRingEnd 𝕜) c * c := by
+    simpa [RCLike.ofReal_pow] using (RCLike.conj_mul c).symm
+  rw [LinearMap.smul_apply, LinearMap.comp_apply, inner_smul_right, ← adjoint_inner_left, hG,
+    hG, inner_smul_left, inner_smul_right, hc', map_inv₀]
+  field_simp
+
+/-- **The Gram determinant times the compressed comparison operator.** If `c G* Θ = Θ°` with
+`c ≠ 0`, then `normDet (Θ) ^ 2 · det (pr N G G*) = (N |c|⁻²)^d det (Θ°* Θ°)`, with `pr` the
+compression to the range of `Θ` and `d = dim Y`. -/
+theorem normDet_sq_mul_det_orthogonalCompression_of_smul_adjoint_comp_eq (Θ : Y →ₗ[𝕜] V)
+    (G : F →ₗ[𝕜] V) (Θ₀ : Y →ₗ[𝕜] F) {c : 𝕜} (hc : c ≠ 0) (h : c • G.adjoint ∘ₗ Θ = Θ₀)
+    (N : 𝕜) :
+    ((Θ.normDet ^ 2 : ℝ) : 𝕜) * ((range Θ).orthogonalCompression (N • G ∘ₗ G.adjoint)).det =
+      (N / (‖c‖ ^ 2 : ℝ)) ^ finrank 𝕜 Y * (Θ₀.adjoint ∘ₗ Θ₀).det := by
+  have : CompleteSpace V := FiniteDimensional.completeSpace 𝕜 V
+  have : CompleteSpace (range Θ) := FiniteDimensional.completeSpace 𝕜 _
+  have key := ContinuousLinearMap.normDet_sq_mul_det_compression_range_of_inner_eq_smul
+    (N • G ∘ₗ G.adjoint).toContinuousLinearMap Θ.toContinuousLinearMap
+    (Θ₀.adjoint ∘ₗ Θ₀).toContinuousLinearMap (N / (‖c‖ ^ 2 : ℝ)) fun x y ↦ by
+      simpa [adjoint_inner_right] using
+        inner_smul_comp_adjoint_apply_of_smul_adjoint_comp_eq Θ G Θ₀ hc h N x y
+  have e := (range Θ).orthogonalCompression_eq_compression
+    (N • G ∘ₗ G.adjoint).toContinuousLinearMap
+  rw [coe_toContinuousLinearMap] at e
+  rw [e]
+  exact key
+
+end LinearMap

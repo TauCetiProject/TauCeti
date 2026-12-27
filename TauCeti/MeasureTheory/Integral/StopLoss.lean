@@ -13,6 +13,7 @@ import Mathlib.Probability.CDF
 import TauCeti.Algebra.Order.Group.MinMax
 import TauCeti.Analysis.Convex.Deriv
 import TauCeti.MeasureTheory.Integral.Bochner.Fatou
+import TauCeti.MeasureTheory.Function.L1Space.Integrable
 import TauCeti.MeasureTheory.Integral.LayerCake
 
 /-!
@@ -20,9 +21,10 @@ import TauCeti.MeasureTheory.Integral.LayerCake
 
 The stop-loss transform of a law `μ` on `ℝ` is `t ↦ ∫ (x - t)⁺ dμ`. This file shows what ordered
 stop-loss transforms, `∫ (x - t)⁺ dμ ≤ ∫ (x - t)⁺ dν` for every `t`, say about the expectations
-of other functions, and that the stop-loss transform determines the law. It makes no reference to
-a particular stochastic order, so that both the increasing convex order and the convex order can
-use it.
+of other functions, and that the stop-loss transform determines the law. Summed over finitely
+many random variables, stop-loss transforms also bound an expected maximum. The file makes no
+reference to a particular stochastic order, so that both the increasing convex order and the
+convex order can use it.
 
 For the comparison of convex functions, a convex `φ` is the pointwise limit of the maxima of its
 tangent lines at the points of finer and finer grids. If the grid points are `t₀ < ⋯ < t_K` with
@@ -48,6 +50,8 @@ approximants gives integrability under the smaller law.
   measure with finite first moment.
 * `TauCeti.integral_abs_sub_eq`: the absolute deviation `∫ |x - t| dρ` in terms of the stop-loss
   transform and the mean.
+* `TauCeti.integral_sup'_le_add_sum_integral_max_sub_zero`: the expected maximum of finitely many
+  integrable random variables is at most `t` plus the sum of their stop-loss transforms at `t`.
 
 ## References
 
@@ -179,6 +183,27 @@ theorem integral_abs_sub_eq {ρ : Measure ℝ} [IsProbabilityMeasure ρ] (hρ : 
     (hρ.sub (integrable_const t)), integral_sub (f := fun x ↦ x) hρ (integrable_const t),
     integral_const, probReal_univ, one_smul]
   simp only [posPart_def]
+
+/-- **Expected maximum through stop-loss transforms.** For finitely many integrable real random
+variables `Xᵢ` on a probability space and every level `t`,
+`E maxᵢ Xᵢ ≤ t + ∑ᵢ E (Xᵢ - t)⁺`. No independence is assumed. -/
+theorem integral_sup'_le_add_sum_integral_max_sub_zero {Ω ι : Type*} {m : MeasurableSpace Ω}
+    {P : Measure Ω} [IsProbabilityMeasure P] {s : Finset ι} (hs : s.Nonempty)
+    {X : ι → Ω → ℝ} (hX : ∀ i ∈ s, Integrable (X i) P) (t : ℝ) :
+    ∫ ω, s.sup' hs (fun i ↦ X i ω) ∂P ≤ t + ∑ i ∈ s, ∫ ω, max (X i ω - t) 0 ∂P := by
+  have hpos (i : ι) (hi : i ∈ s) : Integrable (fun ω ↦ max (X i ω - t) 0) P :=
+    ((hX i hi).sub (integrable_const t)).pos_part
+  have hsum := integrable_finsetSum s hpos
+  calc ∫ ω, s.sup' hs (fun i ↦ X i ω) ∂P
+      ≤ ∫ ω, (t + ∑ i ∈ s, max (X i ω - t) 0) ∂P := by
+        refine integral_mono (integrable_finset_sup' hs hX) ((integrable_const t).add hsum)
+          fun ω ↦ Finset.sup'_le hs _ fun i hi ↦ ?_
+        have := Finset.single_le_sum (f := fun j ↦ max (X j ω - t) 0)
+          (fun j _ ↦ le_max_right _ _) hi
+        linarith [le_max_left (X i ω - t) 0]
+    _ = t + ∑ i ∈ s, ∫ ω, max (X i ω - t) 0 ∂P := by
+        rw [integral_add (integrable_const t) hsum, integral_finsetSum s hpos, integral_const,
+          probReal_univ, one_smul]
 
 end TauCeti
 

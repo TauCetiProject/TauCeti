@@ -13,6 +13,7 @@ import TauCeti.Geometry.Manifold.Distribution.Levi.Opens
 import TauCeti.Geometry.Manifold.IsManifold.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Basic
 import TauCeti.LinearAlgebra.Quotient.Basic
+import TauCeti.LinearAlgebra.SesquilinearForm.Orthogonal
 
 /-!
 # The conformal symplectic normal spaces of an isotropic map

@@ -79,6 +79,12 @@ are strictly larger than `Kˣ`.
   For normal `L/K` it intertwines the action of `σ.restrictNormalHom g` with that of `g`
   (`TauCeti.embeddedUnitsEquivInvariants_restrictNormalHom_smul`, with the `simp` form
   `TauCeti.coe_embeddedUnitsInvariants_map_restrictNormalHom`).
+* `IsPrimitiveRoot.kummerCoeffTrivialization`: for a primitive `n`-th root of unity `ζ` of `K`, the
+  `ℤ/n`-linear equivalence `ℤ/n ≃ μₙ`, `k ↦ ζ ^ k`.
+* `IsPrimitiveRoot.zmodToKummerCoeff`, `IsPrimitiveRoot.zmodCoeffToUnits`: for a primitive `n`-th
+  root of unity `ζ` of `K` and the trivial action on `ℤ/n`, the equivariant maps `ℤ/n → μₙ` and
+  `ℤ/n → (Kˢ)ˣ`, `k ↦ ζ ^ k`. The first is bijective
+  (`IsPrimitiveRoot.zmodToKummerCoeff_bijective`).
 
 ## Main results
 
@@ -87,8 +93,17 @@ are strictly larger than `Kˣ`.
 * `TauCeti.natCard_kummerCoeff`: `μₙ` has `n` elements, for `n` invertible in `K`.
 * `TauCeti.finrank_kummerCoeff`: `μ_ℓ` is a line over `ℤ/ℓℤ` for `ℓ` invertible in `K`, so over
   `𝔽_ℓ` for a prime `ℓ`.
+* `TauCeti.nonempty_zmodLinearEquiv_kummerCoeff`: `μₙ` is free of rank one over `ℤ/n`, for `n`
+  invertible in `K`; `TauCeti.isEmpty_zmodLinearEquiv_kummerCoeff`: it is not if `n` is zero in
+  `K`.
+* `IsPrimitiveRoot.coe_toMul_kummerCoeffTrivialization_intCast`,
+  `IsPrimitiveRoot.kummerCoeffTrivialization_symm_apply_of_eq_zpow`: the trivialization of `μₙ` by
+  `ζ` sends `k` to `ζ ^ k`, and its inverse sends `ζ ^ k` to `k`.
+* `IsPrimitiveRoot.kummerCoeffTrivialization_pow`: the trivialization of `μₙ` by `ζ ^ u` is `u`
+  times the one by `ζ`.
 * `TauCeti.smul_kummerCoeff_eq_self`: the action on `μₙ` is trivial when `K` contains a primitive
   `n`th root of unity.
+* `TauCeti.map_smul_kummerCoeff`: every homomorphism `μₙ → μₘ` is Galois equivariant when `n ≠ 0`.
 * `TauCeti.mem_H0_unitsCoeff_iff`: a unit of `Kˢ` fixed by `G_K` comes from `Kˣ`.
 * `TauCeti.baseRootsOfUnityEquivInvariants`: the roots of unity of `K` identify with the
   Galois invariants of the roots of unity of `Kˢ`.
@@ -221,6 +236,12 @@ theorem finrank_kummerCoeff {ℓ : ℕ} (hℓ : IsUnit (ℓ : K)) :
   rw [((kummerCoeffAddEquivZMod hℓ).toLinearEquiv (ZMod.map_smul _)).finrank_eq]
   exact CommSemiring.finrank_self _
 
+variable {K n} in
+/-- **`μₙ` is free of rank one over `ℤ/n`** for `n` invertible in `K`. -/
+instance nonempty_zmodLinearEquiv_kummerCoeff [NeZero (n : K)] :
+    Nonempty (ZMod n ≃ₗ[ZMod n] KummerCoeff K n) :=
+  ⟨(kummerCoeffAddEquivZMod (NeZero.ne (n : K)).isUnit).symm.toLinearEquiv (ZMod.map_smul _)⟩
+
 /-! ### The two maps of the Kummer sequence -/
 
 /-- The inclusion `μₙ ↪ (Kˢ)ˣ`, the left-hand map of the Kummer sequence. -/
@@ -287,6 +308,14 @@ theorem kummerSequence_exact : Function.Exact (kummerCoeffIncl K n) (unitsCoeffP
       simpa only [toMul_unitsCoeffPow, toMul_kummerCoeffIncl, toMul_zero] using
         (mem_rootsOfUnity n _).1 y.toMul.property
 
+variable {K n} in
+/-- **Every homomorphism `μₙ → μₘ` is Galois equivariant** when `n ≠ 0`: a Galois automorphism acts
+on `μₙ` as a power map, and the values of the homomorphism are `n`-th roots of unity. -/
+theorem map_smul_kummerCoeff [NeZero n] {m : ℕ} (φ : KummerCoeff K n →+ KummerCoeff K m)
+    (g : AbsoluteGaloisGroup K) (x : KummerCoeff K n) : φ (g • x) = g • φ x :=
+  congrArg Additive.ofMul <|
+    rootsOfUnity.map_smul_of_isCyclic (MonoidHom.toAdditive.symm φ) g x.toMul
+
 /-- **The `n`-th power map on the units of a separable closure is surjective** when `n` is
 invertible in `K`: `Xⁿ - a` is then separable, and `Kˢ` is separably closed. -/
 theorem unitsCoeffPow_surjective (hn : IsUnit (n : K)) :
@@ -300,6 +329,50 @@ theorem unitsCoeffPow_surjective (hn : IsUnit (n : K)) :
   have hz0 : z ≠ 0 := fun h => x.toMul.ne_zero (by rw [← hz, h, zero_pow hn'])
   refine ⟨Additive.ofMul (Units.mk0 z hz0), Additive.toMul.injective (Units.ext ?_)⟩
   simpa using hz
+
+variable {K n} in
+/-- **`μₙ` is not free of rank one over `ℤ/n`** when `n` is zero in `K`. Hence there is no
+trivialization of `μₙ`, and the finite Tate twists `ℤ/n(j)` are zero. -/
+theorem isEmpty_zmodLinearEquiv_kummerCoeff (hn : (n : K) = 0) :
+    IsEmpty (ZMod n ≃ₗ[ZMod n] KummerCoeff K n) := by
+  refine ⟨fun e ↦ ?_⟩
+  obtain rfl | hn0 := eq_or_ne n 0
+  · -- every unit is a square or every unit is a cube, but a generator of `ℤ` is no proper multiple
+    obtain ⟨m, hm, hm0⟩ : ∃ m : ℕ, 2 ≤ m ∧ (m : K) ≠ 0 := by
+      by_cases h2 : ((2 : ℕ) : K) = 0
+      · refine ⟨3, by norm_num, fun h3 ↦ one_ne_zero (α := K) ?_⟩
+        push_cast at h2 h3
+        linear_combination h3 - h2
+      · exact ⟨2, le_rfl, h2⟩
+    obtain ⟨z, hz⟩ := unitsCoeffPow_surjective K m hm0.isUnit (kummerCoeffIncl K 0 (e 1))
+    let y : KummerCoeff K 0 := Additive.ofMul ⟨z.toMul, by simp⟩
+    have hy : m • y = e 1 := kummerCoeffIncl_injective K 0 <| by
+      rw [map_nsmul, ← hz, unitsCoeffPow_eq_nsmul]
+      exact congrArg (m • ·) (Additive.toMul.injective (toMul_kummerCoeffIncl K 0 y))
+    have h1 : (m : ZMod 0) * e.symm y = 1 := by
+      rw [← nsmul_eq_mul]
+      exact (map_nsmul e.symm m y).symm.trans (by rw [hy, LinearEquiv.symm_apply_apply])
+    have := (Nat.coprime_zero_right m).1 ((ZMod.isUnit_iff_coprime m 0).1 (.of_mul_eq_one _ h1))
+    omega
+  · -- a generator of `μₙ` is a primitive `n`-th root of unity, so `n` is not zero in `K`
+    have : NeZero n := ⟨hn0⟩
+    have ho : orderOf (((e 1).toMul : (SeparableClosure K)ˣ) : SeparableClosure K) = n := by
+      rw [orderOf_units, Subgroup.orderOf_coe, ← addOrderOf_ofMul_eq_orderOf, ofMul_toMul]
+      exact (addOrderOf_injective e.toAddMonoidHom e.injective 1).trans (ZMod.addOrderOf_one n)
+    have h : NeZero ((n : ℕ) : SeparableClosure K) := (IsPrimitiveRoot.iff_orderOf.2 ho).neZero'
+    exact h.out (by rw [← map_natCast (algebraMap K (SeparableClosure K)), hn, map_zero])
+
+variable {K} in
+instance isEmpty_zmodLinearEquiv_kummerCoeff_zero :
+    IsEmpty (ZMod 0 ≃ₗ[ZMod 0] KummerCoeff K 0) :=
+  isEmpty_zmodLinearEquiv_kummerCoeff Nat.cast_zero
+
+variable {K n} in
+/-- `(Kˢ)ˣ` is an `n`-divisible group when `n` is invertible in `K`: this is
+`TauCeti.unitsCoeffPow_surjective` in additive notation. -/
+theorem nsmul_unitsCoeff_surjective (hn : IsUnit (n : K)) :
+    Function.Surjective fun x : UnitsCoeff K ↦ n • x := by
+  simpa only [← unitsCoeffPow_eq_nsmul] using unitsCoeffPow_surjective K n hn
 
 /-- **The Kummer sequence** `1 → μₙ → (Kˢ)ˣ → (Kˢ)ˣ → 1` of discrete `G_K`-modules, for `n`
 invertible in `K` (NSW (6.2.1)). It is the datum the long exact sequence of continuous cohomology
@@ -567,5 +640,148 @@ theorem embeddedUnitsEquivInvariants_restrictNormalHom_smul [Normal K L]
   simp
 
 end Embedded
+
+/-! ### The trivialization of `μₙ` by a primitive `n`-th root of unity -/
+
+section Trivialization
+
+variable {K n} [NeZero n] {ζ : K} (hζ : IsPrimitiveRoot ζ n)
+
+/-- The trivialization `ℤ/n ≃ μₙ`, `i ↦ ζ ^ i`, of a primitive `n`-th root of unity `ζ ∈ K`. -/
+def _root_.IsPrimitiveRoot.kummerCoeffTrivialization : ZMod n ≃ₗ[ZMod n] KummerCoeff K n :=
+  ((hζ.isUnit_unit (NeZero.ne n)).map_of_injective (Units.map_injective
+    (algebraMap K (SeparableClosure K)).injective)).zmodEquivRootsOfUnity.toLinearEquiv
+      (ZMod.map_smul _)
+
+/-- The trivialization of `μₙ` attached to `ζ` sends the class of an integer `k` to `ζ ^ k`. -/
+@[simp]
+theorem _root_.IsPrimitiveRoot.coe_toMul_kummerCoeffTrivialization_intCast (k : ℤ) :
+    (((hζ.kummerCoeffTrivialization (k : ZMod n)).toMul : (SeparableClosure K)ˣ) :
+      SeparableClosure K) = algebraMap K (SeparableClosure K) ζ ^ k := by
+  rw [IsPrimitiveRoot.kummerCoeffTrivialization, AddEquiv.coe_toLinearEquiv,
+    IsPrimitiveRoot.coe_zmodEquivRootsOfUnity_apply_intCast]
+  simp
+
+/-- The trivialization of `μₙ` attached to `ζ` sends the class of a natural number `k` to
+`ζ ^ k`. -/
+@[simp]
+theorem _root_.IsPrimitiveRoot.coe_toMul_kummerCoeffTrivialization_natCast (k : ℕ) :
+    (((hζ.kummerCoeffTrivialization (k : ZMod n)).toMul : (SeparableClosure K)ˣ) :
+      SeparableClosure K) = algebraMap K (SeparableClosure K) ζ ^ k := by
+  simpa using hζ.coe_toMul_kummerCoeffTrivialization_intCast k
+
+/-- The trivialization of `μₙ` attached to `ζ` sends `1` to `ζ`. -/
+@[simp]
+theorem _root_.IsPrimitiveRoot.coe_toMul_kummerCoeffTrivialization_one :
+    (((hζ.kummerCoeffTrivialization 1).toMul : (SeparableClosure K)ˣ) : SeparableClosure K) =
+      algebraMap K (SeparableClosure K) ζ := by
+  simpa using hζ.coe_toMul_kummerCoeffTrivialization_natCast 1
+
+/-- The inverse of the trivialization of `μₙ` attached to `ζ` sends `ζ ^ k` to the class of `k`. -/
+theorem _root_.IsPrimitiveRoot.kummerCoeffTrivialization_symm_apply_of_eq_zpow {x : KummerCoeff K n}
+    {k : ℤ} (hx : ((x.toMul : (SeparableClosure K)ˣ) : SeparableClosure K) =
+      algebraMap K (SeparableClosure K) ζ ^ k) :
+    hζ.kummerCoeffTrivialization.symm x = k := by
+  rw [LinearEquiv.symm_apply_eq]
+  exact KummerCoeff.ext (hx.trans (hζ.coe_toMul_kummerCoeffTrivialization_intCast k).symm)
+
+/-- For a unit `u` of `ℤ/n` represented by `k`, the trivialization of `μₙ` attached to `ζ ^ k` is
+`u` times the one attached to `ζ`. -/
+theorem _root_.IsPrimitiveRoot.kummerCoeffTrivialization_pow {k : ℕ}
+    (hζk : IsPrimitiveRoot (ζ ^ k) n) {u : (ZMod n)ˣ} (hu : (k : ZMod n) = u) :
+    hζk.kummerCoeffTrivialization = u • hζ.kummerCoeffTrivialization := by
+  ext1 x
+  obtain ⟨m, rfl⟩ := ZMod.intCast_surjective x
+  have h : (k : ZMod n) • hζ.kummerCoeffTrivialization (m : ZMod n) =
+      hζ.kummerCoeffTrivialization ((k * m : ℤ) : ZMod n) := by
+    rw [← map_smul, smul_eq_mul, Int.cast_mul, Int.cast_natCast]
+  rw [LinearEquiv.smul_apply, ← hu, h]
+  refine KummerCoeff.ext ?_
+  rw [hζk.coe_toMul_kummerCoeffTrivialization_intCast,
+    hζ.coe_toMul_kummerCoeffTrivialization_intCast, map_pow, zpow_mul, zpow_natCast]
+
+end Trivialization
+
+/-! ### Trivial coefficients `ℤ/n` and a primitive `n`-th root of unity -/
+
+section PrimitiveRoot
+
+variable {K n} [NeZero n] {ζ : Kˣ} (hζ : IsPrimitiveRoot ζ n)
+  [DistribMulAction (AbsoluteGaloisGroup K) (ZMod n)]
+  (hZ : ∀ (g : AbsoluteGaloisGroup K) (x : ZMod n), g • x = x)
+
+/-- The equivariant isomorphism `ℤ/n → μₙ`, `k ↦ ζ ^ k`, for a primitive `n`-th root of unity `ζ`
+of `K` and the trivial action on `ℤ/n`, as an equivariant homomorphism: the trivialization
+`IsPrimitiveRoot.kummerCoeffTrivialization` of `μₙ` by `ζ`. It is bijective by
+`IsPrimitiveRoot.zmodToKummerCoeff_bijective`. -/
+def _root_.IsPrimitiveRoot.zmodToKummerCoeff : ZMod n →+[AbsoluteGaloisGroup K] KummerCoeff K n :=
+  { (IsPrimitiveRoot.coe_units_iff.2 hζ).kummerCoeffTrivialization.toAddMonoidHom with
+    map_smul' := fun g x ↦ by
+      rw [hZ]
+      exact (smul_kummerCoeff_eq_self (IsPrimitiveRoot.coe_units_iff.2 hζ) g _).symm }
+
+/-- The equivariant map `ℤ/n → μₙ` is the trivialization of `μₙ` attached to `ζ`. -/
+-- Not `@[simp]`: the normal form is the power of `ζ` in `coe_toMul_zmodToKummerCoeff_intCast`.
+theorem _root_.IsPrimitiveRoot.zmodToKummerCoeff_apply (x : ZMod n) :
+    hζ.zmodToKummerCoeff hZ x =
+      (IsPrimitiveRoot.coe_units_iff.2 hζ).kummerCoeffTrivialization x :=
+  (rfl)
+
+/-- The map `ℤ/n → μₙ` sends the class of an integer `k` to `ζ ^ k`. -/
+@[simp]
+theorem _root_.IsPrimitiveRoot.coe_toMul_zmodToKummerCoeff_intCast (k : ℤ) :
+    ((hζ.zmodToKummerCoeff hZ (k : ZMod n)).toMul : (SeparableClosure K)ˣ) =
+      Units.map (algebraMap K (SeparableClosure K)).toMonoidHom ζ ^ k := by
+  ext
+  rw [hζ.zmodToKummerCoeff_apply hZ,
+    IsPrimitiveRoot.coe_toMul_kummerCoeffTrivialization_intCast]
+  simp
+
+/-- The map `ℤ/n → μₙ`, `k ↦ ζ ^ k`, is bijective. -/
+theorem _root_.IsPrimitiveRoot.zmodToKummerCoeff_bijective :
+    Function.Bijective (hζ.zmodToKummerCoeff hZ) := by
+  rw [funext (hζ.zmodToKummerCoeff_apply hZ)]
+  exact LinearEquiv.bijective _
+
+/-- The equivariant map `ℤ/n → (Kˢ)ˣ`, `k ↦ ζ ^ k`, for a primitive `n`-th root of unity `ζ` of
+`K` and the trivial action on `ℤ/n`. -/
+def _root_.IsPrimitiveRoot.zmodCoeffToUnits : ZMod n →+[AbsoluteGaloisGroup K] UnitsCoeff K :=
+  (kummerCoeffInclHom K n).comp (hζ.zmodToKummerCoeff hZ)
+
+/-- The map `ℤ/n → (Kˢ)ˣ` is the composite of `ℤ/n → μₙ` and the inclusion `μₙ ↪ (Kˢ)ˣ`, as an
+equivariant homomorphism. -/
+theorem _root_.IsPrimitiveRoot.zmodCoeffToUnits_eq_comp :
+    hζ.zmodCoeffToUnits hZ = (kummerCoeffInclHom K n).comp (hζ.zmodToKummerCoeff hZ) :=
+  (rfl)
+
+/-- The value of `ℤ/n → (Kˢ)ˣ` at `x` is the value of `ℤ/n → μₙ` at `x`, read in `(Kˢ)ˣ`. -/
+-- Not `@[simp]`: the normal form is the power of `ζ` in `toMul_zmodCoeffToUnits_intCast`.
+theorem _root_.IsPrimitiveRoot.zmodCoeffToUnits_apply (x : ZMod n) :
+    hζ.zmodCoeffToUnits hZ x = kummerCoeffIncl K n (hζ.zmodToKummerCoeff hZ x) := by
+  rw [hζ.zmodCoeffToUnits_eq_comp hZ, DistribMulActionHom.comp_apply, kummerCoeffInclHom_apply]
+
+/-- The map `ℤ/n → (Kˢ)ˣ` sends the class of an integer `k` to `ζ ^ k`. -/
+@[simp]
+theorem _root_.IsPrimitiveRoot.toMul_zmodCoeffToUnits_intCast (k : ℤ) :
+    (hζ.zmodCoeffToUnits hZ (k : ZMod n)).toMul =
+      Units.map (algebraMap K (SeparableClosure K)).toMonoidHom ζ ^ k :=
+  (congrArg Additive.toMul (hζ.zmodCoeffToUnits_apply hZ k)).trans
+    ((toMul_kummerCoeffIncl K n _).trans (hζ.coe_toMul_zmodToKummerCoeff_intCast hZ k))
+
+/-- The map `ℤ/n → (Kˢ)ˣ` sends `1` to `ζ`. -/
+@[simp]
+theorem _root_.IsPrimitiveRoot.toMul_zmodCoeffToUnits_one :
+    (hζ.zmodCoeffToUnits hZ 1).toMul =
+      Units.map (algebraMap K (SeparableClosure K)).toMonoidHom ζ := by
+  have h := hζ.toMul_zmodCoeffToUnits_intCast hZ 1
+  rwa [Int.cast_one, zpow_one] at h
+
+/-- The map `ℤ/n → (Kˢ)ˣ`, `k ↦ ζ ^ k`, is injective. -/
+theorem _root_.IsPrimitiveRoot.zmodCoeffToUnits_injective :
+    Function.Injective (hζ.zmodCoeffToUnits hZ) :=
+  fun _ _ h ↦ (hζ.zmodToKummerCoeff_bijective hZ).injective <| kummerCoeffIncl_injective K n <|
+    (hζ.zmodCoeffToUnits_apply hZ _).symm.trans (h.trans (hζ.zmodCoeffToUnits_apply hZ _))
+
+end PrimitiveRoot
 
 end TauCeti

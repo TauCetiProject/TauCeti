@@ -31,9 +31,9 @@ identity is the order of a norm on an affine neighbourhood of `y` over which `f`
 since the fibre over `y` is finite (Stacks, Tag 02UP).
 
 This is the identity that makes proper pushforward of cycles compatible with rational equivalence
-along generically finite morphisms. For `f` finite and `r = f^* s` pulled back from `Y`, the norm
-is `s ^ [K(X) : K(Y)]`, which recovers
-`AlgebraicGeometry.Scheme.Hom.map_height_div_functionFieldMap`.
+along generically finite morphisms. For `r = f^* s` pulled back from `Y`, the norm is
+`s ^ [K(X) : K(Y)]`, which gives
+`AlgebraicGeometry.Scheme.Hom.map_height_div_functionFieldMap_of_topologicalKrullDim_eq`.
 
 ## References
 
