@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RepresentationTheory.Homological.GroupHomology.ConfigurationComplex
 public import TauCeti.RepresentationTheory.Homological.GroupHomology.Permutation
+import TauCeti.Data.Fin.PartialProd.Quotient
 import TauCeti.RepresentationTheory.Homological.GroupHomology.Conjugation
 
 /-!
@@ -46,9 +46,7 @@ to `y`.
 * `TauCeti.groupHomology.homogeneousChain_mul_right`,
   `TauCeti.groupHomology.d_homogeneousChain`: the two rules above.
 * `TauCeti.groupHomology.chainsMap_f_homogeneousChain`: the map on chains induced by a
-  homomorphism and a morphism of representations, on a homogeneous tuple, and
-  `TauCeti.groupHomology.chainsMap_configurationDifferential_homogeneousChain`: the case of the
-  differential of the complex of ordered configurations.
+  homomorphism and a morphism of representations, on a homogeneous tuple.
 * `TauCeti.groupHomology.chainsIso₂_hom_homogeneousChain`: the chain of a homogeneous triple in
   Mathlib's model of the `2`-chains by functions on `G × G`.
 * `TauCeti.groupHomology.shapiroChainsMap_f_homogeneousChain`: the values of the chain map.
@@ -103,11 +101,6 @@ theorem homogeneousChain_inv_partialProd (g : Fin n → G) (a : A) :
     homogeneousChain A (fun i ↦ (Fin.partialProd g i)⁻¹) a = single g a := by
   simp [homogeneousChain_apply, Fin.partialProd_right_inv]
 
-/-- The quotients `gᵢ * gᵢ₊₁⁻¹` that define `TauCeti.groupHomology.homogeneousChain` telescope. -/
-private theorem partialProd_mul_inv (g : Fin (n + 1) → G) (i : Fin (n + 1)) :
-    Fin.partialProd (fun j : Fin n ↦ g j.castSucc * (g j.succ)⁻¹) i = g 0 * (g i)⁻¹ := by
-  simpa [inv_mul_eq_iff_eq_mul] using congrFun (Fin.partialProd_left_inv fun j ↦ (g j)⁻¹) i
-
 /-- **The differential of a homogeneous tuple** deletes its entries, with alternating signs. -/
 theorem d_homogeneousChain (g : Fin (n + 2) → G) (a : A) :
     (inhomogeneousChains A).d (n + 1) n (homogeneousChain A g a) =
@@ -119,9 +112,7 @@ theorem d_homogeneousChain (g : Fin (n + 2) → G) (a : A) :
     rw [Fin.val_succ, homogeneousChain_apply]
     congr 2
     funext i
-    rw [← Fin.inv_partialProd_mul_eq_contractNth, partialProd_mul_inv, partialProd_mul_inv,
-      ← Fin.succ_succAbove_succ]
-    simp [mul_assoc]
+    rw [Fin.contractNth_mul_inv, Function.comp_apply, Function.comp_apply]
 
 /-- The differential of a homogeneous pair. -/
 theorem d_homogeneousChain_pair (g h : G) (a : A) :
@@ -170,18 +161,6 @@ theorem homogeneousChain_pair_single_smul {X : Type u} [MulAction G X] (g h s : 
   congr 2
   ext i : 1
   fin_cases i <;> simp
-
-/-- The map on chains induced by the differential of the complex of ordered configurations sends
-`(g₀, …, gₙ) ⊗ [x]` to the alternating sum of the chains `(g₀, …, gₙ) ⊗ [∂ᵢ x]`. -/
-theorem chainsMap_configurationDifferential_homogeneousChain {X : Type u} [MulAction G X] {m : ℕ}
-    (g : Fin (n + 1) → G) (x : Fin (m + 1) ↪ X) (r : k) :
-    (chainsMap (MonoidHom.id G) (configurationDifferential k G X m)).f n
-        (homogeneousChain (Rep.ofMulAction k G _) g (MonoidAlgebra.single x r)) =
-      ∑ i : Fin (m + 1), (-1 : ℤ) ^ (i : ℕ) •
-        homogeneousChain (Rep.ofMulAction k G _) g
-          (MonoidAlgebra.single (configurationFace G X i x) r) := by
-  rw [chainsMap_f_homogeneousChain, configurationDifferential_single, map_sum]
-  simp only [map_zsmul, MonoidHom.coe_id, Function.id_comp]
 
 end Homogeneous
 
@@ -249,7 +228,7 @@ private theorem shapiroChainsAux_homogeneousChain {x : X} {π : stabilizer G x �
   have hρ : (Rep.ofMulAction k G X).ρ (g 0) (MonoidAlgebra.single x r) =
       MonoidAlgebra.single (g 0 • x) r := by simp
   rw [homogeneousChain_apply, hρ, shapiroChainsAux_single, ← hs']
-  simpa [partialProd_mul_inv, mul_assoc] using h
+  simpa [Fin.partialProd_mul_inv, mul_assoc] using h
 
 /-- **Shapiro's isomorphism on chains.** Let `G` act transitively on `X`, let `x : X`, and let
 `p : G → K` satisfy `p (g h) = p g * π h` for a homomorphism `π : Stab x →* K`. This is the chain

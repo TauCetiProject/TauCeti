@@ -125,7 +125,7 @@ abbrev rankTwoDiag (x y : Fˣ) : GL (Fin 2) F := (GL2Borel.torusHom (x, y) : GL2
 `TauCeti.configurationFace_zeroInftyOneEmbedding_eq_rankTwoFaceMatrices_smul`. -/
 def rankTwoFaceMatrices (a b : Fˣ) : Fin 4 → GL (Fin 2) F :=
   ![.mkOfDetNeZero !![0, 1; -(b : F), 1] (by simp), .mkOfDetNeZero !![(b : F), a; 0, a] (by simp),
-    GL2Borel.torusHom (1, a), 1]
+    rankTwoDiag 1 a, 1]
 
 variable (a b : Fˣ)
 
@@ -141,8 +141,7 @@ theorem coe_rankTwoFaceMatrices_one :
 
 /-- The third matrix is the diagonal matrix `C` with entries `1` and `a`. -/
 @[simp]
-theorem rankTwoFaceMatrices_two :
-    rankTwoFaceMatrices a b 2 = (GL2Borel.torusHom (1, a) : GL2Borel F) := (rfl)
+theorem rankTwoFaceMatrices_two : rankTwoFaceMatrices a b 2 = rankTwoDiag 1 a := (rfl)
 
 /-- The fourth matrix is `1`. -/
 @[simp]
