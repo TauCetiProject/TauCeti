@@ -43,11 +43,14 @@ dimension of its closure by one
 
 A connection on cubical cycles comes from the maps `AlgebraicGeometry.AffineSpace.cubeConn`, which
 replace two adjacent coordinates `x` and `y` by `x + y - x y`. We prove their identities with the
-faces, the projections and each other. The inverse image of the face `z = 1` in the combined
-coordinate is the union of the faces `x = 1` and `y = 1`. The connection maps are syntomic of
-relative dimension one, because they factor as a finite map, which adjoins a root of a monic
-quadratic polynomial, followed by a coordinate projection. The dimension formula at the generic
-points of the fibres follows
+faces, the projections and each other. Away from the face `y = 1`, the inverse image of the face
+`z = 1` in the combined coordinate `z = x + y - x y` is the face `x = 1`, as a scheme pullback
+(`AlgebraicGeometry.AffineSpace.isPullback_morphismRestrict_cubeFace_castSucc_one_cubeConn`), and
+away from the face `x = 1` it is the face `y = 1`
+(`AlgebraicGeometry.AffineSpace.isPullback_morphismRestrict_cubeFace_succ_one_cubeConn`). The
+connection maps are syntomic of relative dimension one, because they factor as a finite map, which
+adjoins a root of a monic quadratic polynomial, followed by a coordinate projection. The dimension
+formula at the generic points of the fibres follows
 (`AlgebraicGeometry.AffineSpace.height_eq_height_cubeConn_add_one`).
 
 The cube and its indexing conventions in the cycle construction are described in
@@ -648,10 +651,9 @@ lemma cubeConn_castSucc_appTop_cubeFaceEquation {j : Fin (n + 2)} {i : Fin (n + 
     (cubeConn S i.castSucc).appTop (cubeFaceEquation S j a) = cubeFaceEquation S j.succ a := by
   rw [cubeConn_appTop_cubeFaceEquation_of_ne h.ne', Fin.succAbove_succ_of_lt _ _ h]
 
-/-- The inverse image of the face `z = 1` under a connection map `z = x + y - x y` is the union of
-the faces `x = 1` and `y = 1`. So if `l` and `l'` are the two combined coordinates, then away from
-the face at `1` in the coordinate `l'` it is the face at `1` in the coordinate `l`, as a scheme
-pullback. -/
+/-- Let `l` and `l'` be the two combined coordinates of a connection map `z = x + y - x y`. Away
+from the face at `1` in the coordinate `l'`, the inverse image of the face `z = 1` is the face at
+`1` in the coordinate `l`, as a scheme pullback. -/
 private lemma isPullback_morphismRestrict_cubeFace_one_cubeConn_aux {i : Fin (n + 1)}
     {l l' : Fin (n + 2)}
     (w : cubeFace S l 1 ≫ cubeConn S i = cubeForget S i ≫ cubeFace S i 1)
