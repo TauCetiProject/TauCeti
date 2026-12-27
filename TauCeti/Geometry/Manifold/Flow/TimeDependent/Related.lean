@@ -21,7 +21,9 @@ of solutions it intertwines the two flows,
 
 (`MDifferentiable.apply_timeDependentFlowOf`), wherever the flow of `X` is defined; there the flow
 of `Y` is defined at `f x` (`MDifferentiable.mem_timeDependentFlowDomain`). No completeness is
-needed. For a time-independent field, projecting the suspension gives
+needed. If `f` is proper, the flow of `X` is defined at `x` exactly when that of `Y` is defined at
+`f x` (`MDifferentiable.mem_timeDependentFlowDomain_iff_of_isProperMap`). For a time-independent
+field, projecting the suspension gives
 `TauCeti.mem_flowDomain_of_mem_timeDependentFlowDomain_const`. As for autonomous flows
 (`TauCeti.Geometry.Manifold.Flow.Related`), no inverse of `f` is needed.
 
@@ -103,6 +105,32 @@ theorem apply_timeDependentFlowOf (hf : MDifferentiable I I' f)
   have h' := timeDependentFlowOf_eq_of_hasMFDerivAt (fun _ _ ↦ hY.contMDiffAt)
     (fun u hu ↦ hasMFDerivAt_apply_timeDependentFlowOf hf hX hXY (hab u hu)) hs ht
   rwa [timeDependentFlowOf_self, eq_comm] at h'
+
+/-- **Time-dependent flows of related fields over a proper map have corresponding domains.** Let `f`
+be a proper differentiable map whose differential carries the field `X u` to the field `Y u` at
+every time `u`, with `X` and `Y` jointly `C¹`. The flow of `X` from time `s` to time `t` is defined
+at `x` exactly when that of `Y` is defined at `f x`. -/
+theorem mem_timeDependentFlowDomain_iff_of_isProperMap [CompleteSpace E]
+    [BoundarylessManifold I M] (hf : MDifferentiable I I' f) (hfp : IsProperMap f)
+    (hX : ContMDiff (𝓘(ℝ, ℝ).prod I) I.tangent 1
+      (fun p : ℝ × M ↦ (⟨p.2, X p.1 p.2⟩ : TangentBundle I M)))
+    (hY : ContMDiff (𝓘(ℝ, ℝ).prod I') I'.tangent 1
+      (fun p : ℝ × M' ↦ (⟨p.2, Y p.1 p.2⟩ : TangentBundle I' M')))
+    (hXY : ∀ u x, mfderiv I I' f x (X u x) = Y u (f x)) :
+    ((s, t), x) ∈ timeDependentFlowDomain X ↔ ((s, t), f x) ∈ timeDependentFlowDomain Y := by
+  -- The proper map `id × f` relates the suspensions of `X` and `Y`.
+  have hrel (p : ℝ × M) : mfderiv (𝓘(ℝ, ℝ).prod I) (𝓘(ℝ, ℝ).prod I') (Prod.map id f) p
+      (timeDependentSuspensionField X p) = timeDependentSuspensionField Y (Prod.map id f p) := by
+    rw [mfderiv_prodMap mdifferentiableAt_id (hf p.2), mfderiv_id]
+    refine Prod.ext ?_ ?_
+    · exact (timeDependentSuspensionField_fst X p).trans (timeDependentSuspensionField_fst Y _).symm
+    · exact (congrArg _ (timeDependentSuspensionField_snd X p)).trans
+        ((hXY p.1 p.2).trans (timeDependentSuspensionField_snd Y (Prod.map id f p)).symm)
+  rw [TauCeti.mem_timeDependentFlowDomain, TauCeti.mem_timeDependentFlowDomain,
+    (mdifferentiable_id.prodMap hf).flowDomain_eq_preimage_of_isProperMap
+      (isProperMap_id.prodMap hfp) (contMDiff_timeDependentSuspensionField hX)
+      (contMDiff_timeDependentSuspensionField hY) hrel]
+  rfl
 
 end MDifferentiable
 
