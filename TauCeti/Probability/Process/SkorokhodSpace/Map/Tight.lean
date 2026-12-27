@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Measure.Tight
 public import TauCeti.Probability.Process.SkorokhodSpace.Map.Basic
 public import TauCeti.Topology.ContinuousMap.CompactConvergence.Dense
 import Mathlib.Tactic.Linarith.NNRealPreprocessor
+import Mathlib.Topology.ContinuousMap.Compact
 import TauCeti.MeasureTheory.OuterMeasure.Basic
 import TauCeti.Probability.Process.SkorokhodSpace.Tight
 import TauCeti.Topology.Order.Cadlag.TestFunctions
@@ -24,6 +25,8 @@ interval, up to small probability, the paths stay in a compact set, the same for
 Under this condition, tightness of paths in `E` thus reduces to tightness of real paths. The set `H`
 has to approximate every bounded continuous function uniformly on compact sets. For instance, `H`
 may be a set of bounded continuous functions that is dense for uniform convergence on compact sets.
+If `E` is compact, compact containment holds automatically, and `H` may be any dense set of
+continuous functions (`Dense.cadlag_isTightMeasureSet_iff_map`).
 
 Both conditions matter. The laws of the constant real paths `n` are not tight, although their images
 under every bounded continuous function are: compact containment fails. Nor does it suffice that `H`
@@ -101,5 +104,21 @@ theorem isTightMeasureSet_iff_map {H : Set (E → ℝ)} (hHc : ∀ h ∈ H, Cont
     _ ≤ η / 2 + η / 2 := add_le_add (hKS P hP)
         (measure_biUnion_finset_le_of_forall_le_div_card fun h hh ↦ hδ h hh P hP)
     _ = η := ENNReal.add_halves η
+
+/-- **Tightness through test functions in a compact space.** Let `H` be a dense set of continuous
+real functions on a compact space `E`. A set `S` of measures on the space of càdlàg paths in `E` is
+tight for the J1 topology iff, for every `h ∈ H`, the images of the measures of `S` under
+`x ↦ h ∘ x` form a tight set. -/
+theorem _root_.Dense.cadlag_isTightMeasureSet_iff_map [CompactSpace E] {H : Set C(E, ℝ)}
+    (hH : Dense H) :
+    IsTightMeasureSet S ↔ ∀ h ∈ H, IsTightMeasureSet (Measure.map (map h) '' S) := by
+  have h := isTightMeasureSet_iff_map (S := S) (H := (⇑) '' H)
+    (forall_mem_image.2 fun h _ ↦ h.continuous) fun f ↦
+      mem_closureOnCompacts_iff.2 fun K _ ε hε ↦ by
+        obtain ⟨h, hh, hfh⟩ := hH.exists_dist_lt f.toContinuousMap hε
+        exact ⟨h, mem_image_of_mem _ hh, fun x _ ↦
+          (ContinuousMap.dist_apply_le_dist x).trans_lt hfh⟩
+  rw [forall_mem_image] at h
+  exact h.trans <| and_iff_right fun _ _ _ ↦ ⟨univ, isCompact_univ, by simp⟩
 
 end TauCeti.Cadlag

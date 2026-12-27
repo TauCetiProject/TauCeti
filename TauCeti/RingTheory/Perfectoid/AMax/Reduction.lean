@@ -9,7 +9,7 @@ public import TauCeti.RingTheory.Perfectoid.AMax
 import Mathlib.RingTheory.Polynomial.Quotient
 import TauCeti.RingTheory.AdicCompletion.Algebra
 import TauCeti.RingTheory.AdicCompletion.Multiplicity
-import TauCeti.RingTheory.AdicCompletion.Pi
+import TauCeti.RingTheory.AdicCompletion.Basic
 import TauCeti.RingTheory.Perfectoid.Cyclotomic.Period.Basic
 
 /-!

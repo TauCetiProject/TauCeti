@@ -11,6 +11,7 @@ public import TauCeti.Analysis.Normed.Module.Alternating.Wedge.Specializations
 public import TauCeti.LinearAlgebra.ExteriorPower.WedgePairing
 public import TauCeti.Topology.Algebra.Module.FiniteDimension
 import TauCeti.Algebra.BigOperators.Finset.OffDiagonal
+import TauCeti.Analysis.InnerProductSpace.Dual
 import TauCeti.Analysis.InnerProductSpace.ExteriorPower.Basic
 import TauCeti.Analysis.Normed.Module.Alternating.Bilinear
 import TauCeti.Topology.Algebra.Module.Alternating.TopDegree
@@ -84,6 +85,8 @@ product, a form is represented by `∑ α(b_{i₁}, …, b_{iₖ}) b*_{i₁} ∧
   product, `⟨Alt f, β⟩ = ∑ᵢ ⟨f(eᵢ), ι_{eᵢ} β⟩`.
 * `ContinuousAlternatingMap.sum_apply_vecCons_eq_zero_of_symm`: the trace
   `∑ᵢ α(A eᵢ, eᵢ, w)` of a symmetric endomorphism `A` against an alternating form vanishes.
+* `ContinuousAlternatingMap.sum_apply_mul_eq_alternatingFormInner_wedge_curryLeft`: the pairing
+  `∑ᵢ F(t, eᵢ) ℓ(eᵢ)` of a two-form with a functional `ℓ(v) = ⟨t♭ ∧ v♭, G⟩` is `⟨t♭ ∧ ι_t F, G⟩`.
 * `Module.Basis.alternatingFormEquiv_symm_eq_sum`: the element of `⋀ᵏ V` representing a form, in
   an arbitrary basis.
 
@@ -643,6 +646,32 @@ theorem _root_.ContinuousAlternatingMap.sum_apply_vecCons_eq_zero_of_symm {k : �
   · rw [α.map_eq_zero_of_eq _ (i := 0) (j := 1) (by simp) Fin.zero_ne_one, mul_zero]
   · rw [hA, α.apply_vecCons_vecCons_swap]
     ring
+
+/-- **Contraction with `ι_t F` in an orthonormal basis.** Let `F` and `G` be two-forms, `t` a
+vector, and `ℓ` a functional with `ℓ(v) = ⟨t♭ ∧ v♭, G⟩` for `v ⊥ t`, where `v♭ = ⟪v, ·⟫`. Then
+`∑ᵢ F(t, eᵢ) ℓ(eᵢ) = ⟨t♭ ∧ ι_t F, G⟩` for every orthonormal basis `(eᵢ)`. -/
+theorem _root_.ContinuousAlternatingMap.sum_apply_mul_eq_alternatingFormInner_wedge_curryLeft
+    (F : V [⋀^Fin 2]→L[ℝ] ℝ) {ι : Type*} [Fintype ι] (b : OrthonormalBasis ι ℝ V) {t : V}
+    {G : V [⋀^Fin 2]→L[ℝ] ℝ} {ℓ : V →ₗ[ℝ] ℝ}
+    (hℓ : ∀ v : V, ⟪v, t⟫ = 0 → ℓ v = alternatingFormInner V 2
+      ((ContinuousAlternatingMap.ofSubsingleton ℝ V ℝ (0 : Fin 1) (innerSL ℝ t)).wedge
+        (ContinuousAlternatingMap.ofSubsingleton ℝ V ℝ (0 : Fin 1) (innerSL ℝ v))) G) :
+    ∑ i, F ![t, b i] * ℓ (b i) = alternatingFormInner V 2
+      ((ContinuousAlternatingMap.ofSubsingleton ℝ V ℝ (0 : Fin 1) (innerSL ℝ t)).wedge
+        (F.curryLeft t)) G := by
+  -- The vector `v = ∑ᵢ F(t, eᵢ) eᵢ` is the metric dual of `ι_t F`, which is orthogonal to `t`.
+  obtain ⟨L, hL⟩ := (ContinuousAlternatingMap.ofSubsingleton ℝ V ℝ (0 : Fin 1)).surjective
+    (F.curryLeft t)
+  obtain ⟨v, hv'⟩ : ∃ v : V, ContinuousAlternatingMap.ofSubsingleton ℝ V ℝ (0 : Fin 1)
+      (innerSL ℝ v) = F.curryLeft t :=
+    ⟨(InnerProductSpace.toDual ℝ V).symm L, by rw [InnerProductSpace.innerSL_toDual_symm, hL]⟩
+  have hv (u : V) : ⟪v, u⟫ = F ![t, u] := by
+    simpa using congr($hv' ![u])
+  have hvt : ⟪v, t⟫ = 0 := by
+    rw [hv]
+    exact F.map_eq_zero_of_eq ![t, t] (i := 0) (j := 1) rfl (by decide)
+  rw [← hv', ← hℓ v hvt, ← b.sum_repr v, map_sum]
+  simp only [map_smul, smul_eq_mul, b.repr_apply_apply, real_inner_comm, hv]
 
 end TauCeti
 
