@@ -57,8 +57,9 @@ theorem isPrimitive_iff (Φ : CMType E) :
       ∀ F : IntermediateField ℚ E, (∃ Φ₀ : CMType F, Φ₀.induced (algebraMap F E) = Φ) → F = ⊤ :=
   Iff.rfl
 
+omit [CharZero E] in
 /-- Every CM type is induced from itself, through the top subfield. -/
-theorem exists_induced_top_eq (Φ : CMType E) :
+theorem exists_induced_top_eq [Algebra ℚ E] (Φ : CMType E) :
     ∃ Φ₀ : CMType (⊤ : IntermediateField ℚ E), Φ₀.induced (algebraMap _ E) = Φ := by
   refine (exists_induced_algebraMap_eq_iff Φ).2 fun φ ψ h ↦ ?_
   have : φ = ψ := RingHom.ext fun y ↦ h ⟨y, IntermediateField.mem_top⟩

@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.NumberField.CMType.Primitive.Basic
 public import TauCeti.NumberTheory.NumberField.CMType.Reflex.Type
 import TauCeti.NumberTheory.NumberField.CMType.Primitive.Unique
+import TauCeti.FieldTheory.Galois.FixedField
 import TauCeti.FieldTheory.IsAlgClosed.AlgebraicEmbedding
 import TauCeti.FieldTheory.IsAlgClosed.Automorphism
 
@@ -28,7 +29,8 @@ restriction of `σ` to `E**` lies in `Φ**` exactly when `σ ∘ τ` lies in `Φ
   (`TauCeti.CMType.reflexField_reflexType_le_map`), while `Φ` is induced from the subfield
   `F₀ = τ⁻¹(E**)` (`TauCeti.CMType.exists_induced_comap_reflexField_reflexType_eq`);
 * hence `F₀` is the unique subfield of `E` carrying a primitive CM type that induces `Φ`, the
-  primitive core of `(E, Φ)` (`TauCeti.CMType.exists_isPrimitive_induced_eq_iff`);
+  primitive core of `(E, Φ)`
+  (`TauCeti.CMType.exists_isPrimitive_induced_eq_iff_eq_comap_reflexField_reflexType`);
 * the double reflex recovers the original embedded field, `E** = τ(E)`, exactly when `Φ` is
   primitive (`TauCeti.CMType.isPrimitive_iff_reflexField_reflexType_eq_fieldRange`).
 
@@ -44,8 +46,8 @@ Galois closure `L` of `E`, none of these statements depends on such a choice.
 
 * `TauCeti.CMType.comp_val_mem_reflexType_reflexType_iff`: membership in the double reflex.
 * `TauCeti.CMType.isPrimitive_reflexType`: the reflex type is primitive.
-* `TauCeti.CMType.exists_isPrimitive_induced_eq_iff`: the primitive core of `(E, Φ)` is
-  `τ⁻¹(E**)`.
+* `TauCeti.CMType.exists_isPrimitive_induced_eq_iff_eq_comap_reflexField_reflexType`: the
+  primitive core of `(E, Φ)` is `τ⁻¹(E**)`.
 * `TauCeti.CMType.isPrimitive_iff_reflexField_reflexType_eq_fieldRange`: `Φ` is primitive exactly
   when `E** = τ(E)`.
 
@@ -86,7 +88,7 @@ theorem isPrimitive_reflexType (Φ : CMType E) (τ : E →+* ℂ) : (Φ.reflexTy
   rintro F ⟨Φ₀, hΦ₀⟩
   -- An automorphism `σ` of `ℂ` fixing `F` preserves `Φ`, so it fixes `E*`.
   have hle : Φ.reflexField ≤ IntermediateField.lift F := by
-    refine TauCeti.IsAlgClosed.le_iff_fixingSubgroup_le.mpr fun σ hσ ↦
+    refine IntermediateField.le_iff_fixingSubgroup_le.mpr fun σ hσ ↦
       (Φ.mem_fixingSubgroup_reflexField_iff σ).mpr fun φ ↦ ?_
     obtain ⟨ρ, rfl⟩ := RingHom.exists_ringEquiv_comp_eq_of_isAlgebraic τ φ
     -- `σ ∘ ρ ∘ τ` and `ρ ∘ τ` lie in `Φ` exactly when the restrictions of `ρ⁻¹ ∘ σ⁻¹` and `ρ⁻¹`
@@ -139,8 +141,8 @@ inducing `Φ` exactly when `F = τ⁻¹(E**)`, where `E**` is the reflex field o
 This identifies the field only. That `τ` carries the primitive type to the double reflex `Φ**` is
 not part of the statement; it follows from
 `TauCeti.CMType.comp_val_mem_reflexType_reflexType_iff`. -/
-theorem exists_isPrimitive_induced_eq_iff (Φ : CMType E) (τ : E →+* ℂ)
-    (F : IntermediateField ℚ E) :
+theorem exists_isPrimitive_induced_eq_iff_eq_comap_reflexField_reflexType (Φ : CMType E)
+    (τ : E →+* ℂ) (F : IntermediateField ℚ E) :
     (∃ Φ₀ : CMType F, Φ₀.induced (algebraMap F E) = Φ ∧ Φ₀.IsPrimitive) ↔
       F = (Φ.reflexType τ).reflexField.comap τ.toRatAlgHom := by
   obtain ⟨F₁, ⟨Φ₁, hΦ₁, hprim⟩, huniq⟩ := Φ.existsUnique_isPrimitive_induced_eq

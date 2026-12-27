@@ -55,8 +55,6 @@ unique `p`-th root of `a` in `Ω` is fixed by every automorphism of `Ω` over `K
 * `TauCeti.IsAlgClosed.mem_range_algebraMap_iff_fixed`,
   `TauCeti.IsAlgClosed.fixedField_top_eq_bot`: the fixed field of all automorphisms of `Ω` over
   a perfect field `K` is `K`.
-* `TauCeti.IsAlgClosed.le_iff_fixingSubgroup_le`: an intermediate field `M` of `Ω / K` lies in a
-  perfect intermediate field `L` exactly when every automorphism fixing `L` fixes `M`.
 * `TauCeti.IsAlgClosed.isGaloisGroup`: hence the automorphism group of `Ω` over a perfect field
   `K` is a Galois group of `Ω / K` in the sense of `IsGaloisGroup`, also when `Ω` is
   transcendental over `K`.
@@ -232,20 +230,6 @@ theorem fixedField_top_eq_bot :
   ext x
   simpa [IntermediateField.mem_fixedField_iff, IntermediateField.mem_bot] using
     (mem_range_algebraMap_iff_fixed (K := K) x).symm
-
-omit [PerfectField K] in
-/-- **Inclusions of intermediate fields are detected by automorphisms.** For intermediate fields
-`M` and `L` of `Ω / K` with `L` perfect, `M ≤ L` exactly when every automorphism of `Ω` over `K`
-fixing `L` pointwise also fixes `M` pointwise. For `Ω = ℂ` and `K = ℚ` this holds for all
-subfields of `ℂ`, although `ℂ` is not algebraic over `ℚ`. -/
-theorem le_iff_fixingSubgroup_le {M L : IntermediateField K Ω} [PerfectField L] :
-    M ≤ L ↔ L.fixingSubgroup ≤ M.fixingSubgroup := by
-  refine ⟨IntermediateField.fixingSubgroup_le, fun h z hz ↦ ?_⟩
-  obtain ⟨y, rfl⟩ := (mem_range_algebraMap_iff_fixed (K := L) z).mpr fun τ ↦
-    (IntermediateField.mem_fixingSubgroup_iff _ (τ.restrictScalars K)).mp
-      (h <| (IntermediateField.mem_fixingSubgroup_iff _ _).mpr fun x hx ↦ by
-        simpa using τ.commutes ⟨x, hx⟩) z hz
-  exact y.property
 
 /-- The automorphism group of an algebraically closed field `Ω` over a perfect field `K` is a
 Galois group of `Ω / K`: it acts faithfully with fixed field `K`. The extension `Ω / K` need not

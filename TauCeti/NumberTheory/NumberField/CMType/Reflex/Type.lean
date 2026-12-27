@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.CMType.Reflex.IsCM
+import TauCeti.NumberTheory.NumberField.CMType.Primitive.Basic
+import TauCeti.FieldTheory.Galois.FixedField
 import TauCeti.FieldTheory.IsAlgClosed.AlgebraicEmbedding
 import TauCeti.FieldTheory.IsAlgClosed.Automorphism
 
@@ -147,7 +149,7 @@ theorem reflexField_reflexType_le_map {E : Type*} [Field E] [Algebra ℚ E] [Fin
     (hF : ∃ Φ₀ : CMType F, Φ₀.induced (algebraMap F E) = Φ) (τ : E →+* ℂ) :
     (Φ.reflexType τ).reflexField ≤ F.map τ.toRatAlgHom := by
   -- An automorphism `σ` of `ℂ` fixing `τ(F)` preserves `Φ*`, so it fixes `E**`.
-  refine TauCeti.IsAlgClosed.le_iff_fixingSubgroup_le.mpr fun σ hσ ↦
+  refine IntermediateField.le_iff_fixingSubgroup_le.mpr fun σ hσ ↦
     ((Φ.reflexType τ).mem_fixingSubgroup_reflexField_iff σ).mpr fun ψ ↦ ?_
   obtain ⟨ρ, hρ⟩ := Φ.reflexField.exists_ringEquiv_apply_eq_of_isAlgebraic ψ
   obtain rfl : (ρ : ℂ →+* ℂ).comp (Φ.reflexField.val : Φ.reflexField →+* ℂ) = ψ := RingHom.ext hρ
@@ -167,8 +169,7 @@ theorem reflexField_reflexType_le {E : Type*} [Field E] [Algebra ℚ E] [FiniteD
     [StarCompCommute E] (Φ : CMType E) (τ : E →+* ℂ) :
     (Φ.reflexType τ).reflexField ≤ τ.toRatAlgHom.fieldRange := by
   rw [AlgHom.fieldRange_eq_map]
-  refine reflexField_reflexType_le_map ((exists_induced_algebraMap_eq_iff Φ).mpr fun φ ψ h ↦ ?_) τ
-  rw [show φ = ψ from RingHom.ext fun x ↦ by simpa using h ⟨x, IntermediateField.mem_top⟩]
+  exact reflexField_reflexType_le_map (exists_induced_top_eq Φ) τ
 
 /-- **The reflex type of a one-element type.** If `Φ = {φ}`, as on an imaginary quadratic field,
 then its reflex type with respect to `φ` consists of the inclusion `E* ⊆ ℂ`. -/

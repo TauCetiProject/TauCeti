@@ -7,7 +7,7 @@ module
 
 public import Mathlib.NumberTheory.Cyclotomic.PrimitiveRoots
 public import TauCeti.NumberTheory.NumberField.CMType.Primitive.Basic
-public import TauCeti.NumberTheory.NumberField.CMType.Reflex.Primitive
+public import TauCeti.NumberTheory.NumberField.CMType.Reflex.Type
 import TauCeti.Analysis.Complex.Sqrt
 import TauCeti.FieldTheory.IntermediateField.Map
 import TauCeti.FieldTheory.IntermediateField.Quadratic
