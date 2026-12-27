@@ -78,9 +78,9 @@ theorem compatibleSMul_of_pow_le_annihilator (hI : I.FG) {n : ℕ} (M Q : Type*)
       · rw [add_smul, add_smul, add_tmul, (hx m q).1, (hy m q).1, (hx m q).2, (hy m q).2,
           add_zero, add_zero]
         exact ⟨rfl, rfl⟩
-    rw [← sub_add_cancel a (algebraMap R _ r), add_smul, add_smul, add_tmul, tmul_add,
-      (key m q).1, (key m q).2, algebraMap_smul, algebraMap_smul, smul_tmul, zero_add, tmul_zero,
-      zero_add]
+    rw [← sub_add_cancel a (algebraMap R _ r)]
+    simp only [add_smul, add_tmul, (key m q).1, (key m q).2, algebraMap_smul,
+      smul_tmul, zero_add]
 
 variable {S : Type*} [CommRing S] [Algebra (AdicCompletion I R) S] [Algebra R S]
   [IsScalarTower R (AdicCompletion I R) S]
@@ -116,9 +116,9 @@ theorem isPure_algebraMap_of_isPure (hI : I.FG) [IsNoetherianRing (R ⧸ I)]
     have := compatibleSMul_of_pow_le_annihilator hI S (P ⧸ N) hQ
     rw [← Submodule.ker_mkQ N, LinearMap.mem_ker]
     apply h.injective_tensorProduct_mk (P ⧸ N)
-    rw [_root_.map_zero, TensorProduct.mk_apply,
-      ← mapOfCompatibleSMulAddMonoidHom_tmul R (AdicCompletion I R), ← LinearMap.lTensor_tmul,
-      ← TensorProduct.mk_apply, hx, _root_.map_zero, _root_.map_zero]
+    -- Push `hx` along `S ⊗[R̂] P → S ⊗[R̂] (P ⧸ N) → S ⊗[R] (P ⧸ N)`.
+    simpa using congr(mapOfCompatibleSMulAddMonoidHom R (AdicCompletion I R) S (P ⧸ N)
+      (LinearMap.lTensor S N.mkQ $hx))
   -- Krull's intersection theorem over the Noetherian ring `R̂`, complete for `I R̂`.
   rw [← Submodule.mem_bot (AdicCompletion I R), ← Ideal.iInf_pow_smul_eq_bot_of_le_jacobson _
     (IsAdicComplete.le_jacobson (I.map (algebraMap R (AdicCompletion I R)))), Submodule.mem_iInf]
