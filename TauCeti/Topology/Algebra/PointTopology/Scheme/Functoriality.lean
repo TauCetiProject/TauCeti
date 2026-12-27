@@ -20,7 +20,8 @@ For an open immersion, the image consists of the points whose underlying scheme
 morphism lands in the open subscheme. When `R` is local it suffices to test the image
 of the closed point of `Spec R`. On affine schemes the action agrees with
 precomposition of algebra homomorphisms under the equivalence `Spec.homEquivAlgHom`,
-as expressed by `map_homEquivAlgHom_symm`.
+as expressed by `map_homEquivAlgHom_symm` and, for the values of points,
+`homEquivAlgHom_map_apply`.
 
 ## References
 
@@ -113,6 +114,17 @@ theorem map_homEquivAlgHom_symm {A B : Type u} [CommRing A] [CommRing B]
   apply Subtype.ext
   simp only [map_val, Spec.homEquivAlgHom_symm_apply_val, AlgHom.toRingHom_eq_coe,
     AlgHom.comp_toRingHom, CommRingCat.ofHom_comp, Spec.map_comp]
+
+/-- The value of `a` at the image of a point `y` under `Spec φ` is the value of `φ a` at `y`. -/
+@[simp]
+theorem homEquivAlgHom_map_apply {A B : Type u} [CommRing A] [CommRing B] [Algebra k A]
+    [Algebra k B] (φ : A →ₐ[k] B)
+    (hφ : Spec.map (CommRingCat.ofHom (φ : A →+* B)) ≫ Spec.algebraMap k A = Spec.algebraMap k B)
+    (y : Points (R := R) (Spec.algebraMap k B)) (a : A) :
+    Spec.homEquivAlgHom (map (Spec.map (CommRingCat.ofHom (φ : A →+* B))) hφ y) a =
+      Spec.homEquivAlgHom y (φ a) := by
+  obtain ⟨p, rfl⟩ := Spec.homEquivAlgHom.symm.surjective y
+  simp
 
 variable [TopologicalSpace R] [ContinuousMul R] [IsLocalRing R] [IsOpenUnits R]
 
