@@ -8,6 +8,8 @@ module
 public import Mathlib.AlgebraicTopology.SimplicialSet.HoFunctorMonoidal
 public import Mathlib.AlgebraicTopology.SimplicialSet.Nerve
 public import Mathlib.CategoryTheory.Monoidal.Closed.FunctorToTypes
+public import TauCeti.AlgebraicTopology.SimplicialSet.Nerve.NatTrans
+public import TauCeti.AlgebraicTopology.SimplicialSet.WeaklyContractible
 
 /-!
 # Nerves of functor categories
@@ -27,6 +29,10 @@ category, this turns a natural isomorphism `F ≅ G` into an isomorphism between
 * `TauCeti.nerveFunctorCategoryToIhom`: the comparison map `N(C ⥤ D) ⟶ Fun(N C, N D)`.
 * `TauCeti.nerveFunctorCategoryToIhom_app_nerveEquiv_symm`: it sends the vertex `F` to the vertex
   classifying `nerveMap F`.
+* `TauCeti.nerveFunctorCategoryToIhom_app_mk₁`: a natural transformation gives the
+  edge of its nerve homotopy.
+* `TauCeti.nerveFunctorCategoryToIhom_app_mk₁_evalAt`: evaluation at an object gives
+  the edge of the corresponding component.
 -/
 
 public section
@@ -85,5 +91,38 @@ lemma nerveFunctorCategoryToIhom_app_nerveEquiv_symm (F : C ⥤ D) :
       evaluationUncurried C D) (G := c ⋙ F) (fun _ ↦ rfl) (fun i j g ↦ ?_)
   -- The simplex of `N(C ⥤ D)` is constant at `F`, so its edges are identities.
   exact (Category.id_comp (F.map (c.map g) ≫ 𝟙 _)).symm
+
+/-- The comparison sends the edge of a natural transformation to the edge of its nerve
+homotopy in the internal hom. -/
+@[simp]
+lemma nerveFunctorCategoryToIhom_app_mk₁ {F G : C ⥤ D} (η : F ⟶ G) :
+    (nerveFunctorCategoryToIhom C D).app (Opposite.op ⦋1⦌) (ComposableArrows.mk₁ η) =
+      ((ihomEdgeEquiv (nerveMap F) (nerveMap G)).symm η.nerveHomotopy).edge := by
+  rw [ihomEdgeEquiv_symm_apply_edge]
+  refine Functor.functorHom_ext fun n f ↦ ConcreteCategory.hom_ext _ _ fun c ↦ ?_
+  let a := (Δ[1] : SSet.{max u v}).map f (SSet.yonedaEquiv (𝟙 Δ[1]))
+  refine Eq.trans ?_ (η.nerveHomotopy_h_app (m := n) (c, a)).symm
+  let s := (stdSimplex.asOrderHom a).monotone.functor
+  let t := s ⋙ ComposableArrows.mk₁ η
+  -- The two evaluations use opposite orders for the two factors of the cylinder.
+  exact CategoryTheory.Functor.ext (F := c.prod' t ⋙ evaluationUncurried C D)
+    (G := s.prod' c ⋙ Functor.uncurry.obj (ComposableArrows.mk₁ η))
+    (fun _ ↦ rfl) (fun _ _ g ↦ by
+      simp only [eqToHom_refl, Category.id_comp, Category.comp_id]
+      exact (t.map g).naturality (c.map g))
+
+/-- At each object, the image of the edge of a natural transformation evaluates to the edge
+of its component. -/
+lemma nerveFunctorCategoryToIhom_app_mk₁_evalAt {F G : C ⥤ D} (η : F ⟶ G) (x : C) :
+    (evalAt (nerveEquiv.symm x) (nerve D)).app _
+      ((nerveFunctorCategoryToIhom C D).app (Opposite.op ⦋1⦌) (ComposableArrows.mk₁ η)) =
+        (nerve.edgeMk (η.app x)).edge := by
+  -- The comparison itself simplifies first, so this is a rewrite lemma.
+  rw [nerveFunctorCategoryToIhom_app_mk₁, ← Edge.map_edge]
+  refine (ihomEdgeEquiv_symm_map_evalAt_edge (nerve C) η.nerveHomotopy (nerveEquiv.symm x)).trans ?_
+  rw [SSet.yonedaEquiv_comp]
+  refine (congrArg (fun z ↦ η.nerveHomotopy.h.app _ z)
+    (yonedaEquiv_lift_const_id (X := nerve C) (nerveEquiv.symm x))).trans ?_
+  exact η.nerveHomotopy_h_app_verticalEdge x
 
 end TauCeti
