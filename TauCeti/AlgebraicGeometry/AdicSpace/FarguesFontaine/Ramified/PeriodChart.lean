@@ -9,7 +9,6 @@ public import TauCeti.AlgebraicGeometry.AdicSpace.Spa.Localization.UniversalProp
 public import TauCeti.RingTheory.Huber.Adic
 public import TauCeti.RingTheory.Huber.LocalizationTopology.RatLoc
 public import TauCeti.RingTheory.WittVector.Ramified.Teichmuller
-import TauCeti.Topology.Algebra.Ring.Subring
 
 /-!
 # Integral period chart rings
@@ -34,6 +33,9 @@ The numerators are `πⁿ` and `[ϖ]`; the second one adds only the fraction `[�
   nilpotent unit of `Bₙ`.
 * `TauCeti.RamifiedWittVector.isTateRing_periodChart`: `Bₙ` is a Tate ring.
 * `TauCeti.RamifiedWittVector.periodChartPair_plus`: `Bₙ⁺` is the integral closure of `Cₙ`.
+* `TauCeti.RamifiedWittVector.periodChartPairOfDefinition_ringOfDefinition`: `Cₙ` is the completion
+  of the subring `W[πⁿ/[ϖ]]` of `W[1/[ϖ]]`.
+* `TauCeti.RamifiedWittVector.vle_algebraMap_periodChart`: the chart satisfies `|π|ⁿ ≤ |[ϖ]| ≠ 0`.
 * `TauCeti.RamifiedWittVector.existsUnique_periodChartPair_hom`: a continuous homomorphism from `W`
   to a complete Hausdorff Huber pair `(R, R⁺)`, with values in `R⁺` and with `|π|ⁿ ≤ |[ϖ]| ≠ 0` on
   `Spa (R, R⁺)`, factors uniquely through `(Bₙ, Bₙ⁺)`.
@@ -110,29 +112,74 @@ noncomputable def periodChartPairOfDefinition : PairOfDefinition (PeriodChart hI
   (P₀).completionLocalization (periodNumerators π ϖ n) τ (Localization.Away τ)
     (hasDenominatorPower_periodNumerators hI n _ _)
 
+/-- **The ring of definition of a period chart** is `Cₙ = W⟨πⁿ/[ϖ]⟩`: the completion of the subring
+`W[πⁿ/[ϖ]]` of `W[1/[ϖ]]`, that is, the closure of its image in `Bₙ`. -/
+@[simp]
+theorem periodChartPairOfDefinition_ringOfDefinition :
+    letI := (P₀).locUniformSpace (periodNumerators π ϖ n) τ (Localization.Away τ)
+      (hasDenominatorPower_periodNumerators hI n _ _)
+    letI := (P₀).isUniformAddGroup_locUniformSpace (periodNumerators π ϖ n) τ (Localization.Away τ)
+      (hasDenominatorPower_periodNumerators hI n _ _)
+    letI := (P₀).isTopologicalRing_locUniformSpace (periodNumerators π ϖ n) τ (Localization.Away τ)
+      (hasDenominatorPower_periodNumerators hI n _ _)
+    (periodChartPairOfDefinition hI n).ringOfDefinition =
+      ((P₀).localizationUniform (periodNumerators π ϖ n) τ (Localization.Away τ)
+        (hasDenominatorPower_periodNumerators hI n _ _)).completionRingOfDefinition := by
+  rw [periodChartPairOfDefinition, PairOfDefinition.completionLocalization_ringOfDefinition]
+
+/-- The ideal of definition of `Cₙ` is the completed ideal of definition of `W[πⁿ/[ϖ]]`. -/
+@[simp]
+theorem mem_periodChartPairOfDefinition_idealOfDefinition :
+    letI := (P₀).locUniformSpace (periodNumerators π ϖ n) τ (Localization.Away τ)
+      (hasDenominatorPower_periodNumerators hI n _ _)
+    letI := (P₀).isUniformAddGroup_locUniformSpace (periodNumerators π ϖ n) τ (Localization.Away τ)
+      (hasDenominatorPower_periodNumerators hI n _ _)
+    letI := (P₀).isTopologicalRing_locUniformSpace (periodNumerators π ϖ n) τ (Localization.Away τ)
+      (hasDenominatorPower_periodNumerators hI n _ _)
+    ∀ {x : (periodChartPairOfDefinition hI n).ringOfDefinition},
+      x ∈ (periodChartPairOfDefinition hI n).idealOfDefinition ↔
+        (⟨x, by rw [← periodChartPairOfDefinition_ringOfDefinition]; exact x.property⟩ :
+          ((P₀).localizationUniform (periodNumerators π ϖ n) τ (Localization.Away τ)
+        (hasDenominatorPower_periodNumerators hI n _ _)).completionRingOfDefinition) ∈
+            ((P₀).localizationUniform (periodNumerators π ϖ n) τ (Localization.Away τ)
+        (hasDenominatorPower_periodNumerators hI n _ _)).completionIdeal :=
+  (P₀).mem_completionLocalization_idealOfDefinition _ _ _ _
+
+/-- The structure map `W → Bₙ` has values in `Cₙ`. -/
+theorem algebraMap_mem_periodChartPairOfDefinition_ringOfDefinition (a : W A) :
+    algebraMap (W A) (PeriodChart hI n) a ∈
+      (periodChartPairOfDefinition hI n).ringOfDefinition := by
+  rw [algebraMap_ratLoc, periodChartPairOfDefinition]
+  exact (P₀).toCompletionLoc_mem_completionLocalization_ringOfDefinition _ _ _ _ (by simp)
+
+/-- The fraction `πⁿ/[ϖ]` lies in `Cₙ`, and so in `Bₙ⁺` by
+`periodChartPairOfDefinition_ringOfDefinition_le`. -/
+theorem exists_mem_ringOfDefinition_algebraMap_pow_eq_mul :
+    ∃ y ∈ (periodChartPairOfDefinition hI n).ringOfDefinition,
+      algebraMap (W A) (PeriodChart hI n) (algebraMap O (W A) π ^ n) =
+        algebraMap (W A) (PeriodChart hI n) τ * y := by
+  rw [algebraMap_ratLoc, periodChartPairOfDefinition]
+  refine ⟨_, (P₀).divBy_mem_completionLocalization_ringOfDefinition _ _ _ _
+    (mem_periodNumerators.mpr (.inl rfl)), ?_⟩
+  rw [mul_comm]
+  exact ((P₀).map_divBy_mul_toCompletionLoc _ _ _ _ _ (RingHom.id _)).symm
+
 /-- On a period chart, `[ϖ]` is a topologically nilpotent unit. -/
 theorem isPseudoUniformizer_algebraMap_periodChart :
     IsPseudoUniformizer (algebraMap (W A) (PeriodChart hI n) τ) := by
   rw [algebraMap_ratLoc]
   refine (P₀).isPseudoUniformizer_toCompletionLoc _ _ _ _ ?_
-  exact (P₀).isTopologicallyNilpotent_of_mem_idealOfDefinition
-    (a := ⟨τ, by simp⟩)
-    ((PairOfDefinition.mem_adic_idealOfDefinition _ _ _).mpr (Ideal.subset_span (by simp)))
+  exact hI.isTopologicallyNilpotent_of_mem (Ideal.subset_span (by simp))
 
 /-- The period chart ring is a Tate ring. -/
 instance isTateRing_periodChart : IsTateRing (PeriodChart hI n) :=
   ⟨⟨_, isPseudoUniformizer_algebraMap_periodChart hI n⟩⟩
 
-private theorem ringOfDefinition_le_powerBounded [IsHuberRing (W A)] :
-    (P₀).ringOfDefinition ≤ (Pair.powerBounded (W A)).plus := by
-  rw [Pair.powerBounded_plus]
-  exact (P₀).le_powerBoundedSubring
-
 /-- The period chart `(Bₙ, Bₙ⁺)` as a Huber pair. Its plus ring is described by
 `periodChartPair_plus`. -/
 noncomputable def periodChartPair : Pair (PeriodChart hI n) :=
   haveI : IsHuberRing (W A) := ⟨⟨P₀⟩⟩
-  (P₀).rationalLocalizationPair (Pair.powerBounded (W A)) (ringOfDefinition_le_powerBounded hI)
+  (P₀).rationalLocalizationPair (Pair.powerBounded (W A)) (P₀).ringOfDefinition_le_powerBounded_plus
     (periodNumerators π ϖ n) τ (Localization.Away τ)
     (hasDenominatorPower_periodNumerators hI n _ _)
 
@@ -141,59 +188,45 @@ theorem periodChartPairOfDefinition_ringOfDefinition_le :
     (periodChartPairOfDefinition hI n).ringOfDefinition ≤ (periodChartPair hI n).plus :=
   haveI : IsHuberRing (W A) := ⟨⟨P₀⟩⟩
   (P₀).completionLocalization_ringOfDefinition_le_rationalLocalizationPair
-    (Pair.powerBounded (W A)) (ringOfDefinition_le_powerBounded hI) _ _ _ _
+    (Pair.powerBounded (W A)) (P₀).ringOfDefinition_le_powerBounded_plus _ _ _ _
 
 /-- **The plus ring of a period chart** is the integral closure of `Cₙ` in `Bₙ`. -/
 theorem periodChartPair_plus :
     (periodChartPair hI n).plus =
       (integralClosure (periodChartPairOfDefinition hI n).ringOfDefinition
         (PeriodChart hI n)).toSubring := by
-  have hopen := isOpen_integralClosure_toSubring
-    (periodChartPairOfDefinition hI n).isOpen_ringOfDefinition
-  refine le_antisymm ?_ fun x hx ↦ ?_
-  · have hclosed : IsClosed ((integralClosure (periodChartPairOfDefinition hI n).ringOfDefinition
-        (PeriodChart hI n)).toSubring : Set (PeriodChart hI n)) :=
-      (integralClosure (periodChartPairOfDefinition hI n).ringOfDefinition
-      (PeriodChart hI n)).toSubring.toAddSubgroup.isClosed_of_isOpen hopen
-    have : IsHuberRing (W A) := ⟨⟨P₀⟩⟩
-    let hden := hasDenominatorPower_periodNumerators hI n P₀ (Localization.Away τ)
-    let _ := (P₀).locUniformSpace _ _ _ hden
-    have _ := (P₀).isUniformAddGroup_locUniformSpace _ _ _ hden
-    have _ := (P₀).isTopologicalRing_locUniformSpace _ _ _ hden
-    -- the uncompleted ring `W[πⁿ/[ϖ]]` maps into `Cₙ`
-    have hmem : ∀ y ∈ Algebra.adjoin (Pair.powerBounded (W A)).plus
-        (Set.range fun t : periodNumerators π ϖ n ↦
-          (TauCeti.Localization.divBy (t : W A) τ :
-            Localization.Away τ)),
-        (y : Completion (Localization.Away τ)) ∈
-          (periodChartPairOfDefinition hI n).ringOfDefinition := by
-      intro y hy
-      rw [periodChartPairOfDefinition, PairOfDefinition.completionLocalization_ringOfDefinition,
-        PairOfDefinition.coe_mem_completionRingOfDefinition_iff,
-        PairOfDefinition.localizationUniform_ringOfDefinition]
-      induction hy using Algebra.adjoin_induction with
-      | mem y hy =>
-        obtain ⟨t, rfl⟩ := hy
-        exact (P₀).divBy_mem_locSubring _ _ _ t.property
-      | algebraMap r =>
-        refine (P₀).algebraMap_mem_locSubring _ _ _ (a := (r : W A)) ?_
-        rw [PairOfDefinition.adic_ringOfDefinition]
-        exact Subring.mem_top _
-      | add _ _ _ _ h₁ h₂ => exact add_mem h₁ h₂
-      | mul _ _ _ _ h₁ h₂ => exact mul_mem h₁ h₂
-    rw [periodChartPair, PairOfDefinition.rationalLocalizationPair_plus]
-    refine ((P₀).completedPlusSubring_le_iff _ _ _ _ hden hclosed).mpr fun x hx ↦ ?_
-    exact IsIntegral.map_of_comp_eq
-      ((Completion.coeRingHom.comp (Subalgebra.val _).toRingHom).codRestrict
-        (periodChartPairOfDefinition hI n).ringOfDefinition fun y ↦ hmem y y.property)
-      Completion.coeRingHom rfl hx
-  · have := (periodChartPair hI n).isRingOfIntegralElements.isIntegrallyClosedIn
-    have hx' : IsIntegral (periodChartPair hI n).plus x :=
-      IsIntegral.map_of_comp_eq
-        (Subring.inclusion (periodChartPairOfDefinition_ringOfDefinition_le hI n))
-        (RingHom.id _) rfl hx
-    obtain ⟨y, rfl⟩ := IsIntegrallyClosedIn.isIntegral_iff.mp hx'
-    exact y.property
+  have : IsHuberRing (W A) := ⟨⟨P₀⟩⟩
+  rw [periodChartPair, periodChartPairOfDefinition]
+  -- the ring of definition of `W` is all of `W`, so everything is integral over it
+  exact (P₀).rationalLocalizationPair_plus_eq_integralClosure _ _ _ _ _ _ fun a _ ↦
+    isIntegral_algebraMap (x := (⟨a, by simp⟩ : (P₀).ringOfDefinition))
+
+/-- The structure map `W → Bₙ` has values in `Bₙ⁺`. -/
+theorem algebraMap_mem_periodChartPair_plus (a : W A) :
+    algebraMap (W A) (PeriodChart hI n) a ∈ (periodChartPair hI n).plus :=
+  periodChartPairOfDefinition_ringOfDefinition_le hI n
+    (algebraMap_mem_periodChartPairOfDefinition_ringOfDefinition hI n a)
+
+/-- **A period chart satisfies its own bounds**: `|π|ⁿ ≤ |[ϖ]| ≠ 0` at every point of
+`Spa (Bₙ, Bₙ⁺)`. With `algebraMap_mem_periodChartPair_plus`, this is what
+`existsUnique_periodChartPair_hom` asks of a target. -/
+theorem vle_algebraMap_periodChart {w : ValuationSpectrum (PeriodChart hI n)}
+    (hw : w ∈ spa (periodChartPair hI n).plus) :
+    w.toValuativeRel.vle (algebraMap (W A) (PeriodChart hI n) (algebraMap O (W A) π) ^ n)
+        (algebraMap (W A) (PeriodChart hI n) τ) ∧
+      ¬ w.toValuativeRel.vle (algebraMap (W A) (PeriodChart hI n) τ) 0 := by
+  have : IsHuberRing (W A) := ⟨⟨P₀⟩⟩
+  have h := (P₀).spaComap_toCompletionLocHom_mem_rationalSubset (Pair.powerBounded (W A))
+    (P₀).ringOfDefinition_le_powerBounded_plus (periodNumerators π ϖ n) τ (Localization.Away τ)
+    (hasDenominatorPower_periodNumerators hI n _ _) ⟨w, hw⟩
+  rw [Set.mem_preimage, mem_rationalSubset_iff] at h
+  obtain ⟨-, h₁, h₂⟩ := h
+  have h₁ := h₁ _ (mem_periodNumerators.mpr (.inl rfl))
+  rw [Pair.Hom.spaComap_val, comap_vle, PairOfDefinition.toRingHom_toCompletionLocHom] at h₁ h₂
+  rw [map_pow] at h₁
+  rw [map_zero] at h₂
+  rw [algebraMap_ratLoc]
+  exact ⟨h₁, h₂⟩
 
 /-- **The universal property of a period chart.** Let `(R, R⁺)` be a complete Hausdorff Huber pair
 and `f : W → R` a continuous homomorphism with values in `R⁺`. If `|f(π)|ⁿ ≤ |f([ϖ])| ≠ 0` at every
@@ -223,7 +256,7 @@ theorem existsUnique_periodChartPair_hom {R : Type*} [CommRing R] [UniformSpace 
       exact h₂
   obtain ⟨g, hg, huniq⟩ :=
     (P₀).existsUnique_pairHom_of_forall_spaComap_mem_rationalSubset (Pair.powerBounded (W A))
-      (ringOfDefinition_le_powerBounded hI) (periodNumerators π ϖ n) τ (Localization.Away τ)
+      (P₀).ringOfDefinition_le_powerBounded_plus (periodNumerators π ϖ n) τ (Localization.Away τ)
       (hasDenominatorPower_periodNumerators hI n _ _) F hF
   rw [algebraMap_ratLoc]
   refine ⟨g, ?_, fun k hk ↦ huniq k (Pair.Hom.ext ?_)⟩
