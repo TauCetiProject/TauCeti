@@ -251,9 +251,8 @@ private theorem norm_restrictBaseL_sub_stepApprox_le
   have hpiece : ∀ k : Fin N, eLpNorm F p (volume.restrict (piece a b N k)) ≤
       ENNReal.ofReal ((b - a) / N) * eLpNorm g p (volume.restrict (piece a b N k)) := fun k ↦ by
     have hsub : pieceIoo a b N k ⊆ Ioo a b := pieceIoo_subset_Ioo hab.le k.isLt
-    have hP := HasWeakLineDerivOn.eLpNorm_sub_setAverage_le (F := H) Fact.out
+    have hP := HasWeakLineDerivOn.eLpNorm_sub_setAverage_le (F := H) (p := p) Fact.out
       (hd.mono (Ω' := ⟨pieceIoo a b N k, isOpen_Ioo⟩) (SetLike.coe_subset_coe.mp (hsub.trans hΩ')))
-      (hgΩ.mono_measure (Measure.restrict_mono (hsub.trans hΩ') le_rfl))
     have hlen : node a b N (k + 1) - node a b N k = (b - a) / N := by
       rw [node_succ, add_sub_cancel_left]
     rw [hlen] at hP
