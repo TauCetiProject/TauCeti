@@ -112,7 +112,7 @@ theorem infinite_of_mem_peripheralSubgroups {P : Subgroup G} (hP : P ∈ periphe
 /-- The peripheral subgroups are finitely generated exactly when the stabilizers of the bounded
 parabolic points are. -/
 theorem hasFinitelyGeneratedMembers_peripheralSubgroups_iff :
-    HasFinitelyGeneratedMembers (peripheralSubgroups G Y) ↔
+    (peripheralSubgroups G Y).HasFinitelyGeneratedMembers ↔
       ∀ p : Y, IsBoundedParabolicPoint G p → IsMulFG (stabilizer G p) :=
   hasFinitelyGeneratedMembers_iff.trans
     ⟨fun h _ hp ↦ h _ hp.stabilizer_mem_peripheralSubgroups, fun h _ ⟨_, hp, hP⟩ ↦ hP ▸ h _ hp⟩
@@ -145,10 +145,10 @@ theorem _root_.MulEquiv.peripheralSubgroups_eq_image_map (φ : G ≃* H) (e : Y 
 
 /-- That the peripheral subgroups are finitely generated is invariant under homeomorphisms that are
 equivariant along an isomorphism of the acting groups. -/
-theorem hasFinitelyGeneratedMembers_peripheralSubgroups_congr (φ : G ≃* H) (e : Y ≃ₜ Z)
-    (he : ∀ (g : G) (y : Y), e (g • y) = φ g • e y) :
-    HasFinitelyGeneratedMembers (peripheralSubgroups G Y) ↔
-      HasFinitelyGeneratedMembers (peripheralSubgroups H Z) := by
+theorem _root_.MulEquiv.hasFinitelyGeneratedMembers_peripheralSubgroups_congr (φ : G ≃* H)
+    (e : Y ≃ₜ Z) (he : ∀ (g : G) (y : Y), e (g • y) = φ g • e y) :
+    (peripheralSubgroups G Y).HasFinitelyGeneratedMembers ↔
+      (peripheralSubgroups H Z).HasFinitelyGeneratedMembers := by
   rw [φ.peripheralSubgroups_eq_image_map e he,
     MonoidHom.hasFinitelyGeneratedMembers_image_map_iff _ φ.injective]
 

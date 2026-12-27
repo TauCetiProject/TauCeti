@@ -23,7 +23,7 @@ is a peripheral family of `G` if its members are pairwise non-conjugate and `G` 
 relative to the set of all their conjugates.
 
 This is Bowditch's Definition 2 without its clause (4), which requires the members of `ℋ` to be
-finitely generated. That clause is the separate predicate `TauCeti.HasFinitelyGeneratedMembers ℋ`.
+finitely generated. That clause is the separate predicate `Set.HasFinitelyGeneratedMembers ℋ`.
 
 ## Main definitions
 
@@ -119,16 +119,18 @@ theorem exists_finite_forall_exists_smul_mem (h : IsRelativelyHyperbolicGraphAct
     obtain ⟨g, hg⟩ := hEK s(v, w) hw
     exact ⟨g, mem_biUnion hg (by simp)⟩
 
-/-- The conditions are invariant under graph isomorphisms that are equivariant along an isomorphism
-of the acting groups. -/
-theorem map (h : IsRelativelyHyperbolicGraphAction G K) (φ : G ≃* H) (e : K ≃g L)
-    (he : ∀ (g : G) (v : V), e (g • v) = φ g • e v) : IsRelativelyHyperbolicGraphAction H L := by
+/-- The conditions are carried over by graph isomorphisms that are equivariant along a surjective
+homomorphism of the acting groups. For example, they pass to the action of a quotient of `G` through
+which the action of `G` factors. -/
+theorem map (h : IsRelativelyHyperbolicGraphAction G K) (φ : G →* H) (hφ : Surjective φ)
+    (e : K ≃g L) (he : ∀ (g : G) (v : V), e (g • v) = φ g • e v) :
+    IsRelativelyHyperbolicGraphAction H L := by
   have hmap (g : G) (s : Sym2 V) : (s.map e).map (φ g • ·) = (s.map (g • ·)).map e := by
     induction s with | _ a b => simp [he]
   have hedge : ∀ s ∈ L.edgeSet, ∃ t ∈ K.edgeSet, t.map e = s := fun s hs ↦ by
     obtain ⟨t, ht⟩ := e.mapEdgeSet.surjective ⟨s, hs⟩
     exact ⟨t, t.property, congrArg Subtype.val ht⟩
-  refine ⟨φ.surjective.forall.2 fun g ↦ e.surjective.forall.2 fun v ↦ e.surjective.forall.2
+  refine ⟨hφ.forall.2 fun g ↦ e.surjective.forall.2 fun v ↦ e.surjective.forall.2
     fun w ↦ ?_, e.connected_iff.1 h.connected, e.isFine_iff.1 h.isFine,
     h.exists_isRipsHyperbolicWith.imp fun _ ↦ e.isRipsHyperbolicWith_iff.1, ?_, fun s hs ↦ ?_⟩
   · rw [← he, ← he, e.map_adj_iff, e.map_adj_iff]
@@ -140,7 +142,7 @@ theorem map (h : IsRelativelyHyperbolicGraphAction G K) (φ : G ≃* H) (e : K �
     exact ⟨φ g, hmap g t ▸ mem_image_of_mem _ hg⟩
   · obtain ⟨t, ht, rfl⟩ := hedge s hs
     refine ((h.finite_setOf_map_smul_eq t ht).image φ).subset ?_
-    refine φ.surjective.forall.2 fun g hg ↦ mem_image_of_mem _ ?_
+    refine hφ.forall.2 fun g hg ↦ mem_image_of_mem _ ?_
     exact Sym2.map.injective e.injective ((hmap g t).symm.trans hg)
 
 /-- The vertex set is small in every universe in which the group is small. -/
@@ -184,7 +186,7 @@ theorem _root_.TauCeti.IsRelativelyHyperbolicGraphAction.isHyperbolicRelativeTo 
     IsHyperbolicRelativeTo G (infiniteStabilizers G V) := by
   have := h.small
   refine ⟨Shrink.{u} V, inferInstance, K.map (equivShrink V).toEmbedding,
-    h.map (.refl G) (.map (equivShrink V) K) (equivShrink_smul · ·), ?_⟩
+    h.map (.id G) surjective_id (.map (equivShrink V) K) (equivShrink_smul · ·), ?_⟩
   simpa using
     (MulEquiv.refl G).infiniteStabilizers_eq_image_map (equivShrink V) (equivShrink_smul · ·)
 
@@ -222,7 +224,7 @@ theorem map (h : IsHyperbolicRelativeTo G ℋ) (φ : G ≃* H) :
   have he (g : G) (v : V) : Equiv.refl V (g • v) = φ g • Equiv.refl V v := by
     simp [compHom_smul_def]
   rw [← φ.infiniteStabilizers_eq_image_map (.refl V) he]
-  exact (hK.map φ .refl he).isHyperbolicRelativeTo
+  exact (hK.map (φ : G →* H) φ.surjective .refl he).isHyperbolicRelativeTo
 
 end IsHyperbolicRelativeTo
 

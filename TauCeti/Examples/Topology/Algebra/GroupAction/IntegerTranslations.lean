@@ -41,9 +41,9 @@ theorem peripheralSubgroups_onePoint_nonempty :
 omit [Fact (0 < p)] in
 /-- All peripheral subgroups of this action are finitely generated. -/
 theorem hasFinitelyGeneratedMembers_peripheralSubgroups_onePoint :
-    HasFinitelyGeneratedMembers
-      (peripheralSubgroups (Multiplicative ℤ) (OnePoint (PeriodLine p))) :=
-  hasFinitelyGeneratedMembers_of_commGroup _
+    (peripheralSubgroups (Multiplicative ℤ)
+      (OnePoint (PeriodLine p))).HasFinitelyGeneratedMembers :=
+  Set.hasFinitelyGeneratedMembers_of_commGroup _
 
 /-- The translations of the line by the multiples of `p` do not act geometrically finitely on its
 one-point compactification. -/

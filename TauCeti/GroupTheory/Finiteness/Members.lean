@@ -17,22 +17,22 @@ is a condition that some definitions of relative hyperbolicity include and other
 
 ## Main definitions
 
-* `TauCeti.HasFinitelyGeneratedMembers ℋ`: all members of the set `ℋ` of subgroups are finitely
+* `Set.HasFinitelyGeneratedMembers ℋ`: all members of the set `ℋ` of subgroups are finitely
   generated.
 
 ## Main results
 
 * `MonoidHom.hasFinitelyGeneratedMembers_image_map_iff`: an injective homomorphism preserves and
   reflects this condition.
-* `TauCeti.hasFinitelyGeneratedMembers_of_commGroup`: every set of subgroups of a finitely generated
+* `Set.hasFinitelyGeneratedMembers_of_commGroup`: every set of subgroups of a finitely generated
   commutative group satisfies this condition.
 -/
 
 public section
 
-open Function Set
+open Function
 
-namespace TauCeti
+namespace Set
 
 variable {G H : Type*} [Group G] [Group H] {ℋ : Set (Subgroup G)}
 
@@ -43,26 +43,26 @@ def HasFinitelyGeneratedMembers (ℋ : Set (Subgroup G)) : Prop :=
 
 /-- The defining characterization of a set of subgroups with finitely generated members. -/
 theorem hasFinitelyGeneratedMembers_iff :
-    HasFinitelyGeneratedMembers ℋ ↔ ∀ P ∈ ℋ, IsMulFG P := Iff.rfl
+    ℋ.HasFinitelyGeneratedMembers ↔ ∀ P ∈ ℋ, IsMulFG P := Iff.rfl
 
 /-- The empty set of subgroups has finitely generated members. -/
 @[simp]
 theorem hasFinitelyGeneratedMembers_empty :
-    HasFinitelyGeneratedMembers (∅ : Set (Subgroup G)) :=
+    (∅ : Set (Subgroup G)).HasFinitelyGeneratedMembers :=
   fun _ ↦ False.elim
 
 /-- Every set of subgroups of a finitely generated commutative group has finitely generated
 members. -/
 theorem hasFinitelyGeneratedMembers_of_commGroup {G : Type*} [CommGroup G] [IsMulFG G]
-    (ℋ : Set (Subgroup G)) : HasFinitelyGeneratedMembers ℋ :=
+    (ℋ : Set (Subgroup G)) : ℋ.HasFinitelyGeneratedMembers :=
   fun _ _ ↦ inferInstance
 
 /-- An injective homomorphism preserves and reflects that the members of a set of subgroups are
 finitely generated. -/
 theorem _root_.MonoidHom.hasFinitelyGeneratedMembers_image_map_iff (φ : G →* H)
     (hφ : Injective φ) :
-    HasFinitelyGeneratedMembers (Subgroup.map φ '' ℋ) ↔ HasFinitelyGeneratedMembers ℋ :=
+    (Subgroup.map φ '' ℋ).HasFinitelyGeneratedMembers ↔ ℋ.HasFinitelyGeneratedMembers :=
   forall_mem_image.trans <|
     forall₂_congr fun P _ ↦ (isMulFG_congr (P.equivMapOfInjective φ hφ)).symm
 
-end TauCeti
+end Set

@@ -18,7 +18,7 @@ A group is hyperbolic relative to a set `ℋ` of subgroups in the dynamical sens
 geometrically finite convergence action on a compact metrizable space with at least three points
 whose set of peripheral subgroups is `ℋ`. This is the definition of Blayac and Viaggi, after Yaman,
 without the condition that the members of `ℋ` are finitely generated. That condition is the separate
-predicate `TauCeti.HasFinitelyGeneratedMembers ℋ`.
+predicate `Set.HasFinitelyGeneratedMembers ℋ`.
 
 The definition by actions on fine hyperbolic graphs is in
 `TauCeti.Geometry.Group.RelativelyHyperbolic.Basic`. The two definitions differ in elementary cases.

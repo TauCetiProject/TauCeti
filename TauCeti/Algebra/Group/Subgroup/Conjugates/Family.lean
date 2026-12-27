@@ -145,7 +145,7 @@ theorem _root_.MulEquiv.pairwiseNotConj_map_iff (φ : G ≃* H) :
 are. -/
 @[simp]
 theorem hasFinitelyGeneratedMembers_familyConjugates_iff :
-    HasFinitelyGeneratedMembers (familyConjugates P) ↔ ∀ i, IsMulFG (P i) := by
+    (familyConjugates P).HasFinitelyGeneratedMembers ↔ ∀ i, IsMulFG (P i) := by
   refine hasFinitelyGeneratedMembers_iff.trans
     ⟨fun h i ↦ h _ (apply_mem_familyConjugates P i), fun h Q hQ ↦ ?_⟩
   obtain ⟨i, g, rfl⟩ := mem_familyConjugates_iff.1 hQ
