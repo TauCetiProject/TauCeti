@@ -33,7 +33,12 @@ connection and `J` is the multiplication by `i`, they are
 
 with the Clifford two-form `σ_χ(u, w) = ⟪χ, c(u) c(w) J χ⟫` (`TauCeti.cliffordTwoForm`) and a
 forcing `η`. The real curvature form is `Φ = -F`, up to the fixed curvature of `∇`. This file proves
-three bounds with constants which do not depend on `r` or on the solution.
+three bounds for the solutions which admit a measure `μ` with the lower and upper density bounds
+of `TauCeti.SeibergWitten.exists_forall_sqrt_alternatingFormInner_antiSelfDualPart_le`, for fixed
+density constants `a, b, c₀, σ₀, s` (see *What is assumed* below). The constants of the bounds
+depend on these density constants and on the geometry, but not on `r`, on the solution or on `μ`.
+The density bounds are not proved here for solutions: they are the defect energy bounds of Taubes's
+Propositions 3.1–3.2.
 
 * **Taubes's refined bound**: `|F⁻| ≤ (r / (4 √2)) (1 - |χ|²) + C`. Since `|α| ≤ |χ|`, the right
   side is at most `(r / (4 √2)) max(1 - |α|², 0) + C`.
@@ -43,7 +48,8 @@ three bounds with constants which do not depend on `r` or on the solution.
 * **The mass bound**: `∫ |F| ≤ C`, so the current `ζ ↦ ∫ (Φ / 2π) ∧ ζ` has mass at most `C`. The
   scaled `L²` bound only gives `‖F‖₂ = O(√r)`. The forms `Φ` are closed, so by
   `TauCeti.Current.exists_mapClusterPt_of_mass_le_of_boundaryCLM_eq_zero` the currents of a sequence
-  of solutions with `r → ∞` have a closed weak cluster point.
+  of solutions with `r → ∞`, each admitting a measure with the density bounds for the same
+  constants, have a closed weak cluster point.
 
 ## The argument
 
@@ -73,7 +79,9 @@ fixed Clifford module `W` of a Euclidean four-space `U`. They need not depend co
 The geometric constants are bounds on the curvature of `M` and of `∇`, on the first and second
 covariant derivatives of the projection `P`, and on `η` and `d d* η`. The lower and upper density
 bounds for the measure `μ`, which is the energy of the solution in the application, are hypotheses,
-as they are in `TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.AntiSelfDual`.
+as they are in `TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.AntiSelfDual`. They are the energy
+bounds of Taubes's Propositions 3.1–3.2, which this file does not prove for solutions, so the bounds
+here hold for the solutions which satisfy them.
 
 ## Main results
 
@@ -662,7 +670,8 @@ all of `M`,
 `|F⁻| ≤ (r / (4 √2)) (1 - |χ|²) + C` and `Φ(v, j v) ≥ -C |v|²` for `Φ = -F`.
 
 The second bound says that the Hermitian part of the curvature is at least `-C g`. The constants do
-not depend on `r`, `θ`, `η`, `χ` and `μ`. -/
+not depend on `r`, `θ`, `η`, `χ` and `μ`. The density bounds are hypotheses: they are not proved
+here for solutions. -/
 theorem exists_forall_curvature_bounds_of_diracOperator_eq_zero [IsRiemannianManifold I M]
     {a b c₀ σ₀ s : ℝ} (ha : 0 < a) (hb : 0 ≤ b) (hc₀ : 0 < c₀) (hσ₀ : 0 < σ₀) (hs : 0 < s)
     (hC_R : 0 ≤ C_R)
@@ -727,11 +736,14 @@ theorem exists_forall_curvature_bounds_of_diracOperator_eq_zero [IsRiemannianMan
 include hCᵥ in
 /-- **The mass bound for the curvature current of solutions.** In the setting of
 `TauCeti.SeibergWitten.exists_forall_curvature_bounds_of_diracOperator_eq_zero`, there are constants
-`C` and `r₀` such that for every `r ≥ r₀` and every solution, with `F = dθ` and `Φ = -F`,
+`C` and `r₀` such that for every `r ≥ r₀` and every solution for which some measure `μ` gives mass
+at least `a / r` to the balls of radius `c₀ / √r` about the points where `|P χ| < s`, and mass at
+most `b σ ^ 2` to the balls of radius `σ` with `c₀ / √r ≤ σ ≤ σ₀`, with `F = dθ` and `Φ = -F`,
 
 `∫ |F| ≤ C`, and the current `ζ ↦ ∫ (Φ / 2π) ∧ ζ` has mass at most `C`.
 
-The constants do not depend on `r` or on the solution. -/
+The constants depend on `a, b, c₀, σ₀, s` and the geometry, but not on `r`, `θ`, `η`, `χ` or `μ`.
+The density bounds are hypotheses: they are not proved here for solutions. -/
 theorem exists_forall_mass_formCurrent_le_of_diracOperator_eq_zero [IsRiemannianManifold I M]
     {a b c₀ σ₀ s : ℝ} (ha : 0 < a) (hb : 0 ≤ b) (hc₀ : 0 < c₀) (hσ₀ : 0 < σ₀) (hs : 0 < s)
     (hC_R : 0 ≤ C_R)
