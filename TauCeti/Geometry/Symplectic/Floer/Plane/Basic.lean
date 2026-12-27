@@ -380,18 +380,19 @@ theorem im_endCoord_negative (w : ℂ) :
 
 section Periodic
 
-variable {E G M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace G]
+variable {E G M E' G' F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace G]
   {I : ModelWithCorners ℝ E G} [TopologicalSpace M] [ChartedSpace G M]
-  [NormedAddCommGroup F] [NormedSpace ℝ F]
+  [NormedAddCommGroup E'] [NormedSpace ℝ E'] [TopologicalSpace G']
+  {I' : ModelWithCorners ℝ E' G'} [TopologicalSpace F] [ChartedSpace G' F]
 
 /-- A smooth family `f t x` of period one in `t`, evaluated at the angular coordinate of the
 plane, is smooth away from the pole, jointly with the parameter `x` in a manifold. The angular
 coordinate itself jumps by `1` across a ray; periodicity removes the jump. -/
 theorem contMDiffAt_comp_im_endCoord (p : PSSPlane) {n : WithTop ℕ∞} {f : ℝ → M → F}
     (hf : Function.Periodic f 1)
-    (hfs : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, F) n (Function.uncurry f)) {w : ℂ} (hw : w ≠ 0)
+    (hfs : ContMDiff (𝓘(ℝ, ℝ).prod I) I' n (Function.uncurry f)) {w : ℂ} (hw : w ≠ 0)
     (x : M) :
-    ContMDiffAt (𝓘(ℝ, ℂ).prod I) 𝓘(ℝ, F) n (fun q : ℂ × M ↦ f (p.endCoord q.1).im q.2)
+    ContMDiffAt (𝓘(ℝ, ℂ).prod I) I' n (fun q : ℂ × M ↦ f (p.endCoord q.1).im q.2)
       (w, x) := by
   -- Reflecting the angular coordinate by `-ε` preserves periodicity and smoothness.
   set g : ℝ → M → F := fun τ y ↦ f (-p.endSign * τ) y
@@ -402,7 +403,7 @@ theorem contMDiffAt_comp_im_endCoord (p : PSSPlane) {n : WithTop ℕ∞} {f : �
       rw [show -1 * (τ + 1) = -1 * τ - 1 by ring, hf.sub_eq]
     · simp only [g, endSign_negative]
       rw [show -(-1 : ℝ) * (τ + 1) = -(-1) * τ + 1 by ring, hf]
-  have hgs : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, F) n (Function.uncurry g) := by
+  have hgs : ContMDiff (𝓘(ℝ, ℝ).prod I) I' n (Function.uncurry g) := by
     have hlin : ContMDiff (𝓘(ℝ, ℝ).prod I) (𝓘(ℝ, ℝ).prod I) n
         (fun q : ℝ × M ↦ (-p.endSign * q.1, q.2)) :=
       ((contDiff_const.mul contDiff_id).contMDiff.comp contMDiff_fst).prodMk contMDiff_snd
