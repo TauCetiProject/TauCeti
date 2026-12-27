@@ -69,8 +69,11 @@ namespace Representation
 
 variable {G : Type*} [Group G] {J : Subgroup G}
 
-variable {R M : Type*} [CommRing R] [SeminormedAddCommGroup M] [Module R M]
-  {ρ : Representation R Jᵐᵒᵖ M} {Γ : Subgroup G}
+variable {R M : Type*} [CommRing R] {Γ : Subgroup G}
+
+section Completeness
+
+variable [AddCommGroup M] [UniformSpace M] [Module R M] {ρ : Representation R Jᵐᵒᵖ M}
 
 /-- **Completeness.** If `M` is complete and Hausdorff and the level acts by continuous maps, the
 Banach model of the level forms is complete. -/
@@ -82,7 +85,11 @@ theorem completeSpace_levelFormsPi [CompleteSpace M] [T2Space M]
     IsClosed.completeSpace_coe (hs := isClosed_invariants fun _ ↦ hρ _)
   infer_instance
 
+end Completeness
+
 section Representatives
+
+variable [SeminormedAddCommGroup M] [Module R M] {ρ : Representation R Jᵐᵒᵖ M}
 
 variable {c : DoubleCoset.Quotient (Γ : Set G) J → G} (hc : ∀ q, DoubleCoset.mk Γ J (c q) = q)
   [Fintype (DoubleCoset.Quotient (Γ : Set G) J)]
@@ -133,6 +140,8 @@ end Representatives
 
 section ChangeRep
 
+variable [AddCommGroup M] [Module R M] {ρ : Representation R Jᵐᵒᵖ M}
+
 variable {c c' : DoubleCoset.Quotient (Γ : Set G) J → G}
   (hc : ∀ q, DoubleCoset.mk Γ J (c q) = q) (hc' : ∀ q, DoubleCoset.mk Γ J (c' q) = q)
 
@@ -144,6 +153,8 @@ private theorem coe_levelFormsEquivPi_symm_apply_of_eq (m : levelFormsPi ρ Γ c
     (levelFormsEquivPi ρ Γ c' hc' ((levelFormsEquivPi ρ Γ c hc).symm m) q : M) =
       ρ (op u) (m q) := by
   rw [coe_levelFormsEquivPi_apply, h, levelFormsEquivPi_symm_apply c hc m q hγ u]
+
+variable [TopologicalSpace M]
 
 /-- If the level acts by continuous maps, the change of representatives between the Banach models
 is continuous. -/
@@ -220,6 +231,15 @@ theorem levelFormsChangeRepEquiv_self (hρ : ∀ u : J, Continuous (ρ (op u))) 
   obtain ⟨f, rfl⟩ := (levelFormsEquivPi ρ Γ c hc).surjective m
   simp
 
+end ChangeRep
+
+variable [SeminormedAddCommGroup M] [Module R M] {ρ : Representation R Jᵐᵒᵖ M}
+
+section ChangeRepNorm
+
+variable {c c' : DoubleCoset.Quotient (Γ : Set G) J → G}
+  (hc : ∀ q, DoubleCoset.mk Γ J (c q) = q) (hc' : ∀ q, DoubleCoset.mk Γ J (c' q) = q)
+
 /-- If the level acts with `‖m ∣ u‖ ≤ C ‖m‖`, the change of representatives multiplies norms by
 at most `C`. -/
 theorem norm_levelFormsChangeRepEquiv_apply_le [Fintype (DoubleCoset.Quotient (Γ : Set G) J)]
@@ -239,7 +259,7 @@ theorem norm_levelFormsChangeRepEquiv_apply [Fintype (DoubleCoset.Quotient (Γ :
   rw [levelFormsChangeRepEquiv_levelFormsEquivPi]
   exact norm_levelFormsEquivPi_eq_of_forall_norm_eq hc hc' hiso f
 
-end ChangeRep
+end ChangeRepNorm
 
 section Map
 
