@@ -9,6 +9,7 @@ public import Mathlib.Analysis.SpecialFunctions.Exp
 public import Mathlib.MeasureTheory.Group.Integral
 public import TauCeti.Algebra.Group.Subgroup.BiInvariant
 public import TauCeti.MeasureTheory.Group.Convolution.Basic
+public import TauCeti.MeasureTheory.Group.Convolution.Support
 
 /-!
 # Spherical functions and the spherical transform
@@ -55,7 +56,6 @@ The **spherical transform** of `f : G → 𝕜` with respect to a measure `μ` o
 public section
 
 open MeasureTheory Set
-open scoped Pointwise
 
 variable {G 𝕜 : Type*} [Group G] [TopologicalSpace G] [MeasurableSpace G] [RCLike 𝕜]
 
@@ -89,17 +89,19 @@ variable {K : Subgroup G} {ν : Measure K} {φ : G → 𝕜}
 theorem IsSphericalFunction.exists_ne_zero (hφ : K.IsSphericalFunction ν φ) : ∃ x, φ x ≠ 0 :=
   ⟨1, by simp [hφ.map_one]⟩
 
+/-- A spherical function equals `1` on `K`, by bi-invariance and `φ 1 = 1`. -/
+theorem IsSphericalFunction.apply_eq_one_of_mem (hφ : K.IsSphericalFunction ν φ) {k : G}
+    (hk : k ∈ K) : φ k = 1 := by
+  rw [← one_mul k, hφ.biInvariant.mul_right 1 hk, hφ.map_one]
+
 /-- The measure of a spherical function is a probability measure: at `x = y = 1` the functional
 equation reads `∫ k, φ k ∂ν = 1`, and `φ = 1` on `K`. -/
 theorem IsSphericalFunction.isProbabilityMeasure (hφ : K.IsSphericalFunction ν φ) :
     IsProbabilityMeasure ν := by
-  have hK (k : K) : φ k = 1 := by
-    rw [← one_mul (k : G), hφ.biInvariant.mul_right 1 k.property, hφ.map_one]
   have h := hφ.integral_eq_mul 1 1
-  simp only [one_mul, mul_one, hK, hφ.map_one, integral_const] at h
-  rw [measureReal_def, RCLike.real_smul_eq_coe_mul, mul_one, ← RCLike.ofReal_one,
-    RCLike.ofReal_inj, ENNReal.toReal_eq_one_iff] at h
-  exact ⟨h⟩
+  simp only [one_mul, mul_one, fun k : K ↦ hφ.apply_eq_one_of_mem k.property, hφ.map_one,
+    integral_const, RCLike.real_smul_eq_coe_mul] at h
+  exact isProbabilityMeasure_iff_real.2 (by exact_mod_cast h)
 
 /-- **The functional equation suffices.** Let `ν` be a left and right invariant probability
 measure on `K`. A continuous function `φ : G → 𝕜` is spherical exactly when it does not vanish
@@ -145,10 +147,53 @@ function `φ` and a Haar measure `μ`. -/
 noncomputable def sphericalTransform (μ : Measure G) (φ f : G → 𝕜) : 𝕜 :=
   ∫ x, f x * φ x⁻¹ ∂μ
 
-omit [TopologicalSpace G] in
+section
+
+omit [TopologicalSpace G]
+
+variable {μ : Measure G} {φ f g : G → 𝕜}
+
 theorem sphericalTransform_def (μ : Measure G) (φ f : G → 𝕜) :
     μ.sphericalTransform φ f = ∫ x, f x * φ x⁻¹ ∂μ :=
   (rfl)
+
+/-- The spherical transform of `0` is `0`. -/
+@[simp]
+theorem sphericalTransform_zero : μ.sphericalTransform φ 0 = 0 := by
+  simp [sphericalTransform_def]
+
+/-- The spherical transform is homogeneous in `f`. -/
+@[simp]
+theorem sphericalTransform_smul (c : 𝕜) :
+    μ.sphericalTransform φ (c • f) = c * μ.sphericalTransform φ f := by
+  simp [sphericalTransform_def, mul_assoc, integral_const_mul]
+
+/-- The spherical transform commutes with negation of `f`. -/
+@[simp]
+theorem sphericalTransform_neg : μ.sphericalTransform φ (-f) = -μ.sphericalTransform φ f := by
+  simp [sphericalTransform_def, integral_neg]
+
+/-- The spherical transform is additive in `f` when both integrands are integrable. -/
+theorem sphericalTransform_add (hf : Integrable (fun x ↦ f x * φ x⁻¹) μ)
+    (hg : Integrable (fun x ↦ g x * φ x⁻¹) μ) :
+    μ.sphericalTransform φ (f + g) = μ.sphericalTransform φ f + μ.sphericalTransform φ g := by
+  simp only [sphericalTransform_def, Pi.add_apply, add_mul]
+  exact integral_add hf hg
+
+/-- The spherical transform commutes with subtraction in `f` when both integrands are
+integrable. -/
+theorem sphericalTransform_sub (hf : Integrable (fun x ↦ f x * φ x⁻¹) μ)
+    (hg : Integrable (fun x ↦ g x * φ x⁻¹) μ) :
+    μ.sphericalTransform φ (f - g) = μ.sphericalTransform φ f - μ.sphericalTransform φ g := by
+  simp only [sphericalTransform_def, Pi.sub_apply, sub_mul]
+  exact integral_sub hf hg
+
+/-- The spherical transform depends only on the `μ`-a.e. class of `f`. -/
+theorem sphericalTransform_congr_ae (h : f =ᵐ[μ] g) :
+    μ.sphericalTransform φ f = μ.sphericalTransform φ g :=
+  integral_congr_ae (h.mono fun x hx ↦ by simp only [hx])
+
+end
 
 end MeasureTheory.Measure
 
@@ -171,8 +216,10 @@ theorem mconvolution_eq_smul (hK : IsCompact (K : Set G)) (hφ : K.IsSphericalFu
   ext x
   -- Translating by `k⁻¹` on the left: `(f ⋆ₘ[μ] φ) x = ∫ y, f y * φ (y⁻¹ * k * x) ∂μ`.
   have hk (k : K) : ∫ y, f y * φ (y⁻¹ * k * x) ∂μ = (f ⋆ₘ[μ] φ) x := by
-    rw [mconvolution_def, ← integral_mul_left_eq_self (fun y ↦ f y * φ (y⁻¹ * x)) ((k : G)⁻¹)]
-    simp [hfK _ (inv_mem k.property), mul_assoc]
+    have := congrFun (mconvolution_comp_mul_left (f := f) (g := φ) (μ := μ) (k : G)) x
+    simp only [hfK _ k.property, mconvolution_def] at this
+    rw [mconvolution_def]
+    simpa [mul_assoc] using this
   -- The integrand `(k, y) ↦ f y * φ (y⁻¹ * k * x)` on `K × G` is continuous with compact support.
   have hc : Continuous (Function.uncurry fun (k : K) (y : G) ↦ f y * φ (y⁻¹ * k * x)) := by
     have := hφ.continuous
@@ -189,7 +236,8 @@ theorem mconvolution_eq_smul (hK : IsCompact (K : Set G)) (hφ : K.IsSphericalFu
       exact integral_congr_ae (.of_forall fun y ↦ by
         simp only [integral_const_mul, hφ.integral_eq_mul]
         ring)
-    _ = (μ.sphericalTransform φ f • φ) x := (rfl)
+    _ = (μ.sphericalTransform φ f • φ) x := by
+      rw [Pi.smul_apply, smul_eq_mul, Measure.sphericalTransform_def]
 
 /-- **Multiplicativity of the spherical transform.** For compact `K`, a spherical function `φ`, a
 left invariant measure `μ` that is finite on compact sets, and continuous compactly supported
@@ -204,19 +252,17 @@ theorem sphericalTransform_mconvolution (hK : IsCompact (K : Set G))
   -- The inner integral is the convolution `h ⋆ₘ[μ] φ` at `y⁻¹`.
   have hin (y : G) :
       ∫ x, h (y⁻¹ * x) * φ x⁻¹ ∂μ = μ.sphericalTransform φ h * φ y⁻¹ := by
-    have := congrFun (hφ.mconvolution_eq_smul hK hh h'h hhK (μ := μ)) y⁻¹
-    rw [← integral_mul_left_eq_self _ y]
-    simpa [mconvolution_def] using this
+    have := congrFun (mconvolution_comp_mul_left (f := h) (g := φ) (μ := μ) y⁻¹) 1
+    rw [mul_one, hφ.mconvolution_eq_smul hK hh h'h hhK, mconvolution_def] at this
+    simpa using this.symm
   -- The integrand `(x, y) ↦ f y * h (y⁻¹ * x) * φ x⁻¹` is continuous with compact support.
   have hc : Continuous (Function.uncurry fun x y : G ↦ f y * h (y⁻¹ * x) * φ x⁻¹) := by
     have := hφ.continuous
     fun_prop
-  have hs : HasCompactSupport (Function.uncurry fun x y : G ↦ f y * h (y⁻¹ * x) * φ x⁻¹) := by
-    refine HasCompactSupport.intro ((h'f.mul h'h).prod h'f) fun p hp ↦ ?_
-    by_contra hne
-    simp only [Function.uncurry, mul_eq_zero, not_or] at hne
-    refine hp ⟨?_, subset_tsupport _ hne.1.1⟩
-    simpa using mul_mem_mul (subset_tsupport _ hne.1.1) (subset_tsupport _ hne.1.2)
+  have hs : HasCompactSupport (Function.uncurry fun x y : G ↦ f y * h (y⁻¹ * x) * φ x⁻¹) :=
+    TauCeti.hasCompactSupport_uncurry_of_inv_mul_mem h'f h'h fun _ _ hne ↦
+      TauCeti.mem_tsupport_and_inv_mul_mem_tsupport hne (by intro h0; simp [h0])
+        (by intro h0; simp [h0])
   simp only [Measure.sphericalTransform_def, mconvolution_def, ← integral_mul_const]
   rw [integral_integral_swap_of_hasCompactSupport hc hs]
   simp only [mul_assoc, integral_const_mul, hin]
