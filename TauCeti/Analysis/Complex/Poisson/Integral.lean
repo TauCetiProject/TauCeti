@@ -178,10 +178,10 @@ theorem integral_poissonKernel_toCircle {T : ℝ} [Fact (0 < T)] {w : ℂ} (hw :
   rw [h, circleAverage_poissonKernel (by simpa using hw)]
 
 /-- For `|r| ≠ 1` the Herglotz–Riesz kernel `(1 + z) / (1 - z)` is continuous on `|z| = |r|`. -/
-theorem continuous_herglotzRieszKernel_mul_toCircle_one {r : ℝ} (hr : |r| ≠ 1) :
-    Continuous fun s : AddCircle (1 : ℝ) ↦
+theorem continuous_herglotzRieszKernel_mul_toCircle_one {T r : ℝ} (hr : |r| ≠ 1) :
+    Continuous fun s : AddCircle T ↦
       herglotzRieszKernel 0 (r * AddCircle.toCircle s) 1 := by
-  have hz : Continuous fun s : AddCircle (1 : ℝ) ↦ (r : ℂ) * AddCircle.toCircle s :=
+  have hz : Continuous fun s : AddCircle T ↦ (r : ℂ) * AddCircle.toCircle s :=
     continuous_const.mul (continuous_subtypeVal.comp AddCircle.continuous_toCircle)
   simp only [herglotzRieszKernel_def, sub_zero]
   refine (continuous_const.add hz).div (continuous_const.sub hz) fun s ↦ sub_ne_zero.2 fun h ↦ hr ?_

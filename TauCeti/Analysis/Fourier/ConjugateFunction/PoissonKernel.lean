@@ -30,6 +30,10 @@ the kernel `Q_r(t)` tends to `cot (πt)`, the kernel of the conjugate function o
 
 For `r ≠ 1`, the Poisson integral `P_r ∗ f` is `TauCeti.poissonDilation r f`.
 
+Taking imaginary parts on the unit circle gives the Fourier series `∑ m : ℤ, σ m * r ^ |m| * e_m` of
+the conjugate Poisson kernel, where `σ m = -i sign(m)` is the symbol `Int.periodicHilbertSymbol` of
+the periodic Hilbert transform (`TauCeti.hasSum_fourier_im_herglotzRieszKernel`).
+
 ## Main definitions
 
 * `TauCeti.circleConjugatePoissonKernel`: the kernel `Q_r(t)`.
@@ -122,17 +126,14 @@ theorem herglotzRieszKernel_mul_toCircle_one (r t : ℝ) :
   · -- The real part is the Poisson kernel, and `‖1 - r z‖ = ‖z - r‖` on the unit circle.
     have hn : ‖(1 : ℂ) - r * z‖ = ‖(z : ℂ) - r‖ := by
       rw [norm_sub_ofReal_mul_eq_norm_ofReal_mul_sub (by simp), mul_one, norm_sub_rev]
-    rw [← Function.comp_apply (f := re), ← poissonKernel_eq_re_herglotzRieszKernel,
-      poissonKernel_def, poissonKernel_def]
-    simp only [sub_zero, hn, norm_one, norm_mul, Circle.norm_coe, mul_one, add_re, ofReal_re,
-      re_ofReal_mul, I_re, mul_zero, add_zero]
+    rw [← Function.comp_apply (f := re), ← poissonKernel_eq_re_herglotzRieszKernel]
+    simp only [add_re, ofReal_re, re_ofReal_mul, I_re, mul_zero, add_zero]
+    simp [poissonKernel_def, hn]
   · have hsq : normSq (1 - r * z) = 1 - 2 * r * Real.cos (2 * π * t) + r ^ 2 := by
-      rw [normSq_sub, normSq_one, normSq_mul, normSq_ofReal, Circle.normSq_coe, one_mul, conj_re,
-        re_ofReal_mul, hre]
+      simp [normSq_sub, hre]
       ring
-    simp only [herglotzRieszKernel_def, sub_zero, div_im, hsq, add_im, sub_im, add_re, sub_re,
-      one_re, one_im, re_ofReal_mul, hre, him, circleConjugatePoissonKernel_def,
-      ofReal_re, ofReal_im, mul_im, I_re, I_im]
+    simp only [add_im, ofReal_im, im_ofReal_mul, I_im, mul_one, zero_add]
+    simp [herglotzRieszKernel_def, div_im, hsq, hre, him, circleConjugatePoissonKernel_def]
     ring
 
 /-- The conjugate Poisson kernel is the imaginary part of the Herglotz–Riesz kernel. -/
@@ -176,6 +177,45 @@ theorem hasSum_circleConjugatePoissonKernel {r : ℝ} (hr : |r| < 1) (t : ℝ) :
   · push_cast
     ring_nf
 
+open scoped ComplexConjugate in
+/-- For `|r| < 1`, the imaginary part of the Herglotz–Riesz kernel on the circle has Fourier
+coefficients `-i sign(m) r^{|m|}`: they are the symbol of the periodic Hilbert transform times
+`r^{|m|}`. -/
+theorem hasSum_fourier_im_herglotzRieszKernel {T r : ℝ} (hr : |r| < 1)
+    (s : AddCircle T) :
+    HasSum (fun m : ℤ ↦ AddCircle.fourier m s • (Int.periodicHilbertSymbol m * (r : ℂ) ^ m.natAbs))
+      ((herglotzRieszKernel 0 (r * AddCircle.toCircle s) 1).im : ℂ) := by
+  have h := (hasSum_herglotzRieszKernel (c := 0) (z := 1)
+    (w := r * AddCircle.toCircle s) (by simpa using hr)).mul_left (-I / 2)
+  simp only [sub_zero, div_one] at h
+  set w : ℂ := r * AddCircle.toCircle s with hw
+  set g : ℤ → ℂ := fun m ↦
+    AddCircle.fourier m s • (Int.periodicHilbertSymbol m * (r : ℂ) ^ m.natAbs) with hg
+  have hpos (n : ℕ) : g (n + 1 : ℕ) = -I / 2 * (2 * w ^ (n + 1)) := by
+    have hσ : Int.periodicHilbertSymbol (n + 1 : ℕ) = -I :=
+      Int.periodicHilbertSymbol_of_pos (by positivity)
+    simp only [hg, fourier_apply_eq_coe_toCircle_zpow, hσ, zpow_natCast, Int.natAbs_natCast,
+      hw, mul_pow, smul_eq_mul]
+    ring
+  have hneg (n : ℕ) : g (-(n + 1 : ℤ)) = conj (g (n + 1 : ℕ)) := by
+    rw [← Nat.cast_add_one]
+    simp only [hg, AddCircle.fourier_neg, Int.periodicHilbertSymbol_neg, Int.natAbs_neg,
+      smul_eq_mul, map_mul, map_pow, conj_ofReal, Int.conj_periodicHilbertSymbol]
+  have h1 : HasSum (fun n : ℕ ↦ g (n + 1 : ℕ)) (-I / 2 * (herglotzRieszKernel 0 w 1 - 1)) := by
+    simpa only [hpos] using h
+  have h0 : HasSum (fun n : ℕ ↦ g n) (-I / 2 * (herglotzRieszKernel 0 w 1 - 1)) := by
+    refine (hasSum_nat_add_iff' 1).1 ?_
+    simpa [hg] using h1
+  have h2 : HasSum (fun n : ℕ ↦ g (-(n + 1 : ℤ)))
+      (conj (-I / 2 * (herglotzRieszKernel 0 w 1 - 1))) := by
+    simpa only [hneg, Function.comp_def] using h1.map (starRingEnd ℂ) continuous_conj
+  have hre : (-I / 2 * (herglotzRieszKernel 0 w 1 - 1)).re =
+      (herglotzRieszKernel 0 w 1).im / 2 := by
+    simp
+    ring
+  convert h0.of_nat_of_neg_add_one h2 using 1
+  rw [add_conj, hre, ofReal_mul, ofReal_div, ofReal_ofNat, mul_div_cancel₀ _ two_ne_zero]
+
 /-- **The Fourier series of the conjugate Poisson kernel**: for `|r| < 1`,
 `Q_r(t) = ∑_{m ∈ ℤ} -i sign(m) r^{|m|} e^{2πimt}`, where `-i sign(m)` is
 `Int.periodicHilbertSymbol m`. -/
@@ -209,7 +249,7 @@ theorem integral_circleConjugatePoissonKernel_smul_fourier {r : ℝ} (hr : |r| <
         AddCircle.fourier m (x - (t : AddCircle (1 : ℝ))) =
       Int.periodicHilbertSymbol m * (r : ℂ) ^ m.natAbs * AddCircle.fourier m x := by
   have h := congrFun (AddCircle.fourierCoeff_eq_of_hasSum
-    (hasSum_fourier_im_herglotzRieszKernel hr)) m
+    (hasSum_fourier_im_herglotzRieszKernel (T := 1) hr)) m
   rw [setIntegral_circleConjugatePoissonKernel_smul, ← h, mul_comm, ← smul_eq_mul,
     ← integral_fourier_smul_sub_eq, ← integral_sub_left_eq_self _ AddCircle.haarAddCircle x]
   simp only [sub_sub_cancel, real_smul, smul_eq_mul, mul_comm]
@@ -251,7 +291,7 @@ theorem integral_herglotzRieszKernel_mul_toCircle_smul {r : ℝ} (hr : r ≠ 1)
   by_cases hr' : r = -1
   · -- The Poisson kernel vanishes, so there is only one term.
     simp [hr', poissonKernel_def]
-  have hK := continuous_herglotzRieszKernel_mul_toCircle_one (r := r) (by grind)
+  have hK := continuous_herglotzRieszKernel_mul_toCircle_one (T := 1) (r := r) (by grind)
   have hint {φ : AddCircle (1 : ℝ) → ℝ} (hφ : Continuous φ) :
       Integrable (fun s ↦ φ s • f (x - s)) AddCircle.haarAddCircle :=
     ((HasCompactSupport.of_compactSpace φ).convolutionExists_left
