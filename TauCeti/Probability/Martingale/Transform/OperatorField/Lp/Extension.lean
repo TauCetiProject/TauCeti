@@ -58,8 +58,7 @@ finite tests makes the truncations a Cauchy net in `Lᵖ`. Their limit does not 
 of `f` and `c`, which are unique almost everywhere, and it is additive and homogeneous in `u`
 because the truncations are. Since `u` and `w` generate the same family `f`, the limit factors
 through `w`. Uniqueness follows from this factorization and the density of the terminal values of
-finite tests among the `ℱ₊`-measurable functions in `Lᵖ`
-(`TauCeti.mem_closure_setOf_ae_eq_martingaleOnCover`).
+finite tests among the `ℱ₊`-measurable functions in `Lᵖ` (`TauCeti.eq_of_forall_finiteTest`).
 
 ## References
 
@@ -374,18 +373,6 @@ private theorem finiteTest_truncation_ae_eq {a b : ℤ} {g : ℤ → Ω → E}
         (martingaleTransform_ae_eq_of_constant_after (n := t.2) ht.2
           fun j hj ↦ hgb j (mem_Icc.1 hj).1))
 
-/-- Two continuous linear maps on `Lᵖ`, `1 < p < ∞`, that agree almost everywhere on the terminal
-values of finite tests agree at every element of `Lᵖ` that is measurable for `⨆ j, ℱ j`. -/
-private theorem eq_of_forall_finiteTest [SigmaFiniteFiltration μ ℱ] [Fact (1 ≤ p)]
-    (hp : 1 < p) (hp_top : p ≠ ∞) {S T : Lp E p μ →L[ℝ] Lp Y p μ}
-    (hST : ∀ ⦃a b : ℤ⦄, a ≤ b → ∀ ⦃g : ℤ → Ω → E⦄, MartingaleOnCover g ℱ μ →
-      (∀ j ≤ a, g j = g a) → (∀ j, b ≤ j → g j = g b) → ∀ u : Lp E p μ, u =ᵐ[μ] g b →
-      S u =ᵐ[μ] T u) {w : Lp E p μ} (hw : AEStronglyMeasurable[⨆ j, ℱ j] w μ) : S w = T w := by
-  refine Set.EqOn.closure ?_ S.continuous T.continuous
-    (mem_closure_setOf_ae_eq_martingaleOnCover hp hp_top hw)
-  rintro u ⟨_, _, hab, _, hg, hga, hgb, hu⟩
-  exact Lp.ext (hST hab hg hga hgb u hu)
-
 /-- **Extension of a martingale transform to `Lᵖ`.** Let the measure be σ-finite on every level
 of a filtration `ℱ` indexed by `ℤ`, let `1 < p < ∞`, and let `z`, `v` be coefficient fields whose
 martingale transform satisfies `‖T g‖_p ≤ K ‖g b‖_p` on every finite test `g` on a window
@@ -462,8 +449,8 @@ theorem exists_Lp_extension_martingaleTransform [SigmaFiniteFiltration μ ℱ] [
     ext1 u
     obtain ⟨w, hw, -⟩ := exists_isRelativeCondExp_iSup (ℱ := ℱ) u
     rw [hSfac u w hw, hfac u w hw]
-    exact eq_of_forall_finiteTest hp hp_top
-      (fun _ _ hab _ hg hga hgb u hu ↦ (hS hab hg hga hgb u hu).trans
+    exact eq_of_forall_finiteTest hp hp_top S.continuous T.continuous
+      (fun _ _ hab _ hg hga hgb u hu ↦ Lp.ext <| (hS hab hg hga hgb u hu).trans
         (hagree hab hg (fun j hj ↦ .of_eq (hga j hj)) (fun j hj ↦ .of_eq (hgb j hj)) u hu).symm)
       hw.aestronglyMeasurable
   · -- The ordered limits.

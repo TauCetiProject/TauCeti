@@ -12,11 +12,13 @@ import TauCeti.MeasureTheory.Function.Lp.BochnerDual
 # Operator norms under the integral pairing of Bochner spaces
 
 Let `p` and `q` be Hölder conjugate exponents. The integral pairing
-`TauCeti.bochnerDualMap 𝕜 X μ p q` embeds `L^q(μ; X⋆)` isometrically into the dual of `Lᵖ(μ; X)`,
-and `L^q(μ; X⋆)` norms `Lᵖ(μ; X)`. Hence bounded operators `T : Lᵖ(μ; X) → Lᵖ(ν; Y)` and
-`T' : L^q(ν; Y⋆) → L^q(μ; X⋆)` that are transposes of each other under the pairings have the same
-operator norm (`TauCeti.norm_eq_of_bochnerDualMap_apply_eq`). Neither fibre needs to be reflexive,
-and the embeddings need not be onto.
+`TauCeti.bochnerDualMap 𝕜 X μ p q` embeds `L^q(μ; X⋆)` isometrically into the dual of `Lᵖ(μ; X)` if
+`p ≠ 1` or `μ` is σ-finite, and `L^q(ν; Y⋆)` norms `Lᵖ(ν; Y)` if `p ≠ ∞` or `ν` is σ-finite. Hence,
+if `μ` is σ-finite when `p = 1` and `ν` is σ-finite when `p = ∞`, bounded operators
+`T : Lᵖ(μ; X) → Lᵖ(ν; Y)` and `T' : L^q(ν; Y⋆) → L^q(μ; X⋆)` that are transposes of each other under
+the pairings have the same operator norm (`TauCeti.norm_eq_of_bochnerDualMap_apply_eq`). For
+`1 < p < ∞` both measures are arbitrary. Neither fibre needs to be reflexive, and the embeddings
+need not be onto.
 
 ## References
 
@@ -35,12 +37,12 @@ variable {𝕜 R S X Y : Type*} [RCLike 𝕜] [MeasurableSpace S] {μ : Measure 
   {ν : Measure R} [NormedAddCommGroup X] [NormedSpace 𝕜 X] [NormedAddCommGroup Y]
   [NormedSpace 𝕜 Y] {p q : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ q)] [q.HolderConjugate p]
 
-/-- **Operators in duality have equal norms.** Let `p` and `q` be Hölder conjugate, and let
-`T : Lᵖ(μ; X) → Lᵖ(ν; Y)` and `T' : L^q(ν; Y⋆) → L^q(μ; X⋆)` be bounded operators with
-`∫ (T' g) f dμ = ∫ g (T f) dν` for all `g ∈ L^q(ν; Y⋆)` and `f ∈ Lᵖ(μ; X)`. Then `‖T'‖ = ‖T‖`.
-Thus the restriction of the Banach adjoint of `T` to the embedded space `L^q(ν; Y⋆)` has the norm
-of `T`, although `L^q(ν; Y⋆)` can be a proper subspace of the dual of `Lᵖ(ν; Y)`. The measures are
-arbitrary for `1 < p < ∞`. -/
+/-- **Operators in duality have equal norms.** Let `p` and `q` be Hölder conjugate. Assume that `μ`
+is σ-finite if `p = 1` and that `ν` is σ-finite if `p = ∞`; for `1 < p < ∞` both measures are
+arbitrary. Let `T : Lᵖ(μ; X) → Lᵖ(ν; Y)` and `T' : L^q(ν; Y⋆) → L^q(μ; X⋆)` be bounded operators
+with `∫ (T' g) f dμ = ∫ g (T f) dν` for all `g ∈ L^q(ν; Y⋆)` and `f ∈ Lᵖ(μ; X)`. Then
+`‖T'‖ = ‖T‖`. Thus the restriction of the Banach adjoint of `T` to the embedded space `L^q(ν; Y⋆)`
+has the norm of `T`, although `L^q(ν; Y⋆)` can be a proper subspace of the dual of `Lᵖ(ν; Y)`. -/
 theorem norm_eq_of_bochnerDualMap_apply_eq (hμ : p ≠ 1 ∨ SigmaFinite μ)
     (hν : p ≠ ∞ ∨ SigmaFinite ν) {T : Lp X p μ →L[𝕜] Lp Y p ν}
     {T' : Lp (StrongDual 𝕜 Y) q ν →L[𝕜] Lp (StrongDual 𝕜 X) q μ}

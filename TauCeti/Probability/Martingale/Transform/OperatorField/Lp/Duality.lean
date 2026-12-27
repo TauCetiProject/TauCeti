@@ -7,12 +7,13 @@ module
 
 public import TauCeti.MeasureTheory.Function.ConditionalExpectation.Duality
 public import TauCeti.Probability.Martingale.Transform.OperatorField.Adjoint
+import TauCeti.MeasureTheory.Function.ConditionalExpectation.LpOperator
 import TauCeti.MeasureTheory.Function.ConditionalExpectation.OperatorField
 import TauCeti.MeasureTheory.Function.Lp.BochnerDual.OperatorNorm
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.OperatorField
 import TauCeti.Probability.Martingale.Convergence.Generated
 import TauCeti.Probability.Martingale.Transform.OperatorField.FiniteTestDuality
-import TauCeti.Probability.Martingale.Transform.OperatorField.LpExtension
+import TauCeti.Probability.Martingale.Transform.OperatorField.Lp.Extension
 
 /-!
 # The adjoint of a martingale transform on `Lᵖ`
@@ -31,16 +32,15 @@ for `T` and `L^q(Ω; Y⋆)` for `T*`, that factors through the relative conditio
 `ℱ₊ = ⨆ j, ℱ j` (`TauCeti.exists_Lp_extension_martingaleTransform`). This file identifies the
 second extension with the restriction of the Banach adjoint of the first.
 
-* `TauCeti.forall_finiteTest_eLpNorm_adjoint_le_iff`: a constant bounds `T` on all finite tests in
-  `Lᵖ` if and only if it bounds `T*` on all finite tests in `L^q`.
-* `TauCeti.bochnerDualMap_apply_of_ae_eq_martingaleTransform`: the extensions satisfy
+* `TauCeti.bochnerDualMap_apply_eq_of_ae_eq_martingaleTransform_adjoint`: the extensions satisfy
   `∫ ⟪T* g, f⟫ = ∫ ⟪g, T f⟫` for all `g ∈ L^q(Ω; Y⋆)` and `f ∈ Lᵖ(Ω; E)`.
-* `TauCeti.norm_eq_of_ae_eq_martingaleTransform`: the extensions have the same operator norm. If
-  the filtration generates the σ-algebra of `Ω`, agreement with the two transforms on finite tests
-  is enough (`TauCeti.norm_eq_of_ae_eq_martingaleTransform_of_iSup_eq`).
+* `TauCeti.norm_eq_of_ae_eq_martingaleTransform_adjoint`: the extensions have the same operator
+  norm. If the filtration generates the σ-algebra of `Ω`, agreement with the two transforms on
+  finite tests is enough (`TauCeti.norm_eq_of_ae_eq_martingaleTransform_adjoint_of_iSup_eq`).
 * `TauCeti.exists_Lp_extension_martingaleTransform_adjoint`: a bound for `T` on finite tests in
   `Lᵖ` gives both extensions, with this pairing and equal norms, when the adjoint coefficients have
-  strongly measurable orbits.
+  strongly measurable orbits. The bound for `T*` comes from
+  `TauCeti.forall_finiteTest_eLpNorm_martingaleTransform_adjoint_le_iff`.
 
 Neither fibre is assumed reflexive, and the dual of `Y` need not have the Radon–Nikodým property,
 so `L^q(Ω; Y⋆)` may be a proper subspace of the dual of `Lᵖ(Ω; Y)`.
@@ -49,13 +49,14 @@ so `L^q(Ω; Y⋆)` may be a proper subspace of the dual of `Lᵖ(Ω; Y)`.
 
 The pairing holds on finite tests by
 `TauCeti.integral_martingaleTransform_adjoint_pairing_of_memLp`, after extending both tests to a
-common window. The terminal values of finite tests are dense among the `ℱ₊`-measurable functions
-(`TauCeti.mem_closure_setOf_ae_eq_martingaleOnCover`), and both sides are continuous, so the pairing
-holds for `ℱ₊`-measurable `f` and `g`. For general `f` and `g` both are replaced by their relative
-conditional expectations on `ℱ₊`. For the operator `T` this uses that its values are
-`ℱ₊`-measurable (`TauCeti.aestronglyMeasurable_iSup_of_ae_eq_martingaleTransform`). The adjoint
-coefficients are not assumed measurable for the dual norm, so for `T*` only the scalar functions
-`ω ↦ (T* g) ω x` are used, which are `ℱ₊`-measurable. The norms agree because `L^q(Ω; Y⋆)` norms
+common window. Continuous maps that agree on finite tests agree at all `ℱ₊`-measurable functions
+(`TauCeti.eq_of_forall_finiteTest`), so the pairing holds for `ℱ₊`-measurable `f` and `g`. General
+`f` and `g` are replaced by their relative conditional expectations on `ℱ₊`. To see that this
+changes neither `∫ ⟪T* g, f⟫` nor `∫ ⟪g, T f⟫`, it is again enough to let the operator act on a
+finite test. The transform `T f` of a finite test is `ℱ₊`-measurable. The adjoint coefficients are
+not assumed measurable for the dual norm, so for `T* g` only the scalar functions
+`ω ↦ (T* g) ω x` are `ℱ₊`-measurable, which is enough by
+`TauCeti.bochnerDualMap_apply_eq_of_isRelativeCondExp`. The norms agree because `L^q(Ω; Y⋆)` norms
 `Lᵖ(Ω; Y)` and `Lᵖ(Ω; E)` norms `L^q(Ω; E⋆)` (`TauCeti.norm_eq_of_bochnerDualMap_apply_eq`).
 
 ## References
@@ -77,75 +78,6 @@ variable {Ω E Y : Type*} {m : MeasurableSpace Ω} {μ : Measure Ω}
   {ℱ : Filtration ℤ m} [SigmaFiniteFiltration μ ℱ]
   {z : Ω → E →L[ℝ] Y} {v : ℤ → Ω → E →L[ℝ] Y} {p q : ℝ≥0∞}
 
-/-! ### Finite tests -/
-
-/-- **The transform and its adjoint have the same bounds on finite tests.** Let `1 < p, q < ∞` be
-conjugate exponents. Let the orbits of `z` be strongly measurable for the tail σ-algebra and those
-of each `v j` at time `j - 1`, with essential bounds `‖z ω x‖ ≤ C ‖x‖` and `‖v j ω x‖ ≤ C_j ‖x‖`,
-and let the orbits `ω ↦ ℓ ∘ z ω` and `ω ↦ ℓ ∘ v j ω` of the adjoint coefficients be strongly
-measurable for the tail σ-algebra and at time `j`. Then `‖T* g‖_q ≤ K ‖g b‖_q` for all finite tests
-`g` with values in the dual of `Y` if and only if `‖T f‖_p ≤ K ‖f b‖_p` for all finite tests `f`
-with values in `E`. -/
-theorem forall_finiteTest_eLpNorm_adjoint_le_iff [q.HolderConjugate p] (hp : 1 < p)
-    (hp_top : p ≠ ∞)
-    (hz : ∀ x, StronglyMeasurable[⨅ j, ℱ j] fun ω ↦ z ω x)
-    (hzC : ∃ C, ∀ x, ∀ᵐ ω ∂μ, ‖z ω x‖ ≤ C * ‖x‖)
-    (hv : ∀ j x, StronglyMeasurable[ℱ (j - 1)] fun ω ↦ v j ω x)
-    (hvC : ∀ j, ∃ C, ∀ x, ∀ᵐ ω ∂μ, ‖v j ω x‖ ≤ C * ‖x‖)
-    (hz' : ∀ l : StrongDual ℝ Y, StronglyMeasurable[⨅ j, ℱ j] fun ω ↦ l.comp (z ω))
-    (hv' : ∀ j (l : StrongDual ℝ Y), StronglyMeasurable[ℱ j] fun ω ↦ l.comp (v j ω)) {K : ℝ≥0} :
-    (∀ ⦃a b : ℤ⦄, a ≤ b → ∀ ⦃g : ℤ → Ω → StrongDual ℝ Y⦄, MartingaleOnCover g ℱ μ →
-      (∀ j ≤ a, g j = g a) → (∀ j, b ≤ j → g j = g b) → MemLp (g b) q μ →
-      eLpNorm (martingaleTransform (fun ω ↦ ContinuousLinearMap.precomp ℝ (z ω))
-        (fun j ω ↦ ContinuousLinearMap.precomp ℝ (v j ω)) a g b) q μ ≤ K * eLpNorm (g b) q μ) ↔
-    ∀ ⦃a b : ℤ⦄, a ≤ b → ∀ ⦃f : ℤ → Ω → E⦄, MartingaleOnCover f ℱ μ →
-      (∀ j ≤ a, f j = f a) → (∀ j, b ≤ j → f j = f b) → MemLp (f b) p μ →
-      eLpNorm (martingaleTransform z v a f b) p μ ≤ K * eLpNorm (f b) p μ := by
-  have : p.HolderConjugate q := .symm
-  have hq : 1 < q := (ENNReal.HolderConjugate.one_le q p).lt_of_ne'
-    ((ENNReal.HolderConjugate.ne_top_iff_ne_one p q).1 hp_top)
-  have hq_top : q ≠ ∞ := (ENNReal.HolderConjugate.ne_top_iff_ne_one q p).2 hp.ne'
-  refine ⟨fun hK a b hab f hf hfa _ hfb ↦ ?_, fun hK a b hab g hg hga _ hgb ↦ ?_⟩
-  · exact eLpNorm_martingaleTransform_le_of_adjoint_finiteTest_bound hq hq_top hz hzC
-      (fun j _ ↦ hv j) (fun j _ ↦ hvC j) (fun _ ha' ↦ hK (ha'.trans hab)) hf hab
-      (fun j hj ↦ .of_eq (hfa j hj)) hfb
-  · exact eLpNorm_martingaleTransform_adjoint_le_of_finiteTest_bound hp hp_top hz hzC
-      (fun j _ ↦ hv j) (fun j _ ↦ hvC j) (fun l ↦ (hz' l).mono (iInf_le _ a)) (fun j _ ↦ hv' j)
-      (fun _ ha' ↦ hK (ha'.trans hab)) hg hab (fun j hj ↦ .of_eq (hga j hj)) hgb
-
-/-! ### Measurability of the extensions -/
-
-/-- **The extended transform takes `⨆ j, ℱ j`-measurable values.** Let `1 < p < ∞`, let the orbits
-of the coefficients be strongly measurable for `⨆ j, ℱ j`, and let `T` be a continuous linear
-operator on `Lᵖ` that agrees with the martingale transform on finite tests and factors through the
-relative conditional expectation on `⨆ j, ℱ j`. Then `T u` is almost everywhere strongly measurable
-for `⨆ j, ℱ j`, for every `u ∈ Lᵖ`. -/
-theorem aestronglyMeasurable_iSup_of_ae_eq_martingaleTransform [CompleteSpace Y] [Fact (1 ≤ p)]
-    (hp : 1 < p) (hp_top : p ≠ ∞)
-    (hz : ∀ x, StronglyMeasurable[⨆ j, ℱ j] fun ω ↦ z ω x)
-    (hv : ∀ j x, StronglyMeasurable[⨆ j, ℱ j] fun ω ↦ v j ω x)
-    {T : Lp E p μ →L[ℝ] Lp Y p μ}
-    (hT : ∀ ⦃a b : ℤ⦄, a ≤ b → ∀ ⦃f : ℤ → Ω → E⦄, MartingaleOnCover f ℱ μ →
-      (∀ j ≤ a, f j = f a) → (∀ j, b ≤ j → f j = f b) → ∀ u : Lp E p μ,
-      u =ᵐ[μ] f b → T u =ᵐ[μ] martingaleTransform z v a f b)
-    (hT₀ : ∀ u w : Lp E p μ, IsRelativeCondExp (iSup_le ℱ.le) μ u w → T u = T w)
-    (u : Lp E p μ) : AEStronglyMeasurable[⨆ j, ℱ j] (T u) μ := by
-  have : SigmaFinite (μ.trim (iSup_le ℱ.le)) := sigmaFiniteTrim_mono _ (le_iSup ℱ 0)
-  have hw := isRelativeCondExp_relativeCondExpLpCLM (𝕜 := ℝ) (iSup_le ℱ.le) u
-  -- The measurable classes are the fixed points of the relative conditional expectation.
-  rw [← relativeCondExpLpCLM_eq_self_iff (𝕜 := ℝ) (iSup_le ℱ.le), hT₀ u _ hw]
-  refine Set.EqOn.closure (f := fun w ↦ relativeCondExpLpCLM ℝ p (iSup_le ℱ.le) (T w)) (g := T) ?_
-    (by fun_prop) T.continuous
-    (mem_closure_setOf_ae_eq_martingaleOnCover hp hp_top hw.aestronglyMeasurable)
-  rintro w ⟨a, b, hab, f, hf, hfa, hfb, hwf⟩
-  refine (relativeCondExpLpCLM_eq_self_iff _).2 (AEStronglyMeasurable.congr
-    (StronglyMeasurable.aestronglyMeasurable ?_) (hT hab hf hfa hfb w hwf).symm)
-  have hfm (j : ℤ) : StronglyMeasurable[⨆ j, ℱ j] (f j) :=
-    (hf.stronglyAdapted j).mono (le_iSup ℱ j)
-  rw [funext (martingaleTransform_apply z v a f b)]
-  exact ((hfm a).clm_apply_of_forall hz).add (Finset.stronglyMeasurable_fun_sum _ fun j _ ↦
-    ((hfm j).sub (hfm (j - 1))).clm_apply_of_forall (hv j))
-
 omit [CompleteSpace E] [SigmaFiniteFiltration μ ℱ] in
 /-- The orbits of the adjoint transform of a dual-valued martingale are measurable for
 `⨆ j, ℱ j`, although the adjoint coefficients need not be measurable for the dual norm. -/
@@ -162,22 +94,6 @@ private theorem stronglyMeasurable_martingaleTransform_adjoint_apply
     ContinuousLinearMap.precomp_apply, ContinuousLinearMap.comp_apply]
   exact ((hgm a).clm_apply (hz x)).add (Finset.stronglyMeasurable_fun_sum _ fun j _ ↦
     ((hgm j).sub (hgm (j - 1))).clm_apply (hv j x))
-
-/-- Pairing a class represented by a field `φ` of functionals with `⨆ j, ℱ j`-measurable orbits
-does not distinguish `f ∈ Lᵖ` from a relative conditional expectation `u` on `⨆ j, ℱ j`. The field
-need not be `⨆ j, ℱ j`-measurable for the dual norm. -/
-private theorem bochnerDualMap_apply_eq_of_isRelativeCondExp [Fact (1 ≤ p)] [Fact (1 ≤ q)]
-    [q.HolderConjugate p] {φ : Ω → StrongDual ℝ E}
-    (hφ : ∀ x, StronglyMeasurable[⨆ j, ℱ j] fun ω ↦ φ ω x) {w : Lp (StrongDual ℝ E) q μ}
-    (hw : w =ᵐ[μ] φ) {f u : Lp E p μ} (hu : IsRelativeCondExp (iSup_le ℱ.le) μ f u) :
-    bochnerDualMap ℝ E μ p q w u = bochnerDualMap ℝ E μ p q w f := by
-  have : SigmaFinite (μ.trim (iSup_le ℱ.le)) := sigmaFiniteTrim_mono _ (le_iSup ℱ 0)
-  have h := hu.clm_apply_of_forall ((Lp.memLp f).sigmaIntegrable (iSup_le ℱ.le) Fact.out) hφ
-  rw [bochnerDualMap_apply_of_ae_eq hw .rfl, bochnerDualMap_apply_of_ae_eq hw .rfl]
-  simpa only [setIntegral_univ] using h.setIntegral_eq_of_integrableOn MeasurableSet.univ
-    (((memLp_congr_ae hw).1 (Lp.memLp w)).integrable_apply (Lp.memLp f)).integrableOn
-
-/-! ### The adjoint operator -/
 
 variable [Fact (1 ≤ p)] [Fact (1 ≤ q)] [q.HolderConjugate p]
   {T : Lp E p μ →L[ℝ] Lp Y p μ} {T' : Lp (StrongDual ℝ Y) q μ →L[ℝ] Lp (StrongDual ℝ E) q μ}
@@ -226,7 +142,7 @@ martingale transform and with the transform with the pointwise adjoint coefficie
 factor through the relative conditional expectation on `⨆ j, ℱ j`. Then
 `∫ ⟪T' g, f⟫ = ∫ ⟪g, T f⟫` for all `f ∈ Lᵖ(Ω; E)` and `g ∈ L^q(Ω; Y⋆)`: the operator `T'` is the
 restriction of the Banach adjoint of `T`. No measurability of the adjoint coefficients is needed. -/
-theorem bochnerDualMap_apply_of_ae_eq_martingaleTransform [CompleteSpace Y] (hp : 1 < p)
+theorem bochnerDualMap_apply_eq_of_ae_eq_martingaleTransform_adjoint (hp : 1 < p)
     (hp_top : p ≠ ∞) (hz : ∀ x, StronglyMeasurable[⨅ j, ℱ j] fun ω ↦ z ω x)
     (hzC : ∃ C, ∀ x, ∀ᵐ ω ∂μ, ‖z ω x‖ ≤ C * ‖x‖)
     (hv : ∀ j x, StronglyMeasurable[ℱ (j - 1)] fun ω ↦ v j ω x)
@@ -257,32 +173,38 @@ theorem bochnerDualMap_apply_of_ae_eq_martingaleTransform [CompleteSpace Y] (hp 
   set w := relativeCondExpLpCLM ℝ q (iSup_le ℱ.le) g
   have hu : IsRelativeCondExp (iSup_le ℱ.le) μ f u := isRelativeCondExp_relativeCondExpLpCLM _ f
   have hw : IsRelativeCondExp (iSup_le ℱ.le) μ g w := isRelativeCondExp_relativeCondExpLpCLM _ g
-  have hwcl := mem_closure_setOf_ae_eq_martingaleOnCover hq hq_top hw.aestronglyMeasurable
-  have hcond : bochnerDualMap ℝ E μ p q (T' w) u = bochnerDualMap ℝ E μ p q (T' w) f := by
-    refine Set.EqOn.closure (f := fun w ↦ bochnerDualMap ℝ E μ p q (T' w) u)
-      (g := fun w ↦ bochnerDualMap ℝ E μ p q (T' w) f) ?_ (by fun_prop) (by fun_prop) hwcl
-    rintro w ⟨a, b, hab, g, hg, hga, hgb, hwg⟩
-    exact bochnerDualMap_apply_eq_of_isRelativeCondExp
-      (stronglyMeasurable_martingaleTransform_adjoint_apply hz₁ hv₁ hg a b)
-      (hT' hab hg hga hgb w hwg) hu
-  have hpair : bochnerDualMap ℝ E μ p q (T' w) u = bochnerDualMap ℝ Y μ p q w (T u) := by
-    refine Set.EqOn.closure (f := fun w ↦ bochnerDualMap ℝ E μ p q (T' w) u)
-      (g := fun w ↦ bochnerDualMap ℝ Y μ p q w (T u)) ?_ (by fun_prop) (by fun_prop) hwcl
-    rintro w ⟨c, d, -, g, hg, hgc, hgd, hwg⟩
-    refine Set.EqOn.closure (f := fun u ↦ bochnerDualMap ℝ E μ p q (T' w) u)
-      (g := fun u ↦ bochnerDualMap ℝ Y μ p q w (T u)) ?_ (by fun_prop) (by fun_prop)
-      (mem_closure_setOf_ae_eq_martingaleOnCover hp hp_top hu.aestronglyMeasurable)
-    rintro u ⟨a, b, hab, f, hf, hfa, hfb, huf⟩
-    exact bochnerDualMap_apply_of_finiteTest hz hzC hv hvC hT hT' hab hf hfa hfb huf hg hgc hgd hwg
-  rw [hT'₀ g w hw, ← hcond, hpair, bochnerDualMap_relativeCondExpLpCLM,
-    (relativeCondExpLpCLM_eq_self_iff _).2 (aestronglyMeasurable_iSup_of_ae_eq_martingaleTransform
-      hp hp_top hz₁ hv₁ hT hT₀ u), hT₀ f u hu]
+  -- The pairing of `T' w` with `f`, by density of finite tests in both variables.
+  have hpair : bochnerDualMap ℝ E μ p q (T' w) f = bochnerDualMap ℝ Y μ p q w (T u) := by
+    refine eq_of_forall_finiteTest hq hq_top (S := fun w ↦ bochnerDualMap ℝ E μ p q (T' w) f)
+      (T := fun w ↦ bochnerDualMap ℝ Y μ p q w (T u)) (by fun_prop) (by fun_prop)
+      (fun c d hcd g hg hgc hgd w hwg ↦ ?_) hw.aestronglyMeasurable
+    rw [← bochnerDualMap_apply_eq_of_isRelativeCondExp
+      (stronglyMeasurable_martingaleTransform_adjoint_apply hz₁ hv₁ hg c d)
+      (hT' hcd hg hgc hgd w hwg) hu]
+    exact eq_of_forall_finiteTest hp hp_top (S := fun u ↦ bochnerDualMap ℝ E μ p q (T' w) u)
+      (T := fun u ↦ bochnerDualMap ℝ Y μ p q w (T u)) (by fun_prop) (by fun_prop)
+      (fun a b hab f hf hfa hfb u huf ↦ bochnerDualMap_apply_of_finiteTest hz hzC hv hvC hT hT'
+        hab hf hfa hfb huf hg hgc hgd hwg) hu.aestronglyMeasurable
+  -- On finite tests `T u` is measurable for `⨆ j, ℱ j`, so it pairs equally with `g` and `w`.
+  have hcond : bochnerDualMap ℝ Y μ p q w (T u) = bochnerDualMap ℝ Y μ p q g (T u) := by
+    refine eq_of_forall_finiteTest hp hp_top (S := fun u ↦ bochnerDualMap ℝ Y μ p q w (T u))
+      (T := fun u ↦ bochnerDualMap ℝ Y μ p q g (T u)) (by fun_prop) (by fun_prop)
+      (fun a b hab f hf hfa hfb u huf ↦ ?_) hu.aestronglyMeasurable
+    have hTu : AEStronglyMeasurable[⨆ j, ℱ j] (T u) μ :=
+      ((stronglyMeasurable_martingaleTransform (fun j _ ↦ hf.stronglyAdapted j) hab
+        (fun x ↦ (hz x).mono (iInf_le _ a)) fun j _ x ↦ (hv j x).mono (ℱ.mono (by omega))).mono
+          (le_iSup ℱ b)).aestronglyMeasurable.congr (hT hab hf hfa hfb u huf).symm
+    have h := hw.bilin_of_aestronglyMeasurable_right (.id ℝ (StrongDual ℝ Y)) hTu
+      ((Lp.memLp g).sigmaIntegrable (iSup_le ℱ.le) Fact.out)
+    simpa [bochnerDualMap_apply] using h.setIntegral_eq_of_integrableOn .univ
+      ((Lp.memLp g).integrable_apply (Lp.memLp (T u))).integrableOn
+  rw [hT'₀ g w hw, hpair, hcond, hT₀ f u hu]
 
 /-- **The transform and its adjoint have equal operator norms.** Under the hypotheses of
-`TauCeti.bochnerDualMap_apply_of_ae_eq_martingaleTransform`, the extension `T` of the martingale
-transform to `Lᵖ(Ω; E)` and the extension `T'` of the transform with the pointwise adjoint
-coefficients to `L^q(Ω; Y⋆)` satisfy `‖T'‖ = ‖T‖`. -/
-theorem norm_eq_of_ae_eq_martingaleTransform [CompleteSpace Y] (hp : 1 < p) (hp_top : p ≠ ∞)
+`TauCeti.bochnerDualMap_apply_eq_of_ae_eq_martingaleTransform_adjoint`, the extension `T` of the
+martingale transform to `Lᵖ(Ω; E)` and the extension `T'` of the transform with the pointwise
+adjoint coefficients to `L^q(Ω; Y⋆)` satisfy `‖T'‖ = ‖T‖`. -/
+theorem norm_eq_of_ae_eq_martingaleTransform_adjoint (hp : 1 < p) (hp_top : p ≠ ∞)
     (hz : ∀ x, StronglyMeasurable[⨅ j, ℱ j] fun ω ↦ z ω x)
     (hzC : ∃ C, ∀ x, ∀ᵐ ω ∂μ, ‖z ω x‖ ≤ C * ‖x‖)
     (hv : ∀ j x, StronglyMeasurable[ℱ (j - 1)] fun ω ↦ v j ω x)
@@ -299,7 +221,8 @@ theorem norm_eq_of_ae_eq_martingaleTransform [CompleteSpace Y] (hp : 1 < p) (hp_
       T' u = T' w) :
     ‖T'‖ = ‖T‖ :=
   norm_eq_of_bochnerDualMap_apply_eq (.inl hp.ne') (.inl hp_top)
-    (bochnerDualMap_apply_of_ae_eq_martingaleTransform hp hp_top hz hzC hv hvC hT hT₀ hT' hT'₀)
+    (bochnerDualMap_apply_eq_of_ae_eq_martingaleTransform_adjoint hp hp_top hz hzC hv hvC hT hT₀
+      hT' hT'₀)
 
 /-- **Equal operator norms for a generating filtration.** Let `1 < p, q < ∞` be conjugate exponents
 and let the filtration generate the σ-algebra of `Ω`. Let the orbits of `z` be strongly measurable
@@ -307,7 +230,7 @@ for the tail σ-algebra and those of each `v j` at time `j - 1`, with essential 
 linear operators `T` on `Lᵖ(Ω; E)` and `T'` on `L^q(Ω; Y⋆)` agree on finite tests with the
 martingale transform and with the transform with the pointwise adjoint coefficients, then
 `‖T'‖ = ‖T‖`. -/
-theorem norm_eq_of_ae_eq_martingaleTransform_of_iSup_eq [CompleteSpace Y] (hgen : ⨆ j, ℱ j = m)
+theorem norm_eq_of_ae_eq_martingaleTransform_adjoint_of_iSup_eq (hgen : ⨆ j, ℱ j = m)
     (hp : 1 < p) (hp_top : p ≠ ∞) (hz : ∀ x, StronglyMeasurable[⨅ j, ℱ j] fun ω ↦ z ω x)
     (hzC : ∃ C, ∀ x, ∀ᵐ ω ∂μ, ‖z ω x‖ ≤ C * ‖x‖)
     (hv : ∀ j x, StronglyMeasurable[ℱ (j - 1)] fun ω ↦ v j ω x)
@@ -323,7 +246,7 @@ theorem norm_eq_of_ae_eq_martingaleTransform_of_iSup_eq [CompleteSpace Y] (hgen 
   have : SigmaFinite (μ.trim (iSup_le ℱ.le)) := sigmaFiniteTrim_mono _ (le_iSup ℱ 0)
   -- Every class is measurable for `⨆ j, ℱ j = m`, so it is its own relative conditional
   -- expectation there.
-  refine norm_eq_of_ae_eq_martingaleTransform hp hp_top hz hzC hv hvC hT
+  refine norm_eq_of_ae_eq_martingaleTransform_adjoint hp hp_top hz hzC hv hvC hT
     (fun u w hw ↦ congrArg T (hw.eq_of_aestronglyMeasurable ?_).symm) hT'
     fun u w hw ↦ congrArg T' (hw.eq_of_aestronglyMeasurable ?_).symm
   all_goals
@@ -374,10 +297,12 @@ theorem exists_Lp_extension_martingaleTransform_adjoint [CompleteSpace Y] [Fact 
   have hq : 1 < q := (Fact.out : 1 ≤ q).lt_of_ne'
     ((ENNReal.HolderConjugate.ne_top_iff_ne_one p q).1 hp_top)
   have hq_top : q ≠ ∞ := (ENNReal.HolderConjugate.ne_top_iff_ne_one q p).2 hp.ne'
+  have : p.HolderConjugate q := .symm
   obtain ⟨T, hT, hT₀, -, hTK, -⟩ := exists_Lp_extension_martingaleTransform hp hp_top hK
   obtain ⟨T', hT', hT'₀, -⟩ := exists_Lp_extension_martingaleTransform hq hq_top
-    ((forall_finiteTest_eLpNorm_adjoint_le_iff hp hp_top hz hzC hv hvC hz' hv').2 hK)
-  have hpair := bochnerDualMap_apply_of_ae_eq_martingaleTransform hp hp_top hz hzC hv hvC
+    ((forall_finiteTest_eLpNorm_martingaleTransform_adjoint_le_iff hp hp_top hz hzC hv hvC hz'
+      hv').2 hK)
+  have hpair := bochnerDualMap_apply_eq_of_ae_eq_martingaleTransform_adjoint hp hp_top hz hzC hv hvC
     (fun _ _ hab _ hf hfa hfb ↦ hT hab hf (fun j hj ↦ .of_eq (hfa j hj))
       fun j hj ↦ .of_eq (hfb j hj)) hT₀
     (fun _ _ hab _ hg hga hgb ↦ hT' hab hg (fun j hj ↦ .of_eq (hga j hj))
