@@ -37,6 +37,7 @@ together with its exact domain of summability and truncated power-series remaind
 * `Real.neg_log_one_sub_le_iff`: for `x < 1`, `-log (1 - x) ≤ c ↔ x ≤ 1 - exp (-c)`.
 * `Real.hasSum_pow_div_natCast` and `Real.summable_pow_div_natCast_iff`: the series
   `∑ xⁿ / n` sums to `-log (1 - x)` for `|x| < 1` and is summable exactly there.
+* `Real.neg_log_one_sub_mul_add_le`: `x ↦ -log (1 - x) / x - x / 2` is nondecreasing on `(0, 1)`.
 * `Real.neg_log_one_sub_mul_le`: for `|x|, |y| < 1` and `ε > 0`,
   `-log (1 - x y) ≤ (ε (-log (1 - x²)) + ε⁻¹ (-log (1 - y²))) / 2`, by the arithmetic-geometric
   mean inequality applied termwise to the series.
@@ -184,6 +185,27 @@ theorem hasSum_pow_div_natCast {x : ℝ} (h : |x| < 1) :
     HasSum (fun n : ℕ => x ^ n / n) (-log (1 - x)) := by
   refine (hasSum_nat_add_iff' 1).mp ?_
   simpa using hasSum_pow_div_log_of_abs_lt_one h
+
+/-- The function `x ↦ -log (1 - x) / x - x / 2` is nondecreasing on `(0, 1)`: its power series
+`1 + ∑ xⁿ / (n + 1)`, over `n ≥ 2`, has nonnegative coefficients. The statement is multiplied by
+`x y` and includes `x = 0`. -/
+theorem neg_log_one_sub_mul_add_le {x y : ℝ} (hx : 0 ≤ x) (hxy : x ≤ y) (hy : y < 1) :
+    -log (1 - x) * y + x * y * (y - x) / 2 ≤ -log (1 - y) * x := by
+  have hy0 := hx.trans hxy
+  have hsx :=
+    (hasSum_pow_div_log_of_abs_lt_one (abs_lt.2 ⟨by linarith, hxy.trans_lt hy⟩)).mul_right y
+  have hsy := (hasSum_pow_div_log_of_abs_lt_one (abs_lt.2 ⟨by linarith, hy⟩)).mul_right x
+  refine hasSum_le (fun n ↦ ?_) (hsx.add (hasSum_pi_single 1 (x * y * (y - x) / 2))) hsy
+  rcases eq_or_ne n 1 with rfl | hn
+  · simp only [Pi.single_eq_same]
+    norm_num
+    linarith
+  · have hpow : x ^ n ≤ y ^ n := by gcongr
+    rw [Pi.single_eq_of_ne hn, add_zero, div_mul_eq_mul_div, div_mul_eq_mul_div]
+    gcongr ?_ / _
+    calc x ^ (n + 1) * y = x ^ n * (x * y) := by ring
+      _ ≤ y ^ n * (x * y) := by gcongr
+      _ = y ^ (n + 1) * x := by ring
 
 /-- The series `∑ xⁿ / n` is summable exactly when `|x| < 1`. For `|x| ≥ 1` its terms dominate
 the harmonic series in absolute value. -/
