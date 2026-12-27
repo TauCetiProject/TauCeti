@@ -636,6 +636,14 @@ lemma cubeConn_appTop_cubeFaceEquation_of_ne {i j : Fin (n + 1)} (h : j ≠ i) (
   rw [cubeFaceEquation_def, cubeFaceEquation_def, map_sub, cubeConn_appTop_coord_of_ne h,
     ← CommRingCat.comp_apply, ← Scheme.Hom.comp_appTop, comp_over]
 
+/-- The equation of a face in a coordinate `i.succAbove k` other than the combined one `i` pulls
+back along a connection map to the equation of the corresponding face of the larger cube. -/
+@[simp]
+lemma cubeConn_appTop_cubeFaceEquation_succAbove (i : Fin (n + 1)) (k : Fin n) (a : Γ(S, ⊤)) :
+    (cubeConn S i).appTop (cubeFaceEquation S (i.succAbove k) a) =
+      cubeFaceEquation S (i.succ.succAbove (i.succAbove k)) a :=
+  cubeConn_appTop_cubeFaceEquation_of_ne (Fin.succAbove_ne i k) a
+
 /-- The equation of a face in a coordinate before the combined one pulls back along a connection
 map to the equation of the face in the same coordinate. -/
 lemma cubeConn_succ_appTop_cubeFaceEquation {j : Fin (n + 2)} {i : Fin (n + 1)}
