@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.VectorBundle.Holder.Little.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.Holder.ParallelTransport
 import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
+import TauCeti.Geometry.Manifold.VectorBundle.Holder.Atlas
 import TauCeti.Geometry.Manifold.VectorBundle.Holder.Little.Atlas
 import TauCeti.Geometry.Manifold.VectorBundle.Holder.Little.Characterization
 import TauCeti.Geometry.Manifold.VectorBundle.Holder.Little.CovariantDerivative
@@ -170,13 +171,11 @@ theorem mem_littleHolder_one_iff_forall_exists_hasParallelIncrementLE (hα : α 
     [ContMDiffCovariantDerivative cov' 0] {w : HolderSection A 1 α} :
     w ∈ littleHolder A 1 α ↔
       ∀ ε > (0 : ℝ), ∃ δ > (0 : ℝ), cov'.HasParallelIncrementLE α ε δ (cov (toSection w)) := by
-  -- Pass to an atlas whose chart images are balls, which leaves the underlying section unchanged.
+  -- Pass to an atlas with convex chart images, which leaves the underlying section unchanged.
   have := A.compactSpace
   have := FiniteDimensional.proper_real E
-  obtain ⟨B, hB⟩ := FiniteBundleAtlas.exists_image_eq_ball (E := E) (M := M) (F := F) (V := V)
-  have hconv (i : Fin B.n) : Convex ℝ (B.image i : Set E) := by
-    obtain ⟨r, hr⟩ := hB i
-    exact hr ▸ convex_ball _ _
+  obtain ⟨B, hconv⟩ :=
+    FiniteBundleAtlas.exists_forall_convex_image (E := E) (M := M) (F := F) (V := V)
   have hn : ((1 : ℕ) : WithTop ℕ∞) + 1 ≤ (∞ : WithTop ℕ∞) := by simp
   rw [← atlasEquiv_mem_littleHolder_iff (B := B) hα.le hn,
     mem_littleHolder_one_iff_of_convex hα hconv hcov hs cov', toSection_atlasEquiv]

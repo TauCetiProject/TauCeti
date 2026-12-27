@@ -51,6 +51,10 @@ subset `L` of the chart domain. Extension by zero from chart `i`
   small-scale `α`-Hölder modulus of their `k`-th derivatives.
 * `TauCeti.HolderSection.mem_littleHolder_zero_iff_forall_norm_coord_sub_le`: the case `k = 0`
   spelled out as an estimate on the increments of the chart readings.
+* `TauCeti.HolderSection.mem_littleHolder_of_coord_eq_clm_apply`: an element of `C^{k,α}(V')` whose
+  readings are fixed linear maps applied to those of an element of `h^{k,α}(V)` lies in
+  `h^{k,α}(V')`; for fixed isomorphisms this is an equivalence
+  (`TauCeti.HolderSection.mem_littleHolder_iff_of_coord_eq_equiv_apply`).
 
 ## References
 
@@ -192,6 +196,55 @@ theorem mem_littleHolder_iff_forall_mem_littleHolder_component (hα : α < 1)
     rw [← Finset.sum_smul, ← finsum_eq_sum_of_fintype, ρ.sum_eq_one (mem_univ x), one_smul]
   rw [hsum]
   exact Submodule.sum_mem _ fun i _ ↦ hv i
+
+/-- **Constant changes of the model fibre preserve little Hölder sections.** Let the charts of a
+finite bundle atlas `B` of a bundle `V'` have images inside those of the charts `σ i` of `A`, and
+let the reading of `v ∈ C^{k,α}(V')` in chart `i` be a fixed continuous linear map applied to the
+reading of `w ∈ C^{k,α}(V)`. For `α < 1`, if `w` lies in `h^{k,α}(V)`, then `v` lies in
+`h^{k,α}(V')`. -/
+theorem mem_littleHolder_of_coord_eq_clm_apply {F' : Type*} [NormedAddCommGroup F']
+    [NormedSpace ℝ F'] [CompleteSpace F'] {V' : M → Type*} [TopologicalSpace (TotalSpace F' V')]
+    [∀ x, AddCommGroup (V' x)] [∀ x, Module ℝ (V' x)] [∀ x, TopologicalSpace (V' x)]
+    [FiberBundle F' V'] [VectorBundle ℝ F' V'] [ContMDiffVectorBundle ∞ F' V' 𝓘(ℝ, E)]
+    {B : FiniteBundleAtlas E M F' V'} (hα : α < 1) {w : HolderSection A k α}
+    {v : HolderSection B k α} (σ : Fin B.n → Fin A.n) (hσ : ∀ i, B.image i ≤ A.image (σ i))
+    (L : Fin B.n → F →L[ℝ] F')
+    (h : ∀ i, ∀ y ∈ B.image i, B.coord i (toSection v) y = L i (A.coord (σ i) (toSection w) y))
+    (hw : w ∈ littleHolder A k α) : v ∈ littleHolder B k α := by
+  rw [mem_littleHolder_iff_forall_mem_littleHolder_component hα] at hw ⊢
+  intro i
+  have hv : (v : ∀ i : Fin B.n, CkHolderSpaceOn k α (B.image i) F') i =
+      CkHolderSpaceOn.compLeftL (L i) (CkHolderSpaceOn.restrictL (hσ i)
+        ((w : ∀ i : Fin A.n, CkHolderSpaceOn k α (A.image i) F) (σ i))) :=
+    CkHolderSpaceOn.ext fun y ↦ by
+      rw [← coord_toSection, h i y y.property, CkHolderSpaceOn.compLeftL_apply,
+        CkHolderSpaceOn.restrictL_apply, ← coord_toSection]
+  rw [hv]
+  exact CkHolderSpaceOn.compLeftL_mem_littleHolder _
+    (CkHolderSpaceOn.restrictL_mem_littleHolder (hσ i) (hw (σ i)))
+
+/-- **Constant isomorphisms of the model fibre identify little Hölder sections.** Let the finite
+bundle atlases `A` of `V` and `B` of `V'` have the same chart images, up to a relabelling `σ` of the
+charts, and let the reading of `v ∈ C^{k,α}(V')` in each chart be a fixed continuous linear
+isomorphism applied to the reading of `w ∈ C^{k,α}(V)`. For `α < 1`, `v` lies in `h^{k,α}(V')` if
+and only if `w` lies in `h^{k,α}(V)`. -/
+theorem mem_littleHolder_iff_of_coord_eq_equiv_apply {F' : Type*} [NormedAddCommGroup F']
+    [NormedSpace ℝ F'] [CompleteSpace F'] {V' : M → Type*} [TopologicalSpace (TotalSpace F' V')]
+    [∀ x, AddCommGroup (V' x)] [∀ x, Module ℝ (V' x)] [∀ x, TopologicalSpace (V' x)]
+    [FiberBundle F' V'] [VectorBundle ℝ F' V'] [ContMDiffVectorBundle ∞ F' V' 𝓘(ℝ, E)]
+    {B : FiniteBundleAtlas E M F' V'} (hα : α < 1) {w : HolderSection A k α}
+    {v : HolderSection B k α} (σ : Fin B.n ≃ Fin A.n) (hσ : ∀ i, B.image i = A.image (σ i))
+    (L : Fin B.n → F ≃L[ℝ] F')
+    (h : ∀ i, ∀ y ∈ B.image i, B.coord i (toSection v) y = L i (A.coord (σ i) (toSection w) y)) :
+    v ∈ littleHolder B k α ↔ w ∈ littleHolder A k α := by
+  refine ⟨mem_littleHolder_of_coord_eq_clm_apply hα σ.symm (fun i ↦ ?_)
+    (fun i ↦ ((L (σ.symm i)).symm : F' →L[ℝ] F)) fun i y hy ↦ ?_,
+    mem_littleHolder_of_coord_eq_clm_apply hα σ (fun i ↦ (hσ i).le)
+      (fun i ↦ (L i : F →L[ℝ] F')) h⟩
+  · rw [hσ, σ.apply_symm_apply]
+  · have hy' : y ∈ B.image (σ.symm i) := by rwa [hσ, σ.apply_symm_apply]
+    rw [h _ y hy', σ.apply_symm_apply, ContinuousLinearEquiv.coe_coe,
+      ContinuousLinearEquiv.symm_apply_apply]
 
 /-- For `α < 1`, a `C^{0,α}` section is a little Hölder section exactly when, in every chart of the
 atlas, the increments of its coordinate representative over distances `d` are `o(d ^ α)`, uniformly
