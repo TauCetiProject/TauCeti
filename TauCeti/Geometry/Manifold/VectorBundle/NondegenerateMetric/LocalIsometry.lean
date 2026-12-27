@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Geometry.Manifold.Riemannian.Isometry.Local
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Nondegenerate.Basic
-import TauCeti.Geometry.Manifold.VectorBundle.Section.Extension
 
 /-!
 # Local isometries of nondegenerate metrics
@@ -46,8 +45,6 @@ In the namespace `TauCeti.Manifold.ContMDiffNondegenerateMetric`:
   field.
 * `IsLocalIsometry.id` and `IsLocalIsometry.comp`: the identity and composites.
 * `IsLocalIsometry.contMDiff_mpullback`: pullbacks of smooth vector fields are smooth.
-* `IsLocalIsometry.exists_contMDiff_mpullback_apply_eq`: every tangent vector is the value of the
-  pullback of a smooth vector field.
 * `isLocalIsometry_ofRiemannianBundle_iff`: for Riemannian metrics, local isometries are the local
   Riemannian isometries.
 * `IsLocalIsometry.koszul_mpullback`: the Koszul expression is natural under local isometries.
@@ -192,16 +189,6 @@ theorem mdifferentiableAt_mpullback [CompleteSpace E] (hf : g.IsLocalIsometry g'
 theorem contMDiff_mpullback [CompleteSpace E] (hf : g.IsLocalIsometry g' f)
     (hY : CMDiff ∞ (T% Y)) : CMDiff ∞ (T% (mpullback I J f Y)) :=
   hY.mpullback_vectorField hf.contMDiff hf.isInvertible_mfderiv (by simp)
-
-/-- Every tangent vector `u` at `x` is the value at `x` of the pullback of a smooth vector field
-on `N`, namely of any smooth field taking the value `df_x u` at `f x`. -/
-theorem exists_contMDiff_mpullback_apply_eq [FiniteDimensional ℝ F] [T2Space N]
-    (hf : g.IsLocalIsometry g' f) (u : TangentSpace I x) :
-    ∃ X : Π y : N, TangentSpace J y,
-      CMDiff ∞ (T% X) ∧ mpullback I J f X x = u ∧ X (f x) = mfderiv I J f x u := by
-  obtain ⟨X, hX, hXu⟩ := FiberBundle.exists_contMDiff_section_eq J F ∞ (mfderiv I J f x u)
-  refine ⟨X, hX, (hf.isInvertible_mfderiv x).injective ?_, hXu⟩
-  rw [hf.mfderiv_apply_mpullback, hXu]
 
 /-- **Naturality of the Koszul expression.** The Koszul expression of `g` on the pullbacks of three
 vector fields along a local isometry `f` is the Koszul expression of `g'` on the fields themselves,

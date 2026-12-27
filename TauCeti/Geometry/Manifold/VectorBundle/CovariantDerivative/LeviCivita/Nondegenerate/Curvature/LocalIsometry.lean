@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.NondegenerateMetric.LocalIs
 import TauCeti.Geometry.Manifold.IsManifold.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Nondegenerate.Regularity
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Regularity
+import TauCeti.Geometry.Manifold.VectorField.Pullback
 import TauCeti.LinearAlgebra.BilinearForm.Trace
 
 /-!
@@ -104,9 +105,12 @@ theorem mfderiv_curvatureTensor (hf : g.IsLocalIsometry g' f)
     (u v w : TangentSpace I x) :
     mfderiv I J f x (cov.curvatureTensor x u v w) =
       cov'.curvatureTensor (f x) (mfderiv I J f x u) (mfderiv I J f x v) (mfderiv I J f x w) := by
-  obtain ⟨X, hX, hXu, hXf⟩ := hf.exists_contMDiff_mpullback_apply_eq u
-  obtain ⟨Y, hY, hYv, hYf⟩ := hf.exists_contMDiff_mpullback_apply_eq v
-  obtain ⟨Z, hZ, hZw, hZf⟩ := hf.exists_contMDiff_mpullback_apply_eq w
+  obtain ⟨X, hX, hXu, hXf⟩ :=
+    VectorField.exists_contMDiff_mpullback_apply_eq (hf.isInvertible_mfderiv x) u
+  obtain ⟨Y, hY, hYv, hYf⟩ :=
+    VectorField.exists_contMDiff_mpullback_apply_eq (hf.isInvertible_mfderiv x) v
+  obtain ⟨Z, hZ, hZw, hZf⟩ :=
+    VectorField.exists_contMDiff_mpullback_apply_eq (hf.isInvertible_mfderiv x) w
   rw [← hXf, ← hYf, ← hZf, curvatureTensor_apply _ _ hX hY hZ, ← hXu, ← hYv, ← hZw,
     curvatureTensor_apply _ _ (hf.contMDiff_mpullback hX) (hf.contMDiff_mpullback hY)
       (hf.contMDiff_mpullback hZ)]
