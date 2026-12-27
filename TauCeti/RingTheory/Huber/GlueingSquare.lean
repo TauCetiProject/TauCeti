@@ -10,10 +10,10 @@ public import Mathlib.Topology.Maps.Strict.Basic
 public import TauCeti.RingTheory.Patching.Ideals
 
 /-!
-# Glueing squares of topological rings
+# Glueing squares of rings with topologies
 
-A *glueing square* is an exact square of topological commutative rings `R → R₁, R₂ → R₁₂`
-(`TauCeti.ExactSquare`) with continuous maps, such that
+A *glueing square* is an exact square `R → R₁, R₂ → R₁₂` (`TauCeti.ExactSquare`) of commutative
+rings equipped with topologies, with continuous maps, such that
 
 * `R` carries the subspace topology of `R₁ × R₂`;
 * the difference map `R₁ × R₂ → R₁₂` is open;
@@ -22,8 +22,9 @@ A *glueing square* is an exact square of topological commutative rings `R → R�
   (`TauCeti.ExactSquare.CoversMaximal`).
 
 These are the squares along which Kedlaya and Liu glue finite projective modules. The definition
-is a condition on the four rings and their algebra maps. It does not ask the rings to be complete,
-Hausdorff or Tate; theorems that need these properties assume them.
+is a condition on the four rings, their topologies and their algebra maps. The ring operations need
+not be continuous, and the rings need not be complete, Hausdorff or Tate; theorems that need such
+properties assume them.
 
 Kedlaya–Liu, Definition 2.7.3 (c), asks for surjectivity of the map of Gelfand spectra
 `M(R₁ ⊕ R₂) → M(R)`. The condition on maximal ideals used here is its algebraic consequence,
@@ -38,13 +39,14 @@ underlying exact square gives access to their theory.
 
 ## Main results
 
-* `TauCeti.Huber.GlueingSquare.isStrictMap_sub`: the difference map is strict.
+* `TauCeti.Huber.GlueingSquare.isStrictMap_sub`: the difference map is strict when subtraction on
+  `R₁₂` is continuous.
 * `TauCeti.Huber.GlueingSquare.exists_prime_comap_eq`: every maximal ideal of `R` is the
   contraction of a prime ideal of `R₁ × R₂`.
 * `TauCeti.Huber.glueingSquare_self`: the identity square of a commutative ring with a topology
   in which the translations are continuous is a glueing square.
-* `TauCeti.Huber.GlueingSquare.symm`: the two sides can be exchanged when `R₁ → R₁₂` also has
-  dense range.
+* `TauCeti.Huber.GlueingSquare.symm`: the two sides can be exchanged when negation on `R₁₂` is
+  continuous and `R₁ → R₁₂` also has dense range.
 
 ## References
 
@@ -62,10 +64,11 @@ variable (R R₁ R₂ R₁₂ : Type*) [CommRing R] [CommRing R₁] [CommRing R�
   [Algebra R R₁] [Algebra R R₂] [Algebra R₁ R₁₂] [Algebra R₂ R₁₂]
   [TopologicalSpace R] [TopologicalSpace R₁] [TopologicalSpace R₂] [TopologicalSpace R₁₂]
 
-/-- A *glueing square* of topological rings: an exact square `R → R₁, R₂ → R₁₂` of continuous
-maps in which `R` carries the subspace topology of `R₁ × R₂`, the difference map
-`R₁ × R₂ → R₁₂` is open, `R₂ → R₁₂` has dense range, and the spectra of `R₁` and `R₂` cover the
-maximal ideals of `R` (Kedlaya–Liu, Definition 2.7.3). -/
+/-- A *glueing square* of commutative rings equipped with topologies: an exact square
+`R → R₁, R₂ → R₁₂` of continuous maps in which `R` carries the subspace topology of `R₁ × R₂`, the
+difference map `R₁ × R₂ → R₁₂` is open, `R₂ → R₁₂` has dense range, and the spectra of `R₁` and
+`R₂` cover the maximal ideals of `R` (Kedlaya–Liu, Definition 2.7.3). The ring operations need not
+be continuous. -/
 structure GlueingSquare : Prop extends ExactSquare R R₁ R₂ R₁₂ where
   /-- The map `R → R₁` is continuous. -/
   continuous_algebraMap_left : Continuous (algebraMap R R₁)
@@ -91,7 +94,8 @@ theorem GlueingSquare.isEmbedding (h : GlueingSquare R R₁ R₂ R₁₂) :
     IsEmbedding fun r : R ↦ (algebraMap R R₁ r, algebraMap R R₂ r) :=
   ⟨h.isInducing, h.injective⟩
 
-/-- The difference map `R₁ × R₂ → R₁₂` of a glueing square is strict. -/
+/-- The difference map `R₁ × R₂ → R₁₂` of a glueing square is strict when subtraction on `R₁₂` is
+continuous. -/
 theorem GlueingSquare.isStrictMap_sub [ContinuousSub R₁₂] (h : GlueingSquare R R₁ R₂ R₁₂) :
     IsStrictMap fun x : R₁ × R₂ ↦ algebraMap R₁ R₁₂ x.1 - algebraMap R₂ R₁₂ x.2 :=
   h.isOpenMap_sub.isStrictMap <|
@@ -106,8 +110,8 @@ theorem GlueingSquare.exists_prime_comap_eq (h : GlueingSquare R R₁ R₂ R₁�
       p.comap ((algebraMap R R₁).prod (algebraMap R R₂)) = m :=
   ExactSquare.coversMaximal_iff_exists_prod.mp h.coversMaximal m hm
 
-/-- In a glueing square in which `R₁ → R₁₂` also has dense range, the two sides can be
-exchanged. -/
+/-- In a glueing square in which negation on `R₁₂` is continuous and `R₁ → R₁₂` also has dense
+range, the two sides can be exchanged. -/
 theorem GlueingSquare.symm [ContinuousNeg R₁₂] (h : GlueingSquare R R₁ R₂ R₁₂)
     (hd : DenseRange (algebraMap R₁ R₁₂)) : GlueingSquare R R₂ R₁ R₁₂ where
   toExactSquare := h.toExactSquare.symm
