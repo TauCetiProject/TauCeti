@@ -133,6 +133,24 @@ theorem liftRingHom_comp_includeRightRingHom :
     (liftRingHom g h H).comp (includeRightRingHom f S) = h := by
   ext; simp
 
+variable (f) in
+/-- If the structure map `A → S` is bijective, so is that of the base change `B ⊗[A, f] S`. -/
+theorem algebraMap_bijective (hS : Function.Bijective (algebraMap A S)) :
+    Function.Bijective (algebraMap B (TensorAlong f S)) :=
+  letI := f.toAlgebra
+  Algebra.TensorProduct.includeLeft_bijective (S := B) hS
+
+variable (S) in
+/-- The ring homomorphism `s ↦ 1 ⊗ s` from `S` to its base change along a bijective `f` is
+bijective. -/
+theorem includeRightRingHom_bijective (hf : Function.Bijective f) :
+    Function.Bijective (includeRightRingHom f S) := by
+  let := f.toAlgebra
+  have h (s : S) : includeRightRingHom f S s = (1 : B) ⊗ₜ[A] s := by
+    rw [includeRightRingHom_apply, tmul_def]
+  exact (funext h : ⇑(includeRightRingHom f S) = _) ▸
+    Algebra.TensorProduct.includeRight_bijective (R := A) (A := B) (B := S) hf
+
 /-- The twist of an algebra along an endomorphism `φ` of its scalars is its base change along `φ`,
 the two tautological maps agreeing. On the underlying modules this is
 `TauCeti.AlgebraTwist.moduleTwistEquiv`, by

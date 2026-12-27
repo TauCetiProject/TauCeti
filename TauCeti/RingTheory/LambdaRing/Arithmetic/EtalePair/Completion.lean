@@ -29,6 +29,10 @@ maps after completion, although a morphism of pairs contains no condition on the
 * `TauCeti.EtaleLambdaPair.completedFrobenius p`: the Frobenius of `R̂`, as a natural
   transformation.
 
+## Main results
+
+* `TauCeti.EtaleLambdaPair.mapₐ_completedEtaleFrobenius`: its naturality on elements.
+
 ## References
 
 * F. Wagner, *q-Hodge complexes over the Habiro ring*, arXiv:2510.04782v2, §2.7, pp. 15–16.
@@ -90,18 +94,30 @@ theorem isFrobeniusLift_adams_base (P : EtaleLambdaPair.{u, v}) :
   P.base.lambda.isFrobeniusLift_adams (p := ⟨p, (Fact.out : p.Prime).pos⟩)
     (Fact.out : p.Prime)
 
+/-- Naturality of the completed étale Frobenius on elements: the completion of the ring homomorphism
+`R → R'` in a morphism of pairs commutes with the Frobenius maps. -/
+theorem mapₐ_completedEtaleFrobenius {P Q : EtaleLambdaPair.{u, v}} (φ : P ⟶ Q)
+    (x : AdicCompletion (span {(p : P.alg)}) P.alg) :
+    AdicCompletion.mapₐ φ.alg.toIntAlgHom (span_natCast_le_comap (n := p))
+        ((P.isFrobeniusLift_adams_base p).completedEtaleFrobenius P.alg x) =
+      (Q.isFrobeniusLift_adams_base p).completedEtaleFrobenius Q.alg
+        (AdicCompletion.mapₐ φ.alg.toIntAlgHom (span_natCast_le_comap (n := p)) x) :=
+  (P.isFrobeniusLift_adams_base p).semiconj_completedEtaleFrobenius_of_semiconj
+    (Q.isFrobeniusLift_adams_base p) (φ.base.hom.map_adams _)
+    (g := (AdicCompletion.mapₐ φ.alg.toIntAlgHom (span_natCast_le_comap (n := p))).toRingHom)
+    (RingHom.ext fun a ↦ (AdicCompletion.mapₐ_of φ.alg.toIntAlgHom _ _).trans
+      (congrArg (algebraMap Q.alg (AdicCompletion (span {(p : Q.alg)}) Q.alg))
+        (φ.alg_algebraMap a))) x
+
 /-- The completed étale Frobenius of `R̂`, the unique Frobenius lift extending the Adams operation
 `ψ_p` of `A`, is natural in the pair `(A, R)`. -/
 def completedFrobenius : completion.{u, v} p ⟶ completion p where
   app P := CommRingCat.ofHom ((P.isFrobeniusLift_adams_base p).completedEtaleFrobenius P.alg)
   -- By definition, a composite in `CommRingCat` is the composite of the ring homomorphisms.
-  naturality P Q φ := CommRingCat.hom_ext <| RingHom.ext fun x ↦
-    ((P.isFrobeniusLift_adams_base p).semiconj_completedEtaleFrobenius_of_semiconj
-      (Q.isFrobeniusLift_adams_base p) (φ.base.hom.map_adams _)
-      (R := P.alg) (R' := Q.alg) (g := ((completion p).map φ).hom)
-      (RingHom.ext fun a ↦ (completion_map_algebraMap p φ _).trans
-        (congrArg (algebraMap Q.alg (AdicCompletion (span {(p : Q.alg)}) Q.alg))
-          (φ.alg_algebraMap a))) x).symm
+  naturality _ _ φ := CommRingCat.hom_ext <| RingHom.ext fun x ↦
+    (congrArg _ (RingHom.congr_fun (completion_map_hom p φ) x)).trans <|
+      (mapₐ_completedEtaleFrobenius p φ x).symm.trans
+        (RingHom.congr_fun (completion_map_hom p φ) _).symm
 
 @[simp]
 theorem completedFrobenius_app (P : EtaleLambdaPair.{u, v}) :
