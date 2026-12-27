@@ -13,7 +13,7 @@ import TauCeti.Algebra.TemperleyLieb.Spin.CupDet
 import TauCeti.Algebra.TemperleyLieb.Spin.Faithful
 import TauCeti.Algebra.TemperleyLieb.Spin.Symmetrizer
 import TauCeti.Algebra.TemperleyLieb.Spin.WeightZero
-import TauCeti.Data.List.Tuple
+import TauCeti.Data.List.OfFn
 import TauCeti.Logic.Equiv.Fin.Basic
 
 /-!
@@ -129,7 +129,9 @@ private theorem kroneckerPower_mulVec_toVector (g : Matrix Bool Bool R)
   rw [h, toVector]
   exact kroneckerPower_mulVec_comp_sum g (finSumFinRevEquiv n n (n + n) rfl) X w
 
-private theorem ofFn_eq (w : Fin (n + n) → Bool) :
+/-- A word of length `2 * n` is the word of its first `n` letters followed by the word of its last
+`n` letters, which `finSumFinRevEquiv` lists in the opposite order. -/
+private theorem ofFn_eq {α : Type*} (w : Fin (n + n) → α) :
     List.ofFn w = List.ofFn (w ∘ finSumFinRevEquiv n n (n + n) rfl ∘ .inl) ++
       List.ofFn fun i ↦ (w ∘ finSumFinRevEquiv n n (n + n) rfl ∘ .inr) i.rev := by
   rw [List.ofFn_add]

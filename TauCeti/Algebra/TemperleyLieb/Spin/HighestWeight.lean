@@ -8,7 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Matrix.Transvection
 public import TauCeti.LinearAlgebra.Matrix.Kronecker.Power
 import TauCeti.Algebra.BigOperators.Fin
-import TauCeti.Data.List.Tuple
+import TauCeti.Data.List.OfFn
 import Mathlib.Data.Bool.Count
 import Mathlib.Tactic.Abel
 

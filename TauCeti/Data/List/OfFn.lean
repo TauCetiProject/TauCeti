@@ -40,6 +40,8 @@ Updating a tuple at `i` replaces the entry `i` of its list, keeping the entries 
 it (`List.ofFn_update`), and removing the entry `i` of a tuple erases it from the list
 (`List.eraseIdx_ofFn`).
 
+Every list of length `n` is the list of a tuple indexed by `Fin n` (`List.exists_ofFn_eq`).
+
 A list `w` is the word `ω 0, …, ω (w.length - 1)` of a sequence `ω` exactly when it is a prefix of
 the word `ω 0, …, ω (n - 1)` for any `n ≥ w.length`
 (`List.ofFn_eq_iff_prefix_ofFn`).
@@ -228,6 +230,12 @@ theorem ofFn_update {α : Type*} {n : ℕ} (f : Fin n → α) (i : Fin n) (a : �
     ofFn (Function.update f i a) = (ofFn f).take i ++ a :: (ofFn f).drop (i + 1) := by
   rw [ofFn_eq_map, (nodup_finRange n).map_update]
   simp [set_eq_take_append_cons_drop, ofFn_eq_map]
+
+/-- A list of length `n` is the list of the values of a function on `Fin n`. Mathlib's
+`List.ofFn_get` is the case `n = l.length`. -/
+theorem exists_ofFn_eq {l : List α} (hl : l.length = n) : ∃ s : Fin n → α, ofFn s = l := by
+  subst hl
+  exact ⟨l.get, ofFn_get l⟩
 
 /-- A list `w` equals `[ω 0, …, ω (w.length - 1)]` exactly when it is a prefix of
 `[ω 0, …, ω (n - 1)]`, for any `n ≥ w.length`. -/
