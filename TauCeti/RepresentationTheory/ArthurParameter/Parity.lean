@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Ring.Units
 public import Mathlib.Algebra.Ring.Int.Units
 public import Mathlib.Algebra.Group.Nat.Even
+public import Mathlib.Data.Multiset.AddSub
 public import Mathlib.Data.Multiset.Count
 
 /-!
@@ -35,34 +36,32 @@ opposite type must occur evenly, counted by the entire pair, not just its sign. 
 @[expose] public def HasParity (s : Multiset (α × ℕ)) : Prop :=
   ∀ a, blockSign ε a ≠ δ → Even (s.count a)
 
+/-- In a multiplicity-free sum, every block must have the target sign. -/
+public theorem hasParity_iff_of_nodup {s : Multiset (α × ℕ)} (hs : s.Nodup) :
+    HasParity ε δ s ↔ ∀ a ∈ s, blockSign ε a = δ := by
+  constructor
+  · intro h a ha
+    by_contra hne
+    simpa [Multiset.count_eq_one_of_mem hs ha] using h a hne
+  · intro h a hne
+    rw [Multiset.count_eq_zero_of_notMem (mt (h a) hne)]
+    exact Even.zero
+
 /-- A simple parameter passes precisely when its block has the required sign. -/
 @[simp] public theorem hasParity_singleton (a : α × ℕ) :
     HasParity ε δ {a} ↔ blockSign ε a = δ := by
-  constructor
-  · intro h
-    by_contra ha
-    simpa [Multiset.count_singleton] using h a ha
-  · intro ha b hb
-    have hne : b ≠ a := fun e ↦ hb (e ▸ ha)
-    simp [hne]
+  simpa using hasParity_iff_of_nodup ε δ (Multiset.nodup_singleton a)
 
 /-- Two equal blocks always pass. Distinct blocks must both have the required sign. -/
 public theorem hasParity_pair (a b : α × ℕ) :
     HasParity ε δ (a ::ₘ {b}) ↔ a = b ∨ blockSign ε a = δ ∧ blockSign ε b = δ := by
-  constructor
-  · intro h
-    by_cases e : a = b
-    · exact Or.inl e
-    right
-    constructor
-    · by_contra ha
-      simpa [e] using h a ha
-    · by_contra hb
-      simpa [Multiset.count_cons_of_ne (Ne.symm e), Multiset.count_singleton] using h b hb
-  · rintro (rfl | ⟨ha, hb⟩) c hc
-    · exact ⟨Multiset.count c {a}, by simp [Multiset.count_cons, Multiset.count_singleton]⟩
-    · have hca : c ≠ a := fun e ↦ hc (e ▸ ha)
-      have hcb : c ≠ b := fun e ↦ hc (e ▸ hb)
-      simp [Multiset.count_cons_of_ne hca, hcb]
+  by_cases e : a = b
+  · subst b
+    simp only [eq_self, true_or, iff_true]
+    intro c _
+    exact ⟨Multiset.count c {a}, by simp [Multiset.count_cons, Multiset.count_singleton]⟩
+  · have hs : (a ::ₘ ({b} : Multiset (α × ℕ))).Nodup := by simp [e]
+    rw [hasParity_iff_of_nodup ε δ hs]
+    simp [e]
 
 end TauCeti.ArthurParameter
