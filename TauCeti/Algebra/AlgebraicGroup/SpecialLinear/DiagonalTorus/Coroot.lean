@@ -27,7 +27,9 @@ sending a tangent vector `d` of `𝔾ₘ` to `singleSubSingle i.castSucc i.succ 
 For `SL₂` the value at `u` is `diag(u, u⁻¹)`
 (`pointsMulEquiv_pointsHom_simpleCorootCocharacter_zero`), and these values are exactly the points
 of the diagonal torus
-(`mem_quotientPointsSubgroup_diagonalTorusDefiningIdeal_one_iff_exists_pointsHom`). Downstream,
+(`mem_quotientPointsSubgroup_diagonalTorusDefiningIdeal_one_iff_exists_pointsHom`), so the functions
+vanishing on the torus are those whose restriction along this cocharacter is zero
+(`mem_diagonalTorusDefiningIdeal_one_iff`). Downstream,
 `TauCeti/Algebra/AlgebraicGroup/Tangent/Lie/Sl2Triple/Cocharacter.lean` specializes `r = 1, i = 0`
 to attach the neutral cocharacter `𝔾ₘ ⟶ G` to an integrated `sl₂` triple.
 
@@ -134,6 +136,24 @@ theorem mem_quotientPointsSubgroup_diagonalTorusDefiningIdeal_one_iff_exists_poi
   · rintro ⟨s, rfl⟩
     rw [pointsMulEquiv_pointsHom_simpleCorootCocharacter]
     simp
+
+/-- **A function vanishes on the diagonal torus of `SL₂`** exactly when its restriction along the
+coroot cocharacter `t ↦ diag(t, t⁻¹)` is zero. -/
+theorem mem_diagonalTorusDefiningIdeal_one_iff {x : coordinateHopfAlgebra R 2} :
+    x ∈ diagonalTorusDefiningIdeal 1 R ↔ simpleCorootCocharacter 1 R 0 x = 0 := by
+  constructor
+  · intro hx
+    have h := (CommHopfAlgCat.mem_quotientPointsSubgroup_iff _ _ _ _).mp
+      (mem_quotientPointsSubgroup_diagonalTorusDefiningIdeal_one_iff_exists_pointsHom.mpr
+        ⟨LaurentPolynomial.genericUnit R, rfl⟩) x hx
+    rwa [← Cocharacter.genericPoint_eq_pointsHom, BialgHom.genericPoint_self] at h
+  · intro hx
+    obtain ⟨s, hs⟩ :=
+      mem_quotientPointsSubgroup_diagonalTorusDefiningIdeal_one_iff_exists_pointsHom.mp
+        (CommHopfAlgCat.universalPoint_mem_quotientPointsSubgroup _
+          (diagonalTorusDefiningIdeal 1 R))
+    rw [← CommHopfAlgCat.universalPoint_apply_eq_zero_iff, hs, Cocharacter.pointsHom_apply]
+    simp [hx]
 
 /-- Differential of `simpleCorootCocharacter r R i` on tangent vectors of `𝔾ₘ`. -/
 @[simp] theorem tangentMatrix_derivationComp_simpleCorootCocharacter {B : Type v} [CommRing B]

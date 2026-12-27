@@ -39,6 +39,8 @@ injective. Both are checked in `TauCeti.Examples.RingTheory.Localization.Away.Li
   the resulting characterisation.
 * `LinearMap.bijective_of_injective_lTensor_quotient_of_bijective_lTensor_away_of_flat`: the same
   for flat modules and a nonzerodivisor `π`.
+* `LinearMap.injective_lTensor_quotient_of_injective_lTensor`: injectivity of the reduction can be
+  tested over an extension of the residue ring, for instance over a geometric point.
 
 ## References
 
@@ -96,5 +98,21 @@ theorem bijective_of_injective_lTensor_quotient_of_bijective_lTensor_away_of_fla
   bijective_of_injective_lTensor_quotient_of_bijective_lTensor_away A
     (Module.Flat.isSMulRegular_of_nonZeroDivisors hπ)
     (Module.Flat.isSMulRegular_of_nonZeroDivisors hπ) h₀ h₁
+
+omit [CommRing A] [Algebra R A] [IsLocalization.Away π A] in
+variable (K : Type*) [CommRing K] [Algebra R K] in
+/-- Let `f : M → N` be a linear map with `M` flat over `R`, and let `I` be the kernel of `R → K`. If
+`f` is injective after extension of scalars to `K`, then it is injective modulo `I`. For instance
+`K` is an algebraic closure of the residue field `R ⧸ I`. -/
+theorem injective_lTensor_quotient_of_injective_lTensor [Module.Flat R M] {I : Ideal R}
+    (hI : RingHom.ker (algebraMap R K) = I) (h : Injective (f.lTensor K)) :
+    Injective (f.lTensor (R ⧸ I)) := by
+  subst hI
+  let j : (R ⧸ RingHom.ker (algebraMap R K)) →ₗ[R] K :=
+    (Ideal.kerLiftAlg (Algebra.ofId R K)).toLinearMap
+  have hj : Injective j := Ideal.kerLiftAlg_injective (Algebra.ofId R K)
+  refine Injective.of_comp (f := j.rTensor N) ?_
+  rw [← coe_comp, rTensor_comp_lTensor, ← lTensor_comp_rTensor, coe_comp]
+  exact h.comp (Module.Flat.rTensor_preserves_injective_linearMap j hj)
 
 end LinearMap

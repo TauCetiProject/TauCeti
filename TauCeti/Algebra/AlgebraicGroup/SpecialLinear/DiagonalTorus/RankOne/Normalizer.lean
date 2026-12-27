@@ -58,6 +58,10 @@ about the equations of `N(T)` and does not follow from the rational points.
 * `TauCeti.SpecialLinear.diagonalTorusNormalizerCoordinateHopfAlgebra`: the coordinate Hopf
   algebra of `N(T)`, isomorphic to the quotient of that of `SL₂` by the ideal of `N(T)`
   (`TauCeti.SpecialLinear.torusNormalizerIsoQuotient`).
+* `TauCeti.SpecialLinear.normalizer_diagonalTorusDefiningIdeal_one_le_iff`,
+  `TauCeti.SpecialLinear.torusNormalizerLift`: a closed subgroup of `SL₂` lies in `N(T)` exactly
+  when `a b` and `c d` vanish on it, and a morphism to `SL₂` with this property factors through
+  `N(T)`.
 * `TauCeti.SpecialLinear.torusNormalizerMatrix`: its coordinate matrix `[[a, b], [c, d]]`.
 * `TauCeti.SpecialLinear.torusNormalizerCocharacter`,
   `TauCeti.SpecialLinear.torusNormalizerWeylPoint`: the cocharacter `t ↦ diag(t, t⁻¹)` and the Weyl
@@ -402,6 +406,53 @@ theorem torusNormalizerRestrict_eq_zero_iff {x : coordinateHopfAlgebra k 2} :
     torusNormalizerRestrict k x = 0 ↔ x ∈ (diagonalTorusDefiningIdeal 1 k).normalizer :=
   CommHopfAlgCat.mkQuotient_eq_zero_iff _ _ _
 
+attribute [local instance] standardComodule in
+/-- **A closed subgroup of `SL₂` normalizes the diagonal torus** exactly when the functions `a b`
+and `c d` vanish on it, for the coordinate matrix `[[a, b], [c, d]]`. -/
+theorem normalizer_diagonalTorusDefiningIdeal_one_le_iff
+    {I : HopfIdeal k (coordinateHopfAlgebra k 2)} :
+    (diagonalTorusDefiningIdeal 1 k).normalizer ≤ I ↔
+      ∀ i, Comodule.coefficientMatrix (C := coordinateHopfAlgebra k 2) (Pi.basisFun k (Fin 2)) i 0 *
+        Comodule.coefficientMatrix (C := coordinateHopfAlgebra k 2) (Pi.basisFun k (Fin 2)) i 1 ∈
+          I := by
+  have h : (diagonalTorusDefiningIdeal 1 k).normalizer ≤ I ↔
+      CommHopfAlgCat.universalPoint (coordinateHopfAlgebra k 2) I ∈
+        CommHopfAlgCat.quotientPointsSubgroup (coordinateHopfAlgebra k 2)
+          (diagonalTorusDefiningIdeal 1 k).normalizer (CommAlgCat.of k _) := by
+    rw [CommHopfAlgCat.mem_quotientPointsSubgroup_iff]
+    exact forall₂_congr fun _ _ ↦ (CommHopfAlgCat.universalPoint_apply_eq_zero_iff _ I).symm
+  rw [h, mem_quotientPointsSubgroup_normalizer_diagonalTorusDefiningIdeal_one_iff.{u, u},
+    Fin.forall_fin_two]
+  refine and_congr ?_ ?_ <;>
+    rw [← CommHopfAlgCat.universalPoint_apply_eq_zero_iff, map_mul, ofConv_coefficientMatrix,
+      ofConv_coefficientMatrix]
+
+attribute [local instance] standardComodule in
+/-- **The universal property of the normalizer of the diagonal torus of `SL₂`**: a morphism of
+affine groups to `SL₂` on which the functions `a b` and `c d` vanish, given on coordinate rings by
+`f`, factors through `N(T)`. -/
+noncomputable def torusNormalizerLift {B : Type w} [Ring B] [HopfAlgebra k B]
+    (f : coordinateHopfAlgebra k 2 →ₐc[k] B)
+    (hf : ∀ i, f (Comodule.coefficientMatrix (C := coordinateHopfAlgebra k 2)
+      (Pi.basisFun k (Fin 2)) i 0 * Comodule.coefficientMatrix (C := coordinateHopfAlgebra k 2)
+        (Pi.basisFun k (Fin 2)) i 1) = 0) :
+    diagonalTorusNormalizerCoordinateHopfAlgebra k →ₐc[k] B :=
+  Bialgebra.Quotient.liftBialgHom _ f fun _ hx ↦ RingHom.mem_ker.mpr <|
+    (HopfIdeal.mem_ker f).mp <| normalizer_diagonalTorusDefiningIdeal_one_le_iff.mpr
+      (fun i ↦ (HopfIdeal.mem_ker f).mpr (hf i)) (HopfIdeal.mem_toIdeal.mp hx)
+
+attribute [local instance] standardComodule in
+-- `no_index`: as in `torusNormalizerCocharacter_torusNormalizerRestrict`.
+/-- The factorization through `N(T)` extends the given morphism. -/
+@[simp]
+theorem torusNormalizerLift_torusNormalizerRestrict {B : Type w} [Ring B] [HopfAlgebra k B]
+    (f : coordinateHopfAlgebra k 2 →ₐc[k] B)
+    (hf : ∀ i, f (Comodule.coefficientMatrix (C := coordinateHopfAlgebra k 2)
+      (Pi.basisFun k (Fin 2)) i 0 * Comodule.coefficientMatrix (C := coordinateHopfAlgebra k 2)
+        (Pi.basisFun k (Fin 2)) i 1) = 0) (x : coordinateHopfAlgebra k 2) :
+    torusNormalizerLift f hf (no_index (torusNormalizerRestrict k x)) = f x :=
+  Bialgebra.Quotient.liftBialgHom_mk _ _ _ x
+
 /-- **A point of `SL₂` factors through the normalizer of the diagonal torus** exactly when its
 matrix `[[a, b], [c, d]]` satisfies `a b = 0` and `c d = 0`. -/
 theorem exists_mapDomain_torusNormalizerRestrict_eq_iff {A : Type (max u w)} [CommRing A]
@@ -498,16 +549,9 @@ variable (k) in
 normalizer. -/
 theorem normalizer_toIdeal_le_ker_simpleCorootCocharacter :
     (diagonalTorusDefiningIdeal 1 k).normalizer.toIdeal ≤
-      RingHom.ker (simpleCorootCocharacter 1 k 0).toAlgHom.toRingHom := by
-  intro x hx
-  have hmem : Cocharacter.genericPoint k (simpleCorootCocharacter 1 k 0) ∈
-      CommHopfAlgCat.quotientPointsSubgroup (coordinateHopfAlgebra k 2)
-        (diagonalTorusDefiningIdeal 1 k) (CommAlgCat.of k _) :=
-    mem_quotientPointsSubgroup_diagonalTorusDefiningIdeal_one_iff_exists_pointsHom.mpr
-      ⟨_, Cocharacter.genericPoint_eq_pointsHom _⟩
-  rw [BialgHom.genericPoint_self] at hmem
-  exact (CommHopfAlgCat.mem_quotientPointsSubgroup_iff _ _ _ _).mp hmem x
-    (HopfIdeal.normalizer_le _ (HopfIdeal.mem_toIdeal.mp hx))
+      RingHom.ker (simpleCorootCocharacter 1 k 0).toAlgHom.toRingHom := fun _ hx ↦
+  RingHom.mem_ker.mpr <| mem_diagonalTorusDefiningIdeal_one_iff.mp <|
+    HopfIdeal.normalizer_le _ (HopfIdeal.mem_toIdeal.mp hx)
 
 variable (k) in
 /-- The Weyl point of `SL₂` lies in the normalizer of the diagonal torus. -/
