@@ -5,22 +5,23 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Normed.Module.Basic
 public import Mathlib.Analysis.Convex.Extreme
+public import Mathlib.Topology.Algebra.Module.Basic
+public import Mathlib.Topology.Algebra.Ring.Real
 
 /-!
 # Extreme points of images with conical germs
 
-Let `f : X → E` be a map to a real normed space, and suppose that `f` maps the neighbourhood filter
-of a point `x` onto the neighbourhood filter of `f x` within `f x + C`, for a set `C` closed under
-multiplication by positive reals: near `f x`, the images of the small neighbourhoods of `x` look
-like the cone `f x + C`. Moment maps of torus actions have this property, by their local normal
-forms. If `f x` is an extreme point of the image of `f`, then `C` contains no line through `0`
-(`TauCeti.eq_zero_of_mem_extremePoints_range_of_map_nhds_eq`). Conversely, the image of a small
-neighbourhood of `x` contains no extreme point of the image other than possibly `f x`, since every
-other point of the cone is the midpoint of a segment of its ray. So if `X` is compact and `f` has
-conical germs at all points, then its image has only finitely many extreme points
-(`TauCeti.finite_extremePoints_range_of_map_nhds_eq`).
+Let `f : X → E` be a map to a real topological vector space, and suppose that `f` maps the
+neighbourhood filter of a point `x` onto the neighbourhood filter of `f x` within `f x + C`, for a
+set `C` closed under multiplication by positive reals: near `f x`, the images of the small
+neighbourhoods of `x` look like the cone `f x + C`. Moment maps of torus actions have this property,
+by their local normal forms. If `f x` is an extreme point of the image of `f`, then `C` contains no
+line through `0` (`TauCeti.eq_zero_of_mem_extremePoints_range_of_map_nhds_eq`). Conversely, the
+image of a small neighbourhood of `x` contains no extreme point of the image other than possibly
+`f x`, since every other point of the cone is the midpoint of a segment of its ray. So if `X` is
+compact and `f` has conical germs at all points, then its image has only finitely many extreme
+points (`TauCeti.finite_extremePoints_range_of_map_nhds_eq`).
 
 ## Main results
 
@@ -39,8 +40,8 @@ open scoped Pointwise
 
 namespace TauCeti
 
-variable {X E : Type*} [TopologicalSpace X] [NormedAddCommGroup E] [NormedSpace ℝ E] {f : X → E}
-  {x : X} {C : Set E}
+variable {X E : Type*} [TopologicalSpace X] [AddCommGroup E] [Module ℝ E] [TopologicalSpace E]
+  [ContinuousAdd E] [ContinuousSMul ℝ E] {f : X → E} {x : X} {C : Set E}
 
 /-- **The local cone at an extreme point contains no line.** If `f` maps the neighbourhood filter of
 `x` onto that of `f x` within `f x + C`, the value `f x` is an extreme point of the image of `f`,

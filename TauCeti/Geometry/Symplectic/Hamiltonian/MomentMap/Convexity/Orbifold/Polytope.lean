@@ -15,7 +15,6 @@ import TauCeti.Geometry.Manifold.Etale.Proper.Coarse
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
 import TauCeti.Geometry.Symplectic.Hamiltonian.WeightModel.Chart
 import TauCeti.Geometry.Symplectic.Hamiltonian.WeightModel.NormalForm
-import TauCeti.LinearAlgebra.Basis.IntegralCoordinates
 
 /-!
 # The moment image of a symplectic toric orbifold is a rational simple polytope
@@ -67,7 +66,7 @@ which form a basis of `𝔤` over `ℝ` but need not generate the lattice.
   `ν (bₖ) ≤ 0`, for the basis `b` of `𝔤` dual to the weights. The weights are integral on the
   periods of `G`, so a multiple of each `bₖ` lies in the lattice
   (`Module.Basis.exists_pos_nsmul_mem_closure`), and the inward normals are the primitive vectors
-  on the rays of the `-bₖ`.
+  on the rays of the `-bₖ` (`TauCeti.Toric.IsIntegralLattice.exists_isPrimitive_eq_smul`).
 * A compact convex set with finitely many extreme points and such corners is a rational simple
   polytope (`TauCeti.Toric.existsUnique_isRationalSimple_facetPolyhedron_eq`).
 
@@ -75,9 +74,6 @@ which form a basis of `𝔤` over `ℝ` but need not generate the lattice.
 
 The following declarations are in the namespace `TauCeti.SmoothTwoForm.IsMomentMap`.
 
-* `map_nhds_isomorphismClasses_eq_nhdsWithin_vadd_localCone`: the local cones of `μ'` are those of
-  `μ`.
-* `isMinOn_of_isLocalMin_isomorphismClasses`: local minima of the components of `μ'` are global.
 * `finite_extremePoints_range_isomorphismClasses`: the image of `μ'` has finitely many extreme
   points, for every torus action.
 * `mem_fixedPoints_of_mem_extremePoints_isomorphismClasses`: an object over an extreme point of the
@@ -130,55 +126,7 @@ variable {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [FiniteDimens
   {μ : C → Module.Dual ℝ (GroupLieAlgebra I G)}
   {μ' : Quotient (isIsomorphicSetoid C) → Module.Dual ℝ (GroupLieAlgebra I G)}
 
-/-- **Rational bases of a lattice.** Let `b` be a basis of `V` such that every lattice vector has a
-positive multiple with integer coordinates in `b`. Then the ray opposite to each `b k` is spanned by
-a primitive lattice vector. -/
-private theorem exists_isPrimitive_eq_smul {ι N V : Type*} [Finite ι] [AddCommGroup N]
-    [NormedAddCommGroup V] [NormedSpace ℝ V] {i : N →+ V} (hi : Toric.IsIntegralLattice i)
-    (b : Basis ι ℝ V)
-    (hb : ∀ n, ∃ m : ℕ, 0 < m ∧ ∀ k, ∃ z : ℤ, b.repr (i (m • n)) k = z) (k : ι) :
-    ∃ u : N, IsPrimitive u ∧ ∃ c : ℝ, c < 0 ∧ i u = c • b k := by
-  have := hi.free
-  choose m hm hint using hb
-  have hspan : Submodule.span ℝ (range fun n ↦ i (m n • n)) = ⊤ := by
-    refine eq_top_iff.2 (hi.span_range_eq_top.ge.trans (Submodule.span_le.2 ?_))
-    rintro _ ⟨n, rfl⟩
-    have hmn : (m n : ℝ) ≠ 0 := Nat.cast_ne_zero.2 (hm n).ne'
-    rw [SetLike.mem_coe, ← inv_smul_smul₀ hmn (i n), Nat.cast_smul_eq_nsmul, ← map_nsmul]
-    exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨n, rfl⟩)
-  obtain ⟨d, hd, hmem⟩ := b.exists_pos_nsmul_mem_closure hspan (forall_mem_range.2 hint) k
-  obtain ⟨n, hn⟩ : d • b k ∈ i.range :=
-    (AddSubgroup.closure_le i.range).2 (range_subset_iff.2 fun n ↦ ⟨_, rfl⟩) hmem
-  have hd' : (0 : ℝ) < d := by exact_mod_cast hd
-  obtain ⟨e, w, he, hw, rfl⟩ := exists_eq_nsmul_isPrimitive (v := n) <| by
-    rintro rfl
-    rw [map_zero, ← Nat.cast_smul_eq_nsmul ℝ, eq_comm, smul_eq_zero] at hn
-    exact hn.elim hd'.ne' (b.ne_zero k)
-  have he' : (0 : ℝ) < e := by exact_mod_cast he
-  refine ⟨-w, hw.neg, -(d / e), neg_lt_zero.2 (by positivity), ?_⟩
-  rw [map_nsmul, ← Nat.cast_smul_eq_nsmul ℝ, ← Nat.cast_smul_eq_nsmul ℝ] at hn
-  rw [map_neg, neg_smul, div_eq_inv_mul, mul_smul, ← hn, inv_smul_smul₀ he'.ne']
-
 include J
-
-/-- **The local cones of an orbifold moment map.** Let `C` be a proper étale Lie groupoid with a
-symplectic form `σ` on its objects, and let a compact commutative Lie group `G` act smoothly on the
-objects, preserving `σ`, with a moment map `μ` induced by a map `μ'` on the coarse space of `C`.
-Then `μ'`, read in the continuous dual `𝔤*`, maps the neighbourhood filter of the class of an object
-`x` onto the neighbourhood filter of `μ x` within `μ x + localCone I' μ x`. -/
-theorem map_nhds_isomorphismClasses_eq_nhdsWithin_vadd_localCone
-    (h : σ.IsMomentMap (InfinitesimalAction.fundamental I G I' C) μ) (hσ : σ.IsSymplectic)
-    (hG : ∀ g : G, SmoothForm.mpullback (fun x : C ↦ g • x)
-      (ContMDiffSMul.contMDiff_const_smul (I := I) g) σ = σ)
-    (hμ' : ∀ x : C, μ' (Quotient.mk _ x) = μ x) (x : C) :
-    map (fun q ↦ (LinearMap.toContinuousLinearMap (μ' q) : StrongDual ℝ E))
-        (𝓝 (Quotient.mk _ x)) =
-      𝓝[(LinearMap.toContinuousLinearMap (μ x) : StrongDual ℝ E) +ᵥ localCone I' μ x]
-        (LinearMap.toContinuousLinearMap (μ x) : StrongDual ℝ E) := by
-  have := IsLieGroupoid.t2Space_objects (I := I') (J := J) (C := C)
-  rw [← h.map_nhds_eq_nhdsWithin_vadd_localCone hσ hG x,
-    ← (IsLieGroupoid.isOpenQuotientMap_isomorphismClassesMk I' J C).map_nhds_eq, map_map]
-  simp only [comp_def, hμ']
 
 variable [CompactSpace (Quotient (isIsomorphicSetoid C))]
 
@@ -241,28 +189,31 @@ section Connected
 
 variable [PreconnectedSpace (Quotient (isIsomorphicSetoid C))]
 
-/-- **Local minima of the components of an orbifold moment map are global.** Let `C` be a proper
-étale Lie groupoid with compact preconnected coarse space and a symplectic form `σ` on its objects.
-Let a compact commutative Lie group `G` act smoothly on the objects, preserving `σ`, with a moment
-map `μ` induced by a map `μ'` on the coarse space. If a component of `μ'` has a local minimum at
-`q`, then it attains its minimum at `q`. -/
-theorem isMinOn_of_isLocalMin_isomorphismClasses
+/-- **Minima at a conical germ.** If the image of `μ'` near its value at `q` is `μ' q + K`, and
+every covector in `K` is nonnegative at `ζ`, then the component of `μ'` along `ζ` attains its
+minimum at `q`. -/
+private theorem isMinOn_of_map_nhds_eq
     (h : σ.IsMomentMap (InfinitesimalAction.fundamental I G I' C) μ) (hσ : σ.IsSymplectic)
     (hG : ∀ g : G, SmoothForm.mpullback (fun x : C ↦ g • x)
       (ContMDiffSMul.contMDiff_const_smul (I := I) g) σ = σ)
-    (hμ' : ∀ x : C, μ' (Quotient.mk _ x) = μ x) {ξ : E} {q : Quotient (isIsomorphicSetoid C)}
-    (hq : IsLocalMin (fun q ↦ μ' q ξ) q) : IsMinOn (fun q ↦ μ' q ξ) univ q := by
-  have := IsProperEtaleGroupoid.t2Space_isomorphismClasses I' J (C := C)
-  let ℓ : StrongDual ℝ E →ₗ[ℝ] ℝ := (ContinuousLinearMap.apply ℝ ℝ ξ).toLinearMap
-  -- `μ'^ξ` is `ℓ ∘ μ'`: `LinearMap.toContinuousLinearMap` does not change values.
-  have hcomp : (fun q ↦ μ' q ξ) =
-      ℓ ∘ fun q ↦ (LinearMap.toContinuousLinearMap (μ' q) : StrongDual ℝ E) := rfl
-  rw [hcomp] at hq ⊢
-  refine IsProperMap.isMinOn_of_isLocalMin_of_isConvexChart
-    (ℓ.continuous_of_finiteDimensional.comp
-      (h.continuous_toContinuousLinearMap_isomorphismClasses J hμ')).isProperMap (fun p ↦ ?_) hq
-  obtain ⟨U, hpU, hU⟩ := h.exists_isConvexChart_isomorphismClasses J hσ hG hμ' p
-  exact ⟨U, hpU, hU.linearMap_comp ℓ⟩
+    (hμ' : ∀ x : C, μ' (Quotient.mk _ x) = μ x) {q : Quotient (isIsomorphicSetoid C)}
+    {K : Set (StrongDual ℝ E)}
+    (hmap : map (fun q ↦ (LinearMap.toContinuousLinearMap (μ' q) : StrongDual ℝ E)) (𝓝 q) =
+      𝓝[(LinearMap.toContinuousLinearMap (μ' q) : StrongDual ℝ E) +ᵥ K]
+        (LinearMap.toContinuousLinearMap (μ' q) : StrongDual ℝ E))
+    {ζ : E} (hK : ∀ ν ∈ K, 0 ≤ ν ζ) : IsMinOn (fun q ↦ μ' q ζ) univ q := by
+  refine h.isMinOn_of_isLocalMin_isomorphismClasses J hσ hG hμ' ?_
+  have hnear : ∀ᶠ ν in 𝓝[(LinearMap.toContinuousLinearMap (μ' q) : StrongDual ℝ E) +ᵥ K]
+      (LinearMap.toContinuousLinearMap (μ' q) : StrongDual ℝ E),
+      (LinearMap.toContinuousLinearMap (μ' q) : StrongDual ℝ E) ζ ≤ ν ζ := by
+    filter_upwards [self_mem_nhdsWithin]
+    rintro _ ⟨ν, hν, rfl⟩
+    simpa only [vadd_eq_add, add_apply, le_add_iff_nonneg_right] using hK ν hν
+  rw [← hmap, eventually_map] at hnear
+  rw [IsLocalMin, IsMinFilter]
+  -- `GroupLieAlgebra I G` is `E` by definition, and `LinearMap.toContinuousLinearMap` does not
+  -- change values.
+  exact hnear
 
 /-- **The weights at a fixed object separate points.** If the image of `μ'` near its value at `q` is
 the cone of a family of weights which all vanish on `ξ`, then `ξ = 0`: the component of `μ'` along
@@ -280,14 +231,9 @@ private theorem eq_zero_of_forall_weight_eq_zero [Finite (toPermHom G C).ker]
   have := IsLieGroupoid.t2Space_objects (I := I') (J := J) (C := C)
   -- The components along `ξ` and `-ξ` are constant near `q`, so they are minimal at `q`.
   have hle (ζ : E) (hζ : ∀ k, α k ζ = 0) (p) : μ' q ζ ≤ μ' p ζ := by
-    refine h.isMinOn_of_isLocalMin_isomorphismClasses J hσ hG hμ' ?_ (mem_univ p)
-    have : ∀ᶠ ν in map (fun q ↦ (LinearMap.toContinuousLinearMap (μ' q) : StrongDual ℝ E)) (𝓝 q),
-        (LinearMap.toContinuousLinearMap (μ' q) : StrongDual ℝ E) ζ ≤ ν ζ := by
-      rw [hmap]
-      filter_upwards [self_mem_nhdsWithin]
-      rintro _ ⟨_, ⟨z, rfl⟩, rfl⟩
-      simp [weightMomentMap_apply, hζ]
-    exact this
+    refine h.isMinOn_of_map_nhds_eq J hσ hG hμ' hmap ?_ (mem_univ p)
+    rintro _ ⟨z, rfl⟩
+    simp [weightMomentMap_apply, hζ]
   refine Lie.eq_zero_of_forall_mem_isotropy_of_finite_ker (I := I) (I' := I') (G := G) (M := C)
     fun x ↦ ?_
   refine h.mem_isotropy_of_isLocalMin (hσ.isNondegenerate.nondegenerate_bilinFormAt x)
@@ -346,7 +292,9 @@ private theorem exists_basis_map_nhds_of_mem_fixedPoints [T2Space G]
     h.eq_zero_of_forall_weight_eq_zero J hσ hG hμ' hmap (congrFun hξ)
   let b : Basis (Fin (finrank ℝ E)) ℝ E :=
     .ofEquivFun (LinearEquiv.ofInjectiveOfFinrankEq Φ hΦ (by simp))
-  have hb (ξ k) : b.repr ξ k = α k ξ := rfl
+  have hb (ξ k) : b.repr ξ k = α k ξ := by
+    rw [Basis.ofEquivFun_repr_apply, ← LinearEquiv.coe_toLinearMap,
+      LinearEquiv.coe_ofInjectiveOfFinrankEq, LinearMap.pi_apply, ContinuousLinearMap.coe_coe]
   refine ⟨b, fun ξ hξ k ↦ hint k ξ hξ, ?_⟩
   rw [hmap, b.range_weightMomentMap_of_repr hb]
 
@@ -380,7 +328,7 @@ theorem exists_corner_of_mem_fixedPoints_isomorphismClasses [T2Space G]
   simp only [← hμ']
   set q : Quotient (isIsomorphicSetoid C) := Quotient.mk _ x
   -- A negative multiple of each `b k` is a primitive lattice vector `u k`.
-  choose u hprim c hc huc using exists_isPrimitive_eq_smul hi b fun n ↦ by
+  choose u hprim c hc huc using hi.exists_isPrimitive_eq_smul b fun n ↦ by
     obtain ⟨m, hm, hmn⟩ := isOfFinOrder_iff_pow_eq_one.1 (hint n)
     refine ⟨m, hm, hbint _ ?_⟩
     rw [map_nsmul, smul_comm]
@@ -394,13 +342,9 @@ theorem exists_corner_of_mem_fixedPoints_isomorphismClasses [T2Space G]
   -- The inequalities hold near `q`, hence everywhere, since local minima are global.
   have hglobal (p) : ∀ n ∈ range u, f q (i n) ≤ f p (i n) := by
     refine forall_mem_range.2 fun k ↦
-      h.isMinOn_of_isLocalMin_isomorphismClasses J hσ hG hμ' (ξ := i (u k)) ?_ (mem_univ p)
-    have : ∀ᶠ ν in map f (𝓝 q), f q (i (u k)) ≤ ν (i (u k)) := by
-      rw [hmap]
-      filter_upwards [self_mem_nhdsWithin]
-      rintro _ ⟨ν, hν, rfl⟩
-      exact (hineq _).2 (by simpa [f] using hν) _ ⟨k, rfl⟩
-    exact this
+      h.isMinOn_of_map_nhds_eq J hσ hG hμ' (ζ := i (u k)) hmap (fun ν hν ↦ ?_) (mem_univ p)
+    rw [huc, map_smul, smul_eq_mul]
+    exact mul_nonneg_of_nonpos_of_nonpos (hc k).le (hν k)
   refine ⟨range u, forall_mem_range.2 hprim, ?_, ?_, hglobal, ?_⟩
   · have hli : LinearIndependent ℝ (i ∘ u) := hb' ▸ b'.linearIndependent
     exact (linearIndepOn_range_iff hli.injective.of_comp i).2 hli
@@ -445,14 +389,16 @@ theorem extremePoints_range_isomorphismClasses_eq_image_fixedPoints [Preconnecte
   refine ContinuousLinearMap.coe_injective (LinearMap.ext_on hspan ?_)
   rintro _ ⟨n, hn, rfl⟩
   have h₀ := congrArg (fun ν : StrongDual ℝ E ↦ ν (periodLatticeMap I G n)) hsum
-  have h₀' : a * μ' p (periodLatticeMap I G n) + a' * μ' p' (periodLatticeMap I G n) =
-    μ x (periodLatticeMap I G n) := h₀
+  simp only [add_apply, smul_apply, smul_eq_mul] at h₀
+  -- `GroupLieAlgebra I G` is `E` by definition, and `LinearMap.toContinuousLinearMap` does not
+  -- change values.
+  change a * μ' p (periodLatticeMap I G n) + a' * μ' p' (periodLatticeMap I G n) =
+    μ x (periodLatticeMap I G n) at h₀
   have h₁ := hle p n hn
   have h₂ := hle p' n hn
-  have : μ' p (periodLatticeMap I G n) = μ x (periodLatticeMap I G n) := by
-    obtain rfl : a' = 1 - a := by linarith
-    nlinarith
-  exact this
+  change μ' p (periodLatticeMap I G n) = μ x (periodLatticeMap I G n)
+  obtain rfl : a' = 1 - a := by linarith
+  nlinarith
 
 /-- **The moment image of a symplectic toric orbifold is a rational simple polytope**
 (Lerman–Tolman). Let `C` be a nonempty proper étale Lie groupoid with compact preconnected coarse

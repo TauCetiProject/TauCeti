@@ -65,7 +65,9 @@ theorem exists_pos_nsmul_mem_closure (b : Basis ι K V) {S : Set V} (hS : Submod
     simp only [map_zsmul, map_sum, smul_apply, sum_apply, repr_self, hM, zsmul_eq_mul,
       Finsupp.single_apply, mul_comm (((Matrix.of M).adjugate _ k : ℤ) : K), h']
     push_cast
-    rfl
+    -- The two sides print identically and agree at reducible transparency, so no
+    -- definition is unfolded.
+    with_reducible rfl
   refine ⟨(Matrix.of M).det.natAbs, Int.natAbs_pos.2 hdet, ?_⟩
   have hmem : (Matrix.of M).det • b k ∈ AddSubgroup.closure S := by
     rw [key]

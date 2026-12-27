@@ -17,6 +17,7 @@ public import TauCeti.RingTheory.TensorProduct.IsBaseChange
 import Mathlib.LinearAlgebra.Dual.Lemmas
 import Mathlib.LinearAlgebra.FreeModule.Finite.Quotient
 import TauCeti.LinearAlgebra.Dual.Basic
+import TauCeti.LinearAlgebra.Basis.IntegralCoordinates
 import TauCeti.LinearAlgebra.Basis.NonnegRepr.Basic
 import Mathlib.RingTheory.Flat.TorsionFree
 import Mathlib.RingTheory.TensorProduct.IsBaseChangePi
@@ -76,6 +77,9 @@ forcing the integral and real ranks to agree.
   the real line through a primitive lattice vector are its integer multiples.
 * `TauCeti.Toric.IsIntegralLattice.eq_of_isPrimitive_of_eq_smul`: two primitive lattice vectors
   whose images point in the same direction are equal.
+* `TauCeti.Toric.IsIntegralLattice.exists_isPrimitive_eq_smul`: if the lattice vectors have
+  rational coordinates in a real basis `b`, the ray opposite to each `b k` is spanned by a primitive
+  lattice vector.
 * `TauCeti.Toric.IsIntegralLattice.prod`: products of integral lattices are integral lattices for
   the componentwise lattice map.
 * `TauCeti.Toric.IsIntegralLattice.isZLattice`: in a normed space the image of an integral
@@ -461,6 +465,36 @@ theorem IsIntegralLattice.eq_of_isPrimitive_of_eq_smul (h : IsIntegralLattice i)
   obtain ⟨m, rfl⟩ := Int.eq_ofNat_of_zero_le (Int.cast_nonneg_iff.1 (hak ▸ ha))
   have hwv : w = m • v := by rw [← hk, natCast_zsmul]
   rw [hwv, hw.eq_one_of_eq_nsmul hwv, one_nsmul]
+
+/-- **Rational bases of an integral lattice.** Let `b` be a real basis of `V` such that every
+lattice vector has a positive multiple with integer coordinates in `b`. Then the ray opposite to
+each `b k` is spanned by a primitive lattice vector. -/
+theorem IsIntegralLattice.exists_isPrimitive_eq_smul {ι : Type*}
+    (h : IsIntegralLattice i) (b : Module.Basis ι ℝ V)
+    (hb : ∀ n, ∃ m : ℕ, 0 < m ∧ ∀ k, ∃ z : ℤ, b.repr (i (m • n)) k = z) (k : ι) :
+    ∃ u : N, IsPrimitive u ∧ ∃ c : ℝ, c < 0 ∧ i u = c • b k := by
+  have := h.free
+  have := h.finiteDimensional
+  have : Finite ι := Module.Finite.finite_basis b
+  choose m hm hint using hb
+  have hspan : Submodule.span ℝ (Set.range fun n ↦ i (m n • n)) = ⊤ := by
+    refine eq_top_iff.2 (h.span_range_eq_top.ge.trans (Submodule.span_le.2 ?_))
+    rintro _ ⟨n, rfl⟩
+    have hmn : (m n : ℝ) ≠ 0 := Nat.cast_ne_zero.2 (hm n).ne'
+    rw [SetLike.mem_coe, ← inv_smul_smul₀ hmn (i n), Nat.cast_smul_eq_nsmul, ← map_nsmul]
+    exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨n, rfl⟩)
+  obtain ⟨d, hd, hmem⟩ := b.exists_pos_nsmul_mem_closure hspan (Set.forall_mem_range.2 hint) k
+  obtain ⟨n, hn⟩ : d • b k ∈ i.range :=
+    (AddSubgroup.closure_le i.range).2 (Set.range_subset_iff.2 fun n ↦ ⟨_, rfl⟩) hmem
+  have hd' : (0 : ℝ) < d := by exact_mod_cast hd
+  obtain ⟨e, w, he, hw, rfl⟩ := exists_eq_nsmul_isPrimitive (v := n) <| by
+    rintro rfl
+    rw [map_zero, ← Nat.cast_smul_eq_nsmul ℝ, eq_comm, smul_eq_zero] at hn
+    exact hn.elim hd'.ne' (b.ne_zero k)
+  have he' : (0 : ℝ) < e := by exact_mod_cast he
+  refine ⟨-w, hw.neg, -(d / e), neg_lt_zero.2 (by positivity), ?_⟩
+  rw [map_nsmul, ← Nat.cast_smul_eq_nsmul ℝ, ← Nat.cast_smul_eq_nsmul ℝ] at hn
+  rw [map_neg, neg_smul, div_eq_inv_mul, mul_smul, ← hn, inv_smul_smul₀ he'.ne']
 
 /-- Every additive real-valued function on the integral characters is evaluation at a point of
 the ambient real space: the real extensions of the characters identify `V` with the real-valued

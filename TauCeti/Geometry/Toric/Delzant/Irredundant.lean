@@ -67,11 +67,8 @@ theorem IsRationalSimple.facetPolyhedron_eq_iff [Finite ι] [Finite ι'] (hi : I
       ∃ e : ι ≃ ι', ∀ j, u' (e j) = u j ∧ c' (e j) = c j := by
   have := hi.finiteDimensional
   rw [facetPolyhedron_eq_polyhedron, facetPolyhedron_eq_polyhedron,
-    polyhedron_eq_iff_exists_equiv
-      (fun j ↦ facetPairing_eq_zero_iff.not.2
-        ((map_ne_zero_iff i hi.injective).2 (hΔ.isPrimitive j).ne_zero))
-      (fun j ↦ facetPairing_eq_zero_iff.not.2
-        ((map_ne_zero_iff i hi.injective).2 (hΔ'.isPrimitive j).ne_zero))
+    polyhedron_eq_iff_exists_equiv (hΔ.facetPairing_ne_zero hi.injective)
+      (hΔ'.facetPairing_ne_zero hi.injective)
       (by simpa only [facetPolyhedron_eq_polyhedron] using hΔ.irredundant)
       (by simpa only [facetPolyhedron_eq_polyhedron] using hΔ'.irredundant)]
   constructor

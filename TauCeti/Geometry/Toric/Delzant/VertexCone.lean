@@ -11,6 +11,7 @@ import Mathlib.Analysis.Convex.Extrema
 import Mathlib.Analysis.LocallyConvex.Separation
 import TauCeti.Analysis.Convex.KreinMilman
 import TauCeti.Analysis.Convex.Polyhedron.TangentCone
+import TauCeti.Geometry.Toric.Delzant.TangentCone
 
 /-!
 # Polytopes from their vertex cones
@@ -74,8 +75,6 @@ The proof has three steps.
 * `TauCeti.Toric.existsUnique_isRationalSimple_facetPolyhedron_eq`: a nonempty compact convex set
   with finitely many extreme points and a simplicial rational corner at each of them is a rational
   simple polytope, with a unique facet set.
-* `TauCeti.Toric.eventually_mem_facetPolyhedron_iff`: near each of its points, a facet polyhedron is
-  cut out by the inequalities active there.
 * `TauCeti.Toric.exists_isRationalSimple_facetPolyhedron_eq_iff`: these conditions characterize
   rational simple polytopes.
 * `TauCeti.Toric.existsUnique_isDelzant_facetPolyhedron_eq`: a nonempty compact convex set with
@@ -496,18 +495,6 @@ theorem existsUnique_isRationalSimple_facetPolyhedron_eq (hi : IsIntegralLattice
     exists_isRationalSimple_facetPolyhedron_eq hi hne hc hΔ hfin hs
   exact ⟨F, ⟨hF, hFΔ, hFP⟩, fun F' ⟨hF', hFΔ', hFP'⟩ ↦
     eq_of_isRationalSimple_of_facetPolyhedron_eq hi hF' hF hFΔ' hFΔ (hFP'.trans hFP.symm)⟩
-
-/-- **The corners of a facet polyhedron.** Near a point `v` of the facet polyhedron of a finite
-presentation, the polyhedron is cut out by the inequalities active at `v`. -/
-theorem eventually_mem_facetPolyhedron_iff {ι : Type*} [Finite ι] {u : ι → N} {c : ι → ℝ}
-    {v : StrongDual ℝ V} (hv : v ∈ facetPolyhedron i u c) :
-    ∀ᶠ y in 𝓝 v, y ∈ facetPolyhedron i u c ↔
-      ∀ n ∈ u '' activeSet (facetPairing i u) c v, v (i n) ≤ y (i n) := by
-  rw [facetPolyhedron_eq_polyhedron] at hv
-  filter_upwards [eventually_mem_polyhedron_iff (continuous_facetPairing _ _) hv] with y hy
-  rw [facetPolyhedron_eq_polyhedron, hy, forall_mem_image]
-  refine forall₂_congr fun j _ ↦ ?_
-  rw [map_sub, sub_nonneg, facetPairing_apply, facetPairing_apply]
 
 /-- **Rational simple polytopes, characterized by their vertex cones.** A subset `Δ` of `V*` is cut
 out by the rational simple presentation of a finite set of pairs (inward normal, support constant)
