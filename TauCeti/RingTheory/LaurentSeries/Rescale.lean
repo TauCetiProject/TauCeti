@@ -47,7 +47,7 @@ Rescaling an expanded series `f (X ^ d)` by `a` is expansion of the series resca
 ## Main results
 
 * `TauCeti.LaurentSeries.coeff_rescale`: rescaling multiplies coefficients by powers of `a`.
-* `TauCeti.LaurentSeries.rescale_eq_smul_iff`: a rescaling eigenvector has its nonzero
+* `LaurentSeries.rescale_eq_smul_iff`: a rescaling eigenvector has its nonzero
   coefficients at the indices whose scaling factors equal the eigenvalue.
 * `TauCeti.LaurentSeries.zpowersRescaleAction_smul`: the action of `a : Multiplicative ℤ`
   via `zpowersRescaleAction q` is `rescale (q ^ a.toAdd)`.
@@ -110,8 +110,10 @@ theorem coeff_eq_zero_of_rescale_eq_smul [IsCancelMulZero R] {p : Rˣ} {f : R⸨
 
 /-- Over a commutative semiring in which nonzero elements cancel, rescaling by `p` equals
 multiplication by `u` exactly when the scaling factor at every nonzero coefficient is `u`. -/
-theorem rescale_eq_smul_iff [IsCancelMulZero R] (f : R⸨X⸩) (p : Rˣ) (u : R) :
-    rescale p f = u • f ↔ ∀ n : ℤ, f.coeff n ≠ 0 → ↑(p ^ n) = u := by
+theorem _root_.LaurentSeries.rescale_eq_smul_iff [IsCancelMulZero R]
+    (f : R⸨X⸩) (p : Rˣ) (u : R) :
+    TauCeti.LaurentSeries.rescale p f = u • f ↔
+      ∀ n : ℤ, f.coeff n ≠ 0 → ↑(p ^ n) = u := by
   refine ⟨fun h n hn ↦ not_ne_iff.mp fun hne ↦
     hn (coeff_eq_zero_of_rescale_eq_smul h hne), fun h ↦ ?_⟩
   ext n

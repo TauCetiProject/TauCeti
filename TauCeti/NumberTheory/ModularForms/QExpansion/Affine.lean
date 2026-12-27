@@ -198,7 +198,7 @@ theorem vadd_eventuallyEq_smul_iff (hh : 0 < h) (hfper : Periodic (f ∘ ofCompl
   rw [← laurentQExpansion_eq_laurentQExpansion_iff hh (periodic_vadd_comp_ofComplex hfper x)
     hζper (meromorphicAt_cuspFunction_vadd hh hfper hf x) hζ,
     laurentQExpansion_vadd hh hfper hf x, laurentQExpansion_smul hf]
-  simp only [LaurentSeries.rescale_eq_smul_iff, Units.val_zpow_eq_zpow_val, Units.val_mk0]
+  simp only [_root_.LaurentSeries.rescale_eq_smul_iff, Units.val_zpow_eq_zpow_val, Units.val_mk0]
 
 /-- **Translation eigenfunctions on the whole upper half-plane.** For a holomorphic `f` with
 meromorphic cusp function at positive width `h`, `f (x + τ) = ζ f (τ)` for every `τ` exactly when
