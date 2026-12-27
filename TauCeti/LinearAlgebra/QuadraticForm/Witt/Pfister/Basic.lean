@@ -35,14 +35,12 @@ The positivity condition is necessary: `I(K)^0 = W(K)`, while the sole zero-fold
 
 * `TauCeti.pfisterForm_finProdFinTwoEquiv`, `TauCeti.pfisterForm_map`: splitting off the first
   slot of the diagonal weights, and their compatibility with ring homomorphisms.
-* `TauCeti.exists_pfisterForm_map_eq`: Pfister weights with slots coming from units of a ring `R`
-  come from units of `R`, compatibly with two ring homomorphisms.
 * `TauCeti.pfisterForm_neg_one`: the weights of `<<-1, …, -1>>` are all `1`.
-* `TauCeti.exists_ne_pfisterForm_eq_neg_mul`: for every slot `i`, two distinct weights differ by
-  the factor `-aᵢ`.
+* `TauCeti.exists_ne_pfisterForm_eq_neg_mul`: for every slot `i`, the weights at two distinct
+  indices differ by the factor `-aᵢ`.
 * `TauCeti.represents_presentedForm_pfisterForm_one`: Pfister forms represent `1`.
-* `Units.pi_pfisterForm_cons_smul_equivalent_prod`: over any field, splitting off the first slot of
-  the tensor product of a bilinear Pfister form with a quadratic form.
+* `Units.pi_pfisterForm_cons_smul_equivalent_prod`: splitting off the first slot of the tensor
+  product of a bilinear Pfister form with a quadratic form.
 * `Units.pi_pfisterForm_cons_smul_apply`, `Units.presentedForm_pfisterForm_cons_apply`: the values
   of that tensor product, and of a Pfister form, after splitting off the first slot.
 * `TauCeti.discr_pfisterFormClass`: Pfister forms of fold at least two have trivial
@@ -154,18 +152,9 @@ theorem pfisterForm_map {S : Type*} [CommRing S] (f : R →+* S) {n : ℕ} (a : 
     -- `Fin.tail` of the mapped slots is the mapped `Fin.tail`, by definition of `Fin.tail`
     exact congrArg₂ (· * ·) rfl (by fin_cases j <;> simp)
 
-/-- The diagonal weights of a Pfister form whose slots come from units of a commutative ring `R`
-are themselves units of `R`, compatibly with two ring homomorphisms from `R`: they are the weights
-`TauCeti.pfisterForm ε` over `R`. -/
-theorem exists_pfisterForm_map_eq {S T : Type*} [CommRing S] [CommRing T] (f : R →+* S)
-    (g : R →+* T) {n : ℕ} (ε : Fin n → Rˣ) :
-    ∃ c : Fin (2 ^ n) → Rˣ, ∀ k,
-      pfisterForm (fun i ↦ Units.map (f : R →* S) (ε i)) k = Units.map (f : R →* S) (c k) ∧
-        pfisterForm (fun i ↦ Units.map (g : R →* T) (ε i)) k = Units.map (g : R →* T) (c k) :=
-  ⟨pfisterForm ε, fun k ↦ ⟨pfisterForm_map f ε k, pfisterForm_map g ε k⟩⟩
-
-/-- For every slot `i`, two distinct diagonal weights differ by the factor `-aᵢ`: the weights
-indexed by a set of slots not containing `i` and by the same set with `i` added. -/
+/-- For every slot `i` there are two distinct indices `k ≠ k'` whose diagonal weights satisfy
+`w k' = -aᵢ * w k`, for instance the indices of a set of slots not containing `i` and of the same
+set with `i` added. -/
 theorem exists_ne_pfisterForm_eq_neg_mul {n : ℕ} (a : Fin n → Rˣ) (i : Fin n) :
     ∃ k k', k ≠ k' ∧ pfisterForm a k' = -a i * pfisterForm a k := by
   induction n with
@@ -180,6 +169,38 @@ theorem exists_ne_pfisterForm_eq_neg_mul {n : ℕ} (a : Fin n → Rˣ) (i : Fin 
       refine ⟨finProdFinTwoEquiv n (k, 0), finProdFinTwoEquiv n (k', 0), by simpa using hne, ?_⟩
       rw [pfisterForm_finProdFinTwoEquiv, pfisterForm_finProdFinTwoEquiv, hk, Fin.tail_def]
       simp
+
+/-- The value of `⟨⟨b, a₁, …, aₙ⟩⟩_b ⊗ Q` at `v` is `x - b y`, for the values `x` and `y` at the
+coordinates of `v` with indices `2 k` and `2 k + 1` of `⟨⟨a₁, …, aₙ⟩⟩_b ⊗ Q`, the orthogonal sum of
+the forms `w k • Q` over the weights `w k` of `TauCeti.pfisterForm a`. -/
+theorem _root_.Units.pi_pfisterForm_cons_smul_apply {V : Type*} [AddCommMonoid V] [Module R V]
+    {n : ℕ} (b : Rˣ) (a : Fin n → Rˣ) (Q : QuadraticForm R V) (v : Fin (2 ^ (n + 1)) → V) :
+    QuadraticMap.pi (fun k ↦ (pfisterForm (Fin.cons b a) k : R) • Q) v =
+      QuadraticMap.pi (fun k ↦ (pfisterForm a k : R) • Q)
+          (fun k ↦ v (finProdFinTwoEquiv n (k, 0))) -
+        b * QuadraticMap.pi (fun k ↦ (pfisterForm a k : R) • Q)
+          (fun k ↦ v (finProdFinTwoEquiv n (k, 1))) := by
+  rw [QuadraticMap.pi_apply, ← (finProdFinTwoEquiv n).sum_comp, Fintype.sum_prod_type]
+  simp [Fin.sum_univ_two, Finset.sum_add_distrib, Finset.mul_sum, mul_assoc, mul_left_comm,
+    sub_eq_add_neg]
+
+/-- Splitting off the first slot in the tensor product of a bilinear Pfister form with a quadratic
+form `Q`: `⟨⟨b, a₁, …, aₙ⟩⟩_b ⊗ Q ≅ ρ ⊥ -b ρ` with `ρ = ⟨⟨a₁, …, aₙ⟩⟩_b ⊗ Q`. Here
+`⟨⟨a₁, …, aₙ⟩⟩_b ⊗ Q` is the orthogonal sum of the forms `w k • Q` over the weights `w k` of
+`TauCeti.pfisterForm a`. -/
+theorem _root_.Units.pi_pfisterForm_cons_smul_equivalent_prod {V : Type*} [AddCommMonoid V]
+    [Module R V] {n : ℕ} (b : Rˣ) (a : Fin n → Rˣ) (Q : QuadraticForm R V) :
+    (QuadraticMap.pi fun k ↦ (pfisterForm (Fin.cons b a) k : R) • Q).Equivalent
+      ((QuadraticMap.pi fun k ↦ (pfisterForm a k : R) • Q).prod
+        (-(b : R) • QuadraticMap.pi fun k ↦ (pfisterForm a k : R) • Q)) := by
+  -- Send `x` to its coordinates at the indices `2 k` and those at the indices `2 k + 1`.
+  let σ : Fin 2 × Fin (2 ^ n) ≃ Fin (2 ^ (n + 1)) :=
+    (Equiv.prodComm _ _).trans (finProdFinTwoEquiv n)
+  refine ⟨{ toLinearEquiv := ((LinearEquiv.funCongrLeft R V σ).trans
+              (LinearEquiv.curry R V _ _)).trans (LinearEquiv.piFinTwo R fun _ ↦ _)
+            map_app' x := ?_ }⟩
+  rw [b.pi_pfisterForm_cons_smul_apply]
+  simp [σ, sub_eq_add_neg]
 
 end CommRing
 
@@ -223,38 +244,6 @@ theorem represents_presentedForm_pfisterForm_one {n : ℕ} (a : Fin n → Kˣ) :
   (QuadraticMap.represents_iff _ _).mpr ⟨Pi.single 0 1, by
     rw [presentedForm_eq_weightedSumSquares_coe, QuadraticMap.weightedSumSquares_apply_single]
     simp⟩
-
-/-- The value of `⟨⟨b, a₁, …, aₙ⟩⟩_b ⊗ Q` at `v` is `x - b y`, for the values `x` and `y` at the
-coordinates of `v` with indices `2 k` and `2 k + 1` of `⟨⟨a₁, …, aₙ⟩⟩_b ⊗ Q`, the orthogonal sum of
-the forms `w k • Q` over the weights `w k` of `TauCeti.pfisterForm a`. -/
-theorem _root_.Units.pi_pfisterForm_cons_smul_apply {V : Type*} [AddCommMonoid V] [Module K V]
-    {n : ℕ} (b : Kˣ) (a : Fin n → Kˣ) (Q : QuadraticForm K V) (v : Fin (2 ^ (n + 1)) → V) :
-    QuadraticMap.pi (fun k ↦ (pfisterForm (Fin.cons b a) k : K) • Q) v =
-      QuadraticMap.pi (fun k ↦ (pfisterForm a k : K) • Q)
-          (fun k ↦ v (finProdFinTwoEquiv n (k, 0))) -
-        b * QuadraticMap.pi (fun k ↦ (pfisterForm a k : K) • Q)
-          (fun k ↦ v (finProdFinTwoEquiv n (k, 1))) := by
-  rw [QuadraticMap.pi_apply, ← (finProdFinTwoEquiv n).sum_comp, Fintype.sum_prod_type]
-  simp [Fin.sum_univ_two, Finset.sum_add_distrib, Finset.mul_sum, mul_assoc, mul_left_comm,
-    sub_eq_add_neg]
-
-/-- Splitting off the first slot in the tensor product of a bilinear Pfister form with a quadratic
-form `Q`: `⟨⟨b, a₁, …, aₙ⟩⟩_b ⊗ Q ≅ ρ ⊥ -b ρ` with `ρ = ⟨⟨a₁, …, aₙ⟩⟩_b ⊗ Q`. Here
-`⟨⟨a₁, …, aₙ⟩⟩_b ⊗ Q` is the orthogonal sum of the forms `w k • Q` over the weights `w k` of
-`TauCeti.pfisterForm a`. -/
-theorem _root_.Units.pi_pfisterForm_cons_smul_equivalent_prod {V : Type*} [AddCommMonoid V]
-    [Module K V] {n : ℕ} (b : Kˣ) (a : Fin n → Kˣ) (Q : QuadraticForm K V) :
-    (QuadraticMap.pi fun k ↦ (pfisterForm (Fin.cons b a) k : K) • Q).Equivalent
-      ((QuadraticMap.pi fun k ↦ (pfisterForm a k : K) • Q).prod
-        (-(b : K) • QuadraticMap.pi fun k ↦ (pfisterForm a k : K) • Q)) := by
-  -- Send `x` to its coordinates at the indices `2 k` and those at the indices `2 k + 1`.
-  let σ : Fin 2 × Fin (2 ^ n) ≃ Fin (2 ^ (n + 1)) :=
-    (Equiv.prodComm _ _).trans (finProdFinTwoEquiv n)
-  refine ⟨{ toLinearEquiv := ((LinearEquiv.funCongrLeft K V σ).trans
-              (LinearEquiv.curry K V _ _)).trans (LinearEquiv.piFinTwo K fun _ ↦ _)
-            map_app' x := ?_ }⟩
-  rw [b.pi_pfisterForm_cons_smul_apply]
-  simp [σ, sub_eq_add_neg]
 
 /-- The value of `⟨⟨b, a₁, …, aₙ⟩⟩` at `v` is `x - b y`, for the values `x` and `y` of
 `⟨⟨a₁, …, aₙ⟩⟩` at the coordinates of `v` with indices `2 k` and with indices `2 k + 1`. -/

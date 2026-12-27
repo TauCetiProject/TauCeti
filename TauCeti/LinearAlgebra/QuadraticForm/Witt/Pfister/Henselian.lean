@@ -41,9 +41,6 @@ isotropic. When `2` is not a unit, `1 - 4 a₀` is automatically a unit, the red
 
 ## Main results
 
-* `TauCeti.exists_extendScalars_eq_quadraticPfister`: a quadratic Pfister form with slots and
-  terminal entry in a local ring `R`, and its reduction, are the coordinate scalar extensions of
-  one quadratic form over `R`.
 * `TauCeti.not_anisotropic_quadraticPfister_of_not_anisotropic_residue`: over a henselian local
   ring, a zero of the nonsingular reduction lifts to a zero of the quadratic Pfister form.
 * `TauCeti.anisotropic_quadraticPfister_iff_residue`: **unit reduction**, a unit Pfister form over
@@ -70,20 +67,6 @@ namespace TauCeti
 
 variable {R : Type*} [CommRing R] {m : ℕ}
 
-/-- A quadratic Pfister form with slots and terminal entry in a local ring `R`, and its reduction
-to the residue field, are the coordinate scalar extensions of one quadratic form over `R`, namely
-`TauCeti.quadraticPfister ε a₀`. -/
-theorem exists_extendScalars_eq_quadraticPfister [IsLocalRing R] {S : Type*} [CommRing S]
-    [Algebra R S] (ε : Fin m → Rˣ) (a₀ : R) :
-    ∃ Q : QuadraticForm R (Fin (2 ^ m) × Fin 2 → R),
-      QuadraticForm.extendScalars S Q =
-          quadraticPfister (fun i ↦ Units.map (algebraMap R S : R →* S) (ε i)) (algebraMap R S a₀) ∧
-        QuadraticForm.extendScalars (ResidueField R) Q =
-          quadraticPfister (fun i ↦ Units.map (residue R : R →* ResidueField R) (ε i))
-            (residue R a₀) :=
-  ⟨quadraticPfister ε a₀, extendScalars_quadraticPfister S ε a₀,
-    extendScalars_quadraticPfister (ResidueField R) ε a₀⟩
-
 /-- If `1 - 4 a₀` is a unit, the reduction of the quadratic Pfister form is nonsingular. -/
 private theorem nondegenerate_polarBilin_quadraticPfister_residue [IsLocalRing R]
     (ε : Fin m → Rˣ) {a₀ : R} (ha₀ : IsUnit (1 - 4 * a₀)) :
@@ -104,10 +87,13 @@ theorem not_anisotropic_quadraticPfister_of_not_anisotropic_residue [HenselianLo
       (residue R a₀)).Anisotropic) :
     ¬(quadraticPfister (fun i ↦ Units.map (algebraMap R S : R →* S) (ε i))
       (algebraMap R S a₀)).Anisotropic := by
-  obtain ⟨Q, hS, hκ⟩ := exists_extendScalars_eq_quadraticPfister (S := S) ε a₀
+  have hκ : QuadraticForm.extendScalars (ResidueField R) (quadraticPfister ε a₀) =
+      quadraticPfister (fun i ↦ Units.map (residue R : R →* ResidueField R) (ε i))
+        (residue R a₀) := by
+    rw [extendScalars_quadraticPfister, ResidueField.algebraMap_eq]
   rw [← hκ] at h
-  rw [← hS]
-  refine QuadraticForm.not_anisotropic_extendScalars_of_not_anisotropic_residueField Q ?_ h
+  rw [← extendScalars_quadraticPfister]
+  refine QuadraticForm.not_anisotropic_extendScalars_of_not_anisotropic_residueField _ ?_ h
   rw [hκ]
   exact nondegenerate_polarBilin_quadraticPfister_residue ε ha₀
 
@@ -124,9 +110,12 @@ theorem anisotropic_quadraticPfister_iff_residue [IsDomain R] [ValuationRing R]
         (algebraMap R K a₀)).Anisotropic ↔
       (quadraticPfister (fun i ↦ Units.map (residue R : R →* ResidueField R) (ε i))
         (residue R a₀)).Anisotropic := by
-  obtain ⟨Q, hK, hκ⟩ := exists_extendScalars_eq_quadraticPfister (S := K) ε a₀
-  rw [← hK, ← hκ]
-  refine QuadraticForm.anisotropic_extendScalars_iff_residueField Q ?_
+  have hκ : QuadraticForm.extendScalars (ResidueField R) (quadraticPfister ε a₀) =
+      quadraticPfister (fun i ↦ Units.map (residue R : R →* ResidueField R) (ε i))
+        (residue R a₀) := by
+    rw [extendScalars_quadraticPfister, ResidueField.algebraMap_eq]
+  rw [← extendScalars_quadraticPfister, ← hκ]
+  refine QuadraticForm.anisotropic_extendScalars_iff_residueField _ ?_
   rw [hκ]
   exact nondegenerate_polarBilin_quadraticPfister_residue ε ha₀
 

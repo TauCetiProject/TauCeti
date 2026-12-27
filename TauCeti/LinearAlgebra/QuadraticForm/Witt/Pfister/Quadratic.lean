@@ -25,9 +25,9 @@ the quadratic algebra `R[t]/(t² + t + a₀)`. Concretely `TauCeti.quadraticPfis
 orthogonal sum, over the `2ᵐ` weights `w k` of `TauCeti.pfisterForm a`, of the scaled blocks
 `w k • [1, a₀]`, on `Fin (2 ^ m) × Fin 2 → R`, a free module of rank `2 ^ (m + 1)`.
 
-The definition, its evaluation and its scalar extensions are stated over commutative rings, so that
-a form with slots in a ring can be compared with its images over several fields. The results on
-nonsingularity, roundness and hyperbolicity are over a field `K`.
+The definition, its evaluation, the splitting off of a slot and its scalar extensions are stated
+over commutative rings, so that a form with slots in a ring can be compared with its images over
+several fields. The results on nonsingularity, roundness and hyperbolicity are over a field `K`.
 
 Unlike the diagonal Pfister forms `⟨⟨a₁, …, aₙ⟩⟩` of `TauCeti.pfisterForm`, this family is uniform
 in the characteristic: the mixed term `x y` keeps it nonsingular in characteristic two, where every
@@ -135,6 +135,14 @@ theorem quadraticPfister_zero_equivalent_binaryQuadraticForm (a : Fin 0 → Rˣ)
   exact ⟨{ toLinearEquiv := LinearEquiv.funCongrLeft R R (Equiv.uniqueProd (Fin 2) _).symm
            map_app' x := by rw [quadraticPfister_apply]; simp }⟩
 
+/-- Adding a slot `b` to a quadratic Pfister form `ρ` gives `⟨⟨b⟩⟩_b ⊗ ρ = ρ ⊥ -b ρ`. -/
+theorem quadraticPfister_cons_equivalent_prod (b : Rˣ) (a : Fin m → Rˣ) (a₀ : R) :
+    (quadraticPfister (Fin.cons b a) a₀).Equivalent
+      ((quadraticPfister a a₀).prod (-(b : R) • quadraticPfister a a₀)) := by
+  have e := quadraticPfister_equivalent_pi a a₀
+  exact (quadraticPfister_equivalent_pi _ a₀).trans
+    ((b.pi_pfisterForm_cons_smul_equivalent_prod a _).trans (e.prod (e.smul _)).symm)
+
 /-- The coordinate scalar extension of a quadratic Pfister form along `R → S` is the quadratic
 Pfister form of the mapped slots. -/
 @[simp]
@@ -164,14 +172,6 @@ theorem not_anisotropic_quadraticPfister_of_isSquare [Nontrivial R] (a : Fin m �
 end CommRing
 
 variable {K : Type u} [Field K]
-
-/-- Adding a slot `b` to a quadratic Pfister form `ρ` gives `⟨⟨b⟩⟩_b ⊗ ρ = ρ ⊥ -b ρ`. -/
-theorem quadraticPfister_cons_equivalent_prod (b : Kˣ) (a : Fin m → Kˣ) (a₀ : K) :
-    (quadraticPfister (Fin.cons b a) a₀).Equivalent
-      ((quadraticPfister a a₀).prod (-(b : K) • quadraticPfister a a₀)) := by
-  have e := quadraticPfister_equivalent_pi a a₀
-  exact (quadraticPfister_equivalent_pi _ a₀).trans
-    ((b.pi_pfisterForm_cons_smul_equivalent_prod a _).trans (e.prod (e.smul _)).symm)
 
 /-- The quadratic Pfister form is nonsingular, that is its polar form is nondegenerate, if and
 only if `1 - 4 a₀ ≠ 0`. -/
