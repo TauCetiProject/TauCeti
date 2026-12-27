@@ -232,7 +232,7 @@ private theorem lev₁_le' (i j l : Fin n) : lev₁ i l ≤ lev₁ i j + lev j l
 
 variable (O L n) in
 /-- The Iwahori filtration, as a filtration of `GL_n(L)`. -/
-private def iwahoriStep (r : ℕ) : Subgroup (GL (Fin n) L) :=
+private abbrev iwahoriStep (r : ℕ) : Subgroup (GL (Fin n) L) :=
   (iwahoriFiltration n (maximalIdeal O) r).map (GeneralLinearGroup.map (algebraMap O L))
 
 private theorem isIwahoriFiltration_iwahoriStep {α : Type*} [LinearOrder α] (ν : Fin n → α) :
@@ -758,7 +758,9 @@ private theorem langSurjOn_iwahoriWeylLift {α : Type*} [LinearOrder α]
       simpa using surjOn_ge hσ hf hφ hπ hφπ hu hc 0 (r := fun i j ↦ ν j ≤ ν i)
         (s := fun i j ↦ ν j < ν i) (fun _ _ ↦ le_of_lt)
         (fun i j h ↦ not_le.1 fun h' ↦ h.not_ge ((hν i j).2 h')) (fun _ _ _ h h' ↦ h'.trans_le h)
-        (fun _ _ _ h h' ↦ h'.trans_lt h) (val_mem_box_unitriangular (inv_mem hy))
+        (fun _ _ _ h h' ↦ h'.trans_lt h)
+        (box_mono (fun _ _ h ↦ ⟨toDual_le_toDual.1 h, le_rfl⟩)
+          (val_mem_box_unitriangular (inv_mem hy)))
         (box_mono (fun _ _ h ↦ ⟨h.ge, le_rfl⟩) (val_mem_box_levi ha))
         (box_mono (fun _ _ h ↦ ⟨h.ge, le_rfl⟩) (val_mem_box_levi (inv_mem ha)))
   have hT : ∀ b ∈ leviSubgroup ν L ⊓ iwahoriStep O L n 0,
@@ -811,7 +813,8 @@ theorem exists_twistedConjugate_eq_iwahoriWeylLift_of_forall_ite_le {α : Type*}
     rw [iwahoriStep, iwahoriFiltration_zero]
   rw [← hI]
   exact langSurjOn_iwahoriWeylLift hσ hf hφ hπ hφπ
-    (hu ▸ IsDiscreteValuationRing.valuation_algebraMap_of_irreducible L hπ) hν hc
+    (hu ▸ IsDiscreteValuationRing.valuation_algebraMap_of_irreducible L hπ) hν
+    fun i j h ↦ by simpa only [lev] using hc i j h
 
 end Box
 
