@@ -240,13 +240,13 @@ private lemma unitHomEquivTop_symm_comp_pullbackId_inv_comp (f : Y ⟶ X) (M : X
   have h1 : ((Scheme.Modules.pullbackId Y).inv.app P).app ⊤ (f.pullbackSections M ⊤ s) =
       (𝟙 Y : Y ⟶ Y).pullbackSections P ⊤ (f.pullbackSections M ⊤ s) := by
     conv_lhs => rw [← Scheme.Hom.pullbackSections_id P ⊤ (f.pullbackSections M ⊤ s)]
-    exact congr($(Iso.hom_inv_id_app (Scheme.Modules.pullbackId Y) P).app ⊤ _)
+    exact ((Scheme.Modules.pullbackId Y).app P).modules_hom_inv_id_app_apply ⊤ _
   have h2 : ((Scheme.Modules.pullbackComp (𝟙 Y) f).hom.app M).app ⊤
       ((𝟙 Y : Y ⟶ Y).pullbackSections P ⊤ (f.pullbackSections M ⊤ s)) =
         (𝟙 Y ≫ f).pullbackSections M ⊤ s :=
     (congrArg (fun x ↦ ((Scheme.Modules.pullbackComp (𝟙 Y) f).hom.app M).app ⊤ x)
       (Scheme.Hom.pullbackSections_comp f M ⊤ (𝟙 Y) s)).symm.trans
-        congr($(Iso.inv_hom_id_app (Scheme.Modules.pullbackComp (𝟙 Y) f) M).app ⊤ _)
+        (((Scheme.Modules.pullbackComp (𝟙 Y) f).app M).modules_inv_hom_id_app_apply ⊤ _)
   -- `rw` cannot rewrite here: the composites mix the `Y.Modules` and underlying sheaf category
   -- instances, so the remaining steps are applied as terms.
   simp only [eqToHom_refl]

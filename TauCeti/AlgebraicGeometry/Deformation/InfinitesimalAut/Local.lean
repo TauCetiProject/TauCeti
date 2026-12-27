@@ -90,15 +90,13 @@ theorem isPullback_dualNumberDeformationι :
     IsPullback (dualNumberDeformationι f) f
       (pullback.snd f (Spec.map (CommRingCat.ofHom (algebraMap R R[ε]))))
       (Spec.map (CommRingCat.ofHom (TrivSqZeroExt.fstHom R R R : R[ε] →+* R))) := by
-  refine IsPullback.of_right ?_ (dualNumberDeformationι_snd f)
-    (IsPullback.of_hasPullback f (Spec.map (CommRingCat.ofHom (algebraMap R R[ε]))))
+  refine (IsPullback.of_hasPullback f _).flip.of_sections (dualNumberDeformationι_fst f) ?_
+    (dualNumberDeformationι_snd f)
   have hfst : (TrivSqZeroExt.fstHom R R R : R[ε] →+* R).comp (algebraMap R R[ε]) =
       RingHom.id R := by
     ext r
     simp
-  rw [dualNumberDeformationι_fst, ← Spec.map_comp, ← CommRingCat.ofHom_comp, hfst,
-    CommRingCat.ofHom_id, Spec.map_id]
-  exact IsPullback.id_horiz f
+  rw [← Spec.map_comp, ← CommRingCat.ofHom_comp, hfst, CommRingCat.ofHom_id, Spec.map_id]
 
 /-- The inclusion `X ⟶ X[ε]` over `ε ↦ 0` is surjective. -/
 instance surjective_dualNumberDeformationι : Surjective (dualNumberDeformationι f) :=

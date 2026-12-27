@@ -26,8 +26,8 @@ Let `X` be a scheme of characteristic `p` which is the union of two closed subsc
 with intersection `T`, and let `b` be a line-bundle class on `X`. If `b` is semiample on `V₁` and on
 `V₂`, it need not be semiample on `X`. Keel's gluing theorem gives a condition: let `g : V₂ ⟶ Z` be
 the morphism defined by `b` on `V₂`, so that a power of `b` on `V₂` is the pullback of an ample
-class `a` on `Z`. If the fibres of `T ⟶ Z` are geometrically connected, then `b` is semiample as
-soon as it is semiample on `V₁`.
+class `a` on a scheme `Z` proper over a Noetherian ring. If `T ⟶ Z` is proper with geometrically
+connected fibres, then `b` is semiample as soon as it is semiample on `V₁`.
 
 Here the condition on fibres is stated through a factorization `T ⟶ W ⟶ Z` of the restriction of
 `g` to `T`, such as its Stein factorization: `c : T ⟶ W` is a contraction and `q : W ⟶ Z` is finite
@@ -47,10 +47,10 @@ is the class of `L` and that `b` on `V₂` is the pullback of the class of `A` o
   over `Z`, this descends along the contraction `c` to a morphism `W ⟶ 𝕍(A)`. The map from `W` to
   its image in `Z` is a finite universal homeomorphism, so a power of the Frobenius of the image
   factors through it. After composing with this power we obtain a section of `A ^ p ^ N` on the
-  image, which extends to `Z` for large `N` by Serre's vanishing theorem. Its pullback to `V₂` glues
-  with `s ^ p ^ N`. This gives sections of powers of `b` that generate at the points of `V₁`, and
-  also at the points of `V₂` which `g` maps into the image of `T`, because the glued sections are
-  pulled back from `Z` on `V₂`.
+  image, which extends to `Z` for large `N` by Serre's vanishing theorem, as `Z` is proper over a
+  Noetherian ring. Its pullback to `V₂` glues with `s ^ p ^ N`. This gives sections of powers of
+  `b` that generate at the points of `V₁`, and also at the points of `V₂` which `g` maps into the
+  image of `T`, because the glued sections are pulled back from `Z` on `V₂`.
 * At the remaining points of `V₂` use a section of a power of `A` which vanishes on the image of
   `T`. It is nilpotent on the scheme `T`, so some `p ^ N`-th power of it glues with the zero section
   on `V₁`.
@@ -178,8 +178,9 @@ private theorem exists_glue_of_contraction [AlgebraicGeometry.IsNoetherian Z]
   let m := hE.lift (j₁ ≫ s) j₂ (by rw [Category.assoc, hs, hpush.w])
   have hml : m ≫ l = j₁ ≫ s := hE.lift_fst _ _ _
   have hmr : m ≫ r = j₂ := hE.lift_snd _ _ _
-  obtain ⟨s', ⟨hs'd, hs'⟩, -⟩ := c.existsUnique_comp_eq_of_isAffineHom IsContraction.isIso_app q d
-    (m ≫ a) (by rw [Category.assoc, hD.w, reassoc_of% hmr, hcq])
+  obtain ⟨s', ⟨hs'd, hs'⟩, -⟩ := c.existsUnique_comp_eq_of_isAffineHom q
+    (fun _ ↦ IsContraction.isIso_app _) d (m ≫ a)
+    (by rw [Category.assoc, hD.w, reassoc_of% hmr, hcq])
   obtain ⟨t, htd, ht⟩ := hn (n + k) (Nat.le_add_right n k)
     (q.image.iterateFrobenius p hI n ≫ y ≫ s') (by
       have : y ≫ q = q.image.iterateFrobenius p hI k ≫ q.imageι := by
@@ -399,8 +400,8 @@ Noetherian ring, and that the restriction of `g` to the intersection `V(I ⊔ J)
 followed by a finite universally injective morphism. If the union `V(I ⊓ J)` has characteristic `p`,
 then `b` is semiample on it exactly when it is semiample on `V(I)`.
 
-If `b` is ample on `V(J)`, one can take `g` and `c` to be identities and `q` the closed immersion
-of the intersection. -/
+If `V(J)` is proper over a Noetherian ring and `b` is ample on it, one can take `g` and `c` to be
+identities and `q` the closed immersion of the intersection. -/
 theorem isSemiample_pullback_subschemeι_inf_iff (hIJ : (p : Γ((I ⊓ J).subscheme, ⊤)) = 0)
     {g : J.subscheme ⟶ Z} {c : (I ⊔ J).subscheme ⟶ W} [IsContraction c] [IsFinite q]
     [UniversallyInjective q] (f : Z ⟶ Spec (.of R)) [IsProper f]

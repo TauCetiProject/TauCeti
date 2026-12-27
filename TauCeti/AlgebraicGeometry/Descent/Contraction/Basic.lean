@@ -36,8 +36,9 @@ The construction is compatible with any commutative square, in particular with b
 `c' : X' ⟶ Y'` has the same two properties and `u ≫ c = c' ≫ v`, then the descent of `u ≫ h`
 along `c'` is `v` followed by the descent of `h` along `c`.
 
-For morphisms over `S` to a scheme affine over `S` only the condition `c_* 𝒪_X = 𝒪_Y` is needed: all
-of them descend, because they correspond to maps of function algebras.
+Morphisms over `S` to a scheme affine over `S` correspond to maps of function algebras. So all of
+them descend as soon as `c` is an isomorphism on functions over the preimage in `Y` of every open of
+`S`, for instance when `c_* 𝒪_X = 𝒪_Y`.
 
 ## Main definitions
 
@@ -52,7 +53,8 @@ of them descend, because they correspond to maps of function algebras.
 * `AlgebraicGeometry.Scheme.Hom.existsUnique_comp_eq_of_universallyClosed`: the universal
   property for a universally closed surjective `c`, for instance a proper surjective one.
 * `AlgebraicGeometry.Scheme.Hom.existsUnique_comp_eq_of_isAffineHom`: morphisms over `S` to a
-  scheme affine over `S` descend uniquely along `c`, with no topological condition on `c`.
+  scheme affine over `S` descend uniquely along `c` if `c` is an isomorphism on functions over the
+  preimages of the opens of `S`, with no topological condition on `c`.
 * `AlgebraicGeometry.Scheme.Hom.descOfIsQuotientMap_comp_eq`: descent preserves morphisms over a
   base `S`.
 * `AlgebraicGeometry.Scheme.Hom.descOfIsQuotientMap_of_commSq`: compatibility with commutative
@@ -160,16 +162,17 @@ theorem descOfIsQuotientMap_of_commSq {X' Y' : Scheme.{u}} {c' : X' ⟶ Y'} {u :
 
 end Desc
 
-/-- **Morphisms to a scheme affine over the base descend.** Let `f : X ⟶ Y` be a morphism for which
-`𝒪_Y → f_* 𝒪_X` is an isomorphism, `p : Y ⟶ S` a morphism and `q : Z ⟶ S` an affine one. Every
-morphism `g : X ⟶ Z` over `S` factors uniquely through `f` by a morphism over `S`. -/
-theorem existsUnique_comp_eq_of_isAffineHom {S : Scheme.{u}} (f : X ⟶ Y)
-    (hf : ∀ U, IsIso (f.app U)) (p : Y ⟶ S) (q : Z ⟶ S) [IsAffineHom q] (g : X ⟶ Z)
+/-- **Morphisms to a scheme affine over the base descend.** Let `p : Y ⟶ S` be a
+morphism, `q : Z ⟶ S` an affine one, and `f : X ⟶ Y` a morphism which induces isomorphisms
+`Γ(Y, p⁻¹ U) ⟶ Γ(X, f⁻¹ p⁻¹ U)` for all opens `U` of `S`. Every morphism `g : X ⟶ Z` over `S`
+factors uniquely through `f` by a morphism over `S`. -/
+theorem existsUnique_comp_eq_of_isAffineHom {S : Scheme.{u}} (f : X ⟶ Y) (p : Y ⟶ S)
+    (hf : ∀ U : S.Opens, IsIso (f.app (p ⁻¹ᵁ U))) (q : Z ⟶ S) [IsAffineHom q] (g : X ⟶ Z)
     (hg : f ≫ p = g ≫ q) : ∃! h : Y ⟶ Z, h ≫ q = p ∧ f ≫ h = g := by
   -- Pullback of functions along `f` is an isomorphism `α : p_* 𝒪_Y ≅ p_* f_* 𝒪_X` of algebras.
   let α : p.pushforwardStructureAlgebra ⟶ (f ≫ p).pushforwardStructureAlgebra :=
     pushforwardStructureAlgebraMap f rfl
-  have : IsIso α := (isIso_pushforwardStructureAlgebraMap_iff f rfl).mpr fun _ ↦ hf _
+  have : IsIso α := (isIso_pushforwardStructureAlgebraMap_iff f rfl).mpr hf
   -- `Z` is the relative spectrum of `A = q_* 𝒪_Z`, so morphisms to `Z` over `S` are algebra maps
   -- out of `A`, and composition with `f` corresponds to composition with `α`.
   let A := q.pushforwardStructureAlgebra

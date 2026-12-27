@@ -14,6 +14,7 @@ public import TauCeti.CategoryTheory.Monoidal.Grp.Translation.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.Separated
 import TauCeti.AlgebraicGeometry.RationalPoint.Image
 import TauCeti.Topology.JacobsonSpace
+import TauCeti.CategoryTheory.Limits.Shapes.Pullback.SplitEpi
 
 /-!
 # Affine covers from finite families of translates
@@ -105,11 +106,8 @@ theorem preimage_translatedFiberSubsetOpen_along_section [GrpObj G] (i : C ⟶ G
     dsimp only [bC, bT]
     rw [lift_whiskerLeft, comp_lift]
     simp
-  have h : IsPullback bC.left p.left (G ◁ p).left bT.left := by
-    apply IsPullback.of_right _ (congrArg CommaMorphism.left hp)
-      (Over.isPullback_whiskerLeft G p)
-    rw [hbC, hbT]
-    exact IsPullback.of_id_fst
+  have h : IsPullback bC.left p.left (G ◁ p).left bT.left :=
+    (Over.isPullback_whiskerLeft G p).flip.of_sections hbC hbT (congrArg CommaMorphism.left hp)
   have hm : bC ≫ ((G ◁ i) ≫ μ[G]) = i ≫ (TauCeti.leftTranslation a).hom := by
     dsimp only [bC]
     rw [lift_whiskerLeft_assoc, TauCeti.comp_leftTranslation_hom, Hom.mul_def]

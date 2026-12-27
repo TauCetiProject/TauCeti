@@ -144,8 +144,8 @@ theorem existsUnique_comp_eq_of_isContraction [IsContraction f] [LocallyOfFinite
   have hφ : φ.toImage ≫ π = f := by simp [π, φ]
   have : IsFinite π := isFinite_imageι_lift_comp_fst f p q g hg H
   -- `π` is affine, so `X ⟶ Γ` descends along `f` to a section of `π`.
-  obtain ⟨s, ⟨-, hs⟩, -⟩ := f.existsUnique_comp_eq_of_isAffineHom IsContraction.isIso_app (𝟙 Y) π
-    φ.toImage (by rw [hφ, Category.comp_id])
+  obtain ⟨s, ⟨-, hs⟩, -⟩ := f.existsUnique_comp_eq_of_isAffineHom (𝟙 Y)
+    (fun _ ↦ IsContraction.isIso_app _) π φ.toImage (by rw [hφ, Category.comp_id])
   refine ⟨s ≫ φ.imageι ≫ pullback.snd p q, ?_, fun h hh ↦ ?_⟩
   · simp [reassoc_of% hs, φ]
   · rw [← cancel_epi f, hh, reassoc_of% hs]
