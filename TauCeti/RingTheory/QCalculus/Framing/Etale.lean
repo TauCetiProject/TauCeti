@@ -32,8 +32,8 @@ integers are inverted, and `A` may have torsion or positive characteristic.
 If `A[T_i] → R` is only formally unramified, there is at most one such `q`-framing, and it is
 compatible with maps of algebras that send coordinates to distinct coordinates
 (`TauCeti.QFraming.map_qDeriv_of_formallyUnramified`); the `q`-derivatives in the remaining
-directions vanish on the image (`TauCeti.QFraming.qDeriv_map_of_formallyUnramified`). Modulo `X` the
-`q`-derivatives are the partial derivatives in the coordinates `T_i`
+directions vanish on the image (`TauCeti.QFraming.qDeriv_map_eq_zero_of_formallyUnramified`).
+Modulo `X` the `q`-derivatives are the partial derivatives in the coordinates `T_i`
 (`TauCeti.QFraming.constantCoeff_qDeriv`), as soon as the differentials `d T_i` form a basis of
 `Ω[R⁄A]`.
 
@@ -117,7 +117,7 @@ theorem map_gamma_of_formallyUnramified
 /-- **Extra coordinates.** Let `R` be formally unramified over `A[T_i]`, and let `φ : R → S` be a
 map of `A`-algebras. If a coordinate `T'_k` of a `q`-framing of `S⟦X⟧`, where `q = 1 + X`, is not
 one of the coordinates `T'_(e i) = φ T_i`, then its automorphism fixes the image of `R⟦X⟧`. -/
-theorem gamma_map_of_formallyUnramified
+theorem gamma_map_eq_map_of_formallyUnramified
     (hx : (MvPolynomial.aeval (R := A) x).toRingHom.FormallyUnramified) (φ : R →ₐ[A] S)
     {e : ι → κ} (hG : ∀ i, G.coord (e i) = C (φ (x i))) {k : κ} (hk : ∀ i, e i ≠ k) (f : R⟦X⟧) :
     G.gamma k (PowerSeries.map (φ : R →+* S) f) = PowerSeries.map (φ : R →+* S) f := by
@@ -138,13 +138,13 @@ theorem map_qDeriv_of_formallyUnramified
   simpa using F.map_qDeriv G φ.mapPowerSeries.toLinearMap (fun f ↦ by simp [hF, hG])
     (fun f ↦ by simpa using F.map_gamma_of_formallyUnramified G hx φ he hF hG i f) f
 
-/-- In the situation of `TauCeti.QFraming.gamma_map_of_formallyUnramified`, the `q`-derivative in
-the direction of an extra coordinate vanishes on the image of `R⟦X⟧`. -/
-theorem qDeriv_map_of_formallyUnramified
+/-- In the situation of `TauCeti.QFraming.gamma_map_eq_map_of_formallyUnramified`, the
+`q`-derivative in the direction of an extra coordinate vanishes on the image of `R⟦X⟧`. -/
+theorem qDeriv_map_eq_zero_of_formallyUnramified
     (hx : (MvPolynomial.aeval (R := A) x).toRingHom.FormallyUnramified) (φ : R →ₐ[A] S)
     {e : ι → κ} (hG : ∀ i, G.coord (e i) = C (φ (x i))) {k : κ} (hk : ∀ i, e i ≠ k) (f : R⟦X⟧) :
     G.qDeriv k (PowerSeries.map (φ : R →+* S) f) = 0 :=
-  G.qDeriv_eq_zero_iff.2 (G.gamma_map_of_formallyUnramified hx φ hG hk f)
+  G.qDeriv_eq_zero_iff.2 (G.gamma_map_eq_map_of_formallyUnramified hx φ hG hk f)
 
 /-- **Uniqueness of framings.** If `R` is formally unramified over `A[T_i]`, there is at most one
 `q`-framing of `R⟦X⟧` with `q = 1 + X` and coordinates `T_i`. -/

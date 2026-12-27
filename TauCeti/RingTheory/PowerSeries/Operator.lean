@@ -204,7 +204,7 @@ private def extendLinear (φ : S →ₐ[A] T⟦X⟧) : S⟦X⟧ →ₗ[A⟦X⟧]
 private theorem extendLinear_C (φ : S →ₐ[A] T⟦X⟧) (s : S) : extendLinear φ (C s) = φ s := by
   ext n
   rw [extendLinear, coeff_seqAction_C]
-  rfl
+  simp
 
 private theorem extendLinear_mul (φ : S →ₐ[A] T⟦X⟧) (f g : S⟦X⟧) :
     extendLinear φ (f * g) = extendLinear φ f * extendLinear φ g := by
@@ -217,15 +217,26 @@ private theorem extendLinear_mul (φ : S →ₐ[A] T⟦X⟧) (f g : S⟦X⟧) :
     (g := LinearMap.mulRight A⟦X⟧ (extendLinear φ g) ∘ₗ extendLinear φ)
     (linearMap_ext_C fun s ↦ by simp [hC, extendLinear_C]) f
 
+/-- The restriction of a homomorphism `S⟦X⟧ → T⟦X⟧` of `A⟦X⟧`-algebras to the constant series. -/
+private def restrictC (f : S⟦X⟧ →ₐ[A⟦X⟧] T⟦X⟧) : S →ₐ[A] T⟦X⟧ :=
+  (f.restrictScalars A).comp (IsScalarTower.toAlgHom A S S⟦X⟧)
+
+private theorem restrictC_apply (f : S⟦X⟧ →ₐ[A⟦X⟧] T⟦X⟧) (s : S) : restrictC f s = f (C s) := by
+  rw [restrictC, AlgHom.comp_apply, IsScalarTower.toAlgHom_apply, ← C_eq_algebraMap,
+    AlgHom.restrictScalars_apply]
+
 /-- **Homomorphisms between power series rings.** Every homomorphism `φ : S → T⟦X⟧` of `A`-algebras
 extends uniquely to a homomorphism `S⟦X⟧ → T⟦X⟧` of `A⟦X⟧`-algebras, `∑ sⱼ Xʲ ↦ ∑ⱼ φ(sⱼ) Xʲ`. No
 continuity is assumed. -/
 def algHomEquiv : (S →ₐ[A] T⟦X⟧) ≃ (S⟦X⟧ →ₐ[A⟦X⟧] T⟦X⟧) where
   toFun φ := .ofLinearMap (extendLinear φ)
     (by rw [← map_one C, extendLinear_C, map_one]) (extendLinear_mul φ)
-  invFun f := (f.restrictScalars A).comp (IsScalarTower.toAlgHom A S S⟦X⟧)
-  left_inv φ := AlgHom.ext <| extendLinear_C φ
-  right_inv f := AlgHom.toLinearMap_injective <| linearMap_ext_C <| extendLinear_C _
+  invFun := restrictC
+  left_inv φ := AlgHom.ext fun s ↦ by
+    rw [restrictC_apply, AlgHom.ofLinearMap_apply, extendLinear_C]
+  right_inv f := AlgHom.toLinearMap_injective <| linearMap_ext_C fun s ↦ by
+    rw [AlgHom.toLinearMap_apply, AlgHom.ofLinearMap_apply, extendLinear_C, restrictC_apply,
+      AlgHom.toLinearMap_apply]
 
 /-- The coefficients of the extension of `φ` to power series. -/
 theorem coeff_algHomEquiv_apply (φ : S →ₐ[A] T⟦X⟧) (f : S⟦X⟧) (n : ℕ) :
@@ -240,7 +251,8 @@ theorem algHomEquiv_apply_C (φ : S →ₐ[A] T⟦X⟧) (s : S) : algHomEquiv φ
 /-- The inverse of `PowerSeries.algHomEquiv` restricts a homomorphism to the constant series. -/
 @[simp]
 theorem algHomEquiv_symm_apply (f : S⟦X⟧ →ₐ[A⟦X⟧] T⟦X⟧) (s : S) :
-    algHomEquiv.symm f s = f (C s) := (rfl)
+    algHomEquiv.symm f s = f (C s) :=
+  restrictC_apply f s
 
 end AlgHom
 

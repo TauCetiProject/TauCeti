@@ -35,8 +35,9 @@ coordinates `T_i` (`TauCeti.QFraming.ofDerivations`), whose `q`-derivatives are 
 `u_i` commute with each other, and with `∂_j` for `j ≠ i`. So multiplying the coefficient of
 `dT_J` by `∏_{i ∈ J} u_i` is an isomorphism from the Koszul complex of the `∂_i` on `S⟦X⟧` to that
 of the `∇_i` (`TauCeti.QFraming.ofDerivationsKoszulIso`), and it is the identity modulo `h`. When
-the `∂_i` are dual to a basis `dT_i` of `Ω[S⁄A]`, as in `TauCeti.QFraming.ofFormallyEtale`, this is
-the comparison of the framed `q`-de Rham complex with the de Rham complex.
+the `∂_i` are dual to a basis `dT_i` of `Ω[S⁄A]`, as in
+`TauCeti.QFraming.ofFormallyEtale_eq_ofDerivations`, this is the comparison of the framed
+`q`-de Rham complex with the de Rham complex.
 
 ## Main definitions
 
@@ -113,25 +114,14 @@ private theorem endEquiv_scalingSeries_C (s : S) :
 
 /-- The endomorphism underlying `Derivation.qScaling`. -/
 private def scalingHom : S⟦X⟧ →ₐ[A⟦X⟧] S⟦X⟧ :=
-  .ofLinearMap (endEquiv A S (scalingSeries D t))
-    (by rw [← map_one (C : S →+* S⟦X⟧), endEquiv_scalingSeries_C, map_one, map_one, map_one])
-    fun f g ↦ by
-      -- Both sides are linear in `f` and in `g`, so it is enough to compare them on constants.
-      have hC (a : S) (g : S⟦X⟧) : endEquiv A S (scalingSeries D t) (C a * g) =
-          endEquiv A S (scalingSeries D t) (C a) * endEquiv A S (scalingSeries D t) g :=
-        LinearMap.congr_fun (f := endEquiv A S (scalingSeries D t) ∘ₗ LinearMap.mulLeft _ (C a))
-          (g := LinearMap.mulLeft _ (endEquiv A S (scalingSeries D t) (C a)) ∘ₗ
-            endEquiv A S (scalingSeries D t))
-          (linearMap_ext_C fun b ↦ by
-            simp only [LinearMap.comp_apply, LinearMap.mulLeft_apply, ← map_mul,
-              endEquiv_scalingSeries_C]) g
-      exact LinearMap.congr_fun (f := endEquiv A S (scalingSeries D t) ∘ₗ LinearMap.mulRight _ g)
-        (g := LinearMap.mulRight _ (endEquiv A S (scalingSeries D t) g) ∘ₗ
-          endEquiv A S (scalingSeries D t))
-        (linearMap_ext_C fun a ↦ hC a g) f
+  algHomEquiv (((rescaleAlgHom t).restrictScalars A).comp D.formalTaylor)
 
 private theorem scalingHom_apply (f : S⟦X⟧) :
-    scalingHom D t f = endEquiv A S (scalingSeries D t) f := (rfl)
+    scalingHom D t f = endEquiv A S (scalingSeries D t) f := by
+  refine LinearMap.congr_fun (f := (scalingHom D t).toLinearMap) (linearMap_ext_C fun s ↦ ?_) f
+  rw [AlgHom.toLinearMap_apply, scalingHom, algHomEquiv_apply_C, endEquiv_scalingSeries_C,
+    ← coe_rescaleAlgHom]
+  simp
 
 /-- The `A⟦X⟧`-algebra automorphism `f ↦ ∑ₙ Xⁿ tⁿ Dⁿ f / n!` of `S⟦X⟧`: the formal Taylor expansion
 along the derivation `D`, evaluated at the displacement `X t`. If `D t = 1`, it multiplies `t` by

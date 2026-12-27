@@ -21,11 +21,11 @@ automorphism of `S⟦h⟧` with `x_i ↦ u_i x_i`. It extends the scaling
 `TauCeti.LaurentRing.scale u` of the Laurent ring over `A⟦h⟧`, and scalings compose like the
 families of units.
 
-A power series over `S` can involve infinitely many monomials `x^m`, each scaled by its own unit
-`∏ᵢ u_i ^ (m_i)` of `A⟦h⟧`, so the automorphism is not computed coefficient by coefficient; it is
-constructed by evaluating power series over `S` in the `h`-adically complete ring `S⟦h⟧`. The units
-`u_i` may depend on `h`. For `u_i = 1 + h`, scaling one coordinate is the `q`-shift
-`x_i ↦ q x_i` at `q = 1 + h`, on which `q`-connections over the completed torus are based.
+An `A⟦h⟧`-algebra endomorphism of `S⟦h⟧` is the same as an `A`-algebra homomorphism `S → S⟦h⟧`
+(`PowerSeries.algHomEquiv`), and the scaling is the extension of the evaluation `x_i ↦ u_i x_i` of
+the Laurent ring `S`. The units `u_i` may depend on `h`. For `u_i = 1 + h`, scaling one coordinate
+is the `q`-shift `x_i ↦ q x_i` at `q = 1 + h`, on which `q`-connections over the completed torus are
+based.
 
 ## Main definitions
 
