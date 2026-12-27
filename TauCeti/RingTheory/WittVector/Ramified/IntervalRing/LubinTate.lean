@@ -7,9 +7,7 @@ module
 
 public import TauCeti.RingTheory.WittVector.Ramified.IntervalRing.Map
 
-import TauCeti.Algebra.Order.Ring.IsPowMul
-import Mathlib.Analysis.SpecificLimits.Normed
-import Mathlib.Topology.Algebra.InfiniteSum.NatInt
+import TauCeti.RingTheory.Perfection
 
 /-!
 # The Lubin–Tate series on relative period annuli
@@ -57,30 +55,24 @@ local notation "u" =>
 variable (x : ℤ → A)
 
 /-- The negative tail is dominated by a geometric series after finitely many terms. -/
-private theorem summable_lubinTateSeries_neg (hx : ∀ i, x (i + 1) ^ q = x i)
+private theorem summable_lubinTateSeries_neg
+    (hneg : ∀ n : ℕ, x (-(n : ℤ)) = x 0 ^ (q ^ n))
     (ht : ‖τ (x 0)‖ < 1) :
     Summable fun n : ℕ ↦ ((u ^ (-(n : ℤ)) : Bˣ) : B) * τ (x (-(n : ℤ))) := by
   -- The negative tail uses the exact norm of a single term and a geometric majorant.
   have hq : 1 < q := Finite.one_lt_card
   have hpos (n : ℕ) : 0 < q ^ n := pow_pos (zero_lt_one.trans hq) _
-  have hneg (n : ℕ) : x (-(n : ℤ)) = x 0 ^ (q ^ n) := by
-    induction n with
-    | zero => simp
-    | succ n ih =>
-      rw [← hx (-(↑(n + 1) : ℤ)), Nat.cast_succ, neg_add_rev, add_comm (-1), neg_add_cancel_right]
-      rw [ih, pow_succ, pow_mul]
   have hn := isPowMul_norm_intervalRing hpow hπ hc hr hs
   have hg := summable_geometric_of_lt_one hc.1.le hc.2
-  obtain ⟨d, hd⟩ := (tendsto_pow_atTop_nhds_zero_of_lt_one (norm_nonneg _) ht).eventually
-    (gt_mem_nhds (pow_pos hc.1 2)) |>.exists
+  obtain ⟨d, hd⟩ := exists_pow_lt_of_lt_one (pow_pos hc.1 2) ht
   have hq' : 1 < (q : ℝ) := by exact_mod_cast hq
-  have he := (tendsto_pow_const_div_const_pow_of_one_lt 1 hq').const_mul (d : ℝ)
+  have he := (isLittleO_coe_const_pow_of_one_lt (R := ℝ) hq').const_mul_left (d : ℝ)
   apply hg.of_norm_bounded_eventually_nat
-  have hd' : (d : ℝ) * 0 < 1 := by simp
-  filter_upwards [he.eventually (gt_mem_nhds hd')] with n hn'
+  filter_upwards [he.eventuallyLE] with n hn'
   have hdn : d * n ≤ q ^ n := by
-    rw [pow_one, ← mul_div_assoc, div_lt_iff₀ (by positivity), one_mul] at hn'
-    exact_mod_cast hn'.le
+    simp only [Real.norm_eq_abs, abs_of_nonneg (by positivity : 0 ≤ (d : ℝ) * n),
+      abs_of_nonneg (by positivity : 0 ≤ (q : ℝ) ^ n)] at hn'
+    exact_mod_cast hn'
   apply le_of_mul_le_mul_left _ (pow_pos hc.1 n)
   have hu : ((u ^ (n : ℤ) : Bˣ) : B) = algebraMap O B π ^ n := by
     rw [zpow_natCast, Units.val_pow_eq_pow_val, IsUnit.unit_spec]
@@ -95,18 +87,15 @@ private theorem summable_lubinTateSeries_neg (hx : ∀ i, x (i + 1) ^ q = x i)
       exact pow_le_pow_left₀ (pow_nonneg (norm_nonneg _) _) hd.le _
     _ = c ^ n * c ^ n := by rw [sq, mul_pow]
 
-
 /-- The positive and negative tails of the Lubin–Tate series converge on each annulus. -/
 theorem summable_lubinTateSeries (hx : ∀ i, x (i + 1) ^ q = x i) (hx₀ : f (x 0) < 1) :
     Summable fun i : ℤ ↦ ((u ^ i : Bˣ) : B) * τ (x i) := by
   have hq : 1 < q := Finite.one_lt_card
   have hpos (n : ℕ) : 0 < q ^ n := pow_pos (zero_lt_one.trans hq) _
-  have hxpow (n : ℕ) : x n ^ (q ^ n) = x 0 := by
-    induction n with
-    | zero => simp
-    | succ n ih =>
-      rw [Nat.cast_succ, pow_succ, mul_comm, pow_mul]
-      rw [hx, ih]
+  have hxpow (i : ℤ) (n : ℕ) : x (i + n) ^ (q ^ n) = x i := by
+    have hstep (k : ℕ) : x (i + ↑(k + 1)) ^ q = x (i + k) := by
+      rw [Nat.cast_succ, ← add_assoc, hx]
+    simpa using TauCeti.pow_pow_of_succ_pow_eq (t := fun k ↦ x (i + k)) (p := q) hstep 0 n
   have ht : ‖τ (x 0)‖ < 1 := by
     rw [MonoidHom.comp_apply, RingHom.coe_toMonoidHom, norm_teichmuller_intervalRing]
     exact max_lt (Real.rpow_lt_one (apply_nonneg f _) hx₀ hr)
@@ -121,9 +110,12 @@ theorem summable_lubinTateSeries (hx : ∀ i, x (i + 1) ^ q = x i) (hx₀ : f (x
       norm_algebraMap_self_pow_mul_intervalRing]
     refine mul_le_of_le_one_right (pow_nonneg hc.1.le _) ?_
     have h := hn.apply_le_max_one_apply_pow (hpos n).ne' (τ (x n))
-    rw [← map_pow, hxpow, max_eq_left ht.le] at h
+    have hroot : x n ^ (q ^ n) = x 0 := by simpa using hxpow 0 n
+    rw [← map_pow, hroot, max_eq_left ht.le] at h
     exact h
-  · exact summable_lubinTateSeries_neg hpow hπ hc hr hs x hx ht
+  · refine summable_lubinTateSeries_neg hpow hπ hc hr hs x ?_ ht
+    intro n
+    simpa using (hxpow (-(n : ℤ)) n).symm
 
 local notation "hr'" => (mul_pos (Nat.cast_pos.mpr Nat.card_pos) hr : 0 < (q : ℝ) * r)
 local notation "hs'" => (mul_pos (Nat.cast_pos.mpr Nat.card_pos) hs : 0 < (q : ℝ) * s)
@@ -153,7 +145,11 @@ theorem intervalRingFrobenius_tsum_lubinTateSeries
   have hui (j : ℤ) : g ((u' ^ j : B'ˣ) : B') = ((u ^ j : Bˣ) : B) := by
     have e := map_zpow (Units.map g.toRingHom.toMonoidHom) u' j
     rw [hu] at e
-    exact congrArg (fun z : Bˣ ↦ (z : B)) e
+    have hcoe : g ((u' ^ j : B'ˣ) : B') = g.toRingHom ((u' ^ j : B'ˣ) : B') :=
+      congrFun (AlgHom.coe_toRingHom g).symm _
+    refine hcoe.trans ?_
+    simpa only [Units.coe_map, RingHom.coe_toMonoidHom] using
+      congrArg (fun z : Bˣ ↦ (z : B)) e
   rw [Equiv.coe_addRight, map_mul, hui]
   simp only [MonoidHom.comp_apply, RingHom.coe_toMonoidHom]
   rw [intervalRingFrobenius_algebraMap, boundedFrobenius_boundedTeichmuller, hx]

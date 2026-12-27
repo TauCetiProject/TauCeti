@@ -35,7 +35,9 @@ in every `Lᵖ` space of a finite horizon (`Continuous.memLp_timeMeasure`). A fu
 horizon, cut off after it, is in `Lᵖ` on every horizon
 (`MeasureTheory.MemLp.indicator_Iic_timeMeasure`). The `L²` inner product with the indicator of an
 initial interval is the integral up to its endpoint clipped to the horizon
-(`TauCeti.Probability.inner_indicatorConstLp_Iic_timeMeasure`).
+(`TauCeti.Probability.inner_indicatorConstLp_Iic_timeMeasure`); for the indicators of two initial
+intervals it is the smallest of the two endpoints and the horizon
+(`TauCeti.Probability.inner_indicatorConstLp_Iic_indicatorConstLp_Iic_timeMeasure`).
 The isometry `timeMeasureExtendLp` extends finite-horizon `Lᵖ` functions by zero to
 longer horizons. Initial-interval indicator classes depend only on their endpoint
 clipped to the horizon; the extension lemmas describe their images. The `L²` inner product of
@@ -253,6 +255,16 @@ theorem inner_indicatorConstLp_Iic_timeMeasure {𝕜 : Type*} [RCLike 𝕜] {T :
     ⟪indicatorConstLp 2 (measurableSet_Iic (a := t)) (measure_ne_top (timeMeasure T) _) (1 : 𝕜),
       f⟫_𝕜 = ∫ s, f s ∂timeMeasure (min t T) := by
   rw [L2.inner_indicatorConstLp_one, timeMeasure_restrict_Iic]
+
+/-- The `L²` inner product over the horizon `T` of the indicators of the times up to `s` and up to
+`t` is `min (min s t) T`. -/
+theorem inner_indicatorConstLp_Iic_indicatorConstLp_Iic_timeMeasure {𝕜 : Type*} [RCLike 𝕜]
+    (T s t : ℝ≥0) :
+    ⟪indicatorConstLp 2 (measurableSet_Iic (a := s)) (measure_ne_top (timeMeasure T) _) (1 : 𝕜),
+      indicatorConstLp 2 (measurableSet_Iic (a := t)) (measure_ne_top (timeMeasure T) _)
+        (1 : 𝕜)⟫_𝕜 = ((min (min s t) T : ℝ≥0) : ℝ) := by
+  rw [L2.inner_indicatorConstLp_one_indicatorConstLp_one, Iic_inter_Iic, measureReal_def,
+    timeMeasure_Iic, ENNReal.coe_toReal]
 
 /-- On the finite horizon `(0, t]`, cutting off at `(s, ∞)` agrees almost everywhere with cutting
 off at `(s, t]`. -/

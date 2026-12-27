@@ -124,38 +124,21 @@ variable (p : ℕ) [Fact p.Prime] {A k ι : Type*} [CommRing A] [Field k] [CharP
   {B : Module.Basis ι k Ω[k⁄A]} {b : ι → k}
 
 /-- Let `dbⱼ` be a basis of `Ω[k⁄A]`, let `ω = ∑ ωⱼ dbⱼ` be a logarithmic `1`-form with `ωⱼ = 0` for
-`j ∉ s`, and let `i ∈ s`. Then there is a unit `u` with `∂ᵢ u = ωᵢ u` and `∂ⱼ u = 0` for `j ∉ s`. -/
-private theorem exists_units_dualDerivation_eq_mul (hB : ∀ j, D A k (b j) = B j)
+`j ∉ s`. For every `i` there is a unit `u` with `∂ᵢ u = ωᵢ u` and `∂ⱼ u = 0` for `j ∉ s`. -/
+private theorem exists_units_dualDerivation_eq_repr_mul (hB : ∀ j, D A k (b j) = B j)
     {s : Set ι} {ω : Ω[k⁄A]} (hω : ExteriorAlgebra.ι k ω ∈ logarithmicForms p A k 1)
-    (hs : ∀ j ∉ s, B.repr ω j = 0) {i : ι} (hi : i ∈ s) :
+    (hs : ∀ j ∉ s, B.repr ω j = 0) (i : ι) :
     ∃ u : kˣ, (∀ j ∉ s, B.dualDerivation j u = 0) ∧
       B.dualDerivation i u = B.repr ω i * u := by
-  classical
-  set δ := B.dualDerivation i
-  set a := B.repr ω i with ha
-  have hcurv : (-a) ^ p + δ^[p - 1] (-a) = 0 := by
-    have h := pow_add_iterate_liftKaehlerDifferential_of_mem_logarithmicForms p hω δ
-    simp only [δ, Derivation.pPow_dualDerivation_eq_zero hB p i,
+  refine B.exists_units_dualDerivation_eq_mul p hB (fun j hj ↦ ?_) ?_
+  · obtain ⟨-, hc, -⟩ := (mem_logarithmicForms_iff p A k).mp hω
+    rw [B.dualDerivation_repr_comm hB ((IsDGAlgebra.mem_cycles _).mp hc), hs j hj, map_zero]
+  · have h := pow_add_iterate_liftKaehlerDifferential_of_mem_logarithmicForms p hω
+      (B.dualDerivation i)
+    simp only [Derivation.pPow_dualDerivation_eq_zero hB p i,
       Derivation.liftKaehlerDifferential_zero, LinearMap.zero_apply,
       B.liftKaehlerDifferential_dualDerivation, B.coord_apply] at h
-    rw [neg_pow, neg_one_pow_char, iterate_map_neg δ]
-    linear_combination -h
-  -- The subfield `L` killed by the `∂ⱼ` for `j ∉ s` is stable under `δ` and contains `a` and `bᵢ`.
-  let L : Subfield k := ⨅ j : (sᶜ : Set ι), (B.dualDerivation j).kerSubfield
-  have hL {x : k} : x ∈ L ↔ ∀ j ∉ s, B.dualDerivation j x = 0 := by simp [L, Subfield.mem_iInf]
-  have hδL (x : k) (hx : x ∈ L) : δ x ∈ L := hL.mpr fun j hj ↦ by
-    have h := congr($(B.lie_dualDerivation_eq_zero hB j i) x)
-    rwa [Derivation.commutator_apply, hL.mp hx j hj, map_zero, sub_zero, zero_apply] at h
-  have hbL : b i ∈ L := hL.mpr fun j hj ↦ by
-    rw [B.dualDerivation_apply_of_kaehlerD_eq hB, ite_eq_right (ne_of_mem_of_not_mem hi hj)]
-  obtain ⟨-, hc, -⟩ := (mem_logarithmicForms_iff p A k).mp hω
-  have haL : a ∈ L := hL.mpr fun j hj ↦ by
-    rw [ha, B.dualDerivation_repr_comm hB ((IsDGAlgebra.mem_cycles _).mp hc), hs j hj, map_zero]
-  -- `L.toSubring` and `L` have the same underlying ring, and `L` is a field.
-  have : IsLocalRing L.toSubring := inferInstanceAs (IsLocalRing L)
-  obtain ⟨u, huL, hu⟩ := δ.exists_unit_mem_horizontal p L.toSubring hδL hbL
-    (by rw [B.dualDerivation_apply_of_kaehlerD_eq hB, ite_eq_left rfl]) (neg_mem haL) hcurv
-  exact ⟨u, hL.mp huL, by linear_combination hu⟩
+    exact eq_neg_of_add_eq_zero_left h
 
 /-- Let `dbⱼ` be a basis of `Ω[k⁄A]`. A logarithmic `1`-form involving only the differentials `dbⱼ`
 for `j` in a finite set `s` is a logarithmic differential. -/
@@ -169,8 +152,8 @@ private theorem exists_logDeriv_eq_of_support_subset (hB : ∀ j, D A k (b j) = 
     rw [ofMul_one, map_zero, eq_comm, ← B.repr.map_eq_zero_iff]
     exact Finsupp.ext fun j ↦ hs j (Finset.notMem_empty j)
   | insert i s hi ih =>
-    obtain ⟨u, huL, hu⟩ := exists_units_dualDerivation_eq_mul p hB (s := insert i s) hω
-      (fun j hj ↦ hs j (by simpa using hj)) (Set.mem_insert i s)
+    obtain ⟨u, huL, hu⟩ := exists_units_dualDerivation_eq_repr_mul p hB (s := insert i s) hω
+      (fun j hj ↦ hs j (by simpa using hj)) i
     -- Subtracting `u⁻¹ du` removes `dbᵢ` and introduces no new differential.
     obtain ⟨v, hv⟩ := ih (ω := ω - (D A k).logDeriv (.ofMul u)) (by
       rw [map_sub, Derivation.logDeriv_apply, LinearMap.map_smul]

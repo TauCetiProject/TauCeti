@@ -88,7 +88,8 @@ theorem covolume_range_psl2zToPSL2R :
     ring
   rw [TauCeti.range_psl2zToPSL2R_eq_map_range, volume_psl2r_eq,
     covolume_map_mk' center_le_range_map_intCast (hD.hasFundamentalDomain _),
-    card_center_eq_two_of_neZero, covolume_range_map_intCast, Nat.cast_ofNat, h2]
+    ENat.card_eq_coe_natCard, card_center_eq_two_of_neZero, Nat.cast_ofNat, ENat.toENNReal_ofNat,
+    covolume_range_map_intCast, h2]
 
 /-- The image of a fundamental domain of `SL(2, ℤ)` is a fundamental domain of `PSL(2, ℤ)`
 acting on `PSL(2, ℝ)` by left multiplication, of measure `π / 3`. -/

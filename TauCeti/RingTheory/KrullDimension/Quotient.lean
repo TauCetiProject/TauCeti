@@ -113,6 +113,8 @@ many.
   Krull dimension of `R ⧸ p`.
 * `PrimeSpectrum.exists_le_and_le_ringKrullDim_quotient`: if `dim (R ⧸ I) ≥ n`, then
   `dim (R ⧸ p) ≥ n` for some prime `p ⊇ I`.
+* `PrimeSpectrum.exists_le_and_ringKrullDim_quotient_eq`: in a noetherian ring, if
+  `dim (R ⧸ I) ≥ n`, then `dim (R ⧸ p) = n` for some prime `p ⊇ I`.
 * `PrimeSpectrum.topologicalKrullDimAt_le_iSup_ringKrullDim_quotient`: in a noetherian ring, the
   local Krull dimension of `Spec R` at `p` is at most the supremum of `dim (R ⧸ q)` over the
   minimal primes `q ≤ p`.
@@ -573,6 +575,32 @@ theorem exists_le_and_le_ringKrullDim_quotient {I : Ideal R} {n : ℕ}
   rw [← coheight_eq_ringKrullDim_quotient]
   exact WithBot.coe_le_coe.2 (Order.length_le_coheight_head.trans
     (Order.coheight_le_coheight_apply_of_strictMono _ (Subtype.val_strictMono _) _))
+
+/-- In a Noetherian ring, if `R ⧸ I` has Krull dimension at least `n`, then `R ⧸ p` has Krull
+dimension exactly `n` for some prime `p` of `R` containing `I`. -/
+theorem exists_le_and_ringKrullDim_quotient_eq [IsNoetherianRing R] {I : Ideal R} {n : ℕ}
+    (h : (n : WithBot ℕ∞) ≤ ringKrullDim (R ⧸ I)) :
+    ∃ p : PrimeSpectrum R, I ≤ p.asIdeal ∧ ringKrullDim (R ⧸ p.asIdeal) = n := by
+  obtain ⟨P, ⟨hP, hIP, hnP⟩, hmax⟩ := set_has_maximal_iff_noetherian.mpr
+    (inferInstance : IsNoetherian R R)
+    {P : Ideal R | ∃ _ : P.IsPrime, I ≤ P ∧ (n : WithBot ℕ∞) ≤ ringKrullDim (R ⧸ P)}
+    (by
+      obtain ⟨p, hIp, hnp⟩ := exists_le_and_le_ringKrullDim_quotient h
+      exact ⟨p.asIdeal, p.isPrime, hIp, hnp⟩)
+  -- A prime `p` maximal among those containing `I` with `dim (R ⧸ p) ≥ n` is also maximal among
+  -- the points of coheight at least `n`, since any larger point still contains `I`.
+  let p : PrimeSpectrum R := ⟨P, hP⟩
+  -- By `Order.coheight_eq_coe_iff_maximal_le_coheight`, its coheight is exactly `n`.
+  have hp : Order.coheight p = n := by
+    refine Order.coheight_eq_coe_iff_maximal_le_coheight.mpr
+      ⟨WithBot.coe_le_coe.mp ((coheight_eq_ringKrullDim_quotient p).symm ▸ hnP),
+        fun q hq hpq ↦ (hpq.eq_of_not_lt fun hlt ↦ hmax q.asIdeal ⟨q.isPrime, hIP.trans hpq,
+          ?_⟩ hlt).ge⟩
+    rw [← coheight_eq_ringKrullDim_quotient]
+    exact WithBot.coe_le_coe.mpr hq
+  refine ⟨p, hIP, ?_⟩
+  rw [← coheight_eq_ringKrullDim_quotient, hp]
+  norm_cast
 
 open Topology TauCeti in
 /-- In a noetherian ring `R`, the local Krull dimension of `Spec R` at a point `p` is at most the
