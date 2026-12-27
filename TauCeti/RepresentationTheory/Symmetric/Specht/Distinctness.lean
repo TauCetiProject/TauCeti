@@ -47,7 +47,7 @@ private theorem dominates_of_spechtModule_iso {n : ℕ} {μ ν : n.Partition}
     let precomp := (e.intertwiningMapCongr
       (.refl (permutationModule (R := ℚ) (shapePartition D)).ρ)).symm
     refine ⟨precomp (spechtSubrepresentation (R := ℚ) D).subtype, precomp.map_ne_zero_iff.mpr ?_⟩
-    simp
+    exact (Subrepresentation.subtype_eq_zero_iff _).not.mpr (spechtSubrepresentation_ne_bot D)
   -- Dominance takes a diagram at the source and a partition at the target.
   obtain ⟨⟨D, rfl⟩, hD⟩ := YoungDiagram.equivPartition.surjective μ
   obtain rfl := (toPartition_eq_shapePartition D).symm.trans hD
