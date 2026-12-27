@@ -16,10 +16,6 @@ Suppose a bifunctor `F` commutes with shifts in its first variable and the compa
 are natural in the second. `Functor.commShiftIso₁` assembles these comparisons into
 a natural isomorphism of functors of the second variable.
 
-The sign in Mathlib's interchange law for integral shifts is evaluated by
-`CommShift₂Setup.int_ε_val_app`, and `shiftFunctorComm_inv_app_comp_shiftFunctorAdd'_inv_app`
-expresses the interchange of two shifts through the additivity of shifts.
-
 For a fixed `X` and integer `m`, suppose that `F.obj X` and `F.obj (X⟦m⟧)` also commute
 with integral shifts and the target is preadditive with additive shifts. With the signed structure
 `TauCeti.shiftFunctorCommShift`, compatibility of the isomorphism with shifts is exactly
@@ -38,33 +34,6 @@ composite with an additive functor commuting with shifts
 public section
 
 noncomputable section
-
-namespace CategoryTheory
-
-/-- In Mathlib's setup for bifunctors commuting with integral shifts, the interchange of the shifts
-by `m` and `n` contributes multiplication by the sign `(-1)^(m*n)`. -/
-lemma CommShift₂Setup.int_ε_val_app {D : Type*} [Category* D] [Preadditive D] [HasShift D ℤ]
-    [∀ a : ℤ, (shiftFunctor D a).Additive] (m n : ℤ) (X : D) :
-    (CommShift₂Setup.int.ε m n).val.app X = (m * n).negOnePow • 𝟙 X := by
-  have h (k : ℤ) : (((-1 : (CatCenter D)ˣ) ^ k).val : CatCenter D).app X =
-      k.negOnePow • 𝟙 X := by
-    rcases Int.even_or_odd k with hk | hk
-    · rw [hk.neg_one_zpow, Int.negOnePow_even k hk, one_smul, Units.val_one]
-      exact CatCenter.app_one X
-    · rw [hk.neg_one_zpow, Int.negOnePow_odd k hk, Units.neg_smul, one_smul, Units.val_neg,
-        Units.val_one, CatCenter.app_neg, CatCenter.app_one]
-  exact h (m * n)
-
-/-- Interchanging two shifts and then adding them in one order is adding them in the other order. -/
-@[reassoc]
-lemma shiftFunctorComm_inv_app_comp_shiftFunctorAdd'_inv_app {D M : Type*} [Category* D]
-    [AddCommMonoid M] [HasShift D M] (i j n : M) (h : i + j = n) (h' : j + i = n) (X : D) :
-    (shiftFunctorComm D j i).inv.app X ≫ (shiftFunctorAdd' D j i n h').inv.app X =
-      (shiftFunctorAdd' D i j n h).inv.app X := by
-  rw [shiftFunctorComm_eq D j i n h']
-  simp
-
-end CategoryTheory
 
 namespace CategoryTheory.Functor
 

@@ -30,8 +30,6 @@ the universal counit `Q K ⊗ᴸ Q L ⟶ Q (K ⊗ L)`. No flatness is needed for
 * `TauCeti.derivedTensorAssociator_pentagon`, `TauCeti.derivedTensorAssociator_triangle`,
   `TauCeti.derivedTensorAssociator_hexagon_forward`,
   `TauCeti.derivedTensorAssociator_hexagon_reverse`: the coherence identities.
-* `TauCeti.derivedTensorBraiding_hom_app_app_comp_hom_app_app`: the braiding is symmetric if that of
-  `D` is.
 
 ## References
 
@@ -50,8 +48,6 @@ attribute [local instance] GradedObject.hasTensor₄ObjExt_of_hasGoodTensorTenso
 universe w
 
 namespace TauCeti
-
-section Associator
 
 variable (D : Type*) [Category* D] [Abelian D] [MonoidalCategory D] [MonoidalPreadditive D]
   [∀ X Y : GradedObject ℤ D, GradedObject.HasTensor X Y]
@@ -136,20 +132,6 @@ theorem derivedTensorAssociator_hexagon_reverse (X Y Z : DerivedCategory D) :
     (b := fun X Y ↦ ((derivedTensorBraiding D).hom.app X).app Y)
     derivedTensorIsoCurriedTensor_braiding X Y Z
 
-/-- The braiding of the derived tensor product of the unit with itself is the identity. -/
-@[simp]
-theorem derivedTensorBraiding_hom_app_unit_app_unit :
-    ((derivedTensorBraiding D).hom.app ((singleFunctor D 0).obj (𝟙_ D))).app
-        ((singleFunctor D 0).obj (𝟙_ D)) = 𝟙 _ := by
-  have h : (β_ (𝟙_ (DerivedCategory D)) (𝟙_ (DerivedCategory D))).hom = 𝟙 _ := by
-    rw [← cancel_mono (λ_ (𝟙_ (DerivedCategory D))).hom, braiding_leftUnitor, Category.id_comp,
-      unitors_equal]
-  have h' := derivedTensorIsoCurriedTensor_braiding (𝟙_ (DerivedCategory D)) (𝟙_ _)
-  rw [h] at h'
-  rw [← cancel_mono (((derivedTensorIsoCurriedTensor D).hom.app _).app _), Category.id_comp]
-  -- The unit of the derived category is that of `D` in degree `0`, by definition.
-  exact h'.symm.trans (Category.comp_id _)
-
 /-- On complexes, the associator of the derived tensor product intertwines the counits with the
 associator of the total tensor product. No flatness is assumed. -/
 @[reassoc]
@@ -168,22 +150,5 @@ theorem _root_.CochainComplex.derivedTensorAssociator_hom_app_app_app_comp_couni
     NatTrans.comp_app, Category.assoc]
   rw [reassoc_of% h₁, reassoc_of% h₂, derivedTensorIsoCurriedTensor_associator_assoc,
     LaxMonoidal.associativity]
-
-end Associator
-
-/-- If the braiding of `D` is symmetric, so is that of the derived tensor product. -/
-@[reassoc (attr := simp)]
-theorem derivedTensorBraiding_hom_app_app_comp_hom_app_app {D : Type*} [Category* D] [Abelian D]
-    [MonoidalCategory D] [MonoidalPreadditive D]
-    [∀ X Y : GradedObject ℤ D, GradedObject.HasTensor X Y]
-    [∀ X Y Z : GradedObject ℤ D, GradedObject.HasGoodTensorTensor₂₃ X Y Z]
-    [SymmetricCategory D] [HasDerivedCategory.{w} D]
-    [(KFlat.localizerMorphism D).IsLeftDerivabilityStructure] (X Y : DerivedCategory D) :
-    ((derivedTensorBraiding D).hom.app X).app Y ≫ ((derivedTensorBraiding D).hom.app Y).app X =
-      𝟙 (((derivedTensor D).obj X).obj Y) := by
-  rw [← cancel_mono (((derivedTensorIsoCurriedTensor D).hom.app X).app Y), Category.assoc,
-    ← derivedTensorIsoCurriedTensor_braiding, ← derivedTensorIsoCurriedTensor_braiding_assoc,
-    SymmetricCategory.symmetry, Category.id_comp]
-  exact Category.comp_id _
 
 end TauCeti

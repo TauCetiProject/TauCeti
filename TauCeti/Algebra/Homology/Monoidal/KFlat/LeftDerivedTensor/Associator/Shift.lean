@@ -9,16 +9,20 @@ public import TauCeti.Algebra.Homology.Monoidal.KFlat.LeftDerivedTensor.Associat
 public import TauCeti.Algebra.Homology.Monoidal.KFlat.LeftDerivedTensor.Shift
 
 /-!
-# Shifts and the coherence isomorphisms of the derived tensor product
+# Shifts and the associator of the derived tensor product
 
 The derived tensor product has isomorphisms `X⟦n⟧ ⊗ᴸ Y ≅ (X ⊗ᴸ Y)⟦n⟧`
 (`TauCeti.derivedTensorShift₁Iso`) and `X ⊗ᴸ Y⟦n⟧ ≅ (X ⊗ᴸ Y)⟦n⟧` (`TauCeti.derivedTensorShift₂Iso`).
-This file shows that they are compatible with the associator `TauCeti.derivedTensorAssociator` and
-the braiding `TauCeti.derivedTensorBraiding`: moving a shift of any one of the three factors out of
-a triple tensor product gives the same result for both ways of placing the parentheses, and the
-braiding exchanges the two families.
-No sign appears in these statements. The Koszul sign appears only when two shifts are interchanged,
-in `TauCeti.derivedTensorCommShift₂Int`.
+The braiding exchanges the two families (`TauCeti.derivedTensorShift₂Iso_hom_app_app_comp_braiding`,
+`TauCeti.derivedTensorShift₁Iso_hom_app_app_comp_braiding`). This file shows that they are
+compatible with the associator `TauCeti.derivedTensorAssociator`: moving a shift of any one of the
+three factors out of a triple tensor product gives the same result for both ways of placing the
+parentheses.
+
+No further sign appears in these statements: the Koszul sign for a shift of the second factor is
+part of `TauCeti.derivedTensorShift₂Iso`, which on complexes is multiplication by `(-1)^(p*n)` in
+first degree `p`. Interchanging shifts by `m` and `n` gives the sign `(-1)^(m*n)`, in
+`TauCeti.derivedTensorCommShift₂Int`.
 
 For a shift of the first factor the statement is proved on K-flat complexes, where it is
 `CochainComplex.mapBifunctorShift₁Iso_hom_comp_associator`. The other two cases follow from the
@@ -27,13 +31,10 @@ product is isomorphic to the derived tensor product by `TauCeti.derivedTensorIso
 
 ## Main results
 
-* `TauCeti.derivedTensorShift₁Iso_hom_app_app_comp_associator`: shifts of the first factor.
-* `TauCeti.derivedTensorShift₂Iso_hom_app_app_map_comp_associator`: shifts of the second
+* `TauCeti.map_derivedTensorShift₁Iso_hom_app_app_comp_associator`: shifts of the first factor.
+* `TauCeti.map_derivedTensorShift₂Iso_hom_app_app_comp_associator`: shifts of the second
   factor.
 * `TauCeti.derivedTensorShift₂Iso_hom_app_app_comp_associator`: shifts of the third factor.
-* `TauCeti.derivedTensorShift₂Iso_hom_app_app_comp_braiding` and, when `D` is symmetric,
-  `TauCeti.derivedTensorShift₁Iso_hom_app_app_comp_braiding`: the braiding exchanges the two
-  families.
 
 ## References
 
@@ -63,53 +64,35 @@ open DerivedCategory
 
 /-! ### Shifts in the monoidal category `DerivedCategory D` -/
 
-/-- The derived tensor product is the tensor product of the derived category. -/
-private def tensorIso (X Y : DerivedCategory D) : ((derivedTensor D).obj X).obj Y ≅ X ⊗ Y :=
-  ((derivedTensorIsoCurriedTensor D).app X).app Y
+local notation "θ" => derivedTensorIsoCurriedTensor D
 
-private lemma tensorIso_hom (X Y : DerivedCategory D) :
-    (tensorIso X Y).hom = ((derivedTensorIsoCurriedTensor D).hom.app X).app Y := rfl
-
-@[reassoc]
-private lemma map_app_comp_tensorIso {X X' : DerivedCategory D} (f : X ⟶ X')
-    (Y : DerivedCategory D) :
-    ((derivedTensor D).map f).app Y ≫ (tensorIso X' Y).hom = (tensorIso X Y).hom ≫ f ▷ Y :=
-  NatTrans.congr_app ((derivedTensorIsoCurriedTensor D).hom.naturality f) Y
-
-@[reassoc]
-private lemma obj_map_comp_tensorIso (X : DerivedCategory D) {Y Y' : DerivedCategory D}
-    (g : Y ⟶ Y') :
-    ((derivedTensor D).obj X).map g ≫ (tensorIso X Y').hom = (tensorIso X Y).hom ≫ X ◁ g :=
-  ((derivedTensorIsoCurriedTensor D).hom.app X).naturality g
+/-- The isomorphisms `X⟦n⟧ ⊗ᴸ Y ⟶ (X ⊗ᴸ Y)⟦n⟧`, transported along
+`derivedTensorIsoCurriedTensor`. -/
+private def shift₁NatTrans (n : ℤ) :
+    shiftFunctor (DerivedCategory D) n ⋙ MonoidalCategory.curriedTensor (DerivedCategory D) ⟶
+      MonoidalCategory.curriedTensor (DerivedCategory D) ⋙
+        (whiskeringRight _ _ _).obj (shiftFunctor (DerivedCategory D) n) :=
+  whiskerLeft _ (θ).inv ≫ (derivedTensorShift₁Iso D n).hom ≫ whiskerRight (θ).hom _
 
 /-- The isomorphism `X⟦n⟧ ⊗ᴸ Y ⟶ (X ⊗ᴸ Y)⟦n⟧`, for the tensor product of the derived category. -/
 private def shift₁ (X Y : DerivedCategory D) (n : ℤ) : X⟦n⟧ ⊗ Y ⟶ (X ⊗ Y)⟦n⟧ :=
-  (tensorIso (X⟦n⟧) Y).inv ≫ ((derivedTensorShift₁Iso D n).hom.app X).app Y ≫
-    (tensorIso X Y).hom⟦n⟧'
+  ((shift₁NatTrans n).app X).app Y
 
 @[reassoc]
-private lemma tensorIso_comp_shift₁ (X Y : DerivedCategory D) (n : ℤ) :
-    (tensorIso (X⟦n⟧) Y).hom ≫ shift₁ X Y n =
-      ((derivedTensorShift₁Iso D n).hom.app X).app Y ≫ (tensorIso X Y).hom⟦n⟧' :=
-  Iso.hom_inv_id_assoc _ _
+private lemma hom_comp_shift₁ (X Y : DerivedCategory D) (n : ℤ) :
+    ((θ).hom.app (X⟦n⟧)).app Y ≫ shift₁ X Y n =
+      ((derivedTensorShift₁Iso D n).hom.app X).app Y ≫ (((θ).hom.app X).app Y)⟦n⟧' := by
+  simp [shift₁, shift₁NatTrans]
 
 private lemma shift₁_naturality_left {X X' : DerivedCategory D} (f : X ⟶ X')
     (Y : DerivedCategory D) (n : ℤ) :
-    f⟦n⟧' ▷ Y ≫ shift₁ X' Y n = shift₁ X Y n ≫ (f ▷ Y)⟦n⟧' := by
-  have h := NatTrans.congr_app ((derivedTensorShift₁Iso D n).hom.naturality f) Y
-  dsimp at h
-  rw [← cancel_epi (tensorIso (X⟦n⟧) Y).hom, ← map_app_comp_tensorIso_assoc,
-    tensorIso_comp_shift₁, tensorIso_comp_shift₁_assoc, reassoc_of% h, ← Functor.map_comp,
-    ← Functor.map_comp, map_app_comp_tensorIso]
+    f⟦n⟧' ▷ Y ≫ shift₁ X' Y n = shift₁ X Y n ≫ (f ▷ Y)⟦n⟧' :=
+  NatTrans.naturality_app (shift₁NatTrans n) Y f
 
 private lemma shift₁_naturality_right (X : DerivedCategory D) {Y Y' : DerivedCategory D}
     (g : Y ⟶ Y') (n : ℤ) :
-    X⟦n⟧ ◁ g ≫ shift₁ X Y' n = shift₁ X Y n ≫ (X ◁ g)⟦n⟧' := by
-  have h := ((derivedTensorShift₁Iso D n).hom.app X).naturality g
-  dsimp at h
-  rw [← cancel_epi (tensorIso (X⟦n⟧) Y).hom, ← obj_map_comp_tensorIso_assoc,
-    tensorIso_comp_shift₁, tensorIso_comp_shift₁_assoc, reassoc_of% h, ← Functor.map_comp,
-    ← Functor.map_comp, obj_map_comp_tensorIso]
+    X⟦n⟧ ◁ g ≫ shift₁ X Y' n = shift₁ X Y n ≫ (X ◁ g)⟦n⟧' :=
+  NatTrans.app_naturality (shift₁NatTrans n) X g
 
 private lemma shift₁_naturality {X X' Y Y' : DerivedCategory D} (f : X ⟶ X') (g : Y ⟶ Y')
     (n : ℤ) : (f⟦n⟧' ⊗ₘ g) ≫ shift₁ X' Y' n = shift₁ X Y n ≫ (f ⊗ₘ g)⟦n⟧' := by
@@ -122,10 +105,11 @@ private lemma shift₁_comp_μ (K M : CochainComplex D ℤ) (n : ℤ) :
         Q.map (CochainComplex.mapBifunctorShift₁Iso K M
           (MonoidalCategory.curriedTensor D) n).hom ≫ (Q.commShiftIso n).hom.app (K ⊗ M) := by
   have h := derivedTensorShift₁Iso_hom_app_app_comp_counit K M n
-  simp only [← derivedTensorIsoCurriedTensor_hom_app_app_comp_μ_Q, ← tensorIso_hom,
-    Functor.map_comp, Category.assoc] at h
-  rw [← cancel_epi (tensorIso ((Q.obj K)⟦n⟧) (Q.obj M)).hom, tensorIso_comp_shift₁_assoc, h]
-  exact map_app_comp_tensorIso_assoc ((Q.commShiftIso n).inv.app K) (Q.obj M) _
+  simp only [← derivedTensorIsoCurriedTensor_hom_app_app_comp_μ_Q, Functor.map_comp,
+    Category.assoc] at h
+  rw [← cancel_epi (((θ).hom.app ((Q.obj K)⟦n⟧)).app (Q.obj M)), hom_comp_shift₁_assoc, h,
+    MonoidalCategory.map_app_eq_of_isoCurriedTensor θ]
+  simp only [Category.assoc, Iso.inv_hom_id_app_app_assoc, Functor.comp_obj]
 
 private lemma shift₁_associator_of_isKFlat (K M N : CochainComplex D ℤ) (n : ℤ)
     [K.IsKFlat] [M.IsKFlat] :
@@ -169,55 +153,42 @@ private lemma shift₁_associator (X Y Z : DerivedCategory D) (n : ℤ) :
     ← Functor.map_comp, MonoidalCategory.associator_naturality, Functor.map_comp,
     reassoc_of% shift₁_associator_of_isKFlat K M N n]
 
-/-- **Shifts and the braiding.** The braiding exchanges the isomorphisms `X ⊗ᴸ Y⟦n⟧ ≅ (X ⊗ᴸ Y)⟦n⟧`
-and `Y⟦n⟧ ⊗ᴸ X ≅ (Y ⊗ᴸ X)⟦n⟧`. -/
-@[reassoc]
-theorem derivedTensorShift₂Iso_hom_app_app_comp_braiding (X Y : DerivedCategory D) (n : ℤ) :
-    ((derivedTensorShift₂Iso D n).hom.app X).app Y ≫
-        (((derivedTensorBraiding D).hom.app X).app Y)⟦n⟧' =
-      ((derivedTensorBraiding D).hom.app X).app (Y⟦n⟧) ≫
-        ((derivedTensorShift₁Iso D n).hom.app Y).app X := by
-  have h := NatTrans.shift_app_comm ((derivedTensorBraiding D).app X).hom n Y
-  simpa only [commShiftIso_derivedTensor_obj, commShiftIso_derivedTensor_flip_obj] using! h
+/-- The isomorphisms `X ⊗ᴸ Y⟦n⟧ ⟶ (X ⊗ᴸ Y)⟦n⟧`, transported along
+`derivedTensorIsoCurriedTensor`. -/
+private def shift₂NatTrans (n : ℤ) :
+    MonoidalCategory.curriedTensor (DerivedCategory D) ⋙
+        (whiskeringLeft _ _ _).obj (shiftFunctor (DerivedCategory D) n) ⟶
+      MonoidalCategory.curriedTensor (DerivedCategory D) ⋙
+        (whiskeringRight _ _ _).obj (shiftFunctor (DerivedCategory D) n) :=
+  whiskerRight (θ).inv _ ≫ (derivedTensorShift₂Iso D n).hom ≫ whiskerRight (θ).hom _
 
 /-- The isomorphism `X ⊗ᴸ Y⟦n⟧ ⟶ (X ⊗ᴸ Y)⟦n⟧`, for the tensor product of the derived category. -/
 private def shift₂ (X Y : DerivedCategory D) (n : ℤ) : X ⊗ Y⟦n⟧ ⟶ (X ⊗ Y)⟦n⟧ :=
-  (tensorIso X (Y⟦n⟧)).inv ≫ ((derivedTensorShift₂Iso D n).hom.app X).app Y ≫
-    (tensorIso X Y).hom⟦n⟧'
+  ((shift₂NatTrans n).app X).app Y
 
 @[reassoc]
-private lemma tensorIso_comp_shift₂ (X Y : DerivedCategory D) (n : ℤ) :
-    (tensorIso X (Y⟦n⟧)).hom ≫ shift₂ X Y n =
-      ((derivedTensorShift₂Iso D n).hom.app X).app Y ≫ (tensorIso X Y).hom⟦n⟧' :=
-  Iso.hom_inv_id_assoc _ _
+private lemma hom_comp_shift₂ (X Y : DerivedCategory D) (n : ℤ) :
+    ((θ).hom.app X).app (Y⟦n⟧) ≫ shift₂ X Y n =
+      ((derivedTensorShift₂Iso D n).hom.app X).app Y ≫ (((θ).hom.app X).app Y)⟦n⟧' := by
+  simp [shift₂, shift₂NatTrans]
 
 private lemma shift₂_naturality_right (X : DerivedCategory D) {Y Y' : DerivedCategory D}
     (g : Y ⟶ Y') (n : ℤ) :
-    X ◁ g⟦n⟧' ≫ shift₂ X Y' n = shift₂ X Y n ≫ (X ◁ g)⟦n⟧' := by
-  have h := ((derivedTensorShift₂Iso D n).hom.app X).naturality g
-  dsimp at h
-  rw [← cancel_epi (tensorIso X (Y⟦n⟧)).hom, ← obj_map_comp_tensorIso_assoc,
-    tensorIso_comp_shift₂, tensorIso_comp_shift₂_assoc, reassoc_of% h, ← Functor.map_comp,
-    ← Functor.map_comp, obj_map_comp_tensorIso]
+    X ◁ g⟦n⟧' ≫ shift₂ X Y' n = shift₂ X Y n ≫ (X ◁ g)⟦n⟧' :=
+  NatTrans.app_naturality (shift₂NatTrans n) X g
 
 private lemma shift₂_naturality_left {X X' : DerivedCategory D} (f : X ⟶ X')
     (Y : DerivedCategory D) (n : ℤ) :
-    f ▷ Y⟦n⟧ ≫ shift₂ X' Y n = shift₂ X Y n ≫ (f ▷ Y)⟦n⟧' := by
-  have h := NatTrans.congr_app ((derivedTensorShift₂Iso D n).hom.naturality f) Y
-  dsimp at h
-  rw [← cancel_epi (tensorIso X (Y⟦n⟧)).hom, ← map_app_comp_tensorIso_assoc,
-    tensorIso_comp_shift₂, tensorIso_comp_shift₂_assoc, reassoc_of% h, ← Functor.map_comp,
-    ← Functor.map_comp, map_app_comp_tensorIso]
+    f ▷ Y⟦n⟧ ≫ shift₂ X' Y n = shift₂ X Y n ≫ (f ▷ Y)⟦n⟧' :=
+  NatTrans.naturality_app (shift₂NatTrans n) Y f
 
 @[reassoc]
 private lemma shift₂_comp_braiding (X Y : DerivedCategory D) (n : ℤ) :
     shift₂ X Y n ≫ (β_ X Y).hom⟦n⟧' = (β_ X (Y⟦n⟧)).hom ≫ shift₁ Y X n := by
-  have h (X Y : DerivedCategory D) : (tensorIso X Y).hom ≫ (β_ X Y).hom =
-      ((derivedTensorBraiding D).hom.app X).app Y ≫ (tensorIso Y X).hom :=
-    derivedTensorIsoCurriedTensor_braiding X Y
-  rw [← cancel_epi (tensorIso X (Y⟦n⟧)).hom, tensorIso_comp_shift₂_assoc, ← Functor.map_comp, h,
-    Functor.map_comp, derivedTensorShift₂Iso_hom_app_app_comp_braiding_assoc, reassoc_of% h,
-    tensorIso_comp_shift₁]
+  rw [← cancel_epi (((θ).hom.app X).app (Y⟦n⟧)), hom_comp_shift₂_assoc, ← Functor.map_comp,
+    derivedTensorIsoCurriedTensor_braiding, Functor.map_comp,
+    derivedTensorShift₂Iso_hom_app_app_comp_braiding_assoc,
+    derivedTensorIsoCurriedTensor_braiding_assoc, hom_comp_shift₁]
 
 @[reassoc]
 private lemma shift₂_whiskerRight_associator (X Y Z : DerivedCategory D) (n : ℤ) :
@@ -273,57 +244,61 @@ private lemma shift₂_associator (X Y Z : DerivedCategory D) (n : ℤ) :
 /-! ### Shifts and the associator of the derived tensor product -/
 
 @[reassoc]
-private lemma associator_comp_tensorIso (X Y Z : DerivedCategory D) :
+private lemma associator_comp_hom (X Y Z : DerivedCategory D) :
     (((derivedTensorAssociator D).hom.app X).app Y).app Z ≫
-        (tensorIso X (((derivedTensor D).obj Y).obj Z)).hom ≫ X ◁ (tensorIso Y Z).hom =
-      (tensorIso (((derivedTensor D).obj X).obj Y) Z).hom ≫ (tensorIso X Y).hom ▷ Z ≫
+        ((θ).hom.app X).app (((derivedTensor D).obj Y).obj Z) ≫ X ◁ ((θ).hom.app Y).app Z =
+      ((θ).hom.app (((derivedTensor D).obj X).obj Y)).app Z ≫ ((θ).hom.app X).app Y ▷ Z ≫
         (α_ X Y Z).hom := by
-  rw [← obj_map_comp_tensorIso, ← map_app_comp_tensorIso_assoc]
-  exact derivedTensorIsoCurriedTensor_associator X Y Z
+  have h := derivedTensorIsoCurriedTensor_associator X Y Z
+  rw [MonoidalCategory.map_app_eq_of_isoCurriedTensor θ,
+    MonoidalCategory.obj_map_eq_of_isoCurriedTensor θ] at h
+  simpa using h
 
 /-- To compare two morphisms to `(X ⊗ᴸ (Y ⊗ᴸ Z))⟦n⟧`, compare them in `(X ⊗ (Y ⊗ Z))⟦n⟧`. -/
 private lemma hom_ext_shift {W X Y Z : DerivedCategory D} {n : ℤ}
     {f g : W ⟶ (((derivedTensor D).obj X).obj (((derivedTensor D).obj Y).obj Z))⟦n⟧}
-    (h : f ≫ (tensorIso X _).hom⟦n⟧' ≫ (X ◁ (tensorIso Y Z).hom)⟦n⟧' =
-      g ≫ (tensorIso X _).hom⟦n⟧' ≫ (X ◁ (tensorIso Y Z).hom)⟦n⟧') : f = g := by
+    (h : f ≫ (((θ).hom.app X).app _)⟦n⟧' ≫ (X ◁ ((θ).hom.app Y).app Z)⟦n⟧' =
+      g ≫ (((θ).hom.app X).app _)⟦n⟧' ≫ (X ◁ ((θ).hom.app Y).app Z)⟦n⟧') : f = g := by
   simpa only [← Functor.map_comp, cancel_mono] using h
 
 @[reassoc]
 private lemma map_associator_comp (X Y Z : DerivedCategory D) (n : ℤ) :
     ((((derivedTensorAssociator D).hom.app X).app Y).app Z)⟦n⟧' ≫
-        (tensorIso X (((derivedTensor D).obj Y).obj Z)).hom⟦n⟧' ≫
-          (X ◁ (tensorIso Y Z).hom)⟦n⟧' =
-      (tensorIso (((derivedTensor D).obj X).obj Y) Z).hom⟦n⟧' ≫
-        ((tensorIso X Y).hom ▷ Z)⟦n⟧' ≫ (α_ X Y Z).hom⟦n⟧' := by
-  simp only [← Functor.map_comp, associator_comp_tensorIso]
+        (((θ).hom.app X).app (((derivedTensor D).obj Y).obj Z))⟦n⟧' ≫
+          (X ◁ ((θ).hom.app Y).app Z)⟦n⟧' =
+      (((θ).hom.app (((derivedTensor D).obj X).obj Y)).app Z)⟦n⟧' ≫
+        (((θ).hom.app X).app Y ▷ Z)⟦n⟧' ≫ (α_ X Y Z).hom⟦n⟧' := by
+  simp only [← Functor.map_comp, associator_comp_hom]
 
 private lemma map_app_shift₁_associator_comp {A X Y Z : DerivedCategory D} {n : ℤ}
     (f : A ⟶ (((derivedTensor D).obj X).obj Y)⟦n⟧) :
     ((derivedTensor D).map f).app Z ≫
         ((derivedTensorShift₁Iso D n).hom.app (((derivedTensor D).obj X).obj Y)).app Z ≫
           ((((derivedTensorAssociator D).hom.app X).app Y).app Z)⟦n⟧' ≫
-            (tensorIso X (((derivedTensor D).obj Y).obj Z)).hom⟦n⟧' ≫
-              (X ◁ (tensorIso Y Z).hom)⟦n⟧' =
-      (tensorIso A Z).hom ≫ (f ≫ (tensorIso X Y).hom⟦n⟧') ▷ Z ≫ shift₁ (X ⊗ Y) Z n ≫
+            (((θ).hom.app X).app (((derivedTensor D).obj Y).obj Z))⟦n⟧' ≫
+              (X ◁ ((θ).hom.app Y).app Z)⟦n⟧' =
+      ((θ).hom.app A).app Z ≫ (f ≫ (((θ).hom.app X).app Y)⟦n⟧') ▷ Z ≫ shift₁ (X ⊗ Y) Z n ≫
         (α_ X Y Z).hom⟦n⟧' := by
-  rw [map_associator_comp, ← tensorIso_comp_shift₁_assoc, ← reassoc_of% shift₁_naturality_left,
-    map_app_comp_tensorIso_assoc, MonoidalCategory.comp_whiskerRight, Category.assoc]
+  rw [map_associator_comp, ← hom_comp_shift₁_assoc, ← reassoc_of% shift₁_naturality_left,
+    MonoidalCategory.map_app_eq_of_isoCurriedTensor θ, MonoidalCategory.comp_whiskerRight]
+  simp only [Category.assoc, Iso.inv_hom_id_app_app_assoc, MonoidalCategory.curriedTensor_obj_obj]
 
 private lemma obj_map_shift₂_comp {A X Y Z : DerivedCategory D} {n : ℤ}
     (g : A ⟶ (((derivedTensor D).obj Y).obj Z)⟦n⟧) :
     ((derivedTensor D).obj X).map g ≫
         ((derivedTensorShift₂Iso D n).hom.app X).app (((derivedTensor D).obj Y).obj Z) ≫
-          (tensorIso X (((derivedTensor D).obj Y).obj Z)).hom⟦n⟧' ≫
-            (X ◁ (tensorIso Y Z).hom)⟦n⟧' =
-      (tensorIso X A).hom ≫ X ◁ (g ≫ (tensorIso Y Z).hom⟦n⟧') ≫ shift₂ X (Y ⊗ Z) n := by
-  rw [← tensorIso_comp_shift₂_assoc, ← shift₂_naturality_right, obj_map_comp_tensorIso_assoc,
-    MonoidalCategory.whiskerLeft_comp, Category.assoc]
+          (((θ).hom.app X).app (((derivedTensor D).obj Y).obj Z))⟦n⟧' ≫
+            (X ◁ ((θ).hom.app Y).app Z)⟦n⟧' =
+      ((θ).hom.app X).app A ≫ X ◁ (g ≫ (((θ).hom.app Y).app Z)⟦n⟧') ≫ shift₂ X (Y ⊗ Z) n := by
+  rw [← hom_comp_shift₂_assoc, ← shift₂_naturality_right,
+    MonoidalCategory.obj_map_eq_of_isoCurriedTensor θ, MonoidalCategory.whiskerLeft_comp]
+  simp only [Category.assoc, Iso.inv_hom_id_app_app_assoc, MonoidalCategory.curriedTensor_obj_obj]
 
 /-- **Shifts and the associator.** The isomorphism `X⟦n⟧ ⊗ᴸ Y ≅ (X ⊗ᴸ Y)⟦n⟧` is compatible with the
 associator of the derived tensor product: the two ways to move a shift of the first factor out of
 a triple tensor product agree. No sign appears. -/
 @[reassoc]
-theorem derivedTensorShift₁Iso_hom_app_app_comp_associator (X Y Z : DerivedCategory D) (n : ℤ) :
+theorem map_derivedTensorShift₁Iso_hom_app_app_comp_associator (X Y Z : DerivedCategory D) (n : ℤ) :
     ((derivedTensor D).map (((derivedTensorShift₁Iso D n).hom.app X).app Y)).app Z ≫
         ((derivedTensorShift₁Iso D n).hom.app (((derivedTensor D).obj X).obj Y)).app Z ≫
           ((((derivedTensorAssociator D).hom.app X).app Y).app Z)⟦n⟧' =
@@ -332,14 +307,15 @@ theorem derivedTensorShift₁Iso_hom_app_app_comp_associator (X Y Z : DerivedCat
   refine hom_ext_shift ?_
   simp only [Category.assoc]
   rw [map_app_shift₁_associator_comp (A := ((derivedTensor D).obj (X⟦n⟧)).obj Y),
-    ← tensorIso_comp_shift₁, MonoidalCategory.comp_whiskerRight,
-    Category.assoc, shift₁_associator, ← tensorIso_comp_shift₁_assoc, ← shift₁_naturality_right,
-    associator_comp_tensorIso_assoc]
+    ← hom_comp_shift₁, MonoidalCategory.comp_whiskerRight,
+    Category.assoc, shift₁_associator, ← hom_comp_shift₁_assoc, ← shift₁_naturality_right,
+    associator_comp_hom_assoc]
+  simp only [MonoidalCategory.curriedTensor_obj_obj]
 
 /-- The isomorphisms for a shift of the middle factor of a triple tensor product are compatible with
 the associator of the derived tensor product. No sign appears. -/
 @[reassoc]
-theorem derivedTensorShift₂Iso_hom_app_app_map_comp_associator
+theorem map_derivedTensorShift₂Iso_hom_app_app_comp_associator
     (X Y Z : DerivedCategory D) (n : ℤ) :
     ((derivedTensor D).map (((derivedTensorShift₂Iso D n).hom.app X).app Y)).app Z ≫
         ((derivedTensorShift₁Iso D n).hom.app (((derivedTensor D).obj X).obj Y)).app Z ≫
@@ -350,10 +326,10 @@ theorem derivedTensorShift₂Iso_hom_app_app_map_comp_associator
   refine hom_ext_shift ?_
   simp only [Category.assoc]
   rw [map_app_shift₁_associator_comp (A := ((derivedTensor D).obj X).obj (Y⟦n⟧)),
-    obj_map_shift₂_comp, ← tensorIso_comp_shift₂,
-    ← tensorIso_comp_shift₁, MonoidalCategory.comp_whiskerRight, Category.assoc,
+    obj_map_shift₂_comp, ← hom_comp_shift₂,
+    ← hom_comp_shift₁, MonoidalCategory.comp_whiskerRight, Category.assoc,
     shift₂_whiskerRight_associator, MonoidalCategory.whiskerLeft_comp, Category.assoc,
-    associator_comp_tensorIso_assoc]
+    associator_comp_hom_assoc]
 
 /-- The isomorphisms for a shift of the last factor of a triple tensor product are compatible with
 the associator of the derived tensor product. No sign appears. -/
@@ -366,28 +342,9 @@ theorem derivedTensorShift₂Iso_hom_app_app_comp_associator (X Y Z : DerivedCat
           ((derivedTensorShift₂Iso D n).hom.app X).app (((derivedTensor D).obj Y).obj Z) := by
   refine hom_ext_shift ?_
   simp only [Category.assoc]
-  rw [obj_map_shift₂_comp, ← tensorIso_comp_shift₂, MonoidalCategory.whiskerLeft_comp,
-    Category.assoc, associator_comp_tensorIso_assoc, map_associator_comp,
-    ← tensorIso_comp_shift₂_assoc, ← reassoc_of% shift₂_naturality_left, shift₂_associator]
-
-/-- When `D` is symmetric, the braiding exchanges the isomorphisms `X⟦n⟧ ⊗ᴸ Y ≅ (X ⊗ᴸ Y)⟦n⟧` and
-`Y ⊗ᴸ X⟦n⟧ ≅ (Y ⊗ᴸ X)⟦n⟧`. -/
-@[reassoc]
-theorem derivedTensorShift₁Iso_hom_app_app_comp_braiding {D : Type*} [Category* D] [Abelian D]
-    [MonoidalCategory D] [MonoidalPreadditive D]
-    [∀ X Y : GradedObject ℤ D, GradedObject.HasTensor X Y]
-    [∀ X Y Z : GradedObject ℤ D, GradedObject.HasGoodTensorTensor₂₃ X Y Z]
-    [SymmetricCategory D] [HasDerivedCategory.{w} D]
-    [(CochainComplex.KFlat.localizerMorphism D).IsLeftDerivabilityStructure]
-    (X Y : DerivedCategory D) (n : ℤ) :
-    ((derivedTensorShift₁Iso D n).hom.app X).app Y ≫
-        (((derivedTensorBraiding D).hom.app X).app Y)⟦n⟧' =
-      ((derivedTensorBraiding D).hom.app (X⟦n⟧)).app Y ≫
-        ((derivedTensorShift₂Iso D n).hom.app Y).app X := by
-  rw [← cancel_mono ((((derivedTensorBraiding D).hom.app Y).app X)⟦n⟧'), Category.assoc,
-    Category.assoc, derivedTensorShift₂Iso_hom_app_app_comp_braiding, ← Functor.map_comp,
-    derivedTensorBraiding_hom_app_app_comp_hom_app_app,
-    derivedTensorBraiding_hom_app_app_comp_hom_app_app_assoc, CategoryTheory.Functor.map_id]
-  exact Category.comp_id _
+  rw [obj_map_shift₂_comp, ← hom_comp_shift₂, MonoidalCategory.whiskerLeft_comp,
+    Category.assoc, associator_comp_hom_assoc, map_associator_comp,
+    ← hom_comp_shift₂_assoc, ← reassoc_of% shift₂_naturality_left]
+  simp only [MonoidalCategory.curriedTensor_obj_obj, shift₂_associator]
 
 end TauCeti

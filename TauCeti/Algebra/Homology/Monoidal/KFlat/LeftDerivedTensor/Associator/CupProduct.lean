@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.Homology.Monoidal.KFlat.CupProduct
 public import TauCeti.Algebra.Homology.Monoidal.KFlat.LeftDerivedTensor.Associator.Shift
-import TauCeti.CategoryTheory.Shift.CommShift.Two
 import TauCeti.CategoryTheory.Shift.ShiftedHom
 
 /-!
@@ -17,8 +16,7 @@ For classes `x ∈ Hⁱ(M)`, `y ∈ Hʲ(N)` and `z ∈ Hᵏ(P)` in the cohomolog
 category, this file proves that the cup products `CategoryTheory.ShiftedHom.derivedCup` satisfy
 
 * `(x ∪ y) ∪ z = x ∪ (y ∪ z)`, under the associator `(M ⊗ᴸ N) ⊗ᴸ P ≅ M ⊗ᴸ (N ⊗ᴸ P)`;
-* `x ∪ y = (-1)^(i*j) • (y ∪ x)`, under the braiding `M ⊗ᴸ N ≅ N ⊗ᴸ M`, when the coefficient
-  category is symmetric.
+* `x ∪ y = (-1)^(i*j) • (y ∪ x)`, under the braiding `M ⊗ᴸ N ≅ N ⊗ᴸ M`.
 
 The cup product `x ∪ y` is the composition of `y` with the morphism `N ⟶ (M ⊗ᴸ N)⟦i⟧` given by
 tensoring with `x`, so associativity reduces to the associativity of the composition of shifted
@@ -51,8 +49,6 @@ universe w
 
 namespace CategoryTheory.ShiftedHom
 
-section Associativity
-
 variable {D : Type*} [Category* D] [Abelian D] [MonoidalCategory D] [MonoidalPreadditive D]
   [∀ X Y : GradedObject ℤ D, GradedObject.HasTensor X Y]
   [∀ X Y Z : GradedObject ℤ D, GradedObject.HasGoodTensorTensor₂₃ X Y Z]
@@ -63,21 +59,13 @@ variable {D : Type*} [Category* D] [Abelian D] [MonoidalCategory D] [MonoidalPre
 /-- The unit of `D`, placed in degree `0`. -/
 local notation "𝟙ᴰ" => Functor.obj (singleFunctor D 0) (𝟙_ D)
 
-/-- Tensoring with a class `x ∈ Hⁱ(M)` is the image of `x` under the functor `- ⊗ᴸ N`, up to the
-left unitor. -/
-lemma derivedCupLeft_eq_comp_map (x : ShiftedHom 𝟙ᴰ M i) (N : DerivedCategory D) :
-    derivedCupLeft x N = (derivedTensorLeftUnitor D).inv.app N ≫
-      ShiftedHom.map x ((derivedTensor D).flip.obj N) := by
-  rw [derivedCupLeft_eq, ShiftedHom.map, commShiftIso_derivedTensor_flip_obj]
-  rfl
-
 /-- Tensoring with a class of `Hⁱ(M)` is compatible with the associator: tensoring the morphism
 `N ⟶ (M ⊗ᴸ N)⟦i⟧` with `P` gives the morphism `N ⊗ᴸ P ⟶ (M ⊗ᴸ (N ⊗ᴸ P))⟦i⟧`. No sign appears. -/
 lemma map_derivedCupLeft_comp_associator (x : ShiftedHom 𝟙ᴰ M i) (N P : DerivedCategory D) :
     ShiftedHom.map (derivedCupLeft x N) ((derivedTensor D).flip.obj P) ≫
         ((((derivedTensorAssociator D).hom.app M).app N).app P)⟦i⟧' =
       derivedCupLeft x (((derivedTensor D).obj N).obj P) := by
-  have h := derivedTensorShift₁Iso_hom_app_app_comp_associator M N P i
+  have h := map_derivedTensorShift₁Iso_hom_app_app_comp_associator M N P i
   have hx := NatTrans.congr_app
     (NatTrans.congr_app ((derivedTensorAssociator D).hom.naturality x) N) P
   have hl : ((derivedTensor D).map ((derivedTensorLeftUnitor D).inv.app N)).app P ≫
@@ -118,20 +106,6 @@ theorem derivedCup_assoc (x : ShiftedHom 𝟙ᴰ M i) (y : ShiftedHom 𝟙ᴰ N 
     derivedCup_eq_comp_derivedCupLeft, derivedCup_eq_comp_derivedCupLeft,
     ShiftedHom.comp_assoc _ _ _ hjk hij (by rw [hij, h])]
 
-end Associativity
-
-section Commutativity
-
-variable {D : Type*} [Category* D] [Abelian D] [MonoidalCategory D] [MonoidalPreadditive D]
-  [∀ X Y : GradedObject ℤ D, GradedObject.HasTensor X Y]
-  [∀ X Y Z : GradedObject ℤ D, GradedObject.HasGoodTensorTensor₂₃ X Y Z]
-  [SymmetricCategory D] [HasDerivedCategory.{w} D]
-  [(CochainComplex.KFlat.localizerMorphism D).IsLeftDerivabilityStructure]
-  {M N : DerivedCategory D} {i j n : ℤ}
-
-/-- The unit of `D`, placed in degree `0`. -/
-local notation "𝟙ᴰ" => Functor.obj (singleFunctor D 0) (𝟙_ D)
-
 /-- **Graded commutativity of the cup product.** For classes `x ∈ Hⁱ(M)` and `y ∈ Hʲ(N)`, the
 braiding `M ⊗ᴸ N ≅ N ⊗ᴸ M` sends `x ∪ y` to `(-1)^(i*j) • (y ∪ x)`. -/
 theorem derivedCup_comm (x : ShiftedHom 𝟙ᴰ M i) (y : ShiftedHom 𝟙ᴰ N j) (h : i + j = n) :
@@ -146,9 +120,8 @@ theorem derivedCup_comm (x : ShiftedHom 𝟙ᴰ M i) (y : ShiftedHom 𝟙ᴰ N j
   have h₃ := ((derivedTensorBraiding D).hom.app (M⟦i⟧)).naturality y
   have h₄ := NatTrans.congr_app ((derivedTensorBraiding D).hom.naturality x) 𝟙ᴰ
   have h₅ := ((derivedTensor D).map y).naturality x
-  have hε := CommShift₂Setup.int_ε_val_app j i ((((derivedTensor D).obj N).obj M)⟦j⟧⟦i⟧)
   simp only [commShiftIso_derivedTensor_obj, commShiftIso_derivedTensor_flip_obj,
-    Iso.app_hom] at hcomm
+    Iso.app_hom, CommShift₂Setup.int_ε, CatCenter.app_neg_one_zpow] at hcomm
   dsimp at hcomm hadd h₁ h₂ h₃ h₄ h₅
   simp only [Functor.map_comp] at h₁
   rw [derivedCup_eq, derivedCup_eq, derivedTensorHom_eq, derivedTensorHom_eq]
@@ -157,11 +130,10 @@ theorem derivedCup_comm (x : ShiftedHom 𝟙ᴰ M i) (y : ShiftedHom 𝟙ᴰ N j
   rw [← hadd, reassoc_of% h₁, reassoc_of% h₂, reassoc_of% h₃, reassoc_of% h₄,
     derivedTensorBraiding_hom_app_unit_app_unit, Category.id_comp, reassoc_of% h₅]
   -- Interchange the shifts by `i` and `j` in `y ∪ x`, which gives the sign.
-  rw [reassoc_of% hcomm, hε]
+  rw [reassoc_of% hcomm]
   simp only [Linear.units_smul_comp, Linear.comp_units_smul, Category.id_comp, smul_smul]
   rw [mul_comm j i, ← Int.negOnePow_add, Int.negOnePow_even _ (Even.add_self _), one_smul]
-  rw [shiftFunctorComm_inv_app_comp_shiftFunctorAdd'_inv_app i j n h ((add_comm j i).trans h)]
-
-end Commutativity
+  rw [shiftFunctorComm_eq _ j i n ((add_comm j i).trans h)]
+  simp
 
 end CategoryTheory.ShiftedHom

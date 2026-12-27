@@ -31,7 +31,8 @@ that it commutes with the comparison `F K ⊗ F L ≅ F (K ⊗ L)` of an additiv
   `CochainComplex.mapBifunctorShift₂Iso_curriedTensor_zero_hom`: the shift by `0`.
 * `CategoryTheory.Functor.mapBifunctorShift₁Iso_hom_comp_mapCochainTensorIso`: compatibility with
   the tensor comparison of an additive monoidal functor.
-* `CochainComplex.mapBifunctorShift₂Iso_hom_comp_tensorBraiding_hom_shift`: the Koszul braiding
+* `CochainComplex.mapBifunctorShift₂Iso_hom_comp_tensorBraiding_hom_shift`,
+  `CochainComplex.mapBifunctorShift₁Iso_hom_comp_tensorBraiding_hom_shift`: the Koszul braiding
   exchanges the two shift comparisons.
 
 ## Koszul braiding and shifts
@@ -249,6 +250,20 @@ lemma mapBifunctorShift₂Iso_hom_comp_tensorBraiding_hom_shift (K L : CochainCo
   simp [shiftFunctorObjXIso, ι_mapBifunctorShift₁Iso_hom_f L K _ m q p j h _ _ rfl rfl,
     ι_mapBifunctorShift₁Iso_hom_f_assoc L K _ m q p j h _ _ rfl rfl,
     ιTensorObj, ιMapBifunctor, smul_smul]
+
+/-- Braiding after the left-variable shift comparison gives the right-variable
+comparison after braiding. -/
+@[reassoc]
+lemma mapBifunctorShift₁Iso_hom_comp_tensorBraiding_hom_shift (K L : CochainComplex C ℤ)
+    [HasTensor K L] [HasTensor L K] (m : ℤ) :
+    (mapBifunctorShift₁Iso K L (curriedTensor C) m).hom ≫ (tensorBraiding K L).hom⟦m⟧' =
+      (tensorBraiding (K⟦m⟧) L).hom ≫ (mapBifunctorShift₂Iso L K (curriedTensor C) m).hom := by
+  ext j p q h
+  have h' : q + p = j := (add_comm q p).trans h
+  -- Both sides are the braiding of `K.X (p + m)` and `L.X q`, with the sign `(-1)^((p + m) * q)`.
+  simp [shiftFunctorObjXIso, ι_mapBifunctorShift₁Iso_hom_f_assoc K L _ m p q j h _ _ rfl rfl,
+    ι_mapBifunctorShift₂Iso_hom_f L K _ m q p j h' _ _ rfl rfl, ιTensorObj, ιMapBifunctor,
+    smul_smul, add_mul, Int.negOnePow_add, mul_comm q m]
 
 end Braiding
 

@@ -242,6 +242,14 @@ lemma derivedCupLeft_eq (x : ShiftedHom 𝟙ᴰ M i) (N : DerivedCategory C) :
       ((derivedTensorShift₁Iso C i).hom.app M).app N :=
   (rfl)
 
+/-- Tensoring with a class `x ∈ Hⁱ(M)` is the image of `x` under the functor `- ⊗ᴸ N`, up to the
+left unitor. -/
+lemma derivedCupLeft_eq_comp_map (x : ShiftedHom 𝟙ᴰ M i) (N : DerivedCategory C) :
+    derivedCupLeft x N = (derivedTensorLeftUnitor C).inv.app N ≫
+      ShiftedHom.map x ((derivedTensor C).flip.obj N) := by
+  simp only [derivedCupLeft, ShiftedHom.map, commShiftIso_derivedTensor_flip_obj, Iso.app_hom,
+    Functor.mapIso_hom, flipFunctor_map_app_app, Functor.flip_obj_map]
+
 /-- Tensoring with a class `x` is the external product of `x` with the identity of `N`, up to the
 left unitor. -/
 lemma derivedCupLeft_eq_derivedTensorHom (x : ShiftedHom 𝟙ᴰ M i) (N : DerivedCategory C) :
