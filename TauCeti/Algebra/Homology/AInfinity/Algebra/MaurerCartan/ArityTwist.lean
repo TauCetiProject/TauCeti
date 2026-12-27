@@ -43,8 +43,14 @@ variable {R : Type uR} {A : Type uA} [CommRing R] [AddCommGroup A] [Module R A]
 
 /-- At input length `n`, inserting `T n` or more copies of `α` gives zero after applying the
 Taylor map. Length zero is included. No monotonicity of the bounds is required. -/
-@[expose] def IsArityInsertionBound (α : A) (T : ℕ → ℕ) : Prop :=
+def IsArityInsertionBound (α : A) (T : ℕ → ℕ) : Prop :=
   ∀ n t, T n ≤ t → ∀ x : TensorPower R n A, 𝒜.insertionTaylor α t (of R A n x) = 0
+
+/-- Test the cutoff on the individual tensor powers, including length zero. -/
+theorem isArityInsertionBound_iff (α : A) (T : ℕ → ℕ) :
+    𝒜.IsArityInsertionBound α T ↔
+      ∀ n t, T n ≤ t → ∀ x : TensorPower R n A, 𝒜.insertionTaylor α t (of R A n x) = 0 :=
+  Iff.rfl
 
 /-- Assemble the twisted Taylor map by using the indicated cutoff on each tensor power. -/
 noncomputable def arityTwistTaylor (α : A) (T : ℕ → ℕ) : ReducedTensorWords R A →ₗ[R] A :=
@@ -85,7 +91,7 @@ theorem IsArityInsertionBound.arityTwistTaylor_eq_of_mem_filtration
   exact he hz
 
 private theorem exists_cutoff (T : ℕ → ℕ) (n : ℕ) : ∃ K, ∀ k ≤ n, T k ≤ K :=
-  ⟨(Finset.range (n + 1)).sup T, fun k hk ↦ Finset.le_sup
+  ⟨(Finset.range (n + 1)).sup T, fun _ hk ↦ Finset.le_sup
     (f := T) (Finset.mem_range.mpr (Nat.lt_succ_of_le hk))⟩
 
 /-- The twisted Taylor map is homogeneous of degree one for the suspended grading. -/

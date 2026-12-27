@@ -19,7 +19,8 @@ along `i`, and `E (x, r) = exp_{i x} (r ν x)` the normal exponential
 (`TauCeti.Manifold.riemannianExpAlong`). A **normal tube** of radius `ε : M → (0, ∞)` is a
 partial diffeomorphism `c` with source `{(x, r) | |r| < ε x}`, contained in the domain of `E`, on
 which it is given by `E` (`TauCeti.Manifold.IsNormalTube`). Its target is an open neighbourhood of
-the image of `i`.
+the image of `i`. This last assertion and the implication that `i` is an embedding hold even for
+`N` with boundary or non-Hausdorff.
 
 * **Existence**: a smooth embedding of codimension one with a smooth unit normal field has a normal
   tube of smooth radius inside every neighbourhood of its image
@@ -197,8 +198,6 @@ theorem exists_pos_forall_lt [CompactSpace M] (h : IsNormalTube i ν ε c) :
     exact half_lt_self hδ)⟩
   exact (le_abs_self _).trans_lt (h.mem_source_iff.1 hmem)
 
-variable [J.Boundaryless] [T2Space N]
-
 /-- The image of `i` lies in the target of a normal tube. -/
 theorem mem_target (h : IsNormalTube i ν ε c) (x : M) : i x ∈ c.target := by
   simpa using h.riemannianExpAlong_mem_target (h.mk_zero_mem_source x)
@@ -211,6 +210,8 @@ theorem isEmbedding (h : IsNormalTube i ν ε c) : Topology.IsEmbedding i := by
   convert hc using 1
   funext x
   exact (riemannianExpAlong_mk_zero x).symm.trans (h.eqOn (h.mk_zero_mem_source x)).symm
+
+variable [J.Boundaryless] [T2Space N]
 
 /-- **The sides of a normal tube.** Let the image of `i` be the level set `f⁻¹(a)` and let `f`
 increase along `ν`. Then `f (E (x, r)) - a` has the sign of `r` on the tube. -/
@@ -235,6 +236,7 @@ end IsNormalTube
 
 variable [J.Boundaryless] [T2Space N]
 
+omit [J.Boundaryless] in
 /-- **Closed tubes.** Let `i` have closed image, for example a properly embedded hypersurface. For a
 normal tube of radius `ε` there is a positive smooth radius `δ < ε` for which the closed tube
 `E '' {(x, r) | |r| ≤ δ x}` is closed in `N`. -/
