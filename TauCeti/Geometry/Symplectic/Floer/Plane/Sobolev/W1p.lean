@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Sobolev.Conformal.BandChart.W1p
+public import TauCeti.Analysis.Sobolev.Cylinder.W1p
 public import TauCeti.Geometry.Symplectic.Floer.Plane.Sobolev.Transfer
 import TauCeti.Analysis.Complex.EquivRealProd
+import TauCeti.Analysis.Sobolev.Conformal.BandChart.W1p.ContinuousValue
 import TauCeti.Geometry.Symplectic.Floer.Plane.Curvature
 import TauCeti.MeasureTheory.Function.LpSeminorm.Indicator
 
@@ -43,7 +45,9 @@ vanishes to first order, so for `p ≥ 2` and `T ≥ 1` the `W^{1,p}` jet coeffi
 with that cutoff is at most the `W^{1,2}` one
 (`TauCeti.Floer.PSSPlane.norm_areaTransferCoeff_endCutoff_le`). With the end cutoff at the height
 `1` this gives the **far-end transfer on `W^{1,p}`**
-(`TauCeti.Floer.PSSPlane.farEndTransferW1p`), for `2 ≤ p < ∞`.
+(`TauCeti.Floer.PSSPlane.farEndTransferW1p`), for `2 ≤ p < ∞`. For `p > 2` the far-end transfer of a
+section has the values of the section beyond the height `2`
+(`TauCeti.Floer.PSSPlane.continuousValue_farEndTransferW1p_realChart`).
 
 Conversely, `Lᵖ` norms of orthonormal jets on the end are read in the end lift
 (`TauCeti.ConformalBandChart.eLpNorm_indicator_orthonormalJet_le`). Beyond the height `0` the
@@ -164,6 +168,29 @@ theorem coe_farEndTransferW1p (hp : 2 ≤ p) (hpt : p ≠ ∞) (x : CylinderSobo
       endLiftBandChart.areaTransfer isWeight_cylindricalWeight hpt (endCutoff 1)
         (x : Lp (V × V × V) p StripSobolev.stripMeasure) :=
   ConformalBandChart.coe_transferW1p _ _ _ _ _ _ _ x
+
+/-- **The value of a far-end transfer.** For `2 < p < ∞`, beyond the height `2` of the end the
+continuous representative of the far-end transfer of `x ∈ W^{1,p}(ℝ × S¹, V)`, read in the end lift,
+is that of `x`. -/
+theorem continuousValue_farEndTransferW1p_realChart [CompleteSpace V] (hp : 2 < p) (hpt : p ≠ ∞)
+    (x : CylinderSobolev.W1p V p) {ζ : ℝ × ℝ} (hζ : 2 ≤ ζ.1) :
+    ConformalSobolev.continuousValue p hasBoundedGeometry_cylindricalWeight
+        (farEndTransferW1p hp.le hpt x) (TauCeti.Complex.realChart positive.cylindricalEndLift ζ) =
+      CylinderSobolev.continuousValue p x ζ := by
+  have hψ (ξ : ℝ × ℝ → V) (hξ : ContDiff ℝ 2 ξ) (hξp : ∀ s t, ξ (s, t + 1) = ξ (s, t))
+      (z : ℝ × ℝ) (hz : z ≠ endLiftBandChart.center) :
+      ContDiffAt ℝ 2 (ξ ∘ endLiftBandChart.bandCoord) z :=
+    endLiftBandChart_bandCoord ▸
+      contDiffAt_comp_endBandCoord hξ hξp (by rwa [endLiftBandChart_center] at hz)
+  have hx : farEndTransferW1p hp.le hpt x = endLiftBandChart.transferW1p
+      isWeight_cylindricalWeight hpt hψ (contDiff_endCutoff 1) (fun z _ _ ↦ mem_univ z)
+        (memLp_areaTransferCoeff_endCutoff hp.le le_rfl) x :=
+    Subtype.ext (by rw [coe_farEndTransferW1p, ConformalBandChart.coe_transferW1p])
+  have h := endLiftBandChart.continuousValue_transferW1p_chart hasBoundedGeometry_cylindricalWeight
+    hp hpt hψ (contDiff_endCutoff 1) (fun z _ _ ↦ mem_univ z)
+    (memLp_areaTransferCoeff_endCutoff hp.le le_rfl) x ζ
+  rw [hx, ← endLiftBandChart_chart, h, endLiftBandChart_chart,
+    endCutoff_realChart_positive_eq_one (by linarith), one_smul]
 
 end FarEndTransferW1p
 
