@@ -48,6 +48,11 @@ scalars `P`, `Q`, `R` are the coefficients evaluated at `t` and `P ≠ 0`, this 
   `𝒲{g, h} f = 𝒲{f, h} g + 𝒲{g, f} h` with the Wronskians `𝒲{u, w} = u w' - u' w` taken at any one
   point, so two solutions with invertible Wronskian span all solutions.
 * `TauCeti.wronskian_eq_one_of_hasDerivAt`: the Wronskian of the fundamental pair is one.
+* `TauCeti.wronskian_eq_of_deriv_deriv_eq_mul_of_mem_Icc`: for functions `C²` on `ℝ` that solve
+  `f'' = q f` on `(a, b)`, the Wronskian is constant on the closed interval `[a, b]`.
+* `TauCeti.eqOn_of_fundamental_pair`, `TauCeti.eqOn_deriv_of_fundamental_pair`: such a solution
+  is `φ a c + φ' a s` on `[a, b]`, with Cauchy data at the endpoint `a`, for a fundamental pair
+  `c`, `s` of global solutions with data `(1, 0)` and `(0, 1)` at `a`; so is its derivative.
 * `HasDerivAt.mul_wronskian`: Lagrange's identity `(p (f g' - f' g))' = f (p g')' - (p f')' g` at a
   point, for arbitrary twice differentiable `f` and `g`.
 * `TauCeti.hasDerivAt_mul_wronskian_of_sturmLiouville`: Lagrange's identity
@@ -205,6 +210,76 @@ theorem wronskian_eq_one_of_hasDerivAt {a : 𝕜}
   ring
 
 end RCLike
+
+section Interval
+
+variable {𝔸 : Type*} [NormedCommRing 𝔸] [NormedAlgebra ℝ 𝔸] {a b : ℝ} {q c s φ f g : ℝ → 𝔸}
+
+/-- **The Wronskian on a closed interval.** For two functions `f`, `g`, `C²` on `ℝ`, that solve
+`φ'' = q φ` on `(a, b)`, the Wronskian `f g' - f' g` is constant on `[a, b]`: it is constant on
+`(a, b)` (`TauCeti.wronskian_eq_of_iteratedDeriv_eq_mul`), and it is continuous. -/
+theorem wronskian_eq_of_deriv_deriv_eq_mul_of_mem_Icc (hf : ContDiff ℝ 2 f) (hg : ContDiff ℝ 2 g)
+    (hfq : ∀ θ ∈ Ioo a b, deriv (deriv f) θ = q θ * f θ)
+    (hgq : ∀ θ ∈ Ioo a b, deriv (deriv g) θ = q θ * g θ) {θ : ℝ} (hθ : θ ∈ Icc a b) :
+    f θ * deriv g θ - deriv f θ * g θ = f a * deriv g a - deriv f a * g a := by
+  rcases eq_or_lt_of_le (hθ.1.trans hθ.2) with rfl | hab
+  · rw [le_antisymm hθ.2 hθ.1]
+  have hW : Continuous fun t ↦ f t * deriv g t - deriv f t * g t :=
+    (hf.continuous.mul (hg.continuous_deriv one_le_two)).sub
+      ((hf.continuous_deriv one_le_two).mul hg.continuous)
+  have hm : (a + b) / 2 ∈ Ioo a b := ⟨by linarith, by linarith⟩
+  have hEq : EqOn (fun t ↦ f t * deriv g t - deriv f t * g t)
+      (fun _ ↦ f ((a + b) / 2) * deriv g ((a + b) / 2) - deriv f ((a + b) / 2) * g ((a + b) / 2))
+      (Ioo a b) := fun t ht ↦
+    wronskian_eq_of_iteratedDeriv_eq_mul (q := q) isOpen_Ioo isPreconnected_Ioo
+      hf.contDiffOn (fun x hx ↦ by rw [iteratedDeriv_succ, iteratedDeriv_one]; exact hfq x hx)
+      hg.contDiffOn (fun x hx ↦ by rw [iteratedDeriv_succ, iteratedDeriv_one]; exact hgq x hx)
+      ht hm
+  have hcl := hEq.of_subset_closure (hW.continuousOn (s := Icc a b)) continuousOn_const
+    Ioo_subset_Icc_self (closure_Ioo hab.ne).ge
+  exact (hcl hθ).trans (hcl ⟨le_rfl, hab.le⟩).symm
+
+/-- The two identities of `TauCeti.eqOn_of_fundamental_pair` and
+`TauCeti.eqOn_deriv_of_fundamental_pair` at one point, proved together. -/
+private lemma eq_and_deriv_eq_of_fundamental_pair (hc : ContDiff ℝ 2 c) (hs : ContDiff ℝ 2 s)
+    (hφ : ContDiff ℝ 2 φ) (hcq : ∀ θ, deriv (deriv c) θ = q θ * c θ)
+    (hsq : ∀ θ, deriv (deriv s) θ = q θ * s θ) (hφq : ∀ θ ∈ Ioo a b, deriv (deriv φ) θ = q θ * φ θ)
+    (hc0 : c a = 1) (hc1 : deriv c a = 0) (hs0 : s a = 0) (hs1 : deriv s a = 1) {θ : ℝ}
+    (hθ : θ ∈ Icc a b) :
+    φ θ = φ a * c θ + deriv φ a * s θ ∧
+      deriv φ θ = φ a * deriv c θ + deriv φ a * deriv s θ := by
+  have e1 := wronskian_eq_of_deriv_deriv_eq_mul_of_mem_Icc hc hs (fun t _ ↦ hcq t)
+    (fun t _ ↦ hsq t) hθ
+  have e2 := wronskian_eq_of_deriv_deriv_eq_mul_of_mem_Icc hφ hs hφq (fun t _ ↦ hsq t) hθ
+  have e3 := wronskian_eq_of_deriv_deriv_eq_mul_of_mem_Icc hφ hc hφq (fun t _ ↦ hcq t) hθ
+  rw [hc0, hc1, hs0, hs1] at e1
+  rw [hs0, hs1] at e2
+  rw [hc0, hc1] at e3
+  constructor
+  · linear_combination (-φ θ) * e1 + c θ * e2 - s θ * e3
+  · linear_combination (-deriv φ θ) * e1 + deriv c θ * e2 - deriv s θ * e3
+
+/-- **Solutions through a fundamental pair.** Let `c`, `s` be `C²` solutions of `φ'' = q φ` on
+`ℝ` with Cauchy data `(1, 0)` and `(0, 1)` at `a`. Every function `φ`, `C²` on `ℝ`, that solves
+the equation on `(a, b)` equals `φ a c + φ' a s` on `[a, b]`. -/
+theorem eqOn_of_fundamental_pair (hc : ContDiff ℝ 2 c) (hs : ContDiff ℝ 2 s)
+    (hφ : ContDiff ℝ 2 φ) (hcq : ∀ θ, deriv (deriv c) θ = q θ * c θ)
+    (hsq : ∀ θ, deriv (deriv s) θ = q θ * s θ) (hφq : ∀ θ ∈ Ioo a b, deriv (deriv φ) θ = q θ * φ θ)
+    (hc0 : c a = 1) (hc1 : deriv c a = 0) (hs0 : s a = 0) (hs1 : deriv s a = 1) :
+    EqOn φ (fun θ ↦ φ a * c θ + deriv φ a * s θ) (Icc a b) := fun _ hθ ↦
+  (eq_and_deriv_eq_of_fundamental_pair hc hs hφ hcq hsq hφq hc0 hc1 hs0 hs1 hθ).1
+
+/-- **Derivatives of solutions through a fundamental pair.** Let `c`, `s` be `C²` solutions of
+`φ'' = q φ` on `ℝ` with Cauchy data `(1, 0)` and `(0, 1)` at `a`. Every function `φ`, `C²` on
+`ℝ`, that solves the equation on `(a, b)` has `φ' = φ a c' + φ' a s'` on `[a, b]`. -/
+theorem eqOn_deriv_of_fundamental_pair (hc : ContDiff ℝ 2 c) (hs : ContDiff ℝ 2 s)
+    (hφ : ContDiff ℝ 2 φ) (hcq : ∀ θ, deriv (deriv c) θ = q θ * c θ)
+    (hsq : ∀ θ, deriv (deriv s) θ = q θ * s θ) (hφq : ∀ θ ∈ Ioo a b, deriv (deriv φ) θ = q θ * φ θ)
+    (hc0 : c a = 1) (hc1 : deriv c a = 0) (hs0 : s a = 0) (hs1 : deriv s a = 1) :
+    EqOn (deriv φ) (fun θ ↦ φ a * deriv c θ + deriv φ a * deriv s θ) (Icc a b) := fun _ hθ ↦
+  (eq_and_deriv_eq_of_fundamental_pair hc hs hφ hcq hsq hφq hc0 hc1 hs0 hs1 hθ).2
+
+end Interval
 
 section SturmLiouville
 

@@ -8,9 +8,9 @@ module
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
-import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Complex
 import TauCeti.Analysis.ODE.SecondOrder.Oscillator
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.Deriv
 
 /-!
 # The operator pencils of the Laplacian in a plane sector
@@ -36,7 +36,9 @@ In particular no eigenvalue is nonreal. The statements characterize the eigenval
 multiplicities.
 
 The proofs read off the boundary conditions from the general solution of `φ'' + λ² φ = 0`
-(`TauCeti.eqOn_cos_add_sin_of_deriv_deriv_add_sq_mul_eq_zero`, and its affine form at `λ = 0`), and
+(`TauCeti.eqOn_cos_add_sin_of_deriv_deriv_add_sq_mul_eq_zero`, its affine form
+`TauCeti.eqOn_add_smul_of_deriv_deriv_eq_zero` at `λ = 0`, and the derivative
+`TauCeti.eqOn_deriv_cos_sub_sin_of_deriv_deriv_add_sq_mul_eq_zero`), and
 find the zeros of `sin` and `cos` on `ℂ` (`Complex.sin_eq_zero_iff`, `Complex.cos_eq_zero_iff`).
 
 ## References
@@ -55,34 +57,6 @@ open scoped Real
 namespace TauCeti.PDE
 
 section Waves
-
-/-- `θ ↦ sin (μ θ)` is `C²`, with derivative `μ cos (μ θ)`, and solves `φ'' + μ² φ = 0`. -/
-private lemma csin_mul_props (μ : ℂ) :
-    ContDiff ℝ 2 (fun θ : ℝ ↦ Complex.sin (μ * θ)) ∧
-      deriv (fun θ : ℝ ↦ Complex.sin (μ * θ)) = (fun θ : ℝ ↦ μ * Complex.cos (μ * θ)) ∧
-      ∀ θ : ℝ, deriv (deriv fun θ : ℝ ↦ Complex.sin (μ * θ)) θ +
-        μ ^ 2 * Complex.sin (μ * θ) = 0 := by
-  have hd : deriv (fun θ : ℝ ↦ Complex.sin (μ * θ)) = (fun θ : ℝ ↦ μ * Complex.cos (μ * θ)) :=
-    funext fun t ↦ by simpa using (hasDerivAt_csin_mul_sub μ 0 t).deriv
-  refine ⟨by simpa using contDiff_csin_mul_sub μ 0, hd, fun θ ↦ ?_⟩
-  have hc : HasDerivAt (fun θ : ℝ ↦ Complex.cos (μ * θ)) (-μ * Complex.sin (μ * θ)) θ := by
-    simpa using hasDerivAt_ccos_mul_sub μ 0 θ
-  rw [hd, (hc.const_mul μ).deriv]
-  ring
-
-/-- `θ ↦ cos (μ θ)` is `C²`, with derivative `-μ sin (μ θ)`, and solves `φ'' + μ² φ = 0`. -/
-private lemma ccos_mul_props (μ : ℂ) :
-    ContDiff ℝ 2 (fun θ : ℝ ↦ Complex.cos (μ * θ)) ∧
-      deriv (fun θ : ℝ ↦ Complex.cos (μ * θ)) = (fun θ : ℝ ↦ -μ * Complex.sin (μ * θ)) ∧
-      ∀ θ : ℝ, deriv (deriv fun θ : ℝ ↦ Complex.cos (μ * θ)) θ +
-        μ ^ 2 * Complex.cos (μ * θ) = 0 := by
-  have hd : deriv (fun θ : ℝ ↦ Complex.cos (μ * θ)) = (fun θ : ℝ ↦ -μ * Complex.sin (μ * θ)) :=
-    funext fun t ↦ by simpa using (hasDerivAt_ccos_mul_sub μ 0 t).deriv
-  refine ⟨by simpa using contDiff_ccos_mul_sub μ 0, hd, fun θ ↦ ?_⟩
-  have hs : HasDerivAt (fun θ : ℝ ↦ Complex.sin (μ * θ)) (μ * Complex.cos (μ * θ)) θ := by
-    simpa using hasDerivAt_csin_mul_sub μ 0 θ
-  rw [hd, (hs.const_mul (-μ)).deriv]
-  ring
 
 /-- For `|r| ≥ 1/2`, the wave `sin (r π θ / ω)` does not vanish at `θ = ω / (2 |r|) ∈ [0, ω]`,
 where its argument is `± π / 2`. -/
@@ -127,13 +101,10 @@ theorem sector_dirichlet_pencil_iff (hω : 0 < ω) (lam : ℂ) :
     by_cases hlam : lam = 0
     · -- at `λ = 0` the solution is `φ'(0) θ`, and `φ(ω) = 0` forces `φ'(0) = 0`
       subst hlam
-      have hgen := eqOn_add_mul_of_deriv_deriv_eq_zero hφ (fun θ hθ ↦ by simpa using hode' θ hθ)
+      have hgen := eqOn_add_smul_of_deriv_deriv_eq_zero hφ (fun θ hθ ↦ by simpa using hode' θ hθ)
       have hω0 := hgen hωmem
-      simp only [h0, hωφ, Complex.ofReal_zero, sub_zero, zero_add] at hω0
-      have hd : deriv φ 0 = 0 := by
-        rcases mul_eq_zero.1 hω0.symm with h | h
-        · exact h
-        · exact absurd h hω'
+      simp only [h0, hωφ, sub_zero, zero_add] at hω0
+      have hd : deriv φ 0 = 0 := (smul_eq_zero.1 hω0.symm).resolve_left hω.ne'
       exact absurd (by simpa [h0, hd] using hgen hθ₀) hne
     · have hgen := eqOn_cos_add_sin_of_deriv_deriv_add_sq_mul_eq_zero hlam hφ hode'
       have hω0 := hgen hωmem
@@ -146,11 +117,12 @@ theorem sector_dirichlet_pencil_iff (hω : 0 < ω) (lam : ℂ) :
         · rw [← hk]
           field_simp
   · rintro ⟨k, hk, rfl⟩
-    obtain ⟨hc, -, hsol⟩ := csin_mul_props ((k : ℂ) * π / ω)
-    refine ⟨_, hc, ?_, fun θ _ ↦ hsol θ, by simp, ?_⟩
+    refine ⟨fun θ ↦ Complex.sin ((k : ℂ) * π / ω * (θ - (0 : ℝ))), contDiff_csin_mul_sub _ 0, ?_,
+      fun θ _ ↦ by rw [deriv_deriv_csin_mul_sub]; ring, by simp, ?_⟩
     · have hk1 : (1 : ℝ) ≤ |(k : ℝ)| := by exact_mod_cast Int.one_le_abs hk
       simpa using exists_mem_Icc_csin_ne_zero hω (r := k) (by linarith)
-    · rw [div_mul_cancel₀ _ hω']
+    · simp only [Complex.ofReal_zero, sub_zero]
+      rw [div_mul_cancel₀ _ hω']
       exact Complex.sin_int_mul_pi k
 
 /-- **The mixed pencil of a sector.** For `ω > 0`, the exponent `λ ∈ ℂ` is an eigenvalue of the
@@ -167,24 +139,23 @@ theorem sector_mixed_pencil_iff (hω : 0 < ω) (lam : ℂ) :
   · rintro ⟨φ, hφ, ⟨θ₀, hθ₀, hne⟩, hode, h0, hωφ⟩
     have hode' : ∀ θ ∈ Ioo 0 ω, deriv (deriv φ) θ + lam ^ 2 * φ θ = 0 :=
       fun θ hθ ↦ hode θ (Ioo_subset_Icc_self hθ)
-    by_cases hlam : lam = 0
-    · -- at `λ = 0` the derivative is the constant `φ'(0)`, which `φ'(ω) = 0` forces to vanish
-      subst hlam
-      have hode0 : ∀ θ ∈ Ioo 0 ω, deriv (deriv φ) θ = 0 := fun θ hθ ↦ by simpa using hode' θ hθ
-      have hd : deriv φ 0 = 0 := hωφ ▸ (eqOn_deriv_of_deriv_deriv_eq_zero hφ hode0 hωmem).symm
-      exact absurd (by simpa [h0, hd] using eqOn_add_mul_of_deriv_deriv_eq_zero hφ hode0 hθ₀) hne
-    · have hgen := eqOn_cos_add_sin_of_deriv_deriv_add_sq_mul_eq_zero hlam hφ hode'
-      have hω0 := eqOn_deriv_cos_add_sin_of_deriv_deriv_add_sq_mul_eq_zero hlam hφ hode' hωmem
-      simp only [h0, hωφ, Complex.ofReal_zero, sub_zero, mul_zero, zero_mul] at hω0
-      rcases mul_eq_zero.1 hω0.symm with h | h
-      · exact absurd (by simpa [h0, h] using hgen hθ₀) hne
-      · obtain ⟨k, hk⟩ := Complex.cos_eq_zero_iff.1 h
-        refine ⟨k, ?_⟩
-        rw [eq_div_iff hω']
-        linear_combination hk
+    have hω0 := eqOn_deriv_cos_sub_sin_of_deriv_deriv_add_sq_mul_eq_zero hφ hode' hωmem
+    simp only [h0, hωφ, Complex.ofReal_zero, sub_zero, mul_zero, zero_mul] at hω0
+    rcases mul_eq_zero.1 hω0.symm with h | h
+    · -- `φ(0) = φ'(0) = 0`, so `φ` vanishes on `[0, ω]`
+      by_cases hlam : lam = 0
+      · subst hlam
+        have hgen := eqOn_add_smul_of_deriv_deriv_eq_zero hφ (fun θ hθ ↦ by simpa using hode' θ hθ)
+        exact absurd (by simpa [h0, h] using hgen hθ₀) hne
+      · have hgen := eqOn_cos_add_sin_of_deriv_deriv_add_sq_mul_eq_zero hlam hφ hode'
+        exact absurd (by simpa [h0, h] using hgen hθ₀) hne
+    · obtain ⟨k, hk⟩ := Complex.cos_eq_zero_iff.1 h
+      refine ⟨k, ?_⟩
+      rw [eq_div_iff hω']
+      linear_combination hk
   · rintro ⟨k, rfl⟩
-    obtain ⟨hc, hd, hsol⟩ := csin_mul_props (((k : ℂ) + 1 / 2) * π / ω)
-    refine ⟨_, hc, ?_, fun θ _ ↦ hsol θ, by simp, ?_⟩
+    refine ⟨fun θ ↦ Complex.sin (((k : ℂ) + 1 / 2) * π / ω * (θ - (0 : ℝ))),
+      contDiff_csin_mul_sub _ 0, ?_, fun θ _ ↦ by rw [deriv_deriv_csin_mul_sub]; ring, by simp, ?_⟩
     · have hk : (1 / 2 : ℝ) ≤ |(k : ℝ) + 1 / 2| := by
         rcases le_or_gt 0 k with h | h
         · have : (0 : ℝ) ≤ k := by exact_mod_cast h
@@ -194,7 +165,8 @@ theorem sector_mixed_pencil_iff (hω : 0 < ω) (lam : ℂ) :
           rw [abs_of_neg (by linarith)]
           linarith
       simpa using exists_mem_Icc_csin_ne_zero hω hk
-    · simp only [hd]
+    · rw [deriv_csin_mul_sub]
+      simp only [Complex.ofReal_zero, sub_zero]
       rw [div_mul_cancel₀ _ hω', Complex.cos_eq_zero_iff.2 ⟨k, by ring⟩, mul_zero]
 
 /-- **The Neumann pencil of a sector.** For `ω > 0`, the exponent `λ ∈ ℂ` is an eigenvalue of the
@@ -215,7 +187,7 @@ theorem sector_neumann_pencil_iff (hω : 0 < ω) (lam : ℂ) :
     have hode' : ∀ θ ∈ Ioo 0 ω, deriv (deriv φ) θ + lam ^ 2 * φ θ = 0 :=
       fun θ hθ ↦ hode θ (Ioo_subset_Icc_self hθ)
     have hgen := eqOn_cos_add_sin_of_deriv_deriv_add_sq_mul_eq_zero hlam hφ hode'
-    have hω0 := eqOn_deriv_cos_add_sin_of_deriv_deriv_add_sq_mul_eq_zero hlam hφ hode' hωmem
+    have hω0 := eqOn_deriv_cos_sub_sin_of_deriv_deriv_add_sq_mul_eq_zero hφ hode' hωmem
     simp only [h0, hωφ, Complex.ofReal_zero, sub_zero, zero_mul, zero_sub, zero_eq_neg] at hω0
     rcases mul_eq_zero.1 hω0 with h | h
     · rcases mul_eq_zero.1 h with h | h
@@ -226,9 +198,11 @@ theorem sector_neumann_pencil_iff (hω : 0 < ω) (lam : ℂ) :
       rw [eq_div_iff hω']
       exact hk
   · rintro ⟨k, rfl⟩
-    obtain ⟨hc, hd, hsol⟩ := ccos_mul_props ((k : ℂ) * π / ω)
-    refine ⟨_, hc, ⟨0, ⟨le_rfl, hω.le⟩, by simp⟩, fun θ _ ↦ hsol θ, by simp [hd], ?_⟩
-    simp only [hd]
+    refine ⟨fun θ ↦ Complex.cos ((k : ℂ) * π / ω * (θ - (0 : ℝ))), contDiff_ccos_mul_sub _ 0,
+      ⟨0, ⟨le_rfl, hω.le⟩, by simp⟩, fun θ _ ↦ by rw [deriv_deriv_ccos_mul_sub]; ring,
+      by rw [deriv_ccos_mul_sub]; simp, ?_⟩
+    rw [deriv_ccos_mul_sub]
+    simp only [Complex.ofReal_zero, sub_zero]
     rw [div_mul_cancel₀ _ hω', Complex.sin_int_mul_pi, mul_zero]
 
 end TauCeti.PDE
