@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.Abelian
-import TauCeti.CategoryTheory.Exact.KernelCokernelPair
+public import TauCeti.CategoryTheory.Exact.KernelCokernelPair
 import Mathlib.Algebra.FiveLemma
 import Mathlib.RingTheory.Flat.LocallyFree
 import TauCeti.Algebra.Category.ModuleCat.Quotient
@@ -39,12 +39,14 @@ on `N`.
   has invertible linearization if it is finite flat with `σ`-invariant rank.
 * `TauCeti.FrobeniusModuleCat.stableQuotient` and `stableQuotientπ`: the quotient and
   its epimorphic projection given invertibility of the quotient linearization.
+  `stableQuotientDesc` factors any morphism vanishing on `N` through this projection.
 * Under that invertibility hypothesis, if the quotient is flat,
   `TauCeti.FrobeniusModuleCat.isIso_linearization_submodule` gives invertibility on `N`.
   The resulting submodule and inclusion are `saturatedSub` and `saturatedSubι`.
 * With these same hypotheses, `saturatedShortComplex` is short exact in the Frobenius category
   (`shortExact_saturatedShortComplex`) and on underlying modules
-  (`shortExact_saturatedShortComplex_map_forget`).
+  (`shortExact_saturatedShortComplex_map_forget`). Under the same hypotheses,
+  `isKernelCokernelPair_saturatedShortComplex` gives both universal properties.
 
 ## References
 
@@ -135,6 +137,32 @@ instance : Epi (M.stableQuotientπ hN) := by
   rw [forget_map, stableQuotientπ_hom_f]
   exact (ModuleCat.epi_iff_surjective _).2 N.mkQ_surjective
 
+section
+
+variable {P : FrobeniusModuleCat σ} (f : M ⟶ P) (hf : N ≤ LinearMap.ker f.hom.f.hom)
+
+/-- A morphism that vanishes on `N` descends to the stable quotient. -/
+noncomputable def stableQuotientDesc : M.stableQuotient hN ⟶ P := by
+  refine homMkOfFrobenius (ModuleCat.ofHom (N.liftQ f.hom.f.hom hf)) ?_
+  intro q
+  obtain ⟨x, rfl⟩ := N.mkQ_surjective q
+  rw [Submodule.mkQ_apply, frobenius_stableQuotient_mk]
+  exact map_frobenius f x
+
+@[simp]
+theorem stableQuotientDesc_hom_f :
+    (M.stableQuotientDesc hN f hf).hom.f = ModuleCat.ofHom (N.liftQ f.hom.f.hom hf) :=
+  homMkOfFrobenius_hom_f _ _
+
+@[reassoc (attr := simp)]
+theorem stableQuotientπ_stableQuotientDesc :
+    M.stableQuotientπ hN ≫ M.stableQuotientDesc hN f hf = f := by
+  apply hom_ext
+  rw [comp_hom_f, stableQuotientπ_hom_f, stableQuotientDesc_hom_f]
+  exact ModuleCat.hom_ext (LinearMap.ext fun x ↦ N.liftQ_apply f.hom.f.hom (h := hf) x)
+
+end
+
 variable [Module.Flat S (M.carrier ⧸ N)]
 
 /-- If the quotient by a stable submodule is flat and its linearization is an isomorphism,
@@ -216,6 +244,12 @@ the inclusion and projection form a short exact sequence of linearized Frobenius
 theorem shortExact_saturatedShortComplex :
     (M.saturatedShortComplex hN).ShortExact :=
   .of_map (forget σ) (M.shortExact_saturatedShortComplex_map_forget hN)
+
+/-- For a flat quotient with invertible linearization, the inclusion is the kernel of the
+projection and the projection is the cokernel of the inclusion. -/
+theorem isKernelCokernelPair_saturatedShortComplex :
+    IsKernelCokernelPair (M.saturatedShortComplex hN) :=
+  .of_map (forget σ) (.of_shortExact (M.shortExact_saturatedShortComplex_map_forget hN))
 
 instance : Mono (M.saturatedSubι hN) :=
   (M.shortExact_saturatedShortComplex hN).mono_f
