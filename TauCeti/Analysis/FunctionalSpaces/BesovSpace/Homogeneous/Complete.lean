@@ -167,43 +167,6 @@ theorem continuous_realization (hs : RealizationCondition E s p q) :
     Continuous (realization hs : HomogeneousBesovSpace F φ s p q → 𝓢'(E, F)) :=
   Continuous.congr (by fun_prop) fun u ↦ (realization_eq_add hs u).symm
 
-omit [CompleteSpace F] in
-/-- **Limits of blocks reproduce themselves.** If `Pⱼ uₙ → gⱼ` in the tempered distributions for
-every `j`, then `∑ⱼ Pₖ gⱼ = gₖ`, a sum with finitely many nonzero terms. -/
-private theorem hasSum_homogeneousLittlewoodPaleyBlock_of_tendsto {u : ℕ → 𝓢'(E, F)}
-    {g : ℤ → 𝓢'(E, F)}
-    (hg : ∀ j, Tendsto (fun n ↦ homogeneousLittlewoodPaleyBlock F φ j (u n)) atTop (𝓝 (g j)))
-    (k : ℤ) : HasSum (fun j ↦ homogeneousLittlewoodPaleyBlock F φ k (g j)) (g k) := by
-  obtain ⟨L, hL⟩ := φ.exists_littlewoodPaley_mul_eq_zero φ
-  have hlim (i j : ℤ) := ((homogeneousLittlewoodPaleyBlock F φ i).continuous.tendsto _).comp (hg j)
-  -- `Pₖ gⱼ = Pⱼ gₖ`, since this holds for the blocks of `uₙ`.
-  have hcomm (j : ℤ) : homogeneousLittlewoodPaleyBlock F φ k (g j) =
-      homogeneousLittlewoodPaleyBlock F φ j (g k) :=
-    tendsto_nhds_unique (hlim k j) ((hlim j k).congr fun n ↦
-      homogeneousLittlewoodPaleyBlock_comm φ φ j k (u n))
-  -- `Pⱼ gₖ = 0` for `j` far from `k`, and the other `Pⱼ gₖ` sum to `gₖ`.
-  have hfar (j : ℤ) (hj : j ∉ Finset.Ioo (k - L) (k + L)) :
-      homogeneousLittlewoodPaleyBlock F φ j (g k) = 0 := by
-    have h0 (ξ : E) : φ.littlewoodPaley j ξ * φ.littlewoodPaley k ξ = 0 := by
-      rw [Finset.mem_Ioo, not_and_or, not_lt, not_lt] at hj
-      rcases hj with hj | hj
-      · exact hL j k (by omega) ξ
-      · rw [mul_comm, hL k j (by omega) ξ]
-    refine tendsto_nhds_unique (hlim j k) (tendsto_const_nhds.congr fun n ↦ ?_)
-    exact (DFunLike.congr_fun
-      (homogeneousLittlewoodPaleyBlock_compL_homogeneousLittlewoodPaleyBlock_eq_zero_of_mul_eq_zero
-        φ φ h0).1 (u n)).symm
-  have hnear : ∑ j ∈ Finset.Ioo (k - L) (k + L),
-      homogeneousLittlewoodPaleyBlock F φ j (g k) = g k := by
-    refine tendsto_nhds_unique (tendsto_finsetSum _ fun j _ ↦ hlim j k) ((hg k).congr fun n ↦ ?_)
-    simpa using (DFunLike.congr_fun
-      (sum_Ioo_homogeneousLittlewoodPaleyBlock_compL_homogeneousLittlewoodPaleyBlock
-        (F := F) φ hL k) (u n)).symm
-  have hsum : HasSum (fun j ↦ homogeneousLittlewoodPaleyBlock F φ j (g k)) _ :=
-    hasSum_sum_of_ne_finset_zero hfar
-  rw [hnear] at hsum
-  simpa only [hcomm] using hsum
-
 /-- **Limits of weighted blocks are weighted blocks.** If the weighted blocks of elements `uₙ` of
 `\dot B^s_{p,q}` converge in `ℓ^q(ℤ, Lᵖ)` to `w`, then `w` is the sequence of weighted blocks of an
 element of `\dot B^s_{p,q}`. -/
@@ -243,7 +206,7 @@ private theorem exists_weightedBlocks_eq_of_tendsto {u : ℕ → HomogeneousBeso
     refine (hv.map (homogeneousLittlewoodPaleyBlock F φ k) (map_continuous _)).unique ?_
     simpa only [Function.comp_def, map_sub, sub_zero,
       homogeneousLittlewoodPaleyBlock_eq_zero_of_isVanishingOn_compl_zero φ (hQ _)] using
-      hasSum_homogeneousLittlewoodPaleyBlock_of_tendsto hg k
+      hasSum_homogeneousLittlewoodPaleyBlock_of_tendsto φ hg k
   rw [weightedBlocks_apply, Lp.toTemperedDistribution_injective ((coe_block v k).trans hblock),
     smul_inv_smul₀ (hc k)]
 

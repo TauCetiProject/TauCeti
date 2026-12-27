@@ -9,14 +9,11 @@ public import Mathlib.Analysis.Distribution.Support
 public import Mathlib.Analysis.Distribution.TemperedDistribution
 public import Mathlib.MeasureTheory.Function.LpSpace.Basic
 import TauCeti.Analysis.Calculus.BumpFunction.Basic
-import TauCeti.Analysis.Calculus.IteratedFDeriv.Cutoff
-import TauCeti.Analysis.Distribution.SchwartzSpace.BandLimited
 import TauCeti.Analysis.Distribution.SchwartzSpace.Cutoff
 import TauCeti.Analysis.Distribution.SchwartzSpace.Fourier
 import TauCeti.Analysis.Distribution.SchwartzSpace.Jet
 import TauCeti.Analysis.Distribution.TemperedDistribution.FourierMultiplier
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
-import TauCeti.Analysis.Normed.Module.Ball
 import TauCeti.Topology.Algebra.Module.Spaces.PointwiseConvergenceCLM
 
 /-!
@@ -70,66 +67,13 @@ public section
 
 noncomputable section
 
-open MeasureTheory FourierTransform Metric Module Filter Topology Distribution
-  LineDeriv
+open MeasureTheory FourierTransform Metric Filter Topology Distribution
 open scoped ENNReal SchwartzMap
 
 namespace TemperedDistribution
 
 variable {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] [NormedAddCommGroup F] [NormedSpace ℂ F] [CompleteSpace F]
-
-/-- **Fourier transforms of truncations of flat functions.** Let `φ` be a bump function supported in
-the closed unit ball. For every `m` there are `N` and `C` such that, if `h` is flat to order `N` at
-the origin, its truncation `φ (ε⁻¹ ·) h` to the ball of radius `ε ≤ 1` has a Fourier transform of
-`L¹` norm at most `C ε ^ m` times a seminorm of `h`. -/
-private theorem exists_norm_toLp_fourier_smulLeftCLM_le (φ : ContDiffBump (0 : E))
-    (hφ : φ.rOut ≤ 1) (m : ℕ) :
-    ∃ N : ℕ, ∃ C : ℝ, 0 ≤ C ∧ ∀ h : 𝓢(E, ℂ), (∀ i ≤ N, iteratedFDeriv ℝ i h 0 = 0) →
-      ∀ (ε : ℝ) (hε : 0 < ε), ε ≤ 1 →
-        ‖(𝓕 (SchwartzMap.smulLeftCLM ℂ (φ.lowPassSchwartz hε.ne') h)).toLp 1 volume‖ ≤
-          C * SchwartzMap.seminorm ℝ 0 (N + 1) h * ε ^ m := by
-  set N := finrank ℝ E + m + 1
-  set b := stdOrthonormalBasis ℝ E
-  obtain ⟨C₁, hC₁, hker⟩ := SchwartzMap.exists_integral_norm_fourierInv_le_of_support_subset
-    (H := ℂ) b (N := N) (by omega)
-  have hsupp : tsupport φ ⊆ closedBall 0 1 :=
-    φ.tsupport_eq.subset.trans (closedBall_subset_closedBall hφ)
-  obtain ⟨C₂, hC₂, hcut⟩ := TauCeti.exists_norm_iteratedFDeriv_smul_le_mul (F := ℂ) (r := N)
-    φ.contDiff hsupp
-  refine ⟨N, C₁ * C₂, by positivity, fun h hh ε hε hε1 ↦ ?_⟩
-  set M := SchwartzMap.seminorm ℝ 0 (N + 1) h
-  have hM : 0 ≤ M := apply_nonneg _ _
-  set σ := SchwartzMap.smulLeftCLM ℂ (φ.lowPassSchwartz hε.ne') h
-  have hσ : ⇑σ = fun ξ ↦ φ (ε⁻¹ • (ξ - 0)) • h ξ := by
-    ext ξ
-    simp [σ, SchwartzMap.smulLeftCLM_apply_apply
-      (φ.lowPassSchwartz hε.ne').hasTemperateGrowth]
-  have hσs : Function.support σ ⊆ closedBall 0 ε := by
-    rw [hσ]
-    refine (Function.support_smul_subset_left (fun ξ ↦ φ (ε⁻¹ • (ξ - 0))) h).trans
-      ((subset_tsupport _).trans ?_)
-    simpa only [mul_one] using TauCeti.tsupport_comp_inv_smul_sub_subset_closedBall hsupp hε 0
-  -- The rescaled derivatives of the truncation are `O(ε ^ (N + 1))`.
-  have hder (i : ℕ) (hi : i ≤ N) (ξ : E) :
-      ‖iteratedFDeriv ℝ i σ ξ‖ ≤ C₂ * M * ε ^ (N + 1) / ε ^ i := by
-    rw [hσ, mul_div_assoc, div_eq_mul_inv, ← pow_sub₀ _ hε.ne' (by omega)]
-    exact hcut (h.smooth _) hh (fun z _ ↦ h.norm_iteratedFDeriv_le_seminorm ℝ (N + 1) z) ε hε hε1
-      i hi ξ
-  have hint : ∫ x, ‖𝓕 σ x‖ = ∫ x, ‖𝓕⁻ σ x‖ := by
-    simp_rw [SchwartzMap.fourierInv_apply_eq_fourier_neg]
-    exact (integral_neg_eq_self (fun x ↦ ‖𝓕 σ x‖) volume).symm
-  rw [SchwartzMap.norm_toLp_one, hint]
-  calc ∫ x, ‖𝓕⁻ σ x‖ ≤ C₁ * (C₂ * M * ε ^ (N + 1)) := by
-        refine hker σ hε hσs (fun ξ ↦ by simpa using hder 0 (Nat.zero_le _) ξ) fun j ξ ↦ ?_
-        rw [← iteratedLineDerivOp_const_eq_iter_lineDerivOp,
-          SchwartzMap.iteratedLineDerivOp_eq_iteratedFDeriv]
-        refine ((iteratedFDeriv ℝ N σ ξ).le_opNorm _).trans ?_
-        simpa using hder N le_rfl ξ
-    _ ≤ C₁ * (C₂ * M * ε ^ m) :=
-        mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left
-          (pow_le_pow_of_le_one hε.le hε1 (by omega)) (mul_nonneg hC₂ hM)) hC₁
-    _ = C₁ * C₂ * M * ε ^ m := by ring
 
 /-- **A function of low frequency is small on Fourier transforms of flat functions.** For every `m`
 there are an order `N` and a continuous function `q` on Schwartz space such that
@@ -143,7 +87,8 @@ theorem exists_norm_apply_fourier_le_of_iteratedFDeriv_eq_zero (m : ℕ) :
           ‖(f : 𝓢'(E, F)) (𝓕 h)‖ ≤ r ^ m * ‖f‖ * q h := by
   -- A bump function equal to `1` on the ball of radius `1 / 2` and supported in the unit ball.
   set φ : ContDiffBump (0 : E) := TauCeti.ballBump 0 two_pos
-  obtain ⟨N, C, hC, hN⟩ := exists_norm_toLp_fourier_smulLeftCLM_le φ (by simp [φ]) m
+  obtain ⟨N, C, hC, hN⟩ :=
+    SchwartzMap.exists_norm_toLp_fourier_smulLeftCLM_lowPassSchwartz_le (G := ℂ) φ (by simp [φ]) m
   have hq : Continuous fun h : 𝓢(E, ℂ) ↦ ‖(𝓕 h).toLp 1 (volume : Measure E)‖ :=
     ((SchwartzMap.toLpCLM ℂ ℂ 1 volume).continuous.comp (fourierCLM ℂ 𝓢(E, ℂ)).continuous).norm
   refine ⟨N, fun h ↦ 4 ^ m * (C * SchwartzMap.seminorm ℝ 0 (N + 1) h +
@@ -211,7 +156,7 @@ theorem exists_hasSum_sub_of_summable_pow_mul_norm {ι : Type*} (m : ℕ)
     rw [fourier_apply, hQ, fourierInv_fourier_eq, hψ0]
     simp
   · have h𝓕 : Continuous fun ψ : 𝓢(E, ℂ) ↦ 𝓕⁻ ψ := (fourierInvCLM ℂ 𝓢(E, ℂ)).continuous
-    exact hq.comp (h𝓕.sub (P.continuous.comp h𝓕))
+    exact (hq.comp (h𝓕.sub (P.continuous.comp h𝓕))).continuousAt
   · have hval : ((f i : 𝓢'(E, F)) - Q i) ψ = (f i : 𝓢'(E, F)) (𝓕 (𝓕⁻ ψ - P (𝓕⁻ ψ))) := by
       rw [_root_.sub_apply, hQ, FourierTransform.fourier_sub, map_sub, fourier_fourierInv_eq]
     rw [hval]

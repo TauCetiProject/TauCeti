@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Calculus.ContDiff.Basic
 public import Mathlib.Topology.Algebra.Support
+import TauCeti.Analysis.Calculus.ContDiff.Bounds
 import TauCeti.Analysis.Calculus.IteratedFDeriv.CompContinuousLinearEquiv
 
 /-!
@@ -106,14 +107,9 @@ theorem exists_norm_iteratedFDeriv_comp_inv_smul_sub_le {χ : E → F} {r : ℕ}
     (hχ : ContDiff ℝ r χ) (hχc : HasCompactSupport χ) :
     ∃ c, 0 ≤ c ∧ ∀ (y : E) (ε : ℝ), 0 < ε → ∀ l ≤ r, ∀ z,
       ‖iteratedFDeriv ℝ l (fun z ↦ χ (ε⁻¹ • (z - y))) z‖ ≤ ε⁻¹ ^ l * c := by
-  choose! c hc using fun l (hl : l ≤ r) ↦
-    (hχ.continuous_iteratedFDeriv (by exact_mod_cast hl)).bounded_above_of_compact_support
-      (hχc.iteratedFDeriv l)
-  have hc0 : ∀ l ∈ Finset.range (r + 1), 0 ≤ c l := fun l hl ↦
-    (norm_nonneg _).trans (hc l (Nat.lt_succ_iff.mp (Finset.mem_range.mp hl)) 0)
-  refine ⟨∑ l ∈ Finset.range (r + 1), c l, Finset.sum_nonneg hc0, fun y ε hε l hl z ↦ ?_⟩
+  obtain ⟨c, hc0, hc⟩ := hχc.exists_bound_iteratedFDeriv_of_contDiff hχ
+  refine ⟨c, hc0, fun y ε hε l hl z ↦ ?_⟩
   rw [inv_pow, le_inv_mul_iff₀ (pow_pos hε l)]
-  exact (pow_mul_norm_iteratedFDeriv_comp_inv_smul_sub_le χ hε le_rfl y (hc l hl) z).trans
-    (Finset.single_le_sum hc0 (Finset.mem_range.2 (Nat.lt_succ_of_le hl)))
+  exact pow_mul_norm_iteratedFDeriv_comp_inv_smul_sub_le χ hε le_rfl y (hc l hl) z
 
 end TauCeti

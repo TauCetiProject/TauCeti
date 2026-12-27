@@ -128,6 +128,8 @@ carrying `ψⱼ`, the form in which Bernstein's inequalities on annuli apply.
   `Pⱼ`, a case of
   `sum_Ioo_homogeneousLittlewoodPaleyBlock_compL_homogeneousLittlewoodPaleyBlock` for overlap
   width `L`.
+* `TemperedDistribution.hasSum_homogeneousLittlewoodPaleyBlock_of_tendsto`: limits `gⱼ` of the
+  blocks `Pⱼ uₙ` satisfy `∑ⱼ Pₖ gⱼ = gₖ`.
 * `TemperedDistribution.exists_homogeneousLittlewoodPaleyBlock_compL_eq_zero`: almost
   orthogonality, also between the blocks of two bump functions, and
   `TemperedDistribution.exists_homogeneousLittlewoodPaleyBlock_eq_sum_Ico`: the blocks of a second
@@ -503,6 +505,42 @@ theorem sum_Icc_homogeneousLittlewoodPaleyBlock_compL_homogeneousLittlewoodPaley
   rw [hW]
   exact sum_Ioo_homogeneousLittlewoodPaleyBlock_compL_homogeneousLittlewoodPaleyBlock φ
     (fun _ _ h ↦ φ.littlewoodPaley_mul_eq_zero_of_le_two_mul φ hφ (by exact_mod_cast h)) j
+
+/-- **Limits of blocks reproduce themselves.** If `Pⱼ uₙ → gⱼ` in the tempered distributions along
+a nontrivial filter, for every `j`, then `∑ⱼ Pₖ gⱼ = gₖ`, a sum with finitely many nonzero terms. -/
+theorem hasSum_homogeneousLittlewoodPaleyBlock_of_tendsto {α : Type*} {l : Filter α}
+    [l.NeBot] {u : α → 𝓢'(E, F)} {g : ℤ → 𝓢'(E, F)}
+    (hg : ∀ j, Tendsto (fun n ↦ homogeneousLittlewoodPaleyBlock F φ j (u n)) l (𝓝 (g j)))
+    (k : ℤ) : HasSum (fun j ↦ homogeneousLittlewoodPaleyBlock F φ k (g j)) (g k) := by
+  obtain ⟨L, hL⟩ := φ.exists_littlewoodPaley_mul_eq_zero φ
+  have hlim (i j : ℤ) := ((homogeneousLittlewoodPaleyBlock F φ i).continuous.tendsto _).comp (hg j)
+  -- `Pₖ gⱼ = Pⱼ gₖ`, since this holds for the blocks of `uₙ`.
+  have hcomm (j : ℤ) : homogeneousLittlewoodPaleyBlock F φ k (g j) =
+      homogeneousLittlewoodPaleyBlock F φ j (g k) :=
+    tendsto_nhds_unique (hlim k j) ((hlim j k).congr fun n ↦
+      homogeneousLittlewoodPaleyBlock_comm φ φ j k (u n))
+  -- `Pⱼ gₖ = 0` for `j` far from `k`, and the other `Pⱼ gₖ` sum to `gₖ`.
+  have hfar (j : ℤ) (hj : j ∉ Finset.Ioo (k - L) (k + L)) :
+      homogeneousLittlewoodPaleyBlock F φ j (g k) = 0 := by
+    have h0 (ξ : E) : φ.littlewoodPaley j ξ * φ.littlewoodPaley k ξ = 0 := by
+      rw [Finset.mem_Ioo, not_and_or, not_lt, not_lt] at hj
+      rcases hj with hj | hj
+      · exact hL j k (by omega) ξ
+      · rw [mul_comm, hL k j (by omega) ξ]
+    refine tendsto_nhds_unique (hlim j k) (tendsto_const_nhds.congr fun n ↦ ?_)
+    exact (DFunLike.congr_fun
+      (homogeneousLittlewoodPaleyBlock_compL_homogeneousLittlewoodPaleyBlock_eq_zero_of_mul_eq_zero
+        φ φ h0).1 (u n)).symm
+  have hnear : ∑ j ∈ Finset.Ioo (k - L) (k + L),
+      homogeneousLittlewoodPaleyBlock F φ j (g k) = g k := by
+    refine tendsto_nhds_unique (tendsto_finsetSum _ fun j _ ↦ hlim j k) ((hg k).congr fun n ↦ ?_)
+    simpa using (DFunLike.congr_fun
+      (sum_Ioo_homogeneousLittlewoodPaleyBlock_compL_homogeneousLittlewoodPaleyBlock
+        (F := F) φ hL k) (u n)).symm
+  have hsum : HasSum (fun j ↦ homogeneousLittlewoodPaleyBlock F φ j (g k)) _ :=
+    hasSum_sum_of_ne_finset_zero hfar
+  rw [hnear] at hsum
+  simpa only [hcomm] using hsum
 
 /-- **The low-frequency blocks see only the low frequencies.** If the cutoff `ψⱼ` is carried by
 the ball where `φ (2^{-N} ·) = 1`, which is guaranteed by `2^j φ.rOut ≤ 2^N φ.rIn`, then `Pⱼ` does

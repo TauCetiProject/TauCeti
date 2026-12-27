@@ -25,7 +25,7 @@ basis `(e_j)` of a finite-dimensional codomain with coordinate functionals `(c_j
 determined by its coordinates `c_j ∘ u` (`PointwiseConvergenceCLM.ext_postcomp_coord`), and for
 scalar values post-composition by `z ↦ z • c` is multiplication by `c`
 (`PointwiseConvergenceCLM.postcomp_toSpanSingleton_eq_smul`). A series `∑ᵢ Tᵢ` of maps into a Banach
-space converges in this topology if `‖Tᵢ x‖ ≤ cᵢ q x` with `∑ᵢ cᵢ < ∞` and `q` continuous
+space converges in this topology if `‖Tᵢ x‖ ≤ cᵢ q x` with `∑ᵢ cᵢ < ∞` and `q` continuous at `0`
 (`PointwiseConvergenceCLM.exists_hasSum_of_norm_apply_le`). For
 seminormed codomains, closure in the topology of pointwise convergence is characterized by
 simultaneous norm approximation on finite sets of vectors
@@ -142,13 +142,13 @@ theorem postcomp_toSpanSingleton_eq_smul {𝕜 E : Type*} [NormedField 𝕜] [Ad
     smul_eq_mul, smul_eq_mul, mul_comm]
 
 /-- **A Weierstrass test for the topology of pointwise convergence.** If `‖Tᵢ x‖ ≤ cᵢ q x` for every
-`x`, where `∑ᵢ cᵢ < ∞` and `q` is continuous, then the series `∑ᵢ Tᵢ` of continuous linear maps into
-a Banach space converges pointwise to a continuous linear map. -/
+`x`, where `∑ᵢ cᵢ < ∞` and `q` is continuous at `0`, then the series `∑ᵢ Tᵢ` of continuous linear
+maps into a Banach space converges pointwise to a continuous linear map. -/
 theorem exists_hasSum_of_norm_apply_le {𝕜₁ 𝕜₂ E F ι : Type*} [NontriviallyNormedField 𝕜₁]
     [NormedField 𝕜₂] {σ : 𝕜₁ →+* 𝕜₂} [RingHomIsometric σ] [AddCommGroup E] [TopologicalSpace E]
     [IsTopologicalAddGroup E] [Module 𝕜₁ E] [ContinuousSMul 𝕜₁ E] [NormedAddCommGroup F]
     [NormedSpace 𝕜₂ F] [CompleteSpace F] {T : ι → E →SLₚₜ[σ] F} {c : ι → ℝ} (hc : Summable c)
-    {q : E → ℝ} (hq : Continuous q) (hT : ∀ i x, ‖T i x‖ ≤ c i * q x) :
+    {q : E → ℝ} (hq : ContinuousAt q 0) (hT : ∀ i x, ‖T i x‖ ≤ c i * q x) :
     ∃ v : E →SLₚₜ[σ] F, HasSum T v := by
   have hsum (x : E) : Summable fun i ↦ T i x := .of_norm_bounded (hc.mul_right _) (hT · x)
   let L : E →ₛₗ[σ] F :=
@@ -160,7 +160,7 @@ theorem exists_hasSum_of_norm_apply_le {𝕜₁ 𝕜₂ E F ι : Type*} [Nontriv
     tsum_of_norm_bounded (hc.hasSum.mul_right _) (hT · x)
   let v : E →SLₚₜ[σ] F := L.clmOfExistsBoundedImage
     ⟨{x | (∑' i, c i) * q x < (∑' i, c i) * q 0 + 1},
-      (continuous_const.mul hq).continuousAt.eventually_lt_const (lt_add_one _),
+      (continuousAt_const.mul hq).eventually_lt_const (lt_add_one _),
       NormedSpace.isVonNBounded_of_isBounded 𝕜₂ <| isBounded_iff_forall_norm_le.2
         ⟨(∑' i, c i) * q 0 + 1, by rintro _ ⟨x, hx, rfl⟩; exact (hLb x).trans hx.le⟩⟩
   refine ⟨v, tendsto_iff_forall_tendsto.2 fun x ↦ ?_⟩
