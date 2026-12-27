@@ -116,15 +116,13 @@ critical point `s = -log x`. -/
 private theorem nahmRogersValue_eq_sum {A : Matrix ι ι ℝ} (hA : A.PosDef) :
     nahmRogersValue A = ∑ i, (π ^ 2 / 6 - dilogExpNeg (-Real.log (nahmSolution A i)) -
       Real.log (nahmSolution A i) * Real.log (1 - nahmSolution A i) / 2) := by
-  have hx := nahmEq_nahmSolution hA
-  have h₁ := hx.nahmPotential_neg_log
-  have h₂ := nahmRogersValue_add_sum_rogers A
-  have h₃ : (fun i ↦ Real.log (nahmSolution A i)) ⬝ᵥ A *ᵥ
+  have h := nahmRogersValue_add_nahmPotential (existsUnique_nahmEq hA)
+  have hlog : (fun i ↦ Real.log (nahmSolution A i)) ⬝ᵥ A *ᵥ
       (fun i ↦ Real.log (nahmSolution A i)) =
         ∑ i, Real.log (nahmSolution A i) * Real.log (1 - nahmSolution A i) := by
-    simp only [dotProduct, (nahmEq_iff_log_one_sub_eq.1 hx).2]
-  rw [nahmPotential_def, mulVec_neg, neg_dotProduct_neg, h₃] at h₁
-  simp only [Pi.neg_apply] at h₁
+    simp only [dotProduct, (nahmEq_iff_log_one_sub_eq.1 (nahmEq_nahmSolution hA)).2]
+  rw [nahmPotential_def, mulVec_neg, neg_dotProduct_neg, hlog] at h
+  simp only [Pi.neg_apply] at h
   rw [Finset.sum_sub_distrib, Finset.sum_sub_distrib, Finset.sum_const, Finset.card_univ,
     nsmul_eq_mul, ← Finset.sum_div]
   linarith
