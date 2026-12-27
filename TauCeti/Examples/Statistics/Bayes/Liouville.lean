@@ -5,13 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.SpecialFunctions.Exp
 public import TauCeti.Examples.Statistics.Bayes.HamiltonianFlow
 public import TauCeti.Statistics.Bayes.Liouville
-import Mathlib.Analysis.SpecialFunctions.ExpDeriv
-import Mathlib.LinearAlgebra.Matrix.ToLin
-import Mathlib.MeasureTheory.Measure.Haar.Unique
 import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
+import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 
 /-!
 # Examples: Liouville's theorem
@@ -34,14 +31,21 @@ theorem measurePreserving_oscillatorEvolution (t : ℝ) :
     MeasurePreserving (oscillatorEvolution t) (volume : Measure (ℝ × ℝ)) volume := by
   have hv : LipschitzWith (max 1 1) (separableHamiltonianField fun q : ℝ ↦ q) :=
     LipschitzWith.id.separableHamiltonianField
-  have h := measurePreserving_globalSolution_separableHamiltonianField (μ := volume) hv t
+  have h := hv.measurePreserving_globalSolution_separableHamiltonianField (μ := volume) t
   rwa [funext fun z ↦ HamiltonianFlow.globalSolution_harmonicOscillator hv z t] at h
 
-/-- The flow of the equations `q' = p`, `p' = -c p` with friction. -/
+/-- The flow of the equations `q' = p`, `p' = -c p` with friction, for `c ≠ 0`. For `c = 0` the
+formula has the value `(q, p)` in Lean, which is not the flow. -/
 noncomputable def dampedFlow (c t : ℝ) (z : ℝ × ℝ) : ℝ × ℝ :=
   (z.1 + (1 - Real.exp (-c * t)) / c * z.2, Real.exp (-c * t) * z.2)
 
+/-- The coordinates of `TauCeti.Examples.Liouville.dampedFlow`. -/
+theorem dampedFlow_apply (c t : ℝ) (z : ℝ × ℝ) :
+    dampedFlow c t z = (z.1 + (1 - Real.exp (-c * t)) / c * z.2, Real.exp (-c * t) * z.2) :=
+  (rfl)
+
 /-- `TauCeti.Examples.Liouville.dampedFlow` starts at the given state. -/
+@[simp]
 theorem dampedFlow_zero (c : ℝ) (z : ℝ × ℝ) : dampedFlow c 0 z = z := by simp [dampedFlow]
 
 /-- For `c ≠ 0`, `TauCeti.Examples.Liouville.dampedFlow` solves `q' = p`, `p' = -c p`. -/
@@ -68,14 +72,13 @@ theorem not_measurePreserving_dampedFlow {c t : ℝ} (hc : c ≠ 0) (ht : t ≠ 
     ext z <;> simp [f, dampedFlow, Matrix.toLin_finTwoProd_apply]
   have hdet : LinearMap.det f = Real.exp (-c * t) := by
     simp [f, LinearMap.det_toLin, Matrix.det_fin_two]
-  have hμ := h.measure_preimage (s := Metric.ball 0 1) measurableSet_ball.nullMeasurableSet
   have : (volume : Measure (ℝ × ℝ)).IsAddHaarMeasure := by
     rw [Measure.volume_eq_prod]
     infer_instance
-  rw [hf, Measure.addHaar_preimage_linearMap _ (hdet ▸ (Real.exp_pos _).ne'), hdet] at hμ
-  have h1 : ENNReal.ofReal |(Real.exp (-c * t))⁻¹| = 1 :=
-    (ENNReal.mul_eq_right (Metric.measure_ball_pos _ _ one_pos).ne' measure_ball_lt_top.ne).1 hμ
-  rw [← Real.exp_neg, Real.abs_exp, ENNReal.ofReal_eq_one, Real.exp_eq_one_iff] at h1
+  have h1 := (ContinuousAffineMap.measurePreserving_iff_abs_det_eq_one volume
+    (LinearMap.toContinuousLinearMap f).toContinuousAffineMap).1 (by simpa [hf] using h)
+  replace h1 : |LinearMap.det f| = 1 := by simpa using h1
+  rw [hdet, Real.abs_exp, Real.exp_eq_one_iff] at h1
   exact mul_ne_zero hc ht (by linarith)
 
 end TauCeti.Examples.Liouville
