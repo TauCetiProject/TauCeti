@@ -79,13 +79,13 @@ theorem vertexMultiplicity_eq {v : ℂ} {m n : ℕ} (hn : n ≠ 0) (hmn : m.Copr
   rw [Int.cast_natCast, Int.cast_natCast] at this
   rw [this, Int.natAbs_natCast]
 
-/-- The interior angle at a vertex of a rational table is `π m / n` in lowest terms, where `m > 0`
-is the multiplicity of the vertex. -/
+/-- The interior angle at a vertex, or another point of the frontier, of a rational table is
+`π m / n` in lowest terms, where `m > 0` is the multiplicity of the point. -/
 theorem exists_interiorAngle_eq_vertexMultiplicity [Finite T.reflectionGroup] {v : ℂ}
-    (hv : v ∈ T.vertexSet) : 0 < T.vertexMultiplicity v ∧ ∃ n : ℕ, n ≠ 0 ∧
+    (hv : v ∈ frontier T.carrier) : 0 < T.vertexMultiplicity v ∧ ∃ n : ℕ, n ≠ 0 ∧
       (T.vertexMultiplicity v).Coprime n ∧ T.interiorAngle v = π * T.vertexMultiplicity v / n := by
   obtain ⟨q, hq⟩ := T.exists_interiorAngle_eq_of_finite_reflectionGroup v
-  have hpos := (interiorAngle_mem_Ioo (T.vertexSet_subset_frontier hv)).1
+  have hpos := (interiorAngle_mem_Ioo hv).1
   have hq0 : 0 < q := by
     rw [hq] at hpos
     exact_mod_cast pos_of_mul_pos_left hpos Real.pi_pos.le
@@ -121,12 +121,13 @@ noncomputable def translationSurface : TranslationSurface T.KatokZemlyakovSurfac
     induction p using MirrorStructure.Unfolding.induction_on with
     | point g x =>
       rw [MirrorStructure.proj_point]
-      exact (exists_interiorAngle_eq_vertexMultiplicity (point_mem_vertexPoints.1 hp)).1
+      exact (exists_interiorAngle_eq_vertexMultiplicity
+        (T.vertexSet_subset_frontier (point_mem_vertexPoints.1 hp))).1
   exists_isConeChart := by
     rintro ⟨p, hp⟩
     induction p using MirrorStructure.Unfolding.induction_on with
     | point g x =>
-      have hx := point_mem_vertexPoints.1 hp
+      have hx := T.vertexSet_subset_frontier (point_mem_vertexPoints.1 hp)
       obtain ⟨-, n, hn, hmn, hα⟩ := exists_interiorAngle_eq_vertexMultiplicity hx
       rw [MirrorStructure.proj_point]
       exact exists_isConeChart g hx hn hmn hα
@@ -161,13 +162,13 @@ theorem coneAngle_translationSurface_of_interiorAngle_eq {p : T.translationSurfa
     multiplicity_translationSurface_of_interiorAngle_eq hn hmn hα]
 
 omit [Finite T.reflectionGroup] in
-/-- **The number of cone points over a vertex.** Over a vertex with interior angle `π m / n`, in
-lowest terms, there are `|G| / (2n)` points of the surface. -/
-theorem ncard_setOf_proj_eq_mul {x : T.carrier} (hx : (x : ℂ) ∈ T.vertexSet) {m n : ℕ}
+/-- **The number of cone points over a vertex.** Over a vertex, or another point of the frontier,
+with interior angle `π m / n` in lowest terms, there are `|G| / (2n)` points of the surface. -/
+theorem ncard_setOf_proj_eq_mul {x : T.carrier} (hx : (x : ℂ) ∈ frontier T.carrier) {m n : ℕ}
     (hn : n ≠ 0) (hmn : m.Coprime n) (hα : T.interiorAngle x = π * m / n) :
     {p : T.KatokZemlyakovSurface | T.mirrorStructure.proj p = x}.ncard * (2 * n) =
       Nat.card T.reflectionGroup := by
-  obtain ⟨u, ρ, h⟩ := exists_isVertexNhd (T.vertexSet_subset_frontier hx)
+  obtain ⟨u, ρ, h⟩ := exists_isVertexNhd hx
   rw [← h.natCard_isotropy hn hmn hα, ← T.mirrorStructure.card_fiber_mul_card_isotropy x,
     ← Nat.card_coe_set_eq]
   rfl

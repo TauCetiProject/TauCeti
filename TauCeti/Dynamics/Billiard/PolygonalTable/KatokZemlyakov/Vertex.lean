@@ -99,14 +99,14 @@ theorem wedgeIsometry_apply (u : Circle) (α : ℝ) (j : ℤ) (r β : ℝ) :
         = (u * u⁻¹) * (u * (Circle.exp (j * α) * (Circle.exp β)⁻¹)) := by ac_rfl
       _ = _ := by rw [mul_inv_cancel, one_mul]
 
-/-- Reflection in the side of the sector at angle `ε α / 2`, `ε = ±1`, leads from a wedge isometry
-to one of its two neighbours. -/
-theorem wedgeIsometry_mul_conjReflection (u : Circle) (α : ℝ) {ε : ℤ} (hε : ε = 1 ∨ ε = -1)
+/-- Reflection in the line at angle `ε α / 2` from the bisector, `ε` odd, leads from the wedge
+isometry `w_j` to `w_{j ± ε}`. For `ε = ±1` this is the reflection in a side of the sector, and
+`w_{j ± ε}` is a neighbour of `w_j`. -/
+theorem wedgeIsometry_mul_conjReflection (u : Circle) (α : ℝ) {ε : ℤ} (hε : Odd ε)
     (j : ℤ) : wedgeIsometry u α j * conjReflection (u ^ 2 * Circle.exp (ε * α)) =
       wedgeIsometry u α (j + j.negOnePow * ε) := by
   have hne : ¬ Even ((j.negOnePow : ℤ) * ε) := by
-    rcases Int.isUnit_iff.1 j.negOnePow.isUnit with h | h <;> rcases hε with rfl | rfl <;>
-      rw [h] <;> decide
+    rcases Int.isUnit_iff.1 j.negOnePow.isUnit with h | h <;> rw [h] <;> simpa using hε
   by_cases hj : Even j
   · have hj' : ¬ Even (j + j.negOnePow * ε) := fun h => hne ((Int.even_add.1 h).1 hj)
     rw [wedgeIsometry_of_even u α hj, wedgeIsometry_of_not_even u α hj',
@@ -170,6 +170,10 @@ theorem wedgeIsometry_eq_iff (u : Circle) {α : ℝ} {m n : ℕ} (hn : n ≠ 0) 
     by_cases hi : Even i
     · rw [wedgeIsometry_of_even u α hi, wedgeIsometry_of_even u α (hpar.1 hi), he]
     · rw [wedgeIsometry_of_not_even u α hi, wedgeIsometry_of_not_even u α (hpar.not.1 hi), he]
+
+/-- The signs `1` and `-1` are odd. -/
+theorem odd_of_eq_one_or_eq_neg_one {ε : ℤ} (hε : ε = 1 ∨ ε = -1) : Odd ε := by
+  rcases hε with rfl | rfl <;> decide
 
 /-! ### Polar coordinates about a vertex -/
 
@@ -450,7 +454,8 @@ theorem exists_mem_isotropy_eq_wedgeIsometry (h : T.IsVertexNhd v u α ρ) (j : 
     obtain ⟨k, hk, he⟩ := hj
     obtain ⟨k', hk', he'⟩ := h.exists_mem_isotropy_eq_conjReflection hε
     exact ⟨k * k', mul_mem hk hk', by
-      rw [Subgroup.coe_mul, he, he', wedgeIsometry_mul_conjReflection u α hε]⟩
+      rw [Subgroup.coe_mul, he, he', wedgeIsometry_mul_conjReflection u α
+        (odd_of_eq_one_or_eq_neg_one hε)]⟩
   induction j with
   | zero => exact ⟨1, one_mem _, by rw [wedgeIsometry_zero, Subgroup.coe_one]⟩
   | succ i ih =>
@@ -475,13 +480,15 @@ theorem mem_isotropy_iff_exists_wedgeIsometry (h : T.IsVertexNhd v u α ρ)
       obtain ⟨j, hj⟩ := ih
       obtain ⟨ε, hε, he⟩ := h.exists_sideReflection_eq ht
       exact ⟨_, by rw [Subgroup.coe_mul, hj, coe_reflection_mirrorStructure, he,
-        wedgeIsometry_mul_conjReflection u α hε]⟩
+        wedgeIsometry_mul_conjReflection u α
+        (odd_of_eq_one_or_eq_neg_one hε)]⟩
     | mul_inv_cancel k _ y hy ih =>
       obtain ⟨t, ht, rfl⟩ := hy
       obtain ⟨j, hj⟩ := ih
       obtain ⟨ε, hε, he⟩ := h.exists_sideReflection_eq ht
       exact ⟨_, by rw [Subgroup.coe_mul, hj, Subgroup.coe_inv, coe_reflection_mirrorStructure, he,
-        Complex.conjReflection_inv, wedgeIsometry_mul_conjReflection u α hε]⟩
+        Complex.conjReflection_inv, wedgeIsometry_mul_conjReflection u α
+        (odd_of_eq_one_or_eq_neg_one hε)]⟩
   · rintro ⟨j, hj⟩
     obtain ⟨k', hk', he⟩ := h.exists_mem_isotropy_eq_wedgeIsometry j
     rwa [Subtype.ext (hj.trans he.symm)]

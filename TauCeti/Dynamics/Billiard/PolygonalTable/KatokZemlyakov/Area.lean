@@ -35,11 +35,6 @@ open Set Topology MeasureTheory
 
 namespace TauCeti.PolygonalTable
 
-/-- Adding a null set does not change the measure. -/
-private theorem measure_union_of_null {X : Type*} [MeasurableSpace X] {μ : Measure X} {A B : Set X}
-    (hB : μ B = 0) : μ (A ∪ B) = μ A :=
-  measure_congr (union_ae_eq_left_of_ae_eq_empty (ae_eq_empty.2 hB))
-
 /-- The area of a set in the plane does not change under the reflection group. -/
 private theorem volume_image_reflectionGroup {T : PolygonalTable} (g : T.reflectionGroup)
     (A : Set ℂ) : volume ((g : ℂ ≃ₗᵢ[ℝ] ℂ) '' A) = volume A := by
@@ -122,8 +117,9 @@ theorem area_translationSurface_image_point (g : T.reflectionGroup) (A : Set T.c
     refine measure_mono_null ?_ T.volume_frontier_carrier
     rintro _ ⟨x, hx, rfl⟩
     exact hfr hx.2
-  rw [← inter_union_sdiff A I, image_union, image_union, measure_union_of_null h₁,
-    measure_union_of_null h₂]
+  rw [← inter_union_sdiff A I, image_union, image_union,
+    measure_congr (union_ae_eq_left_of_ae_eq_empty (ae_eq_empty.2 h₁)),
+    measure_congr (union_ae_eq_left_of_ae_eq_empty (ae_eq_empty.2 h₂))]
   have hsub : T.mirrorStructure.point g '' (A ∩ I) ⊆ (interiorChart g).source := by
     rintro _ ⟨x, hx, rfl⟩
     exact point_mem_source_interiorChart.2 ⟨rfl, hx.2⟩
@@ -165,10 +161,13 @@ theorem area_translationSurface_univ :
     · refine le_antisymm (measure_mono interior_subset) ?_
       calc volume T.carrier ≤ volume (interior T.carrier ∪ frontier T.carrier) :=
             measure_mono (by rw [← closure_eq_interior_union_frontier]; exact subset_closure)
-        _ = volume (interior T.carrier) := measure_union_of_null T.volume_frontier_carrier
+        _ = volume (interior T.carrier) :=
+            measure_congr (union_ae_eq_left_of_ae_eq_empty
+              (ae_eq_empty.2 T.volume_frontier_carrier))
     · ext z
       exact ⟨fun ⟨_, hx, hxz⟩ => hxz ▸ hx, fun hz => ⟨⟨z, interior_subset hz⟩, hz, rfl⟩⟩
-  rw [hcover, measure_union_of_null T.area_translationSurface_setOf_mem_frontier,
+  rw [hcover, measure_congr (union_ae_eq_left_of_ae_eq_empty
+      (ae_eq_empty.2 T.area_translationSurface_setOf_mem_frontier)),
     measure_iUnion hdisj fun g => (interiorChart g).open_source.measurableSet]
   simp only [hcopy, tsum_fintype, Finset.sum_const, nsmul_eq_mul, Finset.card_univ,
     Nat.card_eq_fintype_card]

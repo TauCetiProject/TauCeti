@@ -102,7 +102,8 @@ theorem exists_coneAngle_lShape :
     rw [hj₀]
     push_cast
     ring
-  have hcount := ncard_setOf_proj_eq_mul (x := ⟨_, hc j₀⟩) (hv j₀) two_ne_zero (by decide) h₀
+  have hcount := ncard_setOf_proj_eq_mul (x := ⟨_, hc j₀⟩) (T.vertexSet_subset_frontier (hv j₀))
+    two_ne_zero (by decide) h₀
   rw [natCard_reflectionGroup_lShape] at hcount
   obtain ⟨q, hq⟩ := ncard_eq_one.1 (show {p : T.KatokZemlyakovSurface |
     T.mirrorStructure.proj p = ⟨_, hc j₀⟩}.ncard = 1 by lia)
