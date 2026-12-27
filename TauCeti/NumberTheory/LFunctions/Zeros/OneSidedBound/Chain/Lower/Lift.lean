@@ -22,10 +22,13 @@ followed by `j` added blocks of length `t = 5 * 3 ^ e'`).
 
 For an `m`-fold twist `ξ`, the `(j + 1)`-th lift `lowerChainLift` is `[K₀ : J_ξ(Y_j)]` times
 `triangleLift` along `(0, j) → (0, j + 1)`, where `J_ξ(Y_j)` is the level of integral points
-reducing to `1` at every auxiliary place of `D` and every place of the modulus of `ξ`. Composing
-the first `j` lifts on forms of principal level at the auxiliary places on `Y_0` gives
-`lowerChainUpTo`; at the final definite stage `j = m`, reading the output as an algebraic modular
-form via `FramedHermitianSpace.toAlgebraicModularForm` gives the lower chain `lowerChain`.
+reducing to `1` at every auxiliary place of `D` and every place of the modulus of `ξ`. As in
+`Chain/Triangle/Forms.lean` and `Chain/Triangle/Lift.lean`, the archimedean types `T` are a
+parameter: when the step datum is an arrow for `T`, `lowerChainLift_of_isArrow` identifies
+`lowerChainLift` with `[K₀ : J_ξ(Y_j)]` times `IsArrow.formLift` (otherwise `triangleLift` is `0`);
+proving `IsArrow` for the discrete-series kernels awaits the upstream cusp-kernel/edge theorems.
+Composing the first `j` lifts on forms of principal level at the auxiliary places on `Y_0` gives
+`lowerChainUpTo`; at `j = m`, `FramedHermitianSpace.toAlgebraicModularForm` gives `lowerChain`.
 
 When the splitting character `υ` has weight `1` and trivial tame part, right translation of
 `lowerChainUpTo` (and `lowerChain`) by an integral point `k` whose reductions at the auxiliary and
@@ -54,6 +57,8 @@ on the diagonal block determinants. In particular:
 
 ## Main results
 
+* `TauCeti.OneSidedBound.AdmissibleData.lowerChainLift_of_isArrow`: for an arrow, `lowerChainLift`
+  is `[K₀ : J_ξ(Y_j)]` times `IsArrow.formLift`.
 * `TauCeti.OneSidedBound.AdmissibleData.toRepresentation_lowerChainUpTo_eq_smul`,
   `TauCeti.OneSidedBound.AdmissibleData.toRepresentation_lowerChain_eq_smul`: action of block upper
   triangular integral points on the lower chain.
@@ -375,6 +380,11 @@ def lowerChainStepLevel (ξ : MFoldTwist E (D.p₀ * D.p₁ * D.N) (2 ^ D.e)) (j
   residueLevel E (D.GridIndex false 0 j)
     (ThetaLift.columnFixingPlaces D.auxiliaryPrimePlaces ξ.modulus) ⊥
 
+/-- Unfolding lemma for `lowerChainStepLevel`. -/
+theorem lowerChainStepLevel_def (ξ : MFoldTwist E (D.p₀ * D.p₁ * D.N) (2 ^ D.e)) (j : ℕ) :
+    D.lowerChainStepLevel ξ j = residueLevel E (D.GridIndex false 0 j)
+      (ThetaLift.columnFixingPlaces D.auxiliaryPrimePlaces ξ.modulus) ⊥ := (rfl)
+
 variable {ζ₄ ζ₇ : P.hostField (22 * D.e)} (h₄ : IsPrimitiveRoot ζ₄ 4) (h₇ : IsPrimitiveRoot ζ₇ 7)
   (W : WeilData (P.hostCMType (22 * D.e))) [DecidableEq (InfinitePlace (P.hostField (22 * D.e)))]
   {D} (T : D.TriangleTypes)
@@ -391,6 +401,37 @@ def lowerChainLift (j : ℕ) (υ : U →ₜ* Circle) (ξ : MFoldTwist E (D.p₀ 
   (((D.lowerChainStepLevel ξ j).relIndex
     (integralAdelicUnitaryGroup E (D.GridIndex false 0 j)) : ℕ) : ℂ) •
     triangleLift h₄ h₇ W T false 0 j υ ξ hχ hθ
+
+/-- Unfolding lemma for `lowerChainLift`. -/
+theorem lowerChainLift_def (j : ℕ) (υ : U →ₜ* Circle)
+    (ξ : MFoldTwist E (D.p₀ * D.p₁ * D.N) (2 ^ D.e))
+    (hχ : ∀ r, ∀ x : normOneIdeles (maximalRealSubfield E) E,
+      x.val ∈ IdeleGroup.principalSubgroup (𝓞 E) E → D.gridChar υ ξ true j r x = 1)
+    {θ : W.spaceOfData (pairSigns (D.gridSign false 0 0 (j + 1)) (D.gridSign false 0 0 j)) →L[ℂ] ℂ}
+    (hθ : ReproducingModel.IsLatticeInvariant
+      ((D.gridSpace W 0 false 0 j).hom (D.gridSpace W 0 false 0 (j + 1))).rationalVectors θ) :
+    lowerChainLift h₄ h₇ W T j υ ξ hχ hθ =
+      (((D.lowerChainStepLevel ξ j).relIndex
+        (integralAdelicUnitaryGroup E (D.GridIndex false 0 j)) : ℕ) : ℂ) •
+        triangleLift h₄ h₇ W T false 0 j υ ξ hχ hθ := (rfl)
+
+/-- When the datum of step `j` is an arrow for `T`, `lowerChainLift` is `[K₀ : J_ξ(Y_j)]` times
+the theta lift `IsArrow.formLift`. -/
+@[simp]
+theorem lowerChainLift_of_isArrow {j : ℕ} {υ : U →ₜ* Circle}
+    {ξ : MFoldTwist E (D.p₀ * D.p₁ * D.N) (2 ^ D.e)}
+    {hχ : ∀ r, ∀ x : normOneIdeles (maximalRealSubfield E) E,
+      x.val ∈ IdeleGroup.principalSubgroup (𝓞 E) E → D.gridChar υ ξ true j r x = 1}
+    {θ : W.spaceOfData (pairSigns (D.gridSign false 0 0 (j + 1)) (D.gridSign false 0 0 j)) →L[ℂ] ℂ}
+    {hθ : ReproducingModel.IsLatticeInvariant
+      ((D.gridSpace W 0 false 0 j).hom (D.gridSpace W 0 false 0 (j + 1))).rationalVectors θ}
+    (h_arr : (triangleKernel h₄ h₇ W false 0 j υ ξ hχ hθ).IsArrow (triangleMeasure W T false 0 j)
+      (T.μ false 0 j) (T.μ false 0 (j + 1)) (T.e false 0 j) (T.e false 0 (j + 1))
+      (triangleDatum W false 0 j ξ)) :
+    lowerChainLift h₄ h₇ W T j υ ξ hχ hθ =
+      (((D.lowerChainStepLevel ξ j).relIndex
+        (integralAdelicUnitaryGroup E (D.GridIndex false 0 j)) : ℕ) : ℂ) • h_arr.formLift := by
+  rw [lowerChainLift_def, triangleLift_of_isArrow _ _ _ _ h_arr]
 
 /-- **The partial lower chain**: the composite of the first `j` lifts along `Y_0 → ⋯ → Y_j`,
 starting from forms of principal level at the auxiliary places on `Y_0`. -/
@@ -1053,17 +1094,8 @@ def lowerChainAtLevel
         (D.chainLevelChar (D.lowerChainBlockNumber (2 ^ D.e)) ξ) :=
   { toFun := fun y ↦ ⟨(lowerChain h₄ h₇ W T hπ hu hi hv hμ he υ ξ hχ θ hθ y).val,
       lowerChain_mem_algebraicModularFormsOfLevel h₄ h₇ W T hπ hu hi hv hμ he hυ ξ hχ θ hθ y⟩
-    map_add' := fun y₁ y₂ ↦ Subtype.ext <| by
-      change (lowerChain h₄ h₇ W T hπ hu hi hv hμ he υ ξ hχ θ hθ (y₁ + y₂)).val =
-        (lowerChain h₄ h₇ W T hπ hu hi hv hμ he υ ξ hχ θ hθ y₁).val +
-        (lowerChain h₄ h₇ W T hπ hu hi hv hμ he υ ξ hχ θ hθ y₂).val
-      rw [map_add]
-      rfl
-    map_smul' := fun c y ↦ Subtype.ext <| by
-      change (lowerChain h₄ h₇ W T hπ hu hi hv hμ he υ ξ hχ θ hθ (c • y)).val =
-        c • (lowerChain h₄ h₇ W T hπ hu hi hv hμ he υ ξ hχ θ hθ y).val
-      rw [map_smul]
-      rfl }
+    map_add' := fun y₁ y₂ ↦ Subtype.ext <| by simp [map_add]
+    map_smul' := fun c y ↦ Subtype.ext <| by simp [map_smul] }
 
 /-- The underlying coinduced function of `lowerChainAtLevel y` is that of `lowerChain y`. -/
 theorem coe_lowerChainAtLevel_apply
@@ -1087,8 +1119,7 @@ theorem coe_lowerChainAtLevel_apply
     (y : (D.gridSpace W 0 false 0 0).principalForms (T.μ false 0 0) (T.e false 0 0)
       (fun w : D.auxiliaryPrimePlaces ↦ w.val)) :
     (lowerChainAtLevel h₄ h₇ W T hπ hu hi hv hμ he hυ ξ hχ θ hθ y).val =
-      (lowerChain h₄ h₇ W T hπ hu hi hv hμ he υ ξ hχ θ hθ y).val := by
-  rfl
+      (lowerChain h₄ h₇ W T hπ hu hi hv hμ he υ ξ hχ θ hθ y).val := (rfl)
 
 omit [DecidableEq (InfinitePlace E)] in
 /-- Lift `s ∈ G` to an integral point on `Y_m` reducing to `diag(s_w, 1)` at each auxiliary place
