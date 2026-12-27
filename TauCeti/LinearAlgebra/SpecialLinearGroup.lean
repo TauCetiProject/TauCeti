@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.SpecialLinearGroup
 
 import TauCeti.Algebra.Group.Subgroup.Ker
+import TauCeti.LinearAlgebra.Determinant.Basic
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Perfect
 
 /-!
@@ -23,7 +24,8 @@ case for the matrix group. Whether the image of a homomorphism `ρ : G →* GL(V
 does not change under transport along a linear equivalence
 (`SpecialLinearGroup.range_toGeneralLinearGroup_le_range_comp_congrLinearEquiv_iff`). These are
 the two facts used to compare the images of Galois representations that differ by a quadratic
-character, read on isomorphic modules.
+character, read on isomorphic modules. The second also holds for arbitrary sets of endomorphisms
+(`LinearEquiv.setOf_det_eq_one_subset_image_conj_iff`).
 
 ## Main results
 
@@ -32,6 +34,8 @@ character, read on isomorphic modules.
 * `SpecialLinearGroup.range_toGeneralLinearGroup_le_range_comp_congrLinearEquiv_iff`: a
   homomorphism to `GL(V)` has image containing `SL(V)` exactly when its transport along a linear
   equivalence `V ≃ W` has image containing `SL(W)`.
+* `LinearEquiv.setOf_det_eq_one_subset_image_conj_iff`: a set of endomorphisms of `V` contains
+  those of determinant one exactly when its conjugate along `V ≃ W` contains those of `W`.
 -/
 
 public section
@@ -73,3 +77,23 @@ theorem range_toGeneralLinearGroup_le_range_comp_congrLinearEquiv_iff (e : V ≃
     MonoidHom.range_comp_of_surjective toGeneralLinearGroup _ (congr_linearEquiv e).surjective]
 
 end SpecialLinearGroup
+
+namespace LinearEquiv
+
+/-- **Conjugation preserves containing the endomorphisms of determinant one.** For
+`e : V ≃ₗ[R] W`, the image under conjugation by `e` of a set `S` of endomorphisms of `V` contains
+every endomorphism of `W` of determinant one exactly when `S` contains every endomorphism of `V`
+of determinant one. This is the set-level form of
+`SpecialLinearGroup.range_toGeneralLinearGroup_le_range_comp_congrLinearEquiv_iff`. -/
+theorem setOf_det_eq_one_subset_image_conj_iff {R V W : Type*} [CommRing R] [AddCommGroup V]
+    [Module R V] [AddCommGroup W] [Module R W] (e : V ≃ₗ[R] W) (S : Set (Module.End R V)) :
+    {u : Module.End R W | LinearMap.det u = 1} ⊆ e.conj '' S ↔
+      {u : Module.End R V | LinearMap.det u = 1} ⊆ S := by
+  constructor
+  · intro h u hu
+    obtain ⟨v, hv, hvu⟩ := h (a := e.conj u) (by rwa [Set.mem_ofPred_eq, LinearMap.det_conj'])
+    exact e.conj.injective hvu ▸ hv
+  · intro h u hu
+    exact ⟨e.symm.conj u, h (by rwa [Set.mem_ofPred_eq, LinearMap.det_conj']), by simp⟩
+
+end LinearEquiv
