@@ -232,10 +232,6 @@ theorem _root_.IsPrimitiveRoot.eval_pochhammerRadialCoeff_mul_left (hζ : IsPrim
     congr 3
     field_simp
     ring
-  have hB : Polynomial.aeval (1 + -(ν / m)) (Polynomial.bernoulli r) =
-      Polynomial.aeval (-(ν / m)) (Polynomial.bernoulli r) + r * (-(ν / m)) ^ (r - 1) := by
-    simpa [Polynomial.aeval_comp] using congrArg (Polynomial.aeval (-(ν / m)))
-      (Polynomial.bernoulli_comp_one_add r Polynomial.X)
   have hl (a : ℕ) : Polynomial.aeval (1 - (a + 1 + ν) / m) (Polynomial.bernoulli r) *
       polylog (2 - r) (ζ ^ (a + 1) * (ζ * w)) = G (a + 1 + 1) := by
     simp only [G, pow_succ, mul_assoc]
@@ -244,7 +240,7 @@ theorem _root_.IsPrimitiveRoot.eval_pochhammerRadialCoeff_mul_left (hζ : IsPrim
   have hr (a : ℕ) : Polynomial.aeval (1 - (a + 1 + (ν - 1)) / m) (Polynomial.bernoulli r) *
       polylog (2 - r) (ζ ^ (a + 1) * w) = G (a + 1) := by
     simp only [G, Nat.cast_add_one]
-  rw [hG₀, hGm, hB] at hG
+  rw [hG₀, hGm, Polynomial.aeval_bernoulli_one_add] at hG
   simp only [eval_pochhammerRadialCoeff, sub_mul, sum_sub_distrib, hl, hr, eq_sub_of_add_eq hG]
   split_ifs with h
   · subst h
@@ -304,16 +300,12 @@ private theorem pow_mul_eval_pochhammerRadialCoeff (hζ : IsPrimitiveRoot ζ m) 
         if r = 2 then ε * ν ^ 2 * polylog 0 (w ^ m) / (2 * m) else 0 := by
   have hm : m ≠ 0 := by rintro rfl; exact hw (pow_zero w)
   have hm' : (m : ℂ) ≠ 0 := by exact_mod_cast hm
-  have hB (s : ℂ) : Polynomial.aeval (1 - s) (Polynomial.bernoulli r) =
-      (-1) ^ r * Polynomial.aeval s (Polynomial.bernoulli r) := by
-    simpa [Polynomial.aeval_comp] using
-      congrArg (Polynomial.aeval s) (Polynomial.bernoulli_comp_one_sub_X r)
   have hz : (-ε : ℂ) ^ (r - 1 : ℤ) = -((-1) ^ r * ε ^ (r - 1)) := by
     obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le' hr
     rw [Nat.add_sub_cancel, Nat.cast_add_one, add_sub_cancel_right, zpow_natCast, neg_pow, pow_succ]
     ring
   rw [eval_pochhammerRadialCoeff]
-  simp only [hB, hz, sub_mul, sum_sub_distrib]
+  simp only [Polynomial.aeval_bernoulli_one_sub, hz, sub_mul, sum_sub_distrib]
   split_ifs with h
   · subst h
     simp only [Nat.cast_ofNat, sub_self, ← mul_sum, mul_assoc, Nat.factorial_two,
