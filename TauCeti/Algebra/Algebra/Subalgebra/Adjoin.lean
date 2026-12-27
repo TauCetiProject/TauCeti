@@ -33,6 +33,8 @@ into `T`.
 * `AlgHom.sub_dvd_sub_of_mem_adjoin_singleton` and
   `AlgHom.sub_dvd_sub_of_adjoin_singleton_eq_top`: differences between two algebra maps
   are divisible by their difference on a generator.
+* `AlgHom.injective_apply_of_adjoin_singleton_eq_top`: an algebra map out of an algebra generated
+  by `x` is determined by its value at `x`.
 * `TauCeti.Algebra.adjoin_algebraMap_mul_add_algebraMap_eq_adjoin`: an affine change with a
   unit multiplier generates the same subalgebra.
 * `TauCeti.Algebra.adjoin_sub_one_eq_adjoin`: `x - 1` and `x` generate the same subalgebra.
@@ -72,6 +74,12 @@ theorem AlgHom.sub_dvd_sub_of_adjoin_singleton_eq_top {R A B : Type*} [CommSemir
     (f g : A →ₐ[R] B) {x : A} (hx : Algebra.adjoin R {x} = ⊤) (y : A) :
     f x - g x ∣ f y - g y :=
   f.sub_dvd_sub_of_mem_adjoin_singleton g (hx ▸ Algebra.mem_top)
+
+/-- If `x` generates an algebra, an algebra map out of it is determined by its value at `x`. -/
+theorem AlgHom.injective_apply_of_adjoin_singleton_eq_top {R A B : Type*} [CommSemiring R]
+    [Semiring A] [Semiring B] [Algebra R A] [Algebra R B] {x : A}
+    (hx : Algebra.adjoin R {x} = ⊤) : Function.Injective fun f : A →ₐ[R] B ↦ f x :=
+  fun _ _ h ↦ AlgHom.ext_of_adjoin_eq_top hx fun y hy ↦ by rw [Set.mem_singleton_iff.1 hy]; exact h
 
 namespace TauCeti.Algebra
 

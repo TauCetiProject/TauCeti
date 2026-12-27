@@ -12,7 +12,7 @@ import Mathlib.Geometry.Manifold.Algebra.SMul
 import TauCeti.Analysis.Calculus.ContDiff.Borel
 import TauCeti.Analysis.Calculus.IteratedDeriv.Leibniz
 import TauCeti.Analysis.Calculus.SmoothSeries
-import TauCeti.Geometry.Manifold.ContMDiff.ChartCutoff
+import TauCeti.Geometry.Manifold.ContMDiff.Chart.Cutoff
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Constructions
 import TauCeti.Geometry.Manifold.PartitionOfUnity.ChartCutoffs
 

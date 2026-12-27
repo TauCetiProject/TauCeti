@@ -20,6 +20,7 @@ cut. This is the estimate that makes a logarithmic singularity `log z · f(z)` n
 ## Main results
 
 * `Complex.norm_log_le_abs_log_norm_add_pi`: `‖log z‖ ≤ |Real.log ‖z‖| + π`.
+* `Complex.tendsto_log_nhdsNE_zero`: `log z → ∞` as `z → 0`, `z ≠ 0`.
 * `Complex.tendsto_mul_log_nhds_zero`: `z log z → 0` as `z → 0`.
 * `Complex.eq_zero_of_tendsto_mul_log_nhdsGT_zero`: if `c log t` converges as `t → 0⁺`, then
   `c = 0`.
@@ -37,6 +38,14 @@ theorem norm_log_le_abs_log_norm_add_pi (z : ℂ) : ‖log z‖ ≤ |Real.log �
   have h := norm_le_abs_re_add_abs_im (log z)
   rw [log_re, log_im] at h
   linarith [abs_arg_le_pi z]
+
+/-- The principal logarithm tends to infinity in norm at `0`. -/
+theorem tendsto_log_nhdsNE_zero : Tendsto log (𝓝[≠] 0) (Bornology.cobounded ℂ) := by
+  rw [← tendsto_norm_atTop_iff_cobounded]
+  refine tendsto_atTop_mono (fun z ↦ ?_)
+    (tendsto_neg_atBot_atTop.comp (Real.tendsto_log_nhdsGT_zero.comp tendsto_norm_nhdsNE_zero))
+  rw [Function.comp_apply, Function.comp_apply, ← log_re]
+  exact (neg_le_abs _).trans (abs_re_le_norm _)
 
 /-- The product `z log z` of a complex number with its principal logarithm tends to `0` as
 `z → 0` (its value at `0` is `0`, since `log 0 = 0`). -/

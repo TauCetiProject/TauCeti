@@ -25,7 +25,7 @@ the hypotheses of the index theorem of Cauchy–Riemann operators on `S`
 (`TauCeti.Floer.IsPairOfPantsFrame.isFredholm_and_index_eq_two_mul_chern_add_grading`) for this
 field: its uniform limits at the ends, and its essential boundedness. The remaining hypotheses, on
 the loops of the end models and their propagators, are verified in
-`TauCeti.Geometry.Symplectic.Floer.PairOfPants.ConleyZehnder.Linearization`.
+`TauCeti.Geometry.Symplectic.Floer.PairOfPants.ConleyZehnder.Linearization.Fredholm`.
 
 * **Limits at the ends.** Suppose that `u` converges in `C¹` along the end `q` to a trajectory of
   the end Hamiltonian, and that far out on the end the frame is a unitary frame near that trajectory
