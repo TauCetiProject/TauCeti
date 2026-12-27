@@ -11,6 +11,7 @@ public import Mathlib.RingTheory.Valuation.Integers
 public import Mathlib.Algebra.CharP.Frobenius
 
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
+import TauCeti.LinearAlgebra.Matrix.Valuation.Integer
 import TauCeti.RingTheory.Valuation.Integers
 
 /-!
@@ -48,17 +49,7 @@ open Matrix
 namespace Valuation
 
 variable {K Γ₀ ι : Type*} [CommRing K] [LinearOrderedCommGroupWithZero Γ₀] (v : Valuation K Γ₀)
-  [Fintype ι] {R : Type*} [CommRing R] [Algebra R K]
-
-/-- A matrix with integral entries does not raise a bound of the valuations of the coordinates. -/
-theorem map_mulVec_le {κ : Type*} (B : Matrix κ ι v.integer) {y : ι → K} {m : Γ₀}
-    (hy : ∀ j, v (y j) ≤ m) (i : κ) : v ((B.map v.integer.subtype *ᵥ y) i) ≤ m := by
-  rw [mulVec_apply_eq_sum, ← mem_leSubmodule_iff]
-  refine (v.leSubmodule m).sum_mem fun j _ ↦ ?_
-  rw [Matrix.map_apply, Subring.subtype_apply, ← smul_eq_mul, ← Subring.smul_def]
-  exact (v.leSubmodule m).smul_mem (B i j) (mem_leSubmodule_iff.2 (hy j))
-
-variable [DecidableEq ι]
+  [Fintype ι] [DecidableEq ι] {R : Type*} [CommRing R] [Algebra R K]
 
 /-- **A finitely generated stable lattice is integral.** Let `σ` raise valuations to the power
 `q > 1`, and let `A ∈ GL_n(O)`. Let `R` be a ring whose image in `K` is integral, for instance `O`
