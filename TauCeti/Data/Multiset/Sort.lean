@@ -28,7 +28,8 @@ Sorting `a ::ₘ s` inserts `a` into the sorted list of `s` at its place
 (`Multiset.sort_cons_eq_orderedInsert`). This is how a generator multiplied onto an ordered
 monomial moves into position.
 
-Filtering commutes with sorting (`Multiset.filter_sort`), and in a commutative monoid a product
+Filtering commutes with sorting (`Multiset.filter_sort`), counting along the sorted list counts in
+the multiset (`Multiset.countP_sort`), and in a commutative monoid a product
 (or sum) over the sorted list of a multiset is the product (or sum) over the multiset itself
 (`Multiset.prod_map_sort`, `Multiset.sum_map_sort`).
 
@@ -91,6 +92,13 @@ theorem sort_cons_eq_orderedInsert (a : α) (s : Multiset α) :
 theorem filter_sort (p : α → Prop) [DecidablePred p] (s : Multiset α) :
     (s.sort r).filter p = (s.filter p).sort r :=
   (eq_sort_iff r).2 ⟨(pairwise_sort s r).filter _, by rw [← filter_coe, sort_eq]⟩
+
+/-- Counting the entries of the sorted list of a multiset that satisfy `p` counts the elements of
+the multiset that satisfy `p`. -/
+@[simp]
+theorem countP_sort (p : α → Prop) [DecidablePred p] (s : Multiset α) :
+    (s.sort r).countP (p ·) = countP p s := by
+  rw [← coe_countP, sort_eq]
 
 /-- In a commutative monoid, the product over the sorted list of a multiset is the product over
 the multiset. -/

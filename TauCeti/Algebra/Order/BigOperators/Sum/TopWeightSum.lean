@@ -9,7 +9,7 @@ public import Mathlib.Algebra.Order.Floor.Defs
 public import Mathlib.Algebra.Order.Group.Multiset
 public import Mathlib.Data.Multiset.Sort
 public import Mathlib.Topology.Algebra.Ring.Real
-import TauCeti.Data.List.Sort
+import TauCeti.Algebra.Order.BigOperators.Group.List
 import TauCeti.Data.Multiset.Sort
 
 /-!
@@ -314,19 +314,6 @@ theorem topWeightSum_def :
 private theorem topWeightSum_eq_rampSum : s.topWeightSum x = rampSum (s.sort (· ≥ ·)) x := by
   rw [topWeightSum_def, rampSum, length_sort]
 
-/-- Counting with a predicate on a multiset is counting along its sorted list. -/
-private theorem countP_eq_countP_sort (p : ℤ → Prop) [DecidablePred p] :
-    countP p s = (s.sort (· ≥ ·)).countP (p ·) := by
-  conv_lhs => rw [← sort_eq s (· ≥ ·)]
-  rw [coe_countP]
-
-/-- The sum of the entries satisfying a predicate `p` is the same for a multiset and for its
-sorted list. -/
-private theorem sum_filter_eq_sum_filter_sort (p : ℤ → Prop) [DecidablePred p] :
-    (s.filter p).sum = ((s.sort (· ≥ ·)).filter (p ·)).sum := by
-  conv_lhs => rw [← sort_eq s (· ≥ ·)]
-  rw [filter_coe, sum_coe]
-
 /-- The top-weight sum of no weights is zero. -/
 @[simp]
 theorem topWeightSum_zero : topWeightSum 0 = 0 := by
@@ -390,6 +377,7 @@ theorem topWeightSum_eq_sum_take_floor_add {x : ℝ} (hx : 0 ≤ x) :
   rwa [add_sub_cancel, topWeightSum_natCast] at h
 
 /-- The top-weight sum is continuous. -/
+@[fun_prop]
 theorem continuous_topWeightSum : Continuous s.topWeightSum := by
   have : s.topWeightSum = fun x : ℝ ↦
       ∑ j ∈ Finset.range (card s), ((s.sort (· ≥ ·)).getD j 0 : ℝ) * max 0 (min 1 (x - j)) :=
@@ -402,7 +390,7 @@ the number `A` of positive weights and the multiplicity `h^0` of the weight `0`.
 theorem monotoneOn_topWeightSum :
     MonotoneOn s.topWeightSum (Set.Iic (countP (0 ≤ ·) s : ℝ)) := by
   have h := monotoneOn_rampSum (pairwise_sort s (· ≥ ·))
-  rw [countP_eq_countP_sort]
+  rw [← countP_sort (· ≥ ·)]
   intro x hx y hy hxy
   rw [topWeightSum_eq_rampSum, topWeightSum_eq_rampSum]
   exact h hx hy hxy
@@ -412,7 +400,7 @@ weights. -/
 theorem strictMonoOn_topWeightSum :
     StrictMonoOn s.topWeightSum (Set.Icc 0 (countP (0 < ·) s : ℝ)) := by
   have h := strictMonoOn_rampSum (pairwise_sort s (· ≥ ·))
-  rw [countP_eq_countP_sort]
+  rw [← countP_sort (· ≥ ·)]
   intro x hx y hy hxy
   rw [topWeightSum_eq_rampSum, topWeightSum_eq_rampSum]
   exact h hx hy hxy
@@ -420,15 +408,15 @@ theorem strictMonoOn_topWeightSum :
 /-- At the number `A` of positive weights, the top-weight sum is the sum `B` of the positive
 weights. -/
 theorem topWeightSum_countP_pos : s.topWeightSum (countP (0 < ·) s) = (s.filter (0 < ·)).sum := by
-  rw [topWeightSum_eq_rampSum, countP_eq_countP_sort, sum_filter_eq_sum_filter_sort,
-    rampSum_countP_pos (pairwise_sort s (· ≥ ·))]
+  rw [topWeightSum_eq_rampSum, ← countP_sort (· ≥ ·),
+    rampSum_countP_pos (pairwise_sort s (· ≥ ·)), filter_sort, ← sum_coe, sort_eq]
 
 /-- At the number `A + h^0` of nonnegative weights, the top-weight sum is still the sum `B` of
 the positive weights. -/
 theorem topWeightSum_countP_nonneg :
     s.topWeightSum (countP (0 ≤ ·) s) = (s.filter (0 < ·)).sum := by
-  rw [topWeightSum_eq_rampSum, countP_eq_countP_sort, sum_filter_eq_sum_filter_sort,
-    rampSum_countP_nonneg (pairwise_sort s (· ≥ ·))]
+  rw [topWeightSum_eq_rampSum, ← countP_sort (· ≥ ·),
+    rampSum_countP_nonneg (pairwise_sort s (· ≥ ·)), filter_sort, ← sum_coe, sort_eq]
 
 /-- Adding a weight `a` at least as large as all the others: the top-weight sum of `a ::ₘ s` is
 `a` times the ramp on `[0, 1]` plus the top-weight sum of `s` shifted by one. -/
