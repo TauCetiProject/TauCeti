@@ -13,8 +13,10 @@ public import TauCeti.Statistics.Bayes.MetropolisHastings
 
 Let `π` be a probability on a finite state space and `q` a proposal matrix. Many Markov chains
 reversible with respect to `π` propose a move from `x` to `y` with probability `q x y` and accept
-it with some probability, for example with the acceptance of Metropolis, `min 1 r`, or with that of
-Barker, `r / (1 + r)`, where `r = π y q y x / (π x q x y)`. Among those with `1 - P + Π` invertible,
+it with some probability. The Metropolis acceptance is `min 1 (π y q y x / (π x q x y))` if the flux
+`π x q x y` of the proposal from `x` to `y` is not zero, and `1` if it is zero
+(`TauCeti.metropolisAcceptance`). Barker's acceptance is `π y q y x / (π x q x y + π y q y x)`, and
+`0` if both fluxes are zero, as Lean divides by zero. Among the chains with `1 - P + Π` invertible,
 for instance the irreducible ones, the Metropolis–Hastings chain has the smallest asymptotic
 variance, for every observable. Here `P` is the transition matrix and `Π` the matrix with all rows
 `π`. If `1 - P + Π` is singular, `ProbabilityTheory.Kernel.asymptoticVariance` is a junk value and

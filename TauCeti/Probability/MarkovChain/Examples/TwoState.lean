@@ -50,11 +50,12 @@ invariance, detailed balance, Kac's formula and convergence in total variation.
   `twoStateChain_meanReturnTime_true`).
 
 The absorbing chain `absorbingChain p` is the case `a = 1 - p`, `b = 0`
-(`absorbingChain_eq_twoStateChain`). Every accept–reject kernel on `Bool` is a two-state chain, with
-the products of its proposal and acceptance probabilities as `a` and `b`
-(`acceptRejectKernel_eq_twoStateChain`). For `a = b = 1` the chain always switches: its invariant
-law is uniform, yet started at `false` the distance to equilibrium is `1` at every time, so the
-aperiodicity hypothesis of the convergence theorem cannot be dropped.
+(`absorbingChain_eq_twoStateChain`). An accept–reject kernel on `Bool` is a two-state chain if the
+products `q false true * acc false true` and `q true false * acc true false` of proposal and
+acceptance lie in `[0, 1]`; they are then `a` and `b` (`acceptRejectKernel_eq_twoStateChain`). For
+`a = b = 1` the chain always switches: its invariant law is uniform, yet started at `false` the
+distance to equilibrium is `1` at every time, so the aperiodicity hypothesis of the convergence
+theorem cannot be dropped.
 
 ## References
 
@@ -126,8 +127,9 @@ theorem absorbingChain_eq_twoStateChain (p : unitInterval) :
   · simp [bernoulliMeasure_def, add_comm]
   · simp
 
-/-- An accept–reject kernel on two states is the two-state chain with its probabilities of
-moving. -/
+/-- An accept–reject kernel on two states whose products `a` and `b` of proposal and acceptance off
+the diagonal lie in `[0, 1]` is the two-state chain with these probabilities of moving. The entries
+of `q` and `acc` are otherwise arbitrary real numbers. -/
 theorem acceptRejectKernel_eq_twoStateChain {q : Matrix Bool Bool ℝ} {acc : Bool → Bool → ℝ}
     {a b : unitInterval} (ha : q false true * acc false true = a)
     (hb : q true false * acc true false = b) :

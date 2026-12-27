@@ -16,7 +16,7 @@ import TauCeti.Topology.UnitInterval.Half
 
 * Two states of masses `1/3` and `2/3`, with the proposal that always moves. The
   Metropolis–Hastings chain leaves the light state with probability `1` and the heavy one with
-  probability `1/2`. With Barker's acceptance `r / (1 + r)` these probabilities are `2/3` and `1/3`.
+  probability `1/2`. With Barker's acceptance these probabilities are `2/3` and `1/3`.
   For the indicator of the light state the asymptotic variances are `2/27` and `2/9`.
 * The chain that never moves satisfies all hypotheses of the optimality theorem except that
   `1 - P + Π` is invertible. For the uniform law and the same proposal, the
@@ -43,7 +43,10 @@ def move (p : ℝ) : Matrix Bool Bool ℝ := fun x y ↦ if x = y then 1 - p els
 /-- The entries of `move p`. -/
 theorem move_apply (p : ℝ) (x y : Bool) : move p x y = if x = y then 1 - p else p := (rfl)
 
-/-- **Barker's acceptance** `r / (1 + r)` for `r = π y q y x / (π x q x y)`. -/
+/-- **Barker's acceptance** `π y q y x / (π x q x y + π y q y x)`, the share of the flux from `y` to
+`x` in the sum of both fluxes of the proposal. If `π x q x y ≠ 0`, it is `r / (1 + r)` for
+`r = π y q y x / (π x q x y)`. If `π x q x y = 0`, it is `1` for `π y q y x ≠ 0`, and `0` if both
+fluxes are zero, as Lean divides by zero. -/
 def barkerAcceptance (π : Bool → ℝ) (q : Matrix Bool Bool ℝ) (x y : Bool) : ℝ :=
   π y * q y x / (π x * q x y + π y * q y x)
 
