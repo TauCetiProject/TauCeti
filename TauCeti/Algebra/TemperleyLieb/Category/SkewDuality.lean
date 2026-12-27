@@ -48,12 +48,6 @@ universe u
 
 variable {R : Type u} [CommRing R] {δ : R}
 
-private theorem parityTwist_app_self (X : TLCat R δ) :
-    ((parityTwist R δ).app X X X).hom = (((-1) ^ X.as : Rˣ) : R) • 𝟙 _ := by
-  have h : Even (X.as * X.as * X.as) ↔ Even X.as := by simp [Nat.even_mul]
-  rw [parityTwist_app_hom, neg_one_pow_congr h]
-  rcases Nat.even_or_odd X.as with hX | hX <;> simp [hX.neg_one_pow]
-
 /-! ### The cup and the negative of the cap without the twist -/
 
 /-- The circle of the cup and the negative of the cap is `-δ`. -/

@@ -7,9 +7,9 @@ module
 
 public import Mathlib.CategoryTheory.Monoidal.Rigid.Basic
 public import TauCeti.CategoryTheory.Monoidal.InvolutionTwist
-import Mathlib.Tactic.CategoryTheory.Monoidal.Basic
 import Mathlib.Tactic.Module
 import TauCeti.CategoryTheory.Monoidal.Rigid.Mate
+import TauCeti.CategoryTheory.Monoidal.Rigid.Triangle
 
 /-!
 # Duals in a monoidal category with twisted associator
@@ -19,7 +19,8 @@ exact pairing `η : 𝟙 ⟶ X ⊗ Y`, `ε : Y ⊗ X ⟶ 𝟙` of `C` need not b
 since the associator occurs in the triangle identities. If the triangle identity on `X` holds in
 the twisted category for `η` and some `ε' : Y ⊗ X ⟶ 𝟙`, then so does the one on `Y`, and `η` and
 `ε'` are an exact pairing of the twisted category
-(`TauCeti.AssociatorTwist.exactPairingOfEvaluation`). This file corrects the evaluation in two
+(`TauCeti.AssociatorTwist.exactPairingOfEvaluation`), by
+`Quiver.Hom.coevaluation_comp_whiskerLeft_triangle`. This file corrects the evaluation in two
 cases, for a linear category `C`.
 
 * The twist is multiplication by a unit `u` on `X ⊗ Y ⊗ X`. Then `η` and `u⁻¹ • ε` are an exact
@@ -31,8 +32,6 @@ cases, for a linear category `C`.
 
 ## Main declarations
 
-* `TauCeti.coevaluation_comp_whiskerLeft_triangle`: in any monoidal category, the triangle identity
-  on `X` implies that the coevaluation absorbs the composite of the one on `Y`.
 * `TauCeti.AssociatorTwist.exactPairingOfEvaluation`: the pairing given by a corrected evaluation.
 * `TauCeti.AssociatorTwist.exactPairingOfSmul`: the pairing for a scalar twist.
 * `TauCeti.AssociatorTwist.ofInvolutionExactPairing`: the pairing for the twist by an involution.
@@ -57,17 +56,6 @@ namespace TauCeti
 
 variable {C : Type u} [Category.{v} C] [MonoidalCategory C]
 
-/-- If `η` and `ε` satisfy the triangle identity on `X`, then `η` absorbs the composite of the
-triangle identity on `Y`, as an endomorphism of `Y`. -/
-theorem coevaluation_comp_whiskerLeft_triangle {X Y : C} (η : 𝟙_ C ⟶ X ⊗ Y) (ε : Y ⊗ X ⟶ 𝟙_ C)
-    (h : η ▷ X ≫ (α_ X Y X).hom ≫ X ◁ ε = (λ_ X).hom ≫ (ρ_ X).inv) :
-    η ≫ X ◁ ((ρ_ Y).inv ≫ Y ◁ η ≫ (α_ Y X Y).inv ≫ ε ▷ Y ≫ (λ_ Y).hom) = η := by
-  calc
-    _ = 𝟙 _ ⊗≫ (η ▷ 𝟙_ C ≫ (X ⊗ Y) ◁ η) ⊗≫ X ◁ ε ▷ Y ⊗≫ 𝟙 _ := by monoidal
-    _ = 𝟙 _ ⊗≫ (𝟙_ C ◁ η ≫ η ▷ (X ⊗ Y)) ⊗≫ X ◁ ε ▷ Y ⊗≫ 𝟙 _ := by rw [whisker_exchange]
-    _ = η ⊗≫ (η ▷ X ≫ (α_ X Y X).hom ≫ X ◁ ε) ▷ Y ⊗≫ 𝟙 _ := by monoidal
-    _ = η := by rw [h]; monoidal
-
 namespace AssociatorTwist
 
 section Evaluation
@@ -81,8 +69,9 @@ private theorem evaluation_triangle :
   have e : (ρ_ Y).inv ≫ Y ◁ η_ X Y ≫ ((w.app Y X Y).inv ≫ (α_ Y X Y).inv) ≫ ε' ▷ Y ≫
       (λ_ Y).hom = 𝟙 Y := by
     -- The data of the twisted category are those of `C`, with the associator of `associator_hom`.
-    have t := coevaluation_comp_whiskerLeft_triangle (C := w.Twisted) (X := w.toTwisted.obj X)
-      (Y := w.toTwisted.obj Y) (by exact η_ X Y) (by exact ε') (by exact h)
+    have t := Quiver.Hom.coevaluation_comp_whiskerLeft_triangle (C := w.Twisted)
+      (X := w.toTwisted.obj X) (Y := w.toTwisted.obj Y) (by exact η_ X Y) (by exact ε')
+      (by exact h)
     refine ExactPairing.rightDualHom_ext (X := X) ?_
     rw [MonoidalCategory.whiskerLeft_id, Category.comp_id]
     exact t
@@ -182,30 +171,6 @@ variable {z : 𝟭 C ⟶ 𝟭 C} [NatTrans.IsMonoidal z] (hz : z ≫ z = 𝟙 _)
 
 include hz
 
-/-- The product of the projection onto the odd part of `X ⊗ Y` and the one onto `X` tensor the odd
-part of `Y` is the projection onto the even part of `X` tensor the odd part of `Y`. -/
-private theorem oddPart_tensor_comp_id_tensorHom (X Y : C) :
-    oddPart R z (X ⊗ Y) ≫ (𝟙 X ⊗ₘ oddPart R z Y) =
-      (𝟙 X ⊗ₘ oddPart R z Y) - (oddPart R z X ⊗ₘ oddPart R z Y) := by
-  simp only [oddPart_tensor, Preadditive.add_comp, Linear.smul_comp, tensorHom_comp_tensorHom,
-    oddPart_comp_oddPart R hz, Category.id_comp, Category.comp_id]
-  module
-
-/-- The coevaluation vanishes on the even part of `X` tensor the odd part of `Y`, since the unit
-object is even. -/
-private theorem coevaluation_comp_id_tensorHom_oddPart :
-    η_ X Y ≫ (𝟙 X ⊗ₘ oddPart R z Y) = η_ X Y ≫ (oddPart R z X ⊗ₘ oddPart R z Y) := by
-  rw [← sub_eq_zero, ← Preadditive.comp_sub, ← oddPart_tensor_comp_id_tensorHom R hz,
-    reassoc_of% oddPart_naturality R (z := z) (η_ X Y), oddPart_tensorUnit, Limits.zero_comp]
-
-/-- The evaluation vanishes on the even part of `Y` tensor the odd part of `X`. -/
-private theorem id_tensorHom_oddPart_comp_evaluation :
-    (𝟙 Y ⊗ₘ oddPart R z X) ≫ ε_ X Y = (oddPart R z Y ⊗ₘ oddPart R z X) ≫ ε_ X Y := by
-  rw [← sub_eq_zero, ← Preadditive.sub_comp, ← oddPart_tensor_comp_id_tensorHom R hz,
-    ← oddPart_naturality R (z := z) (𝟙 Y ⊗ₘ oddPart R z X), Category.assoc,
-    ← oddPart_naturality R (z := z) (ε_ X Y), oddPart_tensorUnit, Limits.comp_zero,
-    Limits.comp_zero]
-
 /-- After the coevaluation, the twist on `X ⊗ Y ⊗ X` is the sign on the odd parts of `Y` and the
 second `X`. -/
 private theorem coevaluation_whiskerRight_comp_ofInvolution_app :
@@ -215,7 +180,7 @@ private theorem coevaluation_whiskerRight_comp_ofInvolution_app :
       η_ X Y ▷ X ≫ (α_ X Y X).hom ≫ X ◁ (oddPart R z Y ⊗ₘ oddPart R z X) := by
     rw [← id_tensorHom, ← associator_naturality, ← associator_naturality, ← tensorHom_id,
       tensorHom_comp_tensorHom_assoc, tensorHom_comp_tensorHom_assoc,
-      coevaluation_comp_id_tensorHom_oddPart R hz]
+      comp_id_tensorHom_oddPart R hz]
   simp only [ofInvolution_app_hom, NatTrans.oddScale_def, MonoidalPreadditive.whiskerLeft_add,
     MonoidalLinear.whiskerLeft_smul, MonoidalCategory.whiskerLeft_id, Preadditive.comp_add,
     Linear.comp_smul, h, show (-1 - 1 : R) = -2 by norm_num]
@@ -263,7 +228,7 @@ theorem ofInvolutionExactPairing_evaluation_of_odd (hX : z.app X = -𝟙 X) :
       (-ε_ X Y : Y ⊗ X ⟶ 𝟙_ C) := by
   have h : NatTrans.oddScale z (-1 : R) Y X ≫ ε_ X Y = -ε_ X Y := by
     rw [NatTrans.oddScale_def, Preadditive.add_comp, Linear.smul_comp,
-      ← id_tensorHom_oddPart_comp_evaluation R hz, oddPart_eq_id_of_app_eq_neg_id R hX,
+      ← id_tensorHom_oddPart_comp R hz, oddPart_eq_id_of_app_eq_neg_id R hX,
       id_tensorHom_id, Category.id_comp]
     module
   exact (ofInvolutionExactPairing_evaluation R hz X Y).trans h
