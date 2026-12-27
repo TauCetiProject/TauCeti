@@ -57,7 +57,9 @@ the other.
   and converges lies in the skeleton.
 * `TauCeti.mem_flowDomain_of_mem_liouvilleSkeleton`: the forward trajectory of a point of the
   skeleton of a `C¹` vector field, complete or not, is defined for all `t ≥ 0`.
-* `TauCeti.isInvariant_liouvilleSkeleton`, `TauCeti.flowOf_mem_liouvilleSkeleton_iff`,
+* `TauCeti.flowOf_mem_liouvilleSkeleton_iff`: for any `C¹` field on a Hausdorff manifold,
+  `flowOf` preserves and reflects skeleton membership even when the field is incomplete.
+* `TauCeti.isInvariant_liouvilleSkeleton`,
   `TauCeti.image_flowOf_liouvilleSkeleton`: the skeleton of a complete `C¹` vector field is
   invariant under its flow.
 * `TauCeti.liouvilleSkeleton_dilation`: the skeleton of the dilation field `x ↦ c • x`, `c > 0`,

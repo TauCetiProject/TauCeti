@@ -85,7 +85,8 @@ theorem mk_mem_liouvilleBoundaryAtInfinity_iff [IsManifold I 1 M] [T2Space M]
   rw [← ha, flowOf_flowOf hZ hc]
   exact ht
 
-/-- If forward flow preserves membership at a point, the point itself tests its direction. -/
+/-- For a complete C¹ field, a point tests membership of its direction in the boundary
+at infinity if forward flow preserves and reflects membership at that point. -/
 theorem mk_mem_liouvilleBoundaryAtInfinity_iff_of_invariant [IsManifold I 1 M] [T2Space M]
     (hZ : ContMDiff I I.tangent 1 (T% Z))
     (hc : IsCompleteVectorField Z) (x : ↥(liouvilleSkeleton Z)ᶜ)
@@ -94,7 +95,8 @@ theorem mk_mem_liouvilleBoundaryAtInfinity_iff_of_invariant [IsManifold I 1 M] [
   rw [mk_mem_liouvilleBoundaryAtInfinity_iff hZ hc]
   exact (eventually_congr ((eventually_ge_atTop (0 : ℝ)).mono hs)).trans eventually_const
 
-/-- A trajectory eventually lies in an intersection exactly when it does so in each set. -/
+/-- For a complete C¹ field, the boundary at infinity of an intersection is the
+intersection of the boundaries at infinity. -/
 theorem liouvilleBoundaryAtInfinity_inter [IsManifold I 1 M] [T2Space M]
     (hZ : ContMDiff I I.tangent 1 (T% Z))
     (hc : IsCompleteVectorField Z) :
@@ -104,7 +106,8 @@ theorem liouvilleBoundaryAtInfinity_inter [IsManifold I 1 M] [T2Space M]
   obtain ⟨x, rfl⟩ := IdealContactBoundary.mk_surjective q
   simp only [mem_inter_iff, mk_mem_liouvilleBoundaryAtInfinity_iff hZ hc, eventually_and]
 
-/-- The boundary is the quotient image of the cylindrical part outside a compact set.
+/-- For a complete C¹ field, the boundary at infinity is the quotient image of the
+cylindrical part outside the exceptional region.
 It suffices that points of the set starting outside the exceptional region stay in the set
 for all forward time. The exceptional region may be any subset of a compact set. -/
 theorem liouvilleBoundaryAtInfinity_eq_image [IsManifold I 1 M] [T2Space M]
@@ -189,7 +192,8 @@ theorem eventually_mem_iff_of_isCylindricalAtInfinity (hs : IsCylindricalAtInfin
     eventually_congr he, eventually_const]
   exact he
 
-/-- Complementing a cylindrical set complements its directions at infinity. -/
+/-- For a complete C¹ field, complementing a cylindrical set complements its
+directions at infinity. -/
 theorem liouvilleBoundaryAtInfinity_compl (hs : IsCylindricalAtInfinity Z s) :
     liouvilleBoundaryAtInfinity Z sᶜ = (liouvilleBoundaryAtInfinity Z s)ᶜ := by
   ext q
@@ -199,7 +203,8 @@ theorem liouvilleBoundaryAtInfinity_compl (hs : IsCylindricalAtInfinity Z s) :
     fun _ ht ↦ not_congr ht)).trans eventually_const
 
 omit hc in
-/-- The boundary distributes over a union if just the first set is cylindrical. -/
+/-- Even for an incomplete C¹ field, the boundary at infinity distributes over a union
+if the first set is cylindrical. -/
 theorem liouvilleBoundaryAtInfinity_union (hs : IsCylindricalAtInfinity Z s) :
     liouvilleBoundaryAtInfinity Z (s ∪ u) =
       liouvilleBoundaryAtInfinity Z s ∪ liouvilleBoundaryAtInfinity Z u := by
@@ -214,8 +219,8 @@ theorem liouvilleBoundaryAtInfinity_union (hs : IsCylindricalAtInfinity Z s) :
   · exact Or.inr (mem_liouvilleBoundaryAtInfinity_iff.mpr
       ⟨x, (hx.and he).mono fun _ ht ↦ ht.1.resolve_left (mt ht.2.mp ha), rfl⟩)
 
-/-- If the skeleton lies in a compact set, two cylindrical sets have the same ideal
-boundary precisely when they agree outside some compact set. -/
+/-- For a complete C¹ field whose skeleton lies in a compact set, two cylindrical sets
+have the same boundary at infinity precisely when they agree outside some compact set. -/
 theorem liouvilleBoundaryAtInfinity_eq_iff
     (hK : (liouvilleSkeleton Z)ᶜ ∈ cocompact M)
     (hs : IsCylindricalAtInfinity Z s)
