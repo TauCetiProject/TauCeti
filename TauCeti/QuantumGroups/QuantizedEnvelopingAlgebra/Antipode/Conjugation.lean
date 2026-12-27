@@ -67,7 +67,7 @@ theorem antipodeSqEquiv_eq_conjK_iff {q : K} (hq : q ≠ 0) {y : Y} :
       ∀ i, q ^ D.pairing (D.root i) y = (q ^ D.symmetrizer i) ^ 2 := by
   refine ⟨fun h i => ?_, antipodeSqEquiv_eq_conjK D q⟩
   have hi := DFunLike.congr_fun h (f D q i)
-  rw [antipodeSqEquiv_f, conjK_apply, k_mul_f_mul_k_neg, map_neg, neg_neg] at hi
-  exact (smul_left_injective K (f_ne_zero D hq i) hi).symm
+  rw [antipodeSqEquiv_f, conjK_apply] at hi
+  simpa using ((k_mul_f_mul_k_neg_eq_smul_iff D hq (-y) i _).1 hi.symm).symm
 
 end TauCeti.QuantizedEnvelopingAlgebra

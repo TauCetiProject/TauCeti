@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.Coalgebra.GroupLike
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Hopf
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Antipode.Conjugation
 
@@ -15,7 +14,8 @@ import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Antipode.Conjugation
 Let `U_R = R ⊗_A U_A` be the specialized integral form of a Cartan datum, `A = ℤ[v, v⁻¹]`, with its
 Hopf algebra structure over `R` (`IsIntegralFormTensorSeparated D R`). Let `y` be a coweight with
 `⟨αᵢ, y⟩ = 2dᵢ` for every simple root `αᵢ`. Then `g = K_(-y)` is a pivotal element of `U_R`: it is
-group-like, and `S²(x) = g x g⁻¹` for every `x`.
+group-like (`TauCeti.QuantizedEnvelopingAlgebra.isGroupLikeElem_specializedK`), and
+`S²(x) = g x g⁻¹` for every `x`.
 
 If `y` represents `2ρ` (`TauCeti.CartanDatum.IsTwoRho`), the hypothesis is
 `TauCeti.CartanDatum.IsTwoRho.pairing_root`, and `g` is the standard pivotal element `K_(-2ρ)`. The
@@ -23,8 +23,6 @@ hypothesis on the pairings alone fixes `y` up to coweights orthogonal to every r
 
 ## Main results
 
-* `TauCeti.QuantizedEnvelopingAlgebra.isGroupLikeElem_specializedK`: `K_y` is group-like in `U_R`,
-  for every `y`.
 * `TauCeti.QuantizedEnvelopingAlgebra.antipode_antipode_integralFormBaseChange`:
   `S²(x) = K_(-y) x K_y` in `U_R` if `⟨αᵢ, y⟩ = 2dᵢ` for all `i`.
 * `TauCeti.QuantizedEnvelopingAlgebra.antipode_antipode_eq_specializedKUnitsHom_conj`: the same with
@@ -43,10 +41,6 @@ namespace TauCeti.QuantizedEnvelopingAlgebra
 
 variable {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y] [DecidableEq ι] (D : CartanDatum ι X Y)
   (R : Type*) [CommRing R] [Algebra ℤ[T;T⁻¹] R] [IsIntegralFormTensorSeparated D R]
-
-/-- `K_y` is group-like in `U_R`. -/
-theorem isGroupLikeElem_specializedK (y : Y) : IsGroupLikeElem R (specializedK D R y) :=
-  ⟨counit_specializedK D R y, comul_specializedK D R y⟩
 
 /-- If `⟨αᵢ, y⟩ = 2dᵢ` for all `i`, the square of the antipode of `U_R` is conjugation by
 `K_(-y)`. -/
