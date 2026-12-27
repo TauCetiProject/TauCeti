@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Module.Torsion.Basic
 public import Mathlib.LinearAlgebra.FreeModule.Basic
 public import Mathlib.RingTheory.LocalRing.MaximalIdeal.Basic
 public import Mathlib.RingTheory.Localization.FractionRing
+import Mathlib.Algebra.Group.PowIterate
 import TauCeti.Algebra.Module.Submodule.RestrictScalars
 import TauCeti.LinearAlgebra.Basis.ExtendedIdeal
 import TauCeti.LinearAlgebra.LinearIndependent.Quotient.SMul
@@ -39,6 +40,12 @@ integrable module, has crystal bases for the operators defined by its own string
 
 * `TauCeti.IsCrystalBasis.comp_index`: restriction to fewer operators.
 * `TauCeti.IsCrystalBasis.symm`: the definition is symmetric in the `Fₖ` and `Eₖ`.
+* `TauCeti.IsCrystalBasis.F_sub_mem_iff_of_sub_mem`,
+  `TauCeti.IsCrystalBasis.E_sub_mem_iff_of_sub_mem`: the congruences `Fₖ x ≡ y` and `Eₖ x ≡ y`
+  modulo `𝔪 L` depend only on the classes of `x` and `y`.
+* `TauCeti.IsCrystalBasis.pow_F_mem_iff_of_sub_mem`,
+  `TauCeti.IsCrystalBasis.pow_E_mem_iff_of_sub_mem`: whether a power of an operator maps a vector
+  into `𝔪 L` depends only on the class of the vector modulo `𝔪 L`.
 * `TauCeti.IsCrystalBasis.index_eq_of_sub_mem`: if the `P_μ` are independent, then members of `P_μ`
   and `P_ν` that agree modulo `𝔪 L` and are nonzero modulo `𝔪 L` have `μ = ν`.
 * `TauCeti.IsCrystalBasis.of_congr`: the set `B` can be replaced by other representatives in the
@@ -170,6 +177,37 @@ theorem E_mem_smul (h : IsCrystalBasis F E P L B) (k : κ) {x : V}
     (hx : x ∈ maximalIdeal O • L) : E k x ∈ maximalIdeal O • L :=
   h.symm.F_mem_smul k hx
 
+/-- The congruence `Fₖ x ≡ y` modulo `𝔪 L` depends only on the classes of `x` and `y`. -/
+theorem F_sub_mem_iff_of_sub_mem (h : IsCrystalBasis F E P L B) (k : κ) {x x' y y' : V}
+    (hx : x - x' ∈ maximalIdeal O • L) (hy : y - y' ∈ maximalIdeal O • L) :
+    F k x - y ∈ maximalIdeal O • L ↔ F k x' - y' ∈ maximalIdeal O • L := by
+  have hF : F k x - F k x' ∈ maximalIdeal O • L := by
+    simpa only [map_sub] using h.F_mem_smul k hx
+  rw [← Submodule.Quotient.eq, ← Submodule.Quotient.eq, (Submodule.Quotient.eq _).mpr hF,
+    (Submodule.Quotient.eq _).mpr hy]
+
+/-- The congruence `Eₖ x ≡ y` modulo `𝔪 L` depends only on the classes of `x` and `y`. -/
+theorem E_sub_mem_iff_of_sub_mem (h : IsCrystalBasis F E P L B) (k : κ) {x x' y y' : V}
+    (hx : x - x' ∈ maximalIdeal O • L) (hy : y - y' ∈ maximalIdeal O • L) :
+    E k x - y ∈ maximalIdeal O • L ↔ E k x' - y' ∈ maximalIdeal O • L :=
+  h.symm.F_sub_mem_iff_of_sub_mem k hx hy
+
+/-- If `x ≡ y` modulo `𝔪 L`, then `Fₖʲ x ∈ 𝔪 L` exactly when `Fₖʲ y ∈ 𝔪 L`. -/
+theorem pow_F_mem_iff_of_sub_mem (h : IsCrystalBasis F E P L B) (k : κ) {x y : V}
+    (hxy : x - y ∈ maximalIdeal O • L) (j : ℕ) :
+    (F k ^ j) x ∈ maximalIdeal O • L ↔ (F k ^ j) y ∈ maximalIdeal O • L := by
+  have hj : (F k ^ j) x - (F k ^ j) y ∈ maximalIdeal O • L := by
+    rw [← map_sub, pow_apply_eq_iterate]
+    exact Set.MapsTo.iterate (s := ((maximalIdeal O • L : Submodule O V) : Set V))
+      (fun _ => h.F_mem_smul k) j hxy
+  exact ⟨fun hx => by simpa using sub_mem hx hj, fun hy => by simpa using add_mem hj hy⟩
+
+/-- If `x ≡ y` modulo `𝔪 L`, then `Eₖʲ x ∈ 𝔪 L` exactly when `Eₖʲ y ∈ 𝔪 L`. -/
+theorem pow_E_mem_iff_of_sub_mem (h : IsCrystalBasis F E P L B) (k : κ) {x y : V}
+    (hxy : x - y ∈ maximalIdeal O • L) (j : ℕ) :
+    (E k ^ j) x ∈ maximalIdeal O • L ↔ (E k ^ j) y ∈ maximalIdeal O • L :=
+  h.symm.pow_F_mem_iff_of_sub_mem k hxy j
+
 /-- `𝔪 L` is the sum of its intersections with the `P_μ`. -/
 theorem smul_le_iSup (h : IsCrystalBasis F E P L B) :
     maximalIdeal O • L ≤ ⨆ μ, maximalIdeal O • L ⊓ (P μ).restrictScalars O := by
@@ -251,6 +289,20 @@ private theorem mem_maximalIdeal_of_image {W : Type*} [AddCommGroup W] [Module K
     rwa [← Finsupp.linearCombination_apply, hsum, Finsupp.linearCombination_apply]) (g b)
   rwa [Finsupp.mapDomain_apply_of_injective g.injective] at key
 
+/-- If `B` and `B'` have the same classes modulo `𝔪 L`, then modulo `𝔪 L` every `Fₖ` maps `B'` to
+`B' ∪ {0}`. -/
+private theorem F_mem_or_exists_of_congr (h : IsCrystalBasis F E P L B) {B' : Set V}
+    (hB' : ∀ b' ∈ B', ∃ b ∈ B, b' - b ∈ maximalIdeal O • L)
+    (hB : ∀ b ∈ B, ∃ b' ∈ B', b' - b ∈ maximalIdeal O • L) (k : κ) (b' : V) (hb' : b' ∈ B') :
+    F k b' ∈ maximalIdeal O • L ∨ ∃ c' ∈ B', F k b' - c' ∈ maximalIdeal O • L := by
+  obtain ⟨b, hb, hbb'⟩ := hB' b' hb'
+  refine (h.F_mem_or_exists k b hb).imp (fun hz => ?_) ?_
+  · simpa using
+      (h.F_sub_mem_iff_of_sub_mem k (y := 0) (y' := 0) hbb' (by simp)).mpr (by simpa using hz)
+  · rintro ⟨c, hc, hbc⟩
+    obtain ⟨c', hc', hcc'⟩ := hB c hc
+    exact ⟨c', hc', (h.F_sub_mem_iff_of_sub_mem k hbb' hcc').mpr hbc⟩
+
 /-- **Change of representatives.** Let `(L, B)` be a crystal basis. Let `B'` be a set of members of
 the `P_μ` with the same classes modulo `𝔪 L` as `B`, in which different members have different
 classes. Then `(L, B')` is a crystal basis. -/
@@ -259,43 +311,26 @@ theorem of_congr (h : IsCrystalBasis F E P L B) {B' : Set V}
     (hB' : ∀ b' ∈ B', ∃ b ∈ B, b' - b ∈ maximalIdeal O • L)
     (hB : ∀ b ∈ B, ∃ b' ∈ B', b' - b ∈ maximalIdeal O • L)
     (hinj : ∀ b ∈ B', ∀ b' ∈ B', b - b' ∈ maximalIdeal O • L → b = b') :
-    IsCrystalBasis F E P L B' := by
-  have hiff {g : V →ₗ[K] V} (hg : ∀ x ∈ maximalIdeal O • L, g x ∈ maximalIdeal O • L)
-      {x y x' y' : V} (hx : x' - x ∈ maximalIdeal O • L) (hy : y' - y ∈ maximalIdeal O • L) :
-      g x' - y' ∈ maximalIdeal O • L ↔ g x - y ∈ maximalIdeal O • L := by
-    have hgx : g x' - g x ∈ maximalIdeal O • L := by simpa only [map_sub] using hg _ hx
-    rw [← Submodule.Quotient.eq, ← Submodule.Quotient.eq, (Submodule.Quotient.eq _).mpr hgx,
-      (Submodule.Quotient.eq _).mpr hy]
-  have hmaps {g : V →ₗ[K] V} (hg : ∀ x ∈ maximalIdeal O • L, g x ∈ maximalIdeal O • L)
-      (hgB : ∀ b ∈ B, g b ∈ maximalIdeal O • L ∨ ∃ c ∈ B, g b - c ∈ maximalIdeal O • L) :
-      ∀ b' ∈ B', g b' ∈ maximalIdeal O • L ∨ ∃ c' ∈ B', g b' - c' ∈ maximalIdeal O • L := by
-    intro b' hb'
+    IsCrystalBasis F E P L B' where
+  isFractionRing := h.isFractionRing
+  free := h.free
+  span_eq_top := h.span_eq_top
+  le_iSup := h.le_iSup
+  F_mem := h.F_mem
+  E_mem := h.E_mem
+  subset := fun b' hb' => by
     obtain ⟨b, hb, hbb'⟩ := hB' b' hb'
-    refine (hgB b hb).imp (fun hz => ?_) ?_
-    · simpa using (hiff hg (y := 0) (y' := 0) hbb' (by simp)).mpr (by simpa using hz)
-    · rintro ⟨c, hc, hbc⟩
-      obtain ⟨c', hc', hcc'⟩ := hB c hc
-      exact ⟨c', hc', (hiff hg hbb' hcc').mpr hbc⟩
-  exact {
-    isFractionRing := h.isFractionRing
-    free := h.free
-    span_eq_top := h.span_eq_top
-    le_iSup := h.le_iSup
-    F_mem := h.F_mem
-    E_mem := h.E_mem
-    subset := fun b' hb' => by
-      obtain ⟨b, hb, hbb'⟩ := hB' b' hb'
-      simpa using add_mem (Submodule.smul_le_right hbb') (h.subset hb)
-    exists_mem := hP
-    le_span_sup := h.le_span_sup_of_congr hB
-    mem_maximalIdeal_of_sum_mem := h.mem_maximalIdeal_of_congr hB' hinj
-    F_mem_or_exists k := hmaps (fun _ => h.F_mem_smul k) (h.F_mem_or_exists k)
-    E_mem_or_exists k := hmaps (fun _ => h.E_mem_smul k) (h.E_mem_or_exists k)
-    F_sub_mem_iff k b hb b' hb' := by
-      obtain ⟨c, hc, hbc⟩ := hB' b hb
-      obtain ⟨c', hc', hbc'⟩ := hB' b' hb'
-      rw [hiff (fun _ => h.F_mem_smul k) hbc hbc', hiff (fun _ => h.E_mem_smul k) hbc' hbc]
-      exact h.F_sub_mem_iff k c hc c' hc' }
+    simpa using add_mem (Submodule.smul_le_right hbb') (h.subset hb)
+  exists_mem := hP
+  le_span_sup := h.le_span_sup_of_congr hB
+  mem_maximalIdeal_of_sum_mem := h.mem_maximalIdeal_of_congr hB' hinj
+  F_mem_or_exists := h.F_mem_or_exists_of_congr hB' hB
+  E_mem_or_exists := h.symm.F_mem_or_exists_of_congr hB' hB
+  F_sub_mem_iff k b hb b' hb' := by
+    obtain ⟨c, hc, hbc⟩ := hB' b hb
+    obtain ⟨c', hc', hbc'⟩ := hB' b' hb'
+    rw [h.F_sub_mem_iff_of_sub_mem k hbc hbc', h.E_sub_mem_iff_of_sub_mem k hbc' hbc]
+    exact h.F_sub_mem_iff k c hc c' hc'
 
 /-! ### Transport -/
 

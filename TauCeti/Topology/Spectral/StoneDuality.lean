@@ -45,6 +45,8 @@ spectral map `X → Y` (`SpectralMap.compactOpensComapEquiv`).
   homomorphism of quasi-compact opens.
 * `SpectralMap.compactOpensComapEquiv`: spectral maps `X → Y` correspond to bounded lattice
   homomorphisms from the quasi-compact opens of `Y` to those of `X`.
+* `TauCeti.SpectralSpaceCat.isoLatticeSpectrum`: a spectral space is isomorphic to the spectrum of
+  its lattice of quasi-compact open sets.
 * `TauCeti.SpectralSpaceCat.compactOpensFunctor`: the functor sending a spectral space to its
   lattice of quasi-compact open sets.
 * `TauCeti.SpectralSpaceCat.stoneDuality`: Stone duality, the equivalence of the category of
@@ -384,3 +386,24 @@ def spectralSpaceCatFunctor : BddDistLat.{u}ᵒᵖ ⥤ SpectralSpaceCat.{u} wher
   map f := SpectralSpaceCat.ofHom (comap f.unop.hom)
 
 end TauCeti.LatticeSpectrum
+
+namespace TauCeti.SpectralSpaceCat
+
+/-- A spectral space is isomorphic to the spectrum of its lattice of quasi-compact open sets. -/
+noncomputable def isoLatticeSpectrum (X : SpectralSpaceCat.{u}) :
+    X ≅ of (LatticeSpectrum (CompactOpens X)) :=
+  isoOfHomeo (LatticeSpectrum.ofPointHomeomorph X)
+
+@[simp]
+theorem isoLatticeSpectrum_hom_apply (X : SpectralSpaceCat.{u}) (x : X) :
+    (isoLatticeSpectrum X).hom x = LatticeSpectrum.ofPoint x :=
+  (isoOfHomeo_hom_apply _ x).trans (LatticeSpectrum.ofPointHomeomorph_apply x)
+
+@[simp]
+theorem isoLatticeSpectrum_inv_apply (X : SpectralSpaceCat.{u})
+    (p : LatticeSpectrum (CompactOpens X)) :
+    (isoLatticeSpectrum X).inv p = (LatticeSpectrum.ofPointHomeomorph X).symm p :=
+  isoOfHomeo_inv_apply (Y := of (LatticeSpectrum (CompactOpens X)))
+    (LatticeSpectrum.ofPointHomeomorph X) p
+
+end TauCeti.SpectralSpaceCat
