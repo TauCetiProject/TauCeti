@@ -5,12 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.FunctorOfPoints
 public import TauCeti.Algebra.AlgebraicGroup.Reductive.Basic
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Central
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.Center
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.HarishChandra
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.PositiveReal
+import Mathlib.Analysis.Convex.PathConnected
 import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.CharacterLattice.Finite
+import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.SplitCenter
 import TauCeti.Algebra.AlgebraicGroup.RealCharacterSpace.Log.ExpHom
 import TauCeti.Algebra.AlgebraicGroup.Reductive.SplitCenter
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.KerProdEquiv
@@ -39,9 +42,13 @@ topological groups `G(𝔸_K)^1 × A_G(ℝ)^0 ≃ G(𝔸_K)`.
 * `TauCeti.AdelicPoints.splitComponent_le_center` and
   `TauCeti.AdelicPoints.finiteProjection_eq_one_of_mem_splitComponent`: it is central, and supported
   at the infinite places.
+* `TauCeti.AdelicPoints.isConnected_splitComponent`: it is connected.
+* `TauCeti.AdelicPoints.splitComponent_inf_normOne`: it meets `G(𝔸_K)^1` trivially.
 * `TauCeti.AdelicPoints.mem_splitComponent_iff_of_splitTorus`: the split component of a split torus.
 * `TauCeti.AdelicPoints.mem_splitComponent_laurentPolynomial_iff`: the split component of `𝔾ₘ` is
   the group of positive real ideles.
+* `TauCeti.AdelicPoints.mem_splitComponent_generalLinear_iff`: the split component of `GLₙ` is the
+  group of positive real scalar matrices.
 * `TauCeti.AdelicPoints.splitComponentSection`: the continuous section of `H_G` with image
   `A_G(ℝ)^0`.
 * `TauCeti.AdelicPoints.harishChandra_surjective`: the Harish-Chandra map is surjective.
@@ -62,7 +69,7 @@ public section
 noncomputable section
 
 open IsDedekindDomain NumberField TauCeti.CommHopfAlgCat
-open scoped NNReal
+open scoped NNReal LaurentPolynomial
 
 universe u
 
@@ -137,45 +144,109 @@ theorem finiteProjection_eq_one_of_mem_splitComponent {x : AdelicPoints (𝓞 K)
   rw [finiteProjection_def, ← BialgHom.mapDomain_mapValue_apply, ← finiteProjection_def, h1,
     map_one]
 
+/-- **The split component read off from a presentation of the split centre.** Let `f : H → T` be the
+surjective coordinate map of a closed subgroup `Spec T` of `G` which is the split centre of `G`. The
+split component consists of the images of the adelic points of `Spec T` at which every character
+takes a positive real value. -/
+theorem mem_splitComponent_iff_of_surjective {T : Type*} [CommRing T] [HopfAlgebra K T]
+    (f : H →ₐc[K] T) (hf : Function.Surjective f)
+    (hker : HopfIdeal.ker f = FiniteTypeCommHopfAlgCat.splitCenterDefiningIdeal H)
+    {x : AdelicPoints (𝓞 K) K H} :
+    x ∈ splitComponent H ↔ ∃ s : AdelicPoints (𝓞 K) K T,
+      (∀ χ : GroupLike K T, χ.characterValue (AdeleRing (𝓞 K) K) s ∈
+        (positiveRealIdele K).range) ∧ BialgHom.mapDomain f s = x := by
+  have hker' : HopfIdeal.kerOfSurjective f hf =
+      FiniteTypeCommHopfAlgCat.splitCenterDefiningIdeal H := by
+    rw [← hker]
+    ext y
+    rw [HopfIdeal.mem_kerOfSurjective, HopfIdeal.mem_ker]
+  rw [mem_splitComponent_iff, ← hker']
+  let e := HopfIdeal.kerLiftBialgEquiv f hf
+  constructor
+  · rintro ⟨s, hs, rfl⟩
+    refine ⟨BialgHom.mapDomain (BialgHom.ofClass e.symm) s, fun χ ↦ ?_,
+      WithConv.ofConv_injective (AlgHom.ext fun y ↦ ?_)⟩
+    · rw [GroupLike.characterValue_mapDomain]
+      exact hs _
+    · rw [BialgHom.mapDomain_apply_apply, BialgHom.mapDomain_apply_apply,
+        BialgHom.mapDomain_apply_apply]
+      exact congrArg s.ofConv (HopfIdeal.kerLiftBialgEquiv_symm_apply f hf y)
+  · rintro ⟨s, hs, rfl⟩
+    refine ⟨BialgHom.mapDomain (HopfIdeal.kerLiftBialgHom f hf) s, fun χ ↦ ?_, ?_⟩
+    · rw [GroupLike.characterValue_mapDomain]
+      exact hs _
+    · refine WithConv.ofConv_injective (AlgHom.ext fun y ↦ ?_)
+      rw [BialgHom.mapDomain_apply_apply, BialgHom.mapDomain_apply_apply,
+        BialgHom.mapDomain_apply_apply]
+      exact congrArg s.ofConv (HopfIdeal.kerLiftBialgHom_mk f hf y)
+
 /-- **The split component of a split torus** consists of the points at which every character takes a
 positive real value. -/
 theorem mem_splitComponent_iff_of_splitTorus (hH : splitTorusCommHopfAlgProperty K H)
     {x : AdelicPoints (𝓞 K) K H} :
     x ∈ splitComponent H ↔ ∀ χ : GroupLike K H,
       χ.characterValue (AdeleRing (𝓞 K) K) x ∈ (positiveRealIdele K).range := by
-  refine ⟨characterValue_mem_range_of_mem_splitComponent, fun h ↦ mem_splitComponent_iff.2 ?_⟩
-  have hbot := FiniteTypeCommHopfAlgCat.splitCenterDefiningIdeal_eq_bot_iff.2 hH
-  let f : H →ₐc[K] H ⧸ (FiniteTypeCommHopfAlgCat.splitCenterDefiningIdeal H).toIdeal :=
-    Bialgebra.Quotient.mkBialgHom _
-  have hf : Function.Bijective f :=
-    ⟨(injective_iff_map_eq_zero f).2 fun y hy ↦ by
-      have : y ∈ FiniteTypeCommHopfAlgCat.splitCenterDefiningIdeal H :=
-        Ideal.Quotient.eq_zero_iff_mem.1 hy
-      rwa [hbot, HopfIdeal.mem_bot] at this,
-      Bialgebra.Quotient.mkBialgHom_surjective _⟩
-  let e := BialgEquiv.ofBijective f hf
-  refine ⟨BialgHom.mapDomain (BialgHom.ofClass e.symm) x, fun χ ↦ ?_, ?_⟩
-  · rw [GroupLike.characterValue_mapDomain]
-    exact h _
-  · refine WithConv.ofConv_injective (AlgHom.ext fun y ↦ ?_)
-    rw [BialgHom.mapDomain_apply_apply, BialgHom.mapDomain_apply_apply]
-    exact congrArg x.ofConv (e.symm_apply_apply y)
+  have hker : HopfIdeal.ker (BialgHom.id K H) =
+      FiniteTypeCommHopfAlgCat.splitCenterDefiningIdeal H := by
+    rw [FiniteTypeCommHopfAlgCat.splitCenterDefiningIdeal_eq_bot_iff.2 hH]
+    ext y
+    rw [HopfIdeal.mem_ker, HopfIdeal.mem_bot, BialgHom.id_apply]
+  rw [mem_splitComponent_iff_of_surjective (BialgHom.id K H) Function.surjective_id hker]
+  simp
 
-open scoped LaurentPolynomial in
-/-- **The split component of `𝔾ₘ`** is the group of positive real ideles: the positive real numbers
-embedded diagonally at the infinite places. -/
-theorem mem_splitComponent_laurentPolynomial_iff {x : AdelicPoints (𝓞 K) K K[T;T⁻¹]} :
-    x ∈ splitComponent (K := K) ⟨_root_.CommHopfAlgCat.of K K[T;T⁻¹],
-        (finiteTypeCommHopfAlgProperty_iff _).2 inferInstance⟩ ↔
-      MultiplicativeGroup.pointsMulEquiv x ∈ (positiveRealIdele K).range := by
-  refine (mem_splitComponent_iff_of_splitTorus
-    (splitTorusCommHopfAlgProperty_laurentPolynomial K)).trans ⟨fun h ↦ ?_, fun h χ ↦ ?_⟩
+/-- Every character of `𝔾ₘ` takes a value in a subgroup at a point exactly when the coordinate of
+the point lies in it. -/
+private theorem forall_characterValue_mem_iff {U : Subgroup (AdeleRing (𝓞 K) K)ˣ}
+    {x : AdelicPoints (𝓞 K) K K[T;T⁻¹]} :
+    (∀ χ : GroupLike K K[T;T⁻¹], χ.characterValue (AdeleRing (𝓞 K) K) x ∈ U) ↔
+      MultiplicativeGroup.pointsMulEquiv x ∈ U := by
+  refine ⟨fun h ↦ ?_, fun h χ ↦ ?_⟩
   · rw [← MultiplicativeGroup.characterValue_groupLikeT]
     exact h _
   · obtain ⟨n, rfl⟩ := MultiplicativeGroup.exists_eq_groupLikeT_zpow χ
     rw [← MultiplicativeGroup.characterValue_groupLikeT] at h
     rw [GroupLike.characterValue_zpow]
     exact zpow_mem h n
+
+/-- **The split component of `𝔾ₘ`** is the group of positive real ideles: the positive real numbers
+embedded diagonally at the infinite places. -/
+theorem mem_splitComponent_laurentPolynomial_iff {x : AdelicPoints (𝓞 K) K K[T;T⁻¹]} :
+    x ∈ splitComponent (K := K) ⟨_root_.CommHopfAlgCat.of K K[T;T⁻¹],
+        (finiteTypeCommHopfAlgProperty_iff _).2 inferInstance⟩ ↔
+      MultiplicativeGroup.pointsMulEquiv x ∈ (positiveRealIdele K).range :=
+  (mem_splitComponent_iff_of_splitTorus
+    (splitTorusCommHopfAlgProperty_laurentPolynomial K)).trans forall_characterValue_mem_iff
+
+open GeneralLinear in
+/-- **The split component of `GLₙ`** is the group of positive real scalar matrices: the scalar
+matrices whose entry is a positive real number embedded diagonally at the infinite places. For
+`n = 0` both groups are trivial. -/
+theorem mem_splitComponent_generalLinear_iff {n : ℕ}
+    {x : AdelicPoints (𝓞 K) K (coordinateHopfAlgebra K n)} :
+    x ∈ splitComponent (K := K) ⟨coordinateHopfAlgebra K n,
+        (finiteTypeCommHopfAlgProperty_iff _).2 inferInstance⟩ ↔
+      ∃ t : ℝ≥0ˣ, pointsMulEquiv n x =
+        Matrix.GeneralLinearGroup.scalar (Fin n) (positiveRealIdele K t) := by
+  obtain rfl | hn := n.eq_zero_or_pos
+  · have hx : x = 1 := (pointsMulEquiv 0).injective (Subsingleton.elim _ _)
+    subst hx
+    exact iff_of_true (one_mem _) ⟨1, Subsingleton.elim _ _⟩
+  rw [mem_splitComponent_iff_of_surjective _ (weightCocharacter_const_one_surjective hn)
+    (ker_weightCocharacter_const_one_eq_splitCenterDefiningIdeal K hn)]
+  have key (s : AdelicPoints (𝓞 K) K K[T;T⁻¹]) :
+      pointsMulEquiv n (BialgHom.mapDomain (weightCocharacter (N := n) fun _ ↦ 1) s) =
+        Matrix.GeneralLinearGroup.scalar (Fin n) (MultiplicativeGroup.pointsMulEquiv s) := by
+    rw [mapDomain_weightCocharacter, weightCocharacterPoints_const_one,
+      pointsMulEquiv_scalarTorusPoints]
+  constructor
+  · rintro ⟨s, hs, rfl⟩
+    obtain ⟨t, ht⟩ := forall_characterValue_mem_iff.1 hs
+    exact ⟨t, by rw [key, ht]⟩
+  · rintro ⟨t, ht⟩
+    refine ⟨MultiplicativeGroup.pointsMulEquiv.symm (positiveRealIdele K t),
+      forall_characterValue_mem_iff.2 ⟨t, (MulEquiv.apply_symm_apply _ _).symm⟩,
+      (pointsMulEquiv n).injective ?_⟩
+    rw [key, MulEquiv.apply_symm_apply, ht]
 
 /-! ### The section of the Harish-Chandra map -/
 
@@ -206,6 +277,38 @@ private theorem harishChandra_splitCenterExp (a : Multiplicative (RealCharacterS
 private theorem continuous_splitCenterExp : Continuous (splitCenterExp H) :=
   (BialgHom.continuous_mapDomain _).comp <|
     RealCharacterSpace.continuous_expHom _ (continuous_positiveRealIdele K)
+
+variable (H) in
+/-- **The split component is connected.** -/
+theorem isConnected_splitComponent :
+    IsConnected (splitComponent H : Set (AdelicPoints (𝓞 K) K H)) := by
+  let V := RealCharacterSpace K (H ⧸ (FiniteTypeCommHopfAlgCat.splitCenterDefiningIdeal H).toIdeal)
+  have : ContinuousSMul ℝ V := IsModuleTopology.toContinuousSMul ℝ V
+  have : PathConnectedSpace V := IsTopologicalAddGroup.pathConnectedSpace
+  rw [← range_splitCenterExp, MonoidHom.coe_range, ← Multiplicative.ofAdd.surjective.range_comp]
+  exact isConnected_range (continuous_splitCenterExp.comp continuous_ofAdd)
+
+variable (H) in
+/-- **The split component meets the norm-one subgroup trivially**: `A_G(ℝ)^0 ∩ G(𝔸_K)^1 = 1`.
+This holds for every affine group `G` of finite type, since a positive power of each character of
+the split centre extends to `G`. -/
+theorem splitComponent_inf_normOne : splitComponent H ⊓ normOne K H = ⊥ := by
+  refine eq_bot_iff.2 fun x hx ↦ Subgroup.mem_bot.2 ?_
+  obtain ⟨a, rfl⟩ := range_splitCenterExp.ge hx.1
+  have h : harishChandra K H (splitCenterExp H a) = 1 := by
+    rw [← MonoidHom.mem_ker, ker_harishChandra]
+    exact hx.2
+  rw [harishChandra_splitCenterExp, ofAdd_eq_one] at h
+  have h0 := (map_eq_zero_iff _ <| RealCharacterSpace.map_injective_of_forall_exists_pow
+    (FiniteTypeCommHopfAlgCat.isCentralSplitTorus_splitCenterDefiningIdeal
+      H).exists_mapGroupLike_eq_pow).1 h
+  have ha := (smul_eq_zero.1 h0).resolve_left (Nat.cast_ne_zero.2 Module.finrank_pos.ne')
+  rw [toAdd_eq_zero.1 ha, map_one]
+
+variable (H) in
+/-- **A group without rational characters has trivial split component.** -/
+theorem splitComponent_eq_bot [Subsingleton (GroupLike K H)] : splitComponent H = ⊥ := by
+  simpa only [normOne_eq_top, inf_top_eq] using splitComponent_inf_normOne H
 
 /-- The scaled isomorphism `a_G ≃ a_S` which makes `splitCenterExp` a section of `H_G`. -/
 private def splitComponentScale (hH : reductiveCommHopfAlgProperty K H) :
@@ -274,15 +377,6 @@ include hH in
 theorem harishChandra_surjective : Function.Surjective (harishChandra K H) :=
   fun a ↦ ⟨_, harishChandra_splitComponentSection hH a⟩
 
-include hH in
-/-- **The split component meets the norm-one subgroup trivially**: `A_G(ℝ)^0 ∩ G(𝔸_K)^1 = 1`. -/
-theorem splitComponent_inf_normOne : splitComponent H ⊓ normOne K H = ⊥ := by
-  refine eq_bot_iff.2 fun x hx ↦ Subgroup.mem_bot.2 ?_
-  have h : harishChandra K H x = 1 := by
-    rw [← MonoidHom.mem_ker, ker_harishChandra]
-    exact hx.2
-  rw [← splitComponentSection_harishChandra hH hx.1, h, map_one]
-
 /-- **The Harish-Chandra map on the split component.** For a connected reductive group `G`, the
 restriction of `H_G` is an isomorphism of topological groups from `A_G(ℝ)^0` to `a_G`. -/
 def splitComponentEquiv : splitComponent H ≃ₜ* Multiplicative (RealCharacterSpace K H) where
@@ -348,10 +442,5 @@ theorem coe_normOneProdSplitComponentEquiv_symm_apply_fst (x : AdelicPoints (�
     (((normOneProdSplitComponentEquiv hH).symm x).1 : AdelicPoints (𝓞 K) K H) =
       x * (splitComponentSection hH (harishChandra K H x))⁻¹ :=
   ContinuousMulEquiv.coe_kerProdOfRightInverseOfCentral_apply_fst _ _ _ _ _ x
-
-include hH in
-/-- **A connected reductive group without rational characters has trivial split component.** -/
-theorem splitComponent_eq_bot [Subsingleton (GroupLike K H)] : splitComponent H = ⊥ := by
-  simpa only [normOne_eq_top, inf_top_eq] using splitComponent_inf_normOne hH
 
 end TauCeti.AdelicPoints

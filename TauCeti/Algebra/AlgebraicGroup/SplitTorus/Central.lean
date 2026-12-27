@@ -47,6 +47,8 @@ and reductive, in characteristic zero
 * `TauCeti.FiniteTypeCommHopfAlgCat.splitCenterDefiningIdeal`: the Hopf ideal cutting out the
   largest central split torus, with
   `TauCeti.FiniteTypeCommHopfAlgCat.isLeast_splitCenterDefiningIdeal`.
+* `TauCeti.FiniteTypeCommHopfAlgCat.splitCenterDefiningIdeal_eq_centerDefiningIdeal_iff`: `A_G` is
+  the centre of `G` exactly when the centre is a split torus.
 * `TauCeti.FiniteTypeCommHopfAlgCat.splitCenterDefiningIdeal_eq_bot_iff`: `A_G = G` exactly when `G`
   is a split torus.
 * `TauCeti.FiniteTypeCommHopfAlgCat.finite_quotient_range_mapGroupLike_splitCenterDefiningIdeal`:
@@ -281,6 +283,15 @@ theorem centerDefiningIdeal_le_splitCenterDefiningIdeal :
     CommHopfAlgCat.centerDefiningIdeal H.obj ≤ splitCenterDefiningIdeal H :=
   (CommHopfAlgCat.centerDefiningIdeal_le_iff H.obj _).2
     (isCentralSplitTorus_splitCenterDefiningIdeal H).isCentral
+
+/-- **The split centre is the whole centre exactly when the centre is a split torus.** -/
+theorem splitCenterDefiningIdeal_eq_centerDefiningIdeal_iff :
+    splitCenterDefiningIdeal H = CommHopfAlgCat.centerDefiningIdeal H.obj ↔
+      splitTorusCommHopfAlgProperty k (quotient H (CommHopfAlgCat.centerDefiningIdeal H.obj)) :=
+  ⟨fun h ↦ h ▸ (isCentralSplitTorus_splitCenterDefiningIdeal H).splitTorus,
+    fun h ↦ (splitCenterDefiningIdeal_le
+      ⟨CommHopfAlgCat.isCentral_centerDefiningIdeal H.obj, h⟩).antisymm
+        centerDefiningIdeal_le_splitCenterDefiningIdeal⟩
 
 /-- **The split centre of `G` is all of `G` exactly when `G` is a split torus.** -/
 theorem splitCenterDefiningIdeal_eq_bot_iff :
