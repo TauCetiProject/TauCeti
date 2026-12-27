@@ -118,7 +118,10 @@ theorem continuousSecondCohomologyPiRestrict_inflate_of_ne {i j : ι} (hij : i �
 
 variable [Fintype ι]
 
+open _root_.LieAlgebra (derivedSeries_def derivedSeriesOfIdeal_succ derivedSeriesOfIdeal_zero)
+
 /-- For perfect factors, the diagonal restrictions determine the whole class. -/
+-- State perfectness in bracket form because it is the simp normal form of `derivedSeries` at one.
 @[simp]
 theorem sum_continuousSecondCohomologyPiInflate_restrict
     (hL : ∀ i, ⁅(⊤ : LieIdeal R (L i)), (⊤ : LieIdeal R (L i))⁆ = ⊤)
@@ -137,7 +140,9 @@ theorem sum_continuousSecondCohomologyPiInflate_restrict
     coe_continuousTwoCocycleMap, twoCochainMap_apply_apply, LieHom.single_apply,
     LieHom.proj_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.trans_apply,
     LinearEquiv.apply_symm_apply, LinearEquiv.symm_apply_apply]
-  exact (twoCocycle_apply_eq_sum (mem_continuousTwoCocycle_iff.mp c.property).2 hL x y).symm
+  exact (twoCocycle_apply_eq_sum (mem_continuousTwoCocycle_iff.mp c.property).2 (fun i ↦ by
+    simpa only [derivedSeries_def, derivedSeriesOfIdeal_succ, derivedSeriesOfIdeal_zero]
+      using hL i) x y).symm
 
 variable (Z) in
 /-- Restriction to the factors of a finite product of perfect Lie algebras is an equivalence
@@ -150,7 +155,9 @@ def continuousSecondCohomologyPiEquiv
   invFun a := ∑ i, continuousSecondCohomologyPiInflate R L Z i (a i)
   map_add' a b := funext fun i ↦ map_add (continuousSecondCohomologyPiRestrict R L Z i) a b
   map_smul' r a := funext fun i ↦ map_smul (continuousSecondCohomologyPiRestrict R L Z i) r a
-  left_inv := sum_continuousSecondCohomologyPiInflate_restrict hL
+  left_inv := sum_continuousSecondCohomologyPiInflate_restrict (fun i ↦ by
+    simpa only [derivedSeries_def, derivedSeriesOfIdeal_succ, derivedSeriesOfIdeal_zero]
+      using hL i)
   right_inv a := by
     funext i
     dsimp only
