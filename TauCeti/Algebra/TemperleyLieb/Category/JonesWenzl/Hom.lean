@@ -9,6 +9,7 @@ public import TauCeti.Algebra.TemperleyLieb.Category.JonesWenzl
 public import TauCeti.CategoryTheory.Linear.Endomorphism
 public import TauCeti.CategoryTheory.Linear.Karoubi
 public import TauCeti.CategoryTheory.Monoidal.Envelope.Karoubi.Basic
+import TauCeti.Algebra.TemperleyLieb.EndomorphismAction
 
 /-!
 # The Jones–Wenzl objects and the morphisms between them
@@ -35,6 +36,8 @@ killed by the last cap. Here `a ≥ 2`, so `δ = [2]` is a unit.
 
 * `TauCeti.TLCat.jonesWenzlHom_comp_eq_zero`, `TauCeti.TLCat.comp_jonesWenzlHom_eq_zero`: the
   vanishing of `f_a` followed by a morphism to fewer points, and its mirror image.
+* `TauCeti.TLCat.comp_map_jonesWenzlHom`, `TauCeti.TLCat.map_jonesWenzlHom_comp`: a morphism killed
+  by the generators is fixed by `f_n`, also after a linear functor.
 * `TauCeti.TLCat.jonesWenzlObj_hom_eq_zero`: `Hom(X_a, X_b) = 0` for `a ≠ b`.
 * `TauCeti.TLCat.endJonesWenzlObjEquiv_apply_asHom_f`,
   `TauCeti.TLCat.endJonesWenzlObjEquiv_symm_smul`: the scalar `r` acts on `X_n` as `r • f_n`, and
@@ -109,6 +112,45 @@ theorem smul_jonesWenzlHom_injective (n : ℕ) :
     End.ext (by simpa using hrs)
   rw [← map_smul, ← map_smul] at hA
   simpa using congrArg aug ((toTLAlg_bijective R δ n).1 hA)
+
+/-! ### The projection and the generators -/
+
+/-- `f_n` is killed by every generator placed after it, when `[1], …, [n]` are units. -/
+@[reassoc]
+theorem jonesWenzlHom_comp_asHom_e (h : ∀ k ∈ Finset.Icc 1 n, IsUnit (qInt R δ k))
+    (i : Fin (n - 1)) : jonesWenzlHom δ n ≫ (TLAlg.e R δ i).asHom = 0 := by
+  simpa using congrArg (fun x ↦ (toTLAlg R δ n x).asHom) (e_mul_jonesWenzl h i)
+
+/-- `f_n` is killed by every generator placed before it, when `[1], …, [n]` are units. -/
+@[reassoc]
+theorem asHom_e_comp_jonesWenzlHom (h : ∀ k ∈ Finset.Icc 1 n, IsUnit (qInt R δ k))
+    (i : Fin (n - 1)) : (TLAlg.e R δ i).asHom ≫ jonesWenzlHom δ n = 0 := by
+  simpa using congrArg (fun x ↦ (toTLAlg R δ n x).asHom) (jonesWenzl_mul_e h i)
+
+section Absorb
+
+variable {D : Type*} [Category* D] [Preadditive D] [Linear R D]
+  (G : TLCat R δ ⥤ D) [G.Additive] [G.Linear R]
+
+/-- A morphism to the image of `of n` under a linear functor which the generators kill on the
+target is fixed by the image of `f_n` there. No unit hypothesis is needed. -/
+@[reassoc]
+theorem comp_map_jonesWenzlHom {X : D} (y : X ⟶ G.obj (of n))
+    (hy : ∀ i, y ≫ G.map (TLAlg.e R δ i).asHom = 0) : y ≫ G.map (jonesWenzlHom δ n) = y := by
+  have h := comp_asHom_eq_aug_smul ((G.mapEndAlgHom R (of n)).comp (toTLAlg R δ n)) (r := y)
+    (fun i ↦ by simpa [-TLAlg.asHom_e] using hy i) (jonesWenzl δ n)
+  simpa using h
+
+/-- A morphism from the image of `of n` under a linear functor which the generators kill on the
+source is fixed by the image of `f_n` there. No unit hypothesis is needed. -/
+@[reassoc]
+theorem map_jonesWenzlHom_comp {X : D} (y : G.obj (of n) ⟶ X)
+    (hy : ∀ i, G.map (TLAlg.e R δ i).asHom ≫ y = 0) : G.map (jonesWenzlHom δ n) ≫ y = y := by
+  have h := asHom_comp_eq_aug_smul ((G.mapEndAlgHom R (of n)).comp (toTLAlg R δ n)) (r := y)
+    (fun i ↦ by simpa [-TLAlg.asHom_e] using hy i) (jonesWenzl δ n)
+  simpa using h
+
+end Absorb
 
 /-! ### Vanishing -/
 

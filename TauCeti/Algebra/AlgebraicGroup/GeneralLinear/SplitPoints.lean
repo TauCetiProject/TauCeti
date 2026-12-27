@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.WeilRestriction
+public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.WeilRestriction.Basic
 public import TauCeti.RingTheory.TotallySplit
 
 /-!

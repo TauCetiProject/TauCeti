@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicTopology.Singular.LocalHomology.ModTwoDegree
+public import TauCeti.AlgebraicTopology.Singular.LocalHomology.ModTwo.Degree
 public import TauCeti.Geometry.Manifold.ModelTransport.Boundaryless
 public import TauCeti.Geometry.Manifold.RegularValue.Covering
 

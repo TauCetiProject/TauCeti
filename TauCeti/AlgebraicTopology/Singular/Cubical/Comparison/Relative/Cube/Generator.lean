@@ -14,10 +14,9 @@ import Mathlib.Tactic.NormNum
 # Calibrating the identity cube against the selected relative generator
 
 The normalized cubical identity class of the `(n + 1)`-cube, read in singular homology,
-has coordinate `(-1)^(n(n+1)/2)` under `singularHomologyCubeBoundaryPairIso`. This determines
-the sign left undetermined by the integral unit-generator theorem. Coefficients may be any
-ring, including a noncommutative or trivial ring, and the cube and coefficients lie in any
-common universe.
+has coordinate `(-1)^(n(n+1)/2)` under `singularHomologyCubeBoundaryPairIso`. Coefficients
+may be any ring, including a noncommutative or trivial ring, and the cube and coefficients lie in
+any common universe.
 
 The boundary is split into faces in the ordered antipodal cover. The native Mayer–Vietoris
 map takes its class to `(-1)^(n+1)` times the lower cube boundary class, transported by the

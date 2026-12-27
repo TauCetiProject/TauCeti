@@ -313,7 +313,7 @@ theorem exists_forall_integral_norm_sq_le_mul_integral_norm_sq (hM : Continuous 
   obtain ⟨B, _, hle⟩ := exists_forall_norm_le_mul_integral_norm hM hd hP
   exact ⟨d ^ 2 * B ^ 2, by positivity, fun w f hf hw hwd ↦
     integral_norm_sq_le_of_forall_norm_le_mul hd
-      (continuous_iff_continuousAt.2 fun t ↦ (hw t).continuousAt) hf (hle hf hw hwd)⟩
+      ((hf.norm.pow 2).intervalIntegrable _ _) (hle hf hw hwd)⟩
 
 end Solutions
 

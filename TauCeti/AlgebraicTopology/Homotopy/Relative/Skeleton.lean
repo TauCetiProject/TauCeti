@@ -5,11 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicTopology.Homotopy.Relative.Exact
+public import TauCeti.AlgebraicTopology.Homotopy.Relative.ConnectedMap
 public import TauCeti.Analysis.Normed.Module.Ball.Homeomorph
 public import TauCeti.Topology.CWComplex.Classical.Skeleton.Compression
 public import TauCeti.Topology.Homotopy.HomotopyGroup.ConnectedMap.Basic
-public import TauCeti.Topology.Homotopy.HomotopyGroup.LoopSpace
 
 /-!
 # The pair of a CW complex and its skeleton is highly connected
@@ -37,7 +36,7 @@ concerns a single map. A relative cube `I × Iᵏ → C` is a map of pairs
 `(I × Iᵏ, ∂(I × Iᵏ)) → (C, Xⁿ)` out of a compactum of dimension `k + 1 ≤ n`, so it is homotopic,
 relative to the boundary of the cube, to a map into `Xⁿ`; by the compression criterion
 (`TauCeti.RelHomotopyGroup.subsingleton_iff`) its class is trivial. The absolute statements
-follow from the exact homotopy sequence of the pair `(C, Xⁿ)`.
+follow from the exact homotopy sequence of the pair `(C, Xⁿ)` (`TopPair.isNConnected_map_iff`).
 
 ## Main results
 
@@ -105,6 +104,15 @@ theorem subsingleton_relHomotopyGroup_skeletonLT {N : Type v} [Finite N] (hN : N
        prop' t y hy := ?_ }⟩, fun y ↦ ⟨⟨_, hA ▸ hg (e y)⟩, rfl⟩⟩
   exact (H.prop t (e y) (hbd hy)).trans (hfe y)
 
+/-- **The inclusion of the `n`-skeleton is an `n`-connected map** (Hatcher, Corollary 4.12). If `A`
+is the `n`-skeleton `skeletonLT C (n + 1)` of a relative CW complex `C`, then the inclusion
+`A ↪ C` is `n`-connected. -/
+theorem isNConnected_inclusion_skeletonLT (hA : (skeletonLT C (n + 1) : Set X) = A)
+    (hAC : A ⊆ C) : (ContinuousMap.inclusion hAC).IsNConnected n :=
+  (TopPair.isNConnected_map_iff (P := TopPair.ofInclusion (X := TopCat.of X) hAC)).2
+    ⟨exists_joined_skeletonLT hA hAC, fun _ hk ↦
+      subsingleton_relHomotopyGroup_skeletonLT (by simpa using hk) hA hAC⟩
+
 /-- **The inclusion of the `n`-skeleton is surjective on `π_k` for `k ≤ n`** (Hatcher,
 Corollary 4.12). If `A` is the `n`-skeleton `skeletonLT C (n + 1)` of a relative CW complex `C`,
 then the inclusion `A ↪ C` induces a surjection `π_k(A, a) → π_k(C, a)`, where
@@ -112,25 +120,8 @@ then the inclusion `A ↪ C` induces a surjection `π_k(A, a) → π_k(C, a)`, w
 theorem surjective_homotopyGroupMap_skeletonLT {N : Type v} [Finite N] (hN : Nat.card N ≤ n)
     (hA : (skeletonLT C (n + 1) : Set X) = A) (hAC : A ⊆ C) (a : A) :
     Function.Surjective
-      (HomotopyGroup.map (N := N) (x := a) (ContinuousMap.inclusion hAC) rfl) := by
-  classical
-  rcases isEmpty_or_nonempty N with hN₀ | ⟨⟨i⟩⟩
-  · -- In degree zero, homotopy classes are path components.
-    exact HomotopyGroup.map_surjective_of_isEmpty_of_exists_joined _ rfl
-      (exists_joined_skeletonLT hA hAC)
-  · -- Split off a direction `i` and use exactness of the pair at `π_k(C, a)`.
-    let e := Equiv.optionSubtypeNe i
-    have hcard : Nat.card {j // j ≠ i} < n := by
-      have := Nat.card_congr e
-      rw [Finite.card_option] at this
-      omega
-    have := subsingleton_relHomotopyGroup_skeletonLT hcard hA hAC a
-    intro c
-    obtain ⟨b, hb⟩ := (RelHomotopyGroup.mem_range_homotopyGroupMap_iff
-      (X := ⟨TopPair.ofInclusion (X := TopCat.of X) hAC, a⟩)
-      (a := (HomotopyGroup.congrEquiv e).symm c)).2 (Subsingleton.elim _ _)
-    exact ⟨HomotopyGroup.congrEquiv e b,
-      (HomotopyGroup.map_congrEquiv _ _ e b).trans ((Equiv.eq_symm_apply _).1 hb)⟩
+      (HomotopyGroup.map (N := N) (x := a) (ContinuousMap.inclusion hAC) rfl) :=
+  (isNConnected_inclusion_skeletonLT hA hAC).map_surjective N hN a
 
 /-- **The inclusion of the `n`-skeleton is injective on `π_k` for `k < n`** (Hatcher,
 Corollary 4.12). If `A` is the `n`-skeleton `skeletonLT C (n + 1)` of a relative CW complex `C`,
@@ -139,31 +130,8 @@ then the inclusion `A ↪ C` induces an injection `π_k(A, a) → π_k(C, a)`, w
 theorem injective_homotopyGroupMap_skeletonLT {N : Type v} [Finite N] (hN : Nat.card N < n)
     (hA : (skeletonLT C (n + 1) : Set X) = A) (hAC : A ⊆ C) (a : A) :
     Function.Injective
-      (HomotopyGroup.map (N := N) (x := a) (ContinuousMap.inclusion hAC) rfl) := by
-  classical
-  rcases isEmpty_or_nonempty N with hN₀ | hN₀
-  · -- In degree zero, homotopy classes are path components.
-    exact HomotopyGroup.map_injective_of_isEmpty_of_joined _ rfl
-      fun _ _ ↦ (joined_skeletonLT_iff (by omega) hA hAC).1
-  · -- In positive degrees the induced map is a homomorphism, and by exactness of the pair at
-    -- `π_k(A, a)` its kernel consists of boundaries, which are trivial.
-    have := subsingleton_relHomotopyGroup_skeletonLT hN hA hAC a
-    refine (injective_iff_map_eq_one
-      (HomotopyGroup.mapHom (N := N) (x := a) (ContinuousMap.inclusion hAC) rfl)).2 fun c hc ↦ ?_
-    rw [HomotopyGroup.mapHom_apply, ← HomotopyGroup.mk_const_eq_one] at hc
-    obtain ⟨r, hr⟩ := (RelHomotopyGroup.mem_range_boundary_iff
-      (X := ⟨TopPair.ofInclusion (X := TopCat.of X) hAC, a⟩)).2 hc
-    rw [← hr, Subsingleton.elim r default, RelHomotopyGroup.boundary_default,
-      HomotopyGroup.mk_const_eq_one]
-
-/-- **The inclusion of the `n`-skeleton is an `n`-connected map** (Hatcher, Corollary 4.12). If `A`
-is the `n`-skeleton `skeletonLT C (n + 1)` of a relative CW complex `C`, then the inclusion
-`A ↪ C` is `n`-connected. -/
-theorem isNConnected_inclusion_skeletonLT (hA : (skeletonLT C (n + 1) : Set X) = A)
-    (hAC : A ⊆ C) : (ContinuousMap.inclusion hAC).IsNConnected n where
-  exists_joined := exists_joined_skeletonLT hA hAC
-  injective k hk := injective_homotopyGroupMap_skeletonLT (by simpa using hk) hA hAC
-  surjective k hk := surjective_homotopyGroupMap_skeletonLT (by simpa using hk) hA hAC
+      (HomotopyGroup.map (N := N) (x := a) (ContinuousMap.inclusion hAC) rfl) :=
+  (isNConnected_inclusion_skeletonLT hA hAC).map_injective N hN a
 
 /-- **An embedding onto the `n`-skeleton is `n`-connected.** If a CW structure `C`, relative to
 `D`, fills the whole space `X`, and an embedding `f : Z → X` maps onto its `n`-skeleton

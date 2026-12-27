@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Measure.Typeclasses.Finite
 public import Mathlib.MeasureTheory.Measure.GiryMonad
 public import Mathlib.Order.Interval.Set.Basic
 import Mathlib.MeasureTheory.Measure.Dirac.Basic
+import TauCeti.MeasureTheory.Measure.Interval
 
 /-!
 # Measures on a countable upward well-founded order are determined by their upper rays
@@ -57,10 +58,8 @@ theorem MeasureTheory.Measure.ext_of_Ici_of_wellFoundedGT (μ ν : Measure α)
     have hIoi : μ (Ioi a) = ν (Ioi a) := by
       rw [← μ.tsum_indicator_apply_singleton _ .of_discrete,
         ← ν.tsum_indicator_apply_singleton _ .of_discrete, indicator_congr fun c hc => ih c hc]
-    have hsplit : ∀ ρ : Measure α, ρ (Ici a) = ρ {a} + ρ (Ioi a) := fun ρ => by
-      rw [← Ioi_union_left, measure_union (disjoint_singleton_right.2 (lt_irrefl a))
-        (measurableSet_singleton a), add_comm]
-    have hadd := (hsplit μ).symm.trans ((h a).trans (hsplit ν))
+    have hadd := (μ.measure_Ici_eq_singleton_add_Ioi a).symm.trans
+      ((h a).trans (ν.measure_Ici_eq_singleton_add_Ioi a))
     rwa [hIoi, ENNReal.add_left_inj (hIoi ▸ measure_ne_top μ _)] at hadd
 
 /-- A family of finite measures on a countable partial order with no infinite strictly ascending
@@ -82,8 +81,8 @@ theorem Measurable.measure_of_Ici_of_wellFoundedGT {β : Type*} [MeasurableSpace
     induction a using WellFoundedGT.induction with
     | ind a ih =>
       have hsplit : ∀ b, μ b {a} = μ b (Ici a) - μ b (Ioi a) := fun b => by
-        rw [← Ioi_union_left, measure_union (disjoint_singleton_right.2 (lt_irrefl a))
-          (measurableSet_singleton a), ENNReal.add_sub_cancel_left (measure_ne_top _ _)]
+        rw [Measure.measure_Ici_eq_singleton_add_Ioi,
+          ENNReal.add_sub_cancel_right (measure_ne_top _ _)]
       simp_rw [hsplit]
       exact (h a).sub (hsum _ ih)
   exact Measure.measurable_of_measurable_coe _ fun s _ => hsum s fun c _ => hsingle c

@@ -109,6 +109,8 @@ substitution rescales the parameter, and multiplying the kernel by a complex pow
   absolute convergence and value of the Mellin transform in logarithmic coordinates.
 * `TauCeti.mellinConvergent_inv_smul_comp_inv`, `TauCeti.mellin_inv_smul_comp_inv`: the Mellin
   transform of `t⁻¹ f(t⁻¹)` at `s` is that of `f` at `1 - s`.
+* `TauCeti.mellin_sub_eq_of_one_div`: if `f (1 / t) = (ε t^k) • g(t)` on `(0, ∞)`, then
+  `mellin f (k - z) = ε • mellin g z`.
 * `TauCeti.mellinConvergent_conj_iff`, `TauCeti.mellin_conj`: the Mellin transform of
   `t ↦ conj (f t)` at `s` is the conjugate of that of `f` at `conj s`, with the same convergence.
 * `TauCeti.intervalIntegral_mul_exp_comp_exp`: logarithmic coordinates turn a finite real Mellin
@@ -698,6 +700,19 @@ theorem mellin_inv_smul_comp_inv (f : ℝ → E) (s : ℂ) :
   have h := mellin_cpow_smul (fun t ↦ f t⁻¹) s (-1)
   simp only [cpow_neg_one] at h
   rw [h, mellin_comp_inv, neg_add, neg_neg, ← sub_eq_neg_add]
+
+/-- Substituting `t ↦ 1 / t` in a Mellin transform: if `f (1 / t) = (ε t^k) • g(t)` for `0 < t`,
+then `mellin f (k - z) = ε • mellin g z`. No convergence hypothesis is needed. -/
+theorem mellin_sub_eq_of_one_div {f g : ℝ → E} {ε : ℂ} {k : ℝ}
+    (h : ∀ t : ℝ, 0 < t → f (1 / t) = (ε * ↑(t ^ k)) • g t) (z : ℂ) :
+    mellin f (k - z) = ε • mellin g z := by
+  have h' : mellin (fun t ↦ f t⁻¹) (-(k - z)) =
+      mellin (fun t ↦ ε • ((t : ℂ) ^ (k : ℂ) • g t)) (-(k - z)) := by
+    rw [mellin, mellin]
+    exact setIntegral_congr_fun measurableSet_Ioi fun t ht ↦ by
+      rw [← one_div, h t ht, ofReal_cpow ht.le, mul_smul]
+  rw [← neg_neg (k - z : ℂ), ← mellin_comp_inv, h', mellin_const_smul, mellin_cpow_smul,
+    neg_sub, sub_add_cancel]
 
 /-- On `(0, ∞)` the Mellin integrand of `t ↦ conj (f t)` at `s` is the conjugate of the Mellin
 integrand of `f` at `conj s`. -/

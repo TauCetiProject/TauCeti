@@ -28,15 +28,12 @@ universe u
 -- An étale atlas of an algebraic space is locally quasi-finite.
 example {F : SchemePresheaf.{u}} {U : Scheme.{u}} {a : yoneda.obj U ⟶ F} (ha : EtaleAtlas a) :
     LocallyQuasiFiniteSpace a :=
-  -- Instance search does not recover this parent of the `IsMultiplicative` instance.
-  have : MorphismProperty.ContainsIdentities @Etale.{u} :=
-    MorphismProperty.IsMultiplicative.toContainsIdentities
   .of_etale (.of_etale ha.etale)
 
 -- Monomorphisms of schemes locally of finite type are locally quasi-finite.
 example {X Y : Scheme.{u}} (f : X ⟶ Y) [Mono f] [LocallyOfFiniteType f] :
     LocallyQuasiFiniteSpace (yoneda.map f) :=
-  .of_mono (EtaleLocal.yoneda_map ‹_›)
+  .of_mono (LocallyOfFiniteTypeSpace.yoneda_map_iff.2 ‹_›)
 
 -- The affine line over a field is not locally quasi-finite.
 example (k : Type u) [Field k] : ¬ LocallyQuasiFiniteSpace (yoneda.map

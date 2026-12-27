@@ -11,7 +11,7 @@ public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Chebotarev
 public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Frobenius.Cyclotomic
 public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Frobenius.Root
 public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Inertia.Above
-public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Place.Padic.Tame.ArtinSymbol
+public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Place.Padic.Tame.Artin.Symbol
 public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Place.Padic.Tame.Existence
 public import TauCeti.NumberTheory.NumberField.CMField.AdeleStar.Basic
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CharacterExtension

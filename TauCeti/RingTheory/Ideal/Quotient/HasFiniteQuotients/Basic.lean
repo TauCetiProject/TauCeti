@@ -7,9 +7,10 @@ module
 
 public import Mathlib.RingTheory.Ideal.Quotient.HasFiniteQuotients.Basic
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
+import Mathlib.RingTheory.Artinian.Ring
 
 /-!
-# Finite quotients pass to quotient rings
+# Finite quotients pass to quotient rings and localizations
 
 A commutative ring `R` has finite quotients (`Ring.HasFiniteQuotients R`) when `R ⧸ I` is finite
 for every nonzero ideal `I`. This property passes along surjective ring homomorphisms `R → S`: a
@@ -18,10 +19,18 @@ nonzero, and `S ⧸ I` is a quotient of `R` by that pullback. In particular it i
 ring isomorphisms, which transports it, for instance, from the power series ring `𝔽_q⟦X⟧` to the
 completed group algebra `𝔽_q[[ℤ_p]]`.
 
+It also passes to a localization `S = M⁻¹R`: a nonzero ideal `I` of `S` contracts to a nonzero
+ideal `J` of `R`, and the localization map `R ⧸ J → S ⧸ I` is surjective since `R ⧸ J` is finite.
+
 ## Main results
 
 * `Ring.HasFiniteQuotients.of_surjective`: finite quotients pass along a surjective ring
   homomorphism.
+* `Ring.HasFiniteQuotients.surjective_algebraMap_quotient_of_isLocalization`: the map `R → S ⧸ I`
+  is surjective for a nonzero ideal `I` of a localization `S` of `R`.
+* `Ring.HasFiniteQuotients.isDomain_of_infinite`: an infinite commutative ring with finite quotients
+  is a domain.
+* `Ring.HasFiniteQuotients.of_isLocalization`: finite quotients pass to localizations.
 -/
 
 public section
@@ -36,5 +45,56 @@ theorem of_surjective {R S : Type*} [CommRing R] [CommRing S] [Ring.HasFiniteQuo
     have hI' : I.comap f ≠ ⊥ := (Ideal.eq_bot_of_comap_eq_bot' hf).mt hI
     have := finiteQuotient hI'
     exact Finite.of_surjective _ (Ideal.quotientMap_surjective (H := le_rfl) hf)
+
+/-- **An infinite commutative ring with finite quotients is a domain.** -/
+theorem isDomain_of_infinite (R : Type*) [CommRing R] [Ring.HasFiniteQuotients R] [Infinite R] :
+    IsDomain R := by
+  -- if `a b = 0` with `a` and `b` nonzero, then the ideal `(a) ≃ R ⧸ ann(a)` is finite, and so is
+  -- the quotient by it
+  have : NoZeroDivisors R := ⟨fun {a b} hab ↦ by
+    by_contra! h
+    have hker : LinearMap.ker (LinearMap.toSpanSingleton R R a) ≠ ⊥ :=
+      (Submodule.ne_bot_iff _).2 ⟨b, by simp [mul_comm b, hab], h.2⟩
+    have := finiteQuotient hker
+    have hrange : LinearMap.range (LinearMap.toSpanSingleton R R a) ≠ ⊥ :=
+      (Submodule.ne_bot_iff _).2 ⟨a, ⟨1, by simp⟩, h.1⟩
+    have := finiteQuotient hrange
+    have : Finite (LinearMap.range (LinearMap.toSpanSingleton R R a)) :=
+      .of_equiv _ (LinearMap.toSpanSingleton R R a).quotKerEquivRange.toEquiv
+    have : Finite R := .of_ideal_quotient (LinearMap.range (LinearMap.toSpanSingleton R R a))
+    exact not_finite R⟩
+  exact NoZeroDivisors.to_isDomain R
+
+section Localization
+
+variable {R : Type*} (S : Type*) [CommRing R] [CommRing S] [Algebra R S]
+  [Ring.HasFiniteQuotients R] (M : Submonoid R) [IsLocalization M S]
+include M
+
+/-- If `R` has finite quotients and `S` is a localization of `R`, then every element of the
+quotient of `S` by a nonzero ideal is represented by an element of `R`. -/
+theorem surjective_algebraMap_quotient_of_isLocalization {I : Ideal S} (hI : I ≠ ⊥) :
+    Function.Surjective (algebraMap R (S ⧸ I)) := by
+  obtain ⟨J, rfl⟩ : ∃ J : Ideal R, J.map (algebraMap R S) = I :=
+    ⟨_, IsLocalization.map_under M S I⟩
+  have := finiteQuotient (R := R) (I := J) (by rintro rfl; exact hI Ideal.map_bot)
+  -- `S ⧸ J S` is a localization of the finite ring `R ⧸ J`
+  have h := IsArtinianRing.localization_surjective (Algebra.algebraMapSubmonoid (R ⧸ J) M)
+    (S ⧸ J.map (algebraMap R S))
+  exact h.comp Ideal.Quotient.mk_surjective
+
+/-- **Finite quotients pass to localizations.** -/
+theorem of_isLocalization : Ring.HasFiniteQuotients S where
+  finiteQuotient {I} hI := by
+    have hJ : I.under R ≠ ⊥ := fun h ↦ hI (by
+      rw [← IsLocalization.map_under M S I, h, Ideal.map_bot])
+    have := finiteQuotient hJ
+    refine Finite.of_surjective _ (Ideal.Quotient.lift_surjective_of_surjective (I.under R)
+      (f := algebraMap R (S ⧸ I)) (fun x hx ↦ ?_)
+      (surjective_algebraMap_quotient_of_isLocalization S M hI))
+    rw [← Ideal.Quotient.mk_algebraMap]
+    exact Ideal.Quotient.eq_zero_iff_mem.2 hx
+
+end Localization
 
 end Ring.HasFiniteQuotients

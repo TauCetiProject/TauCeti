@@ -38,12 +38,6 @@ instance full_restrictScalars_of_isEpi {A B : Type*} [CommRing A] [Ring B] [Alge
     have : IsScalarTower A B N := .of_algebraMap_smul fun _ _ ↦ rfl
     -- The `A`-module structures of the restrictions of `M` and `N` are these, by definition.
     let g' : M →ₗ[A] N := g.hom
-    refine ⟨ofHom { g' with map_smul' := fun b m ↦ ?_ }, rfl⟩
-    -- The bilinear map `Φ x y = x • g (y • m)` satisfies `Φ b 1 = Φ 1 b`.
-    let Φ : B →ₗ[A] B →ₗ[A] N :=
-      LinearMap.mk₂ A (fun x y ↦ x • g' (y • m)) (fun _ _ _ ↦ add_smul ..)
-        (fun _ _ _ ↦ smul_assoc ..) (fun _ _ _ ↦ by simp [add_smul]) (fun a x y ↦ by
-          rw [smul_assoc, map_smul, smul_comm])
-    simpa [Φ] using (Algebra.IsEpi.linearMap_apply_apply_eq Φ b 1).symm
+    exact ⟨ofHom { g' with map_smul' := Algebra.IsEpi.linearMap_map_smul g' }, rfl⟩
 
 end ModuleCat

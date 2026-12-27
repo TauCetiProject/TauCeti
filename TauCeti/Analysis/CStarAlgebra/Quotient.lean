@@ -39,6 +39,7 @@ Davidson, *C*-Algebras by Example*, Theorem I.5.4 and Corollary I.5.5).
   `TwoSidedIdeal.Quotient.opStarAlgEquiv`: universal `⋆`-homomorphisms and `⋆`-equivalences on
   C⋆-quotients. `mkStarAlgHom` and `liftStarAlgHom` have unital counterparts
   `TwoSidedIdeal.Quotient.mkUnitalStarAlgHom` and `TwoSidedIdeal.Quotient.liftUnitalStarAlgHom`.
+* `TwoSidedIdeal.Quotient.exact_starAlgHom_mkStarAlgHom`: the sequence `I → A → A ⧸ I` is exact.
 * `NonUnitalStarAlgHom.isClosed_range`, `StarAlgHom.isClosed_range`,
   `TwoSidedIdeal.isClosed_map_mk`, and `TwoSidedIdeal.isClosed_sup`: `⋆`-homomorphism ranges,
   images of closed ideals in quotients, and sums `I ⊔ J` of closed ideals are automatically closed.
@@ -199,6 +200,11 @@ theorem mkStarAlgHom_surjective : Function.Surjective (mkStarAlgHom I) :=
 @[simp]
 theorem ker_mkStarAlgHom : TwoSidedIdeal.ker (mkStarAlgHom I) = I :=
   ker_mk I
+
+/-- The sequence `I → A → A ⧸ I` of a closed two-sided ideal, a C⋆-algebra and their quotient is
+exact. -/
+theorem exact_starAlgHom_mkStarAlgHom : Function.Exact I.starAlgHom (mkStarAlgHom I) := fun a ↦ by
+  simp [eq_zero_iff_mem]
 
 /-- Two nonunital `⋆`-homomorphisms out of `A ⧸ I` agree when their compositions with
 `mkStarAlgHom I` agree. -/

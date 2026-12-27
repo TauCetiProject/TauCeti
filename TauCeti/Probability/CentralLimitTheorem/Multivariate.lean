@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Function.ConvergenceInDistribution
 public import Mathlib.Probability.Distributions.Gaussian.Multivariate
 public import TauCeti.Probability.Moments.Covariance.Basic
+import Mathlib.MeasureTheory.SpecificCodomains.WithLp
 import Mathlib.Probability.CentralLimitTheorem
 import Mathlib.Probability.ProductMeasure
 import Mathlib.Topology.Instances.Matrix
@@ -51,6 +52,10 @@ matrices throughout and imposing no global measurability hypotheses beyond squar
   `Measure.infinitePi (fun _ : ℕ ↦ P)`.
 * `MeasureTheory.MemLp.tendstoInDistribution_sqrt_smul_inv_smul_sum_sub` gives the i.i.d. CLT
   for the sample mean, `√n • (n⁻¹ • ∑ k < n, X k - E X₀) → N(0, Cov X₀)` in distribution.
+* `TauCeti.tendstoInDistribution_inv_sqrt_smul_sum_toLp_sub_pi` gives the coordinate form for a
+  finite family of square-integrable real functions `f i`. It derives the limiting covariance
+  matrix with entries `cov[f i, f j; P]` from
+  `TauCeti.tendstoInDistribution_inv_sqrt_smul_sum_sub_pi`.
 
 ## Implementation notes
 
@@ -456,6 +461,32 @@ theorem _root_.MeasureTheory.MemLp.tendstoInDistribution_sqrt_smul_inv_smul_sum_
       inv_mul_eq_div, Real.div_sqrt]
   simpa only [heq] using
     tendstoInDistribution_inv_sqrt_smul_sum_sub hZ hcov hX hindep hident
+
+/-- **Coordinate form of the sample-space multivariate central limit theorem.** For a finite
+family of square-integrable real functions, the normalized sums of their centred values converge
+jointly in distribution to a Gaussian vector with their pairwise covariances. -/
+theorem tendstoInDistribution_inv_sqrt_smul_sum_toLp_sub_pi
+    {α : Type*} [MeasurableSpace α] {P : Measure α} [IsProbabilityMeasure P]
+    (f : κ → α → ℝ) (hf : ∀ i, MemLp (f i) 2 P)
+    {Ω' : Type*} [MeasurableSpace Ω'] {μ' : Measure Ω'} [IsProbabilityMeasure μ']
+    {Z : Ω' → EuclideanSpace ℝ κ}
+    (hZ : HasLaw Z (multivariateGaussian 0 (Matrix.of fun i j ↦ cov[f i, f j; P])) μ') :
+    TendstoInDistribution
+      (fun (n : ℕ) (x : Fin n → α) ↦ (√(n : ℝ))⁻¹ • ∑ k,
+        (WithLp.toLp 2 (fun i ↦ f i (x k)) - WithLp.toLp 2 (fun i ↦ ∫ y, f i y ∂P)))
+      atTop Z (fun n ↦ Measure.pi fun _ : Fin n ↦ P) μ' := by
+  let s : α → EuclideanSpace ℝ κ := fun y ↦ WithLp.toLp 2 fun i ↦ f i y
+  have hs : MemLp s 2 P := MemLp.of_eval_piLp fun i ↦ hf i
+  have hmean : ∫ y, s y ∂P = WithLp.toLp 2 fun i ↦ ∫ y, f i y ∂P := by
+    ext i
+    exact eval_integral_piLp (fun j ↦ (hf j).integrable one_le_two) i
+  have hcov : covMatrix (P.map s) = Matrix.of fun i j ↦ cov[f i, f j; P] := by
+    ext i j
+    rw [covMatrix_apply, covariance_map_fun (by fun_prop) (by fun_prop)
+      hs.aestronglyMeasurable.aemeasurable]
+    simp [s]
+  rw [← hcov] at hZ
+  simpa only [hmean] using tendstoInDistribution_inv_sqrt_smul_sum_sub_pi s hs hZ
 
 end CentralLimitTheorem
 

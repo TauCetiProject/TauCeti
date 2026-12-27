@@ -16,7 +16,10 @@ import TauCeti.MeasureTheory.Integral.IntervalIntegral.AbsolutelyContinuousFun
 Along a future-directed causal or timelike curve `s ↦ (t(s), x(s))` on `[a, b]` in Minkowski space
 `ℝ × E`, the displacement in space is at most the displacement in time,
 `‖x(b) - x(a)‖ ≤ t(b) - t(a)`: the coordinates are absolutely continuous and `‖x'‖ ≤ t'` at almost
-every parameter.
+every parameter. Along a future-directed timelike Lipschitz curve the inequality is strict, since
+`‖x'‖ < t'` at almost every parameter. This includes the timelike piecewise `C¹` curves, through
+`IsFutureTimelikeCurve.isFutureTimelikeLipschitzCurve` in the namespace
+`TauCeti.Manifold.LorentzianMetric.TimeOrientation`.
 
 ## Main results
 
@@ -25,6 +28,8 @@ every parameter.
   `TauCeti.Manifold.LorentzianMetric.TimeOrientation.IsFutureTimelikeCurve.isFutureCausalCurve`.
 * `TauCeti.Manifold.norm_snd_sub_le_of_isFutureCausalCurveOn_minkowskiTimeOrientation`: the
   comparison for causal curves on arbitrary parameter intervals.
+* `TauCeti.Manifold.norm_snd_sub_lt_of_isFutureTimelikeLipschitzCurve_minkowskiTimeOrientation`: the
+  strict comparison for future-directed timelike Lipschitz curves.
 -/
 
 public section
@@ -39,30 +44,48 @@ open LorentzianMetric.TimeOrientation
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   {k : ℕ∞ω} {γ : ℝ → ℝ × E} {a b c : ℝ} {s : Set ℝ}
 
+/-- The displacements of a locally Lipschitz curve in `ℝ × E` in terms of its derivative: the
+displacement in the first factor is the integral of the first component of the derivative, and the
+displacement in the second factor is at most the integral of the norm of the second component. -/
+private theorem displacement_of_locallyLipschitzOn (hab : a ≤ b)
+    (hγ : LocallyLipschitzOn (Icc a b) γ) :
+    IntervalIntegrable (fun t ↦ (deriv γ t).1) volume a b ∧
+      IntervalIntegrable (fun t ↦ ‖(deriv γ t).2‖) volume a b ∧
+      ∫ t in a..b, (deriv γ t).1 = (γ b).1 - (γ a).1 ∧
+      ‖(γ b).2 - (γ a).2‖ ≤ ∫ t in a..b, ‖(deriv γ t).2‖ := by
+  obtain ⟨K, hK⟩ := hγ.exists_lipschitzOnWith_of_compact isCompact_Icc
+  rw [← uIcc_of_le hab] at hK
+  have h₁ : AbsolutelyContinuousOnInterval (fun t ↦ (γ t).1) a b :=
+    (LipschitzWith.prod_fst.comp_lipschitzOnWith hK).absolutelyContinuousOnInterval
+  have h₂ : AbsolutelyContinuousOnInterval (fun t ↦ (γ t).2) a b :=
+    (LipschitzWith.prod_snd.comp_lipschitzOnWith hK).absolutelyContinuousOnInterval
+  have hd : ∀ᵐ t ∂volume.restrict (uIoc a b), HasDerivAt γ (deriv γ t) t := by
+    rw [uIoc_of_le hab]
+    exact ae_restrict_of_ae_restrict_of_subset Ioc_subset_Icc_self
+      (hγ.ae_hasDerivAt_Icc.mono fun _ ht ↦ ht.2)
+  have hd₁ : deriv (fun t ↦ (γ t).1) =ᵐ[volume.restrict (uIoc a b)] fun t ↦ (deriv γ t).1 :=
+    hd.mono fun t ht ↦ by simpa using ht.hasFDerivAt.fst.hasDerivAt.deriv
+  have hd₂ : (fun t ↦ ‖deriv (fun t ↦ (γ t).2) t‖) =ᵐ[volume.restrict (uIoc a b)]
+      fun t ↦ ‖(deriv γ t).2‖ :=
+    hd.mono fun t ht ↦ by simpa using congrArg norm ht.hasFDerivAt.snd.hasDerivAt.deriv
+  refine ⟨h₁.intervalIntegrable_deriv.congr_ae hd₁,
+    h₂.intervalIntegrable_deriv_of_finiteDimensional.norm.congr_ae hd₂, ?_, ?_⟩
+  · rw [← intervalIntegral.integral_congr_ae_restrict hd₁, h₁.integral_deriv_eq_sub]
+  · rw [← intervalIntegral.integral_congr_ae_restrict hd₂]
+    exact h₂.norm_sub_le_integral_norm_deriv hab
+
 /-- **Causal curves in Minkowski space are at most as fast as light**: the displacement in space is
 at most the displacement in time. -/
 theorem norm_snd_sub_le_of_isFutureCausalCurve_minkowskiTimeOrientation
     (h : (minkowskiTimeOrientation E k).IsFutureCausalCurve γ a b) :
     ‖(γ b).2 - (γ a).2‖ ≤ (γ b).1 - (γ a).1 := by
   obtain ⟨hab, hγ, hv⟩ := isFutureCausalCurve_iff.1 h
-  have hlip := isLocallyLipschitzCurveOn_modelSpace_iff.1 hγ
-  obtain ⟨K, hK⟩ := hlip.exists_lipschitzOnWith_of_compact isCompact_Icc
-  rw [← uIcc_of_le hab.le] at hK
-  have h₁ : AbsolutelyContinuousOnInterval (fun t ↦ (γ t).1) a b :=
-    (LipschitzWith.prod_fst.comp_lipschitzOnWith hK).absolutelyContinuousOnInterval
-  have h₂ : AbsolutelyContinuousOnInterval (fun t ↦ (γ t).2) a b :=
-    (LipschitzWith.prod_snd.comp_lipschitzOnWith hK).absolutelyContinuousOnInterval
-  refine (h₂.norm_sub_le_integral_norm_deriv hab.le).trans ?_
-  rw [← h₁.integral_deriv_eq_sub]
-  refine intervalIntegral.integral_mono_ae_restrict hab.le
-    h₂.intervalIntegrable_deriv_of_finiteDimensional.norm h₁.intervalIntegrable_deriv ?_
-  filter_upwards [hv, hlip.ae_hasDerivAt_Icc] with t ht ⟨_, hd⟩
-  have hd₁ : HasDerivAt (fun t ↦ (γ t).1) (deriv γ t).1 t := by
-    simpa using hd.hasFDerivAt.fst.hasDerivAt
-  have hd₂ : HasDerivAt (fun t ↦ (γ t).2) (deriv γ t).2 t := by
-    simpa using hd.hasFDerivAt.snd.hasDerivAt
+  obtain ⟨hi₁, hi₂, h₁, h₂⟩ :=
+    displacement_of_locallyLipschitzOn hab.le (isLocallyLipschitzCurveOn_modelSpace_iff.1 hγ)
+  rw [← h₁]
+  refine h₂.trans (intervalIntegral.integral_mono_ae_restrict hab.le hi₂ hi₁ ?_)
+  filter_upwards [hv] with t ht
   rw [curveVelocity_eq_deriv] at ht
-  rw [hd₁.deriv, hd₂.deriv]
   exact ((isFutureCausal_minkowskiTimeOrientation_iff (E := E) _).1 ht).1
 
 /-- Along a future-directed causal curve on an interval in Minkowski space, the displacement in
@@ -74,5 +97,25 @@ theorem norm_snd_sub_le_of_isFutureCausalCurveOn_minkowskiTimeOrientation
   · simp
   · exact norm_snd_sub_le_of_isFutureCausalCurve_minkowskiTimeOrientation
       (isFutureCausalCurveOn_iff.1 h b hb c hc hbc)
+
+/-- **Timelike curves in Minkowski space are slower than light**: along a future-directed timelike
+Lipschitz curve, the displacement in space is strictly smaller than the displacement in time. -/
+theorem norm_snd_sub_lt_of_isFutureTimelikeLipschitzCurve_minkowskiTimeOrientation
+    (h : (minkowskiTimeOrientation E k).IsFutureTimelikeLipschitzCurve γ a b) :
+    ‖(γ b).2 - (γ a).2‖ < (γ b).1 - (γ a).1 := by
+  obtain ⟨hab, hγ, hv⟩ := isFutureTimelikeLipschitzCurve_iff.1 h
+  obtain ⟨hi₁, hi₂, h₁, h₂⟩ :=
+    displacement_of_locallyLipschitzOn hab.le (isLocallyLipschitzCurveOn_modelSpace_iff.1 hγ)
+  have hlt : ∀ᵐ t ∂volume.restrict (Ioc a b), ‖(deriv γ t).2‖ < (deriv γ t).1 := by
+    filter_upwards [ae_restrict_of_ae_restrict_of_subset Ioc_subset_Icc_self hv] with t ht
+    rw [curveVelocity_eq_deriv] at ht
+    exact (isFutureTimelike_minkowskiTimeOrientation_iff (E := E) _).1 ht
+  rw [← h₁]
+  refine h₂.trans_lt
+    (intervalIntegral.integral_lt_integral_of_ae_le_of_measure_setOfPred_lt_ne_zero hab.le hi₂ hi₁
+      (hlt.mono fun _ ht ↦ ht.le) ?_)
+  -- The strict inequality holds almost everywhere on an interval of positive length.
+  have : (ae (volume.restrict (Ioc a b))).NeBot := ae_restrict_neBot.2 (by simpa using hab)
+  exact frequently_ae_iff.1 hlt.frequently
 
 end TauCeti.Manifold

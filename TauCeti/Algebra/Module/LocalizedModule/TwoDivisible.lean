@@ -78,7 +78,7 @@ instance `AddCommGroup.intIsScalarTower`. -/
 @[instance_reducible]
 def localizationAwayTwoModule (h : IsUniquelyTwoDivisible G) :
     Module (Localization.Away (2 : ℤ)) G :=
-  Function.Bijective.localizationAwayModule h
+  Function.Bijective.localizationAwayModule h _
 
 /-- Tensoring a uniquely two-divisible abelian group with `ZMod 2` over `ℤ` gives the zero
 group. -/
