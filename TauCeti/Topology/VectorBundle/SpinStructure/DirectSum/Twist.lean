@@ -165,17 +165,14 @@ private theorem toFrame_twistRightMap (x : X)
     (z : ((s.directSumLift hι hF' hι₁ hι₂ t).fiberProd C₂ L).P x) :
     (s.directSum hι hF' hι₁ hι₂ (t.twist L)).toFrame ⟨x, twistRightMap hι hF' hι₁ hι₂ L s t x z⟩ =
       ((s.directSumLift hι hF' hι₁ hι₂ t).fiberProd C₂ L).toFrame ⟨x, z⟩ := by
-  -- The frame of `[(q, l), 1]` in `t ⊗ L` is the frame of `q`.
-  have ht := OrthonormalFrameBundle.mk_eq_mk_iff.1 (((t.twist L).toFrame_mk _).symm.trans
-    ((OrthonormalFrameLift.toFrame_twist_inl t (Q := L) _ _ _ _ _ x z.fst.snd z.snd).trans
-      (t.toFrame_mk _)))
   -- Both sides are the direct sum of the frames of `p` and `q`.
   refine ((OrthonormalFrameLift.toFrame_mk _ _).trans
     (OrthonormalFrameBundle.mk_eq_mk_iff.2 ?_)).trans
     (((s.directSumLift hι hF' hι₁ hι₂ t).toFrame_fiberProd_mk C₂ L x z.fst z.snd).trans
       ((s.directSumLift hι hF' hι₁ hι₂ t).toFrame_mk z.fst)).symm
   exact (frameAt_directSum_inl hι hF' hι₁ hι₂ s (t.twist L) z.fst.fst _).trans
-    ((congrArg (OrthonormalFrameBundle.directSumFrame hι hF' _) ht).trans
+    ((congrArg (OrthonormalFrameBundle.directSumFrame hι hF' _)
+      (OrthonormalFrameLift.frameAt_twist_inl t (Q := L) _ _ _ _ _ z.fst.snd z.snd)).trans
       (OrthonormalFrameLift.frameAt_directSum hι hF' _ hι₁ hι₂ s t z.fst).symm)
 
 /-- **Twisting the second summand twists the direct sum**: `(s ⊕ t) ⊗ L ≃ s ⊕ (t ⊗ L)`, by
@@ -270,17 +267,14 @@ private theorem toFrame_twistLeftMap (x : X)
     (z : ((s.directSumLift hι hF' hι₁ hι₂ t).fiberProd C₂ L).P x) :
     ((s.twist L).directSum hι hF' hι₁ hι₂ t).toFrame ⟨x, twistLeftMap hι hF' hι₁ hι₂ L s t x z⟩ =
       ((s.directSumLift hι hF' hι₁ hι₂ t).fiberProd C₂ L).toFrame ⟨x, z⟩ := by
-  -- The frame of `[(p, l), 1]` in `s ⊗ L` is the frame of `p`.
-  have hs := OrthonormalFrameBundle.mk_eq_mk_iff.1 (((s.twist L).toFrame_mk _).symm.trans
-    ((OrthonormalFrameLift.toFrame_twist_inl s (Q := L) _ _ _ _ _ x z.fst.fst z.snd).trans
-      (s.toFrame_mk _)))
   -- Both sides are the direct sum of the frames of `p` and `q`.
   refine ((OrthonormalFrameLift.toFrame_mk _ _).trans
     (OrthonormalFrameBundle.mk_eq_mk_iff.2 ?_)).trans
     (((s.directSumLift hι hF' hι₁ hι₂ t).toFrame_fiberProd_mk C₂ L x z.fst z.snd).trans
       ((s.directSumLift hι hF' hι₁ hι₂ t).toFrame_mk z.fst)).symm
   exact (frameAt_directSum_inl hι hF' hι₁ hι₂ (s.twist L) t _ z.fst.snd).trans
-    ((congrArg (OrthonormalFrameBundle.directSumFrame hι hF' · _) hs).trans
+    ((congrArg (OrthonormalFrameBundle.directSumFrame hι hF' · _)
+      (OrthonormalFrameLift.frameAt_twist_inl s (Q := L) _ _ _ _ _ z.fst.fst z.snd)).trans
       (OrthonormalFrameLift.frameAt_directSum hι hF' _ hι₁ hι₂ s t z.fst).symm)
 
 /-- **Twisting the first summand twists the direct sum**: `(s ⊕ t) ⊗ L ≃ (s ⊗ L) ⊕ t`, by
