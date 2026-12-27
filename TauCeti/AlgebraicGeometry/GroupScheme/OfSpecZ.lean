@@ -28,7 +28,8 @@ coordinate base change.
   change along `S' ⟶ S` is base change from `Spec ℤ` to `S'`, naturally in the group scheme.
 * `TauCeti.GroupScheme.ofSpecZSpecIso`: over an affine base `Spec R`, the base change of `Spec H`
   is `Spec A` for any identification `R ⊗[ℤ] H ≅ A` of Hopf algebras, and
-  `ofSpecZSpecIso_hom_naturality` makes it natural in the pair `(H, A)`.
+  `ofSpecZSpecIso_hom_naturality` makes it natural in the pair `(H, A)`. Its composite with the
+  projection to `Spec H` is computed by `ofSpecZSpecIso_inv_left_fst`.
 -/
 
 public section
@@ -105,6 +106,40 @@ theorem ofSpecZSpecIso_hom_naturality {H H' : CommHopfAlgCat.{u} (ULift.{u} ℤ)
   have h' := AffineGroupSchemeCat.hopfSpecBaseChangeGrpIso_trans_hom_naturality _ _ _ _ h
   simp only [Iso.trans_hom, Category.assoc] at h'
   exact h'
+
+/-- The change of the morphism along which a group scheme is pulled back commutes with the
+projections. -/
+private theorem mapGrpNatIso_eqToIso_inv_left_fst {S T : Scheme.{u}} {f g : S ⟶ T} (h : f = g)
+    (X : Grp (Over T)) :
+    ((Functor.mapGrpNatIso (eqToIso (congrArg (fun g ↦ Over.pullback g) h))).app
+        X).inv.hom.hom.left ≫ pullback.fst X.X.hom f = pullback.fst X.X.hom g := by
+  subst h
+  -- the isomorphism is now the identity, by definition of `Functor.mapGrpNatIso`
+  exact Category.id_comp _
+
+/-- **The projection to `Spec H`.** The inverse of `ofSpecZSpecIso`, followed by the projection from
+the fibre product with `Spec H` over `Spec ℤ`, is `Spec` of the composite of `H → R ⊗[ℤ] H`,
+`x ↦ 1 ⊗ x`, with the identification `e : R ⊗[ℤ] H ≅ A`. -/
+theorem ofSpecZSpecIso_inv_left_fst (H : CommHopfAlgCat.{u} (ULift.{u} ℤ))
+    {A : CommHopfAlgCat.{u} R} (e : CommHopfAlgCat.baseChange (K := R) H ≅ A) {φ : H →+* A}
+    (hφ : ∀ x : H, e.hom.hom (Algebra.TensorProduct.includeRight (R := ULift.{u} ℤ) (A := R)
+      (B := H) x) = φ x) :
+    (ofSpecZSpecIso R H e).inv.hom.hom.left ≫ pullback.fst _ _ =
+      Spec.map (CommRingCat.ofHom φ) := by
+  -- the underlying schemes of the Hopf spectra are spectra by definition, which `rw` does not see
+  have h : (ofSpecZSpecIso R H e).inv.hom.hom.left ≫ pullback.fst _ _ =
+      ((hopfSpec (CommRingCat.of R)).map e.hom.op).hom.hom.left ≫
+        (AffineGroupSchemeCat.hopfSpecBaseChangeGrpIso (S := R) H).inv.hom.hom.left ≫
+          pullback.fst _ _ := by
+    rw [ofSpecZSpecIso]
+    simp only [Iso.trans_inv, Category.assoc]
+    exact (Category.assoc _ _ _).trans (congrArg _ ((Category.assoc _ _ _).trans
+      (congrArg _ (mapGrpNatIso_eqToIso_inv_left_fst (specULiftZIsTerminal.hom_ext _ _) _))))
+  rw [h, AffineGroupSchemeCat.hopfSpecBaseChangeGrpIso_inv_hom_hom_left_fst,
+    hopfSpec_map_hom_hom_left]
+  refine (Spec.map_comp _ _).symm.trans (congrArg Spec.map ?_)
+  ext x
+  exact hφ x
 
 end Spec
 
