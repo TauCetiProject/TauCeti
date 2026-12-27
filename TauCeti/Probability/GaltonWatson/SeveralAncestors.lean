@@ -8,6 +8,7 @@ module
 public import Mathlib.Probability.Distributions.Gaussian.Real
 public import TauCeti.Probability.GaltonWatson.Forest
 import TauCeti.Analysis.Bochner.CharFun.Support
+import TauCeti.Probability.CentralLimitTheorem.InfinitePi
 import TauCeti.Probability.Distributions.Gaussian.Basic
 import TauCeti.Probability.Distributions.Gaussian.CharFun
 import TauCeti.Probability.GaltonWatson.LocalLimit.Basic
@@ -138,8 +139,8 @@ private theorem eventually_gaussianPDFReal_le_of_apply_zero (h0 : ν {0} = 0) :
   rcases eq_or_ne (Var[fun k : ℕ ↦ (k : ℝ); ν]) 0 with hv | hv
   · exact .of_forall fun n r ↦ by simp [hv, hε.le]
   have hiid := ν.isIndependentIdenticallyDistributed_eval_infinitePi (ι := ℕ)
-  have hclt := ν.tendstoInDistribution_sum_eval_infinitePi
-    (memLp_two_of_variance_ne_zero .of_discrete hv)
+  have hclt := (memLp_two_of_variance_ne_zero (.of_discrete (μ := ν))
+    hv).tendstoInDistribution_sum_comp_eval_infinitePi
   rw [← charFunDensity_gaussianReal]
   filter_upwards [hclt.eventually_forall_le_sub_div_charFunDensity_le
     (fun i ↦ ((hiid.hasLaw i).ae_one_le_of_apply_zero h0).mono fun _ ↦ Nat.one_le_cast.2)

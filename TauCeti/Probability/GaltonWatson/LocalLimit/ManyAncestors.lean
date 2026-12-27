@@ -11,6 +11,8 @@ public import TauCeti.Probability.GaltonWatson.LocalLimit.DomainOfAttraction
 import Mathlib.Analysis.Normed.Group.Tannery
 import TauCeti.Analysis.Asymptotics.RegularVariation.Sequence
 import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
+import TauCeti.Analysis.SpecificLimits.Basic
+import TauCeti.Probability.CentralLimitTheorem.InfinitePi
 import TauCeti.Probability.Distributions.Gaussian.Basic
 import TauCeti.Probability.Distributions.Gaussian.CharFun
 import TauCeti.Probability.Distributions.Stable.Classification
@@ -335,11 +337,9 @@ private theorem forall_neg_le_mul_exp (hd : d ≠ 0) (ha : Tendsto a atTop atTop
   set r : ℕ → ℕ := fun n ↦ n % d + d * ⌊x / d * a n⌋₊
   have hmod (n : ℕ) : n ≡ r n [MOD d] := by simp [r, Nat.ModEq]
   have hrlim : Tendsto (fun n ↦ (r n : ℝ) / a n) atTop (𝓝 x) := by
-    have h1 : Tendsto (fun n ↦ ((n % d : ℕ) : ℝ) / a n) atTop (𝓝 0) := by
-      refine squeeze_zero' ((ha.eventually_gt_atTop 0).mono fun n hn ↦ by positivity)
-        ((ha.eventually_gt_atTop 0).mono fun n hn ↦ ?_) (ha.const_div_atTop (d : ℝ))
-      gcongr
-      exact (Nat.mod_lt n (Nat.pos_of_ne_zero hd)).le
+    have h1 : Tendsto (fun n ↦ ((n % d : ℕ) : ℝ) / a n) atTop (𝓝 0) :=
+      tendsto_bdd_div_atTop_nhds_zero (.of_forall fun n ↦ Nat.cast_nonneg _)
+        (.of_forall fun n ↦ Nat.cast_le.2 (Nat.mod_lt n (Nat.pos_of_ne_zero hd)).le) ha
     have h2 := ((tendsto_nat_floor_mul_div_atTop (div_nonneg hx.le hd0.le)).comp ha).const_mul
       (d : ℝ)
     have h3 := h1.add h2
@@ -830,7 +830,7 @@ theorem localLimit_bgwForestLaw_sum_vertexCount_levyPDFReal (ν : Measure ℕ)
   have hd := (offspringSpan_pos_of_offspringMean_ne_zero (ν := ν) (by simp [hcrit])).ne'
   have hv : 0 < Var[fun k : ℕ ↦ (k : ℝ); ν] := by
     simpa using (hasMaximalSpan_map_natCast_offspringSpan h0 hd).variance_pos (by simpa using hν)
-  have hclt := ν.tendstoInDistribution_sum_eval_infinitePi hν
+  have hclt := hν.tendstoInDistribution_sum_comp_eval_infinitePi
   simp only [integral_natCast_eq_one_of_offspringMean_eq_one hcrit, mul_one] at hclt
   have h := hiid.iIndepFun.localLimit_bgwForestLaw_sum_vertexCount_atTop hiid.hasLaw
     ((eventually_gt_atTop 0).mono fun n hn ↦ by positivity)

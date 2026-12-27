@@ -7,9 +7,11 @@ module
 
 public import TauCeti.Analysis.Asymptotics.RegularVariation.Basic
 import Mathlib.Analysis.PSeries
+import Mathlib.Data.Int.CardIntervalMod
 import Mathlib.MeasureTheory.Function.Floor
 import TauCeti.Analysis.Asymptotics.RegularVariation.Potter
 import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
+import TauCeti.Analysis.SpecificLimits.Basic
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
 
 /-!
@@ -48,8 +50,6 @@ identically distributed real random variables converge in distribution to a stab
 * `TauCeti.IsRegularlyVarying.tendsto_atTop_of_natCeil` and
   `TauCeti.IsRegularlyVarying.summable_inv_of_natCeil`: `a n → ∞` when `ρ > 0`, and `∑ 1 / a n`
   converges when `ρ > 1`.
-* `Filter.Tendsto.tendsto_atTop_of_natCeil_div`: for any sequence `a`, if `a ⌈A r⌉₊ / r` has a
-  nonzero limit as `r → ∞`, then `A r → ∞`.
 * `TauCeti.IsRegularlyVarying.tendsto_natCast_div_of_natCeil_div` and
   `TauCeti.IsRegularlyVarying.isLittleO_rpow_natCast_div_of_natCeil_div`: for an asymptotic inverse
   `A` of `a`, in the sense that `a ⌈A r⌉₊ ∼ r`, the ratio `r / a n` is compared with powers of
@@ -287,55 +287,35 @@ theorem IsRegularlyVarying.exists_eventually_le_mul_sum_Ioc_of_natCeil
     (hd : d ≠ 0) {L : ℝ} (hL : 0 < L)
     (hlow : ∀ᶠ n in atTop ⊓ 𝓟 {n : ℕ | n ≡ m [MOD d]}, L ≤ n * a n * p n) :
     ∃ c > 0, ∃ K : ℕ, ∀ᶠ n : ℕ in atTop, c ≤ a n * ∑ k ∈ Finset.Ioc n (K * n), p k := by
-  have hd0 : 0 < d := Nat.pos_of_ne_zero hd
-  obtain ⟨c, hc, hle⟩ := h.exists_eventually_forall_div_le_of_natCeil hL hlow (3 * d)
-  refine ⟨c, hc, 3 * d, ?_⟩
+  obtain ⟨c, hc, hle⟩ := h.exists_eventually_forall_div_le_of_natCeil hL hlow (d + 1)
+  refine ⟨c, hc, d + 1, ?_⟩
   filter_upwards [hle, tendsto_natCast_atTop_atTop.eventually h.eventually_pos,
     eventually_gt_atTop 0] with n hn han hn0
   rw [Nat.ceil_natCast] at han
-  -- The `n` indices `d (n + 1 + i) + m % d`, for `i < n`, lie in the class and in `(n, 3 d n]`.
-  set k : ℕ → ℕ := fun i ↦ d * (n + 1 + i) + m % d with hk
-  have hkn (i : ℕ) : n < k i := by
-    have := Nat.le_mul_of_pos_left (n + 1 + i) hd0
-    simp only [hk]
-    omega
-  have hkle {i : ℕ} (hi : i < n) : k i ≤ 3 * d * n := by
-    calc k i ≤ d * (n + 1 + i) + d := Nat.add_le_add_left (Nat.mod_lt m hd0).le _
-      _ = d * (n + 2 + i) := by ring
-      _ ≤ d * (3 * n) := by gcongr; omega
-      _ = _ := by ring
-  have hinj : Function.Injective k := fun i j hij ↦ by
-    have : d * (n + 1 + i) = d * (n + 1 + j) := Nat.add_right_cancel hij
-    have := Nat.eq_of_mul_eq_mul_left hd0 this
-    omega
-  calc c = a n * ∑ _i ∈ Finset.range n, c / (n * a n) := by
-        rw [Finset.sum_const, Finset.card_range, nsmul_eq_mul]
+  -- Exactly `n` indices of the class lie in `(n, (d + 1) n]`.
+  have hcard : {k ∈ Finset.Ioc n ((d + 1) * n) | k ≡ m [MOD d]}.card = n := by
+    have hdiv : (((d + 1) * n : ℕ) - m : ℚ) / d = (n - m) / d + n := by
+      push_cast
+      field_simp
+      ring
+    have h := Nat.Ioc_filter_modEq_card n ((d + 1) * n) (Nat.pos_of_ne_zero hd) m
+    rw [hdiv, Int.floor_add_natCast, add_sub_cancel_left, max_eq_left n.cast_nonneg] at h
+    exact_mod_cast h
+  calc c = a n * (n • (c / (n * a n))) := by
+        rw [nsmul_eq_mul]
         field_simp
-    _ ≤ a n * ∑ i ∈ Finset.range n, p (k i) := by
-        gcongr with i hi
-        exact hn _ (hkn i).le (hkle (Finset.mem_range.1 hi)) (by simp [hk, Nat.ModEq])
-    _ = a n * ∑ j ∈ (Finset.range n).image k, p j := by rw [Finset.sum_image hinj.injOn]
-    _ ≤ a n * ∑ j ∈ Finset.Ioc n (3 * d * n), p j := by
-        refine mul_le_mul_of_nonneg_left
-          (Finset.sum_le_sum_of_subset_of_nonneg (fun j hj ↦ ?_) fun j _ _ ↦ hp j) han.le
-        obtain ⟨i, hi, rfl⟩ := Finset.mem_image.1 hj
-        exact Finset.mem_Ioc.2 ⟨hkn i, hkle (Finset.mem_range.1 hi)⟩
+    _ ≤ a n * ∑ k ∈ Finset.Ioc n ((d + 1) * n) with k ≡ m [MOD d], p k := by
+        gcongr
+        refine (congrArg (· • _) hcard.symm).trans_le (Finset.card_nsmul_le_sum _ _ _ fun k hk ↦ ?_)
+        obtain ⟨hk, hkm⟩ := Finset.mem_filter.1 hk
+        exact hn k (Finset.mem_Ioc.1 hk).1.le (Finset.mem_Ioc.1 hk).2 hkm
+    _ ≤ a n * ∑ k ∈ Finset.Ioc n ((d + 1) * n), p k :=
+        mul_le_mul_of_nonneg_left (Finset.sum_le_sum_of_subset_of_nonneg
+          (Finset.filter_subset _ _) fun k _ _ ↦ hp k) han.le
 
 /-! ### Asymptotic inverses -/
 
 variable {A : ℕ → ℝ}
-
-/-- If `a ⌈A r⌉₊ / r` has a nonzero limit, then `A r → ∞`. -/
-theorem _root_.Filter.Tendsto.tendsto_atTop_of_natCeil_div {c : ℝ}
-    (hA : Tendsto (fun r : ℕ ↦ a ⌈A r⌉₊ / r) atTop (𝓝 c)) (hc : c ≠ 0) :
-    Tendsto A atTop atTop := by
-  have h1 : Tendsto (fun r : ℕ ↦ |a ⌈A r⌉₊|) atTop atTop :=
-    tendsto_natCast_atTop_atTop.num (abs_pos.2 hc) (by simpa [abs_div] using hA.abs)
-  have h2 : Tendsto (fun r ↦ ⌈A r⌉₊) atTop atTop :=
-    (h1.mono_right atTop_le_cofinite).of_tendsto_comp (g := fun k ↦ |a k|)
-      ((comap_cofinite_le _).trans_eq Nat.cofinite_eq_atTop)
-  exact tendsto_atTop.2 fun b ↦ (h2.eventually_gt_atTop ⌈b⌉₊).mono fun r hr ↦
-    (Nat.ceil_mono.reflect_lt hr).le
 
 /-- The case `r → ∞` of `TauCeti.IsRegularlyVarying.tendsto_natCast_div_of_natCeil_div`. -/
 private theorem IsRegularlyVarying.tendsto_natCast_div_of_natCeil_div_of_tendsto_atTop

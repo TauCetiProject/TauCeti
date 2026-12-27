@@ -13,6 +13,7 @@ import TauCeti.Analysis.Real.SumInvSqrt
 import TauCeti.MeasureTheory.Measure.Dirac
 import TauCeti.Probability.GaltonWatson.GenerationSize
 import TauCeti.Probability.GaltonWatson.LocalLimit.Basic
+import TauCeti.Probability.GaltonWatson.SeveralAncestors
 import TauCeti.Probability.GaltonWatson.VertexCount
 import TauCeti.Probability.Independence.IdenticallyDistributed
 import TauCeti.Probability.LocalLimit.Lattice.Bound
@@ -308,17 +309,13 @@ private theorem exists_eventually_le_sqrt_mul_bgwLaw_real_setOf_le_vertexCount
   have hL := offspringSpan_div_sqrt_variance_pos hcrit hν h0
   have hreg : IsRegularlyVarying (1 / 2) fun x ↦ √(⌈x⌉₊ : ℝ) := by
     simpa only [Real.sqrt_eq_rpow] using isRegularlyVarying_natCeil_rpow (1 / 2)
-  obtain ⟨N, hN⟩ := eventually_atTop.1
-    ((tendsto_bgwLaw_vertexCount ν hcrit).eventually (lt_mem_nhds (half_lt_self hL)))
+  have hlim := tendsto_mul_sqrt_mul_bgwForestLaw_sum_vertexCount ν hcrit 1
+  have hone (n : ℕ) : bgwForestLaw ν 1 {F | ∑ i, (F i).vertexCount = n} =
+      bgwLaw ν {T | T.vertexCount = n} := by
+    simpa using bgwForestLaw_one_preimage ν {T | T.vertexCount = n}
+  simp only [measureReal_def, hone, Nat.cast_one, one_mul] at hlim
   obtain ⟨c, hc, hlow⟩ := exists_eventually_le_mul_bgwLaw_real_lt_vertexCount (ν := ν)
-    (a := fun n ↦ √(n : ℝ)) hreg hd.ne' (m := 1) (half_pos hL) <| by
-      filter_upwards [mem_inf_of_left (eventually_ge_atTop (ν.offspringSpan * N + 1)),
-        mem_inf_of_right (mem_principal_self _)] with n hn hmod
-      obtain ⟨j, hj⟩ := (Nat.modEq_iff_dvd' (by omega)).1 (Nat.ModEq.symm hmod)
-      obtain rfl : n = ν.offspringSpan * j + 1 := by omega
-      have h := (hN j (le_of_mul_le_mul_left (by omega) hd)).le
-      rwa [show (3 / 2 : ℝ) = 1 / 2 + 1 by norm_num, Real.rpow_add_one (by positivity),
-        ← Real.sqrt_eq_rpow, mul_comm (√_)] at h
+    (a := fun n ↦ √(n : ℝ)) hreg hd.ne' (half_pos hL) (hlim.eventually_const_le (half_lt_self hL))
   exact ⟨c, hc, hlow.mono fun n hn ↦ hn.trans <|
     mul_le_mul_of_nonneg_left (measureReal_mono fun T hT ↦ hT.out.le) (by positivity)⟩
 

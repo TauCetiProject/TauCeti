@@ -44,6 +44,8 @@ and the joint law of finitely many of them is the product `Measure.pi (fun _ ↦
 * `MeasureTheory.Measure.isIndependentIdenticallyDistributed_eval_pi`,
   `MeasureTheory.Measure.isIndependentIdenticallyDistributed_eval_infinitePi`: the coordinates of
   a product of copies of the same probability measure `P` are i.i.d. with law `P`.
+* `MeasureTheory.Measure.integral_natCast_eval_infinitePi`: the mean of each coordinate of a product
+  of copies of a law on `ℕ` is the mean of this law.
 * `TauCeti.IsIndependentIdenticallyDistributed.measure_eq_zero_or_one_of_ae_eq`: if two distinct
   members coincide almost surely, the law takes only the values `0` and `1`.
 
@@ -179,5 +181,13 @@ theorem _root_.MeasureTheory.Measure.isIndependentIdenticallyDistributed_eval_in
     IsIndependentIdenticallyDistributed (Measure.infinitePi fun _ : ι ↦ P) (fun i x ↦ x i) P :=
   ⟨fun i ↦ measurable_pi_apply i, Probability.iIndepFun_eval_infinitePi _,
     fun i ↦ Measure.infinitePi_map_eval _ i⟩
+
+/-- The mean of each number of a family of independent numbers of law `ν` is the mean of `ν`. If
+`ν` has no finite mean, both sides are `0` by the convention of the Bochner integral. -/
+theorem _root_.MeasureTheory.Measure.integral_natCast_eval_infinitePi (ν : Measure ℕ)
+    [IsProbabilityMeasure ν] (i : ι) :
+    ∫ ω : ι → ℕ, (ω i : ℝ) ∂Measure.infinitePi (fun _ : ι ↦ ν) = ∫ k, (k : ℝ) ∂ν :=
+  ((ν.isIndependentIdenticallyDistributed_eval_infinitePi (ι := ι)).hasLaw i).integral_comp
+    (f := fun k : ℕ ↦ (k : ℝ)) .of_discrete
 
 end TauCeti

@@ -9,9 +9,7 @@ public import TauCeti.Probability.GaltonWatson.Kernel
 public import TauCeti.Probability.GaltonWatson.Tree
 public import TauCeti.Probability.LocalLimit.MaximalSpan.One
 public import Mathlib.Analysis.Asymptotics.AsymptoticEquivalent
-public import Mathlib.MeasureTheory.Function.ConvergenceInDistribution
 public import Mathlib.Probability.Distributions.Gaussian.Real
-import Mathlib.Probability.CentralLimitTheorem
 import TauCeti.MeasureTheory.Measure.NatCast
 import TauCeti.Probability.GaltonWatson.VertexCount
 import TauCeti.Probability.Independence.ConvolutionPower
@@ -44,16 +42,13 @@ infinite, the real variance `Var[·; ν]` is `0` by convention, the constant `d 
 * `MeasureTheory.Measure.hasMaximalSpanOne_map_natCast_sub`: for a law charging `0` of span `1`, the
   steps `k - c` have maximal span one.
 * `MeasureTheory.Measure.hasMaximalSpan_map_natCast_eval_infinitePi`,
-  `MeasureTheory.Measure.hasMaximalSpan_map_sub_one_eval_infinitePi`,
-  `MeasureTheory.Measure.infinitePi_real_setOf_sum_natCast_eq` and
-  `MeasureTheory.Measure.integral_natCast_eval_infinitePi`: the span, the law of the sums and the
-  mean of independent offspring numbers read as integers, the form in which the lattice local limit
-  theorems take them, and the span of the steps `ω i - 1`.
+  `MeasureTheory.Measure.hasMaximalSpan_map_sub_one_eval_infinitePi` and
+  `MeasureTheory.Measure.infinitePi_real_setOf_sum_natCast_eq`: the span and the law of the sums of
+  independent offspring numbers read as integers, the form in which the lattice local limit theorems
+  take them, and the span of the steps `ω i - 1`.
 * `MeasureTheory.Measure.integral_sub_one_eval_infinitePi` and
   `MeasureTheory.Measure.variance_sub_one_eval_infinitePi`: the mean and the variance of the steps
   `ω i - 1`.
-* `MeasureTheory.Measure.tendstoInDistribution_sum_eval_infinitePi`: the central limit theorem for
-  the coordinates of `ν^ℕ`.
 * `MeasureTheory.Measure.localLimit_convolutionPower_offspringSpan_of_infinitePi`: a local limit
   theorem for the coordinates of `ν^ℕ`, read as integers, with any norming and any limit term, is
   one for the convolution powers of `ν`.
@@ -142,13 +137,6 @@ theorem infinitePi_real_setOf_sum_natCast_eq (ν : Measure ℕ) [IsProbabilityMe
   rw [measureReal_def, measureReal_def, ← h]
   simp only [Set.mem_singleton_iff, ← Nat.cast_sum, Nat.cast_inj]
 
-/-- The mean of each number of a family of independent numbers of law `ν` is the mean of `ν`. If
-`ν` has no finite mean, both sides are `0` by the convention of the Bochner integral. -/
-theorem integral_natCast_eval_infinitePi (ν : Measure ℕ) [IsProbabilityMeasure ν] {ι : Type*}
-    (i : ι) : ∫ ω : ι → ℕ, (ω i : ℝ) ∂infinitePi (fun _ : ι ↦ ν) = ∫ k, (k : ℝ) ∂ν :=
-  ((ν.isIndependentIdenticallyDistributed_eval_infinitePi (ι := ι)).hasLaw i).integral_comp
-    (f := fun k : ℕ ↦ (k : ℝ)) .of_discrete
-
 /-- The steps `k - c` of a walk whose offspring law `ν` charges `0` and has span `1` have maximal
 span one, for every shift `c`. For `c = 1` these are the steps of the Łukasiewicz path. A
 probability law with `ν.offspringMean ≤ 1` other than `δ₁` charges `0`
@@ -180,24 +168,6 @@ theorem variance_sub_one_eval_infinitePi (ν : Measure ℕ) [IsProbabilityMeasur
   have h := (measurePreserving_eval_infinitePi (fun _ : ι ↦ ν) i).variance_fun_comp
     (f := fun k : ℕ ↦ (k : ℝ) - 1) .of_discrete
   simpa using h.trans (variance_sub_const (X := fun k : ℕ ↦ (k : ℝ)) .of_discrete 1)
-
-/-- **The central limit theorem for offspring numbers.** Let `ν` be a law on `ℕ` of mean `m` and
-finite variance `σ²`, and let `ω i` be independent of law `ν`. Then
-`(ω 0 + ⋯ + ω (n - 1) - n m) / √n` converges in distribution to `N(0, σ²)`, the point mass at `0` if
-`σ² = 0`. -/
-theorem tendstoInDistribution_sum_eval_infinitePi (ν : Measure ℕ) [IsProbabilityMeasure ν]
-    (hν : MemLp (fun k : ℕ ↦ (k : ℝ)) 2 ν) :
-    TendstoInDistribution (fun (n : ℕ) (ω : ℕ → ℕ) ↦
-        (∑ i ∈ Finset.range n, (ω i : ℝ) - n * ∫ k, (k : ℝ) ∂ν) / √(n : ℝ)) atTop id
-      (fun _ ↦ infinitePi fun _ : ℕ ↦ ν)
-      (gaussianReal 0 (Var[fun k : ℕ ↦ (k : ℝ); ν]).toNNReal) := by
-  have hcast := (ν.isIndependentIdenticallyDistributed_eval_infinitePi (ι := ℕ)).comp
-    (f := (Nat.cast : ℕ → ℝ)) .of_discrete
-  have hpres := measurePreserving_eval_infinitePi (fun _ : ℕ ↦ ν) 0
-  have h := tendstoInDistribution_inv_sqrt_mul_sum_sub (X := fun i (ω : ℕ → ℕ) ↦ (ω i : ℝ))
-    HasLaw.id (hν.comp_measurePreserving hpres) hcast.iIndepFun fun i ↦ hcast.identDistrib i 0
-  simpa only [integral_natCast_eval_infinitePi, hpres.variance_fun_comp
-    (f := fun k : ℕ ↦ (k : ℝ)) .of_discrete, ← div_eq_inv_mul] using h
 
 /-- **From independent integer variables to convolution powers.** Let `ν` be a law on `ℕ` of span
 `d`, and let `ξ₁, ξ₂, …` be the coordinates of the infinite product of copies of `ν`, read as
