@@ -259,8 +259,8 @@ theorem normOnePartialLValueProd_union_mul
         (∏ v ∈ T, (v.asIdeal.absNorm : ℝ)) ^ p.point ^ 2 * p.ratioProd ϖ ϑ ^ 2 := by
   rw [GlobalNumberFields.HeckeCharacter.normOnePartialLValueProd_union_mul
     p.coe_automorphicCharacter_apply_of_toFiniteIdele_eq_one p.weightToDefault_negWeight_ne_zero hϖ
-    Q.finite_toSet _ (p.coe_automorphicCharacter_mul_apply_of_toFiniteIdele_eq_one ϑ)
-    T.finite_toSet (Finset.disjoint_coe.2 hQT), finprod_mem_coe_finset, ratioProd_def]
+    Q.finite_toSet _ T.finite_toSet (Finset.disjoint_coe.2 hQT), finprod_mem_coe_finset,
+    ratioProd_def]
 
 end CriticalPair
 

@@ -82,19 +82,18 @@ All declarations are in the namespace `TauCeti.GlobalNumberFields.HeckeCharacter
 * `normOnePartialLValueProdInt_neg_natCast_eq_normOnePartialLSharp_sq_mul`: for `ν` of nonzero
   weight, uniformizers `ϖ` and finite `S`, `L_*(-e) = L♯(e + 1)² L_*(-(e + 1))` for `e ∈ ℕ`.
 * `normOnePartialEulerProduct_inv`: `L^S(conj s, ν⁻¹) = conj L^S(s, ν)` for complex `s`.
-* `normOnePartialLValue_inv`, `normOnePartialLValueProd_inv`: for `ν` of nonzero weight,
-  uniformizers `ϖ` and finite `S`, `L^S(z, ν⁻¹) = conj L^S(z, ν)` and
-  `L_*(S, ν⁻¹, e) = L_*(S, ν, e)`.
-* `normOnePartialLValueProdInt_inv`, `normOnePartialLSharp_inv`: under the same hypotheses,
-  `L_*(S, ν⁻¹, e) = L_*(S, ν, e)` for `e ∈ ℤ` and `L♯(S, ν⁻¹, z) = L♯(S, ν, z)` for real `z`.
+* `normOnePartialLValue_inv`: for `ν` of nonzero weight, uniformizers `ϖ` and finite `S`,
+  `L^S(z, ν⁻¹) = conj L^S(z, ν)`.
+* `norm_normOnePartialLValue_inv`, `normOnePartialLValueProd_inv`,
+  `normOnePartialLValueProdInt_inv`, `normOnePartialLSharp_inv`:
+  `|L^S(z, ν⁻¹)| = |L^S(z, ν)|`, `L_*(S, ν⁻¹, e) = L_*(S, ν, e)` (for `e ∈ ℕ` and `e ∈ ℤ`) and
+  `L♯(S, ν⁻¹, z) = L♯(S, ν, z)`.
 * `normOnePartialLValueProd_union_eq_mul_prod_div`: for finite `S` and `T`, `L_*(S ∪ T, ν', s)` is
   `L_*(S, ν, s)` times `(∏_{v ∈ T \ S} N(v))^{s²}` times the square of
   `∏_{z = 1}^{s} |L^{S ∪ T}(z, ν')| / |L^S(z, ν)|`, if no `L^S(z, ν)` vanishes.
-* `normOnePartialLValueProd_union_mul_inv`: for `ν` of nonzero weight, uniformizers `ϖ`, finite
-  `S` and finite `T` disjoint from `S`,
-  `L_*(S ∪ T, (ν ξ)⁻¹, s) = L_*(S, ν, s) (∏_{v ∈ T} N(v))^{s²} Λ(ν, s; ξ)²`.
-* `normOnePartialLValueProd_union_mul`: the same for `ν ξ` of the weight of `ν`,
-  `L_*(S ∪ T, ν ξ, s) = L_*(S, ν, s) (∏_{v ∈ T} N(v))^{s²} Λ(ν, s; ξ)²`.
+* `normOnePartialLValueProd_union_mul_inv`, `normOnePartialLValueProd_union_mul`: for `ν` of
+  nonzero weight, uniformizers `ϖ`, finite `S` and finite `T` disjoint from `S`,
+  `L_*(S ∪ T, (ν ξ)⁻¹, s) = L_*(S ∪ T, ν ξ, s) = L_*(S, ν, s) (∏_{v ∈ T} N(v))^{s²} Λ(ν, s; ξ)²`.
 * `normOnePartialLRatioProd_one_empty`: for `ν` of nonzero weight, uniformizers `ϖ` and finite
   `S`, `Λ(ν, s; 1) = 1` when `T = ∅`.
 
@@ -279,6 +278,42 @@ theorem normOnePartialLValue_inv_of_one_lt {z : ℝ} (hz : 1 < z) :
   rw [normOnePartialLValue_of_one_lt _ _ _ hz, normOnePartialLValue_of_one_lt _ _ _ hz,
     ← normOnePartialEulerProduct_inv, Complex.conj_ofReal]
 
+/-- The partial L-values of `ν⁻¹` and `ν` have the same modulus. -/
+theorem norm_normOnePartialLValue_inv (z : ℝ) :
+    ‖normOnePartialLValue ν⁻¹ ϖ S z‖ = ‖normOnePartialLValue ν ϖ S z‖ := by
+  rcases lt_or_ge 1 z with hz | hz
+  · rw [normOnePartialLValue_inv_of_one_lt ν ϖ S hz, Complex.norm_conj]
+  rw [normOnePartialLValue_of_le_one _ _ _ hz, normOnePartialLValue_of_le_one _ _ _ hz]
+  have hfun : (fun x : ℝ ↦ normOnePartialEulerProduct ν⁻¹ ϖ S x) =
+      fun x : ℝ ↦ conj (normOnePartialEulerProduct ν ϖ S x) := by
+    ext x
+    simpa only [Complex.conj_ofReal] using normOnePartialEulerProduct_inv ν ϖ S x
+  rw [hfun]
+  by_cases h : ∃ a, Tendsto (fun x : ℝ ↦ normOnePartialEulerProduct ν ϖ S x) (𝓝[>] 1) (𝓝 a)
+  · obtain ⟨a, ha⟩ := h
+    have ha' : Tendsto (fun x : ℝ ↦ conj (normOnePartialEulerProduct ν ϖ S x)) (𝓝[>] 1)
+        (𝓝 (conj a)) := (Complex.continuous_conj.tendsto a).comp ha
+    rw [ha.limUnder_eq, ha'.limUnder_eq, Complex.norm_conj]
+  · have h' : ¬ ∃ b, Tendsto (fun x : ℝ ↦ conj (normOnePartialEulerProduct ν ϖ S x))
+        (𝓝[>] 1) (𝓝 b) := fun ⟨b, hb⟩ ↦ h ⟨conj b, by
+      simpa [Function.comp_def] using (Complex.continuous_conj.tendsto b).comp hb⟩
+    rw [limUnder_of_not_tendsto h, limUnder_of_not_tendsto h']
+
+/-- `L_*(S, ν⁻¹, e) = L_*(S, ν, e)`. -/
+theorem normOnePartialLValueProd_inv (e : ℕ) :
+    normOnePartialLValueProd ν⁻¹ ϖ S e = normOnePartialLValueProd ν ϖ S e := by
+  simp only [normOnePartialLValueProd_def, norm_normOnePartialLValue_inv]
+
+/-- `L_*(S, ν⁻¹, e) = L_*(S, ν, e)` for every integer `e`. -/
+theorem normOnePartialLValueProdInt_inv (e : ℤ) :
+    normOnePartialLValueProdInt ν⁻¹ ϖ S e = normOnePartialLValueProdInt ν ϖ S e := by
+  simp only [normOnePartialLValueProdInt_def, normOnePartialLValueProd_inv]
+
+/-- `L♯(S, ν⁻¹, z) = L♯(S, ν, z)` for every real `z`. -/
+theorem normOnePartialLSharp_inv (z : ℝ) :
+    normOnePartialLSharp ν⁻¹ ϖ S z = normOnePartialLSharp ν ϖ S z := by
+  simp only [normOnePartialLSharp_def, norm_normOnePartialLValue_inv]
+
 /-- Compare two products of partial L-values by the square of the product of the ratios of the
 moduli of the L-values. The additional norm factor comes from the places of `T` outside `S`. -/
 theorem normOnePartialLValueProd_union_eq_mul_prod_div (ν' : normOneAutomorphicCharacters E)
@@ -454,30 +489,6 @@ theorem normOnePartialLValue_inv (z : ℝ) :
   rw [normOnePartialLValue_of_le_one _ _ _ hz, h_tendsto.limUnder_eq,
     normOnePartialLValue_of_le_one _ _ _ hz, ← normOnePartialLValue_one]
 
-/-- For a character `ν` of nonzero weight, uniformizers `ϖ` and a finite set `S`, the partial
-L-values of `ν⁻¹` and `ν` have the same modulus. -/
-theorem norm_normOnePartialLValue_inv (z : ℝ) :
-    ‖normOnePartialLValue ν⁻¹ ϖ S z‖ = ‖normOnePartialLValue ν ϖ S z‖ := by
-  rw [normOnePartialLValue_inv he hne hϖ hS, Complex.norm_conj]
-
-/-- For a character `ν` of nonzero weight, uniformizers `ϖ` and a finite set `S`,
-`L_*(S, ν⁻¹, e) = L_*(S, ν, e)`. -/
-theorem normOnePartialLValueProd_inv (e : ℕ) :
-    normOnePartialLValueProd ν⁻¹ ϖ S e = normOnePartialLValueProd ν ϖ S e := by
-  simp only [normOnePartialLValueProd_def, norm_normOnePartialLValue_inv he hne hϖ hS]
-
-/-- For a character `ν` of nonzero weight, uniformizers `ϖ` and a finite set `S`,
-`L_*(S, ν⁻¹, e) = L_*(S, ν, e)` for every integer `e`. -/
-theorem normOnePartialLValueProdInt_inv (e : ℤ) :
-    normOnePartialLValueProdInt ν⁻¹ ϖ S e = normOnePartialLValueProdInt ν ϖ S e := by
-  simp only [normOnePartialLValueProdInt_def, normOnePartialLValueProd_inv he hne hϖ hS]
-
-/-- For a character `ν` of nonzero weight, uniformizers `ϖ` and a finite set `S`,
-`L♯(S, ν⁻¹, z) = L♯(S, ν, z)` for every real `z`. -/
-theorem normOnePartialLSharp_inv (z : ℝ) :
-    normOnePartialLSharp ν⁻¹ ϖ S z = normOnePartialLSharp ν ϖ S z := by
-  simp only [normOnePartialLSharp_def, norm_normOnePartialLValue_inv he hne hϖ hS]
-
 /-- **The L-value product of a twisted character.** For a character `ν` of nonzero weight,
 uniformizers `ϖ`, a finite set `S`, a character `ξ` and a finite set `T` disjoint from `S`,
 `L_*(S ∪ T, (ν ξ)⁻¹, s) = L_*(S, ν, s) (∏_{v ∈ T} N(v))^{s²} Λ(ν, s; ξ)²`. -/
@@ -490,21 +501,17 @@ theorem normOnePartialLValueProd_union_mul_inv (ξ : normOneAutomorphicCharacter
     rw [normOnePartialLValue_inv he hne hϖ hS]
     exact (map_ne_zero _).mpr (normOnePartialLValue_ne_zero he hne hϖ hS z)
   rw [normOnePartialLValueProd_union_eq_mul_prod_div ν⁻¹ ϖ S (ν * ξ)⁻¹ hS hT s hL,
-    normOnePartialLValueProd_inv he hne hϖ hS, hST.sdiff_eq_right, normOnePartialLRatioProd_def]
+    normOnePartialLValueProd_inv, hST.sdiff_eq_right, normOnePartialLRatioProd_def]
 
-/-- **The L-value product of a twisted character.** For a character `ν` of nonzero weight `μ`,
-uniformizers `ϖ`, a finite set `S`, a character `ξ` with `ν ξ` of weight `μ` and a finite set `T`
-disjoint from `S`, `L_*(S ∪ T, ν ξ, s) = L_*(S, ν, s) (∏_{v ∈ T} N(v))^{s²} Λ(ν, s; ξ)²`. -/
+/-- **The L-value product of a twisted character.** For a character `ν` of nonzero weight,
+uniformizers `ϖ`, a finite set `S`, a character `ξ` and a finite set `T` disjoint from `S`,
+`L_*(S ∪ T, ν ξ, s) = L_*(S, ν, s) (∏_{v ∈ T} N(v))^{s²} Λ(ν, s; ξ)²`. -/
 theorem normOnePartialLValueProd_union_mul (ξ : normOneAutomorphicCharacters E)
-    (heξ : ∀ x : normOneIdeles (maximalRealSubfield E) E,
-      IdeleGroup.toFiniteIdele (𝓞 E) E x.val = 1 →
-      ((ν * ξ).val x : ℂ) = ∏ w, InfinitePlace.Completion.extensionEmbedding w
-        (w.ideleInfiniteCoord x.val : w.Completion) ^ μ w)
     {T : Set (HeightOneSpectrum (𝓞 E))} (hT : T.Finite) (hST : Disjoint S T) (s : ℕ) :
     normOnePartialLValueProd (ν * ξ) ϖ (S ∪ T) s =
       normOnePartialLValueProd ν ϖ S s * (∏ᶠ v ∈ T, (v.asIdeal.absNorm : ℝ)) ^ s ^ 2 *
         normOnePartialLRatioProd ν ϖ S ξ T s ^ 2 := by
-  rw [← normOnePartialLValueProd_inv heξ hne hϖ (hS.union hT),
+  rw [← normOnePartialLValueProd_inv,
     normOnePartialLValueProd_union_mul_inv he hne hϖ hS ξ hT hST]
 
 /-- For a character `ν` of nonzero weight, uniformizers `ϖ` and a finite set `S`, the ratio
