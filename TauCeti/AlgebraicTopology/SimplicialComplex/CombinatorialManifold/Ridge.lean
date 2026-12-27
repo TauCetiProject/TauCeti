@@ -36,8 +36,9 @@ the right-hand side also counts the boundary faces with `n` vertices.
   incidence count for combinatorial manifolds with void boundary.
 * `PreAbstractSimplicialComplex.IsCombinatorialManifold.two_mul_ncard_edges_eq`: its surface
   case `2E = 3F`.
-* `PreAbstractSimplicialComplex.IsCombinatorialManifold.even_ncard_top_faces`: in positive even
-  dimension a finite set of top-dimensional faces has even cardinality.
+* `PreAbstractSimplicialComplex.IsCombinatorialManifold.even_ncard_top_faces`: a combinatorial
+  manifold of positive even dimension with void boundary has an even number of top-dimensional
+  faces when that set is finite.
 
 ## References
 
