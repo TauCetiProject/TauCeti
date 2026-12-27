@@ -24,8 +24,6 @@ them; the zero section of the bundle is `(0 : Cₛ^n⟮I; F, V⟯).toContMDiffMa
   of a section exactly when it lies over the identity of the base.
 * `ContMDiffSection.toContMDiffMap_zero_apply`: the graph of the zero section is the zero section
   of the bundle.
-* `ContMDiffSection.toContMDiffMap_apply_eq_zeroSection_iff`: a graph passes through the zero
-  section at a base point exactly when the section vanishes there.
 * `ContMDiffMap.totalSpaceProj`: the bundle projection `TotalSpace F V → M`, as a `C^n` map.
 -/
 
@@ -95,14 +93,6 @@ theorem toContMDiffMap_zero_apply [∀ x, AddCommGroup (V x)] [∀ x, Module �
     [VectorBundle 𝕜 F V] (x : M) :
     (0 : Cₛ^n⟮I; F, V⟯).toContMDiffMap x = zeroSection F V x :=
   (rfl)
-
-/-- A graph passes through the zero section at a base point exactly when the section vanishes
-there. -/
-theorem toContMDiffMap_apply_eq_zeroSection_iff [∀ x, Zero (V x)]
-    (s : Cₛ^n⟮I; F, V⟯) (x : M) :
-    s.toContMDiffMap x = zeroSection F V x ↔ s x = 0 := by
-  rw [toContMDiffMap_apply]
-  exact TotalSpace.mk_inj
 
 end ContMDiffSection
 
