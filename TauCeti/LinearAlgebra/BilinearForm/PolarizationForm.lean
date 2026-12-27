@@ -62,8 +62,6 @@ Over the reals this form, packaged as a `SymplecticForm`, is `TauCeti.cotangentS
 * `TauCeti.toMatrix_polarizationForm`: the Gram matrix in `polarizationBasis b` is `Matrix.J`.
 * `LinearMap.BilinForm.IsAlt.nonempty_isometryEquiv_polarizationForm`: a nondegenerate
   alternating form on a space of dimension `2 * dim X` is isometric to `polarizationForm K X`.
-* `LinearMap.BilinForm.IsAlt.equivalent_of_finrank_eq`: nondegenerate alternating forms on spaces
-  of the same finite dimension are isometric.
 
 ## References
 
@@ -290,18 +288,5 @@ theorem IsAlt.nonempty_isometryEquiv_polarizationForm {K V X : Type*} [Field K] 
   let c : Basis (Fin m) K X := Module.finBasisOfFinrankEq K X hm
   exact ⟨b.isometryEquivOfToMatrixEq c.polarizationBasis
     (hb.trans (toMatrix_polarizationForm c).symm)⟩
-
-/-- Nondegenerate alternating forms on two spaces of the same finite dimension are isometric. -/
-theorem IsAlt.equivalent_of_finrank_eq {K V W : Type*} [Field K] [AddCommGroup V] [Module K V]
-    [FiniteDimensional K V] [AddCommGroup W] [Module K W] [FiniteDimensional K W]
-    {B : BilinForm K V} {C : BilinForm K W} (hB : B.IsAlt) (hBnd : B.Nondegenerate)
-    (hC : C.IsAlt) (hCnd : C.Nondegenerate) (h : finrank K V = finrank K W) :
-    B.Equivalent C := by
-  obtain ⟨n, hn⟩ := hB.even_finrank hBnd
-  have hV : finrank K V = 2 * finrank K (Fin n → K) := by
-    rw [Module.finrank_fin_fun, hn, two_mul]
-  obtain ⟨e⟩ := hB.nonempty_isometryEquiv_polarizationForm hBnd hV
-  obtain ⟨f⟩ := hC.nonempty_isometryEquiv_polarizationForm hCnd (h.symm.trans hV)
-  exact ⟨e.trans f.symm⟩
 
 end LinearMap.BilinForm

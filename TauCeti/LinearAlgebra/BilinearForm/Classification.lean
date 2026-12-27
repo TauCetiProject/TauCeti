@@ -7,12 +7,13 @@ module
 
 public import TauCeti.LinearAlgebra.BilinearForm.Diagonalization
 import TauCeti.LinearAlgebra.BilinearForm.Isometry
+import TauCeti.LinearAlgebra.BilinearForm.Isometry.WittExtension
 
 /-!
 # Classification of symmetric forms when every scalar is a square
 
 A nondegenerate symmetric form over a field in which every element is a square is determined
-by its dimension and whether it is alternating. The alternating case uses symplectic bases;
+by its dimension and whether it is alternating. The alternating case uses Witt’s extension theorem;
 the other case uses orthonormal bases. In particular this applies over finite fields of
 characteristic two and separates the two kinds of symmetric pairing on elementary abelian
 two-groups.
@@ -38,14 +39,7 @@ theorem IsSymm.equivalent_of_finrank_eq_of_isAlt_iff (hB : B.IsSymm) (hC : C.IsS
     (hsq : ∀ a : K, IsSquare a) (hndB : B.Nondegenerate) (hndC : C.Nondegenerate)
     (hdim : finrank K V = finrank K W) (halt : B.IsAlt ↔ C.IsAlt) : B.Equivalent C := by
   by_cases hb : B.IsAlt
-  · obtain ⟨m, b, hbm⟩ := hb.exists_basis_toMatrix_eq_J hndB
-    obtain ⟨n, c, hcn⟩ := (halt.mp hb).exists_basis_toMatrix_eq_J hndC
-    have hmn : m = n := by
-      rw [finrank_eq_card_basis b, finrank_eq_card_basis c] at hdim
-      simp only [Fintype.card_sum, Fintype.card_fin] at hdim
-      omega
-    subst n
-    exact ⟨b.isometryEquivOfToMatrixEq c (hbm.trans hcn.symm)⟩
+  · exact hb.equivalent_of_finrank_eq hndB (halt.mp hb) hndC hdim
   · exact hB.equivalent_of_finrank_eq hsq hndB (fun h ↦ (hb h).elim) hC hndC
       (fun h ↦ (hb (halt.mpr h)).elim) hdim
 

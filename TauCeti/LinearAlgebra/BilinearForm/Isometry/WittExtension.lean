@@ -21,6 +21,8 @@ Let `B₁` and `B₂` be nondegenerate alternating bilinear forms on finite-dime
 restricted form may be degenerate, and no hypothesis on its rank is needed. Nothing divides by two,
 so the field may have characteristic two, and it may be finite.
 
+Taking the zero subspace gives `LinearMap.BilinForm.IsAlt.equivalent_of_finrank_eq`.
+
 The proof extends `f` one vector at a time, as a partial linear map `V →ₗ.[K] W`, until its domain
 is all of `V`. Write `T` for the image of `f`. Given `v ∉ S`, a vector `v' ∉ T` with
 `B₂ (f s) v' = B₁ s v` for all `s ∈ S` lets `f` extend to `S ⊕ K v` by `v ↦ v'`, injectively and
@@ -172,5 +174,15 @@ theorem IsAlt.exists_isometryEquiv_extend [FiniteDimensional K V] [FiniteDimensi
     ∃ e : B₁.IsometryEquiv B₂, ∀ x : S, e x = f x := by
   obtain ⟨e, he, hext⟩ := hB₁.exists_extend_aux hn₁ hB₂ hn₂ hdim _ ⟨S, f⟩ rfl hf hB
   exact ⟨{ e with map_app' := he }, hext⟩
+
+/-- Nondegenerate alternating forms on two spaces of the same finite dimension are isometric. -/
+theorem IsAlt.equivalent_of_finrank_eq {K V W : Type*} [Field K] [AddCommGroup V] [Module K V]
+    [FiniteDimensional K V] [AddCommGroup W] [Module K W] [FiniteDimensional K W]
+    {B : BilinForm K V} {C : BilinForm K W} (hB : B.IsAlt) (hBnd : B.Nondegenerate)
+    (hC : C.IsAlt) (hCnd : C.Nondegenerate) (h : finrank K V = finrank K W) :
+    B.Equivalent C := by
+  exact (hB.exists_isometryEquiv_extend hBnd hC hCnd h
+    (0 : (⊥ : Submodule K V) →ₗ[K] W) (Function.injective_of_subsingleton _)
+    fun x y ↦ by simp [Subsingleton.elim x 0, Subsingleton.elim y 0]).nonempty
 
 end LinearMap.BilinForm

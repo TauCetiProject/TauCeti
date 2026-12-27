@@ -6,6 +6,7 @@ Authors: Claude
 module
 
 public import Mathlib.Algebra.Algebra.Hom
+public import Mathlib.Algebra.Group.Subgroup.Pointwise
 public import Mathlib.GroupTheory.OrderOfElement
 public import Mathlib.Topology.Algebra.ClopenNhdofOne
 public import Mathlib.Topology.CompactOpen
@@ -49,8 +50,10 @@ invariance under small left translations
 compactly supported locally constant function under any jointly continuous family of maps
 `act · g` with `act z 1 = z` and `act (act z g) g⁻¹ = z`, for `g` near `1`
 (`TauCeti.eventually_forall_apply_act_eq_of_hasCompactSupport`). Conversely, on any group with
-separately continuous multiplication, a function whose right-translation stabilizer is open is
-locally constant (`TauCeti.isLocallyConstant_of_isOpen_rightTranslationStabilizer`).
+continuous left translations, a function fixed by right translation by an open subgroup is
+locally constant (`TauCeti.isLocallyConstant_of_le_rightTranslationStabilizer`). In particular,
+it suffices that the right-translation stabilizer itself be open
+(`TauCeti.isLocallyConstant_of_isOpen_rightTranslationStabilizer`).
 
 Uniform local constancy is what makes the coinduced module of locally constant equivariant maps a
 *discrete* `G`-module, its right-translation stabilizers being open. Since an open subgroup of a
@@ -252,16 +255,48 @@ theorem rightTranslationStabilizer_le_comp {B : Type*} (f : G → A) (a : A → 
   fun _ hu ↦ mem_rightTranslationStabilizer.2 fun g ↦ by
     simp only [Function.comp_apply, mem_rightTranslationStabilizer.1 hu g]
 
-/-- A function whose right-translation stabilizer is open is locally constant: it is constant on
-the open neighbourhood `x U` of each point `x`, where `U` is the stabilizer. -/
-theorem isLocallyConstant_of_isOpen_rightTranslationStabilizer [TopologicalSpace G]
-    [SeparatelyContinuousMul G] {f : G → A} (hf : IsOpen (rightTranslationStabilizer f : Set G)) :
-    IsLocallyConstant f := by
+section
+
+open scoped Pointwise
+
+variable {J : Subgroup G} {f g : G → A}
+
+@[to_additive (dont_translate := G)]
+theorem le_rightTranslationStabilizer_mul [Mul A]
+    (hf : J ≤ rightTranslationStabilizer f) (hg : J ≤ rightTranslationStabilizer g) :
+    J ≤ rightTranslationStabilizer (f * g) :=
+  fun _ hu ↦ mem_rightTranslationStabilizer.mpr fun x ↦
+    congrArg₂ (· * ·) (mem_rightTranslationStabilizer.mp (hf hu) x)
+      (mem_rightTranslationStabilizer.mp (hg hu) x)
+
+/-- Right translation by `y` carries right level `J` to `y J y⁻¹`. -/
+theorem smul_le_rightTranslationStabilizer_comp_mul_right
+    (hf : J ≤ rightTranslationStabilizer f) (y : G) :
+    MulAut.conj y • J ≤ rightTranslationStabilizer (fun x ↦ f (x * y)) := by
+  intro u hu
+  rw [Subgroup.mem_pointwise_smul_iff_inv_smul_mem, ← map_inv, MulAut.smul_def,
+    MulAut.conj_apply, inv_inv] at hu
+  refine mem_rightTranslationStabilizer.mpr fun x ↦ ?_
+  simpa only [mul_assoc, mul_inv_cancel_left] using
+    mem_rightTranslationStabilizer.mp (hf hu) (x * y)
+
+end
+
+/-- If right translation by an open subgroup `J` fixes `f`, then `f` is locally constant.
+Indeed, the coset `x J` is an open neighbourhood of `x` on which `f` takes the value `f x`. -/
+theorem isLocallyConstant_of_le_rightTranslationStabilizer [TopologicalSpace G]
+    [ContinuousConstSMul G G] {J : Subgroup G} {f : G → A}
+    (hJ : IsOpen (J : Set G)) (h : J ≤ rightTranslationStabilizer f) : IsLocallyConstant f := by
   refine (IsLocallyConstant.iff_eventually_eq _).2 fun x ↦ ?_
-  have hU : IsOpen ((x⁻¹ * ·) ⁻¹' (rightTranslationStabilizer f : Set G)) :=
-    hf.preimage (continuous_const_mul _)
+  have hU : IsOpen ((x⁻¹ * ·) ⁻¹' (J : Set G)) := hJ.preimage (continuous_const_smul x⁻¹)
   filter_upwards [hU.mem_nhds (by simp [one_mem])] with y hy
-  simpa using mem_rightTranslationStabilizer.1 hy x
+  simpa using mem_rightTranslationStabilizer.mp (h hy) x
+
+/-- A function whose right-translation stabilizer is open is locally constant. -/
+theorem isLocallyConstant_of_isOpen_rightTranslationStabilizer [TopologicalSpace G]
+    [ContinuousConstSMul G G] {f : G → A} (hf : IsOpen (rightTranslationStabilizer f : Set G)) :
+    IsLocallyConstant f :=
+  isLocallyConstant_of_le_rightTranslationStabilizer hf le_rfl
 
 /-- A locally constant function on a compact topological group is *uniformly* locally constant:
 its right-translation stabilizer is an open subgroup, so a single open neighbourhood of `1` makes
