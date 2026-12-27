@@ -20,10 +20,9 @@ Let `K` be an imaginary quadratic field of discriminant `D` with class number on
 
 By `finprod_mem_of_unop_modularFunctionFieldGLAction_apply_ofQuotient_eq`, the product
 `∏_M F^M(τ_D)` over the multiplication matrices `M ∈ periodMatrixGroup (-C) (-B)` modulo `N`, of the
-values at `τ_D` of the conjugates of a function `F` of level `N` finite there, lies in every such
-subfield. So, when the factors are algebraic integers, it is the
-image of an algebraic integer of `K`
-(`TauCeti.NumberField.exists_map_eq_finprod_of_classNumber_eq_one`).
+values at `τ_D` of the conjugates `F^M` of a function `F` of level `N`, all assumed finite at
+`τ_D`, lies in every such subfield. So, when the factors are algebraic integers, it is the image
+of an algebraic integer of `K` (`TauCeti.NumberField.exists_map_eq_finprod_of_classNumber_eq_one`).
 The argument needs neither the ray class field nor the identification of the multiplication
 matrices with Artin symbols.
 

@@ -42,7 +42,7 @@ functions finite there.
 ## References
 
 * G. Shimura, *Introduction to the Arithmetic Theory of Automorphic Functions*, Princeton
-  University Press, 1971, §6.1 (Proposition 6.9 and the proof of Theorem 6.31).
+  University Press, 1971, Chapter 6 (Proposition 6.9 and the proof of Theorem 6.31).
 * J. Neukirch, *Algebraic Number Theory*, Chapter I, §§8, 11 (integral closures of Dedekind
   domains and their localizations).
 -/
