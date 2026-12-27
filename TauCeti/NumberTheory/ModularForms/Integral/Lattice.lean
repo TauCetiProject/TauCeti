@@ -8,7 +8,6 @@ module
 public import TauCeti.Algebra.Module.Lattice.Endomorphism
 public import TauCeti.NumberTheory.ModularForms.Integral.Diamond
 public import TauCeti.NumberTheory.ModularForms.LevelOne.Newform
-import Mathlib.LinearAlgebra.LinearIndependent.BaseChange
 import TauCeti.NumberTheory.ModularForms.FiniteDimensional
 
 /-!
@@ -23,10 +22,10 @@ This file adds that `L` is a full lattice in the sense of Mathlib's
 `Submodule.IsFullLattice`: a `ℤ`-basis of `L` is also linearly independent over `ℂ`, hence a
 `ℂ`-basis of `S_k(Γ₁(N))` (`Module.Basis.extendOfIsFullLattice`), and the rank of `L` is the
 dimension of `S_k(Γ₁(N))`.
-The independence comes from the Sturm bound. The first `m` coefficients at `∞` embed
-`S_k(Γ₁(N))` into `ℂᵐ`, and the cusp forms with coefficients in a subring `O` of `ℂ` into `Oᵐ`;
-vectors with entries in `O` that are independent over `O` are independent over `ℂ`
-(`linearIndependent_algebraMap_comp_iff`). For `O = ℤ` this applies to `L`.
+The independence comes from the Sturm bound
+(`TauCeti.CuspForm.linearIndependent_of_forall_qExpansion_coeff_mem`): the first `m` coefficients
+at `∞` embed `S_k(Γ₁(N))` into `ℂᵐ` and `L` into `ℤᵐ`, and integer vectors independent over `ℤ` are
+independent over `ℂ` (`linearIndependent_algebraMap_comp_iff`).
 
 Consequently the diamond operators and the Hecke operators `Tₚ` have integer matrices in the
 `ℂ`-basis extended from any `ℤ`-basis of `L`, and integer characteristic polynomials, and the
@@ -36,8 +35,6 @@ including those dividing `N`, where `Tₚ` is the operator `Uₚ`.
 
 ## Main results
 
-* `TauCeti.CuspForm.linearIndependent_of_forall_qExpansion_coeff_mem`: cusp forms on `Γ₁(N)` with
-  coefficients in a subring `O` of `ℂ` that are independent over `O` are independent over `ℂ`.
 * `TauCeti.CuspForm.instIsFullLatticeDiamondIntegral`: `L` is a full lattice in `S_k(Γ₁(N))`.
 * `TauCeti.CuspForm.finrank_diamondIntegral`: the rank of `L` is the dimension of `S_k(Γ₁(N))`.
 * `TauCeti.CuspForm.exists_toMatrix_heckeTCuspNat_eq_map`,
@@ -65,42 +62,20 @@ namespace TauCeti.CuspForm
 
 variable {N : ℕ} [NeZero N] {k : ℤ}
 
-/-- Cusp forms on `Γ₁(N)` with coefficients at `∞` in a subring `O` of `ℂ` that are linearly
-independent over `O` are linearly independent over `ℂ`. -/
-theorem linearIndependent_of_forall_qExpansion_coeff_mem {O : Subring ℂ} {ι : Type*}
-    {v : ι → CuspForm ((Gamma1 N).map (mapGL ℝ)) k} (hv : ∀ i n, (qExpansion 1 (v i)).coeff n ∈ O)
-    (h : LinearIndependent O v) : LinearIndependent ℂ v := by
-  let T := sturmCoeffsₗ k ∘ₗ CuspForm.toModularFormₗ (Γ := (Gamma1 N).map (mapGL ℝ)) (k := k)
-  have hT : Function.Injective T :=
-    sturmCoeffsₗ_injective.comp CuspForm.toModularFormₗ_injective
-  -- coordinates in `O` of the forms `v i`
-  let w : ι → Fin (sturmLength ((Gamma1 N).map (mapGL ℝ)) k) → O := fun i j ↦ ⟨_, hv i j⟩
-  have hTw : (fun i ↦ algebraMap O ℂ ∘ w i) = T ∘ v := by
-    ext i j
-    simp [T, w, sturmCoeffsₗ_apply, strictWidthInfty_Gamma1, CuspForm.toModularFormₗ_eq_coe]
-    rfl
-  have hO : LinearIndependent O (fun i ↦ algebraMap O ℂ ∘ w i) := by
-    rw [hTw]
-    exact h.map' (T.restrictScalars O) (LinearMap.ker_eq_bot_of_injective hT)
-  have hC : LinearIndependent ℂ (T ∘ v) := by
-    rw [← hTw, linearIndependent_algebraMap_comp_iff]
-    exact hO.of_comp (LinearMap.compLeft (Algebra.linearMap O ℂ) _)
-  exact hC.of_comp T
-
 /-- Cusp forms on `Γ₁(N)` with integer coefficients at `∞` that are linearly independent over `ℤ`
 are linearly independent over `ℂ`. -/
 private theorem linearIndependent_of_mem_diamondIntegral {ι : Type*}
     {v : ι → CuspForm ((Gamma1 N).map (mapGL ℝ)) k}
     (hv : ∀ i, v i ∈ diamondIntegral (Int.castRingHom ℂ).range N k) (h : LinearIndependent ℤ v) :
     LinearIndependent ℂ v := by
-  refine linearIndependent_of_forall_qExpansion_coeff_mem
-    (fun i n ↦ qExpansion_coeff_mem_of_mem_diamondIntegral (hv i) n) ?_
-  -- an integral relation with coefficients in the image of `ℤ` is a relation over `ℤ`
-  rw [linearIndependent_iff'] at h ⊢
-  intro s g hg i hi
-  choose m hm using fun j ↦ (g j).property
-  have hmi := h s m (by simpa [Subring.smul_def, ← hm, Int.cast_smul_eq_zsmul] using hg) i hi
-  exact Subtype.ext (by simp [← hm i, hmi])
+  refine linearIndependent_of_forall_qExpansion_coeff_mem (O := (Int.castRingHom ℂ).range)
+    (fun i n ↦ ?_) ?_
+  · rw [strictWidthInfty_Gamma1]
+    exact qExpansion_coeff_mem_of_mem_diamondIntegral (hv i) n
+  -- a relation over `ℤ` maps onto a relation over the image of `ℤ`
+  exact h.map_of_surjective_injectiveₛ (Int.castRingHom ℂ).rangeRestrict (AddMonoidHom.id _)
+    (RingHom.rangeRestrict_surjective _) Function.injective_id fun r m ↦ by
+      simp [Int.cast_smul_eq_zsmul]
 
 /-- **The Deligne–Serre lattice is a full lattice.** The cusp forms on `Γ₁(N)` all of whose
 diamond translates have integral `q`-expansions at `∞` form a full `ℤ`-lattice in `S_k(Γ₁(N))`:

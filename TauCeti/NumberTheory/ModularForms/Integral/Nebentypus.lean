@@ -5,15 +5,16 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Module.Lattice.Basic
 public import TauCeti.NumberTheory.ModularForms.HeckeSlash.Nebentypus.Pairing
 public import TauCeti.NumberTheory.ModularForms.Integral.CharDefinedOver
+import TauCeti.Algebra.Module.Submodule.Saturation
 import TauCeti.NumberTheory.ModularForms.FiniteDimensional
 import TauCeti.NumberTheory.ModularForms.HeckeSlash.Nebentypus.CoefficientFormula
 import TauCeti.NumberTheory.ModularForms.Integral.CoefficientModule
-import TauCeti.NumberTheory.ModularForms.Integral.Lattice
 import TauCeti.NumberTheory.ModularForms.QExpansion.Scalar
+import TauCeti.NumberTheory.ModularForms.SturmBound
 import TauCeti.NumberTheory.MulChar.Basic
+import TauCeti.RingTheory.Idempotents.Module
 
 /-!
 # The `q`-integral lattice of cusp forms with a character
@@ -37,9 +38,10 @@ coefficient submodule rather than conditions imposed on a lattice constructor.
   of `O`, then every form of character `χ` defined over `K` has a nonzero multiple in the lattice:
   its coefficients generate a finitely generated abelian group
   (`CuspForm.fg_span_range_qExpansion_coeff`), and a common denominator of finitely many
-  generators clears them all. So the lattice spans the forms of character `χ` defined over `K`
-  (`TauCeti.CuspForm.charDefinedOver`) over `K`, and `S_k(N, χ)` over `ℂ` when `χ` takes values in
-  `K`, and its rank is the dimension of `S_k(N, χ)`.
+  generators clears them all (`Submodule.FG.exists_smul_mem_of_le_saturation`). If moreover
+  `O ⊆ K`, the lattice spans over `K` the forms of character `χ` defined over `K`
+  (`TauCeti.CuspForm.charDefinedOver`). If `χ` takes its values in `K`, the lattice spans
+  `S_k(N, χ)` over `ℂ`, and its rank over `O` is the dimension of `S_k(N, χ)`.
 * **Hecke stability.** If `χ` takes its values in `O`, the divisor-sum formula for the coefficients
   of `T_n f` shows that every `T_n` preserves the lattice, including `U_ℓ` at primes `ℓ` dividing
   the level. The operators restrict to pairwise commuting `O`-linear endomorphisms.
@@ -88,12 +90,6 @@ namespace TauCeti.CuspForm
 
 variable {N : ℕ} (O : Subring ℂ) (k : ℤ) (χ : (ZMod N)ˣ →* ℂˣ)
 
-/-- The `q`-expansion coefficients of a multiple of a cusp form on `Γ₁(N)` by an element of a
-subring of `ℂ`. -/
-private theorem qExpansion_coeff_subring_smul (c : O) (f : CuspForm ((Gamma1 N).map (mapGL ℝ)) k)
-    (n : ℕ) : (qExpansion 1 ⇑(c • f)).coeff n = c * (qExpansion 1 f).coeff n := by
-  rw [Subring.smul_def, FunLike.coe_smul, _root_.CuspForm.qExpansion_one_coeff_smul_Gamma1_map]
-
 /-- The cusp forms of weight `k` and character `χ` on `Γ₁(N)` whose `q`-expansion coefficients at
 `∞` all lie in the subring `O` of `ℂ`, as an `O`-submodule of `S_k(Γ₁(N))`. -/
 def charIntegral : Submodule O (CuspForm ((Gamma1 N).map (mapGL ℝ)) k) where
@@ -103,7 +99,7 @@ def charIntegral : Submodule O (CuspForm ((Gamma1 N).map (mapGL ℝ)) k) where
       add_mem (hf.2 n) (hg.2 n)⟩
   zero_mem' := ⟨zero_mem _, fun n ↦ by simp [qExpansion_zero]⟩
   smul_mem' c f hf := ⟨(cuspFormCharSpace k χ).smul_of_tower_mem c hf.1, fun n ↦ by
-    rw [qExpansion_coeff_subring_smul]
+    rw [_root_.CuspForm.qExpansion_one_coeff_subring_smul_Gamma1_map]
     exact mul_mem c.property (hf.2 n)⟩
 
 variable {O k χ}
@@ -132,7 +128,7 @@ def charIntegralInclusion : charIntegral O k χ →ₗ[O] cuspFormCharSpace k χ
 @[simp]
 theorem coe_charIntegralInclusion_apply (f : charIntegral O k χ) :
     (charIntegralInclusion O k χ f : CuspForm ((Gamma1 N).map (mapGL ℝ)) k) = f :=
-  (rfl)
+  Submodule.coe_inclusion _ f
 
 /-- The inclusion into `S_k(N, χ)` is injective. -/
 theorem charIntegralInclusion_injective : Function.Injective (charIntegralInclusion O k χ) :=
@@ -143,27 +139,25 @@ section QExpansion
 variable (O k χ) in
 /-- The `q`-expansion at `∞` of a form in `charIntegral O k χ`, as a power series over `O`. -/
 def qExpansionCharIntegralₗ : charIntegral O k χ →ₗ[O] PowerSeries O where
-  toFun f := PowerSeries.mk fun n ↦ ⟨(qExpansion 1 f.val).coeff n, f.property.2 n⟩
+  toFun f := (qExpansion 1 f.val).toSubring O f.property.2
   map_add' f g := by
     ext n
     simp [ModularForm.qExpansion_add one_pos (one_mem_strictPeriods_Gamma1_map N)]
   map_smul' c f := by
     ext n
-    rw [PowerSeries.coeff_mk, PowerSeries.coeff_smul, PowerSeries.coeff_mk]
-    simp only [Submodule.coe_smul, qExpansion_coeff_subring_smul, smul_eq_mul, Subring.coe_mul,
-      RingHom.id_apply]
+    simpa using _root_.CuspForm.qExpansion_one_coeff_subring_smul_Gamma1_map c f.val n
 
 /-- The coefficients of `qExpansionCharIntegralₗ O k χ f` are those of the `q`-expansion of `f`. -/
 @[simp]
 theorem coe_coeff_qExpansionCharIntegralₗ_apply (f : charIntegral O k χ) (n : ℕ) :
-    ((qExpansionCharIntegralₗ O k χ f).coeff n : ℂ) = (qExpansion 1 f.val).coeff n := by
-  simp [qExpansionCharIntegralₗ]
+    ((qExpansionCharIntegralₗ O k χ f).coeff n : ℂ) = (qExpansion 1 f.val).coeff n :=
+  PowerSeries.coeff_toSubring _ _ _
 
 /-- Mapped to `ℂ`, `qExpansionCharIntegralₗ O k χ f` is the `q`-expansion of `f`. -/
+@[simp]
 theorem map_qExpansionCharIntegralₗ_apply (f : charIntegral O k χ) :
-    PowerSeries.map O.subtype (qExpansionCharIntegralₗ O k χ f) = qExpansion 1 f.val := by
-  ext n
-  simp
+    PowerSeries.map O.subtype (qExpansionCharIntegralₗ O k χ f) = qExpansion 1 f.val :=
+  PowerSeries.map_toSubring _ _ _
 
 /-- The `q`-expansion of a form in `charIntegral O k χ` determines the form. -/
 theorem qExpansionCharIntegralₗ_injective : Function.Injective (qExpansionCharIntegralₗ O k χ) :=
@@ -189,15 +183,21 @@ private theorem sturmCoeffsCharIntegral_injective :
     simpa [sturmCoeffsCharIntegral, CuspForm.sturmCoeffsₗ_apply, strictWidthInfty_Gamma1] using
       congrArg (fun F ↦ (F i : ℂ)) h
 
+/-- A set of forms of character `χ` with coefficients in `O` that is linearly independent over `O`
+is linearly independent over `ℂ`. -/
+theorem linearIndepOn_of_subset_charIntegral {s : Set (CuspForm ((Gamma1 N).map (mapGL ℝ)) k)}
+    (hs : s ⊆ charIntegral O k χ) (hli : LinearIndepOn O id s) : LinearIndepOn ℂ id s :=
+  linearIndependent_of_forall_qExpansion_coeff_mem (fun x n ↦ by
+    rw [strictWidthInfty_Gamma1]
+    exact (mem_charIntegral_iff.mp (hs x.property)).2 n) hli
+
 /-- Over a noetherian subring `O` of `ℂ`, the forms of character `χ` with coefficients in `O`
 form a lattice in `S_k(Γ₁(N))`: a finitely generated `O`-module whose `O`-linearly independent
 subsets are `ℂ`-linearly independent. -/
 instance isLattice_charIntegral [IsNoetherianRing O] : (charIntegral O k χ).IsLattice ℂ where
   fg := Module.Finite.iff_fg.mp <|
     Module.Finite.of_injective _ sturmCoeffsCharIntegral_injective
-  linearIndepOn _ hs hli :=
-    linearIndependent_of_forall_qExpansion_coeff_mem
-      (fun x ↦ (mem_charIntegral_iff.mp (hs x.property)).2) hli
+  linearIndepOn _ hs hli := linearIndepOn_of_subset_charIntegral hs hli
 
 /-- Over a noetherian subring `O` of `ℂ`, the forms of character `χ` with coefficients in `O`
 form a finitely generated `O`-module. -/
@@ -222,29 +222,23 @@ with coefficients in `O`. -/
 theorem exists_smul_mem_charIntegral [NeZero N] (hK : ∀ x ∈ K, ∃ d ∈ O, d ≠ 0 ∧ d * x ∈ O)
     {f : CuspForm ((Gamma1 N).map (mapGL ℝ)) k} (hf : f ∈ charDefinedOver K k χ) :
     ∃ d : O, d ≠ 0 ∧ d • f ∈ charIntegral O k χ := by
-  classical
-  obtain ⟨s, hsS, hspan⟩ :=
-    (Submodule.fg_span_iff_fg_span_finset_subset _).mp f.fg_span_range_qExpansion_coeff
-  have hsK : ∀ x ∈ s, x ∈ K := fun x hx ↦ by
-    obtain ⟨n, rfl⟩ := hsS hx
-    exact mem_definedOver_iff.mp (mem_charDefinedOver_iff.mp hf).1 n
-  choose! d hdO hd0 hdx using fun x (hx : x ∈ s) ↦ hK x (hsK x hx)
-  set D := ∏ x ∈ s, d x with hD
-  have hDO : D ∈ O := prod_mem fun x hx ↦ hdO x hx
-  have hD0 : D ≠ 0 := Finset.prod_ne_zero_iff.mpr fun x hx ↦ hd0 x hx
-  -- `D` clears the denominators of every element of the integer span of `s`
-  have hDspan : ∀ y ∈ Submodule.span ℤ (s : Set ℂ), D * y ∈ O := fun y hy ↦ by
-    induction hy using Submodule.span_induction with
-    | mem x hx =>
-      rw [hD, ← Finset.mul_prod_erase s d hx, mul_comm (d x), mul_assoc]
-      exact mul_mem (prod_mem fun z hz ↦ hdO z (Finset.mem_of_mem_erase hz)) (hdx x hx)
-    | zero => simp
-    | add y z _ _ hy hz => simpa [mul_add] using add_mem hy hz
-    | smul a y _ hy => simpa [mul_comm (a : ℂ), mul_assoc] using zsmul_mem hy a
-  refine ⟨⟨_, hDO⟩, by simpa using hD0,
+  -- the `O`-span of the coefficients is finitely generated
+  obtain ⟨t, ht⟩ := f.fg_span_range_qExpansion_coeff
+  have hfg : (Submodule.span O (Set.range fun n ↦ (qExpansion 1 f).coeff n)).FG :=
+    ⟨t, by rw [← Submodule.span_span_of_tower ℤ, ht, Submodule.span_span_of_tower]⟩
+  -- and lies in the saturation of `O` by its nonzero elements
+  obtain ⟨d, hd, hdO⟩ := hfg.exists_smul_mem_of_le_saturation (M := nonZeroDivisors O)
+    (Q := 1) <| Submodule.span_le.mpr <| Set.range_subset_iff.mpr fun n ↦ by
+      obtain ⟨d, hdO, hd0, hdx⟩ :=
+        hK _ (mem_definedOver_iff.mp (mem_charDefinedOver_iff.mp hf).1 n)
+      exact Submodule.mem_saturation_iff.mpr ⟨⟨d, hdO⟩,
+        mem_nonZeroDivisors_of_ne_zero (by simpa using hd0), Submodule.mem_one.mpr ⟨⟨_, hdx⟩, rfl⟩⟩
+  refine ⟨d, nonZeroDivisors.ne_zero hd,
     (cuspFormCharSpace k χ).smul_of_tower_mem _ (mem_charDefinedOver_iff.mp hf).2, fun n ↦ ?_⟩
-  rw [qExpansion_coeff_subring_smul]
-  exact hDspan _ (hspan ▸ Submodule.subset_span ⟨n, rfl⟩)
+  obtain ⟨y, hy⟩ := Submodule.mem_one.mp (hdO _ (Submodule.subset_span ⟨n, rfl⟩))
+  rw [_root_.CuspForm.qExpansion_one_coeff_subring_smul_Gamma1_map, ← smul_eq_mul,
+    ← Subring.smul_def, ← hy]
+  exact y.property
 
 /-- **The `O`-structure on the forms defined over `K`.** If `O ⊆ K` and every element of `K` has a
 nonzero multiple in `O` by an element of `O`, the forms of character `χ` with coefficients in `O`
@@ -256,12 +250,9 @@ theorem span_charIntegral_eq_charDefinedOver [NeZero N] (hO : ∀ x ∈ O, x ∈
   refine le_antisymm (Submodule.span_le.mpr fun f hf ↦
     mem_charDefinedOver_of_mem_charIntegral hO hf) fun f hf ↦ ?_
   obtain ⟨d, hd0, hdf⟩ := exists_smul_mem_charIntegral hK hf
-  have hd : (d : ℂ) ≠ 0 := by simpa using hd0
-  have hdK : (d : ℂ)⁻¹ ∈ K := inv_mem (hO _ d.property)
-  have hf' : f = (⟨_, hdK⟩ : K) • (d • f) := by
-    rw [Subring.smul_def, IntermediateField.smul_def, smul_smul, inv_mul_cancel₀ hd, one_smul]
-  rw [hf']
-  exact Submodule.smul_mem _ _ (Submodule.subset_span hdf)
+  have hd : (⟨d, hO _ d.property⟩ : K) ≠ 0 := fun h ↦
+    hd0 (Subtype.ext (congrArg (fun x : K ↦ (x : ℂ)) h :))
+  exact (Submodule.smul_mem_iff _ hd).mp (Submodule.subset_span hdf)
 
 /-- If every element of `K` has a nonzero multiple in `O` by an element of `O` and `χ` takes its
 values in `K`, the forms of character `χ` with coefficients in `O` span `S_k(N, χ)` over `ℂ`. -/
@@ -274,19 +265,17 @@ theorem span_charIntegral_eq_cuspFormCharSpace [NeZero N]
   refine Submodule.span_le.mpr fun f hf ↦ ?_
   obtain ⟨d, hd0, hdf⟩ := exists_smul_mem_charIntegral hK hf
   have hd : (d : ℂ) ≠ 0 := by simpa using hd0
-  have hf' : f = (d : ℂ)⁻¹ • (d • f) := by
-    rw [Subring.smul_def, smul_smul, inv_mul_cancel₀ hd, one_smul]
-  rw [SetLike.mem_coe, hf']
-  exact Submodule.smul_mem _ _ (Submodule.subset_span hdf)
+  exact (Submodule.smul_mem_iff _ hd).mp (Submodule.subset_span hdf)
 
 /-- **The rank of the `q`-integral lattice.** If every element of `K` has a nonzero multiple in `O`
-by an element of `O` and `χ` takes its values in `K`, then over a noetherian `O` the rank over `O`
-of the forms of character `χ` with coefficients in `O` is the dimension of `S_k(N, χ)` over `ℂ`. -/
-theorem finrank_charIntegral [NeZero N] [IsNoetherianRing O]
+by an element of `O` and `χ` takes its values in `K`, then the rank over `O` of the forms of
+character `χ` with coefficients in `O` is the dimension of `S_k(N, χ)` over `ℂ`. -/
+theorem finrank_charIntegral [NeZero N]
     (hK : ∀ x ∈ K, ∃ d ∈ O, d ≠ 0 ∧ d * x ∈ O) (hχ : ∀ u, (χ u : ℂ) ∈ K) :
     finrank O (charIntegral O k χ) = finrank ℂ (cuspFormCharSpace k χ) := by
-  rw [← Submodule.IsLattice.finrank_span_eq_finrank ℂ,
-    span_charIntegral_eq_cuspFormCharSpace hK hχ]
+  rw [← span_charIntegral_eq_cuspFormCharSpace hK hχ,
+    Submodule.finrank_span_eq_finrank_of_linearIndepOn]
+  exact fun _ ↦ linearIndepOn_of_subset_charIntegral
 
 end Span
 
@@ -337,7 +326,7 @@ def heckeTCharIntegral (hχ : ∀ u, (χ u : ℂ) ∈ O) (n : ℕ) : Module.End 
 theorem coe_heckeTCharIntegral_apply (hχ : ∀ u, (χ u : ℂ) ∈ O) (n : ℕ) (f : charIntegral O k χ) :
     (heckeTCharIntegral O k χ hχ n f : CuspForm ((Gamma1 N).map (mapGL ℝ)) k) =
       heckeRingHomCuspCharSpace k χ (heckeTCompositeGamma0 N n) (charIntegralInclusion O k χ f) :=
-  (rfl)
+  LinearMap.codRestrict_apply _ _ f
 
 /-- The inclusion into `S_k(N, χ)` commutes with `T_n`. -/
 @[simp]
@@ -391,10 +380,7 @@ theorem comap_qExpansionCharIntegralₗ_smul_top (c : O) :
     refine (Submodule.mem_smul_pointwise_iff_exists _ _ _).mpr ⟨g, trivial, Subtype.ext ?_⟩
     rw [Submodule.coe_smul, Subring.smul_def]
     exact smul_inv_smul₀ hc' _
-  · intro f hf
-    obtain ⟨g, -, rfl⟩ := (Submodule.mem_smul_pointwise_iff_exists _ _ _).mp hf
-    rw [Submodule.mem_comap, map_smul]
-    exact Submodule.smul_mem_pointwise_smul _ _ _ trivial
+  · exact TauCeti.smul_top_le_comap_smul_top O c (qExpansionCharIntegralₗ O k χ)
 
 /-- **Reduction of the `q`-integral lattice.** For `c ∈ O`, the `q`-expansion induces an injective
 map from the reduction of `charIntegral O k χ` modulo `c` to the power series over `O` modulo `c`.
@@ -402,9 +388,8 @@ So an element of the reduction of the lattice is determined by its reduced `q`-e
 theorem mapQ_qExpansionCharIntegralₗ_injective (c : O) :
     Function.Injective ((c • ⊤ : Submodule O (charIntegral O k χ)).mapQ
       (c • ⊤ : Submodule O (PowerSeries O)) (qExpansionCharIntegralₗ O k χ)
-      (comap_qExpansionCharIntegralₗ_smul_top c).ge) := by
-  rw [← LinearMap.ker_eq_bot, Submodule.ker_mapQ, comap_qExpansionCharIntegralₗ_smul_top,
-    Submodule.mkQ_map_self]
+      (comap_qExpansionCharIntegralₗ_smul_top c).ge) :=
+  (Submodule.mapQ_injective_iff _ _ _ _).mpr (comap_qExpansionCharIntegralₗ_smul_top c).le
 
 end Saturation
 

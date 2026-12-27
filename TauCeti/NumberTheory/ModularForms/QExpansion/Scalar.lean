@@ -13,7 +13,8 @@ import TauCeti.NumberTheory.ModularForms.Cusps.Basic
 
 Scaling a modular form scales each Fourier coefficient at any positive strict period.
 At level `Γ₁(N)`, one is a strict period for every `N`, including zero.
-The width-one Fourier coefficients of cusp forms therefore commute with scalar multiplication.
+The width-one Fourier coefficients of cusp forms therefore commute with scalar multiplication,
+by complex numbers or by elements of a subring of `ℂ`.
 -/
 
 public section
@@ -34,3 +35,10 @@ theorem CuspForm.qExpansion_one_coeff_smul_Gamma1_map {N : ℕ} {k : ℤ}
     (c : ℂ) (f : CuspForm ((Gamma1 N).map (mapGL ℝ)) k) (n : ℕ) :
     (qExpansion 1 (c • ⇑f)).coeff n = c * (qExpansion 1 f).coeff n :=
   ModularForm.qExpansion_coeff_smul one_pos (TauCeti.one_mem_strictPeriods_Gamma1_map N) c f n
+
+/-- At level `Γ₁(N)`, scaling a cusp form by an element of a subring `O` of `ℂ` scales its
+width-one coefficients. -/
+theorem CuspForm.qExpansion_one_coeff_subring_smul_Gamma1_map {N : ℕ} {k : ℤ} {O : Subring ℂ}
+    (c : O) (f : CuspForm ((Gamma1 N).map (mapGL ℝ)) k) (n : ℕ) :
+    (qExpansion 1 ⇑(c • f)).coeff n = c * (qExpansion 1 f).coeff n := by
+  rw [Subring.smul_def, FunLike.coe_smul, qExpansion_one_coeff_smul_Gamma1_map]
