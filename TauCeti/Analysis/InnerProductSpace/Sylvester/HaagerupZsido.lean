@@ -66,7 +66,7 @@ theorem integrable_reciprocalKernel_mul_inner
       (C.continuous.comp ((V.continuous_orbit y).comp continuous_neg))
   simpa only [smul_eq_mul] using
     integrable_reciprocalKernel_mul_smul δ hcont.aestronglyMeasurable
-      (.of_forall (hU.norm_inner_unitaryGroup_le hV C x y))
+      (.of_forall fun t ↦ hU.norm_inner_unitaryGroup_le hV C x y (-t) (-t))
 
 end TauCeti.Semigroups.StronglyContinuousGroup.IsUnitary
 
@@ -87,7 +87,9 @@ private theorem norm_reciprocalKernel_smul_exp_comp_le {A : E →L[ℂ] E} {B : 
           NormedSpace.exp (-(t : ℂ) • (Complex.I • B)))‖ ≤
       ‖reciprocalKernel (δ * t)‖ * ‖C‖ := by
   rw [norm_smul]
-  exact mul_le_mul_of_nonneg_left (norm_exp_comp_le hA hB C t) (norm_nonneg _)
+  have hbd := norm_exp_comp_le hA hB C t (-t)
+  rw [Complex.ofReal_neg] at hbd
+  exact mul_le_mul_of_nonneg_left hbd (norm_nonneg _)
 
 /-- Expansion of the Haagerup–Zsidó integrand for finite orthogonal decompositions. -/
 private theorem reciprocalKernel_smul_exp_sum_smul_comp {ι κ : Type*}
@@ -214,7 +216,8 @@ theorem integrable_reciprocalKernel_smul_exp_comp {A : E →L[ℂ] E} {B : F →
         NormedSpace.exp (-(t : ℂ) • (Complex.I • B)) := by
     fun_prop
   exact integrable_reciprocalKernel_mul_smul δ hcont.aestronglyMeasurable
-    (.of_forall (norm_exp_comp_le hA hB C))
+    (.of_forall fun t ↦ by
+      simpa only [Complex.ofReal_neg] using norm_exp_comp_le hA hB C t (-t))
 
 /-- Dominated convergence for the Haagerup–Zsidó Sylvester integral along norm-convergent
 sequences of self-adjoint operators. -/

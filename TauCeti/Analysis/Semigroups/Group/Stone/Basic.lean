@@ -78,25 +78,25 @@ theorem isUnitary_ofBoundedExp (A : H →L[ℂ] H) (hA : IsSelfAdjoint A) :
     simpa only [Complex.coe_smul] using hu0
   exact (NormedSpace.exp ((t : ℂ) • (Complex.I • A))).inner_map_map_of_mem_unitary hu x y
 
-/-- Uniform bound `‖exp(i t A) C exp(-i t B)‖ ≤ ‖C‖` for bounded self-adjoint operators `A` and
-`B` on complex Hilbert spaces. -/
+/-- Uniform bound `‖exp(i s A) C exp(i r B)‖ ≤ ‖C‖` for bounded self-adjoint operators `A` and
+`B` on complex Hilbert spaces and independent real times `s, r`. -/
 theorem _root_.ContinuousLinearMap.norm_exp_comp_le
     {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℂ E] [CompleteSpace E]
     [NormedAddCommGroup F] [InnerProductSpace ℂ F] [CompleteSpace F]
     {A : E →L[ℂ] E} {B : F →L[ℂ] F}
-    (hA : IsSelfAdjoint A) (hB : IsSelfAdjoint B) (C : F →L[ℂ] E) (t : ℝ) :
-    ‖NormedSpace.exp ((t : ℂ) • (Complex.I • A)) ∘L C ∘L
-        NormedSpace.exp (-(t : ℂ) • (Complex.I • B))‖ ≤ ‖C‖ := by
-  have h1 : ‖NormedSpace.exp ((t : ℂ) • (Complex.I • A))‖ ≤ 1 := by
-    have h := (isUnitary_ofBoundedExp A hA).opNorm_le_one t
+    (hA : IsSelfAdjoint A) (hB : IsSelfAdjoint B) (C : F →L[ℂ] E) (s r : ℝ) :
+    ‖NormedSpace.exp ((s : ℂ) • (Complex.I • A)) ∘L C ∘L
+        NormedSpace.exp ((r : ℂ) • (Complex.I • B))‖ ≤ ‖C‖ := by
+  have h1 : ‖NormedSpace.exp ((s : ℂ) • (Complex.I • A))‖ ≤ 1 := by
+    have h := (isUnitary_ofBoundedExp A hA).opNorm_le_one s
     rwa [ofBoundedExp_apply, ContinuousLinearMap.norm_restrictScalars] at h
-  have h2 : ‖NormedSpace.exp (-(t : ℂ) • (Complex.I • B))‖ ≤ 1 := by
-    have h := (isUnitary_ofBoundedExp B hB).opNorm_le_one (-t)
-    rwa [ofBoundedExp_apply, Complex.ofReal_neg, ContinuousLinearMap.norm_restrictScalars] at h
-  calc ‖NormedSpace.exp ((t : ℂ) • (Complex.I • A)) ∘L C ∘L
-          NormedSpace.exp (-(t : ℂ) • (Complex.I • B))‖
-      ≤ ‖NormedSpace.exp ((t : ℂ) • (Complex.I • A))‖ *
-          (‖C‖ * ‖NormedSpace.exp (-(t : ℂ) • (Complex.I • B))‖) :=
+  have h2 : ‖NormedSpace.exp ((r : ℂ) • (Complex.I • B))‖ ≤ 1 := by
+    have h := (isUnitary_ofBoundedExp B hB).opNorm_le_one r
+    rwa [ofBoundedExp_apply, ContinuousLinearMap.norm_restrictScalars] at h
+  calc ‖NormedSpace.exp ((s : ℂ) • (Complex.I • A)) ∘L C ∘L
+          NormedSpace.exp ((r : ℂ) • (Complex.I • B))‖
+      ≤ ‖NormedSpace.exp ((s : ℂ) • (Complex.I • A))‖ *
+          (‖C‖ * ‖NormedSpace.exp ((r : ℂ) • (Complex.I • B))‖) :=
         (ContinuousLinearMap.opNorm_comp_le _ _).trans
           (mul_le_mul_of_nonneg_left (ContinuousLinearMap.opNorm_comp_le _ _) (norm_nonneg _))
     _ ≤ 1 * (‖C‖ * 1) := by gcongr

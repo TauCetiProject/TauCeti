@@ -15,9 +15,8 @@ import TauCeti.Analysis.Normed.Operator.LinearPMap.ClosedGraph
 A bounded symbol whose product with the real coordinate is also bounded has spectral integral
 in the operator domain. On that vector the operator acts by multiplying the symbol by the
 coordinate. This gives bounded spectral cuts and the inverse across a vector spectral gap. In
-particular, the spectral cut on a bounded measurable set is self-adjoint, the spectral range lies
-in the operator domain, and the reduced restriction to that spectral range agrees with a bounded
-self-adjoint operator.
+particular, the spectral range lies in the operator domain, and the reduced restriction to that
+spectral range agrees with a bounded self-adjoint operator.
 
 ## Provenance
 
@@ -140,16 +139,6 @@ theorem _root_.IsSelfAdjoint.norm_spectralCut_le (hA : IsSelfAdjoint A) (B : Set
     exact hcr s hs
   · rw [Set.indicator_of_notMem hs, norm_zero]
     exact hr
-
-/-- A spectral cut operator is self-adjoint. -/
-theorem _root_.IsSelfAdjoint.isSelfAdjoint_spectralCut (hA : IsSelfAdjoint A) (B : Set ℝ)
-    (hB : MeasurableSet B) (c r : ℝ) (hr : 0 ≤ r) (hcr : ∀ s ∈ B, |s - c| ≤ r) :
-    IsSelfAdjoint (A.spectralCut hA B hB c r hr hcr) := by
-  rw [IsSelfAdjoint, spectralCut, ← map_star]
-  congr 1
-  ext s
-  simp only [BoundedBorelFunction.star_apply, cutSymbol, BoundedBorelFunction.ofFunction_apply]
-  by_cases hs : s ∈ B <;> simp [hs]
 
 /-- The spectral projection onto a bounded spectral set lands in the domain, and on its
 range the bounded spectral cut acts as `A - c`, expressed as membership in the graph. -/
