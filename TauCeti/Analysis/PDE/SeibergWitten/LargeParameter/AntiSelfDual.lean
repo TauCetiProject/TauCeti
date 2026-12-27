@@ -465,16 +465,13 @@ theorem neg_laplaceBeltrami_add_mul_le_of_diracOperator_eq_zero {C_R Cᵥ Λ : �
 
 end DifferentialInequality
 
-section Global
-
-open MeasureTheory Metric
+section Pointwise
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
-  {M : Type*} [MetricSpace M] [CompactSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+  {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [T2Space M] [IsManifold I ∞ M]
   [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
   [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
-  [IsRiemannianManifold I M] [MeasurableSpace M] [OpensMeasurableSpace M]
   {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
   {V : M → Type*} [TopologicalSpace (TotalSpace F V)]
   [∀ x, NormedAddCommGroup (V x)] [∀ x, InnerProductSpace ℝ (V x)]
@@ -483,9 +480,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   {cov : _root_.CovariantDerivative I F V} [ContMDiffCovariantDerivative cov ∞]
   {c : Π y : M, TangentSpace I y →L[ℝ] V y →L[ℝ] V y} {J P : Π y : M, V y →L[ℝ] V y}
 
-omit [FiniteDimensional ℝ E] [I.Boundaryless] [CompactSpace M] [IsManifold I ∞ M]
-  [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] [IsRiemannianManifold I M]
-  [MeasurableSpace M] [OpensMeasurableSpace M] in
 /-- Pairing the vector equation of the normalized spinor with the spinor: the term with the
 component `s - p s` off the canonical line has a sign. -/
 private theorem inner_le_of_norm_add_smul_add_smul_le {U : Type*} [NormedAddCommGroup U]
@@ -503,8 +497,6 @@ private theorem inner_le_of_norm_add_smul_add_smul_le {U : Type*} [NormedAddComm
     real_inner_self_eq_norm_sq] at hle
   nlinarith [mul_nonneg hr.le hsign]
 
-omit [I.Boundaryless] [CompactSpace M] [IsRiemannianManifold I M] [MeasurableSpace M]
-  [OpensMeasurableSpace M] in
 /-- **The squared norm of the spinor as a subsolution.** If the vector equation of the normalized
 spinor `χ` holds at `x` up to `Λ |χ|`, then
 `Δ |χ|² ≥ -(r / 2) (1 - |χ|²) |χ|² - 2 Λ |χ|²` at `x`. -/
@@ -520,8 +512,6 @@ theorem neg_mul_sub_mul_le_laplaceBeltrami_norm_sq (hcov : cov.IsMetricCompatibl
   have h' : 0 ≤ ∑ i, ‖cov χ x (stdOrthonormalBasis ℝ (TangentSpace I x) i)‖ ^ 2 := by positivity
   linarith
 
-omit [I.Boundaryless] [CompactSpace M] [IsRiemannianManifold I M] [MeasurableSpace M]
-  [OpensMeasurableSpace M] in
 /-- **The differential inequality for the excess, for the connection `∇ + θ ⊗ J`.** The inequality
 `TauCeti.SeibergWitten.neg_laplaceBeltrami_add_mul_le_of_diracOperator_eq_zero` for a solution `χ`
 of the equations for `∇' = ∇ + θ ⊗ J` and `F = dθ`, in terms of the reference connection `∇`: the
@@ -588,6 +578,26 @@ theorem neg_laplaceBeltrami_add_mul_le_of_addOneForm_smulRightOneForm
   rw [curvatureTensor_addOneForm_smulRightOneForm_of_hom_eq_zero cov θ hJs x (hJp x),
     mextDerivₗ_apply, add_sub_cancel_right]
   exact hR u w t
+
+end Pointwise
+
+section Global
+
+open MeasureTheory Metric
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
+  {M : Type*} [MetricSpace M] [CompactSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
+  [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
+  [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
+  [IsRiemannianManifold I M] [MeasurableSpace M] [OpensMeasurableSpace M]
+  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
+  {V : M → Type*} [TopologicalSpace (TotalSpace F V)]
+  [∀ x, NormedAddCommGroup (V x)] [∀ x, InnerProductSpace ℝ (V x)]
+  [FiberBundle F V] [VectorBundle ℝ F V] [ContMDiffVectorBundle ∞ F V I]
+  [IsContMDiffRiemannianBundle I ∞ F V]
+  {cov : _root_.CovariantDerivative I F V} [ContMDiffCovariantDerivative cov ∞]
+  {c : Π y : M, TangentSpace I y →L[ℝ] V y →L[ℝ] V y} {J P : Π y : M, V y →L[ℝ] V y}
 
 /-- **Taubes's bound on the anti-self-dual curvature.** Let `M` be a closed oriented Riemannian
 four-manifold and `V` a bundle of Clifford modules over `M` with a smooth metric connection `∇`

@@ -52,6 +52,8 @@ volume of balls by a multiple of the `n`-th power of the radius, which is what i
 ## Main results
 
 * `TauCeti.Manifold.exists_forall_le_of_neg_laplaceBeltrami_le`: the potential estimate.
+* `TauCeti.Manifold.exists_forall_riemannianVolume_closedBall_le`: the volume of every ball is at
+  most a constant times the `n`-th power of its radius.
 
 ## References
 
@@ -456,53 +458,29 @@ private theorem mul_setIntegral_closedBall_le {ψ u : M → ℝ} {B m ε : ℝ} 
   simp only [mul_neg, integral_neg, hgreen]
   linarith
 
-/-- The balls of a closed Riemannian manifold of dimension `n ≥ 3` have volume at most a constant
-times the `n`-th power of the radius. -/
-private theorem exists_forall_riemannianVolume_closedBall_le (hn : 3 ≤ finrank ℝ E) :
+/-- **Volume growth of balls.** The balls of a closed Riemannian manifold of dimension `n ≥ 3` have
+volume at most a constant times the `n`-th power of the radius, for every centre and every
+radius `r > 0`. For small radii this is the test function identity with `u = 1`; large radii follow
+from the finiteness of the total volume. -/
+theorem exists_forall_riemannianVolume_closedBall_le (hn : 3 ≤ finrank ℝ E) :
     ∃ C : ℝ≥0, ∀ (x : M) (r : ℝ), 0 < r →
       riemannianVolume I M (closedBall x r) ≤ C * ENNReal.ofReal (r ^ (finrank ℝ E : ℝ)) := by
   obtain ⟨B, hB, c, hc, ε₀, hε₀, htest⟩ := exists_testFunction (I := I) (M := M) hn
   set v := (riemannianVolume I M).real univ
   have : 0 ≤ v := measureReal_nonneg
-  set n : ℝ := (finrank ℝ E : ℝ)
-  refine ⟨(max (B * v / c) (v / ε₀ ^ n)).toNNReal, fun x r hr ↦ ?_⟩
-  have hrn : 0 < r ^ n := Real.rpow_pos_of_pos hr n
-  rw [← ofReal_measureReal (by finiteness), ← ENNReal.ofReal_coe_nnreal,
-    Real.coe_toNNReal _ (le_max_of_le_left (by positivity)), ← ENNReal.ofReal_mul (by positivity)]
+  refine exists_measure_closedBall_le_of_forall_mem (s := univ) (C := ENNReal.ofReal (B * v / c))
+    (by simp) ENNReal.ofReal_ne_top (by positivity) hε₀ fun x _ r hr hr₀ ↦ ?_
+  have hrn : 0 < r ^ (finrank ℝ E : ℝ) := Real.rpow_pos_of_pos hr _
+  obtain ⟨ψ, hψ, -, -, hψB, hψc⟩ := htest r hr hr₀ x
+  have h := mul_setIntegral_closedBall_le (u := fun _ ↦ 1) hψ contMDiff_const
+    (fun _ ↦ zero_le_one) hB.le hψB hψc
+  simp only [laplaceBeltrami_const, neg_zero, mul_zero, integral_zero, zero_add,
+    integral_const, measureReal_restrict_apply_univ, smul_eq_mul, mul_one] at h
+  rw [← ofReal_measureReal (by finiteness), ← ENNReal.ofReal_mul (by positivity)]
   refine ENNReal.ofReal_le_ofReal ?_
-  rcases le_or_gt r ε₀ with hr₀ | hr₀
-  · obtain ⟨ψ, hψ, -, -, hψB, hψc⟩ := htest r hr hr₀ x
-    have h := mul_setIntegral_closedBall_le (u := fun _ ↦ 1) hψ contMDiff_const
-      (fun _ ↦ zero_le_one) hB.le hψB hψc
-    simp only [laplaceBeltrami_const, neg_zero, mul_zero, integral_zero, zero_add,
-      integral_const, measureReal_restrict_apply_univ, smul_eq_mul, mul_one] at h
-    refine le_trans ?_ (mul_le_mul_of_nonneg_right (le_max_left _ _) hrn.le)
-    rw [Real.rpow_neg hr.le, ← div_eq_mul_inv, div_mul_eq_mul_div, div_le_iff₀ hrn] at h
-    rw [div_mul_eq_mul_div, le_div_iff₀ hc]
-    linarith
-  · refine (measureReal_mono (subset_univ _)).trans (le_trans ?_
-      (mul_le_mul_of_nonneg_right (le_max_right _ _) hrn.le))
-    rw [div_mul_eq_mul_div, le_div_iff₀ (by positivity)]
-    gcongr
-
-/-- The balls of a closed Riemannian manifold with small radius `r` have volume at least a constant
-times `r ^ n`. -/
-private theorem exists_pos_mul_rpow_le_riemannianVolume_closedBall :
-    ∃ κ > 0, ∃ R > 0, ∀ (x : M) (r : ℝ), 0 < r → r ≤ R →
-      κ * r ^ (finrank ℝ E : ℝ) ≤ (riemannianVolume I M).real (closedBall x r) := by
-  obtain ⟨R, hR, U, -, hU, hbound⟩ :=
-    (isCompact_univ (X := M)).exists_pos_exists_isOpen_superset_riemannianVolume_eball_lower_bound
-      (I := I) (c := 1 / 2) (by norm_num)
-  set V := volume (Metric.ball (0 : EuclideanSpace ℝ (Fin (finrank ℝ E))) 1)
-  have hV : V ≠ ⊤ := measure_ball_lt_top.ne
-  have hV0 : 0 < V := measure_ball_pos _ _ one_pos
-  refine ⟨(((1 / 2 : ℝ≥0) : ℝ≥0∞) * V).toReal, ENNReal.toReal_pos (mul_ne_zero (by simp) hV0.ne')
-    (ENNReal.mul_ne_top ENNReal.coe_ne_top hV), R, hR, fun x r hr hrR ↦ ?_⟩
-  have h := (hbound x (hU (mem_univ x)) r hr hrR).trans
-    (measure_mono (eball_ofReal.trans_subset ball_subset_closedBall))
-  have h' := ENNReal.toReal_mono (measure_ne_top _ _) h
-  rwa [ENNReal.toReal_mul, ENNReal.toReal_pow, ENNReal.toReal_ofReal hr.le,
-    ← Real.rpow_natCast] at h'
+  rw [Real.rpow_neg hr.le, ← div_eq_mul_inv, div_mul_eq_mul_div, div_le_iff₀ hrn] at h
+  rw [div_mul_eq_mul_div, le_div_iff₀ hc]
+  linarith
 
 omit [I.Boundaryless] [IsRiemannianManifold I M] in
 /-- The integral over a small ball of a kernel with the singularity `d ^ (2 - n)` at the centre, for

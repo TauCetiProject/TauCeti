@@ -33,9 +33,12 @@ This is the first bound on `F⁻` in Taubes's argument. The refined bound, witho
 `1 + C / √r` (`TauCeti.SeibergWitten.exists_forall_sqrt_alternatingFormInner_antiSelfDualPart_le`),
 assumes that the energy of the solution in a ball of radius `σ` is at most a multiple of `σ²`. That
 density bound comes from Taubes's monotonicity inequality, which in turn needs a bound on `F⁻` whose
-leading constant is `1 / (4 √2)`. The coarse bound breaks the circle: besides the equations it uses
-only the `L¹` bound `r ∫ |1 - |χ|²| ≤ A`, which for solutions is
-`TauCeti.SeibergWitten.mul_integral_abs_one_sub_norm_sq_le_of_diracOperator_eq_zero`.
+leading constant is `1 / (4 √2)`. The coarse bound breaks the circle: it replaces those density
+bounds by the `L¹` bound `r ∫ |1 - |χ|²| ≤ A`, which for solutions is
+`TauCeti.SeibergWitten.mul_integral_abs_one_sub_norm_sq_le_of_diracOperator_eq_zero`. Its other
+hypotheses are those of the refined theorem: `|χ|² ≤ 2`, the vector equation up to `Λ |χ|`, and
+bounds of size `Λ r` on `ζ` and `d d* ζ` (see the section *What is assumed* of
+`TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.AntiSelfDual`).
 
 ## The argument
 
@@ -98,19 +101,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
   [IsRiemannianManifold I M] [MeasurableSpace M] [BorelSpace M]
 
-/-- The primitive of the smooth transition lies below its tangent lines at the origin. -/
-private theorem smoothTransitionIntegral_le_mul {t : ℝ} (ht : 0 ≤ t) :
-    smoothTransitionIntegral t ≤ t * Real.smoothTransition t := by
-  have h := (convex_Icc 0 t).image_sub_le_mul_sub_of_deriv_le
-    continuous_smoothTransitionIntegral.continuousOn
-    differentiable_smoothTransitionIntegral.differentiableOn (C := Real.smoothTransition t)
-    (fun x hx ↦ by
-      rw [interior_Icc] at hx
-      rw [deriv_smoothTransitionIntegral]
-      exact Real.smoothTransition.monotone hx.2.le) 0 (left_mem_Icc.2 ht) t (right_mem_Icc.2 ht) ht
-  rw [smoothTransitionIntegral_of_nonpos le_rfl, sub_zero, sub_zero] at h
-  linarith
-
 omit [I.Boundaryless] [CompactSpace M] [IsRiemannianManifold I M] [MeasurableSpace M]
   [BorelSpace M] in
 /-- The truncation `p = T(q - 2 K)` of a function `q` with `-Δ q + (r / 2) s q ≤ K r + c q`
@@ -154,7 +144,7 @@ private theorem neg_laplaceBeltrami_truncation_le {K c r : ℝ} (hK : 0 ≤ K) (
   have h₂ : r / 2 * (s x * smoothTransitionIntegral t) ≤ r / 2 * (s x * (t * S)) := by
     have := hs0 x
     gcongr
-    exact smoothTransitionIntegral_le_mul ht.le
+    exact smoothTransitionIntegral_le_mul t
   have h₃ : S * (K * (r * |1 - s x|) + c * q x) ≤ 1 * (K * (r * |1 - s x|) + c * q x) := by
     have : 0 ≤ q x := by linarith
     gcongr

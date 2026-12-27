@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.SpecialFunctions.Trigonometric.Curvature.Cotangent
 import TauCeti.Analysis.SpecialFunctions.Hyperbolic.Bounds
-import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.Cotangent.Bounds
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.LinearCombination
@@ -28,9 +28,9 @@ comparison, which is strict only when `n > 1`. For nonpositive curvature and any
 radius, the model cotangent equals the linear-profile expression exactly when curvature
 or radius vanishes.
 
-For positive curvature, `t` times the model cotangent is at least `1 - κ t²` up to half the model
-radius, so that the model Laplacian of the squared distance differs from the Euclidean one by at
-most a multiple of the squared distance.
+For nonnegative curvature, `t` times the model cotangent is at least `1 - κ t²` up to half the
+model radius (from `Real.inv_sub_div_two_le_cot`), so that the model Laplacian of the squared
+distance differs from the Euclidean one by at most a multiple of the squared distance.
 
 The elementary hyperbolic estimate follows from `1 + 2x ≤ exp (2x)`.
 
@@ -131,25 +131,21 @@ linear-profile expression exactly when curvature or radius vanishes. -/
     · exact (curvatureCotangent_lt_inv_sub_mul_div_three hklt hrpos).ne heq
   · rintro (rfl | rfl) <;> simp
 
-/-- For positive curvature and radius at most half the model radius, `t` times the model cotangent
-is at least `1 - κ t²`. -/
-theorem one_sub_mul_sq_le_mul_curvatureCotangent {κ t : ℝ} (hκ : 0 < κ) (ht : 0 < t)
+/-- For nonnegative curvature and radius at most half the model radius, `t` times the model
+cotangent is at least `1 - κ t²`. -/
+theorem one_sub_mul_sq_le_mul_curvatureCotangent {κ t : ℝ} (hκ : 0 ≤ κ) (ht : 0 < t)
     (htκ : √κ * t ≤ Real.pi / 2) : 1 - κ * t ^ 2 ≤ t * curvatureCotangent κ t := by
+  rcases hκ.eq_or_lt with rfl | hκ
+  · simp [ht.ne']
   set x := √κ * t with hx_def
   have hx : 0 < x := mul_pos (Real.sqrt_pos.2 hκ) ht
-  have hsin : 0 < Real.sin x := Real.sin_pos_of_pos_of_lt_pi hx (by linarith [Real.pi_pos])
-  have hcos : 0 ≤ Real.cos x := Real.cos_nonneg_of_mem_Icc ⟨by linarith, htκ⟩
   have hx2 : κ * t ^ 2 = x ^ 2 := by rw [hx_def, mul_pow, Real.sq_sqrt hκ.le]
-  have hcot : t * curvatureCotangent κ t = x * Real.cos x / Real.sin x := by
-    rw [curvatureCotangent_of_pos hκ, Real.cot_eq_cos_div_sin, hx_def]
+  have hcot : t * curvatureCotangent κ t = x * Real.cot x := by
+    rw [curvatureCotangent_of_pos hκ, hx_def]
     ring
-  rw [hx2, hcot, le_div_iff₀ hsin]
-  rcases le_or_gt (1 - x ^ 2) 0 with h | h
-  · nlinarith [mul_nonneg hx.le hcos, mul_nonneg (neg_nonneg.2 h) hsin.le]
-  · calc (1 - x ^ 2) * Real.sin x ≤ (1 - x ^ 2) * x := by gcongr; exact (Real.sin_lt hx).le
-      _ ≤ x * Real.cos x := by
-        rw [mul_comm]
-        gcongr
-        linarith [Real.one_sub_sq_div_two_le_cos (x := x), sq_nonneg x]
+  have h := mul_le_mul_of_nonneg_left (Real.inv_sub_div_two_le_cot hx htκ) hx.le
+  rw [mul_sub, mul_inv_cancel₀ hx.ne'] at h
+  rw [hx2, hcot]
+  nlinarith [sq_nonneg x]
 
 end TauCeti
