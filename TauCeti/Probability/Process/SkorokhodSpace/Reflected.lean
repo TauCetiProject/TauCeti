@@ -6,10 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Process.SkorokhodSpace.FirstPassage
+public import TauCeti.Probability.Process.SkorokhodSpace.Map.Basic
 public import TauCeti.Probability.Process.SkorokhodSpace.PathInf
 
 import TauCeti.Probability.Process.SkorokhodSpace.Extrema
-import TauCeti.Probability.Process.SkorokhodSpace.Map.Basic
 import TauCeti.Topology.Order.LeftRightLim
 
 /-!
@@ -36,6 +36,8 @@ process without negative jumps:
   is continuous at `t` exactly when `x t` is at least the left limit of `runningInf x` at `t`
   (`TauCeti.Cadlag.continuousAt_runningInf_iff`), hence at every `t` when `x` has no negative jumps
   (`TauCeti.Cadlag.continuous_runningInf_of_forall_leftLim_le`).
+  The value of `runningInf x` at `τ + t` is the smaller of its value at `τ` and of `x τ` plus the
+  running infimum at `t` of the path restarted at `τ` (`TauCeti.Cadlag.runningInf_add`).
 * `TauCeti.Cadlag.reflected x` is the path reflected at its running infimum,
   `t ↦ x t - runningInf x t`, the distance of `x` above its running minimum; it is càdlàg,
   nonnegative, vanishes at time `0` and at every first-passage time below a level
@@ -334,8 +336,35 @@ theorem le_firstPassageBelow_of_le_runningInf (h : -a ≤ runningInf x t) :
   rw [runningInf_eq_pathInf]
   exact x.pathInf_self 0
 
+/-- The running infimum of a constant path is the same constant path. -/
+@[simp] theorem runningInf_const {a : ℝ} : runningInf (const a) = const a := by
+  simp [runningInf, negPath]
+
+/-- Adding a constant to a path adds it to the running infimum. -/
+theorem runningInf_map_const_add (z : ℝ) (t : ℝ≥0) :
+    runningInf (map (z + ·) x) t = z + runningInf x t :=
+  eq_of_forall_le_iff fun a ↦ by
+    simp only [le_runningInf_iff, map_apply x (continuous_const_add z), ← sub_le_iff_le_add']
+
+/-- The running infimum of the path restarted at `τ` is the infimum of the path over `[τ, τ + t]`,
+seen from its value at `τ`. -/
+theorem runningInf_restart (τ t : ℝ≥0) :
+    runningInf (restart τ x) t = x.pathInf τ (τ + t) - x τ := by
+  rw [runningInf_eq_pathInf, x.pathInf_restart τ zero_le, add_zero]
+
+/-- The running infimum at `τ + t` is the smaller of the running infimum at `τ` and of the infimum
+over `[τ, τ + t]`, which is `x τ` plus the running infimum at `t` of the restarted path. -/
+theorem runningInf_add (τ t : ℝ≥0) :
+    runningInf x (τ + t) = min (runningInf x τ) (x τ + runningInf (restart τ x) t) := by
+  rw [runningInf_restart, add_sub_cancel, runningInf_eq_pathInf, runningInf_eq_pathInf,
+    x.min_pathInf_eq_pathInf zero_le le_self_add]
+
 /-- The reflected path at time `t` is the value of the path minus its running infimum. -/
 theorem reflected_apply (t : ℝ≥0) : reflected x t = x t - runningInf x t := (rfl)
+
+/-- The reflected path of a constant path is the zero path. -/
+@[simp] theorem reflected_const {a : ℝ} : reflected (const a) = const 0 :=
+  Cadlag.ext fun t ↦ by simp [reflected_apply]
 
 /-- The reflected path is nonnegative. -/
 theorem reflected_nonneg (t : ℝ≥0) : 0 ≤ reflected x t := by
