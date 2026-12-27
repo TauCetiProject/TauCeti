@@ -115,10 +115,7 @@ private theorem coeff_finsum_mem_prod_map_C_X_add_degreeSeries {α : Type*}
       coeff d (C Polynomial.X + degreeSeries R[X] (S \ {0}))).prod) =
       B.indicator (fun a ↦ Polynomial.X ^ (w a).count 0) := by
     funext a
-    rw [prod_map_coeff_C_X_add_degreeSeries]
-    by_cases ha : ∀ d ∈ w a, d = 0 ∨ d ∈ S
-    · rw [ite_eq_left ha, Set.indicator_of_mem (show a ∈ B from ha)]
-    · rw [ite_eq_right ha, Set.indicator_of_notMem (show a ∉ B from ha)]
+    simp only [prod_map_coeff_C_X_add_degreeSeries, Set.indicator_apply, B, Set.mem_ofPred_eq]
   rw [finsum_mem_def, hprod, Set.indicator_indicator, ← finsum_mem_def,
     ← Set.coe_ofPred, Nat.card_coe_set_eq]
   simpa only [Int.toNat_natCast, Int.natCast_inj, Set.mem_inter_iff,
