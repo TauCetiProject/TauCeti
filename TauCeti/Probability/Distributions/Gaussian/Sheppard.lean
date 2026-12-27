@@ -6,11 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Inverse
-public import TauCeti.Probability.Distributions.Gaussian.OrthogonalSplitting
-public import TauCeti.Probability.Distributions.Uniform.Sphere.Circle
+public import Mathlib.Probability.Distributions.Gaussian.Multivariate
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.Basic
+import TauCeti.Probability.Distributions.Gaussian.OrthogonalSplitting
 import TauCeti.Probability.Distributions.Gaussian.Symmetry
+import TauCeti.Probability.Distributions.Uniform.Sphere.Circle
 
 /-!
 # Sheppard's formula: a random hyperplane separates two unit vectors with probability `θ / π`
@@ -56,8 +57,6 @@ where the two vectors span a line, are treated directly. The unit-norm hypothese
 -/
 
 public section
-
-noncomputable section
 
 open MeasureTheory ProbabilityTheory Real Set
 open scoped RealInnerProductSpace

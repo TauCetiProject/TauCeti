@@ -30,6 +30,8 @@ comparing a number-field different with the different of a completed extension.
 * `TauCeti.exists_trace_mul_algebraMap_eq`: every `A`-linear form on `B` is a trace pairing.
 * `TauCeti.exists_sum_trace_mul_smul_eq`: a projective integral closure has a finite trace-dual
   family `(bᵢ, yᵢ)` with `bᵢ ∈ B`, `yᵢ ∈ Bᵛ` and `x = ∑ᵢ Tr(x bᵢ) yᵢ`.
+* `TauCeti.exists_sum_trace_mul_smul_algebraMap_eq`: the same family in the other order,
+  `x = ∑ᵢ Tr(x yᵢ) bᵢ`.
 
 ## References
 
@@ -125,5 +127,21 @@ theorem exists_sum_trace_mul_smul_eq :
   simp only [Submonoid.smul_def] at hz'
   rw [← smul_eq_zero_iff_right ha', ← map_smul, algebraMap_smul, ← hz', Algebra.traceForm_apply,
     hpair]
+
+/-- **A finite trace-dual family, other order.** If the integral closure `B` of `A` in a finite
+separable extension `L / K` is a finite projective `A`-module, there are finitely many `bᵢ ∈ B`
+and `yᵢ ∈ Bᵛ` such that `x = ∑ᵢ Tr_{L/K}(x yᵢ) bᵢ` for every `x ∈ L`. -/
+theorem exists_sum_trace_mul_smul_algebraMap_eq :
+    ∃ (n : ℕ) (b : Fin n → B) (y : Fin n → L),
+      (∀ i, y i ∈ Submodule.traceDual A K (1 : Submodule B L)) ∧
+      ∀ x : L, ∑ i, Algebra.trace K L (x * y i) • algebraMap B L (b i) = x := by
+  obtain ⟨n, b, y, hy, hxy⟩ := exists_sum_trace_mul_smul_eq A K (L := L) (B := B)
+  refine ⟨n, b, y, hy, fun x ↦ ?_⟩
+  rw [← sub_eq_zero]
+  -- Both sides have the same trace pairing with every element of `L`.
+  refine (traceForm_nondegenerate K L).1 _ fun z ↦ ?_
+  rw [Algebra.traceForm_apply, sub_mul, map_sub, sub_eq_zero, Finset.sum_mul]
+  conv_rhs => rw [← hxy z, Finset.mul_sum, map_sum]
+  simp only [map_sum, mul_smul_comm, map_smul, smul_eq_mul, mul_comm]
 
 end TauCeti

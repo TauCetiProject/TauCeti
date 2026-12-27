@@ -11,7 +11,7 @@ public import TauCeti.Probability.Distributions.BetaGas.Basic
 import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
 import TauCeti.Algebra.BigOperators.Finset.Pairs
 import TauCeti.Analysis.SpecialFunctions.Pow.Scaling
-import TauCeti.MeasureTheory.Measure.Lebesgue.DifferenceMidpoint
+import TauCeti.MeasureTheory.Group.MidpointDifference
 
 /-!
 # The two-particle Gaussian beta-gas partition function
@@ -46,15 +46,18 @@ namespace TauCeti.Probability
 private def twoParticleGaussianBetaGasWeight (β : ℝ) (p : ℝ × ℝ) : ℝ :=
   exp (-β / 2 * (p.1 ^ 2 + p.2 ^ 2)) * |p.1 - p.2| ^ β
 
-private lemma twoParticleGaussianBetaGasWeight_differenceMidpointEquiv_eq_mul
+open TauCeti.MeasureTheory
+
+private lemma twoParticleGaussianBetaGasWeight_midpointDifferenceEquiv_symm_eq_mul
     (β : ℝ) (p : ℝ × ℝ) :
-    twoParticleGaussianBetaGasWeight β (TauCeti.MeasureTheory.differenceMidpointEquiv p) =
-      (|p.1| ^ β * exp (-(β / 4) * p.1 ^ 2)) * exp (-(β * p.2 ^ 2)) := by
-  simp only [twoParticleGaussianBetaGasWeight, TauCeti.MeasureTheory.differenceMidpointEquiv_apply]
-  have hd : (p.2 + p.1 / 2) - (p.2 - p.1 / 2) = p.1 := by ring
+    twoParticleGaussianBetaGasWeight β (midpointDifferenceEquiv.symm p) =
+      exp (-(β * p.1 ^ 2)) * (|p.2| ^ β * exp (-(β / 4) * p.2 ^ 2)) := by
+  simp only [twoParticleGaussianBetaGasWeight, midpointDifferenceEquiv_symm_apply,
+    smul_eq_mul, ← div_eq_inv_mul]
+  have hd : (p.1 + p.2 / 2) - (p.1 - p.2 / 2) = p.2 := by ring
   have hexp :
-      -β / 2 * ((p.2 + p.1 / 2) ^ 2 + (p.2 - p.1 / 2) ^ 2) =
-        -(β / 4) * p.1 ^ 2 + -(β * p.2 ^ 2) := by ring
+      -β / 2 * ((p.1 + p.2 / 2) ^ 2 + (p.1 - p.2 / 2) ^ 2) =
+        -(β / 4) * p.2 ^ 2 + -(β * p.1 ^ 2) := by ring
   rw [hd, hexp, exp_add]
   ring
 
@@ -62,20 +65,8 @@ private theorem twoParticleGaussianBetaGasWeight_integral_eq {β : ℝ} (hβ : 0
     (∫ p : ℝ × ℝ, twoParticleGaussianBetaGasWeight β p) =
       2 ^ (β + 1) * sqrt π * β ^ (-(β + 2) / 2) * Gamma ((β + 1) / 2) := by
   rw [Measure.volume_eq_prod]
-  let f : ℝ × ℝ → ℝ := twoParticleGaussianBetaGasWeight β
   let g : ℝ → ℝ := fun d => |d| ^ β * exp (-(β / 4) * d ^ 2)
   let h : ℝ → ℝ := fun z => exp (-(β * z ^ 2))
-  have hpoint : ∀ p, f (TauCeti.MeasureTheory.differenceMidpointEquiv p) =
-      g p.1 * h p.2 := by
-    intro p
-    exact twoParticleGaussianBetaGasWeight_differenceMidpointEquiv_eq_mul β p
-  have hchange :
-      (∫ p : ℝ × ℝ, f p ∂(volume.prod volume)) =
-        ∫ p : ℝ × ℝ, g p.1 * h p.2 ∂(volume.prod volume) := by
-    have hpres := TauCeti.MeasureTheory.measurePreserving_differenceMidpointEquiv.integral_comp' f
-    rw [Measure.volume_eq_prod] at hpres
-    rw [← hpres]
-    exact integral_congr_ae (Filter.Eventually.of_forall hpoint)
   have hg : ∫ d : ℝ, g d =
       (β / 4) ^ (-((β + 1) / 2)) * Gamma ((β + 1) / 2) := by
     simpa only [g, neg_div] using
@@ -87,8 +78,12 @@ private theorem twoParticleGaussianBetaGasWeight_integral_eq {β : ℝ} (hβ : 0
     rw [hGaussian, Real.sqrt_div Real.pi_pos.le, Real.sqrt_eq_rpow β,
       neg_div, Real.rpow_neg hβ.le]
     ring
-  dsimp only [f] at hchange
-  rw [hchange, integral_prod_mul, hg, hh]
+  rw [← (measurePreserving_midpointDifferenceEquiv_symm volume).integral_comp
+    midpointDifferenceEquiv.symm.toHomeomorph.toMeasurableEquiv.measurableEmbedding
+    (twoParticleGaussianBetaGasWeight β)]
+  simp_rw [twoParticleGaussianBetaGasWeight_midpointDifferenceEquiv_symm_eq_mul]
+  refine (integral_prod_mul h g).trans ?_
+  rw [hh, hg]
   have h4 : (4 : ℝ) ^ ((β + 1) / 2) = 2 ^ (β + 1) := by
     calc
       _ = ((2 : ℝ) ^ (2 : ℝ)) ^ ((β + 1) / 2) := by norm_num

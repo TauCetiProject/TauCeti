@@ -182,12 +182,7 @@ theorem equivPerfection_apply (x : T) :
 @[simp]
 theorem coeff_equivPerfection (x : T) (n : ℕ) :
     Perfection.coeff (R ⧸ I) p (n * f) (equivPerfection x) = res (x.coeff n) := by
-  calc
-    _ = Perfection.coeffMonoidHom (R ⧸ I) (p ^ f) n
-        (Perfection.powIndexEquiv (Fact.out : f ≠ 0) (equivPerfection x)) := by
-      rw [Perfection.coeffMonoidHom_powIndexEquiv, Perfection.coeffMonoidHom_eq_coeff]
-    _ = res (x.coeff n) := by
-      rw [equivPerfection_apply, MulEquiv.apply_symm_apply, coeffMonoidHom_toResidue]
+  rw [equivPerfection_apply, Perfection.coeff_mul_powIndexEquiv_symm, coeffMonoidHom_toResidue]
 
 instance : CharP T p := charP_of_injective_ringHom
   (f := (equivPerfection : T ≃+* Perfection (R ⧸ I) p).symm.toRingHom)
@@ -397,6 +392,17 @@ theorem coeff_zero (hQ₀ : Q.eval 0 = 0) (n : ℕ) : (0 : T).coeff n = 0 := by
   have hz : (0 : T) = z := ext_mk_coeff fun m ↦ by
     rw [← coeff_equivPerfection (0 : T), map_zero, map_zero]
     exact (map_zero res).symm
+  exact congrArg (fun y ↦ y.coeff n) hz
+
+/-- If the polynomial is `X ^ (p ^ f)`, powers in the twisted pretilt are computed
+coordinatewise. -/
+theorem coeff_pow_of_eq_X_pow (hQ : Q = X ^ (p ^ f)) (x : T) (k n : ℕ) :
+    (x ^ k).coeff n = x.coeff n ^ k := by
+  have heval (a : R) : Q.eval a = a ^ p ^ f := by rw [hQ, eval_pow, eval_X]
+  let z : T := ⟨fun n ↦ x.coeff n ^ k, fun n ↦ by
+    rw [← x.eval_coeff_succ n, heval, heval, pow_right_comm]⟩
+  have hz : x ^ k = z := ext_mk_coeff fun m ↦ by
+    rw [← coeff_equivPerfection (x ^ k), map_pow, map_pow, coeff_equivPerfection, ← map_pow]
   exact congrArg (fun y ↦ y.coeff n) hz
 
 end Ring

@@ -108,7 +108,9 @@ locally integrable on `Ω` and its distributional Laplacian vanishes there, that
 `∫ Δφ • u ∂μ = 0` for every test function `φ ∈ 𝓓(Ω)`.
 
 Local integrability is part of the definition because `MeasureTheory.integral` is `0` on a
-non-integrable function, so without it the identity would hold for junk reasons. -/
+non-integrable function, so without it the identity would hold for junk reasons. The definition is
+meant for complete `F`: if `F` is not complete the integral is always `0`, and every function
+locally integrable on `Ω` satisfies it. In the classical case `F` is `ℝ` or `ℂ`. -/
 def WeaklyHarmonicOn (μ : Measure E) (Ω : Opens E) (u : E → F) : Prop :=
   LocallyIntegrableOn u Ω μ ∧ ∀ φ : 𝓓(Ω, ℝ), ∫ x, Δ (φ : E → ℝ) x • u x ∂μ = 0
 

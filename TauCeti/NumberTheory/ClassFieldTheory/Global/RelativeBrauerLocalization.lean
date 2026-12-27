@@ -7,7 +7,7 @@ module
 
 public import TauCeti.NumberTheory.ClassFieldTheory.Global.InvariantSum
 public import TauCeti.NumberTheory.ClassFieldTheory.Global.PlacewiseCohomology
-public import TauCeti.RepresentationTheory.Homological.GroupCohomology.Shapiro
+public import TauCeti.RepresentationTheory.Homological.GroupCohomology.Shapiro.Basic
 
 /-!
 # The localizations of a relative Brauer class and the cohomology of the ideles

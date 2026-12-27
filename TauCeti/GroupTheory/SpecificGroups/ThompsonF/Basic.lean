@@ -24,6 +24,7 @@ import TauCeti.Order.Fin.Basic
 import TauCeti.Order.Hom.Set
 import TauCeti.Order.Interval.Finite
 import TauCeti.Order.Interval.Set.Subdivision
+import TauCeti.Topology.Order.NeighborhoodBasis
 
 /-!
 # Thompson's group `F`
@@ -58,12 +59,18 @@ Multiplication is composition, `(f * g) t = f (g t)`.
   `0` and `1`, whose points in `[0, 1]` are dyadic, is dyadic piecewise linear;
   conversely, a dyadic piecewise linear map is affine with slope a power of `2` on every interval
   free of subdivision points.
+* `TauCeti.IsDyadicPLWith.eventually_nhdsGT_zero_apply_eq`,
+  `TauCeti.IsDyadicPLWith.eventually_nhdsLT_one_apply_eq`: near `0` and near `1`, a dyadic
+  piecewise linear map has the slope of the first and of the last interval of the subdivision.
 * `TauCeti.IsDyadicPLWith.symm`: the subdivision points of the inverse of a dyadic piecewise
   linear order automorphism fixing `0` and `1` are the images of those of the map, and the slopes
   are inverse. Hence the inverse is dyadic piecewise linear (`TauCeti.IsDyadicPL.symm`).
 * `TauCeti.ThompsonF.apply_zero`, `TauCeti.ThompsonF.apply_one`, `TauCeti.ThompsonF.image_Icc`,
   `TauCeti.ThompsonF.isDyadic_apply_iff`: every element of `F` fixes `0` and `1`, maps `[0, 1]`
   onto itself, and maps dyadic numbers exactly to dyadic numbers.
+* `TauCeti.ThompsonF.exists_eventually_nhdsGE_apply_eq`,
+  `TauCeti.ThompsonF.exists_eventually_nhdsLE_apply_eq`: near every point, an element of `F` is
+  affine with slope a power of `2` to the right of the point, and also to the left of it.
 * `TauCeti.ThompsonF.ext`: elements of `F` agreeing on `[0, 1]` are equal.
 * `TauCeti.ThompsonF.restrictUnitInterval_injective`,
   `TauCeti.ThompsonF.mem_range_restrictUnitInterval_iff`: restriction to `[0, 1]` is injective,
@@ -82,7 +89,7 @@ public section
 
 noncomputable section
 
-open Set
+open Filter Set Topology
 
 namespace TauCeti
 
@@ -193,6 +200,24 @@ theorem exists_zpow_affine (h : IsDyadicPLWith f p k) {a b : ℝ} (h0 : 0 ≤ a)
     (h1.trans h.last_eq.ge) hp
   refine ⟨k i, fun t ht ↦ ?_⟩
   rw [h.apply_eq i t (hi ht), h.apply_eq i a (hi (left_mem_Icc.2 hab.le))]
+  ring
+
+/-- To the right of `0`, a dyadic piecewise linear map has the slope of its first interval. -/
+theorem eventually_nhdsGT_zero_apply_eq {n : ℕ} {p : Fin (n + 2) → ℝ} {k : Fin (n + 1) → ℤ}
+    (h : IsDyadicPLWith f p k) : ∀ᶠ t in 𝓝[>] 0, f t = f 0 + (2 : ℝ) ^ k 0 * t := by
+  have h0 : p (Fin.castSucc 0) = 0 := h.head_eq
+  have hlt : 0 < p (Fin.succ 0) := h0 ▸ h.strictMono Fin.castSucc_lt_succ
+  filter_upwards [Ioc_mem_nhdsGT hlt] with t ht
+  rw [h.apply_eq 0 t ⟨h0.trans_le ht.1.le, ht.2⟩, h0, sub_zero]
+
+/-- To the left of `1`, a dyadic piecewise linear map has the slope of its last interval. -/
+theorem eventually_nhdsLT_one_apply_eq {n : ℕ} {p : Fin (n + 2) → ℝ} {k : Fin (n + 1) → ℤ}
+    (h : IsDyadicPLWith f p k) :
+    ∀ᶠ t in 𝓝[<] 1, f t = f 1 + (2 : ℝ) ^ k (Fin.last n) * (t - 1) := by
+  have h1 : p (Fin.last n).succ = 1 := h.last_eq
+  have hlt : p (Fin.last n).castSucc < 1 := h1 ▸ h.strictMono Fin.castSucc_lt_succ
+  filter_upwards [Ico_mem_nhdsLT hlt] with t ht
+  rw [h.apply_eq _ t ⟨ht.1, ht.2.le.trans_eq h1.symm⟩, h.apply_eq _ 1 ⟨hlt.le, h1.ge⟩]
   ring
 
 private theorem isDyadic_apply_point (h : IsDyadicPLWith f p k) (h0 : (f 0).IsDyadic)
@@ -374,6 +399,49 @@ theorem apply_of_one_le {t : ℝ} (ht : 1 ≤ t) : (f : ℝ ≃o ℝ) t = t := b
   rcases ht.lt_or_eq with ht | rfl
   · exact apply_of_notMem f fun h ↦ ht.not_ge h.2
   · exact apply_one f
+
+/-- Near every point `x`, an element of `F` is affine with slope a power of `2` to the right
+of `x`. -/
+theorem exists_eventually_nhdsGE_apply_eq (x : ℝ) :
+    ∃ k : ℤ, ∀ᶠ t in 𝓝[≥] x, (f : ℝ ≃o ℝ) t = (f : ℝ ≃o ℝ) x + (2 : ℝ) ^ k * (t - x) := by
+  rcases lt_or_ge x 0 with h0 | h0
+  · refine ⟨0, ?_⟩
+    filter_upwards [mem_nhdsWithin_of_mem_nhds (Iio_mem_nhds h0)] with t ht
+    simp [apply_of_nonpos f (le_of_lt ht), apply_of_nonpos f h0.le]
+  rcases le_or_gt 1 x with h1 | h1
+  · refine ⟨0, ?_⟩
+    filter_upwards [self_mem_nhdsWithin] with t ht
+    simp [apply_of_one_le f (h1.trans ht), apply_of_one_le f h1]
+  obtain ⟨n, p, k, hf⟩ := isDyadicPL_iff.1 (isDyadicPL f)
+  -- Some open interval around `x` contains no subdivision point other than `x`.
+  obtain ⟨N, hN, -, hNp⟩ := (finite_range p).exists_ordConnected_mem_nhds x
+  obtain ⟨a, b, ⟨hax, hxb⟩, hab⟩ := mem_nhds_iff_exists_Ioo_subset.1 hN
+  obtain ⟨k, hk⟩ := hf.exists_zpow_affine h0 (lt_min hxb h1) (min_le_right _ _) fun i hi ↦
+    hi.1.ne' (hNp ⟨hab ⟨hax.trans hi.1, hi.2.trans_le (min_le_left _ _)⟩, mem_range_self i⟩)
+  exact ⟨k, mem_of_superset (Icc_mem_nhdsGE (lt_min hxb h1)) hk⟩
+
+/-- Near every point `x`, an element of `F` is affine with slope a power of `2` to the left
+of `x`. -/
+theorem exists_eventually_nhdsLE_apply_eq (x : ℝ) :
+    ∃ k : ℤ, ∀ᶠ t in 𝓝[≤] x, (f : ℝ ≃o ℝ) t = (f : ℝ ≃o ℝ) x + (2 : ℝ) ^ k * (t - x) := by
+  rcases le_or_gt x 0 with h0 | h0
+  · refine ⟨0, ?_⟩
+    filter_upwards [self_mem_nhdsWithin] with t ht
+    simp [apply_of_nonpos f (le_trans ht h0), apply_of_nonpos f h0]
+  rcases lt_or_ge 1 x with h1 | h1
+  · refine ⟨0, ?_⟩
+    filter_upwards [mem_nhdsWithin_of_mem_nhds (Ioi_mem_nhds h1)] with t ht
+    simp [apply_of_one_le f (le_of_lt ht), apply_of_one_le f h1.le]
+  obtain ⟨n, p, k, hf⟩ := isDyadicPL_iff.1 (isDyadicPL f)
+  -- Some open interval around `x` contains no subdivision point other than `x`.
+  obtain ⟨N, hN, -, hNp⟩ := (finite_range p).exists_ordConnected_mem_nhds x
+  obtain ⟨a, b, ⟨hax, hxb⟩, hab⟩ := mem_nhds_iff_exists_Ioo_subset.1 hN
+  have hlt := max_lt hax h0
+  obtain ⟨k, hk⟩ := hf.exists_zpow_affine (le_max_right a 0) hlt h1 fun i hi ↦
+    hi.2.ne (hNp ⟨hab ⟨(le_max_left _ _).trans_lt hi.1, hi.2.trans hxb⟩, mem_range_self i⟩)
+  refine ⟨k, mem_of_superset (Icc_mem_nhdsLE hlt) fun t ht ↦ ?_⟩
+  rw [mem_ofPred_eq, hk t ht, hk x (right_mem_Icc.2 hlt.le)]
+  ring
 
 @[simp]
 theorem zero_le_apply_iff {t : ℝ} : 0 ≤ (f : ℝ ≃o ℝ) t ↔ 0 ≤ t := by

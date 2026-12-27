@@ -7,7 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Lagrange
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
-public import TauCeti.Analysis.ODE.LinearMultistep.Order
+public import TauCeti.Analysis.ODE.LinearMultistep.Dahlquist
 import TauCeti.Analysis.Polynomial.Integral
 import TauCeti.LinearAlgebra.Lagrange
 
@@ -30,6 +30,8 @@ interpolates the field values at the `k` nodes before it. The `k`-step Adams-Mou
 ## Main statements
 
 * `TauCeti.adamsBashforth_isExplicit`: the Adams-Bashforth method is explicit.
+* `TauCeti.sum_adamsBashforth_α_smul`: for `0 < k`, the state part of the recurrence is
+  `∑ j, α j • y (n + j) = y (n + k) - y (n + k - 1)`.
 * `TauCeti.sum_adamsBashforth_α_mul`: for `0 < k`, `∑ j, α j f(j) = f(k) - f(k - 1)`.
 * `TauCeti.sum_adamsBashforth_β_mul`: `∑ j, β j f(j) = ∑ i < k, f(i) ∫_(k-1)^k ℓ_i`.
 * `TauCeti.adamsBashforth_orderConditions`: for `0 < k`, the Adams-Bashforth method satisfies
@@ -37,12 +39,24 @@ interpolates the field values at the `k` nodes before it. The `k`-step Adams-Mou
 * `TauCeti.adamsBashforth_one`: the one-step Adams-Bashforth method is the explicit Euler method.
 * `TauCeti.adamsMoulton_orderConditions`: for `0 < k`, the Adams-Moulton method satisfies the
   order conditions up to `k + 1` and not up to `k + 2`, so its order is exactly `k + 1`.
+* `TauCeti.rho_adamsBashforth`, `TauCeti.rho_adamsMoulton`: for `0 < k`, both methods have the
+  first characteristic polynomial `ρ = X ^ k - X ^ (k - 1)`.
+* `TauCeti.adamsBashforth_isZeroStableWith_one`, `TauCeti.adamsMoulton_isZeroStableWith_one`:
+  both methods have the zero-stability constant `1`, so they satisfy the root condition
+  (`TauCeti.adamsBashforth_rootCondition`, `TauCeti.adamsMoulton_rootCondition`).
+* `TauCeti.adamsBashforth_isConvergent`, `TauCeti.adamsMoulton_isConvergent`: for `0 < k`, both
+  methods are consistent and therefore, by Dahlquist's equivalence theorem, convergent.
 
 The orders follow from the exactness of interpolatory quadrature on polynomials of degree less
 than the number of nodes, `Lagrange.sum_eval_derivative_mul_integral_basis`. The next order
 condition fails by a nonzero multiple of `∫_(k-1)^k ω`, where `ω` is the node polynomial
 (`Lagrange.sum_pow_card_mul_integral_basis`). On `(k - 1, k)` the node polynomial is positive
 for the Adams-Bashforth method and negative for the Adams-Moulton method.
+
+For `0 < k`, a solution of the homogeneous recurrence `y (n + k) = y (n + k - 1)` is constant
+from the index `k - 1` on, so every value is one of the starting values; this gives the
+zero-stability constant `1` without locating the roots of `ρ`. For `k = 0` the only solution
+is `0`.
 
 ## References
 
@@ -90,16 +104,25 @@ theorem adamsBashforth_β_last (k : ℕ) : (adamsBashforth k).β (Fin.last k) = 
 theorem adamsBashforth_isExplicit (k : ℕ) : (adamsBashforth k).IsExplicit :=
   (LinearMultistepMethod.isExplicit_iff _).2 (adamsBashforth_β_last k)
 
+/-- For `0 < k`, the state part of the Adams-Bashforth recurrence is the difference of the last
+two values: `∑ j, α j • y (n + j) = y (n + k) - y (n + k - 1)`. -/
+theorem sum_adamsBashforth_α_smul {k : ℕ} (hk : 0 < k) {E : Type*} [AddCommGroup E]
+    [Module ℝ E] (y : ℕ → E) (n : ℕ) :
+    ∑ j : Fin (k + 1), (adamsBashforth k).α j • y (n + j) = y (n + k) - y (n + k - 1) := by
+  obtain ⟨k, rfl⟩ : ∃ i, k = i + 1 := ⟨k - 1, by omega⟩
+  rw [Fin.sum_univ_castSucc, Fin.sum_univ_castSucc, sum_eq_zero fun j _ ↦ ?_]
+  · simp [neg_add_eq_sub, ← add_assoc]
+  · have hj := j.isLt
+    simp only [adamsBashforth_α, Fin.val_castSucc]
+    rw [ite_eq_right (by omega), ite_eq_right (by omega), zero_smul]
+
 /-- For `0 < k`, the state coefficients of the Adams-Bashforth method take the difference of
 the last two values: `∑ j, α j f(j) = f(k) - f(k - 1)`. -/
 theorem sum_adamsBashforth_α_mul {k : ℕ} (hk : 0 < k) (f : ℝ → ℝ) :
     ∑ j : Fin (k + 1), (adamsBashforth k).α j * f ((j : ℕ) : ℝ) = f k - f (k - 1) := by
-  obtain ⟨n, rfl⟩ : ∃ n, k = n + 1 := ⟨k - 1, by omega⟩
-  rw [Fin.sum_univ_castSucc, Fin.sum_univ_castSucc, sum_eq_zero fun j _ ↦ ?_]
-  · simp [neg_add_eq_sub]
-  · have hj := j.isLt
-    simp only [adamsBashforth_α, Fin.val_castSucc]
-    rw [ite_eq_right (by omega), ite_eq_right (by omega), zero_mul]
+  have h := sum_adamsBashforth_α_smul hk (fun i : ℕ ↦ f i) 0
+  simp only [zero_add, smul_eq_mul] at h
+  rw [h, Nat.cast_pred hk]
 
 /-- The field coefficients of the Adams-Bashforth method weight the values at the nodes
 `0, ..., k - 1` with the integrals of the Lagrange basis polynomials over `[k - 1, k]`. -/
@@ -245,5 +268,86 @@ satisfies the order conditions up to `k + 1` and not up to `k + 2`: its order is
 theorem adamsMoulton_orderConditions {k : ℕ} (hk : 0 < k) :
     (adamsMoulton k).OrderConditions (k + 1) ∧ ¬ (adamsMoulton k).OrderConditions (k + 2) :=
   ⟨adamsMoulton_orderConditions_succ hk, not_adamsMoulton_orderConditions_add_two⟩
+
+/-! ### Zero-stability, consistency and convergence -/
+
+/-- For `0 < k`, the first characteristic polynomial of the Adams-Bashforth method is
+`ρ = X ^ k - X ^ (k - 1)`. -/
+@[simp] theorem rho_adamsBashforth {k : ℕ} (hk : 0 < k) :
+    (adamsBashforth k).rho = X ^ k - X ^ (k - 1) := by
+  rw [← aeval_X_left_apply (adamsBashforth k).rho, LinearMultistepMethod.aeval_rho]
+  simpa using sum_adamsBashforth_α_smul hk (fun i : ℕ ↦ (X : ℝ[X]) ^ i) 0
+
+/-- The Adams-Bashforth method has the zero-stability constant `1`: for every `k`, every real
+solution of `∑ j, α j y (n + j) = 0` satisfies `|y n| ≤ ∑ s < k, |y s|`. -/
+theorem adamsBashforth_isZeroStableWith_one (k : ℕ) :
+    (adamsBashforth k).IsZeroStableWith 1 := by
+  refine (LinearMultistepMethod.isZeroStableWith_iff _).2 fun y hy n ↦ ?_
+  rw [one_mul]
+  rcases Nat.eq_zero_or_pos k with rfl | hk
+  · -- for `k = 0` the recurrence is `y n = 0`
+    have h0 : y n = 0 := by simpa using hy n
+    simp [h0]
+  obtain ⟨i, rfl⟩ : ∃ i, k = i + 1 := ⟨k - 1, by omega⟩
+  -- the recurrence says `y (n + i + 1) = y (n + i)`, so `y` is constant from `i` on
+  have hconst (l : ℕ) : y (i + l) = y i := by
+    induction l with
+    | zero => rfl
+    | succ l ih =>
+      have h : ∑ j : Fin (i + 2), (adamsBashforth (i + 1)).α j • y (l + j) = 0 := by
+        simpa only [smul_eq_mul] using hy l
+      rw [sum_adamsBashforth_α_smul i.add_one_pos, sub_eq_zero] at h
+      rw [show l + (i + 1) - 1 = l + i by omega, ← add_assoc] at h
+      rw [← ih, ← add_assoc, add_comm i l, h]
+  have hval : y n = y (min n i) := by
+    rcases le_total n i with hni | hin
+    · rw [min_eq_left hni]
+    · rw [min_eq_right hin, ← hconst (n - i), Nat.add_sub_cancel' hin]
+  rw [hval]
+  exact single_le_sum (f := fun s ↦ |y s|) (fun _ _ ↦ abs_nonneg _)
+    (mem_range.2 (Nat.lt_succ_of_le (min_le_right n i)))
+
+/-- The Adams-Bashforth method satisfies the root condition. -/
+theorem adamsBashforth_rootCondition (k : ℕ) : (adamsBashforth k).RootCondition :=
+  (adamsBashforth_isZeroStableWith_one k).isZeroStable.rootCondition
+
+/-- For `0 < k`, the Adams-Bashforth method is consistent. -/
+theorem adamsBashforth_isConsistent {k : ℕ} (hk : 0 < k) : (adamsBashforth k).IsConsistent :=
+  (adamsBashforth k).isConsistent_iff_orderConditions_one.2
+    ((adamsBashforth_orderConditions hk).1.mono hk)
+
+/-- **Convergence of the Adams-Bashforth method.** For `0 < k`, the `k`-step Adams-Bashforth
+method converges on every real normed space. -/
+theorem adamsBashforth_isConvergent {k : ℕ} (hk : 0 < k) (E : Type*) [NormedAddCommGroup E]
+    [NormedSpace ℝ E] : (adamsBashforth k).IsConvergent E :=
+  (adamsBashforth_isConsistent hk).isConvergent (adamsBashforth_rootCondition k) (by simp)
+
+/-- For `0 < k`, the first characteristic polynomial of the Adams-Moulton method is
+`ρ = X ^ k - X ^ (k - 1)`. -/
+@[simp] theorem rho_adamsMoulton {k : ℕ} (hk : 0 < k) :
+    (adamsMoulton k).rho = X ^ k - X ^ (k - 1) := by
+  rw [← rho_adamsBashforth hk, LinearMultistepMethod.rho_eq_sum_monomial,
+    LinearMultistepMethod.rho_eq_sum_monomial, adamsMoulton_α]
+
+/-- The Adams-Moulton method has the zero-stability constant `1`. -/
+theorem adamsMoulton_isZeroStableWith_one (k : ℕ) : (adamsMoulton k).IsZeroStableWith 1 := by
+  have h := adamsBashforth_isZeroStableWith_one k
+  rw [LinearMultistepMethod.isZeroStableWith_iff, ← adamsMoulton_α] at h
+  exact (LinearMultistepMethod.isZeroStableWith_iff _).2 h
+
+/-- The Adams-Moulton method satisfies the root condition. -/
+theorem adamsMoulton_rootCondition (k : ℕ) : (adamsMoulton k).RootCondition :=
+  (adamsMoulton_isZeroStableWith_one k).isZeroStable.rootCondition
+
+/-- For `0 < k`, the Adams-Moulton method is consistent. -/
+theorem adamsMoulton_isConsistent {k : ℕ} (hk : 0 < k) : (adamsMoulton k).IsConsistent :=
+  (adamsMoulton k).isConsistent_iff_orderConditions_one.2
+    ((adamsMoulton_orderConditions hk).1.mono (by omega))
+
+/-- **Convergence of the Adams-Moulton method.** For `0 < k`, the `k`-step Adams-Moulton
+method converges on every real normed space. -/
+theorem adamsMoulton_isConvergent {k : ℕ} (hk : 0 < k) (E : Type*) [NormedAddCommGroup E]
+    [NormedSpace ℝ E] : (adamsMoulton k).IsConvergent E :=
+  (adamsMoulton_isConsistent hk).isConvergent (adamsMoulton_rootCondition k) (by simp)
 
 end TauCeti

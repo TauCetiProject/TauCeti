@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Convex.Polyhedron.MinkowskiWeyl
+import TauCeti.LinearAlgebra.AffineSpace.AffineMap
 
 /-!
 # Affine images of convex polyhedra
@@ -64,16 +65,14 @@ private theorem IsConvexPolyhedron.image_of_finiteDimensional {s : Set E}
   have hD : (PointedCone.hull ℝ (f.linear '' D) : Set F) =
       f.linear '' (PointedCone.hull ℝ (D : Set E) : Set E) := by
     rw [← PointedCone.coe_map, PointedCone.map, Submodule.map_span, LinearMap.coe_restrictScalars]
-  have hf (a d : E) : f (a + d) = f a + f.linear d := by
-    rw [add_comm a, ← vadd_eq_add, f.map_vadd, vadd_eq_add, add_comm]
   rw [Finset.coe_image, Finset.coe_image, ← f.image_convexHull, hD]
   ext y
   simp only [mem_image, Set.mem_add]
   constructor
   · rintro ⟨_, ⟨a, ha, d, hd, rfl⟩, rfl⟩
-    exact ⟨f a, ⟨a, ha, rfl⟩, f.linear d, ⟨d, hd, rfl⟩, (hf a d).symm⟩
+    exact ⟨f a, ⟨a, ha, rfl⟩, f.linear d, ⟨d, hd, rfl⟩, (f.map_add_eq_add_linear a d).symm⟩
   · rintro ⟨_, ⟨a, ha, rfl⟩, _, ⟨d, hd, rfl⟩, rfl⟩
-    exact ⟨a + d, ⟨a, ha, d, hd, rfl⟩, hf a d⟩
+    exact ⟨a + d, ⟨a, ha, d, hd, rfl⟩, f.map_add_eq_add_linear a d⟩
 
 end FiniteDimensional
 

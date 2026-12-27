@@ -38,6 +38,8 @@ an algebraic space, with no separatedness hypothesis.
 
 * `TauCeti.AlgebraicGeometry.Spaces.representableDiagonal_iff`: the diagonal of `F` is
   representable if and only if every morphism from a scheme to `F` is.
+* `TauCeti.AlgebraicGeometry.Spaces.RepresentableDiagonal.pullback_diagonal`: if `F` has
+  representable diagonal, so has every morphism `F ⟶ G`.
 * `TauCeti.AlgebraicGeometry.Spaces.RepresentableDiagonal.of_mono`: a presheaf with a monomorphism
   to a presheaf with representable diagonal has representable diagonal.
 * `TauCeti.AlgebraicGeometry.Spaces.RepresentableDiagonal.monomorphisms_diag`: a representable
@@ -46,6 +48,8 @@ an algebraic space, with no separatedness hypothesis.
   `h_f` is an étale atlas if and only if `f` is étale and surjective.
 * `TauCeti.AlgebraicGeometry.Spaces.EtaleAtlas.comp`: composing an étale atlas with a morphism
   whose base changes are étale and surjective gives an étale atlas.
+* `TauCeti.AlgebraicGeometry.Spaces.EtaleAtlas.isLocallySurjective`: an étale atlas of a presheaf is
+  fppf locally surjective.
 * `TauCeti.AlgebraicGeometry.Spaces.EtaleAtlas.yoneda_map_comp`: precomposing an étale atlas with
   an étale surjective morphism of schemes gives an étale atlas.
 * `TauCeti.AlgebraicGeometry.Spaces.EtaleAtlas.exists_commSq`: over étale atlases of its source
@@ -55,6 +59,8 @@ an algebraic space, with no separatedness hypothesis.
   representable presheaf, is an algebraic space.
 * `TauCeti.AlgebraicGeometry.Spaces.IsAlgebraicSpace.of_iso`: being an algebraic space is
   invariant under isomorphism of presheaves.
+* `TauCeti.AlgebraicGeometry.Spaces.IsAlgebraicSpace.isSheaf_zariskiTopology`: an algebraic space
+  is a Zariski sheaf.
 
 ## References
 
@@ -100,6 +106,13 @@ theorem RepresentableDiagonal.relativelyRepresentable {F : SchemePresheaf.{u}}
     (hF : RepresentableDiagonal F) {U : Scheme.{u}} (g : yoneda.obj U ⟶ F) :
     yoneda.relativelyRepresentable g :=
   representableDiagonal_iff.1 hF g
+
+/-- If `F` has representable diagonal, then so has every morphism `f : F ⟶ G`: the relative diagonal
+`F ⟶ F ×_G F` is representable by schemes. -/
+theorem RepresentableDiagonal.pullback_diagonal {F G : SchemePresheaf.{u}}
+    (hF : RepresentableDiagonal F) (f : F ⟶ G) :
+    yoneda.relativelyRepresentable (pullback.diagonal f) :=
+  (representableDiagonal_iff_diag.1 hF).pullback_diagonal f
 
 /-- The functor of points of a scheme has representable diagonal. No separatedness hypothesis
 is needed: the base changes of the diagonal are fibre products of schemes. -/
@@ -156,6 +169,12 @@ theorem surjective_snd (ha : EtaleAtlas a) {T : Scheme.{u}} (g : yoneda.obj T �
     Surjective (ha.relativelyRepresentable.snd g) :=
   ha.surjective.property_snd g
 
+/-- An étale atlas is representable by étale surjections. -/
+theorem presheaf_surjective_inf_etale (ha : EtaleAtlas a) :
+    MorphismProperty.presheaf (@Surjective ⊓ @Etale) a :=
+  ⟨ha.relativelyRepresentable, fun _ _ g fst snd sq ↦
+    ⟨ha.surjective.property g fst snd sq, ha.etale.property g fst snd sq⟩⟩
+
 /-- A morphism from a scheme that is representable by schemes, with étale and surjective base
 changes along every morphism from a scheme, is an étale atlas. -/
 theorem of_snd (hr : yoneda.relativelyRepresentable a)
@@ -192,6 +211,39 @@ theorem comp (ha : EtaleAtlas a) {G : SchemePresheaf.{u}} {g : F ⟶ G}
     MorphismProperty.relative_isStableUnderComposition (F := yoneda) (P := @Surjective.{u})
   exact ⟨MorphismProperty.comp_mem _ _ _ ha.etale he,
     MorphismProperty.comp_mem _ _ _ ha.surjective hs⟩
+
+/-- An étale atlas of the pullback of a representable étale surjection along a morphism of
+presheaves, composed with the pullback projection, is an étale atlas of the source. -/
+theorem comp_of_isPullback {A G P : SchemePresheaf.{u}} {a : A ⟶ F} {ι : G ⟶ F}
+    {p₁ : P ⟶ A} {p₂ : P ⟶ G} {V : Scheme.{u}} {b : yoneda.obj V ⟶ P}
+    (hb : EtaleAtlas b) (he : MorphismProperty.presheaf @Etale a)
+    (hs : MorphismProperty.presheaf @Surjective a) (hP : IsPullback p₁ p₂ a ι) :
+    EtaleAtlas (b ≫ p₂) := by
+  -- Mathlib's `relative_isStableUnderBaseChange` is a lemma rather than an instance.
+  have : (MorphismProperty.presheaf @Etale.{u}).IsStableUnderBaseChange :=
+    MorphismProperty.relative_isStableUnderBaseChange _
+  have : (MorphismProperty.presheaf @Surjective.{u}).IsStableUnderBaseChange :=
+    MorphismProperty.relative_isStableUnderBaseChange _
+  exact hb.comp (MorphismProperty.of_isPullback hP he)
+    (MorphismProperty.of_isPullback hP hs)
+
+/-- **An étale atlas is fppf locally surjective.** For an étale atlas `a : h_U ⟶ F` of a presheaf
+`F`, every `T`-point of `F` lifts to `U` after pulling back along the étale surjective base change
+`U ×_F T ⟶ T`, which is an fppf covering. -/
+theorem isLocallySurjective (ha : EtaleAtlas a) :
+    Presheaf.IsLocallySurjective Scheme.fppfTopology a where
+  imageSieve_mem {T} x := by
+    let g : yoneda.obj T ⟶ F := yonedaEquiv.symm x
+    have hr := ha.relativelyRepresentable
+    have := ha.etale_snd g
+    have := ha.surjective_snd g
+    refine Scheme.fppfTopology.superset_covering ?_ (Precoverage.generate_mem_toGrothendieck
+      (hr.snd g).singleton_mem_fppfPrecoverage)
+    rintro T' f ⟨W, b, c, ⟨⟩, rfl⟩
+    refine ⟨b ≫ hr.fst' g, ?_⟩
+    have hw := congrArg (fun φ ↦ yonedaEquiv (yoneda.map b ≫ φ)) (hr.isPullback' g).w
+    simp only [← Functor.map_comp_assoc, yonedaEquiv_comp, yonedaEquiv_yoneda_map] at hw
+    exact hw.trans (yonedaEquiv_symm_app_apply _ _ _)
 
 end EtaleAtlas
 
@@ -262,6 +314,12 @@ theorem yoneda_obj (X : Scheme.{u}) : IsAlgebraicSpace (yoneda.obj X) where
 /-- A representable presheaf on schemes is an algebraic space. -/
 theorem of_isRepresentable (F : SchemePresheaf.{u}) [F.IsRepresentable] : IsAlgebraicSpace F :=
   (yoneda_obj F.reprX).of_iso F.reprW
+
+/-- An algebraic space is a Zariski sheaf, since the Zariski topology is coarser than the fppf
+topology. -/
+theorem isSheaf_zariskiTopology {F : SchemePresheaf.{u}} (hF : IsAlgebraicSpace F) :
+    Presheaf.IsSheaf Scheme.zariskiTopology F :=
+  hF.isSheaf.of_le (Precoverage.toGrothendieck_mono Scheme.zariskiPrecoverage_le_fppfPrecoverage)
 
 end IsAlgebraicSpace
 

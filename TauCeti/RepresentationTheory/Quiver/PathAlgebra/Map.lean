@@ -225,7 +225,7 @@ theorem mapNonUnitalAlgHom_id :
       exact Function.injective_id) =
       NonUnitalAlgHom.id k (pathAlgebra k Q) :=
   nonUnitalAlgHom_ext k fun x ↦ by
-    rw [mapNonUnitalAlgHom_ofPath, mapTotalPath_id, NonUnitalAlgHom.coe_id]
+    rw [mapNonUnitalAlgHom_ofPath, mapTotalPath_id, NonUnitalAlgHom.coe_id, id_eq]
 
 /-- Pushing along a composite is the composite of the two non-unital maps. -/
 theorem mapNonUnitalAlgHom_comp (φ : Q ⥤q R) (ψ : R ⥤q S) (hφ : Function.Injective φ.obj)

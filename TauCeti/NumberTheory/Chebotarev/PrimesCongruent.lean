@@ -11,6 +11,7 @@ import TauCeti.NumberTheory.Padics.HeightOneSpectrum.Norm
 import TauCeti.NumberTheory.Chebotarev.CyclotomicRamification
 import TauCeti.NumberTheory.NumberField.Cyclotomic.Ramification
 import TauCeti.RingTheory.DedekindDomain.Ideal.Basic
+import TauCeti.RingTheory.RootsOfUnity.PrimitiveRoots
 
 /-!
 # Cyclotomic Frobenius fibres and arithmetic progressions
@@ -29,7 +30,8 @@ from Frobenius fibres to arithmetic progressions.
 The same computation in any Galois extension containing a primitive `m`-th root of unity gives
 `natCast_absNorm_eq_of_mem_frobeniusPrimeSet`: away from `m`, the primes of the Frobenius fibre of
 `σ` have norm congruent modulo `m` to that of any prime, possibly ramified, at which `σ` is a
-Frobenius.
+Frobenius. If `σ` fixes the root of unity, that norm is `1` modulo `m`
+(`natCast_absNorm_eq_one_of_mem_frobeniusPrimeSet`).
 
 ## References
 
@@ -84,6 +86,17 @@ theorem natCast_absNorm_eq_of_mem_frobeniusPrimeSet {ζ : N} (hζ : IsPrimitiveR
   obtain ⟨⟨Q, hQ⟩, hσQ⟩ := exists_isArithFrobAt_of_mem_frobeniusPrimeSet_mk h𝔭
   have := hQ.2
   rw [← hσQ.autToPow_eq_absNorm hζ 𝔭 hm Q, hσ.autToPow_eq_absNorm hζ 𝔭₀ hm₀ Q₀]
+
+/-- **A Frobenius fibre fixing a root of unity lies in the trivial residue class.** Let `N / K` be
+Galois and let `ζ ∈ N` be a primitive `m`-th root of unity. If `σ` fixes `ζ`, every prime not
+dividing `m` in the Frobenius fibre of `σ` has norm `1` modulo `m`: `σ` raises `ζ` to that norm. -/
+theorem natCast_absNorm_eq_one_of_mem_frobeniusPrimeSet {ζ : N} (hζ : IsPrimitiveRoot ζ m)
+    {σ : N ≃ₐ[K] N} (hσ : σ ζ = ζ) {𝔭 : HeightOneSpectrum (𝓞 K)}
+    (h𝔭 : 𝔭 ∈ frobeniusPrimeSet K N (ConjClasses.mk σ)) (hm : (m : 𝓞 K) ∉ 𝔭.asIdeal) :
+    (Ideal.absNorm 𝔭.asIdeal : ZMod m) = 1 := by
+  obtain ⟨⟨Q, hQ⟩, hσQ⟩ := exists_isArithFrobAt_of_mem_frobeniusPrimeSet_mk h𝔭
+  have := hQ.2
+  rw [← hσQ.autToPow_eq_absNorm hζ 𝔭 hm Q, (hζ.autToPow_eq_one_iff σ).mpr hσ, Units.val_one]
 
 end Congruence
 

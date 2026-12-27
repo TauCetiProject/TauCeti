@@ -40,11 +40,7 @@ matching. -/
 theorem normalVelocity_contactScatter {ε : ℝ} {Z : Fin N → X × EuclideanSpace ℝ (Fin d)}
     (hM : IsContactMatching ε Z) {i j : Fin N} (h : s(i, j) ∈ contactPairs ε Z) :
     normalVelocity d ε (contactScatter d ε Z) i j = -normalVelocity d ε Z i j := by
-  have hij : contactPartner ε Z i ≠ i := by
-    rw [contactPartner_eq_of_mem hM h]
-    exact (mk_mem_contactPairs.1 h).1.symm
-  have hν := partnerNormal_eq_zero_or_norm_eq_one (d := d) hij
-  rw [partnerNormal_def, contactPartner_eq_of_mem hM h] at hν
+  have hν := contactNormal_eq_zero_or_norm_eq_one (d := d) (mk_mem_contactPairs.1 h).2
   have hp := contactScatter_pair (d := d) hM h
   simp only [Prod.ext_iff] at hp
   rw [normalVelocity_def, normalVelocity_def, contactScatter_fst, contactScatter_fst, hp.1, hp.2]
@@ -55,9 +51,7 @@ theorem normalVelocity_contactScatter {ε : ℝ} {Z : Fin N → X × EuclideanSp
 /-- **The reversal negates the normal relative velocity after contact scattering.** -/
 theorem normalVelocity_reversal (ε : ℝ) (Z : Fin N → X × EuclideanSpace ℝ (Fin d)) (i j : Fin N) :
     normalVelocity d ε (reversal d ε Z) i j = -normalVelocity d ε (contactScatter d ε Z) i j := by
-  rw [← normalVelocity_neg_snd]
-  exact congrArg (normalVelocity d ε · i j)
-    (funext fun k ↦ by rw [reversal_apply, contactScatter_fst])
+  rw [reversal_eq_negVelocities_comp, Function.comp_apply, normalVelocity_negVelocities]
 
 /-- **Contact scattering maps `∂^±(i, j)` into `∂^∓(i, j)`.** -/
 theorem mapsTo_contactScatter_signedContact (ε sign : ℝ) (i j : Fin N) :

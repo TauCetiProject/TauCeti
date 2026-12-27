@@ -29,7 +29,9 @@ refined loop with the same transport. Consequently, refinement preserves consist
 every cutoff and globally (`DirectedDiagram.Refinement.isLevelConsistent_iff`,
 `DirectedDiagram.Refinement.isConsistent_iff`), and consistent diagrams are transport
 equivalent to their refinements (`DirectedDiagram.Refinement.levelTransportEquiv`,
-`DirectedDiagram.Refinement.transportEquiv`).
+`DirectedDiagram.Refinement.transportEquiv`). Reindexing along an equivalence is a refinement
+(`DirectedDiagram.Refinement.ofEquiv`); in particular, consistency of an iterated disjoint union
+does not depend on its bracketing (`DirectedDiagram.isLevelConsistent_sum_assoc`).
 
 ## Attribution
 
@@ -241,5 +243,14 @@ theorem isConsistent_iff : D.IsConsistent ↔ E.IsConsistent := by
 end Transport
 
 end Refinement
+
+/-- Consistency at order `k` of an iterated disjoint union does not depend on its bracketing. -/
+theorem isLevelConsistent_sum_assoc {ι κ μ : Type*} (D : DirectedDiagram (d := d) h H ι)
+    (E : DirectedDiagram (d := d) h H κ) (F : DirectedDiagram (d := d) h H μ) (k : ℕ) :
+    ((D.sum E).sum F).IsLevelConsistent k ↔ (D.sum (E.sum F)).IsLevelConsistent k :=
+  (Refinement.ofEquiv (Equiv.sumAssoc ι κ μ).symm fun j => by
+    rcases j with j | j | j <;>
+      simp only [Equiv.sumAssoc_symm_apply_inl, Equiv.sumAssoc_symm_apply_inr_inl,
+        Equiv.sumAssoc_symm_apply_inr_inr, sum_wall_inl, sum_wall_inr]).isLevelConsistent_iff k
 
 end TauCeti.DirectedDiagram

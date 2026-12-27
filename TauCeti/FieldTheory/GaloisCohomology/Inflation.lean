@@ -7,12 +7,11 @@ module
 
 public import Mathlib.FieldTheory.Galois.Basic
 public import Mathlib.RepresentationTheory.Homological.GroupCohomology.Functoriality
-import Mathlib.FieldTheory.Galois.Infinite
-import TauCeti.Algebra.Group.Units.Basic
 import TauCeti.FieldTheory.Galois.Restriction
 import TauCeti.FieldTheory.GaloisCohomology.Hilbert90
 import TauCeti.RepresentationTheory.Homological.GroupCohomology.Functoriality
 import TauCeti.RepresentationTheory.Homological.GroupCohomology.InflationRestriction
+import TauCeti.RingTheory.Invariant.Units
 
 /-!
 # The units along a tower of Galois extensions
@@ -56,8 +55,6 @@ language of relative Brauer groups, `Br(M/K) ∩ ker(res_{M/L}) = Br(L/K)`.
 
 ## Main results
 
-* `TauCeti.exists_unitsMap_eq_of_forall_apply_eq`: a Galois-fixed unit of `E` comes from the base
-  field, for any Galois extension `E/F`.
 * `TauCeti.map_unitsInflationHom_comp_map_unitsBaseChangeHom`: inflation followed by restriction
   is base change.
 * `TauCeti.map_unitsInflationHom_two_injective`: inflation `H²(Gal(L/K), Lˣ) → H²(Gal(M/K), Mˣ)`
@@ -76,19 +73,6 @@ public section
 namespace TauCeti
 
 universe u
-
-section Fixed
-
-variable {F E : Type*} [Field F] [Field E] [Algebra F E] [IsGalois F E]
-
-/-- **A Galois-fixed unit comes from the base field**: a unit of a Galois extension `E/F`, not
-necessarily finite, that is fixed by `Gal(E/F)` is the image of a unit of `F`. -/
-theorem exists_unitsMap_eq_of_forall_apply_eq {x : Eˣ} (hx : ∀ σ : Gal(E/F), σ (x : E) = x) :
-    ∃ a : Fˣ, Units.map (algebraMap F E : F →* E) a = x :=
-  (mem_range_iff_exists_units_map_eq (algebraMap F E) x).1
-    ((InfiniteGalois.mem_range_algebraMap_iff_fixed (x : E)).2 hx)
-
-end Fixed
 
 variable (K L M : Type u) [Field K] [Field L] [Field M] [Algebra K L] [Algebra K M] [Algebra L M]
   [IsScalarTower K L M] [Normal K L]
@@ -284,11 +268,11 @@ private theorem range_unitsInflationHom :
       AlgEquiv.one_apply]
   · intro hv
     set u : Mˣ := Additive.toMul (Rep.toAdditive (M := Gal(M/K)) (G := Mˣ) v)
-    have hfix (τ : Gal(M/L)) : τ (u : M) = u :=
+    have hfix (τ : Gal(M/L)) : τ • (u : M) = u := (AlgEquiv.smul_def τ _).trans <|
       congrArg (fun w => ((Additive.toMul (Rep.toAdditive (M := Gal(M/K)) (G := Mˣ) w) : Mˣ) : M))
         (hv ⟨τ.restrictScalars K,
           AlgEquiv.range_restrictScalarsHom_eq_ker_restrictNormalHom K L M ▸ ⟨τ, rfl⟩⟩)
-    obtain ⟨a, ha⟩ := exists_unitsMap_eq_of_forall_apply_eq hfix
+    obtain ⟨a, ha⟩ := Algebra.IsInvariant.exists_unitsMap_eq (A := L) hfix
     refine ⟨(Rep.toAdditive (M := Gal(L/K)) (G := Lˣ)).symm (Additive.ofMul a),
       (Rep.toAdditive (M := Gal(M/K)) (G := Mˣ)).injective <| Additive.toMul.injective <|
         Units.ext ?_⟩

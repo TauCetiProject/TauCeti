@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.AbsoluteValue.Equivalence
 public import Mathlib.Analysis.Normed.Field.WithAbs
 public import Mathlib.FieldTheory.RatFunc.AsPolynomial
 public import Mathlib.RingTheory.Nilpotent.GeometricallyReduced
@@ -19,13 +20,13 @@ import TauCeti.RingTheory.Frobenius.Splitting
 import TauCeti.RingTheory.TensorProduct.Reduced
 
 /-!
-# Geometric reducedness of the completions of a rational function field
+# Geometric reducedness of completions
 
 Let `v` be a real absolute value of a field `K` with completion `K_v`. If `v` is nonarchimedean and
 discrete, its valuation ring is excellent exactly when `K_v` is geometrically reduced over `K`. This
-file proves that this holds for `K = k(X)` and every `v` which is trivial on `k`; such a `v` is
-nonarchimedean. The field `k` is arbitrary: in characteristic `p` it can have infinite degree over
-`k ^ p`.
+file shows that the property depends only on the equivalence class of `v`, and that it holds for
+`K = k(X)` and every `v` which is trivial on `k`; such a `v` is nonarchimedean. The field `k` is
+arbitrary: in characteristic `p` it can have infinite degree over `k ^ p`.
 
 In characteristic `p` the proof uses an additive map `φ` of `K` with `φ (a ^ p * x) = a * φ x` and
 `φ 1 ≠ 0`. If `φ` is continuous for `v`, it extends to `K_v`, and
@@ -37,6 +38,8 @@ of vanishing by `p`.
 
 ## Main results
 
+* `AbsoluteValue.IsEquiv.isGeometricallyReduced_completion_iff`: the property depends only on the
+  equivalence class of the absolute value.
 * `AbsoluteValue.isGeometricallyReduced_completion_of_map_pow_mul`: the criterion for a field with a
   continuous `p⁻¹`-linear map.
 * `AbsoluteValue.exists_forall_lt_imp_lt_of_map_pow_mul`: a `p⁻¹`-linear map that preserves
@@ -57,6 +60,13 @@ public section
 namespace AbsoluteValue
 
 variable {K : Type*} [Field K] {v : AbsoluteValue K ℝ}
+
+/-- Whether the completion of `K` at `v` is geometrically reduced over `K` depends only on the
+equivalence class of `v`. -/
+theorem IsEquiv.isGeometricallyReduced_completion_iff {w : AbsoluteValue K ℝ} (h : v.IsEquiv w) :
+    Algebra.IsGeometricallyReduced K v.Completion ↔ Algebra.IsGeometricallyReduced K w.Completion :=
+  ⟨fun _ ↦ .of_algEquiv h.completionEquiv.toAlgEquiv,
+    fun _ ↦ .of_algEquiv h.completionEquiv.symm.toAlgEquiv⟩
 
 /-- Let `K` have characteristic `p`, and let `φ` be an additive map of `K` with
 `φ (a ^ p * x) = a * φ x` and `φ 1 ≠ 0`. If `φ` is continuous for the absolute value `v`, then the

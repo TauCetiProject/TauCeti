@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Kronecker
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Neighbor.Index
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Weil.Data
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.Multiplier
@@ -16,7 +17,6 @@ import TauCeti.NumberTheory.NumberField.CMField.AdeleStar.Matrix
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Determinant
 import TauCeti.NumberTheory.NumberField.Countable
 import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.Splitting.Restriction
-import TauCeti.NumberTheory.NumberField.Global.Ideles.FiniteIdeal
 import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Basic
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.LocalUnits
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Place
@@ -74,6 +74,7 @@ elements supported at a set of places.
   `TauCeti.WeilData.finMultiplier_map_star`, `TauCeti.WeilData.finMultiplier_star`,
   `TauCeti.WeilData.finMultiplier_integralGL_mul_diagGL_mul_integralGL`,
   `TauCeti.WeilData.finMultiplier_reindexGL`, `TauCeti.WeilData.finMultiplier_fromBlocksGL`,
+  `TauCeti.WeilData.finMultiplier_kroneckerHom_one_left`,
   `TauCeti.WeilData.finMultiplier_cutGL_mul_cutGL_one_sub`: the laws on `GL_n(𝔸_f)`.
 * `TauCeti.WeilData.measureReal_setOf_mem_piIntegralAdeles_and_smul_mem`: `Ôⁿ ∩ g⁻¹Ôⁿ` has
   volume `|Δ_f(g)|⁻²` for the Haar measure giving `Ôⁿ` mass one.
@@ -273,6 +274,14 @@ theorem finMultiplier_fromBlocksGL {m : Type*} [Fintype m] [DecidableEq m] (g₁
 theorem finMultiplier_reindexGL {m : Type*} [Fintype m] [DecidableEq m] (e : n ≃ m)
     (g : GL n 𝔸ᶠ[E]) : W.finMultiplier (e.reindexGL 𝔸ᶠ[E] g) = W.finMultiplier g := by
   simp only [finMultiplier, glMultiplier_reindexGL]
+
+/-- **Power law on `1 ⊗ g`.** `Δ_f(1_m ⊗ g) = Δ_f(g)^{|m|}`. -/
+@[simp]
+theorem finMultiplier_kroneckerHom_one_left {m : Type*} [Fintype m] [DecidableEq m]
+    (g : GL n 𝔸ᶠ[E]) :
+    W.finMultiplier (GeneralLinearGroup.kroneckerHom ((1 : GL m 𝔸ᶠ[E]), g)) =
+      W.finMultiplier g ^ Fintype.card m := by
+  simp only [finMultiplier, glMultiplier_kroneckerHom_one_left, map_pow, Units.val_pow_eq_pow_val]
 
 /-! ### The finite multiplier on the finite unitary group -/
 

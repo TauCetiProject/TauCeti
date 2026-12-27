@@ -88,7 +88,7 @@ variable [I.Boundaryless] [T2Space M] [LindelofSpace M] [MeasurableSpace M] [Bor
 compact subsets of the value interval are compact, the potential pushes the slab's
 Riemannian volume to a constant multiple of Lebesgue measure. -/
 theorem exists_restrict_map_riemannianVolume_eq_smul_volume
-    {f : M → ℝ} (hf : ContMDiff I 𝓘(ℝ) 2 f) {q : ℝ → ℝ} {a b : ℝ} (hab : a < b)
+    {f : M → ℝ} (hf : ContMDiff I 𝓘(ℝ) 2 f) {q : ℝ → ℝ} {a b : ℝ}
     (hcompact : ∀ K ⊆ Ioo a b, IsCompact K → IsCompact (f ⁻¹' K))
     (hq : ContDiffOn ℝ 1 q (Ioo a b)) (hqpos : ∀ t ∈ Ioo a b, 0 < q t)
     (hgrad : ∀ x, f x ∈ Ioo a b → ‖mgradient I f x‖ ^ 2 = q (f x))
@@ -100,8 +100,9 @@ theorem exists_restrict_map_riemannianVolume_eq_smul_volume
   have hfin (K : Set ℝ) (hK : IsCompact K) (hKs : K ⊆ Ioo a b) : μ.map f K < ⊤ := by
     rw [Measure.map_apply hfm hK.isClosed.measurableSet]
     exact (hcompact K hKs hK).measure_lt_top
-  apply Measure.exists_restrict_Ioo_eq_smul_volume_of_integral_deriv_eq_zero _ hab hfin
+  apply Measure.exists_restrict_Ioo_eq_smul_volume_of_integral_deriv_eq_zero _ hfin
   intro ψ hψ hψs
+  replace hψ : ContDiff ℝ 1 ψ := hψ.of_le (by simp)
   -- The support condition lets the quotient extend smoothly across the slab endpoints.
   let w : ℝ → ℝ := fun t ↦ ψ t / q t
   have hw : ContDiff ℝ 1 w := by

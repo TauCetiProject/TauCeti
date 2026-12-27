@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.RepresentationTheory.Smooth.Abelian
 public import TauCeti.RepresentationTheory.Smooth.Admissible
+public import TauCeti.RepresentationTheory.Smooth.Dual.Functor
 public import TauCeti.RepresentationTheory.Smooth.Dual.Invariants
 import TauCeti.LinearAlgebra.Dual.DoubleDual
 
@@ -20,7 +22,15 @@ invertible pro-order. Applying that comparison twice turns smooth bidual evaluat
 
 When such subgroups form a neighbourhood basis, the smooth dual separates points of a
 representation on a projective module. Over a field, evaluation into the smooth bidual is
-bijective exactly for admissible representations.
+bijective exactly for admissible representations
+(`Representation.smoothDualEval_bijective_iff_isAdmissible`). In the category of smooth
+representations, this says that the unit of the smooth duality adjunction is an isomorphism exactly
+at the admissible representations (`TauCeti.SmoothRep.isIso_smoothDualAdjunction_unit_app_iff`).
+
+Over a noetherian ring, and again when such subgroups form a neighbourhood basis of `1`, the smooth
+dual of an admissible representation is admissible (`Representation.IsAdmissible.smoothDual`), and a
+smooth representation on a projective module is admissible exactly when its smooth dual is
+(`Representation.isAdmissible_smoothDual_iff`).
 
 ## References
 
@@ -160,4 +170,53 @@ theorem smoothDualEval_bijective_iff_isAdmissible (hG : TauCeti.HasCofinalUnitPr
 
 end Field
 
+section Admissible
+
+variable [IsNoetherianRing A] {ρ}
+
+omit [IsSmooth ρ] in
+/-- **The smooth dual of an admissible representation is admissible**, over a noetherian ring and if
+the compact open subgroups of invertible pro-order form a neighbourhood basis of `1`: for such a
+subgroup `U`, `(V^∨)^U` is the dual of the finitely generated module `V^U`. -/
+theorem IsAdmissible.smoothDual [IsAdmissible ρ] (hG : TauCeti.HasCofinalUnitProOrder A G) :
+    IsAdmissible (V := ρ.dual.smoothVectors.toSubmodule) ρ.smoothDual := by
+  apply IsAdmissible.of_hasBasis (U := fun U : OpenSubgroup G ↦ U.toSubgroup) hG.hasBasis_nhds_one
+  rintro U ⟨hUc, hU⟩
+  have : CompactSpace U := isCompact_iff_compactSpace.mp hUc
+  have := IsAdmissible.finite_invariants (ρ := ρ) U hUc
+  exact Module.Finite.equiv (ρ.smoothDualInvariantsEquiv U hU).symm
+
+/-- A smooth representation on a projective module over a noetherian ring is admissible exactly when
+its smooth dual is, if the compact open subgroups of invertible pro-order form a neighbourhood
+basis of `1`. -/
+theorem isAdmissible_smoothDual_iff [Module.Projective A V]
+    (hG : TauCeti.HasCofinalUnitProOrder A G) :
+    IsAdmissible (V := ρ.dual.smoothVectors.toSubmodule) ρ.smoothDual ↔ IsAdmissible ρ := by
+  refine ⟨fun _ ↦ ?_, fun _ ↦ .smoothDual hG⟩
+  have := IsAdmissible.smoothDual (V := ρ.dual.smoothVectors.toSubmodule) (ρ := ρ.smoothDual) hG
+  exact .of_injective (W := ρ.smoothDual.dual.smoothVectors.toSubmodule)
+    (σ := ρ.smoothDual.smoothDual) ρ.smoothDualEval (ρ.smoothDualEval_injective hG)
+
+end Admissible
+
 end Representation
+
+namespace TauCeti.SmoothRep
+
+open CategoryTheory Representation
+
+universe w u v
+
+/-- The evaluation map `V → V^∨∨` of a smooth representation over a field, as the unit of the smooth
+duality adjunction, is an isomorphism exactly when `V` is admissible, provided the compact open
+subgroups of invertible pro-order form a neighbourhood basis of `1`. -/
+theorem isIso_smoothDualAdjunction_unit_app_iff {k : Type u} [Field k] {G : Type v} [Group G]
+    [TopologicalSpace G] [SeparatelyContinuousMul G] (hG : HasCofinalUnitProOrder k G)
+    (V : SmoothRep.{max u w} k G) :
+    IsIso ((smoothDualAdjunction.{w} k G).unit.app V) ↔ IsAdmissible V.obj.ρ := by
+  refine (isIso_iff_mono_and_epi _).trans
+    (((mono_iff_injective _).and (epi_iff_surjective _)).trans ?_)
+  rw [smoothDualAdjunction_unit_app_hom_hom]
+  exact V.obj.ρ.smoothDualEval_bijective_iff_isAdmissible hG
+
+end TauCeti.SmoothRep

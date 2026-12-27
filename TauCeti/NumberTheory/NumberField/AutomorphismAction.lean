@@ -51,6 +51,8 @@ recorded once here rather than reconstructed at each use site.
   on the ring of integers.
 * `AlgEquiv.restrictScalars_smul_ideal`: `σ.restrictScalars R` acts on the ideals of `𝓞 L` as
   `σ` does.
+* `Ideal.map_inertia_restrictScalarsHom`, `Ideal.map_stabilizer_restrictScalarsHom`:
+  the upper groups in a tower are intersections with the subgroup fixing the middle field.
 -/
 
 public section
@@ -187,3 +189,36 @@ theorem restrictScalars_smul_ideal (σ : L ≃ₐ[K] L) (Q : Ideal (𝓞 L)) :
   simpa only [MulSemiringAction.toRingHom_apply] using restrictScalars_smul_ringOfIntegers σ x
 
 end AlgEquiv
+
+namespace Ideal
+
+open MulAction
+
+variable {K M L : Type*} [CommSemiring K] [CommSemiring M] [Field L] [Algebra K M]
+  [Algebra M L] [Algebra K L] [IsScalarTower K M L]
+
+/-- The upper inertia group maps under scalar restriction onto the intersection of the original
+inertia group with the subgroup fixing the image of the intermediate semiring. -/
+theorem map_inertia_restrictScalarsHom (Q : Ideal (𝓞 L)) :
+    (Q.inertia (L ≃ₐ[M] L)).map (AlgEquiv.restrictScalarsHom K) =
+      Q.inertia (L ≃ₐ[K] L) ⊓ (AlgEquiv.restrictScalarsHom K :
+        (L ≃ₐ[M] L) →* (L ≃ₐ[K] L)).range := by
+  rw [inf_comm, ← Subgroup.map_comap_eq]
+  apply congrArg (Subgroup.map (AlgEquiv.restrictScalarsHom K))
+  ext σ
+  simp only [Subgroup.mem_comap, Ideal.mem_inertia, AlgEquiv.restrictScalarsHom_apply,
+    AlgEquiv.restrictScalars_smul_ringOfIntegers]
+
+/-- The upper decomposition group maps under scalar restriction onto the intersection of the
+original decomposition group with the subgroup fixing the image of the intermediate semiring. -/
+theorem map_stabilizer_restrictScalarsHom (Q : Ideal (𝓞 L)) :
+    (stabilizer (L ≃ₐ[M] L) Q).map (AlgEquiv.restrictScalarsHom K) =
+      stabilizer (L ≃ₐ[K] L) Q ⊓ (AlgEquiv.restrictScalarsHom K :
+        (L ≃ₐ[M] L) →* (L ≃ₐ[K] L)).range := by
+  rw [inf_comm, ← Subgroup.map_comap_eq]
+  apply congrArg (Subgroup.map (AlgEquiv.restrictScalarsHom K))
+  ext σ
+  simp only [Subgroup.mem_comap, MulAction.mem_stabilizer_iff, AlgEquiv.restrictScalarsHom_apply,
+    AlgEquiv.restrictScalars_smul_ideal]
+
+end Ideal

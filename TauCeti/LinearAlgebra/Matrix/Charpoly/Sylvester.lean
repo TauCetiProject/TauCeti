@@ -5,21 +5,32 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Data.Matrix.Block
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 public import TauCeti.Algebra.Algebra.Sylvester
+public import TauCeti.LinearAlgebra.Matrix.SylvesterMap.Basic
 import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 import TauCeti.Algebra.Polynomial.AlgebraMap
 import TauCeti.Algebra.Polynomial.LinearFactor.Basic
+import TauCeti.LinearAlgebra.Matrix.Bilinear
+import TauCeti.LinearAlgebra.Matrix.Block
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Basic
 
 /-!
 # Sylvester equations and reordering of linear matrix factors
 
-Let `X` and `Y` be square matrices over a commutative ring `R` whose characteristic polynomials
-are coprime. By Sylvester's theorem the operator `Λ ↦ Y * Λ - Λ * X` is invertible, so the
-equation `Y * Λ - Λ * X = Z` has a unique solution for every `Z`. Over an algebraically closed
-field coprimality means that `X` and `Y` have no common eigenvalue.
+Let `X` and `Y` be square matrices over a commutative ring `R`, of possibly different sizes,
+whose characteristic polynomials are coprime. By Sylvester's theorem the operator
+`Λ ↦ Y * Λ - Λ * X` on rectangular matrices is bijective, so the equation `Y * Λ - Λ * X = Z` has a
+unique solution for every `Z`. Over an algebraically closed field coprimality means that `X` and
+`Y` have no common eigenvalue.
+
+The same holds blockwise. Let `D` be block diagonal for a partition `p` of the indices, with
+pairwise coprime characteristic polynomials of its diagonal blocks. Then the commutator
+`M ↦ D * M - M * D` maps the block-off-diagonal matrices bijectively onto themselves: on the block
+of the labels `a ≠ b` it is the Sylvester operator of the diagonal blocks `a` and `b`. This is the
+step that splits a block-diagonal leading term off a formal linear differential system.
 
 This governs the reordering of the monic linear factors `charmatrix X = z I - X` and
 `charmatrix Y = z I - Y` of a matrix polynomial. Let `Λ` solve `Y * Λ - Λ * X = 1`. If `Λ` is
@@ -34,8 +45,13 @@ Over a field the reordering therefore exists exactly where `det Λ ≠ 0`.
 ## Main results
 
 * `Matrix.isUnit_mulLeft_sub_mulRight_of_isCoprime`,
+  `Matrix.sylvesterMap_bijective_of_isCoprime`,
   `Matrix.existsUnique_mul_sub_mul_eq_of_isCoprime`: Sylvester's theorem for matrices with
   coprime characteristic polynomials.
+* `Matrix.existsUnique_mul_sub_mul_eq_of_isCoprime_toBlock`: the blockwise Sylvester theorem for a
+  block-diagonal matrix whose diagonal blocks have pairwise coprime characteristic polynomials.
+* `Matrix.existsUnique_mul_sub_mul_sub_eq_of_isCoprime_toBlock`: the same with a block-diagonal
+  correction, splitting every matrix uniquely as `D * M - M * D - N`.
 * `Matrix.existsUnique_mul_sub_mul_eq_of_isAlgClosed`: the same over an algebraically closed
   field, for matrices without a common eigenvalue.
 * `Matrix.charmatrix_mul_charmatrix_eq_add_inv`, `Matrix.charpoly_add_inv`,
@@ -64,39 +80,121 @@ variable {R n : Type*} [CommRing R] [Fintype n] [DecidableEq n]
 
 section Sylvester
 
-variable {X Y : Matrix n n R}
+variable {m : Type*} [Fintype m] [DecidableEq m] {X : Matrix n n R} {Y : Matrix m m R}
 
 /-- **Sylvester's theorem for matrices.** If the characteristic polynomials of `X` and `Y` are
 coprime, the Sylvester operator `Λ ↦ Y * Λ - Λ * X` is invertible. -/
-theorem isUnit_mulLeft_sub_mulRight_of_isCoprime (h : IsCoprime X.charpoly Y.charpoly) :
+theorem isUnit_mulLeft_sub_mulRight_of_isCoprime {X Y : Matrix n n R}
+    (h : IsCoprime X.charpoly Y.charpoly) :
     IsUnit (LinearMap.mulLeft R Y - LinearMap.mulRight R X) :=
   LinearMap.isUnit_mulLeft_sub_mulRight (aeval_self_charpoly X)
     (isUnit_aeval_of_isCoprime (aeval_self_charpoly Y) h.symm)
 
+/-- **Sylvester's theorem for rectangular matrices.** If the characteristic polynomials of the
+square matrices `X` and `Y` are coprime, the Sylvester map `Λ ↦ Y * Λ - Λ * X` on rectangular
+matrices is bijective. -/
+theorem sylvesterMap_bijective_of_isCoprime (h : IsCoprime X.charpoly Y.charpoly) :
+    Function.Bijective (sylvesterMap Y X) := by
+  obtain ⟨u, hu⟩ := isUnit_aeval_of_isCoprime (aeval_self_charpoly Y) h.symm
+  rw [← Module.End.isUnit_iff, sylvesterMap_def]
+  refine Commute.isUnit_sub_of_aeval_eq_zero (p := X.charpoly)
+    (commute_mulLeftLinearMap_mulRightLinearMap Y X)
+    (by rw [aeval_mulRightLinearMap, aeval_self_charpoly, mulRightLinearMap_zero_eq_zero]) ?_
+  rw [aeval_mulLeftLinearMap, ← hu]
+  refine isUnit_iff_exists.2 ⟨mulLeftLinearMap n R ↑u⁻¹, ?_, ?_⟩ <;>
+    rw [Module.End.mul_eq_comp, ← mulLeftLinearMap_mul] <;> simp [Module.End.one_eq_id]
+
 /-- If the characteristic polynomials of `X` and `Y` are coprime, `Λ ↦ Y * Λ - Λ * X` is
 injective. -/
 theorem mul_sub_mul_injective_of_isCoprime (h : IsCoprime X.charpoly Y.charpoly) :
-    Function.Injective fun Λ ↦ Y * Λ - Λ * X := fun _ _ hab ↦
-  ((Module.End.isUnit_iff _).1 (isUnit_mulLeft_sub_mulRight_of_isCoprime h)).1 <| by
-    simpa only [LinearMap.mulLeft_sub_mulRight_apply] using hab
+    Function.Injective fun Λ : Matrix m n R ↦ Y * Λ - Λ * X := fun _ _ hΛ ↦
+  (sylvesterMap_bijective_of_isCoprime h).1 (by simpa only [sylvesterMap_apply] using hΛ)
 
 /-- If the characteristic polynomials of `X` and `Y` are coprime, the Sylvester equation
 `Y * Λ - Λ * X = Z` has a unique solution `Λ` for every `Z`. -/
 theorem existsUnique_mul_sub_mul_eq_of_isCoprime (h : IsCoprime X.charpoly Y.charpoly)
-    (Z : Matrix n n R) : ∃! Λ, Y * Λ - Λ * X = Z :=
-  TauCeti.existsUnique_mul_sub_mul_eq (aeval_self_charpoly X)
-    (isUnit_aeval_of_isCoprime (aeval_self_charpoly Y) h.symm) Z
+    (Z : Matrix m n R) : ∃! Λ : Matrix m n R, Y * Λ - Λ * X = Z := by
+  simpa only [sylvesterMap_apply] using (sylvesterMap_bijective_of_isCoprime h).existsUnique Z
 
 /-- Over an algebraically closed field, if `X` and `Y` have no common eigenvalue, the Sylvester
 equation `Y * Λ - Λ * X = Z` has a unique solution `Λ` for every `Z`. -/
 theorem existsUnique_mul_sub_mul_eq_of_isAlgClosed {K : Type*} [Field K] [IsAlgClosed K]
-    {X Y : Matrix n n K} (h : ∀ a, X.charpoly.IsRoot a → ¬Y.charpoly.IsRoot a)
-    (Z : Matrix n n K) : ∃! Λ, Y * Λ - Λ * X = Z := by
+    {X : Matrix n n K} {Y : Matrix m m K} (h : ∀ a, X.charpoly.IsRoot a → ¬Y.charpoly.IsRoot a)
+    (Z : Matrix m n K) : ∃! Λ : Matrix m n K, Y * Λ - Λ * X = Z := by
   refine existsUnique_mul_sub_mul_eq_of_isCoprime
     ((isCoprime_iff_aeval_ne_zero_of_isAlgClosed K K _ _).2 fun a ↦ ?_) Z
   simpa [or_iff_not_imp_left] using h a
 
 end Sylvester
+
+section Blocks
+
+variable {κ : Type*} [DecidableEq κ] {p : n → κ} {D : Matrix n n R}
+
+/-- **The blockwise Sylvester theorem.** Let `D` be block diagonal for the partition `p`, with
+pairwise coprime characteristic polynomials of its diagonal blocks. Then for every `Z` there is
+exactly one block-off-diagonal `M` whose commutator `D * M - M * D` agrees with `Z` off the
+diagonal blocks. -/
+theorem existsUnique_mul_sub_mul_eq_of_isCoprime_toBlock (hD : ∀ i j, p i ≠ p j → D i j = 0)
+    (h : Pairwise fun a b ↦ IsCoprime (D.toSquareBlock p a).charpoly (D.toSquareBlock p b).charpoly)
+    (Z : Matrix n n R) :
+    ∃! M : Matrix n n R, (∀ i j, p i = p j → M i j = 0) ∧
+      ∀ i j, p i ≠ p j → (D * M - M * D) i j = Z i j := by
+  -- The block `(a, b)`, `a ≠ b`, of a solution solves the Sylvester equation of the diagonal
+  -- blocks `a` and `b`, whose solution `Λ a b` is unique.
+  have hsol (M : Matrix n n R) (hM : ∀ i j, p i ≠ p j → (D * M - M * D) i j = Z i j) (a b : κ)
+      (hab : a ≠ b) :
+      D.toSquareBlock p a * M.toBlock (p · = a) (p · = b) -
+        M.toBlock (p · = a) (p · = b) * D.toSquareBlock p b =
+          Z.toBlock (p · = a) (p · = b) := by
+    rw [← toBlock_mul_sub_mul_of_blockDiagonal hD]
+    ext i j
+    rw [toBlock_apply, toBlock_apply]
+    exact hM i j (by rw [i.property, j.property]; exact hab)
+  have hΛ (a b : κ) : ∃ Λ : Matrix {i // p i = a} {i // p i = b} R, a ≠ b →
+      D.toSquareBlock p a * Λ - Λ * D.toSquareBlock p b =
+        Z.toBlock (p · = a) (p · = b) := by
+    by_cases hab : a = b
+    · exact ⟨0, fun h ↦ (h hab).elim⟩
+    · exact ((existsUnique_mul_sub_mul_eq_of_isCoprime (h (Ne.symm hab)) _).exists).imp
+        fun _ h _ ↦ h
+  choose Λ hΛ using hΛ
+  set M : Matrix n n R := of fun i j ↦ if p i = p j then 0 else Λ (p i) (p j) ⟨i, rfl⟩ ⟨j, rfl⟩
+  have hM (a b : κ) (hab : a ≠ b) : M.toBlock (p · = a) (p · = b) = Λ a b := by
+    ext ⟨i, rfl⟩ ⟨j, rfl⟩
+    simp [M, hab]
+  refine ⟨M, ⟨fun i j hij ↦ by simp [M, hij], fun i j hij ↦ ?_⟩, ?_⟩
+  · have := congrFun₂ (toBlock_mul_sub_mul_of_blockDiagonal hD M (p i) (p j)) ⟨i, rfl⟩ ⟨j, rfl⟩
+    rw [hM _ _ hij, hΛ _ _ hij] at this
+    simpa using this
+  · rintro M' ⟨hM'₀, hM'⟩
+    ext i j
+    by_cases hij : p i = p j
+    · simp [M, hij, hM'₀ i j hij]
+    · have := mul_sub_mul_injective_of_isCoprime (h (Ne.symm hij))
+        ((hsol M' hM' _ _ hij).trans (hΛ _ _ hij).symm)
+      simpa [M, hij] using congrFun₂ this ⟨i, rfl⟩ ⟨j, rfl⟩
+
+/-- **The blockwise Sylvester theorem with a block-diagonal correction.** Let `D` be block diagonal
+for the partition `p`, with pairwise coprime characteristic polynomials of its diagonal blocks.
+Then every `W` can be written in exactly one way as `D * M - M * D - N` with `M`
+block-off-diagonal and `N` block diagonal. -/
+theorem existsUnique_mul_sub_mul_sub_eq_of_isCoprime_toBlock (hD : ∀ i j, p i ≠ p j → D i j = 0)
+    (h : Pairwise fun a b ↦ IsCoprime (D.toSquareBlock p a).charpoly (D.toSquareBlock p b).charpoly)
+    (W : Matrix n n R) :
+    ∃! x : Matrix n n R × Matrix n n R, ((∀ i j, p i = p j → x.1 i j = 0) ∧
+      ∀ i j, p i ≠ p j → x.2 i j = 0) ∧ D * x.1 - x.1 * D - x.2 = W := by
+  obtain ⟨M, ⟨hM₀, hM⟩, huniq⟩ := existsUnique_mul_sub_mul_eq_of_isCoprime_toBlock hD h W
+  refine ⟨(M, D * M - M * D - W), ⟨⟨hM₀, fun i j hij ↦ ?_⟩, by simp⟩, ?_⟩
+  · simp [hM i j hij]
+  · rintro ⟨M', N'⟩ ⟨⟨hM'₀, hN'⟩, hW⟩
+    dsimp only at hM'₀ hN' hW
+    obtain rfl : M' = M := huniq M' ⟨hM'₀, fun i j hij ↦ by
+      rw [← hW]
+      simp [hN' i j hij]⟩
+    simp [← hW]
+
+end Blocks
 
 section Reordering
 

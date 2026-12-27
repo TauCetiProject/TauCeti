@@ -54,7 +54,6 @@ variable {F : Type*} [Field F] [NumberField F] {Pl : Set (HeightOneSpectrum (�
 section Ring
 
 variable {A M₁ M₂ : Type*} [CommRing A] [TopologicalSpace A] [IsTopologicalRing A] [T2Space A]
-  [Nontrivial A]
   [AddCommGroup M₁] [Module A M₁] [Module.Free A M₁] [Module.Finite A M₁] [TopologicalSpace M₁]
   [IsModuleTopology A M₁]
   [AddCommGroup M₂] [Module A M₂] [Module.Free A M₂] [Module.Finite A M₂] [TopologicalSpace M₂]
@@ -90,6 +89,7 @@ theorem charpoly_eq_of_frobenius_trace_eq_of_det_eq (h₁ : finrank A M₁ = 2)
         LinearMap.det (ρ₁ Φ : M₁ →ₗ[A] M₁) = LinearMap.det (ρ₂ Φ : M₂ →ₗ[A] M₂))
     (g : Field.absoluteGaloisGroup F) :
     (ρ₁ g).charpoly = (ρ₂ g).charpoly := by
+  nontriviality A
   have hcp : ∀ Φ ∈ GaloisRep.frobeniusSet Pl, (ρ₁ Φ).charpoly = (ρ₂ Φ).charpoly := by
     intro Φ hΦ
     simpa only [Algebra.algebraMap_self, Polynomial.map_id] using

@@ -110,8 +110,8 @@ theorem inner_apply_self_eq_of_mem_boundary_quadricSublevel
     (q : letI := quadricSublevelChartedSpace A hc hn
       (𝓡∂ (n + 1)).boundary {x : E | ⟪A x, x⟫ ≤ c}) :
     ⟪A ((q : {x : E | ⟪A x, x⟫ ≤ c}) : E), ((q : {x : E | ⟪A x, x⟫ ≤ c}) : E)⟫ = c :=
-  (Set.ext_iff.1 (boundary_scalarRegularSublevel (A.isRegularValue_inner_apply_self hc) hn
-    le_rfl (A.contMDiff_inner_apply_self.of_le ENat.LEInfty.out)) q).1 q.property
+  apply_eq_of_mem_boundary_scalarRegularSublevel (A.isRegularValue_inner_apply_self hc) hn
+    le_rfl (A.contMDiff_inner_apply_self.of_le ENat.LEInfty.out) q
 
 /-- At a boundary point `x` of the quadric sublevel, `A x ≠ 0`, since `⟪A x, x⟫ = c ≠ 0`. -/
 theorem apply_ne_zero_of_mem_boundary_quadricSublevel

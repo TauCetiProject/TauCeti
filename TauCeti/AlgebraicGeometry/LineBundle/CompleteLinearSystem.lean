@@ -19,7 +19,8 @@ Dualizing its tautological quotient gives a line in the pullback of `E`. On the
 base-changed family this line evaluates in the pullback of `L`.
 For a test family `qY : Y ⟶ T` with integral total space `Y`, the zero scheme of the
 evaluation pulls back to an effective Cartier divisor if the section comparison is
-nonzero on the selected tautological line.
+nonzero on the selected tautological line. The evaluation over a classified quotient
+recovers the morphism adjoint to its section map.
 
 See [Stacks, Section 27.21](https://stacks.math.columbia.edu/tag/01OA) and
 S. Kleiman, *The Picard scheme*, proof of Theorem 3.13 and Exercise 3.14.
@@ -68,6 +69,8 @@ theorem homEquiv_completeLinearSystemEvaluation :
 
 section ClassifyingMap
 
+section
+
 variable {T Y : Scheme.{u}} (b : T ⟶ S) (N : InvertibleSheaf T)
 
 variable (a : ((QuasicoherentSheaf.pullback b).obj ((toQuasicoherent S).obj (dual E))).obj ⟶ N.obj)
@@ -102,6 +105,81 @@ theorem homEquiv_pullback_completeLinearSystemEvaluation_classifyingMap
     ← (w₀).pullback_map_pushforwardBaseChange_app_comp w L.obj]
   simp only [Functor.map_comp, Category.assoc]
   rw [reassoc_of% h']
+
+end
+
+variable {T : Scheme.{u}} (b : T ⟶ S)
+
+local notation "qT" => pullback.fst b f
+local notation "pT" => pullback.snd b f
+local notation "Lt" => Functor.obj (InvertibleSheaf.pullback pT) L
+local notation "sectionsBC" => NatTrans.app (pushforwardBaseChange
+  (IsPullback.toCommSq (IsPullback.flip (IsPullback.of_hasPullback b f)))) L.obj
+
+/-- The classified quotient recovers the evaluation of its adjoint section, after the
+canonical base-change isomorphisms of the source and target lines. -/
+theorem pullback_map_completeLinearSystemEvaluation_classifyingMap_eq (N : InvertibleSheaf T)
+    (l : N.obj ⟶ (Scheme.Modules.pullback b).obj E.obj)
+    (ψ : (Scheme.Modules.pullback qT).obj N.obj ⟶ (Lt).obj)
+    (hψ : (pullbackPushforwardAdjunction qT).homEquiv _ _ ψ =
+      l ≫ (Scheme.Modules.pullback b).map e.hom ≫ sectionsBC)
+    (r : ((QuasicoherentSheaf.pullback b).obj
+      ((toQuasicoherent S).obj (dual E))).obj ⟶ N.dual.obj) [Epi r]
+    (h : N.obj ≅ (ihom N.dual.obj).obj (𝟙_ T.Modules))
+    (hquot : h.hom ≫ (pre (C := T.Modules) (eqToHom
+      (QuasicoherentSheaf.pullback_obj_obj b ((toQuasicoherent S).obj (dual E))).symm ≫ r)).app
+      (𝟙_ T.Modules) = l ≫ (Scheme.Modules.pullback b).map
+        ((evalIso E).hom.hom ≫ eqToHom (dual_obj (dual E))) ≫
+      b.pullbackInternalDualComparison (dual E).obj)
+    {i : Limits.pullback b f ⟶ Limits.pullback f π} (hi : i ≫ p = pT)
+    (hw : CommSq i qT q
+      (projectiveBundle.classifyingMap b ((toQuasicoherent S).obj (dual E)) N.dual r)) :
+    let t := projectiveBundle.classifyingMapDualTwistIso (dual E) b N.dual r
+    let s := (Scheme.Modules.pullback qT).mapIso (h ≪≫ t.symm) ≪≫
+      (Scheme.Modules.pullbackCompIsoOfCommSq hw.flip).app (InvertibleSheaf.dual 𝒯).obj
+    let v := (Scheme.Modules.pullbackComp i p).app L.obj ≪≫
+      (Scheme.Modules.pullbackCongr hi).app L.obj
+    s.hom ≫ (Scheme.Modules.pullback i).map (completeLinearSystemEvaluation E f L e) ≫
+      v.hom = ψ := by
+  let g := projectiveBundle.classifyingMap b ((toQuasicoherent S).obj (dual E)) N.dual r
+  have hg : g ≫ π = b := projectiveBundle.classifyingMap_projection b _ _ r
+  let t := projectiveBundle.classifyingMapDualTwistIso (dual E) b N.dual r
+  let Q := Scheme.Modules.pullback qT
+  let J := Scheme.Modules.pullback i
+  let β := completeLinearSystemEvaluation E f L e
+  apply ((pullbackPushforwardAdjunction qT).homEquiv _ _).injective
+  have hcomp := homEquiv_pullback_completeLinearSystemEvaluation_classifyingMap
+    E f L e b N.dual r hw
+  have hbc := pushforwardBaseChange_congr (hw.horiz_comp w₀)
+    (IsPullback.toCommSq (IsPullback.flip (IsPullback.of_hasPullback b f))) hg hi L.obj
+  let c := (Scheme.Modules.pullbackCompIsoOfCommSq hw.flip).hom.app (InvertibleSheaf.dual 𝒯).obj
+  let v₁ := (Scheme.Modules.pullbackComp i p).hom.app L.obj
+  let v₂ := (Scheme.Modules.pullbackCongr hi).hom.app L.obj
+  -- Expand the comparison isomorphisms before using adjunction naturality.
+  change (pullbackPushforwardAdjunction qT).homEquiv _ _
+      ((Q.map (h.hom ≫ t.inv) ≫ c) ≫ J.map β ≫ (v₁ ≫ v₂)) = _
+  simp only [Category.assoc]
+  rw [Adjunction.homEquiv_naturality_left]
+  -- Expose the two target transports as one morphism for right naturality.
+  rw [← Category.assoc c (J.map β) (v₁ ≫ v₂), Adjunction.homEquiv_naturality_right]
+  simp only [Functor.map_comp, Category.assoc]
+  -- Identify the adjunct of the pulled-back universal evaluation using its comparison square.
+  have hc' := congrArg (h.hom ≫ · ≫ (pushforward qT).map v₂) hcomp
+  simp only [Category.assoc] at hc'
+  rw [hc', Functor.map_comp, Functor.map_comp]
+  simp only [Category.assoc]
+  -- Recover the given line from the dual quotient via biduality.
+  rw [projectiveBundle.pre_app_comp_classifyingMapDualSourceIso_inv_comp_map_evalIso_inv_assoc
+    E b N.dual r h hquot]
+  refine Eq.trans ?_ hψ.symm
+  -- Move the sections isomorphism through the pullback transports, then identify the
+  -- resulting base-change map with the one for the test family.
+  have hnat := (Scheme.Modules.pullbackComp g π).hom.naturality e.hom
+  dsimp only [Functor.comp_map] at hnat
+  rw [reassoc_of% hnat, Iso.inv_hom_id_app_assoc]
+  rw [← hbc]
+  have hc := (Scheme.Modules.pullbackCongr hg).hom.naturality e.hom
+  rw [reassoc_of% hc, Iso.inv_hom_id_app_assoc]
 
 end ClassifyingMap
 
@@ -201,6 +279,17 @@ theorem completeLinearSystemZeroIdealSheaf_def :
     completeLinearSystemZeroIdealSheaf E f L e =
       (InvertibleSheaf.twistedToUnit evaluationSource evaluationTarget
         (completeLinearSystemEvaluation E f L e)).imageIdealSheaf := (rfl)
+
+/-- The pullback of the zero ideal is the image ideal of the pulled-back evaluation twisted by
+the dual of its target. -/
+theorem comap_completeLinearSystemZeroIdealSheaf (i : Y ⟶ Limits.pullback f π) :
+    (completeLinearSystemZeroIdealSheaf E f L e).comap i =
+      (InvertibleSheaf.twistedToUnit ((InvertibleSheaf.pullback i).obj evaluationSource)
+        ((InvertibleSheaf.pullback i).obj evaluationTarget)
+        ((Scheme.Modules.pullback i).map
+          (completeLinearSystemEvaluation E f L e))).imageIdealSheaf :=
+  InvertibleSheaf.comap_imageIdealSheaf_twistedToUnit evaluationSource i evaluationTarget
+    (completeLinearSystemEvaluation E f L e)
 
 /-- The universal zero scheme pulls back to an effective Cartier divisor on an integral
 total space when the section comparison is nonzero on the selected line. -/

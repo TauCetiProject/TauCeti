@@ -8,7 +8,11 @@ module
 public import TauCeti.Analysis.Pseudodifferential.Manifold.Smoothing
 import TauCeti.Analysis.Pseudodifferential.SmoothKernel
 import TauCeti.Geometry.Manifold.ContMDiff.ParametricIntegral.Basic
+import TauCeti.Geometry.Manifold.ContMDiffMap.Integrable.Complex
 import TauCeti.Geometry.Manifold.Measure.CutoffPullback
+import TauCeti.MeasureTheory.Function.LocallyIntegrable
+import TauCeti.Geometry.Manifold.Measure.SmoothDensity.CutoffPairing
+import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.SmoothDensity
 import TauCeti.Topology.Algebra.Support
 
 /-!
@@ -35,14 +39,20 @@ operator itself (`TauCeti.smoothKernelOperator`).
   kernel is properly supported: its outputs are supported in the first projection of the support
   of the kernel, and it only sees its input on the second projection. No smoothness and no density
   are needed here.
-* `TauCeti.mem_smoothingPseudodifferentialOperators_of_forall_apply_eq_integral`: **an operator
-  with a smooth compactly supported kernel has order `-∞`.** In a chart `e`, with cutoffs `φ` and
-  `ψ`, its compression is the Euclidean integral operator with kernel
+* `TauCeti.IsProperlySupported.mem_smoothingPseudodifferentialOperators_of_apply_eq_integral`:
+  **a properly supported operator with a smooth kernel has order `-∞`.** In a chart `e`, with
+  cutoffs `φ` and `ψ`, its compression is the Euclidean integral operator with kernel
   `φ(x) ψ(y) ρ(y) K(e⁻¹ x, e⁻¹ y)`, a smooth compactly supported function on `ℝⁿ × ℝⁿ`, so it is
   the quantization of the smoothing symbol `TauCeti.Symbol.ofKernel` of that kernel.
+* `TauCeti.mem_smoothingPseudodifferentialOperators_of_forall_apply_eq_integral`: in particular, an
+  operator with a smooth compactly supported kernel has order `-∞`.
 * `TauCeti.mem_smoothingPseudodifferentialOperators_of_forall_apply_eq_integral_smul`: the
   rank-one operators `u ↦ (∫ g u dμ) f`, with smooth compactly supported `f` and `g`, have
   order `-∞`.
+* `TauCeti.exists_mem_smoothingPseudodifferentialOperators_apply_eq_integral_inner_smul`: on a
+  compact manifold, the rank-one operators `u ↦ (∫ ⟪c, ψ · (u ∘ e⁻¹)⟫ dy) f`, for a cutoff `ψ` in a
+  chart `e`, a Schwartz function `c` and a smooth function `f`, have order `-∞`. No measure on `M`
+  appears in the statement.
 * `TauCeti.smoothKernelOperator`: for a measure that is finite on compact sets, the operator
   `u ↦ (x ↦ ∫ K(x, y) u(y) dμ(y))`; the integral is smooth in `x` because `K(x, ·)` vanishes off a
   fixed compact set. When `μ` has smooth chart densities it has order `-∞`
@@ -58,7 +68,7 @@ operator itself (`TauCeti.smoothKernelOperator`).
 public section
 
 open MeasureTheory Set Filter ComplexConjugate
-open scoped ContDiff Manifold Distributions SchwartzMap Topology
+open scoped ContDiff Manifold Distributions SchwartzMap Topology InnerProductSpace
 
 namespace TauCeti
 
@@ -167,12 +177,9 @@ noncomputable def smoothKernelOperator (μ : Measure M) [IsFiniteMeasureOnCompac
     (f := fun x y ↦ K (x, y) * u y) (hK.mul (u.contMDiff.comp contMDiff_snd)) hKc.mul_right⟩
   map_add' u v := by
     ext x
-    -- `y ↦ K(x, y) w(y)` is continuous and compactly supported, hence integrable.
     have hint (w : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) :
         Integrable (fun y ↦ K (x, y) * w y) μ :=
-      ((hK.continuous.comp (continuous_const.prodMk continuous_id)).mul
-        w.contMDiff.continuous).integrable_of_hasCompactSupport
-        (hKc.comp_prodMk_right x).mul_right
+      hK.continuous.integrable_kernel_mul w.contMDiff.continuous (.inl hKc) x
     simp only [ContMDiffMap.coeFn_mk, ContMDiffMap.coe_add, Pi.add_apply, mul_add]
     exact integral_add (hint u) (hint v)
   map_smul' a u := by
@@ -223,17 +230,20 @@ private theorem integral_mul_complexCutoffPullback {c : OpenPartialHomeomorph M 
 
 include hμ
 
-/-- **Operators with smooth kernels have order `-∞`.** Let `μ` be a measure on `M` with a smooth
-density `ρ` in every chart `e` of the maximal atlas, in the sense that
+/-- **Properly supported operators with smooth kernels have order `-∞`.** Let `μ` be a measure on
+`M` with a smooth density `ρ` in every chart `e` of the maximal atlas, in the sense that
 `∫ f dμ = ∫_{e.target} ρ(y) f(e⁻¹ y) dy` for continuous compactly supported functions `f`
-supported in the chart source. If `K` is a smooth compactly supported function on `M × M` and
-`P u (x) = ∫ K(x, y) u(y) dμ(y)` for every smooth `u`, then `P` is an operator of order `-∞`. -/
-theorem mem_smoothingPseudodifferentialOperators_of_forall_apply_eq_integral
+supported in the chart source. If `P` is properly supported and `K` is a smooth function on `M × M`
+with `P u (x) = ∫ K(x, y) u(y) dμ(y)` for every smooth compactly supported `u`, then `P` is an
+operator of order `-∞`. The kernel need not have compact support. -/
+theorem IsProperlySupported.mem_smoothingPseudodifferentialOperators_of_apply_eq_integral
     (hK : ContMDiff (𝓘(ℝ, CoordinateSpace n).prod 𝓘(ℝ, CoordinateSpace n)) 𝓘(ℝ, ℂ) ∞ K)
-    (hKc : HasCompactSupport K) (hP : ∀ u x, P u x = ∫ y, K (x, y) * u y ∂μ) :
+    (hPs : IsProperlySupported P)
+    (hP : ∀ u : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯, HasCompactSupport u →
+      ∀ x, P u x = ∫ y, K (x, y) * u y ∂μ) :
     P ∈ smoothingPseudodifferentialOperators := by
   refine (mem_smoothingPseudodifferentialOperators_iff_isSmoothing 0).2
-    ⟨isProperlySupported_of_forall_apply_eq_integral hKc hP, fun e he φ ψ ↦ ?_⟩
+    ⟨hPs, fun e he φ ψ ↦ ?_⟩
   obtain ⟨ρ, hρ, hint⟩ := hμ e he
   -- The compression is the integral operator with kernel `φ(x) ψ(y) ρ(y) K(e⁻¹ x, e⁻¹ y)`.
   refine ⟨Symbol.ofKernel (fun p ↦ (((φ p.1 * (ψ p.2 * ρ p.2) : ℝ) : ℂ) *
@@ -242,12 +252,25 @@ theorem mem_smoothingPseudodifferentialOperators_of_forall_apply_eq_integral
     (hasCompactSupport_chartKernel φ ψ ρ).smul_right, Symbol.isSmoothing_ofKernel _ _,
     fun u x ↦ ?_⟩
   rw [Symbol.quantizeSchwartzValue_ofKernel, OpenPartialHomeomorph.complexChartCompression_apply,
-    hP, integral_mul_complexCutoffPullback he hint hK.continuous, Complex.real_smul,
+    hP _ (OpenPartialHomeomorph.hasCompactSupport_complexCutoffPullback he ψ _),
+    integral_mul_complexCutoffPullback he hint hK.continuous, Complex.real_smul,
     ← integral_const_mul]
   refine integral_congr_ae (.of_forall fun w ↦ ?_)
   simp only [smul_apply, ContinuousLinearMap.id_apply, smul_eq_mul, ContMDiffMap.coe_ofContDiff]
   push_cast
   ring
+
+/-- **Operators with smooth compactly supported kernels have order `-∞`.** Let `μ` be a measure on
+`M` with smooth chart densities, as in
+`TauCeti.IsProperlySupported.mem_smoothingPseudodifferentialOperators_of_apply_eq_integral`.
+If `K` is a smooth compactly supported function on `M × M` and `P u (x) = ∫ K(x, y) u(y) dμ(y)` for
+every smooth `u`, then `P` is an operator of order `-∞`. -/
+theorem mem_smoothingPseudodifferentialOperators_of_forall_apply_eq_integral
+    (hK : ContMDiff (𝓘(ℝ, CoordinateSpace n).prod 𝓘(ℝ, CoordinateSpace n)) 𝓘(ℝ, ℂ) ∞ K)
+    (hKc : HasCompactSupport K) (hP : ∀ u x, P u x = ∫ y, K (x, y) * u y ∂μ) :
+    P ∈ smoothingPseudodifferentialOperators :=
+  IsProperlySupported.mem_smoothingPseudodifferentialOperators_of_apply_eq_integral hμ hK
+    (isProperlySupported_of_forall_apply_eq_integral hKc hP) fun u _ ↦ hP u
 
 /-- **Rank-one operators with smooth compactly supported factors have order `-∞`.** For a measure
 `μ` with smooth chart densities as in
@@ -281,5 +304,30 @@ theorem smoothKernelOperator_mem_smoothingPseudodifferentialOperators
     (smoothKernelOperator_apply μ hK hKc)
 
 end Density
+
+omit [MeasurableSpace M] in
+/-- **Integration in a chart against a Schwartz function has order `-∞`.** On a compact manifold,
+let `ψ` be a cutoff in a chart `e` and `c` a Schwartz function on `ℝⁿ`. For a smooth function `f`
+on `M`, the operator `u ↦ (∫ ⟪c, ψ · (u ∘ e⁻¹)⟫ dy) f` has order `-∞`: in terms of a smooth positive
+density on `M` it is given by a smooth kernel. -/
+theorem exists_mem_smoothingPseudodifferentialOperators_apply_eq_integral_inner_smul
+    [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [CompactSpace M]
+    {e : OpenPartialHomeomorph M (CoordinateSpace n)}
+    (he : e ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
+    (ψ : 𝓓(⟨e.target, e.open_target⟩, ℝ)) (c : 𝓢(CoordinateSpace n, ℂ))
+    (f : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) :
+    ∃ A ∈ smoothingPseudodifferentialOperators (n := n) (M := M), ∀ u,
+      A u = (∫ y, ⟪c y, e.cutoffPushforwardSchwartz he ψ u y⟫_ℂ) • f := by
+  borelize M
+  obtain ⟨μ, hμ, _⟩ := exists_hasSmoothPositiveDensity (E := CoordinateSpace n) (M := M)
+  obtain ⟨w, hw⟩ := exists_integral_inner_eq_integral_inner_cutoffPushforwardSchwartz he hμ ψ c
+  -- The operator is `u ↦ (∫ conj w · u dμ) f`.
+  refine ⟨(ContMDiffMap.integralMulₗ μ (ContMDiffMap.conj w)).smulRight f,
+    mem_smoothingPseudodifferentialOperators_of_forall_apply_eq_integral_smul (μ := μ)
+      (fun _ he ↦ hμ.exists_contDiffOn_integral_eq he) (HasCompactSupport.of_compactSpace _)
+      (HasCompactSupport.of_compactSpace _) fun u ↦ by
+        rw [LinearMap.smulRight_apply, ContMDiffMap.integralMulₗ_apply], fun u ↦ ?_⟩
+  rw [← hw]
+  simp [mul_comm]
 
 end TauCeti

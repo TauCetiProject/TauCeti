@@ -15,7 +15,7 @@ public import TauCeti.Combinatorics.SimpleGraph.CycleGraph
 
 The greedy bound `χ(G) ≤ Δ(G) + 1` is attained by complete graphs and by odd cycles, and Brooks'
 theorem says that, for connected graphs, these are the only examples. This file defines odd
-cycles and proves that both families attain the bound.
+cycles, shows that they have odd order and proves that both families attain the bound.
 
 ## Main definitions
 
@@ -23,6 +23,7 @@ cycles and proves that both families attain the bound.
 
 ## Main statements
 
+* `SimpleGraph.IsOddCycle.odd_natCard`: an odd cycle has an odd number of vertices.
 * `SimpleGraph.IsOddCycle.chromaticNumber_eq`, `SimpleGraph.IsOddCycle.maxDegree_eq`: an odd
   cycle has chromatic number `3` and maximum degree `2`.
 * `SimpleGraph.chromaticNumber_eq_maxDegree_add_one_of_eq_top_or_isOddCycle`: a nonempty finite
@@ -70,6 +71,11 @@ theorem connected (h : G.IsOddCycle) : G.Connected := by
   obtain ⟨n, h3, -, ⟨e⟩⟩ := h
   have : NeZero n := ⟨by omega⟩
   exact e.connected_iff.mpr connected_cycleGraph
+
+/-- An odd cycle has an odd number of vertices. -/
+theorem odd_natCard (h : G.IsOddCycle) : Odd (Nat.card V) := by
+  obtain ⟨n, _, hn, ⟨e⟩⟩ := isOddCycle_iff.mp h
+  rwa [Nat.card_congr e.toEquiv, Nat.card_fin]
 
 /-- An odd cycle has chromatic number `3`. -/
 theorem chromaticNumber_eq (h : G.IsOddCycle) : G.chromaticNumber = 3 := by

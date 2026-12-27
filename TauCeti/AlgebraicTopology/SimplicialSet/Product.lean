@@ -16,7 +16,9 @@ For any limiting fan of simplicial sets, its projections detect equality of simp
 existence of simplices satisfying componentwise predicates, and extension of boundaries
 with a prescribed vertex. We also identify the union product with the empty left
 subcomplex as the product of the whole left factor with the right subcomplex, and
-define the corners `SSet.boundary.cornerVertex` of the boundary of `Δ[n] × Δ[m]`.
+define the corners `SSet.boundary.cornerVertex` of the boundary of `Δ[n] × Δ[m]`. The components
+of the constant map at a vertex `(x, y)` of a product are the constant maps at `x` and `y`
+(`SSet.const_mk_comp_fst`, `SSet.const_mk_comp_snd`).
 -/
 
 public section
@@ -35,6 +37,21 @@ lemma Subcomplex.unionProd_bot_left {X Y : SSet.{u}} (B : Y.Subcomplex) :
   ext d x
   rw [mem_unionProd_iff, prod_obj, Set.mem_prod]
   simp
+
+open CartesianMonoidalCategory in
+/-- The first component of the constant map at a vertex `(x, y)` of a product is constant at `x`. -/
+@[reassoc]
+lemma const_mk_comp_fst {W X Y : SSet.{u}} (x : X _⦋0⦌) (y : Y _⦋0⦌) :
+    (const ((x, y) : (X ⊗ Y : SSet.{u}) _⦋0⦌) : W ⟶ X ⊗ Y) ≫ fst X Y = const x :=
+  const_comp _ _
+
+open CartesianMonoidalCategory in
+/-- The second component of the constant map at a vertex `(x, y)` of a product is constant at
+`y`. -/
+@[reassoc]
+lemma const_mk_comp_snd {W X Y : SSet.{u}} (x : X _⦋0⦌) (y : Y _⦋0⦌) :
+    (const ((x, y) : (X ⊗ Y : SSet.{u}) _⦋0⦌) : W ⟶ X ⊗ Y) ≫ snd X Y = const y :=
+  const_comp _ _
 
 /-- The corner `(i, j)` of `Δ[n] × Δ[m]`, as a vertex of the boundary
 `Δ[n] × ∂Δ[m] ∪ ∂Δ[n] × Δ[m]`. It lies there unless `n` and `m` are both zero. -/

@@ -107,7 +107,7 @@ theorem eq_one_of_conj_sub_one_mem_completedIdeal_of_archimedean_unitary
     rw [map_trace_sub_one, trace_sub, ← trace_units_conj' x (γ.map _), ← trace_sub]
     simp [trace, hc]
   obtain ⟨t, ht, htr'⟩ := FiniteAdeleRing.exists_mem_algebraMap_eq_of_mem_completedIdeal
-    (fun h ↦ by simp [h] at hI) (sum_mem fun i _ ↦ hcI i i) htr
+    (.inl fun h ↦ by simp [h] at hI) (sum_mem fun i _ ↦ hcI i i) htr
   exact eq_one_of_trace_sub_one_mem_of_archimedean_unitary hγ hI ht htr'
 
 end NumberField

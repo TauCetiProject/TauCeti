@@ -9,6 +9,7 @@ public import Mathlib.Analysis.InnerProductSpace.Basic
 public import Mathlib.Topology.VectorBundle.Constructions
 public import Mathlib.Topology.VectorBundle.Hom
 public import TauCeti.Topology.FiberBundle.Pullback.Atlas
+public import TauCeti.Topology.FiberBundle.Pullback.Section
 import TauCeti.Topology.VectorBundle.Trivialization
 
 /-!
@@ -32,21 +33,25 @@ linear trivialization also induces the original fibre equivalence at the image p
 as the original one does (`Bundle.Trivialization.symm_pullback`,
 `Bundle.Trivialization.pullback_symmL_apply`). The continuous linear transition between two
 pulled-back charts is the original transition at the image point
-(`Bundle.Trivialization.coordChangeL_pullback`). Restricting a chart whose source lies in the base
-set of a trivialization to an open subset gives a chart whose source lies in the base set of the
-trivialization pulled back along the inclusion
+(`Bundle.Trivialization.coordChangeL_pullback`). Near a point over the base set of a linear
+trivialization `e` of `E`, a section of `f *ᵖ E` is the combination of the pullbacks of the constant
+sections of `e` given by a basis of the model fibre
+(`Bundle.Trivialization.eventually_eq_sum_repr_smul_sectionPullback`). Restricting a chart whose
+source lies in the base set of a trivialization to an open subset gives a chart whose source lies in
+the base set of the trivialization pulled back along the inclusion
 (`Bundle.Trivialization.subtypeRestr_source_subset_pullback_baseSet`). The pullbacks of
-trivializations along the two projections of a product have the product of their base sets as
-the intersection of their base sets (`Bundle.Trivialization.prod_baseSet_eq_inter_pullback`).
-Hom coordinates between pullbacks by two different base maps agree with the original source and
-target coordinates (`ContinuousLinearMap.inCoordinates_pullback_of_mem`), and so do the
-coordinates of a bilinear form on the fibres of two pullbacks along the same map
+trivializations along the two projections of a product have the product of their base sets as the
+intersection of their base sets (`Bundle.Trivialization.prod_baseSet_eq_inter_pullback`). Hom
+coordinates between pullbacks by two different base maps agree with the original source and target
+coordinates (`ContinuousLinearMap.inCoordinates_pullback_of_mem`), and so do the coordinates of a
+bilinear form on the fibres of two pullbacks along the same map
 (`ContinuousLinearMap.inCoordinates_pullback_of_mem₂`).
 -/
 
 public section
 
 open Bundle
+open scoped Topology
 
 namespace Bundle.Pullback
 
@@ -208,6 +213,24 @@ theorem pullback_symmL_apply (e : Trivialization F (π F V)) [e.IsLinear 𝕜] (
     -- Both sides are zero; the zero of the pullback fibre `(f *ᵖ V) x` is by definition the zero
     -- of `V (f x)`.
     rfl
+
+/-- Near a point over the base set of a linear trivialization `e` of `V`, a section `σ` of the
+pullback bundle `f *ᵖ V` expands in the pullbacks of the constant sections `y ↦ e.symm y (b k)`, for
+a finite basis `b` of the model fibre. The coefficients are the coordinates in `b` of the reading of
+`σ` in `e`. -/
+theorem eventually_eq_sum_repr_smul_sectionPullback {ι : Type*} [Fintype ι]
+    (e : Trivialization F (π F V)) [e.IsLinear 𝕜] (b : Module.Basis ι 𝕜 F) {f : B' → B}
+    (σ : ∀ y, (f *ᵖ V) y) {x : B'} (hf : ContinuousAt f x) (hx : f x ∈ e.baseSet) :
+    ∀ᶠ z in 𝓝 x, σ z = ∑ k, b.repr (e ⟨f z, σ z⟩).2 k •
+      TauCeti.sectionPullback f (fun y ↦ e.symm y (b k)) z := by
+  filter_upwards [hf.preimage_mem_nhds (e.open_baseSet.mem_nhds hx)] with z hz
+  -- The fibre of `f *ᵖ V` over `z` is `V (f z)`, where this is the expansion of `σ z` in the frame.
+  have h := e.sum_repr_smul_symmL b hz (σ z)
+  have hv : e.continuousLinearMapAt 𝕜 (f z) (σ z) = (e ⟨f z, σ z⟩).2 :=
+    e.continuousLinearMapAt_apply_of_mem 𝕜 hz (σ z)
+  simp only [e.symmL_apply hz, hv] at h
+  simp only [TauCeti.sectionPullback_apply]
+  exact h.symm
 
 end Bundle.Trivialization
 

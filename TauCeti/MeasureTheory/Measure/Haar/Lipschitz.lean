@@ -36,6 +36,8 @@ uses only Lipschitz control in the forward direction and inverse-Lipschitz contr
 
 * `LipschitzOnWith.addHaar_image_eq_zero` — a map Lipschitz on a Haar-null set has a Haar-null
   image, from a finite-dimensional real normed space to one of at least the same dimension.
+* `LipschitzOnWith.addHaar_image_le` — a `K`-Lipschitz self-map of a finite-dimensional real
+  normed space increases every additive Haar measure by at most the factor `K ^ dim E`.
 * `LipschitzOnWith.euclideanHausdorffMeasure_image_le` — a `K`-Lipschitz map increases `μHE[d]`
   by at most the factor `K ^ d`.
 * `LipschitzOnWith.locallyIntegrable_indicator_image_of_antilipschitz` — for `f` bi-Lipschitz
@@ -92,6 +94,21 @@ theorem addHaar_image_eq_zero (μ : Measure E) [IsAddHaarMeasure μ] (ν : Measu
     simpa [hsE] using hf.hausdorffMeasure_image_le (finrank ℝ E).cast_nonneg
   exact absolutelyContinuous_isAddHaarMeasure ν μH[finrank ℝ F] <|
     nonpos_iff_eq_zero.1 ((hausdorffMeasure_mono (Nat.cast_le.2 hdim) _).trans_eq himage)
+
+/-- **Lipschitz maps expand Haar measure by at most the dimension power of the constant.** If
+`f : E → E` is `K`-Lipschitz on a subset `s` of a finite-dimensional real normed space `E`, then
+`μ (f '' s) ≤ K ^ finrank ℝ E * μ s` for every additive Haar measure `μ`, and more generally for
+every left-invariant measure that is finite on compact sets. Neither `s` nor its image needs to be
+measurable. -/
+theorem addHaar_image_le (μ : Measure E) [IsFiniteMeasureOnCompacts μ] [μ.IsAddLeftInvariant]
+    {K : ℝ≥0} {f : E → E} {s : Set E} (hf : LipschitzOnWith K f s) :
+    μ (f '' s) ≤ (K : ℝ≥0∞) ^ finrank ℝ E * μ s := by
+  -- `μ` is a constant multiple of the Haar measure `μH[finrank ℝ E]`.
+  rw [isAddLeftInvariant_eq_smul μ μH[finrank ℝ E]]
+  simp only [smul_apply, ENNReal.smul_def, smul_eq_mul]
+  rw [mul_left_comm]
+  gcongr
+  simpa only [ENNReal.rpow_natCast] using hf.hausdorffMeasure_image_le (finrank ℝ E).cast_nonneg
 
 variable {X Y : Type*} [EMetricSpace X] [MeasurableSpace X] [BorelSpace X]
   [EMetricSpace Y] [MeasurableSpace Y] [BorelSpace Y]

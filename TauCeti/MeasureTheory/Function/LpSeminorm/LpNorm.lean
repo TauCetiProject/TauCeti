@@ -13,6 +13,7 @@ import Mathlib.MeasureTheory.Function.LpSeminorm.CompareExp
 import Mathlib.MeasureTheory.Function.StronglyMeasurable.Inner
 import Mathlib.MeasureTheory.Integral.Bochner.SumMeasure
 import TauCeti.MeasureTheory.Function.Lp.Norm
+import TauCeti.MeasureTheory.Integral.MeanInequalities
 
 /-!
 # Bounds for the real-valued `Lᵖ` norm
@@ -45,12 +46,20 @@ strongly measurable function is the integral of `‖f‖ⁿ`
 norm as the integral of the squared pointwise norm, the analogue of Mathlib's
 `MeasureTheory.lpNorm_one_eq_integral_norm`.
 
+For a natural number `k` and `g, h ∈ Lᵏ⁺¹`, Hölder's inequality reads `∫ ‖g‖ᵏ ‖h‖ ≤ ‖g‖ᵏ ‖h‖` with
+the `Lᵏ⁺¹` norms on the right (`MeasureTheory.MemLp.integral_norm_pow_mul_norm_le`). For
+`f, g ∈ Lᵏ` it bounds the integral of `(‖f‖ + ‖g‖)ᵏ⁻¹ ‖f - g‖`, which controls the difference of the
+values of a `k`-homogeneous polynomial at `f` and at `g`
+(`MeasureTheory.MemLp.integral_norm_add_norm_pow_mul_norm_sub_le`).
+
 For a right-invariant measure on an additive group, translation does not change the `Lᵖ` norm
 (`MeasureTheory.lpNorm_comp_sub_right`).
 
 On a finite type with measurable singletons and a finite measure, the `Lᵖ` norm for `0 < p < ∞`
 is the finite sum `(∑ x, μ {x} ‖f x‖ ^ p) ^ (1 / p)`
 (`MeasureTheory.lpNorm_eq_sum_norm_rpow_toReal`).
+The `Lᵖ` norm of a point mass `Pi.single x a` for `0 < p < ∞` is `‖a‖ * μ {x} ^ (1 / p)`
+(`MeasureTheory.lpNorm_single`).
 For a probability measure, `lpNorm f p μ` is monotone in `p` up to any exponent at which `f` is
 in `Lᵖ` (`MeasureTheory.lpNorm_le_lpNorm_of_exponent_le`).
 
@@ -66,6 +75,9 @@ norm of scalar multiples of composed functions
 (`MeasureTheory.tendsto_lpNorm_smul_comp_of_tendsto_integral`). This applies to arbitrary
 measures and index filters and requires only eventual strong measurability of the products.
 
+An `eLpNorm` bound by a finite constant `C` gives both `f ∈ Lᵖ(μ)` and
+`lpNorm f p μ ≤ C.toReal` (`MeasureTheory.memLp_and_lpNorm_le_of_eLpNorm_le`).
+
 An almost everywhere bound `‖g x‖ ≤ β` bounds the real `L^∞` norm,
 `(eLpNorm g ⊤ μ).toReal ≤ max β 0` (`MeasureTheory.toReal_eLpNorm_top_le_max_of_ae_bound`).
 -/
@@ -79,6 +91,14 @@ namespace MeasureTheory
 
 variable {α F G : Type*} {m : MeasurableSpace α} [NormedAddCommGroup F] [NormedAddCommGroup G]
   {p : ℝ≥0∞} {μ : Measure α}
+
+/-- An `eLpNorm` bound by a finite constant `C` puts `f` in `Lᵖ(μ)`, for `p ≠ 0`, and bounds its
+real-valued norm: `lpNorm f p μ ≤ C.toReal`. -/
+theorem memLp_and_lpNorm_le_of_eLpNorm_le {f : α → F} {C : ℝ≥0∞} (hp : p ≠ 0) (hC : C ≠ ⊤)
+    (hf : eLpNorm f p μ ≤ C) : MemLp f p μ ∧ lpNorm f p μ ≤ C.toReal := by
+  refine ⟨(memLp_iff_eLpNorm_of_ne_zero hp).2 (hf.trans_lt hC.lt_top), ?_⟩
+  rw [← toReal_eLpNorm]
+  exact ENNReal.toReal_mono hC hf
 
 /-- **A pointwise bound bounds `lpNorm`.** If `g ∈ Lᵖ(μ)` and `‖f x‖ ≤ c ‖g x‖` for almost every
 `x`, then `lpNorm f p μ ≤ c * lpNorm g p μ`. -/
@@ -239,6 +259,20 @@ theorem lpNorm_two_eq_sqrt_integral_norm_sq {f : α → F} (hf : AEStronglyMeasu
     ENNReal.toReal_ofNat, Real.sqrt_eq_rpow]
   norm_num
 
+/-- For a positive finite exponent, the logarithm of the norm is the logarithm of its moment
+divided by the exponent. The identity also respects the zero and nonintegrable conventions for
+the real-valued norm and the Bochner integral. -/
+theorem log_lpNorm_eq_log_integral_norm_rpow_div {f : α → F}
+    (hf : AEStronglyMeasurable f μ) {p : ℝ} (hp : 0 < p) :
+    Real.log (lpNorm f (.ofReal p) μ) = Real.log (∫ x, ‖f x‖ ^ p ∂μ) / p := by
+  rw [lpNorm_eq_integral_norm_rpow_toReal (by simpa using hp) ENNReal.ofReal_ne_top hf,
+    ENNReal.toReal_ofReal hp.le]
+  have hnonneg : 0 ≤ ∫ x, ‖f x‖ ^ p ∂μ := integral_nonneg fun _ ↦ by positivity
+  rcases hnonneg.eq_or_lt with hzero | hpos
+  · simp [← hzero, hp.ne']
+  · rw [Real.log_rpow hpos]
+    ring
+
 /-- **Cauchy–Schwarz for pointwise norms.** The integral of the product of the norms of two
 square-integrable functions is bounded by the product of their `L²` norms. -/
 theorem MemLp.integral_norm_mul_norm_le_lpNorm_mul_lpNorm {f : α → F} {g : α → G}
@@ -249,6 +283,66 @@ theorem MemLp.integral_norm_mul_norm_le_lpNorm_mul_lpNorm {f : α → F} {g : α
   refine le_of_eq_of_le (integral_congr_ae ?_) h
   filter_upwards [hf.coeFn_toLp, hg.coeFn_toLp] with x hfx hgx
   rw [hfx, hgx]
+
+section NormPow
+
+variable {k : ℕ} {f g : α → F} {h : α → G}
+
+/-- If `g` and `h` are in `Lᵏ⁺¹`, then `‖g‖ᵏ ‖h‖` is integrable. -/
+theorem MemLp.integrable_norm_pow_mul_norm (hg : MemLp g (k + 1 : ℕ) μ)
+    (hh : MemLp h (k + 1 : ℕ) μ) : Integrable (fun x ↦ ‖g x‖ ^ k * ‖h x‖) μ := by
+  refine ((hg.integrable_norm_pow k.succ_ne_zero).add
+    (hh.integrable_norm_pow k.succ_ne_zero)).mono'
+    ((hg.aestronglyMeasurable.norm.pow k).mul hh.aestronglyMeasurable.norm)
+    (.of_forall fun x ↦ ?_)
+  rw [Real.norm_of_nonneg (by positivity), Pi.add_apply]
+  rcases le_total ‖g x‖ ‖h x‖ with hx | hx
+  · calc ‖g x‖ ^ k * ‖h x‖ ≤ ‖h x‖ ^ k * ‖h x‖ := by gcongr
+      _ ≤ _ := by rw [← pow_succ]; exact le_add_of_nonneg_left (by positivity)
+  · calc ‖g x‖ ^ k * ‖h x‖ ≤ ‖g x‖ ^ k * ‖g x‖ := by gcongr
+      _ ≤ _ := by rw [← pow_succ]; exact le_add_of_nonneg_right (by positivity)
+
+/-- **Hölder's inequality for a power and one more factor**: `∫ ‖g‖ᵏ ‖h‖ ≤ ‖g‖ᵏ ‖h‖`, with the
+`Lᵏ⁺¹` norms of `g` and `h` on the right. -/
+theorem MemLp.integral_norm_pow_mul_norm_le (hg : MemLp g (k + 1 : ℕ) μ)
+    (hh : MemLp h (k + 1 : ℕ) μ) :
+    ∫ x, ‖g x‖ ^ k * ‖h x‖ ∂μ ≤ lpNorm g (k + 1 : ℕ) μ ^ k * lpNorm h (k + 1 : ℕ) μ := by
+  have hroot (j : ℕ) {t : ℝ} (ht : 0 ≤ t) : (t ^ (k + 1)) ^ (j / (k + 1 : ℕ) : ℝ) = t ^ j := by
+    rw [← Real.rpow_natCast_mul ht, mul_div_cancel₀ _ (by positivity), Real.rpow_natCast]
+  have H := TauCeti.integral_rpow_mul_rpow_le (.of_forall fun x ↦ by positivity)
+    (.of_forall fun x ↦ by positivity) (hg.integrable_norm_pow k.succ_ne_zero)
+    (hh.integrable_norm_pow k.succ_ne_zero) (p := k / (k + 1 : ℕ)) (q := (1 : ℕ) / (k + 1 : ℕ))
+    (by positivity) (by positivity) (by push_cast; field_simp)
+  rw [← lpNorm_natCast_pow_eq_integral_norm_pow hg.aestronglyMeasurable k.succ_ne_zero,
+    ← lpNorm_natCast_pow_eq_integral_norm_pow hh.aestronglyMeasurable k.succ_ne_zero] at H
+  simpa only [hroot _ (norm_nonneg _), hroot _ lpNorm_nonneg, pow_one] using H
+
+/-- If `f` and `g` are in `Lᵏ`, then `(‖f‖ + ‖g‖)ᵏ⁻¹ ‖f - g‖` is integrable. -/
+theorem MemLp.integrable_norm_add_norm_pow_mul_norm_sub (hf : MemLp f k μ) (hg : MemLp g k μ)
+    (hk : k ≠ 0) : Integrable (fun x ↦ (‖f x‖ + ‖g x‖) ^ (k - 1) * ‖f x - g x‖) μ := by
+  obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hk
+  refine ((hf.norm.add hg.norm).integrable_norm_pow_mul_norm (hf.sub hg)).congr
+    (.of_forall fun x ↦ ?_)
+  simp only [Pi.add_apply, Pi.sub_apply, Nat.succ_eq_add_one, Nat.add_sub_cancel]
+  rw [Real.norm_of_nonneg (by positivity)]
+
+/-- **Hölder's inequality for the difference of `k`-homogeneous densities**: for `f` and `g` in
+`Lᵏ`, `∫ (‖f‖ + ‖g‖)ᵏ⁻¹ ‖f - g‖ ≤ (‖f‖ + ‖g‖)ᵏ⁻¹ ‖f - g‖`, with the `Lᵏ` norms on the right. -/
+theorem MemLp.integral_norm_add_norm_pow_mul_norm_sub_le (hf : MemLp f k μ) (hg : MemLp g k μ)
+    (hk : k ≠ 0) :
+    ∫ x, (‖f x‖ + ‖g x‖) ^ (k - 1) * ‖f x - g x‖ ∂μ ≤
+      (lpNorm f k μ + lpNorm g k μ) ^ (k - 1) * lpNorm (f - g) k μ := by
+  obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hk
+  have hle := lpNorm_add_le hf.norm (g := fun x ↦ ‖g x‖) (by exact_mod_cast Nat.le_add_left 1 m)
+  rw [lpNorm_norm hf.aestronglyMeasurable, lpNorm_norm hg.aestronglyMeasurable] at hle
+  simp only [Nat.succ_eq_add_one, Nat.add_sub_cancel] at hle ⊢
+  refine (integral_congr_ae (.of_forall fun x ↦ ?_)).trans_le
+    (((hf.norm.add hg.norm).integral_norm_pow_mul_norm_le (hf.sub hg)).trans ?_)
+  · simp only [Pi.add_apply, Pi.sub_apply]
+    rw [Real.norm_of_nonneg (by positivity)]
+  · gcongr <;> exact lpNorm_nonneg
+
+end NormPow
 
 /-- **The `L²` Minkowski triangle inequality** in square-root-of-integral form. -/
 theorem MemLp.sqrt_integral_norm_add_sq_le {f g : α → F}
@@ -275,6 +369,14 @@ theorem lpNorm_eq_sum_norm_rpow_toReal [Fintype α] [MeasurableSingletonClass α
     lpNorm f p μ = (∑ x, μ.real {x} * ‖f x‖ ^ p.toReal) ^ p.toReal⁻¹ := by
   rw [lpNorm_eq_integral_norm_rpow_toReal hp₀ hp .of_discrete, integral_fintype .of_finite]
   simp only [smul_eq_mul]
+
+/-- **`lpNorm` of a point mass.** For `0 < p < ∞`, the function with value `a` at `x` and `0`
+elsewhere has `Lᵖ` norm `‖a‖ * μ {x} ^ (1 / p)`. If `μ {x} = ∞`, both sides are `0`. -/
+theorem lpNorm_single [DecidableEq α] [MeasurableSingletonClass α] (hp₀ : p ≠ 0) (hp : p ≠ ∞)
+    (x : α) (a : F) : lpNorm (Pi.single x a) p μ = ‖a‖ * μ.real {x} ^ p.toReal⁻¹ := by
+  rw [← Set.indicator_singleton x fun _ => a, ← toReal_eLpNorm,
+    eLpNorm_indicator_const (measurableSet_singleton x).nullMeasurableSet hp₀ hp,
+    ENNReal.toReal_mul, toReal_eNorm, ← ENNReal.toReal_rpow, measureReal_def, one_div]
 
 /-- For a probability measure, `lpNorm f p μ` is monotone in the exponent `p` up to an exponent
 `q` with `f ∈ L^q(μ)`: the real-valued form of `MeasureTheory.eLpNorm_le_eLpNorm_of_exponent_le`.
