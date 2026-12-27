@@ -43,10 +43,10 @@ Mathlib proves that a connected locally finite infinite graph has an end, for ve
 * `SimpleGraph.card_end_eq_iSup_of_cofinal`, `SimpleGraph.card_end_eq_iSup_ball`: the supremum may
   be taken over a cofinal family of finite sets that leave finitely many components, and, in a
   connected locally finite graph, over the balls about a vertex.
-* `SimpleGraph.end_eq_empty_iff`, `SimpleGraph.card_end_eq_zero_iff`,
-  `SimpleGraph.card_end_eq_one_iff`: if every finite set of vertices leaves finitely many
-  components, then the graph has no end if and only if it is finite, and it has one end if and only
-  if every finite set of vertices leaves exactly one infinite component.
+* `SimpleGraph.end_eq_empty_iff`, `SimpleGraph.card_end_eq_one_iff`: if every finite set of
+  vertices leaves finitely many components, then the graph has no end if and only if it is finite,
+  and it has one end if and only if every finite set of vertices leaves exactly one infinite
+  component.
 * `SimpleGraph.existsUnique_end_forall_eventually_mem`: a ray defines an end.
 * `SimpleGraph.exists_end_apply_eq_of_forall_infinite_neighborSet`: if every vertex has infinitely
   many neighbours, then every component outside a finite set carries an end.
@@ -104,12 +104,6 @@ def infiniteComponentCompls (G : SimpleGraph V) (K : Set V) : Set (G.ComponentCo
 theorem mem_infiniteComponentCompls_iff {K : Set V} {C : G.ComponentCompl K} :
     C ∈ G.infiniteComponentCompls K ↔ C.supp.Infinite :=
   Iff.rfl
-
-/-- If `K ⊆ L`, the component outside `K` that contains an infinite component outside `L` is
-infinite. -/
-theorem mapsTo_hom_infiniteComponentCompls {K L : Set V} (h : K ⊆ L) :
-    MapsTo (ComponentCompl.hom h) (G.infiniteComponentCompls L) (G.infiniteComponentCompls K) :=
-  fun C hC ↦ C.hom_infinite h hC
 
 /-- If finitely many components remain outside a finite set `L`, then finitely many components
 remain outside every subset `K` of `L`: each of them contains a component outside `L` or a vertex
@@ -251,10 +245,6 @@ theorem end_eq_empty_of_finite [Finite V] (G : SimpleGraph V) : G.end = ∅ :=
   Set.eq_empty_of_forall_notMem fun e he ↦
     end_apply_mem_infiniteComponentCompls ⟨e, he⟩ ∅ (Set.toFinite _)
 
-/-- The number of ends of a graph on a finite vertex set is zero. -/
-theorem card_end_eq_zero_of_finite [Finite V] (G : SimpleGraph V) : ENat.card G.end = 0 := by
-  simp
-
 section Finite
 
 variable [∀ K : Finset V, Finite (G.ComponentCompl K)]
@@ -270,12 +260,6 @@ theorem end_eq_empty_iff : G.end = ∅ ↔ Finite V := by
   obtain ⟨C, hC⟩ := nonempty_infiniteComponentCompls (G := G) (∅ : Finset V).finite_toSet
   obtain ⟨e, -⟩ := exists_end_apply_eq hC
   exact h.subset e.property
-
-variable (G) in
-/-- If every finite set of vertices leaves finitely many components, then the number of ends is zero
-if and only if the graph is finite. -/
-theorem card_end_eq_zero_iff : ENat.card G.end = 0 ↔ Finite V := by
-  simp
 
 variable (G) in
 /-- If every finite set of vertices leaves finitely many components, then the graph has exactly one

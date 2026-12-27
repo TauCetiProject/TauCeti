@@ -49,7 +49,7 @@ theorem mulCayley_range_of_adj_iff {x y : FreeGroup α} :
     have hy : y = x * mk [s] := by rw [← mk_toWord (x := y), h, ← mul_mk, mk_toWord]
     refine (mulCayley_adj' _ _ _).2 ⟨fun hxy ↦ by simp [hxy] at h, of s.1, ⟨s.1, rfl⟩, ?_⟩
     obtain ⟨a, _ | _⟩ := s
-    · have ha : mk [(a, false)] = (of a)⁻¹ := by simp [of, inv_mk, invRev]
+    · have ha : mk [(a, false)] = (of a)⁻¹ := (inv_mk_singleton (a, true)).symm
       exact .inr (by rw [hy, ha, inv_mul_cancel_right])
     · exact .inl hy.symm
   refine ⟨fun h ↦ ?_, fun ⟨s, h⟩ ↦ h.elim hadj fun h ↦ (hadj h).symm⟩

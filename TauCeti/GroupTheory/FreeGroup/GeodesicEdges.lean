@@ -83,7 +83,7 @@ private theorem letterEdge_endpoints (y : FreeGroup α) (x : α × Bool) :
     ((letterEdge y x).1 = y ∧ (letterEdge y x).1 * of (letterEdge y x).2 = y * mk [x]) ∨
       ((letterEdge y x).1 = y * mk [x] ∧ (letterEdge y x).1 * of (letterEdge y x).2 = y) := by
   obtain ⟨a, _ | _⟩ := x
-  · have : mk [(a, false)] = (of a)⁻¹ := by simp [of, inv_mk, invRev]
+  · have : mk [(a, false)] = (of a)⁻¹ := (inv_mk_singleton (a, true)).symm
     simp [letterEdge, this]
   · simp [letterEdge, of]
 
@@ -151,7 +151,7 @@ theorem geodesicEdges_mul_of (g : FreeGroup α) (a : α) :
     by_cases e = (g, a) <;> simp_all [Finset.mem_symmDiff]
   · -- The reduced word of `g` ends with `(of a)⁻¹`, which multiplication by `of a` cancels.
     set h := g * of a
-    have hinv : mk [(a, false)] = (of a)⁻¹ := by simp [of, inv_mk, invRev]
+    have hinv : mk [(a, false)] = (of a)⁻¹ := (inv_mk_singleton (a, true)).symm
     have hg : h * mk [(a, false)] = g := by simp [h, hinv]
     obtain ⟨hins, hnot⟩ := geodesicEdges_mul_mk_singleton (g := h) (x := (a, false)) (hg ▸ hw)
     have he : letterEdge h (a, false) = (g, a) := by simp [letterEdge, hg]

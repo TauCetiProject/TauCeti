@@ -148,10 +148,10 @@ theorem numberOfEnds_eq_iSup : P.numberOfEnds =
 generating family may be infinite. -/]
 theorem numberOfEnds_eq_zero_iff : P.numberOfEnds = 0 ↔ Finite G := by
   rw [numberOfEnds_eq_card_end]
-  refine ⟨fun h ↦ ?_, fun _ ↦ card_end_eq_zero_of_finite _⟩
+  refine ⟨fun h ↦ ?_, fun _ ↦ by simp⟩
   rcases (Set.range P.val).finite_or_infinite with hfin | hinf
   · have := hfin.to_subtype
-    exact (card_end_eq_zero_iff _).1 h
+    simpa using h
   · obtain ⟨e, -⟩ := TauCeti.exists_end_mulCayley_apply_eq_of_infinite hinf (K := ∅)
       (componentComplMk _ (v := 1) (by simp))
     exact ((ENat.card_eq_zero_iff_empty _).1 h).elim e
