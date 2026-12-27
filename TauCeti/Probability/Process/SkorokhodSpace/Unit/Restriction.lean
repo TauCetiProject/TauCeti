@@ -26,13 +26,13 @@ gives the path stopped at `t`, up to the rescaling
 (`TauCeti.Cadlag.timeChange_extendUnit_restrictUnit`).
 
 For the J1 topologies, `extendUnit` is continuous, and `restrictUnit t` is continuous at every
-path continuous at `t`. The hypothesis is needed: the paths `1_{[0, 1 - 1/n)}` converge to
-`1_{[0, 1)}`, but their restrictions to `[0,1]` stay at distance `1` from that of the limit, since
-time changes of `[0,1]` fix `1`. The extensions of these restrictions do converge, so the injection
-`extendUnit` is not an embedding. For the same reason, when `t > 0` the final value can be
-prescribed separately: the restriction to `[0, t]` of `concat t x y`, whose final value is `y 0`, is
-jointly continuous in `(x, y)` at every `x` continuous at `t`
-(`TauCeti.Cadlag.continuousAt_restrictUnit_concat`).
+path continuous at `t`, and at no other path (`TauCeti.Cadlag.continuousAt_restrictUnit_iff`). For
+instance, the paths `1_{[0, 1 - 1/n)}` converge to `1_{[0, 1)}`, but their restrictions to `[0,1]`
+stay at distance `1` from that of the limit, since time changes of `[0,1]` fix `1`. The extensions
+of these restrictions do converge, so the injection `extendUnit` is not an embedding. For the same
+reason, when `t > 0` the final value can be prescribed separately: the restriction to `[0, t]` of
+`concat t x y`, whose final value is `y 0`, is jointly continuous in `(x, y)` at every `x`
+continuous at `t` (`TauCeti.Cadlag.continuousAt_restrictUnit_concat`).
 
 Convergence on the half-line is convergence of all restrictions at continuity times of the limit
 (`TauCeti.Cadlag.tendsto_iff_tendsto_restrictUnit`), which reduces functional limit theorems on
@@ -43,7 +43,8 @@ Convergence on the half-line is convergence of all restrictions at continuity ti
 * `TauCeti.Cadlag.restrictUnit`, `TauCeti.Cadlag.extendUnit`: the two maps.
 * `TauCeti.Cadlag.jumpSize_restrictUnit`, `TauCeti.Cadlag.jumpSize_extendUnit`: the jumps of a
   rescaled restriction, and those of an extension at times of `[0, 1]`.
-* `TauCeti.Cadlag.continuousAt_restrictUnit`: continuity of the rescaled restriction.
+* `TauCeti.Cadlag.continuousAt_restrictUnit`, `TauCeti.Cadlag.continuousAt_restrictUnit_iff`:
+  continuity of the rescaled restriction.
 * `TauCeti.Cadlag.continuousAt_restrictUnit_concat`: joint continuity of the restriction of a
   concatenation at the end of the interval.
 * `TauCeti.Cadlag.continuous_extendUnit`: continuity of the extension.
@@ -226,6 +227,13 @@ theorem continuousAt_restrictUnit {t : ℝ≥0} {x : Cadlag E} (hx : ContinuousA
     have hs : t * unitInterval.toNNReal s ≤ t :=
       mul_le_of_le_one_right' (unitInterval.toNNReal_le_one s)
     exact le_iSup₂ (f := fun u (_ : u ∈ Iic t) ↦ edist (id z (m z u)) (x u)) _ (mem_Iic.2 hs)
+
+/-- The rescaled restriction to `[0, t]` is J1 continuous at a path exactly when the path is
+continuous at `t`. -/
+@[simp] theorem continuousAt_restrictUnit_iff {t : ℝ≥0} {x : Cadlag E} :
+    ContinuousAt (restrictUnit t) x ↔ ContinuousAt x t := by
+  refine ⟨fun h ↦ continuousAt_eval_iff.1 ?_, continuousAt_restrictUnit⟩
+  simpa [Function.comp_def] using (CadlagUnit.continuous_eval_one (E := E)).continuousAt.comp h
 
 /-- The restriction to `[0, t]` of a concatenation at `t` is controlled by the restriction of the
 first path and by the initial value of the second one, which is the value at the final time. -/

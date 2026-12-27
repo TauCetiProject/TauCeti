@@ -18,13 +18,16 @@ is squeezed between `f s₁ y` and `f s₂ y` for fixed `s₁ < t < s₂`, and t
 Only continuity of `f s` for `s` arbitrarily near `t` on each side is needed.
 
 The second variable may as well tend along any filter: monotone functions that converge pointwise to
-a function `g` near `t` converge continuously at `t` if `g` is continuous there.
+a function `g` near `t` converge continuously at `t` if `g` is continuous there. If they converge
+pointwise everywhere, then `t` need not be a limit from both sides: it may be an endpoint.
 
 ## Main results
 
 * `TauCeti.tendsto_uncurry_nhds_prod_of_monotoneOn`,
   `TauCeti.tendsto_uncurry_nhds_prod_of_antitoneOn`: pointwise convergence of monotone functions to
   a function continuous at `t` is continuous convergence at `t`.
+* `TauCeti.tendsto_prod_nhds_of_monotone`: the same for monotone functions converging at every
+  point, without a condition on `t`.
 * `TauCeti.continuousAt_uncurry_of_monotoneOn`, `TauCeti.continuousAt_uncurry_of_antitoneOn`:
   separate continuity and monotonicity in the first variable give joint continuity at a point.
 -/
@@ -76,6 +79,30 @@ theorem tendsto_uncurry_nhds_prod_of_antitoneOn {ι : Type*} {l : Filter ι} {f 
   exact (continuous_ofDual.tendsto _).comp <| tendsto_uncurry_nhds_prod_of_monotoneOn
     (f := fun s y => toDual (f s y)) hI (hanti.mono fun _ h => h.dual_right)
     (continuous_toDual.continuousAt.comp hg) (hlt.mono fun _ => hd) (hgt.mono fun _ => hd)
+
+/-- If monotone functions `F i` converge at every point to a function `g` that is continuous at `t`,
+then `F i s → g t` as `i` tends along the filter and `s → t`, jointly. The point `t` may be isolated
+on one side or on both. -/
+theorem tendsto_prod_nhds_of_monotone {ι : Type*} {l : Filter ι} {F : ι → α → β} {g : α → β}
+    (hmono : ∀ᶠ i in l, Monotone (F i)) (hF : ∀ s, Tendsto (fun i ↦ F i s) l (𝓝 (g s)))
+    (hg : ContinuousAt g t) : Tendsto (fun p : ι × α ↦ F p.1 p.2) (l ×ˢ 𝓝 t) (𝓝 (g t)) := by
+  refine tendsto_order.2 ⟨fun c hc ↦ ?_, fun c hc ↦ ?_⟩
+  · obtain ⟨s, hsc, hs⟩ : ∃ s, c < g s ∧ Ici s ∈ 𝓝 t := by
+      rcases eq_or_neBot (𝓝[<] t) with hbot | hbot
+      · exact ⟨t, hc, by simpa [← nhdsLT_sup_nhdsGE, hbot] using self_mem_nhdsWithin⟩
+      · obtain ⟨s, hsc, hst⟩ := (((hg.eventually_const_lt hc).filter_mono
+          (nhdsWithin_le_nhds (s := Iio t))).and self_mem_nhdsWithin).exists
+        exact ⟨s, hsc, Ici_mem_nhds hst⟩
+    filter_upwards [(hmono.and ((hF s).eventually_const_lt hsc)).prod_mk hs] with p hp
+    exact hp.1.2.trans_le (hp.1.1 hp.2)
+  · obtain ⟨s, hsc, hs⟩ : ∃ s, g s < c ∧ Iic s ∈ 𝓝 t := by
+      rcases eq_or_neBot (𝓝[>] t) with hbot | hbot
+      · exact ⟨t, hc, by simpa [← nhdsLE_sup_nhdsGT, hbot] using self_mem_nhdsWithin⟩
+      · obtain ⟨s, hsc, hst⟩ := (((hg.eventually_lt_const hc).filter_mono
+          (nhdsWithin_le_nhds (s := Ioi t))).and self_mem_nhdsWithin).exists
+        exact ⟨s, hsc, Iic_mem_nhds hst⟩
+    filter_upwards [(hmono.and ((hF s).eventually_lt_const hsc)).prod_mk hs] with p hp
+    exact (hp.1.1 hp.2).trans_lt hp.1.2
 
 /-- Let `f s y` be monotone in `s` on a neighbourhood of `t`, for all `y` near `x`. If `f` is
 continuous in the first variable at `(t, x)`, and in the second variable at `(s, x)` for `s`
