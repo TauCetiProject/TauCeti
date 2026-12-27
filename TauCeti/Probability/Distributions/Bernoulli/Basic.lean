@@ -31,6 +31,8 @@ This file computes the elementary moments and transforms of the real-valued Bern
   the counting measure `δ_x + δ_y`;
 * `bernoulliMeasure_singleton_left_ne_zero` and `bernoulliMeasure_singleton_right_ne_zero`:
   `Ber(x, y, p)` charges `x` when `0 < p` and `y` when `p < 1`;
+* `measureReal_bernoulliMeasure_singleton`: the masses of the points under `Ber(x, y, p)` are the
+  values of the finitely supported function `single x p + single y (1 - p)`;
 * `Bool.bernoulliMeasure_half_singleton`: the fair Boolean Bernoulli law gives each outcome the mass
   `1 / 2`;
 * `covariance_bernoulliMeasure`: on a space with measurable singletons, the covariance of any real
@@ -144,6 +146,17 @@ theorem bernoulliMeasure_singleton_right_ne_zero {α : Type*} [MeasurableSpace �
   · rw [bernoulliMeasure_apply_of_notMem_of_mem p (measurableSet_singleton y)
       (by simpa [eq_comm] using h) rfl]
     simpa [← NNReal.coe_eq_zero, sub_eq_zero] using hp.ne'
+
+/-- The point masses of the Bernoulli law `Ber(x, y, p)`, as a finitely supported function: `p` at
+`x` plus `1 - p` at `y`. The points `x` and `y` may be equal. -/
+theorem measureReal_bernoulliMeasure_singleton {α : Type*} [MeasurableSpace α]
+    [MeasurableSingletonClass α] (x y : α) (p : I) (z : α) :
+    Ber(x, y, p).real {z} = (Finsupp.single x (p : ℝ) + Finsupp.single y (1 - p : ℝ)) z := by
+  classical
+  rw [bernoulliMeasure_real_apply p (measurableSet_singleton z), add_apply,
+    Finsupp.single_apply, Finsupp.single_apply]
+  simp only [Set.mem_singleton_iff, eq_comm (b := z)]
+  split_ifs <;> simp
 
 /-- The fair Boolean Bernoulli law gives each outcome the mass `1 / 2`. -/
 @[simp]
