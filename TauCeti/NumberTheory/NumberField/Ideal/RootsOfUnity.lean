@@ -26,9 +26,9 @@ the residue field; this is the character whose powers Stickelberger's congruence
 
 ## Main results
 
-* `NumberField.dvd_absNorm_sub_one`: `n ∣ N P - 1`.
-* `NumberField.absNorm_modEq_one`: more generally, `N 𝔞 ≡ 1 (mod n)` for every ideal `𝔞` whose
-  norm is prime to `n`.
+* `NumberField.absNorm_modEq_one`: `N 𝔞 ≡ 1 (mod n)` for every ideal `𝔞` whose norm is prime
+  to `n`.
+* `NumberField.dvd_absNorm_sub_one`: the same as a divisibility, `n ∣ N P - 1`.
 * `Ideal.eq_of_pow_eq_one_of_mk_eq`: two `n`-th roots of unity of `𝓞 K` congruent modulo a
   proper ideal `P` with `N P` prime to `n` are equal.
 * `Ideal.rootsOfUnityEquivQuot`: reduction modulo `P` as an isomorphism between the `n`-th roots
@@ -52,13 +52,14 @@ open NumberField
 
 variable {K : Type*} [Field K] [NumberField K]
 
-/-- **The norm of a prime not dividing `n` is one modulo `n`.** If `𝓞 K` contains a primitive
+/-- The case of a prime `P` of `NumberField.dvd_absNorm_sub_one`: if `𝓞 K` contains a primitive
 `n`-th root of unity and the absolute norm of the prime `P` is prime to `n`, then
-`n ∣ N P - 1`. The proof adapts Mathlib's `NumberField.torsionOrder_dvd_absNorm_sub_one`, with `n`
-in place of the torsion order. -/
-theorem NumberField.dvd_absNorm_sub_one {n : ℕ} [HasEnoughRootsOfUnity (𝓞 K) n]
+`n ∣ N P - 1`. -/
+private theorem NumberField.dvd_absNorm_sub_one_of_isPrime {n : ℕ} [HasEnoughRootsOfUnity (𝓞 K) n]
     {P : Ideal (𝓞 K)} [P.IsPrime]
     (hP : (Ideal.absNorm P).Coprime n) : n ∣ Ideal.absNorm P - 1 := by
+  -- Adapts Mathlib's `NumberField.torsionOrder_dvd_absNorm_sub_one`, with `n` in place of the
+  -- torsion order.
   obtain rfl | hn := eq_or_ne n 0
   · rw [Nat.coprime_zero_right, Ideal.absNorm_eq_one_iff] at hP
     exact absurd hP Ideal.IsPrime.ne_top'
@@ -76,7 +77,7 @@ theorem NumberField.dvd_absNorm_sub_one {n : ℕ} [HasEnoughRootsOfUnity (𝓞 K
 
 /-- **The norm of an ideal prime to `n` is one modulo `n`.** If `𝓞 K` contains a primitive
 `n`-th root of unity and the absolute norm of the ideal `𝔞` is prime to `n`, then
-`N 𝔞 ≡ 1 (mod n)`. For a prime `𝔞` this is `NumberField.dvd_absNorm_sub_one`. -/
+`N 𝔞 ≡ 1 (mod n)`. -/
 theorem NumberField.absNorm_modEq_one {n : ℕ} [HasEnoughRootsOfUnity (𝓞 K) n]
     {𝔞 : Ideal (𝓞 K)} (h𝔞 : (Ideal.absNorm 𝔞).Coprime n) : Ideal.absNorm 𝔞 ≡ 1 [MOD n] := by
   -- Induct on the factorisation of `𝔞` into primes; the norm is multiplicative.
@@ -92,7 +93,15 @@ theorem NumberField.absNorm_modEq_one {n : ℕ} [HasEnoughRootsOfUnity (𝓞 K) 
     rw [map_mul]
     have hP₀ : 1 ≤ Ideal.absNorm P :=
       Nat.one_le_iff_ne_zero.mpr (Ideal.absNorm_eq_zero_iff.not.mpr hP.ne_zero)
-    simpa using ((Nat.modEq_iff_dvd' hP₀).mpr (dvd_absNorm_sub_one h𝔞.1)).symm.mul (ih h𝔞.2)
+    simpa using ((Nat.modEq_iff_dvd' hP₀).mpr (dvd_absNorm_sub_one_of_isPrime h𝔞.1)).symm.mul
+      (ih h𝔞.2)
+
+/-- **The norm of an ideal prime to `n` is one modulo `n`**, as a divisibility: if `𝓞 K` contains a
+primitive `n`-th root of unity and the absolute norm of the ideal `P` is prime to `n`, then
+`n ∣ N P - 1`. The ideal `P` need not be prime. -/
+theorem NumberField.dvd_absNorm_sub_one {n : ℕ} [HasEnoughRootsOfUnity (𝓞 K) n]
+    {P : Ideal (𝓞 K)} (hP : (Ideal.absNorm P).Coprime n) : n ∣ Ideal.absNorm P - 1 :=
+  (absNorm_modEq_one hP).symm.dvd'
 
 namespace Ideal
 
