@@ -117,6 +117,13 @@ def localizationEquiv : (RingOfIntegersArithmeticChowGroup K ⧸ supported S) �
     (localizationEquiv S).symm (restrict S x) = QuotientAddGroup.mk x :=
   (AddEquiv.symm_apply_eq _).mpr (localizationEquiv_mk S x).symm
 
+/-- Extend a localized representative by zero at the removed primes. -/
+@[simp] theorem localizationEquiv_symm_mk (D : WeilDivisor (↥Sᶜ)) (g : InfinitePlace K → ℝ) :
+    (localizationEquiv S).symm (QuotientAddGroup.mk (D, g)) =
+      QuotientAddGroup.mk (QuotientAddGroup.mk (WeilDivisor.pushforward Subtype.val D, g)) := by
+  apply (AddEquiv.symm_apply_eq _).mpr
+  simp
+
 /-- Rational span of the ambiguity in the arithmetic degree after removing the primes in `S`. -/
 abbrev logPrimeSpan : Submodule ℚ ℝ :=
   Submodule.span ℚ ((fun v ↦ Real.log (rationalPrimeBelow v)) '' S)
@@ -178,7 +185,7 @@ def localizedDegree : Localized S →+ ℝ ⧸ logPrimeSpan S :=
 
 /-- Compute the localized degree directly on an arithmetic divisor away from `S`.
 The Green function contributes half its sum over **all** complex embeddings. -/
-theorem localizedDegree_mk (D : WeilDivisor (↥Sᶜ)) (g : InfinitePlace K → ℝ) :
+@[simp] theorem localizedDegree_mk (D : WeilDivisor (↥Sᶜ)) (g : InfinitePlace K → ℝ) :
     localizedDegree S (QuotientAddGroup.mk (D, g)) =
       Submodule.Quotient.mk
         (D.sum (fun v n ↦ (n : ℝ) * Real.log (Ideal.absNorm v.val.asIdeal)) +
