@@ -283,6 +283,23 @@ theorem IsEmbeddedSubmanifoldWith.sdiff_subset_submanifoldLocus {C : Set M} (hC 
     submanifoldLocus_inter_of_isOpen hC.isOpen_compl] at h
   exact h.trans inter_subset_left
 
+/-- An embedded submanifold which is a member of a finite family, and which does not meet the
+closures of the other members, is contained in the submanifold locus of the union of the family. -/
+theorem IsEmbeddedSubmanifoldWith.subset_submanifoldLocus_iUnion {ι : Type*} [Finite ι]
+    {S : ι → Set M} {i : ι}
+    (h : IsEmbeddedSubmanifoldWith I d P (S i)) (hi : ∀ j ≠ i, Disjoint (closure (S j)) (S i)) :
+    S i ⊆ submanifoldLocus I d P (⋃ j, S j) := by
+  intro x hx
+  have hU : IsOpen (⋂ j : {j // j ≠ i}, (closure (S j))ᶜ) :=
+    isOpen_iInter_of_finite fun j ↦ isClosed_closure.isOpen_compl
+  refine ((submanifoldLocus_inter_congr hU ?_).subset ⟨h.mem_submanifoldLocus hx,
+    mem_iInter.2 fun j hxj ↦ disjoint_left.1 (hi j j.property) hxj hx⟩).1
+  rw [iUnion_inter]
+  refine (subset_iUnion (fun j ↦ S j ∩ _) i).antisymm (iUnion_subset fun j y hy ↦ ?_)
+  by_cases hji : j = i
+  · exact hji ▸ hy
+  · exact absurd (subset_closure hy.1) (mem_iInter.1 hy.2 ⟨j, hji⟩)
+
 /-! ### Transport by diffeomorphisms
 
 The two manifolds may have different models `I` and `I₂`, related by a continuous linear equivalence

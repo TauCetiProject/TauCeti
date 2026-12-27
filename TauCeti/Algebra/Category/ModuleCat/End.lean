@@ -12,6 +12,7 @@ public import Mathlib.CategoryTheory.Linear.LinearFunctor
 public import Mathlib.LinearAlgebra.Trace
 public import TauCeti.Algebra.Module.LinearMap.End
 public import TauCeti.CategoryTheory.Functor.RingEquivEnd
+import TauCeti.CategoryTheory.Endomorphism
 
 /-!
 # Endomorphisms in `ModuleCat`
@@ -39,6 +40,11 @@ Morita equivalence, identifies the endomorphism algebras:
 `Module.End A M ≃ₐ[R] Module.End B (F M)`
 (`CategoryTheory.Functor.FullyFaithful.moduleEndAlgEquiv`, with `moduleEndAlgEquiv_apply` and
 `moduleEndAlgEquiv_symm_apply`).
+
+A functor `F` to modules sends a power of an endomorphism to the power of the induced linear map
+(`CategoryTheory.Functor.hom_map_asHom_pow`). If `F` is faithful and preserves zero
+morphisms, this linear map is nilpotent exactly when the endomorphism is
+(`CategoryTheory.Functor.isNilpotent_hom_map_asHom_iff`).
 -/
 
 public noncomputable section
@@ -202,3 +208,33 @@ theorem moduleEndAlgEquiv_symm_apply (M : ModuleCat.{v} A) (g : Module.End B (F.
 
 end CategoryTheory.Functor.FullyFaithful
 
+namespace CategoryTheory.Functor
+
+variable {R : Type*} [Ring R] {C : Type*} [Category* C] (F : C ⥤ ModuleCat R) {X : C}
+
+/-- `N ↦ (F.map N.asHom).hom` is a composite of two multiplicative maps. -/
+private theorem hom_map_asHom_eq_endRingEquiv (N : End X) :
+    (F.map N.asHom).hom = ModuleCat.endRingEquiv (F.obj X) (F.mapEnd X N) := by
+  rw [ModuleCat.endRingEquiv_apply, F.mapEnd_apply_asHom]
+
+/-- A functor to modules sends a power of an endomorphism to the power of the induced linear map. -/
+@[simp]
+theorem hom_map_asHom_pow (N : End X) (r : ℕ) :
+    (F.map (N ^ r).asHom).hom = (F.map N.asHom).hom ^ r := by
+  simp only [hom_map_asHom_eq_endRingEquiv, map_pow]
+
+/-- For a faithful functor to modules that preserves zero morphisms, the linear map induced by an
+endomorphism is nilpotent exactly when the endomorphism is. -/
+@[simp]
+theorem isNilpotent_hom_map_asHom_iff [Preadditive C] [F.PreservesZeroMorphisms] [F.Faithful]
+    {N : End X} : IsNilpotent (F.map N.asHom).hom ↔ IsNilpotent N := by
+  let φ : End X →*₀ Module.End R (F.obj X) :=
+    { (ModuleCat.endRingEquiv (F.obj X)).toMonoidHom.comp (F.mapEnd X) with
+      map_zero' := by simp }
+  have hφ : Function.Injective φ :=
+    (ModuleCat.endRingEquiv (F.obj X)).injective.comp
+      ((F.mapEnd_injective_iff X).2 F.map_injective)
+  rw [hom_map_asHom_eq_endRingEquiv]
+  exact IsNilpotent.map_iff hφ
+
+end CategoryTheory.Functor

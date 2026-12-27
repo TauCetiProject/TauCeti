@@ -24,7 +24,10 @@ polyhedra used in triangulations and piecewise-linear charts.
 For a vertex map `f`, the barycentric coordinate at a target vertex `b` is the sum of the
 source coordinates over vertices sent to `b`. On each face, the induced map is the affine
 extension of `f` into the simplex on the image vertex set; `realizationMap_comp_faceInclusion`
-characterizes this restriction. The induced map is injective exactly when the vertex map is.
+characterizes this restriction. It maps the closed simplex on a face onto the closed simplex on the
+image vertices, bijectively if the vertex map is injective on the face
+(`PreAbstractSimplicialComplex.SimplicialMap.bijOn_realizationMap`), so on every closed simplex if
+the simplicial map is non-degenerate. The induced map is injective exactly when the vertex map is.
 `AbstractSimplicialComplex.linearExtension_realizationMap` expresses naturality of barycentric
 extension under these maps.
 
@@ -99,6 +102,28 @@ theorem continuous_map (f : α → β) :
   have hg : (Subtype.val : σ.image f → β) ∘ g = f ∘ (Subtype.val : σ → α) := rfl
   rw [hg, Finsupp.mapDomain_comp, ← Finset.standardSimplexHomeomorph_symm_val,
     Homeomorph.symm_apply_apply]
+
+/-- The affine map from the closed simplex on `σ` to the closed simplex on its image under a vertex
+map is surjective, also when vertices are identified. -/
+theorem map_surjective (f : α → β) :
+    Function.Surjective fun x : StandardSimplex σ => StandardSimplex.map x f := by
+  classical
+  intro y
+  have hy : y.val ∈ (Finsupp.lmapDomain ℝ ℝ f) ''
+      convexHull ℝ (σ.image (fun v => Finsupp.single v (1 : ℝ)) : Set (α →₀ ℝ)) := by
+    rw [LinearMap.image_convexHull]
+    simpa only [Finset.coe_image, image_image, Finsupp.lmapDomain_apply,
+      Finsupp.mapDomain_single] using y.property
+  obtain ⟨x, hx, hxy⟩ := hy
+  exact ⟨⟨x, hx⟩, Subtype.ext ((map_val _ f).trans hxy)⟩
+
+/-- The affine map from the closed simplex on `σ` to the closed simplex on its image is injective if
+the vertex map is injective on `σ`. -/
+theorem map_injective {f : α → β} (hf : InjOn f σ) :
+    Function.Injective fun x : StandardSimplex σ => StandardSimplex.map x f := fun x y hxy =>
+  Subtype.ext <| Finsupp.mapDomain_injOn (σ : Set α) hf
+    (Finset.coe_subset.2 (support_subset x)) (Finset.coe_subset.2 (support_subset y))
+    (by simpa only [map_val] using congrArg Subtype.val hxy)
 
 /-- Pull barycentric coordinates back along an injective vertex map. This is the inverse of
 its affine pushforward on the simplex spanned by its image. -/
@@ -220,6 +245,33 @@ theorem realizationMap_comp_faceInclusion
     funext x
     apply Subtype.ext
     simp only [Function.comp_apply, realizationMap_val, faceInclusion_val, StandardSimplex.map_val]
+
+/-- The realization of a simplicial map sends the closed simplex on `σ` onto the closed simplex on
+the image vertices. -/
+theorem image_realizationMap_range_faceInclusion
+    (f : SimplicialMap K.toPreAbstractSimplicialComplex L.toPreAbstractSimplicialComplex)
+    (σ : Face K) :
+    f.realizationMap '' range (faceInclusion K σ) =
+      range (faceInclusion L ⟨σ.val.image f, f.map_face σ.property⟩) := by
+  rw [← range_comp, realizationMap_comp_faceInclusion, range_comp,
+    (StandardSimplex.map_surjective f).range_eq, image_univ]
+
+/-- **A simplicial map is bijective on the closed simplices whose vertices it separates.** If a
+simplicial map is injective on the vertices of a face `σ`, its realization restricts to a bijection
+from the closed simplex on `σ` onto the closed simplex on the image vertices. For a non-degenerate
+map this holds for every `σ`. -/
+theorem bijOn_realizationMap
+    (f : SimplicialMap K.toPreAbstractSimplicialComplex L.toPreAbstractSimplicialComplex)
+    (σ : Face K) (hf : InjOn f (σ.val : Set α)) :
+    BijOn f.realizationMap (range (faceInclusion K σ))
+      (range (faceInclusion L ⟨σ.val.image f, f.map_face σ.property⟩)) := by
+  rw [← image_realizationMap_range_faceInclusion]
+  refine InjOn.bijOn_image ?_
+  rintro _ ⟨x, rfl⟩ _ ⟨y, rfl⟩ hxy
+  have h := realizationMap_comp_faceInclusion f σ
+  have hxy' := (congrFun h x).symm.trans (hxy.trans (congrFun h y))
+  exact congrArg _ (StandardSimplex.map_injective hf
+    ((isClosedEmbedding_faceInclusion L _).injective hxy'))
 
 /-- A simplicial map sends each realization vertex to the realization of its image vertex. -/
 @[simp]
@@ -408,19 +460,12 @@ theorem mem_range_realizationMap_ofMapLE_iff {α β : Type*} [DecidableEq β]
     rw [support_realizationMap, SimplicialMap.coe_ofMapLE]
     exact ⟨_, support_mem K x, rfl⟩
   · obtain ⟨σ, hσ, hσy⟩ := mem_map_iff.mp hy
-    -- Linear maps carry a convex hull onto the convex hull of the image, even when vertices
-    -- are identified, so lift the point through the simplex on the witnessing face.
-    have hy' : y.val ∈ (Finsupp.lmapDomain ℝ ℝ f) ''
-        convexHull ℝ ((fun a => Finsupp.single a (1 : ℝ)) '' (σ : Set α)) := by
-      rw [LinearMap.image_convexHull]
-      simpa only [Finset.coe_image, image_image, Function.comp_def,
-        Finsupp.lmapDomain_apply, Finsupp.mapDomain_single] using
-        Realization.mem_convexHull_of_support_subset L y (σ := σ.image f) (by rw [hσy])
-    obtain ⟨x, hx, hxy⟩ := hy'
-    refine ⟨faceInclusion K ⟨σ, hσ⟩ ⟨x, ?_⟩, Subtype.ext ?_⟩
-    · simpa only [Finset.coe_image] using hx
-    · simpa only [SimplicialMap.realizationMap_val, SimplicialMap.coe_ofMapLE,
-        faceInclusion_val, Finsupp.lmapDomain_apply] using hxy
+    -- Lift the point through the simplex on the witnessing face, also when vertices are identified.
+    obtain ⟨x, hx⟩ := StandardSimplex.map_surjective f ⟨y.val,
+      Realization.mem_convexHull_of_support_subset L y (σ := σ.image f) (by rw [hσy])⟩
+    refine ⟨faceInclusion K ⟨σ, hσ⟩ x, Subtype.ext ?_⟩
+    rw [SimplicialMap.realizationMap_val, SimplicialMap.coe_ofMapLE, faceInclusion_val]
+    exact congrArg Subtype.val hx
 
 /-- For an injective vertex map `f` relabelling `K` into `L`, a point of the closed simplex on the
 image of a face `σ` of `K` is the image under the relabelling of the point of the closed simplex
