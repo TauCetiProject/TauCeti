@@ -641,9 +641,8 @@ theorem IsFiberwiseInjective.exists_opens_ι_comp_eq {N : ℕ} [NeZero N]
   have hφi : Function.Injective (π.comp φ) := (isFiberwiseInjective_iff_injective _ _).mp hφt
   have hmem (a : A) : (π.comp ψ) a ∈ Set.range (π.comp φ) := by
     rw [← MonoidHom.coe_range, SetLike.mem_coe,
-      (isFiberwiseInjective_iff_range_eq_ker _ hNL _).mp hφt, MonoidHom.mem_ker,
-      IsMonHom.monoidHom_apply, comp_mulBy, zpow_natCast, MonoidHom.comp_apply, ← map_pow, hψ,
-      map_one]
+      (isFiberwiseInjective_iff_range_eq_ker _ hNL _).mp hφt]
+    simp [MonoidHom.mem_ker, ← map_pow, hψ]
   let χ : A →* Multiplicative (ZMod N × ZMod N) := (π.comp ψ).codLift (π.comp φ) hφi hmem
   have hχ (a : A) : π (φ (χ a)) = π (ψ a) := by
     simpa only [MonoidHom.comp_apply] using MonoidHom.comp_codLift_apply _ _ hφi hmem a

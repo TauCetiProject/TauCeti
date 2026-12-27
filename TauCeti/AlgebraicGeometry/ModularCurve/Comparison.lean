@@ -222,9 +222,7 @@ theorem gammaNaiveToGammaOne_comp_gammaOneToGammaOneNaive :
 theorem gammaOneEquiv_gammaNaiveToGammaOne_app (X : EllObj B) (α : (gammaNaive B N).obj (op X)) :
     (gammaOneEquiv X ((gammaNaiveToGammaOne B N hN).app (op X) α)).val =
       (naiveLevelEquiv X α).val (.ofAdd (0, 1)) := by
-  rw [gammaNaiveToGammaOne, NatTrans.comp_app, comp_apply, NatIso.isIso_inv_app,
-    gammaOneEquiv_inv_gammaOneToGammaOneNaive_app,
-    naiveLevelEquiv_gammaNaiveToGammaOneNaive_app_apply, toAdd_ofAdd]
+  simp [gammaNaiveToGammaOne]
 
 /-- **An upper triangular matrix acts on `Q` by its first diagonal entry.** For
 `g = !![a, b; 0, d]`, the second vector of the basis `(P, Q)ᵀ · g` is `aQ`, so on `[Γ₁(N)]` the
