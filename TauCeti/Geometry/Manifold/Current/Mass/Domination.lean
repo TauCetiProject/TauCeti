@@ -65,7 +65,7 @@ theorem measurable_eNorm_formEquiv (s : TestForm I M k) : Measurable fun x ↦ �
 
 /-- The comass of a test form is integrable with respect to every measure which is finite on compact
 sets. -/
-theorem integrable_norm_formEquiv [R1Space M] (s : TestForm I M k) (μ : Measure M)
+theorem integrable_norm_formEquiv (s : TestForm I M k) (μ : Measure M)
     [IsFiniteMeasureOnCompacts μ] : Integrable (fun x ↦ ‖formEquiv s x‖) μ :=
   s.continuous_norm_formEquiv.integrable_of_hasCompactSupport s.hasCompactSupport_norm_formEquiv
 
