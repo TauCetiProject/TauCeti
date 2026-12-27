@@ -297,11 +297,9 @@ end Rule
 `v`. -/
 theorem energyForm_succ_ruleExtension_left (m : ℕ) (u v : Plane → ℝ) :
     energyForm (m + 1) (ruleExtension m u) v = energyForm m u v := by
-  have hc (w : Fin m → Fin 3) (j : Fin 3) :
-      ruleExtension m u (sierpinskiIFS.wordMap (List.ofFn w) (corner j)) =
-        u (sierpinskiIFS.wordMap (List.ofFn w) (corner j)) :=
-    eqOn_ruleExtension m u (mem_vertices.2 ⟨w, j, rfl⟩)
-  rw [energyForm_succ_of_rule_left fun w i ↦ by rw [ruleExtension_wordMap_midpoint, hc, hc, hc]]
+  have h : energy (m + 1) (ruleExtension m u) = energy m (ruleExtension m u) := by
+    rw [energy_succ_ruleExtension, energy_congr (eqOn_ruleExtension m u)]
+  rw [energyForm_succ_of_rule_left ((energy_succ_eq_iff m _).1 h)]
   exact energyForm_congr (eqOn_ruleExtension m u) fun _ _ ↦ rfl
 
 /-- **Level forms at a coarse level are level forms at every finer level.** For `m ≤ n`, the values
