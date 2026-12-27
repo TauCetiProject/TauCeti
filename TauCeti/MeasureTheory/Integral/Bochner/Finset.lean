@@ -6,11 +6,10 @@ Authors: Axel Delaval, Zhiyuan Zhang, Leheng Chen
 module
 
 public import Mathlib.Data.Matrix.Mul
-public import Mathlib.MeasureTheory.Integral.Bochner.Basic
+public import Mathlib.MeasureTheory.Integral.Bochner.Set
 
 import Mathlib.Analysis.Normed.Module.Completion
 import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
-import Mathlib.MeasureTheory.Integral.Bochner.Set
 import TauCeti.Algebra.Order.BigOperators.Indicator
 
 /-!
@@ -19,7 +18,8 @@ import TauCeti.Algebra.Order.BigOperators.Indicator
 Opposite integrals of integrable functions remain opposite after taking finite sums, the integral
 of `c - f` is `c` times the mass minus `∫ f`, and the integral of a real linear combination
 `∑ wᵢ Yᵢ` is the dot product of `w` with the vector of integrals, as is the mean of the affine
-error `ψ − c − ∑ wᵢ Yᵢ` under a probability measure.
+error `ψ − c − ∑ wᵢ Yᵢ` under a probability measure. The integrals over the disjoint pieces of an
+increasing sequence of sets add up to the integral over the last set.
 Likewise the integral of a bilinear expression `F ⬝ᵥ (A *ᵥ G)` is `∑ᵢⱼ Aᵢⱼ ∫ Fᵢ Gⱼ`, and the
 expression stays integrable when `A` varies measurably with almost everywhere bounded entries.
 The step function `c + ∑ aⱼ 1_{Sⱼ}` on measurable sets `Sⱼ` is measurable, and under a finite
@@ -52,6 +52,18 @@ theorem integral_finsetSum_eq_neg_of_integral_eq_neg
   rw [integral_finsetSum _ fun i hi ↦ (h i hi).1,
     integral_finsetSum _ fun i hi ↦ (h i hi).2.1, ← Finset.sum_neg_distrib]
   exact Finset.sum_congr rfl fun i hi ↦ (h i hi).2.2
+
+/-- For an increasing sequence of measurable sets `B k` and `f` integrable on `B n`, the integrals
+of `f` over the disjoint pieces `B k \ ⋃_{j < k} B j`, `k ≤ n`, add up to its integral over
+`B n`. -/
+theorem sum_setIntegral_disjointed {X E : Type*} [MeasurableSpace X] [NormedAddCommGroup E]
+    [NormedSpace ℝ E] {μ : Measure X} {B : ℕ → Set X} {f : X → E}
+    (hB : ∀ n, MeasurableSet (B n)) (hmono : Monotone B) {n : ℕ} (hf : IntegrableOn f (B n) μ) :
+    ∑ k ∈ Finset.range (n + 1), ∫ x in disjointed B k, f x ∂μ = ∫ x in B n, f x ∂μ := by
+  rw [← integral_biUnion_finset _ (fun k _ ↦ .disjointed hB k)
+    ((disjoint_disjointed B).set_pairwise _) fun k hk ↦ hf.mono_set
+      ((disjointed_subset B k).trans (hmono (Finset.mem_range_succ_iff.1 hk))),
+    biUnion_range_succ_disjointed, hmono.partialSups_eq]
 
 /-- Under a finite measure, the integral of `c - f` is `μ.real univ • c - ∫ f`. -/
 theorem integral_const_sub {Ω E : Type*} [MeasurableSpace Ω] [NormedAddCommGroup E]
