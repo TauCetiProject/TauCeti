@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.LineBundle.FieldExtension
 public import TauCeti.AlgebraicGeometry.LineBundle.LocalRing
-public import TauCeti.AlgebraicGeometry.PicardFunctor.Fppf
+public import TauCeti.AlgebraicGeometry.PicardFunctor.Fppf.Basic
 public import TauCeti.AlgebraicGeometry.PicardFunctor.PicZero.Fppf.Basic
 public import TauCeti.AlgebraicGeometry.Sites.FppfAlgClosed
 import TauCeti.AlgebraicGeometry.PicardFunctor.Rigidified.Sheaf

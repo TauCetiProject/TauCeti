@@ -78,20 +78,28 @@ def underIn (D : OrientedPDCode n) (i : Fin n) : Fin (4 * n) :=
 def underOut (D : OrientedPDCode n) (i : Fin n) : Fin (4 * n) :=
   D.halfEdgeDataEquiv.symm (i, false, true)
 
+/-- The incoming under-strand half-edge has incoming under-crossing coordinates. -/
+@[simp] theorem halfEdgeDataEquiv_underIn (D : OrientedPDCode n) (i : Fin n) :
+    D.halfEdgeDataEquiv (D.underIn i) = (i, false, false) := by
+  simp only [underIn, Equiv.apply_symm_apply]
+
+/-- The outgoing under-strand half-edge has outgoing under-crossing coordinates. -/
+@[simp] theorem halfEdgeDataEquiv_underOut (D : OrientedPDCode n) (i : Fin n) :
+    D.halfEdgeDataEquiv (D.underOut i) = (i, false, true) := by
+  simp only [underOut, Equiv.apply_symm_apply]
+
 /-- The incoming under-strand half-edge points into the crossing. -/
 @[simp] theorem orientation_underIn (D : OrientedPDCode n) (i : Fin n) :
     D.orientation (D.underIn i) = false := by
-  unfold underIn
-  rw [← halfEdgeDataEquiv_orientation, Equiv.apply_symm_apply]
+  rw [← halfEdgeDataEquiv_orientation, halfEdgeDataEquiv_underIn]
 
 /-- The outgoing under-strand half-edge points out of the crossing. -/
 @[simp] theorem orientation_underOut (D : OrientedPDCode n) (i : Fin n) :
     D.orientation (D.underOut i) = true := by
-  unfold underOut
-  rw [← halfEdgeDataEquiv_orientation, Equiv.apply_symm_apply]
+  rw [← halfEdgeDataEquiv_orientation, halfEdgeDataEquiv_underOut]
 
 /-- The incoming coordinate half-edge has the usual crossing-slot formula. -/
-theorem underIn_def (D : OrientedPDCode n) (i : Fin n) :
+theorem underIn_eq_ite (D : OrientedPDCode n) (i : Fin n) :
     D.underIn i =
       if D.orientation (D.crossing i (D.overSlot i + 1)) then D.crossing i (D.overSlot i + 3)
       else D.crossing i (D.overSlot i + 1) := by
@@ -103,7 +111,7 @@ theorem underIn_def (D : OrientedPDCode n) (i : Fin n) :
   all_goals cases hp : D.overPair i <;> simp_all [overSlot_def, PDCode.isOver_def]
 
 /-- The outgoing coordinate half-edge has the usual crossing-slot formula. -/
-theorem underOut_def (D : OrientedPDCode n) (i : Fin n) :
+theorem underOut_eq_ite (D : OrientedPDCode n) (i : Fin n) :
     D.underOut i =
       if D.orientation (D.crossing i (D.overSlot i + 1)) then D.crossing i (D.overSlot i + 1)
       else D.crossing i (D.overSlot i + 3) := by

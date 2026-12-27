@@ -272,7 +272,7 @@ theorem crossing_reidemeisterOne_last (s : Fin 4) :
 /-- Old incoming under-strand half-edges retain their inclusions. -/
 @[simp] theorem underIn_reidemeisterOne_castSucc (i : Fin n) :
     (D.reidemeisterOne h b).underIn i.castSucc = halfEdgeSuccEquiv n (.inl (D.underIn i)) := by
-  rw [underIn_def, underIn_def, overSlot_reidemeisterOne_castSucc,
+  rw [underIn_eq_ite, underIn_eq_ite, overSlot_reidemeisterOne_castSucc,
     crossing_reidemeisterOne_castSucc, crossing_reidemeisterOne_castSucc,
     orientation_reidemeisterOne_inl]
   split_ifs <;> rfl
@@ -280,7 +280,7 @@ theorem crossing_reidemeisterOne_last (s : Fin 4) :
 /-- Old outgoing under-strand half-edges retain their inclusions. -/
 @[simp] theorem underOut_reidemeisterOne_castSucc (i : Fin n) :
     (D.reidemeisterOne h b).underOut i.castSucc = halfEdgeSuccEquiv n (.inl (D.underOut i)) := by
-  rw [underOut_def, underOut_def, overSlot_reidemeisterOne_castSucc,
+  rw [underOut_eq_ite, underOut_eq_ite, overSlot_reidemeisterOne_castSucc,
     crossing_reidemeisterOne_castSucc, crossing_reidemeisterOne_castSucc,
     orientation_reidemeisterOne_inl]
   split_ifs <;> rfl

@@ -29,6 +29,8 @@ The empty family represents the trivial group, with
 The structural theorem `iteratedTensorProduct_induction` transfers properties preserved by
 binary tensor products to a family indexed by any finite type.
 The constant family gives `tensorPower`, the coordinate Hopf algebra of a finite power of a group.
+A homomorphism from a monoid to the points of a group gives the homomorphism
+`MonoidHom.pointPower` to the points of the power.
 -/
 
 public section
@@ -380,6 +382,7 @@ theorem iteratedTensorProductPointsMulEquiv_mapValue
 
 /-- The components of a point composed with `iteratedTensorProductDesc` are the composites of the
 point with the maps on the factors. -/
+@[simp↓]
 theorem iteratedTensorProductPointsMulEquiv_mapDomain_iteratedTensorProductDesc
     (A : CommAlgCat.{v} R) (H : ι → CommHopfAlgCat.{max u w} R) {L : CommHopfAlgCat.{max u w} R}
     (f : ∀ i, H i ⟶ L) (p : HopfAlgebra.points (R := R) (H := L) A) (i : ι) :
@@ -403,3 +406,38 @@ theorem iteratedTensorProductPointsMulEquiv_symm_mapDomain (A : CommAlgCat.{v} R
     (iteratedTensorProductPointsMulEquiv_mapDomain_iteratedTensorProductDesc R A H φ a i).symm)
 
 end CommHopfAlgCat
+
+/-! ### Tuples of values of a homomorphism to the points of a group -/
+
+namespace MonoidHom
+
+open CommHopfAlgCat
+
+universe u v w
+
+variable {R : Type u} [CommRing R] {A : Type v} [CommRing A] [Algebra R A]
+  {H : CommHopfAlgCat.{max u w} R} {Γ : Type*} [Monoid Γ] (φ : Γ →* WithConv (H →ₐ[R] A))
+  {I : Type*} [Finite I]
+
+variable (I) in
+/-- Let `G` be the affine group with coordinate Hopf algebra `H`, and let `φ` be a homomorphism from
+`Γ` to the group `G(A)`. This is the homomorphism from `I → Γ` to `G^I(A)` that sends a tuple `γ` to
+the point with the components `φ (γ i)`. -/
+noncomputable def pointPower : (I → Γ) →* WithConv (tensorPower R H I →ₐ[R] A) :=
+  (iteratedTensorProductPointsMulEquiv R (CommAlgCat.of R A) fun _ : I ↦ H).symm.toMonoidHom.comp
+    (φ.compLeft I)
+
+/-- The point `φ.pointPower I γ` is the point of the tuple of the `φ (γ i)`. -/
+theorem pointPower_apply (γ : I → Γ) :
+    φ.pointPower I γ = (iteratedTensorProductPointsMulEquiv R (CommAlgCat.of R A)
+      fun _ : I ↦ H).symm fun i ↦ φ (γ i) :=
+  (rfl)
+
+/-- On the factor `i` of the power, the point of a tuple `γ` is the point `φ (γ i)`. -/
+@[simp↓]
+theorem mapDomain_includeFactor_pointPower (γ : I → Γ) (i : I) :
+    BialgHom.mapDomain (includeFactor R (fun _ : I ↦ H) i).hom (φ.pointPower I γ) = φ (γ i) := by
+  rw [pointPower_apply]
+  exact mapDomain_iteratedTensorProductPointsMulEquiv_symm R (CommAlgCat.of R A) _ _ i
+
+end MonoidHom

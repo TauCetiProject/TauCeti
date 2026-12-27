@@ -72,12 +72,12 @@ variable {n : ℕ} (D : OrientedPDCode n) (h : Fin (4 * n)) (b : Bool)
     have h1 : m 1 = m 0 := by
       cases ho : D.orientation h
       · have hu : m 3 = m 0 ^ k * m 1 * (m 0 ^ k)⁻¹ := by
-          simpa [hm, overSlot_def, underIn_def, underOut_def, ho] using hunder
+          simpa [hm, overSlot_def, underIn_eq_ite, underOut_eq_ite, ho] using hunder
         have hz := e3.symm.trans hu
         rw [eq_mul_inv_iff_mul_eq, (Commute.self_zpow (m 0) k).eq] at hz
         exact (mul_left_cancel hz).symm
       · have hu : m 1 = m 0 ^ k * m 3 * (m 0 ^ k)⁻¹ := by
-          simpa [hm, overSlot_def, underIn_def, underOut_def, ho] using hunder
+          simpa [hm, overSlot_def, underIn_eq_ite, underOut_eq_ite, ho] using hunder
         rw [hu, e3, (Commute.zpow_self (m 0) k).mul_inv_cancel]
     fin_cases s <;> first | rfl | exact h1 | exact hover' | exact e3
   · have hover' : m 3 = m 1 := by simpa [hm, overSlot_def] using hover
@@ -85,10 +85,10 @@ variable {n : ℕ} (D : OrientedPDCode n) (h : Fin (4 * n)) (b : Bool)
     have h0 : m 0 = m 1 := by
       cases ho : D.orientation h
       · have hu : m 0 = m 1 ^ k * m 2 * (m 1 ^ k)⁻¹ := by
-          simpa [hm, overSlot_def, underIn_def, underOut_def, ho] using hunder
+          simpa [hm, overSlot_def, underIn_eq_ite, underOut_eq_ite, ho] using hunder
         rw [hu, e2, (Commute.zpow_self (m 1) k).mul_inv_cancel]
       · have hu : m 2 = m 1 ^ k * m 0 * (m 1 ^ k)⁻¹ := by
-          simpa [hm, overSlot_def, underIn_def, underOut_def, ho] using hunder
+          simpa [hm, overSlot_def, underIn_eq_ite, underOut_eq_ite, ho] using hunder
         have hz := e2.symm.trans hu
         rw [eq_mul_inv_iff_mul_eq, (Commute.self_zpow (m 1) k).eq] at hz
         exact (mul_left_cancel hz).symm
@@ -173,7 +173,7 @@ private noncomputable def wirtingerGroupReidemeisterOneInvHom :
     (fun i ↦ by
       induction i using Fin.lastCases with
       | last =>
-        simp only [underOut_def, underIn_def, crossing_reidemeisterOne_last]
+        simp only [underOut_eq_ite, underIn_eq_ite, crossing_reidemeisterOne_last]
         split_ifs <;>
           simp only [reidemeisterOneInvValue_inr, zpow_neg,
             (Commute.zpow_self (D.meridian h) _).mul_inv_cancel]

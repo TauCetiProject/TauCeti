@@ -85,6 +85,9 @@ null-measurable set `s`, the weight `N⁺ - N⁻` counts only preimages in `s`; 
   everywhere measurable.
 * `TauCeti.map_withDensity_abs_det_fderiv_eq_withDensity_encard`: on a set of regular points,
   `f` pushes `|det Df| dx` forward to the fibre-counting density.
+* `TauCeti.setLIntegral_abs_det_fderiv_mul_comp_eq_lintegral_encard_mul`: the area formula for
+  lower integrals on a null-measurable set of points of differentiability, critical points
+  included.
 * `TauCeti.quasiMeasurePreserving_volume_restrict_of_det_fderiv_ne_zero`: on a set of regular
   points, `f` is quasi-measure-preserving, so almost-everywhere statements pull back along `f`.
 * `TauCeti.setIntegral_abs_det_fderiv_smul_comp_eq_integral_ncard_smul`,
@@ -673,6 +676,55 @@ theorem quasiMeasurePreserving_volume_restrict_of_det_fderiv_ne_zero
         (aemeasurable_of_differentiableAt hs hd (withDensity_absolutelyContinuous _ _))).trans ?_⟩
   rw [map_withDensity_abs_det_fderiv_eq_withDensity_encard hs hdet]
   exact withDensity_absolutelyContinuous _ _
+
+/-- **The area formula with multiplicity for lower integrals.** If `f` is differentiable at every
+point of a null-measurable set `s`, then
+`∫⁻_s |det Df(x)| g(f x) dx = ∫⁻ #(s ∩ f⁻¹(y)) g(y) dy` for every almost everywhere measurable
+`g ≥ 0`. The derivative may be singular: the critical points of `f` in `s` contribute nothing to the
+left side, and by Sard's theorem their images are null. -/
+theorem setLIntegral_abs_det_fderiv_mul_comp_eq_lintegral_encard_mul
+    (hs : NullMeasurableSet s volume) (hd : ∀ x ∈ s, DifferentiableAt ℝ f x) {g : E → ℝ≥0∞}
+    (hg : AEMeasurable g volume) :
+    ∫⁻ x in s, ENNReal.ofReal |(fderiv ℝ f x).det| * g (f x) =
+      ∫⁻ y, ((s ∩ f ⁻¹' {y}).encard : ℝ≥0∞) * g y := by
+  have hJ : Measurable fun x ↦ ENNReal.ofReal |(fderiv ℝ f x).det| :=
+    ENNReal.measurable_ofReal.comp (continuous_abs.measurable.comp (measurable_det_fderiv ℝ f))
+  set R := {x | (fderiv ℝ f x).det ≠ 0}
+  have hR : MeasurableSet R :=
+    (measurableSet_eq_fun (measurable_det_fderiv ℝ f) measurable_const).compl
+  have hsR : NullMeasurableSet (s ∩ R) volume := hs.inter hR.nullMeasurableSet
+  have hdet (x : E) (hx : x ∈ s ∩ R) : (fderiv ℝ f x).det ≠ 0 := hx.2
+  -- The image of the critical points is null, so almost every fibre consists of regular points.
+  have hcrit : volume (f '' (s \ R)) = 0 :=
+    addHaar_image_eq_zero_of_det_fderivWithin_eq_zero volume
+      (fun x hx ↦ (hd x hx.1).hasFDerivAt.hasFDerivWithinAt) fun x hx ↦ not_not.1 hx.2
+  have hfib : ∀ᵐ y, (s ∩ R) ∩ f ⁻¹' {y} = s ∩ f ⁻¹' {y} := by
+    filter_upwards [measure_eq_zero_iff_ae_notMem.1 hcrit] with y hy
+    refine Subset.antisymm (inter_subset_inter_left _ inter_subset_left) fun x hx ↦
+      ⟨⟨hx.1, by_contra fun hxR ↦ hy ⟨x, ⟨hx.1, hxR⟩, hx.2⟩⟩, hx.2⟩
+  have hmap := map_withDensity_abs_det_fderiv_eq_withDensity_encard hsR hdet
+  have hfm : AEMeasurable f ((volume.restrict (s ∩ R)).withDensity
+      fun x ↦ ENNReal.ofReal |(fderiv ℝ f x).det|) :=
+    (quasiMeasurePreserving_volume_restrict_of_det_fderiv_ne_zero hsR hdet).aemeasurable.mono_ac
+      (withDensity_absolutelyContinuous _ _)
+  have hgm := hg.mono_ac (withDensity_absolutelyContinuous volume
+    fun y ↦ (((s ∩ R) ∩ f ⁻¹' {y}).encard : ℝ≥0∞))
+  calc
+    _ = ∫⁻ x in s ∩ R, ENNReal.ofReal |(fderiv ℝ f x).det| * g (f x) := by
+      rw [← lintegral_inter_add_sdiff _ s hR, setLIntegral_eq_zero₀
+        (hs.diff hR.nullMeasurableSet) fun x hx ↦ ?_, add_zero]
+      have h0 : (fderiv ℝ f x).det = 0 := not_not.1 hx.2
+      simp [h0]
+    _ = ∫⁻ x, g (f x) ∂(volume.restrict (s ∩ R)).withDensity
+          fun x ↦ ENNReal.ofReal |(fderiv ℝ f x).det| :=
+      (lintegral_withDensity_eq_lintegral_mul_non_measurable _ hJ
+        (.of_forall fun _ ↦ ENNReal.ofReal_lt_top) _).symm
+    _ = ∫⁻ y, (((s ∩ R) ∩ f ⁻¹' {y}).encard : ℝ≥0∞) * g y := by
+      rw [← hmap] at hgm
+      rw [← lintegral_map' hgm hfm, hmap, lintegral_withDensity_eq_lintegral_mul₀
+        (aemeasurable_encard_inter_preimage_singleton hsR hdet) hg]
+      simp only [Pi.mul_apply]
+    _ = _ := lintegral_congr_ae (hfib.mono fun y hy ↦ by simp only [hy])
 
 /-- On a null-measurable set `s` of points where `det Df` does not vanish, if `|det Df| • g ∘ f`
 is integrable on `s`, then the integral of the fibre count of `s` times `‖g‖ₑ` is finite. -/

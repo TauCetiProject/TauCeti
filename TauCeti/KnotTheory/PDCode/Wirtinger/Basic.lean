@@ -118,6 +118,10 @@ noncomputable def circleMeridian (j : Fin D.crossinglessComponentCount) : D.Wirt
 @[simp] theorem mk_of_inl_eq_meridian (h : Fin (4 * n)) :
     PresentedGroup.mk D.wirtingerRels (FreeGroup.of (.inl h)) = D.meridian h := (rfl)
 
+/-- The quotient homomorphism sends a free circle generator to its meridian. -/
+@[simp] theorem mk_of_inr_eq_circleMeridian (j : Fin D.crossinglessComponentCount) :
+    PresentedGroup.mk D.wirtingerRels (FreeGroup.of (.inr j)) = D.circleMeridian j := (rfl)
+
 /-- The two half-edges of an arc have the same meridian. -/
 @[simp] theorem meridian_edgePair (h : Fin (4 * n)) :
     D.meridian (D.edgePair.val h) = D.meridian h := by

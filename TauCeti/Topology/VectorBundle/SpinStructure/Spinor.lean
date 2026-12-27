@@ -148,11 +148,13 @@ pullback, as for a product `S¹ × Y` with a `Spinᶜ` structure pulled back fro
 * `TauCeti.SpinCStructure.cliffordMul_cliffordMul`: the Clifford relation `c(v) c(v) = -‖v‖²`.
 * `TauCeti.SpinCStructure.inner_cliffordMul_left`: `c(v)` is skew-adjoint.
 * `TauCeti.SpinCStructure.norm_cliffordMul`: `‖c(v) ψ‖ = ‖v‖ ‖ψ‖`.
+* `TauCeti.SpinCStructure.bijective_cliffordMul_apply`: for a nonzero `ψ ∈ W^ε_x`, `v ↦ c(v) ψ` is a
+  bijection from `E x` onto `W^{-ε}_x`.
 * `TauCeti.SpinCStructure.halfSpinorFrame_cliffordMul`: read in a frame `p` as vectors of the
   model Clifford module (`TauCeti.SpinCStructure.halfSpinorFrame`), `c(v)` is model Clifford
   multiplication by `κ_p v`.
 * `TauCeti.SpinCStructure.fundamentalLinearMap_determinantModel_apply`: the infinitesimal action of
-  `Spinᶜ(4)` on the determinant model.
+  `Spinᶜ(n)` on the determinant model.
 * `TauCeti.SpinCStructure.trace_fundamentalEnd_halfSpinModel`: the trace of the infinitesimal
   action of `Spinᶜ(4)` on the half-spinors.
 * `TauCeti.SpinCStructure.exteriorPowerHalfSpinorEquiv_ιMulti`: the isomorphism `⋀² W^ε_x ≃ L_x`
@@ -825,6 +827,38 @@ theorem norm_cliffordMul (s : SpinCStructure F E 4) {ε' : ℂ} (hε : ε' = -ε
   rw [cliffordMul_mk, AssociatedBundle.norm_mk, AssociatedBundle.norm_mk,
     Orientation.HalfSpinModel.norm_cliffordMul, LinearIsometryEquiv.norm_map]
 
+/-- **Clifford multiplication on a fixed half-spinor is conformal**:
+`Re⟪c(v) ψ, c(w) ψ⟫ = ⟪v, w⟫ ‖ψ‖²`. -/
+theorem re_inner_cliffordMul_cliffordMul (s : SpinCStructure F E 4) {ε' : ℂ} (hε : ε' = -ε) {x : X}
+    (v w : E x) (ψ : s.halfSpinorBundle o hQ b ρ hρ ε x) :
+    (⟪s.cliffordMul o hQ b ρ hρ hε x v ψ, s.cliffordMul o hQ b ρ hρ hε x w ψ⟫_ℂ).re =
+      ⟪v, w⟫_ℝ * ‖ψ‖ ^ 2 := by
+  have h := re_inner_eq_norm_add_mul_self_sub_norm_mul_self_sub_norm_mul_self_div_two (𝕜 := ℂ)
+    (s.cliffordMul o hQ b ρ hρ hε x v ψ) (s.cliffordMul o hQ b ρ hρ hε x w ψ)
+  rw [← LinearMap.add_apply, ← map_add, norm_cliffordMul, norm_cliffordMul, norm_cliffordMul,
+    RCLike.re_to_complex] at h
+  rw [h, real_inner_eq_norm_add_mul_self_sub_norm_mul_self_sub_norm_mul_self_div_two]
+  ring
+
+/-- **Clifford multiplication on a nonzero half-spinor is bijective**: if `W^ε` has complex rank two
+and `ψ ∈ W^ε_x` is nonzero, then `v ↦ c(v) ψ` is a bijection from `E x` onto `W^{ε'}_x`,
+`ε' = -ε`. -/
+theorem bijective_cliffordMul_apply (s : SpinCStructure F E 4) {ε' : ℂ} (hε : ε' = -ε)
+    (h₂ : finrank ℂ (eigenspace (ρ (chirality Q o)) ε) = 2) {x : X}
+    {ψ : s.halfSpinorBundle o hQ b ρ hρ ε x} (hψ : ψ ≠ 0) :
+    Function.Bijective fun v ↦ s.cliffordMul o hQ b ρ hρ hε x v ψ := by
+  subst hε
+  let κ := (s.vectorFrame b (Classical.arbitrary (s.P x))).toLinearEquiv
+  let f := (s.cliffordMul o hQ b ρ hρ rfl x).flip ψ
+  have hinj : Function.Injective f := (injective_iff_map_eq_zero f).2 fun v hv ↦ by
+    simpa [f, norm_cliffordMul, hψ] using congrArg norm hv
+  have : FiniteDimensional ℝ V := .of_fact_finrank_eq_succ 3
+  have : FiniteDimensional ℝ (E x) := κ.symm.finiteDimensional
+  have : FiniteDimensional ℝ (s.halfSpinorBundle o hQ b ρ hρ (-ε) x) := .trans ℝ ℂ _
+  refine ⟨hinj, (LinearMap.injective_iff_surjective_of_finrank_eq_finrank ?_).1 hinj⟩
+  rw [κ.finrank_eq, (Fact.out : finrank ℝ V = 4), ← finrank_mul_finrank ℝ ℂ,
+    Complex.finrank_real_complex, finrank_halfSpinorBundle, finrank_eigenspace_chirality_neg, h₂]
+
 /-! ### Half-spinors read in a frame -/
 
 /-- A half-spinor at `x` read in the frame `p` of the principal bundle, as a vector of the model
@@ -911,11 +945,21 @@ local notation "IC" => ModelWithCorners.prod 𝓘(ℝ, realSpinLieModel 4) (𝓡
 local notation "detWeight" => ContinuousMonoidHom.groupLieAlgebraWeight IC
   (spinCGroup.detContinuousMonoidHom (realCliffordForm 4 0) hpos)
 
-/-- **The infinitesimal action on the determinant model**: `ξ` acts by multiplication by `i` times
-the real weight `Im (ι_* (d det ξ))` of the determinant character. -/
-theorem fundamentalLinearMap_determinantModel_apply (ξ : GroupLieAlgebra IC SpinC)
-    (z : DeterminantModel 4) :
-    fundamentalLinearMap IC SpinC (DeterminantModel 4) ξ z = detWeight ξ • Complex.I • z :=
+/-- **The infinitesimal action on the determinant model**: `ξ` in the Lie algebra of `Spinᶜ(n)` acts
+by multiplication by `i` times the real weight `Im (ι_* (d det ξ))` of the determinant character. -/
+theorem fundamentalLinearMap_determinantModel_apply {n : ℕ} [NeZero n]
+    (ξ : GroupLieAlgebra (ModelWithCorners.prod 𝓘(ℝ, realSpinLieModel n) (𝓡 1))
+      (spinCGroup (realCliffordForm n 0)
+        (QuadraticMap.Nondegenerate.ne_zero (nondegenerate_realCliffordForm n 0))))
+    (z : DeterminantModel n) :
+    fundamentalLinearMap (ModelWithCorners.prod 𝓘(ℝ, realSpinLieModel n) (𝓡 1))
+        (spinCGroup (realCliffordForm n 0)
+          (QuadraticMap.Nondegenerate.ne_zero (nondegenerate_realCliffordForm n 0)))
+        (DeterminantModel n) ξ z =
+      (spinCGroup.detContinuousMonoidHom (realCliffordForm n 0)
+        (QuadraticMap.Nondegenerate.ne_zero
+          (nondegenerate_realCliffordForm n 0))).groupLieAlgebraWeight
+        (ModelWithCorners.prod 𝓘(ℝ, realSpinLieModel n) (𝓡 1)) ξ • Complex.I • z :=
   ContinuousMonoidHom.fundamentalLinearMap_apply_eq_groupLieAlgebraWeight_smul _
     (fun g w ↦ by
       rw [DeterminantModel.smul_eq_det_smul, spinCGroup.detContinuousMonoidHom_apply]) ξ z
