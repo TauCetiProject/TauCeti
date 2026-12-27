@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Normed.Lp.PiLp
 public import TauCeti.Topology.MetricSpace.Coarse.Embedding
 public import TauCeti.Topology.MetricSpace.Coarse.LocallyFinite
+import TauCeti.Analysis.Normed.Lp.PiLp.Basic
 
 /-!
 # Coarse geometry of finite ℓᵖ products
@@ -38,28 +39,40 @@ theorem isUniformlyLocallyFinite_piLp_one_int (ι : Type*) [Fintype ι] :
     IsUniformlyLocallyFinite (PiLp 1 fun _ : ι => ℤ) :=
   IsUniformlyLocallyFinite.piLp 1 fun _ => isUniformlyLocallyFinite_int
 
-/-- The inclusion of a coordinate axis in an integer lattice is a coarse equivalence
-exactly when there is only one coordinate. -/
-theorem isCoarseEquivalence_piLp_single_int_iff [DecidableEq ι] (p : ENNReal)
+/-- In a finite power of an unbounded seminormed additive group, a coordinate inclusion
+is a coarse equivalence exactly when the index type is a singleton. -/
+@[simp]
+theorem isCoarseEquivalence_piLp_single_iff [DecidableEq ι] {E : Type*}
+    [SeminormedAddCommGroup E] (hu : ∀ D : ℝ, ∃ x : E, D < ‖x‖) (p : ENNReal)
     [Fact (1 ≤ p)] (i : ι) :
-    IsCoarseEquivalence (PiLp.single (β := fun _ : ι => ℤ) p i) ↔ Subsingleton ι := by
+    IsCoarseEquivalence (PiLp.single (β := fun _ : ι => E) p i) ↔ Subsingleton ι := by
   constructor
   · intro h
     obtain ⟨D, hD⟩ := h.exists_dist_le
     have heq (j : ι) : j = i := by
       by_contra hji
-      obtain ⟨n, hn⟩ := exists_nat_gt D
-      obtain ⟨m, hm⟩ := hD (PiLp.single (β := fun _ : ι => ℤ) p j (n : ℤ))
+      obtain ⟨n, hn⟩ := hu D
+      obtain ⟨m, hm⟩ := hD (PiLp.single (β := fun _ : ι => E) p j n)
       have hle := (PiLp.dist_apply_le _ _ j).trans hm
       exact hn.not_ge (by simpa [hji, dist_eq_norm] using hle)
-    exact ⟨fun j k => (heq j).trans (heq k).symm⟩
+    exact subsingleton_of_forall_eq i heq
   · intro h
-    have hi : Isometry (PiLp.single (β := fun _ : ι => ℤ) p i) :=
+    have hi : Isometry (PiLp.single (β := fun _ : ι => E) p i) :=
       fun _ _ => PiLp.edist_single_same _ _ _ _ _
     refine isCoarseEquivalence_iff.mpr ⟨hi.isCoarseEmbedding, 0, fun y => ⟨y i, ?_⟩⟩
-    have hy : PiLp.single (β := fun _ : ι => ℤ) p i (y i) = y := by
-      ext j
-      rw [h.elim j i, PiLp.single_eq_same]
+    let : Unique ι := uniqueOfSubsingleton i
+    have hy : PiLp.single (β := fun _ : ι => E) p i (y i) = y := (PiLp.unique_single y).symm
     simp [hy]
+
+/-- The inclusion of a coordinate axis in an integer lattice is a coarse equivalence
+exactly when there is only one coordinate. -/
+@[simp]
+theorem isCoarseEquivalence_piLp_single_int_iff [DecidableEq ι] (p : ENNReal)
+    [Fact (1 ≤ p)] (i : ι) :
+    IsCoarseEquivalence (PiLp.single (β := fun _ : ι => ℤ) p i) ↔ Subsingleton ι := by
+  refine isCoarseEquivalence_piLp_single_iff (E := ℤ) ?_ p i
+  intro D
+  obtain ⟨n, hn⟩ := exists_nat_gt D
+  exact ⟨n, by simpa using hn⟩
 
 end Metric
