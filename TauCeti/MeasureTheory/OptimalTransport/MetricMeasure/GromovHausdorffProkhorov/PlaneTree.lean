@@ -40,6 +40,8 @@ are points.
 
 ## Main statements
 
+* `TauCeti.height_scaledTreeClass`: the height of the class of `t`, with edges of length `|a|`, is
+  `|a|` times the height of `t`.
 * `TauCeti.ScaledTree.levyProkhorovEDist_map_toCodedTree_mass_le`: the Lévy–Prokhorov distance
   between the two measures is at most `a`.
 * `TauCeti.rootedGHPEDist_scaledTree_codedTree_le`,
@@ -220,6 +222,13 @@ theorem forgetRoot_scaledTreeClass (t : PlaneTree α) (a : ℝ) :
     (scaledTreeClass t a).forgetRoot =
       toGHPSpace (ScaledTree t a) (ScaledTree.uniformVertex t a) := by
   rw [scaledTreeClass_def, RootedGHPSpace.forgetRoot_toRootedGHPSpace]
+
+/-- The height of the class of the plane tree `t`, with edges of length `|a|`, is `|a|` times the
+height of `t`. -/
+@[simp]
+theorem height_scaledTreeClass (t : PlaneTree α) (a : ℝ) :
+    (scaledTreeClass t a).height = |a| * t.height := by
+  rw [scaledTreeClass_def, RootedGHPSpace.height_toRootedGHPSpace, ScaledTree.iSup_dist_root]
 
 /-- With edges of length `0`, every plane tree has the class of a point. -/
 @[simp]
