@@ -7,8 +7,8 @@ module
 
 public import Mathlib.CategoryTheory.Monoidal.Braided.Basic
 public import TauCeti.Algebra.TemperleyLieb.Category.ParityTwist
-public import TauCeti.CategoryTheory.Monoidal.Braided.InvolutionTwist
 import Mathlib.Tactic.LinearCombination
+import TauCeti.CategoryTheory.GradedObject.Twisted.ParityCocycle
 import TauCeti.CategoryTheory.Monoidal.Braided.Basic
 
 /-!
@@ -48,37 +48,11 @@ open CategoryTheory MonoidalCategory
 
 namespace TauCeti.TLCat
 
+open GradedObject
+
 universe u
 
 variable {R : Type u} [CommRing R] {δ : R}
-
-/-- The scalar `s` for `n` and `m` odd, and `1` otherwise. -/
-private def oddScalar (s : R) (n m : ℕ) : R := if Even n ∨ Even m then 1 else s
-
-private theorem oddScalar_comm (s : R) (n m : ℕ) : oddScalar s n m = oddScalar s m n := by
-  simp only [oddScalar, or_comm]
-
-private theorem oddScalar_congr (s : R) {n n' m m' : ℕ} (h₁ : Even (n + n'))
-    (h₂ : Even (m + m')) : oddScalar s n m = oddScalar s n' m' := by
-  rw [Nat.even_add] at h₁ h₂
-  simp only [oddScalar, h₁, h₂]
-
-private theorem oddScalar_mul (s t : R) (n m : ℕ) :
-    oddScalar s n m * oddScalar t n m = oddScalar (s * t) n m := by
-  unfold oddScalar
-  split_ifs <;> simp
-
-private theorem oddScalar_one (n m : ℕ) : oddScalar (1 : R) n m = 1 := by
-  simp [oddScalar]
-
-/-- The hexagon identity for the scalars: `(n, m) ↦ oddScalar s n m` and the 3-cocycle
-`(-1) ^ (a * b * c)` form an abelian 3-cocycle of `ℤ/2`. -/
-private theorem oddScalar_hexagon {s : R} (hs : s ^ 2 = -1) (n m k : ℕ) :
-    (-1) ^ (n * m * k) * oddScalar s n (m + k) * (-1) ^ (m * k * n) =
-      oddScalar s n m * (-1) ^ (m * n * k) * oddScalar s n k := by
-  have hs' : s * s = -1 := by rw [← sq, hs]
-  simp only [neg_one_pow_eq_ite, oddScalar, Nat.even_mul, Nat.even_add]
-  by_cases hn : Even n <;> by_cases hm : Even m <;> by_cases hk : Even k <;> simp [hn, hm, hk, hs']
 
 section Braided
 
@@ -92,14 +66,14 @@ private theorem scaled_natural_left (s : R) {X Y : TLCat R δ} (f : X ⟶ Y) (Z 
     f ▷ Z ≫ scaled s Y Z = scaled s X Z ≫ Z ◁ f := by
   by_cases h : Even (X.as + Y.as)
   · rw [scaled, scaled, Linear.comp_smul, Linear.smul_comp,
-      BraidedCategory.braiding_naturality_left, oddScalar_congr s h (Even.add_self Z.as)]
+      BraidedCategory.braiding_naturality_left, oddScalar_congr s (Nat.even_add.mp h) Iff.rfl]
   · simp [hom_eq_zero_of_not_even h f]
 
 private theorem scaled_natural_right (s : R) (X : TLCat R δ) {Y Z : TLCat R δ} (f : Y ⟶ Z) :
     X ◁ f ≫ scaled s X Z = scaled s X Y ≫ f ▷ X := by
   by_cases h : Even (Y.as + Z.as)
   · rw [scaled, scaled, Linear.comp_smul, Linear.smul_comp,
-      BraidedCategory.braiding_naturality_right, oddScalar_congr s (Even.add_self X.as) h]
+      BraidedCategory.braiding_naturality_right, oddScalar_congr s Iff.rfl (Nat.even_add.mp h)]
   · simp [hom_eq_zero_of_not_even h f]
 
 /-- The braiding of `TLCat R δ` multiplied by `s` on odd tensor odd, as an isomorphism, for `s` with
@@ -109,11 +83,10 @@ private noncomputable def scaledIso {s t : R} (h : s * t = 1) (X Y : TLCat R δ)
   hom := scaled s X Y
   inv := oddScalar t X.as Y.as • (β_ X Y).inv
   hom_inv_id := by
-    rw [scaled, Linear.smul_comp, Linear.comp_smul, smul_smul, oddScalar_mul, h, oddScalar_one,
-      one_smul, Iso.hom_inv_id]
+    have h' : t * s = 1 := by rw [mul_comm, h]
+    simp [scaled, smul_smul, ← oddScalar_mul, h']
   inv_hom_id := by
-    rw [scaled, Linear.smul_comp, Linear.comp_smul, smul_smul, mul_comm, oddScalar_mul, h,
-      oddScalar_one, one_smul, Iso.inv_hom_id]
+    simp [scaled, smul_smul, ← oddScalar_mul, h]
 
 /-- The inverse is the reverse braiding multiplied by `t` on odd tensor odd. -/
 private theorem scaledIso_inv {s t : R} (h : s * t = 1) (X Y : TLCat R δ) :
@@ -179,7 +152,8 @@ objects. -/
 theorem parityTwistBraidedCategory_braiding_hom (X Y : TLCat R δ) :
     ((parityTwistBraidedCategory δ hs).braiding X Y).hom =
       (if Even X.as ∨ Even Y.as then 1 else s) • (β_ X Y).hom :=
-  (rfl)
+  -- The braiding is defined with the scalar `oddScalar`.
+  congrArg (· • (β_ X Y).hom) (oddScalar_def s X.as Y.as)
 
 /-- The inverse braiding of the parity twist is that of `TLCat R δ`, multiplied by `-s`, which is
 the inverse of `s`, on two odd objects. -/
@@ -187,7 +161,8 @@ the inverse of `s`, on two odd objects. -/
 theorem parityTwistBraidedCategory_braiding_inv (X Y : TLCat R δ) :
     ((parityTwistBraidedCategory δ hs).braiding X Y).inv =
       (if Even X.as ∨ Even Y.as then 1 else -s) • (β_ X Y).inv :=
-  (rfl)
+  -- The braiding is defined with the scalar `oddScalar`.
+  congrArg (· • (β_ X Y).inv) (oddScalar_def (-s) X.as Y.as)
 
 /-- The braiding of the parity twist is that of `TLCat R δ` if the first object is even. -/
 theorem parityTwistBraidedCategory_braiding_hom_of_even_left {X : TLCat R δ} (hX : Even X.as)

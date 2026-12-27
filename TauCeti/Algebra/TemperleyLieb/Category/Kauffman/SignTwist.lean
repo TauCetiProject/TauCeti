@@ -65,8 +65,8 @@ theorem signFunctorOfAddEqZero_map_kauffmanBraiding_one_one :
     Units.inv_eq_of_mul_eq_one_right (by linear_combination -hs)
   have key : signEquivOfAddEqZero h 2 (crossing δ ((s * A : Rˣ) : R) (↑(s * A)⁻¹ : R) 0) =
       (s : R) • crossing δ' (A : R) (↑A⁻¹ : R) 0 := by
-    rw [signEquivOfAddEqZero_crossing, crossing_def, crossing_def, smul_add, smul_smul, smul_smul,
-      mul_inv, Units.val_mul, Units.val_mul, hinv, neg_mul, neg_neg]
+    rw [signEquivOfAddEqZero_crossing]
+    simp only [crossing_def, smul_add, smul_smul, mul_inv, Units.val_mul, hinv, neg_mul, neg_neg]
   rw [Units.kauffmanBraiding_one_one_eq_crossing _ 0,
     Units.kauffmanBraiding_one_one_eq_crossing hA 0]
   -- `of 2` is `of 1 ⊗ of 1`, by definition (`tensorObj_of`).
