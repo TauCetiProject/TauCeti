@@ -9,8 +9,8 @@ public import Mathlib.Algebra.Ring.NegOnePow
 public import Mathlib.Analysis.SpecialFunctions.Complex.Circle
 public import TauCeti.Dynamics.Billiard.PolygonalTable.InteriorAngle
 public import TauCeti.Dynamics.Billiard.PolygonalTable.KatokZemlyakov
+import TauCeti.Algebra.Order.Ring.Abs.Sign
 import TauCeti.Algebra.Ring.Int.Parity
-import TauCeti.Algebra.Ring.NegOnePow.Abs
 import TauCeti.Analysis.Complex.Angle
 import TauCeti.Dynamics.Billiard.PolygonalTable.Unfolding
 import TauCeti.Topology.Algebra.Module.AddSMul
@@ -33,19 +33,19 @@ with total angle `2n · α = 2π m`.
 ## Main definitions
 
 * `TauCeti.PolygonalTable.wedgeIsometry`: the isometry `w_j`.
-* `TauCeti.PolygonalTable.IsVertexNhd`: the radii of the discs about a vertex in which the table is
-  a sector and which meet only the sides through the vertex.
+* `TauCeti.PolygonalTable.IsVertexRadius`: the radii of the discs about a vertex in which the table
+  is a sector and which meet only the sides through the vertex.
 
 ## Main results
 
 * `TauCeti.PolygonalTable.wedgeIsometry_eq_iff`: `w_i = w_j` exactly when `2n ∣ i - j`.
-* `TauCeti.PolygonalTable.exists_isVertexNhd`: small radii have this property.
-* `TauCeti.PolygonalTable.IsVertexNhd.mem_isotropy_iff_exists_wedgeIsometry`: the isotropy group
+* `TauCeti.PolygonalTable.exists_isVertexRadius`: small radii have this property.
+* `TauCeti.PolygonalTable.IsVertexRadius.mem_isotropy_iff_exists_wedgeIsometry`: the isotropy group
   of a vertex consists of the `w_j`.
-* `TauCeti.PolygonalTable.IsVertexNhd.natCard_isotropy`: it has order `2n`.
-* `TauCeti.PolygonalTable.IsVertexNhd.isotropy_eq_bot`,
-  `TauCeti.PolygonalTable.IsVertexNhd.mem_isotropy_iff`: the isotropy groups of the other points of
-  such a disc.
+* `TauCeti.PolygonalTable.IsVertexRadius.natCard_isotropy`: it has order `2n`.
+* `TauCeti.PolygonalTable.IsVertexRadius.isotropy_eq_bot_of_abs_lt`,
+  `TauCeti.PolygonalTable.IsVertexRadius.mem_isotropy_iff_eq_one_or_eq_conjReflection`:
+  the isotropy groups of the other points of such a disc.
 
 ## References
 
@@ -181,7 +181,7 @@ variable {T : PolygonalTable}
 `α`, if in the disc of radius `ρ` about `v` the table is the sector with vertex `v`, bisector `u`
 and opening `α`, and if the disc meets only sides through `v` and contains no vertex other than
 `v`. -/
-structure IsVertexNhd (T : PolygonalTable) (v : ℂ) (u : Circle) (α ρ : ℝ) : Prop where
+structure IsVertexRadius (T : PolygonalTable) (v : ℂ) (u : Circle) (α ρ : ℝ) : Prop where
   /-- A vertex radius is positive. -/
   pos : 0 < ρ
   /-- The opening of the sector lies in `(0, 2π)`. -/
@@ -198,8 +198,8 @@ structure IsVertexNhd (T : PolygonalTable) (v : ℂ) (u : Circle) (α ρ : ℝ) 
 
 /-- **Around every point of the frontier of a table there are vertex radii**, for its interior
 angle. -/
-theorem exists_isVertexNhd {v : ℂ} (hv : v ∈ frontier T.carrier) :
-    ∃ u ρ, T.IsVertexNhd v u (T.interiorAngle v) ρ := by
+theorem exists_isVertexRadius {v : ℂ} (hv : v ∈ frontier T.carrier) :
+    ∃ u ρ, T.IsVertexRadius v u (T.interiorAngle v) ρ := by
   obtain ⟨u, hu⟩ := exists_isSectorAt_interiorAngle hv
   have h₁ : ∀ᶠ z in 𝓝 v, ∀ t : T.Side, z ∈ T.side t → v ∈ T.side t := by
     refine eventually_all.2 fun t => ?_
@@ -233,53 +233,47 @@ private theorem sideReflection_eq_conjReflection {s : T.Side} {r α : ℝ} {ε :
     push_cast
     ring
 
-namespace IsVertexNhd
+namespace IsVertexRadius
 
 variable {v : ℂ} {u : Circle} {α ρ : ℝ}
 
 /-- Half the opening of the sector at a vertex lies in `(0, π)`. -/
-theorem half_mem_Ioo (h : T.IsVertexNhd v u α ρ) : α / 2 ∈ Ioo 0 π :=
+theorem half_mem_Ioo (h : T.IsVertexRadius v u α ρ) : α / 2 ∈ Ioo 0 π :=
   ⟨half_pos h.mem_Ioo.1, by linarith [h.mem_Ioo.2]⟩
 
 /-- If the opening is `π m / n`, then `m` and `n` are not `0`. -/
-theorem ne_zero_and_ne_zero (h : T.IsVertexNhd v u α ρ) {m n : ℕ} (hα : α = π * m / n) :
+theorem ne_zero_and_ne_zero (h : T.IsVertexRadius v u α ρ) {m n : ℕ} (hα : α = π * m / n) :
     m ≠ 0 ∧ n ≠ 0 := by
   constructor <;> rintro rfl <;> simpa [hα] using h.mem_Ioo.1
 
 /-- An angle at most `α / 2` lies in `(-π, π]`. -/
-theorem mem_Ioc_of_abs_le (h : T.IsVertexNhd v u α ρ) {β : ℝ} (hβ : |β| ≤ α / 2) :
+theorem mem_Ioc_of_abs_le (h : T.IsVertexRadius v u α ρ) {β : ℝ} (hβ : |β| ≤ α / 2) :
     β ∈ Ioc (-π) π :=
   have h₁ := h.half_mem_Ioo.2
   ⟨by linarith [(abs_le.1 hβ).1], by linarith [(abs_le.1 hβ).2]⟩
 
-/-- A point with polar radius less than the vertex radius lies in the disc. -/
-theorem add_mul_exp_mem_ball {r : ℝ} (hr : r ∈ Ico 0 ρ) (β : ℝ) :
-    v + r * (u * Circle.exp β : Circle) ∈ ball v ρ := by
-  rw [mem_ball_iff_norm, Complex.norm_add_mul_exp_sub v u hr.1]
-  exact hr.2
-
 /-- The points `v + r u e^{iβ}` with `0 ≤ r < ρ` and `|β| ≤ α / 2` lie in the table. -/
-theorem add_mul_exp_mem_carrier (h : T.IsVertexNhd v u α ρ) {r β : ℝ} (hr : r ∈ Ico 0 ρ)
+theorem add_mul_exp_mem_carrier (h : T.IsVertexRadius v u α ρ) {r β : ℝ} (hr : r ∈ Ico 0 ρ)
     (hβ : |β| ≤ α / 2) : v + r * (u * Circle.exp β : Circle) ∈ T.carrier := by
-  refine (h.mem_carrier_iff _ (add_mul_exp_mem_ball hr β)).2 ?_
+  refine (h.mem_carrier_iff _ (Complex.add_mul_exp_mem_ball v u hr β)).2 ?_
   rcases hr.1.eq_or_lt with rfl | hr0
   · simpa using h.half_mem_Ioo.1.le
   · rwa [Complex.arg_add_mul_exp_sub_div v u hr0 (h.mem_Ioc_of_abs_le hβ)]
 
 /-- The centre of the disc is a point of the table. -/
-theorem mem_carrier (h : T.IsVertexNhd v u α ρ) : v ∈ T.carrier := by
+theorem mem_carrier (h : T.IsVertexRadius v u α ρ) : v ∈ T.carrier := by
   simpa using h.add_mul_exp_mem_carrier (r := 0) (β := 0) ⟨le_rfl, h.pos⟩
     (by simpa using h.half_mem_Ioo.1.le)
 
 /-- The isotropy groups in the disc are contained in that of its centre. -/
-theorem isotropy_le (h : T.IsVertexNhd v u α ρ) {x : T.carrier} (hx : (x : ℂ) ∈ ball v ρ) :
+theorem isotropy_le (h : T.IsVertexRadius v u α ρ) {x : T.carrier} (hx : (x : ℂ) ∈ ball v ρ) :
     T.mirrorStructure.isotropy x ≤ T.mirrorStructure.isotropy ⟨v, h.mem_carrier⟩ :=
   T.mirrorStructure.isotropy_le_iff.2 fun t ht =>
     T.mirrorStructure.reflection_mem_isotropy (mem_mirror_mirrorStructure.2
       (h.mem_side_of_mem_side x hx t (mem_mirror_mirrorStructure.1 ht)))
 
 /-- The isotropy group of a point `x` of the disc fixes the vector `x - v`. -/
-theorem apply_sub_eq_of_mem_isotropy (h : T.IsVertexNhd v u α ρ) {x : T.carrier}
+theorem apply_sub_eq_of_mem_isotropy (h : T.IsVertexRadius v u α ρ) {x : T.carrier}
     (hx : (x : ℂ) ∈ ball v ρ) {k : T.reflectionGroup} (hk : k ∈ T.mirrorStructure.isotropy x) :
     (k : ℂ ≃ₗᵢ[ℝ] ℂ) (x - v) = x - v := by
   let H : Subgroup T.reflectionGroup :=
@@ -297,36 +291,37 @@ theorem apply_sub_eq_of_mem_isotropy (h : T.IsVertexNhd v u α ρ) {x : T.carrie
   exact hle hk
 
 /-- The points of the disc inside the open sector lie in one copy of the table only. -/
-theorem isotropy_eq_bot (h : T.IsVertexNhd v u α ρ) {x : T.carrier} {r β : ℝ} (hr : r ∈ Ioo 0 ρ)
-    (hβ : |β| < α / 2) (hx : (x : ℂ) = v + r * (u * Circle.exp β : Circle)) :
+theorem isotropy_eq_bot_of_abs_lt (h : T.IsVertexRadius v u α ρ) {x : T.carrier} {r β : ℝ}
+    (hr : r ∈ Ioo 0 ρ) (hβ : |β| < α / 2) (hx : (x : ℂ) = v + r * (u * Circle.exp β : Circle)) :
     T.mirrorStructure.isotropy x = ⊥ := by
   refine isotropy_mirrorStructure_eq_bot_of_mem_interior ?_
   have hr' : r ∈ Ico 0 ρ := ⟨hr.1.le, hr.2⟩
   have harg := Complex.arg_add_mul_exp_sub_div v u hr.1 (h.mem_Ioc_of_abs_le hβ.le)
-  rw [hx, h.mem_interior_iff _ (add_mul_exp_mem_ball hr' β), harg]
+  rw [hx, h.mem_interior_iff _ (Complex.add_mul_exp_mem_ball v u hr' β), harg]
   · exact hβ
   · exact Complex.add_mul_exp_ne v u hr.1.ne' β
 
 /-- The points of the disc on the sides of the sector lie on the frontier of the table. -/
-theorem add_mul_exp_mem_frontier (h : T.IsVertexNhd v u α ρ) {r β : ℝ} (hr : r ∈ Ioo 0 ρ)
+theorem add_mul_exp_mem_frontier (h : T.IsVertexRadius v u α ρ) {r β : ℝ} (hr : r ∈ Ioo 0 ρ)
     (hβ : |β| = α / 2) : v + r * (u * Circle.exp β : Circle) ∈ frontier T.carrier := by
   have hr' : r ∈ Ico 0 ρ := ⟨hr.1.le, hr.2⟩
   rw [mem_frontier_iff_notMem_interior (h.add_mul_exp_mem_carrier hr' hβ.le),
-    h.mem_interior_iff _ (add_mul_exp_mem_ball hr' β) (Complex.add_mul_exp_ne v u hr.1.ne' β),
+    h.mem_interior_iff _ (Complex.add_mul_exp_mem_ball v u hr' β)
+      (Complex.add_mul_exp_ne v u hr.1.ne' β),
     Complex.arg_add_mul_exp_sub_div v u hr.1 (h.mem_Ioc_of_abs_le hβ.le), hβ]
   exact lt_irrefl _
 
 /-- At the points of the disc on the side of the sector at angle `ε α / 2`, `ε = ±1`, the isotropy
 group consists of the identity and the reflection in this side. -/
-theorem mem_isotropy_iff (h : T.IsVertexNhd v u α ρ) {x : T.carrier} {r : ℝ} {ε : ℤ}
-    (hε : ε = 1 ∨ ε = -1) (hr : r ∈ Ioo 0 ρ)
+theorem mem_isotropy_iff_eq_one_or_eq_conjReflection (h : T.IsVertexRadius v u α ρ)
+    {x : T.carrier} {r : ℝ} {ε : ℤ} (hε : ε = 1 ∨ ε = -1) (hr : r ∈ Ioo 0 ρ)
     (hx : (x : ℂ) = v + r * (u * Circle.exp (ε * (α / 2)) : Circle)) {k : T.reflectionGroup} :
     k ∈ T.mirrorStructure.isotropy x ↔
       k = 1 ∨ (k : ℂ ≃ₗᵢ[ℝ] ℂ) = conjReflection (u ^ 2 * Circle.exp (ε * α)) := by
   have hr' : r ∈ Ico 0 ρ := ⟨hr.1.le, hr.2⟩
   have hβ : |(ε : ℝ) * (α / 2)| = α / 2 := by
     rcases hε with rfl | rfl <;> simp [h.half_mem_Ioo.1.le]
-  have hxb : (x : ℂ) ∈ ball v ρ := hx ▸ add_mul_exp_mem_ball hr' _
+  have hxb : (x : ℂ) ∈ ball v ρ := hx ▸ Complex.add_mul_exp_mem_ball v u hr' _
   have hxv : (x : ℂ) ≠ v := hx ▸ Complex.add_mul_exp_ne v u hr.1.ne' _
   have hf : (x : ℂ) ∈ frontier T.carrier := hx ▸ h.add_mul_exp_mem_frontier hr hβ
   obtain ⟨s, hs, -⟩ := T.existsUnique_mem_sideInterior hf
@@ -342,14 +337,14 @@ theorem mem_isotropy_iff (h : T.IsVertexNhd v u α ρ) {x : T.carrier} {r : ℝ}
 
 /-- The reflection in the side of the sector at angle `ε α / 2` lies in the isotropy group of the
 vertex. -/
-private theorem exists_mem_isotropy_eq_conjReflection (h : T.IsVertexNhd v u α ρ) {ε : ℤ}
+private theorem exists_mem_isotropy_eq_conjReflection (h : T.IsVertexRadius v u α ρ) {ε : ℤ}
     (hε : ε = 1 ∨ ε = -1) : ∃ k ∈ T.mirrorStructure.isotropy ⟨v, h.mem_carrier⟩,
       (k : ℂ ≃ₗᵢ[ℝ] ℂ) = conjReflection (u ^ 2 * Circle.exp (ε * α)) := by
   have hr : ρ / 2 ∈ Ioo 0 ρ := ⟨half_pos h.pos, half_lt_self h.pos⟩
   have hβ : |(ε : ℝ) * (α / 2)| = α / 2 := by
     rcases hε with rfl | rfl <;> simp [h.half_mem_Ioo.1.le]
   have hxT := h.add_mul_exp_mem_carrier ⟨hr.1.le, hr.2⟩ hβ.le
-  have hxb := add_mul_exp_mem_ball (v := v) (u := u) (ρ := ρ) ⟨hr.1.le, hr.2⟩ (ε * (α / 2))
+  have hxb := Complex.add_mul_exp_mem_ball v u ⟨hr.1.le, hr.2⟩ (ε * (α / 2))
   have hf := h.add_mul_exp_mem_frontier hr hβ
   rw [T.frontier_eq_iUnion_side, mem_iUnion] at hf
   obtain ⟨s, hs⟩ := hf
@@ -357,11 +352,12 @@ private theorem exists_mem_isotropy_eq_conjReflection (h : T.IsVertexNhd v u α 
   have hk : T.mirrorStructure.reflection s ∈ T.mirrorStructure.isotropy ⟨_, hxT⟩ :=
     T.mirrorStructure.reflection_mem_isotropy (mem_mirror_mirrorStructure.2 hs)
   exact ⟨_, h.isotropy_le hxb hk,
-    ((h.mem_isotropy_iff hε hr rfl).1 hk).resolve_left (reflection_mirrorStructure_ne_one s)⟩
+    ((h.mem_isotropy_iff_eq_one_or_eq_conjReflection hε hr rfl).1 hk).resolve_left
+      (reflection_mirrorStructure_ne_one s)⟩
 
 /-- The reflection in a side through the vertex is the reflection in one of the sides of the
 sector. -/
-private theorem exists_sideReflection_eq (h : T.IsVertexNhd v u α ρ) {t : T.Side}
+private theorem exists_sideReflection_eq (h : T.IsVertexRadius v u α ρ) {t : T.Side}
     (ht : v ∈ T.side t) : ∃ ε : ℤ, (ε = 1 ∨ ε = -1) ∧
       Billiard.sideReflection t.direction = conjReflection (u ^ 2 * Circle.exp (ε * α)) := by
   -- a point of the side in the disc, other than `v`
@@ -390,7 +386,7 @@ private theorem exists_sideReflection_eq (h : T.IsVertexNhd v u α ρ) {t : T.Si
   rwa [← sub_eq_iff_eq_add'.2 h₄]
 
 /-- **Every wedge isometry lies in the isotropy group of the vertex.** -/
-theorem exists_mem_isotropy_eq_wedgeIsometry (h : T.IsVertexNhd v u α ρ) (j : ℤ) :
+theorem exists_mem_isotropy_eq_wedgeIsometry (h : T.IsVertexRadius v u α ρ) (j : ℤ) :
     ∃ k ∈ T.mirrorStructure.isotropy ⟨v, h.mem_carrier⟩,
       (k : ℂ ≃ₗᵢ[ℝ] ℂ) = wedgeIsometry u α j := by
   have step {j : ℤ} {ε : ℤ} (hε : ε = 1 ∨ ε = -1)
@@ -413,7 +409,7 @@ theorem exists_mem_isotropy_eq_wedgeIsometry (h : T.IsVertexNhd v u α ρ) (j : 
     rwa [Units.val_neg, mul_neg, Int.units_coe_mul_self, ← sub_eq_add_neg] at this
 
 /-- **The isotropy group of a vertex consists of the wedge isometries.** -/
-theorem mem_isotropy_iff_exists_wedgeIsometry (h : T.IsVertexNhd v u α ρ)
+theorem mem_isotropy_iff_exists_wedgeIsometry (h : T.IsVertexRadius v u α ρ)
     {k : T.reflectionGroup} : k ∈ T.mirrorStructure.isotropy ⟨v, h.mem_carrier⟩ ↔
       ∃ j : ℤ, (k : ℂ ≃ₗᵢ[ℝ] ℂ) = wedgeIsometry u α j := by
   constructor
@@ -442,7 +438,7 @@ theorem mem_isotropy_iff_exists_wedgeIsometry (h : T.IsVertexNhd v u α ρ)
 
 /-- **The isotropy group of a vertex with angle `π m / n`, in lowest terms, has order `2n`**: this
 is the number of copies of the table around a point of the surface over the vertex. -/
-theorem natCard_isotropy (h : T.IsVertexNhd v u α ρ) {m n : ℕ} (hmn : m.Coprime n)
+theorem natCard_isotropy (h : T.IsVertexRadius v u α ρ) {m n : ℕ} (hmn : m.Coprime n)
     (hα : α = π * m / n) :
     Nat.card (T.mirrorStructure.isotropy ⟨v, h.mem_carrier⟩) = 2 * n := by
   have hn := (h.ne_zero_and_ne_zero hα).2
@@ -471,6 +467,6 @@ theorem natCard_isotropy (h : T.IsVertexNhd v u α ρ) {m n : ℕ} (hmn : m.Copr
       exact ⟨-(j / (2 * n)), by have := Int.emod_add_mul_ediv j (2 * n); linear_combination this⟩
   rw [← Nat.card_congr (Equiv.ofBijective _ hbij), Nat.card_fin]
 
-end IsVertexNhd
+end IsVertexRadius
 
 end TauCeti.PolygonalTable

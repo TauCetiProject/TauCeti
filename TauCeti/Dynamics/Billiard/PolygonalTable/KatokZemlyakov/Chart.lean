@@ -47,6 +47,8 @@ translations. The reflection group may be infinite in this file.
   of a side are such sets.
 * `TauCeti.PolygonalTable.sideChart_point`, `TauCeti.PolygonalTable.sideChart_point_mul_reflection`:
   the values of the chart at a side on its two copies.
+* `TauCeti.PolygonalTable.interiorChart_mul_smul`, `TauCeti.PolygonalTable.sideChart_mul_smul`:
+  relabelling the copies by `h` multiplies the charts by `h`.
 
 ## References
 
@@ -114,29 +116,20 @@ variable (T) in
 /-- The point of the table given by a point `w` of the plane, with a junk value if `w` is not in the
 table. -/
 noncomputable def toCarrier (w : ℂ) : T.carrier :=
-  open scoped Classical in
-  if h : w ∈ T.carrier then ⟨w, h⟩ else ⟨_, interior_subset T.nonempty_interior.some_mem⟩
+  Function.invFun Subtype.val w
 
 /-- For a point `w` of the table, `toCarrier w` is this point. -/
-theorem coe_toCarrier {w : ℂ} (hw : w ∈ T.carrier) : (T.toCarrier w : ℂ) = w := by
-  rw [toCarrier, dite_eq_left hw]
+theorem coe_toCarrier {w : ℂ} (hw : w ∈ T.carrier) : (T.toCarrier w : ℂ) = w :=
+  Function.invFun_eq ⟨⟨w, hw⟩, rfl⟩
 
 @[simp]
 theorem toCarrier_coe (x : T.carrier) : T.toCarrier x = x :=
-  Subtype.ext (coe_toCarrier x.property)
+  Function.leftInverse_invFun Subtype.val_injective x
 
 /-- `toCarrier` is continuous on the table. -/
 theorem continuousOn_toCarrier : ContinuousOn T.toCarrier T.carrier :=
   Topology.IsInducing.subtypeVal.continuousOn_iff.2 <|
     continuousOn_id.congr fun _ hw => coe_toCarrier hw
-
-/-- An interior point of the table lies in one copy only. -/
-private theorem eq_of_point_eq_of_mem_interior {k g : T.reflectionGroup} {x y : T.carrier}
-    (hy : (y : ℂ) ∈ interior T.carrier)
-    (h : T.mirrorStructure.point g y = T.mirrorStructure.point k x) : x = y ∧ k = g := by
-  rw [MirrorStructure.point_eq_point_iff, isotropy_mirrorStructure_eq_bot_of_mem_interior hy,
-    Subgroup.mem_bot, inv_mul_eq_one] at h
-  exact ⟨h.1.symm, h.2.symm⟩
 
 /-- **The chart on a copy of the interior**: on the copy `g` of the interior of the table it is
 `[g, x] ↦ g x`. -/
@@ -199,10 +192,27 @@ theorem point_mem_source_interiorChart {g k : T.reflectionGroup} {x : T.carrier}
   rw [source_interiorChart]
   constructor
   · rintro ⟨y, hy, hyx⟩
-    obtain ⟨rfl, rfl⟩ := eq_of_point_eq_of_mem_interior hy hyx
+    obtain ⟨rfl, rfl⟩ := (point_eq_point_iff_of_mem_interior hy).1 hyx
     exact ⟨rfl, hy⟩
   · rintro ⟨rfl, hx⟩
     exact ⟨x, hx, rfl⟩
+
+/-- **Relabelling by `h` multiplies the charts on the copies of the interior by `h`**: it carries
+the chart on the copy `g` to the chart on the copy `h g`. -/
+theorem interiorChart_mul_smul (h g : T.reflectionGroup) (p : T.KatokZemlyakovSurface) :
+    interiorChart (h * g) (h • p) = (h : ℂ ≃ₗᵢ[ℝ] ℂ) (interiorChart g p) := by
+  induction p using MirrorStructure.Unfolding.induction_on with
+  | point k x =>
+    rw [MirrorStructure.smul_point, interiorChart_point, interiorChart_point, Subgroup.coe_mul,
+      LinearIsometryEquiv.coe_mul, Function.comp_apply]
+
+/-- Relabelling by `h` carries the copy `g` of the interior to the copy `h g`. -/
+theorem smul_mem_source_interiorChart {h g : T.reflectionGroup} {p : T.KatokZemlyakovSurface} :
+    h • p ∈ (interiorChart (h * g)).source ↔ p ∈ (interiorChart g).source := by
+  induction p using MirrorStructure.Unfolding.induction_on with
+  | point k x =>
+    rw [MirrorStructure.smul_point, point_mem_source_interiorChart,
+      point_mem_source_interiorChart, mul_right_inj]
 
 /-- The chart on a copy of the interior is developing. -/
 theorem isDevelopingOn_interiorChart (g : T.reflectionGroup) :
@@ -332,13 +342,13 @@ private theorem point_mem_sideSource (hW : IsSideNhd s W) {x : T.carrier} :
   constructor
   · rintro (⟨y, hy, hyx⟩ | ⟨y, hy, hyx⟩)
     · rcases hW.mem_interior_or_mem_sideInterior hy y.property with hi | hs
-      · obtain ⟨rfl, rfl⟩ := eq_of_point_eq_of_mem_interior hi hyx
+      · obtain ⟨rfl, rfl⟩ := (point_eq_point_iff_of_mem_interior hi).1 hyx
         exact .inl ⟨rfl, hy⟩
       · obtain ⟨rfl, rfl | rfl⟩ := (point_eq_point_iff_of_mem_sideInterior hs).1 hyx
         · exact .inl ⟨rfl, hy⟩
         · exact .inr ⟨rfl, by rwa [sideLineReflection_eq_self (T.sideInterior_subset_side s hs)]⟩
     · rcases hW.mem_interior_or_mem_sideInterior_of_reflection hy y.property with hi | hs
-      · obtain ⟨rfl, rfl⟩ := eq_of_point_eq_of_mem_interior hi hyx
+      · obtain ⟨rfl, rfl⟩ := (point_eq_point_iff_of_mem_interior hi).1 hyx
         exact .inr ⟨rfl, hy⟩
       · obtain ⟨rfl, rfl | rfl⟩ := (point_eq_point_iff_of_mem_sideInterior hs).1 hyx
         · exact .inr ⟨rfl, hy⟩
@@ -368,7 +378,8 @@ private theorem sideFun_point_mul (hW : IsSideNhd s W) {x : T.carrier}
   split_ifs with h
   · obtain ⟨y, hy⟩ := h
     rcases hW.mem_interior_or_mem_sideInterior_of_reflection hx x.property with hi | hs
-    · exact absurd (eq_of_point_eq_of_mem_interior hi hy.symm).2.symm (mul_reflection_ne g s)
+    · exact absurd ((point_eq_point_iff_of_mem_interior hi).1 hy.symm).2.symm
+        (mul_reflection_ne g s)
     · rw [sideLineReflection_eq_self (T.sideInterior_subset_side s hs)]
   · rfl
 
@@ -520,6 +531,31 @@ theorem sideChart_point_mul_reflection (g : T.reflectionGroup) (hW : IsSideNhd s
   (sideFun_point_mul hW hx).trans <| by
     rw [sideLineReflection_eq_add_of_mem_side hx₀, map_add, Subgroup.coe_mul,
       LinearIsometryEquiv.coe_mul, Function.comp_apply, coe_reflection_mirrorStructure]
+
+/-- Relabelling by `h` carries the domain of the chart at the side `S` on the copies `g` and `g σ_S`
+to that of the chart on the copies `h g` and `h g σ_S`. -/
+theorem smul_mem_source_sideChart (hW : IsSideNhd s W) {h : T.reflectionGroup}
+    {p : T.KatokZemlyakovSurface} :
+    h • p ∈ (sideChart (h * g) hW).source ↔ p ∈ (sideChart g hW).source := by
+  induction p using MirrorStructure.Unfolding.induction_on with
+  | point k x =>
+    rw [MirrorStructure.smul_point, point_mem_source_sideChart, point_mem_source_sideChart,
+      mul_right_inj, mul_assoc, mul_right_inj]
+
+/-- **Relabelling by `h` multiplies the charts at the sides by `h`**: it carries the chart at a side
+on the copy `g` to the chart at this side on the copy `h g`. -/
+theorem sideChart_mul_smul (h g : T.reflectionGroup) (hW : IsSideNhd s W)
+    (p : T.KatokZemlyakovSurface) :
+    sideChart (h * g) hW (h • p) = (h : ℂ ≃ₗᵢ[ℝ] ℂ) (sideChart g hW p) := by
+  have hp : h • p ∈ range (T.mirrorStructure.point (h * g)) ↔
+      p ∈ range (T.mirrorStructure.point g) :=
+    exists_congr fun x => by rw [← MirrorStructure.smul_point, smul_left_cancel_iff]
+  change sideFun (h * g) s (h • p) = (h : ℂ ≃ₗᵢ[ℝ] ℂ) (sideFun g s p)
+  rw [sideFun, sideFun, MirrorStructure.proj_smul, Subgroup.coe_mul, LinearIsometryEquiv.coe_mul,
+    Function.comp_apply, Function.comp_apply]
+  by_cases hpg : p ∈ range (T.mirrorStructure.point g)
+  · rw [ite_eq_left hpg, ite_eq_left (hp.2 hpg)]
+  · rw [ite_eq_right hpg, ite_eq_right (mt hp.1 hpg)]
 
 /-- The chart at a side is developing. -/
 theorem isDevelopingOn_sideChart (g : T.reflectionGroup) (hW : IsSideNhd s W) :

@@ -27,7 +27,7 @@ the table may be infinite.
 
 ## Main results
 
-* `TauCeti.PolygonalTable.hasGroupoid_complVertexPoints`: it is a translation atlas.
+* `TauCeti.PolygonalTable.hasGroupoid_compl_vertexPoints`: it is a translation atlas.
 * `TauCeti.PolygonalTable.IsDevelopingOn.exists_eventuallyEq_chartAt`: a developing function differs
   from the charts locally by a constant.
 * `TauCeti.PolygonalTable.mem_maximalAtlas_of_mem_regularCharts`: the charts on the copies of the
@@ -66,6 +66,12 @@ theorem mem_vertexPoints_iff {p : T.KatokZemlyakovSurface} :
 theorem point_mem_vertexPoints {g : T.reflectionGroup} {x : T.carrier} :
     T.mirrorStructure.point g x ∈ T.vertexPoints ↔ (x : ℂ) ∈ T.vertexSet := by
   rw [mem_vertexPoints_iff, MirrorStructure.proj_point]
+
+/-- Relabelling the copies preserves the vertex points. -/
+@[simp]
+theorem smul_mem_vertexPoints {h : T.reflectionGroup} {p : T.KatokZemlyakovSurface} :
+    h • p ∈ T.vertexPoints ↔ p ∈ T.vertexPoints := by
+  rw [mem_vertexPoints_iff, mem_vertexPoints_iff, MirrorStructure.proj_smul]
 
 variable (T)
 
@@ -191,7 +197,7 @@ noncomputable instance chartedSpaceComplVertexPoints : ChartedSpace ℂ ↥T.ver
 
 /-- The charts of the atlas on the complement of the vertex points are the restrictions of the
 regular charts. -/
-theorem mem_atlas_complVertexPoints_iff {e : OpenPartialHomeomorph ↥T.vertexPointsᶜ ℂ} :
+theorem mem_atlas_compl_vertexPoints_iff {e : OpenPartialHomeomorph ↥T.vertexPointsᶜ ℂ} :
     e ∈ atlas ℂ ↥T.vertexPointsᶜ ↔ ∃ e₀ ∈ T.regularCharts, T.restrictChart e₀ = e := by
   rfl
 
@@ -204,12 +210,12 @@ theorem exists_chartAt_eq_restrictChart (q : ↥T.vertexPointsᶜ) :
 
 /-- **The transition maps between the charts of the Katok–Zemlyakov surface are locally
 translations.** -/
-instance hasGroupoid_complVertexPoints :
+instance hasGroupoid_compl_vertexPoints :
     HasGroupoid ↥T.vertexPointsᶜ (translationGroupoid ℂ) where
   compatible := by
     intro _ _ h h'
-    obtain ⟨e, he, rfl⟩ := mem_atlas_complVertexPoints_iff.1 h
-    obtain ⟨e', he', rfl⟩ := mem_atlas_complVertexPoints_iff.1 h'
+    obtain ⟨e, he, rfl⟩ := mem_atlas_compl_vertexPoints_iff.1 h
+    obtain ⟨e', he', rfl⟩ := mem_atlas_compl_vertexPoints_iff.1 h'
     refine mem_translationGroupoid_iff.2 fun z hz => ?_
     rw [OpenPartialHomeomorph.trans_source, OpenPartialHomeomorph.symm_source] at hz
     obtain ⟨hz, hz'⟩ := hz
@@ -252,6 +258,6 @@ translation atlas. -/
 theorem mem_maximalAtlas_of_mem_regularCharts
     {e : OpenPartialHomeomorph T.KatokZemlyakovSurface ℂ} (he : e ∈ T.regularCharts) :
     T.restrictChart e ∈ (translationGroupoid ℂ).maximalAtlas ↥T.vertexPointsᶜ :=
-  (translationGroupoid ℂ).subset_maximalAtlas (mem_atlas_complVertexPoints_iff.2 ⟨e, he, rfl⟩)
+  (translationGroupoid ℂ).subset_maximalAtlas (mem_atlas_compl_vertexPoints_iff.2 ⟨e, he, rfl⟩)
 
 end TauCeti.PolygonalTable

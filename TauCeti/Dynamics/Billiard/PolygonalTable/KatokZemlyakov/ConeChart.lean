@@ -9,8 +9,9 @@ public import TauCeti.Dynamics.Billiard.PolygonalTable.KatokZemlyakov.Translatio
 public import TauCeti.Dynamics.Billiard.PolygonalTable.KatokZemlyakov.Vertex
 public import TauCeti.Geometry.Manifold.Translation.Surface
 import TauCeti.Algebra.Order.Floor.Round
+import TauCeti.Algebra.Order.Ring.Abs.Sign
 import TauCeti.Algebra.Ring.Int.Parity
-import TauCeti.Algebra.Ring.NegOnePow.Abs
+import TauCeti.Algebra.Ring.Int.Units
 import TauCeti.Analysis.Complex.Angle
 import TauCeti.Topology.Separation.InvFunOn
 
@@ -55,25 +56,25 @@ variable {T : PolygonalTable} {v : ℂ} {u : Circle} {α ρ : ℝ}
 /-! ### Turning around a vertex -/
 
 /-- The label in the reflection group of the `j`-th copy of the table around a vertex. -/
-private noncomputable def wedgeLabel (h : T.IsVertexNhd v u α ρ) (j : ℤ) : T.reflectionGroup :=
+private noncomputable def wedgeLabel (h : T.IsVertexRadius v u α ρ) (j : ℤ) : T.reflectionGroup :=
   (h.exists_mem_isotropy_eq_wedgeIsometry j).choose
 
-private theorem wedgeLabel_mem (h : T.IsVertexNhd v u α ρ) (j : ℤ) :
+private theorem wedgeLabel_mem (h : T.IsVertexRadius v u α ρ) (j : ℤ) :
     wedgeLabel h j ∈ T.mirrorStructure.isotropy ⟨v, h.mem_carrier⟩ :=
   (h.exists_mem_isotropy_eq_wedgeIsometry j).choose_spec.1
 
-private theorem coe_wedgeLabel (h : T.IsVertexNhd v u α ρ) (j : ℤ) :
+private theorem coe_wedgeLabel (h : T.IsVertexRadius v u α ρ) (j : ℤ) :
     (wedgeLabel h j : ℂ ≃ₗᵢ[ℝ] ℂ) = wedgeIsometry u α j :=
   (h.exists_mem_isotropy_eq_wedgeIsometry j).choose_spec.2
 
 /-- The point of the `j`-th copy at distance `r` from the vertex and at angle `t`. -/
-private noncomputable def wedgePoint (h : T.IsVertexNhd v u α ρ) (j : ℤ) (r t : ℝ) :
+private noncomputable def wedgePoint (h : T.IsVertexRadius v u α ρ) (j : ℤ) (r t : ℝ) :
     T.KatokZemlyakovSurface :=
   T.mirrorStructure.point (wedgeLabel h j)
     (T.toCarrier (v + r * (u * Circle.exp ((j.negOnePow : ℤ) * (t - j * α)) : Circle)))
 
 /-- The point at distance `r` from the vertex reached after turning by the angle `t`. -/
-private noncomputable def turn (h : T.IsVertexNhd v u α ρ) (r t : ℝ) : T.KatokZemlyakovSurface :=
+private noncomputable def turn (h : T.IsVertexRadius v u α ρ) (r t : ℝ) : T.KatokZemlyakovSurface :=
   wedgePoint h (round (t / α)) r t
 
 private theorem natCast_mul_eq {m n : ℕ} (hn : n ≠ 0) (hα : α = π * m / n) :
@@ -95,21 +96,21 @@ private theorem negOnePow_add_mul_sub {t : ℝ} {j δ : ℤ} (hδ : δ = 1 ∨ �
   linear_combination (-2 * ((j.negOnePow : ℤ) : ℝ)) * ht
 
 private theorem point_eq_point_of_mem_isotropy {k k' : T.reflectionGroup} {x : T.carrier}
-    (h : T.IsVertexNhd v u α ρ) (hx : (x : ℂ) = v)
+    (h : T.IsVertexRadius v u α ρ) (hx : (x : ℂ) = v)
     (hk : k ∈ T.mirrorStructure.isotropy ⟨v, h.mem_carrier⟩)
     (hk' : k' ∈ T.mirrorStructure.isotropy ⟨v, h.mem_carrier⟩) :
     T.mirrorStructure.point k x = T.mirrorStructure.point k' x := by
   obtain rfl : x = ⟨v, h.mem_carrier⟩ := Subtype.ext hx
   exact T.mirrorStructure.point_eq_point_iff.2 ⟨rfl, mul_mem (inv_mem hk) hk'⟩
 
-private theorem coe_toCarrier_wedge (h : T.IsVertexNhd v u α ρ) {r t : ℝ} {j : ℤ}
+private theorem coe_toCarrier_wedge (h : T.IsVertexRadius v u α ρ) {r t : ℝ} {j : ℤ}
     (hr : r ∈ Ico 0 ρ) (ht : |t - j * α| ≤ α / 2) :
     (T.toCarrier (v + r * (u * Circle.exp ((j.negOnePow : ℤ) * (t - j * α)) : Circle)) : ℂ) =
       v + r * (u * Circle.exp ((j.negOnePow : ℤ) * (t - j * α)) : Circle) :=
-  coe_toCarrier (h.add_mul_exp_mem_carrier hr (by rwa [Int.abs_negOnePow_mul]))
+  coe_toCarrier (h.add_mul_exp_mem_carrier hr (by rwa [abs_mul, abs_unit_intCast, one_mul]))
 
 /-- At an angle shared by two neighbouring copies the two points agree. -/
-private theorem wedgePoint_eq_wedgePoint (h : T.IsVertexNhd v u α ρ) {r t : ℝ} {i j : ℤ}
+private theorem wedgePoint_eq_wedgePoint (h : T.IsVertexRadius v u α ρ) {r t : ℝ} {i j : ℤ}
     (hr : r ∈ Ico 0 ρ) (hi : |t - i * α| ≤ α / 2) (hj : |t - j * α| ≤ α / 2) :
     wedgePoint h i r t = wedgePoint h j r t := by
   have hα := h.mem_Ioo.1
@@ -141,16 +142,16 @@ private theorem wedgePoint_eq_wedgePoint (h : T.IsVertexNhd v u α ρ) {r t : �
       (wedgeLabel_mem h _)
   · refine (T.mirrorStructure.point_eq_point_iff.2 ⟨rfl, ?_⟩).symm
     rw [htj, ← mul_assoc, ← Int.cast_mul] at hx ⊢
-    refine (h.mem_isotropy_iff hsj ⟨hr0, hr.2⟩ hx).2 (.inr ?_)
+    refine (h.mem_isotropy_iff_eq_one_or_eq_conjReflection hsj ⟨hr0, hr.2⟩ hx).2 (.inr ?_)
     rw [Subgroup.coe_mul, Subgroup.coe_inv, coe_wedgeLabel, coe_wedgeLabel, inv_mul_eq_iff_eq_mul,
       wedgeIsometry_mul_conjReflection u α (Int.odd_of_eq_one_or_eq_neg_one hsj), hjj]
 
-private theorem turn_eq_wedgePoint (h : T.IsVertexNhd v u α ρ) {r t : ℝ} {j : ℤ} (hr : r ∈ Ico 0 ρ)
-    (hj : |t - j * α| ≤ α / 2) : turn h r t = wedgePoint h j r t :=
+private theorem turn_eq_wedgePoint (h : T.IsVertexRadius v u α ρ) {r t : ℝ} {j : ℤ}
+    (hr : r ∈ Ico 0 ρ) (hj : |t - j * α| ≤ α / 2) : turn h r t = wedgePoint h j r t :=
   wedgePoint_eq_wedgePoint h hr (abs_sub_round_div_mul_le t h.mem_Ioo.1) hj
 
 /-- A point at angle `t` in the copy `k` satisfies `k (x - v) = r u e^{it}`. -/
-private theorem of_turn_eq_point (h : T.IsVertexNhd v u α ρ) {r t : ℝ} (hr : r ∈ Ico 0 ρ)
+private theorem of_turn_eq_point (h : T.IsVertexRadius v u α ρ) {r t : ℝ} (hr : r ∈ Ico 0 ρ)
     {k : T.reflectionGroup} {x : T.carrier} (hx : turn h r t = T.mirrorStructure.point k x) :
     ‖(x : ℂ) - v‖ = r ∧ k ∈ T.mirrorStructure.isotropy ⟨v, h.mem_carrier⟩ ∧
       (k : ℂ ≃ₗᵢ[ℝ] ℂ) (x - v) = r * (u * Circle.exp t : Circle) := by
@@ -171,10 +172,10 @@ private theorem of_turn_eq_point (h : T.IsVertexNhd v u α ρ) {r t : ℝ} (hr :
       Function.comp_apply] at hfix
     have hfix' := (LinearIsometryEquiv.symm_apply_eq (wedgeLabel h j : ℂ ≃ₗᵢ[ℝ] ℂ)).1 hfix
     rw [hfix', coe_wedgeLabel, hcoe, add_sub_cancel_left, wedgeIsometry_apply,
-      Int.negOnePow_mul_negOnePow_mul, add_sub_cancel]
+      ← mul_assoc, Int.cast_units_mul_self, one_mul, add_sub_cancel]
 
 /-- Every point near `v` in a copy with label in the isotropy group of `v` is reached by turning. -/
-private theorem exists_turn_eq_point (h : T.IsVertexNhd v u α ρ) {k : T.reflectionGroup}
+private theorem exists_turn_eq_point (h : T.IsVertexRadius v u α ρ) {k : T.reflectionGroup}
     {x : T.carrier} (hk : k ∈ T.mirrorStructure.isotropy ⟨v, h.mem_carrier⟩)
     (hx : (x : ℂ) ∈ ball v ρ) : ∃ t, turn h ‖(x : ℂ) - v‖ t = T.mirrorStructure.point k x := by
   obtain ⟨j, hj⟩ := h.mem_isotropy_iff_exists_wedgeIsometry.1 hk
@@ -184,18 +185,19 @@ private theorem exists_turn_eq_point (h : T.IsVertexNhd v u α ρ) {k : T.reflec
   have ht : j * α + (j.negOnePow : ℤ) * β - j * α = (j.negOnePow : ℤ) * β := by ring
   refine ⟨j * α + (j.negOnePow : ℤ) * β, ?_⟩
   rw [turn_eq_wedgePoint h (j := j) ⟨norm_nonneg _, by rwa [← mem_ball_iff_norm]⟩
-    (by rwa [ht, Int.abs_negOnePow_mul]), wedgePoint, ht, Int.negOnePow_mul_negOnePow_mul, ← hxv,
+    (by rwa [ht, abs_mul, abs_unit_intCast, one_mul]), wedgePoint, ht, ← mul_assoc,
+    Int.cast_units_mul_self, one_mul, ← hxv,
     toCarrier_coe, Subtype.ext ((coe_wedgeLabel h j).trans hj.symm)]
 
 /-- At distance `0` turning does nothing. -/
-private theorem turn_zero (h : T.IsVertexNhd v u α ρ) (t t' : ℝ) : turn h 0 t = turn h 0 t' := by
+private theorem turn_zero (h : T.IsVertexRadius v u α ρ) (t t' : ℝ) : turn h 0 t = turn h 0 t' := by
   have hv := coe_toCarrier_wedge h ⟨le_rfl, h.pos⟩ (abs_sub_round_div_mul_le t h.mem_Ioo.1)
   rw [turn, turn, wedgePoint, wedgePoint]
   simp only [Complex.ofReal_zero, zero_mul, add_zero] at hv ⊢
   exact point_eq_point_of_mem_isotropy h hv (wedgeLabel_mem h _) (wedgeLabel_mem h _)
 
 /-- Turning around the vertex has period `2n · α = 2π m`. -/
-private theorem turn_add_mul_two_pi (h : T.IsVertexNhd v u α ρ) {m n : ℕ} (hn : n ≠ 0)
+private theorem turn_add_mul_two_pi (h : T.IsVertexRadius v u α ρ) {m n : ℕ} (hn : n ≠ 0)
     (hmn : m.Coprime n) (hα : α = π * m / n) {r : ℝ} (hr : r ∈ Ico 0 ρ) (t : ℝ) (l : ℤ) :
     turn h r (t + l * (2 * π * m)) = turn h r t := by
   have ht := abs_sub_round_div_mul_le t h.mem_Ioo.1
@@ -226,7 +228,7 @@ private theorem exists_eq_add_of_wedgeIsometry_eq {m n : ℕ} (hn : n ≠ 0) (hm
   linear_combination -h₃ + 2 * l * natCast_mul_eq hn hα
 
 /-- Away from the vertex, angles that give the same point differ by a period. -/
-private theorem exists_eq_add_of_turn_eq (h : T.IsVertexNhd v u α ρ) {m n : ℕ} (hn : n ≠ 0)
+private theorem exists_eq_add_of_turn_eq (h : T.IsVertexRadius v u α ρ) {m n : ℕ} (hn : n ≠ 0)
     (hmn : m.Coprime n) (hα : α = π * m / n) {r t t' : ℝ} (hr : r ∈ Ioo 0 ρ)
     (heq : turn h r t = turn h r t') : ∃ l : ℤ, t' = t + l * (2 * π * m) := by
   have ht := abs_sub_round_div_mul_le t h.mem_Ioo.1
@@ -240,21 +242,22 @@ private theorem exists_eq_add_of_turn_eq (h : T.IsVertexNhd v u α ρ) {m n : �
   -- the positions in the sector agree
   have hβ : ((i.negOnePow : ℤ) : ℝ) * (t - i * α) = (i'.negOnePow : ℤ) * (t' - i' * α) := by
     have h₁ := Complex.arg_add_mul_exp_sub_div v u hr.1
-      (h.mem_Ioc_of_abs_le (β := (i.negOnePow : ℤ) * (t - i * α)) (by rwa [Int.abs_negOnePow_mul]))
+      (h.mem_Ioc_of_abs_le (β := (i.negOnePow : ℤ) * (t - i * α))
+        (by rwa [abs_mul, abs_unit_intCast, one_mul]))
     have h₂ := Complex.arg_add_mul_exp_sub_div v u hr.1
       (h.mem_Ioc_of_abs_le (β := (i'.negOnePow : ℤ) * (t' - i' * α))
-        (by rwa [Int.abs_negOnePow_mul]))
+        (by rwa [abs_mul, abs_unit_intCast, one_mul]))
     rw [← h₁, ← h₂, ← hc, ← coe_toCarrier_wedge h ⟨hr.1.le, hr.2⟩ ht', hx]
   rcases lt_or_eq_of_le ht with hlt | hbd
-  · rw [h.isotropy_eq_bot hr (by rwa [Int.abs_negOnePow_mul]) hc, Subgroup.mem_bot,
-      inv_mul_eq_one] at hk
+  · rw [h.isotropy_eq_bot_of_abs_lt hr (by rwa [abs_mul, abs_unit_intCast, one_mul]) hc,
+      Subgroup.mem_bot, inv_mul_eq_one] at hk
     exact exists_eq_add_of_wedgeIsometry_eq hn hmn hα
       (by rw [← coe_wedgeLabel h, hk, coe_wedgeLabel]) hβ
   · -- On a side, the copies are equal or neighbours.
     obtain ⟨δ, hδ, htδ⟩ := exists_eq_intCast_mul_of_abs_eq hbd
     have hsj := negOnePow_mul_eq_or hδ i
     rw [htδ, ← mul_assoc, ← Int.cast_mul] at hc hk
-    rcases (h.mem_isotropy_iff hsj hr hc).1 hk with h₁ | h₁
+    rcases (h.mem_isotropy_iff_eq_one_or_eq_conjReflection hsj hr hc).1 hk with h₁ | h₁
     · rw [inv_mul_eq_one] at h₁
       exact exists_eq_add_of_wedgeIsometry_eq hn hmn hα
         (by rw [← coe_wedgeLabel h, h₁, coe_wedgeLabel]) hβ
@@ -266,7 +269,7 @@ private theorem exists_eq_add_of_turn_eq (h : T.IsVertexNhd v u α ρ) {m n : �
 
 /-- **Turning around the vertex has period `2π m`**, and otherwise different angles give different
 points. -/
-private theorem turn_eq_turn_iff (h : T.IsVertexNhd v u α ρ) {m n : ℕ} (hn : n ≠ 0)
+private theorem turn_eq_turn_iff (h : T.IsVertexRadius v u α ρ) {m n : ℕ} (hn : n ≠ 0)
     (hmn : m.Coprime n) (hα : α = π * m / n) {r r' t t' : ℝ} (hr : r ∈ Ico 0 ρ)
     (hr' : r' ∈ Ico 0 ρ) :
     turn h r t = turn h r' t' ↔ r = r' ∧ (r = 0 ∨ ∃ l : ℤ, t' = t + l * (2 * π * m)) := by
@@ -283,7 +286,7 @@ private theorem turn_eq_turn_iff (h : T.IsVertexNhd v u α ρ) {m n : ℕ} (hn :
     · exact (turn_add_mul_two_pi h hn hmn hα hr t l).symm
 
 /-- Turning is continuous for bounded angles. -/
-private theorem continuousOn_turn (h : T.IsVertexNhd v u α ρ) (n : ℕ) {R : ℝ} (hR : R < ρ) :
+private theorem continuousOn_turn (h : T.IsVertexRadius v u α ρ) (n : ℕ) {R : ℝ} (hR : R < ρ) :
     ContinuousOn (fun p : ℝ × ℝ => turn h p.1 p.2) (Icc 0 R ×ˢ Icc (-(n * α)) (n * α)) := by
   have hα := h.mem_Ioo.1
   -- The rectangle is a finite union of closed sets on which the index of the copy is fixed.
@@ -297,7 +300,7 @@ private theorem continuousOn_turn (h : T.IsVertexNhd v u α ρ) (n : ℕ) {R : �
       refine (T.mirrorStructure.continuous_point _).comp_continuousOn
         (continuousOn_toCarrier.comp (Continuous.continuousOn (by fun_prop)) fun p hp => ?_)
       exact h.add_mul_exp_mem_carrier ⟨hp.1.1, hp.1.2.trans_lt hR⟩
-        (by rw [Int.abs_negOnePow_mul]; exact hp.2)
+        (by rw [abs_mul, abs_unit_intCast, one_mul]; exact hp.2)
     exact h₁.congr fun p hp => turn_eq_wedgePoint h ⟨hp.1.1, hp.1.2.trans_lt hR⟩ hp.2
   refine ((locallyFinite_of_finite A).continuousOn_iUnion hA hcont).mono fun p hp => ?_
   have hp₂ := abs_sub_round_div_mul_le p.2 hα
@@ -319,7 +322,7 @@ private theorem continuousOn_turn (h : T.IsVertexNhd v u α ρ) (n : ℕ) {R : �
 /-! ### The cone chart at the copy `1` -/
 
 /-- The inverse of the cone chart: `ζ ↦ F(|ζ| ^ m / m, m arg ζ)`. -/
-private noncomputable def coneInv (h : T.IsVertexNhd v u α ρ) (m : ℕ) (ζ : ℂ) :
+private noncomputable def coneInv (h : T.IsVertexRadius v u α ρ) (m : ℕ) (ζ : ℂ) :
     T.KatokZemlyakovSurface :=
   turn h (‖ζ‖ ^ m / m) (m * ζ.arg)
 
@@ -331,7 +334,7 @@ private theorem pow_div_mem_Icc {m : ℕ} (hm : m ≠ 0) {s : ℝ}
   exact ⟨by positivity, (div_le_self h₃ h₂).trans (h₁.trans (hs.2.trans (min_le_right _ _)))⟩
 
 /-- The inverse of the cone chart in polar coordinates, for all angles. -/
-private theorem coneInv_mul_exp (h : T.IsVertexNhd v u α ρ) {m n : ℕ} (hm : m ≠ 0) (hn : n ≠ 0)
+private theorem coneInv_mul_exp (h : T.IsVertexRadius v u α ρ) {m n : ℕ} (hm : m ≠ 0) (hn : n ≠ 0)
     (hmn : m.Coprime n) (hα : α = π * m / n) {s : ℝ} (hs : s ∈ Icc 0 (min 1 (ρ / 2))) (θ : ℝ) :
     coneInv h m (s * Circle.exp θ) = turn h (s ^ m / m) (m * θ) := by
   have hr := pow_div_mem_Icc hm hs
@@ -350,7 +353,7 @@ private theorem coneInv_mul_exp (h : T.IsVertexNhd v u α ρ) {m n : ℕ} (hm : 
     push_cast
     ring
 
-private theorem injOn_coneInv (h : T.IsVertexNhd v u α ρ) {m n : ℕ} (hm : m ≠ 0) (hn : n ≠ 0)
+private theorem injOn_coneInv (h : T.IsVertexRadius v u α ρ) {m n : ℕ} (hm : m ≠ 0) (hn : n ≠ 0)
     (hmn : m.Coprime n) (hα : α = π * m / n) :
     InjOn (coneInv h m) (closedBall 0 (min 1 (ρ / 2))) := by
   intro ζ hζ ζ' hζ' heq
@@ -372,7 +375,7 @@ private theorem injOn_coneInv (h : T.IsVertexNhd v u α ρ) {m n : ℕ} (hm : m 
     push_cast
     linear_combination -hl
 
-private theorem continuousOn_coneInv (h : T.IsVertexNhd v u α ρ) {m n : ℕ} (hm : m ≠ 0)
+private theorem continuousOn_coneInv (h : T.IsVertexRadius v u α ρ) {m n : ℕ} (hm : m ≠ 0)
     (hn : n ≠ 0) (hmn : m.Coprime n) (hα : α = π * m / n) :
     ContinuousOn (coneInv h m) (closedBall 0 (min 1 (ρ / 2))) := by
   -- Polar coordinates map a compact rectangle onto the disc.
@@ -403,7 +406,7 @@ private theorem continuousOn_coneInv (h : T.IsVertexNhd v u α ρ) {m n : ℕ} (
       exact hpC
 
 /-- The image of the open disc consists of the points close to `v` of the copies around it. -/
-private theorem point_mem_image_coneInv (h : T.IsVertexNhd v u α ρ) {m n : ℕ} (hm : m ≠ 0)
+private theorem point_mem_image_coneInv (h : T.IsVertexRadius v u α ρ) {m n : ℕ} (hm : m ≠ 0)
     (hn : n ≠ 0) (hmn : m.Coprime n) (hα : α = π * m / n) {k : T.reflectionGroup}
     {x : T.carrier} : T.mirrorStructure.point k x ∈ coneInv h m '' ball 0 (min 1 (ρ / 2)) ↔
       k ∈ T.mirrorStructure.isotropy ⟨v, h.mem_carrier⟩ ∧
@@ -436,13 +439,13 @@ private theorem point_mem_image_coneInv (h : T.IsVertexNhd v u α ρ) {m n : ℕ
     · rw [coneInv_mul_exp h hm hn hmn hα ⟨hs0, hsR.le⟩, hpow, mul_div_cancel_right₀ _ hm'.ne',
         mul_div_cancel₀ _ hm'.ne', ht]
 
-private theorem invFunOn_coneInv (h : T.IsVertexNhd v u α ρ) {m n : ℕ} (hm : m ≠ 0)
+private theorem invFunOn_coneInv (h : T.IsVertexRadius v u α ρ) {m n : ℕ} (hm : m ≠ 0)
     (hn : n ≠ 0) (hmn : m.Coprime n) (hα : α = π * m / n) {ζ : ℂ}
     (hζ : ζ ∈ ball (0 : ℂ) (min 1 (ρ / 2))) :
     Function.invFunOn (coneInv h m) (closedBall 0 (min 1 (ρ / 2))) (coneInv h m ζ) = ζ :=
   (injOn_coneInv h hm hn hmn hα).leftInvOn_invFunOn (ball_subset_closedBall hζ)
 
-private theorem isOpen_image_coneInv (h : T.IsVertexNhd v u α ρ) {m n : ℕ} (hm : m ≠ 0)
+private theorem isOpen_image_coneInv (h : T.IsVertexRadius v u α ρ) {m n : ℕ} (hm : m ≠ 0)
     (hn : n ≠ 0) (hmn : m.Coprime n) (hα : α = π * m / n) :
     IsOpen (coneInv h m '' ball 0 (min 1 (ρ / 2))) := by
   refine T.mirrorStructure.isOpen_unfolding_iff.2 fun k => ?_
@@ -454,7 +457,7 @@ private theorem isOpen_image_coneInv (h : T.IsVertexNhd v u α ρ) {m n : ℕ} (
   rw [this]
   exact isOpen_const.inter (isOpen_ball.preimage continuous_subtypeVal)
 
-private theorem continuousOn_invFunOn_coneInv (h : T.IsVertexNhd v u α ρ) {m n : ℕ} (hm : m ≠ 0)
+private theorem continuousOn_invFunOn_coneInv (h : T.IsVertexRadius v u α ρ) {m n : ℕ} (hm : m ≠ 0)
     (hn : n ≠ 0) (hmn : m.Coprime n) (hα : α = π * m / n) :
     ContinuousOn (Function.invFunOn (coneInv h m) (closedBall 0 (min 1 (ρ / 2))))
       (coneInv h m '' ball 0 (min 1 (ρ / 2))) := by
@@ -465,7 +468,7 @@ private theorem continuousOn_invFunOn_coneInv (h : T.IsVertexNhd v u α ρ) {m n
   exact Set.empty_disjoint _
 
 /-- **The cone chart at the copy `1`**, the inverse of `coneInv` on an open disc. -/
-private noncomputable def coneChart (h : T.IsVertexNhd v u α ρ) {m n : ℕ} (hm : m ≠ 0)
+private noncomputable def coneChart (h : T.IsVertexRadius v u α ρ) {m n : ℕ} (hm : m ≠ 0)
     (hn : n ≠ 0) (hmn : m.Coprime n) (hα : α = π * m / n) :
     OpenPartialHomeomorph T.KatokZemlyakovSurface ℂ where
   toFun := Function.invFunOn (coneInv h m) (closedBall 0 (min 1 (ρ / 2)))
@@ -487,7 +490,7 @@ private noncomputable def coneChart (h : T.IsVertexNhd v u α ρ) {m n : ℕ} (h
 
 /-- **The values of the cone chart at the copy `1`.** Around the point `[1, v]` there is a chart `φ`
 onto a disc such that `u φ ^ m / m = k (x - v)` at the points `[k, x]`. -/
-private theorem exists_chart_vertex (h : T.IsVertexNhd v u α ρ) {m n : ℕ} (hm : m ≠ 0)
+private theorem exists_chart_vertex (h : T.IsVertexRadius v u α ρ) {m n : ℕ} (hm : m ≠ 0)
     (hn : n ≠ 0) (hmn : m.Coprime n) (hα : α = π * m / n) :
     ∃ φ : OpenPartialHomeomorph T.KatokZemlyakovSurface ℂ,
       T.mirrorStructure.point 1 ⟨v, h.mem_carrier⟩ ∈ φ.source ∧ (∃ R > 0, φ.target = ball 0 R) ∧
@@ -515,7 +518,7 @@ private theorem exists_chart_vertex (h : T.IsVertexNhd v u α ρ) {m n : ℕ} (h
 /-! ### Cone charts at all vertex points -/
 
 /-- A point over the centre of the disc lies in a copy whose label is a rotation. -/
-private theorem exists_rotation_point_eq (h : T.IsVertexNhd v u α ρ) (g : T.reflectionGroup) :
+private theorem exists_rotation_point_eq (h : T.IsVertexRadius v u α ρ) (g : T.reflectionGroup) :
     ∃ (g' : T.reflectionGroup) (a : Circle), (g' : ℂ ≃ₗᵢ[ℝ] ℂ) = rotation a ∧
       T.mirrorStructure.point g ⟨v, h.mem_carrier⟩ =
         T.mirrorStructure.point g' ⟨v, h.mem_carrier⟩ := by
@@ -552,7 +555,7 @@ theorem exists_isConeChart (g : T.reflectionGroup) {x : T.carrier}
     (hx : (x : ℂ) ∈ frontier T.carrier) {m n : ℕ} (hmn : m.Coprime n)
     (hα : T.interiorAngle x = π * m / n) :
     ∃ φ, IsConeChart T.vertexPoints m (T.mirrorStructure.point g x) φ := by
-  obtain ⟨u, ρ, h⟩ := exists_isVertexNhd hx
+  obtain ⟨u, ρ, h⟩ := exists_isVertexRadius hx
   obtain ⟨hm, hn⟩ := h.ne_zero_and_ne_zero hα
   have hm' : (m : ℂ) ≠ 0 := Nat.cast_ne_zero.2 hm
   obtain ⟨g', a, ha, hg'⟩ := exists_rotation_point_eq h g

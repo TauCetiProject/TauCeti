@@ -33,8 +33,8 @@ height of a horizontal step (`Complex.im_exp_neg_mul_mul_sub`).
 * `Complex.norm_mul_mul_exp_arg_div_mul_I`: polar coordinates about a unit direction `u`,
   `‖w‖ * (u * exp (arg (w / u) * I)) = w`.
 * `Complex.eq_add_norm_mul_exp_arg`, `Complex.arg_add_mul_exp_sub_div`,
-  `Complex.norm_add_mul_exp_sub`: polar coordinates about a point `v` and a unit direction `u`, with
-  the angle as an element `Circle.exp β` of the circle.
+  `Complex.norm_add_mul_exp_sub`, `Complex.add_mul_exp_mem_ball`: polar coordinates about a point
+  `v` and a unit direction `u`, with the angle as an element `Circle.exp β` of the circle.
 * `Complex.exists_eq_norm_mul_exp_half`: polar coordinates of `a ≠ 0` and `b` about the bisector
   of their directions.
 * `Complex.frequently_lt_angle`: a direction at an angle in `(0, π)` from `u ≠ 0` is arbitrarily
@@ -142,6 +142,13 @@ theorem norm_add_mul_exp_sub (v : ℂ) (u : Circle) {r : ℝ} (hr : 0 ≤ r) (β
     ‖v + r * (u * Circle.exp β : Circle) - v‖ = r := by
   rw [add_sub_cancel_left, norm_mul, Circle.norm_coe, mul_one, norm_real,
     Real.norm_of_nonneg hr]
+
+/-- The point with polar coordinates `0 ≤ r < ρ` and `β` about `v`, with respect to the direction
+`u`, lies in the disc of radius `ρ` about `v`. -/
+theorem add_mul_exp_mem_ball (v : ℂ) (u : Circle) {r ρ : ℝ} (hr : r ∈ Set.Ico 0 ρ) (β : ℝ) :
+    v + r * (u * Circle.exp β : Circle) ∈ Metric.ball v ρ := by
+  rw [mem_ball_iff_norm, norm_add_mul_exp_sub v u hr.1]
+  exact hr.2
 
 /-- The point with polar coordinates `r ≠ 0` and `β` about `v`, with respect to the direction `u`,
 is not `v`. -/

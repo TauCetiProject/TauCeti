@@ -39,6 +39,7 @@ structure of `S_P` has its two kinds of regular charts; the vertices of `P` give
   connected. For a rational table it is compact, by
   `TauCeti.MirrorStructure.compactSpace_unfolding`.
 * `TauCeti.PolygonalTable.isotropy_mirrorStructure_eq_bot_of_mem_interior`,
+  `TauCeti.PolygonalTable.point_eq_point_iff_of_mem_interior`,
   `TauCeti.PolygonalTable.isOpenEmbedding_domRestrict_interior_point`: over the interior no
   copies are glued, and each copy of the interior is an open embedding into `S_P`.
 * `TauCeti.PolygonalTable.mem_isotropy_mirrorStructure_iff_of_mem_sideInterior`,
@@ -138,6 +139,13 @@ theorem isotropy_mirrorStructure_eq_bot_of_mem_interior {x : T.carrier}
     T.mirrorStructure.isotropy x = ⊥ :=
   T.mirrorStructure.isotropy_eq_bot fun s hs =>
     disjoint_left.1 (disjoint_interior_frontier (s := T.carrier)) hx (T.side_subset_frontier s hs)
+
+/-- An interior point of the table lies in one copy only. -/
+theorem point_eq_point_iff_of_mem_interior {x y : T.carrier} (hx : (x : ℂ) ∈ interior T.carrier)
+    {g h : T.reflectionGroup} :
+    T.mirrorStructure.point g x = T.mirrorStructure.point h y ↔ x = y ∧ h = g := by
+  rw [MirrorStructure.point_eq_point_iff, isotropy_mirrorStructure_eq_bot_of_mem_interior hx,
+    Subgroup.mem_bot, inv_mul_eq_one, eq_comm (a := g)]
 
 variable (T) in
 /-- Each copy of the interior of the table is an open embedding into the Katok–Zemlyakov

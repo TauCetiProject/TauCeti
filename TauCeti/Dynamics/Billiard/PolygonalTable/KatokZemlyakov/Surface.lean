@@ -84,12 +84,13 @@ theorem vertexMultiplicity_eq_zero {v : ℂ} (h : ¬ ∃ q : ℚ, T.interiorAngl
     T.vertexMultiplicity v = 0 := by
   rw [vertexMultiplicity, dite_eq_right h]
 
-/-- The interior angle at a vertex, or another point of the frontier, of a rational table is
-`π m / n` in lowest terms, where `m > 0` is the multiplicity of the point. -/
-theorem exists_interiorAngle_eq_vertexMultiplicity [Finite T.reflectionGroup] {v : ℂ}
-    (hv : v ∈ frontier T.carrier) : 0 < T.vertexMultiplicity v ∧ ∃ n : ℕ, n ≠ 0 ∧
-      (T.vertexMultiplicity v).Coprime n ∧ T.interiorAngle v = π * T.vertexMultiplicity v / n := by
-  obtain ⟨q, hq⟩ := T.exists_interiorAngle_eq_of_finite_reflectionGroup v
+/-- If the interior angle at a vertex, or another point of the frontier, is a rational multiple of
+`π`, it is `π m / n` in lowest terms, where `m > 0` is the multiplicity of the point. -/
+theorem exists_interiorAngle_eq_vertexMultiplicity {v : ℂ} (hv : v ∈ frontier T.carrier)
+    (hq : ∃ q : ℚ, T.interiorAngle v = q * π) :
+    0 < T.vertexMultiplicity v ∧ ∃ n : ℕ, n ≠ 0 ∧ (T.vertexMultiplicity v).Coprime n ∧
+      T.interiorAngle v = π * T.vertexMultiplicity v / n := by
+  obtain ⟨q, hq⟩ := hq
   have hpos := (interiorAngle_mem_Ioo hv).1
   have hq0 : 0 < q := by
     rw [hq] at hpos
@@ -119,7 +120,7 @@ noncomputable def translationSurface : TranslationSurface T.KatokZemlyakovSurfac
   conePoints := T.vertexPoints
   finite_conePoints := T.finite_vertexPoints
   translationAtlas := T.chartedSpaceComplVertexPoints
-  hasGroupoid := hasGroupoid_complVertexPoints
+  hasGroupoid := hasGroupoid_compl_vertexPoints
   multiplicity p := T.vertexMultiplicity (T.mirrorStructure.proj p)
   multiplicity_pos := by
     rintro ⟨p, hp⟩
@@ -127,13 +128,15 @@ noncomputable def translationSurface : TranslationSurface T.KatokZemlyakovSurfac
     | point g x =>
       rw [MirrorStructure.proj_point]
       exact (exists_interiorAngle_eq_vertexMultiplicity
-        (T.vertexSet_subset_frontier (point_mem_vertexPoints.1 hp))).1
+        (T.vertexSet_subset_frontier (point_mem_vertexPoints.1 hp))
+        (T.exists_interiorAngle_eq_of_finite_reflectionGroup _)).1
   exists_isConeChart := by
     rintro ⟨p, hp⟩
     induction p using MirrorStructure.Unfolding.induction_on with
     | point g x =>
       have hx := T.vertexSet_subset_frontier (point_mem_vertexPoints.1 hp)
       obtain ⟨-, n, -, hmn, hα⟩ := exists_interiorAngle_eq_vertexMultiplicity hx
+        (T.exists_interiorAngle_eq_of_finite_reflectionGroup _)
       rw [MirrorStructure.proj_point]
       exact exists_isConeChart g hx hmn hα
 
@@ -181,7 +184,7 @@ theorem ncard_setOf_proj_eq_mul {x : T.carrier} (hx : (x : ℂ) ∈ frontier T.c
     (hmn : m.Coprime n) (hα : T.interiorAngle x = π * m / n) :
     {p : T.KatokZemlyakovSurface | T.mirrorStructure.proj p = x}.ncard * (2 * n) =
       Nat.card T.reflectionGroup := by
-  obtain ⟨u, ρ, h⟩ := exists_isVertexNhd hx
+  obtain ⟨u, ρ, h⟩ := exists_isVertexRadius hx
   have hfib : {p : T.KatokZemlyakovSurface | T.mirrorStructure.proj p = x} =
       T.mirrorStructure.proj ⁻¹' {x} := by
     ext p
