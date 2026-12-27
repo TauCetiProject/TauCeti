@@ -56,9 +56,9 @@ zeros or poles, and since `F` is the exact constant field of `F(W₁)`, `a` is a
   zero, a morphism is determined by its pullback of the invariant differential.
 * `TauCeti.Isogeny.Hom.differentialScalar_zero`, `differentialScalar_add`,
   `differentialScalar_id`, `differentialScalar_neg`, `differentialScalar_sub`,
-  `differentialScalar_comp` and `differentialScalar_zsmul`: the differential scalar is
-  additive, multiplicative under composition, and compatible with identity, negation and
-  integer scalar multiplication.
+  `differentialScalar_comp`, `differentialScalar_zsmul` and `differentialScalar_nsmul`: the
+  differential scalar is additive, multiplicative under composition, and compatible with
+  identity, negation, integer scalar multiplication and natural-number scalar multiplication.
 * `TauCeti.Isogeny.Hom.differentialScalar_map`: base change commutes with the differential
   scalar.
 * `TauCeti.Isogeny.Hom.differentialScalar_eq_zero_iff` and `differentialScalar_injective`: in
@@ -313,6 +313,12 @@ theorem differentialScalar_zsmul (f : Hom W₁ W₂) (n : ℤ) :
   rw [Hom.pullbackDifferential_zsmul_invariantDifferential,
     pullbackDifferential_invariantDifferential_eq_differentialScalar_smul f,
     ← Int.cast_smul_eq_zsmul F n, smul_smul, zsmul_eq_mul]
+
+/-- The differential scalar scales with a natural-number multiple of the morphism. -/
+@[simp]
+theorem differentialScalar_nsmul (f : Hom W₁ W₂) (n : ℕ) :
+    (n • f).differentialScalar = n • f.differentialScalar := by
+  rw [← natCast_zsmul, differentialScalar_zsmul, natCast_zsmul]
 
 /-- **The differential scalar is injective on morphisms in characteristic zero**. -/
 theorem differentialScalar_injective [CharZero F] :

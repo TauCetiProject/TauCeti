@@ -27,6 +27,8 @@ differential scalar is that integer
 
 * `WeierstrassCurve.Affine.differentialScalar_intCast`: multiplication by `n` has differential
   scalar `n`.
+* `WeierstrassCurve.Affine.differentialScalar_natCast`: multiplication by a natural number `n`
+  has differential scalar `n`.
 * `WeierstrassCurve.Affine.differentialScalar_eq_intCast_iff`: over a characteristic-zero field,
   the differential scalar of an endomorphism is `n` exactly when the endomorphism is `n`.
 
@@ -51,6 +53,12 @@ theorem differentialScalar_intCast (W : WeierstrassCurve.Affine F) [W.IsElliptic
     ((n : TauCeti.Isogeny.Hom W W)).differentialScalar = (n : F) := by
   rw [← WeierstrassCurve.endDifferentialRingHom_apply]
   exact map_intCast (WeierstrassCurve.endDifferentialRingHom W) n
+
+/-- The differential scalar of multiplication by a natural number is that natural number. -/
+@[simp]
+theorem differentialScalar_natCast (W : WeierstrassCurve.Affine F) [W.IsElliptic] (n : ℕ) :
+    (((n : ℕ) : TauCeti.Isogeny.Hom W W)).differentialScalar = (n : F) := by
+  simpa using W.differentialScalar_intCast (n : ℤ)
 
 /-- Over a characteristic-zero field, an endomorphism has differential scalar `n` if and only if
 it is multiplication by `n`. -/

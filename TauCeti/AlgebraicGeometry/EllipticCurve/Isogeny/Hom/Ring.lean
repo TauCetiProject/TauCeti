@@ -60,6 +60,8 @@ field is perfect.
   base change is one.
 * `WeierstrassCurve.Affine.degree_intCast`: multiplication by an integer in the endomorphism
   ring has degree the square of that integer.
+* `WeierstrassCurve.Affine.degree_natCast`: multiplication by a natural number in the
+  endomorphism ring has degree the square of that number.
 
 ## References
 
@@ -279,6 +281,13 @@ theorem _root_.WeierstrassCurve.Affine.degree_intCast {F : Type*} [Field F]
   have hn : ((n : Hom W W)) = n • Hom.id W := by
     rw [← Hom.one_def, ← zsmul_one]
   rw [hn, Hom.degree_zsmul, Hom.degree_id, mul_one]
+
+/-- **Multiplication by a natural number in the endomorphism ring has degree its square**. -/
+@[simp]
+theorem _root_.WeierstrassCurve.Affine.degree_natCast {F : Type*} [Field F]
+    (W : WeierstrassCurve.Affine F) [W.IsElliptic] (n : ℕ) :
+    ((n : Hom W W)).degree = n ^ 2 := by
+  simpa using W.degree_intCast (n : ℤ)
 
 section BaseChange
 

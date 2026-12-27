@@ -23,7 +23,7 @@ import Mathlib.Algebra.Ring.Semireal.Basic
 Let `W` be an elliptic curve over a field `F` of characteristic zero and `K / F` an extension. An
 endomorphism `f` of `W⁄K` acts on the invariant differential by a scalar `[f] ∈ K`, and Galois
 conjugation acts on these scalars through the automorphism: `[f^σ] = σ([f])`
-(`TauCeti.Isogeny.Hom.endDifferentialRingHom_galoisConj`; compare Silverman, *Advanced Topics*,
+(`TauCeti.Isogeny.Hom.differentialScalar_galoisConj`; compare Silverman, *Advanced Topics*,
 II.2.2(a)). In characteristic zero `f ↦ [f]` is injective, so the action is read off the scalars.
 
 The scalar `[f]` is a root of `X² - t X + deg f`, where `t` is the trace of `f`, whose other root is
@@ -47,7 +47,7 @@ these identifications are not formalised here.
 
 ## Main results
 
-* `TauCeti.Isogeny.Hom.endDifferentialRingHom_galoisConj`: `[f^σ] = σ([f])`.
+* `TauCeti.Isogeny.Hom.differentialScalar_galoisConj`: `[f^σ] = σ([f])`.
 * `TauCeti.Isogeny.Hom.galoisConj_eq_or_eq_dual`: every conjugate of `f` is `f` or `f̂`.
 * `TauCeti.Isogeny.Hom.forall_galoisConj_eq_or_forall_galoisConj_eq_dual`: an automorphism fixes
   every endomorphism or sends every endomorphism to its dual.
@@ -81,20 +81,18 @@ variable {F K : Type*} [Field F] [Field K] [Algebra F K] (W : WeierstrassCurve F
 /-- **Conjugation acts on the differential scalar through the automorphism**: `[f^σ] = σ([f])`
 (compare Silverman, *Advanced Topics*, II.2.2(a)). -/
 @[simp]
-theorem endDifferentialRingHom_galoisConj (f : Hom (W⁄K).toAffine (W⁄K).toAffine)
+theorem differentialScalar_galoisConj (f : Hom (W⁄K).toAffine (W⁄K).toAffine)
     (σ : K ≃ₐ[F] K) :
-    endDifferentialRingHom (W⁄K) (f.galoisConj W W σ) = σ (endDifferentialRingHom (W⁄K) f) := by
+    (f.galoisConj W W σ).differentialScalar = σ f.differentialScalar := by
   apply smul_left_injective K (invariantDifferential_ne_zero (W⁄K).toAffine)
   dsimp only
-  rw [WeierstrassCurve.endDifferentialRingHom_apply,
-    ← pullbackDifferential_invariantDifferential_eq_differentialScalar_smul]
+  rw [← pullbackDifferential_invariantDifferential_eq_differentialScalar_smul]
   rcases eq_zero_or_exists_ofIsogeny f with rfl | ⟨φ, rfl⟩
   · simp
   rw [galoisConj_ofIsogeny, pullbackDifferential_ofIsogeny]
   refine Isogeny.pullbackDifferential_galoisConj_invariantDifferential_eq_smul W W φ σ ?_
   rw [← pullbackDifferential_ofIsogeny,
-    pullbackDifferential_invariantDifferential_eq_differentialScalar_smul,
-    WeierstrassCurve.endDifferentialRingHom_apply]
+    pullbackDifferential_invariantDifferential_eq_differentialScalar_smul]
 
 section CharZero
 
@@ -106,7 +104,8 @@ theorem galoisConj_eq_self_iff {f : Hom (W⁄K).toAffine (W⁄K).toAffine} {σ :
     f.galoisConj W W σ = f ↔
       σ (endDifferentialRingHom (W⁄K) f) = endDifferentialRingHom (W⁄K) f := by
   have : CharZero K := charZero_of_injective_algebraMap (algebraMap F K).injective
-  rw [← endDifferentialRingHom_galoisConj, (endDifferentialRingHom_injective (W⁄K)).eq_iff]
+  rw [← (differentialScalar_injective (W₁ := (W⁄K).toAffine) (W₂ := (W⁄K).toAffine)).eq_iff,
+    differentialScalar_galoisConj, WeierstrassCurve.endDifferentialRingHom_apply]
 
 /-- **Every conjugate of an endomorphism is itself or its dual**, in characteristic zero. -/
 theorem galoisConj_eq_or_eq_dual (f : Hom (W⁄K).toAffine (W⁄K).toAffine) (σ : K ≃ₐ[F] K) :
@@ -124,10 +123,11 @@ theorem galoisConj_eq_or_eq_dual (f : Hom (W⁄K).toAffine (W⁄K).toAffine) (σ
       (σ (endDifferentialRingHom (W⁄K) f) - endDifferentialRingHom (W⁄K) f.dual) = 0 := by
     rw [hdual]
     linear_combination hσ - hroot
-  simp_rw [← endDifferentialRingHom_galoisConj] at h
+  simp only [WeierstrassCurve.endDifferentialRingHom_apply] at h
+  simp_rw [← differentialScalar_galoisConj] at h
   rcases mul_eq_zero.mp h with h | h
-  · exact .inl (endDifferentialRingHom_injective _ (sub_eq_zero.mp h))
-  · exact .inr (endDifferentialRingHom_injective _ (sub_eq_zero.mp h))
+  · exact .inl (differentialScalar_injective (sub_eq_zero.mp h))
+  · exact .inr (differentialScalar_injective (sub_eq_zero.mp h))
 
 /-- **An automorphism fixes every endomorphism or sends every endomorphism to its dual**, in
 characteristic zero. -/

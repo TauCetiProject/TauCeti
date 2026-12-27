@@ -211,20 +211,9 @@ noncomputable def endDifferentialRingHom : Hom W.toAffine W.toAffine →+* F whe
     rw [Hom.mul_def, Hom.differentialScalar_comp, mul_comm]
 
 /-- The underlying function of `endDifferentialRingHom` is `differentialScalar`. -/
+@[simp]
 theorem endDifferentialRingHom_apply (f : Hom W.toAffine W.toAffine) :
     endDifferentialRingHom W f = f.differentialScalar := (rfl)
-
-/-- The identity endomorphism has differential scalar one. -/
-@[simp]
-theorem endDifferentialRingHom_id : endDifferentialRingHom W (Hom.id W.toAffine) = 1 := by
-  rw [← Hom.one_def, map_one]
-
-/-- The differential scalar of a composite of endomorphisms is the product of their scalars. -/
-@[simp]
-theorem endDifferentialRingHom_comp (f g : Hom W.toAffine W.toAffine) :
-    endDifferentialRingHom W (f.comp g) =
-      endDifferentialRingHom W f * endDifferentialRingHom W g := by
-  rw [← Hom.mul_def, map_mul]
 
 /-- In characteristic zero an endomorphism is determined by its differential scalar. -/
 theorem endDifferentialRingHom_injective [CharZero F] :
