@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Constructions.Pi
 public import Mathlib.Probability.Independence.Conditional
 public import TauCeti.Probability.MarkovRandomField.Basic
+import Mathlib.MeasureTheory.Function.StronglyMeasurable.ENNReal
 import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.MeasureTheory.Constructions.Pi.SigmaFiniteDensity
 import TauCeti.MeasureTheory.Integral.ComapSubtype
@@ -65,8 +66,8 @@ theorem IsMarkovRandomField.condIndepFun (h : IsMarkovRandomField ρ G π)
   -- Restrict the reference measures to sets on which they are σ-finite.
   have hfin : IsFiniteMeasure ((Measure.pi ρ).withDensity fun x ↦ (π x : ℝ≥0∞)) := by rwa [← hP]
   obtain ⟨T, -, hσ, hT, hline⟩ :=
-    hπ.coe_nnreal_ennreal.exists_sigmaFinite_withDensity_pi_eq
-      (isFiniteMeasure_withDensity_iff.1 hfin)
+    (ENNReal.aefinStronglyMeasurable_of_aemeasurable (isFiniteMeasure_withDensity_iff.1 hfin)
+      hπ.coe_nnreal_ennreal).exists_sigmaFinite_withDensity_pi_eq
   let ρ' (j : S) : Measure (E j) := (ρ j).restrict (T j)
   have hπ' : AEMeasurable π (Measure.pi ρ') :=
     hπ.mono_measure (Measure.pi_mono fun _ ↦ Measure.restrict_le_self)
