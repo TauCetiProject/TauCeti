@@ -86,8 +86,8 @@ an algebra are those of the whole algebra.
 * `Representation.isIrreducible_of_finrank_intertwiningMap_self_eq_one`: a semisimple
   representation whose equivariant endomorphisms are the scalars is irreducible.
 * `Representation.isIrreducible_iff_finrank_intertwiningMap_self_eq_one`: over an algebraically
-  closed field and for a finite-dimensional representation this is an equivalence, Schur's lemma
-  giving the converse.
+  closed field and for a finite-dimensional semisimple representation this is an equivalence,
+  Schur's lemma giving the converse.
 * `Representation.IsIrreducible.eq_one_or_eq_neg_one_of_commute_of_mul_self_eq_one`: the
   operator form of the next lemma.
 * `Representation.IsIrreducible.eq_one_or_eq_neg_one_of_mul_self_eq_one`: Schur's lemma for an
@@ -104,11 +104,13 @@ an algebra are those of the whole algebra.
   records the same for every one-dimensional representation, over any field.
 * `Representation.Equiv.span_range_eq_top_iff`: whether the image of a representation spans the
   endomorphisms is invariant under equivalence of representations.
-* `Representation.exists_ne_zero_forall_exists_rTensor_asAlgebraHom_eq_tmul`: consequently the
-  monoid algebra, acting on the left factor of a nonzero tensor in `V ⊗ M`, reaches every
-  `v ⊗ m` for one fixed nonzero `m`.
-* `Representation.exists_ne_zero_forall_tmul_mem`: so a nonzero subspace of `V ⊗ M` stable under
-  the action on the left factor contains every `v ⊗ m` for one fixed nonzero `m`.
+* `Representation.exists_ne_zero_forall_exists_rTensor_asAlgebraHom_eq_tmul`: for a
+  finite-dimensional irreducible representation on `V` over an algebraically closed field, the
+  monoid algebra, acting on the left factor of a nonzero tensor in `V ⊗ M`, reaches every `v ⊗ m`
+  for one fixed nonzero `m`.
+* `Representation.exists_ne_zero_forall_tmul_mem`: for such a representation, a nonzero subspace of
+  `V ⊗ M` stable under the action on the left factor contains every `v ⊗ m` for one fixed nonzero
+  `m`.
 * `Representation.exists_isAtom_le`: every nonzero finite-dimensional subrepresentation
   contains an atom, so the atom criterion always has something to apply to.
 * `Representation.exists_isAtom`: in particular a nonzero finite-dimensional
@@ -140,9 +142,9 @@ an algebra are those of the whole algebra.
 * `Representation.IsIrreducible.span_range_apply_eq_top`: an irreducible representation is
   spanned by the orbit of any nonzero vector, so it has countable dimension when that orbit is
   countable (`Representation.IsIrreducible.rank_le_aleph0`).
-* `Representation.IsIrreducible.of_semilinearMap`: irreducibility descends from `σ` over `K` to `ρ`
-  over `k` along an equivariant map, semilinear over a field embedding `k →+* K`, along which
-  functionals extend.
+* `Representation.IsIrreducible.of_semilinearMap`: irreducibility descends from `σ` over `K` to a
+  nonzero `ρ` over `k` along an equivariant map, semilinear over a field embedding `k →+* K`, along
+  which functionals extend.
 * `Representation.IsIrreducible.iSup_map_eq_top`: more generally, the translates of any nonzero
   subspace of an irreducible representation span it.
 * `Representation.IsIrreducible.algebraMap_intertwiningMap_bijective_of_lift_rank_lt`: Schur's
