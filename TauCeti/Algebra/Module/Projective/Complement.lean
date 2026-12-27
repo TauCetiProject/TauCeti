@@ -12,6 +12,7 @@ public import Mathlib.LinearAlgebra.Projection
 public import Mathlib.RingTheory.Finiteness.Defs
 import Mathlib.RingTheory.Finiteness.Projective
 import TauCeti.LinearAlgebra.Dual.Basic
+import TauCeti.LinearAlgebra.Exact
 import TauCeti.LinearAlgebra.Finsupp.LinearCombination
 import TauCeti.LinearAlgebra.Finsupp.Supported
 
@@ -82,12 +83,12 @@ theorem Module.Projective.quotient_of_isCompl {R M : Type*} [Ring R] [AddCommGro
   Module.Projective.of_equiv (T.quotientEquivOfIsCompl T' hcompl).symm
 
 /-- An extension of projective modules is projective. -/
-theorem Module.Projective.of_exact {R N M P : Type*} [Ring R] [AddCommGroup N] [Module R N]
+theorem Module.Projective.of_exact {R N M P : Type*} [Semiring R] [AddCommGroup N] [Module R N]
     [AddCommGroup M] [Module R M] [AddCommGroup P] [Module R P] [Module.Projective R N]
     [Module.Projective R P] {f : N →ₗ[R] M} {g : M →ₗ[R] P} (hf : Function.Injective f)
     (hg : Function.Surjective g) (h : Function.Exact f g) : Module.Projective R M :=
-  have ⟨s, hs⟩ := Module.projective_lifting_property g LinearMap.id hg
-  .of_equiv (h.splitSurjectiveEquiv hf ⟨s, hs⟩).val.symm
+  have ⟨e, _⟩ := h.exists_linearEquiv_prod_of_projective hf hg
+  .of_equiv e.symm
 
 namespace LinearMap
 
