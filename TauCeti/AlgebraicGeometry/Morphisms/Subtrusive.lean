@@ -8,7 +8,7 @@ module
 public import Mathlib.AlgebraicGeometry.Morphisms.UniversallyClosed
 public import Mathlib.AlgebraicGeometry.Morphisms.UniversallyOpen
 public import TauCeti.RingTheory.RingHom.VCover
-public import TauCeti.Topology.LiftsSpecializations
+public import TauCeti.Topology.LiftsSpecializationPairs
 public import TauCeti.Topology.Spectral.ProConstructible
 import Mathlib.Topology.WithTopology
 import TauCeti.AlgebraicGeometry.AffineScheme.Basic
@@ -22,7 +22,7 @@ A morphism lifts specialization pairs if both ends of each specialization can be
 together. Unlike a specializing map, it need not lift the second point starting from a
 prescribed lift of the first.
 
-`TauCeti.AlgebraicGeometry.universally_liftsSpecializations_iff` identifies this property
+`TauCeti.AlgebraicGeometry.universally_liftsSpecializationPairs_iff` identifies this property
 after arbitrary base change with the v-cover test by injective local extensions of valuation
 domains. Over affine schemes it recovers `RingHom.IsVCover`. The test includes fields and
 allows valuation domains of arbitrary rank.
@@ -46,13 +46,16 @@ namespace TauCeti.AlgebraicGeometry
 
 variable {X Y Z : Scheme.{u}}
 
-instance : (topologically @LiftsSpecializations).IsMultiplicative where
-  id_mem _ := LiftsSpecializations.id
-  comp_mem f g hf hg := LiftsSpecializations.comp (f := f) (g := g) hg hf
+instance : (topologically @LiftsSpecializationPairs).IsMultiplicative where
+  id_mem X := by
+    simp only [topologically, Scheme.Hom.id_base, TopCat.coe_id]
+    exact LiftsSpecializationPairs.id
+  toIsStableUnderComposition :=
+    topologically_isStableUnderComposition _ fun _ _ hf hg ↦ hg.comp hf
 
-instance : (topologically @LiftsSpecializations).RespectsIso :=
-  MorphismProperty.respectsIso_of_isStableUnderComposition fun _ _ f (_ : IsIso f) ↦
-    (Flat.generalizingMap f).liftsSpecializations f.surjective
+instance : (topologically @LiftsSpecializationPairs).RespectsIso :=
+  topologically_respectsIso _ (fun e ↦ e.isOpenEmbedding.generalizingMap.liftsSpecializationPairs
+    e.surjective) fun _ _ hf hg ↦ hg.comp hf
 
 /-- A test from a local domain lifts after an injective local map to a valuation
 domain exactly when the generic-to-closed specialization lifts in the base change.
@@ -88,8 +91,8 @@ theorem exists_lift_iff_exists_specializes (f : X ⟶ Y)
 /-- **Valuative criterion for universal specialization lifting.** A morphism lifts
 specialization pairs after every base change iff every valuation test lifts along the
 morphism after an injective local extension of valuation domains. -/
-theorem universally_liftsSpecializations_iff (f : X ⟶ Y) :
-    (topologically @LiftsSpecializations).universally f ↔
+theorem universally_liftsSpecializationPairs_iff (f : X ⟶ Y) :
+    (topologically @LiftsSpecializationPairs).universally f ↔
       ∀ (V : Type u) [CommRing V] [IsDomain V] [ValuationRing V] (a : Spec (.of V) ⟶ Y),
         ∃ (W : Type u) (_ : CommRing W) (_ : IsDomain W) (_ : ValuationRing W)
           (e : V →+* W) (b : Spec (.of W) ⟶ X), Function.Injective e ∧ IsLocalHom e ∧
@@ -97,10 +100,10 @@ theorem universally_liftsSpecializations_iff (f : X ⟶ Y) :
   constructor
   · intro hf V _ _ _ a
     apply (exists_lift_iff_exists_specializes f a).mpr
-    exact liftsSpecializations_iff.mp (hf _ _ _ (.of_hasPullback a f))
+    exact liftsSpecializationPairs_iff.mp (hf _ _ _ (.of_hasPullback a f))
       (specializes_closedPoint (⊥ : PrimeSpectrum V))
   · intro hf X' Y' i g f' sq
-    apply liftsSpecializations_iff.mpr
+    apply liftsSpecializationPairs_iff.mpr
     intro y y' h
     obtain ⟨V, _, _, _, a, ha, ha'⟩ := h.exists_valuationRing
     obtain ⟨x, x', hx, hx₁, hx₂⟩ :=
@@ -114,9 +117,9 @@ theorem universally_liftsSpecializations_iff (f : X ⟶ Y) :
 
 /-- On affine schemes the universal lifting condition agrees with the ring v-cover test. -/
 @[simp]
-theorem universally_liftsSpecializations_SpecMap_iff {A B : CommRingCat.{u}} (f : A ⟶ B) :
-    (topologically @LiftsSpecializations).universally (Spec.map f) ↔ f.hom.IsVCover := by
-  rw [universally_liftsSpecializations_iff, RingHom.isVCover_iff]
+theorem universally_liftsSpecializationPairs_SpecMap_iff {A B : CommRingCat.{u}} (f : A ⟶ B) :
+    (topologically @LiftsSpecializationPairs).universally (Spec.map f) ↔ f.hom.IsVCover := by
+  rw [universally_liftsSpecializationPairs_iff, RingHom.isVCover_iff]
   constructor
   · intro h V _ _ _ φ
     obtain ⟨W, _, _, _, e, b, hinj, hloc, hb⟩ := h V (Spec.map (CommRingCat.ofHom φ))
@@ -133,49 +136,49 @@ theorem universally_liftsSpecializations_SpecMap_iff {A B : CommRingCat.{u}} (f 
     exact CommRingCat.hom_ext hψ
 
 /-- Universal lifting of specialization pairs descends to the last factor of a composite. -/
-theorem universally_liftsSpecializations_of_comp {f : X ⟶ Y} {g : Y ⟶ Z}
-    (h : (topologically @LiftsSpecializations).universally (f ≫ g)) :
-    (topologically @LiftsSpecializations).universally g := by
-  rw [universally_liftsSpecializations_iff] at h ⊢
+theorem universally_liftsSpecializationPairs_of_comp {f : X ⟶ Y} {g : Y ⟶ Z}
+    (h : (topologically @LiftsSpecializationPairs).universally (f ≫ g)) :
+    (topologically @LiftsSpecializationPairs).universally g := by
+  rw [universally_liftsSpecializationPairs_iff] at h ⊢
   intro V _ _ _ a
   obtain ⟨W, _, _, _, e, b, hinj, hloc, hb⟩ := h V a
   exact ⟨W, inferInstance, inferInstance, inferInstance, e, b ≫ f, hinj, hloc,
     (Category.assoc _ _ _).trans hb⟩
 
 /-- Universally generalizing surjections lift specialization pairs universally. -/
-theorem universally_liftsSpecializations_of_universally_generalizingMap {f : X ⟶ Y}
+theorem universally_liftsSpecializationPairs_of_universally_generalizingMap {f : X ⟶ Y}
     [Surjective f] (hf : (topologically @GeneralizingMap).universally f) :
-    (topologically @LiftsSpecializations).universally f := by
+    (topologically @LiftsSpecializationPairs).universally f := by
   intro X' Y' i g f' sq
   have : Surjective f' := MorphismProperty.of_isPullback sq.flip ‹Surjective f›
-  exact GeneralizingMap.liftsSpecializations (hf _ _ _ sq) f'.surjective
+  exact GeneralizingMap.liftsSpecializationPairs (hf _ _ _ sq) f'.surjective
 
 /-- Universally specializing surjections lift specialization pairs universally. -/
-theorem universally_liftsSpecializations_of_universally_specializingMap {f : X ⟶ Y}
+theorem universally_liftsSpecializationPairs_of_universally_specializingMap {f : X ⟶ Y}
     [Surjective f] (hf : (topologically @SpecializingMap).universally f) :
-    (topologically @LiftsSpecializations).universally f := by
+    (topologically @LiftsSpecializationPairs).universally f := by
   intro X' Y' i g f' sq
   have : Surjective f' := MorphismProperty.of_isPullback sq.flip ‹Surjective f›
-  exact SpecializingMap.liftsSpecializations (hf _ _ _ sq) f'.surjective
+  exact SpecializingMap.liftsSpecializationPairs (hf _ _ _ sq) f'.surjective
 
 /-- Flat surjections lift specialization pairs universally by lifting generalizations. -/
-theorem universally_liftsSpecializations_of_flat (f : X ⟶ Y) [Flat f] [Surjective f] :
-    (topologically @LiftsSpecializations).universally f := by
-  apply universally_liftsSpecializations_of_universally_generalizingMap
+theorem universally_liftsSpecializationPairs_of_flat (f : X ⟶ Y) [Flat f] [Surjective f] :
+    (topologically @LiftsSpecializationPairs).universally f := by
+  apply universally_liftsSpecializationPairs_of_universally_generalizingMap
   intro X' Y' i g f' sq
   have : Flat f' := MorphismProperty.of_isPullback sq.flip ‹Flat f›
   exact Flat.generalizingMap f'
 
-instance : (topologically @LiftsSpecializations).universally.IsMultiplicative where
-  id_mem _ := universally_liftsSpecializations_of_flat _
-  comp_mem _ _ hf hg := (topologically @LiftsSpecializations).universally.comp_mem _ _ hf hg
+instance : (topologically @LiftsSpecializationPairs).universally.IsMultiplicative where
+  id_mem _ := universally_liftsSpecializationPairs_of_flat _
+  comp_mem _ _ hf hg := (topologically @LiftsSpecializationPairs).universally.comp_mem _ _ hf hg
 
 /-- Universally closed surjections, in particular proper surjections, lift specialization
 pairs universally. -/
-theorem universally_liftsSpecializations_of_universallyClosed (f : X ⟶ Y)
+theorem universally_liftsSpecializationPairs_of_universallyClosed (f : X ⟶ Y)
     [UniversallyClosed f] [Surjective f] :
-    (topologically @LiftsSpecializations).universally f := by
-  apply universally_liftsSpecializations_of_universally_specializingMap
+    (topologically @LiftsSpecializationPairs).universally f := by
+  apply universally_liftsSpecializationPairs_of_universally_specializingMap
   have h := ‹UniversallyClosed f›
   rw [universallyClosed_eq_universallySpecializing] at h
   exact h.1
@@ -188,7 +191,7 @@ quasi-compact opens and their complements agrees with the one defined on affine 
 @[mk_iff]
 structure IsSubtrusive [QuasiSeparatedSpace X] [QuasiSeparatedSpace Y] (f : X ⟶ Y) : Prop where
   /-- Every specialization in the target has a lift. -/
-  liftsSpecializations : LiftsSpecializations f
+  liftsSpecializationPairs : LiftsSpecializationPairs f
   /-- The topology on the target is the quotient in the constructible topology. -/
   isQuotientMap_withConstructibleTopology : Topology.IsQuotientMap
     (WithTopology.toTopology (constructibleTopology Y) ∘ f ∘ WithTopology.ofTopology :
@@ -198,28 +201,36 @@ variable [QuasiSeparatedSpace X] [QuasiSeparatedSpace Y] [QuasiSeparatedSpace Z]
 
 /-- The identity is subtrusive. -/
 @[simp]
-theorem IsSubtrusive.id : IsSubtrusive (𝟙 X) :=
-  ⟨LiftsSpecializations.id, .id⟩
+theorem IsSubtrusive.id : IsSubtrusive (𝟙 X) := by
+  refine ⟨(topologically @LiftsSpecializationPairs).id_mem X, ?_⟩
+  simp only [Scheme.Hom.id_base, TopCat.coe_id, Function.comp_def, id_eq,
+    WithTopology.toTopology_ofTopology]
+  exact .id
 
 /-- Subtrusive morphisms compose. -/
 theorem IsSubtrusive.comp {f : X ⟶ Y} {g : Y ⟶ Z} (hf : IsSubtrusive f)
-    (hg : IsSubtrusive g) : IsSubtrusive (f ≫ g) :=
-  ⟨hg.liftsSpecializations.comp hf.liftsSpecializations,
-    hg.isQuotientMap_withConstructibleTopology.comp hf.isQuotientMap_withConstructibleTopology⟩
+    (hg : IsSubtrusive g) : IsSubtrusive (f ≫ g) := by
+  refine ⟨(topologically @LiftsSpecializationPairs).comp_mem f g
+    hf.liftsSpecializationPairs hg.liftsSpecializationPairs, ?_⟩
+  simpa only [Function.comp_def, Scheme.Hom.comp_apply, WithTopology.ofTopology_toTopology]
+    using hg.isQuotientMap_withConstructibleTopology.comp hf.isQuotientMap_withConstructibleTopology
 
 /-- An isomorphism is subtrusive since its inverse is also constructibly continuous. -/
-theorem IsSubtrusive.of_isIso (f : X ⟶ Y) [IsIso f] : IsSubtrusive f :=
-  ⟨(Flat.generalizingMap f).liftsSpecializations f.surjective,
+theorem IsSubtrusive.of_isIso (f : X ⟶ Y) [IsIso f] : IsSubtrusive f := by
+  refine ⟨(Flat.generalizingMap f).liftsSpecializationPairs f.surjective,
     .of_inverse (inv f).isSpectralMap.continuous_withConstructibleTopology
-      f.isSpectralMap.continuous_withConstructibleTopology
-      (fun y ↦ congrArg (WithTopology.toTopology _)
-        (Scheme.inv_hom_apply (asIso f) (WithTopology.ofTopology y)))⟩
+      f.isSpectralMap.continuous_withConstructibleTopology ?_⟩
+  intro y
+  simp only [Function.comp_apply]
+  rw [WithTopology.ofTopology_toTopology, ← Scheme.Hom.comp_apply, IsIso.inv_hom_id,
+    Scheme.Hom.id_base, TopCat.coe_id,
+    id_eq, WithTopology.toTopology_ofTopology]
 
-/-- For a quasi-compact map from a qcqs scheme to a quasi-separated scheme, lifting
-specializations suffices for subtrusiveness. -/
-theorem isSubtrusive_iff_liftsSpecializations [CompactSpace X]
-    (f : X ⟶ Y) [QuasiCompact f] : IsSubtrusive f ↔ LiftsSpecializations f := by
-  refine ⟨IsSubtrusive.liftsSpecializations, fun hf ↦ ⟨hf, ?_⟩⟩
+/-- For a map from a qcqs scheme to a quasi-separated scheme, lifting specialization
+pairs suffices for subtrusiveness. -/
+theorem isSubtrusive_iff_liftsSpecializationPairs [CompactSpace X]
+    (f : X ⟶ Y) : IsSubtrusive f ↔ LiftsSpecializationPairs f := by
+  refine ⟨IsSubtrusive.liftsSpecializationPairs, fun hf ↦ ⟨hf, ?_⟩⟩
   exact .of_surjective_continuous
     ((WithTopology.toTopology_surjective _).comp
       (hf.surjective.comp (WithTopology.ofTopology_surjective _)))
@@ -229,34 +240,34 @@ end QuasiSeparated
 
 /-- For a qcqs morphism, universal lifting of specialization pairs is exactly
 subtrusiveness after every base change by a qcqs scheme. -/
-theorem universally_liftsSpecializations_iff_forall_isSubtrusive (f : X ⟶ Y)
+theorem universally_liftsSpecializationPairs_iff_forall_isSubtrusive (f : X ⟶ Y)
     [QuasiCompact f] [QuasiSeparated f] :
-    (topologically @LiftsSpecializations).universally f ↔
+    (topologically @LiftsSpecializationPairs).universally f ↔
       ∀ (T : Scheme.{u}) [CompactSpace T] [QuasiSeparatedSpace T] (g : T ⟶ Y),
         letI := quasiSeparatedSpace_of_quasiSeparated (pullback.fst g f)
         IsSubtrusive (pullback.fst g f) := by
   constructor
   · intro hf T _ _ g
     have := quasiSeparatedSpace_of_quasiSeparated (pullback.fst g f)
-    exact (isSubtrusive_iff_liftsSpecializations _).mpr (hf _ _ _ (.of_hasPullback g f))
+    exact (isSubtrusive_iff_liftsSpecializationPairs _).mpr (hf _ _ _ (.of_hasPullback g f))
   · intro h
-    rw [universally_liftsSpecializations_iff]
+    rw [universally_liftsSpecializationPairs_iff]
     intro V _ _ _ a
     have := quasiSeparatedSpace_of_quasiSeparated (pullback.fst a f)
     exact (exists_lift_iff_exists_specializes f a).mpr
-      (liftsSpecializations_iff.mp (h _ a).liftsSpecializations
+      (liftsSpecializationPairs_iff.mp (h _ a).liftsSpecializationPairs
         (specializes_closedPoint (⊥ : PrimeSpectrum V)))
 
 /-- A quasi-compact morphism lifting specialization pairs is a quotient map for the
 Zariski topology. No quasi-separatedness is required. -/
-theorem _root_.TauCeti.LiftsSpecializations.isQuotientMap {f : X ⟶ Y} [QuasiCompact f]
-    (hf : LiftsSpecializations f) : Topology.IsQuotientMap f := by
+theorem _root_.TauCeti.LiftsSpecializationPairs.isQuotientMap {f : X ⟶ Y} [QuasiCompact f]
+    (hf : LiftsSpecializationPairs f) : Topology.IsQuotientMap f := by
   have : Surjective f := ⟨hf.surjective⟩
   rw [Topology.isQuotientMap_iff_isClosed]
   refine ⟨hf.surjective, fun s ↦ ⟨fun hs ↦ hs.preimage f.continuous, fun hs ↦ ?_⟩⟩
   have hsp : StableUnderSpecialization s := by
     intro y y' h hy
-    obtain ⟨x, x', hx, rfl, rfl⟩ := liftsSpecializations_iff.mp hf h
+    obtain ⟨x, x', hx, rfl, rfl⟩ := liftsSpecializationPairs_iff.mp hf h
     exact hs.stableUnderSpecialization hx hy
   -- Check closedness on affine opens. As in Mathlib's isClosedMap_iff_specializingMap,
   -- a surjection from an affine scheme avoids any separation assumption on the source.
@@ -267,16 +278,16 @@ theorem _root_.TauCeti.LiftsSpecializations.isQuotientMap {f : X ⟶ Y} [QuasiCo
   have hpre : IsClosed ((p ≫ pullback.fst g f) ⁻¹' (g ⁻¹' s)) := hi.preimage p.continuous
   have hsurj : Function.Surjective (p ≫ pullback.fst g f) :=
     (pullback.fst g f).surjective.comp hp
-  have hpc := hpre.isProConstructible.image (p ≫ pullback.fst g f).isSpectralMap
-  rw [Set.image_preimage_eq _ hsurj] at hpc
-  exact hpc.isClosed_iff_stableUnderSpecialization.mpr (hsp.preimage g.continuous)
+  have : SpectralSpace ↥(Y.affineCover.X i) := {}
+  exact (p ≫ pullback.fst g f).isSpectralMap.isClosed_of_isClosed_preimage hsurj hpre
+    (hsp.preimage g.continuous)
 
 /-- Quasi-compact v-covers are universally submersive. -/
-theorem universally_isQuotientMap_of_universally_liftsSpecializations {f : X ⟶ Y}
-    [QuasiCompact f] (hf : (topologically @LiftsSpecializations).universally f) :
+theorem universally_isQuotientMap_of_universally_liftsSpecializationPairs {f : X ⟶ Y}
+    [QuasiCompact f] (hf : (topologically @LiftsSpecializationPairs).universally f) :
     (topologically @Topology.IsQuotientMap).universally f := by
   intro X' Y' i g f' sq
   have : QuasiCompact f' := MorphismProperty.of_isPullback sq.flip ‹QuasiCompact f›
-  exact LiftsSpecializations.isQuotientMap (hf _ _ _ sq)
+  exact LiftsSpecializationPairs.isQuotientMap (hf _ _ _ sq)
 
 end TauCeti.AlgebraicGeometry

@@ -441,6 +441,16 @@ theorem IsProConstructible.eq_sInter_of_stableUnderGeneralization (hs : IsProCon
 
 end CompactConstructible
 
+/-- Along a surjective spectral map from a compact, quasi-sober, quasi-separated prespectral
+space to a spectral space, a specialization-stable set is closed if its preimage is closed. -/
+theorem _root_.IsSpectralMap.isClosed_of_isClosed_preimage [CompactSpace X] [QuasiSober X]
+    [PrespectralSpace X] [QuasiSeparatedSpace X] [SpectralSpace Y] {f : X → Y}
+    (hf : IsSpectralMap f) (hsurj : Function.Surjective f) {t : Set Y}
+    (ht : IsClosed (f ⁻¹' t)) (hsp : StableUnderSpecialization t) : IsClosed t := by
+  have hpc := ht.isProConstructible.image hf
+  rw [Set.image_preimage_eq _ hsurj] at hpc
+  exact hpc.isClosed_iff_stableUnderSpecialization.mpr hsp
+
 /-- **A surjective generalizing spectral map onto a spectral space is a quotient map.** The source
 need only be compact, quasi-sober, quasi-separated and prespectral. -/
 theorem _root_.IsSpectralMap.isQuotientMap_of_generalizingMap [CompactSpace X] [QuasiSober X]
@@ -449,11 +459,8 @@ theorem _root_.IsSpectralMap.isQuotientMap_of_generalizingMap [CompactSpace X] [
     IsQuotientMap f := by
   rw [isQuotientMap_iff_isClosed]
   refine ⟨hsurj, fun t ↦ ⟨fun ht ↦ ht.preimage hf.continuous, fun ht ↦ ?_⟩⟩
-  -- `t = f '' (f ⁻¹' t)` is pro-constructible, and stable under specialization because `f` lifts
-  -- generalizations into the open complement of `f ⁻¹' t`.
-  rw [← Set.image_preimage_eq t hsurj]
-  refine (ht.isProConstructible.image hf).isClosed_iff_stableUnderSpecialization.2 ?_
-  rw [Set.image_preimage_eq t hsurj, ← stableUnderGeneralization_compl_iff]
+  apply hf.isClosed_of_isClosed_preimage hsurj ht
+  rw [← stableUnderGeneralization_compl_iff]
   convert hg.stableUnderGeneralization_image ht.isOpen_compl.stableUnderGeneralization
   rw [← Set.preimage_compl, Set.image_preimage_eq _ hsurj]
 

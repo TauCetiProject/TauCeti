@@ -22,17 +22,17 @@ variable {X Y Z : Type*} [TopologicalSpace X] [TopologicalSpace Y] [TopologicalS
 namespace TauCeti
 
 /-- Every specialization in the target lifts to a specialization in the source. -/
-def LiftsSpecializations (f : X → Y) : Prop :=
+def LiftsSpecializationPairs (f : X → Y) : Prop :=
   ∀ ⦃y y' : Y⦄, y ⤳ y' → ∃ x x' : X, x ⤳ x' ∧ f x = y ∧ f x' = y'
 
 /-- The pointwise form of specialization lifting. -/
-theorem liftsSpecializations_iff :
-    LiftsSpecializations f ↔
+theorem liftsSpecializationPairs_iff :
+    LiftsSpecializationPairs f ↔
       ∀ ⦃y y' : Y⦄, y ⤳ y' → ∃ x x' : X, x ⤳ x' ∧ f x = y ∧ f x' = y' :=
   Iff.rfl
 
 /-- Lifting constant pairs gives surjectivity. -/
-theorem LiftsSpecializations.surjective (hf : LiftsSpecializations f) :
+theorem LiftsSpecializationPairs.surjective (hf : LiftsSpecializationPairs f) :
     Function.Surjective f := by
   intro y
   obtain ⟨x, _, _, hx, _⟩ := hf (specializes_refl y)
@@ -40,12 +40,12 @@ theorem LiftsSpecializations.surjective (hf : LiftsSpecializations f) :
 
 /-- The identity lifts all specialization pairs. -/
 @[simp]
-theorem LiftsSpecializations.id : LiftsSpecializations (@id X) :=
+theorem LiftsSpecializationPairs.id : LiftsSpecializationPairs (@id X) :=
   fun _ _ h ↦ ⟨_, _, h, rfl, rfl⟩
 
 /-- Lift a specialization pair successively through two maps. -/
-theorem LiftsSpecializations.comp (hg : LiftsSpecializations g) (hf : LiftsSpecializations f) :
-    LiftsSpecializations (g ∘ f) := by
+theorem LiftsSpecializationPairs.comp (hg : LiftsSpecializationPairs g)
+    (hf : LiftsSpecializationPairs f) : LiftsSpecializationPairs (g ∘ f) := by
   intro z z' h
   obtain ⟨y, y', hy, rfl, rfl⟩ := hg h
   obtain ⟨x, x', hx, rfl, rfl⟩ := hf hy
@@ -54,16 +54,16 @@ theorem LiftsSpecializations.comp (hg : LiftsSpecializations g) (hf : LiftsSpeci
 end TauCeti
 
 /-- A surjective specializing map lifts pairs starting at any lift of the first point. -/
-theorem SpecializingMap.liftsSpecializations (hf : SpecializingMap f)
-    (hs : Function.Surjective f) : TauCeti.LiftsSpecializations f := by
+theorem SpecializingMap.liftsSpecializationPairs (hf : SpecializingMap f)
+    (hs : Function.Surjective f) : TauCeti.LiftsSpecializationPairs f := by
   intro y y' h
   obtain ⟨x, rfl⟩ := hs y
   obtain ⟨x', hx, he⟩ := hf h
   exact ⟨x, x', hx, rfl, he⟩
 
 /-- A surjective generalizing map lifts pairs starting at any lift of the second point. -/
-theorem GeneralizingMap.liftsSpecializations (hf : GeneralizingMap f)
-    (hs : Function.Surjective f) : TauCeti.LiftsSpecializations f := by
+theorem GeneralizingMap.liftsSpecializationPairs (hf : GeneralizingMap f)
+    (hs : Function.Surjective f) : TauCeti.LiftsSpecializationPairs f := by
   intro y y' h
   obtain ⟨x', rfl⟩ := hs y'
   obtain ⟨x, hx, he⟩ := hf h

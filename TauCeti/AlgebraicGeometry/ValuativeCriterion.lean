@@ -94,10 +94,11 @@ theorem Specializes.exists_valuationRing.{u} {X : Scheme.{u}} {x y : X} (h : x �
       Scheme.fromSpecResidueField]
   refine ⟨V, inferInstance, inferInstance, inferInstance, a, ?_, ?_⟩
   · have hι := (Spec.map_bot_eq_bot_iff ι).mpr Subtype.val_injective
-    have hgen := congrArg (fun k : Spec (X.residueField x) ⟶ X ↦
-      k (⊥ : PrimeSpectrum (X.residueField x))) fac
-    exact (congrArg a hι.symm).trans (hgen.trans (X.fromSpecResidueField_apply x _))
+    have hgen (z : Spec (X.residueField x)) : a (Spec.map ι z) = x := by
+      rw [← Scheme.Hom.comp_apply, fac, X.fromSpecResidueField_apply]
+    exact (congrArg a hι.symm).trans (hgen _)
   · have : IsLocalHom ψ.hom := hloc
+    refine (Scheme.Hom.comp_apply (Spec.map ψ) (X.fromSpecStalk y) _).trans ?_
     exact (congrArg (X.fromSpecStalk y) (Spec_closedPoint (f := ψ))).trans
       Scheme.fromSpecStalk_closedPoint
 
