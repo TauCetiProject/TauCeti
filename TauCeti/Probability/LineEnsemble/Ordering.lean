@@ -114,7 +114,7 @@ theorem interior_setOfPred_isStrictlyOrdered_eq_empty {ι T R : Type*} [Topologi
   let f : ι → ι := Function.update id i j
   let M : C(ι × T, R) :=
     L.comp (prodMap ⟨f, continuous_of_discreteTopology⟩ (ContinuousMap.id T))
-  have hM_apply (k : ι) (t : T) : M (k, t) = L (f k, t) := rfl
+  have hM_apply (k : ι) (t : T) : M (k, t) = L (f k, t) := by simp [M, Prod.map_apply]
   have hM : M.IsStrictlyOrdered := by
     apply hsub
     intro K U h ⟨k, t⟩ hx
