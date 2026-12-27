@@ -26,6 +26,8 @@ the structure map `R → End X` is bijective. Then the automorphisms of `X` are 
 * `CategoryTheory.Aut.unitsEquivAut_symm_apply_smul_id` and
   `CategoryTheory.Aut.inv_unitsEquivAut_symm_apply_smul_id`: an automorphism is multiplication by
   its unit, and its inverse is multiplication by the inverse of that unit.
+* `CategoryTheory.Iso.existsUnique_hom_eq_units_smul`: two isomorphisms `X ≅ Y` differ by a unique
+  unit.
 -/
 
 public section
@@ -69,3 +71,22 @@ theorem inv_unitsEquivAut_symm_apply_smul_id (f : Aut X) :
   rw [← unitsEquivAut_apply_asIso_inv h, MulEquiv.apply_symm_apply]
 
 end CategoryTheory.Aut
+
+namespace CategoryTheory.Iso
+
+universe w v u
+
+variable {R : Type w} [CommSemiring R] {C : Type u} [Category.{v} C] [Preadditive C] [Linear R C]
+  {X Y : C}
+
+/-- If the endomorphisms of `X` are exactly the scalars, two isomorphisms `X ≅ Y` differ by a unique
+unit of `R`. -/
+theorem existsUnique_hom_eq_units_smul (e : X ≅ Y) (h : Function.Bijective (algebraMap R (End X)))
+    (e' : X ≅ Y) : ∃! t : Rˣ, e.hom = (t : R) • e'.hom := by
+  have key (t : Rˣ) : e.hom = (t : R) • e'.hom ↔ Aut.unitsEquivAut h t = .of (e ≪≫ e'.symm) := by
+    rw [← Category.id_comp e'.hom, ← Linear.smul_comp, ← Iso.comp_inv_eq,
+      ← Aut.unitsEquivAut_apply_asIso_hom h]
+    exact ⟨fun ht ↦ Aut.ext (Iso.ext ht.symm), fun ht ↦ congrArg (fun f ↦ f.asIso.hom) ht.symm⟩
+  simpa only [key] using (Aut.unitsEquivAut h).bijective.existsUnique _
+
+end CategoryTheory.Iso
