@@ -21,7 +21,10 @@ process. It is the smallest filtration to which the coordinate process is adapte
 (`TauCeti.Cadlag.canonicalFiltration_le_iff`). If the coordinate process has independent increments
 and starts at `0` almost surely, then its increment over `[s, t]` is independent of the canonical
 filtration at time `s`
-(`ProbabilityTheory.HasIndepIncrements.indep_comap_sub_canonicalFiltration`).
+(`ProbabilityTheory.HasIndepIncrements.indep_comap_sub_canonicalFiltration`). This applies when the
+coordinate process on `Cadlag ℝ` is a Lévy process in law, so the canonical filtration then
+satisfies the hypotheses on the filtration in the strong Markov property
+`TauCeti.IsLevyProcessInLaw.strongMarkov`.
 
 Strong Markov families of laws on path space are stated for one filtration serving every starting
 law, its right-continuous hull `(canonicalFiltration E).rightCont`. First entrance times of the
