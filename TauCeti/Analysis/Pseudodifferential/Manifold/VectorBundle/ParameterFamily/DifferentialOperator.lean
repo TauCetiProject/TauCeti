@@ -111,20 +111,11 @@ theorem IsSectionClassicalElliptic.exists_continuous_negPow_posPow_of_mem_differ
       Continuous (fun y ↦ (L y : sectionChartSobolevSpace he ψ t ρ hρ b r →L[ℂ]
         sectionChartSobolevSpace he ψ t ρ hρ b (r + s * m))) ∧
       Continuous fun y ↦ ((L y).symm : sectionChartSobolevSpace he ψ t ρ hρ b (r + s * m) →L[ℂ]
-        sectionChartSobolevSpace he ψ t ρ hρ b r) := by
-  have hP' (y : Y) := mem_sectionClassicalPseudodifferentialOperators_of_mem_differentialOperators
-    (hP (c y))
-  have hcont (r : ℝ) : Continuous fun y ↦ sectionChartSobolevExtension he ψ t ρ hρ b
-      he ψ t ρ hρ b (P (c y)) r (r - m) :=
-    (continuous_sectionChartSobolevExtension_of_mem_differentialOperators hP hPs hψ hρψ le_rfl).comp
-      hc
-  choose L hL _ using fun y ↦
-    (hPe y).existsUnique_continuousLinearEquiv_toSectionChartSobolevSpace_eq_of_toLp_eq_negPow hm
-      (hA y) (h y) (hpos y) (hker y) (hP' y) s r
-  exact ⟨L, fun y ↦ (hL y).1, fun y ↦ (hL y).2,
-    continuous_of_toSectionChartSobolevSpace_eq_of_toLp_eq_negPow hm hA h hpos hker hP' hPe hcont s
-      r _ fun y ↦ (hL y).1,
-    continuous_of_toSectionChartSobolevSpace_eq_of_toLp_eq_posPow hm hA h hpos hker hP' hPe hcont s
-      r _ fun y ↦ (hL y).2⟩
+        sectionChartSobolevSpace he ψ t ρ hρ b r) :=
+  exists_continuous_negPow_posPow hm hA h hpos hker
+    (fun y ↦
+      mem_sectionClassicalPseudodifferentialOperators_of_mem_differentialOperators (hP (c y)))
+    hPe (fun _ ↦ (continuous_sectionChartSobolevExtension_of_mem_differentialOperators hP hPs hψ hρψ
+      le_rfl).comp hc) s r
 
 end TauCeti

@@ -97,16 +97,6 @@ variable {J A Q : Type*} [NonUnitalSemiring J] [StarRing J] [Module ℂ J] [IsSc
   [IsScalarTower ℂ Q Q] [SMulCommClass ℂ Q Q] [StarModule ℂ Q] {ι : J →⋆ₙₐ[ℂ] A}
   {π : A →⋆ₙₐ[ℂ] Q} {n : Type*} [Fintype n] [DecidableEq n]
 
-omit [StarModule ℂ A] in
-/-- If `W` lifts `diag(u, u⋆)` for a unitary `u`, then `W diag(1, 0) W⋆` lifts `diag(1, 0)`. -/
-private theorem map_mul_fromBlocks_mul_star {u : Matrix n n (Unitization ℂ Q)}
-    (hu : u ∈ unitary (Matrix n n (Unitization ℂ Q)))
-    {W : Matrix (n ⊕ n) (n ⊕ n) (Unitization ℂ A)}
-    (hWu : W.map (Unitization.starMap π) = fromBlocks u 0 0 (star u)) :
-    (W * fromBlocks 1 0 0 0 * star W).map (Unitization.starMap π) = fromBlocks 1 0 0 0 := by
-  rw [Matrix.map_mul, Matrix.map_mul, star_map, hWu]
-  simp [star_fromBlocks, fromBlocks_map, fromBlocks_multiply, Unitary.mul_star_self_of_mem hu]
-
 omit [DecidableEq n] in
 /-- **Projections congruent to scalars modulo `J`.** A projection over `A⁺` whose image over `Q⁺`
 is a scalar matrix is the image of a projection over `J⁺`. -/
@@ -140,17 +130,11 @@ theorem exists_isStarProjection_map_eq (hι : Function.Injective ι) (h : Functi
     (hWu : W.map (Unitization.starMap π) = fromBlocks u 0 0 (star u)) :
     ∃ e : Matrix (n ⊕ n) (n ⊕ n) (Unitization ℂ J), IsStarProjection e ∧
       e.map (Unitization.starMap ι) = W * fromBlocks 1 0 0 0 * star W := by
-  -- `u` is unitary, as `diag(u, u⋆)` is the image of the unitary `W`.
-  have hWu' : fromBlocks u 0 0 (star u) ∈ unitary (Matrix (n ⊕ n) (n ⊕ n) (Unitization ℂ Q)) := by
-    rw [← hWu]
-    exact Matrix.map_mem_unitary (Unitization.starMap π : Unitization ℂ A →+* Unitization ℂ Q)
-      (map_star (Unitization.starMap π)) hW
-  have hu := (fromBlocks_zero_zero_mem_unitary_iff.1 hWu').1
   -- `W diag(1, 0) W⋆` is a projection lifting the scalar matrix `diag(1, 0)`.
   refine exists_isStarProjection_map_eq_of_map_eq_map_algebraMap hι h
     (IsStarProjection.fromBlocks_one_zero.isMurrayVonNeumannEquivalent_mul_mul_star
       hW).isStarProjection_right (N := fromBlocks 1 0 0 0) ?_
-  rw [map_mul_fromBlocks_mul_star hu hWu]
+  rw [map_mul_fromBlocks_mul_star (mem_unitary_of_map_eq_fromBlocks hW hWu) hWu]
   simp [fromBlocks_map]
 
 variable [StarModule ℂ J] in

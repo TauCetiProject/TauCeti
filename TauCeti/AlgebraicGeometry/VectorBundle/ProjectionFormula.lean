@@ -28,7 +28,10 @@ For the closed subscheme `ι : Z ⟶ X` cut out by an ideal sheaf, the case `N =
 `ι^* E` (`TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.tensorPushforwardUnitIso`). When `f`
 induces isomorphisms on functions over every open of `Y`, the unit map identifies `𝒪_Y` with
 `f_* 𝒪_X`, giving `E ≅ f_* (f^* E)`
-(`AlgebraicGeometry.Scheme.Hom.pushforwardPullbackIsoOfIsIsoApp`).
+(`AlgebraicGeometry.Scheme.Hom.pushforwardPullbackIsoOfIsIsoApp`). This isomorphism is the unit
+`E ⟶ f_* f^* E` of the adjunction between pullback and direct image
+(`AlgebraicGeometry.Scheme.Hom.pushforwardPullbackIsoOfIsIsoApp_hom`), which is therefore
+invertible (`AlgebraicGeometry.Scheme.Hom.isIso_unit_app_of_isIso_app`).
 
 ## References
 
@@ -150,6 +153,34 @@ def pushforwardPullbackIsoOfIsIsoApp (hf : ∀ U, IsIso (f.app U))
     whiskerLeftIso E.obj (@asIso _ _ _ _ (SheafOfModules.unitToPushforwardObjUnit
       f.toRingCatSheafHom) (f.isIso_unitToPushforwardObjUnit_of_isIso_app hf)) ≪≫
     FiniteLocallyFreeSheaf.tensorPushforwardUnitIso f E
+
+open Scheme.Modules in
+/-- The isomorphism `E ≅ f_* f^* E` is the unit of the adjunction between pullback and direct
+image, up to the identification of the underlying module of `f^* E`. -/
+@[simp]
+theorem pushforwardPullbackIsoOfIsIsoApp_hom (hf : ∀ U, IsIso (f.app U))
+    (E : FiniteLocallyFreeSheaf Y) :
+    (f.pushforwardPullbackIsoOfIsIsoApp hf E).hom =
+      (pullbackPushforwardAdjunction f).unit.app E.obj ≫
+        eqToHom (congrArg (pushforward f).obj
+          (FiniteLocallyFreeSheaf.pullback_obj_obj f E).symm) := by
+  have h : (f.pushforwardPullbackIsoOfIsIsoApp hf E).hom =
+      (ρ_ E.obj).inv ≫ E.obj ◁ Functor.LaxMonoidal.ε (pushforward f) ≫
+        (FiniteLocallyFreeSheaf.tensorPushforwardUnitIso f E).hom := by
+    rw [pushforward_ε]
+    -- This is the definition: `𝒪_Y ⟶ f_* 𝒪_X` is stated there in `SheafOfModules`, not `Y.Modules`.
+    rfl
+  rw [h, FiniteLocallyFreeSheaf.tensorPushforwardUnitIso_hom,
+    pullbackPushforwardAdjunction_unit_app_eq]
+  simp only [Category.assoc]
+
+open Scheme.Modules in
+/-- If `f` induces isomorphisms on functions over every open of `Y`, the unit `E ⟶ f_* f^* E` is an
+isomorphism for every finite locally free sheaf `E` on `Y`. -/
+theorem isIso_unit_app_of_isIso_app (hf : ∀ U, IsIso (f.app U)) {E : Y.Modules}
+    (hE : isFiniteLocallyFree Y E) : IsIso ((pullbackPushforwardAdjunction f).unit.app E) := by
+  have h := f.pushforwardPullbackIsoOfIsIsoApp_hom hf ⟨E, hE⟩
+  exact .of_isIso_fac_right h.symm
 
 end
 

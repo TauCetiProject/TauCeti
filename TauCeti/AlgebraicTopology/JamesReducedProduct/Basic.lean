@@ -589,6 +589,11 @@ theorem filtration_zero : filtration X x₀ 0 = {1} := by
   ext w
   simp [mem_filtration_iff]
 
+/-- The stage `J_0 X` consists of the empty word. -/
+instance : Unique (filtration X x₀ 0) where
+  default := ⟨1, by simp⟩
+  uniq w := Subtype.ext (by simpa using w.property)
+
 theorem filtration_one : filtration X x₀ 1 = range letter := by
   rw [← range_mk]
   ext w

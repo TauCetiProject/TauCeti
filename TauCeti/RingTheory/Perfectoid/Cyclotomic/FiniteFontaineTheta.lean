@@ -18,13 +18,17 @@ Over a `p`-adically complete ring, the cyclotomic sum `ξ` lifts `V(1)` at every
 length whenever `θ(ξ) = 0`, even in the presence of `p`-torsion. If `ker θ = (ξ)`, the
 kernels of `θ_r` and `θ'_r` are `(ξ_r)` and `(xiTilde_r)`, respectively.
 
+Hence `V(θ_r x) = θ_(r+1)(ξ · φ⁻¹(x))` and `V(θ'_r x) = θ'_(r+1)(φ^(r+1)(ξ) · x)`. If moreover
+`θ` is surjective, as it is for the valuation ring `O_C` of a complete algebraically closed
+extension `C` of `ℚ_p`, then every `θ_r` and every `θ'_r` is surjective.
+
 Over any integral perfectoid ring with `ker θ = (ξ)`, these kernel formulas give two
 presentations of `W_r(R)` as a quotient of `W(R♭)`, with different maps on representatives.
 
 ## References
 
-* Bhatt, Morrow and Scholze, *Integral p-adic Hodge theory*, Lemma 3.12, Example 3.16
-  and Proposition 3.17.
+* Bhatt, Morrow and Scholze, *Integral p-adic Hodge theory*, Lemmas 3.2, 3.4 and 3.12,
+  Example 3.16 and Proposition 3.17.
 -/
 
 public section
@@ -55,6 +59,35 @@ theorem IsPrimitiveRootSystem.finiteFontaineTheta_xi [IsDomain R]
     finiteFontaineTheta R p (r + 1) (xi p ε) = TruncatedWittVector.verschiebung r 1 :=
   finiteFontaineTheta_xi_of_fontaineTheta_eq_zero
     (ε.fontaineTheta_xi_eq_zero h.isPrimitiveRoot_untilt_frobeniusEquiv_symm) r
+
+/-- If `θ(ξ) = 0`, then `θ_r` intertwines Verschiebung with multiplication by `ξ`:
+`V(θ_r x) = θ_(r+1)(ξ · φ⁻¹(x))`. -/
+theorem verschiebung_finiteFontaineTheta_eq_xi_mul
+    (hξ : fontaineTheta R p (xi p ε) = 0) (r : ℕ) (x : 𝕎 R♭) :
+    TruncatedWittVector.verschiebung r (finiteFontaineTheta R p r x) =
+      finiteFontaineTheta R p (r + 1) (xi p ε * (frobeniusEquiv p R♭).symm x) :=
+  verschiebung_finiteFontaineTheta (finiteFontaineTheta_xi_of_fontaineTheta_eq_zero hξ r) x
+
+/-- If `θ(ξ) = 0`, then `θ'_r` intertwines Verschiebung with multiplication by `φ^(r+1)(ξ)`:
+`V(θ'_r x) = θ'_(r+1)(φ^(r+1)(ξ) · x)`. -/
+theorem verschiebung_finiteFontaineThetaShifted_eq_iterate_frobenius_xi_mul
+    (hξ : fontaineTheta R p (xi p ε) = 0) (r : ℕ) (x : 𝕎 R♭) :
+    TruncatedWittVector.verschiebung r (finiteFontaineThetaShifted R p r x) =
+      finiteFontaineThetaShifted R p (r + 1) (frobenius^[r + 1] (xi p ε) * x) :=
+  verschiebung_finiteFontaineThetaShifted (finiteFontaineTheta_xi_of_fontaineTheta_eq_zero hξ r) x
+
+/-- If `θ` is surjective and `θ(ξ) = 0`, then every `θ_r` is surjective. -/
+theorem surjective_finiteFontaineTheta (hθ : Function.Surjective (fontaineTheta R p))
+    (hξ : fontaineTheta R p (xi p ε) = 0) (r : ℕ) :
+    Function.Surjective (finiteFontaineTheta R p r) :=
+  surjective_finiteFontaineTheta_of_exists_verschiebung_one hθ
+    fun s _ ↦ ⟨xi p ε, finiteFontaineTheta_xi_of_fontaineTheta_eq_zero hξ s⟩
+
+/-- If `θ` is surjective and `θ(ξ) = 0`, then every `θ'_r = θ_r ∘ φ⁻ʳ` is surjective. -/
+theorem surjective_finiteFontaineThetaShifted (hθ : Function.Surjective (fontaineTheta R p))
+    (hξ : fontaineTheta R p (xi p ε) = 0) (r : ℕ) :
+    Function.Surjective (finiteFontaineThetaShifted R p r) :=
+  (surjective_finiteFontaineThetaShifted_iff r).mpr (surjective_finiteFontaineTheta hθ hξ r)
 
 variable (hker : RingHom.ker (fontaineTheta R p) = span {xi p ε})
 

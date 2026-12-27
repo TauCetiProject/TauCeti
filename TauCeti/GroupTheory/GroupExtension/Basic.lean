@@ -62,6 +62,15 @@ theorem rightHom_eq_one_iff (S : GroupExtension N E G) {e : E} :
     S.rightHom e = 1 ↔ ∃ n, S.inl n = e := by
   rw [← MonoidHom.mem_ker, ← S.range_inl_eq_ker_rightHom, MonoidHom.mem_range]
 
+/-- Elements of two extensions with the same image in the quotient belong to their respective
+kernel images simultaneously. -/
+theorem mem_range_inl_iff_of_rightHom_eq {M E' : Type*} [Group M] [Group E']
+    (S : GroupExtension N E G) (S' : GroupExtension M E' G) {x : E} {y : E'}
+    (h : S.rightHom x = S'.rightHom y) :
+    x ∈ S.inl.range ↔ y ∈ S'.inl.range := by
+  rw [S.range_inl_eq_ker_rightHom, S'.range_inl_eq_ker_rightHom, MonoidHom.mem_ker,
+    MonoidHom.mem_ker, h]
+
 /-- Evaluating the underlying section of a splitting agrees with evaluating the splitting. -/
 @[simp]
 theorem Splitting.toSection_apply {S : GroupExtension N E G} (s : S.Splitting) (g : G) :
@@ -479,13 +488,17 @@ theorem InducesAction.range_inl_le_center_iff [MulDistribMulAction G M] (hact : 
   refine Subgroup.mem_center_iff.2 fun e => ?_
   rw [← mul_inv_eq_iff_eq_mul, ← GroupExtension.inl_conjAct_comm, hact e m, h]
 
+/-- If `S` induces the action, the action of the image of `e` on the kernel is conjugation by
+`e` after applying the inclusion. -/
+theorem InducesAction.inl_smul [MulDistribMulAction G M] (hact : InducesAction S)
+    (e : E) (m : M) : S.inl (S.rightHom e • m) = e * S.inl m * e⁻¹ := by
+  rw [← inducesAction_iff.1 hact, inl_conjAct_comm]
+
 /-- When `S` induces the ambient action, conjugating `S.inl m` by the value of a section `σ` at `g`
 gives `S.inl (g • m)`. -/
 theorem Section.inl_smul [MulDistribMulAction G M] (σ : S.Section) (hact : InducesAction S)
     (g : G) (m : M) : S.inl (g • m) = σ g * S.inl m * (σ g)⁻¹ := by
-  have h := hact (σ g) m
-  rw [GroupExtension.Section.rightHom_section] at h
-  rw [← h, GroupExtension.inl_conjAct_comm]
+  simpa only [Section.rightHom_section] using hact.inl_smul (σ g) m
 
 end InducesAction
 

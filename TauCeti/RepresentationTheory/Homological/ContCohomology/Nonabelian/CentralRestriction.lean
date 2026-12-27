@@ -33,6 +33,8 @@ the finite group `Z` are the continuous ones.
   `H¹(W, A)`.
 * `TauCeti.NonabelianH1.restrictHom`: the restriction of a class to `N`, a continuous homomorphism
   `N → Z`.
+* `TauCeti.NonabelianH1.centralRestrictionCongr`: the bijection for an isomorphism of
+  topological groups identifying the subgroups and preserving the actions on `A`.
 
 ## Main results
 
@@ -250,5 +252,91 @@ theorem centralRestrictionBotEquiv_symm_one [N.Normal] :
     (centralRestrictionBotEquiv (N := N)).symm
       ⟨(1 : NonabelianH1 W A), one_mem_centralRestriction⟩ = 1 :=
   (Equiv.symm_apply_eq _).2 centralRestrictionBotEquiv_one.symm
+
+section Congr
+
+variable {W' : Type*} [Group W'] [TopologicalSpace W'] [MulDistribMulAction W' A]
+  {N' : Subgroup W'}
+
+/-- Compatibility with the actions on `A` passes to the inverse isomorphism. -/
+theorem centralRestrictionCongr_symm_compatible (e : W' ≃ₜ* W)
+    (he : ∀ (w : W') (a : A), e w • a = w • a) :
+    ∀ (w : W) (a : A), ContinuousMonoidHom.id A (e.symm.toContinuousMonoidHom w • a) =
+      w • a := by
+  intro w a
+  simp only [ContinuousMulEquiv.coe_toContinuousMonoidHom, ContinuousMonoidHom.coe_id, id_eq]
+  rw [← he, e.apply_symm_apply]
+
+/-- The bijection `H¹(N → W, Z → A) ≃ H¹(N' → W', Z → A)` of an isomorphism `e : W' ≃ W` of
+topological groups that is compatible with the actions on `A` and identifies `N'` with `N`. -/
+def centralRestrictionCongr (e : W' ≃ₜ* W) (he : ∀ (w : W') (a : A), e w • a = w • a)
+    (hN : ∀ w, e w ∈ N ↔ w ∈ N') (Z : Subgroup A) :
+    (centralRestriction N Z : Set (NonabelianH1 W A)) ≃
+      (centralRestriction N' Z : Set (NonabelianH1 W' A)) where
+  toFun c := ⟨map e.toContinuousMonoidHom (.id A) he c,
+    map_mem_centralRestriction _ _ _ (fun w hw ↦ (hN w).2 hw) (fun _ hz ↦ hz) c.property⟩
+  invFun c := ⟨map e.symm.toContinuousMonoidHom (.id A)
+    (centralRestrictionCongr_symm_compatible e he) c,
+    map_mem_centralRestriction _ _ _ (fun w hw ↦ (hN _).1 (by simpa using hw)) (fun _ hz ↦ hz)
+      c.property⟩
+  left_inv c := Subtype.ext <|
+    map_leftInverse _ _ (fun w ↦ by simp) (fun _ ↦ by simp) c.val
+  right_inv c := Subtype.ext <|
+    map_leftInverse _ _ (fun w ↦ by simp) (fun _ ↦ by simp) c.val
+
+@[simp]
+theorem coe_centralRestrictionCongr_apply (e : W' ≃ₜ* W)
+    (he : ∀ (w : W') (a : A), e w • a = w • a) (hN : ∀ w, e w ∈ N ↔ w ∈ N') (Z : Subgroup A)
+    (c : (centralRestriction N Z : Set (NonabelianH1 W A))) :
+    (centralRestrictionCongr e he hN Z c : NonabelianH1 W' A) =
+      map e.toContinuousMonoidHom (.id A) he c :=
+  (rfl)
+
+@[simp]
+theorem coe_centralRestrictionCongr_symm_apply (e : W' ≃ₜ* W)
+    (he : ∀ (w : W') (a : A), e w • a = w • a) (hN : ∀ w, e w ∈ N ↔ w ∈ N') (Z : Subgroup A)
+    (c : (centralRestriction N' Z : Set (NonabelianH1 W' A))) :
+    ((centralRestrictionCongr e he hN Z).symm c : NonabelianH1 W A) =
+      map e.symm.toContinuousMonoidHom (.id A) (centralRestrictionCongr_symm_compatible e he) c :=
+  (rfl)
+
+variable (e : W' ≃ₜ* W) (he : ∀ (w : W') (a : A), e w • a = w • a)
+  (hN : ∀ w, e w ∈ N ↔ w ∈ N')
+
+@[simp]
+theorem centralRestrictionCongr_one (Z : Subgroup A) :
+    centralRestrictionCongr e he hN Z ⟨1, one_mem_centralRestriction⟩ =
+      ⟨1, one_mem_centralRestriction⟩ := by
+  apply Subtype.ext
+  rw [coe_centralRestrictionCongr_apply]
+  exact map_one e.toContinuousMonoidHom (.id A) he
+
+@[simp]
+theorem centralRestrictionCongr_symm_one (Z : Subgroup A) :
+    (centralRestrictionCongr e he hN Z).symm ⟨1, one_mem_centralRestriction⟩ =
+      ⟨1, one_mem_centralRestriction⟩ := by
+  apply Subtype.ext
+  rw [coe_centralRestrictionCongr_symm_apply]
+  exact map_one e.symm.toContinuousMonoidHom (.id A) (centralRestrictionCongr_symm_compatible e he)
+
+/-- If both subgroups act trivially and `Z` is central, the bijection transports restriction
+along the isomorphism of subgroups. -/
+theorem coe_restrictHom_centralRestrictionCongr_apply
+    (ht : ∀ n ∈ N, ∀ a : A, n • a = a) (ht' : ∀ n ∈ N', ∀ a : A, n • a = a)
+    (hZ : Z ≤ Subgroup.center A)
+    (c : (centralRestriction N Z : Set (NonabelianH1 W A))) (n : N') :
+    (restrictHom ht' (centralRestrictionCongr e he hN Z c) n : A) =
+      restrictHom ht c ⟨e n, (hN n).2 n.property⟩ := by
+  have hψ : ∀ w ∈ N', e.toContinuousMonoidHom w ∈ N := fun w hw ↦ (hN w).2 hw
+  have hφ : ∀ z ∈ Z, ContinuousMonoidHom.id A z ∈ Z := fun _ hz ↦ hz
+  have hmap : centralRestrictionCongr e he hN Z c =
+      ⟨map e.toContinuousMonoidHom (.id A) he c,
+        map_mem_centralRestriction e.toContinuousMonoidHom (.id A) he hψ hφ c.property⟩ :=
+    Subtype.ext (coe_centralRestrictionCongr_apply e he hN Z c)
+  rw [hmap]
+  simpa only [ContinuousMonoidHom.coe_id, id_eq, ContinuousMulEquiv.coe_toContinuousMonoidHom] using
+    coe_restrictHom_map_apply ht hZ ht' hZ e.toContinuousMonoidHom (.id A) he hψ hφ c n
+
+end Congr
 
 end TauCeti.NonabelianH1

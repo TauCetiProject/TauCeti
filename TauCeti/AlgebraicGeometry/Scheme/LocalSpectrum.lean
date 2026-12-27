@@ -30,7 +30,8 @@ change of a reduced scheme along it is reduced (`Scheme.isReduced_pullback_fromS
 of `X` with values in a local ring whose closed point specialises to `x` factors through
 `Spec 𝒪_{X,x}` (`Scheme.SpecMap_stalkSpecializes_stalkClosedPointTo_fromSpecStalk`). It also
 factors through every open immersion whose image contains the image of its closed point
-(`Scheme.range_subset_range_of_closedPoint_mem`).
+(`Scheme.range_subset_range_of_closedPoint_mem`), hence through one of any two open immersions which
+cover `X` (`Scheme.exists_comp_eq_or_exists_comp_eq_of_opensRange_sup_eq_top`).
 
 The local-ring comparison uses Mathlib's
 `isIso_specMap_stalkMap_localization` on an affine neighbourhood.
@@ -151,6 +152,19 @@ theorem range_subset_range_of_closedPoint_mem {S U : Scheme.{u}} {R : CommRingCa
   rintro _ ⟨s, rfl⟩
   exact f.mem_preimage.mp ((preimage_eq_top_of_closedPoint_mem f h).ge trivial)
 
+/-- If two open immersions `i` and `j` cover `S`, then every point `f` of `S` with values in a local
+ring, for instance in a field, factors through `i` or through `j`. -/
+theorem exists_comp_eq_or_exists_comp_eq_of_opensRange_sup_eq_top {S U V : Scheme.{u}}
+    {R : CommRingCat.{u}} [IsLocalRing R] (f : Spec R ⟶ S) (i : U ⟶ S) (j : V ⟶ S)
+    [IsOpenImmersion i] [IsOpenImmersion j] (h : i.opensRange ⊔ j.opensRange = ⊤) :
+    (∃ f' : Spec R ⟶ U, f' ≫ i = f) ∨ ∃ f' : Spec R ⟶ V, f' ≫ j = f := by
+  have hf : f (IsLocalRing.closedPoint R) ∈ i.opensRange ⊔ j.opensRange := h ▸ Opens.mem_top _
+  exact hf.imp
+    (fun hi ↦ ⟨IsOpenImmersion.lift i f (range_subset_range_of_closedPoint_mem f i hi),
+      IsOpenImmersion.lift_fac _ _ _⟩)
+    fun hj ↦ ⟨IsOpenImmersion.lift j f (range_subset_range_of_closedPoint_mem f j hj),
+      IsOpenImmersion.lift_fac _ _ _⟩
+
 /-- If the image of `f` consists of generizations of `y`, its base change to `Spec 𝒪_{Y,y}`
 projects isomorphically to the source of `f`. The condition only concerns the image of `f`,
 so it applies to nonreduced schemes supported over `y` as well. -/
@@ -238,6 +252,15 @@ instance isDominant_fromSpecStalk (X : Scheme.{u}) [IrreducibleSpace X] (x : X) 
     IsDominant (X.fromSpecStalk x) :=
   ⟨(dense_iff_closure_eq.mpr (genericPoint_closure X)).mono
     (Set.singleton_subset_iff.mpr (by rw [range_fromSpecStalk]; exact genericPoint_specializes x))⟩
+
+/-- On an irreducible scheme, the spectrum of the stalk at a point maps dominantly
+to every open neighbourhood of that point. -/
+instance Opens.isDominant_fromSpecStalkOfMem {X : Scheme.{u}} [IrreducibleSpace X]
+    (U : X.Opens) (x : X) (hx : x ∈ U) : IsDominant (U.fromSpecStalkOfMem x hx) := by
+  have : IsDominant (U.fromSpecStalkOfMem x hx ≫ U.ι) := by
+    rw [Opens.fromSpecStalkOfMem_ι]
+    infer_instance
+  exact IsDominant.of_comp_of_isOpenImmersion _ U.ι
 
 /-- On an irreducible scheme, the canonical morphism `Spec 𝒪_{X,x} ⟶ X` induces an isomorphism
 on generic stalks (function fields when `X` is integral). -/

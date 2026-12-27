@@ -5,15 +5,22 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.MeasureTheory.Function.AbsolutelyContinuous
 public import Mathlib.MeasureTheory.Measure.Tilted
 public import TauCeti.Probability.BrownianMotion.Integral.Ito.Basic
 public import TauCeti.Probability.BrownianMotion.Integral.Wiener
+public import TauCeti.Probability.BrownianMotion.WienerMeasure
 public import TauCeti.Probability.RandomField.GaussianField.Law
+import Mathlib.MeasureTheory.Integral.IntervalIntegral.AbsolutelyContinuousFun
 import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Basic
 import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Basic
 import TauCeti.Analysis.InnerProductSpace.OrthonormalSplitting
 import TauCeti.MeasureTheory.Function.L2Space
 import TauCeti.MeasureTheory.Integral.Bochner.CauchySchwarz
+import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.Primitive
+import TauCeti.MeasureTheory.Measure.ContinuousMap
+import TauCeti.MeasureTheory.Measure.WithDensity
 import TauCeti.Probability.BrownianMotion.Integral.Ito.Deterministic
 import TauCeti.Probability.Moments.Covariance.Basic
 import TauCeti.Probability.RandomField.GaussianField.MeanShift
@@ -27,6 +34,14 @@ mutually absolutely continuous or mutually singular. They are mutually absolutel
 when `h t = ∫₀ᵗ u` for all `t ≤ T`, with a velocity `u` in `L²(0, T)`; the law of `B + h` is then
 the law of `B` under the measure with density `exp (∫₀ᵀ u dB - ½ ∫₀ᵀ u²)`. No regularity of `h` is
 assumed.
+
+On the space `C(ℝ≥0, ℝ)` of continuous paths, let `h` be a Cameron–Martin shift on `[0, T]` that is
+constant after `T`. The law of `ω + h` under Wiener measure then has the density
+`exp (∫₀ᵀ u dω - ½ ∫₀ᵀ u²)` with respect to Wiener measure. So the translations by `h` and by `-h`
+preserve the null sets and the null-measurable sets of Wiener measure, and an integral over a set of
+paths can be computed after the translation, with the weight `exp (-∫₀ᵀ u dω - ½ ∫₀ᵀ u²)`. A path
+that keeps moving after `T` can give a mutually singular law
+(`TauCeti.mutuallySingular_map_add_map_add_wienerMeasure`).
 
 The covariance `min s t` of `B` is the inner product in `L²(0, T)` of the indicators of `(0, s]` and
 `(0, t]`, and `∫₀ᵗ u` is the inner product of `u` with the indicator of `(0, t]`. So the theorem is
@@ -52,8 +67,22 @@ of `u` as the variable that shifts the mean.
 * `ProbabilityTheory.IsPreBrownianReal.map_add_absolutelyContinuous_iff` and
   `ProbabilityTheory.IsPreBrownianReal.map_add_equiv_iff`: the criteria for absolute continuity and
   for mutual absolute continuity.
+* `TauCeti.map_add_wienerMeasure_eq_withDensity`: the Cameron–Martin density on path space.
+* `TauCeti.nullMeasurableSet_preimage_add_right_wienerMeasure_iff` and
+  `TauCeti.wienerMeasure_preimage_add_right_eq_zero_iff`: a set of paths is null-measurable, or
+  null, for Wiener measure exactly when its preimage under the translation by a Cameron–Martin shift
+  that is constant after `T` is.
+* `TauCeti.setLIntegral_wienerMeasure_eq_add_right`,
+  `TauCeti.integrableOn_wienerMeasure_iff_add_right` and
+  `TauCeti.setIntegral_wienerMeasure_eq_add_right`: change of variables for the translation by such
+  a shift, over an arbitrary set of paths.
 * `TauCeti.Probability.IsCameronMartinShift.ae_eq`: the velocity is unique up to a null set.
 * `TauCeti.Probability.IsCameronMartinShift.continuousOn`: a shift is continuous on `[0, T]`.
+* `TauCeti.Probability.exists_isCameronMartinShift_iff`: a function is a Cameron–Martin shift for
+  some velocity if and only if it vanishes at `0`, is absolutely continuous on `[0, T]` and has a
+  square integrable derivative there.
+* `TauCeti.Probability.IsCameronMartinShift.deriv_ae_eq`: the velocity is the derivative almost
+  everywhere.
 * `TauCeti.Probability.IsCameronMartinShift.tendsto_sq_div`: `h t ^ 2 / t` tends to `0` as `t`
   decreases to `0`.
 
@@ -142,7 +171,21 @@ theorem sub (hh : IsCameronMartinShift T h u) (hk : IsCameronMartinShift T k v) 
     IsCameronMartinShift T (h - k) (u - v) := by
   simpa only [sub_eq_add_neg] using hh.add hk.neg
 
-private theorem inner_toLp (hh : IsCameronMartinShift T h u) (t : ℝ≥0) :
+/-- A Cameron–Martin shift on `[0, T]` that is constant after `T` is one on every horizon, with the
+velocity cut off after `T`. -/
+theorem indicator_Iic (hh : IsCameronMartinShift T h u) (hT : ∀ t, T ≤ t → h t = h T) (S : ℝ≥0) :
+    IsCameronMartinShift S h ((Iic T).indicator u) := by
+  refine ⟨hh.stronglyMeasurable.indicator measurableSet_Iic, hh.memLp.indicator_Iic_timeMeasure S,
+    fun t _ ↦ ?_⟩
+  rw [integral_indicator measurableSet_Iic, timeMeasure_restrict_Iic,
+    ← hh.eq_integral _ (min_le_left T t)]
+  rcases le_total T t with ht | ht
+  · rw [min_eq_left ht, hT t ht]
+  · rw [min_eq_right ht]
+
+/-- The `L²` inner product of the indicator of `(0, t]` with the velocity is the value of the shift
+at `t`, clipped to the horizon. -/
+theorem inner_toLp (hh : IsCameronMartinShift T h u) (t : ℝ≥0) :
     ⟪indicatorConstLp 2 (measurableSet_Iic (a := t)) (measure_ne_top (timeMeasure T) _) (1 : ℝ),
       hh.memLp.toLp u⟫ = h (min t T) := by
   rw [inner_indicatorConstLp_Iic_timeMeasure, hh.eq_integral _ (min_le_right t T)]
@@ -183,7 +226,56 @@ theorem tendsto_sq_div (hh : IsCameronMartinShift T h u) (hT : 0 < T) :
   rw [hw, div_le_iff₀' (by exact_mod_cast ht.1)]
   exact hh.sq_le ht.2
 
+/-- The shift, extended to real time, is the interval integral of its velocity on `[0, T]`. -/
+private theorem eq_intervalIntegral (hh : IsCameronMartinShift T h u) {r : ℝ}
+    (hr : r ∈ Icc (0 : ℝ) T) : h r.toNNReal = ∫ x in (0 : ℝ)..r, u x.toNNReal := by
+  rw [hh.eq_integral _ (Real.toNNReal_le_iff_le_coe.2 hr.2), integral_timeMeasure,
+    Real.coe_toNNReal r hr.1]
+
+/-- A Cameron–Martin shift is absolutely continuous on `[0, T]`. -/
+theorem absolutelyContinuousOnInterval (hh : IsCameronMartinShift T h u) :
+    AbsolutelyContinuousOnInterval (fun r : ℝ ↦ h r.toNNReal) 0 T := by
+  have hu := integrable_timeMeasure_iff.1 (hh.memLp.integrable one_le_two)
+  exact (hu.absolutelyContinuousOnInterval_intervalIntegral left_mem_uIcc).congr
+    fun _ hr ↦ (hh.eq_intervalIntegral (uIcc_of_le T.coe_nonneg ▸ hr)).symm
+
+/-- The velocity of a Cameron–Martin shift is its derivative almost everywhere on `(0, T]`. -/
+theorem deriv_ae_eq (hh : IsCameronMartinShift T h u) :
+    (fun s : ℝ≥0 ↦ deriv (fun r : ℝ ↦ h r.toNNReal) s) =ᵐ[timeMeasure T] u := by
+  have hae : ∀ᵐ r ∂(timeMeasure T).map ((↑) : ℝ≥0 → ℝ),
+      HasDerivAt (fun r : ℝ ↦ h r.toNNReal) (u r.toNNReal) r := by
+    rw [map_coe_timeMeasure, restrict_Ioc_eq_restrict_Icc]
+    refine intervalIntegral.ae_hasDerivAt_of_forall_eq_add_integral T.coe_nonneg _
+      (integrable_timeMeasure_iff.1 (hh.memLp.integrable one_le_two)) fun r hr ↦ ?_
+    simpa [hh.eval_zero] using hh.eq_intervalIntegral hr
+  filter_upwards [ae_of_ae_map measurable_coe_nnreal_real.aemeasurable hae] with s hs
+  simpa using hs.deriv
+
 end IsCameronMartinShift
+
+/-- A function that vanishes at `0` and is absolutely continuous on `[0, T]` with a square
+integrable derivative is a Cameron–Martin shift, with its derivative as velocity. -/
+theorem isCameronMartinShift_deriv (h0 : h 0 = 0)
+    (hac : AbsolutelyContinuousOnInterval (fun r : ℝ ↦ h r.toNNReal) 0 T)
+    (hL : MemLp (fun s : ℝ≥0 ↦ deriv (fun r : ℝ ↦ h r.toNNReal) s) 2 (timeMeasure T)) :
+    IsCameronMartinShift T h fun s ↦ deriv (fun r : ℝ ↦ h r.toNNReal) s := by
+  refine ⟨((measurable_deriv _).comp measurable_coe_nnreal_real).stronglyMeasurable, hL,
+    fun t ht ↦ ?_⟩
+  rw [integral_coe_timeMeasure t (deriv fun r : ℝ ↦ h r.toNNReal),
+    (hac.mono ?_).integral_deriv_eq_sub]
+  · simp [h0]
+  · rw [uIcc_of_le t.coe_nonneg, uIcc_of_le T.coe_nonneg]
+    exact Icc_subset_Icc_right (NNReal.coe_le_coe.2 ht)
+
+/-- **Description of the Cameron–Martin shifts.** A function is a Cameron–Martin shift on `[0, T]`
+for some velocity if and only if it vanishes at `0`, is absolutely continuous on `[0, T]` and has a
+square integrable derivative there. -/
+theorem exists_isCameronMartinShift_iff : (∃ u, IsCameronMartinShift T h u) ↔
+    h 0 = 0 ∧ AbsolutelyContinuousOnInterval (fun r : ℝ ↦ h r.toNNReal) 0 T ∧
+      MemLp (fun s : ℝ≥0 ↦ deriv (fun r : ℝ ↦ h r.toNNReal) s) 2 (timeMeasure T) :=
+  ⟨fun ⟨_, hh⟩ ↦ ⟨hh.eval_zero, hh.absolutelyContinuousOnInterval,
+      hh.memLp.ae_eq hh.deriv_ae_eq.symm⟩,
+    fun ⟨h0, hac, hL⟩ ↦ ⟨_, isCameronMartinShift_deriv h0 hac hL⟩⟩
 
 end TauCeti.Probability
 
@@ -265,6 +357,16 @@ theorem map_add_eq_map_tilted (hB : IsPreBrownianReal B P) (hh : IsCameronMartin
   rw [Pi.zero_apply, zero_add, covariance_congr_ae hBt .rfl, hB.covariance_wienerIntegral,
     hh.inner_toLp, min_eq_left ht]
 
+/-- Tilting `P` by the Wiener integral of a square integrable `f` gives the measure with density
+`exp (∫₀ᵀ f dB - ½ ∫₀ᵀ f²)` with respect to `P`. -/
+theorem tilted_wienerIntegral_toLp (hB : IsPreBrownianReal B P) {f : ℝ≥0 → ℝ}
+    (hf : MemLp f 2 (timeMeasure T)) :
+    P.tilted (hB.wienerIntegral T (hf.toLp f)) = P.withDensity fun ω ↦ ENNReal.ofReal
+      (Real.exp (hB.wienerIntegral T (hf.toLp f) ω - (∫ s, f s ^ 2 ∂timeMeasure T) / 2)) := by
+  have hint := hB.integral_exp_mul_wienerIntegral_toLp hf 1
+  simp only [one_mul, one_pow] at hint
+  simp only [Measure.tilted, hint, Real.exp_sub]
+
 /-- **Cameron–Martin density for Brownian motion.** If `h` is a Cameron–Martin shift with velocity
 `u` on `[0, T]`, the law of `B + h` on `[0, T]` is the law of `B` under the measure with density
 `exp (∫₀ᵀ u dB - ½ ∫₀ᵀ u²)` with respect to `P`. -/
@@ -272,10 +374,7 @@ theorem map_add_eq_map_withDensity (hB : IsPreBrownianReal B P) (hh : IsCameronM
     P.map (fun ω (t : Iic T) ↦ B t ω + h t) =
       (P.withDensity fun ω ↦ ENNReal.ofReal (Real.exp (hB.wienerIntegral T (hh.memLp.toLp u) ω -
         (∫ s, u s ^ 2 ∂timeMeasure T) / 2))).map (fun ω (t : Iic T) ↦ B t ω) := by
-  have hint := hB.integral_exp_mul_wienerIntegral_toLp hh.memLp 1
-  simp only [one_mul, one_pow] at hint
-  rw [hB.map_add_eq_map_tilted hh, Measure.tilted, hint]
-  simp only [Real.exp_sub]
+  rw [hB.map_add_eq_map_tilted hh, hB.tilted_wienerIntegral_toLp]
 
 /-- **Singular shifts of Brownian motion.** If `h` has no square integrable velocity on `[0, T]`,
 the laws of `B + h` and `B` on `[0, T]` are mutually singular. The random path of `B` is assumed to
@@ -343,13 +442,9 @@ theorem map_add_eq_map_withDensity (hW : IsFilteredPreBrownianReal ℱ W P)
       (P.withDensity fun ω ↦ ENNReal.ofReal (Real.exp (I T ω -
         (∫ s, u s ^ 2 ∂timeMeasure T) / 2))).map (fun ω (t : Iic T) ↦ W t ω) := by
   have hLp := hh.memLp.indicator_Iic_timeMeasure
-  have hu : (hLp T).toLp _ = hh.memLp.toLp u := by
-    refine (MemLp.toLp_eq_toLp_iff _ _).2 ?_
-    filter_upwards [ae_mem_Ioc_timeMeasure T] with s hs
-    exact indicator_of_mem (mem_Iic.2 hs.2) u
   have hIT := hW.ae_eq_wienerIntegral_of_isItoIntegral
     (hh.stronglyMeasurable.measurable.indicator measurableSet_Iic) hLp hI T
-  rw [hu] at hIT
+  rw [hW.toIsPreBrownianReal.wienerIntegral_toLp_indicator_Iic le_rfl hh.memLp] at hIT
   rw [hW.toIsPreBrownianReal.map_add_eq_map_withDensity hh]
   congr 1
   refine withDensity_congr_ae ?_
@@ -357,3 +452,154 @@ theorem map_add_eq_map_withDensity (hW : IsFilteredPreBrownianReal ℱ W P)
   rw [hω]
 
 end TauCeti.Probability.IsFilteredPreBrownianReal
+
+/-! ### Translations of Wiener measure -/
+
+namespace TauCeti
+
+open TauCeti.Probability
+
+variable {T : ℝ≥0} {h : C(ℝ≥0, ℝ)} {u : ℝ≥0 → ℝ}
+
+/-- If the path `h` is a Cameron–Martin shift with velocity `u` on `[0, T]` and is constant after
+`T`, the path `-h` is one with velocity `-u` and is constant after `T`. -/
+private theorem isCameronMartinShift_coe_neg_and_eq (hh : IsCameronMartinShift T h u)
+    (hT : ∀ t, T ≤ t → h t = h T) :
+    IsCameronMartinShift T ⇑(-h) (-u) ∧ ∀ t, T ≤ t → (-h) t = (-h) T := by
+  rw [FunLike.coe_neg]
+  exact ⟨hh.neg, by simpa using hT⟩
+
+/-- **Cameron–Martin theorem on path space.** Let the path `h` be a Cameron–Martin shift with
+velocity `u` on `[0, T]` that is constant after `T`. The law of `ω + h` under Wiener measure is
+Wiener measure tilted by the Wiener integral of `u`. -/
+theorem map_add_wienerMeasure_eq_tilted (hh : IsCameronMartinShift T h u)
+    (hT : ∀ t, T ≤ t → h t = h T) :
+    wienerMeasure.map (· + h) = wienerMeasure.tilted
+      (isPreBrownianReal_eval_wienerMeasure.wienerIntegral T (hh.memLp.toLp u)) := by
+  have hB := isPreBrownianReal_eval_wienerMeasure
+  refine continuousMap_measure_ext_of_forall_finset_map_restrict_eq fun I ↦ ?_
+  -- All the times in `I` lie below a horizon `S ≥ T`, on which the theorem is known.
+  let S : ℝ≥0 := T ⊔ I.sup id
+  have hS (i : I) : (i : ℝ≥0) ∈ Iic S := (I.le_sup (f := id) i.property).trans le_sup_right
+  have hmap := hB.map_add_eq_map_tilted (hh.indicator_Iic hT S)
+  rw [hB.wienerIntegral_toLp_indicator_Iic le_sup_left hh.memLp] at hmap
+  have hr : Measurable fun (x : Iic S → ℝ) (i : I) ↦ x ⟨i, hS i⟩ := by fun_prop
+  have hI := congrArg (Measure.map fun (x : Iic S → ℝ) (i : I) ↦ x ⟨i, hS i⟩) hmap
+  rw [Measure.map_map hr (.of_eval fun t ↦ ((ContinuousMap.measurable_eval _).add_const _)),
+    Measure.map_map hr (.of_eval fun t ↦ ContinuousMap.measurable_eval _)] at hI
+  rw [Measure.map_map (ContinuousMap.measurable_finsetRestrict I) (by fun_prop)]
+  simpa only [Function.comp_def, Finset.restrict_def, FunLike.coe_add, Pi.add_apply] using hI
+
+/-- The law of `ω + h` under Wiener measure has the density `exp (∫₀ᵀ u dω - ½ ∫₀ᵀ u²)` with respect
+to Wiener measure, for a path `h` that is a Cameron–Martin shift with velocity `u` on `[0, T]` and
+is constant after `T`. -/
+theorem map_add_wienerMeasure_eq_withDensity (hh : IsCameronMartinShift T h u)
+    (hT : ∀ t, T ≤ t → h t = h T) :
+    wienerMeasure.map (· + h) = wienerMeasure.withDensity fun ω ↦ ENNReal.ofReal
+      (Real.exp (isPreBrownianReal_eval_wienerMeasure.wienerIntegral T (hh.memLp.toLp u) ω -
+        (∫ s, u s ^ 2 ∂timeMeasure T) / 2)) := by
+  rw [map_add_wienerMeasure_eq_tilted hh hT,
+    isPreBrownianReal_eval_wienerMeasure.tilted_wienerIntegral_toLp]
+
+/-- **Wiener measure is quasi-invariant under Cameron–Martin translations.** If `h` is a
+Cameron–Martin shift on `[0, T]` that is constant after `T`, the preimage of a null set for Wiener
+measure under `ω ↦ ω + h` is a null set. -/
+theorem quasiMeasurePreserving_add_right_wienerMeasure (hh : IsCameronMartinShift T h u)
+    (hT : ∀ t, T ≤ t → h t = h T) :
+    QuasiMeasurePreserving (· + h) wienerMeasure wienerMeasure :=
+  Measure.quasiMeasurePreserving_of_map_eq_withDensity (by fun_prop)
+    (map_add_wienerMeasure_eq_withDensity hh hT)
+
+/-- **The completed Wiener σ-algebra is invariant under Cameron–Martin translations.** If `h` is a
+Cameron–Martin shift on `[0, T]` that is constant after `T`, a set of paths is null-measurable for
+Wiener measure if and only if its preimage under `ω ↦ ω + h` is. -/
+theorem nullMeasurableSet_preimage_add_right_wienerMeasure_iff (hh : IsCameronMartinShift T h u)
+    (hT : ∀ t, T ≤ t → h t = h T) {Γ : Set C(ℝ≥0, ℝ)} :
+    NullMeasurableSet ((· + h) ⁻¹' Γ) wienerMeasure ↔ NullMeasurableSet Γ wienerMeasure := by
+  refine ⟨fun hΓ ↦ ?_, fun hΓ ↦
+    hΓ.preimage (quasiMeasurePreserving_add_right_wienerMeasure hh hT)⟩
+  obtain ⟨hh', hT'⟩ := isCameronMartinShift_coe_neg_and_eq hh hT
+  simpa [← preimage_comp, Function.comp_def] using
+    hΓ.preimage (quasiMeasurePreserving_add_right_wienerMeasure hh' hT')
+
+/-- If `h` is a Cameron–Martin shift on `[0, T]` that is constant after `T`, a set of paths is null
+for Wiener measure if and only if its preimage under `ω ↦ ω + h` is. -/
+theorem wienerMeasure_preimage_add_right_eq_zero_iff (hh : IsCameronMartinShift T h u)
+    (hT : ∀ t, T ≤ t → h t = h T) {Γ : Set C(ℝ≥0, ℝ)} :
+    wienerMeasure ((· + h) ⁻¹' Γ) = 0 ↔ wienerMeasure Γ = 0 := by
+  refine ⟨fun hΓ ↦ ?_, (quasiMeasurePreserving_add_right_wienerMeasure hh hT).preimage_null⟩
+  obtain ⟨hh', hT'⟩ := isCameronMartinShift_coe_neg_and_eq hh hT
+  simpa [← preimage_comp, Function.comp_def] using
+    (quasiMeasurePreserving_add_right_wienerMeasure hh' hT').preimage_null hΓ
+
+/-- Let the path `h` be a Cameron–Martin shift with velocity `u` on `[0, T]` that is constant after
+`T`. The translation `ω ↦ ω + h` carries the measure with density `exp (-∫₀ᵀ u dω - ½ ∫₀ᵀ u²)` with
+respect to Wiener measure to Wiener measure. -/
+theorem measurePreserving_add_right_withDensity_wienerMeasure (hh : IsCameronMartinShift T h u)
+    (hT : ∀ t, T ≤ t → h t = h T) :
+    MeasurePreserving (· + h) (wienerMeasure.withDensity fun ω ↦ ENNReal.ofReal
+      (Real.exp (-isPreBrownianReal_eval_wienerMeasure.wienerIntegral T (hh.memLp.toLp u) ω -
+        (∫ s, u s ^ 2 ∂timeMeasure T) / 2))) wienerMeasure := by
+  refine ⟨by fun_prop, ?_⟩
+  -- The density is that of the translation by `-h`, which the translation by `h` undoes.
+  obtain ⟨hh', hT'⟩ := isCameronMartinShift_coe_neg_and_eq hh hT
+  have hneg := map_add_wienerMeasure_eq_withDensity hh' hT'
+  have hI : isPreBrownianReal_eval_wienerMeasure.wienerIntegral T (hh'.memLp.toLp (-u))
+      =ᵐ[wienerMeasure]
+        -isPreBrownianReal_eval_wienerMeasure.wienerIntegral T (hh.memLp.toLp u) := by
+    rw [MemLp.toLp_neg, map_neg]
+    exact Lp.coeFn_neg _
+  refine (congrArg (Measure.map (· + h))
+    ((withDensity_congr_ae (hI.mono fun ω hω ↦ ?_)).symm.trans hneg.symm)).trans ?_
+  · simp [hω]
+  · rw [Measure.map_map (by fun_prop) (by fun_prop)]
+    simp [Function.comp_def]
+
+/-- **Change of variables for a Cameron–Martin translation of Wiener measure**, for nonnegative
+functions. Let the path `h` be a Cameron–Martin shift with velocity `u` on `[0, T]` that is constant
+after `T`. The integral of `F` over a set `Γ` of paths is the integral of
+`exp (-∫₀ᵀ u dω - ½ ∫₀ᵀ u²) F (ω + h)` over the paths `ω` with `ω + h ∈ Γ`. Neither `F` nor `Γ` has
+to be measurable. -/
+theorem setLIntegral_wienerMeasure_eq_add_right (hh : IsCameronMartinShift T h u)
+    (hT : ∀ t, T ≤ t → h t = h T) (F : C(ℝ≥0, ℝ) → ℝ≥0∞) (Γ : Set C(ℝ≥0, ℝ)) :
+    ∫⁻ ω in Γ, F ω ∂wienerMeasure = ∫⁻ ω in (· + h) ⁻¹' Γ, ENNReal.ofReal
+      (Real.exp (-isPreBrownianReal_eval_wienerMeasure.wienerIntegral T (hh.memLp.toLp u) ω -
+        (∫ s, u s ^ 2 ∂timeMeasure T) / 2)) * F (ω + h) ∂wienerMeasure := by
+  rw [← (measurePreserving_add_right_withDensity_wienerMeasure hh hT).setLIntegral_comp_preimage_emb
+    (measurableEmbedding_addRight h),
+    setLIntegral_withDensity_eq_setLIntegral_mul_non_measurable₀' _ _ (by fun_prop) _
+      (.of_forall fun _ ↦ by simp)]
+  simp only [Pi.mul_apply]
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+
+/-- Let the path `h` be a Cameron–Martin shift with velocity `u` on `[0, T]` that is constant after
+`T`. A function `F` is integrable on a set `Γ` of paths for Wiener measure if and only if
+`exp (-∫₀ᵀ u dω - ½ ∫₀ᵀ u²) F (ω + h)` is integrable on the set of paths `ω` with `ω + h ∈ Γ`. -/
+theorem integrableOn_wienerMeasure_iff_add_right (hh : IsCameronMartinShift T h u)
+    (hT : ∀ t, T ≤ t → h t = h T) {F : C(ℝ≥0, ℝ) → E} {Γ : Set C(ℝ≥0, ℝ)} :
+    IntegrableOn F Γ wienerMeasure ↔ IntegrableOn (fun ω ↦
+      Real.exp (-isPreBrownianReal_eval_wienerMeasure.wienerIntegral T (hh.memLp.toLp u) ω -
+        (∫ s, u s ^ 2 ∂timeMeasure T) / 2) • F (ω + h)) ((· + h) ⁻¹' Γ) wienerMeasure := by
+  rw [← (measurePreserving_add_right_withDensity_wienerMeasure hh hT).integrableOn_comp_preimage
+    (measurableEmbedding_addRight h), IntegrableOn, restrict_withDensity',
+    TauCeti.MeasureTheory.integrable_withDensity_ofReal_iff (by fun_prop)
+      (.of_forall fun _ ↦ Real.exp_nonneg _)]
+  simp only [IntegrableOn, Function.comp_apply]
+
+/-- **Change of variables for a Cameron–Martin translation of Wiener measure**, for the Bochner
+integral. Let the path `h` be a Cameron–Martin shift with velocity `u` on `[0, T]` that is constant
+after `T`. The integral of `F` over a set `Γ` of paths is the integral of
+`exp (-∫₀ᵀ u dω - ½ ∫₀ᵀ u²) F (ω + h)` over the paths `ω` with `ω + h ∈ Γ`. By
+`TauCeti.integrableOn_wienerMeasure_iff_add_right` both functions are integrable or neither is. -/
+theorem setIntegral_wienerMeasure_eq_add_right (hh : IsCameronMartinShift T h u)
+    (hT : ∀ t, T ≤ t → h t = h T) (F : C(ℝ≥0, ℝ) → E) (Γ : Set C(ℝ≥0, ℝ)) :
+    ∫ ω in Γ, F ω ∂wienerMeasure = ∫ ω in (· + h) ⁻¹' Γ,
+      Real.exp (-isPreBrownianReal_eval_wienerMeasure.wienerIntegral T (hh.memLp.toLp u) ω -
+        (∫ s, u s ^ 2 ∂timeMeasure T) / 2) • F (ω + h) ∂wienerMeasure := by
+  rw [← (measurePreserving_add_right_withDensity_wienerMeasure hh hT).setIntegral_preimage_emb
+    (measurableEmbedding_addRight h),
+    restrict_withDensity', TauCeti.MeasureTheory.integral_withDensity_ofReal (by fun_prop)
+      (.of_forall fun _ ↦ Real.exp_nonneg _)]
+
+end TauCeti

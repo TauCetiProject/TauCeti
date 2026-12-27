@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.Plane.Orbit.CapClass
 import TauCeti.Analysis.Normed.Group.Basic
+import TauCeti.Data.Set.Finite.Range
 import TauCeti.Geometry.Symplectic.Floer.Cap.Finite
 import TauCeti.Geometry.Symplectic.Floer.Plane.FormIntegral
 import TauCeti.Geometry.Symplectic.Floer.Plane.Orbit.CompactCore
@@ -248,16 +249,16 @@ theorem finite_setOf_vsub_capClass_area_lt_of_floer
     have hzD : z ∉ D := fun h ↦ (hz.trans_le (hcore z (hDU h))).not_ge
       (Real.exp_le_exp.2 (le_mul_of_one_le_right Real.two_pi_pos.le (le_max_right _ _)))
     simp [hδ z hzD]
-  refine ((hω.finite_range_capClass_of_floer (V := V) (T₀ := max T₀ 1) (a := a) (c := c)
+  -- So the solutions whose class has `ε a(A) < L` have finitely many cap classes.
+  refine Set.Finite.setOf_exists_eq_and (F := (κ -ᵥ ·)) ?_
+  exact hω.finite_range_capClass_of_floer (V := V) (T₀ := max T₀ 1) (a := a) (c := c)
     (v := fun i : {i // p.endSign * PeriodGroup.area _ _ (A i) < L} ↦ v i)
     (Ks := fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x 1 + δs z x)
     (Kt := fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x Complex.I + δt z x) p
     ((contMDiff_uncurry_perturbation (n := 1) hH hHs₁ 1).add hδs)
     ((contMDiff_uncurry_perturbation (n := 1) hH hHs₁ Complex.I).add hδt) (hoff hs 1)
     (hoff ht Complex.I) hJ hJt hH hHs (fun s t x hst ↦ hJe s t x ((le_max_left _ _).trans hst))
-    hiso (fun i ↦ hv i) (fun i ↦ hfloer i) hbound (fun i ↦ hγ i) (fun i ↦ hend i)).image
-      (κ -ᵥ ·)).subset ?_
-  exact fun _ ⟨⟨i, hiA⟩, hi⟩ ↦ ⟨_, ⟨⟨i, by rwa [← hiA] at hi⟩, rfl⟩, hiA⟩
+    hiso (fun i ↦ hv i) (fun i ↦ hfloer i) hbound (fun i ↦ hγ i) (fun i ↦ hend i)
 
 end SmoothTwoForm.IsNondegenerate
 
