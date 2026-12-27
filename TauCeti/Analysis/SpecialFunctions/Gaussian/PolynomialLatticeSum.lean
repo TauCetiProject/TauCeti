@@ -39,6 +39,8 @@ therefore also stated in the variable `ε`.
   `ε → 0⁺` for the mesh `m √ε` and the weight `exp (-vᵀHv / (2m))`, with a window that contains the
   cube `|v i| ≤ ε ^ (-a)`.
 * `Matrix.PosDef.isBigO_tsum_eval_mul_cexp_sub_integral`: the same for the full sum.
+* `Matrix.PosDef.isBigO_tsum_nat_indicator_eval_mul_cexp_sub_integral`: the same for the sum over
+  `n ∈ ℕ^ι` in the coordinates `√ε (n i - s i / ε)` about a point `s / ε` with `s i > 0`.
 
 Polynomial Gaussians are Schwartz functions by
 `Matrix.PosDef.exists_schwartzMap_eq_eval_mul_cexp`, in
@@ -195,5 +197,72 @@ theorem isBigO_tsum_eval_mul_cexp_sub_integral {H : Matrix ι ι ℝ} (hH : H.Po
   simpa only [indicator_univ] using
     hH.isBigO_tsum_indicator_eval_mul_cexp_sub_integral P hm one_pos (W := fun _ ↦ univ)
       (.of_forall fun _ ↦ subset_univ _) K
+
+/-- For small `ε`, a cube of radius `ε ^ (-a')` lies in `W ε` and in the translated orthant
+`v i ≥ -s i / √ε`. -/
+private theorem eventually_closedBall_subset_inter {s : ι → ℝ} (hs : ∀ i, 0 < s i) {a : ℝ}
+    {W : ℝ → Set (ι → ℝ)} (hW : ∀ᶠ ε in 𝓝[>] 0, closedBall 0 (ε ^ (-a)) ⊆ W ε) :
+    ∀ᶠ ε in 𝓝[>] 0, closedBall 0 (ε ^ (-min a (1 / 4))) ⊆
+      W ε ∩ {v | ∀ i, -s i ≤ √ε * v i} := by
+  have hquarter : ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∀ i, ε ^ (1 / 4 : ℝ) ≤ s i := by
+    have h : Tendsto (fun ε : ℝ ↦ ε ^ (1 / 4 : ℝ)) (𝓝[>] 0) (𝓝 0) := by
+      have := (Real.continuousAt_rpow_const 0 (1 / 4) (.inr (by norm_num))).tendsto
+      rw [Real.zero_rpow (by norm_num)] at this
+      exact this.mono_left nhdsWithin_le_nhds
+    exact eventually_all.2 fun i ↦ h.eventually_le_const (hs i)
+  filter_upwards [hW, hquarter, Ioo_mem_nhdsGT one_pos] with ε hε hεs hε₁ v hv
+  refine ⟨hε (closedBall_subset_closedBall (Real.rpow_le_rpow_of_exponent_ge hε₁.1 hε₁.2.le
+    (neg_le_neg (min_le_left _ _))) hv), fun i ↦ ?_⟩
+  have h₁ : |v i| ≤ ε ^ (-(1 / 4) : ℝ) :=
+    ((norm_le_pi_norm v i).trans (mem_closedBall_zero_iff.1 hv)).trans
+      (Real.rpow_le_rpow_of_exponent_ge hε₁.1 hε₁.2.le (neg_le_neg (min_le_right _ _)))
+  have h₂ : √ε * ε ^ (-(1 / 4) : ℝ) = ε ^ (1 / 4 : ℝ) := by
+    rw [Real.sqrt_eq_rpow, ← Real.rpow_add hε₁.1]
+    norm_num
+  have h₃ := mul_le_mul_of_nonneg_left (abs_le.1 h₁).1 (Real.sqrt_nonneg ε)
+  linarith [hεs i]
+
+/-- **Lattice sums of a polynomial Gaussian over `ℕ^ι`.** Let `s i > 0` and `a > 0`, and let `W ε`
+contain the cube `|v i| ≤ ε ^ (-a)` for small `ε > 0`. Then `√ε ^ N` times the sum of
+`P(v) exp (-vᵀHv / 2)` over the points `v = √ε (n - s / ε)` in `W ε`, `n ∈ ℕ^ι`, equals the integral
+over `ℝ^ι` up to `O(ε ^ K)` as `ε → 0⁺`, for every `K`. The restriction to `ℕ^ι` does not matter, as
+the points with a negative coordinate `n i` satisfy `v i ≤ -s i / √ε`. -/
+theorem isBigO_tsum_nat_indicator_eval_mul_cexp_sub_integral {H : Matrix ι ι ℝ} (hH : H.PosDef)
+    (P : MvPolynomial ι ℂ) {s : ι → ℝ} (hs : ∀ i, 0 < s i) {a : ℝ} (ha : 0 < a)
+    {W : ℝ → Set (ι → ℝ)} (hW : ∀ᶠ ε in 𝓝[>] 0, closedBall 0 (ε ^ (-a)) ⊆ W ε) (K : ℕ) :
+    (fun ε : ℝ ↦
+      ((√ε ^ Fintype.card ι : ℝ) : ℂ) * ∑' n : ι → ℕ, (W ε).indicator
+          (fun v ↦ eval (fun i ↦ (v i : ℂ)) P * cexp (-((v ⬝ᵥ (H *ᵥ v) : ℝ) : ℂ) / 2))
+          (fun i ↦ √ε * (n i - s i / ε)) -
+        ∫ v : ι → ℝ, eval (fun i ↦ (v i : ℂ)) P * cexp (-((v ⬝ᵥ (H *ᵥ v) : ℝ) : ℂ) / 2))
+      =O[𝓝[>] 0] fun ε ↦ ε ^ K := by
+  -- Apply the estimate over `ℤ^ι` to the points of `W ε` with nonnegative coordinates `n i`.
+  refine ((hH.isBigO_tsum_indicator_eval_mul_cexp_sub_integral P one_pos (by positivity)
+    (eventually_closedBall_subset_inter hs hW) K).comp_tendsto
+      (tendsto_id.prodMk (tendsto_top (f := fun ε i ↦ -(√ε * (s i / ε)))))).congr' ?_ .rfl
+  filter_upwards [self_mem_nhdsWithin] with ε hε
+  have hinj : Function.Injective fun (n : ι → ℕ) i ↦ (n i : ℤ) := fun n n' h ↦
+    funext fun i ↦ Int.ofNat_injective (congrFun h i)
+  have hmul (i : ι) (x : ℝ) : √ε * (-(√ε * (s i / ε)) + √ε * x) = ε * x - s i := by
+    rw [mul_add, mul_neg, ← mul_assoc, ← mul_assoc, Real.mul_self_sqrt (le_of_lt hε),
+      mul_div_cancel₀ _ (ne_of_gt hε), neg_add_eq_sub]
+  simp only [Function.comp_apply, id_eq, one_mul, ofReal_one, mul_one]
+  congr 2
+  rw [← hinj.tsum_eq fun n hn ↦ ?_]
+  · refine tsum_congr fun n ↦ ?_
+    have hv : (fun i ↦ -(√ε * (s i / ε)) + √ε * ((n i : ℤ) : ℝ)) =
+        fun i ↦ √ε * (n i - s i / ε) := funext fun i ↦ by push_cast; ring
+    have hmem : (fun i ↦ √ε * (n i - s i / ε)) ∈ {v : ι → ℝ | ∀ i, -s i ≤ √ε * v i} := fun i ↦ by
+      refine (?_ : -s i ≤ _).trans_eq (congrArg (√ε * ·) (congrFun hv i))
+      rw [hmul]
+      have : 0 ≤ ε * ((n i : ℤ) : ℝ) := mul_nonneg (le_of_lt hε) (by positivity)
+      linarith
+    classical
+    simp only [hv, indicator_apply, mem_inter_iff, hmem, and_true]
+  · have hmem := (mem_of_indicator_ne_zero (Function.mem_support.1 hn)).2
+    refine ⟨fun i ↦ (n i).toNat, funext fun i ↦ Int.toNat_of_nonneg ?_⟩
+    have h := hmem i
+    rw [hmul] at h
+    exact_mod_cast nonneg_of_mul_nonneg_right (by linarith : 0 ≤ ε * (n i : ℝ)) hε
 
 end Matrix.PosDef
