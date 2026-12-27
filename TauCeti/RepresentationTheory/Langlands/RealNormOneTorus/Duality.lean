@@ -7,8 +7,8 @@ module
 
 public import TauCeti.NumberTheory.ClassFieldTheory.Real.NormOne
 public import TauCeti.RepresentationTheory.Langlands.RealNormOneTorus.Basic
-public import TauCeti.Algebra.AddCircle
-import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
+public import TauCeti.Algebra.Module.CharacterModule.ZPowers
+import TauCeti.Algebra.Group.Subgroup.ZPowers
 
 /-!
 # Duality for the real norm-one torus
@@ -31,45 +31,10 @@ namespace TauCeti.Langlands.RealNormOneTorus
 theorem fixedDualCenter_eq_zpowers :
     {z : ℂˣ | ∀ σ, galoisAction σ z = z} = ↑(Subgroup.zpowers (-1 : ℂˣ)) := by
   rw [fixedDualCenter_eq]
-  ext z
-  simp only [Set.mem_insert_iff, Set.mem_singleton_iff, SetLike.mem_coe]
-  constructor
-  · rintro (rfl | rfl)
-    · exact Subgroup.one_mem _
-    · exact Subgroup.mem_zpowers _
-  · rintro ⟨n, rfl⟩
-    rw [← Units.inv_eq_self_iff, ← inv_zpow]
-    simp
+  exact Set.ext fun _ ↦ Subgroup.mem_zpowers_neg_one_iff.symm
 
-private theorem negOnePrimitive : IsPrimitiveRoot (-1 : ℂˣ) 2 :=
+private theorem isPrimitiveRoot_neg_one : IsPrimitiveRoot (-1 : ℂˣ) 2 :=
   IsPrimitiveRoot.coe_units_iff.mp (IsPrimitiveRoot.neg_one 0 (by decide))
-
-private def signCharacter :
-    ZMod 2 →+ Additive (Subgroup.zpowers (-1 : ℂˣ)) →+ AddCircle (1 : ℚ) where
-  toFun a := (ZMod.toRatAddCircle 2).comp
-    ((AddMonoidHom.mulLeft a).comp negOnePrimitive.zmodEquivZPowers.symm.toAddMonoidHom)
-  map_zero' := by ext; simp
-  map_add' a b := by ext; simp [add_mul]
-
-private theorem signCharacter_bijective : Function.Bijective signCharacter := by
-  let e := negOnePrimitive.zmodEquivZPowers
-  have eval (a b : ZMod 2) : signCharacter a (e b) = ZMod.toRatAddCircle 2 (a * b) := by
-    simp [signCharacter, e]
-  constructor
-  · intro a b h
-    apply ZMod.toRatAddCircle_injective 2
-    simpa only [eval, mul_one] using DFunLike.congr_fun h (e 1)
-  · intro χ
-    obtain ⟨a, ha⟩ := ZMod.exists_toRatAddCircle_eq_of_nsmul_eq_zero 2
-      (v := χ (e 1)) (by
-        rw [← map_nsmul, ← map_nsmul, show (2 : ℕ) • (1 : ZMod 2) = 0 by decide,
-          map_zero, map_zero])
-    refine ⟨a, ?_⟩
-    refine DFunLike.ext _ _ fun x ↦ ?_
-    obtain ⟨b, rfl⟩ := e.surjective x
-    rcases (show ∀ t : ZMod 2, t = 0 ∨ t = 1 by decide) b with rfl | rfl
-    · simp
-    · rw [eval, mul_one, ha]
 
 /-- Perfect duality between H¹(ℝ, U(1)) and the components of the fixed dual centre,
 using the sign classification of real norm classes. -/
@@ -77,7 +42,7 @@ def dualityEquiv :
     groupCohomology Complex.conjAe.unitsInvRep 1 ≃+
       (Additive (Subgroup.zpowers (-1 : ℂˣ)) →+ AddCircle (1 : ℚ)) :=
   (realNormOneSignEquiv 1 odd_one).trans
-    (AddEquiv.ofBijective signCharacter signCharacter_bijective)
+    isPrimitiveRoot_neg_one.zmodEquivZPowersChar
 
 /-- On the nonidentity component, a negative real unit pairs to a half modulo ℤ. -/
 @[simp]
@@ -85,10 +50,10 @@ theorem dualityEquiv_unitsInvClass_neg_one (a : ℝˣ) :
     dualityEquiv (Complex.conjAe.unitsInvClass 1 odd_one (Additive.ofMul a))
       (Additive.ofMul ⟨-1, Subgroup.mem_zpowers _⟩) =
         if 0 < (a : ℝ) then 0 else ((1 / 2 : ℚ) : AddCircle (1 : ℚ)) := by
-  have h := negOnePrimitive.zmodEquivZPowers_symm_apply_pow 1
+  have h := isPrimitiveRoot_neg_one.zmodEquivZPowers_apply_natCast 1
   simp only [pow_one, Nat.cast_one] at h
-  simp only [dualityEquiv, AddEquiv.trans_apply, realNormOneSignEquiv_unitsInvClass,
-    AddEquiv.ofBijective_apply]
-  split <;> simp [signCharacter, h]
+  rw [← h, dualityEquiv, AddEquiv.trans_apply, realNormOneSignEquiv_unitsInvClass,
+    IsPrimitiveRoot.zmodEquivZPowersChar_apply, mul_one]
+  split <;> simp
 
 end TauCeti.Langlands.RealNormOneTorus
