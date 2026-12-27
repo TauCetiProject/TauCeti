@@ -12,6 +12,7 @@ public import TauCeti.AlgebraicGeometry.Normalization.Nagata
 public import TauCeti.AlgebraicGeometry.Normalization.Normal
 public import TauCeti.RingTheory.UniversallyJapanese
 import Mathlib.AlgebraicGeometry.SpreadingOut
+import TauCeti.AlgebraicGeometry.Fibers.Algebraic
 import TauCeti.AlgebraicGeometry.Morphisms.FiniteType.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.Separated
 import TauCeti.AlgebraicGeometry.Noetherian
@@ -49,6 +50,8 @@ All in the namespace `AlgebraicGeometry`:
 
 * `Scheme.isNormalScheme_normalization_fromGenericPointScheme`: the
   normalization is normal.
+* `Scheme.fromNormalization_fromGenericPointScheme_mem_genericPoints_iff`: a point of the
+  normalization is component-generic exactly when its image in `X` is.
 * `Scheme.isFinite_fromNormalization_fromGenericPointScheme_of_isNagata` and
   `Scheme.isFinite_fromNormalization_fromGenericPointScheme_of_locallyOfFiniteType`:
   the normalization is finite over a scheme with Nagata affine coordinate rings, and over a scheme
@@ -128,6 +131,39 @@ theorem residueDegree_fromNormalization_fromGenericPointScheme
     (n := X.fromGenericPointScheme.toNormalization.residueDegree x)
   rw [← Hom.residueDegree_comp, Hom.toNormalization_fromNormalization,
     Hom.residueDegree_eq_one_of_surjectiveOnStalks]
+
+/-- The canonical morphism from the generic points of `X` to its normalization induces isomorphisms
+of residue fields. -/
+theorem isIso_residueFieldMap_toNormalization_fromGenericPointScheme (x : X.genericPointScheme) :
+    IsIso (X.fromGenericPointScheme.toNormalization.residueFieldMap x) := by
+  have : SurjectiveOnStalks
+      (X.fromGenericPointScheme.toNormalization ≫ X.fromGenericPointScheme.fromNormalization) := by
+    rw [Hom.toNormalization_fromNormalization]
+    infer_instance
+  have := SurjectiveOnStalks.of_comp X.fromGenericPointScheme.toNormalization
+    X.fromGenericPointScheme.fromNormalization
+  infer_instance
+
+/-- A point of the normalization is the generic point of an irreducible component exactly when its
+image in `X` is. No finiteness of the normalization is needed. -/
+theorem fromNormalization_fromGenericPointScheme_mem_genericPoints_iff
+    {y : X.fromGenericPointScheme.normalization} :
+    X.fromGenericPointScheme.fromNormalization y ∈ genericPoints X ↔
+      y ∈ genericPoints X.fromGenericPointScheme.normalization := by
+  let f := X.fromGenericPointScheme
+  refine ⟨fun hy ↦ ?_, (Hom.isMaximallyDominating_iff _).mp
+    X.isMaximallyDominating_fromNormalization_fromGenericPointScheme y⟩
+  -- A generic point `η` that specializes to `y` has the same image, and its residue field is
+  -- algebraic over that of the image. So `η` is closed in its fibre.
+  obtain ⟨η, hη, hηy, h⟩ :=
+    f.fromNormalization.continuous.exists_mem_genericPoints_specializes_apply_eq hy
+  let := (f.fromNormalization.residueFieldMap η).hom.toAlgebra
+  have : Module.Finite (X.residueField (f.fromNormalization η)) (f.normalization.residueField η) :=
+    (f.fromNormalization.residueDegree_pos_iff η).mp
+      (X.residueDegree_fromNormalization_fromGenericPointScheme hη ▸ Nat.one_pos)
+  have halg := Algebra.IsAlgebraic.of_finite (X.residueField (f.fromNormalization η))
+    (f.normalization.residueField η)
+  rwa [← f.fromNormalization.eq_of_specializes_of_isAlgebraic hηy h.symm halg]
 
 /-- A finite normalization in the generic residue fields is a degree-one alteration. -/
 theorem isPAlteration_empty_fromNormalization_fromGenericPointScheme
