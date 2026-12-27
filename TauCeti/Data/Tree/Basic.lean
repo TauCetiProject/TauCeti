@@ -5,10 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Data.List.Nodup
 public import Mathlib.Data.Tree.Basic
 
 /-!
-# The symmetric order, the left children and the leaf depths of a binary tree
+# The root, the symmetric order, the left children and the leaf depths of a binary tree
 
 The labels of a binary tree can be read in *symmetric order* (or *in-order*): first the left
 subtree, then the root, then the right subtree. Reading the root before the subtrees instead gives
@@ -16,6 +17,7 @@ the order in which `BinaryTree.traverse` visits the vertices.
 
 ## Main definitions
 
+* `BinaryTree.root? t`: the label of the root of `t`, if `t` is not empty.
 * `BinaryTree.inorder t`: the list of the labels of `t` in symmetric order.
 * `BinaryTree.numLeftChildren t`: the number of vertices of `t` that have a left child.
 * `BinaryTree.leafDepths t`: the depths of the leaves of `t`, from left to right.
@@ -25,7 +27,11 @@ the order in which `BinaryTree.traverse` visits the vertices.
 * R. P. Stanley, *Enumerative Combinatorics*, Volume 1, second edition, §1.5, pp. 51–52.
 * The definitions follow `symmOrder` and `numWithLeft` in
   `EnumerativeCombinatorics/Definitions.lean` of AxiomMath/EnumerativeCombinatorics by Colin Defant
-  (Apache-2.0), commit 21382f1a5df31de0b713e59fd2bd0f8318cd6bfa.
+  (Apache-2.0), commit 21382f1a5df31de0b713e59fd2bd0f8318cd6bfa. `root?`,
+  `root?_map`, `mem_inorder_of_root?_eq_some` and `nodup_inorder_node_iff` follow `rootLabel`,
+  `rootLabel_map`, `rootLabel_mem` and `nodup_node_iff` in
+  `EnumerativeCombinatorics/Permutation/UnorderedBinaryTree.lean` there, where the empty tree has
+  the root label `0`.
 -/
 
 public section
@@ -33,6 +39,31 @@ public section
 namespace BinaryTree
 
 variable {α β : Type*}
+
+/-- The label of the root of a binary tree, or `none` if the tree is empty. -/
+def root? : BinaryTree α → Option α
+  | nil => none
+  | node a _ _ => some a
+
+@[simp]
+theorem root?_nil : (nil : BinaryTree α).root? = none := (rfl)
+
+@[simp]
+theorem root?_node (a : α) (l r : BinaryTree α) : (node a l r).root? = some a := (rfl)
+
+/-- Only the empty tree has no root. -/
+@[simp]
+theorem root?_eq_none_iff {t : BinaryTree α} : t.root? = none ↔ t = nil := by
+  cases t <;> simp
+
+theorem root?_eq_some_iff {t : BinaryTree α} {a : α} :
+    t.root? = some a ↔ ∃ l r, t = node a l r := by
+  cases t <;> simp
+
+/-- Relabeling a tree relabels its root. -/
+@[simp]
+theorem root?_map (f : α → β) (t : BinaryTree α) : (t.map f).root? = t.root?.map f := by
+  cases t <;> simp [map]
 
 /-- The labels of a binary tree in **symmetric order**: those of the left subtree, then the label of
 the root, then those of the right subtree. -/
@@ -51,6 +82,20 @@ theorem inorder_node (a : α) (l r : BinaryTree α) :
 @[simp]
 theorem inorder_eq_nil_iff {t : BinaryTree α} : t.inorder = [] ↔ t = nil := by
   cases t <;> simp
+
+/-- The labels of `node a l r` are distinct exactly when those of `l` and of `r` are, `a` is not
+among them, and `l` and `r` have no common label. -/
+theorem nodup_inorder_node_iff {a : α} {l r : BinaryTree α} :
+    (node a l r).inorder.Nodup ↔ l.inorder.Nodup ∧ r.inorder.Nodup ∧ a ∉ l.inorder ∧
+      a ∉ r.inorder ∧ l.inorder.Disjoint r.inorder := by
+  rw [inorder_node, List.nodup_middle, List.nodup_cons, List.nodup_append', List.mem_append]
+  grind
+
+/-- The label of the root is a label of the tree. -/
+theorem mem_inorder_of_root?_eq_some {t : BinaryTree α} {a : α} (h : t.root? = some a) :
+    a ∈ t.inorder := by
+  obtain ⟨l, r, rfl⟩ := root?_eq_some_iff.1 h
+  simp
 
 /-- The symmetric order lists as many labels as the tree has vertices. -/
 @[simp]
