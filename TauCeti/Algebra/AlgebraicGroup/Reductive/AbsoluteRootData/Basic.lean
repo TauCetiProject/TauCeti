@@ -64,6 +64,10 @@ its finite Galois group (`TauCeti.AbsoluteRootData.galoisAction_factor`).
   Borel subgroup over `k` containing the torus.
 * `TauCeti.AbsoluteRootData.galoisAction_factor`: the action factors through the Galois group of the
   splitting field.
+* `TauCeti.AbsoluteRootData.torusGaloisAction_eq_one_of_split_self`,
+  `TauCeti.AbsoluteRootData.galoisAction_eq_one_of_split` and
+  `TauCeti.AbsoluteRootData.splittingAction_eq_one_of_split`: the actions are trivial if the torus
+  splits over `k`.
 * `TauCeti.AbsoluteRootData.character_rank_zero` and
   `TauCeti.AbsoluteRootData.cocharacter_rank_zero`: if the torus has no nonzero characters, both
   lattices vanish.
@@ -390,12 +394,18 @@ theorem ker_torusGaloisAction_le_ker_galoisAction :
   rw [MonoidHom.mem_ker] at hσ ⊢
   exact (D.galoisAction_eq_iff (one_mem _)).mpr ⟨1, one_mem _, by rw [hσ, one_mul]⟩
 
+/-- If the torus of an absolute root datum splits over the ground field, then the absolute Galois
+group acts trivially on the root datum of the torus. -/
+theorem torusGaloisAction_eq_one_of_split_self (h : splitTorusCommHopfAlgProperty k
+    (FiniteTypeCommHopfAlgCat.quotient H D.torus)) : D.torusGaloisAction = 1 :=
+  MonoidHom.ext fun σ ↦ D.torusGaloisAction_eq_one_of_split (h.baseChange k) fun a ↦ by
+    rw [Field.absoluteGaloisGroup.smul_def, AlgEquiv.commutes]
+
 /-- **The Galois action is trivial if the torus splits over the base field.** -/
 theorem galoisAction_eq_one_of_split (h : splitTorusCommHopfAlgProperty k
     (FiniteTypeCommHopfAlgCat.quotient H D.torus)) : D.galoisAction = 1 :=
   MonoidHom.ext fun σ ↦ D.ker_torusGaloisAction_le_ker_galoisAction <|
-    D.torusGaloisAction_eq_one_of_split (h.baseChange k) fun a ↦ by
-      rw [Field.absoluteGaloisGroup.smul_def, AlgEquiv.commutes]
+    DFunLike.congr_fun (D.torusGaloisAction_eq_one_of_split_self h) σ
 
 /-! ### Factorization through the splitting field -/
 
@@ -442,6 +452,15 @@ theorem galoisAction_factor : D.galoisAction = D.splittingAction.comp D.restrict
 theorem splittingAction_restrictSplittingField (σ : Field.absoluteGaloisGroup k) :
     D.splittingAction (D.restrictSplittingField σ) = D.galoisAction σ :=
   (DFunLike.congr_fun D.galoisAction_factor σ).symm
+
+/-- If the torus of an absolute root datum splits over the ground field, then the Galois group of
+the chosen splitting field acts trivially on the based root datum. -/
+theorem splittingAction_eq_one_of_split (h : splitTorusCommHopfAlgProperty k
+    (FiniteTypeCommHopfAlgCat.quotient H D.torus)) : D.splittingAction = 1 := by
+  refine MonoidHom.ext fun τ ↦ ?_
+  obtain ⟨σ, rfl⟩ := D.restrictSplittingField_surjective τ
+  rw [splittingAction_restrictSplittingField, D.galoisAction_eq_one_of_split h, one_apply,
+    one_apply]
 
 /-- The action of the Galois group of the splitting field preserves the base. -/
 theorem splittingAction_mem_basedAut (τ : Gal(D.splittingField/k)) :
