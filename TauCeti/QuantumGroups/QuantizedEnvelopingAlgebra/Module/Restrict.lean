@@ -22,6 +22,8 @@ through `U`; for `Module.compHom` along `ofRestrict` the hypothesis holds by def
 ## Main results
 
 * `TauCeti.QuantizedEnvelopingAlgebra.weightSpace_restrict`: the weight spaces do not change.
+* `TauCeti.QuantizedEnvelopingAlgebra.isIntegrableAlong_restrict_iff`: integrability along a set of
+  simple roots in `J` does not change.
 * `TauCeti.QuantizedEnvelopingAlgebra.IsTypeOneWeightModule.restrict`,
   `TauCeti.QuantizedEnvelopingAlgebra.IsIntegrable.restrict`,
   `TauCeti.QuantizedEnvelopingAlgebra.InOint.restrict`: type-1 weight modules, integrable modules
@@ -62,14 +64,21 @@ theorem IsTypeOneWeightModule.restrict (hM : IsTypeOneWeightModule D q M)
   rw [isTypeOneWeightModule_iff] at hM ⊢
   simpa only [weightSpace_restrict h] using hM
 
+/-- A `U`-module is integrable along `S ⊆ J` as a `U_J`-module if and only if it is integrable along
+the image of `S` as a `U`-module. -/
+theorem isIntegrableAlong_restrict_iff
+    (h : ∀ (u : QuantizedEnvelopingAlgebra (D.restrict f) q) (m : M),
+      u • m = ofRestrict D f q u • m) {S : Set κ} :
+    IsIntegrableAlong (D.restrict f) q M S ↔ IsIntegrableAlong D q M (f '' S) := by
+  simp only [isIntegrableAlong_iff, isTypeOneWeightModule_iff, weightSpace_restrict h, h, map_pow,
+    ofRestrict_e, ofRestrict_f, Set.forall_mem_image]
+
 /-- The restriction of an integrable module to `U_J` is integrable. -/
 theorem IsIntegrable.restrict (hM : IsIntegrable D q M)
     (h : ∀ (u : QuantizedEnvelopingAlgebra (D.restrict f) q) (m : M),
       u • m = ofRestrict D f q u • m) :
     IsIntegrable (D.restrict f) q M :=
-  .mk (hM.isTypeOneWeightModule.restrict h)
-    (fun j m => by simpa only [h, map_pow, ofRestrict_e] using hM.exists_pow_e_smul_eq_zero (f j) m)
-    (fun j m => by simpa only [h, map_pow, ofRestrict_f] using hM.exists_pow_f_smul_eq_zero (f j) m)
+  isIntegrableAlong_univ.mp ((isIntegrableAlong_restrict_iff h).mpr (hM.isIntegrableAlong _))
 
 /-- The restriction of a module in `O_int` to `U_J` is in `O_int`. -/
 theorem InOint.restrict (hM : InOint D q M)
