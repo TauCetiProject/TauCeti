@@ -197,6 +197,7 @@ theorem isUnramifiedWeilMatch_smul_iff (y : H) :
 
 /-- Matching depends only on the twisted conjugacy class of the prescribed point
 over geometric Frobenius. -/
+@[simp]
 theorem isUnramifiedWeilMatch_twist_iff (y : H) :
     IsUnramifiedWeilMatch hμ hF (y * t * (μ (weilToAbsolute K F) y)⁻¹) c ↔
       IsUnramifiedWeilMatch hμ hF t c := by

@@ -115,8 +115,8 @@ theorem finrank_iSup_maxGenEigenspace [FiniteDimensional K V] (F : End K V) (p :
     split_ifs with h
     · rw [iSup_pos h, LinearMap.finrank_maxGenEigenspace_eq]
     · rw [iSup_neg h, finrank_bot]
-  rw [TauCeti.finrank_iSup_eq_finsum_finrank_of_iSupIndep hind
-      (Submodule.finite_ne_bot_of_iSupIndep hind), finsum_congr hcount,
+  rw [TauCeti.finrank_iSup_eq_finsum_finrank_of_iSupIndep hind,
+    finsum_congr hcount,
     finsum_eq_sum_of_support_subset _ (s := (F.charpoly.roots.filter p).toFinset)
       fun _ hμ ↦ Multiset.mem_toFinset.2 (Multiset.count_ne_zero.1 hμ),
     Multiset.toFinset_sum_count_eq]
