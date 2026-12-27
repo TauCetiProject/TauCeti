@@ -23,7 +23,7 @@ step law `TauCeti.freeWalkStep α`, visits `1` only finitely often, since its re
 are summable. A step between two nontrivial elements does not change the first letter of the reduced
 word, so almost surely the first letter of `Xₙ` is eventually constant. Automorphisms of the free
 group that permute the `2k` letters preserve the step law
-(`MulAut.measurePreserving_freeWalkStep`), so for the walk started at `1` the
+(`Equiv.measurePreserving_freeWalkStep`), so for the walk started at `1` the
 limiting first letter is uniformly distributed: each letter has probability `1 / (2k)`.
 
 The event that the first letter is eventually a given letter does not change when the path is
@@ -117,8 +117,8 @@ private theorem markovChainLaw_freeWalkStep_setOf_eventually_mem_startsWith_eq (
   have hmeas := MeasurableSpace.invariants_le _ _
     (MeasurableSet.of_discrete (s := startsWith w')
       |>.measurableSet_invariants_shift_setOf_eventually_mem)
-  have hmap := markovChainLaw_multiplicativeWalk_map_mulHom (dirac 1)
-    (e.measurePreserving_freeWalkStep he)
+  have hmap := markovChainLaw_multiplicativeWalk_map_mulHom (dirac 1) (f := e)
+    (e.toEquiv.measurePreserving_freeWalkStep he)
   rw [map_dirac' .of_discrete, _root_.map_one] at hmap
   have hem : Measurable fun (ω : ℕ → FreeGroup α) n ↦ e (ω n) :=
     measurable_pi_iff.2 fun n ↦ Measurable.of_discrete.comp (measurable_pi_apply n)

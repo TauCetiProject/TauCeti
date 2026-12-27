@@ -52,6 +52,8 @@ in a product of powers of two distinct generators.
   reduced word is `w :: l` for some `l`.
 * `FreeGroup.mem_startsWith_iff_norm_inv_mul_lt`: `g` starts with `w` exactly when `w⁻¹ * g` is
   shorter than `g`.
+* `MonoidHom.apply_mem_startsWith_iff`: a homomorphism preserving the word length and sending the
+  letter `w` to the letter `w'` matches `startsWith w` with `startsWith w'`.
 * `FreeGroup.iUnion_startsWith`: the sets `startsWith w` cover exactly the nontrivial elements.
 * `FreeGroup.card_filter_head?_toWord_eq`: exactly one letter has its inverse at the start of a
   nontrivial element, and none for `1`.
@@ -136,6 +138,16 @@ theorem mem_startsWith_iff_norm_inv_mul_lt {w : α × Bool} {g : FreeGroup α} :
     simp only [h, true_iff]
     omega
   · simp [h]
+
+/-- **First letters under length-preserving homomorphisms.** Let `f` be a homomorphism of free
+groups that preserves the word length and sends the letter `w` to the letter `w'`. Then the reduced
+word of `f g` begins with `w'` exactly when that of `g` begins with `w`. -/
+theorem _root_.MonoidHom.apply_mem_startsWith_iff {β : Type*} [DecidableEq β]
+    (f : FreeGroup α →* FreeGroup β) (hf : ∀ g, norm (f g) = norm g) {w : α × Bool}
+    {w' : β × Bool} (hw : f (mk [w]) = mk [w']) {g : FreeGroup α} :
+    f g ∈ startsWith w' ↔ g ∈ startsWith w := by
+  rw [mem_startsWith_iff_norm_inv_mul_lt, mem_startsWith_iff_norm_inv_mul_lt, ← hw,
+    ← _root_.map_inv, ← _root_.map_mul, hf, hf]
 
 end Prefix
 

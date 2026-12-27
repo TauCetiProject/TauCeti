@@ -9,15 +9,13 @@ public import Mathlib.Algebra.Group.End
 public import Mathlib.GroupTheory.FreeGroup.Orbit
 import TauCeti.Geometry.Group.WordMetric.Free
 import TauCeti.GroupTheory.FreeGroup.Nielsen.Basic
-import TauCeti.GroupTheory.FreeGroup.StartsWith
 
 /-!
 # Automorphisms of a free group that permute the letters
 
 The letters of `FreeGroup α` are the free generators and their inverses, the elements `mk [w]` for
-`w : α × Bool`. A homomorphism of free groups that preserves the word length is an isometric
-embedding of the Cayley trees, and it is compatible with first letters: if it sends the letter `w`
-to the letter `w'`, then the image of `g` begins with `w'` exactly when `g` begins with `w`.
+`w : α × Bool`. An automorphism that preserves the word length permutes the letters, and it is
+compatible with first letters (`MonoidHom.apply_mem_startsWith_iff`).
 
 Permuting the free generators and inverting some of them gives enough automorphisms preserving the
 word length to move any letter to any other. So a law on `FreeGroup α` that is invariant under these
@@ -25,8 +23,6 @@ automorphisms, such as the step law of the simple random walk, treats all the le
 
 ## Main results
 
-* `MonoidHom.apply_mem_startsWith_iff`: a homomorphism preserving the word length and sending the
-  letter `w` to the letter `w'` matches `startsWith w` with `startsWith w'`.
 * `FreeGroup.exists_mulAut_apply_mk_singleton_eq`: the automorphisms preserving the word length act
   transitively on the letters.
 -/
@@ -35,16 +31,7 @@ public section
 
 namespace FreeGroup
 
-variable {α β : Type*} [DecidableEq α] [DecidableEq β]
-
-/-- **First letters under length-preserving homomorphisms.** Let `f` be a homomorphism of free
-groups that preserves the word length and sends the letter `w` to the letter `w'`. Then the reduced
-word of `f g` begins with `w'` exactly when that of `g` begins with `w`. -/
-theorem _root_.MonoidHom.apply_mem_startsWith_iff (f : FreeGroup α →* FreeGroup β)
-    (hf : ∀ g, norm (f g) = norm g) {w : α × Bool} {w' : β × Bool} (hw : f (mk [w]) = mk [w'])
-    {g : FreeGroup α} : f g ∈ startsWith w' ↔ g ∈ startsWith w := by
-  rw [mem_startsWith_iff_norm_inv_mul_lt, mem_startsWith_iff_norm_inv_mul_lt, ← hw,
-    ← _root_.map_inv, ← _root_.map_mul, hf, hf]
+variable {α : Type*} [DecidableEq α]
 
 /-- **Transitivity on letters.** For any two letters of a free group there is an automorphism that
 preserves the word length and sends the first letter to the second. -/
