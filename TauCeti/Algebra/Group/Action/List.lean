@@ -24,6 +24,8 @@ products of `t` of the `g i` kill the point.
   words of length `t` kill `g i • x`.
 * `TauCeti.list_prod_map_smul_eq_zero_of_pow_smul_eq_zero`: the words in a single letter `i` are
   the powers of `g i`.
+* `TauCeti.list_prod_map_smul_eq_zero_of_length_le`: if all words of length `l` kill `x`, then so do
+  all longer words.
 * `TauCeti.list_prod_map_smul_smul_eq_zero_of_mul_eq_smul`: a word that kills `x` kills `a • x` if
   its letters commute with `a` up to a scalar.
 * `TauCeti.exists_list_prod_smul_ne_zero_and_forall_smul_eq_zero`: if all words of some length send
@@ -70,6 +72,13 @@ theorem list_prod_map_smul_eq_zero_of_pow_smul_eq_zero [SMul A P] {r : ℕ} (hx 
     (w.map g).prod • x = 0 := by
   rw [List.eq_replicate_iff.mpr ⟨hr, hw⟩]
   simpa using hx
+
+/-- If every word of length `l` in the `g i` kills `x`, then so does every longer word. -/
+theorem list_prod_map_smul_eq_zero_of_length_le [SMulZeroClass A P] [IsScalarTower A A P] {l : ℕ}
+    (hx : ∀ w : List ι, w.length = l → (w.map g).prod • x = 0) {w : List ι} (hw : l ≤ w.length) :
+    (w.map g).prod • x = 0 := by
+  rw [← w.take_append_drop (w.length - l), List.map_append, List.prod_append, ← smul_eq_mul,
+    smul_assoc, hx _ (by rw [List.length_drop]; lia), smul_zero]
 
 /-- If a word in the `g i` kills `x`, and each of its letters commutes with `a` up to a scalar, then
 the word kills `a • x`. -/
