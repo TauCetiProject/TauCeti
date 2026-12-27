@@ -184,10 +184,8 @@ theorem memLp_eval_gibbsMeasure_phi4Measure_zero_left (b : ℝ) (J : Sym2 V → 
   by_cases hZ : partitionFunction J (phi4Measure 0 b) = ∞
   · simp [gibbsMeasure_of_partitionFunction_eq_top hZ]
   rcases le_or_gt 0 b with hb | hb
-  · have : Measure.pi (fun _ : V ↦ phi4Measure 0 b) = 0 := by
-      rw [phi4Measure_eq_zero_iff.mpr (.inr ⟨rfl, hb⟩), ← Measure.measure_univ_eq_zero,
-        Measure.pi_univ]
-      exact prod_eq_zero (mem_univ x) (by simp)
+  · have : Measure.pi (fun _ : V ↦ phi4Measure 0 b) = 0 :=
+      Measure.pi_eq_zero_of_eq_zero (k := x) (phi4Measure_eq_zero_iff.mpr (.inr ⟨rfl, hb⟩))
     simp [gibbsMeasure_def, this]
   have hJ := (partitionFunction_phi4Measure_zero_left_ne_top_iff hb).mp hZ
   rw [gibbsMeasure_phi4Measure_zero_left hb hJ]

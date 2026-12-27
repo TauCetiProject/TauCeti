@@ -8,6 +8,8 @@ module
 public import TauCeti.MeasureTheory.MeasurableSpace.Pi.Basic
 public import TauCeti.Probability.LatticeFieldTheory.GibbsMeasure
 
+import TauCeti.MeasureTheory.Group.Measure
+
 /-!
 # Finite-volume Gibbs measures on the configurations of all sites
 
@@ -213,11 +215,9 @@ theorem measurePreserving_comp_perm_finiteVolumeGibbs (e : Equiv.Perm V)
 invariant under `ω ↦ -ω`. -/
 instance isNegInvariant_finiteVolumeGibbs [SigmaFinite ρ] [ρ.IsNegInvariant] (J : Sym2 V → ℝ)
     (Λ : Finset V) : (finiteVolumeGibbs J ρ Λ).IsNegInvariant := by
-  constructor
-  have hflip : Neg.neg ∘ (fun φ : Λ → ℝ ↦ Function.extend Subtype.val φ (0 : V → ℝ)) =
-      (fun φ ↦ Function.extend Subtype.val φ (0 : V → ℝ)) ∘ Neg.neg :=
-    funext fun φ ↦ by simpa using (Function.extend_neg Subtype.val φ (0 : V → ℝ)).symm
-  rw [Measure.neg_def, finiteVolumeGibbs_def, Measure.map_map measurable_neg (by fun_prop), hflip,
-    ← Measure.map_map (by fun_prop) measurable_neg, Measure.map_neg_eq_self]
+  rw [finiteVolumeGibbs_def]
+  exact Measure.isNegInvariant_map (f := Function.ExtendByZero.hom ℝ Subtype.val) _
+    (by fun_prop : Measurable fun φ : Λ → ℝ ↦
+      Function.extend Subtype.val φ (0 : V → ℝ)).aemeasurable
 
 end TauCeti.LatticeFieldTheory

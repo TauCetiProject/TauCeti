@@ -7,8 +7,8 @@ module
 
 public import TauCeti.Probability.LatticeFieldTheory.Reachability.Basic
 
-import Mathlib.MeasureTheory.Group.Measure
 import TauCeti.Combinatorics.SimpleGraph.LatticeGraph.SignedPerm
+import TauCeti.MeasureTheory.Group.Measure
 import TauCeti.MeasureTheory.Integral.OddSymmetric
 import TauCeti.Probability.Process.FiniteDimensionalLaws
 
@@ -112,13 +112,16 @@ theorem fieldLaw_map_neg (n k : ℕ) (hρ : (S.ρ n).IsNegInvariant) {ι : Type*
     (f : ι → C_c(EuclideanSpace ℝ (Fin d), ℝ)) :
     (S.fieldLaw n k f).map (fun v ↦ -v) = S.fieldLaw n k f := by
   have := S.isProbabilityMeasure_ρ n
+  -- The family of rescaled fields is additive in the configuration.
+  let F : ((Fin d → ℤ) → ℝ) →+ (ι → ℝ) :=
+    AddMonoidHom.mk' (fun ω i ↦ S.field n k (f i) ω) fun ω η ↦ funext fun i ↦
+      rescaledField_add_right _ _ _ _ ω η
+  have : (S.fieldLaw n k f : Measure (ι → ℝ)).IsNegInvariant := by
+    rw [toMeasure_fieldLaw]
+    exact Measure.isNegInvariant_map (f := F) _ (S.measurable_field_pi n k f).aemeasurable
   refine ProbabilityMeasure.toMeasure_injective ?_
-  rw [toMeasure_map_fieldLaw _ _ _ _ measurable_neg, toMeasure_fieldLaw]
-  conv_rhs => rw [← Measure.map_neg_eq_self (S.gibbs n k),
-    Measure.map_map (S.measurable_field_pi n k f) measurable_neg]
-  congr 1
-  funext ω i
-  simp
+  rw [ProbabilityMeasure.toMeasure_map]
+  exact Measure.map_neg_eq_self _
 
 /-- The joint law of the rescaled fields is invariant under the linear isometries of `ℝ^d` that map
 `ℤ^d` into itself, acting on the test functions. -/
