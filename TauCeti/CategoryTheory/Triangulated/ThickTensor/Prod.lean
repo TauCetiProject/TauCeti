@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.CategoryTheory.Monoidal.Braided.Prod.Basic
 public import TauCeti.CategoryTheory.Triangulated.Prod
 public import TauCeti.CategoryTheory.Triangulated.ThickTensor.Ideal
 
@@ -27,12 +28,6 @@ variable (C D : Type*) [Category* C] [Category* D] [Preadditive C] [Preadditive 
   [HasZeroObject C] [HasZeroObject D] [HasShift C ℤ] [HasShift D ℤ]
   [∀ n : ℤ, (shiftFunctor C n).Additive] [∀ n : ℤ, (shiftFunctor D n).Additive]
   [Pretriangulated C] [Pretriangulated D] [MonoidalCategory C] [MonoidalCategory D]
-
-/-- The first projection has a thick tensor ideal as kernel whenever left tensoring
-preserves zero morphisms in the first factor. -/
-instance [∀ X : C, (tensorLeft X).PreservesZeroMorphisms] :
-    (Prod.fst C D).kernel.IsThickTensorIdeal :=
-  .mk' _ fun X _ h ↦ (tensorLeft X.1).map_isZero h
 
 /-- The second unit summand generates the kernel of the first projection precisely when
 left tensoring in the first factor preserves zero morphisms. -/
