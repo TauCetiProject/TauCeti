@@ -38,7 +38,7 @@ Separability is inherited by scalar extension, which is
 unit at every place of `F'`. The derivative criterion for the different therefore makes every
 different exponent vanish.
 
-Read backwards, unramifiedness detects new constants.  If `k` is exact in `F`, a finite separable
+Read backwards, unramifiedness detects new constants.  If `k` is exact in `F`, a separable
 extension with a totally ramified place has no new constants: any finite separable extension of
 constants is unramified, and multiplicativity of ramification indices prevents it from occurring
 inside a totally ramified extension.  This is how the exactness of the constants of Kummer covers
@@ -54,7 +54,7 @@ is established.
   algebraic constant extension, every place has index one over a finite part of it.
 * `TauCeti.Place.ramificationIdx_eq_one_of_constantCompositum_eq_top`: every place has
   ramification index one, even in an infinite separable algebraic constant extension.
-* `TauCeti.isIntegrallyClosedIn_of_isTotallyRamified`: a finite separable extension with a
+* `TauCeti.isIntegrallyClosedIn_of_isTotallyRamified`: a separable extension with a
   totally ramified place acquires no new constants.
 
 ## Reference
@@ -203,15 +203,18 @@ end Place
 
 section Ramified
 
-/-- **A finite separable extension with a totally ramified place acquires no new constants**:
+/-- **A separable extension with a totally ramified place acquires no new constants**:
 if `k` is the exact constant field of `F` and some place of `F'` is totally ramified over `F`,
 then `k` is also the exact constant field of `F'`.
 
 This is the exact-constant-field criterion used for Kummer extensions
 (Stichtenoth, Proposition 3.7.3(c)). -/
-theorem isIntegrallyClosedIn_of_isTotallyRamified [FiniteDimensional F F']
-    [Algebra.IsSeparable F F'] (hex : IsIntegrallyClosedIn k F) {P' : Place k F'}
-    (hP' : P'.IsTotallyRamified F) : IsIntegrallyClosedIn k F' := by
+theorem isIntegrallyClosedIn_of_isTotallyRamified [Algebra.IsSeparable F F']
+    (hex : IsIntegrallyClosedIn k F) {P' : Place k F'} (hP' : P'.IsTotallyRamified F) :
+    IsIntegrallyClosedIn k F' := by
+  -- The degree is a ramification index, hence positive, so the extension is finite.
+  have : FiniteDimensional F F' := Module.finite_of_finrank_pos
+    ((Place.isTotallyRamified_iff F).1 hP' ▸ Place.ramificationIdx_pos F P')
   -- Adjoining a constant `c : F'` algebraic over `k` gives a finite separable constant extension
   -- `E = F(c)` of `F`, so the restriction of the totally ramified place to `E` is unramified.
   -- Multiplicativity of ramification indices and degrees then forces `E = F`, after which

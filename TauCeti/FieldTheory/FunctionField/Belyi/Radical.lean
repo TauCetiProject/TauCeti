@@ -107,10 +107,14 @@ of `u` at every place of `k(t)` other than `0`, `1` and `∞`, and `gcd(n, ord_P
 place `P`, then `F` is an algebraic Belyi pair. The place `P` keeps the constant field of `F`
 equal to `k`. -/
 theorem of_pow_eq_of_gcd_ord_eq_one {y : F} {n : ℕ} {u : RatFunc k}
-    (hgen : (RatFunc k)⟮y⟯ = ⊤) (hy : y ^ n = algebraMap (RatFunc k) F u) (hn : n ≠ 0)
+    (hgen : (RatFunc k)⟮y⟯ = ⊤) (hy : y ^ n = algebraMap (RatFunc k) F u)
     (hdvd : ∀ P ∉ Place.zeroOneInfty k, (n : ℤ) ∣ P.ord u)
-    (P : Place k (RatFunc k)) (hP : Int.gcd n (P.ord u) = 1) : IsAlgebraicBelyiPair k F :=
-  of_pow_eq (isIntegrallyClosedIn_of_pow_eq_of_gcd_ord_eq_one (IsFunctionField.ratFunc k)
+    (P : Place k (RatFunc k)) (hP : Int.gcd n (P.ord u) = 1) : IsAlgebraicBelyiPair k F := by
+  -- The exponent is the degree of the extension, hence positive.
+  have hfr : Module.finrank (RatFunc k) F = n :=
+    P.valuation.finrank_eq_of_pow_eq_of_gcd_ord_eq_one hgen hy (by rwa [Place.ord_valuation])
+  have hn : n ≠ 0 := hfr ▸ (Module.finrank_pos (R := RatFunc k) (M := F)).ne'
+  exact of_pow_eq (isIntegrallyClosedIn_of_pow_eq_of_gcd_ord_eq_one (IsFunctionField.ratFunc k)
     isIntegrallyClosedIn_ratFunc hgen hy (Nat.cast_ne_zero.mpr hn) P hP) hgen hy hn hdvd
 
 /-- **The superelliptic Belyi pairs** `y ^ n = c t ^ a (t - 1) ^ b`: if `F = k(t)(y)` with
@@ -120,14 +124,14 @@ theorem of_pow_eq_X_zpow_mul_X_sub_one_zpow {y : F} {n : ℕ} {c : k} {a b : ℤ
     (hgen : (RatFunc k)⟮y⟯ = ⊤)
     (hy : y ^ n = algebraMap (RatFunc k) F
       (algebraMap k (RatFunc k) c * RatFunc.X ^ a * (RatFunc.X - 1) ^ b))
-    (hn : n ≠ 0) (hc : c ≠ 0) (hcop : Int.gcd n a = 1 ∨ Int.gcd n b = 1 ∨ Int.gcd n (a + b) = 1) :
+    (hc : c ≠ 0) (hcop : Int.gcd n a = 1 ∨ Int.gcd n b = 1 ∨ Int.gcd n (a + b) = 1) :
     IsAlgebraicBelyiPair k F := by
   have hdvd : ∀ P ∉ Place.zeroOneInfty k, (n : ℤ) ∣
       P.ord (algebraMap k (RatFunc k) c * RatFunc.X ^ a * (RatFunc.X - 1) ^ b) := fun P hP ↦ by
     rw [Place.ord_algebraMap_mul_X_zpow_mul_X_sub_one_zpow_of_notMem_zeroOneInfty hP hc]
     exact dvd_zero _
   obtain ⟨P, hP⟩ := Place.exists_gcd_ord_algebraMap_mul_X_zpow_mul_X_sub_one_zpow_eq_one hc hcop
-  exact of_pow_eq_of_gcd_ord_eq_one hgen hy hn hdvd P hP
+  exact of_pow_eq_of_gcd_ord_eq_one hgen hy hdvd P hP
 
 end IsAlgebraicBelyiPair
 
@@ -143,7 +147,7 @@ theorem isAlgebraicBelyiPair_adjoinRoot_X_pow_sub_C_X :
     IsAlgebraicBelyiPair k (AdjoinRoot (X ^ n - C (RatFunc.X : RatFunc k))) :=
   .of_pow_eq_X_zpow_mul_X_sub_one_zpow (a := 1) (b := 0) (IntermediateField.adjoin_root_eq_top _)
     (by simpa [AdjoinRoot.algebraMap_eq] using root_X_pow_sub_C_pow n (RatFunc.X : RatFunc k))
-    (NeZero.ne n) one_ne_zero (Or.inl (Int.gcd_one_right n))
+    one_ne_zero (Or.inl (Int.gcd_one_right n))
 
 end PowerMap
 
