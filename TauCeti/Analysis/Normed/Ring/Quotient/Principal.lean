@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Regular.Basic
-public import Mathlib.Analysis.Normed.Group.Quotient
+public import Mathlib.Analysis.Normed.Ring.Basic
 public import Mathlib.RingTheory.Ideal.Operations
 import TauCeti.Analysis.Normed.Ring.Lipschitz
 
