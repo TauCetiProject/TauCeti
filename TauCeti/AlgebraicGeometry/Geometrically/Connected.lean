@@ -53,6 +53,9 @@ geometrically connected, so `X_M` is connected, and it surjects onto `X_K`.
 
 * `TauCeti.geometricallyConnected_respectsIso`: geometric connectedness of morphisms of schemes
   respects isomorphisms.
+* `TauCeti.geometricallyConnected_iff_forall_connectedSpace_pullback_of_isAlgClosed`: a
+  morphism is geometrically connected if and only if its fibres over points valued in algebraically
+  closed fields are connected.
 * `TauCeti.geometricallyConnected_tensorProduct`: the tensor product of two commutative algebras
   with geometrically connected, universally open spectra is geometrically connected.
 * `TauCeti.geometricallyConnected_of_section`: a connected scheme over a field with a rational
@@ -66,11 +69,8 @@ geometrically connected, so `X_M` is connected, and it surjects onto `X_K`.
 * `AlgebraicGeometry.GeometricallyConnected.of_comp_surjective`: if `f ≫ g` is geometrically
   connected and `f` is surjective, then `g` is geometrically connected. In particular a retract of
   a geometrically connected scheme over `S` is geometrically connected over `S`.
-* `AlgebraicGeometry.geometricallyConnected_comp_iff`: if `f` is universally closed and
-  geometrically connected, then `f ≫ g` is geometrically connected if and only if `g` is.
-* `AlgebraicGeometry.geometricallyConnected_iff_forall_connectedSpace_pullback_of_isAlgClosed`: a
-  morphism is geometrically connected if and only if its fibres over points valued in algebraically
-  closed fields are connected.
+* `TauCeti.geometricallyConnected_comp_iff`: if `f` is universally closed and geometrically
+  connected, then `f ≫ g` is geometrically connected if and only if `g` is.
 * `AlgebraicGeometry.GeometricallyConnected.of_forall_isIso_appTop_pullback_snd`: a morphism
   whose base changes along points valued in algebraically closed fields are isomorphisms on global
   functions is geometrically connected.
@@ -107,6 +107,21 @@ projection `X ×_S Y ⟶ Y` is an isomorphism. -/
 instance connectedSpace_pullback_of_isIso {X Y S : Scheme.{u}} (f : X ⟶ S) (g : Y ⟶ S) [IsIso f]
     [ConnectedSpace Y] : ConnectedSpace ↥(pullback f g) :=
   (pullback.snd f g).homeomorph.symm.surjective.connectedSpace (Homeomorph.continuous _)
+
+/-- A morphism `f : X ⟶ S` is geometrically connected if and only if its geometric fibres, the base
+changes `X ×_S Spec K` along points `y : Spec K ⟶ S` with `K` algebraically closed, are
+connected. -/
+theorem geometricallyConnected_iff_forall_connectedSpace_pullback_of_isAlgClosed {X S : Scheme.{u}}
+    {f : X ⟶ S} :
+    GeometricallyConnected f ↔ ∀ (K : Type u) [Field K] [IsAlgClosed K] (y : Spec (.of K) ⟶ S),
+      ConnectedSpace (pullback f y : Scheme.{u}) := by
+  refine ⟨fun _ K _ _ y ↦ GeometricallyConnected.connectedSpace_of_subsingleton (pullback.snd f y),
+    fun h ↦ ⟨geometrically_iff_of_isClosedUnderIsomorphisms.mpr fun K _ y ↦ ?_⟩⟩
+  let i := Spec.map (CommRingCat.ofHom (algebraMap K (AlgebraicClosure K)))
+  have := h _ (i ≫ y)
+  have : ConnectedSpace (pullback (pullback.snd f y) i : Scheme.{u}) :=
+    (pullbackLeftPullbackSndIso f y i).hom.homeomorph.connectedSpace_iff.mpr this
+  exact connectedSpace_of_connectedSpace_pullback (pullback.snd f y) i
 
 section TensorProduct
 
@@ -235,7 +250,7 @@ theorem GeometricallyConnected.of_comp_surjective {X Y Z : Scheme.{u}} (f : X �
 /-- If `f` is universally closed and geometrically connected, then `f ≫ g` is geometrically
 connected if and only if `g` is. For universally open morphisms, the implication from right to left
 is Mathlib's `GeometricallyConnected.comp`. -/
-theorem geometricallyConnected_comp_iff {X Y Z : Scheme.{u}} (f : X ⟶ Y) (g : Y ⟶ Z)
+theorem _root_.TauCeti.geometricallyConnected_comp_iff {X Y Z : Scheme.{u}} (f : X ⟶ Y) (g : Y ⟶ Z)
     [UniversallyClosed f] [GeometricallyConnected f] :
     GeometricallyConnected (f ≫ g) ↔ GeometricallyConnected g := by
   refine ⟨fun _ ↦ .of_comp_surjective f g, fun _ ↦
@@ -250,21 +265,6 @@ theorem geometricallyConnected_comp_iff {X Y Z : Scheme.{u}} (f : X ⟶ Y) (g : 
   exact hq.isConnected_preimage_of_isClosed q.isConnected_preimage_singleton isClosed_univ
     isConnected_univ
 
-/-- A morphism `f : X ⟶ S` is geometrically connected if and only if its geometric fibres, the base
-changes `X ×_S Spec K` along points `y : Spec K ⟶ S` with `K` algebraically closed, are
-connected. -/
-theorem geometricallyConnected_iff_forall_connectedSpace_pullback_of_isAlgClosed {X S : Scheme.{u}}
-    {f : X ⟶ S} :
-    GeometricallyConnected f ↔ ∀ (K : Type u) [Field K] [IsAlgClosed K] (y : Spec (.of K) ⟶ S),
-      ConnectedSpace (pullback f y : Scheme.{u}) := by
-  refine ⟨fun _ K _ _ y ↦ GeometricallyConnected.connectedSpace_of_subsingleton (pullback.snd f y),
-    fun h ↦ ⟨geometrically_iff_of_isClosedUnderIsomorphisms.mpr fun K _ y ↦ ?_⟩⟩
-  let i := Spec.map (CommRingCat.ofHom (algebraMap K (AlgebraicClosure K)))
-  have := h _ (i ≫ y)
-  have : ConnectedSpace (pullback (pullback.snd f y) i : Scheme.{u}) :=
-    (pullbackLeftPullbackSndIso f y i).hom.homeomorph.connectedSpace_iff.mpr this
-  exact TauCeti.connectedSpace_of_connectedSpace_pullback (pullback.snd f y) i
-
 /-- A morphism `f : X ⟶ S` is geometrically connected if, for every algebraically closed field `K`
 and every point `y : Spec K ⟶ S`, the base change `X ×_S Spec K ⟶ Spec K` is an isomorphism on
 global functions: then the global functions of `X ×_S Spec K` are `K`, a local ring, so it is
@@ -274,7 +274,7 @@ theorem GeometricallyConnected.of_forall_isIso_appTop_pullback_snd {X S : Scheme
     (H : ∀ (K : Type u) [Field K] [IsAlgClosed K] (y : Spec (.of K) ⟶ S),
       IsIso (pullback.snd f y).appTop) :
     GeometricallyConnected f := by
-  refine geometricallyConnected_iff_forall_connectedSpace_pullback_of_isAlgClosed.mpr
+  refine TauCeti.geometricallyConnected_iff_forall_connectedSpace_pullback_of_isAlgClosed.mpr
     fun K _ _ y ↦ ?_
   have := H K y
   let e : CommRingCat.of K ≅ Γ(pullback f y, ⊤) :=

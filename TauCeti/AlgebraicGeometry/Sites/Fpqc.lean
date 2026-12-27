@@ -34,8 +34,8 @@ therefore also continuous for the fpqc topology on `Over S`, so a sheaf on the b
 
 * `AlgebraicGeometry.Scheme.Hom.ofArrows_mem_fpqcTopology`: a single flat, surjective and
   quasi-compact morphism generates an fpqc covering sieve.
-* `AlgebraicGeometry.Scheme.exists_flat_ofArrows_mem_fpqcPrecoverage`: every fpqc covering sieve
-  contains an fpqc covering family of flat morphisms.
+* `TauCeti.AlgebraicGeometry.Scheme.exists_flat_ofArrows_mem_fpqcPrecoverage`: every fpqc covering
+  sieve contains an fpqc covering family of flat morphisms.
 * `TauCeti.AlgebraicGeometry.Scheme.exists_flat_mem_range_of_mem_fpqcTopology`: the flat arrows of
   an fpqc covering sieve are jointly surjective on points.
 * `TauCeti.AlgebraicGeometry.Scheme.exists_mem_range_of_mem_fpqcTopology` and
@@ -81,8 +81,8 @@ instance fpqcPrecoverage_small : Precoverage.Small.{u} fpqcPrecoverage.{u} := by
 
 /-- Every fpqc covering sieve contains an fpqc covering family of flat morphisms. The other arrows
 of the sieve need not be flat. -/
-theorem exists_flat_ofArrows_mem_fpqcPrecoverage {X : Scheme.{u}} {S : Sieve X}
-    (hS : S ∈ fpqcTopology X) :
+theorem _root_.TauCeti.AlgebraicGeometry.Scheme.exists_flat_ofArrows_mem_fpqcPrecoverage
+    {X : Scheme.{u}} {S : Sieve X} (hS : S ∈ fpqcTopology X) :
     ∃ (ι : Type u) (Y : ι → Scheme.{u}) (g : ∀ i, Y i ⟶ X), (∀ i, Flat (g i)) ∧ (∀ i, S (g i)) ∧
       Presieve.ofArrows Y g ∈ fpqcPrecoverage X := by
   rw [Precoverage.mem_toGrothendieck_iff_of_isStableUnderComposition] at hS
@@ -102,7 +102,8 @@ of the sieve need not be flat. -/
 theorem _root_.TauCeti.AlgebraicGeometry.Scheme.exists_flat_mem_range_of_mem_fpqcTopology
     {X : Scheme.{u}} {S : Sieve X} (hS : S ∈ fpqcTopology X) (x : X) :
     ∃ (Y : Scheme.{u}) (g : Y ⟶ X), Flat g ∧ S g ∧ x ∈ Set.range g := by
-  obtain ⟨ι, Y, g, hflat, hS, hg⟩ := exists_flat_ofArrows_mem_fpqcPrecoverage hS
+  obtain ⟨ι, Y, g, hflat, hS, hg⟩ :=
+    TauCeti.AlgebraicGeometry.Scheme.exists_flat_ofArrows_mem_fpqcPrecoverage hS
   rw [fpqcPrecoverage] at hg
   let P : MorphismProperty Scheme.{u} := @Flat
   have hg' : Presieve.ofArrows Y g ∈ precoverage P X := propQCPrecoverage_le_precoverage _ hg

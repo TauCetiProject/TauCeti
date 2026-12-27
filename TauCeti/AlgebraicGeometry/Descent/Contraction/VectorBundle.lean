@@ -16,7 +16,7 @@ import TauCeti.AlgebraicGeometry.Morphisms.Flat.StructureSheaf
 import TauCeti.AlgebraicGeometry.VectorBundle.Functoriality
 import TauCeti.AlgebraicGeometry.VectorBundle.OpenCover
 import TauCeti.AlgebraicGeometry.VectorBundle.ProjectionFormula
-import TauCeti.CategoryTheory.Adjunction.UnitIso
+import TauCeti.CategoryTheory.Adjunction.IsoUnit
 
 /-!
 # Descent of vector bundles along a contraction

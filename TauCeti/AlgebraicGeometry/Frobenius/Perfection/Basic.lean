@@ -950,7 +950,7 @@ theorem geometricallyConnected_perfection_iff :
   -- Geometrically connected morphisms do not compose in general, so `perfection_mem_iff` does not
   -- apply. Instead, cancel the universal homeomorphism `X^perf ⟶ X ×_Y Y^perf` and descend along
   -- the surjective morphism `Y^perf ⟶ Y`.
-  rw [← perfectionToPullback_snd, geometricallyConnected_comp_iff]
+  rw [← perfectionToPullback_snd, TauCeti.geometricallyConnected_comp_iff]
   exact MorphismProperty.pullback_snd_iff (P := @GeometricallyConnected) (Q := @Surjective)
     inferInstance
 
