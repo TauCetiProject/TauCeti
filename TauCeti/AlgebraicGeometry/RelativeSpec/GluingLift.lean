@@ -27,7 +27,8 @@ on the glued scheme, and the morphisms to and from it, in terms of `F`.
   scheme. It gives a morphism from the glued scheme to the affine line over `X`.
 
 For the presheaf of sections of a quasi-coherent algebra, the second point is the universal property
-of the relative spectrum (`CategoryTheory.CommMon.relativeSpecHomEquiv`).
+of the relative spectrum: `CategoryTheory.CommMon.relativeSpecLift` is an instance of it, and
+`CategoryTheory.CommMon.relativeSpecHomEquiv` is the resulting bijection.
 
 ## Main declarations
 
@@ -43,7 +44,8 @@ of the relative spectrum (`CategoryTheory.CommMon.relativeSpecHomEquiv`).
 
 * The Stacks Project, [Tag 01LL](https://stacks.math.columbia.edu/tag/01LL) (relative
   spectrum via gluing).
-* The gluing of the charts follows `CategoryTheory.CommMon.relativeSpecLift`.
+* The gluing of the charts follows Mathlib's `AlgebraicGeometry.Scheme.Hom.toNormalization`, which
+  glues maps into the relative normalization along the same pulled-back directed affine cover.
 -/
 
 public section
@@ -58,46 +60,6 @@ noncomputable section
 
 variable {X T : Scheme.{u}} {F : X.AffineZariskiSiteᵒᵖ ⥤ CommRingCat.{u}}
   {α : (toOpensFunctor X).op ⋙ X.presheaf ⟶ F} (H : α.Coequifibered)
-
-/-- The chart `Spec F(U)` of the glued scheme over an affine open `U`, with its source stated as a
-spectrum. -/
-def relativeGluingDataChart (U : X.AffineZariskiSite) :
-    Spec (F.obj (op U)) ⟶ (relativeGluingData H).glued :=
-  (relativeGluingData H).cover.f U
-
-/-- The chart over `U` is the member of the open cover of the glued scheme indexed by `U`. -/
-lemma relativeGluingDataChart_def (U : X.AffineZariskiSite) :
-    relativeGluingDataChart H U = (relativeGluingData H).cover.f U :=
-  (rfl)
-
-instance isOpenImmersion_relativeGluingDataChart (U : X.AffineZariskiSite) :
-    IsOpenImmersion (relativeGluingDataChart H U) :=
-  isOpenImmersion_relativeGluingData_cover_f H U
-
-/-- The charts of the glued scheme are compatible with restriction. -/
-@[reassoc (attr := simp)]
-lemma map_comp_relativeGluingDataChart {U V : X.AffineZariskiSite} (i : U ⟶ V) :
-    Spec.map (F.map i.op) ≫ relativeGluingDataChart H V = relativeGluingDataChart H U :=
-  colimit.w (relativeGluingData H).functor i
-
-/-- Over an affine open `U`, the structure morphism of the glued scheme is `Spec` of the structure
-map `Γ(X, U) ⟶ F(U)`. -/
-@[reassoc (attr := simp)]
-lemma relativeGluingDataChart_toBase (U : X.AffineZariskiSite) :
-    relativeGluingDataChart H U ≫ (relativeGluingData H).toBase =
-      Spec.map (α.app (op U)) ≫ U.property.fromSpec :=
-  relativeGluingData_cover_f_toBase H U
-
-/-- The part of the glued scheme over an affine open `U` is the image of the chart over `U`. -/
-lemma opensRange_relativeGluingDataChart (U : X.AffineZariskiSite) :
-    (relativeGluingDataChart H U).opensRange = (relativeGluingData H).toBase ⁻¹ᵁ U.toOpens :=
-  (relativeGluingData_toBase_preimage H U).symm
-
-/-- The chart over an affine open `U` is the base change of the structure morphism. -/
-lemma isPullback_relativeGluingDataChart (U : X.AffineZariskiSite) :
-    IsPullback (Spec.map (α.app (op U)) ≫ U.property.isoSpec.inv)
-      (relativeGluingDataChart H U) U.toOpens.ι (relativeGluingData H).toBase :=
-  isPullback_relativeGluingData_cover H U
 
 /-- The chart over an affine open `U` is the base change of the structure morphism along the
 morphism `Spec Γ(X, U) ⟶ X`. -/
@@ -124,7 +86,7 @@ def relativeGluingDataSectionsIso (U : X.AffineZariskiSite) :
     Γ((relativeGluingData H).glued, (relativeGluingData H).toBase ⁻¹ᵁ U.toOpens) ≅ F.obj (op U) :=
   (relativeGluingData H).glued.presheaf.mapIso
       (eqToIso ((Scheme.Hom.image_top_eq_opensRange _).trans
-        (opensRange_relativeGluingDataChart H U))).op ≪≫
+        (relativeGluingData_toBase_preimage H U).symm)).op ≪≫
     (relativeGluingDataChart H U).appIso ⊤ ≪≫ Scheme.ΓSpecIso _
 
 /-- The identification of the functions over `U` with `F(U)` is pullback to the chart. -/
@@ -144,7 +106,7 @@ lemma toBase_app_relativeGluingDataSectionsIso_hom (U : X.AffineZariskiSite) :
     (relativeGluingData H).toBase.app U.toOpens ≫ (relativeGluingDataSectionsIso H U).hom =
       α.app (op U) := by
   have e : ⊤ ≤ relativeGluingDataChart H U ⁻¹ᵁ (relativeGluingData H).toBase ⁻¹ᵁ U.toOpens := by
-    rw [← opensRange_relativeGluingDataChart, Scheme.Hom.preimage_opensRange]
+    rw [relativeGluingData_toBase_preimage H U, Scheme.Hom.preimage_opensRange]
   have hU : IsAffineOpen U.toOpens := U.property
   -- The structure map, with its source stated as the ring of functions on `U`.
   let a : Γ(X, U.toOpens) ⟶ F.obj (op U) := α.app (op U)
@@ -210,7 +172,7 @@ lemma relativeGluingDataSectionsIso_hom_toAffineLine_coord (U : X.AffineZariskiS
       ((relativeGluingData H).glued.presheaf.map (homOfLE le_top).op
         ((relativeGluingDataToAffineLine H s hs).appTop (AffineSpace.coord X i))) = s U := by
   have e : ⊤ ≤ relativeGluingDataChart H U ⁻¹ᵁ (relativeGluingData H).toBase ⁻¹ᵁ U.toOpens := by
-    rw [← opensRange_relativeGluingDataChart, Scheme.Hom.preimage_opensRange]
+    rw [relativeGluingData_toBase_preimage H U, Scheme.Hom.preimage_opensRange]
   have h₁ : (relativeGluingData H).glued.presheaf.map (homOfLE le_top).op ≫
       (relativeGluingDataChart H U).appLE _ ⊤ e = (relativeGluingDataChart H U).appTop :=
     (Scheme.Hom.map_appLE _ _ _).trans (Scheme.Hom.appLE_eq_app (relativeGluingDataChart H U)
@@ -301,16 +263,6 @@ lemma relativeGluingDataLift_toBase (h : ∀ U, α.app (op U) ≫ ψ U = q.app U
 
 end Lift
 
-/-- A morphism to an affine scheme `Spec R` is determined by the ring homomorphism from `R` to the
-global functions. -/
-private lemma toSpecΓ_SpecMap_injective {V : T.Opens} {R : CommRingCat.{u}} {φ φ' : R ⟶ Γ(T, V)}
-    (h : V.toSpecΓ ≫ Spec.map φ = V.toSpecΓ ≫ Spec.map φ') : φ = φ' := by
-  have h' := congrArg Scheme.Hom.appTop h
-  rw [Scheme.Hom.comp_appTop, Scheme.Hom.comp_appTop, Scheme.Opens.toSpecΓ_appTop,
-    Scheme.ΓSpecIso_naturality_assoc, Scheme.ΓSpecIso_naturality_assoc, cancel_epi,
-    cancel_mono] at h'
-  exact h'
-
 /-- Over an affine open `U` of `X`, every morphism over `X` from `q : T ⟶ X` to the glued scheme is
 the spectrum of a ring homomorphism `F(U) → Γ(T, q⁻¹ U)` compatible with the structure maps,
 followed by the chart over `U`. -/
@@ -339,7 +291,7 @@ theorem exists_ι_comp_eq_of_comp_toBase {q : T ⟶ X} {f : T ⟶ (relativeGluin
     rw [Scheme.Opens.toSpecΓ, Category.assoc, ← Spec.map_comp, Category.assoc, Category.assoc, h,
       Category.comp_id, Spec.map_comp, ← Scheme.toSpecΓ_naturality_assoc,
       toSpecΓ_SpecMap_ΓSpecIso_inv, Category.comp_id]
-  have ha : a ≫ ψ = q.app U.toOpens := toSpecΓ_SpecMap_injective <| by
+  have ha : a ≫ ψ = q.app U.toOpens := Scheme.Opens.toSpecΓ_SpecMap_injective <| by
     rw [Spec.map_comp, reassoc_of% hψ, Scheme.Opens.toSpecΓ_naturality, ← hU.isoSpec_hom, ← hk₁,
       Category.assoc, Category.assoc, Iso.inv_hom_id, Category.comp_id]
   exact ⟨ψ, ha, by rw [reassoc_of% hψ, hk₂]⟩

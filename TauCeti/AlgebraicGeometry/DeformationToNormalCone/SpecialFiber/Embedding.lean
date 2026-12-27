@@ -41,7 +41,7 @@ variable {X Y : Scheme.{u}} (i : X ⟶ Y) [IsClosedImmersion i]
 lemma normalConeToDeformationSpace_toBase :
     i.normalConeToDeformationSpace ≫ i.ker.deformationSpaceToBase = i.normalConeToBase ≫ i := by
   rw [← deformationSpaceToAffineLine_over, i.isPullback_normalConeToDeformationSpace.w_assoc,
-    AffineSpace.homOfVector_over, Category.comp_id]
+    AffineSpace.zeroSection_over, Category.comp_id]
 
 /-- The parameter of the deformation space vanishes on the normal cone. -/
 @[simp]
@@ -50,18 +50,12 @@ lemma normalConeToDeformationSpace_appTop_parameter :
   rw [← i.ker.deformationSpaceToAffineLine_appTop_coord (ULift.up ()),
     ← ConcreteCategory.comp_apply, ← Scheme.Hom.comp_appTop,
     i.isPullback_normalConeToDeformationSpace.w, Scheme.Hom.comp_appTop,
-    ConcreteCategory.comp_apply, AffineSpace.homOfVector_appTop_coord, map_zero]
+    ConcreteCategory.comp_apply, AffineSpace.zeroSection_appTop_coord, map_zero]
 
 /-- The normal cone is a closed subscheme of the deformation space. -/
 instance isClosedImmersion_normalConeToDeformationSpace :
-    IsClosedImmersion i.normalConeToDeformationSpace := by
-  -- The zero section of the affine line is a section of a separated morphism.
-  let z : Y ⟶ 𝔸(ULift.{u} Unit; Y) := AffineSpace.homOfVector (𝟙 Y) fun _ ↦ 0
-  have h : IsClosedImmersion (z ≫ 𝔸(ULift.{u} Unit; Y) ↘ Y) := by
-    rw [AffineSpace.homOfVector_over]
-    infer_instance
-  have hz : IsClosedImmersion z := .of_comp _ (𝔸(ULift.{u} Unit; Y) ↘ Y)
-  exact MorphismProperty.of_isPullback (P := @IsClosedImmersion)
-    i.isPullback_normalConeToDeformationSpace.flip hz
+    IsClosedImmersion i.normalConeToDeformationSpace :=
+  MorphismProperty.of_isPullback (P := @IsClosedImmersion)
+    i.isPullback_normalConeToDeformationSpace.flip inferInstance
 
 end AlgebraicGeometry.Scheme.Hom

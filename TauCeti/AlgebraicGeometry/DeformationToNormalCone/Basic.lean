@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicGeometry.IdealSheaf.AffineZariskiSite
 public import TauCeti.AlgebraicGeometry.RelativeSpec.GluingLift
 public import TauCeti.RingTheory.ReesAlgebra.Extended.Map
 import TauCeti.AlgebraicGeometry.Morphisms.SchemeTheoreticallyDominant.BasicOpen
@@ -63,17 +64,6 @@ noncomputable section
 
 variable {Y : Scheme.{u}} (I : Y.IdealSheafData)
 
-/-- The ideal of sections of an ideal sheaf over an affine open, indexed by the small affine
-Zariski site. -/
-abbrev idealOn (U : Y.AffineZariskiSite) : Ideal Γ(Y, U.toOpens) :=
-  I.ideal ⟨U.toOpens, U.property⟩
-
-/-- Restriction maps the ideal of sections over an affine open into that over a smaller one. -/
-lemma idealOn_le_comap {U V : Y.AffineZariskiSite} (i : U ⟶ V) :
-    I.idealOn V ≤ (I.idealOn U).comap (Y.presheaf.map (homOfLE (toOpens_mono i.le)).op).hom :=
-  I.ideal_le_comap_ideal (U := ⟨U.toOpens, U.property⟩) (V := ⟨V.toOpens, V.property⟩)
-    (toOpens_mono i.le)
-
 /-- The presheaf of extended Rees algebras `U ↦ Γ(Y, U)[I(U)t, t⁻¹]` on the affine opens of `Y`. -/
 @[expose]
 def extendedReesPresheaf : Y.AffineZariskiSiteᵒᵖ ⥤ CommRingCat.{u} where
@@ -95,6 +85,29 @@ lemma extendedReesPresheaf_obj (U : Y.AffineZariskiSiteᵒᵖ) :
     I.extendedReesPresheaf.obj U = CommRingCat.of (I.idealOn U.unop).extendedReesAlgebra :=
   (rfl)
 
+/-- The restriction maps of the presheaf of extended Rees algebras are the maps induced by
+restriction of functions. -/
+lemma extendedReesPresheaf_map {U V : Y.AffineZariskiSiteᵒᵖ} (i : U ⟶ V) :
+    I.extendedReesPresheaf.map i =
+      CommRingCat.ofHom (Ideal.extendedReesAlgebra.map _ (I.idealOn_le_comap i.unop)) :=
+  (rfl)
+
+/-- The parameter `t⁻¹` is compatible with restriction. -/
+@[simp]
+lemma extendedReesPresheaf_map_tInv {U V : Y.AffineZariskiSite} (i : U ⟶ V) :
+    I.extendedReesPresheaf.map i.op (Ideal.extendedReesAlgebra.tInv (I.idealOn V)) =
+      Ideal.extendedReesAlgebra.tInv (I.idealOn U) :=
+  Ideal.extendedReesAlgebra.map_tInv _ (I.idealOn_le_comap i)
+
+/-- Restriction in the presheaf of extended Rees algebras restricts the scalars. -/
+@[simp]
+lemma extendedReesPresheaf_map_algebraMap {U V : Y.AffineZariskiSite} (i : U ⟶ V)
+    (r : Γ(Y, V.toOpens)) :
+    I.extendedReesPresheaf.map i.op (algebraMap _ (I.idealOn V).extendedReesAlgebra r) =
+      algebraMap _ (I.idealOn U).extendedReesAlgebra
+        (Y.presheaf.map (homOfLE (toOpens_mono i.le)).op r) :=
+  Ideal.extendedReesAlgebra.map_algebraMap _ (I.idealOn_le_comap i) r
+
 /-- The structure map from the structure presheaf to the presheaf of extended Rees algebras. -/
 @[expose]
 def toExtendedReesPresheaf :
@@ -102,7 +115,15 @@ def toExtendedReesPresheaf :
   app U := CommRingCat.ofHom
     (algebraMap Γ(Y, U.unop.toOpens) (I.idealOn U.unop).extendedReesAlgebra)
   naturality _ _ i := CommRingCat.hom_ext <| RingHom.ext fun r ↦
-    (Ideal.extendedReesAlgebra.map_algebraMap _ (I.idealOn_le_comap i.unop) r).symm
+    (I.extendedReesPresheaf_map_algebraMap i.unop r).symm
+
+/-- Over an affine open `U`, the structure map to the presheaf of extended Rees algebras is the
+algebra map of the extended Rees algebra of `I(U)`. -/
+@[simp]
+lemma toExtendedReesPresheaf_app (U : Y.AffineZariskiSiteᵒᵖ) :
+    I.toExtendedReesPresheaf.app U = CommRingCat.ofHom
+      (algebraMap Γ(Y, U.unop.toOpens) (I.idealOn U.unop).extendedReesAlgebra) :=
+  (rfl)
 
 /-- The presheaf of extended Rees algebras is coequifibered over the structure presheaf: its
 sections over basic opens are localizations. -/
@@ -116,7 +137,7 @@ theorem coequifibered_toExtendedReesPresheaf : I.toExtendedReesPresheaf.Coequifi
       (I.idealOn U).map (algebraMap Γ(Y, U.toOpens) Γ(Y, (U.basicOpen f).toOpens)) :=
     (I.map_ideal_basicOpen ⟨U.toOpens, U.property⟩ f).symm
   exact Ideal.extendedReesAlgebra.isLocalizationAway_map (I := I.idealOn U)
-    (J := I.idealOn (U.basicOpen f)) f (I.idealOn_le_comap (homOfLE (U.basicOpen_le f))) hJ
+    (J := I.idealOn (U.basicOpen f)) f hJ
 
 /-- The **deformation space** of an ideal sheaf `I` on `Y`: the scheme glued from the spectra of the
 extended Rees algebras `Γ(Y, U)[I(U)t, t⁻¹]` over the affine opens `U` of `Y`. -/
@@ -133,17 +154,11 @@ def deformationSpaceToBase : I.deformationSpace ⟶ Y :=
 instance isAffineHom_deformationSpaceToBase : IsAffineHom I.deformationSpaceToBase :=
   isAffineHom_relativeGluingData_toBase I.coequifibered_toExtendedReesPresheaf
 
-/-- The parameter `t⁻¹` is compatible with restriction. -/
-private lemma map_tInv {U V : Y.AffineZariskiSite} (i : U ⟶ V) :
-    I.extendedReesPresheaf.map i.op (Ideal.extendedReesAlgebra.tInv (I.idealOn V)) =
-      Ideal.extendedReesAlgebra.tInv (I.idealOn U) :=
-  Ideal.extendedReesAlgebra.map_tInv _ (I.idealOn_le_comap i)
-
 /-- The morphism from the deformation space of an ideal sheaf on `Y` to the affine line over `Y`.
 Its coordinate is the parameter `t⁻¹` of the extended Rees algebras. -/
 def deformationSpaceToAffineLine : I.deformationSpace ⟶ 𝔸(ULift.{u} Unit; Y) :=
   relativeGluingDataToAffineLine I.coequifibered_toExtendedReesPresheaf
-    (fun U ↦ Ideal.extendedReesAlgebra.tInv (I.idealOn U)) fun _ _ ↦ I.map_tInv
+    (fun U ↦ Ideal.extendedReesAlgebra.tInv (I.idealOn U)) fun _ _ ↦ I.extendedReesPresheaf_map_tInv
 
 /-- The morphism from the deformation space to the affine line over `Y` lies over `Y`. -/
 @[reassoc (attr := simp)]
@@ -186,7 +201,7 @@ instance isOpenImmersion_deformationSpaceChart (U : Y.AffineZariskiSite) :
 @[simp]
 lemma opensRange_deformationSpaceChart (U : Y.AffineZariskiSite) :
     (I.deformationSpaceChart U).opensRange = I.deformationSpaceToBase ⁻¹ᵁ U.toOpens :=
-  opensRange_relativeGluingDataChart _ U
+  (relativeGluingData_toBase_preimage I.coequifibered_toExtendedReesPresheaf U).symm
 
 /-- On the chart over `U`, the projection to `Y` is given by the algebra map to the extended Rees
 algebra. -/
@@ -199,7 +214,7 @@ lemma deformationSpaceChart_toBase (U : Y.AffineZariskiSite) :
 
 /-- On the chart over `U`, the morphism to the affine line over `Y` is given by the projection to
 `Y` and the parameter `t⁻¹` of the extended Rees algebra. -/
-@[reassoc]
+@[reassoc (attr := simp)]
 lemma deformationSpaceChart_toAffineLine (U : Y.AffineZariskiSite) :
     I.deformationSpaceChart U ≫ I.deformationSpaceToAffineLine =
       AffineSpace.homOfVector (I.deformationSpaceChart U ≫ I.deformationSpaceToBase)

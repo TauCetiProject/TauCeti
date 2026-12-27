@@ -6,10 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicGeometry.AffineSpace
-import Mathlib.AlgebraicGeometry.Morphisms.ClosedImmersion
+public import Mathlib.AlgebraicGeometry.Morphisms.ClosedImmersion
 
 /-!
-# The zero locus of functions as a fibre product with affine space
+# The zero section of affine space, and the zero locus of functions
+
+The zero section of the affine space over `Y` is the section on which all coordinates vanish. It is
+a closed immersion, compatible with base change.
 
 Let `A` be a ring, `(tᵢ)` a family of elements of `A` and `f : Spec A ⟶ Y` a morphism. Together, `f`
 and `t` give a morphism from `Spec A` to the affine space over `Y`. The base change of this morphism
@@ -18,6 +21,9 @@ along the zero section of affine space is `Spec (A ⧸ I)`, for the ideal `I` ge
 
 ## Main declarations
 
+* `AlgebraicGeometry.AffineSpace.zeroSection`: the zero section `Y ⟶ 𝔸(n; Y)`, with
+  `zeroSection_over`, `zeroSection_appTop_coord` and `zeroSection_map`.
+* `AlgebraicGeometry.AffineSpace.isClosedImmersion_zeroSection`: it is a closed immersion.
 * `AlgebraicGeometry.AffineSpace.isPullback_homOfVector_zero`: the cartesian square.
 -/
 
@@ -29,6 +35,50 @@ universe u
 
 namespace AlgebraicGeometry.AffineSpace
 
+section ZeroSection
+
+variable (n : Type u) (Y : Scheme.{u})
+
+/-- The zero section of the affine space over `Y`: the section on which all coordinates vanish. -/
+noncomputable def zeroSection : Y ⟶ 𝔸(n; Y) :=
+  homOfVector (𝟙 Y) fun _ ↦ 0
+
+/-- The zero section is the morphism given by the identity of `Y` and the zero functions. -/
+lemma zeroSection_def : zeroSection n Y = homOfVector (𝟙 Y) fun _ ↦ 0 :=
+  (rfl)
+
+/-- The zero section is a section of the projection to `Y`. -/
+@[simp, reassoc]
+lemma zeroSection_over : zeroSection n Y ≫ 𝔸(n; Y) ↘ Y = 𝟙 Y :=
+  homOfVector_over _ _
+
+/-- The coordinates vanish on the zero section. -/
+@[simp]
+lemma zeroSection_appTop_coord (i : n) : (zeroSection n Y).appTop (coord Y i) = 0 :=
+  homOfVector_appTop_coord _ _ i
+
+/-- The zero section of affine space is a closed immersion, as a section of a separated
+morphism. -/
+instance isClosedImmersion_zeroSection : IsClosedImmersion (zeroSection n Y) := by
+  have h : IsClosedImmersion (zeroSection n Y ≫ 𝔸(n; Y) ↘ Y) := by
+    rw [zeroSection_over]
+    infer_instance
+  exact .of_comp _ (𝔸(n; Y) ↘ Y)
+
+variable {Y} in
+/-- The zero section is natural in the base. -/
+@[reassoc]
+lemma zeroSection_map {Y' : Scheme.{u}} (f : Y' ⟶ Y) :
+    zeroSection n Y' ≫ map n f = f ≫ zeroSection n Y := by
+  refine hom_ext ?_ fun i ↦ ?_
+  · rw [Category.assoc, Category.assoc, map_over, zeroSection_over_assoc, zeroSection_over,
+      Category.comp_id]
+  · rw [Scheme.Hom.comp_appTop, Scheme.Hom.comp_appTop, ConcreteCategory.comp_apply,
+      ConcreteCategory.comp_apply, map_appTop_coord, zeroSection_appTop_coord,
+      zeroSection_appTop_coord, map_zero]
+
+end ZeroSection
+
 /-- **The zero locus of functions is the preimage of the zero section.** For elements `tᵢ` of a ring
 `A` which generate the ideal `I`, and a morphism `f : Spec A ⟶ Y`, the base change of the morphism
 `Spec A ⟶ 𝔸(n; Y)` given by `f` and `t` along the zero section is `Spec (A ⧸ I)`. -/
@@ -37,7 +87,8 @@ theorem isPullback_homOfVector_zero {n A : Type u} [CommRing A] (t : n → A) {I
     IsPullback (Spec.map (CommRingCat.ofHom (Ideal.Quotient.mk I)))
       (Spec.map (CommRingCat.ofHom (Ideal.Quotient.mk I)) ≫ f)
       (homOfVector f fun i ↦ (Scheme.ΓSpecIso (.of A)).inv (t i))
-      (homOfVector (𝟙 Y) fun _ ↦ 0) := by
+      (zeroSection n Y) := by
+  rw [zeroSection_def]
   subst hI
   let I := Ideal.span (Set.range t)
   let π := CommRingCat.ofHom (Ideal.Quotient.mk I)

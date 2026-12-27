@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.DeformationToNormalCone.Basic
 import TauCeti.AlgebraicGeometry.DeformationToNormalCone.Lift
 import TauCeti.AlgebraicGeometry.IdealSheaf.OfIdealTop
 import TauCeti.AlgebraicGeometry.Morphisms.SchemeTheoreticallyDominant.BasicOpen
+import TauCeti.AlgebraicGeometry.Scheme.Opens
 
 /-!
 # The general fibre of the deformation space of a closed subscheme
@@ -20,11 +21,11 @@ invertible value of the parameter is `Y`.
 
 ## Main declarations
 
-* `AlgebraicGeometry.Scheme.IdealSheafData.isIso_deformationSpaceToAffineLine_morphismRestrict`:
-  the morphism to the affine line over `Y` is an isomorphism over the punctured line.
 * `AlgebraicGeometry.Scheme.IdealSheafData.isIso_snd_deformationSpaceToAffineLine_homOfVector`:
   for every morphism `q : T ⟶ Y` and every invertible function `s` on `T`, the fibre product of `M`
   and `T` over the affine line over `Y` is `T`.
+* `AlgebraicGeometry.Scheme.IdealSheafData.isIso_deformationSpaceToAffineLine_morphismRestrict`:
+  the morphism to the affine line over `Y` is an isomorphism over the punctured line.
 
 ## References
 
@@ -43,46 +44,6 @@ noncomputable section
 
 variable {Y T : Scheme.{u}} (I : Y.IdealSheafData)
 
-private lemma le_ofIdealTop_span_of_isUnit (J : T.IdealSheafData) {s : Γ(T, ⊤)} (hs : IsUnit s) :
-    J ≤ ofIdealTop (Ideal.span {s}) := by
-  rw [Ideal.span_singleton_eq_top.mpr hs, ofIdealTop_top]
-  exact le_top
-
-/-- **The deformation space over the punctured affine line.** The morphism from the deformation
-space to the affine line over `Y` is an isomorphism over the open where the coordinate is
-invertible. -/
-theorem isIso_deformationSpaceToAffineLine_morphismRestrict :
-    IsIso (I.deformationSpaceToAffineLine ∣_
-      (𝔸(ULift.{u} Unit; Y)).basicOpen (AffineSpace.coord Y (ULift.up ()))) := by
-  let c := AffineSpace.coord Y (ULift.up.{u} ())
-  let U := (𝔸(ULift.{u} Unit; Y)).basicOpen c
-  let f := I.deformationSpaceToAffineLine
-  have hs : IsUnit (U.ι.appTop c) := isUnit_basicOpen_ι_appTop c
-  have := isSchemeTheoreticallyDominant_ι_basicOpen_of_isUnit hs
-  -- The inverse morphism, given by the universal property.
-  let σ : U.toScheme ⟶ I.deformationSpace :=
-    I.deformationSpaceLift (U.ι ≫ 𝔸(ULift.{u} Unit; Y) ↘ Y) (U.ι.appTop c)
-      (le_ofIdealTop_span_of_isUnit _ hs)
-  have hσ : σ ≫ f = U.ι := by
-    refine (I.deformationSpaceLift_toAffineLine _ _ _).trans (AffineSpace.hom_ext ?_ fun i ↦ ?_)
-    · rw [AffineSpace.homOfVector_over]
-    · rw [AffineSpace.homOfVector_appTop_coord]
-  let σ' : U.toScheme ⟶ (f ⁻¹ᵁ U).toScheme :=
-    (isPullback_morphismRestrict f U).lift (𝟙 _) σ (by rw [hσ, Category.id_comp])
-  have hσ₁ : σ' ≫ (f ⁻¹ᵁ U).ι = σ := (isPullback_morphismRestrict f U).lift_snd _ _ _
-  have hσ₂ : σ' ≫ f ∣_ U = 𝟙 _ := (isPullback_morphismRestrict f U).lift_fst _ _ _
-  refine ⟨σ', ?_, hσ₂⟩
-  rw [← cancel_mono (f ⁻¹ᵁ U).ι, Category.assoc, hσ₁, Category.id_comp]
-  have hw : (f ⁻¹ᵁ U).ι ≫ f = (f ∣_ U ≫ σ) ≫ f := by
-    rw [Category.assoc, hσ, morphismRestrict_ι]
-  have hu : IsUnit ((f ⁻¹ᵁ U).ι.appTop I.deformationSpaceParameter) := by
-    rw [← I.deformationSpaceToAffineLine_appTop_coord (ULift.up ()), ← ConcreteCategory.comp_apply,
-      ← Scheme.Hom.comp_appTop, ← morphismRestrict_ι, Scheme.Hom.comp_appTop,
-      ConcreteCategory.comp_apply]
-    exact hs.map _
-  have := isSchemeTheoreticallyDominant_ι_basicOpen_of_isUnit hu
-  exact (I.deformationSpace_hom_ext hw).symm
-
 /-- **The general fibre of the deformation space.** Let `q : T ⟶ Y` be a morphism and `s` an
 invertible function on `T`. The base change of the deformation space along the morphism from `T` to
 the affine line over `Y` given by `q` and `s` is `T`. -/
@@ -90,7 +51,8 @@ theorem isIso_snd_deformationSpaceToAffineLine_homOfVector (q : T ⟶ Y) {s : Γ
     (hs : IsUnit s) :
     IsIso (pullback.snd I.deformationSpaceToAffineLine (AffineSpace.homOfVector q fun _ ↦ s)) := by
   have := isSchemeTheoreticallyDominant_ι_basicOpen_of_isUnit hs
-  let l := I.deformationSpaceLift q s (le_ofIdealTop_span_of_isUnit _ hs)
+  let l := I.deformationSpaceLift q s
+    (le_top.trans_eq (ofIdealTop_span_singleton_eq_top hs).symm)
   have hl : l ≫ I.deformationSpaceToAffineLine = 𝟙 T ≫ AffineSpace.homOfVector q fun _ ↦ s := by
     rw [Category.id_comp]
     exact I.deformationSpaceLift_toAffineLine _ _ _
@@ -106,6 +68,26 @@ theorem isIso_snd_deformationSpaceToAffineLine_homOfVector (q : T ⟶ Y) {s : Γ
     refine I.deformationSpace_hom_ext ?_
     rw [Category.assoc, hl, Category.id_comp, pullback.condition]
   · rw [Category.assoc, pullback.lift_snd, Category.comp_id, Category.id_comp]
+
+/-- **The deformation space over the punctured affine line.** The morphism from the deformation
+space to the affine line over `Y` is an isomorphism over the open where the coordinate is
+invertible. -/
+theorem isIso_deformationSpaceToAffineLine_morphismRestrict :
+    IsIso (I.deformationSpaceToAffineLine ∣_
+      (𝔸(ULift.{u} Unit; Y)).basicOpen (AffineSpace.coord Y (ULift.up ()))) := by
+  let c := AffineSpace.coord Y (ULift.up.{u} ())
+  let U := (𝔸(ULift.{u} Unit; Y)).basicOpen c
+  -- The inclusion of the punctured line is given by the projection to `Y` and the coordinate.
+  have hU : AffineSpace.homOfVector (U.ι ≫ 𝔸(ULift.{u} Unit; Y) ↘ Y) (fun _ ↦ U.ι.appTop c) =
+      U.ι := by
+    refine AffineSpace.hom_ext ?_ fun i ↦ ?_
+    · rw [AffineSpace.homOfVector_over]
+    · rw [AffineSpace.homOfVector_appTop_coord]
+  have h := I.isIso_snd_deformationSpaceToAffineLine_homOfVector
+    (U.ι ≫ 𝔸(ULift.{u} Unit; Y) ↘ Y) (isUnit_basicOpen_ι_appTop c)
+  rw [hU] at h
+  rw [← (isPullback_morphismRestrict I.deformationSpaceToAffineLine U).flip.isoPullback_hom_snd]
+  infer_instance
 
 end
 

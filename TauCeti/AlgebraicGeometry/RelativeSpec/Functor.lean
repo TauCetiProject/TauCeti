@@ -76,7 +76,7 @@ lemma _root_.CategoryTheory.CommMon.relativeSpecCover_f_relativeSpecMap
     B.relativeSpecCover.f U ≫ CommMon.relativeSpecMap f =
       Spec.map (CommRingCat.ofHom (CommMon.sectionsAlgHom f U.val).toRingHom) ≫
         A.relativeSpecCover.f U := by
-  refine (relativeGluingData_cover_f_relativeGluingDataMap A.coequifibered_toSectionsPresheaf
+  refine (relativeGluingDataChart_relativeGluingDataMap A.coequifibered_toSectionsPresheaf
     B.coequifibered_toSectionsPresheaf _ U).trans ?_
   rw [Functor.whiskerLeft_app]
   exact congrArg (Spec.map · ≫ A.relativeSpecCover.f U) (CommMon.sectionsPresheafMap_app f _)

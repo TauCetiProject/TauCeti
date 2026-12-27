@@ -97,7 +97,9 @@ theorem deformationSpace_hom_ext {f g : T ⟶ I.deformationSpace}
     refine CommRingCat.hom_ext (Ideal.extendedReesAlgebra.ringHom_ext_of_mem_nonZeroDivisors
       (congrArg CommRingCat.Hom.hom (hφ.trans hψ.symm)) ?_ ?_)
     · exact (I.apply_tInv hφf).trans ((congrArg _ ht).trans (I.apply_tInv hψg).symm)
-    · refine (I.apply_tInv hψg).symm ▸ ht ▸ res_mem_nonZeroDivisors _ _
+    · refine (congrArg (· ∈ nonZeroDivisors _)
+        ((I.apply_tInv hψg).trans (congrArg _ ht.symm))).mpr ?_
+      exact res_mem_nonZeroDivisors _ _
   subst hφψ
   exact hφf.trans hψg.symm
 
@@ -156,7 +158,7 @@ private lemma liftSections_naturality ⦃U V : Y.AffineZariskiSite⦄ (i : U ⟶
   have ht : I.liftSections q s h U
       (I.extendedReesPresheaf.map i.op (Ideal.extendedReesAlgebra.tInv (I.idealOn V))) =
         T.presheaf.map (homOfLE (le_top : q ⁻¹ᵁ U.toOpens ≤ ⊤)).op s :=
-    (congrArg _ (Ideal.extendedReesAlgebra.map_tInv _ (I.idealOn_le_comap i))).trans
+    (congrArg _ (I.extendedReesPresheaf_map_tInv i)).trans
       (Ideal.extendedReesAlgebra.lift_tInv _ _ _)
   refine CommRingCat.hom_ext
     (Ideal.extendedReesAlgebra.ringHom_ext_of_mem_nonZeroDivisors (RingHom.ext fun r ↦ ?_) ?_ ?_)
@@ -166,7 +168,7 @@ private lemma liftSections_naturality ⦃U V : Y.AffineZariskiSite⦄ (i : U ⟶
     have h₂ : I.liftSections q s h U (I.extendedReesPresheaf.map i.op
         (algebraMap Γ(Y, V.toOpens) (I.idealOn V).extendedReesAlgebra r)) =
       q.app U.toOpens (Y.presheaf.map (homOfLE (toOpens_mono i.le)).op r) :=
-      (congrArg _ (Ideal.extendedReesAlgebra.map_algebraMap _ (I.idealOn_le_comap i) r)).trans
+      (congrArg _ (I.extendedReesPresheaf_map_algebraMap i r)).trans
         (Ideal.extendedReesAlgebra.lift_algebraMap _ _ _ _)
     exact (congrArg _ h₁).trans ((ConcreteCategory.congr_hom
       (q.naturality (homOfLE (toOpens_mono i.le)).op) r).symm.trans h₂.symm)
@@ -174,7 +176,8 @@ private lemma liftSections_naturality ⦃U V : Y.AffineZariskiSite⦄ (i : U ⟶
     exact (congrArg _ (Ideal.extendedReesAlgebra.lift_tInv _ _ _)).trans
       (ConcreteCategory.congr_hom (T.presheaf.map_comp (homOfLE le_top).op (homOfLE hle).op)
         s).symm
-  · exact ht ▸ res_mem_nonZeroDivisors s _
+  · refine (congrArg (· ∈ nonZeroDivisors _) ht).mpr ?_
+    exact res_mem_nonZeroDivisors s _
 
 /-- **The universal property of the deformation space.** Let `q : T ⟶ Y` be a morphism and let `s`
 be a global function on `T` which is a nonzerodivisor and generates an ideal sheaf containing the
@@ -205,7 +208,7 @@ lemma deformationSpaceLift_appTop_parameter :
 
 /-- The composite of `deformationSpaceLift I q s h` with the morphism to the affine line over `Y` is
 given by `q` and `s`. -/
-@[reassoc]
+@[reassoc (attr := simp)]
 lemma deformationSpaceLift_toAffineLine :
     I.deformationSpaceLift q s h ≫ I.deformationSpaceToAffineLine =
       AffineSpace.homOfVector q fun _ ↦ s := by

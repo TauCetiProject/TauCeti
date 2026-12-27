@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicGeometry.AffineSpace.ZeroLocus
 public import TauCeti.AlgebraicGeometry.DeformationToNormalCone.Basic
 public import TauCeti.AlgebraicGeometry.NormalCone.Basic
-import TauCeti.AlgebraicGeometry.AffineSpace.ZeroLocus
 import TauCeti.AlgebraicGeometry.DeformationToNormalCone.BaseChange
 import TauCeti.AlgebraicGeometry.DeformationToNormalCone.Rees
 import TauCeti.AlgebraicGeometry.IdealSheaf.Affine
@@ -54,13 +54,9 @@ namespace IdealSheafData
 
 variable {Y : Scheme.{u}} (I : Y.IdealSheafData)
 
-/-- The zero section of the affine line over `Y`. -/
-private abbrev zeroSection (Y : Scheme.{u}) : Y ⟶ 𝔸(ULift.{u} Unit; Y) :=
-  AffineSpace.homOfVector (𝟙 Y) fun _ ↦ 0
-
 /-- The fibre of the deformation space over the zero section. -/
 private abbrev specialFiber : Scheme.{u} :=
-  pullback I.deformationSpaceToAffineLine (zeroSection Y)
+  pullback I.deformationSpaceToAffineLine (AffineSpace.zeroSection (ULift.{u} Unit) Y)
 
 /-- The morphism from the special fibre to the relative spectrum of the Rees algebra. -/
 private def specialFiberToReesSpec : I.specialFiber ⟶ I.reesCommMon.relativeSpec :=
@@ -69,9 +65,10 @@ private def specialFiberToReesSpec : I.specialFiber ⟶ I.reesCommMon.relativeSp
 private lemma specialFiberToReesSpec_toBase :
     I.specialFiberToReesSpec ≫ I.reesCommMon.relativeSpecToBase = pullback.snd _ _ := by
   have h := congrArg (· ≫ 𝔸(ULift.{u} Unit; Y) ↘ Y)
-    (pullback.condition (f := I.deformationSpaceToAffineLine) (g := zeroSection Y))
+    (pullback.condition (f := I.deformationSpaceToAffineLine)
+      (g := AffineSpace.zeroSection (ULift.{u} Unit) Y))
   rw [Category.assoc, Category.assoc, deformationSpaceToAffineLine_over,
-    AffineSpace.homOfVector_over, Category.comp_id] at h
+    AffineSpace.zeroSection_over, Category.comp_id] at h
   rw [specialFiberToReesSpec, Category.assoc, deformationSpaceToReesSpec_toBase, h]
 
 /-- The homomorphism from the Rees algebra of `I(U)` to the quotient of the extended Rees algebra by
@@ -92,13 +89,15 @@ private lemma exists_isPullback_specialFiberToReesSpec (U : Y.AffineZariskiSite)
   let c := I.deformationSpaceChart U
   -- The chart is the zero locus of `t⁻¹` in the chart of the deformation space.
   have h₁ : IsPullback q (q ≫ c ≫ I.deformationSpaceToBase) (c ≫ I.deformationSpaceToAffineLine)
-      (zeroSection Y) := by
+      (AffineSpace.zeroSection (ULift.{u} Unit) Y) := by
     rw [deformationSpaceChart_toAffineLine]
     exact AffineSpace.isPullback_homOfVector_zero (n := ULift.{u} Unit) (fun _ ↦ t)
       (by rw [Set.range_const]) (c ≫ I.deformationSpaceToBase)
-  let l := pullback.lift (f := I.deformationSpaceToAffineLine) (g := zeroSection Y) (q ≫ c)
+  let l := pullback.lift (f := I.deformationSpaceToAffineLine)
+    (g := AffineSpace.zeroSection (ULift.{u} Unit) Y) (q ≫ c)
     (q ≫ c ≫ I.deformationSpaceToBase) (by rw [Category.assoc, h₁.w])
-  have h₂ : IsPullback l q (pullback.fst I.deformationSpaceToAffineLine (zeroSection Y)) c := by
+  have h₂ : IsPullback l q (pullback.fst I.deformationSpaceToAffineLine
+      (AffineSpace.zeroSection (ULift.{u} Unit) Y)) c := by
     refine .of_right ?_ (pullback.lift_fst _ _ _) (IsPullback.of_hasPullback _ _).flip
     rw [pullback.lift_snd]
     exact h₁.flip
@@ -119,9 +118,12 @@ private instance isClosedImmersion_specialFiberToReesSpec :
   obtain ⟨l, hl⟩ := I.exists_isPullback_specialFiberToReesSpec U
   have : IsClosedImmersion (Spec.map (I.reesHom U)) :=
     .spec_of_surjective _ Ideal.extendedReesAlgebra.reesToSpecialFiber_surjective
-  change IsClosedImmersion (pullback.snd I.specialFiberToReesSpec (I.reesSpecChart U))
-  rw [← hl.isoPullback_inv_snd]
-  infer_instance
+  have h : IsClosedImmersion (pullback.snd I.specialFiberToReesSpec (I.reesSpecChart U)) := by
+    rw [← hl.isoPullback_inv_snd]
+    infer_instance
+  -- `Cover.pullbackHom` is by definition the projection to the member of the cover.
+  rw [← I.reesSpecCover_f U] at h
+  exact h
 
 private lemma ker_specialFiberToReesSpec :
     I.specialFiberToReesSpec.ker = I.comap I.reesCommMon.relativeSpecToBase := by
@@ -130,11 +132,12 @@ private lemma ker_specialFiberToReesSpec :
   have hker : RingHom.ker (I.reesHom U).hom =
       (I.idealOn U).map (algebraMap Γ(Y, U.toOpens) (_root_.reesAlgebra (I.idealOn U))) :=
     Ideal.extendedReesAlgebra.ker_reesToSpecialFiber
-  change I.specialFiberToReesSpec.ker.comap (I.reesSpecChart U) =
-    (I.comap I.reesCommMon.relativeSpecToBase).comap (I.reesSpecChart U)
-  rw [← ker_eq_comap_of_isPullback _ hl.flip, ← comap_comp, (I.isPullback_reesSpecChart U).w,
-    comap_SpecMap_fromSpec_eq_ofIdealTop, Scheme.Hom.ker_Spec_map, hker]
-  rfl
+  have h : I.specialFiberToReesSpec.ker.comap (I.reesSpecChart U) =
+      (I.comap I.reesCommMon.relativeSpecToBase).comap (I.reesSpecChart U) := by
+    rw [← ker_eq_comap_of_isPullback _ hl.flip, ← comap_comp, (I.isPullback_reesSpecChart U).w,
+      comap_SpecMap_fromSpec_eq_ofIdealTop, Scheme.Hom.ker_Spec_map, hker, CommRingCat.hom_ofHom]
+  rw [reesSpecCover_f]
+  exact h
 
 end IdealSheafData
 
@@ -194,7 +197,7 @@ private def coneToDeformationSpace : j.coneCommMon.relativeSpec ⟶ j.ker.deform
 
 private lemma isPullback_coneToDeformationSpace :
     IsPullback j.coneToDeformationSpace (j.coneCommMon.relativeSpecToBase ≫ j)
-      j.ker.deformationSpaceToAffineLine (zeroSection Y) := by
+      j.ker.deformationSpaceToAffineLine (AffineSpace.zeroSection (ULift.{u} Unit) Y) := by
   let k := j.ker.specialFiberToReesSpec
   have : IsClosedImmersion j.coneToReesSpec :=
     MorphismProperty.of_isPullback (P := @IsClosedImmersion) j.isPullback_coneToReesSpec.flip ‹_›
@@ -231,9 +234,10 @@ private lemma normalConeToCone_toBase :
 /-- Transport of the special fibre along an equality of ideal sheaves. -/
 private lemma isPullback_comp_eqToHom {C Z : Scheme.{u}} {I J : Z.IdealSheafData} (h : I = J)
     {c : C ⟶ I.deformationSpace} {p : C ⟶ Z}
-    (hc : IsPullback c p I.deformationSpaceToAffineLine (zeroSection Z)) :
+    (hc : IsPullback c p I.deformationSpaceToAffineLine
+      (AffineSpace.zeroSection (ULift.{u} Unit) Z)) :
     IsPullback (c ≫ eqToHom (congrArg deformationSpace h)) p J.deformationSpaceToAffineLine
-      (zeroSection Z) := by
+      (AffineSpace.zeroSection (ULift.{u} Unit) Z) := by
   subst h
   rwa [eqToHom_refl, Category.comp_id]
 
@@ -251,11 +255,11 @@ section of the affine line over `Y` is the normal cone `C_X Y`, embedded over
 `C_X Y ⟶ X ⟶ Y`. -/
 theorem isPullback_normalConeToDeformationSpace :
     IsPullback i.normalConeToDeformationSpace (i.normalConeToBase ≫ i)
-      i.ker.deformationSpaceToAffineLine (AffineSpace.homOfVector (𝟙 Y) fun _ ↦ 0) := by
+      i.ker.deformationSpaceToAffineLine (AffineSpace.zeroSection (ULift.{u} Unit) Y) := by
   let ι := i.coborderRange.ι
   have h₁ : IsPullback (i.normalConeToCone ≫ i.liftCoborder.coneToDeformationSpace)
       (i.normalConeToBase ≫ i.liftCoborder) i.liftCoborder.ker.deformationSpaceToAffineLine
-        (zeroSection _) := by
+        (AffineSpace.zeroSection (ULift.{u} Unit) _) := by
     refine i.liftCoborder.isPullback_coneToDeformationSpace.of_iso (asIso i.normalConeToCone).symm
       (Iso.refl _) (Iso.refl _) (Iso.refl _) ?_ ?_ ?_ ?_
     · rw [Iso.refl_hom, Category.comp_id, Iso.symm_hom, asIso_inv, IsIso.inv_hom_id_assoc]
@@ -265,14 +269,7 @@ theorem isPullback_normalConeToDeformationSpace :
     · rw [Iso.refl_hom, Iso.refl_hom, Category.comp_id, Category.id_comp]
   have h₂ := (isPullback_comp_eqToHom i.ker_liftCoborder h₁).paste_horiz
     (i.ker.isPullback_deformationSpaceMap_toAffineLine_of_flat ι)
-  have hz : zeroSection _ ≫ AffineSpace.map (ULift.{u} Unit) ι = ι ≫ zeroSection Y := by
-    refine AffineSpace.hom_ext ?_ fun i ↦ ?_
-    · rw [Category.assoc, Category.assoc, AffineSpace.map_over, AffineSpace.homOfVector_over_assoc,
-        AffineSpace.homOfVector_over, Category.id_comp, Category.comp_id]
-    · rw [Scheme.Hom.comp_appTop, Scheme.Hom.comp_appTop, ConcreteCategory.comp_apply,
-        ConcreteCategory.comp_apply, AffineSpace.map_appTop_coord,
-        AffineSpace.homOfVector_appTop_coord, AffineSpace.homOfVector_appTop_coord, map_zero]
-  rw [hz] at h₂
+  rw [AffineSpace.zeroSection_map] at h₂
   refine h₂.of_iso (Iso.refl _) (Iso.refl _) (asIso ι) (Iso.refl _) ?_ ?_ ?_ ?_
   · rw [Iso.refl_hom, Iso.refl_hom, Category.comp_id, Category.id_comp,
       normalConeToDeformationSpace, Category.assoc, Category.assoc]

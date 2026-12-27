@@ -90,11 +90,6 @@ theorem isSchemeTheoreticallyDominant_ι_basicOpen (t : Γ(X, ⊤)) {ι : Type*}
   rw [mul_zero] at hn
   exact (mem_nonZeroDivisors_iff.mp (pow_mem (h i) n)).1 x hn
 
-/-- The pullback of a global function `t` to the open where it is invertible is a unit. -/
-lemma isUnit_basicOpen_ι_appTop (t : Γ(X, ⊤)) : IsUnit ((X.basicOpen t).ι.appTop t) := by
-  rw [Scheme.Opens.ι_appTop]
-  exact X.isUnit_res_of_le_basicOpen t (Scheme.Opens.ι_image_top _).le
-
 /-- If `t` is invertible, the open where it is invertible is scheme-theoretically dense. -/
 theorem isSchemeTheoreticallyDominant_ι_basicOpen_of_isUnit {t : Γ(X, ⊤)} (ht : IsUnit t) :
     IsSchemeTheoreticallyDominant (X.basicOpen t).ι := by

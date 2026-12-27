@@ -80,9 +80,10 @@ private lemma exists_pow_mul_eq_of_map_eq (r : R) [IsLocalization.Away r S]
 away from `r` and `J = I S`, the comparison `R[It, t⁻¹] → S[Jt, t⁻¹]` is the localization away
 from `r`. -/
 theorem isLocalizationAway_map (r : R) [IsLocalization.Away r S]
-    (h : I ≤ J.comap (algebraMap R S)) (hJ : J = I.map (algebraMap R S)) :
-    letI := (map (algebraMap R S) h).toAlgebra
+    (hJ : J = I.map (algebraMap R S)) :
+    letI := (map (algebraMap R S) (Ideal.map_le_iff_le_comap.mp hJ.ge)).toAlgebra
     IsLocalization.Away (algebraMap R I.extendedReesAlgebra r) J.extendedReesAlgebra := by
+  have h : I ≤ J.comap (algebraMap R S) := Ideal.map_le_iff_le_comap.mp hJ.ge
   let := (map (algebraMap R S) h).toAlgebra
   have hr : algebraMap I.extendedReesAlgebra J.extendedReesAlgebra (algebraMap R _ r) =
       algebraMap S _ (algebraMap R S r) := map_algebraMap _ h r

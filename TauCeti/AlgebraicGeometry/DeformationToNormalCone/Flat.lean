@@ -42,6 +42,7 @@ of an ideal sheaf on `Y` is flat over the affine line over `k`. -/
 theorem flat_deformationSpaceToAffineLine_map {Y : Scheme.{u}} (I : Y.IdealSheafData) {k : Type u}
     [Field k] (f : Y ⟶ Spec (.of k)) :
     Flat (I.deformationSpaceToAffineLine ≫ AffineSpace.map (ULift.{u} Unit) f) := by
+  -- Given by hand, since instance search finds this instance but fails to unify it with the goal.
   have : IsZariskiLocalAtSource @Flat.{u} :=
     HasRingHomProperty.instIsZariskiLocalAtSource (Q := RingHom.Flat)
   refine (IsZariskiLocalAtSource.iff_of_openCover (P := @Flat) I.deformationSpaceCover).mpr
@@ -60,12 +61,11 @@ theorem flat_deformationSpaceToAffineLine_map {Y : Scheme.{u}} (I : Y.IdealSheaf
     refine AffineSpace.hom_ext ?_ fun i ↦ ?_
     · rw [AffineSpace.homOfVector_over, Category.assoc, Category.assoc, AffineSpace.map_over,
         deformationSpaceToAffineLine_over_assoc, deformationSpaceChart_toBase_assoc, ← hφ,
-        ← Spec.map_comp, hk]
-      rfl
+        ← Spec.map_comp, hk, CommRingCat.ofHom_comp, CommRingCat.ofHom_hom]
     · rw [AffineSpace.homOfVector_appTop_coord, Scheme.Hom.comp_appTop, Scheme.Hom.comp_appTop,
         ConcreteCategory.comp_apply, ConcreteCategory.comp_apply, AffineSpace.map_appTop_coord,
-        deformationSpaceToAffineLine_appTop_coord, deformationSpaceChart_appTop_parameter]
-      rfl
+        deformationSpaceToAffineLine_appTop_coord, deformationSpaceChart_appTop_parameter,
+        Function.comp_apply]
   refine (congrArg (@Flat _ _) ((congrArg (· ≫ _) (I.deformationSpaceCover_f U)).trans h)).mpr ?_
   refine AffineSpace.flat_homOfAlgebra_const_iff.mpr ?_
   convert Ideal.extendedReesAlgebra.flat_aevalTInv_comp_mapRingHom (I.idealOn U) k using 1
