@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.HopfAlgebra.Module.Dual.Basic
+public import TauCeti.Algebra.HopfAlgebra.Module.LeftDual
 public import TauCeti.Algebra.Module.GradedModule.Dual.Basic
 
 /-!
@@ -16,7 +17,8 @@ grading `G` by `R`-submodules, such that only finitely many pieces of the graded
 The dual grading `G.dual` of the native dual, transported along `BialgebraModule.dualEquiv`, is a
 grading of the `R`-module `BialgebraModule.Dual R H M`. This file describes its pieces, and finds
 the action of an element of `H` on them from the action of its antipode on `M`. The action of `H`
-need not be compatible with the grading.
+need not be compatible with the grading. The pieces have the same description on the dual
+`BialgebraModule.LeftDual R H M hS`, on which `H` acts through the inverse of the antipode.
 
 ## Main results
 
@@ -29,6 +31,9 @@ need not be compatible with the grading.
   `n`.
 * `TauCeti.BialgebraModule.smul_mem_map_dual_piece`: if `S(a)` shifts the degrees of `M` by `d`,
   then `a` shifts those of the dual by `d`.
+* `TauCeti.BialgebraModule.mem_map_leftDual_piece_iff`,
+  `TauCeti.BialgebraModule.finrank_map_leftDual_piece`: the pieces of the dual grading of
+  `BialgebraModule.LeftDual R H M hS` and their dimensions.
 -/
 
 public section
@@ -82,5 +87,28 @@ theorem smul_mem_map_dual_piece {n d : ι} {a : H}
   intro p m hm hp
   rw [dualEquiv_smul_apply]
   exact hφ (p + d) _ (ha p m hm) fun h => hp (by rw [neg_add, ← h]; abel)
+
+/-! ### The dual with the action through the inverse of the antipode -/
+
+/-- A functional in `LeftDual R H M hS` has degree `n` in the dual grading if and only if it
+vanishes on `M_p` for every `p ≠ -n`. -/
+theorem mem_map_leftDual_piece_iff
+    {hS : Function.Bijective (HopfAlgebra.antipode R : H →ₗ[R] H)} {n : ι}
+    {φ : LeftDual R H M hS} :
+    φ ∈ ((G.dual hG).map (leftDualEquiv R H M hS).symm).piece n ↔
+      ∀ p, ∀ m ∈ G.piece p, p ≠ -n → leftDualEquiv R H M hS φ m = 0 := by
+  rw [InternalGrading.mem_map_piece_iff, LinearEquiv.symm_symm, InternalGrading.dual_piece,
+    InternalGrading.mem_dualPiece_iff]
+
+/-- Over a field, the piece of degree `n` of the dual grading of `LeftDual K H V hS` has the
+dimension of `V_(-n)`. -/
+theorem finrank_map_leftDual_piece {K V : Type*} [Field K] [HopfAlgebra K H] [AddCommGroup V]
+    [Module K V] [Module H V] [IsScalarTower K H V]
+    (hS : Function.Bijective (HopfAlgebra.antipode K : H →ₗ[K] H)) (G : InternalGrading K V ι)
+    (hG : {p | G.dualPiece p ≠ ⊥}.Finite) (n : ι) :
+    Module.finrank K (((G.dual hG).map (leftDualEquiv K H V hS).symm).piece n) =
+      Module.finrank K (G.piece (-n)) := by
+  rw [InternalGrading.map_piece, InternalGrading.dual_piece, ← G.finrank_dualPiece]
+  exact LinearEquiv.finrank_map_eq (leftDualEquiv K H V hS).symm _
 
 end TauCeti.BialgebraModule
