@@ -39,7 +39,9 @@ of the set oracles.
   c.e. set reduces one-one and Turing to `Z'`.
 * `Set.oneOneEquiv_jump_pairedJump`: the diagonal and paired halting sets relative to `Z` are
   one-one equivalent.
-* `Set.oneOneReducible_jump`, `Set.turingReducible_jump`: `Z` reduces to its jump.
+* `Set.exists_primrec_injective_preimage_jump`, `Set.oneOneReducible_jump`,
+  `Set.turingReducible_jump`: a single injective primitive recursive function uniformly reduces
+  every set to its jump.
 * `Set.not_jump_turingReducible`: the jump of `Z` is not computable relative to `Z`.
 * `Set.not_computablePred_mem_jump`: in particular, no jump is computable.
 * `Set.rePred_mem_jump_of_computablePred`, `Set.rePred_mem_jump_empty`: the jump of a computable
@@ -155,15 +157,23 @@ theorem turingEquivalent_jump_pairedJump : TuringEquivalent Z.jump.oracle Z.pair
   ⟨(oneOneEquiv_jump_pairedJump Z).1.to_many_one.turingReducible_oracle,
     (oneOneEquiv_jump_pairedJump Z).2.to_many_one.turingReducible_oracle⟩
 
+/-- There is a single injective primitive recursive function uniformly one-one reducing every set
+`Z` to its jump `Z'`: `f ⁻¹' Z.jump = Z`. -/
+theorem exists_primrec_injective_preimage_jump :
+    ∃ f : ℕ → ℕ, Primrec f ∧ Function.Injective f ∧ ∀ Z : Set ℕ, f ⁻¹' Z.jump = Z := by
+  -- `x ∈ Z` iff the predecessor of `Z.oracle x` is defined
+  obtain ⟨p, hp⟩ := Code.exists_forall_eval_eq_of_partrec Nat.Partrec.ppred
+  let q : Code := .comp p .oracle
+  refine ⟨q.haltingIndex, Code.primrec₂_haltingIndex.comp (Primrec.const q) Primrec.id,
+    fun _ _ h => (Code.haltingIndex_inj.1 h).2, fun Z => Set.ext fun x => ?_⟩
+  rw [Set.mem_preimage, mem_jump, Code.ofNat_haltingIndex, Code.eval_fixInput,
+    Code.eval_comp, Code.eval_oracle, hp]
+  by_cases hx : x ∈ Z <;> simp [hx, Part.bind_eq_bind, Nat.ppred]
+
 /-- A set reduces one-one to its jump. -/
 theorem oneOneReducible_jump : OneOneReducible (· ∈ Z) (· ∈ Z.jump) := by
-  -- `n ∈ Z` exactly when the predecessor of the oracle's answer at `n` is defined
-  have h : Nat.RecursiveIn {Z.oracle} fun n => Z.oracle n >>= fun m => (Nat.ppred m : Part ℕ) :=
-    Nat.Partrec.ppred.recursiveIn.comp (.oracle _ rfl)
-  have hZ : (fun n => (Z.oracle n >>= fun m => (Nat.ppred m : Part ℕ)).Dom) = (· ∈ Z) :=
-    funext fun n => by
-      by_cases hn : n ∈ Z <;> simp [hn, Option.isSome_iff_exists, Nat.ppred_eq_some]
-  exact hZ ▸ oneOneReducible_jump_of_recursiveIn Z h
+  obtain ⟨f, hf, hinj, hpre⟩ := exists_primrec_injective_preimage_jump
+  exact ⟨f, hf.to_comp, hinj, fun n => (Set.ext_iff.1 (hpre Z) n).symm⟩
 
 /-- A set is Turing reducible to its jump. -/
 theorem turingReducible_jump : TuringReducible Z.oracle Z.jump.oracle :=

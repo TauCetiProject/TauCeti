@@ -581,20 +581,12 @@ theorem codesJump_iff_tj_computableReducible {P : Problem} :
 
 /-- The identity problem strongly Weihrauch-reduces to the Turing jump problem. -/
 theorem id_strongWeihrauchReducible_tj : Problem.id ≤_sW Problem.tj := by
-  obtain ⟨p, hp⟩ := Code.exists_forall_eval_eq_of_partrec Nat.Partrec.ppred
-  let q : Code := .comp p .oracle
-  obtain ⟨Ψ, hΨ⟩ := exists_code_computesCharFun_preimage (f := fun x => q.haltingIndex x)
-    (Code.primrec₂_haltingIndex.comp (Primrec.const q) Primrec.id).to_comp
+  obtain ⟨f, hf, -, hpre⟩ := Set.exists_primrec_injective_preimage_jump
+  obtain ⟨Ψ, hΨ⟩ := exists_code_computesCharFun_preimage hf.to_comp
   refine ⟨.oracle, Ψ, fun X _ =>
     ⟨X, by simp, computesCharFun_oracle X, fun Y hY => ⟨X, Problem.mem_solutions_id.2 rfl, ?_⟩⟩⟩
   rw [Problem.mem_solutions_tj.1 hY]
-  have h := hΨ X.jump
-  rwa [show (fun x => q.haltingIndex x) ⁻¹' X.jump = X from Set.ext fun x => by
-    rw [Set.mem_preimage, Set.mem_jump, Code.ofNat_haltingIndex, Code.eval_fixInput]
-    have hq : Code.eval X.oracle q x = X.oracle x >>= fun m => (Nat.ppred m : Part ℕ) := by
-      rw [Code.eval_comp, Code.eval_oracle, hp]
-    rw [hq]
-    by_cases hx : x ∈ X <;> simp [hx, Option.isSome_iff_exists, Nat.ppred_eq_some]] at h
+  simpa [hpre X] using hΨ X.jump
 
 /-- The Turing jump problem does not `ω`-model reduce to the identity problem: the computable
 sets `REC` form a Turing ideal satisfying `Problem.id` but not `Problem.tj`. -/

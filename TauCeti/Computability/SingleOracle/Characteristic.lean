@@ -7,8 +7,7 @@ module
 
 public import TauCeti.Computability.Join
 public import TauCeti.Computability.SingleOracle.Substitution.Basic
-import TauCeti.Computability.Primrec.Basic
-import TauCeti.Data.PFun.Basic
+import TauCeti.Computability.SingleOracle.Combinators
 
 /-!
 # Characteristic-oracle computation
@@ -110,22 +109,14 @@ theorem exists_code_computesCharFun_join :
       ∀ (O : ℕ →. ℕ) (c₁ c₂ : Code) (A B : Set ℕ),
         ComputesCharFun O c₁ A → ComputesCharFun O c₂ B →
           ComputesCharFun O (f c₁ c₂) (A.join B) := by
+  obtain ⟨J, -, hJ⟩ := Code.exists_parityJoin
   classical
-  obtain ⟨h, hh⟩ := Code.exists_code_of_computable (g := fun n => n / 2)
-    (Primrec.nat_div.comp Primrec.id (Primrec.const 2)).to_comp
-  obtain ⟨s, hs⟩ := Code.exists_code_of_computable Primrec.unpair_parity_select.to_comp
-  refine ⟨fun c₁ c₂ => .comp s (.pair (.pair .left .right) (.pair (.comp c₁ h) (.comp c₂ h))),
-    fun O c₁ c₂ A B h₁ h₂ => funext fun n => ?_⟩
-  have he₁ : Code.eval O (.comp c₁ h) n = Part.some (A.indicator 1 (n / 2)) := by
-    rw [Code.eval_comp, hh, PFun.some_bind, h₁, Set.oracle_apply]
-  have he₂ : Code.eval O (.comp c₂ h) n = Part.some (B.indicator 1 (n / 2)) := by
-    rw [Code.eval_comp, hh, PFun.some_bind, h₂, Set.oracle_apply]
-  have hp : Code.eval O (.pair (.comp c₁ h) (.comp c₂ h)) n =
-      Part.some (Nat.pair (A.indicator 1 (n / 2)) (B.indicator 1 (n / 2))) := by
-    rw [Code.eval_pair_of_left_eq_some he₁, he₂, Part.map_some]
-  rw [Code.eval_comp_pair (Code.eval_pair_left_right n ▸ Part.mem_some n) (hp ▸ Part.mem_some _),
-    hs, Set.oracle_apply]
-  congr 1
+  refine ⟨J, fun O c₁ c₂ A B h₁ h₂ => funext fun n => ?_⟩
+  have he₁ : Code.eval O c₁ (n / 2) = Part.some (A.indicator 1 (n / 2)) := by
+    rw [h₁, Set.oracle_apply]
+  have he₂ : Code.eval O c₂ (n / 2) = Part.some (B.indicator 1 (n / 2)) := by
+    rw [h₂, Set.oracle_apply]
+  rw [hJ n he₁ he₂, Set.oracle_apply, Part.some_inj]
   rcases Nat.mod_two_eq_zero_or_one n with hn | hn <;>
     simp [hn, Set.indicator_apply, Set.mem_join]
 

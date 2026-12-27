@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Computability.TypeTwo.Computable
-import TauCeti.Computability.Primrec.Basic
+import TauCeti.Computability.SingleOracle.Combinators
 import TauCeti.Computability.SingleOracle.Substitution.Basic
 import TauCeti.Data.PFun.Basic
 
@@ -66,25 +66,21 @@ private theorem eval_relocate {r : Code}
 /-- The substituted queries of `eG` read `join q (F x)` inside `join (join p q) x`: an even address
 `2 k` reads `q k` at `4 k + 2`, and an odd address `2 k + 1` runs the relocated program `R` for `F`
 on `k`. Both branches are evaluated; this is legitimate because `R` halts on every input. -/
-private theorem eval_query {a h s R : Code} {p q x : ℕ → ℕ} {F : (ℕ → ℕ) → ℕ → ℕ}
-    (ha : ∀ O n, Code.eval O a n = Part.some (4 * (n / 2) + 2))
-    (hh : ∀ O n, Code.eval O h n = Part.some (n / 2))
-    (hs : ∀ O n, Code.eval O s n =
-      Part.some (if n.unpair.1 % 2 = 0 then n.unpair.2.unpair.1 else n.unpair.2.unpair.2))
+private theorem eval_query {a R : Code} {J : Code → Code → Code}
+    {p q x : ℕ → ℕ} {F : (ℕ → ℕ) → ℕ → ℕ}
+    (ha : ∀ O k, Code.eval O a k = Part.some (4 * k + 2))
+    (hJ : ∀ {O : ℕ →. ℕ} {c₁ c₂ : Code} (n : ℕ) {u v : ℕ},
+      Code.eval O c₁ (n / 2) = Part.some u → Code.eval O c₂ (n / 2) = Part.some v →
+        Code.eval O (J c₁ c₂) n = Part.some (if n % 2 = 0 then u else v))
     (hR : ∀ k, Code.eval (join (join p q) x : ℕ →. ℕ) R k = Part.some (F x k)) :
-    Code.eval (join (join p q) x : ℕ →. ℕ)
-        (.comp s (.pair (.pair .left .right) (.pair (.comp .oracle a) (.comp R h)))) =
+    Code.eval (join (join p q) x : ℕ →. ℕ) (J (.comp .oracle a) R) =
       (join q (F x) : ℕ →. ℕ) := by
   funext z
-  have h1 : Code.eval (join (join p q) x : ℕ →. ℕ) (.comp R h) z = Part.some (F x (z / 2)) := by
-    rw [Code.eval_comp, hh, PFun.some_bind, hR]
   -- the query at `4 ⌊z / 2⌋ + 2` returns the value of the total oracle there
-  have h0 : Code.eval (join (join p q) x : ℕ →. ℕ) (.comp .oracle a) z =
+  have h0 : Code.eval (join (join p q) x : ℕ →. ℕ) (.comp .oracle a) (z / 2) =
       Part.some (join (join p q) x (4 * (z / 2) + 2)) :=
-    (Code.eval_comp_oracle (ha _ z)).trans (PFun.coe_val _ _)
-  rw [Code.eval_comp, Code.eval_pair_of_left_eq_some (Code.eval_pair_left_right z),
-    Code.eval_pair_of_left_eq_some h0, h1]
-  simp only [Part.map_some, PFun.some_bind, hs, PFun.coe_val, Part.some_inj, Nat.unpair_pair]
+    (Code.eval_comp_oracle (ha _ (z / 2))).trans (PFun.coe_val _ _)
+  rw [hJ z h0 (hR (z / 2)), PFun.coe_val, Part.some_inj]
   obtain ⟨k, rfl | rfl⟩ := Nat.even_or_odd' z
   · -- the even address `2 k` reads `q k` at `4 k + 2`
     have hdiv : 2 * k / 2 = k := by omega
@@ -103,27 +99,19 @@ theorem exists_compose :
     ∃ c : Code → Code → Code, Primrec₂ c ∧
       ∀ (p q : ℕ → ℕ) (eF eG : Code) (F G : (ℕ → ℕ) → ℕ → ℕ),
         ComputesIn p eF F → ComputesIn q eG G → ComputesIn (join p q) (c eF eG) (G ∘ F) := by
-  -- programs for the relocation of addresses, the address `4 ⌊z / 2⌋ + 2`, halving, and the
-  -- selection by the parity of the first component
+  -- programs for relocating addresses, computing `4 k + 2`, and forming the parity join
   obtain ⟨r, hr⟩ := Code.exists_code_of_computable (g := fun a => if a % 2 = 0 then 2 * a else a)
     (Primrec.ite (Primrec.eq.comp (Primrec.nat_mod.comp .id (.const 2)) (.const 0))
       (Primrec.nat_mul.comp (.const 2) .id) .id).to_comp
-  obtain ⟨a, ha⟩ := Code.exists_code_of_computable (g := fun z => 4 * (z / 2) + 2)
-    (Primrec.nat_add.comp (Primrec.nat_mul.comp (.const 4) (Primrec.nat_div.comp .id (.const 2)))
-      (.const 2)).to_comp
-  obtain ⟨h, hh⟩ := Code.exists_code_of_computable (g := fun z => z / 2)
-    (Primrec.nat_div.comp .id (.const 2)).to_comp
-  obtain ⟨s, hs⟩ := Code.exists_code_of_computable Primrec.unpair_parity_select.to_comp
-  let Q : Code → Code := fun eF =>
-    .comp s (.pair (.pair .left .right)
-      (.pair (.comp .oracle a) (.comp (eF.subst (.comp .oracle r)) h)))
+  obtain ⟨a, ha⟩ := Code.exists_code_of_computable (g := fun k => 4 * k + 2)
+    (Primrec.nat_add.comp (Primrec.nat_mul.comp (.const 4) .id) (.const 2)).to_comp
+  obtain ⟨J, hJ_prim, hJ⟩ := Code.exists_parityJoin
+  let Q : Code → Code := fun eF => J (.comp .oracle a) (eF.subst (.comp .oracle r))
   refine ⟨fun eF eG => eG.subst (Q eF), ?_, fun p q eF eG F G hF hG => ?_⟩
-  · have hQ : Primrec Q := Code.primrec₂_comp.comp (.const s) <| Code.primrec₂_pair.comp
-      (.const _) <| Code.primrec₂_pair.comp (.const _) <| Code.primrec₂_comp.comp
-        (Code.primrec₂_subst.comp .id (.const _)) (.const h)
+  · have hQ : Primrec Q := hJ_prim.comp (.const _) (Code.primrec₂_subst.comp .id (.const _))
     exact Code.primrec₂_subst.comp .snd (hQ.comp .fst)
   refine computesIn_iff.2 fun x n => ?_
-  have hQx := eval_query (R := eF.subst (.comp .oracle r)) (q := q) (x := x) ha hh hs fun k => by
+  have hQx := eval_query (R := eF.subst (.comp .oracle r)) (q := q) (x := x) ha hJ fun k => by
     rw [Code.eval_subst, eval_relocate hr, computesIn_iff.1 hF]
   rw [Code.eval_subst, hQx, computesIn_iff.1 hG]
   rfl
