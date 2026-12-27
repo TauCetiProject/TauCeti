@@ -333,7 +333,30 @@ theorem isZero_relativeDifferentials_of_isOpenImmersion [IsOpenImmersion f] :
 
 section Comp
 
-variable {V : Scheme.{u}} (g : X ⟶ V) (i : V ⟶ S) (hi : IsZero i.relativeDifferentials)
+variable {V : Scheme.{u}} (g : X ⟶ V) (i : V ⟶ S)
+
+/-- The canonical map `Ω_{X/S} ⟶ Ω_{X/V}` for a composite `X ⟶ V ⟶ S`, sending `da` to `da`. -/
+def relativeDifferentialsOfComp : (g ≫ i).relativeDifferentials ⟶ g.relativeDifferentials :=
+  ((g ≫ i).relativeDifferentialsHomEquiv _).symm <|
+    (g ≫ i).derivationMk g.universalDerivation.d g.universalDerivation.d_mul
+      g.universalDerivation.d_map fun W a ↦ by
+        have he : (g ≫ i).app W a = g.app (i ⁻¹ᵁ W) (i.app W a) := by
+          rw [Scheme.Hom.comp_app]
+          exact CommRingCat.comp_apply (i.app W) (g.app (i ⁻¹ᵁ W)) a
+        exact (congrArg g.universalDerivation.d he).trans
+          (g.universalDerivation.d_hom_app (i ⁻¹ᵁ W) (i.app W a))
+
+/-- The map `Ω_{X/S} ⟶ Ω_{X/V}` sends the differential of a local function to its differential. -/
+@[simp↓]
+lemma relativeDifferentialsOfComp_app_d {U : X.Opensᵒᵖ} (a : X.presheaf.obj U) :
+    (g.relativeDifferentialsOfComp i).val.app U ((g ≫ i).universalDerivation.d a) =
+      g.universalDerivation.d a := by
+  unfold relativeDifferentialsOfComp
+  exact ((g ≫ i).relativeDifferentialsHomEquiv_symm_app_d _ a).trans
+    ((g ≫ i).derivationMk_d g.universalDerivation.d g.universalDerivation.d_mul
+      g.universalDerivation.d_map _ a)
+
+variable (hi : IsZero i.relativeDifferentials)
 
 /-- A derivation over the composite kills pullbacks of sections from the intermediate scheme
 when the latter has vanishing relative differentials over the base. -/
@@ -355,13 +378,16 @@ private lemma d_app_eq_zero_of_isZero_relativeDifferentials (hi : IsZero i.relat
 /-- Factoring through a base with vanishing relative differentials does not change relative
 differentials. -/
 def relativeDifferentialsCompIso : (g ≫ i).relativeDifferentials ≅ g.relativeDifferentials :=
-  relativeDifferentialsIsoOfDerivation _ _
-    (fun _ D W b ↦ d_app_eq_zero_of_isZero_relativeDifferentials g i hi D W b)
-    (fun _ D W a ↦ by
-      have he : (g ≫ i).app W a = g.app (i ⁻¹ᵁ W) (i.app W a) := by
-        rw [Scheme.Hom.comp_app]
-        exact CommRingCat.comp_apply (i.app W) (g.app (i ⁻¹ᵁ W)) a
-      exact (congrArg D.d he).trans (D.d_hom_app (i ⁻¹ᵁ W) (i.app W a)))
+  Scheme.Modules.Hom.isoOfPreservesDifferentials
+    (f := g.relativeDifferentialsOfComp i)
+    (g := (g.relativeDifferentialsHomEquiv _).symm
+      (g.derivationMk (g ≫ i).universalDerivation.d (g ≫ i).universalDerivation.d_mul
+        (g ≫ i).universalDerivation.d_map
+        (d_app_eq_zero_of_isZero_relativeDifferentials g i hi (g ≫ i).universalDerivation)))
+    (g ≫ i).relativeDifferentials_hom_ext g.relativeDifferentials_hom_ext
+    (fun _ a ↦ g.relativeDifferentialsOfComp_app_d i a)
+    (fun _ a ↦ (g.relativeDifferentialsHomEquiv_symm_app_d _ a).trans
+      (g.derivationMk_d _ _ _ _ a))
 
 /-- The comparison of a composite with a base whose differentials vanish preserves local
 differentials. -/
@@ -370,7 +396,8 @@ lemma relativeDifferentialsCompIso_hom_app_d {U : X.Opensᵒᵖ} (a : X.presheaf
     (g.relativeDifferentialsCompIso i hi).hom.val.app U ((g ≫ i).universalDerivation.d a) =
       g.universalDerivation.d a := by
   unfold relativeDifferentialsCompIso
-  exact relativeDifferentialsIsoOfDerivation_hom_app_d _ _ _ _ a
+  exact Scheme.Modules.Hom.isoOfPreservesDifferentials_hom_app_d
+    (g ≫ i).relativeDifferentials_hom_ext g.relativeDifferentials_hom_ext _ _ a
 
 /-- The inverse comparison preserves local differentials. -/
 @[simp↓]
@@ -378,7 +405,8 @@ lemma relativeDifferentialsCompIso_inv_app_d {U : X.Opensᵒᵖ} (a : X.presheaf
     (g.relativeDifferentialsCompIso i hi).inv.val.app U (g.universalDerivation.d a) =
       (g ≫ i).universalDerivation.d a := by
   unfold relativeDifferentialsCompIso
-  exact relativeDifferentialsIsoOfDerivation_inv_app_d _ _ _ _ a
+  exact Scheme.Modules.Hom.isoOfPreservesDifferentials_inv_app_d
+    (g ≫ i).relativeDifferentials_hom_ext g.relativeDifferentials_hom_ext _ _ a
 
 end Comp
 

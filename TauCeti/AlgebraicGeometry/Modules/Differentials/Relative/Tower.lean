@@ -11,16 +11,20 @@ import TauCeti.AlgebraicGeometry.Modules.Sheaf
 /-!
 # Relative differentials over a tower of schemes
 
-For morphisms of schemes `f : X ⟶ S` and `g : S ⟶ T`, the differentials of `X` over `T` map to
-the differentials of `X` over `S`, by sending `da` to `da`. The map `Ω_{X/T} ⟶ Ω_{X/S}` is an
-epimorphism, and a morphism `Ω_{X/T} ⟶ M` factors through it exactly when it kills `d(f^* b)` for
-all local functions `b` on `S`. This is the right exactness of the cotangent sequence
+For morphisms of schemes `f : X ⟶ S` and `g : S ⟶ T`, the canonical map
+`AlgebraicGeometry.Scheme.Hom.relativeDifferentialsOfComp` (in
+`TauCeti.AlgebraicGeometry.Modules.Differentials.Relative.Basic`, adapted from the forward
+construction of `relativeDifferentialsCompIso` and `relativeDifferentialsIsoOfDerivation`) sends
+`da` to `da` from `Ω_{X/T}` to `Ω_{X/S}`. This file shows that it is an epimorphism and proves its
+universal property: a morphism `Ω_{X/T} ⟶ M` factors through it exactly when it kills `d(f^* b)`
+for all local functions `b` on `S`. This is the right exactness of the cotangent sequence
 `f^* Ω_{S/T} ⟶ Ω_{X/T} ⟶ Ω_{X/S} ⟶ 0` ([Stacks, Tag 01UX]), stated without the pullback of
 `Ω_{S/T}`.
 
 ## Main declarations
 
-* `AlgebraicGeometry.Scheme.Hom.relativeDifferentialsOfComp`: the epimorphism `Ω_{X/T} ⟶ Ω_{X/S}`.
+* `AlgebraicGeometry.Scheme.Hom.epi_relativeDifferentialsOfComp`: the map `Ω_{X/T} ⟶ Ω_{X/S}` is
+  an epimorphism.
 * `AlgebraicGeometry.Scheme.Hom.relativeDifferentialsOfCompDesc`: the factorization of a morphism
   that kills the differentials of functions on `S`.
 -/
@@ -34,29 +38,6 @@ universe u
 namespace AlgebraicGeometry.Scheme.Hom
 
 variable {X S T : Scheme.{u}} (f : X ⟶ S) (g : S ⟶ T)
-
-/-- The map `Ω_{X/T} ⟶ Ω_{X/S}` for morphisms `f : X ⟶ S` and `g : S ⟶ T`, which sends `da` to
-`da`. -/
-noncomputable def relativeDifferentialsOfComp :
-    (f ≫ g).relativeDifferentials ⟶ f.relativeDifferentials :=
-  ((f ≫ g).relativeDifferentialsHomEquiv _).symm <|
-    (f ≫ g).derivationMk f.universalDerivation.d f.universalDerivation.d_mul
-      f.universalDerivation.d_map fun V a ↦ by
-        have h : (f ≫ g).app V a = f.app (g ⁻¹ᵁ V) (g.app V a) := by
-          rw [Scheme.Hom.comp_app]
-          exact CommRingCat.comp_apply (g.app V) (f.app (g ⁻¹ᵁ V)) a
-        exact (congrArg f.universalDerivation.d h).trans
-          (f.universalDerivation.d_hom_app (g ⁻¹ᵁ V) (g.app V a))
-
-/-- The map `Ω_{X/T} ⟶ Ω_{X/S}` sends the differential of a local function to its differential. -/
-@[simp↓]
-lemma relativeDifferentialsOfComp_app_d {U : X.Opensᵒᵖ} (a : X.presheaf.obj U) :
-    (f.relativeDifferentialsOfComp g).val.app U ((f ≫ g).universalDerivation.d a) =
-      f.universalDerivation.d a := by
-  unfold relativeDifferentialsOfComp
-  exact ((f ≫ g).relativeDifferentialsHomEquiv_symm_app_d _ a).trans
-    ((f ≫ g).derivationMk_d f.universalDerivation.d f.universalDerivation.d_mul
-      f.universalDerivation.d_map _ a)
 
 /-- The map `Ω_{X/T} ⟶ Ω_{X/S}` is an epimorphism. -/
 instance epi_relativeDifferentialsOfComp : Epi (f.relativeDifferentialsOfComp g) where
