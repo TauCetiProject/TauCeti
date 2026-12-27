@@ -43,7 +43,7 @@ variable {𝕜 ι E : Type*} [NormedField 𝕜] [NormedAlgebra ℝ 𝕜] [Comple
 
 /-- A family admits the Stein bound `C` if and only if it passes every test on a finite
 probability space, with arbitrary masses, filtration and ordering of distinct indices. -/
-theorem steinBound_iff_finite :
+theorem steinBound_iff_fin :
     SteinBound 𝕜 x C ↔
       ∀ (N : ℕ) (μ : Measure (Fin N)) [IsProbabilityMeasure μ]
         (F : Filtration ℕ (inferInstance : MeasurableSpace (Fin N))) (n : ℕ)
@@ -61,7 +61,7 @@ theorem steinBound_iff_finite :
     (ENNReal.sum_ne_top.mpr fun _ _ ↦ eNorm_ne_top) fun ε hε ↦ ?_
   obtain ⟨N, π, H, b, hπ, hb, hcontract⟩ :=
     F.exists_fin_eLpNorm_condExp_sub_lt_of_family
-      (fun j ↦ (ha j).mono_exponent le_top) le_rfl ENNReal.one_ne_top
+      (fun j ↦ (ha j).mono_exponent le_top) le_rfl ENNReal.one_ne_top n
       (ENNReal.ofReal_pos.mpr hε).ne'
   have : IsProbabilityMeasure (μ.map π) := (Measure.isProbabilityMeasure_map_iff
     hπ.aemeasurable).mpr inferInstance
@@ -78,9 +78,10 @@ theorem steinBound_iff_finite :
     simpa only [hT] using hcontract T ∞ le_top
   · rw [Finset.mul_sum]
     refine (eLpNorm_sum_le le_rfl).trans (Finset.sum_le_sum fun j _ ↦ ?_)
+    have hbj := hb j j.val j.isLt.le
     have hd : AEStronglyMeasurable (d j) μ :=
-      aestronglyMeasurable_of_eLpNorm_ne_top (ne_top_of_lt (hb j))
+      aestronglyMeasurable_of_eLpNorm_ne_top (ne_top_of_lt hbj)
     rw [hd.eLpNorm_smul_const]
-    exact mul_le_mul_left (hb j).le _
+    exact mul_le_mul_left hbj.le _
 
 end TauCeti
