@@ -85,13 +85,8 @@ label plus the maximal number of strict steps in the whole order. -/
 theorem projectiveDimension_simple_le (h : IsQuasihereditary D) (i : I) :
     projectiveDimension (D.L i) ≤ (Order.height i : WithBot ℕ∞) + Order.krullDim I := by
   let := HasExt.standard (ModuleCat.{v} R)
-  refine projectiveDimension_le_of_forall_lt fun n hn ↦ ?_
-  rw [hasProjectiveDimensionLT_iff]
-  intro m hm N x
-  by_contra hx
+  refine projectiveDimension_le_of_forall_ext_ne_zero fun m N x hx ↦ ?_
   obtain ⟨p, q, -, rfl, rfl, -⟩ := h.exists_chains_of_ext_ne_zero hx
-  apply hn.not_ge
-  refine (Nat.cast_le.mpr hm).trans ?_
   rw [Nat.cast_add]
   exact add_le_add (by exact_mod_cast Order.length_le_height_last (p := p))
     (Order.LTSeries.length_le_krullDim q)

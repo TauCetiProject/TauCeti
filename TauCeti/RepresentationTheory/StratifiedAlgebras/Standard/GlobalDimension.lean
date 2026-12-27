@@ -43,18 +43,13 @@ theorem projectiveDimension_simple_le (h : HasDivisionStandardEnds D) (i : I)
     (hd : ∀ j ≤ i, HasProjectiveDimensionLE (standardQuotient D.P j) d) :
     projectiveDimension (D.L i) ≤ (Order.height i : WithBot ℕ∞) + d := by
   let := HasExt.standard (ModuleCat.{v} R)
-  refine projectiveDimension_le_of_forall_lt fun n hn ↦ ?_
-  rw [hasProjectiveDimensionLT_iff]
-  intro m hm N x
-  by_contra hx
+  refine projectiveDimension_le_of_forall_ext_ne_zero fun m N x hx ↦ ?_
   obtain ⟨p, b, rfl, rfl, y, hy⟩ := exists_series_of_ext_ne_zero (D := D)
     (fun j _ _ hz ↦ D.exists_simple_ext_ne_zero_of_supportedOn_of_isSemiprimaryRing
       (supportedOn_ker_standardHead D j ((hasDivisionStandardEnds_def D).mp h j).2) hz) hx
   have := hd p.head p.head_le_last
   have hb : b ≤ d := le_of_not_gt fun hlt ↦
     hy (y.eq_zero_of_hasProjectiveDimensionLT (d + 1) hlt)
-  apply hn.not_ge
-  refine (Nat.cast_le.mpr hm).trans ?_
   rw [Nat.cast_add]
   exact add_le_add (by exact_mod_cast Order.length_le_height_last (p := p)) (Nat.cast_le.mpr hb)
 
