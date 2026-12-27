@@ -24,6 +24,8 @@ morphism survives base change.
 
 * `TauCeti.Comodule.coordinateBialgHom_baseChange`: compatibility of the coordinate morphism with
   scalar extension.
+* `TauCeti.Comodule.coordinateBialgHom_baseChange_surjective`: if the coordinate morphism is
+  surjective, so is that of the scalar extension, with no restriction on universes.
 * `TauCeti.Comodule.IsFaithful.baseChange`: a faithful finite free comodule remains faithful after
   scalar extension.
 
@@ -45,6 +47,49 @@ namespace TauCeti.Comodule
 universe u v
 
 noncomputable section
+
+/-- **Scalar extension preserves closed immersions into `GLₙ`**: if the coordinate morphism of a
+comodule in the basis `b` is surjective, so is that of the scalar extension in the extended basis.
+The base rings, the Hopf algebra and the comodule may lie in independent universes. -/
+theorem coordinateBialgHom_baseChange_surjective {R A H M : Type*} [CommRing R] [CommRing A]
+    [Algebra R A] [CommRing H] [HopfAlgebra R H] [AddCommMonoid M] [Module R M] [Comodule R H M]
+    {n : ℕ} {b : Basis (Fin n) R M} (hb : Function.Surjective (coordinateBialgHom (H := H) b)) :
+    letI := Comodule.baseChange (R := R) (H := H) (M := M) A
+    Function.Surjective (coordinateBialgHom (H := A ⊗[R] H) (b.baseChange A)) := by
+  let _ := Comodule.baseChange (R := R) (H := H) (M := M) A
+  -- The range is a subalgebra stable under the antipode; pull it back along `h ↦ 1 ⊗ h`.
+  let S : Subalgebra A (A ⊗[R] H) :=
+    (coordinateBialgHom (H := A ⊗[R] H) (b.baseChange A)).toAlgHom.range
+  let S' : Subalgebra R H :=
+    (S.restrictScalars R).comap (Algebra.TensorProduct.includeRight : H →ₐ[R] A ⊗[R] H)
+  have hS : (coordinateBialgHom (H := H) b).toAlgHom.range ≤ S' := by
+    rw [← Algebra.map_top, ← GeneralLinear.adjoin_coordinateHopfAlgebra_X_union_antipode_X,
+      AlgHom.map_adjoin, Algebra.adjoin_le_iff]
+    -- The generic entry and its antipode map to the entry of the coefficient matrix, resp. to its
+    -- antipode, and both are compatible with scalar extension.
+    have hX (i j : Fin n) : coordinateBialgHom (H := A ⊗[R] H) (b.baseChange A)
+        (GeneralLinear.coordinateHopfAlgebraAlgEquiv A n
+          (GeneralLinear.coordinateRingMap A n (MvPolynomial.X (i, j)))) =
+        1 ⊗ₜ[R] coefficientMatrix (C := H) b i j := by
+      rw [coordinateBialgHom_X, coefficientMatrix_baseChange, Matrix.map_apply,
+        TensorProduct.mk_apply]
+    rintro _ ⟨_, ⟨⟨i, j⟩, rfl⟩ | ⟨⟨i, j⟩, rfl⟩, rfl⟩
+    · exact ⟨_, (hX i j).trans (congrArg _ (coordinateBialgHom_X b i j).symm)⟩
+    · refine ⟨HopfAlgebra.antipode A _,
+        ((BialgHomClass.map_antipode _ _).trans (congrArg _ (hX i j))).trans ?_⟩
+      rw [TensorProduct.antipode_def, TensorProduct.AlgebraTensorModule.map_tmul,
+        HopfAlgebra.antipode_one, ← coordinateBialgHom_X b i j, ← BialgHomClass.map_antipode]
+      -- The bialgebra morphism is applied through its underlying algebra morphism on the right.
+      exact (Algebra.TensorProduct.includeRight_apply _).symm
+  intro x
+  induction x using TensorProduct.inductionOn with
+  | add x y hx hy =>
+    obtain ⟨⟨x', rfl⟩, y', rfl⟩ := And.intro hx hy
+    exact ⟨x' + y', map_add _ _ _⟩
+  | tmul a h =>
+    obtain ⟨z, hz⟩ : (1 : A) ⊗ₜ[R] h ∈ S := hS (hb h)
+    refine ⟨a • z, (map_smul _ a z).trans ((congrArg (a • ·) hz).trans ?_)⟩
+    rw [TensorProduct.smul_tmul', smul_eq_mul, mul_one]
 
 variable {k H M : Type u} {K : Type max u v} [CommRing k] [CommRing K] [Algebra k K]
 variable [CommRing H] [HopfAlgebra k H]
@@ -97,20 +142,11 @@ finite free comodule. -/
 theorem baseChange (hM : IsFaithful (k := k) (H := H) (V := M)) :
     letI := Comodule.baseChange (R := k) (H := H) (M := M) K
     IsFaithful (k := K) (H := K ⊗[k] H) (V := K ⊗[k] M) := by
-  rcases isFaithful_def.mp hM with ⟨d, b, hb⟩
+  obtain ⟨d, b, hb⟩ := isFaithful_def.mp hM
   let _ := Comodule.baseChange (R := k) (H := H) (M := M) K
-  refine (isFaithful_iff_isClosedImmersion_coordinateGroupSchemeHom
-    (H := K ⊗[k] H) (b := b.baseChange K)).2 ?_
-  rw [isClosedImmersion_coordinateGroupSchemeHom_iff]
-  rw [coordinateBialgHom_baseChange]
-  have hinv : Function.Surjective
-      (GeneralLinear.coordinateHopfAlgebraBaseChangeIso k K d).inv.hom := by
-    intro y
-    refine ⟨(GeneralLinear.coordinateHopfAlgebraBaseChangeIso k K d).hom.hom y, ?_⟩
-    exact Iso.hom_inv_id_apply _ y
-  exact (CommHopfAlgCat.baseChangeMap_surjective
-    (CommHopfAlgCat.ofHom (coordinateBialgHom (H := H) b))
-      ((isClosedImmersion_coordinateGroupSchemeHom_iff b).1 hb)).comp hinv
+  exact (coordinateBialgHom_surjective_iff_isFaithful _).mp <|
+    coordinateBialgHom_baseChange_surjective <|
+      (isClosedImmersion_coordinateGroupSchemeHom_iff b).mp hb
 
 end IsFaithful
 
