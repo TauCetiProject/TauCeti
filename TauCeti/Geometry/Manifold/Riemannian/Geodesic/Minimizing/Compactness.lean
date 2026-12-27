@@ -54,12 +54,9 @@ theorem isCompact_closedEBall_of_completeSpace (x : M) {r : ENNReal} (hr : r ≠
   let U := TauCeti.eballTopOpens x
   let x' : U := ⟨x, mem_eball_self ENNReal.zero_lt_top⟩
   have : ProperSpace U := properSpace_of_completeSpace I
-  have himage : Subtype.val '' closedEBall x' r = closedEBall x r := by
-    ext y
-    constructor
-    · rintro ⟨z, hz, rfl⟩
-      exact hz
-    · exact fun hy ↦ ⟨⟨y, (mem_closedEBall.1 hy).trans_lt hr.lt_top⟩, hy, rfl⟩
+  have himage : Subtype.val '' closedEBall x' r = closedEBall x r :=
+    (Subtype.image_closedEBall x' r).trans
+      (inter_eq_left.2 fun y hy ↦ (mem_closedEBall.1 hy).trans_lt hr.lt_top)
   rw [← himage, ← ENNReal.ofReal_toReal hr, closedEBall_ofReal ENNReal.toReal_nonneg]
   exact (isCompact_closedBall x' r.toReal).image continuous_subtypeVal
 

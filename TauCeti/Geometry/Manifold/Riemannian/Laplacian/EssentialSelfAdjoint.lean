@@ -38,8 +38,8 @@ Friedrichs extension is self-adjoint and nonnegative, this forces `Δ₀†` to 
   the maximal Laplacian and the Friedrichs Laplacian.
 * `TauCeti.Manifold.mem_domain_closure_initialNegLaplacian_iff`: the domain of the closure consists
   of the `L²` functions whose weak Laplacian is in `L²`.
-* `TauCeti.Manifold.eq_friedrichsNegLaplacian_of_isSelfAdjoint`: the Friedrichs Laplacian is the
-  only self-adjoint extension of `Δ₀`.
+* `TauCeti.Manifold.eq_friedrichsNegLaplacian_of_isSelfAdjoint_of_le`: the Friedrichs Laplacian is
+  the only self-adjoint extension of `Δ₀`.
 
 ## References
 
@@ -127,7 +127,7 @@ theorem isSelfAdjoint_closure_initialNegLaplacian :
 
 /-- The Friedrichs Laplacian of a complete Riemannian manifold is the only self-adjoint extension of
 the Laplacian on the smooth compactly supported functions. -/
-theorem eq_friedrichsNegLaplacian_of_isSelfAdjoint
+theorem eq_friedrichsNegLaplacian_of_isSelfAdjoint_of_le
     {B : Lp ℂ 2 (riemannianVolume I M) →ₗ.[ℂ] Lp ℂ 2 (riemannianVolume I M)}
     (hB : IsSelfAdjoint B) (h : initialNegLaplacian I M ≤ B) : B = friedrichsNegLaplacian I M := by
   refine LinearPMap.eq_of_le_of_isSelfAdjoint hB isSelfAdjoint_friedrichsNegLaplacian ?_

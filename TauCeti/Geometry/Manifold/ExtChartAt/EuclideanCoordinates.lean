@@ -103,6 +103,20 @@ theorem mem_chartSet_self (p : M) {Ω : Opens (EuclideanSpace ℝ (Fin (finrank 
     p ∈ chartSet (I := I) p Ω :=
   mem_chartSet_iff.2 ⟨mem_extChartAt_source p, hpΩ⟩
 
+/-- Every point `p` has a coordinate neighbourhood `Ω` contained in a compact set `K` of coordinates
+that is mapped into the chart target. -/
+theorem exists_opens_subset_isCompact_mapsTo_extChartAt_target [I.Boundaryless] (p : M) :
+    ∃ Ω : Opens (EuclideanSpace ℝ (Fin (finrank ℝ E))),
+      (finBasis ℝ E).euclideanEquivL (extChartAt I p p) ∈ Ω ∧
+        ∃ K : Set (EuclideanSpace ℝ (Fin (finrank ℝ E))), IsCompact K ∧ (Ω : Set _) ⊆ K ∧
+          MapsTo (finBasis ℝ E).euclideanEquivL.symm K (extChartAt I p).target := by
+  let e := (finBasis ℝ E).euclideanEquivL
+  have hopen : IsOpen (e.symm ⁻¹' (extChartAt I p).target) :=
+    (isOpen_extChartAt_target p).preimage e.symm.continuous
+  obtain ⟨K, hK, hpK, hKt⟩ := exists_compact_subset hopen
+    (show e (extChartAt I p p) ∈ _ by simp [e])
+  exact ⟨⟨interior K, isOpen_interior⟩, hpK, K, hK, interior_subset, hKt⟩
+
 /-- Every open chart set `chartSet p Ω` is contained in the chart source at `p`. -/
 theorem chartSet_subset_source (p : M) (Ω : Opens (EuclideanSpace ℝ (Fin (finrank ℝ E)))) :
     chartSet (I := I) p Ω ⊆ (extChartAt I p).source :=
@@ -155,12 +169,13 @@ theorem contMDiffOn_comp_euclideanEquivL_extChartAt {F : Type*} [NormedAddCommGr
 
 /-- A test function on an open set `Ω` of Euclidean coordinates in the chart at `p` is the
 coordinate reading of a smooth function on `M` with compact support in `chartSet p Ω`. -/
-theorem exists_contMDiff_eq_testFunction_chartInvMap [T2Space M] [IsManifold I ∞ M]
+theorem exists_contMDiff_eq_testFunction_chartInvMap {F : Type*} [NormedAddCommGroup F]
+    [NormedSpace ℝ F] [T2Space M] [IsManifold I ∞ M]
     (p : M) {Ω : Opens (EuclideanSpace ℝ (Fin (finrank ℝ E)))}
-    (hΩt : MapsTo (finBasis ℝ E).euclideanEquivL.symm Ω (extChartAt I p).target) (φ : 𝓓(Ω, ℝ)) :
-    ∃ Φ : M → ℝ, ContMDiff I 𝓘(ℝ) ∞ Φ ∧ HasCompactSupport Φ ∧
+    (hΩt : MapsTo (finBasis ℝ E).euclideanEquivL.symm Ω (extChartAt I p).target) (φ : 𝓓(Ω, F)) :
+    ∃ Φ : M → F, ContMDiff I 𝓘(ℝ, F) ∞ Φ ∧ HasCompactSupport Φ ∧
       tsupport Φ ⊆ chartSet (I := I) p Ω ∧ ∀ y ∈ Ω, Φ (chartInvMap (I := I) p y) = φ y := by
-  have hφΩ : tsupport (φ : _ → ℝ) ⊆ (Ω : Set _) := φ.tsupport_subset
+  have hφΩ : tsupport (φ : _ → F) ⊆ (Ω : Set _) := φ.tsupport_subset
   obtain ⟨Φ, hΦ, hΦc, hΦs, hΦφ⟩ := exists_contMDiff_comp_extChartAt_symm_comp_symm_eq (I := I)
     (n := ∞) (c := p) (finBasis ℝ E).euclideanEquivL φ.contDiff φ.hasCompactSupport
     fun y hy ↦ hΩt (hφΩ hy)

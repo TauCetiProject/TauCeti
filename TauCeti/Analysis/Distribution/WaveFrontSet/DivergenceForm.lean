@@ -72,8 +72,12 @@ theorem exists_contDiffOn_eq_ofFun_of_divergenceForm (b : ι → E)
   · have hsym : principalSymbol Finset.univ (fun l y ↦ c l * A l y) m 2 x ξ =
         ((-∑ i, ∑ j, a i j x * (⟪b i, ξ⟫_ℝ * ⟪b j, ξ⟫_ℝ) : ℝ) : ℂ) := by
       have h (p : ι × ι) : (a p.1 p.2 x : ℂ) * ∏ l, (⟪m (.inl p) l, ξ⟫_ℝ : ℂ) =
-          a p.1 p.2 x * (⟪b p.1, ξ⟫_ℝ * ⟪b p.2, ξ⟫_ℝ) :=
-        congrArg _ ((Fin.prod_univ_two _).trans (mul_comm _ _))
+          a p.1 p.2 x * (⟪b p.1, ξ⟫_ℝ * ⟪b p.2, ξ⟫_ℝ) := by
+        have hprod : ∏ l : Fin 2, (⟪(![b p.2, b p.1] : Fin 2 → E) l, ξ⟫_ℝ : ℂ) =
+            ⟪b p.1, ξ⟫_ℝ * ⟪b p.2, ξ⟫_ℝ := by
+          simp [Fin.prod_univ_two, mul_comm]
+        -- By definition, `k (.inl p)` is `2` and `m (.inl p)` is `![b p.2, b p.1]`.
+        exact congrArg _ hprod
       simpa [principalSymbol_def, constCoeffPrincipalSymbol_def, Finset.sum_filter,
         Fintype.sum_prod_type, k, c, A] using Fintype.sum_congr _ _ h
     rw [hsym]

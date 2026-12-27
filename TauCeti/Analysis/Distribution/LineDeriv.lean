@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Analysis.Distribution.Distribution
 import TauCeti.Analysis.Distribution.TestFunction.LineDeriv
-import TauCeti.Analysis.Distribution.TestFunction.LineDeriv.SmulLeft
 
 /-!
 # Repeated distributional differentiation

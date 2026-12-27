@@ -21,13 +21,13 @@ import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Support
 
 On a complete Riemannian manifold without boundary, `Δ u = λ u` with `λ > 0` and `Δ = div grad` has
 no nonzero square-integrable solution. For a `C²` solution `a` one integrates the equation against
-`χ² a`, for a Gaffney cutoff `χ` with `|∇χ| ≤ ε`: pointwise `-⟨∇(χ² a), ∇a⟩ ≤ |∇χ|² a²`, so Green's
-identity gives `λ ∫ χ² a² ≤ ε² ∫ a²`, and `ε` is arbitrary. By hypoellipticity the same holds for
+`χ² a`, for a Gaffney cutoff `χ` with `|∇χ| ≤ ε`: pointwise `-⟨∇(χ² a), ∇a⟩ ≤ |∇χ|² a²`
+(`TauCeti.Manifold.neg_inner_mgradient_sq_mul_le`), so Green's identity gives
+`λ ∫ χ² a² ≤ ε² ∫ a²`, and `ε` is arbitrary. By hypoellipticity the same holds for
 square-integrable functions that solve the equation weakly.
 
 ## Main results
 
-* `TauCeti.Manifold.neg_inner_mgradient_sq_mul_le`: the pointwise estimate.
 * `TauCeti.Manifold.eq_zero_of_memLp_of_laplaceBeltrami_eq_const_mul`: the statement for `C²`
   functions.
 * `TauCeti.Manifold.ae_eq_zero_of_integral_neg_laplaceBeltrami_add_mul_smul_eq_zero`: the statement
@@ -47,35 +47,6 @@ open Bundle MeasureTheory Set
 open scoped ContDiff InnerProductSpace Manifold Topology
 
 namespace TauCeti.Manifold
-
-section Pointwise
-
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
-  {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I 1 M]
-  [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
-
-/-- **The pointwise estimate behind the cutoff argument**: `-⟨∇(χ² a), ∇a⟩ ≤ |∇χ|² a²`. It is the
-inequality `0 ≤ |χ ∇a + a ∇χ|²`. -/
-theorem neg_inner_mgradient_sq_mul_le {χ a : M → ℝ} {x : M} (hχ : MDifferentiableAt I 𝓘(ℝ) χ x) :
-    -⟪mgradient I ((fun y ↦ χ y ^ 2) * a) x, mgradient I a x⟫_ℝ ≤
-      ‖mgradient I χ x‖ ^ 2 * a x ^ 2 := by
-  by_cases ha : MDifferentiableAt I 𝓘(ℝ) a x
-  · have hsq := real_inner_self_nonneg (x := χ x • mgradient I a x + a x • mgradient I χ x)
-    have hgrad : mgradient I ((fun y ↦ χ y ^ 2) * a) x = χ x ^ 2 • mgradient I a x +
-        a x • (2 * χ x) • mgradient I χ x := by
-      rw [← hχ.mgradient_sq_apply]
-      exact mgradient_mul_apply (hχ.pow 2) ha
-    rw [hgrad]
-    simp only [inner_add_left, inner_add_right, real_inner_smul_left, real_inner_smul_right,
-      real_inner_comm (mgradient I a x) (mgradient I χ x), real_inner_self_eq_norm_sq,
-      norm_smul, mul_pow, Real.norm_eq_abs, sq_abs] at hsq ⊢
-    linarith
-  · rw [mgradient_eq_zero_iff.2 (mvfderiv_zero_of_not_mdifferentiableAt ha), inner_zero_right,
-      neg_zero]
-    positivity
-
-end Pointwise
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
@@ -223,7 +194,7 @@ theorem ae_eq_zero_of_integral_neg_laplaceBeltrami_add_mul_smul_eq_zero {lam : �
     simpa only [map_smul, smul_eq_mul, hgzero Φ hΦ hΦc, map_zero] using
       L.integral_comp_comm (hgint Φ hΦ hΦc)
   refine hug.trans (.of_forall fun x ↦ Complex.ext ?_ ?_)
-  · exact congrFun (hpart Complex.reCLM) x
-  · exact congrFun (hpart Complex.imCLM) x
+  · simpa using congrFun (hpart Complex.reCLM) x
+  · simpa using congrFun (hpart Complex.imCLM) x
 
 end TauCeti.Manifold

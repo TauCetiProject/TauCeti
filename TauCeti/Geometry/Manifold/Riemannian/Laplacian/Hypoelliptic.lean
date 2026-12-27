@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.Riemannian.Laplacian
 public import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Volume
 import TauCeti.Analysis.Calculus.BumpFunction.FiniteDimension
 import TauCeti.Analysis.Distribution.WaveFrontSet.DivergenceForm
+import TauCeti.Analysis.Sobolev.WeakDeriv.Basic
 import TauCeti.Geometry.Manifold.ContMDiff.LocalRepresentative
 import TauCeti.Geometry.Manifold.Riemannian.Laplacian.Chart.DivergenceForm
 import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Chart.EuclideanCoordinates
@@ -39,7 +40,7 @@ by the elliptic regularity of the wave front set
 
 public section
 
-open Bundle Filter MeasureTheory Metric Module Set TauCeti TauCeti.Manifold TopologicalSpace
+open Bundle Filter MeasureTheory Module Set TauCeti TauCeti.Manifold TopologicalSpace
 open scoped ContDiff Distributions InnerProductSpace Manifold Matrix Topology
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
@@ -47,20 +48,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
 
 namespace TauCeti.Manifold
-
-/-- Every point `p` has a coordinate ball `Ω` with compact closure in the chart target. -/
-private theorem exists_opens_closure_subset_target [I.Boundaryless] (p : M) :
-    ∃ Ω : Opens (EuclideanSpace ℝ (Fin (finrank ℝ E))),
-      (finBasis ℝ E).euclideanEquivL (extChartAt I p p) ∈ Ω ∧
-        ∃ K : Set (EuclideanSpace ℝ (Fin (finrank ℝ E))), IsCompact K ∧ (Ω : Set _) ⊆ K ∧
-          MapsTo (finBasis ℝ E).euclideanEquivL.symm K (extChartAt I p).target := by
-  let e := (finBasis ℝ E).euclideanEquivL
-  have hopen : IsOpen (e.symm ⁻¹' (extChartAt I p).target) :=
-    (isOpen_extChartAt_target p).preimage e.symm.continuous
-  obtain ⟨r, hr, hball⟩ := nhds_basis_closedBall.mem_iff.1 (hopen.mem_nhds
-    (show e (extChartAt I p p) ∈ _ by simp [e]))
-  exact ⟨⟨ball _ r, isOpen_ball⟩, mem_ball_self hr, closedBall _ r, isCompact_closedBall _ r,
-    ball_subset_closedBall, hball⟩
 
 /-- The coefficient matrix of the Laplacian in a chart is positive definite, as a statement about
 the quadratic form `∑ i, ∑ j, A i j ξ i ξ j`. -/
@@ -110,15 +97,11 @@ private theorem integral_divergenceForm_smul_comp_chartInvMap (p : M)
   obtain ⟨Φ, hΦ, hΦc, hΦs, hΦφ⟩ := exists_contMDiff_eq_testFunction_chartInvMap (I := I) p hΩt φ
   have hΦ0 (x : M) (hx : x ∉ chartSet (I := I) p Ω) : Φ x = 0 :=
     image_eq_zero_of_notMem_tsupport fun h ↦ hx (hΦs h)
-  have hsupp (θ : 𝓓(Ω, ℝ)) (w : EuclideanSpace ℝ (Fin (finrank ℝ E)) → ℂ) :
-      ∫ y, θ y • w y = ∫ y in (Ω : Set _), θ y • w y :=
-    (setIntegral_eq_integral_of_forall_compl_eq_zero fun y hy ↦ by
-      rw [image_eq_zero_of_notMem_tsupport fun h ↦ hy (θ.tsupport_subset h), zero_smul]).symm
-  have hΔ := eqOn_chartWeighted_neg_laplaceBeltrami_divergenceForm p hΩt ha haΩ hΦ hΦφ
+  have hΔ := eqOn_chartWeighted_neg_laplaceBeltrami_divergenceForm p hΩt ha haΩ hΦφ
   calc ∫ y, TestFunction.divergenceFormCLM Ω (EuclideanSpace.basisFun _ ℝ) a W φ y • u (ψ y)
       = ∫ y in (Ω : Set _), ρ y • ((-laplaceBeltrami I Φ (ψ y) + V (ψ y) * Φ (ψ y)) •
           u (ψ y)) := by
-        rw [hsupp]
+        rw [← setIntegral_smul_eq_integral_smul]
         refine setIntegral_congr_fun Ω.isOpen.measurableSet fun y hy ↦ ?_
         have hΔy := hΔ hy
         rw [chartWeighted_apply] at hΔy
@@ -136,7 +119,7 @@ private theorem integral_divergenceForm_smul_comp_chartInvMap (p : M)
         integral_riemannianVolume_eq_setIntegral_smul p hΩt (h := fun x ↦ Φ x • f x) fun x hx ↦ by
           rw [hΦ0 x hx, zero_smul]
     _ = ∫ y, φ y • (ρ y • f (ψ y)) := by
-        rw [hsupp]
+        rw [← setIntegral_smul_eq_integral_smul]
         refine setIntegral_congr_fun Ω.isOpen.measurableSet fun y hy ↦ ?_
         simp only [ψ, hΦφ y hy, smul_comm (ρ y)]
 
@@ -155,7 +138,8 @@ theorem _root_.MeasureTheory.LocallyIntegrable.exists_contMDiff_ae_eq_of_neg_lap
     IsContMDiffRiemannianBundle.of_le (n := ∞) (by exact_mod_cast le_top)
   have : IsManifold I (∞ + 1) M := by simpa using ‹IsManifold I ∞ M›
   refine exists_contMDiff_ae_eq_of_locally fun p ↦ ?_
-  obtain ⟨Ω, hpΩ, K, hK, hΩK, hKt⟩ := exists_opens_closure_subset_target (I := I) p
+  obtain ⟨Ω, hpΩ, K, hK, hΩK, hKt⟩ :=
+    exists_opens_subset_isCompact_mapsTo_extChartAt_target (I := I) p
   have hΩt : MapsTo (finBasis ℝ E).euclideanEquivL.symm Ω (extChartAt I p).target :=
     hKt.mono_left hΩK
   let ψ := chartInvMap (I := I) p
