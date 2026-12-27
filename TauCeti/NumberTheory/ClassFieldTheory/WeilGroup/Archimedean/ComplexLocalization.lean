@@ -9,6 +9,7 @@ public import TauCeti.Analysis.SpecialFunctions.Complex.ArchimedeanCharacter
 public import TauCeti.NumberTheory.ClassFieldTheory.WeilGroup.Archimedean.Artin.Map
 
 import Mathlib.Analysis.Complex.Polynomial.Basic
+import TauCeti.Algebra.Group.Hom.Instances
 
 /-!
 # Arithmetic localization of complex characters
@@ -39,19 +40,14 @@ theorem complexUnitsCharacter_localWeilArtinEquiv_symm_eq_map_conj_iff (s : ℂ)
 
 /-- A monoid homomorphism agrees with its arithmetic localization precisely when it is
 trivial, since every nonzero complex number is a square. -/
-theorem forall_apply_localWeilArtinEquiv_symm_eq_iff {G : Type*} [Monoid G] (χ : ℂˣ →* G) :
+theorem forall_apply_localWeilArtinEquiv_symm_eq_iff {G : Type*} [MulOneClass G] (χ : ℂˣ →* G) :
     (∀ w : WeilGroupComplex, χ (localWeilArtinEquiv.symm w) = χ w) ↔ χ = 1 := by
-  constructor
-  · intro h
-    ext w
-    obtain ⟨z, hz⟩ := IsAlgClosed.exists_pow_nat_eq (w : ℂ) zero_lt_two
-    obtain ⟨u, hu⟩ := (exists_unit_eq_pow_iff (a := w) (n := 2)).mpr ⟨z, hz.symm⟩
-    rw [hu, sq, map_mul, one_apply]
-    calc
-      χ u * χ u = χ (localWeilArtinEquiv.symm u) * χ u := congrArg (· * χ u) (h u).symm
-      _ = 1 := by rw [localWeilArtinEquiv_symm_apply, ← map_mul, inv_mul_cancel, map_one]
-  · rintro rfl w
-    simp
+  simp only [localWeilArtinEquiv_symm_apply]
+  apply MonoidHom.forall_apply_inv_eq_iff_eq_one
+  intro w
+  obtain ⟨z, hz⟩ := IsAlgClosed.exists_pow_nat_eq (w : ℂ) zero_lt_two
+  obtain ⟨u, hu⟩ := (exists_unit_eq_pow_iff (a := w) (n := 2)).mpr ⟨z, hz.symm⟩
+  exact ⟨u, hu.trans (sq u)⟩
 
 /-- The infinity type `(z / conj z)^k` of a conjugate self-dual character localizes with
 exponent `-k` at a complex place. -/
