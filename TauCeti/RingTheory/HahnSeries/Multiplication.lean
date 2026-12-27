@@ -69,8 +69,7 @@ The sum of the lower bounds bounds the support of the product
 and `HahnSeries.coeff_pow_nsmul_of_forall_le` give the corresponding bound and coefficient.
 `HahnSeries.zero_le_orderTop_single` and `HahnSeries.zero_le_orderTop_one` record that monomials
 of nonnegative exponent, and in particular the constant `1`, have nonnegative order.
-`HahnSeries.smul_single` and `HahnSeries.prod_single` compute scalar multiples and finite products
-of monomials.
+`HahnSeries.prod_single` computes finite products of monomials.
 `HahnSeries.commute_C_iff` characterizes when a Hahn series commutes with a constant series `C c`:
 each coefficient commutes with `c`. The constant series embed a commutative algebra `A` into its
 Hahn series, as algebras over any base ring of `A` (`HahnSeries.isScalarTower_toAlgHom_injective`).
@@ -440,14 +439,9 @@ noncomputable instance invertibleOfNat [NonAssocSemiring R] (n : ℕ) [n.AtLeast
 theorem invOf_ofNat [NonAssocSemiring R] (n : ℕ) [n.AtLeastTwo] [Invertible (ofNat(n) : R)] :
     ⅟(ofNat(n) : HahnSeries Γ R) = C ⅟(ofNat(n) : R) := (rfl)
 
-/-- Coefficientwise scalar multiplication of a monomial acts on its coefficient. -/
-theorem smul_single {Γ R V : Type*} [PartialOrder Γ] [Zero V] [SMulZeroClass R V] (r : R) (a : Γ)
-    (v : V) : r • single a v = single a (r • v) := by
-  ext b
-  by_cases h : b = a <;> simp [h]
-
 /-- A product of monomials is the monomial of the sum of the exponents and the product of the
 coefficients. -/
+@[simp]
 theorem prod_single [CommSemiring R] {ι : Type*} (s : Finset ι) (a : ι → Γ) (r : ι → R) :
     ∏ i ∈ s, single (a i) (r i) = single (∑ i ∈ s, a i) (∏ i ∈ s, r i) := by
   classical

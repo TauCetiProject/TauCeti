@@ -11,6 +11,7 @@ import TauCeti.AlgebraicGeometry.AffineGrassmannian.Schubert.RootCurve
 import TauCeti.Algebra.Order.BigOperators.Majorization.SubsetSum
 import TauCeti.LinearAlgebra.Determinant.Basic
 import TauCeti.LinearAlgebra.Matrix.Adjugate.Basic
+import TauCeti.RingTheory.HahnSeries.Addition
 import TauCeti.RingTheory.Polynomial.Nilpotent
 
 /-!
@@ -44,11 +45,12 @@ Let `s > 0`.
 * A monomial `X^(-s)` can only occur in the entry `(i, j)` with `i ≠ j` if `λ` stays majorized by
   `μ` after the amount `s` is moved from `λⱼ` to `λᵢ`. In this case `X^(-s) Eᵢⱼ` is the tangent
   vector of a root curve.
-* For the diagonal entries, conjugating `X^(-s) Eᵢⱼ` by the constant matrix `1 + Eⱼᵢ` shows that
-  `X^(-s) (Eⱼⱼ - Eᵢᵢ)` lies in the span, for each such pair. The minors impose that the sum of the
-  coefficients over certain subsets of the indices vanishes, and an exchange argument for subset
-  sums (`TauCeti.sum_eq_zero_of_forall_lt_sum`) then writes the diagonal part as a combination of
-  these matrices for adjacent indices.
+* For the diagonal entries, suppose that `λⱼ ≤ λᵢ` and that both `X^(-s) Eᵢⱼ` and `X^(-s) Eⱼᵢ` are
+  tangent vectors of root curves. Conjugating the first one by the constant matrix `1 + Eⱼᵢ` gives
+  `X^(-s) (Eᵢⱼ + Eⱼⱼ - Eᵢᵢ - Eⱼᵢ)`, so `X^(-s) (Eⱼⱼ - Eᵢᵢ)` lies in the span. The minors impose that
+  the sum of the coefficients over certain subsets of the indices vanishes, and an exchange argument
+  for subset sums (`TauCeti.sum_eq_zero_of_forall_lt_sum`) then writes the diagonal part as a
+  combination of these matrices for adjacent indices.
 
 ## Main definitions
 
@@ -75,7 +77,7 @@ Let `s > 0`.
 
 public section
 
-open CategoryTheory Matrix TauCeti.ProjectiveLattice Finset
+open CategoryTheory CommAlgCat Matrix TauCeti.ProjectiveLattice Finset
 open TauCeti.LaurentSeries (lattice unitX)
 open scoped LaurentSeries PowerSeries
 
@@ -134,14 +136,7 @@ theorem latticeDeformation_mem_minorBoundedLatticeSubfunctor_iff
       have := h n _ (fun s hs ↦ by rw [(card_eq_iff_eq_univ s).mp (by simpa)]) id v hv
       rw [LaurentSeries.mem_lattice_iff_mem_span_singleton] at this
       rw [Submodule.mem_comap, LinearMap.mulLeft_apply]
-      convert this using 1
-      have hsum := Matrix.sum_det_updateRow_eq_trace_adjugate_mul (of v) (of v * Nᵀ)
-      rw [← mul_assoc, adjugate_mul, smul_mul, one_mul, trace_smul, trace_transpose, smul_eq_mul,
-        mul_comm] at hsum
-      refine hsum.symm.trans (sum_congr rfl fun a _ ↦ ?_)
-      congr 2
-      ext1 b
-      simp [Matrix.mul_apply, mulVec, dotProduct, mul_comm]
+      exact (sum_det_updateRow_mulVec (of v) N).subst this
     have h0 : -N.trace ∈ lattice A A 0 := by
       have h1 := LaurentSeries.mem_lattice_iff_mem_span_singleton.mpr (htr hΛ'.2)
       have h2 := LaurentSeries.mul_mem_lattice h1
@@ -158,7 +153,7 @@ theorem latticeDeformation_mem_minorBoundedLatticeSubfunctor_iff
         ((minorBoundedLatticeSubfunctor R n μ).map (toDualNumber A) hΛ)).2
     have h3 := Submodule.smul_mem _ p h2
     rw [Algebra.smul_def, _root_.LaurentSeries.coe_algebraMap, hp] at h3
-    simpa [dualSeries_def] using h3
+    simpa using h3
 
 /-- **The tangent matrices of the minor bound form a submodule**: every linear combination of them
 is again one. -/
@@ -205,14 +200,14 @@ def curveTangentMatrices (F : Subfunctor (latticeFunctor R n))
     (Λ : (latticeFunctor R n).obj (.of R R)) : Set (Matrix (Fin n) (Fin n) R⸨X⸩) :=
   {N | ∃ c : forget (CommAlgCat.{u} R) ⟶ latticeFunctor R n,
     (∀ (A : CommAlgCat.{u} R) (a : A), c.app A a ∈ F.obj A) ∧ c.app (.of R R) (0 : R) = Λ ∧
-      c.app (dualNumber (.of R R)) (eps _) = latticeDeformation Λ N}
+      c.app (dualNumber (.of R R)) (dualNumberEps _) = latticeDeformation Λ N}
 
 /-- Membership in the set of tangent matrices of curves. -/
 theorem mem_curveTangentMatrices {F : Subfunctor (latticeFunctor R n)}
     {Λ : (latticeFunctor R n).obj (.of R R)} {N : Matrix (Fin n) (Fin n) R⸨X⸩} :
     N ∈ curveTangentMatrices F Λ ↔ ∃ c : forget (CommAlgCat.{u} R) ⟶ latticeFunctor R n,
       (∀ (A : CommAlgCat.{u} R) (a : A), c.app A a ∈ F.obj A) ∧ c.app (.of R R) (0 : R) = Λ ∧
-        c.app (dualNumber (.of R R)) (eps _) = latticeDeformation Λ N :=
+        c.app (dualNumber (.of R R)) (dualNumberEps _) = latticeDeformation Λ N :=
   Iff.rfl
 
 /-- Tangent matrices of curves in `F` are tangent matrices of `F`. -/
@@ -255,8 +250,9 @@ noncomputable def constantCurve (Λ : (latticeFunctor R n).obj (.of R R)) :
     exact congrArg (latticeMap n · Λ) (CommAlgCat.hom_ext (Subsingleton.elim _ _))
 
 /-- The value of the constant curve on `A`-points is the base change of `Λ` to `A`. -/
+@[simp]
 theorem constantCurve_app (Λ : (latticeFunctor R n).obj (.of R R)) (A : CommAlgCat.{u} R) (a : A) :
-    (constantCurve Λ).app A a = latticeMap n (CommAlgCat.ofHom (Algebra.ofId R A)) Λ := (rfl)
+    dsimp% (constantCurve Λ).app A a = latticeMap n (CommAlgCat.ofHom (Algebra.ofId R A)) Λ := (rfl)
 
 /-- A matrix which maps `Λ` to itself is the tangent matrix of the constant curve. -/
 theorem mem_curveTangentMatrices_of_forall_mulVec_mem {F : Subfunctor (latticeFunctor R n)}
@@ -269,7 +265,7 @@ theorem mem_curveTangentMatrices_of_forall_mulVec_mem {F : Subfunctor (latticeFu
     exact (congrArg (latticeMap n · Λ) h).trans (latticeMap_id n Λ)
   · have h : latticeDeformation Λ N = latticeDeformation Λ 0 :=
       latticeDeformation_eq_latticeDeformation_iff.mpr (by simpa using hN)
-    rw [h, latticeDeformation_def, oneAddLoop_zero, one_smul, constantCurve_app]
+    rw [h, latticeDeformation_zero, constantCurve_app]
     exact congrArg (latticeMap n · _) (CommAlgCat.hom_ext (Subsingleton.elim _ _))
 
 /-- If translation by `g ∈ GLₙ(R⸨X⸩)` preserves `F`, then conjugation by `g` carries the tangent
@@ -501,13 +497,16 @@ private theorem single_mem_curveSpan (hlam : Majorizes lam μ) (hij : i ≠ j) {
         latticeMap_diagonal]
       congr 1
       ext1
-      rw [coe_transvectionUnit_eq_one_add_single, coe_oneAddLoop]
-      congr 1
-      ext i' j' : 2
-      by_cases h : i = i' ∧ j = j' <;> simp [h]
+      ext i' j' : 1
+      rw [coe_transvectionUnit_eq_one_add_single, oneAddLoop_apply, dualSeries_eq_add_single_mul]
+      rcases eq_or_ne i' j' with rfl | h'
+      · have h : ¬(i = i' ∧ j = i') := fun h ↦ hij (h.1.trans h.2.symm)
+        simp [h]
+      · by_cases h : i = i' ∧ j = j' <;> simp [h, h']
 
 /-- **The diagonal directions.** Conjugating `x Eᵢⱼ` by the constant matrix `1 + Eⱼᵢ`, which
-preserves the lattice, gives `x (Eⱼⱼ - Eᵢᵢ)`. -/
+preserves the lattice if `λⱼ ≤ λᵢ`, gives `x Eᵢⱼ + x (Eⱼⱼ - Eᵢᵢ) - x Eⱼᵢ`. So if both `x Eᵢⱼ` and
+`x Eⱼᵢ` lie in the span, then `x (Eⱼⱼ - Eᵢᵢ)` does. -/
 private theorem single_sub_single_mem_curveSpan (hij : i ≠ j) (hle : lam j ≤ lam i) {x : k⸨X⸩}
     (hx : Matrix.single i j x ∈ curveSpan (k := k) μ lam)
     (hx' : Matrix.single j i x ∈ curveSpan (k := k) μ lam) :
@@ -569,7 +568,7 @@ private theorem diagonal_single_eq_sum {l : ℤ} {c : Fin (n + 1) → k} {d : Fi
       ext1 j
       rcases eq_or_ne j i with rfl | hl <;> simp [*]
     refine (congrArg Matrix.diagonal h).trans ?_
-    rw [Matrix.diagonal_single, Matrix.smul_single, HahnSeries.smul_single, smul_eq_mul, mul_one]
+    rw [Matrix.diagonal_single, Matrix.smul_single, ← hahnSeries_single_smul, smul_eq_mul, mul_one]
   refine (congrArg L hc).trans ?_
   simp only [map_sum, map_sub, hL, smul_sub]
 
@@ -672,7 +671,7 @@ private theorem mem_curveSpan (hlam : Majorizes lam μ) (hmono : Monotone lam)
         hlam.robinHood_of_forall_exists_sum_le hs.le fun t hj hi ↦
           exists_sum_le_of_coeff_ne_zero (A := .of k k)
             (fun m hm ↦ mul_single_mem_lattice_of_ne hN hlam hj hi hm) h0
-    simpa only [Matrix.smul_single, HahnSeries.smul_single, smul_eq_mul, mul_one] using
+    simpa only [Matrix.smul_single, ← hahnSeries_single_smul, smul_eq_mul, mul_one] using
       Submodule.smul_mem _ ((N i j).coeff (-s)) hdir
 
 /-- **Curves in `Gr_{≤μ}` span the tangent space given by the bound on minors.** Let `Λ` be a point
@@ -683,11 +682,13 @@ theorem span_curveTangentMatrices_schubertLatticeSubfunctor
     (hΛ : Λ ∈ (schubertLatticeSubfunctor k n μ).obj (.of k k)) :
     (Submodule.span k (curveTangentMatrices (schubertLatticeSubfunctor k n μ) Λ) : Set _) =
       tangentMatrices (minorBoundedLatticeSubfunctor k n μ) Λ := by
-  have hΛ' := mem_minorBoundedLatticeSubfunctor_iff_mem_schubertLatticeSubfunctor.mpr hΛ
+  have hΛ' :=
+    mem_minorBoundedLatticeSubfunctor_iff_mem_schubertLatticeSubfunctor_of_isReduced.mpr hΛ
   apply Set.Subset.antisymm
   · rw [← span_tangentMatrices_minorBoundedLatticeSubfunctor hΛ', SetLike.coe_subset_coe,
       curveTangentMatrices_congr (G := minorBoundedLatticeSubfunctor k n μ) fun A _ ↦
-        Set.ext fun _ ↦ mem_minorBoundedLatticeSubfunctor_iff_of_isReduced.symm]
+        Set.ext fun _ ↦
+          mem_minorBoundedLatticeSubfunctor_iff_mem_schubertLatticeSubfunctor_of_isReduced.symm]
     exact Submodule.span_mono (curveTangentMatrices_subset _ Λ)
   · -- Translate `Λ` to a diagonal lattice with monotone exponents.
     obtain ⟨ν, hν⟩ := exists_mem_schubertCellLatticeSubfunctor Λ
@@ -721,7 +722,7 @@ theorem span_curveTangentMatrices_of_le {F : Subfunctor (latticeFunctor k n)}
         tangentMatrices (minorBoundedLatticeSubfunctor k n μ) Λ := by
   have hΛ' : Λ ∈ (minorBoundedLatticeSubfunctor k n μ).obj (.of k k) := hF _ hΛ
   have h := span_curveTangentMatrices_schubertLatticeSubfunctor
-    (mem_minorBoundedLatticeSubfunctor_iff_mem_schubertLatticeSubfunctor.mp hΛ')
+    (mem_minorBoundedLatticeSubfunctor_iff_mem_schubertLatticeSubfunctor_of_isReduced.mp hΛ')
   rw [← curveTangentMatrices_congr hred] at h
   have hle : Submodule.span k (curveTangentMatrices F Λ) ≤ Submodule.span k (tangentMatrices F Λ) :=
     Submodule.span_mono (curveTangentMatrices_subset F Λ)

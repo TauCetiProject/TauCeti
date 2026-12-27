@@ -25,9 +25,9 @@ satisfies the *bound on minors* given by `μ` when
   `X^(∑ i, μ i)`, so that together with the first condition it is `X^(∑ i, μ i) A⟦X⟧`.
 
 The first condition is the bound on the pole order of a loop in the exterior powers of the standard
-representation, and the second one fixes its determinant. In the work of Finkelberg and Mirković
-such conditions are imposed for all representations of the group; only the exterior powers appear in
-the definition given here.
+representation, and the second one fixes its determinant. Finkelberg and Mirković describe the
+closures of the orbits of the positive loop group by such conditions for all irreducible
+representations of the group; only the exterior powers appear in the definition given here.
 
 The bound on minors is stronger than the condition that defines `Gr_{≤μ}`, and the two agree on
 reduced test rings. They differ in general on nonreduced ones, and it is the bound on minors that
@@ -49,11 +49,15 @@ representable.
 * `TauCeti.AffineGrassmannian.map_smul_mem_minorBoundedLatticeSubfunctor_iff`: stability under the
   positive loop group.
 * `TauCeti.AffineGrassmannian.minorBoundedLatticeSubfunctor_le`,
-  `TauCeti.AffineGrassmannian.mem_minorBoundedLatticeSubfunctor_iff_of_isReduced`: the comparison
-  with `Gr_{≤μ}`.
+  `TauCeti.AffineGrassmannian.mem_minorBoundedLatticeSubfunctor_iff_mem_schubertLatticeSubfunctor_of_isReduced`:
+  the comparison with `Gr_{≤μ}`.
 
 ## References
 
+* M. Finkelberg and I. Mirković, *Semi-infinite flags. I. Case of global curve `P¹`*, in
+  *Differential Topology, Infinite-Dimensional Lie Algebras, and Applications*, Amer. Math. Soc.
+  Transl. Ser. 2, 194 (1999), 81–112, §§10.2–10.3, for the bounds in all irreducible
+  representations.
 * M. Kisin, G. Pappas and R. Zhou, *Integral models of Shimura varieties with parahoric level
   structure, II*, Forum Math. Pi 14 (2026), e14, §4.2, for bounds of this kind on affine Schubert
   varieties.
@@ -278,8 +282,10 @@ section Field
 
 variable {k : Type u} [Field k] [Algebra R k] {Λ : (latticeFunctor R n).obj (.of R k)}
 
-/-- The lattices with minors bounded by `μ` over a field are the points of `Gr_{≤μ}`. -/
-theorem mem_minorBoundedLatticeSubfunctor_iff_mem_schubertLatticeSubfunctor :
+/-- The lattices with minors bounded by `μ` over a field are the points of `Gr_{≤μ}`. This is the
+special case of `mem_minorBoundedLatticeSubfunctor_iff_mem_schubertLatticeSubfunctor_of_isReduced`
+from which the general one is deduced. -/
+private theorem mem_minorBoundedLatticeSubfunctor_iff_mem_schubertLatticeSubfunctor_of_field :
     Λ ∈ (minorBoundedLatticeSubfunctor R n μ).obj (.of R k) ↔
       Λ ∈ (schubertLatticeSubfunctor R n μ).obj (.of R k) := by
   obtain ⟨ν, hν⟩ := exists_mem_schubertCellLatticeSubfunctor Λ
@@ -322,7 +328,7 @@ theorem minorBoundedLatticeSubfunctor_le :
     minorBoundedLatticeSubfunctor R n μ ≤ schubertLatticeSubfunctor R n μ :=
   fun _ _ hΛ ↦ mem_schubertLatticeSubfunctor.mpr fun _ _ _ f ↦
     mem_schubertLatticeSubfunctor_iff_hasRelativePositionLE.mp <|
-    mem_minorBoundedLatticeSubfunctor_iff_mem_schubertLatticeSubfunctor.mp <|
+    mem_minorBoundedLatticeSubfunctor_iff_mem_schubertLatticeSubfunctor_of_field.mp <|
       (minorBoundedLatticeSubfunctor R n μ).map f hΛ
 
 /-- Over a reduced ring, the bound on the minors of a lattice can be checked on fields. -/
@@ -382,13 +388,14 @@ private theorem single_mem_detSpan_of_forall_field [IsReduced A]
   simp [LaurentSeries.single_mem_lattice_iff] at h'
 
 /-- **Over a reduced ring the bound on minors defines the points of `Gr_{≤μ}`.** -/
-theorem mem_minorBoundedLatticeSubfunctor_iff_of_isReduced [IsReduced A] :
+theorem mem_minorBoundedLatticeSubfunctor_iff_mem_schubertLatticeSubfunctor_of_isReduced
+    [IsReduced A] :
     Λ ∈ (minorBoundedLatticeSubfunctor R n μ).obj A ↔
       Λ ∈ (schubertLatticeSubfunctor R n μ).obj A := by
   refine ⟨fun h ↦ minorBoundedLatticeSubfunctor_le _ h, fun h ↦ ?_⟩
   have hK {K : Type u} [Field K] [Algebra R K] (φ : A ⟶ .of R K) :
       latticeMap n φ Λ ∈ (minorBoundedLatticeSubfunctor R n μ).obj (.of R K) :=
-    mem_minorBoundedLatticeSubfunctor_iff_mem_schubertLatticeSubfunctor.mpr
+    mem_minorBoundedLatticeSubfunctor_iff_mem_schubertLatticeSubfunctor_of_field.mpr
       ((schubertLatticeSubfunctor R n μ).map φ h)
   exact ⟨fun _ _ hm f _ hv ↦ det_mem_lattice_of_forall_field hK hm f hv,
     single_mem_detSpan_of_forall_field hK⟩

@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Category.CommAlgCat.Basic
 public import Mathlib.Algebra.TrivSqZeroExt.Basic
 public import TauCeti.Algebra.DualNumber.Map
+import Mathlib.RingTheory.DualNumber
 
 /-!
 # Trivial square-zero extensions in `CommAlgCat`
@@ -33,6 +34,9 @@ projection `A ⊕ M → A`, the inclusion `A → A ⊕ M` and the morphism `A �
   fold map and multiplication of `ε` by a scalar.
 * `CommAlgCat.dualNumberFunctor`, `CommAlgCat.dualNumberFunctorFst`: the dual-number functor
   `A ↦ A[ε]` and its natural projection to the identity.
+* `CommAlgCat.dualNumber A`: the object `A[ε]` as an irreducible definition, with the isomorphism
+  `CommAlgCat.dualNumberEquiv` to `DualNumber A`, the morphisms `CommAlgCat.toDualNumber` and
+  `CommAlgCat.ofDualNumber`, and the element `CommAlgCat.dualNumberEps`.
 -/
 
 public section
@@ -285,6 +289,95 @@ variable (R) in
 noncomputable def dualNumberFunctorFst : dualNumberFunctor R ⟶ 𝟭 (CommAlgCat.{u} R) where
   app A := sqZeroExtFst A A
   naturality _ _ φ := dualNumberBaseChange_fst φ
+
+/-! ### The dual numbers as an irreducible object -/
+
+/-- The dual numbers `A[ε]` over a commutative `R`-algebra `A`, as an object of the category of
+commutative `R`-algebras. This is `CommAlgCat.sqZeroExt A A`, but it is not reducible, so that
+constructions over a general commutative algebra apply to `A[ε]` without instance search unfolding
+the dual numbers. The isomorphism with `DualNumber A` is `CommAlgCat.dualNumberEquiv`. -/
+noncomputable def dualNumber (A : CommAlgCat.{u} R) : CommAlgCat.{u} R :=
+  sqZeroExt A A
+
+variable (A) in
+/-- The isomorphism of the object `CommAlgCat.dualNumber A` with the algebra of dual numbers. -/
+noncomputable def dualNumberEquiv : dualNumber A ≃ₐ[R] DualNumber A :=
+  AlgEquiv.refl
+
+variable (A) in
+/-- The inclusion of `A` in its dual numbers, as a morphism of algebras. -/
+noncomputable def toDualNumber : A ⟶ dualNumber A :=
+  sqZeroExtInl A A
+
+variable (A) in
+/-- The reduction of the dual numbers modulo `ε`, as a morphism of algebras. -/
+noncomputable def ofDualNumber : dualNumber A ⟶ A :=
+  sqZeroExtFst A A
+
+/-- The element `ε` of the object `CommAlgCat.dualNumber A`. -/
+noncomputable def dualNumberEps (A : CommAlgCat.{u} R) : dualNumber A :=
+  (dualNumberEquiv A).symm DualNumber.eps
+
+-- The next three lemmas hold by definition; later proofs only use them and not the definitions.
+
+/-- An element of `A` corresponds to a dual number without `ε`-coefficient. -/
+@[simp]
+lemma dualNumberEquiv_toDualNumber (a : A) :
+    dualNumberEquiv A ((toDualNumber A).hom a) = inl a := (rfl)
+
+/-- The element `ε` corresponds to `DualNumber.eps`. -/
+@[simp]
+lemma dualNumberEquiv_dualNumberEps : dualNumberEquiv A (dualNumberEps A) = DualNumber.eps :=
+  (dualNumberEquiv A).apply_symm_apply _
+
+/-- The reduction modulo `ε` is the first component. -/
+@[simp]
+lemma fst_dualNumberEquiv (z : dualNumber A) :
+    (dualNumberEquiv A z).fst = (ofDualNumber A).hom z := (rfl)
+
+/-- The inclusion of `A` in its dual numbers is a section of the reduction modulo `ε`. -/
+@[reassoc (attr := simp)]
+lemma toDualNumber_comp_ofDualNumber : toDualNumber A ≫ ofDualNumber A = 𝟙 A :=
+  sqZeroExtInl_fst
+
+variable (R) in
+/-- Over the base ring itself, the inclusion in the dual numbers is the structure map. -/
+lemma toDualNumber_hom_toRingHom_eq_algebraMap :
+    (toDualNumber (.of R R)).hom.toRingHom = algebraMap R (dualNumber (.of R R)) := (rfl)
+
+/-- `ε` has square zero. -/
+@[simp]
+lemma dualNumberEps_mul_dualNumberEps : dualNumberEps A * dualNumberEps A = 0 :=
+  (dualNumberEquiv A).injective (by simp)
+
+/-- The reduction modulo `ε` of an element of `A` is this element. -/
+@[simp]
+lemma ofDualNumber_toDualNumber (a : A) : (ofDualNumber A).hom ((toDualNumber A).hom a) = a := by
+  rw [← fst_dualNumberEquiv, dualNumberEquiv_toDualNumber, fst_inl]
+
+/-- The reduction modulo `ε` kills `ε`. -/
+@[simp]
+lemma ofDualNumber_dualNumberEps : (ofDualNumber A).hom (dualNumberEps A) = 0 := by
+  rw [← fst_dualNumberEquiv, dualNumberEquiv_dualNumberEps, DualNumber.fst_eps]
+
+/-- A dual number is the sum of its reduction and `ε` times its coefficient of `ε`. -/
+lemma toDualNumber_ofDualNumber_add (z : dualNumber A) :
+    (toDualNumber A).hom ((ofDualNumber A).hom z) +
+      dualNumberEps A * (toDualNumber A).hom (dualNumberEquiv A z).snd = z :=
+  (dualNumberEquiv A).injective (by ext <;> simp)
+
+/-- The elements `a` and `b` of `A` are determined by the dual number `a + ε b`. -/
+lemma toDualNumber_add_eps_mul_inj {a b a' b' : A} :
+    (toDualNumber A).hom a + dualNumberEps A * (toDualNumber A).hom b =
+      (toDualNumber A).hom a' + dualNumberEps A * (toDualNumber A).hom b' ↔ a = a' ∧ b = b' := by
+  simp [← (dualNumberEquiv A).injective.eq_iff, TrivSqZeroExt.ext_iff]
+
+/-- A dual number is killed by `ε` exactly when it is a multiple of `ε`. -/
+lemma dualNumberEps_mul_eq_zero_iff {z : dualNumber A} :
+    dualNumberEps A * z = 0 ↔ dualNumberEps A ∣ z := by
+  rw [← map_dvd_iff (dualNumberEquiv A), dualNumberEquiv_dualNumberEps,
+    ← DualNumber.fst_eq_zero_iff_eps_dvd, ← (dualNumberEquiv A).injective.eq_iff]
+  simp [TrivSqZeroExt.ext_iff]
 
 end DualNumber
 

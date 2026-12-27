@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Algebra.Category.CommAlgCat.TrivSqZeroExt
 public import TauCeti.AlgebraicGeometry.AffineGrassmannian.FunctorOfLattices
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.DualNumber
+public import TauCeti.RingTheory.HahnSeries.DualNumber
 public import TauCeti.RingTheory.LaurentSeries.Lattice
 import TauCeti.LinearAlgebra.Determinant.Basic
 
@@ -25,14 +27,15 @@ are projective, all lattices over `A[ε]` with reduction `Λ` are of this form. 
 tangent space of the lattice functor at `Λ` as the quotient of the matrices over `A⸨X⸩` by those
 which preserve `Λ`.
 
-The dual numbers enter as the object `TauCeti.AffineGrassmannian.dualNumber A` of the category of
-commutative `R`-algebras, on which the lattice functor is defined.
+The dual numbers enter as the object `CommAlgCat.dualNumber A` of the category of commutative
+`R`-algebras, on which the lattice functor is defined. The coordinates `x` and `y` come from the
+isomorphism `HahnSeries.dualNumberEquiv` between Laurent series over `A[ε]` and dual numbers over
+`A⸨X⸩`, and `1 + εN` from the matrix `TauCeti.firstOrderMatrix 1 N` over these dual numbers.
 
 ## Main definitions
 
-* `TauCeti.AffineGrassmannian.oneAddLoop φ he N`: the matrix `1 + eN` for a ring homomorphism
-  `φ : A → B` and an element `e` of `B` with `e * e = 0`.
 * `TauCeti.AffineGrassmannian.dualSeries x y`: the Laurent series `x + ε y`.
+* `TauCeti.AffineGrassmannian.oneAddLoop N`: the invertible matrix `1 + εN`.
 * `TauCeti.AffineGrassmannian.latticeDeformation Λ N`: the deformation `(1 + εN) Λ`.
 
 ## Main results
@@ -55,7 +58,7 @@ commutative `R`-algebras, on which the lattice functor is defined.
 
 public section
 
-open CategoryTheory Matrix TauCeti.ProjectiveLattice
+open CategoryTheory CommAlgCat Matrix TrivSqZeroExt TauCeti.ProjectiveLattice
 open TauCeti.LaurentSeries (lattice)
 open scoped LaurentSeries PowerSeries
 
@@ -63,228 +66,98 @@ namespace TauCeti.AffineGrassmannian
 
 universe u
 
-/-! ### The loops `1 + eN` -/
-
-section Loop
-
-variable {A B : Type*} [CommRing A] [CommRing B] (φ : A →+* B) {e : B} {n : ℕ}
-
-/-- The constant series `e` has square zero if `e` has. -/
-private theorem single_zero_mul_single_zero_eq_zero (he : e * e = 0) :
-    (HahnSeries.single 0 e * HahnSeries.single 0 e : B⸨X⸩) = 0 := by
-  rw [HahnSeries.single_mul_single, he, map_zero]
-
-/-- The product of two matrices divisible by `e` vanishes if `e` has square zero. -/
-private theorem single_smul_mul_single_smul (he : e * e = 0) (M M' : Matrix (Fin n) (Fin n) B⸨X⸩) :
-    ((HahnSeries.single 0 e : B⸨X⸩) • M) * ((HahnSeries.single 0 e : B⸨X⸩) • M') = 0 := by
-  rw [Matrix.smul_mul, Matrix.mul_smul, smul_smul, single_zero_mul_single_zero_eq_zero he,
-    zero_smul]
-
-/-- The invertible matrix `1 + eN` over `B⸨X⸩`, for a ring homomorphism `φ : A → B`, a matrix `N`
-over `A⸨X⸩` and an element `e` of `B` with `e * e = 0`. Its inverse is `1 - eN`. -/
-noncomputable def oneAddLoop (he : e * e = 0) (N : Matrix (Fin n) (Fin n) A⸨X⸩) :
-    GL (Fin n) B⸨X⸩ where
-  val := 1 + (HahnSeries.single 0 e : B⸨X⸩) • N.map (HahnSeries.mapRingHom φ)
-  inv := 1 - (HahnSeries.single 0 e : B⸨X⸩) • N.map (HahnSeries.mapRingHom φ)
-  val_inv := by
-    rw [add_mul, mul_sub, mul_sub, single_smul_mul_single_smul he]
-    simp
-  inv_val := by
-    rw [sub_mul, mul_add, mul_add, single_smul_mul_single_smul he]
-    simp
-
-variable (he : e * e = 0)
-
-/-- The underlying matrix of `oneAddLoop φ he N` is `1 + eN`. -/
-theorem coe_oneAddLoop (N : Matrix (Fin n) (Fin n) A⸨X⸩) :
-    (oneAddLoop φ he N : Matrix (Fin n) (Fin n) B⸨X⸩) =
-      1 + (HahnSeries.single 0 e : B⸨X⸩) • N.map (HahnSeries.mapRingHom φ) :=
-  (rfl)
-
-/-- The matrix `N = 0` gives the identity. -/
-@[simp]
-theorem oneAddLoop_zero : oneAddLoop φ he (0 : Matrix (Fin n) (Fin n) A⸨X⸩) = 1 := by
-  ext1
-  simp [coe_oneAddLoop]
-
-/-- `1 + e(N + N')` is the product of `1 + eN` and `1 + eN'`. -/
-theorem oneAddLoop_add (N N' : Matrix (Fin n) (Fin n) A⸨X⸩) :
-    oneAddLoop φ he (N + N') = oneAddLoop φ he N * oneAddLoop φ he N' := by
-  ext1
-  rw [Units.val_mul, coe_oneAddLoop, coe_oneAddLoop, coe_oneAddLoop,
-    Matrix.map_add _ (map_add _), smul_add, add_mul, mul_add, mul_add,
-    single_smul_mul_single_smul he, one_mul, mul_one, one_mul, add_zero, add_comm (_ • _),
-    add_assoc]
-
-/-- `1 - eN` is the inverse of `1 + eN`. -/
-theorem oneAddLoop_neg (N : Matrix (Fin n) (Fin n) A⸨X⸩) :
-    oneAddLoop φ he (-N) = (oneAddLoop φ he N)⁻¹ := by
-  rw [eq_inv_iff_mul_eq_one, ← oneAddLoop_add, neg_add_cancel, oneAddLoop_zero]
-
-/-- The determinant of `1 + eN` is `1 + e tr N`. -/
-theorem det_oneAddLoop (N : Matrix (Fin n) (Fin n) A⸨X⸩) :
-    (oneAddLoop φ he N : Matrix (Fin n) (Fin n) B⸨X⸩).det =
-      1 + HahnSeries.single 0 e * HahnSeries.mapRingHom φ N.trace := by
-  rw [coe_oneAddLoop, det_one_add_smul, sq, single_zero_mul_single_zero_eq_zero he, mul_zero,
-    add_zero, mul_comm, AddMonoidHom.map_trace]
-
-/-- A ring homomorphism which kills `e` maps `1 + eN` to the identity. -/
-theorem map_oneAddLoop_eq_one {C : Type*} [CommRing C] (ψ : B →+* C) (hψ : ψ e = 0)
-    (N : Matrix (Fin n) (Fin n) A⸨X⸩) :
-    GeneralLinearGroup.map (HahnSeries.mapRingHom ψ) (oneAddLoop φ he N) = 1 := by
-  ext i j : 2
-  rw [GeneralLinearGroup.map_apply, coe_oneAddLoop]
-  have hψ' : HahnSeries.mapRingHom ψ (HahnSeries.single (0 : ℤ) e) = 0 := by ext; simp [hψ]
-  rw [Matrix.add_apply, Matrix.smul_apply, smul_eq_mul, map_add, map_mul, hψ', zero_mul, add_zero,
-    Units.val_one, Matrix.one_apply, Matrix.one_apply]
-  split_ifs <;> simp
-
-/-- `1 + e g N g⁻¹` is the conjugate of `1 + eN` by the image of `g`. -/
-theorem oneAddLoop_conj (g : GL (Fin n) A⸨X⸩) (N : Matrix (Fin n) (Fin n) A⸨X⸩) :
-    oneAddLoop φ he ((g : Matrix (Fin n) (Fin n) A⸨X⸩) * N *
-        ((g⁻¹ : GL (Fin n) A⸨X⸩) : Matrix (Fin n) (Fin n) A⸨X⸩)) =
-      GeneralLinearGroup.map (HahnSeries.mapRingHom φ) g * oneAddLoop φ he N *
-        (GeneralLinearGroup.map (HahnSeries.mapRingHom φ) g)⁻¹ := by
-  rw [eq_mul_inv_iff_mul_eq]
-  ext1
-  have h (M : GL (Fin n) A⸨X⸩) : (GeneralLinearGroup.map
-      (HahnSeries.mapRingHom (Γ := ℤ) φ) M : Matrix (Fin n) (Fin n) B⸨X⸩) =
-        (M : Matrix (Fin n) (Fin n) A⸨X⸩).map (HahnSeries.mapRingHom φ) := by
-    ext1 i j
-    simp
-  rw [Units.val_mul, Units.val_mul, coe_oneAddLoop, coe_oneAddLoop, h, add_mul, one_mul,
-    mul_add, mul_one, Matrix.smul_mul, ← Matrix.map_mul, mul_assoc, Units.inv_mul, mul_one,
-    Matrix.mul_smul, ← Matrix.map_mul]
-
-/-- The matrix `1 + eN` maps the vector `v + e w` to `v + e (w + N v)`. -/
-theorem oneAddLoop_mulVec (N : Matrix (Fin n) (Fin n) A⸨X⸩) (v w : Fin n → A⸨X⸩) :
-    (oneAddLoop φ he N : Matrix (Fin n) (Fin n) B⸨X⸩) *ᵥ
-        (fun i ↦ HahnSeries.mapRingHom φ (v i) +
-          HahnSeries.single 0 e * HahnSeries.mapRingHom φ (w i)) =
-      fun i ↦ HahnSeries.mapRingHom φ (v i) +
-        HahnSeries.single 0 e * HahnSeries.mapRingHom φ (w i + (N *ᵥ v) i) := by
-  have hv (v : Fin n → A⸨X⸩) (i : Fin n) : (N.map (HahnSeries.mapRingHom φ) *ᵥ
-      fun i ↦ HahnSeries.mapRingHom φ (v i)) i = HahnSeries.mapRingHom φ ((N *ᵥ v) i) :=
-    (RingHom.map_mulVec _ N v i).symm
-  have hvw : (fun i ↦ HahnSeries.mapRingHom φ (v i) +
-      HahnSeries.single 0 e * HahnSeries.mapRingHom φ (w i)) =
-        (fun i ↦ HahnSeries.mapRingHom φ (v i)) +
-          (HahnSeries.single 0 e : B⸨X⸩) • fun i ↦ HahnSeries.mapRingHom φ (w i) := by
-    ext1 i
-    rw [Pi.add_apply, Pi.smul_apply, smul_eq_mul]
-  rw [hvw]
-  ext1 i
-  rw [coe_oneAddLoop, add_mulVec, one_mulVec, smul_mulVec, mulVec_add, mulVec_smul]
-  simp only [Pi.add_apply, Pi.smul_apply, hv, smul_eq_mul, map_add]
-  linear_combination (HahnSeries.mapRingHom φ ((N *ᵥ w) i)) *
-    single_zero_mul_single_zero_eq_zero he
-
-end Loop
-
-/-! ### Dual numbers as an object of the category of algebras -/
-
 variable {R : Type u} [CommRing R] {n : ℕ} {A : CommAlgCat.{u} R}
-
-/-- The dual numbers `A[ε]` over a commutative `R`-algebra `A`, as an object of the category of
-commutative `R`-algebras. This is `CommAlgCat.sqZeroExt A A`. It is not reducible, so that Laurent
-series over `A[ε]` are treated like Laurent series over any other algebra and elaboration does not
-unfold the dual numbers. -/
-@[expose] def dualNumber (A : CommAlgCat.{u} R) : CommAlgCat.{u} R :=
-  CommAlgCat.sqZeroExt A A
-
-variable (A) in
-/-- The inclusion of `A` in its dual numbers, as a morphism of algebras. -/
-def toDualNumber : A ⟶ dualNumber A :=
-  CommAlgCat.sqZeroExtInl A A
-
-variable (A) in
-/-- The reduction of the dual numbers modulo `ε`, as a morphism of algebras. -/
-def ofDualNumber : dualNumber A ⟶ A :=
-  CommAlgCat.sqZeroExtFst A A
-
-/-- The inclusion of `A` in its dual numbers is a section of the reduction modulo `ε`. -/
-@[reassoc (attr := simp)]
-theorem toDualNumber_comp_ofDualNumber : toDualNumber A ≫ ofDualNumber A = 𝟙 A :=
-  CommAlgCat.sqZeroExtInl_fst
-
-variable (R) in
-/-- Over the base ring itself, the inclusion in the dual numbers is the structure map. -/
-theorem toDualNumber_hom_toRingHom_eq_algebraMap :
-    (toDualNumber (.of R R)).hom.toRingHom = algebraMap R (dualNumber (.of R R)) := (rfl)
-
-/-- The element `ε` of the dual numbers. -/
-def eps (A : CommAlgCat.{u} R) : dualNumber A :=
-  (DualNumber.eps : DualNumber A)
-
-/-- `ε` has square zero. -/
-theorem eps_mul_eps : eps A * eps A = 0 := DualNumber.eps_mul_eps
-
-/-- The reduction modulo `ε` of an element of `A` is this element. -/
-@[simp]
-theorem ofDualNumber_toDualNumber (a : A) :
-    (ofDualNumber A).hom ((toDualNumber A).hom a) = a := (rfl)
-
-/-- The reduction modulo `ε` kills `ε`. -/
-@[simp]
-theorem ofDualNumber_eps : (ofDualNumber A).hom (eps A) = 0 := (rfl)
-
-/-- The elements `a` and `b` of `A` are determined by the dual number `a + ε b`. -/
-theorem toDualNumber_add_eps_mul_inj {a b a' b' : A} :
-    (toDualNumber A).hom a + eps A * (toDualNumber A).hom b =
-      (toDualNumber A).hom a' + eps A * (toDualNumber A).hom b' ↔ a = a' ∧ b = b' := by
-  have h : (TrivSqZeroExt.inl a + DualNumber.eps * TrivSqZeroExt.inl b : DualNumber A) =
-      TrivSqZeroExt.inl a' + DualNumber.eps * TrivSqZeroExt.inl b' ↔ a = a' ∧ b = b' := by
-    simp [TrivSqZeroExt.ext_iff]
-  -- The two morphisms and `eps` are by definition given by `inl` and `DualNumber.eps`.
-  exact h
-
-/-- The coefficient of `ε` of a dual number. -/
-private def sndDualNumber (A : CommAlgCat.{u} R) : dualNumber A →+ A :=
-  (TrivSqZeroExt.sndHom A A).toAddMonoidHom
-
-/-- A dual number is the sum of its reduction and `ε` times its coefficient of `ε`. -/
-private theorem toDualNumber_ofDualNumber_add (z : dualNumber A) :
-    (toDualNumber A).hom ((ofDualNumber A).hom z) +
-      eps A * (toDualNumber A).hom (sndDualNumber A z) = z := by
-  have h (z : DualNumber A) : (TrivSqZeroExt.inl z.fst + DualNumber.eps * TrivSqZeroExt.inl z.snd :
-      DualNumber A) = z := by
-    ext <;> simp
-  -- The morphisms and `eps` are by definition given by `inl`, `fst` and `DualNumber.eps`.
-  exact h z
 
 /-! ### Laurent series over the dual numbers -/
 
+variable (A) in
+/-- Laurent series over the dual numbers `A[ε]` are dual numbers over the Laurent series `A⸨X⸩`: the
+isomorphism `HahnSeries.dualNumberEquiv` for the object `CommAlgCat.dualNumber A`. -/
+noncomputable def dualSeriesEquiv : (dualNumber A)⸨X⸩ ≃+* DualNumber A⸨X⸩ :=
+  (HahnSeries.mapRingEquiv (CommAlgCat.dualNumberEquiv A).toRingEquiv).trans
+    (HahnSeries.dualNumberEquiv R).toRingEquiv
+
 /-- The Laurent series `x + ε y` over the dual numbers. -/
 noncomputable def dualSeries (x y : A⸨X⸩) : (dualNumber A)⸨X⸩ :=
-  HahnSeries.mapRingHom (toDualNumber A).hom.toRingHom x +
-    HahnSeries.single 0 (eps A) * HahnSeries.mapRingHom (toDualNumber A).hom.toRingHom y
+  (dualSeriesEquiv A).symm (inl x + inr y)
 
-/-- The definition of the Laurent series `x + ε y`. -/
-theorem dualSeries_def (x y : A⸨X⸩) : dualSeries x y =
-    HahnSeries.mapRingHom (toDualNumber A).hom.toRingHom x +
-      HahnSeries.single 0 (eps A) * HahnSeries.mapRingHom (toDualNumber A).hom.toRingHom y :=
-  (rfl)
+/-- The Laurent series `x + ε y` corresponds to the dual number `x + ε y`. -/
+@[simp]
+theorem dualSeriesEquiv_dualSeries (x y : A⸨X⸩) :
+    dualSeriesEquiv A (dualSeries x y) = inl x + inr y :=
+  (dualSeriesEquiv A).apply_symm_apply _
+
+/-- The dual number `x + ε y` corresponds to the Laurent series `x + ε y`. -/
+theorem dualSeriesEquiv_symm_apply (z : DualNumber A⸨X⸩) :
+    (dualSeriesEquiv A).symm z = dualSeries z.fst z.snd := by
+  rw [dualSeries, inl_fst_add_inr_snd_eq]
 
 /-- The coefficients of `x + ε y`. -/
 @[simp]
 theorem coeff_dualSeries (x y : A⸨X⸩) (l : ℤ) : (dualSeries x y).coeff l =
-    (toDualNumber A).hom (x.coeff l) + eps A * (toDualNumber A).hom (y.coeff l) := by
-  rw [dualSeries, HahnSeries.coeff_add, HahnSeries.coeff_single_zero_mul]
+    (toDualNumber A).hom (x.coeff l) + dualNumberEps A * (toDualNumber A).hom (y.coeff l) := by
+  apply (CommAlgCat.dualNumberEquiv A).injective
+  have h : CommAlgCat.dualNumberEquiv A ((dualSeries x y).coeff l) =
+      inl (x.coeff l) + inr (y.coeff l) := by
+    simp [dualSeries, dualSeriesEquiv]
+  rw [h]
+  ext <;> simp
+
+/-- The Laurent series `x + ε y` as a sum of images of `x` and `y`. -/
+theorem dualSeries_eq_add_single_mul (x y : A⸨X⸩) : dualSeries x y =
+    HahnSeries.mapRingHom (toDualNumber A).hom.toRingHom x +
+      HahnSeries.single 0 (dualNumberEps A) *
+        HahnSeries.mapRingHom (toDualNumber A).hom.toRingHom y := by
+  ext l
+  rw [HahnSeries.coeff_add, HahnSeries.coeff_single_zero_mul]
+  simp
+
+/-- The series `x + ε 0` is the image of `x`. -/
+@[simp]
+theorem dualSeries_zero_right (x : A⸨X⸩) :
+    dualSeries x 0 = HahnSeries.mapRingHom (toDualNumber A).hom.toRingHom x := by
+  simp [dualSeries_eq_add_single_mul]
+
+/-- The series `0 + ε 1` is the constant series `ε`. -/
+@[simp]
+theorem dualSeries_zero_one :
+    dualSeries (A := A) 0 1 = HahnSeries.single 0 (dualNumberEps A) := by
+  simp [dualSeries_eq_add_single_mul]
+
+/-- The reduction of `x + ε y` modulo `ε` is `x`. -/
+@[simp]
+theorem mapRingHom_ofDualNumber_dualSeries (x y : A⸨X⸩) :
+    HahnSeries.mapRingHom ((ofDualNumber A).hom : dualNumber A →+* A) (dualSeries x y) = x := by
+  ext l
   simp
 
 /-- Every Laurent series over the dual numbers is of the form `x + ε y`. -/
-theorem exists_dualSeries_eq (z : (dualNumber A)⸨X⸩) : ∃ x y : A⸨X⸩, dualSeries x y = z := by
-  refine ⟨HahnSeries.mapRingHom (ofDualNumber A).hom.toRingHom z, z.map (sndDualNumber A), ?_⟩
-  ext l
-  simpa using toDualNumber_ofDualNumber_add (z.coeff l)
+theorem exists_dualSeries_eq (z : (dualNumber A)⸨X⸩) : ∃ x y : A⸨X⸩, dualSeries x y = z :=
+  ⟨_, _, by rw [← dualSeriesEquiv_symm_apply, RingEquiv.symm_apply_apply]⟩
 
 /-- The series `x` and `y` are determined by `x + ε y`. -/
 theorem dualSeries_inj {x y x' y' : A⸨X⸩} :
     dualSeries x y = dualSeries x' y' ↔ x = x' ∧ y = y' := by
-  refine ⟨fun h ↦ ?_, fun h ↦ by rw [h.1, h.2]⟩
-  have h (l : ℤ) := congrArg (HahnSeries.coeff · l) h
-  simp only [coeff_dualSeries, toDualNumber_add_eps_mul_inj] at h
-  exact ⟨by ext l; exact (h l).1, by ext l; exact (h l).2⟩
+  rw [← (dualSeriesEquiv A).injective.eq_iff, dualSeriesEquiv_dualSeries,
+    dualSeriesEquiv_dualSeries, TrivSqZeroExt.ext_iff]
+  simp
+
+/-- The product of `x + ε y` and `x' + ε y'`. -/
+theorem dualSeries_mul (x y x' y' : A⸨X⸩) :
+    dualSeries x y * dualSeries x' y' = dualSeries (x * x') (x * y' + y * x') := by
+  rw [dualSeries, dualSeries, ← map_mul, dualSeriesEquiv_symm_apply]
+  simp
+
+/-- The sum of `x + ε y` and `x' + ε y'`. -/
+theorem dualSeries_add (x y x' y' : A⸨X⸩) :
+    dualSeries x y + dualSeries x' y' = dualSeries (x + x') (y + y') := by
+  rw [dualSeries, dualSeries, ← map_add, dualSeriesEquiv_symm_apply]
+  simp
+
+/-- A finite sum of series `x + ε y`. -/
+theorem sum_dualSeries {ι : Type*} (s : Finset ι) (x y : ι → A⸨X⸩) :
+    ∑ i ∈ s, dualSeries (x i) (y i) = dualSeries (∑ i ∈ s, x i) (∑ i ∈ s, y i) := by
+  simp only [dualSeries, ← map_sum, Finset.sum_add_distrib, inl_sum, inr_sum]
 
 /-- `x + ε y` lies in `X^m A[ε]⟦X⟧` exactly when `x` and `y` lie in `X^m A⟦X⟧`. -/
 @[simp]
@@ -297,20 +170,6 @@ theorem dualSeries_mem_lattice_iff {x y : A⸨X⸩} {m : ℤ} :
 
 variable {Λ : ProjectiveLattice A⟦X⟧ A⸨X⸩ (Fin n → A⸨X⸩)} {N N' : Matrix (Fin n) (Fin n) A⸨X⸩}
 
-/-- The product of `x + ε y` and `x' + ε y'`. -/
-theorem dualSeries_mul (x y x' y' : A⸨X⸩) :
-    dualSeries x y * dualSeries x' y' = dualSeries (x * x') (x * y' + y * x') := by
-  simp only [dualSeries, map_mul, map_add]
-  linear_combination HahnSeries.mapRingHom (toDualNumber A).hom.toRingHom y *
-    HahnSeries.mapRingHom (toDualNumber A).hom.toRingHom y' *
-      single_zero_mul_single_zero_eq_zero (eps_mul_eps (A := A))
-
-/-- The sum of `x + ε y` and `x' + ε y'`. -/
-theorem dualSeries_add (x y x' y' : A⸨X⸩) :
-    dualSeries x y + dualSeries x' y' = dualSeries (x + x') (y + y') := by
-  simp only [dualSeries, map_add]
-  ring
-
 /-- **The determinant of a matrix `P + εQ`.** The coefficient of `ε` is the sum over the rows `a` of
 the determinants of `P` with the row `a` replaced by the row `a` of `Q`. -/
 theorem det_dualSeries {r : ℕ} (P Q : Matrix (Fin r) (Fin r) A⸨X⸩) :
@@ -318,11 +177,12 @@ theorem det_dualSeries {r : ℕ} (P Q : Matrix (Fin r) (Fin r) A⸨X⸩) :
       dualSeries P.det (∑ a, (P.updateRow a (Q a)).det) := by
   let φ := HahnSeries.mapRingHom (Γ := ℤ) (toDualNumber A).hom.toRingHom
   have hM : (of fun a b ↦ dualSeries (P a b) (Q a b)) =
-      φ.mapMatrix P + (HahnSeries.single 0 (eps A) : (dualNumber A)⸨X⸩) • φ.mapMatrix Q := by
+      φ.mapMatrix P + (HahnSeries.single 0 (dualNumberEps A) : (dualNumber A)⸨X⸩) •
+        φ.mapMatrix Q := by
     ext1 a b
-    simp [dualSeries_def, φ]
-  rw [hM, det_add_smul_of_mul_self_eq_zero
-    (single_zero_mul_single_zero_eq_zero eps_mul_eps), dualSeries_def, RingHom.map_det, map_sum]
+    simp [dualSeries_eq_add_single_mul, φ]
+  rw [hM, det_add_smul_of_mul_self_eq_zero (by simp), dualSeries_eq_add_single_mul,
+    RingHom.map_det, map_sum]
   congr 2
   refine Finset.sum_congr rfl fun a _ ↦ ?_
   rw [RingHom.map_det]
@@ -330,14 +190,80 @@ theorem det_dualSeries {r : ℕ} (P Q : Matrix (Fin r) (Fin r) A⸨X⸩) :
   ext i j : 2
   by_cases h : i = a <;> simp [h, φ]
 
+/-! ### The loops `1 + εN` -/
+
+/-- The invertible matrix `1 + εN` over `A[ε]⸨X⸩`, for a matrix `N` over `A⸨X⸩`: the image of
+`TauCeti.firstOrderMatrix 1 N`. Its inverse is `1 - εN`. -/
+noncomputable def oneAddLoop (N : Matrix (Fin n) (Fin n) A⸨X⸩) : GL (Fin n) (dualNumber A)⸨X⸩ :=
+  GeneralLinearGroup.map (dualSeriesEquiv A).symm.toRingHom (firstOrderMatrix 1 N)
+
+/-- The entries of `1 + εN`. -/
+theorem oneAddLoop_apply (N : Matrix (Fin n) (Fin n) A⸨X⸩) (i j : Fin n) :
+    oneAddLoop N i j = dualSeries ((1 : Matrix (Fin n) (Fin n) A⸨X⸩) i j) (N i j) := by
+  simp [oneAddLoop, dualSeriesEquiv_symm_apply]
+
+/-- The matrix `N = 0` gives the identity. -/
+@[simp]
+theorem oneAddLoop_zero : oneAddLoop (0 : Matrix (Fin n) (Fin n) A⸨X⸩) = 1 := by
+  rw [oneAddLoop, firstOrderMatrix_one_zero, map_one]
+
+/-- `1 + ε(N + N')` is the product of `1 + εN` and `1 + εN'`. -/
+theorem oneAddLoop_add (N N' : Matrix (Fin n) (Fin n) A⸨X⸩) :
+    oneAddLoop (N + N') = oneAddLoop N * oneAddLoop N' := by
+  simp [oneAddLoop, ← map_mul, firstOrderMatrix_mul]
+
+/-- `1 - εN` is the inverse of `1 + εN`. -/
+theorem oneAddLoop_neg (N : Matrix (Fin n) (Fin n) A⸨X⸩) :
+    oneAddLoop (-N) = (oneAddLoop N)⁻¹ := by
+  rw [oneAddLoop, oneAddLoop, ← map_inv, firstOrderMatrix_one_inv]
+
+/-- The determinant of `1 + εN` is `1 + ε tr N`. -/
+theorem det_oneAddLoop (N : Matrix (Fin n) (Fin n) A⸨X⸩) :
+    (oneAddLoop N : Matrix (Fin n) (Fin n) (dualNumber A)⸨X⸩).det = dualSeries 1 N.trace := by
+  rw [← GeneralLinearGroup.val_det_apply, oneAddLoop, GeneralLinearGroup.map_det, Units.coe_map,
+    GeneralLinearGroup.val_det_apply, det_firstOrderMatrix]
+  simp [dualSeriesEquiv_symm_apply]
+
+/-- The reduction of `1 + εN` modulo `ε` is the identity. -/
+@[simp]
+theorem map_ofDualNumber_oneAddLoop (N : Matrix (Fin n) (Fin n) A⸨X⸩) :
+    GeneralLinearGroup.map (HahnSeries.mapRingHom ((ofDualNumber A).hom : dualNumber A →+* A))
+      (oneAddLoop N) = 1 := by
+  ext i j : 2
+  rw [GeneralLinearGroup.map_apply, oneAddLoop_apply, mapRingHom_ofDualNumber_dualSeries,
+    Units.val_one]
+
+/-- `1 + ε g N g⁻¹` is the conjugate of `1 + εN` by the image of `g`. -/
+theorem oneAddLoop_conj (g : GL (Fin n) A⸨X⸩) (N : Matrix (Fin n) (Fin n) A⸨X⸩) :
+    oneAddLoop ((g : Matrix (Fin n) (Fin n) A⸨X⸩) * N *
+        ((g⁻¹ : GL (Fin n) A⸨X⸩) : Matrix (Fin n) (Fin n) A⸨X⸩)) =
+      GeneralLinearGroup.map (HahnSeries.mapRingHom (toDualNumber A).hom.toRingHom) g *
+        oneAddLoop N *
+          (GeneralLinearGroup.map (HahnSeries.mapRingHom (toDualNumber A).hom.toRingHom) g)⁻¹ := by
+  have hg : GeneralLinearGroup.map (HahnSeries.mapRingHom (toDualNumber A).hom.toRingHom) g =
+      GeneralLinearGroup.map (dualSeriesEquiv A).symm.toRingHom
+        (GeneralLinearGroup.map (inlHom A⸨X⸩ A⸨X⸩) g) := by
+    ext i j : 2
+    simp [dualSeriesEquiv_symm_apply]
+  have h := firstOrderMatrix_conj g 1 N
+  rw [map_one, GeneralLinearGroup.innerAut_apply, MulAut.conj_apply] at h
+  rw [oneAddLoop, h, hg, map_mul, map_mul, map_inv, oneAddLoop]
+
+/-- The matrix `1 + εN` maps the vector `v + ε w` to `v + ε (w + N v)`. -/
+theorem oneAddLoop_mulVec (N : Matrix (Fin n) (Fin n) A⸨X⸩) (v w : Fin n → A⸨X⸩) :
+    (oneAddLoop N : Matrix (Fin n) (Fin n) (dualNumber A)⸨X⸩) *ᵥ
+      (fun i ↦ dualSeries (v i) (w i)) = fun i ↦ dualSeries (v i) (w i + (N *ᵥ v) i) := by
+  ext1 i
+  simp [mulVec, dotProduct, oneAddLoop_apply, dualSeries_mul, sum_dualSeries,
+    Finset.sum_add_distrib, Matrix.one_apply]
+
 /-- Multiplication of `u + ε v` by `ε`. -/
 private theorem C_eps_smul_dualSeries (u v : Fin n → A⸨X⸩) :
-    PowerSeries.C (eps A) • (fun i ↦ dualSeries (u i) (v i)) = fun i ↦ dualSeries 0 (u i) := by
+    PowerSeries.C (dualNumberEps A) • (fun i ↦ dualSeries (u i) (v i)) =
+      fun i ↦ dualSeries 0 (u i) := by
   ext1 i
-  have he : (HahnSeries.single 0 (eps A) : (dualNumber A)⸨X⸩) = dualSeries 0 1 := by
-    simp [dualSeries]
   rw [Pi.smul_apply, Algebra.smul_def, _root_.LaurentSeries.coe_algebraMap,
-    HahnSeries.ofPowerSeries_C, HahnSeries.C_apply, he, dualSeries_mul]
+    HahnSeries.ofPowerSeries_C, HahnSeries.C_apply, ← dualSeries_zero_one, dualSeries_mul]
   simp
 
 /-- Lattices over the dual numbers are stable under multiplication by power series over `A`. -/
@@ -348,7 +274,7 @@ private theorem dualSeries_smul_mem {Λ' : (latticeFunctor R n).obj (dualNumber 
   ext1 i
   have hp : HahnSeries.ofPowerSeries ℤ _ (PowerSeries.map (toDualNumber A).hom.toRingHom p) =
       dualSeries (HahnSeries.ofPowerSeries ℤ _ p) 0 := by
-    rw [dualSeries, map_zero, mul_zero, add_zero]
+    rw [dualSeries_zero_right]
     exact (DFunLike.congr_fun (LaurentSeries.mapRingHom_comp_algebraMap _) p).symm
   simp only [Pi.smul_apply, Algebra.smul_def, _root_.LaurentSeries.coe_algebraMap, hp,
     dualSeries_mul, zero_mul, add_zero]
@@ -366,9 +292,7 @@ lattice. -/
 theorem mem_latticeMap_ofDualNumber {Λ' : (latticeFunctor R n).obj (dualNumber A)}
     {u v : Fin n → A⸨X⸩} (h : (fun i ↦ dualSeries (u i) (v i)) ∈ Λ') :
     u ∈ latticeMap n (ofDualNumber A) Λ' := by
-  convert mapRingHom_mem_latticeMap n (ofDualNumber A) h using 1
-  ext i l
-  simp
+  simpa using mapRingHom_mem_latticeMap n (ofDualNumber A) h
 
 /-- Every vector of the reduction modulo `ε` of a lattice lifts to a vector of the lattice. -/
 theorem exists_dualSeries_mem_of_mem_latticeMap {Λ' : (latticeFunctor R n).obj (dualNumber A)}
@@ -384,7 +308,7 @@ theorem exists_dualSeries_mem_of_mem_latticeMap {Λ' : (latticeFunctor R n).obj 
     convert SetLike.mem_coe.mp hw using 3
     ext l
     simp
-  | zero => exact ⟨0, by convert zero_mem Λ' using 1; ext1 i; simp [dualSeries]⟩
+  | zero => exact ⟨0, by convert zero_mem Λ' using 1; ext1 i; simp⟩
   | add u u' _ _ h h' =>
     obtain ⟨v, hv⟩ := h
     obtain ⟨v', hv'⟩ := h'
@@ -394,36 +318,33 @@ theorem exists_dualSeries_mem_of_mem_latticeMap {Λ' : (latticeFunctor R n).obj 
     exact ⟨p • v, dualSeries_smul_mem p hv⟩
 
 /-- A vector `ε w` lies in a lattice over the dual numbers exactly when `w` lies in the reduction of
-the lattice modulo `ε`. This uses that the lattice is projective. -/
+the lattice modulo `ε`. -/
 theorem dualSeries_zero_mem_iff {Λ' : (latticeFunctor R n).obj (dualNumber A)}
     {w : Fin n → A⸨X⸩} :
     (fun i ↦ dualSeries 0 (w i)) ∈ Λ' ↔ w ∈ latticeMap n (ofDualNumber A) Λ' := by
   refine ⟨fun hw ↦ ?_, fun hw ↦ ?_⟩
   swap
   · obtain ⟨v, hv⟩ := exists_dualSeries_mem_of_mem_latticeMap hw
-    exact C_eps_smul_dualSeries w v ▸ SMulMemClass.smul_mem (PowerSeries.C (eps A)) hv
+    exact C_eps_smul_dualSeries w v ▸ SMulMemClass.smul_mem (PowerSeries.C (dualNumberEps A)) hv
   -- A power series killed by `ε` is a multiple of `ε`.
-  have hdiv (c : (dualNumber A)⟦X⟧) (hc : PowerSeries.C (eps A) * c = 0) :
-      ∃ d, PowerSeries.C (eps A) * d = c := by
-    have h (l : ℕ) : ∃ b, eps A * b = PowerSeries.coeff l c := by
+  have hdiv (c : (dualNumber A)⟦X⟧) (hc : PowerSeries.C (dualNumberEps A) * c = 0) :
+      ∃ d, PowerSeries.C (dualNumberEps A) * d = c := by
+    have h (l : ℕ) : ∃ b, dualNumberEps A * b = PowerSeries.coeff l c := by
       have h0 := congrArg (PowerSeries.coeff l) hc
-      rw [PowerSeries.coeff_C_mul, map_zero,
-        ← toDualNumber_ofDualNumber_add (PowerSeries.coeff l c), mul_add,
-        ← mul_assoc, eps_mul_eps, zero_mul, add_zero] at h0
-      have h1 := (toDualNumber_add_eps_mul_inj (A := A) (a := 0) (a' := 0) (b' := 0)).mp
-        (by simpa using h0)
-      exact ⟨_, by simpa [h1.2] using toDualNumber_ofDualNumber_add (PowerSeries.coeff l c)⟩
+      rw [PowerSeries.coeff_C_mul, map_zero, dualNumberEps_mul_eq_zero_iff] at h0
+      exact h0.imp fun _ ↦ Eq.symm
     choose b hb using h
     exact ⟨.mk b, by ext l; simp [hb]⟩
+  -- The lattice is projective, so its coordinates in a free module can be divided by `ε`.
   obtain ⟨s, hs⟩ := (inferInstance : Module.Projective (dualNumber A)⟦X⟧ Λ'.toSubmodule).out
   let x : Λ'.toSubmodule := ⟨_, hw⟩
-  have hx : PowerSeries.C (eps A) • x = 0 := by
+  have hx : PowerSeries.C (dualNumberEps A) • x = 0 := by
     ext1
-    exact (C_eps_smul_dualSeries _ _).trans (by ext1 i; simp [dualSeries])
+    exact (C_eps_smul_dualSeries _ _).trans (by ext1 i; simp)
   choose d hd using fun l ↦ hdiv (s x l) (by
     rw [← smul_eq_mul, ← smul_apply, ← map_smul, hx, map_zero, zero_apply])
   let z : Λ'.toSubmodule := ∑ l ∈ (s x).support, d l • l
-  have hz : PowerSeries.C (eps A) • z = x := by
+  have hz : PowerSeries.C (dualNumberEps A) • z = x := by
     conv_rhs => rw [← hs x, Finsupp.linearCombination_apply, Finsupp.sum]
     simp only [z, Finset.smul_sum, smul_smul, hd, id]
   choose u v huv using fun i ↦ exists_dualSeries_eq (A := A) (z.val i)
@@ -441,13 +362,13 @@ theorem dualSeries_mem_latticeMap_iff {u v : Fin n → A⸨X⸩} :
     rw [← latticeMap_comp, toDualNumber_comp_ofDualNumber, latticeMap_id]
   have h0 {u : Fin n → A⸨X⸩} (hu : u ∈ Λ) :
       (fun i ↦ dualSeries (u i) 0) ∈ latticeMap n (toDualNumber A) Λ := by
-    simpa [dualSeries] using mapRingHom_mem_latticeMap n (toDualNumber A) hu
+    simpa using mapRingHom_mem_latticeMap n (toDualNumber A) hu
   have hsub (hu : u ∈ Λ) : (fun i ↦ dualSeries (u i) (v i)) ∈ latticeMap n (toDualNumber A) Λ ↔
       v ∈ Λ := by
     have h : (fun i ↦ dualSeries (u i) (v i)) =
         (fun i ↦ dualSeries 0 (v i)) + fun i ↦ dualSeries (u i) 0 := by
       ext1 i
-      simp [dualSeries_add]
+      rw [Pi.add_apply, dualSeries_add, zero_add, add_zero]
     rw [h, add_mem_cancel_right (h0 hu), dualSeries_zero_mem_iff, hΛ]
   refine ⟨fun h ↦ ?_, fun h ↦ (hsub h.1).mpr h.2⟩
   have hu : u ∈ Λ := hΛ ▸ mem_latticeMap_ofDualNumber h
@@ -460,22 +381,27 @@ matrix `N` over `A⸨X⸩`, as a lattice over the dual numbers. -/
 noncomputable def latticeDeformation (Λ : (latticeFunctor R n).obj A)
     (N : Matrix (Fin n) (Fin n) A⸨X⸩) :
     (latticeFunctor R n).obj (dualNumber A) :=
-  oneAddLoop (toDualNumber A).hom.toRingHom eps_mul_eps N • latticeMap n (toDualNumber A) Λ
+  oneAddLoop N • latticeMap n (toDualNumber A) Λ
 
 /-- The definition of the deformation `(1 + εN) Λ`. -/
 theorem latticeDeformation_def (Λ : (latticeFunctor R n).obj A)
     (N : Matrix (Fin n) (Fin n) A⸨X⸩) : latticeDeformation Λ N =
-      oneAddLoop (toDualNumber A).hom.toRingHom eps_mul_eps N • latticeMap n (toDualNumber A) Λ :=
+      oneAddLoop N • latticeMap n (toDualNumber A) Λ :=
   (rfl)
+
+/-- The matrix `N = 0` gives the constant deformation. -/
+@[simp]
+theorem latticeDeformation_zero (Λ : (latticeFunctor R n).obj A) :
+    latticeDeformation Λ 0 = latticeMap n (toDualNumber A) Λ := by
+  rw [latticeDeformation, oneAddLoop_zero, one_smul]
 
 /-- A vector `u + ε v` lies in `(1 + εN) Λ` exactly when `u` and `v - N u` lie in `Λ`. -/
 theorem dualSeries_mem_latticeDeformation_iff {u v : Fin n → A⸨X⸩} :
     (fun i ↦ dualSeries (u i) (v i)) ∈ latticeDeformation (R := R) Λ N ↔
       u ∈ Λ ∧ v - N *ᵥ u ∈ Λ := by
   rw [latticeDeformation, mem_GL_smul, ← oneAddLoop_neg]
-  simp only [dualSeries, oneAddLoop_mulVec]
-  refine Iff.trans ?_ (dualSeries_mem_latticeMap_iff (v := v - N *ᵥ u))
-  simp [dualSeries, neg_mulVec, sub_eq_add_neg]
+  rw [oneAddLoop_mulVec, neg_mulVec, ← dualSeries_mem_latticeMap_iff (v := v - N *ᵥ u)]
+  simp only [Pi.neg_apply, Pi.sub_apply, sub_eq_add_neg]
 
 /-- The vectors `v + ε N v`, for `v` in `Λ`, lie in the deformation. -/
 theorem dualSeries_mem_latticeDeformation {v : Fin n → A⸨X⸩} (hv : v ∈ Λ) :
@@ -494,7 +420,7 @@ theorem toSubmodule_latticeDeformation : (latticeDeformation Λ N).toSubmodule =
       ((fun v i ↦ dualSeries (v i) ((N *ᵥ v) i)) '' (Λ : Set (Fin n → A⸨X⸩)))
     have hS {v : Fin n → A⸨X⸩} (hv : v ∈ Λ) : (fun i ↦ dualSeries (v i) ((N *ᵥ v) i)) ∈ S :=
       Submodule.subset_span ⟨v, hv, rfl⟩
-    convert add_mem (hS hu) (S.smul_mem (PowerSeries.C (eps A)) (hS hv)) using 1
+    convert add_mem (hS hu) (S.smul_mem (PowerSeries.C (dualNumberEps A)) (hS hv)) using 1
     rw [C_eps_smul_dualSeries]
     ext1 i
     simp [dualSeries_add]
@@ -536,7 +462,7 @@ theorem latticeDeformation_smul (g : GL (Fin n) A⸨X⸩)
 theorem latticeMap_latticeDeformation :
     latticeMap n (ofDualNumber A) (latticeDeformation (R := R) Λ N) = Λ := by
   rw [latticeDeformation, latticeMap_smul, ← latticeMap_comp, toDualNumber_comp_ofDualNumber,
-    latticeMap_id, map_oneAddLoop_eq_one _ _ _ ofDualNumber_eps, one_smul]
+    latticeMap_id, AlgHom.toRingHom_eq_coe, map_ofDualNumber_oneAddLoop, one_smul]
 
 /-- **Every first-order deformation is of the form `(1 + εN) Λ`**: a lattice over the dual numbers
 is the deformation of its reduction modulo `ε` in the direction of some matrix `N`. -/
@@ -552,7 +478,7 @@ theorem exists_latticeDeformation_eq (Λ' : (latticeFunctor R n).obj (dualNumber
         rw [Set.mem_ofPred_eq]
         convert zero_mem Λ' using 1
         ext1 i
-        simp [dualSeries]
+        simp
       smul_mem' := fun q p hp ↦ dualSeries_smul_mem q hp }
   have hP {p} : p ∈ P ↔ (fun i ↦ dualSeries (p.1 i) (p.2 i)) ∈ Λ' := Iff.rfl
   let π : P →ₗ[A⟦X⟧] Λ.toSubmodule := (LinearMap.fst _ _ _ ∘ₗ P.subtype).codRestrict _
