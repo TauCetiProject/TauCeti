@@ -32,6 +32,8 @@ A finite power sum splits into its constant term and its tail multiplied by the 
 
 Successive differences along a finite sequence sum to the difference of its endpoints,
 including the empty edge sequence. Reversing every difference reverses the endpoint difference.
+The differences below an index `j` sum to the difference between `j` and `0`
+(`Fin.sum_filter_castSucc_lt_succ_sub_castSucc`).
 Sums over consecutive natural intervals along nondecreasing boundaries concatenate into
 the sum over the interval between the first and last boundaries (`Fin.sum_univ_sum_Ico`).
 Around a cycle, where the successor of the last index is the first one, the increments
@@ -242,6 +244,18 @@ theorem sum_univ_succ_sub_castSucc {G : Type*} [AddCommGroup G] {n : ℕ}
   | succ n =>
     have hIic : Finset.Iic (last n) = Finset.univ := Finset.Iic_top
     simpa only [hIic, succ_last] using sum_Iic_sub (last n) f
+
+/-- The successive differences below the index `j` telescope to the difference of `f`
+between `j` and `0`. -/
+theorem sum_filter_castSucc_lt_succ_sub_castSucc {G : Type*} [AddCommGroup G] {n : ℕ}
+    (f : Fin (n + 1) → G) (j : Fin (n + 1)) :
+    ∑ i : Fin n with i.castSucc < j, (f i.succ - f i.castSucc) = f j - f 0 := by
+  refine cases ?_ (fun k ↦ ?_) j
+  · simp
+  · have hk : (Finset.univ.filter fun i : Fin n ↦ i.castSucc < k.succ) = Finset.Iic k := by
+      ext i
+      simp [castSucc_lt_succ_iff]
+    rw [hk, sum_Iic_sub]
 
 /-- Reversed successive differences telescope to the reversed endpoint difference. -/
 theorem sum_univ_castSucc_sub_succ {G : Type*} [AddCommGroup G] {n : ℕ}
@@ -871,14 +885,7 @@ theorem eq_add_sum_ite_sub {R : Type*} [AddCommGroup R] [Preorder R] [DecidableL
     (k : Fin (n + 1)) : a k = a 0 +
       ∑ j : Fin n, if a j.castSucc < a k then a j.succ - a j.castSucc else 0 := by
   simp_rw [ha.lt_iff_lt]
-  refine Fin.cases ?_ (fun k ↦ ?_) k
-  · simp
-  · simp only [Fin.castSucc_lt_succ_iff]
-    rw [← Finset.sum_filter]
-    have heq : Finset.univ.filter (fun j : Fin n ↦ j ≤ k) = Finset.Iic k := by
-      ext j; simp
-    rw [heq, Fin.sum_Iic_sub]
-    rw [add_sub_cancel]
+  rw [← Finset.sum_filter, Fin.sum_filter_castSucc_lt_succ_sub_castSucc, add_sub_cancel]
 
 /-- When a finite strictly increasing list in an additive group with a preorder contains the
 values of `c` on a finset `b`, the sum of `c` over `b` is its cardinality times `a 0` plus, for
