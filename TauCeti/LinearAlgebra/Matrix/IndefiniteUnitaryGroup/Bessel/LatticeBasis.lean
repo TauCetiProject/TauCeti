@@ -6,6 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.SplitGram
+import TauCeti.Algebra.Star.Basic
+import TauCeti.LinearAlgebra.Matrix.ConjTranspose
+import TauCeti.LinearAlgebra.Matrix.Diagonal
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Diagonal
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Elementary
 
@@ -17,9 +20,9 @@ Let `R` be a ring with involution, `ϱ` a natural number and `X` a type with a d
 `middleGram N = diag(1_X, -N)`, pairing the positive vectors `xᵢ` (`i ∈ X`) by the identity and the
 negative line `z` by `-N`. When `N = star p * p` for a unit `p`, the single vector
 `v = x_{k₀} * star p⁻¹ + z * N⁻¹` replaces `x_{k₀}`: its change-of-basis matrix
-`besselLatticeBasis p k₀` carries the standard split form to `splitGram ϱ (latticeMiddleGram N k₀)`.
+`besselLatticeBasis k₀ p` carries the standard split form to `splitGram ϱ (latticeMiddleGram N k₀)`.
 
-`besselLatticeBasis p k₀` is the identity on the hyperbolic summands and modifies only the middle
+`besselLatticeBasis k₀ p` is the identity on the hyperbolic summands and modifies only the middle
 block, replacing the column of `x_{k₀}`. The middle Gram matrix in the new basis,
 `latticeMiddleGram N k₀`, has diagonal `1` on the `xᵢ` with `i ≠ k₀`, `0` at `v`, `-N` at `z` and
 the cross entries `-1` between `v` and `z`.
@@ -36,14 +39,14 @@ lattice-adapted basis. It parallels the diagonal `TauCeti.besselFrameDilation` o
 ## Main results
 
 * `TauCeti.map_latticeMiddleGram`: `(latticeMiddleGram N k₀).map f = latticeMiddleGram (f N) k₀`
-  for a ring homomorphism `f`.
+  for a map `f` preserving addition and `1`.
 * `TauCeti.isHermitian_latticeMiddleGram`: `latticeMiddleGram N k₀` is hermitian when `star N = N`.
 * `TauCeti.isUnit_latticeMiddleGram`, `TauCeti.det_latticeMiddleGram`: `latticeMiddleGram N k₀` is
   invertible for every `N`, with determinant `-1`.
 * `TauCeti.coe_besselLatticeBasis`, `TauCeti.coe_besselLatticeBasis_inv`: block-matrix formulas for
-  `besselLatticeBasis p k₀` and its inverse.
+  `besselLatticeBasis k₀ p` and its inverse.
 * `TauCeti.gram_besselLatticeBasis`: conjugating the standard split form by
-  `besselLatticeBasis p k₀` gives the split form with middle block `latticeMiddleGram N k₀`, when
+  `besselLatticeBasis k₀ p` gives the split form with middle block `latticeMiddleGram N k₀`, when
   `N = star p * p`.
 
 ## References
@@ -95,11 +98,12 @@ theorem latticeMiddleGram_eq_fromBlocks (N : R) (k₀ : X) :
 
 end LatticeMiddleGram
 
-/-- Mapping `latticeMiddleGram N k₀` entrywise along a ring map gives
+/-- Mapping `latticeMiddleGram N k₀` entrywise along a map preserving addition and `1` gives
 `latticeMiddleGram (f N) k₀`. -/
 @[simp]
-theorem map_latticeMiddleGram {R S : Type*} [NonAssocRing R] [NonAssocRing S] {X : Type*}
-    [DecidableEq X] (f : R →+* S) (N : R) (k₀ : X) :
+theorem map_latticeMiddleGram {R S F : Type*} [AddGroup R] [One R] [AddGroup S] [One S]
+    [FunLike F R S] [AddMonoidHomClass F R S] [OneHomClass F R S] {X : Type*} [DecidableEq X]
+    (f : F) (N : R) (k₀ : X) :
     (latticeMiddleGram N k₀).map f = latticeMiddleGram (f N) k₀ := by
   ext (i | u) (j | v) <;> simp [Matrix.diagonal_apply, apply_ite f]
 
@@ -107,12 +111,11 @@ theorem map_latticeMiddleGram {R S : Type*} [NonAssocRing R] [NonAssocRing S] {X
 theorem isHermitian_latticeMiddleGram {R : Type*} [NonAssocRing R] [StarRing R] {X : Type*}
     [DecidableEq X] {N : R} (hN : star N = N) (k₀ : X) :
     (latticeMiddleGram N k₀).IsHermitian := by
-  rw [IsHermitian, latticeMiddleGram, fromBlocks_conjTranspose, conjTranspose_single,
-    conjTranspose_single, star_neg, star_one]
-  congr 1
-  · ext i j
-    simp [Matrix.diagonal_apply, apply_ite star]
-    grind
+  rw [latticeMiddleGram]
+  refine IsHermitian.fromBlocks ?_ ?_ ?_
+  · refine isHermitian_diagonal_iff.mpr fun i ↦ ?_
+    by_cases hi : i = k₀ <;> simp [isSelfAdjoint_iff, hi]
+  · simp [conjTranspose_single]
   · ext ⟨⟩ ⟨⟩
     simp [hN]
 
@@ -164,15 +167,15 @@ variable {R : Type*} [Ring R] [StarMul R] {X : Type*} [Fintype X] [DecidableEq X
 vectors `eₐ`, `eₐ*`; the `xᵢ` with `i ≠ k₀`; the vector
 `v = x_{k₀} * star p⁻¹ + z * (star p * p)⁻¹`; and `z`). It is the identity on the hyperbolic
 summands and replaces the column of `x_{k₀}`. -/
-def besselLatticeBasis (p : Rˣ) (k₀ : X) : GL (BesselIndex r X) R :=
+def besselLatticeBasis (k₀ : X) (p : Rˣ) : GL (BesselIndex r X) R :=
   fromBlocksGL (1, fromBlocksGL
     (fromBlocksGL (GeneralLinearGroup.diagonal (Pi.mulSingle k₀ (star p⁻¹)), 1) *
       lowerBlockGL (single () k₀ (↑(star p * p)⁻¹ : R)), 1))
 
-/-- The matrix of `besselLatticeBasis p k₀`: the identity on the hyperbolic summands, with the
+/-- The matrix of `besselLatticeBasis k₀ p`: the identity on the hyperbolic summands, with the
 block lower-triangular lattice middle block on the central indices. -/
-theorem coe_besselLatticeBasis (p : Rˣ) (k₀ : X) :
-    (↑(besselLatticeBasis (r := r) p k₀) : Matrix (BesselIndex r X) (BesselIndex r X) R) =
+theorem coe_besselLatticeBasis (k₀ : X) (p : Rˣ) :
+    (↑(besselLatticeBasis (r := r) k₀ p) : Matrix (BesselIndex r X) (BesselIndex r X) R) =
       fromBlocks 1 0 0
         (fromBlocks
           (fromBlocks (diagonal fun j ↦ if j = k₀ then star (↑p⁻¹ : R) else 1) 0
@@ -185,10 +188,10 @@ theorem coe_besselLatticeBasis (p : Rˣ) (k₀ : X) :
   ext j
   by_cases hj : j = k₀ <;> simp [hj]
 
-/-- The matrix of `(besselLatticeBasis p k₀)⁻¹`: the identity on the hyperbolic summands, with
+/-- The matrix of `(besselLatticeBasis k₀ p)⁻¹`: the identity on the hyperbolic summands, with
 diagonal scale `star p` and cross entry `-p⁻¹` at the column of `k₀`. -/
-theorem coe_besselLatticeBasis_inv (p : Rˣ) (k₀ : X) :
-    (↑(besselLatticeBasis (r := r) p k₀)⁻¹ : Matrix (BesselIndex r X) (BesselIndex r X) R) =
+theorem coe_besselLatticeBasis_inv (k₀ : X) (p : Rˣ) :
+    (↑(besselLatticeBasis (r := r) k₀ p)⁻¹ : Matrix (BesselIndex r X) (BesselIndex r X) R) =
       fromBlocks 1 0 0
         (fromBlocks
           (fromBlocks (diagonal fun j ↦ if j = k₀ then star (↑p : R) else 1) 0
@@ -203,25 +206,18 @@ theorem coe_besselLatticeBasis_inv (p : Rˣ) (k₀ : X) :
   · congr 1
     ext j
     by_cases hj : j = k₀ <;> simp [hj]
-  · ext ⟨⟩ j
-    by_cases hj : j = k₀
-    · subst hj
-      simp [Matrix.mul_diagonal, Units.coe_star_inv, mul_assoc, ← star_mul]
-    · simp [Matrix.mul_diagonal, hj, Ne.symm hj]
+  · rw [Matrix.neg_mul, single_mul_diagonal]
+    simp [Units.coe_star_inv, mul_assoc, ← star_mul]
 
 /-- Conjugating the standard split form `splitGram ϱ (middleGram N)` by the lattice change of basis
-`besselLatticeBasis p k₀` yields the split form with middle block `latticeMiddleGram N k₀`, provided
+`besselLatticeBasis k₀ p` yields the split form with middle block `latticeMiddleGram N k₀`, provided
 `N = star p * p`. -/
-theorem gram_besselLatticeBasis (p : Rˣ) (k₀ : X) (N : R) (hN : star (p : R) * p = N) :
-    (↑(besselLatticeBasis (r := r) p k₀) : Matrix (BesselIndex r X) (BesselIndex r X) R)ᴴ *
+theorem gram_besselLatticeBasis (k₀ : X) (p : Rˣ) (N : R) (hN : star (p : R) * p = N) :
+    (↑(besselLatticeBasis (r := r) k₀ p) : Matrix (BesselIndex r X) (BesselIndex r X) R)ᴴ *
         splitGram r (middleGram (κ := X) N) *
-        (↑(besselLatticeBasis (r := r) p k₀) : Matrix (BesselIndex r X) (BesselIndex r X) R) =
+        (↑(besselLatticeBasis (r := r) k₀ p) : Matrix (BesselIndex r X) (BesselIndex r X) R) =
       splitGram r (latticeMiddleGram N k₀) := by
   subst hN
-  have hstar0 : star (0 : R) = 0 := by
-    calc star (0 : R) = star (0 * star (0 : R)) := by rw [zero_mul]
-      _ = star (star (0 : R)) * star 0 := star_mul _ _
-      _ = 0 := by rw [star_star, zero_mul]
   have h_mid :
       (fromBlocks (diagonal fun j ↦ if j = k₀ then star (↑p⁻¹ : R) else 1) 0
           (single () k₀ (↑(star p * p)⁻¹ : R)) 1)ᴴ *
@@ -235,18 +231,15 @@ theorem gram_besselLatticeBasis (p : Rˣ) (k₀ : X) (N : R) (hN : star (p : R) 
     have h_mul' : (↑(star p * p)⁻¹ : R) * (star (p : R) * p) = 1 := Units.inv_mul (star p * p)
     ext (i | ⟨⟩) (j | ⟨⟩) <;>
       simp [middleGram_eq_fromBlocks, diagonal, fromBlocks_conjTranspose, fromBlocks_multiply,
-        Matrix.mul_apply, single_apply, hstar0] <;>
+        Matrix.mul_apply, single_apply, star_zero_of_starMul] <;>
       grind [star_star, star_one, star_mul]
-  have h0₁ : (0 : Matrix (Fin r) ((X ⊕ Unit) ⊕ Fin r) R)ᴴ = 0 := by ext; simp [hstar0]
-  have h0₂ : (0 : Matrix ((X ⊕ Unit) ⊕ Fin r) (Fin r) R)ᴴ = 0 := by ext; simp [hstar0]
-  have h0₃ : (0 : Matrix (X ⊕ Unit) (Fin r) R)ᴴ = 0 := by ext; simp [hstar0]
-  have h0₄ : (0 : Matrix (Fin r) (X ⊕ Unit) R)ᴴ = 0 := by ext; simp [hstar0]
   have h1r : (1 : Matrix (Fin r) (Fin r) R)ᴴ = 1 := by
-    ext i j; simp [Matrix.one_apply, apply_ite star, hstar0, eq_comm]
+    simpa only [one_smul, star_one] using conjTranspose_smul_one_of_starMul (n := Fin r) (1 : R)
   rw [coe_besselLatticeBasis]
-  simp only [splitGram, hyperbolicGram_eq_fromBlocks, fromBlocks_conjTranspose, h1r, h0₁, h0₂,
-    h0₃, h0₄, fromBlocks_multiply, Matrix.mul_zero, Matrix.zero_mul, Matrix.mul_one,
-    Matrix.one_mul, add_zero, zero_add, fromCols_mul_fromBlocks, fromBlocks_mul_fromRows, ← h_mid]
+  simp only [splitGram, hyperbolicGram_eq_fromBlocks, fromBlocks_conjTranspose, h1r,
+    conjTranspose_zero_of_starMul, fromBlocks_multiply, Matrix.mul_zero, Matrix.zero_mul,
+    Matrix.mul_one, Matrix.one_mul, add_zero, zero_add, fromCols_mul_fromBlocks,
+    fromBlocks_mul_fromRows, ← h_mid]
 
 end Ring
 
