@@ -26,7 +26,8 @@ again without universe restrictions (`CategoryTheory.Limits.Cocone.isColimitOfPi
 in `∀ i, C i` has a colimit when all its components do
 (`CategoryTheory.Pi.hasColimit_of_forall_hasColimit_comp_eval`), and a functor into `∀ i, C i`
 preserves the colimits that all its components preserve
-(`CategoryTheory.Functor.preservesColimitsOfShape_pi'`).
+(`CategoryTheory.Functor.preservesColimitsOfShape_pi'`); so does a product of functors
+(`CategoryTheory.Functor.preservesColimitsOfShape_pi`).
 -/
 
 public section
@@ -46,6 +47,20 @@ variable (C) in
 theorem jointlyFaithful_eval : JointlyFaithful (Pi.eval C) :=
   ⟨fun h ↦ funext h⟩
 
+/-- Splitting off coordinate `i` writes `Pi.eval C i` as a composite of equivalences and
+`Prod.fst`. The natural isomorphism is `CategoryTheory.Pi.evalIso`. -/
+theorem optionSubtypeNe_comp_fst_eq_eval (i : I) :
+    letI := Classical.decEq I
+    ((Pi.equivalenceOfEquiv C (Equiv.optionSubtypeNe i)).inverse ⋙
+        (Pi.optionEquivalence _).functor ⋙ Prod.fst _ _) ⋙
+      (Pi.eqToEquivalence C (Equiv.optionSubtypeNe_none i)).functor = Pi.eval C i := by
+  have h {j k : I} (h : j = k) :
+      Pi.eval C j ⋙ (Pi.eqToEquivalence C h).functor = Pi.eval C k := by
+    subst h
+    rfl
+  rw [Pi.optionEquivalence_functor, Pi.equivalenceOfEquiv_inverse]
+  exact h _
+
 /-- Splitting off coordinate `i` identifies `Pi.eval C i` with a composite of equivalences and
 `Prod.fst`. -/
 noncomputable def evalIso (i : I) :
@@ -53,18 +68,19 @@ noncomputable def evalIso (i : I) :
     ((Pi.equivalenceOfEquiv C (Equiv.optionSubtypeNe i)).inverse ⋙
         (Pi.optionEquivalence _).functor ⋙ Prod.fst _ _) ⋙
       (Pi.eqToEquivalence C (Equiv.optionSubtypeNe_none i)).functor ≅ Pi.eval C i :=
-  letI := Classical.decEq I
-  let e := Equiv.optionSubtypeNe i
-  let h₁ : (Pi.optionEquivalence (fun k ↦ C (e k))).functor ⋙ Prod.fst _ _ ≅
-      Pi.eval (fun k ↦ C (e k)) none :=
-    eqToIso (congrArg (· ⋙ Prod.fst _ _) (Pi.optionEquivalence_functor _)) ≪≫
-      Functor.prod'CompFst _ _
-  let h₂ : (Pi.equivalenceOfEquiv C e).inverse ⋙ Pi.eval (fun k ↦ C (e k)) none ≅
-      Pi.eval C (e none) :=
-    eqToIso (congrArg (· ⋙ Pi.eval _ none) (Pi.equivalenceOfEquiv_inverse C e)) ≪≫
-      Functor.pi'CompEval _ none
-  Functor.isoWhiskerRight (Functor.isoWhiskerLeft _ h₁ ≪≫ h₂) _ ≪≫
-    Pi.evalCompEqToEquivalenceFunctor C (Equiv.optionSubtypeNe_none i)
+  eqToIso (optionSubtypeNe_comp_fst_eq_eval i)
+
+@[simp]
+lemma evalIso_hom_app (i : I) (X : ∀ i, C i) :
+    (evalIso i).hom.app X =
+      eqToHom (Functor.congr_obj (optionSubtypeNe_comp_fst_eq_eval i) X) := by
+  rw [evalIso, eqToIso.hom, eqToHom_app]
+
+@[simp]
+lemma evalIso_inv_app (i : I) (X : ∀ i, C i) :
+    (evalIso i).inv.app X =
+      eqToHom (Functor.congr_obj (optionSubtypeNe_comp_fst_eq_eval i) X).symm := by
+  rw [evalIso, eqToIso.inv, eqToHom_app]
 
 /-- Every evaluation functor `Pi.eval C i : (∀ i, C i) ⥤ C i` preserves epimorphisms. -/
 instance preservesEpimorphisms_eval (i : I) : (Pi.eval C i).PreservesEpimorphisms :=
@@ -124,6 +140,12 @@ index and the diagram shape in independent universes. -/
 @[simp] lemma coconeOfComponents_ι_app (c : ∀ i, Cocone (F ⋙ Pi.eval C i)) (j : J) (i : I) :
     (coconeOfComponents c).ι.app j i = (c i).ι.app j := rfl
 
+/-- The cocone assembled from colimit cocones of all components is a colimit cocone. -/
+def isColimitCoconeOfComponents {c : ∀ i, Cocone (F ⋙ Pi.eval C i)}
+    (hc : ∀ i, IsColimit (c i)) : IsColimit (coconeOfComponents c) :=
+  -- The component at `i` of the assembled cocone is by definition `c i`.
+  (coconeOfComponents c).isColimitOfPiEval hc
+
 /-- A diagram in a product category has a colimit if each of its components does; the colimit is
 computed componentwise, see `CategoryTheory.Limits.Cocone.isColimitOfPiEval`. This is
 `CategoryTheory.pi.hasColimit_of_hasColimit_comp_eval` from `Mathlib.CategoryTheory.Limits.Pi`, with
@@ -132,8 +154,13 @@ theorem hasColimit_of_forall_hasColimit_comp_eval [∀ i, HasColimit (F ⋙ Pi.e
     HasColimit F :=
   HasColimit.mk
     { cocone := coconeOfComponents fun _ => colimit.cocone _
-      -- The component at `i` of the assembled cocone is by definition the chosen cocone at `i`.
-      isColimit := (coconeOfComponents _).isColimitOfPiEval fun _ => colimit.isColimit _ }
+      isColimit := isColimitCoconeOfComponents fun _ => colimit.isColimit _ }
+
+/-- A product of categories with colimits of shape `J` has such colimits. -/
+instance hasColimitsOfShape {I : Type w} {C : I → Type u} [∀ i, Category.{v} (C i)]
+    (J : Type*) [Category* J] [∀ i, HasColimitsOfShape J (C i)] :
+    HasColimitsOfShape J (∀ i, C i) :=
+  ⟨fun _ => hasColimit_of_forall_hasColimit_comp_eval⟩
 
 end Pi
 
@@ -145,5 +172,13 @@ instance Functor.preservesColimitsOfShape_pi' {I : Type w} {C : I → Type u}
     PreservesColimitsOfShape J (Functor.pi' F) := by
   refine ⟨fun {D} => ⟨fun {c} hc => ?_⟩⟩
   exact ⟨((Functor.pi' F).mapCocone c).isColimitOfPiEval fun i => isColimitOfPreserves (F i) hc⟩
+
+/-- A product of functors that preserve colimits of a given shape preserves them as well. -/
+instance Functor.preservesColimitsOfShape_pi {I : Type w} {C : I → Type u} {D : I → Type u'}
+    [∀ i, Category.{v} (C i)] [∀ i, Category.{v'} (D i)] (F : ∀ i, C i ⥤ D i)
+    (J : Type*) [Category* J] [∀ i, PreservesColimitsOfShape J (F i)] :
+    PreservesColimitsOfShape J (Functor.pi F) :=
+  -- By definition `Functor.pi F` is the functor with components `Pi.eval C i ⋙ F i`.
+  inferInstanceAs (PreservesColimitsOfShape J (Functor.pi' fun i => Pi.eval C i ⋙ F i))
 
 end CategoryTheory

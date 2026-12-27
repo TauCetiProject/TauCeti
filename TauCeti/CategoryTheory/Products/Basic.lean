@@ -8,7 +8,6 @@ module
 public import Mathlib.CategoryTheory.Countable
 public import Mathlib.CategoryTheory.Endomorphism
 public import Mathlib.CategoryTheory.EssentiallySmall
-public import Mathlib.CategoryTheory.Limits.Preserves.Limits
 public import Mathlib.CategoryTheory.Limits.Shapes.ZeroObjects
 public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.IsPullback.Basic
 public import Mathlib.CategoryTheory.Limits.Shapes.ZeroMorphisms
@@ -32,7 +31,8 @@ in `C × D` are likewise characterized componentwise (`CategoryTheory.Prod.epi_i
 epimorphisms, monomorphisms, limits of arbitrary size, and colimits of arbitrary size. They also
 jointly reflect colimits (`CategoryTheory.Limits.Cocone.isColimitOfProd`), so a product category has
 the colimits that both factors have, and a functor into `C × D` preserves the colimits that both of
-its components preserve (`CategoryTheory.Functor.preservesColimitsOfShape_prod'`).
+its components preserve (`CategoryTheory.Functor.preservesColimitsOfShape_prod'`); so does a product
+of two functors (`CategoryTheory.Functor.preservesColimitsOfShape_prod`).
 
 Products of natural transformations compose componentwise
 (`CategoryTheory.NatTrans.prod_comp_prod`).
@@ -285,7 +285,8 @@ open Limits
 
 /-- A diagram in a binary product of categories has a colimit if both of its components do; the
 colimit is computed componentwise, see `CategoryTheory.Limits.Cocone.isColimitOfProd`. -/
-theorem hasColimit_prod {A C : Type*} [Category* A] [Category* C]
+theorem Prod.hasColimit_of_hasColimit_comp_fst_of_hasColimit_comp_snd
+    {A C : Type*} [Category* A] [Category* C]
     {J : Type*} [Category* J] (D : J ⥤ A × C)
     [HasColimit (D ⋙ Prod.fst A C)] [HasColimit (D ⋙ Prod.snd A C)] : HasColimit D := by
   let c : Cocone D :=
@@ -303,7 +304,8 @@ theorem hasColimit_prod {A C : Type*} [Category* A] [Category* C]
 /-- A binary product of categories with colimits of shape `J` has such colimits. -/
 instance hasColimitsOfShape_prod {A C : Type*} [Category* A] [Category* C]
     (J : Type*) [Category* J] [HasColimitsOfShape J A] [HasColimitsOfShape J C] :
-    HasColimitsOfShape J (A × C) := ⟨fun D => hasColimit_prod D⟩
+    HasColimitsOfShape J (A × C) := 
+  ⟨fun D => Prod.hasColimit_of_hasColimit_comp_fst_of_hasColimit_comp_snd D⟩
 
 /-- A functor into a binary product preserves colimits of a given shape when both components
 do. -/
@@ -315,6 +317,17 @@ instance Functor.preservesColimitsOfShape_prod'
   refine ⟨fun {D} => ⟨fun {c} hc => ?_⟩⟩
   exact ⟨((F.prod' G).mapCocone c).isColimitOfProd (isColimitOfPreserves F hc)
     (isColimitOfPreserves G hc)⟩
+
+/-- The product `K × L ⥤ A × C` of two functors that preserve colimits of a given shape preserves
+them as well. -/
+instance Functor.preservesColimitsOfShape_prod
+    {K L A C : Type*} [Category* K] [Category* L] [Category* A] [Category* C]
+    (F : K ⥤ A) (G : L ⥤ C) (J : Type*) [Category* J]
+    [PreservesColimitsOfShape J F] [PreservesColimitsOfShape J G] :
+    PreservesColimitsOfShape J (F.prod G) :=
+  -- By definition `F.prod G` is the functor with components `Prod.fst K L ⋙ F` and
+  -- `Prod.snd K L ⋙ G`.
+  inferInstanceAs (PreservesColimitsOfShape J ((Prod.fst K L ⋙ F).prod' (Prod.snd K L ⋙ G)))
 
 end Colimits
 

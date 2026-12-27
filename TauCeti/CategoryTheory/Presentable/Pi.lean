@@ -6,10 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Filtered.Connected
-public import Mathlib.CategoryTheory.Presentable.Adjunction
-public import Mathlib.CategoryTheory.Presentable.PreservesCardinalPresentable
 public import Mathlib.CategoryTheory.Presentable.Type
 public import TauCeti.CategoryTheory.Limits.Pi
+public import TauCeti.CategoryTheory.ObjectProperty.Pi
+public import TauCeti.CategoryTheory.Pi.Bool
+public import TauCeti.CategoryTheory.Presentable.PreservesCardinalPresentable
 
 /-!
 # Accessible products of categories
@@ -30,8 +31,9 @@ universes.
 * `Pi.preservesCardinalPresentable_eval`: evaluation functors preserve presentable objects, for an
   arbitrary index type.
 * `Functor.isCardinalAccessible_pi`, `Functor.isCardinalAccessible_pi'`,
-  `Functor.preservesCardinalPresentable_pi'`: functors between and into products, with binary
-  versions `Functor.isCardinalAccessible_prod`, `Functor.isCardinalAccessible_prod'`,
+  `Functor.preservesCardinalPresentable_pi`, `Functor.preservesCardinalPresentable_pi'`: functors
+  between and into products, with binary versions `Functor.isCardinalAccessible_prod`,
+  `Functor.isCardinalAccessible_prod'`, `Functor.preservesCardinalPresentable_prod`,
   `Functor.preservesCardinalPresentable_prod'`.
 * `AlephZeroCounterexample.not_isCardinalPresentable_pi_punit`: the bound on the index type is
   needed.
@@ -49,34 +51,6 @@ open Limits Opposite
 
 universe w v u t
 
-namespace ObjectProperty
-
-variable {I : Type t} {C : I → Type u} [∀ i, Category.{v} (C i)]
-
-/-- The property of families `X : ∀ i, C i` such that `X i` satisfies `Q i` for every `i`. -/
-protected def pi (Q : ∀ i, ObjectProperty (C i)) : ObjectProperty (∀ i, C i) :=
-  fun X => ∀ i, Q i (X i)
-
-@[simp]
-lemma pi_iff (Q : ∀ i, ObjectProperty (C i)) (X : ∀ i, C i) :
-    ObjectProperty.pi Q X ↔ ∀ i, Q i (X i) :=
-  Iff.rfl
-
-/-- If the index type is small, then a product of small object properties is small. -/
-instance small_pi (Q : ∀ i, ObjectProperty (C i)) [Small.{w} I]
-    [∀ i, ObjectProperty.Small.{w} (Q i)] :
-    ObjectProperty.Small.{w} (ObjectProperty.pi Q) := by
-  -- The objects satisfying the property are the values of a family indexed by a small type.
-  have h : ObjectProperty.pi Q =
-      ObjectProperty.ofObj (fun (x : ∀ i, Subtype (Q i)) => fun i => (x i).val) := by
-    ext X
-    rw [ObjectProperty.ofObj_iff, pi_iff]
-    exact ⟨fun hX => ⟨fun i => ⟨X i, hX i⟩, rfl⟩, by rintro ⟨x, rfl⟩ i; exact (x i).property⟩
-  rw [h]
-  infer_instance
-
-end ObjectProperty
-
 variable {κ : Cardinal.{w}} [Fact κ.IsRegular]
 
 section Projections
@@ -84,7 +58,7 @@ section Projections
 variable (κ) (C : Type*) (D : Type*) [Category* C] [Category* D]
 
 /-- The first projection `C × D ⥤ C` preserves `κ`-presentable objects. -/
-instance preservesCardinalPresentable_fst : (Prod.fst C D).PreservesCardinalPresentable κ where
+instance Prod.preservesCardinalPresentable_fst : (Prod.fst C D).PreservesCardinalPresentable κ where
   le_inverseImage_isCardinalPresentable X hX := by
     have : IsCardinalPresentable X κ := hX
     change IsCardinalPresentable X.1 κ
@@ -107,15 +81,8 @@ instance preservesCardinalPresentable_fst : (Prod.fst C D).PreservesCardinalPres
         (Prod.mkHom f₁ (𝟙 X.2) : X ⟶ F'.obj j) (Prod.mkHom f₂ (𝟙 X.2)) (Prod.hom_ext h rfl)
       exact ⟨k, a, congrArg _root_.Prod.fst ha⟩
 
-/-- An equivalence of categories preserves `κ`-presentable objects. -/
-private lemma preservesCardinalPresentable_of_isEquivalence {C D : Type*} [Category* C]
-    [Category* D] (F : C ⥤ D) [F.IsEquivalence] : F.PreservesCardinalPresentable κ where
-  le_inverseImage_isCardinalPresentable X hX :=
-    (isCardinalPresentable_iff_of_isEquivalence X κ F).2 hX
-
 /-- The second projection `C × D ⥤ D` preserves `κ`-presentable objects. -/
-instance preservesCardinalPresentable_snd : (Prod.snd C D).PreservesCardinalPresentable κ :=
-  have := preservesCardinalPresentable_of_isEquivalence κ (Prod.swap C D)
+instance Prod.preservesCardinalPresentable_snd : (Prod.snd C D).PreservesCardinalPresentable κ :=
   .of_iso (F := Prod.swap C D ⋙ Prod.fst D C) (NatIso.ofComponents fun _ ↦ Iso.refl _) κ
 
 end Projections
@@ -127,12 +94,6 @@ instance Pi.preservesCardinalPresentable_eval (κ : Cardinal.{w}) [Fact κ.IsReg
     (Pi.eval C i).PreservesCardinalPresentable κ := by
   classical
   -- Splitting off the coordinate `i` reduces the claim to the first projection.
-  have := preservesCardinalPresentable_of_isEquivalence κ
-    (Pi.equivalenceOfEquiv C (Equiv.optionSubtypeNe i)).inverse
-  have := preservesCardinalPresentable_of_isEquivalence κ
-    (Pi.optionEquivalence fun k ↦ C (Equiv.optionSubtypeNe i k)).functor
-  have := preservesCardinalPresentable_of_isEquivalence κ
-    (Pi.eqToEquivalence C (Equiv.optionSubtypeNe_none i)).functor
   exact .of_iso (Pi.evalIso i) κ
 
 /-- A family in a product of fewer than `κ` categories is `κ`-presentable if all of its components
@@ -186,7 +147,7 @@ theorem isCardinalFilteredGenerator_pi {I : Type t} {C : I → Type u}
     (ObjectProperty.pi Q).IsCardinalFilteredGenerator κ := by
   refine .mk' (fun X hX => ?_) (fun X => ?_)
   · exact isCardinalPresentable_pi_of_forall hI _ fun i =>
-      (hQ i).le_isCardinalPresentable _ (hX i)
+      (hQ i).le_isCardinalPresentable _ ((ObjectProperty.pi_iff Q X).1 hX i)
   · have h (i) := (hQ i).exists_colimitsOfShape (X i)
     choose J _ hJ ps using h
     let p (i) := (ps i).some
@@ -201,9 +162,10 @@ theorem isCardinalFilteredGenerator_pi {I : Type t} {C : I → Type u}
         diag := Functor.pi (fun i => (p i).diag)
         ι := (Pi.coconeOfComponents (F := Functor.pi (fun i => (p i).diag))
           (fun i => (q i).cocone)).ι
-        isColimit := (Pi.coconeOfComponents (F := Functor.pi (fun i => (p i).diag))
-          (fun i => (q i).cocone)).isColimitOfPiEval (fun i => (q i).isColimit)
-        prop_diag_obj := fun j i => (p i).prop_diag_obj (j i) }⟩⟩
+        isColimit := Pi.isColimitCoconeOfComponents (F := Functor.pi (fun i => (p i).diag))
+          (fun i => (q i).isColimit)
+        prop_diag_obj := fun j =>
+          (ObjectProperty.pi_iff Q _).2 fun i => (p i).prop_diag_obj (j i) }⟩⟩
 
 /-- A family in a product of fewer than `κ` categories is `κ`-presentable exactly when every
 component is `κ`-presentable. -/
@@ -224,9 +186,8 @@ theorem isCardinalAccessibleCategory_pi {I : Type t} {C : I → Type u}
   have : HasCardinalFilteredColimits (∀ i, C i) κ := {
     hasColimitsOfShape' := by
       intro J _ _
-      have : ∀ i, HasColimitsOfShape J (C i) := fun i =>
-        HasCardinalFilteredColimits.hasColimitsOfShape (C i) κ J
-      exact ⟨fun F => Pi.hasColimit_of_forall_hasColimit_comp_eval⟩ }
+      have (i : I) := HasCardinalFilteredColimits.hasColimitsOfShape (C i) κ J
+      infer_instance }
   exact { exists_generator :=
     ⟨ObjectProperty.pi Q, inferInstance, isCardinalFilteredGenerator_pi hI hQ⟩ }
 
@@ -245,18 +206,10 @@ private abbrev LiftedPair (b : Bool) : Type (max u₁ u₂) :=
 private instance categoryLiftedPair (b : Bool) : Category.{max v₁ v₂} (LiftedPair C D b) :=
   Bool.rec inferInstance inferInstance b
 
-/-- A product of categories indexed by `Bool` is the binary product of its two factors. -/
-private def boolEquivalence (C : Bool → Type u) [∀ b, Category.{v} (C b)] :
-    (∀ b, C b) ≌ C false × C true where
-  functor := Functor.prod' (Pi.eval C false) (Pi.eval C true)
-  inverse := Functor.pi' (fun b => Bool.rec (Prod.fst _ _) (Prod.snd _ _) b)
-  unitIso := NatIso.pi' (fun b => Bool.rec (Iso.refl _) (Iso.refl _) b)
-  counitIso := Iso.refl _
-
 /-- The product of two categories is the product of the family `LiftedPair C D`. -/
-private def prodEquivalenceLiftedPair : C × D ≌ ∀ b, LiftedPair C D b :=
+private noncomputable def prodEquivalenceLiftedPair : C × D ≌ ∀ b, LiftedPair C D b :=
   ((ULiftHomULiftCategory.equiv C).prod (ULiftHomULiftCategory.equiv D)).trans
-    (boolEquivalence (LiftedPair C D)).symm
+    (Pi.boolEquivalence (LiftedPair C D)).symm
 
 variable (κ : Cardinal.{w}) [Fact κ.IsRegular]
 
@@ -309,12 +262,10 @@ instance isCardinalAccessible_prod {C D C' D' : Type*} [Category* C] [Category* 
     [Category* D'] (F : C ⥤ C') (G : D ⥤ D') (κ : Cardinal.{w}) [Fact κ.IsRegular]
     [F.IsCardinalAccessible κ] [G.IsCardinalAccessible κ] :
     (F.prod G).IsCardinalAccessible κ := by
-  refine ⟨fun J _ _ => ⟨fun {E} => ⟨fun {c} hc => ?_⟩⟩⟩
+  refine ⟨fun J _ _ => ?_⟩
   have := F.preservesColimitsOfShape_of_isCardinalAccessible κ J
   have := G.preservesColimitsOfShape_of_isCardinalAccessible κ J
-  exact ⟨((F.prod G).mapCocone c).isColimitOfProd
-    (isColimitOfPreserves F (isColimitOfPreserves (Prod.fst C D) hc))
-    (isColimitOfPreserves G (isColimitOfPreserves (Prod.snd C D) hc))⟩
+  exact preservesColimitsOfShape_prod F G J
 
 /-- A functor into a binary product preserves `κ`-presentable objects when both components do. -/
 instance preservesCardinalPresentable_prod' {K A C : Type*} [Category* K] [Category* A]
@@ -326,16 +277,25 @@ instance preservesCardinalPresentable_prod' {K A C : Type*} [Category* K] [Categ
       ⟨F.le_inverseImage_isCardinalPresentable κ X hX,
         G.le_inverseImage_isCardinalPresentable κ X hX⟩
 
+/-- The product `C × D ⥤ C' × D'` of two functors that preserve `κ`-presentable objects preserves
+them as well. -/
+instance preservesCardinalPresentable_prod {C D C' D' : Type*} [Category* C] [Category* D]
+    [Category* C'] [Category* D'] (F : C ⥤ C') (G : D ⥤ D') (κ : Cardinal.{w}) [Fact κ.IsRegular]
+    [F.PreservesCardinalPresentable κ] [G.PreservesCardinalPresentable κ] :
+    (F.prod G).PreservesCardinalPresentable κ :=
+  -- By definition `F.prod G` is the functor with components `Prod.fst C D ⋙ F` and
+  -- `Prod.snd C D ⋙ G`.
+  inferInstanceAs (((Prod.fst C D ⋙ F).prod' (Prod.snd C D ⋙ G)).PreservesCardinalPresentable κ)
+
 /-- A product of `κ`-accessible functors is `κ`-accessible. -/
 instance isCardinalAccessible_pi {I : Type t} {C : I → Type u₁} {D : I → Type u₂}
     [∀ i, Category.{v₁} (C i)] [∀ i, Category.{v₂} (D i)]
     (F : ∀ i, C i ⥤ D i) (κ : Cardinal.{w}) [Fact κ.IsRegular]
     [∀ i, (F i).IsCardinalAccessible κ] :
     (Functor.pi F).IsCardinalAccessible κ := by
-  refine ⟨fun J _ _ => ⟨fun {G} => ⟨fun {c} hc => ?_⟩⟩⟩
-  have (i : I) := Functor.preservesColimitsOfShape_of_isCardinalAccessible (F i) κ J
-  exact ⟨((Functor.pi F).mapCocone c).isColimitOfPiEval fun i =>
-    isColimitOfPreserves (F i) (isColimitOfPreserves (Pi.eval C i) hc)⟩
+  refine ⟨fun J _ _ => ?_⟩
+  have (i : I) := (F i).preservesColimitsOfShape_of_isCardinalAccessible κ J
+  exact preservesColimitsOfShape_pi F J
 
 /-- A functor into a product category is `κ`-accessible when all its components are. -/
 instance isCardinalAccessible_pi' {I : Type t} {C : I → Type u₂}
@@ -358,6 +318,16 @@ lemma preservesCardinalPresentable_pi' {I : Type t} {C : I → Type u₂}
     apply isCardinalPresentable_pi_of_forall hI
     intro i
     exact Functor.le_inverseImage_isCardinalPresentable (F i) κ X hX
+
+/-- A product of fewer than `κ` functors that preserve `κ`-presentable objects preserves them as
+well. -/
+lemma preservesCardinalPresentable_pi {I : Type t} {C : I → Type u₁} {D : I → Type u₂}
+    [∀ i, Category.{v₁} (C i)] [∀ i, Category.{v₂} (D i)]
+    (F : ∀ i, C i ⥤ D i) (κ : Cardinal.{w}) [Fact κ.IsRegular] (hI : HasCardinalLT I κ)
+    [∀ i, (F i).PreservesCardinalPresentable κ] :
+    (Functor.pi F).PreservesCardinalPresentable κ :=
+  -- By definition `Functor.pi F` is the functor with components `Pi.eval C i ⋙ F i`.
+  preservesCardinalPresentable_pi' (fun i => Pi.eval C i ⋙ F i) κ hI
 
 end Functor
 
