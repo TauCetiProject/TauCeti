@@ -56,7 +56,8 @@ noncomputable def symmetricPowerExternalTensorStdEquivMatrixForms :
 
 /-- The comparison sends the symmetric tensor of the pairs `vᵢ ⊗ wᵢ` to the form
 `Z ↦ ∏ᵢ vᵢᵀ Z wᵢ`, the product of the bilinear forms `∑_{a, b} vᵢ(a) wᵢ(b) X (a, b)`. -/
-@[simp]
+-- For standard basis pairs, prefer the product of variables below to the coordinate sums.
+@[simp low]
 theorem coe_symmetricPowerExternalTensorStdEquivMatrixForms_tprod_tmul
     (v : Fin d → Fin m → R) (w : Fin d → Fin n → R) :
     (symmetricPowerExternalTensorStdEquivMatrixForms R m n d (⨂ₛ[R] i, v i ⊗ₜ[R] w i) :
