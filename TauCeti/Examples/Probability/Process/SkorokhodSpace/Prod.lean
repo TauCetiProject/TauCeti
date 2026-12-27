@@ -18,8 +18,8 @@ paths `1_{[a, ∞)}`:
 * addition of real paths is continuous at `(1_{[1, ∞)}, 1_{[2, ∞)})`, whose jump times differ, but
   not at `(1_{[1, ∞)}, -1_{[1, ∞)})`. So addition is not continuous, and the real càdlàg paths are
   not a topological group under pointwise addition;
-* as `a` increases to `1`, the paths `1_{[a, ∞)}` converge to `1_{[1, ∞)}`, but their sums
-  `1_{[a, 1)}` with `-1_{[1, ∞)}` do not converge to `0`.
+* when `a i < 1` tends to `1`, the paths `1_{[a i, ∞)}` converge to `1_{[1, ∞)}`, but their sums
+  `1_{[a i, 1)}` with `-1_{[1, ∞)}` do not converge to `0`.
 
 ## References
 
@@ -66,18 +66,19 @@ theorem ofFun_unitStep_add_negStep_apply (a t : ℝ≥0) :
     ofFun (⇑(unitStep a) + ⇑negStep) t = unitStep a t - unitStep 1 t := by
   rw [coe_ofFun_add, Pi.add_apply, negStep_apply, sub_eq_add_neg]
 
--- As `a` increases to `1`, the sums `1_{[a, 1)}` do not converge to `1_{[1, ∞)} - 1_{[1, ∞)} = 0`,
--- although both summands converge.
-example : Tendsto unitStep (𝓝[<] 1) (𝓝 (unitStep 1)) ∧
-    ¬Tendsto (fun a ↦ ofFun (⇑(unitStep a) + ⇑negStep)) (𝓝[<] 1) (𝓝 (const 0)) := by
-  refine ⟨(tendsto_unitStep_nhds one_pos).mono_left nhdsWithin_le_nhds, fun h ↦ ?_⟩
-  have : (𝓝[<] (1 : ℝ≥0)).NeBot := nhdsLT_neBot_of_exists_lt ⟨0, one_pos⟩
+-- When `a i < 1` tends to `1`, for instance `a i = 1 - 1 / i`, the sums `1_{[a i, 1)}` do not
+-- converge to `1_{[1, ∞)} - 1_{[1, ∞)} = 0`, although both summands converge.
+example {ι : Type*} {l : Filter ι} [l.NeBot] {a : ι → ℝ≥0} (ha : Tendsto a l (𝓝[<] 1)) :
+    Tendsto (fun i ↦ unitStep (a i)) l (𝓝 (unitStep 1)) ∧
+      ¬Tendsto (fun i ↦ ofFun (⇑(unitStep (a i)) + ⇑negStep)) l (𝓝 (const 0)) := by
+  rw [tendsto_nhdsWithin_iff] at ha
+  refine ⟨(tendsto_unitStep_nhds one_pos).comp ha.1, fun h ↦ ?_⟩
   -- The supremum on `[0, 1]` is `1` along the family and `0` for the limit.
   have hsup := (continuousAt_runningSup_apply (x := const 0) (t := 1)
     (by simpa using continuousAt_const)).tendsto.comp h
   refine absurd (ge_of_tendsto hsup (b := 1) ?_) (by simp)
-  filter_upwards [self_mem_nhdsWithin] with a ha
-  refine le_trans ?_ (le_runningSup _ (mem_Iio.1 ha).le)
-  simp [ofFun_unitStep_add_negStep_apply, unitStep_apply, (mem_Iio.1 ha).not_ge]
+  filter_upwards [ha.2] with i hi
+  refine le_trans ?_ (le_runningSup _ (mem_Iio.1 hi).le)
+  simp [ofFun_unitStep_add_negStep_apply, unitStep_apply, (mem_Iio.1 hi).not_ge]
 
 end TauCeti.Examples.CadlagProd
