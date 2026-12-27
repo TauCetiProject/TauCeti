@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.VariableChange.Geom
+public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.MapAlong
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.Pointed.Basic
 public import TauCeti.AlgebraicGeometry.ModularCurve.MultiplicativeLevel.PrimitiveRoot
 import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.ExactOrder.Comparison
@@ -30,7 +31,7 @@ Over a base with a primitive section `ζ` of `μ_N`, a marking is the same as a 
 `MuMarkedWeierstrassCurve.exists_eq_ofSection`). Over a field this identifies the marked curves with
 the pointed curves of exact order `N`, compatibly with changes of variables
 (`MuMarkedWeierstrassCurve.ofPoint`, `MuMarkedWeierstrassCurve.ofPoint_bijective`), with base change
-(`MuMarkedWeierstrassCurve.map_ofPoint_some`) and with powers of `ζ`
+(`MuMarkedWeierstrassCurve.map_ofPoint`) and with powers of `ζ`
 (`MuMarkedWeierstrassCurve.ofPoint_eq_of_eq_pow`). At level one the marking is no datum: every
 elliptic Weierstrass curve has exactly one (`MuMarkedWeierstrassCurve.ofCurve`,
 `MuMarkedWeierstrassCurve.eq_of_curve_eq`).
@@ -533,6 +534,29 @@ theorem smul_ofCurve (C : VariableChange A) (W : WeierstrassCurve A) [W.IsEllipt
 theorem map_ofCurve (φ : A →+* B) (W : WeierstrassCurve A) [W.IsElliptic] :
     (ofCurve W).map φ = ofCurve (W.map φ) :=
   eq_of_curve_eq (by simp)
+
+/-! ### Base change of the marked curve given by a point -/
+
+/-- **Base change of the marked curve given by a point** along a homomorphism of fields. The point
+at infinity occurs at level one. -/
+theorem map_ofPoint {F F' : Type u} [Field F] [DecidableEq F] [Field F'] [DecidableEq F']
+    {ζ : 𝟙_ (Over (Spec (.of F))) ⟶ (mu (Spec (.of F)) N).X} (hζ : IsPrimitiveSection ζ)
+    {ξ : 𝟙_ (Over (Spec (.of F'))) ⟶ (mu (Spec (.of F')) N).X} (hξ : IsPrimitiveSection ξ)
+    {W : WeierstrassCurve F'} {P : W.toAffine.Point}
+    (hP : (⟨W, P⟩ : PointedWeierstrassCurve F') ∈ PointedWeierstrassCurve.exactOrder F' N)
+    (φ : F' →+* F) (hφ : muSectionPullback N (Spec.map (CommRingCat.ofHom φ)) ξ = ζ)
+    (hX : (⟨W.map φ, P.mapAlong φ φ.injective⟩ : PointedWeierstrassCurve F) ∈
+      PointedWeierstrassCurve.exactOrder F N) :
+    (ofPoint hξ ⟨⟨W, P⟩, hP⟩).map φ = ofPoint hζ ⟨⟨W.map φ, P.mapAlong φ φ.injective⟩, hX⟩ := by
+  cases P with
+  | zero =>
+    obtain rfl : N = 1 := by
+      simpa [← Affine.Point.zero_def] using
+        ((PointedWeierstrassCurve.mem_exactOrder_iff _).mp hP).2.symm
+    exact eq_of_curve_eq (by simp)
+  | some x y h =>
+    simp only [Affine.Point.mapAlong_some] at hX ⊢
+    exact map_ofPoint_some hζ hξ h hP φ hφ rfl rfl rfl _ hX
 
 end MuMarkedWeierstrassCurve
 
