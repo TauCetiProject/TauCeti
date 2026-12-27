@@ -132,8 +132,8 @@ theorem IsMIntegralCurveOn.comp_neg_mgradient_le_sub_mul {s t c : ℝ}
       rw [(hd u hu).deriv, Pi.neg_apply, mvfderiv_apply_neg_mgradient, neg_le_neg_iff]
       exact hc u (by rwa [interior_Icc] at hu))
     s (left_mem_Icc.2 hst) t (right_mem_Icc.2 hst) hst
-  simp only [Function.comp_apply, neg_mul] at h
-  linarith
+  rw [neg_mul, sub_le_iff_le_add', ← sub_eq_add_neg] at h
+  exact h
 
 /-- **Crossing a band along a solution.** If the squared gradient norm is at least `c` at the
 interior times in the band `f⁻¹[a, f (γ s)]`, then the trajectory ends below `a` once `c` times
@@ -147,9 +147,9 @@ theorem IsMIntegralCurveOn.comp_neg_mgradient_lt {s t a c : ℝ}
   by_contra! h
   have hanti := hγ.antitoneOn_comp_neg_mgradient isPreconnected_Icc hf
   have hband (u : ℝ) (hu : u ∈ Ioo s t) : c ≤ ‖mgradient I f (γ u)‖ ^ 2 :=
-    hc u hu (h.trans (hanti (Ioo_subset_Icc_self hu) (right_mem_Icc.2 hst) hu.2.le))
-      (hanti (left_mem_Icc.2 hst) (Ioo_subset_Icc_self hu) hu.1.le)
-  linarith [hγ.comp_neg_mgradient_le_sub_mul hst hf hband]
+    have hbounds := hanti.mapsTo_Icc (Ioo_subset_Icc_self hu)
+    hc u hu (h.trans hbounds.1) hbounds.2
+  exact h.not_gt ((hγ.comp_neg_mgradient_le_sub_mul hst hf hband).trans_lt (sub_lt_comm.mp hct))
 
 /-- **Crossing a band without uniqueness.** Suppose `‖grad f‖² ≥ c` on the band `f⁻¹[a, f x]`.
 At each nonnegative time `t` in its domain with `c * t > f x - a`, the maximal curve of `-grad f`
@@ -209,8 +209,8 @@ theorem MDifferentiable.comp_maximalIntegralCurve_neg_mgradient_le_sub_mul [T2Sp
   have hanti := hseg.antitoneOn_comp_neg_mgradient isPreconnected_Icc (fun _ _ ↦ hf _)
   -- Under the contrary assumption the entire solution remains in the band of uniqueness.
   have hreg (r : ℝ) (hr : r ∈ Icc 0 t) :=
-    hv (γ r) (h.trans_le (hanti hr (right_mem_Icc.2 ht0) hr.2))
-      ((hanti (left_mem_Icc.2 ht0) hr hr.1).trans_eq (congrArg f h₀))
+    have hbounds := hanti.mapsTo_Icc hr
+    hv (γ r) (h.trans_le hbounds.1) (hbounds.2.trans_eq (congrArg f h₀))
   have heq := hseg.eqOn_maximalIntegralCurve_of_contMDiffAt isPreconnected_Icc
     (fun r hr ↦ hreg r hr.1) (left_mem_Icc.2 ht0) h₀
   have hsub := ordConnected_maximalIntegralCurveInterval.out
