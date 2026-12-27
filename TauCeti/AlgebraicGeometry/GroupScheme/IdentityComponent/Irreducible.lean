@@ -11,6 +11,7 @@ import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 import TauCeti.AlgebraicGeometry.Geometrically.Irreducible
 import TauCeti.AlgebraicGeometry.GroupScheme.Reduced
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Irreducible
+import TauCeti.AlgebraicGeometry.Morphisms.UniversalHomeomorphism
 import TauCeti.AlgebraicGeometry.Noetherian
 
 /-!
@@ -74,14 +75,12 @@ reduction is smooth over the field and has the same underlying space. -/
 private theorem irreducibleSpace_of_connectedSpace_of_perfectField [PerfectField k]
     (G : Grp (Over (Spec (.of k)))) [LocallyOfFiniteType G.X.hom] [ConnectedSpace G.X.left] :
     IrreducibleSpace G.X.left := by
-  let i := (TauCeti.GroupScheme.reducedι G).hom.hom.left
-  have hi : IsHomeomorph i :=
-    isHomeomorph_iff_isEmbedding_surjective.mpr ⟨i.isClosedEmbedding.isEmbedding, i.surjective⟩
-  have : ConnectedSpace (TauCeti.GroupScheme.reduced G).X.left :=
-    hi.homeomorph.connectedSpace_iff.mpr ‹_›
+  let e := TauCeti.AlgebraicGeometry.IsUniversalHomeomorphism.homeomorph
+    (TauCeti.GroupScheme.reducedι G).hom.hom.left
+  have : ConnectedSpace (TauCeti.GroupScheme.reduced G).X.left := e.connectedSpace_iff.mpr ‹_›
   have := TauCeti.AlgebraicGeometry.Smooth.irreducibleSpace_of_connectedSpace
     (TauCeti.GroupScheme.reduced G).X.hom
-  exact hi.homeomorph.irreducibleSpace_iff.mp this
+  exact e.irreducibleSpace_iff.mp this
 
 variable (G : Grp (Over (Spec (.of k)))) [LocallyOfFiniteType G.X.hom]
 
@@ -92,8 +91,6 @@ instance irreducibleSpace_identityComponent : IrreducibleSpace G.identityCompone
   let φ : Spec (.of (AlgebraicClosure k)) ⟶ Spec (.of k) :=
     Spec.map (CommRingCat.ofHom (algebraMap k (AlgebraicClosure k)))
   let H := (Over.pullback φ).mapGrp.obj G
-  have : LocallyOfFiniteType H.X.hom :=
-    inferInstanceAs (LocallyOfFiniteType (pullback.snd G.X.hom φ))
   have := irreducibleSpace_of_connectedSpace_of_perfectField H.identityComponent
   -- It is the base change of the identity component of `G`, which it maps onto.
   let e := (Grp.forget _ ⋙ Over.forget _).mapIso (G.identityComponentBaseChangeIso φ)
@@ -109,8 +106,6 @@ instance geometricallyIrreducible_identityComponent :
   refine ⟨geometrically_iff_of_isClosedUnderIsomorphisms.mpr fun K _ x ↦ ?_⟩
   -- The base change of `G⁰` to `K` is the identity component of the base change of `G`.
   let H := (Over.pullback x).mapGrp.obj G
-  have : LocallyOfFiniteType H.X.hom :=
-    inferInstanceAs (LocallyOfFiniteType (pullback.snd G.X.hom x))
   let e := (Grp.forget _ ⋙ Over.forget _).mapIso (G.identityComponentBaseChangeIso x)
   exact e.hom.homeomorph.irreducibleSpace_iff.mpr
     (inferInstanceAs (IrreducibleSpace H.identityComponent.X.left))
@@ -155,9 +150,6 @@ private theorem exists_fst_mem_snd_mem_mul_eq {U : Set G.X.left} (hU : IsOpen U)
   let a : G.X ⊗ T ⟶ G.X := (snd G.X T ≫ σ) * fst G.X T
   let b : G.X ⊗ T ⟶ G.X := (fst G.X T)⁻¹
   have ha : Function.Surjective a.left := by
-    have : IsIso (TauCeti.leftTranslationProd σ).hom.left := by
-      rw [← Over.forget_map]
-      infer_instance
     have ha : a = (TauCeti.leftTranslationProd σ).hom ≫ fst G.X T :=
       (TauCeti.leftTranslationProd_hom_fst σ).symm
     rw [ha, Over.comp_left]
@@ -223,22 +215,6 @@ private theorem range_whiskerRight_identityComponentι [LocallyOfFiniteType G.X.
     ← range_identityComponentι]
   simp
 
-/-- If `T` is finite over `k`, translation `(g, t) ↦ σ(t) * g` by a `T`-point `σ` of `G` maps clopen
-subsets of `G × T` to clopen subsets of `G`: it is the first projection, which is open and finite,
-after an automorphism of `G × T`. -/
-private theorem isClopen_image_mul_fst {T : Over (Spec (.of k))} [IsFinite T.hom] (σ : T ⟶ G.X)
-    {S : Set (G.X ⊗ T).left} (hS : IsClopen S) :
-    IsClopen (((snd G.X T ≫ σ) * fst G.X T).left '' S) := by
-  refine ⟨?_, isOpenMap_mul_fst σ _ hS.2⟩
-  have : IsIso (TauCeti.leftTranslationProd σ).hom.left := by
-    rw [← Over.forget_map]
-    infer_instance
-  have : IsFinite (fst G.X T).left := by
-    rw [Over.fst_left]
-    infer_instance
-  rw [← TauCeti.leftTranslationProd_hom_fst σ, Over.comp_left]
-  exact Scheme.Hom.isClosedMap _ _ hS.1
-
 variable [LocallyOfFiniteType G.X.hom]
 
 /-- Every connected component of `G` is the image of an irreducible quasi-compact scheme: the
@@ -271,8 +247,9 @@ private theorem exists_range_eq_connectedComponent (x : G.X.left) :
     have : ⇑f.left = ((snd G.X T ≫ σ) * fst G.X T).left ∘ (G.identityComponentι.hom.hom ▷ T).left :=
       funext fun _ ↦ Scheme.Hom.comp_apply _ _ _
     rw [this, Set.range_comp, range_whiskerRight_identityComponentι]
-    exact isClopen_image_mul_fst G σ ⟨isClosed_connectedComponent.preimage
-      (fst G.X T).left.continuous, isOpen_connectedComponent.preimage (fst G.X T).left.continuous⟩
+    exact ⟨isClosedMap_mul_fst σ _ (isClosed_connectedComponent.preimage
+      (fst G.X T).left.continuous), isOpenMap_mul_fst σ _ (isOpen_connectedComponent.preimage
+      (fst G.X T).left.continuous)⟩
   -- The point `(1, t)` of `G⁰ × T` is sent to `σ(t) = y`.
   have hy' : y ∈ Set.range f.left := by
     let t : T.left := IsLocalRing.closedPoint (G.X.left.residueField y)

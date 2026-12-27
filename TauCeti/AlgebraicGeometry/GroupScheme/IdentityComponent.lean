@@ -100,11 +100,19 @@ theorem isOpenMap_mul_fst {T : Over (Spec (.of k))} (σ : T ⟶ G.X) :
   have : UniversallyOpen (fst G.X T).left := by
     rw [Over.fst_left]
     infer_instance
-  have : IsIso (TauCeti.leftTranslationProd σ).hom.left := by
-    rw [← Over.forget_map]
-    infer_instance
   rw [← TauCeti.leftTranslationProd_hom_fst σ, Over.comp_left]
   exact Scheme.Hom.isOpenMap _
+
+/-- If `T` is finite over the field, translation `(g, t) ↦ σ(t) * g` by a `T`-point `σ` of `G` is
+a closed map `G × T ⟶ G`: it is the first projection, which is finite, after the automorphism
+`TauCeti.leftTranslationProd σ`. -/
+theorem isClosedMap_mul_fst {T : Over (Spec (.of k))} [IsFinite T.hom] (σ : T ⟶ G.X) :
+    IsClosedMap ((snd G.X T ≫ σ) * fst G.X T).left := by
+  have : IsFinite (fst G.X T).left := by
+    rw [Over.fst_left]
+    infer_instance
+  rw [← TauCeti.leftTranslationProd_hom_fst σ, Over.comp_left]
+  exact Scheme.Hom.isClosedMap _
 
 /-- Over a field, the image of a homomorphism of group schemes that is an open immersion is
 closed: an open subgroup scheme is also closed. -/
