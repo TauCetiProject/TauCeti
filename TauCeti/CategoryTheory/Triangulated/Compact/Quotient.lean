@@ -475,6 +475,7 @@ theorem toKaroubiCompKaroubiCompactQuotientEquivalenceIso_hom_app (X : D₁) :
             (compactQuotientComparison L L₁ hP)).app X) ≫
         (toKaroubiEquivalence _).unitIso.inv.app ((compactQuotientComparison L L₁ hP).obj X) :=
   have := isIdempotentComplete_isCompactForCoproducts_of_isLocalization_localizingClosure P L
+  -- The isomorphism is `toKaroubiCompFunctorExtensionIso` by definition.
   (compactQuotientComparison L L₁ hP).toKaroubiCompFunctorExtensionIso_hom_app X
 
 @[simp]
@@ -486,6 +487,7 @@ theorem toKaroubiCompKaroubiCompactQuotientEquivalenceIso_inv_app (X : D₁) :
           (((functorExtension₂CompWhiskeringLeftToKaroubiIso D₁ _).inv.app
             (compactQuotientComparison L L₁ hP)).app X) :=
   have := isIdempotentComplete_isCompactForCoproducts_of_isLocalization_localizingClosure P L
+  -- The isomorphism is `toKaroubiCompFunctorExtensionIso` by definition.
   (compactQuotientComparison L L₁ hP).toKaroubiCompFunctorExtensionIso_inv_app X
 
 variable [HasShift D ℤ] [L.CommShift ℤ] [HasZeroObject D]
@@ -495,6 +497,10 @@ variable [HasShift D ℤ] [L.CommShift ℤ] [HasZeroObject D]
 instance : NatTrans.CommShift
     (toKaroubiCompKaroubiCompactQuotientEquivalenceIso L L₁ hP hT).hom ℤ :=
   have := isIdempotentComplete_isCompactForCoproducts_of_isLocalization_localizingClosure P L
+  -- The isomorphism is `toKaroubiCompFunctorExtensionIso` by definition. The two functors have the
+  -- same shift structure, also by definition: that of `functorExtension` and that of the functor of
+  -- `karoubiCompactQuotientEquivalence` are both the structure on the composite of
+  -- `functorExtension₂` with the inverse of `toKaroubiEquivalence`.
   inferInstanceAs (NatTrans.CommShift
     (compactQuotientComparison L L₁ hP).toKaroubiCompFunctorExtensionIso.hom ℤ)
 
