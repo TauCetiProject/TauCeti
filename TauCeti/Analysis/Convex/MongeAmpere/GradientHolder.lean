@@ -338,9 +338,7 @@ theorem differentiableOn_of_forall_isBounded_convexSection : DifferentiableOn �
   refine ((hC lam Lam hlam Ω W {x} u H hΩ hWo hWΩ isCompact_singleton (singleton_subset_iff.2 hx) hH
     (fun z hz => ?_) hlo hhi).1 x rfl).differentiableWithinAt
   obtain ⟨p, hp⟩ := hu.exists_forall_add_inner_le hΩ (hWΩ hz)
-  refine ⟨p, hp, hW z hz (innerₗ E p) fun w hw => ?_⟩
-  rw [← map_sub, innerₗ_apply_apply, real_inner_comm]
-  exact hp w hw
+  exact ⟨p, hp, hW z hz (innerₗ E p) (add_innerₗ_sub_le hp)⟩
 
 /-- **Small tangent sections.** Let `u` be convex on an open set `Ω`, with `λ μ ≤ MA_u ≤ Λ μ` on `Ω`
 for the Monge–Ampère measure of `u` extended by `⊤` off `Ω`, where `0 < λ`. Let `W ⊆ Ω` be open and

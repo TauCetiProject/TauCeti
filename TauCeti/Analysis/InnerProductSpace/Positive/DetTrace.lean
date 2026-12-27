@@ -24,11 +24,9 @@ trace, then `‖A‖` is at least a multiple of `‖L‖²`.
 
 ## Main declarations
 
-* `LinearMap.IsPositive.re_det_mul_norm_sq_le`:
-  `det A * ‖x‖² ≤ ⟪A x, x⟫ * (tr A) ^ (n - 1)`.
+* `LinearMap.IsPositive.re_det_mul_norm_sq_le`: `det A * ‖x‖² ≤ ⟪A x, x⟫ * (tr A) ^ (n - 1)`.
 * `ContinuousLinearMap.IsPositive.det_mul_norm_sq_le_of_continuousLinearEquiv`:
-  `det A * ‖L‖² ≤ (det L)² * (‖A‖ * (∑ i, ⟪A (L⁻¹ eᵢ), L⁻¹ eᵢ⟫) ^ (n - 1))` for an orthonormal
-  basis `e`.
+  `det A * ‖L‖² ≤ (det L)² * (‖A‖ * (∑ i, ⟪A (L⁻¹ eᵢ), L⁻¹ eᵢ⟫) ^ (n - 1))`, `e` orthonormal.
 * `ContinuousLinearMap.IsPositive.mul_norm_sq_le_of_sum_inner_le`: the resulting lower bound for
   `‖A‖` by a multiple of `‖L‖²`, from bounds on `det A`, on `det L` and on the trace in the
   coordinates `L`.

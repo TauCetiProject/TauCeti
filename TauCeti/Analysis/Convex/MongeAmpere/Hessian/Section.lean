@@ -32,8 +32,8 @@ position of `S(x, h)` in `S(x, 2h)`.
 
 ## Main statements
 
-* `MeasureTheory.Measure.exists_forall_hessian_bounds_convexSection`: the bounds for the Hessian and
-  for the total variation of the gradient on `S(x, h)`.
+* `MeasureTheory.Measure.exists_forall_lintegral_ofReal_fderiv_fderiv_le_and_totalVariationOn_le`:
+  the bounds for the Hessian and for the total variation of the gradient on `S(x, h)`.
 
 ## References
 
@@ -45,9 +45,9 @@ position of `S(x, h)` in `S(x, 2h)`.
 
 public section
 
-namespace TauCeti
+namespace MeasureTheory.Measure
 
-open MeasureTheory Set Module Metric TopologicalSpace LineDeriv
+open TauCeti Set Module Metric TopologicalSpace LineDeriv
 open scoped ENNReal NNReal Distributions ContDiff
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
@@ -93,8 +93,8 @@ let the affine equivalence `T` satisfy `B(0, r) ⊆ T '' S(x, 2h) ⊆ B(0, 1)`. 
   `‖e‖ ≤ 1`.
 
 No absolute continuity of the second distributional derivative is claimed here. -/
-theorem _root_.MeasureTheory.Measure.exists_forall_hessian_bounds_convexSection (κ : ℝ≥0) {r : ℝ}
-    (hr : 0 < r) :
+theorem exists_forall_lintegral_ofReal_fderiv_fderiv_le_and_totalVariationOn_le
+    (κ : ℝ≥0) {r : ℝ} (hr : 0 < r) :
     ∃ M : ℝ≥0, ∀ (Ω : Set E) [DecidablePred (· ∈ Ω)] (u : E → ℝ) (x : E) (ℓ : E →ₗ[ℝ] ℝ) (h : ℝ)
       (lam Lam : ℝ≥0) (T : E ≃ᵃ[ℝ] E) (W : Opens E), 0 < h → IsOpen Ω → ConvexOn ℝ Ω u →
       (∀ y ∈ Ω, u x + (ℓ y - ℓ x) ≤ u y) →
@@ -150,4 +150,4 @@ theorem _root_.MeasureTheory.Measure.exists_forall_hessian_bounds_convexSection 
     have : 0 ≤ D * h * N ^ 2 := by positivity
     nlinarith
 
-end TauCeti
+end MeasureTheory.Measure

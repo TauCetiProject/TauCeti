@@ -15,7 +15,8 @@ Write `S(x, h)` for the section of a convex function at `x` with a fixed slope a
 For `0 < h ≤ k` and `x ∈ Ω`, convexity alone gives `x + (h / k) (S(x, k) - x) ⊆ S(x, h)`:
 contracting a section contracts the height at least as fast. This file records what follows from a
 quantitative converse, that the dilation by a factor `1 + t > 1` maps `S(x, k / 2)` into `S(x, k)`.
-Such a statement holds for solutions of the Monge–Ampère equation, by the localization theorem.
+Such a statement holds for solutions of the Monge–Ampère equation, by the chord-extension estimate
+`MeasureTheory.Measure.exists_forall_add_smul_sub_mem_convexSection_two_mul`.
 
 * Iterating the hypothesis, the dilation by `(1 + t) ^ j` maps `S(x, H / 2 ^ j)` into `S(x, H)`,
   so sections shrink to their centre at a geometric rate.

@@ -36,7 +36,8 @@ the level-set estimate for the Hessian of a solution of the Monge–Ampère equa
 * `ContinuousLinearMap.IsPositive.eventually_mul_sq_le_mul_norm_sq_of_isLittleO`: the lower bound by
   `‖A‖` for the affine maps that normalize small sections;
 * `ConvexOn.div_two_pow_mul_norm_sq_le`: the comparison of `a` at two heights;
-* `ConvexOn.exists_lt_mul_norm_sq_of_isLittleO`: small sections at a point see the Hessian there;
+* `ConvexOn.exists_lt_div_two_pow_mul_norm_sq_of_isLittleO`: small sections at a point see the
+  Hessian there;
 * `ConvexOn.exists_lt_div_two_pow_mul_norm_sq_le`: the stopping height.
 
 ## References
@@ -58,11 +59,10 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
   {Ω : Set E} {u : E → ℝ} {x y : E} {ℓ m : E →ₗ[ℝ] ℝ} {h r : ℝ}
 
 /-- **Normalizing maps of small sections see the Hessian.** Suppose that
-`u z = u y + ℓ (z - y) + ⟪A (z - y), z - y⟫ / 2 + o(‖z - y‖ ^ 2)` as `z → y` with `A` a
-positive operator, and that the sections `S(y, k)` with slope `ℓ` shrink to `y` as `k → 0`. If
-`M < ‖A‖` and `δ > 0`, then for all small heights `k > 0` every affine equivalence `T` such that
-`T '' S(y, k)` contains the ball of radius `δ` about `T y` satisfies
-`M δ² / 16 ≤ k ‖T.linear‖²`. -/
+`u z = u y + ℓ (z - y) + ⟪A (z - y), z - y⟫ / 2 + o(‖z - y‖ ^ 2)` as `z → y` with `A` a positive
+operator, and that the sections `S(y, k)` with slope `ℓ` shrink to `y` as `k → 0`. If `M < ‖A‖` and
+`δ > 0`, then for all small heights `k > 0` every affine equivalence `T` such that `T '' S(y, k)`
+contains the ball of radius `δ` about `T y` satisfies `M δ² / 16 ≤ k ‖T.linear‖²`. -/
 theorem _root_.ContinuousLinearMap.IsPositive.eventually_mul_sq_le_mul_norm_sq_of_isLittleO
     {A : E →L[ℝ] E} (hA : A.IsPositive)
     (hexp : (fun z => u z - u y - ℓ (z - y) - inner ℝ (A (z - y)) (z - y) / 2)
@@ -166,8 +166,8 @@ operator. Suppose that the sections `S(y, k)` with slope `m` shrink to `y` as `k
 `j` let some affine equivalence `T` satisfy `B(0, r) ⊆ T '' S(y, 2 h / 2 ^ j) ⊆ B(0, 1)`, with
 `r > 0` fixed. If `0 < M < ‖A‖`, then for some `j` there is such a `T` with
 `(t r / (1 + t))² / 64 * M < (h / 2 ^ j) ‖T.linear‖²`. -/
-theorem _root_.ConvexOn.exists_lt_mul_norm_sq_of_isLittleO (hu : ConvexOn ℝ Ω u) (hh : 0 < h)
-    (hr : 0 < r) {A : E →L[ℝ] E} (hA : A.IsPositive)
+theorem _root_.ConvexOn.exists_lt_div_two_pow_mul_norm_sq_of_isLittleO (hu : ConvexOn ℝ Ω u)
+    (hh : 0 < h) (hr : 0 < r) {A : E →L[ℝ] E} (hA : A.IsPositive)
     (hexp : (fun z => u z - u y - m (z - y) - inner ℝ (A (z - y)) (z - y) / 2)
       =o[𝓝 y] fun z => ‖z - y‖ ^ 2)
     (hshrink : ∀ η > 0, ∀ᶠ k in 𝓝[>] 0, convexSection Ω u y m k ⊆ ball y η) {t : ℝ} (ht : 0 < t)

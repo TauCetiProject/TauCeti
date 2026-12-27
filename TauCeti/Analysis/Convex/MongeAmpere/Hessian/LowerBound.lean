@@ -29,9 +29,10 @@ Monge–Ampère measure is at least `λ`.
 If moreover `MA_u ≤ Λ μ`, this bounds `D(∇ u)` itself from below. Let `T` be an affine equivalence
 that maps the section `S(x, 2h)` onto a set lying between two fixed balls. In the coordinates `T`
 the Hessian of `u / h` has bounded integral over `S(x, h)`, by
-`MeasureTheory.Measure.exists_forall_hessian_bounds_convexSection`, while its determinant is bounded
-below by a constant, by the equation and the volume estimate for sections. A positive operator with
-bounded trace and determinant bounded below is uniformly elliptic. So in these coordinates the
+`MeasureTheory.Measure.exists_forall_lintegral_ofReal_fderiv_fderiv_le_and_totalVariationOn_le`,
+while its determinant is bounded below by a constant, by the equation and the volume estimate for
+sections. A positive operator with bounded trace and determinant bounded below is uniformly
+elliptic. So in these coordinates the
 Hessian of `u / h` is comparable with the identity outside a set of small measure, and in the
 original coordinates its norm is at least a multiple of `‖T.linear‖²` there.
 
@@ -45,8 +46,8 @@ bounds `‖D²u‖` from below on a fixed proportion of each smaller section.
   and the second-order expansion at almost every point;
 * `MeasureTheory.Measure.exists_forall_measure_convexSection_le_two_mul`: the lower bound for the
   Hessian on at least half of the section `S(x, 2h / K)`;
-* `MeasureTheory.Measure.exists_forall_lintegral_enorm_hessian_le_and_totalVariationOn_le`: the
-  integral of the Hessian and the variation of the gradient on `S(x, h)` are controlled by the
+* `MeasureTheory.Measure.exists_forall_lintegral_enorm_fderiv_gradient_le_and_totalVariationOn_le`:
+  the integral of the Hessian and the variation of the gradient on `S(x, h)` are controlled by the
   part of the smaller section `S(x, 2h / K)` where the Hessian is large.
 
 ## References
@@ -59,9 +60,9 @@ bounds `‖D²u‖` from below on a fixed proportion of each smaller section.
 
 public section
 
-namespace TauCeti
+namespace MeasureTheory.Measure
 
-open MeasureTheory Set Module Metric InnerProductSpace TopologicalSpace Filter Asymptotics
+open TauCeti Set Module Metric InnerProductSpace TopologicalSpace Filter Asymptotics
 open scoped ENNReal NNReal Topology Gradient
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
@@ -73,9 +74,9 @@ with `λ μ ≤ MA_u` on `Ω` for the Monge–Ampère measure of `u` extended by
 differentiable on the open set `U ⊆ Ω`. At almost every point `x` of `U` the gradient of `u` is
 differentiable, its derivative `A = D(∇ u)(x)` is a positive operator with `λ ≤ det A`, and
 `u y = u x + ⟪∇ u x, y - x⟫ + ⟪A (y - x), y - x⟫ / 2 + o(‖y - x‖ ^ 2)`. -/
-theorem ae_isPositive_fderiv_gradient_and_le_det {Ω U : Set E} [DecidablePred (· ∈ Ω)] {u : E → ℝ}
-    {lam : ℝ≥0} (hΩ : IsOpen Ω) (hu : ConvexOn ℝ Ω u) (hU : IsOpen U) (hUΩ : U ⊆ Ω)
-    (hd : DifferentiableOn ℝ u U) (hlo : (lam : ℝ≥0∞) • μ.restrict Ω ≤
+theorem _root_.TauCeti.ae_isPositive_fderiv_gradient_and_le_det {Ω U : Set E}
+    [DecidablePred (· ∈ Ω)] {u : E → ℝ} {lam : ℝ≥0} (hΩ : IsOpen Ω) (hu : ConvexOn ℝ Ω u)
+    (hU : IsOpen U) (hUΩ : U ⊆ Ω) (hd : DifferentiableOn ℝ u U) (hlo : (lam : ℝ≥0∞) • μ.restrict Ω ≤
       mongeAmpereMeasure μ (fun y => if y ∈ Ω then (u y : EReal) else ⊤)) :
     ∀ᵐ x ∂μ, x ∈ U → (fderiv ℝ (∇ u) x).IsPositive ∧ lam ≤ (fderiv ℝ (∇ u) x).det ∧
       DifferentiableAt ℝ (∇ u) x ∧
@@ -225,7 +226,7 @@ of `u` at `x ∈ Ω` and `h > 0`, let the section `S(x, 2h)` be bounded with clo
 `u` be differentiable on it, and let the affine equivalence `T` satisfy
 `B(0, r) ⊆ T '' S(x, 2h) ⊆ B(0, 1)`. Then the points `y` of the smaller section `S(x, 2h / K)` with
 `c h ‖T.linear‖² ≤ ‖D(∇ u)(y)‖` form a set of measure at least `μ(S(x, 2h / K)) / 2`. -/
-theorem _root_.MeasureTheory.Measure.exists_forall_measure_convexSection_le_two_mul (κ : ℝ≥0)
+theorem exists_forall_measure_convexSection_le_two_mul (κ : ℝ≥0)
     {r : ℝ} (hr : 0 < r) {K : ℝ≥0} (hK : 2 ≤ K) :
     ∃ c : ℝ, 0 < c ∧ ∀ (Ω : Set E) [DecidablePred (· ∈ Ω)] (u : E → ℝ) (x : E) (ℓ : E →ₗ[ℝ] ℝ)
       (h : ℝ) (lam Lam : ℝ≥0) (T : E ≃ᵃ[ℝ] E), 0 < h → IsOpen Ω → ConvexOn ℝ Ω u → x ∈ Ω →
@@ -246,7 +247,7 @@ theorem _root_.MeasureTheory.Measure.exists_forall_measure_convexSection_le_two_
     simp only [h0]
     simpa using le_mul_of_one_le_left (zero_le (a := μ (convexSection Ω u x ℓ (2 * h / K))))
       one_le_two
-  obtain ⟨M, hM⟩ := μ.exists_forall_hessian_bounds_convexSection κ hr
+  obtain ⟨M, hM⟩ := μ.exists_forall_lintegral_ofReal_fderiv_fderiv_le_and_totalVariationOn_le κ hr
   obtain ⟨G, hG⟩ := exists_measure_convexSection_le_mul (μ := μ) κ K (one_le_two.trans hK)
   obtain ⟨Q, hQ0, hQ⟩ := exists_det_sq_mul_pow_le μ (E := E) κ
   set n := finrank ℝ E
@@ -295,8 +296,7 @@ equivalence `T` satisfy `B(0, r) ⊆ T '' S(x, 2h) ⊆ B(0, 1)`. Put `a = h ‖T
 the set of the points `y` of `S(x, 2h / K)` with `c a ≤ ‖D(∇ u)(y)‖`. Then `B a μ(P)` bounds both
 the integral of `‖D(∇ u)‖` over `S(x, h)` and the total variation on `S(x, h)` of every derivative
 `∂_e u` with `‖e‖ ≤ 1`. -/
-theorem
-    _root_.MeasureTheory.Measure.exists_forall_lintegral_enorm_hessian_le_and_totalVariationOn_le
+theorem exists_forall_lintegral_enorm_fderiv_gradient_le_and_totalVariationOn_le
     (κ : ℝ≥0) {r : ℝ} (hr : 0 < r) {K : ℝ≥0} (hK : 2 ≤ K) :
     ∃ (B : ℝ≥0) (c : ℝ), 0 < c ∧ ∀ (Ω : Set E) [DecidablePred (· ∈ Ω)] (u : E → ℝ) (x : E)
       (ℓ : E →ₗ[ℝ] ℝ) (h : ℝ) (lam Lam : ℝ≥0) (T : E ≃ᵃ[ℝ] E) (W : Opens E), 0 < h → IsOpen Ω →
@@ -313,7 +313,7 @@ theorem
         μ (convexSection Ω u x ℓ (2 * h / K) ∩ {y | c * a ≤ ‖fderiv ℝ (∇ u) y‖}) ∧
       ∀ e, ‖e‖ ≤ 1 → totalVariationOn μ W (fun y => fderiv ℝ u y e) ≤ B * ENNReal.ofReal a *
         μ (convexSection Ω u x ℓ (2 * h / K) ∩ {y | c * a ≤ ‖fderiv ℝ (∇ u) y‖}) := by
-  obtain ⟨M, hM⟩ := μ.exists_forall_hessian_bounds_convexSection κ hr
+  obtain ⟨M, hM⟩ := μ.exists_forall_lintegral_ofReal_fderiv_fderiv_le_and_totalVariationOn_le κ hr
   obtain ⟨G, hG⟩ := exists_measure_convexSection_le_mul (μ := μ) κ K (one_le_two.trans hK)
   obtain ⟨c, hc, hhalf⟩ := μ.exists_forall_measure_convexSection_le_two_mul κ hr hK
   set n := finrank ℝ E
@@ -359,4 +359,4 @@ theorem
           le_mul_of_one_le_left zero_le le_add_self
       _ = _ := by push_cast; ring
 
-end TauCeti
+end MeasureTheory.Measure

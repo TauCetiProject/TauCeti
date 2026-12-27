@@ -321,8 +321,10 @@ theorem AffineEquiv.mul_norm_linear_apply_le_of_forall_add_smul_sub_mem (T₁ : 
   obtain ⟨p, hp, hTp⟩ := h₁ (hmem 1 (by simp))
   obtain ⟨q, hq, hTq⟩ := h₁ (hmem (-1) (by simp))
   have hpq : p - q = (2 * c) • w := T₁.linear.injective <| by
-    rw [show T₁.linear (p - q) = T₁ p - T₁ q from T₁.toAffineMap.linear_apply_vsub p q, hTp, hTq,
-      map_smul]
+    have hsub : T₁.linear (p - q) = T₁ p - T₁ q := by
+      simpa only [vsub_eq_sub, AffineEquiv.linear_toAffineMap, AffineEquiv.coe_toAffineMap,
+        LinearEquiv.coe_toLinearMap] using T₁.toAffineMap.linear_apply_vsub p q
+    rw [hsub, hTp, hTq, map_smul]
     module
   have hdiff : T₂ (x + s • (p - x)) - T₂ (x + s • (q - x)) = (s * (2 * c)) • T₂.linear w := by
     rw [← vsub_eq_sub, ← T₂.linear_apply_vsub, ← map_smul, vsub_eq_sub]

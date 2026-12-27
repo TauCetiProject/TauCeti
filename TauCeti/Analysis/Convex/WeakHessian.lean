@@ -104,12 +104,11 @@ theorem _root_.ConvexOn.integral_lineDerivOp_lineDerivOp_mul_nonneg (hu : Convex
   filter_upwards [eventually_ae_nonneg_inv_mul_fderiv_sub_mul (μ := μ) φ v hu hφ] with t ht
     using integral_nonneg_of_ae ht
 
-/-- **The second derivative of a convex function is at most its distributional second
-derivative.** If `u` is convex on the open set `Ω`, then
-`∫ φ D²u(v, v) ≤ ∫ (∂_v ∂_v φ) u` for every nonnegative test function `φ` on `Ω` and every
-direction `v`. Here `D²u` is the derivative of the derivative of `u` where this exists and `0`
-elsewhere; the inequality can be strict, because the distributional second derivative may have a
-singular part. -/
+/-- **The second derivative of a convex function is at most its distributional second derivative.**
+If `u` is convex on the open set `Ω`, then `∫ φ D²u(v, v) ≤ ∫ (∂_v ∂_v φ) u` for every nonnegative
+test function `φ` on `Ω` and every direction `v`. Here `D²u` is the derivative of the derivative of
+`u` where this exists and `0` elsewhere; the inequality can be strict, because the distributional
+second derivative may have a singular part. -/
 theorem _root_.ConvexOn.lintegral_ofReal_mul_fderiv_fderiv_le (hu : ConvexOn ℝ Ω u)
     (hφ : ∀ x, 0 ≤ φ x) :
     ∫⁻ x, ENNReal.ofReal (φ x * fderiv ℝ (fderiv ℝ u) x v v) ∂μ ≤
@@ -234,10 +233,10 @@ theorem _root_.ConvexOn.totalVariationOn_fderiv_apply_le (hf : ConvexOn ℝ U f)
     rw [h, neg_neg]
   have hterm (i) : ∫ x, ∂_{b i} (φ i) x * fderiv ℝ f x v ∂ν ≤
       2⁻¹ * (∫ x, ∂_{b i} (∂_{b i} ψ) x * f x ∂ν + ∫ x, ∂_{v} (∂_{v} ψ) x * f x ∂ν) := by
-    have hp := (φ i).integral_lineDerivOp_add_lineDerivOp_add_smul hloc v (b i)
-    have hm := (φ i).integral_lineDerivOp_add_lineDerivOp_add_smul hloc (-v) (b i)
-    have hp' := ψ.integral_lineDerivOp_add_lineDerivOp_add_smul hloc v (b i)
-    have hm' := ψ.integral_lineDerivOp_add_lineDerivOp_add_smul hloc (-v) (b i)
+    have hp := (φ i).integral_lineDerivOp_left_add_lineDerivOp_left_add_smul hloc v (b i)
+    have hm := (φ i).integral_lineDerivOp_left_add_lineDerivOp_left_add_smul hloc (-v) (b i)
+    have hp' := ψ.integral_lineDerivOp_left_add_lineDerivOp_left_add_smul hloc v (b i)
+    have hm' := ψ.integral_lineDerivOp_left_add_lineDerivOp_left_add_smul hloc (-v) (b i)
     have h1 := abs_le.1 (hf.abs_integral_lineDerivOp_lineDerivOp_mul_le (μ := ν) (v := v + b i)
       (hφψ i))
     have h2 := abs_le.1 (hf.abs_integral_lineDerivOp_lineDerivOp_mul_le (μ := ν) (v := -v + b i)

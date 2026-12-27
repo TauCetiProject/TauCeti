@@ -30,8 +30,8 @@ depends only on the space `E`, on the Haar measure `μ` and on an upper bound `�
 avoided.
 
 The quantitative statement is the estimate on sections,
-`MeasureTheory.Measure.exists_forall_lintegral_hessian_rpow_le`; here it is applied near each point
-to a small section. Strict convexity provides the compactly contained sections
+`MeasureTheory.Measure.exists_forall_hasWeakFDerivOn_and_lintegral_enorm_fderiv_gradient_rpow_le`;
+here it is applied near each point to a small section. Strict convexity gives contained sections
 (`MeasureTheory.Measure.exists_ball_forall_isBounded_convexSection_of_strictConvexOn`), and it holds
 for global solutions, by Caffarelli's theorem.
 
@@ -57,12 +57,10 @@ for global solutions, by Caffarelli's theorem.
 
 public section
 
-open MeasureTheory Measure Set Metric TopologicalSpace
+open TauCeti MeasureTheory Measure Set Metric TopologicalSpace
 open scoped Gradient NNReal ENNReal RealInnerProductSpace Topology
 
 namespace MeasureTheory.Measure
-
-open TauCeti
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
   [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
@@ -86,7 +84,8 @@ theorem exists_hasWeakFDerivOn_and_memLpLoc_of_mongeAmpereMeasure_bounds
       mongeAmpereMeasure μ (fun y => if y ∈ Ω then u y else ⊤) ≤ (Lam : ℝ≥0∞) • μ.restrict Ω →
       HasWeakFDerivOn μ V (∇ u) (fderiv ℝ (∇ u)) ∧
         MemLpLoc (ENNReal.ofReal (1 + ε)) V (fderiv ℝ (∇ u)) μ := by
-  obtain ⟨Θ, ε, K, hΘ, hε, hK⟩ := μ.exists_forall_lintegral_hessian_rpow_le κ
+  obtain ⟨Θ, ε, K, hΘ, hε, hK⟩ :=
+    μ.exists_forall_hasWeakFDerivOn_and_lintegral_enorm_fderiv_gradient_rpow_le κ
   refine ⟨ε, hε, fun lam Lam hlam hκ Ω _ V u H hΩ hu hVΩ hH hV hlo hhi =>
     ⟨hasWeakFDerivOn_gradient_of_mongeAmpereMeasure_bounds hΩ hu hVΩ hH hV hlam hlo hhi,
       memLpLoc_iff_locally.2 fun x hx => ?_⟩⟩
@@ -168,7 +167,6 @@ theorem exists_hasWeakFDerivOn_and_memLpLoc_of_smul_restrict_le_mongeAmpereMeasu
       fun y => (u y : EReal) := funext fun y => ite_eq_left (mem_univ y)
   exact hC lam Lam hlam hκ univ X u (fun x hx =>
     μ.exists_mem_nhds_strictConvexOn_of_smul_restrict_le_mongeAmpereMeasure hlam X.isOpen hlo hhi
-      hx)
-    (hfu ▸ hlo) (Measure.restrict_le_self.trans (hfu ▸ hhi))
+      hx) (hfu ▸ hlo) (Measure.restrict_le_self.trans (hfu ▸ hhi))
 
 end MeasureTheory.Measure

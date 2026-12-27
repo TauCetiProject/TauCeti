@@ -28,9 +28,9 @@ contained sections there is none: the pointwise Hessian `D(∇ u)`, which exists
 by Aleksandrov's theorem, is the weak derivative of `∇ u`.
 
 The reason is the estimate
-`MeasureTheory.Measure.exists_forall_lintegral_enorm_hessian_le_and_totalVariationOn_le`: the total
-variation of `∇ u` on a section `S(y, k)` is controlled by the integral of the pointwise Hessian
-over the smaller section `S(y, k / q)`. By the covering argument
+`MeasureTheory.Measure.exists_forall_lintegral_enorm_fderiv_gradient_le_and_totalVariationOn_le`:
+the total variation of `∇ u` on a section `S(y, k)` is controlled by the integral of the pointwise
+Hessian over the smaller section `S(y, k / q)`. By the covering argument
 `MeasureTheory.Measure.exists_forall_measure_le_mul_of_forall_convexSection`, the variation of a
 null set `N` is at most a multiple of the integral of the Hessian over any open set that contains
 `N`, so it is zero.
@@ -76,8 +76,9 @@ private theorem exists_forall_totalVariationOn_le_lintegral (μ : Measure E) [μ
         totalVariationOn μ V (fun z => fderiv ℝ u z e) ≤
           b * ∫⁻ z in convexSection Ω u y m (k / q), ‖fderiv ℝ (∇ u) z‖ₑ ∂μ := by
   obtain ⟨r, hr, hT⟩ := exists_affineEquiv_ball_subset_image_subset_ball E
-  obtain ⟨B, c, hc, hB⟩ := μ.exists_forall_lintegral_enorm_hessian_le_and_totalVariationOn_le κ hr
-    (K := 2 * q) (le_mul_of_one_le_right zero_le hq)
+  obtain ⟨B, c, hc, hB⟩ :=
+    μ.exists_forall_lintegral_enorm_fderiv_gradient_le_and_totalVariationOn_le κ hr (K := 2 * q)
+      (le_mul_of_one_le_right zero_le hq)
   refine ⟨B * (c⁻¹).toNNReal, fun Ω _ u y m k lam Lam V hk hΩ hu hy hm hSb hSΩ hlam hκ hlo hhi hd
     hV => ?_⟩
   obtain ⟨T, hrT, hT1⟩ := hT _ (convex_convexSection hu) hSb
