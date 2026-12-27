@@ -10,6 +10,7 @@ public import TauCeti.Topology.Algebra.PointwiseTopology.StarAlgHom
 public import Mathlib.Topology.Hom.ContinuousEval
 public import Mathlib.Topology.MetricSpace.Polish
 import TauCeti.Algebra.Star.Subalgebra
+import TauCeti.Topology.MetricSpace.Pseudo.Pi
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
 
 /-!
@@ -100,21 +101,8 @@ theorem hasBasis_nhds_of_dense_adjoin {ι : Type*} {s : ι → A}
     (φ : A →⋆ₙₐ[ℂ] B) (hs : Dense (NonUnitalStarAlgebra.adjoin ℂ (Set.range s) : Set A)) :
     (𝓝 φ).HasBasis (fun p : Finset ι × ℝ ↦ 0 < p.2)
       (fun p ↦ {ψ | ∀ i ∈ p.1, ‖ψ (s i) - φ (s i)‖ < p.2}) := by
-  rw [(isClosedEmbedding_eval_generators hs).isInducing.nhds_eq_comap φ, nhds_pi]
-  have hb := hasBasis_pi_same_index (fun i ↦ Metric.nhds_basis_ball (x := φ (s i)))
-    (fun I r hI hr ↦ by
-      have h : ∀ᶠ δ in 𝓝[>] (0 : ℝ), ∀ i ∈ I, δ < r i :=
-        hI.eventually_all.mpr fun i hi ↦ eventually_nhdsWithin_of_eventually_nhds
-          (gt_mem_nhds (hr i hi))
-      obtain ⟨δ, hδ, hd⟩ := (eventually_mem_nhdsWithin.and h).exists
-      exact ⟨δ, hδ, fun i hi ↦ Metric.ball_subset_ball (hd i hi).le⟩)
-  refine (hb.comap (fun ψ : A →⋆ₙₐ[ℂ] B ↦ ψ ∘ s)).to_hasBasis ?_ ?_
-  · rintro ⟨t, ε⟩ ⟨ht, hε⟩
-    refine ⟨⟨ht.toFinset, ε⟩, hε, ?_⟩
-    simp [Set.subset_def, Set.mem_pi, dist_eq_norm]
-  · rintro ⟨t, ε⟩ hε
-    refine ⟨⟨t, ε⟩, ⟨t.finite_toSet, hε⟩, ?_⟩
-    simp [Set.subset_def, Set.mem_pi, dist_eq_norm]
+  simpa only [Function.comp_apply, dist_eq_norm] using
+    (isClosedEmbedding_eval_generators (B := B) hs).isInducing.hasBasis_nhds_pi_dist φ
 
 section Separable
 
@@ -208,23 +196,8 @@ theorem hasBasis_nhds_of_dense_adjoin {ι : Type*} {s : ι → A}
     (φ : A →⋆ₐ[ℂ] B) (hs : Dense (StarAlgebra.adjoin ℂ (Set.range s) : Set A)) :
     (𝓝 φ).HasBasis (fun p : Finset ι × ℝ ↦ 0 < p.2)
       (fun p ↦ {ψ | ∀ i ∈ p.1, ‖ψ (s i) - φ (s i)‖ < p.2}) := by
-  have hd : Dense (NonUnitalStarAlgebra.adjoin ℂ
-      (Set.range fun i : Option ι ↦ i.elim 1 s) : Set A) := by
-    rw [Option.range_elim, NonUnitalStarAlgebra.adjoin_insert_one]
-    exact hs
-  rw [isClosedEmbedding_toNonUnitalStarAlgHom.isInducing.nhds_eq_comap φ]
-  have hb := NonUnitalStarAlgHom.hasBasis_nhds_of_dense_adjoin φ.toNonUnitalStarAlgHom hd
-  refine (hb.comap toNonUnitalStarAlgHom).to_hasBasis ?_ ?_
-  · rintro ⟨t, ε⟩ hε
-    refine ⟨⟨t.eraseNone, ε⟩, hε, ?_⟩
-    simp only [Set.subset_def, Set.mem_ofPred_eq, Set.mem_preimage, coe_toNonUnitalStarAlgHom]
-    rintro ψ h (_ | i) hi
-    · simpa using hε
-    · exact h i (Finset.mem_eraseNone.mpr hi)
-  · rintro ⟨t, ε⟩ hε
-    refine ⟨⟨t.insertNone, ε⟩, hε, ?_⟩
-    simp only [Set.subset_def, Set.mem_ofPred_eq, Set.mem_preimage, coe_toNonUnitalStarAlgHom]
-    exact fun ψ h i hi ↦ h (some i) (Finset.some_mem_insertNone.mpr hi)
+  simpa only [Function.comp_apply, dist_eq_norm] using
+    (isClosedEmbedding_eval_generators (B := B) hs).isInducing.hasBasis_nhds_pi_dist φ
 
 instance [SeparableSpace A] : IsCompletelyMetrizableSpace (A →⋆ₐ[ℂ] B) :=
   isClosedEmbedding_toNonUnitalStarAlgHom.IsCompletelyMetrizableSpace
