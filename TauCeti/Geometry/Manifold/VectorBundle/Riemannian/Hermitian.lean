@@ -140,6 +140,28 @@ theorem complexInnerProductSpace_inner (g : ContMDiffRiemannianMetric IB n F V)
   rw [TauCeti.AlmostComplexStructure.complexInnerProductSpace_inner,
     TauCeti.AlmostComplexStructure.ofComplexModule_apply, g.inner_eq, g.inner_eq]
 
+omit [∀ x, ContinuousSMul ℝ (V x)] in
+/-- The real part of the Hermitian metric of an `i`-invariant `C^n` real metric `g` is `g`, so it is
+a `C^n` Riemannian metric. -/
+theorem isContMDiffRiemannianBundle_rclikeToReal (g : ContMDiffRiemannianMetric IB n F V)
+    (hI : ∀ x (v w : V x), g.inner x (Complex.I • v) (Complex.I • w) = g.inner x v w) :
+    letI : RiemannianBundle V := ⟨g.toRiemannianMetric⟩
+    letI := g.complexInnerProductSpace hI
+    letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (V x)
+    IsContMDiffRiemannianBundle IB n F V := by
+  -- The given real scalar multiplications are the restrictions of the complex ones.
+  obtain rfl : ‹∀ x, Module ℝ (V x)› = fun x ↦ Module.complexToReal (V x) := by
+    funext x
+    ext r v
+    exact (algebraMap_smul ℂ r v).symm
+  let : RiemannianBundle V := ⟨g.toRiemannianMetric⟩
+  let := g.complexInnerProductSpace hI
+  let := fun x ↦ InnerProductSpace.rclikeToReal ℂ (V x)
+  refine ⟨g.inner, g.contMDiff, fun x v w ↦ ?_⟩
+  refine (real_inner_eq_re_inner ℂ v w).trans ?_
+  rw [g.complexInnerProductSpace_inner hI]
+  simp
+
 variable {XM HM M : Type*} [NormedAddCommGroup XM] [NormedSpace ℝ XM]
   [TopologicalSpace HM] {IM : ModelWithCorners ℝ XM HM}
   [TopologicalSpace M] [ChartedSpace HM M]
