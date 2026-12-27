@@ -41,8 +41,6 @@ vector into a level set of `Q`.
   compact.
 * `QuadraticForm.nondegenerate_of_eq_neg_norm_sq`: a real quadratic form equal to `-‖v‖²` on a
   normed space is nondegenerate.
-* `QuadraticForm.norm_eq_norm_of_eq_neg_norm_sq`: two vectors on which two such forms take the
-  same value have the same norm.
 -/
 
 public section
@@ -139,20 +137,5 @@ theorem _root_.QuadraticForm.nondegenerate_of_eq_neg_norm_sq (hQ : ∀ v, Q v = 
   QuadraticMap.Anisotropic.nondegenerate fun v hv ↦ by simpa [hQ] using hv
 
 end Nondegenerate
-
-section Seminormed
-
-variable {V W : Type*} [SeminormedAddCommGroup V] [Module ℝ V] [SeminormedAddCommGroup W]
-  [Module ℝ W] {Q : QuadraticForm ℝ V} {Q' : QuadraticForm ℝ W}
-
-/-- Let `Q` and `Q'` be real quadratic forms equal to the negated squared seminorm. If `Q v = Q' w`,
-then `v` and `w` have the same seminorm. In particular, a map carrying one such form to the other
-preserves seminorms. -/
-theorem _root_.QuadraticForm.norm_eq_norm_of_eq_neg_norm_sq (hQ : ∀ v, Q v = -‖v‖ ^ 2)
-    (hQ' : ∀ w, Q' w = -‖w‖ ^ 2) {v : V} {w : W} (h : Q v = Q' w) : ‖v‖ = ‖w‖ := by
-  rw [hQ, hQ', neg_inj] at h
-  exact (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).1 h
-
-end Seminormed
 
 end QuadraticMap
