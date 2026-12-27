@@ -409,6 +409,30 @@ private lemma comp_eq_id₂ (c : C.obj _⦋0⦌) (d : D.obj _⦋0⦌)
   rw [hη]
   rfl
 
+/-- A slice map with cone vertex representing the counit gives both inverse homotopies. -/
+theorem homotopyInverse_map_comp_precomp (c : C.obj _⦋0⦌) (d : D.obj _⦋0⦌)
+    (η : Edge c (G.hom.app _ (F.hom.app _ c)))
+    (hη : adj.mapHomotopyCategory.unit.app (HomotopyCategory.mk c) = HomotopyCategory.homMk η)
+    (κ : (sliceModel D.obj (F.hom.app _ (G.hom.app _ d)) : SSet.{u}) ⟶ sliceModel D.obj d)
+      (hκ : κ ≫ sliceModelπ D.obj d = sliceModelπ D.obj _ ≫ 𝟙 D.obj)
+      (s : (D.obj.rightMappingSpace (F.hom.app _ (G.hom.app _ d)) d : SSet.{u}) _⦋0⦌)
+    (hs : (toSliceModel _ _).app _ s = κ.app _ (sliceModelVertex _))
+    (hs' : HomotopyCategory.homMk (obj₀Equiv s) =
+      adj.mapHomotopyCategory.counit.app (HomotopyCategory.mk d)) :
+    let φ := rightMappingSpace.map (F.hom.app _ c) d G.hom ≫
+      rightMappingSpace.precomp (G.hom.app _ d) η
+    let ψ := rightMappingSpace.map c (G.hom.app _ d) F.hom ≫
+      rightMappingSpace.fiberMap (F.hom.app _ c) κ (𝟙 D.obj) hκ
+    Nonempty (Homotopy (φ ≫ ψ) (𝟙 _)) ∧ Nonempty (Homotopy (ψ ≫ φ) (𝟙 _)) := by
+  dsimp only
+  constructor
+  · apply (SpacesΔ.homotopyClass_eq_iff (A := space _ _) (B := space _ _)).mp
+    exact (cls_comp _ _).trans ((comp_eq_id₂ adj c d κ hκ s hs
+      hs' η hη).trans (cls_id _ _).symm)
+  · apply (SpacesΔ.homotopyClass_eq_iff (A := space _ _) (B := space _ _)).mp
+    exact (cls_comp _ _).trans ((comp_eq_id₁ adj c d κ hκ s hs
+      hs' η hη).trans (cls_id _ _).symm)
+
 /-- **The counit gives a homotopy inverse to the unit map on right mapping spaces.**
 For any edge `ε` representing the counit at `d`, choose a map of slices `κ` representing
 postcomposition with `ε`. Applying `F` and then taking the map on fibres of `κ` gives an inverse
@@ -429,13 +453,8 @@ theorem exists_homotopyInverse_map_comp_precomp (c : C.obj _⦋0⦌) (d : D.obj 
           rightMappingSpace.fiberMap (F.hom.app _ c) κ (𝟙 D.obj) hκ
         Nonempty (Homotopy (φ ≫ ψ) (𝟙 _)) ∧ Nonempty (Homotopy (ψ ≫ φ) (𝟙 _)) := by
   obtain ⟨κ, s, hκ, hs, hs'⟩ := exists_sliceModel_postcomp ε
-  refine ⟨κ, hκ, s, hs, hs', ?_, ?_⟩
-  · apply (SpacesΔ.homotopyClass_eq_iff (A := space _ _) (B := space _ _)).mp
-    exact (cls_comp _ _).trans ((comp_eq_id₂ adj c d κ hκ s hs
-      (hs'.trans hε.symm) η hη).trans (cls_id _ _).symm)
-  · apply (SpacesΔ.homotopyClass_eq_iff (A := space _ _) (B := space _ _)).mp
-    exact (cls_comp _ _).trans ((comp_eq_id₁ adj c d κ hκ s hs
-      (hs'.trans hε.symm) η hη).trans (cls_id _ _).symm)
+  exact ⟨κ, hκ, s, hs, hs', adj.homotopyInverse_map_comp_precomp c d η hη κ hκ s hs
+    (hs'.trans hε.symm)⟩
 
 /-- **Adjunctions of quasicategories induce weak equivalences of mapping spaces.** For an
 adjunction `F ⊣ G` of quasicategories, vertices `c` of `C` and `d` of `D`, and an edge
@@ -448,11 +467,8 @@ theorem isWeakHomotopyEquivalence_map_comp_precomp (c : C.obj _⦋0⦌) (d : D.o
       rightMappingSpace.precomp (G.hom.app _ d) η) := by
   obtain ⟨_, hHε⟩ := adj.exists_homotopy_counit
   obtain ⟨εd, -, hεd⟩ := hHε d
-  obtain ⟨κ, hκ, -, -, -, h₁, h₂⟩ := adj.exists_homotopyInverse_map_comp_precomp c d η hη εd hεd
-  rw [← SpacesΔ.isIso_homotopyClass_iff (A := space _ _) (B := space _ _)]
-  exact ⟨⟨cls (rightMappingSpace.map c (G.hom.app _ d) F.hom ≫
-      rightMappingSpace.fiberMap (F.hom.app _ c) κ (𝟙 D.obj) hκ),
-    by rw [← cls_comp, cls_eq h₁, cls_id],
-    by rw [← cls_comp, cls_eq h₂, cls_id]⟩⟩
+  obtain ⟨κ, hκ, -, -, -, ⟨H₁⟩, ⟨H₂⟩⟩ :=
+    adj.exists_homotopyInverse_map_comp_precomp c d η hη εd hεd
+  exact IsWeakHomotopyEquivalence.of_homotopy _ H₁ H₂
 
 end CategoryTheory.Bicategory.Adjunction
