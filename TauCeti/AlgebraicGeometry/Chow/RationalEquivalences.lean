@@ -9,8 +9,8 @@ public import Mathlib.Algebra.DirectSum.Basic
 public import TauCeti.AlgebraicGeometry.Chow.TopDimension
 public import TauCeti.AlgebraicGeometry.IdealSheaf.Noetherian
 import TauCeti.AlgebraicGeometry.Chow.DivisorClass
+import TauCeti.AlgebraicGeometry.IdealSheaf.GenericPoint
 import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.Basic
-import TauCeti.GroupTheory.QuotientGroup.KerEquiv
 
 /-!
 # Rational equivalences as a direct sum
@@ -101,12 +101,15 @@ lemma RatEquivFamily.ofDirectSum_r (r : ratEquivalences X k) (x : r.support) :
 
 variable [IsLocallyNoetherian X]
 
-/-- For a family with finitely many members, the locally finite sum is the ordinary sum. -/
-lemma RatEquivFamily.cycle_eq_sum (F : RatEquivFamily X k) [Fintype F.ι] :
-    F.cycle = ∑ j, F.component j := by
-  ext x
-  simp only [cycle_apply, finsum_eq_sum_of_fintype,
-    Function.locallyFinsuppWithin.coe_sum, Finset.sum_apply]
+open Classical in
+/-- The component at a support point is the principal cycle of its coefficient pushed
+forward from the reduced closure of that point. -/
+@[simp]
+lemma RatEquivFamily.component_ofDirectSum (r : ratEquivalences X k) (x : r.support) :
+    (ofDirectSum r).component x =
+      AlgebraicCycle.map (vanishingIdeal ⟨closure {x.val.val}, isClosed_closure⟩).subschemeι
+        height height (AlgebraicCycle.div (r x.val).toMul) :=
+  component_def _ _
 
 variable [X.Over (Spec (.of κ))]
   [LocallyOfFiniteType (X ↘ Spec (.of κ))]
@@ -151,9 +154,7 @@ theorem RatEquivFamily.cycle_ofDirectSum (r : ratEquivalences X k) :
   rw [map_sum, ← Finset.sum_coe_sort] at h
   refine (cycle_eq_sum _).trans (Eq.trans ?_ h)
   refine Finset.sum_congr rfl fun x _ ↦ ?_
-  -- The index type and dependent projections here are those of the support family.
-  rw [component_def]
-  exact (coe_ratEquivBoundary_of κ x.val (r x.val)).symm
+  exact (component_ofDirectSum r x).trans (coe_ratEquivBoundary_of κ x.val (r x.val)).symm
 
 /-- Every boundary is rationally equivalent to zero, even on a non-quasi-compact scheme. -/
 theorem ratEquivBoundary_mem_ratEquiv (r : ratEquivalences X k) :
@@ -181,20 +182,11 @@ theorem exists_ratEquivBoundary_of_isClosedImmersion
   have hx : i (genericPoint W) ∈ pointsOfDimension X (k + 1) := by
     rwa [mem_pointsOfDimension, Scheme.Hom.height_apply_eq_height, ← mem_pointsOfDimension]
   let x : pointsOfDimension X (k + 1) := ⟨_, hx⟩
-  have hr : Set.range i = (⟨closure {x.val}, isClosed_closure⟩ : Closeds X) := by
-    have h := (genericPoint_spec W).image i.continuous
-    rw [Set.image_univ, i.isClosedEmbedding.isClosed_range.closure_eq] at h
-    exact h.symm
-  let j := (vanishingIdeal ⟨closure {x.val}, isClosed_closure⟩).subschemeι
-  let e := IsClosedImmersion.lift j i
-    (by simpa [j] using vanishingIdeal_le_ker_of_range_subset i hr.le)
-  have he : e ≫ j = i := IsClosedImmersion.lift_fac _ _ _
-  have : IsIso e := i.isIso_lift_subschemeι_vanishingIdeal hr
+  obtain ⟨e, _, he⟩ := i.exists_isIso_subschemeι_closure_genericPoint
   refine ⟨x, Additive.ofMul (Units.map (inv e).functionFieldMap.hom.toMonoidHom r), rfl, ?_⟩
   rw [coe_ratEquivBoundary_of, toMul_ofMul, ← AlgebraicCycle.map_height_div_of_isIso e,
     ← AlgebraicCycle.map_height_comp_of_isClosedImmersion]
-  dsimp only [j] at he
-  simp only [he]
+  simp only [x, he]
 
 /-- A finite family has the same cycle as a direct sum element. Repeated occurrences of an
 integral closed subscheme contribute to the same summand. -/
@@ -228,15 +220,14 @@ theorem range_ratEquivBoundary : (ratEquivBoundary κ X k).range = RatEquiv X k 
 /-- The direct sum presentation of the Chow group, with the class map on representatives. -/
 noncomputable def quotientRangeRatEquivBoundaryEquivChowGroup :
     cyclesOfDimension X k ⧸ (ratEquivBoundary κ X k).range ≃+ ChowGroup X k :=
-  (QuotientAddGroup.quotientAddEquivOfEq ((range_ratEquivBoundary κ X k).trans
-    (AddSubgroup.ext fun _ ↦ cycleClass_eq_zero_iff.symm))).trans
-    (QuotientAddGroup.quotientKerEquivOfSurjective cycleClass cycleClass_surjective)
+  QuotientAddGroup.liftEquiv _ (φ := cycleClass) cycleClass_surjective
+    ((range_ratEquivBoundary κ X k).trans (AddSubgroup.ext fun _ ↦ cycleClass_eq_zero_iff.symm))
 
 /-- The quotient comparison carries the class of a cycle to its usual Chow class. -/
 @[simp]
 lemma quotientRangeRatEquivBoundaryEquivChowGroup_mk (α : cyclesOfDimension X k) :
     quotientRangeRatEquivBoundaryEquivChowGroup κ X k (QuotientAddGroup.mk α) = cycleClass α := by
-  simp [quotientRangeRatEquivBoundaryEquivChowGroup]
+  rw [quotientRangeRatEquivBoundaryEquivChowGroup, QuotientAddGroup.liftEquiv_mk]
 
 /-- The inverse comparison sends a Chow class to the same cycle modulo boundaries. -/
 @[simp]

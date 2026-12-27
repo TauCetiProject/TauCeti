@@ -231,6 +231,10 @@ summands. -/
 lemma cycle_apply (x : X) : F.cycle x = ∑ᶠ j, F.component j x :=
   Function.locallyFinsupp.locallyFiniteSum_apply _ _ x
 
+/-- The cycle of a finite family is the sum of its components. -/
+lemma cycle_eq_sum [Fintype F.ι] : F.cycle = ∑ j, F.component j :=
+  Function.locallyFinsupp.locallyFiniteSum_eq_sum F.component F.locallyFinite_support_component
+
 /-- The family with the single member `(W, r)`, for an integral closed subscheme `i : W ⟶ X` of
 dimension `k + 1` and a nonzero rational function `r` on it. Its cycle is `i_* div r`
 (`RatEquivFamily.cycle_single`). -/
