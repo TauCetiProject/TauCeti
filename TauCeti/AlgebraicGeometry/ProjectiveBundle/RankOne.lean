@@ -304,6 +304,8 @@ private theorem tensorPowToGradedSymmetricAlgebra_zero_comp_relativeProjToTwisti
         (Scheme.Modules.pullbackPushforwardAdjunction π).unit.app _ ≫
           (Scheme.Modules.pushforward π).map (pullbackTensorZPowIsoTwistingSheaf L 0).hom.hom := by
   rw [tensorPowToGradedSymmetricAlgebra_zero]
+  -- `one_comp_relativeProjToTwistingSheaf` is stated for the twist `0`, which is the twist
+  -- `((0 : ℕ) : ℤ)` of the goal by definition of the cast
   refine (CommMon.one_comp_relativeProjToTwistingSheaf (symAlg S L.obj)).trans ?_
   have h := congrArg (fun e ↦ e.hom.hom) (pullbackTensorZPowIsoTwistingSheaf_zero L)
   simp only [Iso.trans_hom, Iso.symm_hom, Functor.Monoidal.εIso_inv,
@@ -342,8 +344,10 @@ private theorem tensorPowToGradedSymmetricAlgebra_succ_comp_app_tmulRight (n : �
     -- split the composite, as `Sym L` as a quasicoherent sheaf and as a sheaf of modules agree
     -- only after unfolding, so the remaining step is definitional.
     rfl
-  · rw [CommMon.relativeProjToTwistingSheaf_app_eqToHom _ (add_comm 1 n),
+  · rw [CommMon.relativeProjToTwistingSheaf_app_eqToHom _ (add_comm 1 n) rfl,
       CommMon.relativeProjTwistingSheafMul_relativeProjToTwistingSheaf_app]
+    -- change the twist `1 + n` of the product to `n + 1`
+    exact (CommMon.eqToHom_app_relativeProjToTwistingSheaf_app _ _ (by push_cast; omega) U _).symm
 
 /-- The isomorphism `π^* (L^{⊗(n + 1)}) ≅ 𝒪(n + 1)` sends the pullback of a product `e ⊗ t` of
 sections of `L` and `L^{⊗ n}`, a section of `L ⊗ L^{⊗ n}`, to the product of the tautological
