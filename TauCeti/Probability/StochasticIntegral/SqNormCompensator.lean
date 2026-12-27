@@ -8,17 +8,19 @@ module
 public import TauCeti.Probability.Process.Stieltjes.Doleans
 public import TauCeti.Probability.StochasticIntegral.Isometric
 public import TauCeti.Probability.StochasticIntegral.SqNormIntegral
-import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
+import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
 import TauCeti.Probability.Martingale.Basic
 import TauCeti.Probability.Martingale.DoobMeyer.Uniqueness
 import TauCeti.Probability.Martingale.SecondMoment
 import TauCeti.Probability.Martingale.SquareIntegrable.DoleansMeasure
 import TauCeti.Probability.Process.Predictable.Basic
+import TauCeti.Probability.Process.SimpleProcess.Density
 import TauCeti.Probability.Process.SimpleProcess.L2Bound
 import TauCeti.Probability.Process.SimpleProcess.Martingale
 import TauCeti.Probability.Process.SimpleProcess.NormalForm
 import TauCeti.Probability.Process.SimpleProcess.Predictable
 import TauCeti.Probability.Process.SimpleProcess.Stieltjes
+import TauCeti.Probability.StochasticIntegral.ControlProcess.Integrable
 
 /-!
 # The compensator of the squared norm of a stochastic integral
@@ -131,11 +133,15 @@ expectation of `∫_{(s, t]} ‖V‖² dA` on `S`. -/
 theorem setLIntegral_eNorm_sq_doleansMeasureOfMono_Ioc_prod (s t : ι) {S : Set Ω}
     (hS : MeasurableSet S) :
     ∫⁻ p in Ioc s t ×ˢ S, ‖V p.1 p.2‖ₑ ^ 2 ∂P.doleansMeasureOfMono A
-      = ∫⁻ ω in S, ∫⁻ u in Ioc s t, ‖V u ω‖ₑ ^ 2 ∂stieltjesMeasureOfMono (A · ω) ∂P :=
-  Measure.setLIntegral_doleansMeasureOfMono_prod
-    (measurable_stieltjesMeasureOfMono (fun t ↦ (hA t).mono (𝓕.le t) le_rfl) hA_mono hA_rc)
-    ((hV.stronglyMeasurable_uncurry.mono 𝓕.predictable_le_prod).eNorm.pow_const 2)
-    measurableSet_Ioc hS
+      = ∫⁻ ω in S, ∫⁻ u in Ioc s t, ‖V u ω‖ₑ ^ 2 ∂stieltjesMeasureOfMono (A · ω) ∂P := by
+  have hV_meas : Measurable fun p : ι × Ω ↦ ‖V p.1 p.2‖ₑ ^ 2 :=
+    (hV.stronglyMeasurable_uncurry.mono 𝓕.predictable_le_prod).eNorm.pow_const 2
+  rw [Measure.doleansMeasureOfMono_def, setLIntegral_map (measurableSet_Ioc.prod hS) hV_meas
+    measurable_swap, preimage_swap_prod]
+  refine (Measure.setLIntegral_compProd (hV_meas.comp measurable_swap) hS
+    measurableSet_Ioc).trans ?_
+  simp [stieltjesKernelOfMono_apply
+    (measurable_stieltjesMeasureOfMono (fun t ↦ (hA t).mono (𝓕.le t) le_rfl) hA_mono hA_rc)]
 
 include hfin
 
@@ -268,18 +274,6 @@ namespace SimpleProcess
 
 variable [NormedAddCommGroup E] [NormedSpace ℝ E]
 
-omit [CompactIccSpace ι] in
-/-- The process `t ↦ ∫_{(⊥, t]} ‖V‖² dA` of a simple process `V` is finite. -/
-theorem setLIntegral_eNorm_sq_stieltjesMeasureOfMono_ne_top (V : SimpleProcess E 𝓕)
-    (A : ι → Ω → ℝ) (t : ι) (ω : Ω) :
-    ∫⁻ s in Ioc ⊥ t, ‖V s ω‖ₑ ^ 2 ∂(stieltjesMeasureOfMono (A · ω)) ≠ ∞ := by
-  obtain ⟨D, hD⟩ := V.exists_norm_coe_le
-  refine (setLIntegral_lt_top_of_le_nnreal (stieltjesMeasureOfMono_Ioc_ne_top _ _ _)
-    ⟨D.toNNReal ^ 2, fun s _ ↦ ?_⟩).ne
-  rw [ENNReal.coe_pow, ← ofReal_norm]
-  gcongr
-  exact ENNReal.ofReal_le_ofReal (hD s ω)
-
 /-- For a simple process `V` and a predictable process `A` with nondecreasing right-continuous
 paths, the process `t ↦ ∫_{(⊥, t]} ‖V‖² dA` is predictable: it is the elementary integral against
 `A` of a real simple process with process `‖V‖²`. -/
@@ -332,14 +326,12 @@ theorem submartingale_mul_sqNormIntegral_sub_norm_sq_integral :
     (fun t ↦ V.memLp_integral_apply fun s _ ↦ hM_two s)
     (hM.stronglyAdapted.adapted_of_martingale_norm_sq_sub hMA) hA_mono hA_rc
     V.isStronglyPredictable (by positivity) (fun t ↦ ?_) fun _ _ hst _ hS ↦ ?_
-  · obtain ⟨D, hD⟩ := V.exists_norm_coe_le
-    refine (setLIntegral_lt_top_of_le_nnreal ?_ ⟨D.toNNReal ^ 2, fun p _ ↦ ?_⟩).ne
-    · rw [hM.doleansMeasureOfMono_Ioc_prod_eq_setLIntegral hMA hA_mono hA_rc bot_le (hM_two t)
-        .univ, hM.setLIntegral_eNorm_sub_sq bot_le (hM_two t) .univ]
+  · have : IsFiniteMeasure ((P.doleansMeasureOfMono A).restrict (Ioc ⊥ t ×ˢ univ)) := by
+      rw [isFiniteMeasure_restrict, hM.doleansMeasureOfMono_Ioc_prod_eq_setLIntegral hMA hA_mono
+        hA_rc bot_le (hM_two t) .univ, hM.setLIntegral_eNorm_sub_sq bot_le (hM_two t) .univ]
       exact ENNReal.ofReal_ne_top
-    · rw [ENNReal.coe_pow, ← ofReal_norm]
-      gcongr
-      exact ENNReal.ofReal_le_ofReal (hD p.1 p.2)
+    have h := V.memLp 2 ((P.doleansMeasureOfMono A).restrict (Ioc ⊥ t ×ˢ univ))
+    exact (h.aestronglyMeasurable.memLp_two_iff_lintegral_enorm_sq_lt_top.1 h).ne
   · rw [ENNReal.ofReal_pow (norm_nonneg B), ofReal_norm]
     exact V.setLIntegral_eNorm_integral_sub_sq_le hM (fun _ v _ huv _ _ hF ↦
       (hM.doleansMeasureOfMono_Ioc_prod_eq_setLIntegral hMA hA_mono hA_rc huv (hM_two v) hF).ge)
@@ -365,7 +357,7 @@ theorem indist_sqNormIntegral (hB : ∀ e x, ‖B e x‖ = ‖e‖ * ‖x‖) (h
     (hC : IsStronglyPredictable 𝓕 C) (hC_mono : ∀ ω, Monotone (C · ω))
     (hC_rc : ∀ ω, IsRightContinuous (C · ω)) (hC_bot : C ⊥ =ᵐ[P] 0) :
     C ≡ᵐ[P] sqNormIntegral A V := by
-  have hfin (ω : Ω) (t : ι) := V.setLIntegral_eNorm_sq_stieltjesMeasureOfMono_ne_top A t ω
+  have hfin := (V.isControlIntegrable (A := A)).lintegral_ne_top
   refine (doob_meyer_unique_of_integrable (S := fun t ω ↦ ‖(V ●[B] M) t ω‖ ^ 2)
     (fun t ↦ (V.memLp_integral_apply fun s _ ↦ hM_two s).norm.integrable_sq)
     (by ext; simp) (by ext; simp) hVC
@@ -425,9 +417,8 @@ theorem submartingale_mul_sqNormIntegral_sub_norm_sq_stochasticIntegralL2 :
     N.isSquareIntegrable.memLp_two
     (hM.martingale.stronglyAdapted.adapted_of_martingale_norm_sq_sub hMA) hA_mono hA_rc hV
     (by positivity) (fun t ↦ ?_) fun s t hst S hS ↦ ?_
-  · have h := eLpNorm_two_sq_eq_lintegral hV_mem.aestronglyMeasurable
-    exact ne_top_of_le_ne_top (h ▸ ENNReal.pow_ne_top hV_mem.eLpNorm_ne_top)
-      (setLIntegral_le_lintegral _ _)
+  · have h := hV_mem.restrict (Ioc ⊥ t ×ˢ univ)
+    exact (h.aestronglyMeasurable.memLp_two_iff_lintegral_enorm_sq_lt_top.1 h).ne
   · rw [ENNReal.ofReal_pow (norm_nonneg B), ofReal_norm,
       ← setLIntegral_eNorm_toL2Predictable_sq hV hV_mem]
     exact setLIntegral_eNorm_stochasticIntegralL2_sub_sq_le hM (fun _ v huv _ hF ↦

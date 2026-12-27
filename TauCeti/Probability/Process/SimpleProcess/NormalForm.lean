@@ -544,9 +544,9 @@ theorem exists_coe_eq_comp {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F
   have hW : W t ω = ∑ p ∈ N.value.support,
       (Set.Ioc p.1 p.2).indicator (fun _ ↦ g (N.value p ω)) t := by
     rw [apply_of_ne_bot _ ht]
-    refine Finset.sum_subset (Finsupp.support_mapRange (hf := hcomp)) fun p _ hp ↦ ?_
-    exact (congrArg (fun h : Ω → F ↦ (Set.Ioc p.1 p.2).indicator (fun _ ↦ h ω) t)
-      (Finsupp.notMem_support_iff.1 hp)).trans (by simp)
+    exact Finsupp.sum_mapRange_index (hf := hcomp)
+      (h := fun (p : ι × ι) (h : Ω → F) ↦ (Set.Ioc p.1 p.2).indicator (fun _ ↦ h ω) t)
+      fun _ ↦ by simp
   rw [hW, apply_of_ne_bot _ ht]
   -- `t` lies in at most one interval of the normal form
   by_cases h : ∃ p ∈ N.value.support, t ∈ Set.Ioc p.1 p.2

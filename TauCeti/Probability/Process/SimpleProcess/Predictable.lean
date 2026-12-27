@@ -8,6 +8,7 @@ module
 public import TauCeti.Probability.Process.SimpleProcess.Basic
 import TauCeti.Probability.Process.Predictable.Basic
 import TauCeti.Probability.Process.StochasticInterval
+import TauCeti.Probability.Process.StoppedValue
 
 /-!
 # The elementary integral against a predictable process
@@ -44,11 +45,8 @@ theorem isStronglyPredictable_integral (V : SimpleProcess E 𝓕) (hX : IsStrong
   have hstop (s : ι) : StronglyMeasurable[𝓕.predictable] fun p : ι × Ω ↦ X (min s p.1) p.2 := by
     convert (hX.stoppedProcess (isStoppingTime_const 𝓕 s)).stronglyMeasurable_uncurry using 1
     ext ⟨t, ω⟩
-    rcases le_total t s with h | h
-    · simpa [h] using
-        (stoppedProcess_eq_of_le (τ := fun _ ↦ (s : WithTop ι)) (WithTop.coe_le_coe.2 h)).symm
-    · simpa [h] using
-        (stoppedProcess_eq_of_ge (τ := fun _ ↦ (s : WithTop ι)) (WithTop.coe_le_coe.2 h)).symm
+    rw [Function.uncurry_apply_pair, stoppedProcess_of_eq (t := s) (by rfl),
+      WithTop.untopD_coe]
   have h : Function.uncurry (V ●[B] X) = fun p ↦ ∑ q ∈ V.value.support,
       B ((Ioi q.1).indicator (fun _ ↦ V.value q p.2) p.1)
         (X (min q.2 p.1) p.2 - X (min q.1 p.1) p.2) := by
