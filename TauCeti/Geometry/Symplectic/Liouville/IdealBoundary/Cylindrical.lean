@@ -33,6 +33,34 @@ def liouvilleBoundaryAtInfinity (Z : (x : M) → TangentSpace I x) (s : Set M) :
     Set (IdealContactBoundary Z) :=
   IdealContactBoundary.mk '' {x : ↥(liouvilleSkeleton Z)ᶜ | ∀ᶠ t in atTop, flowOf Z t x ∈ s}
 
+/-- The boundary is the image of the points whose forward trajectories eventually stay in
+the set. -/
+theorem liouvilleBoundaryAtInfinity_def :
+    liouvilleBoundaryAtInfinity Z s =
+      IdealContactBoundary.mk '' {x : ↥(liouvilleSkeleton Z)ᶜ | ∀ᶠ t in atTop, flowOf Z t x ∈ s} := by
+  rw [liouvilleBoundaryAtInfinity]
+
+/-- A direction belongs to the boundary if some representative has a forward tail in the set. -/
+theorem mem_liouvilleBoundaryAtInfinity_iff {q : IdealContactBoundary Z} :
+    q ∈ liouvilleBoundaryAtInfinity Z s ↔
+      ∃ x : ↥(liouvilleSkeleton Z)ᶜ, (∀ᶠ t in atTop, flowOf Z t x ∈ s) ∧
+        IdealContactBoundary.mk x = q := by
+  simp only [liouvilleBoundaryAtInfinity_def, mem_image, Set.mem_ofPred_eq]
+
+/-- For a complete C¹ field, the tail condition can be tested on any representative. -/
+theorem mk_mem_liouvilleBoundaryAtInfinity_iff [IsManifold I 1 M] [T2Space M]
+    [BoundarylessManifold I M] (hZ : ContMDiff I I.tangent 1 (T% Z))
+    (hc : IsCompleteVectorField Z) (x : ↥(liouvilleSkeleton Z)ᶜ) :
+    IdealContactBoundary.mk x ∈ liouvilleBoundaryAtInfinity Z s ↔
+      ∀ᶠ t in atTop, flowOf Z t x ∈ s := by
+  rw [mem_liouvilleBoundaryAtInfinity_iff]
+  refine ⟨?_, fun hx ↦ ⟨x, hx, rfl⟩⟩
+  rintro ⟨y, hy, he⟩
+  obtain ⟨a, ha⟩ := (IdealContactBoundary.mk_eq_mk_iff hZ).mp he
+  filter_upwards [(tendsto_atTop_add_const_right atTop a tendsto_id).eventually hy] with t ht
+  rw [← ha, flowOf_flowOf hZ hc]
+  exact ht
+
 namespace IsLiouvilleCompletion
 
 variable [IsManifold I (⊤ : ℕ∞) M] [T2Space M] [I.Boundaryless]
@@ -40,19 +68,15 @@ variable [IsManifold I (⊤ : ℕ∞) M] [T2Space M] [I.Boundaryless]
   (h : IsLiouvilleCompletion ω α W) (hZ : RoughForm.interior Z ω.val = α.val)
 include h hZ
 
-/-- On a Liouville completion, the tail condition can be tested on any representative. -/
-theorem mk_mem_liouvilleBoundaryAtInfinity_iff
-    (x : ↥(liouvilleSkeleton Z)ᶜ) :
-    IdealContactBoundary.mk x ∈ liouvilleBoundaryAtInfinity Z s ↔
-      ∀ᶠ t in atTop, flowOf Z t x ∈ s := by
-  refine ⟨?_, fun hx ↦ ⟨x, hx, rfl⟩⟩
-  rintro ⟨y, hy, he⟩
-  obtain ⟨a, ha⟩ := (IdealContactBoundary.mk_eq_mk_iff
-    ((h.contMDiff_of_interior_eq hZ).of_le (by simp))).mp he
-  change ∀ᶠ t in atTop, flowOf Z t y ∈ s at hy
-  filter_upwards [(tendsto_atTop_add_const_right atTop a tendsto_id).eventually hy] with t ht
-  rw [← ha, h.flowOf_flowOf hZ]
-  exact ht
+/-- Changing a subset on a compact set preserves its boundary at infinity, since each
+trajectory off the skeleton eventually leaves that compact set. -/
+theorem liouvilleBoundaryAtInfinity_congr (he : ∀ᶠ x in cocompact M, x ∈ s ↔ x ∈ u) :
+    liouvilleBoundaryAtInfinity Z s = liouvilleBoundaryAtInfinity Z u := by
+  rw [liouvilleBoundaryAtInfinity_def, liouvilleBoundaryAtInfinity_def]
+  congr 1
+  ext x
+  simp only [Set.mem_ofPred_eq]
+  exact eventually_congr (((h.notMem_liouvilleSkeleton_iff hZ).mp x.property).eventually he)
 
 /-- Two cylindrical sets have the same ideal boundary precisely when they agree outside
 some compact set. -/
@@ -67,18 +91,11 @@ theorem liouvilleBoundaryAtInfinity_eq_iff (hs : IsCylindricalAtInfinity Z s)
       with x hxs hxu hx
     have test (v : Set M) (hv : ∀ t : ℝ, 0 ≤ t → (flowOf Z t x ∈ v ↔ x ∈ v)) :
         IdealContactBoundary.mk ⟨x, hx⟩ ∈ liouvilleBoundaryAtInfinity Z v ↔ x ∈ v := by
-      rw [h.mk_mem_liouvilleBoundaryAtInfinity_iff hZ]
-      refine ⟨fun ht ↦ ?_, fun hvx ↦ (eventually_ge_atTop 0).mono fun t ht ↦ (hv t ht).2 hvx⟩
-      obtain ⟨t, ht, htx⟩ := ((eventually_ge_atTop 0).and ht).exists
-      exact (hv t ht).1 htx
+      rw [mk_mem_liouvilleBoundaryAtInfinity_iff
+        ((h.contMDiff_of_interior_eq hZ).of_le (by simp)) (h.isCompleteVectorField hZ)]
+      exact (eventually_congr ((eventually_ge_atTop (0 : ℝ)).mono hv)).trans eventually_const
     rw [← test s hxs, he, test u hxu]
-  · intro he
-    ext q
-    obtain ⟨x, rfl⟩ := IdealContactBoundary.mk_surjective q
-    have ht := ((h.notMem_liouvilleSkeleton_iff hZ).mp x.property).eventually he
-    rw [h.mk_mem_liouvilleBoundaryAtInfinity_iff hZ,
-      h.mk_mem_liouvilleBoundaryAtInfinity_iff hZ]
-    exact eventually_congr ht
+  · exact h.liouvilleBoundaryAtInfinity_congr hZ
 
 end IsLiouvilleCompletion
 
