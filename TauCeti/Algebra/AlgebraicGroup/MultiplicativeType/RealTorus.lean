@@ -50,7 +50,7 @@ variable {H : Type*} [CommRing H] [HopfAlgebra ℝ H] (hsplit : SplitsOver ℝ �
 
 /-- Complex conjugation acts on the characters as an involution. -/
 private theorem conjAe_smul_smul (χ : CharacterGroup ℝ ℂ H) : conjAe • conjAe • χ = χ := by
-  rw [smul_smul, conjAe_mul_conjAe, one_smul]
+  rw [smul_smul, Algebra.IsQuadraticExtension.algEquiv_mul_self, one_smul]
 
 private theorem cocharacterAut_conjAe_apply (l : CocharacterGroup ℝ ℂ H)
     (χ : CharacterGroup ℝ ℂ H) :
@@ -154,7 +154,9 @@ theorem exists_eq_pointOfCocharacter_neg_one_mul {ν : CocharacterGroup ℝ ℂ 
   have hνl := eq_neg_add_neg_of_sub_eq_two_mul hν hl'
   let u : Additive (CharacterGroup ℝ ℂ H) →+ ℂ :=
     (AddMonoidHom.mulLeft (1 / 2 : ℂ)).comp (v - (Int.castAddHom ℂ).comp l.toAddMonoidHom)
-  have hu (x : Additive (CharacterGroup ℝ ℂ H)) : u x = 1 / 2 * (v x - l x) := rfl
+  have hu (x : Additive (CharacterGroup ℝ ℂ H)) : u x = 1 / 2 * (v x - l x) := by
+    simp only [u, AddMonoidHom.comp_apply, AddMonoidHom.coe_mulLeft, sub_apply,
+      Int.coe_castAddHom, LinearMap.toAddMonoidHom_coe]
   let g := (splitPointsMulEquiv ℂ hsplit).symm (MonoidHom.toAdditive.symm (expPiI.comp u))
   have hg (χ : CharacterGroup ℝ ℂ H) :
       expPiI (u (.ofMul χ)) = .ofMul (splitPointsMulEquiv ℂ hsplit g χ) := by
@@ -191,10 +193,8 @@ theorem exists_eq_sub_cocharacterAut_iff {μ μ' : CocharacterGroup ℝ ℂ H} :
   have hneg : Units.map (conjAe : ℂ →* ℂ) (-1) = -1 := by ext; simp
   constructor
   · rintro ⟨l, hl⟩
-    have hinv : cocharacterAut H conjAe (cocharacterAut H conjAe l) = l := by
-      refine LinearMap.ext fun x ↦ ?_
-      obtain ⟨χ, rfl⟩ := Additive.ofMul.surjective x
-      rw [cocharacterAut_conjAe_apply, cocharacterAut_conjAe_apply, conjAe_smul_smul]
+    have hinv : cocharacterAut H conjAe (cocharacterAut H conjAe l) = l :=
+      isPeriodicPt_cocharacterAut (σ := conjAe) (n := 2) (fun χ ↦ conjAe_smul_smul χ) l
     obtain rfl : μ = l - cocharacterAut H conjAe l + μ' := eq_add_of_sub_eq hl
     refine ⟨by rw [map_add, map_sub, hinv]; abel, pointOfCocharacter hsplit (-1) (.ofAdd l), ?_⟩
     rw [mapValue_pointOfCocharacter, hneg, ← map_inv, ← map_mul, ← map_mul, ← ofAdd_neg,

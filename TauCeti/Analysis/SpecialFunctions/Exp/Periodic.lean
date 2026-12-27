@@ -436,26 +436,21 @@ theorem expPiI_apply (z : ℂ) :
   apply Units.ext
   rw [toMul_ofMul, toMul_ofMul, Units.val_mk0, Units.val_mk0]
   congr 1
-  -- `AddMonoidHom.mulLeft` evaluates by multiplication.
-  change 2 * (π : ℂ) * I * (1 / 2 * z) = π * I * z
+  rw [AddMonoidHom.coe_mulLeft]
   ring
 
 /-- Every complex unit is a value of the half-scaled exponential. -/
-theorem expPiI_surjective : Function.Surjective expPiI :=
-  surjective_expTwoPiIMulHom.comp fun z ↦ ⟨2 * z, by
-    -- `AddMonoidHom.mulLeft` evaluates by multiplication.
-    change 1 / 2 * (2 * z) = z
-    ring⟩
+theorem expPiI_surjective : Function.Surjective expPiI := by
+  refine surjective_expTwoPiIMulHom.comp ?_
+  rw [AddMonoidHom.coe_mulLeft]
+  exact mul_left_surjective₀ (a := (1 / 2 : ℂ)) (by norm_num)
 
 /-- The half-scaled exponential kills exactly the even integers. -/
 theorem expPiI_eq_zero_iff {z : ℂ} : expPiI z = 0 ↔ ∃ n : ℤ, z = 2 * n := by
   rw [expPiI, AddMonoidHom.comp_apply, ← AddMonoidHom.mem_ker, ker_expTwoPiIMulHom,
     AddSubgroup.mem_zmultiples_iff]
-  simp only [zsmul_eq_mul, mul_one]
-  -- `AddMonoidHom.mulLeft` evaluates by multiplication.
-  change (∃ n : ℤ, (n : ℂ) = 1 / 2 * z) ↔ _
-  exact exists_congr fun n ↦ ⟨fun h ↦ by linear_combination -2 * h,
-    fun h ↦ by linear_combination -h / 2⟩
+  simp only [AddMonoidHom.coe_mulLeft, zsmul_eq_mul, mul_one]
+  exact exists_congr fun n ↦ by rw [one_div, eq_inv_mul_iff_mul_eq₀ two_ne_zero, eq_comm]
 
 /-- The half-scaled exponential sends an integer to the corresponding power of `-1`. -/
 theorem expPiI_intCast (n : ℤ) : expPiI n = .ofMul ((-1) ^ n) := by
