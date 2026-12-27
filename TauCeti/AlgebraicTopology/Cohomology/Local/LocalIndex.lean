@@ -51,6 +51,8 @@ noncomputable section
 
 open CategoryTheory Module Set TauCeti Topology Filter
 
+universe u w
+
 namespace Orientation
 
 variable {F : Type} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F] {n : ℕ}
@@ -105,17 +107,19 @@ end Orientation
 
 namespace TauCeti
 
+attribute [local instance 1100] ModuleCat.instLinear
+
 /-- For a change of coordinates preserving the zero-normal plane, pullback on the normal slice
 agrees with restriction to the slice for projective chain coefficients. The chart and its inverse
 are complex differentiable at the centre, and the neighborhood contains no other zero of the normal
 component. This is the local chart comparison for classes of the normal model. -/
 theorem
   _root_.OpenPartialHomeomorph.singularCohomologyMap_normalSlice_eq_singularCohomologyMap_subtypeVal
-    {E E' N : Type} [NormedAddCommGroup E] [NormedSpace ℂ E]
-    [NormedAddCommGroup E'] [NormedSpace ℂ E'] [NormedAddCommGroup N]
-    [NormedSpace ℂ N] [FiniteDimensional ℂ N]
-    (e : OpenPartialHomeomorph (E × N) (E' × N)) (a : E) (R M : ModuleCat ℤ)
-    [Module.Projective ℤ R]
+    {E E' : Type u} [NormedAddCommGroup E] [NormedSpace ℂ E]
+    [NormedAddCommGroup E'] [NormedSpace ℂ E']
+    {N : Type w} [NormedAddCommGroup N] [NormedSpace ℂ N] [FiniteDimensional ℂ N]
+    {k : Type w} [CommRing k] (e : OpenPartialHomeomorph (E × N) (E' × N))
+    (a : E) (R M : ModuleCat.{w} k) [Module.Projective k R]
     {U : Set N} (hU : U ∈ 𝓝 0) (ha : (a, 0) ∈ e.source)
     (hplane : ∀ᶠ p in 𝓝 (a, (0 : N)), (e p).2 = 0 ↔ p.2 = 0)
     (hslice : ∀ y ∈ U, (e (a, y)).2 = 0 → y = 0)
@@ -126,7 +130,7 @@ theorem
       Subtype.ext (hslice y y.property ((hg y).symm.trans hy))
     let hi' : (ContinuousMap.subtypeVal U) ⁻¹' ({0} : Set _) ⊆ {u} := fun _ hy =>
       Subtype.ext hy
-    TopPair.singularCohomologyMap (R := R) (k := ℤ) (M := M)
+    TopPair.singularCohomologyMap (R := R) (k := k) (M := M)
       (TopPair.ofSubsetMap (X := TopCat.of U) (Y := TopCat.of N)
         (B := ({u}ᶜ : Set U)) (B' := ({0}ᶜ : Set N)) (TopCat.ofHom g)
         (fun _ hy hz => hy (hg' hz))) d =
@@ -138,7 +142,7 @@ theorem
   apply ModuleCat.hom_ext
   apply LinearMap.ext
   intro α
-  have (j : ℕ) := projective_singularHomology_complSingleton_subtypeVal R
+  have (j : ℕ) := projective_singularHomology_complSingleton_subtype_of_mem_nhds R
     (OpenPartialHomeomorph.refl N) (OpenPartialHomeomorph.mem_refl_source _) hU j
   apply ((TopPair.ofSubset (X := TopCat.of U)
     ({(⟨0, mem_of_mem_nhds hU⟩ : U)}ᶜ : Set U)).singularKronecker_bijective_of_projective_homology
@@ -148,6 +152,6 @@ theorem
     R hU ha hplane hslice he hei g hg d
   rw [localHomologyMap_def, localHomologyMap_def] at h
   exact congrArg (· ≫ (TopPair.ofSubset (X := TopCat.of N)
-    ({0}ᶜ : Set _)).singularKronecker ℤ _ α) h
+    ({0}ᶜ : Set _)).singularKronecker k _ α) h
 
 end TauCeti
