@@ -23,10 +23,14 @@ every point of `U`. Only the singular points in `U`, where the leading coefficie
 a condition (`PowerSeries.isHolonomicOn_iff_forall_aeval_eq_zero_imp`). The other solutions of the
 equation may have poles, and different equations may be used for different series.
 
-These series form a `K`-algebra (`PowerSeries.holonomicSubalgebra`), which is closed under
-multiplication by any rational function without a pole at the origin, even one with poles in `U`
+These series form a `K`-algebra (`PowerSeries.holonomicSubalgebra`), which contains the polynomials
+over `K` (`PowerSeries.isHolonomicOn_polynomial`). It is closed under multiplication by any rational
+function with coefficients in `k` that has no pole at the origin, even one with poles in `U`
 (`PowerSeries.IsHolonomicOn.of_smul_eq_smul`). In particular the expansions of such rational
-functions are holonomic on every set (`PowerSeries.isHolonomicOn_of_coe_eq`).
+functions are holonomic on every set (`PowerSeries.isHolonomicOn_of_coe_eq`). This fails for
+rational functions with coefficients in `K`: if `k = ℚ` and `K = ℂ`, then `1 / (1 - π X)` is not
+holonomic on any set, because every solution of an equation over `ℚ[X]` extends analytically to the
+transcendental point `1 / π`, where the leading coefficient does not vanish.
 
 To see that the sum and the product of two holonomic series `f` and `g` are holonomic, replace their
 equations by first-order linear systems. An invertible matrix of meromorphic solutions exists for
@@ -34,8 +38,9 @@ the direct sum and for the tensor product of two systems as soon as one exists f
 it provides a full meromorphic solution basis for the scalar equation of `f + g` or `f * g`
 extracted from the system (`PowerSeries.IsHolonomicOn.of_isSystemSolution`).
 
-The scalars `k` can be extended (`PowerSeries.IsHolonomicOn.tower_top`), and so can the
-coefficients `K` of the series (`PowerSeries.IsHolonomicOn.map`).
+The field `k` can be replaced by a larger field that maps to `K` and to `ℂ`
+(`PowerSeries.IsHolonomicOn.tower_top`), and the coefficients `K` of the series can be extended
+(`PowerSeries.IsHolonomicOn.map`).
 
 ## Main definitions
 
@@ -122,7 +127,7 @@ protected theorem IsHolonomicOn.map {K' : Type*} [CommRing K'] [Algebra k K']
 theorem isHolonomicOn_empty : IsHolonomicOn k ∅ f ↔ IsDFinite k f := by
   simp [isHolonomicOn_def, isDFinite_def]
 
-/-- Polynomials are holonomic on every set. -/
+/-- Polynomials with coefficients in `K` are holonomic on every set. -/
 @[simp]
 theorem isHolonomicOn_polynomial (P : K[X]) : IsHolonomicOn k U (P : K⟦X⟧) := by
   refine isHolonomicOn_iff_forall_aeval_eq_zero_imp.2
@@ -252,9 +257,10 @@ protected theorem IsHolonomicOn.smul (hf : IsHolonomicOn k U f) (c : K) :
   rw [smul_eq_C_mul]
   exact (isHolonomicOn_C c).mul hf
 
-/-- If `f` is holonomic on `U` and `b • g = a • f` for polynomials `a` and `b ≠ 0`, then `g` is
-holonomic on `U`. In particular a product of `f` with a rational function that has no pole at the
-origin is holonomic on `U`, whether or not the rational function has poles in `U`. -/
+/-- If `f` is holonomic on `U` and `b • g = a • f` for polynomials `a` and `b ≠ 0` with coefficients
+in `k`, then `g` is holonomic on `U`. In particular a product of `f` with a rational function that
+has coefficients in `k` and no pole at the origin is holonomic on `U`, whether or not the rational
+function has poles in `U`. -/
 theorem IsHolonomicOn.of_smul_eq_smul (hf : IsHolonomicOn k U f) {a b : k[X]} (hb : b ≠ 0)
     (h : b • g = a • f) : IsHolonomicOn k U g := by
   obtain ⟨m, q, M, c, y, hq, hy, hfy, hU⟩ := hf.exists_isSystemSolution
@@ -262,8 +268,8 @@ theorem IsHolonomicOn.of_smul_eq_smul (hf : IsHolonomicOn k U f) {a b : k[X]} (h
   simp only [Pi.smul_apply, smul_assoc, ← Finset.smul_sum, ← hfy]
   rw [mul_smul q b g, h, smul_comm q a f]
 
-/-- The expansion at the origin of a rational function without a pole there is holonomic on every
-set, even one that contains poles of the function. -/
+/-- The expansion at the origin of a rational function with coefficients in `k` and without a pole
+there is holonomic on every set, even one that contains poles of the function. -/
 theorem isHolonomicOn_of_coe_eq {f : k⟦X⟧} {p : k⟮X⟯} (hp : (f : k⸨X⸩) = p) :
     IsHolonomicOn k U f := by
   have hf : (p.denom : k⟦X⟧) * f = p.num := HahnSeries.ofPowerSeries_injective (Γ := ℤ) <| by
@@ -273,7 +279,8 @@ theorem isHolonomicOn_of_coe_eq {f : k⟦X⟧} {p : k⟮X⟯} (hp : (f : k⸨X�
   refine isHolonomicOn_one.of_smul_eq_smul (a := p.num) (b := p.denom) p.denom_ne_zero ?_
   simpa [Algebra.smul_def, algebraMap_apply'] using hf
 
-/-- Multiplication by a nonzero polynomial preserves and reflects being holonomic on `U`. -/
+/-- Multiplication by a nonzero polynomial with coefficients in `k` preserves and reflects being
+holonomic on `U`. -/
 theorem isHolonomicOn_polynomial_smul_iff {p : k[X]} (hp : p ≠ 0) :
     IsHolonomicOn k U (p • f) ↔ IsHolonomicOn k U f :=
   ⟨fun h ↦ h.of_smul_eq_smul (a := 1) hp (one_smul _ _).symm,

@@ -33,8 +33,8 @@ integral coefficients.
 * `PowerSeries.mem_integralHolonomicSeries`: the description of the elements.
 * `PowerSeries.mem_integralHolonomicSeries_of_isHolonomicOn`: an equation over `ℚ` is enough.
 * `PowerSeries.mem_integralHolonomicSeries_of_coe_eq`: the expansion of a rational function `p`
-  without a pole at the origin belongs to the ring as soon as `p ∘ χ` is integral, even if `p` has
-  poles in `U`.
+  over `ℚ` without a pole at the origin belongs to the ring as soon as `p ∘ χ` is integral, even if
+  `p` has poles in `U`.
 * `PowerSeries.isDFinite_of_mem_integralHolonomicSeries`: the elements are D-finite over `ℚ`.
 
 ## References
@@ -94,15 +94,15 @@ theorem coe_mem_integralHolonomicSeries_iff {P : ℚ[X]} :
   rw [mem_integralHolonomicSeries, ← Polynomial.polynomial_map_coe]
   exact and_iff_right (isHolonomicOn_polynomial _)
 
-/-- The expansion at the origin of a rational function `p` without a pole there belongs to
+/-- The expansion at the origin of a rational function `p` over `ℚ` without a pole there belongs to
 `H(U, χ, ℤ)` as soon as `p ∘ χ` has integral coefficients. The function `p` may have poles
 in `U`. -/
 theorem mem_integralHolonomicSeries_of_coe_eq {p : ℚ⟮X⟯} (hp : (f : ℚ⸨X⸩) = p)
     (h : IntegralSeries ℤ (f.subst χ)) : f ∈ integralHolonomicSeries U hχ :=
   mem_integralHolonomicSeries_of_isHolonomicOn (isHolonomicOn_of_coe_eq hp) h
 
-/-- If `p` is a rational function without a pole at the origin such that `p ∘ χ` has integral
-coefficients, then `H(U, χ, ℤ)` contains `ℤ[p]`. So it is an algebra over `ℤ[p]`. -/
+/-- If `p` is a rational function over `ℚ` without a pole at the origin such that `p ∘ χ` has
+integral coefficients, then `H(U, χ, ℤ)` contains `ℤ[p]`. So it is an algebra over `ℤ[p]`. -/
 theorem adjoin_le_integralHolonomicSeries {p : ℚ⟮X⟯} (hp : (f : ℚ⸨X⸩) = p)
     (h : IntegralSeries ℤ (f.subst χ)) :
     (Algebra.adjoin ℤ {f}).toSubring ≤ integralHolonomicSeries U hχ :=
