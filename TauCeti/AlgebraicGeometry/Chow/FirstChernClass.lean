@@ -11,6 +11,7 @@ public import TauCeti.AlgebraicGeometry.Chow.ClosedImmersion
 public import TauCeti.AlgebraicGeometry.IdealSheaf.Noetherian
 public import TauCeti.AlgebraicGeometry.IdealSheaf.VanishingIdeal
 public import TauCeti.AlgebraicGeometry.LineBundle.Functoriality
+public import TauCeti.Topology.LocallyFinsupp.Indicator
 import TauCeti.AlgebraicGeometry.Chow.DivisorClass
 import TauCeti.AlgebraicGeometry.Chow.TopDimension
 
@@ -175,6 +176,20 @@ theorem cartierIntersection_congr {α : AlgebraicCycle X ℤ} (h : ∀ v ∈ α.
   by_cases hv : α v = 0
   · rw [hv, zero_smul, zero_smul]
   · rw [h v hv]
+
+/-- The coefficient of `Σ_v α(v) [D_v]` at `x` only depends on the coefficients of `α` at the points
+specializing to `x`. -/
+theorem cartierIntersection_indicator_specializes_apply (α : AlgebraicCycle X ℤ) (x : X) :
+    cartierIntersection D (Function.locallyFinsupp.indicator α {v | v ⤳ x}) x =
+      cartierIntersection D α x := by
+  classical
+  rw [cartierIntersection_apply, cartierIntersection_apply]
+  refine finsum_congr fun v ↦ ?_
+  by_cases hv : v ⤳ x
+  · rw [Function.locallyFinsupp.indicator_apply, Set.indicator_of_mem (by exact hv)]
+  · rw [AlgebraicCycle.map_apply_eq_zero_of_notMem_range _ _ _ _ fun hx ↦
+      hv ((mem_range_subschemeι_vanishingIdeal_closure_singleton_iff v x).mp hx), smul_zero,
+      smul_zero]
 
 /-- The family of the closures of the points of the support of a `(k + 1)`-cycle `α`, with the
 rational functions `r_v ^ α(v)`. -/
