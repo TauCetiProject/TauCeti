@@ -172,9 +172,10 @@ theorem zeroIntensity_one_trigFamily (t : ℝ) :
     (1 : Matrix (κ ⊕ κ) (κ ⊕ κ) ℝ).zeroIntensity (trigFamily σ ν) t =
       √((∑ k, ν k ^ 2 * σ k ^ 2) / ∑ k, σ k ^ 2) / π := by
   have hσ : 0 ≤ ∑ k, σ k ^ 2 := Finset.sum_nonneg fun k _ ↦ sq_nonneg (σ k)
-  rw [Matrix.zeroIntensity_def, zeroGram_one_trigFamily, Matrix.one_mulVec,
-    trigFamily_dotProduct_trigFamily, sqrt_mul hσ, sqrt_div' _ hσ, mul_comm π, ← div_div,
-    mul_div_right_comm, sqrt_div_self', one_div_mul_eq_div]
+  simp only [Matrix.zeroIntensity_def, zeroGram_one_trigFamily, Matrix.one_mulVec,
+    trigFamily_dotProduct_trigFamily, sqrt_mul hσ, sqrt_div' _ hσ]
+  rw [div_eq_mul_inv √(∑ k, ν k ^ 2 * σ k ^ 2), ← sqrt_div_self]
+  ring
 
 end DecidableEq
 
