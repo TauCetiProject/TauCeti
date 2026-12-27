@@ -18,6 +18,9 @@ import Mathlib.Topology.Homeomorph.Lemmas
 A set is locally closed exactly when it is a difference of two open sets
 (`TauCeti.isLocallyClosed_iff_exists_sdiff`).
 
+Finite intersections of locally closed sets are locally closed
+(`isLocallyClosed_iInter_of_finite`).
+
 The frontier of a closed or open set is nowhere dense (`IsClosed.isNowhereDense_frontier`,
 `IsOpen.isNowhereDense_frontier`), and the sets with nowhere dense frontier are closed under unions
 of two sets (`IsNowhereDense.frontier_union`). Such a set is nowhere dense exactly when its interior
@@ -48,6 +51,13 @@ public section
 open Set
 
 variable {X ι : Type*} [TopologicalSpace X] {s t : Set X}
+
+/-- A finite intersection of locally closed sets is locally closed. -/
+theorem isLocallyClosed_iInter_of_finite [Finite ι] {s : ι → Set X}
+    (hs : ∀ i, IsLocallyClosed (s i)) : IsLocallyClosed (⋂ i, s i) := by
+  choose U Z hU hZ h using hs
+  simp only [h, Set.iInter_inter_distrib]
+  exact (isOpen_iInter_of_finite hU).isLocallyClosed.inter (isClosed_iInter hZ).isLocallyClosed
 
 /-- The frontier of a closed set is nowhere dense. -/
 theorem IsClosed.isNowhereDense_frontier (hs : IsClosed s) : IsNowhereDense (frontier s) :=

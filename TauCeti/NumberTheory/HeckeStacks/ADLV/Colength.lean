@@ -8,8 +8,10 @@ module
 public import Mathlib.Data.Set.Card
 public import Mathlib.RingTheory.Length
 public import TauCeti.NumberTheory.HeckeStacks.ADLV.LeadingIndex
+public import TauCeti.RingTheory.AffineGrassmannian.Lattice.Cartan
 import TauCeti.RingTheory.Length
 import TauCeti.RingTheory.Valuation.AddValuation
+import TauCeti.RingTheory.Valuation.Integers
 
 /-!
 # Colengths of lattices and leading indices
@@ -27,6 +29,14 @@ counts of integers.
 
 * `TauCeti.ADLV.length_quotient_comap_subtype_eq_encard`: the length of `N / M` is the number of
   elements of `A(N) ∖ A(M)`.
+* `TauCeti.ADLV.length_leadingIndexSubmodule_quotient_eq_encard`: the colength of `M` in the lattice
+  of the vectors of leading index at least `c` is the number of integers `≥ c` outside `A(M)`;
+  `Valuation.Integers.length_quotient_eq_encard_compl_leadingIndices` is the same statement over
+  any ring of integers of `v`, such as `W(k)`.
+* `Submodule.length_quotient_eq_encard_superbasicPhi`: the numbers of integers `a ≥ c` with
+  `φ_M(a - m) < n`, for Viehmann's function `φ_M`, are colengths of `bσ(M) ∩ ϖ ^ n M`.
+* `TauCeti.ADLV.mem_diagonal_iff_le_leadingIndex`: the vectors of leading index at least `c` form a
+  diagonal lattice.
 
 ## References
 
@@ -35,6 +45,8 @@ counts of integers.
 -/
 
 public section
+
+open scoped Pointwise
 
 namespace TauCeti.ADLV
 
@@ -189,4 +201,102 @@ theorem length_quotient_comap_subtype_eq_encard
       ih hM'N (by rw [hdiff]; exact hfin.sdiff)
         (by rw [hdiff, Set.ncard_sdiff_singleton_of_mem hc, hn, Nat.add_sub_cancel]),
       hdiff, add_comm, Set.encard_sdiff_singleton_add_one hc]
+
+/-- The colength of `M` in the lattice of the vectors of leading index at least `c` is the number of
+integers `≥ c` that are not leading indices of `M`. -/
+theorem length_leadingIndexSubmodule_quotient_eq_encard [NeZero h] {ϖ : K} (hϖ : v ϖ = 1)
+    (M : Submodule (AddValuation.toValuation v).integer (Fin h → K)) (c : ℤ) :
+    Module.length (AddValuation.toValuation v).integer
+      (leadingIndexSubmodule v h c ⧸ M.comap (leadingIndexSubmodule v h c).subtype) =
+      ((leadingIndices v (M : Set (Fin h → K)))ᶜ ∩ Set.Ici c).encard := by
+  have hcomap : M.comap (leadingIndexSubmodule v h c).subtype =
+      (M ⊓ leadingIndexSubmodule v h c).comap (leadingIndexSubmodule v h c).subtype := by
+    ext; simp
+  have huniv := leadingIndices_inter_leadingIndexSubmodule (v := v) (h := h) Set.univ c
+  rw [Set.univ_inter, leadingIndices_univ hϖ, Set.univ_inter] at huniv
+  rw [(Submodule.quotEquivOfEq _ _ hcomap).length_eq,
+    length_quotient_comap_subtype_eq_encard inf_le_right, Submodule.coe_inf,
+    leadingIndices_inter_leadingIndexSubmodule, huniv]
+  congr 1
+  ext a
+  simp [and_comm]
+
+section Integers
+
+variable {K : Type*} [Field K] {v : AddValuation K (WithTop ℤ)} {R : Type*} [CommRing R]
+  [Algebra R K]
+
+/-- The colength formula `TauCeti.ADLV.length_leadingIndexSubmodule_quotient_eq_encard` over any
+ring `R` of integers of `v`: if `F` consists of the vectors of leading index at least `c`, then the
+length of `F / (F ∩ M)` is the number of integers `≥ c` that are not leading indices of `M`. -/
+theorem _root_.Valuation.Integers.length_quotient_eq_encard_compl_leadingIndices [NeZero h]
+    (hR : (AddValuation.toValuation v).Integers R) {ϖ : K} (hϖ : v ϖ = 1) {c : ℤ}
+    {F M : Submodule R (Fin h → K)} (hF : ∀ x, x ∈ F ↔ (c : WithTop ℤ) ≤ leadingIndex v x) :
+    Module.length R (F ⧸ M.comap F.subtype) =
+      ((leadingIndices v (M : Set (Fin h → K)))ᶜ ∩ Set.Ici c).encard := by
+  -- `R` is isomorphic to the valuation ring `O` of `v`, and `F` and `M` are `O`-submodules.
+  let O := (AddValuation.toValuation v).integer
+  let : Algebra R O := hR.equivInteger.toRingHom.toAlgebra
+  have : IsScalarTower R O (Fin h → K) := .of_algebraMap_smul fun r x ↦ by
+    ext i
+    exact congrArg (· * x i) (hR.coe_equivInteger_apply r) |>.trans (Algebra.smul_def r (x i)).symm
+  have hsurj : Function.Surjective (algebraMap R O) := hR.equivInteger.surjective
+  obtain ⟨M, rfl⟩ : ∃ M' : Submodule O (Fin h → K), M'.restrictScalars R = M :=
+    ⟨{ M with
+        smul_mem' := fun r x hx ↦ by
+          obtain ⟨r, rfl⟩ := hsurj r
+          rw [algebraMap_smul]
+          exact M.smul_mem r hx }, rfl⟩
+  obtain rfl : F = (leadingIndexSubmodule v h c).restrictScalars R :=
+    Submodule.ext fun x ↦ (hF x).trans mem_leadingIndexSubmodule.symm
+  rw [Submodule.coe_restrictScalars, ← length_leadingIndexSubmodule_quotient_eq_encard hϖ M c]
+  exact (Submodule.Quotient.restrictScalarsEquiv R
+    (M.comap (leadingIndexSubmodule v h c).subtype)).length_eq.trans
+      (Module.length_eq_of_surjective hsurj)
+
+/-- **Viehmann's function counts colengths.** Let `F` be the lattice of the vectors of leading index
+at least `c`. The colength in `F` of `F ∩ bσ(M) ∩ ϖ ^ n M` is the number of `a` with `c ≤ a`
+and `φ_M(a - m) < n`. -/
+theorem _root_.Submodule.length_quotient_eq_encard_superbasicPhi [NeZero h] {σ : K →+* K}
+    {M : Submodule R (Fin h → K)} {ϖ : R} {m : ℕ} (hR : (AddValuation.toValuation v).Integers R)
+    (hϖ : v (algebraMap R K ϖ) = 1) (hσ : ∀ c, v (σ c) = v c)
+    (hbdd : BddBelow (leadingIndices v (M : Set (Fin h → K)))) {c : ℤ} (n : ℕ)
+    {F P : Submodule R (Fin h → K)} (hF : ∀ x, x ∈ F ↔ (c : WithTop ℤ) ≤ leadingIndex v x)
+    (hP : (P : Set (Fin h → K)) = superbasicFrobenius m σ (algebraMap R K ϖ) '' M ∩
+      (↑(ϖ ^ n • M) : Set (Fin h → K))) :
+    Module.length R (F ⧸ P.comap F.subtype) =
+      ({a | M.superbasicPhi v σ ϖ m (a - m) < (n : WithBot ℕ)} ∩ Set.Ici c).encard := by
+  have hS : (leadingIndices v (P : Set (Fin h → K)))ᶜ =
+      {a | M.superbasicPhi v σ ϖ m (a - m) < (n : WithBot ℕ)} := by
+    ext a
+    have := Submodule.coe_le_superbasicPhi_iff_add_mem_leadingIndices
+      (m := m) (n := n) (a := a - m) hϖ hσ hbdd
+    rw [sub_add_cancel, ← hP] at this
+    exact (not_congr this.symm).trans not_le
+  rw [hR.length_quotient_eq_encard_compl_leadingIndices hϖ hF, hS]
+
+end Integers
+
+section Lattice
+
+variable {K : Type*} [Field K] {v : AddValuation K (WithTop ℤ)} {R : Type*} [CommRing R]
+  [Algebra R K]
+
+/-- The vectors of leading index at least `c` form a diagonal lattice. -/
+theorem mem_diagonal_iff_le_leadingIndex [FaithfulSMul R K]
+    (hR : (AddValuation.toValuation v).Integers R) {ϖ : R} (hϖ : v (algebraMap R K ϖ) = 1)
+    (hξ : IsUnit (algebraMap R K ϖ)) (c : ℤ) {x : Fin h → K} :
+    x ∈ ProjectiveLattice.diagonal (fun i : Fin h ↦ -((i - c) / h)) hξ ↔
+      (c : WithTop ℤ) ≤ leadingIndex v x := by
+  rw [ProjectiveLattice.mem_diagonal_iff_forall_le hR hϖ, le_leadingIndex_iff]
+  refine forall_congr' fun i ↦ ?_
+  have hh : (0 : ℤ) < h := by exact_mod_cast i.pos
+  induction v (x i) using WithTop.recTopCoe with
+  | top => simp
+  | coe n =>
+    rw [WithTop.map_coe, WithTop.coe_le_coe, WithTop.coe_le_coe, neg_le, Int.le_ediv_iff_mul_le hh]
+    constructor <;> intro <;> linarith
+
+end Lattice
+
 end TauCeti.ADLV

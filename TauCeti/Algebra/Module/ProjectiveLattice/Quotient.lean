@@ -31,6 +31,9 @@ Noetherian ring of dimension at most one the quotient has finite length.
   quotient of the base changes of `Λ'` and `Λ`.
 * `TauCeti.ProjectiveLattice.relQuotientAwayNatCastBaseChangeEquiv`: the same for lattices in
   `B[1/n]^ι` and the base change along a ring map `B → B'`.
+* `TauCeti.ProjectiveLattice.toPiRelQuotient`: the diagonal map `F → ∏ i, L ⧸ Λ i` for `F ≤ L`.
+* `TauCeti.ProjectiveLattice.nonempty_quotient_range_toPiRelQuotient_equiv`: the cokernel of this
+  map commutes with base change.
 * `TauCeti.ProjectiveLattice.span_range_mk_single_eq_top`: the standard basis vectors span the
   quotient of the standard lattice by a lattice.
 * `TauCeti.ProjectiveLattice.isFiniteLength_relQuotient`: over a Noetherian ring of dimension at
@@ -203,6 +206,31 @@ theorem relQuotientBaseChangeEquiv_tmul_mk {f : V →ₗ[K] V'} (hf : IsBaseChan
 
 end BaseChange
 
+/-- For lattices `F ≤ L`, the diagonal map from `F` to the product of the quotients
+`L ⧸ (Λ i ∩ L)`. Its kernel is the intersection of `F` with the `Λ i`. -/
+def toPiRelQuotient {κ : Type*} {F L : ProjectiveLattice B K V}
+    (Λ : κ → ProjectiveLattice B K V) (hF : F ≤ L) :
+    F.toSubmodule →ₗ[B] ∀ i, RelQuotient L (Λ i) :=
+  LinearMap.pi fun i ↦ ((Λ i).toSubmodule.comap L.toSubmodule.subtype).mkQ ∘ₗ
+    Submodule.inclusion (toSubmodule_le_toSubmodule.mpr hF)
+
+/-- Unfolds `TauCeti.ProjectiveLattice.toPiRelQuotient`. -/
+theorem toPiRelQuotient_def {κ : Type*} {F L : ProjectiveLattice B K V}
+    (Λ : κ → ProjectiveLattice B K V) (hF : F ≤ L) :
+    toPiRelQuotient Λ hF = LinearMap.pi fun i ↦
+      ((Λ i).toSubmodule.comap L.toSubmodule.subtype).mkQ ∘ₗ
+        Submodule.inclusion (toSubmodule_le_toSubmodule.mpr hF) :=
+  (rfl)
+
+/-- The components of the diagonal map are the quotient maps `L → L ⧸ (Λ i ∩ L)` restricted to
+`F`. -/
+@[simp]
+theorem toPiRelQuotient_apply {κ : Type*} {F L : ProjectiveLattice B K V}
+    (Λ : κ → ProjectiveLattice B K V) (hF : F ≤ L) (x : F.toSubmodule) (i : κ) :
+    toPiRelQuotient Λ hF x i =
+      Submodule.Quotient.mk (Submodule.inclusion (toSubmodule_le_toSubmodule.mpr hF) x) :=
+  (rfl)
+
 section AwayNatCast
 
 variable {B B' : Type*} [CommRing B] [CommRing B'] {n : ℕ} {ι : Type*} [Finite ι] (f : B →+* B')
@@ -243,6 +271,48 @@ theorem relQuotientAwayNatCastBaseChangeEquiv_tmul_mk
     relQuotientBaseChangeEquiv_tmul_mk, relQuotientEquivOfEq_mk]
   refine congrArg _ (Subtype.ext (congrArg (b • ·) (funext fun i ↦ ?_)))
   simp [RingHom.algebraMap_toAlgebra]
+
+/-- For lattices `F ≤ L` and `Λ i ≤ L` in `B[1/n]^ι`, the cokernel of the diagonal map
+`F → ∏ i, L ⧸ Λ i` commutes with base change along `B → B'`, although the quotient of `F` by the
+intersection of the `Λ i` need not. -/
+theorem nonempty_quotient_range_toPiRelQuotient_equiv {κ : Type*} [Finite κ]
+    {F L : ProjectiveLattice B (Localization.Away (n : B)) (ι → Localization.Away (n : B))}
+    {Λ : κ → ProjectiveLattice B (Localization.Away (n : B)) (ι → Localization.Away (n : B))}
+    (hF : F ≤ L) (hΛ : ∀ i, Λ i ≤ L) :
+    letI := f.toAlgebra
+    Nonempty (B' ⊗[B] ((∀ i, RelQuotient L (Λ i)) ⧸ LinearMap.range (toPiRelQuotient Λ hF)) ≃ₗ[B']
+      (∀ i, RelQuotient (L.awayNatCastBaseChange f) ((Λ i).awayNatCastBaseChange f)) ⧸
+        LinearMap.range (toPiRelQuotient (fun i ↦ (Λ i).awayNatCastBaseChange f)
+          (awayNatCastBaseChange_mono f hF))) := by
+  classical
+  let := Fintype.ofFinite κ
+  let := f.toAlgebra
+  let e : B' ⊗[B] (∀ i, RelQuotient L (Λ i)) ≃ₗ[B']
+      ∀ i, RelQuotient (L.awayNatCastBaseChange f) ((Λ i).awayNatCastBaseChange f) :=
+    (TensorProduct.piRight B B' B' _).trans
+      (LinearEquiv.piCongrRight fun i ↦ relQuotientAwayNatCastBaseChangeEquiv f (hΛ i))
+  -- The map `F' → ∏ i, L' ⧸ Λ' i` is the base change of `F → ∏ i, L ⧸ Λ i`.
+  have he (b : B') (x : F.toSubmodule) : e (b ⊗ₜ toPiRelQuotient Λ hF x) =
+      toPiRelQuotient (fun i ↦ (Λ i).awayNatCastBaseChange f) (awayNatCastBaseChange_mono f hF)
+        (F.awayNatCastBaseChangeEquiv f (b ⊗ₜ x)) := by
+    funext i
+    refine (relQuotientAwayNatCastBaseChangeEquiv_tmul_mk f (hΛ i) b _).trans ?_
+    refine congrArg Submodule.Quotient.mk (Subtype.ext ?_)
+    exact (awayNatCastBaseChangeEquiv_tmul f F b x).symm
+  refine ⟨(TensorProduct.AlgebraTensorModule.tensorQuotientEquiv B' B B' _).trans
+    (Submodule.Quotient.equiv _ _ e ?_)⟩
+  refine le_antisymm ?_ ?_
+  · rintro _ ⟨_, ⟨z, rfl⟩, rfl⟩
+    induction z using TensorProduct.inductionOn with
+    | add z w hz hw => simpa only [map_add] using add_mem hz hw
+    | tmul b x =>
+      obtain ⟨_, x, rfl⟩ := x
+      exact ⟨_, (he b x).symm⟩
+  · rintro _ ⟨y, rfl⟩
+    obtain ⟨z, rfl⟩ := (F.awayNatCastBaseChangeEquiv f).surjective y
+    induction z using TensorProduct.inductionOn with
+    | add z w hz hw => simpa only [map_add] using add_mem hz hw
+    | tmul b x => exact ⟨_, ⟨b ⊗ₜ ⟨_, x, rfl⟩, rfl⟩, he b x⟩
 
 end AwayNatCast
 

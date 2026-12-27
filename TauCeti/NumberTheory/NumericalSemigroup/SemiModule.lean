@@ -106,6 +106,8 @@ strata.
   `h (μ₀ + ⋯ + μ_{j-1}) < j m` for `0 < j < h`; in particular
   `TauCeti.exists_isNormalizedSemiModule_semiModuleType_eq_of_monotone`: every increasing
   `h`-tuple with sum `m` is a type.
+* `TauCeti.mem_lowerBounds_of_forall_notMem_Ico`: a set stable under adding `h` which does not meet
+  a window of length `h` lies above it.
 
 ## References
 
@@ -120,6 +122,23 @@ namespace TauCeti
 open Pointwise
 
 variable {m h : ℕ} {A : Set ℤ} {a b c : ℤ}
+
+/-- If a set of integers stable under adding `h > 0` does not meet the window `[b, b + h)`, it
+contains no element below this window. -/
+theorem mem_lowerBounds_of_forall_notMem_Ico (hh : 0 < h) (hA : ∀ a ∈ A, a + (h : ℤ) ∈ A)
+    (hb : ∀ a ∈ Set.Ico b (b + h), a ∉ A) : b + h ∈ lowerBounds A := by
+  intro a ha
+  by_contra! hab
+  -- Some `a + k h` with `k ≥ 0` lies in the window.
+  have hh' : (0 : ℤ) < h := by exact_mod_cast hh
+  have hk := Int.emod_add_mul_ediv (b + h - 1 - a) h
+  have hlt := Int.emod_lt_of_pos (b + h - 1 - a) hh'
+  have hnn := Int.emod_nonneg (b + h - 1 - a) hh'.ne'
+  obtain ⟨k, hkk⟩ := Int.eq_ofNat_of_zero_le
+    (Int.ediv_nonneg (a := b + h - 1 - a) (by omega) hh'.le)
+  rw [hkk, mul_comm] at hk
+  have hak : a + k * (h : ℤ) ∈ A := by simpa using Set.MapsTo.add_nsmul hA k ha
+  exact hb _ (Set.mem_Ico.mpr (by omega)) hak
 
 /-- A *semi-module* for `m` and `h` ([Vie06, Definition 3.1]): a nonempty subset of `ℤ`, bounded
 below and stable under adding `m` and adding `h`. -/

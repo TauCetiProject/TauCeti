@@ -44,6 +44,9 @@ elements of a finite set lowers its `Set.ncard` by two (`Set.ncard_sdiff_pair_ad
 naturals containing `0` has one more element, in `ℕ∞`, than the set of indices whose successor lies
 in it (`Set.encard_preimage_succ_add_one`).
 
+A set of integers with finitely many elements above every bound is determined by the numbers of its
+elements in the half-lines `[c, ∞)` (`Set.eq_of_forall_encard_inter_Ici_eq`).
+
 The points of the range of a map `φ` into a sigma type that lie in the fibre over `i` are counted
 by the arguments that `φ` maps into that fibre, provided `φ` is injective on those arguments
 (`Set.ncard_preimage_sigmaMk_range`),
@@ -918,3 +921,24 @@ theorem Set.sum_natCard_notMem {ι β : Type*} [Finite ι] [Fintype β] (T : ι 
     ∑ b, Nat.card {i // b ∉ T i} = (Fintype.card β - k) * Nat.card ι := by
   rw [← Finset.card_univ]
   exact Finset.sum_natCard_notMem_of_subset _ T (fun _ => by simp) hT
+
+/-- A set of integers with finitely many elements above every bound is determined by the numbers of
+its elements in the half-lines `[c, ∞)`. -/
+theorem Set.eq_of_forall_encard_inter_Ici_eq {S T : Set ℤ} (hS : ∀ c, (S ∩ Set.Ici c).Finite)
+    (h : ∀ c, (S ∩ Set.Ici c).encard = (T ∩ Set.Ici c).encard) : S = T := by
+  have key {S : Set ℤ} (hS : ∀ c, (S ∩ Set.Ici c).Finite) (a : ℤ) :
+      a ∈ S ↔ (S ∩ Set.Ici a).encard ≠ (S ∩ Set.Ici (a + 1)).encard := by
+    have hsub : S ∩ Set.Ici (a + 1) ⊆ S ∩ Set.Ici a :=
+      Set.inter_subset_inter_right _ (Set.Ici_subset_Ici.mpr (by omega))
+    refine ⟨fun ha he ↦ ?_, fun h ↦ ?_⟩
+    · have := (hS (a + 1)).eq_of_subset_of_encard_le hsub he.le
+      exact absurd (this.ge ⟨ha, Set.self_mem_Ici⟩).2 (by simp)
+    · by_contra ha
+      refine h (congrArg _ (Set.Subset.antisymm (fun b hb ↦ ⟨hb.1, ?_⟩) hsub))
+      have : b ≠ a := fun hba ↦ ha (hba ▸ hb.1)
+      have := Set.mem_Ici.mp hb.2
+      exact Set.mem_Ici.mpr (by omega)
+  have hT (c : ℤ) : (T ∩ Set.Ici c).Finite :=
+    Set.encard_ne_top_iff.mp ((h c).symm.trans_ne (Set.encard_ne_top_iff.mpr (hS c)))
+  ext a
+  rw [key hS, key hT, h, h]
