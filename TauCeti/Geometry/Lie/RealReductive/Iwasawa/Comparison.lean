@@ -86,19 +86,11 @@ theorem restrictedRootSpace_neg_le_𝔫_iff {μ : Dual ℝ D.𝔞} (hμ : μ ∈
     D.𝔞.restrictedRootSpace (-μ) ≤ D.𝔫.toSubmodule ↔
       ¬ D.𝔞.restrictedRootSpace μ ≤ D.𝔫.toSubmodule := by
   obtain ⟨H₀, hH₀, h⟩ := D.exists_𝔫_eq
-  have key {ν : Dual ℝ D.𝔞} (hν : ν ∈ D.𝔞.restrictedRoots) :
-      D.𝔞.restrictedRootSpace ν ≤ D.𝔫.toSubmodule ↔ 0 < ν H₀ := by
-    rw [h, Submodule.toSubmodule_positiveRestrictedRootSubalgebra]
-    refine ⟨fun hle ↦ ?_, Submodule.restrictedRootSpace_le_positiveRestrictedRootSpace⟩
-    by_contra! hneg
-    have hneg : 0 < ν (-H₀) := by
-      rw [map_neg, neg_pos]
-      exact hneg.lt_of_ne (hH₀ ν hν)
-    exact (Submodule.mem_restrictedRoots.1 hν).2 <| eq_bot_iff.2 <|
-      (Submodule.disjoint_restrictedRootSpace_zero_sup_positiveRestrictedRootSpace.mono_left
-        le_sup_right).le_bot.trans' <|
-          le_inf hle (Submodule.restrictedRootSpace_le_positiveRestrictedRootSpace hneg)
-  rw [key (D.neg_mem_restrictedRoots hμ), key hμ, LinearMap.neg_apply, neg_pos, not_lt]
+  rw [h, Submodule.toSubmodule_positiveRestrictedRootSubalgebra,
+    Submodule.restrictedRootSpace_le_positiveRestrictedRootSpace_iff
+      (Submodule.mem_restrictedRoots.1 (D.neg_mem_restrictedRoots hμ)).2,
+    Submodule.restrictedRootSpace_le_positiveRestrictedRootSpace_iff
+      (Submodule.mem_restrictedRoots.1 hμ).2, LinearMap.neg_apply, neg_pos, not_lt]
   exact ⟨le_of_lt, fun h' ↦ h'.lt_of_ne (hH₀ μ hμ)⟩
 
 /-- **Comparison of `N` with `N₊`**: they are equal exactly when the Lie algebra of `N` contains the

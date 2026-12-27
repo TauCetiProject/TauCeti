@@ -343,29 +343,32 @@ private theorem coe_lieExp_elt_of_mul_eq_zero {b c : ℝ} (h : b * c = 0) :
   rw [coe_lieExp_elt, NormedSpace.exp_eq_one_add_of_sq_eq_zero ℝ hsq, one_fin_two]
   simp
 
+/-- The exponentials of the matrices `[[0, b x], [c x, 0]]` with `b x * c x = 0` are the unipotent
+matrices `[[1, b x], [c x, 1]]`. -/
+private theorem exists_lieExp_eq_iff {b c : ℝ → ℝ} (h : ∀ x, b x * c x = 0) {g : SL₂} :
+    (∃ X : LeftInvariantDerivation I SL₂, (∃ x, X = elt I 0 (b x) (c x)) ∧ lieExp X = g) ↔
+      ∃ x : ℝ, (g : Matrix (Fin 2) (Fin 2) ℝ) = !![1, b x; c x, 1] := by
+  constructor
+  · rintro ⟨_, ⟨x, rfl⟩, rfl⟩
+    exact ⟨x, coe_lieExp_elt_of_mul_eq_zero I (h x)⟩
+  · rintro ⟨x, hx⟩
+    exact ⟨_, ⟨x, rfl⟩, Subtype.ext ((coe_lieExp_elt_of_mul_eq_zero I (h x)).trans hx.symm)⟩
+
 /-- `N₊` is the upper unipotent group. -/
 theorem mem_upperIwasawaData_N_iff {g : SL₂} :
     g ∈ (upperIwasawaData I).N ↔
       ∃ x : ℝ, (g : Matrix (Fin 2) (Fin 2) ℝ) = !![1, x; 0, 1] := by
   refine ((θ₂).mem_positiveIwasawaData_N _ _).trans ?_
-  simp only [mem_positiveRestrictedRootSubalgebra_iff, ← exists_and_right]
-  rw [exists_comm]
-  simp only [exists_eq_left]
-  exact exists_congr fun x ↦ by
-    rw [← coe_lieExp_elt_of_mul_eq_zero I (mul_zero x), eq_comm]
-    exact Subtype.ext_iff
+  simp only [mem_positiveRestrictedRootSubalgebra_iff]
+  exact exists_lieExp_eq_iff I mul_zero
 
 /-- `N⁻` is the lower unipotent group. -/
 theorem mem_lowerIwasawaData_N_iff {g : SL₂} :
     g ∈ (lowerIwasawaData I).N ↔
       ∃ x : ℝ, (g : Matrix (Fin 2) (Fin 2) ℝ) = !![1, 0; x, 1] := by
   refine ((θ₂).mem_iwasawaData_N _ _ _ _).trans ?_
-  simp only [mem_positiveRestrictedRootSubalgebra_neg_iff, ← exists_and_right]
-  rw [exists_comm]
-  simp only [exists_eq_left]
-  exact exists_congr fun x ↦ by
-    rw [← coe_lieExp_elt_of_mul_eq_zero I (zero_mul x), eq_comm]
-    exact Subtype.ext_iff
+  simp only [mem_positiveRestrictedRootSubalgebra_neg_iff]
+  exact exists_lieExp_eq_iff I zero_mul
 
 /-- `(SO(2), A, N₊)` is an Iwasawa triple. -/
 theorem isIwasawaTriple_upper :
@@ -511,10 +514,8 @@ theorem isClosed_integralUnipotent : IsClosed (integralUnipotent : Set SL₂) :=
     · rintro ⟨n, hn⟩
       simp [hn]
     · rintro ⟨⟨⟨h₁, h₂⟩, h₃⟩, n, hn⟩
-      refine ⟨n, ?_⟩
-      ext i j
-      fin_cases i <;> fin_cases j
-      exacts [h₁, hn.symm, h₂, h₃]
+      rw [Set.mem_ofPred_eq] at h₁ h₂ h₃
+      exact ⟨n, by rw [eta_fin_two (g : Matrix (Fin 2) (Fin 2) ℝ), h₁, h₂, h₃, hn]⟩
   rw [h]
   exact (((isClosed_eq (hc 0 0) continuous_const).inter
     (isClosed_eq (hc 1 0) continuous_const)).inter (isClosed_eq (hc 1 1) continuous_const)).inter

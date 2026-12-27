@@ -76,7 +76,8 @@ theorem exists_posDef_forall_apply_lie {L : Type*} [LieRing L] [LieAlgebra ℝ L
   let e : L ≃ₗ[ℝ] EuclideanSpace ℝ (Fin (finrank ℝ L)) := LinearEquiv.ofFinrankEq _ _ (by simp)
   let f : L →ₗ[ℝ] EuclideanSpace ℝ (Fin (finrank ℝ L)) := e ∘ₗ centerProjection hc
   let q : LinearMap.BilinForm ℝ L := (innerₗ (EuclideanSpace ℝ (Fin (finrank ℝ L)))).compl₁₂ f f
-  have hq (x y : L) : q x y = inner ℝ (f x) (f y) := rfl
+  have hq (x y : L) : q x y = inner ℝ (f x) (f y) := by
+    simp only [q, LinearMap.compl₁₂_apply, innerₗ_apply_apply]
   -- the sum of the twisted Killing form, which vanishes on the centre, and an inner product of the
   -- central components
   refine ⟨θ.twistedKillingForm + q, ⟨fun x y ↦ ?_⟩, fun x hx ↦ ?_, fun x y z ↦ ?_⟩
@@ -88,7 +89,9 @@ theorem exists_posDef_forall_apply_lie {L : Type*} [LieRing L] [LieAlgebra ℝ L
       have h0 : θ.twistedKillingForm x x = 0 := by
         rw [twistedKillingForm_apply, killingForm_apply_apply,
           TauCeti.LieAlgebra.ad_eq_zero_iff.2 hz, LinearMap.zero_comp, map_zero, neg_zero]
-      have hf : f x = e x := congrArg e ((centerProjection_apply_eq_self_iff hc).2 hz)
+      have hf : f x = e x := by
+        rw [LinearMap.comp_apply, (centerProjection_apply_eq_self_iff hc).2 hz,
+          LinearEquiv.coe_toLinearMap]
       rw [h0, zero_add, hf]
       exact real_inner_self_pos.2 (e.map_ne_zero_iff.2 hx)
     · exact add_pos_of_pos_of_nonneg (hθ.twistedKillingForm_apply_self_pos hz)

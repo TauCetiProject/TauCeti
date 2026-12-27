@@ -84,11 +84,10 @@ private theorem trace_restrict_ad_lie_neg_apply_pos (hθ : θ.IsReductiveCartanI
   have had : ad ℝ L ⁅x, -θ x⁆ = ad ℝ L x ∘ₗ ad ℝ L (-θ x) - ad ℝ L (-θ x) ∘ₗ ad ℝ L x := by
     ext y
     simp only [ad_apply, LinearMap.sub_apply, LinearMap.comp_apply, lie_lie]
-  refine (LinearMap.BilinForm.trace_restrict_commutator_pos hQ hpos
+  simp only [had]
+  refine LinearMap.BilinForm.trace_restrict_commutator_pos hQ hpos
     (T := ad ℝ L x) (S := ad ℝ L (-θ x)) (hadj x) (W := 𝔫.toSubmodule)
-    (fun y hy ↦ 𝔫.lie_mem hx𝔫 hy) (fun y hy ↦ had ▸ h𝔫 _ hh y hy) fun hS ↦ ?_).trans_eq
-      (congrArg (LinearMap.trace ℝ _) (LinearMap.ext fun y ↦ Subtype.ext
-        (LinearMap.congr_fun had y).symm))
+    (fun y hy ↦ 𝔫.lie_mem hx𝔫 hy) (fun y hy ↦ had ▸ h𝔫 _ hh y hy) fun hS ↦ ?_
   -- otherwise `⁅x, -θ x⁆ ∈ 𝔞 ∩ 𝔫 = 0`, so `μ = 0` and `x ∈ 𝔤_0 ∩ 𝔫 = 0`
   have hh𝔫 : ⁅x, -θ x⁆ ∈ 𝔫 := by
     rw [← lie_skew]
@@ -116,6 +115,9 @@ private theorem exists_le_positiveRestrictedRootSpace (hθ : θ.IsReductiveCarta
       map_add' H H' := LinearMap.ext fun x ↦ Subtype.ext (add_lie (H : L) (H' : L) (x : L))
       map_smul' c H := LinearMap.ext fun x ↦ Subtype.ext (smul_lie c (H : L) (x : L)) }
   let χ : Dual ℝ 𝔞 := LinearMap.trace ℝ _ ∘ₗ r
+  have hχ_apply (H : 𝔞) : χ H = LinearMap.trace ℝ _ ((ad ℝ L (H : L)).restrict
+      (p := 𝔫.toSubmodule) (q := 𝔫.toSubmodule) (h𝔫 H H.property)) := by
+    simp only [χ, r, LinearMap.comp_apply, LinearMap.coe_mk, AddHom.coe_mk]
   have hnd : (Q.restrict 𝔞).Nondegenerate :=
     LinearMap.BilinForm.nondegenerate_of_anisotropic _ fun H hH ↦
       Subtype.ext (hpos.anisotropic (H : L) hH)
@@ -133,8 +135,9 @@ private theorem exists_le_positiveRestrictedRootSpace (hθ : θ.IsReductiveCarta
   have hh : ⁅x, -θ x⁆ ∈ 𝔞 := by
     rw [lie_neg]
     exact neg_mem (h𝔞.lie_apply_mem hθ.involutive hx)
-  have hχ : 0 < χ ⟨_, hh⟩ :=
-    hθ.trace_restrict_ad_lie_neg_apply_pos h𝔞 h𝔫 hd hQ hpos hadj hx𝔫 hx hx0 hh
+  have hχ : 0 < χ ⟨_, hh⟩ := by
+    rw [hχ_apply]
+    exact hθ.trace_restrict_ad_lie_neg_apply_pos h𝔞 h𝔫 hd hQ hpos hadj hx𝔫 hx hx0 hh
   rw [← hH₀, hQ.eq, apply_lie_neg_apply h𝔞 hadj hx] at hχ
   exact pos_of_mul_pos_left hχ (hpos.nonneg (θ x))
 
