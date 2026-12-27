@@ -28,10 +28,9 @@ in the sense that every inertia element has characteristic polynomial `(X - 1) ^
 
 Let `τ` be a generator of tame inertia. The condition on all of inertia is equivalent to the single
 equation `(ρ(τ) - 1) ^ 2 = 0`. The equation alone does not determine the characteristic polynomial
-of `ρ(τ)`: over the dual numbers `k[ε]` the scalar matrix `1 + ε` satisfies it, and its trace is
-`2 + 2 * ε`. Here `ρbar(τ)` is not scalar, so some
-off-diagonal entry of `ρ(τ)` is a unit, and the Cayley–Hamilton theorem forces the trace of
-`ρ(τ) - 1` to vanish.
+of `ρ(τ)`: over the dual numbers `k[ε]` the scalar matrix `1 + ε` satisfies it, and its trace
+`2 + 2 * ε` differs from `2` when `p ≠ 2`. Here `ρbar(τ)` is not scalar, so some off-diagonal entry
+of `ρ(τ)` is a unit, and the Cayley–Hamilton theorem forces the trace of `ρ(τ) - 1` to vanish.
 
 Suppose that `p ≠ 2`, that the coefficient ring `Λ` is a Henselian local ring with residue field
 `k`, and that `ψ` is a continuous lift of `det ρbar` to `Λ` trivial on inertia. A choice of basis
@@ -175,7 +174,7 @@ theorem forall_charpoly_eq_iff_sub_one_sq_eq_zero {A : ArtinLocalAlg Λ k} (ρ :
   let : TopologicalSpace (GL (Fin 2) A.obj.left) := ⊥
   have : DiscreteTopology (GL (Fin 2) A.obj.left) := ⟨rfl⟩
   have hI := map_inertiaSubgroup_eq_zpowers_of_discrete ρ.isLocallyConstant.continuous
-    (ρ.wildInertiaSubgroup_le_ker (h.wildInertiaSubgroup_le_ker hp)
+    (ρ.wildInertiaSubgroup_le_ker (h.wildInertiaSubgroup_le_ker hc hp)
       (FiniteField.natCast_natCard_ne_zero hp k)) hτ
   have hmem : ρ g ∈ Subgroup.zpowers (ρ τ) := hI ▸ ⟨g, hg, rfl⟩
   have hfin : IsOfFinOrder (ρ τ) :=
@@ -246,7 +245,7 @@ theorem natCard_mul_trace_sq_eq {A : CompleteLocalAlg Λ k} {ρ : ContinuousLift
   obtain ⟨τ, hτ, hne⟩ := not_le_iff_exists_mem_notMem.mp h.not_le_ker
   obtain ⟨i, j, hij, h0⟩ := h.exists_ne_apply_ne_zero hτ hne
   refine hφ.natCard_mul_trace_sq_eq (r := ρ.toMonoidHom)
-    (ρ.wildInertiaSubgroup_le_ker (h.wildInertiaSubgroup_le_ker hp)
+    (ρ.wildInertiaSubgroup_le_ker (h.wildInertiaSubgroup_le_ker ρ.isLocallyConstant_residual hp)
       (FiniteField.natCast_natCard_ne_zero hp k)) hτ ?_ hij ?_
   · simpa [hρ τ hτ] using (ρ τ : Matrix (Fin 2) (Fin 2) A.obj.left).aeval_self_charpoly
   · rw [CompleteLocalAlg.isUnit_iff_augmentation_ne_zero, ContinuousLift.coe_toMonoidHom]
@@ -321,7 +320,7 @@ theorem exists_isUnipotentInertiaNormalForm [HenselianLocalRing Λ]
       (h.isNilpotent_sub_one _ τ.property)
       (h.apply_ne_one_of_topologicalClosure_zpowers_eq_top hc hp hτ))
   obtain ⟨P, rfl⟩ := GeneralLinearGroup.map_surjective (algebraMap Λ k) hk Pbar
-  have hw := h.wildInertiaSubgroup_le_ker hp
+  have hw := h.wildInertiaSubgroup_le_ker hc hp
   obtain ⟨ρ', hρ', -⟩ := (existsUnique_comp_toIwasawaGroup_eq_iff hσ hτ
     ((MulAut.conj (GeneralLinearGroup.map (algebraMap Λ k) P)).toMonoidHom.comp ρbar)).mpr
     (hw.trans (ker_comp_of_injective _ _ (MulAut.conj _).injective).ge)
