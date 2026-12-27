@@ -36,7 +36,9 @@ Symmetric and skew-symmetric parts are written out as `(1 / 2 : ℝ) • (M + M�
 
 ## Main results
 
-* `Matrix.stiefelProj`: projection onto the Stiefel tangent space.
+* `Matrix.stiefelProj`: projection onto the Stiefel tangent space at an orthonormal frame.
+* `Matrix.stiefelProj_add`, `Matrix.stiefelProj_smul`, `Matrix.stiefelProj_zero`: the formula
+  is linear in the direction even when the columns of the base matrix are not orthonormal.
 * `Matrix.frobenius_inner_stiefelProj_left`: projection preserves the pairing with tangent
   directions.
 * `Matrix.stiefelProj_stiefelProj`: idempotence at points with orthonormal columns.
@@ -73,6 +75,23 @@ noncomputable def stiefelProj (X Y : Matrix m n ℝ) : Matrix m n ℝ :=
 /-- Formula for the tangent projection. -/
 theorem stiefelProj_def (X Y : Matrix m n ℝ) :
     X.stiefelProj Y = Y - X * ((1 / 2 : ℝ) • (Xᵀ * Y + Yᵀ * X)) := (rfl)
+
+/-- The projection formula is additive in the direction for every base matrix. -/
+theorem stiefelProj_add (X Y Z : Matrix m n ℝ) :
+    X.stiefelProj (Y + Z) = X.stiefelProj Y + X.stiefelProj Z := by
+  simp only [stiefelProj_def, Matrix.mul_add, transpose_add, Matrix.add_mul, smul_add]
+  abel
+
+/-- Real scaling of a direction commutes with the projection formula. -/
+theorem stiefelProj_smul (X : Matrix m n ℝ) (a : ℝ) (Y : Matrix m n ℝ) :
+    X.stiefelProj (a • Y) = a • X.stiefelProj Y := by
+  simp only [stiefelProj_def, transpose_smul, Matrix.mul_smul, Matrix.smul_mul, ← smul_add,
+    smul_sub, smul_comm (1 / 2 : ℝ) a]
+
+/-- The zero direction projects to zero at every base matrix. -/
+@[simp]
+theorem stiefelProj_zero (X : Matrix m n ℝ) : X.stiefelProj 0 = 0 := by
+  simp [stiefelProj_def]
 
 /-- The tangency equation alone makes the projection fix a direction. -/
 theorem stiefelProj_eq_self_of_tangent {X Y : Matrix m n ℝ}
@@ -125,8 +144,7 @@ theorem stiefelProj_stiefelProj [DecidableEq n] {X : Matrix m n ℝ}
 theorem transpose_mul_smul_stiefelProj_add [DecidableEq n] {X : Matrix m n ℝ} (hX : Xᵀ * X = 1)
     (a : ℝ) (Y : Matrix m n ℝ) :
     Xᵀ * (a • X.stiefelProj Y) + (a • X.stiefelProj Y)ᵀ * X = 0 := by
-  rw [Matrix.mul_smul, transpose_smul, Matrix.smul_mul, ← smul_add,
-    transpose_mul_stiefelProj_add hX, smul_zero]
+  rw [← stiefelProj_smul, transpose_mul_stiefelProj_add hX]
 
 end Projection
 

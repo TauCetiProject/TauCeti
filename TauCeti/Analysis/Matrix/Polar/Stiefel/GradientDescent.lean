@@ -107,12 +107,12 @@ theorem mul_sum_sq_norm_stiefelProj_le (hf : SmoothOnOpBall f g L G)
     η * (1 - η * (L + G) / 2) *
       ∑ i ∈ range k, ‖(polarStepSeq g η X₀ i).stiefelProj (g (polarStepSeq g η X₀ i))‖ ^ 2 ≤
         f X₀ - f (polarStepSeq g η X₀ k) := by
-  induction k with
-  | zero => simp
-  | succ k ih =>
-    rw [sum_range_succ, polarStepSeq_succ]
-    linear_combination ih +
-      hf.apply_polarFactor_sub_stiefelProj_le (transpose_polarStepSeq_mul_self g η hX k) η
+  have hsum := Finset.sum_range_sub' (fun i ↦ f (polarStepSeq g η X₀ i)) k
+  simp only [polarStepSeq_zero] at hsum
+  rw [mul_sum, ← hsum]
+  refine Finset.sum_le_sum fun i _ ↦ ?_
+  rw [le_sub_comm, polarStepSeq_succ]
+  exact hf.apply_polarFactor_sub_stiefelProj_le (transpose_polarStepSeq_mul_self g η hX i) η
 
 /-- With a lower bound on the cost and `0 < η`, `η * (L + G) ≤ 1`, the sum of squared
 projected gradient norms is at most twice the initial cost gap divided by `η`. -/
