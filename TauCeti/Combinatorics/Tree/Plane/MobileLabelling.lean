@@ -338,12 +338,6 @@ private theorem isBridgeSeq_def (k : ℕ) (f : ℕ → ℤ) :
     IsBridgeSeq k f ↔ IsBridgeTuple fun j : Fin k ↦ f j :=
   Iff.rfl
 
-private theorem isBridgeSeq_zero (f : ℕ → ℤ) : IsBridgeSeq 0 f :=
-  (isBridgeSeq_def 0 f).2 (isBridgeTuple_fin_zero _)
-
-private theorem isBridgeSeq_one {f : ℕ → ℤ} (h : f 0 = 0) : IsBridgeSeq 1 f := by
-  simp [isBridgeSeq_def, h]
-
 private theorem isBridgeSeq_congr {k : ℕ} {f g : ℕ → ℤ} (h : ∀ j < k, f j = g j) :
     IsBridgeSeq k f ↔ IsBridgeSeq k g := by
   rw [isBridgeSeq_def, isBridgeSeq_def, funext fun j : Fin k ↦ h j j.isLt]
@@ -387,7 +381,7 @@ private theorem IsMobileLocal.congr {t : PlaneTree α} {ℓ ℓ' : List ℕ → 
         (by simpa using hu.add_odd odd_one)]
     · rfl
   · rw [degreeAt_eq_zero_of_notMem hut]
-    exact isBridgeSeq_one (by simp)
+    simp [isBridgeSeq_def]
 
 /-- The condition of bridge labellings on a tree: at the root, and on each subtree of the root. -/
 private theorem isBridgeLocal_node (b : α) (ts : PlaneForest α) (ℓ : List ℕ → ℤ) :
@@ -399,10 +393,10 @@ private theorem isBridgeLocal_node (b : α) (ts : PlaneForest α) (ℓ : List �
     simpa [hj] using h ((j + 1) :: u)
   · rintro ⟨h₀, h⟩ (_ | ⟨_ | j, u⟩)
     · simpa using h₀
-    · simpa using isBridgeSeq_zero _
+    · simp [isBridgeSeq_def]
     · by_cases hj : j < ts.length
       · simpa [hj] using h j hj u
-      · simpa [hj] using isBridgeSeq_zero _
+      · simp [isBridgeSeq_def, hj]
 
 /-- The condition of mobile labellings on a tree: at the first child of the root, on each subtree of
 this child, and on the tree that is left without this child and its descendants. -/
@@ -420,20 +414,20 @@ private theorem isMobileLocal_node_cons (a b : α) (ws bs : PlaneForest α) (ℓ
       simpa [hj, List.dropLast_cons_of_ne_nil hne] using this
     · obtain _ | ⟨_ | j, u⟩ := u
       · simp at hu
-      · simpa using isBridgeSeq_one (by simp)
+      · simp [isBridgeSeq_def]
       · have := h ((j + 2) :: u) (by simpa using hu)
         cases u <;> simpa using this
   · rintro ⟨h₀, h₁, h₂⟩ (_ | ⟨_ | _ | j, u⟩) hu
     · simp at hu
-    · simpa using isBridgeSeq_one (by simp)
+    · simp [isBridgeSeq_def]
     · obtain _ | ⟨_ | j, u⟩ := u
       · simpa using h₀
-      · simpa using isBridgeSeq_one (by simp)
+      · simp [isBridgeSeq_def]
       · by_cases hj : j < ws.length
         · have hu' : Odd u.length := by simpa [Nat.odd_add_one, parity_simps] using hu
           have hne : u ≠ [] := by rintro rfl; simp at hu'
           simpa [hj, List.dropLast_cons_of_ne_nil hne] using h₁ j hj u hu'
-        · simpa [hj] using isBridgeSeq_one (by simp)
+        · simp [isBridgeSeq_def, hj]
     · have := h₂ ((j + 1) :: u) (by simpa using hu)
       cases u <;> simpa using this
 
@@ -464,8 +458,8 @@ private theorem isBridgeLocal_jsWhite_iff (t : PlaneTree α) (ℓ : List ℕ →
   induction t using jsWhite_induction generalizing ℓ with
   | leaf a =>
     refine iff_of_true (fun u ↦ ?_) (fun u _ ↦ ?_)
-    · rcases u with _ | ⟨_ | j, u⟩ <;> simpa [leaf_def] using isBridgeSeq_zero _
-    · rcases u with _ | ⟨_ | j, u⟩ <;> simpa [leaf_def] using isBridgeSeq_one (by simp)
+    · rcases u with _ | ⟨_ | j, u⟩ <;> simp [isBridgeSeq_def, leaf_def]
+    · rcases u with _ | ⟨_ | j, u⟩ <;> simp [isBridgeSeq_def, leaf_def]
   | node_cons a b ws bs hws hbs =>
     rw [isBridgeLocal_jsWhite_node_cons, isMobileLocal_node_cons, ← hbs]
     refine and_congr (isBridgeSeq_congr fun j hj ↦ ?_) (and_congr (forall₂_congr fun j hj ↦ ?_) ?_)
