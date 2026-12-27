@@ -19,8 +19,8 @@ topology of `A` covers `B`, and the universal cover `X` of `B` is simply connect
 projection `X → B` lifts uniquely to a map `s : X → P` which is continuous for the leaf topology
 and sends the constant path `e₀` to `x₀`. This file constructs this **horizontal lift**
 (`TauCeti.PrincipalBundle.WithHorizontalLeafTopology.universalCoverLift`) and proves that it is
-smooth, horizontal, and equivariant for the holonomy representation. Only the covering is
-needed for smoothness and horizontality. The equivariance law for a connection form is
+smooth, horizontal, and equivariant for the holonomy representation. The supplied covering
+also gives the equivariance law
 
 `s (γ • e) = s e · ρ(γ)⁻¹`.
 
@@ -156,18 +156,16 @@ theorem universalCoverLift_smul_basepointLift (γ : FundamentalGroup B b₀) :
   rw [← map_inv]
   exact congrArg toTotalSpace (h.trans h')
 
-variable [PrincipalBundle G P]
-
 /-- **Equivariance of the horizontal lift**: `s (γ • e) = s e · ρ(γ)⁻¹`, where `ρ` is the holonomy
 representation based at `x₀`. -/
-theorem universalCoverLift_smul (hA : IsConnectionForm A) (γ : FundamentalGroup B b₀)
+theorem universalCoverLift_smul (γ : FundamentalGroup B b₀)
     (e : UniversalCover b₀) :
     universalCoverLift hp x₀ hx₀ (γ • e) =
       op (holonomy hp x₀ hx₀ γ)⁻¹ • universalCoverLift hp x₀ hx₀ e := by
   -- Both `e ↦ s (γ • e) · ρ(γ)` and `s` are lifts of the projection with value `x₀` at `e₀`.
   have h := eq_universalCoverLift hp x₀ hx₀
     (s := fun e ↦ op (holonomy hp x₀ hx₀ γ) • universalCoverLift hp x₀ hx₀ (γ • e))
-    ((continuous_const_smul hA (op (holonomy hp x₀ hx₀ γ))).comp
+    ((hp.continuous_const_smul (op (holonomy hp x₀ hx₀ γ))).comp
       ((continuous_mk_universalCoverLift hp x₀ hx₀).comp
         (ContinuousConstSMul.continuous_const_smul γ)))
     (fun e ↦ by rw [ManifoldTotalSpace.proj_smul, proj_universalCoverLift,

@@ -305,7 +305,7 @@ theorem horizontalPrimitive_smul (b : LinearMap.ker (adCovariantExtDeriv hβ hA)
     rw [SmoothForm.mextDerivₗ_mpullback, SmoothForm.mextDerivₗ_mapCoeff,
       mextDerivₗ_horizontalPrimitive]
     exact (mem_adTensorialForms.1 b.val.property).mpullback_smul_mpullback
-      (contMDiff_universalCoverLift hp x₀ hx₀) (universalCoverLift_smul hp x₀ hx₀ hA γ)
+      (contMDiff_universalCoverLift hp x₀ hx₀) (universalCoverLift_smul hp x₀ hx₀ γ)
   have h := SmoothForm.apply_sub_apply_eq_of_mextDerivₗ_eq hd e (basepointLift b₀)
   simp only [SmoothForm.mpullback_apply_zero, SmoothForm.coe_mapCoeff,
     RoughForm.mapCoeff_apply] at h
@@ -395,7 +395,7 @@ theorem coe_periodCocycle_adCovariantDeriv (ξ : adTensorialForms G P IB IG 0) :
     (by rw [coe_adCovariantDeriv, pull_gaugeCovariantDeriv])
       (γ • (basepointLift b₀ : UniversalCover b₀))
   rw [SmoothForm.mpullback_apply_zero, SmoothForm.mpullback_apply_zero,
-    universalCoverLift_smul hp x₀ hx₀ hA, universalCoverLift_basepointLift,
+    universalCoverLift_smul hp x₀ hx₀, universalCoverLift_basepointLift,
     (mem_adTensorialForms.1 ξ.property).apply_op_smul_zero, inv_inv] at h
   rw [← evalAdTensorialForms_apply] at h
   exact (periodCocycle_apply ..).trans (h.trans (d₀₁_adHolonomyRep_apply hp x₀ hx₀ _ γ).symm)
@@ -414,7 +414,7 @@ private theorem exists_adCovariantDeriv_eq (b : LinearMap.ker (adCovariantExtDer
   have hf (γ : FundamentalGroup B b₀) : f.val (γ • (basepointLift b₀ : UniversalCover b₀)) 0 = 0 :=
     (periodCocycle_apply hβ hA hp x₀ hx₀ b γ).symm.trans (DFunLike.congr_fun hb γ)
   obtain ⟨ξ, hξ, hξf⟩ := exists_isAdTensorialForm_mpullback_eq hs hsp
-    (universalCoverLift_smul hp x₀ hx₀ hA) (α := f) fun γ ↦ SmoothBundleForm.ext fun e v ↦ by
+    (universalCoverLift_smul hp x₀ hx₀) (α := f) fun γ ↦ SmoothBundleForm.ext fun e v ↦ by
       rw [Subsingleton.elim v 0, SmoothForm.mpullback_apply_zero, horizontalPrimitive_smul, hf γ]
       exact (add_zero (M := EG) _).trans (DFunLike.congr_fun (SmoothForm.mapCoeff_val_apply
         (F := EG) (G := EG) (Lie.adjointContinuousLinearMap (I := IG) _) f e) 0).symm
@@ -539,7 +539,7 @@ theorem periodCocycle_surjective : Surjective (periodCocycle hβ hA hp x₀ hx�
   obtain ⟨f, hf⟩ := exists_smoothForm_smul_eq hp x₀ hx₀ c
   -- The differential of `f` satisfies `γ^* df = Ad(ρ γ) ∘ df`, so it descends to a tensorial `b`.
   obtain ⟨b, hb, hbf⟩ := exists_isAdTensorialForm_mpullback_eq hs hsp
-    (universalCoverLift_smul hp x₀ hx₀ hA) (α := mextDerivₗ IB 0 f) fun γ ↦ by
+    (universalCoverLift_smul hp x₀ hx₀) (α := mextDerivₗ IB 0 f) fun γ ↦ by
       let L : EG →L[ℝ] EG := Lie.adjointContinuousLinearMap (I := IG)
         (WithHorizontalLeafTopology.holonomy hp x₀ hx₀ γ)
       -- The value `c γ` is read as a vector of the model space `EG`.

@@ -301,7 +301,7 @@ theorem exists_tendsto_flatHolonomy_eq (A₀ : flatConnectionForms G P IB IG hβ
     WithHorizontalLeafTopology.universalCoverLift_basepointLift hq y₀ hy₀
   have hsρ (γ a) : s (γ • a) = op (ρ₀ γ)⁻¹ • s a := by
     rw [hρ₀, flatHolonomy_eq_holonomy hβ hy₀ A₀ hq]
-    exact WithHorizontalLeafTopology.universalCoverLift_smul hq y₀ hy₀ hA₀.1 γ a
+    exact WithHorizontalLeafTopology.universalCoverLift_smul hq y₀ hy₀ γ a
   -- For `ρ` near `ρ₀`, the twist `s · F_ρ` has the equivariance of `ρ`, so it is horizontal for a
   -- flat connection with holonomy `ρ`.
   have hex : ∀ᶠ ρ in 𝓝 ρ₀, ∃ A : flatConnectionForms G P IB IG hβ, flatHolonomy hβ y₀ hy₀ A = ρ ∧
