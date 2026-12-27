@@ -9,6 +9,7 @@ public import Mathlib.Topology.Algebra.TopologicallyNilpotent
 public import TauCeti.RingTheory.MvPowerSeries.Primitive.Iterate
 public import TauCeti.RingTheory.MvPowerSeries.TateAlgebra.Derivative
 import TauCeti.Algebra.MvPolynomial.PDeriv
+import TauCeti.Order.Filter.Cofinite.Basic
 import TauCeti.RingTheory.MvPowerSeries.Derivative
 import TauCeti.RingTheory.MvPowerSeries.TateAlgebra.Polynomial
 import TauCeti.RingTheory.MvPowerSeries.TateAlgebra.VariableProjection
@@ -30,6 +31,9 @@ of `p` tend to zero.
 ## References
 
 * K. Buzzard, *On p-adic families of automorphic forms*, §7, for the theta operator.
+* A. Besser, *Heidelberg lectures on Coleman integration*, §1.3.2, for the obstruction to
+  integration. The sparse series here adapts the one-variable construction in
+  `TauCeti.exists_isRestricted_not_isRestricted_primitive`.
 -/
 
 public section
@@ -62,14 +66,12 @@ theorem mem_range_iterate_restrictedPDeriv_iff [Algebra ℚ R] {i : σ} {k : ℕ
 polyradius. -/
 theorem denseRange_iterate_restrictedPDeriv [Algebra ℚ R] (i : σ) (k : ℕ) :
     DenseRange (restrictedPDeriv (R := R) (c := c) i)^[k] := by
-  let : Algebra ℚ≥0 R := ((algebraMap ℚ R).comp (algebraMap ℚ≥0 ℚ)).toAlgebra
+  let : Algebra ℚ≥0 R := Algebra.compHom R NNRat.coeHom
   have h : Function.Semiconj (polynomialToRestricted (R := R) c)
       (MvPolynomial.pderiv i) (restrictedPDeriv i) :=
     fun p ↦ Subtype.ext (by simp [pderiv_coe])
-  refine denseRange_polynomialToRestricted.mono ?_
-  rintro _ ⟨p, rfl⟩
-  obtain ⟨q, rfl⟩ := (MvPolynomial.pderiv_surjective i).iterate k p
-  exact ⟨_, (h.iterate_right k q).symm⟩
+  exact denseRange_polynomialToRestricted.mono
+    ((h.surjOn_range (MvPolynomial.pderiv_surjective i)).iterate k).subset_range
 
 -- A formal series with a restricted derivative and nondecaying coefficients along the
 -- powers of p. Multiplying the derivative by Xᵢ keeps the exponents on the same support.
@@ -88,17 +90,15 @@ private theorem exists_isRestricted_pderiv_coeff_powers {p : ℕ}
   have h : Tendsto (fun m : ℕ ↦ ‖(p : R) ^ m‖) cofinite (𝓝 0) := by
     rw [Nat.cofinite_eq_atTop, ← tendsto_zero_iff_norm_tendsto_zero]
     exact hp
-  intro U hU
-  refine eventually_cofinite.mpr (((eventually_cofinite.mp (h.eventually hU)).image e).subset
-    fun t ht ↦ ?_)
-  by_cases he : t ∈ Set.range e
-  · obtain ⟨m, rfl⟩ := he
-    refine ⟨m, fun hm ↦ ht ?_, rfl⟩
-    simp only [coeff_X_mul_pderiv, hg]
-    simpa [e, Finsupp.prod_single_index, hi] using hm
-  · refine (ht ?_).elim
+  refine (h.extend_cofinite e (pure_le_nhds 0)).congr' (Eventually.of_forall fun t ↦ ?_)
+  simp only [Function.extend_def, coeff_X_mul_pderiv]
+  split
+  next he =>
+    conv_rhs => rw [← he.choose_spec, hg]
+    simp [e, Finsupp.prod_single_index, hi]
+  next he =>
     have hzero : coeff t g = 0 := (coeff_apply g _).trans (Set.indicator_of_notMem he _)
-    simpa [hzero] using mem_of_mem_nhds hU
+    simp [hzero]
 
 omit [IsUltrametricDist R] [∀ i, Fact (0 < c i)] in
 /-- Over a nontrivial normed commutative ring where the powers of a positive integer `p`
@@ -144,10 +144,11 @@ theorem not_surjective_iterate_restrictedPDeriv [Nontrivial R] {p : ℕ}
     {k : ℕ} (hk : 0 < k) :
     ¬ Function.Surjective (restrictedPDeriv (R := R) (c := c) i)^[k] := by
   intro h
-  obtain ⟨k, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hk.ne'
   have hs : Function.Surjective (restrictedPDeriv (R := R) (c := c) i) := by
-    rw [Function.iterate_succ'] at h
-    exact h.of_comp
+    apply Module.End.surjective_of_iterate_surjective
+      (f' := (restrictedPDeriv (R := R) (c := c) i).toLinearMap) hk.ne'
+    rw [FunLike.coe_pow_eq_iterate]
+    exact h
   obtain ⟨f, hf, hno⟩ := exists_isRestricted_not_exists_isRestricted_pderiv_eq hp₀ hp hi
   obtain ⟨g, hg⟩ := hs ⟨f, hf⟩
   exact hno ⟨g, g.property, by simpa only [coe_restrictedPDeriv] using Subtype.ext_iff.mp hg⟩
