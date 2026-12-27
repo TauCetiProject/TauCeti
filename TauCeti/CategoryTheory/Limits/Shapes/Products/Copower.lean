@@ -13,18 +13,21 @@ public import Mathlib.CategoryTheory.Limits.Shapes.Products
 
 For a category `C` with coproducts and products indexed by types in `Type w`, the copower
 `(S, X) ↦ ∐ (fun _ : S ↦ X)`, Mathlib's `CategoryTheory.Limits.sigmaConst` read as a bifunctor
-`Type w ⥤ C ⥤ C`, is the left adjoint of an adjunction of two variables:
+`Type w ⥤ C ⥤ C`, is left adjoint to the power `(S, Y) ↦ ∏ᶜ (fun _ : S ↦ Y)`:
 
 * `CategoryTheory.Limits.sigmaConstFlipObjAdj S`: for a type `S`, the copower by `S` is left adjoint
   to the power `X ↦ ∏ᶜ (fun _ : S ↦ X)`;
 * `CategoryTheory.Limits.sigmaConstFlipAdjunction₂`: these adjunctions, as a parametrized
-  adjunction `sigmaConst.flip ⊣₂ piConst.flip` with the type as the parameter;
-* `CategoryTheory.Limits.sigmaConstAdjunction₂`: Mathlib's adjunctions
-  `CategoryTheory.Limits.sigmaConstAdj X`, between the copowers of `X` and the hom functor out of
-  `X`, as a parametrized adjunction `sigmaConst ⊣₂ coyoneda` with the object as the parameter.
+  adjunction `sigmaConst.flip ⊣₂ piConst.flip` with the type as the parameter.
 
-The two parametrized adjunctions express the natural bijections
-`(∐ (fun _ : S ↦ X) ⟶ Y) ≃ (X ⟶ ∏ᶜ (fun _ : S ↦ Y)) ≃ (S ⟶ (X ⟶ Y))`.
+These express the natural bijection `(∐ (fun _ : S ↦ X) ⟶ Y) ≃ (X ⟶ ∏ᶜ (fun _ : S ↦ Y))`.
+
+When `w = v` is the hom universe of `C`, coproducts alone also give the parametrized adjunction
+`CategoryTheory.Limits.sigmaConstAdjunction₂ : sigmaConst ⊣₂ coyoneda`, with the object as the
+parameter. It packages Mathlib's adjunctions `CategoryTheory.Limits.sigmaConstAdj X`, between the
+copowers of `X` and the hom functor out of `X`, and expresses the natural bijection
+`(∐ (fun _ : S ↦ X) ⟶ Y) ≃ (S ⟶ (X ⟶ Y))` for `S : Type v`. Together with the power, the copower
+is then the left adjoint of an adjunction of two variables.
 -/
 
 public section
@@ -70,6 +73,8 @@ lemma sigmaConstFlipObjAdj_homEquiv_symm_apply (S : Type w) {X Y : C}
 
 /-- The copower and the power by types form a parametrized adjunction
 `sigmaConst.flip ⊣₂ piConst.flip`, with the type as the parameter. -/
+-- Exposed because the `module` system requires `@[expose]` for `@[simps]`.
+@[expose, simps adj]
 noncomputable def sigmaConstFlipAdjunction₂ :
     (sigmaConst.flip : Type w ⥤ C ⥤ C) ⊣₂ (piConst.flip : (Type w)ᵒᵖ ⥤ C ⥤ C) where
   adj := sigmaConstFlipObjAdj
@@ -82,6 +87,8 @@ end
 
 /-- The adjunctions `sigmaConstAdj X`, between the copowers of `X` and the hom functor out of `X`,
 form a parametrized adjunction `sigmaConst ⊣₂ coyoneda`, with the object as the parameter. -/
+-- Exposed because the `module` system requires `@[expose]` for `@[simps]`.
+@[expose, simps adj]
 noncomputable def sigmaConstAdjunction₂ [HasCoproducts.{v} C] :
     (sigmaConst : C ⥤ Type v ⥤ C) ⊣₂ coyoneda where
   adj X := sigmaConstAdj X

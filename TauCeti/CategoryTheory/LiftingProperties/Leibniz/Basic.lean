@@ -8,7 +8,6 @@ module
 public import Mathlib.CategoryTheory.LiftingProperties.ParametrizedAdjunction
 public import Mathlib.CategoryTheory.MorphismProperty.WeakFactorizationSystem
 public import Mathlib.Tactic.TFAE
-public import TauCeti.CategoryTheory.LiftingProperties.ParametrizedAdjunction
 
 /-!
 # Leibniz bifunctors
@@ -31,13 +30,14 @@ When the classes are the left and right classes of weak factorization systems, t
 conditions on the Leibniz tensor and cotensor in Riehl's left and right Leibniz bifunctors. Riehl
 also asks a left Leibniz bifunctor to be cocontinuous in each variable, and a right Leibniz
 bifunctor to turn colimits in its first and limits in its second variable into limits. These
-conditions are not part of the definitions here; where they are needed they are the separate
-hypotheses `PreservesColimitsOfSize` and `PreservesLimitsOfSize`. For the left adjoint of an
-adjunction of two variables, cocontinuity in each variable is automatic.
+conditions are left out of the definitions here, and no declaration in this file assumes them; a
+consumer that needs them must add Mathlib's `PreservesColimitsOfSize` and `PreservesLimitsOfSize`
+hypotheses itself. For the left adjoint of an adjunction of two variables, cocontinuity in each
+variable is automatic.
 
-For the left adjoint `F` of an adjunction of two variables, the left Leibniz condition for the
-classes `I₁`, `I₂`, `K.rlp.llp` extends from the generating classes `I₁`, `I₂` to the generated
-classes `I₁.rlp.llp`, `I₂.rlp.llp` (`CategoryTheory.Functor.IsLeftLeibniz.llp_rlp`).
+For the left adjoint `F` of an adjunction of two variables, the condition that the Leibniz tensor
+sends `I₁ × I₂` into `K.rlp.llp` extends from the generating classes `I₁`, `I₂` to the generated
+classes `I₁.rlp.llp`, `I₂.rlp.llp`; this is `CategoryTheory.ParametrizedAdjunction.llp_rlp_ι`.
 
 For a parametrized adjunction `F ⊣₂ G`, the Leibniz tensor of `f₁` and `f₂` has the left lifting
 property against `f₃` exactly when `f₂` has it against the Leibniz cotensor of `f₁` and `f₃`
@@ -113,17 +113,6 @@ class of the target. -/
 lemma IsRightLeibniz.mono (h : G.IsRightLeibniz W₁ W₃ W₂) (h₁ : W₁' ≤ W₁) (h₃ : W₃' ≤ W₃)
     (h₂ : W₂ ≤ W₂') : G.IsRightLeibniz W₁' W₃' W₂' :=
   ⟨fun _ _ _ _ _ _ sq hf₁ hf₃ ↦ h₂ _ (h.mem_π sq (h₁ _ hf₁) (h₃ _ hf₃))⟩
-
-/-- Let `F` be the left adjoint of an adjunction of two variables, given by `F ⊣₂ G` and
-`F.flip ⊣₂ H`. If the Leibniz tensor of `F` sends `I₁ × I₂` into `K.rlp.llp`, then it sends
-`I₁.rlp.llp × I₂.rlp.llp` into `K.rlp.llp`: the left Leibniz condition may be checked on
-generators. -/
-lemma IsLeftLeibniz.llp_rlp [HasPushouts C₃] [HasPullbacks C₁] [HasPullbacks C₂]
-    {H : C₂ᵒᵖ ⥤ C₃ ⥤ C₁} (adj₂ : F ⊣₂ G) (adj₁ : F.flip ⊣₂ H) {I₁ : MorphismProperty C₁}
-    {I₂ : MorphismProperty C₂} {K : MorphismProperty C₃} (h : F.IsLeftLeibniz I₁ I₂ K.rlp.llp) :
-    F.IsLeftLeibniz I₁.rlp.llp I₂.rlp.llp K.rlp.llp :=
-  ⟨fun _ _ _ _ _ _ sq hf₁ hf₂ ↦
-    adj₂.llp_rlp_ι adj₁ (fun _ _ _ _ _ _ sq' hi₁ hi₂ ↦ h.mem_ι sq' hi₁ hi₂) sq hf₁ hf₂⟩
 
 end Functor
 

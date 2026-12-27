@@ -26,7 +26,9 @@ class of morphisms `R` of `C`:
   `f₁` to `f₃` has a diagonal, which is to say that `(B ⟶ X)` maps onto the set of these squares;
 * hence the Leibniz tensor of the copower sends an injection and a morphism with the left lifting
   property against `R` to a morphism with the left lifting property against `R`
-  (`CategoryTheory.Limits.isLeftLeibniz_sigmaConst_flip`);
+  (`CategoryTheory.Limits.isLeftLeibniz_sigmaConst_flip`); in particular, for a weak factorization
+  system `(L, R)` on `C`, it sends an injection and a morphism of `L` to a morphism of `L`
+  (`CategoryTheory.Limits.isLeftLeibniz_sigmaConst_flip_of_wfs`);
 * if `(L, R)` is a weak factorization system on `C` and `C` has products and pushouts, the Leibniz
   cotensor of the power sends an injection and a morphism of `R` to a morphism of `R`
   (`CategoryTheory.Limits.isRightLeibniz_piConst_flip`).
@@ -78,6 +80,14 @@ lemma isLeftLeibniz_sigmaConst_flip [HasCoproducts.{v} C] (R : MorphismProperty 
   exact (sigmaConstAdjunction₂ (C := C)).isLeftLeibniz_llp
     ((isRightLeibniz_coyoneda R).mono le_rfl le_rfl
       (rlp_eq_of_wfs (monomorphisms (Type v)) (epimorphisms (Type v))).ge)
+
+/-- For a weak factorization system `(L, R)` on `C`, the Leibniz tensor of the copower
+`(S, X) ↦ ∐ (fun _ : S ↦ X)` sends an injection and a morphism of `L` to a morphism of `L`. -/
+lemma isLeftLeibniz_sigmaConst_flip_of_wfs [HasCoproducts.{v} C] (L R : MorphismProperty C)
+    [IsWeakFactorizationSystem L R] :
+    (sigmaConst.flip : Type v ⥤ C ⥤ C).IsLeftLeibniz (monomorphisms (Type v)) L L := by
+  rw [← llp_eq_of_wfs L R]
+  exact isLeftLeibniz_sigmaConst_flip R
 
 /-- For a weak factorization system `(L, R)` on `C`, the Leibniz cotensor of the power
 `(S, Y) ↦ ∏ᶜ (fun _ : S ↦ Y)` sends an injection and a morphism of `R` to a morphism of `R`. -/
