@@ -400,9 +400,9 @@ theorem bijective_frobeniusModPow_rootSaturation_bot
   let C : B := algebraMap R B (t 3 ^ (p ^ 2 - 2))
   obtain ⟨r, hr⟩ := exists_add_pow_prime_eq hp.out y (C * y₁)
   have hC : (C : S) ^ p = algebraMap R S (t 2 ^ (p ^ 2 - 2)) := by
-    change algebraMap R S (t 3 ^ (p ^ 2 - 2)) ^ p = _
-    rw [map_pow, ← pow_mul, mul_comm, pow_mul, map_pow_of_succ_pow_eq (algebraMap R S) ht 2,
-      ← map_pow]
+    unfold C
+    rw [Subalgebra.coe_algebraMap, map_pow, ← pow_mul, mul_comm, pow_mul,
+      map_pow_of_succ_pow_eq (algebraMap R S) ht 2, ← map_pow]
   have h4 : 4 ≤ p ^ 2 := by nlinarith [hp.out.two_le]
   have hsq : t 2 ^ (p ^ 2 - 2) * t 2 ^ (p ^ 2 - 2) = t 0 * t 2 ^ (p ^ 2 - 4) := by
     rw [← pow_pow_of_succ_pow_eq ht 0 2, ← pow_add, ← pow_add]
