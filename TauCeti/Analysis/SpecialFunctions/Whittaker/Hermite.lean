@@ -49,6 +49,13 @@ open scoped Nat Real
 
 namespace Complex
 
+/-- `(z²)^{3/4} = z^{1/2} z` for `z ≠ 0` with `−π/2 < arg z ≤ π/2`: the principal power in the
+Whittaker functions at `μ = ¼`. -/
+private theorem sq_cpow_three_quarters {z : ℂ} (hz : z ≠ 0) (h₁ : -(π / 2) < arg z)
+    (h₂ : arg z ≤ π / 2) : (z ^ 2) ^ (3 / 4 : ℂ) = z ^ (1 / 2 : ℂ) * z := by
+  rw [← cpow_ofNat_mul' (x := z) (n := 2) (by linarith) (by linarith),
+    show (2 : ℂ) * (3 / 4) = 1 / 2 + 1 by norm_num, TauCeti.cpow_add_one_of_ne_zero hz]
+
 /-- **DLMF 13.18.14**: `M_{¼+n,−¼}(z²) = (-1)ⁿ n! / (2n)! · e^{−z²/2} z^{1/2} H_{2n}(z)` for
 `−π/2 < arg z ≤ π/2`, with `H_n(z) = √2ⁿ He_n(√2 z)`. -/
 theorem whittakerM_sq_eq_hermite_two_mul (n : ℕ) {z : ℂ} (h₁ : -(π / 2) < arg z)
@@ -77,15 +84,11 @@ theorem whittakerM_sq_eq_hermite_two_mul_add_one (n : ℕ) {z : ℂ} (h₁ : -(�
   have h := Gamma_three_halves_mul_regularizedHGFun_neg_natCast_eq_hermite n hz
   rw [whittakerM_def, show (1 : ℂ) + 2 * (1 / 4) = 3 / 2 by norm_num,
     show (1 / 2 : ℂ) + 1 / 4 - (3 / 4 + n) = -n by ring,
-    show (1 / 2 : ℂ) + 1 / 4 = 3 / 4 by norm_num,
-    ← cpow_ofNat_mul' (x := z) (n := 2) (by linarith) (by linarith),
-    show (2 : ℂ) * (3 / 4) = 1 / 2 + 1 by norm_num, TauCeti.cpow_add_one_of_ne_zero hz,
+    show (1 / 2 : ℂ) + 1 / 4 = 3 / 4 by norm_num, sq_cpow_three_quarters hz h₁ h₂,
     ← neg_div]
-  have hf : ((2 * n + 1)! : ℂ) ≠ 0 := by exact_mod_cast Nat.factorial_ne_zero _
-  rw [show Gamma (3 / 2) * exp (-z ^ 2 / 2) * (z ^ (1 / 2 : ℂ) * z) *
-      regularizedHGFun {-(n : ℂ)} {3 / 2} (z ^ 2) = exp (-z ^ 2 / 2) * (z ^ (1 / 2 : ℂ) * z) *
-      (Gamma (3 / 2) * regularizedHGFun {-(n : ℂ)} {3 / 2} (z ^ 2)) by ring, h]
+  linear_combination (norm := skip) exp (-z ^ 2 / 2) * (z ^ (1 / 2 : ℂ) * z) * h
   field_simp
+  ring
 
 /-- **DLMF 13.18.16**: `W_{¼+½n,¼}(z²) = 2⁻ⁿ e^{−z²/2} z^{1/2} H_n(z)` for
 `−π/2 < arg z ≤ π/2`, with `H_n(z) = √2ⁿ He_n(√2 z)`. -/
@@ -98,9 +101,7 @@ theorem whittakerW_sq_eq_hermite (n : ℕ) {z : ℂ} (h₁ : -(π / 2) < arg z)
   · norm_num [whittakerW_def]
   rw [whittakerW_def, show (1 : ℂ) + 2 * (1 / 4) = 3 / 2 by norm_num,
     show (1 / 2 : ℂ) + 1 / 4 - (1 / 4 + n / 2) = 1 / 2 - n / 2 by ring,
-    show (1 / 2 : ℂ) + 1 / 4 = 3 / 4 by norm_num,
-    ← cpow_ofNat_mul' (x := z) (n := 2) (by linarith) (by linarith),
-    show (2 : ℂ) * (3 / 4) = 1 / 2 + 1 by norm_num, TauCeti.cpow_add_one_of_ne_zero hz,
+    show (1 / 2 : ℂ) + 1 / 4 = 3 / 4 by norm_num, sq_cpow_three_quarters hz h₁ h₂,
     kummerU_three_halves_eq_hermite n hz h₁ h₂]
   field_simp
 

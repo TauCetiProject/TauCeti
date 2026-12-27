@@ -133,6 +133,14 @@ private theorem exp_two_mul_log_sqrt_two_mul_sub_log_two {z : ℂ} (hz : z ≠ 0
 
 /-! ### Tricomi's function -/
 
+/-- In the polynomial case `a = -m`, `U(-m, b, z²)` can be computed at the logarithm
+`2 log (√2 z) - log 2` of `z²`, whichever branch it lies on. -/
+private theorem kummerU_neg_natCast_sq (m : ℕ) (b : ℂ) {z : ℂ} (hz : z ≠ 0) :
+    kummerU (-m) b (z ^ 2) = kummerULog (-m) b (2 * log (√2 * z) - log 2) := by
+  rw [kummerU_def]
+  exact kummerULog_neg_natCast_left_congr m b (by
+    rw [exp_log (pow_ne_zero 2 hz), exp_two_mul_log_sqrt_two_mul_sub_log_two hz])
+
 /-- **DLMF 13.6.18**: `U(½ - ½n, 3/2, z²) = 2⁻ⁿ z⁻¹ H_n(z)` for `z ≠ 0` with
 `-π/2 < arg z ≤ π/2`, with the physicists' Hermite polynomial written as
 `H_n(z) = √2ⁿ He_n(√2 z)`. For even `n` the condition on `arg z` is needed: at `n = 2`, `z = -1`
@@ -156,9 +164,7 @@ theorem kummerU_neg_natCast_three_halves_eq_hermite (m : ℕ) {z : ℂ} (hz : z 
     kummerU (-m) (3 / 2) (z ^ 2) = 2⁻¹ ^ (2 * m + 1) * z⁻¹ *
       ((√2 : ℂ) ^ (2 * m + 1) * aeval (√2 * z) (hermite (2 * m + 1))) := by
   have h2 : (√2 : ℂ) ≠ 0 := ofReal_sqrt_ne_zero two_pos
-  rw [kummerU_def, kummerULog_neg_natCast_left_congr m _
-      (w' := 2 * log (√2 * z) - log 2) (by
-        rw [exp_log (pow_ne_zero 2 hz), exp_two_mul_log_sqrt_two_mul_sub_log_two hz]),
+  rw [kummerU_neg_natCast_sq m _ hz,
     show -(m : ℂ) = 1 / 2 - ((2 * m + 1 : ℕ) : ℂ) / 2 by push_cast; ring,
     kummerULog_three_halves_eq_hermite, exp_log (mul_ne_zero h2 hz),
     sqrt_two_div_pow_mul_div]
@@ -170,9 +176,7 @@ theorem kummerU_neg_natCast_one_half_eq_hermite (m : ℕ) {z : ℂ} (hz : z ≠ 
       2⁻¹ ^ (2 * m) * ((√2 : ℂ) ^ (2 * m) * aeval (√2 * z) (hermite (2 * m))) := by
   have h2 : (√2 : ℂ) ≠ 0 := ofReal_sqrt_ne_zero two_pos
   have hs : (√2 : ℂ) ^ (2 * m) = 2 ^ m := by rw [pow_mul, sq_ofReal_sqrt_two]
-  rw [kummerU_def, kummerULog_neg_natCast_left_congr m _
-      (w' := 2 * log (√2 * z) - log 2) (by
-        rw [exp_log (pow_ne_zero 2 hz), exp_two_mul_log_sqrt_two_mul_sub_log_two hz]),
+  rw [kummerU_neg_natCast_sq m _ hz,
     kummerULog_neg_natCast_one_half_eq_hermite, exp_log (mul_ne_zero h2 hz), hs, pow_mul,
     ← mul_assoc, ← mul_pow, show (2⁻¹ : ℂ) ^ 2 * 2 = 2⁻¹ by norm_num]
 
