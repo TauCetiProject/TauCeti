@@ -30,10 +30,10 @@ This file removes the compact support hypothesis: the same inequality, with the 
 holds for every integrable `C¹` function, with `‖Du‖₁` finite or infinite.
 
 The constant is positive (`TauCeti.eLpNormLESNormFDerivOneConst_pos`), as one sees by applying
-the inequality to a bump function; this is what makes the inequality meaningful when `‖Du‖₁` is
-infinite. When `‖Du‖₁` is finite, the compactly supported functions `χ(x / R) u(x)`, for a bump
-function `χ` equal to one near zero, converge to `u` in `L¹` and their derivatives converge to
-`Du` in `L¹` (`TauCeti.tendsto_eLpNorm_iteratedFDeriv_cutoff_sub`). Mathlib's inequality holds
+the inequality to a bump function, so the right-hand side is `⊤` when `‖Du‖₁` is infinite. The
+function `u` is approximated in `L¹` by compactly supported `C¹` functions `g n` with
+`‖D(g n)‖₁ ≤ ‖Du‖₁ + ε n` for a sequence `ε n → 0`, for finite or infinite `‖Du‖₁`
+(`TauCeti.exists_contDiff_hasCompactSupport_tendsto_eLpNorm_fderiv`). Mathlib's inequality holds
 for each of them, and Fatou's lemma along an almost everywhere convergent subsequence passes it
 to `u`.
 
@@ -128,11 +128,9 @@ theorem eLpNorm_le_eLpNorm_fderiv_one_of_integrable {F : Type*} [NormedAddCommGr
     (hp : NNReal.HolderConjugate (finrank ℝ E) p) :
     eLpNorm u p μ ≤ eLpNormLESNormFDerivOneConst μ p * eLpNorm (fderiv ℝ u) 1 μ := by
   set C := eLpNormLESNormFDerivOneConst μ p
-  rcases eq_or_ne (eLpNorm (fderiv ℝ u) 1 μ) ∞ with htop | htop
-  · rw [htop, ENNReal.mul_top (by exact_mod_cast (eLpNormLESNormFDerivOneConst_pos μ hp).ne')]
-    exact le_top
   obtain ⟨g, ε, hg, hgc, hval, hε, hderiv⟩ :=
-    exists_contDiff_hasCompactSupport_tendsto_eLpNorm_fderiv hu hi htop
+    exists_contDiff_hasCompactSupport_tendsto_eLpNorm_fderiv le_rfl ENNReal.one_ne_top hu le_rfl
+      (memLp_one_iff_integrable.2 hi)
   have hbound : Tendsto (fun n => (C : ℝ≥0∞) * (eLpNorm (fderiv ℝ u) 1 μ + ε n)) atTop
       (𝓝 (C * eLpNorm (fderiv ℝ u) 1 μ)) := by
     simpa using ENNReal.Tendsto.const_mul (tendsto_const_nhds.add hε)
