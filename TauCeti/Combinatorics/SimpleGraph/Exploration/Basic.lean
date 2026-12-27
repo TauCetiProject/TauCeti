@@ -225,6 +225,16 @@ theorem card_step_waiting (G : SimpleGraph V) :
   refine card_union_of_disjoint (disjoint_left.2 fun v hv hd ↦ ?_)
   exact (mem_unseen.1 (discoveries_subset_unseen G hd)).2.1 (mem_sdiff.1 hv).1
 
+/-- A step uses up at most one waiting vertex, so after `t` steps at least `#s.waiting - t` vertices
+are waiting. -/
+theorem card_waiting_le_card_waiting_iterate_step_add (G : SimpleGraph V) (t : ℕ) :
+    #s.waiting ≤ #((fun s : ExplorationState V ↦ s.step G)^[t] s).waiting + t := by
+  induction t with
+  | zero => simp
+  | succ t ih =>
+    rw [Function.iterate_succ_apply', card_step_waiting, slots_eq_card_waiting_sub_one]
+    omega
+
 /-- A step keeps the processed and the waiting vertices disjoint. -/
 theorem disjoint_step (h : Disjoint s.processed s.waiting) (G : SimpleGraph V) :
     Disjoint (s.step G).processed (s.step G).waiting := by

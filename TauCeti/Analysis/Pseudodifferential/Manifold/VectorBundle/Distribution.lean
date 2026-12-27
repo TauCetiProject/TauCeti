@@ -57,7 +57,8 @@ bounds these by the `H^{r + m}` norms of the coordinates of `φ`, which depend c
   `TauCeti.BundleTest.sectionPseudodifferentialCLM_add`,
   `TauCeti.BundleTest.sectionPseudodifferentialCLM_sub`,
   `TauCeti.BundleTest.sectionPseudodifferentialCLM_zero`,
-  `TauCeti.BundleTest.sectionPseudodifferentialCLM_ofReal_smul` and
+  `TauCeti.BundleTest.sectionPseudodifferentialCLM_ofReal_smul`,
+  `TauCeti.BundleTest.sectionPseudodifferentialCLM_smul` and
   `TauCeti.BundleTest.sectionPseudodifferentialCLM_comp`, the cutoff rule
   `TauCeti.BundleTest.sectionPseudodifferentialCLM_smul_comp_smul` (a case of
   `TauCeti.BundleTest.smulLeftCLM_comp_comp_smulLeftCLM_apply_eq`), and the comparison
@@ -70,7 +71,9 @@ bounds these by the `H^{r + m}` norms of the coordinates of `φ`, which depend c
   and composition rules `TauCeti.BundleTest.sectionPseudodifferentialDualCLM_id`,
   `TauCeti.BundleTest.sectionPseudodifferentialDualCLM_add` and
   `TauCeti.BundleTest.sectionPseudodifferentialDualCLM_comp` (composites in the reverse order),
-  and the comparison `TauCeti.BundleTest.sectionPseudodifferentialDualCLM_eq_localOperatorDualCLM`.
+  compatibility with maps of the values
+  `TauCeti.BundleTest.sectionPseudodifferentialDualCLM_postcomp`, and the comparison
+  `TauCeti.BundleTest.sectionPseudodifferentialDualCLM_eq_localOperatorDualCLM`.
 
 ## References
 
@@ -425,6 +428,19 @@ theorem sectionPseudodifferentialCLM_ofReal_smul (c : ℝ) {m' : ℝ}
   -- Keep the complex scalar `(c : ℂ)` on the operator side, matching the real scalar pointwise.
   simp [-Complex.coe_smul, RCLike.real_smul_eq_coe_smul (K := ℂ)]
 
+/-- The action of a pseudodifferential operator on bundle tests is complex-linear. -/
+@[simp]
+theorem sectionPseudodifferentialCLM_smul (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
+    (a : ℂ) (s : BundleTest 𝓘(ℝ, CoordinateSpace n) V E) :
+    sectionPseudodifferentialCLM P hP (a • s) = a • sectionPseudodifferentialCLM P hP s := by
+  refine BundleTest.ext fun x ↦ ?_
+  have hs : ((ofCompactlySupported _ V E).symm (a • s)).val =
+      a • ((ofCompactlySupported _ V E).symm s).val :=
+    ContMDiffSection.ext fun y ↦ smul_apply_of_normedAlgebra a s y
+  rw [smul_apply_of_normedAlgebra, sectionPseudodifferentialCLM_apply,
+    sectionPseudodifferentialCLM_apply, hs, map_smul, ContMDiffSection.coe_smul_of_normedAlgebra,
+    Pi.smul_apply]
+
 omit [T2Space M] [FiniteDimensional ℂ V] [FiniteDimensional ℂ W] [SigmaCompactSpace M] in
 /-- If a continuous linear map `A` of bundle tests acts as `P` on the underlying sections, then
 `f A g`, for smooth real functions `f` and `g`, acts as `f P g`. -/
@@ -438,7 +454,7 @@ theorem smulLeftCLM_comp_comp_smulLeftCLM_apply_eq
       (ContMDiffMap.ofReal f • (P ∘ₗ (ContMDiffMap.ofReal g • LinearMap.id)))
         ((ofCompactlySupported _ V E).symm s).val x := by
   simp only [ContinuousLinearMap.comp_apply, smulLeftCLM_apply, hA, LinearMap.smul_apply,
-    LinearMap.comp_apply, smul_apply_of_normedAlgebra, ContMDiffMap.ofReal_apply,
+    LinearMap.comp_apply, ContMDiffSection.smul_apply_of_normedAlgebra, ContMDiffMap.ofReal_apply,
     RCLike.real_smul_eq_coe_smul (K := ℂ)]
   -- Both sides cut off the section by `g` pointwise.
   congr 3
@@ -595,6 +611,18 @@ theorem eq_sectionPseudodifferentialDualCLM_comp_sub {m' m'' : ℝ}
   rw [← map_sub, ← ContinuousLinearMap.comp_apply, ← sectionPseudodifferentialCLM_comp hP hQ]
   congr 1
   exact BundleTest.ext fun p ↦ by simp [sectionPseudodifferentialCLM_apply]
+
+/-- Transposition commutes with composing the values of a functional with a continuous linear map,
+for instance with complex conjugation. -/
+theorem sectionPseudodifferentialDualCLM_postcomp {G' : Type*} [AddCommGroup G'] [Module ℝ G']
+    [TopologicalSpace G'] [IsTopologicalAddGroup G'] [ContinuousConstSMul ℝ G']
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m) (L : G →L[ℝ] G')
+    (T : BundleTest 𝓘(ℝ, CoordinateSpace n) W F →L_c[ℝ] G) :
+    sectionPseudodifferentialDualCLM P hP (L.postcompCompactConvergenceCLM _ T) =
+      L.postcompCompactConvergenceCLM _ (sectionPseudodifferentialDualCLM P hP T) := by
+  ext s
+  simp only [sectionPseudodifferentialDualCLM_apply,
+    ContinuousLinearMap.postcompCompactConvergenceCLM_apply_apply]
 
 end Dual
 
