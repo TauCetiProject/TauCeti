@@ -91,6 +91,12 @@ noncomputable def newtonEulerForm (i : K) : NewtonGraded φ :=
 
 variable {φ : LaurentRing R K}
 
+/-- The leading form of `θ_i φ` is the degree-one symbol of `θ_i φ ∈ F_1`. -/
+theorem newtonEulerForm_def (i : K) :
+    newtonEulerForm φ i =
+      newtonSymbol φ 1 ⟨eulerDerivation i φ, eulerDerivation_self_mem_newtonFiltration_one φ i⟩ :=
+  (rfl)
+
 /-- The leading form of `θ_i φ` is homogeneous of degree one. -/
 theorem newtonEulerForm_mem_newtonGradedPiece (i : K) :
     newtonEulerForm φ i ∈ newtonGradedPiece φ 1 :=
@@ -103,7 +109,7 @@ theorem NewtonGraded.basis_repr_newtonEulerForm (i : K) (m : newtonConeMonoid φ
     (NewtonGraded.basis φ).repr (newtonEulerForm φ i) m =
       if gauge (newtonPolytope φ) (latticePoint (m : K →₀ ℤ)) = 1 then
         ((m : K →₀ ℤ) i : R) * φ.coeff m else 0 := by
-  simp [newtonEulerForm, coeff_eulerDerivation]
+  simp [newtonEulerForm_def, coeff_eulerDerivation]
 
 /-- **The symbol of a twisted Euler operator**: for `f ∈ F_a`, the symbol of
 `(θ_i + θ_i(φ)) f ∈ F_{a+1}` is the leading form of `θ_i φ` times the symbol of `f`. The term

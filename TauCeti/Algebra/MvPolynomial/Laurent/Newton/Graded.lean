@@ -459,6 +459,26 @@ theorem NewtonGraded.basis_repr_proj (a : ℝ) (x : NewtonGraded φ) (m : newton
     simp only [map_smul, smul_apply, hy]
     split_ifs <;> simp
 
+/-- `TauCeti.LaurentRing.NewtonGraded.proj_basis` in simp-normal form: the degree-`a` component of
+a basis vector `x^m`, written through `DirectSum.decompose`, is `x^m` if `h(m) = a` and `0`
+otherwise. -/
+@[simp]
+theorem NewtonGraded.coe_decompose_basis (a : ℝ) (m : newtonConeMonoid φ) :
+    (DirectSum.decompose (newtonGradedPiece φ) (basis φ m) a : NewtonGraded φ) =
+      if gauge (newtonPolytope φ) (latticePoint (m : K →₀ ℤ)) = a then basis φ m else 0 :=
+  proj_basis a m
+
+/-- `TauCeti.LaurentRing.NewtonGraded.basis_repr_proj` in simp-normal form: the coordinates of the
+degree-`a` component, written through `DirectSum.decompose`, are those of `x` on the basis vectors
+of Newton height `a` and `0` on the others. -/
+@[simp]
+theorem NewtonGraded.basis_repr_coe_decompose (a : ℝ) (x : NewtonGraded φ)
+    (m : newtonConeMonoid φ) :
+    (basis φ).repr (DirectSum.decompose (newtonGradedPiece φ) x a : NewtonGraded φ) m =
+      if gauge (newtonPolytope φ) (latticePoint (m : K →₀ ℤ)) = a then (basis φ).repr x m
+      else 0 :=
+  basis_repr_proj a x m
+
 variable (φ) in
 /-- The symbol map identifies `F_a / F_{<a}` with the degree-`a` part of the associated graded
 ring, the span of the basis vectors of Newton height `a`. -/
