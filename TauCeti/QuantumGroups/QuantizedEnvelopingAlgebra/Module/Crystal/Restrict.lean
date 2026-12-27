@@ -24,8 +24,6 @@ at `q = 0` and the one for Lusztig's operators at `q = ∞`.
 
 ## Main results
 
-* `TauCeti.QuantizedEnvelopingAlgebra.isStringDecomposition_restrict_iff`: string decompositions
-  over `U_J` and over `U` agree.
 * `TauCeti.QuantizedEnvelopingAlgebra.lusztigF_restrict`,
   `TauCeti.QuantizedEnvelopingAlgebra.lusztigE_restrict`,
   `TauCeti.QuantizedEnvelopingAlgebra.kashiwaraF_restrict`,
@@ -56,16 +54,6 @@ variable {ι κ X Y K : Type*} [AddCommGroup X] [AddCommGroup Y] [Field K] [Deci
     u • m = ofRestrict D f q u • m)
 include h
 
-/-- A string decomposition over `U_J` for the index `j` and the element `x` of `U_J` is a string
-decomposition over `U` for the index `f j` and the image of `x`. -/
-theorem isStringDecomposition_restrict_iff {j : κ} {x : QuantizedEnvelopingAlgebra (D.restrict f) q}
-    {mu : X} {u : M} {us : ℕ →₀ M} :
-    IsStringDecomposition (D.restrict f) q j x mu u us ↔
-      IsStringDecomposition D q (f j) (ofRestrict D f q x) mu u us := by
-  simp only [isStringDecomposition_iff, weightSpace_restrict h, h, map_quantumDividedPower,
-    ofRestrict_e, CartanDatum.restrict_root, CartanDatum.restrict_coroot,
-    CartanDatum.restrict_pairing, CartanDatum.restrict_symmetrizer, Function.comp_apply]
-
 /-! ### The operators -/
 
 section Operators
@@ -79,45 +67,33 @@ variable {j : κ} (hM : IsIntegrableAlong D q M {f j})
 `U`. -/
 theorem lusztigF_restrict :
     lusztigF (D.restrict f) q M j hM' hgen' = lusztigF D q M (f j) hM hgen := by
-  refine (eq_lusztigF hM' hgen' fun mu u us hu => ?_).symm
-  have hu' := (isStringDecomposition_restrict_iff h).mp hu
-  rw [ofRestrict_f] at hu'
-  rw [hu'.lusztigF_apply hM hgen]
-  simp only [h, map_quantumDividedPower, ofRestrict_f, CartanDatum.restrict_symmetrizer,
-    Function.comp_apply]
+  rw [lusztigF_eq_stringLift, lusztigF_eq_stringLift, stringLift_restrict h _ hM hgen]
+  simp only [lsmul_restrict h, map_quantumDividedPower, ofRestrict_f,
+    CartanDatum.restrict_symmetrizer, Function.comp_apply]
 
 /-- Lusztig's raising operator on `M` for the index `j` of `U_J` is the one for the index `f j` of
 `U`. -/
 theorem lusztigE_restrict :
     lusztigE (D.restrict f) q M j hM' hgen' = lusztigE D q M (f j) hM hgen := by
-  refine (eq_lusztigE hM' hgen' fun mu u us hu => ?_).symm
-  have hu' := (isStringDecomposition_restrict_iff h).mp hu
-  rw [ofRestrict_f] at hu'
-  rw [hu'.lusztigE_apply hM hgen]
-  simp only [h, map_quantumDividedPower, ofRestrict_f, CartanDatum.restrict_symmetrizer,
-    Function.comp_apply]
+  rw [lusztigE_eq_stringLift, lusztigE_eq_stringLift, stringLift_restrict h _ hM hgen]
+  simp only [lsmul_restrict h, map_quantumDividedPower, ofRestrict_f,
+    CartanDatum.restrict_symmetrizer, Function.comp_apply]
 
 /-- Kashiwara's lowering operator on `M` for the index `j` of `U_J` is the one for the index `f j`
 of `U`. -/
 theorem kashiwaraF_restrict :
     kashiwaraF (D.restrict f) q M j hM' hgen' = kashiwaraF D q M (f j) hM hgen := by
-  refine (eq_kashiwaraF hM' hgen' fun mu u us hu => ?_).symm
-  have hu' := (isStringDecomposition_restrict_iff h).mp hu
-  rw [ofRestrict_normalizedF] at hu'
-  rw [hu'.kashiwaraF_apply hM hgen]
-  simp only [h, map_quantumDividedPower, ofRestrict_normalizedF, CartanDatum.restrict_symmetrizer,
-    Function.comp_apply]
+  rw [kashiwaraF_eq_stringLift, kashiwaraF_eq_stringLift, stringLift_restrict h _ hM hgen]
+  simp only [lsmul_restrict h, map_quantumDividedPower, ofRestrict_f, CartanDatum.restrict_pairing,
+    CartanDatum.restrict_coroot, CartanDatum.restrict_symmetrizer, Function.comp_apply]
 
 /-- Kashiwara's raising operator on `M` for the index `j` of `U_J` is the one for the index `f j` of
 `U`. -/
 theorem kashiwaraE_restrict :
     kashiwaraE (D.restrict f) q M j hM' hgen' = kashiwaraE D q M (f j) hM hgen := by
-  refine (eq_kashiwaraE hM' hgen' fun mu u us hu => ?_).symm
-  have hu' := (isStringDecomposition_restrict_iff h).mp hu
-  rw [ofRestrict_normalizedF] at hu'
-  rw [hu'.kashiwaraE_apply hM hgen]
-  simp only [h, map_quantumDividedPower, ofRestrict_normalizedF, CartanDatum.restrict_symmetrizer,
-    Function.comp_apply]
+  rw [kashiwaraE_eq_stringLift, kashiwaraE_eq_stringLift, stringLift_restrict h _ hM hgen]
+  simp only [lsmul_restrict h, map_quantumDividedPower, ofRestrict_f, CartanDatum.restrict_pairing,
+    CartanDatum.restrict_coroot, CartanDatum.restrict_symmetrizer, Function.comp_apply]
 
 end Operators
 

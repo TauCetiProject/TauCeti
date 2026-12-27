@@ -33,6 +33,8 @@ two pairs differ by powers of `qᵢ`:
 
 ## Main results
 
+* `TauCeti.QuantizedEnvelopingAlgebra.kashiwaraF_eq_stringLift` and its three analogues: the
+  operators as instances of `TauCeti.QuantizedEnvelopingAlgebra.stringLift`.
 * `TauCeti.QuantizedEnvelopingAlgebra.kashiwaraF_quantumDividedPower_smul`,
   `TauCeti.QuantizedEnvelopingAlgebra.kashiwaraE_eq_zero_of_e_smul_eq_zero` and their analogues for
   Lusztig's operators: `kashiwaraF (fᵢ^(n) u) = fᵢ^(n+1) u` and `kashiwaraE u = 0` for every `u`
@@ -108,6 +110,25 @@ noncomputable def kashiwaraE : M →ₗ[K] M :=
   stringLift (fun lam n => if n = 0 then 0 else
     (qᵢ ^ (-(D.pairing lam (D.coroot i) - 2 * n) - 2)) •
       Algebra.lsmul K K M (F^(n - 1))) hM hgen
+
+/-- `lusztigF` as a linear map with prescribed values on strings. -/
+theorem lusztigF_eq_stringLift : lusztigF D q M i hM hgen =
+    stringLift (fun _ n => Algebra.lsmul K K M (F^(n + 1))) hM hgen := (rfl)
+
+/-- `lusztigE` as a linear map with prescribed values on strings. -/
+theorem lusztigE_eq_stringLift : lusztigE D q M i hM hgen =
+    stringLift (fun _ n => if n = 0 then 0 else Algebra.lsmul K K M (F^(n - 1))) hM hgen := (rfl)
+
+/-- `kashiwaraF` as a linear map with prescribed values on strings. -/
+theorem kashiwaraF_eq_stringLift : kashiwaraF D q M i hM hgen =
+    stringLift (fun lam n => (qᵢ ^ (D.pairing lam (D.coroot i) - 2 * n)) •
+      Algebra.lsmul K K M (F^(n + 1))) hM hgen := (rfl)
+
+/-- `kashiwaraE` as a linear map with prescribed values on strings. -/
+theorem kashiwaraE_eq_stringLift : kashiwaraE D q M i hM hgen =
+    stringLift (fun lam n => if n = 0 then 0 else
+      (qᵢ ^ (-(D.pairing lam (D.coroot i) - 2 * n) - 2)) •
+        Algebra.lsmul K K M (F^(n - 1))) hM hgen := (rfl)
 
 end Defs
 
