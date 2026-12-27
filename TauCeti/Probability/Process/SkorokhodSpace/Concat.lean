@@ -469,16 +469,14 @@ private theorem inseparable_of_continuousAt_concat {x y : Cadlag E}
   · exact absurd x.continuousAt_zero hx
   have : (𝓝[<] s).NeBot := nhdsLT_neBot_of_exists_lt ⟨0, hs⟩
   -- The dilation of ratio `c n > 1` moves the time `s` of `x` to the earlier time `(c n)⁻¹ * s`.
-  let c (n : ℕ) : ℝ≥0 := 1 + 1 / ((n : ℝ≥0) + 1)
-  have hc0 (n : ℕ) : 0 < c n := by positivity
-  have hc : Tendsto c atTop (𝓝 1) := by
-    simpa [c] using (tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ≥0)).const_add 1
+  obtain ⟨c, -, hc1, hc⟩ := exists_seq_strictAnti_tendsto (1 : ℝ≥0)
+  have hc0 (n : ℕ) : 0 < c n := one_pos.trans (hc1 n)
   have hxc : Tendsto (fun n ↦ x.timeChange (.mulLeft₀ (c n) (hc0 n))) atTop (𝓝 x) :=
     tendsto_timeChange (fun t ↦ by simpa using hc.mul_const t) x
   have hu : Tendsto (fun n ↦ (c n)⁻¹ * s) atTop (𝓝 s) := by
     simpa using (hc.inv₀ one_ne_zero).mul_const s
   have hlt (n : ℕ) : (c n)⁻¹ * s < s :=
-    mul_lt_of_lt_one_left hs (inv_lt_one_of_one_lt₀ (lt_add_of_pos_right 1 (by positivity)))
+    mul_lt_of_lt_one_left hs (inv_lt_one_of_one_lt₀ (hc1 n))
   by_contra hy
   -- The complement of the closure of `x s` contains the value `y 0` of the concatenation at `s` and
   -- its left limit there, so it contains the values near `s` of the concatenations close to it.
@@ -576,7 +574,7 @@ theorem _root_.Filter.Tendsto.cadlagConcat_of_inseparable (hx : Tendsto x l (�
   obtain ⟨q, hq, hyq⟩ := tendsto_iff_exists_orderIso_tendstoLocallyUniformly.1 hy
   -- The clock `φ i` follows `r i`, then `q i` from the time `min s (r i s)` on.
   obtain ⟨φ, hφs, hφ, hφr, hφq⟩ := OrderIso.exists_tendsto_splice (c := fun i ↦ min s (r i s)) hs
-    hr hq (fun i ↦ lt_min hs (pos_of_gt ((r i).strictMono hs)))
+    (fun t _ ↦ hr t) hq (fun i ↦ lt_min hs (pos_of_gt ((r i).strictMono hs)))
     (by simpa using (tendsto_const_nhds (x := s)).min (hr s))
   have hφ' (t : ℝ≥0) : Tendsto (fun p : ι × ℝ≥0 ↦ φ p.1 p.2) (l ×ˢ 𝓝 t) (𝓝 t) :=
     tendsto_prod_nhds_of_monotone (.of_forall fun i ↦ (φ i).monotone) hφ continuousAt_id
