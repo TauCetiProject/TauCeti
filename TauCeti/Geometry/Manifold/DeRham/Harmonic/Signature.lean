@@ -16,7 +16,8 @@ import TauCeti.LinearAlgebra.QuadraticForm.Signature
 /-!
 # Self-dual harmonic forms and the signature of the intersection form
 
-Let `M` be a compact oriented Riemannian manifold without boundary, of dimension `2p`, and let
+Let `M` be a compact oriented Riemannian manifold without boundary, of dimension `2p`,
+with an arbitrary finite-dimensional real model, and let
 `Q([φ], [ψ]) = ∫_M φ ∧ ψ` be the intersection form on `H^p_dR(M)`
 (`TauCeti.deRhamCohomology.intersectionForm`). The classes represented by closed self-dual forms
 (`TauCeti.deRhamCohomology.selfDualClasses`) and by closed anti-self-dual forms
@@ -311,13 +312,12 @@ end General
 
 section Harmonic
 
-variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpace n) M]
-  [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M]
-  [RiemannianBundle (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x)]
-  [IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ (CoordinateSpace n)
-    (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x)]
-  [T2Space M] [CompactSpace M] {k : ℕ}
-  (o : Manifold.Orientation 𝓘(ℝ, CoordinateSpace n) M (Fin ((k + 1) + (k + 1))))
+variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
+  [IsManifold I ∞ M] [BoundarylessManifold I M] [T2Space M] [CompactSpace M]
+  [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
+  [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] {k : ℕ}
+  (o : Manifold.Orientation I M (Fin ((k + 1) + (k + 1))))
 
 /-- **`H^p_dR(M) = H⁺ ⊕ H⁻` in even middle degree `p`**: the classes of closed self-dual forms and
 those of closed anti-self-dual forms are complementary subspaces. -/
@@ -328,25 +328,24 @@ theorem isCompl_selfDualClasses_antiSelfDualClasses (hk : Even (k + 1)) :
   -- The harmonic representative `h` of `x` is the sum of `h⁺ = (h + ⋆h) / 2` and
   -- `h⁻ = (h - ⋆h) / 2`, which are harmonic since the Hodge star preserves harmonic forms, hence
   -- closed.
-  obtain ⟨h, rfl⟩ := (harmonicFormsEquivDeRhamCohomology o rfl).surjective x
-  have hstar := hodgeStar_mem_harmonicForms o rfl rfl h.property
+  obtain ⟨h, ⟨hδ, hx⟩, -⟩ := (hodge_theorem_deRham o (k := k) (l := k + 1) rfl).2 x
+  have hh : h.val ∈ harmonicForms o rfl :=
+    (mem_harmonicForms_add_one_iff o rfl h.val).2
+      ⟨(mem_closedForms_iff_mextDerivₗ_eq_zero I h.val).mp h.property, hδ⟩
+  have hstar := hodgeStar_mem_harmonicForms o rfl rfl hh
   have hp : SmoothForm.selfDualPart o h.val ∈ harmonicForms o rfl := by
     rw [SmoothForm.selfDualPart_apply]
-    exact Submodule.smul_mem _ _ (add_mem h.property hstar)
+    exact Submodule.smul_mem _ _ (add_mem hh hstar)
   have hm : SmoothForm.antiSelfDualPart o h.val ∈ harmonicForms o rfl := by
     rw [SmoothForm.antiSelfDualPart_apply]
-    exact Submodule.smul_mem _ _ (sub_mem h.property hstar)
-  let φ : closedForms 𝓘(ℝ, CoordinateSpace n) M (k + 1) :=
+    exact Submodule.smul_mem _ _ (sub_mem hh hstar)
+  let φ : closedForms I M (k + 1) :=
     ⟨_, harmonicForms_le_closedForms o rfl hp⟩
-  let ψ : closedForms 𝓘(ℝ, CoordinateSpace n) M (k + 1) :=
+  let ψ : closedForms I M (k + 1) :=
     ⟨_, harmonicForms_le_closedForms o rfl hm⟩
-  have hx : harmonicFormsEquivDeRhamCohomology o rfl h =
-      mk 𝓘(ℝ, CoordinateSpace n) (k + 1) φ + mk 𝓘(ℝ, CoordinateSpace n) (k + 1) ψ := by
-    rw [← map_add, harmonicFormsEquivDeRhamCohomology_apply,
-      harmonicForms.toDeRhamCohomology_apply]
-    congr 1
-    exact Subtype.ext (SmoothForm.selfDualPart_add_antiSelfDualPart o h.val).symm
-  rw [hx]
+  have hsum : φ + ψ = h :=
+    Subtype.ext (SmoothForm.selfDualPart_add_antiSelfDualPart o h.val)
+  rw [← hx, ← hsum, map_add]
   exact Submodule.add_mem_sup
     (mem_selfDualClasses.2 ⟨φ, SmoothForm.selfDualPart_mem_selfDualForms o hk _, rfl⟩)
     (mem_antiSelfDualClasses.2 ⟨ψ, SmoothForm.antiSelfDualPart_mem_antiSelfDualForms o hk _, rfl⟩)
@@ -357,7 +356,7 @@ harmonic `p`-forms, whatever the metric. -/
 theorem sigPos_intersectionForm (hk : Even (k + 1)) :
     sigPos (intersectionForm o).toQuadraticMap =
       finrank ℝ ((harmonicForms o rfl).comap (SmoothForm.selfDualForms o).subtype) := by
-  have := finiteDimensional_deRhamCohomology o (k := k + 1) (l := k + 1) rfl
+  have := (hodge_theorem_deRham o (k := k) (l := k + 1) rfl).1
   rw [← finrank_selfDualClasses o]
   refine QuadraticForm.sigPos_eq_finrank_of_isCompl_of_posDef _
     (isCompl_selfDualClasses_antiSelfDualClasses o hk) (posDef_restrict_selfDualClasses o)
@@ -373,7 +372,7 @@ anti-self-dual harmonic `p`-forms. -/
 theorem sigNeg_intersectionForm (hk : Even (k + 1)) :
     sigNeg (intersectionForm o).toQuadraticMap =
       finrank ℝ ((harmonicForms o rfl).comap (SmoothForm.antiSelfDualForms o).subtype) := by
-  have := finiteDimensional_deRhamCohomology o (k := k + 1) (l := k + 1) rfl
+  have := (hodge_theorem_deRham o (k := k) (l := k + 1) rfl).1
   rw [← finrank_antiSelfDualClasses o]
   refine QuadraticForm.sigNeg_eq_finrank_of_isCompl_of_negDef _
     (isCompl_selfDualClasses_antiSelfDualClasses o hk).symm
@@ -383,14 +382,25 @@ theorem sigNeg_intersectionForm (hk : Even (k + 1)) :
   rw [LinearMap.BilinMap.toQuadraticMap_apply]
   exact (intersectionForm_self_pos_of_mem_selfDualClasses o hx hx0).le
 
+/-- Reversing the orientation interchanges the two inertia indices in even middle degree.
+The harmonic space is unchanged and the Hodge star exchanges its two eigenspaces. -/
+theorem signature_intersectionForm_neg_orientation (hk : Even (k + 1)) :
+    sigPos (intersectionForm (-o)).toQuadraticMap = sigNeg (intersectionForm o).toQuadraticMap ∧
+    sigNeg (intersectionForm (-o)).toQuadraticMap = sigPos (intersectionForm o).toQuadraticMap := by
+  constructor
+  · rw [sigPos_intersectionForm (-o) hk, sigNeg_intersectionForm o hk,
+      harmonicForms_neg_orientation, SmoothForm.selfDualForms_neg_orientation]
+  · rw [sigNeg_intersectionForm (-o) hk, sigPos_intersectionForm o hk,
+      harmonicForms_neg_orientation, SmoothForm.antiSelfDualForms_neg_orientation]
+
 /-- **A class `Q`-orthogonal to `H⁺` with `Q(c, c) ≥ 0` is zero**, in even middle degree.
 Informally, `Q`-orthogonality to `H⁺` says that the self-dual harmonic part of `c` vanishes, so a
 nonzero class of nonnegative square has nonzero self-dual harmonic part for every metric. -/
 theorem eq_zero_of_forall_intersectionForm_eq_zero_of_nonneg (hk : Even (k + 1))
-    {c : deRhamCohomology 𝓘(ℝ, CoordinateSpace n) M (k + 1)}
+    {c : deRhamCohomology I M (k + 1)}
     (hc : ∀ a ∈ selfDualClasses o, intersectionForm o c a = 0)
     (hcc : 0 ≤ intersectionForm o c c) : c = 0 := by
-  have := finiteDimensional_deRhamCohomology o (k := k + 1) (l := k + 1) rfl
+  have := (hodge_theorem_deRham o (k := k) (l := k + 1) rfl).1
   let _ : Invertible (2 : ℝ) := invertibleOfNonzero two_ne_zero
   have hsymm := isSymm_intersectionForm o hk
   -- `H⁺` is a maximal positive-definite subspace for the nondegenerate form `Q`.
