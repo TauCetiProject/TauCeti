@@ -8,6 +8,7 @@ module
 public import TauCeti.Probability.MarkovChain.MarkovProperty
 import TauCeti.Analysis.SpecialFunctions.Log.Summable
 import TauCeti.Probability.Process.Cylinder
+import TauCeti.Topology.MetricSpace.PiNat
 
 /-!
 # Cylinder and path probabilities of a homogeneous chain
@@ -206,27 +207,24 @@ theorem _root_.MeasureTheory.Measure.markovChainLaw_setOf_forall_apply_eq_and_me
 private theorem markovChainLaw_singleton_of_isFiniteMeasure [MeasurableSingletonClass α]
     [IsFiniteMeasure ν] (a : ℕ → α) :
     markovChainLaw ν κ {a} = ν {a 0} * ∏' n, κ (a n) {a (n + 1)} := by
-  -- The path `a` is the decreasing intersection of the cylinders of its prefixes.
-  let C (n : ℕ) : Set (ℕ → α) := (fun x (i : Fin (n + 1)) => x i.val) ⁻¹' {fun i => a i.val}
-  have hCmem (n : ℕ) (x : ℕ → α) : x ∈ C n ↔ ∀ i ≤ n, x i = a i := by
-    simp [C, funext_iff, Fin.forall_iff]
-  have hCmeas (n : ℕ) : MeasurableSet (C n) :=
-    (by fun_prop : Measurable fun (x : ℕ → α) (i : Fin (n + 1)) => x i.val)
-      (measurableSet_singleton _)
-  have hset : ⋂ n, C n = {a} := by
+  -- The cylinder of length `n + 1` around `a` is the event that the prefix up to time `n` agrees.
+  have hcyl (n : ℕ) : PiNat.cylinder a (n + 1) =
+      (fun x (i : Fin (n + 1)) => x i.val) ⁻¹' {fun i => a i.val} := by
     ext x
-    simp only [Set.mem_iInter, hCmem, Set.mem_singleton_iff, funext_iff]
-    exact ⟨fun h n => h n n le_rfl, fun h _ i _ => h i⟩
-  have hanti : Antitone C := fun m n hmn x hx =>
-    (hCmem m x).2 fun i hi => (hCmem n x).1 hx i (hi.trans hmn)
+    simp [PiNat.mem_cylinder_iff, funext_iff, Fin.forall_iff]
+  have hmeas (n : ℕ) : MeasurableSet (PiNat.cylinder a n) := by
+    rw [PiNat.cylinder_eq_pi]
+    exact .pi (Finset.countable_toSet _) fun _ _ => measurableSet_singleton _
+  -- The path `a` is the decreasing intersection of its cylinders.
   have hlim := tendsto_measure_iInter_atTop (μ := markovChainLaw ν κ)
-    (fun n => (hCmeas n).nullMeasurableSet) hanti ⟨0, measure_ne_top _ _⟩
-  rw [hset] at hlim
+    (fun n => (hmeas n).nullMeasurableSet) (fun _ _ h => PiNat.cylinder_anti a h)
+    ⟨0, measure_ne_top _ _⟩
+  rw [PiNat.iInter_cylinder, ← Filter.tendsto_add_atTop_iff_nat 1] at hlim
   refine tendsto_nhds_unique hlim ?_
   have hprod := (ENNReal.multipliable_of_le_one
     (f := fun n => κ (a n) {a (n + 1)}) fun _ => prob_le_one).hasProd.tendsto_prod_nat
   refine (ENNReal.Tendsto.const_mul hprod (.inr (measure_ne_top ν {a 0}))).congr fun n => ?_
-  rw [Finset.prod_range, Function.comp_apply, ← Measure.map_apply (by fun_prop)
+  rw [Finset.prod_range, Function.comp_apply, hcyl, ← Measure.map_apply (by fun_prop)
     (measurableSet_singleton _), markovChainLaw_map_prefix_apply_singleton]
   simp
 

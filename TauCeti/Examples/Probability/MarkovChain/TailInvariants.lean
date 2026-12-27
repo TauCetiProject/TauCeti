@@ -39,11 +39,11 @@ probability `1 / (1 + 2 ^ k)`, which is summable in `k`.
 * `TauCeti.Examples.TailInvariants.hasLiouvilleProperty_walk_pathNetwork` and
   `TauCeti.Examples.TailInvariants.markovChainLaw_walk_pathNetwork_eq_zero_or_one`: the Liouville
   property, and triviality of the shift-invariant σ-algebra.
-* `TauCeti.Examples.TailInvariants.measurableSet_pathTail_limsupLag`,
-  `TauCeti.Examples.TailInvariants.markovChainLaw_limsupLag_ne_zero` and
-  `TauCeti.Examples.TailInvariants.markovChainLaw_limsupLag_ne_one`: tail events of
+* `TauCeti.Examples.TailInvariants.measurableSet_pathTail_limsupLagEqTwoMul`,
+  `TauCeti.Examples.TailInvariants.markovChainLaw_limsupLagEqTwoMul_ne_zero` and
+  `TauCeti.Examples.TailInvariants.markovChainLaw_limsupLagEqTwoMul_ne_one`: tail events of
   probability strictly between `0` and `1`.
-* `TauCeti.Examples.TailInvariants.not_exists_measurableSet_invariants_ae_eq_limsupLag`: no
+* `TauCeti.Examples.TailInvariants.not_exists_measurableSet_invariants_ae_eq_limsupLagEqTwoMul`: no
   shift-invariant event agrees almost surely with one of them.
 
 ## References
@@ -208,22 +208,23 @@ theorem markovChainLaw_walk_pathNetwork_eq_zero_or_one (ν : Measure ℕ) [IsPro
 /-- The event that the lag `n - x n` of the path behind the path `0, 1, 2, …` has upper limit
 `2 * m`. The subtraction is truncated, which makes no difference for nearest-neighbour paths
 started at `0`, as these satisfy `x n ≤ n`. -/
-def limsupLag (m : ℕ) : Set (ℕ → ℕ) :=
+def limsupLagEqTwoMul (m : ℕ) : Set (ℕ → ℕ) :=
   {x | limsup (fun n => ((n - x n : ℕ) : ℕ∞)) atTop = 2 * m}
 
-/-- Membership in `limsupLag m`. -/
-theorem mem_limsupLag_iff {m : ℕ} {x : ℕ → ℕ} :
-    x ∈ limsupLag m ↔ limsup (fun n => ((n - x n : ℕ) : ℕ∞)) atTop = 2 * m := Iff.rfl
+/-- Membership in `limsupLagEqTwoMul m`. -/
+theorem mem_limsupLagEqTwoMul_iff {m : ℕ} {x : ℕ → ℕ} :
+    x ∈ limsupLagEqTwoMul m ↔ limsup (fun n => ((n - x n : ℕ) : ℕ∞)) atTop = 2 * m := Iff.rfl
 
-/-- The events `limsupLag m` are tail events. -/
-theorem measurableSet_pathTail_limsupLag (m : ℕ) : MeasurableSet[pathTail ℕ] (limsupLag m) := by
+/-- The events `limsupLagEqTwoMul m` are tail events. -/
+theorem measurableSet_pathTail_limsupLagEqTwoMul (m : ℕ) :
+    MeasurableSet[pathTail ℕ] (limsupLagEqTwoMul m) := by
   rw [pathTail_eq_tailProcess, tailProcess_eq_iInf_tailFamily, MeasurableSpace.measurableSet_iInf]
   intro r
-  have hset : limsupLag m =
+  have hset : limsupLagEqTwoMul m =
       (fun x : ℕ → ℕ => limsup (fun n => ((n + r - x (n + r) : ℕ) : ℕ∞)) atTop) ⁻¹'
         {(2 * m : ℕ∞)} := by
     ext x
-    rw [mem_limsupLag_iff, ← limsup_nat_add _ r]
+    rw [mem_limsupLagEqTwoMul_iff, ← limsup_nat_add _ r]
     rfl
   rw [hset]
   refine Measurable.limsup (fun n => ?_) (measurableSet_singleton _)
@@ -231,23 +232,24 @@ theorem measurableSet_pathTail_limsupLag (m : ℕ) : MeasurableSet[pathTail ℕ]
     (measurable_tailFamily_of_le (X := fun k (x : ℕ → ℕ) => x k) (Nat.le_add_left r n))
 
 /-- Distinct values of the upper limit give disjoint events. -/
-theorem disjoint_limsupLag {m m' : ℕ} (h : m ≠ m') : Disjoint (limsupLag m) (limsupLag m') := by
+theorem disjoint_limsupLagEqTwoMul {m m' : ℕ} (h : m ≠ m') :
+    Disjoint (limsupLagEqTwoMul m) (limsupLagEqTwoMul m') := by
   refine Set.disjoint_left.2 fun x hx hx' => h ?_
-  have h2 : (2 * m : ℕ∞) = 2 * m' := (mem_limsupLag_iff.1 hx).symm.trans hx'
+  have h2 : (2 * m : ℕ∞) = 2 * m' := (mem_limsupLagEqTwoMul_iff.1 hx).symm.trans hx'
   have h3 : 2 * m = 2 * m' := by exact_mod_cast h2
   omega
 
 /-- The path that oscillates `m` times between `0` and `1` and then moves up forever. -/
 private def oscillate (m n : ℕ) : ℕ := if n < 2 * m then n % 2 else n - 2 * m
 
-private theorem oscillate_mem_limsupLag (m : ℕ) : oscillate m ∈ limsupLag m := by
+private theorem oscillate_mem_limsupLagEqTwoMul (m : ℕ) : oscillate m ∈ limsupLagEqTwoMul m := by
   have h : (fun n => ((n - oscillate m n : ℕ) : ℕ∞)) =ᶠ[atTop] fun _ => 2 * m := by
     filter_upwards [eventually_ge_atTop (2 * m)] with n hn
     have : n - oscillate m n = 2 * m := by simp only [oscillate]; split_ifs <;> omega
     rw [this]
     push_cast
     rfl
-  rw [mem_limsupLag_iff, limsup_congr h, limsup_const]
+  rw [mem_limsupLagEqTwoMul_iff, limsup_congr h, limsup_const]
 
 /-- Every step of the oscillating path is a possible step of the chain. -/
 private theorem walk_pathNetwork_oscillate_ne_zero (m n : ℕ) :
@@ -279,34 +281,36 @@ private theorem tsum_walk_pathNetwork_oscillate_compl_ne_top (m : ℕ) :
 
 /-- **Every value `2 * m` of the upper limit of the lag has positive probability** for the chain
 started at `0`. -/
-theorem markovChainLaw_limsupLag_ne_zero (m : ℕ) :
-    markovChainLaw (Measure.dirac 0) pathNetwork.walk (limsupLag m) ≠ 0 := by
+theorem markovChainLaw_limsupLagEqTwoMul_ne_zero (m : ℕ) :
+    markovChainLaw (Measure.dirac 0) pathNetwork.walk (limsupLagEqTwoMul m) ≠ 0 := by
   refine fun h => Measure.markovChainLaw_singleton_ne_zero (a := oscillate m) ?_
     (walk_pathNetwork_oscillate_ne_zero m) (tsum_walk_pathNetwork_oscillate_compl_ne_top m)
-    (measure_mono_null (Set.singleton_subset_iff.2 (oscillate_mem_limsupLag m)) h)
+    (measure_mono_null (Set.singleton_subset_iff.2 (oscillate_mem_limsupLagEqTwoMul m)) h)
   have : oscillate m 0 = 0 := by simp [oscillate]
   simp [this]
 
 /-- **No value `2 * m` of the upper limit of the lag is almost sure** for the chain started
 at `0`. -/
-theorem markovChainLaw_limsupLag_ne_one (m : ℕ) :
-    markovChainLaw (Measure.dirac 0) pathNetwork.walk (limsupLag m) ≠ 1 := by
+theorem markovChainLaw_limsupLagEqTwoMul_ne_one (m : ℕ) :
+    markovChainLaw (Measure.dirac 0) pathNetwork.walk (limsupLagEqTwoMul m) ≠ 1 := by
   intro h
-  have hm : MeasurableSet (limsupLag m) :=
-    (pathTail_le_tailFamily 0).trans
-      (tailFamily_le_ambient 0 fun k _ => measurable_pi_apply k) _
-      (measurableSet_pathTail_limsupLag m)
-  exact markovChainLaw_limsupLag_ne_zero (m + 1) (measure_mono_null
-    (disjoint_limsupLag (Nat.succ_ne_self m)).subset_compl_right ((prob_compl_eq_zero_iff hm).2 h))
+  have hm : MeasurableSet (limsupLagEqTwoMul m) :=
+    (pathTail_eq_tailProcess.trans_le
+      (tailProcess_le_ambient 0 fun k _ => measurable_pi_apply k)) _
+      (measurableSet_pathTail_limsupLagEqTwoMul m)
+  exact markovChainLaw_limsupLagEqTwoMul_ne_zero (m + 1) (measure_mono_null
+    (disjoint_limsupLagEqTwoMul (Nat.succ_ne_self m)).subset_compl_right
+    ((prob_compl_eq_zero_iff hm).2 h))
 
 /-- **Laziness cannot be dropped from the comparison of tail and invariant events.** For the chain
-started at `0`, no shift-invariant event agrees almost surely with the tail event `limsupLag m`. -/
-theorem not_exists_measurableSet_invariants_ae_eq_limsupLag (m : ℕ) :
+started at `0`, no shift-invariant event agrees almost surely with the tail event
+`limsupLagEqTwoMul m`. -/
+theorem not_exists_measurableSet_invariants_ae_eq_limsupLagEqTwoMul (m : ℕ) :
     ¬ ∃ B, MeasurableSet[MeasurableSpace.invariants (shift ℕ)] B ∧
-      limsupLag m =ᵐ[markovChainLaw (Measure.dirac 0) pathNetwork.walk] B := by
+      limsupLagEqTwoMul m =ᵐ[markovChainLaw (Measure.dirac 0) pathNetwork.walk] B := by
   rintro ⟨B, hB, hAB⟩
   rcases markovChainLaw_walk_pathNetwork_eq_zero_or_one (Measure.dirac 0) hB with h | h
-  · exact markovChainLaw_limsupLag_ne_zero m ((measure_congr hAB).trans h)
-  · exact markovChainLaw_limsupLag_ne_one m ((measure_congr hAB).trans h)
+  · exact markovChainLaw_limsupLagEqTwoMul_ne_zero m ((measure_congr hAB).trans h)
+  · exact markovChainLaw_limsupLagEqTwoMul_ne_one m ((measure_congr hAB).trans h)
 
 end TauCeti.Examples.TailInvariants
