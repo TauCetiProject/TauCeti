@@ -25,6 +25,7 @@ import Mathlib.MeasureTheory.Integral.Lebesgue.Markov
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
 -- Non-public: finitely many finite measures are tight, for the early terms of a sequence.
 import TauCeti.MeasureTheory.Measure.Tight.Basic
+import TauCeti.Probability.Moments.Basic
 
 /-!
 # Laplace representations for completely monotone functions
@@ -188,17 +189,17 @@ private lemma lintegral_ofReal_one_sub_exp_neg_mul (μ : Measure ℝ≥0) [IsFin
 
 /-- At a positive parameter the Laplace transform is strictly less than the total mass if the
 finite measure gives positive mass to the complement of zero. -/
-lemma laplaceTransform_lt_measureReal_univ (μ : Measure ℝ≥0) [IsFiniteMeasure μ] {t : ℝ}
-    (ht : 0 < t) (hμ : 0 < μ ({0} : Set ℝ≥0)ᶜ) :
+lemma _root_.MeasureTheory.Measure.laplaceTransform_lt_measureReal_univ
+    (μ : Measure ℝ≥0) [IsFiniteMeasure μ] {t : ℝ} (ht : 0 < t) (hμ : 0 < μ ({0} : Set ℝ≥0)ᶜ) :
     laplaceTransform μ t < μ.real univ := by
-  have hs : Function.support (fun p : ℝ≥0 ↦ ENNReal.ofReal (1 - Real.exp (-(t * p)))) =
-      ({0} : Set ℝ≥0)ᶜ := by
+  have hs : {p : ℝ≥0 | 0 < (p : ℝ)} = ({0} : Set ℝ≥0)ᶜ := by
     ext p
-    simp [Function.mem_support, Real.one_le_exp_iff, mul_pos_iff_of_pos_left ht,
-      pos_iff_ne_zero]
-  have h := (lintegral_pos_iff_support (by fun_prop :
-    Measurable (fun p : ℝ≥0 ↦ ENNReal.ofReal (1 - Real.exp (-(t * p)))))).2 (hs ▸ hμ)
-  rwa [lintegral_ofReal_one_sub_exp_neg_mul μ ht.le, ENNReal.ofReal_pos, sub_pos] at h
+    simp [pos_iff_ne_zero]
+  rw [laplaceTransform_eq_mgf]
+  change mgf (-((↑) : ℝ≥0 → ℝ)) μ t < μ.real univ
+  rw [mgf_neg]
+  exact mgf_lt_measureReal_univ_of_nonneg_of_neg
+    (ae_of_all _ fun p ↦ p.coe_nonneg) (hs ▸ hμ.ne') (neg_neg_of_pos ht)
 
 /-- **A Markov tail bound through the Laplace transform.** For a finite measure on `ℝ≥0` and
 positive parameters `x` and `R`, the mass outside the closed ball of radius `R` is at most the

@@ -296,11 +296,10 @@ theorem tendsto_renewalMeasure_real_Iic_atTop (hμ : μ {0} < 1) :
   have hmass : μ.renewalMeasure univ = ∞ := by
     rw [renewalMeasure_apply]
     simp only [measure_univ, ENNReal.tsum_const_eq_top_of_ne_zero one_ne_zero]
-  have h := tendsto_measure_Iic_atTop μ.renewalMeasure
-  rw [hmass, ENNReal.tendsto_nhds_top_iff_nnreal] at h
-  refine tendsto_atTop.2 fun b ↦ (h b.toNNReal).mono fun t ht ↦ (Real.le_coe_toNNReal b).trans ?_
-  simpa only [measureReal_def, ENNReal.coe_toReal] using
-    ENNReal.toReal_mono (μ.renewalMeasure_Iic_lt_top hμ t).ne ht.le
+  have hreal (t : ℝ≥0) : ENNReal.ofReal (μ.renewalMeasure.real (Iic t)) =
+      μ.renewalMeasure (Iic t) := ofReal_measureReal (μ.renewalMeasure_Iic_lt_top hμ t).ne
+  apply ENNReal.tendsto_ofReal_nhds_top.mp
+  simpa only [hreal, hmass] using tendsto_measure_Iic_atTop μ.renewalMeasure
 
 /-- The renewal measure of a probability measure on `ℝ≥0` other than the point mass at zero is
 locally finite. -/

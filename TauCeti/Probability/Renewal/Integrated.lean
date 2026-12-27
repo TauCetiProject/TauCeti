@@ -14,6 +14,7 @@ import TauCeti.Analysis.Asymptotics.RegularVariation.Norming
 import TauCeti.Analysis.Asymptotics.RegularVariation.TailFunction
 import TauCeti.Analysis.CompletelyMonotone.Laplace.Convolution
 import TauCeti.Analysis.CompletelyMonotone.Laplace.Tauberian
+import TauCeti.MeasureTheory.Measure.Real
 
 /-!
 # The integrated renewal theorem for regularly varying gap tails
@@ -62,10 +63,6 @@ theorem laplaceTransform_renewalMeasure (F : Measure ℝ≥0) [IsFiniteMeasure F
   simp only [← laplaceTransform_apply, laplaceTransform_convolutionPower,
     tsum_geometric_of_lt_one (laplaceTransform_nonneg F t) hF]
 
-end MeasureTheory.Measure
-
-namespace TauCeti
-
 /-- **The integrated renewal theorem.** If the tail of a probability law `F` on `ℝ≥0` is
 regularly varying with index `-α`, `α < 1`, the product of its renewal mass on `[0, x]` and its
 tail at `x` tends to `(Γ(1 + α) Γ(1 - α))⁻¹`. -/
@@ -74,15 +71,13 @@ theorem tendsto_renewalMeasure_Iic_mul_tailFn (F : Measure ℝ≥0) [IsProbabili
     Tendsto (fun x : ℝ≥0 ↦ F.renewalMeasure.real (Iic x) * tailFn F x) atTop
       (𝓝 (Real.Gamma (1 + α) * Real.Gamma (1 - α))⁻¹) := by
   have htail : 0 < F ({0} : Set ℝ≥0)ᶜ := by
-    have h := hF.pos_of_antitone (antitone_tailFn F) 0
-    rw [← NNReal.coe_zero, tailFn_coe, measureReal_def] at h
-    have hset : ({0} : Set ℝ≥0)ᶜ = Ioi 0 := by
+    have hset : {p : ℝ≥0 | 0 < (p : ℝ)} = ({0} : Set ℝ≥0)ᶜ := by
       ext p
       simp [pos_iff_ne_zero]
-    rw [hset]
-    exact (ENNReal.toReal_pos_iff.mp h).1
+    rw [← hset, ← measureReal_pos_iff, ← tailFn_def]
+    exact hF.pos_of_antitone (antitone_tailFn F) 0
   have hlt {t : ℝ} (ht : 0 < t) : laplaceTransform F t < 1 := by
-    simpa only [probReal_univ] using laplaceTransform_lt_measureReal_univ F ht htail
+    simpa only [probReal_univ] using F.laplaceTransform_lt_measureReal_univ ht htail
   have hΓ := Real.Gamma_pos_of_pos (sub_pos.mpr hα)
   have hAbel := (tendsto_one_sub_laplaceTransform_div_tailFn F hα hF).comp
     tendsto_inv_atTop_nhdsGT_zero
@@ -114,9 +109,9 @@ theorem isRegularlyVarying_massFunction_renewalMeasure
   have hΓ₁ := Real.Gamma_pos_of_pos (zero_lt_one.trans_le (le_add_of_nonneg_right hα₀))
   have hΓ₂ := Real.Gamma_pos_of_pos (sub_pos.mpr hα)
   refine hvar.of_tendsto_div ?_ (inv_pos.mpr (mul_pos hΓ₁ hΓ₂))
-  refine ((tendsto_renewalMeasure_Iic_mul_tailFn F hα hF).comp
+  refine ((F.tendsto_renewalMeasure_Iic_mul_tailFn hα hF).comp
     Real.tendsto_toNNReal_atTop).congr' ?_
   filter_upwards [eventually_ge_atTop (0 : ℝ)] with x hx
   simp only [Function.comp_apply, ← massFunction_coe, Real.coe_toNNReal _ hx, div_inv_eq_mul]
 
-end TauCeti
+end MeasureTheory.Measure
