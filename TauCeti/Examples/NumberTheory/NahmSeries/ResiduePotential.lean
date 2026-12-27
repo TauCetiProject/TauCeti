@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NahmSeries.FormalSeries.Residue
+import Mathlib.LinearAlgebra.Matrix.IsDiag
 import Mathlib.RingTheory.Polynomial.Cyclotomic.Roots
 
 /-!
@@ -36,9 +37,6 @@ open Matrix MvPowerSeries
 open scoped LaurentSeries
 
 namespace TauCeti.Examples
-
-private theorem isSymm_of_unit (a : ℤ) : (of fun _ _ : Unit ↦ a).IsSymm :=
-  IsSymm.ext fun _ _ ↦ rfl
 
 /-- `V_3 = t + 5 t ^ 2 / 4 + ⋯`. -/
 theorem coeff_nahmResiduePotential_three :
@@ -76,8 +74,8 @@ theorem coeff_neg_one_coeff_logOf_formalNahmSeries_three {q : ℚ⸨X⸩ˣ}
     (coeff (Finsupp.single () 2)
       (logOf (formalNahmSeries (of fun _ _ : Unit ↦ (3 : ℤ)) q))).coeff (-1) = -1 / 4 := by
   have hexp : (Finsupp.single () 2 : Unit →₀ ℕ) = 2 • Finsupp.single () 1 := by simp
-  rw [coeff_neg_one_coeff_logOf_formalNahmSeries (isSymm_of_unit 3) two_ne_zero
-    ((IsPrimitiveRoot.neg_one 0 (by norm_num)).isRoot_cyclotomic two_pos) hq, hexp,
+  rw [coeff_neg_one_coeff_logOf_formalNahmSeries (isDiag_of_subsingleton _).isSymm
+    two_ne_zero ((IsPrimitiveRoot.neg_one 0 (by norm_num)).isRoot_cyclotomic two_pos) hq, hexp,
     coeff_expand_smul, coeff_nahmResiduePotential_three.1]
   norm_num
 
