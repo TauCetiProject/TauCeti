@@ -83,7 +83,7 @@ section Reduction
 variable {A V M ι : Type*} [CommRing A] [CommRing V] [Algebra A V] [AddCommGroup M] [Module A M]
   {p : A}
 
-/-- Let `V` be a quotient of `A` by an ideal contained in `(p)`, where `A` is `p`-adically separated,
+/-- Let `V` be a quotient of `A` by an ideal in `(p)`, where `A` is `p`-adically separated,
 and let `M` be an `A`-module without `p`-torsion. Elements of `M` whose reductions in `V ⊗ M` are
 linearly independent over `V` are linearly independent over `A`. -/
 theorem linearIndependent_of_one_tmul [IsHausdorff (Ideal.span {p}) A]
@@ -157,8 +157,8 @@ variable {A M : Type*} [CommRing A] [AddCommGroup M] [Module A M] {p x : A}
 
 /-- If `xᵏ y` lies in `A` for some `y ∈ A[1/p]`, where `p` is a prime not dividing `x`, then
 `y ∈ A`. -/
-private theorem mem_range_algebraMap_of_pow_smul [IsDomain A] {Ap : Type*} [CommRing Ap] [Algebra A Ap]
-    [IsLocalization.Away p Ap] (hp : Prime p) (hx : ¬ p ∣ x) {k : ℕ} {y : Ap}
+private theorem mem_range_algebraMap_of_pow_smul [IsDomain A] {Ap : Type*} [CommRing Ap]
+    [Algebra A Ap] [IsLocalization.Away p Ap] (hp : Prime p) (hx : ¬ p ∣ x) {k : ℕ} {y : Ap}
     (hy : x ^ k • y ∈ LinearMap.range (Algebra.linearMap A Ap)) :
     y ∈ LinearMap.range (Algebra.linearMap A Ap) := by
   obtain ⟨v, hv⟩ := hy
