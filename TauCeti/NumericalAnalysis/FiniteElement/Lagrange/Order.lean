@@ -27,9 +27,10 @@ projection and for Galerkin methods for the heat equation are proved.
   sizes at most `h` gives trial spaces of approximation order `k + 1`. The constant depends only on
   the dimension, the degree and the shape bound.
 * `TauCeti.exists_hasApproximationOrder_and_eq_lagrangeSubmoduleW1p0`: the Lagrange space of any
-  single mesh of `Ω` is a member, at a parameter comparable to its mesh size, of a family of
-  approximation order `k + 1` with a constant independent of the mesh. So an estimate that is
-  uniform over such families is uniform over meshes.
+  single nonempty mesh of `Ω` with connected stars and the given shape bound is a member, at a
+  positive parameter at most its mesh size, of a family of approximation order `k + 1` with a
+  constant independent of the mesh. So an estimate that is uniform over such families is uniform
+  over these meshes.
 
 ## References
 

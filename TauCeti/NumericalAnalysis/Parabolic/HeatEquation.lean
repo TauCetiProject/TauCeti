@@ -13,10 +13,10 @@ public import TauCeti.NumericalAnalysis.Parabolic.Semidiscrete.Error
 # Error estimates for Galerkin methods for the heat equation with smooth solutions
 
 Let `Ω ⊆ ℝᵈ` be an open set on which the Dirichlet problem for the Laplacian has `H²` regularity,
-and `S h ⊆ H¹₀(Ω)`, `0 < h < 1`, a family of finite-dimensional trial spaces of approximation order
-`r ≥ 2` (`TauCeti.HasApproximationOrder`). Let `u` be a strong solution of the heat equation
-`u' - Δu = f` with zero boundary values, with `u(t)` and `u'(t)` in `H^r(Ω)`. The spatially
-semidiscrete solution `uh` in `S h` satisfies
+and `S h ⊆ H¹₀(Ω)`, `0 < h < 1`, a family of trial spaces of approximation order `r ≥ 2`
+(`TauCeti.HasApproximationOrder`). Let `u` be a strong solution of the heat equation
+`u' - Δu = f` with zero boundary values, with `u(t)` and `u'(t)` in `H^r(Ω)`. At every `h` for which
+`S h` is finite-dimensional, the spatially semidiscrete solution `uh` in `S h` satisfies
 
 `‖uh(t) - u(t)‖ ≤ ‖uh(0) - u(0)‖ + C h^r (|u(0)|_r + |u(t)|_r + ∫₀ᵗ |u'|_r)`,
 
@@ -95,7 +95,8 @@ theorem exists_semidiscrete_error_le {r : ℕ} (hr : 2 ≤ r) (C : ℝ) {Creg : 
           ∫⁻ s in Icc 0 t, ENNReal.ofReal (Wkp.seminorm r r le_rfl (urt s))) := by
   obtain ⟨C', hC', hC⟩ := exists_continuousLinearMap_isRitzProjection_eNorm_sub_le hr C hreg
   refine ⟨C', hC', fun S hS h hh hfin f u uh ur urt hu huh hur hurt t ht ↦ ?_⟩
-  obtain ⟨R, hR, hRle⟩ := hC S hS h hh hfin
+  obtain ⟨R, hR, hRs⟩ := hC S hS h hh hfin
+  have hRle := hRs r (one_le_two.trans hr) le_rfl
   have hnd : ∀ v ∈ S h, (∀ χ ∈ S h, dirichletFormH1L0 Ω v χ = 0) → v = 0 :=
     fun v hv h0 ↦ (dirichletFormH1L0_self_eq_zero_iff_of_hasAdjointH2Regularity hreg v).1 (h0 v hv)
   have hnn : ∀ v ∈ S h, 0 ≤ dirichletFormH1L0 Ω v v := fun v _ ↦ dirichletFormH1L0_self_nonneg v
@@ -135,7 +136,8 @@ theorem exists_backwardEuler_error_le {r : ℕ} (hr : 2 ≤ r) (C : ℝ) {Creg :
         ENNReal.ofReal k * ∫⁻ s in Icc 0 (n * k), ‖u2 s‖ₑ := by
   obtain ⟨C', hC', hC⟩ := exists_continuousLinearMap_isRitzProjection_eNorm_sub_le hr C hreg
   refine ⟨C', hC', fun S hS h hh hfin k hk f u U u2 ur urt hu hu2 hU hur hurt n ↦ ?_⟩
-  obtain ⟨R, hR, hRle⟩ := hC S hS h hh hfin
+  obtain ⟨R, hR, hRs⟩ := hC S hS h hh hfin
+  have hRle := hRs r (one_le_two.trans hr) le_rfl
   have hnd : ∀ v ∈ S h, (∀ χ ∈ S h, dirichletFormH1L0 Ω v χ = 0) → v = 0 :=
     fun v hv h0 ↦ (dirichletFormH1L0_self_eq_zero_iff_of_hasAdjointH2Regularity hreg v).1 (h0 v hv)
   have hnn : ∀ v ∈ S h, 0 ≤ dirichletFormH1L0 Ω v v := fun v _ ↦ dirichletFormH1L0_self_nonneg v
