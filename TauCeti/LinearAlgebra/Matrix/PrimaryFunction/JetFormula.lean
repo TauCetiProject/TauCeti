@@ -16,10 +16,10 @@ import TauCeti.LinearAlgebra.Eigenspace.Minpoly
 /-!
 # The jet formula for the primary matrix function
 
-Let `A` be a square matrix over a field `K` whose generalized eigenspaces span `K^n`, as they do
-over an algebraically closed field, and let `P_μ = A.scalarOn (Pi.single μ 1)` be the projection
-onto the generalized eigenspace of `μ` along the others. The *jet formula* expresses the primary
-function of a jet through these projections:
+Let `A` be a square matrix over a field `K` of characteristic zero whose generalized eigenspaces
+span `K^n`, as they do when `K` is algebraically closed, and let `P_μ = A.scalarOn (Pi.single μ 1)`
+be the projection onto the generalized eigenspace of `μ` along the others. The *jet formula*
+expresses the primary function of a jet through these projections:
 
   `f(A) = ∑_μ ∑_{j < r_μ} f⁽ʲ⁾(μ) / j! • (A - μ)^j P_μ`,
 
@@ -37,7 +37,8 @@ on a generalized eigenvector is its Taylor polynomial at `μ` of degree below `r
 `Module.End.aeval_apply_eq_sum_of_mem_genEigenspace`). For a Hermite interpolant the Taylor
 coefficients are the normalized jet `jet μ j / j!`, which gives the action of the primary function
 on generalized eigenvectors (`TauCeti.primaryFunction_mulVec_of_mem_maxGenEigenspace`) and then the
-jet formula.
+jet formula. The first two statements hold over any field; the two about the primary function need
+characteristic zero, where every jet has a Hermite interpolant and the factorials are invertible.
 
 ## Main results
 
@@ -46,8 +47,8 @@ jet formula.
 * `TauCeti.aeval_mulVec_eq_sum_of_mem_maxGenEigenspace`: a polynomial at `A` acts on a generalized
   eigenvector for `μ` through its Hasse derivatives at `μ` of orders below `r_μ`.
 * `TauCeti.primaryFunction_mulVec_of_mem_maxGenEigenspace`: the primary function acts on a
-  generalized eigenvector for `μ` through the jet at `μ`.
-* `TauCeti.primaryFunction_eq_sum_smul_mul_scalarOn`: the jet formula.
+  generalized eigenvector for `μ` through the jet at `μ`, in characteristic zero.
+* `TauCeti.primaryFunction_eq_sum_smul_mul_scalarOn`: the jet formula, in characteristic zero.
 
 ## References
 
@@ -92,8 +93,9 @@ theorem aeval_mulVec_eq_sum_of_mem_maxGenEigenspace (p : K[X]) {A : Matrix n n K
     rw [map_pow, map_sub, map_smul, map_one]
   simpa only [hsub, toLinAlgEquiv'_apply] using h
 
-/-- **The primary function on a generalized eigenspace.** On a generalized eigenvector `v` of `A`
-for `μ`, the primary function of a jet acts through the jet at `μ` below the index:
+/-- **The primary function on a generalized eigenspace.** Over a field of characteristic zero, on a
+generalized eigenvector `v` of `A` for `μ`, the primary function of a jet acts through the jet at
+`μ` below the index:
 `f(A) v = ∑_{j < r_μ} f⁽ʲ⁾(μ) / j! • (A - μ)^j v`. -/
 theorem primaryFunction_mulVec_of_mem_maxGenEigenspace [CharZero K] (jet : K → ℕ → K)
     {A : Matrix n n K} {μ : K} {v : n → K} (hv : v ∈ maxGenEigenspace A.mulVecLin μ) :
@@ -107,8 +109,8 @@ theorem primaryFunction_mulVec_of_mem_maxGenEigenspace [CharZero K] (jet : K →
     eval_iterate_derivative_eq_factorial_mul,
     mul_div_cancel_left₀ _ (by exact_mod_cast j.factorial_ne_zero)]
 
-/-- **The jet formula.** If the generalized eigenspaces of `A` span, as they do over an
-algebraically closed field, the primary function of a jet is
+/-- **The jet formula.** Over a field of characteristic zero, if the generalized eigenspaces of `A`
+span, as they do when the field is algebraically closed, the primary function of a jet is
 `f(A) = ∑_μ ∑_{j < r_μ} f⁽ʲ⁾(μ) / j! • (A - μ)^j P_μ`, where `P_μ = A.scalarOn (Pi.single μ 1)`
 is the projection onto the generalized eigenspace of `μ` along the others and `r_μ` is the index
 of `μ`. The eigenvalues may be enumerated by any finite set `s` containing the spectrum, since the

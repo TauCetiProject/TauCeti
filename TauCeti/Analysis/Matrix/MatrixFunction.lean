@@ -30,9 +30,10 @@ For a polynomial function the matrix function is the value of the polynomial at 
 (`TauCeti.matrixFunction_polynomial`); in particular `f(A) = A` for the identity and `f(A) = c`
 for a constant function `c`.
 
-When the generalized eigenspaces of `A` span, as they do over `ℂ`, the matrix function is given by
-the jet formula `f(A) = ∑_μ ∑_{j < r_μ} f⁽ʲ⁾(μ) / j! • (A - μ)^j P_μ` over the eigenvalues `μ`,
-with `P_μ` the projection onto the generalized eigenspace of `μ` and `r_μ` the index of `μ`
+When `𝕜` has characteristic zero and the generalized eigenspaces of `A` span, as they do over `ℂ`,
+the matrix function is given by the jet formula
+`f(A) = ∑_μ ∑_{j < r_μ} f⁽ʲ⁾(μ) / j! • (A - μ)^j P_μ` over the eigenvalues `μ`, with `P_μ` the
+projection onto the generalized eigenspace of `μ` and `r_μ` the index of `μ`
 (`TauCeti.matrixFunction_eq_sum_smul_mul_scalarOn`).
 
 ## References
@@ -64,8 +65,9 @@ theorem matrixFunction_def (f : 𝕜 → 𝕜) (A : Matrix n n 𝕜) :
     matrixFunction f A = primaryFunction A fun μ j ↦ iteratedDeriv j f μ :=
   (rfl)
 
-/-- **The jet formula.** If the generalized eigenspaces of `A` span, as they do over an
-algebraically closed field such as `ℂ` (`Module.End.iSup_maxGenEigenspace_eq_top`), then
+/-- **The jet formula.** If `𝕜` has characteristic zero and the generalized eigenspaces of `A` span,
+as they do when `𝕜` is moreover algebraically closed, for instance over `ℂ`
+(`Module.End.iSup_maxGenEigenspace_eq_top`), then
 `f(A) = ∑_μ ∑_{j < r_μ} f⁽ʲ⁾(μ) / j! • (A - μ)^j P_μ`, where `P_μ = A.scalarOn (Pi.single μ 1)`
 is the projection onto the generalized eigenspace of `μ` along the others and `r_μ` is the index
 of `μ`. The eigenvalues may be enumerated by any finite set `s` containing the spectrum. -/
