@@ -8,7 +8,6 @@ module
 public import Mathlib.Algebra.Regular.Basic
 public import Mathlib.Analysis.Normed.Group.Quotient
 public import Mathlib.RingTheory.Ideal.Operations
-public import TauCeti.Topology.Algebra.UniformRing
 import TauCeti.Analysis.Normed.Ring.Lipschitz
 
 /-!
@@ -16,13 +15,10 @@ import TauCeti.Analysis.Normed.Ring.Lipschitz
 
 In a normed commutative ring a positive lower bound for multiplication by `ξ` implies
 regularity (`TauCeti.isRegular_of_bound`). In a complete ring the principal ideal is closed
-(`TauCeti.isClosed_span_singleton_of_bound`). For any closed ideal the quotient then maps
-bijectively to its completion (`TauCeti.bijective_coeRingHom_quotient`).
+(`TauCeti.isClosed_span_singleton_of_bound`).
 -/
 
 public section
-
-open UniformSpace
 
 namespace TauCeti
 
@@ -40,11 +36,5 @@ theorem isClosed_span_singleton_of_bound (hc : 0 < c) (h : ∀ a, c * ‖a‖ �
     IsClosed (Ideal.span {ξ} : Set A) := by
   rw [← Ideal.range_mul' ξ]
   exact (isClosedEmbedding_mul_left_of_bound hc h).isClosed_range
-
-/-- The quotient by a closed ideal of a complete normed commutative ring is already complete
-and Hausdorff, so its canonical map to the completion is bijective. -/
-theorem bijective_coeRingHom_quotient (I : Ideal A) [IsClosed (I : Set A)] :
-    Function.Bijective (Completion.coeRingHom (α := A ⧸ I)) :=
-  Completion.bijective_coeRingHom (A ⧸ I)
 
 end TauCeti

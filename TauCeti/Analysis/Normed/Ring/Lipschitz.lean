@@ -37,7 +37,9 @@ of a C⋆-algebra these closures are the whole algebra.
 
 A positive norm lower bound makes left multiplication antilipschitz
 (`TauCeti.antilipschitzWith_mul_left_of_bound`). On a complete normed ring this gives a closed
-embedding (`TauCeti.isClosedEmbedding_mul_left_of_bound`).
+embedding (`TauCeti.isClosedEmbedding_mul_left_of_bound`). The corresponding right multiplication
+results are `TauCeti.antilipschitzWith_mul_right_of_bound` and
+`TauCeti.isClosedEmbedding_mul_right_of_bound`.
 -/
 
 public section
@@ -143,5 +145,19 @@ theorem isClosedEmbedding_mul_left_of_bound {R : Type*} [NonUnitalNormedRing R] 
     IsClosedEmbedding (ξ * ·) :=
   (antilipschitzWith_mul_left_of_bound hc h).isClosedEmbedding
     (lipschitzWith_mul_left ξ).uniformContinuous
+
+/-- A positive lower bound for right multiplication gives the reciprocal distance bound. -/
+theorem antilipschitzWith_mul_right_of_bound {ξ : A} {c : ℝ} (hc : 0 < c)
+    (h : ∀ a, c * ‖a‖ ≤ ‖a * ξ‖) :
+    AntilipschitzWith ⟨c⁻¹, inv_nonneg.mpr hc.le⟩ (· * ξ) :=
+  AddMonoidHomClass.antilipschitz_of_bound (AddMonoidHom.mulRight ξ)
+    fun a ↦ (le_inv_mul_iff₀ hc).mpr (h a)
+
+/-- A positive norm lower bound makes right multiplication a closed embedding. -/
+theorem isClosedEmbedding_mul_right_of_bound {R : Type*} [NonUnitalNormedRing R] [CompleteSpace R]
+    {ξ : R} {c : ℝ} (hc : 0 < c) (h : ∀ a, c * ‖a‖ ≤ ‖a * ξ‖) :
+    IsClosedEmbedding (· * ξ) :=
+  (antilipschitzWith_mul_right_of_bound hc h).isClosedEmbedding
+    (lipschitzWith_mul_right ξ).uniformContinuous
 
 end TauCeti
