@@ -80,6 +80,14 @@ theorem coe_subring : (FixedPoints.subring B G : Set B) = MulAction.fixedPoints 
 
 end FixedPoints
 
+/-- A finite set of fixed elements is stable under the action in the ambient ring. -/
+theorem Finset.smul_mem_map_subtype_fixedPoints {B G : Type*} [Ring B] [Monoid G]
+    [MulSemiringAction G B] (T : Finset (FixedPoints.subring B G)) (g : G) (t : B)
+    (ht : t ∈ T.map (Function.Embedding.subtype _)) :
+    g • t ∈ T.map (Function.Embedding.subtype _) := by
+  obtain ⟨u, hu, rfl⟩ := Finset.mem_map.mp ht
+  exact Finset.mem_map.mpr ⟨u, hu, (u.property g).symm⟩
+
 namespace TauCeti
 
 section FixedPointsEquiv

@@ -22,7 +22,7 @@ public section
 
 namespace TauCeti.Huber.Pair.Hom
 
-open ValuationSpectrum Topology Filter
+open ValuationSpectrum Topology
 
 variable {A : Type*} [CommRing A] [TopologicalSpace A] [IsTopologicalRing A]
   {B : Type*} [CommRing B] [TopologicalSpace B] [IsTopologicalRing B] [IsHuberRing B]
@@ -46,9 +46,9 @@ theorem isInducing_of_surjective_spaComap [IsTateRing A] [IsUniform A] {U : Pair
   refine IsTopologicalAddGroup.isInducing_iff_nhds_zero.mpr <| le_antisymm
     (map_zero f.toRingHom ▸ f.continuous_toRingHom.tendsto 0).le_comap ?_
   intro W hW
-  obtain ⟨D, hD, hDW⟩ := isBounded_iff.mp U.isRingOfIntegralElements.isBounded W hW
   obtain ⟨ϖ, hϖ⟩ := IsTateRing.exists_isPseudoUniformizer (A := A)
-  obtain ⟨n, hn⟩ := (hϖ.isTopologicallyNilpotent.eventually_mem hD).exists
+  obtain ⟨n, hn⟩ := U.isRingOfIntegralElements.isBounded.exists_pow_mul_subset
+    hϖ.isTopologicallyNilpotent hW
   let u := (hϖ.isUnit.pow n).unit
   refine Filter.mem_comap.mpr ⟨(fun y ↦ f.toRingHom (↑u⁻¹ : A) * y) ⁻¹' (V.plus : Set B),
     (V.isRingOfIntegralElements.isOpen.preimage
@@ -56,6 +56,6 @@ theorem isInducing_of_surjective_spaComap [IsTateRing A] [IsUniform A] {U : Pair
   have hx' : (↑u⁻¹ : A) * x ∈ U.plus := by
     rw [← f.comap_plus_of_surjective_spaComap hf, Subring.mem_comap, map_mul]
     exact hx
-  exact hDW ⟨(u : A), hn, _, hx', Units.mul_inv_cancel_left u x⟩
+  exact hn ⟨(u : A), rfl, _, hx', Units.mul_inv_cancel_left u x⟩
 
 end TauCeti.Huber.Pair.Hom

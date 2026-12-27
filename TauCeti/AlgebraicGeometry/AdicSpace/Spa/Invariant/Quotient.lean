@@ -42,6 +42,10 @@ invariants gives `Spa(A, A⁺) / G ≅ Spa(Aᴳ, A^{+G})`. Nothing is assumed ab
   fibres of `Spa(A, A⁺) → Spa(Aᴳ, A^{+G})` are the `G`-orbits.
 * `TauCeti.Huber.invariantPair.isOpenQuotientMap_spaComap_inclusion`: this map is surjective,
   open and a quotient map.
+* `TauCeti.Huber.invariantPair.range_spaComap_map` describes the image of an equivariant
+  morphism on invariant spectra as the image of its range in the orbit space.
+* `TauCeti.Huber.invariantPair.isEmbedding_spaComap_map` shows that equivariant embeddings
+  on spectra descend to embeddings on invariant spectra.
 * `TauCeti.Huber.invariantPair.spaComap_inclusion_preimage_rationalSubset`: the preimage of the
   rational subset `U(T / s)` of `Spa(Aᴳ, A^{+G})` is the rational subset `U(T / s)` of
   `Spa(A, A⁺)`, which is `G`-stable
@@ -186,6 +190,43 @@ theorem isOpenQuotientMap_spaComap_inclusion :
   Pair.Hom.isOpenQuotientMap_spaComap_of_isInvariant (G := G) (toRingHom_inclusion P)
     (by rw [Algebra.algebraMap_ofSubring]; exact IsInducing.subtypeVal)
     (comap_algebraMap_plus G P).le
+
+section Descent
+
+variable {G P} {B : Type*} [CommRing B] [TopologicalSpace B] [IsTopologicalRing B] [IsTateRing B]
+  [MulSemiringAction G B] [ContinuousConstSMul G B] {V : Pair B} [IsInvariantSubring G V.plus]
+  (f : P.Hom V) (hf : ∀ (g : G) (a : A), f.toRingHom (g • a) = g • f.toRingHom a)
+
+omit [IsInvariantSubring G P.plus] in
+/-- Passing to fixed pairs sends the image on spectra to its image in the orbit space. -/
+theorem range_spaComap_map :
+    Set.range (map G f hf).spaComap = (inclusion G P).spaComap '' Set.range f.spaComap := by
+  rw [← (isOpenQuotientMap_spaComap_inclusion G V).surjective.range_comp
+    (g := (map G f hf).spaComap), ← Pair.Hom.spaComap_comp, inclusion_comp_map,
+    Pair.Hom.spaComap_comp, Set.range_comp]
+
+/-- An equivariant morphism inducing an embedding on spectra still induces an embedding
+after taking fixed pairs. -/
+theorem isEmbedding_spaComap_map (he : IsEmbedding f.spaComap) :
+    IsEmbedding (map G f hf).spaComap := by
+  let φ : spa V.plus →ₑ[(@id G)] spa P.plus :=
+    { toFun := f.spaComap
+      map_smul' := f.spaComap_smul hf }
+  have h : (map G f hf).spaComap ∘ invariantSpectrumHomeomorph G V =
+      invariantSpectrumHomeomorph G P ∘ φ.orbitRelQuotientMap := by
+    funext x
+    induction x using Quotient.inductionOn with
+    | _ v =>
+      simp only [Function.comp_apply, invariantSpectrumHomeomorph_mk,
+        MulActionHom.orbitRelQuotientMap_mk]
+      have hs := congrArg Pair.Hom.spaComap (inclusion_comp_map f hf)
+      simp only [Pair.Hom.spaComap_comp] at hs
+      exact congrFun hs v
+  rw [← (invariantSpectrumHomeomorph G V).isEmbedding_comp_iff, h]
+  exact (invariantSpectrumHomeomorph G P).isEmbedding.comp
+    (φ.isEmbedding_orbitRelQuotientMap he Function.surjective_id)
+
+end Descent
 
 omit [IsInvariantSubring G P.plus] in
 /-- **Rational subsets of `Spa(Aᴳ, A^{+G})` pull back to rational subsets.** The preimage of the

@@ -40,8 +40,7 @@ variable {M : Type*} [Monoid M] [MulSemiringAction M A] [ContinuousConstSMul M A
   (hs : ∀ g : M, g • s = s) (hT : ∀ (g : M) (t : A), t ∈ T → g • t ∈ T)
 
 /-- The action on `A⟨T/s⟩` by base change along the operators on `A`.
-Pull back the action of ring endomorphisms using `MulSemiringAction.compHom` to obtain
-the corresponding action instance. -/
+Use `ratLocMulSemiringAction` for the corresponding action instance. -/
 def ratLocAction : M →* (ratLoc P T s hden →+* ratLoc P T s hden) where
   toFun g := P.completionLocMap T s _ hden P (MulSemiringAction.toRingHom M A g)
     (continuous_const_smul g).continuousAt T s _ hden (hs g) (hT g)
@@ -82,6 +81,33 @@ theorem ratLocAction_algebraMap (g : M) (a : A) :
     (MulSemiringAction.toRingHom M A g) (continuous_const_smul g).continuousAt T s _ hden
     (hs g) (hT g)) a
 
+/-- The induced monoid action on the completed rational localization. -/
+abbrev ratLocMulSemiringAction : MulSemiringAction M (ratLoc P T s hden) :=
+  MulSemiringAction.compHom (ratLoc P T s hden) (ratLocAction hden hs hT)
+
+/-- Scalar multiplication on the localization applies the corresponding base-change operator. -/
+theorem ratLocAction_smul (g : M) (x : ratLoc P T s hden) :
+    letI := ratLocMulSemiringAction hden hs hT
+    g • x = ratLocAction hden hs hT g x :=
+  (rfl)
+
+/-- The localization map intertwines the scalar actions. -/
+@[simp]
+theorem smul_algebraMap_ratLoc (g : M) (a : A) :
+    letI := ratLocMulSemiringAction hden hs hT
+    g • algebraMap A (ratLoc P T s hden) a = algebraMap A _ (g • a) := by
+  let _ := ratLocMulSemiringAction hden hs hT
+  rw [ratLocAction_smul hden hs hT, ratLocAction_algebraMap]
+
+/-- Each scalar acts continuously on the localization. -/
+theorem continuousConstSMul_ratLoc :
+    letI := ratLocMulSemiringAction hden hs hT
+    ContinuousConstSMul M (ratLoc P T s hden) := by
+  let _ := ratLocMulSemiringAction hden hs hT
+  refine ⟨fun g ↦ ?_⟩
+  simp only [ratLocAction_smul hden hs hT]
+  exact continuous_ratLocAction hden hs hT g
+
 /-- A continuous endomorphism extending the action of `g` is the induced operator. -/
 theorem eq_ratLocAction (g : M) (f : ratLoc P T s hden →+* ratLoc P T s hden)
     (hf : Continuous f) (he : ∀ a : A, f (algebraMap A _ a) = algebraMap A _ (g • a)) :
@@ -106,9 +132,9 @@ theorem ratLocAction_eq_id_iff (g : M) :
 /-- The extended action preserves the ring of integral elements of the rational pair. -/
 theorem isInvariantSubring_ratLocAction [IsHuberRing A] (U : Pair A)
     [IsInvariantSubring M U.plus] (hP : P.ringOfDefinition ≤ U.plus) :
-    letI := MulSemiringAction.compHom (ratLoc P T s hden) (ratLocAction hden hs hT)
+    letI := ratLocMulSemiringAction hden hs hT
     IsInvariantSubring M (P.rationalLocalizationPair U hP T s _ hden).plus := by
-  let _ := MulSemiringAction.compHom (ratLoc P T s hden) (ratLocAction hden hs hT)
+  let _ := ratLocMulSemiringAction hden hs hT
   refine ⟨?_⟩
   intro g x hx
   let f : U.Hom U :=
@@ -118,6 +144,7 @@ theorem isInvariantSubring_ratLocAction [IsHuberRing A] (U : Pair A)
   have h := (P.completionLocPairMap U hP T s _ hden P U hP f T s _ hden
     (hs g) (hT g)).map_mem_plus x hx
   rw [P.toRingHom_completionLocPairMap U hP T s _ hden P U hP f T s _ hden (hs g) (hT g)] at h
+  rw [ratLocAction_smul hden hs hT, ratLocAction_apply]
   exact h
 
 -- A trivial action extends trivially, without any restriction on the monoid.
