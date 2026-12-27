@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicTopology.ClassifyingSpace.Category.Basic
+public import TauCeti.AlgebraicTopology.ClassifyingSpace.Category.Homotopy
 public import TauCeti.AlgebraicTopology.SimplicialSet.Nerve.Op
 public import TauCeti.AlgebraicTopology.SimplicialSet.Realization.Op
+public import TauCeti.Topology.Homotopy.HomotopyGroup.WeakHomotopyEquivalence
+import TauCeti.AlgebraicTopology.ClassifyingSpace.Category.Prod
 
 /-!
 # The classifying space of the opposite category
@@ -23,7 +25,11 @@ the reversed string with the reversed coordinates (`SSet.toTopOpIso`). No functo
 * sends the edge path of `f.op` to the edge path of `f` traversed backwards
   (`classifyingSpace.opHomeomorph_edge`, `classifyingSpace.opHomeomorph_symm_edge`);
 * is natural in functors: it intertwines `B(F.op)` with `BF`
-  (`classifyingSpace.opHomeomorph_classifyingSpaceMap_op`).
+  (`classifyingSpace.opHomeomorph_classifyingSpaceMap_op`), so `B(F.op)` is a weak homotopy
+  equivalence exactly when `BF` is
+  (`CategoryTheory.Functor.isWeakHomotopyEquivalence_classifyingSpaceMap_op_iff`);
+* reverses the homotopy induced by a natural transformation
+  (`classifyingSpace.opHomeomorph_classifyingSpaceHomotopy_op`).
 
 This lets statements about classifying spaces proved for one variance, such as the contractibility
 of comma categories over an object, be transported to the dual variance.
@@ -37,7 +43,7 @@ of comma categories over an object, be transported to the dual variance.
 
 public section
 
-open CategoryTheory Opposite Simplicial Convexity
+open CategoryTheory Opposite Simplicial Convexity unitInterval
 
 universe v u
 
@@ -133,5 +139,97 @@ lemma opHomeomorph_classifyingSpaceMap_op (F : C ⥤ D) (p : classifyingSpace C�
     opHomeomorph D (F.op.classifyingSpaceMap p) = F.classifyingSpaceMap (opHomeomorph C p) := by
   simp only [opHomeomorph_apply, ← ConcreteCategory.comp_apply, Category.assoc,
     ← SSet.toTopOpIso_hom_naturality, ← SSet.toTop.map_comp_assoc, nerve.opIso_hom_naturality]
+
+/-- The opposite of a functor `F` induces a weak homotopy equivalence of classifying spaces if and
+only if `F` does. -/
+lemma _root_.CategoryTheory.Functor.isWeakHomotopyEquivalence_classifyingSpaceMap_op_iff
+    (F : C ⥤ D) : F.op.classifyingSpaceMap.hom.IsWeakHomotopyEquivalence ↔
+      F.classifyingSpaceMap.hom.IsWeakHomotopyEquivalence := by
+  rw [← (opHomeomorph D).isWeakHomotopyEquivalence.postcomp_iff,
+    ← (opHomeomorph C).isWeakHomotopyEquivalence.precomp_iff]
+  exact iff_of_eq (congrArg _ (ContinuousMap.ext (opHomeomorph_classifyingSpaceMap_op F)))
+
+section Slide
+
+variable (C) {W : Type u} [Category.{v} W] {w w' : W}
+
+/-- An arrow `h : w ⟶ w'` of `W` gives a transformation between the inclusions of `C` in `W × C` as
+the slices at `w` and at `w'`. -/
+private def slideTransformation (h : w ⟶ w') : Prod.sectR w C ⟶ Prod.sectR w' C where
+  app c := (h, 𝟙 c)
+
+/-- Every transformation between functors out of `C` is obtained from the transformation given by an
+arrow of a category `W`, by a functor out of `W × C`. We take for `W` the ordered category `0 < 1`,
+lifted to the universes of `C`. -/
+private lemma exists_eq_whiskerRight_slide {F G : C ⥤ D} (η : F ⟶ G) :
+    ∃ (W : Type u) (_ : Category.{v} W) (w w' : W) (h : w ⟶ w') (H : W × C ⥤ D)
+      (hF : Prod.sectR w C ⋙ H = F) (hG : Prod.sectR w' C ⋙ H = G),
+      η = eqToHom hF.symm ≫ Functor.whiskerRight (slideTransformation C h) H ≫ eqToHom hG := by
+  let _ : Category (ULift.{u} (Fin 2)) := uliftCategory (Fin 2)
+  let R : ULiftHom.{v} (ULift.{u} (Fin 2)) ⥤ Fin 2 := ULiftHom.down ⋙ ULift.downFunctor
+  let H : ULiftHom.{v} (ULift.{u} (Fin 2)) × C ⥤ D :=
+    Functor.uncurry.obj (R ⋙ ComposableArrows.mk₁ η)
+  let w (i : Fin 2) : ULiftHom.{v} (ULift.{u} (Fin 2)) := ULiftHom.objUp ⟨i⟩
+  let h : w 0 ⟶ w 1 := ULiftHom.up.map (ULift.upFunctor.map (homOfLE (by simp)))
+  -- `H` sends `(w 0, X)` to `F.obj X` and `(w 1, X)` to `G.obj X` by definition, and is given on
+  -- morphisms by the components of `𝟙 F`, `η` and `𝟙 G`.
+  have hF : Prod.sectR (w 0) C ⋙ H = F :=
+    CategoryTheory.Functor.ext (fun _ ↦ rfl) fun X Y f ↦ by
+      change (𝟙 F : F ⟶ F).app X ≫ F.map f = 𝟙 _ ≫ F.map f ≫ 𝟙 _
+      simp
+  have hG : Prod.sectR (w 1) C ⋙ H = G :=
+    CategoryTheory.Functor.ext (fun _ ↦ rfl) fun X Y f ↦ by
+      change (𝟙 G : G ⟶ G).app X ≫ G.map f = 𝟙 _ ≫ G.map f ≫ 𝟙 _
+      simp
+  refine ⟨_, inferInstance, w 0, w 1, h, H, hF, hG, ?_⟩
+  ext c
+  rw [NatTrans.comp_app, NatTrans.comp_app, eqToHom_app, eqToHom_app]
+  change _ = 𝟙 _ ≫ (η.app c ≫ G.map (𝟙 c)) ≫ 𝟙 _
+  simp
+
+/-- The homotopy of the transformation given by an arrow of `W` is reversed by passing to opposite
+categories. Points of `B(W × C)` are determined by their projections to `BW`, where the homotopy
+traces the edge path of the arrow, and to `BC`, where it is constant. -/
+private lemma opHomeomorph_slide (h : w ⟶ w') (t : I) (p : classifyingSpace Cᵒᵖ) :
+    opHomeomorph (W × C) ((NatTrans.op (slideTransformation C h)).classifyingSpaceHomotopy (t, p)) =
+      (slideTransformation C h).classifyingSpaceHomotopy (σ t, opHomeomorph C p) := by
+  apply (prodMap_bijective (C := W) (D := C)).injective
+  simp only [prodMap_apply, mapOfFunctor_eq_classifyingSpaceMap]
+  refine Prod.ext_iff.2 ⟨?_, ?_⟩
+  · -- The first components of the transformation are `h`, and the second ones are identities.
+    have hfst : Functor.whiskerRight (slideTransformation C h) (CategoryTheory.Prod.fst W C) =
+        (Functor.const C).map h := rfl
+    refine (opHomeomorph_classifyingSpaceMap_op _ _).symm.trans ?_
+    rw [← NatTrans.classifyingSpaceHomotopy_whiskerRight_apply,
+      ← NatTrans.classifyingSpaceHomotopy_whiskerRight_apply, hfst]
+    refine (congrArg _ (NatTrans.classifyingSpaceHomotopy_const_map_apply h.op t p)).trans ?_
+    refine (opHomeomorph_edge h t).trans ?_
+    exact (NatTrans.classifyingSpaceHomotopy_const_map_apply h (σ t) (opHomeomorph C p)).symm
+  · have hsnd : Functor.whiskerRight (slideTransformation C h) (CategoryTheory.Prod.snd W C) =
+        𝟙 (𝟭 C) := rfl
+    have hsnd' : Functor.whiskerRight (NatTrans.op (slideTransformation C h))
+        (CategoryTheory.Prod.snd W C).op = 𝟙 (𝟭 Cᵒᵖ) := rfl
+    refine (opHomeomorph_classifyingSpaceMap_op _ _).symm.trans ?_
+    refine .trans ?_ (NatTrans.classifyingSpaceHomotopy_whiskerRight_apply _ _ _ _)
+    rw [← NatTrans.classifyingSpaceHomotopy_whiskerRight_apply, hsnd, hsnd']
+    refine (congrArg (opHomeomorph C) (DFunLike.congr_fun
+      (NatTrans.classifyingSpaceHomotopy_id (𝟭 Cᵒᵖ)) (t, p))).trans <| .trans ?_
+      (DFunLike.congr_fun (NatTrans.classifyingSpaceHomotopy_id (𝟭 C)) (σ t, _)).symm
+    simp
+
+end Slide
+
+/-- The homeomorphisms `B(Cᵒᵖ) ≃ₜ BC` carry the homotopy induced by the opposite `NatTrans.op η` of
+a natural transformation to the homotopy induced by `η`, traversed backwards. -/
+lemma opHomeomorph_classifyingSpaceHomotopy_op {F G : C ⥤ D} (η : F ⟶ G) (t : I)
+    (p : classifyingSpace Cᵒᵖ) :
+    opHomeomorph D ((NatTrans.op η).classifyingSpaceHomotopy (t, p)) =
+      η.classifyingSpaceHomotopy (σ t, opHomeomorph C p) := by
+  obtain ⟨W, _, w, w', h, H, rfl, rfl, rfl⟩ := exists_eq_whiskerRight_slide C η
+  simp only [eqToHom_refl, Category.id_comp, Category.comp_id]
+  rw [NatTrans.classifyingSpaceHomotopy_whiskerRight_apply, ← opHomeomorph_slide,
+    ← opHomeomorph_classifyingSpaceMap_op, ← NatTrans.classifyingSpaceHomotopy_whiskerRight_apply]
+  -- Whiskering commutes with passing to opposites, by definition.
+  rfl
 
 end TauCeti.CategoryTheory.classifyingSpace

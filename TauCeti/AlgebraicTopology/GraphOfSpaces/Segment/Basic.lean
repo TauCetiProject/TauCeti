@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicTopology.GraphOfSpaces.TotalSpace
 public import TauCeti.Topology.Homotopy.MappingCylinder
 public import Mathlib.Topology.Category.TopCat.Limits.Basic
 public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.IsPullback.Defs
+import TauCeti.AlgebraicTopology.GraphOfSpaces.PointSet
 
 /-!
 # The double mapping cylinder of a span
@@ -17,6 +18,11 @@ For continuous maps `f : C(C₀, A)` and `g : C(C₀, B)`, the total space over 
 the pushout of `f` and the free-end inclusion of `C₀` into `MappingCylinder g`. The two
 pushout legs are the inclusion of `A` and the map on the cylinder and target of `g`.
 In `TopCat`, the span uses universe lifts of `C₀` and `A` to the universe of `MappingCylinder g`.
+
+The inclusions of `A` and `B` are closed embeddings (`TauCeti.GraphOfSpaces.segmentInl`,
+`TauCeti.GraphOfSpaces.segmentInr`), every slice of the cylinder at an interior height is a copy of
+`C₀` (`TauCeti.GraphOfSpaces.isEmbedding_segment_cylinder_false`), and these pieces cover the double
+mapping cylinder (`TauCeti.GraphOfSpaces.segment_ind`).
 -/
 
 public section
@@ -49,6 +55,49 @@ variable {A B : Type u} {C₀ : Type v}
   have h := ((segment f g).cylinder_rev true p.1 p.2).symm
   erw [segment_edgeCast_apply] at h
   exact h
+
+/-- The inclusion of the first vertex space `A` into the double mapping cylinder. -/
+def segmentInl : C(A, (segment f g).TotalSpace) := (segment f g).vertexIncl false
+
+/-- The inclusion of the second vertex space `B` into the double mapping cylinder. -/
+def segmentInr : C(B, (segment f g).TotalSpace) := (segment f g).vertexIncl true
+
+@[simp] theorem segmentInl_apply (a : A) :
+    segmentInl f g a = (segment f g).vertexIncl false a := (rfl)
+
+@[simp] theorem segmentInr_apply (b : B) :
+    segmentInr f g b = (segment f g).vertexIncl true b := (rfl)
+
+/-- The first vertex space `A` is embedded in the double mapping cylinder as a closed subspace. -/
+theorem isClosedEmbedding_segmentInl : IsClosedEmbedding (segmentInl f g) :=
+  isClosedEmbedding_vertexIncl (X := segment f g) false
+
+/-- The second vertex space `B` is embedded in the double mapping cylinder as a closed subspace. -/
+theorem isClosedEmbedding_segmentInr : IsClosedEmbedding (segmentInr f g) :=
+  isClosedEmbedding_vertexIncl (X := segment f g) true
+
+/-- The slice of the double mapping cylinder at a height strictly between `0` and `1` is a copy of
+`C₀`. -/
+theorem isEmbedding_segment_cylinder_false {t : I} (h₀ : 0 < t) (h₁ : t < 1) :
+    IsEmbedding fun c : C₀ ↦ (segment f g).cylinder false (c, t) := by
+  have h : (fun c : C₀ ↦ (segment f g).cylinder false (c, t)) =
+      (segment f g).openCylinder false ∘ fun c ↦ (c, ⟨t, h₀, h₁⟩) :=
+    funext fun c ↦ (openCylinder_apply (segment f g) false (c, ⟨t, h₀, h₁⟩)).symm
+  rw [h]
+  exact (isOpenEmbedding_openCylinder (X := segment f g) false).isEmbedding.comp
+    (isEmbedding_prodMkLeft (⟨t, h₀, h₁⟩ : Set.Ioo (0 : I) 1))
+
+/-- To prove a statement about the points of the double mapping cylinder, it is enough to prove it
+on the two vertex spaces and on the forward cylinder. -/
+@[elab_as_elim]
+theorem segment_ind {motive : (segment f g).TotalSpace → Prop}
+    (inl : ∀ a : A, motive ((segment f g).vertexIncl false a))
+    (inr : ∀ b : B, motive ((segment f g).vertexIncl true b))
+    (cylinder : ∀ x : C₀ × I, motive ((segment f g).cylinder false x))
+    (x : (segment f g).TotalSpace) : motive x := by
+  induction x using TotalSpace.ind with
+  | vertex v p => cases v; exacts [inl p, inr p]
+  | edge e p => cases e; exacts [cylinder p, segment_cylinder_true f g p ▸ cylinder _]
 
 /-- The map from the mapping cylinder of `g` into the total space, carrying the free end
 to its image under `f` in the first vertex space. -/

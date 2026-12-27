@@ -381,6 +381,14 @@ theorem isHomotopyCartesian_symm_iff (hcomm : p.comp α = h.comp p') :
     IsHomotopyCartesian hcomm.symm ↔ IsHomotopyCartesian hcomm :=
   ⟨IsHomotopyCartesian.symm, IsHomotopyCartesian.symm⟩
 
+/-- Being homotopy-cartesian depends only on the maps of a square, so horizontal maps may be
+replaced by equal ones. -/
+theorem IsHomotopyCartesian.congr_horiz {hcomm : p.comp α = h.comp p'}
+    (hcart : IsHomotopyCartesian hcomm) {α₁ : C(E', E)} {h₁ : C(B', B)} (hα : α = α₁) (hh : h = h₁)
+    (hcomm₁ : p.comp α₁ = h₁.comp p') : IsHomotopyCartesian hcomm₁ := by
+  subst hα hh
+  exact hcart
+
 /-- When the bottom map `h` of a strictly commuting square is a weak homotopy equivalence, the
 square is homotopy-cartesian if and only if the top map `α` is a weak homotopy equivalence. -/
 theorem isHomotopyCartesian_iff_top_of_bot (hcomm : p.comp α = h.comp p')

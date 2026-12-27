@@ -10,6 +10,7 @@ public import Mathlib.AlgebraicTopology.SimplicialSet.Finite
 public import Mathlib.AlgebraicTopology.SimplicialSet.Nonempty
 public import Mathlib.SetTheory.Cardinal.Finite
 import Mathlib.AlgebraicTopology.SimplicialSet.Skeleton
+import Mathlib.CategoryTheory.Adhesive.Basic
 import TauCeti.AlgebraicTopology.SimplicialSet.StdSimplex
 import TauCeti.CategoryTheory.Subfunctor.Pushout
 
@@ -26,6 +27,10 @@ Lurie's *Higher Topos Theory*, Corollary 4.4.2.4. The proof uses Mathlib's
 For a finite simplicial set, removing simplices of top dimension one at a time gives an induction
 principle, `SSet.induction_of_finite`: a property which holds for empty simplicial sets and is
 preserved by attaching a simplex along its boundary holds for all finite simplicial sets.
+
+To prove a property of a map `q : Y ⟶ K` by this induction one also needs that `Y` is built from the
+base changes of `q` to the parts of `K`. This is `SSet.exists_isPushout_of_isPullback`: simplicial
+sets form an adhesive category, so pushouts along monomorphisms are stable under base change.
 -/
 
 public section
@@ -181,5 +186,20 @@ theorem induction_of_finite {motive : SSet.{u} → Prop}
               (K.mem_degenerate_iff_notMem_nonDegenerate x).2 (fun hx ↦ hn ⟨⟨x, hx⟩⟩)
           · exact K.degenerate_eq_univ_of_hasDimensionLT (n + 1) i hi
         exact ih K this
+
+/-- **Base change of a cell attachment.** Let `sq` be a pushout square of simplicial sets with
+corner `K`, along a monomorphism `g : A ⟶ D`, and let `q : Y ⟶ K`. If `YB`, `YD` and `YA` are the
+base changes of `Y` to the other three corners, where `YA` is formed from `YB`, then `YA ⟶ YD` is a
+monomorphism and a base change of `g`, and `Y` is the pushout of `YB` and `YD` along `YA`. -/
+theorem exists_isPushout_of_isPullback {A B D K Y YA YB YD : SSet.{u}}
+    {t : A ⟶ B} {g : A ⟶ D} {i : B ⟶ K} {b : D ⟶ K} (sq : IsPushout t g i b) [Mono g]
+    {q : Y ⟶ K} {i' : YB ⟶ Y} {qB : YB ⟶ B} {b' : YD ⟶ Y} {qD : YD ⟶ D}
+    {t' : YA ⟶ YB} {qA : YA ⟶ A}
+    (pB : IsPullback i' qB q i) (pD : IsPullback b' qD q b) (pA : IsPullback t' qA qB t) :
+    ∃ g' : YA ⟶ YD, Mono g' ∧ IsPullback g' qA qD g ∧ IsPushout t' g' i' b' := by
+  have h : IsPullback (t' ≫ i') qA q (g ≫ b) := sq.w ▸ pA.paste_horiz pB
+  have pg := h.of_right' pD
+  exact ⟨_, (MorphismProperty.monomorphisms SSet.{u}).of_isPullback pg.flip (.infer_property g),
+    pg, (Adhesive.van_kampen' sq _ _ _ _ _ _ _ _ pA pg ⟨pB.w⟩ ⟨pD.w⟩ ⟨by simp⟩).2 ⟨pB, pD⟩⟩
 
 end SSet

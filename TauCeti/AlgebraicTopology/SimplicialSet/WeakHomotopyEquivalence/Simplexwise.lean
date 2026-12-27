@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.SimplicialSet.WeakEquivalence
-import Mathlib.CategoryTheory.Adhesive.Basic
 import TauCeti.AlgebraicTopology.SimplicialSet.CellAttachment
 import TauCeti.AlgebraicTopology.SimplicialSet.Realization.FilteredColimit
 import TauCeti.AlgebraicTopology.SimplicialSet.Subcomplex
@@ -58,22 +57,11 @@ private lemma weakEquivalence_snd_of_finite
       (isInitialOfNotNonempty hK) (pullback.snd p s)
     infer_instance
   | @of_isPushout n A K t i b sq hbdry hA =>
-    have hs : ∂Δ[n].ι ≫ b ≫ s = t ≫ i ≫ s := by rw [← Category.assoc, ← sq.w, Category.assoc]
-    have h : IsPullback (pullback.fst p (t ≫ i ≫ s)) (pullback.snd p (t ≫ i ≫ s)) p
-        (∂Δ[n].ι ≫ b ≫ s) := by
-      rw [hs]
-      exact .of_hasPullback _ _
-    -- For each map `v` of the square `sq`, the base changes of `p` along the restrictions of `s` to
-    -- the source and to the target of `v` form a pullback square over `v`.
+    -- The base changes of `p` along the restrictions of `s` form a pushout square over `sq`.
     have pt := (IsPullback.of_hasPullback p (t ≫ i ≫ s)).of_right' (.of_hasPullback p (i ≫ s))
-    have pι := h.of_right' (.of_hasPullback p (b ≫ s))
     have pi := (IsPullback.of_hasPullback p (i ≫ s)).of_right' (.of_hasPullback p s)
     have pb := (IsPullback.of_hasPullback p (b ≫ s)).of_right' (.of_hasPullback p s)
-    -- The base change of the pushout square along `p` is a pushout square.
-    have sq' := (Adhesive.van_kampen' sq _ _ _ _ _ _ _ _ pt pι ⟨pi.w⟩ ⟨pb.w⟩
-      ⟨by ext1 <;> simp [sq.w]⟩).2 ⟨pi, pb⟩
-    have := (MorphismProperty.monomorphisms SSet.{u}).of_isPullback pι.flip (.infer_property _)
-    rw [MorphismProperty.monomorphisms.iff] at this
+    obtain ⟨g, _, pι, sq'⟩ := exists_isPushout_of_isPullback sq pi pb pt
     have := hbdry (t ≫ i ≫ s)
     have := hA (i ≫ s)
     have := hp (b ≫ s)

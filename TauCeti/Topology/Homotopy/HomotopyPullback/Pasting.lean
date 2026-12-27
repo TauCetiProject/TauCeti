@@ -5,7 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Topology.ContinuousMap.CodRestrict
+public import TauCeti.Topology.ContinuousMap.RestrictPreimage
 public import TauCeti.Topology.Homotopy.HomotopyPullback.Cartesian
+import TauCeti.Topology.Homotopy.HomotopyPullback.Contractible
+import TauCeti.Topology.UnitInterval.Contractible
 
 /-!
 # Pasting homotopy-cartesian squares
@@ -21,7 +25,16 @@ top of each other, where it is the lower square that has to be homotopy-cartesia
 
 The hypothesis on the right-hand square cannot be exchanged for one on the left-hand square: if
 `E''` and `B''` are empty, the left-hand square and the rectangle are homotopy-cartesian whatever
-the right-hand square is.
+the right-hand square is. It can be exchanged if `h'` meets every path component of `B'`, because
+homotopy-cartesian squares are detected on homotopy fibres
+(`TauCeti.isHomotopyCartesian_of_forall_exists_paste_horiz`). This is the case if both horizontal
+maps of the left-hand square are weak homotopy equivalences
+(`TauCeti.isHomotopyCartesian_paste_horiz_iff_of_isWeakHomotopyEquivalence`). It follows that being
+homotopy-cartesian is invariant under homotopies of commutative squares
+(`TauCeti.isHomotopyCartesian_iff_of_homotopy`). In particular, the square of the restrictions of a
+map to the preimages of two subsets of the target may be replaced by a square of weakly equivalent
+spaces, provided that the latter commutes up to compatible homotopies with the inclusions
+(`TauCeti.isHomotopyCartesian_restrictPreimage_comp_inclusion_iff_of_homotopy`).
 
 The theorems are stated for homotopy-commutative squares, for strictly commutative squares of
 continuous maps, and for commutative squares in `TopCat`. The spaces may lie in different universes
@@ -38,7 +51,7 @@ public section
 
 open CategoryTheory
 
-universe u
+universe u v w
 
 /-! ### Homotopy-commutative squares -/
 
@@ -97,6 +110,30 @@ theorem paste_vert {T : (p.comp α).Homotopy (h.comp p')} (hT : T.IsHomotopyCart
   (hS.paste_vert_iff T).2 hT
 
 end Vert
+
+end ContinuousMap.Homotopy.IsHomotopyCartesian
+
+/-! ### Cancelling the left-hand square -/
+
+namespace ContinuousMap.Homotopy.IsHomotopyCartesian
+
+/-- If the left-hand square `L` is homotopy-cartesian, the rectangle induces a weak homotopy
+equivalence on homotopy fibres over `b : B''` if and only if the right-hand square `R` induces one
+over `h' b`. -/
+theorem isWeakHomotopyEquivalence_mappingPathFiberSqMap_pasteHoriz_iff
+    {E E' E'' B B' B'' : Type*} [TopologicalSpace E] [TopologicalSpace E']
+    [TopologicalSpace E''] [TopologicalSpace B] [TopologicalSpace B'] [TopologicalSpace B'']
+    {α' : C(E'', E')} {α : C(E', E)} {p'' : C(E'', B'')} {p' : C(E', B')} {p : C(E, B)}
+    {h' : C(B'', B')} {h : C(B', B)}
+    {L : (p'.comp α').Homotopy (h'.comp p'')} (hL : L.IsHomotopyCartesian)
+    (R : (p.comp α).Homotopy (h.comp p')) (b : B'') :
+    ((L.pasteHoriz R).mappingPathFiberSqMap b).IsWeakHomotopyEquivalence ↔
+      (R.mappingPathFiberSqMap (h' b)).IsWeakHomotopyEquivalence := by
+  have hcomp : ((L.pasteHoriz R).mappingPathFiberSqMap b).Homotopic
+      ((R.mappingPathFiberSqMap (h' b)).comp (L.mappingPathFiberSqMap b)) :=
+    (mappingPathFiberSqMap_pasteHoriz_homotopicWith L R b).map HomotopyWith.toHomotopy
+  rw [← ((isHomotopyCartesian_iff_forall_mappingPathFiber L).1 hL b).precomp_iff]
+  exact ⟨fun hf ↦ hf.of_homotopic hcomp, fun hf ↦ hf.of_homotopic hcomp.symm⟩
 
 end ContinuousMap.Homotopy.IsHomotopyCartesian
 
@@ -174,6 +211,153 @@ theorem paste_vert {hT : p.comp α = h.comp p'} (hcartT : IsHomotopyCartesian hT
 end Vert
 
 end TauCeti.IsHomotopyCartesian
+
+namespace TauCeti
+
+variable {E E' B B' : Type*} [TopologicalSpace E] [TopologicalSpace E']
+  [TopologicalSpace B] [TopologicalSpace B'] {α : C(E', E)} {p' : C(E', B')} {p : C(E, B)}
+  {h : C(B', B)}
+
+/-- **Local recognition of homotopy-cartesian squares.** Suppose that every point `b'` of `B'` is
+joined by a path to a point in the image of a map `h' : B'' → B'` which is the bottom of a
+homotopy-cartesian square over `p'`, and that the rectangle obtained by pasting this square to the
+given one is homotopy-cartesian. Then the given square is homotopy-cartesian. -/
+theorem isHomotopyCartesian_of_forall_exists_paste_horiz (hR : p.comp α = h.comp p')
+    (H : ∀ b' : B', ∃ (E'' : Type v) (B'' : Type w) (_ : TopologicalSpace E'')
+      (_ : TopologicalSpace B'') (α' : C(E'', E')) (p'' : C(E'', B'')) (h' : C(B'', B'))
+      (hL : p'.comp α' = h'.comp p''),
+      IsHomotopyCartesian hL ∧ IsHomotopyCartesian (ContinuousMap.comp_eq_comp_horiz hL hR) ∧
+        ∃ b'', Joined (h' b'') b') : IsHomotopyCartesian hR := by
+  rw [isHomotopyCartesian_iff_homotopy,
+    ContinuousMap.Homotopy.isHomotopyCartesian_iff_forall_mappingPathFiber]
+  intro b'
+  obtain ⟨E'', B'', _, _, α', p'', h', hL, hcartL, hcart, b'', hb⟩ := H b'
+  rw [isHomotopyCartesian_iff_homotopy] at hcartL hcart
+  rw [← ContinuousMap.Homotopy.refl_cast_pasteHoriz_refl_cast hL hR,
+    ContinuousMap.Homotopy.isHomotopyCartesian_iff_forall_mappingPathFiber] at hcart
+  exact (ContinuousMap.Homotopy.isWeakHomotopyEquivalence_mappingPathFiberSqMap_iff_of_joined
+    _ hb).1 ((hcartL.isWeakHomotopyEquivalence_mappingPathFiberSqMap_pasteHoriz_iff _ b'').1
+      (hcart b''))
+
+/-- If the horizontal maps `α'` and `h'` of the left-hand square are weak homotopy equivalences, the
+rectangle is homotopy-cartesian if and only if the right-hand square is. -/
+theorem isHomotopyCartesian_paste_horiz_iff_of_isWeakHomotopyEquivalence
+    {E'' : Type v} {B'' : Type w} [TopologicalSpace E''] [TopologicalSpace B'']
+    {α' : C(E'', E')} {p'' : C(E'', B'')} {h' : C(B'', B')} (hL : p'.comp α' = h'.comp p'')
+    (hR : p.comp α = h.comp p') (hα' : α'.IsWeakHomotopyEquivalence)
+    (hh' : h'.IsWeakHomotopyEquivalence) :
+    IsHomotopyCartesian (ContinuousMap.comp_eq_comp_horiz hL hR) ↔ IsHomotopyCartesian hR := by
+  have hcartL := (isHomotopyCartesian_iff_top_of_bot hL hh').2 hα'
+  refine ⟨fun H ↦ isHomotopyCartesian_of_forall_exists_paste_horiz hR fun b' ↦ ?_,
+    fun H ↦ hcartL.paste_horiz H⟩
+  exact ⟨E'', B'', _, _, α', p'', h', hL, hcartL, H, hh'.exists_joined b'⟩
+
+/-- **Homotopy invariance of homotopy-cartesian squares.** Let `F` and `G` be homotopies of the top
+and of the bottom map of a commutative square which are compatible with the vertical maps. The
+square at time `0` is homotopy-cartesian if and only if the square at time `1` is. -/
+theorem isHomotopyCartesian_iff_of_homotopy {α₀ α₁ : C(E', E)} {h₀ h₁ : C(B', B)}
+    (F : α₀.Homotopy α₁) (G : h₀.Homotopy h₁) (hFG : ∀ x, p (F x) = G (x.1, p' x.2))
+    (hR₀ : p.comp α₀ = h₀.comp p') (hR₁ : p.comp α₁ = h₁.comp p') :
+    IsHomotopyCartesian hR₀ ↔ IsHomotopyCartesian hR₁ := by
+  -- Both squares are restrictions of the square of `F` and `G`.
+  have hR : p.comp F.toContinuousMap =
+      G.toContinuousMap.comp ((ContinuousMap.id unitInterval).prodMap p') :=
+    ContinuousMap.ext hFG
+  have key (t : unitInterval) {α : C(E', E)} {h : C(B', B)} (hα : ∀ x, F (t, x) = α x)
+      (hh : ∀ b, G (t, b) = h b) (hcomm : p.comp α = h.comp p') :
+      IsHomotopyCartesian hcomm ↔ IsHomotopyCartesian hR := by
+    obtain rfl : F.toContinuousMap.comp ((ContinuousMap.const E' t).prodMk (.id E')) = α :=
+      ContinuousMap.ext hα
+    obtain rfl : G.toContinuousMap.comp ((ContinuousMap.const B' t).prodMk (.id B')) = h :=
+      ContinuousMap.ext hh
+    exact isHomotopyCartesian_paste_horiz_iff_of_isWeakHomotopyEquivalence
+      (p' := (ContinuousMap.id unitInterval).prodMap p') (p'' := p') rfl hR
+      (ContinuousMap.isWeakHomotopyEquivalence_const_prodMk_id t)
+      (ContinuousMap.isWeakHomotopyEquivalence_const_prodMk_id t)
+  exact (key 0 F.apply_zero G.apply_zero hR₀).trans (key 1 F.apply_one G.apply_one hR₁).symm
+
+/-! ### Restrictions to subsets of the base -/
+
+section RestrictPreimage
+
+open Set Topology
+
+variable {D D' C C' M M' : Type*} [TopologicalSpace D] [TopologicalSpace D']
+  [TopologicalSpace C] [TopologicalSpace C'] [TopologicalSpace M] [TopologicalSpace M']
+  {q : C(D, D')} {φ : C(M, M')} {ψ : C(C, C')} {f : C(C, M)} {f' : C(C', M')}
+  {ι : C(M, D)} {ι' : C(M', D')} {c : C(C, D)} {c' : C(C', D')}
+
+/-- If `ι' : M' → W` and `ι : M → q⁻¹(W)` are weak homotopy equivalences, the square which they form
+over the restriction of `q` to `W` is homotopy-cartesian. -/
+private theorem exists_isHomotopyCartesian_codRestrict (hι : q.comp ι = ι'.comp φ) {W : Set D'}
+    (hιW : ∀ m, ι m ∈ q ⁻¹' W) (hιW' : ∀ m, ι' m ∈ W)
+    (wι : (ι.codRestrict _ hιW).IsWeakHomotopyEquivalence)
+    (wι' : (ι'.codRestrict _ hιW').IsWeakHomotopyEquivalence) :
+    ∃ h : (q.restrictPreimage W).comp (ι.codRestrict _ hιW) = (ι'.codRestrict _ hιW').comp φ,
+      IsHomotopyCartesian h :=
+  ⟨ContinuousMap.ext fun x ↦ Subtype.ext (by simpa using DFunLike.congr_fun hι x),
+    (isHomotopyCartesian_iff_top_of_bot _ wι').2 wι⟩
+
+/-- **Restrictions to subsets of the base, up to weak equivalence.** Let `T ⊆ W` be subsets of the
+target of `q : D → D'`. Suppose that `c' : C' → T` and `c : C → q⁻¹(T)`, as well as `ι' : M' → W`
+and `ι : M → q⁻¹(W)`, are weak homotopy equivalences. The square from `q⁻¹(T) → q⁻¹(W)` to `T → W`
+is homotopy-cartesian if and only if a square from `f : C → M` to `f' : C' → M'` is. Here `ι ∘ f`
+and `c` need only agree up to a homotopy `F` which lies over a homotopy `F'` in `W` from `ι' ∘ f'`
+to `c'`. -/
+theorem isHomotopyCartesian_restrictPreimage_comp_inclusion_iff_of_homotopy
+    (hsq : φ.comp f = f'.comp ψ) (hι : q.comp ι = ι'.comp φ) (hc : q.comp c = c'.comp ψ)
+    {T W : Set D'} (hTW : T ⊆ W) {hιW : ∀ m, ι m ∈ q ⁻¹' W} {hιW' : ∀ m, ι' m ∈ W}
+    {hcT : ∀ x, c x ∈ q ⁻¹' T} {hcT' : ∀ x, c' x ∈ T}
+    (wι : (ι.codRestrict _ hιW).IsWeakHomotopyEquivalence)
+    (wι' : (ι'.codRestrict _ hιW').IsWeakHomotopyEquivalence)
+    (wc : (c.codRestrict _ hcT).IsWeakHomotopyEquivalence)
+    (wc' : (c'.codRestrict _ hcT').IsWeakHomotopyEquivalence)
+    (F : (ι.comp f).Homotopy c) (F' : (ι'.comp f').Homotopy c')
+    (hF : ∀ x, q (F x) = F' (x.1, ψ x.2)) (hF' : ∀ x, F' x ∈ W) :
+    IsHomotopyCartesian (q.restrictPreimage_comp_inclusion hTW) ↔ IsHomotopyCartesian hsq := by
+  obtain ⟨h₁, -⟩ := exists_isHomotopyCartesian_codRestrict hc hcT hcT' wc wc'
+  obtain ⟨h₂, hcart₂⟩ := exists_isHomotopyCartesian_codRestrict hι hιW hιW' wι wι'
+  have hFW (x) : F x ∈ q ⁻¹' W := by rw [mem_preimage, hF]; exact hF' _
+  rw [← isHomotopyCartesian_paste_horiz_iff_of_isWeakHomotopyEquivalence h₁ _ wc wc',
+    ← hcart₂.paste_horiz_iff hsq]
+  exact (isHomotopyCartesian_iff_of_homotopy
+    ⟨F.toContinuousMap.codRestrict _ hFW, fun x ↦ Subtype.ext (by simp),
+      fun x ↦ Subtype.ext (by simp)⟩
+    ⟨F'.toContinuousMap.codRestrict _ hF', fun x ↦ Subtype.ext (by simp),
+      fun x ↦ Subtype.ext (by simp)⟩
+    (fun x ↦ Subtype.ext <|
+      (congrArg q (ContinuousMap.coe_codRestrict_apply _ _ hFW x)).trans <|
+        (hF x).trans (ContinuousMap.coe_codRestrict_apply _ _ hF' _).symm)
+    (ContinuousMap.comp_eq_comp_horiz hsq h₂) _).symm
+
+/-- An embedding with image `U` is a weak homotopy equivalence onto `U`. -/
+theorem _root_.Topology.IsEmbedding.isWeakHomotopyEquivalence_codRestrict (hι : IsEmbedding ι)
+    {U : Set D} (hU : range ι = U) (h : ∀ m, ι m ∈ U) :
+    (ι.codRestrict U h).IsWeakHomotopyEquivalence := by
+  subst hU
+  convert hι.toHomeomorph.isWeakHomotopyEquivalence using 1
+  exact ContinuousMap.ext fun m ↦ Subtype.ext (ContinuousMap.coe_codRestrict_apply _ _ h m)
+
+/-- Let `A` be a subset of the target of `q : D → D'`, and suppose that `ι' : M' → A` and
+`ι : M → q⁻¹(A)` are weak homotopy equivalences. The square from `q⁻¹(A) → D` to `A → D'` is
+homotopy-cartesian if and only if the square from `ι` to `ι'` is. Here `D'` is written as a subset
+`W = univ` of itself. -/
+theorem isHomotopyCartesian_restrictPreimage_comp_inclusion_iff_of_eq_univ
+    (hι : q.comp ι = ι'.comp φ) {A W : Set D'} (hAW : A ⊆ W) (hW : W = univ)
+    {hιA : ∀ m, ι m ∈ q ⁻¹' A} {hιA' : ∀ m, ι' m ∈ A}
+    (wι : (ι.codRestrict _ hιA).IsWeakHomotopyEquivalence)
+    (wι' : (ι'.codRestrict _ hιA').IsWeakHomotopyEquivalence) :
+    IsHomotopyCartesian (q.restrictPreimage_comp_inclusion hAW) ↔ IsHomotopyCartesian hι := by
+  subst hW
+  exact isHomotopyCartesian_restrictPreimage_comp_inclusion_iff_of_homotopy
+    (ι := .id D) (ι' := .id D') hι (by simp) hι _
+    (IsEmbedding.id.isWeakHomotopyEquivalence_codRestrict range_id mem_univ)
+    (IsEmbedding.id.isWeakHomotopyEquivalence_codRestrict range_id mem_univ) wι wι'
+    (.refl _) (.refl _) (fun x ↦ DFunLike.congr_fun hι x.2) fun _ ↦ mem_univ _
+
+end RestrictPreimage
+
+end TauCeti
 
 /-! ### Commutative squares in `TopCat` -/
 

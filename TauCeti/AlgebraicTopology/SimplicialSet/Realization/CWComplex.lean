@@ -12,10 +12,12 @@ public import TauCeti.AlgebraicTopology.SimplicialSet.Skeleton
 public import TauCeti.Topology.CWComplex.Abstract.Classical
 public import TauCeti.Topology.CWComplex.Classical.CompactSupport
 public import TauCeti.Topology.CWComplex.Classical.Map
+public import TauCeti.Topology.Homotopy.Extension.Basic
 import Mathlib.Data.Set.PowersetCard
 import TauCeti.AlgebraicTopology.SimplicialSet.Realization.Basic
 import TauCeti.CategoryTheory.Limits.Preserves.Shapes.Preorder
 import TauCeti.Topology.CWComplex.Classical.Subcomplex
+import TauCeti.Topology.Homotopy.Extension.CWComplex
 
 /-!
 # The CW structure on geometric realizations of simplicial sets
@@ -47,7 +49,8 @@ Under this CW structure:
   `SSet.isCellular_toTop_map`);
 * every subcomplex `A : X.Subcomplex` realizes to a CW subcomplex
   (`SSet.Subcomplex.toTopCWSubcomplex`), so the image of any simplicial map is a CW subcomplex
-  (`SSet.range_toTop_map_eq_toTopCWSubcomplex`);
+  (`SSet.range_toTop_map_eq_toTopCWSubcomplex`) and has the homotopy extension property
+  (`SSet.hasHomotopyExtensionProperty_range_toTop_map`);
 * every compact subset of `|X|` is contained in the realization of a finite simplicial subcomplex
   (`SSet.exists_finite_subcomplex_of_isCompact`).
 
@@ -580,6 +583,36 @@ lemma range_toTop_map_eq_toTopCWSubcomplex {X Y : SSet.{u}} (i : X ⟶ Y) :
   let _ := simplicialRealizationCW Y
   rw [Subcomplex.coe_toTopCWSubcomplex]
   exact (toTop.range_map_range_ι i).symm
+
+/-- The image of the realization of any simplicial map has the homotopy extension property. -/
+theorem hasHomotopyExtensionProperty_range_toTop_map {X Y : SSet.{u}} (i : X ⟶ Y) :
+    TauCeti.HasHomotopyExtensionProperty (Set.range (toTop.map i)) := by
+  let _ := simplicialRealizationCW Y
+  have h := (Subcomplex.range i).toTopCWSubcomplex.hasHomotopyExtensionProperty.image
+    (Homeomorph.Set.univ |Y|)
+  rwa [← range_toTop_map_eq_toTopCWSubcomplex, Homeomorph.Set.univ_apply,
+    Set.image_preimage_eq_range_inter, Subtype.range_coe, Set.univ_inter] at h
+
+/-- Geometric realization is compatible with preimages: if `P` is the pullback of `q : X ⟶ Y` along
+`i : K ⟶ Y`, then the image of `|P|` in `|X|` is the preimage under `|q|` of the image of `|K|` in
+`|Y|`. -/
+theorem range_toTop_map_of_isPullback {P X Y K : SSet.{u}} {a : P ⟶ X} {c : P ⟶ K} {q : X ⟶ Y}
+    {i : K ⟶ Y} (sq : IsPullback a c q i) :
+    Set.range (toTop.map a) = toTop.map q ⁻¹' Set.range (toTop.map i) := by
+  ext y
+  refine ⟨?_, fun ⟨z, hz⟩ ↦ ?_⟩
+  · rintro ⟨z, rfl⟩
+    exact ⟨toTop.map c z, by simp only [← ConcreteCategory.comp_apply, ← Functor.map_comp, sq.w]⟩
+  · obtain ⟨n, x, w, -, hw, rfl⟩ := exists_toTopObjMk_weights_ne_zero y
+    obtain ⟨m, x', w', -, hw', rfl⟩ := exists_toTopObjMk_weights_ne_zero z
+    rw [toTop_map_toTopObjMk, toTop_map_toTopObjMk] at hz
+    obtain ⟨k, x₀, π', π, _, -, hx', hx, -⟩ := exists_map_eq_of_toTopObjMk_eq hw' hw hz
+    have := isSplitEpi_of_epi π'
+    have h : q.app _ x = i.app _ (K.map (π ≫ section_ π').op x') := by
+      rw [NatTrans.naturality_apply, ← hx', ← hx, ← ConcreteCategory.comp_apply,
+        ← Functor.map_comp, ← op_comp, Category.assoc, IsSplitEpi.id, Category.comp_id]
+    obtain ⟨p, hp, -⟩ := Types.exists_of_isPullback (sq.map ((evaluation _ _).obj _)) _ _ h
+    exact ⟨toTopObjMk p w, by rw [toTop_map_toTopObjMk]; exact congrArg (toTopObjMk · w) hp⟩
 
 /-- **Compact subsets of geometric realizations lie in finite simplicial subcomplexes.**
 For any compact subset `K ⊆ |X|`, there is a finite subcomplex `A : X.Subcomplex` (`SSet.Finite A`)
