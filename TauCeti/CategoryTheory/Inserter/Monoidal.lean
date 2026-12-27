@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Inserter.Basic
 public import Mathlib.CategoryTheory.Monoidal.Transport
+public import TauCeti.CategoryTheory.Inserter.Basic
 public import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Categorical.Monoidal
 
 /-!
@@ -28,29 +28,9 @@ universe v₁ v₂ u₁ u₂
 
 variable {C : Type u₁} {D : Type u₂} [Category.{v₁} C] [Category.{v₂} D]
 
-/-- The full subcategory of the inserter on invertible structure arrows. -/
-abbrev IsoInserter (L R : C ⥤ D) :=
-  ObjectProperty.FullSubcategory (fun E : Inserter L R ↦ IsIso E.hom)
-
 namespace IsoInserter
 
 variable {L R : C ⥤ D} {E F E' F' : IsoInserter L R}
-
-/-- The projection which forgets the invertible structure arrow. -/
-abbrev forget (L R : C ⥤ D) : IsoInserter L R ⥤ C :=
-  ObjectProperty.ι (fun E : Inserter L R ↦ IsIso E.hom) ⋙ Inserter.proj L R
-
-/-- The two components coincide on the diagonal. The monoidal structure on the
-categorical pullback supplies the naturality squares for the coherence maps. -/
--- The tensor structure uses the two components definitionally as the same object.
-@[expose, simps! fst snd iso_hom] def diagonal (E : IsoInserter L R) : L ⊡ R :=
-  haveI : IsIso E.obj.hom := E.property
-  ⟨E.obj.obj, E.obj.obj, asIso E.obj.hom⟩
-
-/-- The map between diagonal objects induced by an inserter morphism. -/
--- Both components must reduce to the same arrow in the tensor naturality square.
-@[expose, simps! fst snd] def diagonalMap (f : E ⟶ E') : diagonal E ⟶ diagonal E' :=
-  ⟨f.hom.hom, f.hom.hom, f.hom.comm⟩
 
 variable [MonoidalCategory C] [MonoidalCategory D] [L.Monoidal] [R.Monoidal]
 
@@ -64,7 +44,11 @@ instance : MonoidalCategoryStruct (IsoInserter L R) :=
     ⟨{ obj := 𝟙_ C, hom := (𝟙_ (L ⊡ R)).iso.hom }, inferInstance⟩
   let tensorMap {E F E' F' : IsoInserter L R} (f : E ⟶ E') (g : F ⟶ F') :
       tensor E F ⟶ tensor E' F' :=
-    ObjectProperty.homMk ⟨f.hom.hom ⊗ₘ g.hom.hom, (diagonalMap f ⊗ₘ diagonalMap g).w⟩
+    ObjectProperty.homMk ⟨f.hom.hom ⊗ₘ g.hom.hom, by
+      have h := (diagonalMap f ⊗ₘ diagonalMap g).w
+      rw [Limits.CategoricalPullback.tensorHom_fst, Limits.CategoricalPullback.tensorHom_snd,
+        diagonalMap_fst, diagonalMap_fst, diagonalMap_snd, diagonalMap_snd] at h
+      exact h⟩
   { tensorObj := tensor
     tensorHom := tensorMap
     whiskerLeft E _ _ g := tensorMap (𝟙 E) g

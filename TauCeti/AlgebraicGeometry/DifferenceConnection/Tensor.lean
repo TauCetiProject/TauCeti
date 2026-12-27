@@ -105,7 +105,7 @@ def tensorFrobeniusIso :
   exact FrobeniusModuleCat.isoMk_inv_hom_f _ _
 
 /-- Frobenius acts componentwise on pure tensors in the generic fiber. -/
-theorem tensor_frobenius_tmul (v : ((genericFiber X).obj E.bundle).obj)
+@[simp↓] theorem tensor_frobenius_tmul (v : ((genericFiber X).obj E.bundle).obj)
     (w : ((genericFiber X).obj F.bundle).obj) :
     (E ⊗ F).toFrobeniusModule.obj.frobenius
       ((μ (genericFiber X) E.bundle F.bundle).hom.hom (v ⊗ₜ[X.functionField] w)) =
@@ -156,7 +156,7 @@ def unitFrobeniusIso :
   exact FrobeniusModuleCat.isoMk_inv_hom_f _ _
 
 /-- On the unit connection the semilinear action is the automorphism of the function field. -/
-theorem tensorUnit_frobenius_apply (r : X.functionField) :
+@[simp↓] theorem tensorUnit_frobenius_apply (r : X.functionField) :
     (𝟙_ (RationalDifferenceConnection σ)).toFrobeniusModule.obj.frobenius
       ((ε (genericFiber X)).hom.hom r) =
     (ε (genericFiber X)).hom.hom (σ.hom.functionFieldMap.hom r) := by
