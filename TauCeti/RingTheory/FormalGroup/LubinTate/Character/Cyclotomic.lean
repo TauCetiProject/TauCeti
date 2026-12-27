@@ -7,8 +7,9 @@ module
 
 public import Mathlib.NumberTheory.Cyclotomic.CyclotomicCharacter
 public import TauCeti.RingTheory.FormalGroup.LubinTate.Character.Basic
-import Mathlib.RingTheory.Polynomial.Cyclotomic.Basic
+import TauCeti.Algebra.Polynomial.IterateComp
 import TauCeti.NumberTheory.Padics.RingHoms
+import TauCeti.RingTheory.FormalGroup.LubinTate.Cyclotomic
 
 /-!
 # The Lubin–Tate character for `ℚ_p` and `p` is the cyclotomic character
@@ -23,13 +24,6 @@ cyclotomic character for every Lubin–Tate polynomial for `p` over `ℤ_[p]`.
 
 ## Main results
 
-* `TauCeti.isLubinTatePolynomial_X_add_one_pow_prime_sub_one`: `(X + 1) ^ p - 1` is a Lubin–Tate
-  polynomial for `p` over `ℤ_[p]`.
-* `TauCeti.splits_map_iterate_X_add_one_pow_sub_one`: its iterates split over a field containing
-  all roots of unity of `p`-power order;
-  `TauCeti.hasEnoughRootsOfUnity_of_splits_map_iterate_X_add_one_pow_sub_one` is the converse.
-* `TauCeti.IsLubinTateSeries.formalModule_act_natCast_of_X_add_one_pow_sub_one`: multiplication by
-  `n` on its formal module is `(X + 1) ^ n - 1`.
 * `TauCeti.IsLubinTatePolynomial.character_eq_cyclotomicCharacter`: the Lubin–Tate character for
   `p` over `ℤ_[p]` is the `p`-adic cyclotomic character.
 
@@ -45,62 +39,9 @@ open Polynomial IsLocalRing
 
 namespace TauCeti
 
-/-- Multiplication by a natural number `n` on the Lubin–Tate module of `(X + 1) ^ k - 1` is
-`(X + 1) ^ n - 1`, for every `k` for which `(X + 1) ^ k - 1` is a Lubin–Tate series. -/
-theorem IsLubinTateSeries.formalModule_act_natCast_of_X_add_one_pow_sub_one {O : Type*} [CommRing O]
-    [IsDomain O] [IsDiscreteValuationRing O] {π : O} {k : ℕ} (hπ : Irreducible π)
-    (hf : IsLubinTateSeries π (Nat.card (ResidueField O))
-      (((X + 1) ^ k - 1 : O[X]) : PowerSeries O)) (n : ℕ) :
-    ((hf.formalModule hπ).act (n : O)).toPowerSeries =
-      (((X + 1) ^ n - 1 : O[X]) : PowerSeries O) := by
-  have h₀ (j : ℕ) : (((X + 1) ^ j - 1 : O[X]) : PowerSeries O).constantCoeff = 0 := by
-    simp
-  refine (hf.formalModule_act_eq_iff hπ _ _).mpr ⟨h₀ n, ?_, ?_⟩
-  · rw [coeff_coe, coeff_sub, coeff_X_add_one_pow]
-    simp [Polynomial.coeff_one]
-  · -- Both composites are `(X + 1) ^ (k * n) - 1`.
-    rw [PowerSeries.subst_coe (.of_constantCoeff_zero' (h₀ n)),
-      PowerSeries.subst_coe (.of_constantCoeff_zero' (h₀ k))]
-    simp [← pow_mul, mul_comm]
-
-variable (p : ℕ) [Fact p.Prime]
-
-/-- `(X + 1) ^ p - 1` is a Lubin–Tate polynomial for the uniformizer `p` of `ℤ_[p]`. -/
-theorem isLubinTatePolynomial_X_add_one_pow_prime_sub_one :
-    IsLubinTatePolynomial (p : ℤ_[p]) (Nat.card (ResidueField ℤ_[p])) ((X + 1) ^ p - 1) := by
-  rw [PadicInt.card_residueField]
-  simpa using isLubinTatePolynomial_X_add_one_pow_sub_one (O := ℤ_[p]) Fact.out
-    ((mem_maximalIdeal _).mpr PadicInt.irreducible_p.not_isUnit) 1
-
-omit [Fact p.Prime] in
-/-- The iterates of `(X + 1) ^ p - 1` split over a field containing all roots of unity of
-`p`-power order. -/
-theorem splits_map_iterate_X_add_one_pow_sub_one (R L : Type*) [CommRing R] [Field L] [Algebra R L]
-    [∀ i, HasEnoughRootsOfUnity L (p ^ i)] (m : ℕ) :
-    ((((X + 1) ^ p - 1 : R[X]).comp^[m] X).map (algebraMap R L)).Splits := by
-  obtain ⟨ζ, hζ⟩ := HasEnoughRootsOfUnity.exists_isPrimitiveRoot L (p ^ m)
-  rw [iterate_comp_X_add_one_pow_sub_one]
-  simpa using (X_pow_sub_one_splits hζ).comp_X_add_C 1
-
-/-- Conversely, a domain containing `ℤ_[p]` over which the iterates of `(X + 1) ^ p - 1` split
-contains all roots of unity of `p`-power order. -/
-theorem hasEnoughRootsOfUnity_of_splits_map_iterate_X_add_one_pow_sub_one {L : Type*} [CommRing L]
-    [IsDomain L] [Algebra ℤ_[p] L] [FaithfulSMul ℤ_[p] L]
-    (hL : ∀ m, ((((X + 1) ^ p - 1 : ℤ_[p][X]).comp^[m] X).map (algebraMap ℤ_[p] L)).Splits)
-    (i : ℕ) : HasEnoughRootsOfUnity L (p ^ i) := by
-  refine ⟨?_, rootsOfUnity.isCyclic _ _⟩
-  obtain _ | i := i
-  · exact ⟨1, by simp⟩
-  have hf := isLubinTatePolynomial_X_add_one_pow_prime_sub_one p
-  obtain ⟨t, ht, ht'⟩ :=
-    hf.exists_aeval_iterate_succ_eq_zero_and_ne_zero PadicInt.irreducible_p (hL (i + 1))
-  simp only [iterate_comp_X_add_one_pow_sub_one, map_sub, map_pow, map_add, aeval_X, map_one,
-    sub_eq_zero, ne_eq] at ht ht'
-  exact ⟨t + 1, orderOf_eq_prime_pow ht' ht ▸ IsPrimitiveRoot.orderOf _⟩
-
 namespace IsLubinTatePolynomial
 
-variable {p}
+variable {p : ℕ} [Fact p.Prime]
 
 /-- **The Lubin–Tate character for `p` over `ℤ_[p]` is the `p`-adic cyclotomic character**, for
 every Lubin–Tate polynomial `f` for `p`; in particular for `f = (X + 1) ^ p - 1`. -/
@@ -112,7 +53,7 @@ theorem character_eq_cyclotomicCharacter {K L : Type*} [CommRing K] [CommRing L]
     character K PadicInt.irreducible_p hf hL σ = cyclotomicCharacter L p σ.toRingEquiv := by
   have hg := isLubinTatePolynomial_X_add_one_pow_prime_sub_one p
   have hL' m := splits_map_iterate_of_splits PadicInt.irreducible_p hf hg (hL m)
-  have := hasEnoughRootsOfUnity_of_splits_map_iterate_X_add_one_pow_sub_one p hL'
+  have (i : ℕ) := hasEnoughRootsOfUnity_of_splits_map_iterate_X_add_one_pow_sub_one p (hL' i)
   rw [character_eq_character PadicInt.irreducible_p hf hL hg hL', Units.ext_iff,
     coe_character_eq_iff]
   intro m s hs
@@ -123,7 +64,7 @@ theorem character_eq_cyclotomicCharacter {K L : Type*} [CommRing K] [CommRing L]
     rw [← PadicInt.ker_toZModPow, RingHom.mem_ker, map_sub, map_natCast, ZMod.natCast_zmod_val,
       sub_self]
   have hs' : (s + 1) ^ p ^ m = 1 := by
-    simpa [iterate_comp_X_add_one_pow_sub_one, sub_eq_zero] using hs
+    simpa [sub_eq_zero] using hs
   rw [aevalRoot_formalModule_act_eq_of_sub_mem PadicInt.irreducible_p hg hs hn,
     IsLubinTateSeries.formalModule_act_natCast_of_X_add_one_pow_sub_one,
     IsDistinguishedAt.aevalRoot_coe]

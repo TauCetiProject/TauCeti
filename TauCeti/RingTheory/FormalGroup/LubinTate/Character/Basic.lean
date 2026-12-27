@@ -115,19 +115,6 @@ private theorem exists_forall_apply_eq_aevalRoot (ψ : L →ₐ[O] L) :
     (aevalRoot_formalModule_act_eq_of_sub_mem hπ hf hs ?_)⟩
   simpa only [smul_eq_mul, Ideal.mul_top, hπ.span_pow_eq_maximalIdeal_pow m] using hb m
 
-/-- A scalar `a ∈ O` is determined by the action of `[a]_f` on all torsion points. -/
-theorem eq_of_forall_aevalRoot_formalModule_act_eq {a b : O}
-    (h : ∀ (m : ℕ) (s : L) (hs : aeval s (f.comp^[m] X) = 0),
-      (hf.isDistinguishedAt_iterate m).aevalRoot hs
-          ((hf.isLubinTateSeries.formalModule hπ).act a).toPowerSeries =
-        (hf.isDistinguishedAt_iterate m).aevalRoot hs
-          ((hf.isLubinTateSeries.formalModule hπ).act b).toPowerSeries) : a = b := by
-  refine (IsHausdorff.eq_iff_smodEq (I := maximalIdeal O)).mpr fun m ↦ SModEq.sub_mem.mpr ?_
-  obtain ⟨t, ht, ht'⟩ := exists_aeval_iterate_succ_eq_zero_and_ne_zero hπ hf (hL (m + 1))
-  rw [smul_eq_mul, Ideal.mul_top, ← hπ.span_pow_eq_maximalIdeal_pow m]
-  exact Ideal.span_singleton_le_span_singleton.mpr (pow_dvd_pow π m.le_succ)
-    (sub_mem_of_aevalRoot_formalModule_act_eq hπ hf ht ht' (h _ t ht))
-
 /-- The scalar in `O` through which an `O`-algebra endomorphism of `L` acts on torsion points. -/
 private def scalar (ψ : L →ₐ[O] L) : O :=
   (exists_forall_apply_eq_aevalRoot hπ hf hL ψ).choose

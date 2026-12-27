@@ -10,6 +10,7 @@ public import TauCeti.RingTheory.FormalGroup.LubinTate.TorsionField
 import Mathlib.FieldTheory.Galois.Infinite
 import Mathlib.RingTheory.AdicCompletion.Topology
 import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Basic
+import TauCeti.Topology.Algebra.ContinuousMulEquiv
 import TauCeti.Topology.Algebra.Nonarchimedean.AdicTopology.Basic
 
 /-!
@@ -191,7 +192,7 @@ section Tower
 
 /-- The Lubin–Tate character of `Gal(K_π/K)` is injective. -/
 private theorem character_torsionField_injective [FaithfulSMul O (torsionField K L f)] :
-    Function.Injective (character K hπ hf (splits_map_iterate_torsionField K hL)) := by
+    Function.Injective (character K hπ hf fun m ↦ splits_map_iterate_torsionField K (hL m)) := by
   refine (injective_iff_map_eq_one _).mpr fun σ hσ ↦ AlgEquiv.coe_toAlgHom_injective ?_
   have hσ := (mem_ker_character_iff hπ hf _).mp hσ
   refine algHom_ext_of_eq_adjoin K (torsionField_eq_adjoin K L f) ?_
@@ -211,19 +212,20 @@ def autTorsionFieldEquivUnits : Gal(torsionField K L f/K) ≃ₜ* Oˣ :=
   have : FaithfulSMul O (torsionField K L f) := .trans O K _
   have := isAbelianGalois_torsionField K L hπ hf
   have : T2Space O := hO.isHausdorff_iff.mp inferInstance
-  let e := MulEquiv.ofBijective (character K hπ hf (splits_map_iterate_torsionField K hL))
+  ContinuousMulEquiv.ofBijectiveOfCompact
+    (character K hπ hf fun m ↦ splits_map_iterate_torsionField K (hL m))
+    (continuous_character hπ hf _ hO)
     ⟨character_torsionField_injective K hπ hf hL, character_surjective K hπ hf _⟩
-  have he : Continuous e := continuous_character hπ hf _ hO
-  { e with
-    continuous_toFun := he
-    continuous_invFun := (he.homeoOfEquivCompactToT2 (f := e.toEquiv)).symm.continuous }
 
 /-- The isomorphism `Gal(K_π/K) ≃ₜ* Oˣ` is the Lubin–Tate character of `Gal(K_π/K)`. -/
+@[simp]
 theorem autTorsionFieldEquivUnits_apply (σ : Gal(torsionField K L f/K)) :
     haveI : FaithfulSMul O (torsionField K L f) := .trans O K _
     autTorsionFieldEquivUnits K hπ hf hL hO σ =
-      character K hπ hf (splits_map_iterate_torsionField K hL) σ :=
-  (rfl)
+      character K hπ hf (fun m ↦ splits_map_iterate_torsionField K (hL m)) σ := by
+  have := isAbelianGalois_torsionField K L hπ hf
+  have : T2Space O := hO.isHausdorff_iff.mp inferInstance
+  exact congrFun (ContinuousMulEquiv.coe_ofBijectiveOfCompact _ _ _) σ
 
 /-- `σ ∈ Gal(K_π/K)` corresponds to `a` exactly when it acts on the roots of every iterate of `f`
 as `[a]_f`. -/
@@ -263,7 +265,7 @@ theorem autTorsionFieldEquivUnits_eq_character {σ : Gal(L/K)}
   have : FaithfulSMul O L := .trans O K L
   have : FaithfulSMul O (torsionField K L f) := .trans O K _
   rw [autTorsionFieldEquivUnits_apply]
-  exact (character_eq_of_commutes hπ hf (splits_map_iterate_torsionField K hL) hL
+  exact (character_eq_of_commutes hπ hf (fun m ↦ splits_map_iterate_torsionField K (hL m)) hL
     ((torsionField K L f).val.restrictScalars O) h).symm
 
 end Tower

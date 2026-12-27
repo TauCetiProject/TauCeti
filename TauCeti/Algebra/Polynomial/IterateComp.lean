@@ -62,7 +62,7 @@ theorem iterate_comp_mul_X_succ [Semiring R] (g : R[X]) (n : ℕ) :
     rw [Function.iterate_succ_apply', X_pow_comp, ih, ← pow_mul, pow_succ]
 
 /-- The `n`-th iterate of `(X + 1) ^ q - 1` is `(X + 1) ^ q ^ n - 1`. -/
-theorem iterate_comp_X_add_one_pow_sub_one [Ring R] (q n : ℕ) :
+@[simp] theorem iterate_comp_X_add_one_pow_sub_one [Ring R] (q n : ℕ) :
     ((X + 1) ^ q - 1 : R[X]).comp^[n] X = (X + 1) ^ q ^ n - 1 := by
   have h (Q : R[X]) (j : ℕ) : ((X + 1) ^ j : R[X]).comp Q = (Q + 1) ^ j := by
     induction j with

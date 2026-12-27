@@ -74,6 +74,8 @@ degree and splitting statement of Lubin and Tate's Theorem 2. For `K = ℚ_p` an
   generates all roots of the iterate.
 * `TauCeti.IsLubinTatePolynomial.aevalRoot_formalModule_act_eq_of_sub_mem`: `[a]_f(s)` depends
   only on `a` modulo `π ^ m`.
+* `TauCeti.IsLubinTatePolynomial.eq_of_forall_aevalRoot_formalModule_act_eq`: `a` is determined by
+  the action of `[a]_f` on the roots of all iterates, when these split.
 * `TauCeti.IsLubinTatePolynomial.algHom_apply_eq_aevalRoot_formalModule_act`: an `O`-algebra
   endomorphism acts on the roots of the iterate as a single `[a]_f`.
 * `TauCeti.IsLubinTatePolynomial.aeval_aevalRoot_formalModuleHom`: for two Lubin–Tate polynomials
@@ -317,6 +319,7 @@ theorem aevalRoot_formalModule_act_mul {s : B} (hs : aeval s (f.comp^[m] X) = 0)
 
 /-- The comparisons `[1]_(f, g)` and `[1]_(g, f)` of two Lubin–Tate modules are inverse to each
 other on torsion points: `[1]_(f, g)([1]_(g, f)(s)) = s` for a root `s` of an iterate of `f`. -/
+@[simp]
 theorem aevalRoot_formalModuleHom_one_aevalRoot {g : O[X]}
     (hg : IsLubinTatePolynomial π (Nat.card (ResidueField O)) g) {s : B}
     (hs : aeval s (f.comp^[m] X) = 0) :
@@ -355,6 +358,21 @@ theorem sub_mem_of_aevalRoot_formalModule_act_eq [IsDomain B] {t : B}
       aevalRoot_formalModule_act_mul hπ hf]
     exact H.aevalRoot_eq_zero _ h₀ (ρ.act _).zero_constantCoeff
   exact ht' (hf.aeval_iterate_eq_zero_of_le (by omega) hπk)
+
+/-- A scalar `a ∈ O` is determined by the action of `[a]_f` on the roots of all iterates of
+`f`, over a domain containing `O` in which they split. -/
+theorem eq_of_forall_aevalRoot_formalModule_act_eq [IsDomain B] [FaithfulSMul O B]
+    (hB : ∀ m, ((f.comp^[m] X).map (algebraMap O B)).Splits) {a b : O}
+    (h : ∀ (m : ℕ) (s : B) (hs : aeval s (f.comp^[m] X) = 0),
+      (hf.isDistinguishedAt_iterate m).aevalRoot hs
+          ((hf.isLubinTateSeries.formalModule hπ).act a).toPowerSeries =
+        (hf.isDistinguishedAt_iterate m).aevalRoot hs
+          ((hf.isLubinTateSeries.formalModule hπ).act b).toPowerSeries) : a = b := by
+  refine (IsHausdorff.eq_iff_smodEq (I := maximalIdeal O)).mpr fun m ↦ SModEq.sub_mem.mpr ?_
+  obtain ⟨t, ht, ht'⟩ := exists_aeval_iterate_succ_eq_zero_and_ne_zero hπ hf (hB (m + 1))
+  rw [smul_eq_mul, Ideal.mul_top, ← hπ.span_pow_eq_maximalIdeal_pow m]
+  exact Ideal.span_singleton_le_span_singleton.mpr (pow_dvd_pow π m.le_succ)
+    (sub_mem_of_aevalRoot_formalModule_act_eq hπ hf ht ht' (h _ t ht))
 
 /-- `[a]_f(s)` depends only on `a` modulo `π ^ m`, for a root `s` of the `m`-th iterate. -/
 theorem aevalRoot_formalModule_act_eq_of_sub_mem {s : B} (hs : aeval s (f.comp^[m] X) = 0)

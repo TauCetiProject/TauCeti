@@ -15,6 +15,7 @@ import Mathlib.FieldTheory.Minpoly.IsConjRoot
 import Mathlib.Algebra.Module.Torsion.Free
 import TauCeti.Algebra.Field.Basic
 import TauCeti.Algebra.Group.Action.Pow
+import TauCeti.Algebra.Polynomial.IterateComp
 import Mathlib.NumberTheory.Cyclotomic.PrimitiveRoots
 import Mathlib.RingTheory.Polynomial.Cyclotomic.Roots
 import TauCeti.RingTheory.Polynomial.Cyclotomic.RootEvaluation
@@ -73,7 +74,8 @@ the factorization of `X ^ n - a ^ n`. Applied once per root, it turns the produc
 `∏_{α ∈ s} (X ^ n - α ^ n)`, up to sign.
 
 Over a field `K` in which `(n : K) ≠ 0`, `K` contains a primitive `n`-th root of unity if and only
-if `X ^ n - 1` splits over `K`.
+if `X ^ n - 1` splits over `K`. The iterates of `(X + 1) ^ q - 1` split as soon as the corresponding
+primitive root exists.
 
 ## Main results
 
@@ -143,6 +145,8 @@ if `X ^ n - 1` splits over `K`.
   `∏_{μ ^ n = 1} (∏_{α ∈ s} (X - α))(μ X) = (-1) ^ ((n - 1) |s|) ∏_{α ∈ s} (X ^ n - α ^ n)`.
 * `IsPrimitiveRoot.exists_iff_splits_X_pow_sub_one`: over a field `K` with `(n : K) ≠ 0`, `K`
   contains a primitive `n`-th root of unity iff `X ^ n - 1` splits over `K`.
+* `IsPrimitiveRoot.splits_map_iterate_X_add_one_pow_sub_one`: the `m`-th iterate of
+  `(X + 1) ^ q - 1` splits over a domain containing a primitive `q ^ m`-th root of unity.
 
 ## References
 
@@ -551,5 +555,18 @@ theorem _root_.IsPrimitiveRoot.exists_iff_splits_X_pow_sub_one {K : Type*} [Fiel
   obtain ⟨ζ, hζ⟩ := (hsplits.of_dvd (by simpa only [map_one] using X_pow_sub_C_ne_zero hn (1 : K))
     (cyclotomic.dvd_X_pow_sub_one n K)).exists_eval_eq_zero hcyc_deg
   exact ⟨ζ, (isRoot_cyclotomic_iff (n := n)).mp hζ⟩
+
+open Polynomial in
+/-- The `m`-th iterate of `(X + 1) ^ q - 1`, which is `(X + 1) ^ q ^ m - 1`, splits over every
+domain containing a primitive `q ^ m`-th root of unity. -/
+theorem _root_.IsPrimitiveRoot.splits_map_iterate_X_add_one_pow_sub_one (S : Type*) [CommRing S]
+    [Algebra S R] {q m : ℕ} {ζ : R} (hζ : IsPrimitiveRoot ζ (q ^ m)) :
+    ((((X + 1) ^ q - 1 : S[X]).comp^[m] X).map (algebraMap S R)).Splits := by
+  have h : (X ^ q ^ m - 1 : R[X]).Splits := by
+    obtain h₀ | h₀ := (q ^ m).eq_zero_or_pos
+    · simp [h₀]
+    · rw [X_pow_sub_one_eq_prod h₀ hζ]
+      exact .prod fun _ _ ↦ .X_sub_C _
+  simpa using h.comp_X_add_C 1
 
 end TauCeti

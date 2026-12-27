@@ -37,8 +37,8 @@ The files `TauCeti.RingTheory.FormalGroup.LubinTate.DivisionField` and
 * `TauCeti.IsLubinTatePolynomial.isAbelianGalois_divisionField`,
   `TauCeti.IsLubinTatePolynomial.isAbelianGalois_torsionField`: they are abelian Galois extensions
   of `K`.
-* `TauCeti.IsLubinTatePolynomial.splits_map_iterate_torsionField`: the iterates of `f` split over
-  the torsion field if they split over `L`.
+* `TauCeti.IsLubinTatePolynomial.splits_map_iterate_torsionField`: an iterate of `f` splits over
+  the torsion field if it splits over `L`.
 
 ## References
 
@@ -222,16 +222,14 @@ theorem isAbelianGalois_torsionField : IsAbelianGalois K (torsionField K L f) :=
   rw [torsionField_def]
   exact IntermediateField.isAbelianGalois_iSup (divisionField K L f)
 
-variable (hL : ∀ m, ((f.comp^[m] X).map (algebraMap O L)).Splits)
-include hL
-
 omit hf hπ [IsDomain O] [IsDiscreteValuationRing O] [IsAdicComplete (maximalIdeal O) O] in
-/-- The iterates of `f` split over the torsion field if they split over `L`. -/
-theorem splits_map_iterate_torsionField (m : ℕ) :
+/-- An iterate of `f` splits over the torsion field if it splits over `L`. -/
+theorem splits_map_iterate_torsionField {m : ℕ}
+    (hL : ((f.comp^[m] X).map (algebraMap O L)).Splits) :
     ((f.comp^[m] X).map (algebraMap O (torsionField K L f))).Splits := by
   have h := splits_of_splits (F := torsionField K L f)
     (p := (f.comp^[m] X).map (algebraMap O K)) (L := L)
-    (by rw [Polynomial.map_map, ← IsScalarTower.algebraMap_eq]; exact hL m)
+    (by rw [Polynomial.map_map, ← IsScalarTower.algebraMap_eq]; exact hL)
     fun s hs ↦ mem_torsionField (m := m) (by
       rw [← aeval_map_algebraMap K]; exact aeval_eq_zero_of_mem_rootSet hs)
   rwa [Polynomial.map_map, ← IsScalarTower.algebraMap_eq] at h
