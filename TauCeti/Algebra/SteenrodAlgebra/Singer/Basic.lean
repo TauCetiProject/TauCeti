@@ -33,6 +33,7 @@ The twisted actions of the Steenrod algebras are constructed in
 * `TauCeti.SingerModule`: the group of finite sums of terms `t_r ⊗ a`.
 * `TauCeti.SingerModule.single`, `TauCeti.SingerModule.coeff`, `TauCeti.SingerModule.support`: the
   elements `t_r ⊗ a`, the coefficient of `t_r`, and the degrees with nonzero coefficient.
+* `TauCeti.SingerModule.shift`: the additive automorphism `t_r ⊗ a ↦ t_(r + t) ⊗ a`.
 * `TauCeti.SingerModule.liftAddHom`: the additive maps out of it.
 * `TauCeti.SingerModule.mapAddHom`: functoriality for additive maps.
 * `TauCeti.SingerModule.grading`: the grading induced by a grading of `M`.
@@ -117,6 +118,31 @@ theorem mem_support_iff {v : SingerModule M} {r : ℤ} : r ∈ support v ↔ coe
 theorem sum_single_coeff (v : SingerModule M) : ∑ r ∈ support v, single r (coeff r v) = v :=
   Finsupp.sum_single v
 
+/-- The additive automorphism `t_r ⊗ a ↦ t_(r + t) ⊗ a`. For `p = 2`, and for even `t` in general,
+it is the multiplication by the monomial `t_t`. -/
+def shift (t : ℤ) : SingerModule M ≃+ SingerModule M := Finsupp.domCongr (Equiv.addRight t)
+
+@[simp]
+theorem shift_single (t r : ℤ) (a : M) : shift t (single r a) = single (r + t) a :=
+  Finsupp.equivMapDomain_single (Equiv.addRight t) r a
+
+@[simp]
+theorem coeff_shift (t r : ℤ) (v : SingerModule M) : coeff r (shift t v) = coeff (r - t) v := by
+  rw [sub_eq_add_neg]
+  exact Finsupp.equivMapDomain_apply (Equiv.addRight t) v r
+
+@[simp]
+theorem shift_symm (t : ℤ) : (shift t).symm = shift (M := M) (-t) :=
+  AddEquiv.ext fun v ↦ (shift t).symm_apply_eq.2 <| ext fun r ↦ by simp
+
+@[simp]
+theorem shift_zero : shift (M := M) 0 = AddEquiv.refl _ :=
+  AddEquiv.ext fun v ↦ ext fun r ↦ by simp
+
+@[simp]
+theorem shift_shift (s t : ℤ) (v : SingerModule M) : shift s (shift t v) = shift (s + t) v :=
+  ext fun r ↦ by simp [sub_sub]
+
 /-- The additive map out of the Singer module given by `t_r ⊗ a ↦ f r a`. -/
 def liftAddHom {A : Type*} [AddCommMonoid A] (f : ℤ → M →+ A) : SingerModule M →+ A :=
   Finsupp.liftAddHom f
@@ -168,6 +194,12 @@ theorem mapAddHom_id : mapAddHom (.id M) = .id (SingerModule M) :=
 theorem mapAddHom_comp (g : N →+ P) (f : M →+ N) :
     mapAddHom (g.comp f) = (mapAddHom g).comp (mapAddHom f) :=
   Finsupp.mapRange.addMonoidHom_comp g f
+
+/-- `mapAddHom` commutes with the shifts. -/
+@[simp]
+theorem mapAddHom_shift (f : M →+ N) (t : ℤ) (v : SingerModule M) :
+    mapAddHom f (shift t v) = shift t (mapAddHom f v) :=
+  ext fun r ↦ by simp
 
 /-- `mapAddHom` preserves injective maps. -/
 theorem mapAddHom_injective {f : M →+ N} (hf : Function.Injective f) :

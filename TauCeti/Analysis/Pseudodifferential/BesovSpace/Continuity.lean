@@ -113,13 +113,8 @@ theorem exists_norm_quantizeBesov_le_sum_seminorm (K : Compacts (CoordinateSpace
         (∀ x ∉ K, ∀ ξ, a.coefficient (x, ξ) = 0) →
           ‖quantizeBesov F φ p q a ha hs‖ ≤ C * ∑ i ∈ I, Symbol.seminorm i.1 i.2.1 i.2.2 a := by
   obtain ⟨ρ, hρ, hle⟩ := exists_norm_quantizeBesov_le_seminorm φ p q F (m := m) K hs
-  obtain ⟨I, C, -, hC⟩ := Seminorm.bound_of_continuous withSeminorms ρ hρ
-  refine ⟨I, C, C.coe_nonneg, fun a ha haK ↦ (hle a ha haK).trans ((hC a).trans ?_)⟩
-  rw [smul_apply, NNReal.smul_def, smul_eq_mul]
-  gcongr
-  refine (Seminorm.finset_sup_le_sum (seminormFamily n ℂ ℂ m) I a).trans_eq ?_
-  rw [sum_apply]
-  exact Finset.sum_congr rfl fun ⟨L, α, β⟩ _ ↦ by rw [seminormFamily_apply]
+  obtain ⟨I, C, hC₀, hC⟩ := exists_le_sum_seminorm_of_continuous ρ hρ
+  exact ⟨I, C, hC₀, fun a ha haK ↦ (hle a ha haK).trans (hC a)⟩
 
 /-- **Continuity in the symbol on Besov spaces.** If `t ↦ a t` is a continuous family of symbols of
 order `m`, all vanishing at positions outside a fixed compact set `K`, then `t ↦ Op(a t)` is
