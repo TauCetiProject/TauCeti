@@ -101,9 +101,7 @@ theorem inertiaIndex_eq_neg_finrank_of_lerayGraphMap_pos {σ : SymplecticForm V}
   have hQ : (-Q).PosDef := by
     intro y hy
     simp only [Q, _root_.neg_apply, LinearMap.BilinForm.lerayGraphForm_apply]
-    -- Restore the symplectic form coercion so that rewriting matches the RHS of σ.neg_eq.
-    change 0 < -(⅟(2 : ℝ) * σ y (lerayGraphMap h H y))
-    rw [← σ.neg_eq _ y, mul_neg, neg_neg]
+    rw [← σ.isAlt.neg_eq, mul_neg, neg_neg]
     exact mul_pos (by norm_num) (hp y hy)
   have he := (QuadraticForm.posDef_iff_sigPos_sub_sigNeg_eq_finrank (-Q)).mp hQ
   rw [sigPos_neg, sigNeg_neg] at he
