@@ -32,6 +32,8 @@ such a `φ` exhibits `G` as the stackification of `F`: the extension
   (`TauCeti.Stack.Stackification.Obj.fullyFaithfulMapFunctor`): a morphism between descent data is
   a compatible family of local morphisms of `F`, and these lift uniquely along `φ`
   (`Pseudofunctor.StrongTrans.mapPullHomEquiv`).
+  So the components of the extension of `φ` to the stackification are fully faithful if `G` is a
+  stack (`TauCeti.Stack.fullyFaithfulStackificationLiftApp`).
 * If `φ` is locally essentially surjective, so is `stackificationMap J φ`
   (`TauCeti.Stack.isLocallyEssSurj_stackificationMap`): every descent datum for `G` is locally the
   descent datum given by an object of `G` (`TauCeti.Stack.stackification_locally_essSurj`), which
@@ -140,5 +142,18 @@ theorem isEquivalence_stackificationLift_app
     (stackificationOfIsStack.{w, v', u'} J G) (.mk (op U))
   exact Functor.isEquivalence_trans ((stackificationMap.{w} J ψ).app (.mk (op U))).toFunctor
     ((stackificationOfIsStack.{w, v', u'} J G).inv.app (.mk (op U))).toFunctor
+
+/-- If the components of a strong transformation `ψ : F ⟶ G` from a prestack to a stack are fully
+faithful, then so are the components of its extension `stackificationLift ψ` to the
+stackification. -/
+def fullyFaithfulStackificationLiftApp
+    {F G : LocallyDiscrete Cᵒᵖ ⥤ᵖ Cat.{max w v', max (w + 1) u v v' u'}} [F.IsPrestack J]
+    [G.IsStack J] (ψ : F ⟶ G)
+    (hψ : ∀ U : C, (ψ.app (.mk (op U))).toFunctor.FullyFaithful) (U : C) :
+    ((stackificationLift.{w, v', u'} J ψ).app (.mk (op U))).toFunctor.FullyFaithful :=
+  have := Bicategory.Equivalence.isEquivalence_inv_app
+    (stackificationOfIsStack.{w, v', u'} J G) (.mk (op U))
+  (fullyFaithfulMapFunctor.{w} J ψ hψ U).comp
+    (.ofFullyFaithful ((stackificationOfIsStack.{w, v', u'} J G).inv.app (.mk (op U))).toFunctor)
 
 end TauCeti.Stack

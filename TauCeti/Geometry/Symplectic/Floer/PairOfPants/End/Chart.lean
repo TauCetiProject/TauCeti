@@ -59,6 +59,8 @@ The sign-normalized charts and their Hamiltonians are developed in
   `TauCeti.Floer.exists_lt_fst_positiveEndCoord_of_notMem_truncation`: in real coordinates the
   truncation `S_R` is compact and lies in `S`, and every other point of `S` lies beyond `R` on some
   end.
+* `TauCeti.Floer.eq_pairOfPantsPerturbation_of_forall_eq_smul_endAngularForm`: a perturbation equal
+  to `H_r(t) dt` far out on an end `r` is the pair-of-pants perturbation there.
 * `TauCeti.Floer.subset_preimage_truncation_of_isOpen`: an open set on which every signed
   longitudinal coordinate is at most `R` lies in `S_R`.
 * `TauCeti.Floer.setIntegral_thricePuncturedSphereReal_eq_setIntegral_truncation`: the integral over
@@ -100,6 +102,8 @@ The sign-normalized charts and their Hamiltonians are developed in
   `TauCeti.Floer.contDiffAt_fst_positiveEndCoord_of_mem`,
   `TauCeti.Floer.fst_positiveEndCoord_nonpos_of_ne`: the longitudinal positive end coordinate is
   smooth away from the center of the end, in particular on `S`, and is positive on at most one end.
+* `TauCeti.Floer.fst_positiveEndCoord_mem_of_mem_tsupport`: the support of a function of the
+  longitudinal positive end coordinate, in terms of that of the function.
 * `TauCeti.Floer.mem_preimage_truncation_iff`, `TauCeti.Floer.mem_preimage_truncationAt_iff`: a
   point lies in the truncation `S_T`, or in the truncation at heights `R`, exactly when it lies in
   `S` and its longitudinal positive end coordinate on each end `q` is at most `T`, or at most `R q`.
@@ -217,6 +221,20 @@ theorem fst_positiveEndCoord (q : Puncture) (z : ℝ × ℝ) :
     (positiveEndCoord q z).1 = q.endSign * (q.endCoord (Complex.equivRealProdCLM.symm z)).re := by
   simp [positiveEndCoord_apply]
 
+/-- A perturbation which is `H_r(t) dt` beyond the height `T₀` on the end `r` agrees, at the points
+of that end of height at least `T₀` and `2`, with the pair-of-pants perturbation built from the
+end Hamiltonians. -/
+theorem eq_pairOfPantsPerturbation_of_forall_eq_smul_endAngularForm {M : Type*}
+    {K : ℂ → M → ℂ →L[ℝ] ℝ} {H : Puncture → ℝ → M → ℝ} {T₀ : ℝ} {r : Puncture}
+    (hKH : ∀ w x, T₀ ≤ r.endSign * (r.endCoord w).re →
+      K w x = H r (r.endCoord w).im x • r.endAngularForm w) {z : ℝ × ℝ}
+    (hz : max T₀ 2 ≤ (positiveEndCoord r z).1) :
+    K (Complex.equivRealProdCLM.symm z) =
+      pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) := by
+  rw [fst_positiveEndCoord] at hz
+  exact funext fun x ↦ (hKH _ x ((le_max_left _ _).trans hz)).trans
+    (pairOfPantsPerturbation_eq_smul_endAngularForm ((le_max_right _ _).trans hz) x).symm
+
 /-- Away from `0`, the first positive end coordinate `-s` of the output end exceeds `r` exactly off
 the closed disc `‖w‖ ≤ 2 exp (2πr)` bounded by the circle `s = -r` of that end. -/
 theorem lt_fst_positiveEndCoord_inf_iff {r : ℝ} {z : ℝ × ℝ}
@@ -292,6 +310,18 @@ theorem continuousAt_fst_positiveEndCoord (q : Puncture) {z : ℝ × ℝ}
     (hz : Complex.equivRealProdCLM.symm z ≠ q.endCenter) :
     ContinuousAt (fun w ↦ (positiveEndCoord q w).1) z :=
   (contDiffAt_fst_positiveEndCoord q (n := 0) hz).continuousAt
+
+/-- Let a function `χ` of the longitudinal positive end coordinate of `q` vanish off a closed set
+`T` of heights. Then the height of every point of its support, other than the center of the end,
+lies in `T`. -/
+theorem fst_positiveEndCoord_mem_of_mem_tsupport {M : Type*} [Zero M] {q : Puncture} {χ : ℝ → M}
+    {T : Set ℝ} (hT : IsClosed T) (hχ : ∀ s ∉ T, χ s = 0) {z : ℝ × ℝ}
+    (hz : Complex.equivRealProdCLM.symm z ≠ q.endCenter)
+    (h : z ∈ tsupport fun z ↦ χ (positiveEndCoord q z).1) : (positiveEndCoord q z).1 ∈ T := by
+  by_contra hzT
+  refine notMem_tsupport_iff_eventuallyEq.2 ?_ h
+  filter_upwards [(continuousAt_fst_positiveEndCoord q hz) (hT.isOpen_compl.mem_nhds hzT)] with w hw
+  exact hχ _ hw
 
 /-- The longitudinal positive end coordinate is smooth on `S`. -/
 theorem contDiffAt_fst_positiveEndCoord_of_mem (q : Puncture) {n : WithTop ℕ∞} {z : ℝ × ℝ}
