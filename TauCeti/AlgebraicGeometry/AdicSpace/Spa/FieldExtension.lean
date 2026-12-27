@@ -38,7 +38,7 @@ variable (K L : Type u) [NontriviallyNormedField K] [IsUltrametricDist K] [Compl
 
 /-- The structure map of the adic spectrum of a normed field extension. -/
 def normedFieldMap : ofNormedField L ⟶ ofNormedField K :=
-  comapOfPair _ _ (Pair.powerBoundedHom (algebraMap K L) (continuous_algebraMap K L))
+  comapOfNormedField (algebraMap K L) (continuous_algebraMap K L)
 
 @[simp]
 theorem ofPairHomEquiv_normedFieldMap :
@@ -48,24 +48,20 @@ theorem ofPairHomEquiv_normedFieldMap :
 /-- The structure map is the morphism induced by the algebra map `K →+* L`. -/
 theorem normedFieldMap_eq_comapOfNormedField :
     normedFieldMap K L = comapOfNormedField (algebraMap K L) (continuous_algebraMap K L) :=
-  (ofPairHomEquiv _ _).injective (Pair.Hom.ext (by simp))
+  (rfl)
 
 variable (Ω : Type u) [NontriviallyNormedField Ω] [IsUltrametricDist Ω] [CompleteSpace Ω]
   [NormedAlgebra K Ω]
 
 @[simp]
-theorem normedFieldMap_self : normedFieldMap K K = 𝟙 _ := by
-  apply (ofPairHomEquiv _ _).injective
-  apply Pair.Hom.ext
-  simp
+theorem normedFieldMap_self : normedFieldMap K K = 𝟙 _ :=
+  comapOfNormedField_id
 
 /-- Structure maps compose contravariantly in a tower of normed fields. -/
 @[reassoc (attr := simp)]
 theorem normedFieldMap_comp [NormedAlgebra L Ω] [IsScalarTower K L Ω] :
-    normedFieldMap L Ω ≫ normedFieldMap K L = normedFieldMap K Ω := by
-  apply (ofPairHomEquiv _ _).injective
-  apply Pair.Hom.ext
-  simp [IsScalarTower.algebraMap_eq K L Ω]
+    normedFieldMap L Ω ≫ normedFieldMap K L = normedFieldMap K Ω :=
+  (comapOfNormedField_comp _ _ _ _ _ _ (IsScalarTower.algebraMap_apply K L Ω)).symm
 
 /-- Points over the base field correspond to continuous algebra maps into the point's field. -/
 def normedFieldContinuousHomEquiv :
@@ -77,8 +73,7 @@ def normedFieldContinuousHomEquiv :
           have he := congrArg (fun g ↦ (ofPairHomEquiv _ _ g).toRingHom) h
           simpa using RingHom.congr_fun he x }
       cont := (ofPairHomEquiv _ _ f.left).continuous_toRingHom }
-  invFun i := Over.homMk
-    (comapOfPair _ _ (Pair.powerBoundedHom i.toRingHom i.continuous)) (by
+  invFun i := Over.homMk (comapOfNormedField i.toRingHom i.continuous) (by
       apply (ofPairHomEquiv _ _).injective
       apply Pair.Hom.ext
       exact RingHom.ext fun x ↦ by simp)
@@ -102,7 +97,7 @@ theorem normedFieldContinuousHomEquiv_apply (f : Over.mk (normedFieldMap K Ω) �
 @[simp]
 theorem normedFieldContinuousHomEquiv_symm_apply_left (i : L →A[K] Ω) :
     ((normedFieldContinuousHomEquiv K L Ω).symm i).left =
-      comapOfPair _ _ (Pair.powerBoundedHom i.toRingHom i.continuous) :=
+      comapOfNormedField i.toRingHom i.continuous :=
   (rfl)
 
 @[simp]
@@ -154,7 +149,7 @@ theorem normedFieldHomEquiv_apply (f : Over.mk (normedFieldMap K Ω) ⟶
 @[simp]
 theorem normedFieldHomEquiv_symm_apply_left (i : L →ₐ[K] Ω) :
     ((normedFieldHomEquiv K L Ω).symm i).left =
-      comapOfPair _ _ (Pair.powerBoundedHom i.toRingHom (AlgHom.isometry i).continuous) :=
+      comapOfNormedField i.toRingHom (AlgHom.isometry i).continuous :=
   (rfl)
 
 @[simp]

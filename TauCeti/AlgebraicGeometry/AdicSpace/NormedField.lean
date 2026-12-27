@@ -22,7 +22,8 @@ pair of definition. Its morphisms can be computed using `AdicSpace.ofPairHomEqui
 
 `Spa(K, K°)` has exactly one point. A continuous ring map `f : L →+* Ω` of such fields induces
 `AdicSpace.comapOfNormedField f : Spa(Ω, Ω°) ⟶ Spa(L, L°)`, contravariantly functorial in `f`
-(`AdicSpace.comapOfNormedField_id`, `AdicSpace.comapOfNormedField_comp`). The whole space
+(`AdicSpace.comapOfNormedField_id`, `AdicSpace.comapOfNormedField_comp`,
+`AdicSpace.comapOfNormedField_comp_comapOfNormedField`). The whole space
 `AdicSpace.normedFieldCompleteAffinoidOpen K` is a complete affinoid open of `Spa(K, K°)`, and on
 these charts the map of affinoid opens induced by `f` is `AdicSpace.comapOfNormedField f`.
 -/
@@ -88,6 +89,14 @@ theorem comapOfNormedField_comp (f : L →+* E) (g : E →+* Ω) (k : L →+* Ω
     comapOfNormedField k hk = comapOfNormedField g hg ≫ comapOfNormedField f hf :=
   (congrArg (comapOfPair _ _) (Pair.Hom.ext (RingHom.ext (by simpa using h)))).trans
     (comapOfPair_comp _ _ _ (Pair.powerBoundedHom f hf) (Pair.powerBoundedHom g hg))
+
+/-- The composite of the morphisms induced by `g` and by `f` is induced by `g.comp f`. -/
+@[reassoc (attr := simp)]
+theorem comapOfNormedField_comp_comapOfNormedField (f : L →+* E) (g : E →+* Ω)
+    (hf : Continuous f) (hg : Continuous g) :
+    comapOfNormedField g hg ≫ comapOfNormedField f hf =
+      comapOfNormedField (g.comp f) (hg.comp hf) :=
+  (comapOfNormedField_comp f g _ hf hg _ fun _ ↦ rfl).symm
 
 /-- The whole of `Spa(L, L°)`, as a complete affinoid open of itself, with ring `L`. -/
 noncomputable abbrev normedFieldCompleteAffinoidOpen (L : Type u) [NontriviallyNormedField L]
