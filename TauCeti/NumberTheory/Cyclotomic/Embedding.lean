@@ -62,7 +62,7 @@ theorem embeddingExponent_comp (σ : L ≃+* L) (τ : K →+* L) :
   simp
 
 /-- For a cyclotomic field over `ℚ`, the labels run through all units without repetition. -/
-theorem bijective_embeddingExponent [CharZero K] [Algebra ℚ L] [IsCyclotomicExtension {q} ℚ K] :
+theorem embeddingExponent_bijective [CharZero K] [Algebra ℚ L] [IsCyclotomicExtension {q} ℚ K] :
     Function.Bijective (hζ.embeddingExponent hξ) := by
   refine (Function.bijective_iff_existsUnique _).2 fun a ↦ ?_
   simp only [embeddingExponent_eq_iff]

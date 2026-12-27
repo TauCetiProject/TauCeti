@@ -7,8 +7,9 @@ module
 
 public import Mathlib.NumberTheory.NumberField.Cyclotomic.Basic
 public import TauCeti.NumberTheory.NumberField.CMField.SkewCMLine
-public import TauCeti.NumberTheory.NumberField.CMType.Cyclotomic
+public import TauCeti.NumberTheory.NumberField.Cyclotomic.CMType.PowerSum
 import Mathlib.RingTheory.ZMod.LocalRing
+import TauCeti.LinearAlgebra.Unimodular
 import TauCeti.NumberTheory.NumberField.CMField.Basic
 import TauCeti.NumberTheory.NumberField.CMField.SignPrescription
 import TauCeti.NumberTheory.NumberField.Cyclotomic.Different
@@ -157,14 +158,9 @@ theorem IsCyclotomicExtension.Rat.exists_isSkewCMLine_isUnit_cyclotomicPowerSum
     {i : ℕ} (hi : Odd i) :
     ∃ (Φ : TauCeti.CMType K) (B : FractionalIdeal (𝓞 K)⁰ K) (δ : K),
       IsSkewCMLine (Φ : Set (K →+* ℂ)) B δ ∧ IsUnit (Φ.cyclotomicPowerSum hζ hξ i) := by
-  have hspan := TauCeti.CMType.span_range_cyclotomicPowerSum hζ hξ
+  have hspan := hζ.span_range_cyclotomicPowerSum hξ
     ((Fact.out : p.Prime).odd_of_ne_two hp).pow hi
-  obtain ⟨Φ, hΦ⟩ : ∃ Φ : TauCeti.CMType K, IsUnit (Φ.cyclotomicPowerSum hζ hξ i) := by
-    by_contra! h
-    apply (IsLocalRing.maximalIdeal.isMaximal (ZMod (p ^ (k + 1)))).ne_top
-    refine top_unique (hspan ▸ Ideal.span_le.mpr ?_)
-    rintro _ ⟨Ψ, rfl⟩
-    rw [SetLike.mem_coe, IsLocalRing.mem_maximalIdeal, mem_nonunits_iff]
-    exact h Ψ
+  obtain ⟨Φ, hΦ⟩ := TauCeti.Module.isUnimodular_iff_exists_isUnit.mp
+    (TauCeti.Module.isUnimodular_pi_iff_span_range_eq_top.mpr hspan)
   obtain ⟨B, _, δ, _, hB, _⟩ := exists_isSkewCMLine_pair_mul_eq p k hp Φ (L := 1) one_ne_zero
   exact ⟨Φ, B, δ, hB, hΦ⟩

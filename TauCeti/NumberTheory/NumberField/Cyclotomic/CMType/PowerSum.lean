@@ -7,7 +7,6 @@ module
 
 public import TauCeti.NumberTheory.Cyclotomic.Embedding
 public import TauCeti.NumberTheory.NumberField.CMType.Basic
-import TauCeti.Algebra.Ring.Aut
 import TauCeti.Data.ZMod.Two
 import TauCeti.NumberTheory.NumberField.Cyclotomic.InfinitePlace.PrimitiveRoot
 
@@ -35,11 +34,12 @@ variable {q : ℕ} [NeZero q] {K : Type*} [Field K] {ζ : K} {ξ : ℂ}
 
 /-- In a cyclotomic field the exponent labels of a CM type contain exactly one of
 each pair of opposite units. -/
+@[simp high] -- Apply before Set.mem_image expands membership into an existential.
 theorem neg_mem_image_embeddingExponent_iff [CharZero K] [IsCyclotomicExtension {q} ℚ K]
     (a : (ZMod q)ˣ) :
     -a ∈ hζ.embeddingExponent hξ '' (Φ : Set (K →+* ℂ)) ↔
       a ∉ hζ.embeddingExponent hξ '' (Φ : Set (K →+* ℂ)) := by
-  have hb := hζ.bijective_embeddingExponent hξ
+  have hb := hζ.embeddingExponent_bijective hξ
   obtain ⟨τ, rfl⟩ := hb.surjective a
   rw [← IsPrimitiveRoot.embeddingExponent_star]
   simp [-IsPrimitiveRoot.embeddingExponent_star, Set.mem_image, hb.injective.eq_iff]
@@ -87,7 +87,7 @@ theorem cyclotomicPowerSum_eq_finsum_image [CharZero K] [IsCyclotomicExtension {
     (i : ℕ) :
     Φ.cyclotomicPowerSum hζ hξ i =
       ∑ᶠ a ∈ hζ.embeddingExponent hξ '' (Φ : Set (K →+* ℂ)), (a : ZMod q) ^ i := by
-  rw [finsum_mem_image (hζ.bijective_embeddingExponent hξ).injective.injOn,
+  rw [finsum_mem_image (hζ.embeddingExponent_bijective hξ).injective.injOn,
     cyclotomicPowerSum_eq_finsum]
 
 /-- Transport of CM types gives the `i`-th power of the cyclotomic character. -/
@@ -96,9 +96,8 @@ theorem cyclotomicPowerSum_smul [StarCompCommute K] (σ : RingAut ℂ) (i : ℕ)
     (σ • Φ).cyclotomicPowerSum hζ hξ i =
       (modularCyclotomicCharacter ℂ hξ.card_rootsOfUnity σ : ZMod q) ^ i *
         Φ.cyclotomicPowerSum hζ hξ i := by
-  have hinj : Function.Injective (fun τ : K →+* ℂ ↦ (σ : ℂ →+* ℂ).comp τ) := by
-    simpa only [Function.Injective, RingAut.toPermRingHom_apply, RingEquiv.toRingHom_eq_coe]
-      using (RingAut.toPermRingHom K ℂ σ).injective
+  have hinj : Function.Injective (fun τ : K →+* ℂ ↦ (σ : ℂ →+* ℂ).comp τ) :=
+    fun _ _ ↦ (RingHom.cancel_left (σ : ℂ →+* ℂ).injective).mp
   exact Φ.cyclotomicPowerSum_eq_mul_of_image hζ hξ hinj (coe_smul σ Φ) (by simp) i
 
 /-- Switching the choice at one place replaces exactly one power by its signed power.
@@ -147,7 +146,7 @@ theorem isUnit_cyclotomicPowerSum_sub_compl_singleton (τ : Φ)
 
 /-- For odd level and odd degree the CM type coefficients span the entire coefficient
 ring. One conjugate pair suffices, even if the level is composite. -/
-theorem span_range_cyclotomicPowerSum [Nonempty (InfinitePlace K)]
+theorem _root_.IsPrimitiveRoot.span_range_cyclotomicPowerSum [Nonempty (InfinitePlace K)]
     (hq : Odd q) {i : ℕ} (hi : Odd i) :
     Ideal.span (Set.range fun Φ : CMType K ↦ Φ.cyclotomicPowerSum hζ hξ i) = ⊤ := by
   by_cases h : q = 1
