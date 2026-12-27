@@ -7,7 +7,8 @@ module
 
 public import Mathlib.CategoryTheory.Inserter.Basic
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.Subcategory
-public import TauCeti.AlgebraicGeometry.VectorBundle.GenericFiber
+public import TauCeti.AlgebraicGeometry.VectorBundle.GenericFiber.Basic
+import TauCeti.Algebra.Category.FrobeniusModuleCat.SemilinearEquiv
 
 /-!
 # Rational difference connections and the generic fiber equivalence
@@ -240,6 +241,14 @@ theorem toFrobeniusModule_frobenius_apply_eq_connectionIso_inv_pullbackGenericSe
       E.connectionIso.inv.hom (pullbackGenericSemilinear σ.hom E.bundle v) := by
   -- The tensor is over the function field map of σ.hom in both presentations.
   rw [toFrobeniusModule_frobenius_apply, pullbackGenericSemilinear_apply]; rfl
+
+/-- The shift is an automorphism, so the semilinear action is bijective. -/
+theorem frobenius_bijective (A : RationalDifferenceConnection σ) :
+    Function.Bijective A.toFrobeniusModule.obj.frobenius := by
+  suffices ∀ M : FrobeniusModuleCat σ.hom.functionFieldMap.hom,
+      Function.Bijective M.frobenius from this _
+  rw [← Scheme.Hom.functionFieldEquiv_toRingHom σ.hom]
+  exact FrobeniusModuleCat.frobenius_bijective
 
 /-- A `k(X)`-linear map between generic fibers satisfies the rational horizontal equation
 `(σ^* f) ∘ A_E = A_F ∘ f` if and only if it intertwines the linearizations `A⁻¹ ∘ σ_X`. -/

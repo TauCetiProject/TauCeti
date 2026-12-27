@@ -10,9 +10,7 @@ public import TauCeti.Probability.Moments.Bernstein.Maximal
 public import Mathlib.Topology.Instances.EReal.Lemmas
 import Mathlib.Analysis.PSeries
 import TauCeti.Analysis.SpecialFunctions.Log.LogLog
-import TauCeti.Analysis.SpecificLimits.FloorPow
 import TauCeti.MeasureTheory.OuterMeasure.BorelCantelli
-import TauCeti.Order.Filter.AtTopBot
 import TauCeti.Probability.LawOfTheIteratedLogarithm.BoundedParts
 
 /-!
@@ -22,22 +20,25 @@ Let `X 0, X 1, …` be independent real random variables with mean `0`, let
 `S n = ∑ k < n, X k` and `a n = √(2 * n * log (log n))`. This file proves the upper half of the
 law of the iterated logarithm in two steps.
 
-*Bounded summands.* Suppose that `E[X k ^ 2] ≤ v` for every `k` and that, for large `n`, every
-summand `X k` with `k < n` is at most `η * √(n / log (log n))`. If `c > 0` satisfies
-`v + √2 / 3 * η * c < c ^ 2`, then almost surely `S n ≤ c * a n` for all large `n`. The proof
-follows Kolmogorov's: along the geometric blocks `n j = ⌊θ ^ j⌋₊` with `θ > 1` close to `1`, the
-maximal Bernstein inequality bounds the probability that some `S k` with `k ≤ n (j + 1)` reaches
-`c * a (n j)` by `(j * α) ^ (-ρ)` for some `α > 0` and `ρ > 1`, and the first Borel–Cantelli
-lemma shows that almost surely this happens for only finitely many `j`. Since `a` is monotone,
-every `n` with `n j < n ≤ n (j + 1)` then has `S n ≤ c * a n`. As `η → 0` the admissible `c`
-approach `√v`; summands bounded by `o(√(n / log (log n)))` satisfy the hypothesis for every
-`η > 0`, so for them every `c > √v` is admissible.
+*Bounded summands.* Let `B` be a monotone sequence with `B n → ∞`, the clock, such that
+`∑ k < n, E[X k ^ 2] ≤ v * B n`, and suppose that, for large `n`, every summand `X k` with
+`k < n` is at most `η * √(B n / log (log (B n)))`. If `c > 0` satisfies
+`v + √2 / 3 * η * c < c ^ 2`, then almost surely `S n < c * √(2 * B n * log (log (B n)))` for all
+large `n`. The proof is Kolmogorov's: for `θ > 1` close to `1`, all `n` in the block
+`θ ^ j ≤ B n ≤ θ ^ (j + 1)` are at most the last index `N` with `B N ≤ θ ^ (j + 1)`, the maximal
+Bernstein inequality bounds the probability that some `S k` with `k ≤ N` reaches
+`c * √(2 * θ ^ j * log (log (θ ^ j)))` by `(j * log θ) ^ (-ρ)` for some `ρ > 1`, and the first
+Borel–Cantelli lemma shows that almost surely this happens for only finitely many `j`. As `η → 0`
+the admissible `c` approach `√v`; summands bounded by `o(√(B n / log (log (B n))))` satisfy the
+hypothesis for every `η > 0`, so for them every `c > √v` is admissible. The clock `B n = n` serves
+summands with `E[X k ^ 2] ≤ v`; the clock `B n = ∑ k < n, E[X k ^ 2]` gives Kolmogorov's law of
+the iterated logarithm.
 
 *Identically distributed summands.* If the `X k` are moreover identically distributed with
 `E[X 0 ^ 2] = σ ^ 2 < ∞`, no bound on the summands is needed: truncating `X k` at
 `η * √(k / log (log k))` and recentring (`TauCeti.Probability.centeredTruncation`) gives
-bounded parts to which the first step applies with `v = σ ^ 2`, while the partial sums of the
-remainders are almost surely `o(a n)`
+bounded parts to which the first step applies with `B n = n` and `v = σ ^ 2`, while the partial
+sums of the remainders are almost surely `o(a n)`
 (`TauCeti.Probability.ae_tendsto_sum_sub_integral_sub_centeredTruncation_div_sqrt_mul_log_log`).
 Letting `η → 0` shows that almost surely the upper limit of `S n / a n` is at most `σ`, and,
 applied to `-X`, that the lower limit is at least `-σ`. Upper and lower limits are taken in
@@ -45,8 +46,8 @@ applied to `-X`, that the lower limit is at least `-σ`. Upper and lower limits 
 
 ## Main results
 
-* `ProbabilityTheory.iIndepFun.ae_eventually_sum_le_mul_sqrt_two_mul_log_log`: the bound for
-  bounded summands;
+* `ProbabilityTheory.iIndepFun.ae_eventually_sum_lt_mul_sqrt_two_mul_log_log`: the bound for
+  bounded summands along a clock `B`;
 * `TauCeti.Probability.ae_limsup_sum_div_sqrt_two_mul_log_log_le_of_identDistrib`: almost surely
   `limsup S n / a n ≤ σ` for independent identically distributed summands;
 * `TauCeti.Probability.ae_neg_le_liminf_sum_div_sqrt_two_mul_log_log_of_identDistrib`: almost
@@ -71,168 +72,190 @@ namespace ProbabilityTheory.iIndepFun
 
 variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} {X : ℕ → Ω → ℝ}
 
-/-- **One block of Kolmogorov's upper bound.** Let `X` be independent with mean `0`,
-`E[X k ^ 2] ≤ v` and `X k ≤ η * √(N / log (log N))` for `k < N`, where `η, c > 0`. For
-`n ≤ N` with `log (log n) > 0`, the probability that some `S k`, `k ≤ N`, reaches
-`c * √(2 * n * log (log n))` is at most
-`exp (-(c ^ 2 / (v + √2 / 3 * η * c) * (n / N) * log (log n)))`. -/
-private theorem measureReal_exists_partialSum_ge_le (h_indep : iIndepFun X P)
-    (hX : ∀ k, MemLp (X k) 2 P) (hmean : ∀ k, P[X k] = 0) {v η c : ℝ}
-    (hv : ∀ k, ∫ ω, X k ω ^ 2 ∂P ≤ v) (hη : 0 < η) (hc : 0 < c) {n N : ℕ} (hnN : n ≤ N)
-    (hLn : 0 < log (log n)) (hb : ∀ k < N, ∀ᵐ ω ∂P, X k ω ≤ η * √(N / log (log N))) :
-    P.real {ω | ∃ k ≤ N, c * √(2 * n * log (log n)) ≤ partialSum X k ω} ≤
-      exp (-(c ^ 2 / (v + √2 / 3 * η * c) * (n / N) * log (log n))) := by
-  have hv0 : 0 ≤ v := (integral_nonneg fun ω ↦ sq_nonneg (X 0 ω)).trans (hv 0)
-  have hnN' : (n : ℝ) ≤ N := by exact_mod_cast hnN
-  -- `log (log n) > 0` forces `log n > 1`, hence `n > 1`.
-  have hln : 1 < log (n : ℝ) := by
-    by_contra h
-    exact (not_lt.2 (log_nonpos (log_natCast_nonneg n) (not_lt.1 h))) hLn
-  have hn : 0 < (n : ℝ) := Nat.cast_pos.2 (Nat.pos_of_ne_zero fun h ↦ by
-    rw [h, Nat.cast_zero, log_zero] at hln
-    linarith)
-  have hN : 0 < (N : ℝ) := hn.trans_le hnN'
-  have hLN : log (log n) ≤ log (log N) :=
-    log_le_log (zero_lt_one.trans hln) (log_le_log hn hnN')
-  have hLN0 : 0 < log (log N) := hLn.trans_le hLN
-  set D := v + √2 / 3 * η * c with hD_def
-  have hD : 0 < D := by positivity
-  set b := η * √(N / log (log N))
-  set ε := c * √(2 * n * log (log n)) with hε_def
-  set V := ∑ i ∈ range N, ∫ ω, X i ω ^ 2 ∂P
-  have hε0 : 0 < ε := by positivity
-  have hV0 : 0 ≤ V := sum_nonneg fun i _ ↦ integral_nonneg fun ω ↦ sq_nonneg _
-  have hVN : V ≤ N * v := by
-    simpa using sum_le_sum fun i (_ : i ∈ range N) ↦ hv i
-  -- `b * ε ≤ √2 * η * c * N`, since `n * log (log n) ≤ N * log (log N)`.
-  have hbε : b * ε ≤ √2 * η * c * N := by
-    have hsq : √(N / log (log N)) * √(2 * n * log (log n)) ≤ √2 * N := by
+/-- **The Bernstein bound for one block.** Let `X k`, `k < N`, be independent with mean `0`,
+`∑ k < N, E[X k ^ 2] ≤ v * y` and `X k ≤ η * √(y / log (log y))`, where `η > 0` and `c ≥ 0`,
+and let `D ≥ v + √2 / 3 * η * c`. For `1 ≤ x ≤ y`, the probability that some `S k`, `k ≤ N`, reaches
+`c * √(2 * x * log (log x))` is at most `exp (-(c ^ 2 / D * (x / y) * log (log x)))`. -/
+private theorem measureReal_exists_partialSum_ge_le (h_indep : iIndepFun X P) {N : ℕ}
+    (hX : ∀ k < N, MemLp (X k) 2 P) (hmean : ∀ k < N, P[X k] = 0) {v η c D x y : ℝ}
+    (hv : ∑ k ∈ range N, ∫ ω, X k ω ^ 2 ∂P ≤ v * y) (hη : 0 < η) (hc : 0 ≤ c)
+    (hD : v + √2 / 3 * η * c ≤ D) (hx : 1 ≤ x) (hxy : x ≤ y)
+    (hb : ∀ k < N, ∀ᵐ ω ∂P, X k ω ≤ η * √(y / log (log y))) :
+    P.real {ω | ∃ k ≤ N, c * √(2 * x * log (log x)) ≤ partialSum X k ω} ≤
+      exp (-(c ^ 2 / D * (x / y) * log (log x))) := by
+  have : IsProbabilityMeasure P := h_indep.isProbabilityMeasure
+  have hx0 : 0 < x := zero_lt_one.trans_le hx
+  have hy0 : 0 < y := hx0.trans_le hxy
+  set V := ∑ k ∈ range N, ∫ ω, X k ω ^ 2 ∂P
+  have hV0 : 0 ≤ V := sum_nonneg fun k _ ↦ integral_nonneg fun ω ↦ sq_nonneg _
+  have hv0 : 0 ≤ v := nonneg_of_mul_nonneg_left (hV0.trans hv) hy0
+  have hD0 : 0 ≤ D := le_trans (by positivity) hD
+  -- If `c = 0` or `log (log x) ≤ 0`, the bound is at least `1`.
+  by_cases h : 0 < c ∧ 0 < log (log x)
+  swap
+  · refine measureReal_le_one.trans (one_le_exp (neg_nonneg.2 ?_))
+    rcases not_and_or.1 h with h | h
+    · simp [(not_lt.1 h).antisymm hc]
+    · exact mul_nonpos_of_nonneg_of_nonpos (by positivity) (not_lt.1 h)
+  obtain ⟨hcpos, hLx⟩ := h
+  have hDpos : 0 < D := lt_of_lt_of_le (by positivity) hD
+  have hlx : 0 < log x := (log_nonneg hx).lt_of_ne fun h ↦ by simp [← h] at hLx
+  have hLy : log (log x) ≤ log (log y) := log_le_log hlx (log_le_log hx0 hxy)
+  have hLy0 : 0 < log (log y) := hLx.trans_le hLy
+  set b := η * √(y / log (log y))
+  set ε := c * √(2 * x * log (log x)) with hε_def
+  have hε0 : 0 < ε := mul_pos hcpos (sqrt_pos.2 (mul_pos (mul_pos two_pos hx0) hLx))
+  -- `b * ε ≤ √2 * η * c * y`, since `x * log (log x) ≤ y * log (log y)`.
+  have hbε : b * ε ≤ √2 * η * c * y := by
+    have hsq : √(y / log (log y)) * √(2 * x * log (log x)) ≤ √2 * y := by
       rw [← sqrt_mul (by positivity)]
-      calc √(N / log (log N) * (2 * n * log (log n)))
-          ≤ √(N / log (log N) * (2 * N * log (log N))) := by
-            gcongr
-        _ = √2 * N := by
-            rw [show (N : ℝ) / log (log N) * (2 * N * log (log N)) = 2 * N ^ 2 by
-              field_simp, sqrt_mul (by norm_num : (0 : ℝ) ≤ 2),
-              sqrt_sq hN.le]
-    calc b * ε = η * c * (√(N / log (log N)) * √(2 * n * log (log n))) := by ring
-      _ ≤ η * c * (√2 * N) := by gcongr
-      _ = √2 * η * c * N := by ring
-  have hden : 2 * (V + b * ε / 3) ≤ 2 * (N * D) := by
-    rw [hD_def]
-    nlinarith
-  have hε2 : ε ^ 2 = c ^ 2 * (2 * n * log (log n)) := by
+      calc √(y / log (log y) * (2 * x * log (log x)))
+          ≤ √(y / log (log y) * (2 * y * log (log y))) :=
+            sqrt_le_sqrt (mul_le_mul_of_nonneg_left (mul_le_mul
+              (mul_le_mul_of_nonneg_left hxy zero_le_two) hLy hLx.le (by positivity))
+              (by positivity))
+        _ = √2 * y := by
+            rw [show y / log (log y) * (2 * y * log (log y)) = 2 * y ^ 2 by
+              field_simp, sqrt_mul (by norm_num : (0 : ℝ) ≤ 2), sqrt_sq hy0.le]
+    calc b * ε = η * c * (√(y / log (log y)) * √(2 * x * log (log x))) := by ring
+      _ ≤ η * c * (√2 * y) := by gcongr
+      _ = √2 * η * c * y := by ring
+  have hden : 2 * (V + b * ε / 3) ≤ 2 * (y * D) := by
+    nlinarith [mul_le_mul_of_nonneg_left hD hy0.le]
+  have hε2 : ε ^ 2 = c ^ 2 * (2 * x * log (log x)) := by
     rw [hε_def, mul_pow, sq_sqrt (by positivity)]
-  refine (h_indep.measureReal_exists_partialSum_ge_le_of_ae_le (fun i _ ↦ hX i)
-    (fun i _ ↦ hmean i) hb hε0.le).trans (exp_le_exp.2 ?_)
+  refine (h_indep.measureReal_exists_partialSum_ge_le_of_ae_le hX hmean hb hε0.le).trans
+    (exp_le_exp.2 ?_)
   rw [neg_div, neg_le_neg_iff]
-  calc c ^ 2 / D * (n / N) * log (log n) = ε ^ 2 / (2 * (N * D)) := by
+  calc c ^ 2 / D * (x / y) * log (log x) = ε ^ 2 / (2 * (y * D)) := by
         rw [hε2]
         field_simp
     _ ≤ ε ^ 2 / (2 * (V + b * ε / 3)) :=
         div_le_div_of_nonneg_left (sq_nonneg ε) (by positivity) hden
 
-/-- **Kolmogorov's blocks are summable.** Under the hypotheses of
-`ProbabilityTheory.iIndepFun.measureReal_exists_partialSum_ge_le` for all large `N`, if `θ > 1`
-and `θ * (v + √2 / 3 * η * c) < c ^ 2`, then the probabilities that some `S k` with
-`k ≤ ⌊θ ^ (j + 1)⌋₊` reaches `c * √(2 * n * log (log n))`, `n = ⌊θ ^ j⌋₊`, are summable in `j`:
-they are eventually at most `(j * α) ^ (-ρ)` for some `α > 0` and `ρ > 1`. -/
-private theorem summable_measureReal_exists_partialSum_ge (h_indep : iIndepFun X P)
-    (hX : ∀ k, MemLp (X k) 2 P) (hmean : ∀ k, P[X k] = 0) {v η c θ : ℝ}
-    (hv : ∀ k, ∫ ω, X k ω ^ 2 ∂P ≤ v) (hη : 0 < η) (hc : 0 < c)
-    (hb : ∀ᶠ n : ℕ in atTop, ∀ k < n, ∀ᵐ ω ∂P, X k ω ≤ η * √(n / log (log n)))
-    (hθ : 1 < θ) (hθD : θ * (v + √2 / 3 * η * c) < c ^ 2) :
-    Summable fun j : ℕ ↦ P.real {ω | ∃ k ≤ ⌊θ ^ (j + 1)⌋₊,
-      c * √(2 * ⌊θ ^ j⌋₊ * log (log ⌊θ ^ j⌋₊)) ≤ partialSum X k ω} := by
-  have hv0 : 0 ≤ v := (integral_nonneg fun ω ↦ sq_nonneg (X 0 ω)).trans (hv 0)
-  set D := v + √2 / 3 * η * c
-  have hD : 0 < D := by positivity
-  -- The exponent `ρ > 1` and the rate `α > 0` of the bound `(j * α) ^ (-ρ)`.
-  set r := c ^ 2 / D with hr_def
-  have hθr : 1 < r * θ⁻¹ := by
-    rw [← div_eq_mul_inv, one_lt_div (by linarith), hr_def, lt_div_iff₀ hD]
-    linarith
-  set ρ := (1 + r * θ⁻¹) / 2 with hρ_def
-  have hρ : 1 < ρ := by linarith
-  have hρr : ρ < r * θ⁻¹ := by linarith
-  set α := log θ / 2
-  have hα : 0 < α := by have := log_pos hθ; positivity
-  have hn_tendsto : Tendsto (fun j : ℕ ↦ ⌊θ ^ (j + 1)⌋₊) atTop atTop :=
-    tendsto_nat_floor_atTop.comp
-      ((tendsto_pow_atTop_atTop_of_one_lt hθ).comp (tendsto_add_atTop_nat 1))
-  refine .of_norm_bounded_eventually_nat (g := fun j : ℕ ↦ ((j : ℝ) * α) ^ (-ρ)) ?_ ?_
-  · simp_rw [mul_rpow (Nat.cast_nonneg _) hα.le]
-    exact (summable_nat_rpow.2 (by linarith)).mul_right _
-  filter_upwards [hn_tendsto.eventually hb,
-    ((TauCeti.tendsto_nat_floor_pow_div_nat_floor_pow_succ hθ).const_mul r).eventually
-      (lt_mem_nhds hρr),
-    TauCeti.eventually_mul_le_log_nat_floor_pow hθ (half_lt_self (log_pos hθ)),
-    (tendsto_natCast_atTop_atTop.atTop_mul_const hα).eventually_ge_atTop 2] with j hbj hrj
-    hlj hj2
-  rw [Real.norm_of_nonneg measureReal_nonneg]
-  have hjα : 0 < (j : ℝ) * α := by linarith
-  have hLj : log ((j : ℝ) * α) ≤ log (log ⌊θ ^ j⌋₊) := log_le_log hjα hlj
-  have hLj0 : 0 < log ((j : ℝ) * α) := log_pos (by linarith)
-  refine (measureReal_exists_partialSum_ge_le h_indep hX hmean hv hη hc
-    (Nat.floor_le_floor (pow_le_pow_right₀ hθ.le (Nat.le_succ j))) (hLj0.trans_le hLj)
-    hbj).trans ?_
-  rw [rpow_def_of_pos hjα]
-  gcongr
-  calc log ((j : ℝ) * α) * -ρ = -(ρ * log ((j : ℝ) * α)) := by ring
-    _ ≥ -(c ^ 2 / D * (⌊θ ^ j⌋₊ / ⌊θ ^ (j + 1)⌋₊) * log (log ⌊θ ^ j⌋₊)) := by
-      gcongr
+/-- **One block of Kolmogorov's upper bound.** Let `X` be independent with mean `0`, let `B` be
+monotone with `B n → ∞` and `∑ k < n, E[X k ^ 2] ≤ v * B n`, and let `η > 0`, `c ≥ 0`,
+`D ≥ v + √2 / 3 * η * c` and `θ > 1`. Suppose that `X k ≤ η * √(B n / log (log (B n)))` for
+`k < n` whenever `n ≥ n₀`, and that `B n₀ ≤ θ ^ j` with `j ≥ 1`. Then the probability that some
+`n` with `θ ^ j ≤ B n ≤ θ ^ (j + 1)` has `c * √(2 * B n * log (log (B n))) ≤ S n` is at most
+`(j * log θ) ^ (-(c ^ 2 / D / θ))`. -/
+private theorem measureReal_exists_mul_sqrt_two_mul_log_log_le_sum_le (h_indep : iIndepFun X P)
+    (hX : ∀ k, MemLp (X k) 2 P) (hmean : ∀ k, P[X k] = 0) {B : ℕ → ℝ} (hBmono : Monotone B)
+    (hBtop : Tendsto B atTop atTop) {v η c D θ : ℝ}
+    (hv : ∀ n, ∑ k ∈ range n, ∫ ω, X k ω ^ 2 ∂P ≤ v * B n) (hη : 0 < η) (hc : 0 ≤ c)
+    (hD : v + √2 / 3 * η * c ≤ D) (hθ : 1 < θ) {n₀ j : ℕ}
+    (hb : ∀ n ≥ n₀, ∀ k < n, ∀ᵐ ω ∂P, X k ω ≤ η * √(B n / log (log (B n))))
+    (hjn₀ : B n₀ ≤ θ ^ j) (hj : 1 ≤ j) :
+    P.real {ω | ∃ n, θ ^ j ≤ B n ∧ B n ≤ θ ^ (j + 1) ∧
+        c * √(2 * B n * log (log (B n))) ≤ ∑ k ∈ range n, X k ω} ≤
+      ((j : ℝ) * log θ) ^ (-(c ^ 2 / D / θ)) := by
+  have : IsProbabilityMeasure P := h_indep.isProbabilityMeasure
+  have hθj1 : θ ^ j ≤ θ ^ (j + 1) := pow_le_pow_right₀ hθ.le (Nat.le_succ j)
+  have hjθ : 0 < (j : ℝ) * log θ := mul_pos (by exact_mod_cast hj) (log_pos hθ)
+  -- `N` is the last index with `B N ≤ θ ^ (j + 1)`; it bounds every `n` of the block.
+  obtain ⟨N, -, hNu, hN⟩ := hBtop.exists_le_lt_succ (a := 0) (x := θ ^ (j + 1))
+    ((hBmono (Nat.zero_le n₀)).trans (hjn₀.trans hθj1))
+  have hnN (n : ℕ) (hn : B n ≤ θ ^ (j + 1)) : n ≤ N :=
+    not_lt.1 fun h ↦ (hN.trans_le (hBmono h)).not_ge hn
+  -- If `B N < θ ^ j`, the block is empty.
+  rcases lt_or_ge (B N) (θ ^ j) with hNx | hxN
+  · refine (measureReal_mono (s₂ := ∅) ?_).trans
+      (by rw [measureReal_empty]; exact rpow_nonneg hjθ.le _)
+    rintro ω ⟨n, hjn, hnu, -⟩
+    exact hNx.not_ge (hjn.trans (hBmono (hnN n hnu)))
+  have hx1 : 1 ≤ θ ^ j := one_le_pow₀ hθ.le
+  have hBN : 0 < B N := zero_lt_one.trans_le (hx1.trans hxN)
+  have hv0 : 0 ≤ v := nonneg_of_mul_nonneg_left
+    ((sum_nonneg fun k _ ↦ integral_nonneg fun ω ↦ sq_nonneg (X k ω)).trans (hv N)) hBN
+  have hD0 : 0 ≤ D := le_trans (by positivity) hD
+  -- If `j * log θ ≤ 1`, the bound is at least `1`.
+  rcases le_or_gt ((j : ℝ) * log θ) 1 with hj1 | hj1
+  · exact measureReal_le_one.trans
+      (one_le_rpow_of_pos_of_le_one_of_nonpos hjθ hj1 (neg_nonpos.2 (by positivity)))
+  have hsub : {ω | ∃ n, θ ^ j ≤ B n ∧ B n ≤ θ ^ (j + 1) ∧
+      c * √(2 * B n * log (log (B n))) ≤ ∑ k ∈ range n, X k ω} ⊆
+        {ω | ∃ k ≤ N, c * √(2 * θ ^ j * log (log (θ ^ j))) ≤ partialSum X k ω} := by
+    rintro ω ⟨n, hjn, hnu, hn⟩
+    refine ⟨n, hnN n hnu, le_trans (mul_le_mul_of_nonneg_left ?_ hc)
+      (by rwa [partialSum_apply])⟩
+    simpa using TauCeti.sqrt_two_mul_log_log_le_mul_of_le zero_le_one le_rfl hx1
+      (by rwa [one_pow, one_mul])
+  refine (measureReal_mono hsub).trans ((measureReal_exists_partialSum_ge_le h_indep
+    (fun k _ ↦ hX k) (fun k _ ↦ hmean k) (hv N) hη hc hD hx1 hxN
+    (hb N (hnN n₀ (hjn₀.trans hθj1)))).trans ?_)
+  -- Since `B N ≤ θ * θ ^ j`, the exponent is at least `c ^ 2 / D / θ * log (log (θ ^ j))`.
+  have hratio : θ⁻¹ ≤ θ ^ j / B N := by
+    rw [le_div_iff₀ hBN, inv_mul_le_iff₀ (by linarith), ← pow_succ']
+    exact hNu
+  have hρle : c ^ 2 / D / θ ≤ c ^ 2 / D * (θ ^ j / B N) := by
+    rw [div_eq_mul_inv (c ^ 2 / D) θ]
+    exact mul_le_mul_of_nonneg_left hratio (by positivity)
+  rw [rpow_def_of_pos hjθ, ← log_pow, exp_le_exp]
+  have hL : 0 ≤ log (log (θ ^ j)) := by
+    rw [log_pow]
+    exact log_nonneg hj1.le
+  nlinarith [mul_le_mul_of_nonneg_right hρle hL]
 
 /-- **Kolmogorov's upper bound for bounded summands.** Let `X` be an independent family of
-square-integrable real random variables with mean `0` and `E[X k ^ 2] ≤ v`, and suppose that for
-large `n` every `X k` with `k < n` is almost surely at most `η * √(n / log (log n))`, where
-`η ≥ 0`. If `c > 0` and `v + √2 / 3 * η * c < c ^ 2`, then almost surely
-`∑ k < n, X k ≤ c * √(2 * n * log (log n))` for all large `n`. -/
-theorem ae_eventually_sum_le_mul_sqrt_two_mul_log_log (h_indep : iIndepFun X P)
-    (hX : ∀ k, MemLp (X k) 2 P) (hmean : ∀ k, P[X k] = 0) {v η c : ℝ}
-    (hv : ∀ k, ∫ ω, X k ω ^ 2 ∂P ≤ v) (hη : 0 ≤ η)
-    (hb : ∀ᶠ n : ℕ in atTop, ∀ k < n, ∀ᵐ ω ∂P, X k ω ≤ η * √(n / log (log n)))
+square-integrable real random variables with mean `0`, and let `B` be monotone with `B n → ∞` and
+`∑ k < n, E[X k ^ 2] ≤ v * B n`. Suppose that for large `n` every `X k` with `k < n` is almost
+surely at most `η * √(B n / log (log (B n)))`. If `c > 0` and `v + √2 / 3 * η * c < c ^ 2`,
+then almost surely `∑ k < n, X k < c * √(2 * B n * log (log (B n)))` for all large `n`. -/
+theorem ae_eventually_sum_lt_mul_sqrt_two_mul_log_log (h_indep : iIndepFun X P)
+    (hX : ∀ k, MemLp (X k) 2 P) (hmean : ∀ k, P[X k] = 0) {B : ℕ → ℝ} (hBmono : Monotone B)
+    (hBtop : Tendsto B atTop atTop) {v η c : ℝ}
+    (hv : ∀ n, ∑ k ∈ range n, ∫ ω, X k ω ^ 2 ∂P ≤ v * B n)
+    (hb : ∀ᶠ n in atTop, ∀ k < n, ∀ᵐ ω ∂P, X k ω ≤ η * √(B n / log (log (B n))))
     (hc : 0 < c) (hcv : v + √2 / 3 * η * c < c ^ 2) :
-    ∀ᵐ ω ∂P, ∀ᶠ n : ℕ in atTop, ∑ k ∈ range n, X k ω ≤ c * √(2 * n * log (log n)) := by
+    ∀ᵐ ω ∂P, ∀ᶠ n in atTop, ∑ k ∈ range n, X k ω < c * √(2 * B n * log (log (B n))) := by
   have : IsProbabilityMeasure P := h_indep.isProbabilityMeasure
-  have hv0 : 0 ≤ v := (integral_nonneg fun ω ↦ sq_nonneg (X 0 ω)).trans (hv 0)
+  -- `η ≥ 0`, since otherwise `X 0` would be almost surely negative with mean `0`.
+  have hη : 0 ≤ η := by
+    obtain ⟨n, hn, hn1, hBn⟩ := (hb.and ((eventually_gt_atTop 0).and
+      (hBtop.eventually_gt_atTop (exp 1)))).exists
+    have hBn0 : 0 < B n := (exp_pos 1).trans hBn
+    have h0 := integral_mono_ae ((hX 0).integrable one_le_two) (integrable_const _) (hn 0 hn1)
+    rw [hmean 0, integral_const, probReal_univ, one_smul] at h0
+    exact nonneg_of_mul_nonneg_left h0
+      (sqrt_pos.2 (div_pos hBn0 (log_pos ((lt_log_iff_exp_lt hBn0).2 hBn))))
+  -- Enlarge `η` to `η + t > 0`, keeping `v + √2 / 3 * (η + t) * c ≤ D < c ^ 2` for some `D > 0`.
+  set t := (c ^ 2 - (v + √2 / 3 * η * c)) / c
+  have ht : t * c = c ^ 2 - (v + √2 / 3 * η * c) := div_mul_cancel₀ _ hc.ne'
+  have ht0 : 0 < t := div_pos (by linarith) hc
   have hsqrt2 : √2 / 3 < 1 := by
     rw [div_lt_one three_pos, sqrt_lt' three_pos]
     norm_num
-  -- Enlarge `η` to `η + t > 0`, keeping `D = v + √2 / 3 * (η + t) * c < c ^ 2`.
-  set t := (c ^ 2 - (v + √2 / 3 * η * c)) / c
-  have ht : 0 < t := div_pos (by linarith) hc
-  have hDc : v + √2 / 3 * (η + t) * c < c ^ 2 := by
-    have h : t * c = c ^ 2 - (v + √2 / 3 * η * c) := div_mul_cancel₀ _ hc.ne'
-    nlinarith
-  have hb' : ∀ᶠ n : ℕ in atTop, ∀ k < n, ∀ᵐ ω ∂P, X k ω ≤ (η + t) * √(n / log (log n)) := by
-    filter_upwards [hb] with n hn k hk
-    filter_upwards [hn k hk] with ω hω
-    exact hω.trans (mul_le_mul_of_nonneg_right (by linarith) (sqrt_nonneg _))
-  -- Blocks of ratio `θ = (1 + c ^ 2 / D) / 2`, so that `θ * D < c ^ 2`.
-  set D := v + √2 / 3 * (η + t) * c
-  have hD : 0 < D := by positivity
+  set D := max (v + √2 / 3 * (η + t) * c) (c ^ 2 / 2)
+  have hD : 0 < D := lt_max_of_lt_right (by positivity)
+  have hcD : 1 < c ^ 2 / D := (one_lt_div hD).2 (max_lt (by nlinarith) (by nlinarith))
+  -- Blocks `θ ^ j ≤ B n ≤ θ ^ (j + 1)` of ratio `θ` with `1 < θ < c ^ 2 / D`, so that the
+  -- exponent `ρ = c ^ 2 / D / θ` exceeds `1`.
   set θ := (1 + c ^ 2 / D) / 2 with hθ_def
-  have hcD : 1 < c ^ 2 / D := (one_lt_div hD).2 hDc
   have hθ : 1 < θ := by linarith
-  have hθD : θ * D < c ^ 2 := by
-    have : θ * D = (D + c ^ 2) / 2 := by
-      rw [hθ_def]
-      field_simp
-    linarith
-  have hsum := summable_measureReal_exists_partialSum_ge h_indep hX hmean hv
-    (by positivity : 0 < η + t) hc hb' hθ hθD
-  -- First Borel–Cantelli lemma: almost surely only finitely many block events occur.
-  have hBC := TauCeti.MeasureTheory.ae_eventually_notMem_of_eventually_measureReal_le hsum
-    (.of_forall fun _ ↦ le_rfl)
-  have ha : Monotone fun k : ℕ ↦ √(2 * k * log (log k)) := fun m n hmn ↦ by
-    simpa only [mul_assoc, sqrt_mul (by norm_num : (0 : ℝ) ≤ 2)] using
-      mul_le_mul_of_nonneg_left (TauCeti.monotone_sqrt_mul_log_log hmn) (sqrt_nonneg 2)
-  filter_upwards [hBC] with ω hω
-  refine (TauCeti.eventually_lt_of_eventually_forall_mem_Ioc_lt
-    (tendsto_nat_floor_atTop.comp (tendsto_pow_atTop_atTop_of_one_lt hθ))
-    (fun _ _ hmn ↦ mul_le_mul_of_nonneg_left (ha hmn) hc.le)
-    (hω.mono fun j hj k hk ↦ not_le.1 fun hk' ↦ hj ⟨k, hk.2, hk'⟩)).mono fun m hm ↦ ?_
-  simpa only [partialSum_apply] using hm.le
+  set ρ := c ^ 2 / D / θ
+  have hρ : 1 < ρ := (one_lt_div (by linarith)).2 (by linarith)
+  set E : ℕ → Set Ω := fun j ↦ {ω | ∃ n, θ ^ j ≤ B n ∧ B n ≤ θ ^ (j + 1) ∧
+    c * √(2 * B n * log (log (B n))) ≤ ∑ k ∈ range n, X k ω}
+  have hsum : Summable fun j : ℕ ↦ ((j : ℝ) * log θ) ^ (-ρ) := by
+    simp_rw [mul_rpow (Nat.cast_nonneg _) (log_pos hθ).le]
+    exact (summable_nat_rpow.2 (by linarith)).mul_right _
+  have hθj : Tendsto (fun j : ℕ ↦ θ ^ j) atTop atTop := tendsto_pow_atTop_atTop_of_one_lt hθ
+  obtain ⟨n₀, hn₀⟩ := eventually_atTop.1 hb
+  replace hn₀ (n : ℕ) (hn : n ≥ n₀) (k : ℕ) (hk : k < n) :
+      ∀ᵐ ω ∂P, X k ω ≤ (η + t) * √(B n / log (log (B n))) := (hn₀ n hn k hk).mono fun ω hω ↦
+    hω.trans (mul_le_mul_of_nonneg_right (by linarith) (sqrt_nonneg _))
+  have hE : ∀ᶠ j : ℕ in atTop, P.real (E j) ≤ ((j : ℝ) * log θ) ^ (-ρ) := by
+    filter_upwards [hθj.eventually_ge_atTop (B n₀), eventually_ge_atTop 1] with j hjn₀ hj
+    exact measureReal_exists_mul_sqrt_two_mul_log_log_le_sum_le h_indep hX hmean hBmono hBtop hv
+      (by positivity) hc.le (le_max_left _ _) hθ hn₀ hjn₀ hj
+  -- First Borel–Cantelli lemma: almost surely only finitely many blocks fail.
+  filter_upwards [TauCeti.MeasureTheory.ae_eventually_notMem_of_eventually_measureReal_le hsum hE]
+    with ω hω
+  obtain ⟨J, hJ⟩ := eventually_atTop.1 hω
+  filter_upwards [hBtop.eventually_ge_atTop (θ ^ J)] with n hn
+  obtain ⟨j, hjn, hnj⟩ := exists_nat_pow_near ((one_le_pow₀ hθ.le).trans hn) hθ
+  have hJj : J ≤ j := Nat.lt_succ_iff.1 ((pow_lt_pow_iff_right₀ hθ).1 (hn.trans_lt hnj))
+  exact not_le.1 fun h ↦ hJ j hJj ⟨n, hjn, hnj.le, h⟩
 
 end ProbabilityTheory.iIndepFun
 
@@ -265,10 +288,15 @@ private theorem ae_eventually_sum_centeredTruncation_le (hident : ∀ k, IdentDi
     filter_upwards [eventually_forall_lt_abs_centeredTruncation_le (X := X) (P := P) hη.le]
       with n hn k hk
     exact .of_forall fun ω ↦ (le_abs_self _).trans (hn k hk ω)
-  exact (hindep.centeredTruncation r).ae_eventually_sum_le_mul_sqrt_two_mul_log_log
+  -- Apply Kolmogorov's bound with the clock `B n = n`.
+  have hYsum (n : ℕ) : ∑ k ∈ range n, ∫ ω, centeredTruncation (X k) P (r k) ω ^ 2 ∂P ≤
+      (∫ ω, X 0 ω ^ 2 ∂P) * n :=
+    (sum_le_sum fun k _ ↦ hYv k).trans_eq (by rw [sum_const, card_range, nsmul_eq_mul, mul_comm])
+  filter_upwards [(hindep.centeredTruncation r).ae_eventually_sum_lt_mul_sqrt_two_mul_log_log
     (fun k ↦ (hXk k).aestronglyMeasurable.memLp_centeredTruncation (r k))
-    (fun k ↦ (hXk k).aestronglyMeasurable.integral_centeredTruncation (r k)) hYv
-    (by positivity) hYb hc hcv
+    (fun k ↦ (hXk k).aestronglyMeasurable.integral_centeredTruncation (r k)) Nat.mono_cast
+    tendsto_natCast_atTop_atTop hYsum hYb hc hcv] with ω hω
+  exact hω.mono fun n hn ↦ hn.le
 
 /-- For independent identically distributed summands with mean `0` and second moment `v` and for
 `δ > 0`, almost surely `S n / √(2 * n * log (log n)) ≤ √v + 2 * δ` for all large `n`. -/

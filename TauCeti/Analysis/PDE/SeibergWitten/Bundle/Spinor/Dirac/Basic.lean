@@ -86,7 +86,8 @@ The chiral pieces have the first-order calculus of the Dirac operator of a Cliff
 * `TauCeti.SpinCStructure.spinorDiracOperator_eq_sum`,
   `TauCeti.SpinCStructure.halfSpinorDiracOperator_eq_sum`: the frame formulas.
 * `TauCeti.SpinCStructure.contMDiff_halfSpinorDiracOperator`: `D_A` preserves smooth sections.
-* `TauCeti.SpinCStructure.halfSpinorDiracOperator_smul`: the Leibniz rule.
+* `TauCeti.SpinCStructure.halfSpinorDiracOperator_smul`: the Leibniz rule, and
+  `TauCeti.SpinCStructure.halfSpinorDiracOperator_const_smul`: `D_A (a ψ) = a D_A ψ` for real `a`.
 * `TauCeti.SpinCStructure.halfSpinorDiracOperator_add_mpullback_proj_mapCoeff`:
   `D_(A + i θ) = D_A + (i / 2) c(θ♯)`.
 * `TauCeti.SpinCStructure.halfSpinorDiracOperator_add_mpullback_proj_circleLogDeriv_smul`:
@@ -222,10 +223,6 @@ theorem contMDiff_halfSpinorDiracOperator (hε : ε' = -ε)
     ContMDiff IB (IB.prod 𝓘(ℝ, o.HalfSpinModel hQ b ρ hρ ε')) ∞
       (fun y ↦ TotalSpace.mk' (o.HalfSpinModel hQ b ρ hρ ε') y
         (s.halfSpinorDiracOperator o hQ b ρ hρ hs A' cov hε hcov ψ y)) := by
-  have := AssociatedBundle.contMDiffVectorBundle (n := ∞) (IB := IB) (𝕜 := ℝ) (G := SpinC) IC
-    (P := s.P) (F := o.HalfSpinModel hQ b ρ hρ ε)
-  have := AssociatedBundle.contMDiffVectorBundle (n := ∞) (IB := IB) (𝕜 := ℝ) (G := SpinC) IC
-    (P := s.P) (F := o.HalfSpinModel hQ b ρ hρ ε')
   have := AssociatedBundle.contMDiffCovariantDerivative_covariantDerivative
     (F := o.HalfSpinModel hQ b ρ hρ ε) (s.isConnectionForm_connectionForm hs _ A'
       (cov.isConnectionForm_orthonormalFrameConnectionForm hcov) hA') ⊤
@@ -245,6 +242,18 @@ theorem halfSpinorDiracOperator_smul (hε : ε' = -ε)
         s.cliffordMul o hQ b ρ hρ hε x (TauCeti.Manifold.mgradient IB f x) (ψ x) := by
   rw [halfSpinorDiracOperator_def, halfSpinorDiracOperator_def,
     CovariantDerivative.diracOperator_smul _ _ hf hψ, cliffordMulL_apply_apply]
+
+/-- The chiral Dirac operator commutes with multiplication of a section, differentiable at `x`, by a
+real constant. -/
+theorem halfSpinorDiracOperator_const_smul (hε : ε' = -ε)
+    (hcov : CovariantDerivative.IsMetricCompatible (V := fun x : B ↦ TangentSpace IB x) cov)
+    {ψ : ∀ y, s.halfSpinorBundle o hQ b ρ hρ ε y} {x : B} (a : ℝ)
+    (hψ : MDifferentiableAt IB (IB.prod 𝓘(ℝ, o.HalfSpinModel hQ b ρ hρ ε))
+      (fun y ↦ TotalSpace.mk' (o.HalfSpinModel hQ b ρ hρ ε) y (ψ y)) x) :
+    s.halfSpinorDiracOperator o hQ b ρ hρ hs A' cov hε hcov (a • ψ) x =
+      a • s.halfSpinorDiracOperator o hQ b ρ hρ hs A' cov hε hcov ψ x := by
+  rw [halfSpinorDiracOperator_def, halfSpinorDiracOperator_def,
+    CovariantDerivative.diracOperator_const_smul _ _ a hψ]
 
 /-- **Changing the determinant connection by an imaginary one-form.** For a real one-form `θ` on
 `B`, translate the circle connection `A'` by the pullback of the `u(1)`-valued one-form

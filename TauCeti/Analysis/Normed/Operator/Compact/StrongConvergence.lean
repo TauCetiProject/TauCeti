@@ -8,14 +8,19 @@ module
 public import Mathlib.Analysis.Normed.Operator.Compact.Basic
 import Mathlib.Topology.UniformSpace.Ascoli
 public import Mathlib.Analysis.Normed.Operator.NormedSpace
+import Mathlib.Analysis.LocallyConvex.Barrelled
+import Mathlib.Topology.Baire.CompleteMetrizable
 import Mathlib.Topology.MetricSpace.UniformConvergence
+import TauCeti.Analysis.LocallyConvex.StrongOperatorTopology.Basic
 
 /-!
 # Strong convergence after a compact operator
 
 A uniformly norm-bounded family of operators converging strongly converges uniformly on every
 compact set (`ContinuousLinearMap.tendstoUniformlyOn_of_isCompact`): the family is equicontinuous,
-and Arzelà–Ascoli upgrades pointwise to uniform convergence on compact sets. For a strongly null
+and Arzelà–Ascoli upgrades pointwise to uniform convergence on compact sets. On a Banach space no
+bound has to be assumed for strong convergence along a countably generated filter, for instance of
+a sequence (`ContinuousLinearMap.tendstoUniformlyOn_of_tendsto_pointwise`). For a strongly null
 family an eventual bound suffices, and then the norms tend to zero uniformly on compact sets
 (`ContinuousLinearMap.tendstoUniformlyOn_norm_apply_of_isCompact`). Consequently a
 uniformly norm-bounded family converging strongly to zero converges in operator norm after
@@ -23,6 +28,9 @@ precomposition with a compact operator. More generally, if an eventually norm-bo
 converges strongly to `A₀` and `K` is compact, then `A i ∘L K` converges to `A₀ ∘L K` in operator
 norm (`ContinuousLinearMap.tendsto_comp_of_isCompactOperator`). This is the compact-set uniformity
 principle used to control compact remainders in finite-section methods.
+
+For a continuous monoid action, `IsCompactOperator.eventually_norm_smul_sub_lt` gives uniform
+convergence to the identity on images of bounded balls, even when the action is nonlinear.
 -/
 
 public section
@@ -55,6 +63,22 @@ theorem tendstoUniformlyOn_of_isCompact {l : Filter ι} {A : ι → F →L[𝕜]
     (tendsto_pi_nhds.mpr fun x ↦ hlim x)
   rw [tendstoUniformlyOn_iff_tendstoUniformly_comp_coe]
   exact UniformFun.tendsto_iff_tendstoUniformly.mp hu
+
+/-- **Banach–Steinhaus on compact sets.** On a Banach space, continuous linear maps that converge
+pointwise along a countably generated filter, for instance a sequence, converge uniformly on every
+compact set. The limit `f` need not be assumed linear or continuous. -/
+theorem tendstoUniformlyOn_of_tendsto_pointwise [CompleteSpace F] {l : Filter ι}
+    [l.IsCountablyGenerated] {A : ι → F →L[𝕜] G} {f : F → G}
+    (hlim : ∀ x, Tendsto (fun i ↦ A i x) l (𝓝 (f x))) {s : Set F} (hs : IsCompact s) :
+    TendstoUniformlyOn (fun i ↦ ⇑(A i)) f l s := by
+  -- Along each sequence tending to `l` the Banach–Steinhaus theorem makes the limit a continuous
+  -- linear map and gives a common norm bound.
+  refine tendstoUniformlyOn_of_seq_tendstoUniformlyOn fun u hu ↦ ?_
+  have hu' (x : F) : Tendsto (fun n ↦ A (u n) x) atTop (𝓝 (f x)) := (hlim x).comp hu
+  obtain ⟨A₀, rfl⟩ : ∃ A₀ : F →L[𝕜] G, ⇑A₀ = f :=
+    ⟨continuousLinearMapOfTendsto (fun n ↦ A (u n)) (tendsto_pi_nhds.2 hu'), rfl⟩
+  obtain ⟨C, hC⟩ := exists_norm_le_of_tendsto_pointwise hu'
+  exact tendstoUniformlyOn_of_isCompact hC hu' hs
 
 /-- Operators that are eventually norm-bounded and strongly null, `‖A i x‖ → 0` for every `x`,
 are null uniformly on every compact set: `‖A i x‖ → 0` uniformly for `x` in the set. -/
@@ -126,3 +150,20 @@ theorem tendsto_comp_of_isCompactOperator {l : Filter ι} {A : ι → F →L[�
   simpa using ((hlim x).comp tendsto_comap).sub_const (A₀ x)
 
 end ContinuousLinearMap
+
+/-- As `g` tends to the identity, a continuous monoid action moves points by less than `ε`
+uniformly on the image of a closed ball under a compact semilinear map. -/
+theorem IsCompactOperator.eventually_norm_smul_sub_lt
+    {𝕜 𝕜' E F G : Type*} [NontriviallyNormedField 𝕜] [SeminormedRing 𝕜'] {σ : 𝕜 →+* 𝕜'}
+    [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
+    [SeminormedAddCommGroup F] [Module 𝕜' F] [ContinuousConstSMul 𝕜' F]
+    [Monoid G] [TopologicalSpace G] [MulAction G F] [ContinuousSMul G F]
+    {K : E →ₛₗ[σ] F} (hK : IsCompactOperator K) (R : ℝ) {ε : ℝ} (hε : 0 < ε) :
+    ∀ᶠ g : G in 𝓝 1, ∀ x : E, ‖x‖ ≤ R → ‖g • K x - K x‖ < ε := by
+  obtain ⟨s, hs, hKs⟩ := hK.image_closedBall_subset_compact R
+  have hnear : ∀ᶠ g : G in 𝓝 1, ∀ y ∈ s, ‖g • y - y‖ < ε := by
+    refine hs.eventually_forall_of_forall_eventually fun y _ ↦ ?_
+    have hcont : Continuous fun u : G × F ↦ ‖u.1 • u.2 - u.2‖ := by fun_prop
+    exact (hcont.tendsto (1, y)).eventually (gt_mem_nhds (by simpa using hε))
+  filter_upwards [hnear] with g hg x hx
+  exact hg (K x) (hKs (mem_image_of_mem K (by simpa using hx)))

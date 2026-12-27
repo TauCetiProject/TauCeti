@@ -46,7 +46,7 @@ derived complete modules, so it is killed by a single power `πᵏ`
   <https://github.com/lsernau/grh-lean/tree/72fead102f663d5c7a407964a13dc0cf9d977207>,
   Apache 2.0, Copyright 2026 Anthropic, PBC. The finite-rank construction and base-change
   argument follow `New.Variety.IsDerivedComplete.baseChange`.
-* [Stacks Project, Section 15.93, Tag 091N](https://stacks.math.columbia.edu/tag/091N).
+* [Stacks Project, Section 15.94, Tag 091N](https://stacks.math.columbia.edu/tag/091N).
 -/
 
 public section

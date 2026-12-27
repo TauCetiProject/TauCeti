@@ -7,9 +7,11 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Cocharacter.Weight
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Points
+public import TauCeti.Algebra.AlgebraicGroup.Hopf.CentralPoint
 public import TauCeti.Algebra.AlgebraicGroup.SlopeProtorus.Basic
 import TauCeti.Algebra.Bialgebra.Hom.CodRestrictOfInjective
 import TauCeti.Algebra.Group.TypeTags.Hom
+import TauCeti.RingTheory.Pure.Basic
 import TauCeti.Data.Rat.ZMultiples
 
 /-!
@@ -37,7 +39,12 @@ with weights multiplied by `n`.
   `TauCeti.SlopeProtorus.weightSpace_character_comp`: the weights of `r ν`, and of a cocharacter
   regarded as a homomorphism from the slope protorus.
 * `TauCeti.SlopeProtorus.cocharacterWeightSpace_eq_of_character_one_comp_eq`: the weight spaces of
-  the cocharacter `r ν`.
+  the cocharacter `r ν`, for `r ≠ 0`. For any `r`, see
+  `TauCeti.SlopeProtorus.cocharacterWeightSpace_eq_iSup_weightSpace`.
+* `TauCeti.SlopeProtorus.exists_intCast_eq_mul_of_weightSpace_ne_bot`: if `r ν` is a cocharacter,
+  then `q r` is an integer for every weight `q` of `ν`.
+* `TauCeti.SlopeProtorus.isCentralPoint_of_character_one_comp_eq`: if `ν` is central and `r ν` is a
+  cocharacter, then this cocharacter is central.
 
 ## References
 
@@ -47,7 +54,7 @@ with weights multiplied by `n`.
 
 public section
 
-open Multiplicative
+open Multiplicative WithConv
 
 namespace TauCeti.SlopeProtorus
 
@@ -116,6 +123,37 @@ theorem cocharacterWeightSpace_eq_of_character_one_comp_eq {ν : H →ₐc[R] Co
   rw [← weightSpace_character_comp V l one_ne_zero, h, ← weightSpace_scale_comp V ν hr,
     div_mul_cancel₀ _ hr, mul_one]
 
+/-- If the multiple `r ν` is the cocharacter `l`, then the vectors of weight `m` for `l` are the
+sums of vectors of weights `q` for `ν` with `q r = m`. -/
+theorem cocharacterWeightSpace_eq_iSup_weightSpace {ν : H →ₐc[R] CoordinateRing R}
+    {l : H →ₐc[R] LaurentPolynomial R} {r : ℚ}
+    (h : (character R 1).comp l = (scale R r).comp ν) (m : ℤ) :
+    l.cocharacterWeightSpace V m =
+      ⨆ (q : ℚ) (_ : q * r = m), DiagonalizableGroup.weightSpace V ν.toCoalgHom (ofAdd q) := by
+  rw [← weightSpace_character_comp V l one_ne_zero, h, scale_def, toDiagonalizable_def,
+    BialgHom.comp_toCoalgHom, DiagonalizableGroup.weightSpace_mapDomainBialgHom_comp,
+    ← ofAdd.iSup_comp]
+  simp
+
+/-- If the multiple `r ν` is a cocharacter, then `q r` is an integer for every weight `q` of `ν`. -/
+theorem exists_intCast_eq_mul_of_weightSpace_ne_bot {ν : H →ₐc[R] CoordinateRing R}
+    {l : H →ₐc[R] LaurentPolynomial R} {r : ℚ}
+    (h : (character R 1).comp l = (scale R r).comp ν) {q : ℚ}
+    (hq : DiagonalizableGroup.weightSpace V ν.toCoalgHom (ofAdd q) ≠ ⊥) :
+    ∃ m : ℤ, (m : ℚ) = q * r := by
+  contrapose! hq
+  -- The vectors of weight `q` for `ν` have weight `q r` for `r ν = l`, and the weights of `l` are
+  -- integers.
+  have hle : DiagonalizableGroup.weightSpace V ν.toCoalgHom (ofAdd q) ≤
+      DiagonalizableGroup.weightSpace V ((scale R r).comp ν).toCoalgHom (ofAdd (q * r)) := by
+    rw [scale_def, toDiagonalizable_def, BialgHom.comp_toCoalgHom,
+      DiagonalizableGroup.weightSpace_mapDomainBialgHom_comp]
+    exact le_iSup₂_of_le (ofAdd q) (by simp) le_rfl
+  rw [← h, character_def, toDiagonalizable_def, BialgHom.comp_assoc, BialgHom.comp_toCoalgHom,
+    DiagonalizableGroup.weightSpace_mapDomainBialgHom_comp] at hle
+  refine eq_bot_iff.2 (hle.trans (iSup₂_le fun m hm ↦ (hq m.toAdd ?_).elim))
+  simpa using congrArg toAdd hm
+
 /-! ### A multiple of a homomorphism from the slope protorus is a cocharacter -/
 
 /-- The power `l ^ n` of a cocharacter, regarded as a homomorphism from the slope protorus through
@@ -176,5 +214,19 @@ theorem exists_pos_existsUnique_character_one_comp_eq [Algebra.FiniteType R H]
       BialgHom.eq_codRestrictOfInjective hinj hrange hl⟩
 
 end Bialgebra
+
+/-- If a multiple `r ν` of a central homomorphism `ν : D → G` is a cocharacter `l`, then `l` is
+central. -/
+theorem isCentralPoint_of_character_one_comp_eq {R H : Type*} [CommRing R] [CommRing H]
+    [Bialgebra R H] {ν : H →ₐc[R] CoordinateRing R}
+    {l : H →ₐc[R] LaurentPolynomial R} {r : ℚ}
+    (h : (character R 1).comp l = (scale R r).comp ν)
+    (hν : HopfAlgebra.IsCentralPoint (toConv (ν : H →ₐ[R] CoordinateRing R))) :
+    HopfAlgebra.IsCentralPoint (toConv (l : H →ₐ[R] LaurentPolynomial R)) := by
+  obtain ⟨ρ, hρ⟩ := exists_comp_character_eq_id R one_ne_zero
+  refine (HopfAlgebra.isCentralPoint_mapValue_iff_of_rTensor_injective
+    ((LinearMap.isPure_of_comp_eq_id hρ).rTensor_injective H)).1 ?_
+  simpa only [AlgHom.mapValue_apply, ofConv_toConv, ← BialgHom.comp_toAlgHom, h] using
+    hν.mapValue (scale R r : CoordinateRing R →ₐ[R] CoordinateRing R)
 
 end TauCeti.SlopeProtorus

@@ -37,7 +37,8 @@ are extended by zero, and only the pieces meeting `∂Ω` need reflection.
 ## Main statements
 
 * `TauCeti.slobodeckijEnergy_le_restrict_add_of_cthickening_subset`: the energy bound above, for
-  functions on a normed space with a translation-invariant measure.
+  functions on a normed space with a translation-invariant measure `μ`, and more generally for
+  the energy for any measure `ν ≤ μ`, such as `μ` restricted to an open set.
 * `TauCeti.slobodeckijEnergy_extendByZeroLpₗᵢ_le`: the same bound for the extension by zero
   `TauCeti.extendByZeroLpₗᵢ` of an `Lᵖ(Ω)` class to a larger set.
 * `TauCeti.extendByZeroLpₗᵢ_mem_fractionalSobolevSet`: for `s > 0`, an element of `W^{s,p}(Ω)`
@@ -103,17 +104,21 @@ variable {E X : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpa
   [BorelSpace E] [SecondCountableTopology E] [NormedAddCommGroup X] {μ : Measure E} [SFinite μ]
   [μ.IsAddRightInvariant] {s : ℝ} {p : ℝ≥0∞}
 
+omit [SFinite μ] in
 /-- **The energy of a function vanishing near the complement of `Ω`.** Let `f` vanish almost
-everywhere outside a set `K` whose closed `δ`-thickening lies in a set `Ω`. Then the energy of
-`f` on the whole space exceeds its energy on `Ω` by at most `2 C_δ ∫ ‖f‖ᵖ`, where
-`C_δ = ∫_{‖h‖ ≥ δ} ‖h‖ ^ -(d + s p) dμ(h)`; this constant is finite when `s > 0`, `δ > 0` and
-`μ` is an additive Haar measure (`TauCeti.setLIntegral_compl_ball_inv_enorm_rpow_lt_top`). -/
+everywhere outside a set `K` whose closed `δ`-thickening lies in a set `Ω`. Then for every
+measure `ν ≤ μ`, the energy of `f` for `ν` exceeds its energy for `ν` restricted to `Ω` by at most
+`2 C_δ ∫ ‖f‖ᵖ dν`, where `C_δ = ∫_{‖h‖ ≥ δ} ‖h‖ ^ -(d + s p) dμ(h)`; this constant is finite when
+`s > 0`, `δ > 0` and `μ` is an additive Haar measure
+(`TauCeti.setLIntegral_compl_ball_inv_enorm_rpow_lt_top`). Taking `ν = μ` compares the energy on
+the whole space with the energy on `Ω`; taking `ν` the restriction of `μ` to a set `G` compares
+the energies on `G` and on `G ∩ Ω`. -/
 theorem slobodeckijEnergy_le_restrict_add_of_cthickening_subset (hp0 : p ≠ 0) (hp : p ≠ ∞)
-    {Ω K : Set E} {δ : ℝ} (hKΩ : cthickening δ K ⊆ Ω)
-    {f : E → X} (hf : AEStronglyMeasurable f μ) (hfK : ∀ᵐ x ∂μ, x ∉ K → f x = 0) :
-    slobodeckijEnergy μ s p f ≤ slobodeckijEnergy (μ.restrict Ω) s p f +
+    {ν : Measure E} [SFinite ν] (hνμ : ν ≤ μ) {Ω K : Set E} {δ : ℝ} (hKΩ : cthickening δ K ⊆ Ω)
+    {f : E → X} (hf : AEStronglyMeasurable f ν) (hfK : ∀ᵐ x ∂ν, x ∉ K → f x = 0) :
+    slobodeckijEnergy ν s p f ≤ slobodeckijEnergy (ν.restrict Ω) s p f +
       2 * (∫⁻ h in (ball 0 δ)ᶜ, (‖h‖ₑ ^ ((finrank ℝ E : ℝ) + s * p.toReal))⁻¹ ∂μ) *
-        ∫⁻ x, ‖f x‖ₑ ^ p.toReal ∂μ := by
+        ∫⁻ x, ‖f x‖ₑ ^ p.toReal ∂ν := by
   have hq : 0 < p.toReal := ENNReal.toReal_pos hp0 hp
   set q := p.toReal
   set r := (finrank ℝ E : ℝ) + s * q
@@ -123,33 +128,38 @@ theorem slobodeckijEnergy_le_restrict_add_of_cthickening_subset (hp0 : p ≠ 0) 
   set A : E × E → ℝ≥0∞ := fun z ↦ k (z.2 - z.1) * ‖f z.1‖ₑ ^ q
   have hkm : Measurable k := (by fun_prop : Measurable fun h : E ↦ (‖h‖ₑ ^ r)⁻¹).indicator
     measurableSet_ball.compl
-  have hbound : ∀ᵐ z ∂μ.prod μ, G z ≤ (Ω ×ˢ Ω).indicator G z + A z + A z.swap := by
+  have hbound : ∀ᵐ z ∂ν.prod ν, G z ≤ (Ω ×ˢ Ω).indicator G z + A z + A z.swap := by
     filter_upwards [Measure.ae_prod_fst_and_snd hfK hfK] with z ⟨h1, h2⟩
     exact enorm_sub_rpow_div_le_indicator_add hq hKΩ h1 h2
-  have hAint : ∫⁻ z, A z ∂μ.prod μ ≤ C * ∫⁻ x, ‖f x‖ₑ ^ q ∂μ :=
-    calc ∫⁻ z, A z ∂μ.prod μ ≤ ∫⁻ x, ∫⁻ y, k (y - x) * ‖f x‖ₑ ^ q ∂μ ∂μ := lintegral_prod_le _
-      _ = ∫⁻ x, C * ‖f x‖ₑ ^ q ∂μ := lintegral_congr fun x ↦ by
+  have hAint : ∫⁻ z, A z ∂ν.prod ν ≤ C * ∫⁻ x, ‖f x‖ₑ ^ q ∂ν :=
+    calc ∫⁻ z, A z ∂ν.prod ν ≤ ∫⁻ x, ∫⁻ y, k (y - x) * ‖f x‖ₑ ^ q ∂ν ∂ν := lintegral_prod_le _
+      _ ≤ ∫⁻ x, C * ‖f x‖ₑ ^ q ∂ν := lintegral_mono fun x ↦ by
+          -- The far-field kernel integrates to at most `C` for `ν ≤ μ`.
           have hkx : Measurable fun y ↦ k (y - x) := hkm.comp (measurable_sub_const x)
-          rw [lintegral_mul_const _ hkx,
-            lintegral_sub_right_eq_self k x, hk, lintegral_indicator measurableSet_ball.compl]
-      _ = C * ∫⁻ x, ‖f x‖ₑ ^ q ∂μ := lintegral_const_mul'' _ (hf.eNorm.pow_const q)
-  calc slobodeckijEnergy μ s p f = ∫⁻ z, G z ∂μ.prod μ := slobodeckijEnergy_def _ _ _ _
-    _ ≤ ∫⁻ z, (Ω ×ˢ Ω).indicator G z + A z + A z.swap ∂μ.prod μ := lintegral_mono_ae hbound
-    _ = ∫⁻ z, (Ω ×ˢ Ω).indicator G z ∂μ.prod μ + ∫⁻ z, A z ∂μ.prod μ +
-          ∫⁻ z, A z.swap ∂μ.prod μ := by
-        have hAm : AEMeasurable A (μ.prod μ) :=
+          rw [lintegral_mul_const _ hkx]
+          gcongr
+          calc ∫⁻ y, k (y - x) ∂ν ≤ ∫⁻ y, k (y - x) ∂μ := lintegral_mono' hνμ le_rfl
+            _ = C := by
+              rw [lintegral_sub_right_eq_self k x, hk,
+                lintegral_indicator measurableSet_ball.compl]
+      _ = C * ∫⁻ x, ‖f x‖ₑ ^ q ∂ν := lintegral_const_mul'' _ (hf.eNorm.pow_const q)
+  calc slobodeckijEnergy ν s p f = ∫⁻ z, G z ∂ν.prod ν := slobodeckijEnergy_def _ _ _ _
+    _ ≤ ∫⁻ z, (Ω ×ˢ Ω).indicator G z + A z + A z.swap ∂ν.prod ν := lintegral_mono_ae hbound
+    _ = ∫⁻ z, (Ω ×ˢ Ω).indicator G z ∂ν.prod ν + ∫⁻ z, A z ∂ν.prod ν +
+          ∫⁻ z, A z.swap ∂ν.prod ν := by
+        have hAm : AEMeasurable A (ν.prod ν) :=
           (hkm.comp (measurable_snd.sub measurable_fst)).aemeasurable.mul
             (hf.comp_fst.eNorm.pow_const q)
-        have hAm' : AEMeasurable (fun z ↦ A z.swap) (μ.prod μ) :=
+        have hAm' : AEMeasurable (fun z ↦ A z.swap) (ν.prod ν) :=
           (hkm.comp (measurable_fst.sub measurable_snd)).aemeasurable.mul
             (hf.comp_snd.eNorm.pow_const q)
         rw [lintegral_add_right' _ hAm', lintegral_add_right' _ hAm]
-    _ ≤ slobodeckijEnergy (μ.restrict Ω) s p f + ∫⁻ z, A z ∂μ.prod μ + ∫⁻ z, A z ∂μ.prod μ := by
+    _ ≤ slobodeckijEnergy (ν.restrict Ω) s p f + ∫⁻ z, A z ∂ν.prod ν + ∫⁻ z, A z ∂ν.prod ν := by
         rw [lintegral_prod_swap A, slobodeckijEnergy_def, Measure.prod_restrict]
         gcongr ?_ + _ + _
         exact lintegral_indicator_le _ _
-    _ ≤ slobodeckijEnergy (μ.restrict Ω) s p f + C * ∫⁻ x, ‖f x‖ₑ ^ q ∂μ +
-          C * ∫⁻ x, ‖f x‖ₑ ^ q ∂μ := by gcongr
+    _ ≤ slobodeckijEnergy (ν.restrict Ω) s p f + C * ∫⁻ x, ‖f x‖ₑ ^ q ∂ν +
+          C * ∫⁻ x, ‖f x‖ₑ ^ q ∂ν := by gcongr
     _ = _ := by ring
 
 end Energy
@@ -188,7 +198,7 @@ theorem slobodeckijEnergy_extendByZeroLpₗᵢ_le (hp : p ≠ ∞) {Ω U K : Set
         slobodeckijEnergy_congr_ae (coeFn_extendByZeroLpₗᵢ 𝕜 hΩ hΩU u)
     _ ≤ slobodeckijEnergy μ s p (Ω.indicator u) :=
         slobodeckijEnergy_mono_measure Measure.restrict_le_self _ _ _
-    _ ≤ _ := slobodeckijEnergy_le_restrict_add_of_cthickening_subset hp0 hp hKΩ
+    _ ≤ _ := slobodeckijEnergy_le_restrict_add_of_cthickening_subset hp0 hp le_rfl hKΩ
         ((aestronglyMeasurable_indicator_iff₀ hΩ).2 (Lp.aestronglyMeasurable u)) hfK
     _ = _ := by rw [slobodeckijEnergy_congr_ae (indicator_ae_eq_restrict hΩ), hnorm]
 

@@ -25,11 +25,13 @@ metric, orientability, connectedness, a nonempty base, or positive rank.
 This is the finite-dimensional perturbation space for generic differentiable sections.
 
 Finitely many `C^n` sections `t j` of any vector bundle `W` define the `C^n` bundle map
-`(x, c) ↦ ∑ j, c j • t j x` from the trivial bundle with fibre `ℝᵐ` to `W`
-(`TauCeti.contMDiff_hom_sum_smulRight`). For a spanning family, it is surjective on every fibre,
-and over a σ-compact base it has a `C^k` right inverse: a family spanning a finite-rank `C^k` bundle
-admits `C^k` coefficient maps `d` with `∑ j, d x v j • t j x = v`
-(`TauCeti.exists_contMDiff_coeff_of_span`).
+`(x, c) ↦ ∑ j, c j • t j x` from a trivial bundle to `W`
+(`TauCeti.contMDiff_hom_sum_smulRight`, in `TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic`).
+This file adds its right inverse: for a spanning family it is surjective on every fibre, and over
+a σ-compact base a family spanning a finite-rank `C^k` real bundle admits `C^k` coefficient maps
+`d` with `∑ j, d x v j • t j x = v` (`TauCeti.exists_contMDiff_coeff_of_span`). Over a compact
+base, this gives finitely many `C^k` sections `t j` and `C^k` sections `c j` of the dual bundle with
+`∑ j, c j x v • t j x = v` (`TauCeti.exists_fin_contMDiffSection_sum_smul_eq`).
 
 ## References
 
@@ -89,28 +91,6 @@ theorem exists_fin_spanning_contMDiffSection [ENat.LEInfty n] :
   refine ⟨q (⟨a, ha⟩, i), ?_⟩
   simp [f]
 
-omit [FiniteDimensional ℝ X] [T2Space M] [CompactSpace M] [IsManifold I n M] in
-/-- **The bundle map defined by finitely many sections.** `C^n` sections `t j` of a vector bundle
-`W` define a `C^n` bundle map `(x, c) ↦ ∑ j, c j • t j x` from the trivial bundle with fibre `ℝᵐ`
-to `W`. -/
-theorem contMDiff_hom_sum_smulRight {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G]
-    {W : M → Type*} [TopologicalSpace (TotalSpace G W)] [∀ x, AddCommGroup (W x)]
-    [∀ x, Module ℝ (W x)] [∀ x, TopologicalSpace (W x)] [∀ x, IsTopologicalAddGroup (W x)]
-    [∀ x, ContinuousSMul ℝ (W x)] [FiberBundle G W] [VectorBundle ℝ G W] {m : ℕ}
-    {t : Fin m → ∀ x, W x}
-    (ht : ∀ j, ContMDiff I (I.prod 𝓘(ℝ, G)) n fun x ↦ TotalSpace.mk' G x (t j x)) :
-    ContMDiff I (I.prod 𝓘(ℝ, (Fin m → ℝ) →L[ℝ] G)) n fun x ↦
-      TotalSpace.mk' ((Fin m → ℝ) →L[ℝ] G) (E := fun x ↦ Trivial M (Fin m → ℝ) x →L[ℝ] W x) x
-        (∑ j,
-          (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin m ↦ ℝ) j).smulRight (t j x)) := by
-  refine ContMDiff.sum_section
-    (V := fun x ↦ Trivial M (Fin m → ℝ) x →L[ℝ] W x) fun j _ ↦ (contMDiff_hom_bundle_iff _).2 ?_
-  have hj : ContMDiff (I.prod 𝓘(ℝ, Fin m → ℝ)) 𝓘(ℝ, ℝ) n
-      fun p : TotalSpace (Fin m → ℝ) (Trivial M (Fin m → ℝ)) ↦ p.snd j :=
-    (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin m ↦ ℝ) j).contMDiff.comp
-      Bundle.Trivial.contMDiff_snd
-  exact ContMDiff.smul_totalSpace hj ((ht j).comp (contMDiff_proj _))
-
 omit [CompactSpace M] [IsManifold I n M] [ContMDiffVectorBundle n F V I] in
 /-- **Smooth coefficients for a spanning family.** If finitely many `C^k` sections `t j` span every
 fibre of a finite-rank `C^k` bundle `V` over a σ-compact manifold, then there is a `C^k` bundle map
@@ -133,5 +113,26 @@ theorem exists_contMDiff_coeff_of_span [IsManifold I ∞ M] [SigmaCompactSpace M
       obtain ⟨a, ha⟩ := hspan x v
       exact ⟨a, by simpa using ha⟩
   exact ⟨d, hd, fun x v ↦ by simpa using DFunLike.congr_fun (hdR x) v⟩
+
+omit [IsManifold I n M] [ContMDiffVectorBundle n F V I] in
+/-- **Finitely many sections with coefficient functionals.** A finite-rank `C^k` real vector bundle
+`V` over a compact manifold has finitely many global `C^k` sections `t j` and `C^k` sections `c j`
+of its dual such that `∑ j, c j x v • t j x = v` for every `v : V x`. -/
+theorem exists_fin_contMDiffSection_sum_smul_eq [IsManifold I ∞ M] {k : ℕ∞}
+    [ContMDiffVectorBundle k F V I] :
+    ∃ (m : ℕ) (t : Fin m → ContMDiffSection I F k V)
+      (c : Fin m → ContMDiffSection I (F →L[ℝ] ℝ) k fun x ↦ V x →L[ℝ] Trivial M ℝ x),
+        ∀ x v, ∑ j, (c j x v : ℝ) • t j x = v := by
+  have := VectorBundle.isTopologicalAddGroup ℝ F V
+  have := VectorBundle.continuousSMul ℝ F V
+  have : IsManifold I (k : ℕ∞ω) M := .of_le (n := ∞) (by exact_mod_cast le_top)
+  obtain ⟨m, t, ht⟩ := exists_fin_spanning_contMDiffSection (I := I) (n := (k : ℕ∞ω)) (F := F)
+    (V := V)
+  obtain ⟨d, hd, hdt⟩ := exists_contMDiff_coeff_of_span (k := k) (fun j ↦ (t j).contMDiff)
+    fun x v ↦ (Submodule.mem_span_range_iff_exists_fun ℝ).1 (ht x ▸ Submodule.mem_top)
+  exact ⟨m, t, fun j ↦ ⟨fun x ↦ (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin m ↦ ℝ) j).comp
+      (d x), fun x ↦ (contMDiff_const_trivialHom
+        (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin m ↦ ℝ) j) x).clm_bundle_comp (hd x)⟩,
+    hdt⟩
 
 end TauCeti
