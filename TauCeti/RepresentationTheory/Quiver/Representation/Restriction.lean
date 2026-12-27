@@ -42,7 +42,6 @@ constructed as schemes here.
 
 ## Main definitions
 
-* `TauCeti.RepresentationSpace.invariant W`: the points of `E_V` stabilizing a graded subspace `W`.
 * `TauCeti.RepresentationSpace.invariantRestrict W` and
   `TauCeti.RepresentationSpace.invariantQuotient W`: the points of `E_W` and of `E_(V/W)` induced by
   a point stabilizing `W`.
@@ -53,11 +52,6 @@ constructed as schemes here.
 
 ## Main results
 
-* `TauCeti.RepresentationSpace.familyInvariant_eq_iInf_invariant`: the stabilizer of a family of
-  graded subspaces is the intersection of the stabilizers `F_W` of its members.
-* `TauCeti.RepresentationSpace.smul_mem_invariant_iff` and
-  `TauCeti.RepresentationSpace.congr_mem_invariant_iff`: `G_V` carries `F_W` to `F_(g W)`, and
-  transport along `φ : V ≃ V'` carries `F_W` to `F_(φ W)`.
 * `TauCeti.RepresentationSpace.invariantRestrictProdQuotient_congr` and
   `TauCeti.RepresentationSpace.invariantRestrictProdQuotient_smul`: `κ` commutes with transport and
   with the action of `G_V`.
@@ -91,41 +85,9 @@ universe u v w t t'
 variable {k : Type u} {Q : Type v} [CommRing k] [Quiver.{w} Q]
 variable {V : Q → Type t} [∀ i, AddCommGroup (V i)] [∀ i, Module k (V i)]
 
-/-! ### The points stabilizing a graded subspace -/
+/-! ### Lusztig's map `κ` -/
 
 section Invariant
-
-/-- The points of the representation space **stabilizing a graded subspace** `W` of `V`: those `x`
-with `x e (W a) ⊆ W b` for every arrow `e : a ⟶ b`, that is, for which `W` is a
-subrepresentation. This is the space `F_W` of Schiffmann (1.13), and the fibre over `W` of the
-variety of pairs `(x, W)` of Schiffmann (1.10). -/
-def invariant (W : ∀ i, Submodule k (V i)) : Submodule k (RepresentationSpace k V) :=
-  familyInvariant fun _ : Unit ↦ W
-
-@[simp]
-theorem mem_invariant {W : ∀ i, Submodule k (V i)} {x : RepresentationSpace k V} :
-    x ∈ invariant W ↔ ∀ (a b : Q) (e : a ⟶ b), ∀ v ∈ W a, x a b e v ∈ W b := by
-  simp [invariant]
-
-/-- The stabilizer of a single graded subspace is the stabilizer of the constant one-member family
-on it. -/
-theorem invariant_eq_familyInvariant (W : ∀ i, Submodule k (V i)) :
-    invariant W = familyInvariant fun _ : Unit ↦ W :=
-  (rfl)
-
-/-- The points stabilizing every member of a family `W` of graded subspaces are the intersection
-of the stabilizers of the members. -/
-theorem familyInvariant_eq_iInf_invariant {ι : Type*} (W : ι → ∀ i, Submodule k (V i)) :
-    familyInvariant W = ⨅ l, invariant (W l) := by
-  ext x
-  simp
-
-/-- **`G_V`-equivariance**: `g • x` stabilizes the image of `W` under `g ∈ G_V` exactly when `x`
-stabilizes `W`. In particular the stabilizer of `W` in `G_V` acts on `F_W`. -/
-theorem smul_mem_invariant_iff (g : ∀ i, LinearMap.GeneralLinearGroup k (V i))
-    (W : ∀ i, Submodule k (V i)) {x : RepresentationSpace k V} :
-    g • x ∈ invariant (fun i ↦ (W i).map (g i : V i →ₗ[k] V i)) ↔ x ∈ invariant W :=
-  smul_mem_familyInvariant_iff g fun _ : Unit ↦ W
 
 variable (W : ∀ i, Submodule k (V i))
 
@@ -239,12 +201,6 @@ section Congr
 
 variable {V' : Q → Type t'} [∀ i, AddCommGroup (V' i)] [∀ i, Module k (V' i)]
   (φ : ∀ i, V i ≃ₗ[k] V' i) (W : ∀ i, Submodule k (V i))
-
-/-- **Transport**: along an isomorphism `φ : V ≃ V'` of vertex families, `congr φ x` stabilizes
-the image of `W` exactly when `x` stabilizes `W`. -/
-theorem congr_mem_invariant_iff {x : RepresentationSpace k V} :
-    congr φ x ∈ invariant (fun i ↦ (W i).map (φ i : V i →ₗ[k] V' i)) ↔ x ∈ invariant W :=
-  congr_mem_familyInvariant_iff φ fun _ : Unit ↦ W
 
 /-- Restriction to the subrepresentation commutes with transport: restricting `congr φ x` to the
 image of `W` is transporting the restriction of `x` along the restrictions of `φ` to `W`. -/
