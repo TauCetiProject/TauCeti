@@ -57,17 +57,12 @@ theorem continuousSMul_of_isOpen_stabilizer_of_hasBasis {G M : Type*} [Group G]
   rw [← hq, ← smul_add, sub_add_cancel]
 
 /-- **An action with a basis of stable neighbourhoods of zero is uniformly equicontinuous.** -/
-theorem uniformEquicontinuous_smul_of_hasBasis {G M : Type*} [Monoid G] [AddGroup M]
-    [UniformSpace M] [IsUniformAddGroup M] [DistribMulAction G M]
-    {ι : Sort*} {p : ι → Prop} {s : ι → Set M} (hs : (𝓝 (0 : M)).HasBasis p s)
-    (hinv : ∀ i, p i → ∀ (g : G), ∀ x ∈ s i, g • x ∈ s i) :
+theorem uniformEquicontinuous_smul_of_hasBasis {G M : Type*} [AddGroup M] [UniformSpace M]
+    [IsUniformAddGroup M] [DistribSMul G M] {ι : Type*} {p : ι → Prop} {s : ι → Set M}
+    (hs : (𝓝 (0 : M)).HasBasis p s) (hinv : ∀ i, p i → ∀ (g : G), ∀ x ∈ s i, g • x ∈ s i) :
     UniformEquicontinuous fun g : G ↦ (g • · : M → M) := by
-  intro U hU
-  rw [uniformity_eq_comap_nhds_zero M] at hU ⊢
-  obtain ⟨i, hi, h⟩ := (hs.comap _).mem_iff.mp hU
-  refine mem_of_superset (preimage_mem_comap (hs.mem_of_mem hi)) fun q hq g ↦ h ?_
-  have hsub : g • q.2 - g • q.1 = g • (q.2 - q.1) := by
-    rw [sub_eq_add_neg, sub_eq_add_neg, smul_add, smul_neg]
-  simpa only [Set.mem_preimage, hsub] using hinv i hi g _ hq
+  refine (hs.uniformity_of_nhds_zero.uniformEquicontinuous_iff hs.uniformity_of_nhds_zero).2
+    fun i hi ↦ ⟨i, hi, fun x y hxy g ↦ ?_⟩
+  simpa only [Set.mem_ofPred_eq, ← smul_sub] using hinv i hi g _ hxy
 
 end TauCeti

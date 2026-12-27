@@ -9,7 +9,6 @@ public import TauCeti.RingTheory.Huber.Completion.Basic
 public import TauCeti.RingTheory.Huber.FiniteEtaleTorsorTower.Colimit
 public import TauCeti.Topology.Algebra.UniformMulAction
 
-import TauCeti.RingTheory.Etale.Torsor.Tower.Colimit
 import TauCeti.Topology.Algebra.GroupAction.InvariantBasis
 
 /-!
@@ -72,9 +71,8 @@ instance isUniformAddGroup_colim : IsUniformAddGroup T.colim :=
 private theorem uniformEquicontinuous_smul_colim :
     UniformEquicontinuous fun g : T.group ↦ (g • · : T.colim → T.colim) := by
   obtain ⟨ϖ, hϖ⟩ := IsTateRing.exists_isPseudoUniformizer (A := A)
-  refine uniformEquicontinuous_smul_of_hasBasis (T.hasBasis_nhds_zero_colim hϖ) fun n _ g x hx ↦ ?_
-  obtain ⟨y, hy, rfl⟩ := hx
-  exact ⟨g • y, IsInvariantSubring.smul_mem g hy, (smul_comm g (ϖ ^ n) y).symm⟩
+  exact uniformEquicontinuous_smul_of_hasBasis (T.hasBasis_nhds_zero_colim hϖ)
+    fun n _ g _ ↦ T.smul_mem_pow_smul_colimPowerBounded g ϖ n
 
 /-- Each element of the limit group acts uniformly continuously on `A_∞`. -/
 instance uniformContinuousConstSMul_colim : UniformContinuousConstSMul T.group T.colim :=
@@ -83,7 +81,8 @@ instance uniformContinuousConstSMul_colim : UniformContinuousConstSMul T.group T
 /-- **The action of the limit group on the completion is continuous**: the action map
 `G × Â_∞ → Â_∞` is continuous for the profinite topology of `G`. -/
 instance continuousSMul_completion : ContinuousSMul T.group (Completion T.colim) :=
-  Completion.continuousSMul_of_uniformEquicontinuous T.uniformEquicontinuous_smul_colim
+  Completion.continuousSMul_of_uniformEquicontinuous
+    (fun _ ↦ continuous_id.smul continuous_const) T.uniformEquicontinuous_smul_colim
 
 variable (P : Pair A)
 
@@ -98,20 +97,9 @@ theorem completion_def : T.completion P = (T.colimPair P).completion :=
 
 /-- The limit group preserves `Â_∞⁺`. -/
 instance isInvariantSubring_completion_plus :
-    IsInvariantSubring T.group (T.completion P).plus where
-  smul_mem g x hx := by
-    rw [completion_def, Pair.completion_plus] at hx ⊢
-    rw [completionPlus_def] at hx
-    refine Subring.topologicalClosure_minimal _ (t := (completionPlus (T.colimPair P).plus).comap
-      (MulSemiringAction.toRingHom T.group (Completion T.colim) g)) ?_ ?_ hx
-    · rintro _ ⟨a, ha, rfl⟩
-      -- `coeRingHom` is the coercion into the completion
-      change g • (a : Completion T.colim) ∈ completionPlus (T.colimPair P).plus
-      rw [← Completion.coe_smul]
-      exact map_mem_completionPlus (IsInvariantSubring.smul_mem g ha)
-    · exact ((completionPlus_def (T.colimPair P).plus ▸
-        (Subring.isClosed_topologicalClosure _)) : IsClosed _).preimage
-          (continuous_const_smul g)
+    IsInvariantSubring T.group (T.completion P).plus := by
+  rw [completion_def, Pair.completion_plus]
+  infer_instance
 
 /-- The canonical morphism of Huber pairs `(A_i, A_i⁺) → (Â_∞, Â_∞⁺)`. -/
 noncomputable def toCompletion (i : T.ι) : Pair.Hom (T.levelPair P i) (T.completion P) :=
@@ -133,43 +121,67 @@ theorem toCompletion_comp_transitionHom {i j : T.ι} (h : i ≤ j) :
 noncomputable def completionStructureHom : Pair.Hom P (T.completion P) :=
   (T.colimPair P).completionHom.comp (T.colimStructureHom P)
 
-/-- The structure morphism is the composite through any level. -/
+/-- The structure morphism is the composite of the structure morphism of any level with the morphism
+from this level. -/
+@[simp]
+theorem toCompletion_comp_levelStructureHom (i : T.ι) :
+    (T.toCompletion P i).comp (T.levelStructureHom P i) = T.completionStructureHom P :=
+  Pair.Hom.ext <| RingHom.ext fun a ↦ by
+    simp [completionStructureHom, T.algebraMap_colim_apply i]
+
+/-- On elements, the structure morphism is the structure map of the colimit followed by the
+completion map. This is not a simp lemma, because `smul_completionStructureHom` is about the
+structure morphism. -/
+theorem completionStructureHom_toRingHom_apply (a : A) :
+    (T.completionStructureHom P).toRingHom a =
+      (algebraMap A T.colim a : Completion T.colim) := by
+  simp [completionStructureHom]
+
+/-- On elements, the structure morphism is the structure map of any level followed by the morphism
+from this level. -/
 theorem completionStructureHom_apply (i : T.ι) (a : A) :
     (T.completionStructureHom P).toRingHom a =
       (T.toCompletion P i).toRingHom (algebraMap A (T.level i) a) := by
-  simp [completionStructureHom, T.algebraMap_colim_apply i]
+  rw [completionStructureHom_toRingHom_apply, toCompletion_toRingHom_apply,
+    T.algebraMap_colim_apply i]
+
+/-- On the image of a level in the completion, the limit group acts through the group of that
+level. -/
+@[simp]
+theorem smul_coe_toColim (g : T.group) (i : T.ι) (a : T.level i) :
+    g • (T.toColim i a : Completion T.colim) =
+      (T.toColim i (T.toLevelGroup i g • a) : Completion T.colim) := by
+  rw [← Completion.coe_smul, smul_toColim]
 
 /-- On the image of a level, the limit group acts through the group of that level. -/
 theorem smul_toCompletion (g : T.group) (i : T.ι) (a : T.level i) :
     g • (T.toCompletion P i).toRingHom a =
       (T.toCompletion P i).toRingHom (T.toLevelGroup i g • a) := by
-  simp only [toCompletion_toRingHom_apply, ← Completion.coe_smul, smul_toColim]
+  simp only [toCompletion_toRingHom_apply, smul_coe_toColim]
 
 /-- The limit group fixes the image of the base ring. -/
 @[simp]
 theorem smul_completionStructureHom (g : T.group) (a : A) :
     g • (T.completionStructureHom P).toRingHom a = (T.completionStructureHom P).toRingHom a := by
-  obtain ⟨i⟩ : Nonempty T.ι := inferInstance
-  rw [T.completionStructureHom_apply P i, smul_toCompletion, smul_algebraMap]
+  rw [completionStructureHom_toRingHom_apply, ← Completion.coe_smul, smul_algebraMap]
 
 /-! ### The universal property -/
 
 namespace completion
 
-variable {P} {B : Type*} [CommRing B] [UniformSpace B] [IsUniformAddGroup B]
-  [IsTopologicalRing B] [IsHuberRing B] {V : Pair B}
+variable {P} {B : Type*} [CommRing B]
 
-omit [IsUniformAddGroup B] in
 /-- **Uniqueness.** Two morphisms from `(Â_∞, Â_∞⁺)` to a Hausdorff pair that agree on every level
 are equal. -/
-theorem hom_ext [T2Space B] {f g : Pair.Hom (T.completion P) V}
-    (h : ∀ i, f.comp (T.toCompletion P i) = g.comp (T.toCompletion P i)) : f = g := by
-  refine Pair.Hom.ext <| RingHom.ext <| congrFun <|
-    Completion.ext f.continuous_toRingHom g.continuous_toRingHom fun x ↦ ?_
-  obtain ⟨i, a, rfl⟩ := T.exists_toColim x
-  simpa using congr(($(h i)).toRingHom a)
+theorem hom_ext [TopologicalSpace B] [IsTopologicalRing B] [T2Space B] [IsHuberRing B] {V : Pair B}
+    {f g : Pair.Hom (T.completion P) V}
+    (h : ∀ i, f.comp (T.toCompletion P i) = g.comp (T.toCompletion P i)) : f = g :=
+  -- `toCompletion` is the composite of `toColimHom` and the completion morphism
+  Pair.Hom.ext_completion <| T.colimPair_hom_ext fun i ↦
+    (Pair.Hom.comp_assoc f _ _).trans ((h i).trans (Pair.Hom.comp_assoc g _ _).symm)
 
-variable [CompleteSpace B] [T0Space B] [IsUniform B]
+variable [UniformSpace B] [IsUniformAddGroup B] [IsTopologicalRing B] [IsHuberRing B]
+  [CompleteSpace B] [T0Space B] [IsUniform B] {V : Pair B}
   (f : ∀ i, Pair.Hom (T.levelPair P i) V)
   (hf : ∀ ⦃i j⦄ (h : i ≤ j), (f j).comp (T.transitionHom P h) = f i)
 
@@ -179,13 +191,18 @@ variable [CompleteSpace B] [T0Space B] [IsUniform B]
 noncomputable def lift : Pair.Hom (T.completion P) V :=
   (T.colimPairLift f hf).extension
 
+/-- The induced morphism is given on the image of a level by the member of the family at that
+level. -/
+@[simp]
+theorem lift_toRingHom_toColim (i : T.ι) (a : T.level i) :
+    (lift T f hf).toRingHom (T.toColim i a : Completion T.colim) = (f i).toRingHom a :=
+  ((T.colimPairLift f hf).extension_toRingHom_coe _).trans
+    (T.colimPairLift_toRingHom_toColim f hf i a)
+
 /-- The induced morphism restricts to the family on the levels. -/
 @[simp]
 theorem lift_comp_toCompletion (i : T.ι) : (lift T f hf).comp (T.toCompletion P i) = f i :=
-  Pair.Hom.ext <| RingHom.ext fun a ↦ by
-    rw [Pair.Hom.toRingHom_comp, RingHom.comp_apply, toCompletion_toRingHom_apply, lift]
-    exact ((T.colimPairLift f hf).extension_toRingHom_coe _).trans
-      (T.colimPairLift_toRingHom_toColim f hf i a)
+  Pair.Hom.ext <| RingHom.ext fun a ↦ by simp
 
 end completion
 
