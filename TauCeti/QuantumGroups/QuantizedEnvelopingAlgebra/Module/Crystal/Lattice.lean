@@ -13,10 +13,11 @@ public import TauCeti.RepresentationTheory.Crystal.Basis.Lattice
 # Kashiwara's lattices in highest-weight modules
 
 Let `M` be an integrable module over `U = QuantizedEnvelopingAlgebra D q`, for `q` generic (nonzero
-and not a root of unity) in a field `K`, and let `O` be a ring with a map to `K`. For a vector
-`u ∈ M`, let `L` be the smallest `O`-submodule of `M` that contains `u` and is stable under
-Kashiwara's lowering operators `kashiwaraF`. If `O` is local with maximal ideal `𝔪`, let `B` be the
-set of the nonzero classes in `L / 𝔪 L` of the words in the operators `kashiwaraF` on `u`.
+and not a root of unity) in a field `K`, and let `O` be a ring acting on `M`. For a vector
+`u ∈ M`, let `L` be the `O`-span of the words in Kashiwara's lowering operators `kashiwaraF` on
+`u`. When these operators are `O`-linear, `L` is the smallest stable submodule containing `u`.
+If `O` is local with maximal ideal `𝔪`, let `B` be the set of the nonzero classes of these words
+in `L / 𝔪 L`.
 
 For `M = V(λ)`, the highest vector `u = u_λ`, the field `K = ℚ(v)` with `q = v`, and the ring `O` of
 rational functions regular at `v = 0`, these are Kashiwara's lattice `L(λ)` and his set `B(λ)`. He
@@ -64,7 +65,7 @@ variable {ι X Y K : Type*} [AddCommGroup X] [AddCommGroup Y] [Field K] [Decidab
   {D : CartanDatum ι X Y} {q : K}
   {M : Type*} [AddCommGroup M] [Module K M] [Module (QuantizedEnvelopingAlgebra D q) M]
   [IsScalarTower K (QuantizedEnvelopingAlgebra D q) M]
-  (O : Type*) [CommRing O] [Algebra O K] [Module O M] [IsScalarTower O K M]
+  (O : Type*) [CommRing O] [Module O M]
 
 namespace IsIntegrable
 
@@ -89,7 +90,7 @@ noncomputable abbrev kashiwaraClasses [IsLocalRing O] (u : M) :
 /-- A `U`-linear map carries Kashiwara's lattice of `u` onto that of the image of `u`. -/
 theorem map_kashiwaraLattice {N : Type*} [AddCommGroup N] [Module K N]
     [Module (QuantizedEnvelopingAlgebra D q) N] [IsScalarTower K (QuantizedEnvelopingAlgebra D q) N]
-    [Module O N] [IsScalarTower O K N] (hN : IsIntegrable D q N)
+    [Module O N] [LinearMap.CompatibleSMul M N O K] (hN : IsIntegrable D q N)
     (g : M →ₗ[QuantizedEnvelopingAlgebra D q] N) (u : M) :
     (hM.kashiwaraLattice O hq u).map ((g.restrictScalars K).restrictScalars O) =
       hN.kashiwaraLattice O hq (g u) :=
@@ -99,7 +100,8 @@ theorem map_kashiwaraLattice {N : Type*} [AddCommGroup N] [Module K N]
 
 section Weight
 
-variable {lam : X} {u : M} (hu : u ∈ weightSpace D q M lam)
+variable [SMul O K] [IsScalarTower O K M]
+  {lam : X} {u : M} (hu : u ∈ weightSpace D q M lam)
 include hu
 
 /-- Kashiwara's lattice of a weight vector is the sum of its weight pieces. -/
@@ -124,12 +126,11 @@ theorem kashiwaraLattice_inf_weightSpace_self :
     (fun _ _ _ hx => kashiwaraF_mem_weightSpace _ _ hx) hu
     (iSupIndep_weightSpace hq) D.linearIndependent_root
 
-/-- **Kashiwara's lattice of a weight vector is free** over a valuation ring that embeds into
-`K`. -/
-theorem free_kashiwaraLattice [IsDomain O] [ValuationRing O] [FaithfulSMul O K] :
-    Module.Free O (hM.kashiwaraLattice O hq u) := by
-  have : Module.IsTorsionFree O M := Module.IsTorsionFree.trans K
-  exact free_crystalLattice (P := weightSpace D q M)
+/-- **Kashiwara's lattice of a weight vector is free** over a valuation ring when
+`M` is torsion-free over that ring. -/
+theorem free_kashiwaraLattice [IsDomain O] [ValuationRing O] [Module.IsTorsionFree O M] :
+    Module.Free O (hM.kashiwaraLattice O hq u) :=
+  free_crystalLattice (P := weightSpace D q M)
     (fun _ _ _ hx => kashiwaraF_mem_weightSpace _ _ hx) hu
     (iSupIndep_weightSpace hq) D.linearIndependent_root
 
@@ -148,7 +149,6 @@ section HighestWeight
 
 variable {lam : X} {u : M} (hu : u ∈ weightSpace D q M lam)
 
-omit [Algebra O K] [IsScalarTower O K M] in
 include hu in
 /-- **Kashiwara's lattice of a highest-weight vector that generates the module spans the module**
 over `K`. -/
@@ -170,7 +170,6 @@ theorem span_kashiwaraLattice_eq_top (he : ∀ i, e D q i • u = 0)
   rintro _ ⟨w, rfl⟩
   exact w.prod_apply_mem_crystalLattice
 
-omit [Algebra O K] [IsScalarTower O K M] in
 /-- If there is only one simple root and `E u = 0`, Kashiwara's lattice of `u` is spanned by the
 vectors `f^(n) u`, where `f = F K`. -/
 theorem kashiwaraLattice_eq_span_of_subsingleton [Subsingleton ι] {i : ι} {u : M}
@@ -198,7 +197,7 @@ end HighestWeight
 end IsIntegrable
 
 /-- **The lattice `L(λ)` spans `V(λ)`** over `K`, for generic `q`. -/
-theorem IrreducibleIntegrable.span_kashiwaraLattice_highestVector {lam : X}
+theorem IrreducibleIntegrable.span_kashiwaraLattice_highestVector [Algebra O K] {lam : X}
     (hq : IsGenericQuantumParameter q) :
     Submodule.span K ((isIntegrable_irreducibleIntegrable hq).kashiwaraLattice O hq
       (highestVector D q lam) : Set (IrreducibleIntegrable D q lam)) = ⊤ :=

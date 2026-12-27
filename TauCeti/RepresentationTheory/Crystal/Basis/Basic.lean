@@ -289,19 +289,18 @@ private theorem mem_maximalIdeal_of_image {W : Type*} [AddCommGroup W] [Module K
     rwa [← Finsupp.linearCombination_apply, hsum, Finsupp.linearCombination_apply]) (g b)
   rwa [Finsupp.mapDomain_apply_of_injective g.injective] at key
 
-/-- If `B` and `B'` have the same classes modulo `𝔪 L`, then modulo `𝔪 L` every `Fₖ` maps `B'` to
-`B' ∪ {0}`. -/
-private theorem F_mem_or_exists_of_congr (h : IsCrystalBasis F E P L B) {B' : Set V}
-    (hB' : ∀ b' ∈ B', ∃ b ∈ B, b' - b ∈ maximalIdeal O • L)
-    (hB : ∀ b ∈ B, ∃ b' ∈ B', b' - b ∈ maximalIdeal O • L) (k : κ) (b' : V) (hb' : b' ∈ B') :
-    F k b' ∈ maximalIdeal O • L ∨ ∃ c' ∈ B', F k b' - c' ∈ maximalIdeal O • L := by
-  obtain ⟨b, hb, hbb'⟩ := hB' b' hb'
+/-- If `x` is congruent to a member of `B` modulo `𝔪 L` and `B'` represents every class of `B`,
+then `Fₖ x` is congruent to zero or to a member of `B'`. -/
+theorem F_mem_or_exists_of_congr (h : IsCrystalBasis F E P L B) {B' : Set V}
+    (hB : ∀ b ∈ B, ∃ b' ∈ B', b' - b ∈ maximalIdeal O • L) (k : κ) {x b : V}
+    (hb : b ∈ B) (hxb : x - b ∈ maximalIdeal O • L) :
+    F k x ∈ maximalIdeal O • L ∨ ∃ c' ∈ B', F k x - c' ∈ maximalIdeal O • L := by
   refine (h.F_mem_or_exists k b hb).imp (fun hz => ?_) ?_
   · simpa using
-      (h.F_sub_mem_iff_of_sub_mem k (y := 0) (y' := 0) hbb' (by simp)).mpr (by simpa using hz)
+      (h.F_sub_mem_iff_of_sub_mem k (y := 0) (y' := 0) hxb (by simp)).mpr (by simpa using hz)
   · rintro ⟨c, hc, hbc⟩
     obtain ⟨c', hc', hcc'⟩ := hB c hc
-    exact ⟨c', hc', (h.F_sub_mem_iff_of_sub_mem k hbb' hcc').mpr hbc⟩
+    exact ⟨c', hc', (h.F_sub_mem_iff_of_sub_mem k hxb hcc').mpr hbc⟩
 
 /-- **Change of representatives.** Let `(L, B)` be a crystal basis. Let `B'` be a set of members of
 the `P_μ` with the same classes modulo `𝔪 L` as `B`, in which different members have different
@@ -324,8 +323,12 @@ theorem of_congr (h : IsCrystalBasis F E P L B) {B' : Set V}
   exists_mem := hP
   le_span_sup := h.le_span_sup_of_congr hB
   mem_maximalIdeal_of_sum_mem := h.mem_maximalIdeal_of_congr hB' hinj
-  F_mem_or_exists := h.F_mem_or_exists_of_congr hB' hB
-  E_mem_or_exists := h.symm.F_mem_or_exists_of_congr hB' hB
+  F_mem_or_exists k b' hb' := by
+    obtain ⟨b, hb, hbb'⟩ := hB' b' hb'
+    exact h.F_mem_or_exists_of_congr hB k hb hbb'
+  E_mem_or_exists k b' hb' := by
+    obtain ⟨b, hb, hbb'⟩ := hB' b' hb'
+    exact h.symm.F_mem_or_exists_of_congr hB k hb hbb'
   F_sub_mem_iff k b hb b' hb' := by
     obtain ⟨c, hc, hbc⟩ := hB' b hb
     obtain ⟨c', hc', hbc'⟩ := hB' b' hb'
