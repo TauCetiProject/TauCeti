@@ -16,7 +16,7 @@ import TauCeti.AlgebraicGeometry.Morphisms.Modification.Dimension
 import TauCeti.AlgebraicGeometry.Scheme.KrullDimension
 
 /-!
-# First cohomology of the structure sheaf along modifications
+# Cohomology along modifications: injectivity on `H¹(𝒪)` and vanishing above the dimension
 
 Let `X` be a normal integral scheme and `g : Y ⟶ X` a modification from a reduced scheme. Then
 `𝒪_X ≅ g_* 𝒪_Y` (`TauCeti.AlgebraicGeometry.IsModification.isContraction`), so pullback
@@ -31,9 +31,12 @@ fibre has dimension at most one, so when `X` is projective over `A`, or more gen
 affine morphism to a projective spectrum, quasi-coherent cohomology on `X` vanishes in degrees at
 least two
 (`IsModification.subsingleton_cohomology_of_ringKrullDim_le_of_isAffineHom_to_proj`).
-For a further modification `g : X' ⟶ X`, the vanishing of `H²(X, 𝒪_X)` makes the last map
-`H¹(X', 𝒪_{X'}) ⟶ H⁰(X, R¹ g_* 𝒪_{X'})` of the five-term exact sequence of the Leray spectral
-sequence surjective, as in the short exact sequence of Stacks, Lemma 54.8.1 (0AXF).
+The edge map `H¹(X', 𝒪_{X'}) ⟶ H⁰(X, R¹ g_* 𝒪_{X'})` of the five-term exact sequence of the
+Leray spectral sequence of a morphism `g : X' ⟶ X` is surjective once `H²(X, g_* 𝒪_{X'}) = 0`.
+When `X` is as above (with an affine morphism to a projective spectrum), normal and integral, and
+`g` is a modification from a reduced scheme, `g_* 𝒪_{X'} ≅ 𝒪_X`
+(`TauCeti.AlgebraicGeometry.IsModification.isContraction`), so this is the vanishing of
+`H²(X, 𝒪_X)` above, as in the short exact sequence of Stacks, Lemma 54.8.1 (0AXF).
 
 ## Main results
 
