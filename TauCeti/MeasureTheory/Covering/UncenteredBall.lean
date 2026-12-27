@@ -13,15 +13,17 @@ import TauCeti.MeasureTheory.Measure.Continuity
 /-!
 # Vitali covers by balls that need not be centred at the points they cover
 
-Let `closedBall (c i) (r i)` be a family of balls and `s` a set, not assumed measurable, every point
-of which lies in balls of the family of arbitrarily small positive radius, at any position inside
-the ball. For a uniformly locally doubling measure, countably many disjoint balls of the family then
-cover almost all of `s`, and if `s` has finite measure, finitely many disjoint balls cover `s` up to
-a set of arbitrarily small measure. More generally it is enough that every point of `s` lies in the
-dilates `closedBall (c i) (K * r i)` of balls of arbitrarily small positive radius, for a fixed `K`.
+Let `X` be a second-countable pseudometric space with its Borel `σ`-algebra, and let `μ` be a
+locally finite, uniformly locally doubling measure on `X`. Let `closedBall (c i) (r i)` be a family
+of balls in `X` and `s` a set, not assumed measurable, every point of which lies in balls of the
+family of arbitrarily small positive radius, at any position inside the ball. Then countably many
+disjoint balls of the family cover `μ`-almost all of `s`, and if `s` has finite measure, finitely
+many disjoint balls cover `s` up to a set of arbitrarily small measure. More generally it is enough
+that every point of `s` lies in the dilates `closedBall (c i) (K * r i)` of balls of arbitrarily
+small positive radius, for a fixed `K`.
 
 Mathlib's `Vitali.exists_disjoint_covering_ae` attaches a set of the family to a point and compares
-it with balls about that point. For a uniformly locally doubling measure, Mathlib's Vitali family
+it with balls about that point. For `X` and `μ` as above, Mathlib's Vitali family
 `IsUnifLocDoublingMeasure.vitaliFamily μ K` contains, at `x`, every closed ball `closedBall c r`
 with `0 < r` and `dist x c ≤ K * r`. This file states the resulting covering theorems for indexed
 families of closed balls. If the spheres bounding the balls of positive radius in the family are
@@ -36,6 +38,9 @@ all but a small part of the measure. For intervals given by their endpoints see
 
 ## Main results
 
+In the first three results, `μ` is a locally finite, uniformly locally doubling measure on a
+second-countable pseudometric Borel space.
+
 * `MeasureTheory.Measure.exists_disjoint_closedBall_covering_ae`: countably many disjoint closed
   balls cover almost all of `s`.
 * `MeasureTheory.Measure.exists_finset_disjoint_closedBall_measure_sdiff_lt`: finitely many
@@ -44,7 +49,8 @@ all but a small part of the measure. For intervals given by their endpoints see
   positive radius in the family are null, the open balls of a finite family of disjoint closed balls
   cover a set of finite measure up to measure less than `ε`.
 * `MeasureTheory.Measure.exists_finset_disjoint_closedBall_addHaar_sdiff_ball_lt`: the previous
-  statement for an additive Haar measure, where the spheres are null automatically.
+  statement for an additive Haar measure on a finite-dimensional real normed space, where the
+  spheres are null automatically.
 
 ## References
 
@@ -65,10 +71,11 @@ section IsUnifLocDoublingMeasure
 variable [PseudoMetricSpace X] [SecondCountableTopology X] [MeasurableSpace X] [BorelSpace X]
   (μ : Measure X) [IsUnifLocDoublingMeasure μ] [IsLocallyFiniteMeasure μ]
 
-/-- **Vitali covering theorem for uncentred closed balls.** Suppose that every point of a set `s`,
-not assumed measurable, lies in `closedBall (c i) (K * r i)` for indices `i ∈ t` with arbitrarily
-small `r i > 0`. For a uniformly locally doubling measure, countably many pairwise disjoint balls
-`closedBall (c i) (r i)`, `i ∈ t`, then cover almost all of `s`. -/
+/-- **Vitali covering theorem for uncentred closed balls.** Let `μ` be a locally finite, uniformly
+locally doubling measure on a second-countable pseudometric Borel space. Suppose that every point of
+a set `s`, not assumed measurable, lies in `closedBall (c i) (K * r i)` for indices `i ∈ t` with
+arbitrarily small `r i > 0`. Then countably many pairwise disjoint balls `closedBall (c i) (r i)`,
+`i ∈ t`, cover `μ`-almost all of `s`. -/
 theorem exists_disjoint_closedBall_covering_ae (K : ℝ)
     (hf : ∀ x ∈ s, ∀ δ > (0 : ℝ), ∃ i ∈ t, 0 < r i ∧ r i ≤ δ ∧ x ∈ closedBall (c i) (K * r i)) :
     ∃ u ⊆ t, u.Countable ∧ u.PairwiseDisjoint (fun i ↦ closedBall (c i) (r i)) ∧
@@ -94,11 +101,12 @@ theorem exists_disjoint_closedBall_covering_ae (K : ℝ)
   · simpa only [Function.onFun, hg] using hfine.covering_disjoint_subtype hpq
   · simpa only [biUnion_range, hg, iUnion_coe_set] using hfine.measure_sdiff_biUnion
 
-/-- **Vitali covering theorem for uncentred closed balls, finite form.** Suppose that every point
-of a set `s` of finite measure, not assumed measurable, lies in `closedBall (c i) (K * r i)` for
-indices `i ∈ t` with arbitrarily small `r i > 0`. For a uniformly locally doubling measure,
-finitely many pairwise disjoint balls `closedBall (c i) (r i)`, `i ∈ t`, then cover `s` up to a set
-of measure less than `ε`. -/
+/-- **Vitali covering theorem for uncentred closed balls, finite form.** Let `μ` be a locally
+finite, uniformly locally doubling measure on a second-countable pseudometric Borel space. Suppose
+that every point of a set `s` of finite measure, not assumed measurable, lies in
+`closedBall (c i) (K * r i)` for indices `i ∈ t` with arbitrarily small `r i > 0`. Then for every
+`ε ≠ 0`, finitely many pairwise disjoint balls `closedBall (c i) (r i)`, `i ∈ t`, cover `s` up to a
+set of measure less than `ε`. -/
 theorem exists_finset_disjoint_closedBall_measure_sdiff_lt (K : ℝ) (hs : μ s ≠ ∞) (hε : ε ≠ 0)
     (hf : ∀ x ∈ s, ∀ δ > (0 : ℝ), ∃ i ∈ t, 0 < r i ∧ r i ≤ δ ∧ x ∈ closedBall (c i) (K * r i)) :
     ∃ F : Finset ι, ↑F ⊆ t ∧ (F : Set ι).PairwiseDisjoint (fun i ↦ closedBall (c i) (r i)) ∧
@@ -108,12 +116,13 @@ theorem exists_finset_disjoint_closedBall_measure_sdiff_lt (K : ℝ) (hs : μ s 
     (fun _ _ ↦ measurableSet_closedBall.nullMeasurableSet) hs (hu.trans_lt hε.bot_lt)
   exact ⟨F, hFu.trans hut, hud.subset hFu, hF⟩
 
-/-- **Vitali covering theorem for uncentred open balls, finite form.** Let `μ` be a uniformly
-locally doubling measure. Suppose that every point of a set `s` of finite measure, not assumed
-measurable, lies in `closedBall (c i) (K * r i)` for indices `i ∈ t` with arbitrarily small
-`r i > 0`, and that the spheres `sphere (c i) (r i)` with `i ∈ t` and `r i > 0` are null. Then there
-are finitely many `i ∈ t` for which the closed balls `closedBall (c i) (r i)` are pairwise disjoint
-and the open balls `ball (c i) (r i)` cover `s` up to a set of measure less than `ε`. -/
+/-- **Vitali covering theorem for uncentred open balls, finite form.** Let `μ` be a locally finite,
+uniformly locally doubling measure on a second-countable pseudometric Borel space. Suppose that
+every point of a set `s` of finite measure, not assumed measurable, lies in
+`closedBall (c i) (K * r i)` for indices `i ∈ t` with arbitrarily small `r i > 0`, and that the
+spheres `sphere (c i) (r i)` with `i ∈ t` and `r i > 0` are null. Then for every `ε ≠ 0` there are
+finitely many `i ∈ t` for which the closed balls `closedBall (c i) (r i)` are pairwise disjoint and
+the open balls `ball (c i) (r i)` cover `s` up to a set of measure less than `ε`. -/
 theorem exists_finset_disjoint_closedBall_measure_sdiff_ball_lt (K : ℝ) (hs : μ s ≠ ∞) (hε : ε ≠ 0)
     (hsphere : ∀ i ∈ t, 0 < r i → μ (sphere (c i) (r i)) = 0)
     (hf : ∀ x ∈ s, ∀ δ > (0 : ℝ), ∃ i ∈ t, 0 < r i ∧ r i ≤ δ ∧ x ∈ closedBall (c i) (K * r i)) :
@@ -143,9 +152,9 @@ variable [NormedAddCommGroup X] [NormedSpace ℝ X] [FiniteDimensional ℝ X] [M
 an additive Haar measure on a finite-dimensional real normed space. Suppose that every point of a
 set `s` of finite measure, not assumed measurable, lies in `closedBall (c i) (K * r i)` for indices
 `i ∈ t` with arbitrarily small `r i > 0`; with `K = 1` this holds if it lies in the balls
-`ball (c i) (r i)` themselves. Then there are finitely many `i ∈ t` for which the closed balls
-`closedBall (c i) (r i)` are pairwise disjoint and the open balls `ball (c i) (r i)` cover `s` up
-to a set of measure less than `ε`. -/
+`ball (c i) (r i)` themselves. Then for every `ε ≠ 0` there are finitely many `i ∈ t` for which the
+closed balls `closedBall (c i) (r i)` are pairwise disjoint and the open balls `ball (c i) (r i)`
+cover `s` up to a set of measure less than `ε`. -/
 theorem exists_finset_disjoint_closedBall_addHaar_sdiff_ball_lt (K : ℝ) (hs : μ s ≠ ∞) (hε : ε ≠ 0)
     (hf : ∀ x ∈ s, ∀ δ > (0 : ℝ), ∃ i ∈ t, 0 < r i ∧ r i ≤ δ ∧ x ∈ closedBall (c i) (K * r i)) :
     ∃ F : Finset ι, ↑F ⊆ t ∧ (F : Set ι).PairwiseDisjoint (fun i ↦ closedBall (c i) (r i)) ∧

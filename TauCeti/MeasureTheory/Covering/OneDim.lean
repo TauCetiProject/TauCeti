@@ -96,9 +96,9 @@ theorem volume_le_of_vitali_uIcc_cover {ι : Type*} {s : Set ℝ} {t : Set ι} {
 
 /-- **Finite disjoint selection from a Vitali cover by intervals.** Suppose that every point of a
 set `s` of finite outer measure lies in intervals `[a i, b i]`, `i ∈ t`, of arbitrarily small
-positive length, at any position. Then there are finitely many `i ∈ t` for which the closed
-intervals `[a i, b i]` are pairwise disjoint and the open intervals `(a i, b i)` cover `s` up to a
-set of measure less than `ε`. -/
+positive length, at any position. Then for every `ε ≠ 0` there are finitely many `i ∈ t` for which
+the closed intervals `[a i, b i]` are pairwise disjoint and the open intervals `(a i, b i)` cover
+`s` up to a set of measure less than `ε`. -/
 theorem exists_finset_disjoint_Icc_volume_sdiff_Ioo_lt {ι : Type*} {s : Set ℝ} {t : Set ι}
     {a b : ι → ℝ} {ε : ℝ≥0∞} (hs : volume s ≠ ∞) (hε : ε ≠ 0)
     (hfine : ∀ x ∈ s, ∀ δ > (0 : ℝ), ∃ i ∈ t, a i < b i ∧ b i - a i ≤ δ ∧ x ∈ Icc (a i) (b i)) :
