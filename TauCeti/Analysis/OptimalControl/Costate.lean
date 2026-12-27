@@ -73,7 +73,13 @@ variable {n m : ℕ} (P : ControlProblem n m)
 
 /-- A costate along a control `α` and a trajectory `y` from the initial time `t`: a curve of
 covectors `p`, continuous on `[t, T]`, solving the adjoint equation
-`p s = Dg(y T) + ∫ r in s..T, (p r ∘ ∂ₓf(y r, α r) + ∂ₓL(y r, α r))` for every `s ∈ [t, T]`. -/
+`p s = Dg(y T) + ∫ r in s..T, (p r ∘ ∂ₓf(y r, α r) + ∂ₓL(y r, α r))` for every `s ∈ [t, T]`.
+
+The integral is a Bochner integral, which is `0` for a function that is not integrable. So the
+definition is meant for pairs `(α, y)` along which the integrand is integrable on `[t, T]`;
+otherwise the equation can hold for a `p` that does not satisfy `p' = -p ∘ ∂ₓf(y, α) - ∂ₓL(y, α)`.
+The integrand is integrable along every admissible pair if `U` is compact and `∂ₓf` and `∂ₓL` are
+continuous on `ℝⁿ × U`, as the existence and uniqueness theorems below assume. -/
 structure IsCostate (t : ℝ) (α : ℝ → EuclideanSpace ℝ (Fin m))
     (y : ℝ → EuclideanSpace ℝ (Fin n)) (p : ℝ → EuclideanSpace ℝ (Fin n) →L[ℝ] ℝ) : Prop where
   continuousOn : ContinuousOn p (Icc t P.T)

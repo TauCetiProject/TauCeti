@@ -38,6 +38,7 @@ The functions on the connected components are the functions on the vertices that
 along the edges; with finitely many components they number `Nat.card β` raised to the number of
 components. If values are prescribed at some of the vertices, equal at vertices of the same
 component, then only the components containing none of these vertices count.
+A preconnected graph spanned by finitely many edges has finitely many vertices.
 A preconnected graph with no edges has at most one vertex, so any two connected graphs without
 edges are isomorphic; in a preconnected graph with an edge, a set containing all endpoints of
 every edge contains every vertex.
@@ -85,6 +86,8 @@ every edge contains every vertex.
   of the vertices reachable from `v`.
 * `SimpleGraph.ConnectedComponent.exists_adj_toSimpleGraph`: in a nontrivial connected component,
   every vertex is adjacent to another vertex of the component.
+* `SimpleGraph.exists_mem_ne_reachable`: a finite set with an even number of points in the
+  component of one of its points has another point in this component.
 * `SimpleGraph.nontrivial_supp_connectedComponentMk_iff`: the component of a vertex is nontrivial
   exactly when the vertex lies in the support of the graph.
 * `SimpleGraph.ConnectedComponent.infinite_supp_map`: an injective homomorphism maps a component
@@ -108,6 +111,8 @@ every edge contains every vertex.
   exactly when every vertex reaches every vertex, itself included, by a nonempty chain of edges.
 * `SimpleGraph.Preconnected.subsingleton_of_edgeSet_eq_empty`: a preconnected graph with no edges
   has at most one vertex.
+* `SimpleGraph.finite_of_preconnected_fromEdgeSet`: a preconnected graph spanned by a finite edge
+  set has finitely many vertices.
 * `SimpleGraph.Preconnected.mem_of_forall_edge_endpoints_mem`: in a preconnected graph with an
   edge, every vertex lies in any set containing the endpoints of all edges.
 * `SimpleGraph.nonempty_iso_of_edgeSet_eq_empty`: connected graphs without edges are isomorphic.
@@ -169,6 +174,21 @@ theorem ConnectedComponent.exists_adj_toSimpleGraph {V : Type*} {G : SimpleGraph
 theorem ConnectedComponent.mem_supp_connectedComponentMk_iff {V : Type*} {G : SimpleGraph V}
     {v w : V} : w ∈ (G.connectedComponentMk v).supp ↔ G.Reachable v w := by
   rw [mem_supp_iff, ConnectedComponent.eq, reachable_comm]
+
+open scoped Finset in
+/-- A finite set with an even number of points in the connected component of one of its points `x`
+has another point in this component. -/
+theorem exists_mem_ne_reachable {V : Type*} {G : SimpleGraph V} [DecidableEq G.ConnectedComponent]
+    {D : Finset V} {x : V} (hx : x ∈ D)
+    (hD : Even #{y ∈ D | G.connectedComponentMk y = G.connectedComponentMk x}) :
+    ∃ y ∈ D, y ≠ x ∧ G.Reachable x y := by
+  have hpos : 0 < #{y ∈ D | G.connectedComponentMk y = G.connectedComponentMk x} :=
+    Finset.card_pos.2 ⟨x, Finset.mem_filter.2 ⟨hx, rfl⟩⟩
+  have hcard : 1 < #{y ∈ D | G.connectedComponentMk y = G.connectedComponentMk x} := by
+    grind
+  obtain ⟨y, hy, hyx⟩ := Finset.exists_mem_ne hcard x
+  rw [Finset.mem_filter] at hy
+  exact ⟨y, hy.1, hyx, (ConnectedComponent.exact hy.2).symm⟩
 
 /-- The connected component of `v` has at least two vertices exactly when `v` has a neighbour. -/
 @[simp]
@@ -248,6 +268,29 @@ theorem ConnectedComponent.mem_image_val_supp_of_adj {V : Type*} {G : SimpleGrap
   obtain ⟨hus, rfl⟩ := mem_image_val_supp_iff.mp hu
   exact mem_image_val_supp_iff.mpr ⟨hv, ConnectedComponent.eq.mpr
     (Adj.reachable (G := G.induce s) (u := ⟨v, hv⟩) (v := ⟨u, hus⟩) huv.symm)⟩
+
+/-- An induced graph fails to be preconnected exactly when its vertices split into two
+nonempty sets with no edge between them. -/
+theorem not_preconnected_induce_iff_exists_split {V : Type*} {G : SimpleGraph V} {s : Set V} :
+    ¬(G.induce s).Preconnected ↔
+      ∃ L R : Set V, L.Nonempty ∧ R.Nonempty ∧ s = L ∪ R ∧ Gᶜ.IsCompleteBetween L R := by
+  constructor
+  · intro hd
+    rw [← subsingleton_connectedComponent_iff, not_subsingleton_iff_nontrivial] at hd
+    obtain ⟨C, D, hCD⟩ := nontrivial_iff.mp hd
+    let L := Subtype.val '' C.supp
+    refine ⟨L, s \ L, C.nonempty_supp.image _,
+      ConnectedComponent.sdiff_image_val_supp_nonempty_of_ne hCD, ?_, ?_⟩
+    · have : L ⊆ s := Subtype.coe_image_subset _ _
+      rw [Set.union_sdiff_self, Set.union_eq_self_of_subset_left this]
+    · intro u hu v hv
+      exact ⟨ne_of_mem_of_not_mem hu hv.2, fun ha ↦
+        hv.2 (ConnectedComponent.mem_image_val_supp_of_adj hu ha hv.1)⟩
+  · rintro ⟨L, R, ⟨x, hx⟩, ⟨y, hy⟩, rfl, hLR⟩ hp
+    have hr := hp ⟨x, .inl hx⟩ ⟨y, .inr hy⟩
+    apply Set.disjoint_right.mp hLR.disjoint hy
+    exact hr.imp_of_adj (p := fun v ↦ v.val ∈ L)
+      (fun _ v huv hu ↦ v.property.resolve_right fun hv ↦ (hLR hu hv).2 (induce_adj.mp huv)) hx
 
 /-- Every edge of `G` leaving a connected component of `G − U` ends in `U`. -/
 theorem ConnectedComponent.mem_of_mem_image_val_supp_of_adj {V : Type*} {G : SimpleGraph V}
@@ -681,6 +724,13 @@ theorem Preconnected.subsingleton_of_edgeSet_eq_empty {V : Type*} {G : SimpleGra
     (hG : G.Preconnected) (h : G.edgeSet = ∅) : Subsingleton V := by
   obtain rfl := edgeSet_eq_empty.1 h
   exact preconnected_bot_iff_subsingleton.1 hG
+
+/-- A preconnected graph spanned by a finite edge set has finitely many vertices. -/
+theorem finite_of_preconnected_fromEdgeSet {V : Type*} {A : Set (Sym2 V)} (hA : A.Finite)
+    (h : (fromEdgeSet A).Preconnected) : Finite V :=
+  h.finite_edgeSet_iff_finite.1 (by
+    rw [edgeSet_fromEdgeSet]
+    exact hA.sdiff)
 
 /-- In a preconnected graph with an edge, if every edge has all its endpoints in `S`, then every
 vertex lies in `S`. -/

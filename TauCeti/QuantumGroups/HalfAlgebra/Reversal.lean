@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Polynomial.AlgebraMap
-public import TauCeti.QuantumGroups.HalfAlgebra.Basic
+public import TauCeti.QuantumGroups.HalfAlgebra.Grading
+public import TauCeti.QuantumGroups.HalfAlgebra.Normalization
+public import TauCeti.QuantumGroups.QuantumInteger.Factorial
 
 import Mathlib.RingTheory.Adjoin.Polynomial.Basic
 
@@ -15,7 +17,8 @@ import Mathlib.RingTheory.Adjoin.Polynomial.Basic
 
 The anti-involution `star` of the free algebra, which fixes the generators and reverses words,
 preserves the radical of Lusztig's form. It descends to an anti-involution `halfReverse` of the
-half algebra, which exchanges the left and right skew derivatives.
+half algebra, which exchanges the left and right skew derivatives and preserves the multidegree. It
+is an isometry for each of the forms with `(θᵢ, θⱼ) = δᵢⱼ cᵢ`, in particular for Lusztig's form.
 
 ## Main definitions and results
 
@@ -23,6 +26,10 @@ half algebra, which exchanges the left and right skew derivatives.
 * `halfReverseOpHom`: the same map as an algebra map to the opposite algebra.
 * `halfReverse_mul`: it reverses products.
 * `halfRemove_halfReverse`, `halfRemoveRight_halfReverse`: it exchanges the skew derivatives.
+* `halfReverse_mem_halfGradedPiece_iff`, `decompose_halfReverse`: it preserves the multidegree.
+* `halfReverse_quantumDividedPower`: it commutes with quantum divided powers.
+* `halfPairingWithNorms_halfReverse`, `halfPairing_halfReverse`,
+  `CartanDatum.lusztigHalfPairing_halfReverse`: it is an isometry.
 
 ## References
 
@@ -127,5 +134,54 @@ theorem halfRemoveRight_halfReverse (i : I) (x : Half χ hχ) :
     halfRemoveRight χ hχ i (halfReverse χ hχ x) = halfReverse χ hχ (halfRemove χ hχ i x) := by
   rw [← (halfReverse χ hχ).injective.eq_iff, ← halfRemove_halfReverse, halfReverse_halfReverse,
     halfReverse_halfReverse]
+
+variable {χ hχ} in
+/-- The reversal of the half algebra preserves the multidegree. -/
+@[simp high]
+theorem halfReverse_mem_halfGradedPiece_iff {ν : I →₀ ℕ} {x : Half χ hχ} :
+    halfReverse χ hχ x ∈ halfGradedPiece χ hχ ν ↔ x ∈ halfGradedPiece χ hχ ν :=
+  HalfQuotient.reverse_mem_quotientPiece_iff _ _
+
+variable {χ hχ} in
+/-- The reversal of the half algebra commutes with the projections to the multidegrees. -/
+theorem decompose_halfReverse (ν : I →₀ ℕ) (x : Half χ hχ) :
+    (DirectSum.decompose (halfGradedPiece χ hχ) (halfReverse χ hχ x) ν : Half χ hχ) =
+      halfReverse χ hχ (DirectSum.decompose (halfGradedPiece χ hχ) x ν) :=
+  HalfQuotient.decompose_reverse _ _ ν x
+
+/-- The reversal commutes with quantum divided powers. In particular it fixes those of the
+generators. -/
+@[simp]
+theorem halfReverse_quantumDividedPower {K : Type*} [Field K] (χ : I → I → K)
+    (hχ : ∀ i j, χ i j = χ j i) (t : K) (x : Half χ hχ) (n : ℕ) :
+    halfReverse χ hχ (quantumDividedPower t x n) =
+      quantumDividedPower t (halfReverse χ hχ x) n := by
+  simp only [quantumDividedPower_def, map_smul, halfReverse_pow]
+
+/-! ### The reversal is an isometry -/
+
+/-- The reversal is an isometry for the form with `(θᵢ, θⱼ) = δᵢⱼ cᵢ`, for all scalars `cᵢ`. -/
+@[simp]
+theorem halfPairingWithNorms_halfReverse (c : I → R) (x y : Half χ hχ) :
+    halfPairingWithNorms χ hχ c (halfReverse χ hχ x) (halfReverse χ hχ y) =
+      halfPairingWithNorms χ hχ c x y := by
+  obtain ⟨x, rfl⟩ := halfMk_surjective χ hχ x
+  obtain ⟨y, rfl⟩ := halfMk_surjective χ hχ y
+  simp only [halfReverse_halfMk, halfPairingWithNorms_halfMk, freePairingWithNorms_star_star χ c hχ]
+
+/-- The reversal is an isometry for the form in which the generators are orthonormal. -/
+@[simp]
+theorem halfPairing_halfReverse (x y : Half χ hχ) :
+    halfPairing χ hχ (halfReverse χ hχ x) (halfReverse χ hχ y) = halfPairing χ hχ x y := by
+  simpa only [halfPairingWithNorms_one] using halfPairingWithNorms_halfReverse χ hχ 1 x y
+
+/-- The reversal is an isometry for Lusztig's form. -/
+@[simp]
+theorem CartanDatum.lusztigHalfPairing_halfReverse {X Y K : Type*} [AddCommGroup X]
+    [AddCommGroup Y] [Field K] (D : CartanDatum I X Y) (q : K)
+    (x y : Half (cartanBraiding D q) (cartanBraiding_symm D q)) :
+    D.lusztigHalfPairing q (halfReverse _ _ x) (halfReverse _ _ y) =
+      D.lusztigHalfPairing q x y := by
+  rw [D.lusztigHalfPairing_def, halfPairingWithNorms_halfReverse]
 
 end TauCeti

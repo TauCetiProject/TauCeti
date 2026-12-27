@@ -505,7 +505,7 @@ variable [PerfectRing A.obj p]
 theorem wittDegree_injective_fin_one :
     Function.Injective (wittDegree : (wittLatticeFunctor p 1).obj A → _) := by
   have key {Λ Λ' : (wittLatticeFunctor p 1).obj A} (h : wittDegree Λ = wittDegree Λ') : Λ ≤ Λ' :=
-    le_iff_forall_perfectField.mpr fun K _ _ _ φ ↦ by
+    (le_iff_forall_perfectField (isReducedFpAlgebra_iff.mp A.property).2).mpr fun K _ _ _ φ ↦ by
       refine ((degree_bijective_fin_one (𝕎 K) (Localization.Away (p : 𝕎 K))).injective ?_).le
       rw [← wittDegree_comap_bot, ← wittDegree_comap_bot, h]
   exact fun Λ Λ' h ↦ le_antisymm (key h) (key h.symm)

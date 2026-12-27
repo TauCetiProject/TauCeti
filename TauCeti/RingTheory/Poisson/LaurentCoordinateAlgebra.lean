@@ -34,6 +34,8 @@ condition concerns the brackets of the variables only: in every stage `N`,
   restricts to the given bracket, and is the only bracket with these properties, even among those
   continuous only in each variable.
 * `TauCeti.LaurentCoordinateAlgebra.hasPolarDecay_iff_exists`: the condition is necessary.
+* `TauCeti.LaurentCoordinateAlgebra.forall_proj_extendPoisson_eq_zero_iff`: whether the ideal of the
+  tuples with poles of order at most `N` is closed under the bracket is tested on the coordinates.
 
 ## References
 
@@ -76,6 +78,18 @@ private theorem proj_derivation_eq_zero {N M : ℕ} (hNM : N ≤ M)
   · rintro _ ⟨q, hq, rfl⟩
     exact proj_ofMvPolynomial_eq_zero_iff.1 (hδ q hq)
 
+/-- If the brackets of the coordinates of pole order above `M` vanish in the stage `N ≤ M`, then so
+do the brackets of the polynomials vanishing in the stage `M`. -/
+private theorem proj_apply_apply_eq_zero {N M : ℕ} (hNM : N ≤ M)
+    {π : PoissonBracket k (MvPolynomial (ι × ℤ) k)}
+    (h : ∀ p q : ι × ℤ, p.2 < -(M : ℤ) → q.2 < -(M : ℤ) →
+      proj N (ofMvPolynomial ι k (π (X p) (X q))) = 0)
+    {f g : MvPolynomial (ι × ℤ) k} (hf : proj M (ofMvPolynomial ι k f) = 0)
+    (hg : proj M (ofMvPolynomial ι k g) = 0) : proj N (ofMvPolynomial ι k (π f g)) = 0 := by
+  refine proj_derivation_eq_zero hNM (π f) (fun q hq ↦ ?_) hg
+  rw [← π.apply_skew, map_neg, map_neg, neg_eq_zero]
+  exact proj_derivation_eq_zero hNM (π (X q)) (fun p hp ↦ h q p hq hp) hf
+
 namespace HasPolarDecay
 
 variable {π : PoissonBracket k (MvPolynomial (ι × ℤ) k)} (hπ : HasPolarDecay π)
@@ -86,11 +100,8 @@ theorem exists_proj_apply_apply_eq_zero (N : ℕ) : ∃ M : ℕ, ∀ f g : MvPol
     proj M (ofMvPolynomial ι k f) = 0 → proj M (ofMvPolynomial ι k g) = 0 →
       proj N (ofMvPolynomial ι k (π f g)) = 0 := by
   obtain ⟨M, hM⟩ := hπ.exists_proj_X_X_eq_zero N
-  refine ⟨max M N, fun f g hf hg ↦ ?_⟩
-  refine proj_derivation_eq_zero (le_max_right M N) (π f) (fun q hq ↦ ?_) hg
-  rw [← π.apply_skew, map_neg, map_neg, neg_eq_zero]
-  exact proj_derivation_eq_zero (le_max_right M N) (π (X q))
-    (fun p hp ↦ hM q p (by omega) (by omega)) hf
+  exact ⟨max M N, fun f g ↦ proj_apply_apply_eq_zero (le_max_right M N)
+    fun p q hp hq ↦ hM p q (by omega) (by omega)⟩
 
 /-- In every stage, a fixed polynomial has zero bracket with the polynomials vanishing in a
 sufficiently high stage. -/
@@ -194,6 +205,31 @@ theorem extendPoisson_coord_coord (i i' : ι) (j j' : ℤ) :
 theorem isPoissonHom_ofMvPolynomial :
     PoissonBracket.IsPoissonHom π (extendPoisson hπ) (ofMvPolynomial ι k) :=
   PoissonBracket.isPoissonHom_iff.2 fun f g ↦ (extendPoisson_ofMvPolynomial hπ f g).symm
+
+/-- **Coisotropy of the tuples with bounded poles is tested on coordinates.** The ideal of the
+functions vanishing on the tuples with poles of order at most `N` is closed under the bracket
+exactly when it contains the brackets of the coordinates of pole order above `N`. -/
+theorem forall_proj_extendPoisson_eq_zero_iff (N : ℕ) :
+    (∀ f g : LaurentCoordinateAlgebra ι k, proj N f = 0 → proj N g = 0 →
+      proj N (extendPoisson hπ f g) = 0) ↔
+      ∀ p q : ι × ℤ, p.2 < -(N : ℤ) → q.2 < -(N : ℤ) →
+        proj N (ofMvPolynomial ι k (π (X p) (X q))) = 0 := by
+  refine ⟨fun h p q hp hq ↦ ?_, fun h f g hf hg ↦ ?_⟩
+  · simpa only [extendPoisson_coord_coord] using
+      h _ _ (proj_coord_of_lt p.1 hp) (proj_coord_of_lt q.1 hq)
+  -- approximate `f` and `g` by polynomials vanishing in the stage `N`
+  have hlim := ((continuous_extendPoisson hπ).tendsto (f, g)).comp
+    ((tendsto_stageLift_proj f).prodMk_nhds (tendsto_stageLift_proj g))
+  obtain ⟨M, hM, hNM⟩ := (((hasBasis_nhds_zero.nhds_of_zero _).tendsto_right_iff.1 hlim N
+    trivial).and (eventually_ge_atTop N)).exists
+  have happrox {x : LaurentCoordinateAlgebra ι k} (hx : proj N x = 0) :
+      proj N (ofMvPolynomial ι k (rename Subtype.val (proj M x))) = 0 := by
+    rw [ofMvPolynomial_rename_val, proj_stageLift_of_le hNM, stageRestrict_proj, hx]
+  have h0 := proj_apply_apply_eq_zero le_rfl h (happrox hf) (happrox hg)
+  rw [Set.mem_ofPred_eq, Set.mem_ofPred_eq, map_sub, sub_eq_zero] at hM
+  rw [← hM, ← h0, ← extendPoisson_ofMvPolynomial hπ, ofMvPolynomial_rename_val,
+    ofMvPolynomial_rename_val]
+  simp only [Function.comp_apply]
 
 /-- A Poisson bracket on the coordinate algebra which is continuous in each variable is determined
 by the brackets of the coordinates. -/

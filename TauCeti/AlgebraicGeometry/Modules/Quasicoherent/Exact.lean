@@ -35,7 +35,8 @@ In the other direction, exactness can be checked on sections over one affine ope
 `M₁ ⟶ M₂ ⟶ M₃` of module sheaves is exact if the kernel of `M₂ ⟶ M₃` is quasicoherent, for
 instance if `M₂` and `M₃` are, and the sections over each member of the cover are exact
 (`AlgebraicGeometry.Scheme.Modules.exact_of_forall_exact_app`). The case `M₃ = 0` is
-`AlgebraicGeometry.Scheme.Modules.Hom.epi_of_forall_surjective_app`. Likewise a morphism `M ⟶ N`
+`AlgebraicGeometry.Scheme.Modules.Hom.epi_of_forall_surjective_app`, and the case `M₁ = 0` is
+`AlgebraicGeometry.Scheme.Modules.Hom.mono_of_forall_injective_app`. Likewise a morphism `M ⟶ N`
 with `M` quasicoherent factors through a submodule of `N` if its values on the sections over each
 member of the cover lie in that submodule
 (`AlgebraicGeometry.Scheme.Modules.exists_comp_eq_of_forall_range_app_subset`).
@@ -106,6 +107,18 @@ theorem exact_of_forall_exact_app {S : ShortComplex X.Modules} [(kernel S.g).IsQ
     exact (ModuleCat.shortComplex_exact (S.map F) hF).epi_kernelLift
   rw [← happ]
   exact (ModuleCat.epi_iff_surjective _).1 hepi
+
+/-- A morphism of modules whose kernel is quasicoherent, for instance a morphism of quasicoherent
+modules, is a monomorphism if it is injective on the sections over each member of an affine open
+cover. -/
+theorem Hom.mono_of_forall_injective_app {M N : X.Modules} (φ : M ⟶ N)
+    [hφ : (kernel φ).IsQuasicoherent] {ι : Type*} {V : ι → X.Opens}
+    (hV : ∀ i, IsAffineOpen (V i)) (hcov : ⨆ i, V i = ⊤)
+    (h : ∀ i, Function.Injective (φ.app (V i))) : Mono φ := by
+  let S : ShortComplex X.Modules := .mk (0 : M ⟶ M) φ zero_comp
+  have : (kernel S.g).IsQuasicoherent := hφ
+  refine (S.exact_iff_mono rfl).mp (exact_of_forall_exact_app hV hcov fun i y ↦ ?_)
+  simpa [S, Hom.zero_app, eq_comm] using map_eq_zero_iff _ (h i)
 
 /-- **Factoring through a submodule is detected on an affine open cover.** Let `f : L ⟶ N` be a
 monomorphism and `g : M ⟶ N` a morphism of modules with `M` quasicoherent. If over each member of an

@@ -26,13 +26,18 @@ base change.
 
 Conversely, if `K → S` is injective and the Laurent polynomials `l (1 ⊗ h)` of a cocharacter `l` of
 `Spec (S ⊗[R] H)` have coefficients in `K`, then `l` is the base change of a cocharacter of
-`Spec (K ⊗[R] H)` (`BialgHom.exists_baseChangeCocharacter_comp_eq`).
+`Spec (K ⊗[R] H)` (`BialgHom.exists_baseChangeCocharacter_comp_eq`), which is unique
+(`BialgHom.baseChangeCocharacter_tower_injective`). The base change from `K` to `S` is compatible
+with automorphisms of `K` that extend to `S`, for the action described next
+(`BialgHom.scalarConjCocharacter_baseChangeCocharacter_tower`).
 
 An automorphism `σ` of `S` over `R` acts on the cocharacters of `Spec (S ⊗[R] H)` through the
 coefficients of the Laurent polynomials (`BialgHom.scalarConjCocharacter`). This is an action
 (`BialgHom.scalarConjCocharacter_one`, `BialgHom.scalarConjCocharacter_mul`), it is compatible with
 homomorphisms of groups over `S` (`BialgHom.scalarConjCocharacter_comp`), and it fixes the
-cocharacters defined over `R` (`BialgHom.scalarConjCocharacter_baseChangeCocharacter`).
+cocharacters defined over `R` (`BialgHom.scalarConjCocharacter_baseChangeCocharacter`). Over a
+domain it preserves the pairing with the characters of `Spec (S ⊗[R] H)`, which are the group-like
+elements of `S ⊗[R] H` (`BialgHom.scalarConjCocharacter_smul_of_isGroupLikeElem`).
 
 ## References
 
@@ -114,6 +119,20 @@ theorem exists_baseChangeCocharacter_comp_eq {K : Type*} [CommSemiring K] [Algeb
   refine coe_toAlgHom_injective (Algebra.TensorProduct.ext_ring (AlgHom.ext fun x ↦ ?_))
   simp [f', hf]
 
+variable {S} in
+/-- If `K → S` is injective, a cocharacter of `Spec (K ⊗[R] H)` is determined by its base
+change to `S`. -/
+theorem baseChangeCocharacter_tower_injective (K : Type*) [CommSemiring K] [Algebra R K]
+    [Algebra K S] [IsScalarTower R K S] (hK : Function.Injective (algebraMap K S)) :
+    Function.Injective fun l : K ⊗[R] H →ₐc[K] LaurentPolynomial K ↦
+      (l.baseChangeCocharacter S).comp
+        (TauCeti.Bialgebra.TensorProduct.baseChangeTowerBialgEquiv R K H S).symm.toBialgHom := by
+  intro l l' h
+  refine coe_toAlgHom_injective (Algebra.TensorProduct.ext_ring (AlgHom.ext fun x ↦ ?_))
+  ext n
+  apply hK
+  simpa [Algebra.ofId_apply] using congrArg (fun p ↦ p.coeff n) (DFunLike.congr_fun h (1 ⊗ₜ x))
+
 /-! ### Automorphisms of the scalars -/
 
 section ScalarConj
@@ -134,6 +153,27 @@ theorem scalarConjCocharacter_one_tmul (h : H) :
       AddMonoidAlgebra.mapRingEquiv ℤ σ.toRingEquiv (l (1 ⊗ₜ h)) := by
   simpa [scalarConjCocharacter] using
     AddMonoidAlgebra.scalarTensorBialgEquiv_smul_symm σ (l (1 ⊗ₜ h))
+
+/-- **The transported cocharacter is equivariant.** Its value at the image of `x` under `σ` is
+obtained from the value of `l` at `x` by applying `σ` to the coefficients. -/
+@[simp]
+theorem scalarConjCocharacter_smul (x : S ⊗[R] H) :
+    l.scalarConjCocharacter σ (σ • x) =
+      AddMonoidAlgebra.mapRingEquiv ℤ σ.toRingEquiv (l x) := by
+  -- `inv_smul_smul` is about the action from `MulAction`, and `rw` does not unify that instance
+  -- with the direct `SMul` instance on the tensor product
+  rw [scalarConjCocharacter, comp_apply, scalarConj_apply,
+    show σ⁻¹ • σ • x = x from inv_smul_smul σ x]
+  simpa using AddMonoidAlgebra.scalarTensorBialgEquiv_smul_symm σ (l x)
+
+/-- **Automorphisms preserve the pairing of cocharacters and characters.** Over a domain `S`, the
+transported cocharacter takes the same value at the image `σ • x` of a group-like element `x` as
+`l` takes at `x`. -/
+theorem scalarConjCocharacter_smul_of_isGroupLikeElem {S : Type*} [CommRing S] [IsDomain S]
+    [Algebra R S] (σ : S ≃ₐ[R] S) (l : S ⊗[R] H →ₐc[S] LaurentPolynomial S) {x : S ⊗[R] H}
+    (hx : IsGroupLikeElem S x) : l.scalarConjCocharacter σ (σ • x) = l x := by
+  obtain ⟨n, hn⟩ := AddMonoidAlgebra.isGroupLikeElem_iff_mem_range_single_one.1 (hx.map l)
+  rw [scalarConjCocharacter_smul, ← hn, AddMonoidAlgebra.mapRingEquiv_single, map_one]
 
 /-- The identity automorphism fixes every cocharacter. -/
 @[simp]
@@ -156,6 +196,15 @@ theorem scalarConjCocharacter_pow_eq_self {σ : S ≃ₐ[R] S}
   | zero => rw [pow_zero, scalarConjCocharacter_one]
   | succ n ih => rw [pow_succ, scalarConjCocharacter_mul, h, ih]
 
+/-- If a cocharacter `l` is fixed by the stabilizer of a point `x`, its conjugate `σ l` depends only
+on `σ • x`. -/
+theorem scalarConjCocharacter_eq_of_smul_eq {X : Type*} [MulAction (S ≃ₐ[R] S) X] {x : X}
+    {l : S ⊗[R] H →ₐc[S] LaurentPolynomial S}
+    (hl : ∀ σ : S ≃ₐ[R] S, σ • x = x → l.scalarConjCocharacter σ = l) {σ τ : S ≃ₐ[R] S}
+    (h : σ • x = τ • x) : l.scalarConjCocharacter σ = l.scalarConjCocharacter τ := by
+  have := hl (τ⁻¹ * σ) (by rw [mul_smul, h, inv_smul_smul])
+  rw [← mul_inv_cancel_left τ σ, scalarConjCocharacter_mul, this]
+
 /-- A cocharacter that is defined over `R` is fixed by the automorphisms of `S` over `R`. -/
 @[simp]
 theorem scalarConjCocharacter_baseChangeCocharacter (l : H →ₐc[R] LaurentPolynomial R) :
@@ -163,6 +212,20 @@ theorem scalarConjCocharacter_baseChangeCocharacter (l : H →ₐc[R] LaurentPol
   refine coe_toAlgHom_injective (Algebra.TensorProduct.ext_ring (AlgHom.ext fun h ↦ ?_))
   ext n
   simp [Algebra.ofId_apply]
+
+/-- If the automorphism `σ` of `S` extends the automorphism `τ` of `K`, then the base change of
+cocharacters from `K` to `S` carries the action of `τ` to that of `σ`. -/
+theorem scalarConjCocharacter_baseChangeCocharacter_tower (K : Type*) [CommSemiring K]
+    [Algebra R K] [Algebra K S] [IsScalarTower R K S] {τ : K ≃ₐ[R] K} {σ : S ≃ₐ[R] S}
+    (hσ : ∀ x, σ (algebraMap K S x) = algebraMap K S (τ x))
+    (l : K ⊗[R] H →ₐc[K] LaurentPolynomial K) :
+    ((l.baseChangeCocharacter S).comp (TauCeti.Bialgebra.TensorProduct.baseChangeTowerBialgEquiv
+        R K H S).symm.toBialgHom).scalarConjCocharacter σ =
+      ((l.scalarConjCocharacter τ).baseChangeCocharacter S).comp
+        (TauCeti.Bialgebra.TensorProduct.baseChangeTowerBialgEquiv R K H S).symm.toBialgHom := by
+  refine coe_toAlgHom_injective (Algebra.TensorProduct.ext_ring (AlgHom.ext fun x ↦ ?_))
+  ext n
+  simp [Algebra.ofId_apply, hσ]
 
 /-- The action of `σ` on cocharacters is compatible with a homomorphism of groups over `S`: it
 transports both the cocharacter and the homomorphism. -/

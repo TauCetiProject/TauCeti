@@ -10,6 +10,7 @@ public import TauCeti.GroupTheory.CrossedCocycle.Splitting
 public import TauCeti.GroupTheory.FreeGroup.MarkedTuple
 import TauCeti.GroupTheory.CrossedCocycle.FreeGroup.Basic
 import TauCeti.GroupTheory.FreeGroup.Basic
+import TauCeti.GroupTheory.SemidirectProduct
 
 /-!
 # The invariant word algebra as a colimit of invariant functions on crossed cocycles
@@ -316,23 +317,20 @@ private theorem extend_eq_zero (x : Fin n → (points N φ hφ).obj R)
 private theorem extend_mem : extend F ∈ invariants N φ hφ n := by
   refine mem_invariants.mpr ⟨fun {R S} a x ↦ ?_, fun R g x ↦ ?_⟩
   · -- The map `a` acts on the components in `N` and does not change the components in `Q`.
-    have hl (i : Fin n) : ((points N φ hφ).map a (x i)).left = N.map a (x i).left :=
-      congrArg SemidirectProduct.left (GrpCat.semidirectProductFunctor_map_apply ..)
-    have hr (i : Fin n) : ((points N φ hφ).map a (x i)).right = (x i).right :=
-      congrArg SemidirectProduct.right (GrpCat.semidirectProductFunctor_map_apply ..)
     by_cases hx : ∀ i, (x i).right = η (FreeGroup.of i)
     · refine (congrArg a.hom (extend_eq F x hx (CrossedCocycle.ofFreeGroup fun i ↦ (x i).left)
         fun i ↦ (CrossedCocycle.ofFreeGroup_of (fun i ↦ (x i).left) i).symm)).trans <|
           ((mem_cocycleInvariants.mp F.property).1 a _).trans
-          (extend_eq F ((points N φ hφ).map a ∘ x) (fun i ↦ (hr i).trans (hx i)) _
-            fun i ↦ (hl i).trans ?_).symm
+          (extend_eq F ((points N φ hφ).map a ∘ x)
+            (fun i ↦ (points_map_right _ _ _ a (x i)).trans (hx i)) _
+            fun i ↦ (points_map_left _ _ _ a (x i)).trans ?_).symm
       rw [← CrossedCocycle.ofFreeGroup_comp, CrossedCocycle.ofFreeGroup_of]
       exact (Function.comp_apply (f := (N.map a).hom) (g := fun i ↦ (x i).left)).symm
     · exact (congrArg a.hom (extend_eq_zero F x hx)).trans <| (map_zero a.hom).trans
         (extend_eq_zero F ((points N φ hφ).map a ∘ x) fun h ↦
-          hx fun i ↦ (hr i).symm.trans (h i)).symm
-  · have h (y : N.obj R ⋊[φ R] Q) : (MulAut.conj (SemidirectProduct.inl g) y).right = y.right := by
-      simp
+          hx fun i ↦ (points_map_right _ _ _ a (x i)).symm.trans (h i)).symm
+  · have h (y : N.obj R ⋊[φ R] Q) : (MulAut.conj (SemidirectProduct.inl g) y).right = y.right :=
+      SemidirectProduct.conj_inl_right g y
     by_cases hx : ∀ i, (x i).right = η (FreeGroup.of i)
     · let c : CrossedCocycle ((φ R).comp η) := .ofFreeGroup fun i ↦ (x i).left
       refine (extend_eq F _ (fun i ↦ (h (x i)).trans (hx i)) (g • c) fun i ↦ ?_).trans <|

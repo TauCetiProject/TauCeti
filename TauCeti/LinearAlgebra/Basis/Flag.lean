@@ -8,9 +8,12 @@ module
 public import Mathlib.LinearAlgebra.Basis.Flag
 public import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 public import Mathlib.LinearAlgebra.TensorProduct.Basis
+public import TauCeti.LinearAlgebra.Basis.Semilinear
+public import TauCeti.Order.ProperPart
 import TauCeti.Data.Fin.Crossing
 import TauCeti.Data.Fin.PrefixCount
 import TauCeti.LinearAlgebra.Basis.Basic
+import TauCeti.LinearAlgebra.LinearIndependent.Recursion
 import TauCeti.LinearAlgebra.Span.Flag
 
 /-!
@@ -52,6 +55,13 @@ construct the Schubert cells or their closures as schemes.
 * `Module.Basis.finrank_flag`: the flag subspace `F_k` has dimension `k`.
 * `Module.Basis.flag_eq_span_range_castLE`: `F_j` is the span of the first `j` basis vectors,
   indexed by `Fin j`.
+* `Module.Basis.flag_eq_of_span_singleton_eq`: the flag depends only on the lines spanned by the
+  basis vectors.
+* `Module.Basis.flag_reindex_eq_flag_of_lt_iff`: `F_k` is unchanged by a permutation of
+  the basis that preserves the first `k` indices.
+* `Module.Basis.flag_reindex_eq_flag_iff`: a nontrivial permutation of the basis changes the flag.
+* `Module.Basis.flag_mapₛₗ`: the flag of the image of a basis under a semilinear equivalence.
+* `Module.Basis.properFlag`: the chain of proper nonzero submodules of the flag of a basis.
 * `Module.Basis.flag_baseChange`: the flag of a base-changed basis is the base change of the flag.
 * `Module.Basis.flag_reindex`: the flag of a reindexed basis.
 * `Module.Basis.flagPivots_mono`, `Module.Basis.flagPivots_congr`, `Module.Basis.flagPivots_map`:
@@ -59,6 +69,9 @@ construct the Schubert cells or their closures as schemes.
   linear equivalences.
 * `Module.Basis.mem_flagPivots_span_image`: the pivots of the span of some basis vectors are their
   indices.
+* `Module.Basis.flag_eq_iff`: `b.flag = W` exactly when `b i ∈ W (i + 1) \ W i` for all `i`, for
+  subspaces `W 0 ≤ ⋯ ≤ W n` with `dim W i = i`.
+* `Module.Basis.exists_flag_eq`: vectors `v i ∈ W (i + 1) \ W i` form a basis with flag `W`.
 * `Module.Basis.finrank_inf_flag`: `dim (W ⊓ F_j)` is the number of pivots of `W` below `j`.
 * `Module.Basis.card_flagPivots`: `W` has `dim W` pivots.
 * `Module.Basis.flagPivots_span_image`: the span of the basis vectors `b i`, `i ∈ S`, has pivot
@@ -302,6 +315,88 @@ theorem flag_reindex {ι : Type*} (b : Basis ι R M) (e : ι ≃ Fin n) (k : Fin
   rw [flag, coe_reindex, Set.image_comp, e.symm.image_eq_preimage_symm, Equiv.symm_symm,
     Set.preimage_ofPred_eq]
 
+/-- The flag of a basis depends only on the lines spanned by the basis vectors. -/
+theorem flag_eq_of_span_singleton_eq {b b' : Basis (Fin n) R M} (h : ∀ i, R ∙ b i = R ∙ b' i) :
+    b.flag = b'.flag := by
+  funext k
+  induction k using Fin.induction with
+  | zero => simp
+  | succ i ih => rw [flag_succ, flag_succ, h, ih]
+
+/-- Reindexing a basis along a permutation that preserves the first `k` indices does not change the
+span of the first `k` basis vectors. -/
+theorem flag_reindex_eq_flag_of_lt_iff (b : Basis (Fin n) R M) {k : Fin (n + 1)}
+    {e : Equiv.Perm (Fin n)} (he : ∀ i, (e i).castSucc < k ↔ i.castSucc < k) :
+    (b.reindex e).flag k = b.flag k := by
+  rw [b.flag_reindex e k]
+  simp only [he, flag]
+
+/-- Permuting a basis changes its flag, unless the permutation is trivial. -/
+@[simp]
+theorem flag_reindex_eq_flag_iff [Nontrivial R] (b : Basis (Fin n) R M) {e : Equiv.Perm (Fin n)} :
+    (b.reindex e).flag = b.flag ↔ e = 1 := by
+  refine ⟨fun h ↦ ?_, ?_⟩
+  · have key (i : Fin n) (k : Fin (n + 1)) : (e i).castSucc < k ↔ i.castSucc < k := by
+      rw [← (b.reindex e).self_mem_flag_iff, h, reindex_apply, e.symm_apply_apply,
+        b.self_mem_flag_iff]
+    ext1 i
+    refine le_antisymm ?_ ?_
+    · simpa [Fin.castSucc_lt_succ_iff] using key i i.succ
+    · simpa [Fin.castSucc_lt_succ_iff] using key i (e i).succ
+  · rintro rfl
+    rw [Equiv.Perm.one_def, reindex_refl]
+
+-- `mapₛₗ_eq_map` rewrites `b.mapₛₗ e` to `b.map e` for a linear equivalence `e`, so the flags of
+-- both have to simplify to the image of the flag of `b`.
+attribute [simp] flag_map
+
+/-- The flag of the image of a basis under a semilinear equivalence consists of the images of the
+subspaces of the flag of the basis. -/
+@[simp]
+theorem flag_mapₛₗ {S N : Type*} [Semiring S] [AddCommMonoid N] [Module S N] {σ : R →+* S}
+    {σ' : S →+* R} [RingHomInvPair σ σ'] [RingHomInvPair σ' σ] (b : Basis (Fin n) R M)
+    (e : M ≃ₛₗ[σ] N) (k : Fin (n + 1)) :
+    (b.mapₛₗ e).flag k = (b.flag k).map (e : M →ₛₗ[σ] N) := by
+  simp [flag, Submodule.map_span, Set.image_image]
+
+/-- The flag of a basis `b₀, …, bₙ`, without its first and last terms `0` and `M`: the chain of the
+nonzero proper submodules `⟨b₀, …, bᵢ⟩` for `i < n`. -/
+noncomputable def properFlag [Nontrivial R] (b : Basis (Fin (n + 1)) R M) :
+    Fin n →o TauCeti.ProperPart (Submodule R M) where
+  toFun i := ⟨b.flag i.castSucc.succ,
+    b.flag_zero ▸ (b.flag_strictMono (Fin.succ_pos _)).ne',
+    b.flag_last ▸ (b.flag_strictMono (by grind)).ne⟩
+  monotone' _ _ h := b.flag_mono (Fin.succ_le_succ_iff.2 (Fin.castSucc_le_castSucc_iff.2 h))
+
+@[simp]
+lemma coe_properFlag_apply [Nontrivial R] (b : Basis (Fin (n + 1)) R M) (i : Fin n) :
+    (b.properFlag i : Submodule R M) = b.flag i.castSucc.succ := (rfl)
+
+/-- Exchanging the basis vectors `bᵢ` and `bᵢ₊₁` changes only the `i`-th term of the proper flag. -/
+lemma properFlag_reindex_swap [Nontrivial R] (b : Basis (Fin (n + 1)) R M) {i j : Fin n}
+    (h : j ≠ i) :
+    (b.reindex (Equiv.swap i.castSucc i.succ)).properFlag j = b.properFlag j := by
+  ext1
+  refine b.flag_reindex_eq_flag_of_lt_iff fun l ↦ ?_
+  grind
+
+/-- The chain of proper submodules of a basis determines its flag. -/
+@[simp]
+lemma properFlag_eq_properFlag_iff [Nontrivial R] {b b' : Basis (Fin (n + 1)) R M} :
+    b.properFlag = b'.properFlag ↔ b.flag = b'.flag := by
+  refine ⟨fun h ↦ funext fun k ↦ ?_, fun h ↦ by ext i : 3; simp [h]⟩
+  induction k using Fin.cases with
+  | zero => simp
+  | succ k =>
+    induction k using Fin.lastCases with
+    | last => simp
+    | cast i => simpa using congrArg (fun s ↦ (s i : Submodule R M)) h
+
+/-- The proper submodules in the flag of a basis are pairwise distinct. -/
+lemma properFlag_strictMono [Nontrivial R] (b : Basis (Fin (n + 1)) R M) :
+    StrictMono b.properFlag :=
+  fun _ _ h ↦ b.flag_strictMono (Fin.succ_lt_succ_iff.2 (Fin.castSucc_lt_castSucc_iff.2 h))
+
 /-- A larger subspace has more pivots. -/
 theorem flagPivots_mono : Monotone b.flagPivots := fun _ _ h _ hi ↦
   mem_flagPivots_iff_not_le.mpr fun h' ↦
@@ -350,6 +445,28 @@ section DivisionRing
 
 variable {K V : Type*} [DivisionRing K] [AddCommGroup V] [Module K V] {n : ℕ}
   {b : Basis (Fin n) K V} {W : Submodule K V}
+
+/-- Let `W₀ ≤ W₁ ≤ ⋯ ≤ Wₙ` be subspaces with `dim Wᵢ = i`. A basis `b` has the flag `W` exactly when
+`bᵢ ∈ Wᵢ₊₁ \ Wᵢ` for every `i < n`. -/
+theorem flag_eq_iff (b : Basis (Fin n) K V) {W : Fin (n + 1) → Submodule K V} (hW : Monotone W)
+    (hdim : ∀ i, finrank K (W i) = i) :
+    b.flag = W ↔ ∀ i : Fin n, b i ∈ W i.succ ∧ b i ∉ W i.castSucc := by
+  refine ⟨fun h i ↦ by simp [← h], fun h ↦ funext fun k ↦ ?_⟩
+  have : FiniteDimensional K V := b.finiteDimensional_of_finite
+  refine eq_of_le_of_finrank_eq (b.flag_le_iff.2 fun i hi ↦ ?_) (by rw [finrank_flag, hdim])
+  exact hW (Fin.castSucc_lt_iff_succ_le.1 hi) (h i).1
+
+/-- Let `W₀ ≤ W₁ ≤ ⋯ ≤ Wₙ` be subspaces of an `n`-dimensional space with `dim Wᵢ = i`. Vectors
+`vᵢ ∈ Wᵢ₊₁ \ Wᵢ`, one for each `i < n`, form a basis, whose flag is `W`. -/
+theorem exists_flag_eq [FiniteDimensional K V] (hn : finrank K V = n)
+    {W : Fin (n + 1) → Submodule K V} (hW : Monotone W) (hdim : ∀ i, finrank K (W i) = i)
+    {v : Fin n → V} (hv : ∀ i : Fin n, v i ∈ W i.succ ∧ v i ∉ W i.castSucc) :
+    ∃ b : Basis (Fin n) K V, ⇑b = v ∧ b.flag = W := by
+  have hli : LinearIndependent K v := TauCeti.linearIndependent_of_notMem_span_Iio fun i hi ↦
+    (hv i).2 <| span_le.2 (Set.forall_mem_image.2 fun j hj ↦
+      hW (Fin.succ_le_castSucc_iff.2 hj) (hv j).1) hi
+  have hb : ⇑(basisOfLinearIndependentOfCardEqFinrank' v hli (by simp [hn])) = v := by simp
+  exact ⟨_, hb, (flag_eq_iff _ hW hdim).2 (by simpa only [hb] using hv)⟩
 
 /-- Passing from `b.flag i.castSucc` to `b.flag i.succ`, the dimension of `W ⊓ b.flag` grows by
 one at a pivot of `W` and stays constant otherwise. -/

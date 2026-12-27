@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.Monoidal.Linear
 public import TauCeti.CategoryTheory.Dagger.Monoidal
 public import TauCeti.CategoryTheory.Monoidal.Frobenius
 import Mathlib.Tactic.CategoryTheory.Monoidal.PureCoherence
+import TauCeti.CategoryTheory.Monoidal.Mon
 
 /-!
 # Frobenius objects in dagger monoidal categories
@@ -39,6 +41,11 @@ only one of them as a field.
   pairing is the dagger of its copairing.
 * `TauCeti.DaggerFrobeniusObj.whiskerLeft_mul_comp_dagger_mul`,
   `TauCeti.DaggerFrobeniusObj.whiskerRight_mul_comp_dagger_mul`: `m†m` is a map of bimodules.
+* `TauCeti.DaggerFrobeniusObj.dagger_mul_comp_whiskerRight_comp_mul_whiskerRight`,
+  `TauCeti.DaggerFrobeniusObj.whiskerLeft_dagger_mul_comp_whiskerLeft_comp_mul`: `m(f ⊗ 1)m†` and
+  `m(1 ⊗ f)m†` commute with right and left multiplication.
+* `TauCeti.DaggerFrobeniusObj.dagger_mul_comp_mul_eq_smul_id_iff`: `m m†` is a scalar exactly when
+  `i` is an eigenvector of it.
 * `TauCeti.DaggerFrobeniusObj.starPoint_starPoint`, `TauCeti.DaggerFrobeniusObj.starPoint_mul`:
   `x ↦ x*` is involutive and reverses products.
 
@@ -47,7 +54,7 @@ only one of them as a field.
 * Q. Chen, R. Hernández Palomares, C. Jones and D. Penneys, *Q-system completion for
   C*-2-categories*, arXiv:2105.12010, Definition 3.1 and Facts 3.5.
 * M. Bischoff, Y. Kawahigashi, R. Longo and K.-H. Rehren, *Tensor categories and endomorphisms of
-  von Neumann algebras*, arXiv:1407.4793, §3.1.
+  von Neumann algebras*, arXiv:1407.4793, §3.1 and Lemma 3.3.
 -/
 
 public section
@@ -87,6 +94,16 @@ theorem dagger_mul_comp_whiskerLeft_dagger_mul :
   simp only [dagger_comp, dagger_whiskerRight, dagger_whiskerLeft, dagger_associator_hom,
     Category.assoc] at h
   rw [reassoc_of% h, Iso.inv_hom_id, Category.comp_id]
+
+/-- For a monoid object with multiplication `m`, multiplying `m(1 ⊗ f)m†` into the left factor of
+`m m†` is the same as multiplying `m(f ⊗ 1)m†` into the right factor. -/
+@[reassoc]
+theorem dagger_mul_comp_whiskerRight_whiskerLeft_comp_mul (f : Q ⟶ Q) :
+    dagger μ[Q] ≫ (dagger μ[Q] ≫ Q ◁ f ≫ μ[Q]) ▷ Q ≫ μ[Q] =
+      dagger μ[Q] ≫ Q ◁ (dagger μ[Q] ≫ f ▷ Q ≫ μ[Q]) ≫ μ[Q] := by
+  simp only [comp_whiskerRight, MonoidalCategory.whiskerLeft_comp, Category.assoc,
+    mul_assoc, dagger_mul_comp_whiskerLeft_dagger_mul_assoc,
+    associator_naturality_middle_assoc]
 
 /-- The daggers of the multiplication and unit of a monoid object in a dagger monoidal category
 make it a comonoid object.
@@ -147,6 +164,15 @@ theorem whiskerLeft_mul_comp_dagger_mul [DaggerFrobeniusObj Q] :
   rw [MonoidalCategory.whiskerLeft_comp, Category.assoc, ← frobenius_right,
     MonObj.mul_assoc_assoc, Iso.inv_hom_id_assoc]
 
+/-- The endomorphism `m(1 ⊗ f)m†` of a dagger Frobenius object commutes with left
+multiplication. -/
+@[reassoc]
+theorem whiskerLeft_dagger_mul_comp_whiskerLeft_comp_mul [DaggerFrobeniusObj Q] (f : Q ⟶ Q) :
+    Q ◁ (dagger μ[Q] ≫ Q ◁ f ≫ μ[Q]) ≫ μ[Q] = μ[Q] ≫ dagger μ[Q] ≫ Q ◁ f ≫ μ[Q] := by
+  rw [frobenius_right_assoc]
+  simp only [MonoidalCategory.whiskerLeft_comp, Category.assoc, ← whisker_exchange_assoc,
+    MonObj.mul_assoc, associator_naturality_right_assoc, Iso.inv_hom_id_assoc]
+
 section
 
 variable [DaggerMonoidalCategory C] [DaggerFrobeniusObj Q]
@@ -202,6 +228,26 @@ theorem whiskerRight_mul_comp_dagger_mul :
     (μ[Q] ≫ dagger μ[Q]) ▷ Q ≫ (α_ Q Q Q).hom ≫ Q ◁ μ[Q] =
       (α_ Q Q Q).hom ≫ Q ◁ μ[Q] ≫ μ[Q] ≫ dagger μ[Q] := by
   rw [comp_whiskerRight, Category.assoc, ← frobenius_left, MonObj.mul_assoc_assoc]
+
+/-- The endomorphism `m(f ⊗ 1)m†` of a dagger Frobenius object commutes with right
+multiplication. -/
+@[reassoc]
+theorem dagger_mul_comp_whiskerRight_comp_mul_whiskerRight (f : Q ⟶ Q) :
+    (dagger μ[Q] ≫ f ▷ Q ≫ μ[Q]) ▷ Q ≫ μ[Q] = μ[Q] ≫ dagger μ[Q] ≫ f ▷ Q ≫ μ[Q] := by
+  rw [frobenius_left_assoc]
+  simp only [comp_whiskerRight, Category.assoc, MonObj.mul_assoc, associator_naturality_left_assoc,
+    whisker_exchange_assoc]
+
+/-- For a dagger Frobenius object with multiplication `m` and unit `i`, the composite `m m†` is the
+scalar `r` as soon as it multiplies `i` by `r`. -/
+theorem dagger_mul_comp_mul_eq_smul_id_iff [Preadditive C] [MonoidalPreadditive C]
+    {R : Type*} [Semiring R] [Linear R C] [MonoidalLinear R C] {r : R} :
+    dagger μ[Q] ≫ μ[Q] = r • 𝟙 Q ↔ η[Q] ≫ dagger μ[Q] ≫ μ[Q] = r • η[Q] := by
+  refine ⟨fun h => by simp [h], fun h => ?_⟩
+  have hg := dagger_mul_comp_whiskerRight_comp_mul_whiskerRight Q (𝟙 Q)
+  simp only [id_whiskerRight, Category.id_comp] at hg
+  rw [MonObj.eq_whiskerRight_comp_mul_of_whiskerRight_comp_mul hg, h]
+  simp
 
 end
 

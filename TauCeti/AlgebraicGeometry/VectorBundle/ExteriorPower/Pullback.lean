@@ -31,7 +31,8 @@ is finite locally free over an open, the pullback of `⋀ⁿ M` is finite locall
 (`AlgebraicGeometry.Scheme.Modules.isFiniteLocallyFree_pullback_exteriorPower`,
 `AlgebraicGeometry.Scheme.Modules.rank_pullback_exteriorPower_apply`); so the top exterior power
 of a pullback of constant rank `k` has rank one
-(`AlgebraicGeometry.Scheme.Modules.rank_pullback_exteriorPower_eq_one`).
+(`AlgebraicGeometry.Scheme.Modules.rank_pullback_exteriorPower_eq_one`), that is, it is invertible
+(`AlgebraicGeometry.Scheme.Modules.isInvertible_pullback_exteriorPower_of_rank_eq`).
 
 ## References
 
@@ -151,3 +152,22 @@ theorem _root_.AlgebraicGeometry.Scheme.Modules.rank_pullback_exteriorPower_eq_o
 end
 
 end TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf
+
+namespace AlgebraicGeometry.Scheme.Modules
+
+open TauCeti.AlgebraicGeometry
+
+universe u
+
+/-- If the pullback of a module sheaf is finite locally free of rank `r`, the pullback of
+its `r`-th exterior power is invertible. The original sheaf need not be locally free. -/
+theorem isInvertible_pullback_exteriorPower_of_rank_eq {X Y : Scheme.{u}} (F : X.Modules)
+    (f : Y ⟶ X) {r : ℕ} (hF : isFiniteLocallyFree Y ((pullback f).obj F))
+    (hr : ∀ y, FiniteLocallyFreeSheaf.rank ⟨(pullback f).obj F, hF⟩ y = r) :
+    TauCeti.AlgebraicGeometry.SheafOfModules.isInvertible Y
+      ((pullback f).obj ((exteriorPower r).obj F)) :=
+  (FiniteLocallyFreeSheaf.isInvertible_iff_forall_rank_eq_one
+    ⟨_, isFiniteLocallyFree_pullback_exteriorPower f F r hF⟩).mpr
+    (rank_pullback_exteriorPower_eq_one f F hF hr)
+
+end AlgebraicGeometry.Scheme.Modules

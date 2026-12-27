@@ -58,6 +58,9 @@ these classes are closed under quotients and direct sums, and under submodules.
   `IsIntegrable.exists_pow_e_smul_eq_zero` and `InOint.exists_list_prod_e_smul_eq_zero`.
 * `TauCeti.QuantizedEnvelopingAlgebra.mem_weightSpace_of_repr_ne_zero`: the vectors of a basis of
   weight vectors that occur in a vector of weight `μ` have weight `μ`, for every `q`.
+* `TauCeti.QuantizedEnvelopingAlgebra.zpow_pairing_ne_zero_of_mem_weightSpace`,
+  `TauCeti.QuantizedEnvelopingAlgebra.zpow_pairing_add_of_mem_weightSpace`: if `M_λ ≠ 0`, then
+  `q^⟨λ, y⟩ ≠ 0` and `q^⟨λ + μ, y⟩ = q^⟨λ, y⟩ q^⟨μ, y⟩`, for every `q`.
 * `TauCeti.QuantizedEnvelopingAlgebra.e_smul_mem_weightSpace`,
   `TauCeti.QuantizedEnvelopingAlgebra.f_smul_mem_weightSpace`: `Eᵢ M_λ ⊆ M_(λ+αᵢ)` and
   `Fᵢ M_λ ⊆ M_(λ-αᵢ)`, with the powers `e_pow_smul_mem_weightSpace`, `f_pow_smul_mem_weightSpace`
@@ -66,12 +69,19 @@ these classes are closed under quotients and direct sums, and under submodules.
 * `TauCeti.QuantizedEnvelopingAlgebra.list_prod_f_smul_mem_weightSpace`,
   `TauCeti.QuantizedEnvelopingAlgebra.list_prod_quantumDividedPower_f_smul_mem_weightSpace`: a word
   in the `Fᵢ`, or in their divided powers, lowers the weight by the weight of the word.
+* `TauCeti.QuantizedEnvelopingAlgebra.f_smul_quantumDividedPower_f_smul`,
+  `TauCeti.QuantizedEnvelopingAlgebra.simpleK_smul_quantumDividedPower_f_smul`:
+  `Fᵢ Fᵢ^(n) m = [n + 1] Fᵢ^(n+1) m` for every `m`, when `[n + 1] ≠ 0`, and
+  `Kᵢ Fᵢ^(n) m = qᵢ^(⟨λ, hᵢ⟩ - 2n) Fᵢ^(n) m` for `m ∈ M_λ`.
 * `TauCeti.QuantizedEnvelopingAlgebra.e_smul_f_pow_succ_smul`: `EᵢFᵢⁿ⁺¹` on `M_λ`.
 * `TauCeti.QuantizedEnvelopingAlgebra.iSupIndep_weightSpace`: for generic `q` the weight spaces
   are independent; `IsTypeOneWeightModule.isInternal_weightSpace`: a type-1 weight module is their
   direct sum.
 * `TauCeti.QuantizedEnvelopingAlgebra.toralBinomial_smul_mem_weightSpace`: the toral binomials
   preserve the weight spaces.
+* `TauCeti.QuantizedEnvelopingAlgebra.toralBinomial_nsmul_smul_of_mem_weightSpace`: the binomial
+  `[K_(d y); c choose n]` in `q^d` acts on `M_λ` by `[⟨λ, y⟩ + c choose n]_(q^d)`, when
+  `[n]_(q^d)! ≠ 0`. For `d = dᵢ` and `y = hᵢ` this is the binomial `[Kᵢ; c choose n]` in `qᵢ`.
 * `TauCeti.QuantizedEnvelopingAlgebra.eq_weightSpace_of_iSup_eq_top`: for generic `q`, spanning
   submodules on which the `K_y` act by the characters of the weights are the weight spaces.
 * `TauCeti.QuantizedEnvelopingAlgebra.simpleToralBinomial_succ_smul_eq_zero_of_coweight_eq_zero`:
@@ -283,6 +293,26 @@ theorem mem_weightSpace_of_repr_ne_zero {I : Type*} {b : Basis I K M}
       (fun y => mem_weightSpace.mp hm y) hne
   exact mem_weightSpace.mpr fun y => by rw [mem_weightSpace.mp (hν j) y, congrFun h y]
 
+/-- If `M_λ` contains a nonzero vector, then `q^⟨λ, y⟩ ≠ 0` for every `y`, since `K_y` is
+invertible. This holds for every `q`, also for `q = 0`. -/
+theorem zpow_pairing_ne_zero_of_mem_weightSpace {lam : X} {m : M} (hm : m ∈ weightSpace D q M lam)
+    (hm0 : m ≠ 0) (y : Y) : q ^ D.pairing lam y ≠ 0 := fun h =>
+  hm0 ((isUnit_k D q y).smul_eq_zero.mp (by rw [mem_weightSpace.mp hm y, h, zero_smul]))
+
+/-- If `M_λ` contains a nonzero vector, then `q^⟨λ + μ, y⟩ = q^⟨λ, y⟩ q^⟨μ, y⟩` for every `μ` and
+`y`. This holds for every `q`, also for `q = 0`. -/
+theorem zpow_pairing_add_of_mem_weightSpace {lam : X} {m : M} (hm : m ∈ weightSpace D q M lam)
+    (hm0 : m ≠ 0) (mu : X) (y : Y) :
+    q ^ D.pairing (lam + mu) y = q ^ D.pairing lam y * q ^ D.pairing mu y := by
+  have h := zpow_pairing_ne_zero_of_mem_weightSpace hm hm0 y
+  rw [map_add, LinearMap.add_apply]
+  rcases eq_or_ne q 0 with rfl | hq
+  · have h0 : D.pairing lam y = 0 := by
+      by_contra h0
+      exact h (zero_zpow _ h0)
+    simp [h0]
+  · exact zpow_add₀ hq _ _
+
 /-- `Eᵢ` raises weights by `αᵢ`: `Eᵢ M_λ ⊆ M_(λ+αᵢ)`. -/
 theorem e_smul_mem_weightSpace {lam : X} {m : M} (hm : m ∈ weightSpace D q M lam) (i : ι) :
     e D q i • m ∈ weightSpace D q M (lam + D.root i) := by
@@ -351,6 +381,25 @@ theorem simpleKInv_smul_of_mem_weightSpace {lam : X} {m : M} (hm : m ∈ weightS
   rw [simpleKInv_def, mem_weightSpace.mp hm, D.simpleTorus_def, map_neg, map_nsmul, nsmul_eq_mul,
     ← zpow_natCast, ← zpow_mul, mul_neg]
 
+/-- `Fᵢ Fᵢ^(n) m = [n + 1]_d Fᵢ^(n+1) m` for every vector `m` of a module, where the divided powers
+are those for a parameter `d` with `[n + 1]_d ≠ 0`. -/
+theorem f_smul_quantumDividedPower_f_smul (i : ι) {d : K} {n : ℕ}
+    (hn : quantumInteger d ((n : ℤ) + 1) ≠ 0) (m : M) :
+    f D q i • quantumDividedPower d (f D q i) n • m =
+      quantumInteger d ((n : ℤ) + 1) • quantumDividedPower d (f D q i) (n + 1) • m := by
+  rw [quantumDividedPower_succ, smul_assoc, smul_inv_smul₀ hn, mul_smul]
+
+/-- `Kᵢ` acts on `Fᵢ^(n) m`, for `m ∈ M_λ`, by `qᵢ^(⟨λ, hᵢ⟩ - 2n)`. The divided powers may be those
+for any parameter `d`. -/
+theorem simpleK_smul_quantumDividedPower_f_smul {lam : X} {m : M} (hm : m ∈ weightSpace D q M lam)
+    (i : ι) (n : ℕ) (d : K) :
+    simpleK D q i • quantumDividedPower d (f D q i) n • m =
+      (q ^ D.symmetrizer i) ^ (D.pairing lam (D.coroot i) - 2 * n) •
+        quantumDividedPower d (f D q i) n • m := by
+  rw [simpleK_smul_of_mem_weightSpace (quantumDividedPower_f_smul_mem_weightSpace hm i n d) i]
+  congr 2
+  simp [mul_comm]
+
 /-- When `⟨λ, hᵢ⟩ = 0`, the simple-coroot binomial `[Kᵢ; 0 choose n + 1]` kills `M_λ`. -/
 theorem simpleToralBinomial_succ_smul_eq_zero_of_coweight_eq_zero {lam : X} {m : M}
     (hm : m ∈ weightSpace D q M lam) {i : ι} (hi : D.coweight lam i = 0) (n : ℕ) :
@@ -362,6 +411,23 @@ theorem simpleToralBinomial_succ_smul_eq_zero_of_coweight_eq_zero {lam : X} {m :
   rw [simpleToralBinomial_def, toralBinomial_smul_of_k_smul D q hk,
     laurentEval_toralBinomialPolynomial, Finset.prod_range_succ']
   simp
+
+/-- For `d ∈ ℕ`, the binomial `[K_(d y); c choose n]` in `q^d` acts on `M_μ` by the Gaussian
+binomial `[⟨μ, y⟩ + c choose n]_(q^d)`, when `[n]_(q^d)! ≠ 0`. The Gaussian is the value at `q^d` of
+a Laurent polynomial, so `q` is given as a unit `u`. As `Kᵢ = K_(dᵢ hᵢ)`
+(`CartanDatum.simpleTorus_def`), the case `d = dᵢ`, `y = hᵢ` is the action of `[Kᵢ; c choose n]` in
+`qᵢ`. -/
+theorem toralBinomial_nsmul_smul_of_mem_weightSpace {u : Kˣ} (hu : (u : K) = q) {mu : X} {m : M}
+    (hm : m ∈ weightSpace D q M mu) (d : ℕ) (y : Y) (c : ℤ) {n : ℕ}
+    (hn : quantumFactorial (q ^ d) n ≠ 0) :
+    toralBinomial D q (q ^ d) (d • y) c n • m =
+      laurentEval (R := ℤ) (u ^ d) (signedLaurentQuantumBinomial (D.pairing mu y + c) n) • m := by
+  subst hu
+  have hk : k D (u : K) (d • y) • m = (((u ^ d) ^ D.pairing mu y : Kˣ) : K) • m := by
+    rw [mem_weightSpace.mp hm, map_nsmul, nsmul_eq_mul, Units.val_zpow_eq_zpow_val,
+      Units.val_pow_eq_pow_val, zpow_mul, zpow_natCast]
+  rw [← Units.val_pow_eq_pow_val] at hn ⊢
+  rw [toralBinomial_smul_of_k_smul D _ hk, laurentEval_zpow_toralBinomialPolynomial _ _ _ hn]
 
 /-- The toral binomials preserve the weight spaces. -/
 theorem toralBinomial_smul_mem_weightSpace {mu : X} {m : M} (hm : m ∈ weightSpace D q M mu)
