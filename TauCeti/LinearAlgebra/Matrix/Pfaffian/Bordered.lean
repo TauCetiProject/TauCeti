@@ -11,22 +11,24 @@ public import Mathlib.LinearAlgebra.Matrix.Notation
 public import Mathlib.Order.Sum.Order
 public import TauCeti.LinearAlgebra.Matrix.Pfaffian.Basic
 import Mathlib.LinearAlgebra.Matrix.Transvection
+import TauCeti.LinearAlgebra.Matrix.Alternating.Basic
 import TauCeti.LinearAlgebra.Matrix.Pfaffian.Block
 import TauCeti.LinearAlgebra.Matrix.Pfaffian.Congruence
 
 /-!
-# The Pfaffian of a bordered alternating matrix
+# The Pfaffian of a bordered matrix
 
-Let `A` be an alternating matrix over a commutative ring and border it by two new rows and columns
-in front, with corner entry `c` and rows `u`, `v`:
+Let `A` be a square matrix over a commutative ring and border it by two new rows and columns in
+front, with corner entry `c` and rows `u`, `v`:
 
 `[[0, c, u], [-c, 0, v], [-uᵀ, -vᵀ, A]]`.
 
 Its Pfaffian is `c * pf A + u ⬝ᵥ P *ᵥ v` for a matrix `P` that depends only on `A`, the Pfaffian
 adjugate of `A`. This is the alternating counterpart of the expansion
-`det [[A, b], [c, d]] = d * det A - c ⬝ᵥ adjugate A *ᵥ b`, and the Pfaffian adjugate satisfies
-`P * A = A * P = pf A • 1` over every commutative ring, so `P = pf A • A⁻¹` when `pf A` is
-invertible.
+`det [[A, b], [c, d]] = d * det A - c ⬝ᵥ adjugate A *ᵥ b`. The Pfaffians read only the entries of
+`A` above the diagonal, so the formula needs no symmetry of `A`. If `A` is alternating, the
+Pfaffian adjugate satisfies `P * A = A * P = pf A • 1` over every commutative ring, so
+`P = pf A • A⁻¹` when `pf A` is invertible.
 
 ## Main definitions
 
@@ -160,9 +162,21 @@ private theorem exists_pfaffian_pfaffianBorder_eq (A : Matrix α α R) (v : α �
   simp [a, dotProduct]
 
 /-- Exchanging the two bordering rows changes the sign of the Pfaffian. -/
-private theorem pfaffian_pfaffianBorder_swap {A : Matrix α α R} (hA : Aᵀ = -A) (c : R)
-    (u v : α → R) :
+private theorem pfaffian_pfaffianBorder_swap (A : Matrix α α R) (c : R) (u v : α → R) :
     (pfaffianBorder A c u v).pfaffian = -(pfaffianBorder A (-c) v u).pfaffian := by
+  wlog hA : Aᵀ = -A generalizing A with H
+  · -- Only the entries of `A` above the diagonal matter, and these extend to a skew matrix.
+    let B : Matrix α α R := ofStrictUpper fun p ↦ A p.val.1 p.val.2
+    have hB (c : R) (u v : α → R) :
+        (pfaffianBorder A c u v).pfaffian = (pfaffianBorder B c u v).pfaffian := by
+      refine pfaffian_congr fun x y hxy ↦ ?_
+      induction x using Lex.rec with | _ x
+      induction y using Lex.rec with | _ y
+      rcases x with a | a <;> rcases y with b | b <;> simp only [pfaffianBorder_apply_inl_inl,
+        pfaffianBorder_apply_inl_inr, pfaffianBorder_apply_inr_inl, pfaffianBorder_apply_inr_inr]
+      exact (ofStrictUpper_apply_of_lt (fun p ↦ A p.val.1 p.val.2)
+        ⟨(a, b), Sum.Lex.inr_lt_inr_iff.1 hxy⟩).symm
+    rw [hB, hB, H B (transpose_ofStrictUpper _)]
   let σ : Equiv.Perm (Fin 2 ⊕ₗ α) := Equiv.swap (toLex (.inl 0)) (toLex (.inl 1))
   have hσ : (pfaffianBorder A (-c) v u).submatrix σ σ = pfaffianBorder A c u v := by
     ext x y
@@ -187,7 +201,7 @@ private theorem pfaffian_pfaffianBorder_zero_zero (A : Matrix α α R) (c : R) :
   rw [pfaffianBorder_def, h, pfaffian_fromBlocks_zero₁₂, pfaffian_fin_two]
   simp
 
-/-- The **Pfaffian adjugate** of an alternating matrix `A`: its `(a, b)` entry is the Pfaffian of
+/-- The **Pfaffian adjugate** of a square matrix `A`: its `(a, b)` entry is the Pfaffian of
 `A` bordered by the unit rows `Pi.single a 1` and `Pi.single b 1`, with corner entry `0`. -/
 def pfaffianAdjugate (A : Matrix α α R) : Matrix α α R :=
   of fun a b ↦ (pfaffianBorder A 0 (Pi.single a 1) (Pi.single b 1)).pfaffian
@@ -197,14 +211,14 @@ theorem pfaffianAdjugate_apply (A : Matrix α α R) (a b : α) :
     A.pfaffianAdjugate a b = (pfaffianBorder A 0 (Pi.single a 1) (Pi.single b 1)).pfaffian :=
   (rfl)
 
-/-- **The Pfaffian of a bordered alternating matrix**: with corner entry `c` and rows `u`, `v` it
-is `c * pf A + u ⬝ᵥ P *ᵥ v` for the Pfaffian adjugate `P` of `A`. -/
-theorem pfaffian_pfaffianBorder {A : Matrix α α R} (hA : Aᵀ = -A) (c : R) (u v : α → R) :
+/-- **The Pfaffian of a bordered matrix**: with corner entry `c` and rows `u`, `v` it is
+`c * pf A + u ⬝ᵥ P *ᵥ v` for the Pfaffian adjugate `P` of `A`. -/
+theorem pfaffian_pfaffianBorder (A : Matrix α α R) (c : R) (u v : α → R) :
     (pfaffianBorder A c u v).pfaffian = c * A.pfaffian + u ⬝ᵥ A.pfaffianAdjugate *ᵥ v := by
   -- The Pfaffian is linear in `(c, u)` and, after an exchange, in `(-c, v)`.
   choose k m hkm using exists_pfaffian_pfaffianBorder_eq A
   have hswap (c : R) (u v : α → R) : c * k v + u ⬝ᵥ m v = c * k u - v ⬝ᵥ m u := by
-    rw [← hkm, pfaffian_pfaffianBorder_swap hA, hkm]
+    rw [← hkm, pfaffian_pfaffianBorder_swap, hkm]
     ring
   have h0 (v : α → R) : v ⬝ᵥ m 0 = 0 := by simpa using (hswap 0 0 v).symm
   have hk (v : α → R) : k v = A.pfaffian := by
@@ -224,12 +238,12 @@ theorem pfaffian_pfaffianBorder {A : Matrix α α R} (hA : Aᵀ = -A) (c : R) (u
     ring
   rw [hkm, hk, hm]
 
-/-- The Pfaffian adjugate of an alternating matrix is skew-symmetric. -/
-theorem pfaffianAdjugate_transpose {A : Matrix α α R} (hA : Aᵀ = -A) :
+/-- The Pfaffian adjugate is skew-symmetric. -/
+theorem pfaffianAdjugate_transpose (A : Matrix α α R) :
     A.pfaffianAdjugateᵀ = -A.pfaffianAdjugate := by
   ext a b
   rw [transpose_apply, Matrix.neg_apply, pfaffianAdjugate_apply, pfaffianAdjugate_apply,
-    pfaffian_pfaffianBorder_swap hA, neg_zero]
+    pfaffian_pfaffianBorder_swap, neg_zero]
 
 /-- **The Pfaffian adjugate inverts an alternating matrix up to its Pfaffian**, on the left. -/
 theorem pfaffianAdjugate_mul_self {A : Matrix α α R} (hA : Aᵀ = -A) (hA₀ : ∀ i, A i i = 0) :
@@ -259,7 +273,7 @@ theorem pfaffianAdjugate_mul_self {A : Matrix α α R} (hA : Aᵀ = -A) (hA₀ :
   have h := pfaffian_mul_mul_transpose E _
     (pfaffianBorder_transpose hA 0 (Pi.single a 1) (A.col b))
     (pfaffianBorder_apply_self hA₀ _ _ _)
-  rw [hE, hdet, one_mul, pfaffian_pfaffianBorder hA, pfaffian_pfaffianBorder hA] at h
+  rw [hE, hdet, one_mul, pfaffian_pfaffianBorder, pfaffian_pfaffianBorder] at h
   rw [mulVec_zero, dotProduct_zero, zero_mul, zero_add, add_zero, single_one_dotProduct] at h
   have hcol : (A.pfaffianAdjugate * A) a b = (A.pfaffianAdjugate *ᵥ A.col b) a :=
     congrFun (col_mul_eq_mulVec_col ..) a
@@ -270,6 +284,6 @@ theorem pfaffianAdjugate_mul_self {A : Matrix α α R} (hA : Aᵀ = -A) (hA₀ :
 theorem mul_pfaffianAdjugate_self {A : Matrix α α R} (hA : Aᵀ = -A) (hA₀ : ∀ i, A i i = 0) :
     A * A.pfaffianAdjugate = A.pfaffian • 1 := by
   have h := congrArg transpose (pfaffianAdjugate_mul_self hA hA₀)
-  simpa [transpose_mul, hA, pfaffianAdjugate_transpose hA] using h
+  simpa [transpose_mul, hA, pfaffianAdjugate_transpose] using h
 
 end Matrix

@@ -124,16 +124,17 @@ measurable window `B` with probability the Fredholm Pfaffian of `K` on `B`. -/
 theorem IsConsistentDensity.measureReal_particleCount_eq_zero_eq_fredholmPfaffian [SigmaFinite μ]
     {ι : Type*} [Fintype ι] {ν : Measure (ι → E)} [IsFiniteMeasure ν]
     (h : IsConsistentDensity ν μ fun _ y ↦ ENNReal.ofReal (kernelPfaffian K y))
-    (hKm : ∀ σ τ, Measurable fun p : E × E ↦ K p.1 p.2 σ τ)
     (h0 : ∀ (k : ℕ) (y : Fin k → E), 0 ≤ kernelPfaffian K y)
     {B : Set E} (hB : MeasurableSet B) :
     ν.real {x | particleCount x B = 0} = fredholmPfaffian K (μ.restrict B) := by
   have hterm (k : ℕ) : ((Measure.pi fun _ : Fin k ↦ μ).withDensity
       fun y ↦ ENNReal.ofReal (kernelPfaffian K y)).real (Set.univ.pi fun _ ↦ B) =
         ∫ y : Fin k → E, kernelPfaffian K y ∂(Measure.pi fun _ ↦ μ.restrict B) := by
+    have hm := (h.aemeasurable k).ennreal_toReal
+    simp only [ENNReal.toReal_ofReal (h0 k _)] at hm
     rw [MeasureTheory.measureReal_withDensity_ofReal (.of_forall (h0 k))
-      (MeasurableSet.univ_pi fun _ ↦ hB).nullMeasurableSet
-      (measurable_kernelPfaffian hKm).aemeasurable, Measure.restrict_pi_pi]
+      (MeasurableSet.univ_pi fun _ ↦ hB).nullMeasurableSet hm.restrict,
+      Measure.restrict_pi_pi]
   rw [h.measureReal_particleCount_eq_zero hB,
     fredholmPfaffian_eq_sum_range (n := Fintype.card ι) fun k hk ↦ ?_]
   · exact Finset.sum_congr rfl fun k _ ↦ by rw [hterm]

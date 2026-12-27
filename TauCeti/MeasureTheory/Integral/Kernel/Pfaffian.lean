@@ -101,7 +101,7 @@ private theorem kernelPfaffian_snoc (hK : IsPfaffianProjectionKernel K μ n) (x 
         (K z (x (ofLex p).1) 0 (ofLex p).2 * K z (x (ofLex q).1) 1 (ofLex q).2) := by
   have hs : (Fin.snoc x z : Fin (k + 1) → E) = Fin.cons z x ∘ finRotate (k + 1) :=
     Fin.snoc_eq_cons_rotate x z
-  rw [hs, kernelPfaffian_comp_equiv hK.transpose, kernelPfaffian_cons hK.transpose hK.apply_self]
+  rw [hs, kernelPfaffian_comp_equiv hK.transpose, kernelPfaffian_cons]
   congr 1
   simp only [dotProduct, mulVec, Finset.mul_sum]
   exact Finset.sum_congr rfl fun p _ ↦ Finset.sum_congr rfl fun q _ ↦ by ring
@@ -138,7 +138,7 @@ theorem integral_kernelPfaffian_snoc (hK : IsPfaffianProjectionKernel K μ n) (x
       ← kernelPfaffian_def] at h
     rw [← h, ← Finset.sum_neg_distrib]
     refine Finset.sum_congr rfl fun p _ ↦ ?_
-    have hP := congrFun₂ (pfaffianAdjugate_transpose hM) q p
+    have hP := congrFun₂ (pfaffianAdjugate_transpose M) q p
     rw [transpose_apply, Matrix.neg_apply] at hP
     rw [hP, neg_mul]
   have hq (q : Fin k ×ₗ Fin 2) : ∑ p : Fin k ×ₗ Fin 2, pfaffianAdjugate M p q *

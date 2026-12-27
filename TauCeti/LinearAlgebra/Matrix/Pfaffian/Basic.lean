@@ -39,6 +39,7 @@ the arc `{0, j}` crosses.
 
 ## Main results
 
+* `Matrix.pfaffian_congr`: the Pfaffian depends only on the entries above the diagonal.
 * `Matrix.pfaffian_eq_sum_mul_pfaffian_submatrix`: expansion along the row of the least index.
 * `Matrix.pfaffian_succ_row`: expansion along the first row of a matrix indexed by
   `Fin (n + 2)`.
@@ -77,6 +78,12 @@ theorem pfaffian_def (A : Matrix α α R) :
     A.pfaffian =
       ∑ D : PerfectMatching α, (-1) ^ D.val.matchingCrossings * D.weight fun x y ↦ A x y :=
   (rfl)
+
+/-- The Pfaffian depends only on the entries above the diagonal. -/
+theorem pfaffian_congr {A B : Matrix α α R} (h : ∀ i j, i < j → A i j = B i j) :
+    A.pfaffian = B.pfaffian := by
+  rw [pfaffian_def, pfaffian_def]
+  exact sum_congr rfl fun D _ ↦ congrArg _ (D.weight_congr fun x hx ↦ h x _ hx)
 
 /-- The Pfaffian of a matrix indexed by an empty type is `1`. -/
 @[simp]

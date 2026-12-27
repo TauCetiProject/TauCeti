@@ -193,7 +193,7 @@ theorem kernelPfaffian_skewHermiteKernel_eq_zero_of_card_lt (c : ℝ) {κ : Type
     kernelPfaffian (skewHermiteKernel c m) x = 0 := by
   rw [skewHermiteKernel_def]
   exact kernelPfaffian_correctedPairKernel_eq_zero_of_card_lt (Matrix.J_transpose _ _)
-    (Matrix.J_apply_self _ _) sign_sub_div_two_swap (by simp) _ (by simpa [two_mul] using hκ) x
+    (Matrix.J_apply_self _ _) _ _ (by simpa [two_mul] using hκ) x
 
 /-- **The Pfaffian of the skew-orthogonal Hermite kernel at `2m` points** is a multiple of
 `det [φᵢ(xⱼ)]`, for the first `2m` dilated Hermite functions `φᵢ`, times `pf [sign(xⱼ - xᵢ)]`. -/
@@ -203,9 +203,10 @@ theorem exists_kernelPfaffian_skewHermiteKernel_eq (c : ℝ) (m : ℕ) :
         pfaffian (of fun i j ↦ (SignType.sign (x j - x i) : ℝ)) := by
   let e : Fin (2 * m) ≃ Fin m ⊕ Fin m := (finCongr (two_mul m)).trans finSumFinEquiv.symm
   obtain ⟨a, ha⟩ := exists_kernelPfaffian_correctedPairKernel_eq
-    (Matrix.J_transpose (Fin m) ℝ) (Matrix.J_apply_self _ _) sign_sub_div_two_swap (by simp)
+    (Matrix.J_transpose (Fin m) ℝ) (Matrix.J_apply_self _ _)
     (fun x ↦ of fun i ↦
-      ![skewHermiteFunction c m i x, meanPrimitive (skewHermiteFunction c m i) x]) e
+      ![skewHermiteFunction c m i x, meanPrimitive (skewHermiteFunction c m i) x])
+    (fun x y ↦ (SignType.sign (x - y) : ℝ) / 2) e
   -- The skew-orthogonal functions are combinations of the first `2m` Hermite functions.
   have hsingle (j : Fin (2 * m)) (x : ℝ) : dilatedHermiteFunction c j x =
       ∑ i : Fin (2 * m), (Pi.single j 1 : Fin (2 * m) → ℝ) i * dilatedHermiteFunction c i x := by

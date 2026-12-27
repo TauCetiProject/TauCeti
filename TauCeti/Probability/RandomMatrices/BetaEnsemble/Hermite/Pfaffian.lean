@@ -222,9 +222,8 @@ theorem lintegral_particleCount_hermiteBetaEnsemble_one (m : ℕ) {B : Set ℝ}
     (hB : MeasurableSet B) :
     ∫⁻ x, particleCount x B ∂hermiteBetaEnsemble 1 (2 * m) =
       ∫⁻ y in B, ENNReal.ofReal (goeKernel m y y 0 1) := by
-  have hK := isPfaffianProjectionKernel_goeKernel m
   rw [(isConsistentDensity_hermiteBetaEnsemble_one m).lintegral_particleCount hB]
-  simp only [kernelPfaffian_fin_one hK.transpose hK.apply_self]
+  simp only [kernelPfaffian_fin_one]
 
 /-- **Gap probabilities of the Hermite ensemble at `β = 1`.** For `2m` particles, no particle lies
 in the measurable window `B` with probability the Fredholm Pfaffian of the GOE kernel on `B`. -/
@@ -234,7 +233,7 @@ theorem measureReal_hermiteBetaEnsemble_one_particleCount_eq_zero (m : ℕ) {B :
       fredholmPfaffian (goeKernel m) (volume.restrict B) := by
   have := isProbabilityMeasure_hermiteBetaEnsemble one_pos (2 * m)
   exact (isConsistentDensity_hermiteBetaEnsemble_one m
-    ).measureReal_particleCount_eq_zero_eq_fredholmPfaffian (measurable_goeKernel m)
+    ).measureReal_particleCount_eq_zero_eq_fredholmPfaffian
       (fun _ ↦ kernelPfaffian_goeKernel_nonneg m) hB
 
 end TauCeti.Probability
