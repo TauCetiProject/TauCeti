@@ -70,8 +70,16 @@ theorem isNegativeDirectedMetric_truncatedDirichletMetric :
     simpa [hp₀, le_of_not_gt hq] using
       isNegativeDirectedMetric_dirichletMetric.triangle p q r
 
+/-- On a nontrivial interval starting before zero, the single endpoint step already
+forces the path length to be negative infinity. -/
+@[simp] theorem directedPathLength_truncatedDirichletMetric_of_neg
+    {γ : ℝ → ℝ} {s t : ℝ} (hs : s < 0) (hst : s < t) :
+    directedPathLength truncatedDirichletMetric γ s t = ⊥ :=
+  eq_bot_iff.mpr ((directedPathLength_le _ _ hst).trans_eq
+    (truncatedDirichletMetric_of_neg hs (fun e => hst.ne (congrArg Prod.snd e))))
+
 /-- The cutoff preserves path length on intervals starting at nonnegative time. -/
-theorem directedPathLength_truncatedDirichletMetric_of_nonneg
+@[simp] theorem directedPathLength_truncatedDirichletMetric_of_nonneg
     {γ : ℝ → ℝ} {s t : ℝ} (hs : 0 ≤ s) :
     directedPathLength truncatedDirichletMetric γ s t =
       directedPathLength dirichletMetric γ s t := by
@@ -87,10 +95,9 @@ theorem isDirectedGeodesic_truncatedDirichletMetric_iff
     IsDirectedGeodesic truncatedDirichletMetric γ s t ↔
       s < 0 ∨ ∀ r ∈ Icc s t, γ r = γ s + (r - s) / (t - s) * (γ t - γ s) := by
   by_cases hs : s < 0
-  · have h : truncatedDirichletMetric (γ s, s) (γ t, t) = ⊥ := by
-      exact truncatedDirichletMetric_of_neg hs (fun e => hst.ne (congrArg Prod.snd e))
-    rw [isDirectedGeodesic_iff, h, eq_bot_iff]
-    exact iff_of_true ((directedPathLength_le _ _ hst).trans_eq h) (Or.inl hs)
+  · rw [isDirectedGeodesic_iff, directedPathLength_truncatedDirichletMetric_of_neg hs hst,
+      truncatedDirichletMetric_of_neg hs (fun e => hst.ne (congrArg Prod.snd e))]
+    exact iff_of_true rfl (Or.inl hs)
   rw [or_iff_right hs, ← isDirectedGeodesic_dirichletMetric_iff hst,
     isDirectedGeodesic_iff, directedPathLength_truncatedDirichletMetric_of_nonneg (le_of_not_gt hs),
     truncatedDirichletMetric_of_nonneg (le_of_not_gt hs), isDirectedGeodesic_iff]
