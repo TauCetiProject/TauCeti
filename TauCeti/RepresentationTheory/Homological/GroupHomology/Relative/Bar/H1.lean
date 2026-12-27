@@ -360,6 +360,11 @@ lemma liftOfSurjective_comp_map (hf : H ≤ H'.comap f) :
     rw [LinearMap.comp_apply, LinearMap.comp_apply, map_mk, liftOfSurjective_mk,
       LinearMap.comp_apply]
 
+@[simp]
+lemma liftOfSurjective_map (hf : H ≤ H'.comap f) (x : RelativeBarH1 H M) :
+    liftOfSurjective hf' hsurj hu φ hφu hφf (map f hf u x) = φ x :=
+  LinearMap.congr_fun (liftOfSurjective_comp_map hf' hsurj hu φ hφu hφf hf) x
+
 end LiftOfSurjective
 
 /-- **The kernel of a surjection of pairs with surjective coefficients.** If `f : G →* G'` and

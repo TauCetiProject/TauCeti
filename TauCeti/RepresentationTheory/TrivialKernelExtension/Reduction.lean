@@ -206,8 +206,8 @@ theorem cocycleLift_bijective_iff (h : IsReduction J E E' f u v) :
   · rw [injective_iff_map_eq_zero, hmap.forall]
     refine forall_congr' fun y ↦ ?_
     rw [← h.kerMap_cocycleLift, ← LinearMap.mem_ker, h.ker_kerMap, ← LinearMap.mem_ker,
-      ← LinearMap.mem_ker, RelativeBarH1.ker_map_eq_ker_toLevel h.le_comap h.map_eq.ge h.group_surjective
-        h.coeff_surjective h.ker_coeff]
+      ← LinearMap.mem_ker, RelativeBarH1.ker_map_eq_ker_toLevel h.le_comap h.map_eq.ge
+        h.group_surjective h.coeff_surjective h.ker_coeff]
 
 /-- **The reductions of a universal extension are universal**: if the classifying map
 `H₁(Γ, H; M) → T` of `E` is bijective, then so is that of every reduction of `E`. -/
@@ -346,7 +346,8 @@ section induced by that of `E`. The modules are written as the coinvariants `(V 
         levelCoefficients.ρ_toLevelCoefficients, E.s_ρ_apply g hg])
     fun m ↦ by
       obtain ⟨m, rfl⟩ := levelCoefficients.exists_toLevelCoefficients_eq J N m
-      rw [levelSection_toLevelCoefficients, levelCoefficients.map_toLevelCoefficients, E.hom_s_apply]
+      rw [levelSection_toLevelCoefficients, levelCoefficients.map_toLevelCoefficients,
+        E.hom_s_apply]
 
 @[simp]
 lemma level_left : (E.level J N hN).left = levelCoefficients J N E.left := (rfl)
@@ -363,9 +364,9 @@ lemma isReduction_level :
       (toLevelCoefficients J N E.left) where
   group_surjective := QuotientGroup.mk'_surjective N
   map_eq := rfl
-  -- The target of `toLevelCoefficients J N E.left` is written with `(E.level J N hN).left`, which is
-  -- `levelCoefficients J N E.left` by unfolding `level`, exposed for this purpose. So `rw` cannot
-  -- apply the lemmas on the values of `toLevelCoefficients`, and the last steps use `exact`.
+  -- The target of `toLevelCoefficients J N E.left` is written with `(E.level J N hN).left`, which
+  -- is `levelCoefficients J N E.left` by unfolding `level`, exposed for this purpose. So `rw`
+  -- cannot apply the lemmas on the values of `toLevelCoefficients`, and the last steps use `exact`.
   hom_apply x := by
     rw [level_hom]
     exact levelCoefficients.map_toLevelCoefficients E.hom x

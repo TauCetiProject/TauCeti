@@ -270,7 +270,7 @@ lemma liftLevel_comp_toLevel (hN : ∀ u ∈ N, φ ∘ₗ mk H M u = 0) (hJ : J 
 @[simp]
 lemma liftLevel_toLevel (hN : ∀ u ∈ N, φ ∘ₗ mk H M u = 0) (hJ : J • ⊤ ≤ φ.ker)
     (x : RelativeBarH1 H M) : liftLevel φ hN hJ (toLevel J N H M x) = φ x :=
-  LinearMap.congr_fun (liftLevel_comp_toLevel φ hN hJ) x
+  liftOfSurjective_map (f := QuotientGroup.mk' N) ..
 
 end LiftLevel
 
