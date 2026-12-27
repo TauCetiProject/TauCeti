@@ -9,11 +9,9 @@ public import TauCeti.LinearAlgebra.PerfectPairing.Divisor
 public import TauCeti.LinearAlgebra.TensorProduct.Tower
 public import TauCeti.RingTheory.Grassmannian.Dual
 public import TauCeti.RingTheory.Grassmannian.SMulTop
-import TauCeti.Algebra.Module.Projective.Complement
-import TauCeti.Algebra.Module.Projective.Preimage
-import TauCeti.LinearAlgebra.BilinearForm.BaseChange
+import TauCeti.LinearAlgebra.Dual.Rank
 import TauCeti.LinearAlgebra.TensorProduct.Quotient
-import TauCeti.RingTheory.Ideal.TensorProduct
+import TauCeti.RingTheory.Grassmannian.BaseChange
 
 /-!
 # Elementary modifications from Grassmannian points
@@ -23,7 +21,7 @@ point over `A`, take the kernel of the composite from `B ⊗[R] M` to the given 
 This is a finite projective lattice if `M` is finite projective. Its image under reduction
 recovers the point's submodule, so the construction reflects incidence conditions.
 
-For a perfect bilinear form, two orthogonal points of complementary ranks give modified
+For a perfect pairing, two orthogonal points of complementary ranks give modified
 lattices in perfect duality with values in the ideal of the divisor. This is the linear
 algebra of the kernel construction of Scholze and Weinstein, *Berkeley Lectures on p-adic
 Geometry*, Proposition 21.6.9.
@@ -37,22 +35,6 @@ open TensorProduct
 
 namespace Module.Grassmannian
 
-/-- Pulling back a quotient Grassmannian point along reduction modulo a projective ideal
-gives a projective submodule of a projective module, without finiteness assumptions. -/
-theorem projective_comapMkQ {B L : Type*} [CommRing B] [AddCommGroup L] [Module B L]
-    [Projective B L] {I : Ideal B} [Projective B I] {k : ℕ}
-    (x : G(k, L ⧸ I • (⊤ : Submodule B L); B ⧸ I)) : Projective B x.comapMkQ := by
-  let q := (I • ⊤ : Submodule B L).mkQ
-  have : Projective B q.ker := by
-    rw [Submodule.ker_mkQ]
-    exact Projective.of_equiv (I.tensorEquivSMulTop L
-      (Flat.rTensor_preserves_injective_linearMap _ I.injective_subtype))
-  obtain ⟨W, hW⟩ := x.toSubmodule.isComplemented_of_projective_quotient
-  obtain ⟨i, p, hp⟩ := q.exists_split_comap_of_isComplemented (Submodule.mkQ_surjective _)
-    ⟨W.restrictScalars B, (Submodule.isCompl_restrictScalars_iff B).mpr hW⟩
-  rw [comapMkQ_def]
-  exact Projective.of_split i p hp
-
 variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M]
   {A B : Type*} [CommRing A] [CommRing B] [Algebra R A] [Algebra R B] [Algebra B A]
   [IsScalarTower R B A] {k l : ℕ}
@@ -63,7 +45,7 @@ noncomputable def modification (N : G(k, A ⊗[R] M; A)) : Submodule B (B ⊗[R]
   LinearMap.ker ((N.toSubmodule.mkQ.restrictScalars B).comp
     (AlgebraTensorModule.rTensor R M (Algebra.linearMap B A)))
 
-variable (N : G(k, A ⊗[R] M; A)) (P : G(l, A ⊗[R] M; A))
+variable (N : G(k, A ⊗[R] M; A))
 
 /-- Express the modification as the kernel of the composite to the given quotient. -/
 theorem modification_def :
@@ -134,6 +116,24 @@ section Quotient
 variable {A B : Type w} [CommRing A] [CommRing B] [Algebra R A] [Algebra R B] [Algebra B A]
   [IsScalarTower R B A] (N : G(k, A ⊗[R] M; A))
 
+/-- In a commutative square with `B → A` surjective and the kernel ideal extending to
+the new kernel ideal, the modification after base change is spanned by the image of
+the original modification. -/
+theorem modification_map {A' B' : Type w} [CommRing A'] [CommRing B']
+    [Algebra R A'] [Algebra R B'] [Algebra B' A'] [IsScalarTower R B' A']
+    {f : A →ₐ[R] A'} {φ : B →ₐ[R] B'}
+    (hsq : (IsScalarTower.toAlgHom R B' A').comp φ = f.comp (IsScalarTower.toAlgHom R B A))
+    (h : Function.Surjective (algebraMap B A))
+    (hker : RingHom.ker (algebraMap B' A') ≤ (RingHom.ker (algebraMap B A)).map φ) :
+    (map f N).modification B' =
+      Submodule.span B' (φ.toLinearMap.rTensor M '' N.modification B) := by
+  have hN : (N.modification B : Set _) =
+      {w | (IsScalarTower.toAlgHom R B A).toLinearMap.rTensor M w ∈ N.toSubmodule} :=
+    Set.ext fun _ ↦ N.mem_modification_iff
+  ext x
+  rw [mem_modification_iff, hN]
+  exact (mem_span_rTensor_image_iff hsq h hker N).symm
+
 /-- A lattice between the divisor multiple and the original module is the modification
 at `N` exactly when its image on the divisor is the submodule of `N`. -/
 theorem modification_eq_iff (h : Function.Surjective (algebraMap B A))
@@ -166,46 +166,57 @@ theorem modification_eq_comapMkQ {I : Ideal B} (e : (B ⧸ I) ≃ₐ[R] A)
     ← rTensor_mem_map_iff_of_injective (f := e.symm.toAlgHom) e.symm.injective,
     ← LinearMap.rTensor_comp_apply, ← AlgHom.comp_toLinearMap, he]
 
-/-- A finite projective module remains finite projective after elementary modification.
-It suffices that the kernel of the scalar surjection be finite projective. -/
-theorem finite_projective_modification (h : Function.Surjective (algebraMap B A))
-    [Module.Finite B (B ⊗[R] M)] [Projective B (B ⊗[R] M)]
-    [Module.Finite B (RingHom.ker (algebraMap B A))]
-    [Projective B (RingHom.ker (algebraMap B A))] :
-    Module.Finite B (N.modification B) ∧ Projective B (N.modification B) := by
+private theorem exists_modification_eq_comapMkQ (h : Function.Surjective (algebraMap B A)) :
+    ∃ x : G(k, (B ⊗[R] M) ⧸ RingHom.ker (algebraMap B A) • (⊤ : Submodule B (B ⊗[R] M));
+      B ⧸ RingHom.ker (algebraMap B A)), N.modification B = x.comapMkQ := by
   let e : (B ⧸ RingHom.ker (algebraMap B A)) ≃ₐ[R] A :=
     Ideal.quotientKerAlgEquivOfSurjective (f := IsScalarTower.toAlgHom R B A) h
   have he : e.symm.toAlgHom.comp (IsScalarTower.toAlgHom R B A) =
       Ideal.Quotient.mkₐ R (RingHom.ker (algebraMap B A)) :=
     AlgHom.ext fun b ↦ Ideal.quotientKerAlgEquivOfSurjective_symm_apply
       (f := IsScalarTower.toAlgHom R B A) h b
-  rw [modification_eq_comapMkQ N e he]
-  exact ⟨Module.Finite.iff_fg.mpr (fg_comapMkQ (Module.Finite.iff_fg.mp inferInstance) _),
-    projective_comapMkQ _⟩
+  exact ⟨_, modification_eq_comapMkQ N e he⟩
+
+/-- A modification is finite when the ambient module and the kernel ideal are finite. -/
+theorem finite_modification (h : Function.Surjective (algebraMap B A))
+    [Module.Finite B (B ⊗[R] M)] [Module.Finite B (RingHom.ker (algebraMap B A))] :
+    Module.Finite B (N.modification B) := by
+  obtain ⟨x, hx⟩ := N.exists_modification_eq_comapMkQ h
+  rw [hx]
+  exact Module.Finite.iff_fg.mpr (x.fg_comapMkQ (Module.Finite.iff_fg.mp inferInstance))
+
+/-- A modification is projective when the ambient module and the kernel ideal are projective. -/
+theorem projective_modification (h : Function.Surjective (algebraMap B A))
+    [Projective B (B ⊗[R] M)] [Projective B (RingHom.ker (algebraMap B A))] :
+    Projective B (N.modification B) := by
+  obtain ⟨x, hx⟩ := N.exists_modification_eq_comapMkQ h
+  rw [hx]
+  exact x.projective_comapMkQ
 
 end Quotient
 
-variable (ω : LinearMap.BilinForm R M)
+variable {M' : Type*} [AddCommGroup M'] [Module R M'] (P : G(l, A ⊗[R] M'; A))
+  (ω : M →ₗ[R] M' →ₗ[R] R)
 
 variable (B) in
 /-- The restriction of the original pairing to the modified lattices, with values in
 the ideal of the divisor. The two given submodules must be orthogonal on the divisor. -/
 noncomputable def modificationPairing
-    (hNP : ∀ x ∈ N.toSubmodule, ∀ y ∈ P.toSubmodule, ω.baseChange A x y = 0) :
+    (hNP : ∀ x ∈ N.toSubmodule, ∀ y ∈ P.toSubmodule, ω.baseChangePairing A x y = 0) :
     N.modification B →ₗ[B] P.modification B →ₗ[B] RingHom.ker (algebraMap B A) :=
-  ((ω.baseChange B).domRestrict₁₂ (N.modification B) (P.modification B)).codRestrict₂
+  ((ω.baseChangePairing B).domRestrict₁₂ (N.modification B) (P.modification B)).codRestrict₂
     _ (Submodule.injective_subtype _) fun x y ↦ by
       rw [Submodule.range_subtype, RingHom.mem_ker, LinearMap.domRestrict₁₂_apply]
       have H := hNP _ (N.mem_modification_iff.mp x.property) _
         (P.mem_modification_iff.mp y.property)
-      rwa [LinearMap.BilinForm.baseChange_rTensor_rTensor, IsScalarTower.coe_toAlgHom'] at H
+      rwa [LinearMap.baseChangePairing_rTensor_rTensor, IsScalarTower.coe_toAlgHom'] at H
 
-variable (hNP : ∀ x ∈ N.toSubmodule, ∀ y ∈ P.toSubmodule, ω.baseChange A x y = 0)
+variable (hNP : ∀ x ∈ N.toSubmodule, ∀ y ∈ P.toSubmodule, ω.baseChangePairing A x y = 0)
 
 /-- Evaluation of the ideal-valued pairing in the ambient ring. -/
 @[simp]
 theorem coe_modificationPairing_apply (x : N.modification B) (y : P.modification B) :
-    (modificationPairing B N P ω hNP x y : B) = ω.baseChange B x y := by
+    (modificationPairing B N P ω hNP x y : B) = ω.baseChangePairing B x y := by
   rw [modificationPairing, ← Submodule.subtype_apply, LinearMap.codRestrict₂_apply,
     LinearMap.domRestrict₁₂_apply]
 
@@ -213,24 +224,24 @@ include hNP in
 /-- The orthogonal modulo the divisor ideal of the modified lattice of `N` is exactly
 the modification of its complementary orthogonal point `P`. -/
 theorem mem_modification_iff_forall_pairing_mem
-    [Module.Finite A (A ⊗[R] M)] [Projective A (A ⊗[R] M)] [(ω.baseChange A).IsPerfPair]
+    [Module.Finite A (A ⊗[R] M)] [Projective A (A ⊗[R] M)] [(ω.baseChangePairing A).IsPerfPair]
     (h : Function.Surjective (algebraMap B A))
-    (hr : ∀ p, rankAtStalk (R := A) (A ⊗[R] M) p = k + l) (y : B ⊗[R] M) :
+    (hr : ∀ p, rankAtStalk (R := A) (A ⊗[R] M) p = k + l) (y : B ⊗[R] M') :
     y ∈ P.modification B ↔
-      ∀ x ∈ N.modification B, ω.baseChange B x y ∈ RingHom.ker (algebraMap B A) := by
+      ∀ x ∈ N.modification B, ω.baseChangePairing B x y ∈ RingHom.ker (algebraMap B A) := by
   rw [mem_modification_iff, (eq_orthogonal_iff hr _ N P).mpr hNP,
     mem_toSubmodule_orthogonal]
   constructor
   · intro H x hx
     have he := H _ (N.mem_modification_iff.mp hx)
-    rwa [LinearMap.BilinForm.baseChange_rTensor_rTensor, IsScalarTower.coe_toAlgHom'] at he
+    rwa [LinearMap.baseChangePairing_rTensor_rTensor, IsScalarTower.coe_toAlgHom'] at he
   · intro H x hx
     obtain ⟨z, rfl⟩ := LinearMap.rTensor_surjective M
       (g := (IsScalarTower.toAlgHom R B A).toLinearMap) h x
-    rw [LinearMap.BilinForm.baseChange_rTensor_rTensor, IsScalarTower.coe_toAlgHom']
+    rw [LinearMap.baseChangePairing_rTensor_rTensor, IsScalarTower.coe_toAlgHom']
     exact H z (N.mem_modification_iff.mpr hx)
 
-variable [Module.Finite R M] [Projective R M] [ω.IsPerfPair]
+variable [Module.Finite R M'] [Projective R M'] [ω.IsPerfPair]
   [Module.Invertible B (RingHom.ker (algebraMap B A))]
 
 /-- The ideal-valued pairing of the modifications is perfect in both arguments whenever
@@ -239,23 +250,26 @@ theorem bijective_modificationPairing (h : Function.Surjective (algebraMap B A))
     (hr : ∀ p, rankAtStalk (R := A) (A ⊗[R] M) p = k + l) :
     Function.Bijective (modificationPairing B N P ω hNP) ∧
       Function.Bijective (modificationPairing B N P ω hNP).flip := by
+  have : Projective R M := .of_equiv ω.toPerfPair.symm
+  have : Module.Finite R M := .equiv ω.toPerfPair.symm
   have : ω.flip.IsPerfPair := LinearMap.IsPerfPair.flip ‹ω.IsPerfPair›
-  have hPN : ∀ y ∈ P.toSubmodule, ∀ x ∈ N.toSubmodule, ω.flip.baseChange A y x = 0 := by
-    intro y hy x hx
-    simp only [LinearMap.BilinForm.baseChange_flip, LinearMap.BilinForm.flip,
-      LinearMap.BilinForm.flip_apply]
-    exact hNP x hx y hy
+  have hr' (p) : rankAtStalk (R := A) (A ⊗[R] M') p = l + k := by
+    rw [rankAtStalk_eq_of_equiv (ω.baseChangePairing A).flip.toPerfPair,
+      TauCeti.Module.rankAtStalk_dual, hr, Nat.add_comm]
+  have hPN : ∀ y ∈ P.toSubmodule, ∀ x ∈ N.toSubmodule, ω.flip.baseChangePairing A y x = 0 := by
+    rw [← LinearMap.flip_baseChangePairing]
+    exact fun y hy x hx ↦ hNP x hx y hy
   constructor
-  · apply (ω.baseChange B).bijective_of_restrict_pairing
+  · apply (ω.baseChangePairing B).bijective_of_restrict_pairing
       (LinearMap.IsPerfPair.bijective_left _) P.smul_top_le_modification
-    · simpa only [LinearMap.BilinForm.baseChange_flip, LinearMap.BilinForm.flip,
-        LinearMap.BilinForm.flip_apply] using
-        P.mem_modification_iff_forall_pairing_mem N ω.flip hPN h
-          (fun p ↦ (hr p).trans (Nat.add_comm k l))
+    · intro x hx
+      apply (P.mem_modification_iff_forall_pairing_mem N ω.flip hPN h hr' x).mpr
+      rw [← LinearMap.flip_baseChangePairing]
+      exact hx
     · exact coe_modificationPairing_apply N P ω hNP
-  · exact (ω.baseChange B).flip.bijective_of_restrict_pairing
+  · exact (ω.baseChangePairing B).flip.bijective_of_restrict_pairing
       (LinearMap.IsPerfPair.bijective_right _) N.smul_top_le_modification
-      (N.mem_modification_iff_forall_pairing_mem P ω hNP h hr) _
+      (fun y ↦ (N.mem_modification_iff_forall_pairing_mem P ω hNP h hr y).mpr) _
       (fun y x ↦ coe_modificationPairing_apply N P ω hNP x y)
 
 end Module.Grassmannian

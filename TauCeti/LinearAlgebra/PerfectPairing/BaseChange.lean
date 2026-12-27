@@ -43,6 +43,7 @@ sides to differ, as they do for the weights and coweights of a root pairing.
 ## Main results
 
 * `LinearMap.baseChangePairing_tmul_tmul`: the extended pairing on pure tensors.
+* `LinearMap.baseChangePairing_rTensor_rTensor`: the extended pairing is natural in the scalars.
 * `LinearMap.flip_baseChangePairing`: extending scalars commutes with swapping the two sides.
 * `LinearMap.baseChangePairing_compl₁₂`, `LinearMap.baseChangePairing_smul`: extending scalars
   commutes with precomposition by linear maps and with scalar multiplication.
@@ -91,6 +92,21 @@ theorem baseChangePairing_tmul_tmul (a b : S) (m : M) (n : N) :
     p.baseChangePairing S (a ⊗ₜ m) (b ⊗ₜ n) = a * b * algebraMap R S (p m n) := by
   simp [baseChangePairing, Algebra.smul_def]
   ring
+
+variable {S} in
+/-- Extending a pairing along an algebra map sends its value on two tensors to the
+value of the extended pairing on their images. -/
+@[simp]
+theorem baseChangePairing_rTensor_rTensor {T : Type*} [CommSemiring T] [Algebra R T]
+    (f : S →ₐ[R] T) (x : S ⊗[R] M) (y : S ⊗[R] N) :
+    p.baseChangePairing T (f.toLinearMap.rTensor M x) (f.toLinearMap.rTensor N y) =
+      f (p.baseChangePairing S x y) := by
+  induction x using TensorProduct.inductionOn with
+  | add x₁ x₂ hx₁ hx₂ => simp only [map_add, LinearMap.add_apply, hx₁, hx₂]
+  | tmul a m =>
+    induction y using TensorProduct.inductionOn with
+    | add y₁ y₂ hy₁ hy₂ => simp only [map_add, hy₁, hy₂]
+    | tmul b n => simp
 
 /-- Extending scalars commutes with swapping the two sides of a pairing. -/
 theorem flip_baseChangePairing :
