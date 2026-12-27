@@ -24,6 +24,9 @@ paths, such that plaque agreement does not depend on the chart used.
 The last step holds for slidings of two different paths with a common endpoint: if, for all
 parameters near the base point, their paths end in the same plaque of a foliation chart, then
 their endpoint maps have the same germ (`TauCeti.Foliation.IsSliding.germ_eq_of_eventually_snd_eq`).
+It rests on `TauCeti.Foliation.IsFoliationChart.germ_eq_of_eventually_snd_eq`: two maps to a
+transversal that agree at the base point, are continuous there and stay in the same plaques of a
+foliation chart have the same germ.
 `TauCeti.Foliation.IsSliding.germ_eq_of_isLeafwiseHomotopy` uses this to show that leafwise
 homotopic paths have the same holonomy germ.
 
@@ -98,6 +101,23 @@ variable {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G]
   [FiniteDimensional ℝ E] [I.Boundaryless]
 
 omit [I.Boundaryless] in
+/-- Let `φ` be a foliation chart and `ι₁` a transversal, and let `h g : N₀ → N₁` be continuous at
+`z₀` with `h z₀ = g z₀` and `ι₁ (h z₀)` in the chart source. If, for all points near `z₀`,
+`ι₁ (h z)` and `ι₁ (g z)` lie in the same plaque of `φ`, then `h` and `g` have the same germ at
+`z₀`: the transverse coordinate of `φ` is injective on `ι₁` near `h z₀`. -/
+theorem IsFoliationChart.germ_eq_of_eventually_snd_eq {m m' : ℕ∞ω}
+    {φ : PartialDiffeomorph I 𝓘(ℝ, P × Q) M (P × Q) m} (hφ : F.IsFoliationChart φ) (hm : m ≠ 0)
+    (hι : F.IsTransversal J m' ι₁) (hm' : m' ≠ 0) (hh : ContinuousAt h z₀)
+    (hg : ContinuousAt g z₀) (hbase : h z₀ = g z₀) (hφ₁ : ι₁ (h z₀) ∈ φ.source)
+    (he : ∀ᶠ z in 𝓝 z₀, (φ (ι₁ (h z))).2 = (φ (ι₁ (g z))).2) :
+    (h : Germ (𝓝 z₀) N₁) = (g : Germ (𝓝 z₀) N₁) := by
+  have := hι.finiteDimensional hm' (h z₀)
+  obtain ⟨W, hW, hinj⟩ := hφ.exists_mem_nhds_injOn_snd_comp hι hm hm' hφ₁
+  refine Filter.Germ.coe_eq.2 ?_
+  filter_upwards [he, hh hW, hg (hbase ▸ hW)] with z he hhz hgz
+  exact hinj hhz hgz he
+
+omit [I.Boundaryless] in
 /-- Let two slidings to a transversal `ι₁` have paths `γ` and `γ'` with the same endpoint, and let
 `φ` be a foliation chart around that endpoint. If, for all parameters near the base point, the
 paths of the two slidings end in the same plaque of `φ`, then the two endpoint maps have the same
@@ -108,18 +128,14 @@ theorem IsSliding.germ_eq_of_eventually_snd_eq {γ' : ℝ → M} (hs : F.IsSlidi
     (hφ : F.IsFoliationChart φ) (hm : m ≠ 0) (hγ : γ 1 = γ' 1) (hφ₁ : γ 1 ∈ φ.source)
     (he : ∀ᶠ z in 𝓝 z₀, (φ (Γ z 1)).2 = (φ (Δ z 1)).2) :
     (h : Germ (𝓝 z₀) N₁) = (g : Germ (𝓝 z₀) N₁) := by
-  apply Filter.Germ.coe_eq.2
-  have := hι.finiteDimensional hm' (h z₀)
-  have hbase : h z₀ = g z₀ := hs.apply_eq_of_injective hι.injective (hγ.trans hs'.path_one)
-  obtain ⟨W, hW, hinj⟩ := hφ.exists_mem_nhds_injOn_snd_comp hι hm hm' (hs.path_one ▸ hφ₁)
-  have hhs := (hs.continuousOn hι.isSmoothEmbedding.isEmbedding.isInducing).continuousAt
-    (hs.isOpen.mem_nhds hs.mem)
-  have hhs' := (hs'.continuousOn hι.isSmoothEmbedding.isEmbedding.isInducing).continuousAt
-    (hs'.isOpen.mem_nhds hs'.mem)
-  filter_upwards [he, hhs hW, hhs' (hbase ▸ hW),
-    hs.isOpen.mem_nhds hs.mem, hs'.isOpen.mem_nhds hs'.mem] with z he hh hg hz hz'
-  apply hinj hh hg
-  simpa only [Function.comp_apply, hs.apply_one z hz, hs'.apply_one z hz'] using he
+  refine hφ.germ_eq_of_eventually_snd_eq hm hι hm'
+    ((hs.continuousOn hι.isSmoothEmbedding.isEmbedding.isInducing).continuousAt
+      (hs.isOpen.mem_nhds hs.mem))
+    ((hs'.continuousOn hι.isSmoothEmbedding.isEmbedding.isInducing).continuousAt
+      (hs'.isOpen.mem_nhds hs'.mem))
+    (hs.apply_eq_of_injective hι.injective (hγ.trans hs'.path_one)) (hs.path_one ▸ hφ₁) ?_
+  filter_upwards [he, hs.isOpen.mem_nhds hs.mem, hs'.isOpen.mem_nhds hs'.mem] with z he hz hz'
+  rwa [← hs.apply_one z hz, ← hs'.apply_one z hz']
 
 /-- Two slidings of the same leafwise path to a transversal have the same holonomy germ at the
 starting point. The starting map can be arbitrary because the slidings start at the same point

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Topology.Germ
 public import TauCeti.Geometry.Manifold.Foliation.Homotopy
 import TauCeti.Analysis.SpecialFunctions.SmoothTransition
 
@@ -13,18 +14,20 @@ import TauCeti.Analysis.SpecialFunctions.SmoothTransition
 
 The holonomy germ `F.holonomyGerm ι₀ ι₁ γ z₀ z₁` of a path `γ` from a point `ι₀ z₀` to a point
 `ι₁ z₁` is the germ at `z₀` of the endpoint map of a sliding of `γ` from `ι₀` to `ι₁` sending `z₀`
-to `z₁` (`TauCeti.Foliation.IsSliding`). When `ι₁` is a transversal, every sliding of `γ` has this
-germ (`TauCeti.Foliation.IsSliding.holonomyGerm_eq`), and on a manifold modelled on a
-finite-dimensional space without boundary every leafwise path ending at an interior point `ι₁ z₁` of
-a transversal has a sliding (`TauCeti.Foliation.exists_isSliding_holonomyGerm_eq`).
+to `z₁` (`TauCeti.Foliation.IsSliding`); its value at `z₀` is `z₁`
+(`TauCeti.Foliation.holonomyGerm_value`). On a manifold modelled on a finite-dimensional space
+without boundary, with `1 ≤ n`, every sliding of `γ` to a transversal `ι₁` has this germ
+(`TauCeti.Foliation.IsSliding.holonomyGerm_eq`), and every leafwise path from `ι₀ z₀`, for a map
+`ι₀` continuous near `z₀`, to an interior point `ι₁ z₁` of a transversal has a sliding
+(`TauCeti.Foliation.exists_isSliding_holonomyGerm_eq`).
 
 The holonomy germ is functorial. Write `hol(γ)` for the holonomy germ of `γ` between transversals,
 at interior points of the transversals.
 
 * The constant path at a point of a transversal has the identity germ
   (`TauCeti.Foliation.holonomyGerm_const`).
-* The concatenation of two paths has the composite germ, `hol(γ₁ · γ₂) = hol(γ₂) ∘ hol(γ₁)`, where
-  `γ₁ · γ₂` runs through `γ₁` first (`TauCeti.Foliation.holonomyGerm_curveConcatIcc`).
+* The concatenation of two paths has the composite germ, `hol(γ₂ · γ₁) = hol(γ₂) ∘ hol(γ₁)`, where
+  `γ₂ · γ₁` runs through `γ₁` first (`TauCeti.Foliation.holonomyGerm_curveConcatIcc`).
 * The reverse of a path has the inverse germ: `hol(γ⁻¹) ∘ hol(γ)` and `hol(γ) ∘ hol(γ⁻¹)` are
   identity germs (`TauCeti.Foliation.holonomyGerm_reverse_compTendsto'_holonomyGerm`,
   `TauCeti.Foliation.holonomyGerm_compTendsto'_holonomyGerm_reverse`).
@@ -81,8 +84,9 @@ omit [TopologicalSpace N₁] in
 variable (F) in
 /-- The holonomy germ of a path `γ` from `ι₀` to `ι₁`, based at `z₀` and ending at `z₁`: the germ
 at `z₀` of the endpoint map of a sliding of `γ` from `ι₀` to `ι₁` that sends `z₀` to `z₁`, if there
-is one, and the germ of the constant map at `z₁` otherwise. When `ι₁` is a transversal it does not
-depend on the sliding (`TauCeti.Foliation.IsSliding.holonomyGerm_eq`). -/
+is one, and the germ of the constant map at `z₁` otherwise. On a manifold modelled on a
+finite-dimensional space without boundary, with `1 ≤ n`, it does not depend on the sliding when
+`ι₁` is a transversal (`TauCeti.Foliation.IsSliding.holonomyGerm_eq`). -/
 def holonomyGerm (ι₀ : N₀ → M) (ι₁ : N₁ → M) (γ : ℝ → M) (z₀ : N₀) (z₁ : N₁) :
     Germ (𝓝 z₀) N₁ :=
   open Classical in
@@ -90,6 +94,15 @@ def holonomyGerm (ι₀ : N₀ → M) (ι₁ : N₁ → M) (γ : ℝ → M) (z�
       F.IsSliding ι₀ ι₁ γ z₀ U Γ h then
     (hs.choose : N₀ → N₁)
   else ((fun _ ↦ z₁ : N₀ → N₁) : Germ (𝓝 z₀) N₁)
+
+omit [TopologicalSpace N₁] in
+/-- The holonomy germ of a path ending at `z₁` takes the value `z₁` at the base point. -/
+@[simp]
+theorem holonomyGerm_value : (F.holonomyGerm ι₀ ι₁ γ z₀ z₁).value = z₁ := by
+  rw [holonomyGerm]
+  split_ifs with hs
+  · exact hs.choose_spec.1
+  · rfl
 
 /-- **The holonomy germ is the germ of any sliding.** On a manifold modelled on a
 finite-dimensional space without boundary, the endpoint map of a sliding of a path to a
@@ -214,8 +227,8 @@ variable {G₂ : Type*} [NormedAddCommGroup G₂] [NormedSpace ℝ G₂]
 /-- **Functoriality of holonomy germs.** On a manifold modelled on a finite-dimensional space
 without boundary, let `γ₁` be a leafwise path from a point `ι₀ z₀` of a map `ι₀` continuous near
 `z₀` to an interior point `ι₁ z₁` of a transversal, and `γ₂` a leafwise path from `ι₁ z₁` to an
-interior point `ι₂ z₂` of a transversal. Then the concatenation of `γ₁` and `γ₂`, running through
-`γ₁` first, has the composite holonomy germ `hol(γ₂) ∘ hol(γ₁)`. -/
+interior point `ι₂ z₂` of a transversal. Then the concatenation `γ₂ · γ₁` of `γ₁` and `γ₂`, running
+through `γ₁` first, has the composite holonomy germ, `hol(γ₂ · γ₁) = hol(γ₂) ∘ hol(γ₁)`. -/
 theorem holonomyGerm_curveConcatIcc [FiniteDimensional ℝ E] [I.Boundaryless] [IsManifold J₁ 1 N₁]
     [IsManifold J₂ 1 N₂] {γ₁ γ₂ : ℝ → M} (hn : 1 ≤ n) (hγ₁ : F.IsLeafwisePath γ₁)
     (hγ₂ : F.IsLeafwisePath γ₂) (h₀ : ∀ᶠ z in 𝓝 z₀, ContinuousAt ι₀ z) (hγ₁₀ : γ₁ 0 = ι₀ z₀)
@@ -339,24 +352,19 @@ theorem holonomyGerm_const_eq_of_snd_eq [FiniteDimensional ℝ E] [I.Boundaryles
     (hp : ContinuousAt p z₀) (hp₀ : p z₀ = z₁)
     (hpe : ∀ᶠ z in 𝓝 z₀, (φ (ι₁ (p z))).2 = (φ (ι₀ z)).2) :
     F.holonomyGerm ι₀ ι₁ (fun _ ↦ ι₀ z₀) z₀ z₁ = p := by
-  have := hι₁.finiteDimensional one_ne_zero z₁
   obtain ⟨U, Γ, h, hs, rfl, he⟩ :=
     exists_isSliding_holonomyGerm_eq hn (isLeafwisePath_const F _) h₀ rfl hι₁ hx hz₁
   rw [he]
-  refine Germ.coe_eq.2 ?_
-  -- The transverse coordinate of `φ` is injective near `h z₀` on `ι₁`.
-  obtain ⟨W, hW, hinj⟩ := hφ.exists_mem_nhds_injOn_snd_comp hι₁ hm one_ne_zero (hx ▸ hxφ)
-  have hh := (hs.continuousOn hι₁.isSmoothEmbedding.isEmbedding.isInducing).continuousAt
-    (hs.isOpen.mem_nhds hs.mem)
+  refine hφ.germ_eq_of_eventually_snd_eq hm hι₁ one_ne_zero
+    ((hs.continuousOn hι₁.isSmoothEmbedding.isEmbedding.isInducing).continuousAt
+      (hs.isOpen.mem_nhds hs.mem)) hp hp₀.symm (hx ▸ hxφ) ?_
   -- For parameters near `z₀`, the slid constant paths stay in `φ`, hence in one plaque.
   have hK := hs.eventually_forall_mem isCompact_Icc subset_rfl φ.open_source fun _ _ ↦ hxφ
-  filter_upwards [hpe, hh hW, hp (hp₀ ▸ hW), hK, hs.isOpen.mem_nhds hs.mem]
-    with z hz hzh hzp hzK hzU
-  refine hinj hzh hzp ?_
+  filter_upwards [hpe, hK, hs.isOpen.mem_nhds hs.mem] with z hz hzK hzU
   have hsnd := hφ.snd_eq_of_isLeafwisePath hm (hs.isLeafwisePath z hzU) subset_rfl
     (fun t ht ↦ hzK t ht) zero_le_one
   rw [hs.apply_zero z hzU, hs.apply_one z hzU] at hsnd
-  simp only [Function.comp_apply, hz, hsnd]
+  rw [hz, hsnd]
 
 /-- **Holonomy of the lines of slope `θ`.** On `ℝ²` foliated by the lines of slope `θ`, the holonomy
 germ of the leaf segment `t ↦ (t, v₀ + θ t)` from the vertical axis `{0} × ℝ` to the line
