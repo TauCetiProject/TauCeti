@@ -7,8 +7,9 @@ module
 
 public import Mathlib.Probability.Distributions.Bernoulli
 public import TauCeti.Probability.StochasticOrder.UpperSets
-import TauCeti.MeasureTheory.Constructions.Pi
+import TauCeti.Probability.Distributions.Bernoulli.Basic
 import TauCeti.Probability.Distributions.Bernoulli.Uniform
+import TauCeti.Probability.ProductMeasure.Harris
 
 /-!
 # Stochastic order of Bernoulli laws
@@ -17,8 +18,8 @@ The Bernoulli law `Ber(a, b, p)` takes the value `a` with probability `p` and th
 otherwise. If `b ≤ a`, it increases with `p` in the usual stochastic order. Finite products of
 such laws are then ordered by `TauCeti.StochasticLE.pi`. In particular, the probability of an
 increasing event under independent indicators is monotone in their success probabilities.
-Moreover, such an event is positively correlated with the success of each indicator. The
-corresponding statements for sums of independent indicators are
+Moreover, two such events are positively correlated, by Harris's inequality. The corresponding
+statements on the stochastic order for sums of independent indicators are
 `TauCeti.Probability.stochasticLE_binomial` and those of
 `TauCeti.Probability.Distributions.PoissonBinomial.StochasticOrder`.
 
@@ -28,8 +29,8 @@ corresponding statements for sums of independent indicators are
   and `p ≤ q`.
 * `TauCeti.Probability.monotone_measureReal_pi_bernoulliMeasure`: the probability of an increasing
   event under independent indicators is monotone in the success probabilities.
-* `TauCeti.Probability.measureReal_pi_bernoulliMeasure_mul_le_measureReal_inter`:
-  `P(U) P(xᵢ = true) ≤ P(U ∩ {xᵢ = true})` for an increasing event `U` of independent indicators.
+* `TauCeti.Probability.measureReal_pi_bernoulliMeasure_mul_le_of_isUpperSet`: Harris's
+  inequality `P(U) P(V) ≤ P(U ∩ V)` for increasing events `U` and `V` of independent indicators.
 
 ## References
 
@@ -55,7 +56,7 @@ theorem stochasticLE_bernoulliMeasure {α : Type*} [MeasurableSpace α] [Preorde
   split_ifs with h₁ h₂ h₂
   exacts [le_rfl, hab, absurd (hpq.trans_lt h₂) h₁, le_rfl]
 
-variable {ι : Type*} [Fintype ι] {U : Set (ι → Bool)}
+variable {ι : Type*} [Fintype ι] {U V : Set (ι → Bool)}
 
 /-- The probability of an increasing event under independent indicators is monotone in the success
 probabilities. -/
@@ -65,21 +66,28 @@ theorem monotone_measureReal_pi_bernoulliMeasure (hU : IsUpperSet U) :
     (StochasticLE.pi fun j ↦ stochasticLE_bernoulliMeasure Bool.false_lt_true.le (h j)).measure_le
       (Set.toFinite _).measurableSet hU
 
-/-- For independent indicators with success probabilities `q`, an increasing event `U` and the
-success of the `i`-th indicator are positively correlated:
-`P(U) P(xᵢ = true) ≤ P(U ∩ {xᵢ = true})`, where `P(xᵢ = true) = q i`. -/
-theorem measureReal_pi_bernoulliMeasure_mul_le_measureReal_inter (q : ι → I) (i : ι)
-    (hU : IsUpperSet U) :
-    (Measure.pi fun j ↦ bernoulliMeasure true false (q j)).real U * q i ≤
-      (Measure.pi fun j ↦ bernoulliMeasure true false (q j)).real (U ∩ {x | x i = true}) := by
+/-- **Harris's inequality for independent indicators.** Two increasing events `U` and `V` of
+independent indicators are positively correlated: `P(U) P(V) ≤ P(U ∩ V)`. This is
+`TauCeti.infinitePi_mul_le_of_isUpperSet` for indicators with values in `Bool` instead of `Prop`. -/
+theorem measureReal_pi_bernoulliMeasure_mul_le_of_isUpperSet (q : ι → I) (hU : IsUpperSet U)
+    (hV : IsUpperSet V) :
+    (Measure.pi fun j ↦ bernoulliMeasure true false (q j)).real U *
+        (Measure.pi fun j ↦ bernoulliMeasure true false (q j)).real V ≤
+      (Measure.pi fun j ↦ bernoulliMeasure true false (q j)).real (U ∩ V) := by
   classical
-  set P := fun j ↦ bernoulliMeasure true false (q j)
-  have hmp := measurePreserving_update_prod_pi P i
-  have hq : (P i).real {true} = q i := by simp [P]
-  rw [← hq, ← measureReal_prod_prod,
-    ← hmp.measureReal_preimage (Set.toFinite _).measurableSet.nullMeasurableSet]
-  refine measureReal_mono ?_
-  rintro ⟨x, b⟩ ⟨hx, rfl⟩
-  exact ⟨hU (le_update_self_iff.2 (Bool.le_true _)) hx, by simp⟩
+  let φ : (ι → Prop) → ι → Bool := fun x j ↦ decide (x j)
+  have hφ : Monotone φ := fun x y h j ↦ by simpa [φ, Bool.le_iff_imp] using h j
+  have hmap : (Measure.pi fun j ↦ bernoulliMeasure True False (q j)).map φ =
+      Measure.pi fun j ↦ bernoulliMeasure true false (q j) := by
+    simpa [φ] using map_pi_bernoulliMeasure (fun _ ↦ True) (fun _ ↦ False) q
+      (f := fun _ P ↦ decide P) fun _ ↦ measurable_of_finite _
+  have hm (s : Set (ι → Bool)) : MeasurableSet s := (Set.toFinite s).measurableSet
+  have hφm : Measurable φ := measurable_of_finite φ
+  have h := infinitePi_mul_le_of_isUpperSet (fun j ↦ bernoulliMeasure True False (q j))
+    (hφm (hm U)) (hφm (hm V)) (hU.preimage hφ) (hV.preimage hφ)
+  rw [Measure.infinitePi_eq_pi, ← Set.preimage_inter, ← Measure.map_apply hφm (hm U),
+    ← Measure.map_apply hφm (hm V), ← Measure.map_apply hφm (hm _), hmap] at h
+  simpa only [measureReal_def, ENNReal.toReal_mul] using
+    ENNReal.toReal_mono (measure_ne_top _ _) h
 
 end TauCeti.Probability

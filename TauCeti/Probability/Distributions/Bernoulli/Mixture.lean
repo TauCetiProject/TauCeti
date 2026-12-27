@@ -36,7 +36,7 @@ makes that precise: if `xᵢ = true` has positive probability, conditioning on i
 of the indicators upwards, by a coupling in which no indicator decreases. The coupling is obtained
 from the coupling theorem for the stochastic order, so it is not explicit. The required inequality
 `P(U) P(xᵢ = true) ≤ P(U ∩ {xᵢ = true})` for increasing events `U` follows from its version for
-fixed `θ` by Chebyshev's association inequality.
+fixed `θ`, a case of Harris's inequality, by Chebyshev's association inequality.
 
 ## Main statements
 
@@ -136,8 +136,10 @@ theorem measureReal_bind_pi_bernoulliMeasure_mul_le_measureReal_inter
   have h := hmv.integral_mul_integral_le (hint U)
     ((hp i).memLp_coe_unitInterval.integrable le_rfl) hUi
   rw [probReal_univ, one_mul] at h
-  exact h.trans (integral_mono hUi (hint _) fun θ ↦
-    measureReal_pi_bernoulliMeasure_mul_le_measureReal_inter (p θ) i hU)
+  refine h.trans (integral_mono hUi (hint _) fun θ ↦ ?_)
+  have hV : IsUpperSet {x : ι → Bool | x i = true} := fun _ _ hxy hx ↦ hxy i hx
+  simpa only [measureReal_pi_bernoulliMeasure_eval_eq_true] using
+    measureReal_pi_bernoulliMeasure_mul_le_of_isUpperSet (p θ) hU hV
 
 /-- **Mixtures of independent indicators have increasing couplings.** Draw `θ` from `π` and then
 independent indicators with success probabilities `p θ i`. Fix `i` such that `xᵢ = true` has
