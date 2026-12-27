@@ -16,8 +16,8 @@ A **Breuil–Kisin–Fargues module** (`TauCeti.BKFModule φ L ϖ`) is a finitel
 `M` such that `M[1/ϖ]` is free over `A[1/ϖ]`, together with an `L`-linear isomorphism
 `φ_M : L ⊗_{A,φ} M ≅ L ⊗_A M`. In the case of Bhatt, Morrow and Scholze (*Integral `p`-adic Hodge
 theory*, Definition 4.22) the ring `A` is `A_inf = W(O_C♭)` with its Witt vector Frobenius `φ`,
-`ϖ = p` and `L = A_inf[1/ξ̃]` for `ξ̃ = φ(ξ)`, so `φ_M` is an isomorphism
-`(φ^* M)[1/ξ̃] ≅ M[1/ξ̃]`.
+`ϖ = p` and `L = A_inf[1/φ(ξ)]`, so `φ_M` is an isomorphism
+`(φ^* M)[1/φ(ξ)] ≅ M[1/φ(ξ)]`.
 
 As `M` is finitely presented, `M[1/ϖ]` is automatically finitely generated, so the condition on it
 says that it is finite free.
@@ -26,7 +26,7 @@ says that it is finite free.
 
 An F-crystal over a prism (`TauCeti.Prismatic.FCrystal.OverPrism φ L`) carries the same Frobenius
 datum on a finite *projective* module, and a Kisin module (`TauCeti.KisinModule`) is finite *free*.
-Breuil–Kisin–Fargues modules may have torsion: `A_inf/p` is one. So neither carrier contains them. Conversely an
+The torsion module `A_inf/p` is a Breuil–Kisin–Fargues module. Conversely, an
 F-crystal need not be a Breuil–Kisin–Fargues module, since `M[1/ϖ]` need not be free. Neither
 condition implies the other, so `BKFModule` is not a generalisation of `OverPrism` but a second
 full subcategory of the same ambient category, Mathlib's inserter `CategoryTheory.Inserter` of the
@@ -86,7 +86,7 @@ abbrev IsBKFModule :
 /-- A **Breuil–Kisin–Fargues module** over a commutative ring `A` with an endomorphism `φ`, with
 coefficients in an `A`-algebra `L`: a finitely presented `A`-module `M` with `M[1/ϖ]` finite free
 over `A[1/ϖ]`, and an `L`-linear isomorphism `L ⊗_{A,φ} M ≅ L ⊗_A M`. For `A = A_inf`, `ϖ = p` and
-`L = A_inf[1/ξ̃]` this is Definition 4.22 of Bhatt, Morrow and Scholze, *Integral `p`-adic Hodge
+`L = A_inf[1/φ(ξ)]` this is Definition 4.22 of Bhatt, Morrow and Scholze, *Integral `p`-adic Hodge
 theory*. Morphisms are the module maps `f` with `φ_N ∘ (L ⊗ f) = (L ⊗ f) ∘ φ_M`. -/
 abbrev BKFModule :=
   (IsBKFModule φ L ϖ).FullSubcategory
