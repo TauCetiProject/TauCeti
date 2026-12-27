@@ -187,6 +187,7 @@ theorem dirichletEnergy_eq_zero_iff_of_preconnected (hN : N.graph.Preconnected) 
 
 open scoped Classical in
 /-- The indicator of the vertices that are joined to `x` by a walk has zero energy. -/
+@[simp]
 theorem dirichletEnergy_indicator_reachable (x : V) :
     N.dirichletEnergy (fun y => if N.graph.Reachable x y then 1 else 0) = 0 :=
   N.dirichletEnergy_eq_zero_iff.2 fun y z hyz => by

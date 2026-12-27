@@ -9,6 +9,7 @@ public import TauCeti.Combinatorics.ElectricalNetwork.Energy
 public import TauCeti.Combinatorics.ElectricalNetwork.RandomWalk
 import Mathlib.Algebra.QuadraticDiscriminant
 import Mathlib.Topology.Order.Compact
+import TauCeti.LinearAlgebra.Matrix.QuadraticForm
 
 /-!
 # The principal Dirichlet eigenvalue of a network
@@ -21,8 +22,9 @@ If some vertex outside `B` has positive weight, then the infimum is attained. If
 vertex outside `B` has positive weight, then `λ_B` is the least `λ` for which a nonzero potential
 `f` vanishing on `B` solves the eigenvalue equation `∑ y, c(x, y) (f x - f y) = λ c(x) f x` at every
 `x ∉ B`. In terms of the random walk with transition operator `P`, this equation is
-`(1 - P) f = λ f` outside `B`, so `λ_B` is the least eigenvalue of `1 - P` restricted to the
-potentials vanishing on `B`.
+`(1 - P) f = λ f` outside `B`. So `λ_B` is the least eigenvalue of the Dirichlet compression of
+`1 - P` to the complement of `B`: extend a function on the complement by zero, apply `1 - P` and
+restrict the result to the complement.
 
 The admissible potentials that vanish at the vertices of weight zero form a compact set, and the
 values at those vertices do not enter the energy, so a minimizer exists. For every potential `g`
@@ -46,7 +48,8 @@ vanishing on `B` the energy inequality `λ_B * ∑ x, c(x) (f + t g)(x)² ≤ E(
   `TauCeti.ElectricalNetwork.isLeast_dirichletEigenvalue_walk_of_sum_pos` allow vertices of weight
   zero outside `B`.
 * `TauCeti.ElectricalNetwork.exists_eigenfunction_of_weight_eq_zero`: with a vertex of weight zero
-  outside `B` every real number is an eigenvalue.
+  outside `B` every real number is an eigenvalue of the equation in the conductances. For the walk,
+  which stays at such a vertex, the indicator of the vertex has only the eigenvalue `0`.
 * `TauCeti.ElectricalNetwork.dirichletEigenvalue_mono`: `λ_B` grows with `B`, as long as
   some vertex outside `B` has positive weight.
 * `TauCeti.ElectricalNetwork.dirichletEigenvalue_pos`: `λ_B` is positive if every vertex of positive
@@ -90,8 +93,8 @@ private theorem sum_weight_mul_sq_nonneg (f : V → ℝ) : 0 ≤ ∑ x, N.weight
   sum_nonneg fun x _ => mul_nonneg (N.weight_nonneg x) (sq_nonneg _)
 
 variable {N} in
-/-- If the weights outside `B` are positive, a potential vanishing on `B` is nonzero exactly when it
-has positive norm. -/
+/-- If the weights outside `B` are positive, a potential vanishing on `B` is nonzero exactly when
+its weighted sum of squares is positive. -/
 private theorem sum_weight_mul_sq_pos_iff (hpos : ∀ x ∉ B, 0 < N.weight x)
     (hf : ∀ y ∈ B, f y = 0) : f ≠ 0 ↔ 0 < ∑ x, N.weight x * f x ^ 2 := by
   refine ⟨fun h0 => ?_, fun h h0 => by simp [h0] at h⟩
@@ -99,7 +102,7 @@ private theorem sum_weight_mul_sq_pos_iff (hpos : ∀ x ∉ B, 0 < N.weight x)
   exact sum_pos' (fun x _ => mul_nonneg (N.weight_nonneg x) (sq_nonneg _))
     ⟨x, mem_univ x, mul_pos (hpos x fun hxB => hx (hf x hxB)) (sq_pos_of_ne_zero hx)⟩
 
-/-- A potential of positive norm can be normalized. -/
+/-- A potential whose weighted sum of squares is positive can be normalized. -/
 private theorem normalize_mem (hf : ∀ y ∈ B, f y = 0) (h : 0 < ∑ x, N.weight x * f x ^ 2) :
     (√(∑ x, N.weight x * f x ^ 2))⁻¹ • f ∈
       {f : V → ℝ | (∀ y ∈ B, f y = 0) ∧ ∑ x, N.weight x * f x ^ 2 = 1} := by
@@ -129,8 +132,8 @@ theorem dirichletEigenvalue_mul_le (hf : ∀ y ∈ B, f y = 0) :
         (Set.mem_image_of_mem _ (N.normalize_mem hf h))
     rwa [dirichletEnergy_smul, inv_pow, Real.sq_sqrt h.le, ← div_eq_inv_mul, le_div_iff₀ h] at hle
 
-/-- Cutting off a potential at the vertices of weight zero changes neither its norm nor its
-energy. -/
+/-- Cutting off a potential at the vertices of weight zero changes neither its weighted
+sum of squares nor its energy. -/
 private theorem exists_eq_zero_of_weight_eq_zero (f : V → ℝ) :
     ∃ g : V → ℝ, (∀ x, g x = 0 ∨ g x = f x) ∧ (∀ x, N.weight x = 0 → g x = 0) ∧
       ∑ x, N.weight x * g x ^ 2 = ∑ x, N.weight x * f x ^ 2 ∧
@@ -151,10 +154,10 @@ private theorem exists_eq_zero_of_weight_eq_zero (f : V → ℝ) :
 
 variable {N}
 
-/-- If some vertex outside `B` has positive weight, the infimum that defines the principal Dirichlet
-eigenvalue is attained. -/
-theorem exists_dirichletEnergy_eq_dirichletEigenvalue (hB : ∃ x ∉ B, 0 < N.weight x) :
-    ∃ f : V → ℝ, (∀ y ∈ B, f y = 0) ∧ ∑ x, N.weight x * f x ^ 2 = 1 ∧
+/-- If some vertex outside `B` has positive weight, the infimum is attained at a potential that
+vanishes at the vertices of weight zero. -/
+private theorem exists_minimizer_eq_zero_of_weight_eq_zero (hB : ∃ x ∉ B, 0 < N.weight x) :
+    ∃ f : V → ℝ, (∀ y, y ∈ B ∨ N.weight y = 0 → f y = 0) ∧ ∑ x, N.weight x * f x ^ 2 = 1 ∧
       N.dirichletEnergy f = N.dirichletEigenvalue B := by
   classical
   -- The values at vertices of weight zero do not matter, so we may prescribe the value `0` there.
@@ -181,12 +184,20 @@ theorem exists_dirichletEnergy_eq_dirichletEigenvalue (hB : ∃ x ∉ B, 0 < N.w
   obtain ⟨g₀, hg₀, -⟩ := hcut _ (N.nonempty_admissible hB).some_mem
   obtain ⟨f, hf, hmin⟩ := hK.exists_isMinOn ⟨g₀, hg₀⟩ N.continuous_dirichletEnergy.continuousOn
   have hfB : ∀ y ∈ B, f y = 0 := fun y hy => hf.1 y (.inl hy)
-  refine ⟨f, hfB, hf.2, le_antisymm ?_ ?_⟩
+  refine ⟨f, hf.1, hf.2, le_antisymm ?_ ?_⟩
   · refine le_csInf (.image _ ⟨f, hfB, hf.2⟩) ?_
     rintro _ ⟨g, hg, rfl⟩
     obtain ⟨g', hg', h⟩ := hcut g hg
     exact h ▸ hmin hg'
   · simpa [hf.2] using N.dirichletEigenvalue_mul_le hfB
+
+/-- If some vertex outside `B` has positive weight, the infimum that defines the principal Dirichlet
+eigenvalue is attained. -/
+theorem exists_dirichletEnergy_eq_dirichletEigenvalue (hB : ∃ x ∉ B, 0 < N.weight x) :
+    ∃ f : V → ℝ, (∀ y ∈ B, f y = 0) ∧ ∑ x, N.weight x * f x ^ 2 = 1 ∧
+      N.dirichletEnergy f = N.dirichletEigenvalue B :=
+  (exists_minimizer_eq_zero_of_weight_eq_zero hB).imp fun _ hf =>
+    ⟨fun y hy => hf.1 y (.inl hy), hf.2⟩
 
 /-- Every potential at which the infimum is attained solves the eigenvalue equation outside `B`. -/
 theorem laplacian_mulVec_apply_eq_of_dirichletEnergy_eq [DecidableEq V] (hf : ∀ y ∈ B, f y = 0)
@@ -197,14 +208,11 @@ theorem laplacian_mulVec_apply_eq_of_dirichletEnergy_eq [DecidableEq V] (hf : �
   set g : V → ℝ := Pi.single x 1 with hg
   have hsum (t : ℝ) : ∑ y, N.weight y * (f + t • g) y ^ 2 =
       1 + 2 * t * (N.weight x * f x) + t ^ 2 * N.weight x := by
-    have hy (y : V) : N.weight y * (f + t • g) y ^ 2 = N.weight y * f y ^ 2 +
-        (if y = x then 2 * t * (N.weight x * f x) + t ^ 2 * N.weight x else 0) := by
-      split_ifs with h
-      · subst h
-        simp [hg]
-        ring
-      · simp [hg, h]
-    simp only [hy, sum_add_distrib, h1, sum_ite_eq', mem_univ, ite_true, add_assoc]
+    have hq (h : V → ℝ) : h ⬝ᵥ diagonal N.weight *ᵥ h = ∑ y, N.weight y * h y ^ 2 :=
+      sum_congr rfl fun y _ => by rw [mulVec_diagonal]; ring
+    have h := (isSymm_diagonal N.weight).dotProduct_mulVec_add_smul f g t
+    rwa [hq, hq, h1, hg, single_one_dotProduct, single_one_dotProduct, mulVec_diagonal,
+      mulVec_diagonal, Pi.single_eq_same, mul_one] at h
   have hquad (t : ℝ) :
       0 ≤ (N.dirichletEnergy g - N.dirichletEigenvalue B * N.weight x) * (t * t) +
       2 * ((N.laplacian *ᵥ f) x - N.dirichletEigenvalue B * N.weight x * f x) * t + 0 := by
@@ -219,8 +227,8 @@ theorem laplacian_mulVec_apply_eq_of_dirichletEnergy_eq [DecidableEq V] (hf : �
   have h0 := pow_eq_zero_iff two_ne_zero |>.1 (hd.antisymm (sq_nonneg _))
   linarith
 
-/-- A potential of positive norm that vanishes on `B` and solves the eigenvalue equation for `l`
-outside `B` gives the bound `λ_B ≤ l`. -/
+/-- A potential that vanishes on `B`, has a positive weighted sum of squares and solves the
+eigenvalue equation for `l` outside `B` gives the bound `λ_B ≤ l`. -/
 private theorem dirichletEigenvalue_le_of_eigenfunction {l : ℝ} (hf : ∀ y ∈ B, f y = 0)
     (h0 : 0 < ∑ x, N.weight x * f x ^ 2)
     (h : ∀ x ∉ B, ∑ y, N.cond x y * (f x - f y) = l * N.weight x * f x) :
@@ -236,8 +244,8 @@ private theorem dirichletEigenvalue_le_of_eigenfunction {l : ℝ} (hf : ∀ y �
   exact le_of_mul_le_mul_right (hE ▸ N.dirichletEigenvalue_mul_le hf) h0
 
 /-- If some vertex outside `B` has positive weight, the principal Dirichlet eigenvalue is the least
-`λ` for which a potential `f` of positive norm `∑ x, c(x) f(x)²` vanishing on `B` solves
-`∑ y, c(x, y) (f x - f y) = λ c(x) f x` at every `x ∉ B`. -/
+`λ` for which a potential `f` vanishing on `B`, whose weighted sum of squares `∑ x, c(x) f(x)²` is
+positive, solves `∑ y, c(x, y) (f x - f y) = λ c(x) f x` at every `x ∉ B`. -/
 theorem isLeast_dirichletEigenvalue_of_sum_pos (hB : ∃ x ∉ B, 0 < N.weight x) :
     IsLeast {l : ℝ | ∃ f : V → ℝ, 0 < ∑ x, N.weight x * f x ^ 2 ∧ (∀ y ∈ B, f y = 0) ∧
         ∀ x ∉ B, ∑ y, N.cond x y * (f x - f y) = l * N.weight x * f x}
@@ -274,19 +282,10 @@ theorem exists_eigenfunction_of_weight_eq_zero {x₀ : V} (hx₀ : x₀ ∉ B) (
     · simp [N.symm x y, N.weight_eq_zero_iff.1 h0 x]
     · simp [hx, hy]
 
-/-- At a vertex of positive weight the eigenvalue equations of the random walk and of the network
-agree. -/
-private theorem sub_integral_walk_eq_iff [MeasurableSpace V] [MeasurableSingletonClass V] {x : V}
-    (hx : 0 < N.weight x) (l : ℝ) :
-    f x - ∫ y, f y ∂N.walk x = l * f x ↔
-      ∑ y, N.cond x y * (f x - f y) = l * N.weight x * f x := by
-  have hc := hx.ne'
-  simp only [N.integral_walk f hx, mul_sub, sum_sub_distrib, ← sum_mul, ← N.weight_eq_sum]
-  field_simp
-
 /-- If some vertex outside `B` has positive weight, the principal Dirichlet eigenvalue is the least
-`λ` for which a potential `f` of positive norm `∑ x, c(x) f(x)²` vanishing on `B` satisfies
-`f - P f = λ f` outside `B`, where `P` is the transition operator of the walk. -/
+`λ` for which a potential `f` vanishing on `B`, whose weighted sum of squares `∑ x, c(x) f(x)²` is
+positive, satisfies `f - P f = λ f` outside `B`, where `P` is the transition operator of the walk.
+-/
 theorem isLeast_dirichletEigenvalue_walk_of_sum_pos [MeasurableSpace V]
     [MeasurableSingletonClass V] (hB : ∃ x ∉ B, 0 < N.weight x) :
     IsLeast {l : ℝ | ∃ f : V → ℝ, 0 < ∑ x, N.weight x * f x ^ 2 ∧ (∀ y ∈ B, f y = 0) ∧
@@ -294,20 +293,20 @@ theorem isLeast_dirichletEigenvalue_walk_of_sum_pos [MeasurableSpace V]
       (N.dirichletEigenvalue B) := by
   classical
   constructor
-  · obtain ⟨f, hf, h1, hE⟩ := exists_dirichletEnergy_eq_dirichletEigenvalue hB
-    -- Cut the minimizer off at the vertices of weight zero, where the walk stays.
-    obtain ⟨g, hg, hg0, hsum, hgE⟩ := N.exists_eq_zero_of_weight_eq_zero f
-    have hgB (y : V) (hy : y ∈ B) : g y = 0 := (hg y).elim id fun h => h.trans (hf y hy)
-    refine ⟨g, (hsum.trans h1) ▸ one_pos, hgB, fun x hx => ?_⟩
+  · -- The walk stays at the vertices of weight zero, so the minimizer has to vanish there.
+    obtain ⟨f, hf, h1, hE⟩ := exists_minimizer_eq_zero_of_weight_eq_zero hB
+    have hfB (y : V) (hy : y ∈ B) : f y = 0 := hf y (.inl hy)
+    refine ⟨f, h1 ▸ one_pos, hfB, fun x hx => ?_⟩
     rcases (N.weight_nonneg x).eq_or_lt with hw | hw
-    · rw [N.integral_walk_of_weight_eq_zero g hw.symm, hg0 x hw.symm, sub_self, mul_zero]
-    · rw [sub_integral_walk_eq_iff hw, ← laplacian_mulVec_apply]
-      exact laplacian_mulVec_apply_eq_of_dirichletEnergy_eq hgB (hsum.trans h1) (hgE.trans hE) hx
+    · rw [N.integral_walk_of_weight_eq_zero f hw.symm, hf x (.inr hw.symm), sub_self, mul_zero]
+    · rw [N.sub_integral_walk_eq_iff hw, finsum_eq_sum_of_fintype, ← laplacian_mulVec_apply]
+      exact laplacian_mulVec_apply_eq_of_dirichletEnergy_eq hfB h1 hE hx
   · rintro l ⟨f, h0, hf, h⟩
     refine dirichletEigenvalue_le_of_eigenfunction hf h0 fun x hx => ?_
     rcases (N.weight_nonneg x).eq_or_lt with hw | hw
     · simp [← hw, N.weight_eq_zero_iff.1 hw.symm]
-    · exact (sub_integral_walk_eq_iff hw l).1 (h x hx)
+    · rw [← finsum_eq_sum_of_fintype]
+      exact (N.sub_integral_walk_eq_iff hw l).1 (h x hx)
 
 /-- **The principal Dirichlet eigenvalue of the random walk** is the least `λ` for which a nonzero
 potential `f` vanishing on `B` satisfies `f - P f = λ f` outside `B`, where `P` is the transition
@@ -371,26 +370,32 @@ theorem dirichletEigenvalue_pos_of_preconnected (hN : N.graph.Preconnected) (hne
   exact dirichletEigenvalue_pos ⟨x, hx, N.weight_pos_of_preconnected hN x⟩
     fun y _ => ⟨b, hb, hN y b⟩
 
+/-- If every vertex outside `B` has weight zero, no potential is admissible, and the principal
+Dirichlet eigenvalue is the junk value `0`. -/
+theorem dirichletEigenvalue_eq_zero_of_forall_weight_eq_zero (hB : ∀ x ∉ B, N.weight x = 0) :
+    N.dirichletEigenvalue B = 0 := by
+  rw [dirichletEigenvalue_def, Set.eq_empty_of_forall_notMem (s := {f : V → ℝ | _ ∧ _}),
+    Set.image_empty, Real.sInf_empty]
+  rintro f ⟨hf, h1⟩
+  refine zero_ne_one ((sum_eq_zero fun x _ => ?_).symm.trans h1)
+  by_cases hx : x ∈ B
+  · simp [hf x hx]
+  · simp [hB x hx]
+
 /-- Without boundary the principal Dirichlet eigenvalue is `0`. -/
 @[simp]
 theorem dirichletEigenvalue_empty : N.dirichletEigenvalue ∅ = 0 := by
-  refine le_antisymm ?_ (N.dirichletEigenvalue_nonneg ∅)
-  rcases (N.sum_weight_mul_sq_nonneg fun _ => 1).eq_or_lt with h0 | h0
-  · -- All weights vanish, and no potential is admissible.
-    have hw (x : V) : N.weight x = 0 := by
-      simpa using (sum_eq_zero_iff_of_nonneg fun x _ => by simpa using N.weight_nonneg x).1 h0.symm
-        x (mem_univ x)
-    simp [dirichletEigenvalue_def, hw]
-  · have h := N.dirichletEigenvalue_mul_le (B := ∅) (f := fun _ => 1) (by simp)
-    rw [dirichletEnergy_const] at h
+  rcases N.totalWeight_nonneg.eq_or_lt with h0 | h0
+  · exact dirichletEigenvalue_eq_zero_of_forall_weight_eq_zero fun x _ =>
+      N.totalWeight_eq_zero_iff.1 h0.symm x
+  · refine le_antisymm ?_ (N.dirichletEigenvalue_nonneg ∅)
+    have h := N.dirichletEigenvalue_mul_le (B := ∅) (f := fun _ => 1) (by simp)
+    simp only [dirichletEnergy_const, one_pow, mul_one, ← N.totalWeight_def] at h
     exact nonpos_of_mul_nonpos_left h h0
 
 /-- With every vertex in the boundary the principal Dirichlet eigenvalue is the junk value `0`. -/
 @[simp]
-theorem dirichletEigenvalue_univ : N.dirichletEigenvalue univ = 0 := by
-  rw [dirichletEigenvalue_def, Set.eq_empty_of_forall_notMem (s := {f : V → ℝ | _ ∧ _}),
-    Set.image_empty, Real.sInf_empty]
-  rintro f ⟨hf, h1⟩
-  simp [fun x => hf x (mem_univ x)] at h1
+theorem dirichletEigenvalue_univ : N.dirichletEigenvalue univ = 0 :=
+  dirichletEigenvalue_eq_zero_of_forall_weight_eq_zero fun x hx => (hx (mem_univ x)).elim
 
 end TauCeti.ElectricalNetwork

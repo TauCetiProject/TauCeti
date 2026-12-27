@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Combinatorics.ElectricalNetwork.DirichletEigenvalue
+public import TauCeti.Combinatorics.ElectricalNetwork.Dirichlet.Eigenvalue
 public import TauCeti.Examples.Combinatorics.ElectricalNetwork.Capacity
 import Mathlib.Tactic.FinCases
 
@@ -27,10 +27,6 @@ open TauCeti ElectricalNetwork
 /-- The principal Dirichlet eigenvalue of the triangle outside `{2}` is `1 - 1 / (2 √3)`. -/
 theorem dirichletEigenvalue_triangle : triangle.dirichletEigenvalue {2} = 1 - 1 / (2 * √3) := by
   have h3 : √3 ^ 2 = 3 := Real.sq_sqrt (by norm_num)
-  have hw0 : triangle.weight 0 = 3 := by
-    norm_num [weight_eq_sum, triangle_cond, Fin.sum_univ_three]
-  have hw1 : triangle.weight 1 = 4 := by
-    norm_num [weight_eq_sum, triangle_cond, Fin.sum_univ_three]
   refine (isLeast_dirichletEigenvalue ⟨0, by decide⟩
     fun x _ => triangle.weight_pos_of_preconnected preconnected_triangle x).unique
       ⟨⟨![2, √3, 0], ?_, ?_, ?_⟩, ?_⟩
@@ -38,10 +34,10 @@ theorem dirichletEigenvalue_triangle : triangle.dirichletEigenvalue {2} = 1 - 1 
   · simp
   · intro x hx
     fin_cases x
-    · simp [triangle_cond, Fin.sum_univ_three, hw0]
+    · simp [triangle_cond, Fin.sum_univ_three, weight_triangle]
       field_simp
       linarith
-    · simp [triangle_cond, Fin.sum_univ_three, hw1]
+    · simp [triangle_cond, Fin.sum_univ_three, weight_triangle]
       field_simp
       linarith
     · simp at hx
@@ -49,11 +45,11 @@ theorem dirichletEigenvalue_triangle : triangle.dirichletEigenvalue {2} = 1 - 1 
     have hf2 := hf 2 (by simp)
     have e0 : 3 * f 0 - f 1 = 3 * l * f 0 := by
       have := h 0 (by decide)
-      simp [triangle_cond, Fin.sum_univ_three, hw0, hf2] at this
+      simp [triangle_cond, Fin.sum_univ_three, weight_triangle, hf2] at this
       linarith
     have e1 : 4 * f 1 - f 0 = 4 * l * f 1 := by
       have := h 1 (by decide)
-      simp [triangle_cond, Fin.sum_univ_three, hw1, hf2] at this
+      simp [triangle_cond, Fin.sum_univ_three, weight_triangle, hf2] at this
       linarith
     -- Eliminating `f 1` from the two equations gives `12 (1 - l)² = 1`.
     have hb : f 1 = 3 * (1 - l) * f 0 := by linarith

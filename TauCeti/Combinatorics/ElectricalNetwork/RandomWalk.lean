@@ -46,6 +46,9 @@ measure `x ↦ c x`, which is not normalized and may be infinite.
 ## Main results
 
 * `TauCeti.ElectricalNetwork.walk_apply_singleton`: `P(x, y) = c x y / c x` when `c x > 0`.
+* `TauCeti.ElectricalNetwork.integral_walk`: the mean of a potential after one step from a vertex of
+  positive weight, and `TauCeti.ElectricalNetwork.sub_integral_walk_eq_iff`: there the eigenvalue
+  equations of the walk and of the network agree.
 * `TauCeti.ElectricalNetwork.isReversible_walk`: the walk is reversible with respect to
   `stationaryMeasure`, so (`TauCeti.ElectricalNetwork.invariant_walk`) this measure is invariant.
 * `TauCeti.ElectricalNetwork.ofReal_weight_mul_walk_apply_singleton`: at a vertex `x` with finitely
@@ -272,11 +275,43 @@ theorem IsLocallyFiniteNetwork.isIrreducible_walk {N : ElectricalNetwork V}
     Kernel.IsIrreducible Measure.count N.walk :=
   N.isIrreducible_walk hN hlf.tsum_ofReal_cond_ne_top
 
-/-- The walk stays at a vertex of weight zero, so a potential keeps its value there. -/
-theorem integral_walk_of_weight_eq_zero [Finite V] (f : V → ℝ) {x : V}
-    (hx : N.weight x = 0) :
+/-- The walk stays at a vertex of weight zero with finitely many nonzero conductances (automatic on
+a finite vertex type), so a potential keeps its value there. -/
+theorem integral_walk_of_weight_eq_zero (f : V → ℝ) {x : V} (hx : N.weight x = 0)
+    (hfin : (Function.support (N.cond x)).Finite := by exact Set.toFinite _) :
     ∫ y, f y ∂N.walk x = f x := by
-  simp [N.walk_apply_of_weight_eq_zero hx]
+  rw [N.walk_apply_of_weight_eq_zero hx hfin, integral_dirac]
+
+/-- The mean of a potential after one step of the walk from a vertex of positive weight. A positive
+weight forces `N.cond x` to have finite support, so no finiteness hypothesis is needed. -/
+theorem integral_walk (f : V → ℝ) {x : V} (hx : 0 < N.weight x) :
+    ∫ y, f y ∂N.walk x = (∑ᶠ y, N.cond x y * f y) / N.weight x := by
+  have hfin : (Function.support (N.cond x)).Finite :=
+    hasFiniteSupport_of_finsum_ne_zero (f := N.cond x) (N.weight_def x ▸ hx.ne')
+  -- The walk steps into the finite set of the `y` with `c x y ≠ 0`.
+  have hae : ∀ᵐ y ∂N.walk x, y ∈ (hfin.toFinset : Set V) := by
+    rw [ae_iff, walk_apply, PMF.toMeasure_apply_eq_zero_iff _ .of_discrete, Set.disjoint_right]
+    intro y hy
+    have hc : N.cond x y = 0 := by simpa using hy
+    simp [N.walkPMF_apply hx, hc]
+  rw [← Measure.restrict_eq_self_of_ae_mem hae, setIntegral_finset _ IntegrableOn.finset,
+    finsum_eq_sum_of_support_subset (s := hfin.toFinset) _
+      (by simp), Finset.sum_div]
+  simp_rw [smul_eq_mul, measureReal_def, N.toReal_walk_apply_singleton hx, div_mul_eq_mul_div]
+
+/-- **The eigenvalue equations of the walk and of the network.** At a vertex `x` of positive weight,
+a potential `f` satisfies `f x - (P f) x = l * f x`, for the transition operator `P` of the walk,
+exactly when `∑ y, c x y * (f x - f y) = l * c x * f x`. -/
+theorem sub_integral_walk_eq_iff {f : V → ℝ} {x : V} (hx : 0 < N.weight x) (l : ℝ) :
+    f x - ∫ y, f y ∂N.walk x = l * f x ↔
+      ∑ᶠ y, N.cond x y * (f x - f y) = l * N.weight x * f x := by
+  have hfin : (Function.support (N.cond x)).Finite :=
+    hasFiniteSupport_of_finsum_ne_zero (f := N.cond x) (N.weight_def x ▸ hx.ne')
+  have hc := hx.ne'
+  simp only [N.integral_walk f hx, mul_sub]
+  rw [finsum_sub_distrib (hfin.subset (Function.support_mul_subset_left _ _))
+    (hfin.subset (Function.support_mul_subset_left _ _)), ← finsum_mul, ← N.weight_def]
+  field_simp
 
 /-- **Detailed balance** for the weights: at a vertex `x` with finitely many nonzero conductances
 (automatic on a finite vertex type), the flow `c x * P(x, y)` from `x` to `y` is the conductance
@@ -302,19 +337,14 @@ theorem IsLocallyFiniteNetwork.isReversible_walk [Countable V] {N : ElectricalNe
 
 variable [Fintype V]
 
-/-- The mean of a potential after one step of the walk from a vertex of positive weight. -/
-theorem integral_walk (f : V → ℝ) {x : V} (hx : 0 < N.weight x) :
-    ∫ y, f y ∂N.walk x = (∑ y, N.cond x y * f y) / N.weight x := by
-  rw [integral_fintype (Integrable.of_finite (f := f)), Finset.sum_div]
-  simp_rw [smul_eq_mul, measureReal_def, N.toReal_walk_apply_singleton hx, div_mul_eq_mul_div]
-
 /-- A potential is harmonic at a vertex exactly when it equals its mean after one step of the
 walk. At a vertex of weight zero the walk stays put, so this also holds there. -/
 theorem harmonicAt_iff_integral_walk {f : V → ℝ} {x : V} :
     N.HarmonicAt f x ↔ ∫ y, f y ∂N.walk x = f x := by
   rcases (N.weight_nonneg x).eq_or_lt with hx | hx
   · simp [N.integral_walk_of_weight_eq_zero f hx.symm, hx.symm]
-  rw [N.harmonicAt_iff, N.integral_walk f hx, div_eq_iff hx.ne', mul_comm (f x)]
+  rw [N.harmonicAt_iff, N.integral_walk f hx, finsum_eq_sum_of_fintype,
+    div_eq_iff hx.ne', mul_comm (f x)]
 
 /-- The stationary measure of the walk, `π {x} = c x / c_G`. It is a probability measure when the
 total weight is positive (`TauCeti.ElectricalNetwork.isProbabilityMeasure_stationaryMeasure`),
