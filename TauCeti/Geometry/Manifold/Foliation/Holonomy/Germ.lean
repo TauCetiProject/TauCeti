@@ -130,17 +130,16 @@ theorem exists_isSliding_holonomyGerm_eq [FiniteDimensional ℝ E] [I.Boundaryle
   obtain ⟨U, Γ, h, hs, rfl⟩ := exists_isSliding hn hγ h₀ hγ₀ hι₁ hγ₁ hz₁
   exact ⟨U, Γ, h, hs, rfl, hs.holonomyGerm_eq hn hι₁ one_ne_zero⟩
 
-/-- The holonomy germ of a leafwise path ending at an interior point `ι₁ z₁` of a transversal tends
-to `z₁`, so it can be composed with holonomy germs based at `z₁`. -/
-theorem tendsto_holonomyGerm [FiniteDimensional ℝ E] [I.Boundaryless] [IsManifold J₁ 1 N₁]
-    (hn : 1 ≤ n) (hγ : F.IsLeafwisePath γ) (h₀ : ∀ᶠ z in 𝓝 z₀, ContinuousAt ι₀ z)
-    (hγ₀ : γ 0 = ι₀ z₀) (hι₁ : F.IsTransversal J₁ 1 ι₁) (hγ₁ : γ 1 = ι₁ z₁)
-    (hz₁ : J₁.IsInteriorPoint z₁) :
+/-- When `ι₁` is an inducing map, for instance a transversal, the holonomy germ of a path ending at
+`z₁` tends to `z₁`, so it can be composed with holonomy germs based at `z₁`. -/
+theorem tendsto_holonomyGerm (hι₁ : IsInducing ι₁) :
     (F.holonomyGerm ι₀ ι₁ γ z₀ z₁).Tendsto (𝓝 z₁) := by
-  obtain ⟨U, Γ, h, hs, rfl, he⟩ := exists_isSliding_holonomyGerm_eq hn hγ h₀ hγ₀ hι₁ hγ₁ hz₁
-  rw [he, Germ.coe_tendsto]
-  exact (hs.continuousOn hι₁.isSmoothEmbedding.isEmbedding.isInducing).continuousAt
-    (hs.isOpen.mem_nhds hs.mem)
+  rw [holonomyGerm]
+  split_ifs with hs
+  · obtain ⟨hz, U, Γ, hs⟩ := hs.choose_spec
+    have := (hs.continuousOn hι₁).continuousAt (hs.isOpen.mem_nhds hs.mem)
+    rwa [ContinuousAt, hz] at this
+  · exact tendsto_const_nhds
 
 omit [TopologicalSpace N₁] in
 /-- The holonomy germ of a path only depends on the path on `[0, 1]`. -/
@@ -237,7 +236,7 @@ theorem holonomyGerm_curveConcatIcc [FiniteDimensional ℝ E] [I.Boundaryless] [
     (hz₂ : J₂.IsInteriorPoint z₂) :
     F.holonomyGerm ι₀ ι₂ (curveConcatIcc γ₁ γ₂) z₀ z₂ =
       (F.holonomyGerm ι₁ ι₂ γ₂ z₁ z₂).compTendsto' (F.holonomyGerm ι₀ ι₁ γ₁ z₀ z₁)
-        (tendsto_holonomyGerm hn hγ₁ h₀ hγ₁₀ hι₁ hγ₁₁ hz₁) := by
+        (tendsto_holonomyGerm hι₁.isSmoothEmbedding.isEmbedding.isInducing) := by
   obtain ⟨U₁, Γ₁, h₁, hs₁, rfl, he₁⟩ :=
     exists_isSliding_holonomyGerm_eq hn hγ₁ h₀ hγ₁₀ hι₁ hγ₁₁ hz₁
   obtain ⟨U₂, Γ₂, h₂, hs₂, rfl, he₂⟩ := exists_isSliding_holonomyGerm_eq hn hγ₂
@@ -259,7 +258,7 @@ theorem holonomyGerm_eq_compTendsto'_holonomyGerm_const [FiniteDimensional ℝ E
     (hz₁ : J₁.IsInteriorPoint z₁) (h₂ : ∀ᶠ z in 𝓝 z₂, ContinuousAt ι₂ z) (hγ₂ : γ 0 = ι₂ z₂) :
     F.holonomyGerm ι₂ ι₁ γ z₂ z₁ =
       (F.holonomyGerm ι₀ ι₁ γ z₀ z₁).compTendsto' (F.holonomyGerm ι₂ ι₀ (fun _ ↦ γ 0) z₂ z₀)
-        (tendsto_holonomyGerm hn (isLeafwisePath_const F _) h₂ hγ₂ hι₀ hγ₀ hz₀) := by
+        (tendsto_holonomyGerm hι₀.isSmoothEmbedding.isEmbedding.isInducing) := by
   rw [← holonomyGerm_curveConcatIcc hn (isLeafwisePath_const F _) hγ h₂ hγ₂ hι₀ hγ₀ hz₀ hι₁ hγ₀ hγ₁
     hz₁, holonomyGerm_curveConcatIcc_const_left hn hγ h₂ hγ₂ hι₁ hγ₁ hz₁]
 
@@ -276,7 +275,7 @@ theorem holonomyGerm_eq_holonomyGerm_const_compTendsto' [FiniteDimensional ℝ E
     (hγ₂ : γ 1 = ι₂ z₂) (hz₂ : J₂.IsInteriorPoint z₂) :
     F.holonomyGerm ι₀ ι₂ γ z₀ z₂ =
       (F.holonomyGerm ι₁ ι₂ (fun _ ↦ γ 1) z₁ z₂).compTendsto' (F.holonomyGerm ι₀ ι₁ γ z₀ z₁)
-        (tendsto_holonomyGerm hn hγ h₀ hγ₀ hι₁ hγ₁ hz₁) := by
+        (tendsto_holonomyGerm hι₁.isSmoothEmbedding.isEmbedding.isInducing) := by
   rw [← holonomyGerm_curveConcatIcc hn hγ (isLeafwisePath_const F _) h₀ hγ₀ hι₁ hγ₁ hz₁ hι₂ hγ₁ hγ₂
     hz₂, holonomyGerm_curveConcatIcc_const_right hn hγ h₀ hγ₀ hι₂ hγ₂ hz₂]
 
@@ -302,8 +301,7 @@ theorem holonomyGerm_reverse_compTendsto'_holonomyGerm [FiniteDimensional ℝ E]
     (hι₁ : F.IsTransversal J₁ 1 ι₁) (hγ₁ : γ 1 = ι₁ z₁) (hz₁ : J₁.IsInteriorPoint z₁) :
     (F.holonomyGerm ι₁ ι₀ (fun t ↦ γ (1 - t)) z₁ z₀).compTendsto'
         (F.holonomyGerm ι₀ ι₁ γ z₀ z₁)
-        (tendsto_holonomyGerm hn hγ (Eventually.of_forall fun _ ↦ hι₀.continuous.continuousAt)
-          hγ₀ hι₁ hγ₁ hz₁) = (id : N₀ → N₀) := by
+        (tendsto_holonomyGerm hι₁.isSmoothEmbedding.isEmbedding.isInducing) = (id : N₀ → N₀) := by
   obtain ⟨U, Γ, h, hs, rfl, he⟩ := exists_isSliding_holonomyGerm_eq hn hγ
     (Eventually.of_forall fun _ ↦ hι₀.continuous.continuousAt) hγ₀ hι₁ hγ₁ hz₁
   obtain ⟨V, Δ, g, hs', -, he'⟩ := exists_isSliding_holonomyGerm_eq hn hγ.reverse
@@ -322,9 +320,7 @@ theorem holonomyGerm_compTendsto'_holonomyGerm_reverse [FiniteDimensional ℝ E]
     (hι₁ : F.IsTransversal J₁ 1 ι₁) (hγ₁ : γ 1 = ι₁ z₁) (hz₁ : J₁.IsInteriorPoint z₁) :
     (F.holonomyGerm ι₀ ι₁ γ z₀ z₁).compTendsto'
         (F.holonomyGerm ι₁ ι₀ (fun t ↦ γ (1 - t)) z₁ z₀)
-        (tendsto_holonomyGerm hn hγ.reverse
-          (Eventually.of_forall fun _ ↦ hι₁.continuous.continuousAt) (by rw [sub_zero, hγ₁]) hι₀
-          (by rw [sub_self, hγ₀]) hz₀) = (id : N₁ → N₁) := by
+        (tendsto_holonomyGerm hι₀.isSmoothEmbedding.isEmbedding.isInducing) = (id : N₁ → N₁) := by
   obtain ⟨U, Γ, h, hs, rfl, he⟩ := exists_isSliding_holonomyGerm_eq hn hγ
     (Eventually.of_forall fun _ ↦ hι₀.continuous.continuousAt) hγ₀ hι₁ hγ₁ hz₁
   obtain ⟨V, Δ, g, hs', hg, he'⟩ := exists_isSliding_holonomyGerm_eq hn hγ.reverse

@@ -277,22 +277,15 @@ concatenation of `γ` with its reverse from `ι₀` back to `ι₀` over `U`, wi
 endpoint map. -/
 theorem curveConcatIcc_reverse (hs : F.IsSliding ι₀ ι₁ γ z₀ U Γ h) :
     F.IsSliding ι₀ ι₀ (curveConcatIcc γ fun t ↦ γ (1 - t)) z₀ U
-      (fun z ↦ curveConcatIcc (Γ z) fun t ↦ Γ z (1 - t)) id where
-  isOpen := hs.isOpen
-  mem := hs.mem
-  continuousOn_uncurry := by
-    have hrev : ContinuousOn (Function.uncurry fun z t ↦ Γ z (1 - t)) (U ×ˢ Icc 0 1) :=
-      hs.continuousOn_uncurry.comp (continuousOn_fst.prodMk
-        (continuousOn_const.sub continuousOn_snd)) fun _ hp ↦ ⟨hp.1, Icc.one_sub_mem hp.2⟩
-    exact (hs.continuousOn_uncurry.curveConcatIcc hrev fun _ _ ↦ by rw [sub_zero]).mono
-      (prod_mono subset_rfl (subset_univ _))
-  isLeafwisePath z hz := (hs.isLeafwisePath z hz).curveConcatIcc (hs.isLeafwisePath z hz).reverse
-    (by rw [sub_zero])
-  apply_zero z hz := by rw [curveConcatIcc_zero, hs.apply_zero z hz]
-  apply_one z hz := by rw [curveConcatIcc_one, sub_self, hs.apply_zero z hz, id]
-  eqOn := by
-    rw [curveConcatIcc_congr hs.eqOn fun _ ht ↦ hs.eqOn (Icc.one_sub_mem ht)]
-    exact eqOn_refl _ _
+      (fun z ↦ curveConcatIcc (Γ z) fun t ↦ Γ z (1 - t)) id := by
+  -- View `Γ` as a sliding to `ι₁ ∘ h` with the identity as endpoint map, and compose it with its
+  -- reverse.
+  have hs' : F.IsSliding ι₀ (ι₁ ∘ h) γ z₀ U Γ id :=
+    ⟨hs.isOpen, hs.mem, hs.continuousOn_uncurry, hs.isLeafwisePath, hs.apply_zero, hs.apply_one,
+      hs.eqOn⟩
+  have := hs'.trans (hs'.symm hs.isOpen hs.mem continuousOn_id (mapsTo_id _) (fun _ _ ↦ rfl) rfl)
+    continuousOn_id
+  rwa [preimage_id, inter_self] at this
 
 /-- **Slidings of reparametrized paths.** Let `Γ` slide the leafwise path `γ` from `ι₀` to `ι₁`
 over `U` with endpoint map `h`, and let `φ` be `C¹` on `[0, 1]`, map `[0, 1]` into itself and fix
