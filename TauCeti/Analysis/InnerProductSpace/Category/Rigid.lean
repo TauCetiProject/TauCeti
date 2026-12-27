@@ -131,7 +131,9 @@ theorem _root_.OrthonormalBasis.coevaluation_hom_one_eq_sum {ι : Type*} [Fintyp
   rw [LinearEquiv.coe_toLinearMap, LinearIsometryEquiv.coe_toLinearEquiv, toDual_eq_innerSL]
 
 /-- The evaluation sends `φ ⊗ x` to `φ x`. -/
-@[simp↓] theorem _root_.StrongDual.evaluation_hom_tmul (φ : StrongDual 𝕜 X) (x : X) :
+-- Not a simp lemma: `simp` proves it by
+-- `LinearEquiv.exactPairingFDHilbertCat_evaluation_hom_tmul`.
+theorem _root_.StrongDual.evaluation_hom_tmul (φ : StrongDual 𝕜 X) (x : X) :
     ((ε_ X (dual X)).hom : StrongDual 𝕜 X ⊗[𝕜] X →L[𝕜] 𝕜) (φ ⊗ₜ x) = φ x := by
   rw [evaluation_eq_dagger_cup]
   refine (LinearMap.dagger_cup_hom_tmul (X := dual X) _ φ x).trans ?_

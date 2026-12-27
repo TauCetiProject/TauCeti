@@ -187,6 +187,12 @@ theorem cup_eq_cup_toEuclideanConjLin (F : Matrix n n 𝕜) :
     F.cup = LinearMap.cup (X := FDHilbertCat.of 𝕜 (EuclideanSpace 𝕜 n))
       (Y := FDHilbertCat.of 𝕜 (EuclideanSpace 𝕜 n)) F.toEuclideanConjLin := (rfl)
 
+/-- The cup of `F` sends `1` to the cup vector of `F`. -/
+@[simp] theorem cup_hom_apply_one (F : Matrix n n 𝕜) :
+    (F.cup.hom : 𝕜 →L[𝕜] EuclideanSpace 𝕜 n ⊗[𝕜] EuclideanSpace 𝕜 n) 1 = F.cupVector := by
+  rw [cup_eq_cup_toEuclideanConjLin, cupVector_eq_cupVector_toEuclideanConjLin]
+  exact LinearMap.cup_hom_apply_one _
+
 /-- The cup of the zero matrix is the zero morphism. -/
 @[simp] theorem cup_zero : (0 : Matrix n n 𝕜).cup = 0 := by
   rw [cup_eq_cup_toEuclideanConjLin, toEuclideanConjLin_zero]

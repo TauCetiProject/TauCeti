@@ -32,12 +32,14 @@ for the other closure, and the pairing is standard.
 ## Main declarations
 
 * `LinearMap.cup`: the cup of a conjugate-linear map, linear in the map by `LinearMap.cup_add` and
-  `LinearMap.cup_smul`.
+  `LinearMap.cup_smul`, with value the vector of the map at `1` by `LinearMap.cup_hom_apply_one`.
 * `LinearMap.whiskerLeft_cup_comp_dagger_cup`: the contraction of two cups.
 * `LinearMap.cup_comp_comp_dagger_cup`: the closure of a morphism with two cups.
 * `LinearMap.isSignedCup_cup_iff`: the zigzag sign of the cup of `J` is the sign of `J²`.
 * `LinearEquiv.exactPairingFDHilbertCat`: the pairing of an invertible conjugate-linear map, with
-  `LinearEquiv.dagger_exactPairingFDHilbertCat`.
+  `LinearEquiv.dagger_exactPairingFDHilbertCat`. Its values are given by
+  `LinearEquiv.exactPairingFDHilbertCat_coevaluation_hom_apply_one` and
+  `LinearEquiv.exactPairingFDHilbertCat_evaluation_hom_tmul`.
 * `LinearIsometry.cup_comp_whiskerRight_comp_dagger_cup`,
   `LinearIsometryEquiv.isStandard_exactPairingFDHilbertCat`: the trace formula and standardness.
 
@@ -78,14 +80,19 @@ def cup (J : X →ₗ⋆[𝕜] Y) : 𝟙_ (FDHilbertCat.{u, u} 𝕜) ⟶ X ⊗ Y
 @[simp] theorem cup_hom (J : X →ₗ⋆[𝕜] Y) :
     J.cup.hom = ContinuousLinearMap.toSpanSingleton 𝕜 J.cupVector := (rfl)
 
+/-- The cup of `J` sends `1` to the vector of `J`. -/
+@[simp↓] theorem cup_hom_apply_one (J : X →ₗ⋆[𝕜] Y) :
+    (J.cup.hom : 𝕜 →L[𝕜] X ⊗[𝕜] Y) 1 = J.cupVector := by
+  rw [cup_hom]
+  -- `rw` does not apply here, because the source of `J.cup.hom` is the carrier of `𝟙_`, which has
+  -- to be unfolded to `𝕜`.
+  exact ContinuousLinearMap.toSpanSingleton_apply_one 𝕜 _
+
 /-- The cup of `J` sends `1` to `∑ᵢ bᵢ ⊗ J bᵢ`, for any orthonormal basis `b`. -/
 theorem _root_.OrthonormalBasis.cup_hom_one_eq_sum {ι : Type*} [Fintype ι]
     (b : OrthonormalBasis ι 𝕜 X) (J : X →ₗ⋆[𝕜] Y) :
     (J.cup.hom : 𝕜 →L[𝕜] X ⊗[𝕜] Y) 1 = ∑ i, b i ⊗ₜ[𝕜] J (b i) := by
-  rw [← J.cupVector_eq_sum b, LinearMap.cup_hom]
-  -- `rw` does not apply here, because the source of `J.cup.hom` is the carrier of `𝟙_`, which has
-  -- to be unfolded to `𝕜`.
-  exact ContinuousLinearMap.toSpanSingleton_apply_one 𝕜 _
+  rw [LinearMap.cup_hom_apply_one, J.cupVector_eq_sum b]
 
 /-- The cup of the zero map is zero. -/
 @[simp] theorem cup_zero : (0 : X →ₗ⋆[𝕜] Y).cup = 0 := by
@@ -139,15 +146,14 @@ theorem whiskerLeft_cup_comp_dagger_cup (J : X →ₗ⋆[𝕜] Y) (K : Y →ₗ�
   ext1
   ext x
   have h := J.rTensor_innerSL_cupVector_tmul_cupVector K x
-  rw [← ContinuousLinearMap.toSpanSingleton_apply_one 𝕜 K.cupVector] at h
+  rw [← K.cup_hom_apply_one] at h
   simp only [ObjectProperty.FullSubcategory.comp_hom, HilbertCat.comp_eq_comp,
     whiskerRight_hom, whiskerLeft_hom, associator_inv_hom, leftUnitor_inv_hom, rightUnitor_inv_hom,
-    dagger_cup_hom, cup_hom, ObjectProperty.homMk_hom, HilbertCat.hom_eq,
+    dagger_cup_hom, ObjectProperty.homMk_hom, HilbertCat.hom_eq,
     ContinuousLinearMap.comp_apply, LinearIsometryEquiv.coe_coe'',
     TensorProduct.lidIsometry_symm_apply, TensorProduct.symm_ridIsometry_apply,
     LinearMap.coe_toContinuousLinearMap', LinearMap.comp_apply]
-  -- The remaining step is `lTensor_tmul`. It does not rewrite, because the source of `K.cup.hom` is
-  -- the carrier of `𝟙_`, which has to be unfolded to `𝕜`.
+  rw [ContinuousLinearMap.lTensor_tmul]
   exact h
 
 /-- If `K ∘ J` is the identity, the contraction of the cups of `J` and `K` is the unitor
@@ -191,9 +197,10 @@ theorem cup_comp_comp_dagger_cup {X' Y' : FDHilbertCat.{u, u} 𝕜} (J : X →�
         𝟙 (𝟙_ (FDHilbertCat.{u, u} 𝕜)) := by
   ext1
   refine ContinuousLinearMap.ext_ring ?_
+  rw [← J.cup_hom_apply_one]
   simp only [ObjectProperty.FullSubcategory.comp_hom, HilbertCat.comp_eq_comp, dagger_cup_hom,
-    cup_hom, ContinuousLinearMap.comp_apply, ContinuousLinearMap.toSpanSingleton_apply_one,
-    innerSL_apply_apply, ObjectProperty.smul_hom, ObjectProperty.FullSubcategory.id_hom]
+    ContinuousLinearMap.comp_apply, innerSL_apply_apply, ObjectProperty.smul_hom,
+    ObjectProperty.FullSubcategory.id_hom]
   simp only [HilbertCat.hom_eq, HilbertCat.id_eq_id, smul_apply, smul_eq_mul]
   -- The identity acts on the carrier of `𝟙_`, which has to be unfolded to `𝕜` to evaluate at `1`.
   exact (mul_one _).symm
@@ -227,6 +234,18 @@ def exactPairingFDHilbertCat (J : X ≃ₗ⋆[𝕜] Y) : ExactPairing X Y where
 @[simp] theorem exactPairingFDHilbertCat_evaluation (J : X ≃ₗ⋆[𝕜] Y) :
     @ExactPairing.evaluation _ _ _ X Y J.exactPairingFDHilbertCat =
       dagger (J.symm : Y →ₗ⋆[𝕜] X).cup := (rfl)
+
+/-- The coevaluation of the pairing of `J` sends `1` to the vector of `J`. -/
+@[simp↓] theorem exactPairingFDHilbertCat_coevaluation_hom_apply_one (J : X ≃ₗ⋆[𝕜] Y) :
+    ((@ExactPairing.coevaluation _ _ _ X Y J.exactPairingFDHilbertCat).hom :
+      𝕜 →L[𝕜] X ⊗[𝕜] Y) 1 = (J : X →ₗ⋆[𝕜] Y).cupVector := by
+  rw [exactPairingFDHilbertCat_coevaluation, LinearMap.cup_hom_apply_one]
+
+/-- The evaluation of the pairing of `J` sends `y ⊗ x` to `⟪J⁻¹ y, x⟫`. -/
+@[simp↓] theorem exactPairingFDHilbertCat_evaluation_hom_tmul (J : X ≃ₗ⋆[𝕜] Y) (y : Y) (x : X) :
+    ((@ExactPairing.evaluation _ _ _ X Y J.exactPairingFDHilbertCat).hom :
+      Y ⊗[𝕜] X →L[𝕜] 𝕜) (y ⊗ₜ x) = ⟪J.symm y, x⟫_𝕜 := by
+  rw [exactPairingFDHilbertCat_evaluation, LinearMap.dagger_cup_hom_tmul, coe_toLinearMap]
 
 /-- The dagger of the pairing of `J` is the pairing of `J⁻¹`. -/
 @[simp] theorem dagger_exactPairingFDHilbertCat (J : X ≃ₗ⋆[𝕜] Y) :
