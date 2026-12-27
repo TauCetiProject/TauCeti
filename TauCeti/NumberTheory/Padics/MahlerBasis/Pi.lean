@@ -9,6 +9,7 @@ public import Mathlib.NumberTheory.Padics.MahlerBasis
 
 import Mathlib.Topology.Algebra.InfiniteSum.Module
 import TauCeti.Algebra.Group.ForwardDiff.Basic
+import TauCeti.Algebra.Group.ForwardDiff.Reflection
 
 /-!
 # Mahler's theorem in several variables
@@ -46,6 +47,8 @@ with values in `C(ℤ_[p]^ι, E)`. These tend to zero by Mahler's theorem, for e
 * `TauCeti.PadicInt.mvMahlerTerm a α` and `TauCeti.PadicInt.mvMahlerSeries a`: a term and a
   series in these functions.
 * `TauCeti.PadicInt.mvMahlerCoeff f α`: the mixed iterated forward difference `Δ^α f (0)`.
+* `TauCeti.PadicInt.sumAdd`: the group law of `ℤ_[p]^ι` in the coordinates `ι ⊕ ι` of
+  `ℤ_[p]^ι × ℤ_[p]^ι`.
 * `TauCeti.PadicInt.mvMahlerEquiv S E : C(ι → ℤ_[p], E) ≃ₗᵢ[S] C₀(ι → ℕ, E)`: Mahler's theorem,
   linear over any semiring `S` acting on `E`.
 
@@ -54,6 +57,12 @@ with values in `C(ℤ_[p]^ι, E)`. These tend to zero by Mahler's theorem, for e
 * `TauCeti.PadicInt.mvMahlerCoeff_mvMahlerTerm`: the coefficients of a single term.
 * `TauCeti.PadicInt.apply_natCast_eq_sum_mvMahlerCoeff`: the Gregory–Newton formula at natural
   points.
+* `TauCeti.PadicInt.mvMahlerCoeff_fwdDiff_iter`: differencing along a coordinate shifts the
+  coefficients.
+* `TauCeti.PadicInt.mvMahlerCoeff_comp_sumAdd`: Vandermonde's identity, the coefficients of
+  `(x, y) ↦ f (x + y)` in the coordinates `ι ⊕ ι` of `ℤ_[p]^ι × ℤ_[p]^ι`.
+* `TauCeti.PadicInt.norm_mvMahlerCoeff_comp_sub_left_le`: the coefficient of `x ↦ f (c - x)` at
+  `γ` is bounded by the coefficients of `f` at the multi-indices above `γ`.
 * `TauCeti.PadicInt.tendsto_mvMahlerCoeff`: the coefficients of a continuous function tend to
   zero.
 * `TauCeti.PadicInt.hasSum_mvMahler`: a continuous function is the sum of its Mahler series.
@@ -204,6 +213,17 @@ theorem mvMahlerCoeff_fwdDiff_iter_of_eq_zero (f : (ι → ℤ_[p]) → E) {α' 
   rw [mvMahlerCoeff_eq_mvMahlerCoeff_fwdDiff_iter f (update α' i a) i, update_self, update_idem,
     update_eq_self_iff.2 hi.symm]
 
+/-- The Mahler coefficients of the `a`-th forward difference of `f` along the coordinate `i` are
+those of `f` with the `i`-th entry of the multi-index raised by `a`:
+`Δ^α (Δᵢᵃ f) (0) = Δ^(α + a eᵢ) f (0)`. -/
+theorem mvMahlerCoeff_fwdDiff_iter (f : (ι → ℤ_[p]) → E) (i : ι) (a : ℕ) (α : ι → ℕ) :
+    mvMahlerCoeff (Δ_[Pi.single i 1]^[a] f) α = mvMahlerCoeff f (α + Pi.single i a) := by
+  rw [mvMahlerCoeff_eq_mvMahlerCoeff_fwdDiff_iter _ α i, ← iterate_add_apply,
+    mvMahlerCoeff_fwdDiff_iter_of_eq_zero _ (update_self i 0 α)]
+  congr 1
+  funext j
+  rcases eq_or_ne j i with rfl | hj <;> simp [*]
+
 /-- The Mahler coefficients of a constant function `c` are `c` at `0` and vanish elsewhere. -/
 @[simp]
 theorem mvMahlerCoeff_const (c : E) (α : ι → ℕ) :
@@ -292,6 +312,105 @@ theorem norm_le_of_forall_norm_mvMahlerCoeff_le {f : C(ι → ℤ_[p], E)} {C : 
     (isClosed_le (by fun_prop) continuous_const) hnat
 
 end CoeffNorm
+
+/-! ### Mahler coefficients under the group operations of `ℤ_[p]^ι` -/
+
+section GroupLaw
+
+omit [Fintype ι] in
+/-- The group law `ℤ_[p]^ι × ℤ_[p]^ι → ℤ_[p]^ι`, written in the coordinates `ι ⊕ ι` of the
+product: `z ↦ z ∘ Sum.inl + z ∘ Sum.inr`. -/
+noncomputable def sumAdd : C(ι ⊕ ι → ℤ_[p], ι → ℤ_[p]) where
+  toFun z := z ∘ Sum.inl + z ∘ Sum.inr
+  continuous_toFun := by fun_prop
+
+omit [Fintype ι] in
+@[simp]
+theorem sumAdd_apply (z : ι ⊕ ι → ℤ_[p]) : sumAdd z = z ∘ Sum.inl + z ∘ Sum.inr :=
+  (rfl)
+
+variable [DecidableEq ι]
+
+section AddCommGroup
+
+variable {E : Type*} [AddCommGroup E]
+
+/-- The sum `|γ|` of a multi-index decreases strictly when a nonzero entry is set to `0`. -/
+private theorem sum_update_zero_lt {κ : Type*} [Fintype κ] [DecidableEq κ] {γ : κ → ℕ} {k : κ}
+    (hk : γ k ≠ 0) : ∑ j, update γ k 0 j < ∑ j, γ j :=
+  sum_lt_sum (fun j _ ↦ by simp only [update_apply]; split_ifs <;> omega)
+    ⟨k, mem_univ k, by simp only [update_self]; omega⟩
+
+/-- **Vandermonde's identity** for Mahler coefficients: the Mahler coefficient of
+`(x, y) ↦ f (x + y)` at a multi-index `γ` of the coordinates `ι ⊕ ι` is the Mahler coefficient of
+`f` at the sum of the two halves of `γ`. For a binomial function it is the expansion
+`∏ᵢ ((xᵢ + yᵢ) choose αᵢ) = ∑_{β + β' = α} ∏ᵢ (xᵢ choose βᵢ) (yᵢ choose β'ᵢ)`. -/
+@[simp]
+theorem mvMahlerCoeff_comp_sumAdd (f : (ι → ℤ_[p]) → E) (γ : ι ⊕ ι → ℕ) :
+    mvMahlerCoeff (f ∘ sumAdd) γ = mvMahlerCoeff f (γ ∘ Sum.inl + γ ∘ Sum.inr) := by
+  -- `sumAdd` is additive and sends the basis vector of `k` to that of its underlying coordinate,
+  -- so a forward difference of `f ∘ sumAdd` along `k` is a forward difference of `f`.
+  let φ : (ι ⊕ ι → ℤ_[p]) →+ (ι → ℤ_[p]) := AddMonoidHom.mk' sumAdd fun z w ↦ by
+    funext i
+    simp only [sumAdd_apply, Pi.add_apply, comp_apply]
+    abel
+  have hφ (k : ι ⊕ ι) : φ (Pi.single k 1) = Pi.single (Sum.elim id id k) 1 := by
+    funext i
+    cases k <;> simp [φ, Pi.single_apply]
+  induction hn : ∑ k, γ k using Nat.strong_induction_on generalizing f γ with
+  | _ n ih =>
+  by_cases hγ : γ = 0
+  · subst hγ
+    simp
+  obtain ⟨k, hk⟩ := Function.ne_iff.1 hγ
+  have hΔ : Δ_[Pi.single k 1]^[γ k] (f ∘ sumAdd) =
+      Δ_[Pi.single (Sum.elim id id k) 1]^[γ k] f ∘ sumAdd := by
+    funext z
+    rw [comp_apply, ← hφ]
+    exact fwdDiff_iter_comp_addMonoidHom φ f _ _ z
+  rw [mvMahlerCoeff_eq_mvMahlerCoeff_fwdDiff_iter _ γ k, hΔ,
+    ih _ (hn ▸ sum_update_zero_lt hk) _ _ rfl, mvMahlerCoeff_fwdDiff_iter]
+  congr 1
+  funext i
+  rcases k with k | k <;> rcases eq_or_ne i k with rfl | hik <;> simp [*, add_comm]
+
+end AddCommGroup
+
+variable {E : Type*} [SeminormedAddCommGroup E] [IsUltrametricDist E]
+
+/-- **Mahler coefficients of a reflection.** For a continuous function `f` on `ℤ_[p]^ι` and a
+centre `c`, the Mahler coefficient of `x ↦ f (c - x)` at `γ` is bounded by any bound on the Mahler
+coefficients of `f` at the multi-indices `γ + β` above `γ`. -/
+theorem norm_mvMahlerCoeff_comp_sub_left_le (f : C(ι → ℤ_[p], E)) (c : ι → ℤ_[p]) {γ : ι → ℕ}
+    {C : ℝ} (hf : ∀ β, ‖mvMahlerCoeff f (γ + β)‖ ≤ C) :
+    ‖mvMahlerCoeff (fun x ↦ f (c - x)) γ‖ ≤ C := by
+  induction hn : ∑ i, γ i using Nat.strong_induction_on generalizing f c γ with
+  | _ n ih =>
+  by_cases hγ : γ = 0
+  · subst hγ
+    simpa using (f.norm_coe_le_norm c).trans
+      (norm_le_of_forall_norm_mvMahlerCoeff_le fun α ↦ by simpa using hf α)
+  obtain ⟨i, hi⟩ : ∃ i, γ i ≠ 0 := by simpa [funext_iff] using hγ
+  -- Differencing `γ i` times along `i` turns the reflection of `f` about `c` into, up to sign, the
+  -- reflection of the `γ i`-th difference `F` of `f` about `c - γ i • eᵢ`.
+  let F : C(ι → ℤ_[p], E) := ⟨Δ_[Pi.single i 1]^[γ i] f, by
+    rw [funext (fwdDiff_iter_eq_sum_shift _ _ _)]
+    fun_prop⟩
+  have hΔ : Δ_[Pi.single i 1]^[γ i] (fun x ↦ f (c - x)) =
+      (-1 : ℤ) ^ γ i • fun x ↦ F (c - γ i • Pi.single i 1 - x) := by
+    funext x
+    rw [fwdDiff_iter_comp_sub_left, Pi.smul_apply, sub_right_comm]
+    simp only [F, ContinuousMap.coe_mk]
+  rw [mvMahlerCoeff_eq_mvMahlerCoeff_fwdDiff_iter _ γ i, hΔ, mvMahlerCoeff_smul]
+  refine (IsUltrametricDist.norm_zsmul_le _ _).trans
+    (ih _ (hn ▸ sum_update_zero_lt hi) F _ (fun β ↦ ?_) rfl)
+  have hγβ : update γ i 0 + β + Pi.single i (γ i) = γ + β := by
+    funext j
+    rcases eq_or_ne j i with rfl | hj <;> simp [*, add_comm]
+  rw [ContinuousMap.coe_mk, mvMahlerCoeff_fwdDiff_iter, hγβ]
+  exact hf β
+
+end GroupLaw
 
 /-! ### Mahler series -/
 
