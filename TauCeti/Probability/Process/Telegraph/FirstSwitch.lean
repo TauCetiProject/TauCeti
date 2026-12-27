@@ -116,7 +116,7 @@ private theorem integral_comp_telegraphPosition_eq_integral_integral (hT : ∀ n
   -- Pathwise, `f (x + X^c_t)` is determined by the first holding time and the remaining ones.
   have hpath : ∀ᵐ ω ∂P, f (x + telegraphPosition c (fun _ ↦ 1) T t ω) =
       firstSwitchValue f c x t ((T 0 ω : ℝ), fun n ↦ T (n + 1) ω) := by
-    filter_upwards [ae_tendsto_arrival_atTop_of_expMeasure hindep hlaw] with ω hω
+    filter_upwards [ae_tendsto_arrival_atTop_of_expMeasure_of_le hlaw fun _ ↦ le_rfl] with ω hω
     simp only [firstSwitchValue]
     split_ifs with h
     · rw [telegraphPosition_of_nonneg_of_le c _ T ht h.le, mul_one]

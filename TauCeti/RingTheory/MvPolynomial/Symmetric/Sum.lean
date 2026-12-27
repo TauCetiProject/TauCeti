@@ -12,7 +12,7 @@ public import TauCeti.RingTheory.MvPolynomial.Symmetric.FundamentalTheorem
 public import TauCeti.RingTheory.PowerSeries.CoeffProd
 
 /-!
-# Symmetric polynomials in a disjoint union of two alphabets
+# Symmetric polynomials in disjoint unions of alphabets
 
 The classical symmetric polynomials of the alphabet `σ ⊕ τ` split into the symmetric polynomials
 of `σ` and of `τ`: the elementary and complete homogeneous polynomials by a convolution over the
@@ -23,6 +23,12 @@ These are the alphabet-splitting identities that make the ring of symmetric func
 with `e_n` and `h_n` going to `∑_{i + j = n} e_i ⊗ e_j` and `∑_{i + j = n} h_i ⊗ h_j`, and the
 power sums primitive.
 
+The joint algebraic independence extends to an arbitrary, possibly infinite, family of disjoint
+alphabets: the alphabet `ι × σ` is the disjoint union of the copies `{i} × σ` of a finite alphabet
+`σ`. Consequently a polynomial in the elementary symmetric polynomials of such a family is
+determined by its values in finite alphabets, so identities between such polynomials can be checked
+there.
+
 ## Main results
 
 * `TauCeti.esymm_sum_type`: `e_n(x, y) = ∑_{i + j = n} e_i(x) e_j(y)`.
@@ -32,6 +38,11 @@ power sums primitive.
   independent family of polynomials in `y` are algebraically independent when `m ≤ card σ`.
 * `TauCeti.algebraicIndependent_esymm_sum_type`: `e₁(x), …, e_m(x), e₁(y), …, e_n(y)` are
   algebraically independent when `m ≤ card σ` and `n ≤ card τ`.
+* `TauCeti.algebraicIndependent_esymm_prod_type`: the polynomials `e₁, …, e_m` of all the alphabets
+  `{i} × σ`, for `i` in an arbitrary type `ι`, are algebraically independent when `m ≤ card σ`.
+* `TauCeti.eq_of_forall_aeval_rename_esymm`: polynomials in variables `X (i, r)` are equal if they
+  agree, for every `d`, after substituting for `X (i, r)` the polynomial `e_(r + 1)` of the alphabet
+  `{i} × Fin d`.
 
 ## References
 
@@ -114,5 +125,68 @@ theorem algebraicIndependent_esymm_sum_type (R : Type*) [CommRing R] {m n : ℕ}
       (fun i : Fin m => rename (Sum.inl : σ → σ ⊕ τ) (esymm σ R ((i : ℕ) + 1)))
       (fun j : Fin n => rename (Sum.inr : τ → σ ⊕ τ) (esymm τ R ((j : ℕ) + 1)))) :=
   (algebraicIndependent_esymm R hn).esymm_sumElim hm
+
+/-- The case of finitely many alphabets of `TauCeti.algebraicIndependent_esymm_prod_type`. -/
+private theorem algebraicIndependent_esymm_prod_type_of_finite (R : Type*) [CommRing R] {m : ℕ}
+    (hm : m ≤ Fintype.card σ) (κ : Type*) [Finite κ] :
+    AlgebraicIndependent R
+      (fun v : κ × Fin m => rename (Prod.mk v.1 : σ → κ × σ) (esymm σ R ((v.2 : ℕ) + 1))) := by
+  induction κ using Finite.induction_empty_option with
+  | of_equiv e h =>
+    refine (algebraicIndependent_equiv' (e.prodCongr (Equiv.refl _)) ?_).1
+      (h.map' (f := rename (e.prodCongr (Equiv.refl σ))) (rename_injective _ (Equiv.injective _)))
+    funext v
+    simp [rename_rename, Function.comp_def]
+  | h_empty => exact algebraicIndependent_empty_type_iff.2 (C_injective _ _)
+  | h_option h =>
+    refine (algebraicIndependent_equiv' optionProdEquiv.symm ?_).1
+      ((h.esymm_sumElim hm).map' (f := rename optionProdEquiv.symm)
+        (rename_injective _ (Equiv.injective _)))
+    funext v
+    obtain i | ⟨a, i⟩ := v <;> simp [rename_rename, Function.comp_def, optionProdEquiv]
+
+/-- **The elementary symmetric polynomials of a family of disjoint alphabets are jointly
+algebraically independent**: the alphabet `ι × σ` is the disjoint union of the copies `{i} × σ` of
+`σ`, and if `m ≤ card σ`, the polynomials `e₁, …, e_m` of all these copies form an algebraically
+independent family of polynomials on `ι × σ`. The family `ι` may be infinite. -/
+theorem algebraicIndependent_esymm_prod_type (R ι : Type*) [CommRing R] {m : ℕ}
+    (hm : m ≤ Fintype.card σ) :
+    AlgebraicIndependent R
+      (fun v : ι × Fin m => rename (Prod.mk v.1 : σ → ι × σ) (esymm σ R ((v.2 : ℕ) + 1))) := by
+  -- a finite subfamily only involves finitely many of the alphabets
+  refine algebraicIndependent_of_finite_type fun t ht => ?_
+  have := (ht.image Prod.fst).to_subtype
+  have h := (algebraicIndependent_esymm_prod_type_of_finite R hm (Prod.fst '' t)).map'
+    (f := rename (Prod.map Subtype.val id))
+    (rename_injective _ (Subtype.val_injective.prodMap Function.injective_id))
+  convert h.comp (fun v : t => (⟨v.val.1, v.val, v.property, rfl⟩, v.val.2)) fun v w hvw => ?_
+  · simp [rename_rename, Function.comp_def]
+  · simp only [Prod.mk.injEq] at hvw
+    exact Subtype.ext (Prod.ext (congrArg Subtype.val hvw.1) hvw.2)
+
+/-- **A polynomial in the elementary symmetric polynomials of a family of disjoint alphabets is
+determined by its values**: let `p` and `q` be polynomials in variables `X (i, r)`, for `i` in an
+arbitrary type `ι`. If for every `d` they agree after substituting for `X (i, r)` the elementary
+symmetric polynomial `e_(r + 1)` of the variables `x_(i, 1), …, x_(i, d)`, they are equal. -/
+theorem eq_of_forall_aeval_rename_esymm {R ι : Type*} [CommRing R] {p q : MvPolynomial (ι × ℕ) R}
+    (h : ∀ d, aeval (fun v => rename (Prod.mk v.1) (esymm (Fin d) R (v.2 + 1))) p =
+      (aeval (fun v => rename (Prod.mk v.1) (esymm (Fin d) R (v.2 + 1))) q :
+        MvPolynomial (ι × Fin d) R)) :
+    p = q := by
+  classical
+  -- both polynomials only involve variables `X (i, r)` with `r < N` for some `N`, so they are
+  -- renamings of polynomials in `ι × Fin N`
+  obtain ⟨N, hN⟩ : ∃ N : ℕ, ∀ v ∈ p.vars ∪ q.vars, v.2 < N :=
+    ⟨_, fun v hv => Nat.lt_succ_of_le (Finset.le_sup (f := Prod.snd) hv)⟩
+  have hinj : Function.Injective (Prod.map id Fin.val : ι × Fin N → ι × ℕ) :=
+    Function.injective_id.prodMap Fin.val_injective
+  obtain ⟨p, rfl⟩ := exists_rename_eq_of_vars_subset_range p _ hinj
+    fun v hv => ⟨(v.1, ⟨v.2, hN v (mem_union_left _ hv)⟩), rfl⟩
+  obtain ⟨q, rfl⟩ := exists_rename_eq_of_vars_subset_range q _ hinj
+    fun v hv => ⟨(v.1, ⟨v.2, hN v (mem_union_right _ hv)⟩), rfl⟩
+  have h := h N
+  rw [aeval_rename, aeval_rename] at h
+  exact congrArg _ (algebraicIndependent_iff_injective_aeval.mp
+    (algebraicIndependent_esymm_prod_type R ι (σ := Fin N) (by simp)) h)
 
 end TauCeti

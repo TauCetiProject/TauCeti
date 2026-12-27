@@ -92,21 +92,15 @@ theorem isAcyclicSpace_iff_isIso_singularHomologyMap :
         (TopCat.isTerminalPUnit.from (TopCat.of X))) := by
   refine ⟨fun h n ↦ ?_, fun h ↦ ?_⟩
   · rcases n with _ | n
-    · exact IsIso.of_isIso_fac_right (singularHomologyMap_singularHomology₀ε _ _)
+    · exact isIso_singularHomologyMap_zero_of_pathConnectedSpace _ _
     · exact (h.isZero_singularHomology n).isIso
         (isZero_singularHomologyFunctor_of_contractibleSpace _ _ n.succ_ne_zero) _
   -- the augmentation of `X` is its map to a point followed by the augmentation of the point
   have : IsIso ((TopCat.of X).singularHomology₀ε (ModuleCat.of (ULift.{u} ℤ) (ULift.{u} ℤ))) := by
     rw [← singularHomologyMap_singularHomology₀ε _ (TopCat.isTerminalPUnit.from _)]
     infer_instance
-  have : Nonempty X := nonempty_of_not_isZero_singularHomology (n := 0) fun h₀ ↦
-    not_subsingleton (ULift.{u} ℤ) <| ModuleCat.subsingleton_of_isZero <|
-      h₀.of_iso (asIso ((TopCat.of X).singularHomology₀ε
-        (ModuleCat.of (ULift.{u} ℤ) (ULift.{u} ℤ)))).symm
-  have := pathConnectedSpace_of_isZero_reducedSingularHomologyFunctor_zero (K := ULift.{u} ℤ)
-    (X := TopCat.of X) (by
-      rw [reducedSingularHomologyFunctor_zero_obj]
-      exact isZero_kernel_of_mono _)
+  have : PathConnectedSpace X :=
+    (pathConnectedSpace_iff_isIso_singularHomology₀ε (ULift.{u} ℤ) (X := TopCat.of X)).2 this
   -- in positive degrees, `h` identifies the homology of `X` with that of a point
   exact { isZero_singularHomology n := (isZero_singularHomologyFunctor_of_contractibleSpace _ _
     n.succ_ne_zero).of_iso (@asIso _ _ _ _ _ (h (n + 1))) }

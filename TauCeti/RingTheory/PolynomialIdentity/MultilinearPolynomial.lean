@@ -10,7 +10,8 @@ public import Mathlib.Data.Fintype.Perm
 public import Mathlib.LinearAlgebra.FreeAlgebra
 public import Mathlib.LinearAlgebra.Finsupp.LinearCombination
 public import Mathlib.LinearAlgebra.Multilinear.Basic
-import TauCeti.LinearAlgebra.FreeAlgebra
+public import TauCeti.LinearAlgebra.FreeAlgebra.TotalDegree
+import TauCeti.Data.Fin.Basic
 
 /-!
 # Multilinear polynomials
@@ -36,11 +37,13 @@ in the letters `x_0, ..., x_{d-1}`, the sum over all permutations `σ` of `Fin d
   (`TauCeti.multilinearPolynomial_zero`, `TauCeti.multilinearPolynomial_add`,
   `TauCeti.multilinearPolynomial_smul`).
 * `TauCeti.multilinearPolynomial_fin_zero`: for `d = 0` the multilinear polynomial is the
-  constant `α(1)`.
+  constant `α(1)`. The case `d = 2` is `TauCeti.multilinearPolynomial_fin_two`.
 * `TauCeti.basisFreeMonoid_repr_multilinearPolynomial`: the coefficient of the word
   `x_{σ 0} ... x_{σ (d-1)}` in `multilinearPolynomial α` is `α(σ)`, so the multilinear polynomial
   is injective in `α` (`TauCeti.multilinearPolynomial_injective`,
   `TauCeti.multilinearPolynomial_eq_zero_iff`).
+* `TauCeti.totalDegree_multilinearPolynomial`: a nonzero multilinear polynomial in `d` letters has
+  total degree `d`.
 
 ## References
 
@@ -100,6 +103,13 @@ theorem multilinearPolynomial_fin_zero (α : Perm (Fin 0) → R) :
   rw [multilinearPolynomial_def, Fintype.sum_subsingleton _ 1, List.ofFn_zero, List.prod_nil,
     Algebra.algebraMap_eq_smul_one]
 
+/-- The multilinear polynomial in two letters is `α(1) x₀ x₁ + α(τ) x₁ x₀`, where `τ` is the
+transposition of `0` and `1`. -/
+theorem multilinearPolynomial_fin_two (α : Perm (Fin 2) → R) :
+    multilinearPolynomial α = α 1 • (ι R 0 * ι R 1) + α (swap 0 1) • (ι R 1 * ι R 0) := by
+  rw [multilinearPolynomial_def, Equiv.Perm.univ_fin_two, Finset.sum_pair (by decide)]
+  simp
+
 /-- The coefficient of the word `x_{σ 0} ... x_{σ (d-1)}` in the multilinear polynomial with
 coefficient family `α` is `α σ`. -/
 theorem basisFreeMonoid_repr_multilinearPolynomial (α : Perm (Fin d) → R) (σ : Perm (Fin d)) :
@@ -124,6 +134,22 @@ theorem multilinearPolynomial_injective :
 theorem multilinearPolynomial_eq_zero_iff {α : Perm (Fin d) → R} :
     multilinearPolynomial α = 0 ↔ α = 0 :=
   multilinearPolynomial_injective.eq_iff' multilinearPolynomial_zero
+
+/-- A nonzero multilinear polynomial in `d` letters has total degree `d`. -/
+@[simp]
+theorem totalDegree_multilinearPolynomial {α : Perm (Fin d) → R} (hα : α ≠ 0) :
+    (multilinearPolynomial α).totalDegree = d := by
+  obtain ⟨σ, hσ⟩ := Function.ne_iff.1 hα
+  have hle : (multilinearPolynomial α).totalDegree ≤ d := by
+    rw [multilinearPolynomial_def]
+    refine totalDegree_finsetSum_le fun τ _ => ?_
+    by_cases hτ : α τ = 0
+    · simp [hτ]
+    · simpa [List.map_ofFn, Function.comp_def] using
+        (totalDegree_smul_prod_map_ι hτ (List.ofFn τ)).le
+  refine le_antisymm hle ?_
+  simpa using le_totalDegree
+    ((basisFreeMonoid_repr_multilinearPolynomial α σ).trans_ne hσ)
 
 variable {A : Type*} [Semiring A] [Algebra R A]
 

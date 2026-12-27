@@ -66,6 +66,15 @@ theorem cochainSubcomplexMap_f (he : ∀ (x : L') (m : M), e ⁅φ x, m⁆ = ⁅
       ModuleCat.ofHom ((cochainMap e φ n).restrict (h n)) :=
   (rfl)
 
+/-- On underlying cochains, the subcomplex map is the ambient cochain map. -/
+theorem coe_cochainSubcomplexMap_f_apply (he : ∀ (x : L') (m : M), e ⁅φ x, m⁆ = ⁅x, e m⁆)
+    (h : ∀ n, ∀ ω ∈ S n, cochainMap e φ n ω ∈ T n) (n : ℕ) (ω : S n) :
+    Subtype.val (α := L' [⋀^Fin n]→ₗ[R] M')
+        (((cochainSubcomplexMap (hS := hS) (hT := hT) he h).f n).hom ω) =
+      cochainMap e φ n ω := by
+  rw [cochainSubcomplexMap_f]
+  exact LinearMap.coe_restrict_apply (h n) ω
+
 /-- The inclusions of the subcomplexes intertwine the restricted and ambient maps. -/
 @[reassoc (attr := simp)]
 theorem cochainSubcomplexMap_comp_subtype
@@ -151,6 +160,14 @@ theorem relativeCochainComplexMap_f
       ModuleCat.ofHom ((cochainMap e φ n).restrict
         (fun _ ↦ cochainMap_mem_relativeCochains he hφ)) :=
   (rfl)
+
+/-- On underlying cochains, the relative cochain map is the ambient cochain map. -/
+theorem coe_relativeCochainComplexMap_f_apply
+    (he : ∀ (x : L') (m : M), e ⁅φ x, m⁆ = ⁅x, e m⁆)
+    (hφ : ∀ x ∈ H', φ x ∈ H) (n : ℕ) (ω : relativeCochains R M H n) :
+    Subtype.val (α := L' [⋀^Fin n]→ₗ[R] M') (((relativeCochainComplexMap e φ he hφ).f n).hom ω) =
+      cochainMap e φ n ω :=
+  coe_cochainSubcomplexMap_f_apply he _ n ω
 
 /-- The relative cochain map pulls back each argument and applies the coefficient map. -/
 @[simp]
@@ -287,6 +304,19 @@ theorem equivariantRelativeCochainComplexMap_f
       ModuleCat.ofHom ((cochainMap e φ n).restrict
         (fun _ ↦ cochainMap_mem_equivariantRelativeCochains he hφ hAd hCoeff)) :=
   (rfl)
+
+/-- On underlying cochains, the equivariant relative cochain map is the ambient cochain map. -/
+theorem coe_equivariantRelativeCochainComplexMap_f_apply
+    (he : ∀ (x : L') (m : M), e ⁅φ x, m⁆ = ⁅x, e m⁆)
+    (hφ : ∀ x ∈ H', φ x ∈ H)
+    (hAd : ∀ k x, φ (Ad' k x) = Ad (f k) (φ x))
+    (hCoeff : ∀ k m, e (ρ (f k) m) = ρ' k (e m))
+    (n : ℕ) (ω : equivariantRelativeCochains R M Ad ρ H n) :
+    Subtype.val (α := L' [⋀^Fin n]→ₗ[R] M')
+        (((equivariantRelativeCochainComplexMap (hρ := hρ) (hρ' := hρ')
+          e φ f he hφ hAd hCoeff).f n).hom ω) =
+      cochainMap e φ n ω :=
+  coe_cochainSubcomplexMap_f_apply he _ n ω
 
 /-- The equivariant relative cochain map evaluates by pullback of arguments and coefficient
 change. -/

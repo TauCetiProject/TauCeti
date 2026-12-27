@@ -135,12 +135,7 @@ private theorem cartanMatrix_eq_zero_of_titsSimpleReflection_mul_comm {i j : Fin
     have := congrArg (D.titsWeylGroupMulEquiv K) h
     simp only [map_mul, titsWeylGroupMulEquiv_titsSimpleReflection] at this
     simpa only [cs, simplyConnectedWeylCoxeterSystem_simple, commute_iff_eq] using this
-  have hpow : (cs.simple i * cs.simple j) ^ 2 = 1 := by
-    rw [hcomm.mul_pow, sq, sq, cs.simple_mul_simple_self, cs.simple_mul_simple_self, mul_one]
-  have hdvd : t.coxeterMatrix i j ∣ 2 :=
-    cs.orderOf_simple_mul_simple i j ▸ orderOf_dvd_of_pow_eq_one hpow
-  exact t.coxeterMatrix_apply_eq_two_iff.mp
-    (((Nat.dvd_prime Nat.prime_two).mp hdvd).resolve_left (t.coxeterMatrix.off_diagonal i j hij))
+  exact t.coxeterMatrix_apply_eq_two_iff.mp ((cs.commute_simple_iff_of_ne hij).mp hcomm)
 
 /-- **The Weyl group of the Tits system of a Chevalley datum is irreducible**: the Dynkin diagram
 of a valid Dynkin type is connected, and simple reflections at adjacent nodes do not commute. -/
@@ -180,35 +175,23 @@ theorem normalCore_titsSystem_subgroupB_le :
     (D.titsSystem K).subgroupB.normalCore ≤
       (D.torusPoints K).range.subgroupOf (D.extendedElementarySubgroup K) := by
   have := isReduced_simplyConnectedRootDatum t ht
-  intro z hz
-  rw [titsSystem_subgroupB] at hz
   obtain ⟨n₀, hn₀E, hn₀w⟩ := D.exists_mem_elementarySubgroup_weylProjection_eq K
     (longestElement (t.simplyConnectedRootDatum ht) (t.simplyConnectedBase ht))
-  let g₀ : D.extendedElementarySubgroup K :=
-    ⟨n₀, D.elementarySubgroup_le_extendedElementarySubgroup K hn₀E⟩
-  have hzB : (z : D.points K) ∈ D.borelSubgroup K :=
-    Subgroup.mem_subgroupOf.mp (Subgroup.normalCore_le _ hz)
-  have hconj : ((g₀⁻¹ * z * g₀⁻¹⁻¹ : D.extendedElementarySubgroup K) : D.points K) ∈
-      D.borelSubgroup K :=
-    Subgroup.mem_subgroupOf.mp (Subgroup.normalCore_le _
-      ((Subgroup.normalCore_normal _).conj_mem z hz g₀⁻¹))
-  refine Subgroup.mem_subgroupOf.mpr
-    ((D.borelSubgroup_inf_map_borelSubgroup_conj_eq_range_torusPoints K n₀
-      (hn₀w ▸ inversions_longestElement _ _)).le ⟨hzB, _, hconj, ?_⟩)
-  simp [g₀, MulAut.conj_apply, mul_assoc]
+  rw [titsSystem_subgroupB]
+  exact D.normalCore_subgroupOf_le_range_torusPoints_of_le_borelSubgroup K n₀
+    (hn₀w ▸ inversions_longestElement _ _)
+    (D.elementarySubgroup_le_extendedElementarySubgroup K hn₀E) le_rfl
 
 /-- **The normal core of `B(K)` meets `U(K)` trivially**: it lies in the torus, which meets
 `U(K)` trivially. -/
 theorem normalCore_splitTitsSystem_subgroupB_inf_subgroupU_eq_bot :
     (D.splitTitsSystem K).subgroupB.normalCore ⊓ (D.splitTitsSystem K).subgroupU = ⊥ := by
-  rw [eq_bot_iff]
-  rintro z ⟨hzZ, hzU⟩
-  rw [splitTitsSystem_toTitsSystem] at hzZ
-  rw [splitTitsSystem_subgroupU] at hzU
-  have hmem : (z : D.points K) ∈ D.positivePoints K ⊓ (D.torusPoints K).range :=
-    ⟨Subgroup.mem_subgroupOf.mp hzU,
-      Subgroup.mem_subgroupOf.mp (D.normalCore_titsSystem_subgroupB_le K hzZ)⟩
-  rw [D.positivePoints_inf_range_torusPoints_eq_bot K, Subgroup.mem_bot] at hmem
-  exact Subgroup.mem_bot.mpr (Subtype.ext hmem)
+  have := isReduced_simplyConnectedRootDatum t ht
+  obtain ⟨n₀, hn₀E, hn₀w⟩ := D.exists_mem_elementarySubgroup_weylProjection_eq K
+    (longestElement (t.simplyConnectedRootDatum ht) (t.simplyConnectedBase ht))
+  rw [splitTitsSystem_toTitsSystem, titsSystem_subgroupB, splitTitsSystem_subgroupU]
+  exact D.normalCore_subgroupOf_inf_subgroupOf_eq_bot_of_le_borelSubgroup K n₀
+    (hn₀w ▸ inversions_longestElement _ _)
+    (D.elementarySubgroup_le_extendedElementarySubgroup K hn₀E) le_rfl le_rfl
 
 end TauCeti.DynkinType.ChevalleyDatum

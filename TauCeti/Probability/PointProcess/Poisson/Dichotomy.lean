@@ -5,6 +5,7 @@ Authors: Tau Ceti contributors
 -/
 module
 
+public import TauCeti.MeasureTheory.Measure.NNReal
 public import TauCeti.Probability.PointProcess.Poisson.Basic
 import TauCeti.Analysis.SpecialFunctions.Exp.ENNReal.ExpNegBounds
 import TauCeti.MeasureTheory.Integral.Bind
@@ -31,6 +32,14 @@ decreases to `0`, dominated convergence identifies the probability that `∫ ‖
   `g : X → ℝ≥0∞` with `∫ min (g, 1) dΛ = ∞`, almost surely `∫ g dN = ∞`.
 * `TauCeti.Probability.IsPoissonRandomMeasure.integrable_dichotomy`: the integrability
   dichotomy for an almost everywhere strongly measurable `f`.
+* `TauCeti.Probability.IsPoissonRandomMeasure.ae_integrableOn`: for a fixed measurable set `S`
+  with `Λ S < ∞` and a function `f` almost everywhere strongly measurable on `S`, almost surely
+  `f` is integrable on `S` against the Poisson random measure.
+* `TauCeti.Probability.IsPoissonRandomMeasure.ae_forall_integrableOn_Ioc_prod_of_lintegral_lt_top`:
+  for a Poisson random measure of intensity `ds ⊗ ν` on `ℝ≥0 × M`, a function `f` of the marks with
+  `∫_B min (‖f‖, 1) dν < ∞` is almost surely integrable on every bounded time window `(0, t] × B`.
+  `TauCeti.Probability.IsPoissonRandomMeasure.ae_forall_integrableOn_Ioc_prod` is the case
+  `ν B < ∞`.
 
 ## References
 
@@ -114,8 +123,7 @@ theorem IsPoissonRandomMeasure.ae_lintegral_lt_top (h : IsPoissonRandomMeasure P
   obtain ⟨g', hg', hgg'⟩ := hg
   have hΛ : ∫⁻ x, min (g x : ℝ≥0∞) 1 ∂Λ = ∫⁻ x, min (g' x : ℝ≥0∞) 1 ∂Λ :=
     lintegral_congr_ae (hgg'.mono fun x hx => by simp only [hx])
-  rw [← h.intensity_eq, Measure.intensity_def] at hgg'
-  filter_upwards [Measure.ae_ae_of_ae_bind h.measurable.aemeasurable hgg',
+  filter_upwards [h.ae_ae_of_ae hgg',
     h.ae_lintegral_lt_top_of_measurable hg' (hΛ.symm.trans_lt hfin)] with ω hω hlt
   have hN : ∫⁻ x, g x ∂N ω = ∫⁻ x, g' x ∂N ω :=
     lintegral_congr_ae (hω.mono fun x hx => by simp only [hx])
@@ -176,5 +184,53 @@ theorem IsPoissonRandomMeasure.integrable_dichotomy (h : IsPoissonRandomMeasure 
   · filter_upwards [hint, h.ae_lintegral_eq_top hinf] with ω hω htop
     rw [hω, htop]
     exact lt_irrefl _
+
+/-- For a fixed measurable set `S` of finite intensity and a function `f` that is almost
+everywhere strongly measurable on `S`, almost surely `f` is integrable on `S` against the Poisson
+random measure. The null set depends on `S`. -/
+theorem IsPoissonRandomMeasure.ae_integrableOn (h : IsPoissonRandomMeasure P N Λ) {f : X → E}
+    {S : Set X} (hf : AEStronglyMeasurable f (Λ.restrict S)) (hS : MeasurableSet S)
+    (hΛ : Λ S < ∞) :
+    ∀ᵐ ω ∂P, IntegrableOn f S (N ω) := by
+  -- The truncated integrand `min (‖f‖ 1_S, 1)` is at most `1_S`.
+  have hfin : ∫⁻ x, min ‖S.indicator f x‖ₑ 1 ∂Λ < ∞ :=
+    calc _ ≤ ∫⁻ x, S.indicator 1 x ∂Λ :=
+          lintegral_mono fun x ↦ by by_cases hx : x ∈ S <;> simp [hx]
+      _ = Λ S := lintegral_indicator_one hS
+      _ < ∞ := hΛ
+  filter_upwards [(h.integrable_dichotomy
+    ((aestronglyMeasurable_indicator_iff hS).2 hf)).1 hfin] with ω hω
+  exact (integrable_indicator_iff hS).1 hω
+
+/-- For a Poisson random measure of intensity `ds ⊗ ν` on `ℝ≥0 × M` and a function `f` of the marks
+with `∫_B min (‖f‖, 1) dν < ∞`, almost surely `f` is integrable on every window `(0, t] × B`. -/
+theorem IsPoissonRandomMeasure.ae_forall_integrableOn_Ioc_prod_of_lintegral_lt_top {M : Type*}
+    [MeasurableSpace M] {N : Ω → Measure (ℝ≥0 × M)} {ν : Measure M} [SFinite ν]
+    (hN : IsPoissonRandomMeasure P N (nnvolume.prod ν)) {B : Set M} (hB : MeasurableSet B)
+    {f : M → E} (hf : AEStronglyMeasurable f (ν.restrict B))
+    (hν : ∫⁻ z in B, min ‖f z‖ₑ 1 ∂ν < ∞) :
+    ∀ᵐ ω ∂P, ∀ t : ℝ≥0, IntegrableOn (fun p : ℝ≥0 × M ↦ f p.2) (Set.Ioc 0 t ×ˢ B) (N ω) := by
+  have hT (T : ℕ) : ∀ᵐ ω ∂P,
+      IntegrableOn (fun p : ℝ≥0 × M ↦ f p.2) (Set.Ioc 0 (T : ℝ≥0) ×ˢ B) (N ω) := by
+    have hNT := hN.restrict (measurableSet_Ioc.prod hB : MeasurableSet (Set.Ioc 0 (T : ℝ≥0) ×ˢ B))
+    rw [← Measure.prod_restrict] at hNT
+    refine (hNT.integrable_dichotomy hf.comp_snd).1 ?_
+    rw [lintegral_prod _ (hf.comp_snd.eNorm.min aemeasurable_const)]
+    simp only [lintegral_const, Measure.restrict_apply_univ, nnvolume_Ioc]
+    exact ENNReal.mul_lt_top hν ENNReal.coe_lt_top
+  filter_upwards [ae_all_iff.2 hT] with ω hω t
+  obtain ⟨T, hT⟩ := exists_nat_ge t
+  exact (hω T).mono_set (Set.prod_mono (Set.Ioc_subset_Ioc_right hT) subset_rfl)
+
+/-- For a Poisson random measure of intensity `ds ⊗ ν` on `ℝ≥0 × M` and a measurable set `B` of
+marks with `ν B < ∞`, almost surely a function `f` of the marks is integrable on every window
+`(0, t] × B`. -/
+theorem IsPoissonRandomMeasure.ae_forall_integrableOn_Ioc_prod {M : Type*} [MeasurableSpace M]
+    {N : Ω → Measure (ℝ≥0 × M)} {ν : Measure M} [SFinite ν]
+    (hN : IsPoissonRandomMeasure P N (nnvolume.prod ν)) {B : Set M} {f : M → E}
+    (hf : AEStronglyMeasurable f (ν.restrict B)) (hB : MeasurableSet B) (hν : ν B < ∞) :
+    ∀ᵐ ω ∂P, ∀ t : ℝ≥0, IntegrableOn (fun p : ℝ≥0 × M ↦ f p.2) (Set.Ioc 0 t ×ˢ B) (N ω) :=
+  hN.ae_forall_integrableOn_Ioc_prod_of_lintegral_lt_top hB hf
+    ((setLIntegral_mono' hB fun _ _ ↦ min_le_right _ _).trans_lt (by simpa using hν))
 
 end TauCeti.Probability

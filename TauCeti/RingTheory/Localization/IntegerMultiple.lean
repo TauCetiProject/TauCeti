@@ -7,7 +7,7 @@ module
 
 public import Mathlib.RingTheory.Localization.Integer
 public import Mathlib.RingTheory.Ideal.Maps
-public import Mathlib.Data.Matrix.Diagonal
+public import Mathlib.Data.Matrix.Mul
 public import Mathlib.LinearAlgebra.Matrix.Defs
 public import Mathlib.Algebra.Polynomial.Eval.Defs
 import Mathlib.Algebra.Algebra.Tower
@@ -20,7 +20,8 @@ Mathlib's `IsLocalization.finsetIntegerMultiple` simultaneously clears the denom
 finite family in a localization. This file records how those cleared elements map back into the
 localization and the resulting identity between the ideals generated before and after clearing,
 and clears the denominators of the entries of a matrix, or of the coefficients of a finite family
-of polynomials, over the localization.
+of polynomials, over the localization. For a matrix `g` with inverse `h`, it also expresses the
+conjugate `h (1 + b c C) g` through the cleared matrices of `b g` and `c h`.
 
 ## Main results
 
@@ -34,6 +35,8 @@ of polynomials, over the localization.
   localization is killed by some element of the submonoid.
 * `TauCeti.IsLocalization.exists_matrix_map_eq_smul`: some element of the submonoid multiplies a
   matrix over the localization into the image of the matrices over the base ring.
+* `Matrix.map_one_add_mul_mul_eq`: if `b g = A` and `c h = B` have cleared denominators and
+  `h g = 1`, then `h (1 + b c C) g = 1 + B C A` for every matrix `C` over the base ring.
 * `TauCeti.IsLocalization.exists_diagonal_map_eq_smul_diagonal`: some element of the submonoid
   multiplies a diagonal matrix over the localization into the image of a diagonal matrix over the
   base ring, with nonzero entries wherever the original entries are nonzero.
@@ -103,6 +106,20 @@ lemma exists_matrix_map_eq_smul (M : Submonoid A) [IsLocalization M S] {m n : Ty
   refine ⟨b, Matrix.of fun i j ↦ N (i, j), ?_⟩
   ext i j
   rw [Matrix.map_apply, Matrix.of_apply, hN, Matrix.smul_apply]
+
+/-- **Conjugating a congruence matrix after clearing denominators.** If `A` and `B` are matrices
+over `R` mapping to `b g` and `c h`, where `h g = 1`, then `h (1 + b c C) g` is the image of the
+matrix `1 + B C A` for every matrix `C` over `R`. -/
+lemma _root_.Matrix.map_one_add_mul_mul_eq {R K m n : Type*} [CommSemiring R] [Semiring K]
+    [Algebra R K] [Fintype m] [DecidableEq m] [DecidableEq n] {b c : R}
+    {A : Matrix m n R} {B : Matrix n m R} {g : Matrix m n K} {h : Matrix n m K}
+    (hA : A.map (algebraMap R K) = b • g) (hB : B.map (algebraMap R K) = c • h) (hg : h * g = 1)
+    (C : Matrix m m R) :
+    (1 + B * C * A).map (algebraMap R K) =
+      h * (1 + (b * c) • C).map (algebraMap R K) * g := by
+  have hC : ((b * c) • C).map (algebraMap R K) = (b * c) • C.map (algebraMap R K) :=
+    Matrix.map_smul _ _ (by simp [Algebra.smul_def]) C
+  simp [Matrix.map_add, hC, Matrix.mul_add, Matrix.add_mul, hA, hB, hg, smul_smul]
 
 /-- **Clearing the denominators of a diagonal matrix.** Some element of `M` multiplies a diagonal
 matrix over the localization `S` into the image of a diagonal matrix over `A`, whose entries are

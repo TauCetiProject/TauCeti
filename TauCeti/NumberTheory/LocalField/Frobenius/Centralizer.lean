@@ -9,7 +9,7 @@ public import TauCeti.NumberTheory.LocalField.Frobenius.Basic
 public import TauCeti.NumberTheory.LocalField.Unramified.Factorization
 public import TauCeti.LinearAlgebra.End.SemilinearCentralizer
 import Mathlib.LinearAlgebra.FreeModule.Finite.Matrix
-import TauCeti.Algebra.Module.LinearMap.CompHom
+import TauCeti.Algebra.Module.LinearMap.Semilinear.Tower
 
 /-!
 # Frobenius centralizers in an unramified tower
@@ -142,8 +142,8 @@ theorem finrank_semilinearCentralizer_frobeniusIterate_eq_finrank_centralizer_li
   let := Module.addCommMonoidToAddCommGroup L (M := V)
   have := FiniteDimensional.trans K L V
   have := FiniteDimensional.right K M L
-  let u : Module.End K V := φ.toLinearMapOfMapAlgebraMap (σ₀).commutes
-  have hu : ⇑u = φ := LinearMap.coe_toLinearMapOfMapAlgebraMap φ (σ₀).commutes
+  let u : Module.End K V := φ.restrictScalarsₛₗ (σ₀).commutes
+  have hu : ⇑u = φ := LinearMap.coe_restrictScalarsₛₗ (σ₀).commutes φ
   have hb : Bijective φ :=
     ⟨hu ▸ (LinearMap.injective_iff_surjective (f := u)).mpr (hu ▸ hφ), hφ⟩
   have hM (x : L) : (τ₀) x = x → x ∈ (algebraMap M L).range :=

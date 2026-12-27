@@ -5,13 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.Coalgebra.GroupLike
 public import Mathlib.RingTheory.DedekindDomain.Basic
 public import TauCeti.Algebra.HopfAlgebra.Form.BaseChange
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Coproduct
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Specialization
-import TauCeti.Algebra.MonoidAlgebra.Localization
-import TauCeti.Algebra.Polynomial.Laurent.Basic
-import TauCeti.Algebra.Polynomial.Laurent.PrincipalIdealRing
+public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Torus.Specialization
+import TauCeti.Algebra.HopfAlgebra.Form.LaurentPolynomial
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.BaseChange
 import TauCeti.RingTheory.Flat.TorsionFree
 
@@ -50,8 +50,11 @@ cases, for every Cartan datum.
 * `counit_specializedK`, `counit_specializedDividedE`, `counit_specializedDividedF`,
   `counit_specializedToralBinomial`, `counit_specializedSimpleToralBinomial`: the counit on the
   generators of `U_R`.
+* `isGroupLikeElem_specializedK`: `K_y` is group-like in `U_R`.
 * `antipode_specializedK`, `antipode_specializedDividedE`, `antipode_specializedDividedF`,
   `antipode_specializedToralBinomial`: the antipode on generators of `U_R`.
+* `antipode_specializedToralBinomialPow`, `antipode_specializedSimpleToralBinomial`: the antipode on
+  the toral binomials in `v^d`, and on `[Kᵢ; 0 choose m]`.
 * `counit_integralFormBaseChange_tmul`, `antipode_integralFormBaseChange_tmul`: the counit and the
   antipode are the base changes of those of `U_A`.
 
@@ -114,24 +117,10 @@ instance [Module.Flat ℤ[T;T⁻¹] (integralForm D (FractionRing ℤ[T;T⁻¹])
   have : IsIntegralFormTensorSeparated D ℤ[T;T⁻¹] := .of_flat D _ le_rfl
   .of_isScalarTower (R := ℤ[T;T⁻¹]) D R
 
-open scoped AlgebraMonoidAlgebra in
 /-- The condition holds for every `ℚ`-algebra `R`, and every Cartan datum. The map `ℤ[v, v⁻¹] → R`
 factors through the principal ideal domain `ℚ[v, v⁻¹]`. -/
-instance [Algebra ℚ R] : IsIntegralFormTensorSeparated D R := by
-  have hloc : IsLocalization (Algebra.algebraMapSubmonoid ℤ[T;T⁻¹] ℤ⁰) ℚ[T;T⁻¹] :=
-    AddMonoidAlgebra.isLocalization_coefficients ℤ ℤ⁰
-  have hunit (y : Algebra.algebraMapSubmonoid ℤ[T;T⁻¹] ℤ⁰) :
-      IsUnit (algebraMap ℤ[T;T⁻¹] R y) := by
-    obtain ⟨_, n, hn, rfl⟩ := y
-    have : algebraMap ℤ[T;T⁻¹] R (algebraMap ℤ ℤ[T;T⁻¹] n) = algebraMap ℚ R n := by simp
-    simp only [this]
-    exact (IsUnit.mk0 _ (by simpa using nonZeroDivisors.ne_zero hn)).map _
-  let _ : Algebra ℚ[T;T⁻¹] R := (IsLocalization.lift hunit).toAlgebra
-  have : IsScalarTower ℤ[T;T⁻¹] ℚ[T;T⁻¹] R :=
-    .of_algebraMap_eq fun x => (IsLocalization.lift_eq hunit x).symm
-  have : IsIntegralFormTensorSeparated D ℚ[T;T⁻¹] := .of_isDedekindDomain D _
-    (Algebra.algebraMapSubmonoid ℤ[T;T⁻¹] ℤ⁰)
-  exact .of_isScalarTower (R := ℚ[T;T⁻¹]) D R
+instance [Algebra ℚ R] : IsIntegralFormTensorSeparated D R :=
+  .of_rat_algebra (span_integralForm_fractionRing_eq_top D) R
 
 variable [IsIntegralFormTensorSeparated D R]
 
@@ -306,6 +295,21 @@ private theorem antipode_one_tmul_eq {x x' : integralForm D (FractionRing ℤ[T;
   rw [specializedToralBinomial_def, specializedToralBinomial_def]
   exact antipode_one_tmul_eq D R (antipodeLinearEquiv_toralBinomial D _ _ y c m)
 
+/-- `S([K_(d y); c choose m]) = [K_(-d y); c choose m]` in `U_R`, for the toral binomials in the
+parameter `v^d`. -/
+@[simp] theorem antipode_specializedToralBinomialPow (d : ℕ) (y : Y) (c : ℤ) (m : ℕ) :
+    HopfAlgebra.antipode R (specializedToralBinomialPow D R d y c m) =
+      specializedToralBinomialPow D R d (-y) c m := by
+  rw [specializedToralBinomialPow_def, specializedToralBinomialPow_def]
+  exact antipode_one_tmul_eq D R
+    ((antipodeLinearEquiv_toralBinomial D _ _ (d • y) c m).trans (by simp only [smul_neg]))
+
+/-- `S([Kᵢ; 0 choose m]) = [Kᵢ⁻¹; 0 choose m]` in `U_R`, in the parameter `vᵢ`. -/
+@[simp] theorem antipode_specializedSimpleToralBinomial (i : ι) (m : ℕ) :
+    HopfAlgebra.antipode R (specializedSimpleToralBinomial D R i m) =
+      specializedToralBinomialPow D R (D.symmetrizer i) (-D.coroot i) 0 m := by
+  rw [← specializedToralBinomialPow_symmetrizer_coroot, antipode_specializedToralBinomialPow]
+
 /-- `S(Eᵢ^(n)) = (-1)^n vᵢ^(n(n - 1)) Kᵢ^(-n) Eᵢ^(n)` in `U_R`. -/
 theorem antipode_specializedDividedE (i : ι) (n : ℕ) :
     HopfAlgebra.antipode R (specializedDividedE D R i n) =
@@ -350,6 +354,10 @@ private theorem counit_one_tmul_eq {x : integralForm D (FractionRing ℤ[T;T⁻�
 @[simp] theorem counit_specializedK (y : Y) :
     Coalgebra.counit (R := R) (specializedK D R y) = 1 := by
   rw [specializedK_def, counit_one_tmul_eq D R (a := 1) (by simp), map_one]
+
+/-- `K_y` is group-like in `U_R`. -/
+theorem isGroupLikeElem_specializedK (y : Y) : IsGroupLikeElem R (specializedK D R y) :=
+  ⟨counit_specializedK D R y, comul_specializedK D R y⟩
 
 /-- `ε([K_y; c choose m]) = [c choose m]_v` in `U_R`. -/
 @[simp] theorem counit_specializedToralBinomial (y : Y) (c : ℤ) (m : ℕ) :

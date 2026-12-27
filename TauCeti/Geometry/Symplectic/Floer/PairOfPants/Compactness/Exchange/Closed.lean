@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Symplectic.Floer.Compactness.Closed
+public import TauCeti.Geometry.Symplectic.Floer.Compactness.CompactSet
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.AlmostComplex.Manifold.Exchange
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.Exchange
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.Exchange.Limit
@@ -25,7 +25,7 @@ images stay in a compact subset of one symplectic chart.
 
 The compactness theorem over a compact parameter window in a closed manifold,
 `IsNondegenerate.exists_pos_forall_tendsto_tendstoLocallyUniformlyOn_comp_subseq_off_finset` in
-the namespace `TauCeti.SmoothTwoForm` (`TauCeti.Geometry.Symplectic.Floer.Compactness.Closed`),
+the namespace `TauCeti.SmoothTwoForm` (`TauCeti.Geometry.Symplectic.Floer.Compactness.CompactSet`),
 applies once its hypotheses are checked for the family.
 
 * **The data in the charts of `M`.** The perturbations are smooth jointly in the parameter `c`,
@@ -50,8 +50,8 @@ applies once its hypotheses are checked for the family.
   `TauCeti.Floer.contDiffOn_almostComplexInChartAt_almostComplexStructureAt`), and they are tame
   everywhere (`TauCeti.SmoothTwoForm.Compatible.tames_exchangeAlmostComplex`).
 
-As in `TauCeti.Geometry.Symplectic.Floer.Compactness.Closed`, sizes in `M` are measured through an
-injective differentiable map `e : M → F` into a normed space, such as the Whitney embedding of a
+As in `TauCeti.Geometry.Symplectic.Floer.Compactness.CompactSet`, sizes in `M` are measured through
+an injective differentiable map `e : M → F` into a normed space, such as the Whitney embedding of a
 closed manifold, with the structures uniformly tame with respect to `e` and the pushforwards
 through `e` of the Hamiltonian vector fields bounded.
 
@@ -103,18 +103,18 @@ variable {E G M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDim
 namespace IsNondegenerate
 
 omit [I.Boundaryless] [CompactSpace M] in
-/-- Each component `(c, z) ↦ K_c(z)(w)` of the input-exchange family is `C³` jointly in the
-parameter, the point of `S = ℂ ∖ {0, 1}` and the target point, so its Hamiltonian vector field is
-`C²` in every chart, jointly in the parameter. -/
+/-- For `C^(n+1)` Hamiltonians, each component `(c, z) ↦ K_c(z)(w)` of the input-exchange family is
+`C^(n+1)` jointly in the parameter, the point of `S = ℂ ∖ {0, 1}` and the target point, so its
+Hamiltonian vector field is `C^n` in every chart, jointly in the parameter. -/
 theorem contDiffOn_hamiltonianVectorFieldInChartAt_exchangePerturbation
-    (hω : ω.IsNondegenerate) (hH : ∀ q, Periodic (H q) 1)
-    (hHs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 3 (uncurry (H q))) (w : ℂ) (α : M) :
-    ContDiffOn ℝ 2 (ω.hamiltonianVectorFieldInChartAt α
+    (hω : ω.IsNondegenerate) {n : ℕ∞} (hH : ∀ q, Periodic (H q) 1)
+    (hHs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) (n + 1) (uncurry (H q))) (w : ℂ) (α : M) :
+    ContDiffOn ℝ n (ω.hamiltonianVectorFieldInChartAt α
       (uncurry fun c z x ↦ exchangePerturbation H c (equivRealProdCLM.symm z) x w))
       ((univ ×ˢ thricePuncturedSphereReal) ×ˢ (extChartAt I α).target) :=
   hω.contDiffOn_hamiltonianVectorFieldInChartAt
     (fun (p : ℝ × (ℝ × ℝ)) (hp : p ∈ univ ×ˢ thricePuncturedSphereReal) x ↦
-      contMDiffAt_uncurry_exchangePerturbation_apply (n := (2 : ℕ∞) + 1) hH hHs w hp.2 x) α
+      contMDiffAt_uncurry_exchangePerturbation_apply (n := n + 1) hH hHs w hp.2 x) α
 
 /-- **Solutions of the input-exchange family in a closed manifold converge off finitely many
 bubbling points.** Let `ω` be a nondegenerate two-form on a closed manifold `M`, let `H_q` be
@@ -201,9 +201,9 @@ theorem exists_pos_forall_tendsto_tendstoLocallyUniformlyOn_comp_subseq_off_fins
       (Kt := fun c z x ↦ exchangePerturbation H c (equivRealProdCLM.symm z) x Complex.I)
       he he_inj hWS hC hD hCDWS
       (fun α ↦ (hJ α).mono (prod_mono inter_subset_left subset_rfl))
-      (fun α ↦ (hω.contDiffOn_hamiltonianVectorFieldInChartAt_exchangePerturbation hH hHs 1
+      (fun α ↦ (hω.contDiffOn_hamiltonianVectorFieldInChartAt_exchangePerturbation (n := 2) hH hHs 1
         α).mono (prod_mono inter_subset_right subset_rfl))
-      (fun α ↦ (hω.contDiffOn_hamiltonianVectorFieldInChartAt_exchangePerturbation hH hHs
+      (fun α ↦ (hω.contDiffOn_hamiltonianVectorFieldInChartAt_exchangePerturbation (n := 2) hH hHs
         Complex.I α).mono (prod_mono inter_subset_right subset_rfl))
       (fun c hc z hz ↦ hJt c hc z (hDS hz)) hκ hJc hLs hLt
   refine ⟨δ, hδ, fun Ω c u x A hΩ hΩD hcC hu hfl hx hxinf harea htop ↦ ?_⟩

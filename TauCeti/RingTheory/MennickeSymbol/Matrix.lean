@@ -67,8 +67,8 @@ matrices, which Kubota and Bass–Milnor–Serre show to be a homomorphism over 
   by its conjugates under elementary matrices
   (`Ideal.IsMennickeSymbol.map_ofGL_conj_transvectionUnit_mul`).
 * `Ideal.IsMennickeSymbol.map_ofGL_conj_of_mem_elementarySubgroup`,
-  `Ideal.IsMennickeSymbol.map_ofGL_conj_diagonal`: conjugation by elementary and by diagonal
-  matrices of `GL₂(A)` preserves the value of a Mennicke symbol.
+  `Ideal.IsMennickeSymbol.map_ofGL_conj_diagonal`: conjugation by elementary and diagonal matrices
+  of `GL₂(A)` preserves the value of a Mennicke symbol.
 * `Ideal.IsMennickeSymbol.map_ofGL_eq_of_orientedRel`: a Mennicke symbol takes equal values on
   matrices in oriented relation.
 * `Ideal.IsMennickeSymbol.map_ofGL_eq_of_row_one`: over a Dedekind domain, the value on

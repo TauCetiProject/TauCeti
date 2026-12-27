@@ -42,6 +42,8 @@ by `AddMonoidAlgebra.toMultiplicativeAlgEquiv`.
   characters `G →* Aˣ`.
 * `TauCeti.DiagonalizableGroup.pointsMulEquiv`: the same equivalence as a multiplicative
   equivalence from the convolution group of points to the character group.
+* `TauCeti.DiagonalizableGroup.pointsMulEquiv_toConv_id_apply_coe`: for commutative `X`, the
+  identity point of `D(X)` is the universal character `w ↦ single w 1`.
 * `TauCeti.DiagonalizableGroup.charOfPoint_ofAdd_one`: the bridge from the
   `G = Multiplicative ℤ` specialization to the Laurent evaluation equivalence
   `TauCeti.laurentEvalEquiv`.
@@ -169,6 +171,26 @@ theorem pointsMulEquiv_apply (f : WithConv (MonoidAlgebra R G →ₐ[R] A)) :
     pointsMulEquiv (R := R) (A := A) (G := G) f = charOfPoint f.ofConv :=
   rfl
 
+/-- The character read off from the unit of the convolution group of points is trivial. -/
+@[simp]
+theorem charOfPoint_convOne :
+    charOfPoint (1 : WithConv (MonoidAlgebra R G →ₐ[R] A)).ofConv = 1 := by
+  rw [← pointsMulEquiv_apply, map_one]
+
+/-- Reading off characters turns the convolution inverse of a point into the pointwise inverse of
+its character. -/
+@[simp]
+theorem charOfPoint_convInv (f : WithConv (MonoidAlgebra R G →ₐ[R] A)) :
+    charOfPoint f⁻¹.ofConv = (charOfPoint f.ofConv)⁻¹ := by
+  simp only [← pointsMulEquiv_apply, map_inv]
+
+/-- Reading off characters turns the convolution powers of a point into the pointwise powers of its
+character. -/
+@[simp]
+theorem charOfPoint_convPow (f : WithConv (MonoidAlgebra R G →ₐ[R] A)) (n : ℕ) :
+    charOfPoint (f ^ n).ofConv = charOfPoint f.ofConv ^ n := by
+  simp only [← pointsMulEquiv_apply, map_pow]
+
 /-- The multiplicative point equivalence is natural in the value algebra. -/
 theorem pointsMulEquiv_mapValue (φ : A →ₐ[R] B)
     (f : WithConv (MonoidAlgebra R G →ₐ[R] A)) :
@@ -183,6 +205,14 @@ theorem pointsMulEquiv_mapValue (φ : A →ₐ[R] B)
 theorem pointsMulEquiv_symm_apply (χ : G →* Aˣ) :
     (pointsMulEquiv (R := R) (A := A) (G := G)).symm χ = toConv (point χ) :=
   rfl
+
+/-- **The universal character**: the identity point of `D(X)` with values in `R[X]` is the
+character sending `w` to the monomial `single w 1`. It is not tagged `@[simp]`, since
+`pointsMulEquiv_apply`, `charOfPoint_apply_coe` and `AlgHom.id_apply` already reduce it. -/
+theorem pointsMulEquiv_toConv_id_apply_coe {X : Type*} [CommGroup X] (w : X) :
+    ((pointsMulEquiv (toConv (AlgHom.id R (MonoidAlgebra R X))) w :
+        (MonoidAlgebra R X)ˣ) : MonoidAlgebra R X) = MonoidAlgebra.single w 1 := by
+  rw [pointsMulEquiv_apply, charOfPoint_apply_coe, ofConv_toConv, AlgHom.id_apply]
 
 /-! ### The multiplicative group `𝔾ₘ` as `D(Multiplicative ℤ)`
 

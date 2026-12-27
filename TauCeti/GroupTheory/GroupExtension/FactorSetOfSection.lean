@@ -68,6 +68,8 @@ bookkeeping (`TauCeti.GroupExtension.factorSetFun`, `TauCeti.GroupExtension.norm
 * `GroupExtension.Section.inl_mul_section_mul_inl_mul_section`: the multiplication of an
   extension with an arbitrary kernel in the coordinates `inl m * σ g` of a section, twisted by
   conjugation by the section and by its factor set.
+* `GroupExtension.Section.conjAct_mul_conjAct`: conjugation by a section is multiplicative up to
+  conjugation by its factor set.
 * `TauCeti.GroupExtension.factorSetToGroupExtensionEquiv`: the extension is equivalent to the
   twisted product built from its factor set, and `TauCeti.GroupExtension.exists_factorSet` is the
   resulting existence statement for an arbitrary extension with abelian kernel.
@@ -77,6 +79,8 @@ bookkeeping (`TauCeti.GroupExtension.factorSetFun`, `TauCeti.GroupExtension.norm
   differ by a multiplicative `2`-coboundary.
 * `GroupExtension.factorSetFun_pullbackSectionComap`: the factor set of the section that a pullback
   gets along a homomorphism `f` is the original factor set, read along `f`.
+* `GroupExtension.Section.map_inl_factorSetFun`: a map of extensions that carries one section to
+  another carries the factor set of the first to that of the second.
 * `GroupExtension.Section.map_inl_factorSetFun_of_le_center`: a map of extensions into a central
   extension carries the factor set of a section to that of a target section, up to a coboundary.
 
@@ -112,10 +116,8 @@ theorem conjAct_inl (m : M) : S.conjAct (S.inl m) = 1 := by
 quotient. -/
 theorem conjAct_eq_of_rightHom_eq {e e' : E} (h : S.rightHom e = S.rightHom e') :
     S.conjAct e = S.conjAct e' := by
-  obtain ⟨m, hm⟩ : e * e'⁻¹ ∈ S.inl.range := by
-    rw [S.range_inl_eq_ker_rightHom, MonoidHom.mem_ker, map_mul, map_inv, h, mul_inv_cancel]
-  have he : e = S.inl m * e' := by rw [hm, inv_mul_cancel_right]
-  rw [he, map_mul, conjAct_inl, one_mul]
+  obtain ⟨m, rfl⟩ := S.exists_eq_inl_mul_of_rightHom_eq h
+  rw [map_mul, conjAct_inl, one_mul]
 
 /-- **The action of `G` on an abelian kernel.** Conjugation in `E` descends along the projection
 to `G` because it is trivial on the kernel, so any section presents it as a homomorphism
@@ -181,11 +183,27 @@ theorem inl_factorSetFun (σ : S.Section) (g h : G) :
     S.inl (factorSetFun σ (g, h)) = σ g * σ h * (σ (g * h))⁻¹ :=
   MonoidHom.apply_ofInjective_symm S.inl_injective _
 
+/-- The kernel inclusion sends the factor of a section at the pair of identities to the value of
+the section at the identity. -/
+theorem inl_factorSetFun_one_one (σ : S.Section) : S.inl (factorSetFun σ (1, 1)) = σ 1 := by
+  simp
+
 /-- **The factor set measures the failure of a section to be a homomorphism.** This matches the
 convention of `TauCeti.FactorSet.canonicalSection_mul`. -/
 theorem section_mul (σ : S.Section) (g h : G) :
     (σ g : E) * σ h = S.inl (factorSetFun σ (g, h)) * σ (g * h) := by
   rw [inl_factorSetFun, inv_mul_cancel_right]
+
+/-- **A map of extensions that carries one section to another carries their factor sets to each
+other.** Let `φ : E →* E'` map a section `σ` of `S` to a section `σ'` of `S'` over a homomorphism
+`β` of the quotients: `φ (σ g) = σ' (β g)`. Then `φ` sends the factor `f(g, h)` of `σ` to the
+factor `f'(β g, β h)` of `σ'`. Neither section need be normalized, and no abelian-kernel
+hypothesis is required. -/
+theorem _root_.GroupExtension.Section.map_inl_factorSetFun {M' E' G' : Type*} [Group M']
+    [Group E'] [Group G'] {S' : GroupExtension M' E' G'} (σ : S.Section) (σ' : S'.Section)
+    (φ : E →* E') (β : G →* G') (hσ : ∀ g, φ (σ g) = σ' (β g)) (g h : G) :
+    φ (S.inl (factorSetFun σ (g, h))) = S'.inl (factorSetFun σ' (β g, β h)) := by
+  simp only [inl_factorSetFun, map_mul, map_inv, hσ]
 
 /-- **Multiplication in the coordinates of a section.** Writing the elements of an extension as
 `S.inl m * σ g`, the product of two of them has kernel coordinate twisted by conjugation by the
@@ -221,6 +239,17 @@ theorem _root_.GroupExtension.Section.factorSetFun_mul (σ : S.Section) (g h j :
   apply S.inl_injective
   simp only [map_mul, GroupExtension.inl_conjAct_comm, inl_factorSetFun]
   simp [mul_assoc]
+
+/-- **Conjugation by a section is multiplicative up to an inner automorphism**, namely conjugation
+by the section factor. No abelian-kernel hypothesis is required. -/
+theorem _root_.GroupExtension.Section.conjAct_mul_conjAct (σ : S.Section) (g h : G) :
+    S.conjAct (σ g) * S.conjAct (σ h) =
+      MulAut.conj (factorSetFun σ (g, h)) * S.conjAct (σ (g * h)) := by
+  ext m
+  apply S.inl_injective
+  simp only [MulAut.mul_apply, GroupExtension.inl_conjAct_comm, MulAut.conj_apply, map_mul, map_inv,
+    inl_factorSetFun]
+  group
 
 /-- For a central extension the section factors satisfy the cocycle law of the trivial action:
 `α(g, h) α(gh, j) = α(h, j) α(g, hj)`. -/
@@ -269,14 +298,15 @@ theorem factorSet_monoidHomComp {N : Type*} [CommGroup N] [MulDistribMulAction G
     (hinl : φ.comp S.inl = S'.inl.comp f.toMonoidHom) (hright : S'.rightHom.comp φ = S.rightHom) :
     factorSet (σ.monoidHomComp φ hright) (by rw [σ.monoidHomComp_apply, hσ, map_one]) hact' =
       (factorSet σ hσ hact).map f := by
-  -- The two factor sets agree after the injective inclusion of the kernel into `E'`, where both
-  -- read `φ (σ g) * φ (σ h) * (φ (σ (g * h)))⁻¹`.
+  -- The two factor sets agree after the injective inclusion of the kernel into `E'`, since `φ`
+  -- carries `σ` to the transported section.
   ext ⟨g, h⟩
   refine S'.inl_injective ?_
   have key : S'.inl (f (factorSet σ hσ hact (g, h))) = φ (S.inl (factorSet σ hσ hact (g, h))) :=
     (DFunLike.congr_fun hinl _).symm
-  rw [inl_factorSet, FactorSet.map_apply, key, inl_factorSet, map_mul φ, map_mul φ, map_inv φ]
-  simp only [GroupExtension.Section.monoidHomComp_apply]
+  rw [FactorSet.map_apply, key, coe_factorSet, coe_factorSet,
+    σ.map_inl_factorSetFun (σ.monoidHomComp φ hright) φ (MonoidHom.id G)
+      (fun g ↦ (σ.monoidHomComp_apply φ hright g).symm), MonoidHom.id_apply, MonoidHom.id_apply]
 
 end FactorSet
 

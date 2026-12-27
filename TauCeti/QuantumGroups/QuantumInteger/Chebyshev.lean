@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Star.SelfAdjoint
 public import TauCeti.RingTheory.Polynomial.Chebyshev.Divisibility
+import TauCeti.Data.Nat.Factorial.NatCast
 
 /-!
 # Quantum integers at a loop parameter
@@ -166,6 +167,13 @@ theorem qInt_neg_two_left (n : ℕ) : qInt R (-2) n = (-1) ^ (n + 1) * n := by
   rcases n with _ | n
   · simp
   · simp [qInt_def, pow_succ]
+
+/-- At the loop parameter `δ = -2` the quantum integers `[1], …, [n]` are units if `n !` is. -/
+theorem isUnit_qInt_neg_two_of_isUnit_factorial {n j : ℕ} (hn : IsUnit (n.factorial : R))
+    (hj : j ∈ Finset.Icc 1 n) : IsUnit (qInt R (-2) j) := by
+  obtain ⟨h1, h2⟩ := Finset.mem_Icc.mp hj
+  rw [qInt_neg_two_left]
+  exact (isUnit_one.neg.pow _).mul (hn.natCast_of_natCast_factorial h1 h2)
 
 /-- If `δ * δ = 3`, as at `δ = √3 = 2 cos (π / 6)`, then `[3] = 2`. -/
 theorem qInt_three_of_mul_self_eq_three {δ : R} (h : δ * δ = 3) : qInt R δ 3 = 2 := by
