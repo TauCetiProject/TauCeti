@@ -114,8 +114,8 @@ theorem normalIncidenceSign_of_comp_left_eq (h : v ∘ f = g) (hv : ContMDiff I'
   -- `Φ ∘ Φ⁻¹ ∘ s = s`, and the differential of the identity is the identity.
   have hs' : (fun y ↦ Φ y ((Φ y).symm (s y))) = s := funext fun y ↦ (Φ y).apply_symm_apply (s y)
   have hφ : mfderiv 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) φ y w = w := by
-    rw [show (φ : S → S) = _root_.id from Diffeomorph.coe_refl .., mfderiv_id]
-    rfl
+    rw [show (φ : S → S) = _root_.id from Diffeomorph.coe_refl .., mfderiv_id,
+      ContinuousLinearMap.id_apply]
   exact hD.symm.trans ((congrArg (fun t ↦ g.normalCauchyRiemannOperator P' hn
     (ofComplexManifold ℂ S) K hdim' hK t y w) hs').trans (congrArg _ hφ.symm))
 

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Manifold.SmoothEmbedding.Diffeomorph
 public import TauCeti.Geometry.Symplectic.Manifold.EmbeddedCurve.IncidenceSign
 public import TauCeti.Geometry.Symplectic.Manifold.EmbeddedCurve.TorusLabel
 import TauCeti.Geometry.Manifold.Diffeomorph.Regularity
@@ -97,6 +98,8 @@ theorem homologyClass_map :
     DFunLike.coe_injective
       (((C.map v hv).coe_toContinuousMap.trans (C.toFun_map v hv)).trans hcomp.symm)
   rw [homologyClass_def, homologyClass_def, ← HomologicalOrientation.mapFundamentalClass_comp]
+  -- The two sides push forward the fundamental classes of the surfaces `(C.map v hv).carrier` and
+  -- `C.carrier`, which agree only by unfolding `map`, so `h` is applied as a term, not by `rw`.
   exact congrArg _ h
 
 end EmbeddedPseudoholomorphicCurve
@@ -140,14 +143,28 @@ variable {E H : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensio
   [TopologicalSpace X] [T2Space X] [ChartedSpace H X] [IsManifold I ∞ X]
   [TopologicalSpace X'] [T2Space X'] [ChartedSpace H X'] [IsManifold I ∞ X']
   {J : SmoothAlmostComplexStructure I X} {K : SmoothAlmostComplexStructure I X'}
-  [RiemannianBundle (fun y : X ↦ TangentSpace I y)]
-  [IsContMDiffRiemannianBundle I ∞ E (fun y : X ↦ TangentSpace I y)]
-  [RiemannianBundle (fun y : X' ↦ TangentSpace I y)]
-  [IsContMDiffRiemannianBundle I ∞ E (fun y : X' ↦ TangentSpace I y)]
   {ι : Type*} [Finite ι] {v : X ≃ₘ⟮I, I⟯ X'}
 
 /-- The complex line `ℂ` is the model fibre of the normal bundle of a curve. -/
 local instance : Fact (finrank ℝ ℂ = 2 * finrank ℂ ℂ) := ⟨by simp⟩
+
+/-- The smooth embedding of the image of `C` under `v` is the smooth embedding of `C` transported
+by `v`. -/
+@[simp]
+theorem EmbeddedPseudoholomorphicCurve.toSmoothEmbedding_map (C : EmbeddedPseudoholomorphicCurve J)
+    (hv : IsPseudoholomorphic J K v) :
+    (C.map v hv).toSmoothEmbedding = C.toSmoothEmbedding.transDiffeomorph v :=
+  -- The two embeddings are defined on `(C.map v hv).carrier` and on `C.carrier`, which agree only
+  -- by unfolding `map`, so `rw [SmoothEmbedding.coe_transDiffeomorph]` does not apply and the
+  -- coercion lemmas are chained as terms.
+  DFunLike.coe_injective (((C.map v hv).coe_toSmoothEmbedding.trans (C.toFun_map v hv)).trans
+    ((congrArg (v ∘ ·) C.coe_toSmoothEmbedding.symm).trans
+      (SmoothEmbedding.coe_transDiffeomorph _ _).symm))
+
+variable [RiemannianBundle (fun y : X ↦ TangentSpace I y)]
+  [IsContMDiffRiemannianBundle I ∞ E (fun y : X ↦ TangentSpace I y)]
+  [RiemannianBundle (fun y : X' ↦ TangentSpace I y)]
+  [IsContMDiffRiemannianBundle I ∞ E (fun y : X' ↦ TangentSpace I y)]
 
 /-- **The incidence sign of an embedded curve is invariant under pseudoholomorphic
 diffeomorphisms**: the signs of `u` and `v ∘ u` through the same parameters agree. -/
@@ -155,10 +172,14 @@ diffeomorphisms**: the signs of `u` and `v ∘ u` through the same parameters ag
 theorem EmbeddedPseudoholomorphicCurve.incidenceSign_map (C : EmbeddedPseudoholomorphicCurve J)
     (hv : IsPseudoholomorphic J K v) (hE : finrank ℝ E = 4) (x : ι → C.carrier) :
     (C.map v hv).incidenceSign hE x = C.incidenceSign hE x := by
+  -- The sign on the left is formed over `(C.map v hv).carrier` and the one on the right over
+  -- `C.carrier`, which agree only by unfolding `map`: the parameters `x` of `C` are read as
+  -- parameters of `C.map v hv`. So `rw [incidenceSign_def]` cannot unfold the left sign (its motive
+  -- is not type correct), and the two definitions are chained as terms.
   refine ((C.map v hv).incidenceSign_def hE x).trans (.trans ?_ (C.incidenceSign_def hE x).symm)
   exact SmoothEmbedding.normalIncidenceSign_of_comp_left_eq (f := C.toSmoothEmbedding)
     (g := (C.map v hv).toSmoothEmbedding) _ _ _ _ _
-    ((congrArg (v ∘ ·) C.coe_toSmoothEmbedding).trans (C.map v hv).coe_toSmoothEmbedding.symm)
+    (by rw [toSmoothEmbedding_map, SmoothEmbedding.coe_transDiffeomorph])
     v.contMDiff
     (fun _ ↦ v.isInvertible_mfderiv (by simp)) hv _ _ x
 

@@ -144,6 +144,48 @@ theorem fiberEquiv_normalEquivOfComp (x : M)
   exact (Bundle.ContinuousComplexStructure.fiberEquiv_fiberEquivOfIntertwines (JN) (KN)
     (f := fun x ↦ x) _ _ x w).trans (normalSpaceEquivOfComp_apply f g hn hn' h (hvi x) _)
 
+/-- The normal map `N_f x → N_g x` induced by the differential of `v` undoes the inverse of the
+isomorphism `N_f x ≃ N_g x`. -/
+theorem normalMap_fiberEquiv_normalEquivOfComp_symm (x : M)
+    (w : letI := g.normalSpaceFiberBundle hn' hdim'
+      letI := g.normalSpaceVectorBundle hn' hdim'
+      (KN).Fiber x) :
+    letI := f.normalSpaceFiberBundle hn hdim
+    letI := f.normalSpaceVectorBundle hn hdim
+    letI := g.normalSpaceFiberBundle hn' hdim'
+    letI := g.normalSpaceVectorBundle hn' hdim'
+    f.normalMap g (u := fun x ↦ x) hn hn' (.of_eq h)
+        ((JN).fiberEquiv x ((normalEquivOfComp hn hn' hdim hdim' hJ hK h hvi hvJ x).symm w)) =
+      (KN).fiberEquiv x w := by
+  let := f.normalSpaceFiberBundle hn hdim
+  let := f.normalSpaceVectorBundle hn hdim
+  let := g.normalSpaceFiberBundle hn' hdim'
+  let := g.normalSpaceVectorBundle hn' hdim'
+  exact (fiberEquiv_normalEquivOfComp hn hn' hdim hdim' hJ hK h hvi hvJ x _).symm.trans
+    (congrArg ((KN).fiberEquiv x)
+      ((normalEquivOfComp hn hn' hdim hdim' hJ hK h hvi hvJ x).apply_symm_apply w))
+
+/-- Read in the real normal spaces, the inverse isomorphism `N_g x ≃ N_f x` is the inverse of the
+normal map induced by the differential of `v`. -/
+@[simp]
+theorem fiberEquiv_normalEquivOfComp_symm (x : M)
+    (w : letI := g.normalSpaceFiberBundle hn' hdim'
+      letI := g.normalSpaceVectorBundle hn' hdim'
+      (KN).Fiber x) :
+    letI := f.normalSpaceFiberBundle hn hdim
+    letI := f.normalSpaceVectorBundle hn hdim
+    letI := g.normalSpaceFiberBundle hn' hdim'
+    letI := g.normalSpaceVectorBundle hn' hdim'
+    (JN).fiberEquiv x ((normalEquivOfComp hn hn' hdim hdim' hJ hK h hvi hvJ x).symm w) =
+      (f.normalSpaceEquivOfComp g hn hn' h x (hvi x)).symm ((KN).fiberEquiv x w) := by
+  let := f.normalSpaceFiberBundle hn hdim
+  let := f.normalSpaceVectorBundle hn hdim
+  let := g.normalSpaceFiberBundle hn' hdim'
+  let := g.normalSpaceVectorBundle hn' hdim'
+  refine (ContinuousLinearEquiv.eq_symm_apply _).2 ?_
+  exact (normalSpaceEquivOfComp_apply f g hn hn' h (hvi x) _).trans
+    (normalMap_fiberEquiv_normalEquivOfComp_symm hn hn' hdim hdim' hJ hK h hvi hvJ x w)
+
 section Smooth
 
 variable {m : ℕ∞ω} [ENat.LEInfty m] (hm : m + 1 ≤ n) (hm' : m + 1 ≤ n')
