@@ -9,7 +9,6 @@ public import Mathlib.RingTheory.RingHom.Etale
 public import TauCeti.RingTheory.Huber.ModuleTopology.FiniteAlgebra
 public import TauCeti.RingTheory.Huber.Pair
 import Mathlib.Topology.Algebra.Algebra
-import TauCeti.RingTheory.IntegralClosure.IntegrallyClosed
 
 /-!
 # The Huber pair of a finite algebra
@@ -82,20 +81,8 @@ natural topology as an `A`-module, every ring map `ψ : B → D` that restricts 
 continuous. -/
 theorem Hom.continuous_of_isModuleTopology [Algebra A B] [TopologicalSpace B]
     [IsModuleTopology A B] (χ : Hom S V) (ψ : B →+* D)
-    (hψ : ψ.comp (algebraMap A B) = χ.toRingHom) : Continuous ψ := by
-  let _ : Algebra A D := χ.toRingHom.toAlgebra
-  have : ContinuousSMul A D := continuousSMul_of_algebraMap A D χ.continuous_toRingHom
-  let f : B →ₐ[A] D := { ψ with commutes' := RingHom.congr_fun hψ }
-  exact IsModuleTopology.continuous_of_linearMap f.toLinearMap
-
-/-- If `χ : (A, A⁺) → (D, D⁺)` is a morphism of Huber pairs and `ψ ∘ g = χ` for ring maps
-`g : A → B` and `ψ : B → D`, then `ψ` sends the elements of `B` that are integral over `g(A⁺)` into
-`D⁺`, because `D⁺` is integrally closed in `D`. -/
-theorem Hom.map_mem_plus_of_isIntegral (χ : Hom S V) {g : A →+* B} (ψ : B →+* D)
-    (hψ : ψ.comp g = χ.toRingHom) {b : B} (hb : IsIntegral (S.plus.map g) b) : ψ b ∈ V.plus := by
-  refine χ.mem_plus_of_isIntegral (hb.map_of_comp_eq (ψ.restrict _ _ ?_) ψ rfl)
-  rintro _ ⟨a, ha, rfl⟩
-  exact ⟨a, ha, (RingHom.congr_fun hψ a).symm⟩
+    (hψ : ψ.comp (algebraMap A B) = χ.toRingHom) : Continuous ψ :=
+  IsModuleTopology.continuous_of_ringHom (R := A) ψ (hψ ▸ χ.continuous_toRingHom)
 
 end Under
 
