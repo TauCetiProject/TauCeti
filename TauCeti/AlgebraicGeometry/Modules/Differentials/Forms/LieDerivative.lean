@@ -78,8 +78,7 @@ private lemma map_affineLie {V U : X.affineOpens} (hVU : V.val ≤ U.val)
   rw [DeRham.coe_pullback, coe_affineLie, coe_affineLie, DeRham.coe_pullback]
   refine Derivation.map_deRhamLieDeriv _ (hD U) (hD V) (fun a ↦ ?_) ω.val
   have h (b : Γ(X, U)) : algebraMap Γ(X, U) Γ(X, V) b = X.presheaf.map (homOfLE hVU).op b := by
-    simp only [RingHom.algebraMap_toAlgebra, Scheme.Hom.appLE, Scheme.Hom.id_app]
-    exact ConcreteCategory.congr_hom (Category.id_comp (X.presheaf.map (homOfLE hVU).op)) b
+    simp only [RingHom.algebraMap_toAlgebra, Scheme.Hom.id_appLE]
   rw [IsScalarTower.coe_toAlgHom', h, h]
   exact (D.app_map (homOfLE hVU) a).symm
 
@@ -114,6 +113,7 @@ def lieDerivative : (differentialForms R (X ↘ Spec (.of R)) p).presheaf ⟶
 
 /-- Over an affine open `U`, the Lie derivative along `D` is the Lie derivative of algebraic
 differential forms along the derivation `D_U`. -/
+@[simp]
 theorem lieDerivative_app_differentialFormsSectionsEquiv (U : X.affineOpens)
     (ω : DeRham.Forms R Γ(X, U) p) :
     (D.lieDerivative hD p).app (op U.val) (differentialFormsSectionsEquiv R X U p ω) =
@@ -123,14 +123,5 @@ theorem lieDerivative_app_differentialFormsSectionsEquiv (U : X.affineOpens)
   rw [TopCat.Sheaf.extend_hom_app _ ⟨_, _⟩ X.isBasis_range_affineOpens]
   exact congrArg (fun x ↦ differentialFormsSectionsEquiv R X U p (D.affineLie hD p U x))
     ((differentialFormsSectionsEquiv R X U p).symm_apply_apply ω)
-
-/-- The Lie derivative of forms commutes with restriction to smaller opens. -/
-theorem map_lieDerivative_app {V W : X.Opens} (hVW : V ≤ W)
-    (ω : Γ(differentialForms R (X ↘ Spec (.of R)) p, W)) :
-    (differentialForms R (X ↘ Spec (.of R)) p).presheaf.map (homOfLE hVW).op
-        ((D.lieDerivative hD p).app (op W) ω) =
-      (D.lieDerivative hD p).app (op V)
-        ((differentialForms R (X ↘ Spec (.of R)) p).presheaf.map (homOfLE hVW).op ω) :=
-  ((D.lieDerivative hD p).naturality_apply (homOfLE hVW).op ω).symm
 
 end AlgebraicGeometry.Scheme.VectorField
