@@ -12,10 +12,10 @@ import Mathlib.CategoryTheory.Comma.CardinalArrow
 # Finite diagrams of line bundles over inverse limits
 
 A diagram of line bundles of finite shape on a cofiltered limit of schemes with affine
-transition maps descends to one stage, if some stage is quasi-compact and quasi-separated. The comparison is a natural isomorphism:
-it remembers the specified morphisms, not just the classes of the line bundles. In
-particular a diagram of isomorphisms indexed by a finite groupoid descends with its
-inverse maps and their identities.
+transition maps descends to one stage, if some stage is quasi-compact and quasi-separated.
+The comparison is a natural isomorphism: it remembers the specified morphisms, not just the
+classes of the line bundles. In particular a diagram of isomorphisms indexed by a finite
+groupoid descends with its inverse maps and their identities.
 
 This is the finite diagram argument of the Stacks Project, Lemma 32.10.2 (01ZR),
 applied to line bundles. We use the object, morphism and equality results of
@@ -68,7 +68,8 @@ variable {I : Type u} [SmallCategory I] [IsCofiltered I] {F : I ⥤ Scheme.{u}}
 /-- A finite family of morphisms between line bundles pulled back from a fixed quasi-compact
 quasi-separated stage comes from one common refinement, via the canonical pullback comparisons. -/
 theorem exists_forall_pullback_map_eq_of_invertibleSheaf (hc : IsLimit c) {i : I}
-    [CompactSpace (F.obj i)] [QuasiSeparatedSpace (F.obj i)] {A : Type*} [Finite A] (L M : A → InvertibleSheaf (F.obj i))
+    [CompactSpace (F.obj i)] [QuasiSeparatedSpace (F.obj i)] {A : Type*} [Finite A]
+    (L M : A → InvertibleSheaf (F.obj i))
     (a : ∀ x, (PB (c.π.app i)).obj (L x) ⟶ (PB (c.π.app i)).obj (M x)) :
     ∃ (j : I) (f : j ⟶ i) (b : ∀ x, (PB (F.map f)).obj (L x) ⟶ (PB (F.map f)).obj (M x)),
       ∀ x, (PB (c.π.app j)).map (b x) ≫ (pullbackCompIsoOfEq (c.w f)).hom.app (M x) =
@@ -82,10 +83,11 @@ theorem exists_forall_pullback_map_eq_of_invertibleSheaf (hc : IsLimit c) {i : I
     ((Iso.inv_comp_eq ((pullbackCompIsoOfEq (c.w (f x))).app (L x))).1
       ((pullbackCompIsoOfEq_conj_eq_iff (c.w (f x)) (b x) (a x)).2 (hb x)))
 
-/-- A finite family of specified isomorphisms between pullbacks of line bundles on
-one quasi-compact quasi-separated stage descends to isomorphisms on a common refinement of that stage. -/
+/-- A finite family of specified isomorphisms between pullbacks of line bundles on one quasi-compact
+quasi-separated stage descends to isomorphisms on a common refinement of that stage. -/
 theorem exists_forall_pullback_mapIso_eq_of_invertibleSheaf (hc : IsLimit c) {i : I}
-    [CompactSpace (F.obj i)] [QuasiSeparatedSpace (F.obj i)] {A : Type*} [Finite A] (L M : A → InvertibleSheaf (F.obj i))
+    [CompactSpace (F.obj i)] [QuasiSeparatedSpace (F.obj i)] {A : Type*} [Finite A]
+    (L M : A → InvertibleSheaf (F.obj i))
     (a : ∀ x, (PB (c.π.app i)).obj (L x) ≅ (PB (c.π.app i)).obj (M x)) :
     ∃ (j : I) (f : j ⟶ i) (b : ∀ x, (PB (F.map f)).obj (L x) ≅ (PB (F.map f)).obj (M x)),
       ∀ x, (PB (c.π.app j)).mapIso (b x) ≪≫ (pullbackCompIsoOfEq (c.w f)).app (M x) =
@@ -189,7 +191,8 @@ maps descends up to natural isomorphism to a single stage over a given quasi-com
 quasi-separated stage `F.obj i₀`. -/
 theorem exists_pullback_diagram_iso_of_invertibleSheaf (hc : IsLimit c) (i₀ : I)
     [CompactSpace (F.obj i₀)] [QuasiSeparatedSpace (F.obj i₀)] (D : J ⥤ InvertibleSheaf c.pt) :
-    ∃ (i : I) (_ : i ⟶ i₀) (E : J ⥤ InvertibleSheaf (F.obj i)), Nonempty (E ⋙ PB (c.π.app i) ≅ D) := by
+    ∃ (i : I) (_ : i ⟶ i₀) (E : J ⥤ InvertibleSheaf (F.obj i)),
+      Nonempty (E ⋙ PB (c.π.app i) ≅ D) := by
   obtain ⟨i, t, M, b, e, he⟩ := hc.exists_diagram_maps i₀ D
   have : CompactSpace (F.obj i) := QuasiCompact.compactSpace_of_compactSpace (F.map t)
   have hid (x : J) : (PB (c.π.app i)).map (b (𝟙 x)) = (PB (c.π.app i)).map (𝟙 (M x)) := by
