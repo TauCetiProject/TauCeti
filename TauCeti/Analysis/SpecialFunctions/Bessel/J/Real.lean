@@ -11,6 +11,7 @@ public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.Analysis.SpecialFunctions.Bessel.Basic
 import TauCeti.Analysis.SpecialFunctions.Bessel.HalfOrder
 import TauCeti.Analysis.SpecialFunctions.Bessel.Rotation
+import TauCeti.Analysis.SpecialFunctions.Pow.TwoDivPi
 import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Basic
 
 /-!
@@ -102,8 +103,9 @@ theorem besselJ_one_half (x : ℝ) : besselJ (1 / 2) x = √(2 / (π * x)) * sin
     rw [ofReal_besselJ _ hx]
     have h := Complex.besselJ_one_half (z := x)
       (by simp [Complex.arg_ofReal_of_nonneg hx, pi_ne_zero.symm])
-    rw [sqrt_eq_rpow, Complex.ofReal_mul, Complex.ofReal_cpow (by positivity)]
-    push_cast
+    rw [Complex.two_div_pi_mul_ofReal_cpow_one_half hx] at h
+    rw [Complex.ofReal_div, Complex.ofReal_one, Complex.ofReal_ofNat, Complex.ofReal_mul,
+      Complex.ofReal_sin]
     exact h
 
 /-- The recurrence `J_{ν−1}(x) + J_{ν+1}(x) = (2ν / x) J_ν(x)` for `x ≠ 0` (DLMF 10.6.1). -/
