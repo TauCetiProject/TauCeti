@@ -20,13 +20,14 @@ order. At every point, the tangent-bundle trivialization of an open submanifold 
 vectors as the ambient one does
 (`TauCeti.Manifold.trivializationAt_tangentSpace_opens_eq`). So a map into the tangent
 bundle of an open submanifold is `C^n` exactly when it is as a map into the ambient tangent
-bundle (`TauCeti.Manifold.contMDiffAt_tangentBundle_opens_iff`), and the same holds for native Hom
+bundle, even within a set (`TauCeti.Manifold.contMDiffWithinAt_tangentBundle_opens_iff`).
+This also holds at a point (`TauCeti.Manifold.contMDiffAt_tangentBundle_opens_iff`), for native Hom
 sections restricted to open products and for restricted vector fields
 (`TauCeti.Manifold.contMDiffAt_restrictOpen_vectorField`,
 `TauCeti.Manifold.contMDiff_restrictOpen_vectorField`).
 The time-dependent version
-(`ContMDiffOn.contMDiff_timeDependentField_opens`) only needs joint regularity over the open
-submanifold. Conversely one can check joint regularity locally on open submanifolds
+(`ContMDiffOn.contMDiffOn_timeDependentField_opens`) only needs joint regularity over the open
+submanifold and the chosen times. Conversely, joint regularity can be checked on open submanifolds
 (`TauCeti.contMDiffAt_timeDependentField_of_opens`). Likewise a field of linear maps between
 tangent spaces along two maps, regular on the tangent bundle pulled back along the first, stays
 regular when both maps are read as maps into open submanifolds
@@ -60,20 +61,28 @@ section RestrictOpenSection
 
 /-! ### Sections of the tangent bundle over open submanifolds -/
 
-/-- **Regularity of restrictions to open submanifolds.** A map `q ↦ (g q, V q)` into the tangent
-bundle of an open submanifold `U` is `C^n` at a point exactly when the same map into the tangent
-bundle of the ambient manifold is: the tangent spaces of `U` and `M` are the same, and so are
-their trivializations near every point. -/
+/-- A map into the tangent bundle of an open submanifold is `C^n` within a set exactly when
+its ambient representative is. The tangent spaces and their local trivializations coincide. -/
+theorem contMDiffWithinAt_tangentBundle_opens_iff {G N' : Type*} [TopologicalSpace G]
+    {J : ModelWithCorners 𝕜 F G} [TopologicalSpace N'] [ChartedSpace G N'] {n : ℕ∞ω}
+    {U : Opens M} {g : N' → U} {V : N' → E} {s : Set N'} {q : N'} :
+    ContMDiffWithinAt J I.tangent n (fun q ↦ (⟨g q, V q⟩ : TangentBundle I U)) s q ↔
+      ContMDiffWithinAt J I.tangent n (fun q ↦ (⟨(g q : M), V q⟩ : TangentBundle I M)) s q := by
+  rw [contMDiffWithinAt_totalSpace_iff, contMDiffWithinAt_totalSpace_iff]
+  simp only
+  rw [← ContMDiffWithinAt.subtypeVal_comp_iff U g s q]
+  refine and_congr_right fun _ ↦ ?_
+  exact iff_of_eq (congrArg (fun f ↦ ContMDiffWithinAt J 𝓘(𝕜, E) n f s q)
+    (funext fun y ↦ trivializationAt_tangentSpace_opens_eq (I := I) (g q) (g y) (V y)))
+
+/-- Reading a map into the tangent bundle of an open submanifold in the ambient bundle
+preserves and reflects pointwise regularity. -/
 theorem contMDiffAt_tangentBundle_opens_iff {G N' : Type*} [TopologicalSpace G]
     {J : ModelWithCorners 𝕜 F G} [TopologicalSpace N'] [ChartedSpace G N'] {n : ℕ∞ω}
     {U : Opens M} {g : N' → U} {V : N' → E} {q : N'} :
     ContMDiffAt J I.tangent n (fun q ↦ (⟨g q, V q⟩ : TangentBundle I U)) q ↔
-      ContMDiffAt J I.tangent n (fun q ↦ (⟨(g q : M), V q⟩ : TangentBundle I M)) q := by
-  rw [contMDiffAt_totalSpace_iff, contMDiffAt_totalSpace_iff]
-  simp only
-  rw [← ContMDiffAt.subtypeVal_comp_iff U g q]
-  exact and_congr_right fun _ ↦ Filter.EventuallyEq.contMDiffAt_iff <|
-    .of_forall fun y ↦ trivializationAt_tangentSpace_opens_eq (I := I) (g q) (g y) (V y)
+      ContMDiffAt J I.tangent n (fun q ↦ (⟨(g q : M), V q⟩ : TangentBundle I M)) q :=
+  contMDiffWithinAt_tangentBundle_opens_iff (s := Set.univ)
 
 /-- A field of linear maps `C q : T_(i q) M → T_(j q) N`, `C^n` on the tangent bundle pulled back
 along `i`, stays `C^n` when `i` and `j` are read as maps `i'` and `j'` into open submanifolds `W`
@@ -353,12 +362,22 @@ namespace TauCeti
 
 open Set Filter
 
-section TimeDependent
-
 variable {𝕜 E H M : Type*} [NontriviallyNormedField 𝕜]
   [NormedAddCommGroup E] [NormedSpace 𝕜 E] [TopologicalSpace H]
   {I : ModelWithCorners 𝕜 E H} [TopologicalSpace M] [ChartedSpace H M]
   [IsManifold I 1 M] {U : Opens M}
+
+/-- A time-dependent field jointly `C^n` on `T × U` restricts to a jointly `C^n` field of the
+open submanifold `U` for the same times. The time set `T` need not be open. -/
+theorem _root_.ContMDiffOn.contMDiffOn_timeDependentField_opens {n : ℕ∞ω} {T : Set 𝕜}
+    {X : 𝕜 → (x : M) → TangentSpace I x}
+    (hX : ContMDiffOn (𝓘(𝕜, 𝕜).prod I) I.tangent n
+      (fun p : 𝕜 × M ↦ (⟨p.2, X p.1 p.2⟩ : TangentBundle I M)) (T ×ˢ (U : Set M))) :
+    ContMDiffOn (𝓘(𝕜, 𝕜).prod I) I.tangent n
+      (fun p : 𝕜 × U ↦ (⟨p.2, X p.1 p.2⟩ : TangentBundle I U)) (T ×ˢ univ) := fun p hp ↦
+  Manifold.contMDiffWithinAt_tangentBundle_opens_iff.2
+    (hX.comp (s := T ×ˢ (univ : Set U)) (contMDiff_id.prodMap contMDiff_subtypeVal).contMDiffOn
+      (fun q hq ↦ ⟨hq.1, q.2.property⟩) p hp)
 
 /-- **A time-dependent vector field jointly `C^n` on `𝕜 × U` restricts to a jointly `C^n` field
 on the open submanifold `U`.** -/
@@ -367,10 +386,8 @@ theorem _root_.ContMDiffOn.contMDiff_timeDependentField_opens {n : ℕ∞ω}
     (hX : ContMDiffOn (𝓘(𝕜, 𝕜).prod I) I.tangent n
       (fun p : 𝕜 × M ↦ (⟨p.2, X p.1 p.2⟩ : TangentBundle I M)) (univ ×ˢ (U : Set M))) :
     ContMDiff (𝓘(𝕜, 𝕜).prod I) I.tangent n
-      (fun p : 𝕜 × U ↦ (⟨p.2, X p.1 p.2⟩ : TangentBundle I U)) := fun p ↦
-  Manifold.contMDiffAt_tangentBundle_opens_iff.2
-    ((hX.contMDiffAt (prod_mem_nhds univ_mem (U.isOpen.mem_nhds p.2.property))).comp p
-      (contMDiff_fst.prodMk (contMDiff_subtypeVal.comp contMDiff_snd)).contMDiffAt)
+      (fun p : 𝕜 × U ↦ (⟨p.2, X p.1 p.2⟩ : TangentBundle I U)) := by
+  simpa only [univ_prod_univ, contMDiffOn_univ] using hX.contMDiffOn_timeDependentField_opens
 
 /-- **A time-dependent vector field is `C^n` where it agrees with a `C^n` field on an open
 submanifold.** If, for times in an open set `T`, the time-dependent field `X` on `M` is on `U` the
@@ -402,7 +419,5 @@ theorem contMDiffAt_timeDependentField_of_opens {n : ℕ∞ω} {X : 𝕜 → (x 
   exact (((contMDiff_subtypeVal (n := ω)).contMDiff_tangentMap le_top).contMDiffAt).comp _
     ((hY.contMDiffAt (x := e ⟨(t₀, x₀), ht₀, hx₀⟩)
       (prod_mem_nhds (hT.mem_nhds ht₀) univ_mem)).comp _ he.contMDiffAt)
-
-end TimeDependent
 
 end TauCeti

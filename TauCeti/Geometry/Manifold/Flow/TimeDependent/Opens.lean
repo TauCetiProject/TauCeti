@@ -17,8 +17,8 @@ Let `X` be a time-dependent vector field on a manifold `M` and `U` an open subse
 tangent spaces of `U` are those of `M`, so `X` restricts to a time-dependent vector field on `U`,
 with the same values. This file compares the two flows.
 
-* A time-dependent field jointly `C^n` on `ℝ × U` restricts to a jointly
-  `C^n` field on `U` (`ContMDiffOn.contMDiff_timeDependentField_opens`). Conversely, a field
+* A time-dependent field jointly `C^n` on `T × U` restricts to a jointly `C^n` field on `U`
+  for those times (`ContMDiffOn.contMDiffOn_timeDependentField_opens`). Conversely, a field
   which on `U` is a jointly `C^n` field of `U`, for times in an open set, is jointly `C^n` there
   (`TauCeti.contMDiffAt_timeDependentField_of_opens`); this glues local constructions.
 * Wherever the restricted flow is defined, so is the ambient flow, without any regularity
@@ -109,11 +109,9 @@ theorem _root_.ContMDiffOn.mfderiv_timeDependentFlowOf_restrict_opens_apply [Com
       (X := fun u : (⊤ : Opens ℝ) ↦ Y u) (s := s') (t := t') le_top).trans ?_
     rw [and_iff_left hK, mem_timeDependentFlowDomainOn_top_iff]
   have hY : ContMDiff (𝓘(ℝ).prod I) I.tangent 1
-      (fun p : K × U ↦ (⟨p.2, Y p.1 p.2⟩ : TangentBundle I U)) := fun p ↦
-    Manifold.contMDiffAt_tangentBundle_opens_iff.2
-      ((hX.contMDiffAt (prod_mem_nhds (mem_interior_iff_mem_nhds.mp p.1.property)
-        (U.isOpen.mem_nhds p.2.property))).comp p
-        (contMDiff_subtypeVal.prodMap contMDiff_subtypeVal).contMDiffAt)
+      (fun p : K × U ↦ (⟨p.2, Y p.1 p.2⟩ : TangentBundle I U)) :=
+    hX.contMDiffOn_timeDependentField_opens.comp_contMDiff
+      (contMDiff_subtypeVal.prodMap contMDiff_id) fun p ↦ ⟨interior_subset p.1.property, mem_univ _⟩
   -- Near `y`, flowing in `U` and then including into `M` is including and then flowing in `M`.
   have heq : timeDependentFlowOf X s t ∘ Subtype.val =ᶠ[𝓝 y]
       Subtype.val ∘ timeDependentFlowOf (I := I) (M := U) (fun u z ↦ X u z) s t := by
