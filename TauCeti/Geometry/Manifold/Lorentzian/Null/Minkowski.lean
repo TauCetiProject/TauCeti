@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Normed.Module.Ball.Opens
 public import TauCeti.Geometry.Manifold.Lorentzian.Model.Minkowski
 public import TauCeti.Geometry.Manifold.Lorentzian.Null.DoubleFoliation
+public import TauCeti.Geometry.Manifold.Lorentzian.Null.Screen
 import TauCeti.Analysis.InnerProductSpace.NormPow
 import TauCeti.Geometry.Manifold.Immersion.Differential
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
@@ -36,8 +37,11 @@ differential `(s, y) ↦ a s + ⟪b, y⟫` is `(-a, b)`, and `g⁻¹(du, du) = -
   of `f` has norm one.
 * `TauCeti.Manifold.isOpticalFunctionOn_fst_sub_inner` and
   `TauCeti.Manifold.isOpticalFunctionOn_fst_sub_norm`: null planes and light cones.
-* `TauCeti.Manifold.lightCone` and `TauCeti.Manifold.isNullHypersurface_lightCone`: the parametrized
-  light cone without its vertex is a null hypersurface.
+* `TauCeti.Manifold.minkowskiFutureLightCone` and
+  `TauCeti.Manifold.isNullHypersurface_minkowskiFutureLightCone`: the parametrized future light cone
+  without its vertex is a null hypersurface.
+* `TauCeti.Manifold.finrank_screenSpace_minkowskiMetric_add_one`: the screen spaces of a null
+  hypersurface of `ℝ × E` have dimension `dim E - 1`.
 * `TauCeti.Manifold.isDoubleNullFoliationOn_fst_sub_norm_fst_add_norm`: the double null foliation
   of the complement of the time axis.
 -/
@@ -66,6 +70,20 @@ theorem gradient_minkowskiMetric_of_hasFDerivAt {u : ℝ × E → ℝ} {p : ℝ 
   -- Read the tangent vector `w` as an element of `ℝ × E`.
   have key (v : ℝ × E) : minkowskiForm E (-a, b) v = φ v := by simp [hφ]
   exact (minkowskiMetric_apply p _ w).trans (key w)
+
+/-! ### Screen spaces -/
+
+/-- The model space of a null hypersurface of `ℝ × E` has the dimension of `E`, so its screen spaces
+have dimension `dim E - 1`. -/
+theorem finrank_screenSpace_minkowskiMetric_add_one {E' : Type*} [NormedAddCommGroup E']
+    [NormedSpace ℝ E'] {H' : Type*} [TopologicalSpace H'] {J : ModelWithCorners ℝ E' H'}
+    {S : Type*} [TopologicalSpace S] [ChartedSpace H' S] {F : S → ℝ × E}
+    (hF : (minkowskiMetric E k).val.IsNullHypersurface J F) (y : S) :
+    finrank ℝ ((minkowskiMetric E k).val.ScreenSpace J F y) + 1 = finrank ℝ E := by
+  have h1 := hF.finrank_screenSpace_add_one y
+  have h2 := hF.finrank_add_one
+  rw [finrank_prod, finrank_self] at h2
+  lia
 
 /-! ### Functions with a unit spatial gradient -/
 
@@ -214,23 +232,24 @@ theorem isFutureCausal_neg_gradient_fst_sub_norm {p : ℝ × E} (hp : p.2 ≠ 0)
 variable (E) in
 /-- The parametrization `x ↦ (c + ‖x‖, x)`, for `x ≠ 0`, of the future light cone with vertex
 `(c, 0)` in Minkowski space `ℝ × E`, without its vertex. -/
-def lightCone (c : ℝ) (x : puncturedSpace E) : ℝ × E :=
+def minkowskiFutureLightCone (c : ℝ) (x : puncturedSpace E) : ℝ × E :=
   (c + ‖(x : E)‖, x)
 
 omit [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] in
 @[simp]
-theorem lightCone_apply (c : ℝ) (x : puncturedSpace E) :
-    lightCone E c x = (c + ‖(x : E)‖, (x : E)) := (rfl)
+theorem minkowskiFutureLightCone_apply (c : ℝ) (x : puncturedSpace E) :
+    minkowskiFutureLightCone E c x = (c + ‖(x : E)‖, (x : E)) := (rfl)
 
 omit [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] in
 /-- The parametrized light cone does not meet the time axis. -/
-theorem snd_lightCone_ne_zero (c : ℝ) (x : puncturedSpace E) :
-    (lightCone E c x).2 ≠ 0 :=
+theorem snd_minkowskiFutureLightCone_ne_zero (c : ℝ) (x : puncturedSpace E) :
+    (minkowskiFutureLightCone E c x).2 ≠ 0 :=
   mem_puncturedSpace.mp x.property
 
 omit [FiniteDimensional ℝ E] in
 /-- The parametrization of the light cone is smooth. -/
-theorem contMDiff_lightCone (c : ℝ) : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ, ℝ × E) ∞ (lightCone E c) := by
+theorem contMDiff_minkowskiFutureLightCone (c : ℝ) :
+    ContMDiff 𝓘(ℝ, E) 𝓘(ℝ, ℝ × E) ∞ (minkowskiFutureLightCone E c) := by
   intro x
   have hx : (x : E) ≠ 0 := mem_puncturedSpace.mp x.property
   have h : ContDiffAt ℝ ∞ (fun x : E ↦ ((c + ‖x‖, x) : ℝ × E)) x :=
@@ -239,20 +258,23 @@ theorem contMDiff_lightCone (c : ℝ) : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ, ℝ × 
 
 /-- The null normal `-grad (t - ‖x‖)` of the light cone at the point `(c + ‖x‖, x)` is
 `(1, x / ‖x‖)`. -/
-theorem neg_gradient_fst_sub_norm_lightCone (c : ℝ) (x : puncturedSpace E) :
-    -(minkowskiMetric E k).val.gradient (fun q : ℝ × E ↦ q.1 - ‖q.2‖) (lightCone E c x) =
+theorem neg_gradient_fst_sub_norm_minkowskiFutureLightCone (c : ℝ) (x : puncturedSpace E) :
+    -(minkowskiMetric E k).val.gradient (fun q : ℝ × E ↦ q.1 - ‖q.2‖)
+        (minkowskiFutureLightCone E c x) =
       ((1, ‖(x : E)‖⁻¹ • (x : E)) : ℝ × E) := by
-  rw [gradient_fst_sub_norm (snd_lightCone_ne_zero c x), lightCone_apply]
+  rw [gradient_fst_sub_norm (snd_minkowskiFutureLightCone_ne_zero c x),
+    minkowskiFutureLightCone_apply]
   exact (Prod.neg_mk _ _).trans (by rw [neg_neg, neg_neg])
 
 /-- **The light cone without its vertex is a null hypersurface** of Minkowski space. -/
-theorem isNullHypersurface_lightCone (c : ℝ) :
-    (minkowskiMetric E k).val.IsNullHypersurface 𝓘(ℝ, E) (lightCone E c) := by
-  refine isOpticalFunctionOn_fst_sub_norm.isNullHypersurface (snd_lightCone_ne_zero c)
-    (fun x ↦ .of_forall fun z ↦ by simp) ?_ (by rw [finrank_prod, finrank_self, add_comm])
+theorem isNullHypersurface_minkowskiFutureLightCone (c : ℝ) :
+    (minkowskiMetric E k).val.IsNullHypersurface 𝓘(ℝ, E) (minkowskiFutureLightCone E c) := by
+  refine isOpticalFunctionOn_fst_sub_norm.isNullHypersurface
+    (snd_minkowskiFutureLightCone_ne_zero c) (fun x ↦ .of_forall fun z ↦ by simp) ?_
+    (by rw [finrank_prod, finrank_self, add_comm])
   -- The projection to `E` recovers the inclusion of the complement of the origin.
-  exact ((contMDiff_lightCone c).of_le (by simp)).isImmersion_of_isImmersion_comp le_rfl
-    (fun _ ↦ differentiableAt_snd.mdifferentiableAt) (.of_opens _)
+  exact ((contMDiff_minkowskiFutureLightCone c).of_le (by simp)).isImmersion_of_isImmersion_comp
+    le_rfl (fun _ ↦ differentiableAt_snd.mdifferentiableAt) (.of_opens _)
 
 /-! ### The double null foliation -/
 

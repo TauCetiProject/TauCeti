@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.BilinearForm.Trace
+public import TauCeti.LinearAlgebra.BilinearForm.Trace.Basic
 
 /-!
 # The trace-free part of a bilinear form with respect to a nondegenerate form
@@ -61,6 +61,7 @@ theorem IsSymm.traceFreePartOf {C : LinearMap.BilinForm K V} (hC : C.IsSymm) (hB
     simp [h1, h2]⟩
 
 /-- The trace-free part fixes the forms of trace zero. -/
+@[simp]
 theorem traceFreePartOf_of_traceOf_eq_zero {C : LinearMap.BilinForm K V}
     (hC : B.traceOf hB C = 0) : B.traceFreePartOf hB C = C := by
   rw [traceFreePartOf_apply, hC, zero_div, zero_smul]

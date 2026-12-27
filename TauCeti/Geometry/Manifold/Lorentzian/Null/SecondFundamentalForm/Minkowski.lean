@@ -25,15 +25,16 @@ Let `F` be a null hypersurface of Minkowski space `ℝ × E`, with metric `-dt²
   shear at `y` are zero.
 
 The light cone with vertex `(c, 0)` is parametrized by `x ↦ (c + ‖x‖, x)` on `E \ {0}`
-(`TauCeti.Manifold.lightCone`).
+(`TauCeti.Manifold.minkowskiFutureLightCone`).
 
 ## Main results
 
 * `TauCeti.Manifold.nullSecondFundamentalForm_neg_gradient_fst_sub_norm`,
   `TauCeti.Manifold.nullExpansion_neg_gradient_fst_sub_norm` and
   `TauCeti.Manifold.nullShear_neg_gradient_fst_sub_norm`: light cones.
-* `TauCeti.Manifold.nullSecondFundamentalForm_lightCone`, `TauCeti.Manifold.nullExpansion_lightCone`
-  and `TauCeti.Manifold.nullShear_lightCone`: the parametrized light cone.
+* `TauCeti.Manifold.nullSecondFundamentalForm_minkowskiFutureLightCone`,
+  `TauCeti.Manifold.nullExpansion_minkowskiFutureLightCone` and
+  `TauCeti.Manifold.nullShear_minkowskiFutureLightCone`: the parametrized light cone.
 * `TauCeti.Manifold.nullSecondFundamentalForm_neg_gradient_fst_sub_inner`,
   `TauCeti.Manifold.nullExpansion_neg_gradient_fst_sub_inner` and
   `TauCeti.Manifold.nullShear_neg_gradient_fst_sub_inner`: null planes.
@@ -87,16 +88,6 @@ private theorem nullSecondFundamentalForm_neg_gradient_mk_mk_of_hasFDerivAt [IsM
   refine (congrArg (fun a : ℝ × E ↦ -minkowskiMetric E k (F y) a _) (h1 _)).trans ?_
   exact (congrArg Neg.neg (minkowskiMetric_apply _ _ _)).trans (h2 _ _)
 
-/-- The model space of a null hypersurface of `ℝ × E` has the dimension of `E`, so its screen spaces
-have dimension `dim E - 1`. -/
-theorem finrank_screenSpace_minkowskiMetric_add_one
-    (hF : (minkowskiMetric E k).val.IsNullHypersurface J F) (y : S) :
-    finrank ℝ ((minkowskiMetric E k).val.ScreenSpace J F y) + 1 = finrank ℝ E := by
-  have h1 := hF.finrank_screenSpace_add_one y
-  have h2 := hF.finrank_add_one
-  rw [finrank_prod, finrank_self] at h2
-  lia
-
 /-- If the null second fundamental form of a null hypersurface of `ℝ × E` is `c` times the screen
 form, then its expansion is `(dim E - 1) c`. -/
 private theorem nullExpansion_minkowskiMetric_of_eq_smul [FiniteDimensional ℝ E']
@@ -116,16 +107,9 @@ omit [FiniteDimensional ℝ E] in
 private theorem hasFDerivAt_one_inv_norm_smul {p : ℝ × E} (hp : p.2 ≠ 0) :
     HasFDerivAt (𝕜 := ℝ) (fun q : ℝ × E ↦ ((1, ‖q.2‖⁻¹ • q.2) : ℝ × E))
       ((0 : ℝ × E →L[ℝ] ℝ).prod ((‖p.2‖⁻¹ • ContinuousLinearMap.id ℝ E -
-        (‖p.2‖ ^ 3)⁻¹ • (innerSL ℝ p.2).smulRight p.2) ∘SL ContinuousLinearMap.snd ℝ ℝ E)) p := by
-  have hr := hasFDerivAt_norm_rpow_smul_self_of_ne (-1) hp
-  simp only [Real.rpow_neg_one] at hr
-  have h3 : ‖p.2‖ ^ (-1 - 2 : ℝ) = (‖p.2‖ ^ 3)⁻¹ := by
-    rw [← Real.rpow_natCast, ← Real.rpow_neg (norm_nonneg _)]
-    norm_num
-  rw [h3] at hr
-  refine ((hasFDerivAt_const (1 : ℝ) p).prodMk (hr.comp p hasFDerivAt_snd)).congr_fderiv
-    (ContinuousLinearMap.ext fun a ↦ ?_)
-  simp [sub_eq_add_neg, smul_smul]
+        (‖p.2‖ ^ 3)⁻¹ • (innerSL ℝ p.2).smulRight p.2) ∘SL ContinuousLinearMap.snd ℝ ℝ E)) p :=
+  (hasFDerivAt_const (1 : ℝ) p).prodMk
+    ((hasFDerivAt_inv_norm_smul_self_of_ne hp).comp p hasFDerivAt_snd)
 
 omit [FiniteDimensional ℝ E] in
 /-- On vectors `(s, a)` with `s = ⟪x, a⟫ / ‖x‖`, the form `g(W' a, b)` for the derivative `W'` of
@@ -217,30 +201,34 @@ include hcov hk
 /-- **The null second fundamental form of the light cone** with vertex `(c, 0)` in `ℝ × E`, at the
 point `(c + ‖x‖, x)` and for the null normal `L = (1, x / ‖x‖)`, is `‖x‖⁻¹` times the screen
 form. -/
-theorem nullSecondFundamentalForm_lightCone :
-    (minkowskiMetric E k).val.nullSecondFundamentalForm 𝓘(ℝ, E) cov (lightCone E c)
+theorem nullSecondFundamentalForm_minkowskiFutureLightCone :
+    (minkowskiMetric E k).val.nullSecondFundamentalForm 𝓘(ℝ, E) cov (minkowskiFutureLightCone E c)
         (fun z ↦ ((1, ‖(z : E)‖⁻¹ • (z : E)) : ℝ × E)) x =
-      ‖(x : E)‖⁻¹ • (minkowskiMetric E k).val.screenForm 𝓘(ℝ, E) (lightCone E c) x := by
-  have hL := funext fun z ↦ (neg_gradient_fst_sub_norm_lightCone (E := E) (k := k) c z).symm
+      ‖(x : E)‖⁻¹ •
+        (minkowskiMetric E k).val.screenForm 𝓘(ℝ, E) (minkowskiFutureLightCone E c) x := by
+  have hL := funext fun z ↦
+    (neg_gradient_fst_sub_norm_minkowskiFutureLightCone (E := E) (k := k) c z).symm
   refine (congrArg (fun L ↦ (minkowskiMetric E k).val.nullSecondFundamentalForm 𝓘(ℝ, E) cov
-    (lightCone E c) L x) hL).trans ?_
-  rw [nullSecondFundamentalForm_neg_gradient_fst_sub_norm hcov hk (isNullHypersurface_lightCone c)
-    (snd_lightCone_ne_zero c x) (.of_forall fun z ↦ by simp)
-    ((contMDiff_lightCone c).contMDiffAt.of_le (by simp)), lightCone_apply]
+    (minkowskiFutureLightCone E c) L x) hL).trans ?_
+  rw [nullSecondFundamentalForm_neg_gradient_fst_sub_norm hcov hk
+    (isNullHypersurface_minkowskiFutureLightCone c)
+    (snd_minkowskiFutureLightCone_ne_zero c x) (.of_forall fun z ↦ by simp)
+    ((contMDiff_minkowskiFutureLightCone c).contMDiffAt.of_le (by simp)),
+    minkowskiFutureLightCone_apply]
 
 /-- **The expansion of the light cone** with vertex `(c, 0)` in `ℝ × E`, `n = dim E`, at the point
 `(c + ‖x‖, x)` and for the null normal `L = (1, x / ‖x‖)`, is `(n - 1) / ‖x‖`. -/
-theorem nullExpansion_lightCone :
-    (minkowskiMetric E k).val.nullExpansion 𝓘(ℝ, E) cov (lightCone E c)
+theorem nullExpansion_minkowskiFutureLightCone :
+    (minkowskiMetric E k).val.nullExpansion 𝓘(ℝ, E) cov (minkowskiFutureLightCone E c)
         (fun z ↦ ((1, ‖(z : E)‖⁻¹ • (z : E)) : ℝ × E)) x = (finrank ℝ E - 1) / ‖(x : E)‖ :=
-  nullExpansion_minkowskiMetric_of_eq_smul (isNullHypersurface_lightCone c)
-    (nullSecondFundamentalForm_lightCone hcov hk c x)
+  nullExpansion_minkowskiMetric_of_eq_smul (isNullHypersurface_minkowskiFutureLightCone c)
+    (nullSecondFundamentalForm_minkowskiFutureLightCone hcov hk c x)
 
 /-- **The light cone is shear free**, for the null normal `L = (1, x / ‖x‖)`. -/
-theorem nullShear_lightCone :
-    (minkowskiMetric E k).val.nullShear 𝓘(ℝ, E) cov (lightCone E c)
+theorem nullShear_minkowskiFutureLightCone :
+    (minkowskiMetric E k).val.nullShear 𝓘(ℝ, E) cov (minkowskiFutureLightCone E c)
       (fun z ↦ ((1, ‖(z : E)‖⁻¹ • (z : E)) : ℝ × E)) x = 0 :=
-  nullShear_eq_zero_iff.mpr ⟨_, nullSecondFundamentalForm_lightCone hcov hk c x⟩
+  nullShear_eq_zero_iff.mpr ⟨_, nullSecondFundamentalForm_minkowskiFutureLightCone hcov hk c x⟩
 
 end Parametrized
 
@@ -251,10 +239,10 @@ example {cov : CovariantDerivative 𝓘(ℝ, ℝ × EuclideanSpace ℝ (Fin 3))
     (hcov : (minkowskiMetric (EuclideanSpace ℝ (Fin 3)) ∞).val.IsLeviCivitaConnection cov)
     (x : puncturedSpace (EuclideanSpace ℝ (Fin 3))) :
     (minkowskiMetric (EuclideanSpace ℝ (Fin 3)) ∞).val.nullExpansion
-        𝓘(ℝ, EuclideanSpace ℝ (Fin 3)) cov (lightCone _ 0)
+        𝓘(ℝ, EuclideanSpace ℝ (Fin 3)) cov (minkowskiFutureLightCone _ 0)
         (fun z ↦ ((1, ‖(z : EuclideanSpace ℝ (Fin 3))‖⁻¹ • (z : EuclideanSpace ℝ (Fin 3))) :
           ℝ × EuclideanSpace ℝ (Fin 3))) x = 2 / ‖(x : EuclideanSpace ℝ (Fin 3))‖ := by
-  rw [nullExpansion_lightCone hcov (by simp), finrank_euclideanSpace_fin]
+  rw [nullExpansion_minkowskiFutureLightCone hcov (by simp), finrank_euclideanSpace_fin]
   norm_num
 
 /-! ### Null planes -/

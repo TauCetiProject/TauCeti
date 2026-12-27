@@ -181,11 +181,13 @@ private theorem nullSecondFundamentalForm_eq_smul_of_tangent {L' : (y : S) → T
     · refine LinearMap.ext₂ fun v w ↦ ?_
       induction v using Submodule.Quotient.induction_on with | H v => ?_
       induction w using Submodule.Quotient.induction_on with | H w => ?_
-      rw [nullSecondFundamentalForm_mk_mk_of_le (by rw [h, LinearMap.ker_smul _ _ hc]; exact hd.1)
-          (by rw [hflip, LinearMap.ker_smul _ _ hc]; exact hd.2),
-        ← tangentNullSecondFundamentalForm_apply, h, LinearMap.smul_apply, LinearMap.smul_apply,
-        LinearMap.smul_apply, LinearMap.smul_apply,
-        nullSecondFundamentalForm_mk_mk_of_le hd.1 hd.2, tangentNullSecondFundamentalForm_apply]
+      have hB := nullSecondFundamentalForm_mk_mk_of_le hd.1 hd.2 v w
+      have hB' := nullSecondFundamentalForm_mk_mk_of_le (L := L')
+        (by rw [h, LinearMap.ker_smul _ _ hc]; exact hd.1)
+        (by rw [hflip, LinearMap.ker_smul _ _ hc]; exact hd.2) v w
+      rw [← tangentNullSecondFundamentalForm_apply] at hB hB'
+      rw [hB', h]
+      simp only [LinearMap.smul_apply, hB]
     · rw [nullSecondFundamentalForm_of_not_le hd, smul_zero, nullSecondFundamentalForm_of_not_le
         (by rwa [hflip, h, LinearMap.ker_smul _ _ hc, LinearMap.ker_smul _ _ hc])]
 
@@ -224,10 +226,10 @@ theorem ker_inducedForm_le_ker_flip :
       LinearMap.ker (LinearMap.flip (g.tangentNullSecondFundamentalForm J cov F L y)) := by
   have hy : y ∈ U := mem_of_mem_nhds hU
   obtain ⟨x, hx⟩ := hL.mem_range_mfderiv hF hy
+  rw [ContinuousLinearMap.coe_coe] at hx
   rw [hL.ker_inducedForm_eq_span hF hy hx, Submodule.span_singleton_le_iff_mem, LinearMap.mem_ker]
-  have hx' : mfderiv J I F y x = L y := hx
   ext v
-  rw [LinearMap.flip_apply, tangentNullSecondFundamentalForm_apply, hx', LinearMap.zero_apply]
+  rw [LinearMap.flip_apply, tangentNullSecondFundamentalForm_apply, hx, LinearMap.zero_apply]
   refine hcov.apply_alongMap_self_eq_zero hk
     (hF.isImmersion.contMDiff.contMDiffAt.mdifferentiableAt one_ne_zero)
     (mdifferentiableAt_sectionCoord F L hLd
@@ -240,6 +242,7 @@ theorem alongMap_mem_range_mfderiv (v : TangentSpace J y) :
     cov.alongMap J F L y v ∈ (mfderiv J I F y).range := by
   have hy : y ∈ U := mem_of_mem_nhds hU
   obtain ⟨x, hx⟩ := hL.mem_range_mfderiv hF hy
+  rw [ContinuousLinearMap.coe_coe] at hx
   have hinj := hF.isImmersion.mfderiv_injective one_ne_zero y
   -- The tangent image is the orthogonal complement of its orthogonal complement `ℝ L`.
   rw [← LinearMap.BilinForm.orthogonal_orthogonal (g.nondegenerate (F y)) (g.symm (F y)).isRefl
@@ -253,9 +256,8 @@ theorem alongMap_mem_range_mfderiv (v : TangentSpace J y) :
     exact Submodule.mem_span_singleton_self x
   have h' : g (F y) (cov.alongMap J F L y v) (mfderiv J I F y x) = 0 := by
     simpa using LinearMap.congr_fun h v
-  rw [ContinuousLinearMap.toBilinForm_apply, map_smul, smul_apply, g.apply_comm, ← hx]
-  -- `mfderiv J I F y` and its underlying linear map agree on `x` by definition.
-  exact (congrArg (c • ·) h').trans (smul_zero c)
+  rw [ContinuousLinearMap.toBilinForm_apply, map_smul, smul_apply, g.apply_comm, ← hx, h',
+    smul_zero]
 
 end MetricCompatible
 
@@ -381,8 +383,8 @@ private theorem nullWeingartenMap_eq_smul_of_eq_smul {L' : (y : S) → TangentSp
     (h : g.nullSecondFundamentalForm J cov F L' y = c • g.nullSecondFundamentalForm J cov F L y) :
     g.nullWeingartenMap J cov F L' y = c • g.nullWeingartenMap J cov F L y :=
   (eq_nullWeingartenMap_iff.mpr fun v w ↦ by
-    rw [h, LinearMap.smul_apply, map_smul, LinearMap.smul_apply, screenForm_nullWeingartenMap,
-      LinearMap.smul_apply, LinearMap.smul_apply]).symm
+    have hb := screenForm_nullWeingartenMap (cov := cov) (L := L) v w
+    simp only [h, LinearMap.smul_apply, map_smul, hb]).symm
 
 /-- **Rescaling the null normal**: the null Weingarten map of `f L` is `f` times that of `L`. -/
 theorem nullWeingartenMap_smul {f : S → ℝ} (hf : MDifferentiableAt J 𝓘(ℝ) f y)
