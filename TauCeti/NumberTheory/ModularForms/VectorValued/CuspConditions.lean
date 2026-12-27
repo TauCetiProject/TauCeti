@@ -22,19 +22,7 @@ namespace TauCeti.VectorValued
 
 open scoped MatrixGroups ModularForm UpperHalfPlane
 
-variable {V : Type*} [AddCommMonoid V]
-
-/-- A linear map commutes with a slash transform defined by unit-valued automorphy factors. -/
-theorem _root_.LinearMap.comp_slash {R β G X W : Type*} [Semiring R] [Monoid G]
-    [MulAction G X] [Module R V] [AddCommMonoid W] [Module R W]
-    (L : V →ₗ[R] W) (J : β → AutomorphicBundles.AutomorphyFactor G X Rˣ)
-    (k : β) (g : G) (F : X → V) :
-    (fun x ↦ L ((AutomorphicBundles.slashActionOfAutomorphyFactor J).map k g F x)) =
-      (AutomorphicBundles.slashActionOfAutomorphyFactor J).map k g (fun x ↦ L (F x)) := by
-  funext x
-  simp [AutomorphicBundles.slashActionOfAutomorphyFactor_map_apply, Units.smul_def]
-
-variable [Module ℂ V]
+variable {V : Type*} [AddCommMonoid V] [Module ℂ V]
 
 /-- Applying a linear coordinate to the weight-`k` transform gives the scalar slash. -/
 theorem coord_slash (k : ℤ) (γ : SL(2, ℤ)) (ℓ : V →ₗ[ℂ] ℂ) (F : ℍ → V) (τ : ℍ) :
