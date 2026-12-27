@@ -43,8 +43,8 @@ form of Serre's proof of [Serre 1970, §1.4, Proposition 1], stated there for `S
 
 ## Main results
 
-* `Subgroup.le_index_specialLinearGroup`: a proper finite-index subgroup of `SL(ι, K)` has index
-  at least the characteristic `p` of `K`.
+* `Subgroup.le_index_matrixSpecialLinearGroup`: a proper finite-index subgroup of `SL(ι, K)` has
+  index at least the characteristic `p` of `K`.
 * `Subgroup.le_index_projectiveSpecialLinearGroup`: the same bound in `PSL(ι, K)`.
 * `Subgroup.exists_normalClosure_transvection_span_le`: a finite-index subgroup of `SL(ι, A)`
   contains the normal closure of the transvections `e_ij(t)`, `t ∈ m A`, for some integer
@@ -68,7 +68,7 @@ variable {K ι : Type*} [Field K] [Fintype ι] [DecidableEq ι] {p : ℕ} [CharP
 
 /-- Over a field of characteristic `p`, every proper subgroup of finite index in `SL(ι, K)` has
 index at least `p`. For `K = ZMod p` the finite-index hypothesis holds automatically. -/
-theorem le_index_specialLinearGroup {H : Subgroup (SpecialLinearGroup ι K)} [H.FiniteIndex]
+theorem le_index_matrixSpecialLinearGroup {H : Subgroup (SpecialLinearGroup ι K)} [H.FiniteIndex]
     (hH : H ≠ ⊤) : p ≤ H.index := by
   rcases CharP.char_is_prime_or_zero K p with hp | rfl
   · refine le_index_of_closure_eq_top
@@ -84,7 +84,7 @@ theorem le_index_projectiveSpecialLinearGroup
     {H : Subgroup (ProjectiveSpecialLinearGroup ι K)} [H.FiniteIndex] (hH : H ≠ ⊤) :
     p ≤ H.index := by
   rw [← H.index_liftSL]
-  exact le_index_specialLinearGroup fun h ↦ hH (liftSL_injective (h.trans liftSL_top.symm))
+  exact le_index_matrixSpecialLinearGroup fun h ↦ hH (liftSL_injective (h.trans liftSL_top.symm))
 
 end Subgroup
 

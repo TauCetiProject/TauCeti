@@ -23,6 +23,7 @@ datum over `ℤ`. Over `S = ℚ` it is `ρ = ½ ⊗ 2ρ`, computed from the inte
 
 * `RootPairing.twoWeylVector_baseChange` and `RootPairing.weylVector_baseChange`: `2ρ = 1 ⊗ 2ρ`
   and `ρ = ½ ⊗ 2ρ`.
+* `RootPairing.coroot'_baseChange_one_tmul_add_weylVector`: `⟨1 ⊗ x + ρ, β^∨⟩ = ⟨x, β^∨⟩ + ht(β^∨)`.
 
 ## References
 
@@ -53,5 +54,15 @@ from the sum `2ρ` of the positive roots in the lattice. -/
 theorem weylVector_baseChange [Invertible (2 : S)] :
     weylVector (P.baseChange S) (b.baseChange S) = ⅟(2 : S) ⊗ₜ twoWeylVector P b := by
   rw [weylVector_def, twoWeylVector_baseChange, smul_tmul', smul_eq_mul, mul_one]
+
+/-- **The values of the coroots at `1 ⊗ x + ρ`** are `⟨x, β^∨⟩ + ht(β^∨)`, where `ht(β^∨)` is the
+height of the coroot `β^∨`. They lie in the image of `R`, also when `ρ` does not come from `M`. -/
+theorem coroot'_baseChange_one_tmul_add_weylVector [IsDomain R] [P.IsCrystallographic]
+    [P.IsReduced] [Invertible (2 : S)] (i : ι) (x : M) :
+    (P.baseChange S).coroot' i (1 ⊗ₜ x + weylVector (P.baseChange S) (b.baseChange S)) =
+      algebraMap R S (P.coroot' i x + (b.flip.height i : R)) := by
+  rw [map_add, weylVector_baseChange, baseChange_coroot'_tmul, baseChange_coroot'_tmul,
+    coroot'_twoWeylVector_eq_two_mul_height_flip, one_mul, map_mul, map_ofNat,
+    invOf_mul_cancel_left, map_add]
 
 end RootPairing

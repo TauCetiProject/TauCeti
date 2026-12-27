@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.FiniteExtension
-public import TauCeti.FieldTheory.GaloisCohomology.GaloisSymbol
+public import TauCeti.FieldTheory.GaloisCohomology.GaloisSymbol.Basic
 public import TauCeti.FieldTheory.GaloisCohomology.Kummer.Basic
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Corestriction.AllDegrees
 public import TauCeti.RingTheory.MilnorK.Transfer.Norm
@@ -38,7 +38,7 @@ Corestriction with coefficients `μₙ^{⊗h}` (`TauCeti.kummerTensorCor`) is th
 
 * Restriction to `Gal(Kˢ/σ(L))` is compatible with cup products, and on Kummer classes it is the
   Kummer class of the image in `L`, so the transported symbol `h_L{a₁, …, a_h}` is the
-  restriction of `h_K{a₁, …, a_h}` (`TauCeti.resMap_kummerCupProduct`).
+  restriction of `h_K{a₁, …, a_h}` (`TauCeti.resMap_kummerCupProduct_eq_res`).
 * The projection formula `cor (res x ⌣ y) = x ⌣ cor y`
   (`TauCeti.ContinuousCohomology.corestriction_cup_res`) moves `h_K{a₁, …, a_h}` out of the
   corestriction.
@@ -55,7 +55,7 @@ The compatibility on all of `K_hᴹ(L)` needs the residue comparison of Gille–
 
 ## Main results
 
-* `TauCeti.resMap_kummerCupProduct`: the transported cup product of the Kummer classes of
+* `TauCeti.resMap_kummerCupProduct_eq_res`: the transported cup product of the Kummer classes of
   elements of `K` is the restriction of their cup product over `K`.
 * `TauCeti.kummerTensorCor_kummerCupProduct_snoc`: corestriction of `(a₁) ⌣ ⋯ ⌣ (a_h) ⌣ (b)` is
   `(a₁) ⌣ ⋯ ⌣ (a_h) ⌣ (N_{L/K} b)`.
@@ -99,7 +99,7 @@ coefficients `μₙ^{⊗h}`. -/
 def kummerTensorCoeffMapSymm (h : ℕ) :
     DiagonalTensorPower (AbsoluteGaloisGroup L) (KummerCoeff L n) h →+
       DiagonalTensorPower (AbsoluteGaloisGroup K) (KummerCoeff K n) h :=
-  DiagonalTensorPower.map _ _ (kummerCoeffMapSymm K n L σ)
+  DiagonalTensorPower.map _ _ h (kummerCoeffMapSymm K n L σ)
 
 /-- `TauCeti.kummerTensorCoeffMapSymm` applies `TauCeti.kummerCoeffMapSymm` in every factor of a
 pure tensor. -/
@@ -212,9 +212,9 @@ theorem resMap_kummerMapCanonical (hn : IsUnit (n : K)) (a : Kˣ) :
   rw [explicitMap1_id (G := σ.fieldRange.fixingSubgroup) (M := KummerCoeff K n)]
   rfl
 
-/-- The degree-zero case of `TauCeti.resMap_kummerCupProduct`: both sides are the class of the
-empty tensor. -/
-private theorem resMap_kummerCupProduct_zero (hn : IsUnit (n : K)) (a : Fin 0 → Kˣ) :
+/-- The degree-zero case of `TauCeti.resMap_kummerCupProduct_eq_res`: both sides are the class of
+the empty tensor. -/
+private theorem resMap_kummerCupProduct_eq_res_zero (hn : IsUnit (n : K)) (a : Fin 0 → Kˣ) :
     _root_.ContinuousCohomology.resMap ψ (pairT 0) 0
         (kummerCupProduct L n (by simpa using hn.map (algebraMap K L))
           fun i ↦ Units.map (algebraMap K L).toMonoidHom (a i)) =
@@ -239,18 +239,18 @@ private theorem resMap_kummerCupProduct_zero (hn : IsUnit (n : K)) (a : Fin 0 �
 /-- **Transport of a cup product of Kummer classes of the base**: for `a₁, …, a_h ∈ Kˣ`, the cup
 product `(a₁) ⌣ ⋯ ⌣ (a_h)` over `L` of the images in `L`, transported to `Gal(Kˢ/σ(L))`, is the
 restriction of `(a₁) ⌣ ⋯ ⌣ (a_h)` over `K`. -/
-theorem resMap_kummerCupProduct (hn : IsUnit (n : K)) : ∀ {h : ℕ} (a : Fin h → Kˣ),
+theorem resMap_kummerCupProduct_eq_res (hn : IsUnit (n : K)) : ∀ {h : ℕ} (a : Fin h → Kˣ),
     _root_.ContinuousCohomology.resMap ψ (pairT h) h
         (kummerCupProduct L n (by simpa using hn.map (algebraMap K L))
           fun i ↦ Units.map (algebraMap K L).toMonoidHom (a i)) =
       ContinuousCohomology.res (G := AbsoluteGaloisGroup K) σ.fieldRange.fixingSubgroup _ h
         (kummerCupProduct K n hn a)
-  | 0, a => resMap_kummerCupProduct_zero K n L σ hn a
+  | 0, a => resMap_kummerCupProduct_eq_res_zero K n L σ hn a
   | h + 1, a => by
     rw [kummerCupProduct_succ, kummerCupProduct_succ]
     -- the transport is compatible with the cup products along `snocPairing` over `L` and `K`
     refine (resMap_cup_snocTopPairing K n L σ _ _).trans ?_
-    have IH := resMap_kummerCupProduct hn (Fin.init a)
+    have IH := resMap_kummerCupProduct_eq_res hn (Fin.init a)
     have H1 := resMap_kummerMapCanonical K n L σ hn (a (Fin.last h))
     -- `Fin.init` of the images in `L` is the image of `Fin.init a` by definition
     rw [show (Fin.init fun i ↦ Units.map (algebraMap K L).toMonoidHom (a i)) =
@@ -331,7 +331,7 @@ theorem kummerTensorCor_kummerCupProduct_snoc (hn : IsUnit (n : K)) {h : ℕ} (a
     (kummerCupProduct K n hn a)
     (_root_.ContinuousCohomology.resMap ψ pair1 1 (kummerMapCanonical L n hnL b).toAdd)
   -- transport, then the projection formula, then corestriction of the Kummer class of `b`
-  rw [hmap, resMap_kummerCupProduct K n L σ hn a]
+  rw [hmap, resMap_kummerCupProduct_eq_res K n L σ hn a]
   refine hproj.trans ?_
   rw [corestriction_resMap_kummerMapCanonical K n L σ hnL b, snocTopPairing_def]
 

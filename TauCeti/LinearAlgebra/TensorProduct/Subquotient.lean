@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Quotient.Subquotient
-public import TauCeti.LinearAlgebra.TensorProduct.Submodule
+public import TauCeti.LinearAlgebra.TensorProduct.Submodule.Basic
 import Mathlib.LinearAlgebra.TensorProduct.RightExactness
 import TauCeti.LinearAlgebra.TensorProduct.Quotient
 

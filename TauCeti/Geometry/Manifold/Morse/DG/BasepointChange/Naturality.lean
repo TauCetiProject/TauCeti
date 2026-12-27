@@ -12,6 +12,7 @@ public import TauCeti.Geometry.Manifold.Morse.DG.BasepointChange
 public import TauCeti.Geometry.Manifold.Morse.DG.Pullback
 import TauCeti.Algebra.Homology.HomologicalComplex.HomologyMapComp
 import TauCeti.AlgebraicTopology.DGLocalSystem.Path.BrownModel.BasepointChange.Augmentation
+import TauCeti.AlgebraicTopology.DGLocalSystem.Path.Family.Continuation
 import TauCeti.AlgebraicTopology.DGLocalSystem.Path.MarkedEvaluation.Entries
 
 /-!
@@ -146,44 +147,13 @@ theorem dgMorseComplexPullbackIso_hom_comp_dgMorseComplexBasepointHom
         (hX.dgMorseComplexPullbackIso hf hdense hθ₁ g rfl hc S
           ((DGLocalSystem.basepointChange R (g y₀) (g y₁)).obj 𝓖)).hom := by
   rw [dgMorseComplexBasepointHom_def, dgMorseComplexBasepointHom_def]
-  refine TwistingCocycle.twistedCochainComplex_hom_ext _ _ fun n a ↦ ?_
-  have h₁ := BimoduleContinuationCocycle.continuationHom_f_apply 𝓖
-    (hX.barraudCorneaBasepointCocycle hf hdense (comp_apply_criticalPoints_eq hθ₀ g rfl)
-      (comp_apply_criticalPoints_eq hθ₁ g rfl) hc H' T) n
-    (((hX.dgMorseComplexPullbackIso hf hdense hθ₀ g rfl hc S 𝓖).hom.f n).hom a)
-  have h₂ := hX.twistedCochainComplexXEquiv_dgMorseComplexPullbackIso_hom_f hf hdense hθ₀ g rfl hc
-    S 𝓖 n a
-  have h₃ := BimoduleContinuationCocycle.continuationHom_f_apply
-    ((DGLocalSystem.pullback R g rfl).obj 𝓖)
-    (hX.barraudCorneaBasepointCocycle hf hdense hθ₀ hθ₁ hc H T) n a
-  have h₄ := TwistingCocycle.twistedCochainComplexXEquiv_twistedCochainComplexMap_f_apply _ _
-    (hX.barraudCorneaCocycle hf hdense hθ₁ hc S) (DGLocalSystem.changeBasepointPullbackHom g 𝓖) n
-    ((((hX.barraudCorneaBasepointCocycle hf hdense hθ₀ hθ₁ hc H T).continuationHom
-      ((DGLocalSystem.pullback R g rfl).obj 𝓖)).f n).hom a)
-  have h₅ := hX.twistedCochainComplexXEquiv_dgMorseComplexPullbackIso_hom_f hf hdense hθ₁ g rfl hc
-    S ((DGLocalSystem.basepointChange R (g y₀) (g y₁)).obj 𝓖) n
-    ((((hX.dgMorseComplexFunctor hf hdense hθ₁ hc S).map
-      (DGLocalSystem.changeBasepointPullbackHom g 𝓖)).f n).hom
-        ((((hX.barraudCorneaBasepointCocycle hf hdense hθ₀ hθ₁ hc H T).continuationHom
-          ((DGLocalSystem.pullback R g rfl).obj 𝓖)).f n).hom a))
-  -- Each side applies a composite `(_ ≫ _).f n` to `a`. By definition
-  -- (`HomologicalComplex.comp_f`, `ModuleCat.comp_apply`), that is the factors applied in turn,
-  -- which is the form the single-factor statements `h₁` to `h₅` are chained in.
-  refine h₁.trans ((congrArg (bimoduleContinuationMap 𝓖 _ _) h₂).trans (Eq.trans ?_ h₅.symm))
-  funext y
-  -- `h₅` is stated with `(dgMorseComplexFunctor _).map φ` and the coefficients
-  -- `(basepointChange R _ _).obj 𝓖`, which are `twistedCochainComplexMap _ φ` (in `h₄`) and
-  -- `tensorBimoduleObj 𝓖 _` by definition (`dgMorseComplexFunctor_map`,
-  -- `DGLocalSystem.basepointChange_obj`). Rewriting with these fails: the morphisms of the goal
-  -- are typed by the DG Morse complexes of these objects, so the motive is not type correct. The
-  -- two forms are matched by unfolding.
-  refine Eq.trans ?_ (congrArg (DGRightModuleCat.restrictScalarsEquiv (loopChainMap R g rfl) _)
-    ((congrFun h₄ y).trans (congrArg (DGLocalSystem.changeBasepointPullbackHom g 𝓖)
-      (congrFun h₃ y)))).symm
-  rw [bimoduleContinuationMap_apply, bimoduleContinuationMap_apply]
-  refine Eq.trans ?_ (DGLocalSystem.restrictScalarsEquiv_changeBasepointPullbackHom_sum _ _).symm
-  simp only [hX.cubicalChainModuleLinearMap_barraudCorneaBasepointCocycle_ν hf hdense hθ₀ hθ₁ hc H T
-    g hH]
+  -- The DG Morse complexes and the coefficients `(basepointChange R _ _).obj 𝓖` of the goal unfold
+  -- to the twisted complexes and the tensor products of the general statement.
+  exact BimoduleContinuationCocycle.comp_continuationHom_eq_of_forall_ν_eq
+    (fun x y ↦ (hX.cubicalChainModuleLinearMap_barraudCorneaBasepointCocycle_ν hf hdense hθ₀ hθ₁ hc
+      H T g hH x y).symm) 𝓖
+    (hX.twistedCochainComplexXEquiv_dgMorseComplexPullbackIso_hom_f hf hdense hθ₀ g rfl hc S 𝓖)
+    (hX.twistedCochainComplexXEquiv_dgMorseComplexPullbackIso_hom_f hf hdense hθ₁ g rfl hc S _)
 
 end Target
 

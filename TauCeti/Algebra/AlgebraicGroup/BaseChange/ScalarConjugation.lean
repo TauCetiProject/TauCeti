@@ -8,13 +8,18 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.HomConjugation
 public import TauCeti.Algebra.Bialgebra.GaloisDescent
 public import TauCeti.Algebra.Bialgebra.ScalarConjugation
+public import TauCeti.Algebra.Bialgebra.SemilinearAut
 
 /-!
 # Scalar automorphisms and conjugacy after base change
 
 On points over a scalar-extended algebra, scalar conjugation is postcomposition by the
 scalar automorphism after restricting the point to the original coordinate algebra. This
-description preserves the convolution product and hence transports group conjugation.
+description preserves the convolution product and hence transports group conjugation. On points
+with values in the scalars, scalar conjugation is the automorphism of the points induced by the
+standard semilinear automorphism, `(TauCeti.SemilinearAut.standard H σ).toPointsAut`. The base
+change of a point with values in the ground ring commutes with the scalar automorphisms
+(`TauCeti.AlgHom.pointsBaseChange_smul`).
 
 If the ground field is the fixed field of the scalar automorphisms, for instance over a Galois
 extension of fields, an isomorphism of scalar extensions fixed by all scalar conjugations is defined
@@ -25,6 +30,20 @@ public section
 
 open CategoryTheory WithConv TauCeti
 open scoped TensorProduct
+
+namespace TauCeti.AlgHom
+
+/-- The base change of a point with values in the ground ring commutes with the scalar
+automorphisms: its value at `σ • x` is `σ` applied to its value at `x`. -/
+@[simp]
+theorem pointsBaseChange_smul {k K A : Type*} [CommSemiring k] [CommSemiring K] [Algebra k K]
+    [Semiring A] [_root_.Bialgebra k A] (σ : K ≃ₐ[k] K) (f : WithConv (A →ₐ[k] k)) (x : K ⊗[k] A) :
+    pointsBaseChange K f (σ • x) = σ (pointsBaseChange K f x) := by
+  induction x using TensorProduct.inductionOn with
+  | tmul s a => simp
+  | add x y hx hy => rw [ScalarAut.smul_add_tensor, map_add, map_add, map_add, hx, hy]
+
+end TauCeti.AlgHom
 
 namespace TauCeti.CommHopfAlgCat
 
@@ -65,33 +84,19 @@ theorem toConv_scalarConj_toAlgHom (σ : K ≃ₐ[k] K)
   simp only [AlgHom.liftEquiv_symm_apply, BialgHom.coe_toAlgHom,
     BialgHom.scalarConj_one_tmul, scalarConjPoints_apply_one_tmul]
 
-/-- Transport a ring-valued point of a scalar-extended group along a scalar automorphism. -/
-noncomputable def scalarConjGroundPoint (σ : K ≃ₐ[k] K) :
-    WithConv (K ⊗[k] H →ₐ[K] K) →* WithConv (K ⊗[k] H →ₐ[K] K) :=
-  let e := AlgHom.baseChangePointsMulEquiv (k := k) (K := K) (A := H) (R := K)
-  e.toMonoidHom.comp <| (AlgHom.mapValue (H := H) σ.toAlgHom).comp e.symm.toMonoidHom
-
-/-- On a ground-ring point, scalar conjugation applies the automorphism to the values on the
-original coordinate algebra. -/
-@[simp]
-theorem scalarConjGroundPoint_apply_one_tmul (σ : K ≃ₐ[k] K)
-    (g : WithConv (K ⊗[k] H →ₐ[K] K)) (h : H) :
-    (scalarConjGroundPoint (H := H) σ g).ofConv (1 ⊗ₜ h) = σ (g.ofConv (1 ⊗ₜ h)) := by
-  simp [scalarConjGroundPoint, AlgHom.mapValue_apply]
-
 /-- Extending a ground-ring point to a scalar-extended value algebra commutes with scalar
 conjugation. -/
 theorem scalarConjPoints_mapValue_ofId (σ : K ≃ₐ[k] K)
     (g : WithConv (K ⊗[k] H →ₐ[K] K)) :
     scalarConjPoints (H := H) σ
         (AlgHom.mapValue (Algebra.ofId K (K ⊗[k] G)) g) =
-      AlgHom.mapValue (Algebra.ofId K (K ⊗[k] G)) (scalarConjGroundPoint (H := H) σ g) := by
+      AlgHom.mapValue (Algebra.ofId K (K ⊗[k] G)) ((SemilinearAut.standard H σ).toPointsAut g) := by
   apply WithConv.ext
   apply (AlgHom.liftEquiv k K H _).symm.injective
   ext h
   simp only [AlgHom.liftEquiv_symm_apply, scalarConjPoints_apply_one_tmul,
     AlgHom.mapValue_apply, ofConv_toConv, AlgHom.comp_apply,
-    scalarConjGroundPoint_apply_one_tmul, Algebra.ofId_apply,
+    SemilinearAut.toPointsAut_standard_one_tmul, Algebra.ofId_apply,
     Algebra.TensorProduct.algebraMap_apply, Algebra.algebraMap_self, RingHom.id_apply,
     ScalarAut.smul_tmul]
 
@@ -101,7 +106,8 @@ theorem scalarConj_innerConjugation (σ : K ≃ₐ[k] K)
     (g : HopfAlgebra.points (H := baseChange (K := K) H) (CommAlgCat.of K K))
     (f : baseChange (K := K) H ⟶ baseChange (K := K) G) :
     (((baseChange (K := K) H).innerConjugationIso g).hom ≫ f).hom.scalarConj σ =
-      (((baseChange (K := K) H).innerConjugationIso (scalarConjGroundPoint (H := H) σ g)).hom ≫
+      (((baseChange (K := K) H).innerConjugationIso
+          ((SemilinearAut.standard H σ).toPointsAut g)).hom ≫
         _root_.CommHopfAlgCat.ofHom (f.hom.scalarConj σ)).hom := by
   apply BialgHom.coe_toAlgHom_injective
   apply WithConv.toConv_injective

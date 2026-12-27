@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.OrthogonalPolynomials.Basic
 public import Mathlib.Analysis.Real.Sqrt
+import Mathlib.Topology.Algebra.Polynomial
 import Mathlib.Algebra.Polynomial.Sequence
 import Mathlib.Algebra.Polynomial.Degree.IsMonicOfDegree
 
@@ -269,6 +270,53 @@ theorem tsum_sum_dirac_eq {S : Set ℝ} {w : ℝ → NNReal}
 /-- The first `n` members of an orthogonal system span the polynomials of degree `< n`. -/
 theorem span_image_Iio (n : ℕ) : Submodule.span ℝ (p '' Set.Iio n) = degreeLT ℝ n :=
   Sequence.span_degreeLT ⟨p, hp.degree_eq⟩ fun i _ => (leadingCoeff_ne_zero.2 (hp.ne_zero i)).isUnit
+
+/-- If the support of `μ` has at most `n` points, then the squared norm `hₙ` of every orthogonal
+system is `0`. No moment need be finite; if `pₙ²` is not integrable, then `hₙ = 0` by convention. -/
+@[simp] theorem normSq_eq_zero_of_encard_support_le {n : ℕ}
+    (hn : μ.support.encard ≤ n) : normSq μ p n = 0 := by
+  have hfin : μ.support.Finite := Set.finite_of_encard_le_coe hn
+  rw [normSq_def]
+  by_cases hi : Integrable (fun x ↦ (p n).eval x * (p n).eval x) μ
+  swap
+  · rw [pairing_def, integral_undef hi]
+  -- On the finite support `pₙ q` is dominated by a multiple of `pₙ²`.
+  have hint (q : ℝ[X]) : Integrable (fun x ↦ (p n).eval x * q.eval x) μ := by
+    obtain ⟨c, hc⟩ := (hfin.image fun x ↦ ‖q.eval x / (p n).eval x‖).bddAbove
+    have hb : ∀ᵐ x ∂μ, ‖q.eval x / (p n).eval x‖ ≤ c := by
+      filter_upwards [Measure.support_mem_ae] with x hx using hc ⟨x, hx, rfl⟩
+    refine (hi.mul_bdd (Measurable.aestronglyMeasurable (by fun_prop)) hb).congr ?_
+    filter_upwards with x
+    rw [← sq, ← mul_div_assoc, div_sq_cancel]
+  -- So the pairing with `pₙ` is linear, and vanishes on the polynomials of degree less than `n`.
+  let L : ℝ[X] →ₗ[ℝ] ℝ :=
+    { toFun := pairing μ (p n)
+      map_add' := fun q r ↦ by
+        simp only [pairing_def, eval_add, mul_add]
+        exact integral_add (hint q) (hint r)
+      map_smul' := fun c q ↦ pairing_smul_right μ c (p n) q }
+  have hLa (q : ℝ[X]) : L q = pairing μ (p n) q := rfl
+  have hL : degreeLT ℝ n ≤ L.ker := by
+    rw [← hp.span_image_Iio, Submodule.span_le]
+    rintro _ ⟨k, hk, rfl⟩
+    rw [SetLike.mem_coe, LinearMap.mem_ker, hLa]
+    exact hp.pairing_eq_zero n k (ne_of_gt hk)
+  -- Reduce `pₙ` modulo the nodal polynomial `w` of the support, which vanishes on the support.
+  set w := Lagrange.nodal hfin.toFinset (id : ℝ → ℝ)
+  have hdeg : w.degree ≤ n := by
+    rw [Lagrange.degree_nodal]
+    exact_mod_cast hfin.encard_eq_coe_toFinset_card ▸ hn
+  have hr : L (p n %ₘ w) = 0 :=
+    LinearMap.mem_ker.1 <| hL <| mem_degreeLT.2 <|
+      (degree_modByMonic_lt _ Lagrange.nodal_monic).trans_le hdeg
+  have hq : L (w * (p n /ₘ w)) = 0 := by
+    rw [hLa, pairing_comm]
+    refine pairing_eq_zero_of_forall_mem_support (fun x hx ↦ ?_) _
+    have h₀ : w.eval x = 0 := Lagrange.eval_nodal_at_node (v := id) (hfin.mem_toFinset.2 hx)
+    rw [eval_mul, h₀, zero_mul]
+  rw [← hLa]
+  calc L (p n) = L (p n %ₘ w + w * (p n /ₘ w)) := by rw [modByMonic_add_div]
+    _ = 0 := by rw [map_add, hr, hq, add_zero]
 
 /-- With finite moments, a member `p n` of an orthogonal system is orthogonal to every polynomial
 of degree `< n` (DLMF §18.2(iii)). -/

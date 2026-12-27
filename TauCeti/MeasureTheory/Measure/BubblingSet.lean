@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Integral.Bochner.Set
 public import Mathlib.MeasureTheory.Measure.Basic
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 public import Mathlib.MeasureTheory.Measure.Prod
+public import Mathlib.Topology.DiscreteSubset
 public import Mathlib.Topology.UniformSpace.LocallyUniformConvergence
 import TauCeti.Data.ENNReal.NatCastDiv
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
@@ -95,7 +96,8 @@ limits of the same maps off them agree on the vertical lines far out along eithe
 far out along an end is therefore the end loop of their limit off these translates
 (`TauCeti.eq_of_forall_fract_snd_notMem_tendsto` and
 `TauCeti.eq_comp_neg_of_forall_fract_snd_notMem_tendsto`). Their complement
-`{y | (y.1, fract y.2) ∉ Z}` is open (`TauCeti.isOpen_setOf_fract_snd_notMem`). If the
+`{y | (y.1, fract y.2) ∉ Z}` is open (`TauCeti.isOpen_setOf_fract_snd_notMem`) and codiscrete
+(`TauCeti.setOf_fract_snd_notMem_mem_codiscrete`). If the
 densities `fₖ` converge locally uniformly on this complement to a function `f` of period one,
 then no energy is created in the limit: `f` is integrable over the strip, and along a subsequence
 every point `z ∈ Z` carries a mass `m z ≥ δ`, the limit of the integrals of `fₖ` over small discs
@@ -534,6 +536,25 @@ theorem isOpen_setOf_fract_snd_notMem (Z : Finset (ℝ × ℝ)) :
     simp
   rw [h]
   exact isOpen_biInter_finset fun z _ ↦ (hz z).isOpen_compl
+
+/-- The translates `Z + (0, n)` of a finite set `Z` have no accumulation point: their complement
+`{y | (y.1, fract y.2) ∉ Z}` is codiscrete. -/
+theorem setOf_fract_snd_notMem_mem_codiscrete (Z : Finset (ℝ × ℝ)) :
+    {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z} ∈ codiscrete (ℝ × ℝ) := by
+  rw [mem_codiscrete]
+  refine fun x ↦ disjoint_principal_right.2 ?_
+  rw [compl_compl]
+  -- Near `x`, no point `y ≠ x` has the reduction `p = (x.1, fract x.2)` of `x`, and by openness
+  -- none has a reduction in `Z` other than `p`.
+  have hx : x ∈ {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Z.erase (x.1, Int.fract x.2)} := by simp
+  filter_upwards [nhdsWithin_le_nhds ((isOpen_setOf_fract_snd_notMem _).mem_nhds hx),
+    nhdsWithin_le_nhds (ball_mem_nhds x one_pos), self_mem_nhdsWithin] with y hy hyx hne hyZ
+  refine hy (Finset.mem_erase.2 ⟨fun h ↦ hne ?_, hyZ⟩)
+  obtain ⟨h₁, h₂⟩ := Prod.ext_iff.1 h
+  obtain ⟨n, hn⟩ := Int.fract_eq_fract.1 h₂
+  rw [mem_ball, Prod.dist_eq, max_lt_iff, Real.dist_eq, Real.dist_eq, hn] at hyx
+  have hn₀ : n = 0 := Int.abs_lt_one_iff.1 (by exact_mod_cast hyx.2)
+  exact Prod.ext h₁ (sub_eq_zero.1 (by rw [hn, hn₀, Int.cast_zero]))
 
 /-- The translates `Z + (0, n)` of a finite set `Z` lie in a band `|s| ≤ a` of the strip: off it,
 `y` is not a translate of a point of `Z`. -/

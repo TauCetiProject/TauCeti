@@ -67,7 +67,7 @@ theorem exists_algEquiv_maximalUnramifiedExtension_preTiltMap_eq_of_pow_eq_unifo
     exists_algEquiv_maximalUnramifiedExtension_apply_eq_of_pow_eq_uniformizer hπ
   refine ⟨g, ?_⟩
   -- `galoisEquiv` only depends on the automorphism over `ℚ_[p]`.
-  rw [← AlgEquiv.galoisEquiv_restrictScalars] at hg ⊢
+  rw [← AlgEquiv.galoisEquiv_restrictScalars (K := ℚ_[p])] at hg ⊢
   exact hg
 
 /-- **Inertia is transitive on towers of roots of a uniformizer.** Let `π` be a uniformizer of a

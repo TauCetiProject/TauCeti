@@ -9,7 +9,9 @@ public import Mathlib.LinearAlgebra.Charpoly.ToMatrix
 public import Mathlib.RingTheory.Polynomial.Tower
 public import Mathlib.LinearAlgebra.Eigenspace.Charpoly
 import Mathlib.LinearAlgebra.Eigenspace.Minpoly
+import TauCeti.LinearAlgebra.Charpoly.Aeval.Resultant
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Roots
+import TauCeti.RingTheory.Polynomial.Tschirnhaus
 
 /-!
 # Characteristic roots of a polynomial in an endomorphism
@@ -34,6 +36,8 @@ those of `F`.
 
 * `LinearMap.map_charpoly_aeval_eq_prod_aroots`: over `S`, the characteristic polynomial of `p(f)`
   is `∏ (X - p(α))` over the characteristic roots `α` of `f` in `S`.
+* `LinearMap.splits_map_charpoly_aeval`: if the characteristic polynomial of `f` splits over `S`,
+  so does that of `p(f)`. Here `S` can be any commutative `R`-algebra.
 * `LinearMap.aroots_charpoly_aeval`: the characteristic roots of `p(f)` in `S` are the `p(α)`.
 * `LinearMap.aroots_charpoly_pow`: the characteristic roots of `f ^ r` in `S` are the `α ^ r`;
   `Matrix.aroots_charpoly_pow` is the same statement for a square matrix.
@@ -82,6 +86,16 @@ theorem map_charpoly_aeval_eq_prod_aroots (f : Module.End R M)
   rw [← charpoly_toMatrix (aeval f p) b, ← Matrix.charpoly_map, hpA,
     Matrix.charpoly_aeval_eq_prod_roots_charpoly_of_splits (hfA ▸ hf), ← hfA]
   simp [aroots, eval_map_algebraMap]
+
+omit [IsDomain S] in
+/-- If the characteristic polynomial of an endomorphism `f` of a finite free module splits over a
+commutative ring `S`, then so does that of `p(f)` for every polynomial `p`. -/
+theorem splits_map_charpoly_aeval (f : Module.End R M)
+    (hf : (f.charpoly.map (algebraMap R S)).Splits) (p : R[X]) :
+    ((aeval f p).charpoly.map (algebraMap R S)).Splits := by
+  rw [charpoly_aeval_eq_resultant f p le_rfl,
+    ← tschirnhausPolynomial_eq_resultant f.charpoly_monic p le_rfl]
+  exact splits_map_tschirnhausPolynomial hf p
 
 /-- **Spectral mapping for characteristic roots.** If the characteristic polynomial of an
 endomorphism `f` of a finite free module splits over a domain `S`, then the characteristic roots

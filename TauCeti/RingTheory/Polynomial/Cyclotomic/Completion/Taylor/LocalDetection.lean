@@ -6,26 +6,42 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.Padics.PadicInt.LocalizationAway
+public import TauCeti.RingTheory.AdicCompletion.Algebra
 public import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Taylor.Adjugate
+import Mathlib.RingTheory.Flat.Localization
+import Mathlib.RingTheory.Flat.TorsionFree
 
 /-!
 # Local detection of the image of the joint Taylor map
 
-Let `S` be a localization of `ℤ` away from an integer `Δ`, such as `ℤ[1/Δ]`. For a prime `p` not
-dividing `Δ`, the ring homomorphism `S → ℤ_p` (`IsLocalization.Away.toPadicInt`) sends a Taylor
-collection `f` over `S` to a Taylor collection `f_p` over `ℤ_p`. The collection `f` lies in the
-image of the joint Taylor map `ι` over `S` exactly when `f_p` lies in the image of `ι` over `ℤ_p`
-for every prime `p ∤ Δ` (`TauCeti.CycloCompletion.mem_range_iota_iff_forall_toPadicInt`).
+Let `R` be a ring that is torsion-free as a `ℤ`-module. By
+`TauCeti.CycloCompletion.mem_range_iota_iff`, the image of the joint Taylor map `ι` over `R` is cut
+out by the divisibility of integral linear combinations of the jet coordinates by the positive
+integers `δ_N`. The same integral matrices serve over every ring. So if a family of ring
+homomorphisms `φ_i : R → S_i` detects divisibility by positive integers, then a Taylor collection
+`f` over `R` lies in the image of `ι` exactly when every `φ_i(f)` lies in the image of `ι` over
+`S_i` (`TauCeti.CycloCompletion.mem_range_iota_iff_forall_of_dvd`).
 
-By `TauCeti.CycloCompletion.mem_range_iota_iff`, the image of `ι` is cut out by the divisibility of
-integral linear combinations of the jet coordinates by the integers `δ_N`. The same integral
-matrices serve over `S` and over `ℤ_p`, and divisibility in `S` is detected in the `ℤ_p`. For
-`Δ = ±1` every prime is tested. For `Δ = 0` no prime is, and `S` is the zero ring.
+There are two applications.
+
+* The `p`-adic completions `R̂_p` of `R`, for all primes `p`, detect divisibility
+  (`TauCeti.CycloCompletion.mem_range_iota_iff_forall_adicCompletion`). The completions at primes
+  invertible in `R` are zero and impose no condition. The statement is also given for the additive
+  Taylor expansions (`TauCeti.CycloCompletion.exists_forall_taylorAt_eq_iff_forall_adicCompletion`).
+* Let `S` be a localization of `ℤ` away from an integer `Δ`, such as `ℤ[1/Δ]`. The ring
+  homomorphisms `S → ℤ_p` (`IsLocalization.Away.toPadicInt`), for the primes `p` not dividing `Δ`,
+  detect divisibility (`TauCeti.CycloCompletion.mem_range_iota_iff_forall_toPadicInt`). For
+  `Δ = ±1` every prime is tested. For `Δ = 0` no prime is, and `S` is the zero ring.
 
 ## Main results
 
-* `TauCeti.CycloCompletion.mem_range_iota_iff_forall_toPadicInt`: local detection of the image of
-  the joint Taylor map.
+* `TauCeti.CycloCompletion.mem_range_iota_iff_forall_of_dvd`: detection along a family of ring
+  homomorphisms that detects divisibility by positive integers.
+* `TauCeti.CycloCompletion.mem_range_iota_iff_forall_adicCompletion`,
+  `TauCeti.CycloCompletion.exists_forall_taylorAt_eq_iff_forall_adicCompletion`: detection in the
+  `p`-adic completions, in the multiplicative and in the additive variable.
+* `TauCeti.CycloCompletion.mem_range_iota_iff_forall_toPadicInt`: detection in the `ℤ_p`, for
+  localizations of `ℤ`.
 
 ## References
 
@@ -35,11 +51,66 @@ matrices serve over `S` and over `ℤ_p`, and divisibility in `S` is detected in
 
 public section
 
+open Ideal Polynomial
+
 open scoped Matrix
 
 namespace TauCeti.CycloCompletion
 
 open IsLocalization.Away TaylorProduct
+
+section Family
+
+variable {R : Type*} [CommRing R] [Module.IsTorsionFree ℤ R] {f : TaylorProduct R}
+
+/-- **Detection along a family of ring homomorphisms.** Let `R` be torsion-free as a `ℤ`-module, and
+let `φ i : R →+* S i` be ring homomorphisms such that an element of `R` is divisible by a positive
+integer as soon as all of its images are. A Taylor collection over `R` is the Taylor collection of
+an element of the full cyclotomic completion of `R[q]` exactly when its image over every `S i` is
+the Taylor collection of an element of the full cyclotomic completion of `(S i)[q]`. -/
+theorem mem_range_iota_iff_forall_of_dvd {ι : Type*} {S : ι → Type*} [∀ i, CommRing (S i)]
+    (φ : ∀ i, R →+* S i)
+    (h : ∀ n : ℕ, n ≠ 0 → ∀ a : R, (∀ i, (n : S i) ∣ φ i a) → (n : R) ∣ a) :
+    f ∈ Set.range (iota R) ↔ ∀ i, TaylorProduct.map (φ i) f ∈ Set.range (iota (S i)) := by
+  refine ⟨?_, fun hf ↦ mem_range_iota_iff.mpr fun N c ↦
+    h _ (taylorAbsDet_pos N).ne' _ fun i ↦ ?_⟩
+  · rintro ⟨x, rfl⟩ i
+    exact ⟨_, iota_map _ x⟩
+  -- Over `S i` the combinations of the jet coordinates of `ι(x)` are divisible by `δ_N`.
+  obtain ⟨x, hx⟩ := hf i
+  have key := congr($(taylorSignedAdjugate_mulVec_jet_iota N x) c)
+  rw [hx, jet_map, Pi.smul_apply, smul_eq_mul] at key
+  rw [RingHom.map_mulVec]
+  exact ⟨_, by simpa [Function.comp_def, Matrix.map_map] using key⟩
+
+/-- **Detection in the `p`-adic completions.** Let `R` be torsion-free as a `ℤ`-module. A Taylor
+collection over `R` is the Taylor collection of an element of the full cyclotomic completion of
+`R[q]` exactly when this holds over the `p`-adic completion of `R` for every prime `p`. -/
+theorem mem_range_iota_iff_forall_adicCompletion :
+    f ∈ Set.range (iota R) ↔ ∀ (p : ℕ) [Fact p.Prime],
+      TaylorProduct.map (algebraMap R (AdicCompletion (span {(p : R)}) R)) f ∈
+        Set.range (iota (AdicCompletion (span {(p : R)}) R)) := by
+  rw [mem_range_iota_iff_forall_of_dvd
+    (fun p : {p : ℕ // p.Prime} ↦ algebraMap R (AdicCompletion (span {((p : ℕ) : R)}) R))
+    fun n hn a ha ↦ (AdicCompletion.natCast_dvd_iff_forall_prime_dvd_algebraMap hn).mpr
+      fun p hp ↦ ha ⟨p, hp⟩, Subtype.forall]
+  exact forall_congr' fun p ↦ ⟨fun h hp ↦ h hp.out, fun h hp ↦ have := Fact.mk hp; h⟩
+
+/-- **Detection in the `p`-adic completions, in the additive variable.** Let `R` be torsion-free as
+a `ℤ`-module. A family over `R` consists of the additive Taylor expansions, at the universal roots
+of all orders, of an element of the full cyclotomic completion of `R[q]` exactly when this holds
+over the `p`-adic completion of `R` for every prime `p`. -/
+theorem exists_forall_taylorAt_eq_iff_forall_adicCompletion :
+    (∃ x : CycloCompletion R {n | 0 < n},
+        ∀ m : ℕ+, taylorAt m.pos _ (aeval_root_cyclotomic R R m) x = f m) ↔
+      ∀ (p : ℕ) [Fact p.Prime],
+        ∃ x : CycloCompletion (AdicCompletion (span {(p : R)}) R) {n | 0 < n},
+          ∀ m : ℕ+, taylorAt m.pos _ (aeval_root_cyclotomic _ _ m) x =
+            TaylorProduct.map (algebraMap R (AdicCompletion (span {(p : R)}) R)) f m := by
+  simp only [← multiplicativeCoordinates_mem_range_iota_iff, ← map_multiplicativeCoordinates]
+  exact mem_range_iota_iff_forall_adicCompletion
+
+end Family
 
 variable {S : Type*} [CommRing S] [Algebra ℤ S]
 
@@ -51,28 +122,14 @@ theorem mem_range_iota_iff_forall_toPadicInt (Δ : ℤ) [IsLocalization.Away Δ 
     {f : TaylorProduct S} :
     f ∈ Set.range (iota S) ↔ ∀ (p : ℕ) [Fact p.Prime] (hp : ¬(p : ℤ) ∣ Δ),
       TaylorProduct.map (toPadicInt p hp : S →+* ℤ_[p]) f ∈ Set.range (iota ℤ_[p]) := by
-  refine ⟨?_, fun h ↦ ?_⟩
-  · rintro ⟨x, rfl⟩ p _ hp
-    exact ⟨_, iota_map _ x⟩
-  rcases eq_or_ne Δ 0 with rfl | hΔ
-  · -- `S` is the zero ring.
-    have : Subsingleton S := subsingleton_of_zero_eq_one
-      (isUnit_zero_iff.1 (by simpa using algebraMap_isUnit (S := S) (0 : ℤ)))
-    exact ⟨0, ext_coord fun _ _ _ _ ↦ Subsingleton.elim _ _⟩
-  have hle : Submonoid.powers Δ ≤ nonZeroDivisors ℤ :=
-    powers_le_nonZeroDivisors_of_noZeroDivisors hΔ
-  have : IsDomain S := IsLocalization.isDomain_of_le_nonZeroDivisors S hle
-  have : CharZero S := charZero_of_injective_algebraMap (IsLocalization.injective S hle)
-  rw [mem_range_iota_iff]
-  intro N c
-  rw [dvd_iff_forall_toPadicInt_dvd Δ]
-  intro p _ hp
-  have hjet : toPadicInt p hp ∘ jet N f = jet N (TaylorProduct.map (toPadicInt p hp) f) := by
-    ext
-    simp
-  have hc := mem_range_iota_iff.1 (h p hp) N c
-  rw [← hjet] at hc
-  rw [RingHom.map_mulVec]
-  simpa [Function.comp_def, Matrix.map_map] using hc
+  obtain rfl : ‹Algebra ℤ S› = Ring.toIntAlgebra S := Subsingleton.elim _ _
+  have : Module.Flat ℤ S := IsLocalization.flat S (Submonoid.powers Δ)
+  have (p : {p : ℕ // p.Prime ∧ ¬(p : ℤ) ∣ Δ}) : Fact (p : ℕ).Prime := ⟨p.property.left⟩
+  rw [mem_range_iota_iff_forall_of_dvd
+    (fun p : {p : ℕ // p.Prime ∧ ¬(p : ℤ) ∣ Δ} ↦
+      (toPadicInt (p : ℕ) p.property.right : S →+* ℤ_[p]))
+    fun n _ a ha ↦ (dvd_iff_forall_toPadicInt_dvd Δ).mpr
+      fun p hp hpΔ ↦ by simpa using ha ⟨p, hp.out, hpΔ⟩]
+  exact ⟨fun h p hp hpΔ ↦ h ⟨p, hp.out, hpΔ⟩, fun h p ↦ h p p.property.right⟩
 
 end TauCeti.CycloCompletion
