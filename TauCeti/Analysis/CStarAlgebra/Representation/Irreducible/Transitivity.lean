@@ -141,13 +141,12 @@ private theorem IsIrreducible.exists_forall_apply_eq_and_forall_apply_star_eq
   -- `Φ X` approximately `Φ (π a)` with `‖a‖ ≤ 2 ‖Φ X‖`, so `Φ ∘ π` is onto the range of `Φ`.
   let Φ : (H →L[ℂ] H) →L[ℂ] (H →L[ℂ] H) × (H →L[ℂ] H) :=
     ((ContinuousLinearMap.mul ℂ (H →L[ℂ] H)).flip P).prod (ContinuousLinearMap.mul ℂ _ Q)
-  let πL : A →L[ℂ] H →L[ℂ] H :=
-    { toLinearMap := (π : A →ₗ[ℂ] H →L[ℂ] H), cont := map_continuous π }
   let R : Submodule ℂ ((H →L[ℂ] H) × (H →L[ℂ] H)) := LinearMap.range (Φ : (H →L[ℂ] H) →ₗ[ℂ] _)
-  let f : A →L[ℂ] R := (Φ ∘L πL).codRestrict R fun a ↦ ⟨π a, rfl⟩
+  let f : A →L[ℂ] R := (Φ ∘L π.toContinuousLinearMap).codRestrict R
+    fun a ↦ ⟨π.toContinuousLinearMap a, rfl⟩
   have hΦ (X : H →L[ℂ] H) : Φ X = (X * P, Q * X) := by simp [Φ]
-  -- `f a` is `Φ (π a)` coerced from `R`, since `πL` is `π` as a continuous linear map.
-  have hfa (a : A) : (f a : (H →L[ℂ] H) × (H →L[ℂ] H)) = Φ (π a) := rfl
+  have hfa (a : A) : (f a : (H →L[ℂ] H) × (H →L[ℂ] H)) = Φ (π a) :=
+    congrArg Φ (congrFun π.coe_toContinuousLinearMap a)
   have hf (y : R) : ∃ a, dist (f a) y ≤ 1 / 2 * ‖y‖ ∧ ‖a‖ ≤ 2 * ‖y‖ := by
     obtain ⟨X, hX⟩ := y.property
     rw [ContinuousLinearMap.coe_coe] at hX
