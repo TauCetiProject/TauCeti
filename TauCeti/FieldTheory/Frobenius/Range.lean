@@ -28,6 +28,8 @@ K-theory over fields with `[k : k ^ p] = p`.
   over perfect constants and the field isomorphism `F ≃+* F^{p^n}`.
 * `TauCeti.algebraMap_mem_fieldRange_frobenius_of_perfectRing`: the image of a perfect ring in a
   field of exponential characteristic `p` lies in `k ^ p`.
+* `TauCeti.algebraMap_mem_fieldRange_frobenius_of_algebraMap_mem`: an element of `R` whose image in
+  `k` lies in `k ^ p` has image in `L ^ p` for every extension field `L` of `k`.
 * `TauCeti.isAlgebraic_fieldRange_frobenius`: any field `k` of exponential characteristic `p` is
   algebraic over `k ^ p`.
 * `TauCeti.finrank_fieldRange_frobenius_of_perfectRing`: `[k : k ^ p] = 1` for a perfect field `k`.
@@ -125,6 +127,17 @@ theorem algebraMap_mem_fieldRange_frobenius_of_perfectRing (p : ℕ) {R k : Type
   obtain ⟨s, rfl⟩ := (PerfectRing.bijective_frobenius (R := R) (p := p)).2 r
   exact ⟨algebraMap R k s, by rw [frobenius_def, map_pow]⟩
 
+/-- If the image of `r : R` in a field `k` of exponential characteristic `p` lies in `k ^ p`, then
+its image in every extension field `L` of `k` lies in `L ^ p`. -/
+theorem algebraMap_mem_fieldRange_frobenius_of_algebraMap_mem (p : ℕ) {R k : Type*} (L : Type*)
+    [CommSemiring R] [Field k] [Field L] [ExpChar k p] [ExpChar L p] [Algebra R k] [Algebra R L]
+    [Algebra k L] [IsScalarTower R k L] {r : R}
+    (hr : algebraMap R k r ∈ (frobenius k p).fieldRange) :
+    algebraMap R L r ∈ (frobenius L p).fieldRange := by
+  obtain ⟨y, hy⟩ := hr
+  exact ⟨algebraMap k L y, by
+    rw [IsScalarTower.algebraMap_apply R k L, ← hy, RingHom.map_frobenius]⟩
+
 /-- Every field of exponential characteristic `p` is algebraic over its Frobenius subfield
 `k ^ p`. -/
 theorem isAlgebraic_fieldRange_frobenius (p : ℕ) (k : Type*) [Field k] [ExpChar k p] :
@@ -147,9 +160,8 @@ theorem finrank_fieldRange_frobenius_of_finiteDimensional (p : ℕ) (k L : Type*
     Module.finrank (frobenius L p).fieldRange L = Module.finrank (frobenius k p).fieldRange k := by
   -- Compute `[L : k ^ p]` through `k` and through `L ^ p`, where `[L ^ p : k ^ p] = [L : k]`.
   let f : (frobenius k p).fieldRange →+* (frobenius L p).fieldRange :=
-    ((algebraMap k L).comp (frobenius k p).fieldRange.subtype).codRestrict _ <| by
-      rintro ⟨_, x, rfl⟩
-      exact ⟨algebraMap k L x, ((algebraMap k L).map_frobenius p x).symm⟩
+    (algebraMap (frobenius k p).fieldRange L).codRestrict _ fun x ↦
+      algebraMap_mem_fieldRange_frobenius_of_algebraMap_mem p L x.property
   let _ : Algebra (frobenius k p).fieldRange (frobenius L p).fieldRange := f.toAlgebra
   have : IsScalarTower (frobenius k p).fieldRange (frobenius L p).fieldRange L :=
     .of_algebraMap_eq fun _ ↦ rfl
@@ -161,6 +173,7 @@ theorem finrank_fieldRange_frobenius_of_finiteDimensional (p : ℕ) (k L : Type*
   have h1 := Module.finrank_mul_finrank (frobenius k p).fieldRange (frobenius L p).fieldRange L
   rw [← Module.finrank_mul_finrank (frobenius k p).fieldRange k L, h, mul_comm] at h1
   exact Nat.eq_of_mul_eq_mul_right Module.finrank_pos h1
+
 /-- If some `a ∈ k` is not a `p`-th power, then the exponential characteristic `p` of `k` is
 prime. -/
 theorem prime_of_notMem_fieldRange_frobenius (p : ℕ) {k : Type*} [Field k] [ExpChar k p] {a : k}

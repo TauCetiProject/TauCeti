@@ -62,7 +62,8 @@ because the universal derivation of `k` over `A` has kernel `k ^ p`. Hence on
 * `TauCeti.MilnorK.map_kaehlerDifferentialMap_dlog`: compatibility with a change of base ring.
 * `TauCeti.MilnorK.dlog_eq_zero_iff_dlog_eq_zero`: in characteristic `p`, the kernel of `dlog` is
   the same over all base rings whose image lies in `k ^ p`; hence so is injectivity of `dlogModP`
-  (`TauCeti.MilnorK.injective_dlogModP_iff_injective_dlogModP`).
+  (`TauCeti.MilnorK.injective_dlogModP_iff_injective_dlogModP`), which also passes
+  along isomorphisms of fields (`TauCeti.MilnorK.injective_dlogModP_of_ringEquiv`).
 * `TauCeti.MilnorK.dlog_nsmul_eq_zero`: `dlog (n • x) = 0` whenever `n = 0` in `R`.
 * `TauCeti.MilnorK.inverseCartier_dlog`: in characteristic `p`, the inverse Cartier operator fixes
   every differential symbol.
@@ -315,6 +316,25 @@ theorem injective_dlogModP_iff_injective_dlogModP {k B : Type*} [Field k] [CharP
     Function.Injective (dlogModP p A (R := k) n) ↔
       Function.Injective (dlogModP p B (R := k) n) := by
   simp only [injective_dlogModP_iff, dlog_eq_zero_iff_dlog_eq_zero hA hB]
+
+variable {A} in
+/-- Injectivity of the differential symbol modulo `p` passes along an isomorphism `F ≃+* L` of
+fields, from any base ring of `F` to any base ring of `L` whose image lies in `L ^ p`. -/
+theorem injective_dlogModP_of_ringEquiv {B F L : Type*} [CommRing B] [Field F] [Field L]
+    [CharP F p] [CharP L p] [Algebra A F] [Algebra B L] (e : F ≃+* L)
+    (hB : ∀ r : B, algebraMap B L r ∈ (frobenius L p).fieldRange) {n : ℕ}
+    (h : Function.Injective (dlogModP p A (R := F) n)) :
+    Function.Injective (dlogModP p B (R := L) n) := by
+  refine (injective_dlogModP_iff p B).2 fun x hx h0 ↦ ?_
+  have he : map (e : F →+* L) (map (e.symm : L →+* F) x) = x := by
+    rw [map_map, RingEquiv.comp_symm, map_id, RingHom.id_apply]
+  rw [dlog_eq_zero_iff_dlog_eq_zero (B := ℤ) hB (by simp)] at h0
+  obtain ⟨y, hy, hxy⟩ := (injective_dlogModP_iff p A).1 h (map (e.symm : L →+* F) x)
+    (map_mem_degree _ hx) <| by
+      have he' : ((e.symm : L →+* F).toIntAlgHom : L →+* F) = e.symm :=
+        RingHom.ext (RingHom.toIntAlgHom_apply _)
+      rw [← map_kaehlerDifferentialMap_dlog (A := ℤ) A, ← he', ← map_dlog, h0, map_zero, map_zero]
+  exact ⟨map (e : F →+* L) y, map_mem_degree _ hy, by rw [← map_nsmul, hxy, he]⟩
 
 /-- `K_nᴹ(R)/p → ν(n)` is surjective exactly when every logarithmic `n`-form is the differential
 symbol of a class of `K_nᴹ(R)`. -/

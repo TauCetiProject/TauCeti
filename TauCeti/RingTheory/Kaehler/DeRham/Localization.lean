@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Module.LocalizedModule.Basic
 public import Mathlib.RingTheory.Localization.FractionRing
 public import TauCeti.RingTheory.Kaehler.DeRham.Basic
 import Mathlib.RingTheory.Etale.Kaehler
@@ -26,6 +27,8 @@ that a form on `A` is determined by its restriction to the fraction field.
 
 ## Main results
 
+* `TauCeti.KaehlerDeRham.isLocalizedModule_linearMap`: `⋀_A Ω[A⁄R] → ⋀_B Ω[B⁄R]` is the localization
+  at `S`.
 * `TauCeti.KaehlerDeRham.map_eq_map_iff_exists_smul_eq`: when two forms on `A` agree on `S⁻¹A`.
 * `TauCeti.KaehlerDeRham.exists_smul_eq_map`: every form on `S⁻¹A` is a fraction of a form on `A`.
 * `TauCeti.KaehlerDeRham.map_injective_of_isFractionRing`: injectivity of the pullback to the
@@ -44,19 +47,11 @@ namespace TauCeti.KaehlerDeRham
 variable {R A B : Type*} [CommRing R] [CommRing A] [CommRing B] [Algebra R A] [Algebra R B]
   [Algebra A B] [IsScalarTower R A B]
 
-variable (R A B) in
-/-- The pullback of forms, `A`-linearly. -/
-private noncomputable def linearMap : ExteriorAlgebra A Ω[A⁄R] →ₗ[A] ExteriorAlgebra B Ω[B⁄R] where
-  __ := (map (IsScalarTower.toAlgHom R A B)).toAlgHom.toLinearMap
-  map_smul' a x := (map_smul (IsScalarTower.toAlgHom R A B) a x).trans (algebraMap_smul B a _)
-
-private theorem linearMap_apply (x : ExteriorAlgebra A Ω[A⁄R]) :
-    linearMap R A B x = map (IsScalarTower.toAlgHom R A B) x :=
-  rfl
-
 variable (S : Submonoid A) [IsLocalization S B]
 
-private theorem isLocalizedModule_linearMap : IsLocalizedModule S (linearMap R A B) := by
+/-- **The de Rham algebra of a localization**: if `B` is the localization of `A` at `S`, the
+pullback of forms exhibits `⋀_B Ω[B⁄R]` as the localization of `⋀_A Ω[A⁄R]` at `S`. -/
+instance isLocalizedModule_linearMap : IsLocalizedModule S (linearMap R A B) := by
   have := Algebra.FormallyEtale.of_isLocalization (Rₘ := B) S
   let e := tensorKaehlerEquivOfFormallyEtale R A B
   have he : Function.Bijective (ExteriorAlgebra.map e.toLinearMap) :=
@@ -82,17 +77,15 @@ after multiplication by some element of `S`. -/
 theorem map_eq_map_iff_exists_smul_eq {x y : ExteriorAlgebra A Ω[A⁄R]} :
     map (IsScalarTower.toAlgHom R A B) x = map (IsScalarTower.toAlgHom R A B) y ↔
       ∃ s : S, s • x = s • y := by
-  have := isLocalizedModule_linearMap (R := R) (B := B) S
-  exact IsLocalizedModule.eq_iff_exists S (linearMap R A B)
+  simpa only [linearMap_apply] using IsLocalizedModule.eq_iff_exists S (linearMap R A B)
 
 /-- Every form on the localization `B = S⁻¹A` becomes the pullback of a form on `A` after
 multiplication by some element of `S`. -/
 theorem exists_smul_eq_map (ω : ExteriorAlgebra B Ω[B⁄R]) :
     ∃ (s : S) (x : ExteriorAlgebra A Ω[A⁄R]),
       algebraMap A B s • ω = map (IsScalarTower.toAlgHom R A B) x := by
-  have := isLocalizedModule_linearMap (R := R) (B := B) S
   obtain ⟨⟨x, s⟩, h⟩ := IsLocalizedModule.surj S (linearMap R A B) ω
-  exact ⟨s, x, (algebraMap_smul B (s : A) ω).trans h⟩
+  exact ⟨s, x, by rw [algebraMap_smul, ← linearMap_apply, ← h, Submonoid.smul_def]⟩
 
 /-- **Forms on a domain embed in the forms on its fraction field** when the module of differentials
 is projective. -/

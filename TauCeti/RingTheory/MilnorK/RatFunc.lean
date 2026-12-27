@@ -355,8 +355,8 @@ theorem ratFuncResidue_eq_map_milnorResidue (hi : Irreducible π) {t : (RatFunc 
           (adicOfIrreducibleResidueFieldEquiv hi).symm.toRingEquiv).toRingHom
         ((adicOfIrreducible hi).valuation.milnorResidue t ht x) := by
   rw [Valuation.milnorResidue_eq_milnorResidue _ (RatFunc.polyUnit π hi.ne_zero)
-    (ord_polyUnit_self hi)]
-  rfl
+    (ord_polyUnit_self hi), ratFuncResidue, residueFieldToQuotient, AddMonoidHom.comp_apply,
+    RingHom.toAddMonoidHom_eq_coe, AddMonoidHom.coe_ofClass]
 
 /-- The residue at `π` kills the symbols of units at `π`. -/
 theorem ratFuncResidue_symbol_of_forall_ord_eq_zero (hi : Irreducible π) {l : List (RatFunc F)ˣ}

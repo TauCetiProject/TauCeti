@@ -49,6 +49,8 @@ arbitrary `R`-algebra homomorphisms, acting on `1`-forms through
   out of `ExteriorAlgebra S Ω[S⁄R]`.
 * `TauCeti.KaehlerDeRham.map`: functoriality of the algebraic de Rham DG algebra along an
   `R`-algebra homomorphism `A →ₐ[R] B`.
+* `TauCeti.KaehlerDeRham.linearMap R A B`: for a tower `R → A → B`, the pullback of forms from `A`
+  to `B` as an `A`-linear map.
 
 ## Main results
 
@@ -747,6 +749,37 @@ theorem map_involute (f : A →ₐ[R] B) (x : ExteriorAlgebra A Ω[A⁄R]) :
     map f (CliffordAlgebra.involute (Q := (0 : QuadraticForm A Ω[A⁄R])) x) =
       CliffordAlgebra.involute (Q := (0 : QuadraticForm B Ω[B⁄R])) (map f x) := by
   rw [map_eq_semilinearMap, map_eq_semilinearMap, ExteriorAlgebra.semilinearMap_involute]
+
+variable (R A B) in
+/-- The pullback of forms `⋀_A Ω[A⁄R] → ⋀_B Ω[B⁄R]` along the structure map of an `A`-algebra `B`,
+as an `A`-linear map. -/
+noncomputable def linearMap [Algebra A B] [IsScalarTower R A B] :
+    ExteriorAlgebra A Ω[A⁄R] →ₗ[A] ExteriorAlgebra B Ω[B⁄R] where
+  toFun := map (IsScalarTower.toAlgHom R A B)
+  map_add' := map_add _
+  map_smul' a x := by
+    rw [map_smul, IsScalarTower.toAlgHom_apply, algebraMap_smul, RingHom.id_apply]
+
+/-- `TauCeti.KaehlerDeRham.linearMap R A B` agrees pointwise with `TauCeti.KaehlerDeRham.map`. -/
+@[simp]
+theorem linearMap_apply [Algebra A B] [IsScalarTower R A B] (x : ExteriorAlgebra A Ω[A⁄R]) :
+    linearMap R A B x = map (IsScalarTower.toAlgHom R A B) x :=
+  (rfl)
+
+/-- Let `f : A → B` be a homomorphism of `R`-algebras with `f t = 0`, and suppose that some linear
+form `φ` on `Ω[A⁄R]` takes at `dt` a value that is a unit in `B`. If `t α + β ∧ dt = 0`, then the
+pullback of `β` along `f` vanishes. -/
+theorem map_eq_zero_of_smul_add_mul_ι_D_eq_zero (f : A →ₐ[R] B) {t : A} (ht : f t = 0)
+    {φ : Ω[A⁄R] →ₗ[A] A} (hφ : IsUnit (f (φ (KaehlerDifferential.D R A t))))
+    {α β : ExteriorAlgebra A Ω[A⁄R]}
+    (h : t • α + β * ExteriorAlgebra.ι A (KaehlerDifferential.D R A t) = 0) : map f β = 0 := by
+  -- Contract the relation with `φ`, then reduce along `f`, which kills `t` and `dt`.
+  have h' := congrArg (fun x : ExteriorAlgebra A Ω[A⁄R] ↦
+    map f (CliffordAlgebra.contractRight x φ)) h
+  simp only [_root_.map_add, _root_.map_smul, map_zero, LinearMap.add_apply, LinearMap.smul_apply,
+    LinearMap.zero_apply, CliffordAlgebra.contractRight_mul_ι, map_smul, ht, zero_smul, zero_add,
+    map_sub, map_mul, map_ι, KaehlerDifferential.mapSemilinear_D, mul_zero, sub_zero] at h'
+  exact hφ.smul_eq_zero.1 h'
 
 end Functoriality
 

@@ -14,11 +14,10 @@ import TauCeti.FieldTheory.MilnorK.DifferentialSymbol.Residue
 import Mathlib.Algebra.Algebra.ZMod
 import Mathlib.Algebra.Field.ZMod
 import Mathlib.Algebra.MvPolynomial.Equiv
-import Mathlib.RingTheory.Localization.Algebra
 import TauCeti.FieldTheory.FunctionField.Place.RatFunc.Order
 import TauCeti.FieldTheory.Frobenius.Range
+import TauCeti.FieldTheory.RatFunc.Transcendental
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.Basic
-import TauCeti.RingTheory.Localization.FractionRing
 import TauCeti.RingTheory.MilnorK.BassTate
 import TauCeti.RingTheory.Smooth.Field
 
@@ -79,15 +78,6 @@ namespace TauCeti.MilnorK
 variable {p : ℕ} [Fact p.Prime] {A : Type*} {k : Type u} [CommRing A] [Field k] [CharP k p]
   [Algebra A k]
 
-/-- An element of `k` which is a `p`-th power is a `p`-th power in every `k`-algebra. -/
-private theorem algebraMap_mem_fieldRange_frobenius
-    (hA : ∀ r : A, algebraMap A k r ∈ (frobenius k p).fieldRange) (L : Type*) [Field L] [CharP L p]
-    [Algebra k L] [Algebra A L] [IsScalarTower A k L] (r : A) :
-    algebraMap A L r ∈ (frobenius L p).fieldRange := by
-  obtain ⟨y, hy⟩ := hA r
-  exact ⟨algebraMap k L y, by
-    rw [IsScalarTower.algebraMap_apply A k L, ← hy, RingHom.map_frobenius]⟩
-
 /-- The case of `TauCeti.MilnorK.dlog_ratFuncResidue_eq_zero` where `A` is a perfect field. -/
 private theorem dlog_perfectField_ratFuncResidue_eq_zero {K : Type*} [Field K] [PerfectField K]
     [Algebra K k] {π : k[X]} (hi : Irreducible π) {x : MilnorK (RatFunc k)} (hx : dlog K x = 0) :
@@ -142,7 +132,8 @@ private theorem dlog_ratFuncResidue_eq_zero_of_perfectField (K : Type*) [Field K
   have : CharP K p := (algebraMap K k).charP (algebraMap K k).injective p
   have hK := algebraMap_mem_fieldRange_frobenius_of_perfectRing p (R := K) (k := k)
   rw [dlog_eq_zero_iff_dlog_eq_zero (p := p) (B := K)
-    (algebraMap_mem_fieldRange_frobenius hA _) (algebraMap_mem_fieldRange_frobenius hK _)] at hx ⊢
+    (fun r ↦ algebraMap_mem_fieldRange_frobenius_of_algebraMap_mem p _ (hA r))
+    (fun r ↦ algebraMap_mem_fieldRange_frobenius_of_algebraMap_mem p _ (hK r))] at hx ⊢
   exact dlog_perfectField_ratFuncResidue_eq_zero hi hx
 
 /-- **The differential symbol and the residues of `k(t)`**: if the differential symbol of a class
@@ -170,8 +161,8 @@ private theorem dlog_eq_zero_of_dlog_map_C_eq_zero
       simp
   have hc : map (e.restrictScalars A : k[X] ⧸ Ideal.span {(X : k[X])} →+* k)
       (map (algebraMap k _) c) = c := by
-    rw [map_map]
-    exact (congrArg (map · c) e.comp_algebraMap).trans (RingHom.congr_fun map_id c)
+    rw [map_map, AlgHom.coe_restrictScalars, AlgHom.comp_algebraMap, Algebra.algebraMap_self,
+      map_id, RingHom.id_apply]
   rw [← hc, ← map_dlog (e.restrictScalars A), hX, map_zero]
 
 /-- **Injectivity of the differential symbol modulo `p` for `k(t)`**: if `K_{n+1}ᴹ(k)/p → ν(n + 1)`
@@ -195,7 +186,8 @@ theorem injective_dlogModP_ratFunc [CharP (RatFunc k) p]
     have : FiniteDimensional k (k[X] ⧸ Ideal.span {(π : k[X])}) := π.property.1.finite_quotient
     obtain ⟨z, hz, h⟩ := (injective_dlogModP_iff p A).1
       ((injective_dlogModP_iff_injective_dlogModP p
-        (algebraMap_mem_fieldRange_frobenius hA _) (by simp)).2 (hL _)) _
+        (fun r ↦ algebraMap_mem_fieldRange_frobenius_of_algebraMap_mem p _ (hA r))
+        (by simp)).2 (hL _)) _
       (ratFuncResidue_mem_degree π.property.2 hx) (dlog_ratFuncResidue_eq_zero hA π.property.2 h)
     exact ⟨⟨z, hz⟩, h⟩
   choose z hz using hres
@@ -224,7 +216,7 @@ theorem injective_dlogModP_of_injective_dlogModP_ratFunc [CharP (RatFunc k) p] {
     Function.Injective (dlogModP p A (R := k) n) := by
   refine (injective_dlogModP_iff p A).2 fun x hx h0 ↦ ?_
   obtain ⟨y, hy, hxy⟩ := (injective_dlogModP_iff p A).1 h (map RatFunc.C x) (map_mem_degree _ hx)
-    ((map_dlog (IsScalarTower.toAlgHom A k (RatFunc k)) x).symm.trans (by rw [h0, map_zero]))
+    (by rw [← RatFunc.algebraMap_eq_C, ← IsScalarTower.coe_toAlgHom A, ← map_dlog, h0, map_zero])
   exact ⟨_, leadingCoeffSpecialization_mem_degree hy, by
     rw [← map_nsmul, hxy, leadingCoeffSpecialization_map_C]⟩
 
@@ -256,36 +248,6 @@ theorem injective_dlogModP_ratFunc_of_rank_le [CharP (RatFunc k) p]
       Module.finite_of_finrank_pos (hL ▸ Module.finrank_pos)
     rwa [← Module.finrank_eq_rank, hL, Module.finrank_eq_rank]
 
-/-- Injectivity of the differential symbol modulo `p` is invariant under isomorphisms of fields. -/
-private theorem injective_dlogModP_of_ringEquiv {B F L : Type*} [CommRing B] [Field F] [Field L]
-    [CharP F p] [CharP L p] [Algebra A F] [Algebra B L] (e : F ≃+* L)
-    (hA : ∀ r : A, algebraMap A F r ∈ (frobenius F p).fieldRange)
-    (hB : ∀ r : B, algebraMap B L r ∈ (frobenius L p).fieldRange) {n : ℕ}
-    (h : Function.Injective (dlogModP p A (R := F) n)) :
-    Function.Injective (dlogModP p B (R := L) n) := by
-  refine (injective_dlogModP_iff p B).2 fun x hx h0 ↦ ?_
-  have he : map (e : F →+* L) (map (e.symm : L →+* F) x) = x := by
-    rw [map_map, RingEquiv.comp_symm, map_id, RingHom.id_apply]
-  rw [dlog_eq_zero_iff_dlog_eq_zero (B := ℤ) hB (by simp)] at h0
-  obtain ⟨y, hy, hxy⟩ := (injective_dlogModP_iff p A).1 h (map (e.symm : L →+* F) x)
-    (map_mem_degree _ hx) <| by
-      rw [dlog_eq_zero_iff_dlog_eq_zero (B := ℤ) hA (by simp)]
-      exact (map_dlog (e.symm : L →+* F).toIntAlgHom x).symm.trans (by rw [h0, map_zero])
-  exact ⟨map (e : F →+* L) y, map_mem_degree _ hy, by rw [← map_nsmul, hxy, he]⟩
-
-attribute [local instance] Polynomial.algebra in
-/-- If `K` is the fraction field of `R`, the field `K(t)` is the fraction field of `R[t]`. -/
-private noncomputable def fractionRingPolynomialEquiv (R K : Type*) [CommRing R] [Field K]
-    [Algebra R K] [IsFractionRing R K] : FractionRing R[X] ≃+* RatFunc K :=
-  haveI : IsDomain R := IsDomain.of_faithfulSMul R K
-  haveI := Polynomial.isLocalization (nonZeroDivisors R) K
-  haveI : IsFractionRing R[X] (RatFunc K) :=
-    IsFractionRing.of_isLocalization_of_isFractionRing
-      ((nonZeroDivisors R).map (C : R →+* R[X])) K[X] (RatFunc K) (by
-        rw [Submonoid.map_le_iff_le_comap]
-        exact fun r hr ↦ by simpa using hr)
-  (FractionRing.algEquiv R[X] (RatFunc K)).toRingEquiv
-
 /-- The case of `TauCeti.MilnorK.injective_dlogModP_two_of_isFractionRing_mvPolynomial` for
 `FractionRing (MvPolynomial σ k)` and the base ring `ℤ`. -/
 private theorem injective_dlogModP_two_fractionRing_mvPolynomial (σ : Type*) [Finite σ]
@@ -298,39 +260,41 @@ private theorem injective_dlogModP_two_fractionRing_mvPolynomial (σ : Type*) [F
     | @of_equiv α β e ih =>
       intro _
       have : CharP (FractionRing (MvPolynomial α k)) p := charP_of_injective_algebraMap' k p
-      exact injective_dlogModP_of_ringEquiv
+      exact injective_dlogModP_of_ringEquiv p
         (IsFractionRing.ringEquivOfRingEquiv (MvPolynomial.renameEquiv k e).toRingEquiv)
-        (by simp) (by simp) ih
+        (by simp) ih
     | h_empty =>
       intro _
-      exact injective_dlogModP_of_ringEquiv (IsFractionRing.ringEquivOfRingEquiv (K := k)
-        (MvPolynomial.isEmptyRingEquiv k PEmpty).symm) (by simp) (by simp) hk
+      exact injective_dlogModP_of_ringEquiv p (IsFractionRing.ringEquivOfRingEquiv (K := k)
+        (MvPolynomial.isEmptyRingEquiv k PEmpty).symm) (by simp) hk
     | @h_option α _ ih =>
       intro _
       have : CharP (FractionRing (MvPolynomial α k)) p := charP_of_injective_algebraMap' k p
       have : CharP (RatFunc (FractionRing (MvPolynomial α k))) p :=
         charP_of_injective_algebraMap' (FractionRing (MvPolynomial α k)) p
-      exact injective_dlogModP_of_ringEquiv ((fractionRingPolynomialEquiv
-        (MvPolynomial α k) (FractionRing (MvPolynomial α k))).symm.trans
+      let := Polynomial.algebra (MvPolynomial α k) (FractionRing (MvPolynomial α k))
+      have := isFractionRing_polynomial_ratFunc (MvPolynomial α k) (FractionRing (MvPolynomial α k))
+      exact injective_dlogModP_of_ringEquiv p ((FractionRing.algEquiv (MvPolynomial α k)[X]
+        (RatFunc (FractionRing (MvPolynomial α k)))).symm.toRingEquiv.trans
         (IsFractionRing.ringEquivOfRingEquiv (MvPolynomial.optionEquivLeft k α).symm.toRingEquiv))
-        (by simp) (by simp)
+        (by simp)
         ((injective_dlogModP_two_ratFunc_iff (by simp)).2 ih)
   exact key
 
 /-- **Degree two for `k(t₁, …, t_m)`**: if `K_2ᴹ(k)/p → ν(2)` is injective, so is
 `K_2ᴹ(L)/p → ν(2)` for the field of fractions `L` of the polynomial ring over `k` in finitely many
-variables. The base rings `A` and `B` may be any rings whose images lie in `k ^ p` and `L ^ p`. -/
+variables. The base ring `A` of `k` is arbitrary, and the base ring `B` of `L` may be any ring whose
+image lies in `L ^ p`. -/
 theorem injective_dlogModP_two_of_isFractionRing_mvPolynomial (σ : Type*) [Finite σ] {B L : Type*}
     [CommRing B] [Field L] [CharP L p] [Algebra B L] [Algebra (MvPolynomial σ k) L]
     [IsFractionRing (MvPolynomial σ k) L]
-    (hA : ∀ r : A, algebraMap A k r ∈ (frobenius k p).fieldRange)
     (hB : ∀ r : B, algebraMap B L r ∈ (frobenius L p).fieldRange)
     (hk : Function.Injective (dlogModP p A (R := k) 2)) :
     Function.Injective (dlogModP p B (R := L) 2) := by
   have : CharP (FractionRing (MvPolynomial σ k)) p := charP_of_injective_algebraMap' k p
   have h := injective_dlogModP_two_fractionRing_mvPolynomial σ
-    ((injective_dlogModP_iff_injective_dlogModP p hA (by simp)).1 hk)
-  exact injective_dlogModP_of_ringEquiv
-    (FractionRing.algEquiv (MvPolynomial σ k) L).toRingEquiv (by simp) hB h
+    (injective_dlogModP_of_ringEquiv p (.refl k) (by simp) hk)
+  exact injective_dlogModP_of_ringEquiv p
+    (FractionRing.algEquiv (MvPolynomial σ k) L).toRingEquiv hB h
 
 end TauCeti.MilnorK

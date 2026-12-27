@@ -94,6 +94,8 @@ characteristic.
   when `q′ ≠ 0`.
 * `TauCeti.isFractionRing_polynomial_aeval`: if `x` is transcendental over `k` and `k⟮x⟯ = ⊤`, then
   `F` is the fraction field of `k[X]` acting through `X ↦ x`.
+* `TauCeti.isFractionRing_polynomial_ratFunc`: if `K` is a fraction field of `R`, then `K(X)` is a
+  fraction field of `R[X]`.
 * `Transcendental.isFractionRing_adjoin_simple`: if `K` is a fraction field of `R` and `y` is
   transcendental over `K`, then `K(y)` is a fraction field of `R[X]` by evaluation at `y`.
 * `TauCeti.transcendental_ratFunc_X_sub_inv`: `X - X⁻¹` is transcendental.
@@ -548,6 +550,17 @@ theorem isFractionRing_polynomial_aeval (hx : Transcendental k x) (hxtop : k⟮x
   refine IsLocalization.isLocalization_of_algEquiv _ (.ofCommutes e.toRingEquiv fun p ↦ ?_)
   simp [e, RingHom.algebraMap_toAlgebra]
 
+attribute [local instance] Polynomial.algebra in
+/-- If `K` is a fraction field of `R`, then `K(X)` is a fraction field of `R[X]`. -/
+theorem isFractionRing_polynomial_ratFunc (R K : Type*) [CommRing R] [Field K] [Algebra R K]
+    [IsFractionRing R K] : IsFractionRing R[X] (RatFunc K) := by
+  have := (IsFractionRing.injective R K).isDomain (algebraMap R K)
+  -- `K[X]` is the localization of `R[X]` at the nonzero constants.
+  have := Polynomial.isLocalization (nonZeroDivisors R) K
+  exact TauCeti.IsFractionRing.of_isLocalization_of_isFractionRing
+    ((nonZeroDivisors R).map Polynomial.C) K[X] _
+    (map_le_nonZeroDivisors_of_injective Polynomial.C Polynomial.C_injective le_rfl)
+
 open Polynomial in
 /-- **A simple transcendental extension of a fraction field is a fraction field of a polynomial
 ring.** Let `K` be a fraction field of `R` and `y` an element of a field extension of `K`,
@@ -558,20 +571,13 @@ theorem _root_.Transcendental.isFractionRing_adjoin_simple {R K E : Type*} [Comm
     letI := (aeval (R := R) (IntermediateField.AdjoinSimple.gen K y)).toAlgebra
     IsFractionRing R[X] K⟮y⟯ := by
   let := (aeval (R := R) (IntermediateField.AdjoinSimple.gen K y)).toAlgebra
-  have := (IsFractionRing.injective R K).isDomain (algebraMap R K)
-  -- `K(y)` is a fraction field of `K[X]`, transported from `RatFunc K`.
-  let := (aeval (R := K) (IntermediateField.AdjoinSimple.gen K y)).toAlgebra
-  let e : RatFunc K ≃ₐ[K[X]] K⟮y⟯ :=
-    .ofCommutes (RatFunc.algEquivOfTranscendental y hy).toRingEquiv
-      (RatFunc.algEquivOfTranscendental_algebraMap y hy)
-  have : IsFractionRing K[X] K⟮y⟯ := IsLocalization.isLocalization_of_algEquiv _ e
-  -- `K[X]` is the localization of `R[X]` at the nonzero constants.
+  -- Transport the fraction field `K(X)` of `R[X]` along `K(X) ≃ K(y)`.
   let : Algebra R[X] K[X] := Polynomial.algebra R K
-  have : IsScalarTower R[X] K[X] K⟮y⟯ := .of_algebraMap_eq fun f ↦ by
-    simp only [RingHom.algebraMap_toAlgebra, coe_mapRingHom,
-      AlgHom.toRingHom_eq_coe, RingHom.coe_coe, aeval_map_algebraMap]
-  have := Polynomial.isLocalization (nonZeroDivisors R) K
-  exact TauCeti.IsFractionRing.of_isLocalization_of_isFractionRing ((nonZeroDivisors R).map C)
-    K[X] _ (map_le_nonZeroDivisors_of_injective C C_injective le_rfl)
+  have := isFractionRing_polynomial_ratFunc R K
+  refine IsLocalization.isLocalization_of_algEquiv _
+    (.ofCommutes (RatFunc.algEquivOfTranscendental y hy).toRingEquiv fun f ↦ ?_ :
+      RatFunc K ≃ₐ[R[X]] K⟮y⟯)
+  rw [IsScalarTower.algebraMap_apply R[X] K[X] (RatFunc K)]
+  exact (RatFunc.algEquivOfTranscendental_algebraMap y hy _).trans (aeval_map_algebraMap K _ f)
 
 end TauCeti
