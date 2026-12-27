@@ -175,7 +175,7 @@ example : yarotskyApprox 1 (1 / 4) - (1 / 4) ^ 2 = 1 / 16 := by
 
 /-- One block of Yarotsky's network: a ReLU network of depth `2` with hidden units `σ(a)`,
 `σ(-a)`, `σ(y)`, `σ(y - 1/2)` and `σ(y - 1)` maps `(a, y)` to `(a - tent y / c, tent y)`. -/
-theorem reluNetRealizes_sub_tent_div_tent (c : ℝ) :
+private theorem reluNetRealizes_sub_tent_div_tent (c : ℝ) :
     ReLUNetRealizes ![2, 5, 2] fun z : Fin 2 → ℝ ↦ ![z 0 - tent (z 1) / c, tent (z 1)] := by
   -- The identity network for `a` in parallel with the network of `tent` for `y`.
   have h := (((reluNetRealizes_affine 1 (1 : Matrix (Fin 1) (Fin 1) ℝ) 0).parallel
