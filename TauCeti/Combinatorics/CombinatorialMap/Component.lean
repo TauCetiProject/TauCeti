@@ -151,17 +151,17 @@ theorem coe_component_facePerm_apply (d : {d // M.componentOf d = c}) :
   simp
 
 /-- The rotation of a component as a restricted permutation. -/
-theorem σ_component : (M.component c).σ = M.σ.subtypePerm fun d ↦ by simp := (rfl)
+theorem component_σ : (M.component c).σ = M.σ.subtypePerm fun d ↦ by simp := (rfl)
 
 /-- The edge involution of a component as a restricted permutation. -/
-theorem α_component : (M.component c).α = M.α.subtypePerm fun d ↦ by simp := (rfl)
+theorem component_α : (M.component c).α = M.α.subtypePerm fun d ↦ by simp := (rfl)
 
 /-- Two darts of a component start at the same vertex of the component iff they start at the same
 vertex of the map. -/
 @[simp]
 theorem vertexOf_component_eq_iff {d d' : {d // M.componentOf d = c}} :
     (M.component c).vertexOf d = (M.component c).vertexOf d' ↔ M.vertexOf d = M.vertexOf d' := by
-  rw [vertexOf_eq_vertexOf_iff, vertexOf_eq_vertexOf_iff, σ_component, Perm.sameCycle_subtypePerm]
+  rw [vertexOf_eq_vertexOf_iff, vertexOf_eq_vertexOf_iff, component_σ, Perm.sameCycle_subtypePerm]
 
 /-- Two darts of a component lie on the same edge of the component iff they lie on the same edge of
 the map. -/
@@ -234,14 +234,14 @@ variable [Fintype M.ConnectedComponent]
 its components. -/
 theorem vertexCount_eq_sum_component [Finite M.Vertex] :
     M.vertexCount = ∑ c, (M.component c).vertexCount := by
-  simp only [vertexCount_def, σ_component]
+  simp only [vertexCount_def, component_σ]
   exact Perm.orbitCount_eq_sum_subtypePerm _ _ M.componentOf_σ
 
 /-- If a map has finitely many edges, then their number is the sum of the numbers of edges of its
 components. -/
 theorem edgeCount_eq_sum_component [Finite M.Edge] :
     M.edgeCount = ∑ c, (M.component c).edgeCount := by
-  simp only [edgeCount_def, α_component]
+  simp only [edgeCount_def, component_α]
   exact Perm.orbitCount_eq_sum_subtypePerm _ _ M.componentOf_α
 
 /-- If a map has finitely many faces, then their number is the sum of the numbers of faces of its
