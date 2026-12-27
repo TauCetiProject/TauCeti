@@ -18,6 +18,7 @@ import Mathlib.Topology.Algebra.Affine
 import TauCeti.Analysis.Convex.Exposed
 import TauCeti.Analysis.Convex.Polyhedron.Face
 import TauCeti.Analysis.Convex.Polyhedron.MinkowskiWeyl
+import TauCeti.Topology.Algebra.Module.SecondCountable
 
 /-!
 # Tessellations and their faces
@@ -410,8 +411,7 @@ theorem tessFaces_finrank (hT : IsTessellation T) : tessFaces (finrank ℝ E) T 
 
 /-- A Hausdorff real topological vector space admitting a tessellation is finite-dimensional. -/
 theorem finiteDimensional (hT : IsTessellation T) : FiniteDimensional ℝ E := by
-  have hzero : (0 : E) ∈ ⋃ K ∈ T, (K : Set E) := hT.biUnion_eq_univ ▸ mem_univ _
-  obtain ⟨K, hK, _⟩ := mem_iUnion₂.1 hzero
+  obtain ⟨K, hK, _⟩ := hT.exists_mem 0
   obtain ⟨x, hx⟩ := hT.interior_nonempty K hK
   have := K.isCompact.locallyCompactSpace_of_mem_nhds_of_addGroup (mem_interior_iff_mem_nhds.1 hx)
   exact .of_locallyCompactSpace ℝ
@@ -420,8 +420,7 @@ theorem finiteDimensional (hT : IsTessellation T) : FiniteDimensional ℝ E := b
 theorem countable (hT : IsTessellation T) : T.Countable := by
   have := hT.finiteDimensional
   have := LocallyCompactSpace.of_finiteDimensional_of_complete ℝ E
-  have : SecondCountableTopology E :=
-    (Module.finBasis ℝ E).equivFun.toContinuousLinearEquiv.toHomeomorph.secondCountableTopology
+  have : SecondCountableTopology E := .of_locallyCompact_module ℝ E
   exact countable_coe_iff.1 <| countable_univ_iff.1 <|
     hT.locallyFinite.countable_univ fun K ↦ (K : NonemptyCompacts E).nonempty
 

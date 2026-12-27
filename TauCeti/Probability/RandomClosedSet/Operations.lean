@@ -170,7 +170,8 @@ theorem measurable_fell_nonemptyCompacts_frontier :
   measurable_fell_frontier.comp measurable_fell_toCloseds
 
 /-- The nonempty compact sets whose frontiers meet a given open set form a measurable set. -/
-theorem measurableSet_nonemptyCompacts_frontier_inter_nonempty {U : Set E} (hU : IsOpen U) :
+theorem _root_.IsOpen.measurableSet_nonemptyCompacts_frontier_inter_nonempty {U : Set E}
+    (hU : IsOpen U) :
     MeasurableSet {K : NonemptyCompacts E | (frontier (K : Set E) ∩ U).Nonempty} :=
   measurable_fell_nonemptyCompacts_frontier (measurableSet_fell_setOf_inter_nonempty hU)
 
