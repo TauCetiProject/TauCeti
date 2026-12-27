@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Ring.Aut
+public import Mathlib.Algebra.Ring.Action.End
 public import Mathlib.RingTheory.Bialgebra.Hom
 
 /-!
@@ -38,18 +38,13 @@ automorphisms. The inverse of the automorphism of `g` is `φ g⁻¹`. -/
 -- The body is exposed: the inverse of `φ.bialgHomToRingAut g` must be `φ g⁻¹` by definition, so
 -- that the twisting action restricts scalars along the bialgebra map `φ g⁻¹`.
 @[expose]
-def bialgHomToRingAut : G →* RingAut H where
-  toFun g :=
-    { toFun := φ g
-      invFun := φ g⁻¹
-      left_inv h := by
-        rw [← BialgHom.mul_apply, ← map_mul, inv_mul_cancel, map_one, BialgHom.one_apply]
-      right_inv h := by
-        rw [← BialgHom.mul_apply, ← map_mul, mul_inv_cancel, map_one, BialgHom.one_apply]
-      map_mul' := map_mul (φ g)
-      map_add' := map_add (φ g) }
-  map_one' := RingEquiv.ext fun h => by simp
-  map_mul' g g' := RingEquiv.ext fun h => by simp
+def bialgHomToRingAut : G →* RingAut H :=
+  let ρ : (H →ₐc[k] H) →* (H →+* H) :=
+    { toFun := fun f => f.toAlgHom.toRingHom
+      map_one' := rfl
+      map_mul' := fun _ _ => rfl }
+  letI := MulSemiringAction.compHom H (ρ.comp φ)
+  MulSemiringAction.toRingAut G H
 
 /-- The automorphism of `g` is `φ g` on elements. -/
 @[simp]

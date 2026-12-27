@@ -8,11 +8,14 @@ module
 public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Analysis.Calculus.LineDeriv.Basic
 public import Mathlib.Topology.Order.IntermediateValue
+public import Mathlib.Topology.UniformSpace.LocallyUniformConvergence
+import TauCeti.Analysis.Calculus.Deriv.InjOn
 import TauCeti.Analysis.Calculus.Deriv.SignChange
 import TauCeti.Analysis.Calculus.Deriv.Slope
 import Mathlib.Analysis.Calculus.Darboux
 import Mathlib.Analysis.Calculus.Deriv.Comp
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
+import Mathlib.Topology.UniformSpace.UniformApproximation
 import Mathlib.Tactic.Linarith
 
 /-!
@@ -41,6 +44,12 @@ convergence of derivatives is needed, and the crossings of `f i` need not be tra
 For maps into a normed space the same holds for the crossings of a hyperplane `m = c` along a line
 `s ↦ z₀ + s • e` on which the derivative of `m ∘ g` is nonzero.
 
+Conversely, locally uniform convergence of derivatives makes such a crossing unique nearby: if the
+derivatives of maps `w k` converge locally uniformly to a family of linear maps `D` that is
+continuous at `z` and with `l (D z e) ≠ 0` for a functional `l`, then `l ∘ w k` takes its value at
+`z` at no other nearby point of the line `b ↦ z + b • e`, for large `k`
+(`TendstoLocallyUniformly.eventually_eq_zero_of_apply_add_smul_eq`).
+
 ## Main results
 
 * `TauCeti.lt_image_of_deriv_pos_boundary`: if `c ≤ g a`, then `c < g t` for every `t ∈ (a, b]`.
@@ -52,6 +61,8 @@ For maps into a normed space the same holds for the crossings of a hyperplane `m
   persist under pointwise convergence.
 * `TauCeti.exists_tendsto_eventually_apply_add_smul_eq_of_hasLineDerivAt`: the same for
   crossings of a hyperplane along a line.
+* `TendstoLocallyUniformly.eventually_eq_zero_of_apply_add_smul_eq`: under locally uniform
+  convergence of derivatives, such a crossing does not recur nearby.
 
 ## References
 
@@ -253,3 +264,42 @@ theorem exists_tendsto_eventually_apply_add_smul_eq_of_hasLineDerivAt {ι E V : 
     (m.hasFDerivAt.comp_hasDerivAt (0 : ℝ) hg) hm
 
 end TauCeti
+
+/-- **A transverse crossing of a hyperplane cannot recur nearby.** Let `w k` be maps
+whose derivatives converge locally uniformly to a family of linear maps `D` continuous at `z`, for
+instance the derivative of a limit map, and let `l (D z e) ≠ 0` for a continuous linear functional
+`l`. If `a k → 0` and, eventually, `l ∘ w k` takes the same value at `z + a k • e` as at `z`, then
+`a k = 0` eventually. -/
+theorem TendstoLocallyUniformly.eventually_eq_zero_of_apply_add_smul_eq {E V ι : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup V] [NormedSpace ℝ V]
+    {p : Filter ι} {w : ι → E → V} {D : E → E →L[ℝ] V}
+    (hwf : TendstoLocallyUniformly (fun k ↦ fderiv ℝ (w k)) D p)
+    {z e : E} (hf : ContinuousAt D z)
+    {l : V →L[ℝ] ℝ} (hl : l (D z e) ≠ 0) {a : ι → ℝ} (ha : Tendsto a p (𝓝 0))
+    (h : ∀ᶠ k in p, l (w k (z + a k • e)) = l (w k z)) : ∀ᶠ k in p, a k = 0 := by
+  -- For large `k` the derivative of `l ∘ w k` along `e` does not vanish near `z`.
+  have hlim : Tendsto (fun q : ι × E ↦ l (fderiv ℝ (w q.1) q.2 e)) (p ×ˢ 𝓝 z) (𝓝 (l (D z e))) := by
+    have hwf' : TendstoLocallyUniformly (fun q : ι × E ↦ fderiv ℝ (w q.1)) D (p ×ˢ 𝓝 z) :=
+      fun U hU y ↦ (hwf U hU y).imp fun _ ht ↦ ⟨ht.1, tendsto_fst.eventually ht.2⟩
+    exact (l.continuous.tendsto _).comp
+      (((ContinuousLinearMap.apply ℝ V e).continuous.tendsto _).comp
+        (hwf'.tendsto_comp hf tendsto_snd))
+  obtain ⟨P, hP, Q, hQ, hPQ⟩ := eventually_prod_iff.1 (hlim.eventually_ne hl)
+  have hline : Tendsto (fun b : ℝ ↦ z + b • e) (𝓝 0) (𝓝 z) := by
+    simpa using (by fun_prop : Continuous fun b : ℝ ↦ z + b • e).tendsto 0
+  obtain ⟨δ, hδ, hδQ⟩ := Metric.eventually_nhds_iff.1 (hline.eventually hQ)
+  filter_upwards [hP, h, Metric.tendsto_nhds.1 ha δ hδ] with k hPk hk hak
+  have hd (b : ℝ) (hb : |b| < δ) : HasDerivAt (fun b : ℝ ↦ l (w k (z + b • e)))
+      (l (fderiv ℝ (w k) (z + b • e) e)) b := by
+    have h₁ : HasDerivAt (fun b : ℝ ↦ z + b • e) e b := by
+      simpa using ((hasDerivAt_id b).smul_const e).const_add z
+    have h₂ : DifferentiableAt ℝ (w k) (z + b • e) := by
+      by_contra h0
+      exact hPQ hPk (hδQ (by simpa using hb)) (by simp [fderiv_zero_of_not_differentiableAt h0])
+    exact l.hasFDerivAt.comp_hasDerivAt b (h₂.hasFDerivAt.comp_hasDerivAt b h₁)
+  -- So `l ∘ w k` is injective on the line near `z`.
+  have hinj : InjOn (fun b : ℝ ↦ l (w k (z + b • e))) (Ioo (-δ) δ) :=
+    ordConnected_Ioo.injOn_of_deriv_ne_zero fun b hb ↦ by
+      rw [(hd b (abs_lt.2 hb)).deriv]
+      exact hPQ hPk (hδQ (by simpa using abs_lt.2 hb))
+  exact hinj (abs_lt.1 (by simpa using hak)) ⟨neg_lt_zero.2 hδ, hδ⟩ (by simpa using hk)

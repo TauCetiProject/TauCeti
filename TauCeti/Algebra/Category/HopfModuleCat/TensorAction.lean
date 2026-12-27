@@ -21,7 +21,7 @@ over `k`.
 
 The action itself is the twisting action of `G` on `ModuleCat H`
 (`MonoidHom.restrictScalarsMonoidalLeftAction`). The tensor comparison
-`T_g M ⊗ T_g N ≅ T_g (M ⊗ N)` and the unit comparison `𝟙 ≅ T_g 𝟙` are the identity on the underlying
+`T_g (M ⊗ N) ≅ T_g M ⊗ T_g N` and the unit comparison `T_g 𝟙 ≅ 𝟙` are the identity on the underlying
 vector spaces. They are `H`-linear because `φ g⁻¹` preserves the coproduct and the counit.
 
 ## Main definitions
@@ -58,7 +58,9 @@ universe u v
 
 variable {G : Type*} [Group G]
 
-variable {k : Type u} [Field k] {H : Type v} [Ring H] [Bialgebra k H] (φ : G →* (H →ₐc[k] H))
+section Action
+
+variable {k : Type u} [CommSemiring k] {H : Type v} [Ring H] [Bialgebra k H] (φ : G →* (H →ₐc[k] H))
 
 /-- **The twisting action on modules over a bialgebra.** An element `g` acts by restricting scalars
 along `φ g⁻¹`. This is the twisting action on the category of modules over the ring `H`. -/
@@ -66,6 +68,10 @@ along `φ g⁻¹`. This is the twisting action on the category of modules over t
 @[instance_reducible, expose]
 def hopfModuleCatMonoidalLeftAction : MonoidalLeftAction (Discrete G) (HopfModuleCat k H) :=
   φ.bialgHomToRingAut.restrictScalarsMonoidalLeftAction.{u}
+
+end Action
+
+variable {k : Type u} [Field k] {H : Type v} [Ring H] [Bialgebra k H] (φ : G →* (H →ₐc[k] H))
 
 section Twist
 
@@ -78,10 +84,17 @@ def hopfModuleCatTwistEquiv :
   restrictScalarsEquiv (φ c.as⁻¹ : H →ₐ[k] H) M
 
 /-- `hopfModuleCatTwistEquiv` is the identity on the common carrier. -/
-private theorem twistEquiv_eq :
+-- No simp attribute here or on the inverse. Rewriting to the common carrier would
+-- hide the equivalence from the lemmas for scalar multiplication and morphisms.
+theorem hopfModuleCatTwistEquiv_apply :
     letI := φ.hopfModuleCatMonoidalLeftAction
     ∀ x : (c ⊙ₗ M : HopfModuleCat k H), φ.hopfModuleCatTwistEquiv c M x = (x : M) :=
   fun x => restrictScalarsEquiv_apply (φ c.as⁻¹ : H →ₐ[k] H) M x
+
+/-- The inverse of the twist equivalence views an element of `M` in its twist. -/
+theorem hopfModuleCatTwistEquiv_symm_apply (x : M) :
+    (φ.hopfModuleCatTwistEquiv c M).symm x = φ.bialgHomToRingAut.twistElem c x :=
+  restrictScalarsEquiv_symm_apply (φ c.as⁻¹ : H →ₐ[k] H) M x
 
 /-- An element `h` of `H` acts on the twist by `c` as `φ c⁻¹ h`. -/
 @[simp]
@@ -108,8 +121,11 @@ theorem hopfModuleCatTwistEquiv_actionAssocIso_hom :
       φ.hopfModuleCatTwistEquiv d M (φ.hopfModuleCatTwistEquiv c _ ((αₗ c d M).hom.hom x)) =
         φ.hopfModuleCatTwistEquiv (c ⊗ d) M x :=
   letI := φ.hopfModuleCatMonoidalLeftAction
-  fun x => (φ.twistEquiv_eq d M _).trans <|
-    (φ.twistEquiv_eq c (d ⊙ₗ M) _).trans (φ.twistEquiv_eq (c ⊗ d) M x).symm
+  fun x => by
+    refine (φ.hopfModuleCatTwistEquiv_apply d M _).trans ?_
+    refine (φ.hopfModuleCatTwistEquiv_apply c (d ⊙ₗ M) _).trans ?_
+    exact (φ.bialgHomToRingAut.restrictScalarsMonoidalLeftAction_actionAssocIso_hom_apply
+      c d M x).trans (φ.hopfModuleCatTwistEquiv_apply (c ⊗ d) M x).symm
 
 /-- The unitor of the twisting action is the identity on the underlying vector spaces. -/
 @[simp]
@@ -117,7 +133,9 @@ theorem actionUnitIso_hom_eq_hopfModuleCatTwistEquiv :
     letI := φ.hopfModuleCatMonoidalLeftAction
     ∀ x : (𝟙_ (Discrete G) ⊙ₗ M : HopfModuleCat k H),
       (λₗ[Discrete G] M).hom.hom x = φ.hopfModuleCatTwistEquiv (𝟙_ (Discrete G)) M x :=
-  fun x => (φ.twistEquiv_eq (𝟙_ (Discrete G)) M x).symm
+  fun x =>
+    (φ.bialgHomToRingAut.restrictScalarsMonoidalLeftAction_actionUnitIso_hom_apply M x).trans
+      (φ.hopfModuleCatTwistEquiv_apply (𝟙_ (Discrete G)) M x).symm
 
 variable {M} in
 /-- A morphism from the twist of `M` by `c` to `N` is semilinear for `φ c`, as a map from `M`. -/
@@ -127,10 +145,8 @@ theorem hom_hopfModuleCatTwistEquiv_symm_smul :
       u.hom ((φ.hopfModuleCatTwistEquiv c M).symm (h • m)) =
         φ c.as h • u.hom ((φ.hopfModuleCatTwistEquiv c M).symm m) := by
   intro u h m
-  have hh : φ c.as⁻¹ (φ c.as h) = h := (φ.bialgHomToRingAut c.as).symm_apply_apply h
-  rw [← map_smul]
-  congr 1
-  rw [LinearEquiv.symm_apply_eq, hopfModuleCatTwistEquiv_smul, LinearEquiv.apply_symm_apply, hh]
+  rw [hopfModuleCatTwistEquiv_symm_apply, hopfModuleCatTwistEquiv_symm_apply,
+    hom_twistElem_smul, bialgHomToRingAut_apply]
 
 end Twist
 
