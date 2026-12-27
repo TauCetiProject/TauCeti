@@ -30,7 +30,7 @@ of `σ u` at the unit frequencies over a partition of unity are small. Then the 
 vanishing extended symbol lie in `𝒦` (`TauCeti.mem_of_continuousSymbolExtension_eq_zero`). If
 moreover `𝒦` consists of elements of the closure with vanishing symbol, and every continuous symbol
 is a limit of symbols `σ u`, then the extended symbol map is surjective, by successive approximation
-(`AddMonoidHom.exists_apply_eq_of_forall_exists_dist_lt`,
+(`AddMonoidHom.exists_apply_eq_of_mem_closure_range`,
 `TauCeti.continuousSymbolExtension_surjective`). For the extensions of pseudodifferential operators
 to Sobolev spaces, and `𝒦` the compact operators, this is the exact sequence of compact operators,
 norm limits of pseudodifferential operators and continuous symbols
@@ -146,11 +146,9 @@ reading of `u ↦ σ u (x, ξ)`. -/
 private def limitReading (x : M) (ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) :
     R.rangeClosure →L[ℂ] V →L[ℂ] W :=
   ((preferredReading (V := V) (W := W) (E := E) (F := F) x).toLinearMap ∘ₗ
-    { toFun u := (σ u).val x ξ
-      map_add' u v := by rw [map_add, Submodule.coe_add, Pi.add_apply, Pi.add_apply]
-      map_smul' a u := by
-        rw [map_smul, Submodule.coe_smul, Pi.smul_apply, Pi.smul_apply,
-          RingHom.id_apply] }).extendOfNorm R.toRangeClosure
+    LinearMap.proj ξ ∘ₗ LinearMap.proj x ∘ₗ
+      (continuousSectionHomogeneousCotangentSymbols n V E W F m).subtype ∘ₗ σ).extendOfNorm
+    R.toRangeClosure
 
 variable (R σ) in
 /-- The extended symbol, before its continuity is known. -/
@@ -441,7 +439,11 @@ theorem continuousSymbolExtension_surjective [CompleteSpace H] (h𝒦R : 𝒦 �
   have (i : ι) : CompactSpace ↥(tsupport (θ i) ×ˢ sphere (0 : CoordinateSpace n) 1) :=
     isCompact_iff_compactSpace.1
       ((θ i).hasCompactSupport.isCompact.prod (isCompact_sphere 0 1))
-  obtain ⟨B, -, hBS⟩ := exists_forall_norm_chartFrameReading_continuousSymbolExtension_le h hc T T'
+  -- The supremum norm, given explicitly because instance search does not find it in time.
+  let : NormedAddCommGroup
+      C(Σ i, ↥(tsupport (θ i) ×ˢ sphere (0 : CoordinateSpace n) 1), V →L[ℂ] W) :=
+    ContinuousMap.instNormedAddCommGroup
+  obtain ⟨B, hB, hBS⟩ := exists_forall_norm_chartFrameReading_continuousSymbolExtension_le h hc T T'
     hθT
   set ρ := partitionReading (m := m) hc T T' hθT
   -- The readings of `G` are limits of those of the `σ u`, hence those of an extended symbol.
@@ -454,28 +456,29 @@ theorem continuousSymbolExtension_surjective [CompleteSpace H] (h𝒦R : 𝒦 �
       hG.2.1 fun i y hy η hη ↦ by
         simpa only [ρ, partitionReading_apply] using
           congr($hS ⟨i, (y, η), hy, by simpa using hη⟩))⟩
-  refine AddMonoidHom.exists_apply_eq_of_forall_exists_dist_lt
+  refine AddMonoidHom.exists_apply_eq_of_mem_closure_range
     (ρ.comp (continuousSymbolExtension h).toAddMonoidHom)
-    (fun S z ↦ by
+    (fun S ↦ (ContinuousMap.norm_le _ (by positivity)).2 fun z ↦ by
       rw [AddMonoidHom.comp_apply, LinearMap.toAddMonoidHom_coe, partitionReading_apply,
         ← Submodule.norm_coe S]
       exact hBS S z.1 _ z.2.property.1 _ (by simpa using z.2.property.2))
-    R.toRangeClosure.toAddMonoidHom (C := C) (fun u r hr hu ↦ ?_) (ρ G) fun δ hδ ↦ ?_
-  · obtain ⟨k, hk, hkC⟩ := hlow u r hr fun i y hy η hη ↦ by
-      have h₁ : ‖chartFrameReading (T i) (T' i) (c i)
-          (continuousSymbolExtension h (R.toRangeClosure u)).val (y, η)‖ ≤ r := by
-        simpa only [ρ, AddMonoidHom.comp_apply, LinearMap.toAddMonoidHom_coe,
-          partitionReading_apply] using hu ⟨i, (y, η), hy, by simpa using hη⟩
-      rwa [continuousSymbolExtension_toRangeClosure] at h₁
+    R.toRangeClosure.toAddMonoidHom (C := C) (fun u ↦ ?_)
+    (Metric.mem_closure_range_iff.2 fun δ hδ ↦ ?_)
+  · set g := ρ.comp (continuousSymbolExtension h).toAddMonoidHom (R.toRangeClosure.toAddMonoidHom u)
+    obtain ⟨k, hk, hkC⟩ := hlow u ‖g‖ (norm_nonneg g) fun i y hy η hη ↦ by
+      have h₁ := g.norm_coe_le_norm ⟨i, (y, η), hy, by simpa using hη⟩
+      simpa only [g, ρ, AddMonoidHom.comp_apply, LinearMap.toAddMonoidHom_coe,
+        partitionReading_apply, continuousSymbolExtension_toRangeClosure] using h₁
     have h₂ : continuousSymbolExtension h (R.toRangeClosure u - ⟨k, h𝒦R hk⟩) =
         continuousSymbolExtension h (R.toRangeClosure u) := by
       rw [map_sub, h𝒦 ⟨k, h𝒦R hk⟩ hk, sub_zero]
-    have h₃ : ‖((R.toRangeClosure u - ⟨k, h𝒦R hk⟩ : R.rangeClosure) : H)‖ ≤ C * r := by
+    have h₃ : ‖((R.toRangeClosure u - ⟨k, h𝒦R hk⟩ : R.rangeClosure) : H)‖ ≤ C * ‖g‖ := by
       rwa [Submodule.coe_sub, R.coe_toRangeClosure]
     exact ⟨R.toRangeClosure u - ⟨k, h𝒦R hk⟩, congrArg ρ h₂, h₃⟩
   · obtain ⟨u, hu⟩ := happrox G G.property δ hδ
-    refine ⟨u, fun z ↦ ?_⟩
+    refine ⟨u, (ContinuousMap.dist_lt_iff hδ).2 fun z ↦ ?_⟩
     have h₁ := hu z.1 z.2.val.1 z.2.property.1 z.2.val.2 (by simpa using z.2.property.2)
+    rw [dist_comm]
     simpa only [ρ, AddMonoidHom.comp_apply, LinearMap.toAddMonoidHom_coe, partitionReading_apply,
       continuousSymbolExtension_toRangeClosure] using h₁
 

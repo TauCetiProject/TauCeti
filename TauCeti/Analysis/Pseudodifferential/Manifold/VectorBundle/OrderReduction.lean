@@ -13,6 +13,7 @@ import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Power.Group
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.ComplexStructure.Existence
 import TauCeti.Geometry.Manifold.VectorBundle.ModelFiber
 import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Hermitian
+import TauCeti.Topology.Instances.RealVectorSpace
 
 /-!
 # Order-reducing operators on vector bundles
@@ -146,9 +147,8 @@ a smooth Hermitian metric. -/
 private theorem exists_monoidHom_of_innerProductSpace
     {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℂ V] [FiniteDimensional ℂ V]
     {E : M → Type*} [TopologicalSpace (TotalSpace V E)] [∀ x, AddCommGroup (E x)]
-    [mR : ∀ x, Module ℝ (E x)] [∀ x, Module ℂ (E x)] [∀ x, IsScalarTower ℝ ℂ (E x)]
-    [∀ x, TopologicalSpace (E x)] [∀ x, IsTopologicalAddGroup (E x)]
-    [∀ x, ContinuousSMul ℝ (E x)] [FiberBundle V E] [VectorBundle ℝ V E] [VectorBundle ℂ V E]
+    [mR : ∀ x, Module ℝ (E x)] [∀ x, Module ℂ (E x)] [∀ x, TopologicalSpace (E x)]
+    [FiberBundle V E] [VectorBundle ℝ V E] [VectorBundle ℂ V E]
     [ContMDiffVectorBundle ∞ V E 𝓘(ℝ, CoordinateSpace n)] :
     ∃ Λ : Multiplicative ℝ →* (Module.End ℂ Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯)ˣ, ∀ z : ℝ,
       (Λ (.ofAdd z)).val ∈ sectionClassicalPseudodifferentialOperators z ∧
@@ -156,12 +156,15 @@ private theorem exists_monoidHom_of_innerProductSpace
         ∀ (x : M) (ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ), ξ ≠ 0 →
           sectionClassicalPrincipalSymbol z (Λ (.ofAdd z)).val x ξ =
             ((‖ξ‖ ^ z : ℝ) : ℂ) • LinearMap.id := by
-  -- The real scalar multiplication of the fibres is the restriction of the complex one.
+  have := VectorBundle.isTopologicalAddGroup ℝ V E
+  have := VectorBundle.continuousSMul ℝ V E
+  have := VectorBundle.continuousSMul ℂ V E
+  -- The real scalar multiplication of the fibres is the restriction of the complex one, since both
+  -- are continuous.
+  have (x : M) := FiberBundle.t2Space V E x
+  have (x : M) : IsScalarTower ℝ ℂ (E x) := ContinuousSMul.isScalarTower_real ℂ (E x)
   obtain rfl : mR = fun x ↦ Module.complexToReal (E x) :=
     funext fun x ↦ Module.ext_of_isScalarTower (S := ℂ) _ _ inferInstance inferInstance
-  have : ∀ x, ContinuousConstSMul ℂ (E x) := fun x ↦
-    have := VectorBundle.continuousSMul ℂ V E x
-    inferInstance
   -- Choose a smooth fibre metric invariant under `i`.
   obtain ⟨g, hg⟩ := exists_contMDiffRiemannianMetric_inner_smul_I
     (IB := 𝓘(ℝ, CoordinateSpace n)) (n := ⊤) (F := V) (V := E)
@@ -172,9 +175,8 @@ private theorem exists_monoidHom_of_innerProductSpace
 
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V] [FiniteDimensional ℂ V]
   {E : M → Type*} [TopologicalSpace (TotalSpace V E)] [∀ x, AddCommGroup (E x)]
-  [∀ x, Module ℝ (E x)] [∀ x, Module ℂ (E x)] [∀ x, IsScalarTower ℝ ℂ (E x)]
-  [∀ x, TopologicalSpace (E x)] [∀ x, IsTopologicalAddGroup (E x)]
-  [∀ x, ContinuousSMul ℝ (E x)] [FiberBundle V E] [VectorBundle ℝ V E] [VectorBundle ℂ V E]
+  [∀ x, Module ℝ (E x)] [∀ x, Module ℂ (E x)] [∀ x, TopologicalSpace (E x)] [FiberBundle V E]
+  [VectorBundle ℝ V E] [VectorBundle ℂ V E]
   [ContMDiffVectorBundle ∞ V E 𝓘(ℝ, CoordinateSpace n)]
 
 variable (n V E) in
@@ -271,9 +273,8 @@ variable {n : ℕ} [NeZero n] {M : Type*} [TopologicalSpace M] [ChartedSpace (Co
   [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [CompactSpace M]
   {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V] [FiniteDimensional ℂ V]
   {E : M → Type*} [TopologicalSpace (TotalSpace V E)] [∀ x, AddCommGroup (E x)]
-  [∀ x, Module ℝ (E x)] [∀ x, Module ℂ (E x)] [∀ x, IsScalarTower ℝ ℂ (E x)]
-  [∀ x, TopologicalSpace (E x)] [∀ x, IsTopologicalAddGroup (E x)]
-  [∀ x, ContinuousSMul ℝ (E x)] [FiberBundle V E] [VectorBundle ℝ V E] [VectorBundle ℂ V E]
+  [∀ x, Module ℝ (E x)] [∀ x, Module ℂ (E x)] [∀ x, TopologicalSpace (E x)] [FiberBundle V E]
+  [VectorBundle ℝ V E] [VectorBundle ℂ V E]
   [ContMDiffVectorBundle ∞ V E 𝓘(ℝ, CoordinateSpace n)]
 
 variable (n V E) in
@@ -305,7 +306,8 @@ private theorem exists_comp_eq_id (r : ℝ) :
 
 namespace SquareChartPartition
 
-variable {ι κ : Type*} [Fintype ι] [Fintype κ]
+variable [∀ x, IsScalarTower ℝ ℂ (E x)] [∀ x, IsTopologicalAddGroup (E x)]
+  [∀ x, ContinuousSMul ℝ (E x)] {ι κ : Type*} [Fintype ι] [Fintype κ]
   (A : SquareChartPartition ι 𝓘(ℝ, CoordinateSpace n) (V →L[ℝ] ℝ)
     (fun x ↦ E x →L[ℝ] DensityBundle 𝓘(ℝ, CoordinateSpace n) M x))
   (B : SquareChartPartition κ 𝓘(ℝ, CoordinateSpace n) (V →L[ℝ] ℝ)
