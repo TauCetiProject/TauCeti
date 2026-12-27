@@ -54,11 +54,14 @@ for arbitrary matrices and linear forms, and for rings `B`, such as rings of pow
 ## Main results
 
 * `Derivation.IsSystemSolution.add`, `Derivation.IsSystemSolution.mul_map_algebraMap`: solutions of
-  one system are closed under linear combinations with constant coefficients.
+  one system over `B` are closed under linear combinations with coefficients in the ring `S` over
+  which `D` is linear.
 * `Derivation.IsSystemSolution.fromRows`, `Derivation.IsSystemSolution.fromBlocks`,
   `Derivation.IsSystemSolution.kronecker`: direct sums and tensor products of systems.
 * `Derivation.isSystemSolution_equationCompanion`: the successive derivatives of solutions of a
   scalar equation solve its system.
+* `Derivation.isSystemSolution_equationCompanion_iff`: every solution of that system is of this
+  form, if the leading coefficient is not a zero divisor.
 * `Derivation.exists_equation_linearForm`: the scalar equation of a linear form.
 
 ## References
@@ -124,8 +127,8 @@ theorem IsSystemSolution.add {M : Matrix ι ι A} {Y Z : Matrix ι τ B}
   rw [isSystemSolution_def] at hY hZ ⊢
   rw [Matrix.map_add _ (map_add D), smul_add, hY, hZ, Matrix.mul_add]
 
-/-- Linear combinations, with constant coefficients, of the columns of a matrix of solutions are
-solutions. -/
+/-- Linear combinations of the columns of a matrix of solutions are solutions, if the coefficients
+lie in the ring `S` over which `D` is linear. -/
 theorem IsSystemSolution.mul_map_algebraMap [Fintype τ] {M : Matrix ι ι A} {Y : Matrix ι τ B}
     (hY : IsSystemSolution D φ q M Y) (C : Matrix τ σ S) :
     IsSystemSolution D φ q M (Y * C.map (algebraMap S B)) := by
@@ -193,24 +196,61 @@ theorem equationCompanion_apply (p : Fin (n + 1) → A) (i j : Fin n) :
       else if j.val = i.val + 1 then p (Fin.last n) else 0 :=
   (rfl)
 
+/-- The rows of the system of a scalar equation: all but the last pick out the next coordinate. -/
+private theorem sum_map_equationCompanion_mul (φ : A →+* B) (p : Fin (n + 1) → A) (i : Fin n)
+    (y : Fin n → B) : ∑ j, φ (equationCompanion p i j) * y j =
+      if h : i.val + 1 < n then φ (p (Fin.last n)) * y ⟨i.val + 1, h⟩
+      else -∑ j : Fin n, φ (p j.castSucc) * y j := by
+  by_cases h : i.val + 1 < n
+  · rw [dite_eq_left h, Finset.sum_eq_single ⟨i.val + 1, h⟩]
+    · simp [equationCompanion_apply, h.ne]
+    · intro j _ hj
+      simp [equationCompanion_apply, h.ne, show j.val ≠ i.val + 1 from fun h ↦ hj (Fin.ext h)]
+    · simp
+  · simp [equationCompanion_apply, show i.val + 1 = n by omega]
+
+variable {D : Derivation S B B} {φ : A →+* B} {p : Fin (n + 1) → A}
+
 /-- The successive derivatives of solutions of a scalar equation solve its system. -/
-theorem isSystemSolution_equationCompanion {D : Derivation S B B} {φ : A →+* B}
-    {p : Fin (n + 1) → A} {y : τ → B} (hy : ∀ t, ∑ j, φ (p j) * D^[j] (y t) = 0) :
+theorem isSystemSolution_equationCompanion {y : τ → B}
+    (hy : ∀ t, ∑ j, φ (p j) * D^[j] (y t) = 0) :
     IsSystemSolution D φ (p (Fin.last n)) (equationCompanion p)
       (Matrix.of fun (i : Fin n) t ↦ D^[i] (y t)) := by
-  rw [isSystemSolution_iff]
-  intro i t
-  simp only [Matrix.of_apply, ← Function.iterate_succ_apply', equationCompanion_apply]
-  by_cases hi : i.val + 1 = n
+  refine isSystemSolution_iff.2 fun i t ↦ ?_
+  simp only [Matrix.of_apply, sum_map_equationCompanion_mul, ← Function.iterate_succ_apply']
+  split_ifs with hi
+  · simp only [Nat.succ_eq_add_one]
   · have h := hy t
     rw [Fin.sum_univ_castSucc] at h
-    simp only [hi, ↓reduceIte, map_neg, neg_mul, Finset.sum_neg_distrib, Nat.succ_eq_add_one]
+    rw [show i.val.succ = n by omega]
     exact eq_neg_of_add_eq_zero_right h
-  · rw [Finset.sum_eq_single ⟨i.val + 1, by omega⟩]
-    · simp [hi]
-    · intro j _ hj
-      simp [hi, show j.val ≠ i.val + 1 from fun h ↦ hj (Fin.ext h)]
-    · simp
+
+/-- If the leading coefficient is not a zero divisor, then the solutions of the system of a scalar
+equation of positive order are exactly the vectors `(y, y', …, y⁽ⁿ⁻¹⁾)` for the solutions `y` of the
+equation. -/
+theorem isSystemSolution_equationCompanion_iff [NeZero n] {Y : Matrix (Fin n) τ B}
+    (hp : φ (p (Fin.last n)) ∈ nonZeroDivisors B) :
+    IsSystemSolution D φ (p (Fin.last n)) (equationCompanion p) Y ↔
+      (∀ i t, Y i t = D^[i] (Y 0 t)) ∧ ∀ t, ∑ j, φ (p j) * D^[j] (Y 0 t) = 0 := by
+  refine ⟨fun h ↦ ?_, fun ⟨hY, h⟩ ↦ ?_⟩
+  · simp only [isSystemSolution_iff, sum_map_equationCompanion_mul] at h
+    have hY (i : ℕ) (hi : i < n) (t : τ) : Y ⟨i, hi⟩ t = D^[i] (Y 0 t) := by
+      induction i with
+      | zero => simp
+      | succ i ih =>
+        have hrow := h ⟨i, by omega⟩ t
+        rw [dite_eq_left hi] at hrow
+        rw [Function.iterate_succ_apply', ← ih (by omega)]
+        exact ((mul_cancel_left_mem_nonZeroDivisors hp).1 hrow).symm
+    refine ⟨fun i t ↦ hY i i.is_lt t, fun t ↦ ?_⟩
+    have hn := NeZero.pos n
+    have hlast := h ⟨n - 1, by omega⟩ t
+    rw [dite_eq_right (by simp only; omega), hY, ← Function.iterate_succ_apply' (f := D),
+      show (n - 1).succ = n by omega] at hlast
+    rw [Fin.sum_univ_castSucc, Fin.val_last, hlast, ← sub_eq_add_neg, sub_eq_zero]
+    exact Finset.sum_congr rfl fun j _ ↦ by rw [Fin.val_castSucc, ← hY j j.is_lt t]
+  · convert isSystemSolution_equationCompanion h using 1
+    exact Matrix.ext hY
 
 end Equation
 
@@ -218,37 +258,9 @@ end Equation
 
 section Elimination
 
-variable {R A : Type*} [CommSemiring R] [CommRing A] [Algebra R A] (δ : Derivation R A A)
-  {ι : Type*} [Fintype ι]
-
-/-- The coefficients of `∑ i, aᵢ (q D)ⁱ` as an operator `∑ j, pⱼ Dʲ`. -/
-private def clearedCoeff (q : A) {m : ℕ} (a : Fin (m + 1) → A) (j : Fin (m + 1)) : A :=
-  ∑ i : Fin (m + 1), a i * smulIterCoeff δ q i j
-
-private theorem clearedCoeff_last (q : A) {m : ℕ} (a : Fin (m + 1) → A) :
-    clearedCoeff δ q a (Fin.last m) = a (Fin.last m) * q ^ m := by
-  rw [clearedCoeff, Finset.sum_eq_single (Fin.last m)]
-  · simp
-  · intro i _ hi
-    rw [smulIterCoeff_eq_zero_of_lt δ q (by simpa using Fin.val_lt_last hi), mul_zero]
-  · simp
-
-variable {δ} {B S : Type*} [CommRing B] [CommSemiring S] [Algebra S B] {D : Derivation S B B}
-  {φ : A →+* B}
-
-private theorem sum_clearedCoeff_mul (hD : ∀ a, D (φ a) = φ (δ a)) (q : A) {m : ℕ}
-    (a : Fin (m + 1) → A) (x : B) :
-    ∑ j, φ (clearedCoeff δ q a j) * D^[j] x = ∑ i, φ (a i) * (φ q • D)^[i] x := by
-  have hexp (i : Fin (m + 1)) : (φ q • D)^[i] x =
-      ∑ j : Fin (m + 1), φ (smulIterCoeff δ q i j) * D^[j] x := by
-    rw [iterate_smul_apply_eq_sum,
-      Finset.sum_subset (Finset.range_subset_range.2 (Nat.succ_le_succ i.is_le))
-        fun j _ hj ↦ by
-          rw [smulIterCoeff_eq_zero_of_lt _ _ (by simpa using hj), zero_mul],
-      Finset.sum_range]
-    simp only [map_smulIterCoeff φ δ D fun y ↦ (hD y).symm]
-  simp only [clearedCoeff, hexp, map_sum, map_mul, Finset.sum_mul, Finset.mul_sum, mul_assoc]
-  exact Finset.sum_comm
+variable {R A : Type*} [CommSemiring R] [CommRing A] [Algebra R A] {δ : Derivation R A A}
+  {ι : Type*} [Fintype ι] {B S : Type*} [CommRing B] [CommSemiring S] [Algebra S B]
+  {D : Derivation S B B} {φ : A →+* B}
 
 variable [DecidableEq ι]
 
@@ -294,7 +306,7 @@ private theorem mul_iterate_eq (hD : ∀ a, D (φ a) = φ (δ a)) {q b : A} {M :
 
 /-- If the first `m` row vectors of a linear form are linearly independent, then among the values
 of the form at the columns of an invertible matrix of solutions, `m` are linearly independent over
-the constants. -/
+any field `K` over which the derivation is linear. -/
 private theorem exists_linearIndependent_values {E K : Type*} [Field E] [Field K] [Algebra K E]
     (θ : Derivation K E E) {φ : A →+* E} (hφ : Function.Injective φ) {m : ℕ} {r : Fin m → ι → A}
     (hr : LinearIndependent A r) {Y : Matrix ι ι E} (hY : IsUnit Y.det) {u : ι → E}
@@ -317,7 +329,7 @@ private theorem exists_linearIndependent_values {E K : Type*} [Field E] [Field K
   obtain ⟨κ, a, ha, hKspan, hli⟩ := exists_linearIndependent' K u
   have := Finite.of_injective a ha
   have := Fintype.ofFinite κ
-  -- The independent values already span, because taking derivatives is linear over the constants.
+  -- The independent values already span, because taking derivatives is linear over `K`.
   let jet : E →ₗ[K] Fin m → E := LinearMap.pi fun i ↦ (θ : E →ₗ[K] E) ^ (i : ℕ)
   have hjet (x : E) : jet x = fun i : Fin m ↦ θ^[i] x := by
     ext i
@@ -339,15 +351,17 @@ private theorem exists_linearIndependent_values {E K : Type*} [Field E] [Field K
 
 /-- A relation between the iterates of `c` under the connection operator gives an equation for
 the linear form. -/
-private theorem sum_clearedCoeff_mul_eq_zero (hD : ∀ a, D (φ a) = φ (δ a)) {q b : A}
+private theorem sum_coeff_mul_eq_zero (hD : ∀ a, D (φ a) = φ (δ a)) {q b : A}
     {M : Matrix ι ι A} {c : ι → A} (hφb : φ b ∈ nonZeroDivisors B) {y : ι → B}
     (hy : ∀ i, φ q * D (y i) = ∑ j, φ (M i j) * y j) {f : B}
     (hf : φ b * f = ∑ i, φ (c i) * y i) {m : ℕ} {a : Fin (m + 1) → A}
     (ha : ∑ i, a i • (((q * b) • δ).matrixConnection (b • M - (q * δ b) • 1)ᵀ)^[i] c = 0) :
-    ∑ j, φ (clearedCoeff δ (q * b) a j) * D^[j] f = 0 := by
+    ∑ j, φ (smulIterSumCoeff δ (q * b) a j) * D^[j] f = 0 := by
   refine (mul_left_mem_nonZeroDivisors_eq_zero_iff hφb).1 ?_
-  rw [sum_clearedCoeff_mul hD, Finset.mul_sum]
-  simp only [mul_left_comm (φ b), mul_iterate_eq hD hy hf, Finset.mul_sum, ← mul_assoc, ← map_mul]
+  simp only [map_smulIterSumCoeff φ δ D fun y ↦ (hD y).symm]
+  rw [sum_smulIterSumCoeff_mul, Finset.mul_sum]
+  simp only [Function.comp_apply, mul_left_comm (φ b), mul_iterate_eq hD hy hf, Finset.mul_sum,
+    ← mul_assoc, ← map_mul]
   rw [Finset.sum_comm]
   simp only [← Finset.sum_mul, ← map_sum]
   refine Finset.sum_eq_zero fun i _ ↦ ?_
@@ -372,7 +386,8 @@ over `A`, with `pₘ ≠ 0`, such that
 * in every differential ring over `A` in which `b` is not a zero divisor, it is satisfied by each
   `f` with `b f = c · y` for a solution `y` of the system;
 * in every differential field containing `A` in which the system has an invertible matrix of
-  solutions, it has `m` solutions that are linearly independent over the constants. -/
+  solutions, it has `m` solutions that are linearly independent over any given field `K` over which
+  the derivation is linear. -/
 theorem exists_equation_linearForm (δ : Derivation R A A) {q : A} (hq : q ≠ 0)
     (b : A) (M : Matrix ι ι A) (c : ι → A) :
     ∃ (m : ℕ) (p : Fin (m + 1) → A), p (Fin.last m) ≠ 0 ∧
@@ -395,11 +410,11 @@ theorem exists_equation_linearForm (δ : Derivation R A A) {q : A} (hq : q ≠ 0
     TauCeti.exists_sum_smul_eq_zero_and_linearIndependent (R := A)
       (v := fun k ↦ (((q * b) • δ).matrixConnection (b • M - (q * δ b) • 1)ᵀ)^[k] c)
       (Module.Finite.not_linearIndependent_of_infinite _)
-  refine ⟨m, clearedCoeff δ (q * b) a, ?_, fun B S _ _ _ D φ hD hφb y hy f hf ↦ ?_,
+  refine ⟨m, smulIterSumCoeff δ (q * b) a, ?_, fun B S _ _ _ D φ hD hφb y hy f hf ↦ ?_,
     fun E K _ _ _ D φ hφ hD Y hY hdet ↦ ?_⟩
-  · rw [clearedCoeff_last]
+  · rw [smulIterSumCoeff_last]
     exact mul_ne_zero ha (pow_ne_zero _ (mul_ne_zero hq hb))
-  · exact sum_clearedCoeff_mul_eq_zero hD hφb (fun i ↦ isSystemSolution_iff.1 hy i ()) hf hrel
+  · exact sum_coeff_mul_eq_zero hD hφb (fun i ↦ isSystemSolution_iff.1 hy i ()) hf hrel
   · have hφb : φ b ≠ 0 := (map_ne_zero_iff φ hφ).2 hb
     have hu (t : ι) : φ b * ((φ b)⁻¹ * ∑ i, φ (c i) * Y i t) = ∑ i, φ (c i) * Y i t :=
       mul_inv_cancel_left₀ hφb _
@@ -409,7 +424,7 @@ theorem exists_equation_linearForm (δ : Derivation R A A) {q : A} (hq : q ≠ 0
         rw [← mul_right_inj' hφb, mul_iterate_eq hD (hsol t) (hu t), Finset.mul_sum]
         refine Finset.sum_congr rfl fun j _ ↦ ?_
         rw [Matrix.smul_apply, smul_eq_mul, mul_left_comm (φ b), mul_inv_cancel_left₀ hφb]
-    exact ⟨_, he, fun i ↦ sum_clearedCoeff_mul_eq_zero hD (mem_nonZeroDivisors_of_ne_zero hφb)
+    exact ⟨_, he, fun i ↦ sum_coeff_mul_eq_zero hD (mem_nonZeroDivisors_of_ne_zero hφb)
       (hsol (e i)) (hu (e i)) hrel⟩
 
 end Main
