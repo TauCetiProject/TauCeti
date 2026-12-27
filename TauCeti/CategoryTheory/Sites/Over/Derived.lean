@@ -43,7 +43,7 @@ noncomputable abbrev overMapPullbackDerived (f : X ⟶ Y) [HasPullbacksAlong f] 
 
 /-- Successive derived restrictions identify with restriction along the composite. -/
 noncomputable def overMapPullbackDerivedComp (f : X ⟶ Y) (g : Y ⟶ Z)
-    [HasPullbacksAlong f] [HasPullbacksAlong g] [HasPullbacksAlong (f ≫ g)] :
+    [HasPullbacksAlong f] [HasPullbacksAlong g] :
     J.overMapPullbackDerived A g ⋙ J.overMapPullbackDerived A f ≅
       J.overMapPullbackDerived A (f ≫ g) :=
   Functor.mapDerivedCategoryCompIso _ _ ≪≫
@@ -51,7 +51,7 @@ noncomputable def overMapPullbackDerivedComp (f : X ⟶ Y) (g : Y ⟶ Z)
 
 /-- The comparison first composes derived functors, then applies the slice comparison. -/
 lemma overMapPullbackDerivedComp_def (f : X ⟶ Y) (g : Y ⟶ Z)
-    [HasPullbacksAlong f] [HasPullbacksAlong g] [HasPullbacksAlong (f ≫ g)] :
+    [HasPullbacksAlong f] [HasPullbacksAlong g] :
     J.overMapPullbackDerivedComp A f g =
       Functor.mapDerivedCategoryCompIso _ _ ≪≫
         NatIso.mapDerivedCategory (J.overMapPullbackComp A f g) := by
@@ -65,11 +65,10 @@ theorem essImage_overMapPullbackDerived {ι : Type*} (T : ι → C)
     {D : ι → Type*} [∀ t, Category* (D t)]
     (i : ∀ t, D t ⥤ DerivedCategory (Sheaf (J.over (T t)) A))
     (g : Y ⟶ Z) [HasPullbacksAlong g]
-    [∀ t (h : T t ⟶ Y), HasPullbacksAlong h]
     [∀ t (h : T t ⟶ Z), HasPullbacksAlong h]
     {K : DerivedCategory (Sheaf (J.over Z) A)}
     (hK : ∀ t (h : T t ⟶ Z), (i t).essImage ((J.overMapPullbackDerived A h).obj K))
-    (t : ι) (h : T t ⟶ Y) :
+    (t : ι) (h : T t ⟶ Y) [HasPullbacksAlong h] :
     (i t).essImage ((J.overMapPullbackDerived A h).obj ((J.overMapPullbackDerived A g).obj K)) :=
   Functor.essImage.ofIso ((J.overMapPullbackDerivedComp A h g).app K).symm (hK t (h ≫ g))
 
