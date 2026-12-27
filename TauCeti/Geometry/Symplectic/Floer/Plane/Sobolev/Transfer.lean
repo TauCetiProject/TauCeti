@@ -428,15 +428,12 @@ theorem norm_inv_sqrt_smul_fderiv_le_two_mul_norm_fderiv_comp_realChart_cylindri
     ‖(√(cylindricalWeight (realChart positive.cylindricalEndLift ζ)))⁻¹ •
         fderiv ℝ w (realChart positive.cylindricalEndLift ζ)‖ ≤
       2 * ‖fderiv ℝ (w ∘ realChart positive.cylindricalEndLift) ζ‖ := by
-  have h := endLiftBandChart.norm_fderiv_le_two_mul_norm_fderiv_comp_chart_div (w := w) (ζ := ζ)
-    (by rwa [endLiftBandChart_chart])
+  have h := endLiftBandChart.norm_inv_smul_fderiv_le_two_mul_norm_fderiv_comp_chart_div (w := w)
+    (ζ := ζ) (by rwa [endLiftBandChart_chart])
+    (Real.sqrt_nonneg (cylindricalWeight (endLiftBandChart.chart ζ)))
   have hρ := one_le_endLiftBandChart_scale_mul_sqrt_cylindricalWeight hζ
   rw [endLiftBandChart_chart] at h hρ
-  have hr := endLiftBandChart.scale_pos ζ
-  have hρ0 := pos_of_mul_pos_right (zero_lt_one.trans_le hρ) hr.le
-  rw [norm_smul, norm_inv, Real.norm_of_nonneg hρ0.le, inv_mul_le_iff₀ hρ0]
-  refine h.trans ((div_le_iff₀ hr).2 ?_)
-  nlinarith [norm_nonneg (fderiv ℝ (w ∘ realChart positive.cylindricalEndLift) ζ)]
+  exact h.trans (div_le_self (by positivity) hρ)
 
 /-- **A bounded derivative on the end is a bounded derivative in the cylindrical metric.** Let `u`
 be a `C¹` map of the plane, with the derivative of its reading `u ∘ φ` in the end lift bounded on

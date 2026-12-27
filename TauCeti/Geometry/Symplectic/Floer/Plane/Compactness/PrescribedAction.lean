@@ -12,6 +12,7 @@ import TauCeti.Analysis.SpecialFunctions.Exp.Limits
 import TauCeti.Geometry.Symplectic.Floer.Compactness.NoBubbling.Subsequence
 import TauCeti.Geometry.Symplectic.Floer.ExponentialDecay
 import TauCeti.Geometry.Symplectic.Floer.Manifold.Regularity
+import TauCeti.Topology.MetricSpace.Pseudo.Basic
 
 /-!
 # Limits of Floer planes with prescribed action at the end
@@ -389,23 +390,15 @@ theorem exists_pos_eventually_norm_sub_add_norm_fderiv_sub_le_exp_of_floer_plane
         (hnd x hxper hx hxB)).imp fun _ h ↦ ⟨h.1, fun y hy hy' hxy ↦ h.2 y hy hy' hxy⟩)
       fun x hxper hx hxB _ ↦ ω.eq_zero_of_dysonSeriesLeft_apply_eq_self hL
         (hHs.of_le (by norm_num)) hx (hnd x hxper hx hxB)
-  -- So the loops converge uniformly, and hence in action.
-  have huy : TendstoUniformly
-      (fun s t ↦ (u ∘ realChart positive.cylindricalEndLift) (s, t)) y atTop := by
-    refine Metric.tendstoUniformly_iff.2 fun ε hε ↦ ?_
-    filter_upwards [h, (Real.tendsto_const_mul_exp_neg_mul_atTop C hκ).eventually
-      (gt_mem_nhds hε)] with s hs hsε t
-    rw [dist_comm, dist_eq_norm]
-    exact ((le_add_of_nonneg_right (norm_nonneg _)).trans (hs t)).trans_lt hsε
-  have hc : ω.IsFloerHalfCylinder H Je B (∫⁻ z, ENNReal.ofReal (ω.floerEnergyDensity
-      (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
-      (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) u z)).toReal T₀ y
-      (u ∘ realChart positive.cylindricalEndLift) :=
-    ⟨hvs, fun s _ ↦ periodic_comp_realChart_cylindricalEndLift positive u s, fun _ _ _ ↦ huB _,
-      fun z hz ↦ hvfl z hz.1.le, by rwa [ENNReal.ofReal_toReal hE], huy⟩
-  exact ⟨y, hyper, hy, hc.end_mem hB.isClosed,
-    hc.tendsto_hamiltonianAction (hHs.of_le (by norm_num)) hH hJe.continuous hB hJet hJeper,
-    κ, hκ, C, h⟩
+  -- So the loops converge pointwise, hence `y` lies in `B`, and they converge in action.
+  have huy := tendstoUniformlyOn_of_dist_le (s := univ)
+    (Real.tendsto_const_mul_exp_neg_mul_atTop C hκ) (h.mono fun s hs t _ ↦
+      (dist_eq_norm _ _).trans_le ((le_add_of_nonneg_right (norm_nonneg _)).trans (hs t)))
+  exact ⟨y, hyper, hy,
+    fun t ↦ hB.isClosed.mem_of_tendsto (huy.tendsto_at (mem_univ t)) (.of_forall fun _ ↦ huB _),
+    (ω.tendsto_comp_and_tendsto_hamiltonianAction_of_norm_sub_add_norm_fderiv_sub_le hHs.continuous
+      (contDiff_realChart positive.contDiff_cylindricalEndLift) (mapsTo_univ _ _) hu.contDiffOn hy
+      hκ (h.mono fun _ hs t _ ↦ hs t)).2, κ, hκ, C, h⟩
 
 /-- **A Floer plane converges to an orbit of action `a`.** Under the hypotheses of
 `TauCeti.SymplecticForm.exists_pos_eventually_norm_sub_add_norm_fderiv_sub_le_exp_of_floer_plane`,

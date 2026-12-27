@@ -399,20 +399,11 @@ theorem contDiff_uncurry_of_forall_eq_smul_endAngularForm {X : Type*} [NormedAdd
     (hKt : ContDiff ℝ n (uncurry fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I)) :
     ContDiff ℝ n (uncurry H) := by
   -- `H(t)` is the `dt` component of the pullback of `K` along the end lift, at the height `T₀`.
-  have hχ : ContDiff ℝ n fun q : ℝ × X ↦ ((p.endSign * T₀, q.1) : ℝ × ℝ) :=
-    contDiff_const.prodMk contDiff_fst
-  have hφ := (contDiff_realChart (p.contDiff_cylindricalEndLift (n := n))).comp hχ
-  have hdφ : ContDiff ℝ n fun q : ℝ × X ↦
-      fderiv ℝ (realChart p.cylindricalEndLift) (p.endSign * T₀, q.1) stdComplexLineImag :=
-    (((contDiff_realChart (p.contDiff_cylindricalEndLift (n := ⊤))).fderiv_right le_top).clm_apply
-      contDiff_const).comp hχ
-  convert (hdφ.fst.mul (hKs.comp (hφ.prodMk contDiff_snd))).add
-    (hdφ.snd.mul (hKt.comp (hφ.prodMk contDiff_snd))) using 1
-  funext ⟨t, x⟩
-  have h := congrFun (p.perturbationPullback_realChart_cylindricalEndLift_stdComplexLineImag_of_le
-    hKH hH (ζ := (p.endSign * T₀, t)) (by rw [← mul_assoc, endSign_mul_endSign, one_mul])) x
-  rw [uncurry_apply_pair, ← h, perturbationPullback_apply]
-  rfl
+  exact contDiff_uncurry_of_perturbationPullback_eq (s₀ := p.endSign * T₀) (U := univ)
+    (contDiff_realChart p.contDiff_cylindricalEndLift) (fun _ ↦ mem_univ _) hKs.contDiffOn
+    hKt.contDiffOn fun t ↦
+      p.perturbationPullback_realChart_cylindricalEndLift_stdComplexLineImag_of_le hKH hH
+        (ζ := (p.endSign * T₀, t)) (by rw [← mul_assoc, endSign_mul_endSign, one_mul])
 
 open SymplecticForm in
 /-- **Solutions on the plane read on its end as Floer cylinders.** Let `(J, K_s, K_t)` be Floer

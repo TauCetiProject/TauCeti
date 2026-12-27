@@ -33,8 +33,8 @@ counts of such solutions.
 The following is assumed throughout. The perturbation and `J` are smooth, `J` is tamed by `ω` on
 `B`, and beyond some height of the end it depends only on `t` and `x` in the end lift. Every
 `1`-periodic orbit of `H` in `B` is nondegenerate, and the suspended Hamiltonian vector field of `H`
-is globally Lipschitz, so that its evolution is defined. Nothing is assumed on the size of `J` and
-`K` or of their derivatives outside `B`.
+is globally Lipschitz, so that its evolution is defined. Apart from this Lipschitz condition on the
+end Hamiltonian, no bound on `J`, `K` or their derivatives is assumed outside `B`.
 
 * **Isolation.** Let `v` be a solution with `D_v` injective with closed range. Solutions `w_k` with
   the same action at the end that converge to `v` in `C¹`, locally uniformly on the plane, lose no
@@ -46,7 +46,7 @@ is globally Lipschitz, so that its evolution is defined. Nothing is assumed on t
   `H` in `B`. So `b = a` if no such orbit has action in `[a - E, a)`.
 * **Finiteness.** A sequence of distinct solutions would then accumulate at an isolated one.
 * **Index zero.** A surjective operator of index zero with finite-dimensional kernel is bijective.
-  So the finiteness holds if every `D_u` is onto and of index zero.
+  So the finiteness holds if every `D_u` is onto, with finite-dimensional kernel and of index zero.
 
 For the PSS planes themselves, with `J` compatible with `ω` on `B`, the operators `D_u` are
 Fredholm, and it remains to assume that they are onto and of index zero. The negative plane given by
@@ -63,7 +63,7 @@ that no orbit of `H` in `B` has action in `(a, a + E]`.
 * `TauCeti.SymplecticForm.finite_floerPlanes_of_injective`: finiteness when every `D_u` is injective
   with closed range and no solution has the action of a broken limit.
 * `TauCeti.SymplecticForm.finite_floerPlanes_of_surjective_of_index_eq_zero`: finiteness below the
-  action gap when every `D_u` is onto and of index zero.
+  action gap when every `D_u` is onto, with finite-dimensional kernel and of index zero.
 * `TauCeti.SymplecticForm.finite_floerPlanes_perturbation_positive` and
   `TauCeti.SymplecticForm.finite_floerPlanes_perturbation_negative`: finiteness for the PSS planes.
 

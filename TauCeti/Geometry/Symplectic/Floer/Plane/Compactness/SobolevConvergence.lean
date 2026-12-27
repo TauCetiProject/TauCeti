@@ -202,10 +202,10 @@ theorem eventually_memLp_and_tendsto_eLpNorm_orthonormalJet_sub_of_mem_floerPlan
   obtain ⟨y, hyper, hy, hyB, rfl, κ₀, hκ₀, C₀, hvy⟩ :=
     exists_pos_eventually_norm_sub_add_norm_fderiv_sub_le_exp_of_mem_floerPlanes hKH hH hB hJet hJeq
       hL hnd hKs hKt hJ hv
-  have hvy0 : Tendsto (fun s ↦ (v ∘ realChart positive.cylindricalEndLift) (s, 0)) atTop _ :=
-    tendsto_iff_norm_sub_tendsto_zero.2 <| squeeze_zero' (.of_forall fun _ ↦ norm_nonneg _)
-      (hvy.mono fun s hs ↦ (le_add_of_nonneg_right (norm_nonneg _)).trans (hs 0))
-      (Real.tendsto_const_mul_exp_neg_mul_atTop C₀ hκ₀)
+  have hvy0 :=
+    (ω.tendsto_comp_and_tendsto_hamiltonianAction_of_norm_sub_add_norm_fderiv_sub_le hHs.continuous
+      (contDiff_realChart positive.contDiff_cylindricalEndLift) (mapsTo_univ _ _) hv₁.contDiffOn hy
+      hκ₀ (hvy.mono fun _ hs t _ ↦ hs t)).1
   have hwB (k : ι) (ζ : ℝ × ℝ) (_ : T₀ ≤ ζ.1) :
       (w k ∘ realChart positive.cylindricalEndLift) ζ ∈ B := apply_mem_of_mem_floerPlanes (hw k) _
   have hwF (k : ι) (ζ : ℝ × ℝ) (hζ : T₀ ≤ ζ.1) :=
@@ -294,12 +294,11 @@ private theorem eq_perturbation_and_eq_of_exp_lt_norm
         positive.perturbation H (Complex.equivRealProdCLM.symm z) ∧
       J z = Je (positive.endCoord (Complex.equivRealProdCLM.symm z)).im := by
   have hs := lt_fst_endLiftCoord_of_exp_lt_norm hz
-  rw [endLiftCoord_apply, max_lt_iff] at hs
-  have h0 : Complex.equivRealProdCLM.symm z ≠ 0 := norm_pos_iff.1 ((Real.exp_pos _).trans hz)
-  refine ⟨funext fun x ↦ ?_,
+  rw [endLiftCoord_apply] at hs
+  exact ⟨positive.eq_perturbation_of_forall_eq_smul_endAngularForm (T₀ := T₀) (by simpa using hKH)
+      (by simpa using hs.le),
     positive.apply_eq_of_forall_realChart_cylindricalEndLift_eq
       (fun ζ hζ ↦ hJeq ζ ((le_max_left _ _).trans (by simpa using hζ.le))) hz⟩
-  rw [hKH _ x h0 hs.1.le, positive.perturbation_eq_smul_endAngularForm (by simpa using hs.2.le)]
 
 /-- **The linearized operator along a Floer plane is bounded on `W^{1,2}`.** Under the hypotheses of
 `TauCeti.SymplecticForm.eventually_memLp_and_tendsto_eLpNorm_orthonormalJet_sub_of_mem_floerPlanes`

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Sobolev.Conformal.BandChart
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal
+import TauCeti.Geometry.Symplectic.Floer.QuadraticEstimate
 
 /-!
 # The linearized Floer operator read through a conformal band chart
@@ -36,6 +37,9 @@ end lift, are the two instances.
 * `TauCeti.ConformalBandChart.norm_le_mul_norm_mul_norm_jet_of_norm_smul_sub_smul_le`: a quadratic
   bound on a section and an operator value read in the chart is a quadratic bound by the conformal
   jet on the plane.
+* `TauCeti.SymplecticForm.exists_pos_forall_norm_le_mul_norm_mul_norm_jet_of_floerOperator_eq_zero`:
+  the quadratic estimate for solutions of the Floer equation on a cylindrical end, read on the plane
+  through a conformal band chart.
 -/
 
 public section
@@ -214,3 +218,71 @@ theorem norm_le_mul_norm_mul_norm_jet_of_norm_smul_sub_smul_le (hρ : 0 < ρ (Φ
     _ = _ := by field_simp
 
 end TauCeti.ConformalBandChart
+
+namespace TauCeti.SymplecticForm
+
+open Function Set TauCeti.ConformalSobolev
+
+variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
+
+/-- **The quadratic estimate on a cylindrical end, read on the plane.** Let `J_e(t, x)` and
+`H_e(t, x)` be Floer data which do not depend on `s`, of class `C²` and `C³`, let `B` be compact and
+let `C` and `M` be constants. There are `δ > 0` and `A ≥ 0` such that the following holds for every
+conformal band chart `φ` with conformal scale `r`, every weight `ρ`, and every `ζ = (s, t)` with
+`t ∈ [0, 1]` and `1 ≤ r √ρ ≤ M` at `ζ`.
+
+Let `v` and `w` be differentiable at `z = φ(ζ)`, with `v(z) ∈ B`, `ρ^(-1/2) ‖dv‖ ≤ C` at `z` and
+`‖ξ(z)‖ ≤ δ` for `ξ = w - v`, and suppose that `v ∘ φ` and `w ∘ φ` solve the Floer equation of
+`(J_e, H_e)` at `ζ`. If the linearized operator of `(J_e, H_e)` along `v ∘ φ` sends `ξ ∘ φ` to
+`a D - b J_e D` at `ζ`, for `(a, b) = dφ(ζ)(1, 0)`, then
+`‖D‖ ≤ A ‖ξ(z)‖ ‖(√ρ ξ, ∂s ξ, ∂t ξ)(z)‖`. Here `D` is the value at `z` of the linearized operator of
+the data on the plane which are `(J_e, H_e)` in the chart. -/
+theorem exists_pos_forall_norm_le_mul_norm_mul_norm_jet_of_floerOperator_eq_zero
+    (ω : SymplecticForm V) {Je : ℝ → V → AlmostComplexStructure V} {He : ℝ → V → ℝ} {B : Set V}
+    (hB : IsCompact B)
+    (hJe : ContDiff ℝ 2 fun p : ℝ × V ↦ (Je p.1 p.2).toLinearMap.toContinuousLinearMap)
+    (hHe : ContDiff ℝ 3 (uncurry He)) (C M : ℝ) :
+    ∃ δ > 0, ∃ A ≥ 0, ∀ {U : Set (ℝ × ℝ)} (Φ : ConformalBandChart U) {ρ : ℝ × ℝ → ℝ}
+      {v w : ℝ × ℝ → V} {ζ : ℝ × ℝ} {D : V}, ζ.2 ∈ Icc 0 1 →
+      1 ≤ Φ.scale ζ * √(ρ (Φ.chart ζ)) → Φ.scale ζ * √(ρ (Φ.chart ζ)) ≤ M →
+      DifferentiableAt ℝ v (Φ.chart ζ) → DifferentiableAt ℝ w (Φ.chart ζ) → v (Φ.chart ζ) ∈ B →
+      ‖(√(ρ (Φ.chart ζ)))⁻¹ • fderiv ℝ v (Φ.chart ζ)‖ ≤ C → ‖(w - v) (Φ.chart ζ)‖ ≤ δ →
+      ω.floerOperator (fun ζ y ↦ (Je ζ.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
+        (fun ζ ↦ He ζ.2) (v ∘ Φ.chart) ζ = 0 →
+      ω.floerOperator (fun ζ y ↦ (Je ζ.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
+        (fun ζ ↦ He ζ.2) (w ∘ Φ.chart) ζ = 0 →
+      ω.floerLinearization (fun ζ y ↦ (Je ζ.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
+          (fun ζ ↦ He ζ.2) (v ∘ Φ.chart) ((w - v) ∘ Φ.chart) ζ =
+        (fderiv ℝ Φ.chart ζ stdComplexLineReal).1 • D -
+          (fderiv ℝ Φ.chart ζ stdComplexLineReal).2 • Je ζ.2 (v (Φ.chart ζ)) D →
+      ‖D‖ ≤ A * ‖(w - v) (Φ.chart ζ)‖ * ‖jet ρ (w - v) (Φ.chart ζ)‖ := by
+  have hL : IsCompact (Icc (0 : ℝ) 1 ×ˢ B) := isCompact_Icc.prod hB
+  -- The end structure and the end vector field are bounded on `[0, 1] × B`.
+  obtain ⟨CJ, hCJ⟩ := hL.exists_bound_of_continuousOn hJe.continuous.continuousOn
+  obtain ⟨CX, hCX⟩ := hL.exists_bound_of_continuousOn
+    (ω.contDiff_hamiltonianVectorField_uncurry (n := 2) hHe).continuous.continuousOn
+  obtain ⟨δ, hδ, A, hA, h⟩ :=
+    ω.exists_pos_forall_norm_floerLinearization_le_of_floerOperator_eq_zero
+    hL (J := fun t y ↦ (Je t y).toLinearMap.toContinuousLinearMap) (Ks := fun _ _ ↦ 0)
+    (Kt := He) (fun _ _ ↦ hJe.contDiffAt) (fun _ _ ↦ contDiffAt_const)
+    (fun _ _ ↦ hHe.contDiffAt) (2 * C * M + CX)
+  refine ⟨δ, hδ, (1 + |CJ|) * (A * (4 * |M| + 1)), by positivity,
+    fun Φ ρ v w ζ D hζ h1 hM hv hw hvB hC hξ hFv hFw hD ↦ ?_⟩
+  have hs : 0 < √(ρ (Φ.chart ζ)) :=
+    pos_of_mul_pos_right (zero_lt_one.trans_le h1) (Φ.scale_pos ζ).le
+  have hζB : (ζ.2, (v ∘ Φ.chart) ζ) ∈ Icc (0 : ℝ) 1 ×ˢ B := ⟨hζ, hvB⟩
+  have hφ := Φ.differentiable_chart ζ
+  refine Φ.norm_le_mul_norm_mul_norm_jet_of_norm_smul_sub_smul_le (Real.sqrt_pos.1 hs) h1
+    (hM.trans (le_abs_self M)) (hw.sub hv) (Je ζ.2 (v (Φ.chart ζ))) hA.le
+    ((hCJ _ hζB).trans (le_abs_self _)) ?_
+  rw [← hD]
+  refine h Prod.snd (v ∘ Φ.chart) ((w - v) ∘ Φ.chart) ζ (hv.comp ζ hφ) ((hw.sub hv).comp ζ hφ) hζB
+    ?_ hξ hFv (by rwa [← Pi.add_comp, add_sub_cancel])
+  refine (norm_sub_le _ _).trans (add_le_add ?_ (hCX _ hζB))
+  refine ((ContinuousLinearMap.le_opNorm_of_le _ (c := 1) ?_).trans_eq (mul_one _)).trans
+    ((Φ.norm_fderiv_comp_chart_le hv hs hC).trans ?_)
+  · simp [stdComplexLineImag_eq]
+  · have hC0 : 0 ≤ C := (norm_nonneg _).trans hC
+    gcongr
+
+end TauCeti.SymplecticForm
