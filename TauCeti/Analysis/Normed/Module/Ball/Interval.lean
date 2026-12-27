@@ -128,15 +128,18 @@ theorem injOn_finOneIntervalCellMap_ball : InjOn finOneIntervalCellMap (ball 0 1
   exact h.comp (IsometryEquiv.funUnique (Fin 1) ℝ).injective.injOn
     ((IsometryEquiv.funUnique (Fin 1) ℝ).isometry.mapsTo_ball 0 1)
 
+@[simp]
 theorem image_ball_finOneIntervalCellMap : finOneIntervalCellMap '' ball 0 1 = Ioo 0 1 := by
   rw [finOneIntervalCellMap, image_comp, IsometryEquiv.image_ball]
   exact image_ball_intervalCellMap
 
+@[simp]
 theorem image_closedBall_finOneIntervalCellMap :
     finOneIntervalCellMap '' closedBall 0 1 = univ := by
   rw [finOneIntervalCellMap, image_comp, IsometryEquiv.image_closedBall]
   exact image_closedBall_intervalCellMap
 
+@[simp]
 theorem image_sphere_finOneIntervalCellMap : finOneIntervalCellMap '' sphere 0 1 = {0, 1} := by
   rw [finOneIntervalCellMap, image_comp, IsometryEquiv.image_sphere]
   exact image_sphere_intervalCellMap
