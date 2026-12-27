@@ -73,7 +73,7 @@ theorem trace_eq_map_of_comp_eq {R S M M' : Type*} [CommSemiring R] [CommSemirin
     {f : M →ₗ[R] M} {g : M' →ₗ[S] M'} (h : ∀ x, g (F x) = F (f x)) :
     trace S M' g = σ (trace R M f) := by
   let b := Free.chooseBasis R M
-  obtain ⟨c, -, hc⟩ := exists_basis_toMatrix_eq_map b hF hrank h
+  obtain ⟨c, -, hc⟩ := b.exists_basis_toMatrix_eq_map hF hrank h
   rw [trace_eq_matrix_trace S c, hc, trace_eq_matrix_trace R b, AddMonoidHom.map_trace]
 
 variable {R M : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M] {σ : R →+* R}

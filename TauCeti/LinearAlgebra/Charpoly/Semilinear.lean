@@ -57,7 +57,7 @@ theorem charpoly_eq_map_of_comp_eq {S N : Type*} [CommRing S] {σ : R →+* S} [
     (hF : span S (Set.range F) = ⊤) (hrank : finrank R M = finrank S N) {f : M →ₗ[R] M}
     {g : N →ₗ[S] N} (h : ∀ x, g (F x) = F (f x)) : g.charpoly = f.charpoly.map σ := by
   let b := Free.chooseBasis R M
-  obtain ⟨c, -, hc⟩ := exists_basis_toMatrix_eq_map b hF hrank h
+  obtain ⟨c, -, hc⟩ := b.exists_basis_toMatrix_eq_map hF hrank h
   rw [← charpoly_toMatrix g c, hc, ← charpoly_toMatrix f b, Matrix.charpoly_map]
 
 /-- **Descent of the characteristic polynomial.** Let `f` be an endomorphism of a finite free module

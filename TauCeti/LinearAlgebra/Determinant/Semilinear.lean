@@ -55,7 +55,7 @@ theorem det_eq_map_of_comp_eq {R S M M' : Type*} [CommRing R] [CommRing S] {σ :
     (hrank : finrank R M = finrank S M') {f : M →ₗ[R] M} {g : M' →ₗ[S] M'}
     (h : ∀ x, g (F x) = F (f x)) : LinearMap.det g = σ (LinearMap.det f) := by
   let b := Free.chooseBasis R M
-  obtain ⟨c, -, hc⟩ := exists_basis_toMatrix_eq_map b hF hrank h
+  obtain ⟨c, -, hc⟩ := b.exists_basis_toMatrix_eq_map hF hrank h
   rw [← det_toMatrix c, hc, ← det_toMatrix b, RingHom.map_det, RingHom.mapMatrix_apply]
 
 variable {R M : Type*} [CommRing R] [StarRing R] [AddCommGroup M] [Module R M]

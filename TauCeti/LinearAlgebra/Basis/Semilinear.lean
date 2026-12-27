@@ -47,9 +47,10 @@ equivalence form of `Module.Basis.semilinearMap (starRingEnd R) b b`, which conj
   `σ`.
 * `LinearMap.toMatrix_eq_map_toMatrix_iff`: it intertwines two linear maps exactly when their
   matrices correspond under `σ`.
-* `LinearMap.exists_basis_toMatrix_eq_map`: if a `σ`-semilinear map with spanning range intertwines
-  `f` with `g`, and the source has a finite basis `b` and the same rank as the target, then the
-  image of `b` is a basis, in which `g` has the image under `σ` of the matrix of `f` in `b`.
+* `Module.Basis.exists_basis_toMatrix_eq_map`: if a `σ`-semilinear map with spanning range
+  intertwines `f` with `g`, and the source has a finite basis `b` and the same rank as the target,
+  then the image of `b` is a basis, in which `g` has the image under `σ` of the matrix of `f`
+  in `b`.
 * `Module.Basis.det_comp_semilinearMap`: the determinant of the image of a family is the image of
   its determinant.
 * `Module.Basis.linearIndependent_semilinearMap_comp_iff`: along an injective homomorphism into a
@@ -415,8 +416,8 @@ ring. Let `b` be a finite basis of `M`, and let `M'` have the same rank as `M`. 
 `F (b i)` form a basis of `M'`. If `F` intertwines an endomorphism `f` of `M` with an endomorphism
 `g` of `M'`, then the matrix of `g` in this basis is the image under `σ` of the matrix of `f` in
 `b`. -/
-theorem exists_basis_toMatrix_eq_map [OrzechProperty S] (b : Module.Basis ι R M)
-    {F : M →ₛₗ[σ] M'} (hF : Submodule.span S (Set.range F) = ⊤)
+theorem _root_.Module.Basis.exists_basis_toMatrix_eq_map [OrzechProperty S]
+    (b : Module.Basis ι R M) {F : M →ₛₗ[σ] M'} (hF : Submodule.span S (Set.range F) = ⊤)
     (hrank : Module.finrank R M = Module.finrank S M') {f : M →ₗ[R] M} {g : M' →ₗ[S] M'}
     (h : ∀ x, g (F x) = F (f x)) :
     ∃ c : Module.Basis ι S M', ⇑c = F ∘ b ∧ toMatrix c c g = (toMatrix b b f).map σ := by
