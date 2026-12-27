@@ -290,12 +290,17 @@ theorem of_hasMartingaleDrift {Z : ∀ i, ℝ≥0 → Ω i → ℝ}
   let ⟨p, C, hp, hC, h⟩ := hZ T
   ⟨g, Z, p, C, hp, hC, (hg.and h).mono fun i hi ↦ ⟨hi.1, by simp, hi.2⟩⟩
 
-/-- Processes which eventually along `l` are martingales are martingale approximable along `l`. In
-particular, so are constants, if the measures are finite. -/
+/-- Processes which eventually along `l` are martingales are martingale approximable along `l`. -/
 theorem of_martingale (hg : ∀ᶠ i in l, Martingale (g i) (F i) (μ i)) :
     IsMartingaleApproximable F μ g l :=
   of_hasMartingaleDrift (hg.mono fun _ hi ↦ hi.hasMartingaleDrift_zero) fun _ ↦
     ⟨∞, 0, ENNReal.one_lt_top, ENNReal.zero_ne_top, .of_forall fun i ↦ by simp⟩
+
+/-- Processes `g i` which are constant in time and randomness are martingale approximable, if the
+measures are finite. No bound on the constants, uniform in `i`, is needed. -/
+theorem const [∀ i, IsFiniteMeasure (μ i)] (c : ι → ℝ) :
+    IsMartingaleApproximable F μ (fun i _ _ ↦ c i) l :=
+  .of_martingale (.of_forall fun i ↦ martingale_const (F i) (μ i) (c i))
 
 /-- Under probability measures, `g` is martingale approximable along `l` if for every `ε > 0` there
 is a family which is martingale approximable along `l` and which, for eventually every index along

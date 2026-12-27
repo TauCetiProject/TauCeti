@@ -48,6 +48,8 @@ the finitely many exceptional members of a family for which a uniform tail bound
 * `MeasureTheory.IsTightMeasureSet.exists_isCompact_forall_mem_of_dirac`,
   `TauCeti.isTightMeasureSet_range_dirac_iff`: a family of Dirac masses is tight if and only if
   their atoms lie in one compact set.
+* `MeasureTheory.IsTightMeasureSet.range_map_of_aemeasurable`: a family of image measures is tight
+  if its subfamily given by the almost everywhere measurable maps is.
 * `Filter.Tendsto.isTightMeasureSet_range_dirac`: the Dirac masses at the terms of a convergent
   sequence form a tight set.
 * `TauCeti.not_isTightMeasureSet_range_dirac_of_pairwise_le_dist`: the Dirac masses at infinitely
@@ -236,6 +238,30 @@ theorem isTightMeasureSet_range_dirac_iff {ι β : Type*} [MeasurableSpace β] [
     isTightMeasureSet_iff_exists_isCompact_measure_compl_le.2 fun ε _ ↦ ⟨closure K, hK.closure, ?_⟩⟩
   rintro _ ⟨i, rfl⟩
   simp [Measure.dirac_apply' _ isClosed_closure.measurableSet.compl, subset_closure (hKx i)]
+
+/-- **Tight families of image measures.** A family of image measures `(μ i).map (X i)` is tight if
+its subfamily for which `X i` is almost everywhere measurable is. The other image measures are all
+equal to one Dirac mass, by the convention for `MeasureTheory.Measure.map`. -/
+theorem _root_.MeasureTheory.IsTightMeasureSet.range_map_of_aemeasurable {ι β : Type*}
+    {Ω : ι → Type*} {m : ∀ i, MeasurableSpace (Ω i)} [MeasurableSpace β] [TopologicalSpace β]
+    [R0Space β] [OpensMeasurableSpace β] {μ : ∀ i, Measure (Ω i)} {X : ∀ i, Ω i → β}
+    (h : IsTightMeasureSet ((fun i ↦ (μ i).map (X i)) '' {i | AEMeasurable (X i) (μ i)})) :
+    IsTightMeasureSet (range fun i ↦ (μ i).map (X i)) := by
+  by_cases hX : ∀ i, AEMeasurable (X i) (μ i)
+  · simpa [hX] using h
+  · obtain ⟨j, hj⟩ := not_forall.1 hX
+    have : Nonempty β := Measure.nonempty_of_not_aemeasurable hj
+    -- In an R₀ space the closure of a point is compact.
+    have hdirac : IsTightMeasureSet {Measure.dirac (Classical.ofNonempty : β)} :=
+      isTightMeasureSet_iff_exists_isCompact_measure_compl_le.2 fun ε _ ↦
+        ⟨closure {Classical.ofNonempty}, isCompact_closure_singleton, by
+          simp [Measure.dirac_apply' _ isClosed_closure.measurableSet.compl,
+            subset_closure (mem_singleton _)]⟩
+    refine (h.union hdirac).subset (range_subset_iff.2 fun i ↦ ?_)
+    by_cases hi : AEMeasurable (X i) (μ i)
+    · exact .inl (mem_image_of_mem _ hi)
+    · have hμ : μ i ≠ 0 := fun h0 ↦ hi (h0 ▸ aemeasurable_zero_measure)
+      exact .inr (Measure.map_of_not_aemeasurable_of_ne_zero hi hμ)
 
 /-- The Dirac masses at the terms of a convergent sequence form a tight set of measures. -/
 theorem _root_.Filter.Tendsto.isTightMeasureSet_range_dirac {β : Type*} [MeasurableSpace β]
