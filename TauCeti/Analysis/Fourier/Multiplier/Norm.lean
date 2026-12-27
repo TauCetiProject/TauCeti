@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Fourier.Multiplier.Basic
-import TauCeti.Data.ENNReal.Operations
 
 /-!
 # Optimal Fourier multiplier bounds
@@ -61,15 +60,22 @@ theorem le_fourierMultiplierNorm_iff {b : ℝ≥0∞} : b ≤ fourierMultiplierN
 
 /-- A finite constant bounds the multiplier norm exactly when it is admissible. In particular,
 a finite optimal multiplier norm is attained. -/
+-- The attainment argument follows `TauCeti.UMD.cubeBound_iff_beta_le`, using finiteness
+-- of the input seminorm of each core test.
 theorem fourierMultiplierBound_iff_norm_le : FourierMultiplierBound p m C ↔
     fourierMultiplierNorm p m ≤ C := by
   refine ⟨FourierMultiplierBound.norm_le, fun h ↦ ?_⟩
-  rw [fourierMultiplierNorm_def] at h
-  obtain ⟨D, _⟩ := iInf_lt_iff.mp (h.trans_lt ENNReal.coe_lt_top)
+  have hlt : fourierMultiplierNorm p m < ∞ := h.trans_lt ENNReal.coe_lt_top
+  rw [fourierMultiplierNorm_def] at hlt
+  obtain ⟨D, _⟩ := iInf_lt_iff.mp hlt
+  have : Nonempty {D : ℝ≥0 // FourierMultiplierBound p m D} := ⟨D⟩
   refine fourierMultiplierBound_iff.2
     ⟨D.property.isFourierSymbol, fun a ha hap ↦ ⟨(D.property.memLp_and_eLpNorm_le ha hap).1, ?_⟩⟩
-  exact ENNReal.le_mul_of_iInf_le h ENNReal.coe_ne_top hap.eLpNorm_ne_top
-    fun K ↦ (K.property.memLp_and_eLpNorm_le ha hap).2
+  calc
+    _ ≤ fourierMultiplierNorm p m * eLpNorm (𝓕⁻ a) p volume := by
+      rw [fourierMultiplierNorm_def, ENNReal.iInf_mul (by simp [hap.eLpNorm_ne_top])]
+      exact le_iInf fun K ↦ (K.property.memLp_and_eLpNorm_le ha hap).2
+    _ ≤ C * eLpNorm (𝓕⁻ a) p volume := by gcongr
 
 /-- The nonnegative real value of a finite multiplier norm is an admissible bound. -/
 theorem fourierMultiplierBound_norm_toNNReal (h : fourierMultiplierNorm p m ≠ ∞) :
