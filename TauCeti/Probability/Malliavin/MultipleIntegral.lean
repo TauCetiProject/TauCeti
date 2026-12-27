@@ -47,10 +47,11 @@ symmetric kernels onto the Wiener chaos of order `q`.
 * `TauCeti.IsIsonormal.existsUnique_isMultipleWienerIntegral`: the multiple Wiener–Itô integrals
   exist and are unique.
 * `TauCeti.IsMultipleWienerIntegral.inner_apply_apply`: the isometry
-  `E[I_q(f) I_q(g)] = q! ⟪f, g⟫` on symmetric kernels.
+  `E[I_q(f) I_q(g)] = q! ⟪f, g⟫` for symmetric `f` and arbitrary `g`.
 * `TauCeti.IsMultipleWienerIntegral.inner_apply_apply_of_ne`: integrals of different orders are
   orthogonal.
-* `TauCeti.IsMultipleWienerIntegral.inner_eq`: both statements together.
+* `TauCeti.IsMultipleWienerIntegral.inner_eq`: isometry on symmetric kernels and orthogonality
+  across orders.
 * `TauCeti.IsMultipleWienerIntegral.map_symmetricKernels`: `I_q` maps the symmetric kernels onto
   the Wiener chaos of order `q`.
 
@@ -223,10 +224,11 @@ theorem inner_apply_apply_of_ne (hW : IsIsonormal W P) (hI : IsMultipleWienerInt
 
 variable [SigmaFinite μ]
 
-/-- **The isometry property.** On symmetric kernels, `E[I_q(f) I_q(g)] = q! ⟪f, g⟫`. -/
+/-- **The isometry property.** For symmetric `f` and arbitrary `g`,
+`E[I_q(f) I_q(g)] = q! ⟪f, g⟫`. -/
 theorem inner_apply_apply (hW : IsIsonormal W P) (hI : IsMultipleWienerIntegral μ W P I)
-    {q : ℕ} {f g : Lp ℝ 2 (kernelMeasure μ q)} (hf : f ∈ symmetricKernels μ q)
-    (hg : g ∈ symmetricKernels μ q) : ⟪I q f, I q g⟫ = q ! * ⟪f, g⟫ := by
+    {q : ℕ} {f : Lp ℝ 2 (kernelMeasure μ q)} (hf : f ∈ symmetricKernels μ q)
+    (g : Lp ℝ 2 (kernelMeasure μ q)) : ⟪I q f, I q g⟫ = q ! * ⟪f, g⟫ := by
   -- For a fixed `g`, the identity holds on the symmetric kernels once it holds on tensor powers.
   have key (g : Lp ℝ 2 (kernelMeasure μ q))
       (hg : ∀ h, ⟪I q (kernelTensorPow μ h q), I q g⟫ = q ! * ⟪kernelTensorPow μ h q, g⟫)
@@ -242,9 +244,13 @@ theorem inner_apply_apply (hW : IsIsonormal W P) (hI : IsMultipleWienerIntegral 
       q ! * ⟪kernelTensorPow μ h q, kernelTensorPow μ k q⟫ := by
     rw [hI.apply_kernelTensorPow, hI.apply_kernelTensorPow, hW.inner_toL2_wickPower,
       ite_eq_left rfl, inner_kernelTensorPow]
-  refine key g (fun h ↦ ?_) hf
-  rw [real_inner_comm (I q g), real_inner_comm g]
-  exact key _ (hgen · h) hg
+  have hg := (symmetricKernels μ q).starProjection_apply_mem g
+  have projected := key ((symmetricKernels μ q).starProjection g) (fun h ↦ by
+    rw [real_inner_comm (I q ((symmetricKernels μ q).starProjection g)),
+      real_inner_comm ((symmetricKernels μ q).starProjection g)]
+    exact key _ (hgen · h) hg) hf
+  rwa [hI.apply_starProjection, ← Submodule.inner_starProjection_left_eq_right,
+    Submodule.starProjection_eq_self_iff.mpr hf] at projected
 
 /-- **The isometry and orthogonality relations.** On symmetric kernels
 `E[I_q(f) I_q(g)] = q! ⟪f, g⟫`, and multiple integrals of different orders are orthogonal. -/
@@ -253,14 +259,14 @@ theorem inner_eq (hW : IsIsonormal W P) (hI : IsMultipleWienerIntegral μ W P I)
       g ∈ symmetricKernels μ q → ⟪I q f, I q g⟫ = q ! * ⟪f, g⟫) ∧
     ∀ p q (f : Lp ℝ 2 (kernelMeasure μ p)) (g : Lp ℝ 2 (kernelMeasure μ q)), p ≠ q →
       ⟪I p f, I q g⟫ = 0 :=
-  ⟨fun _ _ _ hf hg ↦ hI.inner_apply_apply hW hf hg,
+  ⟨fun _ _ g hf _ ↦ hI.inner_apply_apply hW hf g,
     fun _ _ f g hpq ↦ hI.inner_apply_apply_of_ne hW hpq f g⟩
 
 /-- On symmetric kernels, `‖I_q(f)‖² = q! ‖f‖²`. -/
 theorem norm_apply_sq (hW : IsIsonormal W P) (hI : IsMultipleWienerIntegral μ W P I) {q : ℕ}
     {f : Lp ℝ 2 (kernelMeasure μ q)} (hf : f ∈ symmetricKernels μ q) :
     ‖I q f‖ ^ 2 = q ! * ‖f‖ ^ 2 := by
-  rw [← real_inner_self_eq_norm_sq, ← real_inner_self_eq_norm_sq, hI.inner_apply_apply hW hf hf]
+  rw [← real_inner_self_eq_norm_sq, ← real_inner_self_eq_norm_sq, hI.inner_apply_apply hW hf f]
 
 /-- On symmetric kernels the integral does not decrease norms: `‖f‖ ≤ ‖I_q(f)‖`, since
 `‖I_q(f)‖² = q! ‖f‖²` and `q! ≥ 1`. -/
