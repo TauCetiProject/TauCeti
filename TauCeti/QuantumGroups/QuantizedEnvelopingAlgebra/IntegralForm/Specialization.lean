@@ -550,10 +550,10 @@ theorem exists_isUnit_toralBinomial_value_sub {μ ν : X} (h : μ ≠ ν) :
   obtain ⟨d, hd⟩ : ∃ d : ℕ, D.pairing ν y + -D.pairing μ y = ((d + 1 : ℕ) : ℤ) :=
     ⟨(D.pairing ν y - D.pairing μ y - 1).toNat, by omega⟩
   refine ⟨y, -D.pairing μ y, d + 1, ?_⟩
-  rw [add_neg_cancel, hd, ← Nat.cast_zero, signedLaurentQuantumBinomial_natCast,
-    signedLaurentQuantumBinomial_natCast, laurentQuantumBinomial_zero_succ,
-    laurentQuantumBinomial_self, map_zero, map_one, zero_sub]
-  exact isUnit_one.neg
+  have h0 : signedLaurentQuantumBinomial 0 (d + 1) = 0 :=
+    (signedLaurentQuantumBinomial_natCast 0 (d + 1)).trans (laurentQuantumBinomial_zero_succ d)
+  simp only [add_neg_cancel, hd, h0, signedLaurentQuantumBinomial_natCast,
+    laurentQuantumBinomial_self, map_zero, map_one, zero_sub, isUnit_one.neg]
 
 /-- Different weights are separated by a unit of `R` at some toral generator. -/
 theorem pairwise_exists_isUnit_specializedToralValue_sub : Pairwise fun μ ν : X =>

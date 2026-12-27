@@ -85,16 +85,6 @@ theorem _root_.LinearMap.map_mem_toralWeightSpace {M' : Type*} [AddCommGroup M']
   ⟨fun y => by rw [← map_smul, hm.1, LinearMap.map_smul_of_tower],
     fun y c n => by rw [← map_smul, hm.2, LinearMap.map_smul_of_tower]⟩
 
-variable (D R M) in
-/-- **The weight spaces of different weights are independent**, over every commutative
-`ℤ[v, v⁻¹]`-algebra `R` and for every `U_R`-module `M`. -/
-theorem iSupIndep_toralWeightSpace : iSupIndep (toralWeightSpace D R M) :=
-  (iSupIndep_jointWeightSpace (fun p : Y × ℤ × ℕ => specializedToralBinomial D R p.1 p.2.1 p.2.2) M
-    (χ := fun μ p => algebraMap ℤ[T;T⁻¹] R
-      (signedLaurentQuantumBinomial (D.pairing μ p.1 + p.2.1) p.2.2)) fun _ _ h =>
-        let ⟨y, c, n, hu⟩ := exists_isUnit_toralBinomial_value_sub D R h
-        ⟨(y, c, n), hu⟩).mono fun _ _ hm => mem_jointWeightSpace.2 fun p => hm.2 p.1 p.2.1 p.2.2
-
 private theorem one_tmul_smul_smul (a : ℤ[T;T⁻¹]) (x : integralForm D K₀) (m : M) :
     ((1 : R) ⊗ₜ[ℤ[T;T⁻¹]] (a • x) : IntegralFormBaseChange D R) • m =
       algebraMap ℤ[T;T⁻¹] R a • ((1 : R) ⊗ₜ[ℤ[T;T⁻¹]] x : IntegralFormBaseChange D R) • m := by
@@ -217,5 +207,12 @@ theorem toralWeightSpace_eq_jointWeightSpace (μ : X) : toralWeightSpace D R M �
   · simpa using hm.1 y
   · simpa using hm.2 y c n
   · simpa using specializedSimpleToralBinomial_smul_of_mem_toralWeightSpace hm i n
+
+variable (D R M) in
+/-- **The weight spaces of different weights are independent**, over every commutative
+`ℤ[v, v⁻¹]`-algebra `R` and for every `U_R`-module `M`. -/
+theorem iSupIndep_toralWeightSpace : iSupIndep (toralWeightSpace D R M) := by
+  rw [funext (toralWeightSpace_eq_jointWeightSpace D R M)]
+  exact iSupIndep_jointWeightSpace _ M (pairwise_exists_isUnit_specializedToralValue_sub D R)
 
 end TauCeti.QuantizedEnvelopingAlgebra

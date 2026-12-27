@@ -345,68 +345,37 @@ theorem specializedNegativeBorelCharacter_apply (b : specializedNegativeBorel D 
 /-- The character vanishes on `Fᵢ^(n)` for `n ≠ 0`. -/
 @[simp]
 theorem specializedNegativeBorelCharacter_dividedF (i : ι) {n : ℕ} (hn : n ≠ 0) :
-    specializedNegativeBorelCharacter D μ k ⟨specializedDividedF D k i n,
-      specializedDividedF_mem_specializedNegativeBorel D k i n⟩ = 0 := by
-  rw [specializedNegativeBorelCharacter_apply]
+    specializedNegativeBorelCharacter D μ k (negativeBorelDividedF D k i n) = 0 := by
+  rw [specializedNegativeBorelCharacter_apply, coe_negativeBorelDividedF]
   simpa using specializedWeightFunctional_dividedF_mul D μ k i hn 1
 
-/-- The values of the character at the toral generators. -/
+/-- The values of the character at the toral generators. With `specializedToralValue_inl`,
+`specializedToralValue_inr_inl` and `specializedToralValue_inr_inr` this gives its values at `K_y`,
+`[K_y; c choose n]` and `[Kᵢ; 0 choose n]`. -/
 @[simp]
 theorem specializedNegativeBorelCharacter_toral (a : ToralIndex ι Y) :
-    specializedNegativeBorelCharacter D μ k ⟨specializedToral D k a,
-      specializedToral_mem_specializedNegativeBorel D k a⟩ = specializedToralValue D k μ a := by
-  rw [specializedNegativeBorelCharacter_apply]
+    specializedNegativeBorelCharacter D μ k (negativeBorelToral D k a) =
+      specializedToralValue D k μ a := by
+  rw [specializedNegativeBorelCharacter_apply, coe_negativeBorelToral]
   simpa using specializedWeightFunctional_toral_mul D μ k a 1
-
-/-- The value of the character at `K_y`. -/
-@[simp]
-theorem specializedNegativeBorelCharacter_k (y : Y) :
-    specializedNegativeBorelCharacter D μ k ⟨specializedK D k y,
-      specializedK_mem_specializedNegativeBorel D k y⟩ =
-        algebraMap ℤ[T;T⁻¹] k (T (D.pairing μ y)) := by
-  simpa only [specializedToral_inl, specializedToralValue_inl] using
-    specializedNegativeBorelCharacter_toral D μ k (.inl y)
-
-/-- The value of the character at `[K_y; c choose n]`. -/
-@[simp]
-theorem specializedNegativeBorelCharacter_toralBinomial (y : Y) (c : ℤ) (n : ℕ) :
-    specializedNegativeBorelCharacter D μ k ⟨specializedToralBinomial D k y c n,
-      specializedToralBinomial_mem_specializedNegativeBorel D k y c n⟩ =
-        algebraMap ℤ[T;T⁻¹] k (signedLaurentQuantumBinomial (D.pairing μ y + c) n) := by
-  simpa only [specializedToral_inr_inl, specializedToralValue_inr_inl] using
-    specializedNegativeBorelCharacter_toral D μ k (.inr (.inl (y, c, n)))
-
-/-- The value of the character at `[Kᵢ; 0 choose n]`. -/
-@[simp]
-theorem specializedNegativeBorelCharacter_simpleToralBinomial (i : ι) (n : ℕ) :
-    specializedNegativeBorelCharacter D μ k ⟨specializedSimpleToralBinomial D k i n,
-      specializedSimpleToralBinomial_mem_specializedNegativeBorel D k i n⟩ =
-        algebraMap ℤ[T;T⁻¹] k (laurentEval ((isUnit_T (R := ℤ) (D.symmetrizer i)).unit)
-          (signedLaurentQuantumBinomial (D.pairing μ (D.coroot i)) n)) := by
-  simpa only [specializedToral_inr_inr, specializedToralValue_inr_inr] using
-    specializedNegativeBorelCharacter_toral D μ k (.inr (.inr (i, n)))
 
 variable {D μ k}
 
 /-- A character of `B_k` with the values of the weight `μ` at the `[K_y; c choose n]` vanishes on
 `Fᵢ^(n)` for `n ≠ 0`. -/
 private theorem apply_dividedF_eq_zero {χ : specializedNegativeBorel D k →ₐ[k] k}
-    (ht : ∀ y c n, χ ⟨specializedToralBinomial D k y c n,
-      specializedToralBinomial_mem_specializedNegativeBorel D k y c n⟩ =
-        algebraMap ℤ[T;T⁻¹] k (signedLaurentQuantumBinomial (D.pairing μ y + c) n))
-    (i : ι) {n : ℕ} (hn : n ≠ 0) : χ ⟨specializedDividedF D k i n,
-      specializedDividedF_mem_specializedNegativeBorel D k i n⟩ = 0 := by
+    (ht : ∀ y c n, χ (negativeBorelToral D k (.inr (.inl (y, c, n)))) =
+      algebraMap ℤ[T;T⁻¹] k (signedLaurentQuantumBinomial (D.pairing μ y + c) n))
+    (i : ι) {n : ℕ} (hn : n ≠ 0) : χ (negativeBorelDividedF D k i n) = 0 := by
   -- `[K_y; c choose 2n]` for `y = hᵢ` and `c = 2n - ⟨μ, hᵢ⟩` is `1` at `μ` and `0` at `μ - nαᵢ`.
   let N : ℤ := D.pairing μ (D.coroot i)
   let t (c : ℤ) : specializedNegativeBorel D k :=
-    ⟨_, specializedToralBinomial_mem_specializedNegativeBorel D k (D.coroot i) c (2 * n)⟩
-  have hrel : t (2 * n - N) * ⟨specializedDividedF D k i n,
-        specializedDividedF_mem_specializedNegativeBorel D k i n⟩ =
-      ⟨specializedDividedF D k i n, specializedDividedF_mem_specializedNegativeBorel D k i n⟩ *
-        t (-N) := by
-    refine Subtype.ext ((specializedToralBinomial_mul_specializedDividedF ..).trans ?_)
-    rw [D.pairing_root_coroot_self, show (2 * n - N - n * 2 : ℤ) = -N by ring]
-    rfl
+    negativeBorelToral D k (.inr (.inl (D.coroot i, c, 2 * n)))
+  have hrel : t (2 * n - N) * negativeBorelDividedF D k i n =
+      negativeBorelDividedF D k i n * t (-N) := Subtype.ext <| by
+    simp only [t, Subalgebra.coe_mul, coe_negativeBorelToral, coe_negativeBorelDividedF,
+      specializedToral_inr_inl, specializedToralBinomial_mul_specializedDividedF,
+      D.pairing_root_coroot_self, show (2 * n - N - n * 2 : ℤ) = -N by ring]
   have h1 : χ (t (2 * n - N)) = 1 := by
     rw [ht, show N + (2 * n - N) = ((2 * n : ℕ) : ℤ) by push_cast; ring,
       signedLaurentQuantumBinomial_natCast, laurentQuantumBinomial_self, map_one]
@@ -419,22 +388,21 @@ private theorem apply_dividedF_eq_zero {χ : specializedNegativeBorel D k →ₐ
 /-- A character of `B_k` with the values of the weight `μ` at the binomials `[K_y; c choose n]`,
 for `y ∈ Y`, `c ∈ ℤ` and `n ∈ ℕ`, is `specializedNegativeBorelCharacter D μ k`. -/
 theorem eq_specializedNegativeBorelCharacter {χ : specializedNegativeBorel D k →ₐ[k] k}
-    (ht : ∀ y c n, χ ⟨specializedToralBinomial D k y c n,
-      specializedToralBinomial_mem_specializedNegativeBorel D k y c n⟩ =
-        algebraMap ℤ[T;T⁻¹] k (signedLaurentQuantumBinomial (D.pairing μ y + c) n)) :
+    (ht : ∀ y c n, χ (negativeBorelToral D k (.inr (.inl (y, c, n)))) =
+      algebraMap ℤ[T;T⁻¹] k (signedLaurentQuantumBinomial (D.pairing μ y + c) n)) :
     χ = specializedNegativeBorelCharacter D μ k := by
   have hle : specializedNegativeBorel D k ≤
       (AlgHom.equalizer χ (specializedNegativeBorelCharacter D μ k)).map
         (specializedNegativeBorel D k).val := by
-    refine specializedNegativeBorel_le_iff.2 ⟨fun i n => ?_,
-      specializedToral_mem_of_toralBinomial_mem fun y c n => ⟨_,
-        (AlgHom.mem_equalizer _ _ _).2 ((ht y c n).trans
-          (specializedNegativeBorelCharacter_toralBinomial D μ k y c n).symm), rfl⟩⟩
-    rcases eq_or_ne n 0 with rfl | hn
-    · rw [specializedDividedF_zero]
-      exact one_mem _
-    · exact ⟨_, (AlgHom.mem_equalizer _ _ _).2 ((apply_dividedF_eq_zero ht i hn).trans
-        (specializedNegativeBorelCharacter_dividedF D μ k i hn).symm), rfl⟩
+    refine specializedNegativeBorel_le_iff.2 ⟨fun i n => ⟨negativeBorelDividedF D k i n,
+        (AlgHom.mem_equalizer _ _ _).2 ?_, coe_negativeBorelDividedF D k i n⟩,
+      specializedToral_mem_of_toralBinomial_mem fun y c n =>
+        ⟨negativeBorelToral D k (.inr (.inl (y, c, n))), (AlgHom.mem_equalizer _ _ _).2 ?_, ?_⟩⟩
+    · rcases eq_or_ne n 0 with rfl | hn
+      · simp
+      · rw [apply_dividedF_eq_zero ht i hn, specializedNegativeBorelCharacter_dividedF D μ k i hn]
+    · rw [ht, specializedNegativeBorelCharacter_toral, specializedToralValue_inr_inl]
+    · simp
   refine AlgHom.ext fun b => ?_
   obtain ⟨b', hb', h⟩ := hle b.property
   rw [← show b' = b from Subtype.ext h]

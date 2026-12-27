@@ -41,14 +41,16 @@ The weight spaces of a `U_R`-module are those of the `B_R`-module that it is by 
 * `iSupIndep_negativeBorelWeightSpace`: weight spaces are independent, over every `R`.
 * `isHereditaryPretorsionClass_negativeBorelTypeOneModules`: the type-1 modules are closed under
   submodules, quotients and direct sums.
-* `isNegativeBorelTypeOne_of_isNoetherian`: if `M` is Noetherian over `R`, for instance
-  finite-dimensional over a field, and the sum of its weight spaces, then it is type-1.
+* `isNegativeBorelTypeOne_of_finite`: if `M` is finite over `R` and the sum of its weight spaces,
+  then it is type-1.
 * `isNegativeBorelTypeOne_iff`: the type-1 condition for the restriction of a `U_R`-module.
 
 ## References
 
 * H. H. Andersen, P. Polo, K. X. Wen, *Representations of quantum algebras*, Invent. Math. 104
   (1991), 1--59, Section 1.
+* T. L. Hodge, P. Karuppuchamy, L. L. Scott, *Remarks on the ABG induction theorem*,
+  arXiv:1603.05699, §2.5, for the definition of type-1 modules over the Borel subalgebra.
 -/
 
 public section
@@ -61,24 +63,6 @@ section Module
 
 variable {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y] [DecidableEq ι] (D : CartanDatum ι X Y)
   (R : Type*) [CommRing R] [Algebra ℤ[T;T⁻¹] R]
-
-/-- The toral generators of `U_R`, as elements of the Borel subalgebra `B_R`. -/
-noncomputable def negativeBorelToral (a : ToralIndex ι Y) : specializedNegativeBorel D R :=
-  ⟨specializedToral D R a, specializedToral_mem_specializedNegativeBorel D R a⟩
-
-@[simp]
-theorem coe_negativeBorelToral (a : ToralIndex ι Y) :
-    (negativeBorelToral D R a : IntegralFormBaseChange D R) = specializedToral D R a :=
-  (rfl)
-
-/-- The divided power `Fᵢ^(n)` of `U_R`, as an element of the Borel subalgebra `B_R`. -/
-noncomputable def negativeBorelDividedF (i : ι) (n : ℕ) : specializedNegativeBorel D R :=
-  ⟨specializedDividedF D R i n, specializedDividedF_mem_specializedNegativeBorel D R i n⟩
-
-@[simp]
-theorem coe_negativeBorelDividedF (i : ι) (n : ℕ) :
-    (negativeBorelDividedF D R i n : IntegralFormBaseChange D R) = specializedDividedF D R i n :=
-  (rfl)
 
 section
 
@@ -131,9 +115,10 @@ theorem mem_negativeBorelWeightSpace_iff_toralBinomial {μ : X} {m : M} :
           RingHom.id_apply] }
   obtain ⟨b, hb, hba⟩ := specializedToral_mem_of_toralBinomial_mem
     (S := S.map (specializedNegativeBorel D R).val) (fun y c n => ⟨_, (hm y c n).trans
-      (by rw [← specializedToralValue_inr_inl, ← specializedNegativeBorelCharacter_toral]; rfl),
-      specializedToral_inr_inl D R y c n⟩) a
-  obtain rfl : b = negativeBorelToral D R a := Subtype.ext hba
+      (by rw [specializedNegativeBorelCharacter_toral, specializedToralValue_inr_inl]),
+      (coe_negativeBorelToral D R _).trans (specializedToral_inr_inl D R y c n)⟩) a
+  obtain rfl : b = negativeBorelToral D R a :=
+    Subtype.ext (hba.trans (coe_negativeBorelToral D R a).symm)
   exact hb.trans (congrArg (· • m) (specializedNegativeBorelCharacter_toral D μ R a))
 
 /-- `Fᵢ^(n)` maps vectors of weight `μ` to vectors of weight `μ - n αᵢ`. -/
@@ -145,10 +130,12 @@ theorem negativeBorelDividedF_smul_mem {μ : X} {m : M} (hm : m ∈ negativeBore
       negativeBorelDividedF D R i n *
         negativeBorelToral D R (.inr (.inl (y, c - n * D.pairing (D.root i) y, l))) :=
     Subtype.ext (by simpa using specializedToralBinomial_mul_specializedDividedF D R y c l i n)
-  rw [← mul_smul, h, mul_smul, mem_jointWeightSpace.1 hm,
-    specializedToralValue_inr_inl, smul_algebra_smul_comm,
-    map_sub, map_nsmul, LinearMap.sub_apply, LinearMap.smul_apply, nsmul_eq_mul, sub_add_eq_add_sub,
-    add_sub_assoc]
+  have hpair : D.pairing (μ - n • D.root i) y + c =
+      D.pairing μ y + (c - n * D.pairing (D.root i) y) := by
+    simp
+    ring
+  rw [← mul_smul, h, mul_smul, mem_jointWeightSpace.1 hm, smul_algebra_smul_comm,
+    specializedToralValue_inr_inl, hpair]
 
 /-- Submodules of type-1 `B_R`-modules are type-1. -/
 theorem IsNegativeBorelTypeOne.of_injective {M' : Type*} [AddCommGroup M'] [Module R M']
@@ -162,13 +149,14 @@ theorem IsNegativeBorelTypeOne.isInternal [DecidableEq X] (h : IsNegativeBorelTy
     DirectSum.IsInternal (negativeBorelWeightSpace D R M) :=
   h.isInternal_jointWeightSpace (pairwise_exists_isUnit_specializedToralValue_sub D R)
 
-/-- If a `B_R`-module is Noetherian over `R` and the sum of its weight spaces, then it is type-1. In
-particular this holds for finite-dimensional modules over a field. -/
-theorem isNegativeBorelTypeOne_of_isNoetherian [IsNoetherian R M]
+/-- If a `B_R`-module is finite over `R` and the sum of its weight spaces, then it is type-1. -/
+theorem isNegativeBorelTypeOne_of_finite [Module.Finite R M]
     (h : ⨆ μ, negativeBorelWeightSpace D R M μ = ⊤) : IsNegativeBorelTypeOne D R M := by
-  refine .of_isNoetherian (pairwise_exists_isUnit_specializedToralValue_sub D R) h
-    (s := fun i n μ => μ - n • D.root i) (fun i μ n n' hn => ?_)
+  refine .of_finite (pairwise_exists_isUnit_specializedToralValue_sub D R) h
+    (s := fun i n μ => μ - n • D.root i) (fun i μ => ?_)
     fun i n μ m hm => negativeBorelDividedF_smul_mem hm i n
+  rw [← Nat.cofinite_eq_atTop]
+  refine Function.Injective.tendsto_cofinite fun n n' hn => ?_
   have := congrArg (D.pairing · (D.coroot i)) (sub_right_injective hn)
   simpa using this
 
@@ -186,15 +174,16 @@ variable (D R M) in
 theorem negativeBorelWeightSpace_eq_toralWeightSpace (μ : X) :
     negativeBorelWeightSpace D R M μ = toralWeightSpace D R M μ := by
   ext m
-  rw [toralWeightSpace_eq_jointWeightSpace, mem_jointWeightSpace, mem_jointWeightSpace]
-  exact Iff.rfl
+  simp only [toralWeightSpace_eq_jointWeightSpace, mem_jointWeightSpace, Subalgebra.smul_def,
+    coe_negativeBorelToral]
 
 /-- A `U_R`-module is type-1 as a `B_R`-module exactly when it is the sum of its weight spaces and
 every vector is killed by `Fᵢ^(n)` for all large `n`, for each `i`. -/
 theorem isNegativeBorelTypeOne_iff : IsNegativeBorelTypeOne D R M ↔
     ⨆ μ, toralWeightSpace D R M μ = ⊤ ∧
       ∀ (m : M) (i : ι), ∀ᶠ n in atTop, specializedDividedF D R i n • m = 0 := by
-  simp only [← negativeBorelWeightSpace_eq_toralWeightSpace]
+  simp only [← negativeBorelWeightSpace_eq_toralWeightSpace, ← coe_negativeBorelDividedF,
+    ← Subalgebra.smul_def]
   exact ⟨fun h => ⟨h.iSup_jointWeightSpace, h.eventually_smul_eq_zero⟩, fun h => ⟨h.1, h.2⟩⟩
 
 end Restriction
