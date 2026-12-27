@@ -42,7 +42,8 @@ variable {C : Type u} [Category.{v} C] [MonoidalCategory C] [HasCoequalizers C]
   [∀ X : C, PreservesColimitsOfSize.{0, 0} (MonoidalCategory.tensorRight X)]
   {A B D : Mon C}
 
-noncomputable local instance : Bicategory (Mon C) := Bimod.monBicategory
+/-- Use the landed bicategory of monoids and mixed bimodules. -/
+noncomputable local instance bimoduleBicategory : Bicategory (Mon C) := Bimod.monBicategory
 
 variable (e : Bicategory.Equivalence A B) (f : Bicategory.Equivalence B D)
 
