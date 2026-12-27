@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Cocharacter
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Representability
 public import TauCeti.Algebra.AlgebraicGroup.Representation.Faithful.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.Basic
+import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.Regular
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.Opposite
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.WeightFiltration.Unipotent
 import TauCeti.Algebra.Coalgebra.Comodule.PointSeparation
@@ -358,20 +359,12 @@ representation need not be finite, so this holds without a finiteness hypothesis
 theorem eq_of_forall_cocharacterWeightSpace_self_eq {R H : Type*} [CommSemiring R] [Semiring H]
     [HopfAlgebra R H] {l l' : H →ₐc[R] LaurentPolynomial R}
     (h : ∀ n, l.cocharacterWeightSpace H n = l'.cocharacterWeightSpace H n) : l = l' := by
-  -- On a function `x` of weight `n` the cocharacter takes the value `ε(x) Tⁿ`.
-  have key (l : H →ₐc[R] LaurentPolynomial R) {n : ℤ} {x : H}
-      (hx : x ∈ l.cocharacterWeightSpace H n) :
-      l x = Coalgebra.counit (R := R) x • LaurentPolynomial.T n := by
-    rw [cocharacterWeightSpace_def] at hx
-    apply EquivLike.injective (AddMonoidAlgebra.toMultiplicativeBialgEquiv R R ℤ)
-    rw [map_smul, LaurentPolynomial.T, AddMonoidAlgebra.toMultiplicativeBialgEquiv_single]
-    exact DiagonalizableGroup.map_eq_counit_smul_single_of_mem_weightSpace _ hx
   ext1 x
-  have hx : x ∈ ⨆ n, l.cocharacterWeightSpace H n := by simp
-  induction hx using Submodule.iSup_induction' with
-  | zero => simp
-  | add v w _ _ hv hw => simp only [map_add, hv, hw]
-  | mem n v hv => rw [key l hv, key l' (h n ▸ hv)]
+  apply (AddMonoidAlgebra.toMultiplicativeBialgEquiv R R ℤ).injective
+  simpa using DFunLike.congr_fun (DiagonalizableGroup.eq_of_forall_weightSpace_self_eq
+    (π := ((AddMonoidAlgebra.toMultiplicativeBialgEquiv R R ℤ).toBialgHom.comp l).toCoalgHom)
+    (π' := ((AddMonoidAlgebra.toMultiplicativeBialgEquiv R R ℤ).toBialgHom.comp l').toCoalgHom)
+    fun n ↦ by simpa only [cocharacterWeightSpace_def, ofAdd_toAdd] using h n.toAdd) x
 
 universe u
 

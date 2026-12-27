@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Representation.VectorStabilizer
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.Fixed
+import TauCeti.Algebra.AlgebraicGroup.Connected.AlgebraicallyClosed
 import TauCeti.Algebra.AlgebraicGroup.Tangent.FiniteType
 
 /-!
@@ -223,7 +224,8 @@ theorem centralizerHopfIdeal_eq_bot_iff_mem_center
     centralizerHopfIdeal H x = ⊥ ↔
       x ∈ LieAlgebra.center k (Module.Dual k (Bialgebra.CotangentSpace k H)) := by
   rw [centralizerHopfIdeal_eq_bot_iff,
-    FiniteTypeCommHopfAlgCat.coact_adjointComodule_eq_tmul_one_iff_mem_center]
+    FiniteTypeCommHopfAlgCat.coact_adjointComodule_eq_tmul_one_iff_mem_center
+      ((geometricallyConnectedCommHopfAlgProperty_iff_connectedSpace k H.obj).mpr inferInstance)]
 
 end Connected
 

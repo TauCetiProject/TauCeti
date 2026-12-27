@@ -72,10 +72,8 @@ theorem eq_augmentation_of_lieSubalgebra_le_center
     (hle : U.lieSubalgebra (B := k) ≤
       (LieAlgebra.center k (Derivation k H (Bialgebra.CounitAlgebra k H k))).toLieSubalgebra) :
     U = HopfIdeal.augmentation k H := by
-  have hcenter :=
-    FiniteTypeCommHopfAlgCat.lieSubalgebra_centerDefiningIdeal_eq_center_of_geometricallyConnected
-      hH.geometricallyConnected
-  rw [← hcenter] at hle
+  rw [← FiniteTypeCommHopfAlgCat.lieSubalgebra_centerDefiningIdeal_eq_center
+    hH.geometricallyConnected] at hle
   have hcentral : U.IsCentral := (CommHopfAlgCat.isCentral_centerDefiningIdeal H.obj).mono
     (HopfIdeal.le_of_lieSubalgebra_le_of_geometricallyConnected hU.geometricallyConnected hle)
   exact hH.eq_augmentation_of_isNormal_of_smoothUnipotent U hcentral.isNormal hU

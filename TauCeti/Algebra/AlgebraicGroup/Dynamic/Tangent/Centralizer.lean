@@ -279,22 +279,17 @@ theorem levi_eq_top_of_derivationComp_sub_mem {k H : Type u} [Field k] [CharZero
         (Derivation.cotangentLinearEquiv (R := k) (A := H) (B := k)).toLinearMap) :
     levi k l = ⊤ := by
   obtain ⟨w, hw, hwe⟩ := h
-  -- The weight spaces are the eigenspaces of `l(2)` for the distinct eigenvalues `2ⁿ`, so a fixed
-  -- vector has weight zero. Hence the difference has weight zero as well as positive weight.
-  have h2 : Function.Injective fun n : ℤ ↦ ((Units.mk0 (2 : k) two_ne_zero ^ n : kˣ) : k) := by
-    intro m n hmn
-    apply zpow_right_injective₀ (a := (2 : ℚ)) two_pos (by norm_num)
-    apply Rat.cast_injective (α := k)
-    simpa using hmn
-  have hE := congrFun ((Comodule.basePointsRepresentation (H := H)
-    (Module.Dual k (Bialgebra.CotangentSpace k H))
-      (pointsHom k l (Units.mk0 2 two_ne_zero))).eigenspaces_iSupIndep.comp h2
-        |>.le_iff_eq_of_iSup_eq_top (l.iSup_cocharacterWeightSpace_eq_top _) |>.mp fun n v hv ↦
-          Module.End.mem_eigenspace_iff.mpr
-            (l.basePointsRepresentation_pointsHom_of_mem_cocharacterWeightSpace _ hv)) 0
+  -- The weight spaces are the eigenspaces of `l(2)`, so a fixed vector has weight zero. Hence the
+  -- difference has weight zero as well as positive weight.
+  have h2 : ¬IsOfFinOrder (Units.mk0 (2 : k) two_ne_zero) := by
+    rw [isOfFinOrder_iff_pow_eq_one]
+    rintro ⟨n, hn, h⟩
+    have h' : ((2 ^ n : ℕ) : k) = (1 : ℕ) := by simpa using congrArg Units.val h
+    exact (Nat.one_lt_two_pow hn.ne').ne' (Nat.cast_injective h')
   have hu0 : Derivation.cotangentLinearEquiv.symm u ∈
       l.cocharacterWeightSpace (Module.Dual k (Bialgebra.CotangentSpace k H)) 0 := by
-    rw [hE, Function.comp_apply, Module.End.mem_eigenspace_iff, zpow_zero, Units.val_one, one_smul]
+    rw [l.cocharacterWeightSpace_eq_eigenspace_pointsHom _ h2, Module.End.mem_eigenspace_iff,
+      zpow_zero, Units.val_one, one_smul]
     apply Derivation.cotangentLinearEquiv.injective
     rw [Derivation.cotangentLinearEquiv_basePointsRepresentation, LinearEquiv.apply_symm_apply, hu]
   have hw0 : w ∈ l.cocharacterWeightSpace (Module.Dual k (Bialgebra.CotangentSpace k H)) 0 := by

@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Center.Tangent
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.Fixed
-import TauCeti.Algebra.AlgebraicGroup.Connected.AlgebraicallyClosed
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Central.Tangent
 
 /-!
@@ -39,7 +38,8 @@ attribute [local instance] Derivation.adjointComodule
 
 /-- The Lie algebra of the scheme-theoretic center of a geometrically connected affine group over a
 field of characteristic zero is the center of the tangent Lie algebra. -/
-theorem lieSubalgebra_centerDefiningIdeal_eq_center_of_geometricallyConnected
+@[simp]
+theorem lieSubalgebra_centerDefiningIdeal_eq_center
     {k : Type u} [Field k] [CharZero k] {H : FiniteTypeCommHopfAlgCat.{u, u} k}
     (hH : geometricallyConnectedCommHopfAlgProperty k H.obj) :
     (CommHopfAlgCat.centerDefiningIdeal H.obj).lieSubalgebra (B := k) =
@@ -55,25 +55,11 @@ theorem lieSubalgebra_centerDefiningIdeal_eq_center_of_geometricallyConnected
     apply e.injective
     simp only [LieHom.map_lie, LieEquiv.coe_toLieHom, LieEquiv.apply_symm_apply, map_zero]
     exact hd (e x)
-  have hfixed :=
-    (coact_adjointComodule_eq_tmul_one_iff_mem_center_of_geometricallyConnected hH (e.symm d)).mpr
-      hx
+  have hfixed := (coact_adjointComodule_eq_tmul_one_iff_mem_center hH (e.symm d)).mpr hx
   have hmem :=
     (coact_adjointComodule_eq_tmul_one_iff_mem_lieSubalgebra_centerDefiningIdeal
       H.obj (e.symm d)).mp hfixed
   rw [← Derivation.cotangentDualLieEquiv_apply] at hmem
   simpa only [e, LieEquiv.apply_symm_apply] using hmem
-
-variable {k : Type u} [Field k] [CharZero k] [IsAlgClosed k]
-variable (H : FiniteTypeCommHopfAlgCat.{u, u} k) [ConnectedSpace (PrimeSpectrum H)]
-
-/-- The Lie algebra of the scheme-theoretic center of a connected affine group over an
-algebraically closed field of characteristic zero is the center of the tangent Lie algebra. -/
-@[simp]
-theorem lieSubalgebra_centerDefiningIdeal_eq_center :
-    (CommHopfAlgCat.centerDefiningIdeal H.obj).lieSubalgebra (B := k) =
-      (LieAlgebra.center k (Derivation k H (Bialgebra.CounitAlgebra k H k))).toLieSubalgebra :=
-  lieSubalgebra_centerDefiningIdeal_eq_center_of_geometricallyConnected
-    ((geometricallyConnectedCommHopfAlgProperty_iff_connectedSpace k H.obj).mpr inferInstance)
 
 end TauCeti.FiniteTypeCommHopfAlgCat

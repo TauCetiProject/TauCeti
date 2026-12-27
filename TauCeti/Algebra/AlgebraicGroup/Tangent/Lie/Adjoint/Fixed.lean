@@ -44,7 +44,7 @@ attribute [local instance] Derivation.adjointComodule
 /-- For a geometrically connected group over a field of characteristic zero, a tangent vector is
 rationally fixed under the adjoint action exactly when it lies in the center of the tangent Lie
 algebra. -/
-theorem coact_adjointComodule_eq_tmul_one_iff_mem_center_of_geometricallyConnected
+theorem coact_adjointComodule_eq_tmul_one_iff_mem_center
     {k : Type u} [Field k] [CharZero k] {H : FiniteTypeCommHopfAlgCat.{u, u} k}
     (hH : geometricallyConnectedCommHopfAlgProperty k H.obj)
     (x : Module.Dual k (Bialgebra.CotangentSpace k H)) :
@@ -71,20 +71,10 @@ theorem endOfPoint_tmul_of_mem_center
     Comodule.endOfPoint (Module.Dual k (Bialgebra.CotangentSpace k H)) g (a ⊗ₜ[k] x) =
       a ⊗ₜ[k] x :=
   Comodule.endOfPoint_tmul_of_coact_eq_tmul_one
-    ((coact_adjointComodule_eq_tmul_one_iff_mem_center_of_geometricallyConnected hH x).mpr hx) g a
+    ((coact_adjointComodule_eq_tmul_one_iff_mem_center hH x).mpr hx) g a
 
 variable {k : Type u} [Field k] [CharZero k] [IsAlgClosed k]
 variable (H : FiniteTypeCommHopfAlgCat.{u, u} k) [ConnectedSpace (PrimeSpectrum H)]
-
-/-- For a connected group over an algebraically closed field of characteristic zero,
-a tangent vector is rationally fixed under the adjoint action exactly when it lies in the
-center of the tangent Lie algebra. -/
-theorem coact_adjointComodule_eq_tmul_one_iff_mem_center
-    (x : Module.Dual k (Bialgebra.CotangentSpace k H)) :
-    Comodule.coact (R := k) (C := H) x = x ⊗ₜ[k] (1 : H) ↔
-      x ∈ LieAlgebra.center k (Module.Dual k (Bialgebra.CotangentSpace k H)) :=
-  coact_adjointComodule_eq_tmul_one_iff_mem_center_of_geometricallyConnected
-    ((geometricallyConnectedCommHopfAlgProperty_iff_connectedSpace k H.obj).mpr inferInstance) x
 
 /-- For a connected affine group over an algebraically closed field of characteristic zero, the
 adjoint action of every rational point fixes a tangent vector exactly when the vector is central in
@@ -96,7 +86,8 @@ theorem forall_adjointRepresentation_eq_iff_mem_center
   have : IsReduced H := HopfAlgebra.isReduced_of_charZero k H
   obtain ⟨x, rfl⟩ := (Derivation.cotangentDualLieEquiv (R := k) (H := H)).surjective d
   rw [LieEquiv.coe_toLieHom, LieEquiv.apply_mem_center_iff,
-    ← coact_adjointComodule_eq_tmul_one_iff_mem_center H,
+    ← coact_adjointComodule_eq_tmul_one_iff_mem_center
+      ((geometricallyConnectedCommHopfAlgProperty_iff_connectedSpace k H.obj).mpr inferInstance),
     Comodule.coact_eq_tmul_one_iff_forall_basePointsRepresentation_eq]
   refine forall_congr' fun g ↦ ?_
   rw [Derivation.cotangentDualLieEquiv_apply,
