@@ -99,7 +99,7 @@ private theorem coproductSupport (pr : ∀ i, c.pt ⟶ X i)
     (fin : ∀ p : c.pt.obj, {i | (pr i).hom.hom p ≠ 0}.Finite)
     (s : Cofan X) (p : c.pt.obj) :
     (support fun i ↦ (s.inj i).hom.hom ((pr i).hom.hom p)).Finite :=
-    (fin p).subset fun i hi h ↦ hi ((congrArg (s.inj i).hom.hom h).trans (map_zero _))
+    (fin p).subset fun i hi ↦ ne_zero_of_map (f := (s.inj i).hom.hom) hi
 
 /-- Sum the components of a vector along the legs of a cofan. -/
 private noncomputable def coproductDesc (pr : ∀ i, c.pt ⟶ X i)
@@ -143,14 +143,13 @@ theorem nonempty_isColimit_of_finsum_eq (pr : ∀ i, c.pt ⟶ X i)
     (total : ∀ p : c.pt.obj, ∑ᶠ i, (c.inj i).hom.hom ((pr i).hom.hom p) = p) :
     Nonempty (IsColimit c) := by
   have fin (p : c.pt.obj) : {i | (pr i).hom.hom p ≠ 0}.Finite := by
-    by_contra hf
+    by_cases hp : p = 0
+    · simp [hp]
     have hs : {i | (pr i).hom.hom p ≠ 0} ⊆
         support fun i ↦ (c.inj i).hom.hom ((pr i).hom.hom p) := fun i hi h ↦
       hi (congr(($(self i)).hom.hom ((pr i).hom.hom p)).symm.trans
         ((congrArg (pr i).hom.hom h).trans (map_zero _)))
-    have h0 : p = 0 := (total p).symm.trans
-      (finsum_of_infinite_support fun h ↦ hf (h.subset hs))
-    exact hf (by simp [h0])
+    exact Set.Finite.subset (hasFiniteSupport_of_finsum_ne_zero ((total p).trans_ne hp)) hs
   refine ⟨Cofan.IsColimit.mk c (coproductDesc pr fin)
     (coproductDesc_inj pr fin self ne) fun s m hm ↦ ?_⟩
   refine ObjectProperty.hom_ext _ (Rep.hom_ext (DFunLike.ext _ _ fun p ↦ ?_))

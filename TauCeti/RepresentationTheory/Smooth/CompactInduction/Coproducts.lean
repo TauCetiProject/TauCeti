@@ -74,11 +74,11 @@ instance preservesColimitsOfShape_discrete_cIndFunctor (α : Type w') :
       -- Evaluation at `g` is linear, so it commutes with the finite sum.
       let ev : (F.obj (∐ X)).obj →ₗ[A] (∐ X).obj :=
         LinearMap.proj g ∘ₗ Submodule.subtype _ ∘ₗ Submodule.subtype _
-      refine (map_finsum ev ((fin' f).subset fun i hi h ↦ hi ?_)).trans <|
+      refine (map_finsum ev ((fin' f).subset fun i hi ↦
+        ne_zero_of_map (f := (F.map (Sigma.ι X i)).hom.hom) hi)).trans <|
         (finsum_congr fun i ↦ ?_).trans
           (finsum_inj_apply_eq_of_isColimit hc (Sigma.π X) (Sigma.ι_π_eq_id X) ne (f.val.val g))
-      · exact (congrArg (F.map (Sigma.ι X i)).hom.hom h).trans (map_zero _)
-      · exact (cIndFunctor_map_hom_hom_apply_val_val (Sigma.ι X i) _ g).trans
+      exact (cIndFunctor_map_hom_hom_apply_val_val (Sigma.ι X i) _ g).trans
           (congrArg (Sigma.ι X i).hom.hom (cIndFunctor_map_hom_hom_apply_val_val (Sigma.π X i) f g))
   exact preservesColimit_of_preserves_colimit_cocone hc
     ((isColimitMapCoconeCofanMkEquiv F X (Sigma.ι X)).symm h)
