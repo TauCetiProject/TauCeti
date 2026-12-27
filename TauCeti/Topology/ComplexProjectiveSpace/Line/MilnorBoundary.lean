@@ -132,14 +132,14 @@ over the continuous functions. -/
 instance : Module.Finite C(ComplexProjectiveSpace 1, ℂ)
     (ContinuousSection ℂ (Fin 1 → ℂ) (tautologicalLine 1)) :=
   (tautologicalLineClutchingFrames (T := 1)).finite_continuousSection_of_homeomorph
-    (.inl (surjective_compRightRingHom_discBoundaryLeft (T := 1)))
+    (.inl (compRightRingHom_discBoundaryLeft_surjective (T := 1)))
 
 /-- The continuous sections of the tautological line over `CP¹` form a projective module over the
 continuous functions. -/
 instance : Module.Projective C(ComplexProjectiveSpace 1, ℂ)
     (ContinuousSection ℂ (Fin 1 → ℂ) (tautologicalLine 1)) :=
   (tautologicalLineClutchingFrames (T := 1)).projective_continuousSection_of_homeomorph
-    (.inl (surjective_compRightRingHom_discBoundaryLeft (T := 1)))
+    (.inl (compRightRingHom_discBoundaryLeft_surjective (T := 1)))
 
 /-- **The Bott class** `β = [L] - 1` of the tautological line `L = O(-1)` over `CP¹`, in the `K₀` of
 the ring of continuous functions on `CP¹`: the class of the module of continuous sections of `L`
@@ -163,7 +163,7 @@ def clutchingBoundary :
     ↥((compRightRingHom ℂ (discBoundaryLeft T)).pullback
       (compRightRingHom ℂ (discBoundaryRight T))) →+*
       C(ComplexProjectiveSpace 1, ℂ))).comp
-    (RingHom.milnorBoundary _ _ (.inl (surjective_compRightRingHom_discBoundaryLeft T)))
+    (RingHom.milnorBoundary _ _ (.inl (compRightRingHom_discBoundaryLeft_surjective T)))
 
 /-- The boundary of the two discs is the boundary of the Milnor square of their rings of functions,
 read in the functions on `CP¹`. -/
@@ -172,7 +172,7 @@ theorem clutchingBoundary_apply (x : Additive (AlgebraicK1 C(AddCircle T, ℂ)))
       ↥((compRightRingHom ℂ (discBoundaryLeft T)).pullback
       (compRightRingHom ℂ (discBoundaryRight T))) →+*
         C(ComplexProjectiveSpace 1, ℂ))
-      (RingHom.milnorBoundary _ _ (.inl (surjective_compRightRingHom_discBoundaryLeft T)) x) :=
+      (RingHom.milnorBoundary _ _ (.inl (compRightRingHom_discBoundaryLeft_surjective T)) x) :=
   (rfl)
 
 /-- **The boundary of the degree-one clutching function `z` is the Bott class.** -/
@@ -181,7 +181,7 @@ theorem clutchingBoundary_ofUnits_fourierUnit_one :
       bottClass := by
   rw [AlgebraicK1.ofUnits_apply, clutchingBoundary_apply, bottClass_def]
   exact (tautologicalLineClutchingFrames T).map_milnorBoundary_mk_of_homeomorph
-    (.inl (surjective_compRightRingHom_discBoundaryLeft T))
+    (.inl (compRightRingHom_discBoundaryLeft_surjective T))
 
 /-- The boundary of the clutching function `zⁿ` is `n β`. In particular the boundary of the
 conjugate `z⁻¹` of `z` is `-β`. -/
@@ -201,7 +201,7 @@ theorem map_milnorBoundary_discBoundaryRight_discBoundaryLeft
       ↥((compRightRingHom ℂ (discBoundaryRight T)).pullback
       (compRightRingHom ℂ (discBoundaryLeft T))) →+*
         C(ComplexProjectiveSpace 1, ℂ))
-      (RingHom.milnorBoundary _ _ (.inr (surjective_compRightRingHom_discBoundaryLeft T)) x) =
+      (RingHom.milnorBoundary _ _ (.inr (compRightRingHom_discBoundaryLeft_surjective T)) x) =
       -clutchingBoundary T x := by
   rw [RingEquiv.toRingHom_trans, ← KZero.map_map, KZero.map_pullbackComm_milnorBoundary, map_neg,
     clutchingBoundary_apply]
@@ -253,7 +253,7 @@ theorem windingNumberHom_det_eq_one_of_clutchingBoundary_eq_zero
   have h₀ := (map_eq_zero_iff _ (KZero.mapEquiv _).injective).1
     ((KZero.mapEquiv_apply _ _).trans hx)
   obtain ⟨⟨y₁, y₂⟩, rfl⟩ := (RingHom.milnorBoundary_ofMul_eq_zero_iff
-    (.inl (surjective_compRightRingHom_discBoundaryLeft T)) x).1 h₀
+    (.inl (compRightRingHom_discBoundaryLeft_surjective T)) x).1 h₀
   simp only [div_apply, MonoidHom.comp_apply, MonoidHom.coe_fst, MonoidHom.coe_snd,
     map_div, AlgebraicK1.det_map]
   rw [windingNumberHom_map_compRightRingHom (nullhomotopic_discBoundaryLeft T),

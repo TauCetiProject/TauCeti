@@ -140,7 +140,7 @@ theorem discBoundaryRight_injective : Function.Injective (discBoundaryRight T) :
     rw [← coe_discBoundaryRight_apply, h, coe_discBoundaryRight_apply]
 
 /-- Restriction to the boundary circle of the first disc is surjective on continuous functions. -/
-theorem surjective_compRightRingHom_discBoundaryLeft :
+theorem compRightRingHom_discBoundaryLeft_surjective :
     Function.Surjective (compRightRingHom ℂ (discBoundaryLeft T)) := by
   rw [coe_compRightRingHom]
   -- The instance `TietzeExtension ℂ` is Tietze's theorem for complex functions.

@@ -203,7 +203,7 @@ variable (f : C(X, T)) (g : C(Y, T)) (h : ∀ s, f (i s) = g (j s))
 include hf hg hfg hT in
 /-- The map glued from two injective maps is bijective if their images cover the target and meet
 only in the images of the points of `S`. -/
-private theorem bijective_continuousMapPushoutDesc :
+private theorem continuousMapPushoutDesc_bijective :
     Function.Bijective (continuousMapPushoutDesc i j f g h) := by
   have hc (s : S) : pushout.inl i j (i s) = pushout.inr i j (j s) :=
     congr($(pushout.condition (f := i) (g := j)) s)
@@ -227,7 +227,7 @@ points of `X` and `Y` have the same image in `T` only if they come from the same
 gluing `f` and `g` is a homeomorphism of `pushout i j` with `T`. -/
 def pushoutHomeomorph : (pushout i j : CompHaus.{u}) ≃ₜ T :=
   (continuousMapPushoutDesc i j f g h).continuous.homeoOfEquivCompactToT2
-    (f := .ofBijective _ (bijective_continuousMapPushoutDesc i j f g h hf hg hfg hT))
+    (f := .ofBijective _ (continuousMapPushoutDesc_bijective i j f g h hf hg hfg hT))
 
 /-- On `X` the homeomorphism is `f`. -/
 @[simp]
