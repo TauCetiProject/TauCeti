@@ -9,13 +9,13 @@ public import Mathlib.Probability.Distributions.Poisson.Basic
 public import TauCeti.MeasureTheory.Measure.TotalVariation.Basic
 public import TauCeti.Probability.Combinatorics.BinomialRandomGraph.TriangleCount
 import TauCeti.Combinatorics.SimpleGraph.Clique.Basic
+import TauCeti.Data.Nat.Choose.Bounds
 import TauCeti.Probability.Approximation.Poisson.IncreasingCoupling
 import TauCeti.Probability.Approximation.Poisson.Zero
 import TauCeti.Probability.Combinatorics.BinomialRandomGraph.AddEdges
 import TauCeti.Probability.Combinatorics.BinomialRandomGraph.Clique
 import TauCeti.Probability.Distributions.Poisson.Basic
 import TauCeti.Probability.Distributions.Poisson.TotalVariation
-import TauCeti.RingTheory.Binomial
 
 /-!
 # Poisson approximation of the triangle count of `G(n, p)`
@@ -198,20 +198,6 @@ theorem tvDist_triangleCount_le_six_mul {lam : ℝ≥0}
     _ ≤ 2 * 1 * (3 * Fintype.card V * (p : ℝ) ^ 2) := by gcongr
     _ = 6 * Fintype.card V * (p : ℝ) ^ 2 := by ring
 
-/-- `C(n, 3) x³` is within `n² x³ / 2` of `(n x)³ / 6`, for `0 ≤ x`. -/
-private theorem abs_choose_three_mul_pow_sub_le (n : ℕ) {x : ℝ} (hx : 0 ≤ x) :
-    |(n.choose 3 : ℝ) * x ^ 3 - (n * x) ^ 3 / 6| ≤ (n : ℝ) ^ 2 * x ^ 3 / 2 := by
-  have hchoose : (n.choose 3 : ℝ) = n * (n - 1) * (n - 2) / 6 := by
-    rw [← Ring.choose_natCast, Ring.choose_three_right]
-  have hn : (0 : ℝ) ≤ n * (3 * n - 2) := by
-    rcases Nat.eq_zero_or_pos n with rfl | hn
-    · simp
-    · have : (1 : ℝ) ≤ n := by exact_mod_cast hn
-      exact mul_nonneg (by linarith) (by linarith)
-  have hx' := pow_nonneg hx 3
-  rw [hchoose, abs_le]
-  constructor <;> nlinarith [mul_nonneg hn hx', mul_nonneg n.cast_nonneg hx']
-
 /-- **Poisson approximation of the triangle count at `p = c / n`.** On `n` vertices, if `n p = c`,
 the law of the triangle count of `G(V, p)` is within `c² (c + 6) / n` of the Poisson law with mean
 `c³ / 6`, which does not depend on `n`. -/
@@ -224,8 +210,15 @@ theorem tvDist_triangleCount_le_div {c : ℝ} (hc : Fintype.card V * (p : ℝ) =
   obtain ⟨r, hrcoe⟩ : ∃ r : ℝ≥0, (r : ℝ) = (Fintype.card V).choose 3 * (p : ℝ) ^ 3 :=
     ⟨⟨_, by positivity⟩, rfl⟩
   have hr : |(r : ℝ) - lam| ≤ (Fintype.card V : ℝ) ^ 2 * (p : ℝ) ^ 3 / 2 := by
-    rw [hrcoe, hlam, ← hc]
-    exact abs_choose_three_mul_pow_sub_le _ hp₀
+    have h := Nat.abs_choose_succ_sub_pow_div_factorial_le (α := ℝ) (Fintype.card V) 2
+    norm_num [Nat.factorial] at h
+    calc |(r : ℝ) - lam|
+        = |((Fintype.card V).choose 3 : ℝ) - (Fintype.card V : ℝ) ^ 3 / 6| * (p : ℝ) ^ 3 := by
+          rw [← abs_of_nonneg (pow_nonneg hp₀ 3), ← abs_mul, hrcoe, hlam, ← hc]
+          congr 1
+          ring
+      _ ≤ 3 * (Fintype.card V : ℝ) ^ 2 / 6 * (p : ℝ) ^ 3 := by gcongr
+      _ = (Fintype.card V : ℝ) ^ 2 * (p : ℝ) ^ 3 / 2 := by ring
   calc tvDist (G(V, p).map triangleCount) (poissonMeasure lam)
       ≤ tvDist (G(V, p).map triangleCount) (poissonMeasure r) +
           tvDist (poissonMeasure r) (poissonMeasure lam) := tvDist_triangle ..
