@@ -17,7 +17,8 @@ A closed degree-zero morphism gives an equivalence in the differential graded ne
 when its class in `H⁰` is invertible. This connects the simplicial notion of equivalence to
 computations with closed morphisms modulo boundaries, and in particular allows equivalences
 in dg models of derived categories to be detected by quasi-isomorphisms. In the dg nerve of
-cochain complexes the equivalences are the homotopy equivalences.
+cochain complexes the equivalences are the homotopy equivalences. In particular,
+`isEquivalence_edgeMk_id` gives the equivalence for the identity of any complex.
 
 The comparison uses the canonical equivalence `TauCeti.dgNerve.homotopyCategoryEquiv`, not an
 identification of the dg nerve itself with an ordinary nerve: higher mapping spaces are retained.
@@ -62,5 +63,14 @@ theorem isEquivalence_edgeMk_cochainComplex_iff {D : Type u} [Category.{v} D] [P
     ((Iff.of_eq (congrArg (fun g ↦ IsIso g)
       (homotopyCategoryToDGHomotopyCategory_map_quotient_map R f).symm)).trans
         (isIso_iff_of_reflects_iso _ (homotopyCategoryToDGHomotopyCategory R D)))
+
+variable (R) in
+/-- The identity edge on a complex in the dg nerve is an equivalence. -/
+lemma isEquivalence_edgeMk_id {D : Type u} [Category.{v} D] [Preadditive D]
+    [Linear R D] (K : CochainComplex D ℤ) :
+    (edgeMk R (CochainComplex D ℤ)
+      (cochainHomLinearEquivDGCycles R _ _ (𝟙 K))).IsEquivalence := by
+  rw [isEquivalence_edgeMk_cochainComplex_iff, CategoryTheory.Functor.map_id]
+  infer_instance
 
 end TauCeti.dgNerve
