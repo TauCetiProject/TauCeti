@@ -14,7 +14,6 @@ public import TauCeti.Topology.Constructions.SumProd
 import Mathlib.Topology.MetricSpace.Pseudo.Lemmas
 import Mathlib.Topology.Order.Compact
 import Mathlib.Topology.Order.IntermediateValue
-import Mathlib.Topology.Separation.AlexandrovDiscrete
 import Mathlib.Topology.Separation.Hausdorff
 
 /-!
@@ -35,9 +34,7 @@ every compact set `C` and every open set `W ⊇ C` have a member `K` of the fami
 `C ⊆ interior K` and `K ⊆ W` (`TauCeti.exists_countable_compact_between`; compare Mathlib's
 single-set `exists_compact_between`). This is what makes hyperspace topologies defined through
 compact sets, such as the Fell topology on the closed sets, second countable. No separation axiom
-is needed. In a `T₁` space, if the neighbourhood filter of a set `C` is countably
-generated, any basis of this filter contains a decreasing sequence that forms a basis and has
-intersection `C` (`Filter.HasBasis.exists_antitone_iInter_eq`).
+is needed.
 
 On an open subset of a locally compact space, functions eventually bounded above on every compact
 subset are eventually bounded above near each point
@@ -306,18 +303,6 @@ theorem Continuous.exists_opens_isEmbedding_restrict {X Y : Type*} [TopologicalS
 instance Subtype.instLocallyCompactSpaceNe {X : Type*} [TopologicalSpace X] [LocallyCompactSpace X]
     [T1Space X] {x₀ : X} : LocallyCompactSpace {x : X // x ≠ x₀} :=
   isClosed_singleton.isOpen_compl.locallyCompactSpace
-
-/-- In a `T₁` space, suppose the neighbourhood filter of `C` is countably generated.
-From any basis `K` of this filter with predicate `p`, one can select a decreasing basis
-`K (D n)` whose indices satisfy `p` and whose intersection is `C`. -/
-theorem Filter.HasBasis.exists_antitone_iInter_eq {E ι : Type*} [TopologicalSpace E] [T1Space E]
-    {C : Set E} [(𝓝ˢ C).IsCountablyGenerated] {p : ι → Prop} {K : ι → Set E}
-    (hB : (𝓝ˢ C).HasBasis p K) :
-    ∃ D : ℕ → ι, (𝓝ˢ C).HasAntitoneBasis (K ∘ D) ∧ (∀ n, p (D n)) ∧ ⋂ n, K (D n) = C := by
-  obtain ⟨D, hD, hanti⟩ := hB.exists_antitone_subbasis
-  refine ⟨D, hanti, hD, ?_⟩
-  -- In a `T₁` space the kernel `nhdsKer C` of the neighbourhood filter of `C` is `C`.
-  simpa only [iInter_true] using hanti.ker.symm.trans (nhdsKer_eq_of_t1Space C)
 
 section Tendsto
 

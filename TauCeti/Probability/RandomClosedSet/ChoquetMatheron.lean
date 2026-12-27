@@ -12,6 +12,7 @@ import TauCeti.Data.Finset.Powerset
 import TauCeti.MeasureTheory.Constructions.Pi.InclusionExclusion
 import TauCeti.MeasureTheory.Measure.AESubset
 import TauCeti.Topology.Compactness.LocallyCompact
+import TauCeti.Topology.Separation.Basic
 
 /-!
 # The Choquet–Matheron theorem
@@ -102,9 +103,7 @@ private theorem atom_nonneg [TopologicalSpace E] {T : Set E → ℝ}
   refine h.trans_eq (Finset.sum_congr rfl fun J _ ↦ ?_)
   have hd : Disjoint B (J.map (.subtype _)) :=
     Finset.disjoint_left.2 fun i hiB hiJ ↦ J.property_of_mem_map_subtype hiJ hiB
-  -- The underlying embedding of `mapEmbedding` acts by `Finset.map`.
-  erw [Finset.mapEmbedding_apply]
-  rw [Finset.union_sdiff_left,
+  rw [RelEmbedding.coe_toEmbedding, Finset.mapEmbedding_apply, Finset.union_sdiff_left,
     Finset.sdiff_eq_self_of_disjoint hd.symm, Finset.card_map]
   simp only [zsmul_eq_mul, Int.cast_pow, Int.cast_neg, Int.cast_one, Finset.set_biUnion_union,
     Finset.map_eq_image, Finset.set_biUnion_finset_image, Function.Embedding.coe_subtype]
