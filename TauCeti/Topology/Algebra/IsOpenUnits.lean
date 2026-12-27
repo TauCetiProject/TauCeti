@@ -10,6 +10,7 @@ public import Mathlib.Topology.Algebra.IsOpenUnits
 public import Mathlib.Topology.Algebra.Ring.Basic
 public import Mathlib.Topology.Algebra.TopologicallyNilpotent
 public import Mathlib.Topology.Connected.LocallyPathConnected
+import TauCeti.Topology.Algebra.Group.Units
 
 /-!
 # Rings with open units: the inverse and embeddings
@@ -62,18 +63,16 @@ theorem IsOpenUnits.of_nhds_one {M : Type*} [Monoid M] [TopologicalSpace M]
   isOpenEmbedding_unitsVal := by
     refine .of_continuous_injective_isOpenMap Units.continuous_val Units.val_injective ?_
     refine IsOpenMap.of_nhds_le fun u s hs ↦ ?_
-    rw [Filter.mem_map, Units.isInducing_embedProduct.nhds_eq_comap, mem_comap] at hs
-    obtain ⟨T, hT, hTs⟩ := hs
-    obtain ⟨V, hV, W, hW, hVW⟩ := mem_nhds_prod_iff.mp hT
+    rw [Filter.mem_map, Units.mem_nhds_iff] at hs
+    obtain ⟨V, hV, W, hW, hVW⟩ := hs
     -- translate by `u⁻¹` on the left near `u`, and on the right for the inverses
     have hl : Tendsto (fun x : M ↦ ↑u⁻¹ * x) (𝓝 ↑u) (𝓝 1) := by
       simpa using (continuous_const_mul (↑u⁻¹ : M)).tendsto ↑u
-    have hr : Tendsto (fun x : M ↦ MulOpposite.op (x * ↑u⁻¹)) (𝓝 1) (𝓝 (MulOpposite.op ↑u⁻¹)) := by
-      simpa only [Function.comp_def, one_mul] using
-        (MulOpposite.continuous_op.comp (continuous_mul_const (↑u⁻¹ : M))).tendsto (1 : M)
+    have hr : Tendsto (fun x : M ↦ x * ↑u⁻¹) (𝓝 1) (𝓝 ↑u⁻¹) := by
+      simpa using (continuous_mul_const (↑u⁻¹ : M)).tendsto (1 : M)
     filter_upwards [hV, hl.eventually (h _ (hr hW))] with x hx ⟨v, hv, hv'⟩
     obtain rfl : ↑(u * v) = x := by simp [hv]
-    exact hTs (hVW ⟨hx, by simpa using hv'⟩)
+    exact hVW (u * v) hx (by simpa using hv')
 
 /-- A topological monoid `M` has open units if it embeds, by a monoid homomorphism that is a
 topological embedding, into a monoid with open units, and its units form an open subset of `M`.
