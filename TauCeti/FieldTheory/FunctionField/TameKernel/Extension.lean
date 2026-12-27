@@ -9,6 +9,7 @@ public import TauCeti.FieldTheory.FunctionField.Place.Extension.TameValue
 public import TauCeti.FieldTheory.FunctionField.TameKernel.ConstantSymbols
 public import TauCeti.RingTheory.MilnorK.Galois
 import TauCeti.FieldTheory.FunctionField.Place.Extension.Existence
+import TauCeti.FieldTheory.Galois.Restriction
 import TauCeti.FieldTheory.MilnorK.RestrictionKernel
 
 /-!
@@ -236,9 +237,10 @@ stable under automorphisms. -/
 theorem galoisRepresentation_apply_mem_constantsSupTorsion [Normal k k'] (σ : F' ≃ₐ[F] F')
     {x : tameKernel k' F'} (hx : x ∈ constantsSupTorsion k' F') :
     galoisRepresentation k k' F F' σ x ∈ constantsSupTorsion k' F' := by
-  let τ : k' ≃ₐ[k] k' := (σ.restrictScalars k).restrictNormal k'
+  let τ : k' ≃ₐ[k] k' := IntermediateField.restrictRestrictAlgEquivMapHom k k' F F' σ
   have hτ : (σ : F' →+* F').comp (algebraMap k' F') = (algebraMap k' F').comp (τ : k' →+* k') :=
-    RingHom.ext fun c ↦ ((σ.restrictScalars k).restrictNormal_commutes k' c).symm
+    RingHom.ext fun c ↦
+      (IntermediateField.algebraMap_restrictRestrictAlgEquivMapHom_apply (F := k) σ c).symm
   refine mem_constantsSupTorsion_of_coe_eq (MilnorK.degreeMap (σ : F' →+* F') 2)
     (fun y ↦ ⟨MilnorK.degreeMap (τ : k' →+* k') 2 y, ?_⟩) hx
     (coe_galoisRepresentation_apply k k' σ x)

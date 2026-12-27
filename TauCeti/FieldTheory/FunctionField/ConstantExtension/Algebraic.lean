@@ -88,24 +88,20 @@ theorem finiteDimensional_and_isGalois_of_isIntegrallyClosedIn [Normal k k']
 
 /-- **Every automorphism of the constants extends**: if `k` is integrally closed in `F` and `F' / F`
 is a finite Galois extension, then restriction to a normal extension `k' / k` inside `F'` maps
-`Gal(F'/F)` onto `Gal(k'/k)`. This is `IsGalois.restrictRestrictAlgEquivMapHom_surjective` for
-towers of algebras. -/
-theorem restrictNormalHom_comp_restrictScalarsHom_surjective [Normal k k']
+`Gal(F'/F)` onto `Gal(k'/k)`. -/
+theorem restrictRestrictAlgEquivMapHom_surjective_of_isIntegrallyClosedIn [Normal k k']
     [FiniteDimensional F F'] [IsGalois F F'] (hex : IsIntegrallyClosedIn k F) :
-    Function.Surjective ((AlgEquiv.restrictNormalHom k').comp
-      (AlgEquiv.restrictScalarsHom k) : (F' ≃ₐ[F] F') →* (k' ≃ₐ[k] k')) := by
+    Function.Surjective (IntermediateField.restrictRestrictAlgEquivMapHom k k' F F') := by
   have := (finiteDimensional_and_isGalois_of_isIntegrallyClosedIn (k' := k') (F' := F') hex).1
-  set f : (F' ≃ₐ[F] F') →* (k' ≃ₐ[k] k') :=
-    (AlgEquiv.restrictNormalHom k').comp (AlgEquiv.restrictScalarsHom k)
-  rw [← MonoidHom.range_eq_top, ← IntermediateField.fixingSubgroup_fixedField f.range,
+  rw [← MonoidHom.range_eq_top, ← IntermediateField.fixingSubgroup_fixedField
+    (IntermediateField.restrictRestrictAlgEquivMapHom k k' F F').range,
+    IntermediateField.fixedField_range_restrictRestrictAlgEquivMapHom,
     ← IntermediateField.fixingSubgroup_bot]
   congr 1
   refine eq_bot_iff.2 fun c hc ↦ ?_
-  -- A constant fixed by the image lies in `F`, and it is integral over `k`.
-  obtain ⟨a, ha⟩ := IntermediateField.mem_bot.1 <|
-    (IsGalois.mem_bot_iff_fixed (F := F) (algebraMap k' F' c)).2 fun σ ↦
-      ((σ.restrictScalars k).restrictNormal_commutes k' c).symm.trans
-        (congrArg _ (hc ⟨f σ, σ, rfl⟩))
+  -- A constant that lies in `F` is integral over `k`, so it lies in `k`.
+  obtain ⟨a, ha⟩ := hc
+  replace ha : algebraMap F F' a = algebraMap k' F' c := ha
   have hint : IsIntegral k a := by
     rw [← isIntegral_algebraMap_iff (A := F) (B := F'), ha]
     exact (Algebra.IsIntegral.isIntegral (R := k) c).algebraMap

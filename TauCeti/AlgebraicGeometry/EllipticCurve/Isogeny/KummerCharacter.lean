@@ -10,7 +10,7 @@ public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Kernel
 public import TauCeti.FieldTheory.FunctionField.Divisor.Principal
 -- Proof-only: the general Kummer character, and `F` integrally closed in `F(W)`.
 import TauCeti.FieldTheory.Kummer.Character
-import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.FunctionField.Genus
+import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.FunctionField.PointPlace
 
 /-!
 # The Kummer character of an isogeny

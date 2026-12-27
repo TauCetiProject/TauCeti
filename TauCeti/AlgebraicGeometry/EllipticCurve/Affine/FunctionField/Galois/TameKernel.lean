@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.FunctionField.Galois.ConstantExtension
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.FunctionField.PointPlace
+public import TauCeti.FieldTheory.FunctionField.ConstantExtension.Unramified
 public import TauCeti.FieldTheory.FunctionField.TameKernel.GaloisDescent
 import TauCeti.RepresentationTheory.Invariants
 
@@ -25,7 +26,7 @@ from torsion points of `W` that are not defined over `k`, comes from the tame ke
 after tensoring with a ring in which `[k' : k]` is invertible, such as `ℚ`. Integrally, `[k' : k]`
 times the class does (`WeierstrassCurve.finrank_nsmul_mem_range_tameKernelRestriction`).
 
-Both statements are the specialization to `k'(W) = k(W) · k'` of the descent theorems for constant
+Both statements are the specialization to `k'(W) = k(W) · k'` of the descent theorems for unramified
 extensions of function fields in `TauCeti.FieldTheory.FunctionField.TameKernel.GaloisDescent`.
 The inverse isomorphisms are the transfer divided by `[k' : k]`.
 
@@ -215,8 +216,10 @@ noncomputable def tameKernelQuotientGaloisDescent :
         tameKernel.constantsSupTorsion k W.toAffine.FunctionField) ≃ₗ[R]
       ((tameKernelQuotientGaloisRepresentation k' W).baseChange R).invariants :=
   (tameKernel.quotientGaloisDescent W.toAffine.FunctionField (W⁄k').toAffine.FunctionField
-    W.toAffine.isFunctionField W.toAffine.isIntegrallyClosedIn_functionField
-    (constantCompositum_functionField_eq_top k' W) R
+    (W⁄k').toAffine.isFunctionField
+    (Place.ramificationIdx_eq_one_of_constantCompositum_eq_top (k := k)
+      (constantCompositum_functionField_eq_top k' W))
+    W.toAffine.isIntegrallyClosedIn_functionField R
     (by rwa [finrank_functionFieldBaseChange])).trans <|
       .ofEq _ _ <| by
         rw [tameKernelQuotientGaloisRepresentation, Representation.baseChange_comp,
@@ -242,14 +245,15 @@ theorem finrank_nsmul_tameKernelQuotientGaloisDescent_symm_apply
     (h : IntermediateField.adjoin W.toAffine.FunctionField {b | b ∈ l} = ⊤)
     (y : ((tameKernelQuotientGaloisRepresentation k' W).baseChange R).invariants) :
     finrank k k' • (tameKernelQuotientGaloisDescent k' W R hR).symm y =
-      (tameKernel.quotientTransfer W.toAffine.isFunctionField
-        W.toAffine.isIntegrallyClosedIn_functionField
-        (constantCompositum_functionField_eq_top k' W) h).baseChange R
+      (tameKernel.quotientTransfer h (W⁄k').toAffine.isFunctionField
+        (Place.ramificationIdx_eq_one_of_constantCompositum_eq_top (k := k)
+          (constantCompositum_functionField_eq_top k' W))
+        W.toAffine.isIntegrallyClosedIn_functionField).baseChange R
           (y : R ⊗[ℤ] (tameKernel k' (W⁄k').toAffine.FunctionField ⧸
             tameKernel.constantsSupTorsion k' (W⁄k').toAffine.FunctionField)) := by
   rw [← finrank_functionFieldBaseChange k' W, tameKernelQuotientGaloisDescent,
     LinearEquiv.trans_symm, LinearEquiv.trans_apply,
-    tameKernel.finrank_nsmul_quotientGaloisDescent_symm_apply _ _ _ h, LinearEquiv.ofEq_symm,
+    tameKernel.finrank_nsmul_quotientGaloisDescent_symm_apply h, LinearEquiv.ofEq_symm,
     LinearEquiv.coe_ofEq_apply]
 
 end WeierstrassCurve
