@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Toric.Algebraic.Cone.Barycenter
 public import TauCeti.Geometry.Toric.Algebraic.Fan.Subdivision.Basic
 
 import Mathlib.LinearAlgebra.Transvection.Basic
@@ -786,45 +787,37 @@ theorem starSubdivisionAlong_ofCone (hi : IsIntegralLattice i) {τ : PointedCone
     have h := mem_starSubdivision_cones_map_faceEmbedding hi hτ hτ₀τ _ hC
     rwa [← ToricRay.faceFinset_eq_map hτ₀τ] at h
 
-/-! ### The ray through the sum of the primitive generators -/
+/-! ### The ray through the barycentre -/
 
 /-- Inside every cone `τ` of `Φ` containing `σ`, the star subdivision along `σ` uses the same new
-ray generator: the sum of the primitive generators of the rays of `σ`. -/
+ray generator: the barycentre of `σ`, the sum of the primitive generators of its rays. -/
 private theorem starSubdivisionGenerator_none_faceFinset {τ : PointedCone ℝ V}
     (hτ : τ ∈ Φ.cones) (hστ : σ ≤ τ) :
     starSubdivisionGenerator Φ.lattice
         (ToricRay.faceFinset (Φ.isFaceOf_of_le hτ hσ hστ) (Φ.isToricCone hσ).fg)
-        (Φ.isToricCone hτ) none =
-      ∑ ρ ∈ ToricRay.faceFinset (PointedCone.IsFaceOf.refl σ) (Φ.isToricCone hσ).fg,
-        primitiveGenerator Φ.lattice (Φ.isToricCone hσ) ρ := by
-  rw [ToricRay.faceFinset_eq_map (Φ.isFaceOf_of_le hτ hσ hστ) (PointedCone.IsFaceOf.refl σ),
+        (Φ.isToricCone hτ) none = barycenter Φ.lattice (Φ.isToricCone hσ) := by
+  rw [barycenter_of_isFaceOf Φ.lattice (Φ.isToricCone hσ) (PointedCone.IsFaceOf.refl σ),
+    ToricRay.faceFinset_eq_map (Φ.isFaceOf_of_le hτ hσ hστ) (PointedCone.IsFaceOf.refl σ),
     ← Option.map_none (f := ToricRay.faceEmbedding (Φ.isFaceOf_of_le hτ hσ hστ)),
     starSubdivisionGenerator_map_faceEmbedding, starSubdivisionGenerator_none]
 
-/-- The ray of the star subdivision of `Φ` along a nonzero cone `σ` through the sum `u_σ` of the
-primitive generators of the rays of `σ`. When `σ` has at least two rays this is the ray added by
-the star subdivision; when `σ` is a ray it is `σ` itself. -/
+/-- The ray of the star subdivision of `Φ` along a nonzero cone `σ` through the barycentre `u_σ`
+of `σ`, the sum of the primitive generators of its rays. When `σ` has at least two rays this is
+the ray added by the star subdivision; when `σ` is a ray it is `σ` itself. -/
 noncomputable def starSubdivisionAlongRay (hσ0 : σ ≠ ⊥) : (Φ.starSubdivisionAlong hΦ hσ).Ray :=
-  have hA := ToricRay.faceFinset_nonempty (PointedCone.IsFaceOf.refl σ) (Φ.isToricCone hσ).fg
-    (Φ.isToricCone hσ).salient hσ0
-  ⟨⟨PointedCone.hull ℝ {i (∑ ρ ∈ ToricRay.faceFinset (PointedCone.IsFaceOf.refl σ)
-      (Φ.isToricCone hσ).fg, primitiveGenerator Φ.lattice (Φ.isToricCone hσ) ρ)},
-    (Φ.mem_starSubdivisionAlong_cones hΦ hσ).2 (Or.inr ⟨σ, hσ, le_rfl,
-      hull_singleton_mem_starSubdivision_cones Φ.lattice _ (isRegular_iff.1 hΦ _ hσ) hA⟩)⟩, by
-    obtain ⟨ρ, hρ⟩ := hA
-    have h := (linearIndepOn_starSubdivisionGenerator Φ.lattice _ (Φ.isToricCone hσ)
-      ((isRegular_iff.1 hΦ _ hσ).linearIndependent_primitiveGenerator Φ.lattice)
-      (S := {none}) ⟨ρ, hρ, by simp⟩).ne_zero (mem_singleton none)
-    rw [starSubdivisionGenerator_none] at h
-    exact PointedCone.finrank_span_coe_hull_singleton h⟩
+  ⟨⟨PointedCone.hull ℝ {i (barycenter Φ.lattice (Φ.isToricCone hσ))},
+    (Φ.mem_starSubdivisionAlong_cones hΦ hσ).2 (Or.inr ⟨σ, hσ, le_rfl, by
+      rw [← starSubdivisionGenerator_none_faceFinset Φ hσ hσ le_rfl]
+      exact hull_singleton_mem_starSubdivision_cones Φ.lattice _ (isRegular_iff.1 hΦ _ hσ)
+        (ToricRay.faceFinset_nonempty _ (Φ.isToricCone hσ).fg (Φ.isToricCone hσ).salient hσ0)⟩)⟩,
+    PointedCone.finrank_span_coe_hull_singleton (by
+      simpa using Φ.lattice.injective.ne ((barycenter_eq_zero_iff _ _).not.2 hσ0))⟩
 
-/-- The cone of `Fan.starSubdivisionAlongRay` is the ray through the sum of the primitive generators
-of the rays of `σ`. -/
+/-- The cone of `Fan.starSubdivisionAlongRay` is the ray through the barycentre of `σ`. -/
 @[simp]
 theorem coe_toCone_starSubdivisionAlongRay (hσ0 : σ ≠ ⊥) :
     ((Φ.starSubdivisionAlongRay hΦ hσ hσ0).toCone : PointedCone ℝ V) =
-      PointedCone.hull ℝ {i (∑ ρ ∈ ToricRay.faceFinset (PointedCone.IsFaceOf.refl σ)
-        (Φ.isToricCone hσ).fg, primitiveGenerator Φ.lattice (Φ.isToricCone hσ) ρ)} :=
+      PointedCone.hull ℝ {i (barycenter Φ.lattice (Φ.isToricCone hσ))} :=
   (rfl)
 
 /-- A cone of the star subdivision of a cone `τ ⊇ σ` of `Φ` along the rays of `σ` whose generators
@@ -852,10 +845,9 @@ theorem starSubdivisionAlongRay_le_iff_le_leastCone (hσ0 : σ ≠ ⊥)
     rw [← Subtype.coe_le_coe, coe_toCone_starSubdivisionAlongRay,
       Submodule.span_singleton_le_iff_mem] at hu
     -- The face `σ ⊓ L` of `σ` contains `u_σ`, hence contains `σ`.
-    exact (hσt.le_of_isFaceOf_of_sum_primitiveGenerator_mem Φ.lattice
+    exact (eq_of_isFaceOf_of_barycenter_mem Φ.lattice hσt
       (Φ.inf_isFaceOf_left hσ (hsub.toFanHom.leastCone_mem C.property))
-      ⟨starSubdivisionGenerator_mem Φ.lattice _ hσt none, hsub.le_leastCone C.property hu⟩).trans
-        inf_le_right
+      ⟨barycenter_mem Φ.lattice hσt, hsub.le_leastCone C.property hu⟩).ge.trans inf_le_right
   · intro hσL
     obtain ⟨C, hC⟩ := C
     rcases (Φ.mem_starSubdivisionAlong_cones hΦ hσ).1 hC with ⟨hCΦ, hσC⟩ | ⟨τ, hτ, hστ, hCτ⟩
@@ -954,15 +946,10 @@ theorem coe_toCone_starSubdivisionAlongRay_notMem_cones (hσ0 : σ ≠ ⊥)
   rw [coe_toCone_starSubdivisionAlongRay] at hdim ⊢
   intro hR
   have hσt := Φ.isToricCone hσ
-  have hu : i (∑ ρ ∈ ToricRay.faceFinset (PointedCone.IsFaceOf.refl σ) hσt.fg,
-      primitiveGenerator Φ.lattice hσt ρ) ∈ σ := by
-    rw [map_sum]
-    exact Submodule.sum_mem _ fun ρ _ ↦ ρ.val.isFaceOf.le (primitiveGenerator_mem Φ.lattice hσt ρ)
-  have hRσ : PointedCone.hull ℝ {i (∑ ρ ∈ ToricRay.faceFinset (PointedCone.IsFaceOf.refl σ)
-      hσt.fg, primitiveGenerator Φ.lattice hσt ρ)} ≤ σ :=
-    Submodule.span_le.2 (singleton_subset_iff.2 hu)
-  have hσR := hσt.le_of_isFaceOf_of_sum_primitiveGenerator_mem Φ.lattice
-    (Φ.isFaceOf_of_le hσ hR hRσ) (Submodule.subset_span (mem_singleton _))
+  have hRσ : PointedCone.hull ℝ {i (barycenter Φ.lattice hσt)} ≤ σ :=
+    Submodule.span_le.2 (singleton_subset_iff.2 (barycenter_mem Φ.lattice hσt))
+  have hσR := (eq_of_isFaceOf_of_barycenter_mem Φ.lattice hσt
+    (Φ.isFaceOf_of_le hσ hR hRσ) (Submodule.subset_span (mem_singleton _))).ge
   have := Submodule.finrank_mono (Submodule.span_mono (R := ℝ) (SetLike.coe_mono hσR))
   omega
 

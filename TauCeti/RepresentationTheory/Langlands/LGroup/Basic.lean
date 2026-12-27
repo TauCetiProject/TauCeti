@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Action
 public import TauCeti.Algebra.AlgebraicGroup.ConstantGroup.SemidirectProduct.Points
+public import TauCeti.Algebra.Coalgebra.Comodule.PointsAction
 public import TauCeti.Topology.Algebra.Group.Semidirect.Product
 public import TauCeti.Topology.Algebra.PointTopology.Group
 import TauCeti.GroupTheory.SemidirectProduct
@@ -42,11 +43,14 @@ trivially, the L-group is the product `G(K) × W`, by `SemidirectProduct.continu
   homomorphism of affine groups.
 * `TauCeti.Langlands.LGroup.toFiniteForm`: the homomorphism from `G(K) ⋊ W` to the `K`-points of
   the affine group `G ⋊ Q`.
+* `TauCeti.Langlands.LGroup.representation`: the representation of the group `G(K) ⋊ Q` attached to
+  an algebraic representation of `G ⋊ Q`.
 
 ## Main results
 
 * `TauCeti.Langlands.LGroup.isTopologicalGroup`: the L-group is a topological group if an open
   subgroup of `W` acts trivially.
+* `TauCeti.Langlands.LGroup.map_injective`: functoriality preserves injectivity.
 * `TauCeti.Langlands.LGroup.ker_toFiniteForm`: the kernel of the comparison with a finite form is
   the kernel of `W → Q`.
 * `TauCeti.Langlands.LGroup.continuous_toFiniteForm`: the comparison with a finite form is
@@ -127,6 +131,15 @@ theorem map_inl (g : WithConv (H →ₐ[k] K)) :
 @[simp]
 theorem map_inr (w : W) : map φ f h K (inr w) = inr (f w) :=
   SemidirectProduct.map_inr ..
+
+/-- The homomorphism of L-groups is injective if `f` is injective and the homomorphism of affine
+groups is a closed immersion. -/
+theorem map_injective (hφ : Function.Surjective φ.hom) (hf : Function.Injective f) :
+    Function.Injective (map φ f h K) := fun x y hxy ↦
+  SemidirectProduct.ext
+    (BialgHom.mapDomain_injective_of_surjective φ.hom hφ <| by
+      simpa using congrArg SemidirectProduct.left hxy)
+    (hf <| by simpa using congrArg SemidirectProduct.right hxy)
 
 /-- The identities of `G` and `W` induce the identity of the L-group. -/
 @[simp]
@@ -218,6 +231,39 @@ theorem continuous_toFiniteForm [TopologicalSpace W] [SeparatelyContinuousMul W]
   exact (hl.mul hr).congr fun x ↦ (hx x).symm
 
 end FiniteForm
+
+section Representation
+
+open TauCeti.Comodule TauCeti.ConstantGroup
+open scoped TensorProduct
+
+/-- **The representation of an L-group attached to an algebraic representation.** Let a finite group
+`Q` act on `G = Spec H`. An algebraic representation `V` of the affine group `G ⋊ Q` gives a
+representation of the group `G(K) ⋊ Q` on `K ⊗ V`. -/
+def representation {Q : Type u} [Group Q] [Finite Q] (ρ : Q →* Aut H) (K : Type u) [CommRing K]
+    [Algebra k K] (V : Type*) [AddCommMonoid V] [Module k V]
+    [Comodule k (action ρ).coordinateHopfAlgebra V] :
+    Representation K (LGroup ρ K) (K ⊗[k] V) :=
+  (pointsRepresentation (A := K) V : Representation K _ _).comp (semidirectPoint ρ K)
+
+/-- The definition of `representation`: it is the composite of the representation of the points of
+`G ⋊ Q` in `K` with the homomorphism from `G(K) ⋊ Q` to these points. -/
+theorem representation_def {Q : Type u} [Group Q] [Finite Q] (ρ : Q →* Aut H) (K : Type u)
+    [CommRing K] [Algebra k K] (V : Type*) [AddCommMonoid V] [Module k V]
+    [Comodule k (action ρ).coordinateHopfAlgebra V] :
+    representation ρ K V =
+      (pointsRepresentation (A := K) V : Representation K _ _).comp (semidirectPoint ρ K) :=
+  (rfl)
+
+/-- An element of `G(K) ⋊ Q` acts through the corresponding point of `G ⋊ Q`. -/
+@[simp]
+theorem representation_apply {Q : Type u} [Group Q] [Finite Q] (ρ : Q →* Aut H) {K : Type u}
+    [CommRing K] [Algebra k K] (V : Type*) [AddCommMonoid V] [Module k V]
+    [Comodule k (action ρ).coordinateHopfAlgebra V] (x : LGroup ρ K) :
+    representation ρ K V x = pointsRepresentation V (semidirectPoint ρ K x) :=
+  (rfl)
+
+end Representation
 
 end LGroup
 
