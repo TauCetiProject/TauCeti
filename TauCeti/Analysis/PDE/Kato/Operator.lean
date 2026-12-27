@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.ClosedForm.Accretive
 public import TauCeti.Analysis.PDE.EnergyForm.Complex
+import TauCeti.Analysis.Sobolev.W1p.Complex.WholeSpace
 
 /-!
 # The operator `-div A∇` with complex coefficients
@@ -38,8 +39,8 @@ space, this is the operator with Neumann boundary conditions.
 * `TauCeti.PDE.IsUniformlyEllipticComplex.div_mul_norm_inner_neumannOperatorComplex_le_re`: if `A`
   is uniformly elliptic on `Ω` with constants `λ ≤ Λ`, then the numerical range of `L` lies in the
   sector of half-angle `arccos (λ / Λ)`.
-* `TauCeti.PDE.IsUniformlyEllipticComplex.ker_neumannOperatorComplex_top`: if `A` is uniformly
-  elliptic on all of `ℝ^ι`, with `ι` nonempty, then `L` is injective.
+* `TauCeti.PDE.IsUniformlyEllipticComplex.ker_neumannOperatorComplex_top_eq_bot`: if `A` is
+  uniformly elliptic on all of `ℝ^ι`, with `ι` nonempty, then `L` is injective.
 
 ## References
 
@@ -202,7 +203,7 @@ theorem div_mul_norm_inner_neumannOperatorComplex_le_re
 /-- **Injectivity of `-div A∇` on the whole space.** For `ι` nonempty, if `A` is uniformly elliptic
 on `ℝ^ι`, then the operator `-div A∇` in `L²(ℝ^ι; ℂ)` has trivial kernel. On a nonempty open
 set of finite measure this fails, since the constants are in the kernel. -/
-theorem ker_neumannOperatorComplex_top [Nonempty ι]
+theorem ker_neumannOperatorComplex_top_eq_bot [Nonempty ι]
     (hA : IsUniformlyEllipticComplex (μ.restrict (⊤ : Opens (EuclideanSpace ℝ ι))) A lam Lam) :
     (neumannOperatorComplex (Ω := ⊤) hA.memLp_top_toEuclideanCLM).ker = ⊥ := by
   refine ContinuousLinearMap.ker_closedFormOperator_eq_bot _ _ _ _ fun u hu =>

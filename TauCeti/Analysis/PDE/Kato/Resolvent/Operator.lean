@@ -31,13 +31,17 @@ estimates for `θ_t`.
 ## Main declarations
 
 * `TauCeti.PDE.IsUniformlyEllipticComplex.neumannResolventComplex`: the resolvent `(1 + t² L)⁻¹`,
-  with its weak equation (`IsUniformlyEllipticComplex.eq_neumannResolventComplex_iff`). It is the
+  with its weak equation (`IsUniformlyEllipticComplex.inner_value_neumannResolventComplex_add`),
+  which characterizes it (`IsUniformlyEllipticComplex.eq_neumannResolventComplex_iff`). It is the
   inverse of `1 + t² L` (`IsUniformlyEllipticComplex.value_neumannResolventComplex_eq_iff`,
   `IsUniformlyEllipticComplex.isResolventAt_neumannOperatorComplex`).
 * `TauCeti.PDE.IsUniformlyEllipticComplex.neumannThetaComplex`: the operator `θ_t`, with its weak
-  equation (`IsUniformlyEllipticComplex.eq_neumannThetaComplex_iff`).
+  equation (`IsUniformlyEllipticComplex.inner_value_neumannThetaComplex_add`), which characterizes
+  it (`IsUniformlyEllipticComplex.eq_neumannThetaComplex_iff`).
 * `TauCeti.PDE.IsUniformlyEllipticComplex.neumannThetaComplex_gradient`: the identity
-  `θ_t ∇u = t⁻¹ (u - (1 + t² L)⁻¹ u)`.
+  `θ_t ∇u = t⁻¹ (u - (1 + t² L)⁻¹ u)`, and for `u` in the domain of `L`
+  `IsUniformlyEllipticComplex.neumannThetaComplex_gradient_eq_smul_neumannResolventComplex`:
+  `θ_t ∇u = t (1 + t² L)⁻¹ L u`.
 * `TauCeti.PDE.IsUniformlyEllipticComplex.norm_value_comp_neumannResolventComplex_le` and
   `IsUniformlyEllipticComplex.norm_value_comp_neumannThetaComplex_le`: on `L²`, the norms are at
   most `1` and `Λ / (2 √λ)`, for all `t ≠ 0`.
@@ -144,6 +148,28 @@ theorem eq_neumannThetaComplex_iff
   refine (hA.eq_smul_formSolutionMap_iff ht ((t : ℂ) • ComplexW12.gradient)).trans ?_
   simp only [smul_apply, inner_smul_right, ContinuousLinearMap.coe_coe]
 
+/-- For `A` uniformly elliptic on `Ω` and `t ≠ 0`, the function `u = (1 + t² L)⁻¹ f` satisfies
+`⟪u, v⟫ + t² J(u, v) = ⟪f, v⟫` for every `v ∈ W^{1,2}(Ω; ℂ)`. -/
+theorem inner_value_neumannResolventComplex_add
+    (hA : IsUniformlyEllipticComplex (μ.restrict Ω) A lam Lam) (ht : t ≠ 0)
+    (f : Lp ℂ 2 (μ.restrict Ω)) (v : ComplexW12 μ Ω) :
+    ⟪ComplexW12.value (hA.neumannResolventComplex ht f), ComplexW12.value v⟫_ℂ +
+      (t : ℂ) ^ 2 * energyFormComplexW12L hA.memLp_top_toEuclideanCLM
+        (hA.neumannResolventComplex ht f) v = ⟪f, ComplexW12.value v⟫_ℂ :=
+  (hA.eq_neumannResolventComplex_iff ht).1 rfl v
+
+/-- For `A` uniformly elliptic on `Ω` and `t ≠ 0`, the function `u = θ_t G` satisfies
+`⟪u, v⟫ + t² J(u, v) = t ⟪A G, ∇v⟫` for every `v ∈ W^{1,2}(Ω; ℂ)`. -/
+theorem inner_value_neumannThetaComplex_add
+    (hA : IsUniformlyEllipticComplex (μ.restrict Ω) A lam Lam) (ht : t ≠ 0)
+    (G : Lp (EuclideanSpace ℂ ι) 2 (μ.restrict Ω)) (v : ComplexW12 μ Ω) :
+    ⟪ComplexW12.value (hA.neumannThetaComplex ht G), ComplexW12.value v⟫_ℂ +
+      (t : ℂ) ^ 2 * energyFormComplexW12L hA.memLp_top_toEuclideanCLM
+        (hA.neumannThetaComplex ht G) v =
+          t * ⟪Lp.operatorMultiplication 2 (hA.memLp_top_toEuclideanCLM.toLp _) G,
+            ComplexW12.gradient v⟫_ℂ :=
+  (hA.eq_neumannThetaComplex_iff ht).1 rfl v
+
 /-! ### The resolvent as an inverse -/
 
 /-- For `A` uniformly elliptic on `Ω` and `t ≠ 0`, the number `-t⁻²` lies in the resolvent set of
@@ -199,7 +225,7 @@ theorem neumannThetaComplex_gradient (hA : IsUniformlyEllipticComplex (μ.restri
     hA.neumannThetaComplex ht (ComplexW12.gradient u) =
       (t : ℂ)⁻¹ • (u - hA.neumannResolventComplex ht (ComplexW12.value u)) := by
   refine ((hA.eq_neumannThetaComplex_iff ht).2 fun v => ?_).symm
-  have h := (hA.eq_neumannResolventComplex_iff ht (f := ComplexW12.value u)).1 rfl v
+  have h := hA.inner_value_neumannResolventComplex_add ht (ComplexW12.value u) v
   have ht' : (t : ℂ) ^ 2 * (t : ℂ)⁻¹ = t := by
     rw [sq, mul_inv_cancel_right₀ (Complex.ofReal_ne_zero.2 ht)]
   rw [← energyFormComplexW12L_apply_eq_inner]
@@ -207,6 +233,23 @@ theorem neumannThetaComplex_gradient (hA : IsUniformlyEllipticComplex (μ.restri
     smul_eq_mul, map_inv₀, Complex.conj_ofReal, RingHom.id_apply]
   linear_combination (-(t : ℂ)⁻¹) * h +
     energyFormComplexW12L hA.memLp_top_toEuclideanCLM u v * ht'
+
+/-- **Reduction to `θ_t` on the domain of `L`.** Let `A` be uniformly elliptic on `Ω`, `t ≠ 0` and
+`L = -div A∇`. If `x` in the domain of `L` is the value of `u ∈ W^{1,2}(Ω; ℂ)`, then
+`θ_t ∇u = t (1 + t² L)⁻¹ L x` in `W^{1,2}(Ω; ℂ)`. -/
+theorem neumannThetaComplex_gradient_eq_smul_neumannResolventComplex
+    (hA : IsUniformlyEllipticComplex (μ.restrict Ω) A lam Lam) (ht : t ≠ 0)
+    {x : (neumannOperatorComplex (Ω := Ω) hA.memLp_top_toEuclideanCLM).domain}
+    {u : ComplexW12 μ Ω} (hx : ComplexW12.value u = x) :
+    hA.neumannThetaComplex ht (ComplexW12.gradient u) =
+      (t : ℂ) • hA.neumannResolventComplex ht
+        (neumannOperatorComplex hA.memLp_top_toEuclideanCLM x) := by
+  refine ((hA.eq_neumannThetaComplex_iff ht).2 fun v => ?_).symm
+  rw [← energyFormComplexW12L_apply_eq_inner, ← inner_neumannOperatorComplex _ hx v,
+    ← hA.inner_value_neumannResolventComplex_add ht (neumannOperatorComplex _ x) v]
+  simp only [map_smulₛₗ, inner_smul_left, smul_apply, smul_eq_mul, Complex.conj_ofReal,
+    RingHom.id_apply]
+  ring
 
 /-! ### Bounds uniform in `t` -/
 
@@ -233,7 +276,7 @@ theorem norm_sq_neumannResolventComplex_add_le
       2 * lam * t ^ 2 * ‖ComplexW12.gradient (hA.neumannResolventComplex ht f)‖ ^ 2 ≤
         ‖f‖ ^ 2 := by
   have h := hA.norm_sq_add_le_re t (hA.neumannResolventComplex ht f)
-  rw [(hA.eq_neumannResolventComplex_iff ht).1 rfl] at h
+  rw [hA.inner_value_neumannResolventComplex_add ht] at h
   have hf := h.trans (re_inner_le_norm (𝕜 := ℂ) _ _)
   linarith [two_mul_le_add_sq ‖f‖ ‖ComplexW12.value (hA.neumannResolventComplex ht f)‖]
 
@@ -257,7 +300,7 @@ private theorem norm_sq_neumannThetaComplex_add_le_mul
       lam * (|t| * ‖ComplexW12.gradient (hA.neumannThetaComplex ht G)‖) ^ 2 ≤
         Lam * ‖G‖ * (|t| * ‖ComplexW12.gradient (hA.neumannThetaComplex ht G)‖) := by
   have h := hA.norm_sq_add_le_re t (hA.neumannThetaComplex ht G)
-  rw [(hA.eq_neumannThetaComplex_iff ht).1 rfl] at h
+  rw [hA.inner_value_neumannThetaComplex_add ht] at h
   have hsq : lam * (|t| * ‖ComplexW12.gradient (hA.neumannThetaComplex ht G)‖) ^ 2 =
       lam * t ^ 2 * ‖ComplexW12.gradient (hA.neumannThetaComplex ht G)‖ ^ 2 := by
     rw [mul_pow, sq_abs, mul_assoc]
@@ -315,7 +358,7 @@ theorem setIntegral_neumannResolventComplex_le_exp_neg_mul
   refine (hA.setIntegral_norm_sq_add_le_exp_neg_mul ht.le (f := f) (G := 0) (fun v => ?_) hEF hf
     ((Lp.coeFn_zero _ _ _).mono fun x hx _ => hx)).trans_eq ?_
   · rw [inner_zero_left, mul_zero, sub_zero]
-    exact (hA.eq_neumannResolventComplex_iff ht.ne').1 rfl v
+    exact hA.inner_value_neumannResolventComplex_add ht.ne' f v
   · rw [norm_zero]
     ring
 
@@ -340,7 +383,7 @@ theorem setIntegral_neumannThetaComplex_le_exp_neg_mul
   refine (hA.setIntegral_norm_sq_add_le_exp_neg_mul ht.le (f := 0) (G := -T G) (fun v => ?_) hEF
     ((Lp.coeFn_zero _ _ _).mono fun x hx _ => hx) hTG).trans ?_
   · rw [inner_zero_left, zero_sub, inner_neg_left, mul_neg, neg_neg]
-    exact (hA.eq_neumannThetaComplex_iff ht.ne').1 rfl v
+    exact hA.inner_value_neumannThetaComplex_add ht.ne' G v
   · have hlam := hA.pos
     calc _ = Real.exp (-(2 * daviesGaffneyRate lam Lam * d / t)) * (3 / lam * ‖T G‖ ^ 2) := by
           rw [norm_zero, norm_neg]
