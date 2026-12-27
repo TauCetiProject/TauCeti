@@ -149,12 +149,8 @@ theorem crystalLattice_le_iSup_inf :
     crystalLattice O F v ≤ ⨆ μ, crystalLattice O F v ⊓ (P μ).restrictScalars O := by
   refine Submodule.span_le.mpr ?_
   rintro _ ⟨w, rfl⟩
-  refine Submodule.mem_iSup_of_mem (lam - (w.map α).sum) ⟨w.prod_apply_mem_crystalLattice, ?_⟩
-  rw [SetLike.mem_coe, Submodule.restrictScalars_mem]
-  simpa only [← List.map_map, ← List.sum_neg, ← sub_eq_add_neg] using
-    (LinearMap.IsHomogeneous.list_prod (F := F) (𝒜 := P) (d := Neg.neg ∘ α)
-      (by simpa only [LinearMap.isHomogeneous_def, Function.comp_apply, ← sub_eq_add_neg] using hF)
-      w).map_mem hv
+  exact Submodule.mem_iSup_of_mem _ ⟨w.prod_apply_mem_crystalLattice,
+    w.prod_apply_mem_of_forall_mem_sub hF hv⟩
 
 variable (hP : iSupIndep P)
 include hP
@@ -165,13 +161,8 @@ theorem crystalLattice_inf_eq_span (μ : X) :
       Submodule.span O
         ((fun w : List κ => (w.map F).prod v) '' {w | lam - (w.map α).sum = μ}) := by
   rw [crystalLattice_def]
-  refine ((Submodule.iSupIndep_restrictScalars_iff O).mpr hP).span_range_inf_eq_span_image
-    (fun w => ?_) μ
-  rw [Submodule.restrictScalars_mem]
-  simpa only [← List.map_map, ← List.sum_neg, ← sub_eq_add_neg] using
-    (LinearMap.IsHomogeneous.list_prod (F := F) (𝒜 := P) (d := Neg.neg ∘ α)
-      (by simpa only [LinearMap.isHomogeneous_def, Function.comp_apply, ← sub_eq_add_neg] using hF)
-      w).map_mem hv
+  exact ((Submodule.iSupIndep_restrictScalars_iff O).mpr hP).span_range_inf_eq_span_image
+    (fun w => w.prod_apply_mem_of_forall_mem_sub hF hv) μ
 
 variable (hα : LinearIndependent ℤ α)
 include hα
@@ -224,12 +215,6 @@ of `F k` on every weight piece, then the words in `F'` from the same vector also
 theorem crystalLattice_eq_top_of_map_le {F' : κ → End K V}
     (himg : ∀ k μ, (P μ).map (F k) ≤ (P μ).map (F' k))
     (hspan : crystalLattice K F v = ⊤) : crystalLattice K F' v = ⊤ := by
-  have hword (w : List κ) : (w.map F).prod v ∈ P (lam - (w.map α).sum) := by
-    simpa only [← List.map_map, ← List.sum_neg, ← sub_eq_add_neg] using
-      (LinearMap.IsHomogeneous.list_prod (F := F) (𝒜 := P) (d := Neg.neg ∘ α)
-        (by simpa only [LinearMap.isHomogeneous_def, Function.comp_apply, ← sub_eq_add_neg]
-          using hF)
-        w).map_mem hv
   have hpiece (μ : X) : P μ = Submodule.span K
       ((fun w : List κ => (w.map F).prod v) '' {w | lam - (w.map α).sum = μ}) := by
     simpa only [hspan, top_inf_eq, Submodule.restrictScalars_self] using
@@ -253,14 +238,14 @@ theorem crystalLattice_eq_top_of_map_le {F' : κ → End K V}
         (hα.sum_map_eq_sum_map_iff.mp (sub_right_injective hw')).length_eq
       obtain ⟨k, t, rfl⟩ := List.exists_cons_of_length_eq_add_one hlen
       obtain ⟨y, hy, heq⟩ := himg k _ (Submodule.mem_map_of_mem (f := F k)
-        (hword t))
+        (t.prod_apply_mem_of_forall_mem_sub hF hv))
       dsimp only
       rw [SetLike.mem_coe, List.map_cons, List.prod_cons, mul_apply_eq_comp, ← heq]
       exact apply_mem_crystalLattice k (ih t (by simpa using hlen) hy)
   refine top_le_iff.mp ?_
   rw [← hspan, crystalLattice_def, Submodule.span_le]
   rintro _ ⟨w, rfl⟩
-  exact hle _ w rfl (hword w)
+  exact hle _ w rfl (w.prod_apply_mem_of_forall_mem_sub hF hv)
 
 end Spanning
 

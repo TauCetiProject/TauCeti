@@ -30,3 +30,14 @@ theorem IsHomogeneous.list_prod {R M ι σ κ : Type*} [Semiring R] [AddCommMono
       fun k _ => mem_homogeneousSubmodule.mpr (hF k)
 
 end LinearMap
+
+/-- A word in endomorphisms that lower degrees by `d k` lowers degree by the sum of those shifts. -/
+theorem List.prod_apply_mem_of_forall_mem_sub {R M ι σ κ : Type*} [Semiring R] [AddCommMonoid M]
+    [Module R M] [AddCommGroup ι] [SetLike σ M] [AddSubmonoidClass σ M]
+    {𝒜 : ι → σ} {F : κ → Module.End R M} {d : κ → ι} {i : ι} {x : M} (w : List κ)
+    (hF : ∀ k j, ∀ y ∈ 𝒜 j, F k y ∈ 𝒜 (j - d k)) (hx : x ∈ 𝒜 i) :
+    (w.map F).prod x ∈ 𝒜 (i - (w.map d).sum) := by
+  simpa only [← List.map_map, ← List.sum_neg, ← sub_eq_add_neg] using
+    (LinearMap.IsHomogeneous.list_prod (F := F) (𝒜 := 𝒜) (d := Neg.neg ∘ d)
+      (by simpa only [LinearMap.isHomogeneous_def, Function.comp_apply, ← sub_eq_add_neg] using hF)
+      w).map_mem hx
