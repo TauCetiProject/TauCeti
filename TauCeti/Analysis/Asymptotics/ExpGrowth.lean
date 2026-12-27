@@ -6,7 +6,9 @@ Authors: Claude
 module
 
 public import Mathlib.Analysis.Asymptotics.ExpGrowth
+import Mathlib.Analysis.SpecificLimits.Basic
 import TauCeti.Analysis.SpecialFunctions.Exp.ENNReal.Basic
+import TauCeti.Topology.Instances.EReal
 
 /-!
 # Exponential growth: products with an exactly growing factor, and growth along `k * n`
@@ -40,7 +42,7 @@ growth rates over real horizons therefore equal those of its restriction to natu
   `a ≤ c * exp (m * expGrowthSup u)`.
 * `ExpGrowth.expGrowthSup_comp_mul_of_monotone_exp_mul` — if `exp (c * n) * u n` is monotone
   for some real `c`, then `expGrowthSup (fun n ↦ u (k * n)) = k * expGrowthSup u` for `k ≠ 0`.
-* `ExpGrowth.expGrowthSup_comp_add`, `ExpGrowth.expGrowthSup_comp_add_one`: every sequence has
+* `ExpGrowth.expGrowthSup_comp_add`: every sequence has
   the same upper exponential growth along the shifted times `n + k`.
 * `ExpGrowth.expGrowthSup_rpow` — `expGrowthSup (fun n ↦ u n ^ t) = t * expGrowthSup u` for
   real `t ≥ 0`.
@@ -282,56 +284,16 @@ theorem liminf_log_div_eq_expGrowthInf_of_le_exp_mul
 
 end RealHorizon
 
-section Shift
-
-/-- For `c < b` in `[-∞, ∞]`, eventually `c (n + 1) ≤ b n` and `c n ≤ b (n + 1)`. -/
-private theorem eventually_mul_add_one_le {c b : EReal} (h : c < b) :
-    ∀ᶠ n : ℕ in atTop, c * ((n + 1 : ℕ) : EReal) ≤ b * n ∧ c * n ≤ b * ((n + 1 : ℕ) : EReal) := by
-  obtain ⟨r, hcr, hrb⟩ := EReal.lt_iff_exists_real_btwn.1 h
-  obtain ⟨r', hrr', hr'b⟩ := EReal.lt_iff_exists_real_btwn.1 hrb
-  have hpos : 0 < r' - r := sub_pos.2 (EReal.coe_lt_coe_iff.1 hrr')
-  filter_upwards [tendsto_natCast_atTop_atTop.eventually_ge_atTop ((|r| + |r'|) / (r' - r))]
-    with n hn
-  rw [div_le_iff₀ hpos] at hn
-  have h₁ : r * ((n : ℝ) + 1) ≤ r' * n := by linarith [le_abs_self r, abs_nonneg r']
-  have h₂ : r * (n : ℝ) ≤ r' * ((n : ℝ) + 1) := by linarith [neg_abs_le r', abs_nonneg r]
-  have hn0 : (0 : EReal) ≤ n := by exact_mod_cast Nat.zero_le n
-  have hn1 : (0 : EReal) ≤ ((n + 1 : ℕ) : EReal) := by exact_mod_cast Nat.zero_le (n + 1)
-  constructor
-  · refine (mul_le_mul_of_nonneg_right hcr.le hn1).trans ?_
-    refine le_trans ?_ (mul_le_mul_of_nonneg_right hr'b.le hn0)
-    exact_mod_cast h₁
-  · refine (mul_le_mul_of_nonneg_right hcr.le hn0).trans ?_
-    refine le_trans ?_ (mul_le_mul_of_nonneg_right hr'b.le hn1)
-    exact_mod_cast h₂
-
-/-- Shifting a sequence by one step does not change its upper exponential growth. -/
-theorem expGrowthSup_comp_add_one (u : ℕ → ℝ≥0∞) :
-    expGrowthSup (fun n ↦ u (n + 1)) = expGrowthSup u := by
-  apply le_antisymm
-  · refine expGrowthSup_le_iff.2 fun b hb ↦ ?_
-    obtain ⟨c, hc, hcb⟩ := exists_between hb
-    filter_upwards [(tendsto_add_atTop_nat 1).eventually (eventually_le_exp hc),
-      eventually_mul_add_one_le hcb] with n hn hcn
-    exact hn.trans (EReal.exp_monotone hcn.1)
-  · refine expGrowthSup_le_iff.2 fun b hb ↦ ?_
-    obtain ⟨c, hc, hcb⟩ := exists_between hb
-    obtain ⟨N, hN⟩ :=
-      eventually_atTop.1 ((eventually_le_exp hc).and (eventually_mul_add_one_le hcb))
-    filter_upwards [eventually_ge_atTop (N + 1)] with n hn
-    obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
-    have hm := hN m (by omega)
-    exact hm.1.trans (EReal.exp_monotone hm.2.2)
-
 /-- Shifting a sequence by `k` steps does not change its upper exponential growth. -/
 theorem expGrowthSup_comp_add (u : ℕ → ℝ≥0∞) (k : ℕ) :
     expGrowthSup (fun n ↦ u (n + k)) = expGrowthSup u := by
-  induction k with
-  | zero => rfl
-  | succ k ih =>
-    simpa only [add_right_comm _ 1 k, add_assoc] using
-      (expGrowthSup_comp_add_one fun n ↦ u (n + k)).trans ih
-
-end Shift
+  have h : Tendsto (fun n : ℕ ↦ (n : EReal) / ((n + k : ℕ) : EReal)) atTop (nhds 1) := by
+    simpa only [EReal.coe_div, EReal.coe_add, EReal.coe_natCast, EReal.coe_one, Nat.cast_add]
+      using EReal.tendsto_coe.2 (tendsto_natCast_div_add_atTop (k : ℝ))
+  rw [expGrowthSup, expGrowthSup, ← limsup_nat_add (fun n ↦ log (u n) / n) k,
+    ← EReal.limsup_mul_eq_of_tendsto_one h]
+  apply limsup_congr
+  filter_upwards [eventually_ne_atTop 0] with n hn
+  exact EReal.div_mul_div_cancel (natCast_ne_bot n) (natCast_ne_top n) (by exact_mod_cast hn)
 
 end ExpGrowth
