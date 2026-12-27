@@ -165,12 +165,16 @@ theorem exists_logOf_formalNahmSeries_eq {A : Matrix ι ι ℤ} (hA : A.IsSymm) 
 /-- The coefficients of `log F_A(t, q)` have at most a simple pole at a root `q = ζ` of a cyclotomic
 polynomial. -/
 theorem coeff_coeff_logOf_formalNahmSeries_eq_zero_of_lt {A : Matrix ι ι ℤ} (hA : A.IsSymm) {m : ℕ}
-    (hm : m ≠ 0) {ζ : R} (hζ : (Polynomial.cyclotomic m R).IsRoot ζ) {q : R⸨X⸩ˣ}
+    {ζ : R} (hζ : (Polynomial.cyclotomic m R).IsRoot ζ) {q : R⸨X⸩ˣ}
     (hq : (q : R⸨X⸩) = HahnSeries.ofPowerSeries ℤ R (PowerSeries.C ζ + PowerSeries.X))
     (n : ι →₀ ℕ) {k : ℤ} (hk : k < -1) :
-    (coeff n (logOf (formalNahmSeries A q))).coeff k = 0 :=
-  (LaurentSeries.exists_eq_single_add_ofPowerSeries_iff.1
-    (exists_coeff_logOf_formalNahmSeries_eq hA hm hζ hq n)).1 k hk
+    (coeff n (logOf (formalNahmSeries A q))).coeff k = 0 := by
+  rcases eq_or_ne m 0 with rfl | hm
+  · -- The polynomial `Φ_0 = 1` has a root only over the zero ring.
+    have : Subsingleton R := subsingleton_of_zero_eq_one (by simpa using hζ.symm)
+    exact Subsingleton.elim _ _
+  · exact (LaurentSeries.exists_eq_single_add_ofPowerSeries_iff.1
+      (exists_coeff_logOf_formalNahmSeries_eq hA hm hζ hq n)).1 k hk
 
 /-- **The residues of `log F_A` at roots of unity.** The coefficient of `x⁻¹` in `log F_A(t, ζ + x)`
 is `ζ V_A(t ^ m) / m ^ 2`, for a root `ζ` of the cyclotomic polynomial `Φ_m` with `m > 0`. -/
