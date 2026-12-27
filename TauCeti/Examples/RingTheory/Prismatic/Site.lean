@@ -45,7 +45,7 @@ variable (X Y : BoundedPrismCat.{u} p)
 example : (BoundedPrismCat.structurePresheaf p).obj (op (op X)) = CommRingCat.of X.obj ∧
     (BoundedPrismCat.reducedStructurePresheaf p).obj (op (op X)) =
       CommRingCat.of (X.obj ⧸ X.obj.prism.ideal) :=
-  ⟨rfl, rfl⟩
+  ⟨BoundedPrismCat.structurePresheaf_obj, BoundedPrismCat.reducedStructurePresheaf_obj⟩
 
 /-- The identity of a bounded prism is a covering. -/
 example : Sieve.generate (Presieve.singleton (𝟙 X).op) ∈
@@ -99,7 +99,8 @@ example (X : RelativePrismCat A R) :
       ((RelativePrismCat.reducedStructurePresheaf A R).obj (op (op X)) : Type u) =
         (X.prism.obj ⧸ X.prism.obj.prism.ideal) ∧
       A.obj.prism.ideal.map (Prism.Hom.toRingHom X.structureMap.hom) = X.prism.obj.prism.ideal :=
-  ⟨rfl, rfl, Prism.Hom.map_ideal_eq _⟩
+  ⟨RelativePrismCat.coe_structurePresheaf_obj _,
+    RelativePrismCat.coe_reducedStructurePresheaf_obj _, Prism.Hom.map_ideal_eq _⟩
 
 /-- For a map of prisms `(A, I) → (B, J)` the ideal `J` is not strictly larger than `I B`. -/
 example {B C : Type*} [CommRing B] [CommRing C] [DeltaRing p B] [DeltaRing p C] {P : Prism p B}

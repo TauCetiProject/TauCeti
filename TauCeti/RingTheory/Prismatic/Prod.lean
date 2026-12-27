@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.Limits.Shapes.BinaryProducts.BinaryFan
 public import Mathlib.RingTheory.Ideal.Prod
 public import TauCeti.RingTheory.DeltaRing.Prod
 public import TauCeti.RingTheory.Prismatic.Category
@@ -17,7 +18,8 @@ import TauCeti.RingTheory.Prismatic.Bounded
 
 For prisms `(A, I)` and `(B, J)` over `p`, the product ring `A × B` with its coordinatewise
 `δ`-structure and the ideal `I × J` is a prism `(A × B, I × J)`, and it is the product in the
-category of prisms. It is bounded exactly when `(A, I)` and `(B, J)` are.
+category of prisms. It is bounded exactly when `(A, I)` and `(B, J)` are, and then it is also the
+product in the category of bounded prisms.
 
 The targets of the two projections are different rings. In the category of prisms the projections
 are therefore also given as a family of maps to the members of a family of prisms `X` indexed by
@@ -28,9 +30,13 @@ are therefore also given as a family of maps to the members of a family of prism
 * `TauCeti.Prism.prod P Q`: the product of two prisms.
 * `TauCeti.Prism.Hom.fst`, `TauCeti.Prism.Hom.snd`, `TauCeti.Prism.Hom.prod`: the projections and
   the map into a product.
+* `TauCeti.PrismCat.prodFan`, `TauCeti.PrismCat.prodFanIsLimit`: the product as a limit cone in the
+  category of prisms.
 * `TauCeti.PrismCat.prodProj X`: the two projections from the product of `X true` and `X false`.
 * `TauCeti.BoundedPrismCat.prod X Y`, `TauCeti.BoundedPrismCat.prodProj X Y`: the product of two
   bounded prisms and its two projections.
+* `TauCeti.BoundedPrismCat.prodFan`, `TauCeti.BoundedPrismCat.prodFanIsLimit`: the product as a
+  limit cone in the category of bounded prisms.
 
 ## Main results
 
@@ -46,7 +52,7 @@ public section
 
 universe u
 
-open CategoryTheory
+open CategoryTheory Limits
 
 namespace TauCeti
 
@@ -174,6 +180,31 @@ end Prism
 
 namespace PrismCat
 
+section Fan
+
+variable (X Y : PrismCat.{u} p)
+
+/-- The binary fan formed by the product of two prisms and its two projections. -/
+abbrev prodFan : BinaryFan X Y :=
+  BinaryFan.mk (P := of (X.prism.prod Y.prism)) (Prism.Hom.fst X.prism Y.prism)
+    (Prism.Hom.snd X.prism Y.prism)
+
+/-- The product of two prisms, with its two projections, is their product in the category of
+prisms. -/
+def prodFanIsLimit : IsLimit (prodFan X Y) :=
+  BinaryFan.IsLimit.mk _ (fun f g ↦ Prism.Hom.prod f g) (fun f g ↦ Prism.Hom.fst_comp_prod f g)
+    (fun f g ↦ Prism.Hom.snd_comp_prod f g) fun f g _ h₁ h₂ ↦
+      Prism.Hom.prod_ext (h₁.trans (Prism.Hom.fst_comp_prod f g).symm)
+        (h₂.trans (Prism.Hom.snd_comp_prod f g).symm)
+
+/-- The lift into the product of two prisms is the map of prisms with the two given components. -/
+@[simp]
+theorem prodFanIsLimit_lift (s : BinaryFan X Y) :
+    (prodFanIsLimit X Y).lift s = Prism.Hom.prod s.fst s.snd :=
+  (rfl)
+
+end Fan
+
 variable (X : Bool → PrismCat.{u} p)
 
 /-- The two projections out of the product of the prisms `X true` and `X false`, as a family indexed
@@ -197,6 +228,27 @@ the projections `TauCeti.PrismCat.prodProj` of the underlying prisms, which are 
 flat by `TauCeti.PrismCat.jointlyFaithfullyFlat_prodProj`. -/
 abbrev prodProj (b : Bool) : X.prod Y ⟶ cond b X Y :=
   ObjectProperty.homMk (PrismCat.prodProj (fun b ↦ (cond b X Y).obj) b)
+
+/-- The binary fan formed by the product of two bounded prisms and its two projections. -/
+abbrev prodFan : BinaryFan X Y :=
+  BinaryFan.mk (P := X.prod Y) (X.prodProj Y true) (X.prodProj Y false)
+
+/-- The product of two bounded prisms, with its two projections, is their product in the category of
+bounded prisms. -/
+def prodFanIsLimit : IsLimit (prodFan X Y) :=
+  BinaryFan.IsLimit.mk _ (fun f g ↦ ObjectProperty.homMk (Prism.Hom.prod f.hom g.hom))
+    (fun f g ↦ ObjectProperty.hom_ext _ (Prism.Hom.fst_comp_prod f.hom g.hom))
+    (fun f g ↦ ObjectProperty.hom_ext _ (Prism.Hom.snd_comp_prod f.hom g.hom))
+    fun f g _ h₁ h₂ ↦ ObjectProperty.hom_ext _ <| Prism.Hom.prod_ext
+      (congr($(h₁).hom).trans (Prism.Hom.fst_comp_prod f.hom g.hom).symm)
+      (congr($(h₂).hom).trans (Prism.Hom.snd_comp_prod f.hom g.hom).symm)
+
+/-- The map of prisms underlying the lift into the product of two bounded prisms is the one with the
+two given components. -/
+@[simp]
+theorem prodFanIsLimit_lift_hom (s : BinaryFan X Y) :
+    ((prodFanIsLimit X Y).lift s).hom = Prism.Hom.prod s.fst.hom s.snd.hom :=
+  (rfl)
 
 end BoundedPrismCat
 

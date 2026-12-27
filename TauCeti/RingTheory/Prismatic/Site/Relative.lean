@@ -492,6 +492,19 @@ theorem reducedStructurePresheaf_comp_forget₂ :
 
 variable {A R}
 
+/-- The ring underlying `O(B, J)` is `B`. -/
+@[simp]
+theorem coe_structurePresheaf_obj (X : ((RelativePrismCat A R)ᵒᵖ)ᵒᵖ) :
+    ((structurePresheaf A R).obj X : Type u) = X.unop.unop.prism.obj :=
+  (rfl)
+
+/-- The ring underlying `Ō(B, J)` is `B ⧸ J`. -/
+@[simp]
+theorem coe_reducedStructurePresheaf_obj (X : ((RelativePrismCat A R)ᵒᵖ)ᵒᵖ) :
+    ((reducedStructurePresheaf A R).obj X : Type u) =
+      (X.unop.unop.prism.obj ⧸ X.unop.unop.prism.obj.prism.ideal) :=
+  (rfl)
+
 /-- The restriction maps of `O` are the ring homomorphisms underlying the maps of prisms. -/
 @[simp]
 theorem structurePresheaf_map_hom_apply {X Y : ((RelativePrismCat A R)ᵒᵖ)ᵒᵖ} (f : X ⟶ Y)
