@@ -112,7 +112,7 @@ theorem natDegree_modularPolynomialOverJ (n : ℕ) [NeZero n] :
 
 private abbrev transformedRoot {n : ℕ} [NeZero n] (A : FixedDetMatrix (Fin 2) ℤ n) :=
   meromorphicJTransform (toGLReal (NeZero.ne (n : ℤ)) A)
-    (by rw [det_toGLReal]; exact_mod_cast NeZero.pos n)
+    (det_toGLReal_pos (by exact_mod_cast NeZero.pos n) A)
 
 private theorem transformedRoot_injective (n : ℕ) [NeZero n] :
     Injective (fun A : ↥(primitiveReps (n : ℤ)) ↦ transformedRoot A.val) := by

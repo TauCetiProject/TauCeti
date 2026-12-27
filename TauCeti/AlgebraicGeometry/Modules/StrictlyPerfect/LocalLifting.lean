@@ -12,6 +12,7 @@ public import TauCeti.AlgebraicGeometry.Modules.Restriction.Lifting
 public import TauCeti.Algebra.Homology.HomotopyCategory.Bounded.Basic
 import Mathlib.Algebra.Homology.DerivedCategory.TStructure
 import TauCeti.Algebra.Homology.DerivedCategory.Fractions
+import TauCeti.Algebra.Homology.Homotopy
 import TauCeti.Algebra.Homology.HomotopyCategory.ShortExact
 
 /-!
@@ -56,7 +57,6 @@ universe u v v'
 
 variable {X : Scheme.{u}} {P K M N : CochainComplex X.Modules ℤ}
 
-open HomComplex in
 /-- Kill the last possibly nonzero component of the map on a neighbourhood of `x`. -/
 private theorem exists_restrict_homotopy_step (f : P ⟶ K) (b : ℤ)
     (hf : ∀ i > b, f.f i = 0) (hP : isFiniteLocallyFree X (P.X b)) (hK : K.ExactAt b)
@@ -70,26 +70,10 @@ private theorem exists_restrict_homotopy_step (f : P ⟶ K) (b : ℤ)
   have hz : f.f b ≫ K.d b (b + 1) = 0 := by
     rw [f.comm, hf _ (by lia), comp_zero]
   obtain ⟨V, j, hj, hx, t, ht⟩ := exists_restrict_lift_of_exact hP hS (f.f b) hz x
-  let F := (restrictFunctor j).mapHomologicalComplex (.up ℤ)
-  let A : CochainComplex V.Modules ℤ := F.obj P
-  let B : CochainComplex V.Modules ℤ := F.obj K
-  let s : A.X b ⟶ B.X (b - 1) := t
-  have hs : s ≫ B.d (b - 1) b = (F.map f).f b := ht
-  let z := Cochain.single s (-1)
-  let h (i k : ℤ) (hik : (ComplexShape.up ℤ).Rel k i) := z.v i k (by simp at hik; lia)
-  refine ⟨V, j, hj, hx, F.map f - Homotopy.nullHomotopicMap' h, ?_,
-    ⟨Homotopy.equivSubZero.symm ((Homotopy.ofEq (sub_sub_cancel _ _)).trans
-      (Homotopy.nullHomotopy' h))⟩⟩
-  intro i hi
-  rw [sub_f_apply, Homotopy.nullHomotopicMap'_f (k₂ := i - 1) (k₀ := i + 1)
-    (by simp) (by simp)]
-  have hnext : h (i + 1) i (by simp) = 0 := Cochain.single_v_eq_zero _ _ _ _ _ (by lia)
-  rw [hnext, comp_zero, zero_add]
-  rcases hi.eq_or_lt with rfl | hlt
-  · have hprev : h b (b - 1) (by simp) = s := Cochain.single_v ..
-    rw [hprev, hs, sub_self]
-  · have hprev : h i (i - 1) (by simp) = 0 := Cochain.single_v_eq_zero _ _ _ _ _ (by lia)
-    simp [hprev, F, hf i hlt]
+  obtain ⟨g, hg, h⟩ := exists_homotopy_of_comp_d_eq
+    (((restrictFunctor j).mapHomologicalComplex (.up ℤ)).map f) b
+    (fun i hi ↦ by rw [Functor.mapHomologicalComplex_map_f, hf i hi, Functor.map_zero]) t ht
+  exact ⟨V, j, hj, hx, g, h, hg⟩
 
 /-- Descend through the finite range of degrees in which the map can be nonzero. -/
 private theorem exists_restrict_homotopy_zero_aux (a : ℤ) (n : ℕ) [P.IsStrictlyGE a]

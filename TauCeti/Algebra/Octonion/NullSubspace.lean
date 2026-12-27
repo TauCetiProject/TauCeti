@@ -340,19 +340,15 @@ section Orbit
 variable {K : Type*} [Field K]
 
 /-- An octonion `x` with vanishing diagonal, nonzero upper entry and `x.v ⬝ᵥ x.w = 0` is moved by
-an upper vector automorphism to its upper vector matrix `⟨0, 0, x.v, 0⟩`: for `x.v i ≠ 0` and
-`u = -(x.v i)⁻¹ • (eᵢ ⨯₃ x.w)` one has `u ⬝ᵥ x.w = 0` and `u ⨯₃ x.v = -x.w`. -/
+an upper vector automorphism to its upper vector matrix `⟨0, 0, x.v, 0⟩`: since `-x.w` is
+orthogonal to `x.v ≠ 0`, it is a cross product `u ⨯₃ x.v`, and then `u ⬝ᵥ x.w = 0`. -/
 private theorem exists_map_eq_upper_of_a_eq_zero {x : Octonion K} (ha : x.a = 0) (hb : x.b = 0)
     (hv : x.v ≠ 0) (hvw : x.v ⬝ᵥ x.w = 0) :
     ∃ g : automorphismGroup K (Octonion K),
       (g : Octonion K ≃ₗ[K] Octonion K) x = ⟨0, 0, x.v, 0⟩ := by
-  obtain ⟨i, hi⟩ := Function.ne_iff.1 hv
-  set u : Fin 3 → K := -(x.v i)⁻¹ • (Pi.single i 1 ⨯₃ x.w)
+  obtain ⟨u, hux⟩ := (exists_cross_eq_iff_dotProduct_eq_zero (v := -x.w) hv).2 (by simp [hvw])
   have huw : u ⬝ᵥ x.w = 0 := by
-    rw [smul_dotProduct, dotProduct_comm, dot_cross_self, smul_zero]
-  have hux : u ⨯₃ x.v = -x.w := by
-    -- `(eᵢ ⨯₃ x.w) ⨯₃ x.v = (x.v ⬝ᵥ x.w) • eᵢ - x.v i • x.w`, whose first term vanishes.
-    simp [u, cross_cross_eq_smul_sub_smul, dotProduct_comm x.w, hvw, smul_smul, inv_mul_cancel₀ hi]
+    rw [← neg_eq_zero, ← dotProduct_neg, ← hux, dot_self_cross]
   refine ⟨upperAut u, ?_⟩
   ext <;> simp [ha, hb, huw, hux]
 

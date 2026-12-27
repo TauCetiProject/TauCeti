@@ -26,7 +26,8 @@ large `i`, with series dominated by a geometric sequence `b / x ^ e`, with the d
 inverse powers `((n + 1) ^ k)⁻¹` in an Archimedean ordered semifield, with the stability of a
 limit under the correction `d / (n + 1)`, with the equality of the averaged limits `n⁻¹ b n`
 and `n⁻¹ a n` of two real sequences with `a (n + 1) - b n` bounded, with the limit of `C / n`
-from above for `0 < C`, with the invariance of a sublevel set `u < r` under a contraction
+from above for `0 < C`, with the bound `y ≤ M` for a number that is at most `max M (r ^ n)` for
+all `n`, with the invariance of a sublevel set `u < r` under a contraction
 that holds only on it, and with the comparison, for large `s`, of a finite sum of powers
 `(c + d_j s + 1) ^ n` of natural numbers with `N (s + 1) ^ n`.
 
@@ -62,6 +63,12 @@ that holds only on it, and with the comparison, for large `s`, of a finite sum o
 * `TauCeti.tendsto_inv_natCast_add_one_pow_atTop_nhds_zero`: for `k ≠ 0`, `((n + 1) ^ k)⁻¹ → 0`
   in an Archimedean linearly ordered semifield with the order topology.
 * `Filter.Tendsto.add_div_natCast_add_one`: if `r n → t`, then `r n + d / (n + 1) → t`.
+* `Filter.Tendsto.sub_div_of_abs_sub_le`: if `a → ∞` and `|u - (a z + b)|` is bounded, then
+  `(u - b) / a → z`.
+* `Filter.Tendsto.exists_int_forall_tendsto_add_mul_add_sub_div`: the lattices `c + δℤ` contain
+  points `p` with `(p + x - b) / a → z` for every fixed `x`.
+* `TauCeti.le_of_forall_le_max_pow`: if `0 ≤ M`, `0 ≤ r < 1` and `y ≤ max M (r ^ n)` for all `n`,
+  then `y ≤ M`.
 * `TauCeti.tendsto_const_div_atTop_nhdsGT_zero_nat`: `C / n → 0+` for `0 < C`. This refines
   `tendsto_const_div_atTop_nhds_zero_nat`, which gives the limit in `𝓝 0`.
 * `TauCeti.tendsto_nat_floor_mul_add_one_div_atTop`: `(⌊c * n⌋₊ + 1) / n → c` for `0 ≤ c`, with
@@ -380,6 +387,36 @@ theorem forall_lt_and_tendsto_zero_of_le_mul {u : ℕ → ℝ} {q r : ℝ} (hq :
   simpa using (tendsto_pow_atTop_nhds_zero_of_lt_one (le_max_right q 0)
     (max_lt hq one_pos)).mul_const (u 0)
 
+/-- If `a i → ∞` and `u i` is within a fixed distance of `a i * z + b i`, then
+`(u i - b i) / a i → z`. -/
+theorem _root_.Filter.Tendsto.sub_div_of_abs_sub_le {ι : Type*} {l : Filter ι} {a b u : ι → ℝ}
+    {z C : ℝ} (ha : Tendsto a l atTop) (h : ∀ᶠ i in l, |u i - (a i * z + b i)| ≤ C) :
+    Tendsto (fun i ↦ (u i - b i) / a i) l (nhds z) := by
+  refine tendsto_iff_dist_tendsto_zero.2 (squeeze_zero' (.of_forall fun _ ↦ dist_nonneg) ?_
+    (ha.const_div_atTop C))
+  filter_upwards [h, ha.eventually_gt_atTop 0] with i hi hai
+  have heq : (u i - b i) / a i - z = (u i - (a i * z + b i)) / a i := by
+    field_simp
+    ring
+  rw [Real.dist_eq, heq, abs_div, abs_of_pos hai]
+  gcongr
+
+/-- If `a i → ∞` and `δ ≠ 0`, then there are points `p i` of the lattices `c i + δℤ` such that
+`(p i + x - b i) / a i → z` for every fixed `x`. -/
+theorem _root_.Filter.Tendsto.exists_int_forall_tendsto_add_mul_add_sub_div {ι : Type*}
+    {l : Filter ι} {a : ι → ℝ} (ha : Tendsto a l atTop) (b c : ι → ℝ) {δ : ℝ} (hδ : δ ≠ 0) (z : ℝ) :
+    ∃ m : ι → ℤ, ∀ x, Tendsto (fun i ↦ (c i + δ * m i + x - b i) / a i) l (nhds z) := by
+  have hex (i : ι) : ∃ m : ℤ, c i + δ * m ∈ Set.Ico (a i * z + b i) (a i * z + b i + |δ|) := by
+    obtain ⟨m, hm⟩ := (existsUnique_add_zsmul_mem_Ico (abs_pos.2 hδ) (c i) (a i * z + b i)).exists
+    rw [zsmul_eq_mul, mul_comm (m : ℝ)] at hm
+    rcases abs_choice δ with h | h
+    · exact ⟨m, by simpa only [h] using hm⟩
+    · exact ⟨-m, by simpa [h] using hm⟩
+  choose m hm using hex
+  refine ⟨m, fun x ↦ ha.sub_div_of_abs_sub_le (C := |δ| + |x|) (.of_forall fun i ↦ ?_)⟩
+  obtain ⟨h₁, h₂⟩ := hm i
+  exact abs_le.2 ⟨by linarith [neg_abs_le x, abs_nonneg δ], by linarith [le_abs_self x]⟩
+
 /-- Let `S` be a finite set and let `d j`, `c`, `n` and `N` be natural numbers. If
 `∑ j ∈ S, d j ^ n < N`, then `∑ j ∈ S, (c + d j * s + 1) ^ n < N * (s + 1) ^ n` for all
 sufficiently large natural numbers `s`. -/
@@ -393,5 +430,12 @@ theorem _root_.Finset.eventually_sum_pow_lt_mul_pow {κ : Type*} (S : Finset κ)
   simp only [div_pow, ← Finset.sum_div, one_mul, add_right_comm (c : ℝ) 1, add_comm 1 (s : ℝ),
     div_lt_iff₀ (pow_pos hs0 n)] at hs
   exact mod_cast hs
+
+/-- A real number that is at most `max M (r ^ n)` for all `n`, where `0 ≤ M` and `0 ≤ r < 1`,
+is at most `M`. -/
+theorem le_of_forall_le_max_pow {y M r : ℝ} (hM : 0 ≤ M) (hr : 0 ≤ r) (hr1 : r < 1)
+    (h : ∀ n : ℕ, y ≤ max M (r ^ n)) : y ≤ M := by
+  have := ge_of_tendsto' (tendsto_const_nhds.max (tendsto_pow_atTop_nhds_zero_of_lt_one hr hr1)) h
+  rwa [max_eq_left hM] at this
 
 end TauCeti

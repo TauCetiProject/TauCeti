@@ -37,7 +37,8 @@ give residue-field generators even after restricting the source to an open subsc
 ## Main results
 
 * `AlgebraicGeometry.Scheme.Hom.natCast_residueField_ne_zero_iff`: `N` is invertible in the
-  residue field at `x` iff it is invertible in the residue field at `f x`, for any morphism `f`.
+  residue field at `x` iff it is invertible in the residue field at `f x`, for any morphism `f`;
+  `AlgebraicGeometry.Scheme.Hom.intCast_residueField_ne_zero_iff` is the same for an integer.
 * `AlgebraicGeometry.Spec.natCast_residueField_ne_zero_iff`: `N` is invertible in the residue field
   of `Spec K` at any point iff it is invertible in the field `K`.
 * `AlgebraicGeometry.Scheme.intCast_residueField_ne_zero_of_isUnit`: an integer invertible on `X`
@@ -58,6 +59,8 @@ give residue-field generators even after restricting the source to an open subsc
   determined by their spectra composed with `Spec κ(x) ⟶ X`, since this morphism is a monomorphism.
 * `AlgebraicGeometry.Scheme.fromSpecResidueField_closedPoint_mem`: the closed point of
   `Spec κ(x)` lies over every open containing `x`.
+* `AlgebraicGeometry.Scheme.exists_isAffineOpen_natCast_residueField_ne_zero`: a point where `N` is
+  invertible in the residue field has an affine open neighbourhood of such points.
 * `AlgebraicGeometry.Scheme.fromSpecResidueField_preimage_eq_top`: the inverse image of an open
   containing `x` under `Spec κ(x) ⟶ X` is everything.
 * `AlgebraicGeometry.Scheme.fromSpecResidueField_appLE`: on an open containing `x`, the morphism
@@ -104,6 +107,8 @@ give residue-field generators even after restricting the source to an open subsc
   through an affine open around `x` by evaluation at `x`.
 * `AlgebraicGeometry.IsAffineOpen.closure_range_evaluation`: the functions on an affine open around
   `x` generate the residue field `κ(x)` as a field.
+* `AlgebraicGeometry.Scheme.Hom.essFiniteType_residueFieldMap`: for `f` locally of finite type, the
+  extension `κ(f x) ⟶ κ(x)` is essentially of finite type.
 * `AlgebraicGeometry.Scheme.Hom.isIso_residueFieldMap_of_comp_eq_fromSpecResidueField`: a morphism
   through which the point `Spec κ(x) ⟶ X` factors induces an isomorphism on residue fields.
 * `AlgebraicGeometry.Scheme.Hom.exists_comp_eq_fromSpecResidueField`: conversely, a morphism
@@ -137,12 +142,30 @@ namespace AlgebraicGeometry
 
 universe u
 
+/-- An integer `m` is nonzero in the residue field at `x` iff it is nonzero in the residue field at
+`f x`. -/
+theorem Scheme.Hom.intCast_residueField_ne_zero_iff {X Y : Scheme.{u}} (f : X ⟶ Y) {x : X}
+    {m : ℤ} : (m : X.residueField x) ≠ 0 ↔ (m : Y.residueField (f x)) ≠ 0 := by
+  rw [← map_intCast (f.residueFieldMap x).hom]
+  exact map_ne_zero _
+
 /-- `N` is invertible in the residue field at `x` iff it is invertible in the residue field at
 `f x`. -/
 theorem Scheme.Hom.natCast_residueField_ne_zero_iff {X Y : Scheme.{u}} (f : X ⟶ Y) {x : X}
     {N : ℕ} : (N : X.residueField x) ≠ 0 ↔ (N : Y.residueField (f x)) ≠ 0 := by
-  rw [← map_natCast (f.residueFieldMap x).hom]
-  exact map_ne_zero _
+  exact_mod_cast f.intCast_residueField_ne_zero_iff (x := x) (m := N)
+
+/-- If `N` is nonzero in the residue field at `x`, then `x` has an affine open neighbourhood on
+which `N` is nonzero in every residue field. -/
+theorem Scheme.exists_isAffineOpen_natCast_residueField_ne_zero {X : Scheme.{u}} {N : ℕ} {x : X}
+    (h : (N : X.residueField x) ≠ 0) :
+    ∃ U : X.Opens, IsAffineOpen U ∧ x ∈ U ∧ ∀ u : U, (N : U.toScheme.residueField u) ≠ 0 := by
+  obtain ⟨V, hV, hxV, -⟩ := exists_isAffineOpen_mem_and_subset (U := ⊤) (x := x) trivial
+  have hN (y : X) (hy : y ∈ V) : y ∈ X.basicOpen (N : Γ(X, V)) ↔ (N : X.residueField y) ≠ 0 := by
+    rw [← X.evaluation_ne_zero_iff_mem_basicOpen y hy, map_natCast]
+  refine ⟨X.basicOpen (N : Γ(X, V)), hV.basicOpen _, (hN x hxV).2 h, fun u ↦ ?_⟩
+  exact (Scheme.Opens.ι _).natCast_residueField_ne_zero_iff.2
+    ((hN _ (X.basicOpen_le _ u.property)).1 u.property)
 
 /-- `N` is invertible in the residue field of `Spec K` iff it is invertible in the field `K`. -/
 theorem Spec.natCast_residueField_ne_zero_iff {K : Type u} [Field K] {N : ℕ}
@@ -928,6 +951,13 @@ theorem IsAffineOpen.essFiniteType_evaluation {X : Scheme.{u}} {U : X.Opens}
   rw [← TopCat.Presheaf.stalk_open_algebraMap X.presheaf (⟨x, hx⟩ : U),
     RingHom.essFiniteType_algebraMap]
   exact .of_isLocalization _ (hU.primeIdealOf ⟨x, hx⟩).asIdeal.primeCompl
+
+/-- For a morphism `f : X ⟶ Y` locally of finite type, the extension `κ(f x) ⟶ κ(x)` of residue
+fields is essentially of finite type, that is, `κ(x)` is finitely generated as a field over
+`κ(f x)`. -/
+theorem Scheme.Hom.essFiniteType_residueFieldMap {X Y : Scheme.{u}} (f : X ⟶ Y)
+    [LocallyOfFiniteType f] (x : X) : (f.residueFieldMap x).hom.EssFiniteType :=
+  (LocallyOfFiniteType.stalkMap f x).residueFieldMap
 
 /-- The functions on an affine open `U` around `x` generate the residue field `κ(x)` as a field:
 every element of `κ(x)` is a quotient of values at `x` of functions on `U`. This holds because the

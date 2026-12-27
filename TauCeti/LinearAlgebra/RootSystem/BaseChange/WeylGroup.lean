@@ -8,7 +8,7 @@ module
 public import TauCeti.LinearAlgebra.RootSystem.BaseChange.Basic
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Comparison
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Sign
-import TauCeti.LinearAlgebra.TensorProduct.Submodule
+import TauCeti.LinearAlgebra.TensorProduct.Submodule.Basic
 
 /-!
 # The Weyl group under extension of scalars

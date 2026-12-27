@@ -50,11 +50,11 @@ variable {E H M E' H' M' : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [To
   [T2Space M] [IsManifold I 1 M] [BoundarylessManifold I M]
   [NormedAddCommGroup E'] [NormedSpace ℝ E'] [TopologicalSpace H']
   {I' : ModelWithCorners ℝ E' H'} [TopologicalSpace M'] [ChartedSpace H' M']
-  [T2Space M'] [IsManifold I' 1 M'] [BoundarylessManifold I' M']
+  [T2Space M'] [IsManifold I' 1 M']
   {X : ℝ → (x : M) → TangentSpace I x} {Y : ℝ → (y : M') → TangentSpace I' y} {f : M → M'}
   {s t : ℝ} {x : M}
 
-omit [T2Space M'] [IsManifold I' 1 M'] [BoundarylessManifold I' M'] in
+omit [T2Space M'] [IsManifold I' 1 M'] in
 /-- If `f` relates `X` to `Y`, the image under `f` of a curve of the flow of `X` solves the equation
 of `Y` wherever that curve is defined. -/
 private theorem hasMFDerivAt_apply_timeDependentFlowOf (hf : MDifferentiable I I' f)
@@ -73,7 +73,7 @@ private theorem hasMFDerivAt_apply_timeDependentFlowOf (hf : MDifferentiable I I
   rw [← hder]
   exact (hf _).hasMFDerivAt.comp u (hasMFDerivAt_timeDependentFlowOf hX hu)
 
-omit [T2Space M'] [IsManifold I' 1 M'] [BoundarylessManifold I' M'] in
+omit [T2Space M'] [IsManifold I' 1 M'] in
 /-- **Related maps preserve the domain of time-dependent flows.** Let `f` be a differentiable map
 whose differential carries the field `X u` to the field `Y u` at every time `u`, with `X` jointly
 `C¹`. Wherever the time-dependent flow of `X` from time `s` to time `t` is defined at `x`, the flow
@@ -104,7 +104,7 @@ theorem apply_timeDependentFlowOf (hf : MDifferentiable I I' f)
   obtain ⟨a, b, hs, ht, hab⟩ := exists_Ioo_of_mem_timeDependentFlowDomain h
   -- On a common interval of existence, the image under `f` of the curve of the flow of `X` solves
   -- the equation of `Y`.
-  have h' := timeDependentFlowOf_eq_of_hasMFDerivAt hY
+  have h' := timeDependentFlowOf_eq_of_hasMFDerivAt (fun _ _ ↦ hY.contMDiffAt)
     (fun u hu ↦ hasMFDerivAt_apply_timeDependentFlowOf hf hX hXY (hab u hu)) hs ht
   rwa [timeDependentFlowOf_self, eq_comm] at h'
 

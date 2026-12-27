@@ -7,6 +7,8 @@ module
 
 public import Mathlib.RingTheory.IntegralClosure.IntegrallyClosed
 import Mathlib.Algebra.MvPolynomial.NoZeroDivisors
+import TauCeti.Algebra.Polynomial.EvenComp
+import TauCeti.RingTheory.Algebraic.Basic
 
 /-!
 # Factorially closed subrings
@@ -28,6 +30,8 @@ them is a consequence of this property alone, and this file develops it for an a
 ## Main results
 
 * `Subring.IsFactoriallyClosed.mem_of_isUnit`: a factorially closed subring contains every unit.
+* `Subring.IsFactoriallyClosed.map_mem`, `Subring.IsFactoriallyClosed.le_of_isField`: a factorially
+  closed subring contains the image of every field, in particular every subring that is a field.
 * `Subring.IsFactoriallyClosed.coe_dvd_coe_iff`: divisibility between elements of `B` is the same
   in `B` and in `A`; in particular `pA ∩ B = pB` (`comap_span_singleton`).
 * `Subring.IsFactoriallyClosed.irreducible_coe_iff`: an element of `B` is irreducible in `B` if and
@@ -47,6 +51,12 @@ them is a consequence of this property alone, and this file develops it for an a
 * `TauCeti.Polynomial.isFactoriallyClosed_range_C` and
   `TauCeti.MvPolynomial.isFactoriallyClosed_range_C`: the constants are factorially closed in a
   polynomial ring over a ring without zero divisors.
+* `TauCeti.Polynomial.not_isFactoriallyClosed_adjoin_X_sq`: `k[x²]` is not factorially closed in
+  `k[x]`.
+* `TauCeti.MvPolynomial.not_isFactoriallyClosed_adjoin_X_mul_X` and
+  `TauCeti.MvPolynomial.mem_adjoin_X_mul_X_of_isAlgebraic`: `k[xy]` is not factorially closed in
+  `k[x, y]`, although it is algebraically closed there when `k` has no zero divisors. So the
+  converse of `Subring.IsFactoriallyClosed.mem_of_isAlgebraic` fails.
 
 ## References
 
@@ -93,6 +103,18 @@ theorem mem_of_isUnit {u : A} (hu : IsUnit u) : u ∈ B := by
   rcases subsingleton_or_nontrivial A with _ | _
   · simp [Subsingleton.elim u 0]
   · exact hB.mem_of_dvd hu.dvd B.one_mem one_ne_zero
+
+/-- A factorially closed subring contains the image of every ring homomorphism from a division
+semiring, for instance from a field. -/
+theorem map_mem {K : Type*} [DivisionSemiring K] (f : K →+* A) (c : K) : f c ∈ B := by
+  rcases eq_or_ne c 0 with rfl | hc
+  · simp
+  · exact hB.mem_of_isUnit (hc.isUnit.map f)
+
+/-- A factorially closed subring contains every subring that is a field. -/
+theorem le_of_isField {K : Subring A} (hK : IsField K) : K ≤ B := fun c hc ↦
+  let := hK.toField
+  hB.map_mem K.subtype ⟨c, hc⟩
 
 /-- Divisibility between elements of a factorially closed subring is the same there as in the
 ambient ring. -/
@@ -239,6 +261,8 @@ theorem isFactoriallyClosed_of_mem_iff_le_zero {D : Type*} [Preorder D] [Zero D]
 
 end Subring
 
+section Constants
+
 variable {σ R : Type*} [CommRing R] [NoZeroDivisors R]
 
 /-- The constants form a factorially closed subring of the polynomial ring over a ring without
@@ -258,5 +282,58 @@ theorem MvPolynomial.isFactoriallyClosed_range_C :
     (fun _ _ ↦ MvPolynomial.totalDegree_le_of_dvd_of_isDomain) fun f ↦ Iff.trans
     ⟨by rintro ⟨r, rfl⟩; simp, fun h ↦ ⟨_, (MvPolynomial.totalDegree_eq_zero_iff_eq_C.mp h).symm⟩⟩
     Nat.le_zero.symm
+
+end Constants
+
+section Adjoin
+
+variable {k : Type*} [CommRing k]
+
+/-- `k[x²]` is not factorially closed in `k[x]`: it contains `x * x` but not `x`. -/
+theorem Polynomial.not_isFactoriallyClosed_adjoin_X_sq [Nontrivial k] :
+    ¬ (Algebra.adjoin k {(.X : Polynomial k) ^ 2}).toSubring.IsFactoriallyClosed := fun h ↦ by
+  refine Polynomial.X_notMem_adjoin_X_sq (R := k) (Subalgebra.mem_toSubring.mp ?_)
+  refine h.mem_of_mul_mem_left (b := .X) ?_ ?_
+  · simp [← sq, Algebra.self_mem_adjoin_singleton]
+  · simpa only [← sq] using (Polynomial.monic_X_pow (R := k) 2).ne_zero
+
+open _root_.MvPolynomial
+
+/-- `k[xy]` is not factorially closed in `k[x, y]`: it contains `x * y` but not `x`. -/
+theorem MvPolynomial.not_isFactoriallyClosed_adjoin_X_mul_X [Nontrivial k] :
+    ¬ (Algebra.adjoin k {(X 0 * X 1 : MvPolynomial (Fin 2) k)}).toSubring.IsFactoriallyClosed :=
+  fun h ↦ by
+  -- the specialisation `x ↦ x`, `y ↦ 0` sends `k[xy]` to constants
+  let ψ : MvPolynomial (Fin 2) k →ₐ[k] Polynomial k := aeval ![Polynomial.X, 0]
+  let χ : MvPolynomial (Fin 2) k →ₐ[k] Polynomial k := aeval ![1, Polynomial.X]
+  have h0 : (X 0 * X 1 : MvPolynomial (Fin 2) k) ≠ 0 := fun h ↦
+    Polynomial.X_ne_zero (R := k) <| by simpa [χ] using congrArg χ h
+  have hX : (X 0 : MvPolynomial (Fin 2) k) ∈ Algebra.adjoin k {X 0 * X 1} :=
+    h.mem_of_mul_mem_left (Algebra.self_mem_adjoin_singleton k _) h0
+  rw [Algebra.adjoin_singleton_eq_range_aeval, AlgHom.mem_range] at hX
+  obtain ⟨f, hf⟩ := hX
+  have hdeg := congrArg (fun p ↦ (ψ p).natDegree) hf
+  simp [ψ, ← Polynomial.aeval_algHom_apply, ← Polynomial.coeff_zero_eq_aeval_zero'] at hdeg
+
+/-- `k[xy]` is algebraically closed in `k[x, y]` when `k` has no zero divisors. With
+`TauCeti.MvPolynomial.not_isFactoriallyClosed_adjoin_X_mul_X`, this shows that being factorially
+closed is strictly stronger than being algebraically closed in the ambient ring. -/
+theorem MvPolynomial.mem_adjoin_X_mul_X_of_isAlgebraic [NoZeroDivisors k]
+    {a : MvPolynomial (Fin 2) k}
+    (ha : IsAlgebraic (Algebra.adjoin k {(X 0 * X 1 : MvPolynomial (Fin 2) k)}) a) :
+    a ∈ Algebra.adjoin k {(X 0 * X 1 : MvPolynomial (Fin 2) k)} := by
+  -- `x ↦ 1, y ↦ xy` is a retraction onto `k[xy]`
+  let ρ : MvPolynomial (Fin 2) k →ₐ[k] Algebra.adjoin k {(X 0 * X 1 : MvPolynomial (Fin 2) k)} :=
+    aeval ![1, ⟨X 0 * X 1, Algebra.self_mem_adjoin_singleton k _⟩]
+  have hρ : ρ.comp (Subalgebra.val _) = AlgHom.id k _ :=
+    AlgHom.adjoin_ext fun x hx ↦ by
+      obtain rfl := Set.mem_singleton_iff.mp hx
+      ext
+      simp [ρ]
+  have h : (ρ a : MvPolynomial (Fin 2) k) = a :=
+    ha.algebraMap_apply_of_leftInverse (ψ := ρ.toRingHom) fun b ↦ DFunLike.congr_fun hρ b
+  exact h ▸ (ρ a).property
+
+end Adjoin
 
 end TauCeti
