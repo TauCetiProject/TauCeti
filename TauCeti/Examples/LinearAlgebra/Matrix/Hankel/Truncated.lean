@@ -7,7 +7,6 @@ module
 
 import Mathlib.Algebra.Order.Star.Real
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
-import Mathlib.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.LinearAlgebra.Matrix.Hankel.Truncated
 
 /-!
