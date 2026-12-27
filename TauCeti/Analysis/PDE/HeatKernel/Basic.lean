@@ -124,21 +124,14 @@ theorem heatKernel_real_apply (t x : ℝ) :
 for real powers of nonpositive numbers. -/
 @[simp]
 theorem heatKernel_real_of_nonpos {t : ℝ} (ht : t ≤ 0) (y : ℝ) : heatKernel t y = 0 := by
-  rw [heatKernel_real_apply]
-  rcases ht.eq_or_lt with rfl | ht
-  · simp [zero_rpow]
-  · rw [rpow_def_of_neg (mul_neg_of_pos_of_neg (by positivity) ht),
-      show -(1 : ℝ) / 2 * π = -(π / 2) by ring, cos_neg, cos_pi_div_two, mul_zero, zero_mul]
+  rw [heatKernel_real_apply, ← inv_sqrt_eq_rpow,
+    sqrt_eq_zero_of_nonpos (mul_nonpos_of_nonneg_of_nonpos (by positivity) ht), inv_zero, zero_mul]
 
 /-- On the line the heat kernel at the origin is `K_t(0) = (√(4πt))⁻¹`. For `t ≤ 0` both sides are
 zero by convention. -/
 @[simp]
 theorem heatKernel_real_zero (t : ℝ) : heatKernel t (0 : ℝ) = (√(4 * π * t))⁻¹ := by
-  rcases le_or_gt t 0 with ht | ht
-  · rw [heatKernel_real_of_nonpos ht,
-      sqrt_eq_zero_of_nonpos (mul_nonpos_of_nonneg_of_nonpos (by positivity) ht), inv_zero]
-  · rw [heatKernel_real_apply, neg_div, rpow_neg (by positivity), ← sqrt_eq_rpow]
-    simp
+  simp [heatKernel_real_apply, ← inv_sqrt_eq_rpow]
 
 /-- The heat kernel is positive at every positive time. -/
 theorem heatKernel_pos {t : ℝ} (ht : 0 < t) (x : E) : 0 < heatKernel t x := by

@@ -146,23 +146,28 @@ theorem IsPredictableField.duhamelField (hZ : IsPredictableField ℱ Z)
   isPredictableField_iff.2 <| measurable_duhamelField_of_measurable_fst
     ℱ.measurable_fst_predictable (isPredictableField_iff.1 hZ) hK r
 
-/-- **The mean energy of the integrand.** If the field is jointly measurable and its second moments
-are at most `M` at almost every point of `(0, r] × E`, the mean energy of the integrand is at most
-`M` times the squared `L²` norm of the kernel. -/
+/-- **The mean energy of the integrand.** If, up to the time `r`, the field and the kernel are
+almost everywhere jointly measurable and the second moments of the field are at most `M` at almost
+every point of `(0, r] × E`, the mean energy of the integrand is at most `M` times the squared `L²`
+norm of the kernel. -/
 theorem lintegral_fieldEnergy_duhamelField_le [SFinite P] [SFinite ν]
-    (hZ : Measurable fun p : (ℝ≥0 × Ω) × E ↦ Z p.1.1 p.2 p.1.2)
-    (hK : Measurable fun p : ℝ × E ↦ K p.1 x p.2) {M : ℝ≥0∞}
+    (hZ : AEMeasurable (fun p : (ℝ≥0 × Ω) × E ↦ Z p.1.1 p.2 p.1.2)
+      (((Probability.timeMeasure r).prod P).prod ν))
+    (hK : AEMeasurable (fun z : ℝ≥0 × E ↦ K (r - z.1) x z.2)
+      ((Probability.timeMeasure r).prod ν)) {M : ℝ≥0∞}
     (hM : ∀ᵐ z ∂(Probability.timeMeasure r).prod ν, ∫⁻ ω, ‖Z z.1 z.2 ω‖ₑ ^ 2 ∂P ≤ M) :
     ∫⁻ ω, ν.fieldEnergy (duhamelField K r x Z) r ω ∂P ≤
       M * ∫⁻ z, ‖K (r - z.1) x z.2‖ₑ ^ 2 ∂(Probability.timeMeasure r).prod ν := by
-  have hm : Measurable fun q : Ω × ℝ≥0 × E ↦ duhamelField K r x Z q.2.1 q.2.2 q.1 :=
-    (measurable_duhamelField hZ hK r).comp
-      ((measurable_snd.fst.prodMk measurable_fst).prodMk measurable_snd.snd)
-  have hKr : Measurable fun z : ℝ≥0 × E ↦ ‖K (r - z.1) x z.2‖ₑ ^ 2 :=
-    (hK.comp ((measurable_const.sub measurable_fst.coe_nnreal_real).prodMk
-      measurable_snd)).eNorm.pow_const 2
+  have hZ' : AEMeasurable (fun q : Ω × ℝ≥0 × E ↦ Z q.2.1 q.2.2 q.1)
+      (P.prod ((Probability.timeMeasure r).prod ν)) :=
+    hZ.comp_quasiMeasurePreserving ((measurePreserving_prodRightComm _ ν P).comp
+      Measure.measurePreserving_swap).quasiMeasurePreserving
+  have hm : AEMeasurable (fun q : Ω × ℝ≥0 × E ↦ duhamelField K r x Z q.2.1 q.2.2 q.1)
+      (P.prod ((Probability.timeMeasure r).prod ν)) :=
+    (hK.comp_snd.mul hZ').indicator (measurable_snd.fst measurableSet_Iio)
   simp only [Measure.fieldEnergy_def]
-  rw [lintegral_lintegral_swap (hm.eNorm.pow_const 2).aemeasurable, ← lintegral_const_mul _ hKr]
+  rw [lintegral_lintegral_swap (hm.eNorm.pow_const 2),
+    ← lintegral_const_mul'' _ (hK.eNorm.pow_const 2)]
   refine lintegral_mono_ae (hM.mono fun z hz ↦ ?_)
   rcases lt_or_ge z.1 r with h | h
   · simp only [duhamelField_of_lt h, eNorm_mul, mul_pow]
