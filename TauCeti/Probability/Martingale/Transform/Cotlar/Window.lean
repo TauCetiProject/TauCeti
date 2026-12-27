@@ -44,9 +44,9 @@ where `M_δ g = supⱼ (Eⱼ ‖g‖ ^ δ) ^ (1 / δ)` is `TauCeti.conditionalMa
 
 The inequality is `TauCeti.ae_iSup_eNorm_le_conditionalMaxPower_add_conditionalMaxPower_one` for the
 filtration restricted to the times of the window `[a, b]`, on which the truncations are adapted.
-Restricting the filtration only decreases `M_δ` (`TauCeti.conditionalMaxPower_comp_le`), and the
-truncations before time `a` repeat the one at time `a`. In this way `z` need not be measurable for
-the tail σ-algebra.
+Restricting the filtration only decreases `M_δ`
+(`MeasureTheory.Filtration.conditionalMaxPower_comp_le`), and the truncations before time `a` repeat
+the one at time `a`. In this way `z` need not be measurable for the tail σ-algebra.
 
 ## References
 
@@ -88,7 +88,8 @@ theorem eLorentzNorm_indicator_martingaleTransform_sub_le {j : ℤ} (haj : a ≤
     (hf.memLp_of_le hjb le_rfl (memLp_one_iff_integrable.2 hfb))
   simp only [martingaleTransform_sub_eq_sum_Ioc z v haj hjb]
   refine (eLorentzNorm_indicator_sum_le haj hjb (fun g hg hga hgb hgi ↦
-    hK hg hga hgb (memLp_one_iff_integrable.1 hgi)) hf hint hA).trans_eq ?_
+    hK hg hga hgb (memLp_one_iff_integrable.1 hgi)) hf hA
+      (hint.indicator (ℱ.le j _ hA).nullMeasurableSet)).trans_eq ?_
   rw [eLpNorm_indicator_eq_eLpNorm_restrict (ℱ.le j _ hA).nullMeasurableSet,
     eLpNorm_one_eq_lintegral_eNorm hint.aestronglyMeasurable.restrict]
   refine congrArg _ (lintegral_congr_ae (ae_restrict_of_ae ?_))
@@ -134,7 +135,7 @@ theorem ae_iSup_eNorm_martingaleTransform_le_of_weak_one (hf : MartingaleOnCover
   filter_upwards [h] with ω hω
   rw [congrFun (iSup_le_eNorm_martingaleTransform_eq_iSup_Icc hab f) ω, iSup_subtype']
   refine hω.trans ?_
-  gcongr <;> exact conditionalMaxPower_comp_le ℱ hτ _ _ ω
+  gcongr <;> exact ℱ.conditionalMaxPower_comp_le hτ _ _ ω
 
 end NormedField
 
@@ -170,11 +171,9 @@ theorem ae_iSup_eNorm_martingaleTransform_le (hf : MartingaleOnCover f ℱ μ) (
   refine hf.ae_iSup_eNorm_martingaleTransform_le_of_weak_one hab hfb hz
     (fun k _ x ↦ (hv k x).mono (ℱ.mono (sub_le_self k zero_le_one)))
     (fun g hg hg₀ _ hgi ↦ ?_) hδ hδ1
-  -- A test vanishing up to time `a` has initial term `z (g a) = 0`.
-  have h := hg.eLorentzNorm_transform_le_ite hab (fun j hj ↦ by rw [hg₀ j hj, hg₀ a le_rfl]) hgi
+  exact hg.eLorentzNorm_sum_le_ite_of_ae_eq_zero hab (fun j hj ↦ .of_eq (hg₀ j hj)) hgi
     (fun x ↦ ((hz x).mono (ℱ.le a)).aestronglyMeasurable) hv hq
     fun a' b' hab' g' hg' ha' hb' hgq ↦ by
       simpa only [← martingaleTransform_apply] using hK hab' hg' ha' hb' hgq
-  simpa only [hg₀ a le_rfl, Pi.zero_apply, map_zero, zero_add] using h
 
 end TauCeti.MartingaleOnCover

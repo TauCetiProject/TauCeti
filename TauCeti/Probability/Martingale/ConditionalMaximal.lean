@@ -103,8 +103,8 @@ theorem rpow_condLExp_le_conditionalMaxPower [ENorm E] (F : Filtration ι m₀) 
   le_iSup (fun j => (μ⁻[fun x => ‖g x‖ₑ ^ δ | F j] ω) ^ (1 / δ)) j
 
 /-- Sampling the filtration along a monotone time map does not increase `M_δ g`. -/
-theorem conditionalMaxPower_comp_le [ENorm E] {κ : Type*} [Preorder κ] (F : Filtration ι m₀)
-    {τ : κ → ι} (hτ : Monotone τ) (δ : ℝ) (g : Ω → E) (ω : Ω) :
+theorem _root_.MeasureTheory.Filtration.conditionalMaxPower_comp_le [ENorm E] {κ : Type*}
+    [Preorder κ] (F : Filtration ι m₀) {τ : κ → ι} (hτ : Monotone τ) (δ : ℝ) (g : Ω → E) (ω : Ω) :
     conditionalMaxPower μ (F.comp hτ) δ g ω ≤ conditionalMaxPower μ F δ g ω := by
   simp only [conditionalMaxPower_apply (F.comp hτ), Filtration.comp_apply]
   exact iSup_le fun k ↦ rpow_condLExp_le_conditionalMaxPower F δ g (τ k) ω

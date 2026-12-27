@@ -38,11 +38,13 @@ with constants `α` and `η = (K / α) ^ q` (`TauCeti.StartedDistributionBound`,
 for a martingale transform enters Burkholder's good-λ method, which compares the maximal function
 of the transform with that of the martingale.
 
-A bound by the terminal value localizes in the same way, for all exponents: if
-`‖∑_{a < k ≤ b} v k (g k - g (k - 1))‖_{p, r} ≤ K ‖g b‖_p` on the finite tests on `[a, b]`, then
-`‖1_A ∑_{j < k ≤ b} v k (f k - f (k - 1))‖_{p, r} ≤ K ‖1_A (f b - f j)‖_p` for `a ≤ j ≤ b` and
-`A` in `ℱ j` (`TauCeti.MartingaleOnCover.eLorentzNorm_indicator_sum_le`). Cotlar's inequality for
-the transform uses this form.
+A bound by the terminal value localizes in the same way, for all exponents `p` and `r`. Suppose that
+`‖∑_{a < k ≤ b} v k (g k - g (k - 1))‖_{p, r} ≤ K ‖g b‖_p` for all martingales on a cover `g` that
+vanish up to time `a`, are constant from time `b` on and have `g b ∈ Lᵖ`. Then
+`‖1_A ∑_{j < k ≤ b} v k (f k - f (k - 1))‖_{p, r} ≤ K ‖1_A (f b - f j)‖_p` for every martingale on a
+cover `f`, `a ≤ j ≤ b` and `A` in `ℱ j` with `1_A (f b - f j) ∈ Lᵖ`
+(`TauCeti.MartingaleOnCover.eLorentzNorm_indicator_sum_le`). Cotlar's inequality for the transform
+uses this form.
 
 ## Implementation notes
 
@@ -133,7 +135,7 @@ theorem sum_indicator_sub_min (v : ℤ → Ω → E →L[𝕜] Y) (f : ℤ → �
 `∑_{a < k ≤ b} v k (g k - g (k - 1))` of all martingales on a cover `g` that vanish up to time `a`,
 are constant from time `b` on and have `g b ∈ Lᵖ` satisfy
 `‖∑_{a < k ≤ b} v k (g k - g (k - 1))‖_{p, r} ≤ K ‖g b‖_p`. Then, for `a ≤ j ≤ b`, every martingale
-on a cover `f` with `f b - f j ∈ Lᵖ` and every `ℱ j`-measurable set `A` satisfy
+on a cover `f` and every `ℱ j`-measurable set `A` with `1_A (f b - f j) ∈ Lᵖ` satisfy
 
 `‖1_A ∑_{j < k ≤ b} v k (f k - f (k - 1))‖_{p, r} ≤ K ‖1_A (f b - f j)‖_p`.
 
@@ -144,8 +146,8 @@ theorem eLorentzNorm_indicator_sum_le {v : ℤ → Ω → E →L[𝕜] Y} {p r K
       (∀ k, b ≤ k → g k = g b) → MemLp (g b) p μ →
       eLorentzNorm (fun ω ↦ ∑ k ∈ Ioc a b, v k ω (g k ω - g (k - 1) ω)) p r μ ≤
         K * eLpNorm (g b) p μ)
-    {f : ℤ → Ω → E} (hf : MartingaleOnCover f ℱ μ) (hfp : MemLp (f b - f j) p μ) {A : Set Ω}
-    (hA : MeasurableSet[ℱ j] A) :
+    {f : ℤ → Ω → E} (hf : MartingaleOnCover f ℱ μ) {A : Set Ω} (hA : MeasurableSet[ℱ j] A)
+    (hfp : MemLp (A.indicator (f b - f j)) p μ) :
     eLorentzNorm (A.indicator fun ω ↦ ∑ k ∈ Ioc j b, v k ω (f k ω - f (k - 1) ω)) p r μ ≤
       K * eLpNorm (A.indicator (f b - f j)) p μ := by
   -- Test the bound on `f` started at time `j` on `A` and stopped at time `b`.
@@ -156,7 +158,7 @@ theorem eLorentzNorm_indicator_sum_le {v : ℤ → Ω → E →L[𝕜] Y} {p r K
     rw [min_eq_left hk, min_eq_left (hk.trans hjb), sub_self, Set.indicator_zero']
   have h := hK (hf.indicator_sub_min hjb hA) (fun k hk ↦ hle k (hk.trans haj))
     (fun k hk ↦ (hge k hk).trans (hge b le_rfl).symm)
-    ((hge b le_rfl).symm ▸ hfp.indicator (ℱ.le j _ hA).nullMeasurableSet)
+    ((hge b le_rfl).symm ▸ hfp)
   rw [hge b le_rfl] at h
   -- The test vanishes up to time `j`, so its transform on `(a, b]` is that on `(j, b]`.
   refine le_of_eq_of_le (congrArg (eLorentzNorm · p r μ) ?_) h

@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Probability.Martingale.ConditionalMaximal
 public import TauCeti.Probability.Martingale.Transform.OperatorField.Path
-import Mathlib.Analysis.Normed.Module.Completion
 import TauCeti.MeasureTheory.Function.Lorentz.Fatou
 import TauCeti.Probability.Martingale.Transform.Cotlar
 import TauCeti.Probability.Martingale.Transform.StartedDistribution
@@ -17,11 +16,13 @@ import TauCeti.Probability.Martingale.Transform.WeakOne.TwoSided
 # Cotlar's inequality for transformed paths of integrable inputs
 
 Let `ℱ` be a filtration indexed by `ℤ` with σ-finite levels and conditional expectations `Eⱼ`, and
-let `u` be an integrable function. A martingale transform with operator-valued coefficients sends
-the martingale `Eⱼ u` to a path `g` with terminal value `t` (`TauCeti.IsTransformPath`), given by
-the ordered limits of its truncations. No finite window is involved: `u` may have infinitely many
-nonzero differences in both directions, its maximal function need not be integrable, and the
-filtration need not generate the ambient σ-algebra.
+let `u` be an integrable function. Let `z` and `v k` be operator-valued coefficients with orbits
+`ω ↦ z ω x` strongly measurable for the tail σ-algebra and `ω ↦ v k ω x` at time `k`. A transformed
+path `g` of the martingale `Eⱼ u` with terminal value `t` (`TauCeti.IsTransformPath`) is given by
+the ordered limits of the truncations of the transform. The existence of these limits is a
+hypothesis on `u`, `z` and `v`; it is not proved here. No finite window is involved: `u` may have
+infinitely many nonzero differences in both directions, its maximal function need not be integrable,
+and the filtration need not generate the ambient σ-algebra.
 
 If the transform is of weak type `(1, 1)` with constant `K` on finite tests, then for `0 < δ < 1`,
 almost everywhere,
@@ -33,9 +34,15 @@ where `M_δ h = supⱼ (Eⱼ ‖h‖ ^ δ) ^ (1 / δ)` is `TauCeti.conditionalMa
 * `TauCeti.IsTransformPath.ae_iSup_eNorm_le_of_weak_one`: this inequality.
 * `TauCeti.IsTransformPath.ae_iSup_eNorm_le_of_weak`: the inequality under a weak `(q, q)` bound on
   finite tests for one `1 ≤ q < ∞`, with `K` replaced by `34 K` when `q > 1`.
-* `TauCeti.IsTransformPath.eLorentzNorm_iSup_le_of_weak_one`: if also `‖t‖_{1, ∞} ≤ K ‖u‖₁`, then
-  `‖supⱼ ‖g j‖‖_{1, ∞} ≤ 48 K ‖u‖₁`. So the maximal transform of integrable functions is of weak
-  type `(1, 1)` with at most `48` times the constant of the terminal transform.
+* `TauCeti.IsTransformPath.eLorentzNorm_indicator_path_sub_le`,
+  `TauCeti.IsTransformPath.eLorentzNorm_indicator_terminal_sub_le`: the localized weak bounds behind
+  both, `‖1_A (g n - g j)‖_{1, ∞} ≤ K ∫_A ‖u - Eⱼ u‖` for `j ≤ n` and
+  `‖1_A (t - g j)‖_{1, ∞} ≤ K ∫_A ‖u - Eⱼ u‖`, for `A` in `ℱ j`. They need no measurability of the
+  coefficients.
+
+The resulting weak type `(1, 1)` bound for the maximal path is
+`TauCeti.IsTransformPath.eLorentzNorm_iSup_le_of_weak_one` in
+`TauCeti.Probability.Martingale.Transform.Maximal.WeakOne.Path`.
 
 ## Implementation notes
 
@@ -44,8 +51,10 @@ Cotlar's inequality needs the localized weak bound `‖1_A (t - g j)‖_{1, ∞}
 `(j, n]`, so the bound on finite tests localizes to
 `‖1_A (g n - g j)‖_{1, ∞} ≤ K ‖1_A (Eₙ u - Eⱼ u)‖₁`, and the right-hand side is at most
 `K ‖1_A (u - Eⱼ u)‖₁` by conditional contraction. Fatou's inequality for weak norms passes to the
-limit `n → ∞`. The path is measurable at each time for the filtration only as a map into the
-completion of the target; as this does not change norms, the target need not be complete.
+limit `n → ∞`. For an incomplete target, the path is shown to be almost everywhere strongly
+measurable at each time for the filtration only as a map into the completion of the target
+(`TauCeti.IsTransformPath.aestronglyMeasurable_coe_path`); as this does not change norms, the target
+need not be complete.
 
 ## References
 
@@ -69,50 +78,66 @@ variable {Ω 𝕜 E Y : Type*} {m : MeasurableSpace Ω} {μ : Measure Ω} {ℱ :
   {z : Ω → E →L[𝕜] Y} {v : ℤ → Ω → E →L[𝕜] Y} {f : ℤ → Ω → E} {g : ℤ → Ω → Y} {t : Ω → Y}
   {u : Ω → E} {K : ℝ≥0}
 
-omit [SigmaFiniteFiltration μ ℱ] in
-/-- The localized weak bound for the increments of a transformed path over `(j, n]`. -/
-private theorem eLorentzNorm_indicator_path_sub_le (h : IsTransformPath μ z v f g t)
-    (hf : MartingaleOnCover f ℱ μ) (hu : Integrable u μ)
-    (hfu : ∀ j, IsRelativeCondExp (ℱ.le j) μ u (f j))
-    (hK : ∀ ⦃a b : ℤ⦄, a ≤ b → ∀ ⦃F : ℤ → Ω → E⦄, MartingaleOnCover F ℱ μ → (∀ k ≤ a, F k = 0) →
-      (∀ k, b ≤ k → F k = F b) → MemLp (F b) 1 μ →
-      eLorentzNorm (fun ω ↦ ∑ k ∈ Ioc a b, v k ω (F k ω - F (k - 1) ω)) 1 ∞ μ ≤
-        K * eLpNorm (F b) 1 μ)
-    {j n : ℤ} (hjn : j ≤ n) {A : Set Ω} (hA : MeasurableSet[ℱ j] A) :
-    eLorentzNorm (A.indicator fun ω ↦ g n ω - g j ω) 1 ∞ μ ≤
-      K * ∫⁻ ω in A, ‖u ω - f j ω‖ₑ ∂μ := by
-  have hfi (i : ℤ) : Integrable (f i) μ := (hfu i).integrable hu
-  have hfp : MemLp (f n - f j) 1 μ := memLp_one_iff_integrable.2 ((hfi n).sub (hfi j))
-  -- `f n - f j` is the conditional expectation of `u - f j` at time `n`.
-  have hrel : IsRelativeCondExp (ℱ.le n) μ (u - f j) (f n - f j) :=
-    (hfu n).sub ((hfi j).sigmaIntegrable.isRelativeCondExp_self
-      ((hf.stronglyAdapted j).mono (ℱ.mono hjn)).aestronglyMeasurable)
-      hu.sigmaIntegrable (hfi j).sigmaIntegrable
-  calc eLorentzNorm (A.indicator fun ω ↦ g n ω - g j ω) 1 ∞ μ
-      = eLorentzNorm (A.indicator fun ω ↦ ∑ k ∈ Ioc j n, v k ω (f k ω - f (k - 1) ω)) 1 ∞ μ :=
-        eLorentzNorm_congr_ae <| h.ae_sub_eq_sum_Ioc.mono fun ω hω ↦ by
-          by_cases hωA : ω ∈ A <;> simp [hωA, hω hjn]
-    _ ≤ K * eLpNorm (A.indicator (f n - f j)) 1 μ :=
-        MartingaleOnCover.eLorentzNorm_indicator_sum_le le_rfl hjn (hK hjn) hf hfp hA
-    _ = K * ∫⁻ ω in A, ‖(f n - f j) ω‖ₑ ∂μ := by
-        rw [eLpNorm_indicator_eq_eLpNorm_restrict (ℱ.le j _ hA).nullMeasurableSet,
-          eLpNorm_one_eq_lintegral_eNorm hfp.aestronglyMeasurable.restrict]
-    _ ≤ K * ∫⁻ ω in A, ‖u ω - f j ω‖ₑ ∂μ :=
-        mul_le_mul_right (hrel.setLIntegral_eNorm_le (ℱ.mono hjn _ hA)
-          ((hu.sub (hfi j)).sigmaIntegrable.restrict _)) _
+/-- **The localized weak bound for the increments of a transformed path.** Let `f` be a family of
+relative conditional expectations of an integrable function `u` on the levels of `ℱ`, and let `g` be
+a transformed path of `f`. For `j ≤ n`, suppose that
+`‖∑_{j < k ≤ n} v k (F k - F (k - 1))‖_{1, ∞} ≤ K ‖F n‖₁` for every martingale on a cover `F` that
+vanishes up to time `j` and is constant from time `n` on, with `F n ∈ L¹`. Then every
+`ℱ j`-measurable set `A` satisfies
 
-/-- The localized weak bound for the distance of a transformed path to its terminal transform. -/
-private theorem eLorentzNorm_indicator_terminal_sub_le (h : IsTransformPath μ z v f g t)
-    (hu : Integrable u μ) (hfu : ∀ j, IsRelativeCondExp (ℱ.le j) μ u (f j))
-    (hK : ∀ ⦃a b : ℤ⦄, a ≤ b → ∀ ⦃F : ℤ → Ω → E⦄, MartingaleOnCover F ℱ μ → (∀ k ≤ a, F k = 0) →
-      (∀ k, b ≤ k → F k = F b) → MemLp (F b) 1 μ →
-      eLorentzNorm (fun ω ↦ ∑ k ∈ Ioc a b, v k ω (F k ω - F (k - 1) ω)) 1 ∞ μ ≤
-        K * eLpNorm (F b) 1 μ)
-    (j : ℤ) {A : Set Ω} (hA : MeasurableSet[ℱ j] A) :
-    eLorentzNorm (A.indicator fun ω ↦ t ω - g j ω) 1 ∞ μ ≤
+`‖1_A (g n - g j)‖_{1, ∞} ≤ K ∫_A ‖u - E[u | ℱ j]‖`. -/
+theorem eLorentzNorm_indicator_path_sub_le (h : IsTransformPath μ z v f g t)
+    (hu : Integrable u μ) (hfu : ∀ j, IsRelativeCondExp (ℱ.le j) μ u (f j)) {j n : ℤ} (hjn : j ≤ n)
+    (hK : ∀ ⦃F : ℤ → Ω → E⦄, MartingaleOnCover F ℱ μ → (∀ k ≤ j, F k = 0) →
+      (∀ k, n ≤ k → F k = F n) → MemLp (F n) 1 μ →
+      eLorentzNorm (fun ω ↦ ∑ k ∈ Ioc j n, v k ω (F k ω - F (k - 1) ω)) 1 ∞ μ ≤
+        K * eLpNorm (F n) 1 μ)
+    {A : Set Ω} (hA : MeasurableSet[ℱ j] A) :
+    eLorentzNorm (A.indicator fun ω ↦ g n ω - g j ω) 1 ∞ μ ≤
       K * ∫⁻ ω in A, ‖u ω - μ[u | ℱ j] ω‖ₑ ∂μ := by
   -- Take the conditional expectations of `u` as the input.
   replace h := h.congr (fun j ↦ (hfu j).ae_eq_condExp hu) (fun _ ↦ .rfl) .rfl
+  have hf := (martingale_condExp u ℱ μ).martingaleOnCover
+  have hAm : NullMeasurableSet A μ := (ℱ.le j _ hA).nullMeasurableSet
+  have hfi (i : ℤ) : Integrable (μ[u | ℱ i]) μ := integrable_condExp
+  have hfp : MemLp (μ[u | ℱ n] - μ[u | ℱ j]) 1 μ :=
+    memLp_one_iff_integrable.2 ((hfi n).sub (hfi j))
+  -- `Eₙ u - Eⱼ u` is the conditional expectation of `u - Eⱼ u` at time `n`.
+  have hrel : IsRelativeCondExp (ℱ.le n) μ (u - μ[u | ℱ j]) (μ[u | ℱ n] - μ[u | ℱ j]) :=
+    hu.isRelativeCondExp_condExp.sub ((hfi j).sigmaIntegrable.isRelativeCondExp_self
+      ((hf.stronglyAdapted j).mono (ℱ.mono hjn)).aestronglyMeasurable)
+      hu.sigmaIntegrable (hfi j).sigmaIntegrable
+  calc eLorentzNorm (A.indicator fun ω ↦ g n ω - g j ω) 1 ∞ μ
+      = eLorentzNorm (A.indicator fun ω ↦
+          ∑ k ∈ Ioc j n, v k ω ((μ[u | ℱ k]) ω - (μ[u | ℱ (k - 1)]) ω)) 1 ∞ μ :=
+        eLorentzNorm_congr_ae <| h.ae_sub_eq_sum_Ioc.mono fun ω hω ↦ by
+          by_cases hωA : ω ∈ A <;> simp [hωA, hω hjn]
+    _ ≤ K * eLpNorm (A.indicator (μ[u | ℱ n] - μ[u | ℱ j])) 1 μ :=
+        MartingaleOnCover.eLorentzNorm_indicator_sum_le le_rfl hjn hK hf hA (hfp.indicator hAm)
+    _ = K * ∫⁻ ω in A, ‖(μ[u | ℱ n] - μ[u | ℱ j]) ω‖ₑ ∂μ := by
+        rw [eLpNorm_indicator_eq_eLpNorm_restrict hAm,
+          eLpNorm_one_eq_lintegral_eNorm hfp.aestronglyMeasurable.restrict]
+    _ ≤ K * ∫⁻ ω in A, ‖u ω - μ[u | ℱ j] ω‖ₑ ∂μ :=
+        mul_le_mul_right (hrel.setLIntegral_eNorm_le (ℱ.mono hjn _ hA)
+          ((hu.sub (hfi j)).sigmaIntegrable.restrict _)) _
+
+/-- **The localized weak bound for the distance of a transformed path to its terminal transform.**
+Let `f` be a family of relative conditional expectations of an integrable function `u` on the levels
+of `ℱ`, and let `g` be a transformed path of `f` with terminal transform `t`. Suppose that
+`‖∑_{j < k ≤ b} v k (F k - F (k - 1))‖_{1, ∞} ≤ K ‖F b‖₁` for all `b ≥ j` and every martingale on a
+cover `F` that vanishes up to time `j` and is constant from time `b` on, with `F b ∈ L¹`. Then every
+`ℱ j`-measurable set `A` satisfies
+
+`‖1_A (t - g j)‖_{1, ∞} ≤ K ∫_A ‖u - E[u | ℱ j]‖`. -/
+theorem eLorentzNorm_indicator_terminal_sub_le (h : IsTransformPath μ z v f g t)
+    (hu : Integrable u μ) (hfu : ∀ j, IsRelativeCondExp (ℱ.le j) μ u (f j)) {j : ℤ}
+    (hK : ∀ ⦃b : ℤ⦄, j ≤ b → ∀ ⦃F : ℤ → Ω → E⦄, MartingaleOnCover F ℱ μ → (∀ k ≤ j, F k = 0) →
+      (∀ k, b ≤ k → F k = F b) → MemLp (F b) 1 μ →
+      eLorentzNorm (fun ω ↦ ∑ k ∈ Ioc j b, v k ω (F k ω - F (k - 1) ω)) 1 ∞ μ ≤
+        K * eLpNorm (F b) 1 μ)
+    {A : Set Ω} (hA : MeasurableSet[ℱ j] A) :
+    eLorentzNorm (A.indicator fun ω ↦ t ω - g j ω) 1 ∞ μ ≤
+      K * ∫⁻ ω in A, ‖u ω - μ[u | ℱ j] ω‖ₑ ∂μ := by
   have hAm : NullMeasurableSet A μ := (ℱ.le j _ hA).nullMeasurableSet
   have hm : AEStronglyMeasurable (A.indicator fun ω ↦ t ω - g j ω) μ :=
     (h.aestronglyMeasurable_terminal.sub (h.aestronglyMeasurable_path j)).indicator₀ hAm
@@ -128,24 +153,10 @@ private theorem eLorentzNorm_indicator_terminal_sub_le (h : IsTransformPath μ z
     · simpa only [Set.indicator_of_notMem hω] using tendsto_const_nhds
   have hF := eLorentzNorm_top_le_of_ae_le_liminf (r := 1) one_pos hm.eNorm hlim
     (C := K * ∫⁻ ω in A, ‖u ω - μ[u | ℱ j] ω‖ₑ ∂μ) fun n ↦ by
+      have hjn : j ≤ j + n := by omega
       rw [ENNReal.ofReal_one, eLorentzNorm_eNorm (hmn n)]
-      exact h.eLorentzNorm_indicator_path_sub_le (martingale_condExp u ℱ μ).martingaleOnCover hu
-        (fun _ ↦ hu.isRelativeCondExp_condExp) hK (by omega) hA
+      exact h.eLorentzNorm_indicator_path_sub_le hu hfu hjn (hK hjn) hA
   rwa [ENNReal.ofReal_one, eLorentzNorm_eNorm hm] at hF
-
-/-- In the completion of the target, a transformed path of the relative conditional expectations of
-an integrable function is almost everywhere strongly measurable at each time with respect to the
-filtration. -/
-private theorem aestronglyMeasurable_coe_path (h : IsTransformPath μ z v f g t)
-    (hu : Integrable u μ) (hfu : ∀ j, IsRelativeCondExp (ℱ.le j) μ u (f j))
-    (hz : ∀ x, StronglyMeasurable[⨅ j, ℱ j] fun ω ↦ z ω x)
-    (hv : ∀ k x, StronglyMeasurable[ℱ k] fun ω ↦ v k ω x) (j : ℤ) :
-    AEStronglyMeasurable[ℱ j] (fun ω ↦ (g j ω : Completion Y)) μ :=
-  ((h.congr (fun j ↦ (hfu j).ae_eq_condExp hu) (fun _ ↦ .rfl) .rfl).clm_comp
-    (toComplL : Y →L[𝕜] Completion Y)).aestronglyMeasurable_filtration
-      (martingale_condExp u ℱ μ).stronglyAdapted
-      (fun x ↦ (continuous_coe Y).comp_stronglyMeasurable (hz x))
-      (fun k x ↦ (continuous_coe Y).comp_stronglyMeasurable (hv k x)) j
 
 /-- The localized weak bound for the distance of a transformed path to its terminal transform, in
 the completion of the target. -/
@@ -165,7 +176,7 @@ private theorem eLorentzNorm_indicator_coe_terminal_sub_le (h : IsTransformPath 
     ((((continuous_coe Y).comp_aestronglyMeasurable ht).sub
       ((continuous_coe Y).comp_aestronglyMeasurable hg)).indicator₀ hAm)
     ((ht.sub hg).indicator₀ hAm) (.of_forall fun ω ↦ ?_)).trans_le
-      (h.eLorentzNorm_indicator_terminal_sub_le hu hfu hK j hA)
+      (h.eLorentzNorm_indicator_terminal_sub_le hu hfu (fun _ hjb ↦ hK hjb) hA)
   by_cases hω : ω ∈ A
   · simp only [Set.indicator_of_mem hω, Pi.sub_apply, ← Completion.coe_sub, eNorm_coe]
   · simp only [Set.indicator_of_notMem hω, eNorm_zero]
@@ -193,25 +204,8 @@ theorem ae_iSup_eNorm_le_of_weak_one (h : IsTransformPath μ z v f g t)
   simpa only [conditionalMaxPower_apply, eNorm_coe] using
     ae_iSup_eNorm_le_conditionalMaxPower_add_conditionalMaxPower_one hδ hδ1
       ((continuous_coe Y).comp_aestronglyMeasurable h.aestronglyMeasurable_terminal)
-      (h.aestronglyMeasurable_coe_path hu hfu hz hv) u K
+      (h.aestronglyMeasurable_coe_path (fun k ↦ (hfu k).aestronglyMeasurable) hz hv) u K
       fun j _ hA _ ↦ h.eLorentzNorm_indicator_coe_terminal_sub_le hu hfu hK j hA
-
-/-- **Weak type `(1, 1)` of the maximal transform of integrable functions.** Under the hypotheses
-of `TauCeti.IsTransformPath.ae_iSup_eNorm_le_of_weak_one`, if the terminal transform satisfies
-`‖t‖_{1, ∞} ≤ K ‖u‖₁`, then the maximal transform satisfies `‖supⱼ ‖g j‖‖_{1, ∞} ≤ 48 K ‖u‖₁`. -/
-theorem eLorentzNorm_iSup_le_of_weak_one (h : IsTransformPath μ z v f g t)
-    (hu : Integrable u μ) (hfu : ∀ j, IsRelativeCondExp (ℱ.le j) μ u (f j))
-    (hz : ∀ x, StronglyMeasurable[⨅ j, ℱ j] fun ω ↦ z ω x)
-    (hv : ∀ k x, StronglyMeasurable[ℱ k] fun ω ↦ v k ω x)
-    (hK : ∀ ⦃a b : ℤ⦄, a ≤ b → ∀ ⦃F : ℤ → Ω → E⦄, MartingaleOnCover F ℱ μ → (∀ k ≤ a, F k = 0) →
-      (∀ k, b ≤ k → F k = F b) → MemLp (F b) 1 μ →
-      eLorentzNorm (fun ω ↦ ∑ k ∈ Ioc a b, v k ω (F k ω - F (k - 1) ω)) 1 ∞ μ ≤
-        K * eLpNorm (F b) 1 μ)
-    (ht : eLorentzNorm t 1 ∞ μ ≤ K * eLpNorm u 1 μ) :
-    eLorentzNorm (fun ω ↦ ⨆ j, ‖g j ω‖ₑ) 1 ∞ μ ≤ 48 * K * eLpNorm u 1 μ :=
-  eLorentzNorm_le_mul_eLpNorm_of_ae_le_conditionalMaxPower
-    (.iSup fun j ↦ (h.aestronglyMeasurable_path j).eNorm) ht fun _ hδ hδ1 ↦
-      h.ae_iSup_eNorm_le_of_weak_one hu hfu hz hv hK hδ hδ1
 
 end NormedField
 
@@ -248,12 +242,10 @@ theorem ae_iSup_eNorm_le_of_weak (h : IsTransformPath μ z v f g t) (hu : Integr
   refine h.ae_iSup_eNorm_le_of_weak_one hu hfu hz
     (fun k x ↦ (hv k x).mono (ℱ.mono (sub_le_self k zero_le_one)))
     (fun a b hab F hF hF₀ _ hFb ↦ ?_) hδ hδ1
-  -- A test vanishing up to time `a` has initial term `z (F a) = 0`.
-  have h := hF.eLorentzNorm_transform_le_ite hab (fun j hj ↦ by rw [hF₀ j hj, hF₀ a le_rfl])
+  exact hF.eLorentzNorm_sum_le_ite_of_ae_eq_zero hab (fun j hj ↦ .of_eq (hF₀ j hj))
     (memLp_one_iff_integrable.1 hFb)
     (fun x ↦ ((hz x).mono (iInf_le_of_le a (ℱ.le a))).aestronglyMeasurable) hv hq
     fun a' b' hab' F' hF' ha' hb' hFq ↦ by
       simpa only [← martingaleTransform_apply] using hK hab' hF' ha' hb' hFq
-  simpa only [hF₀ a le_rfl, Pi.zero_apply, map_zero, zero_add] using h
 
 end TauCeti.IsTransformPath

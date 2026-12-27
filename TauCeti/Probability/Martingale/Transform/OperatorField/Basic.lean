@@ -8,6 +8,7 @@ module
 public import Mathlib.Probability.Process.Filtration
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 import Mathlib.MeasureTheory.Function.LpSeminorm.TriangleInequality
+import TauCeti.Algebra.BigOperators.Intervals
 import TauCeti.Data.Int.Interval
 import TauCeti.MeasureTheory.Function.LpSeminorm.OperatorField.Apply
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.OperatorField
@@ -135,8 +136,8 @@ theorem martingaleTransform_sub_eq_sum_Ioc {j : ℤ} (haj : a ≤ j) (hjb : j �
     (ω : Ω) :
     martingaleTransform z v a f b ω - martingaleTransform z v a f j ω =
       ∑ k ∈ Ioc j b, v k ω (f k ω - f (k - 1) ω) := by
-  rw [martingaleTransform_apply, martingaleTransform_apply, ← Ioc_union_Ioc_eq_Ioc haj hjb,
-    sum_union (Ioc_disjoint_Ioc_of_le le_rfl), add_sub_add_left_eq_sub, add_sub_cancel_left]
+  rw [martingaleTransform_apply, martingaleTransform_apply, ← sum_Ioc_add_sum_Ioc _ haj hjb,
+    add_sub_add_left_eq_sub, add_sub_cancel_left]
 
 section Linear
 

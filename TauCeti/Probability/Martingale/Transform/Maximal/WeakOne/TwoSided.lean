@@ -9,6 +9,7 @@ public import TauCeti.MeasureTheory.Function.Lorentz
 public import TauCeti.Probability.Martingale.OnCover
 import TauCeti.Probability.Martingale.Transform.Cotlar
 import TauCeti.Probability.Martingale.Transform.Cotlar.Window
+import TauCeti.Probability.Martingale.Transform.OperatorField.Variation
 import TauCeti.Probability.Martingale.Transform.WeakOne.TwoSided
 
 /-!
@@ -54,13 +55,15 @@ Veraar and Weis on finite tests.
 
 The estimate follows from Cotlar's inequality for the truncations,
 `TauCeti.MartingaleOnCover.ae_iSup_eNorm_martingaleTransform_le_of_weak_one`, which needs the weak
-bound on the tests vanishing up to time `a`, and from Doob's inequalities for its right-hand side,
-`TauCeti.eLorentzNorm_le_mul_eLpNorm_of_ae_le_conditionalMaxPower`, which need the weak bound for
-`f` itself. The coefficient `z` need only be measurable at time `a`, not for the tail σ-algebra.
+bound on the tests vanishing up to time `a`, and from Doob's inequalities for its right-hand side at
+`δ = 1 / 2`, `AEMeasurable.eLorentzNorm_le_mul_eLpNorm_of_ae_le_conditionalMaxPower`, which need the
+weak bound for `f` itself. The coefficient `z` need only be measurable at time `a`, not for the tail
+σ-algebra.
 
-Under a weak `(q, q)` bound, both weak `(1, 1)` hypotheses come from
-`TauCeti.MartingaleOnCover.eLorentzNorm_transform_le_ite`, with constant `K` for `q = 1` and `34 K`,
-by Gundy's decomposition, for `q > 1`.
+Under a weak `(q, q)` bound, the weak `(1, 1)` hypotheses come from
+`TauCeti.MartingaleOnCover.eLorentzNorm_transform_le_ite` for `f` and from
+`TauCeti.MartingaleOnCover.eLorentzNorm_sum_le_ite_of_ae_eq_zero` for the tests, with constant `K`
+for `q = 1` and `34 K`, by Gundy's decomposition, for `q > 1`.
 
 ## References
 
@@ -110,13 +113,18 @@ theorem eLorentzNorm_iSup_transform_le_of_weak_one {f : ℤ → Ω → E}
         (fun ω ↦ ⨆ j ≤ b, ‖z ω (f a ω) + ∑ k ∈ Ioc a j, v k ω (f k ω - f (k - 1) ω)‖ₑ)
         1 ∞ μ ≤ 48 * K * eLpNorm (f b) 1 μ := by
   simp only [← martingaleTransform_apply] at hKf ⊢
-  refine eLorentzNorm_le_mul_eLpNorm_of_ae_le_conditionalMaxPower ?_ hKf fun _ hδ hδ1 ↦
-    hf.ae_iSup_eNorm_martingaleTransform_le_of_weak_one hab hfb hz hv hK hδ hδ1
-  rw [iSup_le_eNorm_martingaleTransform_eq_iSup_Icc hab f]
-  refine .biSup _ (Icc a b).countable_toSet fun j hj ↦ ?_
-  have hj := mem_Icc.1 hj
-  exact ((stronglyMeasurable_martingaleTransform (fun k _ ↦ hf.stronglyAdapted k) hj.1 hz
-    fun k hk ↦ hv k (Ioc_subset_Ioc_right hj.2 hk)).mono (ℱ.le j)).aestronglyMeasurable.eNorm
+  have hfm (k : ℤ) : AEStronglyMeasurable (f k) μ :=
+    ((hf.stronglyAdapted k).mono (ℱ.le k)).aestronglyMeasurable
+  have hS : AEMeasurable (fun ω ↦ ⨆ j ≤ b, ‖martingaleTransform z v a f j ω‖ₑ) μ := by
+    rw [iSup_le_eNorm_martingaleTransform_eq_iSup_Icc hab f]
+    exact (aestronglyMeasurable_iSup_eNorm_martingaleTransform (hfm a) (fun k _ ↦ hfm k)
+      (fun x ↦ ((hz x).mono (ℱ.le a)).aestronglyMeasurable)
+      fun k hk x ↦ ((hv k hk x).mono (ℱ.le k)).aestronglyMeasurable).aemeasurable
+  refine hS.eLorentzNorm_le_mul_eLpNorm_of_ae_le_conditionalMaxPower (F := ℱ) hKf ?_
+  filter_upwards [hf.ae_iSup_eNorm_martingaleTransform_le_of_weak_one hab hfb hz hv hK
+    (δ := 1 / 2) (by norm_num) (by norm_num)] with ω hω
+  norm_num at hω ⊢
+  exact hω
 
 /-- **Weak type `(1, 1)` of the maximal truncation from a weak `(q, q)` bound on a window of
 `ℤ`.** Let `ℱ` be a filtration indexed by `ℤ` with σ-finite levels, let `f` be a martingale on a
@@ -146,15 +154,12 @@ theorem eLorentzNorm_iSup_transform_le {f : ℤ → Ω → E} (hf : MartingaleOn
         1 ∞ μ ≤ (if q = 1 then 48 else 1632) * K * eLpNorm (f b) 1 μ := by
   have hvk (k : ℤ) (_ : k ∈ Ioc a b) (x : E) : StronglyMeasurable[ℱ k] fun ω ↦ v k ω x :=
     (hv k x).mono (ℱ.mono (sub_le_self k zero_le_one))
-  -- The weak `(1, 1)` bound on every martingale on a cover that is a.e. constant up to time `a`; a
-  -- test vanishing up to time `a` has initial term `z (g a) = 0`.
-  have hT ⦃g : ℤ → Ω → E⦄ (hg : MartingaleOnCover g ℱ μ) (hga : ∀ j ≤ a, g j =ᵐ[μ] g a)
-      (hgb : Integrable (g b) μ) := eLorentzNorm_transform_le_ite hg hab hga hgb
-    (fun x ↦ ((hz x).mono (ℱ.le a)).aestronglyMeasurable) hv hq hK
-  refine (eLorentzNorm_iSup_transform_le_of_weak_one hf hab hfb hz hvk (hT hf hfa hfb)
-    fun g hg hg₀ _ hgi ↦ ?_).trans_eq ?_
-  · have h := hT hg (fun j hj ↦ by rw [hg₀ j hj, hg₀ a le_rfl]) hgi
-    simpa only [hg₀ a le_rfl, Pi.zero_apply, map_zero, zero_add] using h
-  · split_ifs <;> push_cast <;> ring
+  have hzm (x : E) : AEStronglyMeasurable (fun ω ↦ z ω x) μ :=
+    ((hz x).mono (ℱ.le a)).aestronglyMeasurable
+  refine (eLorentzNorm_iSup_transform_le_of_weak_one hf hab hfb hz hvk
+    (hf.eLorentzNorm_transform_le_ite hab hfa hfb hzm hv hq hK) fun g hg hg₀ _ hgi ↦
+      hg.eLorentzNorm_sum_le_ite_of_ae_eq_zero hab (fun j hj ↦ .of_eq (hg₀ j hj)) hgi hzm hv hq
+        hK).trans_eq ?_
+  split_ifs <;> push_cast <;> ring
 
 end TauCeti.MartingaleOnCover
