@@ -5,9 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Homology.DerivedCategory.Ext.ExactSequences
+public import Mathlib.Algebra.Homology.DerivedCategory.Ext.ExtClass
 public import TauCeti.AlgebraicGeometry.AffineGroupScheme.FlatCohomology
 import Mathlib.RingTheory.Finiteness.ModuleFinitePresentation
+import TauCeti.Algebra.Homology.Ext.CovariantSequence
 import TauCeti.CategoryTheory.Sites.ShortExact
 
 /-!
@@ -230,10 +231,13 @@ noncomputable def flatCohomologyδ (n₀ n₁ : ℕ) (h : n₀ + 1 = n₁) :
     flatCohomology G'' n₀ ⟶ flatCohomology G' n₁ where
   app := flatCohomologyδApp hS n₀ n₁ h
   naturality A B φ := by
+    subst h
     refine AddCommGrpCat.ext fun x ↦ ?_
     rw [ConcreteCategory.comp_apply, ConcreteCategory.comp_apply, flatCohomologyδApp_apply,
       flatCohomology_map_apply, flatCohomology_map_apply, flatCohomologyδApp_apply]
-    exact Abelian.Ext.comp_assoc _ _ _ (zero_add n₀) h (by lia)
+    exact ((hS.isHom_precomp_extCovariantLongExactSeq
+      ((uliftFreeYonedaSheafFunctor.{u + 1} (CommAlgCat.fppfTopology R)).map φ.op)).comm_delta_apply
+        n₀ x).symm
 
 /-- The connecting homomorphism postcomposes with the extension class. -/
 lemma flatCohomologyδ_app_apply (n₀ n₁ : ℕ) (h : n₀ + 1 = n₁) (A : CommAlgCat.{u} R)
@@ -257,30 +261,29 @@ include hS in
 theorem exact_flatCohomologyMap (n : ℕ) (A : CommAlgCat.{u} R) :
     Function.Exact ((flatCohomologyMap f n).app A) ((flatCohomologyMap g n).app A) := by
   rw [flatCohomologyMap_app_eq_ofHom, flatCohomologyMap_app_eq_ofHom]
-  exact (ShortComplex.ab_exact_iff_function_exact _).1
-    (Abelian.Ext.covariant_sequence_exact₂' _ hS n)
+  exact (hS.extCovariantLongExactSeq _).exact_f_g n
 
 /-- **Exactness at `Hⁿ_fppf(A, G'')`**: the sequence
 `Hⁿ_fppf(A, G) → Hⁿ_fppf(A, G'') → Hⁿ⁺¹_fppf(A, G')` is exact. -/
 theorem exact_flatCohomologyMap_flatCohomologyδ (n₀ n₁ : ℕ) (h : n₀ + 1 = n₁)
     (A : CommAlgCat.{u} R) :
     Function.Exact ((flatCohomologyMap g n₀).app A) ((flatCohomologyδ hS n₀ n₁ h).app A) := by
+  subst h
   rw [flatCohomologyMap_app_eq_ofHom]
   -- The component of `flatCohomologyδ` at `A` is `flatCohomologyδApp`, which is by definition
-  -- postcomposition with the extension class.
-  exact (ShortComplex.ab_exact_iff_function_exact _).1
-    (Abelian.Ext.covariant_sequence_exact₃' _ hS n₀ n₁ h)
+  -- postcomposition with the extension class, the connecting map of `extCovariantLongExactSeq`.
+  exact (hS.extCovariantLongExactSeq _).exact_g_delta n₀
 
 /-- **Exactness at `Hⁿ⁺¹_fppf(A, G')`**: the sequence
 `Hⁿ_fppf(A, G'') → Hⁿ⁺¹_fppf(A, G') → Hⁿ⁺¹_fppf(A, G)` is exact. -/
 theorem exact_flatCohomologyδ_flatCohomologyMap (n₀ n₁ : ℕ) (h : n₀ + 1 = n₁)
     (A : CommAlgCat.{u} R) :
     Function.Exact ((flatCohomologyδ hS n₀ n₁ h).app A) ((flatCohomologyMap f n₁).app A) := by
+  subst h
   rw [flatCohomologyMap_app_eq_ofHom]
   -- The component of `flatCohomologyδ` at `A` is `flatCohomologyδApp`, which is by definition
-  -- postcomposition with the extension class.
-  exact (ShortComplex.ab_exact_iff_function_exact _).1
-    (Abelian.Ext.covariant_sequence_exact₁' _ hS n₀ n₁ h)
+  -- postcomposition with the extension class, the connecting map of `extCovariantLongExactSeq`.
+  exact (hS.extCovariantLongExactSeq _).exact_delta_f n₀
 
 /-- **The degree-zero part of the long exact sequence, on points.** The sequence
 `G(A) → G''(A) → H¹_fppf(A, G')` is exact, where the second map is the connecting homomorphism
