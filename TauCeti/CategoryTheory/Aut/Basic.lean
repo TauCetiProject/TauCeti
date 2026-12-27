@@ -9,6 +9,8 @@ public import Mathlib.CategoryTheory.Conj
 public import Mathlib.CategoryTheory.Endomorphism
 public import Mathlib.SetTheory.Cardinal.Finite
 
+import Mathlib.GroupTheory.GroupAction.FixedPoints
+
 /-!
 # Automorphisms in a category
 
@@ -54,12 +56,9 @@ theorem comp_pow_hom_of_comp (γ : Aut X) (F : ι → (Y ⟶ X)) (s : ι → ι)
 integer powers. -/
 theorem zpow_asIso_hom_comp_eq (γ : Aut X) {q : X ⟶ Y} (h : γ.asIso.hom ≫ q = q) (n : ℤ) :
     (γ ^ n).asIso.hom ≫ q = q := by
-  induction n using Int.induction_on with
-  | zero => simp
-  | succ n ih => rw [zpow_add_one, mul_asIso, Iso.trans_hom, Category.assoc, ih, h]
-  | pred n ih =>
-    rw [zpow_sub_one, mul_asIso, Iso.trans_hom, Category.assoc, ih, inv_asIso, Iso.symm_hom,
-      Iso.inv_comp_eq, h]
+  -- `(Aut X)ᵐᵒᵖ` acts on `X ⟶ Y` by precomposition; by definition, `h` says that `γ` fixes `q`
+  let _ : MulAction (Aut X)ᵐᵒᵖ (X ⟶ Y) := MulAction.compHom _ (MonoidHom.op (toEnd (X := X)))
+  exact MulAction.mem_fixedBy_zpow (g := MulOpposite.op γ) (a := q) h n
 
 /-- Two automorphisms are equal when their underlying morphisms are. -/
 theorem ext_asIso_hom {a b : Aut X} (h : a.asIso.hom = b.asIso.hom) : a = b :=

@@ -182,6 +182,14 @@ theorem lift_uniq (H : Set.range g.base ⊆ Set.range f.base) (l : Y ⟶ X) (hl 
 
 end Lift
 
+/-- A morphism `f` that is surjective on points is an isomorphism if `f ≫ g` is an open immersion
+for some monomorphism `g`. -/
+theorem isIso_of_surjective_of_comp (f : X ⟶ Y) (g : Y ⟶ Z) [Mono g] [IsOpenImmersion (f ≫ g)]
+    (hf : Function.Surjective f.base) : IsIso f := by
+  have e : Set.range g.base ⊆ Set.range (f ≫ g).base := by
+    rw [show ⇑(f ≫ g).base = g.base ∘ f.base from funext (comp_base_apply f g), hf.range_comp]
+  exact ⟨lift (f ≫ g) g e, by rw [← cancel_mono (f ≫ g)]; simp, by rw [← cancel_mono g]; simp⟩
+
 section IsoOfRangeEq
 
 variable (f : X ⟶ Z) (g : Y ⟶ Z) [IsOpenImmersion f] [IsOpenImmersion g]
@@ -202,15 +210,6 @@ theorem isoOfRangeEq_hom_comp : (isoOfRangeEq f g e).hom ≫ g = f :=
 @[reassoc (attr := simp)]
 theorem isoOfRangeEq_inv_comp : (isoOfRangeEq f g e).inv ≫ f = g :=
   lift_fac f g e.ge
-
-/-- A morphism `f` that is surjective on points is an isomorphism if `g` and `f ≫ g` are open
-immersions for some `g`. -/
-theorem isIso_of_surjective_of_comp (f : X ⟶ Y) (g : Y ⟶ Z) [IsOpenImmersion g]
-    [IsOpenImmersion (f ≫ g)] (hf : Function.Surjective f.base) : IsIso f := by
-  have e : Set.range (f ≫ g).base = Set.range g.base := by
-    rw [show ⇑(f ≫ g).base = g.base ∘ f.base from funext (comp_base_apply f g), hf.range_comp]
-  have h : f = (isoOfRangeEq (f ≫ g) g e).hom := by rw [← cancel_mono g, isoOfRangeEq_hom_comp]
-  exact h ▸ Iso.isIso_hom _
 
 end IsoOfRangeEq
 

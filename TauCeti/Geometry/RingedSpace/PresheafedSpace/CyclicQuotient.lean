@@ -45,8 +45,8 @@ powers can be taken in the form in which they are known in an application.
   orbits of `φ`.
 * `AlgebraicGeometry.PresheafedSpace.isOpenQuotientMap_base_of_isColimit`: `q` is an open quotient
   map.
-* `AlgebraicGeometry.PresheafedSpace.injOn_base_of_isWanderingOpen`: `q` is injective on a
-  wandering open.
+* `AlgebraicGeometry.PresheafedSpace.injOn_base_of_disjoint_preimage_zpow`: `q` is injective on a
+  set disjoint from its translates by the nonzero powers of `φ`, for instance a wandering open.
 * `AlgebraicGeometry.PresheafedSpace.isIso_appLE_of_isWanderingOpen`: over the image of a wandering
   open `V`, the sections of `𝒪_Z` are the sections of `𝒪_X` over `V`.
 * `AlgebraicGeometry.PresheafedSpace.isOpenImmersion_ofRestrict_comp_of_isWanderingOpen`: wandering
@@ -115,24 +115,23 @@ theorem isOpenQuotientMap_base_of_isColimit : IsOpenQuotientMap q.base := by
   simp only [base_eq_base_iff_of_isColimit hq he, MulAction.mem_orbit_zpowers_iff,
     Homeomorph.smul_def]
 
-/-- The projection to the quotient is injective on a wandering open. -/
-theorem injOn_base_of_isWanderingOpen {V : Set X} (hV : IsWanderingOpen e V) :
-    Set.InjOn q.base V := by
+/-- The projection to the quotient is injective on a set, open or not, that is disjoint from its
+translates by the nonzero powers of `φ`. -/
+theorem injOn_base_of_disjoint_preimage_zpow {V : Set X}
+    (hV : ∀ k : ℤ, k ≠ 0 → Disjoint (⇑(e ^ k) ⁻¹' V) V) : Set.InjOn q.base V := by
   intro x hx y hy hxy
   obtain ⟨n, rfl⟩ := (base_eq_base_iff_of_isColimit hq he).mp hxy
-  by_contra hn
-  have hn0 : n ≠ 0 := by
-    rintro rfl
-    exact hn rfl
-  exact Set.disjoint_left.mp
-    ((e.isWanderingOpen_iff_forall_disjoint_preimage_zpow.mp hV).2 n hn0) hx hy
+  rcases eq_or_ne n 0 with rfl | hn
+  · simp
+  · exact (Set.disjoint_left.mp (hV n hn) hx hy).elim
 
 /-- A wandering open embeds as an open subspace of the quotient. -/
 private theorem isOpenEmbedding_ofRestrict_comp_base {V : Opens X} (hV : IsWanderingOpen e V) :
     IsOpenEmbedding (X.ofRestrict V.isOpenEmbedding ≫ q).base :=
   (isOpenQuotientMap_base_of_isColimit hq he).isOpenMap.isOpenEmbedding_domRestrict
     (isOpenQuotientMap_base_of_isColimit hq he).continuous.continuousOn V.isOpen
-    (injOn_base_of_isWanderingOpen hq he hV)
+    (injOn_base_of_disjoint_preimage_zpow hq he
+      (e.isWanderingOpen_iff_forall_disjoint_preimage_zpow.mp hV).2)
 
 end Points
 

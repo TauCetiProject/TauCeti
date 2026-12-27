@@ -144,10 +144,7 @@ def ramifiedSpaFrobeniusIso : ramifiedSpaPreAdicSpace P hI ≅ ramifiedSpaPreAdi
     (fun _ _ ↦ Subring.mem_top _)
     ((RamifiedWittVector.frobeniusEquiv (π := π) hπ hR).symm : W R ≃ₐ[O] W R).toRingHom
     (continuous_frobeniusEquiv_symm hI hπ hR)
-    (fun a ↦ (congrArg _ (frobeniusEquiv_apply hπ hR a).symm).trans
-      ((RamifiedWittVector.frobeniusEquiv hπ hR).symm_apply_apply a))
-    (fun b ↦ (frobeniusEquiv_apply hπ hR _).symm.trans
-      ((RamifiedWittVector.frobeniusEquiv hπ hR).apply_symm_apply b))
+    (frobeniusEquiv_symm_apply_frobenius hπ hR) (frobenius_frobeniusEquiv_symm_apply hπ hR)
     (fun _ _ ↦ Subring.mem_top _) _ _ le_top le_top
 
 /-- On points, Frobenius of `Spa(W_π(R), W_π(R))` is pullback along Frobenius of `W_π(R)`. -/
@@ -170,10 +167,8 @@ theorem ramifiedSpaFrobeniusIso_hom_toHom :
           (continuous_frobenius hI) (fun _ _ ↦ Subring.mem_top _)
           ((RamifiedWittVector.frobeniusEquiv (π := π) hπ hR).symm : W R ≃ₐ[O] W R).toRingHom
           (continuous_frobeniusEquiv_symm hI hπ hR)
-          (fun a ↦ (congrArg _ (frobeniusEquiv_apply hπ hR a).symm).trans
-            ((RamifiedWittVector.frobeniusEquiv hπ hR).symm_apply_apply a))
-          (fun b ↦ (frobeniusEquiv_apply hπ hR _).symm.trans
-            ((RamifiedWittVector.frobeniusEquiv hπ hR).apply_symm_apply b))
+          (frobeniusEquiv_symm_apply_frobenius hπ hR)
+          (frobenius_frobeniusEquiv_symm_apply hπ hR)
           (fun _ _ ↦ Subring.mem_top _)).hom } :
         (ramifiedSpaPreAdicSpace P hI).toPresheafedSpace ⟶
           (ramifiedSpaPreAdicSpace P hI).toPresheafedSpace) :=
