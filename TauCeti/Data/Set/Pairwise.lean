@@ -22,6 +22,9 @@ public import Mathlib.Data.Set.Pairwise.Basic
   sequence of pairwise disjoint sets with `Q`.
 * `Set.PairwiseDisjoint.bijOn`: choosing in each of a family of pairwise disjoint sets the only
   point of `A` it contains gives a bijection onto `A`, when the family covers `A`.
+* `Set.PairwiseDisjoint.subset_of_forall_exists_le`: a family of pairwise disjoint nonempty sets is
+  contained in every family with the property that each member of either family lies in a member of
+  the other. So two such families are equal.
 -/
 
 public section
@@ -58,6 +61,18 @@ theorem exists_pairwise_disjoint_of_forall_exists_diff {P Q : Set α → Prop} {
   have hx : x ∈ (U (m + 1)).val := hU (Nat.succ_le_of_lt hmn) (hSv _ _ hxn)
   rw [hsucc] at hx
   exact hx.2 hxm
+
+/-- A set `s` of pairwise disjoint elements other than `⊥`, such as the parts of a partition, is
+contained in every set `t` with the property that each element of either set lies below an element
+of the other. -/
+theorem PairwiseDisjoint.subset_of_forall_exists_le {α : Type*} [PartialOrder α] [OrderBot α]
+    {s t : Set α} (hs : s.PairwiseDisjoint id) (hbot : ⊥ ∉ s) (hst : ∀ a ∈ s, ∃ b ∈ t, a ≤ b)
+    (hts : ∀ b ∈ t, ∃ a ∈ s, b ≤ a) : s ⊆ t := fun a ha ↦ by
+  obtain ⟨b, hb, hab⟩ := hst a ha
+  obtain ⟨a', ha', hba'⟩ := hts b hb
+  obtain rfl := hs.elim ha ha' fun hd ↦
+    ne_of_mem_of_not_mem ha hbot (le_bot_iff.1 (hd le_rfl (hab.trans hba')))
+  rwa [hab.antisymm hba']
 
 /-- **Representatives of a disjoint cover.** Let the pairwise disjoint sets `U x`, `x ∈ Z`, cover
 `A`, and let `φ x` be the only point of `A` in `U x`. Then `φ` is a bijection from `Z` onto

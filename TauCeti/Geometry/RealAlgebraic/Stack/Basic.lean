@@ -45,6 +45,8 @@ cells `TauCeti.stackCells` of the stack in the ambient space.
   sectors partition the cylinder.
 * `TauCeti.sectionSet_nonempty`, `TauCeti.sectorSet_nonempty`: over a nonempty base, every section
   and every sector of a strictly ordered stack is nonempty.
+* `TauCeti.sectorSet_succ_nonempty`: if the values have no upper bound but possibly a least element,
+  this still holds for every sector but the lowest.
 * `TauCeti.sectorSet_castSucc_succ_eq_image`, `TauCeti.sectorSet_zero_eq_image`,
   `TauCeti.sectorSet_last_eq_image`: a bounded sector is the image of `X × (0, 1)`, and the lowest
   and highest sectors are the images of `X × (-∞, 0)` and `X × (0, ∞)`, under explicit maps that
@@ -65,6 +67,8 @@ cells `TauCeti.stackCells` of the stack in the ambient space.
   `TauCeti.pairwiseDisjoint_biUnion_stackCells`, `TauCeti.isConnected_of_mem_stackCells`: the
   ambient cells of a stack (and of a family of stacks over disjoint bases) partition the cylinder
   over their base, and over a connected base they are connected.
+* `TauCeti.ncard_stackCells`: a strictly ordered stack of `k` functions over a nonempty base has
+  `2 * k + 1` cells.
 * `TauCeti.isPartition_biUnion_stackCells`: the cells of strictly ordered stacks over the members of
   a partition of `α ^ n` partition `α ^ (n + 1)`.
 * `IsLocallyClosed.of_mem_stackCells`: over a locally closed base, the ambient cells of a
@@ -297,6 +301,22 @@ theorem sectorSet_nonempty [Nonempty X] [Nonempty α] [DenselyOrdered α] [NoMin
   rw [← image_nonempty (f := Prod.fst), fst_image_sectorSet hθ j]
   exact univ_nonempty
 
+/-- Over a nonempty base, every sector but the lowest of a pointwise strictly monotone stack is
+nonempty, when the values lie in a densely ordered type without a greatest element. -/
+theorem sectorSet_succ_nonempty [Nonempty X] [DenselyOrdered α] [NoMaxOrder α]
+    (hθ : ∀ x, StrictMono fun i ↦ θ i x) (i : Fin k) : (sectorSet θ i.succ).Nonempty := by
+  obtain ⟨x⟩ := ‹Nonempty X›
+  obtain ⟨t, ht, ht'⟩ : ∃ t, θ i x < t ∧ ∀ i' : Fin k, i'.castSucc = i.succ → t < θ i' x := by
+    by_cases h : ∃ i' : Fin k, i'.castSucc = i.succ
+    · obtain ⟨i', hi'⟩ := h
+      have hlt : i < i' := Fin.castSucc_lt_castSucc_iff.1 (hi'.symm ▸ i.castSucc_lt_succ)
+      obtain ⟨t, ht, ht'⟩ := exists_between (hθ x hlt)
+      exact ⟨t, ht, fun l hl ↦ Fin.castSucc_injective k (hl.trans hi'.symm) ▸ ht'⟩
+    · obtain ⟨t, ht⟩ := exists_gt (θ i x)
+      exact ⟨t, ht, fun l hl ↦ (h ⟨l, hl⟩).elim⟩
+  exact ⟨(x, t), (mem_sectorSet_iff_of_monotone fun x ↦ (hθ x).monotone).2
+    ⟨fun l hl ↦ Fin.succ_injective k hl ▸ ht, ht'⟩⟩
+
 /-! ### Parametrizations of the sectors -/
 
 /-- For pointwise strictly monotone `θ` with values in an ordered field, the bounded sector between
@@ -498,6 +518,17 @@ theorem continuous_cylinder : Continuous (cylinder S) := by
 theorem isEmbedding_cylinder : IsEmbedding (cylinder S) := by
   refine .of_comp continuous_cylinder (g := fun y ↦ (Fin.tail y, y 0)) (by fun_prop) ?_
   exact IsEmbedding.subtypeVal.prodMap .id
+
+/-- The image in `α ^ (n + 1)` of an open subset of the cylinder over `S` is open relative to every
+set lying over `S`. -/
+theorem isOpen_preimage_val_image_cylinder {A : Set (S × α)} (hA : IsOpen A)
+    {E : Set (Fin (n + 1) → α)} (hE : E ⊆ Fin.tail ⁻¹' S) :
+    IsOpen (Subtype.val ⁻¹' (cylinder S '' A) : Set E) := by
+  obtain ⟨V, hV, rfl⟩ := isEmbedding_cylinder.isInducing.isOpen_iff.1 hA
+  have hS : (Subtype.val ⁻¹' {y | Fin.tail y ∈ S} : Set E) = univ :=
+    eq_univ_of_forall fun y ↦ hE y.property
+  rw [image_preimage_eq_inter_range, range_cylinder, preimage_inter, hS, inter_univ]
+  exact hV.preimage continuous_subtypeVal
 
 /-- Forgetting the height identifies an ambient continuous section with its base by an
 open embedding. -/
@@ -726,6 +757,40 @@ theorem sUnion_biUnion_stackCells {𝒟 : Set (Set (Fin n → α))} {k : Set (Fi
 theorem tail_mem_of_mem_stackCells {E : Set (Fin (n + 1) → α)} (hE : E ∈ stackCells C θ)
     {v : Fin (n + 1) → α} (hv : v ∈ E) : Fin.tail v ∈ C := by
   rcases mem_stackCells.mp hE with ⟨i, rfl⟩ | ⟨j, rfl⟩ <;> exact (mem_image_cylinder.mp hv).1
+
+/-- A stack of `k` strictly ordered functions over a nonempty base has `2 * k + 1` cells: `k`
+sections and `k + 1` sectors. The functions take values in a densely ordered type without a greatest
+element; if it has a least element, the lowest sector may be empty. -/
+theorem ncard_stackCells [DenselyOrdered α] [NoMaxOrder α] (hC : C.Nonempty)
+    (hθ : ∀ x, StrictMono fun i ↦ θ i x) : (stackCells C θ).ncard = 2 * k + 1 := by
+  have := hC.to_subtype
+  have hinj := cylinder_injective (S := C).image_injective
+  have hsec : Injective (sectionSet θ) := fun i i' h ↦
+    (pairwise_disjoint_sectionSet fun x ↦ (hθ x).injective).eq fun hd ↦
+      (sectionSet_nonempty θ i').ne_empty (disjoint_self.1 (by rwa [onFun, h] at hd))
+  -- Two distinct sectors are disjoint, and at least one of them is nonempty, so they differ.
+  have hsector : Injective (sectorSet θ) := by
+    intro j j' h
+    by_contra! hj
+    wlog hlt : j < j' generalizing j j'
+    · exact this h.symm hj.symm (hj.lt_or_gt.resolve_left hlt)
+    obtain ⟨i, rfl⟩ := Fin.exists_succ_eq.2 (Fin.ne_zero_of_lt hlt)
+    have hd := pairwise_disjoint_sectorSet θ hj
+    rw [onFun, h] at hd
+    exact (sectorSet_succ_nonempty hθ i).ne_empty (disjoint_self.1 hd)
+  have hdisj : Disjoint (range fun i ↦ cylinder C '' sectionSet θ i)
+      (range fun j ↦ cylinder C '' sectorSet θ j) := by
+    rw [disjoint_left]
+    rintro _ ⟨i, rfl⟩ ⟨j, hj⟩
+    have hd := disjoint_sectionSet_sectorSet θ i j
+    rw [hinj hj] at hd
+    exact (sectionSet_nonempty θ i).ne_empty (disjoint_self.1 hd)
+  have hcard {m : ℕ} {f : Fin m → Set (C × α)} (hf : Injective f) :
+      (range fun i ↦ cylinder C '' f i).ncard = m := by
+    have h : Injective fun i ↦ cylinder C '' f i := hinj.comp hf
+    rw [← Nat.card_coe_set_eq, Nat.card_range_of_injective h, Nat.card_fin]
+  rw [stackCells, ncard_union_eq hdisj (finite_range _) (finite_range _), hcard hsec, hcard hsector]
+  ring
 
 /-- If `𝒟` is pairwise disjoint and each stack `θ C` is pointwise injective in its section index,
 the cells of all these stacks are pairwise disjoint. -/

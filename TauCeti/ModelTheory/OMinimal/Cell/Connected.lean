@@ -25,6 +25,10 @@ projection is an open map, so a separation of the cell induces one of its projec
 ## Main results
 
 * `TauCeti.OMinimalStructure.IsCell.subset_or_subset`: cells are definably connected.
+* `TauCeti.OMinimalStructure.IsCell.subset_of_subset_iUnion`: a cell covered by pairwise disjoint
+  sets that are open in it lies in each definable one that it meets.
+* `TauCeti.OMinimalStructure.IsCell.forall_lt_or_forall_lt`: two continuous definable functions on a
+  cell whose values never coincide are ordered in the same way at every point.
 
 ## References
 
@@ -34,7 +38,7 @@ Note Series 248, Cambridge University Press, 1998, Chapter 3, §2.
 
 public section
 
-open Filter Set
+open Filter Function Set
 open scoped Topology
 
 namespace TauCeti.OMinimalStructure
@@ -108,5 +112,37 @@ theorem IsCell.subset_or_subset {C : Set (Fin n → R)} (h : S.IsCell n d C) {U 
     · rw [disjoint_left]
       rintro _ ⟨-, z, hz, rfl⟩ ⟨-, w, hw, hwz⟩
       exact disjoint_left.1 hUV ⟨hw.1, hsep hz.1 hw.1 hwz.symm hz.2⟩ hw
+
+/-- A cell covered by a family of pairwise disjoint sets, each open in the cell, lies in each
+definable member of the family that it meets. -/
+theorem IsCell.subset_of_subset_iUnion {ι : Type*} {C : Set (Fin n → R)} (h : S.IsCell n d C)
+    {U : ι → Set (Fin n → R)} (hUo : ∀ i, IsOpen (Subtype.val ⁻¹' U i : Set C))
+    (hdisj : Pairwise (Disjoint on U)) (hCU : C ⊆ ⋃ i, U i) {i : ι} (hU : S.Definable n (U i))
+    (hi : (C ∩ U i).Nonempty) : C ⊆ U i := by
+  classical
+  refine (h.subset_or_subset hU (hUo i) (V := ⋃ (j) (_ : j ≠ i), U j) ?_ ?_ ?_).resolve_right
+    fun hV => ?_
+  · simp_rw [preimage_iUnion]
+    exact isOpen_iUnion fun j => isOpen_iUnion fun _ => hUo j
+  · exact hCU.trans (iSup_split_single U i).le
+  all_goals have hd : Disjoint (U i) (⋃ (j) (_ : j ≠ i), U j) :=
+    disjoint_iUnion₂_right.2 fun j hj => hdisj hj.symm
+  · exact hd.mono inter_subset_right inter_subset_right
+  · obtain ⟨x, hxC, hxU⟩ := hi
+    exact disjoint_left.1 hd hxU (hV hxC)
+
+/-- Two continuous definable functions on a cell whose values never coincide are strictly ordered in
+the same way at every point of the cell. -/
+theorem IsCell.forall_lt_or_forall_lt {C : Set (Fin n → R)} (h : S.IsCell n d C)
+    {f g : (Fin n → R) → R} (hf : S.DefinableFunOn f C) (hfc : ContinuousOn f C)
+    (hg : S.DefinableFunOn g C) (hgc : ContinuousOn g C) (hne : ∀ x ∈ C, f x ≠ g x) :
+    (∀ x ∈ C, f x < g x) ∨ ∀ x ∈ C, g x < f x := by
+  have hopen {f g : (Fin n → R) → R} (hfc : ContinuousOn f C) (hgc : ContinuousOn g C) :
+      IsOpen (Subtype.val ⁻¹' {x ∈ C | f x < g x} : Set C) := by
+    simpa [preimage] using isOpen_lt hfc.domRestrict hgc.domRestrict
+  refine (h.subset_or_subset (hf.definable_inter_setOf_lt hg) (hopen hfc hgc) (hopen hgc hfc)
+    (fun x hx => (hne x hx).lt_or_gt.imp (.intro hx) (.intro hx)) ?_).imp
+      (fun h x hx => (h hx).2) fun h x hx => (h hx).2
+  exact disjoint_left.2 fun x hx hx' => hx.2.2.asymm hx'.2.2
 
 end TauCeti.OMinimalStructure

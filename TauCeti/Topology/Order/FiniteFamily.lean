@@ -7,7 +7,8 @@ module
 
 public import Mathlib.Topology.Connected.Basic
 public import Mathlib.Topology.Order.OrderClosed
-import Mathlib.Data.Finset.Sort
+import Mathlib.Data.Fintype.Sort
+import TauCeti.Topology.Order.IntermediateValue
 
 /-!
 # Locally ordering the distinct values of a finite family
@@ -27,9 +28,11 @@ ordered root sections.
 More simply, functions converging pointwise on a finite set to a function strictly increasing there
 are eventually strictly increasing on it (`StrictMonoOn.eventually_of_tendsto`).
 
-Over a preconnected space, finitely many continuous functions whose values never coincide are
-ordered globally: their order at one point is their order everywhere. They can then be listed as
-a stack strictly increasing at every point.
+Finitely many functions, any two of which are strictly ordered in the same way at every point, can
+be listed as a stack strictly increasing at every point
+(`TauCeti.exists_strictMono_range_eq_of_pairwise`). Over a preconnected space this applies to
+finitely many continuous functions whose values never coincide: their order at one point is their
+order everywhere (`TauCeti.exists_strictMono_range_eq`).
 -/
 
 public section
@@ -96,12 +99,11 @@ theorem exists_eventually_strictMono_range_eq {B Y ι : Type*} [LinearOrder Y]
   exact ⟨strictMonoOn_univ.1 hx,
     Subset.antisymm (range_subset_iff.2 fun i ↦ mem_range_self (e i)) (range_subset_iff.2 hm)⟩
 
-/-- On a preconnected space, a finite set `G` of continuous functions into a linear
-order, no two of which take the same value at any point, can be listed as `θ₀, θ₁, …, θₖ₋₁`
-with `θ₀ x < θ₁ x < ⋯ < θₖ₋₁ x` at every point `x`. -/
-theorem exists_strictMono_range_eq {B Y : Type*} [TopologicalSpace B] [PreconnectedSpace B]
-    [LinearOrder Y] [TopologicalSpace Y] [OrderClosedTopology Y] {G : Set (B → Y)}
-    (hG : G.Finite) (hc : ∀ g ∈ G, Continuous g) (hne : G.Pairwise fun f g ↦ ∀ x, f x ≠ g x) :
+/-- A finite set `G` of functions into a preorder, any two of which are strictly ordered in the same
+way at every point, can be listed as `θ₀, θ₁, …, θₖ₋₁` with `θ₀ x < θ₁ x < ⋯ < θₖ₋₁ x` at every
+point `x`. -/
+theorem exists_strictMono_range_eq_of_pairwise {B Y : Type*} [Preorder Y] {G : Set (B → Y)}
+    (hG : G.Finite) (h : G.Pairwise fun f g ↦ (∀ x, f x < g x) ∨ ∀ x, g x < f x) :
     ∃ k, ∃ θ : Fin k → B → Y, range θ = G ∧ ∀ x, StrictMono fun i ↦ θ i x := by
   classical
   -- Over an empty base there is a single function, so `G` has at most one member.
@@ -111,25 +113,32 @@ theorem exists_strictMono_range_eq {B Y : Type*} [TopologicalSpace B] [Preconnec
     · refine ⟨1, fun _ ↦ g, ?_, fun x ↦ (hB.false x).elim⟩
       ext f
       simp [Subsingleton.elim f g, hg]
-  -- Two members are ordered everywhere as they are at `x₀`.
-  have hlt {f g : B → Y} (hf : f ∈ G) (hg : g ∈ G) (h : f x₀ < g x₀) (x : B) : f x < g x := by
-    have hfg : f ≠ g := by
-      rintro rfl
-      exact h.false
-    refine ((isPreconnected_univ.subset_or_subset (isOpen_lt (hc f hf) (hc g hg))
-      (isOpen_lt (hc g hg) (hc f hf)) (disjoint_left.2 fun _ h₁ h₂ ↦ lt_asymm h₁ h₂)
-      fun x _ ↦ (hne hf hg hfg x).lt_or_gt).resolve_right fun h' ↦ ?_) (mem_univ x)
-    exact lt_asymm h (h' (mem_univ x₀))
-  -- List the members in increasing order of their values at `x₀`: this is the local ordering
-  -- above along the principal filter `pure x₀`, where every pair with equal values coincides.
-  have := hG.to_subtype
-  obtain ⟨k, e, he⟩ := exists_eventually_strictMono_range_eq (f := fun g : G ↦ (g : B → Y))
-    (fun g ↦ tendsto_pure_nhds _ x₀) fun _ _ h ↦ eventually_pure.2 h
-  obtain ⟨hmono, hrange⟩ := eventually_pure.1 he
-  refine ⟨k, fun i ↦ e i, Subset.antisymm (range_subset_iff.2 fun i ↦ (e i).property) fun g hg ↦ ?_,
-    fun x i j hij ↦ hlt (e i).property (e j).property (hmono hij) x⟩
-  obtain ⟨i, hi⟩ : g x₀ ∈ range fun i ↦ (e i : B → Y) x₀ := hrange ▸ mem_range_self (⟨g, hg⟩ : G)
-  by_contra hgi
-  exact hne (e i).property hg (fun h ↦ hgi ⟨i, h⟩) x₀ hi
+  -- Otherwise "smaller at every point" is a strict total order on `G`.
+  let r (f g : G) : Prop := ∀ x, f.val x < g.val x
+  have : IsStrictTotalOrder G r :=
+    { trichotomous f g hfg hgf := by
+        by_contra hne
+        exact (h f.property g.property (Subtype.coe_injective.ne hne)).elim hfg hgf
+      irrefl f hf := (hf x₀).false
+      trans f g k hfg hgk x := (hfg x).trans (hgk x) }
+  have := hG.fintype
+  -- The order is passed explicitly, as `G` also carries the pointwise order of `B → Y`.
+  have hlist {α : Type _} [LinearOrder α] [Fintype α] :
+      ∃ e : Fin (Fintype.card α) → α, Function.Surjective e ∧ StrictMono e :=
+    ⟨monoEquivOfFin α rfl, (monoEquivOfFin α rfl).surjective, (monoEquivOfFin α rfl).strictMono⟩
+  obtain ⟨e, he, hmono⟩ := @hlist G (linearOrderOfSTO r) _
+  exact ⟨_, fun i ↦ (e i).val, (he.range_comp _).trans Subtype.range_coe,
+    fun x i j hij ↦ hmono hij x⟩
+
+/-- On a preconnected space, a finite set `G` of continuous functions into a linear
+order, no two of which take the same value at any point, can be listed as `θ₀, θ₁, …, θₖ₋₁`
+with `θ₀ x < θ₁ x < ⋯ < θₖ₋₁ x` at every point `x`. -/
+theorem exists_strictMono_range_eq {B Y : Type*} [TopologicalSpace B] [PreconnectedSpace B]
+    [LinearOrder Y] [TopologicalSpace Y] [OrderClosedTopology Y] {G : Set (B → Y)}
+    (hG : G.Finite) (hc : ∀ g ∈ G, Continuous g) (hne : G.Pairwise fun f g ↦ ∀ x, f x ≠ g x) :
+    ∃ k, ∃ θ : Fin k → B → Y, range θ = G ∧ ∀ x, StrictMono fun i ↦ θ i x :=
+  exists_strictMono_range_eq_of_pairwise hG fun f hf g hg hfg ↦ by
+    simpa using isPreconnected_univ.forall_lt_or_forall_lt (hc f hf).continuousOn
+      (hc g hg).continuousOn fun x _ ↦ hne hf hg hfg x
 
 end TauCeti
