@@ -15,7 +15,7 @@ import TauCeti.Algebra.Algebra.PeriodicSequences.Perfect
 import TauCeti.Algebra.Algebra.PeriodicSequences.Splitting
 import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Line.Koszul
 import TauCeti.GroupTheory.Torsion.Basic
-import TauCeti.RingTheory.Perfectoid.PadicTest.RootSystem
+import TauCeti.RingTheory.Perfectoid.PadicTest.RootSystem.Basic
 import TauCeti.RingTheory.Perfectoid.PadicTest.Tilt.FlatBaseChange
 
 /-!
@@ -122,18 +122,18 @@ private noncomputable def rootSystemIso {c : PadicTest p R}
       incl _ ⋙ compatibleRootsAt ω algFunctor hω₁ (r (ofAdd 1) : algFunctor.obj c) :=
   NatIso.ofComponents (fun d ↦ (rootSystemEquivAt ω hω₁ hω hr hx d).toIso) fun {d d'} f ↦ by
     ext φ
-    refine Subtype.ext ((rootSystemEquivAt_apply_val ω hω₁ hω hr hx d' _).trans (Prod.ext ?_ ?_))
-    · refine ((congrArg (rootSystemOfHom ω hx) (homTilt_map (b := Per c) d f φ)).trans
-        (rootSystemOfHom_comp hx φ f)).trans
-        (Eq.symm ((compatibleRootsAt_map_fst ω algFunctor hω₁ _ _ _).trans ?_))
-      -- the exponent of `ω` along a map of tests is `0`, and `algFunctor.map f` is `f`, by
-      -- definition
-      exact (congrArg (· * _) (pow_zero _)).trans ((one_mul _).trans
-        (congrArg (fun z : Multiplicative ℚ≥0 →* d.ProdRing ↦ f.toRingHom.toMonoidHom.comp z)
-          (congrArg Prod.fst (rootSystemEquivAt_apply_val ω hω₁ hω hr hx d φ))))
-    · exact ((congrArg baseOfHom (homTilt_map (b := Per c) d f φ)).trans
-        (baseOfHom_comp φ f)).trans (congrArg (· ≫ f)
-        (congrArg Prod.snd (rootSystemEquivAt_apply_val ω hω₁ hω hr hx d φ)).symm)
+    refine Subtype.ext (Prod.ext ?_ ?_) <;>
+      simp only [TypeCat.Fun.toFun_apply, types_comp_apply, Functor.comp_map]
+    · rw [compatibleRootsAt_map_fst ω algFunctor hω₁ (r (ofAdd 1)), rootSystemEquivAt_apply_val,
+        rootSystemEquivAt_apply_val, homTilt_map (b := Per c) d f φ, rootSystemOfHom_comp hx φ f]
+      -- the exponent of `ω` along a map of tests is `0`
+      simp only [Prod.sectL_map, SingleObj.id_as_one, toAdd_one, pow_zero, one_mul]
+      -- `algFunctor.map f` is `f`, by definition
+      rfl
+    · rw [compatibleRootsAt_map_snd ω algFunctor hω₁ (r (ofAdd 1)), rootSystemEquivAt_apply_val,
+        rootSystemEquivAt_apply_val, homTilt_map (b := Per c) d f φ, baseOfHom_comp φ f]
+      -- the first component of `(incl _).map f` is `f`, by definition
+      rfl
 
 /-- The image of `φ` under `rootSystemIso` is the root system `rootSystemOfHom φ`, over the map
 of tests `baseOfHom φ`. -/
@@ -157,22 +157,13 @@ private lemma rootSystemIso_hom_app_actionOne {c : PadicTest p R}
         ((rootSystemIso ω hω₁ hω hr hx).hom.app d φ) =
       (rootSystemIso ω hω₁ hω hr hx).hom.app d (φ.comp (periodicSequences.shift _ _)) := by
   have hval := rootSystemIso_hom_app_val ω hω₁ hω hr hx d
-  refine Subtype.ext (Prod.ext
-    ((compatibleRootsAt_actionOne_app_fst ω algFunctor hω₁ _ d _).trans ?_)
-    ((compatibleRootsAt_actionOne_app_snd ω algFunctor hω₁ _ d _).trans ?_))
-  · refine Eq.trans ?_ (congrArg Prod.fst (hval _)).symm
-    -- `algFunctor.obj d` is `d.ProdRing`, by definition (`algFunctor_obj`)
-    calc _ = ((algebraMap R d.ProdRing : R →* d.ProdRing).comp ω * rootSystemOfHom ω hx φ :
-            Multiplicative ℚ≥0 →* d.ProdRing) :=
-          congrArg (fun z : Multiplicative ℚ≥0 →* d.ProdRing ↦
-            (algebraMap R d.ProdRing : R →* d.ProdRing).comp ω * z) (congrArg Prod.fst (hval φ))
-      _ = d.structureMap.toMonoidHom.comp ω * rootSystemOfHom ω hx φ :=
-          congrArg (fun g : R →+* d.ProdRing ↦
-            (g : R →* d.ProdRing).comp ω * rootSystemOfHom ω hx φ) (algebraMap_prodRing d)
-      _ = rootSystemOfHom ω hx (φ.comp (periodicSequences.shift _ _)) :=
-          (rootSystemOfHom_comp_shift hx φ).symm
-  · exact (congrArg Prod.snd (hval φ)).trans
-      ((baseOfHom_comp_shift φ).symm.trans (congrArg Prod.snd (hval _)).symm)
+  refine Subtype.ext (Prod.ext ?_ ?_)
+  · simp only [compatibleRootsAt_actionOne_app_fst ω algFunctor hω₁ (r (ofAdd 1)) d, hval φ,
+      hval (φ.comp _), rootSystemOfHom_comp_shift]
+    -- `algFunctor.obj d` is `d.ProdRing`, whose algebra map is `d.structureMap`, by definition
+    rfl
+  · simp only [compatibleRootsAt_actionOne_app_snd ω algFunctor hω₁ (r (ofAdd 1)) d, hval φ,
+      hval (φ.comp _), baseOfHom_comp_shift]
 
 variable [HasExt.{t} (PadicTest p R ⥤ AddCommGrpCat.{u})]
 
@@ -232,9 +223,12 @@ theorem isLineFor_compatibleRootsAtProj
       (e₀.app d).toEquiv.surjective y
     rw [CorepresentableBy.coyoneda_homEquiv, CorepresentableBy.coyoneda_homEquiv,
       Equiv.refl_symm, Equiv.refl_symm, Equiv.refl_apply, Equiv.refl_apply, he d φ]
-    exact (congrArg tilt.map ((compatibleRootsAtProj_app_apply ω algFunctor hω₁ _ _ _).trans
-      (congrArg Prod.snd (rootSystemIso_hom_app_val ω hω₁ hω hv hx d φ)))).trans
-        ((tilt_map_baseOfHom φ).trans (CommAlgCat.ofHom_comp _ _))
+    simp only [e₀, compatibleRootsAtProj_app_apply ω algFunctor hω₁ (r (ofAdd 1)),
+      rootSystemIso_hom_app_val ω hω₁ hω hv hx d φ, tilt_map_baseOfHom, CommAlgCat.ofHom_comp,
+      Opposite.unop_op]
+    -- the two sides agree once the objects `E` and `tilt.obj d` of `CommAlgCat` are unfolded,
+    -- by definition
+    rfl
   · -- `tensorModule` sends an algebra map to its `rTensor`, by definition
     exact periodicSequences.koszulExact_rTensor_const_shift (PreTilt R p) c.TiltRing M
       (.of_natCast_eq_zero (Fact.out : p.Prime).pos (CharP.cast_eq_zero c.TiltRing p))
