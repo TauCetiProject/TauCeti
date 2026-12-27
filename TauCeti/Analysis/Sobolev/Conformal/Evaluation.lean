@@ -39,8 +39,8 @@ the linearization of the evaluation of maps at marked points.
   test sections `ξ` supported in a connected open subset of `U` of full measure. Then
   `ξ ↦ (D ξ, (ξ (z i))ᵢ)` and `T × 0` together span a dense subspace of the pairs `(y, a)` with `a`
   in the range of the evaluation map
-  (`TauCeti.ConformalSobolev.topologicalClosure_range_prod_pointEval_sup_prod_bot_eq`). If the range
-  of `D` has finite codimension, they span all of these pairs
+  (`TauCeti.ConformalSobolev.topologicalClosure_range_prod_pointEval_sup_prod_bot_eq`). If `Y` is
+  complete and the range of `D` has finite codimension, they span all of these pairs
   (`TauCeti.ConformalSobolev.range_prod_pointEval_sup_prod_bot_eq`), and when `T` is spanned by a
   set, finitely many of its elements suffice
   (`TauCeti.ConformalSobolev.exists_fin_range_prod_pointEval_sup_span_range_prod_bot_eq`). The
@@ -191,9 +191,9 @@ variable [CompleteSpace Y]
 
 /-- **An operator together with evaluation has the largest possible range, up to a subspace
 spanning its cokernel.** Under the hypotheses of
-`TauCeti.ConformalSobolev.topologicalClosure_range_prod_pointEval_sup_prod_bot_eq`, if the range of
-`D` has finite codimension, then the pairs `(D ξ + t, (ξ (z i))ᵢ)`, `t ∈ T`, are exactly the pairs
-`(y, a)` for which `a` agrees at coinciding points. -/
+`TauCeti.ConformalSobolev.topologicalClosure_range_prod_pointEval_sup_prod_bot_eq`, if `Y` is
+complete and the range of `D` has finite codimension, then the pairs `(D ξ + t, (ξ (z i))ᵢ)`,
+`t ∈ T`, are exactly the pairs `(y, a)` for which `a` agrees at coinciding points. -/
 theorem range_prod_pointEval_sup_prod_bot_eq (hρ : HasBoundedGeometry U ρ)
     (hp : 2 < p) (hpt : p ≠ ∞) (hU : IsPreconnected U) (hz : ∀ i, z i ∈ U) (hD : D.range.CoFG)
     (hT : ∀ Ω : Set (ℝ × ℝ), IsOpen Ω → IsPreconnected Ω → Ω ⊆ U → volume (U \ Ω) = 0 →
