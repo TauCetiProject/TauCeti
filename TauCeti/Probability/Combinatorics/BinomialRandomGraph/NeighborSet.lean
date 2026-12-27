@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Combinatorics.SimpleGraph.IsolatedCount
 public import TauCeti.Probability.Combinatorics.BinomialRandomGraph.Basic
 import TauCeti.Algebra.BigOperators.Finset.OffDiagonal
 import TauCeti.Combinatorics.SimpleGraph.Basic
@@ -57,6 +58,11 @@ two counts is `D_I` plus the indicator that `I` is not isolated.
 * `SimpleGraph.integral_sum_indicator_isIsolated` and
   `SimpleGraph.variance_sum_indicator_isIsolated`: the mean and the variance of the number of
   isolated vertices;
+* `SimpleGraph.variance_isolatedCount` and `SimpleGraph.variance_isolatedCount_pos`: the factored
+  form of this variance on at least two vertices, stated for `SimpleGraph.isolatedCount`, and its
+  positivity for `0 < p < 1`;
+* `SimpleGraph.card_sq_mul_le_variance_isolatedCount`: the lower bound
+  `n² p (1 - p) ^ (2 n - 3)` on this variance;
 * `SimpleGraph.integral_sum_indicator_neighborSet_eq_singleton` and
   `SimpleGraph.integral_sq_sum_indicator_neighborSet_eq_singleton`: the first two moments of the
   number of neighbours of degree one of a vertex;
@@ -322,6 +328,53 @@ theorem variance_sum_indicator_isIsolated :
     · rw [← pow_add, ← pow_succ, show n + 2 - 1 + (n + 2 - 1) = 2 * (n + 2) - 3 + 1 by omega,
         sub_self, mul_zero]
   linear_combination -key
+
+/-- **The variance of the isolated-vertex count**, factored: on `n ≥ 2` vertices, with mean
+`μ = n (1 - p) ^ (n - 1)`, the number of isolated vertices of `G(V, p)` has variance
+`μ (1 + (n p - 1) (1 - p) ^ (n - 2))`. -/
+theorem variance_isolatedCount [Nontrivial V] :
+    Var[fun G ↦ (G.isolatedCount : ℝ); G(V, p)] =
+      Fintype.card V * (1 - p : ℝ) ^ (Fintype.card V - 1) *
+        (1 + (Fintype.card V * p - 1) * (1 - p : ℝ) ^ (Fintype.card V - 2)) := by
+  simp_rw [isolatedCount_eq_sum_indicator]
+  rw [variance_sum_indicator_isIsolated]
+  obtain ⟨n, hn⟩ := Nat.exists_eq_add_of_le' (Fintype.one_lt_card (α := V))
+  rw [hn, show n + 2 - 1 = n + 1 by omega, show n + 2 - 2 = n by omega,
+    show 2 * (n + 2) - 3 = n + 1 + n by omega]
+  push_cast
+  ring
+
+/-- The number of isolated vertices of `G(V, p)` has positive variance when there are at least two
+vertices and `0 < p < 1`. -/
+theorem variance_isolatedCount_pos [Nontrivial V] (hp₀ : 0 < (p : ℝ)) (hp₁ : (p : ℝ) < 1) :
+    0 < Var[fun G ↦ (G.isolatedCount : ℝ); G(V, p)] := by
+  simp_rw [isolatedCount_eq_sum_indicator]
+  rw [variance_sum_indicator_isIsolated]
+  have hn : (1 : ℝ) < Fintype.card V := by exact_mod_cast Fintype.one_lt_card (α := V)
+  have hr : (1 - p : ℝ) ^ (Fintype.card V - 1) < 1 :=
+    pow_lt_one₀ (sub_nonneg.2 hp₁.le) (sub_lt_self 1 hp₀)
+      (Nat.sub_ne_zero_of_lt Fintype.one_lt_card)
+  have := sub_pos.2 hp₁
+  have := sub_pos.2 hn
+  have := sub_pos.2 hr
+  positivity
+
+/-- A lower bound on the variance of the number of isolated vertices of `G(V, p)` on `n ≥ 2`
+vertices: `n² p (1 - p) ^ (2 n - 3) ≤ Var X`. -/
+theorem card_sq_mul_le_variance_isolatedCount [Nontrivial V] :
+    (Fintype.card V : ℝ) ^ 2 * p * (1 - p : ℝ) ^ (2 * Fintype.card V - 3) ≤
+      Var[fun G ↦ (G.isolatedCount : ℝ); G(V, p)] := by
+  rw [variance_isolatedCount]
+  have hr₀ : 0 ≤ 1 - (p : ℝ) := one_sub_nonneg p
+  have hr : 0 ≤ 1 - (1 - p : ℝ) ^ (Fintype.card V - 2) :=
+    sub_nonneg.2 (pow_le_one₀ hr₀ (sub_le_self 1 (unitInterval.nonneg p)))
+  have hexp : 2 * Fintype.card V - 3 = Fintype.card V - 1 + (Fintype.card V - 2) := by
+    have := Fintype.one_lt_card (α := V)
+    omega
+  rw [hexp, pow_add]
+  have h : 0 ≤ (Fintype.card V : ℝ) * (1 - p : ℝ) ^ (Fintype.card V - 1) *
+      (1 - (1 - p : ℝ) ^ (Fintype.card V - 2)) := by positivity
+  linear_combination h
 
 /-! ### Vertices of degree one -/
 

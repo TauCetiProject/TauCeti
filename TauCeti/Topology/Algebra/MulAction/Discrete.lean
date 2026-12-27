@@ -10,6 +10,7 @@ public import Mathlib.Topology.Algebra.MulAction
 import Mathlib.Topology.Algebra.OpenSubgroup
 import TauCeti.GroupTheory.GroupAction.Orbit.Card
 import TauCeti.GroupTheory.GroupAction.Stabilizer.Basic
+import TauCeti.Topology.Algebra.Group.OpenSubgroup.FiniteIndex
 
 /-!
 # Scalar actions on discrete spaces, and stabilizers of sets
@@ -131,7 +132,7 @@ theorem IsOpen.finite_orbit {G X : Type*} [Group G] [TopologicalSpace G]
     [SeparatelyContinuousMul G] [CompactSpace G] [MulAction G X] {x : X}
     (h : IsOpen (MulAction.stabilizer G x : Set G)) : (MulAction.orbit G x).Finite :=
   (MulAction.finite_orbit_iff_finiteIndex_stabilizer x).2
-    (Subgroup.finiteIndex_iff_finite_quotient.2 (Subgroup.quotient_finite_of_isOpen _ h))
+    (OpenSubgroup.finiteIndex_toSubgroup ⟨MulAction.stabilizer G x, h⟩)
 
 section CompactOpen
 
