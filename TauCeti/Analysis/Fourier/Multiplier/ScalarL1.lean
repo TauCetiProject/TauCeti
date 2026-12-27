@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Fourier.Multiplier.Norm
-public import TauCeti.Analysis.Fourier.Multiplier.Extension
 public import TauCeti.MeasureTheory.Function.L1Space.TensorExtension
 import Mathlib.MeasureTheory.Function.AEEqOfIntegral
 import TauCeti.MeasureTheory.Function.Lp.Norm

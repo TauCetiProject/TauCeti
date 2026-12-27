@@ -202,14 +202,19 @@ theorem exists_forall_fourierMultiplierCLM_eq_iff_of_norm_iteratedFDeriv_le [Non
     (hC (hm.of_le (mod_cast le_top)) hmA).exists_forall_fourierMultiplierCLM_eq_iff hp_top hm f
 
 /-- **Homogeneous symbols of degree zero are `Lᵖ` multipliers.** Let `m : V → ℂ` be of class `C^N`
-away from the origin, `2N > dim V ≥ 1`, and homogeneous of degree `0`, that is `m (t • ξ) = m ξ` for
+away from the origin, `2N > dim V`, and homogeneous of degree `0`, that is `m (t • ξ) = m ξ` for
 `t > 0`. Then `m • id_F` has a Fourier multiplier bound on `Lᵖ(V; F)` for every `1 < p < ∞`. The
 symbols of the Riesz transforms, and in dimension one every function constant on each half-line, are
 of this kind. -/
-theorem exists_fourierMultiplierBound_smul_id_of_smul_eq [Nontrivial V] {N : ℕ}
+theorem exists_fourierMultiplierBound_smul_id_of_smul_eq {N : ℕ}
     (hN : finrank ℝ V < 2 * N) {p : ℝ≥0∞} (hp : 1 < p) (hp_top : p ≠ (∞ : ℝ≥0∞)) {m : V → ℂ}
     (hm : ContDiffOn ℝ N m {0}ᶜ) (hhom : ∀ t : ℝ, 0 < t → ∀ ξ, m (t • ξ) = m ξ) :
     ∃ C : ℝ≥0, FourierMultiplierBound p (fun ξ ↦ m ξ • ContinuousLinearMap.id ℂ F) C := by
+  rcases subsingleton_or_nontrivial V with hV | hV
+  · -- On the zero space every symbol is constant.
+    have hconst : m = fun _ ↦ m 0 := funext fun ξ ↦ congrArg m (Subsingleton.elim ξ 0)
+    rw [hconst]
+    exact ⟨_, (m 0 • ContinuousLinearMap.id ℂ F).fourierMultiplierBound_const⟩
   obtain ⟨A, hA⟩ := exists_norm_iteratedFDeriv_le_div_pow_of_smul_eq hm hhom
   obtain ⟨C, hC⟩ :=
     exists_fourierMultiplierBound_smul_id_of_norm_iteratedFDeriv_le (F := F) hN hp hp_top
