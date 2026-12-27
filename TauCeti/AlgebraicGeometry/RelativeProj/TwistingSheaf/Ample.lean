@@ -31,6 +31,9 @@ polarization carried by a scheme recovered as the relative `Proj` of a graded se
 
 ## Main results
 
+* `CategoryTheory.CommMon.isRelativelyAmple_pullback_relativeProjTwistingSheaf_iff_of_iSup_eq_top`:
+  if the degree-one standard opens cover every chart, the pullback of a positive twist `𝒪(n)` to a
+  scheme `Y` affine over `Proj_X(A)` is relatively ample exactly when `Y` is quasi-compact over `X`.
 * `CategoryTheory.CommMon.isRelativelyAmple_relativeProjTwistingSheaf_iff_of_iSup_eq_top`: if the
   degree-one standard opens cover every chart, a positive twist `𝒪(n)` is relatively ample exactly
   when `p` is quasi-compact.
@@ -57,6 +60,47 @@ universe u
 
 variable {X : Scheme.{u}} (A : CommMon (GradedObject ℕ X.Modules)) [∀ n, (A.X n).IsQuasicoherent]
 
+/-- **Positive twists on a scheme affine over a relative `Proj`.** Suppose that, over every affine
+open `U` of `X`, the standard opens `D₊(f)` of the elements `f` of degree one cover the chart
+`Proj (⨁ n, Γ(Aₙ, U))`. Let `g : Y ⟶ Proj_X(A)` be an affine morphism and `n > 0`. Then the pullback
+of the twisting sheaf `𝒪(n)` to `Y` is relatively ample over `X` if and only if `Y` is quasi-compact
+over `X`. The relative `Proj` itself need not be quasi-compact over `X`. -/
+theorem isRelativelyAmple_pullback_relativeProjTwistingSheaf_iff_of_iSup_eq_top
+    (h : ∀ U : X.Opens, IsAffineOpen U →
+      ⨆ f : A.gradedSectionsGrading U 1, Proj.basicOpen (A.gradedSectionsGrading U) f = ⊤)
+    {Y : Scheme.{u}} (g : Y ⟶ A.relativeProj) [IsAffineHom g] {n : ℤ} (hn : 0 < n) :
+    (LineBundleClass.pullback g (LineBundleClass.mk ⟨A.relativeProjTwistingSheaf n,
+        A.isInvertible_relativeProjTwistingSheaf_of_iSup_eq_top h n⟩)).IsRelativelyAmple
+        (g ≫ A.relativeProjToBase) ↔
+      QuasiCompact (g ≫ A.relativeProjToBase) := by
+  refine ⟨LineBundleClass.IsRelativelyAmple.quasiCompact, fun _ ↦ ⟨fun V hV ↦ ?_⟩⟩
+  lift n to ℕ using hn.le
+  let U : X.AffineZariskiSite := ⟨V, hV⟩
+  let 𝒜 := A.gradedSectionsGrading V
+  -- the chart over `U` is an open immersion onto the preimage of `U`
+  have hrange : Set.range (A.relativeProjCover.f U) =
+      Set.range (A.relativeProjToBase ⁻¹ᵁ V).ι := by
+    rw [Scheme.Opens.range_ι, A.relativeProjToBase_preimage U, Scheme.Hom.coe_opensRange]
+  let e := IsOpenImmersion.isoOfRangeEq _ _ hrange
+  -- the preimage of `U` in `Y` is quasi-compact and affine over this chart
+  have : CompactSpace (g ⁻¹ᵁ A.relativeProjToBase ⁻¹ᵁ V) := isCompact_iff_compactSpace.mp
+    (quasiCompact_iff_forall_isAffineOpen.mp ‹QuasiCompact (g ≫ A.relativeProjToBase)› V hV)
+  have : IsAffineHom (g ∣_ (A.relativeProjToBase ⁻¹ᵁ V)) :=
+    MorphismProperty.of_isPullback (isPullback_morphismRestrict g _).flip inferInstance
+  let g' := g ∣_ (A.relativeProjToBase ⁻¹ᵁ V) ≫ e.inv
+  have hg' : g' ≫ A.relativeProjCover.f U = (g ⁻¹ᵁ A.relativeProjToBase ⁻¹ᵁ V).ι ≫ g :=
+    (Category.assoc _ _ _).trans <|
+      (congrArg _ (IsOpenImmersion.isoOfRangeEq_inv_fac _ _ hrange)).trans (morphismRestrict_ι g _)
+  have : IsAffineHom (Y := Proj 𝒜) g' := inferInstanceAs (IsAffineHom (_ ≫ e.inv))
+  -- `(g ≫ p) ⁻¹ᵁ V` is `g ⁻¹ᵁ p ⁻¹ᵁ V` by definition (`Scheme.Hom.comp_preimage`)
+  change (LineBundleClass.pullback (g ⁻¹ᵁ A.relativeProjToBase ⁻¹ᵁ V).ι _).IsAmple
+  rw [LineBundleClass.pullback_comp, ← hg', ← LineBundleClass.pullback_comp,
+    A.pullback_relativeProjCover_f_mk_relativeProjTwistingSheaf U n _
+      (Proj.isInvertible_twistingSheaf_of_iSup_eq_top (fun f : 𝒜 1 ↦ (f : ⨁ n, Γ(A.X n, V)))
+        (fun f ↦ f.property) (h V hV) n)]
+  exact Proj.isAmple_pullback_twistingSheaf (fun f : 𝒜 1 ↦ (f : ⨁ n, Γ(A.X n, V)))
+    (fun f ↦ f.property) (h V hV) g' (by exact_mod_cast hn)
+
 /-- **Positive twists of a relative `Proj` are relatively ample exactly when it is quasi-compact
 over the base.** If, over every affine open `U` of `X`, the standard opens `D₊(f)` of the elements
 `f` of degree one cover the chart `Proj (⨁ n, Γ(Aₙ, U))`, then for `n > 0` the twisting sheaf
@@ -70,26 +114,9 @@ theorem isRelativelyAmple_relativeProjTwistingSheaf_iff_of_iSup_eq_top
         A.isInvertible_relativeProjTwistingSheaf_of_iSup_eq_top h n⟩).IsRelativelyAmple
         A.relativeProjToBase ↔
       QuasiCompact A.relativeProjToBase := by
-  refine ⟨LineBundleClass.IsRelativelyAmple.quasiCompact, fun _ ↦ ⟨fun V hV ↦ ?_⟩⟩
-  lift n to ℕ using hn.le
-  let U : X.AffineZariskiSite := ⟨V, hV⟩
-  let 𝒜 := A.gradedSectionsGrading V
-  have hcover := h V hV
-  -- the chart over `U` is an open immersion onto the preimage of `U`
-  have hrange : Set.range (A.relativeProjCover.f U) =
-      Set.range (A.relativeProjToBase ⁻¹ᵁ V).ι := by
-    rw [Scheme.Opens.range_ι, A.relativeProjToBase_preimage U, Scheme.Hom.coe_opensRange]
-  let e := IsOpenImmersion.isoOfRangeEq _ _ hrange
-  have : CompactSpace (A.relativeProjToBase ⁻¹ᵁ V) := isCompact_iff_compactSpace.mp
-    (quasiCompact_iff_forall_isAffineOpen.mp inferInstance V hV)
-  have : CompactSpace (Proj 𝒜) := (Scheme.homeoOfIso e.symm).compactSpace
-  rw [← LineBundleClass.isAmple_pullback_iff_of_isIso e.hom, LineBundleClass.pullback_comp,
-    IsOpenImmersion.isoOfRangeEq_hom_fac,
-    A.pullback_relativeProjCover_f_mk_relativeProjTwistingSheaf U n _
-      (Proj.isInvertible_twistingSheaf_of_iSup_eq_top (fun f : 𝒜 1 ↦ (f : ⨁ n, Γ(A.X n, V)))
-        (fun f ↦ f.property) hcover n)]
-  exact Proj.isAmple_twistingSheaf (fun f : 𝒜 1 ↦ (f : ⨁ n, Γ(A.X n, V))) (fun f ↦ f.property)
-    hcover (by exact_mod_cast hn)
+  have h' := A.isRelativelyAmple_pullback_relativeProjTwistingSheaf_iff_of_iSup_eq_top h
+    (𝟙 A.relativeProj) hn
+  rwa [LineBundleClass.pullback_id, Category.id_comp] at h'
 
 /-- **For an algebra generated in degree one, the positive twists of its relative `Proj` are
 relatively ample exactly when the relative `Proj` is quasi-compact over the base.** If `A` is

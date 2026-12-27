@@ -26,35 +26,16 @@ be the factorization of `φ` through the normalization `Q` of the projective bun
 (`AlgebraicGeometry.Scheme.Hom.normalization`). Its first part `c : X ⟶ Q` is the canonical
 morphism to this relative normalization, a morphism over `S`, and the class `b` on `Q` of the
 pullback of `𝒪(1)` satisfies `c^* b = L`. Since `Q` is integral, hence affine, over the projective
-bundle, `b` is relatively ample for `q : Q ⟶ S` as soon as the projective bundle is quasi-compact
-over `S`, in particular when `f_* L` is of finite type. The morphism `q` is separated, and it is
+bundle, `b` is relatively ample for `q : Q ⟶ S` as soon as `q` is quasi-compact, in particular when
+`f` is universally closed or `f_* L` is of finite type. The morphism `q` is separated, and it is
 universally closed when `f` is. In this generality `c` need not be a contraction.
 
 When `f` is proper, so is `φ`, the factorization is the Stein factorization of `φ`, with
 `Q = Spec (φ_* 𝒪_X)`, and `c` is a contraction, the *contraction* of `L`: it is proper and
 `c_* 𝒪_X = 𝒪_Q` (`AlgebraicGeometry.Scheme.Hom.isContraction_toNormalization`). When moreover `S`
 is locally Noetherian, `f_* L` is coherent, `Q` is finite over the projective bundle
-(`AlgebraicGeometry.Scheme.Hom.isFinite_fromNormalization_of_isProper`) and `q` is proper. The
-locally Noetherian hypothesis thus gives that `q` is of finite type, and also that `f_* L` is of
-finite type, so that `b` is relatively ample. The criterion on the fibres below assumes it as well.
-
-For a class `a` relatively globally generated for a proper morphism to a locally Noetherian scheme,
-the construction thus gives a contraction `c` over `S` to a scheme proper over `S` and a relatively
-ample class `b` with `c^* b = a`. If `a` is only relatively semiample, this applies to a relatively
-globally generated power `aⁿ` with `n > 0`. Conversely, over a quasi-compact base such a
-factorization for a positive power of `a` forces `a` to be relatively semiample.
-
-When `f` is proper and flat and `S` is locally Noetherian, `L` is relatively globally generated as
-soon as its restriction to every fibre of `f` is globally generated and has vanishing `H¹`
-(`TauCeti.AlgebraicGeometry.InvertibleSheaf.isRelativelyGloballyGenerated_of_fiber`), so the
-contraction then exists under hypotheses on `L` along the fibres alone.
-
-When `b` is relatively ample, it is ample on the fibres of `q`; since `c^* b = L`, the morphism `c`
-is then constant on an integral proper curve in a fibre of `f` exactly when `L` has degree zero on
-it. Two contractions of `X` over `S`, with targets quasi-compact, separated and locally of finite
-type over `S`, are isomorphic under `X` and over `S` as soon as each of them maps every integral
-curve in a fibre of the other over a closed point of its target to a single point
-(`AlgebraicGeometry.Scheme.Hom.exists_iso_of_isContraction`).
+(`AlgebraicGeometry.Scheme.Hom.isFinite_fromNormalization_of_isProper`) and `q` is proper. For a
+relatively semiample class this applies to a relatively globally generated positive power.
 
 ## Main declarations
 
@@ -66,7 +47,7 @@ curve in a fibre of the other over a closed point of its target to a single poin
 * `TauCeti.AlgebraicGeometry.InvertibleSheaf.pullback_toContraction_contractionClass`:
   `c^* b = L`.
 * `TauCeti.AlgebraicGeometry.InvertibleSheaf.isRelativelyAmple_contractionClass`: `b` is
-  relatively ample for `q` when `P_S(f_* L)` is quasi-compact over `S`.
+  relatively ample for `q` when `q` is quasi-compact.
 * `TauCeti.AlgebraicGeometry.InvertibleSheaf.isContraction_toContraction`: `c` is a contraction
   when `f` is proper.
 * `TauCeti.AlgebraicGeometry.InvertibleSheaf.isProper_contractionToBase`: `q` is proper when `f`
@@ -86,14 +67,10 @@ curve in a fibre of the other over a closed point of its target to a single poin
 
 * F. Knudsen, *The projectivity of the moduli space of stable curves II: the stacks `M_{g,n}`*,
   Math. Scand. 52 (1983), §1 and Proposition 2.1, p. 174, where the contraction of a pointed curve
-  is the relative homogeneous spectrum of the sections of the powers of one invertible sheaf. Here
-  the contraction is the Stein factorization of the morphism given by one generated power, which
-  needs no statement on the algebra of sections.
+  is the relative homogeneous spectrum of the sections of the powers of one invertible sheaf.
 * R. Lazarsfeld, *Positivity in Algebraic Geometry I*, Ergebnisse der Mathematik 48, Springer,
-  2004, Theorem 2.1.27 (semiample fibrations) and its proof. There `X` is a normal
-  projective variety over a field and the contraction is that of all sufficiently divisible
-  powers at once; here the base is a locally Noetherian scheme, `X` is any scheme proper over it,
-  and the contraction of one generated power is constructed, by the same Stein factorization.
+  2004, Theorem 2.1.27 (semiample fibrations) and its proof, for a normal projective variety over a
+  field; the contraction is constructed here by the same Stein factorization.
 * The Stacks Project, Tag 03H0, for the Stein factorization.
 -/
 
@@ -124,10 +101,9 @@ sections of `L`. When `f` is proper, it is the target of the **contraction** of 
 abbrev contraction : Scheme.{u} :=
   (L.relativeProjectiveMap f hL).normalization
 
-/-- The canonical morphism `c : X ⟶ Q` to the relative normalization, for a relatively globally
-generated invertible sheaf `L`: the first part of the factorization through `Q` of the morphism
-`X ⟶ P_S(f_* L)` defined by the sections of `L`. When `f` is proper, `c` is a contraction, the
-**contraction** of `L` (`isContraction_toContraction`). -/
+/-- The canonical morphism `c : X ⟶ Q` to the relative normalization: the first part of the
+factorization through `Q` of the morphism `X ⟶ P_S(f_* L)` defined by the sections of `L`. When `f`
+is proper, `c` is a contraction, the **contraction** of `L` (`isContraction_toContraction`). -/
 def toContraction : X ⟶ L.contraction f hL :=
   (L.relativeProjectiveMap f hL).toNormalization
 
@@ -143,26 +119,18 @@ def contractionClass : LineBundleClass (L.contraction f hL) :=
   LineBundleClass.pullback (L.relativeProjectiveMap f hL).fromNormalization
     (LineBundleClass.mk (projectiveBundle.twistingSheaf S ((pushforward f).obj L.obj) 1))
 
-/-- The scheme `Q` is the relative normalization of the projective bundle in `X`, along the
-morphism defined by the sections of `L`. -/
-theorem contraction_def :
-    L.contraction f hL = (L.relativeProjectiveMap f hL).normalization :=
-  (rfl)
-
-/-- The morphism `c : X ⟶ Q` is the canonical morphism to the relative normalization, along the
-morphism defined by the sections of `L`. -/
+/-- Unfolding lemma for `toContraction`. -/
 theorem toContraction_def :
     L.toContraction f hL = (L.relativeProjectiveMap f hL).toNormalization :=
   (rfl)
 
-/-- The structure morphism `q : Q ⟶ S` is the morphism from the relative normalization to the
-projective bundle followed by the projection. -/
+/-- Unfolding lemma for `contractionToBase`. -/
 theorem contractionToBase_def :
     L.contractionToBase f hL = (L.relativeProjectiveMap f hL).fromNormalization ≫
       projectiveBundle.projection S ((pushforward f).obj L.obj) :=
   (rfl)
 
-/-- The class `b` on `Q` is the pullback of the class of `𝒪(1)` on the projective bundle. -/
+/-- Unfolding lemma for `contractionClass`. -/
 theorem contractionClass_def :
     L.contractionClass f hL =
       LineBundleClass.pullback (L.relativeProjectiveMap f hL).fromNormalization
@@ -193,16 +161,36 @@ theorem pullback_toContraction_contractionClass :
     LineBundleClass.pullback_mk]
   exact LineBundleClass.mk_eq_mk_iff.mpr ⟨L.relativeProjectiveMapTwistIso f hL⟩
 
-/-- **The class `b` is relatively ample.** If the projective bundle `P_S(f_* L)` is quasi-compact
-over `S`, for instance if `f_* L` is of finite type, the class `b` on the relative normalization
-`Q` is relatively ample for `q : Q ⟶ S`: it is pulled back from `𝒪(1)` along the integral morphism
-from `Q` to `P_S(f_* L)`. -/
-theorem isRelativelyAmple_contractionClass
-    [QuasiCompact (projectiveBundle.projection S ((pushforward f).obj L.obj))] :
+/-- **The class `b` is relatively ample** for `q : Q ⟶ S` when `q` is quasi-compact, for instance if
+`f` is universally closed or `f_* L` is of finite type: it is pulled back from `𝒪(1)` along the
+integral morphism from `Q` to `P_S(f_* L)`. -/
+theorem isRelativelyAmple_contractionClass [QuasiCompact (L.contractionToBase f hL)] :
     (L.contractionClass f hL).IsRelativelyAmple (L.contractionToBase f hL) := by
-  rw [contractionClass_def, contractionToBase_def]
-  exact (projectiveBundle.isRelativelyAmple_twistingSheaf S _ one_pos).pullback
-    (L.relativeProjectiveMap f hL).fromNormalization
+  rename_i h
+  rw [contractionToBase_def] at h ⊢
+  exact projectiveBundle.isRelativelyAmple_pullback_twistingSheaf S _ _ one_pos
+
+/-- The morphism `c : X ⟶ Q` is quasi-compact. -/
+instance quasiCompact_toContraction : QuasiCompact (L.toContraction f hL) := by
+  rw [toContraction_def]
+  infer_instance
+
+/-- The morphism `c : X ⟶ Q` is quasi-separated. -/
+instance quasiSeparated_toContraction : QuasiSeparated (L.toContraction f hL) := by
+  rw [toContraction_def]
+  infer_instance
+
+/-- The morphism `c : X ⟶ Q` is dominant. -/
+instance isDominant_toContraction : IsDominant (L.toContraction f hL) := by
+  rw [toContraction_def]
+  infer_instance
+
+/-- The scheme `Q` is quasi-compact over `S` when the projective bundle `P_S(f_* L)` is. -/
+instance quasiCompact_contractionToBase
+    [QuasiCompact (projectiveBundle.projection S ((pushforward f).obj L.obj))] :
+    QuasiCompact (L.contractionToBase f hL) := by
+  rw [contractionToBase_def]
+  infer_instance
 
 /-- The scheme `Q` is separated over `S`. -/
 instance isSeparated_contractionToBase : IsSeparated (L.contractionToBase f hL) := by
@@ -211,17 +199,30 @@ instance isSeparated_contractionToBase : IsSeparated (L.contractionToBase f hL) 
 
 end QuasiCompactQuasiSeparated
 
+section UniversallyClosed
+
+variable [UniversallyClosed f] [QuasiSeparated f]
+  (hL : (LineBundleClass.mk L).IsRelativelyGloballyGenerated f)
+
+/-- The morphism `c : X ⟶ Q` is universally closed when `f` is universally closed and
+quasi-separated. -/
+instance universallyClosed_toContraction : UniversallyClosed (L.toContraction f hL) := by
+  rw [toContraction_def]
+  infer_instance
+
+/-- The morphism `c : X ⟶ Q` is surjective when `f` is universally closed and quasi-separated. -/
+instance surjective_toContraction : Surjective (L.toContraction f hL) := by
+  rw [toContraction_def]
+  infer_instance
+
 /-- The scheme `Q` is universally closed over `S` when `f` is universally closed and
 quasi-separated, because `c : X ⟶ Q` is then surjective. -/
-instance universallyClosed_contractionToBase [UniversallyClosed f] [QuasiSeparated f]
-    (hL : (LineBundleClass.mk L).IsRelativelyGloballyGenerated f) :
-    UniversallyClosed (L.contractionToBase f hL) :=
-  have : Surjective (L.toContraction f hL) := by
-    rw [toContraction_def]
-    infer_instance
+instance universallyClosed_contractionToBase : UniversallyClosed (L.contractionToBase f hL) :=
   have : UniversallyClosed (L.toContraction f hL ≫ L.contractionToBase f hL) := by
     rwa [toContraction_contractionToBase]
   .of_comp_surjective (L.toContraction f hL) _
+
+end UniversallyClosed
 
 section Proper
 
@@ -262,7 +263,6 @@ theorem IsRelativelyGloballyGenerated.exists_isContraction [IsProper f] [IsLocal
       c ≫ q = f ∧ IsContraction c ∧ IsProper q ∧ b.IsRelativelyAmple q ∧
         LineBundleClass.pullback c b = a := by
   obtain ⟨L, rfl⟩ := mk_surjective a
-  have := f.isFinitePresentation_pushforward_of_isProper L.obj
   exact ⟨L.contraction f h, L.toContraction f h, L.contractionToBase f h, L.contractionClass f h,
     L.toContraction_contractionToBase f h, inferInstance, inferInstance,
     L.isRelativelyAmple_contractionClass f h, L.pullback_toContraction_contractionClass f h⟩
