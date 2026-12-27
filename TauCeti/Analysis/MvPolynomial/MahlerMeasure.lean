@@ -32,6 +32,7 @@ coordinates `e^{2πi tᵢ}`, and the Mahler measure is `M(P) = e^{m(P)}` for `P 
 
 ## Main results
 
+* `MvPolynomial.torusPoint_zero`: the torus point of the zero angles is `(1, …, 1)`.
 * `MvPolynomial.torusPoint_comp`, `MvPolynomial.torusPoint_update_add_intCast`,
   `MvPolynomial.torusPoint_update_add_one`, `MvPolynomial.torusPoint_natCast_mul_apply`: the torus
   point commutes with reindexing, has period `1` in each angle, and scaling an angle by `k ∈ ℕ`
@@ -104,6 +105,12 @@ theorem torusPoint_eq_torusMap {n : ℕ} (t : Fin n → ℝ) :
   congr 1
   push_cast
   ring
+
+/-- The torus point of the zero angles is `(1, …, 1)`. -/
+@[simp]
+theorem torusPoint_zero : torusPoint (0 : σ → ℝ) = 1 := by
+  funext i
+  simp [torusPoint_apply]
 
 /-- Reindexing the angles reindexes the torus point: `torusPoint (t ∘ f) = torusPoint t ∘ f` for
 any map `f` of index types. -/

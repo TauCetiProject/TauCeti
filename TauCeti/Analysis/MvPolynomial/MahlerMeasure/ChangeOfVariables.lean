@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Complex.Circle
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
 public import TauCeti.Analysis.MvPolynomial.MahlerMeasure
+import TauCeti.Algebra.MvPolynomial.Equiv
 import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.MeasureTheory.Measure.Haar.UnitAddTorus
 
@@ -31,6 +32,10 @@ replaces a variable by `1`.
   measure `M` are unchanged under an injective renaming of the variables; in particular they do not
   depend on variables that do not occur.
 * `MvPolynomial.logMahlerMeasure_aeval_X_pow`: `m` is unchanged under `xᵢ ↦ xᵢ^{aᵢ}`, `aᵢ ≥ 1`.
+* `MvPolynomial.mahlerMeasure_polynomial_aeval_X`,
+  `MvPolynomial.logMahlerMeasure_polynomial_aeval_X`: a one-variable polynomial `p`, read as the
+  polynomial `p(xᵢ)` in the variable `xᵢ`, has the Mahler measure of Mathlib's
+  `Polynomial.mahlerMeasure`.
 
 ## References
 
@@ -109,5 +114,26 @@ theorem logMahlerMeasure_aeval_X_pow {a : σ → ℕ} (ha : ∀ i, 0 < a i) (P :
   rw [logMahlerMeasure_eq_integral_unitAddTorus, ← integral_log_norm_eval_toCircle_comp hφ P]
   simp only [← coe_aeval_eq_eval, RingHom.coe_coe, comp_aeval_apply, map_pow, aeval_X,
     natCast_zsmul, AddCircle.toCircle_nsmul, Circle.coe_pow]
+
+/-- A one-variable polynomial `p`, read as the polynomial `p(xᵢ)` in the single variable `xᵢ` of
+`ℂ[xⱼ : j ∈ σ]`, has Mathlib's one-variable Mahler measure `M(p)`. -/
+@[simp]
+theorem mahlerMeasure_polynomial_aeval_X (i : σ) (p : Polynomial ℂ) :
+    mahlerMeasure (Polynomial.aeval (X i : MvPolynomial σ ℂ) p) = p.mahlerMeasure := by
+  -- `p(xᵢ)` is the renaming `() ↦ i` of `p` read in the variables `Unit`.
+  have h : Polynomial.aeval (X i : MvPolynomial σ ℂ) = (rename fun _ : Unit ↦ i).comp
+      ((uniqueAlgEquiv ℂ Unit).symm : Polynomial ℂ →ₐ[ℂ] MvPolynomial Unit ℂ) :=
+    Polynomial.algHom_ext <| by
+      simp [(AlgEquiv.symm_apply_eq _).2 (uniqueAlgEquiv_X (R := ℂ) ()).symm]
+  rw [h, AlgHom.comp_apply, mahlerMeasure_rename (fun _ _ _ ↦ rfl),
+    (logMahlerMeasure_eq_polynomial _).2, AlgEquiv.coe_toAlgHom, AlgEquiv.apply_symm_apply]
+
+/-- A one-variable polynomial `p`, read as the polynomial `p(xᵢ)` in the single variable `xᵢ` of
+`ℂ[xⱼ : j ∈ σ]`, has Mathlib's one-variable logarithmic Mahler measure `m(p)`. -/
+@[simp]
+theorem logMahlerMeasure_polynomial_aeval_X (i : σ) (p : Polynomial ℂ) :
+    logMahlerMeasure (Polynomial.aeval (X i : MvPolynomial σ ℂ) p) = p.logMahlerMeasure := by
+  rw [logMahlerMeasure_eq_log_mahlerMeasure, mahlerMeasure_polynomial_aeval_X,
+    Polynomial.logMahlerMeasure_eq_log_MahlerMeasure]
 
 end MvPolynomial
