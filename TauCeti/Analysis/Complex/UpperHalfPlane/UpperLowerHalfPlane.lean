@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Complex.UpperHalfPlane.MoebiusAction
+public import Mathlib.Analysis.Complex.UpperHalfPlane.Topology
+public import Mathlib.LinearAlgebra.UnitaryGroup
 public import Mathlib.Topology.Algebra.Group.Quotient
 public import TauCeti.Analysis.Complex.UpperHalfPlane.MoebiusAction
 public import TauCeti.Analysis.SpecialFunctions.Trigonometric.MatrixFinTwo.Basic
@@ -40,6 +42,8 @@ so `GL(2, ℝ)^+` acts transitively on `ℍ` with stabilizer `ℝ^× SO(2) ∩ G
 * `TauCeti.UpperLowerHalfPlane.smul_I_eq_I_iff` and
   `TauCeti.UpperLowerHalfPlane.smul_I_eq_I_iff_exists_rotation`: the stabilizer of `i` is
   `ℝ^× SO(2)`.
+* `TauCeti.UpperLowerHalfPlane.mem_stabilizer_I_iff_exists_specialOrthogonalGroup`: the same with
+  Mathlib's group `Matrix.specialOrthogonalGroup (Fin 2) ℝ`.
 * `TauCeti.UpperLowerHalfPlane.sectionGL`: the continuous section `x + i y ↦ !![y, x; 0, 1]`.
 * `TauCeti.UpperLowerHalfPlane.sectionGL_ofUpperHalfPlane_smul_I`: on `ℍ` it is a section of the
   orbit map at `i` of `UpperHalfPlane.glAction`.
@@ -139,6 +143,12 @@ theorem coe_ofUpperHalfPlane (τ : ℍ) : ((ofUpperHalfPlane τ : UpperLowerHalf
 theorem ofUpperHalfPlane_injective : Function.Injective ofUpperHalfPlane :=
   fun _ _ h ↦ UpperHalfPlane.ext (congrArg coe h)
 
+/-- The inclusion `ℍ → ℍ^±` is continuous. -/
+@[fun_prop]
+theorem continuous_ofUpperHalfPlane : Continuous ofUpperHalfPlane :=
+  isEmbedding_coe.continuous_iff.2 (UpperHalfPlane.continuous_coe.congr fun τ ↦
+    (coe_ofUpperHalfPlane τ).symm)
+
 /-- For positive determinant the raw action agrees with `UpperHalfPlane.glAction` on `ℍ`. -/
 theorem ofUpperHalfPlane_smul_of_det_pos {g : GL (Fin 2) ℝ} (hg : 0 < g.det.val) (τ : ℍ) :
     ofUpperHalfPlane (g • τ) = g • ofUpperHalfPlane τ :=
@@ -184,6 +194,10 @@ theorem fold_smul (g : GL (Fin 2) ℝ) (z : UpperLowerHalfPlane) : fold (g • z
 /-- The point `i` of `ℍ^±`. -/
 def I : UpperLowerHalfPlane := ofUpperHalfPlane UpperHalfPlane.I
 
+/-- The point `i` of `ℍ` is the point `i` of `ℍ^±`. -/
+@[simp]
+theorem ofUpperHalfPlane_I : ofUpperHalfPlane UpperHalfPlane.I = I := (rfl)
+
 @[simp]
 theorem coe_I : ((I : UpperLowerHalfPlane) : ℂ) = Complex.I := (rfl)
 
@@ -221,6 +235,24 @@ theorem smul_I_eq_I_iff_exists_rotation (g : GL (Fin 2) ℝ) :
       linarith
   · rintro ⟨r, -, θ, h⟩
     simp [h, SpecialLinearGroup.coe_rotation]
+
+/-- The stabilizer of `i` in the raw action is `ℝ^× SO(2)`, with `SO(2)` Mathlib's
+`Matrix.specialOrthogonalGroup (Fin 2) ℝ`. -/
+theorem mem_stabilizer_I_iff_exists_specialOrthogonalGroup {g : GL (Fin 2) ℝ} :
+    g ∈ MulAction.stabilizer (GL (Fin 2) ℝ) I ↔
+      ∃ r : ℝˣ, ∃ k ∈ specialOrthogonalGroup (Fin 2) ℝ,
+        (g : Matrix (Fin 2) (Fin 2) ℝ) = (r : ℝ) • k := by
+  rw [MulAction.mem_stabilizer_iff]
+  constructor
+  · intro h
+    obtain ⟨r, hr, θ, hg⟩ := (smul_I_eq_I_iff_exists_rotation g).1 h
+    refine ⟨Units.mk0 r hr, _, ?_, hg⟩
+    rw [mem_specialOrthogonalGroup_fin_two_iff]
+    simp [SpecialLinearGroup.coe_rotation]
+  · rintro ⟨r, k, hk, hg⟩
+    obtain ⟨h₁, h₂, -⟩ := mem_specialOrthogonalGroup_fin_two_iff.1 hk
+    rw [smul_I_eq_I_iff, hg]
+    simp [h₁, h₂]
 
 /-- The matrix `!![y, x; 0, 1]` attached to `z = x + i y` in `ℍ^±`. -/
 def sectionGL (z : UpperLowerHalfPlane) : GL (Fin 2) ℝ where
