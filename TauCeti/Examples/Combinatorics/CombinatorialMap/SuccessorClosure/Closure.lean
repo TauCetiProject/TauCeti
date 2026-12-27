@@ -40,51 +40,35 @@ theorem cherryClosure_def :
       (bijective_closureRotation_tree cherry cherryLabel) :=
   (rfl)
 
-private theorem mem_cherryCornerSet0 {x : Fin (2 * 2)} :
-    x ∈ cherry.closureCornerSet cherryLabel univ 0 ↔ x = 0 ∨ x = 3 := by
+private theorem cherry_closureCornerSet_zero :
+    cherry.closureCornerSet cherryLabel univ 0 = {2, 1}ᶜ := by
+  ext x
   rw [mem_closureCornerSet_iff, closureSucc_cherry]
-  fin_cases x <;> decide
+  fin_cases x <;> simp
 
-private theorem mem_cherryCornerSet2 {x : Fin (2 * 2)} :
-    x ∈ cherry.closureCornerSet cherryLabel univ 2 ↔ x = 1 ∨ x = 2 := by
+private theorem cherry_closureCornerSet_two :
+    cherry.closureCornerSet cherryLabel univ 2 = {0, 3}ᶜ := by
+  ext x
   rw [mem_closureCornerSet_iff, closureSucc_cherry]
-  fin_cases x <;> decide
+  fin_cases x <;> simp
 
-private theorem cherry_T (n : ℕ) (x : Fin (2 * 2)) :
-    (cherry.facePerm.symm^[n]) x = ((finRotate (2 * 2)).symm^[n]) x := by
+private theorem cherry_facePerm_symm_apply (x : Fin (2 * 2)) :
+    cherry.facePerm.symm x = (finRotate (2 * 2)).symm x := by
   rw [isContourMap_cherry.facePerm_eq]
 
-private theorem cherry_T1_0 : (cherry.facePerm.symm^[1]) 0 = 3 := by rw [cherry_T]; decide
-
-private theorem cherry_T1_1 : (cherry.facePerm.symm^[1]) 1 = 0 := by rw [cherry_T]; decide
-
-private theorem cherry_T1_2 : (cherry.facePerm.symm^[1]) 2 = 1 := by rw [cherry_T]; decide
-
-private theorem cherry_T1_3 : (cherry.facePerm.symm^[1]) 3 = 2 := by rw [cherry_T]; decide
-
-private theorem cherry_T2_1 : (cherry.facePerm.symm^[2]) 1 = 3 := by rw [cherry_T]; decide
-
-private theorem cherry_T2_3 : (cherry.facePerm.symm^[2]) 3 = 1 := by rw [cherry_T]; decide
-
-private theorem cherry_T3_1 : (cherry.facePerm.symm^[3]) 1 = 2 := by rw [cherry_T]; decide
-
-private theorem cherry_T3_3 : (cherry.facePerm.symm^[3]) 3 = 0 := by rw [cherry_T]; decide
-
 private theorem cherry_inducedMap_cornerSet2_1 :
-    inducedMap cherry.facePerm.symm (cherry.closureCornerSet cherryLabel univ 2) 1 = 2 :=
-  (inducedMap_eq_iterate_of_first_return (n := 3) (by norm_num)
-    (by rw [cherry_T3_1, mem_cherryCornerSet2]; exact Or.inr rfl) (by
-      intro i _ hi3; interval_cases i
-      · rw [cherry_T1_1, mem_cherryCornerSet2]; decide
-      · rw [cherry_T2_1, mem_cherryCornerSet2]; decide)).trans cherry_T3_1
+    inducedMap cherry.facePerm.symm (cherry.closureCornerSet cherryLabel univ 2) 1 = 2 := by
+  rw [cherry_closureCornerSet_two, cherry.facePerm.symm.injective.inducedMap_compl_pair_of_apply_eq
+    (by decide) (by rw [cherry_facePerm_symm_apply]; decide)]
+  simp only [cherry_facePerm_symm_apply]
+  decide
 
 private theorem cherry_inducedMap_cornerSet0_3 :
-    inducedMap cherry.facePerm.symm (cherry.closureCornerSet cherryLabel univ 0) 3 = 0 :=
-  (inducedMap_eq_iterate_of_first_return (n := 3) (by norm_num)
-    (by rw [cherry_T3_3, mem_cherryCornerSet0]; exact Or.inl rfl) (by
-      intro i _ hi3; interval_cases i
-      · rw [cherry_T1_3, mem_cherryCornerSet0]; decide
-      · rw [cherry_T2_3, mem_cherryCornerSet0]; decide)).trans cherry_T3_3
+    inducedMap cherry.facePerm.symm (cherry.closureCornerSet cherryLabel univ 0) 3 = 0 := by
+  rw [cherry_closureCornerSet_zero, cherry.facePerm.symm.injective.inducedMap_compl_pair_of_apply_eq
+    (by decide) (by rw [cherry_facePerm_symm_apply]; decide)]
+  simp only [cherry_facePerm_symm_apply]
+  decide
 
 private theorem cherryClosure_σ_true {d j y : Fin (2 * 2)} (hσ : cherry.σ d = j)
     (hret : inducedMap cherry.facePerm.symm
@@ -131,19 +115,21 @@ private theorem cherryClosure_σ_false {d j : Fin (2 * 2)}
 private theorem cherryClosure_σ_0T :
     cherryClosure.σ (⟨⟨0, mem_univ _⟩, true⟩) = (⟨⟨1, mem_univ _⟩, false⟩) := by
   have hσ0 : cherry.σ 0 = 2 := by rw [cherry_σ]; decide
-  have hφ : cherry.facePerm.symm 2 = 1 := cherry_T1_2
+  have hφ : cherry.facePerm.symm 2 = 1 := by
+    rw [cherry_facePerm_symm_apply]; decide
   have hret : inducedMap cherry.facePerm.symm
       (cherry.closureCornerSet cherryLabel univ 2) 2 = 1 :=
-    (inducedMap_of_apply_mem (by rw [hφ, mem_cherryCornerSet2]; exact Or.inl rfl)).trans hφ
+    (inducedMap_of_apply_mem (by rw [hφ, cherry_closureCornerSet_two]; simp)).trans hφ
   exact cherryClosure_σ_true (d := 0) (j := 2) (y := 1) hσ0 hret (by decide)
 
 private theorem cherryClosure_σ_2T :
     cherryClosure.σ (⟨⟨2, mem_univ _⟩, true⟩) = (⟨⟨3, mem_univ _⟩, false⟩) := by
   have hσ2 : cherry.σ 2 = 0 := by rw [cherry_σ]; decide
-  have hφ : cherry.facePerm.symm 0 = 3 := cherry_T1_0
+  have hφ : cherry.facePerm.symm 0 = 3 := by
+    rw [cherry_facePerm_symm_apply]; decide
   have hret : inducedMap cherry.facePerm.symm
       (cherry.closureCornerSet cherryLabel univ 0) 0 = 3 :=
-    (inducedMap_of_apply_mem (by rw [hφ, mem_cherryCornerSet0]; exact Or.inr rfl)).trans hφ
+    (inducedMap_of_apply_mem (by rw [hφ, cherry_closureCornerSet_zero]; simp)).trans hφ
   exact cherryClosure_σ_true (d := 2) (j := 0) (y := 3) hσ2 hret (by decide)
 
 private theorem cherryClosure_σ_1F :

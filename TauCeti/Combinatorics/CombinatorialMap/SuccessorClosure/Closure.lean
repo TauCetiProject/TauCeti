@@ -62,6 +62,8 @@ does not need the unit-drop condition. The case with all corners active is
   `TauCeti.CombinatorialMap.closureCorner_closureRotation_true_of_mem`,
   `TauCeti.CombinatorialMap.closureCorner_closureRotation_false`: the corners at which a closure
   target and the images of the closure rotation sit.
+* `TauCeti.CombinatorialMap.closureTarget_injective`: on a finite map, different positions of a
+  closure corner set have different closure targets.
 * `TauCeti.CombinatorialMap.bijective_closureRotation`,
   `TauCeti.CombinatorialMap.bijective_closureRotation_tree`: the closure rotation is a permutation
   for a finite map with a `σ`-stable set of active corners, and for a finite map with all corners
@@ -189,6 +191,13 @@ theorem inducedMap_eq_closureTarget_fst {j : D} (hj : j ∈ A) (x : T.closureCor
   · rw [closureTarget_of_eq T ℓ A hj x hy]
     simpa using hy
   · rw [closureTarget_of_ne T ℓ A hj x hy]
+
+/-- On a finite map, different positions of the closure corner set of `j` have different closure
+targets. -/
+theorem closureTarget_injective [Finite D] {j : D} (hj : j ∈ A) :
+    Injective (closureTarget T ℓ A j hj) := fun x y h ↦
+  Subtype.ext <| (Perm.bijOn_inducedMap_of_finite T.facePerm.symm _).injOn x.property y.property <|
+    by rw [inducedMap_eq_closureTarget_fst T ℓ A hj, h, ← inducedMap_eq_closureTarget_fst]
 
 /-! ### The corner of a dart -/
 
@@ -361,48 +370,6 @@ theorem edgeCount_closureMap (h : Bijective (T.closureRotation ℓ A)) :
 
 /-! ### Bijectivity of the closure rotation -/
 
-/-- When `σ d` is active, the first-return map of `φ⁻¹` to the closure corner set of `σ d` sends
-`σ d` to the first component of the image of `(d, true)` under the rotation. -/
-private theorem inducedMap_eq_closureRotation_true_fst {d : A} (hσ : T.σ d.val ∈ A) :
-    inducedMap T.facePerm.symm (T.closureCornerSet ℓ A (T.σ d.val)) (T.σ d.val) =
-      (T.closureRotation ℓ A (d, true)).1.val := by
-  rw [closureRotation_true_of_mem T ℓ A hσ]
-  exact inducedMap_eq_closureTarget_fst T ℓ A hσ
-    ⟨T.σ d.val, self_mem_closureCornerSet T ℓ A (T.σ d.val)⟩
-
-/-- When `i` has successor `j`, the first-return map of `φ⁻¹` to the closure corner set of `j` sends
-`i` to the first component of the image of `(i, false)` under the rotation. -/
-private theorem inducedMap_eq_closureRotation_false_fst {i : A} {j : D}
-    (hsucc : T.closureSucc ℓ A i.val = some j) :
-    inducedMap T.facePerm.symm (T.closureCornerSet ℓ A j) i.val =
-      (T.closureRotation ℓ A (i, false)).1.val := by
-  rw [closureRotation_false_of_closureSucc_eq_some T ℓ A hsucc]
-  exact inducedMap_eq_closureTarget_fst T ℓ A (mem_of_closureSucc_eq_some hsucc)
-    ⟨i.val, mem_closureCornerSet_of_closureSucc T ℓ A i.property hsucc⟩
-
-/-- If two images under the closure rotation sit at corners `j` and `j'` with first-return
-preimages `x` and `y`, then they agree only if `j = j'` and `x = y`. -/
-private theorem closureRotation_data_inj [Finite D]
-    {p q : A × Bool} {j j' x y : D}
-    (hp : T.closureCorner ℓ A (T.closureRotation ℓ A p) = some j ∧
-      inducedMap T.facePerm.symm (T.closureCornerSet ℓ A j) x =
-        (T.closureRotation ℓ A p).1.val)
-    (hq : T.closureCorner ℓ A (T.closureRotation ℓ A q) = some j' ∧
-      inducedMap T.facePerm.symm (T.closureCornerSet ℓ A j') y =
-        (T.closureRotation ℓ A q).1.val)
-    (hx : x ∈ T.closureCornerSet ℓ A j) (hy : y ∈ T.closureCornerSet ℓ A j')
-    (h : T.closureRotation ℓ A p = T.closureRotation ℓ A q) :
-    j = j' ∧ x = y := by
-  have hused := congrArg (T.closureCorner ℓ A) h
-  rw [hp.1, hq.1] at hused
-  have hjj : j = j' := Option.some.inj hused
-  subst hjj
-  have hout := congrArg (fun r : A × Bool => r.1.val) h
-  have hval : inducedMap T.facePerm.symm (T.closureCornerSet ℓ A j) x =
-      inducedMap T.facePerm.symm (T.closureCornerSet ℓ A j) y := by
-    rw [hp.2, hout, ← hq.2]
-  exact ⟨rfl, (Perm.bijOn_inducedMap_of_finite T.facePerm.symm _).injOn hx hy hval⟩
-
 /-- On a finite map with `σ`-stable active corners, an arriving end never has the same image as a
 departing end under the closure rotation. -/
 private theorem closureRotation_true_ne_false [Finite D]
@@ -412,12 +379,10 @@ private theorem closureRotation_true_ne_false [Finite D]
   have hd := closureCorner_closureRotation_true_of_mem T ℓ A hσ
   have he := closureCorner_closureRotation_false T ℓ A e
   have hse : T.closureSucc ℓ A e.val = some (T.σ d.val) := by rw [← he, ← h, hd]
-  obtain ⟨hj, hpos⟩ := closureRotation_data_inj T ℓ A
-    ⟨hd, inducedMap_eq_closureRotation_true_fst T ℓ A hσ⟩
-    ⟨he.trans hse, inducedMap_eq_closureRotation_false_fst T ℓ A hse⟩
-    (self_mem_closureCornerSet T ℓ A (T.σ d.val))
-    (mem_closureCornerSet_of_closureSucc T ℓ A e.property hse) h
-  exact T.closureSucc_ne_some_self (by rw [hse, ← hj, ← hpos])
+  rw [closureRotation_true_of_mem T ℓ A hσ,
+    closureRotation_false_of_closureSucc_eq_some T ℓ A hse] at h
+  have hpos : T.σ d.val = e.val := Subtype.mk.inj (closureTarget_injective T ℓ A hσ h)
+  exact T.closureSucc_ne_some_self (by rw [hse, hpos])
 
 /-- Two arriving ends with equal images under the closure rotation are equal. -/
 private theorem closureRotation_false_false_injective [Finite D]
@@ -437,14 +402,10 @@ private theorem closureRotation_false_false_injective [Finite D]
         ⟨d.property, hs⟩ ⟨e.property, hse⟩ hout
   | some j =>
       have hse : T.closureSucc ℓ A e.val = some j := by rw [← hsucc]; exact hs
-      obtain ⟨-, hpos⟩ := closureRotation_data_inj T ℓ A
-        ⟨(closureCorner_closureRotation_false T ℓ A d).trans hs,
-          inducedMap_eq_closureRotation_false_fst T ℓ A hs⟩
-        ⟨(closureCorner_closureRotation_false T ℓ A e).trans hse,
-          inducedMap_eq_closureRotation_false_fst T ℓ A hse⟩
-        (mem_closureCornerSet_of_closureSucc T ℓ A d.property hs)
-        (mem_closureCornerSet_of_closureSucc T ℓ A e.property hse) h
-      exact Subtype.ext hpos
+      rw [closureRotation_false_of_closureSucc_eq_some T ℓ A hs,
+        closureRotation_false_of_closureSucc_eq_some T ℓ A hse] at h
+      exact Subtype.ext <| Subtype.mk.inj <|
+        closureTarget_injective T ℓ A (mem_of_closureSucc_eq_some hs) h
 
 /-- Two departing ends with equal images under the closure rotation are equal. -/
 private theorem closureRotation_true_true_injective
