@@ -135,7 +135,7 @@ theorem residueProductPairing_apply_eq_coeff_baseChange (u v : currentAlgebra R 
 
 /-- Multiplication by a Laurent series is self-adjoint for the residue product pairing:
 `Res(f u, v) = Res(u, f v)`. -/
-theorem residueProductPairing_laurentSeries_smul_left (f : R⸨X⸩) (u v : currentAlgebra R L) :
+theorem residueProductPairing_smul_left_eq_smul_right (f : R⸨X⸩) (u v : currentAlgebra R L) :
     residueProductPairing R L Φ (f • u) v = residueProductPairing R L Φ u (f • v) := by
   simp only [residueProductPairing_apply_eq_coeff_baseChange, map_smul, LinearMap.smul_apply]
 
@@ -326,7 +326,7 @@ theorem lieInvariant_residueProductPairing (hΦ : Φ.lieInvariant L) :
 with `u` under the residue product pairing. -/
 theorem residueProductPairing_smul_lie_self (hΦ : Φ.lieInvariant L) (f : R⸨X⸩)
     (u v : currentAlgebra R L) : residueProductPairing R L Φ u (f • ⁅u, v⁆) = 0 := by
-  rw [← residueProductPairing_laurentSeries_smul_left, ← neg_eq_zero,
+  rw [← residueProductPairing_smul_left_eq_smul_right, ← neg_eq_zero,
     ← lieInvariant_residueProductPairing _ _ hΦ, lie_smul, lie_self, smul_zero, map_zero,
     LinearMap.zero_apply]
 

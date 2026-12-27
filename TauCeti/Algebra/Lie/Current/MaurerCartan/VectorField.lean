@@ -138,7 +138,7 @@ private theorem completedEnvelopingAut_vectorField_envelopingι {h : R⸨X⸩} {
         (ρ.toMonoidHom g (vectorFieldDerivation R L h u)) =
       residuePairing R L Φ (h • ρ.logDeriv g) (ρ.toMonoidHom g u) := by
     rw [hd, smul_lie, map_sub, residueProductPairing_smul_lie_self R L hΦ, sub_zero,
-      residuePairing_eq_residueProductPairing, residueProductPairing_laurentSeries_smul_left, ← hv]
+      residuePairing_eq_residueProductPairing, residueProductPairing_smul_left_eq_smul_right, ← hv]
   have hs (s : R) (x : Û) : ⁅algebraMap R Û s, x⁆ = 0 := by
     rw [← lie_skew, IsDerivationAction.lie_algebraMap, neg_zero]
   have hc : ⁅i (envelopingι c a (h • ρ.logDeriv g)), i (envelopingι c a (ρ.toMonoidHom g u))⁆ =
@@ -196,7 +196,7 @@ theorem vectorFieldCorrection_mul {r : R} (hr : (2 * r) • Φ = a • Φ) {h : 
     simpa using congrArg (fun Ψ ↦ residueProductPairing R L Ψ u v) hr.symm
   have h₁ : residueProductPairing R L Φ (ρ.toMonoidHom g (ρ.logDeriv g')) (h • ρ.logDeriv g) =
       residueProductPairing R L Φ (ρ.logDeriv g) (h • ρ.toMonoidHom g (ρ.logDeriv g')) := by
-    rw [← residueProductPairing_laurentSeries_smul_left]
+    rw [← residueProductPairing_smul_left_eq_smul_right]
     exact (isSymm_residueProductPairing R L hΦs).eq _ _
   have h₂ : residueProductPairing R L Φ (ρ.toMonoidHom g (ρ.logDeriv g'))
         (h • ρ.toMonoidHom g (ρ.logDeriv g')) =
