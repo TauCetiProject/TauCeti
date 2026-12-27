@@ -24,7 +24,8 @@ defines the index of the cell containing a point (`MeasureTheory.intervalCellInd
 of a function over a cell (`MeasureTheory.intervalCellAverage`) and the cellwise average, which is
 constant on each cell (`MeasureTheory.intervalStepAverage`).
 
-Functions of the cell index are integrable on bounded intervals, with integral
+Functions of the cell index are integrable on bounded intervals. When they take values in a
+complete space, their integral is
 `∫_a^{a + n h} F (intervalCellIndex a h t) dt = ∑_{k < n} h F (k + 1)` for every step `h`
 (`MeasureTheory.intervalIntegrable_comp_intervalCellIndex` and
 `MeasureTheory.intervalIntegral_comp_intervalCellIndex`), and dominated convergence applies to
@@ -33,10 +34,10 @@ the piecewise constant interpolants `t ↦ U ⌈t / h⌉₊` of implicit time di
 
 The cellwise average is a contraction in `L²(a, b)`
 (`MeasureTheory.integral_norm_intervalStepAverage_sq_le`), by Jensen's inequality on each cell,
-and it converges to the function in `L²(a, b)` as `N → ∞`
-(`MeasureTheory.tendsto_integral_norm_intervalStepAverage_sub_sq`), by density of continuous
-functions. This is the `L²` counterpart, by averaging rather than by sampling, of the
-approximation by interval step functions `MeasureTheory.intervalStep`.
+and, for functions with values in a complete space, it converges to the function in `L²(a, b)` as
+`N → ∞` (`MeasureTheory.tendsto_integral_norm_intervalStepAverage_sub_sq`), by density of continuous
+functions. This is the `L²` counterpart, by averaging rather than by sampling, of the approximation
+by interval step functions `MeasureTheory.intervalStep`.
 -/
 
 public section
@@ -186,9 +187,9 @@ theorem intervalIntegrable_comp_intervalCellIndex (F : ℕ → E) (a h : ℝ) (n
   · simp
   · exact intervalIntegrable_comp_intervalCellIndex_of_pos F hh n
 
-/-- **Interval integrals of cellwise constant functions.** For every step `h`, the integral of
-`t ↦ F (intervalCellIndex a h t)` from `a` to `a + n h` is `∑_{k < n} h F (k + 1)`, the
-function taking the value `F (k + 1)` on the `k`-th cell. -/
+/-- **Interval integrals of cellwise constant functions.** For `F` with values in a complete space
+and every step `h`, the integral of `t ↦ F (intervalCellIndex a h t)` from `a` to `a + n h` is
+`∑_{k < n} h F (k + 1)`, the function taking the value `F (k + 1)` on the `k`-th cell. -/
 theorem intervalIntegral_comp_intervalCellIndex [NormedSpace ℝ E] [CompleteSpace E] (F : ℕ → E)
     (a h : ℝ) (n : ℕ) :
     ∫ t in a..a + n * h, F (intervalCellIndex a h t) = ∑ k ∈ Finset.range n, h • F (k + 1) := by
@@ -204,9 +205,9 @@ theorem intervalIntegral_comp_intervalCellIndex [NormedSpace ℝ E] [CompleteSpa
   · simp
   · exact intervalIntegral_comp_intervalCellIndex_of_pos F hh n
 
-/-- **Integrals of cellwise constant functions.** For the partition of `(a, b)` into `N` cells of
-length `h = (b - a) / N`, the integral of `t ↦ F (intervalCellIndex a h t)` is
-`∑ₖ h F (k + 1)`. -/
+/-- **Integrals of cellwise constant functions.** For the partition of `(a, b)`, `a < b`, into
+`N ≥ 1` cells of length `h = (b - a) / N` and `F` with values in a complete space, the integral over
+`(a, b)` of `t ↦ F (intervalCellIndex a h t)` is `∑ₖ h F (k + 1)`. -/
 theorem integral_Ioo_comp_intervalCellIndex [NormedSpace ℝ E] [CompleteSpace E] {a b : ℝ}
     (hab : a < b) {N : ℕ} (hN : 0 < N) (F : ℕ → E) :
     ∫ t in Ioo a b, F (intervalCellIndex a ((b - a) / N) t) =
@@ -264,15 +265,19 @@ section Average
 
 variable [NormedSpace ℝ E]
 
-/-- The average of `g` over the cell `(a + k h, a + (k + 1) h]`. -/
+/-- The average of `g` over the `k`-th cell of length `h`: `h⁻¹` times the interval integral of `g`
+from `a + k h` to `a + (k + 1) h`. For `h > 0` this is the average over `(a + k h, a + (k + 1) h]`,
+for `h < 0` the average over `(a + (k + 1) h, a + k h]`. It is `0` when `h = 0`, when `g` is not
+integrable on the cell and when `E` is not complete. -/
 def intervalCellAverage (g : ℝ → E) (a h : ℝ) (k : ℕ) : E :=
   h⁻¹ • ∫ s in (a + k * h)..(a + (k + 1) * h), g s
 
-/-- The average of `g` over the cell `(a + k h, a + (k + 1) h]` is `h⁻¹ ∫ g` over the cell. -/
+/-- The defining formula for the average of `g` over a cell: `h⁻¹` times the interval integral
+of `g` from `a + k h` to `a + (k + 1) h`. -/
 theorem intervalCellAverage_def (g : ℝ → E) (a h : ℝ) (k : ℕ) :
     intervalCellAverage g a h k = h⁻¹ • ∫ s in (a + k * h)..(a + (k + 1) * h), g s := (rfl)
 
-/-- The average of a constant over a cell of nonzero length is that constant. -/
+/-- The average of a constant of a complete space over a cell of nonzero length is that constant. -/
 @[simp]
 theorem intervalCellAverage_const [CompleteSpace E] {a h : ℝ} (hh : h ≠ 0) (k : ℕ) (c : E) :
     intervalCellAverage (fun _ ↦ c) a h k = c := by
@@ -466,8 +471,9 @@ private theorem integral_norm_intervalStepAverage_sub_sq_le [CompleteSpace E] {a
             ENNReal.toReal_ofReal (sub_nonneg.2 hab.le), mul_comm]
   · exact integral_congr_ae (Eventually.of_forall fun t ↦ by simp only [Pi.sub_apply, norm_sub_rev])
 
-/-- **Cellwise averages converge in `L²`.** For `g ∈ L²(a, b)`, the averages of `g` over the
-cells of the uniform partition into `N` cells converge to `g` in `L²(a, b)` as `N → ∞`. -/
+/-- **Cellwise averages converge in `L²`.** For `a < b` and `g ∈ L²(a, b)` with values in a complete
+space, the averages of `g` over the cells of the uniform partition into `N` cells converge to `g` in
+`L²(a, b)` as `N → ∞`. -/
 theorem tendsto_integral_norm_intervalStepAverage_sub_sq [CompleteSpace E] {a b : ℝ} (hab : a < b)
     {g : ℝ → E} (hg : MemLp g 2 (volume.restrict (Ioo a b))) :
     Tendsto (fun N : ℕ ↦ ∫ t in Ioo a b, ‖intervalStepAverage g a ((b - a) / N) t - g t‖ ^ 2)
