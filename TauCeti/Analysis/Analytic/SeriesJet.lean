@@ -77,14 +77,16 @@ theorem summable_seriesHasseDerivTerm_of_lt_radius {𝕜 : Type*} [NontriviallyN
   refine (hasSum_choose_mul_mul_pow_changeOrigin_ofScalars h j).summable.congr fun k ↦ ?_
   rw [seriesHasseDerivTerm_def, mul_comm (a k)]
 
-/-- Strictly inside the radius of convergence, the unconditional series jet is the jet
-of the scalar sum function. -/
+/-- Strictly inside the radius of convergence, the series jet is the jet of the scalar sum
+function. This applies both to unconditional summation and to ordinary partial sums. -/
 theorem seriesJet_eq_iteratedDeriv {𝕜 : Type*} [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜]
-    (a : ℕ → 𝕜) {α μ : 𝕜}
+    (a : ℕ → 𝕜) {α μ : 𝕜} {L : SummationFilter ℕ} [L.LeAtTop] [L.NeBot]
     (h : ‖μ - α‖ₑ < (FormalMultilinearSeries.ofScalars 𝕜 a).radius) (j : ℕ) :
-    seriesJet a α (unconditional ℕ) μ j =
+    seriesJet a α L μ j =
       iteratedDeriv j (fun z ↦ ∑' k, a k * (z - α) ^ k) μ := by
-  rw [seriesJet_def, ← tsum_mul_left,
+  rw [seriesJet_def,
+    tsum_eq_of_summable_unconditional (summable_seriesHasseDerivTerm_of_lt_radius a h j),
+    ← tsum_mul_left,
     iteratedDeriv_comp_sub_const j (fun z ↦ ∑' k, a k * z ^ k) α]
   refine ((hasSum_iteratedDeriv_tsum_mul_pow a h j).congr_fun fun k ↦ ?_).tsum_eq
   rw [seriesHasseDerivTerm_def, Nat.descFactorial_eq_factorial_mul_choose, Nat.cast_mul]
