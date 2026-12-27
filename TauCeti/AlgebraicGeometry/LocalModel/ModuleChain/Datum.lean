@@ -181,6 +181,7 @@ theorem le_smul_iff {b : D.normalizer} {Λ Λ' : D.Lattice} : Λ' ≤ b • Λ �
 /-- Multiplication by a unit normalizing `O_B` preserves immediate predecessors. -/
 @[simp]
 theorem smul_covBy_smul_iff (b : D.normalizer) {Λ Λ' : D.Lattice} : b • Λ ⋖ b • Λ' ↔ Λ ⋖ Λ' :=
+  -- `e Λ` is `b • Λ` by definition of `MulAction.toPerm`
   let e : D.Lattice ≃o D.Lattice := ⟨MulAction.toPerm b, smul_le_smul_iff b⟩
   apply_covBy_apply_iff e
 

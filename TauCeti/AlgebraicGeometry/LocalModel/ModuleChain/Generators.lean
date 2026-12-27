@@ -389,6 +389,7 @@ private theorem sum_gen_injective {q : ∀ L, G.obj L} (hq : ∑ L, G.gen L (q L
   have hf (q) : f q = ∑ L, G.gen L (q L) := by simp [f]
   have hbot : LinearMap.ker f = ⊥ := by
     have : Module.Finite O D.order := D.isMaximalOrder.isOrder.finite
+    -- `O` acts on the product through `O_B`, so the scalar tower equation holds by definition
     let : Module O (∀ L, G.obj L) := Module.compHom _ (algebraMap O D.order)
     have : IsScalarTower O D.order (∀ L, G.obj L) := .of_algebraMap_smul fun _ _ ↦ rfl
     have : Module.Finite O (∀ L, G.obj L) := .trans D.order _
@@ -458,6 +459,8 @@ theorem hom_ext {R : Type u} [CommRing R] [Algebra O R] {P : PeriodicSystem.{u, 
   obtain ⟨q, rfl⟩ := G.surjective_sum Λ x
   have key (f : (D.standard R).Hom P) : f.hom Λ (1 ⊗ₜ[O] G.sum D.latticeSystem G.toLattice Λ q) =
       ∑ L, P.map _ (exponent_smul_le (hϖ := hϖ) L Λ) (f.hom L (1 ⊗ₜ[O] G.toLattice L (q L))) := by
+    -- `(D.standard R).obj Λ` is `R ⊗[O] Λ`, and the maps of `D.standard R` are the extensions of
+    -- scalars of those of `D.latticeSystem`, by definition (`baseChange_obj`, `baseChange_map`)
     rw [sum_apply, TensorProduct.tmul_sum]
     refine (_root_.map_sum (f.hom Λ) _ _).trans (Finset.sum_congr rfl fun L _ ↦ ?_)
     exact f.hom_map _ (exponent_smul_le L Λ) (1 ⊗ₜ[O] G.toLattice L (q L))
@@ -475,23 +478,24 @@ theorem exists_hom {R : Type u} [CommRing R] [Algebra O R] (P : PeriodicSystem.{
   let g₀ (Λ : D.Lattice) : D.latticeSystem.obj Λ →+ P.obj Λ :=
     (G.sum P m Λ).comp (G.sumEquiv Λ).symm.toAddMonoidHom
   have hg₀ (Λ : D.Lattice) (q : ∀ L, G.obj L) :
-      g₀ Λ (G.sum D.latticeSystem G.toLattice Λ q) = G.sum P m Λ q :=
-    congrArg (G.sum P m Λ) ((G.sumEquiv Λ).symm_apply_apply q)
+      g₀ Λ (G.sum D.latticeSystem G.toLattice Λ q) = G.sum P m Λ q := by
+    have h : (G.sumEquiv Λ).symm (G.sum D.latticeSystem G.toLattice Λ q) = q :=
+      (G.sumEquiv Λ).symm_apply_eq.2 (AddEquiv.ofBijective_apply ..).symm
+    simp [g₀, h]
   have hg_action (Λ : D.Lattice) (a : D.order) (x : D.latticeSystem.obj Λ) :
       g₀ Λ (D.latticeSystem.action Λ a x) = P.action Λ a (g₀ Λ x) := by
     obtain ⟨q, rfl⟩ := G.surjective_sum Λ x
     rw [G.action_sum _ _ G.toLattice_smul, hg₀, hg₀, G.action_sum _ _ hm]
   let g (Λ : D.Lattice) : D.latticeSystem.obj Λ →ₛₗ[algebraMap O R] P.obj Λ :=
     { g₀ Λ with
-      map_smul' c x := by
-        have := hg_action Λ (algebraMap O D.order c) x
-        rwa [D.latticeSystem.action_algebraMap, P.action_algebraMap] at this }
-  refine ⟨.liftBaseChange g hg_action fun b Λ Λ' h x ↦ ?_, fun L q ↦ ?_⟩
+      map_smul' c x := by simpa using hg_action Λ (algebraMap O D.order c) x }
+  have hg (Λ : D.Lattice) (x : D.latticeSystem.obj Λ) : g Λ x = g₀ Λ x := by simp [g]
+  refine ⟨.liftBaseChange g (fun Λ a x ↦ by rw [hg, hg, hg_action]) fun b Λ Λ' h x ↦ ?_,
+    fun L q ↦ ?_⟩
   · obtain ⟨q, rfl⟩ := G.surjective_sum Λ x
-    rw [G.map_sum _ _ G.toLattice_smul]
-    exact (hg₀ _ _).trans ((G.map_sum _ _ hm _ _ _).symm.trans (congrArg _ (hg₀ _ _).symm))
-  · rw [PeriodicSystem.Hom.liftBaseChange_hom_tmul, one_smul, ← G.sum_single _ G.toLattice]
-    exact (hg₀ _ _).trans (G.sum_single _ _ _ _)
+    rw [G.map_sum _ _ G.toLattice_smul, hg, hg, hg₀, hg₀, G.map_sum _ _ hm]
+  · rw [PeriodicSystem.Hom.liftBaseChange_hom_tmul, one_smul, ← G.sum_single _ G.toLattice, hg,
+      hg₀, sum_single]
 
 end Standard
 

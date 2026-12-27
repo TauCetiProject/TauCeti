@@ -132,7 +132,8 @@ private theorem isSimpleModule_quotient_span :
       (integralElements R K D ⧸ Ideal.span {(⟨ϖ, hϖ⟩ : integralElements R K D)}) := by
   refine isSimpleModule_iff_isCoatom.2 (Ideal.isMaximal_iff.2 ⟨fun h ↦ hϖ' ?_, ?_⟩).out
   · obtain ⟨c, hc⟩ := Ideal.mem_span_singleton'.1 h
-    rw [← Units.mul_eq_one_iff_eq_inv.1 (congrArg Subtype.val hc)]
+    have hc' : (c : D) * ϖ = 1 := by simpa using congrArg Subtype.val hc
+    rw [← Units.mul_eq_one_iff_eq_inv.1 hc']
     exact c.property
   · intro J x _ hx hxJ
     have hx0 : (x : D) ≠ 0 := fun h ↦ hx ((Subtype.ext h : x = 0) ▸ zero_mem _)
@@ -156,7 +157,8 @@ private theorem exists_eq_pow_mul (n : ℕ) : ∀ b : Dˣ, w b = n → (b : D) �
   | _ n ih =>
     intro b hb hbA
     by_cases hbi : ((b⁻¹ : Dˣ) : D) ∈ integralElements R K D
-    · exact ⟨0, ⟨⟨b, hbA⟩, ⟨_, hbi⟩, Subtype.ext b.mul_inv, Subtype.ext b.inv_mul⟩, by ext; simp⟩
+    · exact ⟨0, ⟨⟨b, hbA⟩, ⟨_, hbi⟩, Subtype.ext (by simp), Subtype.ext (by simp)⟩,
+        by ext; simp⟩
     · have hc : ((ϖ⁻¹ * b : Dˣ) : D) ∈ integralElements R K D := by
         simpa [mul_assoc] using (units_conj_mem_integralElements_iff K ϖ⁻¹).2 (hmin b hbA hbi)
       have hwb := hmul _ _ hϖ hc

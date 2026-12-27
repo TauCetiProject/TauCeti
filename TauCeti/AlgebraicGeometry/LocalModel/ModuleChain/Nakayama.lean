@@ -93,8 +93,10 @@ private theorem exists_smul_mem [∀ Λ, Module.Finite R (P.obj Λ)] (Λ : D.Lat
     let f : D.order →ₛₗ[algebraMap O R] P.obj Λ :=
       { (LinearMap.applyₗ y).toAddMonoidHom.comp (P.action Λ).toAddMonoidHom with
         map_smul' c a := by simp [Algebra.smul_def] }
-    refine Submodule.smul_top_le_comap_smul_topₛₗ le_rfl f ?_
-    convert hn
+    have hf (a : D.order) : f a = P.action Λ a y := by simp [f]
+    have hpow : (⟨_, hmem⟩ : D.order) = ⟨_, hϖ.mem⟩ ^ n := Subtype.ext (by simp)
+    rw [hpow, ← hf, ← Submodule.mem_comap]
+    exact Submodule.smul_top_le_comap_smul_topₛₗ le_rfl f hn
   obtain ⟨r, hr, hr'⟩ := Submodule.exists_sub_one_mem_and_smul_le_of_fg_of_le_sup
     (Module.Finite.fg_top) le_top hle
   exact ⟨r, hr, fun m ↦ hr' (Submodule.smul_mem_pointwise_smul m r ⊤ Submodule.mem_top)⟩

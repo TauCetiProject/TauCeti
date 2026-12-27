@@ -63,7 +63,9 @@ noncomputable instance : LocallyFiniteOrder D.Lattice := .ofFiniteIcc fun Λ Λ'
   let e := Submodule.iccOrderIsoQuotientOfMapEq (Λ.toSubmodule.comap Λ'.toSubmodule.subtype)
     (by rw [Submodule.map_comap_subtype, inf_eq_right.2 (toSubmodule_le_toSubmodule.2 h)])
   let f (M : Set.Icc Λ Λ') : Submodule O (Λ'.toSubmodule ⧸ Λ.toSubmodule.comap _) :=
-    e ⟨M.val.toSubmodule, M.property⟩
+    e ⟨M.val.toSubmodule, toSubmodule_le_toSubmodule.2 M.property.1,
+      toSubmodule_le_toSubmodule.2 M.property.2⟩
+  -- the order of `D.Lattice` is by definition the inclusion of submodules
   have hf : StrictMono f := fun _ _ h ↦ e.strictMono h
   have := hf.wellFoundedLT
   have := hf.wellFoundedGT

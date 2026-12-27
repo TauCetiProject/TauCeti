@@ -144,7 +144,8 @@ theorem toHom_comp_toHom_symm (e : P.Iso Q) : e.toHom.comp e.symm.toHom = .id Q 
 noncomputable def ofBijective (f : P.Hom Q) (hf : ∀ Λ, Function.Bijective (f.hom Λ)) :
     P.Iso Q where
   equiv Λ := Representation.IntertwiningMap.ofBijective (f.hom Λ) (hf Λ)
-  equiv_map b _ _ h m := f.hom_map b h m
+  equiv_map b _ _ h m := by
+    simpa only [Representation.IntertwiningMap.coe_ofBijective] using f.hom_map b h m
 
 @[simp]
 theorem ofBijective_equiv_apply (f : P.Hom Q) (hf : ∀ Λ, Function.Bijective (f.hom Λ))
@@ -199,6 +200,7 @@ theorem Hom.baseChange_id (P : PeriodicSystem.{u, w} D R) :
 theorem Hom.baseChange_comp {P : PeriodicSystem.{u, w} D R} {Q : PeriodicSystem.{u, w'} D R}
     {T : PeriodicSystem.{u, w''} D R} (g : Q.Hom T) (f : P.Hom Q) :
     (g.comp f).baseChange S = (g.baseChange S).comp (f.baseChange S) :=
+  -- The representations are `(P.rep Λ).baseChange S` etc. by definition, as in `Hom.baseChange`.
   Hom.ext <| funext fun Λ ↦ (g.hom Λ).baseChange_comp (f.hom Λ) S
 
 /-- The homomorphism underlying the extension of scalars of an isomorphism. -/
@@ -219,7 +221,8 @@ variable {P : PeriodicSystem.{u, w} D R} {Q : PeriodicSystem.{v, w'} D S}
 /-- The component at `Λ` of `Hom.liftBaseChange`. -/
 private noncomputable def liftBaseChangeComponent (Λ : D.Lattice) :
     ((P.baseChange S).rep Λ).IntertwiningMap (Q.rep Λ) :=
-  -- `R` acts on `N_Λ` through `S`, and then `g Λ` is linear over `R`.
+  -- `R` acts on `N_Λ` through `S`, and then `g Λ` is linear over `R`. The representations are
+  -- the actions by definition (`rep_apply`), so `g_action Λ` says that this map intertwines them.
   letI := Module.compHom (Q.obj Λ) (algebraMap R S)
   haveI : IsScalarTower R S (Q.obj Λ) := .of_algebraMap_smul fun _ _ ↦ rfl
   letI g' : P.obj Λ →ₗ[R] Q.obj Λ := { g Λ with map_smul' := (g Λ).map_smulₛₗ }

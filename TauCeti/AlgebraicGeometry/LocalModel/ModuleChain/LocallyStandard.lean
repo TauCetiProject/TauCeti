@@ -79,7 +79,8 @@ private theorem equiv_mk_action (a : D.order) (x : P.obj Λ) :
     e (Submodule.Quotient.mk (P.action Λ a x)) =
       (D.latticeSystem.quotient hΛ).baseChange R a (e (Submodule.Quotient.mk x)) := by
   rw [← P.rep_apply, ← Subrepresentation.quotient_apply_quotientMk]
-  exact e.toIntertwiningMap.isIntertwining _ _ a _
+  simpa only [Representation.Equiv.coe_toIntertwiningMap] using
+    e.toIntertwiningMap.isIntertwining _ _ a _
 
 /-- Let `v : Q → Λ` be a map from a projective `O_B`-module. The induced map from `Q` to the
 cokernel of `M_Λ' → M_Λ`, which is identified with `R ⊗ (Λ / Λ')`, lifts to a map `Q → M_Λ`. -/
@@ -110,7 +111,8 @@ private theorem exists_lift {Q : Type*} [AddCommGroup Q] [Module D.order Q]
       exact ⟨⟨(x, q), (congrArg e hx).trans (e.apply_symm_apply _)⟩, rfl⟩
   refine ⟨(LinearMap.fst _ _ Q ∘ₗ G.subtype ∘ₗ s).toAddMonoidHom, fun a q ↦ ?_, fun q ↦ ?_⟩
   · exact map_smul (LinearMap.fst _ _ Q ∘ₗ G.subtype ∘ₗ s) a q
-  · refine (s q).property.trans ?_
+  · -- membership of `s q` in `G` is by definition the equation in the carrier of `G`
+    refine (s q).property.trans ?_
     have hq : (s q).val.2 = q := LinearMap.congr_fun hs q
     rw [hq]
 
@@ -167,8 +169,8 @@ private noncomputable def isoOfSurjective {P : PeriodicSystem.{u, w} D R}
   .ofBijective f fun Λ ↦ by
     obtain ⟨e⟩ := e Λ
     have := Module.Finite.equiv e.symm
-    exact OrzechProperty.bijective_of_surjective_of_injective e.symm.toLinearMap
-      (f.hom Λ).toLinearMap e.symm.injective (hf Λ)
+    simpa using OrzechProperty.bijective_of_surjective_of_injective e.symm.toLinearMap
+      (f.hom Λ).toLinearMap (by simpa using e.symm.injective) (by simpa using hf Λ)
 
 variable [IsDomain O] [IsDiscreteValuationRing O] [IsFractionRing O K]
   [HenselianRing O (maximalIdeal O)] {ϖ : D.normalizer} (hϖ : IsUniformizer D.order ϖ)
@@ -209,12 +211,13 @@ private theorem exists_hom_forall_smul_mem_range
   obtain ⟨r, hr, hr'⟩ := P.exists_sub_one_mem_forall_smul_mem hϖ
     (fun Λ ↦ LinearMap.range (f.hom Λ).toLinearMap) (fun b Λ Λ' h ↦ by
       rintro _ ⟨x, rfl⟩
-      exact ⟨_, f.hom_map b h x⟩) Λ₀ fun {M L} hML hL x ↦ by
+      rw [Representation.IntertwiningMap.toLinearMap_apply, ← f.hom_map b h x]
+      exact LinearMap.mem_range_self (f.hom Λ').toLinearMap _) Λ₀ fun {M L} hML hL x ↦ by
         obtain rfl := hML.unique_left (hcov ⟨L, hL⟩)
         obtain ⟨y, x', hx⟩ := exists_eq_add_transition (e ⟨L, hL⟩) (G.toLattice ⟨L, hL⟩)
           (G.exists_eq_toLattice_add ⟨L, hL⟩ hML) (m ⟨L, hL⟩) (hm ⟨L, hL⟩) f (hf ⟨L, hL⟩) x
-        exact ⟨_, ⟨y, rfl⟩, x', hx⟩
-  exact ⟨f, r, hr, hr'⟩
+        exact ⟨_, LinearMap.mem_range_self (f.hom L).toLinearMap y, x', hx⟩
+  exact ⟨f, r, hr, fun Λ m ↦ by simpa using hr' Λ m⟩
 
 omit [IsDomain O] [IsDiscreteValuationRing O] [IsFractionRing O K]
   [HenselianRing O (maximalIdeal O)] in
@@ -269,37 +272,45 @@ private theorem nonempty_iso_standard_of_isUnit_algebraMap {c : O}
   obtain ⟨G⟩ := nonempty_generators hϖ Λ₀
   let t (L : Set.Ioc (ϖ • Λ₀) Λ₀) := LinearEquiv.ofBijective (P.transition L.property.2).toLinearMap
     (P.transition_bijective_of_isUnit hc hcu L.property.2)
-  -- `(D.standard R).obj Λ₀` is `R ⊗[O] Λ₀` by definition (`baseChange_obj`)
+  -- `(D.standard R).obj Λ₀` is `R ⊗[O] Λ₀` by definition (`baseChange_obj`), and `ι x` is `1 ⊗ₜ x`
   let ι : D.latticeSystem.obj Λ₀ →+ (D.standard R).obj Λ₀ :=
     (TensorProduct.mk O R (D.latticeSystem.obj Λ₀) 1).toAddMonoidHom
   let m (L : Set.Ioc (ϖ • Λ₀) Λ₀) : G.obj L →+ P.obj L :=
     (t L).symm.toAddMonoidHom.comp <| g.symm.toLinearMap.toAddMonoidHom.comp <|
       ι.comp ((D.latticeSystem.transition L.property.2).toLinearMap.toAddMonoidHom.comp
         (G.toLattice L))
+  have ht (L) (x) : t L x = P.transition L.property.2 x := by simp [t]
   have hmt (L) (q) : t L (m L q) =
-      g.symm (ι (D.latticeSystem.transition L.property.2 (G.toLattice L q))) :=
-    (t L).apply_symm_apply _
+      g.symm (ι (D.latticeSystem.transition L.property.2 (G.toLattice L q))) := by
+    simp [m]
   obtain ⟨f, hf⟩ := G.exists_hom P m fun L a q ↦ (t L).injective <| by
-    have h1 (a : D.order) (x) : t L (P.action L a x) = P.action Λ₀ a (t L x) :=
-      P.transition_action _ a x
+    have h1 (a : D.order) (x) : t L (P.action L a x) = P.action Λ₀ a (t L x) := by
+      rw [ht, ht, P.transition_action]
     have h2 (a : D.order) (x) : ι (D.latticeSystem.action Λ₀ a x) =
         (D.standard R).action Λ₀ a (ι x) := by
       rw [baseChange_action]
       exact (LinearMap.baseChange_tmul ..).symm
     have h3 (a : D.order) (x) : g.symm ((D.standard R).action Λ₀ a x) =
-        P.action Λ₀ a (g.symm x) := g.symm.toIntertwiningMap.isIntertwining _ _ a x
+        P.action Λ₀ a (g.symm x) := by
+      simpa only [rep_apply, Representation.Equiv.coe_toIntertwiningMap] using
+        g.symm.toIntertwiningMap.isIntertwining _ _ a x
     rw [hmt, h1, hmt, G.toLattice_smul, transition_action, h2, h3]
   -- `f` agrees with the inverse of `g` on the images of the generators, hence everywhere
   have hadd : (f.hom Λ₀).toLinearMap.toAddMonoidHom.comp ι =
       g.symm.toLinearMap.toAddMonoidHom.comp ι := by
     refine G.addMonoidHom_ext fun L q ↦ ?_
-    refine Eq.trans ?_ (hmt L q)
+    simp only [AddMonoidHom.comp_apply, LinearMap.toAddMonoidHom_coe,
+      Representation.IntertwiningMap.toLinearMap_apply, Representation.Equiv.coe_toIntertwiningMap]
+    rw [← hmt]
     refine (congrArg (f.hom Λ₀) (D.latticeSystem.baseChange_transition_tmul R _ 1 _).symm).trans ?_
     exact (f.hom_transition L.property.2 _).trans (congrArg (P.transition _) (hf L q))
   have hfg : (f.hom Λ₀).toLinearMap = g.symm.toLinearMap :=
+    -- the composites in `hadd` have the values at `ι x = 1 ⊗ₜ x` by definition
     baseChange_linearMap_ext fun x ↦ DFunLike.congr_fun hadd x
-  have h₀ : Function.Bijective (f.hom Λ₀) :=
-    (funext (LinearMap.congr_fun hfg) : ⇑(f.hom Λ₀) = g.symm) ▸ g.symm.bijective
+  have hfg' : ⇑(f.hom Λ₀) = g.symm := by
+    ext x
+    simpa using LinearMap.congr_fun hfg x
+  have h₀ : Function.Bijective (f.hom Λ₀) := hfg' ▸ g.symm.bijective
   exact ⟨(Iso.ofBijective f (bijective_of_isUnit hϖ Λ₀ hc hcu f h₀)).symm⟩
 
 end Global
