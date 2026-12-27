@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.PDE.CompressibleEuler.DomainOfDependence.Basic
 public import Mathlib.Analysis.Calculus.LocalExtr.Basic
+import Mathlib.Topology.Algebra.Group.Order
 import TauCeti.Analysis.Calculus.TangentCone.Basic
 import TauCeti.Analysis.Normed.Module.Dual.Basic
 
@@ -44,11 +45,8 @@ theorem frequently_notMem_of_futureDomainOfDependence_eq
   let x (t : ℝ) := q.2 + (t - q.1) • w
   have hx : Continuous x := by unfold x; fun_prop
   have hxq : (q.1, x q.1) = q := by simp [x]
-  have hsub : Tendsto (fun t ↦ t - q.1) (𝓝[>] q.1) (𝓝[>] 0) := by
-    refine tendsto_nhdsWithin_iff.2 ⟨?_, ?_⟩
-    · simpa using (tendsto_id.mono_left nhdsWithin_le_nhds :
-        Tendsto id (𝓝[>] q.1) (𝓝 q.1)).sub_const q.1
-    · filter_upwards [self_mem_nhdsWithin] with t ht using sub_pos.2 ht
+  have hsub : Tendsto (fun t ↦ t - q.1) (𝓝[>] q.1) (𝓝[>] 0) :=
+    le_of_eq (by rw [Filter.map_subRight_nhdsGT, sub_self])
   have hmem : ∀ᶠ t in 𝓝[>] q.1, (t, x t) ∈ D := by
     filter_upwards [hsub.eventually h] with t ht
     have heq : q + (t - q.1) • ((1 : ℝ), w) = (t, x t) := by
