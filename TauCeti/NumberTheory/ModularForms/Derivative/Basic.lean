@@ -24,8 +24,9 @@ times the normalized complex derivative. The file also shows that the normalized
 derivatives preserve analytic germs at positive lifts. Local holomorphy also propagates to
 every changing-weight Serre iterate. The file gives the chain-rule derivative
 of the canonical cusp function, and the additivity of the normalized derivative over finite sums
-of holomorphic functions. If a finite family transforms by constant matrices and its members
-grow at most exponentially at infinity, one rate bounds all their slashed Serre iterates.
+of holomorphic functions. If a finite family of holomorphic functions transforms by constant
+matrices and its members grow at most exponentially at infinity, one rate bounds all their
+slashed Serre iterates.
 
 The exponential-growth results adapt the unit-radius Cauchy estimate and E₂ correction in
 Seewoo Lee's `Derivative.isBoundedAtImInfty_serreDerivative` from Mathlib's modular-forms
@@ -117,8 +118,8 @@ theorem isBigO_exp_serreDerivative {F : UpperHalfPlane → ℂ} (k : ℂ) (hF : 
       EisensteinSeries.isBoundedAtImInfty_E2) hgrowth
   simpa [Pi.mul_apply, one_mul] using hcorr
 
-/-- Every changing-weight Serre iterate preserves the original exponential rate at infinity.
-The implicit constant may depend on the order. -/
+/-- Every changing-weight Serre iterate of a holomorphic function preserves its exponential
+growth rate at infinity. The implicit constant may depend on the order. -/
 theorem isBigO_exp_serreIter {f : ℍ → ℂ} (k : ℂ) (j : ℕ) (hf : MDiff f) {C : ℝ}
     (hgrowth : f =O[atImInfty] fun τ ↦ Real.exp (C * τ.im)) :
     serreIter k j f =O[atImInfty] fun τ ↦ Real.exp (C * τ.im) := by
@@ -129,9 +130,9 @@ theorem isBigO_exp_serreIter {f : ℍ → ℂ} (k : ℂ) (j : ℕ) (hf : MDiff f
     exact isBigO_exp_serreDerivative _ (mdifferentiable_serreIter hf k j) ih
 
 open scoped MatrixGroups in
-/-- For a finite family transforming by constant matrices, exponential growth at infinity
-gives a common exponential rate for every component, iterate and cusp representative.
-The implicit constants may depend on all three. -/
+/-- For a finite family of holomorphic functions transforming by constant matrices, exponential
+growth at infinity gives a common exponential rate for every component, iterate and cusp
+representative. The implicit constants may depend on all three. -/
 theorem exists_forall_isBigO_exp_serreIter_slash {ι : Type*} [Fintype ι]
     {F : ι → ℍ → ℂ} {k : ℤ} (hF : ∀ i, MDiff (F i))
     {A : SL(2, ℤ) → Matrix ι ι ℂ}
