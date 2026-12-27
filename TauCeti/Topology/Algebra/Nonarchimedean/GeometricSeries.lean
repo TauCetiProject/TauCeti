@@ -185,7 +185,7 @@ end NeumannSeries
 
 namespace LinearMap
 
-variable {R M N : Type*} [Ring R] [AddCommGroup M] [UniformSpace M] [IsUniformAddGroup M]
+variable {R M N : Type*} [Semiring R] [AddCommGroup M] [UniformSpace M] [IsUniformAddGroup M]
   [CompleteSpace M] [NonarchimedeanAddGroup M] [Module R M]
   [AddCommGroup N] [TopologicalSpace N] [IsTopologicalAddGroup N] [T2Space N] [Module R N]
 

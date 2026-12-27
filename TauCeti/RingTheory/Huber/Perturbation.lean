@@ -50,7 +50,7 @@ variable {A M N : Type*} [CommRing A] [TopologicalSpace A] [IsTopologicalRing A]
 /-- **Surjectivity is stable under small perturbations over a Tate ring**: let `f : M → N` be a
 continuous surjective linear map and `S` a bounded neighbourhood of `0` in `M`. There is a
 neighbourhood `U` of `0` in `N` such that `f - ε` is surjective for each linear `ε` with
-`ε '' S ⊆ U`. Such an `ε` is automatically continuous. -/
+`ε '' S ⊆ U`. No continuity assumption on `ε` is required. -/
 theorem exists_mem_nhds_forall_surjective_sub (f : M →ₗ[A] N) (hf : Continuous f)
     (hsurj : Function.Surjective f) {S : Set M} (hS₀ : S ∈ 𝓝 0)
     (hS : TauCeti.IsModuleBounded A S) :
