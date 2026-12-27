@@ -172,7 +172,8 @@ private theorem trace_factorAlgHom_mul (y : MonoidAlgebra ℂ (Perm ι)) (τ : P
     ← Perm.orbitCount_inv, _root_.mul_inv_rev, inv_inv, orbitCount_mul_comm, smul_eq_mul]
 
 open scoped ComplexOrder in
-/-- The trace form is nondegenerate on the image of the group algebra. -/
+/-- If `y G = 0` for the cycle-count element `G`, then `y` acts on the tensor power as zero. This
+holds because the trace of `M Mᴴ` vanishes only for `M = 0`. -/
 private theorem factorAlgHom_eq_zero {y : MonoidAlgebra ℂ (Perm ι)}
     (h : y * orbitCountSum ι (Fintype.card κ : ℂ) = 0) : factorAlgHom (κ := κ) y = 0 := by
   rw [← trace_mul_conjTranspose_self_eq_zero_iff]

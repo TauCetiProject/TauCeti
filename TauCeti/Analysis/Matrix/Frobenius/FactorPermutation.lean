@@ -13,20 +13,20 @@ import TauCeti.GroupTheory.Perm.Cycle.Enumeration
 import TauCeti.LinearAlgebra.Matrix.Kronecker.CyclicTrace
 
 /-!
-# Frobenius norm bounds for traces along the cycles of a permutation
+# A Frobenius norm bound for traces along the cycles of a permutation
 
 Let `σ` be a permutation of a finite type `ι` and let `A i`, `i : ι`, be square matrices. The trace
 of the permutation of tensor factors `σ` against `⨂ᵢ A i` is the product, over the cycles of `σ⁻¹`,
-of the traces of the ordered products `A i * A (σ⁻¹ i) * A (σ⁻² i) * ⋯` along the cycle. If `σ` has
-no fixed point, every one of these products has at least two factors, and the trace is at most the
-product of the Frobenius norms of the matrices.
+of the traces of the ordered products `A i * A (σ⁻¹ i) * A (σ⁻² i) * ⋯` along the cycle. A product
+of at least two matrices has trace at most the product of their Frobenius norms. A single matrix
+satisfies this bound if its trace is zero, but not in general. So the trace against `⨂ᵢ A i` is at
+most the product of the Frobenius norms of the matrices if `A i` has trace zero for every fixed
+point `i` of `σ`.
 
 ## Main results
 
-* `Matrix.norm_trace_factorPermHom_mul_kroneckerPi_le_of_forall_ne`: the bound for a permutation
-  without fixed points.
-* `Matrix.norm_trace_factorPermHom_mul_kroneckerPi_le_of_trace_eq_zero`: the bound for every
-  permutation when the matrices have trace zero.
+* `Matrix.norm_trace_factorPermHom_mul_kroneckerPi_le_of_trace_eq_zero`: the bound for a permutation
+  `σ` and matrices `A i` such that `A i` has trace zero whenever `σ i = i`.
 -/
 
 public section
@@ -39,13 +39,18 @@ namespace Matrix
 variable {ι κ R : Type*} [Fintype ι] [DecidableEq ι] [Fintype κ] [DecidableEq κ]
   [SeminormedCommRing R] [NormOneClass R]
 
-/-- **The trace of a permutation of tensor factors without fixed points against `⨂ᵢ A i`** is at
-most the product of the Frobenius norms of the matrices `A i`. -/
-theorem norm_trace_factorPermHom_mul_kroneckerPi_le_of_forall_ne {σ : Perm ι}
-    (hσ : ∀ i, σ i ≠ i) (A : ι → Matrix κ κ R) :
+/-- **The trace of a permutation of tensor factors against `⨂ᵢ A i`** is at most the product of the
+Frobenius norms of the matrices `A i`, if `A i` has trace zero for every fixed point `i` of the
+permutation. For a permutation without fixed points this is no condition on the matrices. -/
+theorem norm_trace_factorPermHom_mul_kroneckerPi_le_of_trace_eq_zero {σ : Perm ι}
+    {A : ι → Matrix κ κ R} (hA : ∀ i, σ i = i → (A i).trace = 0) :
     ‖(factorPermHom κ R σ * kroneckerPi A).trace‖ ≤ ∏ i, ‖A i‖ := by
   classical
-  have hσ' (i : ι) : σ⁻¹ i ≠ i := fun h ↦ hσ i (Perm.inv_eq_iff_eq.1 h).symm
+  by_cases hσ : ∃ i, σ i = i
+  · obtain ⟨i, hi⟩ := hσ
+    rw [trace_factorPermHom_mul_kroneckerPi_eq_zero hi (hA i hi), norm_zero]
+    positivity
+  have hσ' (i : ι) : σ⁻¹ i ≠ i := fun h ↦ hσ ⟨i, (Perm.inv_eq_iff_eq.1 h).symm⟩
   -- the product of the norms factorizes over the cycles
   have hprod : ∏ i, ‖A i‖ = ∏ ω : MulAction.orbitRel.Quotient (Subgroup.zpowers σ⁻¹) ι,
       (List.ofFn fun t : Fin (Function.minimalPeriod (σ⁻¹ • ·) ω.out) ↦
@@ -62,16 +67,5 @@ theorem norm_trace_factorPermHom_mul_kroneckerPi_le_of_forall_ne {σ : Perm ι}
   have h1 : Function.minimalPeriod (σ⁻¹ • ·) ω.out ≠ 1 := fun h ↦
     hσ' _ (Function.minimalPeriod_eq_one_iff_isFixedPt.1 h)
   lia
-
-/-- For matrices with trace zero, the trace of any permutation of tensor factors against `⨂ᵢ A i` is
-at most the product of the Frobenius norms of the matrices `A i`. -/
-theorem norm_trace_factorPermHom_mul_kroneckerPi_le_of_trace_eq_zero (σ : Perm ι)
-    {A : ι → Matrix κ κ R} (hA : ∀ i, (A i).trace = 0) :
-    ‖(factorPermHom κ R σ * kroneckerPi A).trace‖ ≤ ∏ i, ‖A i‖ := by
-  by_cases hσ : ∃ i, σ i = i
-  · obtain ⟨i, hi⟩ := hσ
-    rw [trace_factorPermHom_mul_kroneckerPi_eq_zero hi (hA i), norm_zero]
-    positivity
-  · exact norm_trace_factorPermHom_mul_kroneckerPi_le_of_forall_ne (not_exists.1 hσ) A
 
 end Matrix

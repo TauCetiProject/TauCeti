@@ -27,8 +27,9 @@ import TauCeti.RingTheory.Semisimple.Regular
 Let `α` be a finite type with `d` elements, let `c(σ)` be the number of cycles of a permutation `σ`
 of `α`, fixed points included, and let `x` be a scalar. The **Weingarten function** `Wg` with
 parameter `x` is the inverse, in the group algebra of `Equiv.Perm α`, of the cycle-count element
-`G = ∑ σ, x ^ c(σ) σ` (`TauCeti.orbitCountSum`). At `x = n` its values are the coefficients in the
-formula for the moments of order `d` of the entries of a Haar distributed `n × n` unitary matrix.
+`G = ∑ σ, x ^ c(σ) σ` (`TauCeti.orbitCountSum`). At `x = n`, for `n ≥ d`, its values are the
+coefficients in the formula for the moments of order `d` of the entries of a Haar distributed
+`n × n` unitary matrix.
 
 The element `G` is invertible as soon as `‖x‖ > d - 1`. Adjoining one point `none` to `α`
 multiplies `G` by `x + J`, where `J = ∑ a, (none a)` is a sum of transpositions. Weight the
@@ -49,12 +50,14 @@ zero, in particular in characteristic zero, it always has a generalized inverse 
 ## Main results
 
 * `TauCeti.isUnit_orbitCountSum`: the cycle-count element is invertible for `‖x‖ > d - 1`.
-* `TauCeti.exists_orbitCountSum_mul_mul_eq`: it has a generalized inverse at every parameter.
+* `TauCeti.exists_orbitCountSum_mul_mul_eq`: over a field in which `d!` is not zero, it has a
+  generalized inverse at every parameter.
 * `Equiv.mapDomain_permCongr_weingarten`, `Equiv.coeff_weingarten_permCongr`: the Weingarten
   function is invariant under relabelling the points.
 * `TauCeti.commute_weingarten`, `TauCeti.coeff_weingarten_eq_of_isConj`: the Weingarten function is
   central, that is, a class function.
-* `TauCeti.sum_coeff_weingarten_mul_prod_eq_one`: its values sum to `1 / (x (x + 1) ⋯ (x + d - 1))`.
+* `TauCeti.sum_coeff_weingarten_mul_prod_eq_one`: if the cycle-count element is invertible, the
+  values of the Weingarten function sum to `1 / (x (x + 1) ⋯ (x + d - 1))`.
 * `TauCeti.sum_norm_coeff_weingarten_mul_pow_le`, `TauCeti.norm_coeff_weingarten_le`: bounds for a
   large parameter.
 * `TauCeti.norm_pow_mul_coeff_weingarten_one_sub_one_le`: `x ^ d Wg(1) = 1 + O(x⁻²)`.
@@ -162,8 +165,8 @@ theorem coeff_weingarten_inv (x : R) (σ : Perm α) :
     (weingarten α x).coeff σ⁻¹ = (weingarten α x).coeff σ :=
   coeff_weingarten_eq_of_isConj x (isConj_iff_cycleType_eq.2 σ.cycleType_inv)
 
-/-- The sum of the values of the Weingarten function is the inverse of the rising factorial
-`x (x + 1) ⋯ (x + |α| - 1)`. -/
+/-- If the cycle-count element is invertible, the sum of the values of the Weingarten function is
+the inverse of the rising factorial `x (x + 1) ⋯ (x + |α| - 1)`. -/
 theorem sum_coeff_weingarten_mul_prod_eq_one {x : R} (h : IsUnit (orbitCountSum α x)) :
     (∑ σ, (weingarten α x).coeff σ) * ∏ j ∈ range (Fintype.card α), (x + j) = 1 := by
   have h1 := congrArg (augmentation R (Perm α)) (weingarten_mul_orbitCountSum h)
@@ -457,9 +460,10 @@ theorem weingarten_of_unique {K : Type*} [DivisionSemiring K] [Unique α] (x : K
   rw [weingarten_def, h, ← map_ringInverse, Ring.inverse_eq_inv]
   simp
 
-/-- For two points the values of the Weingarten function are `1 / (x ^ 2 - 1)` at the identity and
-`-1 / (x (x ^ 2 - 1))` at the transposition. For `x ^ 2 = 1` the cycle-count element is not
-invertible, and all these values are `0`. -/
+/-- For two points and `x ≠ 0`, the values of the Weingarten function are `1 / (x ^ 2 - 1)` at the
+identity and `-1 / (x (x ^ 2 - 1))` at the transposition. For `x ^ 2 = 1` the cycle-count element is
+not invertible, and all these values are `0`. For `x = 0` the cycle-count element is `0`, so both
+values of the Weingarten function are `0`, and the formula fails at the identity. -/
 theorem weingarten_fin_two {K : Type*} [Field K] {x : K} (hx : x ≠ 0) :
     weingarten (Fin 2) x =
       single 1 (x ^ 2 - 1)⁻¹ - single (swap 0 1) (x * (x ^ 2 - 1))⁻¹ := by
