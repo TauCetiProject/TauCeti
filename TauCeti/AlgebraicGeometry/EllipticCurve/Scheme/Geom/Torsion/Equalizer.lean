@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.BaseChange.Points
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.Torsion
 public import Mathlib.AlgebraicGeometry.Morphisms.Separated
 import TauCeti.AlgebraicGeometry.EqualizerCarrier
@@ -39,6 +40,9 @@ is not an open immersion, as the local ring of `E[p]` at the origin is not a fie
   point and the zero point is the set where the point meets the zero section.
 * `TauCeti.AlgebraicGeometry.EllipticCurveGeom.isOpenImmersion_equalizer_ι_left_of_mulBy_eq_one`:
   two points killed by `n` agree on an open subscheme.
+* `TauCeti.AlgebraicGeometry.EllipticCurveGeom.exists_opens_ι_comp_left_eq_of_mulBy_eq_one`:
+  two sections killed by `n` with the same base change along `f : S' ⟶ S` agree near every point of
+  the image of `f`.
 * `TauCeti.AlgebraicGeometry.EllipticCurveGeom.isClopen_range_equalizer_ι_left_of_mulBy_eq_one`:
   the set where they agree is open and closed.
 * `TauCeti.AlgebraicGeometry.EllipticCurveGeom.isOpenImmersion_equalizer_ι_comp_mulBy_left`: for
@@ -51,7 +55,7 @@ is not an open immersion, as the local ring of `E[p]` at the origin is not a fie
 
 public section
 
-open CategoryTheory Limits AlgebraicGeometry MonObj
+open CategoryTheory Limits MonoidalCategory AlgebraicGeometry MonObj
 
 universe u
 
@@ -78,6 +82,24 @@ theorem isOpenImmersion_equalizer_ι_left_of_mulBy_eq_one
     E.mulBy_eq_zpow n ▸ E.etale_mulBy_left_of_forall_intCast_ne_zero hn
   rw [comp_mulBy] at hx hy
   exact GroupScheme.isOpenImmersion_equalizer_ι_left_of_zpow_eq_one hx hy
+
+/-- **Torsion sections which agree after a base change agree nearby.** Let the integer `n` be
+invertible in every residue field of `S`, and let `x` and `y` be `S`-points of `E` killed by
+multiplication by `n`. If `x` and `y` have the same base change along `f : S' ⟶ S`, for instance
+along a geometric point of `S`, then they agree on an open neighbourhood of every point
+`s` in the image of `f`. -/
+theorem exists_opens_ι_comp_left_eq_of_mulBy_eq_one
+    (hn : ∀ s : S, (n : S.residueField s) ≠ 0) {x y : 𝟙_ (Over S) ⟶ Over.mk E.structureMap}
+    (hx : x ≫ E.mulBy n = 1) (hy : y ≫ E.mulBy n = 1) {S' : Scheme.{u}} {E' : EllipticCurveGeom S'}
+    {g : E'.carrier ⟶ E.carrier} {f : S' ⟶ S} (hg : IsPullback g E'.structureMap E.structureMap f)
+    (h0 : E'.zero ≫ g = f ≫ E.zero) (h : pointsPullback hg h0 x = pointsPullback hg h0 y)
+    {s : S} {s' : S'} (hs : f s' = s) : ∃ U : S.Opens, s ∈ U ∧ U.ι ≫ x.left = U.ι ≫ y.left := by
+  subst hs
+  have := E.isOpenImmersion_equalizer_ι_left_of_mulBy_eq_one hn hx hy
+  refine exists_opens_ι_comp_left_eq x y ((range_equalizer_ι_left_of_section x y).ge ?_)
+  have h' : f ≫ x.left = f ≫ y.left := by
+    rw [← pointsPullback_left_comp hg h0, h, pointsPullback_left_comp]
+  simpa using congr($h' s')
 
 /-- **Torsion points agree on an open and closed set.** If the integer `n` is invertible in every
 residue field of `S`, the set of points of `Z` over which two points of `E` with values in `Z`,
