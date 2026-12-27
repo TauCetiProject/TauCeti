@@ -7,24 +7,22 @@ module
 
 public import TauCeti.Algebra.Homology.SpectralSequence.LimitPage
 public import TauCeti.CategoryTheory.Abelian.Length
-import TauCeti.Algebra.Homology.HomologicalComplex.Basic
+import TauCeti.Algebra.Homology.HomologicalComplex.Length
 
 /-!
 # The length of the pages of a spectral sequence
 
 In an abelian category, the homology of a complex in a degree is at most as long as the term of the
-complex. If the term has finite length, equality holds exactly when the differentials into and out
-of the degree vanish. The lengths of the pages of a spectral sequence at a fixed position therefore
-never increase. If one of them is finite, the spectral sequence stabilises at this position, and it
-stabilises from a page `r` exactly when the limit page is as long as the page `r`.
+complex (`HomologicalComplex.length_homology_le_length_X`). The lengths of the pages of a spectral
+sequence at a fixed position therefore never increase. If one of them is finite, the spectral
+sequence stabilises at this position, and it stabilises from a page `r` of finite length exactly
+when the limit page is as long as the page `r`.
 
-For vector spaces this is `TauCeti.Algebra.Homology.SpectralSequence.DimensionCount`. The length
-also applies to modules over an Artinian ring.
+`TauCeti.Algebra.Homology.SpectralSequence.DimensionCount` deduces the corresponding statements on
+dimensions of vector spaces. The length also applies to modules over an Artinian ring.
 
 ## Main results
 
-* `HomologicalComplex.length_homology_le_length_X` and
-  `HomologicalComplex.length_homology_eq_length_X_iff`: the length of the homology of a complex.
 * `CategoryTheory.SpectralSequence.exists_stabilisesAt_of_length_ne_top`: positions of finite length
   stabilise.
 * `CategoryTheory.SpectralSequence.length_limitPage_le` and
@@ -36,32 +34,6 @@ public section
 open CategoryTheory
 
 variable {C : Type*} [Category* C] [Abelian C]
-
-namespace HomologicalComplex
-
-variable {ι : Type*} {c : ComplexShape ι} (K : HomologicalComplex C c) (i : ι)
-
-/-- The homology of a complex is at most as long as the term of the complex. -/
-theorem length_homology_le_length_X : length (K.homology i) ≤ length (K.X i) :=
-  (length_le_of_epi (K.homologyπ i)).trans (length_le_of_mono (K.iCycles i))
-
-/-- The homology of a complex is as long as a term of finite length exactly when the differentials
-into and out of this term vanish. -/
-theorem length_homology_eq_length_X_iff (hK : length (K.X i) ≠ ⊤) :
-    length (K.homology i) = length (K.X i) ↔ K.dTo i = 0 ∧ K.dFrom i = 0 := by
-  refine ⟨fun h ↦ ?_, fun h ↦ (K.XIsoHomologyOfDEqZero i h.1 h.2).length_eq.symm⟩
-  have hπ := length_le_of_epi (K.homologyπ i)
-  have hi : length (K.cycles i) = length (K.X i) :=
-    (length_le_of_mono (K.iCycles i)).antisymm (h ▸ hπ)
-  have := isIso_of_mono_of_length_eq (K.iCycles i) hi (hi ▸ hK)
-  have := isIso_of_epi_of_length_eq (K.homologyπ i) (hi.trans h.symm) (h ▸ hK)
-  refine ⟨(K.dTo_eq_zero_iff i).2 fun j ↦ ?_, (K.dFrom_eq_zero_iff i).2 fun j ↦ ?_⟩
-  · have hj : K.toCycles j i = 0 := (cancel_mono (K.homologyπ i)).1
-      ((K.toCycles_comp_homologyπ j i).trans Limits.zero_comp.symm)
-    rw [← K.toCycles_i, hj, Limits.zero_comp]
-  · exact (cancel_epi (K.iCycles i)).1 ((K.iCycles_d i j).trans Limits.comp_zero.symm)
-
-end HomologicalComplex
 
 namespace CategoryTheory.SpectralSequence
 
@@ -108,7 +80,7 @@ theorem exists_stabilisesAt_of_length_ne_top {r : ℤ} (hr : r₀ ≤ r) {pq : �
     fun t hst ↦ (E.length_page_X_le_of_le _ pq t hst).antisymm ?_⟩
   exact Function.argmin_le f ⟨t, s.property.trans hst⟩
 
-/-- The limit page is at most as long as a page of finite length. -/
+/-- The limit page is at most as long as any page, at a fixed position. -/
 theorem length_limitPage_le {r : ℤ} (hr : r₀ ≤ r) (pq : κ) [E.HasLimitPageAt pq] :
     length (E.limitPage pq) ≤ length ((E.page r hr).X pq) := by
   by_cases h : length ((E.page r hr).X pq) = ⊤
