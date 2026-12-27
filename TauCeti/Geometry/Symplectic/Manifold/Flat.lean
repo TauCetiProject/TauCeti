@@ -408,8 +408,9 @@ theorem IsNondegenerate.interior_interiorEquiv_symm [FiniteDimensional ℝ E]
     RoughForm.interior (h.interiorEquiv.symm α) σ.val = α.val :=
   congrArg Subtype.val (h.interiorₗ_interiorEquiv_symm α)
 
-/-- A vector field whose contraction with a nondegenerate two-form is a smooth one-form is smooth.
-In particular, the Liouville field of a smooth primitive is smooth. -/
+/-- On a finite-dimensional manifold, a vector field whose contraction with a nondegenerate two-form
+is a smooth one-form is smooth. In particular, the Liouville field of a smooth primitive is
+smooth. -/
 theorem IsNondegenerate.contMDiff_of_interior_eq [FiniteDimensional ℝ E] (h : σ.IsNondegenerate)
     {α : SmoothForm I M ℝ 1} {Z : (x : M) → TangentSpace I x}
     (hZ : RoughForm.interior Z σ.val = α.val) : ContMDiff I I.tangent ∞ (T% Z) := by

@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Hamiltonian.BoundaryCharacteristic
 public import TauCeti.Geometry.Symplectic.Liouville.Homogeneous
 import TauCeti.Geometry.Manifold.Boundary.Invariance
+import TauCeti.Geometry.Manifold.DifferentialForm.Naturality
 import TauCeti.Geometry.Manifold.Morse.CriticalPoints
 import TauCeti.Topology.Maps.Proper.Basic
 
@@ -58,6 +59,9 @@ with nonempty boundary is a Liouville sector
   the Liouville field is smooth.
 * `TauCeti.IsLiouvilleManifoldWithBoundary.eventually_ne_zero`: the zeros of the Liouville field
   lie in a compact set.
+* `TauCeti.isLiouvilleManifoldWithBoundary_mpullback`: pullbacks of an exact symplectic manifold
+  with a radial coordinate, along maps with bijective differentials that tend to infinity at
+  infinity.
 * `TauCeti.SmoothTwoForm.IsSectorDefiningFunction.const_smul`,
   `TauCeti.SmoothTwoForm.IsSectorDefiningFunction.add`,
   `TauCeti.SmoothTwoForm.convex_setOf_isSectorDefiningFunction`: positive multiples, sums and
@@ -166,6 +170,46 @@ theorem eventually_ne_zero (h : IsLiouvilleManifoldWithBoundary ω α)
   exact hx.ne hZx
 
 end IsLiouvilleManifoldWithBoundary
+
+/-- **Pullbacks of cylindrical ends.** Let `σ` be a nondegenerate two-form on `N` with `dβ = σ`,
+whose Liouville field `Y`, `ι_Y σ = β`, has a radial coordinate `r`: a continuous function tending
+to `+∞` at infinity which is smooth with `dr(Y) = r` outside a compact set. Let `φ : M → N` be a
+smooth map with bijective differentials from a manifold with boundary, which tends to infinity at
+infinity. If the vectors of `TM` over `Y` are tangent to `∂M` outside a compact set, then the pulled
+back forms make `M` a Liouville manifold-with-boundary, with radial coordinate `r ∘ φ`. -/
+theorem isLiouvilleManifoldWithBoundary_mpullback {E H N : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace N]
+    [ChartedSpace H N] [IsManifold I (⊤ : ℕ∞) N] {σ : SmoothTwoForm I N} {β : SmoothForm I N ℝ 1}
+    {Y : (y : N) → TangentSpace I y} {r : N → ℝ} {φ : M → N}
+    (hσ : σ.IsNondegenerate) (hd : mextDeriv β.val = σ.val)
+    (hY : RoughForm.interior Y σ.val = β.val) (hr : Continuous r)
+    (hrc : Tendsto r (cocompact N) atTop)
+    (hrs : ∀ᶠ y in cocompact N, ContMDiffAt I 𝓘(ℝ) (⊤ : ℕ∞) r y)
+    (hYr : IsHomogeneousAtInfinity Y 1 r) (hφ : ContMDiff (𝓡∂ (n + 1)) I (⊤ : ℕ∞) φ)
+    (hφd : ∀ x, Function.Bijective (mfderiv (𝓡∂ (n + 1)) I φ x))
+    (hφc : Tendsto φ (cocompact M) (cocompact N))
+    (htan : ∀ᶠ x in cocompact M, ∀ (hx : x ∈ (𝓡∂ (n + 1)).boundary M)
+      (v : TangentSpace (𝓡∂ (n + 1)) x),
+      mfderiv (𝓡∂ (n + 1)) I φ x v = Y (φ x) → v ∈ boundaryTangentSpace ⟨x, hx⟩) :
+    IsLiouvilleManifoldWithBoundary (SmoothForm.mpullback φ hφ σ)
+      (SmoothForm.mpullback φ hφ β) where
+  isNondegenerate := SmoothTwoForm.isNondegenerate_iff_forall_ker_bilinFormAt_eq_bot.2 fun x ↦
+    (SmoothForm.nondegenerate_bilinFormAt_iff_ker_eq_bot _ x).1 <|
+      (SmoothTwoForm.nondegenerate_bilinFormAt_mpullback_iff hφ σ (hφd x)).2
+        (hσ.nondegenerate_bilinFormAt (φ x))
+  mextDeriv_eq := by
+    rw [← mextDerivₗ_apply, SmoothForm.mextDerivₗ_mpullback, SmoothForm.coe_mpullback,
+      mextDerivₗ_apply, hd, SmoothForm.coe_mpullback]
+  exists_cylindricalEnd := by
+    choose Z hZ using fun x ↦ (hφd x).surjective (Y (φ x))
+    refine ⟨Z, ?_, htan.mono fun x hx hxb ↦ hx hxb _ (hZ x), r ∘ φ, hr.comp hφ.continuous,
+      hrc.comp hφc, (hφc.eventually hrs).mono fun x hx ↦ hx.comp x (hφ x), ?_⟩
+    · rw [SmoothForm.coe_mpullback, SmoothForm.coe_mpullback, ← hY]
+      exact (mpullback_interior φ Z Y σ.val hZ).symm
+    · rw [isHomogeneousAtInfinity_def] at hYr ⊢
+      filter_upwards [hφc.eventually hrs, hφc.eventually hYr] with x hx hYx
+      rw [mvfderiv_comp_apply x (hx.mdifferentiableAt (by simp))
+        (hφ.mdifferentiableAt (by simp)), hZ, hYx, Function.comp_apply]
 
 /-! ### Defining functions -/
 

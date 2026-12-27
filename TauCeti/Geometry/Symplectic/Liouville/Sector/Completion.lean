@@ -8,7 +8,6 @@ module
 public import TauCeti.Geometry.Manifold.ModelTransport.HalfSpace
 public import TauCeti.Geometry.Symplectic.Liouville.LinearAtInfinity
 public import TauCeti.Geometry.Symplectic.Liouville.Sector.Basic
-import TauCeti.Geometry.Manifold.DifferentialForm.Naturality
 import TauCeti.Geometry.Symplectic.Liouville.CylindricalEnd
 
 /-!
@@ -22,7 +21,9 @@ sets, for instance the inclusion of a closed domain with smooth boundary. If `Y`
 `∂M` outside a compact set, then `M` with the pulled back forms is a Liouville
 manifold-with-boundary
 (`TauCeti.IsLiouvilleCompletion.isLiouvilleManifoldWithBoundary_mpullback`): the radial coordinate
-of the completion, composed with `φ`, is a radial coordinate of `M`.
+of the completion, composed with `φ`, is a radial coordinate of `M`. This is the general statement
+on pullbacks `TauCeti.isLiouvilleManifoldWithBoundary_mpullback` for the radial coordinate of a
+completion.
 
 For the identity map, with the atlas of `N` read in the half-space
 (`TauCeti.HalfSpaceModel`), whose boundary is empty, this says that the completion of a Liouville
@@ -73,32 +74,19 @@ theorem isLiouvilleManifoldWithBoundary_mpullback (h : IsLiouvilleCompletion σ 
       (v : TangentSpace (𝓡∂ (n + 1)) x),
       mfderiv (𝓡∂ (n + 1)) I φ x v = Y (φ x) → v ∈ boundaryTangentSpace ⟨x, hx⟩) :
     IsLiouvilleManifoldWithBoundary (SmoothForm.mpullback φ hφ σ)
-      (SmoothForm.mpullback φ hφ β) where
-  isNondegenerate := SmoothTwoForm.isNondegenerate_iff_forall_ker_bilinFormAt_eq_bot.2 fun x ↦
-    (SmoothForm.nondegenerate_bilinFormAt_iff_ker_eq_bot _ x).1 <|
-      (SmoothTwoForm.nondegenerate_bilinFormAt_mpullback_iff hφ σ (hφd x)).2
-        (h.isNondegenerate.nondegenerate_bilinFormAt (φ x))
-  mextDeriv_eq := by
-    rw [← mextDerivₗ_apply, SmoothForm.mextDerivₗ_mpullback, SmoothForm.coe_mpullback,
-      mextDerivₗ_apply, h.mextDeriv_eq, SmoothForm.coe_mpullback]
-  exists_cylindricalEnd := by
-    choose Z hZ using fun x ↦ (hφd x).surjective (Y (φ x))
-    have hr : ∀ᶠ x in cocompact M, φ x ∉ W := hφc.eventually h.isCompact.compl_mem_cocompact
-    -- A nonempty completion is finite-dimensional, and on the empty manifold the claim is trivial.
-    rcases isEmpty_or_nonempty M with _ | ⟨⟨x₀⟩⟩
-    · exact ⟨Z, funext isEmptyElim, .of_forall isEmptyElim, 0, continuous_const,
-        by simp [cocompact_eq_bot], .of_forall isEmptyElim, .of_forall isEmptyElim⟩
-    have := h.finiteDimensional (φ x₀)
-    refine ⟨Z, ?_, htan.mono fun x hx hxb ↦ hx hxb _ (hZ x), liouvilleRadialCoordinate Y W ∘ φ,
-      (h.continuous_liouvilleRadialCoordinate hY).comp hφ.continuous,
-      (h.tendsto_liouvilleRadialCoordinate hY).comp hφc,
-      hr.mono fun x hx ↦ (h.contMDiffAt_liouvilleRadialCoordinate hY hx).comp x (hφ x), ?_⟩
-    · rw [SmoothForm.coe_mpullback, SmoothForm.coe_mpullback, ← hY]
-      exact (mpullback_interior φ Z Y σ.val hZ).symm
-    · refine isHomogeneousAtInfinity_def.2 (hr.mono fun x hx ↦ ?_)
-      rw [mvfderiv_comp_apply x ((h.contMDiffAt_liouvilleRadialCoordinate hY hx).mdifferentiableAt
-        (by simp)) (hφ.mdifferentiableAt (by simp)), hZ,
-        h.mvfderiv_liouvilleRadialCoordinate_apply hY hx, one_mul, Function.comp_apply]
+      (SmoothForm.mpullback φ hφ β) := by
+  -- A nonempty completion is finite-dimensional, and on the empty manifold the claim is trivial.
+  rcases isEmpty_or_nonempty N with _ | ⟨⟨y₀⟩⟩
+  · exact TauCeti.isLiouvilleManifoldWithBoundary_mpullback h.isNondegenerate h.mextDeriv_eq hY
+      (r := 0) continuous_const (by simp [cocompact_eq_bot]) (.of_forall isEmptyElim)
+      (.of_forall isEmptyElim) hφ hφd hφc htan
+  have := h.finiteDimensional y₀
+  have hW : ∀ᶠ y in cocompact N, y ∉ W := h.isCompact.compl_mem_cocompact
+  refine TauCeti.isLiouvilleManifoldWithBoundary_mpullback h.isNondegenerate h.mextDeriv_eq hY
+    (h.continuous_liouvilleRadialCoordinate hY) (h.tendsto_liouvilleRadialCoordinate hY)
+    (hW.mono fun y hy ↦ h.contMDiffAt_liouvilleRadialCoordinate hY hy)
+    (isHomogeneousAtInfinity_def.2 (hW.mono fun y hy ↦ ?_)) hφ hφd hφc htan
+  rw [h.mvfderiv_liouvilleRadialCoordinate_apply hY hy, one_mul]
 
 /-- **The completion of a Liouville domain is a Liouville sector.** Here the completion `N` is read
 with charts in the half-space `EuclideanHalfSpace (n + 1)`, for which its boundary is empty, and
