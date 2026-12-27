@@ -168,7 +168,8 @@ theorem not_epi_map_ratGmEval :
     refine (congrArg (fun x ↦ ((e x).toMul : L)) hr).trans
       ((coe_gmObjSpecEquiv_map_apply _ _ (CommRingCat.ofHom (algebraMap _ L)) rfl s).trans ?_)
     rw [AddEquiv.apply_symm_apply, toMul_ofMul, Units.val_mk0, CommRingCat.ofHom_apply]
-  refine pow_finrank_add_one_ne_algebraMap_X (k := k) ((r' (1 / n)).toMul : L) ?_
+  refine Nat.not_dvd_of_pos_of_lt Module.finrank_pos (Nat.lt_succ_self _)
+    (dvd_finrank_of_pow_eq_algebraMap_X (k := k) (n := n) (r := ((r' (1 / n)).toMul : L)) ?_)
   rw [← hr', ← Units.val_pow_eq_pow_val, ← toMul_nsmul, ← map_nsmul, nsmul_eq_mul,
     mul_one_div_cancel (Nat.cast_ne_zero.2 (Nat.succ_ne_zero _))]
 
