@@ -8,7 +8,6 @@ module
 public import TauCeti.Probability.Exchangeability.L2.BlockAverages
 import TauCeti.MeasureTheory.Function.LpSeminorm.CompareExp
 import TauCeti.Probability.Exchangeability.Map
-import TauCeti.Probability.Moments.Covariance.Sum
 import Mathlib.MeasureTheory.Function.L2Space
 
 /-!
@@ -26,9 +25,9 @@ all sufficiently large lengths. The selection may *move* with the length: fixed-
 `k m i = r + i` are one instance, and disjoint windows `k m i = c * (m + 1) + i` — which fixed
 starts cannot express — are another.
 
-The proof bounds the `L²` distance between two block averages by their lengths alone. For disjoint
-blocks `Contractable.integral_sq_blockAverage_sub_of_disjoint` gives this distance exactly, and a
-coordinate shared by the blocks only decreases it. The bound makes the prefixes Cauchy in Mathlib's
+The proof bounds the `L²` distance between two nonempty block averages, each with an injective
+selection, by their lengths alone, even when the two blocks overlap
+(`Contractable.integral_sq_blockAverage_sub_le`). The bound makes the prefixes Cauchy in Mathlib's
 complete `L²` space, and shows that every such selection converges to the prefix limit, because it
 depends on the block *lengths* and not on their positions. Finally,
 `eLpNorm_le_eLpNorm_mul_rpow_measure_univ` turns the `L²` convergence into `L¹`
@@ -66,36 +65,8 @@ private theorem dist_toLp_sq_eq_integral_sq {μ : Measure Ω} {g h : Ω → ℝ}
   rw [hsub]
   simp [Pi.sub_apply, hgω, hhω, pow_two]
 
-/-- For a contractable `L²` sequence the lag-one covariance never exceeds the variance. -/
-private theorem zero_le_variance_sub_covariance_of_contractable {μ : Measure Ω} [IsFiniteMeasure μ]
-    {Y : ℕ → Ω → ℝ} (hY : Contractable μ Y) (hY_L2 : ∀ i, MemLp (Y i) 2 μ) :
-    0 ≤ Var[Y 0; μ] - cov[Y 0, Y 1; μ] := by
-  have hvar := hY.variance_coord_eq (hY_L2 1).aestronglyMeasurable.aemeasurable
-    (hY_L2 0).aestronglyMeasurable.aemeasurable
-  linarith [le_abs_self cov[Y 0, Y 1; μ], abs_covariance_le_add_variance (hY_L2 0) (hY_L2 1)]
-
-/-- The covariance of two block averages is at least the common off-diagonal covariance: a
-coordinate shared by the blocks contributes its variance, which is no smaller. -/
-private theorem covariance_le_covariance_blockAverage {μ : Measure Ω} [IsFiniteMeasure μ]
-    {Y : ℕ → Ω → ℝ} (hY : Contractable μ Y) (hY_L2 : ∀ i, MemLp (Y i) 2 μ)
-    {n m : ℕ} (hn : 0 < n) (hm : 0 < m) (k : Fin n → ℕ) (k' : Fin m → ℕ) :
-    cov[Y 0, Y 1; μ] ≤ cov[blockAverage Y k, blockAverage Y k'; μ] := by
-  have hmeas (i : ℕ) : AEMeasurable (Y i) μ := (hY_L2 i).aestronglyMeasurable.aemeasurable
-  have hle (i : Fin n) (j : Fin m) : cov[Y 0, Y 1; μ] ≤ cov[Y (k i), Y (k' j); μ] := by
-    obtain h | h := eq_or_ne (k i) (k' j)
-    · rw [h, covariance_self (hmeas _), hY.variance_coord_eq (hmeas _) (hmeas 0)]
-      linarith [zero_le_variance_sub_covariance_of_contractable hY hY_L2]
-    · exact (hY.covariance_eq_of_ne (hmeas _) (hmeas _) (hmeas 0) (hmeas 1) h zero_ne_one).ge
-  rw [blockAverage_eq_smul_sum ℝ, blockAverage_eq_smul_sum ℝ, covariance_smul_left,
-    covariance_smul_right, covariance_sum_sum (fun i ↦ hY_L2 (k i)) fun j ↦ hY_L2 (k' j)]
-  calc
-    cov[Y 0, Y 1; μ] = (n : ℝ)⁻¹ * ((m : ℝ)⁻¹ * ∑ _i : Fin n, ∑ _j : Fin m, cov[Y 0, Y 1; μ]) := by
-      simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
-      field_simp
-    _ ≤ _ := by gcongr with i _ j _; exact hle i j
-
-/-- Bound the `L²` distance between two block averages by the lengths of the blocks alone. The
-blocks may overlap: this only decreases the distance. -/
+/-- Bound the `L²` distance between two block averages by the lengths of the blocks alone, for
+injective selections, which may overlap each other. -/
 private theorem dist_blockAverages_toLp_le {μ : Measure Ω}
     [IsFiniteMeasure μ] {Y : ℕ → Ω → ℝ} (hY : Contractable μ Y)
     (hY_L2 : ∀ i, MemLp (Y i) 2 μ) {n m : ℕ} (hn : 0 < n) (hm : 0 < m)
@@ -106,21 +77,9 @@ private theorem dist_blockAverages_toLp_le {μ : Measure Ω}
         ((memLp_blockAverage k' fun i ↦ hY_L2 (k' i)).toLp (blockAverage Y k')) ≤
       Real.sqrt ((Var[Y 0; μ] - cov[Y 0, Y 1; μ]) / n +
         (Var[Y 0; μ] - cov[Y 0, Y 1; μ]) / m) := by
-  have hA := memLp_blockAverage k fun i ↦ hY_L2 (k i)
-  have hB := memLp_blockAverage k' fun i ↦ hY_L2 (k' i)
-  have hint (i : ℕ) : Integrable (Y i) μ := (hY_L2 i).integrable one_le_two
-  have hmean : μ[blockAverage Y k - blockAverage Y k'] = 0 := by
-    simp only [Pi.sub_apply]
-    rw [integral_sub (hA.integrable one_le_two) (hB.integrable one_le_two),
-      hY.integral_blockAverage (hint 0) hn fun i ↦ hint (k i),
-      hY.integral_blockAverage (hint 0) hm fun i ↦ hint (k' i), sub_self]
-  have hvar := variance_of_integral_eq_zero (hA.sub hB).aestronglyMeasurable.aemeasurable hmean
-  rw [variance_sub hA hB, hY.variance_blockAverage hY_L2 hn hk,
-    hY.variance_blockAverage hY_L2 hm hk'] at hvar
   refine Real.le_sqrt_of_sq_le ?_
-  rw [dist_toLp_sq_eq_integral_sq hA hB]
-  simp only [Pi.sub_apply] at hvar
-  linarith [covariance_le_covariance_blockAverage hY hY_L2 hn hm k k']
+  rw [dist_toLp_sq_eq_integral_sq]
+  exact hY.integral_sq_blockAverage_sub_le hY_L2 hn hm hk hk'
 
 /-- The prefix block averages of a contractable `L²` sequence are Cauchy in `L²`. -/
 private theorem cauchySeq_blockAverage_prefix_toLp {μ : Measure Ω} [IsFiniteMeasure μ]
@@ -149,7 +108,8 @@ the conclusion is a limit.
 
 This is where the length-only bound of `dist_blockAverages_toLp_le` earns its keep:
 that bound is `√((v−c)/n + (v−c)/m)`, depending on the two block *lengths* and not on where
-the blocks sit, so it applies at every length, whatever the selection does. -/
+the blocks sit, so it applies to any two nonempty injective blocks, overlapping or not, and hence
+at every sufficiently large length. -/
 private theorem tendsto_dist_blockAverage_moving_prefix_toLp {μ : Measure Ω}
     [IsFiniteMeasure μ] {Y : ℕ → Ω → ℝ} (hY : Contractable μ Y)
     (hY_L2 : ∀ i, MemLp (Y i) 2 μ) {k : ∀ n : ℕ, Fin (n + 1) → ℕ}
