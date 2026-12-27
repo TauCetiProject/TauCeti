@@ -110,7 +110,12 @@ lemma presentationEquiv_functor_obj_obj (F : QCoh X) :
       (F.value U).obj (((Stack.quotient.π Scheme.fppfTopology 𝒢 ≫ p).app
         (.mk (op U))).toFunctor.obj
           ((Pseudofunctor.ofPresheaf.objEquiv.{u + 1} (op U)).symm (hX.homEquiv (𝟙 U)))) := by
-  rw [presentationEquiv_functor_obj, quotientEquiv_functor_obj]
+  rw [presentationEquiv_functor_obj, quotientEquiv_functor_obj,
+    GroupoidObject.Cocone.toDescentDatum_obj, GroupoidObject.Cocone.toDescentDatumObj_obj,
+    GroupoidObject.Cocone.ofStrongTrans_hom, Stack.quotient.π_def]
+  -- Both sides are the value of `F` at the image of the universal section under `ofObjects 𝒢`,
+  -- `unit` and `p`: `value` is the component of `F`, and the components of a composite of strong
+  -- transformations are the composites of the components, by definition.
   rfl
 
 end QCoh

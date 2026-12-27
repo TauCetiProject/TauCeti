@@ -52,7 +52,8 @@ def yonedaEquiv (T : Scheme.{u}) (𝒳 : StackInGroupoids.{u}) :
 
 @[simp]
 lemma yonedaEquiv_functor (T : Scheme.{u}) (𝒳 : StackInGroupoids.{u}) :
-    (yonedaEquiv T 𝒳).functor = Pseudofunctor.yonedaEvaluation.{u + 1} 𝒳.toSchPseudofunctor T :=
+    (yonedaEquiv T 𝒳).functor = Pseudofunctor.StrongTrans.evaluation.{u + 1} 𝒳.toSchPseudofunctor
+      (P := yoneda.obj T) (a := .mk (op T)) (𝟙 T) :=
   rfl
 
 @[simp]

@@ -8,7 +8,7 @@ module
 public import TauCeti.CategoryTheory.Sites.Descent.Discrete.Representable
 public import TauCeti.CategoryTheory.Sites.Descent.GroupoidObject.Cocone.Equivalence
 
-import TauCeti.CategoryTheory.Sites.Descent.PullHomMapObj
+import TauCeti.CategoryTheory.Sites.Descent.IsPrestack
 
 /-!
 # Descent data for a representable groupoid
@@ -81,10 +81,12 @@ lemma homEquiv_comp_targetHom {T : C} (f : T ⟶ V) :
   exact (NatTrans.naturality_apply G.t f.op _).symm
 
 /-- `sourceHom` classifies the source of the universal arrow. -/
+@[simp]
 lemma homEquiv_sourceHom : hX.homEquiv (sourceHom hX hR) = G.s.app _ (hR.homEquiv (𝟙 V)) := by
   rw [sourceHom, Equiv.apply_symm_apply]
 
 /-- `targetHom` classifies the target of the universal arrow. -/
+@[simp]
 lemma homEquiv_targetHom : hX.homEquiv (targetHom hX hR) = G.t.app _ (hR.homEquiv (𝟙 V)) := by
   rw [targetHom, Equiv.apply_symm_apply]
 
@@ -233,7 +235,7 @@ lemma pullHom_descentIso {T : C}
       b.hom ≫ φ ≫ d.inv = a.inv ≫ k ≫ e.hom := by
     rw [Iso.eq_inv_comp, ← cancel_mono d.hom]
     simpa using w
-  have ps := homEquiv_eq_map_toLoc hR f
+  have ps : hR.homEquiv f = G.R.map f.op.toLoc.as (hR.homEquiv (𝟙 V)) := hR.homEquiv_eq f
   have ls : (sourceHom hX hR).op.toLoc ≫ f.op.toLoc = x.op.toLoc := by rw [← hx]; rfl
   have lt : (targetHom hX hR).op.toLoc ≫ f.op.toLoc = y.op.toLoc := by rw [← hy]; rfl
   have qs : hX.homEquiv x = G.X.map f.op.toLoc.as (hX.homEquiv (sourceHom hX hR)) := by
@@ -434,10 +436,16 @@ instance essSurj_toDescentDatum : (toDescentDatum.{w'} hX hR H).EssSurj where
       obtain ⟨g, rfl⟩ := (hR.homEquiv (X := a.as.unop)).surjective r'
       have hfg := (comp_targetHom_eq_comp_sourceHom_iff hX hR f g).2 hrr'
       refine (pullHom_compHom_descentIso_iff hX hR β f g hfg hrr').1 ?_
-      have hφ' : (descentIso hX hR β).hom = (H.map (sourceHom hX hR).op.toLoc).toFunctor.map e.hom ≫
-          D.iso.hom ≫ (H.map (targetHom hX hR).op.toLoc).toFunctor.map e.inv := hφ
-      rw [hφ', pullHom_map_comp_comp_map, pullHom_map_comp_comp_map, pullHom_map_comp_comp_map,
-        D.pullHom_compHom f g hfg]
+      -- Restriction of `φ` is restriction of the isomorphism of `D`, conjugated by `e`.
+      have hφ' (k : a.as.unop ⟶ V) (x y : a.as.unop ⟶ U) (hx : k ≫ sourceHom hX hR = x)
+          (hy : k ≫ targetHom hX hR = y) :
+          pullHom (descentIso hX hR β).hom k x y hx hy =
+            (H.map x.op.toLoc).toFunctor.map e.hom ≫ pullHom D.iso.hom k x y hx hy ≫
+              (H.map y.op.toLoc).toFunctor.map e.inv := by
+        rw [hφ, Iso.trans_hom, Iso.trans_hom, Functor.mapIso_hom, Functor.mapIso_hom, Iso.symm_hom,
+          pullHom_comp _ _ k x x y hx hx hy, pullHom_comp _ _ k x y y hx hy hy, pullHom_map,
+          pullHom_map]
+      rw [hφ', hφ', hφ', D.pullHom_compHom f g hfg]
       simp only [Category.assoc]
       rw [reassoc_of% (he (f ≫ targetHom hX hR))]
     · exact (congrArg (· ≫ _) hφ).trans (aux _ _ (he _))

@@ -23,7 +23,6 @@ objects and of arrows of the groupoid of a group action.
 
 ## Main declarations
 
-* `CategoryTheory.Pseudofunctor.StrongTrans.evaluation H x`: evaluation at a section `x`.
 * `CategoryTheory.Pseudofunctor.StrongTrans.isEquivalence_evaluation`: evaluation at the universal
   section of a representable presheaf is an equivalence.
 * `CategoryTheory.Pseudofunctor.StrongTrans.restrictIso`: the value of a strong transformation at
@@ -36,7 +35,7 @@ objects and of arrows of the groupoid of a group action.
 
 public section
 
-universe w' w v u
+universe w' v u
 
 open CategoryTheory Opposite Bicategory Pseudofunctor
 open scoped Pseudofunctor.StrongTrans
@@ -44,15 +43,6 @@ open scoped Pseudofunctor.StrongTrans
 namespace CategoryTheory.Pseudofunctor.StrongTrans
 
 variable {C : Type u} [Category.{v} C]
-
-/-- Evaluation at a section `x` of a presheaf `P`, as a functor on the category of strong
-transformations from the discrete pseudofunctor of `P` to `H`: it sends `h` to its value
-`objApp h x`, and a modification to its component at `x`. -/
-@[expose, simps]
-def evaluation {P : Cᵒᵖ ⥤ Type w} (H : LocallyDiscrete Cᵒᵖ ⥤ᵖ Cat.{w, max w w'})
-    {a : LocallyDiscrete Cᵒᵖ} (x : P.obj a.as) : (ofPresheaf.{w'} P ⟶ H) ⥤ H.obj a where
-  obj h := objApp h x
-  map m := modApp m x
 
 variable {P : Cᵒᵖ ⥤ Type v} {U : C} (H : LocallyDiscrete Cᵒᵖ ⥤ᵖ Cat.{v, max v w'})
 
@@ -65,31 +55,33 @@ theorem isEquivalence_evaluation (hP : P.RepresentableBy U) :
   have (T : LocallyDiscrete Cᵒᵖ) : (i.app T).toFunctor.IsEquivalence :=
     (isEquivalence_ofPresheafMap_app_iff _ T).2 ((hP.toIso.app T.as).toEquiv.bijective)
   have : (precomp H i).IsEquivalence := i.equivalenceOfIsEquivalence.isEquivalence_precomp H
-  exact inferInstanceAs (precomp H i ⋙ (yonedaEquiv H U).functor).IsEquivalence
+  have : (evaluation.{w'} H (P := yoneda.obj U) (a := .mk (op U)) (𝟙 U)).IsEquivalence :=
+    yonedaEquiv_functor H U ▸ (yonedaEquiv H U).isEquivalence_functor
+  have hi : hP.toIso.hom.app (op U) (𝟙 U) = hP.homEquiv (𝟙 U) := by
+    simp [Functor.RepresentableBy.toIso, Functor.representableByEquiv]
+  rw [← hi]
+  exact Functor.isEquivalence_of_iso
+    (precompCompEvaluationIso H hP.toIso.hom (a := .mk (op U)) (𝟙 U))
 
 section RestrictIso
 
 variable {H} (hP : P.RepresentableBy U) (h : ofPresheaf.{w'} P ⟶ H) {T T' : C}
-
-omit H in
-/-- If `U` represents `P`, the section of `P` given by `f : T ⟶ U` is the restriction along `f` of
-the universal section, with `f` regarded as a `1`-morphism of `LocallyDiscrete Cᵒᵖ`. -/
-lemma homEquiv_eq_map_toLoc (f : T ⟶ U) :
-    hP.homEquiv f = P.map f.op.toLoc.as (hP.homEquiv (𝟙 U)) :=
-  hP.homEquiv_eq f
 
 /-- If `U` represents `P`, the value of a strong transformation `h` at the section of `P` given by
 `f : T ⟶ U` is the restriction along `f` of its value at the universal section. -/
 noncomputable def restrictIso (f : T ⟶ U) :
     objApp h (a := .mk (op T)) (hP.homEquiv f) ≅
       (H.map f.op.toLoc).toFunctor.obj (objApp h (a := .mk (op U)) (hP.homEquiv (𝟙 U))) :=
-  objAppMapIso h (a := .mk (op T)) (homEquiv_eq_map_toLoc hP f) ≪≫
+  objAppMapIso h (a := .mk (op T)) (y := P.map f.op.toLoc.as (hP.homEquiv (𝟙 U)))
+      (hP.homEquiv_eq f) ≪≫
     objAppIso h f.op.toLoc (hP.homEquiv (𝟙 U))
 
 /-- The isomorphism `restrictIso` identifies the section given by `f` with a restriction, and then
-compares with restriction. -/
-lemma restrictIso_hom (f : T ⟶ U) :
-    (restrictIso hP h f).hom = objAppMap h (a := .mk (op T)) (homEquiv_eq_map_toLoc hP f) ≫
+compares with restriction. The equality `p` of sections is `hP.homEquiv_eq f`, with `f` regarded as
+a `1`-morphism of `LocallyDiscrete Cᵒᵖ`. -/
+lemma restrictIso_hom (f : T ⟶ U)
+    (p : hP.homEquiv f = P.map f.op.toLoc.as (hP.homEquiv (𝟙 U))) :
+    (restrictIso hP h f).hom = objAppMap h (a := .mk (op T)) p ≫
       (objAppIso h f.op.toLoc (hP.homEquiv (𝟙 U))).hom :=
   (rfl)
 
@@ -99,7 +91,8 @@ lemma modApp_comp_restrictIso_hom {h h' : ofPresheaf.{w'} P ⟶ H} (m : h ⟶ h'
     modApp m (a := .mk (op T)) (hP.homEquiv f) ≫ (restrictIso hP h' f).hom =
       (restrictIso hP h f).hom ≫
         (H.map f.op.toLoc).toFunctor.map (modApp m (a := .mk (op U)) (hP.homEquiv (𝟙 U))) := by
-  rw [restrictIso_hom, restrictIso_hom, modApp_comp_objAppMap_assoc, Category.assoc,
+  have p : hP.homEquiv f = P.map f.op.toLoc.as (hP.homEquiv (𝟙 U)) := hP.homEquiv_eq f
+  rw [restrictIso_hom hP h f p, restrictIso_hom hP h' f p, modApp_comp_objAppMap_assoc, Category.assoc,
     modApp_comp_objAppIso_hom]
 
 /-- The isomorphisms `restrictIso` are compatible with composition: the comparison along
@@ -114,12 +107,14 @@ lemma restrictIso_hom_comp_mapComp' (f : T ⟶ U) (g : T' ⟶ T) (gf : T' ⟶ U)
       objAppMap h (a := .mk (op T')) p ≫ (objAppIso h g.op.toLoc (hP.homEquiv f)).hom ≫
         (H.map g.op.toLoc).toFunctor.map (restrictIso hP h f).hom := by
   obtain rfl : g ≫ f = gf := congrArg (fun k ↦ k.as.unop) hgf
-  rw [restrictIso_hom, restrictIso_hom, Functor.map_comp, ← objAppMap_comp_objAppIso_hom_assoc,
-    objAppMap_trans_assoc, Category.assoc]
+  have pf : hP.homEquiv f = P.map f.op.toLoc.as (hP.homEquiv (𝟙 U)) := hP.homEquiv_eq f
+  have pgf : hP.homEquiv (g ≫ f) = P.map (g ≫ f).op.toLoc.as (hP.homEquiv (𝟙 U)) :=
+    hP.homEquiv_eq (g ≫ f)
+  rw [restrictIso_hom hP h f pf, restrictIso_hom hP h (g ≫ f) pgf, Functor.map_comp,
+    ← objAppMap_comp_objAppIso_hom_assoc, objAppMap_trans_assoc, Category.assoc]
   have q : P.map (f.op.toLoc ≫ g.op.toLoc).as (hP.homEquiv (𝟙 U)) =
       P.map g.op.toLoc.as (P.map f.op.toLoc.as (hP.homEquiv (𝟙 U))) :=
-    (homEquiv_eq_map_toLoc hP (g ≫ f)).symm.trans
-      (p.trans (congrArg (P.map g.op.toLoc.as) (homEquiv_eq_map_toLoc hP f)))
+    pgf.symm.trans (p.trans (congrArg (P.map g.op.toLoc.as) pf))
   have key := objAppIso_comp_hom_comp_mapComp h f.op.toLoc g.op.toLoc (hP.homEquiv (𝟙 U)) q
   rw [← mapComp'_eq_mapComp] at key
   refine (congrArg (_ ≫ ·) key).trans ?_

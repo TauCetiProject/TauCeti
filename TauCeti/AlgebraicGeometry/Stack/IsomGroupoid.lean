@@ -6,8 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Stack.Representable.Diagonal
-public import TauCeti.CategoryTheory.Sites.Descent.GroupoidObject.Isom
+public import TauCeti.CategoryTheory.Sites.Descent.GroupoidObject.Quotient.Isom
 
+import TauCeti.AlgebraicGeometry.Sites.Fppf.Covering
 import TauCeti.AlgebraicGeometry.Stack.Representable.Comp
 
 /-!
@@ -29,10 +30,16 @@ Lemma 94.16.1 (04T4)). It is the groupoid of the site-level construction
   arrows is an algebraic space if `U` is one and `x` is representable by algebraic spaces. This
   holds for every `x` if the diagonal of `X` is representable by algebraic spaces
   (`TauCeti.AlgebraicGeometry.StackInGroupoids.Hom.isAlgebraicSpace_isomGroupoid_R_of_diagonal`).
+* `TauCeti.AlgebraicGeometry.StackInGroupoids.Hom.isEquivalence_isomDesc_isomGroupoid_app`: if every
+  object of `X` comes fppf locally from `U`, then the quotient of `U` by the groupoid of
+  isomorphisms is equivalent to `X`.
+* `TauCeti.AlgebraicGeometry.StackInGroupoids.Hom.isomGroupoidRepresentableBy`: the presheaf of
+  objects of the groupoid of isomorphisms of a morphism from a scheme is represented by the scheme.
 
 ## References
 
 * [Stacks Project, Lemma 94.16.1](https://stacks.math.columbia.edu/tag/04T4)
+* [Stacks Project, Lemma 94.16.2](https://stacks.math.columbia.edu/tag/04T5)
 -/
 
 public noncomputable section
@@ -92,5 +99,33 @@ prestack. -/
 instance isPrestack_toPseudofunctor_isomGroupoid (x : (ofSheaf U).Hom X) :
     (GroupoidObject.toPseudofunctor.{u + 1} (isomGroupoid x)).IsPrestack Scheme.fppfTopology :=
   GroupoidObject.isom.isPrestack_toPseudofunctor.{u + 1} (P := U.obj) x
+
+/-- If every object of `X` comes fppf locally from `x : U ⟶ X`, the canonical morphism from the
+quotient of `U` by the groupoid `U ×_X U ⇉ U` to `X` is an equivalence on fibres. -/
+theorem isEquivalence_isomDesc_isomGroupoid_app (x : (ofSheaf U).Hom X)
+    [hx : StrongTrans.IsLocallyEssSurj (F := (ofSheaf U).toSchPseudofunctor)
+      (G := X.toSchPseudofunctor) x Scheme.fppfTopology] (T : LocallyDiscrete Scheme.{u}ᵒᵖ) :
+    ((Stack.quotient.isomDesc (P := U.obj) Scheme.fppfTopology x).app T).toFunctor.IsEquivalence :=
+  -- The source of `x` is `ofPresheaf U.obj` by definition of `ofSheaf`.
+  have : StrongTrans.IsLocallyEssSurj (F := ofPresheaf.{u + 1} U.obj) x Scheme.fppfTopology := hx
+  have : (Stack.quotient Scheme.fppfTopology
+      (GroupoidObject.isom.{u + 1} (P := U.obj) x)).IsStack Scheme.fppfTopology :=
+    Stack.isStack_stackification _ _ fun _ _ hR ↦
+      Precoverage.exists_ofArrows_le_of_mem_toGrothendieck _ hR
+  Stack.quotient.isEquivalence_isomDesc_app (P := U.obj) Scheme.fppfTopology x T
+
+/-- The presheaf of objects of the groupoid `V ×_X V ⇉ V` of a morphism from a scheme `V` is
+represented by `V`. -/
+@[expose]
+def isomGroupoidRepresentableBy {V : Scheme.{u}} (y : (ofScheme V).Hom X) :
+    (isomGroupoid y).X.RepresentableBy V :=
+  Functor.RepresentableBy.yoneda V
+
+/-- The section of the presheaf of objects given by `f : T ⟶ V` is `f`. -/
+@[simp]
+lemma homEquiv_isomGroupoidRepresentableBy {V : Scheme.{u}} (y : (ofScheme V).Hom X)
+    {T : Scheme.{u}} (f : T ⟶ V) :
+    (isomGroupoidRepresentableBy y).homEquiv f = f :=
+  (rfl)
 
 end TauCeti.AlgebraicGeometry.StackInGroupoids.Hom

@@ -218,6 +218,7 @@ lemma valueMap_pullback_map (f : Hom X Y) {F G : QCoh Y} (φ : F ⟶ G) (T : Sch
   rfl
 
 /-- The restriction isomorphisms of a pullback. -/
+@[simp]
 lemma restrictIso_pullback_obj_hom (f : Hom X Y) (F : QCoh Y) {T T' : Scheme.{u}} (g : T' ⟶ T)
     (x : X.toSchPseudofunctor.obj (.mk (op T))) :
     (((pullback f).obj F).restrictIso g x).hom =
@@ -289,6 +290,10 @@ def ofSchemeEquiv : QCoh (ofScheme U) ≌ QuasicoherentSheaf U :=
 lemma ofSchemeEquiv_functor :
     (ofSchemeEquiv U).functor = evaluation ((ofScheme.objEquiv U U).symm (𝟙 U)) := by
   rw [ofScheme.objEquiv_eq_ofPresheaf_objEquiv]
+  -- By definition, `value` and `valueMap` are the components of strong transformations and of
+  -- modifications, so `QCoh.evaluation` at the object of a section is
+  -- `Pseudofunctor.StrongTrans.evaluation` at this section. The pseudofunctor of `ofScheme U` is
+  -- `ofPresheaf (yoneda.obj U)` by `ofScheme_toSchPseudofunctor`, which also holds by definition.
   exact qcohPseudofunctor.yonedaEquiv_functor U
 
 /-- The inverse of `ofSchemeEquiv` sends a quasi-coherent module `M` on `U` to the family of its
@@ -300,22 +305,6 @@ lemma ofSchemeEquiv_inverse :
 
 variable {U} {V : Scheme.{u}}
 
-/-- The morphism of stacks given by a morphism of schemes `g : V ⟶ U` sends the identity of `V` to
-`g`, the restriction along `g` of the identity of `U`. -/
-lemma ofSheafMap_yoneda_map_app_obj_id (g : V ⟶ U) :
-    ((ofSheafMap (Scheme.fppfTopology.yoneda.map g) : Hom (ofScheme V) (ofScheme U)).app
-        (.mk (op V))).toFunctor.obj ((ofScheme.objEquiv V V).symm (𝟙 V)) =
-      ((ofScheme U).toSchPseudofunctor.map g.op.toLoc).toFunctor.obj
-        ((ofScheme.objEquiv U U).symm (𝟙 U)) := by
-  refine (ofScheme.objEquiv U V).injective ?_
-  rw [ofScheme.objEquiv_map_toFunctor_obj, Equiv.apply_symm_apply, Category.comp_id,
-    ofScheme.objEquiv_def, ofScheme.objEquiv_def]
-  refine (ofSheaf.objEquiv_ofSheafMap_app_toFunctor_obj _ _ _).trans ?_
-  -- The sections over `V` of the sheaf represented by `U` are by definition the morphisms `V ⟶ U`.
-  exact (congrArg (· ≫ g) ((ofSheaf.objEquiv (Scheme.fppfTopology.yoneda.obj V)
-    V).apply_symm_apply (𝟙 V))).trans
-    (Category.id_comp g)
-
 /-- Pullback along `g : V ⟶ U` followed by `ofSchemeEquiv V` is evaluation at the restriction along
 `g` of the identity of `U`. -/
 lemma pullback_comp_ofSchemeEquiv_functor (g : V ⟶ U) :
@@ -324,7 +313,7 @@ lemma pullback_comp_ofSchemeEquiv_functor (g : V ⟶ U) :
       evaluation (((ofScheme U).toSchPseudofunctor.map g.op.toLoc).toFunctor.obj
         ((ofScheme.objEquiv U U).symm (𝟙 U))) :=
   (congrArg (pullback _ ⋙ ·) (ofSchemeEquiv_functor V)).trans
-    (congrArg evaluation (ofSheafMap_yoneda_map_app_obj_id g))
+    (congrArg evaluation (ofSheafMap_yoneda_map_app_toFunctor_obj_id g))
 
 /-- `ofSchemeEquiv U` followed by pullback along `g : V ⟶ U` is evaluation at the identity of `U`
 followed by the restriction functor of `qcohPseudofunctor`. -/

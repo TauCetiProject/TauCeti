@@ -7,9 +7,6 @@ module
 
 public import TauCeti.AlgebraicGeometry.Stack.IsomGroupoid
 public import TauCeti.AlgebraicGeometry.Stack.QCoh.Presentation
-public import TauCeti.CategoryTheory.Sites.Descent.GroupoidObject.Quotient.Isom
-
-import TauCeti.AlgebraicGeometry.Sites.Fppf.Covering
 
 /-!
 # Descent of quasi-coherent modules along a covering of a stack
@@ -60,19 +57,6 @@ variable {U : Sheaf Scheme.fppfTopology.{u} (Type u)} (x : (ofSheaf U).Hom X)
   [hx : StrongTrans.IsLocallyEssSurj (F := (ofSheaf U).toSchPseudofunctor)
     (G := X.toSchPseudofunctor) x Scheme.fppfTopology]
 
-include hx in
-/-- If every object of `X` comes fppf locally from `x : U ⟶ X`, the canonical morphism from the
-quotient of `U` by the groupoid `U ×_X U ⇉ U` to `X` is an equivalence on fibres. -/
-theorem isEquivalence_isomDesc_isomGroupoid_app (T : LocallyDiscrete Scheme.{u}ᵒᵖ) :
-    ((Stack.quotient.isomDesc (P := U.obj) Scheme.fppfTopology x).app T).toFunctor.IsEquivalence :=
-  -- The source of `x` is `ofPresheaf U.obj` by definition of `ofSheaf`.
-  have : StrongTrans.IsLocallyEssSurj (F := ofPresheaf.{u + 1} U.obj) x Scheme.fppfTopology := hx
-  have : (Stack.quotient Scheme.fppfTopology
-      (GroupoidObject.isom.{u + 1} (P := U.obj) x)).IsStack Scheme.fppfTopology :=
-    Stack.isStack_stackification _ _ fun _ _ hR ↦
-      Precoverage.exists_ofArrows_le_of_mem_toGrothendieck _ hR
-  Stack.quotient.isEquivalence_isomDesc_app (P := U.obj) Scheme.fppfTopology x T
-
 /-- **Descent of quasi-coherent modules along a covering of a stack**: if every object of `X` comes
 fppf locally from `x : U ⟶ X`, quasi-coherent modules on `X` are cocones under the groupoid
 `U ×_X U ⇉ U` with values in quasi-coherent modules, that is, quasi-coherent modules on `U` with an
@@ -99,11 +83,6 @@ variable {U V : Scheme.{u}} (x : (ofScheme U).Hom X)
 
 -- The stack `ofScheme U` is by definition `ofSheaf (Scheme.fppfTopology.yoneda.obj U)`. Instance
 -- search does not unfold it, so the instances for sheaves are supplied by name in this section.
-
-/-- The presheaf of objects of the groupoid `U ×_X U ⇉ U` is represented by `U`. -/
-@[expose]
-def isomGroupoidRepresentableBy : (isomGroupoid x).X.RepresentableBy U :=
-  Functor.RepresentableBy.yoneda U
 
 variable (hV : (isomGroupoid x).R.RepresentableBy V)
   [hx : StrongTrans.IsLocallyEssSurj (F := (ofScheme U).toSchPseudofunctor)
@@ -135,7 +114,11 @@ def coverDescentEquivObjIso (F : QCoh X) :
     (F.value U).mapIso ((Cat.Hom.toNatIso (StrongTrans.isoApp
       (Stack.quotient.πCompIsomDescIso (P := (Scheme.fppfTopology.yoneda.obj U).obj)
         Scheme.fppfTopology x) (.mk (op U)))).app _) ≪≫
-    eqToIso (by rw [ofScheme.objEquiv_eq_ofPresheaf_objEquiv]; rfl)
+    eqToIso (by
+      -- The presheaf of objects of `isomGroupoid x` is by definition the presheaf represented by
+      -- `U`, whose section `𝟙 U` appears on both sides.
+      rw [ofScheme.objEquiv_eq_ofPresheaf_objEquiv, homEquiv_isomGroupoidRepresentableBy]
+      rfl)
 
 end Scheme
 

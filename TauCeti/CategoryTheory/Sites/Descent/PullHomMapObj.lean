@@ -43,8 +43,6 @@ family or cover in the statement.
 * `CategoryTheory.Pseudofunctor.pullHomMapObjIso`: the same construction for an isomorphism `φ`.
 * `CategoryTheory.Pseudofunctor.pullHom_pullHomMapObj`: restricting it further along `h` is
   restricting `φ` along `h ≫ k`.
-* `CategoryTheory.Pseudofunctor.pullHom_map_comp_comp_map`: restriction commutes with changing the
-  two objects.
 -/
 
 public section
@@ -57,20 +55,6 @@ open LocallyDiscreteOpToCat
 
 variable {C : Type*} [Category* C] {F : LocallyDiscrete Cᵒᵖ ⥤ᵖ Cat} {X X₁ P Q : C} (g : X₁ ⟶ X)
   {M N L : F.obj (.mk (op X))} {f₁ f₂ f₃ : P ⟶ X}
-
-/-- Restriction of local morphisms commutes with changing the two objects: the restriction along `k`
-of the composite of `φ : f₁^* M' ⟶ f₂^* N` with the pullbacks of `a : M ⟶ M'` and `b : N ⟶ N'` is
-the composite of the restriction of `φ` with the pullbacks of `a` and `b`. -/
-lemma pullHom_map_comp_comp_map {Y₁ Y₂ : C} {M M' : F.obj (.mk (op Y₁))}
-    {N N' : F.obj (.mk (op Y₂))} {f₁ : P ⟶ Y₁} {f₂ : P ⟶ Y₂} (a : M ⟶ M')
-    (φ : (F.map f₁.op.toLoc).toFunctor.obj M' ⟶ (F.map f₂.op.toLoc).toFunctor.obj N)
-    (b : N ⟶ N') (k : Q ⟶ P) (x : Q ⟶ Y₁) (y : Q ⟶ Y₂) (hx : k ≫ f₁ = x) (hy : k ≫ f₂ = y) :
-    pullHom ((F.map f₁.op.toLoc).toFunctor.map a ≫ φ ≫ (F.map f₂.op.toLoc).toFunctor.map b)
-        k x y hx hy =
-      (F.map x.op.toLoc).toFunctor.map a ≫ pullHom φ k x y hx hy ≫
-        (F.map y.op.toLoc).toFunctor.map b := by
-  simp only [pullHom, Functor.map_comp, Category.assoc]
-  rw [← mapComp'_hom_naturality_assoc, mapComp'_inv_naturality]
 
 /-- The restriction `pullHom φ k` of a local morphism `φ : f₁^* M ⟶ f₂^* N` along `k : Q ⟶ P`,
 read on the pullbacks of `M` and `N` along `g : X₁ ⟶ X` when `k ≫ f₁ = a ≫ g` and

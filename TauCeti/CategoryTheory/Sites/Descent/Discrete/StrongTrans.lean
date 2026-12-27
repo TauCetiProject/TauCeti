@@ -20,7 +20,8 @@ without requiring any groupoid object. For parallel morphisms of presheaves `s t
 strong transformation `h` out of the discrete pseudofunctor of `P`, a modification `h ∘ s ⟶ h ∘ t`
 is described by its components `cellApp` at the sections `r` of `Q`, or by the morphisms `arrowApp`
 when `r` is regarded as an arrow between given sections of `P`; `isoOfCells` builds an invertible
-modification from its components.
+modification from its components. For a fixed section `x`, `evaluation H x` is the functor
+`h ↦ objApp h x`.
 -/
 
 public noncomputable section
@@ -165,6 +166,38 @@ lemma modApp_comp_objAppIso_hom (f : a ⟶ b) (x : P.obj a.as) :
   exact app_comp_naturalityObjIso_hom m f ((ofPresheaf.objEquiv a.as).symm x)
 
 end ModApp
+
+section Evaluation
+
+variable {P Q : Cᵒᵖ ⥤ Type w} {a : LocallyDiscrete Cᵒᵖ}
+
+variable (H) in
+/-- Evaluation at a section `x` of a presheaf `P`, as a functor on the category of strong
+transformations from the discrete pseudofunctor of `P` to `H`: it sends `h` to its value
+`objApp h x`, and a modification to its component at `x`. -/
+@[expose, simps]
+def evaluation (x : P.obj a.as) : (ofPresheaf.{w'} P ⟶ H) ⥤ H.obj a where
+  obj h := objApp h x
+  map m := modApp m x
+
+variable (H) in
+/-- Precomposition with the transformation induced by a morphism of presheaves `α : Q ⟶ P`, followed
+by evaluation at a section `x` of `Q`, is evaluation at the section `α x` of `P`. -/
+def precompCompEvaluationIso (α : Q ⟶ P) (x : Q.obj a.as) :
+    precomp H (ofPresheafMap.{w'} α) ⋙ evaluation.{w'} H x ≅
+      evaluation.{w'} H (α.app a.as x) :=
+  -- The component of `ofPresheafMap α` at `a` sends the object of the section `x` to that of `α x`
+  -- by definition of `ofPresheafMap`, so the two functors have the same values.
+  NatIso.ofComponents (fun _ ↦ Iso.refl _) fun _ ↦
+    (Category.comp_id _).trans (Category.id_comp _).symm
+
+/-- The components of `precompCompEvaluationIso` are identities. -/
+@[simp]
+lemma precompCompEvaluationIso_hom_app (α : Q ⟶ P) (x : Q.obj a.as) (h : ofPresheaf.{w'} P ⟶ H) :
+    (precompCompEvaluationIso H α x).hom.app h = 𝟙 _ :=
+  (rfl)
+
+end Evaluation
 
 section Arrow
 

@@ -8,7 +8,7 @@ module
 public import Mathlib.CategoryTheory.Bicategory.FunctorBicategory.Pseudo
 public import TauCeti.CategoryTheory.Bicategory.Functor.Cat
 public import TauCeti.CategoryTheory.Bicategory.NaturalTransformation.Pseudo
-public import TauCeti.CategoryTheory.Sites.Descent.Discrete
+public import TauCeti.CategoryTheory.Sites.Descent.Discrete.StrongTrans
 
 /-!
 # The 2-Yoneda lemma for representable presheaves
@@ -35,9 +35,9 @@ morphisms `h_T → 𝒳` with objects of `𝒳(T)` (Stacks, Lemma 004B), retaini
   `f ↦ F(f)(x)` attached to an object `x` of `F(X)`.
 * `CategoryTheory.Pseudofunctor.yonedaPullback`: the functor
   `F(X) ⥤ (ofPresheaf (yoneda.obj X) ⟶ F)`.
-* `CategoryTheory.Pseudofunctor.yonedaEvaluation`: evaluation at the identity of `X`.
 * `CategoryTheory.Pseudofunctor.yonedaEquiv`: the 2-Yoneda equivalence
-  `(ofPresheaf (yoneda.obj X) ⟶ F) ≌ F(X)`.
+  `(ofPresheaf (yoneda.obj X) ⟶ F) ≌ F(X)`, whose functor is evaluation at the identity of `X`
+  (`CategoryTheory.Pseudofunctor.StrongTrans.evaluation`).
 * `CategoryTheory.Pseudofunctor.StrongTrans.exists_comp_iso_iff_essImage`: factorization
   up to isomorphism from a representable is detected on the fibre.
 
@@ -242,31 +242,10 @@ lemma yonedaPullback_map {x y : F.obj (.mk (op X))} (φ : x ⟶ y) :
     (yonedaPullback F X).map φ = yonedaPullbackMap F X φ :=
   rfl
 
-/-- Evaluation of a strong transformation `ofPresheaf (yoneda.obj X) ⟶ F` at the identity of `X`;
-it is the functor of the 2-Yoneda equivalence `yonedaEquiv F X`. -/
-def yonedaEvaluation : (ofPresheaf.{w'} (yoneda.obj X) ⟶ F) ⥤ F.obj (.mk (op X)) where
-  obj η := (η.app (.mk (op X))).toFunctor.obj
-    ((objEquiv.{w'} (P := yoneda.obj X) (op X)).symm (𝟙 X))
-  map Γ := (Γ.as.app (.mk (op X))).toNatTrans.app
-    ((objEquiv.{w'} (P := yoneda.obj X) (op X)).symm (𝟙 X))
-
-@[simp]
-lemma yonedaEvaluation_obj (η : ofPresheaf.{w'} (yoneda.obj X) ⟶ F) :
-    (yonedaEvaluation F X).obj η =
-      (η.app (.mk (op X))).toFunctor.obj
-        ((objEquiv.{w'} (P := yoneda.obj X) (op X)).symm (𝟙 X)) :=
-  rfl
-
-@[simp]
-lemma yonedaEvaluation_map {η θ : ofPresheaf.{w'} (yoneda.obj X) ⟶ F} (Γ : η ⟶ θ) :
-    (yonedaEvaluation F X).map Γ =
-      (Γ.as.app (.mk (op X))).toNatTrans.app
-        ((objEquiv.{w'} (P := yoneda.obj X) (op X)).symm (𝟙 X)) :=
-  rfl
-
 /-- The counit of the 2-Yoneda equivalence: evaluating `f ↦ F(f)(x)` at `𝟙 X` gives
 `F(𝟙)(x) ≅ x`, the unit comparison of `F`. -/
-def yonedaCounitIso : yonedaPullback F X ⋙ yonedaEvaluation F X ≅ 𝟭 _ :=
+def yonedaCounitIso : yonedaPullback F X ⋙
+    StrongTrans.evaluation.{w'} F (P := yoneda.obj X) (a := .mk (op X)) (𝟙 X) ≅ 𝟭 _ :=
   NatIso.ofComponents (fun x ↦ (Cat.Hom.toNatIso (F.mapId (.mk (op X)))).app x)
     (fun φ ↦ (F.mapId (.mk (op X))).hom.toNatTrans.naturality φ)
 
@@ -322,7 +301,9 @@ lemma yonedaUnitApp_inv_toNatTrans_app (η : ofPresheaf.{w'} (yoneda.obj X) ⟶ 
 /-- The unit of the 2-Yoneda equivalence at `η`: the invertible modification from `η` to the
 strong transformation `f ↦ F(f)(η_X(𝟙 X))`, with components `yonedaUnitApp F X η`. -/
 def yonedaUnitIsoApp (η : ofPresheaf.{w'} (yoneda.obj X) ⟶ F) :
-    η ≅ yonedaPullbackObj F X ((yonedaEvaluation F X).obj η) :=
+    η ≅ yonedaPullbackObj F X
+      ((η.app (.mk (op X))).toFunctor.obj
+        ((objEquiv.{w'} (P := yoneda.obj X) (op X)).symm (𝟙 X))) :=
   isoMk (yonedaUnitApp F X η) fun {Y Y'} g ↦ by
     ext a
     simp only [Cat.Hom₂.comp_app, Cat.whiskerLeft_app, Cat.whiskerRight_app,
@@ -332,7 +313,7 @@ def yonedaUnitIsoApp (η : ofPresheaf.{w'} (yoneda.obj X) ⟶ F) :
     have key := (η.naturality g).hom.toNatTrans.naturality
       (eqToHom (eq_map_obj_ofPresheaf_objEquiv_symm_id X a))
     rw [Cat.Hom.comp_map, Cat.Hom.comp_map] at key
-    dsimp only [yonedaEvaluation_obj, Cat.Hom.comp_toFunctor, Functor.comp_obj,
+    dsimp only [Cat.Hom.comp_toFunctor, Functor.comp_obj,
       yonedaPullbackObj_app, yonedaPullbackApp_toFunctor_obj,
       objEquiv_map_toFunctor_obj] at key ⊢
     simp only [Category.assoc, Functor.map_comp, Cat.Hom.inv_hom_id_toNatTrans_app]
@@ -354,10 +335,12 @@ lemma yonedaUnitIsoApp_inv_as_app (η : ofPresheaf.{w'} (yoneda.obj X) ⟶ F)
   rfl
 
 /-- The unit of the 2-Yoneda equivalence. -/
-def yonedaUnitIso : 𝟭 _ ≅ yonedaEvaluation F X ⋙ yonedaPullback F X :=
+def yonedaUnitIso : 𝟭 _ ≅
+    StrongTrans.evaluation.{w'} F (P := yoneda.obj X) (a := .mk (op X)) (𝟙 X) ⋙
+      yonedaPullback F X :=
   NatIso.ofComponents (yonedaUnitIsoApp F X) fun {η θ} Γ ↦ by
     dsimp only [Functor.id_obj, Functor.comp_obj, yonedaPullback_obj, Functor.id_map,
-      Functor.comp_map, yonedaPullback_map, yonedaEvaluation_obj, yonedaEvaluation_map]
+      Functor.comp_map, yonedaPullback_map, StrongTrans.evaluation, objApp, modApp]
     ext ⟨⟨Z⟩⟩ a
     simp only [homCategory_comp_as_app]
     dsimp only [yonedaUnitIsoApp_hom_as_app, yonedaPullbackMap_as_app, yonedaPullbackObj_app]
@@ -392,11 +375,13 @@ modifications as morphisms, and the fibre `F(X)`. Its inverse sends `x` to the s
 transformation `f ↦ F(f)(x)`. -/
 @[stacks 004B]
 def yonedaEquiv : (ofPresheaf.{w'} (yoneda.obj X) ⟶ F) ≌ F.obj (.mk (op X)) :=
-  Equivalence.mk (yonedaEvaluation F X) (yonedaPullback F X) (yonedaUnitIso F X)
-    (yonedaCounitIso F X)
+  Equivalence.mk (StrongTrans.evaluation.{w'} F (P := yoneda.obj X) (a := .mk (op X)) (𝟙 X))
+    (yonedaPullback F X) (yonedaUnitIso F X) (yonedaCounitIso F X)
 
+/-- The functor of the 2-Yoneda equivalence is evaluation at the identity of `X`. -/
 @[simp]
-lemma yonedaEquiv_functor : (yonedaEquiv F X).functor = yonedaEvaluation F X :=
+lemma yonedaEquiv_functor : (yonedaEquiv F X).functor =
+    StrongTrans.evaluation.{w'} F (P := yoneda.obj X) (a := .mk (op X)) (𝟙 X) :=
   rfl
 
 @[simp]
