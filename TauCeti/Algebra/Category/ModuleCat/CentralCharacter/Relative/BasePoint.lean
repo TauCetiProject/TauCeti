@@ -12,6 +12,7 @@ public import TauCeti.Algebra.Subalgebra.Center.BaseChange
 public import TauCeti.CategoryTheory.Bicategory.Functor.EquivariantGroupoidLift.Linear
 public import TauCeti.CategoryTheory.Monoidal.Action.StrongTrans
 public import TauCeti.CategoryTheory.ObjectProperty.FullSubcategory
+public import TauCeti.RingTheory.TensorProduct.Basic
 
 /-!
 # Relative character fibers over the base ring
@@ -74,8 +75,9 @@ variable {k : Type*} [CommRing k] {Λ : Type v} [Ring Λ] [Algebra k Λ] [Topolo
 `χ` with values in `R` comes from the character `χ₀` with values in `k`, restriction of scalars
 along `Λ → R ⊗[k] Λ` is an equivalence from the relative character fiber of `χ` to the character
 fiber of `χ₀`. -/
--- The body is exposed so that the functor is definitionally a restriction of scalars, whose linear
--- and equivariant structures are used below.
+-- The body is exposed because the lemmas on the maps of the functor and of the inverse, on the unit
+-- and the counit, and on the lineators are only type-correct once the functors unfold to
+-- restrictions of scalars.
 @[expose] noncomputable def relativeDiscreteCentralCharacterModulesEquivalence :
     (relativeDiscreteCentralCharacterModules.{w} χ).FullSubcategory ≌
       (discreteCentralCharacterModules.{w} χ₀).FullSubcategory :=
@@ -165,24 +167,27 @@ instance linear_relativeDiscreteCentralCharacterModulesEquivalence_functor :
     fun M ↦ ((relativeDiscreteCentralCharacterModulesEquivalence.{w} hk hχ).functor.obj M).property
 
 variable {H : Type*} [Monoid H] {a : H →* RingAut (R ⊗[k] Λ)} {b : H →* (Λ ≃ₐ[k] Λ)}
-  (ha : ∀ h, IsCoefficientwiseContinuous fun l ↦ (a h).symm ((1 : R) ⊗ₜ[k] l))
-  (hR : ∀ h r, a h (algebraMap R (R ⊗[k] Λ) r) = algebraMap R (R ⊗[k] Λ) r)
   (hz : ∀ h (z : Subalgebra.center k Λ), a h ((1 : R) ⊗ₜ[k] (z : Λ)) = 1 ⊗ₜ[k] (z : Λ))
   (hb : ∀ h, Continuous (b h).symm)
   (hab : ∀ h x, a h ((1 : R) ⊗ₜ[k] x) = 1 ⊗ₜ[k] b h x)
 
 /-- **Equivariance over the base ring.** If a monoid `H` acts on `R ⊗[k] Λ` and on `Λ` compatibly
 with `Λ → R ⊗[k] Λ`, the equivalence of the relative character fiber with the character fiber is
-equivariant for the twisting actions. The lineators are those of
-`RingHom.leftLinearRestrictScalars`, which are identity maps. -/
+equivariant for the twisting actions. The action on `R ⊗[k] Λ` fixes `R` and has coefficientwise
+continuous inverses, because `k → R` is bijective and it extends the action on `Λ`. The lineators
+are those of `RingHom.leftLinearRestrictScalars`, which are identity maps. -/
 @[instance_reducible]
 noncomputable def relativeDiscreteCentralCharacterModulesEquivalenceLeftLinear :
+    haveI ha h := isCoefficientwiseContinuous_symm_of_one_tmul (hb h) (hab h)
+    haveI hR h := Algebra.TensorProduct.apply_algebraMap_of_one_tmul hk.surjective (hab h)
     letI := a.relativeDiscreteCentralCharacterMonoidalLeftAction.{w} χ ha hR hz
     letI := b.discreteCentralCharacterMonoidalLeftAction.{w} χ₀ hb fun h ↦
       Subalgebra.comp_centerCongr_symm_of_one_tmul
         (Algebra.TensorProduct.includeRight_bijective hk).injective (hz h) (hab h) χ₀
     (relativeDiscreteCentralCharacterModulesEquivalence.{w} hk hχ).functor.LeftLinear
       (Discrete H) :=
+  haveI ha h := isCoefficientwiseContinuous_symm_of_one_tmul (hb h) (hab h)
+  haveI hR h := Algebra.TensorProduct.apply_algebraMap_of_one_tmul hk.surjective (hab h)
   letI := a.restrictScalarsMonoidalLeftAction.{w}
   letI := ((MulSemiringAction.toRingEquiv (Λ ≃ₐ[k] Λ) Λ).comp
     b).restrictScalarsMonoidalLeftAction.{w}
@@ -206,14 +211,18 @@ Not a simp lemma: `simp` first rewrites the objects in the types of the left-han
 `TauCeti.relativeDiscreteCentralCharacterModulesEquivalence_functor_obj_obj`. -/
 lemma relativeDiscreteCentralCharacterModulesEquivalenceLeftLinear_μₗ_hom_hom_apply (c : Discrete H)
     (M : (relativeDiscreteCentralCharacterModules.{w} χ).FullSubcategory) (m : M.obj) :
+    haveI ha h := isCoefficientwiseContinuous_symm_of_one_tmul (hb h) (hab h)
+    haveI hR h := Algebra.TensorProduct.apply_algebraMap_of_one_tmul hk.surjective (hab h)
     letI := a.relativeDiscreteCentralCharacterMonoidalLeftAction.{w} χ ha hR hz
     letI := b.discreteCentralCharacterMonoidalLeftAction.{w} χ₀ hb fun h ↦
       Subalgebra.comp_centerCongr_symm_of_one_tmul
         (Algebra.TensorProduct.includeRight_bijective hk).injective (hz h) (hab h) χ₀
     letI := relativeDiscreteCentralCharacterModulesEquivalenceLeftLinear.{w}
-      hk hχ ha hR hz hb hab
+      hk hχ hz hb hab
     (μₗ (relativeDiscreteCentralCharacterModulesEquivalence.{w} hk hχ).functor c M).hom.hom m =
       m := by
+  have ha h := isCoefficientwiseContinuous_symm_of_one_tmul (hb h) (hab h)
+  have hR h := Algebra.TensorProduct.apply_algebraMap_of_one_tmul hk.surjective (hab h)
   let := a.restrictScalarsMonoidalLeftAction.{w}
   let := ((MulSemiringAction.toRingEquiv (Λ ≃ₐ[k] Λ) Λ).comp
     b).restrictScalarsMonoidalLeftAction.{w}
@@ -246,24 +255,28 @@ Not a simp lemma: `simp` first rewrites the objects in the types of the left-han
 `TauCeti.relativeDiscreteCentralCharacterModulesEquivalence_functor_obj_obj`. -/
 lemma relativeDiscreteCentralCharacterModulesEquivalenceLeftLinear_δₗ_hom_hom_apply (c : Discrete H)
     (M : (relativeDiscreteCentralCharacterModules.{w} χ).FullSubcategory) (m : M.obj) :
+    haveI ha h := isCoefficientwiseContinuous_symm_of_one_tmul (hb h) (hab h)
+    haveI hR h := Algebra.TensorProduct.apply_algebraMap_of_one_tmul hk.surjective (hab h)
     letI := a.relativeDiscreteCentralCharacterMonoidalLeftAction.{w} χ ha hR hz
     letI := b.discreteCentralCharacterMonoidalLeftAction.{w} χ₀ hb fun h ↦
       Subalgebra.comp_centerCongr_symm_of_one_tmul
         (Algebra.TensorProduct.includeRight_bijective hk).injective (hz h) (hab h) χ₀
     letI := relativeDiscreteCentralCharacterModulesEquivalenceLeftLinear.{w}
-      hk hχ ha hR hz hb hab
+      hk hχ hz hb hab
     (δₗ (relativeDiscreteCentralCharacterModulesEquivalence.{w} hk hχ).functor c M).hom.hom m =
       m := by
+  have ha h := isCoefficientwiseContinuous_symm_of_one_tmul (hb h) (hab h)
+  have hR h := Algebra.TensorProduct.apply_algebraMap_of_one_tmul hk.surjective (hab h)
   let := a.relativeDiscreteCentralCharacterMonoidalLeftAction.{w} χ ha hR hz
   let := b.discreteCentralCharacterMonoidalLeftAction.{w} χ₀ hb fun h ↦
     Subalgebra.comp_centerCongr_symm_of_one_tmul
       (Algebra.TensorProduct.includeRight_bijective hk).injective (hz h) (hab h) χ₀
-  let := relativeDiscreteCentralCharacterModulesEquivalenceLeftLinear.{w} hk hχ ha hR hz hb hab
+  let := relativeDiscreteCentralCharacterModulesEquivalenceLeftLinear.{w} hk hχ hz hb hab
   let E := (relativeDiscreteCentralCharacterModulesEquivalence.{w} hk hχ).functor
   -- The oplax lineators are the inverses of the lax ones.
   exact (congrArg (δₗ E c M).hom.hom
-    (relativeDiscreteCentralCharacterModulesEquivalenceLeftLinear_μₗ_hom_hom_apply hk hχ ha hR hz hb
-      hab c M m)).symm.trans
+    (relativeDiscreteCentralCharacterModulesEquivalenceLeftLinear_μₗ_hom_hom_apply hk hχ hz hb hab
+      c M m)).symm.trans
         (congrArg (fun f ↦ f.hom.hom m) (Functor.LeftLinear.μₗ_comp_δₗ E c M))
 
 end Fiber
@@ -294,8 +307,9 @@ variable (χ a hR ha hc hz hχ) in
 action of `H R` on `C_R(p)` prescribed by the family of relative character fibers is carried by
 `TauCeti.relativeDiscreteCentralCharacterModulesEquivalence` to the twisting action on the discrete
 `Λ`-modules with central character `χ₀ p`. -/
--- The body is exposed so that the component is definitionally the equivalence of the fibers, which
--- the statements about the naturality isomorphisms and about `basePoint` require.
+-- The body is exposed because the lemmas on the naturality isomorphisms and on the transport
+-- functors of `basePoint` are only type-correct once the component unfolds to the equivalence of the
+-- fibers.
 @[expose] noncomputable def prescribedActionCharacterFamilyBasePoint (p : Γ.obj R) :
     letI := b.discreteCentralCharacterMonoidalLeftAction.{u} (χ₀ p) hb fun h ↦
       Subalgebra.comp_centerCongr_symm_of_one_tmul
@@ -307,7 +321,7 @@ action of `H R` on `C_R(p)` prescribed by the family of relative character fiber
   letI := b.discreteCentralCharacterMonoidalLeftAction.{u} (χ₀ p) hb fun h ↦
     Subalgebra.comp_centerCongr_symm_of_one_tmul
       (Algebra.TensorProduct.includeRight_bijective hk).injective (hz R h) (hab h) (χ₀ p)
-  letI := relativeDiscreteCentralCharacterModulesEquivalenceLeftLinear.{u} hk (hχ₀ p) (hc R) (hR R)
+  letI := relativeDiscreteCentralCharacterModulesEquivalenceLeftLinear.{u} hk (hχ₀ p)
     (hz R) hb hab
   (prescribedActionCharacterFamilyTrans χ a hR ha hc hz hχ R p).vcomp
     (strongTrans (H.obj R)
@@ -344,7 +358,7 @@ lemma prescribedActionCharacterFamilyBasePoint_naturality_hom_toNatTrans_app_hom
   let := b.discreteCentralCharacterMonoidalLeftAction.{u} (χ₀ p) hb fun h ↦
     Subalgebra.comp_centerCongr_symm_of_one_tmul
       (Algebra.TensorProduct.includeRight_bijective hk).injective (hz R h) (hab h) (χ₀ p)
-  let := relativeDiscreteCentralCharacterModulesEquivalenceLeftLinear.{u} hk (hχ₀ p) (hc R) (hR R)
+  let := relativeDiscreteCentralCharacterModulesEquivalenceLeftLinear.{u} hk (hχ₀ p)
     (hz R) hb hab
   let E := (relativeDiscreteCentralCharacterModulesEquivalence.{u} hk (hχ₀ p)).functor
   -- The objects are values of functors only up to unfolding, so the formulas are applied as terms.
@@ -359,7 +373,7 @@ lemma prescribedActionCharacterFamilyBasePoint_naturality_hom_toNatTrans_app_hom
   exact (congrArg (δₗ E (Discrete.mk g.as) M).hom.hom
     (prescribedActionCharacterFamilyIso_inv_app_hom_hom_tmul χ a hR ha hc hz hχ R p g.as M r
       m)).trans (relativeDiscreteCentralCharacterModulesEquivalenceLeftLinear_δₗ_hom_hom_apply hk
-        (hχ₀ p) (hc R) (hR R) (hz R) hb hab ⟨g.as⟩ M (r • m))
+        (hχ₀ p) (hz R) hb hab ⟨g.as⟩ M (r • m))
 
 /-- The inverse naturality isomorphisms of `TauCeti.prescribedActionCharacterFamilyBasePoint` are
 `m ↦ 1 ⊗ m`.

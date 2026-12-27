@@ -15,11 +15,11 @@ The types `TauCeti.CurrentAlgebra.ArtinianLift` and `TauCeti.CurrentAlgebra.JetL
 equivariant lifts over Artinian coefficients are defined under the hypothesis that the loops with
 coefficients in every local Artinian algebra fix the center of the completed enveloping algebra.
 This file shows that `SLₙ` over a field of characteristic zero satisfies it, by
-`baseChangeLoopCompletedEnvelopingRingAut_specialLinear_one_tmul_of_mem_center`.
+`baseChangeLoopCompletedEnvelopingRingAut_specialLinear_tmul_of_mem_center`.
 
 ## Main results
 
-* `baseChangeLoopCompletedEnvelopingRingAut_forget_specialLinear_one_tmul_of_mem_center`:
+* `baseChangeLoopCompletedEnvelopingRingAut_forget_specialLinear_tmul_of_mem_center`:
   the loops of `SLₙ` with Artinian coefficients fix the center.
 
 ## References
@@ -44,22 +44,22 @@ namespace TauCeti.CurrentAlgebra
 universe u v₁ u₁
 
 /-- **The loops of `SLₙ` with Artinian coefficients fix the center.** Over a field of characteristic
-zero, the hypothesis on the center in `TauCeti.CurrentAlgebra.ArtinianLift` and
-`TauCeti.CurrentAlgebra.JetLift` holds for `SLₙ`, for every invariant symmetric form `Φ` and every
-central value `a`. -/
-theorem baseChangeLoopCompletedEnvelopingRingAut_forget_specialLinear_one_tmul_of_mem_center
+zero, the loops of `SLₙ` with coefficients in `R` fix `r ⊗ z` for `z` in the center, for every
+invariant symmetric form `Φ` and every central value `a`. The case `r = 1` is the hypothesis on the
+center in `TauCeti.CurrentAlgebra.ArtinianLift` and `TauCeti.CurrentAlgebra.JetLift`. -/
+theorem baseChangeLoopCompletedEnvelopingRingAut_forget_specialLinear_tmul_of_mem_center
     {K : Type u} [Field K] [CharZero K] {n : ℕ} {Φ : LinearMap.BilinForm K
       (Module.Dual K (Bialgebra.CotangentSpace K (SpecialLinear.coordinateHopfAlgebra K n)))}
     (hΦ : Φ.lieInvariant
       (Module.Dual K (Bialgebra.CotangentSpace K (SpecialLinear.coordinateHopfAlgebra K n))))
     (hΦs : Φ.IsSymm) (a : K) (R : ArtinLocalAlg K K)
     (g : Derivation.adjointFormStabilizer ((ArtinLocalAlg.forget K K).obj R)⸨X⸩ Φ)
-    {z : CompletedEnveloping Φ hΦ hΦs a}
+    (r : (ArtinLocalAlg.forget K K).obj R) {z : CompletedEnveloping Φ hΦ hΦs a}
     (hz : z ∈ Subalgebra.center K (CompletedEnveloping Φ hΦ hΦs a)) :
     baseChangeLoopCompletedEnvelopingRingAut ((ArtinLocalAlg.forget K K).obj R) hΦ hΦs a g
-      ((1 : (ArtinLocalAlg.forget K K).obj R) ⊗ₜ[K] z) = 1 ⊗ₜ[K] z :=
+      (r ⊗ₜ z) = r ⊗ₜ z :=
   letI : Algebra ℚ ((ArtinLocalAlg.forget K K).obj R) := Algebra.compHom _ (algebraMap ℚ K)
-  baseChangeLoopCompletedEnvelopingRingAut_specialLinear_one_tmul_of_mem_center hΦ hΦs a g hz
+  baseChangeLoopCompletedEnvelopingRingAut_specialLinear_tmul_of_mem_center hΦ hΦs a g r hz
 
 open CategoryTheory in
 /-- For `SLₙ` over a field of characteristic zero, the type of lifts over all Artinian coefficients
@@ -77,7 +77,7 @@ example {K : Type u} [Field K] [CharZero K] {n : ℕ} {Φ : LinearMap.BilinForm 
     Type _ :=
   ArtinianLift hΦ hΦs a χ
     (fun R g z ↦
-      baseChangeLoopCompletedEnvelopingRingAut_forget_specialLinear_one_tmul_of_mem_center
-        hΦ hΦs a R g z.property) hχ
+      baseChangeLoopCompletedEnvelopingRingAut_forget_specialLinear_tmul_of_mem_center
+        hΦ hΦs a R g 1 z.property) hχ
 
 end TauCeti.CurrentAlgebra

@@ -91,4 +91,7 @@ theorem maximalIdealPowEqBot_of_surjective {n : ℕ} {A B : ArtinLocalAlg Λ k} 
   rw [← map_maximalIdeal_of_surjective f.hom.left.hom.toRingHom hf, ← Ideal.map_pow, hA,
     Ideal.map_bot]
 
+instance (n : ℕ) : (maximalIdealPowEqBot Λ k n).IsClosedUnderIsomorphisms where
+  of_iso e := maximalIdealPowEqBot_of_surjective e.hom (bijective_of_isIso e.hom).surjective
+
 end TauCeti.Deformation.ArtinLocalAlg

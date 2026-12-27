@@ -48,8 +48,10 @@ local (`AlgHom.isLocalRing_pullback`), and it is Artinian, as it maps onto the r
 the Artinian local rings `A'` and `A''`
 (`TauCeti.isArtinian_of_isNilpotent_of_surjective_algebraMap_quotient`).
 
-The Stacks Project assumes moreover that `Λ` is Noetherian and `k` is finite over `Λ`; neither
-hypothesis is needed for the definitions and results here.
+The Stacks Project assumes moreover that `Λ` is Noetherian and `k` is finite over `Λ`. Neither
+hypothesis is needed for the definitions and results here, except that `k` is assumed to be finite
+over `Λ` in `TauCeti.Deformation.ArtinLocalAlg.finite` and
+`TauCeti.Deformation.ArtinLocalAlg.finite_forget_obj`.
 
 ## Main definitions
 
