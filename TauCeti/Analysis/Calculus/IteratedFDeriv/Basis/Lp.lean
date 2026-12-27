@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.Calculus.IteratedFDeriv.Basis.Basic
 public import Mathlib.MeasureTheory.Function.LpSeminorm.LpNorm
 import Mathlib.Analysis.Calculus.ContDiff.Operations
-import Mathlib.MeasureTheory.Function.LpSpace.Basic
 import Mathlib.Topology.Instances.RealVectorSpace
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Postcomposition
 import TauCeti.Analysis.Normed.Algebra.RealField
