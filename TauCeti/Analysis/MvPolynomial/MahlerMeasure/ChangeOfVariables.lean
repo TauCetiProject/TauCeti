@@ -140,6 +140,7 @@ theorem logMahlerMeasure_polynomial_aeval_X (i : σ) (p : Polynomial ℂ) :
 
 /-- The Mahler measure of a polynomial of degree at most one in a single variable `xᵢ`:
 `M(a xᵢ + b) = max ‖a‖ ‖b‖`. -/
+@[simp]
 theorem mahlerMeasure_C_mul_X_add_C (i : σ) (a b : ℂ) :
     mahlerMeasure (C a * X i + C b : MvPolynomial σ ℂ) = max ‖a‖ ‖b‖ := by
   rw [show C a * X i + C b = Polynomial.aeval (X i : MvPolynomial σ ℂ)
@@ -148,6 +149,7 @@ theorem mahlerMeasure_C_mul_X_add_C (i : σ) (a b : ℂ) :
 
 /-- The logarithmic Mahler measure of a polynomial of degree at most one in a single variable
 `xᵢ`: `m(a xᵢ + b) = log (max ‖a‖ ‖b‖)`. -/
+@[simp]
 theorem logMahlerMeasure_C_mul_X_add_C (i : σ) (a b : ℂ) :
     logMahlerMeasure (C a * X i + C b : MvPolynomial σ ℂ) = Real.log (max ‖a‖ ‖b‖) := by
   rw [logMahlerMeasure_eq_log_mahlerMeasure, mahlerMeasure_C_mul_X_add_C]
