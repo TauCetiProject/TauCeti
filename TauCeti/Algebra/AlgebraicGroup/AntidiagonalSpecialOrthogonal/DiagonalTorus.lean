@@ -34,7 +34,8 @@ commutative base ring; contravariantly, the torus is a closed subgroup of `SO_l^
 ## Main declarations
 
 * `TauCeti.AntidiagonalSpecialOrthogonal.diagonalTorusWeight`: the weights of the diagonal
-  entries.
+  entries, which are pairwise distinct
+  (`TauCeti.AntidiagonalSpecialOrthogonal.diagonalTorusWeight_injective`).
 * `TauCeti.AntidiagonalSpecialOrthogonal.diagonalTorusCoordinateMap` and
   `TauCeti.AntidiagonalSpecialOrthogonal.diagonalTorus`: the coordinate morphism and the
   group-scheme morphism from the rank-`l / 2` split torus to `SO_l^J`.
@@ -131,6 +132,34 @@ theorem diagonalTorusWeight_eq_zero_of_rev_eq {i : Fin l} (h : Fin.rev i = i) :
   · omega
   · rw [h]
     omega
+
+/-- **The weights of the diagonal torus are pairwise distinct**: they are `±ε_i`, and
+`0` for the middle index. -/
+theorem diagonalTorusWeight_injective :
+    Function.Injective (diagonalTorusWeight.{u} l) := by
+  -- Two indices with the same weight, one of them not the middle index, are equal.
+  have key (i j : Fin l) (hi : (i : ℕ) ≠ i.rev)
+      (h : diagonalTorusWeight.{u} l i = diagonalTorusWeight.{u} l j) : i = j := by
+    have hrev := Fin.val_rev i
+    have hrevj := Fin.val_rev j
+    have := i.isLt
+    have := j.isLt
+    by_cases hlt : (i : ℕ) < l / 2
+    · have h' := congrFun h (ULift.up ⟨i, hlt⟩)
+      simp only [diagonalTorusWeight_apply] at h'
+      apply Fin.ext
+      split_ifs at h' <;> omega
+    · have h' := congrFun h (ULift.up ⟨i.rev, by omega⟩)
+      simp only [diagonalTorusWeight_apply] at h'
+      apply Fin.ext
+      split_ifs at h' <;> omega
+  intro i j h
+  by_cases hi : (i : ℕ) = i.rev
+  · by_cases hj : (j : ℕ) = j.rev
+    · rw [Fin.val_rev] at hi hj
+      exact Fin.ext (by omega)
+    · exact (key j i hj h.symm).symm
+  · exact key i j hi h
 
 /-- The weights of the diagonal torus sum to zero. -/
 theorem sum_diagonalTorusWeight_eq_zero : ∑ i, diagonalTorusWeight.{u} l i = 0 := by

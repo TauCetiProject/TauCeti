@@ -92,11 +92,8 @@ theorem tensorCoact_one_tmul {R H A V : Type*} [CommSemiring R] [Semiring H] [Bi
     [Semiring A] [Algebra R A] [ComoduleAlgebra R H A] [AddCommMonoid V] [Module R V]
     [Comodule R H V] (v : V) :
     tensorCoact (R := R) (C := H) ((1 : A) ⊗ₜ[R] v) =
-      (TensorProduct.mk R A V 1).rTensor H (coact (R := R) (C := H) v) := by
-  rw [tensorCoact_tmul, ComoduleAlgebra.coact_one, Algebra.TensorProduct.one_def]
-  induction coact (R := R) (C := H) v with
-  | add x y hx hy => simp only [TensorProduct.tmul_add, map_add, hx, hy]
-  | tmul v h => simp
+      (TensorProduct.mk R A V 1).rTensor H (coact (R := R) (C := H) v) :=
+  tensorCoact_tmul_of_coact_eq_tmul_one ComoduleAlgebra.coact_one v
 
 end Comodule
 

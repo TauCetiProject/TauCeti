@@ -501,13 +501,8 @@ variable (U : M.AffineSubmoduleData)
 /-- On any open the kernel of the projection consists of the sections of the submodule. -/
 @[simp] theorem π_app_eq_zero_iff (W : X.Opens) (s : Γ(M, W)) :
     U.π.app W s = 0 ↔ s ∈ U.sections W := by
-  have hw := U.exact_ι_π.map_of_mono_of_preservesKernel (sectionsFunctor W)
-    (inferInstanceAs (Mono U.ι)) inferInstance
-  have h : Function.Exact ((sectionsFunctor W).map U.ι).hom ((sectionsFunctor W).map U.π).hom :=
-    (ShortComplex.ShortExact.moduleCat_exact_iff_function_exact _).mp hw
   rw [← SetLike.mem_coe, ← U.range_ι_app]
-  simp only [Set.mem_range, ← Scheme.Modules.sectionsFunctor_map_hom_apply]
-  exact h s
+  exact exact_app_of_mono U.exact_ι_π W s
 
 /-- A morphism lands in the kernel of the projection exactly when it lands in
 the given submodule on every affine open. -/

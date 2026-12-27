@@ -52,6 +52,8 @@ intertwines the conjugation action with the action of `Γ_root` on `P∨ / Q∨`
   of `P` normalize the extended affine Weyl group.
 * `RootPairing.coweightAffineHom_mul_affineCoreflection_mul_inv`: an automorphism `g` conjugates the
   affine reflection `s_{αᵢ,c}` to `s_{α_{g i},c}`.
+* `RootPairing.range_coweightAffineHom_le_normalizer_affineWeylGroup`: the automorphisms of `P`
+  normalize the affine Weyl group.
 * `RootPairing.conjExtendedAffineWeylGroup_apply_zero`,
   `RootPairing.coe_conjExtendedAffineWeylGroup_of_eq_constVAdd`: an automorphism `g` acts on
   translation parts by `g`, and carries the translation by `x` to the translation by `g x`.
@@ -140,6 +142,15 @@ theorem coweightAffineHom_mul_affineCoreflection_mul_inv (g : P.Aut) (i : ι) (c
   rw [mul_inv_eq_iff_eq_mul]
   ext x
   simp [affineCoreflection_apply_eq_sub, Equiv.root'_coweightEquiv_symm_apply]
+
+/-- **The automorphisms of a root pairing normalize the affine Weyl group** `Q∨ ⋊ W`, because they
+permute the reflections that generate it. -/
+theorem range_coweightAffineHom_le_normalizer_affineWeylGroup :
+    P.coweightAffineHom.range ≤ Subgroup.normalizer (P.affineWeylGroup : Set (N ≃ᵃ[R] N)) := by
+  refine P.affineWeylGroup_def ▸ Subgroup.le_normalizer_closure_iff.mpr ?_
+  rintro _ ⟨g, rfl⟩ _ ⟨⟨i, k⟩, rfl⟩
+  rw [coweightAffineHom_mul_affineCoreflection_mul_inv]
+  exact Subgroup.subset_closure ⟨(_, k), rfl⟩
 
 /-- **The action of the automorphisms of a root pairing on its extended affine Weyl group** by
 conjugation, `g • f = g f g⁻¹`, where `g` acts on the coweight space through

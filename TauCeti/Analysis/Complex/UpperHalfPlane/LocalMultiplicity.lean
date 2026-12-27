@@ -15,7 +15,9 @@ The upper half-plane is an open subset of `ℂ`, and its complex-manifold struct
 chart given by the inclusion, with inverse `UpperHalfPlane.ofComplex`
 (`UpperHalfPlane.chartAt_eq_ofComplex_symm`). So the local multiplicity of a function
 `f : ℍ → ℂ` at `z` is the order of vanishing of `f ∘ ofComplex - f z` at `z`
-(`TauCeti.UpperHalfPlane.localMultiplicity_eq_analyticOrderNatAt_comp_ofComplex_sub`). This is the
+(`TauCeti.UpperHalfPlane.localMultiplicity_eq_analyticOrderNatAt_comp_ofComplex_sub`, and,
+if the local multiplicity is not zero, `TauCeti.UpperHalfPlane.analyticOrderAt_comp_ofComplex_sub`
+with values in `ℕ∞`). This is the
 form in which orders of modular forms and modular functions are computed, and the form in which
 they enter the ramification theory of the orbit projection.
 `TauCeti.UpperHalfPlane.localMultiplicity_eq_toNat_analyticOrderAt_comp_ofComplex_of_sub_eq`
@@ -47,6 +49,13 @@ theorem localMultiplicity_eq_analyticOrderNatAt_comp_ofComplex_sub (f : ℍ → 
   rw [localMultiplicity_def, isOpenEmbedding_coe.singletonChartedSpace_chartAt_eq,
     chartAt_eq_ofComplex_symm, OpenPartialHomeomorph.symm_symm, chartAt_self_eq]
   simp only [OpenPartialHomeomorph.refl_apply, id_eq]
+
+/-- On the upper half-plane, if the local multiplicity of `f : ℍ → ℂ` at `z` is not zero, then it is
+the order of vanishing of `f ∘ ofComplex - f z` at `z`, which is finite. -/
+theorem analyticOrderAt_comp_ofComplex_sub {f : ℍ → ℂ} {z : ℍ} (h : localMultiplicity f z ≠ 0) :
+    analyticOrderAt (fun w ↦ f (ofComplex w) - f z) z = localMultiplicity f z := by
+  rw [localMultiplicity_eq_analyticOrderNatAt_comp_ofComplex_sub] at h ⊢
+  exact (Nat.cast_analyticOrderNatAt fun ht ↦ h (by simp [analyticOrderNatAt, ht])).symm
 
 /-- On the upper half-plane, if `g` agrees with `f - f z`, then the local multiplicity of `f` at
 `z` is the order of vanishing of `g ∘ ofComplex` at `z`. -/

@@ -37,6 +37,8 @@ an `A`-linear map `A ⊗[R] M → M`. Mathlib's `LinearMap.liftBaseChange` and
 * `TauCeti.tensorSMul`: the action map `A ⊗[R] M →ₗ[A] M`, `a ⊗ m ↦ a • m`.
 * `TensorProduct.AlgebraTensorModule.distribBaseChangeTriple`: scalar extension distributed
   over a tensor product of three modules.
+* `TensorProduct.AlgebraTensorModule.rTensor_distribBaseChange`: this distribution is compatible
+  with tensoring a linear map on the right.
 * `TensorProduct.AlgebraTensorModule.tmulBaseChange`: the product
   `A ⊗[R] M × A ⊗[R] N → A ⊗[R] (M ⊗[R] N)` given by the inverse of `distribBaseChange`, as an
   `A`-bilinear map.
@@ -184,29 +186,6 @@ theorem TensorProduct.AlgebraTensorModule.distribBaseChangeTriple_symm_tmul
       ((a * b) * c) ⊗ₜ[R] ((m ⊗ₜ[R] n) ⊗ₜ[R] p) := by
   simp [distribBaseChangeTriple]
 
-variable {R A M N P} {Q : Type*} [AddCommMonoid Q] [Module R Q]
-
-/-- Scalar extension is compatible with tensoring a linear map `f : M → N ⊗[R] P` with `Q` on the
-right: distributing and then applying the extended map is the three-factor distribution of the
-extension of `f ⊗ Q`. -/
-theorem TensorProduct.AlgebraTensorModule.rTensor_distribBaseChange
-    (f : M →ₗ[R] N ⊗[R] P) (t : A ⊗[R] (M ⊗[R] Q)) :
-    ((distribBaseChange R A N P).toLinearMap ∘ₗ f.baseChange A).rTensor (A ⊗[R] Q)
-        (distribBaseChange R A M Q t) =
-      distribBaseChangeTriple R A N P Q ((f.rTensor Q).baseChange A t) := by
-  induction t using TensorProduct.inductionOn with
-  | add x y hx hy => simp only [map_add, hx, hy]
-  | tmul a z =>
-    induction z using TensorProduct.inductionOn with
-    | add x y hx hy => simp only [TensorProduct.tmul_add, map_add, hx, hy]
-    | tmul m q =>
-      simp only [distribBaseChange_tmul, LinearMap.rTensor_tmul, LinearMap.comp_apply,
-        LinearMap.baseChange_tmul, LinearEquiv.coe_toLinearMap]
-      induction f m using TensorProduct.inductionOn with
-      | add x y hx hy => simp only [TensorProduct.tmul_add, TensorProduct.add_tmul, map_add, hx, hy]
-      | tmul n p =>
-        rw [distribBaseChange_tmul, distribBaseChangeTriple_tmul]
-
 end DistribBaseChangeTriple
 
 /-- The comparison `A ⊗[R] M → B ⊗[R] M` of scalar extensions induced by an algebra map `f`
@@ -314,6 +293,25 @@ theorem LinearMap.distribBaseChange_comp_baseChange_map
   simpa only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply]
     using (LinearMap.congr_fun (distribBaseChange_symm_comp_map_baseChange f g)
       (distribBaseChange R A M N x)).symm
+
+/-- Scalar extension is compatible with tensoring a linear map `f : M → N ⊗[R] P` with `Q` on the
+right: distributing and then applying the extended map is the three-factor distribution of the
+extension of `f ⊗ Q`. -/
+theorem TensorProduct.AlgebraTensorModule.rTensor_distribBaseChange
+    {R A M N P Q : Type*} [CommSemiring R] [CommSemiring A] [Algebra R A]
+    [AddCommMonoid M] [Module R M] [AddCommMonoid N] [Module R N]
+    [AddCommMonoid P] [Module R P] [AddCommMonoid Q] [Module R Q]
+    (f : M →ₗ[R] N ⊗[R] P) (t : A ⊗[R] (M ⊗[R] Q)) :
+    ((distribBaseChange R A N P).toLinearMap ∘ₗ f.baseChange A).rTensor (A ⊗[R] Q)
+        (distribBaseChange R A M Q t) =
+      distribBaseChangeTriple R A N P Q ((f.rTensor Q).baseChange A t) := by
+  rw [LinearMap.rTensor_comp_apply, distribBaseChangeTriple_apply]
+  have h := LinearMap.congr_fun
+    (f.distribBaseChange_comp_baseChange_map (A := A) (LinearMap.id : Q →ₗ[R] Q)) t
+  rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearMap.baseChange_id,
+    ← LinearMap.rTensor_def, ← LinearMap.rTensor_def] at h
+  simp only [LinearEquiv.coe_toLinearMap] at h
+  rw [← h]
 
 /-- Pure-tensor form of `distribBaseChange_symm_comp_map_baseChange`. -/
 theorem TensorProduct.AlgebraTensorModule.distribBaseChange_symm_baseChange_tmul_baseChange

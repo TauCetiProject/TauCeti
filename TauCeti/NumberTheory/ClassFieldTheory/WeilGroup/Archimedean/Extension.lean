@@ -12,7 +12,8 @@ public import TauCeti.NumberTheory.ClassFieldTheory.WeilGroup.Archimedean.Galois
 # The archimedean Weil groups as extensions of Galois groups
 
 For `F = ℝ` or `ℂ` the Weil group `W_F` is an extension `1 → ℂˣ → W_F → Gal(ℂ/F) → 1`. We give it as
-a `GroupExtension`. For `F = ℂ` the Galois group is trivial and `W_ℂ = ℂˣ`.
+a `GroupExtension`. On `ℂˣ` the group `W_F` acts by conjugation as the Galois group does. For
+`F = ℂ` the Galois group is trivial and `W_ℂ = ℂˣ`.
 
 ## Main definitions
 
@@ -22,6 +23,8 @@ a `GroupExtension`. For `F = ℂ` the Galois group is trivial and `W_ℂ = ℂˣ
 ## References
 
 * R. Kottwitz, *B(G) for all local and global fields*, arXiv:1401.5728, §2.
+* J. Tate, *Number theoretic background*, in *Automorphic forms, representations and
+  L-functions*, Proc. Sympos. Pure Math. 33, Part 2 (1979), §1.4.
 -/
 
 public section
@@ -46,6 +49,11 @@ theorem extension_inl (z : ℂˣ) : extension.inl z = includeComplex z :=
 theorem extension_rightHom (w : WeilGroupReal) : extension.rightHom w = toGalois w :=
   (rfl)
 
+/-- `W_ℝ` acts on `ℂˣ` by conjugation as `Gal(ℂ/ℝ)` does. -/
+theorem extension_mul_inl_mul_inv (w : WeilGroupReal) (z : ℂˣ) :
+    w * extension.inl z * w⁻¹ = extension.inl (extension.rightHom w • z) := by
+  rw [extension_inl, extension_inl, extension_rightHom, mul_includeComplex_mul_inv]
+
 end WeilGroupReal
 
 namespace WeilGroupComplex
@@ -67,6 +75,11 @@ theorem extension_inl (z : ℂˣ) : extension.inl z = z :=
 @[simp]
 theorem extension_rightHom (w : WeilGroupComplex) : extension.rightHom w = 1 :=
   (rfl)
+
+/-- `W_ℂ` acts on `ℂˣ` by conjugation as `Gal(ℂ/ℂ)` does, that is, trivially. -/
+theorem extension_mul_inl_mul_inv (w : WeilGroupComplex) (z : ℂˣ) :
+    w * extension.inl z * w⁻¹ = extension.inl (extension.rightHom w • z) := by
+  rw [mul_inv_cancel_comm, extension_rightHom, one_smul]
 
 end WeilGroupComplex
 

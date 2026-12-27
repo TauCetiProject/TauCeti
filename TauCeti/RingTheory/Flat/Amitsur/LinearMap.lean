@@ -49,11 +49,8 @@ theorem LinearMap.exists_baseChange_eq_iff {g : S ⊗[R] M →ₗ[S] S ⊗[R] N}
       rw [TauCeti.Amitsur.d₀_def, LinearMap.sub_apply, h m, TensorProduct.mk_apply, sub_self]
     have hg' (m : M) : (g.restrictScalars R ∘ₗ TensorProduct.mk R S M 1) m ∈
         LinearMap.range (TensorProduct.mk R S N 1) := hg m
-    have hi : Function.Injective (TensorProduct.mk R S N 1) := fun x y hxy ↦ by
-      rw [← sub_eq_zero]
-      refine (Module.FaithfullyFlat.one_tmul_eq_zero_iff R N (A := S) (x - y)).1 ?_
-      rw [TensorProduct.tmul_sub, sub_eq_zero]
-      exact hxy
+    have hi : Function.Injective (TensorProduct.mk R S N 1) :=
+      (injective_iff_map_eq_zero' _).2 (Module.FaithfullyFlat.one_tmul_eq_zero_iff R N (A := S))
     refine ⟨LinearMap.codRestrictOfInjective _ _ hi hg', ?_⟩
     ext m
     simpa [-LinearMap.codRestrictOfInjective_comp_apply] using

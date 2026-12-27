@@ -148,30 +148,11 @@ theorem span_range_toRelativeCotangentSpace_X [Finite σ] :
     Submodule.span (ResidueField (MvPowerSeries σ A))
         (Set.range fun i : σ ↦
           toRelativeCotangentSpace A (MvPowerSeries σ A) ⟨X i, X_mem_maximalIdeal i⟩) = ⊤ := by
-  set W := Submodule.span (ResidueField (MvPowerSeries σ A))
-    (Set.range fun i : σ ↦
-      toRelativeCotangentSpace A (MvPowerSeries σ A) ⟨X i, X_mem_maximalIdeal i⟩)
-  -- Every element of the variable ideal has a representative in `𝔪_S` whose class lies in `W`.
-  have hspan : Ideal.span (Set.range X) ≤
-      ((W.restrictScalars (MvPowerSeries σ A)).comap
-        (toRelativeCotangentSpace A (MvPowerSeries σ A))).map (maximalIdeal _).subtype :=
-    Ideal.span_le.2 <| Set.range_subset_iff.2 fun i ↦
-      ⟨⟨X i, X_mem_maximalIdeal i⟩, Submodule.subset_span ⟨i, rfl⟩, rfl⟩
-  refine eq_top_iff.2 fun v _ ↦ ?_
-  obtain ⟨⟨f, hf⟩, rfl⟩ := toRelativeCotangentSpace_surjective A _ v
-  have hf' := hf
-  rw [maximalIdeal_eq_map_C_sup_span_range_X, c_eq_algebraMap] at hf'
-  -- Modulo `𝔪_A S`, the series `f` is an element `b` of the variable ideal.
-  obtain ⟨a, ha, b, hb, rfl⟩ := Submodule.mem_sup.mp hf'
-  obtain ⟨y, hy, hyb⟩ := hspan hb
-  have hfy : toRelativeCotangentSpace A (MvPowerSeries σ A) ⟨a + b, hf⟩ =
-      toRelativeCotangentSpace A (MvPowerSeries σ A) y := by
-    rw [toRelativeCotangentSpace_eq_iff]
-    dsimp only
-    rw [← hyb, Submodule.subtype_apply, add_sub_cancel_right]
-    exact Ideal.mem_sup_right ha
-  rw [hfy]
-  exact hy
+  rw [span_range_toRelativeCotangentSpace_eq_top_iff]
+  -- `𝔪_S = 𝔪_A S + (X_i)ᵢ`.
+  refine maximalIdeal_eq_map_C_sup_span_range_X.trans_le ?_
+  rw [c_eq_algebraMap]
+  exact sup_le_sup_right le_sup_right _
 
 /-- In finitely many variables, a class in the relative cotangent space is determined by its
 coordinates. -/
