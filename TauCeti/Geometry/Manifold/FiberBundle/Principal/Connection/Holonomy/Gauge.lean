@@ -40,6 +40,9 @@ at `x₀` (`TauCeti.PrincipalBundle.WithHorizontalLeafTopology.holonomy_gaugeMap
 gauge covariance `TauCeti.PrincipalBundle.IsConnectionForm.holonomy_mpullback_gaugeMap` of the
 holonomy of horizontal lifts; here it holds for all homotopy classes of continuous loops.
 
+For the moduli maps and their injectivity we assume finite-dimensional boundaryless base and
+group models.
+
 **The moduli spaces.** Fix a point `x₀` over `b`. The holonomy of flat connection forms at `x₀`
 (`TauCeti.PrincipalBundle.flatHolonomy`) is invariant under the based gauge group of the gauge
 functions with `u(x₀) = 1`, so it descends to the framed moduli space
@@ -73,7 +76,9 @@ loop is the value of its holonomy representation at the class of the affine
 reparametrization (`TauCeti.PrincipalBundle.flatHolonomy_ofCurve`), so equal or conjugate
 representations give equal or conjugate `C²` holonomies.
 
-**Stabilizers.** The holonomies along `C²` loops and the holonomy representation have the same
+**Stabilizers.** Assume the leaf projection is a quotient covering for the right action of `G`,
+the group model is complete and the base is connected with a finite-dimensional boundaryless
+model. The holonomies along `C²` loops and the holonomy representation have the same
 centralizer in `G`
 (`TauCeti.PrincipalBundle.IsConnectionForm.centralizer_holonomySet_eq_centralizer_range_holonomy`):
 an element commuting with the `C²` holonomies is the value at `x₀` of a gauge transformation fixing
@@ -101,7 +106,7 @@ holonomy maps is proved in
 * `TauCeti.PrincipalBundle.flatModuliHolonomy`: the holonomy map of the unbased moduli space, to
   conjugacy classes of representations.
 * `TauCeti.PrincipalBundle.IsConnectionForm.gaugeStabilizerEquivCentralizerRangeHolonomy`: the
-  stabilizer of a flat connection as the centralizer of its holonomy representation.
+  stabilizer identification under the completeness and base hypotheses above.
 
 ## Main results
 
@@ -113,10 +118,10 @@ holonomy maps is proved in
   residual action with conjugation.
 * `TauCeti.PrincipalBundle.framedFlatModuliHolonomy_injective`,
   `TauCeti.PrincipalBundle.flatModuliHolonomy_injective`: the holonomy maps of the framed and of
-  the unbased moduli space are injective.
+  the unbased moduli space are injective over a connected base.
 * `IsConnectionForm.range_evalGaugeStabilizer_eq_centralizer_range_holonomy`, in the namespace
-  `TauCeti.PrincipalBundle`: the stabilizer of a flat connection evaluates onto the centralizer of
-  its holonomy representation.
+  `TauCeti.PrincipalBundle`: under the stabilizer hypotheses above, evaluation maps the stabilizer
+  onto the centralizer of the holonomy representation.
 
 ## References
 
