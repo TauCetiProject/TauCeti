@@ -59,7 +59,8 @@ private theorem diagonal_entry_pow_eq_one
     simpa [D, e] using hdiag
   have hepow : e j ^ n = 1 :=
     Matrix.GeneralLinearGroup.diagonal_entry_pow_eq_one R P e n hD hpow j
-  exact congrArg Units.val hepow
+  simpa only [e, Units.val_pow_eq_pow_val, Units.val_mk0, Units.val_one] using
+    congrArg Units.val hepow
 
 /-- If `ρ` is trivial on `Γ ∩ Γ(N)`, `Tw ^ t = T ^ N`, and `P` diagonalizes `ρ Tw` with entries
 `exp (2 π i r j)` where `0 ≤ r j < 1`, then there is a unique integer `u` with
@@ -295,7 +296,7 @@ theorem mixedComponent_eq_iff {ι : Type*} [Fintype ι] [DecidableEq ι]
     funext τ
     apply Matrix.mulVec_injective_of_isUnit P.isUnit
     funext j
-    exact congrFun (h j) τ
+    simpa only [mixedComponent_apply] using congrFun (h j) τ
   · rintro rfl
     exact fun _ ↦ rfl
 
@@ -464,8 +465,8 @@ private theorem isBigO_characterGauge_exp
   congr 2
   ring
 
-/-- Exponential growth of the mixed coordinate makes its periodic character gauge
-meromorphic in the native width-`w` local parameter. -/
+/-- If the mixed component is a weak form and its character gauge is periodic with width `w`,
+then the gauge is meromorphic at the cusp in the width-`w` local parameter. -/
 theorem meromorphicAt_cuspFunction_characterGauge
     {ι : Type*} [Fintype ι] [DecidableEq ι] {Γ : Subgroup SL(2, ℤ)} {k : ℤ}
     (w : ℕ+) (r : ℝ) (P : GL ι ℂ)

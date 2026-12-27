@@ -136,22 +136,7 @@ theorem uniformClearingExponent_spec (k : ℤ) (N pmax : ℕ) (hN : 0 < N) :
   constructor
   · rw [mul_comm]
     exact hpceil.trans (Nat.mul_le_mul_left N hpmax)
-  · by_cases hk : 0 ≤ k
-    · positivity
-    · have hkcast : ((-k).toNat : ℤ) = -k := by
-        rw [Int.toNat_of_nonneg (by omega)]
-      have hkmul : ((12 * ((-k).toNat ⌈/⌉ 12) : ℕ) : ℤ) ≤
-          12 * (uniformClearingExponent k N pmax : ℤ) := by
-        exact_mod_cast Nat.mul_le_mul_left 12 hkmax
-      have hkceilInt : ((-k).toNat : ℤ) ≤
-          ((12 * ((-k).toNat ⌈/⌉ 12) : ℕ) : ℤ) := by
-        exact_mod_cast hkceil
-      calc
-        0 = k + ((-k).toNat : ℤ) := by rw [hkcast]; ring
-        _ ≤ k + ((12 * ((-k).toNat ⌈/⌉ 12) : ℕ) : ℤ) :=
-          add_le_add_right hkceilInt k
-        _ ≤ k + 12 * (uniformClearingExponent k N pmax : ℤ) :=
-          add_le_add_right hkmul k
+  · omega
 
 /-- Explicit Laurent pole inequalities at every cusp imply boundedness after multiplying a
 single weak form by the supplied power of the discriminant. -/
