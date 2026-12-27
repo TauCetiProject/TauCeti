@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.SymplecticGroup.BlockSucc
 public import TauCeti.RepresentationTheory.ClassicalGroups.Symplectic
+import TauCeti.RepresentationTheory.FDRep.Basic
 
 /-!
 # Branching of the symplectic standard representation along the block inclusion
@@ -173,8 +174,9 @@ variable [Field k]
 /-- The character identity for the bundled standard representation of the symplectic group. -/
 theorem char_stdSymplecticFDRep_symplecticBlockSucc (g : symplecticGroup (Fin n) k) :
     (stdSymplecticFDRep k (n + 1)).character (symplecticBlockSucc n k g) =
-      (stdSymplecticFDRep k n).character g + 2 :=
-  char_stdSymplecticRep_symplecticBlockSucc k n g
+      (stdSymplecticFDRep k n).character g + 2 := by
+  simpa only [stdSymplecticFDRep, FDRep.character_of] using
+    char_stdSymplecticRep_symplecticBlockSucc k n g
 
 end Field
 

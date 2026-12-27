@@ -9,6 +9,7 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Succ
 public import TauCeti.LinearAlgebra.Matrix.OrthogonalGroup.BlockSucc
 public import TauCeti.LinearAlgebra.Pi
 public import TauCeti.RepresentationTheory.ClassicalGroups.Orthogonal
+import TauCeti.RepresentationTheory.FDRep.Basic
 
 /-!
 # Branching of the orthogonal standard representation along the block inclusion
@@ -155,8 +156,9 @@ attribute [local instance] starRingOfComm
 /-- The character identity for the bundled standard representation of the orthogonal group. -/
 theorem char_stdOrthogonalFDRep_orthogonalBlockSucc (g : Matrix.orthogonalGroup (Fin n) k) :
     (stdOrthogonalFDRep k (n + 1)).character (orthogonalBlockSucc k n g) =
-      (stdOrthogonalFDRep k n).character g + 1 :=
-  char_stdOrthogonalRep_orthogonalBlockSucc k n g
+      (stdOrthogonalFDRep k n).character g + 1 := by
+  simpa only [stdOrthogonalFDRep, FDRep.character_of] using
+    char_stdOrthogonalRep_orthogonalBlockSucc k n g
 
 end Field
 

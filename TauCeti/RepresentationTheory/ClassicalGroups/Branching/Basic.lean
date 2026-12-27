@@ -9,6 +9,7 @@ public import Mathlib.RepresentationTheory.Intertwining
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Succ
 public import TauCeti.LinearAlgebra.Pi
 public import TauCeti.RepresentationTheory.ClassicalGroups.Standard
+import TauCeti.RepresentationTheory.FDRep.Basic
 
 /-!
 # Branching of the standard representation along the block inclusion
@@ -118,8 +119,8 @@ variable [Field k]
 
 /-- The character identity for the bundled standard representation. -/
 theorem char_stdFDRep_glBlockSucc (g : GL (Fin n) k) :
-    (stdFDRep k (n + 1)).character (glBlockSucc k n g) = (stdFDRep k n).character g + 1 :=
-  char_stdRep_glBlockSucc k n g
+    (stdFDRep k (n + 1)).character (glBlockSucc k n g) = (stdFDRep k n).character g + 1 := by
+  simpa only [stdFDRep, FDRep.character_of] using char_stdRep_glBlockSucc k n g
 
 end Field
 
