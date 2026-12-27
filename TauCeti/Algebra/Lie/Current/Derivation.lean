@@ -137,6 +137,14 @@ theorem vectorFieldDerivation_tmul (h f : R⸨X⸩) (x : L) :
   simp [vectorFieldDerivation, mul_smul, LaurentSeries.weightDerivation_intCastAddHom, ← mul_assoc,
     single_mul_single]
 
+/-- Multiplying a vector field by a Laurent series multiplies its values on currents:
+`(f h d/dt) u = f (h d/dt) u`. -/
+theorem vectorFieldDerivation_mul (f h : R⸨X⸩) (u : C) :
+    vectorFieldDerivation R L (f * h) u = f • vectorFieldDerivation R L h u := by
+  induction u using TensorProduct.inductionOn with
+  | add u v hu hv => simp only [map_add, hu, hv, smul_add]
+  | tmul g x => simp [TensorProduct.smul_tmul', mul_assoc]
+
 /-- The translation `d/dt` of formal currents is `d/dt ⊗ L`, the derivation
 `TauCeti.relativeLaurentSeriesDerivation` in the scalar factor. -/
 theorem vectorFieldDerivation_one_apply (u : C) :

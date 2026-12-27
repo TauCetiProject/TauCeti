@@ -309,6 +309,15 @@ theorem completedEnvelopingAut_toCompletedEnveloping (g : Γ) (x : UK) :
       toCompletedEnveloping Φ hΦ hΦs a (ρ.envelopingAut hΦ hΦs a g x) := by
   simp only [coe_toCompletedEnveloping, completedEnvelopingAut_toLimQuotients]
 
+/-- **The action on the images of currents in the completion**:
+`g · ι(u) = ι(φ g u) - a B(θ g, φ g u)`. -/
+theorem completedEnvelopingAut_envelopingι (g : Γ) (u : C) :
+    ρ.completedEnvelopingAut hΦ hΦs a g (toCompletedEnveloping Φ hΦ hΦs a (envelopingι c a u)) =
+      toCompletedEnveloping Φ hΦ hΦs a (envelopingι c a (ρ.toMonoidHom g u)) -
+        algebraMap R _ (a * residueProductPairing R L Φ (ρ.logDeriv g) (ρ.toMonoidHom g u)) := by
+  rw [completedEnvelopingAut_toCompletedEnveloping, envelopingAut_envelopingι, map_sub,
+    AlgHom.commutes]
+
 /-- Each element of the group acts continuously on the completed enveloping algebra. Applied to
 `g⁻¹` this is the continuity of the inverse. -/
 theorem continuous_completedEnvelopingAut (g : Γ) :
