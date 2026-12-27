@@ -23,6 +23,8 @@ matrices.
 
 ## Main declarations
 
+* `Matrix.continuous_selfAdjointConjugate_apply`: the congruence is jointly continuous in `C` and
+  `X`.
 * `Matrix.abs_det_selfAdjointConjugate`: the real-linear congruence `X ↦ C * X * Cᴴ` has
   determinant of absolute value `‖det C‖ ^ (2 + d (m - 1))`, for `𝕜 = ℝ` and `𝕜 = ℂ` at once.
 * `MeasureTheory.lintegral_comp_selfAdjointConjugate`: the congruence change of variables for every
@@ -52,6 +54,14 @@ namespace Matrix
 open TauCeti (selfAdjointRealEquiv coe_selfAdjointRealEquiv_apply)
 
 variable {𝕜 : Type*} [RCLike 𝕜] {m : ℕ}
+
+/-- The congruence `C * X * Cᴴ` is jointly continuous in `C` and in the self-adjoint matrix `X`. -/
+theorem continuous_selfAdjointConjugate_apply :
+    Continuous fun q : Matrix (Fin m) (Fin m) 𝕜 ×
+      selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜) ↦ selfAdjointConjugate ℝ q.1 q.2 := by
+  refine continuous_induced_rng.2 ?_
+  simp only [Function.comp_def, coe_selfAdjointConjugate_apply]
+  fun_prop
 
 /-- **The determinant of the congruence on self-adjoint matrices**, over `ℝ` and `ℂ` at once:
 the real-linear map `X ↦ C * X * Cᴴ` has determinant of absolute value

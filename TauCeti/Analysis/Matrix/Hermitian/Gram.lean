@@ -7,19 +7,21 @@ module
 
 public import Mathlib.Algebra.Star.Module
 public import Mathlib.Analysis.Matrix.MeasurableSpace
+public import Mathlib.Analysis.RCLike.Basic
 public import Mathlib.LinearAlgebra.UnitaryGroup
-public import Mathlib.MeasureTheory.Constructions.BorelSpace.Complex
+public import Mathlib.MeasureTheory.Constructions.BorelSpace.Basic
 public import Mathlib.Topology.Instances.Matrix
+import Mathlib.Analysis.RCLike.Lemmas
 import TauCeti.LinearAlgebra.Matrix.ConjTranspose
 
 /-!
 # The Hermitian Gram map
 
-For a Hermitian matrix `J` the Gram matrix `Xᴴ J X` of the columns of a complex matrix `X` is
-Hermitian, so `X ↦ Xᴴ J X` is a map `Matrix.IsHermitian.gram` into the real submodule
-`selfAdjoint.submodule ℝ (Matrix m m ℂ)` of Hermitian matrices. It is continuous and measurable,
-and it is invariant under left multiplication by matrices `g` with `star g * J * g = J`. The case
-`J = 1` is `Matrix.hermitianGram`, `Y ↦ Yᴴ Y`, invariant under unitary matrices.
+Let `𝕜` be `ℝ` or `ℂ`. For a Hermitian matrix `J` over `𝕜` the Gram matrix `Xᴴ J X` of the columns
+of a matrix `X` is Hermitian, so `X ↦ Xᴴ J X` is a map `Matrix.IsHermitian.gram` into the real
+submodule `selfAdjoint.submodule ℝ (Matrix m m 𝕜)` of Hermitian matrices. It is continuous and
+measurable, and it is invariant under left multiplication by matrices `g` with `star g * J * g = J`.
+The case `J = 1` is `Matrix.hermitianGram`, `Y ↦ Yᴴ Y`, invariant under unitary matrices.
 
 ## Main declarations
 
@@ -29,50 +31,52 @@ and it is invariant under left multiplication by matrices `g` with `star g * J *
 * `Matrix.IsHermitian.gram_mul`: `hJ.gram (g * X) = hJ.gram X` if `star g * J * g = J`.
 * `Matrix.hermitianGram Y`: the Gram matrix `Yᴴ Y`, as a Hermitian matrix.
 * `Matrix.hermitianGram_unitary_mul`: `hermitianGram (u * Y) = hermitianGram Y` for `u` unitary.
+* `Matrix.rowGram X`: the Gram matrix `X Xᴴ` of the rows of `X`, as a Hermitian matrix.
 -/
 
 public section
 
 namespace Matrix
 
-variable {l m : Type*} [Fintype l]
+variable {𝕜 : Type*} [RCLike 𝕜] {l m : Type*} [Fintype l]
 
 /-- The Gram matrix `Xᴴ J X` of the columns of `X` for the Hermitian form `J`, as a point of the
 Hermitian subspace. -/
-def IsHermitian.gram {J : Matrix l l ℂ} (hJ : J.IsHermitian) (X : Matrix l m ℂ) :
-    selfAdjoint.submodule ℝ (Matrix m m ℂ) :=
+def IsHermitian.gram {J : Matrix l l 𝕜} (hJ : J.IsHermitian) (X : Matrix l m 𝕜) :
+    selfAdjoint.submodule ℝ (Matrix m m 𝕜) :=
   ⟨Xᴴ * J * X, isHermitian_conjTranspose_mul_mul X hJ⟩
 
 namespace IsHermitian
 
-variable {J : Matrix l l ℂ} (hJ : J.IsHermitian)
+variable {J : Matrix l l 𝕜} (hJ : J.IsHermitian)
 include hJ
 
 /-- The underlying matrix of `hJ.gram X` is `Xᴴ * J * X`. -/
-@[simp] theorem coe_gram (X : Matrix l m ℂ) : (hJ.gram X : Matrix m m ℂ) = Xᴴ * J * X := (rfl)
+@[simp] theorem coe_gram (X : Matrix l m 𝕜) : (hJ.gram X : Matrix m m 𝕜) = Xᴴ * J * X := (rfl)
 
 /-- The preimage of a set `S` of Hermitian matrices under the Gram map is the set of matrices `X`
 with `Xᴴ J X ∈ S`. -/
-theorem preimage_gram (S : Set (selfAdjoint.submodule ℝ (Matrix m m ℂ))) :
-    (hJ.gram : Matrix l m ℂ → _) ⁻¹' S = (fun X ↦ Xᴴ * J * X) ⁻¹' ((↑) '' S) := by
+theorem preimage_gram (S : Set (selfAdjoint.submodule ℝ (Matrix m m 𝕜))) :
+    (hJ.gram : Matrix l m 𝕜 → _) ⁻¹' S = (fun X ↦ Xᴴ * J * X) ⁻¹' ((↑) '' S) := by
   conv_lhs => rw [← Set.preimage_image_eq S Subtype.coe_injective, ← Set.preimage_comp]
   simp only [Function.comp_def, hJ.coe_gram]
 
 /-- The Gram map is invariant under left multiplication by a matrix `g` preserving the form,
 `star g * J * g = J`. -/
-theorem gram_mul {g : Matrix l l ℂ} (hg : star g * J * g = J) (X : Matrix l m ℂ) :
+theorem gram_mul {g : Matrix l l 𝕜} (hg : star g * J * g = J) (X : Matrix l m 𝕜) :
     hJ.gram (g * X) = hJ.gram X :=
   Subtype.ext <| by
-    simpa only [coe_gram] using conjTranspose_mul_mul_mul_of_star_mul_mul_eq (R := ℂ) hg X X
+    simpa only [coe_gram] using conjTranspose_mul_mul_mul_of_star_mul_mul_eq (R := 𝕜) hg X X
 
 /-- The Gram map is continuous. -/
-@[fun_prop] theorem continuous_gram : Continuous (hJ.gram : Matrix l m ℂ → _) :=
+@[fun_prop] theorem continuous_gram : Continuous (hJ.gram : Matrix l m 𝕜 → _) :=
   (Continuous.matrix_mul (Continuous.matrix_mul (by fun_prop) continuous_const)
     continuous_id).subtype_mk _
 
 /-- The Gram map is measurable: each entry of `Xᴴ J X` is a finite sum of products of entries of
 `X` and constants. -/
-@[fun_prop] theorem measurable_gram : Measurable (hJ.gram : Matrix l m ℂ → _) := by
+@[fun_prop] theorem measurable_gram [MeasurableSpace 𝕜] [BorelSpace 𝕜] :
+    Measurable (hJ.gram : Matrix l m 𝕜 → _) := by
   refine Measurable.subtype_mk (.of_eval fun a ↦ .of_eval fun b ↦ ?_)
   simp only [Matrix.mul_apply, Matrix.conjTranspose_apply]
   exact Finset.measurable_sum _ fun i _ ↦ by fun_prop
@@ -81,29 +85,48 @@ end IsHermitian
 
 variable [DecidableEq l]
 
-/-- The Gram matrix `Yᴴ Y` of the columns of a complex matrix `Y`, as a Hermitian matrix: the Gram
-map `IsHermitian.gram` of the form `1`. -/
-def hermitianGram (Y : Matrix l m ℂ) : selfAdjoint.submodule ℝ (Matrix m m ℂ) :=
+/-- The Gram matrix `Yᴴ Y` of the columns of a matrix `Y`, as a Hermitian matrix: the Gram map
+`IsHermitian.gram` of the form `1`. -/
+def hermitianGram (Y : Matrix l m 𝕜) : selfAdjoint.submodule ℝ (Matrix m m 𝕜) :=
   isHermitian_one.gram Y
 
 /-- The underlying matrix of `hermitianGram Y` is `Yᴴ * Y`. -/
-@[simp] theorem coe_hermitianGram (Y : Matrix l m ℂ) :
-    (hermitianGram Y : Matrix m m ℂ) = Yᴴ * Y := by
+@[simp] theorem coe_hermitianGram (Y : Matrix l m 𝕜) :
+    (hermitianGram Y : Matrix m m 𝕜) = Yᴴ * Y := by
   rw [hermitianGram, IsHermitian.coe_gram, Matrix.mul_one]
 
 /-- The Gram map is invariant under left multiplication by a unitary matrix. -/
-theorem hermitianGram_unitary_mul {u : Matrix l l ℂ} (hu : u ∈ unitaryGroup l ℂ)
-    (Y : Matrix l m ℂ) : hermitianGram (u * Y) = hermitianGram Y :=
+theorem hermitianGram_unitary_mul {u : Matrix l l 𝕜} (hu : u ∈ unitaryGroup l 𝕜)
+    (Y : Matrix l m 𝕜) : hermitianGram (u * Y) = hermitianGram Y :=
   isHermitian_one.gram_mul (by rw [Matrix.mul_one, mem_unitaryGroup_iff'.1 hu]) Y
 
 /-- The Gram map is continuous. -/
 @[fun_prop] theorem continuous_hermitianGram :
-    Continuous (hermitianGram : Matrix l m ℂ → _) :=
+    Continuous (hermitianGram : Matrix l m 𝕜 → _) :=
   isHermitian_one.continuous_gram
 
 /-- The Gram map is measurable. -/
-@[fun_prop] theorem measurable_hermitianGram :
-    Measurable (hermitianGram : Matrix l m ℂ → _) :=
+@[fun_prop] theorem measurable_hermitianGram [MeasurableSpace 𝕜] [BorelSpace 𝕜] :
+    Measurable (hermitianGram : Matrix l m 𝕜 → _) :=
   isHermitian_one.measurable_gram
+
+/-- The Gram matrix `X Xᴴ` of the rows of a matrix `X`, as a Hermitian matrix: the Gram matrix
+`Matrix.hermitianGram Xᴴ` of the columns of `Xᴴ`. -/
+def rowGram (X : Matrix m l 𝕜) : selfAdjoint.submodule ℝ (Matrix m m 𝕜) :=
+  hermitianGram Xᴴ
+
+/-- The underlying matrix of `rowGram X` is `X * Xᴴ`. -/
+@[simp] theorem coe_rowGram (X : Matrix m l 𝕜) : (rowGram X : Matrix m m 𝕜) = X * Xᴴ := by
+  rw [rowGram, coe_hermitianGram, conjTranspose_conjTranspose]
+
+/-- The Gram map of the rows is continuous. -/
+@[fun_prop] theorem continuous_rowGram : Continuous (rowGram : Matrix m l 𝕜 → _) :=
+  continuous_hermitianGram.comp (by fun_prop)
+
+/-- The Gram map of the rows is measurable. -/
+@[fun_prop] theorem measurable_rowGram [MeasurableSpace 𝕜] [BorelSpace 𝕜] :
+    Measurable (rowGram : Matrix m l 𝕜 → _) :=
+  measurable_hermitianGram.comp <| .of_eval fun i ↦ .of_eval fun j ↦
+    continuous_star.measurable.comp (by fun_prop : Measurable fun X : Matrix m l 𝕜 ↦ X j i)
 
 end Matrix

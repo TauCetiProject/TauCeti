@@ -44,6 +44,10 @@ Since the congruence multiplies the determinant by `|det C| ^ 2`, the measure
 * `TauCeti.SelfAdjointMatrix.invMeasure`,
   `TauCeti.SelfAdjointMatrix.map_selfAdjointConjugate_invMeasure`: the invariant measure of the
   cone and its invariance under congruence.
+* `TauCeti.SelfAdjointMatrix.measurableSet_setOf_posDef`,
+  `TauCeti.SelfAdjointMatrix.ae_posDef_invMeasure` and the instance
+  `TauCeti.SelfAdjointMatrix.neZero_invMeasure`: the cone is measurable, and the invariant measure
+  is carried by it and is not zero.
 
 The determinant of the congruence and its change of variables for a general additive Haar measure
 are in `TauCeti.MeasureTheory.Measure.SelfAdjointMatrix.Congruence`.
@@ -160,6 +164,14 @@ theorem lintegral_comp_selfAdjointConjugate_coordVolume {C : Matrix (Fin m) (Fin
   rw [lintegral_comp_selfAdjointConjugate _ hC, Real.rpow_neg (norm_nonneg _),
     norm_det_rpow_two_mul_dimDivRank]
 
+/-- The cone of positive definite matrices is a measurable set of self-adjoint matrices. -/
+theorem measurableSet_setOf_posDef :
+    MeasurableSet {A : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜) |
+      (A : Matrix (Fin m) (Fin m) 𝕜).PosDef} :=
+  have hP : IsOpen {A : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜) |
+      (A : Matrix (Fin m) (Fin m) 𝕜).PosDef} := Matrix.isOpen_setOfPred_posDef_selfAdjoint
+  hP.measurableSet
+
 variable (𝕜 m) in
 /-- The invariant measure `d_* X = (det X) ^ (-h) dX` of the cone of positive definite matrices,
 with `h = dimDivRank 𝕜 m` and `dX = coordVolume 𝕜 m`; it vanishes off the cone. It is invariant
@@ -196,6 +208,29 @@ theorem lintegral_invMeasure (f : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin
     (ae_of_all _ fun _ ↦ ENNReal.ofReal_lt_top)]
   simp only [Pi.mul_apply]
 
+/-- The invariant measure is carried by the cone of positive definite matrices. -/
+theorem ae_posDef_invMeasure :
+    ∀ᵐ A : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜) ∂invMeasure 𝕜 m,
+      (A : Matrix (Fin m) (Fin m) 𝕜).PosDef := by
+  rw [invMeasure_def]
+  exact (withDensity_absolutelyContinuous _ _).ae_le (ae_restrict_mem measurableSet_setOf_posDef)
+
+/-- The invariant measure is not zero. -/
+instance neZero_invMeasure : NeZero (invMeasure 𝕜 m) := by
+  refine ⟨fun h ↦ ?_⟩
+  have hm : Measurable fun X : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜) ↦
+      ENNReal.ofReal (RCLike.re (X : Matrix (Fin m) (Fin m) 𝕜).det ^ (-dimDivRank 𝕜 m)) :=
+    (RCLike.continuous_re.comp continuous_subtypeVal.matrix_det).measurable.pow_const
+      _ |>.ennreal_ofReal
+  rw [invMeasure_def, withDensity_eq_zero_iff hm.aemeasurable] at h
+  have hP : IsOpen {X : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜) |
+      (X : Matrix (Fin m) (Fin m) 𝕜).PosDef} := Matrix.isOpen_setOfPred_posDef_selfAdjoint
+  refine (hP.measure_pos (coordVolume 𝕜 m) ⟨⟨1, IsSelfAdjoint.one _⟩, Matrix.PosDef.one⟩).ne' ?_
+  refine measure_mono_null (fun X hX ↦ ?_) (ae_iff.1 ((ae_restrict_iff' hP.measurableSet).1 h))
+  rw [Set.mem_ofPred_eq, Classical.not_imp]
+  exact ⟨hX, (ENNReal.ofReal_pos.2 (Real.rpow_pos_of_pos
+    (RCLike.pos_iff.1 (Matrix.PosDef.det_pos hX)).1 _)).ne'⟩
+
 /-- **Invariance of `d_* X` under congruence.** For an invertible matrix `C`, the invariant
 measure of the cone is preserved by the congruence `X ↦ C * X * Cᴴ`. -/
 theorem map_selfAdjointConjugate_invMeasure {C : Matrix (Fin m) (Fin m) 𝕜} (hC : C.det ≠ 0) :
@@ -221,8 +256,7 @@ theorem map_selfAdjointConjugate_invMeasure {C : Matrix (Fin m) (Fin m) 𝕜} (h
     rw [← ENNReal.ofReal_mul (by positivity), Real.mul_rpow (by positivity) hdet, ← mul_assoc,
       ← Real.rpow_natCast, ← Real.rpow_mul hpos.le, ← Real.rpow_add hpos, Nat.cast_ofNat,
       mul_neg, add_neg_cancel, Real.rpow_zero, one_mul]
-  have hPm : MeasurableSet P :=
-    (Matrix.isOpen_setOfPred_posDef_selfAdjoint (n := Fin m) (𝕜 := 𝕜)).measurableSet
+  have hPm : MeasurableSet P := measurableSet_setOf_posDef
   -- The congruence is a linear bijection whose derivative is itself.
   have habs := Matrix.abs_det_selfAdjointConjugate C
   set L := Matrix.selfAdjointConjugate ℝ C

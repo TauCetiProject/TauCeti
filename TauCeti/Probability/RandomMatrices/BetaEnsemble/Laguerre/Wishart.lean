@@ -5,15 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.MeasureTheory.Measure.SelfAdjointMatrix.Gram
 public import TauCeti.MeasureTheory.Measure.SelfAdjointMatrix.SpectralIntegration
 public import TauCeti.Probability.Distributions.ChiSquared.Basic
 public import TauCeti.Probability.Distributions.Wishart.Agreement
 public import TauCeti.Probability.RandomMatrices.BetaEnsemble.Laguerre.Basic
 public import TauCeti.Probability.RandomMatrices.Ginibre.Basic
 import TauCeti.Analysis.Matrix.Eigenvalues.Continuous
-import TauCeti.Analysis.Matrix.Eigenvalues.Gram
-import TauCeti.MeasureTheory.Measure.SymmetricMatrix.Lebesgue
 import TauCeti.Probability.Distributions.Wishart.Congruence
+import TauCeti.Probability.RandomMatrices.BetaEnsemble.Laguerre.Gram
 import TauCeti.Probability.RandomMatrices.BetaEnsemble.Laguerre.Normalization
 import TauCeti.Probability.RandomMatrices.Ginibre.Invariant
 import TauCeti.Topology.Order.FiniteFamily
@@ -50,18 +50,15 @@ companion description for `ν ≤ p`, such a statistic is evaluated at the padde
 `ν` companion eigenvalues followed by `p - ν` zeros. For `p = 1` the single eigenvalue has the `χ²`
 law `TauCeti.Probability.chiSquaredMeasure ν` with `ν` degrees of freedom.
 
-The proof weights the spectral decomposition of Frobenius volume,
-`TauCeti.exists_withDensity_comp_orderedEigenvalues_eq_smul_map`, by the Wishart density. The
-determinant and the trace are the product and the sum of the eigenvalues, and positive definiteness
-is the positivity of all of them, so the density is a function of the ordered eigenvalues, equal
-to a constant times the one-particle Laguerre weights. The unknown constant of the decomposition,
-times that constant factor of the Wishart density against Frobenius volume and the partition
-function `Z`, is `p!` (`TauCeti.eq_map_prod_haarProb_of_withDensity_ofReal_mul`), because both
-sides are probability measures and the Laguerre ensemble, being invariant under permutations of the
-coordinates, gives the decreasing chamber mass `1 / p!`.
+The Wishart law of scale `1` is a multiple of the matrix Gamma law
+`(det A) ^ (ν / 2) * exp (-tr A / 2) d_* A`
+(`TauCeti.Probability.nonsingularWishartMeasure_one_eq_smul_detExpMeasure`), so its eigenvalue law
+is the case `𝕜 = ℝ` of `TauCeti.Probability.eq_map_prod_haarProb_laguerreBetaEnsemble`.
 
 ## Main results
 
+* `TauCeti.Probability.nonsingularWishartMeasure_one_eq_smul_detExpMeasure`: the Wishart law of
+  scale `1` as a matrix Gamma law, with its constant.
 * `TauCeti.Probability.nonsingularWishartMeasure_one_eq_map_prod_haarProb`: the Wishart law is
   the law of `U diag(λ) Uᵀ` with independent ordered eigenvalues `λ` and Haar frame `U`.
 * `TauCeti.Probability.map_orderedEigenvalues_nonsingularWishartMeasure_one`: the ordered
@@ -97,37 +94,29 @@ open scoped ENNReal Nat TauCeti.SelfAdjointMatrix
 
 namespace TauCeti.Probability
 
+open TauCeti.SelfAdjointMatrix
+
 variable {p : ℕ}
 
-/-- The Wishart density of scale `1` is a constant times the product of the one-particle Laguerre
-weights at the ordered eigenvalues: the determinant and the trace are the product and the sum of
-the eigenvalues, and positive definiteness is the positivity of all of them. -/
-private theorem nonsingularWishartPDFReal_one_eq_prod (ν : ℝ)
-    (A : selfAdjoint.submodule ℝ (Matrix (Fin p) (Fin p) ℝ)) :
-    nonsingularWishartPDFReal ν 1 A =
-      ((2 : ℝ) ^ (ν * p / 2) * multivariateGamma p (ν / 2))⁻¹ *
-        ∏ i, (Ioi (0 : ℝ)).indicator (fun t ↦ t ^ ((ν - p - 1) / 2) * rexp (-(1 / 2) * t))
-          (orderedEigenvalues A i) := by
-  set g := (Ioi (0 : ℝ)).indicator fun t ↦ t ^ ((ν - p - 1) / 2) * rexp (-(1 / 2) * t) with hg
-  have hA := isHermitian_coe A
-  rw [← hA.apply_eigenvalues_eq (F := fun d : Fin p → ℝ ↦ ∏ i, g (d i))
-    fun σ x ↦ Equiv.prod_comp σ fun i ↦ g (x i)]
-  by_cases hpd : (A : Matrix (Fin p) (Fin p) ℝ).PosDef
-  · have hpos := hA.posDef_iff_eigenvalues_pos.1 hpd
-    rw [nonsingularWishartPDFReal_of_posDef _ _ hpd, inv_one, one_mul, det_one, one_rpow,
-      mul_one, hA.det_eq_prod_eigenvalues, hA.trace_eq_sum_eigenvalues]
-    simp only [hg, RCLike.ofReal_real_eq_id, id, indicator_of_mem (mem_Ioi.2 (hpos _)),
-      Finset.prod_mul_distrib]
-    rw [Real.finsetProd_rpow _ _ fun i _ ↦ (hpos i).le, ← Real.exp_sum, ← Finset.mul_sum,
-      div_eq_inv_mul, mul_comm]
-    ring_nf
-  · rw [nonsingularWishartPDFReal_of_not_posDef _ _ hpd]
-    obtain ⟨i, hi⟩ : ∃ i, hA.eigenvalues i ≤ 0 := by
-      by_contra h
-      simp only [not_exists, not_le] at h
-      exact hpd (hA.posDef_iff_eigenvalues_pos.2 h)
-    rw [Finset.prod_eq_zero (Finset.mem_univ i) (by
-      simp only [hg, indicator_of_notMem (notMem_Ioi.2 hi)]), mul_zero]
+/-- The Wishart law of degree `ν > p - 1` and scale `1` is the matrix Gamma law
+`(det A) ^ (ν / 2) * exp (-tr A / 2) d_* A` divided by `2 ^ (ν p / 2) Γ_p(ν / 2)`. -/
+theorem nonsingularWishartMeasure_one_eq_smul_detExpMeasure {ν : ℝ} (hν : (p : ℝ) - 1 < ν) :
+    nonsingularWishartMeasure ν (1 : Matrix (Fin p) (Fin p) ℝ) =
+      ENNReal.ofReal ((2 : ℝ) ^ (ν * p / 2) * multivariateGamma p (ν / 2))⁻¹ •
+        detExpMeasure ℝ p (ν / 2) (1 / 2) := by
+  have hK : 0 < multivariateGamma p (ν / 2) := multivariateGamma_pos (by linarith)
+  rw [nonsingularWishartMeasure_of_posDef PosDef.one hν, detExpMeasure_eq_withDensity_coordVolume,
+    coordVolume_real, ← withDensity_indicator measurableSet_setOf_posDef,
+    ← withDensity_smul' _ _ ENNReal.ofReal_ne_top]
+  refine congrArg _ (funext fun A ↦ ?_)
+  rw [Pi.smul_apply, smul_eq_mul, nonsingularWishartPDF_def]
+  by_cases hA : (A : Matrix (Fin p) (Fin p) ℝ).PosDef
+  · rw [indicator_of_mem (by exact hA), ← ENNReal.ofReal_mul (by positivity),
+      nonsingularWishartPDFReal_of_posDef _ _ hA, inv_one, one_mul, det_one, one_rpow, mul_one,
+      dimDivRank_real, div_eq_inv_mul, RCLike.re_to_real, RCLike.re_to_real,
+      show (ν - p - 1) / 2 = ν / 2 - ((p : ℝ) + 1) / 2 by ring, neg_div, one_div_mul_eq_div]
+  · rw [indicator_of_notMem (by exact hA), nonsingularWishartPDFReal_of_not_posDef _ _ hA,
+      ENNReal.ofReal_zero, mul_zero]
 
 /-- **Eigenvalues and eigenvectors of a Wishart matrix**. For `ν > p - 1`, the Wishart law of
 degree `ν` and scale `1` is the law of `U diag(λ) Uᵀ`, where the decreasing eigenvalue vector `λ`
@@ -140,30 +129,12 @@ theorem nonsingularWishartMeasure_one_eq_map_prod_haarProb {ν : ℝ} (hν : (p 
         {x | StrictAnti x}).prod (haarProb (orthogonalGroup (Fin p) ℝ))).map
           fun q ↦ selfAdjointConj q.2 (selfAdjointDiagonal q.1) := by
   have := isProbabilityMeasure_nonsingularWishartMeasure PosDef.one hν
-  have ha : -1 < (ν - p - 1) / 2 := by linarith
-  -- The constant factor of the Wishart density against Frobenius volume.
-  set K : ℝ := (2 : ℝ) ^ (-((p : ℝ) * ((p : ℝ) - 1) / 4)) *
-    ((2 : ℝ) ^ (ν * p / 2) * multivariateGamma p (ν / 2))⁻¹ with hK
-  have hK0 : 0 ≤ K := by
-    have : 0 < multivariateGamma p (ν / 2) := multivariateGamma_pos (by linarith)
-    positivity
-  let g := (Ioi (0 : ℝ)).indicator fun t ↦ t ^ ((ν - p - 1) / 2) * rexp (-(1 / 2) * t)
-  have hg : Measurable g :=
-    (by fun_prop : Measurable fun t : ℝ ↦ t ^ ((ν - p - 1) / 2) * rexp (-(1 / 2) * t)).indicator
-      measurableSet_Ioi
-  -- The Wishart density is `K` times the product of the one-particle weights `g`.
-  refine eq_map_prod_haarProb_of_withDensity_ofReal_mul (w := fun d ↦ ∏ i, g (d i))
-    (Finset.measurable_prod _ fun i _ ↦ hg.comp (measurable_pi_apply i)) hK0
-    (laguerreBetaPartition_pos one_pos ha p) ?_ ?_
-    (laguerreBetaEnsemble_setOf_strictAnti one_pos ha p)
-  · rw [nonsingularWishartMeasure_of_posDef PosDef.one hν, symmetricLebesgue_eq_smul_volume,
-      withDensity_smul_measure, ← withDensity_smul' _ _ ENNReal.ofReal_ne_top]
-    refine withDensity_congr_ae (ae_of_all _ fun A ↦ ?_)
-    rw [Pi.smul_apply, smul_eq_mul, nonsingularWishartPDF_def,
-      nonsingularWishartPDFReal_one_eq_prod, ← ENNReal.ofReal_mul (by positivity)]
-    simp only [g, hK, mul_assoc]
-  · rw [laguerreBetaEnsemble_def]
-    simp only [laguerreBetaPDFReal_def, laguerreBetaWeight_def, finrank_self, pow_one, rpow_one, g]
+  have h := eq_map_prod_haarProb_laguerreBetaEnsemble
+    (μ := nonsingularWishartMeasure ν (1 : Matrix (Fin p) (Fin p) ℝ)) (a := ν / 2)
+    (by rw [dimDivRank_real]; linarith)
+    (by rw [nonsingularWishartMeasure_one_eq_smul_detExpMeasure hν, finrank_self, Nat.cast_one])
+  rwa [finrank_self, Nat.cast_one, dimDivRank_real,
+    show ν / 2 - ((p : ℝ) + 1) / 2 = (ν - p - 1) / 2 by ring] at h
 
 /-- **Ordered eigenvalue law of a Wishart matrix**. For `ν > p - 1`, the decreasing eigenvalue
 vector of the Wishart law of degree `ν` and scale `1` has `p!` times the Laguerre ensemble at
@@ -233,26 +204,11 @@ theorem map_orderedEigenvalues_wishartGram_columns_ginibreReal {ν : ℕ} (hp : 
     Measure.map_map continuous_orderedEigenvalues.measurable measurable_wishartGram_columns]
   rfl
 
-/-- The `k`-th decreasing eigenvalue of `X Xᵀ` for a real `p × ν` matrix `X`, read off the Gram sum
-of its columns, is the `k`-th decreasing eigenvalue of `Xᵀ X` for `k < ν` and zero otherwise. So
-for `ν ≤ p` the eigenvalues of `X Xᵀ` are those of `Xᵀ X` followed by `p - ν` zeros, and for
-`p ≤ ν` they are the first `p` eigenvalues of `Xᵀ X`. -/
-private theorem orderedEigenvalues_wishartGram_columns_eq_dite {ν : ℕ}
-    (X : Matrix (Fin p) (Fin ν) ℝ) (k : Fin p) :
-    orderedEigenvalues (wishartGram fun j ↦ WithLp.toLp 2 fun i ↦ X i j) k =
-      if hk : (k : ℕ) < ν then
-        orderedEigenvalues (wishartGram fun j ↦ WithLp.toLp 2 fun i ↦ Xᵀ i j) ⟨k, hk⟩
-      else 0 := by
-  have hG := (isHermitian_coe (wishartGram fun j ↦ WithLp.toLp 2 fun i ↦ X i j)).eigenvalues₀_congr
-    ((coe_wishartGram_columns X).trans (by rw [conjTranspose_eq_transpose_of_trivial]))
-    (isHermitian_mul_conjTranspose_self X)
-  have hH := (isHermitian_coe (wishartGram fun j ↦ WithLp.toLp 2 fun i ↦ Xᵀ i j)).eigenvalues₀_congr
-    ((coe_wishartGram_columns Xᵀ).trans (by
-      rw [transpose_transpose, conjTranspose_eq_transpose_of_trivial]))
-    (isHermitian_conjTranspose_mul_self X)
-  rw [orderedEigenvalues, Function.comp_apply, hG, eigenvalues₀_mul_conjTranspose_self_eq_dite]
-  simp only [Fin.val_cast, Fintype.card_fin, orderedEigenvalues, Function.comp_apply, hH,
-    Fin.cast_mk]
+/-- The Gram sum of the columns of a real matrix `X` is `X Xᵀ`, the Gram matrix of its rows. -/
+theorem wishartGram_columns_eq_rowGram {ν : ℕ} (X : Matrix (Fin p) (Fin ν) ℝ) :
+    (wishartGram fun j ↦ WithLp.toLp 2 fun i ↦ X i j) = rowGram X :=
+  Subtype.ext <| by
+    rw [coe_wishartGram_columns, coe_rowGram, conjTranspose_eq_transpose_of_trivial]
 
 /-- **Ordered eigenvalue law of a Gaussian Gram matrix with at most as many columns as rows**. For
 `ν ≤ p`, if the `p × ν` matrix `X` has independent standard Gaussian entries, then the decreasing
@@ -267,18 +223,16 @@ theorem map_orderedEigenvalues_wishartGram_columns_ginibreReal_of_le {ν : ℕ} 
         {x | StrictAnti x}).map fun (d : Fin ν → ℝ) (k : Fin p) ↦
           if hk : (k : ℕ) < ν then d ⟨k, hk⟩ else 0 := by
   have hpad : Measurable fun (d : Fin ν → ℝ) (k : Fin p) ↦
-      if hk : (k : ℕ) < ν then d ⟨k, hk⟩ else 0 := by
-    refine measurable_pi_iff.2 fun k ↦ ?_
-    by_cases hk : (k : ℕ) < ν
-    · simpa only [hk, ↓reduceDIte] using measurable_pi_apply (⟨k, hk⟩ : Fin ν)
-    · simp only [hk, ↓reduceDIte, measurable_const]
+      if hk : (k : ℕ) < ν then d ⟨k, hk⟩ else 0 :=
+    .of_eval fun k ↦ by split_ifs <;> fun_prop
   have hgram : Measurable fun Y : Matrix (Fin ν) (Fin p) ℝ ↦
       orderedEigenvalues (wishartGram fun j ↦ WithLp.toLp 2 fun i ↦ Y i j) :=
     continuous_orderedEigenvalues.measurable.comp measurable_wishartGram_columns
   rw [← map_orderedEigenvalues_wishartGram_columns_ginibreReal hν, ← map_transpose_ginibreReal p ν,
     Measure.map_map hgram (by fun_prop), Measure.map_map hpad (hgram.comp (by fun_prop))]
-  exact congrArg (fun f ↦ Measure.map f _)
-    (funext fun X ↦ funext (orderedEigenvalues_wishartGram_columns_eq_dite X))
+  refine congrArg (fun f ↦ Measure.map f _) (funext fun X ↦ funext fun k ↦ ?_)
+  simp only [Function.comp_apply, wishartGram_columns_eq_rowGram]
+  exact orderedEigenvalues_rowGram_eq_dite X k
 
 /-- **Ordered eigenvalue law of a Wishart matrix of degree at most the dimension**. For a natural
 degree `ν ≤ p`, the decreasing eigenvalue vector of the Gram sum of `ν` independent standard
