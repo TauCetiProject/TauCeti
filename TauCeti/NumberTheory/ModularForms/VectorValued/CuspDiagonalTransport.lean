@@ -65,7 +65,8 @@ theorem monodromy_def (r : ℂ) :
 /-- Two exponents have the same monodromy exactly when they differ by an integer. -/
 theorem monodromy_eq_monodromy_iff {r s : ℂ} :
     monodromy r = monodromy s ↔ ∃ d : ℤ, r = s + d := by
-  exact Complex.exp_two_pi_mul_I_mul_eq_exp_two_pi_mul_I_mul_iff
+  simpa only [monodromy_def] using
+    Complex.exp_two_pi_mul_I_mul_eq_exp_two_pi_mul_I_mul_iff
 
 /-- Adding an integer to an exponent does not change its monodromy. -/
 @[simp] theorem monodromy_add_intCast (r : ℂ) (d : ℤ) : monodromy (r + d) = monodromy r :=
