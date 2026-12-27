@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Algebra.Module.Projective
 public import Mathlib.Algebra.Module.Torsion.Basic
+public import Mathlib.RingTheory.Localization.FractionRing
+import Mathlib.RingTheory.Localization.Finiteness
 import TauCeti.Algebra.Module.Torsion.Basic
 import TauCeti.Algebra.Module.Torsion.Finite
 import TauCeti.LinearAlgebra.Finsupp.Supported
@@ -19,6 +21,8 @@ generated module on whose range no nonzero functional of `P` vanishes: the dual 
 has only finitely many members. Over a commutative ring it is enough that the cokernel of the map
 is torsion. In particular a projective submodule `N` of a finitely generated module `M` is finitely
 generated if `M ⧸ N` is torsion, although `M ⧸ N` need not be finitely presented a priori.
+Likewise a projective `R`-submodule of a module over the total fraction ring `K` of `R` is finitely
+generated if its `K`-span is.
 
 ## Main results
 
@@ -27,6 +31,8 @@ generated if `M ⧸ N` is torsion, although `M ⧸ N` need not be finitely prese
   cokernel.
 * `Module.Finite.of_projective_submodule_of_isTorsion_quotient`: a projective submodule of a
   finitely generated module with torsion quotient is finitely generated.
+* `Module.Finite.of_projective_of_fg_span`: a projective `R`-submodule of a module over the
+  total fraction ring `K` of `R` is finitely generated if its `K`-span is.
 -/
 
 public section
@@ -80,5 +86,23 @@ theorem of_projective_submodule_of_isTorsion_quotient {R M : Type*} [CommRing R]
   refine .of_projective_of_isTorsion_quotient_range φ
     ((Submodule.isTorsion'_quotient_iff _ _).mpr fun x ↦ ⟨s, hs, x, Subtype.ext ?_⟩)
   simp [φ]
+
+/-- Let `K` be the total fraction ring of a commutative ring `R`, for example the fraction field of
+a domain, and let `N` be an `R`-submodule of a `K`-module. If `N` is projective over `R` and its
+`K`-span is finitely generated, then `N` is finitely generated over `R`. -/
+theorem of_projective_of_fg_span {R K V : Type*} [CommRing R] [CommRing K] [Algebra R K]
+    [IsFractionRing R K] [AddCommGroup V] [Module R V] [Module K V] [IsScalarTower R K V]
+    (N : Submodule R V) [Module.Projective R N] (h : (Submodule.span K (N : Set V)).FG) :
+    Module.Finite R N := by
+  obtain ⟨s, hsN, hs⟩ := (Submodule.fg_span_iff_fg_span_finset_subset _).mp h
+  -- The cokernel of the inclusion of the `R`-span of `s` in `N` is torsion.
+  have hle : Submodule.span R (s : Set V) ≤ N := Submodule.span_le.mpr hsN
+  have := Module.Finite.span_finset R s
+  refine .of_projective_of_isTorsion_quotient_range (Submodule.inclusion hle)
+    ((Submodule.isTorsion'_quotient_iff _ _).mpr fun x ↦ ?_)
+  obtain ⟨t, ht⟩ := multiple_mem_span_of_mem_localization_span (nonZeroDivisors R) K (s : Set V)
+    x
+    (hs ▸ Submodule.subset_span x.property)
+  exact ⟨t, t.property, ⟨_, ht⟩, Subtype.ext rfl⟩
 
 end Module.Finite
