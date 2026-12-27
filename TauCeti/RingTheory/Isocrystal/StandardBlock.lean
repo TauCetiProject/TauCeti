@@ -42,6 +42,8 @@ coprime. Under the functor from isocrystals to vector bundles on the Fargues–F
 * `TauCeti.standardBlockFrobenius_single`, `TauCeti.standardBlockFrobenius_single_castSucc`,
   `TauCeti.standardBlockFrobenius_single_last`:
   the Frobenius on the standard basis, including the `π ^ s` wraparound.
+* `TauCeti.map_standardBlockFrobenius_apply`: a map of fields which commutes with the automorphisms
+  takes `D(s, r)`, for `π`, to `D(s, r)`, for the image of `π`.
 * `TauCeti.standardBlockFrobenius_bijective`: the Frobenius is bijective when `π ≠ 0`, so `D(s, r)`
   is an isocrystal.
 * `TauCeti.standardBlockFrobenius_neg_dotProduct`: the dot product pairs `D(-s, r)` with
@@ -161,6 +163,14 @@ theorem standardBlockFrobenius_iterate_rank_single_zero [NeZero r] :
   have h := standardBlockFrobenius_iterate_single_zero (σ := σ) (π := π) (s := s) (Fin.last n)
   rw [Fin.val_last] at h
   rw [iterate_succ_apply', h, standardBlockFrobenius_single_last, map_one, mul_one]
+
+/-- A map of fields `e : L → L'` with `e ∘ σ = σ' ∘ e`, applied to each coordinate, takes the
+Frobenius of `D(s, r)` over `(L, σ)`, for `π`, to that of `D(s, r)` over `(L', σ')`, for `e π`. -/
+theorem map_standardBlockFrobenius_apply {L' : Type*} [Field L'] {σ' : L' ≃+* L'} (e : L →+* L')
+    (he : ∀ a, e (σ a) = σ' (e a)) (x : Fin r → L) (i : Fin r) :
+    e (standardBlockFrobenius σ π s r x i) =
+      standardBlockFrobenius σ' (e π) s r (fun j => e (x j)) i := by
+  simp only [standardBlockFrobenius_apply, map_mul, he, apply_ite e, map_zpow₀, map_one]
 
 /-- For `π ≠ 0` the Frobenius of `D(s, r)` is bijective, so `D(s, r)` is an isocrystal. -/
 theorem standardBlockFrobenius_bijective (hπ : π ≠ 0) :
@@ -339,6 +349,12 @@ theorem eq_zero_of_intertwines_standardBlock {Γ₀ : Type*} [LinearOrderedCommG
 /-! ### Comparison with Mathlib's rank-one Witt isocrystals -/
 
 open WittVector Isocrystal
+
+/-- Mathlib's standard one-dimensional isocrystal is a finite `K(p, k)`-module. -/
+instance (p : ℕ) [Fact p.Prime] (k : Type*) [CommRing k] (m : ℤ) :
+    Module.Finite K(p, k) (StandardOneDimIsocrystal p k m) :=
+  -- `StandardOneDimIsocrystal p k m` is a type synonym for `K(p, k)`.
+  inferInstanceAs (Module.Finite K(p, k) K(p, k))
 
 /-- Over the fraction field of the Witt vectors of a perfect field `k` of characteristic `p`,
 with `σ` the Witt vector Frobenius and `π = p`, the rank-one block `D(m, 1)` is Mathlib's standard

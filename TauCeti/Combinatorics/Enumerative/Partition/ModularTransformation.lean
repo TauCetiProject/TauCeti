@@ -32,7 +32,10 @@ on the real axis an estimate of `log P(e^{-t})` with an exponentially small erro
 * `TauCeti.partitionGenFun_modular`: the transformation displayed above.
 * `TauCeti.tendsto_partitionGenFun_exp_neg_div`: `P(e^{-z}) / (√(z / 2π) e^{π² / (6z)})` tends to
   `1` as `Re (1 / z) → ∞`, hence as `z → 0` in any closed cone in the half-plane `Re z > 0`.
-* `TauCeti.log_norm_partitionGenFun_exp_neg`: on the real axis, the logarithmic form.
+* `TauCeti.norm_partitionGenFun_exp_neg`, `TauCeti.log_norm_partitionGenFun_exp_neg`: the
+  transformation on the real axis and its logarithmic form.
+* `TauCeti.norm_partitionGenFun_exp_neg_le_sqrt_mul_exp`:
+  `‖P(e^{-t})‖ ≤ √(t / 2π) e^{π² / (6t)}`.
 * `TauCeti.log_partitionGenFun_exp_neg_bounds`: the modular estimate of `log P(e^{-t})`.
 
 ## References
@@ -44,6 +47,9 @@ on the real axis an estimate of `log P(e^{-t})` with an exponentially small erro
 
 The substitution in the eta function is adapted from B. Braams, `lean-COMB`
 (<https://github.com/bjbraams/lean-COMB>), file `COMB/Asymptotics/HardyRamanujan/EulerProduct.lean`.
+The bound on the real axis is proved there in the same way, for `0 < t ≤ 1` and with an extra
+constant factor, in `COMB/Asymptotics/HardyRamanujan/MinorArc.lean`
+(`COMB.norm_inv_eulerProd_ofReal_le`).
 -/
 
 public section
@@ -161,6 +167,46 @@ theorem tendsto_partitionGenFun_exp_neg_div {l : Filter ℂ}
 
 /-! ### The real axis -/
 
+/-- **The modular transformation on the real axis**:
+`‖P(e^{-t})‖ = √(t / 2π) e^{π² / (6t) - t / 24} ‖P(e^{-4π²/t})‖`. For `t ≤ 0` both sides are
+`0`. -/
+theorem norm_partitionGenFun_exp_neg (t : ℝ) :
+    ‖partitionGenFun (Real.exp (-t))‖ =
+      √(t / (2 * π)) * Real.exp (π ^ 2 / (6 * t) - t / 24) *
+        ‖partitionGenFun (Real.exp (-(4 * π ^ 2 / t)))‖ := by
+  rcases le_or_gt t 0 with ht | ht
+  · have h : partitionGenFun (Real.exp (-t)) = 0 := by
+      simpa using partitionGenFun_exp_neg_of_re_nonpos (z := t) (by simpa using ht)
+    rw [h, norm_zero, Real.sqrt_eq_zero_of_nonpos
+      (div_nonpos_of_nonpos_of_nonneg ht (by positivity)), zero_mul, zero_mul]
+  have h := congrArg norm (partitionGenFun_modular (t : ℂ))
+  have hsqrt : ‖Complex.sqrt (t / (2 * π))‖ = √(t / (2 * π)) := by
+    have hc : ((t / (2 * π) : ℝ) : ℂ) = t / (2 * π) := by push_cast; ring
+    rw [← hc, norm_sqrt, Complex.norm_of_nonneg (by positivity)]
+  have hexp : ‖cexp (π ^ 2 / (6 * t) - t / 24)‖ = Real.exp (π ^ 2 / (6 * t) - t / 24) := by
+    rw [Complex.norm_exp]
+    norm_cast
+  rw [norm_mul, norm_mul, hsqrt, hexp] at h
+  exact_mod_cast h
+
+/-- **The size of the partition generating function on the real axis**:
+`‖P(e^{-t})‖ ≤ √(t / 2π) e^{π² / (6t)}`. The right-hand side is the leading term of `P(e^{-t})` as
+`t → 0⁺`. For `t ≤ 0` both sides are `0`. -/
+theorem norm_partitionGenFun_exp_neg_le_sqrt_mul_exp (t : ℝ) :
+    ‖partitionGenFun (Real.exp (-t))‖ ≤ √(t / (2 * π)) * Real.exp (π ^ 2 / (6 * t)) := by
+  -- The elementary bound at `4π² / t` is `e^{t / 24}`, which cancels the factor `e^{-t / 24}`.
+  have h : π ^ 2 / (6 * (4 * π ^ 2 / t)) = t / 24 := by
+    rcases eq_or_ne t 0 with rfl | ht
+    · simp
+    · field_simp
+      norm_num
+  have hdual := norm_partitionGenFun_exp_neg_le (4 * π ^ 2 / t)
+  rw [h] at hdual
+  rw [norm_partitionGenFun_exp_neg, mul_assoc]
+  refine mul_le_mul_of_nonneg_left ((mul_le_mul_of_nonneg_left hdual (Real.exp_nonneg _)).trans ?_)
+    (Real.sqrt_nonneg _)
+  rw [← Real.exp_add, sub_add_cancel]
+
 /-- **The modular transformation on the real axis**, in logarithmic form: for `t ≥ 0`,
 `log P(e^{-t}) = π² / (6t) + ½ log (t / 2π) - t / 24 + log P(e^{-4π²/t})`. -/
 theorem log_norm_partitionGenFun_exp_neg {t : ℝ} (ht : 0 ≤ t) :
@@ -174,17 +220,7 @@ theorem log_norm_partitionGenFun_exp_neg {t : ℝ} (ht : 0 ≤ t) :
     refine norm_ne_zero_iff.2 (partitionGenFun_ne_zero ?_)
     rwa [Complex.norm_real, Real.norm_of_nonneg (Real.exp_nonneg _), Real.exp_lt_one_iff,
       neg_lt_zero]
-  have h := congrArg norm (partitionGenFun_modular (t : ℂ))
-  have hsqrt : ‖Complex.sqrt (t / (2 * π))‖ = √(t / (2 * π)) := by
-    have hc : ((t / (2 * π) : ℝ) : ℂ) = t / (2 * π) := by push_cast; ring
-    rw [← hc, Complex.sqrt_ofReal_of_nonneg (by positivity), norm_real,
-      Real.norm_of_nonneg (Real.sqrt_nonneg _)]
-  have hexp : ‖cexp (π ^ 2 / (6 * t) - t / 24)‖ = Real.exp (π ^ 2 / (6 * t) - t / 24) := by
-    rw [Complex.norm_exp]
-    norm_cast
-  rw [norm_mul, norm_mul, hsqrt, hexp] at h
-  push_cast
-  rw [h, Real.log_mul (by positivity) (by exact_mod_cast hP), Real.log_mul (by positivity)
+  rw [norm_partitionGenFun_exp_neg t, Real.log_mul (by positivity) hP, Real.log_mul (by positivity)
     (Real.exp_ne_zero _), Real.log_exp, Real.log_sqrt (by positivity)]
   ring
 

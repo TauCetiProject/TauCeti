@@ -43,6 +43,8 @@ Cohen–Lenstra measure, and their surjection moments are sums over this carrier
   killed by `p`.
 * `TauCeti.FinAbPGroupClass.existsUnique_nonempty_addEquiv_toGroup`: every finite abelian
   `p`-group is isomorphic to the representative of exactly one class.
+* `TauCeti.FinAbPGroupClass.existsUnique_partition_nonempty_addEquiv`: a commutative group of
+  order `p ^ m` is isomorphic to the representative of exactly one partition of `m`.
 * `TauCeti.FinAbPGroupClass.nonempty_addEquiv_toGroup_iff`: distinct classes have
   non-isomorphic representatives.
 * `TauCeti.FinAbPGroupClass.nonempty_addEquiv_toGroup_columnClass_iff`: a commutative group is of
@@ -215,6 +217,21 @@ theorem existsUnique_nonempty_addEquiv_toGroup {p : ℕ} (hp : p.Prime) (G : Typ
     ∃! A : FinAbPGroupClass, Nonempty (G ≃+ toGroup p A) := by
   obtain ⟨A, ⟨e⟩⟩ := exists_nonempty_addEquiv_toGroup hp G hG
   exact ⟨A, ⟨e⟩, fun B ⟨f⟩ ↦ ((nonempty_addEquiv_toGroup_iff hp.one_lt).1 ⟨f.symm.trans e⟩)⟩
+
+/-- **Classification at a fixed order.** A commutative group of order `p ^ m` is isomorphic to
+the representative of exactly one partition of `m`. -/
+theorem existsUnique_partition_nonempty_addEquiv {p : ℕ} (hp : p.Prime) {H : Type*}
+    [AddCommGroup H] {m : ℕ} (hH : Nat.card H = p ^ m) :
+    ∃! ν : m.Partition, Nonempty (H ≃+ toGroup p ⟨m, ν⟩) := by
+  have : Finite H := Nat.finite_of_card_ne_zero (by rw [hH]; exact pow_ne_zero _ hp.ne_zero)
+  obtain ⟨⟨m', ν⟩, hν, huniq⟩ := existsUnique_nonempty_addEquiv_toGroup hp H
+    (IsAddPGroup.of_card hH)
+  obtain rfl : m' = m := by
+    obtain ⟨e⟩ := hν
+    have h := Nat.card_congr e.toEquiv
+    rw [hH, card_toGroup] at h
+    exact (Nat.pow_right_injective hp.two_le h).symm
+  exact ⟨ν, hν, fun ν' hν' ↦ by simpa using huniq ⟨m', ν'⟩ hν'⟩
 
 /-- The class `(1^r)` of the elementary abelian groups `(ZMod p)^r` of rank `r`: its partition
 is `TauCeti.Nat.Partition.ones r`. -/

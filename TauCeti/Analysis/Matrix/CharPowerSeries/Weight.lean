@@ -35,7 +35,8 @@ criterion `Matrix.norm_charCoeff_eq_prod_of_norm_principalMinor_eq_one`. On `J �
 finite and nonempty, the weight `w (j, k) = k` gives the exponent `∑ i < n, ⌊i / #J⌋`, since
 the enumeration of `J × ℕ` by blocks `J × {k}` has nondecreasing weights
 (`Matrix.norm_charCoeff_le_pow_sum_range_div`).
-For empty `J` the matrix is empty, its series is `1`, and the stated bound is `‖cₙ‖ ≤ 1`.
+For empty or infinite `J` the number `#J` is `0` by convention, and the stated bound is
+`‖cₙ‖ ≤ 1`.
 
 For row bounds the first estimate is the case of
 `Matrix.norm_charCoeff_le_prod_decreasingRearrangement` in which an enumeration already lists
@@ -117,30 +118,35 @@ theorem norm_charCoeff_le_zpow_sum_range {A : Matrix ι ι R} {σ : ℝ} (hσ₀
   rw [prod_zpow_eq_zpow_sum_of_isUnit s hσ₀.ne'.isUnit]
   exact norm_principalMinor_le_zpow hσ₀ hA s
 
-/-- **The weight `i` on `ℕ`.** For `0 ≤ σ ≤ 1`, if `‖A i j‖ ≤ σ ^ i`, then
+/-- **The weight `i` on `ℕ`.** For `σ ≤ 1`, if `‖A i j‖ ≤ σ ^ i`, then
 `‖A.charCoeff n‖ ≤ σ ^ (n choose 2)`, where `n choose 2 = n (n - 1) / 2`. -/
-theorem norm_charCoeff_le_pow_choose_two {A : Matrix ℕ ℕ R} {σ : ℝ} (hσ₀ : 0 ≤ σ)
-    (hσ₁ : σ ≤ 1) (hA : ∀ i j, ‖A i j‖ ≤ σ ^ i) (n : ℕ) :
+theorem norm_charCoeff_le_pow_choose_two {A : Matrix ℕ ℕ R} {σ : ℝ} (hσ₁ : σ ≤ 1)
+    (hA : ∀ i j, ‖A i j‖ ≤ σ ^ i) (n : ℕ) :
     ‖A.charCoeff n‖ ≤ σ ^ n.choose 2 := by
+  have hσ₀ : 0 ≤ σ := by simpa using (norm_nonneg _).trans (hA 1 0)
   simpa only [Equiv.refl_apply, id_eq, sum_range_id, ← Nat.choose_two_right] using
     norm_charCoeff_le_pow_sum_range hσ₀ hσ₁ (w := id) hA (Equiv.refl ℕ) monotone_id n
 
-/-- **The weight `k` on `J × ℕ`.** For a finite `J` and `0 ≤ σ ≤ 1`, if every entry in a row
-indexed by `(j, k)` has norm at most `σ ^ k`, then
+/-- **The weight `k` on `J × ℕ`.** For `σ ≤ 1`, if every entry in a row indexed by `(j, k)` has
+norm at most `σ ^ k`, then
 `‖A.charCoeff n‖ ≤ σ ^ ∑ i < n, i / Nat.card J`. The exponent counts the rows of the blocks
-`J × {k}` in order of increasing `k`. For empty `J` it is zero and the bound reads
+`J × {k}` in order of increasing `k`. For empty or infinite `J` it is zero and the bound reads
 `‖A.charCoeff n‖ ≤ 1`. -/
-theorem norm_charCoeff_le_pow_sum_range_div {J : Type*} [Finite J] [DecidableEq J]
-    {A : Matrix (J × ℕ) (J × ℕ) R} {σ : ℝ} (hσ₀ : 0 ≤ σ) (hσ₁ : σ ≤ 1)
+theorem norm_charCoeff_le_pow_sum_range_div {J : Type*} [DecidableEq J]
+    {A : Matrix (J × ℕ) (J × ℕ) R} {σ : ℝ} (hσ₁ : σ ≤ 1)
     (hA : ∀ i j, ‖A i j‖ ≤ σ ^ i.2) (n : ℕ) :
     ‖A.charCoeff n‖ ≤ σ ^ ∑ i ∈ range n, i / Nat.card J := by
-  cases isEmpty_or_nonempty J with
-  | inl hJ =>
-    simp only [Nat.card_of_isEmpty, Nat.div_zero, sum_const_zero, pow_zero]
-    refine norm_charCoeff_le_of_principalMinor_le zero_le_one fun s _ ↦ ?_
-    rw [eq_empty_of_isEmpty s, principalMinor_empty, norm_one]
-  | inr hJ =>
-    have : NeZero (Nat.card J) := ⟨Nat.card_pos.ne'⟩
+  have hσ₀ [Nonempty J] : 0 ≤ σ := by
+    simpa using (norm_nonneg _).trans (hA (Classical.arbitrary J, 1) (Classical.arbitrary J, 1))
+  by_cases hJ : Nat.card J = 0
+  · simp only [hJ, Nat.div_zero, sum_const_zero, pow_zero]
+    refine norm_charCoeff_le hA zero_le_one fun s _ ↦
+      Finset.prod_le_one₀ (fun i _ ↦ ?_) fun i _ ↦ ?_
+    · exact (norm_nonneg _).trans (hA i i)
+    · have : Nonempty J := ⟨i.1⟩
+      exact pow_le_one₀ hσ₀ hσ₁
+  · obtain ⟨_, _⟩ := Nat.card_ne_zero.1 hJ
+    have : NeZero (Nat.card J) := ⟨hJ⟩
     -- Enumerate `J × ℕ` block by block: the index `i` goes to the block `i / #J`.
     let e : ℕ ≃ J × ℕ := (Nat.divModEquiv (Nat.card J)).trans
       ((Equiv.prodComm _ _).trans ((Finite.equivFin J).symm.prodCongr (Equiv.refl ℕ)))

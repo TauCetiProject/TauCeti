@@ -75,7 +75,7 @@ theorem mk_pullback_rigidifiedPicardZeroUniversalBundle_eq_mk_pullback_picardZer
       ((baseChangeSection_comp_whiskerLeft_left hx₀ (η[G].w.trans Over.tensorUnit_hom) g hg P).trans
         (Category.id_comp _).symm) hP.rigidifiedPicardZeroUniversalBundle) =
     RigidifiedLineBundleClass.mk (RigidifiedLineBundle.pullback
-      (baseChangeSection_comp_pullback_map f x₀ hx₀ (hP.picardZeroPullbackMap g hJ))
+      (baseChangeSection_comp_baseChangeMap f x₀ hx₀ (hP.picardZeroPullbackMap g hJ))
       (hJ.toRigidifiedPicardDegreeZero x₀ hx₀).degreeZeroPoincareLineBundle) := by
   rw [mk_pullback_degreeZeroPoincareLineBundle,
     ← Category.id_comp (hP.picardZeroPullbackMap g hJ),
@@ -91,7 +91,7 @@ theorem exists_iso_pullback_rigidifiedPicardZeroUniversalBundle_of_pointed :
         ((baseChangeSection_comp_whiskerLeft_left hx₀ (η[G].w.trans Over.tensorUnit_hom)
           g hg P).trans (Category.id_comp _).symm) hP.rigidifiedPicardZeroUniversalBundle)
       (RigidifiedLineBundle.pullback
-        (baseChangeSection_comp_pullback_map f x₀ hx₀ (hP.picardZeroPullbackMap g hJ))
+        (baseChangeSection_comp_baseChangeMap f x₀ hx₀ (hP.picardZeroPullbackMap g hJ))
         (hJ.toRigidifiedPicardDegreeZero x₀ hx₀).degreeZeroPoincareLineBundle)) :=
   RigidifiedLineBundleClass.mk_eq_mk_iff.mp
     (mk_pullback_rigidifiedPicardZeroUniversalBundle_eq_mk_pullback_picardZeroPullbackMap
@@ -105,7 +105,7 @@ theorem eq_picardZeroPullbackMap_iff (d : P ⟶ J) :
         (RigidifiedLineBundle.pullback
           ((baseChangeSection_comp_whiskerLeft_left hx₀ (η[G].w.trans Over.tensorUnit_hom)
             g hg P).trans (Category.id_comp _).symm) hP.rigidifiedPicardZeroUniversalBundle)
-        (RigidifiedLineBundle.pullback (baseChangeSection_comp_pullback_map f x₀ hx₀ d)
+        (RigidifiedLineBundle.pullback (baseChangeSection_comp_baseChangeMap f x₀ hx₀ d)
           (hJ.toRigidifiedPicardDegreeZero x₀ hx₀).degreeZeroPoincareLineBundle)) :=
   (hJ.toRigidifiedPicardDegreeZero x₀ hx₀).eq_iff_nonempty_rigidifiedIso_pullback
     (Functor.whiskerRight (rigidifiedPicardDegreeZeroFunctorι f x₀ hx₀) (forget CommGrpCat))

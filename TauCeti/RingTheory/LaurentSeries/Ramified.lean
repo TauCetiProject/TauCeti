@@ -39,6 +39,7 @@ definitionally equal to it, so the algebra maps here are assembled from the ring
 
 * `LaurentSeries.expand R d`: the `R`-algebra map `R⸨X⸩ → R⸨X⸩` substituting `X ↦ X ^ d`, the
   exponent embedding along `Int.mulOrderEmbedding d` (`LaurentSeries.expand_apply`).
+* `LaurentSeries.expandMonoidHom R`: these substitutions as an action of `ℕ+` by ring endomorphisms.
 * `LaurentSeries.contract`: the exponent-congruence component of a Laurent series.
 * `LaurentSeries.ramifiedEmbedding R n`: the `R`-algebra map `R⸨X⸩ → HahnSeries ℚ R` substituting
   `X ↦ t ^ (1 / n)`.
@@ -203,6 +204,18 @@ theorem expand_expand (d e : ℕ+) (f : R⸨X⸩) :
   congr 1
   ext k
   simp [mul_assoc]
+
+variable (R) in
+/-- The substitutions `X ↦ X ^ d` as an action of the multiplicative monoid of positive integers on
+`R⸨X⸩` by ring endomorphisms. -/
+noncomputable def expandMonoidHom : ℕ+ →* (R⸨X⸩ →+* R⸨X⸩) where
+  toFun d := expand R d
+  map_one' := RingHom.ext fun f ↦ by simp
+  map_mul' d e := RingHom.ext fun f ↦ (expand_expand d e f).symm
+
+@[simp]
+theorem expandMonoidHom_apply (d : ℕ+) (f : R⸨X⸩) : expandMonoidHom R d f = expand R d f :=
+  (rfl)
 
 /-- Coefficientwise ring homomorphisms commute with `LaurentSeries.expand`. -/
 @[simp]
