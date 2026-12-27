@@ -209,9 +209,19 @@ theorem weightedTriangle_cond (i j : Fin 3) :
     weightedTriangle.cond i j = ![![0, 1, 3], ![1, 0, 2], ![3, 2, 0]] i j :=
   (rfl)
 
+/-- The graph of the weighted triangle is the complete graph on `0, 1, 2`. -/
+theorem graph_weightedTriangle : weightedTriangle.graph = ⊤ := by
+  ext i j
+  fin_cases i <;> fin_cases j <;> simp [weightedTriangle_cond]
+
 /-- The weighted triangle is preconnected, through its edges `01` and `12`. -/
 theorem weightedTriangle_preconnected : weightedTriangle.graph.Preconnected :=
   graph_preconnected_of_adj (by simp [weightedTriangle_cond]) (by simp [weightedTriangle_cond])
+
+/-- The weights of the vertices of the weighted triangle are `4`, `3` and `5`. -/
+theorem weight_weightedTriangle (r : Fin 3) : weightedTriangle.weight r = ![4, 3, 5] r := by
+  rw [weight_eq_sum, Fin.sum_univ_three]
+  fin_cases r <;> norm_num [weightedTriangle_cond]
 
 /-- On the weighted triangle, the voltage of the unit current from `0` to `1` is
 `(5/11, 0, 3/11)`. -/

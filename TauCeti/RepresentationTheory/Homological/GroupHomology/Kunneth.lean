@@ -43,6 +43,8 @@ the decomposition `⋀²(M × N) ≃ ⋀²M × ⋀²N × (M ⊗ N)`
   inclusions of the factors induce the inclusions of the first two summands.
 * `TauCeti.groupHomology.h2ProdEquiv_apply_fst`, `TauCeti.groupHomology.h2ProdEquiv_apply_snd_fst`:
   the first two components are the maps induced by the projections.
+* `TauCeti.groupHomology.h2ProdEquiv_map_prodComm`: exchanging the factors exchanges the first two
+  components and sends `a ⊗ b` to `-(b ⊗ a)`.
 
 ## References
 
@@ -187,5 +189,29 @@ theorem h2ProdEquiv_map_inr
     ← LinearMap.comp_apply (exteriorPower.map 2 _), ← exteriorPower.map_comp, prodAdditive_comp_inr,
     TauCeti.exteriorPower.prodSquareEquiv_map_inr]
   simp
+
+/-- **The exchange of the factors in degree two.** Under the Künneth equivalences of `A × B` and
+`B × A`, the map induced by `(a, b) ↦ (b, a)` exchanges the first two components, and it is
+`a ⊗ b ↦ -(b ⊗ a)` on the third. -/
+theorem h2ProdEquiv_map_prodComm
+    (φ : Rep.trivial ℤ (A × B) ℤ ⟶
+      Rep.res (MulEquiv.prodComm : A × B ≃* B × A).toMonoidHom (Rep.trivial ℤ (B × A) ℤ))
+    (hφ : φ.hom (1 : ℤ) = 1) (z : H2 (Rep.trivial ℤ (A × B) ℤ)) :
+    h2ProdEquiv B A (map (MulEquiv.prodComm : A × B ≃* B × A).toMonoidHom φ 2 z) =
+      ((h2ProdEquiv A B z).2.1, (h2ProdEquiv A B z).1,
+        -TensorProduct.comm ℤ _ _ (h2ProdEquiv A B z).2.2) := by
+  obtain ⟨ω, rfl⟩ := exteriorSquareToH2_surjective z
+  induction exteriorPower.mem_span_ιMulti ω using Submodule.span_induction with
+  | mem _ hx =>
+    obtain ⟨v, rfl⟩ := hx
+    rw [map_exteriorSquareToH2 _ φ hφ, exteriorPower.map_apply_ιMulti, exteriorSquareToH2_ιMulti,
+      exteriorSquareToH2_ιMulti, h2ProdEquiv_homologicalCommutator,
+      h2ProdEquiv_homologicalCommutator]
+    simp
+  | zero => simp only [map_zero, Prod.fst_zero, Prod.snd_zero, neg_zero, Prod.mk_zero_zero]
+  | add x y _ _ hx hy =>
+    simp only [map_add, hx, hy, Prod.fst_add, Prod.snd_add, Prod.mk_add_mk, neg_add]
+  | smul c x _ hx =>
+    simp only [map_zsmul, hx, Prod.smul_fst, Prod.smul_snd, Prod.smul_mk, smul_neg]
 
 end TauCeti.groupHomology

@@ -9,6 +9,7 @@ public import Mathlib.FieldTheory.Galois.Basic
 public import TauCeti.LinearAlgebra.GeneralLinearGroup.FieldExtension
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.NonSplitTorus.Basic
 import Mathlib.FieldTheory.Finite.GaloisField
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Basis
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Card
 
 /-!
@@ -34,6 +35,9 @@ torus to the image `TauCeti.lmulUnitsRange F E` of `Eˣ` under left multiplicati
 
 * `TauCeti.GL2NonSplitTorus.mem_normalizer_iff`: the normalizer consists of the matrices of the
   maps `v ↦ c τ(v)`.
+* `TauCeti.GL2NonSplitTorus.toLin'_symm_map_mem_normalizer_iff`: for `e : V ≃ E`, the matrix of an
+  automorphism of `V` in the basis transported from `TauCeti.nonSplitTorusBasis` normalizes the
+  torus exactly when the automorphism, transported to `E`, normalizes `Eˣ`.
 * `TauCeti.GL2NonSplitTorus.normalizerEquiv`, `TauCeti.GL2NonSplitTorus.natCard_normalizer`,
   `TauCeti.GL2NonSplitTorus.relIndex_normalizer`,
   `TauCeti.GL2NonSplitTorus.two_mul_index_normalizer`,
@@ -90,6 +94,23 @@ theorem mem_normalizer_iff {g : GL (Fin 2) F} :
         Matrix.GeneralLinearGroup.toLin' (nonSplitTorusBasis F E) g = mulGalois c τ := by
   rw [← mem_normalizer_lmulUnitsRange_iff, ← map_toLin', ← Subgroup.map_equiv_normalizer_eq,
     Subgroup.mem_map_equiv, MulEquiv.symm_apply_apply]
+
+/-- Reading an automorphism `x` of `V` in the basis of `V` obtained from
+`TauCeti.nonSplitTorusBasis F E` along `e : V ≃ E`, its matrix normalizes the non-split torus
+exactly when `x`, transported to `E`, normalizes the multiplications by `Eˣ`. -/
+theorem toLin'_symm_map_mem_normalizer_iff {V : Type*} [AddCommGroup V] [Module F V]
+    (e : V ≃ₗ[F] E) (x : LinearMap.GeneralLinearGroup F V) :
+    (Matrix.GeneralLinearGroup.toLin' ((nonSplitTorusBasis F E).map e.symm)).symm x ∈
+        Subgroup.normalizer (GL2NonSplitTorus F E : Set (GL (Fin 2) F)) ↔
+      LinearMap.GeneralLinearGroup.congrLinearEquiv e x ∈
+        Subgroup.normalizer (lmulUnitsRange F E : Set (LinearMap.GeneralLinearGroup F E)) := by
+  set M := (Matrix.GeneralLinearGroup.toLin' ((nonSplitTorusBasis F E).map e.symm)).symm x
+  have hM : Matrix.GeneralLinearGroup.toLin' (nonSplitTorusBasis F E) M =
+      LinearMap.GeneralLinearGroup.congrLinearEquiv e x := by
+    have h := Module.Basis.toLin'_map (nonSplitTorusBasis F E) e.symm M
+    rw [MulEquiv.apply_symm_apply] at h
+    rw [h, ← LinearMap.GeneralLinearGroup.congrLinearEquiv_symm, MulEquiv.apply_symm_apply]
+  rw [mem_normalizer_iff, mem_normalizer_lmulUnitsRange_iff, hM]
 
 /-- **The normalizer of the non-split torus is in bijection with `Eˣ × Gal(E/F)`**, by sending
 `(c, τ)` to the matrix of `v ↦ c τ(v)` in the basis `TauCeti.nonSplitTorusBasis`. -/
