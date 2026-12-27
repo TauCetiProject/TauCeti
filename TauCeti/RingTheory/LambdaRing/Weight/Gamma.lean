@@ -23,9 +23,10 @@ operations `ψᵏ`, `k ≥ 1`, are the identity, such as the rank on `K₀`. The
 `ker ε` is an Adams weight filtration (`TauCeti.IsAdamsWeightFiltration`): `ψᵏ` acts on `Fⁿ / Fⁿ⁺¹`
 as `kⁿ`. Hence, if some `Fᵇ` is torsion, `R_ℚ = ℚ ⊗ R` is the direct sum of the subspaces of weight
 `i < b`, on which `ψᵏ` acts as `kⁱ`, and `Fⁿ_ℚ` is the sum of those of weight at least `n`. The same
-holds for a nonunital λ-algebra, such as the higher `K`-groups with their auxiliary product, and for
-the filtration induced on a subgroup stable under the Adams operations
-(`TauCeti.IsAdamsWeightFiltration.comap`).
+holds for the filtration induced on a subgroup stable under the Adams operations
+(`TauCeti.IsAdamsWeightFiltration.comap`), and for a nonunital λ-algebra on whose unitization every
+`ψᵏ`, `k ≥ 1`, is the identity modulo `F¹`, such as the higher `K`-groups with their auxiliary
+product.
 
 Products add weights, in a special λ-ring `R` as well as in a nonunital λ-algebra `I` over `R`, and
 so does the action of `R` on `I`. If some `Fᵇ` is torsion, a section `σ : H → R` of `ε` that

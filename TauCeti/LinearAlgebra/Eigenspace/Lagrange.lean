@@ -16,7 +16,7 @@ import TauCeti.LinearAlgebra.Lagrange
 # Lagrange projectors of a diagonalizable endomorphism
 
 Let `f` be an endomorphism of a vector space over a field `K`, and let `v j`, `j ∈ s`, be finitely
-many scalars. The value at `f` of the Lagrange basis polynomial at `v i`,
+many distinct scalars. For `i ∈ s`, the value at `f` of the Lagrange basis polynomial at `v i`,
 `∏ (f - v j) / (v i - v j)` over the `j ∈ s` other than `i`, fixes the eigenvectors of `f` for `v i`
 and kills those for the other `v j`. Hence, if the eigenspaces for the `v j` span the space, it is
 the projection onto the eigenspace for `v i` along the others.
@@ -29,10 +29,10 @@ repeated, see `Module.End.isolatedRootProjection`.
 
 ## Main results
 
-* `Module.End.isProj_aeval_lagrangeBasis`: the value of the Lagrange basis polynomial is a
-  projection.
-* `Module.End.completeOrthogonalIdempotents_aeval_lagrangeBasis`: for distinct scalars, the
-  projections for `i ∈ s` are complete orthogonal idempotents.
+* `Module.End.isProj_aeval_lagrangeBasis`: if the other nodes differ from `v i` and the eigenspaces
+  span, the value of the Lagrange basis polynomial at `v i` is a projection onto the eigenspace.
+* `Module.End.completeOrthogonalIdempotents_aeval_lagrangeBasis`: if all the nodes are distinct and
+  the eigenspaces span, the projections for `i ∈ s` are complete orthogonal idempotents.
 -/
 
 public section
