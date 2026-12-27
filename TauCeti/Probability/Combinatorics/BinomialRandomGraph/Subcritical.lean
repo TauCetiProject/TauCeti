@@ -8,6 +8,7 @@ module
 public import TauCeti.Combinatorics.SimpleGraph.Connectivity.ComponentSize
 public import TauCeti.Probability.Combinatorics.BinomialRandomGraph.ComponentSize
 public import TauCeti.Probability.RandomWalk.SubcriticalExploration
+import TauCeti.MeasureTheory.Measure.Real
 
 /-!
 # The largest component of a subcritical binomial random graph
@@ -61,9 +62,11 @@ than `t` vertices with probability at most `e^(-t I_l)`, where `I_l = l - 1 - lo
 theorem binomialRandom_lt_componentSize_le (p : I) (v : V) {m : ℕ}
     (hm : Fintype.card V - 1 ≤ m) {l : ℝ} (hl1 : l ≤ 1) (hmp : m * (p : ℝ) ≤ l) (t : ℕ) :
     G(V, p).real {G | t < G.componentSize v} ≤ exp (-(t * (l - 1 - log l))) := by
+  have h := binomialRandom_le_componentSize_le_infinitePi_binomial p v hm (t + 1)
+  simp_rw [Nat.add_one_le_iff] at h
   refine le_trans ?_ (infinitePi_binomial_real_forall_lt_one_add_sum_le_exp_neg hl1 hmp t)
-  exact ENNReal.toReal_mono (measure_ne_top _ _)
-    (binomialRandom_le_componentSize_le_infinitePi_binomial p v hm (t + 1))
+  rw [measureReal_def, measureReal_def]
+  exact ENNReal.toReal_mono (measure_ne_top _ _) h
 
 /-- **The largest component of a subcritical binomial random graph.** If `m ≥ |V| - 1` and
 `m p ≤ l ≤ 1`, then for every `t` the largest component of `G(V, p)` has more than `t` vertices
@@ -75,10 +78,10 @@ theorem binomialRandom_lt_maxComponentSize_le (p : I) {m : ℕ} (hm : Fintype.ca
   have hunion : {G : SimpleGraph V | t < G.maxComponentSize} =
       ⋃ v, {G : SimpleGraph V | t < G.componentSize v} := by
     ext G
-    simp [lt_maxComponentSize_iff]
-  rw [hunion, ← nsmul_eq_mul, ← card_univ, ← sum_const]
-  exact (measureReal_iUnion_fintype_le _).trans
-    (sum_le_sum fun v _ ↦ binomialRandom_lt_componentSize_le p v hm hl1 hmp t)
+    simp
+  rw [hunion]
+  exact G(V, p).measureReal_iUnion_fintype_le_card_mul fun v ↦
+    binomialRandom_lt_componentSize_le p v hm hl1 hmp t
 
 /-- **The upper half of the logarithmic law of the largest subcritical component.** Let
 `0 < c < 1` and let `p n` be edge probabilities with `n p n ≤ c`, for instance `p n = c / n`.

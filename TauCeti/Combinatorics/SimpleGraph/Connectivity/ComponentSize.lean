@@ -107,18 +107,30 @@ noncomputable def maxComponentSize : ℕ :=
   univ.sup G.componentSize
 
 variable (G) in
+theorem maxComponentSize_def : G.maxComponentSize = univ.sup G.componentSize :=
+  (rfl)
+
+variable (G) in
+/-- On the empty vertex type the largest component size is `0`. -/
+@[simp]
+theorem maxComponentSize_of_isEmpty [IsEmpty V] : G.maxComponentSize = 0 := by
+  simp [maxComponentSize]
+
+variable (G) in
 /-- The component of every vertex has at most `G.maxComponentSize` vertices. -/
 theorem componentSize_le_maxComponentSize (v : V) : G.componentSize v ≤ G.maxComponentSize :=
   le_sup (mem_univ v)
 
 /-- The largest component has at most `k` vertices exactly when the component of every vertex
 does. -/
+@[simp]
 theorem maxComponentSize_le_iff {k : ℕ} :
     G.maxComponentSize ≤ k ↔ ∀ v, G.componentSize v ≤ k := by
   simp [maxComponentSize]
 
 /-- The largest component has more than `k` vertices exactly when the component of some vertex
 does. -/
+@[simp]
 theorem lt_maxComponentSize_iff {k : ℕ} :
     k < G.maxComponentSize ↔ ∃ v, k < G.componentSize v := by
   simp [maxComponentSize, Finset.lt_sup_iff]
