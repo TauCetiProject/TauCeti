@@ -18,6 +18,12 @@ identification of `(Spec φ)^* M~` with `(S ⊗[R] M)~` followed by the morphism
 with the `S`-linear map `S ⊗[R] M → N`, `s ⊗ m ↦ s • g m`. In particular it is an isomorphism
 exactly when that linear map is one, that is, when `g` exhibits `N` as the base change of `M`.
 
+For a morphism `q : X ⟶ Spec R` from any scheme and any `𝒪_X`-module `P`, the morphisms
+`q^* M~ ⟶ P` are the linear maps `Γ(X, ⊤) ⊗[R] M → Γ(P, ⊤)`
+(`AlgebraicGeometry.Scheme.Hom.pullbackTildeHomEquiv`). The statements here concern a morphism that
+is given on the pushforward side, and express its adjoint through the identification of
+`(Spec φ)^* M~` with the sheaf of a module on `Spec S`.
+
 ## Main statements
 
 * `TauCeti.AlgebraicGeometry.homEquiv_symm_tildeToPushforward`: the adjoint
