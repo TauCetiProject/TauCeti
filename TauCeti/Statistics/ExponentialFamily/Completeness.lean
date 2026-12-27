@@ -83,8 +83,8 @@ variable {X E : Type*} [MeasurableSpace X] [NormedAddCommGroup E] [InnerProductS
 /-- **Completeness of natural exponential families.** The natural statistic `T` is complete for
 the family laws `exponentialFamilyMeasure ν T η` with natural parameter `η` in a subset `U` of the
 natural parameter space whose interior is nonempty when `U` is, for instance a nonempty open
-set. No measurability of `T` is assumed: it follows from the integrability of the exponential
-weights near an interior point. -/
+set. No measurability of `T` is assumed: when `U` is nonempty, almost everywhere measurability
+follows from the integrability of the exponential weights near an interior point. -/
 theorem isCompleteStatistic_exponentialFamilyMeasure [BorelSpace E] [SecondCountableTopology E]
     {ν : Measure X} (T : X → E) (U : Set E)
     (hU : U.Nonempty → (interior U).Nonempty) (hUN : U ⊆ naturalParameterSpace ν T) :

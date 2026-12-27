@@ -87,6 +87,10 @@ additive isomorphism between two such modules preserves `Module.finrank`, and `�
   `ℚ_p`-basis with continuous coordinate functionals is open.
 * `Module.Basis.isOpen_span_padicInt`: the `ℤ_p`-span of a `ℚ_p`-basis of a finite-dimensional
   Hausdorff topological vector space is open.
+* `TauCeti.smul_comm_padic`: a continuous distributive action on a Hausdorff topological
+  `ℚ_p`-module commutes with `ℚ_p`.
+* `TauCeti.padicInt_smul_eq_padic_smul`: a continuous `ℤ_p`-action on a Hausdorff topological
+  `ℚ_p`-module is the restriction of the `ℚ_p`-action.
 -/
 
 public section
@@ -585,3 +589,33 @@ theorem isOpen_span_padicInt [TopologicalSpace V] [IsTopologicalAddGroup V]
 end Module.Basis
 
 end RationalLattices
+
+section ContinuousActions
+
+namespace TauCeti
+
+variable {p : ℕ} [Fact p.Prime] {V : Type*} [AddCommGroup V] [TopologicalSpace V] [T2Space V]
+  [Module ℚ_[p] V] [ContinuousSMul ℚ_[p] V]
+
+/-- A continuous action on a Hausdorff topological `ℚ_[p]`-module that distributes over addition
+commutes with `ℚ_[p]`: `c • ·` is additive, hence `ℚ`-linear, and by continuity and density of
+`ℚ` in `ℚ_[p]` it is `ℚ_[p]`-linear. -/
+theorem smul_comm_padic {S : Type*} [DistribSMul S V] [ContinuousConstSMul S V] (c : S)
+    (q : ℚ_[p]) (v : V) : c • q • v = q • c • v :=
+  congrFun ((Padic.denseRange_ratCast p).equalizer
+    ((continuous_const_smul c).comp (continuous_id.smul continuous_const))
+    (continuous_id.smul continuous_const)
+    (funext fun q ↦ map_ratCast_smul (DistribSMul.toAddMonoidHom V c) ℚ_[p] ℚ_[p] q v)) q
+
+/-- A continuous `ℤ_[p]`-action on a Hausdorff topological `ℚ_[p]`-module is the restriction of
+the `ℚ_[p]`-action: the two agree on `ℕ`, which is dense in `ℤ_[p]`. -/
+theorem padicInt_smul_eq_padic_smul [Module ℤ_[p] V] [ContinuousSMul ℤ_[p] V] (c : ℤ_[p])
+    (v : V) : c • v = (c : ℚ_[p]) • v := by
+  simpa using (map_padicInt_smul (((smulAddHom ℚ_[p] V).flip v).comp
+    (PadicInt.Coe.ringHom (p := p)).toAddMonoidHom)
+    (Continuous.congr (f := fun c : ℤ_[p] ↦ (c : ℚ_[p]) • v)
+      (continuous_subtypeVal.smul continuous_const) fun c ↦ by simp) c 1).symm
+
+end TauCeti
+
+end ContinuousActions
