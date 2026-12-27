@@ -150,6 +150,17 @@ theorem existsUnique_pairHom_of_range_subset {X Y : PreAdicSpace.{u}} (CY : Comp
     exact IsOpenImmersion.lift_fac CY.hom (CX.hom ≫ g) hrange
   exact ⟨_, hfac, fun _ h ↦ CY.pairComap_comp_hom_injective CX (h.trans hfac.symm)⟩
 
+/-- The composite of a complete affinoid open `Spa(A, A⁺) ⟶ X` with an open immersion `X ⟶ Y`.
+This is reducible so that `(C.comp f).Ring` and `(C.comp f).pair` unfold to those of `C`. -/
+noncomputable abbrev comp {X Y : PreAdicSpace.{u}} (C : CompleteAffinoidOpen X) (f : X ⟶ Y)
+    [IsOpenImmersion f] : CompleteAffinoidOpen Y :=
+  { C with hom := C.hom ≫ f, isOpenImmersion := IsOpenImmersion.comp _ _ }
+
+/-- The open immersion of `C.comp f` is `C.hom ≫ f`. -/
+@[simp]
+theorem comp_hom {X Y : PreAdicSpace.{u}} (C : CompleteAffinoidOpen X) (f : X ⟶ Y)
+    [IsOpenImmersion f] : (C.comp f).hom = C.hom ≫ f := rfl
+
 section OfRestrictIso
 
 variable {X : PreAdicSpace.{u}} {U : Opens X} {A : Type u} [CommRing A] [UniformSpace A]

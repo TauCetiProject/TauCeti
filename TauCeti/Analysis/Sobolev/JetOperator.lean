@@ -27,7 +27,8 @@ pointwise, `f ↦ (z ↦ M z (f z))`. For a measure `μ` on the plane, an expone
 `MeasureTheory.Lp.operatorMultiplication p`; otherwise it is `0`, so a coefficient field with a
 nonzero operator is essentially bounded (`TauCeti.memLp_of_jetOperator_ne_zero`), as is one whose
 operator, restricted to a Sobolev space, has a right inverse into a nontrivial `Lᵖ` space
-(`TauCeti.memLp_of_jetOperator_comp_comp_eq_id`). It is additive
+(`TauCeti.memLp_of_jetOperator_comp_comp_eq_id`), or into any `Lᵖ` space of a `σ`-finite measure
+(`TauCeti.memLp_of_jetOperator_comp_comp_eq_id_of_sigmaFinite`). It is additive
 in `M` (`TauCeti.jetOperator_add`), negating `M` negates it (`TauCeti.jetOperator_neg`), and
 multiplying `M` by an essentially bounded scalar function multiplies its values pointwise
 (`TauCeti.coeFn_jetOperator_smul`). A coefficient field acting on values only and vanishing off a
@@ -144,6 +145,26 @@ theorem memLp_of_jetOperator_comp_comp_eq_id {μ : Measure (ℝ × ℝ)}
   rw [h, ContinuousLinearMap.zero_comp, ContinuousLinearMap.zero_comp] at hQ
   obtain ⟨f, hf⟩ := exists_ne (0 : Lp W p μ)
   exact hf (by simpa using (DFunLike.congr_fun hQ f).symm)
+
+/-- For a `σ`-finite measure, a coefficient field is essentially bounded as soon as its first-order
+operator, restricted along some `ι`, has a right inverse. In contrast to
+`TauCeti.memLp_of_jetOperator_comp_comp_eq_id`, the `Lᵖ` space may be trivial: then the measure or
+the space of values is zero, and every coefficient field is essentially bounded. -/
+theorem memLp_of_jetOperator_comp_comp_eq_id_of_sigmaFinite {μ : Measure (ℝ × ℝ)} [SigmaFinite μ]
+    {M : ℝ × ℝ → V × V × V →L[ℝ] W} {X : Type*} [TopologicalSpace X] [AddCommMonoid X]
+    [Module ℝ X] {ι : X →L[ℝ] Lp (V × V × V) p μ} {Q : Lp W p μ →L[ℝ] X}
+    (hQ : ((jetOperator p μ M).comp ι).comp Q = ContinuousLinearMap.id ℝ _) : MemLp M ∞ μ := by
+  rcases subsingleton_or_nontrivial W with _ | _
+  · rw [Subsingleton.elim M fun _ ↦ 0]
+    exact memLp_top_const 0
+  rcases eq_or_ne μ 0 with rfl | hμ
+  · exact memLp_measure_zero
+  obtain ⟨s, hs, -, hs₀, hs'⟩ := Measure.exists_subset_measure_lt_top (μ := μ) .univ
+    (Measure.measure_univ_pos.2 hμ)
+  obtain ⟨c, hc⟩ := exists_ne (0 : W)
+  have : Nontrivial (Lp W p μ) := ⟨indicatorConstLp p hs hs'.ne c, 0, fun h ↦
+    (indicatorConstLp_eq_zero_iff.1 h).elim hs₀.ne' hc⟩
+  exact memLp_of_jetOperator_comp_comp_eq_id hQ
 
 /-- The first-order operator of an essentially bounded coefficient field is the operator-valued
 multiplication operator `MeasureTheory.Lp.operatorMultiplication p` by that field. -/

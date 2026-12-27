@@ -37,8 +37,14 @@ variable on a probability space. Under mutual independence (`iIndepFun`) this ex
 Under pairwise independence alone, as in the almost sure rate theorem, `r = 0` forces `P = 0` and
 the almost sure claim is vacuous, while `r > 0` makes `P` a probability measure.
 
+Nonexplosion only needs the rates to be bounded, and no independence: if the `n`-th increment is
+exponential of rate `ρ n ≤ M`, then for every `a > 0` the increments are below `a` from some index
+on only with probability at most `1 - e^(-M a)`.
+
 ## Main results
 
+* `TauCeti.Probability.ae_tendsto_arrival_atTop_of_expMeasure_of_le` — exponential increments
+  with bounded rates do not explode.
 * `TauCeti.Probability.hasLaw_arrival_gammaMeasure` — the `n`-th arrival time is
   `Gamma(n, r)`-distributed for `n ≠ 0`.
 * `TauCeti.Probability.hasLaw_renewalCountNat_poissonMeasure` — the count at time `t` is
@@ -66,14 +72,54 @@ namespace TauCeti.Probability
 
 variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {T : ℕ → Ω → ℝ≥0} {r : ℝ≥0}
 
-/-- **Nonexplosion with exponential increments.** For independent exponential increments,
-almost surely the arrival times tend to infinity. -/
-theorem ae_tendsto_arrival_atTop_of_expMeasure (hindep : iIndepFun T P)
-    (hlaw : ∀ n, HasLaw (fun ω ↦ (T n ω : ℝ)) (expMeasure r) P) :
+/-- **Nonexplosion with bounded exponential rates.** If the `n`-th increment is exponential of
+rate `ρ n`, where the rates are bounded by `M`, then almost surely the arrival times tend to
+infinity. No independence is needed: the paths on which every increment from some index on is
+below `a > 0` have probability at most `1 - e^(-M a)`, which tends to `0` with `a`. -/
+theorem ae_tendsto_arrival_atTop_of_expMeasure_of_le {ρ : ℕ → ℝ≥0} {M : ℝ≥0}
+    (hlaw : ∀ n, HasLaw (fun ω ↦ (T n ω : ℝ)) (expMeasure (ρ n)) P) (hρ : ∀ n, ρ n ≤ M) :
     ∀ᵐ ω ∂P, Tendsto (fun n ↦ arrival T n ω) atTop atTop := by
-  have := hindep.isProbabilityMeasure
-  exact ae_tendsto_arrival_atTop hindep (fun n ↦ (hlaw n).identDistrib_nnreal (hlaw 0))
-    (measure_eq_zero_lt_one_of_hasLaw_expMeasure (hlaw 0))
+  -- A single increment is below `a` with probability at most `1 - e^(-M a)`.
+  have hsmall (n : ℕ) {a : ℝ} (ha : 0 ≤ a) :
+      P {ω | (T n ω : ℝ) < a} ≤ ENNReal.ofReal (1 - Real.exp (-(M * a))) := by
+    rw [(hlaw n).measure_eq measurableSet_Iio]
+    rcases (show 0 ≤ ρ n from zero_le).eq_or_lt with h0 | hpos
+    · simp [← h0]
+    have hpos' : (0 : ℝ) < ρ n := NNReal.coe_pos.2 hpos
+    have := isProbabilityMeasure_expMeasure hpos'
+    calc expMeasure (ρ n) {x | x < a} ≤ expMeasure (ρ n) (Iic a) :=
+          measure_mono fun x hx ↦ le_of_lt hx
+      _ = ENNReal.ofReal (1 - Real.exp (-(ρ n * a))) := by
+          rw [← ofReal_cdf, cdf_expMeasure_eq hpos', ite_eq_left ha]
+      _ ≤ ENNReal.ofReal (1 - Real.exp (-(M * a))) := by
+          gcongr
+          exact_mod_cast hρ n
+  -- So do the paths on which the increments are eventually below `a`, and the explosive paths.
+  have hbad {a : ℝ} (ha : 0 < a) : P {ω | ¬Tendsto (fun n ↦ arrival T n ω) atTop atTop} ≤
+      ENNReal.ofReal (1 - Real.exp (-(M * a))) := by
+    have hsub : {ω | ¬Tendsto (fun n ↦ arrival T n ω) atTop atTop} ⊆
+        ⋃ N, {ω | ∀ n, N ≤ n → (T n ω : ℝ) < a} := by
+      intro ω hω
+      have hfreq : ¬∃ᶠ n in atTop, a.toNNReal ≤ T n ω := fun h ↦
+        hω (tendsto_arrival_atTop_of_frequently_le (Real.toNNReal_pos.2 ha) h)
+      obtain ⟨N, hN⟩ := eventually_atTop.1 (not_frequently.1 hfreq)
+      exact mem_iUnion.2 ⟨N, fun n hn ↦ by
+        simpa [Real.toNNReal_le_iff_le_coe] using hN n hn⟩
+    refine (measure_mono hsub).trans ?_
+    have hmono : Monotone fun N ↦ {ω | ∀ n, N ≤ n → (T n ω : ℝ) < a} :=
+      fun _ _ hNN' _ hω n hn ↦ by
+        rw [mem_ofPred_eq] at hω
+        exact hω n (hNN'.trans hn)
+    rw [hmono.measure_iUnion]
+    refine iSup_le fun N ↦ (measure_mono fun ω hω ↦ ?_).trans (hsmall N ha.le)
+    rw [mem_ofPred_eq] at hω ⊢
+    exact hω N le_rfl
+  have hlim : Tendsto (fun a : ℝ ↦ ENNReal.ofReal (1 - Real.exp (-(M * a)))) (𝓝[>] 0) (𝓝 0) := by
+    have hc : Continuous fun a : ℝ ↦ 1 - Real.exp (-(M * a)) := by fun_prop
+    simpa [Function.comp_def] using
+      ((ENNReal.continuous_ofReal.comp hc).tendsto 0).mono_left nhdsWithin_le_nhds
+  refine ae_iff.2 (le_antisymm (ge_of_tendsto hlim ?_) zero_le)
+  filter_upwards [self_mem_nhdsWithin] with a ha using hbad ha
 
 /-- **Erlang arrival times.** For independent exponential increments of rate `r`, the `n`-th
 arrival time has the gamma law of shape `n` and rate `r` whenever `n ≠ 0`. -/
@@ -98,7 +144,7 @@ theorem measure_le_renewalCountNat_of_expMeasure (hindep : iIndepFun T P)
   have := hindep.isProbabilityMeasure
   have hr := pos_of_hasLaw_expMeasure (hlaw 0)
   have hae : {ω | n ≤ renewalCountNat T t ω} =ᵐ[P] {ω | (arrival T n ω : ℝ) ≤ t} := by
-    filter_upwards [ae_tendsto_arrival_atTop_of_expMeasure hindep hlaw] with ω hω
+    filter_upwards [ae_tendsto_arrival_atTop_of_expMeasure_of_le hlaw fun _ ↦ le_rfl] with ω hω
     simp [le_renewalCountNat_iff hω]
   rw [measure_congr hae, ← ofReal_measureReal,
     measureReal_le_of_hasLaw_gammaMeasure (by exact_mod_cast Nat.pos_of_ne_zero hn)
@@ -151,7 +197,7 @@ theorem lintegral_renewalCount_of_expMeasure (hindep : iIndepFun T P)
     (hlaw : ∀ n, HasLaw (fun ω ↦ (T n ω : ℝ)) (expMeasure r) P) (t : ℝ≥0) :
     ∫⁻ ω, renewalCount T t ω ∂P = r * t := by
   have hae : ∀ᵐ ω ∂P, (renewalCountNat T t ω : ℝ≥0∞) = renewalCount T t ω := by
-    filter_upwards [ae_tendsto_arrival_atTop_of_expMeasure hindep hlaw] with ω hω
+    filter_upwards [ae_tendsto_arrival_atTop_of_expMeasure_of_le hlaw fun _ ↦ le_rfl] with ω hω
     exact natCast_renewalCountNat hω t
   rw [← lintegral_congr_ae hae,
     (hasLaw_renewalCountNat_poissonMeasure hindep hlaw t).lintegral_comp

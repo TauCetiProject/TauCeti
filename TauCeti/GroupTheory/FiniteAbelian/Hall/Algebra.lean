@@ -231,15 +231,6 @@ representative `A_β` has `p` to this power elements killed by `p ^ k`. -/
 private abbrev colSum (B : FinAbPGroupClass) (k : ℕ) : ℕ :=
   (B.2.parts.map (min k)).sum
 
-/-- A subgroup of type `(1^c)` of `A_β` has `p ^ c` elements and is killed by `p`. -/
-private theorem card_eq_and_le_torsionBy_of_addEquiv_columnClass {p : ℕ} (hp : p.Prime)
-    {B : FinAbPGroupClass} {H : AddSubgroup (toGroup p B)} {c : ℕ}
-    (eH : H ≃+ toGroup p (columnClass c)) :
-    Nat.card H = p ^ c ∧ H ≤ AddSubgroup.torsionBy (toGroup p B) (p : ℤ) := by
-  obtain ⟨hcard, hkill⟩ := (nonempty_addEquiv_toGroup_columnClass_iff hp c).1 ⟨eH⟩
-  exact ⟨hcard, fun x hx ↦
-    AddSubgroup.torsionBy.nsmul_iff.2 (congrArg Subtype.val (hkill ⟨x, hx⟩))⟩
-
 /-- `A_β` has `p ^ (∑ᵢ min (k + 1) βᵢ)` elements killed by `p * p ^ k`. -/
 private theorem card_torsionBy_mul_pow {p : ℕ} [NeZero p] (B : FinAbPGroupClass) (k : ℕ) :
     Nat.card (AddSubgroup.torsionBy (toGroup p B) ((p : ℤ) * ((p ^ k : ℕ) : ℤ))) =

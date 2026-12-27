@@ -8,6 +8,7 @@ module
 public import TauCeti.LinearAlgebra.SymplecticOLattice.Real
 public import TauCeti.RingTheory.Semisimple.PositiveInvolution
 public import TauCeti.Geometry.Symplectic.Complex.Module.Basic
+import Mathlib.Algebra.Order.Module.Rat
 import Mathlib.Algebra.Order.Star.Rat
 
 /-!
@@ -21,7 +22,12 @@ realification of the lattice is identified with that of the rational module.
 
 The alternating pairing is scalar-valued, using the identification of the Tate line with its
 scalar coefficients via `2πi`. The positivity convention is `ψ(x, Jx) > 0` for nonzero `x`.
-The order action may be nonfaithful, and the lattice may have rank zero.
+The order action may be nonfaithful, and the lattice may have rank zero. On a nonzero space the
+opposite complex structure `-J` makes `ψ(x, -Jx)` negative definite, so it never gives a datum for
+the same lattice (`IntegralPELDatum.wrong_sign`).
+
+A rational complex structure on `V` which commutes with the algebra, preserves the pairing and is
+tamed by it extends to a datum (`IntegralPELDatum.ofRatComplexStructure`).
 
 ## References
 
@@ -120,6 +126,20 @@ theorem h_adjoint (z : ℂ) (x y : ℝ ⊗[ℚ] V) :
 theorem pos (x : ℝ ⊗[ℚ] V) (hx : x ≠ 0) : 0 < D.lattice.realForm x (D.h Complex.I x) := by
   simpa only [h_I] using D.compatible.associated_pos hx
 
+/-- **Negative definiteness for the wrong sign**: replacing `J` by `-J`, the form `ψ(x, -Jx)` is
+negative definite. -/
+theorem realForm_neg_J_neg {x : ℝ ⊗[ℚ] V} (hx : x ≠ 0) :
+    D.lattice.realForm x ((-D.J) x) < 0 := by
+  rw [AlmostComplexStructure.neg_apply, SymplecticForm.apply_neg, neg_neg_iff_pos]
+  exact D.compatible.associated_pos hx
+
+/-- **The wrong sign.** On a nonzero space, two data with the same lattice never have opposite
+complex structures: composing `h` with complex conjugation does not give a datum. On the zero
+space `J = -J`, and the hypothesis is needed. -/
+theorem wrong_sign [Nontrivial V] (D' : IntegralPELDatum O V) (hL : D'.lattice = D.lattice) :
+    D'.J ≠ -D.J := fun hJ ↦
+  D.compatible.tames.not_tames_neg (hJ ▸ hL ▸ D'.compatible.tames)
+
 /-- Construct the datum from the complex algebra action satisfying the adjoint, commutation
 and positivity conditions. The complex structure is recovered from the action of `i`. -/
 def ofH (hpos : ∀ b : B, b ≠ 0 →
@@ -182,6 +202,52 @@ theorem ofH_h_self :
       D.h_adjoint D.pos = D :=
   ext rfl (AlmostComplexStructure.ofComplexAlgHom_toComplexAlgHom D.J)
 
+section OfRatComplexStructure
+
+variable (hpos : ∀ b : B, b ≠ 0 → 0 < Algebra.semisimpleReducedTrace ℚ B (b * star b))
+  (L : SymplecticOLattice O V) (J : V →ₗ[ℚ] V) (hJ : ∀ v, J (J v) = -v)
+  (hcomm : ∀ (b : B) (v : V), J (b • v) = b • J v)
+  (hinv : ∀ v w, L.pairing (J v) (J w) = L.pairing v w)
+  (hpositive : ∀ v, v ≠ 0 → 0 < L.pairing v (J v))
+
+/-- **The integral PEL datum of a rational complex structure.** For a positive involution of `B`,
+a `ℚ`-linear `J : V → V` with `J² = -1`, commuting with `B`, preserving the pairing and with
+`ψ(v, Jv) > 0` for `v ≠ 0`, extends to the realification as the complex structure of an integral
+PEL datum. -/
+def ofRatComplexStructure : IntegralPELDatum O V where
+  semisimpleReducedTrace_mul_star_pos := hpos
+  lattice := L
+  J.toLinearMap := J.baseChange ℝ
+  J.square_neg := by
+    rw [← LinearMap.baseChange_comp, show J ∘ₗ J = -LinearMap.id from LinearMap.ext hJ,
+      LinearMap.baseChange_neg, LinearMap.baseChange_id]
+  commute_J b := by
+    have h : Commute J (DistribSMul.toLinearMap ℚ V b) := LinearMap.ext (hcomm b)
+    rw [baseChangeToModuleEnd_apply]
+    exact h.map (Module.End.baseChangeHom ℚ ℝ V)
+  compatible := by
+    refine .of_tames ((SymplecticForm.invariant_iff _ _).mpr fun x y ↦ ?_) fun x hx ↦ ?_
+    · have h := LinearMap.BilinForm.baseChange_compl₁₂ (A := ℝ) L.pairing J J
+      rw [show L.pairing.compl₁₂ J J = L.pairing from LinearMap.ext₂ hinv] at h
+      simpa only [SymplecticOLattice.realForm_toBilinForm, LinearMap.compl₁₂_apply] using
+        (LinearMap.congr_fun₂ h x y).symm
+    · have := Module.Finite.of_isFullLattice (A := ℚ) L.lattice
+      have hQ : (LinearMap.BilinMap.toQuadraticMap (L.pairing.compl₁₂ LinearMap.id J)).PosDef :=
+        fun v hv ↦ hpositive v hv
+      simpa using (LinearMap.BilinForm.posDef_toQuadraticMap_baseChange_iff (K := ℝ) _).mpr hQ x hx
+
+@[simp]
+theorem ofRatComplexStructure_lattice :
+    (ofRatComplexStructure hpos L J hJ hcomm hinv hpositive).lattice = L := (rfl)
+
+/-- The complex structure of the datum of a rational complex structure is its real extension. -/
+@[simp]
+theorem ofRatComplexStructure_J_toLinearMap :
+    (ofRatComplexStructure hpos L J hJ hcomm hinv hpositive).J.toLinearMap = J.baseChange ℝ :=
+  (rfl)
+
+end OfRatComplexStructure
+
 /-- Restriction to a full star-suborder leaves the pairing and complex structure unchanged. -/
 def ofSubOrder (hO : O' ≤ O) : IntegralPELDatum O' V where
   semisimpleReducedTrace_mul_star_pos := D.semisimpleReducedTrace_mul_star_pos
@@ -231,8 +297,7 @@ variable {W : Type*} [AddCommGroup W] [Module ℚ W]
 compatible complex structure. This includes Siegel data of all polarization types. -/
 def ofInt (L : SymplecticOLattice ℤ W) (J : AlmostComplexStructure (ℝ ⊗[ℚ] W))
     (hJ : L.realForm.Compatible J) : IntegralPELDatum StarOrder.int W where
-  semisimpleReducedTrace_mul_star_pos b hb := by
-    simpa [Algebra.trace_self_apply] using mul_self_pos.2 hb
+  semisimpleReducedTrace_mul_star_pos _ := semisimpleReducedTrace_self_mul_star_pos
   lattice := L.ofInt
   J := J
   commute_J b := by

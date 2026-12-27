@@ -8,6 +8,7 @@ module
 public import TauCeti.MeasureTheory.Function.Lp.Indicator
 public import TauCeti.MeasureTheory.Function.Lp.Restriction
 public import TauCeti.MeasureTheory.Integral.Average
+import TauCeti.MeasureTheory.Function.Lp.Integral.Disjoint
 
 /-!
 # Averaging over the cells of a finite partition in `Lᵖ`
@@ -62,8 +63,8 @@ their cell values (Bergh–Löfström, proof of Theorem 5.1.2; Lions–Peetre, C
 * `TauCeti.norm_cellAverageLp_le`, `TauCeti.eNorm_cellAverageLp_le`,
   `TauCeti.opNorm_cellAverageLp_le`: the contraction bounds.
 * `TauCeti.cellAverageLp_indicatorConstLp`, `TauCeti.cellAverageLp_cellAverageLp`,
-  `TauCeti.isIdempotentElem_cellAverageLp`: `P` is a projection onto the classes constant on each
-  cell and zero off the cells.
+  `TauCeti.isIdempotentElem_cellAverageLp`, `TauCeti.mem_range_cellAverageLp_iff`: `P` is a
+  projection onto the classes constant on each cell and zero off the cells.
 * `TauCeti.setIntegral_cellAverageLp`: `P` keeps the integral on each cell.
 * `TauCeti.eLpNorm_sum_indicator_eLpNorm_mul_enorm_setAverage_le`: the contraction in mixed
   norms.
@@ -111,11 +112,7 @@ theorem coeFn_cellAverageLp (f : Lp E p μ) :
     cellAverageLp 𝕜 p μ hs hμs f =ᵐ[μ]
       fun x ↦ ∑ i, (s i).indicator (fun _ ↦ ⨍ y in s i, f y ∂μ) x := by
   rw [cellAverageLp_apply]
-  filter_upwards [Lp.coeFn_fun_finsetSum Finset.univ
-      fun i ↦ indicatorConstLp p (hs i) (hμs i) (⨍ y in s i, f y ∂μ),
-    ae_all_iff.2 fun i ↦ indicatorConstLp_coeFn (p := p) (hs := hs i) (hμs := hμs i)
-      (c := ⨍ y in s i, f y ∂μ)] with x h₁ h₂
-  simp only [h₁, h₂]
+  exact coeFn_finsetSum_indicatorConstLp Finset.univ hs hμs _
 
 /-- The cell average does not depend on the exponent: almost everywhere equal classes at two
 exponents have almost everywhere equal cell averages. -/
@@ -232,19 +229,25 @@ theorem isIdempotentElem_cellAverageLp (hd : Pairwise (Function.onFun Disjoint s
     IsIdempotentElem (cellAverageLp 𝕜 p μ hs hμs : Lp E p μ →L[𝕜] Lp E p μ) :=
   ContinuousLinearMap.ext fun f ↦ cellAverageLp_cellAverageLp hd f
 
+/-- **The range of the cell averaging operator.** For pairwise disjoint cells it consists of the
+classes that are constant on each cell and zero off the cells. -/
+theorem mem_range_cellAverageLp_iff (hd : Pairwise (Function.onFun Disjoint s)) (f : Lp E p μ) :
+    f ∈ (cellAverageLp 𝕜 p μ hs hμs : Lp E p μ →L[𝕜] Lp E p μ).range ↔
+      ∃ c : ι → E, f = ∑ i, indicatorConstLp p (hs i) (hμs i) (c i) := by
+  constructor
+  · rintro ⟨g, rfl⟩
+    exact ⟨_, cellAverageLp_apply hs hμs g⟩
+  · rintro ⟨c, rfl⟩
+    refine ⟨∑ i, indicatorConstLp p (hs i) (hμs i) (c i), ?_⟩
+    simp [map_sum, cellAverageLp_indicatorConstLp hd]
+
 /-- **The cell averaging operator keeps the integral on each cell** of a pairwise disjoint
 family. -/
 @[simp]
 theorem setIntegral_cellAverageLp (hd : Pairwise (Function.onFun Disjoint s)) (f : Lp E p μ)
     (j : ι) :
     ∫ x in s j, cellAverageLp 𝕜 p μ hs hμs f x ∂μ = ∫ x in s j, f x ∂μ := by
-  have hae : ∀ᵐ x ∂μ.restrict (s j), cellAverageLp 𝕜 p μ hs hμs f x = ⨍ y in s j, f y ∂μ := by
-    filter_upwards [ae_restrict_of_ae (coeFn_cellAverageLp (𝕜 := 𝕜) hs hμs f),
-      ae_restrict_mem (hs j)] with x h₁ hx
-    have hne (i : ι) (hi : i ≠ j) : x ∉ s i := fun hxi ↦ Set.disjoint_left.1 (hd hi) hxi hx
-    rw [h₁, Finset.sum_eq_single j (fun i _ hi ↦ by simp [hne i hi]) (by simp)]
-    simp [hx]
-  rw [integral_congr_ae hae, setIntegral_const]
+  rw [cellAverageLp_apply, setIntegral_sum_indicatorConstLp hs hμs hd]
   exact measure_smul_setAverage (fun x ↦ f x) (hμs j)
 
 section NontriviallyNormedField

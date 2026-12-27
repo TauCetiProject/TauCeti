@@ -5,13 +5,16 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.Valuation.Extension
 public import TauCeti.FieldTheory.FunctionField.Place.RatFunc.Order
+public import TauCeti.RingTheory.Ideal.Span.Comap
 import TauCeti.Algebra.Polynomial.Map.Multiplicity
+import TauCeti.FieldTheory.RatFunc.Map
 import TauCeti.FieldTheory.RatFunc.NumDenom
 import TauCeti.RingTheory.Polynomial.Factors
 
 /-!
-# Orders under coefficient maps
+# Orders and residue fields under coefficient maps
 
 A field embedding `f : K →+* L` induces the coefficient map `K(X) → L(X)`, Mathlib's
 `RatFunc.mapRingHom` of `Polynomial.mapRingHom f`. This file compares the order of a rational
@@ -38,6 +41,9 @@ irreducible polynomial `q` over `L` there are two cases.
   instance, for `L = K(u)` with `u` transcendental, `q = X - u` divides the image of no nonzero
   polynomial over `K`.
 
+In the first case the valuation at `q` extends the valuation at `p`, and the embedding of residue
+fields, read through `K[X]/(p)` and `L[X]/(q)`, is the map induced by `f` on coefficients.
+
 ## Main results
 
 * `TauCeti.Place.ord_adicOfIrreducible_X_mapRingHom`: the order at `X = 0` of the image of a
@@ -48,6 +54,8 @@ irreducible polynomial `q` over `L` there are two cases.
   `e` times the order at `p`, when `q` divides the image of `p` with multiplicity `e`.
 * `TauCeti.Place.ord_adicOfIrreducible_mapRingHom_eq_zero`: the order at `q` of the image is zero
   when `q` divides the image of no irreducible polynomial.
+* `TauCeti.Place.adicOfIrreducibleResidueFieldEquivQuotient_comp_algebraMap`: at a place of `q` over
+  the place of `p`, the residue-field embedding is the map `K[X]/(p) → L[X]/(q)` induced by `f`.
 -/
 
 public section
@@ -114,5 +122,39 @@ theorem ord_adicOfIrreducible_mapRingHom_eq_zero (f : K →+* L)
     obtain ⟨p, hp⟩ := Factors.exists_dvd_map f hg hq.prime hdvd
     exact h p p.irreducible hp
   simp [ord_adicOfIrreducible hq, RatFunc.num_mapRingHom, RatFunc.denom_mapRingHom, hg]
+
+/-- **Residue fields at a place lying over a finite place.** Let `f : K →+* L` be a field embedding
+and let `K(X)` act on `L(X)` through the coefficient map of `f`. If the valuation at the place of
+`q` extends that at the place of `p`, then the embedding of residue fields, read through `K[X]/(p)`
+and `L[X]/(q)`, is the map induced by `f`: both send the residue of a polynomial `g` to the class of
+`g.map f`. -/
+theorem adicOfIrreducibleResidueFieldEquivQuotient_comp_algebraMap (f : K →+* L)
+    (hf : K[X]⁰ ≤ L[X]⁰.comap (Polynomial.mapRingHom f)) [Algebra (RatFunc K) (RatFunc L)]
+    (h : algebraMap (RatFunc K) (RatFunc L) = RatFunc.mapRingHom (Polynomial.mapRingHom f) hf)
+    {p : K[X]} {q : L[X]} (hp : Irreducible p) (hq : Irreducible q)
+    [(adicOfIrreducible hp).valuation.HasExtension (adicOfIrreducible hq).valuation]
+    (hqp : q ∣ p.map f) :
+    (adicOfIrreducibleResidueFieldEquivQuotient hq).toRingHom.comp
+        (algebraMap (IsLocalRing.ResidueField (adicOfIrreducible hp).valuation.valuationSubring)
+          (IsLocalRing.ResidueField (adicOfIrreducible hq).valuation.valuationSubring)) =
+      (Ideal.quotientMap _ (Polynomial.mapRingHom f)
+        (Ideal.span_singleton_le_comap_span_singleton_iff.2 hqp)).comp
+          (adicOfIrreducibleResidueFieldEquivQuotient hp).toRingHom := by
+  refine RingHom.ext fun z ↦ ?_
+  obtain ⟨g, hg⟩ := Ideal.Quotient.mk_surjective (adicOfIrreducibleResidueFieldEquivQuotient hp z)
+  have hgp := integers_def (adicOfIrreducible hp) ▸ algebraMap_mem_integers_adicOfIrreducible hp g
+  have hgq := integers_def (adicOfIrreducible hq) ▸
+    algebraMap_mem_integers_adicOfIrreducible hq (g.map f)
+  -- `z` is the residue of the polynomial `g`, whose image in `L(X)` is `g.map f`.
+  obtain rfl : z = IsLocalRing.residue _ ⟨_, hgp⟩ :=
+    (adicOfIrreducibleResidueFieldEquivQuotient hp).injective
+      (hg.symm.trans (adicOfIrreducibleResidueFieldEquivQuotient_residue hp g hgp).symm)
+  have hmap : algebraMap (adicOfIrreducible hp).valuation.valuationSubring
+      (adicOfIrreducible hq).valuation.valuationSubring ⟨_, hgp⟩ = ⟨_, hgq⟩ :=
+    Subtype.ext (by simp only [Valuation.HasExtension.coe_algebraMap_valuationSubring_eq, h,
+      RatFunc.mapRingHom_algebraMap, coe_mapRingHom])
+  simp only [RingHom.comp_apply, RingEquiv.toRingHom_eq_coe, RingHom.coe_coe,
+    Valuation.HasExtension.algebraMap_residue_eq_residue_algebraMap, hmap,
+    adicOfIrreducibleResidueFieldEquivQuotient_residue, Ideal.quotientMap_mk, coe_mapRingHom]
 
 end TauCeti.Place

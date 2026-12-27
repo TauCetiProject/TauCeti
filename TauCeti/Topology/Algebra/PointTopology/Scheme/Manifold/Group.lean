@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Geometry.Manifold.Algebra.LieGroup
 public import TauCeti.Topology.Algebra.PointTopology.Scheme.Group
 public import TauCeti.Topology.Algebra.PointTopology.Scheme.Manifold.Basic
+import TauCeti.Geometry.Lie.RestrictScalars
 import TauCeti.Topology.Algebra.PointTopology.Scheme.AnalyticFamily.GroupScheme
 
 /-!
@@ -36,6 +38,8 @@ as group schemes over a field are separated) and second-countable
   analytic monoid.
 * `TauCeti.SchemePointTopology.instLieGroupPoints`: the points of a smooth group scheme are an
   analytic Lie group.
+* `TauCeti.SchemePointTopology.lieGroup_real_points`: the complex points of a smooth group scheme
+  over `Spec ℂ` are a real Lie group.
 * `TauCeti.SchemePointTopology.contMDiff_mapMonoidHom`: homomorphisms are analytic.
 
 ## References
@@ -98,5 +102,14 @@ instance instLieGroupPoints {G : Over (Spec (.of K))} [GrpObj G]
     LieGroup 𝓘(K, Fin n → K) ω (Points (R := K) G.hom) where
   contMDiff_inv _ := contMDiffAt_iff_isAnalyticFamilyAt_extChartAt_symm.2
     (contMDiffAt_iff_isAnalyticFamilyAt_extChartAt_symm.1 contMDiffAt_id).inv
+
+/-- The complex points of a smooth group scheme over `Spec ℂ`, with the atlas of étale charts, are
+a real Lie group. -/
+theorem lieGroup_real_points {A : Over (Spec (.of ℂ))} [GrpObj A] (n : ℕ)
+    [SmoothOfRelativeDimension n A.hom] :
+    LieGroup 𝓘(ℝ, Fin n → ℂ) ∞ (Points (R := ℂ) A.hom) :=
+  have : LieGroup 𝓘(ℂ, Fin n → ℂ) ∞ (Points (R := ℂ) A.hom) :=
+    LieGroup.of_le (n := ω) le_top
+  LieGroup.restrictScalars_self ℝ (𝕜 := ℂ)
 
 end TauCeti.SchemePointTopology

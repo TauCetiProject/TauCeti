@@ -157,8 +157,10 @@ theorem curvatureTensor_symm_trivializationAt_bundle {x : M}
   have hOopen : IsOpen O := eV.open_baseSet.inter eT.open_baseSet
   have hcov := cov.isCovariantDerivativeOn (s := eV.baseSet)
   set Γ := bundleChristoffelMap b eT hcov
+  have : ContMDiffVectorBundle (∞ + 1) F V I := by
+    simpa using (inferInstance : ContMDiffVectorBundle ∞ F V I)
   have hΓ : MDifferentiableAt I 𝓘(ℝ, F →L[ℝ] E →L[ℝ] F) Γ x :=
-    ((cov.contMDiffOn_bundleChristoffelMap b eV eT).contMDiffAt
+    ((cov.contMDiffOn_bundleChristoffelMap (n := ∞) b eV eT).contMDiffAt
       (hOopen.mem_nhds hxO)).mdifferentiableAt (by simp)
   have hX (u : E) : CMDiff[O] ∞ (T% (fun y ↦ eT.symm y u)) :=
     (contMDiffOn_symm_baseSet u).mono inter_subset_right
