@@ -23,8 +23,8 @@ agree on the first `m` coordinates. The continuous functions with this property 
 `TauCeti.sftLipschitz A θ`. The same bound makes sense for every real `θ`, and outside `[0, 1)` the
 phrase *Lipschitz for `d_θ`* below refers to the bound.
 
-For a potential with such a bound, the Birkhoff sums over `n` steps at two points that agree on the
-first `n + m` coordinates differ by at most `K / (1 - θ) * θ ^ m` (bounded distortion,
+For `θ < 1` and a potential with such a bound, the Birkhoff sums over `n` steps at two points that
+agree on the first `n + m` coordinates differ by at most `K / (1 - θ) * θ ^ m` (bounded distortion,
 `TauCeti.abs_birkhoffSum_sftShift_sub_le`).
 
 ## Main definitions
@@ -35,7 +35,7 @@ first `n + m` coordinates differ by at most `K / (1 - θ) * θ ^ m` (bounded dis
 
 * `TauCeti.sftLipschitz_mono`: a Lipschitz function for `d_θ` is Lipschitz for `d_θ'` if
   `θ ≤ θ'`.
-* `TauCeti.abs_birkhoffSum_sftShift_sub_le`: bounded distortion of Birkhoff sums.
+* `TauCeti.abs_birkhoffSum_sftShift_sub_le`: bounded distortion of Birkhoff sums, for `θ < 1`.
 * `TauCeti.mul_mem_sftLipschitz`: products of Lipschitz functions are Lipschitz.
 * `TauCeti.dense_sftLipschitz`: for `0 < θ` over a finite discrete alphabet, the Lipschitz functions
   are dense in the continuous functions.
@@ -102,8 +102,8 @@ theorem sftLipschitz_mono {θ θ' : ℝ} (h : θ ≤ θ') : sftLipschitz A θ �
 
 end Submodule
 
-/-- Bounded distortion: if `x` and `y` agree on the first `n + m` coordinates, the Birkhoff sums
-over `n` steps of a potential with Lipschitz constant `K` for `d_θ` differ by at most
+/-- Bounded distortion, for `θ < 1`: if `x` and `y` agree on the first `n + m` coordinates, the
+Birkhoff sums over `n` steps of a potential with Lipschitz constant `K` for `d_θ` differ by at most
 `K / (1 - θ) * θ ^ m`. -/
 theorem abs_birkhoffSum_sftShift_sub_le {φ : sftOneSided A → ℝ} {θ K : ℝ} (hθ₁ : θ < 1)
     (hφ : ∀ (m : ℕ) (x y : sftOneSided A), (∀ k < m, x.val k = y.val k) → |φ x - φ y| ≤ K * θ ^ m)
