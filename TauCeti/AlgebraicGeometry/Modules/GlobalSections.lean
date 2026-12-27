@@ -501,6 +501,15 @@ theorem Hom.appIso_hom_algebraMap {Y : Scheme.{u}} [Y.Over (Spec (.of k))]
     algebraMap_eq_baseRingToStructurePresheaf_app]
   exact baseRingToStructurePresheaf_app_comp_appLE_of_isOver_apply k f (f.preimage_image_eq U).ge c
 
+/-- The inverse of the section isomorphism of an open immersion over the base ring preserves
+scalars. -/
+@[simp]
+theorem Hom.appIso_inv_algebraMap {Y : Scheme.{u}} [Y.Over (Spec (.of k))]
+    (f : X ⟶ Y) [IsOpenImmersion f] [f.IsOver (Spec (.of k))]
+    (U : X.Opens) (c : k) :
+    (f.appIso U).inv (algebraMap k Γ(X, U) c) = algebraMap k Γ(Y, f ''ᵁ U) c := by
+  rw [← Hom.appIso_hom_algebraMap f U c, Iso.hom_inv_id_apply]
+
 end SectionsAlgebra
 
 end AlgebraicGeometry.Scheme

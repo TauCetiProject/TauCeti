@@ -55,16 +55,10 @@ def restrictDerivation {M : Y.Modules} (d : M.Derivation R) : (M.restrict f).Der
       -- The scalar map of the algebra structure on sections is `baseRingToStructurePresheaf`.
       let := X.algebraOfOver (k := R)
       let := Y.algebraOfOver (k := R)
-      have h : (f.appIso U.unop).inv ((X.baseRingToStructurePresheaf R).app U r) =
-          (Y.baseRingToStructurePresheaf R).app (op (f ''ᵁ U.unop)) r := by
-        apply_fun (f.appIso U.unop).hom using
-          (f.appIso U.unop).commRingCatIsoToRingEquiv.injective
-        rw [Iso.inv_hom_id_apply]
-        exact (Scheme.Hom.appIso_hom_algebraMap (k := R) f U.unop r).symm
       refine ((Y ↘ Spec (.of R)).relativeRestrictDerivation_d f _ U.unop _).trans ?_
       refine (Y.derivationOverSpecEquiv_symm_apply_d R d _).trans ?_
-      rw [h]
-      exact d.d_app r }
+      exact (congrArg d.d (Scheme.Hom.appIso_inv_algebraMap (k := R) f U.unop r)).trans
+        (d.d_app r) }
 
 /-- The restricted derivation differentiates the corresponding function on the image open. -/
 @[simp]
