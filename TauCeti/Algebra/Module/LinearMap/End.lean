@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Module.Equiv.Basic
 public import Mathlib.Algebra.Module.LinearMap.End
 public import Mathlib.LinearAlgebra.Prod
 import Mathlib.Algebra.Ring.GeomSum
+import TauCeti.Algebra.Ring.Units
 
 /-!
 # Module endomorphisms
@@ -28,6 +29,7 @@ Supplements to `Mathlib.Algebra.Module.LinearMap.End`.
   `1` to a unit.
 * `Module.End.sub_one_bijective_of_pow_sub_one_bijective`: bijectivity of `T ^ n - 1`
   implies bijectivity of `T - 1`.
+* `LinearMap.isUnit_one_sub_comp_comm`: `1 - g ∘ₗ f` is invertible exactly when `1 - f ∘ₗ g` is.
 * `Module.range_toModuleEnd_le_iSup_range_of_mem_span`: an element of the right ideal generated
   by a family `u` acts with image inside the sum of the images of the `u i`;
   `Module.range_toModuleEnd_le_range_of_mem_span_singleton` is the case of the right ideal `e S`.
@@ -72,6 +74,28 @@ theorem isUnit_apply_one (φ : A ≃ₗ[A] A) : IsUnit (φ 1) :=
   (((Module.End.isUnit_iff φ.toLinearMap).2 φ.bijective).map (RingEquiv.moduleEndSelf A).symm).unop
 
 end LinearEquiv
+
+namespace LinearMap
+
+variable {R M N : Type*} [Semiring R] [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
+
+/-- The rectangular Jacobson identity: for linear maps `f : M → N` and `g : N → M`,
+`1 - g ∘ₗ f` is invertible exactly when `1 - f ∘ₗ g` is. This is `TauCeti.isUnit_one_sub_mul_comm`
+in the endomorphism ring of `M × N`. The version for continuous linear maps is
+`ContinuousLinearMap.isUnit_one_sub_comp_comm`. -/
+theorem isUnit_one_sub_comp_comm (f : M →ₗ[R] N) (g : N →ₗ[R] M) :
+    IsUnit (1 - g ∘ₗ f : Module.End R M) ↔ IsUnit (1 - f ∘ₗ g : Module.End R N) := by
+  -- On `M × N`, the product `a * b` is `g ∘ₗ f` on `M` and `0` on `N`, and `b * a` is `0` on `M`
+  -- and `f ∘ₗ g` on `N`.
+  let a : Module.End R (M × N) := inl R M N ∘ₗ g ∘ₗ snd R M N
+  let b : Module.End R (M × N) := inr R M N ∘ₗ f ∘ₗ fst R M N
+  have hab : 1 - a * b = (1 - g ∘ₗ f).prodMap 1 := by ext <;> simp [a, b]
+  have hba : 1 - b * a = prodMap 1 (1 - f ∘ₗ g) := by ext <;> simp [a, b]
+  have h := TauCeti.isUnit_one_sub_mul_comm (a := a) (b := b)
+  rw [hab, hba] at h
+  simpa [Module.End.isUnit_iff, coe_prodMap, Prod.map_bijective, Function.bijective_id] using h
+
+end LinearMap
 
 /-- If subtracting the identity from a power of an endomorphism gives a bijection, then
 subtracting the identity from the endomorphism also gives a bijection. -/
