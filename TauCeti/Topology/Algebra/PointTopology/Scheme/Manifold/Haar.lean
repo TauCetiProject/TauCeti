@@ -91,11 +91,14 @@ theorem mulEquivHaarChar_eq_normalizedAbsoluteValue_det_dualCotangentMap
     (hψ : ∀ x, ψ x = mapMonoidHom (R := K) g x) :
     mulEquivHaarChar ψ =
       (normalizedAbsoluteValue K (LinearMap.det (Derivation.dualCotangentMap φ)) : ℝ≥0) := by
+  -- `groupLieAlgebraEquiv` conjugates the differential of `g` to the dual cotangent map of `φ`
+  have hconj : (groupLieAlgebraEquiv K n H).toLinearMap ∘ₗ
+      ((mapMonoidHom (R := K) g).groupLieAlgebraMap 𝓘(K, Fin n → K) 𝓘(K, Fin n → K)).toLinearMap ∘ₗ
+        (groupLieAlgebraEquiv K n H).symm.toLinearMap = Derivation.dualCotangentMap φ := by
+    ext1 y
+    obtain ⟨v, rfl⟩ := (groupLieAlgebraEquiv K n H).surjective y
+    simpa using groupLieAlgebraEquiv_groupLieAlgebraMap φ g hg v
   rw [mulEquivHaarChar_eq_normalizedAbsoluteValue_det_mapMonoidHom (n := n) g ψ hψ,
-    ← LinearMap.det_conj _ (groupLieAlgebraEquiv K n H)]
-  congr 4
-  ext1 y
-  obtain ⟨v, rfl⟩ := (groupLieAlgebraEquiv K n H).surjective y
-  simpa using groupLieAlgebraEquiv_groupLieAlgebraMap φ g hg v
+    ← LinearMap.det_conj _ (groupLieAlgebraEquiv K n H), hconj]
 
 end TauCeti.SchemePointTopology

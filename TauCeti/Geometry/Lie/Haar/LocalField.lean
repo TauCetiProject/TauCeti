@@ -14,7 +14,7 @@ import TauCeti.Geometry.Lie.TransContinuousLinearEquiv
 import TauCeti.MeasureTheory.Group.ModularCharacter
 import TauCeti.MeasureTheory.Measure.Haar.InnerAutomorphism
 import TauCeti.NumberTheory.LocalField.Haar.LinearEquiv
-import TauCeti.NumberTheory.LocalField.Ultrametric
+import TauCeti.Topology.Algebra.ValuativeRel.Norm
 
 /-!
 # Haar measure of a Lie group over a nonarchimedean local field
@@ -57,11 +57,11 @@ variable {K : Type*} [NontriviallyNormedField K] [ValuativeRel K] [IsNonarchimed
   {E : Type*} [NormedAddCommGroup E] [NormedSpace K E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners K E H}
   {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [Group G] [LieGroup I ω G]
-  [IsTopologicalGroup G] [LocallyCompactSpace G] [MeasurableSpace G] [BorelSpace G]
+  [IsTopologicalGroup G] [LocallyCompactSpace G]
 
 /-- `mulEquivHaarChar_eq_normalizedAbsoluteValue_det` for an ultrametric model space. -/
-private theorem mulEquivHaarChar_eq_of_isUltrametricDist [FiniteDimensional K E]
-    [IsUltrametricDist E] (φ : G ≃ₜ* G) (hφ : ContMDiffAt I I ω φ 1) :
+private theorem mulEquivHaarChar_eq_of_isUltrametricDist [MeasurableSpace G] [BorelSpace G]
+    [FiniteDimensional K E] [IsUltrametricDist E] (φ : G ≃ₜ* G) (hφ : ContMDiffAt I I ω φ 1) :
     mulEquivHaarChar φ = (normalizedAbsoluteValue K (LinearMap.det
       ((φ : G →* G).groupLieAlgebraMap I I : GroupLieAlgebra I G →ₗ[K] GroupLieAlgebra I G)) :
         ℝ≥0) := by
@@ -87,13 +87,13 @@ private theorem mulEquivHaarChar_eq_of_isUltrametricDist [FiniteDimensional K E]
 /-- **An automorphism of a Lie group over a local field scales Haar measure by the determinant of
 its differential.** If the continuous automorphism `φ` is analytic at `1`, then it multiplies
 regular left Haar measures by `|det dφ|_K`, for `dφ` the differential of `φ` at `1`. -/
-theorem mulEquivHaarChar_eq_normalizedAbsoluteValue_det (φ : G ≃ₜ* G)
-    (hφ : ContMDiffAt I I ω φ 1) :
+theorem mulEquivHaarChar_eq_normalizedAbsoluteValue_det [MeasurableSpace G] [BorelSpace G]
+    (φ : G ≃ₜ* G) (hφ : ContMDiffAt I I ω φ 1) :
     mulEquivHaarChar φ = (normalizedAbsoluteValue K (LinearMap.det
       ((φ : G →* G).groupLieAlgebraMap I I : GroupLieAlgebra I G →ₗ[K] GroupLieAlgebra I G)) :
         ℝ≥0) := by
   have := FiniteDimensional.of_locallyCompact_manifold G I
-  have := isUltrametricDist_of_isNonarchimedeanLocalField K
+  have := isUltrametricDist_of_isValuativeTopology K
   -- replace the norm of the model space by a sup norm, which is ultrametric
   let e : E ≃L[K] (Fin (Module.finrank K E) → K) := .ofFinrankEq (by simp)
   rw [← MonoidHom.det_groupLieAlgebraMap_transContinuousLinearEquiv I (φ : G →* G) e]
@@ -108,26 +108,26 @@ theorem modularCharacter_eq_normalizedAbsoluteValue_det_adjoint (g : G) :
     modularCharacter g = (normalizedAbsoluteValue K (LinearMap.det
       (adjointContinuousLinearMap (I := I) g :
         GroupLieAlgebra I G →ₗ[K] GroupLieAlgebra I G)) : ℝ≥0) := by
-  have hconj (h : G) : ⇑(ContinuousAut.conj h) = conjDiffeomorph (I := I) (n := ω) h := by
+  borelize G
+  have hconj (n : ℕ∞ω) [LieGroup I n G] :
+      ⇑(ContinuousAut.conj g) = conjDiffeomorph (I := I) (n := n) g := by
     ext x
     simp
-  rw [← mulEquivHaarChar_conj, mulEquivHaarChar_eq_normalizedAbsoluteValue_det (I := I)]
-  · congr 4
+  -- `Ad g` is by definition the differential of conjugation by `g`
+  have hAd : (ContinuousAut.conj g : G →* G).groupLieAlgebraMap I I =
+      adjointContinuousLinearMap (I := I) g := by
     ext v
     rw [adjointContinuousLinearMap_apply, MonoidHom.groupLieAlgebraMap_apply]
-    have hg : ⇑(ContinuousAut.conj g : G →* G) = conjDiffeomorph (I := I) (n := 1) g := by
-      ext x
-      simp
     -- both sides are values in the model space `E`, to which the tangent spaces unfold
-    exact congrArg (fun f : G → G ↦ (mfderiv I I f 1 : E →L[K] E) v) hg
-  · rw [hconj]
-    exact (conjDiffeomorph (I := I) (n := ω) g).contMDiff.contMDiffAt
+    exact congrArg (fun f : G → G ↦ (mfderiv I I f 1 : E →L[K] E) v) (hconj 1)
+  rw [← mulEquivHaarChar_conj, mulEquivHaarChar_eq_normalizedAbsoluteValue_det (I := I) _
+    (hconj ω ▸ (conjDiffeomorph (I := I) (n := ω) g).contMDiff.contMDiffAt), hAd]
 
 variable (I) in
 /-- **Right translation of a Haar measure** on a Lie group over a local field: for a regular left
 Haar measure `μ`, the image of `μ` under `x ↦ x * g` is `|det Ad g|_K • μ`. -/
-theorem map_mul_right_eq_normalizedAbsoluteValue_det_adjoint_smul (μ : Measure G)
-    [μ.IsHaarMeasure] [μ.Regular] (g : G) :
+theorem map_mul_right_eq_normalizedAbsoluteValue_det_adjoint_smul [MeasurableSpace G]
+    [BorelSpace G] (μ : Measure G) [μ.IsHaarMeasure] [μ.Regular] (g : G) :
     μ.map (· * g) = (normalizedAbsoluteValue K (LinearMap.det
       (adjointContinuousLinearMap (I := I) g :
         GroupLieAlgebra I G →ₗ[K] GroupLieAlgebra I G)) : ℝ≥0) • μ := by
@@ -137,8 +137,8 @@ theorem map_mul_right_eq_normalizedAbsoluteValue_det_adjoint_smul (μ : Measure 
 variable (I) in
 /-- **Unimodularity.** A regular left Haar measure on a Lie group over a local field is right
 invariant if and only if `|det Ad g|_K = 1` for all `g`. -/
-theorem isMulRightInvariant_iff_normalizedAbsoluteValue_det_adjoint_eq_one (μ : Measure G)
-    [μ.IsHaarMeasure] [μ.Regular] :
+theorem isMulRightInvariant_iff_normalizedAbsoluteValue_det_adjoint_eq_one [MeasurableSpace G]
+    [BorelSpace G] (μ : Measure G) [μ.IsHaarMeasure] [μ.Regular] :
     μ.IsMulRightInvariant ↔ ∀ g : G, normalizedAbsoluteValue K (LinearMap.det
       (adjointContinuousLinearMap (I := I) g :
         GroupLieAlgebra I G →ₗ[K] GroupLieAlgebra I G)) = 1 := by

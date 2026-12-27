@@ -60,6 +60,13 @@ namespace TauCeti.SchemePointTopology
 variable {K : Type u} [NontriviallyNormedField K] [CompleteSpace K] {n : ℕ}
   {A : Type u} [CommRing A] [Algebra K A]
 
+omit [CompleteSpace K] in
+/-- An algebra is smooth if its spectrum is. -/
+private theorem algebraSmooth_of_smooth_specAlgebraMap [Smooth (Spec.algebraMap K A)] :
+    Algebra.Smooth K A :=
+  RingHom.smooth_algebraMap.1
+    ((HasRingHomProperty.Spec_iff (P := @Smooth)).1 ‹Smooth (Spec.algebraMap K A)›)
+
 /-- **Étale charts are analytic charts of the space of algebra homomorphisms.** Let `Spec A` be
 smooth over `K`. An étale chart of its manifold of points, read on the space of homomorphisms
 `A →ₐ[K] K`, is an analytic chart. -/
@@ -75,8 +82,7 @@ theorem IsEtaleChart.isAnalyticChart_affineHomeomorph_trans [Smooth (Spec.algebr
     simp
   exists_eventually_eq {x} hx := by
     have hx' : affineHomeomorph (k := K) (R := K) A x ∈ e.source := by simpa using hx
-    have : Algebra.Smooth K A := RingHom.smooth_algebraMap.1
-      ((HasRingHomProperty.Spec_iff (P := @Smooth)).1 ‹Smooth (Spec.algebraMap K A)›)
+    have : Algebra.Smooth K A := algebraSmooth_of_smooth_specAlgebraMap
     -- compare with a chart that is known to be analytic
     obtain ⟨e₀, -, -, hx₀, -, -, -, he₀⟩ := Algebra.Smooth.exists_openPartialHomeomorph_points x
     obtain ⟨J, hJ, a, Φ, hΦ, heΦ⟩ := he₀.exists_eventually_eq hx₀
@@ -106,8 +112,7 @@ noncomputable def tangentSpaceEquiv (hp : Spec.homEquivAlgHom.symm p = x) :
     TangentSpace 𝓘(K, Fin n → K) x ≃ₗ[K]
       Module.Dual K (RingHom.ker (p : A →+* K)).Cotangent :=
   have : Smooth (Spec.algebraMap K A) := SmoothOfRelativeDimension.smooth n _
-  have : Algebra.Smooth K A := RingHom.smooth_algebraMap.1
-    ((HasRingHomProperty.Spec_iff (P := @Smooth)).1 ‹Smooth (Spec.algebraMap K A)›)
+  have : Algebra.Smooth K A := algebraSmooth_of_smooth_specAlgebraMap
   -- the tangent space is the model space `Fin n → K` by definition, read in the preferred chart
   (isEtaleChart_chartAt (n := n) x).isAnalyticChart_affineHomeomorph_trans.tangentEquiv
     (x := p) (by simp [hp])
@@ -121,16 +126,26 @@ theorem tangentSpaceEquiv_kerCotangentMap (hp : Spec.homEquivAlgHom.symm p = x)
       mvfderiv 𝓘(K, Fin n → K)
         (fun y : Points (R := K) (Spec.algebraMap K A) ↦ Spec.homEquivAlgHom y a) x v := by
   have : Smooth (Spec.algebraMap K A) := SmoothOfRelativeDimension.smooth n _
-  have : Algebra.Smooth K A := RingHom.smooth_algebraMap.1
-    ((HasRingHomProperty.Spec_iff (P := @Smooth)).1 ‹Smooth (Spec.algebraMap K A)›)
+  have : Algebra.Smooth K A := algebraSmooth_of_smooth_specAlgebraMap
   have hd := (contMDiff_homEquivAlgHom_apply (n := n) a).mdifferentiable (by simp) x
+  subst hp
+  let e := (affineHomeomorph (k := K) (R := K) A).toOpenPartialHomeomorph.trans
+    (chartAt (Fin n → K) (Spec.homEquivAlgHom.symm p : Points (R := K) (Spec.algebraMap K A)))
+  -- in the preferred chart, the function `a - p a` is the function `a` minus a constant
+  have hsub : (fun w ↦ e.symm w (p.augmentationProjection a : A)) =
+      fun w ↦ writtenInExtChartAt 𝓘(K, Fin n → K) 𝓘(K, K) (Spec.homEquivAlgHom.symm p)
+        (fun y : Points (R := K) (Spec.algebraMap K A) ↦ Spec.homEquivAlgHom y a) w - p a := by
+    funext w
+    simp [e, writtenInExtChartAt]
+  have hbase : e p = extChartAt 𝓘(K, Fin n → K) (Spec.homEquivAlgHom.symm p)
+      (Spec.homEquivAlgHom.symm p : Points (R := K) (Spec.algebraMap K A)) := by
+    simp [e]
   rw [AlgHom.kerCotangentMap_apply, hd.mvfderiv, ModelWithCorners.range_eq_univ, fderivWithin_univ]
   refine (PointTopology.IsAnalyticChart.tangentEquiv_toCotangent
     (E := Fin n → K) _ _ v _).trans ?_
-  subst hp
-  simp [fderiv_sub_const, writtenInExtChartAt, Function.comp_def]
-  -- both sides are the same derivative, on `Fin n → K` and on the tangent space it unfolds from
-  rfl
+  -- the tangent space at the point is the model space `Fin n → K` by definition
+  exact congrArg (fun D : (Fin n → K) →L[K] K ↦ D v)
+    ((congrArg₂ (fderiv K) hsub hbase).trans (fderiv_sub_const _))
 
 /-- For a homomorphism `φ : A →ₐ[K] B`, the derivative of the function `a` on the points of `Spec A`
 along the image of a tangent vector `v` under `Spec φ` is the derivative of `φ a` along `v`. The
