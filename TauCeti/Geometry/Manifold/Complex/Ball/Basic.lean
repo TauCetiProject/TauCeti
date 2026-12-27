@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Basic
+public import Mathlib.Geometry.Manifold.VectorField.LieBracket
 public import Mathlib.Topology.Homotopy.Contractible
 public import TauCeti.Analysis.Normed.Module.Ball.Opens
 public import TauCeti.Geometry.Manifold.Complex.LeviForm
@@ -13,6 +14,8 @@ public import TauCeti.Geometry.Manifold.ContMDiff.Subtype
 public import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Basic
 import Mathlib.Analysis.Normed.Module.Connected
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
+import TauCeti.Geometry.Manifold.VectorField.LieBracket
+import TauCeti.Geometry.Manifold.VectorField.Opens
 
 /-!
 # The open unit ball as a complex manifold
@@ -46,6 +49,9 @@ vectors are vectors of `E`, and the Levi form of a function `u ∘ coe` is that 
   `TauCeti.ComplexUnitBall.mfderiv_comp_coe_apply` are the versions for maps from a normed space
   into the ball and from the ball into a normed space. In particular the differential of the
   inclusion is the identity (`TauCeti.ComplexUnitBall.mfderiv_coe_apply`).
+* `TauCeti.ComplexUnitBall.contMDiff_vectorField_comp_coe`,
+  `TauCeti.ComplexUnitBall.mlieBracket_vectorField_comp_coe`: the restriction of a vector field on
+  `E` to the ball is smooth, and restriction commutes with the Lie bracket.
 * `TauCeti.ComplexUnitBall.contMDiff_map`, `TauCeti.ComplexUnitBall.mfderiv_map_apply`: the map of
   balls induced by a linear isometry `L` is analytic, with differential `L`.
 * `TauCeti.ComplexUnitBall.manifoldLeviForm_comp_coe`: the Levi form of `u ∘ coe` is that of `u`.
@@ -299,6 +305,41 @@ theorem contMDiff_comp_coe {F : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 
     {f : E → F} (hf : ∀ x : E, ‖x‖ < 1 → ContDiffAt 𝕜 n f x) :
     ContMDiff 𝓘(𝕜, E) 𝓘(𝕜, F) n fun x : ComplexUnitBall E ↦ f x := fun x ↦
   (hf x x.norm_coe_lt_one).contMDiffAt.comp x (contMDiff_coe x)
+
+/-- A vector field on `E`, restricted to the open subset `unitBallOpens E`. -/
+private theorem tangentSpaceOpenEquiv_symm_comp (X : E → E) :
+    (fun y : unitBallOpens E ↦ (TauCeti.Manifold.tangentSpaceOpenEquiv (I := 𝓘(𝕜, E)) y).symm
+      (X y : TangentSpace 𝓘(𝕜, E) (y : E))) = fun y : unitBallOpens E ↦ X y :=
+  funext fun y ↦ TauCeti.Manifold.tangentSpaceOpenEquiv_symm_apply (I := 𝓘(𝕜, E)) y _
+
+/-- The restriction to the ball of a vector field on `E` which is `C^n` at the points of the ball is
+`C^n`. -/
+theorem contMDiff_vectorField_comp_coe {n : ℕ∞ω} {X : E → E}
+    (hX : ∀ x : E, ‖x‖ < 1 → ContDiffAt 𝕜 n X x) :
+    ContMDiff 𝓘(𝕜, E) 𝓘(𝕜, E).tangent n fun x : ComplexUnitBall E ↦
+      (⟨x, X x⟩ : TangentBundle 𝓘(𝕜, E) (ComplexUnitBall E)) := fun x ↦
+  -- the ball is the open subset `unitBallOpens E` by definition
+  (TauCeti.Manifold.contMDiffAt_restrictOpen_vectorField (U := unitBallOpens E) (x := x)
+    (X := fun y ↦ (X y : TangentSpace 𝓘(𝕜, E) y))
+    (contMDiffAt_vectorSpace_iff_contDiffAt.2 (hX x x.norm_coe_lt_one))).congr_of_eventuallyEq
+      (.of_forall fun y ↦ congrArg (Bundle.TotalSpace.mk' E y)
+        (congrFun (tangentSpaceOpenEquiv_symm_comp (𝕜 := 𝕜) X) y).symm)
+
+/-- The Lie bracket of the restrictions to the ball of two vector fields on `E` is the restriction
+of their Lie bracket. -/
+theorem mlieBracket_vectorField_comp_coe [CompleteSpace E] {X Y : E → E} {x : ComplexUnitBall E}
+    (hX : ContDiffAt 𝕜 1 X (x : E)) (hY : ContDiffAt 𝕜 1 Y (x : E)) :
+    VectorField.mlieBracket 𝓘(𝕜, E) (fun y : ComplexUnitBall E ↦ X y)
+      (fun y : ComplexUnitBall E ↦ Y y) x = VectorField.lieBracket 𝕜 X Y x := by
+  have h := TauCeti.Manifold.mlieBracket_restrictOpen_vectorField (U := unitBallOpens E) (x := x)
+    (X := fun y ↦ (X y : TangentSpace 𝓘(𝕜, E) y)) (Y := fun y ↦ (Y y : TangentSpace 𝓘(𝕜, E) y))
+    (contMDiffAt_vectorSpace_iff_contDiffAt.2 hX) (contMDiffAt_vectorSpace_iff_contDiffAt.2 hY)
+  -- by definition the ball is the open subset `unitBallOpens E`, and its tangent spaces are `E`
+  exact (congrArg₂ (fun V W ↦ VectorField.mlieBracket 𝓘(𝕜, E) V W x)
+    (tangentSpaceOpenEquiv_symm_comp (𝕜 := 𝕜) X)
+    (tangentSpaceOpenEquiv_symm_comp (𝕜 := 𝕜) Y)).symm.trans
+      ((h.trans (TauCeti.Manifold.tangentSpaceOpenEquiv_symm_apply (I := 𝓘(𝕜, E)) _ _)).trans
+        (congrFun VectorField.mlieBracket_eq_lieBracket (x : E)))
 
 end Manifold
 

@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Complex.Ball.KahlerForm
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Basic
-import TauCeti.Geometry.Manifold.VectorField.LieBracket
+import TauCeti.Analysis.Complex.NegLogOneSubNormSq
 
 /-!
 # The Levi-Civita connection of the complex unit ball
@@ -113,41 +113,14 @@ theorem constantField_sub (v w : E) (x : ComplexUnitBall E) :
     constantField (v - w) x = constantField v x - constantField w x :=
   map_sub _ v w
 
-/-- The differential of the inclusion of the ball in `E`, as the invertible map which the pullback
-of vector fields needs. -/
-private theorem mfderiv_coe_eq (x : ComplexUnitBall E) :
-    mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) (coe : ComplexUnitBall E → E) x =
-      ((tangentSpaceCastModel 𝓘(ℝ, E) x).trans
-        (NormedSpace.fromTangentSpace (x : E)).symm).toContinuousLinearMap := by
-  ext v
-  -- Both identifications of tangent vectors with the model space are the identity.
-  exact mfderiv_coe_apply x v
-
-/-- The constant vector fields on the ball are restrictions of those of `E`. -/
-private theorem mpullback_coe_const (v : E) :
-    VectorField.mpullback 𝓘(ℝ, E) 𝓘(ℝ, E) coe (fun _ : E ↦ v : ∀ y : E, TangentSpace 𝓘(ℝ, E) y) =
-      constantField v := by
-  let A : ∀ y : E, TangentSpace 𝓘(ℝ, E) y := fun _ ↦ v
-  -- Name the dependent field to keep the pullback well typed during rewriting.
-  change VectorField.mpullback 𝓘(ℝ, E) 𝓘(ℝ, E) coe A = constantField v
-  funext x
-  rw [VectorField.mpullback_apply, mfderiv_coe_eq, ContinuousLinearMap.inverse_equiv]
-  -- The two identifications of tangent spaces with `E` are the identity.
-  rfl
-
 /-- Constant vector fields on the ball are smooth. -/
-theorem contMDiff_constantField [CompleteSpace E] (v : E) :
+theorem contMDiff_constantField (v : E) :
     ContMDiff 𝓘(ℝ, E) (𝓘(ℝ, E).prod 𝓘(ℝ, E)) ∞
-      (fun y ↦ (⟨y, constantField v y⟩ : TangentBundle 𝓘(ℝ, E) (ComplexUnitBall E))) := by
-  rw [← mpullback_coe_const]
-  exact ((contMDiff_vectorSpace_iff_contDiff (n := ∞)).2
-    (contDiff_const (c := v))).mpullback_vectorField (contMDiff_coe (n := ∞))
-      (fun x ↦ by
-        rw [mfderiv_coe_eq]
-        exact ContinuousLinearMap.isInvertible_equiv) (by simp)
+      (fun y ↦ (⟨y, constantField v y⟩ : TangentBundle 𝓘(ℝ, E) (ComplexUnitBall E))) :=
+  contMDiff_vectorField_comp_coe (X := fun _ ↦ v) fun _ _ ↦ contDiffAt_const
 
 /-- Constant vector fields on the ball are differentiable. -/
-theorem mdifferentiableAt_constantField [CompleteSpace E] (v : E) (x : ComplexUnitBall E) :
+theorem mdifferentiableAt_constantField (v : E) (x : ComplexUnitBall E) :
     MDifferentiableAt 𝓘(ℝ, E) (𝓘(ℝ, E).prod 𝓘(ℝ, E))
       (fun y ↦ (⟨y, constantField v y⟩ : TangentBundle 𝓘(ℝ, E) (ComplexUnitBall E))) x :=
   (contMDiff_constantField v x).mdifferentiableAt (by simp)
@@ -156,16 +129,9 @@ theorem mdifferentiableAt_constantField [CompleteSpace E] (v : E) (x : ComplexUn
 @[simp]
 theorem mlieBracket_constantField [CompleteSpace E] (u v : E) (x : ComplexUnitBall E) :
     mlieBracket 𝓘(ℝ, E) (constantField u) (constantField v) x = 0 := by
-  rw [← mpullback_coe_const, ← mpullback_coe_const]
-  have h := mpullback_mlieBracket (I := 𝓘(ℝ, E)) (I' := 𝓘(ℝ, E)) (f := coe)
-    (V := fun _ : E ↦ u) (W := fun _ : E ↦ v)
-    (((contMDiffAt_vectorSpace_iff_contDiffAt (n := 1)).2
-      contDiffAt_const).mdifferentiableAt one_ne_zero)
-    (((contMDiffAt_vectorSpace_iff_contDiffAt (n := 1)).2
-      contDiffAt_const).mdifferentiableAt one_ne_zero)
-    (contMDiff_coe (n := 2) x) (by simp)
-  rw [← h]
-  simp only [VectorField.mpullback, mlieBracket_const_model_space, map_zero]
+  have h : lieBracket ℝ (fun _ : E ↦ u) (fun _ ↦ v) (x : E) = 0 := by simp [lieBracket_eq]
+  -- `constantField v x` is `v`, as `tangentSpaceCastModel` is the identity of the model space.
+  exact (mlieBracket_vectorField_comp_coe contDiffAt_const contDiffAt_const).trans h
 
 /-- The derivative along a constant vector field of the restriction to the ball of a function on
 `E`. -/
@@ -178,25 +144,6 @@ theorem mvfderiv_comp_coe_constantField {F : Type*} [NormedAddCommGroup F] [Norm
 end ConstantField
 
 /-! ### The connection -/
-
-/-- The derivative of `(1 - ‖x‖²)⁻¹`, as a complex-valued function, in the direction `u` is
-`(⟪x, u⟫ + ⟪u, x⟫) / (1 - ‖x‖²)²`. -/
-theorem exists_hasFDerivAt_inv_one_sub_norm_sq (x : ComplexUnitBall E) :
-    ∃ L : E →L[ℝ] ℂ, HasFDerivAt (fun y : E ↦ (1 - ‖y‖ ^ 2 : ℂ)⁻¹) L (x : E) ∧
-      ∀ u, L u = (inner ℂ (x : E) u + inner ℂ u (x : E)) * (1 - ‖(x : E)‖ ^ 2 : ℂ)⁻¹ ^ 2 := by
-  have hn (y : E) : (inner ℂ y y : ℂ) = (‖y‖ : ℂ) ^ 2 := inner_self_eq_norm_sq_to_K y
-  have h0 : (1 - inner ℂ (x : E) (x : E) : ℂ) ≠ 0 := by
-    rw [hn]
-    exact_mod_cast x.one_sub_norm_sq_pos.ne'
-  have h := (hasFDerivAt_inv' (𝕜 := ℝ) h0).comp (x : E)
-    (((hasFDerivAt_id (𝕜 := ℝ) (x : E)).inner ℂ (hasFDerivAt_id (𝕜 := ℝ) (x : E))).const_sub 1)
-  refine ⟨_, h.congr_of_eventuallyEq (.of_forall fun y ↦ ?_), fun u ↦ ?_⟩
-  · simp only [Function.comp_apply, id_eq, hn]
-  · simp only [id_eq, hn, ContinuousLinearMap.comp_apply, neg_apply,
-      ContinuousLinearMap.mulLeftRight_apply, fderivInnerCLM_apply, ContinuousLinearMap.prod_apply,
-      ContinuousLinearMap.id_apply]
-    generalize (1 - (‖(x : E)‖ : ℂ) ^ 2)⁻¹ = c
-    ring
 
 variable [FiniteDimensional ℂ E]
 
@@ -240,12 +187,14 @@ private theorem exists_hasFDerivAt_levi (x : ComplexUnitBall E) (v w : E) :
           (1 - ‖(x : E)‖ ^ 2 : ℂ)⁻¹ ^ 2 +
         2 * inner ℂ v (x : E) * inner ℂ (x : E) w * (inner ℂ (x : E) u + inner ℂ u (x : E)) *
           (1 - ‖(x : E)‖ ^ 2 : ℂ)⁻¹ ^ 3 := by
-  obtain ⟨L, hL, hLu⟩ := exists_hasFDerivAt_inv_one_sub_norm_sq x
+  have hL := hasFDerivAt_inv_one_sub_norm_sq x.one_sub_norm_sq_pos.ne'
   refine ⟨_, (hL.const_mul (inner ℂ v w)).add
     ((((hasFDerivAt_const v (x : E)).inner ℂ (hasFDerivAt_id (𝕜 := ℝ) (x : E))).mul
       ((hasFDerivAt_id (𝕜 := ℝ) (x : E)).inner ℂ (hasFDerivAt_const w (x : E)))).mul
         (hL.pow 2)), fun u ↦ ?_⟩
-  simp only [hLu, id_eq, add_apply, smul_apply, ContinuousLinearMap.comp_apply,
+  simp only [id_eq, add_apply, smul_apply, ContinuousLinearMap.comp_apply,
+    ContinuousLinearMap.coe_restrictScalars', innerSL_apply_apply, ofRealCLM_apply, reCLM_apply,
+    re_eq_add_conj, inner_conj_symm,
     fderivInnerCLM_apply, ContinuousLinearMap.prod_apply, ContinuousLinearMap.id_apply, zero_apply,
     inner_zero_left, inner_zero_right, Pi.mul_apply, smul_eq_mul, nsmul_eq_mul]
   generalize (1 - (‖(x : E)‖ : ℂ) ^ 2)⁻¹ = c
@@ -313,6 +262,7 @@ private theorem smul_constantField_eq (a : E → ℂ) (w : E) :
   nth_rw 1 [← re_add_im (a y)]
   rw [add_smul, mul_smul, coe_smul, coe_smul]
 
+omit [FiniteDimensional ℂ E] in
 /-- A constant vector field multiplied by a differentiable complex-valued function is
 differentiable. -/
 theorem mdifferentiableAt_smul_constantField {a : E → ℂ} {L : E →L[ℝ] ℂ} {x : ComplexUnitBall E}

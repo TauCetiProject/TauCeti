@@ -11,6 +11,8 @@ public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvatu
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Ricci
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Scalar.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Sectional.Basic
+import TauCeti.Analysis.Complex.NegLogOneSubNormSq
+import TauCeti.Analysis.InnerProductSpace.Projection.OrthogonalVector
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Polarization
 
 /-!
@@ -31,9 +33,10 @@ and draws the following consequences.
   on which `ω` vanishes; and it lies in `[-2, -1/2]`.
 * The Ricci tensor is `-(n + 1) g`, so the metric is Kähler–Einstein, and the scalar curvature is
   `-2 n (n + 1)`.
-* The Ricci form `Ric(i u, v)` is `-i∂∂bar log det h`, where `h` is the matrix of the metric in an
-  orthonormal basis of `E`. This interprets the determinant identity
-  `TauCeti.ComplexUnitBall.ddbarSmoothForm_neg_log_det` as a statement about curvature.
+* The Ricci form `Ric(i u, v)` is `-i∂∂bar log det h`, where `h` is the matrix of the Levi form of
+  the Kähler potential in an orthonormal basis of `E`, so that `g = 2 Re h`. This interprets the
+  determinant identity `TauCeti.ComplexUnitBall.ddbarSmoothForm_neg_log_det` as a statement about
+  curvature.
 
 The curvature convention is `R(X, Y)Z = ∇_X ∇_Y Z - ∇_Y ∇_X Z - ∇_[X, Y] Z`, and the curvature is
 that of Mathlib's Levi-Civita connection.
@@ -89,10 +92,10 @@ private theorem exists_hasFDerivAt_coeff (x : ComplexUnitBall E) (v : E) :
       ∀ u, L u = (1 - ‖(x : E)‖ ^ 2 : ℂ)⁻¹ * inner ℂ u v +
         (inner ℂ (x : E) u + inner ℂ u (x : E)) * (1 - ‖(x : E)‖ ^ 2 : ℂ)⁻¹ ^ 2 *
           inner ℂ (x : E) v := by
-  obtain ⟨L, hL, hLu⟩ := exists_hasFDerivAt_inv_one_sub_norm_sq x
+  have hL := hasFDerivAt_inv_one_sub_norm_sq x.one_sub_norm_sq_pos.ne'
   refine ⟨_, hL.mul ((hasFDerivAt_id (𝕜 := ℝ) (x : E)).inner ℂ (hasFDerivAt_const v (x : E))),
     fun u ↦ ?_⟩
-  simp [hLu]
+  simp [re_eq_add_conj]
   ring
 
 /-- The second covariant derivative `∇_u ∇_v w` of constant vector fields. -/
@@ -244,18 +247,12 @@ theorem exists_sectionalCurvature_eq_neg_half (hE : 2 ≤ Module.finrank ℂ E) 
         -(1 / 2) := by
   classical
   -- Take `v ≠ 0` orthogonal to `u` and `i u`.
-  have hW : (Submodule.span ℝ
-      (({u, J x u} : Finset (TangentSpace 𝓘(ℝ, E) x)) : Set (TangentSpace 𝓘(ℝ, E) x)))ᗮ ≠ ⊥ := by
-    rw [ne_eq, Submodule.orthogonal_eq_bot_iff]
-    intro h
-    have hle : Module.finrank ℝ (Submodule.span ℝ
-        (({u, J x u} : Finset (TangentSpace 𝓘(ℝ, E) x)) : Set (TangentSpace 𝓘(ℝ, E) x))) ≤ 2 :=
-      (finrank_span_finset_le_card _).trans Finset.card_le_two
-    rw [h, finrank_top, TauCeti.finrank_tangentSpace, finrank_real_of_complex] at hle
-    omega
-  obtain ⟨v, hv, hv0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hW
-  have huv : ⟪u, v⟫_ℝ = 0 := hv u (Submodule.subset_span (by simp))
-  have hJuv : ⟪J x u, v⟫_ℝ = 0 := hv (J x u) (Submodule.subset_span (by simp))
+  obtain ⟨v, hv0, hv⟩ := exists_ne_zero_forall_inner_eq_zero_of_card_lt_finrank (𝕜 := ℝ) {u, J x u}
+    (Finset.card_le_two.trans_lt (by
+      rw [TauCeti.finrank_tangentSpace, finrank_real_of_complex]
+      omega))
+  have huv : ⟪u, v⟫_ℝ = 0 := hv u (by simp)
+  have hJuv : ⟪J x u, v⟫_ℝ = 0 := hv (J x u) (by simp)
   have hli : LinearIndependent ℝ ![u, v] :=
     linearIndependent_of_ne_zero_of_inner_eq_zero (by simp [Fin.forall_fin_two, hu, hv0]) <| by
       simp [Pairwise, Fin.forall_fin_two, huv, real_inner_comm u v]
@@ -281,6 +278,7 @@ theorem sectionalCurvature_ofComplexManifold (x : ComplexUnitBall E) {v : Tangen
 /-! ### Ricci and scalar curvature -/
 
 /-- **The Ricci tensor of the complex unit ball is `-(n + 1) g`**, where `n = dim_ℂ E`. -/
+@[simp 1100]
 theorem ricciTensor_eq (x : ComplexUnitBall E) (u v : TangentSpace 𝓘(ℝ, E) x) :
     (∇).ricciTensor x u v = -(Module.finrank ℂ E + 1) * ⟪u, v⟫_ℝ := by
   rw [← ricci_curvatureFourTensor, curvatureFourTensor_eq_smul_fubiniStudy, map_smul,

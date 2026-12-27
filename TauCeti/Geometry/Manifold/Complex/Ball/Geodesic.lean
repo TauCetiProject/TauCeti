@@ -7,29 +7,23 @@ module
 
 public import TauCeti.Geometry.Manifold.Complex.Ball.Distance
 public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Exponential
-import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Biholomorphism
-import TauCeti.Analysis.SpecialFunctions.Hyperbolic
 import TauCeti.Geometry.Manifold.Complex.Ball.Curvature
 import TauCeti.Geometry.Manifold.Riemannian.Covering.CartanHadamard
 import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Completeness
-import TauCeti.Geometry.Manifold.Riemannian.Geodesic.ConstantSpeed
+import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Length
 import TauCeti.Geometry.Manifold.Riemannian.Geodesic.MetricSegment
 import TauCeti.Geometry.Manifold.Riemannian.Isometry.Exponential
 import TauCeti.Geometry.Manifold.Riemannian.Isometry.Tangent.Basic
 
 /-!
-# Geodesics and holomorphic isometries of the complex unit ball
+# Geodesics of the complex unit ball
 
 Let `B` be the open unit ball of `EuclideanSpace ℂ q` with the complex hyperbolic metric. This file
 determines its geodesics. Those through the origin are the radial lines, so the exponential map at
-the origin is `w ↦ (tanh ‖w‖ / ‖w‖) • w`, for the Euclidean norm `‖w‖`. By transitivity of `U(1, q)`
-every geodesic is minimizing. Since the sectional curvature is negative, the Cartan–Hadamard theorem
-says that the exponential map is a bijection at every point, so any two points are joined by a
-unique geodesic.
-
-It also shows that the holomorphic isometries of `B` are the maps of the elements of `U(1, q)`: a
-holomorphic isometry is a biholomorphism, and the biholomorphisms of the ball are known
-(`TauCeti.Matrix.indefiniteUnitaryGroup.exists_eqOn_ballMap_of_invOn`).
+the origin is `w ↦ (tanh ‖w‖ / ‖w‖) • w`, for the Euclidean norm `‖w‖`. Since the sectional
+curvature is negative, the Cartan–Hadamard theorem says that every geodesic is minimizing and that
+the exponential map is a bijection at every point, so any two points are joined by a unique
+geodesic.
 
 ## Main results
 
@@ -44,10 +38,6 @@ holomorphic isometry is a biholomorphism, and the biholomorphisms of the ball ar
   `TauCeti.ComplexUnitBall.dist_eq_of_isGeodesicCurve`: every geodesic is minimizing.
 * `TauCeti.ComplexUnitBall.exists_eq_smul_radialLine`: every unit speed geodesic is the translate
   of a radial line by an element of `U(1, q)`.
-* `TauCeti.ComplexUnitBall.exists_unitaryToIsom_eq_iff`: **the holomorphic isometries of the ball
-  are the maps of the elements of `U(1, q)`**, and by
-  `TauCeti.ComplexUnitBall.unitaryToIsom_eq_unitaryToIsom_iff` the element is determined up to a
-  unit scalar. So `PU(1, q)` is the group of holomorphic isometries.
 
 ## References
 
@@ -121,21 +111,6 @@ theorem coe_riemannianExp_zero (w : 𝔼) :
   rw [smul_inv_smul₀ hn] at h
   rw [h, coe_radialLine, mul_div_cancel_left₀ _ (by positivity), smul_smul, div_eq_mul_inv]
 
-/-- The Euclidean norm of the exponential of `w` at the origin is `tanh` of that of `w`. -/
-private theorem norm_coe_riemannianExp_zero (w : TangentSpace 𝓘(ℝ, 𝔼) (0 : 𝔹)) :
-    ‖(riemannianExp 𝓘(ℝ, 𝔼) 𝔹 0 w : 𝔼)‖ =
-      Real.tanh ‖tangentSpaceCastModel 𝓘(ℝ, 𝔼) (0 : 𝔹) w‖ := by
-  -- `w` is the vector `u` of `𝔼`: `tangentSpaceCastModel` is the identity of `𝔼` by definition.
-  have hw : (riemannianExp 𝓘(ℝ, 𝔼) 𝔹 0 w : 𝔼) = _ :=
-    coe_riemannianExp_zero (tangentSpaceCastModel 𝓘(ℝ, 𝔼) (0 : 𝔹) w)
-  rw [hw]
-  set u : 𝔼 := tangentSpaceCastModel 𝓘(ℝ, 𝔼) (0 : 𝔹) w
-  rcases eq_or_ne u 0 with hu | hu
-  · simp [hu]
-  · rw [norm_smul, norm_div, norm_norm,
-      Real.norm_of_nonneg (Real.tanh_nonneg_iff.2 (norm_nonneg u)),
-      div_mul_cancel₀ _ (norm_ne_zero_iff.2 hu)]
-
 /-! ### Geodesics through an arbitrary point -/
 
 /-- The exponential map at `g • 0` is that at the origin, moved by `g`. -/
@@ -160,12 +135,15 @@ theorem bijective_riemannianExp (x : 𝔹) : Function.Bijective (riemannianExp �
 @[simp]
 theorem dist_riemannianExp (x : 𝔹) (w : TangentSpace 𝓘(ℝ, 𝔼) x) :
     dist x (riemannianExp 𝓘(ℝ, 𝔼) 𝔹 x w) = ‖w‖ := by
-  classical
-  obtain ⟨g, rfl⟩ := exists_unitaryToIsom_zero_eq x
-  obtain ⟨w, rfl⟩ := (unitaryToIsom g).mfderiv_surjective 0 w
-  rw [(unitaryToIsom g).norm_mfderiv, riemannianExp_smul_zero, unitaryToIsom_apply, dist_smul,
-    ComplexUnitBall.dist_zero_left, norm_tangentSpace_zero, norm_coe_riemannianExp_zero,
-    Real.artanh_tanh]
+  have hJ := (isGeodesicallyCompleteAt x).geodesicInterval_eq_univ w
+  have hγ := (isGeodesicCurveOnFrom_riemannianExp_smul x w).isGeodesicCurveOn
+  have h := cartanHadamard_pathELength_eq_edist_of_le
+    (fun x _ _ h ↦ (sectionalCurvature_le_neg_half x h).trans (by norm_num)) hγ
+    (hJ ▸ subset_univ _) zero_le_one
+  rw [pathELength_riemannianExp_smul_of_mem_geodesicInterval (hJ ▸ mem_univ _) (hJ ▸ mem_univ _),
+    zero_smul, one_smul, riemannianExp_zero] at h
+  rw [dist_edist, ← h]
+  simp
 
 /-- **Every geodesic of the ball is minimizing**: the distance of two of its points is the speed
 times the difference of the parameters. -/
@@ -205,107 +183,5 @@ theorem exists_eq_smul_radialLine [DecidableEq q] {γ : ℝ → 𝔹}
     exact h
   obtain ⟨g, v, h⟩ := key (γ 0) _ h1
   exact ⟨g, v, fun s ↦ by rw [← h, hγ.eq_riemannianExp_sub_smul 0 s, sub_zero]⟩
-
-/-! ### Holomorphic isometries -/
-
-section Holomorphic
-
-variable [DecidableEq q]
-
-/-- Two elements of `U(1, q)` give the same isometry of the ball iff they differ by a unit scalar,
-that is, iff they have the same class in `PU(1, q)`. -/
-theorem unitaryToIsom_eq_unitaryToIsom_iff {g h : Matrix.indefiniteUnitaryGroup (Fin 1) q ℂ} :
-    unitaryToIsom g = unitaryToIsom h ↔
-      (g : Matrix.ProjectiveIndefiniteUnitaryGroup (Fin 1) q ℂ) = h := by
-  rw [← Matrix.indefiniteUnitaryGroup.eqOn_ballMap_ball_iff]
-  refine ⟨fun H w hw ↦ ?_, fun H ↦ RiemannianIsometry.ext fun x ↦ ext ?_⟩
-  · have h := congrArg coe (DFunLike.congr_fun H (mk w (mem_ball_zero_iff.1 hw)))
-    simpa using h
-  · simpa using H (mem_ball_zero_iff.2 x.norm_coe_lt_one)
-
-/-- A map of the ball to itself, read in `𝔼`; its value off the ball is not used. -/
-private def extend (f : 𝔹 → 𝔹) (y : 𝔼) : 𝔼 :=
-  f ((chartAt 𝔼 (0 : 𝔹)).symm y)
-
-omit [DecidableEq q] in
-private theorem extend_coe (f : 𝔹 → 𝔹) (x : 𝔹) : extend f (x : 𝔼) = f x := by
-  rw [extend, chartAt_symm_coe]
-
-omit [DecidableEq q] in
-private theorem differentiableAt_extend {f : 𝔹 → 𝔹} {x : 𝔹}
-    (hf : MDifferentiableAt 𝓘(ℂ, 𝔼) 𝓘(ℂ, 𝔼) f x) : DifferentiableAt ℂ (extend f) x := by
-  have hsymm : MDifferentiableAt 𝓘(ℂ, 𝔼) 𝓘(ℂ, 𝔼) (chartAt 𝔼 (0 : 𝔹)).symm (x : 𝔼) :=
-    mdifferentiableAt_atlas_symm (chart_mem_atlas 𝔼 (0 : 𝔹))
-      (by rw [chartAt_target]; exact mem_ball_zero_iff.2 x.norm_coe_lt_one)
-  rw [← chartAt_symm_coe 0 x] at hf
-  exact (((contMDiff_coe (𝕜 := ℂ) (n := 1) _).mdifferentiableAt one_ne_zero).comp _
-    (hf.comp _ hsymm)).differentiableAt
-
-omit [DecidableEq q] in
-/-- The inverse of a holomorphic isometry is holomorphic, since its real differentials are inverse
-to complex linear maps. -/
-private theorem differentiableAt_extend_symm {Φ : Isom 𝓘(ℝ, 𝔼) 𝔹}
-    (hΦ : MDifferentiable 𝓘(ℂ, 𝔼) 𝓘(ℂ, 𝔼) Φ) (y : 𝔹) :
-    DifferentiableAt ℂ (extend Φ.symm) y := by
-  obtain ⟨x, rfl⟩ := Φ.toDiffeomorph.surjective y
-  have hx : Φ.symm (Φ x) = x := Φ.symm_apply_apply x
-  have hL := (differentiableAt_extend (hΦ x)).hasFDerivAt
-  set L := fderiv ℂ (extend Φ) (x : 𝔼)
-  -- `L` is the differential of the isometry `Φ`, so it is injective.
-  have hinj : Function.Injective L := fun v w hvw ↦ Φ.mfderiv_injective x <| by
-    have h (u : 𝔼) : mfderiv 𝓘(ℝ, 𝔼) 𝓘(ℝ, 𝔼) Φ x u = L u :=
-      mfderiv_apply (hL.restrictScalars ℝ) (fun y ↦ (extend_coe Φ y).symm) u
-    exact (h v).trans (hvw.trans (h w).symm)
-  let e : 𝔼 ≃L[ℂ] 𝔼 :=
-    (LinearEquiv.ofInjectiveEndo (L : 𝔼 →ₗ[ℂ] 𝔼) hinj).toContinuousLinearEquiv
-  have he : HasFDerivAt (extend Φ) (e : 𝔼 →L[ℂ] 𝔼) (extend Φ.symm (Φ x : 𝔼)) := by
-    rw [extend_coe, hx]
-    exact hL.congr_fderiv (by ext v : 1; simp [e])
-  have hball : Metric.ball (0 : 𝔼) 1 ∈ 𝓝 (Φ x : 𝔼) :=
-    Metric.isOpen_ball.mem_nhds (mem_ball_zero_iff.2 (Φ x).norm_coe_lt_one)
-  refine (HasFDerivAt.of_local_left_inverse ?_ he ?_).differentiableAt
-  · -- The inverse is smooth over `ℝ`, hence continuous.
-    have hsymm : ContinuousAt (chartAt 𝔼 (0 : 𝔹)).symm (Φ x : 𝔼) :=
-      (chartAt 𝔼 (0 : 𝔹)).continuousAt_symm
-        (by rw [chartAt_target]; exact mem_ball_zero_iff.2 (Φ x).norm_coe_lt_one)
-    exact (continuous_coe.comp Φ.symm.toDiffeomorph.continuous).continuousAt.comp hsymm
-  · filter_upwards [hball] with y hy
-    obtain ⟨z, rfl⟩ : ∃ z : 𝔹, (z : 𝔼) = y := ⟨mk y (mem_ball_zero_iff.1 hy), coe_mk _ _⟩
-    rw [extend_coe, extend_coe, Φ.apply_symm_apply]
-
-/-- **The holomorphic isometries of the ball are the maps of the elements of `U(1, q)`.** Together
-with `TauCeti.ComplexUnitBall.unitaryToIsom_eq_unitaryToIsom_iff` this identifies the group of
-holomorphic isometries of the complex hyperbolic metric with `PU(1, q)`. -/
-theorem exists_unitaryToIsom_eq_iff (Φ : Isom 𝓘(ℝ, 𝔼) 𝔹) :
-    (∃ g : Matrix.indefiniteUnitaryGroup (Fin 1) q ℂ, unitaryToIsom g = Φ) ↔
-      MDifferentiable 𝓘(ℂ, 𝔼) 𝓘(ℂ, 𝔼) Φ := by
-  constructor
-  · rintro ⟨g, rfl⟩
-    rw [show ⇑(unitaryToIsom g) = (g • · : 𝔹 → 𝔹) from funext (unitaryToIsom_apply g)]
-    exact (contMDiff_const_smul (n := 1) g).mdifferentiable one_ne_zero
-  · intro hΦ
-    have hlift {y : 𝔼} (hy : y ∈ Metric.ball (0 : 𝔼) 1) : ∃ z : 𝔹, (z : 𝔼) = y :=
-      ⟨mk y (mem_ball_zero_iff.1 hy), coe_mk _ _⟩
-    have hmaps (f : 𝔹 → 𝔹) : MapsTo (extend f) (Metric.ball 0 1) (Metric.ball 0 1) :=
-      fun y _ ↦ mem_ball_zero_iff.2 (norm_coe_lt_one _)
-    obtain ⟨g, hg⟩ := Matrix.indefiniteUnitaryGroup.exists_eqOn_ballMap_of_invOn
-      (f := extend Φ) (f' := extend Φ.symm)
-      (fun y hy ↦ by
-        obtain ⟨z, rfl⟩ := hlift hy
-        exact (differentiableAt_extend (hΦ z)).differentiableWithinAt)
-      (fun y hy ↦ by
-        obtain ⟨z, rfl⟩ := hlift hy
-        exact (differentiableAt_extend_symm hΦ z).differentiableWithinAt)
-      (hmaps _) (hmaps _)
-      ⟨fun y hy ↦ by
-        obtain ⟨z, rfl⟩ := hlift hy
-        rw [extend_coe, extend_coe, Φ.symm_apply_apply], fun y hy ↦ by
-        obtain ⟨z, rfl⟩ := hlift hy
-        rw [extend_coe, extend_coe, Φ.apply_symm_apply]⟩
-    refine ⟨g, RiemannianIsometry.ext fun x ↦ ext ?_⟩
-    rw [unitaryToIsom_apply, coe_smul, ← extend_coe Φ x]
-    exact (hg (mem_ball_zero_iff.2 x.norm_coe_lt_one)).symm
-
-end Holomorphic
 
 end TauCeti.ComplexUnitBall
