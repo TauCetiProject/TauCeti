@@ -1,0 +1,90 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Algebra.Category.ModuleCat.Algebra
+public import TauCeti.Algebra.Category.ModuleCat.Smooth.Pretorsion.Basic
+public import TauCeti.Algebra.Module.JointWeightSpace
+import TauCeti.Algebra.Algebra.Tower
+import TauCeti.Algebra.Category.ModuleCat.Colimits
+
+/-!
+# The category of nilpotent weight modules
+
+Let `A` be an algebra over a commutative ring `R`, with a family `t : τ → A` of elements, a family
+`χ : X → τ → R` of weights, and sequences `e j : ℕ → A`. This file considers the class of
+`A`-modules that are nilpotent weight modules (`TauCeti.IsNilpotentWeightModule`): they are the sum
+of their weight spaces, and every vector is killed by `e j n` for all large `n`, for each `j`.
+
+This class is closed under quotients and all colimits. If the weights are separated by units, it is
+also closed under submodules, so it is a hereditary pretorsion class
+(`CategoryTheory.ObjectProperty.IsHereditaryPretorsionClass`). Then it is an abelian category with
+enough injectives, and every `A`-module has a largest submodule in the class.
+
+## Main definitions
+
+* `TauCeti.nilpotentWeightModules t χ e`: the class of nilpotent weight modules.
+
+## Main results
+
+* `TauCeti.isHereditaryPretorsionClass_nilpotentWeightModules`: it is a hereditary pretorsion class
+  if the weights are separated by units.
+-/
+
+public section
+
+open CategoryTheory
+
+namespace TauCeti
+
+universe v
+
+variable {R A : Type*} [CommRing R] [Ring A] [Algebra R A] {τ X σ : Type*}
+
+attribute [local instance] ModuleCat.moduleOfAlgebra ModuleCat.isScalarTower_moduleOfAlgebra
+
+/-- The class of `A`-modules that are nilpotent weight modules for the elements `t a`, the weights
+`χ μ` and the sequences `e j`. -/
+def nilpotentWeightModules (t : τ → A) (χ : X → τ → R) (e : σ → ℕ → A) :
+    ObjectProperty (ModuleCat.{v} A) :=
+  fun M => IsNilpotentWeightModule t χ e M
+
+variable {t : τ → A} {χ : X → τ → R} {e : σ → ℕ → A}
+
+/-- The class can be tested with any action of `R` on `M` that is compatible with the action of
+`A`. -/
+theorem nilpotentWeightModules_iff {M : ModuleCat.{v} A} [i : Module R M]
+    [h : IsScalarTower R A M] :
+    nilpotentWeightModules t χ e M ↔ IsNilpotentWeightModule t χ e M := by
+  obtain rfl : ModuleCat.moduleOfAlgebra R M = i :=
+    Module.ext_of_isScalarTower (S := A) _ _ (ModuleCat.isScalarTower_moduleOfAlgebra R M) h
+  exact Iff.rfl
+
+/-- Nilpotent weight modules are closed under quotients. -/
+instance : (nilpotentWeightModules.{v} t χ e).IsClosedUnderQuotients where
+  prop_of_epi f _ hM := nilpotentWeightModules_iff.2
+    ((nilpotentWeightModules_iff.1 hM).of_surjective f.hom ((ModuleCat.epi_iff_surjective f).1 ‹_›))
+
+/-- Nilpotent weight modules are closed under colimits of any shape. -/
+instance (J : Type*) [Category* J] :
+    (nilpotentWeightModules.{v} t χ e).IsClosedUnderColimitsOfShape J where
+  colimitsOfShape_le := by
+    rintro _ ⟨p⟩
+    exact nilpotentWeightModules_iff.2 (.of_iSup_range_eq_top
+      (fun j => nilpotentWeightModules_iff.1 (p.prop_diag_obj j)) (fun j => (p.ι.app j).hom)
+      (ModuleCat.iSup_range_eq_top_of_isColimit p.isColimit))
+
+/-- **The nilpotent weight modules form a hereditary pretorsion class**, if the weights are
+separated by units. -/
+theorem isHereditaryPretorsionClass_nilpotentWeightModules
+    (hχ : Pairwise fun μ ν => ∃ a, IsUnit (χ μ a - χ ν a)) :
+    (nilpotentWeightModules.{v} t χ e).IsHereditaryPretorsionClass where
+  prop_of_mono f _ hM := nilpotentWeightModules_iff.2
+    ((nilpotentWeightModules_iff.1 hM).of_injective hχ f.hom
+      ((ModuleCat.mono_iff_injective f).1 ‹_›))
+  isClosedUnderCoproducts _ := inferInstance
+
+end TauCeti

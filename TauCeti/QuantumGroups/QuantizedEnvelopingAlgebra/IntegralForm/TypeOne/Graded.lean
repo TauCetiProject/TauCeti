@@ -66,21 +66,8 @@ theorem exists_toralBinomial_eigenvalue_ne (R : Type*) [CommRing R] [Nontrivial 
     ∃ (y : Y) (c : ℤ) (n : ℕ),
       algebraMap ℤ[T;T⁻¹] R (signedLaurentQuantumBinomial (D.pairing μ y + c) n) ≠
         algebraMap ℤ[T;T⁻¹] R (signedLaurentQuantumBinomial (D.pairing ν y + c) n) := by
-  obtain ⟨y, hy⟩ : ∃ y, D.pairing μ y < D.pairing ν y := by
-    obtain ⟨y, hy⟩ : ∃ y, D.pairing μ y ≠ D.pairing ν y := by
-      by_contra! hall
-      exact h ((LinearMap.IsPerfPair.bijective_left D.pairing).injective (LinearMap.ext hall))
-    rcases lt_or_gt_of_ne hy with hlt | hlt
-    · exact ⟨y, hlt⟩
-    · exact ⟨-y, by simpa only [map_neg] using neg_lt_neg hlt⟩
-  -- Shift by `-⟨μ, y⟩` and take `n = ⟨ν, y⟩ - ⟨μ, y⟩`: the two eigenvalues are `0` and `1`.
-  obtain ⟨d, hd⟩ : ∃ d : ℕ, D.pairing ν y + -D.pairing μ y = ((d + 1 : ℕ) : ℤ) :=
-    ⟨(D.pairing ν y - D.pairing μ y - 1).toNat, by omega⟩
-  refine ⟨y, -D.pairing μ y, d + 1, ?_⟩
-  rw [add_neg_cancel, hd, ← Nat.cast_zero, signedLaurentQuantumBinomial_natCast,
-    signedLaurentQuantumBinomial_natCast, laurentQuantumBinomial_zero_succ,
-    laurentQuantumBinomial_self, map_zero, map_one]
-  exact zero_ne_one
+  obtain ⟨y, c, n, hu⟩ := exists_isUnit_toralBinomial_value_sub D R h
+  exact ⟨y, c, n, sub_ne_zero.mp hu.ne_zero⟩
 
 omit [DecidableEq ι] in
 variable (D) in

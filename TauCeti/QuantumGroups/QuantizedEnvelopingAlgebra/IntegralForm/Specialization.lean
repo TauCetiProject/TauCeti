@@ -42,6 +42,8 @@ before they are specialized.
   `Fᵢ^(n)` and `Eᵢ^(n)`.
 * `specializedToralValue_eq_laurentEval`, `specializedToralValue_eq`: `specializedToralValue` in
   terms of the image `q` of `v`, over a commutative ring and over a field.
+* `pairwise_exists_isUnit_specializedToralValue_sub`: the values at two different weights differ by
+  a unit of `R` at some toral generator.
 * `isGenericQuantumParameter_laurentParameter_pow_symmetrizer`: `vᵢ` is generic in every field into
   which `A` embeds.
 * `one_tmul_eq_sum_smul`: a linear relation over `A` between elements of `U_A`, checked in `U_v`,
@@ -530,6 +532,35 @@ theorem specializedToralValue_eq (K : Type*) [Field K] [Algebra ℤ[T;T⁻¹] K]
   rw [specializedToralValue_eq_laurentEval D K μ
     ((laurentParameter_def K).symm.trans (val_laurentParameterUnit K).symm)]
   simp only [Units.val_zpow_eq_zpow_val, val_laurentParameterUnit]
+
+/-- For weights `μ ≠ ν` the values at `μ` and `ν` of some toral binomial `[K_y; c choose n]` differ
+by a unit of `R`. -/
+theorem exists_isUnit_toralBinomial_value_sub {μ ν : X} (h : μ ≠ ν) :
+    ∃ (y : Y) (c : ℤ) (n : ℕ),
+      IsUnit (algebraMap ℤ[T;T⁻¹] R (signedLaurentQuantumBinomial (D.pairing μ y + c) n) -
+        algebraMap ℤ[T;T⁻¹] R (signedLaurentQuantumBinomial (D.pairing ν y + c) n)) := by
+  obtain ⟨y, hy⟩ : ∃ y, D.pairing μ y < D.pairing ν y := by
+    obtain ⟨y, hy⟩ : ∃ y, D.pairing μ y ≠ D.pairing ν y := by
+      by_contra! hall
+      exact h ((LinearMap.IsPerfPair.bijective_left D.pairing).injective (LinearMap.ext hall))
+    rcases lt_or_gt_of_ne hy with hlt | hlt
+    · exact ⟨y, hlt⟩
+    · exact ⟨-y, by simpa only [map_neg] using neg_lt_neg hlt⟩
+  -- Shift by `-⟨μ, y⟩` and take `n = ⟨ν, y⟩ - ⟨μ, y⟩`: the two values are `0` and `1`.
+  obtain ⟨d, hd⟩ : ∃ d : ℕ, D.pairing ν y + -D.pairing μ y = ((d + 1 : ℕ) : ℤ) :=
+    ⟨(D.pairing ν y - D.pairing μ y - 1).toNat, by omega⟩
+  refine ⟨y, -D.pairing μ y, d + 1, ?_⟩
+  rw [add_neg_cancel, hd, ← Nat.cast_zero, signedLaurentQuantumBinomial_natCast,
+    signedLaurentQuantumBinomial_natCast, laurentQuantumBinomial_zero_succ,
+    laurentQuantumBinomial_self, map_zero, map_one, zero_sub]
+  exact isUnit_one.neg
+
+/-- Different weights are separated by a unit of `R` at some toral generator. -/
+theorem pairwise_exists_isUnit_specializedToralValue_sub : Pairwise fun μ ν : X =>
+    ∃ a : ToralIndex ι Y, IsUnit (specializedToralValue D R μ a - specializedToralValue D R ν a) :=
+  fun _ _ h =>
+    let ⟨y, c, n, hu⟩ := exists_isUnit_toralBinomial_value_sub D R h
+    ⟨.inr (.inl (y, c, n)), by simpa only [specializedToralValue_inr_inl] using hu⟩
 
 end ToralValue
 
