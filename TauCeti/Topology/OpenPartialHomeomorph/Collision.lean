@@ -12,10 +12,10 @@ public import Mathlib.Topology.Order.LocalExtr
 /-!
 # Inverse radii at a minimal collision
 
-Two distinct preimages minimizing the maximum of their norms have equal norms when they admit
-open partial homeomorphism branches. The maximum of the inverse-branch norms has a local
-minimum at their common image. Minimality is an explicit hypothesis; these results do not
-assert existence of a minimizing collision.
+Two preimages with a common image, whose maximum norm is minimal among collisions, have equal norms
+when they admit open partial homeomorphism branches. If they are distinct, the maximum of the
+inverse-branch norms has a local minimum at their common image. Minimality is an explicit
+hypothesis; these results do not assert existence of a minimizing collision.
 
 The target needs only a topology. The equal-radius argument uses a real normed space, while
 the local-minimum result only uses its normed additive group structure. These are the local
