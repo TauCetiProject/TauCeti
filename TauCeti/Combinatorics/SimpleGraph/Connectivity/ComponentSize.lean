@@ -17,9 +17,14 @@ infinite. It is constant on each component, and positive when the component is f
 component is finite, a set of vertices reachable from `v` bounds it from below; a finite set
 containing `v` and closed under adjacency bounds it from above.
 
+On a finite vertex type, `G.maxComponentSize` is the largest component size, the number of
+vertices of a largest connected component; it is `0` on the empty vertex type.
+
 ## Main definitions
 
 * `SimpleGraph.componentSize`: the number of vertices of the connected component of a vertex.
+* `SimpleGraph.maxComponentSize`: the number of vertices of a largest connected component of a
+  graph on a finite vertex type.
 
 ## Main results
 
@@ -30,6 +35,10 @@ containing `v` and closed under adjacency bounds it from above.
 * `SimpleGraph.card_le_componentSize`, `SimpleGraph.componentSize_le_card`: a bound below by a set
   of reachable vertices, when the component is finite; a bound above by a finite set closed under
   adjacency.
+* `SimpleGraph.lt_maxComponentSize_iff`: the largest component has more than `k` vertices exactly
+  when the component of some vertex does.
+* `SimpleGraph.maxComponentSize_le_card`: the largest component has at most as many vertices as
+  the graph.
 -/
 
 public section
@@ -84,5 +93,49 @@ theorem componentSize_le_card {v : V} {s : Finset V} (hv : v ∈ s)
   rw [componentSize_eq_ncard, ← Set.ncard_coe_finset]
   exact Set.ncard_le_ncard (fun w hw ↦ Reachable.imp_of_adj (p := (· ∈ s))
     (fun a b hab ha ↦ hs a ha b hab) hw hv) s.finite_toSet
+
+/-! ### The largest component -/
+
+section MaxComponentSize
+
+variable [Fintype V]
+
+variable (G) in
+/-- The number of vertices of a largest connected component of a graph on a finite vertex type,
+the largest component size of a vertex; it is `0` when there is no vertex. -/
+noncomputable def maxComponentSize : ℕ :=
+  univ.sup G.componentSize
+
+variable (G) in
+/-- The component of every vertex has at most `G.maxComponentSize` vertices. -/
+theorem componentSize_le_maxComponentSize (v : V) : G.componentSize v ≤ G.maxComponentSize :=
+  le_sup (mem_univ v)
+
+/-- The largest component has at most `k` vertices exactly when the component of every vertex
+does. -/
+theorem maxComponentSize_le_iff {k : ℕ} :
+    G.maxComponentSize ≤ k ↔ ∀ v, G.componentSize v ≤ k := by
+  simp [maxComponentSize]
+
+/-- The largest component has more than `k` vertices exactly when the component of some vertex
+does. -/
+theorem lt_maxComponentSize_iff {k : ℕ} :
+    k < G.maxComponentSize ↔ ∃ v, k < G.componentSize v := by
+  simp [maxComponentSize, Finset.lt_sup_iff]
+
+variable (G) in
+/-- On a nonempty finite vertex type the largest component size is attained by a vertex. -/
+theorem exists_componentSize_eq_maxComponentSize [Nonempty V] :
+    ∃ v, G.componentSize v = G.maxComponentSize := by
+  obtain ⟨v, -, hv⟩ := exists_mem_eq_sup univ univ_nonempty G.componentSize
+  exact ⟨v, hv.symm⟩
+
+variable (G) in
+/-- The largest component has at most as many vertices as the graph. -/
+theorem maxComponentSize_le_card : G.maxComponentSize ≤ Fintype.card V :=
+  maxComponentSize_le_iff.2 fun v ↦
+    card_univ (α := V) ▸ G.componentSize_le_card (mem_univ v) fun _ _ _ _ ↦ mem_univ _
+
+end MaxComponentSize
 
 end SimpleGraph
