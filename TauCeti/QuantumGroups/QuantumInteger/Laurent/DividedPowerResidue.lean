@@ -168,10 +168,13 @@ theorem dividedPowerComponent_eq_zero (hg : ∀ n, M ≤ n → g n = 0) {c : ℤ
 
 /-- The component of `F^(r) g` at `c + r` with `c = -w-a-1`, as a sum over an arbitrary range that
 contains all the nonzero terms. -/
-private theorem dividedPowerComponent_eq_sum (hg : ∀ n, M ≤ n → g n = 0) {c : ℤ} {a r L : ℕ}
-    (hc : w + c = -((a : ℤ) + 1)) (hr : M + w ≤ r) (hL : M ≤ c + L) :
-    dividedPowerComponent F g w c r = (-1 : ℤ[T;T⁻¹]) ^ r • ∑ s ∈ range L,
-      ((-1) ^ s * signedLaurentQuantumBinomial ((a + r : ℕ) - s) a) • F s (g (c + s)) := by
+private theorem dividedPowerComponent_eq_sum (hg : ∀ n, M ≤ n → g n = 0) {a r L : ℕ}
+    (hr : M + w ≤ r) (hL : M ≤ -w - a - 1 + L) :
+    dividedPowerComponent F g w (-w - a - 1) r = (-1 : ℤ[T;T⁻¹]) ^ r • ∑ s ∈ range L,
+      ((-1) ^ s * signedLaurentQuantumBinomial ((a + r : ℕ) - s) a) •
+        F s (g (-w - a - 1 + s)) := by
+  obtain ⟨c, hc⟩ : ∃ c : ℤ, c = -w - a - 1 := ⟨_, rfl⟩
+  rw [← hc] at hL ⊢
   -- `[-(a+1) choose r-s] = (-1)^(r-s) [a+r-s choose a]` for `s ≤ r`, and the right-hand side is
   -- `0` for `r < s ≤ a + r`.
   have h (s : ℕ) (hs : L ≤ s) :
@@ -188,8 +191,8 @@ private theorem dividedPowerComponent_eq_sum (hg : ∀ n, M ≤ n → g n = 0) {
     eventually_constant_sum h' (le_max_right L (r + 1)), dividedPowerComponent_def, smul_sum]
   refine sum_congr rfl fun s hs => ?_
   obtain ⟨t, rfl⟩ := Nat.exists_eq_add_of_le (Nat.lt_succ_iff.mp (mem_range.mp hs))
-  rw [hc, signedLaurentQuantumBinomial_neg_succ, smul_smul, Nat.add_sub_cancel_left,
-    show ((a + (s + t) : ℕ) - s : ℤ) = (a + t : ℕ) by push_cast; ring,
+  rw [show w + c = -((a : ℤ) + 1) by omega, signedLaurentQuantumBinomial_neg_succ, smul_smul,
+    Nat.add_sub_cancel_left, show ((a + (s + t) : ℕ) - s : ℤ) = (a + t : ℕ) by push_cast; ring,
     signedLaurentQuantumBinomial_natCast, ← laurentQuantumBinomial_symm (Nat.le_add_left t a),
     Nat.add_sub_cancel]
   congr 1
@@ -201,12 +204,15 @@ variable (hF : ∀ i j, F i * F j = laurentQuantumBinomial (i + j) i • F (i + 
 
 include hF
 
-/-- `∑_s (-1)^s v^(s e) [s choose i] F_s g_(c+s)` is `Fᵢ` of a residue, up to a unit. -/
+/-- `∑_s (-1)^s v^(s (-w-c-i-1)) [s choose i] F_s g_(c+s)` is `Fᵢ` of a residue, up to a unit. -/
 private theorem sum_laurentQuantumBinomial_smul (hg : ∀ n, M ≤ n → g n = 0) {c : ℤ} {i L : ℕ}
-    (hL : M ≤ c + L) {e : ℤ} (he : e = -w - (c + i) - 1) :
-    ∑ s ∈ range L, ((-1) ^ s * T (s * e) * laurentQuantumBinomial s i : ℤ[T;T⁻¹]) •
-        F s (g (c + s)) =
-      ((-1) ^ i * T (i * e) : ℤ[T;T⁻¹]) • F i (loweringResidue F g w M (c + i)) := by
+    (hL : M ≤ c + L) :
+    ∑ s ∈ range L, ((-1) ^ s * T (s * (-w - (c + i) - 1)) * laurentQuantumBinomial s i :
+        ℤ[T;T⁻¹]) • F s (g (c + s)) =
+      ((-1) ^ i * T (i * (-w - (c + i) - 1)) : ℤ[T;T⁻¹]) •
+        F i (loweringResidue F g w M (c + i)) := by
+  obtain ⟨e, he⟩ : ∃ e : ℤ, e = -w - (c + i) - 1 := ⟨_, rfl⟩
+  rw [← he]
   have h0 (s : ℕ) (hs : M ≤ c + s) :
       ((-1) ^ s * T (s * e) * laurentQuantumBinomial s i : ℤ[T;T⁻¹]) • F s (g (c + s)) = 0 := by
     rw [hg _ hs, map_zero, smul_zero]
@@ -225,16 +231,16 @@ private theorem sum_laurentQuantumBinomial_smul (hg : ∀ n, M ≤ n → g n = 0
     ring
   · rw [laurentQuantumBinomial_eq_zero_of_lt (mem_range.mp hs), mul_zero, zero_smul]
 
-/-- For large `r` and `c = -w-a-1`, the component of `F^(r) g` at `c + r` is
+/-- For large `r`, `a ≥ 0` and `c = -w-a-1`, the component of `F^(r) g` at `c + r` is
 `(-1)^r ∑_{i ≤ a} v^(i (a + r - i + 1)) [a + r - i choose a - i] Fᵢ ρ_(c+i)`, where `ρ` denotes the
 residues of `g`. -/
-theorem dividedPowerComponent_eq_sum_loweringResidue (hg : ∀ n, M ≤ n → g n = 0) {c : ℤ} {a r : ℕ}
-    (hc : w + c = -((a : ℤ) + 1)) (hr : M + w ≤ r) :
-    dividedPowerComponent F g w c r = (-1 : ℤ[T;T⁻¹]) ^ r • ∑ i ∈ range (a + 1),
+theorem dividedPowerComponent_eq_sum_loweringResidue (hg : ∀ n, M ≤ n → g n = 0) {a r : ℕ}
+    (hr : M + w ≤ r) :
+    dividedPowerComponent F g w (-w - a - 1) r = (-1 : ℤ[T;T⁻¹]) ^ r • ∑ i ∈ range (a + 1),
       (T (i * (a + r - i + 1)) * laurentQuantumBinomial (a + r - i) (a - i) : ℤ[T;T⁻¹]) •
-        F i (loweringResidue F g w M (c + i)) := by
-  have hL : M ≤ c + (M - c).toNat := by omega
-  rw [dividedPowerComponent_eq_sum hg hc hr hL]
+        F i (loweringResidue F g w M (-w - a - 1 + i)) := by
+  have hL : M ≤ -w - a - 1 + (M + w + a + 1).toNat := by omega
+  rw [dividedPowerComponent_eq_sum hg hr hL]
   congr 1
   conv_lhs =>
     enter [2, s]
@@ -245,7 +251,8 @@ theorem dividedPowerComponent_eq_sum_loweringResidue (hg : ∀ n, M ≤ n → g 
   have hi := Nat.lt_succ_iff.mp (mem_range.mp hi)
   have key := congrArg (((-1) ^ i * T (i * ((a + r : ℕ) - a + 1)) *
     laurentQuantumBinomial (a + r - i) (a - i) : ℤ[T;T⁻¹]) • ·)
-    (sum_laurentQuantumBinomial_smul (w := w) (c := c) (i := i) (e := a - i) hF hg hL (by omega))
+    (sum_laurentQuantumBinomial_smul (w := w) (i := i) hF hg hL)
+  rw [show -w - (-w - a - 1 + i) - 1 = (a - i : ℤ) by ring] at key
   simp only [smul_sum, smul_smul] at key
   refine (sum_congr rfl fun s _ => ?_).trans (key.trans ?_)
   · rw [show ((a + r : ℕ) - i : ℤ) = (a + r - i : ℕ) by omega,
@@ -276,28 +283,30 @@ theorem forall_loweringResidue_eq_zero_iff (hg : ∀ n, M ≤ n → g n = 0) :
       ∃ r₀ : ℕ, ∀ r, r₀ ≤ r → ∀ c, dividedPowerComponent F g w c r = 0 := by
   refine ⟨fun h => ⟨(M + w).toNat, fun r hr c => ?_⟩, fun ⟨r₀, h⟩ => ?_⟩
   · rcases lt_or_ge (w + c) 0 with hc | hc
-    · obtain ⟨a, ha⟩ : ∃ a : ℕ, w + c = -((a : ℤ) + 1) := ⟨(-(w + c) - 1).toNat, by omega⟩
-      rw [dividedPowerComponent_eq_sum_loweringResidue hF hg ha (by omega),
+    · obtain ⟨a, rfl⟩ : ∃ a : ℕ, c = -w - a - 1 := ⟨(-w - c - 1).toNat, by omega⟩
+      rw [dividedPowerComponent_eq_sum_loweringResidue hF hg (by omega),
         sum_eq_zero fun i hi => ?_, smul_zero]
       have hi := mem_range.mp hi
       rw [h _ (by omega), map_zero, smul_zero]
     · exact dividedPowerComponent_eq_zero hg hc (by omega)
-  · have key (a : ℕ) : ∀ c, w + c = -((a : ℤ) + 1) → loweringResidue F g w M c = 0 := by
+  · have key (a : ℕ) : loweringResidue F g w M (-w - a - 1) = 0 := by
       induction a using Nat.strong_induction_on with
       | _ a ih =>
-      intro c hc
       refine eq_zero_of_algebraMap_laurentQuantumBinomial_smul_eq_zero (S := ℤ[T;T⁻¹]) a
         (n₀ := a + r₀ + (M + w).toNat) fun n hn => ?_
       rw [Algebra.algebraMap_self_apply]
       obtain ⟨r, rfl⟩ := Nat.exists_eq_add_of_le (show a ≤ n by omega)
-      have hr := dividedPowerComponent_eq_sum_loweringResidue hF hg hc (r := r) (by omega)
+      have hr := dividedPowerComponent_eq_sum_loweringResidue hF hg (w := w) (a := a) (r := r)
+        (by omega)
       rw [h r (by omega), sum_range_succ', sum_eq_zero fun i hi => ?_, zero_add] at hr
       · have hr := congrArg ((-1 : ℤ[T;T⁻¹]) ^ r • ·) hr
         simpa [smul_smul, ← mul_assoc, ← mul_pow, apply_zero_loweringResidue hF] using hr.symm
       · have hi := mem_range.mp hi
-        rw [ih (a - (i + 1)) (by omega) (c + (i + 1 : ℕ)) (by omega), map_zero, smul_zero]
+        rw [show -w - a - 1 + (i + 1 : ℕ) = -w - (a - (i + 1) : ℕ) - 1 by omega,
+          ih (a - (i + 1)) (by omega), map_zero, smul_zero]
     intro c hc
-    exact key (-(w + c) - 1).toNat c (by omega)
+    rw [show c = -w - (-w - c - 1).toNat - 1 by omega]
+    exact key _
 
 end Kernel
 
@@ -308,14 +317,15 @@ section Surjective
 variable {Q : Type*} [AddCommGroup Q] [Module ℤ[T;T⁻¹] Q] {F : ℕ → Module.End ℤ[T;T⁻¹] N}
   {x : ℕ → Q →ₗ[ℤ[T;T⁻¹]] N}
 
-/-- The residue at `c₀ + k` of the family `g_(c₀+n) = x_n(l_n)`, multiplied by `u^k` for the unit
-`u = -v^(-w-(c₀+k)-1)`, is the image under `x_k` of `∑_n u^n [n choose k] l_n`. -/
+/-- The residue at `c₀ + k` of the family `g_(c₀+n) = x_n(l_n)`, multiplied by `u^k`, where `u` is
+the unit `-v^(-w-(c₀+k)-1)`, is the image under `x_k` of `∑_n u^n [n choose k] l_n`. -/
 private theorem pow_smul_loweringResidue_eq_apply
     (hx : ∀ s n q, F s (x n q) = laurentQuantumBinomial n s • x (n - s) q) {w c₀ : ℤ}
     {l : ℕ →₀ Q} {g : ℤ → N} (hg : ∀ n : ℕ, g (c₀ + n) = x n (l n)) {L : ℕ}
-    (hL : l.support ⊆ range L) (k : ℕ) {u : ℤ[T;T⁻¹]} (hu : u = -T (-w - (c₀ + k) - 1)) :
-    u ^ k • loweringResidue F g w (c₀ + L) (c₀ + k) =
-      x k (l.sum fun n q => (u ^ n * laurentQuantumBinomial n k) • q) := by
+    (hL : l.support ⊆ range L) (k : ℕ) :
+    (-T (-w - (c₀ + k) - 1) : ℤ[T;T⁻¹]) ^ k • loweringResidue F g w (c₀ + L) (c₀ + k) =
+      x k (l.sum fun n q =>
+        ((-T (-w - (c₀ + k) - 1)) ^ n * laurentQuantumBinomial n k : ℤ[T;T⁻¹]) • q) := by
   rw [Finsupp.sum_of_support_subset l (hL.trans (range_mono (show L ≤ k + (L - k) by omega))) _
       (fun _ _ => smul_zero _), sum_range_add, sum_eq_zero fun n hn => ?_, zero_add, map_sum,
     loweringResidue_def, show (c₀ + L - (c₀ + k)).toNat = L - k by omega, smul_sum]
@@ -324,7 +334,7 @@ private theorem pow_smul_loweringResidue_eq_apply
       map_smul, ← laurentQuantumBinomial_symm (Nat.le_add_left s k), Nat.add_sub_cancel, smul_smul,
       smul_smul]
     congr 1
-    rw [pow_add, hu, neg_pow (T _ : ℤ[T;T⁻¹]) s, T_pow]
+    rw [pow_add, neg_pow (T _ : ℤ[T;T⁻¹]) s, T_pow]
   · rw [laurentQuantumBinomial_eq_zero_of_lt (mem_range.1 hn), mul_zero, zero_smul]
 
 /-- Let `Q` be a module and `x₀, x₁, …` linear maps `Q → N` with `F_s x_n = [n choose s] x_(n-s)`.
@@ -361,7 +371,7 @@ theorem exists_loweringResidue_eq
   · rw [hg]
     exact LinearMap.mem_range_self _ _
   · refine ((hu k).pow k).smul_left_cancel.1 ?_
-    rw [pow_smul_loweringResidue_eq_apply hx hg hL k rfl, ← ha k hk, ← map_smul, ← hl k (by omega)]
+    rw [pow_smul_loweringResidue_eq_apply hx hg hL, ← ha k hk, ← map_smul, ← hl k (by omega)]
     rfl
 
 end Surjective
