@@ -190,12 +190,12 @@ private theorem sum_hilbertSchmidtInner_hom_eq (cov : _root_.CovariantDerivative
     Finset.sum_sub_distrib] at h
   rw [Finset.sum_comm (f := fun i j ↦ ⟪η x ![b i, b j], covT.hom cov α x (b j) (b i)⟫)] at h
   simp only [ContinuousLinearMap.hilbertSchmidtInner_eq_sum _ _ b,
-    SmoothBundleForm.toBilinearSection_apply_apply]
+    SmoothBundleForm.toBilinearSection_apply_apply, SmoothBundleForm.coe_ofContMDiffSection]
   have h' : ∑ j, ∑ i, ⟪η x ![b i, b j], covT.hom cov α x (b j) (b i)⟫ =
       -∑ i, ∑ j, ⟪η x ![b i, b j], covT.hom cov α x (b i) (b j)⟫ := by
     simp only [← Finset.sum_neg_distrib, ← inner_neg_left, ← (η x).apply_vecCons_swap]
   rw [h'] at h
-  simpa using (by linarith : _ = valuedFormInner (TangentSpace I x) (V x) 2 (η x) _)
+  linarith
 
 variable [I.Boundaryless] [SigmaCompactSpace M] [MeasurableSpace M] [BorelSpace M]
 

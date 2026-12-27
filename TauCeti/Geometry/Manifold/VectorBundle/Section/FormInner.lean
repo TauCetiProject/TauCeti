@@ -80,9 +80,8 @@ theorem continuous_valuedFormInner_two [T2Space M] [ContMDiffVectorBundle ∞ F 
     (φ x) (ψ x)
   simp only [hilbertSchmidtRiemannianMetric_inner,
     ContinuousLinearMap.hilbertSchmidtInner_eq_sum _ _ (stdOrthonormalBasis ℝ (TangentSpace I x)),
-    SmoothBundleForm.toBilinearSection_apply_apply, SmoothBundleForm.coe_ofContMDiffSection,
-    ← h]
-  ring
+    SmoothBundleForm.toBilinearSection_apply_apply, SmoothBundleForm.coe_ofContMDiffSection]
+  linear_combination -h / 2
 
 variable [MeasurableSpace M] [OpensMeasurableSpace M] {μ : Measure M} [IsFiniteMeasureOnCompacts μ]
   [μ.IsOpenPosMeasure]

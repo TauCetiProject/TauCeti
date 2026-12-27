@@ -52,7 +52,7 @@ is the bracket. So `∇_X (β Y) - ∇_Y (β X) - β [X, Y]` is the class of
 * `TauCeti.AssociatedBundle.adTensorialFormsEquivAdjointBundleForms_adCurvature_add_apply`: the
   curvature of `A + b` on the base.
 * `TauCeti.AssociatedBundle.smoothExteriorCovDeriv_add_wedgeOneSection_eq`:
-  `d_∇ α + ½ [α ∧ α] = F_{A + b} - F_A` for smooth sections on the base.
+  `d_A η + ½ [η ∧ η] = F_{A + η} - F_A` for smooth sections on the base.
 
 ## References
 
@@ -289,16 +289,10 @@ theorem degreeOneEquiv_symm_adTensorialOneFormsEquivSection (b : adTensorialForm
 
 section Curvature
 
--- The norm on the model fibre `Hom(Hom(E, F), Hom(Hom(E, F), Λ² E* ⊗ F))` of quadratic terms.
+-- The norm on the model fibre `Hom(Hom(E, F), Hom(Hom(E, F), Λ² E* ⊗ F))` of quadratic terms, and
+-- the continuity of addition needed for the module structure on such fibrewise bilinear maps.
 attribute [local instance] SmoothBundleForm.normedAddCommGroupOneFormToTwoForm
-  SmoothBundleForm.normedSpaceOneFormToTwoForm
-
-/-- Addition of continuous linear maps is continuous. This shortcut is needed for the module
-structure on fibrewise bilinear maps, the search for which otherwise exceeds its limit. -/
-local instance continuousAddContinuousLinearMapAssociatedExterior {V W : Type*} [AddCommGroup V]
-    [Module ℝ V] [TopologicalSpace V] [AddCommGroup W] [Module ℝ W] [TopologicalSpace W]
-    [IsTopologicalAddGroup W] : ContinuousAdd (V →L[ℝ] W) :=
-  IsTopologicalAddGroup.toContinuousAdd
+  SmoothBundleForm.normedSpaceOneFormToTwoForm SmoothBundleForm.continuousAddContinuousLinearMap
 
 /-- **The curvature of `A + η` relative to that of `A`**: `d_A η + ½ [η ∧ η] = F_{A + η} - F_A`, as
 smooth `ad(P)`-valued two-forms on the base. -/

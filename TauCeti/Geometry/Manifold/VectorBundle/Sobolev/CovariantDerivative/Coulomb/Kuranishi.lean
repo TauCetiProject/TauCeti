@@ -65,16 +65,10 @@ open scoped ContDiff Manifold
 
 namespace CovariantDerivative
 
--- The norm on the model fibre `Hom(Hom(E, F), Hom(Hom(E, F), Λ² E* ⊗ F))` of quadratic terms.
+-- The norm on the model fibre `Hom(Hom(E, F), Hom(Hom(E, F), Λ² E* ⊗ F))` of quadratic terms, and
+-- the continuity of addition needed for the module structure on such fibrewise bilinear maps.
 attribute [local instance] SmoothBundleForm.normedAddCommGroupOneFormToTwoForm
-  SmoothBundleForm.normedSpaceOneFormToTwoForm
-
-/-- Addition of continuous linear maps is continuous. This shortcut is needed for the module
-structure on fibrewise bilinear maps, the search for which otherwise exceeds its limit. -/
-local instance continuousAddContinuousLinearMapKuranishi {V W : Type*} [AddCommGroup V] [Module ℝ V]
-    [TopologicalSpace V] [AddCommGroup W] [Module ℝ W] [TopologicalSpace W]
-    [IsTopologicalAddGroup W] : ContinuousAdd (V →L[ℝ] W) :=
-  IsTopologicalAddGroup.toContinuousAdd
+  SmoothBundleForm.normedSpaceOneFormToTwoForm SmoothBundleForm.continuousAddContinuousLinearMap
 
 /-! ### The thickening -/
 
@@ -99,9 +93,10 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
 
 /-- **The thickening in the Coulomb slice** of the solutions of `d_∇ α + Q (α, α) = 0`: the smooth
 `V`-valued one-forms `α` with `∇* α = 0` which solve only the projected equation
-`d_∇* (d_∇ α + Q (α, α)) = 0`. Near `0` it is parametrized by the finite-dimensional space of
-harmonic one-forms, see `IsMetricCompatible.exists_openPartialHomeomorph_preimage_harmonicOneForms`.
--/
+`d_∇* (d_∇ α + Q (α, α)) = 0`. For a flat metric connection `∇` on a compact Riemannian manifold,
+with `covT` the Levi-Civita connection, it is near `0` parametrized by the finite-dimensional space
+of harmonic one-forms, see
+`IsMetricCompatible.exists_openPartialHomeomorph_preimage_harmonicOneForms`. -/
 def kuranishiThickening : Set Cₛ^∞⟮I; E →L[ℝ] F, fun x : M ↦ TangentSpace I x →L[ℝ] V x⟯ :=
   {α | cov.smoothFormalAdjoint covT α = 0 ∧ cov.smoothExteriorCodifferential covT
     (cov.smoothExteriorCovDeriv α + (Q.clmApply α).clmApply α) = 0}

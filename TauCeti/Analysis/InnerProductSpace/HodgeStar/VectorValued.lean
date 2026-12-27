@@ -9,6 +9,7 @@ public import TauCeti.Analysis.InnerProductSpace.Trace.Basic
 public import TauCeti.Analysis.InnerProductSpace.Comass
 public import TauCeti.Analysis.InnerProductSpace.HodgeStar.AlternatingForm
 public import TauCeti.Analysis.InnerProductSpace.HilbertSchmidt.Bilinear
+import TauCeti.LinearAlgebra.ExteriorPower.Square
 import TauCeti.Order.Hom.PowersetCard
 
 /-!
@@ -208,20 +209,14 @@ theorem two_mul_vectorFormInner_two_eq_sum {ι : Type*} [Fintype ι] (B : Linear
       ∑ i, ∑ j, B (F (ιMulti ℝ 2 ![b i, b j])) (G (ιMulti ℝ 2 ![b i, b j])) := by
   classical
   let _ : LinearOrder ι := LinearOrder.lift' _ (Fintype.equivFin ι).injective
-  have hswap (u v : E) : ιMulti ℝ 2 ![u, v] = -ιMulti ℝ 2 ![v, u] := by
-    simpa using (ιMulti ℝ 2 : E [⋀^Fin 2]→ₗ[ℝ] ⋀[ℝ]^2 E).map_swap ![v, u] (i := 0) (j := 1)
-      (by decide)
-  have hdiag (u : E) : ιMulti ℝ 2 ![u, u] = 0 :=
-    (ιMulti ℝ 2 : E [⋀^Fin 2]→ₗ[ℝ] ⋀[ℝ]^2 E).map_eq_zero_of_eq ![u, u] (i := 0) (j := 1) rfl
-      (by decide)
   rw [powersetCard.sum_sum_eq_two_nsmul_sum_of_symm_of_diag_eq_zero _
       (fun i j ↦ by
-        rw [hswap (b i), map_neg, map_neg, map_neg, LinearMap.neg_apply, map_neg, neg_neg])
-      (fun i ↦ by simp [hdiag]),
+        rw [ιMulti_two_swap (b j) (b i), map_neg, map_neg, map_neg, LinearMap.neg_apply,
+          map_neg, neg_neg])
+      (fun i ↦ by simp),
     vectorFormInner_eq_sum_powersetCard b, nsmul_eq_mul, Nat.cast_ofNat]
-  refine congrArg _ (Finset.sum_congr rfl fun s _ ↦ ?_)
-  have hb (e : Fin 2 → ι) : b ∘ e = ![b (e 0), b (e 1)] := (FinVec.etaExpand_eq _).symm
-  rw [hb]
+  exact congrArg _ (Finset.sum_congr rfl fun s _ ↦ by
+    simp only [Function.comp_def, ιMulti_two_comp])
 
 /-- The pairing of `T ∘ F` and `T ∘ G` for a linear map `T : V → W` is the pairing of `F` and `G`
 for the pulled-back form `B (T ·) (T ·)`. In particular a linear map preserving the bilinear forms
