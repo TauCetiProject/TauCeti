@@ -32,13 +32,13 @@ public section
 
 open CategoryTheory
 
-universe u
+universe u v
 
 namespace FDRep
 
 open TauCeti
 
-variable {k G : Type u} [Field k] [Group G] {N : Subgroup G} [N.Normal]
+variable {k : Type u} {G : Type v} [Field k] [Group G] {N : Subgroup G} [N.Normal]
 
 /-- Inducing from the inertia group preserves occurrence of the chosen normal-subgroup
 constituent.  This is the "lies over" half of the forward map in the Clifford correspondence. -/
@@ -46,11 +46,6 @@ theorem liesOver_indFDRep_of_inertia (V : FDRep k N) [(inertia V).FiniteIndex]
     (U : FDRep k (inertia V))
     (h : U.LiesOver (Subgroup.inclusion (le_inertia V)) V) :
     (indFDRep U).LiesOver N.subtype V := by
-  have hInd := h.indFDRep
-  have hcomp : (inertia V).subtype.comp (Subgroup.inclusion (le_inertia V)) = N.subtype := by
-    ext
-    rfl
-  rw [hcomp] at hInd
-  exact hInd
+  simpa only [Subgroup.subtype_comp_inclusion] using h.indFDRep
 
 end FDRep
