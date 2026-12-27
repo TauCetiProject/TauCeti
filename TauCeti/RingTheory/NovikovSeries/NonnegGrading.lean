@@ -5,13 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.RingTheory.GradedAlgebra.MulEquiv
 public import TauCeti.RingTheory.NovikovSeries.HomogeneousComponents
 public import TauCeti.RingTheory.NovikovSeries.TopologicalRing
 public import TauCeti.LinearAlgebra.DirectSum.CompleteFiltration
 public import Mathlib.Algebra.Category.ModuleCat.Basic
 public import Mathlib.CategoryTheory.GradedObject
-public import Mathlib.LinearAlgebra.TensorProduct.Basic
 public import Mathlib.Topology.Algebra.InfiniteSum.Ring
+import TauCeti.RingTheory.GradedAlgebra.DirectSum
 
 /-!
 # The dense graded algebra of nonnegative Novikov series
@@ -42,7 +43,7 @@ public section
 noncomputable section
 
 open Set Filter
-open scoped DirectSum TensorProduct
+open scoped DirectSum
 
 namespace TauCeti.NovikovSeries
 
@@ -326,24 +327,13 @@ section Multiplication
 
 variable [AddMonoid ι] (δ : H →+ ι)
 
-/-- Convolution restricts to the nonnegative pieces and adds degrees. -/
+/-- Convolution restricts to the nonnegative pieces and adds degrees. The tensor product map
+is `TauCeti.gradedMulMap (nonnegGradeBy R N δ) i j`, with pure tensors evaluated by
+`TauCeti.coe_gradedMulMap_tmul`. -/
 instance nonnegGradeBy.gradedMonoid : SetLike.GradedMonoid (nonnegGradeBy R N δ) where
   one_mem := mem_nonnegGradeBy_iff.mpr (SetLike.one_mem_graded (gradeBy R N δ))
   mul_mem _ _ _ _ ha hb := mem_nonnegGradeBy_iff.mpr
     (SetLike.mul_mem_graded (mem_nonnegGradeBy_iff.mp ha) (mem_nonnegGradeBy_iff.mp hb))
-
-variable (R N) in
-/-- Homogeneous convolution as a map on the tensor product over the ground ring. -/
-def nonnegGradeMul (i j : ι) :
-    nonnegGradeBy R N δ i ⊗[R] nonnegGradeBy R N δ j →ₗ[R] nonnegGradeBy R N δ (i + j) :=
-  TensorProduct.lift (DirectSum.gMulLHom R (fun k => nonnegGradeBy R N δ k))
-
-@[simp]
-theorem coe_nonnegGradeMul_tmul {i j : ι} (a : nonnegGradeBy R N δ i)
-    (b : nonnegGradeBy R N δ j) :
-    (nonnegGradeMul R N δ i j (a ⊗ₜ[R] b) : Λ₀) = (a : Λ₀) * (b : Λ₀) := by
-  simp only [nonnegGradeMul, TensorProduct.lift.tmul, DirectSum.gMulLHom_apply_apply,
-    SetLike.coe_gMul]
 
 variable [DecidableEq ι]
 
@@ -375,9 +365,7 @@ theorem nonnegGradeEquiv_coeAlgHom (x : ⨁ i, nonnegGradeBy R N δ i) :
   rw [LinearEquiv.symm_apply_apply]
   apply HasSum.unique _ (hasSum_nonnegGradeEquiv_symm δ _)
   simp only [FilteredDirectSum.inclusion_apply]
-  have h := congrArg (DirectSum.coeAlgHom (nonnegGradeBy R N δ)) (DirectSum.sum_support_of x)
-  simp only [map_sum, DirectSum.coeAlgHom_of] at h
-  rw [← h]
+  rw [← DirectSum.coeLinearMap_eq_coeAlgHom, DirectSum.coeLinearMap_eq_dfinsuppSum, DFinsupp.sum]
   exact hasSum_sum_of_ne_finset_zero fun i hi => by
     rw [DFinsupp.notMem_support_iff.mp hi, ZeroMemClass.coe_zero]
 
@@ -392,8 +380,9 @@ theorem nonnegGradeEquiv_symm_inclusion (x : ⨁ i, nonnegGradeBy R N δ i) :
 theorem coeAlgHom_nonnegGradeBy_injective :
     Function.Injective (DirectSum.coeAlgHom (nonnegGradeBy R N δ)) := by
   intro x y h
-  apply FilteredDirectSum.inclusion_injective (nonnegGradeFiltration R N δ)
-  rw [← nonnegGradeEquiv_coeAlgHom, ← nonnegGradeEquiv_coeAlgHom, h]
+  simp only [← DirectSum.coeLinearMap_eq_coeAlgHom] at h
+  -- The linear coercion is the DFinsupp.lsum of the submodule inclusions.
+  exact (iSupIndep_nonnegGradeBy (R := R) (N := N) δ).dfinsupp_lsum_injective h
 
 /-- Projection of a finite homogeneous sum recovers its indicated coordinate. -/
 @[simp]
