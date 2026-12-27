@@ -18,8 +18,8 @@ root of unity and `a` a unit are killed by `n`. They are the values of the **roo
 `γ : μₙ(R) ⊗ Rˣ → SymbolGroup R`, `ζ ⊗ a ↦ {ζ, a}`,
 
 into the symbol group `TauCeti.SymbolGroup R`. For a commutative ring this group is Milnor's
-`K₂ᴹ(R)`, and for a field it is Matsumoto's presentation of `K₂(R)`. If `R` is a domain with a primitive `n`-th root
-of unity `ζ`, then every element of the source is of the form `ζ ⊗ a`
+`K₂ᴹ(R)`, and for a field it is Matsumoto's presentation of `K₂(R)`. If `R` is a domain with a
+primitive `n`-th root of unity `ζ`, then every element of the source is of the form `ζ ⊗ a`
 (`IsPrimitiveRoot.exists_toRootsOfUnity_tmul_eq`), so the image of `γ` consists of the symbols
 `{ζ, a}`.
 
@@ -31,8 +31,8 @@ of unity `ζ`, then every element of the source is of the form `ζ ⊗ a`
 
 * `TauCeti.SymbolGroup.nsmul_rootSymbol_eq_zero`: its values are killed by `n`.
 * `TauCeti.SymbolGroup.map_rootSymbol`: it is natural in the ring.
-* `IsPrimitiveRoot.mem_range_rootSymbol_iff`: the image of `γ` in the presence of a primitive root of
-  unity.
+* `IsPrimitiveRoot.mem_range_rootSymbol_iff`: the image of `γ` in the presence of a primitive root
+  of unity.
 
 ## References
 

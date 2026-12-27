@@ -256,7 +256,8 @@ variable {K : Type u} [Field K] [NeZero n] (ζ : K) (hζ : IsPrimitiveRoot ζ n)
 private theorem tmulLift_tmulPairing_muNRepGenerator (y : KummerCoeff K n) :
     tmulLift (kummerCoeffPairing (kummerCupPairing ζ hζ))
       (tmulPairing (AbsoluteGaloisGroup K) (KummerCoeff K n)
-        ((galRepOfModuleEquiv (ZMod n) K (KummerCoeff K n)).symm (muNRepGenerator ζ hζ)) y) = y := by
+        ((galRepOfModuleEquiv (ZMod n) K (KummerCoeff K n)).symm (muNRepGenerator ζ hζ)) y) =
+      y := by
   simp [kummerCoeffPairing_kummerCupPairing_generator]
 
 /-- **The root contraction** `c_ζ : μₙ^{⊗2} ≃+ μₙ`, `ζ^i ⊗ ζ^j ↦ ζ^(i j)`, of a primitive `n`-th
