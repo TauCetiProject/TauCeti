@@ -149,17 +149,17 @@ lemma _root_.CategoryTheory.Functor.isWeakHomotopyEquivalence_classifyingSpaceMa
     ← (opHomeomorph C).isWeakHomotopyEquivalence.precomp_iff]
   exact iff_of_eq (congrArg _ (ContinuousMap.ext (opHomeomorph_classifyingSpaceMap_op F)))
 
-section Slide
+section SectRHom
 
 variable (C) {W : Type u} [Category.{v} W] {w w' : W}
 
 /-- Every transformation between functors out of `C` is obtained from the transformation given by an
 arrow of a category `W`, by a functor out of `W × C`. We take for `W` the ordered category `0 < 1`,
 lifted to the universes of `C`. -/
-private lemma exists_eq_whiskerRight_slide {F G : C ⥤ D} (η : F ⟶ G) :
+private lemma exists_eq_whiskerRight_sectRHom {F G : C ⥤ D} (η : F ⟶ G) :
     ∃ (W : Type u) (_ : Category.{v} W) (w w' : W) (h : w ⟶ w') (H : W × C ⥤ D)
       (hF : Prod.sectR w C ⋙ H = F) (hG : Prod.sectR w' C ⋙ H = G),
-      η = eqToHom hF.symm ≫ Functor.whiskerRight (NatTrans.sectHom C h) H ≫ eqToHom hG := by
+      η = eqToHom hF.symm ≫ Functor.whiskerRight (Prod.sectRHom C h) H ≫ eqToHom hG := by
   let _ : Category (ULift.{u} (Fin 2)) := uliftCategory (Fin 2)
   let R : ULiftHom.{v} (ULift.{u} (Fin 2)) ⥤ Fin 2 := ULiftHom.down ⋙ ULift.downFunctor
   let H : ULiftHom.{v} (ULift.{u} (Fin 2)) × C ⥤ D :=
@@ -180,14 +180,15 @@ private lemma exists_eq_whiskerRight_slide {F G : C ⥤ D} (η : F ⟶ G) :
 /-- The homotopy of the transformation given by an arrow of `W` is reversed by passing to opposite
 categories. Points of `B(W × C)` are determined by their projections to `BW`, where the homotopy
 traces the edge path of the arrow, and to `BC`, where it is constant. -/
-private lemma opHomeomorph_slide (h : w ⟶ w') (t : I) (p : classifyingSpace Cᵒᵖ) :
-    opHomeomorph (W × C) ((NatTrans.op (NatTrans.sectHom C h)).classifyingSpaceHomotopy (t, p)) =
-      (NatTrans.sectHom C h).classifyingSpaceHomotopy (σ t, opHomeomorph C p) := by
+private lemma opHomeomorph_classifyingSpaceHomotopy_op_sectRHom (h : w ⟶ w') (t : I)
+    (p : classifyingSpace Cᵒᵖ) :
+    opHomeomorph (W × C) ((NatTrans.op (Prod.sectRHom C h)).classifyingSpaceHomotopy (t, p)) =
+      (Prod.sectRHom C h).classifyingSpaceHomotopy (σ t, opHomeomorph C p) := by
   apply (prodMap_bijective (C := W) (D := C)).injective
   rw [prodMap_apply, prodMap_apply]
   refine Prod.ext ?_ ?_
   · -- The first components of the transformation are `h`, and the second ones are identities.
-    have hfst : Functor.whiskerRight (NatTrans.sectHom C h) (CategoryTheory.Prod.fst W C) =
+    have hfst : Functor.whiskerRight (Prod.sectRHom C h) (CategoryTheory.Prod.fst W C) =
         (Functor.const C).map h := rfl
     simp only [mapOfFunctor_eq_classifyingSpaceMap]
     refine (opHomeomorph_classifyingSpaceMap_op _ _).symm.trans ?_
@@ -197,9 +198,10 @@ private lemma opHomeomorph_slide (h : w ⟶ w') (t : I) (p : classifyingSpace C�
     refine (opHomeomorph_edge h t).trans ?_
     exact (NatTrans.classifyingSpaceHomotopy_const_map_apply h (σ t) (opHomeomorph C p)).symm
   · -- The second components of the transformation and of its opposite are identities.
-    have hsnd : Functor.whiskerRight (NatTrans.op (NatTrans.sectHom C h))
+    have hsnd : Functor.whiskerRight (NatTrans.op (Prod.sectRHom C h))
         (CategoryTheory.Prod.snd W C).op = 𝟙 (𝟭 Cᵒᵖ) := rfl
-    refine .trans ?_ (NatTrans.snd_sectHom.{u, v, u, v} h (σ t) (opHomeomorph C p)).symm
+    refine .trans ?_ (mapOfFunctor_snd_classifyingSpaceHomotopy_sectRHom.{u, v, u, v} h (σ t)
+      (opHomeomorph C p)).symm
     simp only [mapOfFunctor_eq_classifyingSpaceMap]
     refine (opHomeomorph_classifyingSpaceMap_op _ _).symm.trans (congrArg (opHomeomorph C) ?_)
     rw [← NatTrans.classifyingSpaceHomotopy_whiskerRight_apply, hsnd]
@@ -207,7 +209,7 @@ private lemma opHomeomorph_slide (h : w ⟶ w') (t : I) (p : classifyingSpace C�
       (NatTrans.classifyingSpaceHomotopy_id (𝟭 Cᵒᵖ)) (t, p)).trans ?_
     simp
 
-end Slide
+end SectRHom
 
 /-- The homeomorphisms `B(Cᵒᵖ) ≃ₜ BC` carry the homotopy induced by the opposite `NatTrans.op η` of
 a natural transformation to the homotopy induced by `η`, traversed backwards. -/
@@ -215,10 +217,11 @@ lemma opHomeomorph_classifyingSpaceHomotopy_op {F G : C ⥤ D} (η : F ⟶ G) (t
     (p : classifyingSpace Cᵒᵖ) :
     opHomeomorph D ((NatTrans.op η).classifyingSpaceHomotopy (t, p)) =
       η.classifyingSpaceHomotopy (σ t, opHomeomorph C p) := by
-  obtain ⟨W, _, w, w', h, H, rfl, rfl, rfl⟩ := exists_eq_whiskerRight_slide C η
+  obtain ⟨W, _, w, w', h, H, rfl, rfl, rfl⟩ := exists_eq_whiskerRight_sectRHom C η
   simp only [eqToHom_refl, Category.id_comp, Category.comp_id]
-  rw [NatTrans.classifyingSpaceHomotopy_whiskerRight_apply, ← opHomeomorph_slide,
-    ← opHomeomorph_classifyingSpaceMap_op, ← NatTrans.classifyingSpaceHomotopy_whiskerRight_apply]
+  rw [NatTrans.classifyingSpaceHomotopy_whiskerRight_apply,
+    ← opHomeomorph_classifyingSpaceHomotopy_op_sectRHom, ← opHomeomorph_classifyingSpaceMap_op,
+    ← NatTrans.classifyingSpaceHomotopy_whiskerRight_apply]
   -- Whiskering commutes with passing to opposites, by definition.
   rfl
 

@@ -37,7 +37,8 @@ such equivalences can be glued to `A`.
 So the cube theorem for double mapping cylinders gives **Mather's second cube theorem** for such
 pushouts: in a commutative cube whose bottom and top faces are pushouts of this kind and whose back
 faces are homotopy-cartesian, the front faces are homotopy-cartesian
-(`TauCeti.isHomotopyCartesian_of_isPushout`).
+(`TauCeti.isHomotopyCartesian_of_isPushout_of_isHomotopyCartesian_left`,
+`TauCeti.isHomotopyCartesian_of_isPushout_of_isHomotopyCartesian_right`).
 
 ## References
 
@@ -150,39 +151,70 @@ end GraphOfSpaces
 
 open GraphOfSpaces
 
-/-- **Mather's second cube theorem for pushouts along cofibrations.** Consider a commutative cube of
-topological spaces whose top face `h` and bottom face `h'` are pushout squares, along embeddings
-`i` and `i'` whose images have the homotopy extension property. If the two vertical faces over `a'`
-and `i'` are homotopy-cartesian, then so are the two vertical faces over the maps `j'` and `k'` to
-the pushout. -/
-theorem isHomotopyCartesian_of_isPushout {C A B P C' A' B' P' : TopCat.{u}}
-    {i : C ⟶ B} {a : C ⟶ A} {j : B ⟶ P} {k : A ⟶ P}
-    {i' : C' ⟶ B'} {a' : C' ⟶ A'} {j' : B' ⟶ P'} {k' : A' ⟶ P'}
-    {γ : C ⟶ C'} {α : A ⟶ A'} {β : B ⟶ B'} {π : P ⟶ P'}
+section Cube
+
+variable {C A B P C' A' B' P' : TopCat.{u}}
+  {i : C ⟶ B} {a : C ⟶ A} {j : B ⟶ P} {k : A ⟶ P}
+  {i' : C' ⟶ B'} {a' : C' ⟶ A'} {j' : B' ⟶ P'} {k' : A' ⟶ P'}
+  {γ : C ⟶ C'} {α : A ⟶ A'} {β : B ⟶ B'} {π : P ⟶ P'}
+
+/-- The maps from the double mapping cylinders to the pushouts are natural in the span. -/
+private theorem comp_segmentToPushout (h : IsPushout i a j k) (h' : IsPushout i' a' j' k')
+    (si : CommSq i γ β i') (sa : CommSq a γ α a') (sj : CommSq j β π j') (sk : CommSq k α π k') :
+    π.hom.comp (segmentToPushout h) =
+      (segmentToPushout h').comp (segmentHom sa.hom_comp_eq si.hom_comp_eq).totalMap := by
+  refine ContinuousMap.ext fun x ↦ ?_
+  induction x using segment_ind with
+  | inl x => simpa using ConcreteCategory.congr_hom sk.w x
+  | inr x => simpa using ConcreteCategory.congr_hom sj.w x
+  | cylinder x =>
+    have hx := ConcreteCategory.congr_hom sk.w (a x.1)
+    have hx' := ConcreteCategory.congr_hom sa.w x.1
+    simp_all
+
+/-- For pushouts along embeddings with the homotopy extension property, the naturality square of the
+maps from the double mapping cylinders to the pushouts is homotopy-cartesian. -/
+private theorem isHomotopyCartesian_comp_segmentToPushout
+    (h : IsPushout i a j k) (h' : IsPushout i' a' j' k')
+    (hi : IsEmbedding i) (hi' : IsEmbedding i') (hB : HasHomotopyExtensionProperty (Set.range i))
+    (hB' : HasHomotopyExtensionProperty (Set.range i'))
+    (si : CommSq i γ β i') (sa : CommSq a γ α a') (sj : CommSq j β π j') (sk : CommSq k α π k') :
+    IsHomotopyCartesian (comp_segmentToPushout h h' si sa sj sk) :=
+  (isHomotopyCartesian_iff_top_of_bot _ (isWeakHomotopyEquivalence_segmentToPushout h' hi' hB')).2
+    (isWeakHomotopyEquivalence_segmentToPushout h hi hB)
+
+/-- **Mather's second cube theorem for pushouts along cofibrations, first inclusion.** Consider a
+commutative cube of topological spaces whose top face `h` and bottom face `h'` are pushout squares,
+along embeddings `i` and `i'` whose images have the homotopy extension property. If the two vertical
+faces over `i'` and `a'` are homotopy-cartesian, then so is the vertical face over the first
+inclusion `j'` into the pushout. -/
+theorem isHomotopyCartesian_of_isPushout_of_isHomotopyCartesian_left
     (h : IsPushout i a j k) (h' : IsPushout i' a' j' k')
     (hi : IsEmbedding i) (hi' : IsEmbedding i') (hB : HasHomotopyExtensionProperty (Set.range i))
     (hB' : HasHomotopyExtensionProperty (Set.range i'))
     {si : CommSq i γ β i'} {sa : CommSq a γ α a'} (sj : CommSq j β π j') (sk : CommSq k α π k')
-    (hsi : si.IsHomotopyCartesian) (hsa : sa.IsHomotopyCartesian) :
-    sj.IsHomotopyCartesian ∧ sk.IsHomotopyCartesian := by
-  have w := isWeakHomotopyEquivalence_segmentToPushout h hi hB
-  have w' := isWeakHomotopyEquivalence_segmentToPushout h' hi' hB'
-  have hcomm : π.hom.comp (segmentToPushout h) =
-      (segmentToPushout h').comp (segmentHom sa.hom_comp_eq si.hom_comp_eq).totalMap := by
-    refine ContinuousMap.ext fun x ↦ ?_
-    induction x using segment_ind with
-    | inl x => simpa using ConcreteCategory.congr_hom sk.w x
-    | inr x => simpa using ConcreteCategory.congr_hom sj.w x
-    | cylinder x =>
-      have hx := ConcreteCategory.congr_hom sk.w (a x.1)
-      have hx' := ConcreteCategory.congr_hom sa.w x.1
-      simp_all
-  rw [CommSq.isHomotopyCartesian_iff] at hsa hsi
-  rw [CommSq.isHomotopyCartesian_iff, CommSq.isHomotopyCartesian_iff]
-  have hD := (isHomotopyCartesian_iff_top_of_bot hcomm w').2 w
-  exact ⟨((isHomotopyCartesian_totalMap_segmentHom_segmentInr hsa hsi).paste_horiz hD).congr_horiz
-      (by ext; simp) (by ext; simp) _,
-    ((isHomotopyCartesian_totalMap_segmentHom_segmentInl hsa hsi).paste_horiz hD).congr_horiz
-      (by ext; simp) (by ext; simp) _⟩
+    (hsi : si.IsHomotopyCartesian) (hsa : sa.IsHomotopyCartesian) : sj.IsHomotopyCartesian := by
+  rw [CommSq.isHomotopyCartesian_iff] at hsi hsa ⊢
+  exact ((isHomotopyCartesian_totalMap_segmentHom_segmentInr hsa hsi).paste_horiz
+    (isHomotopyCartesian_comp_segmentToPushout h h' hi hi' hB hB' si sa sj sk)).congr_horiz
+      (by ext; simp) (by ext; simp) _
+
+/-- **Mather's second cube theorem for pushouts along cofibrations, second inclusion.** Consider a
+commutative cube of topological spaces whose top face `h` and bottom face `h'` are pushout squares,
+along embeddings `i` and `i'` whose images have the homotopy extension property. If the two vertical
+faces over `i'` and `a'` are homotopy-cartesian, then so is the vertical face over the second
+inclusion `k'` into the pushout. -/
+theorem isHomotopyCartesian_of_isPushout_of_isHomotopyCartesian_right
+    (h : IsPushout i a j k) (h' : IsPushout i' a' j' k')
+    (hi : IsEmbedding i) (hi' : IsEmbedding i') (hB : HasHomotopyExtensionProperty (Set.range i))
+    (hB' : HasHomotopyExtensionProperty (Set.range i'))
+    {si : CommSq i γ β i'} {sa : CommSq a γ α a'} (sj : CommSq j β π j') (sk : CommSq k α π k')
+    (hsi : si.IsHomotopyCartesian) (hsa : sa.IsHomotopyCartesian) : sk.IsHomotopyCartesian := by
+  rw [CommSq.isHomotopyCartesian_iff] at hsi hsa ⊢
+  exact ((isHomotopyCartesian_totalMap_segmentHom_segmentInl hsa hsi).paste_horiz
+    (isHomotopyCartesian_comp_segmentToPushout h h' hi hi' hB hB' si sa sj sk)).congr_horiz
+      (by ext; simp) (by ext; simp) _
+
+end Cube
 
 end TauCeti
