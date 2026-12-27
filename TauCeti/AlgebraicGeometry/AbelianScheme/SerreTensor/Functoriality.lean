@@ -333,22 +333,29 @@ section BaseChange
 variable {ρ ρ'} {T : Scheme.{u}} (s : T ⟶ S) (f : M →ₗ[Rᵐᵒᵖ] M') (u : A ⟶ A')
   (hu : ∀ r, (ρ r).asHom ≫ homEquivCommGrp A A' u = homEquivCommGrp A A' u ≫ (ρ' r).asHom)
 
-/-- The naturality of the base-change isomorphism, for homomorphisms `t` and `w` between base
-changes which are given on commutative group schemes by the pullbacks of `u` and `f ⊗ u`. -/
-private theorem serreTensorMap_comp_baseChangeIso_hom_of_eq (t : A.baseChange s ⟶ A'.baseChange s)
+/-- The naturality of the base-change isomorphism, for arbitrary actions `σ` and `σ'` on the base
+changes, homomorphisms `i` and `i'` which carry the universal balanced maps to the pullbacks of
+those of `M ⊗_R A` and `M' ⊗_R A'`, and homomorphisms `t` and `w` which are given on commutative
+group schemes by the pullbacks of `u` and `f ⊗ u`. -/
+private theorem serreTensorMap_comp_eq_comp_of_eq
+    {σ : R →+* End (CommGrp.mk (A.baseChange s).toOver)}
+    {σ' : R →+* End (CommGrp.mk (A'.baseChange s).toOver)}
+    (i : serreTensor σ M ⟶ (serreTensor ρ M).baseChange s)
+    (hi : ∀ m, (serreTensorBalancedHom σ M).val m ≫ homEquivCommGrp _ _ i =
+      (Over.pullback s).mapCommGrp.map ((serreTensorBalancedHom ρ M).val m))
+    (i' : serreTensor σ' M' ⟶ (serreTensor ρ' M').baseChange s)
+    (hi' : ∀ m, (serreTensorBalancedHom σ' M').val m ≫ homEquivCommGrp _ _ i' =
+      (Over.pullback s).mapCommGrp.map ((serreTensorBalancedHom ρ' M').val m))
+    (t : A.baseChange s ⟶ A'.baseChange s)
     (ht : homEquivCommGrp _ _ t = (Over.pullback s).mapCommGrp.map (homEquivCommGrp A A' u))
-    (ht' : ∀ r, (baseChangeAction ρ s r).asHom ≫ homEquivCommGrp _ _ t =
-      homEquivCommGrp _ _ t ≫ (baseChangeAction ρ' s r).asHom)
+    (ht' : ∀ r, (σ r).asHom ≫ homEquivCommGrp _ _ t = homEquivCommGrp _ _ t ≫ (σ' r).asHom)
     (w : (serreTensor ρ M).baseChange s ⟶ (serreTensor ρ' M').baseChange s)
     (hw : homEquivCommGrp _ _ w =
       (Over.pullback s).mapCommGrp.map (homEquivCommGrp _ _ (serreTensorMap ρ ρ' f u hu))) :
-    serreTensorMap (baseChangeAction ρ s) (baseChangeAction ρ' s) f t ht' ≫
-        (serreTensorBaseChangeIso ρ' M' s).hom = (serreTensorBaseChangeIso ρ M s).hom ≫ w :=
+    serreTensorMap σ σ' f t ht' ≫ i' = i ≫ w :=
   serreTensor_hom_ext fun m ↦ by
     rw [homEquivCommGrp_comp, ← Category.assoc, serreTensorBalancedHom_comp_map, Category.assoc,
-      serreTensorBalancedHom_comp_baseChangeIso_hom, serreTensorBalancedHomBaseChange_val_apply, ht,
-      homEquivCommGrp_comp, ← Category.assoc, serreTensorBalancedHom_comp_baseChangeIso_hom,
-      serreTensorBalancedHomBaseChange_val_apply, hw]
+      hi', ht, homEquivCommGrp_comp, ← Category.assoc, hi, hw]
     exact (Functor.map_comp _ _ _).symm.trans ((congrArg (Over.pullback s).mapCommGrp.map
       (serreTensorBalancedHom_comp_map f u hu m).symm).trans (Functor.map_comp _ _ _))
 
@@ -356,11 +363,19 @@ private theorem serreTensorMap_comp_baseChangeIso_hom_of_eq (t : A.baseChange s 
 abelian scheme with its action. -/
 @[reassoc]
 theorem serreTensorMap_comp_baseChangeIso_hom :
-    serreTensorMap (baseChangeAction ρ s) (baseChangeAction ρ' s) f ((baseChangeFunctor s).map u)
-        (baseChangeAction_comp_map s u hu) ≫ (serreTensorBaseChangeIso ρ' M' s).hom =
+    serreTensorMap
+        (RingHom.comp («γ» := End (CommGrp.mk (A.baseChange s).toOver))
+          (GroupScheme.endBaseChange s A.toOver) ρ)
+        (RingHom.comp («γ» := End (CommGrp.mk (A'.baseChange s).toOver))
+          (GroupScheme.endBaseChange s A'.toOver) ρ') f ((baseChangeFunctor s).map u)
+        (endBaseChange_comp_map s u hu) ≫ (serreTensorBaseChangeIso ρ' M' s).hom =
       (serreTensorBaseChangeIso ρ M s).hom ≫
         (baseChangeFunctor s).map (serreTensorMap ρ ρ' f u hu) :=
-  serreTensorMap_comp_baseChangeIso_hom_of_eq s f u hu _
+  serreTensorMap_comp_eq_comp_of_eq s f u hu _
+    (fun m ↦ (serreTensorBalancedHom_comp_baseChangeIso_hom ρ M s m).trans
+      (serreTensorBalancedHomBaseChange_val_apply ρ M s m)) _
+    (fun m ↦ (serreTensorBalancedHom_comp_baseChangeIso_hom ρ' M' s m).trans
+      (serreTensorBalancedHomBaseChange_val_apply ρ' M' s m)) _
     (homEquivCommGrp_baseChangeFunctor_map s u) _ _ (homEquivCommGrp_baseChangeFunctor_map s _)
 
 end BaseChange

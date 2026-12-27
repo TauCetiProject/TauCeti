@@ -12,7 +12,7 @@ public import TauCeti.AlgebraicGeometry.AbelianScheme.Biproduct
 public import TauCeti.AlgebraicGeometry.AbelianScheme.Idempotent
 public import TauCeti.AlgebraicGeometry.GroupScheme.BaseChange.Endomorphism
 public import TauCeti.CategoryTheory.Monoidal.Cartesian.CommGrp.SerreTensor
-public import TauCeti.LinearAlgebra.TensorProduct.Balanced.HomDual
+public import TauCeti.LinearAlgebra.TensorProduct.Balanced.RightDual.Transpose
 
 /-!
 # The Serre tensor construction for abelian schemes
@@ -201,7 +201,8 @@ theorem toMul_serreTensorPointsEquiv_tmul {T : (Over S)ᵒᵖ} (m : M)
 def serreTensorPointsEquivHomDual (T : (Over S)ᵒᵖ) :
     Additive (T.unop ⟶ (serreTensor ρ M).toOver) ≃+
       (BimoduleRightDual R M →ₗ[R] (CommGrp.pointsModule ρ).obj T) :=
-  (serreTensorPointsEquiv ρ M T).symm.trans (BalancedTensorProduct.homDualEquiv ℤ R M _)
+  (serreTensorPointsEquiv ρ M T).symm.trans
+    (BalancedTensorProduct.rightDualHomEquivBase ℤ R M _).toAddEquiv
 
 /-- The homomorphism attached to a point `m ⊗ x` is `φ ↦ φ m • x`. -/
 @[simp]
@@ -251,22 +252,6 @@ section BaseChange
 
 variable (s : T ⟶ S)
 
-/-- The action of `R` on the base change `A_T` of an abelian scheme `A` with an action of `R`. -/
-def baseChangeAction : R →+* End (CommGrp.mk (A.baseChange s).toOver) :=
-  (GroupScheme.endBaseChange s A.toOver).comp ρ
-
-/-- An element of `R` acts on the base change `A_T` by the pullback of its action on `A`. -/
-@[simp]
-theorem baseChangeAction_apply_asHom_hom_hom_hom (r : R) :
-    (baseChangeAction ρ s r).asHom.hom.hom.hom =
-      (Over.pullback s).map (ρ r).asHom.hom.hom.hom :=
-  GroupScheme.endBaseChange_apply_asHom_hom_hom_hom s (ρ r)
-
-/-- An element of `R` acts on the base change `A_T` by the base change of its action on `A`. -/
-theorem baseChangeAction_apply_asHom (r : R) : (baseChangeAction ρ s r).asHom =
-    (Over.pullback s).mapCommGrp.map (ρ r).asHom :=
-  CommGrp.hom_ext _ _ (baseChangeAction_apply_asHom_hom_hom_hom ρ s r)
-
 /-- Base change of homomorphisms of commutative abelian schemes is the pullback functor on
 commutative group objects. -/
 theorem homEquivCommGrp_baseChangeFunctor_map {B : AbelianScheme S} [IsCommMonObj B.toOver]
@@ -280,23 +265,28 @@ theorem homEquivCommGrp_baseChangeFunctor_map {B : AbelianScheme S} [IsCommMonOb
 variable {ρ} in
 /-- The base change of an equivariant homomorphism is equivariant for the actions on the base
 changes. -/
-theorem baseChangeAction_comp_map {B : AbelianScheme S} [IsCommMonObj B.toOver]
+theorem endBaseChange_comp_map {B : AbelianScheme S} [IsCommMonObj B.toOver]
     {τ : R →+* End (CommGrp.mk B.toOver)} (u : A ⟶ B)
     (hu : ∀ r, (ρ r).asHom ≫ homEquivCommGrp A B u = homEquivCommGrp A B u ≫ (τ r).asHom) (r : R) :
-    (baseChangeAction ρ s r).asHom ≫
+    (((GroupScheme.endBaseChange s A.toOver).comp ρ) r).asHom ≫
         homEquivCommGrp (A.baseChange s) (B.baseChange s) ((baseChangeFunctor s).map u) =
       homEquivCommGrp (A.baseChange s) (B.baseChange s) ((baseChangeFunctor s).map u) ≫
-        (baseChangeAction τ s r).asHom := by
-  rw [baseChangeAction_apply_asHom, baseChangeAction_apply_asHom,
-    homEquivCommGrp_baseChangeFunctor_map]
+        (((GroupScheme.endBaseChange s B.toOver).comp τ) r).asHom := by
+  rw [RingHom.comp_apply, RingHom.comp_apply, GroupScheme.endBaseChange_apply_asHom,
+    GroupScheme.endBaseChange_apply_asHom, homEquivCommGrp_baseChangeFunctor_map]
   exact (Functor.map_comp _ _ _).symm.trans
     ((congrArg (Over.pullback s).mapCommGrp.map (hu r)).trans (Functor.map_comp _ _ _))
 
+-- The argument `γ` below states the target of the base-changed action as the endomorphism ring of
+-- `A.baseChange s`; it is otherwise inferred to be that of `(Over.pullback s).obj A.toOver`, from
+-- which unification does not recover the abelian scheme.
 /-- The base change of the universal balanced map of the Serre tensor `M ⊗_R A`. -/
-def serreTensorBalancedHomBaseChange : BalancedHom (baseChangeAction ρ s) M
-    (CommGrp.mk ((serreTensor ρ M).baseChange s).toOver) :=
+def serreTensorBalancedHomBaseChange :
+    BalancedHom (RingHom.comp («γ» := End (CommGrp.mk (A.baseChange s).toOver))
+        (GroupScheme.endBaseChange s A.toOver) ρ) M
+      (CommGrp.mk ((serreTensor ρ M).baseChange s).toOver) :=
   BalancedHom.functorMap (Over.pullback s).mapCommGrp
-    (baseChangeAction_apply_asHom ρ s) (serreTensorBalancedHom ρ M)
+    (fun r ↦ GroupScheme.endBaseChange_apply_asHom s (ρ r)) (serreTensorBalancedHom ρ M)
 
 /-- The base change of the universal balanced map sends `m` to the base change of its value at
 `m`. -/
@@ -304,7 +294,7 @@ theorem serreTensorBalancedHomBaseChange_val_apply (m : M) :
     (serreTensorBalancedHomBaseChange ρ M s).val m =
       (Over.pullback s).mapCommGrp.map ((serreTensorBalancedHom ρ M).val m) :=
   BalancedHom.functorMap_apply_val_apply (Over.pullback s).mapCommGrp
-    (baseChangeAction_apply_asHom ρ s) (serreTensorBalancedHom ρ M) m
+    (fun r ↦ GroupScheme.endBaseChange_apply_asHom s (ρ r)) (serreTensorBalancedHom ρ M) m
 
 @[simp]
 theorem serreTensorBalancedHomBaseChange_val_apply_hom_hom_hom (m : M) :
@@ -316,19 +306,22 @@ theorem serreTensorBalancedHomBaseChange_val_apply_hom_hom_hom (m : M) :
 theorem isUniversal_serreTensorBalancedHomBaseChange :
     (serreTensorBalancedHomBaseChange ρ M s).IsUniversal :=
   (isUniversal_serreTensorBalancedHom ρ M).functorMap (Over.pullback s).mapCommGrp
-    (baseChangeAction_apply_asHom ρ s)
+    (fun r ↦ GroupScheme.endBaseChange_apply_asHom s (ρ r))
 
 /-- **The Serre tensor commutes with base change**: `M ⊗_R A_T ≅ (M ⊗_R A)_T` for every morphism
 `T ⟶ S`. -/
 def serreTensorBaseChangeIso :
-    serreTensor (baseChangeAction ρ s) M ≅ (serreTensor ρ M).baseChange s :=
+    serreTensor (RingHom.comp («γ» := End (CommGrp.mk (A.baseChange s).toOver))
+        (GroupScheme.endBaseChange s A.toOver) ρ) M ≅
+      (serreTensor ρ M).baseChange s :=
   serreTensorIsoOfIsUniversal (isUniversal_serreTensorBalancedHomBaseChange ρ M s)
 
 /-- The base-change isomorphism carries the universal balanced map of `M ⊗_R A_T` to the base change
 of that of `M ⊗_R A`. -/
 @[simp]
 theorem serreTensorBalancedHom_comp_baseChangeIso_hom (m : M) :
-    (serreTensorBalancedHom (baseChangeAction ρ s) M).val m ≫
+    (serreTensorBalancedHom (RingHom.comp («γ» := End (CommGrp.mk (A.baseChange s).toOver))
+        (GroupScheme.endBaseChange s A.toOver) ρ) M).val m ≫
       homEquivCommGrp _ _ (serreTensorBaseChangeIso ρ M s).hom =
         (serreTensorBalancedHomBaseChange ρ M s).val m :=
   serreTensorBalancedHom_comp_isoOfIsUniversal_hom _ m
