@@ -22,10 +22,11 @@ homotopy that proves it counts the solutions of the Floer equations on the pair 
 `S = ℂ ∖ {0, 1}` of the perturbations
 `K_L = TauCeti.Floer.pairOfPantsContinuationPerturbation G H L` and the structures
 `J_L = TauCeti.SmoothTwoForm.Compatible.pairOfPantsContinuationAlmostComplex h₀ J₁ J₂ hJ₁ hJ₂ L`,
-with continuation necks at the positions `L_q` on the ends. This file shows that the energy of such
-a solution `u` controls the integral of every closed two-form `φ` along `u`, uniformly in the neck
-positions: for every `E₀` there is a constant `C` with `‖∫_{S_R} u^* φ‖ ≤ C` for all neck positions
-`L ∈ ℝ³`, all solutions `u` of energy at most `E₀` and all truncations `S_R` of `S`.
+with continuation necks at the positions `L_q` on the ends. When the one-periodic orbits of the end
+Hamiltonians `G_q` and `H_q` are isolated, this file shows that the energy of such a solution `u`
+controls the integral of every closed two-form `φ` along `u`, uniformly in the neck positions: for
+every `E₀` there is a constant `C` with `‖∫_{S_R} u^* φ‖ ≤ C` for all neck positions `L ∈ ℝ³`, all
+solutions `u` of energy at most `E₀` and all truncations `S_R` of `S`.
 
 The neck positions are not confined to a compact set, and the data of the family have no common
 cylindrical ends: the necks may lie at arbitrary heights. A truncation is cut at the height `3`.
@@ -74,38 +75,6 @@ variable {E HM M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDi
   {J₁ J₂ : Puncture → ℝ → SmoothAlmostComplexStructure I M}
   {hJ₁ : ∀ q t, σ.Tames (J₁ q t)} {hJ₂ : ∀ q t, σ.Tames (J₂ q t)}
 
-omit [I.Boundaryless] [CompactSpace M] [T2Space M] in
-/-- The structures `J_L(z)` of the continuation family, extended off `S`, are tame over `S` and read
-`C²` in the charts of `M`, jointly in the neck positions `L` and the point `z` of `S`. -/
-private theorem exists_forall_eq_pairOfPantsContinuationAlmostComplex (h₀ : σ.Compatible J₀)
-    (hJ₁p : ∀ q, Periodic (J₁ q) 1) (hJ₂p : ∀ q, Periodic (J₂ q) 1)
-    (hJ₁s : ∀ q, ContMDiff (𝓘(ℝ).prod I) (I.prod 𝓘(ℝ, E →L[ℝ] E)) 2
-      (fun p : ℝ × M ↦ TotalSpace.mk' (E →L[ℝ] E)
-        (E := fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x)
-        p.2 ((J₁ q p.1).toEndomorphism p.2)))
-    (hJ₂s : ∀ q, ContMDiff (𝓘(ℝ).prod I) (I.prod 𝓘(ℝ, E →L[ℝ] E)) 2
-      (fun p : ℝ × M ↦ TotalSpace.mk' (E →L[ℝ] E)
-        (E := fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x)
-        p.2 ((J₂ q p.1).toEndomorphism p.2))) :
-    ∃ Jf : (Puncture → ℝ) × (ℝ × ℝ) → SmoothAlmostComplexStructure I M,
-      (∀ p (hz : p.2 ∈ thricePuncturedSphereReal), Jf p =
-        h₀.pairOfPantsContinuationAlmostComplex J₁ J₂ hJ₁ hJ₂ p.1 ⟨equivRealProdCLM.symm p.2, hz⟩) ∧
-      (∀ p, p.2 ∈ thricePuncturedSphereReal → σ.Tames (Jf p)) ∧
-      ∀ α, ContDiffOn ℝ 2 (almostComplexInChartAt I α fun p ↦ (Jf p).almostComplexStructureAt)
-        ((univ ×ˢ thricePuncturedSphereReal) ×ˢ (extChartAt I α).target) := by
-  classical
-  let Jf : (Puncture → ℝ) × (ℝ × ℝ) → SmoothAlmostComplexStructure I M := fun p ↦
-    if hz : p.2 ∈ thricePuncturedSphereReal then
-      h₀.pairOfPantsContinuationAlmostComplex J₁ J₂ hJ₁ hJ₂ p.1 ⟨equivRealProdCLM.symm p.2, hz⟩
-    else J₀
-  have hJf (p : (Puncture → ℝ) × (ℝ × ℝ)) (hz : p.2 ∈ thricePuncturedSphereReal) :
-      Jf p = h₀.pairOfPantsContinuationAlmostComplex J₁ J₂ hJ₁ hJ₂ p.1
-        ⟨equivRealProdCLM.symm p.2, hz⟩ := dite_eq_left hz
-  exact ⟨Jf, hJf, fun p hz ↦ hJf p hz ▸ h₀.tames_pairOfPantsContinuationAlmostComplex _ _ _ _ _ _,
-    contDiffOn_almostComplexInChartAt_almostComplexStructureAt fun p hp x ↦
-      h₀.contMDiffAt_of_eq_pairOfPantsContinuationAlmostComplex J₁ J₂ hJ₁ hJ₂ hJ₁p hJ₂p hJ₁s hJ₂s
-        (L := id) contDiff_id hJf hp.2 x⟩
-
 /-- **The bound over a fixed truncation, uniformly in the neck positions.** The integrals of a
 continuous two-form over the truncations `S_R`, `R ≤ T`, of the solutions of the Floer equations of
 the continuation family of energy at most `E₀` are bounded: on `S_T` the data only depend on the
@@ -141,8 +110,8 @@ private theorem exists_forall_norm_setIntegral_truncation_le_pantsContinuation_o
       ∀ R ≤ T, ‖∫ z in equivRealProdCLM.symm ⁻¹' truncation R,
         φ (u z) ![mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (1, 0), mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (0, 1)]‖ ≤ C := by
   have hω := h₀.isNondegenerate
-  obtain ⟨Jf, hJf, hJft, hJfs⟩ := h₀.exists_forall_eq_pairOfPantsContinuationAlmostComplex
-    (hJ₁ := hJ₁) (hJ₂ := hJ₂) hJ₁p hJ₂p hJ₁s hJ₂s
+  obtain ⟨Jf, hJf, hJfs, hJft, -⟩ := h₀.exists_forall_eq_pairOfPantsContinuationAlmostComplex J₁ J₂
+    hJ₁ hJ₂ hJ₁p hJ₂p hJ₁s hJ₂s (L := fun L ↦ L) contDiff_id
   set D : Set ((Puncture → ℝ) × (ℝ × ℝ)) :=
     univ.pi (fun _ ↦ Icc 0 T) ×ˢ (equivRealProdCLM.symm ⁻¹' truncation T)
   have hD : IsCompact D :=

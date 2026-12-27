@@ -247,15 +247,17 @@ theorem pairOfPantsContinuationPerturbation_max_min_of_forall_le {T : ℝ} {w : 
   · simp only [hc, zero_mul]
   have h₁ := (one_lt_endSign_mul_re_endCoord hc).1
   have hT := h q
-  rcases le_total (L q) 0 with h₀ | h₀
-  · rw [max_eq_left ((min_le_left _ _).trans h₀),
-      continuationHomotopy_of_one_le (by dsimp only; linarith),
-      continuationHomotopy_of_one_le (by dsimp only; linarith)]
-  rcases le_total (L q) T with hL | hL
-  · rw [min_eq_left hL, max_eq_right h₀]
-  · rw [min_eq_right hL, max_eq_right (by linarith),
-      continuationHomotopy_of_nonpos (by dsimp only; linarith),
-      continuationHomotopy_of_nonpos (by dsimp only; linarith)]
+  -- As a function of the neck position, the homotopy is constant below `0` and beyond `T`.
+  rw [min_comm, ← congrFun (Set.IccExtend_eq_self (h := (by linarith : (0 : ℝ) ≤ T))
+    (fun l ↦ continuationHomotopy (G q) (H q) (q.endSign * (q.endCoord w).re - l,
+      (q.endCoord w).im) x)
+    (fun l hl ↦ by
+      rw [continuationHomotopy_of_one_le (by dsimp only; linarith),
+        continuationHomotopy_of_one_le (by dsimp only; linarith)])
+    (fun l hl ↦ by
+      rw [continuationHomotopy_of_nonpos (by dsimp only; linarith),
+        continuationHomotopy_of_nonpos (by dsimp only; linarith)])) (L q)]
+  rfl
 
 /-- **Below its neck the position of the neck on an end does not matter.** At a point `w` whose
 signed longitudinal coordinate `σ_q` on the end `q` is at most `a`, the pair-of-pants perturbation

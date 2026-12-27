@@ -195,15 +195,17 @@ theorem pairOfPantsContinuationAlmostComplex_max_min_of_forall_le (h₀ : ω.Com
   · simp only [hc, zero_smul]
   have h₁ := (one_lt_endSign_mul_re_endCoord hc).1
   have hT := h q
-  rcases le_total (L q) 0 with hL₀ | hL₀
-  · rw [max_eq_left ((min_le_left _ _).trans hL₀),
-      continuationAlmostComplex_of_one_le h₀ (by dsimp only; linarith),
-      continuationAlmostComplex_of_one_le h₀ (by dsimp only; linarith)]
-  rcases le_total (L q) T with hL | hL
-  · rw [min_eq_left hL, max_eq_right hL₀]
-  · rw [min_eq_right hL, max_eq_right (by linarith),
-      continuationAlmostComplex_of_nonpos h₀ (by dsimp only; linarith),
-      continuationAlmostComplex_of_nonpos h₀ (by dsimp only; linarith)]
+  -- As a function of the neck position, the homotopy is constant below `0` and beyond `T`.
+  rw [min_comm, ← congrFun (Set.IccExtend_eq_self (h := (by linarith : (0 : ℝ) ≤ T))
+    (fun l ↦ continuationAlmostComplex h₀ (J₁ q) (J₂ q) (hJ₁ q) (hJ₂ q)
+      (q.endSign * (q.endCoord w).re - l, (q.endCoord w).im) x)
+    (fun l hl ↦ by
+      rw [continuationAlmostComplex_of_one_le h₀ (by dsimp only; linarith),
+        continuationAlmostComplex_of_one_le h₀ (by dsimp only; linarith)])
+    (fun l hl ↦ by
+      rw [continuationAlmostComplex_of_nonpos h₀ (by dsimp only; linarith),
+        continuationAlmostComplex_of_nonpos h₀ (by dsimp only; linarith)])) (L q)]
+  rfl
 
 /-- If the inner and outer families agree, the structure is the pair-of-pants structure for every
 choice of neck positions. -/

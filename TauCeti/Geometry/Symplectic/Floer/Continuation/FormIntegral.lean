@@ -17,7 +17,8 @@ import TauCeti.Geometry.Symplectic.Floer.LowEnergyNeck.FormIntegral
 
 Let `ω` be a nondegenerate two-form on a closed manifold `M`, and let `H(s, t)` and `J(s, t)` be
 Floer data on the cylinder, of period one in `t`, which do not depend on `s` for `s ≤ s₀` and for
-`s ≥ s₁`, such as the data of a continuation map. This file shows that the energy of a solution `u`
+`s ≥ s₁`, such as the data of a continuation map, and such that the one-periodic orbits of
+`H(s₀, ·)` and of `H(s₁, ·)` are isolated. This file shows that the energy of a solution `u`
 of the Floer equation `∂ₛu + J(s, t)(u) (∂ₜu - X_{H(s, t)}(u)) = 0` on a band `(a, b) × ℝ` controls
 the integral of every closed two-form `φ` along `u`: for every `E₀` there is a constant `C` with
 `‖∫_{[x, y] × [0, 1]} u^* φ‖ ≤ C` for all solutions of energy at most `E₀`, on all bands, and all
