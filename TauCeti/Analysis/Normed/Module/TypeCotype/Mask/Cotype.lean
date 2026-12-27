@@ -7,9 +7,9 @@ module
 
 public import TauCeti.Analysis.Normed.Module.TypeCotype.Mask.FiniteRepresentability
 public import TauCeti.Analysis.Normed.Module.TypeCotype.Realification
+import TauCeti.Analysis.Normed.Module.TypeCotype.Mask.Realification
 import TauCeti.Analysis.Normed.Module.TypeCotype.OperatorMatrix
 import TauCeti.Analysis.Normed.Module.TypeCotype.Universality
-import TauCeti.Probability.RandomSums.Norm.Comparison
 
 /-!
 # Bounded triangular truncation forces finite cotype
@@ -17,8 +17,9 @@ import TauCeti.Probability.RandomSums.Norm.Comparison
 If triangular truncation is bounded on double sign sums at a single nonzero moment,
 the space has finite cotype. Otherwise it would contain almost isometric copies of
 the operators on Euclidean spaces of every dimension, whose triangular constants grow at least
-logarithmically. For complex spaces, comparison of signs with phases in each variable
-passes boundedness to the underlying real space, and hence gives finite phase cotype.
+logarithmically. For complex spaces and moments at least one, including infinity,
+comparison of signs with phases in each variable passes boundedness to the underlying
+real space, and hence gives finite phase cotype.
 
 The conclusions also apply to the full multiplier bound by
 `TauCeti.TypeCotype.maskConst_le_maskConst_full`. No completeness is required.
@@ -67,38 +68,6 @@ theorem exists_cot_rademacherMeasure_lt_top_of_maskConst_lower_lt_top [NormedSpa
       finitelyRepresentable_of_not_exists_cot_rademacherMeasure_lt_top hc)
 
 variable [NormedSpace ℂ E]
-
-/-- Passing from phases to real signs increases either mask constant by at most
-`(π / 2) ^ 4` at moments at least one, including infinity. -/
-theorem maskConst_rademacherMeasure_le_pi_div_two_pow_four_mul_phaseLaw {M : Mask} (hs : 1 ≤ s) :
-    maskConst E M rademacherMeasure s ≤
-      ENNReal.ofReal (π / 2) ^ 4 * maskConst E M phaseLaw s := by
-  have := isUnitLaw_phaseLaw.symmetricLaw.isNegInvariant
-  refine maskConst_le_of_forall fun n x a ha ↦ ?_
-  let b := fun ij ↦ (a ij : ℂ)
-  have hb : M.Allowed b := by
-    cases M with
-    | full =>
-      simp only [Mask.allowed_full_iff, b, Complex.norm_real]
-      exact Mask.allowed_full_iff.mp ha
-    | lower =>
-      simp [Mask.allowed_lower_iff, b, Mask.allowed_lower_iff.mp ha, apply_ite]
-  have hab : a • x = b • x := by
-    ext ij
-    simp only [Pi.smul_apply', b, Complex.coe_smul]
-  let K := ENNReal.ofReal (π / 2)
-  calc
-    _ ≤ K * K * doubleNorm phaseLaw s (a • x) :=
-      doubleNorm_le_mul_of_lawNorm_le (lawNorm_rademacherMeasure_le_pi_div_two_mul_phaseLaw hs)
-        (lawNorm_rademacherMeasure_le_pi_div_two_mul_phaseLaw hs) _
-    _ ≤ K * K * (maskConst E M phaseLaw s * doubleNorm phaseLaw s x) := by
-      rw [hab]
-      exact mul_le_mul' le_rfl (doubleNorm_smul_le_maskConst_mul ae_norm_eq_one_phaseLaw x hb)
-    _ ≤ K * K * (maskConst E M phaseLaw s * (K * K * doubleNorm rademacherMeasure s x)) :=
-      mul_le_mul' le_rfl (mul_le_mul' le_rfl
-        (doubleNorm_le_mul_of_lawNorm_le (lawNorm_phaseLaw_le_pi_div_two_mul_rademacherMeasure hs)
-          (lawNorm_phaseLaw_le_pi_div_two_mul_rademacherMeasure hs) _))
-    _ = _ := by unfold K; ring
 
 /-- A finite triangular constant for independent phases at a single moment at least one
 forces finite phase cotype on a complex normed space. -/
