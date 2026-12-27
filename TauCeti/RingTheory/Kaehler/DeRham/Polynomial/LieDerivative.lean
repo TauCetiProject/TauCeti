@@ -16,10 +16,13 @@ import TauCeti.RingTheory.MvPolynomial.WeightedHomogeneous.Derivation
 Let `E` be a derivation of the polynomial algebra `MvPolynomial σ R` that scales each variable,
 `E (X j) = c j • X j` for some weights `c`; for instance the total Euler derivation
 `∑ⱼ X j ∂ⱼ` (`c = 1`) or the Euler derivation `X i ∂ᵢ` in one variable (`c = Pi.single i 1`).
-Its Lie derivative `L_E` on the de Rham complex `⋀ Ω[MvPolynomial σ R⁄R]` acts diagonally on the
+Its Lie derivative `L_E` on the de Rham complex `⋀ Ω[MvPolynomial σ R⁄R]` multiplies each product of
+coordinate differentials `dX_{j₁} ∧ ⋯ ∧ dX_{jₖ}` by `c j₁ + ⋯ + c jₖ`.
+
+For natural weights `w : σ → ℕ`, that is `E (X j) = w j • X j`, `L_E` also acts diagonally on the
 monomial forms `X ^ a • dX_{s₁} ∧ ⋯ ∧ dX_{sₖ}` of `TauCeti.KaehlerDeRham.mvPolynomialFormBasis`,
-with eigenvalue `∑ⱼ a j * c j + ∑_{j ∈ s} c j`; for natural weights `c` the polynomial factor is
-Euler's identity for weighted homogeneous polynomials.
+with eigenvalue `∑ⱼ a j * w j + ∑_{j ∈ s} w j`; the polynomial factor is Euler's identity for
+weighted homogeneous polynomials.
 
 ## Main results
 
