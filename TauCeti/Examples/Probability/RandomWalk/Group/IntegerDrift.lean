@@ -21,10 +21,10 @@ import TauCeti.Probability.RandomWalk.Group.Irreducible
 # Random walks on the integers with drift
 
 For the length `|·|`, the speed of a random walk on `ℤ` is the absolute value of the mean of its
-step (`TauCeti.Examples.RandomWalk.walkSpeed_abs_eq_abs_integral`). The nearest-neighbour walk,
-which steps to the right with probability `p` and to the left with probability `1 - p`, therefore
-has speed `|2p - 1|`. It has Avez entropy `0` and the Liouville property for every `p`, so neither
-of these two properties forces the speed to be `0`. In particular the theorem that a symmetric walk
+step (`MeasureTheory.Measure.walkSpeed_abs_eq_abs_integral`). The nearest-neighbour walk, which
+steps to the right with probability `p` and to the left with probability `1 - p`, therefore has
+speed `|2p - 1|`. It has Avez entropy `0` and the Liouville property for every `p`, so neither of
+these two properties forces the speed to be `0`. In particular the theorem that a symmetric walk
 with the Liouville property has speed `0`
 (`MeasureTheory.Measure.walkSpeed_eq_zero_of_hasLiouvilleProperty`) fails without symmetry.
 
@@ -51,15 +51,16 @@ public section
 
 open MeasureTheory Measure ProbabilityTheory unitInterval
 
-namespace TauCeti.Examples.RandomWalk
-
 /-- **The speed of a random walk on `ℤ` is its drift**: for the length `|·|` it is the absolute
 value of the mean of the step. If the step is not integrable, both sides are `0`. -/
-theorem walkSpeed_abs_eq_abs_integral (μ : Measure (Multiplicative ℤ)) [IsProbabilityMeasure μ] :
+theorem MeasureTheory.Measure.walkSpeed_abs_eq_abs_integral (μ : Measure (Multiplicative ℤ))
+    [IsProbabilityMeasure μ] :
     μ.walkSpeed (fun g ↦ |(g.toAdd : ℝ)|) = |∫ g, (g.toAdd : ℝ) ∂μ| := by
   simpa only [Real.norm_eq_abs] using
     walkSpeed_norm_eq_norm_integral μ (φ := fun g : Multiplicative ℤ ↦ (g.toAdd : ℝ))
       .of_discrete fun x y ↦ by simp
+
+namespace TauCeti.Examples.RandomWalk
 
 section NearestNeighbour
 
@@ -111,21 +112,20 @@ theorem hasLiouvilleProperty_and_not_isIrreducible_dirac_ofAdd_one :
   rw [isIrreducible_count_multiplicativeWalk_iff] at h
   -- The points charged by the step law lie in the submonoid of nonnegative integers.
   have hle : Submonoid.closure {g | dirac (Multiplicative.ofAdd (1 : ℤ)) {g} ≠ 0} ≤
-      AddSubmonoid.toSubmonoid (AddSubmonoid.nonneg ℤ) := by
+      Submonoid.oneLE (Multiplicative ℤ) := by
     refine (Submonoid.closure_le).2 fun g hg ↦ ?_
     obtain rfl : Multiplicative.ofAdd (1 : ℤ) = g := by
       by_contra hne
       exact hg (by simp [hne])
-    exact zero_le_one (α := ℤ)
-  have : (0 : ℤ) ≤ -1 := hle (h ▸ Submonoid.mem_top (Multiplicative.ofAdd (-1 : ℤ)))
+    rw [SetLike.mem_coe, Submonoid.mem_oneLE, ← ofAdd_zero, Multiplicative.ofAdd_le]
+    exact zero_le_one
+  have hneg := hle (h ▸ Submonoid.mem_top (Multiplicative.ofAdd (-1 : ℤ)))
+  rw [Submonoid.mem_oneLE, ← ofAdd_zero, Multiplicative.ofAdd_le] at hneg
   omega
 
 /-- The walk on `ℤ` that never moves has Avez entropy `0` but not the Liouville property. -/
-theorem avezEntropy_eq_zero_and_not_hasLiouvilleProperty_dirac_one :
-    (dirac (1 : Multiplicative ℤ)).avezEntropy = 0 ∧
-      ¬ (multiplicativeWalk (dirac (1 : Multiplicative ℤ))).HasLiouvilleProperty := by
-  refine ⟨avezEntropy_eq_zero_of_integrable_abs _ (integrable_dirac (by simp)), ?_⟩
-  rw [multiplicativeWalk_dirac_one]
-  exact Kernel.not_hasLiouvilleProperty_id
+example : (dirac (1 : Multiplicative ℤ)).avezEntropy = 0 ∧
+    ¬ (multiplicativeWalk (dirac (1 : Multiplicative ℤ))).HasLiouvilleProperty := by
+  simp [Kernel.not_hasLiouvilleProperty_id]
 
 end TauCeti.Examples.RandomWalk

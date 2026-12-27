@@ -11,6 +11,7 @@ import Mathlib.Analysis.Normed.Group.Seminorm
 import TauCeti.Algebra.Group.TypeTags.Countable
 import TauCeti.MeasureTheory.Group.ChoquetDeny
 import TauCeti.MeasureTheory.MeasurableSpace.TypeTags
+import TauCeti.MeasureTheory.Measure.Support
 
 /-!
 # The Liouville property of random walks on commutative groups
@@ -62,27 +63,25 @@ theorem ProbabilityTheory.Kernel.IsHarmonic.apply_mul_eq_of_apply_singleton_ne_z
   -- By construction this norm is the one from which the instance was built.
   have hnorm (a : Additive G) : ‖a‖ = if a = 0 then 0 else 1 :=
     AddGroupNorm.apply_one a
-  have hball (a b : Additive G) (h : dist a b < 1) : a = b := by
-    rw [dist_eq_norm, hnorm] at h
-    split_ifs at h with h0
-    · exact sub_eq_zero.1 h0
-    · exact absurd h (lt_irrefl _)
+  have : DiscreteUniformity (Additive G) :=
+    ⟨Metric.uniformSpace_eq_bot.2 ⟨1, one_pos, fun a b hab ↦ by
+      simp [dist_eq_norm, hnorm, sub_ne_zero.2 hab]⟩⟩
   have : OpensMeasurableSpace (Additive G) := ⟨fun _ _ ↦ .of_discrete⟩
   have hofMul := measurable_ofMul (α := G)
   -- The Choquet–Deny theorem averages over `x - t`, so apply it to `x ↦ u x⁻¹`.
   have hper := TauCeti.periodic_of_forall_eq_integral_sub (μ := μ.map Additive.ofMul)
     (h := fun a ↦ u (a.toMul)⁻¹) (s := Additive.ofMul g) (fun a ↦ hC _)
-    (Metric.uniformContinuous_iff.2 fun ε hε ↦ ⟨1, one_pos, fun a b hab ↦ by
-      simpa [hball a b hab] using hε⟩)
+    (DiscreteUniformity.uniformContinuous _ _)
     (fun a ↦ by
       rw [integral_map hofMul.aemeasurable Measurable.of_discrete.aestronglyMeasurable,
         Kernel.isHarmonic_iff.1 hu, integral_multiplicativeWalk _ _
           Measurable.of_discrete.aestronglyMeasurable]
       simp [div_eq_mul_inv, mul_comm])
-    ((mem_support_iff_forall _).2 fun U hU ↦ by
-      rw [Measure.map_apply hofMul .of_discrete]
-      have hgU : Additive.ofMul g ∈ U := mem_of_mem_nhds hU
-      exact (pos_iff_ne_zero.2 hg).trans_le (measure_mono (singleton_subset_iff.2 hgU)))
+    (by
+      rw [support_eq_setOf_singleton_ne_zero, mem_ofPred_eq,
+        Measure.map_apply hofMul (measurableSet_singleton _),
+        show Additive.ofMul ⁻¹' {Additive.ofMul g} = {g} by ext; simp]
+      exact hg)
   simpa [mul_comm] using (hper (Additive.ofMul (x * g)⁻¹)).symm
 
 namespace MeasureTheory.Measure

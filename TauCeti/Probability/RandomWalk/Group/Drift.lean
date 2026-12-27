@@ -7,23 +7,28 @@ module
 
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import TauCeti.Probability.RandomWalk.Group.Speed
-import TauCeti.MeasureTheory.Group.Convolution.AdditiveMap
+import TauCeti.MeasureTheory.Group.TypeTags
 import TauCeti.Probability.RandomWalk.RateOfEscape
 
 /-!
 # The speed of a random walk along an additive function
 
 Let `μ` be a probability measure on a monoid `M`, the step law of the random walk `(Xₙ)`, and let
-`φ : M → E` be additive, `φ (x * y) = φ x + φ y`, with values in a separable real Banach space `E`.
-Then `x ↦ ‖φ x‖` is a length on `M`, and the speed of the walk for it is the norm of the mean step:
+`φ : M → E` be measurable and additive, `φ (x * y) = φ x + φ y`, with values in a separable real
+Banach space `E`. Then `x ↦ ‖φ x‖` is a length on `M`. If `φ` is `μ`-integrable, the speed of the
+walk for this length is the norm of the mean step:
 
 `l(μ, ‖φ ·‖) = lim E ‖φ Xₙ‖ / n = ‖∫ φ dμ‖`.
 
 Indeed `φ Xₙ` is a sum of `n` independent copies of `φ X₁`, and the law of large numbers holds in
 `L¹`. So for these lengths a walk has positive speed exactly when it drifts, that is, when its step
-has nonzero mean. For other lengths the speed can be positive without any drift: the simple random
-walk on a free group of rank at least two has positive speed for the word length, although by
-symmetry every additive function has mean `0`.
+has nonzero mean. If `φ` is not integrable, the equality between the speed and `‖∫ φ dμ‖` still
+holds in Lean, but only because both sides are then `0` by convention: it says nothing about the
+growth of `‖φ Xₙ‖`.
+
+For other lengths the speed can be positive without any drift: the simple random walk on a free
+group of rank at least two has positive speed for the word length, although by symmetry every
+additive function has mean `0`.
 
 ## Main results
 
@@ -59,14 +64,18 @@ theorem walkSpeed_norm_eq_norm_integral {M E : Type*} [Monoid M] [MeasurableSpac
     refine le_antisymm ((walkSpeed_le_integral fun _ ↦ norm_nonneg _).trans_eq ?_)
       (walkSpeed_nonneg fun _ ↦ norm_nonneg _)
     exact integral_undef fun h ↦ hint ((integrable_norm_iff hφm.aestronglyMeasurable).1 h)
-  -- Under `φ` the law of the walk at time `n` becomes the law of a sum of `n` independent steps.
-  have hφ1 : φ 1 = 0 := by simpa using hφ 1 1
-  have hmean : ∫ x, x ∂μ.map φ = ∫ x, φ x ∂μ :=
-    integral_map hφm.aemeasurable aestronglyMeasurable_id
-  have h := tendsto_integral_norm_convolutionPower_div (μ.map φ)
-    ((integrable_map_measure aestronglyMeasurable_id hφm.aemeasurable).2 hint)
-  simp_rw [← map_mconvolutionPower_of_map_mul_eq_add hφm hφ1 hφ,
-    integral_map hφm.aemeasurable measurable_norm.aestronglyMeasurable, hmean] at h
+  -- Read in `Additive M`, the walk is a sum of `n` independent steps and `φ` is a homomorphism.
+  let f : Additive M →+ E := AddMonoidHom.mk' (fun a ↦ φ a.toMul) fun a b ↦ hφ a.toMul b.toMul
+  have hfφ (x : M) : f (Additive.ofMul x) = φ x := rfl
+  have hf : Measurable f := hφm.comp measurable_toMul
+  have hofMul := measurable_ofMul (α := M)
+  have : IsProbabilityMeasure (μ.map Additive.ofMul) :=
+    (isProbabilityMeasure_map_iff hofMul.aemeasurable).2 ‹_›
+  have h := tendsto_integral_norm_addMonoidHom_convolutionPower_div (μ.map Additive.ofMul) f hf
+    ((integrable_map_measure hf.aestronglyMeasurable hofMul.aemeasurable).2 hint)
+  simp_rw [← map_ofMul_mconvolutionPower,
+    integral_map hofMul.aemeasurable hf.norm.aestronglyMeasurable,
+    integral_map hofMul.aemeasurable hf.aestronglyMeasurable, hfφ] at h
   exact tendsto_nhds_unique (tendsto_integral_div_walkSpeed hφm.norm (fun _ ↦ norm_nonneg _)
     (fun x y ↦ hφ x y ▸ norm_add_le _ _) hint.norm) h
 
