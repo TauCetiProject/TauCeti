@@ -63,8 +63,8 @@ private theorem ofHom_lift_pontryaginMul_naturality {N : Type u} [TopologicalSpa
         HomologicalComplex.homologyMap ((singularChains k).map (TopCat.ofHom f)) q) ≫
           ModuleCat.ofHom (TensorProduct.lift (pontryaginMul k N p q n h)) := by
   refine ModuleCat.MonoidalCategory.tensor_ext fun a b ↦ ?_
-  simp only [ModuleCat.hom_comp, LinearMap.comp_apply, ModuleCat.ofHom_lift_hom_tmul,
-    ModuleCat.MonoidalCategory.tensorHom_tmul]
+  simp only [ModuleCat.hom_comp, LinearMap.comp_apply,
+    ModuleCat.MonoidalCategory.ofHom_lift_hom_tmul, ModuleCat.MonoidalCategory.tensorHom_tmul]
   exact singularHomologyMap_pontryaginMul f hf h a b
 
 variable [Monoid M] [KContinuousMul M]

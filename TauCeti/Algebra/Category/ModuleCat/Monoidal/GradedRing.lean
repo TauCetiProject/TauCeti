@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Category.ModuleCat.Monoidal.Symmetric
 public import Mathlib.Algebra.DirectSum.Algebra
+public import TauCeti.Algebra.Category.ModuleCat.Monoidal.Basic
 public import TauCeti.Algebra.DirectSum.Ring
 
 /-!
@@ -48,6 +49,7 @@ not determined by the family `M`.
 public section
 
 open CategoryTheory MonoidalCategory
+open ModuleCat.MonoidalCategory (ofHom_lift_hom_tmul)
 
 namespace TauCeti.ModuleCat
 
@@ -69,13 +71,6 @@ variable [CommRing R]
 section Bilinear
 
 variable {M : ι → ModuleCat.{u} R}
-
-/-- The morphism out of the tensor product induced by a bilinear map `f` sends `a ⊗ₜ b` to
-`f a b`. -/
-lemma ofHom_lift_hom_tmul {A B C : ModuleCat.{u} R} (f : A →ₗ[R] B →ₗ[R] C) (a : A) (b : B) :
-    ModuleCat.Hom.hom (A := A ⊗ B) (B := C) (ModuleCat.ofHom (TensorProduct.lift f)) (a ⊗ₜ b) =
-      f a b :=
-  TensorProduct.lift.tmul (R := R) (R₂ := R) (f' := f) a b
 
 /-- Transporting the morphism induced by a bilinear map along an identification of degrees
 `n = n'` gives the morphism induced by the bilinear map with values in degree `n'`. -/

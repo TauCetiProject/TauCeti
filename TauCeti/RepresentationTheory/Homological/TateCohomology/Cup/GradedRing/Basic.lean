@@ -127,7 +127,8 @@ theorem trivialGRing_mul {p q : ℤ} (x : tateCohomology (Rep.trivial k G R) p)
     GradedMonoid.GMul.mul (A := fun r : ℤ ↦ (tateCohomology (Rep.trivial k G R) r : Type u)) x y =
       cupMul R p q (p + q) rfl x y :=
   (TauCeti.ModuleCat.gRingOfHomogeneous_gMul _ trivialOneHom
-    (fun p q ↦ cupMulHom p q (p + q) rfl) _ _ _ x y).trans (ModuleCat.ofHom_lift_hom_tmul _ x y)
+    (fun p q ↦ cupMulHom p q (p + q) rfl) _ _ _ x y).trans
+    (ModuleCat.MonoidalCategory.ofHom_lift_hom_tmul _ x y)
 
 /-- **The product of homogeneous classes in the Tate cohomology ring is `cupMul`.** -/
 @[simp]

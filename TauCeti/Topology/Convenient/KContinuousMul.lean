@@ -58,6 +58,7 @@ instance (priority := 100) [ContinuousMul M] : KContinuousMul M :=
 
 /-- **Products of continuous families over compactly generated spaces are continuous** when the
 multiplication is continuous on `k(M × M)`. -/
+@[fun_prop]
 theorem _root_.Continuous.mul_of_kContinuousMul [KContinuousMul M] {Z : Type v}
     [TopologicalSpace Z] [UCompactlyGeneratedSpace.{u} Z] {f g : Z → M} (hf : Continuous f)
     (hg : Continuous g) : Continuous fun z ↦ f z * g z :=

@@ -181,7 +181,7 @@ theorem singularCohomologyGRing_gMul {p q : ℕ}
       X.singularCup k (λ_ _).inv (λ_ _).hom p q (p + q) rfl a b :=
   (TauCeti.ModuleCat.gRingOfHomogeneous_gMul _ X.singularCohomologyOne
     (fun p q ↦ X.singularCupHom p q (p + q) rfl) _ _ _ a b).trans
-    (TauCeti.ModuleCat.ofHom_lift_hom_tmul _ a b)
+    (ModuleCat.MonoidalCategory.ofHom_lift_hom_tmul _ a b)
 
 /-- In the cohomology ring the unit is the unit class `1 ∈ H⁰(X; k)`. -/
 @[simp]
@@ -341,7 +341,7 @@ theorem evenSingularCohomologyGCommRing_gMul {i j : ℕ}
     (fun i ↦ X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) (2 * i))
     X.singularCohomologyOne
     (fun i j ↦ X.singularCupHom (2 * i) (2 * j) (2 * (i + j)) (mul_add 2 i j).symm) _ _ _ a b).trans
-    (TauCeti.ModuleCat.ofHom_lift_hom_tmul _ a b)
+    (ModuleCat.MonoidalCategory.ofHom_lift_hom_tmul _ a b)
 
 /-- In the even cohomology ring the unit is the unit class `1 ∈ H⁰(X; k)`. -/
 @[simp]

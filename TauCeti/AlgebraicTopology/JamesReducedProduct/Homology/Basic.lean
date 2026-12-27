@@ -178,7 +178,7 @@ def filtrationMulLetter (r : ℕ) : C(filtrationProdLetter X x₀ r, filtration 
   continuous_toFun := by
     have h : Continuous (WithGeneratedByTopology.equiv : filtrationProdLetter X x₀ r → _) :=
       WithGeneratedByTopology.continuous_equiv
-    exact (JamesReducedProduct.continuous_mul (continuous_subtypeVal.comp (continuous_fst.comp h))
+    exact ((continuous_subtypeVal.comp (continuous_fst.comp h)).mul_of_kContinuousMul
       (continuous_letter (continuous_snd.comp h))).subtype_mk _
 
 @[simp]
