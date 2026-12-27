@@ -39,6 +39,8 @@ bounds the distance from `N(0, v)` to any measure `μ` from below by
   Rademacher law to `N(0, v)` is `E | |X| - 1 |`.
 * `TauCeti.ofReal_sqrt_sub_integral_abs_le_wassersteinEDist_gaussianReal`:
   `√(2v/π) - ∫ |x| dμ ≤ W₁(μ, N(0, v))`.
+* `TauCeti.wassersteinEDist_gaussianReal_le_ofReal_sqrt_add_integral_abs`:
+  `W₁(μ, N(0, v)) ≤ √(2v/π) + ∫ |x| dμ` for a probability measure `μ` with a finite first moment.
 -/
 
 public section
@@ -95,5 +97,21 @@ theorem ofReal_sqrt_sub_integral_abs_le_wassersteinEDist_gaussianReal (μ : Meas
   have hd := ofReal_integral_sub_integral_le_wassersteinEDist_one hlip hμ.neg
     (Probability.integrable_abs_gaussianReal 0 v).neg
   rwa [integral_neg, integral_neg, Probability.integral_abs_gaussianReal, neg_sub_neg] at hd
+
+/-- A probability measure `μ` on `ℝ` with a finite first moment is at `1`-Wasserstein distance at
+most `E|X| + ∫ |x| dμ = √(2v/π) + ∫ |x| dμ` from a centred Gaussian law `X ∼ N(0, v)`, by the
+triangle inequality through the unit mass at `0`. -/
+theorem wassersteinEDist_gaussianReal_le_ofReal_sqrt_add_integral_abs {μ : Measure ℝ}
+    [IsProbabilityMeasure μ] (hμ : Integrable (fun x => x) μ) (v : ℝ≥0) :
+    wassersteinEDist 1 μ (gaussianReal 0 v) ≤ ENNReal.ofReal (√(2 * v / π) + ∫ x, |x| ∂μ) := by
+  have h0 : wassersteinEDist 1 μ (Measure.dirac 0) = ENNReal.ofReal (∫ x, |x| ∂μ) := by
+    rw [wassersteinEDist_dirac_right measurable_edist,
+      eLpNorm_one_eq_lintegral_eNorm measurable_edist_left.aestronglyMeasurable,
+      ofReal_integral_eq_lintegral_ofReal hμ.abs (.of_forall fun x => abs_nonneg _)]
+    refine lintegral_congr fun x => ?_
+    rw [eNorm_eq_self, edist_dist, Real.dist_eq, sub_zero]
+  refine (wassersteinEDist_triangle measurable_edist le_rfl μ (Measure.dirac 0) _).trans_eq ?_
+  rw [h0, wassersteinEDist_dirac_gaussianReal, add_comm,
+    ENNReal.ofReal_add (Real.sqrt_nonneg _) (integral_nonneg fun x => abs_nonneg _)]
 
 end TauCeti
