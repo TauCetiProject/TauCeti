@@ -62,6 +62,15 @@ hypothesis on the base.
 
 In the namespace `AlgebraicGeometry.Scheme.Hom`:
 
+* `subsingleton_cohomology_of_card_le_of_isAffineHom_to_proj`: vanishing in degrees at least `r`
+  when `r` homogeneous basic opens cover;
+* `isZero_higherDirectImage_of_card_le_of_isAffineHom_to_proj`: the same bound for higher direct
+  images to a scheme with affine diagonal;
+* `subsingleton_cohomology_of_card_le_of_isAffineHom_to_projSymmetricAlgebra` and
+  `isZero_higherDirectImage_of_card_le_of_isAffineHom_to_projSymmetricAlgebra`: the bounds over
+  `Proj (Sym M)` for a module `M` spanned by `r` elements;
+* `subsingleton_cohomology_of_topologicalKrullDim_lt_of_isAffineHom_to_proj`: vanishing above the
+  dimension of a Noetherian scheme affine over a projective spectrum;
 * `subsingleton_cohomology_of_topologicalKrullDim_fiber_closedPoint_lt_of_isAffineHom_to_proj`:
   vanishing above the dimension of the closed fibre, over a local base;
 * `isZero_higherDirectImage_of_forall_topologicalKrullDim_fiber_lt_of_isAffineHom_to_proj`:
@@ -69,6 +78,8 @@ In the namespace `AlgebraicGeometry.Scheme.Hom`:
 
 In the namespace `AlgebraicGeometry.Scheme.Modules`:
 
+* `subsingleton_cohomology_of_topologicalKrullDim_lt`: Grothendieck vanishing for schemes
+  projective over a Noetherian ring;
 * `subsingleton_cohomology_of_topologicalKrullDim_fiber_closedPoint_lt`: vanishing above the
   dimension of the closed fibre, for schemes projective over a local ring.
 
