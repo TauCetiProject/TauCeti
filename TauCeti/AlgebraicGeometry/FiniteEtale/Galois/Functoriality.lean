@@ -396,10 +396,15 @@ theorem mapAutFiberSection_eq_conj_conj (γ γ' : fiber x₀ ≅ fiber x) (σ : 
     ext1
     rw [mapAutFiber_apply_asIso, ← mapFiberIso_symm]
     exact mapFiberIso_trans f hx hf hx _ _
-  rw [mapAutFiberSection_apply, mapAutFiberSection_apply, h, Iso.conjAut_eq_conj γ γ', Iso.sdiv_def]
-  congr 4
-  ext1
-  simp [Iso.conjAut_apply]
+  -- On the source, moving `σ` back along the image of `γ'` is conjugating it by the image of the
+  -- loop `γ⁻¹γ'` and then moving it back along the image of `γ`.
+  have hsource : (mapFiberIso f hf hx γ').symm.conjAut σ = (mapFiberIso f hf hx γ).symm.conjAut
+      ((mapAutFiber f hx (.of (γ.symm ≪≫ γ')))⁻¹ * σ * mapAutFiber f hx (.of (γ.symm ≪≫ γ'))) := by
+    rw [h]
+    ext1
+    simp [Iso.conjAut_apply]
+  rw [mapAutFiberSection_apply, mapAutFiberSection_apply, ← hsource, Iso.conjAut_eq_conj γ γ',
+    Iso.sdiv_def]
 
 /-- **Dependence on the path.** If two étale paths `γ` and `γ'` from `x₀` to `x` have the same
 image in `S`, the corresponding sections differ by conjugation by the loop `γ⁻¹γ'` at `x`. -/

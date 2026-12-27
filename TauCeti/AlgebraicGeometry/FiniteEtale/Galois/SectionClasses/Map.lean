@@ -68,8 +68,6 @@ variable {Ω Ω' Ω'' : Type u} [Field Ω] [IsSepClosed Ω] [Field Ω'] [IsSepCl
   [Algebra.IsAlgebraic k K''] {X Y Z : Scheme.{u}} [CompactSpace X] [QuasiSeparatedSpace X]
   [CompactSpace Y] [QuasiSeparatedSpace Y] [CompactSpace Z] [QuasiSeparatedSpace Z]
 
-namespace SectionClasses
-
 variable {p : X ⟶ Spec (.of k)} [ConnectedSpace ↥(Limits.pullback p (Spec.algebraMap k K))]
   {x : Spec (.of Ω) ⟶ Limits.pullback p (Spec.algebraMap k K)} {x' : Spec (.of Ω) ⟶ X}
   {y : Spec (.of Ω) ⟶ Spec (.of k)}
@@ -83,12 +81,14 @@ variable {p : X ⟶ Spec (.of k)} [ConnectedSpace ↥(Limits.pullback p (Spec.al
 include hf in
 /-- For a morphism `f` over `k` and an étale path `γ` in `Y`, the homomorphism `mapAutFiberPath` of
 arithmetic fundamental groups covers conjugation by the image of `γ` in `Spec k`. -/
-theorem rightHom_mapAutFiberPath {v : Spec (.of Ω) ⟶ Y} (hv : x' ≫ f = v) (hvq : v ≫ q = y)
-    (γ : fiber v ≅ fiber w') (σ : Aut (fiber x')) :
+theorem arithmeticExtension_rightHom_mapAutFiberPath {v : Spec (.of Ω) ⟶ Y} (hv : x' ≫ f = v)
+    (hvq : v ≫ q = y) (γ : fiber v ≅ fiber w') (σ : Aut (fiber x')) :
     (arithmeticExtension q hw hz).rightHom (mapAutFiberPath f hv γ σ) =
       (mapFiberIso q hvq hz γ).continuousConjAut ((arithmeticExtension p hx hy).rightHom σ) := by
   simp only [arithmeticExtension_rightHom_apply, Iso.continuousConjAut_apply]
   exact mapAutFiber_mapAutFiberPath f hv hf hvq hz hy γ σ
+
+namespace SectionClasses
 
 /-- **The map of classes of Galois sections induced by a morphism** `f : X ⟶ Y` over `k`, for
 arbitrary geometric base points `x` of `X_K` and `w` of `Y_K'`: the class of `s` goes to the class
@@ -99,7 +99,7 @@ noncomputable def map : SectionClasses p hx hy → SectionClasses q hw hz :=
   let γ := (nonempty_fiber_iso (x' ≫ f) w').some
   ContinuousConjClasses.mapOfMulEquiv (mapAutFiberPath f rfl γ)
     (mapFiberIso q (by rw [Category.assoc, hf, hy]) hz γ).continuousConjAut
-    (rightHom_mapAutFiberPath hw hz f hf rfl _ γ)
+    (arithmeticExtension_rightHom_mapAutFiberPath hw hz f hf rfl _ γ)
 
 /-- **Independence of the path.** The map of classes of Galois sections induced by `f` can be
 computed with any étale path `γ` in `Y` from the image `v` of the base point `x` to the base point
@@ -109,7 +109,7 @@ theorem map_eq_mapOfMulEquiv {v : Spec (.of Ω) ⟶ Y} (hv : x' ≫ f = v) (hvq 
     map (hx := hx) (hy := hy) hw hz f hf =
       ContinuousConjClasses.mapOfMulEquiv (mapAutFiberPath f hv γ)
         (mapFiberIso q hvq hz γ).continuousConjAut
-        (rightHom_mapAutFiberPath hw hz f hf hv hvq γ) := by
+        (arithmeticExtension_rightHom_mapAutFiberPath hw hz f hf hv hvq γ) := by
   subst hv
   exact ContinuousConjClasses.mapOfMulEquiv_eq_of_conj _ _ _ _ _ (mapAutFiberPath_eq_conj f rfl γ _)
 
@@ -207,6 +207,19 @@ theorem basePointEquiv_symm :
 @[simp]
 theorem basePointEquiv_self (c : SectionClasses p hx hy) : basePointEquiv hx hy hx hy c = c :=
   map_id (Category.id_comp p) c
+
+/-- The bijections between the sets of classes for different base points compose: changing the base
+point twice is changing it once. -/
+@[simp]
+theorem basePointEquiv_basePointEquiv
+    [ConnectedSpace ↥(Limits.pullback p (Spec.algebraMap k K''))]
+    {x₃ : Spec (.of Ω'') ⟶ Limits.pullback p (Spec.algebraMap k K'')} {x₃' : Spec (.of Ω'') ⟶ X}
+    {y₃ : Spec (.of Ω'') ⟶ Spec (.of k)}
+    (hx₃ : x₃ ≫ Limits.pullback.fst p (Spec.algebraMap k K'') = x₃') (hy₃ : x₃' ≫ p = y₃)
+    (c : SectionClasses p hx hy) :
+    basePointEquiv hx₂ hy₂ hx₃ hy₃ (basePointEquiv hx hy hx₂ hy₂ c) =
+      basePointEquiv hx hy hx₃ hy₃ c := by
+  simp [basePointEquiv_apply, map_map]
 
 /-- The bijections between the sets of classes for different base points are compatible with the
 section map. -/

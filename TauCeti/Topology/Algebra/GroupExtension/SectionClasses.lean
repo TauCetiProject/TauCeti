@@ -203,7 +203,7 @@ theorem mapOfMulEquiv_mapOfMulEquiv {N'' E'' G'' : Type*} [Group N''] [Group E''
   induction_on x fun t ht ↦ by
     rw [mapOfMulEquiv_mk, mapOfMulEquiv_mk, mapOfMulEquiv_mk]
     congr 1
-    exact DFunLike.ext _ _ fun g ↦ by simp
+    exact Splitting.mapOfMulEquiv_mapOfMulEquiv _ _ _ _ _ _ _
 
 /-- Two homomorphisms of extensions that differ by conjugation by an element of the target induce
 the same map on classes. They may cover different isomorphisms of the quotient groups. -/

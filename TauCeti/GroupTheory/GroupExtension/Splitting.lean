@@ -256,6 +256,18 @@ theorem Splitting.mapOfMulEquiv_apply (s : S.Splitting) (g : G') :
     s.mapOfMulEquiv φ q h g = φ (s (q.symm g)) :=
   (rfl)
 
+/-- Transporting a splitting along `φ` over `q` and then along `ψ` over `r` is transporting it along
+`ψ ∘ φ` over `r ∘ q`. -/
+@[to_additive
+  /-- Transporting a splitting of additive extensions along `φ` over `q` and then along `ψ` over `r`
+  is transporting it along `ψ ∘ φ` over `r ∘ q`. -/]
+theorem Splitting.mapOfMulEquiv_mapOfMulEquiv {N'' E'' G'' : Type*} [Group N''] [Group E'']
+    [Group G''] {U : GroupExtension N'' E'' G''} (ψ : E' →* E'') (r : G' ≃* G'')
+    (hψ : ∀ e, U.rightHom (ψ e) = r (T.rightHom e)) (s : S.Splitting) :
+    (s.mapOfMulEquiv φ q h).mapOfMulEquiv ψ r hψ =
+      s.mapOfMulEquiv (ψ.comp φ) (q.trans r) (fun e ↦ by simp [hψ, h]) :=
+  (rfl)
+
 /-- A homomorphism of extensions covering an isomorphism of the quotients preserves kernel
 conjugacy of splittings. -/
 theorem IsConj.mapOfMulEquiv {t u : S.Splitting} (htu : S.IsConj t u) :

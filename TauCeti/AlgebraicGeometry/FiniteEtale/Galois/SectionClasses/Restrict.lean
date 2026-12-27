@@ -54,7 +54,10 @@ the bijectivity says that the fundamental group of `X_K` does not change under t
 * `TauCeti.FiniteEtaleScheme.SectionClasses.restrict_map`: restriction is compatible with the maps
   induced by morphisms.
   `TauCeti.FiniteEtaleScheme.SectionClasses.baseChange_map` is the case of base changes.
-* `TauCeti.FiniteEtaleScheme.SectionClasses.restrict_restrict`: restriction in stages.
+* `TauCeti.FiniteEtaleScheme.SectionClasses.restrict_id`,
+  `TauCeti.FiniteEtaleScheme.SectionClasses.restrict_restrict`: restriction to `k` itself, and
+  restriction in stages. `TauCeti.FiniteEtaleScheme.SectionClasses.baseChange_id` and
+  `TauCeti.FiniteEtaleScheme.SectionClasses.baseChange_baseChange` are the cases of base changes.
 
 ## References
 
@@ -73,8 +76,6 @@ namespace TauCeti.FiniteEtaleScheme
 variable {Ω Ω' Ω'' : Type u} [Field Ω] [IsSepClosed Ω] [Field Ω'] [IsSepClosed Ω'] [Field Ω'']
   [IsSepClosed Ω''] {k k' K K' : Type u} [Field k] [Field k'] [Algebra k k'] [Field K]
   [Algebra k K] [Field K'] [Algebra k' K']
-
-namespace SectionClasses
 
 variable [IsSepClosed K] [Algebra.IsAlgebraic k K] [IsSepClosed K'] [Algebra.IsAlgebraic k' K']
   {X X' : Scheme.{u}} [CompactSpace X] [QuasiSeparatedSpace X] [CompactSpace X']
@@ -97,7 +98,7 @@ variable {v : Spec (.of Ω') ⟶ X} {v₁ : Spec (.of Ω') ⟶ Spec (.of k)} (hv
 include hg in
 /-- The homomorphisms of arithmetic fundamental groups of `X'` and `X` and of `k'` and `k`, for an
 étale path `γ` in `X` and its image in `Spec k`, are compatible with the projections. -/
-theorem rightHom_comp_mapAutFiberPath :
+theorem arithmeticExtension_rightHom_comp_mapAutFiberPath :
     (arithmeticExtension p hx hy).rightHom.comp (mapAutFiberPath g hv γ).toMonoidHom =
       (mapAutFiberPath (Spec.algebraMap k k') hzv (mapFiberIso p hv₁ hy γ)).toMonoidHom.comp
         (arithmeticExtension p' hw hz).rightHom := by
@@ -116,7 +117,7 @@ variable {ι : K →+* K'} {hι : ι.comp (algebraMap k K) = (algebraMap k' K').
 /-- If `π₁(X'_K') → π₁(X_K)` is bijective, then for every étale path `γ` in `X` the homomorphism
 `π₁(X') → π₁(X)` given by `g` and `γ` restricts to an isomorphism of the geometric fundamental
 groups. -/
-theorem exists_mulEquiv_mapAutFiberPath_comp_inl
+theorem exists_mulEquiv_mapAutFiberPath_comp_arithmeticExtension_inl
     (H : Function.Bijective (mapAutFiber (geometricMap hg ι hι) hv₀)) :
     ∃ e : Aut (fiber w) ≃* Aut (fiber x),
       (mapAutFiberPath g hv γ).toMonoidHom.comp (arithmeticExtension p' hw hz).inl =
@@ -140,11 +141,14 @@ theorem exists_mulEquiv_mapAutFiberPath_comp_inl
   have h₂ := (arithmeticExtension p hx hy).inl_conjAct_comm (e := b)
     (n := δ.conjAut (mapAutFiber (geometricMap hg ι hι) hv₀ σ))
   simp only [arithmeticExtension_inl_apply] at h₂
-  simp only [MonoidHom.comp_apply, arithmeticExtension_inl_apply]
+  simp only [MonoidHom.comp_apply, arithmeticExtension_inl_apply, MulEquiv.coe_toMonoidHom,
+    MulEquiv.trans_apply, MulEquiv.ofBijective_apply]
   refine (mapAutFiberPath_eq_conj g hv δ' γ _).trans (Eq.trans ?_ h₂.symm)
   exact congrArg (b * · * b⁻¹) h₁.symm
 
 end Comparison
+
+namespace SectionClasses
 
 variable (ι : K →+* K') (hι : ι.comp (algebraMap k K) = (algebraMap k' K').comp (algebraMap k k'))
   {v₀ : Spec (.of Ω') ⟶ Limits.pullback p (Spec.algebraMap k K)}
@@ -164,9 +168,9 @@ noncomputable def restrict : SectionClasses p hx hy → SectionClasses p' hw hz 
   ContinuousConjClasses.restrictOfPullback
     (mapAutFiberPath (Spec.algebraMap k k') hzv (mapFiberIso p rfl hy γ)).toMonoidHom
     (arithmeticExtension p' hw hz) (mapAutFiberPath g rfl γ).toMonoidHom
-    (exists_mulEquiv_mapAutFiberPath_comp_inl hw hz hg rfl γ H).choose
-    (exists_mulEquiv_mapAutFiberPath_comp_inl hw hz hg rfl γ H).choose_spec
-    (rightHom_comp_mapAutFiberPath hw hz hg rfl rfl hzv γ)
+    (exists_mulEquiv_mapAutFiberPath_comp_arithmeticExtension_inl hw hz hg rfl γ H).choose
+    (exists_mulEquiv_mapAutFiberPath_comp_arithmeticExtension_inl hw hz hg rfl γ H).choose_spec
+    (arithmeticExtension_rightHom_comp_mapAutFiberPath hw hz hg rfl rfl hzv γ)
     (by rw [arithmeticExtension_rightHom]; exact (mapAutFiber p' hz).continuous)
     (mapAutFiberPath g rfl γ).continuous (mapAutFiberPath _ hzv _).continuous
 
@@ -176,7 +180,7 @@ variable {v : Spec (.of Ω') ⟶ X} {v₁ : Spec (.of Ω') ⟶ Spec (.of k)} (hv
 /-- **Independence of the path.** The restriction of classes of Galois sections can be computed with
 any étale path `γ` in `X` from the image of the base point of `X'` to the base point of `X`, and any
 isomorphism `e` of geometric fundamental groups compatible with it. Such an `e` exists by
-`TauCeti.FiniteEtaleScheme.SectionClasses.exists_mulEquiv_mapAutFiberPath_comp_inl`. -/
+`TauCeti.FiniteEtaleScheme.exists_mulEquiv_mapAutFiberPath_comp_arithmeticExtension_inl`. -/
 theorem restrict_eq_restrictOfPullback (e : Aut (fiber w) ≃* Aut (fiber x))
     (he : (mapAutFiberPath g hv γ).toMonoidHom.comp (arithmeticExtension p' hw hz).inl =
       (arithmeticExtension p hx hy).inl.comp e.toMonoidHom) :
@@ -184,7 +188,7 @@ theorem restrict_eq_restrictOfPullback (e : Aut (fiber w) ≃* Aut (fiber x))
       ContinuousConjClasses.restrictOfPullback
         (mapAutFiberPath (Spec.algebraMap k k') hzv (mapFiberIso p hv₁ hy γ)).toMonoidHom
         (arithmeticExtension p' hw hz) (mapAutFiberPath g hv γ).toMonoidHom e he
-        (rightHom_comp_mapAutFiberPath hw hz hg hv hv₁ hzv γ)
+        (arithmeticExtension_rightHom_comp_mapAutFiberPath hw hz hg hv hv₁ hzv γ)
         (by rw [arithmeticExtension_rightHom]; exact (mapAutFiber p' hz).continuous)
         (mapAutFiberPath g hv γ).continuous (mapAutFiberPath _ hzv _).continuous := by
   subst hv hv₁
@@ -213,7 +217,8 @@ theorem restrict_mk_eq_mk_iff (s : (arithmeticExtension p hx hy).Splitting) (hs 
           mapAutFiber (Limits.pullback.fst p (Spec.algebraMap k K)) hx n *
             mapAutFiberPath g hv γ (t σ) *
               (mapAutFiber (Limits.pullback.fst p (Spec.algebraMap k K)) hx n)⁻¹ := by
-  obtain ⟨e, he⟩ := exists_mulEquiv_mapAutFiberPath_comp_inl (hx := hx) (hy := hy) hw hz hg hv γ H
+  obtain ⟨e, he⟩ := exists_mulEquiv_mapAutFiberPath_comp_arithmeticExtension_inl
+    (hx := hx) (hy := hy) hw hz hg hv γ H
   rw [restrict_eq_restrictOfPullback hw hz hg ι hι hv₀ H hv hv₁ hzv γ e he,
     ContinuousConjClasses.restrictOfPullback_mk_eq_mk_iff]
   simp only [arithmeticExtension_inl_apply, ContinuousMonoidHom.coe_toMonoidHom,
@@ -242,6 +247,28 @@ theorem restrict_sectionClass (a : Spec (.of k) ⟶ X) (ha : a ≫ p = 𝟙 _) (
   rw [map_one, one_mul, inv_one, mul_one, coe_pathSplitting, coe_pathSplitting]
   exact (mapAutFiberPath_mapAutFiberSection hg haa' rfl hy₀ rfl rfl hs hy₁ hz rfl hzv rfl hy α γ
     σ).symm
+
+/-- Restriction along the trivial extension `k/k` and the identity of `X` is the identity. The
+embedding `ι : K → K` over `k` is arbitrary. -/
+theorem restrict_id (hg : 𝟙 X ≫ p = p ≫ Spec.algebraMap k k) (ι : K →+* K)
+    (hι : ι.comp (algebraMap k K) = (algebraMap k K).comp (algebraMap k k))
+    {v₀ : Spec (.of Ω) ⟶ Limits.pullback p (Spec.algebraMap k K)}
+    (hv₀ : x ≫ geometricMap hg ι hι = v₀)
+    (H : Function.Bijective (mapAutFiber (geometricMap hg ι hι) hv₀)) (c : SectionClasses p hx hy) :
+    restrict hx hy hg ι hι hv₀ H c = c := by
+  have hy' : y ≫ Spec.algebraMap k k = y := by rw [Spec.algebraMap_self, Category.comp_id]
+  -- The constant path in `X` induces the identity of `π₁(X)` and of `π₁(Spec k)`.
+  have hk (σ : Aut (fiber y)) : mapAutFiberPath (Spec.algebraMap k k) hy'
+      (mapFiberIso p hy hy (Iso.refl (fiber x'))) σ = σ := by
+    rw [mapFiberIso_refl, mapAutFiberPath_refl]
+    ext1
+    rw [mapAutFiber_apply_asIso, mapFiberIso_of_eq_id (Spec.algebraMap_self k)]
+  induction c using ContinuousConjClasses.induction_on with
+  | mk s hs =>
+    refine (restrict_mk_eq_mk_iff hx hy hg ι hι hv₀ H (Category.comp_id x') hy hy' (Iso.refl _)
+      s hs s hs).2 ⟨1, fun σ ↦ ?_⟩
+    rw [hk, mapAutFiberPath_refl, mapAutFiber_id]
+    simp
 
 section Map
 
@@ -280,9 +307,10 @@ theorem restrict_map (f : X ⟶ Y) (hf : f ≫ q = p) (f' : X' ⟶ Y') (hf' : f'
   have hw₂ : w' ≫ f' ≫ h = (w' ≫ g) ≫ f := by simp only [Category.assoc, hff']
   -- Choose the path in `Y` such that the square of homomorphisms commutes.
   let ε := (mapFiberIso h hw₁ rfl δ').symm ≪≫ mapFiberIso f rfl rfl γ ≪≫ δ
-  obtain ⟨e, he⟩ := exists_mulEquiv_mapAutFiberPath_comp_inl (hx := hx) (hy := hy) hw hz hg rfl γ H
-  obtain ⟨e', he'⟩ :=
-    exists_mulEquiv_mapAutFiberPath_comp_inl (hx := hs) (hy := hb) ht hc hh rfl ε Hh
+  obtain ⟨e, he⟩ := exists_mulEquiv_mapAutFiberPath_comp_arithmeticExtension_inl
+    (hx := hx) (hy := hy) hw hz hg rfl γ H
+  obtain ⟨e', he'⟩ := exists_mulEquiv_mapAutFiberPath_comp_arithmeticExtension_inl
+    (hx := hs) (hy := hb) ht hc hh rfl ε Hh
   rw [map_eq_mapOfMulEquiv hs hb f hf rfl (by rw [Category.assoc, hf, hy]) δ,
     map_eq_mapOfMulEquiv ht hc f' hf' rfl (by rw [Category.assoc, hf', hz]) δ',
     restrict_eq_restrictOfPullback hw hz hg ι hι hv₀ H rfl rfl hzv γ e he,
@@ -335,11 +363,12 @@ theorem restrict_restrict (d : SectionClasses p hx hy) :
   have hcv' : c ≫ Spec.algebraMap k k'' = ((t' ≫ g') ≫ g) ≫ p := by
     rw [Category.assoc, Category.assoc, reassoc_of% hgg', hg'', reassoc_of% hc]
   have ht₁ : t' ≫ g'' = (t' ≫ g') ≫ g := by rw [Category.assoc, hgg']
-  obtain ⟨e, he⟩ := exists_mulEquiv_mapAutFiberPath_comp_inl (hx := hx) (hy := hy) hw hz hg rfl γ H
-  obtain ⟨e', he'⟩ :=
-    exists_mulEquiv_mapAutFiberPath_comp_inl (hx := hw) (hy := hz) ht hc hg' rfl δ H'
-  obtain ⟨e'', he''⟩ := exists_mulEquiv_mapAutFiberPath_comp_inl (hx := hx) (hy := hy) ht hc hg''
-    ht₁ (mapFiberIso g rfl rfl δ ≪≫ γ) H''
+  obtain ⟨e, he⟩ := exists_mulEquiv_mapAutFiberPath_comp_arithmeticExtension_inl
+    (hx := hx) (hy := hy) hw hz hg rfl γ H
+  obtain ⟨e', he'⟩ := exists_mulEquiv_mapAutFiberPath_comp_arithmeticExtension_inl
+    (hx := hw) (hy := hz) ht hc hg' rfl δ H'
+  obtain ⟨e'', he''⟩ := exists_mulEquiv_mapAutFiberPath_comp_arithmeticExtension_inl
+    (hx := hx) (hy := hy) ht hc hg'' ht₁ (mapFiberIso g rfl rfl δ ≪≫ γ) H''
   rw [restrict_eq_restrictOfPullback hw hz hg ι hι hv₀ H rfl rfl hzv γ e he,
     restrict_eq_restrictOfPullback ht hc hg' ι' hι' hu₀ H' rfl rfl hcv δ e' he',
     restrict_eq_restrictOfPullback ht hc hg'' ι'' hι'' hu₁ H'' ht₁ rfl hcv' _ e'' he'']
@@ -402,6 +431,28 @@ theorem baseChange_map {Y Y₁ : Scheme.{u}} [CompactSpace Y] [QuasiSeparatedSpa
     (f' : X₁ ⟶ Y₁) (hf' : f' ≫ q₁ = p₁) (hff' : f' ≫ h₁ = g₁ ≫ f) (d : SectionClasses p hx hy) :
     baseChange ht hc sqY (map hs hb f hf d) = map ht hc f' hf' (baseChange hw₁ hz₁ sq d) :=
   restrict_map hw₁ hz₁ sq.w _ _ rfl _ hs hb ht hc sqY.w rfl _ f hf f' hf' hff' d
+
+/-- Restriction to `k` itself is the identity. -/
+@[simp]
+theorem baseChange_id (sq : IsPullback (𝟙 X) p p (Spec.algebraMap k k))
+    (c : SectionClasses p hx hy) : baseChange hx hy sq c = c :=
+  restrict_id sq.w _ _ rfl _ c
+
+/-- **Restriction to extensions of the base field in `K`, in stages.** For extensions `k''/k'/k` in
+`K`, restricting classes of Galois sections to `k'` and then to `k''` is restricting them to
+`k''`. -/
+theorem baseChange_baseChange {k'' : Type u} [Field k''] [Algebra k' k''] [Algebra k k'']
+    [Algebra k'' K] [IsScalarTower k' k'' K] [IsScalarTower k k'' K] [Algebra.IsAlgebraic k'' K]
+    {X₂ : Scheme.{u}} [CompactSpace X₂] [QuasiSeparatedSpace X₂] {p₂ : X₂ ⟶ Spec (.of k'')}
+    [ConnectedSpace ↥(Limits.pullback p₂ (Spec.algebraMap k'' K))]
+    {t : Spec (.of Ω'') ⟶ Limits.pullback p₂ (Spec.algebraMap k'' K)} {t' : Spec (.of Ω'') ⟶ X₂}
+    {c : Spec (.of Ω'') ⟶ Spec (.of k'')}
+    (ht : t ≫ Limits.pullback.fst p₂ (Spec.algebraMap k'' K) = t') (hc : t' ≫ p₂ = c)
+    {g₂ : X₂ ⟶ X₁} (sq₂ : IsPullback g₂ p₂ p₁ (Spec.algebraMap k' k'')) {g₃ : X₂ ⟶ X}
+    (hg₃ : g₂ ≫ g₁ = g₃) (sq₃ : IsPullback g₃ p₂ p (Spec.algebraMap k k''))
+    (d : SectionClasses p hx hy) :
+    baseChange ht hc sq₂ (baseChange hw₁ hz₁ sq d) = baseChange ht hc sq₃ d :=
+  restrict_restrict hw₁ hz₁ sq.w _ _ rfl _ ht hc sq₂.w _ _ rfl _ hg₃ sq₃.w _ _ rfl _ d
 
 end BaseChange
 

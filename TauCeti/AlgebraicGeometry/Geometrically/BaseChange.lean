@@ -23,6 +23,7 @@ if `k'` is an extension of `k` in `K` and `K' = K`, the morphism `X'_K' ⟶ X_K`
 
 ## Main results
 
+* `TauCeti.geometricMap_id`, `TauCeti.geometricMap_comp`: functoriality.
 * `TauCeti.isPullback_geometricMap`: if `X' = X ×_k k'`, then `X'_K' = X_K ×_K K'`.
 * `TauCeti.isIso_geometricMap`: if `X' = X ×_k k'` and `ι` is bijective, then `X'_K' ⟶ X_K` is an
   isomorphism.
@@ -57,6 +58,26 @@ theorem geometricMap_fst : geometricMap hg ι hι ≫ Limits.pullback.fst p (Spe
 theorem geometricMap_snd : geometricMap hg ι hι ≫ Limits.pullback.snd p (Spec.algebraMap k K) =
     Limits.pullback.snd p' (Spec.algebraMap k' K') ≫ Spec.map (CommRingCat.ofHom ι) :=
   Limits.pullback.lift_snd _ _ _
+
+/-- The identities of `X` and of `K` induce the identity of `X_K`. -/
+@[simp]
+theorem geometricMap_id (hg : 𝟙 X ≫ p = p ≫ Spec.algebraMap k k)
+    (hι : (RingHom.id K).comp (algebraMap k K) = (algebraMap k K).comp (algebraMap k k)) :
+    geometricMap hg (RingHom.id K) hι = 𝟙 _ :=
+  Limits.pullback.hom_ext (by simp) (by simp)
+
+/-- **Comparisons of geometric fibres compose**: for extensions `k''/k'/k` and embeddings
+`K → K' → K''`, the composite `X''_K'' ⟶ X'_K' ⟶ X_K` is the comparison for the composites of the
+morphisms and of the embeddings. -/
+@[reassoc]
+theorem geometricMap_comp {k'' K'' : Type u} [Field k''] [Algebra k' k''] [Algebra k k'']
+    [Field K''] [Algebra k'' K''] {X'' : Scheme.{u}} {p'' : X'' ⟶ Spec (.of k'')} {g' : X'' ⟶ X'}
+    (hg' : g' ≫ p' = p'' ≫ Spec.algebraMap k' k'') (ι' : K' →+* K'')
+    (hι' : ι'.comp (algebraMap k' K') = (algebraMap k'' K'').comp (algebraMap k' k''))
+    (hg'' : (g' ≫ g) ≫ p = p'' ≫ Spec.algebraMap k k'')
+    (hι'' : (ι'.comp ι).comp (algebraMap k K) = (algebraMap k'' K'').comp (algebraMap k k'')) :
+    geometricMap hg' ι' hι' ≫ geometricMap hg ι hι = geometricMap hg'' (ι'.comp ι) hι'' :=
+  Limits.pullback.hom_ext (by simp) (by simp)
 
 /-- If `X' = X ×_k k'`, then `X'_K' = X_K ×_K K'`. -/
 theorem isPullback_geometricMap (sq : IsPullback g p' p (Spec.algebraMap k k')) :
