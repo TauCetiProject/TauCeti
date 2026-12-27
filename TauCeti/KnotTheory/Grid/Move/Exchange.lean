@@ -34,31 +34,6 @@ namespace TauCeti.GridDiagram
 
 variable {n : ℕ} {G : GridDiagram n}
 
-/-- Delete a row joining two successive columns. The other endpoints must be distinct so
-that the merged column has disjoint markings. -/
-private theorem exists_stabilizeX_castSucc_of_O_eq_X {G : GridDiagram (n + 1)} (s : Fin n)
-    (h : G.O s.castSucc = G.X s.succ) (hne : G.X s.castSucc ≠ G.O s.succ) :
-    ∃ H : GridDiagram n, H.stabilizeX s.castSucc (G.O s.castSucc) s = G := by
-  obtain ⟨o, ho⟩ := GridState.exists_insertPoint_eq (y := G.O) (newColumn := s.castSucc) rfl
-  obtain ⟨x, hx⟩ := GridState.exists_insertPoint_eq h.symm
-  rw [← GridState.splitPoint_castSucc_eq_insertPoint] at hx
-  have hd (i : Fin n) : o i ≠ x i := by
-    intro he
-    by_cases hi : i = s
-    · subst i
-      apply hne
-      rw [← ho, ← hx, GridState.splitPoint_apply_newColumn, ← Fin.succAbove_castSucc_self s,
-        GridState.insertPoint_apply_succAbove, he]
-    · apply G.disjoint (s.castSucc.succAbove i)
-      rw [← ho, ← hx, GridState.insertPoint_apply_succAbove, GridState.splitPoint_apply_succAbove,
-        ite_eq_right hi, he]
-  refine ⟨⟨o, x, hd⟩, ?_⟩
-  ext1
-  · rw [stabilizeX_O]
-    exact ho
-  · rw [stabilizeX_X]
-    exact hx
-
 private theorem movesTo_swapColumns_castSucc_of_O_eq_X {G : GridDiagram (n + 1)} (s : Fin n)
     (h : G.O s.castSucc = G.X s.succ) :
     G.MovesTo (G.swapColumns s.castSucc s.succ) := by

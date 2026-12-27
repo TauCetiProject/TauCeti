@@ -953,6 +953,12 @@ theorem swapColumns_transpose (a b : Fin n) :
     (G.swapColumns a b).transpose = G.transpose.swapRows a b :=
   rfl
 
+/-- Relabeling the rows carries a row swap to the swap of the new labels. -/
+theorem swapRows_relabelRows (a b : Fin n) (ρ : Equiv.Perm (Fin n)) :
+    (G.swapRows a b).relabelRows ρ = (G.relabelRows ρ).swapRows (ρ a) (ρ b) := by
+  simpa only [relabelColumns_transpose, swapColumns_transpose, transpose_transpose] using
+    congrArg transpose (G.transpose.swapColumns_relabelColumns a b ρ)
+
 /-- The `O`-marking set of the reflected diagram is the diagonal reflection of the original
 `O`-marking set. -/
 theorem transpose_OSet : G.transpose.OSet = G.OSet.image Prod.swap := by

@@ -234,6 +234,13 @@ theorem rowsInterleaving_transpose (a b : Fin n) :
     G.transpose.RowsInterleaving a b ↔ G.ColumnsInterleaving a b := by
   rw [← columnsInterleaving_transpose, transpose_transpose]
 
+/-- Relabeling rows transports interleaving through the inverse permutation. -/
+@[simp]
+theorem rowsInterleaving_relabelRows (ρ : Equiv.Perm (Fin n)) (a b : Fin n) :
+    (G.relabelRows ρ).RowsInterleaving a b ↔ G.RowsInterleaving (ρ.symm a) (ρ.symm b) := by
+  rw [← columnsInterleaving_transpose, relabelRows_transpose, columnsInterleaving_relabelColumns,
+    columnsInterleaving_transpose]
+
 /-- Exchanging the markings preserves alternation of column endpoints. -/
 @[simp]
 theorem columnsInterleaving_swapMarkings (a b : Fin n) :
