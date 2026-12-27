@@ -44,6 +44,7 @@ map `X ⟶ X_{hC₂}`, `x ↦ x ⊗ e₀`.
   these inclusions.
 * `ChainComplex.homotopyOrbitsMap`: the chain map induced by an equivariant chain map.
 * `ChainComplex.homotopyOrbitsι`: the chain map `X ⟶ X_{hC₂}`, `x ↦ x ⊗ e₀`.
+* `ChainComplex.homotopyOrbitsιHomotopy`: the homotopy between `x ↦ T x ⊗ e₀` and `x ↦ x ⊗ e₀`.
 * `Homotopy.homotopyOrbitsMap`: the homotopy between maps of homotopy orbits induced by a homotopy
   which commutes with the involutions up to a second homotopy.
 
@@ -210,6 +211,13 @@ lemma homotopyOrbits_hom_ext {n : ℤ} {Z : C} {f g : (X.homotopyOrbits T hT).X 
       X.homotopyOrbitsIncl T hT s hp ≫ f = X.homotopyOrbitsIncl T hT s hp ≫ g) : f = g :=
   orbits_hom_ext h
 
+/-- Postcomposing `homotopyOrbitsDesc` postcomposes each restriction. -/
+@[reassoc]
+lemma homotopyOrbitsDesc_comp {n : ℤ} {Z Z' : C}
+    (φ : ∀ (s : ℕ) (p : ℤ), p + s = n → (X.X p ⟶ Z)) (g : Z ⟶ Z') :
+    X.homotopyOrbitsDesc T hT φ ≫ g = X.homotopyOrbitsDesc T hT fun s p h ↦ φ s p h ≫ g :=
+  homotopyOrbits_hom_ext fun s p h ↦ by simp
+
 /-- The term of `X_{hC₂}` in degree `n` is the coproduct of the terms `X_p` with `p + s = n`, for
 `s ≥ 0`, along the inclusions `x ↦ x ⊗ e_s`. The degrees are given by a family `p`, so that they
 need not be written `n - s`. -/
@@ -321,6 +329,30 @@ def homotopyOrbitsι : X ⟶ X.homotopyOrbits T hT where
 lemma homotopyOrbitsι_f (n : ℤ) :
     (X.homotopyOrbitsι T hT).f n = X.homotopyOrbitsIncl T hT 0 (by simp) :=
   (rfl)
+
+variable (X T hT) in
+/-- The involution followed by the chain map `X ⟶ X_{hC₂}` is homotopic to that chain map. The
+homotopy sends `x` of degree `n` to `(-1)^(n + 1) x ⊗ e₁`. -/
+def homotopyOrbitsιHomotopy :
+    Homotopy (T ≫ X.homotopyOrbitsι T hT) (X.homotopyOrbitsι T hT) where
+  hom i j := if h : i + 1 = j then
+    (i + 1).negOnePow • X.homotopyOrbitsIncl T hT 1 (by simpa using h) else 0
+  zero i j hij := dite_eq_right (by simpa using hij)
+  comm i := by
+    rw [dNext_eq _ (show (ComplexShape.down ℤ).Rel i (i - 1) by simp),
+      prevD_eq _ (show (ComplexShape.down ℤ).Rel (i + 1) i by simp)]
+    simp [homotopyOrbitsIncl_succ_d X T hT 0 (show i + (0 + 1 : ℕ) = i + 1 by simp)
+        (show i - 1 + (0 + 1 : ℕ) = i by simp) (show i + (0 : ℕ) = i by simp),
+      Linear.units_smul_comp, Linear.comp_units_smul, Preadditive.add_comp, Int.negOnePow_succ,
+      smul_add, smul_smul]
+
+/-- The degree-raising components of the homotopy `homotopyOrbitsιHomotopy` are the signed
+inclusions in position `1`. -/
+@[simp]
+lemma homotopyOrbitsιHomotopy_hom (i : ℤ) :
+    (X.homotopyOrbitsιHomotopy T hT).hom i (i + 1) =
+      (i + 1).negOnePow • X.homotopyOrbitsIncl T hT 1 (by simp) := by
+  simp [homotopyOrbitsιHomotopy]
 
 /-- The chain map `X ⟶ X_{hC₂}` is natural in equivariant chain maps. -/
 @[reassoc (attr := simp)]
