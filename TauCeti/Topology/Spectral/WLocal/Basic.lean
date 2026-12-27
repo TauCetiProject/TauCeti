@@ -13,6 +13,7 @@ public import Mathlib.Topology.LocallyConstant.Basic
 public import Mathlib.Topology.Spectral.Basic
 import Mathlib.Topology.Separation.DisjointCover
 import TauCeti.Topology.Compactness.Compact
+import TauCeti.Topology.LocallyConstant.Fiber
 import TauCeti.Topology.Spectral.ConnectedComponents
 import TauCeti.Topology.Spectral.PatchCriterion
 import TauCeti.Topology.Spectral.ProConstructible
@@ -26,7 +27,8 @@ Topologically, two conditions govern these covers:
 
 1. `TauCeti.OpenCoversSplit`: every open cover `𝒰` of `X` admits a locally constant choice of a
    covering member `s x ∈ 𝒰` containing `x` (equivalently, the map `⨆_{U ∈ 𝒰} U → X` has a
-   continuous section). On a spectral space `X`, Fargues' criterion (`TauCeti.openCoversSplit_iff`)
+   continuous section, by `TauCeti.openCoversSplit_iff_exists_continuous_section`).
+   On a spectral space `X`, Fargues' criterion (`TauCeti.openCoversSplit_iff`)
    characterizes this property purely in terms of connected components: every open cover splits if
    and only if every connected component of `X` contains a unique closed point. The backward
    implication pushes an open cover down to the profinite component quotient
@@ -55,6 +57,11 @@ W-local maps are spectral maps that preserve these distinguished closed points.
 * `TauCeti.openCoversSplit_iff_isLocallyConstant`, `TauCeti.openCoversSplit_iff_iUnion`,
   `TauCeti.OpenCoversSplit.exists_isLocallyConstant_index`: set-cover and indexed-cover
   characterisations of `OpenCoversSplit` via `IsLocallyConstant`.
+* `TauCeti.exists_isLocallyConstant_index_iff_exists_continuous_section`: locally constant index
+  choices correspond to continuous sections for any family of subsets.
+* `TauCeti.openCoversSplit_iff_exists_continuous_section`,
+  `TauCeti.OpenCoversSplit.exists_continuous_section`: section criterion for splitting and its
+  application to open covers indexed in any universe.
 * `Topology.IsClosedEmbedding.openCoversSplit`, `IsClosed.openCoversSplit`,
   `Homeomorph.openCoversSplit`: splitting of open covers pulls back along closed embeddings (and in
   particular passes to closed subspaces and transfers along homeomorphisms).
@@ -149,6 +156,46 @@ theorem openCoversSplit_iff_iUnion (X : Type u) [TopologicalSpace X] :
   obtain ⟨g, hg, hglc⟩ := h 𝒰 Subtype.val (fun U ↦ h𝒰o U.val U.property)
     (by simpa only [sUnion_eq_iUnion] using h𝒰c)
   exact ⟨Subtype.val ∘ g, fun x ↦ ⟨(g x).property, hg x⟩, hglc.comp Subtype.val⟩
+
+/-- A locally constant choice of an index containing each point is equivalent to a continuous
+section of the projection from the disjoint union. The subsets need not be open. -/
+theorem exists_isLocallyConstant_index_iff_exists_continuous_section {X : Type u}
+    [TopologicalSpace X] {ι : Type v} (U : ι → Set X) :
+    (∃ g : X → ι, (∀ x, x ∈ U (g x)) ∧ IsLocallyConstant g) ↔
+      ∃ s : X → Σ i, U i, Continuous s ∧ ∀ x, (s x).2.val = x := by
+  constructor
+  · rintro ⟨g, hg, hloc⟩
+    let s : X → Σ i, U i := fun x ↦ ⟨g x, x, hg x⟩
+    refine ⟨s, ?_, fun _ ↦ rfl⟩
+    let h : ∀ i, {x : X // g x = i} → U i := fun i x ↦
+      ⟨x.val, (congrArg (fun j ↦ x.val ∈ U j) x.property).mp (hg x.val)⟩
+    exact (hloc.continuous_iff_of_eq_sigmaMk (g := s) h
+      (fun _ x ↦ Sigma.subtype_ext x.property rfl)).2 fun _ ↦
+        continuous_subtypeVal.subtype_mk _
+  · rintro ⟨s, hs, hsec⟩
+    refine ⟨fun x ↦ (s x).1, fun x ↦ ?_, IsLocallyConstant.iff_isOpen_fiber.mpr fun i ↦
+      (isOpen_sigma_fst_preimage {i}).preimage hs⟩
+    simpa only [hsec x] using (s x).2.property
+
+/-- If open covers split, every indexed open cover admits a continuous section of the
+projection from its disjoint union, regardless of the universe of the index type. -/
+theorem OpenCoversSplit.exists_continuous_section {X : Type u} [TopologicalSpace X]
+    {ι : Type v} (hX : OpenCoversSplit X) {U : ι → Set X} (hUo : ∀ i, IsOpen (U i))
+    (hUc : ⋃ i, U i = Set.univ) :
+    ∃ s : X → Σ i, U i, Continuous s ∧ ∀ x, (s x).2.val = x :=
+  (exists_isLocallyConstant_index_iff_exists_continuous_section U).mp
+    (hX.exists_isLocallyConstant_index hUo hUc)
+
+/-- Open covers split precisely when the projection from the disjoint union of each indexed
+open cover admits a continuous section (Scholze, *Étale cohomology of diamonds*, Definition 7.1). -/
+theorem openCoversSplit_iff_exists_continuous_section (X : Type u) [TopologicalSpace X] :
+    OpenCoversSplit X ↔
+      ∀ (ι : Type u) (U : ι → Set X), (∀ i, IsOpen (U i)) → ⋃ i, U i = Set.univ →
+        ∃ s : X → Σ i, U i, Continuous s ∧ ∀ x, (s x).2.val = x := by
+  refine ⟨fun hX _ _ ho hc ↦ hX.exists_continuous_section ho hc, fun h ↦ ?_⟩
+  apply (openCoversSplit_iff_iUnion X).mpr
+  exact fun ι U ho hc ↦
+    (exists_isLocallyConstant_index_iff_exists_continuous_section U).mpr (h ι U ho hc)
 
 /-- If `f : Y → X` is continuous, `X` has split open covers, and each member `W` of an open cover
 `𝒲` of `X` has preimage refining some member of `𝒰`, then `𝒰` admits a locally constant splitting on
