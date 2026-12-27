@@ -40,6 +40,9 @@ forms of those levels, not the lattice of the chains of lifts of the target form
 
 ## Main results
 
+* `TauCeti.OneSidedBound.AdmissibleData.principalUnitaryLevel_le_chainLevel_one`: at the trivial
+  twist the chain level contains the principal congruence subgroup of level
+  `(D.auxiliaryLevelFactor * D.πN)`.
 * `TauCeti.OneSidedBound.AdmissibleData.chainLevelChar_one`: at the trivial twist the character
   of the level is trivial.
 * `TauCeti.OneSidedBound.AdmissibleData.mem_integralVectors_chainTargetLattice_iff`: a source
@@ -127,6 +130,17 @@ theorem mem_chainLevel_iff {ι : Type*} [Fintype ι] [DecidableEq ι] {blocks : 
       (∀ w ∈ D.auxiliaryPrimePlaces, residueProj E ι w h = 1) ∧
       ∀ w ∈ ξ.modulus, (residueProj E ι w h).val.BlockTriangular blocks :=
   ThetaLift.mem_lastLevel_iff
+
+/-- At the trivial twist, the level of a chain contains the principal congruence subgroup of level
+`(D.auxiliaryLevelFactor * D.πN)`. -/
+theorem principalUnitaryLevel_le_chainLevel_one {ι : Type*} [Fintype ι] [DecidableEq ι]
+    (blocks : ι → ℕ) :
+    principalUnitaryLevel E ι (Ideal.span {D.auxiliaryLevelFactor * D.πN}) ≤
+      D.chainLevel blocks 1 := by
+  refine ThetaLift.principalUnitaryLevel_le_lastLevel blocks (fun w hw ↦ ?_) (fun w hw ↦ ?_)
+  · rw [Ideal.span_singleton_le_iff_mem]
+    exact w.asIdeal.mul_mem_right _ (D.mem_auxiliaryPrimePlaces_iff.mp hw)
+  · simp [MFoldTwist.modulus_one] at hw
 
 /-- The character of that level: the product, over the places of the modulus of `ξ` and over the
 blocks `1, …, m` with `m = 2 ^ D.e`, of the tame part of the lift of that index evaluated on the

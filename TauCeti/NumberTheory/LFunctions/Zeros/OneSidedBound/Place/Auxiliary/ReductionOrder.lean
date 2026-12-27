@@ -13,8 +13,10 @@ import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.LogCard
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.Cardinality
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.RamificationBudget
 import TauCeti.NumberTheory.ModularForms.ThetaLift.ChosenGroupOrder
+import TauCeti.NumberTheory.NumberField.CMField.AbsNorm
 import TauCeti.NumberTheory.NumberField.CMField.Basic
 import TauCeti.NumberTheory.NumberField.Ideal.LogNorm
+import TauCeti.RingTheory.DedekindDomain.AdicValuation.Completion
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Basic
 
 /-!
@@ -125,6 +127,35 @@ private theorem prod_natCard_auxiliaryResidue_le :
     _ = _ := by
       dsimp only [I]
       rw [absNorm_span_natCast, RingOfIntegers.rank]
+
+/-- The product of the cardinalities of the completed residue fields at the chosen auxiliary
+places is `(p₀ * p₁) ^ f`, where `f` is the number of infinite places of the host field: the
+chosen places are the squarefree prime factors of `D.auxiliaryLevelFactor`, whose norm is
+`(p₀ * p₁) ^ f`. -/
+theorem prod_natCard_auxiliaryResidueField_eq :
+    (∏ w : D.auxiliaryPrimePlaces,
+      Nat.card (IsLocalRing.ResidueField (w.val.adicCompletionIntegers E))) =
+      (D.p₀ * D.p₁) ^ Fintype.card (InfinitePlace E) := by
+  have hnorm : absNorm (span {D.auxiliaryLevelFactor}) =
+      (D.p₀ * D.p₁) ^ Fintype.card (InfinitePlace E) := by
+    refine TauCeti.absNorm_span_singleton_of_mul_complexConj_eq_natCast ?_
+    have hc : complexConj E (D.auxiliaryLevelFactor : E) =
+        (algebraMap (𝓞 P.baseField) (𝓞 E) D.πM : E) := by
+      rw [← coe_ringOfIntegersComplexConj, D.ringOfIntegersComplexConj_auxiliaryLevelFactor]
+    have h := congrArg ((↑) : 𝓞 E → E) D.auxiliaryLevelFactor_mul
+    push_cast at h ⊢
+    rw [hc, h]
+  calc
+    (∏ w : D.auxiliaryPrimePlaces,
+        Nat.card (IsLocalRing.ResidueField (w.val.adicCompletionIntegers E)))
+      = ∏ w : D.auxiliaryPrimePlaces, absNorm w.val.asIdeal :=
+        Finset.prod_congr rfl fun w _ ↦ w.val.natCard_residueField_adicCompletionIntegers_eq_absNorm
+    _ = ∏ w ∈ D.auxiliaryPrimePlaces, absNorm w.asIdeal :=
+        Finset.prod_coe_sort D.auxiliaryPrimePlaces (fun w ↦ absNorm w.asIdeal)
+    _ = absNorm (∏ w ∈ D.auxiliaryPrimePlaces, w.asIdeal) := (map_prod absNorm _ _).symm
+    _ = absNorm (span {D.auxiliaryLevelFactor}) := by
+        rw [D.prod_asIdeal_eq_span_auxiliaryLevelFactor fun _ ↦ D.mem_auxiliaryPrimePlaces_iff]
+    _ = (D.p₀ * D.p₁) ^ Fintype.card (InfinitePlace E) := hnorm
 
 /-- Bound the log order of the auxiliary reduction group of any rank `n` by the rational
 auxiliary modulus. -/
