@@ -34,7 +34,8 @@ solid sheaves, and it is right adjoint to the restricted pullback.
 ## Main results
 
 * `CategoryTheory.Adjunction.restrictCoreflectiveCompIso_hom_app`: this isomorphism is induced by
-  the counit of `iD ⊣ rD`.
+  the counit of `iD ⊣ rD`. `map_counit_comp_restrictCoreflectiveCompIso_inv_app` and
+  `restrictCoreflectiveCompIso_inv_app_comp_map_counit` characterize its inverse.
 * `CategoryTheory.Adjunction.restrictCoreflectiveCompIso_assoc`: under the hypotheses of
   `restrictCoreflectiveCompIso` for three composable adjunctions, the two isomorphisms from the
   threefold composite agree.
@@ -70,6 +71,7 @@ noncomputable def restrictCoreflective : L₁' ⊣ iD ⋙ R₁ ⋙ rC :=
 
 /-- The unit of the restricted adjunction is the unit of `iC ⊣ rC`, followed by the unit of
 `L₁ ⊣ R₁` and the comparison `e`. -/
+@[simp]
 theorem restrictCoreflective_unit_app (X : C') :
     (adj.restrictCoreflective adjC e).unit.app X =
       adjC.unit.app X ≫ rC.map (adj.unit.app (iC.obj X) ≫ R₁.map (e.hom.app X)) := by
@@ -132,6 +134,24 @@ theorem restrictCoreflectiveCompIso_hom_app (Z : E') :
   rw [reassoc_of% h₁, reassoc_of% h₂, cancel_epi]
   simpa only [Functor.map_comp, Category.assoc, Functor.id_obj, Functor.comp_obj] using
     congr(L₂.map $key ≫ adj₂.counit.app (iE.obj Z)).symm
+
+/-- The map induced by the counit of `iD ⊣ rD`, followed by the inverse comparison, is the
+identity. -/
+@[reassoc (attr := simp)]
+theorem map_counit_comp_restrictCoreflectiveCompIso_inv_app (Z : E') :
+    rC.map (R₁.map (adjD.counit.app (R₂.obj (iE.obj Z)))) ≫
+      (restrictCoreflectiveCompIso adj₁ adj₂ adjC adjD e₁ e₂).inv.app Z = 𝟙 _ := by
+  rw [← restrictCoreflectiveCompIso_hom_app adj₁ adj₂ adjC adjD e₁ e₂]
+  exact Iso.hom_inv_id_app _ Z
+
+/-- The inverse comparison, followed by the map induced by the counit of `iD ⊣ rD`, is the
+identity. -/
+@[reassoc (attr := simp)]
+theorem restrictCoreflectiveCompIso_inv_app_comp_map_counit (Z : E') :
+    (restrictCoreflectiveCompIso adj₁ adj₂ adjC adjD e₁ e₂).inv.app Z ≫
+      rC.map (R₁.map (adjD.counit.app (R₂.obj (iE.obj Z)))) = 𝟙 _ := by
+  rw [← restrictCoreflectiveCompIso_hom_app adj₁ adj₂ adjC adjD e₁ e₂]
+  exact Iso.inv_hom_id_app _ Z
 
 variable (e₃ : iE ⋙ L₃ ≅ L₃' ⋙ iF)
 
