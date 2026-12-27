@@ -6,8 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.ODE.LinearMultistep.BDF.RootCondition
-import Mathlib.NumberTheory.Harmonic.Int
-import TauCeti.Analysis.Complex.Polynomial.ConjugateReflection
 import TauCeti.Analysis.ODE.LinearMultistep.RootCondition
 
 /-!

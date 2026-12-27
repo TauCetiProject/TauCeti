@@ -10,7 +10,6 @@ import Mathlib.Algebra.Order.BigOperators.GroupWithZero.Multiset
 -- Proof-only: the values, roots and root multiplicities of reflected polynomials.
 import TauCeti.Algebra.Polynomial.Reverse
 import TauCeti.Analysis.Complex.Conformal.PseudoHyperbolic
-import TauCeti.Analysis.Normed.Ring.Multiset
 
 /-!
 # The conjugate reflection of a complex polynomial

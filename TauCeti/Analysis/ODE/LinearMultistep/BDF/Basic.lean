@@ -10,8 +10,8 @@ public import Mathlib.NumberTheory.Harmonic.Defs
 public import TauCeti.Analysis.ODE.LinearMultistep.Order
 import Mathlib.NumberTheory.Harmonic.Int
 import Mathlib.NumberTheory.Harmonic.Bounds
-import Mathlib.RingTheory.Polynomial.Pochhammer
 import TauCeti.LinearAlgebra.Lagrange
+import TauCeti.RingTheory.Polynomial.Pochhammer
 
 /-!
 # Backward differentiation formulas
@@ -126,24 +126,21 @@ theorem bdf_orderConditions (k : ℕ) :
   exact hk hω.symm
 
 /-- The oldest state coefficient of `bdf k` is `(-1) ^ k / k`. -/
-theorem bdf_α_zero (k : ℕ) : (bdf k).α 0 = (-1) ^ k / k := by
+@[simp] theorem bdf_α_zero (k : ℕ) : (bdf k).α 0 = (-1) ^ k / k := by
   rcases k with _ | k
   · simp [bdf_α]
   -- apply the method to `P = (X - 1) ⋯ (X - (k + 1))`, which vanishes at `1, ..., k + 1`
   have h := sum_bdf_α_mul_eval (k := k + 1) (P := (descPochhammer ℝ (k + 1)).comp (X - C 1))
     (by rw [natDegree_comp, natDegree_X_sub_C, mul_one, descPochhammer_natDegree])
   have h0 : (descPochhammer ℝ (k + 1)).eval (-1 : ℝ) = (-1) ^ (k + 1) * (k + 1).factorial := by
-    have h1 := ascPochhammer_eval_neg_eq_descPochhammer ℝ (-1 : ℝ) (k + 1)
-    rw [neg_neg, ascPochhammer_eval_one] at h1
-    rw [h1, ← mul_assoc, ← mul_pow, neg_one_mul, neg_neg, one_pow, one_mul]
+    simpa only [ascPochhammer_eval_one] using descPochhammer_eval_neg (1 : ℝ) (k + 1)
   have hzero (j : Fin (k + 1)) :
       (descPochhammer ℝ (k + 1)).eval (((j.succ : Fin (k + 2)) : ℕ) - 1 : ℝ) = 0 := by
     rw [Fin.val_succ, Nat.cast_succ, add_sub_cancel_right]
     exact descPochhammer_eval_natCast_of_lt j.isLt
   have hder : (derivative (descPochhammer ℝ (k + 1))).eval (k : ℝ) = k.factorial := by
-    rw [descPochhammer_succ_right, derivative_mul, ← C_eq_natCast, derivative_X_sub_C, mul_one,
-      eval_add, eval_mul, eval_sub, eval_X, eval_C, sub_self, mul_zero, zero_add,
-      descPochhammer_eval_eq_descFactorial, Nat.descFactorial_self]
+    rw [descPochhammer_succ_right]
+    simp [descPochhammer_eval_eq_descFactorial, Nat.descFactorial_self]
   rw [Fin.sum_univ_succ] at h
   simp only [eval_comp, eval_sub, eval_X, eval_C, hzero, mul_zero, Finset.sum_const_zero, add_zero,
     Fin.val_zero, Nat.cast_zero, zero_sub, h0, derivative_comp, derivative_sub, derivative_X,
@@ -194,9 +191,10 @@ theorem rho_bdf (k : ℕ) :
       lia
     -- the constant coefficients give the factor
     have hc : q.coeff 0 = ((k + 1 : ℕ) : ℝ)⁻¹ := by
+      have hρ : (bdf (k + 1)).rho.coeff 0 = (-1) ^ (k + 1) / ((k + 1 : ℕ) : ℝ) := by
+        simpa only [Fin.val_zero, bdf_α_zero] using (bdf (k + 1)).coeff_rho 0
       have h0 := congrArg (eval 0) hq
-      rw [← coeff_zero_eq_eval_zero, show (0 : ℕ) = ((0 : Fin (k + 1 + 1)) : ℕ) from rfl,
-        coeff_rho, bdf_α_zero, hqc] at h0
+      rw [← coeff_zero_eq_eval_zero, hρ, hqc] at h0
       simp only [eval_add, eval_mul, eval_pow, eval_sub, eval_X, eval_one, zero_sub, eval_C,
         zero_mul, add_zero] at h0
       exact mul_left_cancel₀ (pow_ne_zero (k + 1) (neg_ne_zero.2 one_ne_zero))
@@ -209,7 +207,7 @@ theorem rho_bdf (k : ℕ) :
     · rw [Nat.sub_self, pow_zero, mul_one, mul_comm]
 
 /-- The newest state coefficient of `bdf k` is the harmonic number `1 + 1 / 2 + ⋯ + 1 / k`. -/
-theorem bdf_α_last (k : ℕ) : (bdf k).α (Fin.last k) = harmonic k := by
+@[simp] theorem bdf_α_last (k : ℕ) : (bdf k).α (Fin.last k) = harmonic k := by
   rw [← coeff_rho, rho_bdf, finsetSum_coeff, harmonic_eq_sum_Icc, Rat.cast_sum]
   refine Finset.sum_congr rfl fun j hj ↦ ?_
   have hX1 : (X - 1 : ℝ[X]).Monic := monic_X_sub_C 1
