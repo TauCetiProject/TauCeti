@@ -82,21 +82,6 @@ end MeasureTheory.Measure
 
 namespace TauCeti
 
-/-- For a nonreal `z`, the residual `1 - (x - z) w` is `x - z` times the error `(x - z)⁻¹ - w`. -/
-private theorem one_sub_sub_mul_eq {z : ℂ} (hz : z.im ≠ 0) (x : ℝ) (w : ℂ) :
-    1 - ((x : ℂ) - z) * w = ((x : ℂ) - z) * (resolvent z x - w) := by
-  have h := (spectrum.resolvent_eq_iff_mul_left_eq_one (Complex.mem_resolventSet_real hz x)).mp rfl
-  rw [Complex.coe_algebraMap] at h
-  rw [mul_sub, h]
-
-/-- For a nonreal `z`, the distance from `w` to `(x - z)⁻¹` is at most `|Im z|⁻¹` times the
-residual `‖1 - (x - z) w‖`. -/
-private theorem norm_resolvent_sub_le {z : ℂ} (hz : z.im ≠ 0) (x : ℝ) (w : ℂ) :
-    ‖resolvent z x - w‖ ≤ |z.im|⁻¹ * ‖1 - ((x : ℂ) - z) * w‖ := by
-  rw [one_sub_sub_mul_eq hz, norm_mul, le_inv_mul_iff₀ (abs_pos.2 hz)]
-  gcongr
-  simpa using Complex.abs_im_le_norm ((x : ℂ) - z)
-
 /-- For a nonreal `z` and any measure `μ`, the `L²(μ)` norm of `1 - (x - z) q` is at most
 `(1 + |z|²)^(1/2)` times the `L²((1 + x²) μ)` norm of `(x - z)⁻¹ - q`. -/
 private theorem eLpNorm_one_sub_sub_mul_eval_le (μ : Measure ℝ) {z : ℂ} (hz : z.im ≠ 0)
@@ -113,8 +98,8 @@ private theorem eLpNorm_one_sub_sub_mul_eval_le (μ : Measure ℝ) {z : ℂ} (hz
     refine Real.le_sqrt_of_sq_le ?_
     grw [norm_sub_le, Complex.norm_real, Real.norm_eq_abs]
     nlinarith [sq_nonneg (|x| * ‖z‖ - 1), sq_abs x]
-  rw [one_sub_sub_mul_eq hz, norm_mul, norm_smul, Real.norm_of_nonneg (Real.sqrt_nonneg _),
-    ← mul_assoc]
+  rw [Complex.one_sub_sub_mul_eq_mul_resolvent_real_sub hz, norm_mul, norm_smul,
+    Real.norm_of_nonneg (Real.sqrt_nonneg _), ← mul_assoc]
   gcongr
 
 end TauCeti
@@ -168,7 +153,7 @@ theorem IsMomentDeterminate.of_polynomialsDense {μ : Measure ℝ}
     rw [eLpNorm_sub_comm]
     exact eLpNorm_le_mul_eLpNorm_of_ae_le_mul
       ((Complex.continuous_resolvent_real hz.ne').sub (by fun_prop)).aestronglyMeasurable
-      (.of_forall fun x ↦ norm_resolvent_sub_le hz.ne' x _) 1
+      (.of_forall fun x ↦ Complex.norm_resolvent_real_sub_le hz.ne' x _) 1
   exact tendsto_nhds_unique (hlim ν hν hmom) (hlim μ hμ fun _ ↦ rfl)
 
 end MeasureTheory.Measure
