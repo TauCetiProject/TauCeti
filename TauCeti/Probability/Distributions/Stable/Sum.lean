@@ -28,12 +28,12 @@ characteristic function of `ν` at `t` with its value at `n ^ (1 / α) t`.
 
 * `TauCeti.Probability.stableCentering_of_ne_one`, `TauCeti.Probability.stableCentering_one`: the
   two formulas for the centering constants.
-* `TauCeti.Probability.stableCentering_one_eq_zero_iff`: for `α = 1`, sums of `n ≥ 2` draws need no
-  centering exactly when the skewness is `0`.
+* `TauCeti.Probability.stableCentering_one_eq_zero_iff`: for `α = 1` and `s > 0`, sums of `n ≥ 2`
+  draws need no centering exactly when the skewness is `0`.
 * `TauCeti.Probability.iidSumLaw_stableMeasure_eq_map`: the stability relation of
   `stableMeasure α β s m`, with these centering constants.
-* `TauCeti.Probability.iidSumLaw_stableMeasure_eq_map_mul_iff`: the stability relation holds without
-  centering exactly when the centering constant vanishes.
+* `TauCeti.Probability.iidSumLaw_stableMeasure_eq_map_mul_iff`: for `0 < α ≤ 2` and `|β| ≤ 1`, the
+  stability relation holds without centering exactly when the centering constant vanishes.
 * `ProbabilityTheory.iIndepFun.hasLaw_finset_sum_sub_div_stableMeasure`: for independent random
   variables with law `stableMeasure α β s m`, the centered and normalized sum of `n ≥ 1` of them
   has the same law.

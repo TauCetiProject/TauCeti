@@ -15,8 +15,11 @@ import TauCeti.Probability.Moments.Tail.Basic
 /-!
 # Normalized sums without centering: examples
 
-* For independent standard Lévy variables `S n / n ^ 2` is again a standard Lévy variable. These
-  variables are nonnegative, so their left tail is negligible, but the limit has index `1 / 2`. So
+Let `S n` be the sum of the first `n` of the independent identically distributed variables
+`X 0, X 1, …`.
+
+* For standard Lévy variables `X i` and `n ≥ 1`, `S n / n ^ 2` is again a standard Lévy variable.
+  The `X i` are nonnegative, so their left tail is negligible, but the limit has index `1 / 2`. So
   the integrability of the summands is needed in
   `ProbabilityTheory.iIndepFun.exists_cgf_eq_and_charFunDensity_eq_stableDensity_of_integrable`.
 * The spectrally positive law `S₀(1, 1, 1, 0)` of index `1` is stable but not strictly stable, so it

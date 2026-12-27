@@ -42,8 +42,8 @@ no meaning (`Real.toNNReal` clips a negative power to `0`).
 ## Main results
 
 * `TauCeti.Probability.stableS1Location_stableScale_stableLocation`: the `S₁` location is `0`.
-* `TauCeti.Probability.stableMeasure_one_skew_map_stableScale_div_mul_sub`: the affine image of
-  `S₀(α, 1, s, m)` that is `S₀(α, 1, s_α, m_α)`.
+* `TauCeti.Probability.stableMeasure_one_skew_map_stableScale_div_mul_sub`: for `s > 0`, the affine
+  image of `S₀(α, 1, s, m)` that is `S₀(α, 1, s_α, m_α)`.
 * `TauCeti.Probability.cgf_id_stableMeasure_stableScale`: `log E e^{-λ X} = λ ^ α` for `λ ≥ 0`.
 * `TauCeti.Probability.charFun_stableMeasure_stableScale`: `E e^{itX} = exp ((-it) ^ α)` for
   `t ≥ 0`, written `exp (t ^ α e^{-iπα/2})`;
