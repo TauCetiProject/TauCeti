@@ -45,6 +45,11 @@ theorem ofPairHomEquiv_normedFieldMap :
     (ofPairHomEquiv _ _ (normedFieldMap K L)).toRingHom = algebraMap K L := by
   simp [normedFieldMap]
 
+/-- The structure map is the morphism induced by the algebra map `K →+* L`. -/
+theorem normedFieldMap_eq_comapOfNormedField :
+    normedFieldMap K L = comapOfNormedField (algebraMap K L) (continuous_algebraMap K L) :=
+  (ofPairHomEquiv _ _).injective (Pair.Hom.ext (by simp))
+
 variable (Ω : Type u) [NontriviallyNormedField Ω] [IsUltrametricDist Ω] [CompleteSpace Ω]
   [NormedAlgebra K Ω]
 

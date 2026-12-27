@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Normed.Field.IntermediateField
 public import TauCeti.FieldTheory.IntermediateField.FilteredColimit
 public import TauCeti.RingTheory.Huber.Normed
+import Mathlib.Topology.Algebra.Module.FiniteDimension
 import TauCeti.CategoryTheory.Limits.ConcreteCategory.Basic
 
 /-!
@@ -23,6 +24,10 @@ colimit `L°` in commutative rings. The diagram uses the same indexing category 
 `TauCeti.IntermediateField.finiteSubextensionDiagram`. If `L` sits densely in another
 ultrametric field, any finite family of integers there can be represented modulo any
 nonzero principal ideal at a single finite stage.
+
+Over a complete nontrivially normed field `K`, the finite subextensions of a normed extension
+`L/K` are complete, being finite-dimensional over `K`. With this instance each of them is a
+complete normed field, as needed for its own adic spectrum.
 -/
 
 public section
@@ -166,5 +171,12 @@ theorem exists_finiteSubextension_dvd_sub [Algebra.IsAlgebraic K L] (f : L →+*
   have hi := hz i
   rw [dist_eq_norm] at hi
   exact hi.le
+
+/-- A finite subextension of a normed extension of a complete nontrivially normed field is
+complete, being finite-dimensional. -/
+instance {K L : Type*} [NontriviallyNormedField K] [CompleteSpace K] [NormedField L]
+    [NormedAlgebra K L] (E : FiniteSubextension K L) : CompleteSpace E.val :=
+  have := E.property
+  FiniteDimensional.completeSpace K E.val
 
 end TauCeti.IntermediateField
