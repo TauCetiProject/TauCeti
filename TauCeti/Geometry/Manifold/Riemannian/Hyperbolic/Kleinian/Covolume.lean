@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.Riemannian.Hyperbolic.Kleinian.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.Hyperbolic.UpperHalfSpace.Mobius.Volume
 public import TauCeti.MeasureTheory.Group.FundamentalDomain
 public import TauCeti.MeasureTheory.Group.ProperlyDiscontinuous
+import TauCeti.GroupTheory.GroupAction.FixedBy
 
 /-!
 # Fundamental domains, covolume, and cofinite Kleinian groups
@@ -87,8 +88,9 @@ variable (Γ : Subgroup PSL(2, ℂ))
 null set: they are covered by the countably many null fixed sets of the nontrivial elements. -/
 theorem volume_compl_freeLocus [Countable Γ] :
     volume ((freeLocus Γ (UpperHalfSpace ℂ) : Set (UpperHalfSpace ℂ))ᶜ) = 0 :=
-  measure_compl_freeLocus_eq_zero fun g hg ↦
-    volume_fixedBy_psl_eq_zero (g := (g : PSL(2, ℂ))) fun h ↦ hg (Subtype.ext h)
+  measure_compl_freeLocus_eq_zero fun g hg ↦ by
+    rw [Subgroup.fixedBy_eq_fixedBy_coe]
+    exact volume_fixedBy_psl_eq_zero (OneMemClass.coe_eq_one.not.2 hg)
 
 /-- A countable subgroup of `PSL(2, ℂ)` has a point of `ℍ³` with trivial stabilizer. -/
 theorem freeLocus_nonempty [Countable Γ] :

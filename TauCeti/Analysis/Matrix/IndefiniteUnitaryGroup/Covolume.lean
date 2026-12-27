@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Haar.Unimodular
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.InvariantVolume
 public import TauCeti.MeasureTheory.Group.HomogeneousSpace
+import TauCeti.GroupTheory.GroupAction.FixedBy
 import TauCeti.MeasureTheory.Measure.Haar.Unimodular
 
 /-!
@@ -78,9 +79,9 @@ null set. -/
 theorem ballVolume_compl_freeLocus [Countable Γ] :
     ballVolume q (freeLocus Γ (ball (0 : EuclideanSpace ℂ q) 1) :
       Set (ball (0 : EuclideanSpace ℂ q) 1))ᶜ = 0 :=
-  -- the action of an element of `Γ` is by definition the action of its image in `PU(1, q)`
-  measure_compl_freeLocus_eq_zero fun _ hγ ↦
-    ballVolume_fixedBy_eq_zero fun h ↦ hγ (Subtype.ext h)
+  measure_compl_freeLocus_eq_zero fun γ hγ ↦ by
+    rw [Subgroup.fixedBy_eq_fixedBy_coe]
+    exact ballVolume_fixedBy_eq_zero (OneMemClass.coe_eq_one.not.2 hγ)
 
 /-- **Existence of fundamental domains.** A discrete subgroup of `PU(1, q)` has a measurable
 fundamental domain in the ball whose translates by distinct elements are disjoint. -/

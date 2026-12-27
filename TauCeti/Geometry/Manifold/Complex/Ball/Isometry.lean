@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.ProjectiveBall
+public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Ball
 public import TauCeti.Geometry.Manifold.Complex.Ball.KahlerForm
 public import TauCeti.Geometry.Manifold.Riemannian.Isometry.Action
 import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Biholomorphism

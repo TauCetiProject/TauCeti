@@ -12,6 +12,7 @@ import Mathlib.Topology.Baire.LocallyCompactRegular
 import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Classification.Basic
 import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.FixedPoints
 import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.SubBall.Topology
+import TauCeti.GroupTheory.GroupAction.FixedBy
 
 /-!
 # The free locus of a discrete subgroup of `PU(1, q)`
@@ -127,9 +128,9 @@ theorem dense_freeLocus_ball (Γ : Subgroup (ProjectiveIndefiniteUnitaryGroup (F
     Dense (freeLocus Γ (ball (0 : EuclideanSpace 𝕜 q) 1) :
       Set (ball (0 : EuclideanSpace 𝕜 q) 1)) := by
   have : Countable Γ := countable_of_Lindelof_of_discrete
-  -- the action of an element of `Γ` is by definition the action of its image in `PU(1, q)`
-  exact dense_freeLocus_of_interior_fixedBy_eq_empty Γ _ fun _ hγ ↦
-    interior_fixedBy_ball_eq_empty fun h ↦ hγ (Subtype.ext h)
+  refine dense_freeLocus_of_interior_fixedBy_eq_empty Γ _ fun γ hγ ↦ ?_
+  rw [Subgroup.fixedBy_eq_fixedBy_coe]
+  exact interior_fixedBy_ball_eq_empty (OneMemClass.coe_eq_one.not.2 hγ)
 
 end Matrix.ProjectiveIndefiniteUnitaryGroup
 
