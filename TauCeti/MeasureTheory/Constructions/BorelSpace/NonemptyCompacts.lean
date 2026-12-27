@@ -60,11 +60,13 @@ counted by a random measure evaluated at that set.
 * `TauCeti.IsCentreFunction`: a centre function, a measurable centre map with
   `c (K + x) = c K + x`; it does not see translations or previous centrings
   (`TauCeti.IsCentreFunction.center_shift`, `TauCeti.IsCentreFunction.center_center`).
-* `MeasureTheory.Measure.map_center_map_prod`: for a measurable centre map `c` with
-  `c (K + x) = c K + x`, the map `K ↦ (c K, K - c K)` carries the image of `μ ⊗ Q` under the shift
+* `MeasureTheory.Measure.map_center_map_prod`: for a centre function `c`, the map
+  `K ↦ (c K, K - c K)` carries the image of `μ ⊗ Q` under the shift
   map to the product of the left-invariant measure `μ` and the law of `K - c K` under `Q`.
 * `MeasureTheory.Measure.measurable_measure_coe_sub`: for a negation-invariant measure, the
   integrand `K ↦ μ (K - F)` is measurable.
+* `MeasureTheory.Measure.measurable_measure_preimage_add_inter`: for a measurable set `U`, the
+  function `(x, K) ↦ μ ((· + x)⁻¹' U ∩ K)` is measurable.
 * `MeasureTheory.Measure.toReal_lintegral_measure_sub_pair`: for a translation- and
   negation-invariant measure `μ` and a grain law `Q` of finite mean measure, the mean measure of
   `K − {x, y}` is twice the mean measure of `K` minus the mean overlap `μ(K ∩ (K + (x − y)))`.
@@ -293,25 +295,22 @@ theorem MeasureTheory.Measure.prod_smul_setOf_vadd_inter_nonempty {E : Type*}
     Measure.prod_setOf_vadd_inter_nonempty μ Q hF]
   simp_rw [← neg_sub F, Measure.measure_neg]
 
-/-- Let `c` be a measurable centre map on the nonempty compact sets of an additive
-topological group, so that `c (K + x) = c K + x`. The image of `μ ⊗ Q` under `(x, K) ↦ K + x` is
+/-- Let `c` be a centre function on the nonempty compact sets of an additive topological group,
+a measurable map with `c (K + x) = c K + x`. The image of `μ ⊗ Q` under `(x, K) ↦ K + x` is
 carried by `K ↦ (c K, K - c K)` to the product of the left-invariant measure `μ` and the law
 of `K - c K` under `Q`. -/
 theorem MeasureTheory.Measure.map_center_map_prod {E : Type*} [AddGroup E] [TopologicalSpace E]
     [IsTopologicalAddGroup E] [SecondCountableTopology E] [MeasurableSpace E] [BorelSpace E]
     (μ : Measure E) [SFinite μ] [μ.IsAddLeftInvariant] (Q : Measure (NonemptyCompacts E))
-    [SFinite Q] {c : NonemptyCompacts E → E} (hcm : Measurable c)
-    (hc : ∀ K x, c (K.map (· + x) (continuous_add_const x)) = c K + x) :
+    [SFinite Q] {c : NonemptyCompacts E → E} (hc : TauCeti.IsCentreFunction c) :
     ((μ.prod Q).map NonemptyCompacts.shift).map (fun K ↦ (c K, NonemptyCompacts.center c K)) =
       μ.prod (Q.map (NonemptyCompacts.center c)) := by
+  have hcm := hc.measurable
   have hcent := NonemptyCompacts.measurable_center hcm
   have hcomp : (fun K ↦ (c K, NonemptyCompacts.center c K)) ∘ NonemptyCompacts.shift =
       fun p ↦ (c p.2 + p.1, NonemptyCompacts.center c p.2) := by
-    funext p
-    simp only [Function.comp_apply, NonemptyCompacts.shift_def, hc]
-    refine congrArg _ (NonemptyCompacts.ext ?_)
-    simp only [NonemptyCompacts.coe_center, NonemptyCompacts.coe_map, hc, image_image,
-      add_sub_add_right_eq_sub]
+    funext ⟨x, K⟩
+    exact Prod.ext (hc.apply_shift x K) (hc.center_shift x K)
   rw [Measure.map_map (hcm.prodMk hcent) NonemptyCompacts.measurable_shift, hcomp]
   ext S hS
   have hmeas : Measurable fun p : E × NonemptyCompacts E ↦
@@ -339,6 +338,21 @@ theorem MeasureTheory.Measure.measurable_measure_coe_sub {E : Type*} [Topologica
   ext x
   simp only [mem_preimage, mem_ofPred_eq, Set.vadd_inter_nonempty_iff', Set.mem_sub]
   aesop
+
+/-- For a measurable set `U` in a second-countable Hausdorff space with a continuous addition, the
+measure `μ ((· + x)⁻¹' U ∩ K)` of the part of `K` translated into `U` by `x` depends measurably on
+the pair `(x, K)`. -/
+theorem MeasureTheory.Measure.measurable_measure_preimage_add_inter {E : Type*} [Add E]
+    [TopologicalSpace E] [ContinuousAdd E] [T2Space E] [SecondCountableTopology E]
+    [MeasurableSpace E] [BorelSpace E] (μ : Measure E) [SFinite μ] {U : Set E}
+    (hU : MeasurableSet U) :
+    Measurable fun p : E × NonemptyCompacts E ↦ μ ((· + p.1) ⁻¹' U ∩ p.2) := by
+  have := TauCeti.borelSpace_nonemptyCompacts E
+  have hmem : MeasurableSet {q : (E × NonemptyCompacts E) × E | q.2 ∈ q.1.2} :=
+    (NonemptyCompacts.isClosed_setOfPred_mem.measurableSet).preimage
+      (measurable_snd.prodMk (measurable_snd.comp measurable_fst))
+  exact measurable_measure_prodMk_left
+    (((measurable_snd.add (measurable_fst.comp measurable_fst)) hU).inter hmem)
 
 /-- For a translation- and negation-invariant s-finite measure `μ` on an additive group and a
 measure `Q` on the nonempty compact sets with finite mean measure `∫⁻ K, μ K ∂Q`, the mean

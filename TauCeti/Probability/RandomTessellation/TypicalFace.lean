@@ -41,8 +41,9 @@ cube, the mean number of `k`-faces with centre in `[0, 1)^d` (`TauCeti.faceInten
 depend on the centre function (`TauCeti.IsStationaryTessellation.faceIntensity_recentre`). The
 cells of a tessellation partition Lebesgue measure, so the cells with centre in a window have mean
 total volume the volume of the window
-(`TauCeti.IsStationaryTessellation.lintegral_measure_centredFaceMeasure`). Hence the cell intensity
-`γ^(d)` is positive and the typical cell has mean volume `1 / γ^(d)`
+(`TauCeti.IsStationaryTessellation.lintegral_measure_centredFaceMeasure_finrank`). Hence the cell
+intensity `γ^(d)` is positive (`TauCeti.IsStationaryTessellation.faceIntensity_dim_ne_zero`) and
+the typical cell has mean volume `1 / γ^(d)`
 (`TauCeti.IsStationaryTessellation.lintegral_volume_typicalFace`).
 
 ## Main definitions
@@ -68,9 +69,9 @@ total volume the volume of the window
   the typical face and leaves the intensity unchanged.
 * `TauCeti.isProbabilityMeasure_typicalFace`: for a positive finite intensity the typical face is a
   probability measure.
-* `TauCeti.IsStationaryTessellation.lintegral_measure_centredFaceMeasure`: the cells with centre in
-  a window have mean total volume the volume of the window.
-* `TauCeti.IsStationaryTessellation.faceIntensity_ne_zero`: the cell intensity is positive.
+* `TauCeti.IsStationaryTessellation.lintegral_measure_centredFaceMeasure_finrank`: the cells with
+  centre in a window have mean total volume the volume of the window.
+* `TauCeti.IsStationaryTessellation.faceIntensity_dim_ne_zero`: the cell intensity is positive.
 * `TauCeti.IsStationaryTessellation.lintegral_volume_typicalFace`: the typical cell has mean volume
   `1 / γ^(d)`.
 
@@ -262,8 +263,9 @@ private theorem IsStationaryTessellation.exists_centredFaceMeasure_apply_eq_mul
     ⟨fun _ hK ↦ measure_lt_top_of_isCompact_of_isAddLeftInvariant' hU hνU hK⟩
   refine ⟨Measure.addHaarScalarFactor ν μ, fun B hB ↦ ?_⟩
   rw [← hν B hB]
-  conv_lhs => rw [Measure.isAddLeftInvariant_eq_smul ν μ]
-  rfl
+  -- Evaluate Haar uniqueness `ν = addHaarScalarFactor ν μ • μ` at `B`.
+  have h := congr($(Measure.isAddLeftInvariant_eq_smul ν μ) B)
+  rwa [smul_apply, Measure.nnreal_smul_coe_apply] at h
 
 /-- **Window independence of the centred faces.** For a stationary random tessellation whose
 `k`-faces have finite mean number with centre in some measurable window `U` with nonempty
@@ -297,10 +299,11 @@ theorem IsStationaryTessellation.map_intensity_faceMeasure_eq_prod
   have : IsFiniteMeasure (centredFaceMeasure P X c k U) := ⟨hfin.lt_top⟩
   have := (centredFaceMeasure P X c k U).smul_finite (ENNReal.inv_ne_top.2 hμU0)
   refine (Measure.prod_eq fun B A hB hA ↦ ?_).symm
+  -- Window independence evaluated at `A`: `μ U * Q_B A = μ B * Q_U A`.
+  have h := congr($(hs.measure_smul_centredFaceMeasure hX hc μ hUm hU hfin hB) A)
+  simp only [smul_apply, smul_eq_mul] at h
   rw [Measure.map_apply (hc.measurable.prodMk hcent) (hB.prod hA), mk_preimage_prod,
-    ← centredFaceMeasure_apply hc.measurable B hA, smul_apply, smul_eq_mul,
-    ← mul_assoc, mul_comm (μ B), mul_assoc, ← smul_eq_mul (μ B), ← smul_apply,
-    ← hs.measure_smul_centredFaceMeasure hX hc μ hUm hU hfin hB, smul_apply, smul_eq_mul,
+    ← centredFaceMeasure_apply hc.measurable B hA, smul_apply, smul_eq_mul, mul_left_comm, ← h,
     ← mul_assoc, ENNReal.inv_mul_cancel hμU0 hμU, one_mul]
 
 /-- **Campbell's formula for the centred faces.** Under the hypotheses of
@@ -393,23 +396,13 @@ theorem IsStationaryTessellation.map_centredFaceMeasure_recentre
     ext x
     simp [hK]
 
-/-- The function `(x, K) ↦ μ ((· + x)⁻¹' U ∩ K)` is measurable for a measurable `U`. -/
-private theorem measurable_measure_preimage_add_inter (μ : Measure E) [SFinite μ] {U : Set E}
-    (hUm : MeasurableSet U) :
-    Measurable fun p : E × NonemptyCompacts E ↦ μ ((· + p.1) ⁻¹' U ∩ p.2) := by
-  have := borelSpace_nonemptyCompacts E
-  have hmem : MeasurableSet {q : (E × NonemptyCompacts E) × E | q.2 ∈ q.1.2} :=
-    (NonemptyCompacts.isClosed_setOfPred_mem.measurableSet).preimage
-      (measurable_snd.prodMk (measurable_snd.comp measurable_fst))
-  exact measurable_measure_prodMk_left
-    (((measurable_snd.add (measurable_fst.comp measurable_fst)) hUm).inter hmem)
-
 /-- **The cells with centre in a window have mean total volume the volume of the window.** For a
 stationary random tessellation of a finite-dimensional space under a probability measure, whose
 cells have finite mean number with centre in a measurable window `U` with nonempty interior and
 finite Haar measure, the centred cell measure over `U` integrates the Haar measure `μ` to `μ U`. -/
-theorem IsStationaryTessellation.lintegral_measure_centredFaceMeasure [IsProbabilityMeasure P]
-    (hs : IsStationaryTessellation P X) (hX : IsRandomTessellation P X) (hc : IsCentreFunction c)
+theorem IsStationaryTessellation.lintegral_measure_centredFaceMeasure_finrank
+    [IsProbabilityMeasure P] (hs : IsStationaryTessellation P X) (hX : IsRandomTessellation P X)
+    (hc : IsCentreFunction c)
     (μ : Measure E) [μ.IsAddHaarMeasure] {U : Set E} (hUm : MeasurableSet U)
     (hU : (interior U).Nonempty) (hμU : μ U ≠ ∞)
     (hfin : centredFaceMeasure P X c (finrank ℝ E) U univ ≠ ∞) :
@@ -417,7 +410,7 @@ theorem IsStationaryTessellation.lintegral_measure_centredFaceMeasure [IsProbabi
   have := borelSpace_nonemptyCompacts E
   have : IsFiniteMeasure (centredFaceMeasure P X c (finrank ℝ E) U) := ⟨hfin.lt_top⟩
   have hμU0 : μ U ≠ 0 := (Measure.measure_pos_of_nonempty_interior μ hU).ne'
-  have hf := measurable_measure_preimage_add_inter μ hUm
+  have hf := Measure.measurable_measure_preimage_add_inter μ hUm
   have h := hs.lintegral_lintegral_faceMeasure_eq_inv_mul hX hc μ hUm hU hμU hfin hf
   -- On the left, the cells partition `U`: the sum of `μ (U ∩ F)` over the cells is `μ U`.
   have hL : ∀ᵐ ω ∂P, ∫⁻ F, μ ((· + c F) ⁻¹' U ∩ NonemptyCompacts.center c F)
@@ -508,12 +501,12 @@ theorem IsStationaryTessellation.map_typicalFace_recentre (hs : IsStationaryTess
 
 /-- **The cell intensity is positive.** A stationary random tessellation of `ℝ^d` under a
 probability measure has cells, so its cell intensity `γ^(d)` is nonzero. -/
-theorem IsStationaryTessellation.faceIntensity_ne_zero [IsProbabilityMeasure P]
+theorem IsStationaryTessellation.faceIntensity_dim_ne_zero [IsProbabilityMeasure P]
     (hs : IsStationaryTessellation P X) (hX : IsRandomTessellation P X)
     (hc : IsCentreFunction c) : faceIntensity P X c d ≠ 0 := by
   intro h0
-  have h := hs.lintegral_measure_centredFaceMeasure hX hc volume (measurableSet_unitCube d)
-    (interior_unitCube_nonempty d) (by simp)
+  have h := hs.lintegral_measure_centredFaceMeasure_finrank hX hc volume
+    (measurableSet_unitCube d) (interior_unitCube_nonempty d) (by simp)
     (by rw [finrank_euclideanSpace_fin, ← faceIntensity_def, h0]; exact ENNReal.zero_ne_top)
   simp only [finrank_euclideanSpace_fin, volume_unitCube] at h
   rw [faceIntensity_def, Measure.measure_univ_eq_zero] at h0
@@ -536,8 +529,8 @@ theorem IsStationaryTessellation.lintegral_volume_typicalFace [IsProbabilityMeas
     (hfin : faceIntensity P X c d ≠ ∞) :
     ∫⁻ K, volume (K : Set (EuclideanSpace ℝ (Fin d))) ∂typicalFace P X c d =
       (faceIntensity P X c d)⁻¹ := by
-  have h := hs.lintegral_measure_centredFaceMeasure hX hc volume (measurableSet_unitCube d)
-    (interior_unitCube_nonempty d) (by simp)
+  have h := hs.lintegral_measure_centredFaceMeasure_finrank hX hc volume
+    (measurableSet_unitCube d) (interior_unitCube_nonempty d) (by simp)
     (by rwa [finrank_euclideanSpace_fin, ← faceIntensity_def])
   simp only [finrank_euclideanSpace_fin, volume_unitCube] at h
   rw [typicalFace_def, lintegral_smul_measure, h, smul_eq_mul, mul_one]
