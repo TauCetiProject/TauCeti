@@ -12,8 +12,9 @@ import TauCeti.Analysis.Normed.Operator.Dense
 # Weak limits of bounded families from test vectors with dense span
 
 Let `u i` be vectors of a real or complex seminormed inner product space, eventually bounded by
-`C` along a filter `l`. If the inner products `⟪u i, d⟫` converge along `l` for every `d` in a set `D` with
-dense span, then there is a continuous linear functional `φ` such that `⟪u i, g⟫ → φ g` along `l`
+`C` along a filter `l`. If the inner products `⟪u i, d⟫` converge along `l` for every `d` in a set
+`D` with dense span, then there is a continuous linear functional `φ` such that `⟪u i, g⟫ → φ g`
+along `l`
 for every vector `g`. This is `TauCeti.exists_tendsto_inner_of_dense_span`, the case of the
 functionals `⟪u i, ·⟫` of `ContinuousLinearMap.exists_tendsto_apply_of_dense_span`. In a Hilbert
 space, if `l` is nontrivial, `φ` is the inner product with a vector `w` of norm at most `C`, by the
@@ -55,10 +56,9 @@ section Seminormed
 variable [SeminormedAddCommGroup F] [InnerProductSpace 𝕜 F]
 
 /-- **Weak limits of functionals from test vectors with dense span.** If vectors `u i` of a real or
-complex seminormed inner product space
-are eventually bounded by `C` along a filter `l`, and `⟪u i, d⟫`
-converges along `l` for every `d` in a set with dense span, then there is a continuous linear
-functional `φ` such that `⟪u i, g⟫ → φ g` along `l` for every `g`. -/
+complex seminormed inner product space are eventually bounded by `C` along a filter `l`, and
+`⟪u i, d⟫` converges along `l` for every `d` in a set with dense span, then there is a continuous
+linear functional `φ` such that `⟪u i, g⟫ → φ g` along `l` for every `g`. -/
 theorem exists_tendsto_inner_of_dense_span {ι : Type*} {l : Filter ι} {u : ι → F} {C : ℝ}
     (hC : ∀ᶠ i in l, ‖u i‖ ≤ C) {D : Set F} (hD : Dense (Submodule.span 𝕜 D : Set F))
     (hlim : ∀ d ∈ D, ∃ L, Tendsto (fun i ↦ inner 𝕜 (u i) d) l (𝓝 L)) :
