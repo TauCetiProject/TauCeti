@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.LineBundle.TensorProduct
 public import TauCeti.AlgebraicGeometry.LineBundle.Pullback
 public import TauCeti.AlgebraicGeometry.VectorBundle.Functoriality
 public import TauCeti.AlgebraicGeometry.VectorBundle.Rank
+import TauCeti.AlgebraicGeometry.Modules.Sheaf
 
 /-!
 # Finite locally free sheaves of fixed rank
@@ -26,11 +27,13 @@ morphisms; it only changes which equivalent rank-one condition is bundled with t
 ## Main declarations
 
 * `FiniteLocallyFreeSheaf.isConstantRank`: the property that the rank is constantly `r`;
+* `FiniteLocallyFreeSheaf.exists_isConstantRank`: on a connected scheme the rank is constant;
 * `FiniteLocallyFreeSheaf.FixedRank X r`: finite locally free sheaves of fixed rank `r`;
 * `FiniteLocallyFreeSheaf.toFixedRank`: on a preconnected scheme, a finite locally free sheaf of
   rank `r` at one point, as a sheaf of fixed rank `r`;
 * `FiniteLocallyFreeSheaf.FixedRank.pullback`: pullback of fixed-rank sheaves, with its identity
-  and composition comparisons `FixedRank.pullbackId` and `FixedRank.pullbackComp`;
+  and composition comparisons `FixedRank.pullbackId` and `FixedRank.pullbackComp`, and
+  `FixedRank.pullbackFreeIso` identifying the pullback of a free sheaf;
 * `FiniteLocallyFreeSheaf.pullbackFixedRank`: the pullback of a finite locally free sheaf along a
   morphism into the locus where it has rank `r`, as a sheaf of fixed rank `r`;
 * `FiniteLocallyFreeSheaf.FixedRank.twist`: the twist `E ⊗ L` of a fixed-rank sheaf by an
@@ -78,6 +81,13 @@ theorem isConstantRank_iff (E : FiniteLocallyFreeSheaf X) (r : ℕ) :
     isConstantRank X r E ↔ ∀ x, E.rank x = r :=
   Iff.rfl
 
+/-- A finite locally free sheaf on a connected scheme has constant rank. -/
+theorem exists_isConstantRank [PreconnectedSpace X] (E : FiniteLocallyFreeSheaf X) :
+    ∃ r, isConstantRank X r E :=
+  let ⟨r, hr⟩ := E.rank.exists_eq_const
+  ⟨r, (isConstantRank_iff E r).2 fun x ↦ by
+    rw [hr, LocallyConstant.coe_const, Function.const_apply]⟩
+
 /-- Constant rank is preserved by isomorphisms of finite locally free sheaves. -/
 instance (X : Scheme.{u}) (r : ℕ) : (isConstantRank X r).IsClosedUnderIsomorphisms where
   of_iso {E F} e hE := by
@@ -119,10 +129,14 @@ theorem rank_apply (E : FixedRank X r) (x : X) : E.obj.rank x = r :=
 
 variable (X) (r)
 
+-- Exposed, like `FiniteLocallyFreeSheaf.free`, so that the underlying sheaf is definitionally
+-- Mathlib's free sheaf.
 /-- The free sheaf on a universe lift of `Fin r`, as a finite locally free sheaf of fixed rank
 `r`. -/
+@[expose]
 def free : FixedRank X r :=
-  ⟨FiniteLocallyFreeSheaf.free X (ULift.{u} (Fin r)), fun x ↦ by simp⟩
+  ⟨FiniteLocallyFreeSheaf.free X (ULift.{u} (Fin r)),
+    (isConstantRank_iff _ r).2 fun x ↦ by simp⟩
 
 /-- Forgetting the fixed rank of the standard free sheaf gives the free finite locally free
 sheaf on a universe lift of `Fin r`. -/
@@ -214,6 +228,46 @@ theorem pullbackComp_inv_app_hom {Y Z : Scheme.{u}} (f : X ⟶ Y) (g : Y ⟶ Z)
         (FiniteLocallyFreeSheaf.pullbackComp f g).inv.app E.obj ≫
         eqToHom (by simp only [Functor.comp_obj, pullback_obj_obj]) :=
   ((Category.id_comp _).trans (congrArg _ (Category.comp_id _))).symm
+
+/-- On the empty scheme every sheaf of modules is zero, so there is exactly one morphism between any
+two finite locally free sheaves of fixed rank `r`. -/
+instance uniqueHomOfIsEmpty [IsEmpty X] (E F : FixedRank X r) : Unique (E ⟶ F) :=
+  -- `by` keeps this proof out of the exposed body, so that its import can stay private.
+  have h : Limits.IsZero F.obj.obj := by exact Scheme.Modules.isZero_of_isEmpty _
+  { default := ObjectProperty.homMk (ObjectProperty.homMk (h.from_ _))
+    uniq _ := ObjectProperty.hom_ext _ (ObjectProperty.hom_ext _ (h.eq_of_tgt _ _)) }
+
+variable (r) in
+/-- The pullback of the standard free sheaf of rank `r` is the standard free sheaf of rank `r`. On
+underlying finite locally free sheaves it is `FiniteLocallyFreeSheaf.pullbackFreeIso`. -/
+def pullbackFreeIso {Y : Scheme.{u}} (f : X ⟶ Y) : (pullback f).obj (free Y r) ≅ free X r :=
+  ObjectProperty.isoMk _ (FiniteLocallyFreeSheaf.pullbackFreeIso f (ULift.{u} (Fin r)))
+
+variable (r) in
+/-- On underlying modules, `pullbackFreeIso r f` is Mathlib's identification of the pullback of a
+free sheaf. -/
+@[simp]
+theorem pullbackFreeIso_hom_hom_hom {Y : Scheme.{u}} (f : X ⟶ Y) :
+    (pullbackFreeIso r f).hom.hom.hom =
+      eqToHom (by rw [pullback_obj_obj, FiniteLocallyFreeSheaf.pullback_obj_obj]; rfl) ≫
+        (SheafOfModules.pullbackObjFreeIso f.toRingCatSheafHom (ULift.{u} (Fin r))).hom :=
+  FiniteLocallyFreeSheaf.pullbackFreeIso_hom_hom f _
+
+variable (r) in
+/-- On underlying modules, the inverse of `pullbackFreeIso r f` is the inverse of Mathlib's
+identification of the pullback of a free sheaf. -/
+@[simp]
+theorem pullbackFreeIso_inv_hom_hom {Y : Scheme.{u}} (f : X ⟶ Y) :
+    (pullbackFreeIso r f).inv.hom.hom =
+      (SheafOfModules.pullbackObjFreeIso f.toRingCatSheafHom (ULift.{u} (Fin r))).inv ≫
+        eqToHom (by rw [pullback_obj_obj, FiniteLocallyFreeSheaf.pullback_obj_obj]; rfl) :=
+  FiniteLocallyFreeSheaf.pullbackFreeIso_inv_hom f _
+
+/-- If the pullback of `E` along `g` is trivial, then so is its pullback along any `f ≫ g`. -/
+theorem nonempty_pullback_comp_iso_free {Y Z : Scheme.{u}} (f : X ⟶ Y) (g : Y ⟶ Z)
+    (E : FixedRank Z r) (h : Nonempty ((pullback g).obj E ≅ free Y r)) :
+    Nonempty ((pullback (f ≫ g)).obj E ≅ free X r) :=
+  h.map fun e ↦ ((pullbackComp f g).app E).symm ≪≫ (pullback f).mapIso e ≪≫ pullbackFreeIso r f
 
 /-- The twist `E ⊗ L` of a finite locally free sheaf `E` of constant rank `r` by an invertible
 sheaf `L`. It has constant rank `r · 1 = r`. -/

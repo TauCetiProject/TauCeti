@@ -20,6 +20,7 @@ import Mathlib.Tactic.Ring
 import TauCeti.Algebra.BigOperators.Fin
 import TauCeti.Algebra.BigOperators.Intervals
 import TauCeti.Algebra.Group.Basic
+import TauCeti.Data.Int.DivMod
 import TauCeti.Data.Int.Interval
 import TauCeti.Data.Int.LinearCongruence
 
@@ -75,7 +76,8 @@ strata.
   `h` is a bijection from the residue basis onto `{0, …, h - 1}`; in particular
   `TauCeti.IsSemiModule.ncard_residueBasis`.
 * `TauCeti.IsSemiModule.exists_Ici_subset`: for `m` coprime to `h`, a semi-module contains a
-  half-line `[c, ∞)`.
+  half-line `[c, ∞)`; by `TauCeti.IsSemiModule.exists_mem_residueBasis_Ici_subset` one can take `c`
+  in the residue basis if `0 < h`.
 * `TauCeti.IsSemiModule.isNormalizedSemiModule_vadd_iff` and
   `TauCeti.IsSemiModule.existsUnique_isNormalizedSemiModule_vadd`: for `0 < h`, a semi-module
   containing a half-line (for instance when `m` is coprime to `h`) has a unique normalized
@@ -169,6 +171,17 @@ theorem existsUnique_mem_residueBasis_modEq (hh : 0 < h) (hmh : m.Coprime h) (r 
     ∃! b, b ∈ residueBasis h A ∧ b ≡ r [ZMOD h] :=
   have ⟨_, hc⟩ := hA.exists_Ici_subset hmh
   existsUnique_mem_residueBasis_modEq_of_Ici_subset hh hA.bddBelow hA.add_h_mem hc r
+
+/-- For `m` coprime to `0 < h`, a semi-module contains the half-line from some element of its
+residue basis on, for instance the largest one. -/
+theorem exists_mem_residueBasis_Ici_subset (hh : 0 < h) (hmh : m.Coprime h) :
+    ∃ y ∈ residueBasis h A, Set.Ici y ⊆ A := by
+  obtain ⟨y, hy, hmax⟩ := (finite_residueBasis hA.add_h_mem).exists_maximal
+    ⟨_, (isLeast_residueBasis_sInf hh hA.nonempty hA.bddBelow).1⟩
+  refine ⟨y, hy, fun c hc => ?_⟩
+  obtain ⟨b, ⟨hb, hmod⟩, -⟩ := hA.existsUnique_mem_residueBasis_modEq hh hmh c
+  exact mem_of_le_of_modEq hA.add_h_mem (residueBasis_subset hb)
+    ((le_of_not_gt fun hlt => (hmax hb hlt.le).not_gt hlt).trans hc) hmod
 
 /-- For `m` coprime to `h`, reduction modulo `h` is a bijection from the residue basis of a
 semi-module onto `{0, …, h - 1}`; for `h = 0` both sets are empty. -/

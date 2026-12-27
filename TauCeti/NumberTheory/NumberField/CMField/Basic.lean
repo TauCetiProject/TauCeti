@@ -61,7 +61,9 @@ Hilbert's Theorem 90, and then `x / bⁿ` is fixed by complex conjugation.
   `star z * z` and `star v ⬝ᵥ v` become squared norms.
 * `NumberField.IsCMField.im_complexEmbedding_eq_zero_of_complexConj_eq`,
   `NumberField.IsCMField.re_complexEmbedding_eq_zero_of_complexConj_eq_neg`: an element fixed
-  (negated) by complex conjugation is real (purely imaginary) under every complex embedding, and
+  (negated) by complex conjugation is real (purely imaginary) under every complex embedding,
+  conversely for negation
+  (`NumberField.IsCMField.complexConj_eq_neg_iff_forall_re_eq_zero`), and
   `NumberField.IsCMField.re_complexEmbedding_ne_zero_of_complexConj_eq`,
   `NumberField.IsCMField.im_complexEmbedding_ne_zero_of_complexConj_eq_neg`: its real (imaginary)
   part there is nonzero if it is.
@@ -262,6 +264,17 @@ theorem re_complexEmbedding_eq_zero_of_complexConj_eq_neg {x : K} (hx : complexC
   have h := congr_arg Complex.re (complexEmbedding_complexConj K φ x)
   rw [hx, map_neg, Complex.neg_re, Complex.conj_re] at h
   linarith
+
+variable {K} in
+/-- An element of a CM field is negated by complex conjugation exactly when it is purely
+imaginary under every complex embedding. -/
+theorem complexConj_eq_neg_iff_forall_re_eq_zero {x : K} :
+    complexConj K x = -x ↔ ∀ φ : K →+* ℂ, (φ x).re = 0 := by
+  refine ⟨re_complexEmbedding_eq_zero_of_complexConj_eq_neg, fun h ↦ ?_⟩
+  obtain ⟨φ⟩ := (inferInstance : Nonempty (K →+* ℂ))
+  refine φ.injective ?_
+  rw [complexEmbedding_complexConj, map_neg]
+  exact Complex.ext (by simp [h φ]) (by simp)
 
 variable {K} in
 /-- A nonzero element of a CM field fixed by complex conjugation has nonzero real part under

@@ -69,6 +69,7 @@ theorem _root_.MonoidHom.groupLieAlgebraMap_evalMonoidHom_groupLieAlgebraMap_mul
   exact ContinuousLinearMap.proj_apply (R := 𝕜) j (ContinuousLinearMap.single 𝕜 E i X)
 
 /-- Every tangent vector is the sum of its projections included back into the product. -/
+@[simp]
 theorem _root_.MonoidHom.sum_groupLieAlgebraMap_mulSingle_groupLieAlgebraMap_evalMonoidHom
     [DecidableEq ι]
     (X : GroupLieAlgebra prodModel (∀ i, G i)) :
@@ -96,7 +97,7 @@ def groupLieAlgebraPiEquiv :
   map_lie' {X Y} := by
     funext i
     have h := (Pi.evalMonoidHom G i).groupLieAlgebraMap_lie (J := prodModel) (I := I i)
-      (by rw [Pi.coe_evalMonoidHom]; exact contMDiff_apply (Ii := I) (Mi := G) (i := i)) X Y
+      (by rw [Pi.coe_evalMonoidHom]; exact contMDiffAt_apply (Ii := I) (Mi := G) (i := i)) X Y
     rw [MonoidHom.groupLieAlgebraMap_evalMonoidHom] at h
     -- The tangent space of the product is the product of the model spaces.
     -- Specify the family to distinguish the pointwise bracket on the right.

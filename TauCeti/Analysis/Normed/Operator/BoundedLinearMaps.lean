@@ -23,7 +23,9 @@ The evaluation action of bounded operators on a seminormed space is bounded
 (`IsBoundedSMul.continuousSMul`), as is every submonoid such as the unitary group.
 
 A fibrewise linear change of coordinates `(x, v) ↦ (x, e x v)`, with `e` continuous at `a`, tends
-to `(a, 0)` at `(a, 0)` (`ContinuousAt.tendsto_prodMk_clm_apply`).
+to `(a, 0)` at `(a, 0)` (`ContinuousAt.tendsto_prodMk_clm_apply`). Along a bounded family of
+vectors, operators whose difference tends to zero in norm have the same limits of evaluations
+(`ContinuousLinearMap.tendsto_apply_of_tendsto_norm_sub`).
 
 Bounded operators act jointly continuously on their domain for the operator norm topology
 (`IsBoundedSMul.continuousSMul`), and so does every submonoid of them, such as a
@@ -108,5 +110,18 @@ theorem ContinuousAt.tendsto_prodMk_clm_apply {𝕜 X E F : Type*} [Nontrivially
   have h : ContinuousAt (fun z : X × E ↦ e z.1 z.2) (a, 0) :=
     (he.comp (f := Prod.fst) (x := (a, (0 : E))) continuousAt_fst).clm_apply continuousAt_snd
   simpa using continuousAt_fst.tendsto.prodMk_nhds h.tendsto
+
+/-- If `‖D i - T i‖ → 0` and the vectors `a i` are eventually bounded, then `D i (a i)` tends to
+every limit of `T i (a i)`. Neither family of operators need converge or be bounded. -/
+theorem ContinuousLinearMap.tendsto_apply_of_tendsto_norm_sub {𝕜 ι E F : Type*}
+    [NontriviallyNormedField 𝕜] [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
+    [SeminormedAddCommGroup F] [NormedSpace 𝕜 F] {l : Filter ι} {D T : ι → E →L[𝕜] F}
+    (hDT : Tendsto (fun i ↦ ‖D i - T i‖) l (𝓝 0)) {a : ι → E} {m : ℝ}
+    (ha : ∀ᶠ i in l, ‖a i‖ ≤ m) {y : F} (hT : Tendsto (fun i ↦ T i (a i)) l (𝓝 y)) :
+    Tendsto (fun i ↦ D i (a i)) l (𝓝 y) := by
+  have h : Tendsto (fun i ↦ (D i - T i) (a i)) l (𝓝 0) :=
+    squeeze_zero_norm' (ha.mono fun i hi ↦ (D i - T i).le_opNorm_of_le hi)
+      (by simpa using hDT.mul_const m)
+  simpa using h.add hT
 
 end

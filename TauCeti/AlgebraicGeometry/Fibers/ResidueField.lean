@@ -7,6 +7,7 @@ module
 
 public import Mathlib.AlgebraicGeometry.Fiber
 public import Mathlib.AlgebraicGeometry.Morphisms.Affine
+import Mathlib.AlgebraicGeometry.Morphisms.FlatDescent
 import TauCeti.AlgebraicGeometry.Morphisms.Affine.Basic
 
 /-!
@@ -19,13 +20,18 @@ of any `f : X ⟶ S` is affine.
 A point `u : Spec K ⟶ S` with values in a field factors through `Spec κ(s)`, for `s` its image, and
 the base change of `f` along `u` is the base change of the scheme-theoretic fibre `X_s` along the
 extension `K / κ(s)`. This compares statements on the fibres at field-valued points, geometric
-points for instance, with statements on the scheme-theoretic fibres.
+points for instance, with statements on the scheme-theoretic fibres. Since `Spec K ⟶ Spec κ(s)` is
+faithfully flat, two morphisms over `S` that agree after base change along `u` already agree after
+base change to `κ(s)`.
 
 ## Main results
 
 * `AlgebraicGeometry.Scheme.Hom.isAffineHom_fiberι`: the fibre inclusion `X_s ⟶ X` is affine.
 * `CategoryTheory.IsPullback.exists_isPullback_fiberToSpecResidueField`: a base change to a
   field-valued point is a base change of the fibre over the image point.
+* `AlgebraicGeometry.Scheme.pullback_fromSpecResidueField_map_eq_of_pullback_map_eq`: morphisms
+  over `S` that agree after base change to a field-valued point agree after base change to the
+  residue field at its image.
 -/
 
 public section
@@ -41,6 +47,28 @@ instance Hom.isAffineHom_fiberι {X S : Scheme.{u}} (f : X ⟶ S) (s : S) :
     IsAffineHom (f.fiberι s) :=
   isAffineHom_isStableUnderBaseChange.of_isPullback
     (IsPullback.of_hasPullback f (S.fromSpecResidueField s)).flip inferInstance
+
+/-- Two morphisms over a scheme `S` that agree after base change to a field-valued point
+`x : Spec K ⟶ S` agree after base change to the residue field at the image of `x`. -/
+theorem pullback_fromSpecResidueField_map_eq_of_pullback_map_eq {S : Scheme.{u}} {K : Type u}
+    [Field K] {x : Spec (.of K) ⟶ S} {X Y : Over S} {f g : X ⟶ Y}
+    (h : (Over.pullback x).map f = (Over.pullback x).map g) :
+    (Over.pullback (S.fromSpecResidueField (x (IsLocalRing.closedPoint K)))).map f =
+      (Over.pullback (S.fromSpecResidueField (x (IsLocalRing.closedPoint K)))).map g := by
+  -- `x` factors through `Spec κ(s)` by the faithfully flat `q : Spec K ⟶ Spec κ(s)`, and
+  -- pullback along `q` is faithful.
+  let q := Spec.map (S.descResidueField (S.stalkClosedPointTo x))
+  have hq : q ≫ S.fromSpecResidueField _ = x :=
+    S.descResidueField_stalkClosedPointTo_fromSpecResidueField K x
+  have : Surjective q := ⟨fun _ ↦ ⟨default, Subsingleton.elim _ _⟩⟩
+  apply (Over.pullback q).map_injective
+  let e := Over.pullbackComp q (S.fromSpecResidueField (x (IsLocalRing.closedPoint K)))
+  have h' : (Over.pullback (q ≫ S.fromSpecResidueField _)).map f =
+      (Over.pullback (q ≫ S.fromSpecResidueField _)).map g := by
+    rwa [hq]
+  apply (cancel_epi (e.hom.app X)).mp
+  exact (e.hom.naturality f).symm.trans
+    ((congrArg (· ≫ e.hom.app Y) h').trans (e.hom.naturality g))
 
 end AlgebraicGeometry.Scheme
 

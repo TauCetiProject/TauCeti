@@ -117,7 +117,8 @@ theorem IsLocallyAt.extendBundleDistributionCLM_sectionPseudodifferentialCLM
     {R R' : (Ω : TopologicalSpace.Opens (CoordinateSpace n)) → 𝓓'(Ω, ℂ) → CoordinateSpace n → Prop}
     (hR : IsInvariantLocalRegularity R) (hR' : IsInvariantLocalRegularity R') {x : M}
     (hRR' : ∀ (Q : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯)
-      (hQ : Q ∈ sectionClassicalPseudodifferentialOperators m) T,
+      (hQ : Q ∈ sectionClassicalPseudodifferentialOperators m)
+      (T : BundleTest 𝓘(ℝ, CoordinateSpace n) V E →L_c[ℝ] ℝ),
       IsLocallyAt R T x → IsLocallyAt R' (sectionPseudodifferentialDualCLM Q hQ T) x)
     {u : BundleDistribution 𝓘(ℝ, CoordinateSpace n) M V E} (h : IsLocallyAt R u x) :
     IsLocallyAt R' ((sectionPseudodifferentialCLM P hP).extendBundleDistributionCLM u) x := by
@@ -158,7 +159,8 @@ theorem isLocallyAt_of_extendBundleDistributionCLM
     (hR : IsInvariantLocalRegularity R) (hR' : IsInvariantLocalRegularity R') {x : M}
     (hRR' : ∀ (Q : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯)
       (hQ : Q ∈ sectionClassicalPseudodifferentialOperators m), IsSectionClassicalElliptic m Q →
-      ∀ T, IsLocallyAt R' (sectionPseudodifferentialDualCLM Q hQ T) x → IsLocallyAt R T x)
+      ∀ (T : BundleTest 𝓘(ℝ, CoordinateSpace n) V E →L_c[ℝ] ℝ),
+        IsLocallyAt R' (sectionPseudodifferentialDualCLM Q hQ T) x → IsLocallyAt R T x)
     {u : BundleDistribution 𝓘(ℝ, CoordinateSpace n) M V E}
     (h : IsLocallyAt R' ((sectionPseudodifferentialCLM P hP).extendBundleDistributionCLM u) x) :
     IsLocallyAt R u x := by
