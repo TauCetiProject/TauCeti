@@ -228,7 +228,9 @@ private theorem exists_int_forall_eq_add {F G : ℝ × ℝ → ℝ × ℝ}
   obtain ⟨k, hk⟩ := AddCircle.exists_int_forall_eq_add_mul_of_lift (T := 1)
     (continuous_fst.comp (continuousOn_iff_continuous_domRestrict.1 hF))
     (continuous_fst.comp (continuousOn_iff_continuous_domRestrict.1 hG))
-    fun p ↦ congrArg Prod.snd (h p p.property)
+    fun p ↦ by
+      simpa only [snd_stripToAnnulus, comp_apply, domRestrict_apply] using
+        congrArg Prod.snd (h p p.property)
   refine ⟨k, fun p hp ↦ Prod.ext (by simpa using hk ⟨p, hp⟩) ?_⟩
   rw [← coe_fst_stripToAnnulus (hFS hp), h p hp, coe_fst_stripToAnnulus (hGS hp)]
   simp
@@ -258,7 +260,7 @@ private theorem exists_contDiffOn_lift {n : ℕ∞ω} {f : Annulus → Annulus}
       (contMDiffOn_iff_contDiffOn.1
         ((contMDiff_subtypeVal_Icc.comp (contMDiff_fst.comp hf)).comp_contMDiffOn
           contMDiffOn_stripToAnnulus))
-  · rw [stripToAnnulus_mk_coe]
+  · rw [stripToAnnulus_mk_coe, stripToAnnulus_apply p]
     exact Prod.ext rfl (hfG _).symm
 
 /-- **Diffeomorphisms of the annulus lift to the strip.** A `C^n` diffeomorphism `f` of the annulus,
