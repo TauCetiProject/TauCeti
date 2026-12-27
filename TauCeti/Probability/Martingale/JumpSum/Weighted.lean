@@ -42,9 +42,10 @@ so the bounds are first proved for its outer integral `TauCeti.outerLIntegral`
 (`MeasureTheory.Martingale.outerLIntegral_tsum_mul_eNorm_sub_sq_le`). For `V = 1_R` with `R`
 a predictable rectangle, the inequality is Bessel's inequality for a martingale started at the
 left end of `R` and multiplied by an indicator function. The predictable rectangles form a semiring
-of sets. A predictable set contained in one of them is covered by countably many disjoint finite
-unions of rectangles whose `ν`-masses have a sum close to its own, which gives the inequality for
-predictable sets, then for nonnegative predictable functions by monotone convergence.
+of sets. A predictable set of finite `ν`-mass is covered by countably many rectangles whose
+`ν`-masses have a sum close to its own, and the outer integral is countably subadditive. This gives
+the inequality for predictable sets, then for nonnegative predictable functions by monotone
+convergence.
 
 The left value of a path at `s` is its limit along `atTop` on `Iio s`: the left limit when `s` is
 not isolated on the left, and the value at the predecessor of `s` when there is one. A càdlàg
@@ -78,65 +79,21 @@ private theorem outerLIntegral_tsum_tsum_mul_le {κ : Type*} [Countable κ]
 
 variable {C : Set (Set (ι × Ω))} [mα : MeasurableSpace (ι × Ω)] {ν : Measure (ι × Ω)}
 
-/-- Domination by `ν` passes to countable disjoint unions. -/
-private theorem outerLIntegral_tsum_indicator_iUnion_le {κ : Type*} [Countable κ]
-    {Q : κ → Set (ι × Ω)} (hd : Pairwise (Disjoint on Q)) (hQ : ∀ k, MeasurableSet (Q k))
-    (h : ∀ k, outerLIntegral P (fun ω ↦ ∑' s : T, (Q k).indicator 1 (s, ω) * a s ω) ≤ ν (Q k)) :
-    outerLIntegral P (fun ω ↦ ∑' s : T, (⋃ k, Q k).indicator 1 (s, ω) * a s ω) ≤
-      ν (⋃ k, Q k) := by
-  rw [measure_iUnion hd hQ]
-  refine ((outerLIntegral_mono fun ω ↦ tsum_le_tsum fun s ↦ mul_le_mul_left ?_ _).trans
-    (outerLIntegral_tsum_tsum_mul_le fun k ↦ (Q k).indicator 1)).trans (tsum_le_tsum h)
-  refine indicator_apply_le' (fun hq ↦ ?_) fun _ ↦ zero_le
-  obtain ⟨k, hk⟩ := mem_iUnion.1 hq
-  simpa [hk] using le_tsum (fun k ↦ (Q k).indicator (1 : ι × Ω → ℝ≥0∞) (s, ω)) k
-
-/-- Domination by `ν` passes from a semiring of sets to the finite unions of its members. -/
-private theorem outerLIntegral_tsum_indicator_le_of_mem_supClosure (hC : IsSetSemiring C)
-    (hgen : mα = MeasurableSpace.generateFrom C)
-    (h : ∀ R ∈ C, outerLIntegral P (fun ω ↦ ∑' s : T, R.indicator 1 (s, ω) * a s ω) ≤ ν R)
-    {Q : Set (ι × Ω)} (hQ : Q ∈ supClosure C) :
-    outerLIntegral P (fun ω ↦ ∑' s : T, Q.indicator 1 (s, ω) * a s ω) ≤ ν Q := by
-  obtain ⟨I, hI⟩ := hC.mem_supClosure_iff.1 hQ
-  have hU : ⋃ R : I.parts, (R : Set (ι × Ω)) = Q :=
-    sUnion_eq_iUnion.symm.trans ((Finset.sup_id_set_eq_sUnion _).symm.trans I.sup_parts)
-  rw [← hU]
-  exact outerLIntegral_tsum_indicator_iUnion_le
-    (fun R R' hR ↦ I.disjoint R.property R'.property (Subtype.coe_ne_coe.2 hR))
-    (fun R ↦ hgen.ge _ (MeasurableSpace.measurableSet_generateFrom (hI R.property)))
-    fun R ↦ h _ (hI R.property)
-
-/-- A measurable subset of a member of finite measure of a generating semiring of sets is dominated
-by `ν` if the members of the semiring are. -/
-private theorem outerLIntegral_tsum_indicator_le_of_subset (hC : IsSetSemiring C)
-    (hgen : mα = MeasurableSpace.generateFrom C)
-    (h : ∀ R ∈ C, outerLIntegral P (fun ω ↦ ∑' s : T, R.indicator 1 (s, ω) * a s ω) ≤ ν R)
-    {R S : Set (ι × Ω)} (hR : R ∈ C) (hνR : ν R ≠ ∞) (hS : MeasurableSet S) (hSR : S ⊆ R) :
-    outerLIntegral P (fun ω ↦ ∑' s : T, S.indicator 1 (s, ω) * a s ω) ≤ ν S := by
-  refine ENNReal.le_of_forall_pos_le_add fun ε hε _ ↦ ?_
-  obtain ⟨Q, hQ, hd, hSQ, hle⟩ := hC.exists_subset_iUnion_supClosure_measure_le hgen hR hνR hS hSR
-    (ENNReal.coe_ne_zero.2 hε.ne')
-  refine ((outerLIntegral_mono fun ω ↦ tsum_le_tsum fun s ↦ mul_le_mul_left ?_ _).trans
-    (outerLIntegral_tsum_indicator_iUnion_le hd
-      (fun n ↦ hgen.ge _ (measurableSet_generateFrom_of_mem_supClosure (hQ n)))
-      fun n ↦ outerLIntegral_tsum_indicator_le_of_mem_supClosure hC hgen h (hQ n))).trans hle
-  exact indicator_le_indicator_of_subset hSQ (fun _ ↦ zero_le) _
-
 /-- Domination by `ν` passes from a generating semiring of sets to the measurable sets. -/
 private theorem outerLIntegral_tsum_indicator_le (hC : IsSetSemiring C)
     (hgen : mα = MeasurableSpace.generateFrom C) (hν : ν.FiniteSpanningSetsIn C)
     (h : ∀ R ∈ C, outerLIntegral P (fun ω ↦ ∑' s : T, R.indicator 1 (s, ω) * a s ω) ≤ ν R)
-    {S : Set (ι × Ω)} (hS : MeasurableSet S) :
+    (S : Set (ι × Ω)) :
     outerLIntegral P (fun ω ↦ ∑' s : T, S.indicator 1 (s, ω) * a s ω) ≤ ν S := by
-  have hm (n : ℕ) : MeasurableSet (S ∩ disjointed hν.set n) := hS.inter <|
-    .disjointed (fun k ↦ hgen.ge _ (MeasurableSpace.measurableSet_generateFrom (hν.set_mem k))) n
-  have hU : ⋃ n, S ∩ disjointed hν.set n = S := by
-    rw [← inter_iUnion, iUnion_disjointed, hν.spanning, inter_univ]
-  rw [← hU]
-  exact outerLIntegral_tsum_indicator_iUnion_le (fun m n hmn ↦ (disjoint_disjointed hν.set hmn).mono
-    inter_subset_right inter_subset_right) hm fun n ↦
-      outerLIntegral_tsum_indicator_le_of_subset hC hgen h (hν.set_mem n) (hν.finite n).ne (hm n)
-        (inter_subset_right.trans (disjointed_subset hν.set n))
+  refine ENNReal.le_of_forall_pos_le_add fun ε hε hνS ↦ ?_
+  obtain ⟨R, hR, hSR, hlt⟩ := hC.exists_subset_iUnion_tsum_measure_lt hgen hν hνS.ne
+    (ENNReal.coe_ne_zero.2 hε.ne')
+  refine ((outerLIntegral_mono fun ω ↦ tsum_le_tsum fun s ↦ mul_le_mul_left ?_ _).trans
+    (outerLIntegral_tsum_tsum_mul_le fun n ↦ (R n).indicator 1)).trans
+      ((tsum_le_tsum fun n ↦ h _ (hR n)).trans hlt.le)
+  refine indicator_apply_le' (fun hq ↦ ?_) fun _ ↦ zero_le
+  obtain ⟨n, hn⟩ := mem_iUnion.1 (hSR hq)
+  simpa [hn] using le_tsum (fun n ↦ (R n).indicator (1 : ι × Ω → ℝ≥0∞) (s, ω)) n
 
 /-- Domination by `ν` on a generating semiring of sets implies domination for the integrals of the
 nonnegative measurable functions. -/
@@ -153,7 +110,7 @@ private theorem outerLIntegral_tsum_mul_le_lintegral (hC : IsSetSemiring C)
     simp_rw [hcS, mul_assoc, ENNReal.tsum_mul_left]
     rw [outerLIntegral_const_mul]
     gcongr
-    exact outerLIntegral_tsum_indicator_le hC hgen hν h hS
+    exact outerLIntegral_tsum_indicator_le hC hgen hν h S
   · simp_rw [Pi.add_apply, add_mul, tsum_add]
     rw [lintegral_add_left hf₁]
     exact (outerLIntegral_add_le P _ _).trans (add_le_add h₁ h₂)

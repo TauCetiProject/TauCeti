@@ -40,6 +40,9 @@ finitely generated modules over an arbitrary ring is finitely generated
 
 ## Main definitions
 
+* `CategoryTheory.Functor.mapBiprodLinearEquiv`: for a functor preserving a binary biproduct,
+  identify its value on the biproduct with the product of its values on the summands.
+
 * `TauCeti.biproductDirectSumEquiv`: the carrier of a finite biproduct in `ModuleCat A` is the
   external direct sum of the carriers of the summands.
 
@@ -332,3 +335,31 @@ theorem ι_biproductIsoPi_hom {J : Type} [Finite J] [DecidableEq J] (f : J → M
     rfl
 
 end ModuleCat
+
+namespace CategoryTheory.Functor
+
+open CategoryTheory.Limits
+
+variable {C : Type*} [Category* C] [HasZeroMorphisms C] {R : Type*} [Ring R]
+    (F : C ⥤ ModuleCat R) [F.PreservesZeroMorphisms] (X Y : C)
+    [HasBinaryBiproduct X Y] [PreservesBinaryBiproduct X Y F]
+
+/-- Express the value of a biproduct-preserving functor in product coordinates. -/
+noncomputable def mapBiprodLinearEquiv : F.obj (X ⊞ Y) ≃ₗ[R] F.obj X × F.obj Y :=
+  (F.mapBiprod X Y ≪≫ ModuleCat.biprodIsoProd _ _).toLinearEquiv
+
+@[simp] theorem mapBiprodLinearEquiv_apply (v : F.obj (X ⊞ Y)) :
+    F.mapBiprodLinearEquiv X Y v = (F.map biprod.fst v, F.map biprod.snd v) := by
+  have h : (F.mapBiprod X Y ≪≫ ModuleCat.biprodIsoProd _ _).hom =
+      ModuleCat.ofHom ((F.map biprod.fst).hom.prod (F.map biprod.snd).hom) := by
+    rw [Iso.trans_hom, mapBiprod_hom]
+    exact ModuleCat.biprod_lift_comp_biprodIsoProd_hom _ _
+  exact congr($h v)
+
+@[simp] theorem mapBiprodLinearEquiv_symm_apply (p : F.obj X × F.obj Y) :
+    (F.mapBiprodLinearEquiv X Y).symm p = F.map biprod.inl p.1 + F.map biprod.inr p.2 := by
+  apply (F.mapBiprodLinearEquiv X Y).injective
+  rw [LinearEquiv.apply_symm_apply, mapBiprodLinearEquiv_apply]
+  simp [← ModuleCat.comp_apply, ← F.map_comp]
+
+end CategoryTheory.Functor

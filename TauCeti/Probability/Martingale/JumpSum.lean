@@ -12,7 +12,7 @@ public import TauCeti.MeasureTheory.Integral.OuterIntegral.LIntegral
 import Mathlib.MeasureTheory.Integral.Lebesgue.Markov
 import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
 import TauCeti.Probability.Martingale.Difference.Hilbert
-import TauCeti.Probability.Process.JumpSum
+import TauCeti.Probability.Process.Jump.Sum
 import TauCeti.Topology.Order.LeftRight
 
 /-!

@@ -13,6 +13,8 @@ public import TauCeti.LinearAlgebra.Matrix.Lagrangian
 import TauCeti.LinearAlgebra.Matrix.ColumnRowPartitioned
 import TauCeti.LinearAlgebra.Matrix.SkewHermitian
 import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.IsotropicSplitting.Existence
+import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.IsotropicSplitting.WittOrbit
+import TauCeti.LinearAlgebra.Matrix.DotProduct
 import TauCeti.LinearAlgebra.Matrix.MulVec.Bijective
 import TauCeti.LinearAlgebra.Matrix.Range
 
@@ -39,10 +41,11 @@ hyperbolic plane, every isotropic line is therefore the line of `k` or the line 
 skew-hermitian scalar `s`.
 
 An element `g` of the unitary group of `A` moves a complete splitting `P` to `g • P`
-(`TauCeti.IsotropicSplitting.smul_def`), whose Lagrangian is `g • P.lagrangian`. For a splitting `D`
-of `A` over a core `A₀`, with isotropic frame `k` and core embedding `ι`, the Lagrangians of `A`
-containing the span of `k` correspond to the Lagrangians of the core: `L₀` goes to the span of `k`
-and `ι L₀`, and `L` goes back to its preimage under `ι`.
+(`TauCeti.IsotropicSplitting.smul_def`), whose Lagrangian is `g • P.lagrangian`. Over a field
+whose involution is not the identity every Lagrangian arises in this way, by Witt's theorem. For a
+splitting `D` of `A` over a core `A₀`, with isotropic frame `k` and core embedding `ι`, the
+Lagrangians of `A` containing the span of `k` correspond to the Lagrangians of the core: `L₀` goes
+to the span of `k` and `ι L₀`, and `L` goes back to its preimage under `ι`.
 
 The hypothesis on `2` is needed: over `𝔽₂` with the trivial involution the line spanned by `(1, 1)`
 is a Lagrangian of the identity matrix on `𝔽₂²`, but no isotropic vector is dual to `(1, 1)`.
@@ -85,6 +88,8 @@ is a Lagrangian of the identity matrix on `𝔽₂²`, but no isotropic vector i
   one line and a nonzero skew `j`, every Lagrangian is the line of `k` or the line of
   `l + j⁻¹ β k` for a self-adjoint `β`.
 * `Matrix.CompleteSplitting.lagrangian_smul`: the Lagrangian of `g • P` is `g • P.lagrangian`.
+* `Matrix.CompleteSplitting.exists_lagrangian_smul_eq`: over a field whose involution is not the
+  identity, every Lagrangian is the Lagrangian of `g • P` for an isometry `g`.
 * `TauCeti.IsotropicSplitting.isLagrangian_comap` and
   `TauCeti.IsotropicSplitting.isLagrangian_sup_map`: the two directions of the correspondence.
 * `TauCeti.IsotropicSplitting.lagrangian_comp`: the Lagrangian of the composite of `D` with a
@@ -429,6 +434,35 @@ theorem lagrangian_smul (P : CompleteSplitting A p) :
     CompleteSplitting.lagrangian (g • P) = g • P.lagrangian := by
   rw [CompleteSplitting.lagrangian_def, CompleteSplitting.lagrangian_def,
     TauCeti.IsotropicSplitting.smul_k, Subgroup.smul_def, GeneralLinearGroup.smul_range_mulVecLin]
+
+/-- **The Lagrangians form one orbit.** Over a field whose involution is not the identity, every
+Lagrangian `L` of `A` is the Lagrangian of `g • P` for some `g` in the unitary group of `A`, where
+`P` is any complete splitting of `A`. -/
+theorem exists_lagrangian_smul_eq {K : Type*} [Field K] [StarRing K] {A : Matrix n n K}
+    (hσ : ∃ z : K, star z ≠ z) (P : CompleteSplitting A p) {L : Submodule K (n → K)}
+    (hL : A.IsLagrangian L) :
+    ∃ g : unitaryGroupOf A, CompleteSplitting.lagrangian (g • P) = L := by
+  -- A left-invertible basis `X` of `L` is an isotropic frame; some `g k` is orthogonal to it.
+  obtain ⟨X, X', hX'X, hX⟩ := L.exists_matrix_mul_eq_one_range_mulVecLin_eq
+  have hXL (v : Fin (Module.finrank K L) → K) : X *ᵥ v ∈ L := by
+    have h := LinearMap.mem_range_self X.mulVecLin v
+    rwa [hX] at h
+  have hXX : Xᴴ * A * X = 0 := by
+    ext i j
+    have h := hL.dotProduct_eq_zero (hXL (Pi.single i 1)) (hXL (Pi.single j 1))
+    rw [← star_dotProduct_conjTranspose_mul_mul_mulVec] at h
+    simpa [mulVec_single_one, dotProduct_comm] using h
+  obtain ⟨g, hg⟩ := P.exists_conjTranspose_mul_mul_mul_k_eq_zero hσ
+    (mulVec_injective_of_mul_eq_one hX'X) hXX
+  -- The columns of `g k` are orthogonal to `L`, so they lie in `L`; both are Lagrangians.
+  refine ⟨g, (isLagrangian_lagrangian (g • P)).eq_of_le hL fun y hy ↦ ?_⟩
+  rw [lagrangian_def] at hy
+  obtain ⟨v, rfl⟩ := hy
+  refine hL.mem_iff.2 fun x hx ↦ ?_
+  have hx' : x ∈ LinearMap.range X.mulVecLin := by rwa [hX]
+  obtain ⟨w, rfl⟩ := hx'
+  rw [mulVecLin_apply, TauCeti.IsotropicSplitting.smul_k, mulVecLin_apply,
+    ← star_dotProduct_conjTranspose_mul_mul_mulVec, hg, zero_mulVec, dotProduct_zero]
 
 end Matrix.CompleteSplitting
 

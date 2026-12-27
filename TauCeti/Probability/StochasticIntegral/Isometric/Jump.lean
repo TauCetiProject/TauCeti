@@ -12,7 +12,7 @@ import TauCeti.Algebra.Group.Pi.Lemmas
 import TauCeti.Analysis.MeanInequalities
 import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
 import TauCeti.Probability.Martingale.JumpSum.Weighted
-import TauCeti.Probability.Process.JumpSum
+import TauCeti.Probability.Process.Jump.Sum
 import TauCeti.Probability.Process.SimpleProcess.Approximation
 import TauCeti.Topology.Order.Cadlag
 
