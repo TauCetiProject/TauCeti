@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Algebra.Rat
 public import TauCeti.LinearAlgebra.SignedSymmetricAlgebra.WordLength
 import TauCeti.Algebra.DirectSum.HomogeneousExtend
 
@@ -69,7 +68,11 @@ theorem isHomogeneous_invLength :
   rw [invLength_of_mem G (word_mem_lengthPiece G x)]
   exact Submodule.smul_mem _ _ h
 
-variable {W : Type*} [AddCommGroup W] [Module R W] (H : InternalGrading R W ι)
+variable {W : Type*} [AddCommGroup W] [Module R W]
+
+section
+variable {κ : Type*} [DecidableEq κ] [CommSemiring κ] [Module κ (Additive ℤˣ)]
+  (H : InternalGrading R W κ)
 
 /-- Word-length preserving linear maps intertwine division, regardless of their
 degree for the original grading. -/
@@ -81,6 +84,10 @@ theorem invLength_comm_of_mem_lengthPiece (f : SignedSym G →ₗ[R] SignedSym H
   | homogeneous a =>
     rw [invLength_of_mem G a.property, invLength_of_mem H (hf a.property), map_smul]
   | add x y hx hy => rw [map_add, map_add, hx, hy, map_add, map_add]
+
+end
+
+variable (H : InternalGrading R W ι)
 
 /-- Changing generators by a graded linear map commutes with division. -/
 theorem invLength_map (f : V →ₗ[R] W) (hf : LinearMap.IsHomogeneous f G.piece H.piece 0)

@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.SignedSymmetricAlgebra.ContractingPair.Polynomial
-public import TauCeti.LinearAlgebra.SymmetricAlgebra.Functoriality
 
 /-!
 # Changing the labels of a Koszul–Tate pair
@@ -33,6 +32,7 @@ local notation "G'" => grading R W
 local notation "T" => SymmetricAlgebra R V ⊗[R] ExteriorAlgebra R V
 local notation "T'" => SymmetricAlgebra R W ⊗[R] ExteriorAlgebra R W
 
+/-- Applying the same map to both copies of the label module preserves the pair grading. -/
 theorem isHomogeneous_prodMap :
     LinearMap.IsHomogeneous (f.prodMap f) (grading R V).piece (grading R W).piece 0 := by
   refine LinearMap.isHomogeneous_def.2 fun p x hx ↦ ?_
@@ -44,18 +44,45 @@ theorem isHomogeneous_prodMap :
 def pairMap : SignedSym G →ₐ[R] SignedSym G' :=
   SignedSym.map G G' (f.prodMap f) (isHomogeneous_prodMap f)
 
+theorem pairMap_def : pairMap f = SignedSym.map G G' (f.prodMap f) (isHomogeneous_prodMap f) :=
+  (rfl)
+
+@[simp] theorem pairMap_id : pairMap (LinearMap.id : V →ₗ[R] V) = AlgHom.id R (SignedSym G) := by
+  apply SignedSym.hom_ext G
+  rintro ⟨x, y⟩
+  simp [pairMap]
+
+/-- Relabelling in two steps is relabelling by the composite. -/
+@[simp] theorem pairMap_comp_pairMap (g : W →ₗ[R] U) :
+    (pairMap g).comp (pairMap f) = pairMap (g.comp f) := by
+  apply SignedSym.hom_ext G
+  rintro ⟨x, y⟩
+  simp [pairMap]
+
+theorem pairMap_pairMap (g : W →ₗ[R] U) (a : SignedSym G) :
+    pairMap g (pairMap f a) = pairMap (g.comp f) a := by
+  rw [← AlgHom.comp_apply, pairMap_comp_pairMap]
+
+/-- Relabelling preserves the antifield number in the signed algebra. -/
+theorem pairMap_mem_signedSymPiece {p : ℤ} {a : SignedSym G} (ha : a ∈ signedSymPiece G p) :
+    pairMap f a ∈ signedSymPiece G' p := by
+  rw [pairMap, ← gradedMap_apply]
+  exact Graded.map_mem _ ha
+
 @[simp] theorem pairMap_c (x : V) : pairMap f (c R V x) = c R W (f x) := by
   simp [pairMap, c_apply]
 
 @[simp] theorem pairMap_z (x : V) : pairMap f (z R V x) = z R W (f x) := by
   simp [pairMap, z_apply]
 
+/-- Relabelling in the signed algebra commutes with the pair differential. -/
 theorem differential_pairMap (a : SignedSym G) :
     differential R W (pairMap f a) = pairMap f (differential R V a) := by
   rw [differential_eq_endDerivation, differential_eq_endDerivation]
   exact endDerivation_map (isHomogeneous_lower R V) (isHomogeneous_lower R W)
     (isHomogeneous_prodMap f) (fun x ↦ by simp) a
 
+/-- The normalized homotopy in the signed algebra is natural in the labels. -/
 theorem homotopy_pairMap [Algebra ℚ R] (a : SignedSym G) :
     homotopy R W (pairMap f a) = pairMap f (homotopy R V a) := by
   rw [homotopy_eq_radialHomotopy, homotopy_eq_radialHomotopy]
@@ -98,19 +125,21 @@ variable [Invertible (2 : R)]
     simp
   exact DFunLike.congr_fun h a
 
+/-- Changing the label module preserves antifield number in tensor coordinates. -/
 theorem tensorMap_mem_tensorPiece {p : ℤ} {a : T} (ha : a ∈ tensorPiece R V p) :
     tensorMap f a ∈ tensorPiece R W p := by
   obtain ⟨x, rfl⟩ := (tensorEquiv R V).surjective a
   rw [tensorEquiv_mem_tensorPiece_iff] at ha
   rw [tensorMap_tensorEquiv, tensorEquiv_mem_tensorPiece_iff]
-  rw [pairMap, ← gradedMap_apply]
-  exact Graded.map_mem _ ha
+  exact pairMap_mem_signedSymPiece f ha
 
+/-- The tensor differential commutes with changes of labels. -/
 @[simp] theorem tensorDifferential_tensorMap (a : T) :
     tensorDifferential R W (tensorMap f a) = tensorMap f (tensorDifferential R V a) := by
   obtain ⟨x, rfl⟩ := (tensorEquiv R V).surjective a
   simp [differential_pairMap]
 
+/-- The normalized tensor homotopy commutes with changes of labels. -/
 @[simp] theorem tensorHomotopy_tensorMap [Algebra ℚ R] (a : T) :
     tensorHomotopy R W (tensorMap f a) = tensorMap f (tensorHomotopy R V a) := by
   obtain ⟨x, rfl⟩ := (tensorEquiv R V).surjective a

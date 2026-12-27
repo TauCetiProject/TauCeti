@@ -5,6 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Module.GradedModule.Parity
+public import TauCeti.LinearAlgebra.Graded.SignedCommutator
 public import TauCeti.LinearAlgebra.SignedSymmetricAlgebra.Derivation
 public import TauCeti.LinearAlgebra.SignedSymmetricAlgebra.WordLength
 import TauCeti.RingTheory.GradedAlgebra.SignedDerivation.Generators
@@ -134,30 +136,26 @@ local notation "S" => endDerivation s hs
 
 local notation "σ" => ((-1 : ℤˣ) ^ (k * j))
 
--- Evaluate the commutator before specializing to the quotient algebra. On the quotient
--- the pointwise unit action and the one induced by integer scaling have different heads.
-private theorem sub_smul_comp_apply {A : Type*} [AddCommGroup A] [Module R A]
-    (u v : Module.End R A) (c : ℤˣ) (x : A) :
-    (u ∘ₗ v - c • (v ∘ₗ u)) x = u (v x) - c • v (u x) := by
-  rw [LinearMap.sub_apply, LinearMap.smul_apply, LinearMap.comp_apply, LinearMap.comp_apply]
+@[simp] theorem augmentation_endDerivation (a : SignedSym G) :
+    augmentation G (D a) = 0 := by
+  induction a using DirectSum.Decomposition.inductionOn (lengthPiece G) with
+  | zero => simp
+  | @homogeneous n a =>
+    by_cases hn : n = 0
+    · subst n
+      rw [← algebraMap_augmentation_of_mem_lengthPiece_zero G a.property,
+        endDerivation_algebraMap, map_zero]
+    · exact augmentation_eq_zero_of_mem_lengthPiece G hn
+        (endDerivation_mem_lengthPiece d hd a.property)
+  | add x y hx hy => rw [map_add, map_add, hx, hy, zero_add]
 
-omit [Module ι (Additive ℤˣ)] in
-include hd hs in
-/-- The graded commutator has degree the sum of the shifts. -/
-theorem isHomogeneous_comp_sub_smul_comp (c : ℤˣ) :
-    LinearMap.IsHomogeneous (d ∘ₗ s - c • (s ∘ₗ d)) G.piece G.piece (k + j) := by
-  refine LinearMap.isHomogeneous_def.2 ?_
-  intro p x hx
-  rw [sub_smul_comp_apply]
-  apply Submodule.sub_mem
-  · simpa only [add_assoc, add_comm j k] using hd.map_mem (hs.map_mem hx)
-  · rw [Units.smul_def]
-    apply Submodule.smul_of_tower_mem
-    simpa only [add_assoc] using hs.map_mem (hd.map_mem hx)
+@[simp] theorem endDerivation_zero
+    (hz : LinearMap.IsHomogeneous (0 : Module.End R V) G.piece G.piece k) :
+    endDerivation 0 hz = 0 :=
+  eq_zero_of_signedLeibniz_of_adjoin_eq_top (𝒜 := signedSymPiece G)
+    (endDerivation_mul 0 hz) (adjoin_range_generator G) (Set.forall_mem_range.2 (by simp))
 
-/-- The commutator of the extensions is determined by the commutator on generators.
-Only the signs of the two target degrees have to agree. -/
-theorem comp_sub_smul_comp_eq_endDerivation {l : ι} {f : Module.End R V}
+private theorem commutator_of_sign_eq {l : ι} {f : Module.End R V}
     (hf : LinearMap.IsHomogeneous f G.piece G.piece l)
     (hl : (-1 : ℤˣ) ^ (k + j) = (-1 : ℤˣ) ^ l)
     (h : ∀ x, d (s x) - σ • s (d x) = f x) :
@@ -175,57 +173,50 @@ theorem comp_sub_smul_comp_eq_endDerivation {l : ι} {f : Module.End R V}
       (fun i ↦ by rw [mul_add, uzpow_add, mul_comm])
       (fun i ↦ by rw [mul_add, uzpow_add, mul_comm j k, mul_comm]) ha b
   · intro x
-    rw [sub_smul_comp_apply]
+    rw [LinearMap.sub_smul_comp_apply]
     simp only [endDerivation_generator, ← h, map_sub, Units.smul_def, map_zsmul]
+
+/-- The commutator of the extensions is determined by the commutator on generators.
+If the proposed shift has the wrong sign, the commutator vanishes. -/
+theorem comp_sub_smul_comp_eq_endDerivation {l : ι} {f : Module.End R V}
+    (hf : LinearMap.IsHomogeneous f G.piece G.piece l)
+    (h : ∀ x, d (s x) - σ • s (d x) = f x) :
+    D ∘ₗ S - σ • (S ∘ₗ D) = endDerivation f hf := by
+  by_cases hl : (-1 : ℤˣ) ^ (k + j) = (-1 : ℤˣ) ^ l
+  · exact commutator_of_sign_eq d hd s hs hf hl h
+  have hf' : LinearMap.IsHomogeneous f G.piece G.piece (k + j) := by
+    have he : d ∘ₗ s - σ • (s ∘ₗ d) = f := by
+      apply LinearMap.ext
+      intro x
+      rw [LinearMap.sub_smul_comp_apply, h]
+    rw [← he]
+    exact hd.comp_sub_smul_comp hs σ
+  rw [commutator_of_sign_eq d hd s hs hf' rfl h]
+  have hz := hf'.eq_zero_of_sign_ne hf G.isInternal.submodule_iSup_eq_top
+    G.isInternal.submodule_iSupIndep.pairwiseDisjoint hl
+  subst f
+  rw [endDerivation_zero, endDerivation_zero]
 
 /-- Extension to the signed symmetric algebra preserves the graded commutator. -/
 theorem endDerivation_comp_sub_smul_comp (a : SignedSym G) :
     D (S a) - σ • S (D a) =
       endDerivation (d ∘ₗ s - σ • (s ∘ₗ d))
-        (isHomogeneous_comp_sub_smul_comp d hd s hs σ) a := by
+        (hd.comp_sub_smul_comp hs σ) a := by
   have h := comp_sub_smul_comp_eq_endDerivation d hd s hs
-    (isHomogeneous_comp_sub_smul_comp d hd s hs σ) rfl (fun _ ↦ rfl)
-  simpa only [sub_smul_comp_apply] using LinearMap.congr_fun h a
+    (hd.comp_sub_smul_comp hs σ) (fun _ ↦ rfl)
+  simpa only [LinearMap.sub_smul_comp_apply] using LinearMap.congr_fun h a
 
-/-- For commuting generators, a degree-zero extension commutes with every extension. -/
+/-- The extensions of two commuting homogeneous endomorphisms commute when one
+of the endomorphisms has degree zero. -/
 theorem endDerivation_commute {f : Module.End R V}
     (hf : LinearMap.IsHomogeneous f G.piece G.piece 0)
     (h : ∀ x, d (f x) = f (d x)) (a : SignedSym G) :
     D (endDerivation f hf a) = endDerivation f hf (D a) := by
   have hz : LinearMap.IsHomogeneous (0 : Module.End R V) G.piece G.piece k :=
     LinearMap.isHomogeneous_def.2 fun _ _ _ ↦ Submodule.zero_mem _
-  have he := comp_sub_smul_comp_eq_endDerivation d hd f hf hz (by simp) (by simp [h])
-  have hzero : endDerivation 0 hz = 0 :=
-    eq_zero_of_signedLeibniz_of_adjoin_eq_top (𝒜 := signedSymPiece G)
-      (endDerivation_mul 0 hz) (adjoin_range_generator G) (Set.forall_mem_range.2 (by simp))
-  rw [hzero] at he
+  have he := comp_sub_smul_comp_eq_endDerivation d hd f hf hz (by simp [h])
+  rw [endDerivation_zero] at he
   simpa [Units.smul_def, sub_eq_zero] using LinearMap.congr_fun he a
-
--- The two shifts must have the same parity on a nonzero module. We do not assume
--- cancellation of the grading monoid: apply the sign character before cancelling.
-include hd hs in
-private theorem subsingleton_of_sign_ne
-    (hne : (-1 : ℤˣ) ^ k ≠ (-1 : ℤˣ) ^ j)
-    (h : ∀ x, d (s x) + s (d x) = x) : Subsingleton V := by
-  have hz (x : V) : x = 0 := by
-    induction x using DirectSum.Decomposition.inductionOn G.piece with
-    | zero => rfl
-    | add x y hx hy => rw [hx, hy, add_zero]
-    | @homogeneous p x =>
-      have hi : p + k + j ≠ p := by
-        intro he
-        have hsign := congrArg (fun q : ι ↦ (-1 : ℤˣ) ^ q) he
-        rw [uzpow_add, uzpow_add, mul_assoc] at hsign
-        have hm := mul_left_cancel (hsign.trans (mul_one _).symm)
-        apply hne
-        exact mul_right_cancel (hm.trans (Int.units_mul_self ((-1 : ℤˣ) ^ j)).symm)
-      have hx : x.val ∈ G.piece (p + k + j) := by
-        rw [← h x.val]
-        refine Submodule.add_mem _ ?_ (hs.map_mem (hd.map_mem x.property))
-        simpa only [add_right_comm p j k] using hd.map_mem (hs.map_mem x.property)
-      rw [← DirectSum.decompose_of_mem_same G.piece x.property,
-        DirectSum.decompose_of_mem_ne _ hx hi]
-  exact ⟨fun x y ↦ (hz x).trans (hz y).symm⟩
 
 /-- If a pair contracts the identity and the reverse map is odd, the anticommutator
 of their extensions acts as multiplication by word length. -/
@@ -236,7 +227,7 @@ theorem endDerivation_endDerivation_add_of_mem_lengthPiece
     D (S a) + S (D a) = n • a := by
   by_cases hk : (-1 : ℤˣ) ^ k = -1
   · exact of_odd hk
-  have := subsingleton_of_sign_ne d hd s hs (by rwa [hj]) h
+  have := G.subsingleton_of_sign_ne hd hs (by rwa [hj]) h
   -- With no nonzero generators, every word of positive length vanishes.
   refine length_induction G (P := fun n a ↦ D (S a) + S (D a) = n • a) ?_ ?_ ?_ ha
   · intro r
@@ -250,14 +241,39 @@ where
   of_odd (hk : (-1 : ℤˣ) ^ k = -1) : D (S a) + S (D a) = n • a := by
     have h₀ : LinearMap.IsHomogeneous (LinearMap.id : Module.End R V) G.piece G.piece 0 :=
       LinearMap.isHomogeneous_id G.piece
-    have he := comp_sub_smul_comp_eq_endDerivation d hd s hs h₀
-      (by rw [uzpow_add, hk, hj, Int.units_mul_self, uzpow_zero]) (by
+    have he := comp_sub_smul_comp_eq_endDerivation d hd s hs h₀ (by
         intro x
         rw [uzpow_mul, hk, hj]
         simpa [Units.smul_def] using h x)
     rw [← endDerivation_id_of_mem_lengthPiece ha]
     have he' := LinearMap.congr_fun he a
-    rw [sub_smul_comp_apply, uzpow_mul, hk, hj] at he'
+    rw [LinearMap.sub_smul_comp_apply, uzpow_mul, hk, hj] at he'
     simpa [Units.smul_def] using he'
+
+end TauCeti.SignedSym
+
+namespace TauCeti.SignedSym
+
+variable {R V W : Type*} [CommRing R] [AddCommGroup V] [Module R V]
+  [AddCommGroup W] [Module R W]
+  {ι : Type*} [DecidableEq ι] [CommSemiring ι] [Module ι (Additive ℤˣ)]
+  {G : InternalGrading R V ι} {H : InternalGrading R W ι} {k : ι}
+  {d : Module.End R V} {e : Module.End R W}
+  (hd : LinearMap.IsHomogeneous d G.piece G.piece k)
+  (he : LinearMap.IsHomogeneous e H.piece H.piece k)
+  {f : V →ₗ[R] W} (hf : LinearMap.IsHomogeneous f G.piece H.piece 0)
+  (h : ∀ x, e (f x) = f (d x))
+
+include h
+
+/-- Transport the signed derivation along any intertwining map on generators. -/
+theorem endDerivation_map (a : SignedSym G) :
+    endDerivation e he (map G H f hf a) = map G H f hf (endDerivation d hd a) := by
+  simpa only [gradedMap_apply] using
+    apply_map_eq_map_apply_of_signedLeibniz_of_adjoin_eq_top
+      (𝒜 := signedSymPiece G) (ℬ := signedSymPiece H) (s := fun p ↦ (-1 : ℤˣ) ^ (k * p))
+      (endDerivation_mul d hd) (endDerivation_mul e he)
+      (gradedMap G H f hf) (fun ha ↦ Graded.map_mem _ ha) (adjoin_range_generator G)
+      (Set.forall_mem_range.2 (fun x ↦ by simp [h])) a
 
 end TauCeti.SignedSym

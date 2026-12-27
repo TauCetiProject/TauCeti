@@ -6,8 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.SignedSymmetricAlgebra.ContractingPair.LabelDerivation
-import Mathlib.LinearAlgebra.Quotient.Defs
-import TauCeti.LinearAlgebra.SymmetricAlgebra.Basic
 
 /-!
 # Restricting a polynomial pair to a submodule of labels
@@ -35,6 +33,11 @@ def pairSubalgebra (P : Submodule R V) : Subalgebra R T :=
 
 variable {P Q : Submodule R V}
 
+/-- A polynomial uses only labels in `P` iff it comes from the algebra built on `P`. -/
+theorem mem_pairSubalgebra_iff {x : T} :
+    x ∈ pairSubalgebra P ↔ ∃ y, tensorMap P.subtype y = x :=
+  Iff.rfl
+
 theorem symmetric_mem_pairSubalgebra {x : V} (hx : x ∈ P) :
     SymmetricAlgebra.ι R V x ⊗ₜ[R] 1 ∈ pairSubalgebra P :=
   ⟨SymmetricAlgebra.ι R P ⟨x, hx⟩ ⊗ₜ[R] 1, by simp⟩
@@ -43,6 +46,7 @@ theorem exterior_mem_pairSubalgebra {x : V} (hx : x ∈ P) :
     1 ⊗ₜ[R] ExteriorAlgebra.ι R x ∈ pairSubalgebra P :=
   ⟨1 ⊗ₜ[R] ExteriorAlgebra.ι R (⟨x, hx⟩ : P), by simp⟩
 
+/-- Enlarging the allowed submodule of labels enlarges the pair subalgebra. -/
 theorem pairSubalgebra_mono (h : P ≤ Q) : pairSubalgebra P ≤ pairSubalgebra Q := by
   intro x hx
   obtain ⟨a, rfl⟩ := (AlgHom.mem_range (tensorMap P.subtype)).mp hx
@@ -89,7 +93,7 @@ theorem tensorMap_eq_of_eqOn {W : Type*} [AddCommGroup W] [Module R W]
   rw [tensorMap_tensorMap, tensorMap_tensorMap, he]
 
 /-- A symmetric generator lies in `pairSubalgebra P` exactly when its label lies in `P`. -/
-theorem symmetric_mem_pairSubalgebra_iff (x : V) :
+@[simp] theorem symmetric_mem_pairSubalgebra_iff (x : V) :
     SymmetricAlgebra.ι R V x ⊗ₜ[R] 1 ∈ pairSubalgebra P ↔ x ∈ P := by
   refine ⟨fun hx ↦ ?_, symmetric_mem_pairSubalgebra⟩
   -- Pass to the quotient of the labels and augment the exterior factor.
@@ -103,7 +107,7 @@ theorem symmetric_mem_pairSubalgebra_iff (x : V) :
   simpa [π] using congrArg π he
 
 /-- An exterior generator lies in `pairSubalgebra P` exactly when its label lies in `P`. -/
-theorem exterior_mem_pairSubalgebra_iff (x : V) :
+@[simp] theorem exterior_mem_pairSubalgebra_iff (x : V) :
     1 ⊗ₜ[R] ExteriorAlgebra.ι R x ∈ pairSubalgebra P ↔ x ∈ P := by
   refine ⟨fun hx ↦ ?_, exterior_mem_pairSubalgebra⟩
   -- Pass to the quotient of the labels and augment the symmetric factor.
@@ -126,18 +130,20 @@ theorem exterior_mem_pairSubalgebra_iff (x : V) :
 
 variable [Invertible (2 : R)]
 
+/-- The tensor differential preserves polynomials supported on labels in `P`. -/
 theorem tensorDifferential_mem_pairSubalgebra {a : T} (ha : a ∈ pairSubalgebra P) :
     tensorDifferential R V a ∈ pairSubalgebra P := by
   obtain ⟨x, rfl⟩ := ha
   exact ⟨_, (tensorDifferential_tensorMap P.subtype x).symm⟩
 
+/-- The normalized homotopy preserves polynomials supported on labels in `P`. -/
 theorem tensorHomotopy_mem_pairSubalgebra [Algebra ℚ R] {a : T} (ha : a ∈ pairSubalgebra P) :
     tensorHomotopy R V a ∈ pairSubalgebra P := by
   obtain ⟨x, rfl⟩ := ha
   exact ⟨_, (tensorHomotopy_tensorMap P.subtype x).symm⟩
 
-/-- A derivation taking each allowed label into a larger budget takes every polynomial
-into that budget. -/
+/-- If `P ≤ Q` and `f` sends `P` into `Q`, the label derivation sends polynomials
+supported on labels in `P` into the pair subalgebra for `Q`. -/
 theorem labelDerivation_mem_pairSubalgebra (h : P ≤ Q) {f : Module.End R V}
     (hf : ∀ x ∈ P, f x ∈ Q) {a : T} (ha : a ∈ pairSubalgebra P) :
     labelDerivation f a ∈ pairSubalgebra Q := by

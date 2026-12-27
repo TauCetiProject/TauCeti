@@ -12,10 +12,10 @@ public import TauCeti.LinearAlgebra.SignedSymmetricAlgebra.InverseLength
 /-!
 # Contracting pairs in the signed symmetric algebra
 
-A contraction on generators extends to a contraction onto the coefficients.
-Normalization divides a polynomial of pure word length by that length,
-regardless of its degree in the original grading. The resulting operator is
-linear over the coefficient ring and preserves the polynomial algebra.
+Over a ℚ-algebra a contraction on generators with an odd reverse map
+extends to a contraction onto the coefficients. Normalization kills constants
+and divides each positive-length component by its word length, regardless of
+the original grading. The resulting operator is linear over the coefficient ring.
 
 ## References
 
@@ -37,19 +37,6 @@ variable {R V : Type*} [CommRing R] [AddCommGroup V] [Module R V]
   (d : Module.End R V) (hd : LinearMap.IsHomogeneous d G.piece G.piece k)
 
 local notation "D" => endDerivation d hd
-
-@[simp] theorem augmentation_endDerivation (a : SignedSym G) :
-    augmentation G (D a) = 0 := by
-  induction a using DirectSum.Decomposition.inductionOn (lengthPiece G) with
-  | zero => simp
-  | @homogeneous n a =>
-    by_cases hn : n = 0
-    · subst n
-      rw [← algebraMap_augmentation_of_mem_lengthPiece_zero G a.property,
-        endDerivation_algebraMap, map_zero]
-    · exact augmentation_eq_zero_of_mem_lengthPiece G hn
-        (endDerivation_mem_lengthPiece d hd a.property)
-  | add x y hx hy => rw [map_add, map_add, hx, hy, zero_add]
 
 variable [Algebra ℚ R]
 
@@ -131,18 +118,6 @@ def radialContraction : LinearContraction D (0 : Module.End R R) where
     apply LinearMap.ext
     exact endDerivation_radialHomotopy_add_radialHomotopy_endDerivation d hd s hs hj h
 
-/-- If the reverse map squares to zero on generators, the normalized contraction is special. -/
-def radialSpecialContraction (hsq : ∀ x, s (s x) = 0) :
-    LinearSpecialContraction D (0 : Module.End R R) where
-  toLinearContraction := radialContraction d hd s hs hj h
-  homotopy_comp_incl := LinearMap.ext (radialHomotopy_algebraMap s hs)
-  proj_comp_homotopy := by
-    apply LinearMap.ext
-    intro a
-    exact show augmentation G (H a) = 0 by
-      rw [radialHomotopy_apply, invLength_endDerivation, augmentation_endDerivation]
-  homotopy_comp_homotopy := LinearMap.ext (radialHomotopy_sq_eq_zero s hs hj hsq)
-
 @[simp] theorem radialContraction_incl :
     (radialContraction d hd s hs hj h).incl = Algebra.linearMap R (SignedSym G) := (rfl)
 
@@ -151,6 +126,19 @@ def radialSpecialContraction (hsq : ∀ x, s (s x) = 0) :
 
 @[simp] theorem radialContraction_homotopy :
     (radialContraction d hd s hs hj h).homotopy = H := (rfl)
+
+/-- If the reverse map squares to zero on generators, the normalized contraction is special. -/
+def radialSpecialContraction (hsq : ∀ x, s (s x) = 0) :
+    LinearSpecialContraction D (0 : Module.End R R) where
+  toLinearContraction := radialContraction d hd s hs hj h
+  homotopy_comp_incl := LinearMap.ext (radialHomotopy_algebraMap s hs)
+  proj_comp_homotopy := by
+    apply LinearMap.ext
+    intro a
+    simp only [LinearMap.comp_apply, radialContraction_proj, radialContraction_homotopy,
+      AlgHom.toLinearMap_apply, radialHomotopy_apply, invLength_endDerivation,
+      augmentation_endDerivation, LinearMap.zero_apply]
+  homotopy_comp_homotopy := LinearMap.ext (radialHomotopy_sq_eq_zero s hs hj hsq)
 
 theorem radialSpecialContraction_toLinearContraction (hsq : ∀ x, s (s x) = 0) :
     (radialSpecialContraction d hd s hs hj h hsq).toLinearContraction =

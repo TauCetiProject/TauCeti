@@ -8,7 +8,6 @@ module
 public import TauCeti.LinearAlgebra.ExteriorAlgebra.MapEquiv
 public import TauCeti.LinearAlgebra.SignedSymmetricAlgebra.ContractingPair.Pair
 public import TauCeti.LinearAlgebra.SignedSymmetricAlgebra.Parity.Decomposition
-import TauCeti.LinearAlgebra.SymmetricAlgebra.Functoriality
 
 /-!
 # Symmetric and exterior factors of the polynomial pair
