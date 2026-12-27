@@ -51,7 +51,7 @@ group equation, which the lifts of an arbitrary Ehresmann connection do not have
 over `γ` with value `p₀` at time `s`
 (`TauCeti.PrincipalBundle.IsConnectionForm.eq_horizontalLift`); it is `C^n` when `γ` is
 `C^(n + 1)`. Its velocity lies over the velocity of `γ`
-(`TauCeti.PrincipalBundle.IsConnectionForm.mfderiv_proj_curveVelocity_horizontalLift`) and is
+(`TauCeti.PrincipalBundle.mfderiv_proj_curveVelocity_horizontalLift`) and is
 killed by `A`
 (`TauCeti.PrincipalBundle.apply_curveVelocity_horizontalLift_eq_zero`). Its value
 at time `t` is the parallel transport of `p₀` along `γ` from `s` to `t`.
@@ -93,8 +93,8 @@ and `γ` stays in its open domain, the horizontal lift through `s (γ t₀)` is 
   a differentiable map covering a base map carries a projecting horizontal lift to the lift of
   the image path if its differential preserves horizontal vectors.
 * `TauCeti.PrincipalBundle.IsConnectionForm.mfderiv_horizontalLift_self_apply_one`: a horizontal
-  vector at `p` is the initial velocity of the horizontal lift through `p` of any `C²` path starting
-  at the projection of `p` with the projected velocity.
+  vector at `p` is the initial velocity of any horizontal lift through `p` projecting to a path
+  with the projected velocity.
 * `IsConnectionForm.exists_contMDiff_curveVelocity_comp_horizontalLift_eq`, in the namespace
   `TauCeti.PrincipalBundle`: over an interior base point the derivative of a map differentiable at
   `p` on a horizontal vector is the velocity of the map along a lift through `p`.
@@ -487,6 +487,18 @@ theorem apply_curveVelocity_horizontalLift_eq_zero (τ : ℝ) :
   rw [Manifold.curveVelocity_apply, ← Matrix.vec_single_eq_const]
   exact mem_horizontalDistribution.1 ((isHorizontalMap_horizontalLift A γ s p₀).mfderiv_mem τ 1)
 
+/-- Whenever the chosen lift projects to `γ`, its velocity projects to the velocity of `γ`. -/
+theorem mfderiv_proj_curveVelocity_horizontalLift
+    {A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1} {γ : ℝ → B} {s : ℝ}
+    {p₀ : ManifoldTotalSpace G P} (hproj : ∀ u, proj G P (horizontalLift A γ s p₀ u) = γ u)
+    (τ : ℝ) :
+    mfderiv (IB.prod IG) IB (proj G P) (horizontalLift A γ s p₀ τ)
+        (Manifold.curveVelocity (IB.prod IG) (horizontalLift A γ s p₀) τ) =
+      Manifold.curveVelocity IB γ τ := by
+  rw [← Manifold.curveVelocity_map (ManifoldTotalSpace.mdifferentiableAt_proj _)
+      (mdifferentiable_horizontalLift A γ s p₀ τ),
+    show proj G P ∘ horizontalLift A γ s p₀ = γ from funext hproj]
+
 /-- **Horizontally constant maps are invariant under parallel transport.** A differentiable map
 `f` on the total space whose differential vanishes on every horizontal vector takes the same value
 at the horizontal lift through `p₀` of any path as at `p₀`. -/
@@ -599,27 +611,25 @@ theorem apply_horizontalLift_of_mfderiv_mem (hA : IsConnectionForm A)
 
 end Naturality
 
-/-- **Horizontal vectors are velocities of horizontal lifts.** A horizontal vector `v` at `p₀` is
-the velocity at time `s` of the horizontal lift through `p₀` of every `C²` path `γ` whose velocity
-at time `s` is `dπ v`. -/
+omit [CompleteSpace EG] in
+/-- For a principal connection, a horizontal vector `v` at `p₀` is the velocity at time `s` of the
+lift through `p₀` if it projects to a path `γ` with velocity `dπ v` at `s`. -/
 theorem mfderiv_horizontalLift_self_apply_one (hA : IsConnectionForm A)
-    (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ) (hp₀ : proj G P p₀ = γ s) {v : TangentSpace (IB.prod IG) p₀}
+    (hproj : ∀ u, proj G P (horizontalLift A γ s p₀ u) = γ u) {v : TangentSpace (IB.prod IG) p₀}
     (hv : v ∈ horizontalDistribution A p₀)
     (hγv : mfderiv 𝓘(ℝ, ℝ) IB γ s 1 = mfderiv (IB.prod IG) IB (proj G P) p₀ v) :
     mfderiv 𝓘(ℝ, ℝ) (IB.prod IG) (horizontalLift A γ s p₀) s 1 = v := by
   set L := horizontalLift A γ s p₀
-  have hL0 : L s = p₀ := horizontalLift_self _ _ _ _
-  -- The lift lies over `γ`, so the chain rule takes its velocity `L'` to `γ' s`.
-  have hchain := mfderiv_comp_apply s (ManifoldTotalSpace.mdifferentiableAt_proj (L s))
-    (mdifferentiable_horizontalLift A γ s p₀ s) 1
-  rw [show proj G P ∘ L = γ from funext (hA.proj_horizontalLift hγ hp₀)] at hchain
   set L' : TangentSpace (IB.prod IG) p₀ := mfderiv 𝓘(ℝ, ℝ) (IB.prod IG) L s 1
   have hL : L' ∈ horizontalDistribution A p₀ := by
     have h := (isHorizontalMap_horizontalLift A γ s p₀).mfderiv_mem s 1
     rw [horizontalLift_self] at h
     exact h
+  have hπ := mfderiv_proj_curveVelocity_horizontalLift hproj s
+  rw [Manifold.curveVelocity_apply, Manifold.curveVelocity_apply] at hπ
+  rw [horizontalLift_self] at hπ
   exact hA.eq_of_mem_horizontalDistribution_of_mfderiv_proj_eq hL hv
-    ((hchain.trans (by rw [hL0])).symm.trans hγv)
+    (hπ.trans hγv)
 
 /-- For a principal connection with complete group model, let `v` be horizontal over an interior
 point of the base and let `f` be differentiable at its foot point. A smooth base path through
@@ -640,23 +650,13 @@ theorem exists_contMDiff_curveVelocity_comp_horizontalLift_eq (hA : IsConnection
   rw [Manifold.curveVelocity_apply] at hvel
   have hL : Manifold.curveVelocity (IB.prod IG) (horizontalLift A γ s p₀) s = v := by
     rw [Manifold.curveVelocity_apply]
-    exact hA.mfderiv_horizontalLift_self_apply_one (hγ.of_le (by norm_cast)) hγs.symm hv hvel
+    exact hA.mfderiv_horizontalLift_self_apply_one
+      (hA.proj_horizontalLift (hγ.of_le (by norm_cast)) hγs.symm) hv hvel
   refine ⟨γ, hγs, hγ, hL, ?_⟩
   have hfd : MDifferentiableAt (IB.prod IG) IM f (horizontalLift A γ s p₀ s) := by
     rwa [horizontalLift_self]
   rw [Manifold.curveVelocity_map hfd (mdifferentiable_horizontalLift A γ s p₀ s),
     hL, horizontalLift_self]
-
-/-- For a principal connection with complete group model, the horizontal lift of a `C²` path `γ`
-through a point over `γ s` at time `s` has velocity projecting to that of `γ`. -/
-theorem mfderiv_proj_curveVelocity_horizontalLift (hA : IsConnectionForm A)
-    (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ) (hp₀ : proj G P p₀ = γ s) (τ : ℝ) :
-    mfderiv (IB.prod IG) IB (proj G P) (horizontalLift A γ s p₀ τ)
-        (Manifold.curveVelocity (IB.prod IG) (horizontalLift A γ s p₀) τ) =
-      Manifold.curveVelocity IB γ τ := by
-  rw [← Manifold.curveVelocity_map (ManifoldTotalSpace.mdifferentiableAt_proj _)
-      (mdifferentiable_horizontalLift A γ s p₀ τ),
-    show proj G P ∘ horizontalLift A γ s p₀ = γ from funext (hA.proj_horizontalLift hγ hp₀)]
 
 omit [CompleteSpace EG] in
 /-- **Equivariance of parallel transport.** For a principal connection, the lift through
