@@ -17,7 +17,7 @@ A nonnegative function with finite range is a positive linear combination of ind
 its nonempty superlevel sets at positive values in its range. This works for natural numbers
 as well as real numbers, so it describes lattice points in the same coordinates as real points.
 
-Both the chain and the coefficients on it are unique. The chain can be read off from the
+With cancellation, the chain and its coefficients are unique. The chain can be read off from the
 function by taking superlevel sets (`IsChain.mem_iff_exists_pos_superlevel`). For a fixed chain,
 even without positivity, the coefficients are determined by the sum
 (`IsChain.eqOn_of_sum_indicator_eq`).
@@ -31,7 +31,7 @@ variable {α R : Type*} {𝓕 : Finset (Set α)} {c : Set α → R}
 
 section Expansion
 
-variable [AddCommMonoid R] [LinearOrder R] [IsOrderedCancelAddMonoid R] [ExistsAddOfLE R]
+variable [AddCommMonoid R] [LinearOrder R] [IsOrderedAddMonoid R] [ExistsAddOfLE R]
 
 /-- A finite set of positive levels admits positive widths whose partial sums are the levels.
 Each width measures the gap from the preceding level, starting at zero. -/

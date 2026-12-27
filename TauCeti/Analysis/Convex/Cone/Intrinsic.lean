@@ -25,15 +25,17 @@ public section
 
 open Set
 
-/-- The relative interior of the nonnegative orthant in a finite product of real lines
-is the strictly positive orthant. This includes the empty product. -/
-theorem TauCeti.intrinsicInterior_Ici_zero_pi {ι : Type*} [Finite ι] :
-    intrinsicInterior ℝ (Ici (0 : ι → ℝ)) = {c | ∀ i, 0 < c i} := by
+/-- Over a linearly ordered field with the order topology, the relative interior of the
+nonnegative orthant in a finite product is the strictly positive orthant.
+This includes the empty product. -/
+theorem TauCeti.intrinsicInterior_Ici_zero_pi {𝕜 ι : Type*} [Field 𝕜] [LinearOrder 𝕜]
+    [IsStrictOrderedRing 𝕜] [TopologicalSpace 𝕜] [OrderTopology 𝕜] [Finite ι] :
+    intrinsicInterior 𝕜 (Ici (0 : ι → 𝕜)) = {c | ∀ i, 0 < c i} := by
   refine Subset.antisymm (fun c hc i ↦ ?_) (Subset.trans ?_ interior_subset_intrinsicInterior)
   · have hc₀ : 0 ≤ c := intrinsicInterior_subset hc
     refine (hc₀ i).lt_of_ne' fun hi ↦ ?_
     have h := TauCeti.eq_zero_of_nonneg_of_mem_intrinsicInterior
-      (g := (LinearMap.proj i : (ι → ℝ) →ₗ[ℝ] ℝ).toAffineMap)
+      (g := (LinearMap.proj i : (ι → 𝕜) →ₗ[𝕜] 𝕜).toAffineMap)
       (fun y hy ↦ (mem_Ici.mp hy) i) hc hi (y := 1) (mem_Ici.mpr zero_le_one)
     exact one_ne_zero h
   · rw [← pi_univ_Ici, interior_pi_set (finite_univ : (univ : Set ι).Finite)]
