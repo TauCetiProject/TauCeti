@@ -31,8 +31,8 @@ isomorphically.
 Composing the two equivalences, for Möbius maps `A` and `B` with `B ∘ f ∘ A` not the constant `∞`
 (that is, `c (f ∘ A) + d ≠ 0`), the map `w ↦ (B' ∘ f ∘ A) · (w ∘ A)` is a linear isomorphism from
 `T_f` onto `T_g`, `g = B ∘ f ∘ A` (`RatFunc.vectorFieldsAlongMobiusEquiv`). Replacing `A` by `A⁻¹`
-gives the form `w ↦ (B' ∘ f ∘ A⁻¹) · (w ∘ A⁻¹)`, `T_f ≃ T_{B ∘ f ∘ A⁻¹}`; conjugation of `f` is
-the case `B = A⁻¹`.
+gives the form `w ↦ (B' ∘ f ∘ A⁻¹) · (w ∘ A⁻¹)`, `T_f ≃ T_{B ∘ f ∘ A⁻¹}`; in this form,
+conjugation `A ∘ f ∘ A⁻¹` is the case `B = A` (`a, b, c, d` the entries of `A`).
 
 The proofs are algebraic. Write `f = P / Q` in lowest terms with `n = max (deg P) (deg Q)`, so that
 `T_f = {N / Q² : deg N ≤ 2 n}`. After the substitution, `f ∘ A = P' / Q'` where `P'`, `Q'` are the
@@ -103,7 +103,7 @@ transformation `A` for `X` identifies the holomorphic vector fields along `f` wi
 theorem mobiusAut_mem_vectorFieldsAlong_iff {A : GL (Fin 2) K} {f w : RatFunc K} :
     mobiusAut A w ∈ (mobiusAut A f).vectorFieldsAlong ↔ w ∈ f.vectorFieldsAlong := by
   refine ⟨fun h ↦ ?_, mobiusAut_mem_vectorFieldsAlong A⟩
-  simpa [mobiusAut_inv] using mobiusAut_mem_vectorFieldsAlong A⁻¹ h
+  simpa using mobiusAut_mem_vectorFieldsAlong A⁻¹ h
 
 /-- Substituting `A` maps `T_f` onto `T_{f ∘ A}`. -/
 theorem map_vectorFieldsAlong_mobiusAut (A : GL (Fin 2) K) (f : RatFunc K) :

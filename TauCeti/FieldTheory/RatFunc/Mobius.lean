@@ -422,6 +422,7 @@ theorem mobiusAut_one : mobiusAut (1 : GL (Fin 2) K) = 1 :=
   (mobiusAut_eq_one_iff 1).2 (Subgroup.one_mem _)
 
 /-- The automorphism of the inverse matrix is the inverse automorphism. -/
+@[simp]
 theorem mobiusAut_inv : mobiusAut A⁻¹ = (mobiusAut A).symm := by
   refine AlgEquiv.ext fun f ↦ ?_
   rw [AlgEquiv.eq_symm_apply, mobiusAut_mobiusAut, inv_mul_cancel, mobiusAut_one,
@@ -442,12 +443,6 @@ theorem algebraMap_mobiusAut_algebraMap (p : K[X]) :
 
 end Algebra
 
-/-- The denominator `c X + d` of the linear fractional transformation of `A` is nonzero. -/
-private theorem C_mul_X_add_C_ne_zero :
-    C ((A : Matrix (Fin 2) (Fin 2) K) 1 0) * X + C ((A : Matrix (Fin 2) (Fin 2) K) 1 1) ≠ 0 := by
-  simpa only [Algebra.algebraMap_self, RingHom.id_apply, algebraMap_eq_C] using
-    algebraMap_mul_add_ne_zero (L := RatFunc K) A
-
 /-- **Substituting a linear fractional transformation into a polynomial**: for `p` of degree at
 most `n`, `p((a X + b) / (c X + d)) = (p ∘ₙ A) / (c X + d) ^ n`, where `p ∘ₙ A` is the homogeneous
 substitution `Polynomial.homogSubst p n A`. -/
@@ -459,7 +454,10 @@ theorem mobiusAut_algebraMap_eq_div {p : K[X]} {n : ℕ} (hp : p.natDegree ≤ n
   have h := pow_mul_aeval_algebraMap_mobius (L := RatFunc K) A hp
   rw [← algebraMap_mobiusAut_algebraMap] at h
   simp only [Algebra.algebraMap_self, RingHom.id_apply, algebraMap_eq_C] at h
-  rw [eq_div_iff (pow_ne_zero _ (C_mul_X_add_C_ne_zero A)), mul_comm, h]
+  have hden : C ((A : Matrix (Fin 2) (Fin 2) K) 1 0) * X +
+      C ((A : Matrix (Fin 2) (Fin 2) K) 1 1) ≠ 0 :=
+    mobiusOf_den_ne_zero (by simpa only [Matrix.det_fin_two] using A.det_ne_zero)
+  rw [eq_div_iff (pow_ne_zero _ hden), mul_comm, h]
 
 /-- **Substituting a linear fractional transformation into a fraction**: for `p` and `q` of degree
 at most `n`, `(p / q) ∘ A = (p ∘ₙ A) / (q ∘ₙ A)`, with the homogeneous substitutions
@@ -469,8 +467,11 @@ theorem mobiusAut_algebraMap_div_algebraMap {p q : K[X]} {n : ℕ} (hp : p.natDe
     mobiusAut A (algebraMap K[X] (RatFunc K) p / algebraMap K[X] (RatFunc K) q) =
       algebraMap K[X] (RatFunc K) (p.homogSubst n A) /
         algebraMap K[X] (RatFunc K) (q.homogSubst n A) := by
+  have hden : C ((A : Matrix (Fin 2) (Fin 2) K) 1 0) * X +
+      C ((A : Matrix (Fin 2) (Fin 2) K) 1 1) ≠ 0 :=
+    mobiusOf_den_ne_zero (by simpa only [Matrix.det_fin_two] using A.det_ne_zero)
   rw [map_div₀, mobiusAut_algebraMap_eq_div A hp, mobiusAut_algebraMap_eq_div A hq,
-    div_div_div_cancel_right₀ (pow_ne_zero _ (C_mul_X_add_C_ne_zero A))]
+    div_div_div_cancel_right₀ (pow_ne_zero _ hden)]
 
 /-- `f ∘ A` is the quotient of the homogeneous substitutions of `A` into the numerator and the
 denominator of `f`, in degree the map degree of `f`. -/
@@ -494,7 +495,7 @@ define maps `ℙ¹ → ℙ¹` of the same degree. -/
 @[simp]
 theorem mapDegree_mobiusAut (f : RatFunc K) : (mobiusAut A f).mapDegree = f.mapDegree :=
   (mapDegree_mobiusAut_le A f).antisymm (by
-    simpa [mobiusAut_inv] using mapDegree_mobiusAut_le A⁻¹ (mobiusAut A f))
+    simpa using mapDegree_mobiusAut_le A⁻¹ (mobiusAut A f))
 
 end Matrix.GeneralLinearGroup
 
@@ -512,9 +513,8 @@ matrix. Inversion is what makes it a homomorphism rather than an antihomomorphis
 substitution composes the matrices in the opposite order. -/
 noncomputable def mobiusAutHom : GL (Fin 2) K →* (RatFunc K ≃ₐ[K] RatFunc K) where
   toFun A := mobiusAut A⁻¹
-  map_one' := algEquiv_ext (by simp)
-  map_mul' A B := algEquiv_ext (by
-    rw [AlgEquiv.mul_apply, mobiusAut_X, mobiusAut_X, mobiusAut_mobius, mul_inv_rev])
+  map_one' := by rw [inv_one, mobiusAut_one]
+  map_mul' A B := AlgEquiv.ext fun f ↦ by rw [AlgEquiv.mul_apply, mobiusAut_mobiusAut, mul_inv_rev]
 
 end TauCeti.RatFunc
 
