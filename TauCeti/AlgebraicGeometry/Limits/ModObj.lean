@@ -7,6 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.Mod
 public import TauCeti.AlgebraicGeometry.GroupScheme.Torsor
+public import TauCeti.AlgebraicGeometry.Limits.Descent
 public import TauCeti.AlgebraicGeometry.Limits.MorphismProperty
 public import TauCeti.AlgebraicGeometry.Pullback.Over
 public import TauCeti.AlgebraicGeometry.Morphisms.QuasiCompact.Over
@@ -52,6 +53,19 @@ Stacks 081E), and the structure morphism is flat
 statements, so no reducedness of the bases is needed, and the group scheme need be neither constant
 nor finite.
 
+The scheme need not be given over a member. A scheme `X` of finite presentation over `S` is the base
+change of a scheme `Y` of finite presentation over some `Dⱼ`
+(`CategoryTheory.Limits.IsLimit.exists_isPullback_of_finitePresentation`, Stacks 01ZM), so an
+action of `M ×_{Dᵢ} S` on `X` transports to `Y ×_{Dⱼ} S` and spreads out as above; the
+identifications of the iterated base changes then make `Y ×_{Dⱼ} S ≅ X` equivariant. A
+`G ×_{Dᵢ} S`-torsor over `S` is of finite presentation, quasi-compact and quasi-separated over `S`
+when `G` is so over `Dᵢ` (`TauCeti.GroupScheme.locallyOfFinitePresentation_of_isTorsor`,
+`TauCeti.GroupScheme.quasiCompact_of_isTorsor`, `TauCeti.GroupScheme.quasiSeparated_of_isTorsor`),
+so every such torsor spreads out. For these two results only the member `Dᵢ` need be quasi-compact
+and quasi-separated: the members over `Dᵢ` are so, as the transition maps are affine, and the
+diagram restricted to them has the same limit
+(`CategoryTheory.Functor.Initial.isLimitWhiskerEquiv`).
+
 ## Main results
 
 * `CategoryTheory.Limits.IsLimit.exists_modObj_overPullback`: **spreading out actions**. An action
@@ -60,6 +74,12 @@ nor finite.
 * `CategoryTheory.Limits.IsLimit.exists_isTorsor_overPullback`: **spreading out torsors**. For `G`
   flat and of finite presentation over `Dᵢ`, a `G ×_{Dᵢ} S`-torsor structure on `X ×_{Dᵢ} S` is
   the base change of a `G ×_{Dᵢ} Dⱼ`-torsor structure on `X ×_{Dᵢ} Dⱼ` for some `Dⱼ`.
+* `CategoryTheory.Limits.IsLimit.exists_modObj_pullback_iso`: a scheme of finite presentation over
+  `S` with an action of `M ×_{Dᵢ} S` is the base change of a scheme of finite presentation over
+  some `Dⱼ` with an action of `M ×_{Dᵢ} Dⱼ`.
+* `CategoryTheory.Limits.IsLimit.exists_isTorsor_pullback_iso`: **spreading out torsors given over
+  the limit**. For `G` flat and of finite presentation over `Dᵢ`, every `G ×_{Dᵢ} S`-torsor over
+  `S` is the base change of a `G ×_{Dᵢ} Dⱼ`-torsor over some `Dⱼ`.
 
 ## References
 
@@ -239,6 +259,78 @@ private theorem exists_isCompat_precomp {i j k : I} (M X : Over (D.obj i)) [MonO
   exact ⟨_, isCompat_descendedAction M X g h _ e₁ e₂ (Functor.modObjObj_smul _ _ _) hA,
     isIso_leftSMul_descendedAction M X g h _ e₁ e₂⟩
 
+/-- Let `Y` be an object over `Dⱼ` with an identification `e₀ : Y ×_{Dⱼ} S ≅ X` over the cone point,
+equivariant along `(M ×_{Dᵢ} Dⱼ) ×_{Dⱼ} S ≅ M ×_{Dᵢ} S` for an action on `Y ×_{Dⱼ} S`, and let an
+action of `(M ×_{Dᵢ} Dⱼ) ×_{Dⱼ} Dₖ` on `Y ×_{Dⱼ} Dₖ` be compatible with that action. Then
+`Y ×_{Dⱼ} Dₖ` carries an action of `M ×_{Dᵢ} Dₖ` for which the identification
+`(Y ×_{Dⱼ} Dₖ) ×_{Dₖ} S ≅ X` is equivariant, and whose morphism `(m, y) ↦ (m • y, y)` is an
+isomorphism if that of the first action is. -/
+private theorem exists_modObj_comp_iso {i j k : I} (M : Over (D.obj i)) [MonObj M] {X : Over c.pt}
+    [ModObj ((Over.pullback (c.π.app i) : Over (D.obj i) ⥤ Over c.pt).obj M) X] (g : j ⟶ i)
+    (h : k ⟶ j) {Y : Over (D.obj j)} (e₀ : (Over.pullback (c.π.app j)).obj Y ≅ X)
+    [ModObj ((Over.pullback (c.π.app j)).obj ((Over.pullback (D.map g)).obj M))
+      ((Over.pullback (c.π.app j)).obj Y)]
+    (hT : ((Over.pullbackCompIsoOfEq (c.w g)).hom.app M ⊗ₘ e₀.hom) ≫
+        γ[(Over.pullback (c.π.app i) : Over (D.obj i) ⥤ Over c.pt).obj M,X] =
+      ModObj.smul (M := (Over.pullback (c.π.app j)).obj ((Over.pullback (D.map g)).obj M))
+        (X := (Over.pullback (c.π.app j)).obj Y) ≫ e₀.hom)
+    [ModObj ((Over.pullback (D.map h)).obj ((Over.pullback (D.map g)).obj M))
+      ((Over.pullback (D.map h)).obj Y)]
+    (hA :
+      letI := (Over.pullback (c.π.app k)).modObjObj
+        ((Over.pullback (D.map h)).obj ((Over.pullback (D.map g)).obj M))
+        ((Over.pullback (D.map h)).obj Y)
+      ((Over.pullbackCompIsoOfEq (c.w h)).hom.app ((Over.pullback (D.map g)).obj M) ⊗ₘ
+          (Over.pullbackCompIsoOfEq (c.w h)).hom.app Y) ≫
+          ModObj.smul (M := (Over.pullback (c.π.app j)).obj ((Over.pullback (D.map g)).obj M))
+            (X := (Over.pullback (c.π.app j)).obj Y) =
+        ModObj.smul (M := (Over.pullback (c.π.app k)).obj
+            ((Over.pullback (D.map h)).obj ((Over.pullback (D.map g)).obj M)))
+          (X := (Over.pullback (c.π.app k)).obj ((Over.pullback (D.map h)).obj Y)) ≫
+          (Over.pullbackCompIsoOfEq (c.w h)).hom.app Y) :
+    ∃ _ : ModObj ((Over.pullback (D.map (h ≫ g))).obj M) ((Over.pullback (D.map h)).obj Y),
+      (IsIso (ModObj.leftSMul ((Over.pullback (D.map h)).obj ((Over.pullback (D.map g)).obj M))
+          ((Over.pullback (D.map h)).obj Y)) →
+        IsIso (ModObj.leftSMul ((Over.pullback (D.map (h ≫ g))).obj M)
+          ((Over.pullback (D.map h)).obj Y))) ∧
+      letI := (Over.pullback (c.π.app k)).modObjObj ((Over.pullback (D.map (h ≫ g))).obj M)
+        ((Over.pullback (D.map h)).obj Y)
+      ((Over.pullbackCompIsoOfEq (c.w (h ≫ g))).hom.app M ⊗ₘ
+          ((Over.pullbackCompIsoOfEq (c.w h)).app Y ≪≫ e₀).hom) ≫
+          γ[(Over.pullback (c.π.app i) : Over (D.obj i) ⥤ Over c.pt).obj M,X] =
+        ModObj.smul (M := (Over.pullback (c.π.app k)).obj ((Over.pullback (D.map (h ≫ g))).obj M))
+          (X := (Over.pullback (c.π.app k)).obj ((Over.pullback (D.map h)).obj Y)) ≫
+          ((Over.pullbackCompIsoOfEq (c.w h)).app Y ≪≫ e₀).hom := by
+  let eM : (Over.pullback (D.map h)).obj ((Over.pullback (D.map g)).obj M) ≅
+      (Over.pullback (D.map (h ≫ g))).obj M :=
+    (Over.pullbackCompIsoOfEq (D.map_comp h g).symm).app M
+  let A : ModObj ((Over.pullback (D.map (h ≫ g))).obj M) ((Over.pullback (D.map h)).obj Y) :=
+    .ofIso eM (Iso.refl _)
+  have hA₁ : (eM.hom ⊗ₘ (Iso.refl ((Over.pullback (D.map h)).obj Y)).hom) ≫
+      γ[(Over.pullback (D.map (h ≫ g))).obj M,(Over.pullback (D.map h)).obj Y] =
+      ModObj.smul (M := (Over.pullback (D.map h)).obj ((Over.pullback (D.map g)).obj M))
+        (X := (Over.pullback (D.map h)).obj Y) ≫ (Iso.refl _).hom := by
+    simp [A, ModObj.ofIso_smul]
+  refine ⟨A, (TauCeti.isIso_leftSMul_iff_of_tensorHom_comp_smul eM (Iso.refl _) hA₁).mp, ?_⟩
+  -- The change of group at `Dₖ`, after base change to the cone point, followed by the
+  -- compatibility `hA` along `h` and the equivariance `hT` of `e₀`.
+  have hA₂ : (eM.inv ⊗ₘ 𝟙 ((Over.pullback (D.map h)).obj Y)) ≫
+      ModObj.smul (M := (Over.pullback (D.map h)).obj ((Over.pullback (D.map g)).obj M))
+        (X := (Over.pullback (D.map h)).obj Y) =
+      γ[(Over.pullback (D.map (h ≫ g))).obj M,(Over.pullback (D.map h)).obj Y] ≫ 𝟙 _ := by
+    simp [A, ModObj.ofIso_smul]
+  let _ := (Over.pullback (c.π.app k)).modObjObj
+    ((Over.pullback (D.map h)).obj ((Over.pullback (D.map g)).obj M))
+    ((Over.pullback (D.map h)).obj Y)
+  let _ := (Over.pullback (c.π.app k)).modObjObj ((Over.pullback (D.map (h ≫ g))).obj M)
+    ((Over.pullback (D.map h)).obj Y)
+  have E := ModObj.tensorHom_comp_comp_smul
+    ((Over.pullback (c.π.app k)).tensorHom_map_comp_smul hA₂)
+    (ModObj.tensorHom_comp_comp_smul hA hT)
+  rw [Over.pullbackCompIsoOfEq_hom_app_eq (c.w h) (D.map_comp h g).symm (c.w g) (c.w (h ≫ g)) M]
+  simpa only [Functor.map_id, Category.id_comp, Iso.trans_hom, Iso.app_hom, Iso.app_inv, eM]
+    using E
+
 section Spreading
 
 variable [IsCofiltered I] [∀ {i j} (f : i ⟶ j), IsAffineHom (D.map f)] (hc : IsLimit c)
@@ -287,12 +379,12 @@ private theorem exists_isCompat {i : I} (M X : Over (D.obj i)) [MonObj M]
   -- The given action, transported to the base change of `X ×_{Dᵢ} Dⱼ` to the cone point.
   let T : ModObj ((Over.pullback (c.π.app j)).obj ((Over.pullback (D.map g)).obj M))
       ((Over.pullback (c.π.app j)).obj ((Over.pullback (D.map g)).obj X)) := .ofIso eM.symm eX.symm
-  have hsT : γ[(Over.pullback (c.π.app j)).obj ((Over.pullback (D.map g)).obj M),
-      (Over.pullback (c.π.app j)).obj ((Over.pullback (D.map g)).obj X)] =
+  have hsT : ModObj.smul (M := (Over.pullback (c.π.app j)).obj ((Over.pullback (D.map g)).obj M))
+    (X := (Over.pullback (c.π.app j)).obj ((Over.pullback (D.map g)).obj X)) =
       Functor.LaxMonoidal.μ (Over.pullback (c.π.app j)) _ _ ≫
         (Over.pullback (c.π.app j)).map s := by
-    have hγT : γ[(Over.pullback (c.π.app j)).obj ((Over.pullback (D.map g)).obj M),
-        (Over.pullback (c.π.app j)).obj ((Over.pullback (D.map g)).obj X)] =
+    have hγT : ModObj.smul (M := (Over.pullback (c.π.app j)).obj ((Over.pullback (D.map g)).obj M))
+      (X := (Over.pullback (c.π.app j)).obj ((Over.pullback (D.map g)).obj X)) =
         ((Over.pullbackCompIsoOfEq (c.w g)).hom.app M ⊗ₘ
           (Over.pullbackCompIsoOfEq (c.w g)).hom.app X) ≫
           γ[(Over.pullback (c.π.app i)).obj M,(Over.pullback (c.π.app i)).obj X] ≫
@@ -301,8 +393,8 @@ private theorem exists_isCompat {i : I} (M X : Over (D.obj i)) [MonObj M]
     rw [hγT, reassoc_of% hs]
     simp
   have h_smul : (Over.pullback (c.π.app j)).map s = δ (Over.pullback (c.π.app j)) _ _ ≫
-      γ[(Over.pullback (c.π.app j)).obj ((Over.pullback (D.map g)).obj M),
-        (Over.pullback (c.π.app j)).obj ((Over.pullback (D.map g)).obj X)] := by
+      ModObj.smul (M := (Over.pullback (c.π.app j)).obj ((Over.pullback (D.map g)).obj M))
+        (X := (Over.pullback (c.π.app j)).obj ((Over.pullback (D.map g)).obj X)) := by
     rw [hsT, Functor.Monoidal.δ_μ_assoc]
   -- The two action axioms hold after base change to some member; combine them.
   obtain ⟨k, h, e₁, e₂⟩ := IsCofiltered.exists_and_of_stable
@@ -466,6 +558,210 @@ theorem exists_isTorsor_overPullback {i : I} (G : Grp (Over (D.obj i))) (X : Ove
   let A' : ModObj ((Over.pullback (D.map g)).mapGrp.obj G).X ((Over.pullback (D.map g)).obj X) := A
   exact ⟨k, g, A', TauCeti.GroupScheme.isTorsor_of_isIso_leftSMul hAiso, hA⟩
 
+include hc in
+/-- A scheme `X` of finite presentation, quasi-compact and quasi-separated over the cone point,
+with an action of `M ×_{Dᵢ} S`, is the base change of a scheme `Y` of finite presentation,
+quasi-compact and quasi-separated over some `Dⱼ`, and the action transports to an action of
+`(M ×_{Dᵢ} Dⱼ) ×_{Dⱼ} S` on `Y ×_{Dⱼ} S` for which the identification `Y ×_{Dⱼ} S ≅ X` is
+equivariant. -/
+private theorem exists_modObj_pullback_iso_of_cone {i : I} (M : Over (D.obj i)) [MonObj M]
+    (X : Over c.pt) [LocallyOfFinitePresentation X.hom] [QuasiCompact X.hom] [QuasiSeparated X.hom]
+    [ModObj ((Over.pullback (c.π.app i) : Over (D.obj i) ⥤ Over c.pt).obj M) X] :
+    ∃ (j : I) (g : j ⟶ i) (Y : Over (D.obj j))
+      (_ : ModObj ((Over.pullback (c.π.app j)).obj ((Over.pullback (D.map g)).obj M))
+        ((Over.pullback (c.π.app j)).obj Y))
+      (e₀ : (Over.pullback (c.π.app j)).obj Y ≅ X),
+      LocallyOfFinitePresentation Y.hom ∧ QuasiCompact Y.hom ∧ QuasiSeparated Y.hom ∧
+      ((Over.pullbackCompIsoOfEq (c.w g)).hom.app M ⊗ₘ e₀.hom) ≫
+          γ[(Over.pullback (c.π.app i) : Over (D.obj i) ⥤ Over c.pt).obj M,X] =
+        ModObj.smul (M := (Over.pullback (c.π.app j)).obj ((Over.pullback (D.map g)).obj M))
+          (X := (Over.pullback (c.π.app j)).obj Y) ≫ e₀.hom := by
+  obtain ⟨j, g, Y, p, _, _, _, a, hpb⟩ := hc.exists_isPullback_of_finitePresentation i X.hom
+  let e₀ : (Over.pullback (c.π.app j)).obj (Over.mk p) ≅ X := Over.isoMk hpb.isoPullback.symm
+  let eM : (Over.pullback (c.π.app j)).obj ((Over.pullback (D.map g)).obj M) ≅
+      (Over.pullback (c.π.app i) : Over (D.obj i) ⥤ Over c.pt).obj M :=
+    (Over.pullbackCompIsoOfEq (c.w g)).app M
+  have : IsMonHom eM.symm.hom := inferInstanceAs (IsMonHom eM.inv)
+  exact ⟨j, g, Over.mk p, .ofIso eM.symm e₀.symm, e₀, ‹_›, ‹_›, ‹_›,
+    by simp [eM, ModObj.ofIso_smul]⟩
+
+include hc in
+/-- `CategoryTheory.Limits.IsLimit.exists_modObj_pullback_iso` when every member of the diagram
+is quasi-compact and quasi-separated. -/
+private theorem exists_modObj_pullback_iso_allStages {i : I} (M : Over (D.obj i)) [MonObj M]
+    [QuasiCompact M.hom] [QuasiSeparated M.hom] (X : Over c.pt)
+    [LocallyOfFinitePresentation X.hom] [QuasiCompact X.hom] [QuasiSeparated X.hom]
+    [ModObj ((Over.pullback (c.π.app i) : Over (D.obj i) ⥤ Over c.pt).obj M) X] :
+    ∃ (j : I) (g : j ⟶ i) (Y : Over (D.obj j)) (_ : ModObj ((Over.pullback (D.map g)).obj M) Y)
+      (e : (Over.pullback (c.π.app j)).obj Y ≅ X),
+      LocallyOfFinitePresentation Y.hom ∧ QuasiCompact Y.hom ∧ QuasiSeparated Y.hom ∧
+      letI := (Over.pullback (c.π.app j)).modObjObj ((Over.pullback (D.map g)).obj M) Y
+      ((Over.pullbackCompIsoOfEq (c.w g)).hom.app M ⊗ₘ e.hom) ≫
+          γ[(Over.pullback (c.π.app i) : Over (D.obj i) ⥤ Over c.pt).obj M,X] =
+        ModObj.smul (M := (Over.pullback (c.π.app j)).obj ((Over.pullback (D.map g)).obj M))
+          (X := (Over.pullback (c.π.app j)).obj Y) ≫ e.hom := by
+  obtain ⟨j, g, Y, _, e₀, _, _, _, hT⟩ := hc.exists_modObj_pullback_iso_of_cone M X
+  have : QuasiCompact ((Over.pullback (D.map g)).obj M).hom :=
+    inferInstanceAs (QuasiCompact (pullback.snd M.hom (D.map g)))
+  have : QuasiSeparated ((Over.pullback (D.map g)).obj M).hom :=
+    inferInstanceAs (QuasiSeparated (pullback.snd M.hom (D.map g)))
+  obtain ⟨k, h, _, hA⟩ := hc.exists_modObj_overPullback ((Over.pullback (D.map g)).obj M) Y
+  obtain ⟨A, -, hA'⟩ := exists_modObj_comp_iso M g h e₀ hT hA
+  exact ⟨k, h ≫ g, _, A, _, inferInstanceAs (LocallyOfFinitePresentation (pullback.snd Y.hom _)),
+    inferInstanceAs (QuasiCompact (pullback.snd Y.hom _)),
+    inferInstanceAs (QuasiSeparated (pullback.snd Y.hom _)), hA'⟩
+
+include hc in
+/-- `CategoryTheory.Limits.IsLimit.exists_isTorsor_pullback_iso` when every member of the diagram
+is quasi-compact and quasi-separated. -/
+private theorem exists_isTorsor_pullback_iso_allStages {i : I} (G : Grp (Over (D.obj i)))
+    [QuasiCompact G.X.hom] [QuasiSeparated G.X.hom] [Flat G.X.hom]
+    [LocallyOfFinitePresentation G.X.hom] (X : Over c.pt)
+    [ModObj ((Over.pullback (c.π.app i) : Over (D.obj i) ⥤ Over c.pt).mapGrp.obj G).X X]
+    (hX : (Scheme.fppfTopology.over c.pt).IsTorsor
+      ((Over.pullback (c.π.app i) : Over (D.obj i) ⥤ Over c.pt).mapGrp.obj G) X) :
+    ∃ (j : I) (g : j ⟶ i) (Y : Over (D.obj j))
+      (_ : ModObj ((Over.pullback (D.map g)).mapGrp.obj G).X Y)
+      (e : (Over.pullback (c.π.app j)).obj Y ≅ X),
+      (Scheme.fppfTopology.over (D.obj j)).IsTorsor ((Over.pullback (D.map g)).mapGrp.obj G) Y ∧
+      letI := (Over.pullback (c.π.app j)).modObjObj ((Over.pullback (D.map g)).mapGrp.obj G).X Y
+      ((Over.pullbackCompIsoOfEq (c.w g)).hom.app G.X ⊗ₘ e.hom) ≫
+          ModObj.smul (M := ((Over.pullback (c.π.app i) : Over (D.obj i) ⥤ Over c.pt).mapGrp.obj
+            G).X) (X := X) =
+        ModObj.smul (M := (Over.pullback (c.π.app j)).obj ((Over.pullback (D.map g)).mapGrp.obj
+          G).X) (X := (Over.pullback (c.π.app j)).obj Y) ≫ e.hom := by
+  -- The given action, as an action of the base change of `G.X`, the form taken by
+  -- `exists_modObj_pullback_iso_of_cone`; it is the same object by `Functor.mapGrp_obj_X`.
+  let _ : ModObj ((Over.pullback (c.π.app i) : Over (D.obj i) ⥤ Over c.pt).obj G.X) X := ‹_›
+  -- The torsor `X` inherits finite presentation, flatness and surjectivity from `G`.
+  have hbc (P : MorphismProperty Scheme.{u}) [P.IsStableUnderBaseChange] (hP : P G.X.hom) :
+      P ((Over.pullback (c.π.app i) : Over (D.obj i) ⥤ Over c.pt).mapGrp.obj G).X.hom :=
+    P.pullback_snd _ _ hP
+  have := hbc @QuasiCompact ‹_›
+  have := hbc @QuasiSeparated ‹_›
+  have := hbc @Flat ‹_›
+  have := hbc @LocallyOfFinitePresentation ‹_›
+  have := TauCeti.GroupScheme.quasiCompact_of_isTorsor hX
+  have := TauCeti.GroupScheme.quasiSeparated_of_isTorsor hX
+  have := TauCeti.GroupScheme.locallyOfFinitePresentation_of_isTorsor hX
+  have := TauCeti.GroupScheme.flat_of_isTorsor hX
+  have := TauCeti.GroupScheme.surjective_of_isTorsor hX
+  obtain ⟨j, g, Y, T, e₀, _, _, _, hT⟩ := hc.exists_modObj_pullback_iso_of_cone G.X X
+  -- The transported action makes `Y ×_{Dⱼ} S` a torsor, as `e₀` is equivariant.
+  let G' := (Over.pullback (D.map g)).mapGrp.obj G
+  -- `T`, retyped as an action of the base change of the group `G'`, by `Functor.mapGrp_obj_X`.
+  let _ : ModObj ((Over.pullback (c.π.app j)).mapGrp.obj G').X
+      ((Over.pullback (c.π.app j)).obj Y) := T
+  have hY : (Scheme.fppfTopology.over c.pt).IsTorsor ((Over.pullback (c.π.app j)).mapGrp.obj G')
+      ((Over.pullback (c.π.app j)).obj Y) := by
+    have : Flat ((Over.pullback (c.π.app j)).obj Y).hom := by
+      rw [← Over.w e₀.hom]; infer_instance
+    have : Surjective ((Over.pullback (c.π.app j)).obj Y).hom := by
+      rw [← Over.w e₀.hom]; infer_instance
+    have : LocallyOfFinitePresentation ((Over.pullback (c.π.app j)).obj Y).hom := by
+      rw [← Over.w e₀.hom]; infer_instance
+    let eG : (Over.pullback (c.π.app j)).obj ((Over.pullback (D.map g)).obj G.X) ≅
+        (Over.pullback (c.π.app i) : Over (D.obj i) ⥤ Over c.pt).obj G.X :=
+      (Over.pullbackCompIsoOfEq (c.w g)).app G.X
+    exact TauCeti.GroupScheme.isTorsor_of_isIso_leftSMul
+      ((TauCeti.isIso_leftSMul_iff_of_tensorHom_comp_smul eG e₀ hT).mpr hX.isIso_leftSMul)
+  have : QuasiCompact G'.X.hom := inferInstanceAs (QuasiCompact (pullback.snd G.X.hom _))
+  have : QuasiSeparated G'.X.hom := inferInstanceAs (QuasiSeparated (pullback.snd G.X.hom _))
+  -- Spread the torsor `Y ×_{Dⱼ} S` out to `Y ×_{Dⱼ} Dₖ`, then change the group to `G ×_{Dᵢ} Dₖ`.
+  obtain ⟨k, h, B, htors, hA⟩ := hc.exists_isTorsor_overPullback G' Y hY
+  -- `B`, and below `A`, are retyped between `mapGrp` and its underlying object (`mapGrp_obj_X`).
+  let _ : ModObj ((Over.pullback (D.map h)).obj ((Over.pullback (D.map g)).obj G.X))
+      ((Over.pullback (D.map h)).obj Y) := B
+  obtain ⟨A, hiso, hA'⟩ := exists_modObj_comp_iso G.X g h e₀ hT hA
+  let A' : ModObj ((Over.pullback (D.map (h ≫ g))).mapGrp.obj G).X
+      ((Over.pullback (D.map h)).obj Y) := A
+  have := TauCeti.GroupScheme.flat_of_isTorsor htors
+  have := TauCeti.GroupScheme.surjective_of_isTorsor htors
+  have := TauCeti.GroupScheme.locallyOfFinitePresentation_of_isTorsor htors
+  exact ⟨k, h ≫ g, _, A', _,
+    TauCeti.GroupScheme.isTorsor_of_isIso_leftSMul (hiso htors.isIso_leftSMul), hA'⟩
+
 end Spreading
+
+section SpreadingMember
+
+variable [∀ {i j} (f : i ⟶ j), IsAffineHom (D.map f)] [IsCofiltered I] (hc : IsLimit c)
+
+include hc in
+/-- **Spreading out schemes with an action.** Let `S = lim Dⱼ` be a cofiltered limit of schemes
+with affine transition maps, let `Dᵢ` be a quasi-compact quasi-separated member, and let `M` be a
+monoid scheme over `Dᵢ`, quasi-compact and quasi-separated over `Dᵢ`. A scheme `X` of finite
+presentation, quasi-compact and quasi-separated over `S`, with an action of `M ×_{Dᵢ} S`, is the
+base change of a scheme `Y` of finite presentation over some `Dⱼ` with an action of
+`M ×_{Dᵢ} Dⱼ`: the identification `e : Y ×_{Dⱼ} S ≅ X` is equivariant along the identification
+`(M ×_{Dᵢ} Dⱼ) ×_{Dⱼ} S ≅ M ×_{Dᵢ} S` of monoid schemes. Unlike
+`CategoryTheory.Limits.IsLimit.exists_modObj_overPullback`, the scheme `X` is given over `S`
+only. -/
+theorem exists_modObj_pullback_iso {i : I} [CompactSpace (D.obj i)] [QuasiSeparatedSpace (D.obj i)]
+    (M : Over (D.obj i)) [MonObj M] [QuasiCompact M.hom] [QuasiSeparated M.hom] (X : Over c.pt)
+    [LocallyOfFinitePresentation X.hom] [QuasiCompact X.hom] [QuasiSeparated X.hom]
+    [ModObj ((Over.pullback (c.π.app i) : Over (D.obj i) ⥤ Over c.pt).obj M) X] :
+    ∃ (j : I) (g : j ⟶ i) (Y : Over (D.obj j)) (_ : ModObj ((Over.pullback (D.map g)).obj M) Y)
+      (e : (Over.pullback (c.π.app j)).obj Y ≅ X),
+      LocallyOfFinitePresentation Y.hom ∧ QuasiCompact Y.hom ∧ QuasiSeparated Y.hom ∧
+      letI := (Over.pullback (c.π.app j)).modObjObj ((Over.pullback (D.map g)).obj M) Y
+      ((Over.pullbackCompIsoOfEq (c.w g)).hom.app M ⊗ₘ e.hom) ≫
+          γ[(Over.pullback (c.π.app i) : Over (D.obj i) ⥤ Over c.pt).obj M,X] =
+        ModObj.smul (M := (Over.pullback (c.π.app j)).obj ((Over.pullback (D.map g)).obj M))
+          (X := (Over.pullback (c.π.app j)).obj Y) ≫ e.hom := by
+  -- The members `Dⱼ` over `Dᵢ` form the diagram `Over.forget i ⋙ D`, whose members are
+  -- quasi-compact and quasi-separated since `Dᵢ` is, with the same limit `c.pt`.
+  have hc' : IsLimit (c.whisker (Over.forget i)) :=
+    (Functor.Initial.isLimitWhiskerEquiv (Over.forget i) c).symm hc
+  -- The leg of the whiskered cone at `Over.mk (𝟙 i)` is `c.π.app i` by definition, so the given
+  -- action is retyped without change.
+  let _ : ModObj ((Over.pullback ((c.whisker (Over.forget i)).π.app (Over.mk (𝟙 i))) :
+      Over (D.obj i) ⥤ Over c.pt).obj M) X := ‹_›
+  obtain ⟨j, g, Y, A, e, h₁, h₂, h₃, hA⟩ :=
+    exists_modObj_pullback_iso_allStages hc' (i := Over.mk (𝟙 i)) M X
+  -- `(Over.forget i ⋙ D).map g` is `D.map g.left` and the leg at `j` is `c.π.app j.left`, both by
+  -- definition, so the data over `Over.forget i ⋙ D` is literally data over `D`.
+  exact ⟨j.left, g.left, Y, A, e, h₁, h₂, h₃, hA⟩
+
+include hc in
+/-- **Spreading out torsors given over the limit.** Let `S = lim Dⱼ` be a cofiltered limit of
+schemes with affine transition maps, let `Dᵢ` be a quasi-compact quasi-separated member, and let
+`G` be a group scheme over `Dᵢ` which is flat, quasi-compact, quasi-separated and locally of finite
+presentation. Every `G ×_{Dᵢ} S`-torsor `X` over `S`, for the fppf topology, is the base change of
+a `G ×_{Dᵢ} Dⱼ`-torsor `Y` over some `Dⱼ`: the identification `e : Y ×_{Dⱼ} S ≅ X` is equivariant
+along the identification `(G ×_{Dᵢ} Dⱼ) ×_{Dⱼ} S ≅ G ×_{Dᵢ} S` of group schemes. Unlike
+`CategoryTheory.Limits.IsLimit.exists_isTorsor_overPullback`, the torsor `X` is given over `S`
+only. -/
+theorem exists_isTorsor_pullback_iso {i : I} [CompactSpace (D.obj i)]
+    [QuasiSeparatedSpace (D.obj i)] (G : Grp (Over (D.obj i)))
+    [QuasiCompact G.X.hom] [QuasiSeparated G.X.hom] [Flat G.X.hom]
+    [LocallyOfFinitePresentation G.X.hom] (X : Over c.pt)
+    [ModObj ((Over.pullback (c.π.app i) : Over (D.obj i) ⥤ Over c.pt).mapGrp.obj G).X X]
+    (hX : (Scheme.fppfTopology.over c.pt).IsTorsor
+      ((Over.pullback (c.π.app i) : Over (D.obj i) ⥤ Over c.pt).mapGrp.obj G) X) :
+    ∃ (j : I) (g : j ⟶ i) (Y : Over (D.obj j))
+      (_ : ModObj ((Over.pullback (D.map g)).mapGrp.obj G).X Y)
+      (e : (Over.pullback (c.π.app j)).obj Y ≅ X),
+      (Scheme.fppfTopology.over (D.obj j)).IsTorsor ((Over.pullback (D.map g)).mapGrp.obj G) Y ∧
+      letI := (Over.pullback (c.π.app j)).modObjObj ((Over.pullback (D.map g)).mapGrp.obj G).X Y
+      ((Over.pullbackCompIsoOfEq (c.w g)).hom.app G.X ⊗ₘ e.hom) ≫
+          ModObj.smul (M := ((Over.pullback (c.π.app i) : Over (D.obj i) ⥤ Over c.pt).mapGrp.obj
+            G).X) (X := X) =
+        ModObj.smul (M := (Over.pullback (c.π.app j)).obj ((Over.pullback (D.map g)).mapGrp.obj
+          G).X) (X := (Over.pullback (c.π.app j)).obj Y) ≫ e.hom := by
+  -- The members `Dⱼ` over `Dᵢ` form the diagram `Over.forget i ⋙ D`, whose members are
+  -- quasi-compact and quasi-separated since `Dᵢ` is, with the same limit `c.pt`.
+  have hc' : IsLimit (c.whisker (Over.forget i)) :=
+    (Functor.Initial.isLimitWhiskerEquiv (Over.forget i) c).symm hc
+  -- The leg of the whiskered cone at `Over.mk (𝟙 i)` is `c.π.app i` by definition, so the given
+  -- action is retyped without change.
+  let _ : ModObj ((Over.pullback ((c.whisker (Over.forget i)).π.app (Over.mk (𝟙 i))) :
+      Over (D.obj i) ⥤ Over c.pt).mapGrp.obj G).X X := ‹_›
+  obtain ⟨j, g, Y, A, e, hY, hA⟩ :=
+    exists_isTorsor_pullback_iso_allStages hc' (i := Over.mk (𝟙 i)) G X hX
+  -- As in `exists_modObj_pullback_iso`, the data over `Over.forget i ⋙ D` is data over `D`.
+  exact ⟨j.left, g.left, Y, A, e, hY, hA⟩
+
+end SpreadingMember
 
 end CategoryTheory.Limits.IsLimit
