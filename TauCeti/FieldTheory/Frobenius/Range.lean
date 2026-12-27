@@ -172,9 +172,11 @@ theorem lift_rank_fieldRange_frobenius_of_finiteDimensional (p : ℕ) (k : Type 
   have h : Module.rank (frobenius k p).fieldRange (frobenius L p).fieldRange =
       Module.finrank k L := by
     rw [Module.finrank_eq_rank]
-    exact (Algebra.rank_eq_of_equiv_equiv (frobenius k p).rangeRestrictFieldEquiv
-      (frobenius L p).rangeRestrictFieldEquiv <| RingHom.ext fun x ↦ Subtype.ext
-        ((algebraMap k L).map_frobenius p x)).symm
+    refine (Algebra.rank_eq_of_equiv_equiv (frobenius k p).rangeRestrictFieldEquiv
+      (frobenius L p).rangeRestrictFieldEquiv <| RingHom.ext fun x ↦ Subtype.ext ?_).symm
+    -- Both sides are the image of `x ^ p` in `L`.
+    simp [RingHom.algebraMap_toAlgebra, f, Algebra.algebraMap_ofSubsemiring_apply,
+      IsScalarTower.algebraMap_apply (frobenius k p).fieldRange k L, RingHom.map_frobenius]
   have h1 := lift_rank_mul_lift_rank (frobenius k p).fieldRange k L
   rw [← rank_mul_rank (frobenius k p).fieldRange (frobenius L p).fieldRange L, h,
     ← Module.finrank_eq_rank k L, Cardinal.lift_mul, Cardinal.lift_natCast, mul_comm] at h1

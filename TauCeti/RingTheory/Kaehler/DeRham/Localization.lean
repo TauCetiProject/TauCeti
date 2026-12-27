@@ -60,13 +60,7 @@ instance isLocalizedModule_linearMap : IsLocalizedModule S (linearMap R A B) := 
   rw [← hg, isLocalizedModule_iff_isBaseChange S B]
   refine (IsLocalizedModule.isBaseChange S B (KaehlerDifferential.map R R A B)).exteriorAlgebra
     fun ω ↦ ?_
-  rw [← AlgHom.toLinearMap_apply, hg, linearMap_apply, map_ι]
-  congr 1
-  induction ω using KaehlerDifferential.inductionOn with
-  | D a => rw [mapSemilinear_D, map_D, IsScalarTower.toAlgHom_apply]
-  | smul a ω h =>
-    rw [mapSemilinear_smul, h, LinearMap.map_smul, IsScalarTower.toAlgHom_apply, algebraMap_smul]
-  | add ω₁ ω₂ h₁ h₂ => simp only [_root_.map_add, h₁, h₂]
+  rw [← AlgHom.toLinearMap_apply, hg, linearMap_apply, map_ι, mapSemilinear_toAlgHom_apply]
 
 /-- Two forms on `A` have the same pullback to the localization `B = S⁻¹A` exactly when they agree
 after multiplication by some element of `S`. -/
