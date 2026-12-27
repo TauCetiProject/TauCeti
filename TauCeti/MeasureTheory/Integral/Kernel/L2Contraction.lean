@@ -43,9 +43,12 @@ variable {𝕜 X Y I : Type*} [NormedRing 𝕜] [NormedSpace ℝ 𝕜] [Measurab
 
 /-- A finite family of kernels `k i : X → Y → 𝕜` is an `L²` contraction for `(m, μ, n)` when
 `∫⁻ x, ∑ i, ‖∫ y, φ y * k i x y ∂μ‖ₑ ^ 2 ∂m ≤ ∫⁻ y, ‖φ y‖ₑ ^ 2 ∂n` for every bounded measurable
-`φ : Y → 𝕜`. Note that Lean's Bochner integral defaults to `0` when `y ↦ φ y * k i x y` is not
-`μ`-integrable or `𝕜` is not complete, so this predicate is only meaningful for complete `𝕜` and
-`μ`-integrable kernels (as assumed via `hi` in `IsL2Contraction.prod` and `IsL2Contraction.pi`). -/
+`φ : Y → 𝕜`. Note that Lean's Bochner integral defaults to `0` when `𝕜` is not complete, so that
+the predicate then holds for every `k`, and also when `y ↦ φ y * k i x y` is not `μ`-integrable.
+For complete `𝕜`, `μ`-integrability of every `k i x` rules out both defaults when `𝕜` is second
+countable with its Borel `σ`-algebra; `IsL2Contraction.prod` and `IsL2Contraction.pi` assume such
+kernels. It is not necessary for a meaningful bound: if `k i x` is not `μ`-integrable, its products
+with some nonzero `φ` can still be. -/
 def IsL2Contraction (m : Measure X) (μ n : Measure Y) (k : I → X → Y → 𝕜) : Prop :=
   ∀ (φ : Y → 𝕜) (C : ℝ), Measurable φ → (∀ y : Y, ‖φ y‖ ≤ C) →
     ∫⁻ x : X, ∑ i : I, ‖∫ y : Y, φ y * k i x y ∂μ‖ₑ ^ 2 ∂m ≤ ∫⁻ y : Y, ‖φ y‖ₑ ^ 2 ∂n
