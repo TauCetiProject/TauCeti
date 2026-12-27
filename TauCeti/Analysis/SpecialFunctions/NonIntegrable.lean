@@ -8,10 +8,10 @@ module
 public import Mathlib.Analysis.SpecialFunctions.NonIntegrable
 
 /-!
-# Non-integrability of `x⁻¹` at `0⁺` and at `∞`
+# Non-integrability of `x⁻¹` at `0⁺`
 
-The function `x⁻¹` is not integrable near `0` on the right, nor near `∞`
-(`TauCeti.not_integrableAtFilter_inv_nhdsGT_zero`, `TauCeti.not_integrableAtFilter_inv_atTop`).
+The function `x⁻¹` is not integrable near `0` on the right
+(`TauCeti.not_integrableAtFilter_inv_nhdsGT_zero`).
 -/
 
 public section
@@ -28,11 +28,5 @@ theorem not_integrableAtFilter_inv_nhdsGT_zero :
   obtain ⟨b, hb, hbs⟩ := mem_nhdsGT_iff_exists_Ioc_subset.1 hs
   have := (intervalIntegrable_iff_integrableOn_Ioc_of_le (mem_Ioi.1 hb).le).2 (hi.mono_set hbs)
   simp [(mem_Ioi.1 hb).ne] at this
-
-/-- The function `x⁻¹` is not integrable near `∞`. -/
-theorem not_integrableAtFilter_inv_atTop :
-    ¬ IntegrableAtFilter (fun x : ℝ ↦ x⁻¹) atTop := by
-  rw [integrableAtFilter_atTop_iff]
-  exact fun ⟨_, h⟩ ↦ not_integrableOn_Ici_inv h
 
 end TauCeti

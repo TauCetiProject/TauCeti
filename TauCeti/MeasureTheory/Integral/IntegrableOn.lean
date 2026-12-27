@@ -14,8 +14,8 @@ import Mathlib.MeasureTheory.Function.SimpleFuncDenseLp
 /-!
 # Integrability on pieces of a space
 
-For a non-integrable weight at a measurably generated filter, integrability of the weighted
-function forces any limit of the function to vanish
+For a strongly measurable, non-integrable weight at a measurably generated filter, integrability
+of the weighted function forces any limit of the function to vanish
 (`MeasureTheory.IntegrableAtFilter.eq_zero_of_tendsto_of_smul`).
 
 Let `G` be a topological space with a measurable structure in which open sets are measurable. A
@@ -42,8 +42,8 @@ open Function Set
 namespace MeasureTheory
 
 open Asymptotics Filter Topology in
-/-- If `φ x • g x` is integrable near `l` but the weight `φ` is not, the only possible limit
-of `g` along `l` is zero. -/
+/-- Suppose the weight `φ` is strongly measurable at `l` but not integrable near `l`.
+If `φ x • g x` is integrable near `l`, the only possible limit of `g` along `l` is zero. -/
 theorem IntegrableAtFilter.eq_zero_of_tendsto_of_smul {α 𝕜 E : Type*} [MeasurableSpace α]
     {μ : Measure α} {l : Filter α} [l.IsMeasurablyGenerated] [NormedAddCommGroup 𝕜]
     [NormedAddCommGroup E] [SMul 𝕜 E] [NormSMulClass 𝕜 E] {φ : α → 𝕜} {g : α → E} {L : E}

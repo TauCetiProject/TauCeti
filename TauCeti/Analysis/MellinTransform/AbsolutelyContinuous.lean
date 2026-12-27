@@ -112,7 +112,8 @@ theorem mellin_smul_deriv_of_absolutelyContinuous [FiniteDimensional ℂ E] {f :
     mellin (fun x => (x : ℂ) • deriv f x) s = -s • mellin f s :=
   have := FiniteDimensional.trans ℝ ℂ E
   mellin_smul_of_ae_hasDerivAt hf hf' hac <|
-    (ae_differentiableAt_of_absolutelyContinuous hac).mono fun _ hx hx₀ => (hx hx₀).hasDerivAt
+    (ae_differentiableAt_of_absolutelyContinuousOnInterval (s := Ioi 0) isOpen_Ioi
+      (fun a ha b _ hab => hac a b ha hab)).mono fun _ hx hx₀ => (hx hx₀).hasDerivAt
 
 /-- **Mellin transform of `x f'(x)`.** If `f` is absolutely continuous on every compact subinterval
 of `(0, ∞)`, and the Mellin transforms of `f` and of `x f'(x)` converge absolutely at `s`, then
@@ -147,7 +148,8 @@ theorem mellin_deriv_of_absolutelyContinuous [FiniteDimensional ℂ E] {f : ℝ 
     mellin (deriv f) s = -(s - 1) • mellin f (s - 1) :=
   have := FiniteDimensional.trans ℝ ℂ E
   mellin_of_ae_hasDerivAt hf hf' hac <|
-    (ae_differentiableAt_of_absolutelyContinuous hac).mono fun _ hx hx₀ => (hx hx₀).hasDerivAt
+    (ae_differentiableAt_of_absolutelyContinuousOnInterval (s := Ioi 0) isOpen_Ioi
+      (fun a ha b _ hab => hac a b ha hab)).mono fun _ hx hx₀ => (hx hx₀).hasDerivAt
 
 /-- **Mellin transform of the derivative of order `n`** in a complex normed space. Let `f` be
 `C^(n - 1)` on `(0, ∞)`, with `f⁽ⁿ⁻¹⁾` absolutely continuous on every compact subinterval of
@@ -216,7 +218,8 @@ theorem mellin_iteratedDeriv_smul [FiniteDimensional ℂ E] {f : ℝ → E} {n :
       ((-1) ^ n * ∏ j ∈ Finset.range n, (s - (j + 1))) • mellin f (s - n) :=
   have := FiniteDimensional.trans ℝ ℂ E
   mellin_iteratedDeriv_smul_of_ae_differentiableAt hf hac
-    (ae_differentiableAt_of_absolutelyContinuous hac) hconv
+    (ae_differentiableAt_of_absolutelyContinuousOnInterval (s := Ioi 0) isOpen_Ioi
+      (fun a ha b _ hab => hac a b ha hab)) hconv
 
 /-- **Mellin transform of the derivative of order `n`.** Let `f` be `C^(n - 1)` on `(0, ∞)` with
 `f⁽ⁿ⁻¹⁾` absolutely continuous on every compact subinterval of `(0, ∞)`. If the Mellin transform of

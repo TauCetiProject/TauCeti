@@ -20,6 +20,7 @@ import Mathlib.Analysis.Calculus.ContDiff.Basic
 import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.Analysis.Calculus.Deriv.Comp
 import Mathlib.Analysis.LocallyConvex.SeparatingDual
+import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.LebesgueDifferentiationThm
@@ -60,8 +61,9 @@ where this derivative always exists, for the canonical one.
   `TauCeti.eNorm_le_lintegral_Ioc_deriv_of_tendsto_nhdsGT` and
   `TauCeti.eNorm_le_lintegral_Ici_deriv_of_tendsto_atTop` are its limits for a curve tending to
   `0` at the left end of `(c, x]` or at `∞`.
-* `TauCeti.ae_differentiableAt_of_absolutelyContinuous`: a finite-dimensional curve absolutely
-  continuous on every compact subinterval of `(0, ∞)` is differentiable almost everywhere there.
+* `TauCeti.ae_differentiableAt_of_absolutelyContinuousOnInterval`: a finite-dimensional curve
+  absolutely continuous on every interval with endpoints in an open set is differentiable
+  almost everywhere in that set.
 * `TauCeti.integral_Ioi_eq_zero_of_integrableOn_inv_smul`: if `g` is absolutely continuous on every
   compact subinterval of `(0, ∞)`, with derivative `g' x` at almost every `x > 0`, and `x⁻¹ • g x`
   is integrable on `(0, ∞)`, then `∫ x in Ioi 0, g' x = 0` (by convention if `g'` is not
@@ -324,17 +326,20 @@ open Filter Topology
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
-/-- A curve in a finite-dimensional space which is absolutely continuous on every compact
-subinterval of `(0, ∞)` is differentiable at almost every `x > 0`: it has locally bounded variation
-there. -/
-theorem ae_differentiableAt_of_absolutelyContinuous [FiniteDimensional ℝ E] {f : ℝ → E}
-    (hac : ∀ a b : ℝ, 0 < a → a ≤ b → AbsolutelyContinuousOnInterval f a b) :
-    ∀ᵐ x, 0 < x → DifferentiableAt ℝ f x := by
-  have hbv : LocallyBoundedVariationOn f (Ioi 0) := fun a b ha hb =>
-    (hac _ _ (lt_min ha hb) min_le_max).boundedVariationOn.mono fun x hx => by
-      rw [uIcc_of_le min_le_max]
-      exact Icc_subset_uIcc hx.2
-  exact hbv.ae_differentiableAt_of_mem isOpen_Ioi
+/-- A finite-dimensional curve absolutely continuous on every closed interval with endpoints
+in an open set `s` is differentiable at almost every point of `s`. -/
+theorem ae_differentiableAt_of_absolutelyContinuousOnInterval [FiniteDimensional ℝ E]
+    {f : ℝ → E} {s : Set ℝ} (hs : IsOpen s)
+    (hac : ∀ a ∈ s, ∀ b ∈ s, a ≤ b → AbsolutelyContinuousOnInterval f a b) :
+    ∀ᵐ x, x ∈ s → DifferentiableAt ℝ f x := by
+  have hbv : LocallyBoundedVariationOn f s := by
+    intro a b ha hb
+    have hab : AbsolutelyContinuousOnInterval f a b := by
+      rcases le_total a b with h | h
+      · exact hac a ha b hb h
+      · exact (hac b hb a ha h).symm
+    exact hab.boundedVariationOn.mono (inter_subset_right.trans Icc_subset_uIcc)
+  exact hbv.ae_differentiableAt_of_mem hs
 
 /-- If `g` is absolutely continuous on the compact subintervals of `(0, ∞)`, with derivative `g' x`
 at almost every `x > 0`, and `x⁻¹ • g x` is integrable on `(0, ∞)`, then the integral of `g'` over
@@ -376,7 +381,8 @@ theorem integral_Ioi_eq_zero_of_integrableOn_inv_smul {g g' : ℝ → E}
     not_integrableAtFilter_inv_nhdsGT_zero
     measurable_inv.stronglyMeasurable.stronglyMeasurableAtFilter
   have hinf := IntegrableAtFilter.eq_zero_of_tendsto_of_smul ⟨_, Ioi_mem_atTop 0, hg⟩ htop
-    not_integrableAtFilter_inv_atTop
+    (by simpa only [Real.rpow_neg_one] using
+      (integrableAtFilter_rpow_atTop_iff (s := -1)).not.2 (lt_irrefl _))
     measurable_inv.stronglyMeasurable.stronglyMeasurableAtFilter
   rw [← intervalIntegral.integral_interval_add_Ioi hg' h₁, ← sub_eq_zero.1 h0, hinf]
 
