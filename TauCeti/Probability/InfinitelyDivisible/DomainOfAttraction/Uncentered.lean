@@ -32,9 +32,12 @@ of `k` independent draws from `ν` has the law of `k ^ (1 / α) Z`, where `Z` ha
 If the `X i` are integrable and their left tail is negligible, for instance if they are bounded
 below, then `α` is neither less than `1`, by the law of large numbers, nor equal to `1`, as a Cauchy
 law is not spectrally positive. So `1 < α ≤ 2`, and there is `t > 0` such that
-`E e^{-l Z} = e^{t l ^ α}` for `l ≥ 0`. The density of `ν` is
-`TauCeti.Probability.stableDensity α t`, whose value at `0` is `t ^ (-1/α) / (α Γ(1 - 1/α))`. This
-is the constant in the local limit theorem for critical branching processes.
+`E e^{-l Z} = e^{t l ^ α}` for `l ≥ 0`. The density `g` of `ν` is
+`TauCeti.Probability.stableDensity α t`, and `g(0) = t ^ (-1/α) / (α Γ(1 - 1/α))`. If the `X i + 1`
+are the offspring numbers of a branching process whose offspring law has span `d`, then the total
+number of vertices `|T|` of its tree satisfies `n · a n · P(|T| = n) → d g(0)` as `n → ∞` along
+`n ≡ 1 (mod d)`: see
+`ProbabilityTheory.iIndepFun.exists_isEquivalent_bgwLaw_vertexCount_of_offspringMean_lt_top`.
 
 Conversely, if `μ` lies in the domain of attraction of a stable law of index `α > 1`, and has a
 negligible left tail or `α = 2`, the norming constants can be chosen so that the sums centered at
@@ -49,8 +52,10 @@ their means converge to the law with `t = 1`.
 * `ProbabilityTheory.iIndepFun.exists_cgf_eq_and_charFunDensity_eq_stableDensity_of_integrable`: the
   index, the Laplace exponent and the density of the limit of `S n / a n`, for integrable summands
   with a negligible left tail.
-* `TauCeti.IsInDomainOfAttraction.exists_tendstoInDistribution_stableScale`: the norming constants
-  for which the Laplace exponent of the limit is `l ^ α`.
+* `TauCeti.IsInDomainOfAttraction.exists_tendstoInDistribution_stableScale`: for a law in the domain
+  of attraction of a stable law of index `α > 1`, with a negligible left tail if `α ≠ 2`, there are
+  norming constants for which the sums centered at their means have a limit with Laplace exponent
+  `l ^ α`.
 
 ## References
 
