@@ -64,7 +64,8 @@ orbits of the permutation action, by `Sym.ofFn_eq_ofFn_iff`. Nothing here is top
 * `Sym.nodup_of_forall_mem_iff` and `Sym.eq_of_forall_mem_iff`: an unordered `n`-tuple whose
   points are those of a set `t` of `n` points lists each point once, so is determined by `t`.
 * `TauCeti.symFinTwoEquiv`: an unordered `d`-tuple over `Fin 2` is determined by how many of its
-  entries are `0`, so there are `d + 1` of them.
+  entries are `0`, so there are `d + 1` of them. By `TauCeti.symFinTwoEquiv_map_rev`, exchanging
+  the two letters reverses this number.
 -/
 
 public section
@@ -417,5 +418,21 @@ theorem coe_symFinTwoEquiv_symm_apply (d : ℕ) (i : Fin (d + 1)) :
     (((symFinTwoEquiv d).symm i : Sym (Fin 2) d) : Multiset (Fin 2))
       = Multiset.replicate (i : ℕ) 0 + Multiset.replicate (d - (i : ℕ)) 1 := by
   simp [symFinTwoEquiv, Fin.sum_univ_two, Multiset.nsmul_singleton]
+
+/-- Exchanging the letters `0` and `1` of an unordered `d`-tuple with `i` entries `0` gives the one
+with `d - i` entries `0`. -/
+@[simp]
+theorem map_rev_symFinTwoEquiv_symm (d : ℕ) (i : Fin (d + 1)) :
+    ((symFinTwoEquiv d).symm i).map Fin.rev = (symFinTwoEquiv d).symm i.rev := by
+  apply Subtype.ext
+  have h := Nat.sub_sub_self (Nat.lt_succ_iff.1 i.isLt)
+  simp [Multiset.map_replicate, h, add_comm]
+
+/-- Exchanging the letters `0` and `1` of an unordered `d`-tuple reverses the number of its entries
+equal to `0`. -/
+@[simp]
+theorem symFinTwoEquiv_map_rev (d : ℕ) (s : Sym (Fin 2) d) :
+    symFinTwoEquiv d (s.map Fin.rev) = (symFinTwoEquiv d s).rev := by
+  rw [← Equiv.eq_symm_apply, ← map_rev_symFinTwoEquiv_symm, Equiv.symm_apply_apply]
 
 end TauCeti

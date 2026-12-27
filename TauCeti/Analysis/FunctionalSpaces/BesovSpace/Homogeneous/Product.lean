@@ -429,7 +429,7 @@ private theorem exists_hasSum_block_smul_block_and_norm_le (φ : ContDiffBump (0
   set w := (memHomogeneousBesov_realization hcond w₀).toHomogeneousBesovSpace
   have hw : w.toDistr = realization hcond w₀ :=
     (memHomogeneousBesov_realization hcond w₀).toDistr_toHomogeneousBesovSpace
-  refine ⟨w, hw ▸ realization_mem hcond w₀, ?_, ?_⟩
+  refine ⟨w, hw ▸ realization_mem hcond w₀ φ, ?_, ?_⟩
   · rw [hw]
     refine hreal.congr_fun fun x ↦ ?_
     rw [Function.comp_apply]
@@ -444,7 +444,7 @@ private theorem exists_hasSum_block_smul_block_and_norm_le (φ : ContDiffBump (0
         (tendsto_fourierMultiplierCLM_two_zpow_atBot φ ENNReal.one_ne_top _)
     rw [realization_eq_toDistr hcond _ hvan, hTd]
   · have hins : Inseparable w w₀ := (realization_eq_realization_iff hcond w w₀).1 <| by
-      rw [realization_eq_toDistr hcond w (hw ▸ realization_mem hcond w₀), hw]
+      rw [realization_eq_toDistr hcond w (hw ▸ realization_mem hcond w₀ φ), hw]
     rwa [hins.norm_eq_norm]
 
 /-! ### The product -/

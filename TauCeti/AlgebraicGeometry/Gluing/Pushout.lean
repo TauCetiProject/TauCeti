@@ -10,13 +10,16 @@ public import TauCeti.AlgebraicGeometry.Morphisms.OpenImmersion
 public import Mathlib.AlgebraicGeometry.PullbackCarrier
 public import Mathlib.AlgebraicGeometry.Properties
 public import TauCeti.AlgebraicGeometry.Scheme.LocallyDirected
+import TauCeti.AlgebraicGeometry.Restrict
 
 /-!
 # Cartesian charts of pushouts along open immersions
 
 Two schemes glued along a common open have the expected intersections of charts.
 Cartesian morphisms of gluing data induce Cartesian chart squares. A quasi-compact
-overlap preserves quasi-separatedness, and a two-open cover gives a pushout presentation.
+overlap preserves quasi-separatedness, and a two-open cover gives a pushout presentation
+(`AlgebraicGeometry.Scheme.isPushout_of_isPullback`), also after base change
+(`AlgebraicGeometry.Scheme.isPushout_pullbackFst`).
 The union of two opens of a scheme is their pushout along the intersection.
 Gluing reduced, irreducible or integral schemes along a nonempty common open gives a reduced,
 irreducible or integral scheme.
@@ -421,6 +424,27 @@ lemma isIso_pushout_desc (hcover : α.opensRange ⊔ β.opensRange = ⊤) :
   simpa only [Scheme.Hom.coe_opensRange, TopologicalSpace.Opens.coe_top] using
     (range_pushout_desc f g α β h.w).trans hcover'
 
+omit [IsOpenImmersion f] [IsOpenImmersion g] in
+include h in
+/-- A cartesian square of open immersions covering `S` is also a pushout square: a morphism out of
+`S` is a pair of morphisms out of the two charts which agree on the overlap. -/
+lemma isPushout_of_isPullback (hcover : α.opensRange ⊔ β.opensRange = ⊤) : IsPushout f g α β :=
+  have : IsOpenImmersion f := MorphismProperty.of_isPullback h.flip ‹IsOpenImmersion β›
+  have : IsOpenImmersion g := MorphismProperty.of_isPullback h ‹IsOpenImmersion α›
+  have := isIso_pushout_desc f g α β h hcover
+  .of_iso_pushout h.toCommSq (asIso (pushout.desc α β h.w)).symm (by simp) (by simp)
+
+omit [IsOpenImmersion f] [IsOpenImmersion g] in
+/-- Let `X` and `Y` be open subschemes covering `S`. For every morphism `p : T ⟶ S`, the inverse
+images of `X` and `Y` in `T` cover `T`, which is therefore their pushout along the intersection. -/
+lemma isPushout_pullbackFst {T : Scheme.{u}} (p : T ⟶ S)
+    (hcover : α.opensRange ⊔ β.opensRange = ⊤) :
+    IsPushout (pullback.fst (pullback.fst p α) (pullback.fst p β)) (pullback.snd _ _)
+      (pullback.fst p α) (pullback.fst p β) := by
+  refine isPushout_of_isPullback _ _ _ _ (.of_hasPullback _ _) ?_
+  rw [Scheme.Hom.opensRange_pullbackFst, Scheme.Hom.opensRange_pullbackFst,
+    ← Scheme.Hom.preimage_sup, hcover, Scheme.Hom.preimage_top]
+
 end CartesianDesc
 
 section GluingOverCharts
@@ -466,21 +490,10 @@ lemma _root_.AlgebraicGeometry.IsZariskiLocalAtTarget.pushout_desc_comp_iff
     {P : MorphismProperty Scheme.{u}} [IsZariskiLocalAtTarget P] (h : IsPullback i₁ i₂ j₁ j₂)
     (h₁ : IsPullback k₁ f₁₂ f₁ i₁) (h₂ : IsPullback k₂ f₁₂ f₂ i₂)
     (w : k₁ ≫ f₁ ≫ j₁ = k₂ ≫ f₂ ≫ j₂) (hcover : j₁.opensRange ⊔ j₂.opensRange = ⊤) :
-    P (pushout.desc (f₁ ≫ j₁) (f₂ ≫ j₂) w) ↔ P f₁ ∧ P f₂ := by
-  have chart₁ := (isPullback_pushout_desc_comp_inl h h₁.toCommSq h₂ w).flip
-  have chart₂ := (isPullback_pushout_desc_comp_inr h h₁ h₂.toCommSq w).flip
-  refine ⟨fun hg ↦ ⟨IsZariskiLocalAtTarget.of_isPullback chart₁ hg,
-    IsZariskiLocalAtTarget.of_isPullback chart₂ hg⟩, fun ⟨hf₁, hf₂⟩ ↦ ?_⟩
-  refine IsZariskiLocalAtTarget.of_iSup_eq_top (P := P)
-    (fun b ↦ cond b j₁.opensRange j₂.opensRange) (by rwa [iSup_bool_eq]) fun b ↦ ?_
-  -- Over each chart, the glued morphism is the given one up to the isomorphism `isoPullback`.
-  cases b
-  · refine (P.arrow_mk_iso_iff (morphismRestrictOpensRange _ j₂)).mpr ?_
-    rw [← chart₂.isoPullback_hom_snd] at hf₂
-    exact (P.cancel_left_of_respectsIso _ _).mp hf₂
-  · refine (P.arrow_mk_iso_iff (morphismRestrictOpensRange _ j₁)).mpr ?_
-    rw [← chart₁.isoPullback_hom_snd] at hf₁
-    exact (P.cancel_left_of_respectsIso _ _).mp hf₁
+    P (pushout.desc (f₁ ≫ j₁) (f₂ ≫ j₂) w) ↔ P f₁ ∧ P f₂ :=
+  IsZariskiLocalAtTarget.iff_of_isPullback_of_isPullback
+    (isPullback_pushout_desc_comp_inl h h₁.toCommSq h₂ w).flip
+    (isPullback_pushout_desc_comp_inr h h₁ h₂.toCommSq w).flip hcover
 
 end GluingOverCharts
 

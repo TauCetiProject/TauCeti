@@ -8,7 +8,7 @@ module
 public import TauCeti.RingTheory.Polynomial.Cyclotomic.Adjacency
 public import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Basic
 import TauCeti.RingTheory.AdicCompletion.Noetherian
-import TauCeti.RingTheory.AdicCompletion.Pi
+import TauCeti.RingTheory.AdicCompletion.Basic
 import TauCeti.RingTheory.Algebraic.IntegerDivisors
 import TauCeti.RingTheory.Localization.Away.Units
 import TauCeti.RingTheory.Polynomial.Cyclotomic.Basic

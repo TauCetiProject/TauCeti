@@ -5,11 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.InvariantBasisNumber
 public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 public import Mathlib.Topology.Algebra.Module.Equiv.Prod
 public import Mathlib.Topology.Algebra.Module.Spaces.ContinuousLinearMap
 public import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Restrict
 public import TauCeti.Topology.Algebra.Module.Equiv.SMul
+import Mathlib.LinearAlgebra.Dimension.Finite
+import Mathlib.LinearAlgebra.StdBasis
 import Mathlib.Tactic.Abel
 
 /-!
@@ -37,7 +40,9 @@ A one-sided inverse of an invertible map is its inverse
 `g ∘L f` with `g` injective is invertible exactly when both factors are
 (`ContinuousLinearMap.isInvertible_comp_iff_of_injective_left`), without any dimension or
 completeness assumption; this is how invertibility of a derivative of a composite passes to
-the factors.
+the factors. Composing `g` and `h` with the same invertible map does not change `g.inverse ∘L h`
+(`ContinuousLinearMap.IsInvertible.inverse_comp_comp_comp`). A coordinate space `ι → R` with an
+invertible map to a finite module has finite `ι` (`ContinuousLinearMap.IsInvertible.finite_of_pi`).
 
 An invertible map is a continuous linear equivalence whose inverse is `ContinuousLinearMap.inverse`
 (`ContinuousLinearMap.IsInvertible.toContinuousLinearEquiv`), so it can be used with API stated for
@@ -314,6 +319,21 @@ theorem isInvertible_comp_iff_of_injective_left {f : M₁ →L[R] M₂} {g : M�
   obtain ⟨e, rfl⟩ : g.IsInvertible :=
     .of_isHomeomorph (isHomeomorph_iff_isQuotientMap_injective.2 ⟨hgq, hg⟩)
   exact ⟨isInvertible_equiv_comp.1 h, isInvertible_equiv⟩
+
+/-- Composing two maps with the same invertible map `f` does not change the transition between
+them. -/
+theorem IsInvertible.inverse_comp_comp_comp {M₄ : Type*} [TopologicalSpace M₄] [AddCommMonoid M₄]
+    [Module R M₄] {f : M₂ →L[R] M₃} (hf : f.IsInvertible) (g : M₁ →L[R] M₂) (h : M₄ →L[R] M₂) :
+    (f ∘L g).inverse ∘L (f ∘L h) = g.inverse ∘L h := by
+  rw [hf.inverse_comp_of_left, comp_assoc, ← comp_assoc _ _ h, hf.inverse_comp_self, id_comp]
+
+/-- If `ι → R` is isomorphic to a finite module, then `ι` is finite. -/
+theorem IsInvertible.finite_of_pi {ι : Type*} [TopologicalSpace R] [StrongRankCondition R]
+    [Module.Finite R M₁] {f : (ι → R) →L[R] M₁} (hf : f.IsInvertible) : Finite ι := by
+  classical
+  obtain ⟨e, -⟩ := hf
+  have : Module.Finite R (ι → R) := .equiv e.symm.toLinearEquiv
+  exact (Pi.linearIndependent_single_one ι R).finite
 
 end Comp
 

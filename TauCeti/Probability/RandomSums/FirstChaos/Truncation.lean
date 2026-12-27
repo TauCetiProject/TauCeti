@@ -9,7 +9,7 @@ public import TauCeti.Analysis.Normed.Interpolation.CompatibleCouple.Integral
 public import TauCeti.MeasureTheory.Function.Lp.Biorthogonal.Basic
 public import TauCeti.MeasureTheory.Function.Lp.Biorthogonal.Projection
 public import TauCeti.Probability.RandomSums.FirstChaos.Couple
-import TauCeti.Analysis.Normed.Operator.Dense
+import TauCeti.Analysis.Normed.Operator.Dense.Basic
 
 /-!
 # Truncations of coefficient sums
