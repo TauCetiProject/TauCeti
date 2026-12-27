@@ -33,8 +33,9 @@ an element of the smooth noncommutative torus (`TauCeti.SmoothNoncommutativeToru
 * `TauCeti.HasRapidDecay.comp`: if `f` has rapid decay with respect to `H`, then `f ∘ φ` has rapid
   decay with respect to every height `F` that is polynomially bounded by `H ∘ φ`. The case of the
   identity `φ` is a change of the height.
-* `TauCeti.rapidDecaySubmodule_le_of_hasModerateGrowth`: the space of functions of rapid decay
-  depends on the height only up to polynomial equivalence.
+* `TauCeti.rapidDecaySubmodule_le_of_hasModerateGrowth`: if `H'` has moderate growth with
+  respect to `H`, then functions of rapid decay with respect to `H` have rapid decay with respect to
+  `H'`. For two heights of moderate growth with respect to each other the spaces are thus equal.
 * `TauCeti.HasRapidDecay.of_hasCompactSupport`: continuous functions with compact support have rapid
   decay if `|H|` is bounded on compact sets.
 * `TauCeti.HasRapidDecay.tendsto_zero`: a function of rapid decay tends to zero along every filter
