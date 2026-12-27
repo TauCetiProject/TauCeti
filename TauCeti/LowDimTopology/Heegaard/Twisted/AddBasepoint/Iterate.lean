@@ -101,13 +101,13 @@ disks is not formalized here.
 ## References
 
 * P. Ozsváth, A. Stipsicz and Z. Szabó, *Combinatorial Heegaard Floer homology and nice Heegaard
-  diagrams*, Adv. Math. **231** (2012), [arXiv:0912.0830](https://arxiv.org/abs/0912.0830), §10
+  diagrams*, Adv. Math. **231** (2012), [arXiv:0912.0830](https://arxiv.org/abs/0912.0830), §9
   (twisted coefficients for diagrams with several basepoints, and the auxiliary connected sums
   `Y # (b - 1)(S¹ × S²)`).
 * P. Ozsváth and Z. Szabó, *Holomorphic disks and three-manifold invariants: properties and
   applications*, Ann. of Math. **159** (2004),
   [arXiv:math/0105202](https://arxiv.org/abs/math/0105202), §8 (Floer homology with twisted
-  coefficients, and the twisted Floer homology of connected sums with `S¹ × S²`).
+  coefficients).
 -/
 
 public section

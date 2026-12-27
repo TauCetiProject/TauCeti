@@ -290,7 +290,7 @@ instance : UniformContinuousConstSMul A (CompletedTensor A V W) :=
   inferInstanceAs (UniformContinuousConstSMul A (Completion (V ⊗[A] W)))
 
 /-- The action of `A` on `V ⊗̂_A W` is continuous. -/
-instance continuousSMul [IsTopologicalRing A] : ContinuousSMul A (CompletedTensor A V W) :=
+instance continuousSMul : ContinuousSMul A (CompletedTensor A V W) :=
   inferInstanceAs (ContinuousSMul A (Completion (V ⊗[A] W)))
 
 /-- The canonical map `V ⊗[A] W → V ⊗̂_A W` into the completion. -/
@@ -435,8 +435,7 @@ end Lift
 
 section Map
 
-variable [IsTopologicalRing A]
-  {V' : Type*} [AddCommGroup V'] [Module A V'] [TopologicalSpace V']
+variable {V' : Type*} [AddCommGroup V'] [Module A V'] [TopologicalSpace V']
   {W' : Type*} [AddCommGroup W'] [Module A W'] [TopologicalSpace W']
   {V'' : Type*} [AddCommGroup V''] [Module A V''] [TopologicalSpace V'']
   {W'' : Type*} [AddCommGroup W''] [Module A W''] [TopologicalSpace W'']
@@ -478,8 +477,7 @@ end Map
 
 section Product
 
-variable [IsTopologicalRing A]
-  {U : Type*} [AddCommGroup U] [Module A U] [TopologicalSpace U]
+variable {U : Type*} [AddCommGroup U] [Module A U] [TopologicalSpace U]
   {Q : Type*} [AddCommGroup Q] [Module A Q] [TopologicalSpace Q]
 
 /-- Completed tensoring in the first variable preserves binary products. -/

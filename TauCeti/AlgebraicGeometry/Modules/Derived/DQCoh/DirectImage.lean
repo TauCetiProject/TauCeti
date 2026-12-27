@@ -22,6 +22,8 @@ The total direct image along a quasi-compact quasi-separated morphism preserves 
 cohomology (`Scheme.Hom.totalDirectImage_mem_DQCoh`). Open base change reduces the claim to an
 affine target. Mayer–Vietoris induction on quasi-compact quasi-separated opens reduces it further
 to an affine source, using the cone of the unit for one member of a two-open cover.
+The induced triangulated functor on the full subcategories is `Scheme.Hom.totalDirectImageDQCoh`;
+its composite with the inclusion is the ambient total direct image.
 
 For a morphism of affine schemes, the total direct image of a complex with quasi-coherent terms
 is computed by taking its direct image termwise. This gives preservation of quasi-coherent
@@ -163,5 +165,48 @@ theorem totalDirectImage_mem_DQCoh
     (f.totalDirectImage.obj K)).2 fun i ↦ ?_
   exact (DQCoh (V i)).prop_of_iso ((f.restrictTotalDirectImageIso (V i)).symm.app K)
     ((f ∣_ V i).totalDirectImage_mem_DQCoh_of_isAffineTarget (DQCoh.restrict _ hK))
+
+/-- The total direct image of a quasi-compact quasi-separated morphism, as a functor between
+the full derived categories of complexes with quasi-coherent cohomology. -/
+abbrev totalDirectImageDQCoh [HasDerivedCategory.{w} X.Modules]
+    [HasDerivedCategory.{w'} Y.Modules] [QuasiCompact f] [QuasiSeparated f] :
+    (DQCoh X).FullSubcategory ⥤ (DQCoh Y).FullSubcategory :=
+  (DQCoh Y).lift ((DQCoh X).ι ⋙ f.totalDirectImage)
+    fun K ↦ f.totalDirectImage_mem_DQCoh K.property
+
+variable (X) in
+/-- Total direct image along the identity acts as the identity on quasi-coherent complexes. -/
+noncomputable def totalDirectImageDQCohIdIso [HasDerivedCategory.{w} X.Modules] :
+    totalDirectImageDQCoh (𝟙 X) ≅ 𝟭 (DQCoh X).FullSubcategory :=
+  Functor.fullyFaithfulCancelRight (DQCoh X).ι
+    ((DQCoh X).liftCompιIso _ _ ≪≫
+      Functor.isoWhiskerLeft (DQCoh X).ι (totalDirectImageIdIso X) ≪≫
+      (DQCoh X).ι.rightUnitor ≪≫ (DQCoh X).ι.leftUnitor.symm)
+
+variable (X) in
+/-- The identity comparison on quasi-coherent complexes agrees with the ambient comparison
+under the inclusion. -/
+@[simp]
+theorem totalDirectImageDQCohIdIso_hom_app_hom [HasDerivedCategory.{w} X.Modules]
+    (K : (DQCoh X).FullSubcategory) :
+    ((totalDirectImageDQCohIdIso X).hom.app K).hom =
+      (totalDirectImageIdIso X).hom.app K.obj := by
+  rw [← ObjectProperty.ι_map (DQCoh X), totalDirectImageDQCohIdIso,
+    Functor.fullyFaithfulCancelRight_hom_app,
+    Functor.map_preimage]
+  simp [ObjectProperty.liftCompιIso]
+
+variable (X) in
+/-- The inverse identity comparison on quasi-coherent complexes agrees with the ambient
+inverse comparison under the inclusion. -/
+@[simp]
+theorem totalDirectImageDQCohIdIso_inv_app_hom [HasDerivedCategory.{w} X.Modules]
+    (K : (DQCoh X).FullSubcategory) :
+    ((totalDirectImageDQCohIdIso X).inv.app K).hom =
+      (totalDirectImageIdIso X).inv.app K.obj := by
+  rw [← ObjectProperty.ι_map (DQCoh X), totalDirectImageDQCohIdIso,
+    Functor.fullyFaithfulCancelRight_inv_app,
+    Functor.map_preimage]
+  simp [ObjectProperty.liftCompιIso]
 
 end AlgebraicGeometry.Scheme.Hom

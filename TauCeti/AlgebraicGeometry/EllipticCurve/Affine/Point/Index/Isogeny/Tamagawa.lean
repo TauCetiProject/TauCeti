@@ -10,7 +10,7 @@ public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Differential
 public import TauCeti.AlgebraicGeometry.EllipticCurve.MinimalModel.AdicCompletion
 public import TauCeti.AlgebraicGeometry.EllipticCurve.MinimalModel.ObstructionExponent
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Tamagawa.Product
-public import TauCeti.RingTheory.DedekindDomain.AdicValuation.ResidueField
+public import TauCeti.RingTheory.DedekindDomain.AdicValuation.ResidueField.Basic
 
 import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.FinitePoint
 import TauCeti.AlgebraicGeometry.EllipticCurve.FormalGroup.Point.Index

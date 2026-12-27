@@ -13,7 +13,8 @@ public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.Categorical.Basic
 
 The fully faithful functor `toComma F G` remembers the comparison as an arrow. A square of functors
 that commutes up to a natural isomorphism `e` gives a functor `patchingFunctor e` from its corner to
-the categorical pullback of the other two sides.
+the categorical pullback of the other two sides. The lemma `mkNatIso_coherence` checks the
+compatibility that Mathlib's `CategoricalPullback.mkNatIso` asks for objectwise.
 -/
 
 public section
@@ -67,6 +68,26 @@ instance : (toComma F G).Full := (fullyFaithfulToComma F G).full
 
 /-- The embedding of the categorical pullback into the comma category is faithful. -/
 instance : (toComma F G).Faithful := (fullyFaithfulToComma F G).faithful
+
+variable {F G} in
+/-- The compatibility required by Mathlib's `CategoricalPullback.mkNatIso` holds when it holds at
+each object, where it relates the comparisons of the images. -/
+theorem mkNatIso_coherence {X : Type u₄} [Category.{v₄} X] (J K : X ⥤ F ⊡ G)
+    (e₁ : J ⋙ π₁ F G ≅ K ⋙ π₁ F G) (e₂ : J ⋙ π₂ F G ≅ K ⋙ π₂ F G)
+    (h : ∀ x, F.map (e₁.hom.app x) ≫ (K.obj x).iso.hom =
+      (J.obj x).iso.hom ≫ G.map (e₂.hom.app x)) :
+    Functor.whiskerRight e₁.hom F ≫ (Functor.associator _ _ _).hom ≫
+        Functor.whiskerLeft K (CatCommSq.iso (π₁ F G) (π₂ F G) F G).hom ≫
+        (Functor.associator _ _ _).inv =
+      (Functor.associator _ _ _).hom ≫
+        Functor.whiskerLeft J (CatCommSq.iso (π₁ F G) (π₂ F G) F G).hom ≫
+        (Functor.associator _ _ _).inv ≫ Functor.whiskerRight e₂.hom G := by
+  ext x
+  simp only [NatTrans.comp_app, Functor.whiskerRight_app, Functor.associator_hom_app,
+    Functor.whiskerLeft_app, catCommSq_iso_hom_app, Functor.associator_inv_app, Category.id_comp]
+  -- The remaining identity lives over `G.obj ((π₂ F G).obj (K.obj x))`, which is
+  -- `G.obj (K.obj x).snd` only by definition, so `simp` cannot remove it.
+  exact (congrArg (_ ≫ ·) (Category.comp_id _)).trans (h x)
 
 variable {F G} {D : Type u₄} [Category.{v₄} D] {P : D ⥤ A} {Q : D ⥤ C}
 

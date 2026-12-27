@@ -51,10 +51,10 @@ A symplectic frame along `u` is a lift of `u` to the space of symplectic frames
 them. If the frame over `S` converged at the inputs to loops of frames which extend over the discs,
 the disc glued from the lifted discs would be a frame over the glued disc, and all defects would be
 zero. In general the two loops of frames at an input differ by a loop `L_q` of linear symplectic
-maps, and the defect at that input is twice its Maslov index. Twisting the frame over `S` at `z` by
-`L_0` along the inverse of the direction of `z` and by `L_1` along the inverse of the direction of
-`1 - z` corrects it at both inputs. At the output `z` and `1 - z` both turn once, so there the twist
-adds twice the sum of the two Maslov indices.
+maps, and the defect at that input is minus twice its Maslov index. Twisting the frame over `S` at
+`z` by `L_0` along the inverse of the direction of `z` and by `L_1` along the inverse of the
+direction of `1 - z` corrects it at both inputs. At the output `z` and `1 - z` both turn once, so
+there the twist subtracts twice the sum of the two Maslov indices.
 
 ## Main results
 
@@ -173,7 +173,7 @@ private theorem exists_twisted_lift {u' : ℝ × ℝ → SymplecticFrameSpace σ
 
 /-- **The index in a frame twisted twice.** Twisting a loop `R` of symplectic frames by two loops of
 linear symplectic maps, the second started at any point of the circle, gives a loop of frames `Γ`,
-and the index read in `Γ` is the index read in `R` plus twice the Maslov indices of the loops. -/
+and the index read in `Γ` is the index read in `R` minus twice the Maslov indices of the loops. -/
 private theorem exists_path_eq_twist_twist {r : SymplecticFrameSpace σ ω₀} (R : Path r r)
     {L₀ L₁ : C(Circle, W →L[ℝ] W)} (hL₀ : ∀ w u v, ω₀ (L₀ w u) (L₀ w v) = ω₀ u v)
     (hL₁ : ∀ w u v, ω₀ (L₁ w u) (L₁ w v) = ω₀ u v) (s : ℝ) {x : M} {δ : Path x x}
@@ -187,8 +187,8 @@ private theorem exists_path_eq_twist_twist {r : SymplecticFrameSpace σ ω₀} (
       frameConleyZehnderIndex ω₀ (SymplecticFrameSpace.isSymplecticFrame_of_point_eq
           (g := δ) Γ.continuous hΓ) hΦ hΦσ =
         frameConleyZehnderIndex ω₀ (SymplecticFrameSpace.isSymplecticFrame_of_point_eq
-          (g := δ) R.continuous hδ) hΦ hΦσ +
-        2 * ω₀.maslovIndex (L₀.toBasedLoopAt 1) (ω₀.apply_toBasedLoopAt_apply L₀ hL₀ 1) +
+          (g := δ) R.continuous hδ) hΦ hΦσ -
+        2 * ω₀.maslovIndex (L₀.toBasedLoopAt 1) (ω₀.apply_toBasedLoopAt_apply L₀ hL₀ 1) -
         2 * ω₀.maslovIndex (L₁.toBasedLoopAt 1) (ω₀.apply_toBasedLoopAt_apply L₁ hL₁ 1) := by
   let R₀ (t : 𝕀) : SymplecticFrameSpace σ ω₀ :=
     (R t).twist (L₀.toBasedLoopAt 1 t) (ω₀.apply_toBasedLoopAt_apply L₀ hL₀ 1 t)
@@ -208,13 +208,13 @@ private theorem exists_path_eq_twist_twist {r : SymplecticFrameSpace σ ω₀} (
   have hδ' (t : 𝕀) : δ t = (R' t).point :=
     (hδ₀ t).trans (SymplecticFrameSpace.twist_point _ _ _).symm
   refine ⟨R' 0, ⟨⟨R', hR'c⟩, rfl, hR'₁⟩, hδ', fun _ ↦ rfl, ?_⟩
-  -- Each twist changes the index by twice its Maslov index.
-  have m := frameConleyZehnderIndex_eq_add_maslovIndex_of_twist R.continuous hR₀c hδ hδ₀
+  -- Each twist changes the index by minus twice its Maslov index.
+  have m := frameConleyZehnderIndex_eq_sub_maslovIndex_of_twist R.continuous hR₀c hδ hδ₀
     (L₀.toBasedLoopAt 1) (ω₀.apply_toBasedLoopAt_apply L₀ hL₀ 1) (fun _ ↦ rfl) hΦ hΦσ
-  have m' := frameConleyZehnderIndex_eq_add_maslovIndex_of_twist hR₀c hR'c hδ₀ hδ'
+  have m' := frameConleyZehnderIndex_eq_sub_maslovIndex_of_twist hR₀c hR'c hδ₀ hδ'
     (L₁.toBasedLoopAt _) (ω₀.apply_toBasedLoopAt_apply L₁ hL₁ _) (fun _ ↦ rfl) hΦ hΦσ
   rw [ω₀.maslovIndex_toBasedLoopAt L₁ hL₁] at m'
-  exact m'.trans (congrArg (· + _) m)
+  exact m'.trans (congrArg (· - _) m)
 
 /-! ### The index of a glued cap in a frame over the pair of pants -/
 
@@ -280,10 +280,10 @@ private theorem RawCap.conleyZehnderIndex_transportAlong_pantsGlue_sub (hσ : σ
   have h₀ := conleyZehnderIndex_fromPath_mk_eq hσ (hcap .zero) D₀ hD₀ hγΓ₀ (hΦ .zero) (hΦσ .zero)
   have h₁ := conleyZehnderIndex_fromPath_mk_eq hσ (hcap .one) D₁ hD₁ hγΓ₁ (hΦ .one) (hΦσ .one)
   have h := conleyZehnderIndex_fromPath_mk_eq hσ (hcap .inf) D hdD hγΓ (hΦ .inf) (hΦσ .inf)
-  have m₀ := frameConleyZehnderIndex_eq_add_maslovIndex_of_twist (R .zero).continuous Γ₀.continuous
+  have m₀ := frameConleyZehnderIndex_eq_sub_maslovIndex_of_twist (R .zero).continuous Γ₀.continuous
     (hγR .zero) hγΓ₀ (L₀.toBasedLoopAt 1) (ω₀.apply_toBasedLoopAt_apply L₀ hL₀ 1)
     (fun t ↦ by simpa [ContinuousMap.toBasedLoopAt_apply] using hRΓ₀ t) (hΦ .zero) (hΦσ .zero)
-  have m₁ := frameConleyZehnderIndex_eq_add_maslovIndex_of_twist (R .one).continuous Γ₁.continuous
+  have m₁ := frameConleyZehnderIndex_eq_sub_maslovIndex_of_twist (R .one).continuous Γ₁.continuous
     (hγR .one) hγΓ₁ (L₁.toBasedLoopAt 1) (ω₀.apply_toBasedLoopAt_apply L₁ hL₁ 1)
     (fun t ↦ by simpa [ContinuousMap.toBasedLoopAt_apply] using hRΓ₁ t) (hΦ .one) (hΦσ .one)
   linear_combination (congrArg (conleyZehnderIndex hσ (hcap .inf) (hΦ .inf) (hΦσ .inf)) hglue) +

@@ -7,7 +7,6 @@ module
 
 import TauCeti.RingTheory.Valuation.SpanPow
 public import TauCeti.AlgebraicGeometry.AdicSpace.Spa.Basic
-public import TauCeti.AlgebraicGeometry.AdicSpace.Spa.Points
 public import TauCeti.RingTheory.Huber.LocalizationTopology.Presentation
 
 /-!
@@ -100,11 +99,11 @@ layer deferred above.
   `t ∈ T` and `t' · s` for `t' ∈ T'`. Constructing a restriction map needs one further, algebraic
   input beyond these, the standing `HasDenominatorPower` hypothesis for the new pair, which this
   file does not supply.
+* `TauCeti.ValuationSpectrum.mem_rationalSubset_of_mem_span_of_valuation_ne_zero` :
+  the standard rational subsets cover every point whose support does not contain the span of `T`.
 * `TauCeti.ValuationSpectrum.spa_eq_biUnion_rationalSubset_of_span_eq_top` : a finite set
   generating the unit ideal gives a standard rational cover, the forward implication of
   Corollary 7.53.
-* `TauCeti.ValuationSpectrum.span_eq_top_iff_forall_mem_spa_exists_not_vle_zero` : Corollary 7.53
-  in pointwise form — `T` generates the unit ideal exactly when no point vanishes on all of it.
 * `Subring.exists_rationalSubset_eq_insert_pseudoUniformizer_pow` : over a ring with separately
   continuous multiplication and a pseudouniformiser `ϖ`, every rational subset with open numerator
   ideal can be presented as `R((insert (ϖ ^ N) T) / s)` with `insert (ϖ ^ N) T ⊆ Aplus` and
@@ -451,6 +450,19 @@ theorem exists_refinement_of_subset (Aplus : Subring A) (T T' : Finset A) (s s' 
       rw [mul_comm t' s]
       exact Finset.mul_mem_mul (Finset.mem_insert_self s T) (Finset.mem_insert_of_mem ht')⟩
 
+/-- If a point of the adic spectrum is nonzero on some element of the ideal generated
+by `T`, it lies in a rational subset `R(T/s)` with denominator `s ∈ T`. -/
+theorem mem_rationalSubset_of_mem_span_of_valuation_ne_zero (Aplus : Subring A)
+    {T : Finset A} {v : Spv A} (hv : v ∈ spa Aplus) {a : A}
+    (ha : a ∈ Ideal.span (T : Set A)) (ha0 : v.valuation a ≠ 0) :
+    ∃ s ∈ T, v ∈ rationalSubset Aplus T s := by
+  obtain ⟨s, hs, hs0, hmax'⟩ :=
+    Valuation.exists_mem_max_restrict_ne_zero (T := T) (Ideal.le_radical ha) ha0
+  have hmax : ∀ t ∈ T, v.toValuativeRel.vle t s := fun t ht ↦
+    (valuation_le_iff v t s).mp (v.valuation.restrict_le_iff.mp (hmax' t ht))
+  refine ⟨s, hs, (mem_rationalSubset_iff Aplus T s v).mpr ⟨hv, hmax, fun hzero ↦ ?_⟩⟩
+  exact hs0 (by simpa using (valuation_le_iff v s 0).mpr hzero)
+
 /-- Generalization of the pointwise forward implication of Wedhorn Corollary 7.53 (which assumes
 a complete Hausdorff affinoid ring): for an arbitrary commutative ring `A` and subring `A⁺`, if `T`
 generates the unit ideal of `A`, then every point `v ∈ spa Aplus` belongs to the standard rational
@@ -458,13 +470,8 @@ subset `R(T/s)` for some `s ∈ T`. -/
 theorem mem_rationalSubset_of_span_eq_top_of_mem_spa (Aplus : Subring A) {T : Finset A}
     (hT : Ideal.span (T : Set A) = ⊤) {v : Spv A} (hv : v ∈ spa Aplus) :
     ∃ s ∈ T, v ∈ rationalSubset Aplus T s := by
-  obtain ⟨s, hs, hs0, hmax'⟩ :=
-    Valuation.exists_mem_max_restrict_ne_zero (v := v.valuation) (a₀ := 1)
-      (by rw [hT, Ideal.radical_top]; exact Submodule.mem_top) (by simp)
-  have hmax : ∀ t ∈ T, v.toValuativeRel.vle t s := fun t ht ↦
-    (valuation_le_iff v t s).mp (v.valuation.restrict_le_iff.mp (hmax' t ht))
-  refine ⟨s, hs, (mem_rationalSubset_iff Aplus T s v).mpr ⟨hv, hmax, fun hzero ↦ ?_⟩⟩
-  exact hs0 (by simpa using (valuation_le_iff v s 0).mpr hzero)
+  exact mem_rationalSubset_of_mem_span_of_valuation_ne_zero Aplus hv (a := 1)
+    (by rw [hT]; exact Submodule.mem_top) (by simp)
 
 /-- Generalization of the forward implication of Wedhorn Corollary 7.53 (which assumes a complete
 Hausdorff affinoid ring): for an arbitrary commutative ring `A` and subring `A⁺`, if a finite set
@@ -478,24 +485,6 @@ theorem spa_eq_biUnion_rationalSubset_of_span_eq_top (Aplus : Subring A) {T : Fi
     obtain ⟨s, hs, hmem⟩ := mem_rationalSubset_of_span_eq_top_of_mem_spa Aplus hT hv
     exact Set.mem_iUnion₂_of_mem hs hmem
   · exact Set.iUnion₂_subset fun t _ ↦ rationalSubset_subset_spa Aplus T t
-
-/-- **Wedhorn Corollary 7.53.** A finite set `T` generates the unit ideal exactly when no point
-of `Spa(A, A⁺)` vanishes on all of it. Combined with
-`spa_eq_biUnion_rationalSubset_of_span_eq_top`, this is what makes the standard family
-`(R(T/t))_{t ∈ T}` an open *covering* rather than merely a family.
-
-Wedhorn assumes a complete affinoid ring, where every maximal ideal is open. Here that is the
-explicit hypothesis `hmax`, and only the `←` direction uses it: the forward direction is
-`mem_rationalSubset_of_span_eq_top_of_mem_spa`, which holds over an arbitrary commutative ring.
-A consumer who has `Ideal.span T = ⊤` and wants the cover should use that lemma directly rather
-than this iff, so as not to acquire `hmax` for nothing. -/
-theorem span_eq_top_iff_forall_mem_spa_exists_not_vle_zero (Aplus : Subring A)
-    (hmax : ∀ (𝔪 : Ideal A), 𝔪.IsMaximal → IsOpen (𝔪 : Set A)) {T : Finset A} :
-    Ideal.span (T : Set A) = ⊤ ↔ ∀ v ∈ spa Aplus, ∃ t ∈ T, ¬ v.toValuativeRel.vle t 0 := by
-  refine ⟨fun hT v hv ↦ ?_,
-    fun h ↦ span_eq_top_of_forall_mem_spa_exists_not_vle_zero Aplus hmax (T := (T : Set A)) h⟩
-  obtain ⟨s, hs, hmem⟩ := mem_rationalSubset_of_span_eq_top_of_mem_spa Aplus hT hv
-  exact ⟨s, hs, ((mem_rationalSubset_iff Aplus T s v).mp hmem).2.2⟩
 
 end TauCeti.ValuationSpectrum
 
@@ -517,10 +506,8 @@ theorem exists_rationalSubset_eq_insert_pseudoUniformizer_pow (Aplus : Subring A
       (∀ f ∈ insert (ϖ ^ N) T, f ∈ Aplus) ∧ s ∈ Aplus ∧
       rationalSubset Aplus T₀ s₀ = rationalSubset Aplus (insert (ϖ ^ N) T) s := by
   have hnil := hϖ.isTopologicallyNilpotent
-  obtain ⟨n, hn⟩ :=
-    hnil.exists_pow_mem_of_mem_nhds (hT₀.mem_nhds (Ideal.span (T₀ : Set A)).zero_mem)
   have htop : Ideal.span (T₀ : Set A) = ⊤ :=
-    Ideal.eq_top_of_isUnit_mem _ hn (hϖ.isUnit.pow n)
+    hϖ.eq_top_of_mem_nhds_zero (hT₀.mem_nhds (Ideal.span (T₀ : Set A)).zero_mem)
   have h1 : (1 : A) ∈ Ideal.span (T₀ : Set A) := htop ▸ Submodule.mem_top
   obtain ⟨c, -, hc⟩ := Submodule.mem_span_finset.mp h1
   have hM₀ : ∃ M₀ : ℕ, ϖ ^ M₀ ∈ Aplus ∧ ∀ t ∈ T₀, c t * ϖ ^ M₀ ∈ Aplus :=

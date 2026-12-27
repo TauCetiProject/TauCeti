@@ -25,6 +25,9 @@ The construction uses `Closeds.supportedFreeModuleSheafHomEquiv` for the
 representation, `NatIso.rightDerived` for its transport, and
 `CategoryTheory.rightDerivedLinearCoyonedaIsoExt` for the injective-resolution
 computation of Ext. No flasqueness hypothesis on the coefficient sheaf is needed.
+On a derived class computed by the chosen injective resolution `I` of `F`, the comparison is the
+`Ext` class of the corresponding cocycle `Q_S(W) ⟶ Iⁿ`
+(`CategoryTheory.Sheaf.rightDerivedSupportedSubmoduleSectionsIso_hom_app_apply`).
 
 ## References
 
@@ -127,6 +130,36 @@ lemma rightDerivedSupportedSubmoduleSectionsIso_hom_comp (n : ℕ) :
     (NatIso.rightDerived (supportedSubmoduleSectionsRepresentableIso S W) n).hom_inv_id_assoc
       (rightDerivedLinearCoyonedaIsoExt R ((S.supportedFreeModuleSheafFunctor R).obj W) n).hom
   rw [NatIso.rightDerived_hom] at h
+  exact h
+
+/-- On the class of `x`, computed by the chosen injective resolution `I` of `F`, the comparison of
+derived supported sections with supported `Ext` is the `Ext` class of the corresponding homology
+class of `Hom(Q_S(W), I)`, transported along the supported-section representation. -/
+lemma rightDerivedSupportedSubmoduleSectionsIso_hom_app_apply (n : ℕ)
+    (F : Sheaf (Opens.grothendieckTopology X) (ModuleCat.{u} R))
+    (x : ((supportedSubmoduleSectionsFunctor (R := R) S W).rightDerived n).obj F) :
+    (rightDerivedSupportedSubmoduleSectionsIso (R := R) S W n).hom.app F x =
+      (injectiveResolution F).homologyLinearCoyonedaEquiv n (HomologicalComplex.homologyMap
+        ((NatTrans.mapHomologicalComplex
+          (supportedSubmoduleSectionsRepresentableIso (R := R) S W).inv _).app
+            (injectiveResolution F).cocomplex) n
+        (((injectiveResolution F).isoRightDerivedObj
+          (supportedSubmoduleSectionsFunctor (R := R) S W) n).hom x)) := by
+  have h := ConcreteCategory.congr_hom
+    (congr_app (rightDerivedSupportedSubmoduleSectionsIso_hom_comp (R := R) S W n) F)
+    ((NatTrans.rightDerived (supportedSubmoduleSectionsRepresentableIso S W).inv n).app _ x)
+  have hx : (NatTrans.rightDerived (supportedSubmoduleSectionsRepresentableIso (R := R) S W).hom
+      n).app _ ((NatTrans.rightDerived
+        (supportedSubmoduleSectionsRepresentableIso (R := R) S W).inv n).app _ x) = x := by
+    rw [← NatIso.rightDerived_inv, ← NatIso.rightDerived_hom]
+    exact ((NatIso.rightDerived _ n).app _).inv_hom_id_apply x
+  rw [NatTrans.comp_app, ConcreteCategory.comp_apply, hx,
+    (injectiveResolution F).rightDerived_app_eq, ConcreteCategory.comp_apply,
+    ConcreteCategory.comp_apply] at h
+  -- `erw`: in `h` the derived Hom-to-Ext comparison is applied as a natural transformation into
+  -- `supportedModuleHPresheafFunctor S n ⋙ evaluation`, which is its target `Ext(Q_S(W), -)` only
+  -- up to unfolding, so plain `rw` cannot typecheck the motive.
+  erw [rightDerivedLinearCoyonedaIsoExt_hom_app_isoRightDerivedObj_inv_apply] at h
   exact h
 
 /-- The derived supported-section-to-Ext comparison commutes with restriction in every

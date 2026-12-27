@@ -5,6 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Topology.CompactOpen
+public import Mathlib.Topology.UnitInterval
 public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Gauss.Distance
 public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Normal.Uniform
 import Mathlib.Analysis.SpecialFunctions.Sqrt
@@ -53,6 +55,12 @@ and staying in the normal neighbourhood, is this segment up to an affine change 
 (`TauCeti.Manifold.IsNormalDomain.eqOn_riemannianExp_smul_of_pathELength_eq_of_piecewise`). Such
 smoothly varying segments interpolate broken geodesics through finitely many nearby points.
 
+## Main definitions
+
+* `TauCeti.Manifold.normalDomainPairs`: the pairs `(x, y)` with `B(0, r)` a normal domain at `x`
+  and `y ∈ exp_x '' B(0, r)`.
+* `TauCeti.Manifold.normalPairPath`: the radial geodesic on the unit interval joining such a pair.
+
 ## Main results
 
 * `TauCeti.Manifold.exists_contMDiffAt_eventuallyEq_riemannianLog`: near each normal pair the
@@ -68,6 +76,10 @@ smoothly varying segments interpolate broken geodesics through finitely many nea
 * `TauCeti.Manifold.contMDiffOn_riemannianExp_smul_riemannianLog_of_forall_isNormalDomain`: when
   every tangent ball of radius `r` is a normal domain, the segments are smooth on the pairs at
   distance less than `r`.
+* `TauCeti.Manifold.continuous_normalPairPath`: the segment, as a path on the unit interval,
+  depends continuously on the normal pair in the compact-open topology.
+* `TauCeti.Manifold.IsNormalDomain.mem_normalDomainPairs_iff_dist_lt`: when the tangent ball of
+  radius `r` at `x` is a normal domain, `(x, y)` is a normal pair exactly when `dist x y < r`.
 * `TauCeti.Manifold.contMDiffOn_norm_riemannianLog_sq`,
   `TauCeti.Manifold.contMDiffOn_toReal_edist_sq`,
   `TauCeti.Manifold.contMDiffAt_toReal_edist_sq`, `TauCeti.Manifold.contMDiffAt_dist_sq`: the
@@ -223,7 +235,41 @@ theorem contMDiffOn_riemannianExp_smul_riemannianLog_normalDomainPairs :
         contMDiff_fst.contMDiffOn Set.mapsTo_fst_prod)
   refine contMDiffOn_riemannianExp_tangentBundle.comp hG ?_
   rintro ⟨⟨x, y⟩, t⟩ ⟨⟨hx, hy⟩, ht⟩
-  exact hx.subset_expDomain (hx.smul_mem (riemannianLog_mem hy) ht.1 ht.2)
+  exact hx.smul_riemannianLog_mem_expDomain hy ht
+
+/-- The radial geodesic on the unit interval from `x` to `y ∈ exp_x '' B(0, r)` when the tangent
+ball of radius `r` at `x` is a normal domain. -/
+noncomputable def normalPairPath (p : normalDomainPairs I M r) : C(unitInterval, M) where
+  toFun s := riemannianExp I M p.val.1
+    ((s : ℝ) • riemannianLog I M p.val.1 (Metric.ball 0 r) p.val.2)
+  continuous_toFun :=
+    contMDiffOn_riemannianExp_smul_riemannianLog_normalDomainPairs.continuousOn.comp_continuous
+      (f := fun s : unitInterval ↦ (p.val, (s : ℝ))) (by fun_prop)
+      fun s ↦ ⟨p.property, s.property⟩
+
+theorem normalPairPath_apply (p : normalDomainPairs I M r) (s : unitInterval) :
+    normalPairPath p s = riemannianExp I M p.val.1
+      ((s : ℝ) • riemannianLog I M p.val.1 (Metric.ball 0 r) p.val.2) :=
+  (rfl)
+
+/-- The radial path starts at the first point of the pair. -/
+@[simp] theorem normalPairPath_zero (p : normalDomainPairs I M r) :
+    normalPairPath p 0 = p.val.1 := by
+  simp [normalPairPath_apply]
+
+/-- The radial path ends at the second point of the pair. -/
+@[simp] theorem normalPairPath_one (p : normalDomainPairs I M r) :
+    normalPairPath p 1 = p.val.2 := by
+  rw [normalPairPath_apply, Icc.coe_one, one_smul]
+  exact riemannianExp_riemannianLog (mem_normalDomainPairs.mp p.property).2
+
+/-- Radial geodesics on normal pairs depend continuously on both endpoints. -/
+theorem continuous_normalPairPath :
+    Continuous (normalPairPath (I := I) (M := M) (r := r)) :=
+  ContinuousMap.continuous_of_continuous_uncurry _ <|
+    contMDiffOn_riemannianExp_smul_riemannianLog_normalDomainPairs.continuousOn.comp_continuous
+      (f := fun z : normalDomainPairs I M r × unitInterval ↦ (z.1.val, (z.2 : ℝ))) (by fun_prop)
+      fun z ↦ ⟨z.1.property, z.2.property⟩
 
 /-- **Short geodesic segments are smooth in both endpoints.** For a set `W` of points at
 which the tangent ball of radius `r` is a normal domain, the radial geodesic segment
@@ -362,8 +408,8 @@ theorem _root_.IsCompact.exists_pos_contMDiffAt_riemannianExp_smul_riemannianLog
   have hy : (x, y) ∈ {x : M × M | x.1 ∈ U ∧ x.2 ∈ riemannianExp I M x.1 '' Metric.ball 0 r} := by
     rw [setOf_mem_riemannianExp_image_ball_eq hW]
     exact ⟨hKU hx, hxy⟩
-  exact contMDiffAt_riemannianExp_smul_riemannianLog hUo hW hy.1 hy.2 ((hW x hy.1).subset_expDomain
-    ((hW x hy.1).smul_mem (riemannianLog_mem hy.2) ht.1 ht.2))
+  exact contMDiffAt_riemannianExp_smul_riemannianLog hUo hW hy.1 hy.2
+    ((hW x hy.1).smul_riemannianLog_mem_expDomain hy.2 ht)
 
 /-- **Short geodesic segments between nearby points.** On a compact Riemannian manifold there is
 a radius `r > 0` such that the tangent ball of radius `r` at every point is a normal domain, and
@@ -389,6 +435,14 @@ variable
   [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
   [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
   [IsRiemannianManifold I M] {W : Set M} {r : ℝ}
+
+/-- When the tangent ball of radius `r` at the first point of a pair is a normal domain, the pair
+is a normal pair exactly when its points are at distance less than `r`. -/
+theorem IsNormalDomain.mem_normalDomainPairs_iff_dist_lt {p : M × M}
+    (h : IsNormalDomain I M p.1 (Metric.ball 0 r)) :
+    p ∈ normalDomainPairs I M r ↔ dist p.1 p.2 < r := by
+  rw [mem_normalDomainPairs, and_iff_right h, h.image_riemannianExp_ball_eq_ball subset_rfl,
+    Metric.mem_ball']
 
 /-- **The squared Riemannian distance is jointly smooth in both endpoints**, in metric form: at
 every pair `(x, y)` with `x` in an open uniformly normal set `W` of radius `r` and `dist x y < r`,

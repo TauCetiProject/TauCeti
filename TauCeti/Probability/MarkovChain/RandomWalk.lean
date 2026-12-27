@@ -45,11 +45,18 @@ process from its increment laws, rather than merely identifying its separate one
 ## Main declarations
 
 * `MeasureTheory.Measure.multiplicativeWalk`, `MeasureTheory.Measure.additiveWalk`: the walks.
+* `MeasureTheory.Measure.lintegral_multiplicativeWalk`,
+  `MeasureTheory.Measure.integral_multiplicativeWalk`: integrating `f` against one step from `a` is
+  integrating `b ↦ f (a * b)` against `μ`.
 * `MeasureTheory.Measure.multiplicativeWalk_pow_apply`: the `n`-step law from `a` is
   `(μ.mconvolutionPower n).map (a * ·)`; on a group with measurable singletons the transition
   mass from `x` to `y` is the mass of `x⁻¹ * y` under `μ.mconvolutionPower n`
   (`MeasureTheory.Measure.multiplicativeWalk_pow_apply_singleton`, additive form
   `MeasureTheory.Measure.additiveWalk_pow_apply_singleton`).
+* `MeasureTheory.Measure.multiplicativeWalk_apply_singleton`,
+  `MeasureTheory.Measure.multiplicativeWalk_real_singleton_mul`: on a group with measurable
+  singletons one step from `x` reaches `y` with mass `μ {x⁻¹ * y}`, that is `x * s` with mass
+  `μ {s}`.
 * `MeasureTheory.Measure.bind_multiplicativeWalk`: one step from the law `π` gives `π ∗ₘ μ`.
 * `MeasureTheory.Measure.multiplicativeWalk_map_mul_left`: left translation by `x` carries the
   transition measure from `a` to the transition measure from `x * a`.
@@ -152,6 +159,18 @@ theorem lintegral_multiplicativeWalk (μ : Measure α) [SFinite μ] (a : α)
     ∫⁻ b, f b ∂multiplicativeWalk μ a = ∫⁻ b, f (a * b) ∂μ := by
   rw [multiplicativeWalk_apply, MeasureTheory.lintegral_map hf (by fun_prop)]
 
+/-- The Bochner integral of a function against a random-walk step from `a` is the integral of its
+left translate by `a` against the increment law. -/
+@[to_additive integral_additiveWalk
+  /-- The Bochner integral of a function against a random-walk step from `a` is the integral of its
+  translate by `a` against the increment law. -/]
+theorem integral_multiplicativeWalk (μ : Measure α) [SFinite μ] (a : α) {E : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] {f : α → E}
+    (hf : AEStronglyMeasurable f (multiplicativeWalk μ a)) :
+    ∫ b, f b ∂multiplicativeWalk μ a = ∫ b, f (a * b) ∂μ := by
+  rw [multiplicativeWalk_apply] at hf ⊢
+  exact integral_map (by fun_prop) hf
+
 end Mul
 
 /-- Left translation commutes with the walk: translating the transition measure from `a` on the
@@ -229,6 +248,23 @@ end Monoid
 section Group
 
 variable {G : Type*} [MeasurableSpace G] [Group G] [MeasurableMul₂ G]
+
+/-- The transition mass of the walk from `x` to `y` is the mass of `x⁻¹ * y` under the increment
+law. -/
+@[to_additive additiveWalk_apply_singleton_of_addGroup
+  /-- The transition mass of the additive walk from `x` to `y` is the mass of `-x + y` under the
+  increment law. For increments in `ℕ`, see `additiveWalk_apply_singleton`. -/]
+theorem multiplicativeWalk_apply_singleton [MeasurableSingletonClass G] (μ : Measure G) [SFinite μ]
+    (x y : G) : multiplicativeWalk μ x {y} = μ {x⁻¹ * y} := by
+  rw [multiplicativeWalk_apply' μ x (measurableSet_singleton y), Set.preimage_mul_left_singleton]
+
+/-- The walk moves from `x` to `x * s` with the probability that its increment law gives to `s`. -/
+@[to_additive additiveWalk_real_singleton_add
+  /-- The walk moves from `x` to `x + s` with the probability that its increment law gives to
+  `s`. -/]
+theorem multiplicativeWalk_real_singleton_mul [MeasurableSingletonClass G] (μ : Measure G)
+    [SFinite μ] (x s : G) : (multiplicativeWalk μ x).real {x * s} = μ.real {s} := by
+  rw [measureReal_def, multiplicativeWalk_apply_singleton, inv_mul_cancel_left, measureReal_def]
 
 /-- The `n`-step transition mass of the walk from `x` to `y` is the mass of `x⁻¹ * y` under the
 `n`-th convolution power of the increment law. -/

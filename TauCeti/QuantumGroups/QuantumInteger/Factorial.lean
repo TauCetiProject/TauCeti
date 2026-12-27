@@ -51,6 +51,8 @@ specializes to `n!` at `v = 1`.
   `ℓ > 0`, then `[n]_q! ≠ 0` iff `n < ℓ`.
 * `TauCeti.quantumBinomial_mul_quantumFactorial_mul_quantumFactorial`: for `k ≤ n`,
   `[n choose k]_q [k]_q! [n - k]_q! = [n]_q!`, with no hypothesis on `q`.
+* `TauCeti.quantumBinomial_ne_zero_of_quantumFactorial_ne_zero`: if `[n]_q! ≠ 0`, then
+  `[n choose k]_q ≠ 0` for `k ≤ n`.
 * `TauCeti.inv_quantumFactorial_smul_add_pow` and `TauCeti.quantumDividedPower_add`: the
   divided-power form of the `q`-binomial theorem, `(x + y)^(n) = ∑_k q^(k(n-k)) x^(k) y^(n-k)`
   when `y x = q² x y` and `[n]_q! ≠ 0`.
@@ -58,16 +60,18 @@ specializes to `n!` at `v = 1`.
   `x^(a) x^(b) = [a + b choose a]_q x^(a + b)` when `[a + b]_q! ≠ 0`.
 * `TauCeti.laurentEval_laurentQuantumFactorial` and
   `TauCeti.laurentEval_one_laurentQuantumFactorial`: `[n]_v!` specializes to `[n]_q!` at `v = q`
-  when `q - q⁻¹ ≠ 0`, and to `n!` at `v = 1`; in particular `[n]_v! ≠ 0`
+  in a field when `q - q⁻¹ ≠ 0`, and to `n!` at `v = 1` in any ring; in particular `[n]_v! ≠ 0`
   (`TauCeti.laurentQuantumFactorial_ne_zero`).
 * `RingHom.map_laurentEval_laurentQuantumFactorial`: a ring homomorphism `f` to a field with
   `f u - (f u)⁻¹ ≠ 0` sends the value of `[n]_v!` at a unit `u` of a ring to `[n]_(f u)!`.
 * `TauCeti.algebraMap_laurentEval_laurentQuantumFactorial`: the image of `[n]!` in `v^d` under
   `ℤ[v, v⁻¹] → K` is `[n]!` in `q^d`, when the latter is nonzero.
 * `TauCeti.algebraMap_laurentEval_laurentQuantumFactorial_two`: the image of `[2]!` in the parameter
-  `v^d` in a commutative ring over `ℤ[v, v⁻¹]`, which is zero if `v^(2d) = -1`.
+  `v^d` in a ring `R`, not necessarily commutative, with a `ℤ[v, v⁻¹]`-algebra structure; it is
+  zero if `v^(2d) = -1` in `R`
+  (`TauCeti.algebraMap_laurentEval_laurentQuantumFactorial_two_eq_zero`).
 * `TauCeti.algebraMap_laurentEval_laurentQuantumFactorial_of_algebraMap_T_eq_one`: the image of
-  `[n]!` in the parameter `v^d` is `n!` if `v^d = 1`.
+  `[n]!` in the parameter `v^d` in such a ring `R` is `n!` if `v^d = 1` in `R`.
 
 ## References
 
@@ -291,6 +295,13 @@ theorem quantumBinomial_eq_div {q : K} {n k : ℕ} (hn : quantumFactorial q n �
       (quantumFactorial_ne_zero_of_le (Nat.sub_le n k) hn)), ← mul_assoc,
     quantumBinomial_mul_quantumFactorial_mul_quantumFactorial q hk]
 
+/-- If `[n]_q! ≠ 0`, the quantum binomial coefficients `[n choose k]_q` with `k ≤ n` are nonzero. -/
+theorem quantumBinomial_ne_zero_of_quantumFactorial_ne_zero {q : K} {n k : ℕ}
+    (hn : quantumFactorial q n ≠ 0) (hk : k ≤ n) : quantumBinomial q n k ≠ 0 := by
+  rw [quantumBinomial_eq_div hn hk]
+  exact div_ne_zero hn (mul_ne_zero (quantumFactorial_ne_zero_of_le hk hn)
+    (quantumFactorial_ne_zero_of_le (Nat.sub_le _ _) hn))
+
 /-- **The divided-power `q`-binomial theorem**: if `y x = q² x y` and `[n]_q! ≠ 0`, then the
 divided power `(x + y)^(n) = (x + y)^n / [n]_q!` expands as
 `∑_k q^(k(n-k)) x^(k) y^(n-k)`, with `x^(k) = x^k / [k]_q!`. -/
@@ -499,6 +510,14 @@ theorem quantumDividedPower_mul_of_mul_eq_sq_smul_mul' (q : K) {r : K} {u x : A}
   simpa only [MulOpposite.op_mul, MulOpposite.op_smul, ← MulOpposite.op_pow,
     op_quantumDividedPower] using quantumDividedPower_mul_of_mul_eq_sq_smul_mul q hop n
 
+/-- A product of three divided powers is the product of the powers, divided by the product of the
+three quantum factorials. -/
+theorem quantumDividedPower_mul_mul_eq_smul (q : K) (a b c : A) (x y z : ℕ) :
+    quantumDividedPower q a x * quantumDividedPower q b y * quantumDividedPower q c z =
+      (quantumFactorial q x * quantumFactorial q y * quantumFactorial q z)⁻¹ •
+        (a ^ x * b ^ y * c ^ z) := by
+  simp only [quantumDividedPower_def, smul_mul_smul_comm, mul_inv]
+
 /-- Product of two quantum divided powers of the same element:
 `x^(a) x^(b) = [a + b choose a]_q • x^(a + b)` when `[a + b]_q! ≠ 0`. -/
 theorem quantumDividedPower_mul_quantumDividedPower {q : K} (x : A) {a b : ℕ}
@@ -668,9 +687,12 @@ theorem algebraMap_laurentEval_laurentQuantumFactorial {K : Type*} [Field K] [Al
 
 /-- At `v = 1` the Laurent quantum factorial `[n]_v!` is the factorial `n!`. -/
 @[simp]
-theorem laurentEval_one_laurentQuantumFactorial {A : Type*} [CommRing A] (n : ℕ) :
+theorem laurentEval_one_laurentQuantumFactorial {A : Type*} [Ring A] (n : ℕ) :
     laurentEval (1 : Aˣ) (laurentQuantumFactorial n) = n.factorial := by
-  simp [laurentQuantumFactorial_def, ← prod_range_add_one_eq_factorial]
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    simp [laurentQuantumFactorial_succ, ih, Nat.factorial_succ, Nat.mul_comm (n + 1)]
 
 /-- The Laurent quantum factorial `[n]_v!` is nonzero, since its value at `v = 1` is `n!`. -/
 theorem laurentQuantumFactorial_ne_zero (n : ℕ) : laurentQuantumFactorial n ≠ 0 := fun h => by
@@ -684,7 +706,7 @@ theorem laurentQuantumFactorial_two : laurentQuantumFactorial 2 = T 1 + T (-1) :
 
 section AlgebraMap
 
-variable {R : Type*} [CommRing R] [Algebra ℤ[T;T⁻¹] R]
+variable {R : Type*} [Ring R] [Algebra ℤ[T;T⁻¹] R]
 
 /-- The image in `R` of `[2]!` in the parameter `v^d` is `v^d + v^(-d)`. -/
 theorem algebraMap_laurentEval_laurentQuantumFactorial_two (d : ℕ) :
@@ -698,10 +720,10 @@ theorem algebraMap_laurentEval_laurentQuantumFactorial_two (d : ℕ) :
 theorem algebraMap_laurentEval_laurentQuantumFactorial_two_eq_zero {d : ℕ}
     (hR : algebraMap ℤ[T;T⁻¹] R (T d) ^ 2 = -1) :
     algebraMap ℤ[T;T⁻¹] R (laurentEval (genericUnit ℤ ^ d) (laurentQuantumFactorial 2)) = 0 := by
-  rw [algebraMap_laurentEval_laurentQuantumFactorial_two]
-  have h1 : algebraMap ℤ[T;T⁻¹] R (T d) * algebraMap ℤ[T;T⁻¹] R (T (-d)) = 1 := by
-    rw [← map_mul, ← T_add, add_neg_cancel, T_zero, map_one]
-  linear_combination algebraMap ℤ[T;T⁻¹] R (T (-d)) * hR - algebraMap ℤ[T;T⁻¹] R (T d) * h1
+  have h : (T d + T (-d) : ℤ[T;T⁻¹]) = T (-d) * (T d ^ 2 + 1) := by
+    rw [mul_add, pow_two, ← mul_assoc, ← T_add, neg_add_cancel, T_zero, one_mul, mul_one]
+  rw [algebraMap_laurentEval_laurentQuantumFactorial_two, ← map_add, h, map_mul, map_add, map_pow,
+    hR, map_one, neg_add_cancel, mul_zero]
 
 /-- If `v^d = 1` in `R`, then `[n]!` in the parameter `v^d` is `n!` in `R`. -/
 theorem algebraMap_laurentEval_laurentQuantumFactorial_of_algebraMap_T_eq_one {d : ℕ}

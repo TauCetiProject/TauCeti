@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Modules.Derived.DQCoh.DirectImage
+public import TauCeti.CategoryTheory.ObjectProperty.FullSubcategory
 import Mathlib.AlgebraicGeometry.Morphisms.Separated
 import TauCeti.Algebra.Homology.DerivedCategory.Grothendieck
 import TauCeti.AlgebraicGeometry.Modules.Derived.Affine.Pushforward
@@ -28,6 +29,8 @@ Let `f : X ⟶ Y` be a quasi-compact quasi-separated morphism of schemes. The to
 complexes with quasi-coherent cohomology, the canonical map `⨁ Rf_* Lᵢ ⟶ Rf_* (⨁ Lᵢ)` is an
 isomorphism. Equivalently, the restriction of `Rf_*` to `D_QCoh(𝒪_X)` preserves coproducts
 (`AlgebraicGeometry.Scheme.Hom.preservesColimitsOfShape_discrete_ι_comp_totalDirectImage`).
+The public full-subcategory lift instance also gives coproduct preservation for
+`AlgebraicGeometry.Scheme.Hom.totalDirectImageDQCoh`.
 This is [Stacks, Lemma 36.4.5](https://stacks.math.columbia.edu/tag/08DZ), the input that Brown
 representability needs to construct the right adjoint of `Rf_*`.
 

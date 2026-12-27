@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Matrix.CharPowerSeries.Basic
-public import TauCeti.Topology.Order.DecreasingRearrangement
+public import TauCeti.Topology.Order.DecreasingRearrangement.Basic
 
 /-!
 # Ordered row bounds for Fredholm coefficients

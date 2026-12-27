@@ -30,7 +30,7 @@ This file proves that the pullback is continuous for the normal topologies of H�
 `ι^* : 𝓓'_Γ(W) →L[ℂ] 𝓓'_{ιᵀ Γ}(U)`.
 
 This is the restriction step of the pullback along a smooth map, which composes it with a pullback
-along a submersion (Brouder, Dang and Hélein, Theorem 6.3, in the case of a linear injection).
+along a submersion (Brouder, Dang and Hélein, Proposition 5.1, in the case of a linear injection).
 
 ## The estimates
 
@@ -65,7 +65,7 @@ needs these estimates only on compact sets of test functions supported in one co
   Springer, 1990, Theorem 8.2.4 (the pullback and its sequential continuity on `𝓓'_Γ`).
 * C. Brouder, N. V. Dang, F. Hélein, *Continuity of the fundamental operations on distributions
   having a specified wave front set (with a counterexample by Semyon Alesker)*, Studia Math. 232
-  (2016), arXiv:1409.7662v2, Theorem 6.3 (continuity of the pullback in the normal topology).
+  (2016), arXiv:1409.7662v2, Proposition 5.1 (continuity of the pullback in the normal topology).
 -/
 
 public section
@@ -257,7 +257,7 @@ private theorem toDistribution_pullbackInlₗ
 nonzero covectors over `W`, closed in `W × ((E × D) \ {0})`, containing no conormal covector
 `((x, 0), (0, η))` of `E × {0}` over `U`. Then the pullback `ι^* T` along `ι : x ↦ (x, 0)`
 (`Distribution.pullbackInl`) is a continuous linear map from `𝓓'_Γ(W)` to `𝓓'_{ιᵀ Γ}(U)`, where
-`ιᵀ Γ = {(x, ξ) | ∃ η, ((x, 0), (ξ, η)) ∈ Γ}` (Brouder, Dang and Hélein, Theorem 6.3, for the
+`ιᵀ Γ = {(x, ξ) | ∃ η, ((x, 0), (ξ, η)) ∈ Γ}` (Brouder, Dang and Hélein, Proposition 5.1, for the
 linear injection `ι`). -/
 def pullbackInlCLM (hU : MapsTo (fun x ↦ toLp 2 (x, (0 : D))) (U : Set E) W)
     (hΓ : IsOpen (((W : Set (WithLp 2 (E × D))) ×ˢ {0}ᶜ) \ Γ))

@@ -42,6 +42,8 @@ specializations (`Nat.fib`, `mersenne`, and `LucasLehmer.s`).
   `P = 2 * x`, `Q = x ^ 2`.
 * `TauCeti.mk_lucasU_mul_one_sub_add_eq_X`, `TauCeti.mk_lucasV_mul_one_sub_add_eq`: rational
   generating functions of `lucasU` and `lucasV` in `R⟦X⟧`.
+* `TauCeti.mk_lucasU_succ_sq_mul_eq`: the rational generating function of the squares
+  `lucasU P Q (n + 1) ^ 2`.
 * `TauCeti.isSolution_lucasU`, `TauCeti.isSolution_lucasV`: `lucasU P Q` and `lucasV P Q` solve
   the order-two linear recurrence `⟨2, ![-Q, P]⟩`.
 * `TauCeti.lucasU_one_neg_one`, `TauCeti.lucasU_three_two_eq_mersenne`,
@@ -205,6 +207,34 @@ theorem mk_lucasV_mul_one_sub_add_eq (P Q : R) :
     simp [lucasV_eq_two_mul_lucasU_succ_sub, lucasU_succ_eq_dickson_eval]
   rw [hmk, sub_mul, mul_assoc, mk_dickson_two_eval_mul_one_sub_add_eq_one, mul_one, mul_assoc,
     mk_lucasU_mul_one_sub_add_eq_X]
+
+/-- **The generating function of the squares of a Lucas sequence.** For the shifted Lucas sequence
+`u n = lucasU P Q (n + 1)`, which obeys `u (n + 2) = P u (n + 1) - Q u n` with `u 0 = 1` and
+`u 1 = P`,
+`(∑ₙ u n ² Xⁿ) (1 - (P² - Q) X + Q (P² - Q) X² - Q³ X³) = 1 + Q X` in `R⟦X⟧`. -/
+theorem mk_lucasU_succ_sq_mul_eq (P Q : R) :
+    PowerSeries.mk (fun n ↦ lucasU P Q (n + 1) ^ 2) *
+        (1 - PowerSeries.C (P ^ 2 - Q) * PowerSeries.X +
+          PowerSeries.C (Q * (P ^ 2 - Q)) * PowerSeries.X ^ 2 -
+          PowerSeries.C (Q ^ 3) * PowerSeries.X ^ 3) =
+      1 + PowerSeries.C Q * PowerSeries.X := by
+  set F := PowerSeries.mk fun n ↦ lucasU P Q (n + 1) ^ 2
+  set a := P ^ 2 - Q
+  set b := Q * (P ^ 2 - Q)
+  set c := Q ^ 3
+  -- Multiplying by `X ^ j` shifts the coefficients, so the coefficient of `X ^ (m + 3)` is the
+  -- third-order recurrence for the squares, which `lucasU_add_two` reduces to a polynomial
+  -- identity in `lucasU P Q m` and `lucasU P Q (m + 1)`.
+  have hF : F * (1 - PowerSeries.C a * PowerSeries.X + PowerSeries.C b * PowerSeries.X ^ 2 -
+        PowerSeries.C c * PowerSeries.X ^ 3) =
+      F - PowerSeries.C a * (F * PowerSeries.X ^ 1) + PowerSeries.C b * (F * PowerSeries.X ^ 2) -
+        PowerSeries.C c * (F * PowerSeries.X ^ 3) := by
+    ring
+  rw [hF]
+  ext n
+  simp only [F, map_sub, map_add, PowerSeries.coeff_C_mul, PowerSeries.coeff_mul_X_pow',
+    PowerSeries.coeff_mk, PowerSeries.coeff_one, PowerSeries.coeff_X]
+  rcases n with _ | _ | _ | m <;> simp [a, b, c, lucasU_two] <;> ring
 
 /-! ### Order-two `LinearRecurrence` interface -/
 

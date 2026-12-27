@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Manifold.Flow.Periodic
 public import TauCeti.Geometry.Manifold.Flow.TimeDependent.Complete
 public import TauCeti.Geometry.Symplectic.Floer.Manifold
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Positive
+import TauCeti.Geometry.Symplectic.Floer.Manifold.Germ
 import TauCeti.Geometry.Symplectic.Floer.Manifold.Pullback
 import TauCeti.Geometry.Symplectic.Floer.Manifold.Translation
 import TauCeti.MeasureTheory.Function.Jacobian.Plane
@@ -48,6 +50,9 @@ a map `u : S → M` to `u ∘ φ'_q`:
   (`SmoothTwoForm.setLIntegral_floerEnergyDensity_comp_positiveEndChart_le_of_isOpen`, and for a
   measurable subset of a band of angular width one
   `SmoothTwoForm.setLIntegral_floerEnergyDensity_comp_positiveEndChart_le_of_subset_of_isOpen`);
+* both the equation and this energy bound pass to a map that agrees with `u` near every point of
+  the part `±s > a` of the end, such as `u` precomposed with a map that is the identity there
+  (`SmoothTwoForm.isComplexLinearMap_and_setLIntegral_le_comp_positiveEndChart_of_eventuallyEq`);
 * pointwise, its energy density is the Jacobian of `φ'_q` times the energy density of `u`
   (`TauCeti.SmoothTwoForm.floerEnergyDensity_comp_positiveEndChart`);
 * at the time `±t` of the end, `X_{H'_q(±t)} = ±X_{H_q(t)}`
@@ -84,7 +89,7 @@ public section
 
 open Set Filter MeasureTheory Function TauCeti.ThricePuncturedSphere
   TauCeti.ThricePuncturedSphere.Puncture
-open scoped Manifold ENNReal
+open scoped Manifold ENNReal Topology
 
 namespace TauCeti
 
@@ -427,6 +432,46 @@ theorem setLIntegral_floerEnergyDensity_comp_positiveEndChart_le_of_isOpen (q : 
   exact setLIntegral_floerEnergyDensity_comp_positiveEndChart_le_of_subset_of_isOpen q hKH hH hHd
     hU hu haT haU (measurableSet_Ioi.prod measurableSet_Ioo) (by rw [zero_add])
 
+/-- **A map that agrees with a Floer solution near an end.** Let the perturbation `K` be
+`H_q(t) dt` on the end `q` beyond the height `T₀`, and let `w` solve the Floer equation of `K` and
+`J` on an open set `U` that contains the end beyond a height `a ≥ T₀`, where `J` is `J_q(t)`. If `v`
+agrees with `w` near every point of the end beyond `a`, then its reading in the positive end chart
+solves the Floer equation of the end data beyond `a`, with energy at most that of `w` over `U`. -/
+theorem isComplexLinearMap_and_setLIntegral_le_comp_positiveEndChart_of_eventuallyEq
+    {q : Puncture} {a : ℝ}
+    (hKH : ∀ w x, T₀ ≤ q.endSign * (q.endCoord w).re →
+      K w x = H q (q.endCoord w).im x • q.endAngularForm w)
+    (hH : Periodic (H q) 1) (hHd : ∀ t, MDifferentiable I 𝓘(ℝ) (H q t))
+    {J : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
+    {Jq : ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)} {U : Set (ℝ × ℝ)}
+    (hU : IsOpen U) {v w : ℝ × ℝ → M} (hw : MDifferentiableOn 𝓘(ℝ, ℝ × ℝ) I w U) (haT : T₀ ≤ a)
+    (haU : ∀ ζ : ℝ × ℝ, a < ζ.1 → positiveEndChart q ζ ∈ U)
+    (hJe : ∀ ζ : ℝ × ℝ, a < ζ.1 → J (positiveEndChart q ζ) = Jq ζ.2)
+    (hfl : ∀ z ∈ U, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z (w z))
+      (ω.perturbedMFDeriv (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) w z).toLinearMap)
+    (hvw : ∀ ζ : ℝ × ℝ, a < ζ.1 → v =ᶠ[𝓝 (positiveEndChart q ζ)] w) :
+    (∀ ζ : ℝ × ℝ, a < ζ.1 → IsComplexLinearMap (AlmostComplexStructure.product ℝ)
+      (Jq ζ.2 ((v ∘ positiveEndChart q) ζ))
+      (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun w ↦ positiveEndHamiltonian H q w.2)
+        (v ∘ positiveEndChart q) ζ).toLinearMap) ∧
+    ∫⁻ z in Ioi a ×ˢ Icc 0 1, ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0)
+        (fun w ↦ positiveEndHamiltonian H q w.2) (v ∘ positiveEndChart q) z) ≤
+      ∫⁻ z in U, ENNReal.ofReal (ω.floerEnergyDensity
+        (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) w z) := by
+  have hgerm (ζ : ℝ × ℝ) (hζ : a < ζ.1) :
+      v ∘ positiveEndChart q =ᶠ[𝓝 ζ] w ∘ positiveEndChart q :=
+    (contDiff_positiveEndChart q 1).continuous.continuousAt.eventually (hvw ζ hζ)
+  refine ⟨fun ζ hζ ↦ ω.isComplexLinearMap_perturbedMFDeriv_of_eventuallyEq _ _ (hgerm ζ hζ) ?_, ?_⟩
+  · have h := isComplexLinearMap_perturbedMFDeriv_comp_positiveEndChart hKH hH hHd
+      (haT.trans hζ.le) (hw.mdifferentiableAt (hU.mem_nhds (haU ζ hζ))) (hfl _ (haU ζ hζ))
+    rwa [hJe ζ hζ] at h
+  · refine (setLIntegral_congr_fun (measurableSet_Ioi.prod measurableSet_Icc)
+      fun ζ hζ ↦ ?_).trans_le (setLIntegral_floerEnergyDensity_comp_positiveEndChart_le_of_isOpen q
+        hKH hH hHd hU hw haT haU)
+    simp only [ω.floerEnergyDensity_congr_of_eventuallyEq _ _ (hgerm ζ hζ.1)]
+
 /-- **The energy of an end of a Floer pair of pants.** Let `K` be equal to `H_q(t) dt` beyond `T₀`
 on the end `q`, for differentiable `H_q`, and let `u` be differentiable on `S`. The energy of
 `u ∘ φ'_q` for the end Hamiltonian `H'_q` over the half-cylinder `(a, ∞) × [0, 1]`, for
@@ -594,7 +639,7 @@ section Flow
 
 variable {E H' M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [TopologicalSpace H'] {I : ModelWithCorners ℝ E H'} [TopologicalSpace M] [ChartedSpace H' M]
-  [IsManifold I ((⊤ : ℕ∞) : WithTop ℕ∞) M] [T2Space M] [BoundarylessManifold I M]
+  [IsManifold I ((⊤ : ℕ∞) : WithTop ℕ∞) M] [T2Space M]
   {σ : SmoothTwoForm I M} {H : Puncture → ℝ → M → ℝ} {q : Puncture}
 
 /-- **The flow of the end Hamiltonian of a positive end.** The Hamiltonian flow of
@@ -618,6 +663,45 @@ theorem timeDependentFlowOf_positiveEndHamiltonian
       rwa [h, neg_mul_neg, one_mul, neg_one_smul, neg_eq_zero_sub r] at h'
     rw [timeDependentFlowOf_eq_timeDependentFlowOf_sub hc hX hX' hrev, h, neg_one_mul, sub_zero,
       zero_sub]
+
+variable [CompleteSpace E] [BoundarylessManifold I M] [CompactSpace M]
+  (hX : ContMDiff (𝓘(ℝ, ℝ).prod I) I.tangent 1
+    (fun p : ℝ × M ↦ (⟨p.2, σ.hamiltonianVectorField (H q p.1) p.2⟩ : TangentBundle I M)))
+  (hX' : ContMDiff (𝓘(ℝ, ℝ).prod I) I.tangent 1 (fun p : ℝ × M ↦
+    (⟨p.2, σ.hamiltonianVectorField (positiveEndHamiltonian H q p.1) p.2⟩ : TangentBundle I M)))
+
+include hX' in
+/-- On a compact manifold the flow of the end Hamiltonian of a positive end is defined at all
+times. -/
+theorem mem_timeDependentFlowDomain_positiveEndHamiltonian (p : (ℝ × ℝ) × M) :
+    p ∈ timeDependentFlowDomain
+      fun t ↦ σ.hamiltonianVectorField (positiveEndHamiltonian H q t) :=
+  mem_timeDependentFlowDomain.2 <| IsCompleteVectorField.mem_flowDomain
+    (isCompleteVectorField_timeDependentSuspensionField_of_compactSpace hX') _ _
+
+variable {x : contractiblePeriodicSolutions (fun t ↦ σ.hamiltonianVectorField (H q t)) 1}
+
+include hX hX'
+
+/-- **The orbits of the end Hamiltonian of a positive end.** On a compact manifold, the trajectory
+of the end Hamiltonian `H'_q(t) = ±H_q(±t)` through the starting point of a one-periodic orbit `x`
+of `H_q` is `t ↦ x(±t)`. -/
+theorem timeDependentFlowOf_positiveEndHamiltonian_apply (t : ℝ) :
+    timeDependentFlowOf (fun t ↦ σ.hamiltonianVectorField (positiveEndHamiltonian H q t)) 0 t
+      (x.val 0) = x.val (q.endSign * t) := by
+  rw [timeDependentFlowOf_positiveEndHamiltonian hX hX'
+    (isCompleteVectorField_timeDependentSuspensionField_of_compactSpace hX)]
+  exact timeDependentFlowOf_contractiblePeriodicSolutions_apply hX x 0 _
+
+/-- On a compact manifold, the starting point of a one-periodic orbit of `H_q` is fixed by the
+time-one map of the end Hamiltonian of the positive end. -/
+theorem isFixedPt_timeDependentFlowOf_positiveEndHamiltonian :
+    IsFixedPt (timeDependentFlowOf
+      (fun t ↦ σ.hamiltonianVectorField (positiveEndHamiltonian H q t)) 0 (0 + 1)) (x.val 0) := by
+  have h := periodic_comp_endSign_mul (q := q)
+    (mem_periodicSolutions.1 (contractiblePeriodicSolutions_subset x.property)).2 0
+  dsimp only at h
+  rw [IsFixedPt, timeDependentFlowOf_positiveEndHamiltonian_apply hX hX', h, mul_zero]
 
 end Flow
 

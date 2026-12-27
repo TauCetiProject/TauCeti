@@ -196,6 +196,18 @@ theorem ObjectProperty.FullSubcategory.rightOrthogonal_shiftClosure_singleton_if
     rw [zero_hom, ← cancel_epi ((P.ι.commShiftIso a).inv.app X), comp_zero]
     exact h _
 
+/-- If shifts of `X` detect zero objects among objects satisfying `P` in the ambient category,
+their right orthogonal in the full subcategory consists exactly of zero objects. -/
+theorem ObjectProperty.FullSubcategory.rightOrthogonal_shiftClosure_singleton_eq_isZero
+    {A : Type*} [AddMonoid A] [HasShift C A] {P : ObjectProperty C}
+    [P.IsStableUnderShift A] (X : P.FullSubcategory)
+    (hgen : ∀ Y, P Y → (∀ (a : A) (f : X.obj⟦a⟧ ⟶ Y), f = 0) → IsZero Y) :
+    ((singleton X).shiftClosure A).rightOrthogonal = IsZero := by
+  ext Y
+  rw [rightOrthogonal_shiftClosure_singleton_iff]
+  exact ⟨fun h ↦ IsZero.of_full_of_faithful_of_isZero P.ι Y (hgen Y.obj Y.property h),
+    fun h a f ↦ (P.ι.map_isZero h).eq_of_tgt f 0⟩
+
 variable {F : C ⥤ D} {G : D ⥤ C} (adj : F ⊣ G)
 
 include adj in

@@ -128,8 +128,8 @@ derived completeness for `Ideal.span s` may be tested on the generators in `s` (
   these two lemmas.
 * B. Bhatt and P. Scholze, *The pro-étale topology for schemes*, Astérisque 369 (2015),
   Section 3.4, Definition 3.4.1, Proposition 3.4.2, Remark 3.4.3 and Lemma 3.4.14.
-* [Stacks Project, Section 15.93, Tag 091N](https://stacks.math.columbia.edu/tag/091N), in
-  particular Lemma 15.93.1 (Tag 091P) for the telescope description and Lemma 15.93.2
+* [Stacks Project, Section 15.94, Tag 091N](https://stacks.math.columbia.edu/tag/091N), in
+  particular Lemma 15.94.1 (Tag 091P) for the telescope description and Lemma 15.94.2
   (Tag 091Q) for testing on generators.
 -/
 

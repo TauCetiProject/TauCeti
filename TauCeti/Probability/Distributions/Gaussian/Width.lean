@@ -106,18 +106,25 @@ theorem gaussianWidth_singleton (x : E) : ({x} : Set E).gaussianWidth = 0 := by
   simpa [gaussianWidth_eq_integral_realSupportFunction] using
     integral_strongDual_stdGaussian (innerSL ℝ x)
 
+/-- The support function of a bounded set is integrable under the standard Gaussian measure. -/
+theorem integrable_realSupportFunction_stdGaussian {K : Set E} (hK : Bornology.IsBounded K) :
+    Integrable K.realSupportFunction (stdGaussian E) := by
+  obtain ⟨R, hR0, hR⟩ := hK.subset_closedBall_lt 0 0
+  refine (IsGaussian.integrable_id.norm.const_mul R).mono'
+    (continuous_realSupportFunction hK).aestronglyMeasurable (ae_of_all _ fun g ↦ ?_)
+  simpa using abs_realSupportFunction_sub_le_of_subset_closedBall hR hR0.le g 0
+
 /-- A bounded set has nonnegative Gaussian width: each of its points gives a centred
 linear functional below the support function. -/
 theorem gaussianWidth_nonneg {K : Set E} (hK : Bornology.IsBounded K) : 0 ≤ K.gaussianWidth := by
   rcases K.eq_empty_or_nonempty with rfl | ⟨a, ha⟩
   · simp
   rw [gaussianWidth_eq_integral_realSupportFunction]
-  by_cases hi : Integrable K.realSupportFunction (stdGaussian E)
-  · have hz : ∫ g, ⟪a, g⟫ ∂stdGaussian E = 0 := integral_strongDual_stdGaussian (innerSL ℝ a)
-    rw [← hz]
-    exact integral_mono (IsGaussian.integrable_id.const_inner a) hi fun g ↦
+  have hz : ∫ g, ⟪a, g⟫ ∂stdGaussian E = 0 := integral_strongDual_stdGaussian (innerSL ℝ a)
+  rw [← hz]
+  exact integral_mono (IsGaussian.integrable_id.const_inner a)
+    (integrable_realSupportFunction_stdGaussian hK) fun g ↦
       le_realSupportFunction ha (hK.image_inner g).bddAbove
-  · rw [integral_undef hi]
 
 omit [BorelSpace E] in
 /-- Taking the convex hull of a set does not change its Gaussian width. -/
@@ -131,14 +138,6 @@ omit [BorelSpace E] in
 @[simp]
 theorem gaussianWidth_closure (K : Set E) : (closure K).gaussianWidth = K.gaussianWidth := by
   simp only [gaussianWidth_eq_integral_realSupportFunction, realSupportFunction_closure]
-
-/-- The support function of a bounded set is integrable under the standard Gaussian measure. -/
-theorem integrable_realSupportFunction_stdGaussian {K : Set E} (hK : Bornology.IsBounded K) :
-    Integrable K.realSupportFunction (stdGaussian E) := by
-  obtain ⟨R, hR0, hR⟩ := hK.subset_closedBall_lt 0 0
-  refine (IsGaussian.integrable_id.norm.const_mul R).mono'
-    (continuous_realSupportFunction hK).aestronglyMeasurable (ae_of_all _ fun g ↦ ?_)
-  simpa using abs_realSupportFunction_sub_le_of_subset_closedBall hR hR0.le g 0
 
 end Set
 
@@ -174,10 +173,8 @@ omit [BorelSpace E] in
 of `E`. -/
 theorem Set.gaussianWidth_sphere :
     (Metric.sphere (0 : E) 1).gaussianWidth = ∫ g, ‖g‖ ∂stdGaussian E := by
-  have hS : ((⊤ : Submodule ℝ E) : Set E) ∩ Metric.sphere 0 1 = Metric.sphere 0 1 := by simp
-  rw [← hS, Set.gaussianWidth_def]
-  exact integral_congr_ae (ae_of_all _ fun g ↦ (Submodule.iSup_inner_inter_sphere ⊤ g).trans
-    (Submodule.norm_orthogonalProjectionOnto_apply ⊤ Submodule.mem_top))
+  rw [Set.gaussianWidth_def]
+  exact integral_congr_ae (ae_of_all _ TauCeti.iSup_sphere_inner_eq_norm)
 
 /-- **The width of a finite set.** A finite set in the closed ball of radius `R` has Gaussian
 width at most `R √(2 log #K)`. -/

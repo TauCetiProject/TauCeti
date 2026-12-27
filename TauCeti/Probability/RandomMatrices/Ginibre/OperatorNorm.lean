@@ -34,7 +34,7 @@ and `ℝⁿ`.
 ## Main results
 
 * `TauCeti.Probability.integral_sup'_inner_toEuclideanLin_toMatrix_le`: for finitely many pairs
-  `(uₚ, vₚ)` with `uₚ` in the unit ball of `ℝⁿ` and `vₚ` in the unit sphere of `ℝᵐ`,
+  `(uₚ, vₚ)` with `uₚ ∈ ℝⁿ` of norm at most `1` and `vₚ ∈ ℝᵐ` a unit vector,
   `E maxₚ ⟪vₚ, G uₚ⟫ ≤ E maxₚ ⟪uₚ, g⟫ + E maxₚ ⟪vₚ, h⟫`.
 * `TauCeti.Probability.integral_l2_opNorm_toMatrix_le_integral_norm_add_integral_norm`:
   `E ‖G‖ ≤ E ‖h‖ + E ‖g‖`.
@@ -44,9 +44,9 @@ The comparison of the bilinear process `⟪v, G u⟫` with `⟪u, g⟫ + ⟪v, h
 Sudakov–Fernique inequality (`Matrix.PosSemidef.sudakov_fernique`): the covariance of the first
 process is the entrywise product of the Gram matrices of the `uₚ` and of the `vₚ`
 (`Matrix.of_mul_transpose_of_eq_gram_hadamard_gram`), that of the second their sum
-(`TauCeti.Probability.integral_sup'_multivariateGaussian_add_le`), and for `uₚ` in the
-unit ball and unit vectors `vₚ` the increments of the first are dominated by those of the second.
-The operator norm is then recovered from finite nets of the unit spheres
+(`TauCeti.Probability.integral_sup'_multivariateGaussian_add_le`), and for `‖uₚ‖ ≤ 1` and unit
+vectors `vₚ` the increments of the first are dominated by those of the second. The operator norm
+is then recovered from finite nets of the unit spheres
 (`ContinuousLinearMap.one_sub_two_mul_opNorm_le_sup'_of_isCover_sphere`), the net of the target
 sphere being symmetric so that maxima control absolute values.
 
@@ -77,9 +77,9 @@ theorem integrable_l2_opNorm_toMatrix [DecidableEq n] :
   IsGaussian.integrable_of_lipschitzWith lipschitzWith_toMatrix_l2_opNorm.norm
 
 /-- **Gaussian comparison for the bilinear process of a Gaussian matrix** (Vershynin, proof of
-Theorem 7.3.1). For finitely many pairs of vectors `uₚ ∈ ℝⁿ` of norm at most `1` and unit vectors
-`vₚ ∈ ℝᵐ`, the expected maximum of `⟪vₚ, G uₚ⟫` over `p`, for `G` with independent standard
-Gaussian entries, is at most the expected maximum of `⟪uₚ, g⟫` plus that of `⟪vₚ, h⟫`, for standard
+Theorem 7.3.1). For finitely many pairs of `uₚ ∈ ℝⁿ` with `‖uₚ‖ ≤ 1` and unit vectors `vₚ ∈ ℝᵐ`,
+the expected maximum of `⟪vₚ, G uₚ⟫` over `p`, for `G` with independent standard Gaussian
+entries, is at most the expected maximum of `⟪uₚ, g⟫` plus that of `⟪vₚ, h⟫`, for standard
 Gaussian vectors `g` of `ℝⁿ` and `h` of `ℝᵐ`. -/
 theorem integral_sup'_inner_toEuclideanLin_toMatrix_le [Nonempty ι] [DecidableEq n]
     (u : ι → EuclideanSpace ℝ n) (v : ι → EuclideanSpace ℝ m) (hu : ∀ p, ‖u p‖ ≤ 1)
