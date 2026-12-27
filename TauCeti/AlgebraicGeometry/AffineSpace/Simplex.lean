@@ -184,7 +184,7 @@ lemma simplexMap_id : simplexMap S (id : Fin (n + 1) → Fin (n + 1)) = 𝟙 _ :
   simplex_hom_ext (by simp) (by simp [Finset.sum_filter])
 
 /-- The morphisms of simplices induced by maps of vertices compose. -/
-@[reassoc]
+@[reassoc (attr := simp)]
 lemma simplexMap_comp (φ : Fin (l + 1) → Fin (m + 1)) (ψ : Fin (m + 1) → Fin (n + 1)) :
     simplexMap S φ ≫ simplexMap S ψ = simplexMap S (ψ ∘ φ) := by
   refine simplex_hom_ext (by simp) fun i ↦ ?_

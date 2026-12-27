@@ -336,7 +336,9 @@ lemma simplicialCycleComplex_d_apply [IsLocallyNoetherian X] (α : simplicialCyc
       (-1 : ℤ) ^ (i : ℕ) • β) (simplicialCycleModule_δ_apply k i α)
 
 /-- In degree one the differential is `∂_0 - ∂_1`. In the coordinate `t_1` on the `1`-simplex this
-is the fibre at `1` minus the fibre at `0`. -/
+is the fibre at `1` minus the fibre at `0`: the two faces of the simplex are the faces `x_1 = 1` and
+`x_1 = 0` of the cube, by `AlgebraicGeometry.AffineSpace.simplexMap_succAbove_zero` and
+`AlgebraicGeometry.AffineSpace.simplexMap_succAbove_last`. -/
 lemma simplicialCycleComplex_d_one_apply [IsLocallyNoetherian X] (α : simplicialCycles X j 1) :
     (simplicialCycleComplex k X j).d 1 0 α =
       (simplicialFace k j 0 α - simplicialFace k j 1 α : simplicialCycles X j 0) :=
