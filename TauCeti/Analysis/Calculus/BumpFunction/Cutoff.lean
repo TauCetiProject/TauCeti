@@ -118,11 +118,15 @@ Finally, the space-time cut-offs `(t, x) ↦ χ (s • x) * φ (t, x)` of a func
 a time interval, for a bump `χ` and a small scale `s`, have compact support
 (`ContDiffBump.hasCompactSupport_cutoff_mul`). Where `φ` is differentiable at `q`, the derivative
 at `q` applied to `(1, w)` is `χ (s • q.2) * φ' (1, w) + φ q * χ' (s • w)`
-(`ContDiffBump.fderiv_cutoff_mul_apply`), where `φ'` and `χ'` are the derivatives at `q` and at
-`s • q.2`. For `‖s‖ ≤ 1` and bounds `C`, `B`, `D` on `‖φ'‖`, `‖φ q‖` and `‖χ'‖`, this expression,
-which is defined without any differentiability, has norm at most `(C + B * D) * (1 + ‖w‖)`
+(`ContDiffBump.fderiv_cutoff_mul_apply`, for cut-offs `p ↦ χ (s • A p) * φ p` with any continuous
+linear map `A`), where `φ'` and `χ'` are the derivatives at `q` and at `s • q.2`. For `‖s‖ ≤ 1` and
+bounds `C`, `B`, `D` on `‖φ'‖`, `‖φ q‖` and `‖χ'‖`, this expression, which is defined without any
+differentiability, has norm at most `(C + B * D) * (1 + ‖w‖)`
 (`ContDiffBump.norm_cutoff_fderiv_le`). With `φ' (1, w)` and `φ q` replaced by arbitrary reals
-`c` and `d`, it tends to `c` as `s → 0` (`ContDiffBump.tendsto_cutoff_fderiv_add`).
+`c` and `d`, it tends to `c` as `s → 0` (`ContDiffBump.tendsto_cutoff_fderiv_add`). If only an upper
+bound `l` on the derivative of `φ` in one direction is known, the derivative of the cut-off in this
+direction is at most `max l 0` plus an error of order `s`
+(`ContDiffBump.fderiv_cutoff_mul_apply_le`).
 
 ## References
 
@@ -1397,18 +1401,40 @@ theorem hasCompactSupport_cutoff_mul [FiniteDimensional ℝ E] {a b : ℝ} {φ :
 
 variable [HasContDiffBump E]
 
-/-- The derivative of a space-time cut-off `(t, x) ↦ χ (s • x) * φ (t, x)` at `q`, applied to
-`(1, w)`. -/
-theorem fderiv_cutoff_mul_apply {φ : ℝ × E → ℝ} {q : ℝ × E} (hφd : DifferentiableAt ℝ φ q)
-    (χ : ContDiffBump (0 : E)) (s : ℝ) (w : E) :
-    fderiv ℝ (fun p : ℝ × E ↦ χ (s • p.2) * φ p) q (1, w) =
-      χ (s • q.2) * fderiv ℝ φ q (1, w) + φ q * fderiv ℝ χ (s • q.2) (s • w) := by
-  have hc : HasFDerivAt (fun p : ℝ × E ↦ χ (s • p.2))
-      ((fderiv ℝ χ (s • q.2)).comp (s • ContinuousLinearMap.snd ℝ ℝ E)) q :=
-    ((χ.contDiff (n := 1)).differentiable_one _).hasFDerivAt.comp q
-      (hasFDerivAt_snd.const_smul s)
+/-- The derivative of a cut-off `p ↦ χ (s • A p) * φ p` at `q` in the direction `v`, for a
+continuous linear map `A`. For `A = ContinuousLinearMap.snd ℝ ℝ E` and `v = (1, w)` this is a
+cut-off in space of a function of time and space, for `A = ContinuousLinearMap.id ℝ E` a cut-off in
+all variables. -/
+theorem fderiv_cutoff_mul_apply {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {φ : F → ℝ}
+    {q : F} (hφd : DifferentiableAt ℝ φ q) (χ : ContDiffBump (0 : E)) (A : F →L[ℝ] E) (s : ℝ)
+    (v : F) :
+    fderiv ℝ (fun p ↦ χ (s • A p) * φ p) q v =
+      χ (s • A q) * fderiv ℝ φ q v + φ q * fderiv ℝ χ (s • A q) (s • A v) := by
+  have hc : HasFDerivAt (fun p ↦ χ (s • A p)) ((fderiv ℝ χ (s • A q)).comp (s • A)) q :=
+    ((χ.contDiff (n := 1)).differentiable_one _).hasFDerivAt.comp q (A.hasFDerivAt.const_smul s)
   rw [fderiv_fun_mul hc.differentiableAt hφd, hc.fderiv]
   simp
+
+/-- Multiplying by a value of a bump function does not increase the norm. -/
+theorem norm_cutoff_mul_le (χ : ContDiffBump (0 : E)) (x : E) (c : ℝ) : ‖χ x * c‖ ≤ ‖c‖ := by
+  rw [norm_mul, Real.norm_of_nonneg χ.nonneg]
+  exact mul_le_of_le_one_left (norm_nonneg _) χ.le_one
+
+/-- A one-sided bound on the derivative of a cut-off `p ↦ χ (s • A p) * φ p` at `q` in the
+direction `v`. If the derivative of `φ` in this direction is at most `l`, then that of the cut-off
+is at most the positive part of `l` plus `B * (D * ‖s • A v‖)`, where `B` bounds `φ` at `q` and `D`
+bounds the derivative of `χ` at `s • A q`. No bound on the derivative of `φ` from below, or in other
+directions, is needed. -/
+theorem fderiv_cutoff_mul_apply_le {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {φ : F → ℝ}
+    {q : F} (hφd : DifferentiableAt ℝ φ q) (χ : ContDiffBump (0 : E)) (A : F →L[ℝ] E) {s B D l : ℝ}
+    {v : F} (hB : ‖φ q‖ ≤ B) (hD : ‖fderiv ℝ χ (s • A q)‖ ≤ D) (hl : fderiv ℝ φ q v ≤ l) :
+    fderiv ℝ (fun p ↦ χ (s • A p) * φ p) q v ≤ max l 0 + B * (D * ‖s • A v‖) := by
+  rw [fderiv_cutoff_mul_apply hφd χ A s v]
+  refine add_le_add ((mul_le_mul_of_nonneg_left (hl.trans (le_max_left _ _)) χ.nonneg).trans
+    (mul_le_of_le_one_left (le_max_right _ _) χ.le_one)) ((le_abs_self _).trans ?_)
+  rw [abs_mul]
+  exact mul_le_mul hB ((fderiv ℝ χ (s • A q)).le_of_opNorm_le hD _) (abs_nonneg _)
+    ((norm_nonneg _).trans hB)
 
 /-- The bound on the expression
 `χ (s • q.2) * fderiv ℝ φ q (1, w) + φ q * fderiv ℝ χ (s • q.2) (s • w)`, which
