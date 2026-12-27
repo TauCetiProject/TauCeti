@@ -170,7 +170,7 @@ def operCentralCharacterEquiv [TopologicalSpace R] [DiscreteTopology R] :
     R⸨X⸩ ≃ {χ : Z →ₐ[K] R // Continuous χ} :=
   ((Equiv.funUnique Unit _).symm.trans (continuousCharacterEquiv (k := K) R)).trans <|
     ((sugawaraOperEquiv h hs).toAlgEquiv.arrowCongr AlgEquiv.refl).subtypeEquiv fun χ ↦ by
-      simpa [AlgEquiv.arrowCongr, Function.comp_def, ← ContinuousAlgEquiv.symm_toAlgEquiv] using
+      simpa [Function.comp_def, ← ContinuousAlgEquiv.symm_toAlgEquiv] using
         (sugawaraOperEquiv h hs).symm.comp_continuous_iff' (g := χ) |>.symm
 
 @[simp]
@@ -178,7 +178,7 @@ theorem coe_operCentralCharacterEquiv_apply [TopologicalSpace R] [DiscreteTopolo
     (operCentralCharacterEquiv h hs R q).val = operCentralCharacter h hs q := by
   have hq : (uniqueElim q : Unit → R⸨X⸩) = fun _ ↦ q := funext (uniqueElim_const q)
   ext z
-  simp [operCentralCharacterEquiv, operCentralCharacter_apply, AlgEquiv.arrowCongr, hq,
+  simp [operCentralCharacterEquiv, operCentralCharacter_apply, hq,
     ← ContinuousAlgEquiv.symm_toAlgEquiv]
 
 /-- The Laurent series attached to a central character `χ` has coefficients
@@ -190,9 +190,7 @@ theorem coeff_operCentralCharacterEquiv_symm [TopologicalSpace R] [DiscreteTopol
       (6 / Module.finrank K L : K) • χ.val ⟨_, sugawaraMode_mem_center h (-j - 2)⟩ := by
   obtain ⟨q, rfl⟩ := (operCentralCharacterEquiv h hs R).surjective χ
   have : (Module.finrank K L : K) ≠ 0 := Nat.cast_ne_zero.2 Module.finrank_pos.ne'
-  rw [Equiv.symm_apply_apply, coe_operCentralCharacterEquiv_apply,
-    operCentralCharacter_sugawaraMode, smul_smul, div_mul_div_cancel₀ this,
-    div_self (by norm_num), one_smul, show -(-j - 2) - 2 = j by ring]
+  simp [smul_smul, this]
 
 end Character
 
@@ -251,15 +249,11 @@ theorem operCentralCharacter_operCoordChange_homothety_sugawaraMode [Invertible 
     operCentralCharacter h hs (operCoordChange (FormalCoordinate.homothety u) q)
         ⟨_, sugawaraMode_mem_center h n⟩ =
       (u : K) ^ (-n) * operCentralCharacter h hs q ⟨_, sugawaraMode_mem_center h n⟩ := by
-  rw [operCentralCharacter_sugawaraMode, operCentralCharacter_sugawaraMode,
-    operCoordChange_homothety_apply, HahnSeries.C_mul_eq_smul, HahnSeries.coeff_smul,
-    LaurentSeries.coeff_rescale, smul_eq_mul, smul_eq_mul, smul_eq_mul]
-  have hu : (u : K) ^ 2 * ↑(u ^ (-n - 2)) = (u : K) ^ (-n) := by
-    rw [Units.val_zpow_eq_zpow_val, ← zpow_natCast, ← zpow_add₀ u.ne_zero]
-    congr 1
-    push_cast
-    ring
-  rw [← mul_assoc ((u : K) ^ 2), hu]
+  have hu : (u : K) ^ (-n) = (u : K) ^ 2 * (u : K) ^ (-n - 2) := by
+    simp [zpow_sub₀, mul_div_cancel₀]
+  simp only [operCentralCharacter_sugawaraMode, operCoordChange_homothety_apply,
+    HahnSeries.C_mul_eq_smul, HahnSeries.coeff_smul, LaurentSeries.coeff_rescale,
+    Units.val_zpow_eq_zpow_val, smul_eq_mul, hu]
   ring
 
 end General
