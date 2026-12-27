@@ -48,10 +48,7 @@ theorem grading_piece (X Y : RegradedQuiver σ) (p : ℤ) :
 /-- Read a homogeneous map in its original degree, preserving its raw value. -/
 abbrev unshiftHom {X Y : RegradedQuiver σ} {p : ℤ} (f : grHom R X Y p) :
     grHom (C := C) R X Y (p + (σ Y - σ X)) :=
-  ⟨f.val, by
-    have h := f.property
-    rw [grading_piece σ X Y p] at h
-    exact h⟩
+  ⟨f.val, (SetLike.ext_iff.mp (grading_piece (R := R) σ X Y p) f.val).mp f.property⟩
 
 /-- The inclusion into the total module is independent of the grading. -/
 theorem homInclusion_eq (X Y : RegradedQuiver σ) :

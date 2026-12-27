@@ -124,29 +124,27 @@ theorem orderOf_quadraticIdeleClassCharacter :
 def quadraticHeckeCharacter : HeckeCharacter F :=
   ContinuousRep.unitsMapCharacter ℂ (quadraticIdeleClassCharacter F E)
 
-/-- The value of the quadratic Hecke character is the complex image of the sign. -/
-@[simp]
-theorem quadraticHeckeCharacter_apply (c : IdeleClassGroup (𝓞 F) F) :
-    quadraticHeckeCharacter F E c =
-      Units.map (Int.castRingHom ℂ).toMonoidHom (quadraticIdeleClassCharacter F E c) := by
-  rw [Units.ext_iff, quadraticHeckeCharacter, ContinuousRep.coe_unitsMapCharacter_apply,
-    algebraMap_int_eq, Units.coe_map, RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass]
-
 /-- As a homomorphism, the quadratic Hecke character is the inclusion of the signs in `ℂˣ`
 composed with the quadratic idele class character. -/
 theorem coe_quadraticHeckeCharacter :
     (quadraticHeckeCharacter F E : IdeleClassGroup (𝓞 F) F →* ℂˣ) =
       (Units.map (Int.castRingHom ℂ).toMonoidHom).comp
         (quadraticIdeleClassCharacter F E : IdeleClassGroup (𝓞 F) F →* ℤˣ) :=
-  MonoidHom.ext (quadraticHeckeCharacter_apply F E)
+  ContinuousRep.toMonoidHom_unitsMapCharacter ℂ _
+
+/-- The value of the quadratic Hecke character is the complex image of the sign. -/
+@[simp]
+theorem quadraticHeckeCharacter_apply (c : IdeleClassGroup (𝓞 F) F) :
+    quadraticHeckeCharacter F E c =
+      Units.map (Int.castRingHom ℂ).toMonoidHom (quadraticIdeleClassCharacter F E c) :=
+  DFunLike.congr_fun (coe_quadraticHeckeCharacter F E) c
 
 /-- The kernel of the quadratic Hecke character is the idele-class norm group of `E/F`. -/
 @[simp]
 theorem ker_quadraticHeckeCharacter [NumberField E] :
     (quadraticHeckeCharacter F E : IdeleClassGroup (𝓞 F) F →* ℂˣ).ker =
       (ideleClassNormMap F E : IdeleClassGroup (𝓞 E) E →* IdeleClassGroup (𝓞 F) F).range := by
-  rw [coe_quadraticHeckeCharacter,
-    MonoidHom.ker_comp_of_injective _ _ (Units.map_injective Int.cast_injective),
+  rw [quadraticHeckeCharacter, ContinuousRep.ker_unitsMapCharacter ℂ (RingHom.injective_int _),
     ker_quadraticIdeleClassCharacter]
 
 /-- The kernel of the quadratic Hecke character has index two. -/

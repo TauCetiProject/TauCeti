@@ -201,6 +201,10 @@ def mk : C(X, G) →* HomotopyClassGroup X G :=
 theorem mk_surjective : Function.Surjective (mk X G) :=
   QuotientGroup.mk'_surjective _
 
+/-- There is only one map out of the empty space, hence only one homotopy class. -/
+instance [IsEmpty X] : Subsingleton (HomotopyClassGroup X G) :=
+  mk_surjective.subsingleton
+
 /-- The kernel of the quotient map consists of the maps homotopic to `1`. -/
 @[simp]
 theorem ker_mk : (mk X G).ker = homotopicOneSubgroup X G :=

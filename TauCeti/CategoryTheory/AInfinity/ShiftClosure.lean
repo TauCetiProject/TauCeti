@@ -248,7 +248,7 @@ theorem regrade_m_homInclusion {n : ℕ} (X : Fin (n + 1) → RegradedQuiver σ)
     (x : ∀ i : Fin n, homModule (R := R) (X i.rev.castSucc) (X i.rev.succ)) :
     (𝒞.regrade σ).m n (fun i ↦ homInclusion (X i.rev.castSucc) (X i.rev.succ) (x i)) =
       negOnePowCast R (n * σ (X (Fin.last n))) •
-        homInclusion (X 0) (X (Fin.last n))
+        homInclusion (C := RegradedQuiver σ) (R := R) (X 0) (X (Fin.last n))
           (homProjection (C := C) (R := R) (X 0) (X (Fin.last n))
             (𝒞.m n fun i ↦ homInclusion (C := C) (X i.rev.castSucc) (X i.rev.succ) (x i))) := by
   -- Move just the output inclusion across the object synonym.
@@ -439,9 +439,8 @@ theorem comp_shiftClosure (X Y Z : C) (r s t : ℤ) (g : homModule (R := R) Y Z)
 /-- The identity on a formal shift is the given identity on its underlying object. -/
 theorem StrictUnit.shiftClosure {𝒞 : AInfinityCategory R C}
     {e : ∀ X : C, homModule (R := R) X X} (h : 𝒞.StrictUnit e) :
-    𝒞.shiftClosure.StrictUnit (fun Z ↦ e (underlying Z)) := by
-  rw [shiftClosure]
-  exact (h.induced (Prod.fst : C × ℤ → C)).regrade (fun X ↦ X.obj.2)
+    𝒞.shiftClosure.StrictUnit (fun Z ↦ e (underlying Z)) :=
+  (h.induced (Prod.fst : C × ℤ → C)).regrade (fun X ↦ X.obj.2)
 
 /-- The shift closure of a strictly unital category is strictly unital. -/
 theorem StrictlyUnital.shiftClosure {𝒞 : AInfinityCategory R C} (h : 𝒞.StrictlyUnital) :

@@ -10,7 +10,9 @@ public import Mathlib.RingTheory.LocalRing.Basic
 public import Mathlib.RingTheory.LocalRing.MaximalIdeal.Defs
 public import Mathlib.RingTheory.Nilpotent.Basic
 import Mathlib.RingTheory.LocalRing.RingHom.Basic
+import TauCeti.Algebra.Algebra.Frobenius.AdjoinRoot.Basic
 import TauCeti.Algebra.Polynomial.Div
+import TauCeti.RingTheory.AdjoinRoot.Basic
 
 /-!
 # The truncated polynomial algebra `R[X]/(Xⁿ)`
@@ -38,6 +40,8 @@ material, as `AdjoinRoot.eq_mulRight_of_root_mul` in `TauCeti.RingTheory.AdjoinR
 * `AdjoinRoot.coeff_modByMonicHom_mk_X_pow`: the canonical representative
   `AdjoinRoot.modByMonicHom` of the class of `p` in `R[X]/(Xⁿ)` has the coefficients of `p` in
   degrees below `n`, and no others.
+* `TauCeti.polynomialGradedCoeff`: the coefficient of `Xⁿ`, as a linear map on
+  `(Xⁿ)/(Xⁿ⁺¹)`, which is injective (`TauCeti.polynomialGradedCoeff_injective`).
 * `TauCeti.isNilpotent_root_X_pow`: the class of `X` is nilpotent in `R[X]/(Xⁿ)`.
 * `TauCeti.isLocalRing_adjoinRoot_X_sub_C_pow`: over a local ring `R`, the thickening
   `R[X]/((X-c)ⁿ)` is local for `n ≠ 0`.
@@ -101,6 +105,51 @@ theorem coeff_modByMonicHom_mk_X_pow {R : Type*} [CommRing R] {n : ℕ} (p : R[X
 end AdjoinRoot
 
 namespace TauCeti
+
+/-! ### The graded piece `(Xⁿ)/(Xⁿ⁺¹)` -/
+
+/-- For `0 < n`, the ideal `(Xⁿ)` has its square in `(Xⁿ⁺¹)`. -/
+theorem polynomial_span_X_pow_mul_self_le {R : Type*} [CommSemiring R] {n : ℕ} (hn : 0 < n) :
+    Ideal.span {(X : R[X]) ^ n} * Ideal.span {X ^ n} ≤ Ideal.span {X ^ (n + 1)} := by
+  rw [Ideal.span_singleton_mul_span_singleton, ← pow_add]
+  exact Ideal.span_singleton_le_span_singleton.mpr (pow_dvd_pow _ (by omega))
+
+/-- The coefficient of `Xⁿ`, as a linear map on the ideal `(Xⁿ)/(Xⁿ⁺¹)` of `R[X]/(Xⁿ⁺¹)`. It is
+linear over every `S` of which `R` is an algebra, in particular over `R` itself. -/
+noncomputable def polynomialGradedCoeff (S R : Type*) [CommSemiring S] [CommRing R] [Algebra S R]
+    (n : ℕ) :
+    (Ideal.span {(X : R[X]) ^ n}).map
+      (Ideal.Quotient.mk (Ideal.span {(X : R[X]) ^ (n + 1)})) →ₗ[S] R where
+  toFun z := AdjoinRoot.lastCoeff (monic_X_pow (n + 1))
+    (Polynomial.quotientSpanAlgEquivAdjoinRoot _ (z : R[X] ⧸ Ideal.span {(X : R[X]) ^ (n + 1)}))
+  map_add' _ _ := by simp only [Submodule.coe_add, map_add]
+  map_smul' s z := by
+    rw [RingHom.id_apply, Submodule.coe_smul_of_tower,
+      ← algebraMap_smul R s (z : R[X] ⧸ Ideal.span {(X : R[X]) ^ (n + 1)}), map_smul, map_smul,
+      algebraMap_smul]
+
+/-- `TauCeti.polynomialGradedCoeff` sends the class of `p` to the coefficient of `Xⁿ` in `p`. -/
+theorem polynomialGradedCoeff_apply {S R : Type*} [CommSemiring S] [CommRing R] [Algebra S R]
+    {n : ℕ} {z : (Ideal.span {(X : R[X]) ^ n}).map
+      (Ideal.Quotient.mk (Ideal.span {(X : R[X]) ^ (n + 1)}))} {p : R[X]}
+    (h : (z : R[X] ⧸ Ideal.span {(X : R[X]) ^ (n + 1)}) = Ideal.Quotient.mk _ p) :
+    polynomialGradedCoeff S R n z = p.coeff n := by
+  simp only [polynomialGradedCoeff, LinearMap.coe_mk, AddHom.coe_mk]
+  rw [h, Polynomial.quotientSpanAlgEquivAdjoinRoot_mk]
+  exact AdjoinRoot.lastCoeff_X_pow_mk n.succ_pos p
+
+/-- The coefficient of `Xⁿ` determines an element of `(Xⁿ)/(Xⁿ⁺¹)`. -/
+theorem polynomialGradedCoeff_injective (S R : Type*) [CommSemiring S] [CommRing R] [Algebra S R]
+    (n : ℕ) : Function.Injective (polynomialGradedCoeff S R n) := by
+  refine (injective_iff_map_eq_zero _).mpr fun z hz ↦ ?_
+  obtain ⟨p, hp, hpz⟩ :=
+    (Ideal.mem_map_iff_of_surjective _ Ideal.Quotient.mk_surjective).mp z.property
+  rw [polynomialGradedCoeff_apply hpz.symm] at hz
+  refine Subtype.ext (hpz.symm.trans (Ideal.Quotient.eq_zero_iff_mem.mpr ?_))
+  rw [Ideal.mem_span_singleton, X_pow_dvd_iff] at hp ⊢
+  intro i hi
+  obtain hi | rfl := Nat.lt_succ_iff_lt_or_eq.mp hi
+  exacts [hp i hi, hz]
 
 variable {R : Type*} [CommRing R]
 

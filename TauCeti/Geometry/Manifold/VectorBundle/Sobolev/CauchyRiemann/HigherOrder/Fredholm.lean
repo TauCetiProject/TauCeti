@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CauchyRiemann.Fredh
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CauchyRiemann.HigherOrder.Perturbation
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CauchyRiemann.HigherOrder.SobolevCoeff
 import TauCeti.Analysis.Fredholm.Regularity
+import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CauchyRiemann.Atlas
 import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CauchyRiemann.Exponent
 import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CauchyRiemann.HigherOrder.Regularity
 import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.ZeroOneForm.Density
@@ -62,7 +63,8 @@ zeroth-order term is a compact perturbation
   (`TauCeti.IsRealCauchyRiemannOperator.chartValuesL_kerSobolevSuccLEquiv`).
 * `TauCeti.IsRealCauchyRiemannOperator.index_sobolevSuccL`,
   `TauCeti.IsRealCauchyRiemannOperator.index_sobolevSuccL_eq`: its index is that of the realization
-  from `W^{1,p}`, and does not depend on the order or on the exponent.
+  from `W^{1,p}`, and does not depend on the order or on the exponent; nor does it depend on the
+  atlas (`TauCeti.IsRealCauchyRiemannOperator.index_sobolevSuccL_eq_of_atlas`).
 * `TauCeti.IsRealCauchyRiemannOperator.isFredholm_perturbedSobolevSuccL`,
   `TauCeti.IsRealCauchyRiemannOperator.index_perturbedSobolevSuccL`: `D + α` with `α ∈ W^{k+1,r}`
   is Fredholm on `W^{k+2,q}` with the index of `D`.
@@ -196,6 +198,16 @@ theorem index_sobolevSuccL_eq {p' : ℝ≥0∞} [Fact (1 ≤ p')] (hp : 1 < p) (
     (hD.sobolevSuccL A hDs volume p k).index = (hD.sobolevSuccL A hDs volume p' k').index := by
   rw [index_sobolevSuccL A hD hDs hp hp_top, index_sobolevSuccL A hD hDs hp' hp'_top,
     index_sobolevL_eq_of_exponent A hD hDs hp hp_top hp' hp'_top]
+
+include hD hDs in
+/-- **The index does not depend on the atlas.** For `1 < p < ∞`, the realizations
+`W^{k+1,p}(M, V) → W^{k,p}(M, Λ^{0,1} ⊗ V)` of a smooth real Cauchy–Riemann operator built on two
+finite bundle atlases have the same index. -/
+theorem index_sobolevSuccL_eq_of_atlas (A' : FiniteBundleAtlas ℂ M F V) (hp : 1 < p)
+    (hp_top : p ≠ ⊤) (k : ℕ) :
+    (hD.sobolevSuccL A' hDs volume p k).index = (hD.sobolevSuccL A hDs volume p k).index := by
+  rw [index_sobolevSuccL A' hD hDs hp hp_top, index_sobolevSuccL A hD hDs hp hp_top,
+    hD.index_sobolevL_eq_of_atlas A A' hDs volume hp_top]
 
 /-- The kernels of the realizations at orders `k + 2` and `k + 1`, identified by forgetting the
 highest weak derivative. -/

@@ -48,12 +48,9 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
 /-- The test function `(t, x) ↦ ζ (Y t T x)` transported by a smooth flow is smooth. -/
 theorem contDiff_comp_timeDependentFlow (hWs : ContDiff ℝ (⊤ : ℕ∞) fun p : ℝ × E ↦ W p.1 p.2)
     (hζ : ContDiff ℝ (⊤ : ℕ∞) ζ) :
-    ContDiff ℝ (⊤ : ℕ∞) fun p : ℝ × E ↦ ζ (timeDependentFlow W hW p.1 T p.2) := by
-  refine contDiff_infty.2 fun n ↦ ?_
-  have h := contDiff_succ_timeDependentFlow hW n (hWs.of_le (by exact_mod_cast le_top))
-  have h2 : ContDiff ℝ (n + 1) fun p : ℝ × E ↦ timeDependentFlow W hW p.1 T p.2 :=
-    h.comp (by fun_prop : ContDiff ℝ (n + 1) fun p : ℝ × E ↦ ((p.1, T), p.2))
-  exact ((hζ.of_le (by exact_mod_cast le_top)).comp h2).of_le (by exact_mod_cast Nat.le_succ n)
+    ContDiff ℝ (⊤ : ℕ∞) fun p : ℝ × E ↦ ζ (timeDependentFlow W hW p.1 T p.2) :=
+  hζ.comp ((contDiff_timeDependentFlow hW hWs).comp
+    (by fun_prop : ContDiff ℝ (⊤ : ℕ∞) fun p : ℝ × E ↦ ((p.1, T), p.2)))
 
 /-- **The transported test function solves the transport equation**: `∂ₜG + ⟪W, ∇G⟫ = 0` for
 `G (t, x) = ζ (Y t T x)`. -/

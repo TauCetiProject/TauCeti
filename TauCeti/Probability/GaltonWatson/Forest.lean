@@ -9,7 +9,9 @@ public import TauCeti.Combinatorics.Tree.Plane.FirstPassage
 public import TauCeti.Probability.GaltonWatson.TotalProgeny
 public import TauCeti.Probability.GaltonWatson.Tree
 import TauCeti.Combinatorics.Tree.Plane.CycleLemma
+import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.MeasureTheory.Measure.Typeclasses.Probability
+import TauCeti.Probability.GaltonWatson.GenerationSize
 import TauCeti.Probability.Independence.ConvolutionPower
 import TauCeti.Probability.ProductMeasure
 
@@ -52,6 +54,12 @@ A function `G` of the word of a forest is integrated in the form
 * `MeasureTheory.Measure.bgwForestLaw_exists_not_isFinite` and
   `MeasureTheory.Measure.bgwLaw_not_isFinite`: the probability of an infinite tree is that of a
   walk without first passage.
+* `MeasureTheory.Measure.ae_exists_forestWalk_eq_neg`: for an offspring law of mean at most `1`,
+  other than the point mass at `1`, the walk almost surely reaches every level `-r`.
+* `MeasureTheory.Measure.bgwForestLaw_exists_generationSize_ne_zero_eq_hittingAfter_forestHeight`
+  and `MeasureTheory.Measure.bgwLaw_generationSize_ne_zero_eq_hittingAfter_forestHeight`: one of
+  the trees, or the tree, reaches generation `h` with the probability that the height process
+  reaches `h` before the first passage.
 * `MeasureTheory.Measure.bgwForestLaw_sum_vertexCount_eq_hittingAfter` and
   `MeasureTheory.Measure.bgwLaw_vertexCount_eq_hittingAfter`: the number of vertices has the law of
   the first-passage time. `MeasureTheory.Measure.bgwForestLaw_sum_vertexCount_eq_firstHit` writes
@@ -219,6 +227,80 @@ theorem bgwForestLaw_exists_not_isFinite (r : ℕ) :
 theorem bgwLaw_not_isFinite :
     bgwLaw ν {T | ¬T.IsFinite} = infinitePi (fun _ : ℕ ↦ ν) {x | ∀ n, forestWalk x n ≠ -1} := by
   simpa [toPlaneTree?_eq_none_iff] using bgwLaw_degrees_mem ν {none}
+
+/-- If the offspring mean is at most `1` and the offspring law is not the point mass at `1`, the
+walk with steps `x i - 1` almost surely reaches every level `-r`. -/
+theorem ae_exists_forestWalk_eq_neg {ν : Measure ℕ} (hmean : ν.offspringMean ≤ 1)
+    (hν : ν {1} ≠ 1) (r : ℕ) : ∀ᵐ x ∂infinitePi (fun _ : ℕ ↦ ν), ∃ n, forestWalk x n = -r := by
+  by_cases hP : IsProbabilityMeasure ν
+  swap
+  · simp [TauCeti.MeasureTheory.Measure.infinitePi_of_not_isProbabilityMeasure
+      (μ := fun _ : ℕ ↦ ν) fun h ↦ hP (h 0)]
+  have hF : ∀ᵐ F ∂bgwForestLaw ν r, ∀ i, (F i).IsFinite := by
+    rw [bgwForestLaw_def]
+    exact ae_all_iff.2 fun i ↦ (measurePreserving_eval _ i).quasiMeasurePreserving.ae
+      ((ae_isFinite_bgwLaw_iff ν).2 ⟨hmean, hν⟩)
+  have h0 : bgwForestLaw ν r {F | ∃ i, ¬(F i).IsFinite} = 0 := by
+    simpa only [ae_iff, not_forall] using hF
+  rw [bgwForestLaw_exists_not_isFinite] at h0
+  simpa only [ae_iff, not_exists] using h0
+
+/-! ### The height -/
+
+omit [IsProbabilityMeasure ν] in
+/-- **The height of a BGW forest.** One of `r` independent BGW trees reaches generation `h` with the
+probability that the height process of an independent sequence of law `ν` reaches `h` before its
+walk first equals `-r`. The trees may be infinite, and the walk may never equal `-r`. -/
+theorem bgwForestLaw_exists_generationSize_ne_zero_eq_hittingAfter_forestHeight (r h : ℕ) :
+    bgwForestLaw ν r {F | ∃ i, (F i).generationSize h ≠ 0} =
+      infinitePi (fun _ : ℕ ↦ ν)
+        {x | ∃ k : ℕ, k < Function.hittingAfter (forestWalk x) {-(r : ℤ)} 0 ∧
+          h ≤ forestHeight x k} := by
+  by_cases hν : IsProbabilityMeasure ν
+  swap
+  -- If `ν` is not a probability measure, then both sides are `0`.
+  · rw [TauCeti.MeasureTheory.Measure.infinitePi_of_not_isProbabilityMeasure
+      (μ := fun _ : ℕ ↦ ν) fun h ↦ hν (h 0), bgwForestLaw_def,
+      bgwLaw_of_not_isProbabilityMeasure hν]
+    rcases r.eq_zero_or_pos with rfl | hr
+    · simp
+    · simp [pi_eq_zero_of_eq_zero (k := (⟨0, hr⟩ : Fin r))
+        (μ := fun _ ↦ (0 : Measure LocallyFiniteTree)) rfl]
+  -- Both events are read on the depth-first word: it is undefined, or it is the word of a forest
+  -- in which some tree has height at least `h`.
+  have hword := bgwForestLaw_degrees_mem ν r
+    {o | ∀ f : PlaneForest Unit, o = some f.degrees → ∃ t ∈ f, h ≤ t.height}
+  convert hword using 2
+  · ext F
+    have hi : (∃ i, (F i).generationSize h ≠ 0) ↔
+        ∃ T ∈ List.ofFn F, T.generationSize h ≠ 0 := by simp [List.mem_ofFn]
+    simp only [Set.mem_ofPred_eq, hi]
+    rcases hf : (List.ofFn F).toPlaneForest? with _ | f
+    · obtain ⟨T, hT, hinf⟩ := List.toPlaneForest?_eq_none_iff.1 hf
+      rw [isFinite_iff_exists_generationSize_eq_zero, not_exists] at hinf
+      exact iff_of_true ⟨T, hT, hinf h⟩ (by simp)
+    · rw [← List.toPlaneForest?_eq_some_iff.1 hf]
+      simp [PlaneForest.degrees_injective.eq_iff]
+  · ext x
+    simp only [Set.mem_ofPred_eq]
+    rcases hw : firstPassageWord r x with _ | w
+    · simpa [hittingAfter_forestWalk_eq_top_iff.2 hw] using
+        exists_le_forestHeight_of_forall_ne (firstPassageWord_eq_none_iff.1 hw) h
+    · obtain ⟨f, ⟨rfl, rfl⟩, -⟩ :=
+        List.isForestCode_iff_existsUnique.1 (firstPassageWord_eq_some_iff.1 hw).1
+      rw [exists_lt_hittingAfter_le_forestHeight_iff hw]
+      simp [PlaneForest.degrees_injective.eq_iff]
+
+omit [IsProbabilityMeasure ν] in
+/-- **The height of a BGW tree.** The BGW tree reaches generation `h` with the probability that the
+height process of an independent sequence of law `ν` reaches `h` before its walk first equals `-1`.
+The tree may be infinite, and the walk may never equal `-1`. -/
+theorem bgwLaw_generationSize_ne_zero_eq_hittingAfter_forestHeight (h : ℕ) :
+    bgwLaw ν {T | T.generationSize h ≠ 0} =
+      infinitePi (fun _ : ℕ ↦ ν)
+        {x | ∃ k : ℕ, k < Function.hittingAfter (forestWalk x) {-1} 0 ∧ h ≤ forestHeight x k} := by
+  rw [← bgwForestLaw_one_preimage]
+  simpa using bgwForestLaw_exists_generationSize_ne_zero_eq_hittingAfter_forestHeight ν 1 h
 
 /-! ### The number of vertices -/
 

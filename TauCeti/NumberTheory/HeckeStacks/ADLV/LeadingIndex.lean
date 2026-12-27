@@ -109,7 +109,8 @@ the coordinate of its leading index has strictly smaller valuation than all the 
   `M ≤ N`, if the leading indices `≥ a` of `N` are leading indices of `M`, then `M` contains the
   vectors of `N` of leading index at least `a`; for instance
   (`TauCeti.ADLV.mem_of_Ici_subset_leadingIndices`) all vectors of leading index at least `a` if
-  `A(M)` contains the half-line `[a, ∞)`.
+  `A(M)` contains the half-line `[a, ∞)`. An `O`-submodule containing all these vectors spans `K^h`
+  over `K` (`TauCeti.ADLV.span_eq_top_of_leadingIndexSubmodule_le`).
   The standard lattice `O^h` is the set of vectors of nonnegative leading index
   (`TauCeti.ADLV.mem_span_single_iff`).
 
@@ -1216,6 +1217,27 @@ theorem mem_of_Ici_subset_leadingIndices
     (ha : Set.Ici a ⊆ leadingIndices v (M : Set (Fin h → K))) {x : Fin h → K}
     (hx : (a : WithTop ℤ) ≤ leadingIndex v x) : x ∈ M :=
   mem_of_forall_mem_leadingIndices le_top (fun _ _ hc => ha hc) Submodule.mem_top hx
+
+/-- An `O`-submodule of `K^h` which contains all vectors of leading index at least some `a` spans
+`K^h` over `K`. -/
+theorem span_eq_top_of_leadingIndexSubmodule_le {ϖ : K} (hϖ : v ϖ = 1)
+    {M : Submodule (AddValuation.toValuation v).integer (Fin h → K)} {a : ℤ}
+    (ha : leadingIndexSubmodule v h a ≤ M) :
+    Submodule.span K (M : Set (Fin h → K)) = ⊤ := by
+  refine Submodule.eq_top_iff'.mpr fun z => ?_
+  -- Some multiple `ϖ ^ k z` has leading index at least `a`.
+  obtain ⟨k, hk⟩ : ∃ k : ℕ, ϖ ^ k • z ∈ leadingIndexSubmodule v h a := by
+    rcases eq_or_ne z 0 with rfl | hz
+    · exact ⟨0, by simp⟩
+    obtain ⟨n, hn⟩ := WithTop.ne_top_iff_exists.mp (leadingIndex_ne_top_iff (v := v).mpr hz)
+    obtain ⟨j, -⟩ := Function.ne_iff.mp hz
+    refine ⟨(a - n).toNat, ?_⟩
+    rw [mem_leadingIndexSubmodule, leadingIndex_smul (AddValuation.map_pow_of_map_eq_one hϖ _),
+      ← hn, ← WithTop.coe_add, WithTop.coe_le_coe]
+    have hh : (1 : ℤ) ≤ h := by exact_mod_cast j.pos
+    nlinarith [Int.self_le_toNat (a - n), Int.natCast_nonneg (a - n).toNat]
+  exact (Submodule.smul_mem_iff _ (pow_ne_zero k (AddValuation.ne_zero_of_map_eq_one hϖ))).mp
+    (Submodule.subset_span (ha hk))
 
 end
 
