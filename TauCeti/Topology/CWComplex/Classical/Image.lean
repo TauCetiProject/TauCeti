@@ -38,6 +38,8 @@ Let `C` be a CW complex relative to `D` in `X`, and let `f : X → Y` be a map.
 
 * `Homeomorph.cwComplex` transports a CW structure on the whole space, with cells identified
   by `Homeomorph.cwComplexCellEquiv` and maps given by `Homeomorph.coe_map_cwComplex`.
+  Open cells, closed cells, cell frontiers and skeleta are their original images under the
+  homeomorphism. Transport preserves finite type and finite-dimensionality.
 
 In all cases the two spaces lie in a common universe, since the cells of a CW complex are indexed
 by types in the universe of its ambient space.
@@ -408,6 +410,52 @@ lemma coe_map_cwComplex (n : ℕ) (i : letI := e.cwComplex; cell (univ : Set Y) 
   e.isClosedEmbedding.coe_map_relCWComplex (image_univ_of_surjective e.surjective)
     (image_empty _) n i
 
+/-- The transported open cells are the images of the original open cells. -/
+@[simp]
+lemma openCell_cwComplex (n : ℕ) (i : letI := e.cwComplex; cell (univ : Set Y) n) :
+    letI := e.cwComplex
+    openCell (C := (univ : Set Y)) n i = e '' openCell n (e.cwComplexCellEquiv n i) :=
+  e.isClosedEmbedding.openCell_relCWComplex (image_univ_of_surjective e.surjective)
+    (image_empty _) n i
+
+/-- The transported closed cells are the images of the original closed cells. -/
+@[simp]
+lemma closedCell_cwComplex (n : ℕ) (i : letI := e.cwComplex; cell (univ : Set Y) n) :
+    letI := e.cwComplex
+    closedCell (C := (univ : Set Y)) n i = e '' closedCell n (e.cwComplexCellEquiv n i) :=
+  e.isClosedEmbedding.closedCell_relCWComplex (image_univ_of_surjective e.surjective)
+    (image_empty _) n i
+
+/-- The transported cell frontiers are the images of the original cell frontiers. -/
+@[simp]
+lemma cellFrontier_cwComplex (n : ℕ) (i : letI := e.cwComplex; cell (univ : Set Y) n) :
+    letI := e.cwComplex
+    cellFrontier (C := (univ : Set Y)) n i = e '' cellFrontier n (e.cwComplexCellEquiv n i) :=
+  e.isClosedEmbedding.cellFrontier_relCWComplex (image_univ_of_surjective e.surjective)
+    (image_empty _) n i
+
+/-- The inverse characteristic map at `e x` gives the original coordinates at `x`. -/
+@[simp]
+lemma map_cwComplex_symm_apply (n : ℕ) (i : letI := e.cwComplex; cell (univ : Set Y) n) (x : X) :
+    letI := e.cwComplex
+    (map (C := (univ : Set Y)) n i).symm (e x) = (map n (e.cwComplexCellEquiv n i)).symm x :=
+  e.isClosedEmbedding.map_relCWComplex_symm_apply (image_univ_of_surjective e.surjective)
+    (image_empty _) n i x
+
+/-- Transport along a homeomorphism preserves finite type. -/
+lemma finiteType_cwComplex [RelCWComplex.FiniteType (univ : Set X)] :
+    letI := e.cwComplex
+    RelCWComplex.FiniteType (univ : Set Y) :=
+  e.isClosedEmbedding.finiteType_relCWComplex (image_univ_of_surjective e.surjective)
+    (image_empty _)
+
+/-- Transport along a homeomorphism preserves finite-dimensionality. -/
+lemma finiteDimensional_cwComplex [RelCWComplex.FiniteDimensional (univ : Set X)] :
+    letI := e.cwComplex
+    RelCWComplex.FiniteDimensional (univ : Set Y) :=
+  e.isClosedEmbedding.finiteDimensional_relCWComplex (image_univ_of_surjective e.surjective)
+    (image_empty _)
+
 /-- Transport along a homeomorphism preserves finiteness of the CW structure. -/
 lemma finite_cwComplex [RelCWComplex.Finite (univ : Set X)] :
     letI := e.cwComplex
@@ -415,6 +463,7 @@ lemma finite_cwComplex [RelCWComplex.Finite (univ : Set X)] :
   e.isClosedEmbedding.finite_relCWComplex (image_univ_of_surjective e.surjective) (image_empty _)
 
 /-- The skeleta of a transported CW structure are the images of the original skeleta. -/
+@[simp]
 lemma coe_skeletonLT_cwComplex [T2Space X] [T2Space Y] (n : ℕ∞) :
     letI := e.cwComplex
     (skeletonLT (univ : Set Y) n : Set Y) = e '' (skeletonLT (univ : Set X) n : Set X) :=
