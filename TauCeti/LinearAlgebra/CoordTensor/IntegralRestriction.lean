@@ -52,6 +52,8 @@ prices are monotone.
 * `TauCeti.CoordTensor.entrySize_mul`, `TauCeti.CoordTensor.entrySize_smul`,
   `TauCeti.CoordTensor.entrySize_pad`, `TauCeti.CoordTensor.IsIntegralRestriction.entrySize_le`:
   the laws of a flexible price for the entry size.
+* `TauCeti.CoordTensor.entrySize_eq_zero_of_forall_abv_le_one`: a tensor whose coordinates all
+  have absolute value at most `1`, with equality at one of them, has entry size `0`.
 * `TauCeti.CoordTensor.entrySize_add`: with at least one party, the entry size of a direct sum is
   the maximum of the entry sizes.
 
@@ -245,12 +247,23 @@ theorem entrySize_le_iff {b : WithBot ℝ} :
   · obtain ⟨x, hx, -, hxs⟩ := exists_entrySize_eq (v := v) hT
     exact hxs ▸ h x hx
 
+omit [Finite ι] in
+/-- A tensor whose coordinates all have absolute value at most `1`, with equality at one of them,
+has entry size `0`. -/
+theorem entrySize_eq_zero_of_forall_abv_le_one {x₀ : ∀ p, Fin (T.dim p)}
+    (hx₀ : v (T.coeff x₀) = 1) (h : ∀ x, v (T.coeff x) ≤ 1) : T.entrySize v = 0 := by
+  have : Nonempty (∀ p, Fin (T.dim p)) := ⟨x₀⟩
+  have hsup : ⨆ x, v (T.coeff x) = 1 :=
+    le_antisymm (ciSup_le h) (le_ciSup_of_le ⟨1, Set.forall_mem_range.2 h⟩ x₀ hx₀.ge)
+  have hT : T.coeff x₀ ≠ 0 := v.ne_zero_iff.1 (hx₀ ▸ one_ne_zero)
+  rw [entrySize_of_coeff_ne_zero (Function.ne_iff.2 ⟨x₀, hT⟩), hsup, Real.logb_one,
+    WithBot.coe_zero]
+
+omit [Finite ι] in
 /-- The entry size of the unit tensor is `0`. -/
 @[simp]
-theorem entrySize_one [Nontrivial R] : (1 : CoordTensor R ι).entrySize v = 0 := by
-  obtain ⟨x, -, -, hx⟩ := exists_entrySize_eq (v := v) (T := (1 : CoordTensor R ι)) fun h => by
-    simpa using congrFun h fun _ => 0
-  simpa using hx
+theorem entrySize_one [Nontrivial R] : (1 : CoordTensor R ι).entrySize v = 0 :=
+  entrySize_eq_zero_of_forall_abv_le_one (x₀ := fun _ => 0) (by simp) (by simp)
 
 /-- The entry size is additive under the Kronecker product: the largest absolute value of an
 entry of `T * U` is the product of those of `T` and `U`. -/
@@ -351,11 +364,15 @@ theorem entrySize_pad {X : Type*} [DecidableEq X] {S S' : Finset X} (h : S ⊆ S
     simp only [coeff_pad]
     rw [(padEquiv h T).iSup_comp (g := fun y => v (T.coeff y))]
 
+omit [Finite ι] in
 /-- For the trivial absolute value, every nonzero tensor has entry size `0`. -/
 theorem entrySize_trivial [DecidablePred fun x : R => x = 0] [NoZeroDivisors R]
     (hT : T.coeff ≠ 0) : T.entrySize AbsoluteValue.trivial = 0 := by
-  obtain ⟨x, hx, -, hxs⟩ := exists_entrySize_eq (v := AbsoluteValue.trivial) hT
-  rw [hxs, AbsoluteValue.trivial_apply hx, Real.logb_one, WithBot.coe_zero]
+  obtain ⟨x₀, hx₀⟩ := Function.ne_iff.1 hT
+  refine entrySize_eq_zero_of_forall_abv_le_one (AbsoluteValue.trivial_apply hx₀) fun x => ?_
+  by_cases hx : T.coeff x = 0
+  · simp [hx]
+  · exact (AbsoluteValue.trivial_apply hx).le
 
 end EntrySize
 

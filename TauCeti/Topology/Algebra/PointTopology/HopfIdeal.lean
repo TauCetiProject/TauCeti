@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Basic
 public import TauCeti.Topology.Algebra.PointTopology.Basic
+import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 import TauCeti.Topology.Algebra.PointTopology.Group
 
 /-!
@@ -24,8 +25,7 @@ zero sets of the continuous evaluations at the elements of `I`.
   coordinate algebra agrees with the subspace topology on its image.
 * `TauCeti.PointTopology.quotientPointsSubgroupContinuousMulEquiv` identifies the topological
   group of points of the quotient with the subgroup of ambient points vanishing on the ideal.
-* `TauCeti.PointTopology.isClosed_quotientPointsSubgroup` and
-  `TauCeti.PointTopology.isClosedEmbedding_quotientPointsHom` give closedness over a T1 space.
+* `TauCeti.PointTopology.isClosed_quotientPointsSubgroup` gives closedness over a T1 space.
 -/
 
 public section
@@ -53,11 +53,13 @@ variable (H : _root_.CommHopfAlgCat.{u} R) (I : HopfIdeal R H)
 
 /-- The points of the quotient Hopf algebra identify as a topological group with the subgroup
 of ambient points vanishing on `I`. No separation axiom on `A` is needed. -/
-@[expose] noncomputable def quotientPointsSubgroupContinuousMulEquiv :
+noncomputable def quotientPointsSubgroupContinuousMulEquiv :
     WithConv (CommHopfAlgCat.quotient H I →ₐ[R] A) ≃ₜ*
       quotientPointsSubgroup H I (CommAlgCat.of R A) :=
-  ContinuousMulEquiv.mk' (isEmbedding_quotientPointsHom A H I).toHomeomorph
-    (map_mul (quotientPointsHom H I (CommAlgCat.of R A)).hom.rangeRestrict)
+  ContinuousMonoidHom.equivRangeOfIsEmbedding
+    ⟨(quotientPointsHom H I (CommAlgCat.of R A)).hom,
+      (isEmbedding_quotientPointsHom A H I).continuous⟩
+    (isEmbedding_quotientPointsHom A H I)
 
 -- Use both point formulas with `rw`. The simplifier's index misses them even on their own
 -- left-hand sides unless the ambient algebra and ideal are supplied explicitly.
@@ -66,7 +68,7 @@ theorem coe_quotientPointsSubgroupContinuousMulEquiv_apply
     (x : WithConv (CommHopfAlgCat.quotient H I →ₐ[R] A)) :
     (quotientPointsSubgroupContinuousMulEquiv A H I x : WithConv (H →ₐ[R] A)) =
       quotientPointsHom H I (CommAlgCat.of R A) x :=
-  rfl
+  congrArg Subtype.val (ContinuousMonoidHom.equivRangeOfIsEmbedding_apply _ _ x)
 
 /-- The inverse factors the ambient point through the quotient by `I`. -/
 theorem quotientPointsSubgroupContinuousMulEquiv_symm_apply
@@ -92,12 +94,5 @@ theorem isClosed_quotientPointsSubgroup (H : _root_.CommHopfAlgCat.{u} R) (I : H
   ext x
   simp only [SetLike.mem_coe, Set.mem_iInter, Set.mem_preimage, Set.mem_singleton_iff]
   exact mem_quotientPointsSubgroup_iff H I (CommAlgCat.of R A) x
-
-/-- Inclusion of the points cut out by a Hopf ideal is a closed embedding over a T1 space.
-In particular, a compact set of ambient points cuts out a compact set of quotient points. -/
-theorem isClosedEmbedding_quotientPointsHom (H : _root_.CommHopfAlgCat.{u} R)
-    (I : HopfIdeal R H) :
-    Topology.IsClosedEmbedding (quotientPointsHom H I (CommAlgCat.of R A)) :=
-  ⟨isEmbedding_quotientPointsHom A H I, isClosed_quotientPointsSubgroup A H I⟩
 
 end TauCeti.PointTopology
