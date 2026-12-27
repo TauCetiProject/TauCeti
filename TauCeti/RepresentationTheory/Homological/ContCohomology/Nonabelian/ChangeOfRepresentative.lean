@@ -114,7 +114,7 @@ theorem twistCongr_apply (h : mk c = mk d) (x : NonabelianH1 G (Twist c)) :
     twistCongr h x = (ofTwistEquiv d).symm (ofTwistEquiv c x) :=
   (rfl)
 
-/-- Both representatives give the same class after translation. -/
+/-- Translation sends `x` and `twistCongr h x` to the same class in `H¹(G, A)`. -/
 @[simp]
 theorem ofTwistEquiv_twistCongr (h : mk c = mk d) (x : NonabelianH1 G (Twist c)) :
     ofTwistEquiv d (twistCongr h x) = ofTwistEquiv c x := by

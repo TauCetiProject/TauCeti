@@ -49,12 +49,12 @@ theorem inclusion_swap : inclusion (swap 0 1) = swap 0 1 := by
   apply Equiv.ext
   intro i
   obtain ⟨j, rfl⟩ | rfl := Fin.eq_castSucc_or_eq_last i
-  · refine (Perm.viaEmbedding_apply (swap 0 1) Fin.castSuccEmb j).trans ?_
+  · rw [← Fin.castSuccEmb_apply j, Perm.viaEmbedding_apply]
     decide +revert
   · rw [Perm.viaEmbedding_apply_of_notMem _ _ _ (by simp)]
     decide
 
-/-- A coboundary for a trivial action cannot take a transposition as a value. -/
+/-- The inclusion `S₂ → S₃` gives a nonneutral class in `H¹(S₂, S₃)` for the trivial action. -/
 theorem mk_inclusion_ne_one : mk inclusion ≠ 1 := by
   rw [Ne, mk_eq_one_iff]
   rintro ⟨a, ha⟩
@@ -75,13 +75,13 @@ theorem gaugeEquiv_swap :
 
 /-- Changing the representative leaves the class above the original neutral element
 nonneutral in the new twist. -/
-theorem twistCongr_symm_one_ne_one (b : Perm (Fin 3)) :
+theorem twistCongr_ofTwistEquiv_symm_one_ne_one (b : Perm (Fin 3)) :
     twistCongr (mk_smul b inclusion).symm ((ofTwistEquiv inclusion).symm 1) ≠ 1 := by
   rw [Ne, twistCongr_eq_one_iff, Equiv.symm_apply_eq, ofTwistEquiv_one]
   exact mk_inclusion_ne_one.symm
 
 /-- Translating to the twist by the trivial cocycle fails to preserve the base point. -/
-theorem symm_apply_ofTwistEquiv_one_ne_one :
+theorem ofTwistEquiv_symm_apply_ofTwistEquiv_one_ne_one :
     (ofTwistEquiv (1 : Cocycle (Perm (Fin 2)) (Perm (Fin 3)))).symm
       (ofTwistEquiv inclusion 1) ≠ 1 := by
   rw [Ne, ofTwistEquiv_symm_apply_ofTwistEquiv_one_eq_one_iff, mk_one]
