@@ -131,8 +131,8 @@ theorem blowUp_normalBlowUp (h : IsNormalDomain I M x U) (r : ℝ) {s : ℝ} (hs
     (contMDiffOn_smul_riemannianLog h r) 0 hs, normalBlowUp]
   simp only [sub_zero, smul_smul, mul_inv_rev]
 
-/-- The normal blow-up at the scale `r > 0` is the dilation by `r` of the image of `V` under
-`log_x`. -/
+/-- The normal blow-up at the scale `r > 0` is the image of the push-forward of `V` under `log_x` by
+the dilation `w ↦ r⁻¹ • w` of `T_x M`. -/
 theorem normalBlowUp_eq_blowUp (h : IsNormalDomain I M x U) (hr : 0 < r) :
     normalBlowUp V x U r = Euclidean.blowUp (normalBlowUp V x U 1) 0 r := by
   rw [blowUp_normalBlowUp h 1 hr, one_mul]

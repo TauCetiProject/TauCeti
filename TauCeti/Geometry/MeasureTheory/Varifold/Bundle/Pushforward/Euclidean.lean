@@ -108,12 +108,14 @@ private theorem jacobian_fiberDeriv (p : grassmannBundle E (TangentSpace I : M �
   rfl
 
 /-- Subtracting a constant from `φ` does not change its Jacobian. -/
+@[simp]
 theorem euclideanJacobian_sub_const (a : F)
     (p : grassmannBundle E (TangentSpace I : M → Type _) k) :
     euclideanJacobian I (fun y ↦ φ y - a) p = euclideanJacobian I φ p := by
   simp only [jacobian_def, mvfderiv_sub_const]
 
 /-- Composing `φ` with the dilation by `c` multiplies its Jacobian along `k`-planes by `|c| ^ k`. -/
+@[simp]
 theorem euclideanJacobian_const_smul (c : ℝ)
     (p : grassmannBundle E (TangentSpace I : M → Type _) k) :
     euclideanJacobian I (fun y ↦ c • φ y) p = |c| ^ k * euclideanJacobian I φ p := by
