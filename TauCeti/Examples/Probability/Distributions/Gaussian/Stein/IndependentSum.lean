@@ -11,7 +11,7 @@ public import Mathlib.Probability.Distributions.Bernoulli
 public import Mathlib.Probability.Distributions.Pareto
 import Mathlib.Analysis.Real.Pi.Bounds
 import TauCeti.Analysis.SpecialFunctions.Gaussian.DecimalBounds
-import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.KantorovichRubinstein
+import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.Gaussian.Real
 import TauCeti.Probability.Distributions.PoissonBinomial.NormalApproximation
 import TauCeti.Probability.Distributions.Gaussian.Moments
 import TauCeti.Probability.Distributions.Pareto.Basic
@@ -158,32 +158,31 @@ instance : IsProbabilityMeasure sparsePareto := by
     ENNReal.toReal_add (by finiteness) (by finiteness)]
   norm_num [ENNReal.toReal_div, ENNReal.toReal_inv]
 
-/-- A continuous function integrable against the Pareto law and its reflection is integrable
-against `sparsePareto`. -/
-private theorem integrable_sparsePareto {f : ℝ → ℝ} (hc : Continuous f)
-    (hf : Integrable f (paretoMeasure 5 3))
+/-- A function integrable against the Pareto law and its reflection is integrable against
+`sparsePareto`. -/
+private theorem integrable_sparsePareto {f : ℝ → ℝ} (hf : Integrable f (paretoMeasure 5 3))
     (hf' : Integrable (fun x => f (-x)) (paretoMeasure 5 3)) :
     Integrable f sparsePareto := by
   have hneg : Integrable f ((paretoMeasure 5 3).map (-·)) :=
-    (integrable_map_measure hc.aestronglyMeasurable (by fun_prop)).2 hf'
+    (integrable_map_equiv (MeasurableEquiv.neg ℝ) f).2 hf'
   rw [sparsePareto_def]
   exact ((integrable_dirac (by simp)).smul_measure (by simp)).add_measure
     ((hf.add_measure hneg).smul_measure (by simp))
 
-/-- Integrals against `sparsePareto` of a continuous function `f` that is integrable against
-the Pareto law and its reflection. -/
-private theorem integral_sparsePareto {f : ℝ → ℝ} (hc : Continuous f)
-    (hf : Integrable f (paretoMeasure 5 3))
+/-- Integrals against `sparsePareto` of a function `f` that is integrable against the Pareto law
+and its reflection. -/
+private theorem integral_sparsePareto {f : ℝ → ℝ} (hf : Integrable f (paretoMeasure 5 3))
     (hf' : Integrable (fun x => f (-x)) (paretoMeasure 5 3)) :
     ∫ x, f x ∂sparsePareto =
       74 / 75 * f 0 + (∫ x, f x ∂paretoMeasure 5 3 + ∫ x, f (-x) ∂paretoMeasure 5 3) / 150 := by
   have hneg : Integrable f ((paretoMeasure 5 3).map (-·)) :=
-    (integrable_map_measure hc.aestronglyMeasurable (by fun_prop)).2 hf'
+    (integrable_map_equiv (MeasurableEquiv.neg ℝ) f).2 hf'
   rw [sparsePareto_def, integral_add_measure ((integrable_dirac (by simp)).smul_measure (by simp))
     ((hf.add_measure hneg).smul_measure (by simp)), integral_smul_measure, integral_smul_measure,
     integral_add_measure hf hneg, integral_dirac,
-    integral_map (by fun_prop) hc.aestronglyMeasurable]
-  simp only [ENNReal.toReal_div, ENNReal.toReal_inv, ENNReal.toReal_ofNat, smul_eq_mul]
+    show (-·) = ⇑(MeasurableEquiv.neg ℝ) from rfl, integral_map_equiv]
+  simp only [ENNReal.toReal_div, ENNReal.toReal_inv, ENNReal.toReal_ofNat, smul_eq_mul,
+    MeasurableEquiv.neg_apply]
   ring
 
 /-- The Pareto law of threshold `5` lives on `[5, ∞)`, where `|x| = x`. -/
@@ -198,7 +197,7 @@ private theorem integral_abs_paretoMeasure_five_three :
 theorem integral_id_sparsePareto : ∫ x, x ∂sparsePareto = 0 := by
   have hint : Integrable (fun x : ℝ => x) (paretoMeasure 5 3) :=
     (integrable_id_paretoMeasure_iff (by norm_num) (by norm_num)).2 (by norm_num)
-  rw [integral_sparsePareto (f := fun x => x) continuous_id hint hint.neg, integral_neg]
+  rw [integral_sparsePareto (f := fun x => x) hint hint.neg, integral_neg]
   simp
 
 /-- The Pareto law of threshold `5` and shape `3` has a finite second moment. -/
@@ -208,7 +207,7 @@ private theorem integrable_sq_paretoMeasure_five_three :
 
 /-- The second moment of `sparsePareto` is `1`. -/
 theorem integral_sq_sparsePareto : ∫ x, x ^ 2 ∂sparsePareto = 1 := by
-  rw [integral_sparsePareto (by fun_prop) integrable_sq_paretoMeasure_five_three
+  rw [integral_sparsePareto integrable_sq_paretoMeasure_five_three
     (by simpa using integrable_sq_paretoMeasure_five_three)]
   simp only [neg_sq]
   rw [integral_pow_paretoMeasure (n := 2) (by norm_num) (by norm_num)]
@@ -218,14 +217,14 @@ theorem integral_sq_sparsePareto : ∫ x, x ^ 2 ∂sparsePareto = 1 := by
 theorem integral_abs_sparsePareto : ∫ x, |x| ∂sparsePareto = 1 / 10 := by
   have hint : Integrable (fun x : ℝ => |x|) (paretoMeasure 5 3) :=
     ((integrable_id_paretoMeasure_iff (by norm_num) (by norm_num)).2 (by norm_num)).abs
-  rw [integral_sparsePareto continuous_abs hint (by simpa using hint)]
+  rw [integral_sparsePareto hint (by simpa using hint)]
   simp only [abs_neg, integral_abs_paretoMeasure_five_three]
   norm_num
 
 /-- The law `sparsePareto` has a finite second moment. -/
 theorem memLp_two_id_sparsePareto : MemLp id 2 sparsePareto :=
   (memLp_two_iff_integrable_sq aestronglyMeasurable_id).2 <|
-    integrable_sparsePareto (by fun_prop) integrable_sq_paretoMeasure_five_three
+    integrable_sparsePareto integrable_sq_paretoMeasure_five_three
       (by simpa using integrable_sq_paretoMeasure_five_three)
 
 /-- The third absolute moment of `sparsePareto` is infinite. -/
@@ -250,17 +249,8 @@ theorem not_memLp_three_id_sparsePareto : ¬ MemLp id 3 sparsePareto := fun h =>
 standard normal law, by weak duality with the `1`-Lipschitz function `|x|`. -/
 theorem ofReal_sub_le_wassersteinEDist_sparsePareto :
     ENNReal.ofReal (√(2 / π) - 1 / 10) ≤ wassersteinEDist 1 sparsePareto (gaussianReal 0 1) := by
-  have hlip : LipschitzWith 1 (fun x : ℝ => -|x|) := by
-    simp_rw [← Real.norm_eq_abs]
-    exact lipschitzWith_one_norm.neg
-  have hint : Integrable (fun x : ℝ => |x|) sparsePareto :=
-    (memLp_two_id_sparsePareto.integrable one_le_two).abs
-  have hd := ofReal_integral_sub_integral_le_wassersteinEDist_one hlip hint.neg
-    (integrable_abs_gaussianReal 0 1).neg
-  rw [integral_neg, integral_neg, integral_abs_sparsePareto,
-    show ∫ x, |x| ∂gaussianReal 0 1 = √(2 / π) by simpa using integral_abs_gaussianReal 1] at hd
-  convert hd using 2
-  ring
+  simpa [integral_abs_sparsePareto] using
+    ofReal_sqrt_sub_integral_abs_le_wassersteinEDist_gaussianReal sparsePareto 1
 
 omit [IsProbabilityMeasure P] in
 /-- **The third-moment hypothesis cannot be dropped.** Let `X` have law `sparsePareto`. It is
@@ -288,12 +278,14 @@ theorem not_wassersteinEDist_map_le_of_hasLaw_sparsePareto {X : Ω → ℝ}
     ofReal_sub_le_wassersteinEDist_sparsePareto <;>
   linarith [sqrt_two_div_pi_gt_d6]
 
+omit [IsProbabilityMeasure P] in
 /-- A variable `X` with law `sparsePareto`, as a family indexed by `Fin 1`, satisfies every
 hypothesis of `TauCeti.Probability.wassersteinEDist_map_sum_le` other than the finite third
 moment. -/
 example {X : Ω → ℝ} (hX : HasLaw X sparsePareto P) :
     iIndepFun (fun _ : Fin 1 => X) P ∧ (∀ _i : Fin 1, ∫ ω, X ω ∂P = 0) ∧
       ∑ _i : Fin 1, ∫ ω, X ω ^ 2 ∂P = 1 ∧ MemLp X 2 P ∧ ¬ MemLp X 3 P := by
+  have := hX.isProbabilityMeasure
   refine ⟨iIndepFun.of_subsingleton, fun _ => ?_, ?_, hX.memLp memLp_two_id_sparsePareto, ?_⟩
   · rw [hX.integral_eq, integral_id_sparsePareto]
   · rw [Finset.univ_unique, Finset.sum_singleton, ← Function.comp_def (f := fun x : ℝ => x ^ 2),
