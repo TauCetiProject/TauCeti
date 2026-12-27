@@ -241,9 +241,6 @@ theorem toWordModel_δ (A B : S.FreeMonoidal) : δ S.toWordModel A B = 𝟙 _ :=
   -- Normalizing a tensor concatenates its two boundary words, the word-model tensor.
   exact IsIso.inv_id
 
-private theorem FreeMonoidal.as_tensor {S : TensorSignature.{u, v}} (X Y : S.FreeMonoidal) :
-    (X ⊗ Y).as = X.as ⊗ Y.as := rfl
-
 /-- The formal expression underlying a right-associated tensor product is the right-associated
 tensor product of the underlying expressions. -/
 theorem FreeMonoidal.as_listTensor {S : TensorSignature.{u, v}} {A : Type*}
