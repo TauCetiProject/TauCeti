@@ -10,7 +10,6 @@ public import Mathlib.LinearAlgebra.FreeModule.Finite.Basic
 public import TauCeti.Algebra.Module.Generator
 import Mathlib.Algebra.Category.Grp.Zero
 import Mathlib.Algebra.Category.ModuleCat.Biproducts
-import Mathlib.LinearAlgebra.Dual.Lemmas
 import TauCeti.Algebra.Category.ModuleCat.End
 import TauCeti.Algebra.Category.ModuleCat.Generator
 import TauCeti.Algebra.Homology.Ext.Basic
