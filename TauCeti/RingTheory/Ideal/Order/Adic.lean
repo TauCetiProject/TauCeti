@@ -8,6 +8,8 @@ module
 public import Mathlib.Data.ENat.Lattice
 public import Mathlib.RingTheory.Ideal.Maps
 
+import TauCeti.Data.ENat.Lattice
+
 /-!
 # The order of an element with respect to an ideal
 
@@ -33,7 +35,7 @@ For the maximal ideal of a local ring, `ord_𝔪(x)` is the local order of the p
 * `Ideal.natCast_le_adicOrder_iff`: `n ≤ ord_I(x)` if and only if `x ∈ I ^ n`.
 * `Ideal.adicOrder_eq_top_iff`: `ord_I(x) = ∞` if and only if `x ∈ I ^ n` for every `n`.
 * `Ideal.adicOrder_add_le_adicOrder_mul`: `ord_I(x) + ord_I(y) ≤ ord_I(x * y)`.
-* `Ideal.min_le_adicOrder_add`: `min (ord_I(x)) (ord_I(y)) ≤ ord_I(x + y)`.
+* `Ideal.min_adicOrder_le_adicOrder_add`: `min (ord_I(x)) (ord_I(y)) ≤ ord_I(x + y)`.
 
 ## References
 
@@ -60,20 +62,20 @@ theorem adicOrder_def (x : R) : I.adicOrder x = ⨆ (n : ℕ) (_ : x ∈ I ^ n),
 
 /-- The `I`-adic order of `x` is at least `n` exactly when `x ∈ I ^ n`. -/
 @[simp]
-theorem natCast_le_adicOrder_iff (n : ℕ) : (n : ℕ∞) ≤ I.adicOrder x ↔ x ∈ I ^ n := by
-  refine ⟨fun h ↦ ?_, fun h ↦ le_iSup₂_of_le n h le_rfl⟩
-  cases n with
-  | zero => simp
-  | succ n =>
-    have hlt : (n : ℕ∞) < I.adicOrder x := by
-      simpa only [Nat.cast_add, Nat.cast_one, ENat.natCast_add_one_le_iff] using h
-    obtain ⟨k, hk⟩ := lt_iSup_iff.mp hlt
-    obtain ⟨hx, hk⟩ := lt_iSup_iff.mp hk
-    exact pow_le_pow_right (Nat.succ_le_of_lt (Nat.cast_lt.mp hk)) hx
+theorem natCast_le_adicOrder_iff (n : ℕ) : (n : ℕ∞) ≤ I.adicOrder x ↔ x ∈ I ^ n :=
+  Antitone.natCast_le_iSup_iff (fun _ _ h hx ↦ pow_le_pow_right h hx) (by simp)
 
 /-- The `I`-adic order of `x` is positive exactly when `x ∈ I`. -/
+@[simp]
 theorem one_le_adicOrder_iff : 1 ≤ I.adicOrder x ↔ x ∈ I := by
   simpa using natCast_le_adicOrder_iff I (x := x) 1
+
+/-- The numeral form of `Ideal.natCast_le_adicOrder_iff`: `n ≤ ord_I(x)` exactly when
+`x ∈ I ^ n`. -/
+@[simp]
+theorem ofNat_le_adicOrder_iff (n : ℕ) [n.AtLeastTwo] :
+    (ofNat(n) : ℕ∞) ≤ I.adicOrder x ↔ x ∈ I ^ (ofNat(n) : ℕ) :=
+  natCast_le_adicOrder_iff I n
 
 /-- The `I`-adic order of `x` vanishes exactly when `x ∉ I`. -/
 @[simp]
@@ -140,7 +142,7 @@ theorem nsmul_adicOrder_le_adicOrder_pow (x : R) (n : ℕ) :
     exact (add_le_add_left ih _).trans (adicOrder_add_le_adicOrder_mul I _ _)
 
 /-- The order of a sum is at least the smaller of the two orders. -/
-theorem min_le_adicOrder_add (x y : R) :
+theorem min_adicOrder_le_adicOrder_add (x y : R) :
     min (I.adicOrder x) (I.adicOrder y) ≤ I.adicOrder (x + y) :=
   ENat.forall_natCast_le_iff_le.mp fun n hn ↦ by
     rw [le_min_iff, natCast_le_adicOrder_iff, natCast_le_adicOrder_iff] at hn

@@ -47,9 +47,12 @@ lexicographically, take `t` and `x` of values `(1, 0)` and `(1, -1)`; then
 
 ## Main results
 
+* `Ideal.asymptoticSamuelFunction_le_iff`, `Ideal.lt_asymptoticSamuelFunction_iff`: bounds on
+  `v_I(x)` in terms of the ratios `ord_I(xⁿ) / n` with `n ≠ 0`.
 * `Ideal.tendsto_adicOrder_pow_div_asymptoticSamuelFunction`: `ord_I(xⁿ) / n → v_I(x)`.
 * `Ideal.asymptoticSamuelFunction_pow`: `v_I(xᵏ) = k · v_I(x)` for `k ≠ 0`.
-* `Ideal.add_le_asymptoticSamuelFunction_mul`: `v_I(x) + v_I(y) ≤ v_I(x * y)`.
+* `Ideal.asymptoticSamuelFunction_add_le_asymptoticSamuelFunction_mul`:
+  `v_I(x) + v_I(y) ≤ v_I(x * y)`.
 * `Ideal.mem_integralClosure_pow_of_natCast_lt_asymptoticSamuelFunction`: if `c < v_I(x)`, then
   `x ∈ (I ^ c)‾`.
 * `Ideal.natCast_le_asymptoticSamuelFunction_of_mem_integralClosure_pow`: if `x ∈ (I ^ c)‾`, then
@@ -89,8 +92,9 @@ theorem asymptoticSamuelFunction_def (x : R) :
 
 /-- Every element has asymptotic Samuel function `∞` with respect to the unit ideal. -/
 @[simp]
-theorem asymptoticSamuelFunction_top (x : R) : (⊤ : Ideal R).asymptoticSamuelFunction x = ⊤ :=
-  top_unique <| le_iSup_of_le 0 <| by simp
+theorem asymptoticSamuelFunction_top (x : R) : (⊤ : Ideal R).asymptoticSamuelFunction x = ⊤ := by
+  rw [asymptoticSamuelFunction_def]
+  exact top_unique <| le_iSup_of_le 0 <| by simp
 
 /-- Every ratio `ord_I(xⁿ) / n` is at most `v_I(x)`. For `n = 0` the ratio is `0 / 0 = 0` when
 `I` is proper, and `v_I(x) = ∞` when `I = R`. -/
@@ -109,13 +113,28 @@ theorem adicOrder_le_asymptoticSamuelFunction (x : R) :
     (I.adicOrder x : ℝ≥0∞) ≤ I.asymptoticSamuelFunction x := by
   simpa using adicOrder_pow_div_le_asymptoticSamuelFunction I x 1
 
+/-- The asymptotic Samuel function is at most `a` exactly when every ratio `ord_I(xⁿ) / n` with
+`n ≠ 0` is. -/
+theorem asymptoticSamuelFunction_le_iff {x : R} {a : ℝ≥0∞} :
+    I.asymptoticSamuelFunction x ≤ a ↔ ∀ n : ℕ, n ≠ 0 → (I.adicOrder (x ^ n) : ℝ≥0∞) / n ≤ a := by
+  refine ⟨fun h n _ ↦ (adicOrder_pow_div_le_asymptoticSamuelFunction I x n).trans h, fun h ↦ ?_⟩
+  rw [asymptoticSamuelFunction_def]
+  exact iSup_le fun n ↦ by simpa only [Nat.cast_succ] using h (n + 1) n.succ_ne_zero
+
+/-- The asymptotic Samuel function exceeds `a` exactly when some ratio `ord_I(xⁿ) / n` with
+`n ≠ 0` does. -/
+theorem lt_asymptoticSamuelFunction_iff {x : R} {a : ℝ≥0∞} :
+    a < I.asymptoticSamuelFunction x ↔ ∃ n : ℕ, n ≠ 0 ∧ a < (I.adicOrder (x ^ n) : ℝ≥0∞) / n := by
+  simpa only [not_le, not_forall, exists_prop] using (asymptoticSamuelFunction_le_iff I).not
+
 /-- The ratios `ord_I(xⁿ) / n` converge to `v_I(x)` (Lejeune-Jalabert–Teissier, Lemme 0.2.1;
 Huneke–Swanson, Lemma 6.9.2). This is Fekete's lemma for the superadditive sequence
 `n ↦ ord_I(xⁿ)`. -/
 theorem tendsto_adicOrder_pow_div_asymptoticSamuelFunction (x : R) :
     Tendsto (fun n : ℕ ↦ (I.adicOrder (x ^ n) : ℝ≥0∞) / n) atTop
-      (𝓝 (I.asymptoticSamuelFunction x)) :=
-  TauCeti.tendsto_div_ennreal_of_superadditive fun m n ↦ by
+      (𝓝 (I.asymptoticSamuelFunction x)) := by
+  rw [asymptoticSamuelFunction_def]
+  exact TauCeti.tendsto_div_ennreal_of_superadditive fun m n ↦ by
     rw [pow_add, ← ENat.toENNReal_add, ENat.toENNReal_le]
     exact adicOrder_add_le_adicOrder_mul I _ _
 
@@ -141,7 +160,9 @@ theorem asymptoticSamuelFunction_one (hI : I ≠ ⊤) : I.asymptoticSamuelFuncti
 @[gcongr]
 theorem asymptoticSamuelFunction_mono (h : I ≤ J) (x : R) :
     I.asymptoticSamuelFunction x ≤ J.asymptoticSamuelFunction x :=
-  iSup_mono fun _ ↦ ENNReal.div_le_div_right (ENat.toENNReal_le.2 (adicOrder_mono I h _)) _
+  (asymptoticSamuelFunction_le_iff I).2 fun n _ ↦
+    (ENNReal.div_le_div_right (ENat.toENNReal_le.2 (adicOrder_mono I h _)) _).trans
+      (adicOrder_pow_div_le_asymptoticSamuelFunction J x n)
 
 /-- The power law `v_I(xᵏ) = k · v_I(x)` for `k ≠ 0` (Lejeune-Jalabert–Teissier,
 Remarque 0.2.2). For `k = 0` it fails for `I = R` in a nonzero ring, where `v_R(1) = ∞`. -/
@@ -159,7 +180,7 @@ theorem asymptoticSamuelFunction_pow (x : R) {k : ℕ} (hk : k ≠ 0) :
     ENNReal.mul_div_mul_left _ _ (by exact_mod_cast hk) (ENNReal.natCast_ne_top k)]
 
 /-- The asymptotic Samuel function is superadditive: `v_I(x) + v_I(y) ≤ v_I(x * y)`. -/
-theorem add_le_asymptoticSamuelFunction_mul (x y : R) :
+theorem asymptoticSamuelFunction_add_le_asymptoticSamuelFunction_mul (x y : R) :
     I.asymptoticSamuelFunction x + I.asymptoticSamuelFunction y ≤
       I.asymptoticSamuelFunction (x * y) :=
   le_of_tendsto_of_tendsto' ((tendsto_adicOrder_pow_div_asymptoticSamuelFunction I x).add
@@ -178,13 +199,14 @@ variable {R : Type*} [CommRing R] (I : Ideal R) {x : R}
 `xⁿ ∈ (I ^ c) ^ n` with `n ≥ 1`. -/
 theorem mem_integralClosure_pow_of_natCast_lt_asymptoticSamuelFunction {c : ℕ}
     (h : (c : ℝ≥0∞) < I.asymptoticSamuelFunction x) : x ∈ (I ^ c).integralClosure := by
-  obtain ⟨n, hn⟩ := lt_iSup_iff.1 h
-  rw [ENNReal.lt_div_iff_mul_lt (Or.inr (ENNReal.natCast_ne_top c)) (Or.inl (by simp))] at hn
-  have hle : ((c * (n + 1) : ℕ) : ℕ∞) ≤ I.adicOrder (x ^ (n + 1)) := by
+  obtain ⟨n, hn0, hn⟩ := (lt_asymptoticSamuelFunction_iff I).1 h
+  rw [ENNReal.lt_div_iff_mul_lt (Or.inr (ENNReal.natCast_ne_top c))
+    (Or.inl (ENNReal.natCast_ne_top n))] at hn
+  have hle : ((c * n : ℕ) : ℕ∞) ≤ I.adicOrder (x ^ n) := by
     rw [← ENat.toENNReal_le]
     simpa using hn.le
   rw [natCast_le_adicOrder_iff, pow_mul] at hle
-  exact mem_integralClosure_of_pow_mem_pow n.succ_ne_zero hle
+  exact mem_integralClosure_of_pow_mem_pow hn0 hle
 
 /-- If `x ∈ (I ^ c)‾`, then `c ≤ v_I(x)` (Huneke–Swanson, Corollary 6.9.1, the direction valid
 over every commutative ring). -/
@@ -199,28 +221,21 @@ theorem natCast_le_asymptoticSamuelFunction_of_mem_integralClosure_pow {c : ℕ}
     rw [hn k] at h₁
     rw [pow_mul]
     exact mul_le_left h₁
-  by_contra hlt
-  rw [not_le] at hlt
-  obtain ⟨t, ht⟩ : ∃ t : NNReal, (t : ℝ≥0∞) = I.asymptoticSamuelFunction x :=
-    ⟨_, ENNReal.coe_toNNReal hlt.ne_top⟩
-  rw [← ht] at hlt
-  -- hence `c (k + 1) ≤ (n + k + 1) t` for every `k`, which forces `c ≤ t`
-  have hk (k : ℕ) : (c : ℝ) * (k + 1) ≤ (n + (k + 1)) * t := by
-    have h₁ : ((c * (k + 1) : ℕ) : ℝ≥0∞) ≤ t * (n + (k + 1) : ℕ) := by
-      refine (ENNReal.div_le_iff (by simp) (ENNReal.natCast_ne_top _)).1 ?_
-      rw [ht]
-      refine le_trans ?_ (adicOrder_pow_div_le_asymptoticSamuelFunction I x (n + (k + 1)))
-      refine ENNReal.div_le_div_right ?_ _
-      rw [← ENat.toENNReal_coe, ENat.toENNReal_le, natCast_le_adicOrder_iff]
-      exact hmem (k + 1)
-    have h₂ : ((c * (k + 1) : ℕ) : NNReal) ≤ t * (n + (k + 1) : ℕ) := by exact_mod_cast h₁
-    have h₃ : ((c * (k + 1) : ℕ) : ℝ) ≤ t * (n + (k + 1) : ℕ) := by exact_mod_cast h₂
-    push_cast at h₃
-    linarith
-  have hlt' : (t : ℝ) < c := by exact_mod_cast hlt
-  obtain ⟨k, hk'⟩ := exists_nat_gt ((n : ℝ) * t / (c - t))
-  rw [div_lt_iff₀ (sub_pos.2 hlt')] at hk'
-  nlinarith [hk k, t.coe_nonneg]
+  -- hence `c ≤ ord_I(x ^ (n + k)) / (n + k) + c n / (n + k)`, which tends to `v_I(x)`
+  have hnk : Tendsto (fun k : ℕ ↦ n + k) atTop atTop := 
+    (tendsto_add_atTop_nat n).congr fun k ↦ Nat.add_comm k n
+  have hlim := ((tendsto_adicOrder_pow_div_asymptoticSamuelFunction I x).comp hnk).add
+    (ENNReal.Tendsto.const_mul (ENNReal.tendsto_inv_nat_nhds_zero.comp hnk)
+      (Or.inr (ENNReal.natCast_ne_top (c * n))))
+  rw [mul_zero, add_zero] at hlim
+  refine ge_of_tendsto hlim ((eventually_ne_atTop 0).mono fun k hk ↦ ?_)
+  have hck := ENat.toENNReal_le.2 ((natCast_le_adicOrder_iff I (c * k)).2 (hmem k))
+  rw [Function.comp_apply, Function.comp_apply, ← div_eq_mul_inv, ← ENNReal.add_div,
+    ENNReal.le_div_iff_mul_le (Or.inl (by simp [hk])) (Or.inl (ENNReal.natCast_ne_top _))]
+  calc (c : ℝ≥0∞) * ((n + k : ℕ) : ℝ≥0∞) = ((c * k : ℕ) : ℕ∞) + ((c * n : ℕ) : ℝ≥0∞) := by
+        push_cast
+        ring
+    _ ≤ _ := by gcongr
 
 end CommRing
 
