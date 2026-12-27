@@ -11,6 +11,7 @@ import TauCeti.Examples.Probability.GaltonWatson.ConditionedOffspring
 import TauCeti.Examples.Probability.GaltonWatson.ConditionedTree
 import TauCeti.Examples.Probability.GaltonWatson.TiltedLaw
 import TauCeti.MeasureTheory.Measure.Dirac
+import TauCeti.Probability.ConditionalProbability
 import TauCeti.Probability.GaltonWatson.CriticalPGF
 import TauCeti.Probability.GaltonWatson.Extinction
 import TauCeti.Probability.GaltonWatson.Graft
@@ -49,9 +50,10 @@ least `n` vertices.
   Let `x` be a leaf of a finite tree `t`, and let `ℓ` be the number of vertices of `t` that do not
   extend `x`. By the grafting formula, the conditioned tree `T_n` agrees with `t` off the subtree at
   `x` with probability `P(T ∈ 𝕋(t, x)) P(|T| = n - ℓ) / P(|T| = n)`. When `P(T ∈ 𝕋(t, x)) ≠ 0`,
-  the span `d` divides `ℓ`, and the asymptotics `P(|T| = n) ∼ c n^(-3/2)` send the ratio to `1`. A
-  given finite tree has probability zero for large `n`, so the grafting criterion for convergence to
-  Kesten's tree applies. This proof does not use the limit of conditioned offspring numbers.
+  the span `d` divides `ℓ`, and the asymptotics `P(|T| = n) ∼ c n^(-3/2)`, as `n → ∞` along `n ≡ 1`
+  modulo `d`, send the ratio to `1` along these `n`. A given finite tree has probability zero for
+  large `n`, so the grafting criterion for convergence to Kesten's tree applies. This proof does not
+  use the limit of conditioned offspring numbers.
 
 ## References
 
@@ -274,26 +276,23 @@ private theorem tendsto_sizeConditionedLaw_range_graft_of_memLp (ν : Measure �
     Tendsto (fun k : ℕ ↦ ν.sizeConditionedLaw (ν.offspringSpan * k + 1) (Set.range (t.graft x)))
       atTop (𝓝 (bgwLaw ν (t.toLocallyFinite.graftSet x))) := by
   set d := ν.offspringSpan
-  rw [bgwLaw_graftSet, ← prod_map_degreesOffSubtree fun k ↦ ν {k}]
   set ℓ := (t.degreesOffSubtree x).length
   set p := ((t.degreesOffSubtree x).map fun k ↦ ν {k}).prod with hp_def
+  have hgraft : bgwLaw ν (t.toLocallyFinite.graftSet x) = p := by
+    rw [bgwLaw_graftSet, hp_def, prod_map_degreesOffSubtree]
+  rw [hgraft]
   by_cases hp : p = 0
   · -- Both the conditioned and the unconditioned probabilities vanish.
     rw [hp]
     refine tendsto_const_nhds.congr fun k ↦ ?_
-    obtain hn | hn := le_or_gt (d * k + 1) ℓ
-    · exact (sizeConditionedLaw_range_graft_of_le ν hx hn).symm
-    · obtain ⟨m, hm⟩ := Nat.exists_eq_add_of_lt hn
-      rw [hm, add_assoc, sizeConditionedLaw_range_graft_eq_bgwLaw_div ν hx, ← hp_def, hp,
-        zero_mul, ENNReal.zero_div]
+    rw [← cond_vertexCount_bgwLaw_graftSet]
+    exact (cond_absolutelyContinuous (hgraft.trans hp)).symm
   -- The degrees off the subtree are charged by `ν`, so they and their sum `ℓ` are multiples of `d`.
   obtain ⟨q, hq⟩ : d ∣ ℓ := by
     rw [show ℓ = (t.degreesOffSubtree x).sum from (sum_degreesOffSubtree hx).symm]
     exact List.dvd_sum fun k hk ↦ offspringSpan_dvd fun h ↦
       hp (List.prod_eq_zero (List.mem_map.2 ⟨k, hk, h⟩))
-  have hp_top : p ≠ ∞ := by
-    rw [hp_def, prod_map_degreesOffSubtree, ← bgwLaw_graftSet]
-    exact measure_ne_top _ _
+  have hp_top : p ≠ ∞ := hgraft ▸ measure_ne_top _ _
   refine (tendsto_add_atTop_iff_nat q).1 ?_
   have hlim := ENNReal.Tendsto.const_mul
     (tendsto_bgwLaw_vertexCount_div_of_memLp ν hcrit h1 hν q) (.inr hp_top)
@@ -330,14 +329,9 @@ example (ν : Measure ℕ) [IsProbabilityMeasure ν] (hcrit : ν.offspringMean =
   · -- A given finite tree has fewer vertices than the conditioned tree, eventually.
     refine tendsto_const_nhds.congr' ?_
     filter_upwards [hn.eventually_gt_atTop t.size] with j hj
-    have hdisj : {T : LocallyFiniteTree | T.vertexCount = (d * (j + J) + 1 : ℕ)} ∩
-        {t.toLocallyFinite} = ∅ :=
-      Set.inter_singleton_eq_empty.2 fun h ↦ hj.ne' (by
-        rw [Set.mem_ofPred_eq, vertexCount_toLocallyFinite, Nat.cast_inj] at h
-        exact h.symm)
-    have hS : MeasurableSet {T : LocallyFiniteTree | T.vertexCount = (d * (j + J) + 1 : ℕ)} :=
-      LocallyFiniteTree.measurable_vertexCount (measurableSet_singleton _)
-    rw [cond_apply hS, hdisj, measure_empty, mul_zero]
+    classical
+    rw [cond_apply_singleton, ite_eq_right]
+    simpa only [Set.mem_ofPred_eq, vertexCount_toLocallyFinite, Nat.cast_inj] using hj.ne
   · rw [hcrit, one_pow, div_one]
     simp only [cond_vertexCount_bgwLaw_graftSet]
     exact (tendsto_add_atTop_iff_nat J).2
