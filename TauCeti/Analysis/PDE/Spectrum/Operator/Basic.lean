@@ -16,10 +16,10 @@ import TauCeti.Analysis.PDE.DirichletProblem.Poincare
 # The Dirichlet realization of a divergence-form operator
 
 Let `L u = -∂ᵢ(aⁱʲ ∂ⱼu) + bⁱ ∂ᵢu + c u` be a divergence-form operator on an open set `Ω ⊆ ℝⁿ` whose
-energy form `a` is bounded and coercive on `H¹₀(Ω)`. This file realizes `L` with the Dirichlet
-boundary condition as an unbounded operator on `L²(Ω)`, the partial linear map
-`TauCeti.PDE.dirichletOperator`. Its domain consists of the `u ∈ H¹₀(Ω)` with `L u ∈ L²(Ω)` in the
-weak sense, and it sends `u` to `L u`: `(u, f)` lies on its graph exactly when
+energy density is essentially bounded and whose energy form `a` is coercive on `H¹₀(Ω)`. This file
+realizes `L` with the Dirichlet boundary condition as an unbounded operator on `L²(Ω)`, the partial
+linear map `TauCeti.PDE.dirichletOperator`. Its domain consists of the `u ∈ H¹₀(Ω)` with
+`L u ∈ L²(Ω)` in the weak sense, and it sends `u` to `L u`: `(u, f)` lies on its graph exactly when
 
 `a(u, v) = ∫_Ω f v` for every `v ∈ H¹₀(Ω)`,
 
@@ -46,9 +46,10 @@ operator theory follows from that of `S`
   principal coefficient, the realization is self-adjoint
   (`TauCeti.PDE.isSelfAdjoint_dirichletOperator`).
 
-For `-Δ` on a nonempty bounded open subset of `ℝ^{n+1}` this is the self-adjoint Dirichlet
-Laplacian with compact resolvent, whose spectrum is the nondecreasing sequence of Dirichlet
-eigenvalues `0 < λ₀ ≤ λ₁ ≤ ⋯ → ∞` and which is diagonal in an orthonormal basis of `L²(Ω)`
+For `-Δ` on a nonempty bounded open subset of `ℝ^{n+1}`, with Lebesgue measure, this is the
+self-adjoint Dirichlet Laplacian with compact resolvent, whose spectrum is the nondecreasing
+sequence of Dirichlet eigenvalues `0 < λ₀ ≤ λ₁ ≤ ⋯ → ∞` and which is diagonal in an orthonormal
+basis of `L²(Ω)`
 (`TauCeti.PDE.exists_isSelfAdjoint_dirichletOperator_laplacian`). In the generator convention
 `A = Δ`, the operator `A = -L` has spectrum `{-λₖ}`, and its resolvent at `λ` is `-R(-λ)`.
 
@@ -59,7 +60,8 @@ eigenvalues `0 < λ₀ ≤ λ₁ ≤ ⋯ → ∞` and which is diagonal in an or
   `TauCeti.PDE.isWeakSolutionDirichlet_dirichletOperator` and
   `TauCeti.PDE.dirichletOperator_apply_eq_of_isWeakSolutionDirichlet`.
 * `TauCeti.PDE.isSelfAdjoint_dirichletOperator`: self-adjointness for a symmetric energy form.
-* `TauCeti.PDE.spectrum_dirichletOperator`: the spectrum is the Dirichlet spectrum.
+* `TauCeti.PDE.spectrum_dirichletOperator`: on a bounded domain, the spectrum is the Dirichlet
+  spectrum.
 * `TauCeti.PDE.resolvent_dirichletOperator_apply`: the resolvent solves the shifted Dirichlet
   problem.
 * `TauCeti.PDE.mem_graph_dirichletOperator_laplacian_iff` and
@@ -100,11 +102,11 @@ variable {ι : Type*} [Fintype ι] {mu : Measure (EuclideanSpace ℝ ι)} [mu.Is
 
 /-! ### The realization -/
 
-/-- **The Dirichlet realization** of `L u = -∂ᵢ(aⁱʲ ∂ⱼu) + bⁱ ∂ᵢu + c u` on `L²(Ω)`, for an energy
-form that is coercive on `H¹₀(Ω)`. It is the inverse of the solution operator
-`S = TauCeti.PDE.dirichletSolutionOperator`, which is injective. Its domain consists of the
-values of the `u ∈ H¹₀(Ω)` with `L u ∈ L²(Ω)` weakly, and it sends such a `u` to `L u`: `(u, f)`
-lies on its graph exactly when `a(u, v) = ∫_Ω f v` for every `v ∈ H¹₀(Ω)`
+/-- **The Dirichlet realization** of `L u = -∂ᵢ(aⁱʲ ∂ⱼu) + bⁱ ∂ᵢu + c u` on `L²(Ω)`, for an
+essentially bounded energy density whose energy form is coercive on `H¹₀(Ω)`. It is the inverse of
+the solution operator `S = TauCeti.PDE.dirichletSolutionOperator`, which is injective. Its domain
+consists of the values of the `u ∈ H¹₀(Ω)` with `L u ∈ L²(Ω)` weakly, and it sends such a `u` to
+`L u`: `(u, f)` lies on its graph exactly when `a(u, v) = ∫_Ω f v` for every `v ∈ H¹₀(Ω)`
 (`TauCeti.PDE.mem_graph_dirichletOperator_iff`). -/
 def dirichletOperator
     (hcoeff : MemLp (fun x ↦ energyIntegrand (a x) (b x) (c x)) ⊤ (mu.restrict Omega))
@@ -291,7 +293,8 @@ theorem mem_spectrum_dirichletOperator_iff
       (dirichletSolutionOperator_injective hcoeff hcoercive)
       (isCompactOperator_dirichletSolutionOperator hcoeff hcoercive hOmega) hkappa
 
-/-- The spectrum of the Dirichlet realization, as a set: the Dirichlet eigenvalues. -/
+/-- On a bounded domain, the spectrum of the Dirichlet realization, as a set, is the set of
+Dirichlet eigenvalues. -/
 theorem spectrum_dirichletOperator
     (hcoeff : MemLp (fun x ↦ energyIntegrand (a x) (b x) (c x)) ⊤ (mu.restrict Omega))
     (hcoercive : IsCoercive (energyFormH1L0 hcoeff))
@@ -416,11 +419,11 @@ section Laplacian
 
 variable {n : ℕ} {Omega : Opens (EuclideanSpace ℝ (Fin (n + 1)))}
 
-/-- **The Dirichlet Laplacian.** On a nonempty bounded open set `Ω ⊆ ℝ^{n+1}`, the Dirichlet
-realization of `-Δ` on `L²(Ω)`, with domain `{u ∈ H¹₀(Ω) : Δu ∈ L²(Ω)}`, is self-adjoint with
-compact resolvent. Its spectrum is a nondecreasing sequence `0 < λ₀ ≤ λ₁ ≤ ⋯ → ∞`, repeated
-according to multiplicity, with an orthonormal basis `(eₖ)` of `L²(Ω)` in its domain such that
-`-Δ eₖ = λₖ eₖ`. -/
+/-- **The Dirichlet Laplacian.** On a nonempty bounded open set `Ω ⊆ ℝ^{n+1}`, with Lebesgue
+measure, the Dirichlet realization of `-Δ` on `L²(Ω)`, with domain
+`{u ∈ H¹₀(Ω) : Δu ∈ L²(Ω)}`, is self-adjoint with compact resolvent. Its spectrum is a nondecreasing
+sequence `0 < λ₀ ≤ λ₁ ≤ ⋯ → ∞`, repeated according to multiplicity, with an orthonormal basis `(eₖ)`
+of `L²(Ω)` in its domain such that `-Δ eₖ = λₖ eₖ`. -/
 theorem exists_isSelfAdjoint_dirichletOperator_laplacian
     (hOmega : IsBounded (Omega : Set (EuclideanSpace ℝ (Fin (n + 1)))))
     (hOmega_nonempty : (Omega : Set (EuclideanSpace ℝ (Fin (n + 1)))).Nonempty) :

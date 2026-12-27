@@ -353,6 +353,15 @@ theorem sectionChartSobolevToLpSection_injective {s : ℝ} (hs : 0 ≤ s) :
   (sectionChartSobolevSpaceZeroEquivLpSection μ he ψ t ρ hρ b hμ hψ hρψ).injective.comp
     (sectionChartSobolevInclusion_injective he ψ t ρ hρ b hs)
 
+/-- For `s ≥ 0`, the inclusion `H^s(M; E) → L²(E, μ)` has dense range, since its image
+contains the classes of all smooth sections. -/
+theorem denseRange_sectionChartSobolevToLpSection {s : ℝ} (hs : 0 ≤ s) :
+    DenseRange (sectionChartSobolevToLpSection μ he ψ t ρ hρ b hμ hψ hρψ hs) := by
+  refine DenseRange.of_comp (g := toSectionChartSobolevSpace he ψ t ρ hρ b s) ?_
+  simpa only [Function.comp_def, sectionChartSobolevToLpSection_toSectionChartSobolevSpace]
+    using ContMDiffSection.denseRange_toLp (I := 𝓘(ℝ, CoordinateSpace n)) (F := V) (E := E)
+      2 μ ENNReal.ofNat_ne_top
+
 /-- **The Sobolev spaces are nested in `L²`.** For `0 ≤ s ≤ u`, the image of `H^u(M; E)` in
 `L²(E, μ)` is contained in that of `H^s(M; E)`. -/
 theorem range_sectionChartSobolevToLpSection_subset {s u : ℝ} (hs : 0 ≤ s) (hsu : s ≤ u) :

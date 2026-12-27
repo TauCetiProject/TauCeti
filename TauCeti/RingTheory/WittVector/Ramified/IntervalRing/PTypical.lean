@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 public import TauCeti.RingTheory.WittVector.Ramified.IntervalRing.Basic
 public import TauCeti.RingTheory.WittVector.Ramified.GaussNorm.PTypical
 public import TauCeti.RingTheory.WittVector.IntervalRing.Basic
@@ -12,10 +13,15 @@ public import TauCeti.RingTheory.WittVector.IntervalRing.Basic
 /-!
 # Reciprocal radii on integral Witt vectors
 
-For a uniformizer p and residue cardinality p, `norm_algebraMap_intervalRing_mapBounded_bounds`
-compares the two interval norms on integral Witt vectors. The base is a valued field with
-perfect ring of integers, and the power-multiplicative seminorm restricts to its valuation
-on the integers. The exponents satisfy `0 < r ≤ s`, and the value of p is `0 < c < 1`.
+Write R for the ramified interval norm with exponents `0 < r ≤ s` and P for the p-typical
+interval norm at radii `c ^ r⁻¹` and `c ^ s⁻¹`, where `0 < c < 1` is the assigned value of p.
+For uniformizer p and residue cardinality p, assume that the power-multiplicative seminorm
+agrees with the valuation on its perfect ring of integers.
+
+On integral Witt vectors, `P(x) ^ s ≤ R(x) ≤ P(x) ^ r`. Thus the two norms detect the same
+families converging to zero along any filter. Applied to differences, this identifies the
+induced topologies on integral vectors before localization. The bounds use `P(x) ≤ 1`,
+which can fail after inverting p.
 
 ## References
 
@@ -78,14 +84,29 @@ theorem norm_algebraMap_intervalRing_mapBounded_bounds
     Real.rpow_le_rpow_of_exponent_ge' (NNReal.coe_nonneg _)
       (by exact_mod_cast WittVector.gaussValuation_le_one hv ha (ringEquivWittVector hq x))
       hr.le hrs
+  rw [Real.rpow_max (NNReal.coe_nonneg _) (NNReal.coe_nonneg _) hs.le,
+    Real.rpow_max (NNReal.coe_nonneg _) (NNReal.coe_nonneg _) hr.le]
+  exact ⟨max_le_max (hle _ h₁.2) le_rfl, max_le_max le_rfl (hle _ h₂.2)⟩
+
+open Filter Topology
+
+include hf hrs in
+/-- For integral Witt vectors, the ramified and p-typical interval norms tend to zero
+along the same filters at reciprocal radii. -/
+theorem tendsto_norm_algebraMap_intervalRing_mapBounded_zero_iff
+    {α : Type*} {l : Filter α} (x : α → RamifiedWittVector (p : O) B) :
+    Tendsto (fun a ↦ ‖algebraMap Wᵇ R (i (x a))‖) l (𝓝 0) ↔
+      Tendsto (fun a ↦ ‖algebraMap (_root_.WittVector p B) P (ringEquivWittVector hq (x a))‖)
+        l (𝓝 0) := by
+  have bounds (a : α) := norm_algebraMap_intervalRing_mapBounded_bounds
+    hq hv hpow hπ hB hf hc hr hs hrs hϖ hϖ' h₁ h₂ (x a)
   constructor
-  · rcases le_total (WittVector.gaussValuation p hv (c ^ r⁻¹) h₁.2 (ringEquivWittVector hq x))
-      (WittVector.gaussValuation p hv (c ^ s⁻¹) h₂.2 (ringEquivWittVector hq x)) with h | h
-    · rw [max_eq_right (NNReal.coe_le_coe.mpr h)]
-      exact le_max_right _ _
-    · rw [max_eq_left (NNReal.coe_le_coe.mpr h)]
-      exact (hle _ h₁.2).trans (le_max_left _ _)
-  · exact max_le (Real.rpow_le_rpow (NNReal.coe_nonneg _) (le_max_left _ _) hr.le)
-      ((hle _ h₂.2).trans (Real.rpow_le_rpow (NNReal.coe_nonneg _) (le_max_right _ _) hr.le))
+  · intro h
+    refine squeeze_zero (fun _ ↦ norm_nonneg _) ?_ (h.rpow_const_nhds_zero (inv_pos.mpr hs))
+    exact fun a ↦ (Real.le_rpow_inv_iff_of_pos (norm_nonneg _) (norm_nonneg _) hs).2
+      (bounds a).1
+  · intro h
+    exact squeeze_zero (fun _ ↦ norm_nonneg _) (fun a ↦ (bounds a).2)
+      (h.rpow_const_nhds_zero hr)
 
 end TauCeti.RamifiedWittVector
