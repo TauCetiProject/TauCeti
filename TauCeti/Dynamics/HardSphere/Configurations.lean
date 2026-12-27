@@ -139,6 +139,11 @@ theorem hardCoreSet_eq_univ_of_le_one (hN : N ≤ 1) :
   exact eq_univ_of_forall fun _ ↦ mem_hardCoreSet_iff.2 fun _ _ hij ↦
     (hij (Subsingleton.elim _ _)).elim
 
+/-- Spheres of diameter `ε ≤ 0` do not exclude each other. -/
+theorem hardCoreSet_eq_univ_of_nonpos (hε : ε ≤ 0) (N : ℕ) :
+    (hardCoreSet ε N : Set (Fin N → X × V)) = univ :=
+  eq_univ_of_forall fun _ ↦ mem_hardCoreSet_iff.2 fun _ _ _ ↦ hε.trans dist_nonneg
+
 /-- A configuration with at most one particle is also strictly separated. -/
 theorem openHardCoreSet_eq_univ_of_le_one (hN : N ≤ 1) :
     (openHardCoreSet ε N : Set (Fin N → X × V)) = univ := by
