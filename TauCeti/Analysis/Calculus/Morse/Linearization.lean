@@ -61,8 +61,10 @@ results that identify the operator as the derivative of the gradient and prove s
 * `TauCeti.hessianOperator_congr_of_eventuallyEq`: the operator depends only on the germ of the
   function at the point.
 * `TauCeti.hessianOperator_neg`: the Hessian operator of `-f` is the negative of that of `f`.
-* `TauCeti.hessianOperator_const_smul`, `ContDiffAt.hessianOperator_add` and
-  `TauCeti.hessianOperator_sum`: the Hessian operator is linear in the function.
+* `TauCeti.hessianOperator_const_smul`: the Hessian operator is homogeneous in the function, with
+  no regularity assumption.
+* `ContDiffAt.hessianOperator_add` and `TauCeti.hessianOperator_sum`: at a point where the
+  functions are `C²`, the Hessian operator of a sum is the sum of the Hessian operators.
 * `ContDiff.contDiff_hessianOperator`: the Hessian operator of a `C^{m+2}` function is `Cᵐ`.
 * `ContDiffAt.isSelfAdjoint_hessianOperator`: symmetry of the second derivative becomes
   self-adjointness of the Hessian operator.
