@@ -12,7 +12,6 @@ public import Mathlib.MeasureTheory.Function.AbsolutelyContinuous
 import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 import Mathlib.MeasureTheory.Integral.Prod
 import TauCeti.Analysis.Calculus.IteratedDeriv.Basic
-import TauCeti.Analysis.Calculus.Rademacher
 import TauCeti.Analysis.MellinTransform.Basic
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 import TauCeti.MeasureTheory.Measure.Haar.MultHaar
@@ -104,19 +103,6 @@ theorem mellin_smul_of_ae_hasDerivAt {f f' : ℝ → E} {s : ℂ}
       add_comm]
   · exact integrable_multHaar_iff.mp (integrable_multHaar_cpow_smul_iff.mpr hf)
 
-/-- A curve in a finite-dimensional space which is absolutely continuous on every compact
-subinterval of `(0, ∞)` is differentiable at almost every `x > 0`: it has locally bounded variation
-there. -/
-private theorem ae_differentiableAt_of_absolutelyContinuous [FiniteDimensional ℂ E] {f : ℝ → E}
-    (hac : ∀ a b : ℝ, 0 < a → a ≤ b → AbsolutelyContinuousOnInterval f a b) :
-    ∀ᵐ x, 0 < x → DifferentiableAt ℝ f x := by
-  have := FiniteDimensional.trans ℝ ℂ E
-  have hbv : LocallyBoundedVariationOn f (Ioi 0) := fun a b ha hb =>
-    (hac _ _ (lt_min ha hb) min_le_max).boundedVariationOn.mono fun x hx => by
-      rw [uIcc_of_le min_le_max]
-      exact Icc_subset_uIcc hx.2
-  exact hbv.ae_differentiableAt_of_mem isOpen_Ioi
-
 /-- **Mellin transform of `x f'(x)`** in finite dimension. If `f` is absolutely continuous on every
 compact subinterval of `(0, ∞)`, and the Mellin transforms of `f` and of `x f'(x)` converge
 absolutely at `s`, then `𝓜(x f')(s) = -s 𝓜f(s)`. -/
@@ -124,6 +110,7 @@ theorem mellin_smul_deriv_of_absolutelyContinuous [FiniteDimensional ℂ E] {f :
     (hf : MellinConvergent f s) (hf' : MellinConvergent (fun x => (x : ℂ) • deriv f x) s)
     (hac : ∀ a b : ℝ, 0 < a → a ≤ b → AbsolutelyContinuousOnInterval f a b) :
     mellin (fun x => (x : ℂ) • deriv f x) s = -s • mellin f s :=
+  have := FiniteDimensional.trans ℝ ℂ E
   mellin_smul_of_ae_hasDerivAt hf hf' hac <|
     (ae_differentiableAt_of_absolutelyContinuous hac).mono fun _ hx hx₀ => (hx hx₀).hasDerivAt
 
@@ -158,6 +145,7 @@ theorem mellin_deriv_of_absolutelyContinuous [FiniteDimensional ℂ E] {f : ℝ 
     (hf : MellinConvergent f (s - 1)) (hf' : MellinConvergent (deriv f) s)
     (hac : ∀ a b : ℝ, 0 < a → a ≤ b → AbsolutelyContinuousOnInterval f a b) :
     mellin (deriv f) s = -(s - 1) • mellin f (s - 1) :=
+  have := FiniteDimensional.trans ℝ ℂ E
   mellin_of_ae_hasDerivAt hf hf' hac <|
     (ae_differentiableAt_of_absolutelyContinuous hac).mono fun _ hx hx₀ => (hx hx₀).hasDerivAt
 
@@ -226,6 +214,7 @@ theorem mellin_iteratedDeriv_smul [FiniteDimensional ℂ E] {f : ℝ → E} {n :
     (hconv : ∀ k ≤ n, MellinConvergent (iteratedDeriv k f) (s - n + k)) :
     mellin (iteratedDeriv n f) s =
       ((-1) ^ n * ∏ j ∈ Finset.range n, (s - (j + 1))) • mellin f (s - n) :=
+  have := FiniteDimensional.trans ℝ ℂ E
   mellin_iteratedDeriv_smul_of_ae_differentiableAt hf hac
     (ae_differentiableAt_of_absolutelyContinuous hac) hconv
 

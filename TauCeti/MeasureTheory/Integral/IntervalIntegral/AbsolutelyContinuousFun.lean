@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.AbsolutelyContinuousFun
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
+import TauCeti.Analysis.Calculus.Rademacher
 import TauCeti.Analysis.SpecialFunctions.NonIntegrable
 import TauCeti.MeasureTheory.Integral.IntegrableOn
 import TauCeti.MeasureTheory.Function.AbsolutelyContinuous.Comp
@@ -59,6 +60,8 @@ where this derivative always exists, for the canonical one.
   `TauCeti.eNorm_le_lintegral_Ioc_deriv_of_tendsto_nhdsGT` and
   `TauCeti.eNorm_le_lintegral_Ici_deriv_of_tendsto_atTop` are its limits for a curve tending to
   `0` at the left end of `(c, x]` or at `∞`.
+* `TauCeti.ae_differentiableAt_of_absolutelyContinuous`: a finite-dimensional curve absolutely
+  continuous on every compact subinterval of `(0, ∞)` is differentiable almost everywhere there.
 * `TauCeti.integral_Ioi_eq_zero_of_integrableOn_inv_smul`: if `g` is absolutely continuous on every
   compact subinterval of `(0, ∞)`, with derivative `g' x` at almost every `x > 0`, and `x⁻¹ • g x`
   is integrable on `(0, ∞)`, then `∫ x in Ioi 0, g' x = 0` (by convention if `g'` is not
@@ -320,6 +323,18 @@ namespace TauCeti
 open Filter Topology
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+
+/-- A curve in a finite-dimensional space which is absolutely continuous on every compact
+subinterval of `(0, ∞)` is differentiable at almost every `x > 0`: it has locally bounded variation
+there. -/
+theorem ae_differentiableAt_of_absolutelyContinuous [FiniteDimensional ℝ E] {f : ℝ → E}
+    (hac : ∀ a b : ℝ, 0 < a → a ≤ b → AbsolutelyContinuousOnInterval f a b) :
+    ∀ᵐ x, 0 < x → DifferentiableAt ℝ f x := by
+  have hbv : LocallyBoundedVariationOn f (Ioi 0) := fun a b ha hb =>
+    (hac _ _ (lt_min ha hb) min_le_max).boundedVariationOn.mono fun x hx => by
+      rw [uIcc_of_le min_le_max]
+      exact Icc_subset_uIcc hx.2
+  exact hbv.ae_differentiableAt_of_mem isOpen_Ioi
 
 /-- If `g` is absolutely continuous on the compact subintervals of `(0, ∞)`, with derivative `g' x`
 at almost every `x > 0`, and `x⁻¹ • g x` is integrable on `(0, ∞)`, then the integral of `g'` over
