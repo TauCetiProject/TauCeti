@@ -18,7 +18,6 @@ public import TauCeti.CategoryTheory.Limits.Preserves.Shapes.Biproducts
 import Mathlib.RingTheory.Localization.Finiteness
 import TauCeti.AlgebraicGeometry.Modules.Pullback.BaseChange
 import TauCeti.AlgebraicGeometry.Modules.Pullback.Flat
-import TauCeti.AlgebraicGeometry.Scheme.LocalSpectrum
 import TauCeti.AlgebraicGeometry.Modules.Sheaf
 import TauCeti.RingTheory.TensorProduct.IsBaseChange
 
@@ -76,6 +75,11 @@ pull back along `Spec k(X) ⟶ X` and take global sections, yielding a finite-di
 def genericFiber :
     FiniteLocallyFreeSheaf X ⥤ (finiteProjectiveModules X.functionField).FullSubcategory :=
   pullback (X.fromSpecStalk (genericPoint X)) ⋙ (finiteProjectiveEquiv X.functionField).inverse
+
+/-- The factorization of the generic fiber through pullback to the generic point. -/
+theorem genericFiber_def :
+    genericFiber X = pullback (X.fromSpecStalk (genericPoint X)) ⋙
+      (finiteProjectiveEquiv X.functionField).inverse := (rfl)
 
 /-- The generic fiber preserves addition of bundle maps. -/
 instance genericFiber_additive : (genericFiber X).Additive := by
