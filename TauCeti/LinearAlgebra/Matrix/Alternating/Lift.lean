@@ -12,9 +12,11 @@ import Mathlib.RingTheory.Ideal.Quotient.Nilpotent
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.NoncommRing
 import TauCeti.Algebra.Ring.SquareZero
+import TauCeti.LinearAlgebra.Matrix.Congruence
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Lift
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Scalar
 import TauCeti.LinearAlgebra.Matrix.IdealEntries
+import TauCeti.RingTheory.Ideal.Operations
 
 /-!
 # Lifting matrices which preserve a quadratic form
@@ -68,13 +70,6 @@ variable [DecidableEq ι] {I : Ideal A}
 
 /-! ### Square-zero lifting -/
 
-omit [Fintype ι] [DecidableEq ι] in
-/-- A product of two elements of a square-zero ideal is zero. -/
-private theorem scalar_mul_eq_zero_of_sq (hI : I ^ 2 = ⊥) {x y : A} (hx : x ∈ I) (hy : y ∈ I) :
-    x * y = 0 := by
-  rw [← Ideal.mem_bot, ← hI, sq]
-  exact Ideal.mul_mem_mul hx hy
-
 /-- The computation behind the lifting: if `C` has the quadratic form of `(M + Mᵀ) E + c M`, with
 all entries in a square-zero ideal, then `(1 + E)ᵀ M (1 + E)` has the quadratic form of
 `(1 - c) (M + C)`. -/
@@ -85,7 +80,7 @@ private theorem isAltMod_one_add_transpose_mul_mul (hI : I ^ 2 = ⊥) {M E C : M
   have hEME : Eᵀ * (M * E) = 0 :=
     mul_eq_zero_of_mul_eq_bot (sq I ▸ hI) (fun i j ↦ hE j i) (mul_apply_mem_left hE M)
   have hcC : c • C = 0 := Matrix.ext fun i j ↦
-    scalar_mul_eq_zero_of_sq hI hc (hC i j)
+    Ideal.mul_eq_zero_of_mul_eq_bot (sq I ▸ hI) hc (hC i j)
   have e : (1 + E)ᵀ * M * (1 + E) - (1 - c) • (M + (C + (Z - Zᵀ))) =
       -(C - ((M + Mᵀ) * E + c • M)) - (Z - Zᵀ) - (Mᵀ * E - (Mᵀ * E)ᵀ) + c • (Z - Zᵀ) := by
     have hx : (1 + E)ᵀ * M * (1 + E) = M + (Mᵀ * E)ᵀ + M * E + Eᵀ * (M * E) := by
@@ -125,10 +120,10 @@ theorem exists_map_eq_and_isAltMod_sub_smul_of_forall_exists (hI : I ^ 2 = ⊥) 
       rw [← isAltMod_bot_map_mk_iff]
       simpa [Matrix.map_sub _ (map_sub _), Matrix.map_mul, transpose_map] using hg
     have h' := (h.transpose_mul_mul H).neg
-    have e : Hᵀ * (G.valᵀ * M * G.val - M) * H = M - Hᵀ * M * H := by
-      calc _ = (Hᵀ * G.valᵀ) * M * (G.val * H) - Hᵀ * M * H := by noncomm_ring
-        _ = _ := by rw [hGHt, hGH, Matrix.one_mul, Matrix.mul_one]
-    rwa [e, neg_sub] at h'
+    have e : Hᵀ * (G.valᵀ * M * G.val) * H = M := by
+      simpa only [transpose_transpose] using
+        mul_mul_mul_transpose_mul_transpose_of_mul_eq_one hGHt M
+    rwa [Matrix.mul_sub, Matrix.sub_mul, e, neg_sub] at h'
   obtain ⟨C, Z, hC, hZ⟩ := hN.exists_eq_add_sub_transpose
   obtain ⟨E, c, hE, hc, hCE⟩ := hM C hC
   have hEE : E * E = 0 := mul_eq_zero_of_mul_eq_bot (sq I ▸ hI) hE hE
@@ -146,8 +141,8 @@ theorem exists_map_eq_and_isAltMod_sub_smul_of_forall_exists (hI : I ^ 2 = ⊥) 
   have e : G.valᵀ * ((1 + E)ᵀ * M * (1 + E) - (1 - c) • (Hᵀ * M * H)) * G.val =
       (U * G).valᵀ * M * (U * G).val - (1 - c) • M := by
     have h1 : G.valᵀ * (Hᵀ * M * H) * G.val = M := by
-      calc _ = (G.valᵀ * Hᵀ) * M * (H * G.val) := by noncomm_ring
-        _ = M := by rw [hHGt, hHG, Matrix.one_mul, Matrix.mul_one]
+      simpa only [transpose_transpose] using
+        mul_mul_mul_transpose_mul_transpose_of_mul_eq_one hHGt M
     rw [Matrix.mul_sub, Matrix.sub_mul, Matrix.mul_smul, Matrix.smul_mul, h1, Units.val_mul,
       transpose_mul]
     simp only [U, Matrix.mul_assoc]
@@ -196,19 +191,21 @@ theorem exists_map_eq_and_isAltMod_and_det_eq_one (hI : I ^ 2 = ⊥) {M : Matrix
   obtain ⟨G, c, rfl, hc, h⟩ :=
     exists_map_eq_and_isAltMod_sub_smul_of_forall_exists hI M le_rfl hM g hg
   have hmul {x y : A} (hx : x ∈ I) (hy : y ∈ I) : x * y = 0 :=
-    scalar_mul_eq_zero_of_sq hI hx hy
+    Ideal.mul_eq_zero_of_mul_eq_bot (sq I ▸ hI) hx hy
   obtain ⟨k, hk⟩ := hι
   -- `δ = det G - 1` lies in `I`.
   obtain ⟨δ, hδ⟩ : ∃ δ, G.val.det = 1 + δ := ⟨_, (add_sub_cancel _ _).symm⟩
   have hδI : δ ∈ I := by
-    rw [← Ideal.Quotient.eq_zero_iff_mem, eq_sub_of_add_eq' hδ.symm, map_sub, map_one, sub_eq_zero,
-      ← hg1, RingHom.map_det, RingHom.mapMatrix_apply, val_map_apply]
+    have hG : Ideal.Quotient.mk I G.val.det = 1 := (RingHom.map_det _ _).trans hg1
+    rw [hδ, map_add, _root_.map_one, add_eq_left] at hG
+    exact Ideal.Quotient.eq_zero_iff_mem.mp hG
+  -- The powers of `1 - x` for `x` in `I`.
+  have hpow {x : A} (hx : x ∈ I) : (1 - x) ^ (2 * k + 1) = 1 - (2 * k + 1) * x := by
+    simpa using TauCeti.one_sub_pow_of_sq_eq_zero ((sq x).trans (hmul hx hx)) (2 * k + 1)
   -- Compare half-determinants.
   have hdet : 2 * δ + (2 * k + 1) * c = 0 := by
     have h1 := halfDet_eq_of_isAltMod_bot h
-    rw [halfDet_transpose_mul_mul, halfDet_smul, hd.mul_left_inj, hδ, sq, hk, sub_eq_add_neg,
-      TauCeti.one_add_pow_of_sq_eq_zero (by rw [neg_sq, sq, hmul hc hc]), nsmul_eq_mul] at h1
-    push_cast at h1
+    rw [halfDet_transpose_mul_mul, halfDet_smul, hd.mul_left_inj, hδ, hk, hpow hc] at h1
     linear_combination h1 - hmul hδI hδI
   set w := δ + k * c
   have hwI : w ∈ I := add_mem hδI (I.mul_mem_left _ hc)
@@ -223,9 +220,7 @@ theorem exists_map_eq_and_isAltMod_and_det_eq_one (hI : I ^ 2 = ⊥) {M : Matrix
     rw [smul_sub, smul_smul, hcw, show (1 - w) * (1 - w) * (1 + 2 * w) = 1 by
       linear_combination (2 * w - 3) * hww, one_smul] at h1
     rwa [hval, transpose_smul, Matrix.smul_mul, Matrix.smul_mul, Matrix.mul_smul, smul_smul]
-  · rw [hval, det_smul, hδ, hk, sub_eq_add_neg,
-      TauCeti.one_add_pow_of_sq_eq_zero (by rw [neg_sq, sq, hww]), nsmul_eq_mul]
-    push_cast
+  · rw [hval, det_smul, hδ, hk, hpow hwI]
     linear_combination (-(k : A)) * hdet - (2 * k + 1) * hmul hwI hδI
 
 end GeneralLinearGroup

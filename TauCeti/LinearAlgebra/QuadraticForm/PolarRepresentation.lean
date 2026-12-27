@@ -9,6 +9,7 @@ public import TauCeti.LinearAlgebra.Matrix.Alternating.ModIdeal
 public import TauCeti.LinearAlgebra.QuadraticForm.HalfDiscriminant
 public import TauCeti.LinearAlgebra.QuadraticForm.Matrix
 import Mathlib.LinearAlgebra.TensorProduct.Pi
+import TauCeti.LinearAlgebra.Matrix.Congruence
 import TauCeti.LinearAlgebra.QuadraticForm.FppfNormalForm
 import TauCeti.LinearAlgebra.TensorProduct.Range
 
@@ -87,8 +88,8 @@ private theorem IsRepresenting.of_congr {M M' : Matrix ι ι A} (hM' : IsReprese
       W.valᵀ * (Vᵀ * C * V - ((M' + M'ᵀ) * E + c • M')) * W.val +
         c • (W.valᵀ * M' * W.val - M) := by
     have h1 : W.valᵀ * (Vᵀ * C * V) * W.val = C := by
-      calc _ = (W.valᵀ * Vᵀ) * C * (V * W.val) := by simp only [Matrix.mul_assoc]
-        _ = C := by rw [hVWt, hVW, Matrix.one_mul, Matrix.mul_one]
+      simpa only [transpose_transpose] using
+        mul_mul_mul_transpose_mul_transpose_of_mul_eq_one hVWt C
     have h2 : (M + Mᵀ) * (V * E * W.val) = W.valᵀ * ((M' + M'ᵀ) * E) * W.val := by
       calc _ = W.valᵀ * (M' + M'ᵀ) * (W.val * V) * E * W.val := by
             rw [← hW.transpose_mul_add_transpose_mul]
@@ -120,18 +121,13 @@ private theorem isRepresenting_splitForm :
     rw [Matrix.mul_apply, Finset.sum_eq_single k.rev (fun j _ hj ↦ by simp [hj]) (by simp)]
     have hk : k.rev = m ↔ k = m := by
       rw [← hrev, ← hrev, Fin.rev_rev, eq_comm]
-    have hk' : k.rev = k.rev.rev ↔ k = m := (hrev _).trans hk
-    rw [LinearMap.BilinForm.toMatrix_apply, QuadraticMap.polarBilin_apply_apply,
-      Pi.basisFun_apply, Pi.basisFun_apply, polar_splitForm_single, of_apply, Matrix.sub_apply,
-      Matrix.one_apply, single_apply]
+    simp only [LinearMap.BilinForm.toMatrix_apply, QuadraticMap.polarBilin_apply_apply,
+      Pi.basisFun_apply, polar_splitForm_single, of_apply, Matrix.sub_apply, Matrix.one_apply,
+      single_apply, hrev, hk]
     by_cases h : k = m
-    · rw [h]
-      have hm : m.rev = m := ((hrev m).mpr rfl).symm
-      by_cases hi : i = m
-      · simp [hi, hm]
-      · simp [hi, Ne.symm hi, hm]
-    · rw [ite_eq_right (hk'.not.mpr h), ite_eq_left ⟨rfl, hk.not.mpr h⟩, Fin.rev_rev]
-      simp [Ne.symm h, Pi.single_apply, eq_comm]
+    · have hm : m.rev = m := ((hrev m).mpr rfl).symm
+      simp [h, hm, @eq_comm _ m i]
+    · simp [h, hk, Ne.symm h, Pi.single_apply, @eq_comm _ k i]
   · rw [coefficientMatrix_apply, ite_eq_left rfl, Pi.basisFun_apply, splitForm_single,
       ite_eq_left ((hrev m).mpr rfl), one_mul]
 
@@ -140,44 +136,6 @@ end Split
 section Descent
 
 variable {ι R : Type*} [CommRing R]
-
-/-- The coefficients of the quadratic form of a matrix `N`: the entries `N i i` and the sums
-`N i j + N j i` for `i ≠ j`. -/
-private def formCoeff [DecidableEq ι] : Matrix ι ι R →ₗ[R] ι × ι → R where
-  toFun N p := if p.1 = p.2 then N p.1 p.1 else N p.1 p.2 + N p.2 p.1
-  map_add' N N' := by
-    ext p
-    simp only [Matrix.add_apply, Pi.add_apply]
-    split_ifs <;> ring
-  map_smul' c N := by
-    ext p
-    simp only [Matrix.smul_apply, Pi.smul_apply, RingHom.id_apply, smul_eq_mul]
-    split_ifs <;> ring
-
-section
-
-variable [DecidableEq ι]
-
-private theorem formCoeff_apply (N : Matrix ι ι R) (p : ι × ι) :
-    formCoeff N p = if p.1 = p.2 then N p.1 p.1 else N p.1 p.2 + N p.2 p.1 :=
-  rfl
-
-private theorem formCoeff_eq_zero_iff {N : Matrix ι ι R} : formCoeff N = 0 ↔ IsAltMod ⊥ N := by
-  simp only [isAltMod_iff, Ideal.mem_bot, funext_iff, Prod.forall, formCoeff_apply, Pi.zero_apply]
-  refine ⟨fun h ↦ ⟨fun i ↦ by simpa using h i i, fun i j ↦ ?_⟩, fun h i j ↦ ?_⟩
-  · by_cases hij : i = j
-    · subst hij
-      simp [show N i i = 0 by simpa using h i i]
-    · simpa [hij] using h i j
-  · split_ifs
-    exacts [h.1 i, h.2 i j]
-
-private theorem formCoeff_map {S : Type*} [CommRing S] (f : R →+* S) (N : Matrix ι ι R) :
-    formCoeff (N.map f) = f ∘ formCoeff N := by
-  ext p
-  simp only [formCoeff_apply, map_apply, Function.comp_apply, apply_ite f, map_add]
-
-end
 
 /-- The property descends along faithfully flat algebras. -/
 private theorem IsRepresenting.of_map [Fintype ι] (S : Type*) [CommRing S] [Algebra R S]

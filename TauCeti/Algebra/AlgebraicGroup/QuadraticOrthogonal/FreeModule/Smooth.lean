@@ -46,13 +46,6 @@ universe u v
 variable {R : Type u} [CommRing R] {V : Type v} [AddCommGroup V] [Module R V] [Module.Free R V]
   [Module.Finite R V] {q : QuadraticForm R V}
 
-omit [Module.Free R V] [Module.Finite R V] in
-/-- Nondegeneracy can be read on the coordinate form in a basis. -/
-private theorem isDiscrNondegenerate_basisRepr {n : ℕ} (hq : q.IsDiscrNondegenerate)
-    (b : Module.Basis (Fin n) R V) :
-    _root_.QuadraticForm.IsDiscrNondegenerate (q.basisRepr b) :=
-  hq.of_equivalent ⟨q.isometryEquivBasisRepr b⟩
-
 /-- **`O(q)` is smooth for a nondegenerate form `q` on a finite free module of even rank** over any
 commutative ring, with no assumption on `2`. -/
 theorem algebraSmooth_coordinateHopfAlgebra (hV : Even (Module.finrank R V))
@@ -62,7 +55,7 @@ theorem algebraSmooth_coordinateHopfAlgebra (hV : Even (Module.finrank R V))
     exact .of_equiv (default : R ≃ₐ[R] coordinateHopfAlgebra q)
   let b := Module.finBasis R V
   have := QuadraticOrthogonal.algebraSmooth_coordinateHopfAlgebra hV
-    (isDiscrNondegenerate_basisRepr hq b)
+    (hq.basisRepr b)
   exact .of_equiv (_root_.CommHopfAlgCat.ofIso (isoOfBasis q b)).toAlgEquiv
 
 /-- `O(q)` lies in the class of smooth commutative Hopf algebras, for `q` nondegenerate of even
@@ -88,7 +81,7 @@ theorem faithfullyFlat_coordinateHopfAlgebra (hq : q.IsDiscrNondegenerate) :
     exact .of_linearEquiv _ _ (LinearEquiv.ofSubsingleton (coordinateHopfAlgebra q) R)
   let b := Module.finBasis R V
   have := QuadraticOrthogonal.faithfullyFlat_coordinateHopfAlgebra
-    (isDiscrNondegenerate_basisRepr hq b)
+    (hq.basisRepr b)
   exact .of_linearEquiv _ _
     (_root_.CommHopfAlgCat.ofIso (isoOfBasis q b)).symm.toAlgEquiv.toLinearEquiv
 

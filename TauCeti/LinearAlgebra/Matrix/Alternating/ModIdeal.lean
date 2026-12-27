@@ -38,6 +38,9 @@ every characteristic: `g` preserves the form with coefficient matrix `M` exactly
   ideal modulo which the matrix is alternating (`Matrix.span_altRelationSet_le_iff`), with
   `Matrix.mem_altRelationSet_iff`, `Matrix.image_altRelationSet` and
   `Matrix.IsAltMod.apply_mem_of_map`.
+* `Matrix.formCoeff`: the linear map sending `N` to the coefficients of its quadratic form, with
+  `Matrix.isAltMod_iff_forall_formCoeff_mem`: `N` is alternating modulo `I` exactly when these lie
+  in `I`; `Matrix.formCoeff_eq_zero_iff` is the case `⊥`.
 * `Matrix.isAltMod_bot_iff`: alternating modulo `⊥` means the quadratic form vanishes.
 * `Matrix.isAltMod_bot_map_mk_iff`: alternating modulo `I` means alternating over the quotient ring.
 * `Matrix.IsAltMod.exists_eq_add_sub_transpose`: a matrix alternating modulo `I` is the sum of a
@@ -226,6 +229,54 @@ theorem IsAltMod.apply_mem_of_map {T F : Type*} [CommSemiring T] [FunLike F S T]
       simpa only [Ideal.mem_comap, RingHom.coe_coe, Matrix.map_apply, map_add] using
         h.add_transpose_mem i j
   exact Ideal.mem_comap.mp (span_altRelationSet_le_iff.mpr hcomap (Ideal.subset_span hx))
+
+section FormCoeff
+
+variable [DecidableEq ι]
+
+/-- The coefficients of the quadratic form `x ↦ xᵀ N x` of a square matrix `N`, as a linear map in
+`N`: the entries `N i i`, and the sums `N i j + N j i` for `i ≠ j`. -/
+def formCoeff : Matrix ι ι S →ₗ[S] ι × ι → S where
+  toFun N p := if p.1 = p.2 then N p.1 p.1 else N p.1 p.2 + N p.2 p.1
+  map_add' N N' := by
+    ext p
+    simp only [Matrix.add_apply, Pi.add_apply]
+    split_ifs <;> ring
+  map_smul' c N := by
+    ext p
+    simp only [Matrix.smul_apply, Pi.smul_apply, RingHom.id_apply, smul_eq_mul]
+    split_ifs <;> ring
+
+/-- The coefficient of `N` at `(i, j)` is `N i i` if `i = j`, and `N i j + N j i` otherwise. -/
+theorem formCoeff_apply (N : Matrix ι ι S) (p : ι × ι) :
+    formCoeff N p = if p.1 = p.2 then N p.1 p.1 else N p.1 p.2 + N p.2 p.1 :=
+  (rfl)
+
+/-- A matrix is alternating modulo `I` exactly when the coefficients of its quadratic form lie in
+`I`. -/
+theorem isAltMod_iff_forall_formCoeff_mem {I : Ideal S} {N : Matrix ι ι S} :
+    IsAltMod I N ↔ ∀ p, formCoeff N p ∈ I := by
+  simp only [Prod.forall, formCoeff_apply]
+  refine ⟨fun h i j ↦ ?_, fun h ↦ .of_mem (fun i ↦ by simpa using h i i) fun i j ↦ ?_⟩
+  · split_ifs
+    exacts [h.diag_mem i, h.add_transpose_mem i j]
+  · by_cases hij : i = j
+    · subst hij
+      have hi : N i i ∈ I := by simpa using h i i
+      exact add_mem hi hi
+    · simpa [hij] using h i j
+
+/-- The alternating matrices are the kernel of `Matrix.formCoeff`. -/
+theorem formCoeff_eq_zero_iff {N : Matrix ι ι S} : formCoeff N = 0 ↔ IsAltMod ⊥ N := by
+  simp only [isAltMod_iff_forall_formCoeff_mem, Ideal.mem_bot, funext_iff, Pi.zero_apply]
+
+/-- The coefficients of the quadratic form are compatible with ring morphisms. -/
+theorem formCoeff_map {T F : Type*} [CommSemiring T] [FunLike F S T] [RingHomClass F S T] (f : F)
+    (N : Matrix ι ι S) : formCoeff (N.map f) = f ∘ formCoeff N := by
+  ext p
+  simp only [formCoeff_apply, map_apply, Function.comp_apply, apply_ite f, map_add]
+
+end FormCoeff
 
 end CommSemiring
 
