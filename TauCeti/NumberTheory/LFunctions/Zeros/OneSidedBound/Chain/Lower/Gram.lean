@@ -49,6 +49,11 @@ theorem lowerChainDefiniteRank_of_lt {j : ℕ} (hj : j < m) :
     D.lowerChainDefiniteRank j = r + 1 - m + j * (t + 1) := by
   simp [lowerChainDefiniteRank, hj]
 
+/-- At the initial stage `0`, the definite block has the source rank `r + 1 - m`. -/
+@[simp]
+theorem lowerChainDefiniteRank_zero : D.lowerChainDefiniteRank 0 = r + 1 - m := by
+  simpa using D.lowerChainDefiniteRank_of_lt (pow_pos two_pos D.e)
+
 /-- From the terminal stage on, the definite block has the full lower rank. -/
 theorem lowerChainDefiniteRank_of_le {j : ℕ} (hj : m ≤ j) :
     D.lowerChainDefiniteRank j = r + j * t := by
@@ -72,6 +77,11 @@ theorem even_lowerChainStringLength_iff {j : ℕ} (hj : j < m) :
   have hm : Even m := even_two.pow_of_ne_zero D.e_pos.ne'
   have hm' : Odd (m - 1) := Nat.Even.sub_odd (by omega) hm odd_one
   rw [lowerChainStringLength_def, Nat.even_sub' (by omega : j ≤ m - 1), iff_true_left hm']
+
+/-- At the initial stage `0`, the string has odd length `m - 1`. -/
+theorem odd_lowerChainStringLength_zero : Odd (D.lowerChainStringLength 0) := by
+  rw [← Nat.not_even_iff_odd, D.even_lowerChainStringLength_iff (pow_pos two_pos D.e)]
+  simp
 
 /-- The definite block of the lower space is nonempty: its rank is positive. -/
 theorem lowerChainDefiniteRank_pos (j : ℕ) : 0 < D.lowerChainDefiniteRank j := by
