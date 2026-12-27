@@ -97,28 +97,16 @@ private theorem isUpperTriangular_of_forall_eq_zero [IsReduced Q]
   simp only [id] at hba
   by_cases hodd : ∃ m : Fin l, m.rev = m
   · obtain ⟨m, hm⟩ := hodd
-    have hmid {i : Fin l} (hi : i = i.rev) : i = m := by
-      have h1 := congrArg Fin.val hi
-      have h2 := congrArg Fin.val hm
-      rw [Fin.val_rev] at h1 h2
-      exact Fin.ext (by omega)
+    have hmid {i : Fin l} (hi : i = i.rev) : i = m := by grind
     -- The entries outside the middle row.
     have hrow {a b : Fin l} (hba : b < a) (ham : a ≠ m) : M a b = 0 := by
       by_cases hbm : b = m
       · subst hbm
-        have hlt : a.rev < b := by
-          rw [← hm]
-          exact Fin.rev_lt_rev.mpr hba
-        have h := (hshort ⟨a.rev, b, hm, hlt.ne⟩ hlt).2
-        rwa [Fin.rev_rev] at h
+        have hlt : a.rev < b := by grind
+        simpa only [Fin.rev_rev] using (hshort ⟨a.rev, b, hm, hlt.ne⟩ hlt).2
       · by_cases hab : a = b.rev
         · subst hab
-          have hlt : b < m := by
-            have h1 := Fin.lt_def.mp hba
-            have h2 := congrArg Fin.val hm
-            rw [Fin.val_rev] at h1 h2
-            exact Fin.lt_def.mpr (by omega)
-          exact (hshort ⟨b, m, hm, hbm⟩ hlt).1
+          exact (hshort ⟨b, m, hm, hbm⟩ (by grind)).1
         · exact hlong hba (fun h ↦ ham (hmid h)) (fun h ↦ hbm (hmid h)) hab
     by_cases ham : a = m
     · subst ham
@@ -371,18 +359,14 @@ theorem isBorelOverAlgClosed_orthogonalHopfIdeal (l : ℕ) :
       (FiniteTypeCommHopfAlgCat.of k
         (QuadraticOrthogonal.detKernelCoordinateHopfAlgebra k l (splitForm k l)))
       (orthogonalHopfIdeal k l) := by
-  let f : FiniteTypeCommHopfAlgCat.of k (GeneralLinear.coordinateHopfAlgebra k l) ⟶
-      FiniteTypeCommHopfAlgCat.of k
-        (QuadraticOrthogonal.detKernelCoordinateHopfAlgebra k l (splitForm k l)) :=
-    FiniteTypeCommHopfAlgCat.ofHom (CommHopfAlgCat.mkQuotient _
-      (QuadraticOrthogonal.detKernelHopfIdeal k l (splitForm k l))).hom
-  refine isBorelOverAlgClosed_of_comapOfSurjective_eq f (CommHopfAlgCat.mkQuotient_surjective _ _)
-    (fun x hx ↦ ?_) _ ?_
-  · simp only [f, FiniteTypeCommHopfAlgCat.toBialgHom_ofHom]
-    rw [CommHopfAlgCat.mkQuotient_apply, Ideal.Quotient.mkₐ_eq_mk, Ideal.Quotient.eq_zero_iff_mem]
+  refine isBorelOverAlgClosed_of_comapOfSurjective_eq
+    (FiniteTypeCommHopfAlgCat.ofHom (CommHopfAlgCat.mkQuotient _
+      (QuadraticOrthogonal.detKernelHopfIdeal k l (splitForm k l))).hom)
+    (CommHopfAlgCat.mkQuotient_surjective _ _) (fun x hx ↦ ?_) _ ?_ <;>
+    simp only [FiniteTypeCommHopfAlgCat.toBialgHom_ofHom]
+  · rw [CommHopfAlgCat.mkQuotient_apply, Ideal.Quotient.mkₐ_eq_mk, Ideal.Quotient.eq_zero_iff_mem]
     exact hx
-  · simp only [f, FiniteTypeCommHopfAlgCat.toBialgHom_ofHom]
-    exact comapOfSurjective_orthogonalHopfIdeal k l
+  · exact comapOfSurjective_orthogonalHopfIdeal k l
 
 /-- **The upper triangular subgroup of `SO(q_{2n})` is a Borel subgroup over every algebraically
 closed field**, including those of characteristic two. -/
@@ -391,16 +375,11 @@ theorem isBorelOverAlgClosed_evenHopfIdeal (n : ℕ) [NeZero n] :
       (FiniteTypeCommHopfAlgCat.of k
         (QuadraticOrthogonal.splitDicksonKernelCoordinateHopfAlgebra k n))
       (evenHopfIdeal k n) := by
-  let f : FiniteTypeCommHopfAlgCat.of k (GeneralLinear.coordinateHopfAlgebra k (2 * n)) ⟶
-      FiniteTypeCommHopfAlgCat.of k
-        (QuadraticOrthogonal.splitDicksonKernelCoordinateHopfAlgebra k n) :=
-    FiniteTypeCommHopfAlgCat.ofHom (evenRestriction k n).hom
-  refine isBorelOverAlgClosed_of_comapOfSurjective_eq f (evenRestriction_surjective k n)
-    (fun x hx ↦ ?_) _ ?_
-  · simp only [f, FiniteTypeCommHopfAlgCat.toBialgHom_ofHom]
-    exact evenRestriction_eq_zero_of_mem k n hx
-  · simp only [f, FiniteTypeCommHopfAlgCat.toBialgHom_ofHom]
-    exact comapOfSurjective_evenHopfIdeal k n
+  refine isBorelOverAlgClosed_of_comapOfSurjective_eq
+    (FiniteTypeCommHopfAlgCat.ofHom (evenRestriction k n).hom) (evenRestriction_surjective k n)
+    (fun x hx ↦ ?_) _ ?_ <;> simp only [FiniteTypeCommHopfAlgCat.toBialgHom_ofHom]
+  · exact evenRestriction_eq_zero_of_mem k n hx
+  · exact comapOfSurjective_evenHopfIdeal k n
 
 end Borel
 
@@ -420,14 +399,11 @@ theorem isBorelOver_orthogonalHopfIdeal (l : ℕ) :
     (CommHopfAlgCat.mkQuotient_surjective _ _) _ (comapOfSurjective_orthogonalHopfIdeal R l)
   refine HopfIdeal.IsBorelOver.mk ((smoothCommHopfAlgProperty_iff _).mp hsmooth)
     fun k _ _ _ ↦ ?_
-  let e : FiniteTypeCommHopfAlgCat.baseChange (K := k) (FiniteTypeCommHopfAlgCat.of R
-        (QuadraticOrthogonal.detKernelCoordinateHopfAlgebra R l (splitForm R l))) ≅
-      FiniteTypeCommHopfAlgCat.of k
-        (QuadraticOrthogonal.detKernelCoordinateHopfAlgebra k l (splitForm k l)) :=
-    ObjectProperty.isoMk _ (QuadraticOrthogonal.detKernelCoordinateHopfAlgebraBaseChangeIso
-      (coefficientMatrix_splitForm_map R l k))
-  exact HopfIdeal.IsBorelOverAlgClosed.of_map_eq e
-    (map_baseChangeHopfIdeal_orthogonalHopfIdeal R l k)
+  -- `by exact` waits until the groups in the isomorphism are known.
+  exact HopfIdeal.IsBorelOverAlgClosed.of_map_eq
+    (ObjectProperty.isoMk _ (QuadraticOrthogonal.detKernelCoordinateHopfAlgebraBaseChangeIso
+      (coefficientMatrix_splitForm_map R l k)))
+    (by exact map_baseChangeHopfIdeal_orthogonalHopfIdeal R l k)
     (isBorelOverAlgClosed_orthogonalHopfIdeal k l)
 
 variable (n : ℕ) [NeZero n]
@@ -441,14 +417,11 @@ theorem isBorelOver_evenHopfIdeal :
     (evenRestriction R n) (evenRestriction_surjective R n) _ (comapOfSurjective_evenHopfIdeal R n)
   refine HopfIdeal.IsBorelOver.mk ((smoothCommHopfAlgProperty_iff _).mp hsmooth)
     fun k _ _ _ ↦ ?_
-  let e : FiniteTypeCommHopfAlgCat.baseChange (K := k) (FiniteTypeCommHopfAlgCat.of R
-        (QuadraticOrthogonal.splitDicksonKernelCoordinateHopfAlgebra R n)) ≅
-      FiniteTypeCommHopfAlgCat.of k
-        (QuadraticOrthogonal.splitDicksonKernelCoordinateHopfAlgebra k n) :=
-    ObjectProperty.isoMk _
-      (QuadraticOrthogonal.splitDicksonKernelCoordinateHopfAlgebraBaseChangeIso R n k)
-  exact HopfIdeal.IsBorelOverAlgClosed.of_map_eq e
-    (map_baseChangeHopfIdeal_evenHopfIdeal R n k) (isBorelOverAlgClosed_evenHopfIdeal k n)
+  -- `by exact` waits until the groups in the isomorphism are known.
+  exact HopfIdeal.IsBorelOverAlgClosed.of_map_eq
+    (ObjectProperty.isoMk _
+      (QuadraticOrthogonal.splitDicksonKernelCoordinateHopfAlgebraBaseChangeIso R n k))
+    (by exact map_baseChangeHopfIdeal_evenHopfIdeal R n k) (isBorelOverAlgClosed_evenHopfIdeal k n)
 
 end BorelOver
 

@@ -115,15 +115,8 @@ private theorem map_border {B : Type*} [CommRing B] (f : A →+* B) :
     (border t w c h v t').map f = border (f t) (f ∘ w) (f c) (h.map f) (f ∘ v) (f t') := by
   ext i j
   rw [Matrix.map_apply]
-  induction i using Fin.cases with
-  | zero =>
-    induction j using Fin.cases with
-    | zero => simp [border]
-    | succ j => cases j using Fin.lastCases <;> simp [border]
-  | succ i =>
-    cases i using Fin.lastCases <;> induction j using Fin.cases with
-    | zero => simp [border]
-    | succ j => cases j using Fin.lastCases <;> simp [border]
+  refine Fin.cases ?_ (Fin.lastCases ?_ fun i ↦ ?_) i <;>
+    refine Fin.cases ?_ (Fin.lastCases ?_ fun j ↦ ?_) j <;> simp [border]
 
 /-- An upper triangular matrix is bordered. -/
 private theorem exists_eq_border {g : Matrix (Fin (l + 2)) (Fin (l + 2)) A}
@@ -133,22 +126,12 @@ private theorem exists_eq_border {g : Matrix (Fin (l + 2)) (Fin (l + 2)) A}
     fun i j ↦ g i.castSucc.succ j.castSucc.succ, fun i ↦ g i.castSucc.succ (Fin.last (l + 1)),
     g (Fin.last (l + 1)) (Fin.last (l + 1)), ?_, fun i j hij ↦ hg ?_⟩
   · ext i j
-    simp only [← Fin.succ_last]
-    induction i using Fin.cases with
-    | zero =>
-      induction j using Fin.cases with
-      | zero => simp [border]
-      | succ j => cases j using Fin.lastCases <;> simp [border]
-    | succ i =>
-      induction j using Fin.cases with
-      | zero =>
-        refine (hg (Fin.succ_pos i)).trans ?_
-        cases i using Fin.lastCases <;> simp [border]
-      | succ j =>
-        cases i using Fin.lastCases <;> cases j using Fin.lastCases
-        case last.cast j =>
-          exact (hg (Fin.succ_lt_succ_iff.mpr (Fin.castSucc_lt_last j))).trans (by simp [border])
-        all_goals simp [border]
+    have h0 (i : Fin l) : g i.castSucc.succ 0 = 0 := hg (Fin.succ_pos _)
+    have hlast0 : g (Fin.last (l + 1)) 0 = 0 := hg Fin.last_pos
+    have hlast (j : Fin l) : g (Fin.last (l + 1)) j.castSucc.succ = 0 :=
+      hg (Fin.succ_lt_succ_iff.mpr (Fin.castSucc_lt_last j))
+    refine Fin.cases ?_ (Fin.lastCases ?_ fun i ↦ ?_) i <;>
+      refine Fin.cases ?_ (Fin.lastCases ?_ fun j ↦ ?_) j <;> simp [border, h0, hlast0, hlast]
   · exact Fin.succ_lt_succ_iff.mpr (Fin.castSucc_lt_castSucc_iff.mpr hij)
 
 /-- The value of `q_{l+2}` on the image of a vector under a bordered matrix. -/
@@ -237,10 +220,7 @@ theorem exists_isUpperTriangular_map_eq {S A : Type*} [CommRing S] [CommRing A] 
     obtain ⟨h', hh', hhq', hdet', rfl⟩ := ih hh hhq (by linear_combination hdet - h.det * ht)
     obtain ⟨s, hs⟩ := hu (Units.mkOfMulEqOne t t' ht)
     have hs1 : f s = t := congrArg Units.val hs
-    have hs2 : f (s⁻¹ : Sˣ) = t' := by
-      have h1 : f s * f (s⁻¹ : Sˣ) = 1 := by rw [← map_mul, Units.mul_inv, map_one]
-      rw [hs1] at h1
-      linear_combination t' * h1 - f (s⁻¹ : Sˣ) * ht
+    have hs2 : f (s⁻¹ : Sˣ) = t' := congrArg (fun u : Aˣ ↦ (u⁻¹ : Aˣ).val) hs
     choose v' hv' using fun i ↦ hf (v i)
     obtain rfl : f ∘ v' = v := funext hv'
     refine ⟨border s (fun j ↦ -(s * QuadraticMap.polar (splitForm S l) (h' *ᵥ Pi.single j 1) v'))
@@ -349,9 +329,7 @@ theorem apply_middle_eq_zero_of_forall_splitForm_mulVec_eq [IsReduced Q]
     exact (pow_eq_zero_iff two_ne_zero).mp ((sq _).trans h)
   · intro i _ him
     split_ifs with hi
-    · have hne : i.rev ≠ m := fun h ↦ him (by rw [← Fin.rev_rev i, h, hm])
-      rw [col_apply, col_apply, hlow i.rev (Fin.lt_def.mpr (by rw [Fin.val_rev]; omega)) hne,
-        mul_zero]
+    · rw [col_apply, col_apply, hlow i.rev (by grind) (by grind), mul_zero]
     · rfl
   · simp
 
