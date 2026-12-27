@@ -38,8 +38,8 @@ predictable, and when `X` is a submartingale almost every path is nondecreasing.
 construction of the Doob–Meyer decomposition of a submartingale of class D, the predictable
 increasing process is a limit of convex combinations of these processes along finer and finer
 grids. The predictability of the limit rests on the convergence of the expectations at stopping
-times, which holds because the first grid time after a stopping time `τ` tends to `τ` as the
-grid is refined.
+times, which holds because the first grid time at or after a stopping time `τ` tends to `τ` as
+the grid is refined.
 
 ## Main statements
 

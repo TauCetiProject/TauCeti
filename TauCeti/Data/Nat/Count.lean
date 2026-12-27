@@ -21,7 +21,8 @@ The natural numbers satisfying an antitone predicate `p` form an initial segment
 
 In particular, for a monotone sequence `g` in a linear order with `t ≤ g N`, the number `j` of
 indices `k < N` with `g k < t` is the index of the first term which is at least `t`: `t ≤ g j`
-(`Monotone.le_apply_count`), and `g j ≤ g k` whenever `t ≤ g k` (`Monotone.apply_count_le`).
+(`Monotone.le_apply_count`), and `g j ≤ g k` whenever `t ≤ g k` (`Monotone.apply_count_le`, which
+holds in any preorder).
 -/
 
 public section
@@ -48,8 +49,9 @@ theorem Monotone.le_apply_count {α : Type*} [LinearOrder α] {g : ℕ → α} (
 
 /-- If a monotone sequence `g` satisfies `t ≤ g k`, then `g j ≤ g k`, where `j` is the number of
 indices `i < N` with `g i < t`. -/
-theorem Monotone.apply_count_le {α : Type*} [LinearOrder α] {g : ℕ → α} (hg : Monotone g)
-    {t : α} {k : ℕ} (hk : t ≤ g k) (N : ℕ) : g (Nat.count (g · < t) N) ≤ g k := by
+theorem Monotone.apply_count_le {α : Type*} [Preorder α] [DecidableLT α] {g : ℕ → α}
+    (hg : Monotone g) {t : α} {k : ℕ} (hk : t ≤ g k) (N : ℕ) :
+    g (Nat.count (g · < t) N) ≤ g k := by
   have hp : Antitone (g · < t) := fun _ _ hkl h ↦ (hg hkl).trans_lt h
   exact hg (not_lt.1 fun h ↦ ((Nat.lt_count_iff_of_antitone hp).1 h).2.not_ge hk)
 
