@@ -10,9 +10,11 @@ public import Mathlib.LinearAlgebra.Eigenspace.Basic
 public import Mathlib.Order.Filter.AtTopBot.Basic
 public import Mathlib.Order.Filter.Cofinite
 public import Mathlib.RingTheory.Finiteness.Defs
+import TauCeti.Algebra.Module.LinearMap.SMul
 import TauCeti.Algebra.Module.Submodule.Finite
 import TauCeti.Algebra.Module.Submodule.ISupRange
-import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Invariant
+import TauCeti.LinearAlgebra.Eigenspace.Eventual
+import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.UnitSeparated
 
 /-!
 # Weight modules with eventually vanishing sequences of operators
@@ -25,9 +27,11 @@ and for every `m` and `j` the `e j n • m` are zero for all large `n`.
 
 The example in mind is the divided-power form of a quantized enveloping algebra: `t` is the family
 of toral generators, `X` is the weight lattice, and the `e j` are the sequences of divided powers
-`Eᵢ^(n)` and `Fᵢ^(n)`. The nilpotent weight modules are then the type-1 modules. With only the
-`Fᵢ^(n)` they are the type-1 modules over a Borel subalgebra. No relation between the elements of
-`A` is assumed.
+`Eᵢ^(n)` and `Fᵢ^(n)`. The nilpotent weight modules are then the integrable type-1 modules, which
+are the type-1 modules in the convention for quantum induction. In general this is stronger than
+`TauCeti.QuantizedEnvelopingAlgebra.IsTypeOne`, which does not ask that the divided powers
+eventually kill every vector. With only the `Fᵢ^(n)` one gets the type-1 modules over a Borel
+subalgebra in the same convention. No relation between the elements of `A` is assumed.
 
 Quotients and sums of nilpotent weight modules are nilpotent weight modules. If `R` is a ring and
 the weights are separated by units, then the weight spaces are independent, and submodules of
@@ -40,7 +44,9 @@ b` even is not the sum of its weight spaces for the weights `0` and `2`.
 
 ## Main definitions
 
-* `TauCeti.jointWeightSpace t χ M`: the vectors on which every `t a` acts by `χ a`.
+* `TauCeti.jointWeightSpace t χ M`: the vectors on which every `t a` acts by `χ a`. This is the
+  eventual eigenspace `Filter.eventualEigenspace` of the operators `t a • ·` for the filter `⊤` on a
+  type with one element.
 * `TauCeti.IsNilpotentWeightModule t χ e M`: `M` is a nilpotent weight module.
 
 ## Main results
@@ -49,11 +55,14 @@ b` even is not the sum of its weight spaces for the weights `0` and `2`.
   independent.
 * `TauCeti.IsNilpotentWeightModule.of_iSup_range_eq_top`,
   `TauCeti.IsNilpotentWeightModule.of_surjective`, `TauCeti.IsNilpotentWeightModule.of_injective`:
-  sums, quotients and submodules of nilpotent weight modules.
-* `TauCeti.IsNilpotentWeightModule.of_finite`: let `M` be finite over `R` and the sum of its weight
-  spaces, for weights separated by units. If `e j n` maps the weight `μ` to a weight `s j n μ`, and
-  for fixed `j` and `μ` the `s j n μ` leave every finite set of weights as `n` grows, then every
-  vector is killed by `e j n` for all large `n`.
+  sums and quotients of nilpotent weight modules, and submodules if the weights are separated by
+  units.
+* `TauCeti.IsNilpotentWeightModule.of_finite_ne_bot`: let `M` be the sum of its weight spaces, only
+  finitely many of which are not zero. If `e j n` maps the weight `μ` to a weight `s j n μ`, and for
+  fixed `j` and `μ` the `s j n μ` leave every finite set of weights as `n` grows, then every vector
+  is killed by `e j n` for all large `n`.
+* `TauCeti.IsNilpotentWeightModule.of_finite`: the same if `M` is finite over `R` and its weight
+  spaces are independent.
 -/
 
 public section
@@ -72,29 +81,30 @@ variable (t : τ → A) (χ : τ → R) (M : Type*) [AddCommMonoid M] [Module R 
   [IsScalarTower R A M]
 
 /-- The vectors of `M` on which every `t a` acts by the scalar `χ a`. -/
-def jointWeightSpace : Submodule R M where
-  carrier := {m | ∀ a, t a • m = χ a • m}
-  zero_mem' a := by rw [smul_zero, smul_zero]
-  add_mem' hm hm' a := by rw [smul_add, smul_add, hm a, hm' a]
-  smul_mem' r m hm a := by rw [smul_algebra_smul_comm, hm a, smul_comm]
+noncomputable def jointWeightSpace : Submodule R M :=
+  Filter.eventualEigenspace (⊤ : Filter Unit) (fun _ a => DistribSMul.toLinearMap R M (t a))
+    fun _ => χ
 
 variable {t χ M}
 
+@[simp]
 theorem mem_jointWeightSpace {m : M} :
-    m ∈ jointWeightSpace t χ M ↔ ∀ a, t a • m = χ a • m :=
-  Iff.rfl
+    m ∈ jointWeightSpace t χ M ↔ ∀ a, t a • m = χ a • m := by
+  simp only [jointWeightSpace, Filter.mem_eventualEigenspace, Filter.eventually_top, forall_const,
+    DistribSMul.toLinearMap_apply]
 
 variable {M' : Type*} [AddCommMonoid M'] [Module R M'] [Module A M'] [IsScalarTower R A M']
 
 /-- An `A`-linear map preserves joint weight spaces. -/
 theorem _root_.LinearMap.map_mem_jointWeightSpace (g : M →ₗ[A] M') {m : M}
     (hm : m ∈ jointWeightSpace t χ M) : g m ∈ jointWeightSpace t χ M' :=
-  fun a => by rw [← map_smul, hm a, LinearMap.map_smul_of_tower]
+  mem_jointWeightSpace.2 fun a => g.smul_apply_of_smul_eq (mem_jointWeightSpace.1 hm a)
 
 /-- An injective `A`-linear map detects joint weight spaces. -/
 theorem _root_.LinearMap.map_mem_jointWeightSpace_iff {g : M →ₗ[A] M'} (hg : Function.Injective g)
     {m : M} : g m ∈ jointWeightSpace t χ M' ↔ m ∈ jointWeightSpace t χ M :=
-  ⟨fun hm a => hg (by rw [map_smul, hm a, LinearMap.map_smul_of_tower]),
+  ⟨fun hm => mem_jointWeightSpace.2 fun a => hg (by
+    rw [map_smul, mem_jointWeightSpace.1 hm a, LinearMap.map_smul_of_tower]),
     g.map_mem_jointWeightSpace⟩
 
 end JointWeightSpace
@@ -143,17 +153,48 @@ theorem of_linearEquiv (h : IsNilpotentWeightModule t χ e M) (g : M ≃ₗ[A] M
     IsNilpotentWeightModule t χ e M' :=
   h.of_surjective g.toLinearMap g.surjective
 
-/-- Let `B` be a second algebra that acts on `M`. If the elements `t' i` and `e' j n` of `B` act on
-`M` as some of the `t a` and `e j n`, then a nilpotent weight module over `A` is one over `B`. -/
+/-- Let `B` be a second algebra that acts on `M`, with elements `t' i` and sequences `e' j`. Suppose
+that `t' i` acts on `M` as `t (a i)`, and that for each `j` the sequence `e' j` acts as the one
+sequence `e (b j)`, that is, `e' j n` acts as `e (b j) n` for every `n`. Then a nilpotent weight
+module over `A`, with the weights `χ μ`, is one over `B`, with the weights `χ μ ∘ a`. -/
 theorem of_smul_eq {B : Type*} [Semiring B] [Algebra R B] [Module B M] [IsScalarTower R B M]
     {τ' σ' : Type*} {t' : τ' → B} {e' : σ' → ℕ → B} (h : IsNilpotentWeightModule t χ e M)
     (a : τ' → τ) (b : σ' → σ) (ht : ∀ i (m : M), t' i • m = t (a i) • m)
     (he : ∀ j n (m : M), e' j n • m = e (b j) n • m) :
     IsNilpotentWeightModule t' (fun μ i => χ μ (a i)) e' M where
   iSup_jointWeightSpace := top_le_iff.1 (h.iSup_jointWeightSpace ▸
-    iSup_mono fun _ m hm i => (ht i m).trans (hm (a i)))
+    iSup_mono fun _ m hm => mem_jointWeightSpace.2 fun i =>
+      (ht i m).trans (mem_jointWeightSpace.1 hm (a i)))
   eventually_smul_eq_zero m j := by
     simpa only [he] using h.eventually_smul_eq_zero m (b j)
+
+/-- Let `M` be the sum of its weight spaces, only finitely many of which are not zero. If `e j n`
+maps the weight `μ` to the weight `s j n μ`, and for all `j` and `μ` the weights `s j n μ` leave
+every finite set as `n` grows, then `M` is a nilpotent weight module. -/
+theorem of_finite_ne_bot (hfin : {μ | jointWeightSpace t (χ μ) M ≠ ⊥}.Finite)
+    (h : ⨆ μ, jointWeightSpace t (χ μ) M = ⊤) {s : σ → ℕ → X → X}
+    (hs : ∀ j μ, Tendsto (fun n => s j n μ) atTop cofinite)
+    (he : ∀ j n μ, ∀ m ∈ jointWeightSpace t (χ μ) M,
+      e j n • m ∈ jointWeightSpace t (χ (s j n μ)) M) : IsNilpotentWeightModule t χ e M where
+  iSup_jointWeightSpace := h
+  eventually_smul_eq_zero m j := by
+    refine eventually_smul_eq_zero_of_iSup_range_eq_top
+      (g := fun μ => (jointWeightSpace t (χ μ) M).subtype)
+      (by simpa only [Submodule.range_subtype] using h) (fun μ x => ?_) m
+    filter_upwards [(hs j μ).eventually hfin.eventually_cofinite_notMem] with n hn
+    exact (Submodule.mem_bot R).1 (not_not.1 hn ▸ he j n μ x x.property)
+
+/-- Let `M` be finite over `R` and the sum of its weight spaces, and let these be independent. If
+`e j n` maps the weight `μ` to the weight `s j n μ`, and for all `j` and `μ` the weights `s j n μ`
+leave every finite set as `n` grows, then `M` is a nilpotent weight module, because it has only
+finitely many weights. By `iSupIndep_jointWeightSpace` this applies if the weights are separated by
+units. -/
+theorem of_finite [Module.Finite R M] (hind : iSupIndep fun μ => jointWeightSpace t (χ μ) M)
+    (h : ⨆ μ, jointWeightSpace t (χ μ) M = ⊤) {s : σ → ℕ → X → X}
+    (hs : ∀ j μ, Tendsto (fun n => s j n μ) atTop cofinite)
+    (he : ∀ j n μ, ∀ m ∈ jointWeightSpace t (χ μ) M,
+      e j n • m ∈ jointWeightSpace t (χ (s j n μ)) M) : IsNilpotentWeightModule t χ e M :=
+  of_finite_ne_bot (hind.finite_ne_bot_of_fg (h ▸ Module.Finite.fg_top)) h hs he
 
 end IsNilpotentWeightModule
 
@@ -170,27 +211,15 @@ variable (t M) in
 /-- The joint weight space is the joint eigenspace of the operators `t a • ·`. -/
 theorem jointWeightSpace_eq_iInf_eigenspace (χ : τ → R) : jointWeightSpace t χ M =
     ⨅ a, Module.End.eigenspace (DistribSMul.toLinearMap R M (t a)) (χ a) := by
-  ext m
-  simp only [mem_jointWeightSpace, Submodule.mem_iInf, Module.End.mem_eigenspace_iff,
-    DistribSMul.toLinearMap_apply]
-
-/-- If an `A`-submodule contains a finite sum of vectors whose weights are pairwise separated by
-units, then it contains each of these vectors. -/
-theorem _root_.Submodule.mem_of_sum_mem_jointWeightSpace {s : Finset X}
-    (hχ : (s : Set X).Pairwise fun μ ν => ∃ a, IsUnit (χ μ a - χ ν a)) (N : Submodule A M)
-    {v : X → M} (hv : ∀ μ ∈ s, v μ ∈ jointWeightSpace t (χ μ) M) (hs : ∑ μ ∈ s, v μ ∈ N) {μ : X}
-    (hμ : μ ∈ s) : v μ ∈ N :=
-  (N.restrictScalars R).mem_of_sum_mem_iInf_eigenspace_of_isUnit_sub
-    (f := fun a => DistribSMul.toLinearMap R M (t a)) (fun a _ hm => N.smul_mem (t a) hm) hχ
-    (fun ν hν => jointWeightSpace_eq_iInf_eigenspace t M (χ ν) ▸ hv ν hν) hs hμ
+  rw [jointWeightSpace, ← Filter.principal_univ, Filter.eventualEigenspace_principal]
+  simp only [Set.mem_univ, iInf_pos, iInf_const]
 
 variable (t M) in
 /-- **Joint weight spaces for weights that are separated by units are independent.** -/
 theorem iSupIndep_jointWeightSpace (hχ : Pairwise fun μ ν => ∃ a, IsUnit (χ μ a - χ ν a)) :
     iSupIndep fun μ => jointWeightSpace t (χ μ) M := by
-  refine (iSupIndep_iff_finsetSum_eq_zero_imp_eq_zero _).2 fun s v hv hs μ hμ => ?_
-  exact (Submodule.mem_bot A).1 ((⊥ : Submodule A M).mem_of_sum_mem_jointWeightSpace
-    (hχ.set_pairwise _) hv ((Submodule.mem_bot A).2 hs) hμ)
+  simp only [jointWeightSpace_eq_iInf_eigenspace]
+  exact iSupIndep_iInf_eigenspace_of_isUnit_sub _ hχ
 
 namespace IsNilpotentWeightModule
 
@@ -200,47 +229,31 @@ theorem of_injective (hχ : Pairwise fun μ ν => ∃ a, IsUnit (χ μ a - χ ν
     (h : IsNilpotentWeightModule t χ e M) (g : M' →ₗ[A] M) (hg : Function.Injective g) :
     IsNilpotentWeightModule t χ e M' where
   iSup_jointWeightSpace := by
-    rw [eq_top_iff, ← Submodule.comap_iSup_map_of_injective (f := g.restrictScalars R) hg]
-    intro m _
-    obtain ⟨v, hv, hm⟩ := (Submodule.mem_iSup_iff_exists_finsupp _ _).1
-      (h.iSup_jointWeightSpace ▸ Submodule.mem_top : g m ∈ ⨆ μ, jointWeightSpace t (χ μ) M)
-    rw [Submodule.mem_comap, LinearMap.restrictScalars_apply, ← hm]
-    refine sum_mem fun μ hμ => Submodule.mem_iSup_of_mem μ ?_
-    -- The components of `g m` lie in the range of `g`, and their preimages are weight vectors.
-    obtain ⟨w, hw⟩ := (LinearMap.range g).mem_of_sum_mem_jointWeightSpace (hχ.set_pairwise _)
-      (fun ν _ => hv ν) (hm.symm ▸ ⟨m, rfl⟩ : v.sum (fun _ x => x) ∈ LinearMap.range g) hμ
-    exact ⟨w, (LinearMap.map_mem_jointWeightSpace_iff hg).1 (hw.symm ▸ hv μ), hw⟩
+    -- The image of a weight space of `M'` is the part of the range of `g` in that weight space of
+    -- `M`, and the range of `g` is the sum of these parts.
+    have hmap (μ : X) : (jointWeightSpace t (χ μ) M').map (g.restrictScalars R) =
+        LinearMap.range (g.restrictScalars R) ⊓ jointWeightSpace t (χ μ) M := by
+      rw [← Submodule.map_comap_eq]
+      congr 1
+      ext m
+      exact (LinearMap.map_mem_jointWeightSpace_iff hg).symm
+    have hrange := (LinearMap.range (g.restrictScalars R)).inf_iSup_iInf_eigenspace_of_isUnit_sub
+      (f := fun a => DistribSMul.toLinearMap R M (t a))
+      (by rintro a _ ⟨m, rfl⟩; exact ⟨t a • m, map_smul g (t a) m⟩) hχ
+    simp only [← jointWeightSpace_eq_iInf_eigenspace, h.iSup_jointWeightSpace, inf_top_eq,
+      ← hmap] at hrange
+    apply Submodule.map_injective_of_injective (f := g.restrictScalars R) hg
+    rw [Submodule.map_iSup, Submodule.map_top, ← hrange]
   eventually_smul_eq_zero m j := by
     filter_upwards [h.eventually_smul_eq_zero (g m) j] with n hn
     exact hg (by rw [map_smul, hn, map_zero])
 
-/-- If the weights are separated by units, a nilpotent weight module is the direct sum of its weight
-spaces. -/
+/-- A nilpotent weight module with independent weight spaces is the direct sum of its weight spaces.
+By `iSupIndep_jointWeightSpace` this applies if the weights are separated by units. -/
 theorem isInternal_jointWeightSpace [DecidableEq X]
-    (hχ : Pairwise fun μ ν => ∃ a, IsUnit (χ μ a - χ ν a)) (h : IsNilpotentWeightModule t χ e M) :
+    (hind : iSupIndep fun μ => jointWeightSpace t (χ μ) M) (h : IsNilpotentWeightModule t χ e M) :
     DirectSum.IsInternal fun μ => jointWeightSpace t (χ μ) M :=
-  DirectSum.isInternal_submodule_of_iSupIndep_of_iSup_eq_top (iSupIndep_jointWeightSpace t M hχ)
-    h.iSup_jointWeightSpace
-
-/-- Let `M` be finite over `R` and the sum of its weight spaces, for weights that are separated by
-units. If `e j n` maps the weight `μ` to the weight `s j n μ`, and for all `j` and `μ` the weights
-`s j n μ` leave every finite set as `n` grows, then `M` is a nilpotent weight module, because it has
-only finitely many weights. -/
-theorem of_finite [Module.Finite R M]
-    (hχ : Pairwise fun μ ν => ∃ a, IsUnit (χ μ a - χ ν a))
-    (h : ⨆ μ, jointWeightSpace t (χ μ) M = ⊤) {s : σ → ℕ → X → X}
-    (hs : ∀ j μ, Tendsto (fun n => s j n μ) atTop cofinite)
-    (he : ∀ j n μ, ∀ m ∈ jointWeightSpace t (χ μ) M,
-      e j n • m ∈ jointWeightSpace t (χ (s j n μ)) M) : IsNilpotentWeightModule t χ e M where
-  iSup_jointWeightSpace := h
-  eventually_smul_eq_zero m j := by
-    have hfin : {μ | jointWeightSpace t (χ μ) M ≠ ⊥}.Finite :=
-      (iSupIndep_jointWeightSpace t M hχ).finite_ne_bot_of_fg (h ▸ Module.Finite.fg_top)
-    refine eventually_smul_eq_zero_of_iSup_range_eq_top
-      (g := fun μ => (jointWeightSpace t (χ μ) M).subtype)
-      (by simpa only [Submodule.range_subtype] using h) (fun μ x => ?_) m
-    filter_upwards [(hs j μ).eventually hfin.eventually_cofinite_notMem] with n hn
-    exact (Submodule.mem_bot R).1 (not_not.1 hn ▸ he j n μ x x.property)
+  DirectSum.isInternal_submodule_of_iSupIndep_of_iSup_eq_top hind h.iSup_jointWeightSpace
 
 end IsNilpotentWeightModule
 

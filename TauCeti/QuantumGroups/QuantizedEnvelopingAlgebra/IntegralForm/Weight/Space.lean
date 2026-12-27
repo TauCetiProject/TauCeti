@@ -60,30 +60,25 @@ local notation "U" =>
 variable (D R M) in
 /-- The vectors of weight `μ` of a `U_R`-module: every `K_y` acts by `v^⟨μ, y⟩` and every
 `[K_y; c choose n]` by `[⟨μ, y⟩ + c choose n]`. -/
-def toralWeightSpace (μ : X) : Submodule R M where
-  carrier := {m | (∀ y, specializedK D R y • m =
-      algebraMap ℤ[T;T⁻¹] R (T (D.pairing μ y)) • m) ∧
-    ∀ (y : Y) (c : ℤ) (n : ℕ), specializedToralBinomial D R y c n • m =
-      algebraMap ℤ[T;T⁻¹] R (signedLaurentQuantumBinomial (D.pairing μ y + c) n) • m}
-  zero_mem' := ⟨fun _ => by rw [smul_zero, smul_zero], fun _ _ _ => by rw [smul_zero, smul_zero]⟩
-  add_mem' hm hm' := ⟨fun y => by rw [smul_add, hm.1, hm'.1, smul_add],
-    fun y c n => by rw [smul_add, hm.2, hm'.2, smul_add]⟩
-  smul_mem' a m hm := ⟨fun y => by rw [smul_algebra_smul_comm, hm.1, smul_comm],
-    fun y c n => by rw [smul_algebra_smul_comm, hm.2, smul_comm]⟩
+noncomputable def toralWeightSpace (μ : X) : Submodule R M :=
+  jointWeightSpace
+    (Sum.elim (specializedK D R) fun p : Y × ℤ × ℕ => specializedToralBinomial D R p.1 p.2.1 p.2.2)
+    (Sum.elim (fun y => algebraMap ℤ[T;T⁻¹] R (T (D.pairing μ y))) fun p : Y × ℤ × ℕ =>
+      algebraMap ℤ[T;T⁻¹] R (signedLaurentQuantumBinomial (D.pairing μ p.1 + p.2.1) p.2.2)) M
 
 theorem mem_toralWeightSpace {μ : X} {m : M} : m ∈ toralWeightSpace D R M μ ↔
     (∀ y, specializedK D R y • m = algebraMap ℤ[T;T⁻¹] R (T (D.pairing μ y)) • m) ∧
       ∀ (y : Y) (c : ℤ) (n : ℕ), specializedToralBinomial D R y c n • m =
-        algebraMap ℤ[T;T⁻¹] R (signedLaurentQuantumBinomial (D.pairing μ y + c) n) • m :=
-  Iff.rfl
+        algebraMap ℤ[T;T⁻¹] R (signedLaurentQuantumBinomial (D.pairing μ y + c) n) • m := by
+  simp only [toralWeightSpace, mem_jointWeightSpace, Sum.forall, Sum.elim_inl, Sum.elim_inr,
+    Prod.forall]
 
 /-- A `U_R`-linear map preserves weights. -/
 theorem _root_.LinearMap.map_mem_toralWeightSpace {M' : Type*} [AddCommGroup M'] [Module R M']
     [Module (IntegralFormBaseChange D R) M'] [IsScalarTower R (IntegralFormBaseChange D R) M']
     (g : M →ₗ[IntegralFormBaseChange D R] M') {μ : X} {m : M} (hm : m ∈ toralWeightSpace D R M μ) :
     g m ∈ toralWeightSpace D R M' μ :=
-  ⟨fun y => by rw [← map_smul, hm.1, LinearMap.map_smul_of_tower],
-    fun y c n => by rw [← map_smul, hm.2, LinearMap.map_smul_of_tower]⟩
+  g.map_mem_jointWeightSpace hm
 
 private theorem one_tmul_smul_smul (a : ℤ[T;T⁻¹]) (x : integralForm D K₀) (m : M) :
     ((1 : R) ⊗ₜ[ℤ[T;T⁻¹]] (a • x) : IntegralFormBaseChange D R) • m =
@@ -103,6 +98,7 @@ theorem one_tmul_smul_mem_toralWeightSpace {x : integralForm D K₀} {c : ι →
     (hx : (x : U) ∈ gradedPiece D v c) {μ : X} {m : M} (hm : m ∈ toralWeightSpace D R M μ) :
     ((1 : R) ⊗ₜ[ℤ[T;T⁻¹]] x : IntegralFormBaseChange D R) • m ∈
       toralWeightSpace D R M (μ + Finsupp.linearCombination ℤ D.root c) := by
+  rw [mem_toralWeightSpace] at hm ⊢
   refine ⟨fun y => ?_, fun y b n => ?_⟩
   · have h : (⟨_, k_mem_integralForm y⟩ : integralForm D K₀) * x =
         (T (D.pairing (Finsupp.linearCombination ℤ D.root c) y) : ℤ[T;T⁻¹]) •
@@ -137,6 +133,7 @@ theorem one_tmul_smul_of_mem_toralWeightSpace {μ : X} {m : M} (hm : m ∈ toral
     (x : integralToralSubalgebra K₀ Y) {t : integralForm D K₀} (ht : (t : U) = torusAlgHom D v x) :
     ((1 : R) ⊗ₜ[ℤ[T;T⁻¹]] t : IntegralFormBaseChange D R) • m = algebraMap ℤ[T;T⁻¹] R
       ((D.pairing μ).toAddMonoidHom.integralToralCharacter x) • m := by
+  rw [mem_toralWeightSpace] at hm
   have key : ∀ f ∈ Algebra.adjoin ℤ[T;T⁻¹] (Set.range (fun y : Y => AddMonoidAlgebra.single y
       (1 : K₀)) ∪ Set.range fun p : Y × ℤ × ℕ =>
         groupAlgebraEval K₀ p.1 (toralBinomialPolynomial v p.2.1 p.2.2)),
@@ -201,11 +198,11 @@ theorem toralWeightSpace_eq_jointWeightSpace (μ : X) : toralWeightSpace D R M �
     jointWeightSpace (specializedToral D R) (specializedToralValue D R μ) M := by
   ext m
   rw [mem_jointWeightSpace]
-  refine ⟨fun hm => ?_, fun hm => ⟨fun y => by simpa using hm (.inl y),
+  refine ⟨fun hm => ?_, fun hm => mem_toralWeightSpace.2 ⟨fun y => by simpa using hm (.inl y),
     fun y c n => by simpa using hm (.inr (.inl (y, c, n)))⟩⟩
   rintro (y | ⟨y, c, n⟩ | ⟨i, n⟩)
-  · simpa using hm.1 y
-  · simpa using hm.2 y c n
+  · simpa using (mem_toralWeightSpace.1 hm).1 y
+  · simpa using (mem_toralWeightSpace.1 hm).2 y c n
   · simpa using specializedSimpleToralBinomial_smul_of_mem_toralWeightSpace hm i n
 
 variable (D R M) in

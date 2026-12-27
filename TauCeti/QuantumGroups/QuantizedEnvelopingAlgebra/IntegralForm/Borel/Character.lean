@@ -367,22 +367,20 @@ private theorem apply_dividedF_eq_zero {χ : specializedNegativeBorel D k →ₐ
     (ht : ∀ y c n, χ (negativeBorelToral D k (.inr (.inl (y, c, n)))) =
       algebraMap ℤ[T;T⁻¹] k (signedLaurentQuantumBinomial (D.pairing μ y + c) n))
     (i : ι) {n : ℕ} (hn : n ≠ 0) : χ (negativeBorelDividedF D k i n) = 0 := by
-  -- `[K_y; c choose 2n]` for `y = hᵢ` and `c = 2n - ⟨μ, hᵢ⟩` is `1` at `μ` and `0` at `μ - nαᵢ`.
-  let N : ℤ := D.pairing μ (D.coroot i)
-  let t (c : ℤ) : specializedNegativeBorel D k :=
-    negativeBorelToral D k (.inr (.inl (D.coroot i, c, 2 * n)))
-  have hrel : t (2 * n - N) * negativeBorelDividedF D k i n =
-      negativeBorelDividedF D k i n * t (-N) := by
-    rw [negativeBorelToral_mul_negativeBorelDividedF, D.pairing_root_coroot_self,
-      show (2 * n - N - n * 2 : ℤ) = -N by ring]
-  have h1 : χ (t (2 * n - N)) = 1 := by
-    rw [ht, show N + (2 * n - N) = ((2 * n : ℕ) : ℤ) by push_cast; ring,
-      signedLaurentQuantumBinomial_natCast, laurentQuantumBinomial_self, map_one]
-  have h0 : χ (t (-N)) = 0 := by
-    rw [ht, add_neg_cancel, ← Nat.cast_zero, signedLaurentQuantumBinomial_natCast,
-      laurentQuantumBinomial_eq_zero_of_lt (by omega), map_zero]
-  have h := congrArg χ hrel
-  rwa [map_mul, map_mul, h1, h0, one_mul, mul_zero] at h
+  have hne : μ ≠ μ - n • D.root i := fun h => by
+    have := D.pairing_sub_nsmul_root_coroot_self μ i n
+    rw [← h] at this
+    omega
+  -- A toral binomial has values at `μ` and at `μ - n αᵢ` that differ by a unit. Its commutation
+  -- with `Fᵢ^(n)` shows that this unit kills the value of `χ` at `Fᵢ^(n)`.
+  obtain ⟨y, c, l, hu⟩ := exists_isUnit_toralBinomial_value_sub D k hne
+  have hpair : D.pairing (μ - n • D.root i) y + c =
+      D.pairing μ y + (c - n * D.pairing (D.root i) y) := by
+    simp
+    ring
+  have h := congrArg χ (negativeBorelToral_mul_negativeBorelDividedF D k y c l i n)
+  rw [map_mul, map_mul, ht, ht, ← hpair] at h
+  exact hu.mul_left_cancel (by rw [sub_mul, h, mul_comm, sub_self, mul_zero])
 
 /-- A character of `B_k` with the values of the weight `μ` at the binomials `[K_y; c choose n]`,
 for `y ∈ Y`, `c ∈ ℤ` and `n ∈ ℕ`, is `specializedNegativeBorelCharacter D μ k`. -/

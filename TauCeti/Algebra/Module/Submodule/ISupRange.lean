@@ -59,9 +59,9 @@ theorem exists_pow_smul_eq_zero_of_iSup_range (hg : ⨆ a, LinearMap.range (g a)
 
 variable {g} in
 /-- Let `M` be the sum of the ranges of linear maps `g a`, and let `u : β → A` be a family of
-elements of a semiring that acts on `M`. If every element of these ranges is killed by `u n`
+elements with a distributive action on `M`. If every element of these ranges is killed by `u n`
 eventually along a filter, then so is every element of `M`. -/
-theorem eventually_smul_eq_zero_of_iSup_range_eq_top {A β : Type*} [Semiring A] [Module A M]
+theorem eventually_smul_eq_zero_of_iSup_range_eq_top {A β : Type*} [DistribSMul A M]
     {l : Filter β} {u : β → A} (hg : ⨆ a, LinearMap.range (g a) = ⊤)
     (h : ∀ a x, ∀ᶠ n in l, u n • g a x = 0) (m : M) : ∀ᶠ n in l, u n • m = 0 := by
   induction m using iSup_range_induction g hg with
