@@ -22,9 +22,9 @@ Clifford algebra. The units of a commutative `R`-algebra `A`, as scalars of `C(q
 If `q` is nondegenerate, a point of `GSpin(q)` with values in any `A` acts trivially on the vectors
 exactly when it is a scalar (`TauCeti.GeneralSpin.toConv_comp_vectorActionMap_eq_one_iff`). So the
 scalars are an isomorphism of `𝔾_m` onto the group scheme kernel of `ρ : GSpin(q) ⟶ O(q)`
-(`TauCeti.GeneralSpin.scalarIsoKernel`). This holds in every rank and with no assumption on `2`,
-and is the exactness on the left of `1 → 𝔾_m → GSpin(q) → SO(q) → 1`. The Clifford norm of a scalar
-is its square, so the scalars in `Spin(q)` are the square roots of unity.
+(`TauCeti.GeneralSpin.scalarIsoVectorActionKernel`). This holds in every rank and with no
+assumption on `2`, and is the exactness on the left of `1 → 𝔾_m → GSpin(q) → SO(q) → 1`. The
+Clifford norm of a scalar is its square, so the scalars in `Spin(q)` are the square roots of unity.
 
 ## Main declarations
 
@@ -35,8 +35,8 @@ is its square, so the scalars in `Spin(q)` are the square roots of unity.
 * `TauCeti.GeneralSpin.toConv_comp_scalarMap_injective`: it is injective on points.
 * `TauCeti.GeneralSpin.toConv_comp_vectorActionMap_eq_one_iff`: for `q` nondegenerate its image on
   points is the kernel of the vector action.
-* `TauCeti.GeneralSpin.scalarIsoKernel`: for `q` nondegenerate, the isomorphism of group schemes
-  `𝔾_m ≅ ker ρ`, which composed with the inclusion of the kernel is
+* `TauCeti.GeneralSpin.scalarIsoVectorActionKernel`: for `q` nondegenerate, the isomorphism of
+  group schemes `𝔾_m ≅ ker ρ`, which composed with the inclusion of the kernel is
   `TauCeti.GeneralSpin.scalar`.
 * `TauCeti.GeneralSpin.isIso_scalar_of_le_one`: `GSpin(q) = 𝔾_m` in rank at most one.
 * `TauCeti.GeneralSpin.pointsMulEquiv_toConv_comp_normMap_comp_scalarMap_eq_sq`: the Clifford norm
@@ -193,7 +193,7 @@ private theorem kernelHopfIdeal_vectorActionMap_toIdeal_le_ker :
 
 /-- The coordinate morphism `O(ker ρ) ⟶ O(𝔾_m)` of the scalars, as a morphism to the kernel of the
 vector action of `GSpin(q)`. -/
-noncomputable def scalarKernelMap :
+noncomputable def scalarVectorActionKernelMap :
     _root_.CommHopfAlgCat.quotient (coordinateHopfAlgebra b)
         (CommHopfAlgCat.kernelHopfIdeal (vectorActionMap b)) ⟶
       _root_.CommHopfAlgCat.of R R[T;T⁻¹] :=
@@ -202,22 +202,24 @@ noncomputable def scalarKernelMap :
 /-- In coordinates, the scalars as a morphism to the kernel of the vector action induce the
 scalars as a morphism to `GSpin(q)`. -/
 @[reassoc (attr := simp)]
-theorem mkQuotient_comp_scalarKernelMap :
+theorem mkQuotient_comp_scalarVectorActionKernelMap :
     CommHopfAlgCat.mkQuotient (coordinateHopfAlgebra b)
-        (CommHopfAlgCat.kernelHopfIdeal (vectorActionMap b)) ≫ scalarKernelMap b = scalarMap b :=
+        (CommHopfAlgCat.kernelHopfIdeal (vectorActionMap b)) ≫ scalarVectorActionKernelMap b =
+      scalarMap b :=
   CommHopfAlgCat.mkQuotient_comp_liftQuotient _ _ _
 
 /-- **The scalars are the kernel of the vector action, in coordinates**: for `q` nondegenerate,
 `O(ker ρ) ⟶ O(𝔾_m)` is an isomorphism. -/
-theorem isIso_scalarKernelMap (hq : IsDiscrNondegenerate q) : IsIso (scalarKernelMap b) := by
+theorem isIso_scalarVectorActionKernelMap (hq : IsDiscrNondegenerate q) :
+    IsIso (scalarVectorActionKernelMap b) := by
   refine CommHopfAlgCat.isIso_of_bijective_points _ fun A _ _ ↦ ?_
   have hcomp (c : HopfAlgebra.points (R := R) (H := _root_.CommHopfAlgCat.of R R[T;T⁻¹])
       (CommAlgCat.of R A)) :
       CommHopfAlgCat.quotientPointsHom _ (CommHopfAlgCat.kernelHopfIdeal (vectorActionMap b)) _
-          (toConv (c.ofConv.comp ((scalarKernelMap b).hom : _ →ₐ[R] R[T;T⁻¹]))) =
+          (toConv (c.ofConv.comp ((scalarVectorActionKernelMap b).hom : _ →ₐ[R] R[T;T⁻¹]))) =
         toConv (c.ofConv.comp
           ((scalarMap b).hom : coordinateHopfAlgebra b →ₐ[R] R[T;T⁻¹])) := by
-    rw [CommHopfAlgCat.quotientPointsHom_apply, ← mkQuotient_comp_scalarKernelMap,
+    rw [CommHopfAlgCat.quotientPointsHom_apply, ← mkQuotient_comp_scalarVectorActionKernelMap,
       CommHopfAlgCat.toConv_comp_hom_comp]
   refine ⟨fun c c' h ↦ toConv_comp_scalarMap_injective b ?_, fun p ↦ ?_⟩
   · exact (hcomp c).symm.trans ((congrArg _ h).trans (hcomp c'))
@@ -228,27 +230,29 @@ theorem isIso_scalarKernelMap (hq : IsDiscrNondegenerate q) : IsIso (scalarKerne
 
 /-- **`𝔾_m` is the kernel of the vector action `ρ : GSpin(q) ⟶ O(q)`**, as group schemes over `R`,
 for `q` nondegenerate of any rank and with no assumption on `2`. -/
-noncomputable def scalarIsoKernel (hq : IsDiscrNondegenerate q) :
+noncomputable def scalarIsoVectorActionKernel (hq : IsDiscrNondegenerate q) :
     (AlgebraicGeometry.hopfSpec (CommRingCat.of R)).obj
         (Opposite.op (_root_.CommHopfAlgCat.of R R[T;T⁻¹])) ≅
       CommHopfAlgCat.kernelSpec (vectorActionMap b) :=
-  have := isIso_scalarKernelMap b hq
-  (AlgebraicGeometry.hopfSpec (CommRingCat.of R)).mapIso (asIso (scalarKernelMap b)).op
+  have := isIso_scalarVectorActionKernelMap b hq
+  (AlgebraicGeometry.hopfSpec (CommRingCat.of R)).mapIso (asIso (scalarVectorActionKernelMap b)).op
 
 /-- The isomorphism `𝔾_m ≅ ker ρ` is the image under `hopfSpec` of its coordinate morphism. -/
-theorem scalarIsoKernel_hom (hq : IsDiscrNondegenerate q) :
-    (scalarIsoKernel b hq).hom =
-      (AlgebraicGeometry.hopfSpec (CommRingCat.of R)).map (scalarKernelMap b).op := by
-  unfold scalarIsoKernel
+theorem scalarIsoVectorActionKernel_hom (hq : IsDiscrNondegenerate q) :
+    (scalarIsoVectorActionKernel b hq).hom =
+      (AlgebraicGeometry.hopfSpec (CommRingCat.of R)).map (scalarVectorActionKernelMap b).op := by
+  unfold scalarIsoVectorActionKernel
   rfl
 
 /-- **The isomorphism `𝔾_m ≅ ker ρ` followed by the inclusion `ker ρ ⟶ GSpin(q)`** is the morphism
 of the scalars. -/
 @[reassoc (attr := simp)]
-theorem scalarIsoKernel_hom_comp_kernelSpecι (hq : IsDiscrNondegenerate q) :
-    (scalarIsoKernel b hq).hom ≫ CommHopfAlgCat.kernelSpecι (vectorActionMap b) = scalar b := by
-  rw [scalarIsoKernel_hom, CommHopfAlgCat.kernelSpecι_def, CommHopfAlgCat.quotientSpecι_def,
-    ← Functor.map_comp, ← op_comp, mkQuotient_comp_scalarKernelMap, scalar_def]
+theorem scalarIsoVectorActionKernel_hom_comp_kernelSpecι (hq : IsDiscrNondegenerate q) :
+    (scalarIsoVectorActionKernel b hq).hom ≫ CommHopfAlgCat.kernelSpecι (vectorActionMap b) =
+      scalar b := by
+  rw [scalarIsoVectorActionKernel_hom, CommHopfAlgCat.kernelSpecι_def,
+    CommHopfAlgCat.quotientSpecι_def, ← Functor.map_comp, ← op_comp,
+    mkQuotient_comp_scalarVectorActionKernelMap, scalar_def]
 
 /-! ### Rank at most one -/
 
