@@ -16,8 +16,8 @@ public import TauCeti.Topology.MetricSpace.IteratedFunctionSystem.Similarity.Mid
 `corner` gives the three vertices of a unit equilateral triangle in `Plane`.
 The half-scale similitudes `cellMap` form the iterated function system `sierpinskiIFS` whose
 attractor is the Sierpiński gasket. The similarity law `sierpinskiIFS_isSimilarity` yields
-exact distance scaling along arbitrary words (`dist_wordMap`). This file also records the Lipschitz
-bound, injectivity, fixed corners, and agreement at shared edge midpoints; the fixed corners lie
+exact distance scaling along arbitrary words (`dist_wordMap`). This file also records
+injectivity, fixed corners, and agreement at shared edge midpoints; the fixed corners lie
 in every attractor of the system (`corner_mem_of_isAttractor`).
 -/
 
@@ -77,14 +77,6 @@ theorem dist_cellMap (i : Fin 3) (x y : Plane) :
   have h : (0 : ℝ) ≤ 1 / 2 := by positivity
   rw [cellMap, dist_homothety, Real.norm_of_nonneg h]
   ring
-
-/-- Each `cellMap i` is Lipschitz with constant `1 / 2`. -/
-theorem lipschitzWith_cellMap (i : Fin 3) : LipschitzWith (1 / 2) (cellMap i) := by
-  have h : ‖(1 / 2 : ℝ)‖₊ = (1 / 2 : NNReal) := by
-    apply NNReal.eq
-    norm_num [Real.norm_eq_abs]
-  rw [cellMap, ← h]
-  exact lipschitzWith_homothety (corner i) (1 / 2 : ℝ)
 
 /-- Each `cellMap i` is injective because its scale is nonzero. -/
 theorem cellMap_injective (i : Fin 3) : Function.Injective (cellMap i) :=
