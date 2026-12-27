@@ -22,6 +22,7 @@ import TauCeti.Probability.BrownianMotion.Regularity
 import TauCeti.Probability.BrownianMotion.Skeleton
 import TauCeti.Probability.Distributions.Gaussian.Affine
 import TauCeti.Probability.Distributions.Gaussian.Continuity
+import TauCeti.Probability.Distributions.Gaussian.ContinuousMap
 import TauCeti.Probability.Process.Kolmogorov.Chentsov
 import TauCeti.Topology.Instances.NNReal.Dyadic.Grid
 
@@ -59,6 +60,8 @@ results (`isAEKolmogorovProcess_two_mul`, `exists_continuous_modification`,
   `[0, T]` which agrees with a pre-Brownian motion at each time is a Gaussian process.
 * `TauCeti.IsBrownianOnUnit.hasLaw_eval`: Brownian motion on `[0, 1]` has law `gaussianReal 0 t` at
   time `t`.
+* `TauCeti.IsBrownianOnUnit.map_eq`: all Brownian motions on `[0, 1]` have the same law on
+  `C(I, ℝ)`.
 * `TauCeti.eq_wienerMeasure_iff_isBrownianReal`, `TauCeti.eq_wienerMeasure_iff_isPreBrownianReal`,
   and `TauCeti.hasLaw_wienerMeasure_iff`: uniqueness and path-space law characterizations of Wiener
   measure.
@@ -471,6 +474,14 @@ theorem IsBrownianOnUnit.isProbabilityMeasure (hb : IsBrownianOnUnit b P) :
 /-- Brownian motion on `[0, 1]` is an almost everywhere measurable random path. -/
 theorem IsBrownianOnUnit.aemeasurable (hb : IsBrownianOnUnit b P) : AEMeasurable b P :=
   ContinuousMap.aemeasurable_iff_eval.2 hb.1.aemeasurable
+
+/-- All Brownian motions on `[0, 1]`, on whatever probability spaces, have the same law on
+`C(I, ℝ)`. -/
+theorem IsBrownianOnUnit.map_eq {Ω' : Type*} [MeasurableSpace Ω'] {b' : Ω' → C(I, ℝ)}
+    {P' : Measure Ω'} (hb : IsBrownianOnUnit b P) (hb' : IsBrownianOnUnit b' P') :
+    P.map b = P'.map b' :=
+  hb.1.map_continuousMap_eq hb'.1 (fun t ↦ (hb.2.1 t).trans (hb'.2.1 t).symm)
+    fun s t ↦ (hb.2.2 s t).trans (hb'.2.2 s t).symm
 
 end BrownianOnUnit
 

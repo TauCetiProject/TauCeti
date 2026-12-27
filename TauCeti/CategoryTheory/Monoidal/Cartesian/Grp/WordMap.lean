@@ -61,6 +61,7 @@ theorem wordMap_π (w : J → FreeGroup I) (j : J) :
   Pi.lift_comp_π _ _
 
 /-- A word map sends the tuple `t` to the tuple of the values of the words at `t`. -/
+@[reassoc (attr := simp)]
 theorem lift_comp_wordMap (w : J → FreeGroup I) {T : C} (t : I → (T ⟶ H)) :
     Pi.lift t ≫ wordMap H w = Pi.lift fun j ↦ FreeGroup.lift t (w j) := by
   refine Pi.hom_ext _ _ fun j ↦ ?_
@@ -90,14 +91,13 @@ theorem isModHom_wordMap {G : C} [MonObj G] [ModObj G H]
     letI := ModObj.pi (M := G) fun _ : J ↦ H
     IsModHom G (wordMap H w) := by
   let _ := ModObj.pi (M := G) fun _ : I ↦ H
-  let _ := ModObj.pi (M := G) fun _ : J ↦ H
-  have hI := ModObj.isModHom_pi_π (M := G) fun _ : I ↦ H
-  have hJ := ModObj.isModHom_pi_π (M := G) fun _ : J ↦ H
-  refine (isModHom_iff_map_smul _).mpr fun T g x ↦ Pi.hom_ext _ _ fun j ↦ ?_
-  let φ : (T ⟶ H) →* (T ⟶ H) := .mk' (g • ·) (hG T g)
-  rw [IsModHom.map_smul (Pi.π _ j), Category.assoc, Category.assoc, wordMap_π,
-    comp_freeGroup_lift, comp_freeGroup_lift]
-  simp only [IsModHom.map_smul]
-  exact (FreeGroup.hom_map_lift φ (fun i ↦ x ≫ Pi.π _ i) (w j)).symm
+  have := ModObj.isModHom_pi_π (M := G) fun _ : I ↦ H
+  have (j : J) : IsModHom G (FreeGroup.lift (Pi.π fun _ : I ↦ H) (w j)) := by
+    refine (isModHom_iff_map_smul _).mpr fun T g x ↦ ?_
+    let φ : (T ⟶ H) →* (T ⟶ H) := .mk' (g • ·) (hG T g)
+    rw [comp_freeGroup_lift, comp_freeGroup_lift]
+    simp only [IsModHom.map_smul]
+    exact (FreeGroup.hom_map_lift φ (fun i ↦ x ≫ Pi.π _ i) (w j)).symm
+  exact ModObj.isModHom_pi_lift (M := G) (fun _ : J ↦ H) _
 
 end TauCeti.GrpObj

@@ -16,6 +16,7 @@ import TauCeti.NumberTheory.ClassFieldTheory.Global.AdmissibleModulus.Reciprocit
 import TauCeti.NumberTheory.NumberField.Kummer.Ramification
 import TauCeti.NumberTheory.NumberField.Global.RayClass.Product
 import TauCeti.RingTheory.Ideal.Norm.AbsNorm
+import TauCeti.Data.ZMod.Pow
 
 /-!
 # Fixed-numerator power residue characters
@@ -28,6 +29,12 @@ primes. The character is the Kummer character of the radical composed with ray c
 `RingHom.exists_rayClassCharacter_powerResidueSymbolIdeal` supplies such a character. The
 product and power laws identify characters with numerators that are related multiplicatively
 after inducing them to a common modulus.
+
+For finitely many nonzero numerators `g i`,
+`RingHom.exists_rayClassCharacter_powerResidueSymbolIdeal_prod_pow` places the characters of all
+the products `∏ g i ^ e i` on one modulus, supported on the primes dividing `n ∏ g i`. Since these
+characters have order dividing `n`, they are indexed by the exponents modulo `n` and form a finite
+family.
 
 ## References
 
@@ -267,6 +274,99 @@ theorem RayClassCharacter.eq_one_of_powerResidueSymbolIdeal_pow
   RayClassCharacter.eq_of_powerResidueSymbolIdeal_mul_pow 1 χ ι (a := 1) (b := a)
     (fun I ↦ by simp) (fun I ↦ by simpa only [one_mul] using hχ I)
 
+/-- A fixed-numerator character has order dividing `n`: its values are `n`-th roots of unity. -/
+theorem RayClassCharacter.pow_eq_one_of_powerResidueSymbolIdeal
+    {𝔪 : Modulus K} (χ : RayClassCharacter 𝔪) (ι : 𝓞 K →+* ℂ) {a : 𝓞 K}
+    (hχ : ∀ I : integralIdealsPrimeTo 𝔪,
+      (χ (idealClass 𝔪 I) : ℂ) = ι (powerResidueSymbolIdeal (I : Ideal (𝓞 K)) n
+        (Ideal.Quotient.mk _ a))) : χ ^ n = 1 :=
+  -- `χ ^ n` represents the symbol of the `n`-th power `a ^ n`.
+  (χ ^ n).eq_one_of_powerResidueSymbolIdeal_pow ι (a := a) fun I ↦ by
+    rw [pow_apply, Units.val_pow_eq_pow_val, hχ I, map_pow, map_pow, map_pow]
+
+/-- Inducing a fixed-numerator character to a multiple of its modulus gives the fixed-numerator
+character of the same numerator at the larger modulus. -/
+theorem RayClassCharacter.coe_induced_idealClass_eq_powerResidueSymbolIdeal
+    {𝔪 𝔫 : Modulus K} (h : 𝔪 ∣ 𝔫) (χ : RayClassCharacter 𝔪) (ι : 𝓞 K →+* ℂ) {a : 𝓞 K}
+    (hχ : ∀ I : integralIdealsPrimeTo 𝔪,
+      (χ (idealClass 𝔪 I) : ℂ) = ι (powerResidueSymbolIdeal (I : Ideal (𝓞 K)) n
+        (Ideal.Quotient.mk _ a)))
+    (I : integralIdealsPrimeTo 𝔫) :
+    (χ.induced h (idealClass 𝔫 I) : ℂ) = ι (powerResidueSymbolIdeal (I : Ideal (𝓞 K)) n
+      (Ideal.Quotient.mk _ a)) := by
+  rw [← onIdeals_apply, onIdeals_induced, onIdeals_apply, hχ,
+    coe_integralIdealsPrimeToInclusion]
+
 end Character
+
+section Family
+
+variable {K : Type} [Field K] [NumberField K]
+  {n : ℕ} [NeZero n] [HasEnoughRootsOfUnity (𝓞 K) n]
+
+-- Build the common modulus one numerator at a time, starting from the modulus `(n)`.
+private theorem exists_modulus_forall_mem_rayClassCharacter (ι : 𝓞 K →+* ℂ) {β : Type*}
+    (g : β → 𝓞 K) (s : Finset β) (hg : ∀ i ∈ s, g i ≠ 0) :
+    ∃ 𝔪 : Modulus K,
+      (∀ v : HeightOneSpectrum (𝓞 K),
+        v ∈ 𝔪.support ↔ (n : 𝓞 K) * ∏ i ∈ s, g i ∈ v.asIdeal) ∧
+      (2 < n → 𝔪.infinitePart = ∅) ∧
+      ∀ i ∈ s, ∃ χ : RayClassCharacter 𝔪, ∀ I : integralIdealsPrimeTo 𝔪,
+        (χ (idealClass 𝔪 I) : ℂ) = ι (powerResidueSymbolIdeal (I : Ideal (𝓞 K)) n
+          (Ideal.Quotient.mk _ (g i))) := by
+  classical
+  induction s using Finset.induction_on with
+  | empty =>
+    refine ⟨Modulus.spanNat K n, fun v ↦ ?_, fun _ ↦ Modulus.spanNat_infinitePart n, by simp⟩
+    rw [Modulus.mem_support_iff, Modulus.spanNat_finitePart, Ideal.dvd_span_singleton,
+      Finset.prod_empty, mul_one]
+  | insert j s hj ih =>
+    obtain ⟨𝔪, hs, hinf, hχ⟩ := ih fun i hi ↦ hg i (Finset.mem_insert_of_mem hi)
+    obtain ⟨𝔪j, χj, hsj, hinfj, hχj⟩ :=
+      ι.exists_rayClassCharacter_powerResidueSymbolIdeal (n := n)
+        (hg j (Finset.mem_insert_self j s))
+    refine ⟨𝔪j * 𝔪, fun v ↦ ?_, fun h2 ↦ ?_, ?_⟩
+    · have hv := v.isPrime
+      rw [Modulus.support_mul, Finset.mem_union, hsj, hs, Finset.prod_insert hj]
+      simp only [hv.mul_mem_iff_mem_or_mem]
+      tauto
+    · rw [Modulus.mul_infinitePart, hinfj h2, hinf h2, Finset.empty_union]
+    · intro i hi
+      rcases Finset.mem_insert.mp hi with rfl | hi
+      · exact ⟨χj.induced (Modulus.dvd_mul_right _ _),
+          χj.coe_induced_idealClass_eq_powerResidueSymbolIdeal _ ι hχj⟩
+      · obtain ⟨χ, hχ⟩ := hχ i hi
+        exact ⟨χ.induced (Modulus.dvd_mul_left _ _),
+          χ.coe_induced_idealClass_eq_powerResidueSymbolIdeal _ ι hχ⟩
+
+/-- **Finite families of fixed-numerator characters.** Given finitely many nonzero algebraic
+integers `g i`, there is one modulus `𝔪`, with finite support exactly the primes dividing
+`n ∏ g i` and with empty infinite part when `n > 2`, carrying ray class characters `Ψ r` indexed
+by exponent vectors `r` modulo `n`, such that for every exponent vector `e` the symbols
+`(∏ g i ^ e i / I)ₙ` are the values of `Ψ (e mod n)` on the ideals `I` prime to `𝔪`. In
+particular these symbols depend only on the residues of the exponents modulo `n`, and they form
+at most `n ^ card β` characters. -/
+theorem _root_.RingHom.exists_rayClassCharacter_powerResidueSymbolIdeal_prod_pow
+    (ι : 𝓞 K →+* ℂ) {β : Type*} [Fintype β] {g : β → 𝓞 K} (hg : ∀ i, g i ≠ 0) :
+    ∃ (𝔪 : Modulus K) (Ψ : (β → ZMod n) → RayClassCharacter 𝔪),
+      (∀ v : HeightOneSpectrum (𝓞 K),
+        v ∈ 𝔪.support ↔ (n : 𝓞 K) * ∏ i, g i ∈ v.asIdeal) ∧
+      (2 < n → 𝔪.infinitePart = ∅) ∧
+      ∀ (e : β → ℕ) (I : integralIdealsPrimeTo 𝔪),
+        (Ψ (fun i ↦ (e i : ZMod n)) (idealClass 𝔪 I) : ℂ) =
+          ι (powerResidueSymbolIdeal (I : Ideal (𝓞 K)) n
+            (Ideal.Quotient.mk _ (∏ i, g i ^ e i))) := by
+  obtain ⟨𝔪, hs, hinf, hχ⟩ :=
+    exists_modulus_forall_mem_rayClassCharacter (n := n) ι g Finset.univ fun i _ ↦ hg i
+  choose χ hχ using fun i ↦ hχ i (Finset.mem_univ i)
+  refine ⟨𝔪, fun r ↦ ∏ i, χ i ^ (r i).val, hs, hinf, fun e I ↦ ?_⟩
+  have hpow (i : β) (c : RayClassGroup 𝔪) : χ i c ^ (e i : ZMod n).val = χ i c ^ e i := by
+    have h := DFunLike.congr_fun ((χ i).pow_eq_one_of_powerResidueSymbolIdeal ι (hχ i)) c
+    rw [pow_apply, one_apply] at h
+    exact pow_val_natCast h (e i)
+  simp only [prod_apply, pow_apply, hpow, Units.coe_prod, Units.val_pow_eq_pow_val, hχ,
+    map_prod, map_pow]
+
+end Family
 
 end TauCeti.GlobalNumberFields

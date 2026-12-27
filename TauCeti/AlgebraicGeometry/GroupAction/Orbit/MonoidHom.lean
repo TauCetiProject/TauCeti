@@ -10,7 +10,7 @@ public import TauCeti.CategoryTheory.Monoidal.Cartesian.Grp.WordMap
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
 import TauCeti.AlgebraicGeometry.GroupAction.Orbit.Dimension
 import TauCeti.AlgebraicGeometry.GroupAction.Orbit.Extremal
-import TauCeti.CategoryTheory.MorphismProperty.OverObj
+import TauCeti.CategoryTheory.Limits.MorphismProperty
 import TauCeti.GroupTheory.FreeGroup.Basic
 
 /-!
@@ -57,12 +57,12 @@ variable {k : Type u} [Field k]
 private theorem locallyOfFiniteType_pow {H : Over (Spec (.of k))} [LocallyOfFiniteType H.hom]
     (n : ℕ) : LocallyOfFiniteType (∏ᶜ fun _ : Fin n ↦ H).hom :=
   -- Instance search does not find this for a class of morphisms such as `@LocallyOfFiniteType`.
-  have := MorphismProperty.isClosedUnderFiniteProducts_overObj @LocallyOfFiniteType (Spec (.of k))
+  have := Over.isClosedUnderFiniteProducts @LocallyOfFiniteType (X := Spec (.of k))
   (MorphismProperty.overObj @LocallyOfFiniteType).prop_product (f := fun _ : Fin n ↦ H) fun _ ↦ ‹_›
 
 private theorem compactSpace_pow {H : Over (Spec (.of k))} [CompactSpace H.left] (n : ℕ) :
     CompactSpace (∏ᶜ fun _ : Fin n ↦ H).left :=
-  have := MorphismProperty.isClosedUnderFiniteProducts_overObj @QuasiCompact (Spec (.of k))
+  have := Over.isClosedUnderFiniteProducts @QuasiCompact (X := Spec (.of k))
   (quasiCompact_iff_compactSpace (f := (∏ᶜ fun _ : Fin n ↦ H).hom)).mp <|
     (MorphismProperty.overObj @QuasiCompact).prop_product (f := fun _ : Fin n ↦ H) fun _ ↦
       (quasiCompact_iff_compactSpace (f := H.hom)).mpr ‹_›
@@ -81,7 +81,8 @@ private def keep (n m : ℕ) (i : Fin n) : FreeGroup (Fin (n + m)) := .of (Fin.c
 
 variable (G) in
 /-- A tuple `δ` is extremal if, for each tuple `ε`, the point of `δ` has exactly one extension in
-the orbit of the point of `(δ, ε)`, and the stabilizer of the point of `δ` fixes this extension. -/
+the orbit of the point of `(δ, ε)`, and each rational point of `G` that fixes the point of `δ` fixes
+this extension. -/
 private def IsExtremal {n : ℕ} (δ : Fin n → Γ) : Prop :=
   ∀ (m : ℕ) (ε : Fin m → Γ), ∃ x : 𝟙_ (Over (Spec (.of k))) ⟶ ∏ᶜ fun _ : Fin (n + m) ↦ H,
     (x ≫ GrpObj.wordMap H (keep n m) = z δ ∧
@@ -135,20 +136,35 @@ private theorem IsExtremal.extend_comp (h : IsExtremal G z δ) {m : ℕ} (ε : F
     h.extend ε ≫ GrpObj.wordMap H (keep n m) = z δ :=
   (h m ε).choose_spec.1.1
 
+/-- The extension lies in the orbit of the point of `(δ, ε)`. -/
+private theorem IsExtremal.exists_smul_eq_extend (h : IsExtremal G z δ) {m : ℕ} (ε : Fin m → Γ) :
+    ∃ g : 𝟙_ (Over (Spec (.of k))) ⟶ G, g • z (Fin.append δ ε) = h.extend ε :=
+  (h m ε).choose_spec.1.2.1
+
+/-- A rational point of `G` that fixes the point of `δ` fixes the extension. -/
+private theorem IsExtremal.smul_extend (h : IsExtremal G z δ) {m : ℕ} (ε : Fin m → Γ)
+    {f : 𝟙_ (Over (Spec (.of k))) ⟶ G} (hf : f • z δ = z δ) : f • h.extend ε = h.extend ε :=
+  (h m ε).choose_spec.1.2.2 f hf
+
+/-- A translate of the point of `(δ, ε)` above the point of `δ` is the extension. -/
+private theorem IsExtremal.eq_extend (h : IsExtremal G z δ) {m : ℕ} (ε : Fin m → Γ)
+    {y : 𝟙_ (Over (Spec (.of k))) ⟶ ∏ᶜ fun _ : Fin (n + m) ↦ H}
+    (hy : y ≫ GrpObj.wordMap H (keep n m) = z δ) {g : 𝟙_ (Over (Spec (.of k))) ⟶ G}
+    (hg : g • z (Fin.append δ ε) = y) : y = h.extend ε :=
+  (h m ε).choose_spec.2 y g hy hg
+
+/-- A rational point of `G` that fixes the point of `δ` fixes the new entries. -/
+private theorem IsExtremal.smul_entry (h : IsExtremal G z δ) {m : ℕ} (ε : Fin m → Γ) (j : Fin m)
+    {f : 𝟙_ (Over (Spec (.of k))) ⟶ G} (hf : f • z δ = z δ) : f • h.entry ε j = h.entry ε j := by
+  have := ModObj.isModHom_pi_π (M := G) (fun _ : Fin (n + m) ↦ H) (Fin.natAdd n j)
+  rw [IsExtremal.entry, ← IsModHom.map_smul, h.smul_extend ε hf]
+
 private theorem IsExtremal.extend_eq_lift (h : IsExtremal G z δ) {m : ℕ} (ε : Fin m → Γ) :
     h.extend ε = Pi.lift (Fin.append (fun i ↦ z δ ≫ Pi.π _ i) (h.entry ε)) := by
   refine Pi.hom_ext _ _ (Fin.addCases (fun i ↦ ?_) fun i ↦ ?_)
   · rw [Pi.lift_comp_π, Fin.append_left, ← h.extend_comp ε, Category.assoc, GrpObj.wordMap_π, keep,
       FreeGroup.lift_apply_of]
   · rw [Pi.lift_comp_π, Fin.append_right, IsExtremal.entry]
-
-private theorem freeGroup_lift_append_map {A : Type*} [Group A] {n m : ℕ} (s : Fin n → A)
-    (t : Fin m → A) (v : FreeGroup (Fin m)) :
-    FreeGroup.lift (Fin.append s t) (FreeGroup.map (Fin.natAdd n) v) = FreeGroup.lift t v := by
-  rw [FreeGroup.map_eq_lift, FreeGroup.hom_map_lift]
-  congr 2
-  ext j
-  simp
 
 section Extend
 
@@ -163,9 +179,9 @@ variable (hG : ∀ (T : Over (Spec (.of k))) (g : T ⟶ G) (a b : T ⟶ H), g �
 
 include hG hz hword
 
-/-- Let `x` be a translate of the point of `τ` such that the stabilizer of the point of `δ` fixes
-`x`. If the words `w` send `τ` to `(δ, σ)` and `x` to a point above the point of `δ`, then they send
-`x` to the extension by `σ`. -/
+/-- Let `x` be a translate of the point of `τ` such that each rational point of `G` that fixes the
+point of `δ` fixes `x`. If the words `w` send `τ` to `(δ, σ)` and `x` to a point above the point of
+`δ`, then they send `x` to the extension by `σ`. -/
 private theorem IsExtremal.comp_wordMap_eq_extend (h : IsExtremal G z δ)
     {l : ℕ} (τ : Fin l → Γ) (σ : Γ) (w : Fin (n + 1) → FreeGroup (Fin l))
     (x : 𝟙_ (Over (Spec (.of k))) ⟶ ∏ᶜ fun _ : Fin l ↦ H)
@@ -180,12 +196,12 @@ private theorem IsExtremal.comp_wordMap_eq_extend (h : IsExtremal G z δ)
   have := GrpObj.isModHom_wordMap hG (keep n 1)
   have hy := hword τ w (IsLocalRing.closedPoint k)
   obtain ⟨g₀, rfl⟩ := hx
-  rw [hτ, orbitClosure_def, ← orbit_smul G g₀, ← orbitClosure_def, ← IsModHom.map_smul] at hy
+  rw [hτ, ← orbitClosure_smul G g₀, ← IsModHom.map_smul] at hy
   obtain ⟨g, hg⟩ := exists_smul_eq_of_topologicalKrullDim_orbit_le G (GrpObj.wordMap H (keep n 1))
     _ _ (by rw [hw]; exact hz δ)
     (topologicalKrullDim_orbit_le_of_forall_smul_eq G _ _ fun f hf ↦ by
       rw [← IsModHom.map_smul, hfix f (by rwa [hw] at hf)]) hy
-  exact (h 1 _).choose_spec.2 _ g hw hg
+  exact h.eq_extend _ hw hg
 
 /-- The entry for a word in the entries of `ε` is the word in the entries for `ε`. -/
 private theorem IsExtremal.entry_freeGroup_lift (h : IsExtremal G z δ)
@@ -196,15 +212,15 @@ private theorem IsExtremal.entry_freeGroup_lift (h : IsExtremal G z δ)
   have hτ : (fun j ↦ FreeGroup.lift (Fin.append δ ε) (w j)) =
       Fin.append δ fun _ ↦ FreeGroup.lift ε v :=
     funext <| Fin.addCases (fun i ↦ by simp [w, keep]) fun i ↦ by
-      simp only [w, Fin.append_right, freeGroup_lift_append_map]
+      simp only [w, Fin.append_right, FreeGroup.lift_map, Function.comp_def]
   have hw : (h.extend ε ≫ GrpObj.wordMap H w) ≫ GrpObj.wordMap H (keep n 1) = z δ := by
     rw [← h.extend_comp ε]
     refine Pi.hom_ext _ _ fun i ↦ ?_
     simp only [Category.assoc, GrpObj.wordMap_π, keep, w, FreeGroup.lift_apply_of, Fin.append_left]
   rw [IsExtremal.entry, ← h.comp_wordMap_eq_extend hG hz hword (Fin.append δ ε) _ w (h.extend ε)
-    (h m ε).choose_spec.1.2.1 (h m ε).choose_spec.1.2.2 hτ hw, h.extend_eq_lift,
+    (h.exists_smul_eq_extend ε) (fun _ ↦ h.smul_extend ε) hτ hw, h.extend_eq_lift,
     GrpObj.lift_comp_wordMap, Pi.lift_comp_π]
-  simp only [w, Fin.append_right, freeGroup_lift_append_map]
+  simp only [w, Fin.append_right, FreeGroup.lift_map, Function.comp_def]
 
 /-- The entry `i` of the point of an extremal tuple `δ` is the entry for `δ i`. -/
 private theorem IsExtremal.point_π (h : IsExtremal G z δ)
@@ -225,8 +241,8 @@ omit hG hz hword
 tuple `δ` in `Γ`, let `z δ` be a tuple of rational points of `H` with a closed orbit. If the entries
 of a tuple `δ'` are words in the entries of `δ`, let `z δ'` lie in the closure of the orbit of the
 same words in `z δ`. Then there is a homomorphism `ρ : Γ →* H(k)` such that each `z δ` lies in the
-closure of the orbit of `ρ ∘ δ`. For some tuple `δ`, the point `z δ` is `ρ ∘ δ`, and its stabilizer
-fixes all values of `ρ`. -/
+closure of the orbit of `ρ ∘ δ`. For some tuple `δ`, the point `z δ` is `ρ ∘ δ`, and each
+rational point of `G` that fixes `z δ` fixes all values of `ρ`. -/
 theorem exists_monoidHom_mem_orbitClosure
     (z : ∀ {n : ℕ}, (Fin n → Γ) → (𝟙_ (Over (Spec (.of k))) ⟶ ∏ᶜ fun _ : Fin n ↦ H))
     (hG : ∀ (T : Over (Spec (.of k))) (g : T ⟶ G) (a b : T ⟶ H), g • (a * b) = g • a * g • b)
@@ -247,28 +263,22 @@ theorem exists_monoidHom_mem_orbitClosure
     have hm := h.entry_freeGroup_lift hG hz hword ![σ, τ] (.of 0 * .of 1)
     simp only [map_mul, FreeGroup.lift_apply_of] at hm
     exact hm.trans (congrArg₂ _ (hof ![σ, τ] 0).symm (hof ![σ, τ] 1).symm)
+  have hρ (σ : Γ) : ρ σ = h.entry (fun _ : Fin 1 ↦ σ) 0 := rfl
   refine ⟨ρ, fun {m} ε a ↦ ?_, n, δ, ?_, fun g hg σ ↦ ?_⟩
   · -- Forget the first `n` entries of the extension by `ε`.
     let w (j : Fin m) : FreeGroup (Fin (n + m)) := .of (Fin.natAdd n j)
     have := GrpObj.isModHom_wordMap hG w
     have hm := hword (Fin.append δ ε) w a
-    obtain ⟨g, hg⟩ : ∃ g : 𝟙_ (Over (Spec (.of k))) ⟶ G,
-        g • z (Fin.append δ ε) = h.extend ε :=
-      (h m ε).choose_spec.1.2.1
+    obtain ⟨g, hg⟩ := h.exists_smul_eq_extend ε
     have hw : h.extend ε ≫ GrpObj.wordMap H w = Pi.lift fun i ↦ ρ (ε i) := by
       refine Pi.hom_ext _ _ fun j ↦ ?_
-      rw [Category.assoc, GrpObj.wordMap_π, Pi.lift_comp_π, FreeGroup.lift_apply_of]
-      exact (hof ε j).symm
-    rw [orbitClosure_def, ← orbit_smul G g, ← orbitClosure_def, ← IsModHom.map_smul, hg,
-      hw] at hm
+      rw [Category.assoc, GrpObj.wordMap_π, Pi.lift_comp_π, FreeGroup.lift_apply_of, hρ, hof ε j,
+        IsExtremal.entry]
+    rw [← orbitClosure_smul G g, ← IsModHom.map_smul, hg, hw] at hm
     simpa only [w, FreeGroup.lift_apply_of, Fin.append_right] using hm
   · refine Pi.hom_ext _ _ fun i ↦ ?_
-    rw [Pi.lift_comp_π]
-    exact h.point_π hG hz hword i
-  · have := ModObj.isModHom_pi_π (M := G) (fun _ : Fin (n + 1) ↦ H) (Fin.natAdd n 0)
-    have hσ := congrArg (· ≫ Pi.π _ (Fin.natAdd n 0)) ((h 1 fun _ ↦ σ).choose_spec.1.2.2 g hg)
-    simp only [IsModHom.map_smul] at hσ
-    exact hσ
+    rw [Pi.lift_comp_π, hρ, h.point_π hG hz hword i]
+  · rw [hρ, h.smul_entry _ _ hg]
 
 end Extend
 

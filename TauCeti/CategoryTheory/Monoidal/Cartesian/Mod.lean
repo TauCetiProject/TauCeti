@@ -5,11 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Limits.Shapes.Products
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.Mod
+import TauCeti.CategoryTheory.Monoidal.Cartesian.Action
 
 /-!
-# Actions on representing objects
+# Actions on representing objects and on products
 
 Let `M` be a monoid object of a cartesian monoidal category `C` and `F` a presheaf of sets on `C`
 on which the monoids `T ⟶ M` act, naturally in `T`. If `F` is represented by an object `X`, the
@@ -27,6 +27,8 @@ For the regular action of `M` on itself, morphisms into `M` act by multiplicatio
 
 If `M` acts on each object of a family `Y` that has a product, then `M` acts on `∏ᶜ Y` in each
 factor (`TauCeti.ModObj.pi`), and the projections are equivariant (`TauCeti.ModObj.isModHom_pi_π`).
+A tuple of equivariant morphisms is equivariant (`TauCeti.ModObj.isModHom_pi_lift`), and the action
+on a tuple of generalized points is `g • (x i)ᵢ = (g • x i)ᵢ` (`TauCeti.ModObj.smul_pi_lift`).
 -/
 
 public section
@@ -120,33 +122,40 @@ end Regular
 
 section Pi
 
-open Limits
+open Limits MonoidalLeftAction
 
 variable {I : Type w} (Y : I → C) [HasProduct Y] [∀ i, ModObj M (Y i)]
 
 /-- A monoid object that acts on each factor acts on the product. This is a definition and not an
 instance, because a product can have another action. -/
 @[instance_reducible]
-noncomputable def pi : ModObj M (∏ᶜ Y) where
-  smul := Pi.lift fun i ↦ M ◁ Pi.π Y i ≫ γ[M, Y i]
-  one_smul := by
-    refine Pi.hom_ext _ _ fun i ↦ ?_
-    have := ModObj.one_smul (M := M) (X := Y i)
-    simp only [selfLeftAction_actionHomLeft, selfLeftAction_actionUnitIso] at this ⊢
-    rw [Category.assoc, Pi.lift_comp_π, ← whisker_exchange_assoc, this, leftUnitor_naturality]
-  mul_smul := by
-    refine Pi.hom_ext _ _ fun i ↦ ?_
-    have := ModObj.mul_smul (M := M) (X := Y i)
-    simp only [selfLeftAction_actionHomLeft, selfLeftAction_actionHomRight,
-      selfLeftAction_actionAssocIso] at this ⊢
-    simp only [Category.assoc, Pi.lift_comp_π]
-    rw [← whisker_exchange_assoc, this, ← MonoidalCategory.whiskerLeft_comp_assoc, Pi.lift_comp_π]
-    simp
+noncomputable def pi : ModObj M (∏ᶜ Y) :=
+  TauCeti.CategoryTheory.ModObj.ofJointlyMono (Pi.π Y) (Pi.hom_ext _ _)
+    (Pi.lift fun i ↦ M ⊴ₗ Pi.π Y i ≫ γ[M, Y i]) (Pi.lift_comp_π _)
 
 /-- The projections of a product are equivariant for the action in each factor. -/
 theorem isModHom_pi_π (i : I) : letI := pi (M := M) Y; IsModHom M (Pi.π Y i) :=
-  letI := pi (M := M) Y
-  ⟨Pi.lift_comp_π _ _⟩
+  TauCeti.CategoryTheory.ModObj.isModHom_ofJointlyMono (Pi.π Y) (Pi.hom_ext _ _) _
+    (Pi.lift_comp_π _) i
+
+/-- The action in each factor acts on a tuple `x` of generalized points entry by entry. -/
+@[simp]
+theorem smul_pi_lift {T : C} (g : T ⟶ M) (x : ∀ i, T ⟶ Y i) :
+    letI := pi (M := M) Y; g • Pi.lift x = Pi.lift fun i ↦ g • x i := by
+  let _ := pi (M := M) Y
+  have := isModHom_pi_π (M := M) Y
+  refine Pi.hom_ext _ _ fun i ↦ ?_
+  rw [IsModHom.map_smul, Pi.lift_comp_π, Pi.lift_comp_π]
+
+/-- A morphism into a product with equivariant entries is equivariant for the action in each
+factor. -/
+theorem isModHom_pi_lift [ModObj M X] (f : ∀ i, X ⟶ Y i) [∀ i, IsModHom M (f i)] :
+    letI := pi (M := M) Y; IsModHom M (Pi.lift f) := by
+  let _ := pi (M := M) Y
+  have := isModHom_pi_π (M := M) Y
+  refine (isModHom_iff_map_smul _).mpr fun T g x ↦ Pi.hom_ext _ _ fun i ↦ ?_
+  rw [IsModHom.map_smul (Pi.π Y i), Category.assoc, Category.assoc, Pi.lift_comp_π,
+    IsModHom.map_smul]
 
 end Pi
 
