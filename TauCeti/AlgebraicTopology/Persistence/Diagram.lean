@@ -45,6 +45,7 @@ their barcodes.
   an index below `D x`.
 * `TauCeti.Diagram.ofMultiset D`: the persistence diagram of the multiset of bars `D`.
 * `TauCeti.rankE V s t`: the rank invariant at extended arguments, zero at `⊥` and `⊤`.
+* `TauCeti.rectMeasure V a b c d`: the rectangle measure of `[a, b] × [c, d]`.
 * `TauCeti.rankDiagram V`: the persistence diagram of a persistence module.
 
 ## Main results
@@ -57,6 +58,8 @@ their barcodes.
   multiplicity.
 * `TauCeti.IsQTame.rankE_lt_top`: the extended rank invariant of a `q`-tame module is finite
   across a positive gap.
+* `TauCeti.IntervalDecomposition.rectMeasure_le_rectMeasure`: for a `q`-tame module with an
+  interval decomposition, rectangle measures shrink with the rectangle.
 * `TauCeti.rankDiagram_eq_encard_of_decomposition`: **the diagram of a decomposition**: for a
   `q`-tame module, the multiplicity of `(p, q)` is the number of intervals of any interval
   decomposition with lower endpoint `p` and upper endpoint `q` (Chazal–de Silva–Glisse–Oudot,
@@ -321,22 +324,33 @@ theorem IsQTame.rankE_lt_top (hV : IsQTame V) {s t : EReal} (hst : s < t) : rank
     | top => simp
     | coe t => simpa using isQTame_iff.1 hV s t (EReal.coe_lt_coe_iff.1 hst)
 
+/-- The rectangle measure of `[a, b] × [c, d]` for the rank invariant of `V`:
+`r(b, c) + r(a, d) - (r(a, c) + r(b, d))` with `r = rankE V`, in the truncated subtraction of
+`ℕ∞`. For a `q`-tame module with an interval decomposition and `a ≤ b < c ≤ d`, it counts the bars
+containing `b` and `c` but neither `a` nor `d`. -/
+def rectMeasure (V : PersistenceModule R) (a b c d : EReal) : ℕ∞ :=
+  (rankE V b c + rankE V a d) - (rankE V a c + rankE V b d)
+
+/-- Unfolding `rectMeasure`. -/
+theorem rectMeasure_def (V : PersistenceModule R) (a b c d : EReal) :
+    rectMeasure V a b c d = (rankE V b c + rankE V a d) - (rankE V a c + rankE V b d) :=
+  (rfl)
+
 /-- The persistence diagram of a persistence module. The multiplicity of `(p, q)` is the infimum,
-over the rectangles `[a, b] × [c, d]` around it, of the rectangle measure
-`r(b, c) + r(a, d) - (r(a, c) + r(b, d))` with `r = rankE V`. The rectangles have
-`a < p < b < c < q < d`, except that `a = ⊥` is allowed (this is the only choice when `p = ⊥`)
-and `d = ⊤` is allowed (the only choice when `q = ⊤`). -/
+over the rectangles `[a, b] × [c, d]` around it, of the rectangle measure `rectMeasure V a b c d`.
+The rectangles have `a < p < b < c < q < d`, except that `a = ⊥` is allowed (this is the only
+choice when `p = ⊥`) and `d = ⊤` is allowed (the only choice when `q = ⊤`). -/
 def rankDiagram (V : PersistenceModule R) : Diagram := fun x ↦
   ⨅ (a : EReal) (b : EReal) (c : EReal) (d : EReal)
     (_ : (a < x.val.1 ∨ a = ⊥) ∧ x.val.1 < b ∧ b < c ∧ c < x.val.2 ∧ (x.val.2 < d ∨ d = ⊤)),
-    (rankE V b c + rankE V a d) - (rankE V a c + rankE V b d)
+    rectMeasure V a b c d
 
 /-- Unfolding `rankDiagram`. -/
 theorem rankDiagram_apply (V : PersistenceModule R) (x : OffDiag) :
     rankDiagram V x =
       ⨅ (a : EReal) (b : EReal) (c : EReal) (d : EReal)
         (_ : (a < x.val.1 ∨ a = ⊥) ∧ x.val.1 < b ∧ b < c ∧ c < x.val.2 ∧ (x.val.2 < d ∨ d = ⊤)),
-        (rankE V b c + rankE V a d) - (rankE V a c + rankE V b d) :=
+        rectMeasure V a b c d :=
   (rfl)
 
 end RankE
@@ -481,10 +495,10 @@ private theorem rankE_eq_encard (D : IntervalDecomposition R V) {s t : EReal} (h
 
 /-- For a `q`-tame module with an interval decomposition, the rectangle measure of
 `[a, b] × [c, d]` counts the intervals containing `b` and `c` but neither `a` nor `d`. -/
-private theorem rectangle_measure_eq_encard (hV : IsQTame V) (D : IntervalDecomposition R V)
+private theorem rectMeasure_eq_encard (hV : IsQTame V) (D : IntervalDecomposition R V)
     (hJ : ∀ j, (Real.toEReal '' D.I j).OrdConnected) {a b c d : EReal} (hab : a ≤ b) (hbc : b < c)
     (hcd : c ≤ d) :
-    (rankE V b c + rankE V a d) - (rankE V a c + rankE V b d) =
+    rectMeasure V a b c d =
       {j | b ∈ Real.toEReal '' D.I j ∧ c ∈ Real.toEReal '' D.I j ∧
         a ∉ Real.toEReal '' D.I j ∧ d ∉ Real.toEReal '' D.I j}.encard := by
   have h := Set.encard_mem_mem_notMem_notMem_add hJ hab hbc.le hcd
@@ -492,7 +506,33 @@ private theorem rectangle_measure_eq_encard (hV : IsQTame V) (D : IntervalDecomp
     ← rankE_eq_encard D (hab.trans hbc.le), ← rankE_eq_encard D (hbc.le.trans hcd)] at h
   have hfin : rankE V a c + rankE V b d ≠ ⊤ := (ENat.add_lt_top.2
     ⟨hV.rankE_lt_top (hab.trans_lt hbc), hV.rankE_lt_top (hbc.trans_le hcd)⟩).ne
-  rw [← h, (ENat.addLECancellable_iff_ne_top.2 hfin).add_tsub_cancel_right]
+  rw [rectMeasure_def, ← h, (ENat.addLECancellable_iff_ne_top.2 hfin).add_tsub_cancel_right]
+
+omit [StrongRankCondition R] in
+/-- The intervals of a decomposition, seen in `EReal`, are order-connected. -/
+private theorem ordConnected_image_coe (D : IntervalDecomposition R V) (j : D.ι) :
+    (Real.toEReal '' D.I j).OrdConnected := by
+  rw [← EReal.coe_orderEmbedding]
+  exact EReal.orderEmbedding.ordConnected_image
+    (by rw [EReal.coe_orderEmbedding, EReal.range_coe_eq_Ioo]; exact Set.ordConnected_Ioo)
+    (D.ordConnected j)
+
+/-- **Rectangle measures shrink with the rectangle.** For a `q`-tame module with an interval
+decomposition, the measure of a rectangle `[a', b'] × [c', d']` inside `[a, b] × [c, d]`, with
+`b < c`, is at most the measure of the larger rectangle: every bar crossing the smaller one
+crosses the larger one. -/
+theorem IntervalDecomposition.rectMeasure_le_rectMeasure (D : IntervalDecomposition R V)
+    (hV : IsQTame V) {a b c d a' b' c' d' : EReal} (ha : a ≤ a') (hab : a' ≤ b') (hb : b' ≤ b)
+    (hbc : b < c) (hc : c ≤ c') (hcd : c' ≤ d') (hd : d' ≤ d) :
+    rectMeasure V a' b' c' d' ≤ rectMeasure V a b c d := by
+  have hJ := ordConnected_image_coe D
+  rw [rectMeasure_eq_encard hV D hJ hab (hb.trans_lt (hbc.trans_le hc)) hcd,
+    rectMeasure_eq_encard hV D hJ (ha.trans (hab.trans hb)) hbc (hc.trans (hcd.trans hd))]
+  refine Set.encard_le_encard fun j ⟨hb', hc', ha', hd'⟩ ↦ ⟨?_, ?_, fun haJ ↦ ?_, fun hdJ ↦ ?_⟩
+  · exact (hJ j).out hb' hc' ⟨hb, (hbc.trans_le hc).le⟩
+  · exact (hJ j).out hb' hc' ⟨hb.trans (hbc.le), hc⟩
+  · exact ha' ((hJ j).out haJ hb' ⟨ha, hab⟩)
+  · exact hd' ((hJ j).out hc' hdJ ⟨hcd, hd⟩)
 
 /-- **The diagram of a decomposition.** For a `q`-tame module and any interval decomposition of it,
 the multiplicity of a point `(p, q)` of the diagram is the number of intervals with lower endpoint
@@ -503,17 +543,11 @@ theorem rankDiagram_eq_encard_of_decomposition (hV : IsQTame V) (D : IntervalDec
     rankDiagram V x = {j | lowerEnd (D.I j) = x.val.1 ∧ upperEnd (D.I j) = x.val.2}.encard := by
   obtain ⟨⟨p, q⟩, hpq⟩ := x
   -- the intervals, seen in `EReal`, are order-connected
-  have hJ (j : D.ι) : (Real.toEReal '' D.I j).OrdConnected := by
-    rw [← EReal.coe_orderEmbedding]
-    exact EReal.orderEmbedding.ordConnected_image
-      (by rw [EReal.coe_orderEmbedding, EReal.range_coe_eq_Ioo]; exact Set.ordConnected_Ioo)
-      (D.ordConnected j)
+  have hJ := ordConnected_image_coe D
   set J : D.ι → Set EReal := fun j ↦ Real.toEReal '' D.I j
   -- the measure of each rectangle counts the intervals lying across it
-  have hmeas (r : Rect p q) :
-      (rankE V r.b r.c + rankE V r.a r.d) - (rankE V r.a r.c + rankE V r.b r.d) =
-        {j | Rect.Across (J j) r}.encard :=
-    rectangle_measure_eq_encard hV D hJ r.a_le_b r.hbc r.c_le_d
+  have hmeas (r : Rect p q) : rectMeasure V r.a r.b r.c r.d = {j | Rect.Across (J j) r}.encard :=
+    rectMeasure_eq_encard hV D hJ r.a_le_b r.hbc r.c_le_d
   -- the intervals lying across every rectangle are those with endpoints `p` and `q`
   have hinter : ⋂ r : Rect p q, {j | Rect.Across (J j) r} =
       {j | lowerEnd (D.I j) = p ∧ upperEnd (D.I j) = q} := by
@@ -603,6 +637,6 @@ theorem rankE_congr (e : V ≅ W) (s t : EReal) : rankE V s t = rankE W s t := b
 /-- Isomorphic persistence modules have the same persistence diagram. -/
 theorem rankDiagram_congr (e : V ≅ W) : rankDiagram V = rankDiagram W := by
   funext x
-  simp only [rankDiagram_apply, e.rankE_congr]
+  simp only [rankDiagram_apply, rectMeasure_def, e.rankE_congr]
 
 end CategoryTheory.Iso
