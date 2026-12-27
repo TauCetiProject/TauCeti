@@ -30,19 +30,19 @@ open DeltaRing
 
 /-- `δ₂ 3 = -24` in `ℤ`, for `p = 2`. -/
 theorem joyalDelta_two_int_three : joyalDelta 2 2 (3 : ℤ) = -24 := by
-  have h := iterate_frobenius_eq_sum (p := 2) 2 (3 : ℤ)
+  have h := iterate_frobenius_eq_sum 2 2 (3 : ℤ)
   simp [Finset.sum_range_succ, delta_int] at h
   omega
 
 /-- `δ₂ 2 = -4` in `ℤ`, for `p = 2`. -/
 theorem joyalDelta_two_int_two : joyalDelta 2 2 (2 : ℤ) = -4 := by
-  have h := iterate_frobenius_eq_sum (p := 2) 2 (2 : ℤ)
+  have h := iterate_frobenius_eq_sum 2 2 (2 : ℤ)
   simp [Finset.sum_range_succ, delta_int] at h
   omega
 
 /-- `δ₃ 2 = -40` in `ℤ`, for `p = 2`. -/
 theorem joyalDelta_three_int_two : joyalDelta 2 3 (2 : ℤ) = -40 := by
-  have h := iterate_frobenius_eq_sum (p := 2) 3 (2 : ℤ)
+  have h := iterate_frobenius_eq_sum 2 3 (2 : ℤ)
   simp [Finset.sum_range_succ, delta_int, joyalDelta_two_int_two] at h
   omega
 
