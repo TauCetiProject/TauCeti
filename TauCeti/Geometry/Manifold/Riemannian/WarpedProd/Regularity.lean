@@ -25,7 +25,7 @@ the converse of `TauCeti.Manifold.IsWarpedProduct.isContMDiffRiemannianBundle`.
 In the namespace `TauCeti.Manifold.IsWarpedProduct`:
 
 * `isContMDiffRiemannianBundle_base`: the metric of the base is `C^n`.
-* `isContMDiffRiemannianBundle_fibre`: the metric of the fibre is `C^n`.
+* `isContMDiffRiemannianBundle_fiber`: the metric of the fibre is `C^n`.
 * `contMDiffAt_warping`: a continuous warping function is `C^n`.
 * `exists_contMDiff_ne_zero`: a smooth warped product with continuous warping function has a smooth
   nowhere vanishing warping function.
@@ -70,7 +70,7 @@ theorem IsWarpedProduct.isContMDiffRiemannianBundle_base (h : IsWarpedProduct I 
 
 /-- The fibre of a `C^n` warped product has a `C^n` metric, as soon as the warping function does
 not vanish identically. -/
-theorem IsWarpedProduct.isContMDiffRiemannianBundle_fibre (h : IsWarpedProduct I J N f) {x : M}
+theorem IsWarpedProduct.isContMDiffRiemannianBundle_fiber (h : IsWarpedProduct I J N f) {x : M}
     (hx : f x ≠ 0) : IsContMDiffRiemannianBundle J n F (fun y : N ↦ TangentSpace J y) := by
   obtain ⟨g, hg, hgi⟩ := IsContMDiffRiemannianBundle.exists_contMDiff (IB := I.prod J) (n := n)
     (F := E × F) (E := fun p : M × N ↦ TangentSpace (I.prod J) p)

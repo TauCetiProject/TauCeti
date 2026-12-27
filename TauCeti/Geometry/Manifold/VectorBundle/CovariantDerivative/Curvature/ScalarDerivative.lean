@@ -22,8 +22,7 @@ Let `∇` be a smooth torsion-free connection on the tangent bundle and `Z` a sm
 No metric is involved. For the Levi-Civita connection of a metric `g` and `Z = grad f` the
 hypothesis says that the Hessian of `f` is `a g`; the Riemannian case in this form is
 `TauCeti.Manifold.curvatureTensor_mgradient_of_hessian_eq_mul_inner`. The proofs are generalized
-from `TauCeti.Geometry.Manifold.Riemannian.Hessian.PureTrace`, which now deduces the Riemannian
-statements from this file.
+from `TauCeti.Geometry.Manifold.Riemannian.Hessian.PureTrace`.
 
 ## Main results
 

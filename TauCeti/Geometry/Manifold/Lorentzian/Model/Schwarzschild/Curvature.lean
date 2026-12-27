@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.Lorentzian.Model.Schwarzschild
 public import TauCeti.Geometry.Manifold.Lorentzian.Model.StaticPlane
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Nondegenerate.Curvature.Einstein
 import TauCeti.Geometry.Manifold.IsManifold.Basic
+import TauCeti.Geometry.Manifold.Riemannian.Sphere.Curvature
 import TauCeti.Geometry.Manifold.Riemannian.Sphere.Nondegenerate
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Nondegenerate.Curvature.ConstantCurvature
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Nondegenerate.Curvature.WarpedProd
@@ -41,6 +42,11 @@ that is, a solution of the vacuum Einstein equation with zero cosmological const
 * `TauCeti.Manifold.cov_gradient_radius_schwarzschildBaseMetric`: the Hessian of `r` on the
   Schwarzschild plane.
 * `TauCeti.Manifold.curvatureTensor_schwarzschildBaseMetric`: the plane has curvature `2m / r³`.
+* `TauCeti.Manifold.contMDiffCovariantDerivative_of_isLeviCivitaConnection_schwarzschildBaseMetric`
+  and
+  `TauCeti.Manifold.contMDiffCovariantDerivative_of_isLeviCivitaConnection_schwarzschildExteriorMetric`:
+  the Levi-Civita connections of the plane and of the exterior are smooth, so their curvature is
+  defined.
 * `TauCeti.Manifold.isRicciFlat_schwarzschildExteriorMetric`: the exterior is Ricci flat.
 * `TauCeti.Manifold.isVacuumEinstein_schwarzschildExteriorMetric`: the exterior solves the vacuum
   Einstein equation.
@@ -115,8 +121,18 @@ theorem cov_gradient_radius_schwarzschildBaseMetric (hk : 1 ≤ k)
       ((schwarzschildRadii m).isOpen.mem_nhds p.2.property)).differentiableAt (by simp)),
     deriv_factor, mul_div_cancel_left₀ _ two_ne_zero]
 
-/-- **The Schwarzschild plane has Gauss curvature `2m / r³`**: if its Levi-Civita connection is
-smooth, then `R(u, v) w = (2m / r³) (g(v, w) u - g(u, w) v)`. -/
+/-- Every Levi-Civita connection of the Schwarzschild plane is smooth, whatever the class `C^k` of the
+metric. -/
+theorem contMDiffCovariantDerivative_of_isLeviCivitaConnection_schwarzschildBaseMetric
+    (hD : (schwarzschildBaseMetric hm k).val.IsLeviCivitaConnection D) :
+    ContMDiffCovariantDerivative D ∞ :=
+  hD.contMDiffCovariantDerivative_of_forall_apply_eq (g' := (schwarzschildBaseMetric hm ∞).val)
+    fun p v w ↦ by simp only [LorentzianMetric.val_apply, schwarzschildBaseMetric_apply]
+
+/-- **The Schwarzschild plane has Gauss curvature `2m / r³`**:
+`R(u, v) w = (2m / r³) (g(v, w) u - g(u, w) v)`. The curvature tensor is defined for smooth
+connections; every Levi-Civita connection `D` of the plane is smooth by
+`contMDiffCovariantDerivative_of_isLeviCivitaConnection_schwarzschildBaseMetric`. -/
 theorem curvatureTensor_schwarzschildBaseMetric [ContMDiffCovariantDerivative D ∞] (hk : 2 ≤ k)
     (hD : (schwarzschildBaseMetric hm k).val.IsLeviCivitaConnection D)
     (p : ℝ × schwarzschildRadii m) (u v w : TangentSpace (𝓘(ℝ).prod 𝓘(ℝ)) p) :
@@ -140,9 +156,22 @@ variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V]
   {cov : CovariantDerivative ((𝓘(ℝ).prod 𝓘(ℝ)).prod (𝓡 2)) ((ℝ × ℝ) × EuclideanSpace ℝ (Fin 2))
     (fun p : (ℝ × schwarzschildRadii m) × Metric.sphere (0 : V) 1 ↦
       TangentSpace ((𝓘(ℝ).prod 𝓘(ℝ)).prod (𝓡 2)) p)}
-  [ContMDiffCovariantDerivative cov ∞]
 
-/-- **The Schwarzschild exterior is Ricci flat.** -/
+/-- Every Levi-Civita connection of the Schwarzschild exterior is smooth, whatever the class `C^k` of
+the metric. -/
+theorem contMDiffCovariantDerivative_of_isLeviCivitaConnection_schwarzschildExteriorMetric
+    (hcov : (schwarzschildExteriorMetric V hm k).val.IsLeviCivitaConnection cov) :
+    ContMDiffCovariantDerivative cov ∞ :=
+  hcov.contMDiffCovariantDerivative_of_forall_apply_eq
+    (g' := (schwarzschildExteriorMetric V hm ∞).val) fun p v w ↦ by
+      simp only [LorentzianMetric.val_apply, schwarzschildExteriorMetric_apply,
+        schwarzschildBaseMetric_apply]
+
+variable [ContMDiffCovariantDerivative cov ∞]
+
+/-- **The Schwarzschild exterior is Ricci flat.** The Ricci tensor is defined for smooth connections;
+every Levi-Civita connection `cov` of the exterior is smooth by
+`contMDiffCovariantDerivative_of_isLeviCivitaConnection_schwarzschildExteriorMetric`. -/
 theorem isRicciFlat_schwarzschildExteriorMetric (hk : 2 ≤ k)
     (hcov : (schwarzschildExteriorMetric V hm k).val.IsLeviCivitaConnection cov) :
     cov.IsRicciFlat := by
@@ -164,7 +193,7 @@ theorem isRicciFlat_schwarzschildExteriorMetric (hk : 2 ≤ k)
       (κ := 2 * m / (p.1.2 : ℝ) ^ 3) fun u v w ↦ by
         rw [curvatureTensor_schwarzschildBaseMetric hk hD, LorentzianMetric.val_apply]
   rw [hcov.ricciTensor_warpedProdTangentSpace hD isLeviCivitaConnection_sphereRoundMetric hk, hlin,
-    hess, hric, ricciTensor_sphere_eq_mul_sphereRoundMetric_inner,
+    hess, hric, ricciTensor_sphere, inner_tangentSpace_sphere, ← sphereRoundMetric_inner,
     schwarzschildBaseMetric_apply_gradient_radius_gradient_radius]
   simp only [map_smul, smul_apply, LinearMap.smul_apply, LinearMap.trace_id, hfin,
     ContinuousLinearMap.toBilinForm_apply, smul_eq_mul, Module.finrank_prod, Module.finrank_self,

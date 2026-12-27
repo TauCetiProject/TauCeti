@@ -62,7 +62,7 @@ theorem IsWarpedProduct.curvatureTensor_vertical_vertical_horizontal
     (leviCivitaConnection (I.prod J) (M × N)).curvatureTensor p (0, u) (0, v) (w, 0) = 0 := by
   obtain ⟨f', hf', hf'₀, h'⟩ := h.exists_contMDiff_ne_zero hf p.2
   have := h'.isContMDiffRiemannianBundle_base (n := ∞) p.2
-  have := h'.isContMDiffRiemannianBundle_fibre (n := ∞) (hf'₀ p.1)
+  have := h'.isContMDiffRiemannianBundle_fiber (n := ∞) (hf'₀ p.1)
   have hR := (h'.isLeviCivitaConnection_warpedProdTangentSpace hf'
     hf'₀).curvatureTensor_warpedProdTangentSpace_vertical_vertical_horizontal
       (isLeviCivitaConnection_ofRiemannianBundle_leviCivitaConnection I M)
@@ -77,7 +77,7 @@ theorem IsWarpedProduct.curvatureTensor_horizontal_horizontal_vertical
     (leviCivitaConnection (I.prod J) (M × N)).curvatureTensor p (u, 0) (v, 0) (0, w) = 0 := by
   obtain ⟨f', hf', hf'₀, h'⟩ := h.exists_contMDiff_ne_zero hf p.2
   have := h'.isContMDiffRiemannianBundle_base (n := ∞) p.2
-  have := h'.isContMDiffRiemannianBundle_fibre (n := ∞) (hf'₀ p.1)
+  have := h'.isContMDiffRiemannianBundle_fiber (n := ∞) (hf'₀ p.1)
   have hR := (h'.isLeviCivitaConnection_warpedProdTangentSpace hf'
     hf'₀).curvatureTensor_warpedProdTangentSpace_horizontal_horizontal_vertical
       (isLeviCivitaConnection_ofRiemannianBundle_leviCivitaConnection I M)

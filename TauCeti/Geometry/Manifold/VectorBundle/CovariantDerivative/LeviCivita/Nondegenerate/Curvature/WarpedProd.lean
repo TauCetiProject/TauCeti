@@ -169,8 +169,7 @@ private theorem curvatureOperator_mixed [ContMDiffCovariantDerivative D₁ ∞]
   have hdY : MDiffAt (fun x ↦ mvfderiv I f x (Y x)) p.1 :=
     mdifferentiableAt_mvfderiv_apply hf2 le_rfl (hd hY p.1)
   let a : M → ℝ := fun x ↦ mvfderiv I f x (Y x) / f x
-  have ha : MDiffAt a p.1 := by
-    simpa only [a, div_eq_mul_inv] using! hdY.mul (hfd.inv (hf₀ p.1))
+  have ha : MDiffAt a p.1 := hdY.div hfd (hf₀ p.1)
   -- `∇_V Y = (Y f / f) V` and `∇_X Y = D₁_X Y`.
   have hVY : (fun q ↦ cov (prodVectorField Y 0) q (prodVectorField 0 V q)) =
       (a ∘ (Prod.fst : M × N → M)) • prodVectorField (I := I) (M := M) 0 V := funext fun q ↦ by

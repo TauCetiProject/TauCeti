@@ -22,8 +22,8 @@ the horizontal terms in curvature contractions of warped products.
 
 The tangent-product equivalence identifies horizontal vectors without introducing another
 tangent-space carrier. The tensor identity is deduced from the one for nondegenerate metrics of any
-signature. No smoothness or nonvanishing assumption on `f` is needed: a smooth warped metric has a
-smooth nowhere vanishing warping function
+signature. The warping function `f` is only assumed continuous, and it may vanish: a smooth warped
+metric has a smooth nowhere vanishing warping function
 (`TauCeti.Manifold.IsWarpedProduct.exists_contMDiff_ne_zero`). The sectional formula also holds
 on dependent pairs, since both sides use the same totalized Gram-determinant quotient.
 
@@ -72,7 +72,7 @@ variable [T2Space M] [T2Space N]
 /-- Horizontal curvature of a warped product is the horizontal lift of the base curvature.
 This tensor identity holds for arbitrary vectors, including zero and dependent triples. -/
 theorem IsWarpedProduct.tangentSpaceProdEquiv_curvatureTensor_horizontal
-    (h : IsWarpedProduct I J N f) (hf : MDifferentiable I 𝓘(ℝ) f)
+    (h : IsWarpedProduct I J N f) (hf : Continuous f)
     (p : M × N) (u v w : TangentSpace I p.1) :
     tangentSpaceProdEquiv p
       ((leviCivitaConnection (I.prod J) (M × N)).curvatureTensor p
@@ -80,8 +80,8 @@ theorem IsWarpedProduct.tangentSpaceProdEquiv_curvatureTensor_horizontal
         ((tangentSpaceProdEquiv p).symm (v, 0))
         ((tangentSpaceProdEquiv p).symm (w, 0))) =
       ((leviCivitaConnection I M).curvatureTensor p.1 u v w, 0) := by
-  obtain ⟨f', hf', hf'₀, h'⟩ := h.exists_contMDiff_ne_zero hf.continuous p.2
-  have := h'.isContMDiffRiemannianBundle_fibre (n := ∞) (hf'₀ p.1)
+  obtain ⟨f', hf', hf'₀, h'⟩ := h.exists_contMDiff_ne_zero hf p.2
+  have := h'.isContMDiffRiemannianBundle_fiber (n := ∞) (hf'₀ p.1)
   exact (h'.isLeviCivitaConnection_warpedProdTangentSpace hf'
     hf'₀).tangentSpaceProdEquiv_curvatureTensor_warpedProdTangentSpace_horizontal
       (isLeviCivitaConnection_ofRiemannianBundle_leviCivitaConnection I M)
@@ -91,7 +91,7 @@ theorem IsWarpedProduct.tangentSpaceProdEquiv_curvatureTensor_horizontal
 curvature. On dependent pairs both totalized quotients are zero, so no independence guard is
 needed for this equality. -/
 theorem IsWarpedProduct.sectionalCurvature_horizontal
-    (h : IsWarpedProduct I J N f) (hf : MDifferentiable I 𝓘(ℝ) f)
+    (h : IsWarpedProduct I J N f) (hf : Continuous f)
     (p : M × N) (u v : TangentSpace I p.1) :
     (leviCivitaConnection (I.prod J) (M × N)).sectionalCurvature
       (isMetricCompatible_leviCivitaConnection (I.prod J) (M := M × N)) p

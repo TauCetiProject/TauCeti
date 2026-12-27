@@ -78,7 +78,7 @@ private theorem IsWarpedProduct.sum_horizontal_curvature :
       (leviCivitaConnection I M).scalarCurvature p.1 := by
   rw [scalarCurvature_eq_sum_inner_curvatureTensor _ _ b]
   simp only [real_inner_comm, h.inner_eq,
-    h.tangentSpaceProdEquiv_curvatureTensor_horizontal (hf.mdifferentiable (by simp)),
+    h.tangentSpaceProdEquiv_curvatureTensor_horizontal hf.continuous,
     ContinuousLinearEquiv.apply_symm_apply, inner_zero_left, mul_zero, add_zero]
 
 include hf₀

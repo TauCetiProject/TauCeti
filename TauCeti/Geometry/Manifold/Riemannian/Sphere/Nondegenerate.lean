@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.Riemannian.Sphere.Curvature
+public import TauCeti.Geometry.Manifold.Riemannian.Sphere.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Nondegenerate.Basic
 
 /-!
@@ -13,19 +13,11 @@ public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCiv
 
 The Levi-Civita connection of the unit sphere is a Levi-Civita connection of the nondegenerate
 metric underlying the round metric `TauCeti.sphereRoundMetric`, in every regularity class `C^k`.
-This is the form in which the sphere enters as the fibre of a Lorentzian warped product. The
-curvature formulas of the sphere are restated for the pairing of this metric.
+This is the form in which the sphere enters as the fibre of a Lorentzian warped product.
 
 ## Main results
 
 * `TauCeti.isLeviCivitaConnection_sphereRoundMetric`: the Levi-Civita connection.
-* `TauCeti.curvatureTensor_sphere_eq_sphereRoundMetric_inner_smul_sub` and
-  `TauCeti.ricciTensor_sphere_eq_mul_sphereRoundMetric_inner`: its curvature and Ricci tensors.
-
-## References
-
-* J. M. Lee, *Introduction to Riemannian Manifolds*, 2nd ed., Springer GTM 176 (2018),
-  Theorem 8.34 (the round sphere has constant sectional curvature).
 -/
 
 public section
@@ -48,20 +40,5 @@ theorem isLeviCivitaConnection_sphereRoundMetric :
     rw [ContMDiffRiemannianMetric.toNondegenerateMetric_apply, ContMDiffRiemannianMetric.ofLE_inner,
       sphereRoundMetric_inner, inner_tangentSpace_sphere]).mpr
     (isLeviCivitaConnection_leviCivitaConnection (𝓡 n))
-
-/-- The round metric has constant curvature `1`, in terms of `sphereRoundMetric`. -/
-theorem curvatureTensor_sphere_eq_sphereRoundMetric_inner_smul_sub (p : sphere (0 : E) 1)
-    (u v w : TangentSpace (𝓡 n) p) :
-    (leviCivitaConnection (𝓡 n) (sphere (0 : E) 1)).curvatureTensor p u v w =
-      sphereRoundMetric.inner p v w • u - sphereRoundMetric.inner p u w • v := by
-  rw [curvatureTensor_sphere, inner_tangentSpace_sphere, inner_tangentSpace_sphere,
-    sphereRoundMetric_inner, sphereRoundMetric_inner]
-
-/-- The Ricci tensor of the round `n`-sphere is `n - 1` times `sphereRoundMetric`. -/
-theorem ricciTensor_sphere_eq_mul_sphereRoundMetric_inner (p : sphere (0 : E) 1)
-    (u v : TangentSpace (𝓡 n) p) :
-    (leviCivitaConnection (𝓡 n) (sphere (0 : E) 1)).ricciTensor p u v =
-      ((n : ℝ) - 1) * sphereRoundMetric.inner p u v := by
-  rw [ricciTensor_sphere, inner_tangentSpace_sphere, sphereRoundMetric_inner]
 
 end TauCeti

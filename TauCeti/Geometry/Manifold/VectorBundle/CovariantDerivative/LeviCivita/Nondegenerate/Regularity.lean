@@ -48,6 +48,8 @@ In the namespace `TauCeti.Manifold.ContMDiffNondegenerateMetric`:
 * `IsLeviCivitaConnection.contMDiffOn`: regularity of the hom-bundle section `∇Y`.
 * `IsLeviCivitaConnection.contMDiffCovariantDerivative`: the same regularity in the native class
   form.
+* `IsLeviCivitaConnection.contMDiffCovariantDerivative_of_forall_apply_eq`: a Levi-Civita connection
+  of a metric with the values of a smooth one is smooth, in any regularity class of the metric.
 * `exists_isLeviCivitaConnection_of_forall_apply_eq`: a smooth Levi-Civita connection of a metric
   with the values of a smooth one, in any regularity class.
 
@@ -254,6 +256,16 @@ theorem IsLeviCivitaConnection.contMDiffCovariantDerivative
     ContMDiffCovariantDerivative cov n where
   contMDiff := ⟨fun hY ↦ h.contMDiffOn hn hnk isOpen_univ hY⟩
 
+/-- If a nondegenerate metric has the same values as a smooth metric `g'`, but is regarded as a
+metric of class `C^k`, then each of its Levi-Civita connections is smooth. -/
+theorem IsLeviCivitaConnection.contMDiffCovariantDerivative_of_forall_apply_eq
+    {g' : ContMDiffNondegenerateMetric (I := I) (M := M)}
+    (hcov : g.IsLeviCivitaConnection cov)
+    (h : ∀ x (v w : TangentSpace I x), g x v w = g' x v w) :
+    ContMDiffCovariantDerivative cov ∞ :=
+  ((isLeviCivitaConnection_iff_of_forall_apply_eq h).mp hcov).contMDiffCovariantDerivative le_rfl
+    (by simp)
+
 /-- A nondegenerate metric with the same values as a smooth metric `g'`, but regarded as a metric of
 class `C^k`, has a smooth Levi-Civita connection. -/
 theorem exists_isLeviCivitaConnection_of_forall_apply_eq
@@ -261,9 +273,9 @@ theorem exists_isLeviCivitaConnection_of_forall_apply_eq
     (h : ∀ x (v w : TangentSpace I x), g x v w = g' x v w) :
     ∃ D : CovariantDerivative I E (fun x : M ↦ TangentSpace I x),
       g.IsLeviCivitaConnection D ∧ ContMDiffCovariantDerivative D ∞ :=
-  have h' := g'.isLeviCivitaConnection_leviCivitaConnection
-  ⟨_, (isLeviCivitaConnection_iff_of_forall_apply_eq h).mpr h',
-    h'.contMDiffCovariantDerivative le_rfl (by simp)⟩
+  have h' := (isLeviCivitaConnection_iff_of_forall_apply_eq h).mpr
+    g'.isLeviCivitaConnection_leviCivitaConnection
+  ⟨_, h', h'.contMDiffCovariantDerivative_of_forall_apply_eq h⟩
 
 end ContMDiffNondegenerateMetric
 

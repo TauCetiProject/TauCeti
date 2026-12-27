@@ -153,11 +153,6 @@ theorem signature_schwarzschildBaseMetric (hm : 0 ≤ m) (p : ℝ × schwarzschi
 variable (V : Type*) [NormedAddCommGroup V] [InnerProductSpace ℝ V]
   [Fact (Module.finrank ℝ V = 2 + 1)]
 
-/-- The radius function `r` on the base of the Schwarzschild exterior is of every class. -/
-theorem contMDiff_schwarzschildRadii_val_snd :
-    ContMDiff (𝓘(ℝ).prod 𝓘(ℝ)) 𝓘(ℝ) k (fun p : ℝ × schwarzschildRadii m ↦ (p.2 : ℝ)) :=
-  contMDiff_subtypeVal.comp contMDiff_snd
-
 /-- The **Schwarzschild exterior** of mass `m ≥ 0`: the Lorentzian metric
 `-(1 - 2m/r) dt² + (1 - 2m/r)⁻¹ dr² + r² g_{S²}` on `ℝ × (2m, ∞) × S²`, the warped product of the
 base `schwarzschildBaseMetric` with the round unit sphere of the three-dimensional space `V` and
@@ -167,7 +162,7 @@ def schwarzschildExteriorMetric (hm : 0 ≤ m) (k : ℕ∞ω := ∞) :
     LorentzianMetric ((𝓘(ℝ).prod 𝓘(ℝ)).prod (𝓡 2))
       ((ℝ × schwarzschildRadii m) × Metric.sphere (0 : V) 1) k :=
   (schwarzschildBaseMetric hm k).warpedProdTangentSpace (fun p ↦ (p.2 : ℝ))
-    (by exact contMDiff_schwarzschildRadii_val_snd)
+    (by exact contMDiff_subtypeVal.comp contMDiff_snd)
     (fun p ↦ (schwarzschildRadii_pos hm p.2).ne') (sphereRoundMetric.ofLE le_top)
 
 variable {V}
@@ -177,7 +172,7 @@ warping function `r`. -/
 theorem schwarzschildExteriorMetric_eq (hm : 0 ≤ m) :
     schwarzschildExteriorMetric V hm k =
       (schwarzschildBaseMetric hm k).warpedProdTangentSpace (fun p ↦ (p.2 : ℝ))
-        (by exact contMDiff_schwarzschildRadii_val_snd)
+        (by exact contMDiff_subtypeVal.comp contMDiff_snd)
         (fun p ↦ (schwarzschildRadii_pos hm p.2).ne') (sphereRoundMetric.ofLE le_top) :=
   (rfl)
 
