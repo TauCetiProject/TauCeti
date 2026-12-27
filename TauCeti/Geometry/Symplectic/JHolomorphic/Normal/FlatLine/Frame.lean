@@ -89,12 +89,6 @@ private def verticalVector (h : ∀ γ, ψ γ = Circle.exp (ℓ γ)) (w : ℂ)
   mfderiv (𝓘(ℝ, ℂ).prod 𝓘(ℝ, ℂ)) 𝓘(ℝ, ℂ × ℂ) (trivialization (n := ∞) ℓ h).symm (q, 0)
     ((0 : ℂ), w)
 
-private theorem trivialization_symm_zero (h : ∀ γ, ψ γ = Circle.exp (ℓ γ))
-    (q : AddAction.orbitRel.Quotient L ℂ) :
-    (trivialization (n := ∞) ℓ h).symm (q, 0) = zeroSection ψ q := by
-  obtain ⟨z, rfl⟩ := Quotient.mk_surjective q
-  simp
-
 private theorem verticalVector_mk (h : ∀ γ, ψ γ = Circle.exp (ℓ γ)) (w z : ℂ) :
     verticalVector h w (Quotient.mk (AddAction.orbitRel L ℂ) z) =
       mfderiv 𝓘(ℝ, ℂ × ℂ) 𝓘(ℝ, ℂ × ℂ)
