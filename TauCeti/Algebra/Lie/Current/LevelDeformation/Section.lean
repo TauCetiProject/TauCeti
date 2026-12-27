@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.Lie.Current.LevelDeformation.Basic
 public import TauCeti.Algebra.Lie.Current.OrderedMonomial
 public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Basic
-import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Extend
+import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Extend
 
 /-!
 # The ordered PBW section of the specialization
@@ -111,37 +111,31 @@ private theorem denseRange_spanToCompleted : DenseRange (spanToCompleted Φ hΦ 
   rw [spanToCompleted_apply, limπ_toCompletedEnveloping, ← hu,
     ← (ModuleTower.quotientsπ_eq_quotientsπ_iff _ _).2 h]
 
-/-- The uniform structure on the span of the ordered monomials induced from the completed
-enveloping algebra. -/
-private abbrev spanUniformSpace : UniformSpace W :=
-  .comap (spanToCompleted Φ hΦ hΦs a b) inferInstance
-
-/-- The canonical map from the span of the ordered monomials to `A_ℏ` is continuous for the
-topology induced from `Û_a`. -/
-private theorem continuous_toLevelDeformation_comp_subtype :
-    letI := spanUniformSpace Φ hΦ hΦs a b
-    Continuous ((toLevelDeformation Φ hΦ hΦs a).toLinearMap ∘ₗ Submodule.subtype W) := by
-  let := spanUniformSpace Φ hΦ hΦs a b
-  have : IsUniformAddGroup W := .comap (spanToCompleted Φ hΦ hΦs a b)
-  refine continuous_of_tendsto_nhds_zero _ ?_
-  have hnhds : 𝓝 (0 : W) = (𝓝 0).comap (spanToCompleted Φ hΦ hΦs a b) := by
-    rw [nhds_induced, map_zero]
-  rw [hnhds, ((hasBasis_nhds_zero_completedOrderLeftIdeal Φ hΦ hΦs a).comap _).tendsto_iff
+/-- The canonical map from the span of the ordered monomials to `A_ℏ` is small where the map to
+`Û_a` is small. -/
+private theorem tendsto_toLevelDeformation_comp_subtype :
+    Filter.Tendsto ((toLevelDeformation Φ hΦ hΦs a).toLinearMap ∘ₗ Submodule.subtype W)
+      (Filter.comap (spanToCompleted Φ hΦ hΦs a b) (𝓝 0)) (𝓝 0) := by
+  rw [((hasBasis_nhds_zero_completedOrderLeftIdeal Φ hΦ hΦs a).comap _).tendsto_iff
     (levelDeformationTower Φ hΦ hΦs a).hasBasis_nhds_zero]
   exact fun n _ ↦ ⟨n, trivial, fun w hw ↦ limπ_toLevelDeformation_eq_zero_of_mem
     ((spanToCompleted_mem_completedOrderLeftIdeal_iff Φ hΦ hΦs a b w).1 hw)⟩
+
+/-- The canonical map from the span of the ordered monomials to `A_ℏ` extends to `Û_a`. -/
+private theorem existsUnique_extension_toLevelDeformation :
+    ∃! s : CompletedEnveloping Φ hΦ hΦs a →L[K] LevelDeformation Φ hΦ hΦs a,
+      ∀ w : W, s (spanToCompleted Φ hΦ hΦs a b w) = toLevelDeformation Φ hΦ hΦs a (w : UE) := by
+  simpa only [LinearMap.comp_apply, AlgHom.toLinearMap_apply, Submodule.subtype_apply] using
+    LinearMap.existsUnique_continuousLinearMap_extension _ _
+      (denseRange_spanToCompleted Φ hΦ hΦs a b)
+      (tendsto_toLevelDeformation_comp_subtype Φ hΦ hΦs a b)
 
 /-- **The ordered PBW section** `s : Û_a → A_ℏ` of the specialization at `ℏ = 0`, for an ordered
 basis `b` of `L`: the continuous linear map which sends the image of each ordered monomial in the
 modes `tᵐ ⊗ bᵢ` to the image of the same ordered monomial
 (`TauCeti.CurrentAlgebra.levelSection_orderedMonomial`). -/
 def levelSection : CompletedEnveloping Φ hΦ hΦs a →L[K] LevelDeformation Φ hΦ hΦs a :=
-  letI := spanUniformSpace Φ hΦ hΦs a b
-  haveI : IsUniformAddGroup W := .comap (spanToCompleted Φ hΦ hΦs a b)
-  ContinuousLinearMap.extend
-    ⟨(toLevelDeformation Φ hΦ hΦs a).toLinearMap ∘ₗ Submodule.subtype W,
-      continuous_toLevelDeformation_comp_subtype Φ hΦ hΦs a b⟩
-    ⟨spanToCompleted Φ hΦ hΦs a b, continuous_induced_dom⟩
+  (existsUnique_extension_toLevelDeformation Φ hΦ hΦs a b).choose
 
 variable {Φ hΦ hΦs a b}
 
@@ -150,13 +144,8 @@ combination `w ∈ U(ĝ)` of ordered monomials to the image of `w` in `A_ℏ`. -
 theorem levelSection_toCompletedEnveloping {w : UE} (hw : w ∈ W) :
     levelSection Φ hΦ hΦs a b (toCompletedEnveloping Φ hΦ hΦs a (mkK w)) =
       toLevelDeformation Φ hΦ hΦs a w := by
-  let := spanUniformSpace Φ hΦ hΦs a b
-  have : IsUniformAddGroup W := .comap (spanToCompleted Φ hΦ hΦs a b)
   rw [← spanToCompleted_apply Φ hΦ hΦs a b ⟨w, hw⟩]
-  unfold levelSection
-  -- What remains is `extend_eq` up to the coercions of the two bundled continuous linear maps.
-  exact ContinuousLinearMap.extend_eq _ (e := ⟨spanToCompleted Φ hΦ hΦs a b, _⟩)
-    (denseRange_spanToCompleted Φ hΦ hΦs a b) (isUniformInducing_iff_uniformSpace.2 rfl) ⟨w, hw⟩
+  exact (existsUnique_extension_toLevelDeformation Φ hΦ hΦs a b).choose_spec.1 ⟨w, hw⟩
 
 /-- The section sends each ordered monomial in the current modes to the same ordered monomial. -/
 -- A pre-simplification rule, since `coe_toCompletedEnveloping` rewrites a subterm of the left-hand

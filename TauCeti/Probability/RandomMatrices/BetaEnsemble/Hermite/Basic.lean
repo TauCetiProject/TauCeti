@@ -13,6 +13,7 @@ import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
 import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 import Mathlib.MeasureTheory.Integral.Pi
 import TauCeti.MeasureTheory.Measure.WithDensity
+import TauCeti.Topology.Order.FiniteFamily
 
 /-!
 # The Hermite beta ensemble
@@ -34,10 +35,11 @@ The general beta-gas logarithmic-growth criterion proves the weight's integrabil
 continuous and positive off the collision hyperplanes, so its
 integral, the partition function, is positive. Dividing by it
 gives a probability density for every `β > 0` and every `n`, without the explicit value of the
-partition function (the Gaussian Selberg integral). The weight is the Gaussian factor times the
-`β`-th power of the absolute Vandermonde determinant, so it vanishes exactly on collisions when
-`β ≠ 0` and the ensemble is invariant under permutations of the coordinates. For `n = 1` the
-ensemble is the centred Gaussian of variance `2 / β`.
+partition function (the Gaussian Selberg integral), which is
+`TauCeti.Probability.hermiteBetaPartition_eq_hermiteBetaSelbergConst`. The weight is the Gaussian
+factor times the `β`-th power of the absolute Vandermonde determinant, so it vanishes exactly on
+collisions when `β ≠ 0` and the ensemble is invariant under permutations of the coordinates. For
+`n = 1` the ensemble is the centred Gaussian of variance `2 / β`.
 
 ## Main definitions
 
@@ -62,6 +64,8 @@ ensemble is the centred Gaussian of variance `2 / β`.
   `TauCeti.Probability.map_smul_restrict_setOf_strictAnti_hermiteBetaEnsemble`: the strictly
   decreasing chamber has mass `1 / n!`, and `n!` times the ensemble on it gives every
   permutation-invariant statistic the same law as the whole ensemble.
+* `TauCeti.Probability.smul_restrict_setOf_strictAnti_hermiteBetaEnsemble_eq_withDensity`: the
+  density of that multiple of the restriction.
 * `TauCeti.Probability.hermiteBetaEnsemble_one_map_eval_zero`: for `n = 1` the ensemble is
   `gaussianReal 0 (2 / β)`.
 
@@ -313,6 +317,27 @@ theorem map_smul_restrict_setOf_strictAnti_hermiteBetaEnsemble (β : ℝ) {X : T
       (hermiteBetaEnsemble β n).map F := by
   rw [← betaGasMeasure_quadratic_eq_hermite]
   exact map_smul_restrict_setOf_strictAnti_betaGasMeasure n β _ hF hFσ
+
+/-- **The ordered Hermite beta density.** The measure `n!` times the Hermite beta ensemble on the
+strictly decreasing chamber, the law of the decreasing rearrangement of its particles for `β > 0`,
+has the density `n! Z⁻¹ exp (-(β n / 4) ∑ᵢ xᵢ²) ∏_{i<j} |xᵢ - xⱼ| ^ β` there and zero elsewhere,
+where `Z = TauCeti.Probability.hermiteBetaPartition β n`. -/
+theorem smul_restrict_setOf_strictAnti_hermiteBetaEnsemble_eq_withDensity (β : ℝ) (n : ℕ) :
+    (n.factorial : ℝ≥0∞) • (hermiteBetaEnsemble β n).restrict {x | StrictAnti x} =
+      volume.withDensity ({x : Fin n → ℝ | StrictAnti x}.indicator fun x ↦
+        ENNReal.ofReal (n.factorial / hermiteBetaPartition β n *
+          rexp (-(β * n / 4) * ∑ i, x i ^ 2) * ∏ i, ∏ j ∈ Finset.Ioi i, |x i - x j| ^ β)) := by
+  rw [hermiteBetaEnsemble_def, restrict_withDensity isOpen_setOf_strictAnti.measurableSet,
+    ← withDensity_indicator isOpen_setOf_strictAnti.measurableSet,
+    ← withDensity_smul' _ _ (ENNReal.natCast_ne_top _)]
+  refine withDensity_congr_ae (ae_of_all _ fun x ↦ ?_)
+  by_cases hx : x ∈ {x : Fin n → ℝ | StrictAnti x}
+  · rw [Pi.smul_apply, Set.indicator_of_mem hx, Set.indicator_of_mem hx, hermiteBetaPDF_def,
+      hermiteBetaPDFReal_def, hermiteBetaWeight_def, smul_eq_mul, ← ENNReal.ofReal_natCast,
+      ← ENNReal.ofReal_mul (Nat.cast_nonneg _)]
+    congr 1
+    ring
+  · rw [Pi.smul_apply, Set.indicator_of_notMem hx, Set.indicator_of_notMem hx, smul_zero]
 
 /-- **The one-point Hermite beta ensemble is Gaussian**: for `β > 0` and `n = 1` the ensemble is
 the centred Gaussian of variance `2 / β`, whose density is proportional to `exp (-β x² / 4)`. -/

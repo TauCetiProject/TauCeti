@@ -32,7 +32,7 @@ This file assembles them into fibrewise maps of the bundles of a `Spinᶜ` struc
 * `TauCeti.SpinCStructure.quadraticTwoForm`: the real-quadratic map `q_x : W⁺_x → ⋀² (E x)`.
 
 A point `p` of the principal bundle over `x` is a unitary frame `[p, -] : S⁺ ≃ W⁺_x` and gives the
-linear isometry `κ_p : E x ≃ V` (`TauCeti.SpinCStructure.vectorFrame`). In this frame `C_x` is
+linear isometry `κ_p : E x ≃ V` (`TauCeti.OrthonormalFrameLift.vectorFrame`). In this frame `C_x` is
 `C` transported by `⋀² κ_p` and `[p, -]` (`TauCeti.SpinCStructure.cliffordRestriction_mk`), and
 `q_x` is `q` transported by `[p, -]⁻¹` and `⋀² κ_p⁻¹`
 (`TauCeti.SpinCStructure.quadraticTwoForm_mk`).
@@ -450,6 +450,16 @@ theorem isSelfAdjoint_cliffordRestriction (s : SpinCStructure F E 4) {x : X}
   exact (SeibergWitten.isSelfAdjoint_cliffordRestriction o hρ _).map
     ((toPositiveHalfSpinors o hQ b ρ hρ).symm.trans
       (AssociatedBundle.mkLinearIsometryEquiv ℂ SpinC p)).conjStarAlgEquiv
+
+/-- `C_x(α) ψ` is orthogonal to the infinitesimal gauge direction `i ψ` for the real inner
+product: `Re⟪i ψ, C_x(α) ψ⟫ = 0`. -/
+theorem re_inner_I_smul_cliffordRestriction_apply (s : SpinCStructure F E 4) {x : X}
+    (α : ⋀[ℝ]^2 (E x)) (ψ : s.halfSpinorBundle o hQ b ρ hρ 1 x) :
+    (⟪Complex.I • ψ, s.cliffordRestriction o hQ b ρ hρ x α ψ⟫_ℂ).re = 0 := by
+  have h := (s.isSelfAdjoint_cliffordRestriction (o := o) (hQ := hQ) (b := b) (ρ := ρ) (hρ := hρ)
+    α).isSymmetric.im_inner_self_apply ψ
+  rw [inner_smul_left, Complex.conj_I, neg_mul, Complex.neg_re, Complex.I_mul_re, neg_neg]
+  simpa using h
 
 /-- **`C_x(α)` is trace free.** -/
 @[simp]

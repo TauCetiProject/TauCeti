@@ -28,6 +28,8 @@ every point.
   with every member of an open cover are equal.
 * `TopologicalSpace.IsOpenCover.exists_finset_prod_subset`: an open cover of a product of two
   compact spaces is refined by the rectangles `u ×ˢ v` of two finite open covers of the factors.
+* `IsCompact.exists_finset_subset_iSup_opens`: a compact set is covered by finitely many of any
+  chosen open neighbourhoods of its points.
 -/
 
 public section
@@ -107,3 +109,13 @@ theorem iSup_eq_top_iff_forall_exists_mem {X ι : Type*} [TopologicalSpace X]
     fun h ↦ (IsOpenCover.of_forall_exists_mem h).iSup_eq_top⟩
 
 end TopologicalSpace.Opens
+
+open TopologicalSpace in
+/-- **Finite subcovers by neighbourhoods.** If every point `x` of a compact set `K` lies in the open
+set `V x`, then `K` is covered by the sets `V x` for finitely many points `x` of `K`. -/
+theorem IsCompact.exists_finset_subset_iSup_opens {X : Type*} [TopologicalSpace X] {K : Set X}
+    (hK : IsCompact K) {V : X → Opens X} (hV : ∀ x ∈ K, x ∈ V x) :
+    ∃ t : Finset X, (∀ x ∈ t, x ∈ K) ∧ K ⊆ (⨆ x : t, V x : Opens X) := by
+  obtain ⟨t, htK, ht⟩ := hK.elim_nhds_subcover (fun x ↦ (V x : Set X)) fun x hx ↦
+    (V x).isOpen.mem_nhds (hV x hx)
+  exact ⟨t, htK, by simpa only [Opens.coe_iSup, Set.iUnion_subtype] using ht⟩
