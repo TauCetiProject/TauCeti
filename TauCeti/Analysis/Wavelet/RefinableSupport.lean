@@ -7,9 +7,13 @@ module
 
 public import Mathlib.Analysis.Fourier.LpSpace
 public import TauCeti.Analysis.Wavelet.Multiresolution
-import Mathlib.Analysis.Distribution.AEEqOfIntegralContDiff
+import TauCeti.Analysis.Distribution.SchwartzSpace.Basic
+import TauCeti.Analysis.Distribution.SchwartzSpace.Cutoff
 import TauCeti.Analysis.Fourier.FourierCharDeriv
+import TauCeti.Analysis.Normed.Ring.InfiniteProd.Basic
+import TauCeti.Analysis.SpecificLimits.HalfPowSucc
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
+import TauCeti.Topology.MetricSpace.Thickening
 
 /-!
 # The support of a refinable function
@@ -22,8 +26,8 @@ In particular the scaling function of a Daubechies mask of order `N`, which is i
 `0, …, 2N - 1`, has support in `[0, 2N - 1]`, and so its wavelet has compact support.
 
 There are two versions. The first starts from the refinement equation and assumes that `φ` is
-integrable. The second starts from the infinite product and assumes only `φ ∈ L²(ℝ)`; it then
-gives integrability and, for a mask of sum `2`, the normalization `∫ φ = 1`.
+integrable and that `|∑ₙ hₙ| ≤ 2`. The second starts from the infinite product and assumes only
+`φ ∈ L²(ℝ)`; it then gives integrability and, for a mask of sum `2`, the normalization `∫ φ = 1`.
 
 Both use the transpose `g ↦ ½ ∑ₙ hₙ g((· + n) / 2)` of the refinement operator. Its iterates on a
 test function `g` are uniformly bounded, by an estimate of the partial products of the symbol, and
@@ -32,8 +36,9 @@ at each point they eventually depend only on the values of `g` near `[a, b]`.
 ## Main results
 
 * `TauCeti.ae_eq_zero_of_notMem_Icc_of_ae_eq_sum_smul`: the support of an integrable refinable
-  function, and `TauCeti.ae_eq_zero_of_notMem_Icc_of_eq_sum_smul_waveletAtom`: the same for a
-  refinement equation in `L²(ℝ)` in terms of the atoms `φ_{1,n}`.
+  function for a mask with `|∑ₙ hₙ| ≤ 2`, and
+  `TauCeti.ae_eq_zero_of_notMem_Icc_of_eq_sum_smul_waveletAtom`: the same for a refinement equation
+  in `L²(ℝ)` in terms of the atoms `φ_{1,n}`.
 * `TauCeti.ae_eq_zero_of_notMem_Icc_of_tendsto_prod_fourier`: the support of a function of `L²(ℝ)`
   whose Fourier transform is the infinite product of the symbol.
 * `TauCeti.integrable_of_tendsto_prod_fourier`, `TauCeti.integral_eq_one_of_tendsto_prod_fourier`:
@@ -102,21 +107,11 @@ the number of factors. -/
 private theorem norm_prod_maskSymbol_le_exp (hsum : ‖∑ n ∈ s, h n‖ ≤ 2) (k : ℕ) {ξ : ℝ}
     (hξ : |ξ| ≤ 1) : ‖∏ j ∈ range k, maskSymbol s h (ξ / 2 ^ (j + 1))‖ ≤
       Real.exp (π * ∑ n ∈ s, ‖h n‖ * |(n : ℝ)|) := by
-  set L := π * ∑ n ∈ s, ‖h n‖ * |(n : ℝ)| with hL
-  have hgeom : ∑ j ∈ range k, (1 / 2 : ℝ) ^ (j + 1) ≤ 1 := by
-    have h := (summable_geometric_two' 1).sum_le_tsum (range k) fun _ _ ↦ by positivity
-    rw [tsum_geometric_two'] at h
-    refine (sum_congr rfl fun j _ ↦ ?_).trans_le h
-    rw [pow_succ', one_div_pow, one_div_mul_one_div, div_div]
-  rw [norm_prod]
-  calc ∏ j ∈ range k, ‖maskSymbol s h (ξ / 2 ^ (j + 1))‖
-      ≤ ∏ j ∈ range k, Real.exp (L * (1 / 2) ^ (j + 1)) := by
-        refine Finset.prod_le_prod₀ (fun _ _ ↦ norm_nonneg _) fun j _ ↦
-          (norm_maskSymbol_le_exp hsum _).trans ?_
-        rw [← hL, abs_div, abs_of_pos (by positivity : (0 : ℝ) < 2 ^ (j + 1)), one_div_pow]
-        gcongr
-    _ = Real.exp (L * ∑ j ∈ range k, (1 / 2) ^ (j + 1)) := by rw [← Real.exp_sum, mul_sum]
-    _ ≤ Real.exp L := Real.exp_le_exp.2 (mul_le_of_le_one_right (by positivity) hgeom)
+  refine (norm_prod_le_exp_sum_mul (range k) (K := fun j ↦ (1 / 2) ^ (j + 1))
+    (t := π * ∑ n ∈ s, ‖h n‖ * |(n : ℝ)|) fun j _ ↦ (norm_maskSymbol_le_exp hsum _).trans ?_).trans
+      (Real.exp_le_exp.2 (mul_le_of_le_one_left (by positivity) (sum_half_pow_succ_le_one k)))
+  rw [abs_div, abs_of_pos (by positivity : (0 : ℝ) < 2 ^ (j + 1)), one_div_pow, mul_comm]
+  gcongr
 
 /-- The partial products of the dyadic dilates of the symbol grow at most polynomially, uniformly
 in the number of factors. -/
@@ -262,17 +257,12 @@ private theorem eventually_transposeStep_iterate_eq_zero (hs : ∀ n ∈ s, (n :
     obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le' hk
     simp [Function.iterate_succ_apply', transposeStep]
   have hab : a ≤ b := (hs n hn).1.trans (hs n hn).2
-  obtain ⟨ε, hε, hsub⟩ := isCompact_Icc.exists_cthickening_subset_open
+  obtain ⟨δ, hδ, hsub⟩ := isCompact_Icc.exists_thickening_subset_open
     (isClosed_tsupport g).isOpen_compl (subset_compl_comm.1 hg)
-  have hzero (x : ℝ) (hx : x ∈ Icc (a - ε) (b + ε)) : g x = 0 := by
-    refine image_eq_zero_of_notMem_tsupport (hsub ?_)
-    refine Metric.mem_cthickening_of_dist_le x (projIcc a b hab x) ε _
-      (projIcc a b hab x).property ?_
-    rw [coe_projIcc, Real.dist_eq, abs_le]
-    obtain ⟨h₁, h₂⟩ := hx
-    constructor <;> rcases le_total b x with h₃ | h₃ <;> rcases le_total a x with h₄ | h₄ <;>
-      simp [h₃, h₄, hab] <;> linarith
-  filter_upwards [eventually_mem_Icc hε a b y] with k hk
+  rw [Real.thickening_Icc hδ hab] at hsub
+  have hzero (x : ℝ) (hx : x ∈ Icc (a - δ / 2) (b + δ / 2)) : g x = 0 :=
+    image_eq_zero_of_notMem_tsupport (hsub ⟨by linarith [hx.1], by linarith [hx.2]⟩)
+  filter_upwards [eventually_mem_Icc (half_pos hδ) a b y] with k hk
   rw [transposeStep_iterate_eq hs hzero k hk, mul_zero]
 
 private theorem continuous_transposeStep {g : ℝ → ℂ} (hg : Continuous g) :
@@ -333,18 +323,6 @@ private theorem integral_transposeStep_iterate_smul
     rw [← ih, Function.iterate_succ']
     exact integral_transposeStep_smul hφ hint (continuous_transposeStep_iterate hg k) (hC k)
 
-/-- A locally integrable function vanishes almost everywhere off `[a, b]` if its integrals against
-the Schwartz functions with support off `[a, b]` vanish. -/
-private theorem ae_eq_zero_of_forall_integral_schwartz_smul_eq_zero [CompleteSpace E]
-    (hφ : LocallyIntegrable φ)
-    (hzero : ∀ g : 𝓢(ℝ, ℂ), tsupport g ⊆ (Icc a b)ᶜ → ∫ x, g x • φ x = 0) :
-    ∀ᵐ x, x ∉ Icc a b → φ x = 0 := by
-  refine isClosed_Icc.isOpen_compl.ae_eq_zero_of_integral_contDiff_smul_eq_zero
-    (hφ.locallyIntegrableOn _) fun g hg hgc hgs ↦ ?_
-  have h := hzero ((hgc.comp_left Complex.ofReal_zero).toSchwartzMap
-    (Complex.ofRealCLM.contDiff.comp hg)) ((tsupport_comp_subset Complex.ofReal_zero g).trans hgs)
-  exact (integral_congr_ae (.of_forall fun x ↦ (Complex.coe_smul (g x) (φ x)).symm)).trans h
-
 /-- **Support of a refinable function.** Let `φ` be integrable with `φ = ∑_{n ∈ s} hₙ φ(2 · - n)`
 almost everywhere, for a mask indexed by integers in `[a, b]` with `|∑ₙ hₙ| ≤ 2`. Then `φ` vanishes
 almost everywhere outside `[a, b]`.
@@ -363,7 +341,8 @@ theorem ae_eq_zero_of_notMem_Icc_of_ae_eq_sum_smul (hs : ∀ n ∈ s, (n : ℝ) 
       (ι.toContinuousLinearMap.integrable_comp hint) inferInstance).mono fun x hx hxab ↦ ?_
     · simp only [hx, map_sum, map_smul]
     · exact (map_eq_zero_iff ι ι.injective).1 (hx hxab)
-  refine ae_eq_zero_of_forall_integral_schwartz_smul_eq_zero hint.locallyIntegrable fun G hGs ↦ ?_
+  refine isClosed_Icc.isOpen_compl.ae_eq_zero_of_integral_schwartzMap_smul_eq_zero (𝕜 := ℂ)
+    (hint.locallyIntegrable.locallyIntegrableOn _) fun G _ hGs ↦ ?_
   obtain ⟨C, hC⟩ := exists_norm_transposeStep_iterate_le hsum G
   have hlim : Tendsto (fun k ↦ ∫ x, (transposeStep s h)^[k] G x • φ x) atTop
       (𝓝 (∫ _ : ℝ, (0 : E))) := by
@@ -455,8 +434,8 @@ theorem ae_eq_zero_of_notMem_Icc_of_tendsto_prod_fourier (hs : ∀ n ∈ s, (n :
     filter_upwards [(Lp.eq_zero_iff_ae_eq_zero).1 hzero] with x hx _ using hx
   obtain ⟨ξ, hne, hξ⟩ := ((not_eventually.1 h₀).and_eventually hφ).exists
   have hsum := sum_eq_two_of_tendsto hne hξ
-  exact ae_eq_zero_of_forall_integral_schwartz_smul_eq_zero
-    ((Lp.memLp φ).locallyIntegrable one_le_two) fun G hG ↦
+  exact isClosed_Icc.isOpen_compl.ae_eq_zero_of_integral_schwartzMap_smul_eq_zero (𝕜 := ℂ)
+    (((Lp.memLp φ).locallyIntegrable one_le_two).locallyIntegrableOn _) fun G _ hG ↦
       tendsto_nhds_unique (tendsto_transposeStep_iterate (by simp [hsum]) hφ G)
         (tendsto_const_nhds.congr' ((eventually_transposeStep_iterate_eq_zero hs hG 0).mono
           fun _ ↦ Eq.symm))
@@ -477,19 +456,13 @@ symbol of a finite mask of sum `2` has integral `1`. -/
 theorem integral_eq_one_of_tendsto_prod_fourier (hsum : ∑ n ∈ s, h n = 2)
     (hφ : ∀ᵐ ξ, Tendsto (fun k ↦ ∏ j ∈ range k, (∑ n ∈ s, h n * 𝐞 (-(n * (ξ / 2 ^ (j + 1))))) / 2)
       atTop (𝓝 ((𝓕 φ : Lp ℂ 2 (volume : Measure ℝ)) ξ))) : ∫ x, φ x = 1 := by
-  obtain ⟨R, hR, hsR⟩ : ∃ R : ℝ, 0 < R ∧ ∀ n ∈ s, (n : ℝ) ∈ Icc (-R) R := by
-    refine ⟨1 + ∑ n ∈ s, |(n : ℝ)|, by positivity, fun n hn ↦ abs_le.1 ?_⟩
-    exact (single_le_sum (f := fun n : ℤ ↦ |(n : ℝ)|) (fun _ _ ↦ abs_nonneg _) hn).trans
-      (le_add_of_nonneg_left zero_le_one)
+  obtain ⟨R, hsR⟩ : ∃ R : ℝ, ∀ n ∈ s, (n : ℝ) ∈ Icc (-R) R :=
+    ⟨∑ n ∈ s, |(n : ℝ)|, fun n hn ↦ abs_le.1
+      (single_le_sum (f := fun n : ℤ ↦ |(n : ℝ)|) (fun _ _ ↦ abs_nonneg _) hn)⟩
   have hsupp := ae_eq_zero_of_notMem_Icc_of_tendsto_prod_fourier hsR hφ
-  let β : ContDiffBump (0 : ℝ) := ⟨R + 1, R + 2, by positivity, by linarith⟩
-  let G : 𝓢(ℝ, ℂ) := (β.hasCompactSupport.comp_left Complex.ofReal_zero).toSchwartzMap
-    (Complex.ofRealCLM.contDiff.comp β.contDiff)
-  have hG (x : ℝ) (hx : x ∈ Icc (-R - 1) (R + 1)) : G x = 1 := by
-    have : β x = 1 := β.one_of_mem_closedBall (by
-      rw [mem_closedBall_zero_iff, Real.norm_eq_abs, abs_le]
-      exact ⟨by linarith [hx.1], hx.2⟩)
-    exact congrArg Complex.ofReal this
+  obtain ⟨G, -, -, hG₁⟩ := (isCompact_Icc (a := -R - 1) (b := R + 1)).exists_schwartzMap_cutoff
+    isOpen_univ (subset_univ _)
+  have hG (x : ℝ) (hx : x ∈ Icc (-R - 1) (R + 1)) : G x = 1 := hG₁.self_of_nhdsSet x hx
   have hGφ : ∫ x, G x * φ x = ∫ x, φ x := by
     refine integral_congr_ae (hsupp.mono fun x hx ↦ ?_)
     by_cases h : x ∈ Icc (-R) R
