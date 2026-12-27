@@ -95,6 +95,8 @@ theorem adZeroTraceDual_adZeroRepresentation_eq_adZeroTraceDual_inv [DecidableEq
 
 section Field
 
+attribute [local instance 100] LieRing.ofAssociativeRing
+
 variable {k : Type*} [Field k] [Algebra (ZMod p) k]
 
 /-- **The prime-field trace form on `ad⁰` is perfect.** For a finite field `k` of characteristic
@@ -104,18 +106,23 @@ theorem adZeroTraceDual_bijective [Fact p.Prime] [Finite k] (hn : (Fintype.card 
     Function.Bijective (adZeroTraceDual (n := n) (k := k) p) := by
   classical
   let := invertibleOfNonzero hn
-  have h : ⇑(adZeroTraceDual (n := n) (k := k) p) = (AddMonoidHom.toZModLinearMapEquiv p).symm ∘
-      (Algebra.trace (ZMod p) k).dualTransferEquiv ∘
-        (LieAlgebra.SpecialLinear.traceDuality k n).toEquiv := by
+  -- The trace-zero matrices as a kernel and as `sl n k` are the same submodule.
+  let e : LinearMap.ker (traceLinearMap n k k) ≃ₗ[k] LieAlgebra.SpecialLinear.sl n k :=
+    LinearEquiv.ofEq _ (LieAlgebra.SpecialLinear.sl n k).toSubmodule <| by
+      ext X
+      simp [LieAlgebra.SpecialLinear.mem_sl_iff]
+  have he (X : LinearMap.ker (traceLinearMap n k k)) : (e X).val = X.val :=
+    LinearEquiv.coe_ofEq_apply _ X
+  have h : AddMonoidHom.toZModLinearMapEquiv p ∘ adZeroTraceDual (n := n) (k := k) p =
+      (Algebra.trace (ZMod p) k).dualTransferEquiv ∘ e.dualMap ∘
+        LieAlgebra.SpecialLinear.traceDuality k n ∘ e := by
     ext X Y
-    rw [adZeroTraceDual_apply]
-    change _ = (Algebra.trace (ZMod p) k).dualTransferEquiv
-      (LieAlgebra.SpecialLinear.traceDuality k n ⟨X, X.property⟩) ⟨Y, Y.property⟩
-    rw [LinearMap.dualTransferEquiv_apply, LieAlgebra.SpecialLinear.traceDuality_apply]
+    simp [AddMonoidHom.toZModLinearMapEquiv, he]
+  refine ((AddMonoidHom.toZModLinearMapEquiv p).bijective.of_comp_iff' _).1 ?_
   rw [h]
-  exact (AddMonoidHom.toZModLinearMapEquiv p).symm.bijective.comp
-    ((Algebra.trace (ZMod p) k).dualTransferEquiv.bijective.comp
-      (LieAlgebra.SpecialLinear.traceDuality k n).toEquiv.bijective)
+  exact (Algebra.trace (ZMod p) k).dualTransferEquiv.bijective.comp
+    (e.dualMap.bijective.comp
+      ((LieAlgebra.SpecialLinear.traceDuality k n).toLinearEquiv.bijective.comp e.bijective))
 
 end Field
 
