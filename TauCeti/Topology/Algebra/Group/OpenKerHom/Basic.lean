@@ -13,20 +13,11 @@ import TauCeti.Algebra.Group.Subgroup.Ker
 # Homomorphisms with open kernel
 
 `TauCeti.openKerHom G A` is the subgroup of homomorphisms `G →* A` with open kernel.
-Composition with a homomorphism out of `A` preserves open kernels
-(`MonoidHom.isOpen_ker_comp_left`). For compact `G`, the `TauCeti.Group.IsLocallyFinite` instance
-makes every finitely generated subgroup finite, since each open-kernel homomorphism has finite
-order.
+For compact `G`, the `TauCeti.Group.IsLocallyFinite` instance makes every finitely generated
+subgroup finite, since each open-kernel homomorphism has finite order.
 -/
 
 public section
-
-/-- Composing a homomorphism `f` with open kernel with any homomorphism `g` gives a homomorphism
-`g ∘ f` with open kernel, since its kernel contains that of `f`. -/
-theorem MonoidHom.isOpen_ker_comp_left {G H P : Type*} [Group G] [TopologicalSpace G]
-    [SeparatelyContinuousMul G] [MulOneClass H] [MulOneClass P] {f : G →* H}
-    (hf : IsOpen (f.ker : Set G)) (g : H →* P) : IsOpen ((g.comp f).ker : Set G) :=
-  Subgroup.isOpen_mono (fun x hx ↦ by simp [MonoidHom.mem_ker.mp hx]) hf
 
 namespace TauCeti
 

@@ -34,9 +34,6 @@ left translation by the inverse, `(a • F')(g) = F'(a⁻¹ g)`.
 
 * `TauCeti.Comodule.pointCochain_convOne`: the value of `F` at the identity point
   is `1 ⊗ (id ⊗ ε) F`.
-* `TauCeti.Comodule.pointCochain_ofId_comp` and
-  `TauCeti.Comodule.liftBaseChange_pointCochain_ofId_comp`: the value at the image in `A` of an
-  `R`-valued point.
 * `TauCeti.Comodule.liftBaseChange_pointCochain_comp_endOfPoint_cofree`: evaluating at `g` after
   acting by a point `a` is evaluating at `g * a`.
 * `TauCeti.Comodule.Hom.liftBaseChange_pointCochain_comp_endOfPoint`: the same for a comodule
@@ -62,26 +59,6 @@ namespace TauCeti.Comodule
 variable {R C A : Type*} [CommSemiring R] [CommSemiring A] [Algebra R A]
 variable (M : Type*) [AddCommMonoid M] [Module R M]
 variable {N : Type*} [AddCommMonoid N] [Module R N]
-
-/-- **Values at base-valued points.** The value of an `M`-valued function `F : M ⊗[R] C` at the
-image in `A` of a point `s` with values in `R` is `1 ⊗ F(s)`, where `F(s)` is read in
-`R ⊗[R] M ≃ M`. -/
-theorem pointCochain_ofId_comp [Semiring C] [Algebra R C] (s : C →ₐ[R] R) (F : M ⊗[R] C) :
-    pointCochain M ((Algebra.ofId R A).comp s) F =
-      1 ⊗ₜ[R] TensorProduct.lid R M (pointCochain M s F) := by
-  induction F with
-  | add F₁ F₂ h₁ h₂ => simp only [map_add, TensorProduct.tmul_add, h₁, h₂]
-  | tmul m c => simp [Algebra.ofId_apply, Algebra.algebraMap_eq_smul_one, TensorProduct.smul_tmul]
-
-/-- **Values of a family of functions at base-valued points.** Let `u : N → M ⊗[R] C` be a family of
-`M`-valued functions. Evaluation at the image in `A` of a point `s` with values in `R`, extended to
-`A ⊗[R] N`, is the base change to `A` of the evaluation at `s`. -/
-theorem liftBaseChange_pointCochain_ofId_comp [Semiring C] [Algebra R C] (s : C →ₐ[R] R)
-    (u : N →ₗ[R] M ⊗[R] C) :
-    (pointCochain M ((Algebra.ofId R A).comp s) ∘ₗ u).liftBaseChange A =
-      ((TensorProduct.lid R M).toLinearMap ∘ₗ pointCochain M s ∘ₗ u).baseChange A := by
-  refine TensorProduct.AlgebraTensorModule.ext fun a n ↦ ?_
-  simp [pointCochain_ofId_comp, TensorProduct.smul_tmul']
 
 section Bialgebra
 

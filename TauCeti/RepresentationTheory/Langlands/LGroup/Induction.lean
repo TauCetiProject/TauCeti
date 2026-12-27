@@ -8,9 +8,9 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.ConstantGroup.SemidirectProduct.Induction
 public import TauCeti.RepresentationTheory.Langlands.LGroup.Restriction
 public import TauCeti.RepresentationTheory.WeilDeligne.Local.Geometric.Induction
-import TauCeti.Algebra.Group.Hom.Powers
+import TauCeti.Algebra.Group.Hom.Defs
 import TauCeti.RingTheory.Idempotents.Connected.Spectrum
-import TauCeti.Topology.Algebra.Group.OpenKerHom.Basic
+import TauCeti.Topology.Algebra.Group.LocallyConstant
 
 /-!
 # Induction of representations of an L-group

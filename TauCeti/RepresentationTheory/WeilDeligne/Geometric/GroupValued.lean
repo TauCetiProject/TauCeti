@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Representation.MixedPoint
 public import TauCeti.RepresentationTheory.WeilDeligne.Geometric.Basic
-import TauCeti.Algebra.Group.Hom.Powers
+import TauCeti.Algebra.Group.Hom.Defs
 
 /-!
 # Geometric parameters with values in an affine group

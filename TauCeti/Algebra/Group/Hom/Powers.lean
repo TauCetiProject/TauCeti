@@ -23,8 +23,7 @@ range. This supplies families of distinct characters for Dedekind independence.
 If a homomorphism `f` out of a group has finite image on the kernel of a second homomorphism `d`,
 then two elements with the same value under `d` have values under `f` with a common nonzero power.
 For `f` a representation of the Weil group of a local field with finite inertia image and `d` the
-degree, this compares two lifts of Frobenius. The hypothesis is inherited by the composites of `f`
-with other homomorphisms.
+degree, this compares two lifts of Frobenius.
 
 ## Main results
 
@@ -32,7 +31,6 @@ with other homomorphisms.
   pairwise distinct.
 * `MonoidHom.exists_pow_eq_pow_of_finite_image_ker`: values of `f` at elements with the same image
   under `d` have a common nonzero power.
-* `MonoidHom.finite_image_comp`: if `f` has finite image on a set, then so does `g.comp f`.
 -/
 
 public section
@@ -50,13 +48,6 @@ theorem injective_pow_of_infinite_range {G K : Type*} [MulOneClass G] [CommSemir
     have hge := DFunLike.congr_fun hmn g
     rw [pow_apply, pow_apply] at hge
     exact hge)
-
-/-- If a homomorphism has finite image on a set, then so do its composites with homomorphisms out of
-its codomain. -/
-theorem finite_image_comp {G M N : Type*} [MulOneClass G] [MulOneClass M] [MulOneClass N]
-    {f : G →* M} {S : Set G} (hf : (f '' S).Finite) (g : M →* N) : (g.comp f '' S).Finite := by
-  rw [coe_comp, Set.image_comp]
-  exact hf.image g
 
 /-- **Common powers.** If the image under `f` of the kernel of `d` is finite, then for two elements
 `x` and `y` with `d x = d y` some nonzero powers of `f x` and `f y` with the same exponent agree. -/
