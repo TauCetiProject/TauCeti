@@ -41,16 +41,17 @@ The inverse-free computation rule is `inv_smul_mk`.
 * `TauCeti.UniversalCover.monodromy_basepointLift`: for `X` locally path-connected and semilocally
   simply connected, monodromy at the constant-path basepoint is the fundamental-group action by the
   inverse loop class.
-* `TauCeti.UniversalCover.proj_eq_iff_mem_orbit`: the fibres of `proj` are precisely the
+* `TauCeti.UniversalCover.proj_eq_iff_mem_orbit`: the nonempty fibres of `proj` are precisely the
   action orbits.
 * `TauCeti.UniversalCover.isQuotientCoveringMap`: `proj` is the quotient covering map for the
   fundamental-group action, for `X` path-connected, locally path-connected and semilocally simply
   connected.
 * `TauCeti.UniversalCover.fiberShift`: for a homomorphism `P` from the fundamental group, the
   value `P g` at the unique `g` relating two points of a fiber, `g • q = p`, and `0` for points of
-  different fibers. It is additive in the action (`TauCeti.UniversalCover.fiberShift_smul_left`)
-  and, for `X` locally path-connected and semilocally simply connected, locally constant along two
-  continuous lifts of the same map (`TauCeti.UniversalCover.eventually_fiberShift_eq`).
+  different fibers. For two points of the same fiber it is additive in the action
+  (`TauCeti.UniversalCover.fiberShift_smul_left`); for `X` locally path-connected and semilocally
+  simply connected, it is locally constant along two continuous lifts of the same map
+  (`TauCeti.UniversalCover.eventually_fiberShift_eq`).
 -/
 
 public section
