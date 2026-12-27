@@ -62,9 +62,9 @@ properties:
   `(-1) ^ (n - k) = sign det (1 - P)`, `2 n = dim M`
   (`TauCeti.IsSmoothSeamedCylinder.exists_int_conleyZehnderIndex_eq_and_negOnePow_eq`);
 * replacing the reference frame `φ₀` by another seamed frame `φ₀'` along `γ₀` shifts the index of
-  every path graded through a seamed cylinder to `γ₀` by twice the Maslov index of the change of
-  frame `t ↦ φ₀(t)⁻¹ φ₀'(t)` along `γ₀`, which is a loop
-  (`TauCeti.IsSmoothSeamedCylinder.conleyZehnderIndex_eq_add_maslovIndex`);
+  every path graded through a seamed cylinder to `γ₀` by minus twice the Maslov index of the
+  change of frame `t ↦ φ₀(t)⁻¹ φ₀'(t)` along `γ₀`, which is a loop
+  (`TauCeti.IsSmoothSeamedCylinder.conleyZehnderIndex_eq_sub_maslovIndex`);
 * through the trivial cylinder `(s, t) ↦ γ₀(t)` from the reference path to itself, the index is
   the index read in the reference frame
   (`TauCeti.IsSmoothSeamedCylinder.conleyZehnderIndex_eq_frameConleyZehnderIndex`);
@@ -108,7 +108,7 @@ first Chern number of the tangent bundle on it, so they agree when that number v
 * `TauCeti.IsSmoothSeamedCylinder.exists_int_conleyZehnderIndex_eq`,
   `TauCeti.IsSmoothSeamedCylinder.exists_int_conleyZehnderIndex_eq_and_negOnePow_eq`: integrality
   and parity of the index along a nondegenerate seamed orbit.
-* `TauCeti.IsSmoothSeamedCylinder.conleyZehnderIndex_eq_add_maslovIndex`: the change of reference
+* `TauCeti.IsSmoothSeamedCylinder.conleyZehnderIndex_eq_sub_maslovIndex`: the change of reference
   frame.
 * `TauCeti.IsSmoothSeamedCylinder.conleyZehnderIndex_trans`: the change of model of the reference
   frame.
@@ -125,7 +125,7 @@ frame with the same monodromy
 (`TauCeti.IsSmoothCylinder.exists_isSymplecticFrame_monodromy_of_map_eq`). The index and its
 properties are stated under the same names in the `TauCeti.IsSmoothCylinder` namespace:
 `conleyZehnderIndex`, `conleyZehnderIndex_eq`, `exists_int_conleyZehnderIndex_eq`,
-`exists_int_conleyZehnderIndex_eq_and_negOnePow_eq`, `conleyZehnderIndex_eq_add_maslovIndex`,
+`exists_int_conleyZehnderIndex_eq_and_negOnePow_eq`, `conleyZehnderIndex_eq_sub_maslovIndex`,
 `conleyZehnderIndex_trans`, `conleyZehnderIndex_eq_frameConleyZehnderIndex` and
 `conleyZehnderIndex_comp_prodMap_id_one_sub`. The
 frame-independence result `TauCeti.SmoothTwoForm.IsSeamedCylinderFrame.frameConleyZehnderIndex_eq`
@@ -831,9 +831,9 @@ theorem IsSmoothSeamedCylinder.exists_int_conleyZehnderIndex_eq_and_negOnePow_eq
 
 /-- **Change of reference frame.** Replacing the seamed reference frame `φ₀` along `γ₀` by another
 seamed reference frame `φ₀'` shifts the Conley–Zehnder index through every seamed cylinder to `γ₀`
-by twice the Maslov index of the change of frame `t ↦ φ₀(t)⁻¹ φ₀'(t)` along `γ₀`, which is a loop
+by minus twice the Maslov index of the change of frame `t ↦ φ₀(t)⁻¹ φ₀'(t)` along `γ₀`, a loop
 since both frames are carried from the start to the end of `γ₀` by the same seam map. -/
-theorem IsSmoothSeamedCylinder.conleyZehnderIndex_eq_add_maslovIndex (h : σ.IsNondegenerate)
+theorem IsSmoothSeamedCylinder.conleyZehnderIndex_eq_sub_maslovIndex (h : σ.IsNondegenerate)
     (hu : IsSmoothSeamedCylinder I f γ γ₀ u)
     (hD : Continuous fun v : TangentBundle I M ↦ (⟨f v.proj, D v.proj v.snd⟩ : TangentBundle I M))
     (hDσ : ∀ x v w, σ.eval₂ (f x) (D x v) (D x w) = σ.eval₂ x v w)
@@ -846,7 +846,7 @@ theorem IsSmoothSeamedCylinder.conleyZehnderIndex_eq_add_maslovIndex (h : σ.IsN
       (⟨γ q.1, Φ q.1 q.2⟩ : TangentBundle I M))
     (hΦσ : ∀ (t : unitInterval) u v, σ.eval₂ (γ t) (Φ t u) (Φ t v) = σ.eval₂ (γ 0) u v) :
     hu.conleyZehnderIndex h hD hDσ hφ₀' hφ₀₁' hΦ hΦσ =
-      hu.conleyZehnderIndex h hD hDσ hφ₀ hφ₀₁ hΦ hΦσ +
+      hu.conleyZehnderIndex h hD hDσ hφ₀ hφ₀₁ hΦ hΦσ -
         2 * ω₀.maslovIndex (transitionLoop hφ₀.continuous hφ₀'.continuous
           (trans_symm_zero_eq_trans_symm_one_of_seam hφ₀₁ hφ₀₁'))
           (apply_transitionLoop_apply hφ₀ hφ₀'
@@ -881,7 +881,7 @@ theorem IsSmoothSeamedCylinder.conleyZehnderIndex_eq_add_maslovIndex (h : σ.IsN
         (transitionLoop_apply _ _ hper₀ t v).symm
   rw [hu.conleyZehnderIndex_eq h hD hDσ hφ₀' hφ₀₁' hχ',
     hu.conleyZehnderIndex_eq h hD hDσ hφ₀ hφ₀₁ hχ,
-    frameConleyZehnderIndex_eq_add_maslovIndex (hχ.isSymplecticFrame_apply_zero hu)
+    frameConleyZehnderIndex_eq_sub_maslovIndex (hχ.isSymplecticFrame_apply_zero hu)
       (hχ'.isSymplecticFrame_apply_zero hu) hper, hm]
 
 /-- **Change of model of the reference frame.** Composing the seamed reference frame `φ₀` with a
@@ -1064,8 +1064,8 @@ theorem IsSmoothCylinder.exists_int_conleyZehnderIndex_eq_and_negOnePow_eq
 
 /-- **Change of reference frame.** Replacing the periodic reference frame `φ₀` along `γ₀` by
 another periodic reference frame `φ₀'` shifts the Conley–Zehnder index through every cylinder to
-`γ₀` by twice the Maslov index of the change of frame `t ↦ φ₀(t)⁻¹ φ₀'(t)` along `γ₀`. -/
-theorem IsSmoothCylinder.conleyZehnderIndex_eq_add_maslovIndex (h : σ.IsNondegenerate)
+`γ₀` by minus twice the Maslov index of the change of frame `t ↦ φ₀(t)⁻¹ φ₀'(t)` along `γ₀`. -/
+theorem IsSmoothCylinder.conleyZehnderIndex_eq_sub_maslovIndex (h : σ.IsNondegenerate)
     (hu : IsSmoothCylinder I γ γ₀ u) (hφ₀ : IsSymplecticFrame σ ω₀ (fun t : unitInterval ↦ γ₀ t) φ₀)
     (hφ₀₁ : ∀ v, φ₀ 0 v = φ₀ 1 v)
     (hφ₀' : IsSymplecticFrame σ ω₀ (fun t : unitInterval ↦ γ₀ t) φ₀')
@@ -1074,11 +1074,11 @@ theorem IsSmoothCylinder.conleyZehnderIndex_eq_add_maslovIndex (h : σ.IsNondege
     (hΦ : Continuous fun q : unitInterval × TangentSpace I (γ 0) ↦
       (⟨γ q.1, Φ q.1 q.2⟩ : TangentBundle I M))
     (hΦσ : ∀ (t : unitInterval) u v, σ.eval₂ (γ t) (Φ t u) (Φ t v) = σ.eval₂ (γ 0) u v) :
-    hu.conleyZehnderIndex h hφ₀' hφ₀₁' hΦ hΦσ = hu.conleyZehnderIndex h hφ₀ hφ₀₁ hΦ hΦσ +
+    hu.conleyZehnderIndex h hφ₀' hφ₀₁' hΦ hΦσ = hu.conleyZehnderIndex h hφ₀ hφ₀₁ hΦ hΦσ -
       2 * ω₀.maslovIndex (transitionLoop hφ₀.continuous hφ₀'.continuous
         (trans_symm_zero_eq_trans_symm_one hφ₀₁ hφ₀₁'))
         (apply_transitionLoop_apply hφ₀ hφ₀' (trans_symm_zero_eq_trans_symm_one hφ₀₁ hφ₀₁')) :=
-  IsSmoothSeamedCylinder.conleyZehnderIndex_eq_add_maslovIndex h
+  IsSmoothSeamedCylinder.conleyZehnderIndex_eq_sub_maslovIndex h
     (isSmoothSeamedCylinder_id_iff.2 hu) continuous_refl_seam eval₂_refl_seam hφ₀
     (apply_one_eq_refl_apply_zero hφ₀₁) hφ₀' (apply_one_eq_refl_apply_zero hφ₀₁') hΦ hΦσ
 

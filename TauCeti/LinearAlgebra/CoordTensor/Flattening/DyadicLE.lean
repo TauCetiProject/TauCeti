@@ -252,7 +252,7 @@ private theorem exists_isPClose_kroneckerPi_submatrix_flattening {J : Type*} [Fi
         flatRank_le_card_mul_of_coeff_eq_sum S (A := A) rfl
       _ ≤ m * Y.flatRank S ^ n := by
         rw [Fintype.card_fin]
-        exact Nat.mul_le_mul le_rfl (flatRank_npowRec_le S Y n)
+        exact Nat.mul_le_mul le_rfl (flatRank_npowRec S Y n).le
 
 /-- **Modularity of flattening ranks**: if `DyadicLE X Y`, then across every cut `S`
 the flattening rank of `X` is at most that of `Y`. -/

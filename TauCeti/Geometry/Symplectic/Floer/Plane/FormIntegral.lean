@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Symplectic.Floer.Cap.Plane
+public import TauCeti.Geometry.Symplectic.Floer.Cap.Plane.Basic
+public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.AlmostComplex.Manifold.Capping
 public import TauCeti.Geometry.Symplectic.Floer.Plane.CappedAction
 public import TauCeti.Geometry.Symplectic.Floer.Plane.Orbit.Manifold
 import TauCeti.Analysis.Complex.EquivRealProd
@@ -36,8 +37,14 @@ rectangle `[T, R] × [0, 1]` (`TauCeti.Floer.PSSPlane.rectangleIntegral_endLoopM
 independently of the length
 (`IsNondegenerate.exists_forall_norm_rectangleIntegral_le_of_floer`).
 
-Only the end of the perturbation is prescribed, so the result covers the perturbations of the pole
-disc by which the moduli spaces of planes are made regular.
+Over a compact set of end coordinates of the negative plane, for the almost complex structures that
+interpolate between a fixed structure and the end structures, the energy bounds the integral of
+every continuous two-form
+(`Compatible.exists_forall_norm_setIntegral_le_negative_endComponent_of_isCompact`). There neither
+closed forms nor isolated orbits are needed.
+
+In the bound over discs only the end of the perturbation is prescribed, so the result covers the
+perturbations of the pole disc by which the moduli spaces of planes are made regular.
 
 ## Main results
 
@@ -46,6 +53,9 @@ disc by which the moduli spaces of planes are made regular.
 * `TauCeti.SmoothTwoForm.IsNondegenerate.exists_forall_norm_setIntegral_closedBall_le_of_floer`:
   the integral of a closed two-form over the discs of a Floer PSS plane is bounded in terms of the
   energy.
+* `exists_forall_norm_setIntegral_le_negative_endComponent_of_isCompact` in the namespace
+  `TauCeti.SmoothTwoForm.Compatible`: over a compact set of end coordinates of the negative plane
+  the integral of a continuous two-form is bounded in terms of the energy.
 
 ## References
 
@@ -243,6 +253,60 @@ theorem IsNondegenerate.exists_forall_norm_setIntegral_closedBall_le_of_floer
   rw [positive.rectangleIntegral_endLoopMap hφ₀ hu₁, endSign_positive, one_smul] at h
   exact ((norm_le_norm_add_norm_sub' _ _).trans (add_le_add (hin le_rfl) h)).trans
     (le_max_right _ _)
+
+/-! ### The negative plane over a compact set -/
+
+open _root_.Bundle ThricePuncturedSphere
+
+/-- **Two-forms along the negative PSS plane over a compact set.** Let `D` be a compact set of end
+coordinates of the end at `∞` of the negative PSS plane. For every continuous two-form `φ` on the
+closed manifold `M` and every `E₀` there is a constant `C` such that `‖∫_S g^* φ‖ ≤ C` for every
+measurable `S ⊆ D` and every map `g` that solves on `S` the Floer equation of the negative PSS plane
+datum of `Hq` and the negative plane structure of `Jq` in the end coordinates, with energy at most
+`E₀` over `S`. -/
+theorem Compatible.exists_forall_norm_setIntegral_le_negative_endComponent_of_isCompact
+    {J₀ : SmoothAlmostComplexStructure I M} (h₀ : ω.Compatible J₀)
+    {Jq : ℝ → SmoothAlmostComplexStructure I M}
+    (hJq : ∀ t, ω.Tames (Jq t)) (hJqp : Periodic Jq 1)
+    (hJqs : ContMDiff (𝓘(ℝ).prod I) (I.prod 𝓘(ℝ, E →L[ℝ] E)) 2
+      (fun p : ℝ × M ↦ TotalSpace.mk' (E →L[ℝ] E)
+        (E := fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x)
+        p.2 ((Jq p.1).toEndomorphism p.2)))
+    {Hq : ℝ → M → ℝ} (hHq : Periodic Hq 1)
+    (hHqs : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 3 (uncurry Hq))
+    (hφ : IsSmoothForm I 0 φ) {D : Set (ℝ × ℝ)} (hD : IsCompact D) (E₀ : ℝ) :
+    ∃ C, ∀ ⦃S : Set (ℝ × ℝ)⦄, MeasurableSet S → S ⊆ D →
+      ∀ ⦃g : ℝ × ℝ → M⦄, (∀ z ∈ S, MDifferentiableAt 𝓘(ℝ, ℝ × ℝ) I g z) →
+      (∀ z ∈ S, IsComplexLinearMap (AlmostComplexStructure.product ℝ)
+        ((h₀.negativePlaneAlmostComplex Jq hJq
+          (Puncture.inf.cylindricalEndLift
+            (Complex.equivRealProdCLM.symm z))).almostComplexStructureAt (g z))
+        (ω.perturbedMFDeriv (PSSPlane.negative.endComponent Hq 1)
+          (PSSPlane.negative.endComponent Hq Complex.I) g z).toLinearMap) →
+      ∫⁻ z in S, ENNReal.ofReal (ω.floerEnergyDensity (PSSPlane.negative.endComponent Hq 1)
+        (PSSPlane.negative.endComponent Hq Complex.I) g z) ≤ ENNReal.ofReal E₀ →
+      ‖∫ z in S, φ (g z)
+        ![mfderiv 𝓘(ℝ, ℝ × ℝ) I g z (1, 0), mfderiv 𝓘(ℝ, ℝ × ℝ) I g z (0, 1)]‖ ≤ C := by
+  have hX (v : ℂ) (α : M) := continuousOn_hamiltonianVectorFieldInChartAt_uncurry_const (R := Unit)
+    (T := (univ ×ˢ D) ×ˢ (extChartAt I α).target)
+    (h₀.isNondegenerate.contDiffOn_hamiltonianVectorFieldInChartAt (n := 2) (U := univ)
+      (fun _ _ _ ↦ (PSSPlane.negative.contMDiff_uncurry_endComponent (n := 3) hHq hHqs
+        v).contMDiffAt) α).continuousOn fun _ hp ↦ ⟨mem_univ _, hp.2⟩
+  -- The plane structure is smooth on the whole plane of end coordinates.
+  have hf : ContMDiff (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ, ℂ) 2
+      (fun p : (ℝ × ℝ) × M ↦ Puncture.inf.cylindricalEndLift (Complex.equivRealProdCLM.symm p.1)) :=
+    ((((Puncture.inf.contDiff_cylindricalEndLift 2).restrict_scalars ℝ).comp
+      Complex.equivRealProdCLM.symm.contDiff).contMDiff).comp contMDiff_fst
+  obtain ⟨C, hC⟩ := h₀.isNondegenerate.exists_forall_norm_setIntegral_le_of_floer_of_isCompact hφ
+    (isCompact_univ.prod hD) (hX 1) (hX Complex.I)
+    (J := fun (_ : Unit) z ↦ (h₀.negativePlaneAlmostComplex Jq hJq
+      (Puncture.inf.cylindricalEndLift (Complex.equivRealProdCLM.symm z))).almostComplexStructureAt)
+    (fun α ↦ continuousOn_almostComplexInChartAt_uncurry_const
+      (contDiffOn_almostComplexInChartAt_almostComplexStructureAt (n := 2) (U := univ)
+        (fun z _ x ↦ h₀.contMDiff_negativePlaneAlmostComplex Jq hJq hJqp hJqs hf contMDiff_snd
+          (z, x)) α).continuousOn fun _ hp ↦ ⟨mem_univ _, hp.2⟩)
+    (fun _ _ x ↦ h₀.isNondegenerate.tames_iff.1 (h₀.tames_negativePlaneAlmostComplex Jq hJq _) x) E₀
+  exact ⟨C, fun S hS hSD g hg hfl hE ↦ hC (p := ()) hS (fun z hz ↦ ⟨mem_univ _, hSD hz⟩) hg hfl hE⟩
 
 end SmoothTwoForm
 

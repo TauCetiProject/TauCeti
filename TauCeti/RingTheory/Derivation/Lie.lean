@@ -16,7 +16,10 @@ underlying endomorphisms (`Derivation.commutator_coe_linear_map`). This file pac
 inclusion `Derivation R A A → Module.End R A` as an injective morphism of Lie algebras, where
 `Module.End R A` is bracketed by its ring commutator. It is the analogue for derivations of
 Mathlib's `LieDerivation.toLinearMapLieHom`, and it moves identities between brackets of
-derivations and powers in the associative algebra `Module.End R A`.
+derivations and powers in the associative algebra `Module.End R A`. In the same algebra of
+endomorphisms of an `A`-module, an operator satisfying the Leibniz rule along a derivation `D`
+has iterated commutators with multiplication by `c` equal to multiplication by the iterates of `D`
+at `c`, in any characteristic.
 
 The file also treats compatible pairs of derivations, the elements of `Derivation.couple k R S`:
 a derivation of `S` together with a derivation of `R` that it lifts. Such pairs can be scaled by
@@ -25,6 +28,9 @@ is, an `R`-derivation of `S`.
 
 ## Main declarations
 
+* `Derivation.ad_pow_apply_smul_one_of_leibniz`: if an operator `X` on an `A`-module satisfies the
+  Leibniz rule along `D`, then `(ad X) ^ n` sends multiplication by `c` to multiplication by
+  `D^[n] c`.
 * `Derivation.toLinearMapLieHom`: the inclusion of derivations into linear endomorphisms, as a
   morphism of Lie algebras.
 * `Derivation.toLinearMapLieHom_injective`: this morphism is injective.
@@ -44,6 +50,31 @@ public section
 namespace Derivation
 
 attribute [local instance 100] LieRing.ofAssociativeRing
+
+section LeibnizCommutator
+
+variable {R A M : Type*} [CommRing R] [CommSemiring A] [Algebra R A] [AddCommGroup M] [Module A M]
+  [Module R M]
+
+/-- **Iterated commutators with a Leibniz operator.** If an operator `X` on an `A`-module
+satisfies the Leibniz rule `X (c • m) = c • X m + D c • m` along a derivation `D`, then the
+commutator of `X` with multiplication by `c` is multiplication by `D c`, so the `n`-fold iterated
+commutator is multiplication by `D^[n] c`. Examples of `X` are covariant derivatives of a
+connection and Lie derivatives on Kähler differentials. -/
+theorem ad_pow_apply_smul_one_of_leibniz [SMulCommClass R A M] (D : Derivation R A A)
+    {X : Module.End R M} (hX : ∀ (c : A) (m : M), X (c • m) = c • X m + D c • m) (n : ℕ) (c : A) :
+    (LieAlgebra.ad R _ X ^ n) (c • (1 : Module.End R M)) = D^[n] c • (1 : Module.End R M) := by
+  induction n generalizing c with
+  | zero => simp
+  | succ n ih =>
+    have h1 : LieAlgebra.ad R _ X (c • (1 : Module.End R M)) = D c • (1 : Module.End R M) := by
+      rw [LieAlgebra.ad_apply, Ring.lie_def]
+      refine LinearMap.ext fun m ↦ ?_
+      simp only [LinearMap.sub_apply, mul_apply_eq_comp, LinearMap.smul_apply,
+        one_apply_eq_self, hX, add_sub_cancel_left]
+    rw [pow_succ, mul_apply_eq_comp, h1, ih, Function.iterate_succ_apply]
+
+end LeibnizCommutator
 
 variable {R A : Type*} [CommRing R] [CommRing A] [Algebra R A]
 
