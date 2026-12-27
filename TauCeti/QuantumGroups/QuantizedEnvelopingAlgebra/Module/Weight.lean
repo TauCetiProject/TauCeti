@@ -13,7 +13,7 @@ public import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Basic
 import TauCeti.Algebra.Module.LinearMap.Semilinear.Tower
 import TauCeti.LinearAlgebra.Eigenspace.DiagonalBasis
 import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Transport
-import TauCeti.LinearAlgebra.Graded.LinearMap
+import TauCeti.LinearAlgebra.Graded.LinearMap.ListProd
 import TauCeti.Algebra.Module.Submodule.ISupRange
 import TauCeti.LinearAlgebra.Submodule.EqOn
 
@@ -543,15 +543,13 @@ local notation "H" => Half (cartanBraiding D q) (cartanBraiding_symm D q)
 `Fᵢ₁ ⋯ Fᵢₙ M_λ ⊆ M_(λ - (αᵢ₁ + ⋯ + αᵢₙ))`. -/
 theorem list_prod_f_smul_mem_weightSpace {lam : X} {m : M} (hm : m ∈ weightSpace D q M lam)
     (w : List ι) : (w.map (f D q)).prod • m ∈ weightSpace D q M (lam - (w.map D.root).sum) := by
-  have h := SetLike.list_prod_map_mem_graded
-    (A := LinearMap.homogeneousSubmodule (S := K) (weightSpace D q M) (weightSpace D q M))
-    w (Neg.neg ∘ D.root) (Algebra.lsmul K K M ∘ f D q) fun i _ =>
-      LinearMap.mem_homogeneousSubmodule.mpr (LinearMap.isHomogeneous_def.mpr fun _ _ hx => by
-        simpa only [Function.comp_apply, Algebra.lsmul_apply, ← sub_eq_add_neg]
-          using f_smul_mem_weightSpace hx i)
+  have h := LinearMap.IsHomogeneous.list_prod (𝒜 := weightSpace D q M)
+    (d := Neg.neg ∘ D.root) (F := Algebra.lsmul K K M ∘ f D q)
+    (fun i => LinearMap.isHomogeneous_def.mpr fun _ _ hx => by
+      simpa only [Function.comp_apply, Algebra.lsmul_apply, ← sub_eq_add_neg]
+        using f_smul_mem_weightSpace hx i) w
   simpa only [← List.map_map, ← map_list_prod, Algebra.lsmul_apply,
-    ← List.sum_neg, ← sub_eq_add_neg] using
-    (LinearMap.mem_homogeneousSubmodule.mp h).map_mem hm
+    ← List.sum_neg, ← sub_eq_add_neg] using h.map_mem hm
 
 /-- The word `F_(i₁)^(n₁) ⋯ F_(iₖ)^(nₖ)` in the divided powers lowers the weight by
 `n₁ α_(i₁) + ⋯ + nₖ α_(iₖ)`. -/
@@ -561,27 +559,22 @@ theorem list_prod_quantumDividedPower_f_smul_mem_weightSpace {mu : X} {m : M}
       weightSpace D q M (mu - (l.map fun p => p.2 • D.root p.1).sum) := by
   let divided (p : ι × ℕ) := quantumDividedPower (d p.1) (f D q p.1) p.2
   let degree (p : ι × ℕ) := p.2 • D.root p.1
-  have h := SetLike.list_prod_map_mem_graded
-    (A := LinearMap.homogeneousSubmodule (S := K) (weightSpace D q M) (weightSpace D q M))
-    l (Neg.neg ∘ degree) (Algebra.lsmul K K M ∘ divided) fun p _ =>
-      LinearMap.mem_homogeneousSubmodule.mpr (LinearMap.isHomogeneous_def.mpr fun _ _ hx => by
-        simpa only [Function.comp_apply, Algebra.lsmul_apply, ← sub_eq_add_neg, divided, degree]
-          using quantumDividedPower_f_smul_mem_weightSpace hx p.1 p.2 (d p.1))
+  have h := LinearMap.IsHomogeneous.list_prod (𝒜 := weightSpace D q M)
+    (d := Neg.neg ∘ degree) (F := Algebra.lsmul K K M ∘ divided)
+    (fun p => LinearMap.isHomogeneous_def.mpr fun _ _ hx => by
+      simpa only [Function.comp_apply, Algebra.lsmul_apply, ← sub_eq_add_neg, divided, degree]
+        using quantumDividedPower_f_smul_mem_weightSpace hx p.1 p.2 (d p.1)) l
   simpa only [← List.map_map, ← map_list_prod, Algebra.lsmul_apply,
-    ← List.sum_neg, ← sub_eq_add_neg, divided, degree] using
-    (LinearMap.mem_homogeneousSubmodule.mp h).map_mem hm
+    ← List.sum_neg, ← sub_eq_add_neg, divided, degree] using h.map_mem hm
 
 /-- An `E`-word raises weights by the sum of the corresponding simple roots:
 `Eᵢ₁ ⋯ Eᵢₙ M_λ ⊆ M_(λ + (αᵢ₁ + ⋯ + αᵢₙ))`. -/
 theorem list_prod_e_smul_mem_weightSpace {lam : X} {m : M} (hm : m ∈ weightSpace D q M lam)
     (w : List ι) : (w.map (e D q)).prod • m ∈ weightSpace D q M (lam + (w.map D.root).sum) := by
-  have h := SetLike.list_prod_map_mem_graded
-    (A := LinearMap.homogeneousSubmodule (S := K) (weightSpace D q M) (weightSpace D q M))
-    w D.root (Algebra.lsmul K K M ∘ e D q) fun i _ =>
-      LinearMap.mem_homogeneousSubmodule.mpr
-        (LinearMap.isHomogeneous_def.mpr fun _ _ hx => e_smul_mem_weightSpace hx i)
-  simpa only [← List.map_map, ← map_list_prod, Algebra.lsmul_apply] using
-    (LinearMap.mem_homogeneousSubmodule.mp h).map_mem hm
+  have h := LinearMap.IsHomogeneous.list_prod (𝒜 := weightSpace D q M)
+    (d := D.root) (F := Algebra.lsmul K K M ∘ e D q)
+    (fun i => LinearMap.isHomogeneous_def.mpr fun _ _ hx => e_smul_mem_weightSpace hx i) w
+  simpa only [← List.map_map, ← map_list_prod, Algebra.lsmul_apply] using h.map_mem hm
 
 /-- An element `z⁺` of the positive half acts on a vector killed by every `Eᵢ` by the scalar
 `ε(z)`, the augmentation of `z`. -/
