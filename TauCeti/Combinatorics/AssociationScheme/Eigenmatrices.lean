@@ -198,6 +198,7 @@ theorem eigenmatrix_apply_zero_left {rel : X → X → Fin (d + 1)} (h : IsAssoc
   exact h0
 
 /-- The inverse identity up to `|X|` is `P Q = |X| • 1`. -/
+@[simp]
 theorem eigenmatrix_mul_dualEigenmatrix_eq_card_smul_one {rel : X → X → Fin (d + 1)}
     {E : Fin (d + 1) → Matrix X X ℝ}
     (hE : IsPrimitiveIdempotents rel E) :
@@ -251,6 +252,7 @@ theorem inv_card_smul_dualEigenmatrix_mul_eigenmatrix {rel : X → X → Fin (d 
   (mul_eq_one_comm).mp (eigenmatrix_mul_inv_card_smul_dualEigenmatrix hE)
 
 /-- The inverse identity up to `|X|` is `Q P = |X| • 1`. -/
+@[simp]
 theorem dualEigenmatrix_mul_eigenmatrix_eq_card_smul_one {rel : X → X → Fin (d + 1)}
     {E : Fin (d + 1) → Matrix X X ℝ}
     (hE : IsPrimitiveIdempotents rel E) :
