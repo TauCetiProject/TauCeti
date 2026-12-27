@@ -7,8 +7,8 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Complex.Log
 import Mathlib.Analysis.SpecialFunctions.Log.Summable
-import Mathlib.Logic.Equiv.Fin.Basic
 import TauCeti.Analysis.Normed.Ring.Basic
+import TauCeti.Topology.Algebra.InfiniteSum.NatInt
 
 /-!
 # The logarithm of the infinite q-Pochhammer product by factors
@@ -124,13 +124,9 @@ theorem logQPochhammerInf_eq_sum_range (w q : ℂ) {d : ℕ} (hd : d ≠ 0) :
     simp only [logQPochhammerInf_of_one_le_norm hq, logQPochhammerInf_of_one_le_norm hqd,
       sum_const_zero]
   have : NeZero d := ⟨hd⟩
-  have hs : Summable fun p : ℕ × Fin d ↦ Complex.log (1 - w * q ^ (Nat.divModEquiv d).symm p) :=
-    (Nat.divModEquiv d).symm.summable_iff.2 (summable_log_one_sub_mul_pow hq w)
   simp only [logQPochhammerInf_def]
-  rw [← (Nat.divModEquiv d).symm.tsum_eq, hs.tsum_prod, sum_range,
+  rw [← ((summable_log_one_sub_mul_pow hq w).hasSum.sum_fin_mul_add_nat d).tsum_eq, sum_range,
     ← Summable.tsum_finsetSum fun r _ ↦ summable_log_one_sub_mul_pow (norm_pow_lt_one hq hd) _]
-  refine tsum_congr fun n ↦ (tsum_fintype _).trans (sum_congr rfl fun r _ ↦ ?_)
-  rw [Nat.divModEquiv_symm_apply]
-  ring_nf
+  exact tsum_congr fun n ↦ sum_congr rfl fun r _ ↦ by ring_nf
 
 end TauCeti

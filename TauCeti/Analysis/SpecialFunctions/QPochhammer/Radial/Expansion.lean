@@ -75,6 +75,25 @@ private theorem continuousOn_radialDeriv (hw : 1 - w ∈ Complex.slitPlane) (hε
     ContinuousOn (radialDeriv w ε i) (Ici 0) :=
   fun _ hx ↦ (hasDerivAt_radialDeriv hw hε i hx).continuousAt.continuousWithinAt
 
+/-- The integral of `x ↦ Li₁(exp (-ε x) w)`, whose antiderivative is `-Li₂(exp (-ε x) w) / ε`. -/
+private theorem integral_radialDeriv_zero (hw : 1 - w ∈ Complex.slitPlane) (hε : 0 < ε) (N : ℕ) :
+    ∫ x in (0 : ℝ)..N, radialDeriv w ε 0 x =
+      (polylog 2 w - polylog 2 ((Real.exp (-ε * N) : ℂ) * w)) / ε := by
+  have hε' : (ε : ℂ) ≠ 0 := by exact_mod_cast hε.ne'
+  have hN : uIcc (0 : ℝ) N ⊆ Ici 0 := by
+    rw [Set.uIcc_of_le N.cast_nonneg]
+    exact Icc_subset_Ici_self
+  rw [intervalIntegral.integral_eq_sub_of_hasDerivAt
+    (f := fun x ↦ -(polylog 2 ((Real.exp (-ε * x) : ℂ) * w) / ε)) (fun x hx ↦ ?_)
+    ((continuousOn_radialDeriv hw hε.le 0).mono hN).intervalIntegrable]
+  · simp
+    ring
+  · refine ((hasDerivAt_polylog_exp_mul 2 (Complex.one_sub_ofReal_mul_mem_slitPlane hw
+      (Real.exp_neg_mul_mem_Icc hε.le (hN hx)))).div_const (ε : ℂ)).neg.congr_deriv ?_
+    rw [radialDeriv_zero]
+    push_cast
+    field_simp
+
 /-- The integral of the last derivative in the Euler–Maclaurin formula of order `k + 1` is
 `O(ε ^ k)`. -/
 private theorem integral_norm_radialDeriv_le {M : ℝ} (hε : 0 ≤ ε) (k : ℕ)
@@ -129,7 +148,7 @@ private theorem exists_norm_logQPochhammerInf_exp_neg_sub_le (hK : IsCompact K)
   have hD₀ : 0 ≤ D := div_nonneg (Real.iSup_nonneg fun _ ↦ abs_nonneg _) (by positivity)
   refine ⟨D * M, fun w hw ε hε ↦ ?_⟩
   have hq : ‖(Real.exp (-ε) : ℂ)‖ < 1 := by
-    simpa using Complex.norm_mul_exp_neg_div_lt_one (one_pow 1) one_ne_zero hε
+    simpa using Complex.norm_mul_exp_neg_lt_one norm_one.le hε
   have hEM (N : ℕ) := (norm_sum_range_add_sub_eulerMaclaurin_le_of_hasDerivAt
     (g := radialDeriv w ε) (a := 0) (θ := 0) (M := N) (k := k + 1) (by simp) (by omega)
     (fun i _ ↦ (continuousOn_radialDeriv (hKΩ hw) hε.le i).mono Icc_subset_Ici_self)
@@ -145,28 +164,11 @@ private theorem exists_norm_logQPochhammerInf_exp_neg_sub_le (hK : IsCompact K)
     refine h.congr fun N ↦ sum_congr rfl fun j _ ↦ ?_
     rw [zero_add, add_zero, radialDeriv_zero, polylog_one, mul_comm (-ε), Real.exp_natCast_mul,
       Complex.ofReal_pow, mul_comm w]
-  -- `x ↦ -Li₂(exp (-ε x) w) / ε` is an antiderivative of `x ↦ Li₁(exp (-ε x) w)`.
-  have hprim (N : ℕ) : ∫ x in (0 : ℝ)..N, radialDeriv w ε 0 x =
-      (polylog 2 w - polylog 2 ((Real.exp (-ε * N) : ℂ) * w)) / ε := by
-    have hε' : (ε : ℂ) ≠ 0 := by exact_mod_cast hε.ne'
-    have hN : uIcc (0 : ℝ) N ⊆ Ici 0 := by
-      rw [Set.uIcc_of_le N.cast_nonneg]
-      exact Icc_subset_Ici_self
-    rw [intervalIntegral.integral_eq_sub_of_hasDerivAt
-      (f := fun x ↦ -(polylog 2 ((Real.exp (-ε * x) : ℂ) * w) / ε)) (fun x hx ↦ ?_)
-      ((continuousOn_radialDeriv (hKΩ hw) hε.le 0).mono hN).intervalIntegrable]
-    · simp
-      ring
-    · refine ((hasDerivAt_polylog_exp_mul 2 (Complex.one_sub_ofReal_mul_mem_slitPlane (hKΩ hw)
-        (Real.exp_neg_mul_mem_Icc hε.le (hN hx)))).div_const (ε : ℂ)).neg.congr_deriv ?_
-      rw [radialDeriv_zero]
-      push_cast
-      field_simp
   have hlim (n : ℤ) : Tendsto (fun N : ℕ ↦ polylog n ((Real.exp (-ε * N) : ℂ) * w)) atTop (𝓝 0) :=
     (tendsto_polylog_exp_mul_atTop n (neg_neg_of_pos hε) w).comp tendsto_natCast_atTop_atTop
   have hint : Tendsto (fun N : ℕ ↦ ∫ x in (0 : ℝ)..0 + N, radialDeriv w ε 0 x) atTop
       (𝓝 (polylog 2 w / ε)) := by
-    simp only [zero_add, hprim]
+    simp only [zero_add, integral_radialDeriv_zero (hKΩ hw) hε]
     simpa using (tendsto_const_nhds.sub (hlim 2)).div_const (ε : ℂ)
   have hbdry (i : ℕ) : Tendsto (fun N : ℕ ↦ radialDeriv w ε i (0 + N)) atTop (𝓝 0) := by
     simpa [radialDeriv] using (hlim (1 - i)).const_mul ((-ε : ℂ) ^ i)

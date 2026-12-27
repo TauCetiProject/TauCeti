@@ -53,7 +53,9 @@ remainder is small.
   in a fixed compact subset of `ℂ ∖ [1, ∞)`.
 * `TauCeti.exists_norm_pochhammerRadialPsi_sub_sum_le_of_norm_le`: the same expansion for
   `‖w‖ ≤ ρ < 1`, with an explicit condition on the shift.
-* `IsPrimitiveRoot.pochhammerRadialPsi_mul_left`: the effect of replacing `w` by `ζ w`.
+* `IsPrimitiveRoot.pochhammerRadialPsi_mul_left`,
+  `IsPrimitiveRoot.eval_pochhammerRadialCoeff_mul_left`: the effect of replacing `w` by `ζ w` on the
+  remainder and on the coefficients of its expansion.
 * `TauCeti.natDegree_pochhammerRadialCoeff_le`, `TauCeti.natDegree_pochhammerRadialCoeff_two_le`:
   the coefficient of `ε ^ (r - 1)` has degree at most `r` in `ν`, and at most `1` if `r = 2`.
 
@@ -166,6 +168,16 @@ theorem pochhammerRadialPsi_zero (m : ℕ) (ζ ν : ℂ) (ε : ℝ) :
     pochhammerRadialPsi m ζ 0 ν ε = 0 := by
   rcases eq_or_ne m 0 with rfl | hm <;> simp [pochhammerRadialPsi, *]
 
+/-- The distribution relation of `Li₀(z) = z / (1 - z)` for the powers `ζ, …, ζ ^ m`. -/
+private theorem sum_range_polylog_zero_pow_succ (hζ : IsPrimitiveRoot ζ m) (hw : w ^ m ≠ 1) :
+    ∑ a ∈ range m, polylog 0 (ζ ^ (a + 1) * w) = m * polylog 0 (w ^ m) := by
+  have hm : (m : ℂ) ≠ 0 := by
+    rw [Nat.cast_ne_zero]
+    rintro rfl
+    exact hw (pow_zero w)
+  rw [sum_range_pow_succ_of_pow_eq_one hζ.pow_eq_one fun z ↦ polylog 0 (z * w),
+    polylog_zero_weight_pow_of_isPrimitiveRoot hζ hw, mul_inv_cancel_left₀ hm]
+
 /-- **Cyclic root shift.** Replacing `w` by `ζ w` amounts to replacing `ν` by `ν - 1`, up to the
 first factor of the product and the change of the term quadratic in `ν`. -/
 theorem _root_.IsPrimitiveRoot.pochhammerRadialPsi_mul_left (hζ : IsPrimitiveRoot ζ m)
@@ -175,7 +187,8 @@ theorem _root_.IsPrimitiveRoot.pochhammerRadialPsi_mul_left (hζ : IsPrimitiveRo
       ε * (2 * ν - 1) * w ^ m / (2 * m * (1 - w ^ m)) := by
   have hm : m ≠ 0 := by rintro rfl; exact hw (pow_zero w)
   have hm' : (m : ℂ) ≠ 0 := by exact_mod_cast hm
-  have hq := Complex.norm_mul_exp_neg_div_lt_one hζ.pow_eq_one hm hε
+  have hq := Complex.norm_mul_exp_neg_lt_one (Complex.norm_eq_one_of_pow_eq_one hζ.pow_eq_one hm).le
+    (show 0 < ε / m by positivity)
   have hexp : ζ * Real.exp (-(ε / m)) * w * Complex.exp (-((ν - 1) * ε / m)) =
       ζ * w * Complex.exp (-(ν * ε / m)) := by
     rw [mul_right_comm ζ, mul_assoc (ζ * w), Complex.ofReal_exp, ← Complex.exp_add]
@@ -259,6 +272,59 @@ theorem eval_pochhammerRadialCoeff (m : ℕ) (ζ w : ℂ) (r : ℕ) (ν : ℂ) :
 theorem pochhammerRadialCoeff_zero (m : ℕ) (ζ : ℂ) (r : ℕ) : pochhammerRadialCoeff m ζ 0 r = 0 := by
   simp [pochhammerRadialCoeff]
 
+/-- **Cyclic root shift of the coefficients.** Replacing `w` by `ζ w` amounts to replacing `ν` by
+`ν - 1`, up to the contribution of the first factor of the product and, for `r = 2`, the change of
+the term quadratic in `ν`. -/
+theorem _root_.IsPrimitiveRoot.eval_pochhammerRadialCoeff_mul_left (hζ : IsPrimitiveRoot ζ m)
+    (hw : w ^ m ≠ 1) (r : ℕ) (ν : ℂ) :
+    (pochhammerRadialCoeff m ζ (ζ * w) r).eval ν = (pochhammerRadialCoeff m ζ w r).eval (ν - 1) +
+      r * (-(ν / m)) ^ (r - 1) / r ! * polylog (2 - r) (ζ * w) +
+      if r = 2 then (2 * ν - 1) * w ^ m / (2 * m * (1 - w ^ m)) else 0 := by
+  have hm : (m : ℂ) ≠ 0 := by
+    rw [Nat.cast_ne_zero]
+    rintro rfl
+    exact hw (pow_zero w)
+  -- Both sums run over values of `G`, at `2, …, m + 1` and at `1, …, m`.
+  let G (a : ℕ) : ℂ := Polynomial.aeval (1 - (a + (ν - 1)) / m) (Polynomial.bernoulli r) *
+    polylog (2 - r) (ζ ^ a * w)
+  have hG := (sum_range_succ' (fun a ↦ G (a + 1)) m).symm.trans
+    (sum_range_succ (fun a ↦ G (a + 1)) m)
+  have hG₀ : G (0 + 1) = Polynomial.aeval (1 + -(ν / m)) (Polynomial.bernoulli r) *
+      polylog (2 - r) (ζ * w) := by
+    simp only [G, zero_add, pow_one, Nat.cast_one]
+    ring_nf
+  have hGm : G (m + 1) = Polynomial.aeval (-(ν / m)) (Polynomial.bernoulli r) *
+      polylog (2 - r) (ζ * w) := by
+    simp only [G, pow_succ, hζ.pow_eq_one, one_mul, Nat.cast_add_one]
+    congr 3
+    field_simp
+    ring
+  have hB : Polynomial.aeval (1 + -(ν / m)) (Polynomial.bernoulli r) =
+      Polynomial.aeval (-(ν / m)) (Polynomial.bernoulli r) + r * (-(ν / m)) ^ (r - 1) := by
+    simpa [Polynomial.aeval_comp] using congrArg (Polynomial.aeval (-(ν / m)))
+      (Polynomial.bernoulli_comp_one_add r Polynomial.X)
+  have hl (a : ℕ) : Polynomial.aeval (1 - (a + 1 + ν) / m) (Polynomial.bernoulli r) *
+      polylog (2 - r) (ζ ^ (a + 1) * (ζ * w)) = G (a + 1 + 1) := by
+    simp only [G, pow_succ, mul_assoc]
+    push_cast
+    ring_nf
+  have hr (a : ℕ) : Polynomial.aeval (1 - (a + 1 + (ν - 1)) / m) (Polynomial.bernoulli r) *
+      polylog (2 - r) (ζ ^ (a + 1) * w) = G (a + 1) := by
+    simp only [G, Nat.cast_add_one]
+  rw [hG₀, hGm, hB] at hG
+  simp only [eval_pochhammerRadialCoeff, sub_mul, sum_sub_distrib, hl, hr, eq_sub_of_add_eq hG]
+  split_ifs with h
+  · subst h
+    have hw' : (ζ * w) ^ m ≠ 1 := by rwa [mul_pow, hζ.pow_eq_one, one_mul]
+    have hw₁ : 1 - w ^ m ≠ 0 := sub_ne_zero.2 hw.symm
+    simp only [Nat.cast_ofNat, sub_self, ← mul_sum, sum_range_polylog_zero_pow_succ hζ hw,
+      sum_range_polylog_zero_pow_succ hζ hw', Nat.factorial_two]
+    rw [mul_pow, hζ.pow_eq_one, one_mul, polylog_zero_weight (w ^ m)]
+    field_simp
+    ring
+  · simp only [zero_mul, sum_const_zero]
+    ring
+
 /-- The coefficient of `ε ^ (r - 1)` in the radial remainder has degree at most `r` in `ν`. -/
 theorem natDegree_pochhammerRadialCoeff_le (m : ℕ) (ζ w : ℂ) (r : ℕ) :
     (pochhammerRadialCoeff m ζ w r).natDegree ≤ r := by
@@ -317,12 +383,9 @@ private theorem pow_mul_eval_pochhammerRadialCoeff (hζ : IsPrimitiveRoot ζ m) 
   simp only [hB, hz, sub_mul, sum_sub_distrib]
   split_ifs with h
   · subst h
-    have hzero : polylog 0 (w ^ m) = (m : ℂ)⁻¹ * ∑ a ∈ range m, polylog 0 (ζ ^ (a + 1) * w) := by
-      rw [sum_range_pow_succ_of_pow_eq_one hζ.pow_eq_one fun z ↦ polylog 0 (z * w),
-        polylog_zero_weight_pow_of_isPrimitiveRoot hζ hw]
-    simp only [Nat.cast_ofNat, sub_self, hzero, ← mul_sum, mul_assoc, Nat.factorial_two]
+    simp only [Nat.cast_ofNat, sub_self, ← mul_sum, mul_assoc, Nat.factorial_two,
+      sum_range_polylog_zero_pow_succ hζ hw]
     generalize ∑ a ∈ range m, _ * polylog 0 (ζ ^ (a + 1) * w) = S
-    generalize ∑ a ∈ range m, polylog 0 (ζ ^ (a + 1) * w) = T
     field_simp
     ring
   · simp only [zero_mul, sum_const_zero, sub_zero, add_zero, mul_assoc, ← mul_sum]
@@ -382,9 +445,8 @@ theorem exists_norm_pochhammerRadialPsi_sub_sum_le (hm : m ≠ 0) (hK : IsCompac
     positivity
   · obtain rfl : J = 1 := by omega
     have hzero : ‖polylog 0 (w ^ m)‖ ≤ |M| := by
-      rw [polylog_zero_weight_pow_of_isPrimitiveRoot hζ hwm,
-        ← sum_range_pow_succ_of_pow_eq_one hζ.pow_eq_one fun z ↦ polylog 0 (z * w),
-        norm_mul, norm_inv, Complex.norm_natCast, inv_mul_le_iff₀ (by positivity)]
+      refine le_of_mul_le_mul_left ?_ (show (0 : ℝ) < m by positivity)
+      rw [← Complex.norm_natCast, ← norm_mul, ← sum_range_polylog_zero_pow_succ hζ hwm]
       refine (norm_sum_le_of_le _ fun a ha ↦
         (hM _ (hwK a (Finset.mem_range.1 ha))).trans (le_abs_self M)).trans_eq (by simp)
     have hm₁ : (1 : ℝ) ≤ m := by exact_mod_cast Nat.one_le_iff_ne_zero.2 hm

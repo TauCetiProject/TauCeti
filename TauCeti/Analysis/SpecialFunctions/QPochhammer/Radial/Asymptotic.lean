@@ -13,8 +13,8 @@ import TauCeti.Analysis.Complex.SlitPlane
 import TauCeti.Analysis.SpecialFunctions.Complex.Exp.Basic
 import TauCeti.Analysis.SpecialFunctions.Exp.Image
 import TauCeti.Analysis.SpecialFunctions.Polylogarithm.Distribution
-import TauCeti.Analysis.SpecialFunctions.QPochhammer
 import TauCeti.Analysis.SpecialFunctions.QPochhammer.Radial.Expansion
+import TauCeti.Analysis.SpecialFunctions.QPochhammer.Radial.Remainder
 
 /-!
 # Radial asymptotics of the infinite q-Pochhammer product at a root of unity
@@ -30,14 +30,14 @@ and the half power is the principal one, `exp (-(n / 2) Log (1 - x ^ n))`. This 
 dilogarithm arises from the Pochhammer products in the Kashaev–Mangazeev–Stroganov identity and in
 the asymptotics of Nahm sums at roots of unity.
 
-For the proof, sort the factors by exponent modulo `n`. This writes `(x; q)_∞` as the product over
-`r < n` of `(exp (-ε r / n) ζ ^ r x; exp (-ε))_∞`. For each of these the expansion of
-`TauCeti.exists_norm_logQPochhammerInf_exp_neg_mul_sub_sum_le`, truncated after `r = 1`, gives
+The proof exponentiates the expansion of `log (q w exp (-ν ε / n); q)_∞` in
+`TauCeti.exists_norm_logQPochhammerInf_radial_sub_sum_le`, truncated after `r = 1`, at `w = ζ⁻¹ x`
+and `ν = -1`. This expands the logarithm of `(x; q)_∞` as
 
-`(exp (-ε a) w; exp (-ε))_∞ = exp (-Li₂(w) / ε + (1 / 2 - a) Log (1 - w) + O(ε))`.
+`∑_{r < n} (-Li₂(ζ ^ r x) / ε + (1 / 2 - r / n) Log (1 - ζ ^ r x)) + O(ε)`.
 
-The terms `a = r / n` give the factors `(1 - ζ ^ r x) ^ r` of `D_ζ(x)`, and the distribution
-relations of `Li₁` and `Li₂` give the other two factors.
+The terms `r / n` give the factors `(1 - ζ ^ r x) ^ r` of `D_ζ(x)`, and the distribution relations
+of `Li₁` and `Li₂` give the other two factors.
 
 ## Main results
 
@@ -95,7 +95,7 @@ theorem exists_tprod_one_sub_exp_neg_mul_eq (hK : IsCompact K)
     nlinarith [ha.1, ha.2]
   refine ⟨_, (h.trans (mul_le_mul_of_nonneg_left ha' (by positivity))).trans_eq (by ring), ?_⟩
   have hq : ‖(Real.exp (-ε) : ℂ)‖ < 1 := by
-    simpa using Complex.norm_mul_exp_neg_div_lt_one (one_pow 1) one_ne_zero hε
+    simpa using Complex.norm_mul_exp_neg_lt_one norm_one.le hε
   rw [hexp, ← exp_logQPochhammerInf hq fun k hk ↦ ?_]
   · congr 1
     simp [sum_range_succ, polylog_one, Polynomial.bernoulli_one]
@@ -112,24 +112,6 @@ theorem exists_tprod_one_sub_exp_neg_mul_eq (hK : IsCompact K)
 /-! ### Roots of unity -/
 
 variable {n : ℕ} {ζ x : ℂ}
-
-/-- The factor of `(x; q)_∞` at `q = ζ exp (-ε / n)` formed by the exponents congruent to `r`
-modulo `n`, in the form of `exists_tprod_one_sub_exp_neg_mul_eq`. -/
-private theorem tprod_one_sub_mul_pow_mul_pow_eq (hζ : ζ ^ n = 1) (hn : n ≠ 0) (r : ℕ) :
-    ∏' k : ℕ, (1 - x * (ζ * (Real.exp (-(ε / n)) : ℂ)) ^ r *
-        ((ζ * (Real.exp (-(ε / n)) : ℂ)) ^ n) ^ k) =
-      ∏' k : ℕ, (1 - (Real.exp (-ε * (r / n : ℝ)) : ℂ) * (ζ ^ r * x) *
-        (Real.exp (-ε) : ℂ) ^ k) := by
-  have e1 : Real.exp (-ε) = Real.exp (-(ε / n)) ^ n := by
-    rw [← Real.exp_natCast_mul]
-    field_simp
-  have e2 : Real.exp (-ε * (r / n)) = Real.exp (-(ε / n)) ^ r := by
-    rw [← Real.exp_natCast_mul]
-    ring_nf
-  refine tprod_congr fun k ↦ ?_
-  rw [mul_pow, mul_pow, hζ, one_mul, e1, e2]
-  push_cast
-  ring
 
 /-- Where it does not vanish, the cyclic dilogarithm is the exponential of a sum of principal
 logarithms: `D_ζ(x) = exp (∑ r ∈ range n, r * Log (1 - ζ ^ r * x))`. -/
@@ -150,6 +132,51 @@ private theorem cyclicDilog_mul_cpow_mul_exp_mul_exp_eq
         Complex.log (1 - x ^ n) * -(n / 2) + P + R) := by
   simp only [Complex.exp_add, cyclicDilog_eq_exp_sum_log hD, Complex.cpow_def_of_ne_zero hxn]
 
+private theorem pow_succ_mul_inv_mul (hζ : ζ ≠ 0) (r : ℕ) :
+    ζ ^ (r + 1) * (ζ⁻¹ * x) = ζ ^ r * x := by
+  rw [pow_succ, mul_assoc, mul_inv_cancel_left₀ hζ]
+
+private theorem radial_base_eq (hζ : ζ ≠ 0) (ε : ℝ) :
+    ζ * (Real.exp (-(ε / n)) : ℂ) * (ζ⁻¹ * x) * Complex.exp (-(-1 * ε / n)) = x := by
+  rw [Complex.ofReal_exp, mul_right_comm, mul_assoc ζ, ← Complex.exp_add]
+  push_cast
+  rw [show -((ε : ℂ) / n) + -(-1 * ε / n) = 0 by ring, Complex.exp_zero, mul_one,
+    mul_inv_cancel_left₀ hζ]
+
+/-- For `x ^ n ∉ [1, ∞)` no factor of `(x; ζ exp (-ε / n))_∞` vanishes, so the product is the
+exponential of its logarithm by factors. -/
+private theorem tprod_radial_eq_exp (hζ : IsPrimitiveRoot ζ n) (hn : n ≠ 0)
+    (hx : 1 - x ^ n ∈ Complex.slitPlane) (hε : 0 < ε) :
+    ∏' k : ℕ, (1 - x * (ζ * (Real.exp (-(ε / n)) : ℂ)) ^ k) =
+      Complex.exp (logQPochhammerInf x (ζ * Real.exp (-(ε / n)))) := by
+  refine (exp_logQPochhammerInf (Complex.norm_mul_exp_neg_lt_one
+    (Complex.norm_eq_one_of_pow_eq_one hζ.pow_eq_one hn).le (show 0 < ε / n by positivity))
+      fun k hk ↦ ?_).symm
+  refine Complex.slitPlane_ne_zero (Complex.one_sub_ofReal_mul_mem_slitPlane hx
+    (Real.exp_neg_mul_mem_Icc hε.le k.cast_nonneg)) ?_
+  have hqn : (ζ * (Real.exp (-(ε / n)) : ℂ)) ^ n = Real.exp (-ε) := by
+    rw [mul_pow, hζ.pow_eq_one, one_mul, ← Complex.ofReal_pow, ← Real.exp_natCast_mul]
+    field_simp
+  rw [mul_comm (-ε), Real.exp_natCast_mul, Complex.ofReal_pow, ← hqn, pow_right_comm, ← mul_pow,
+    mul_comm _ x, hk, one_pow, sub_self]
+
+/-- The terms with `r ≤ 1` of `exists_norm_logQPochhammerInf_radial_sub_sum_le` for `w = ζ⁻¹ x` and
+`ν = -1`. -/
+private theorem sum_radial_eq (hζ : IsPrimitiveRoot ζ n) (hn : n ≠ 0) (hx : 1 - x ^ n ≠ 0) :
+    ∑ a ∈ range n, ∑ r ∈ range (1 + 1), (-ε : ℂ) ^ (r - 1 : ℤ) / r.factorial *
+        Polynomial.aeval ((a + 1 + -1 : ℂ) / n) (Polynomial.bernoulli r) *
+          polylog (2 - r) (ζ ^ (a + 1) * (ζ⁻¹ * x)) =
+      -(∑ r ∈ range n, polylog 2 (ζ ^ r * x)) / ε + Complex.log (1 - x ^ n) / 2 -
+        (∑ r ∈ range n, r * Complex.log (1 - ζ ^ r * x)) / n := by
+  have hlog : Complex.log (1 - x ^ n) = ∑ r ∈ range n, Complex.log (1 - ζ ^ r * x) := by
+    simpa using polylog_distribution_of_isPrimitiveRoot 1 hζ hn (.inl (sub_ne_zero.mp hx).symm)
+  rw [hlog, neg_div, sum_div, sum_div, sum_div, ← sum_neg_distrib, ← sum_add_distrib,
+    ← sum_sub_distrib]
+  refine sum_congr rfl fun a _ ↦ ?_
+  simp [sum_range_succ, pow_succ_mul_inv_mul (hζ.ne_zero hn), polylog_one,
+    Polynomial.bernoulli_one]
+  ring
+
 /-- **Radial asymptotics of the infinite q-Pochhammer product at a root of unity.** Let `ζ` be a
 primitive `n`-th root of unity and `q = ζ exp (-ε / n)`. Then
 `(x; q)_∞ ^ (-n) = D_ζ(x) (1 - x ^ n) ^ (-n / 2) exp (Li₂(x ^ n) / ε) exp (O(ε))`, where the
@@ -166,47 +193,45 @@ theorem _root_.IsPrimitiveRoot.exists_tprod_one_sub_mul_pow_zpow_neg_eq
   have hn' : (n : ℂ) ≠ 0 := by exact_mod_cast hn
   have hslit (x) (hx : x ∈ K) :=
     (hζ.one_sub_pow_mem_slitPlane_iff (Nat.pos_of_ne_zero hn)).1 (hKΩ hx)
-  -- The rotated arguments `ζ ^ r * x` stay in a compact subset of the cut plane.
-  obtain ⟨C, hC⟩ := exists_tprod_one_sub_exp_neg_mul_eq
-    (K := ⋃ r ∈ range n, (fun x ↦ ζ ^ r * x) '' K)
-    ((range n).isCompact_biUnion fun r _ ↦ hK.image (by fun_prop)) (by
-      simp only [Set.iUnion_subset_iff, Set.image_subset_iff]
-      exact fun _ hr x hx ↦ hslit x hx _ hr)
-  refine ⟨n ^ 2 * C, fun x hx ε hε ↦ ?_⟩
-  have hfac (r) (hr : r ∈ range n) := hC _ (Set.mem_biUnion hr ⟨x, hx, rfl⟩) (r / n)
-    ⟨by positivity, div_le_one_of_le₀ (by exact_mod_cast (Finset.mem_range.1 hr).le)
-      n.cast_nonneg⟩ ε hε
-  choose! R hR hprod using hfac
-  refine ⟨-(n * ∑ r ∈ range n, R r), ?_, ?_⟩
-  · rw [norm_neg, norm_mul, Complex.norm_natCast]
-    calc (n : ℝ) * ‖∑ r ∈ range n, R r‖ ≤ n * ∑ _r ∈ range n, C * ε := by
-          gcongr
-          exact norm_sum_le_of_le _ hR
-      _ = n * (n * (C * ε)) := by rw [sum_const, card_range, nsmul_eq_mul]
-      _ = n ^ 2 * C * ε := by ring
+  -- The arguments `exp (-ε t r / n) ζ ^ r x` stay in a compact subset of the cut plane.
+  obtain ⟨C, -, hC⟩ := exists_norm_logQPochhammerInf_radial_sub_sum_le hn
+    (K := (fun p : ℝ × ℂ ↦ (p.1 : ℂ) * p.2) ''
+      (Icc (0 : ℝ) 1 ×ˢ ⋃ r ∈ range n, (fun x ↦ ζ ^ r * x) '' K))
+    ((isCompact_Icc.prod ((range n).isCompact_biUnion fun r _ ↦
+      hK.image (by fun_prop))).image (by fun_prop)) (by
+      rintro _ ⟨⟨t, y⟩, ⟨ht, hy⟩, rfl⟩
+      obtain ⟨r, hr, x, hx, rfl⟩ := Set.mem_iUnion₂.1 hy
+      exact Complex.one_sub_ofReal_mul_mem_slitPlane (hslit x hx r hr) ht) 1
+  refine ⟨n * (C * 4), fun x hx ε hε ↦ ?_⟩
+  have hζ₀ : ζ ≠ 0 := hζ.ne_zero hn
+  -- The product `(x; q)_∞` is `(q w exp (-ν ε / n); q)_∞` with `w = ζ⁻¹ x` and `ν = -1`.
+  have h := hC ζ hζ.pow_eq_one ε hε (ζ⁻¹ * x) (-1) fun r hr t ht ↦
+    ⟨(Real.exp (-ε * (t * (r / n))), ζ ^ r * x), ⟨Real.exp_neg_mul_mem_Icc hε.le
+      (mul_nonneg ht.1 (by positivity)), Set.mem_biUnion (Finset.mem_range.2 hr) ⟨x, hx, rfl⟩⟩, by
+        simp only [pow_succ_mul_inv_mul hζ₀]
+        push_cast
+        ring_nf⟩
+  rw [radial_base_eq hζ₀, sum_radial_eq hζ hn (Complex.slitPlane_ne_zero (hKΩ hx))] at h
   have hxn := Complex.slitPlane_ne_zero (hKΩ hx)
-  have hlog : Complex.log (1 - x ^ n) = ∑ r ∈ range n, Complex.log (1 - ζ ^ r * x) := by
-    simpa using polylog_distribution_of_isPrimitiveRoot 1 hζ hn (.inl (sub_ne_zero.mp hxn).symm)
   have hdil : polylog 2 (x ^ n) = n * ∑ r ∈ range n, polylog 2 (ζ ^ r * x) := by
     simpa using polylog_distribution_of_isPrimitiveRoot 2 hζ hn (.inr le_rfl)
-  have hleft : ∏' k : ℕ, (1 - x * (ζ * (Real.exp (-(ε / n)) : ℂ)) ^ k) =
-      Complex.exp (∑ r ∈ range n, (-(polylog 2 (ζ ^ r * x) / ε) +
-        (1 / 2 - (r / n : ℝ)) * Complex.log (1 - ζ ^ r * x) + R r)) := by
-    rw [tprod_one_sub_mul_pow_eq_prod_range
-      (Complex.norm_mul_exp_neg_div_lt_one hζ.pow_eq_one hn hε) x hn, Complex.exp_sum]
-    exact prod_congr rfl fun r hr ↦
-      (tprod_one_sub_mul_pow_mul_pow_eq hζ.pow_eq_one hn r).trans (hprod r hr)
-  rw [hleft, ← Complex.exp_intCast_mul, cyclicDilog_mul_cpow_mul_exp_mul_exp_eq
-    (cyclicDilog_ne_zero hζ.pow_eq_one (sub_ne_zero.1 hxn).symm) hxn, hlog, hdil]
-  congr 1
-  push_cast
-  simp only [sum_add_distrib, sum_neg_distrib, ← sum_div, sub_mul, sum_sub_distrib,
-    ← mul_sum, div_mul_eq_mul_div]
-  generalize ∑ r ∈ range n, polylog 2 (ζ ^ r * x) = P
-  generalize ∑ r ∈ range n, (r : ℂ) * Complex.log (1 - ζ ^ r * x) = D
-  generalize ∑ r ∈ range n, Complex.log (1 - ζ ^ r * x) = L
-  field_simp
-  ring
+  refine ⟨-(n * (logQPochhammerInf x (ζ * Real.exp (-(ε / n))) -
+    (-(∑ r ∈ range n, polylog 2 (ζ ^ r * x)) / ε + Complex.log (1 - x ^ n) / 2 -
+      (∑ r ∈ range n, r * Complex.log (1 - ζ ^ r * x)) / n))), ?_, ?_⟩
+  · rw [norm_neg, norm_mul, Complex.norm_natCast, mul_assoc (n : ℝ)]
+    refine mul_le_mul_of_nonneg_left (h.trans_eq ?_) n.cast_nonneg
+    norm_num
+    ring
+  · rw [tprod_radial_eq_exp hζ hn (hKΩ hx) hε, ← Complex.exp_intCast_mul,
+      cyclicDilog_mul_cpow_mul_exp_mul_exp_eq
+      (cyclicDilog_ne_zero hζ.pow_eq_one (sub_ne_zero.1 hxn).symm) hxn, hdil]
+    congr 1
+    push_cast
+    generalize logQPochhammerInf x _ = L
+    generalize ∑ r ∈ range n, (r : ℂ) * Complex.log (1 - ζ ^ r * x) = D
+    generalize ∑ r ∈ range n, polylog 2 (ζ ^ r * x) = P
+    field_simp
+    ring
 
 private theorem cyclicDilog_mul_cpow_ne_zero (hζ : ζ ^ n = 1) (hx : 1 - x ^ n ≠ 0) :
     cyclicDilog n ζ x * (1 - x ^ n) ^ (-(n / 2) : ℂ) ≠ 0 :=
