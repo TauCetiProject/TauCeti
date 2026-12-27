@@ -11,6 +11,7 @@ public import Mathlib.RingTheory.MvPolynomial.Basic
 import Mathlib.RingTheory.AdicCompletion.Noetherian
 import Mathlib.RingTheory.Nakayama
 import TauCeti.Algebra.Group.Subgroup.SuccessiveApproximation
+import TauCeti.RingTheory.AdicCompletion.Basic
 import TauCeti.RingTheory.Ideal.Operations
 import TauCeti.RingTheory.LocalRing.RingHom.Basic
 
@@ -159,22 +160,20 @@ theorem AddMonoidHom.surjective_of_forall_exists_sub_eq_smul {R S M N : Type*} [
       refine ⟨a ^ n • x, ⟨x, rfl⟩, z, ?_⟩
       simp only [DistribSMul.toAddMonoidHom_apply]
       rw [hpow, neg_add_eq_sub, ← smul_sub, hz, pow_succ, mul_smul]
-    · have hstep (n : ℕ) : x n ≡ x (n + 1) [SMOD (Ideal.span {a} ^ n • ⊤ : Submodule R M)] := by
-        rw [SModEq.comm, SModEq.sub_mem, Ideal.span_singleton_pow,
-          Submodule.mem_span_singleton_smul_top_iff, ← neg_add_eq_sub]
+    · have hstep (n : ℕ) : x (n + 1) - x n ∈ Ideal.span {a} ^ n • (⊤ : Submodule R M) := by
+        rw [Ideal.span_singleton_pow, Submodule.mem_span_singleton_smul_top_iff, sub_eq_neg_add]
         exact hx n
-      obtain ⟨l, hl⟩ := IsPrecomplete.prec ‹IsPrecomplete (Ideal.span {a}) M›
-        ((AdicCompletion.isAdicCauchy_iff (Ideal.span {a}) M x).mpr hstep)
+      obtain ⟨l, hl⟩ := IsPrecomplete.exists_forall_sub_mem_of_succ_sub_mem
+        (I := Ideal.span {a}) hstep
       refine ⟨l, fun n ↦ ?_⟩
-      have hn := (hl n).symm
-      rwa [SModEq.sub_mem, Ideal.span_singleton_pow, Submodule.mem_span_singleton_smul_top_iff,
-        ← neg_add_eq_sub] at hn
+      have hn := neg_mem (hl n)
+      rwa [Ideal.span_singleton_pow, Submodule.mem_span_singleton_smul_top_iff, neg_sub,
+        sub_eq_neg_add] at hn
     · rw [SModEq.zero, Ideal.span_singleton_pow, Submodule.mem_span_singleton_smul_top_iff]
       exact hy n
   intro y
   have hy : y ∈ (DistribSMul.toAddMonoidHom N (b ^ 0)).range := ⟨y, by simp⟩
-  obtain ⟨x, -, hx⟩ := hsurj hy
-  exact ⟨x, hx⟩
+  exact hsurj.subset_range hy
 
 namespace IsLocalRing
 
