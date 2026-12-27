@@ -17,6 +17,10 @@ import TauCeti.CategoryTheory.Limits.Preserves.NatTrans
 For the unit of an adjunction out of a derived category of modules, one can test
 invertibility on coproducts of shifts of the free module using its cohomology.
 
+* `DerivedCategory.isIso_from_singleFunctor_obj_of_isZero_homology_of_map_one`: a map
+  from the free module in degree zero is invertible when the target has cohomology only
+  in degree zero and a degree-zero identification with the ring sends the image of one to one.
+
 * `CategoryTheory.NatTrans.isIso_app_coconePt_shift_singleFunctor_of_isZero_homology_of_map_one`:
   for a shift-compatible
   transformation from the identity to a coproduct-preserving endofunctor, suppose the
@@ -41,7 +45,8 @@ namespace CategoryTheory.NatTrans
 variable {R : Type u} [Ring R] [HasDerivedCategory.{v} (ModuleCat.{u} R)]
 variable {G : DerivedCategory (ModuleCat.{u} R) ⥤ DerivedCategory (ModuleCat.{u} R)}
 
-/-- The free-module test for a morphism out of the coefficient ring in degree zero. -/
+/-- A map from the ring in degree zero to `Y` is invertible if `Y` has no other cohomology
+and an isomorphism `H⁰(Y) ≅ R` sends the image of one to one. -/
 theorem _root_.DerivedCategory.isIso_from_singleFunctor_obj_of_isZero_homology_of_map_one
     {Y : DerivedCategory (ModuleCat.{u} R)}
     (f : (singleFunctor _ 0).obj (ModuleCat.of R R) ⟶ Y)
@@ -67,7 +72,9 @@ theorem _root_.DerivedCategory.isIso_from_singleFunctor_obj_of_isZero_homology_o
   have : IsIso g := IsIso.of_isIso_comp_right g e.hom
   exact isIso_from_singleFunctor_obj_of_isZero_homology_of_isIso_homologyFunctor_map f hzero
 
-/-- The coefficient test extends to coproducts of shifts of the free module. -/
+/-- Let `τ : 𝟭 ⟶ G` commute with shifts and let `G` preserve the given coproduct of shifts of
+`R`. If `G(R)` has no cohomology outside degree zero and an isomorphism `H⁰(G(R)) ≅ R` sends
+the image of one under `τ` to one, then `τ` is invertible at the coproduct. -/
 theorem isIso_app_coconePt_shift_singleFunctor_of_isZero_homology_of_map_one (τ : 𝟭 _ ⟶ G)
     [G.CommShift ℤ] [NatTrans.CommShift τ ℤ] {J : Type w}
     (n : J → ℤ)
