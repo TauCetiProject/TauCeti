@@ -25,13 +25,14 @@ The coefficient-zero preimages give the normalized sections used in the
 polynomial reconstruction. Equality obtained through the chosen map is equality
 in the original function subspace.
 
-For a subspace `W` closed under multiplication by `j`, the normalized sections times powers of
+In namespace `TauCeti.PrincipalPartsOfVectorValuedModularForms`, the following constructions
+use a subspace `W` closed under multiplication by `j`. The normalized sections times powers of
 `j` reconstruct every element of `W` from a finitely supported vector polynomial
-(`TauCeti.PrincipalPartsOfVectorValuedModularForms.PrincipalCoordinates.polynomialReconstructionEquiv`), and the
+(`PrincipalCoordinates.polynomialReconstructionEquiv`), and the
 inverse is the leading-cancellation algorithm `reconstructionData`. On polynomial modules this is
 an isomorphism of `ℂ[X]`-modules with `X` acting on `W` by multiplication by `j`
-(`TauCeti.PrincipalPartsOfVectorValuedModularForms.PrincipalCoordinates.polynomialModuleReconstructionEquiv`).
-The complex basis `TauCeti.PrincipalPartsOfVectorValuedModularForms.PrincipalCoordinates.reconstructionBasis`
+(`PrincipalCoordinates.polynomialModuleReconstructionEquiv`).
+The complex basis `PrincipalCoordinates.reconstructionBasis`
 consists of the sections `jⁿ · basisSection i`; its coordinates are the coefficients of the
 inverse reconstruction, and its degree-zero vectors are the normalized sections `basisSection`.
 
@@ -63,7 +64,8 @@ structure PrincipalCoordinates (W : Submodule ℂ (ℍ → ι → ℂ))
   /-- The chosen complex-linear equivalence to finitely supported principal data. -/
   equiv : W ≃ₗ[ℂ] (ℕ →₀ (ι → ℂ))
   meromorphic : ∀ (F : W) (i : ι),
-    MeromorphicAt (UpperHalfPlane.cuspFunction 1 (gaugeComponent exponents (fun τ ↦ B ((F : ℍ → ι → ℂ) τ)) i)) 0
+    MeromorphicAt (UpperHalfPlane.cuspFunction 1
+      (gaugeComponent exponents (fun τ ↦ B ((F : ℍ → ι → ℂ) τ)) i)) 0
   coeff_eq : ∀ (F : W) (n : ℕ) (i : ι),
     equiv F n i = gaugeCoeff exponents (fun τ ↦ B ((F : ℍ → ι → ℂ) τ)) i (-(n : ℤ))
 
@@ -97,7 +99,8 @@ theorem equiv_constantSection (P : PrincipalCoordinates W B exponents) (v : ι �
 theorem constantSection_coeff (P : PrincipalCoordinates W B exponents) (v : ι → ℂ)
     (n : ℕ) (i : ι) :
     (UpperHalfPlane.laurentQExpansion 1
-      (gaugeComponent exponents (fun τ ↦ B ((P.constantSection v : ℍ → ι → ℂ) τ)) i)).coeff (-(n : ℤ)) =
+      (gaugeComponent exponents
+        (fun τ ↦ B ((P.constantSection v : ℍ → ι → ℂ) τ)) i)).coeff (-(n : ℤ)) =
         if n = 0 then v i else 0 := by
   rw [← gaugeCoeff_def, ← P.coeff_eq, P.equiv_constantSection]
   by_cases hn : n = 0
@@ -121,7 +124,8 @@ theorem basisSection_def (P : PrincipalCoordinates W B exponents) (i : ι) :
 /-- The complete nonpositive principal coefficients of a normalized basis section. -/
 theorem basisSection_coeff (P : PrincipalCoordinates W B exponents) (i j : ι) (n : ℕ) :
     (UpperHalfPlane.laurentQExpansion 1
-      (gaugeComponent exponents (fun τ ↦ B ((P.basisSection i : ℍ → ι → ℂ) τ)) j)).coeff (-(n : ℤ)) =
+      (gaugeComponent exponents
+        (fun τ ↦ B ((P.basisSection i : ℍ → ι → ℂ) τ)) j)).coeff (-(n : ℤ)) =
         if n = 0 then if j = i then 1 else 0 else 0 := by
   rw [basisSection, P.constantSection_coeff]
   by_cases hn : n = 0
@@ -510,7 +514,8 @@ theorem reconstructionBasis_repr_apply (P : PrincipalCoordinates W B exponents)
 omit [Fintype ι] [DecidableEq ι] in
 /-- A finite degree cutoff is equivalent to the native principal cutoff of the reconstructed
 element of `W`. -/
-theorem forall_equiv_polynomialReconstruction_eq_zero_iff [Finite ι] (P : PrincipalCoordinates W B exponents)
+theorem forall_equiv_polynomialReconstruction_eq_zero_iff [Finite ι]
+    (P : PrincipalCoordinates W B exponents)
     (hJ : ∀ F : W, (fun τ ↦ TauCeti.ModularForm.j τ • (F : ℍ → ι → ℂ) τ) ∈ W)
     (p : ℕ →₀ (ι → ℂ)) (N : ℕ) :
     (∀ n, N < n → P.equiv (P.polynomialReconstruction hJ p) n = 0) ↔
@@ -528,7 +533,8 @@ theorem forall_equiv_polynomialReconstruction_eq_zero_iff [Finite ι] (P : Princ
 omit [Fintype ι] [DecidableEq ι] in
 /-- If the principal coefficients of `F` vanish above `N`, a unique vector polynomial of
 degree at most `N` reconstructs `F`. -/
-theorem existsUnique_polynomialReconstruction_eq_of_bound [Finite ι] (P : PrincipalCoordinates W B exponents)
+theorem existsUnique_polynomialReconstruction_eq_of_bound [Finite ι]
+    (P : PrincipalCoordinates W B exponents)
     (hJ : ∀ F : W, (fun τ ↦ TauCeti.ModularForm.j τ • (F : ℍ → ι → ℂ) τ) ∈ W)
     (N : ℕ) (F : W) (hF : ∀ n, N < n → P.equiv F n = 0) :
     ∃! p : ℕ →₀ (ι → ℂ),
