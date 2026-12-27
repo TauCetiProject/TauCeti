@@ -45,8 +45,10 @@ bases are positive, so Mathlib's improper-integral criterion for real powers app
 * `TauCeti.Probability.integrable_sq_paretoMeasure_iff` gives the sharp second-moment
   threshold.
 * `TauCeti.Probability.cdf_paretoMeasure_eq` computes the cdf, and
-  `TauCeti.Probability.measureReal_paretoMeasure_Ioi` and
+  `TauCeti.Probability.measureReal_paretoMeasure_Ioi`,
+  `TauCeti.Probability.measureReal_paretoMeasure_Ici` and
   `TauCeti.Probability.measureReal_paretoMeasure_lt_abs` the tails.
+* `TauCeti.Probability.measureReal_paretoMeasure_floor_eq` computes the atoms of the integer part.
 * `TauCeti.Probability.integrableExpSet_id_paretoMeasure` identifies the exponential-moment
   domain as `Set.Iic 0`.
 * `ProbabilityTheory.HasLaw.integrable_rpow_paretoMeasure_iff`,
@@ -295,6 +297,27 @@ theorem measureReal_paretoMeasure_Ioi (ht : 0 ≤ t) (hr : 0 < r) {x : ℝ} (hx 
   have := isProbabilityMeasure_paretoMeasure ht hr
   rw [Measure.measureReal_Ioi_eq_one_sub_cdf, cdf_paretoMeasure_eq ht hr,
     ite_eq_right hx.not_gt, sub_sub_cancel]
+
+/-- The closed upper tail of a Pareto law from a level `x ≥ t` on is `(t / x) ^ r`. At the threshold
+`t = 0` the measure is zero, and so is the right-hand side. -/
+theorem measureReal_paretoMeasure_Ici (ht : 0 ≤ t) (hr : 0 < r) {x : ℝ} (hx : t ≤ x) :
+    (paretoMeasure t r).real (Ici x) = (t / x) ^ r := by
+  rw [← measureReal_congr Ioi_ae_eq_Ici, measureReal_paretoMeasure_Ioi ht hr hx]
+
+/-- The integer part of a Pareto variable takes an integer value `k ≥ t` with probability
+`(t / k) ^ r - (t / (k + 1)) ^ r`. At the threshold `t = 0` the measure is zero, and so is the
+right-hand side. -/
+theorem measureReal_paretoMeasure_floor_eq (ht : 0 ≤ t) (hr : 0 < r) {k : ℤ} (hk : t ≤ k) :
+    (paretoMeasure t r).real {y | ⌊y⌋ = k} = (t / k) ^ r - (t / (k + 1)) ^ r := by
+  rcases ht.eq_or_lt with rfl | ht
+  · simp [paretoMeasure_eq_withDensity_ofReal, paretoPDFReal, hr.ne']
+  have := isProbabilityMeasure_paretoMeasure ht hr
+  have hset : {y : ℝ | ⌊y⌋ = k} = Ici (k : ℝ) \ Ici ((k : ℝ) + 1) := by
+    ext y
+    simp [Int.floor_eq_iff]
+  rw [hset, measureReal_sdiff (Ici_subset_Ici.2 (by linarith)) measurableSet_Ici,
+    measureReal_paretoMeasure_Ici ht.le hr hk,
+    measureReal_paretoMeasure_Ici ht.le hr (by linarith)]
 
 /-- The tail of the absolute value under a Pareto law of nonnegative threshold is its upper
 tail. -/

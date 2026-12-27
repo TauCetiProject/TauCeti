@@ -30,16 +30,17 @@ attribute [local instance] TauCeti.normedAlgebraRatOfReal
 
 namespace TauCeti
 
-section
-variable {G R : Type*} [Group G] [NormedRing R] [NormedAlgebra ℝ R] [CompleteSpace R]
-  {ρ : G →* Rˣ} {v : R} {u : ℝ → G} {d : ℕ}
+variable {R : Type*} [NormedRing R] [NormedAlgebra ℝ R] [CompleteSpace R]
 
 /-- The image of `u` is an exponential line whose adjoint coefficients have degree at most `d`. -/
-structure IsAdjointPolynomialLine (ρ : G →* Rˣ) (u : ℝ → G) (v : R) (d : ℕ) : Prop where
+structure IsAdjointPolynomialLine {G : Type*} [Monoid G] (ρ : G →* Rˣ) (u : ℝ → G)
+    (v : R) (d : ℕ) : Prop where
   /-- The image of the line has generator `v`. -/
   map_eq (t : ℝ) : ρ (u t) = TauCeti.expUnit (t • v)
   /-- All coefficients of the conjugation representation have the same degree bound. -/
   coefficients : Representation.HasPolynomialCoefficients ((Units.conjLinear ℝ).comp ρ) u d
+
+variable {G : Type*} [Group G] {ρ : G →* Rˣ} {v : R} {u : ℝ → G} {d : ℕ}
 
 /-- Conjugation sends a polynomial line with generator `v` to a polynomial line
 with generator `Ad (ρ g) v` and the same degree bound. -/
@@ -51,7 +52,5 @@ theorem IsAdjointPolynomialLine.conjugate (h : IsAdjointPolynomialLine ρ u v d)
     rw [Units.conjLinear_apply, Units.inv_eq_val_inv]
     exact (TauCeti.expUnit_units_conj _ _).symm
   exact h.coefficients.conj g
-
-end
 
 end TauCeti

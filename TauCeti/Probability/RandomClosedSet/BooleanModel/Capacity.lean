@@ -102,7 +102,8 @@ theorem capacity_eq (h : IsBooleanModel P κ X G γ Q) {C : Set (EuclideanSpace 
       1 - Real.exp
         (-(γ * (∫⁻ K, volume ((K : Set (EuclideanSpace ℝ (Fin d))) - C) ∂Q).toReal)) := by
   rw [← h.measureReal_setOf_disjoint hC, eq_sub_iff_add_eq, ← eq_sub_iff_add_eq',
-    ← measureReal_setOf_inter_eq_empty_eq_one_sub_capacity h.measurable_booleanClosed hC]
+    ← measureReal_setOf_inter_eq_empty_eq_one_sub_capacity
+      h.measurable_booleanClosed.aemeasurable hC]
   simp only [disjoint_iff_inter_eq_empty]
 
 /-- For a Boolean model and a compact set `C`, the intensity measure of the translated grains, the

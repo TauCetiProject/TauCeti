@@ -169,11 +169,7 @@ theorem tendsto_eLpNorm_smul_sub_add_eLpNorm_fourierInv_smul_sub [Fact (1 ≤ p)
   have h₂' : Tendsto (fun ε : ℝ ↦ eLpNorm (𝓕⁻ (fun ξ ↦ 𝓕 k (ε • ξ) • v ξ) - 𝓕⁻ v) p volume)
       (𝓝[>] 0) (𝓝 0) := by
     refine h₂.congr' (eventually_nhdsWithin_of_forall fun ε (hε : 0 < ε) ↦ ?_)
-    congr 1
-    funext x
-    rw [Pi.sub_apply, Pi.sub_apply, Real.convolution_fourierInv_eq (lsmul ℂ ℂ)
-      (hk.inv_pow_finrank_smul_comp_inv_smul ε) hv x]
-    simp only [lsmul_apply, TauCeti.fourier_inv_pow_finrank_smul_comp_inv_smul k hε]
+    rw [← hk.fourierInv_smul_fourier_comp_smul_eq_convolution hv hε]
   simpa only [add_zero] using h₁.add h₂'
 
 /-- **Inverse Fourier transforms of test functions are jointly dense.** Let `v : V → E` be
@@ -258,10 +254,7 @@ theorem tendsto_eLpNorm_smul_add_eLpNorm_fourierInv_smul_atTop [Nontrivial V] (h
       (𝓝 0) := by
     refine (hk.tendsto_eLpNorm_convolution_inv_pow_finrank_smul_comp_inv_smul_atTop hp hp_top
       hvp).congr' ((eventually_gt_atTop 0).mono fun R hR ↦ ?_)
-    congr 1
-    funext x
-    rw [Real.convolution_fourierInv_eq (lsmul ℂ ℂ) (hk.inv_pow_finrank_smul_comp_inv_smul R) hv x]
-    simp only [lsmul_apply, TauCeti.fourier_inv_pow_finrank_smul_comp_inv_smul k hR]
+    rw [← hk.fourierInv_smul_fourier_comp_smul_eq_convolution hv hR]
   simpa only [Pi.sub_def, Pi.zero_apply, sub_zero, add_zero] using h₁.add h₂
 
 /-- **Test functions are jointly dense.** Let `v : V → E` be integrable with `𝓕⁻ v ∈ Lᵖ`,

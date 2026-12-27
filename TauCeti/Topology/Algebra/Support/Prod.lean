@@ -23,6 +23,8 @@ has compact support when `χ` and `ζ` do. This is the multiplicative counterpar
   `ζ` do.
 * `ContinuousOn.continuous_uncurry_smul_smul`: `(x, y) ↦ K x y • f y • g x` is continuous if `K` is
   continuous off the diagonal and the continuous functions `f`, `g` have disjoint supports.
+* `ContinuousOn.continuous_and_hasCompactSupport_kernel_mul_mul`: if moreover `f` and `g` have
+  compact supports, then `(x, y) ↦ K x y * f y * g x` is continuous with compact support.
 -/
 
 public section
@@ -57,5 +59,22 @@ theorem _root_.ContinuousOn.continuous_uncurry_smul_smul {𝕜 S M : Type*} [Top
   ((hf.comp continuous_snd).smul (hg.comp continuous_fst)).smul_of_continuousOn_of_tsupport_subset
     ((tsupport_snd_smul_fst_subset f g).trans
       (prod_subset_compl_diagonal_iff_disjoint.2 hdisj.symm)) hK
+
+/-- If `K` is continuous off the diagonal and the continuous functions `f`, `g` have compact,
+disjoint topological supports, then `(x, y) ↦ K x y * f y * g x` is continuous and has compact
+support. -/
+theorem _root_.ContinuousOn.continuous_and_hasCompactSupport_kernel_mul_mul {M : Type*}
+    [SemigroupWithZero M] [TopologicalSpace M] [ContinuousMul M] {K : X → X → M} {f g : X → M}
+    (hK : ContinuousOn (uncurry K) {p : X × X | p.1 ≠ p.2}) (hfc : Continuous f)
+    (hgc : Continuous g) (hf : HasCompactSupport f) (hg : HasCompactSupport g)
+    (hdisj : Disjoint (tsupport f) (tsupport g)) :
+    Continuous (uncurry fun x y ↦ K x y * f y * g x) ∧
+      HasCompactSupport (uncurry fun x y ↦ K x y * f y * g x) := by
+  refine ⟨by simpa only [smul_eq_mul, ← mul_assoc] using
+    hK.continuous_uncurry_smul_smul hfc hgc hdisj, (hg.prod hf).of_isClosed_subset
+      (isClosed_tsupport _) (closure_minimal (fun p hp ↦ ?_)
+        ((isClosed_tsupport g).prod (isClosed_tsupport f)))⟩
+  exact ⟨subset_tsupport _ (right_ne_zero_of_mul hp),
+    subset_tsupport _ (right_ne_zero_of_mul (left_ne_zero_of_mul hp))⟩
 
 end TauCeti

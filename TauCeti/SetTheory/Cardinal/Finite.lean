@@ -105,6 +105,8 @@ ring.
 * `Fintype.natCard_subtype_lt`: the strictly increasing pairs of a finite linear order `α` are
   `(Fintype.card α).choose 2` many, as a `Nat.card`.
 * `Cardinal.sum_eq_finsetSum`: `Cardinal.sum f = ∑ i, f i` over a finite index type.
+* `Cardinal.toNat_le_toNat_add`: `a ≤ b + m` passes to `Cardinal.toNat`, also for infinite `a` and
+  `b`, if in addition `b ≤ a + n` for some natural number `n`.
 -/
 
 public section
@@ -432,5 +434,18 @@ theorem sum_eq_finsetSum {ι : Type u} [Fintype ι] (f : ι → Cardinal.{max u 
     exact mk_congr ((Equiv.sigmaCongrLeft (Equiv.optionEquivSumPUnit.{0} α).symm).symm.trans
       ((Equiv.sumSigmaDistrib _).trans ((Equiv.sumCongr (Equiv.refl _)
         (Equiv.uniqueSigma _)).trans (Equiv.sumComm _ _))))
+
+/-- **An inequality of cardinals up to a finite error passes to natural numbers**, also for infinite
+cardinals, if the two cardinals differ by at most a natural number in both directions. -/
+theorem toNat_le_toNat_add {a b : Cardinal.{u}} {m n : ℕ} (hab : a ≤ b + m) (hba : b ≤ a + n) :
+    a.toNat ≤ b.toNat + m := by
+  by_cases hb : b < ℵ₀
+  · have h := toNat_le_toNat hab (add_lt_aleph0 hb natCast_lt_aleph0)
+    rwa [toNat_add hb natCast_lt_aleph0, toNat_natCast] at h
+  · -- Both cardinals are infinite, so they represent the natural number `0`.
+    have ha : ℵ₀ ≤ a := by
+      by_contra! ha
+      exact hb (hba.trans_lt (add_lt_aleph0 ha natCast_lt_aleph0))
+    simp [toNat_apply_of_aleph0_le ha]
 
 end Cardinal
