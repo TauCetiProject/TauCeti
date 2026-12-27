@@ -60,13 +60,10 @@ supported symplectic isotopies.
 * `ContMDiffMap.continuousOn_toDiffeomorph_symm_of_isCompact`: inversion of the self-maps which
   are diffeomorphisms equal to the identity outside a compact set is continuous.
 * `Diffeomorph.isEmbedding_inclusion_fixingSubgroup`: enlarging the support is an embedding.
-* `Diffeomorph.tendsto_fixingSubgroup_compl_toContMDiffMap`: the underlying `C^n` maps of the
-  diffeomorphisms equal to the identity outside `K` converge within the maps equal to the identity
-  outside `K`.
 * `Diffeomorph.tendsto_fixingSubgroup_toContMDiffMap`: the forgetful map from the diffeomorphisms
   fixing `s` to `C^n` maps is continuous and lands in the maps fixing `s` pointwise.
-* `Diffeomorph.eventually_nhds_one_fixingSubgroup_of_eventually`: an eventual property on `C^n`
-  maps fixing `s` pointwise near the identity transfers to `fixingSubgroup s` near the identity.
+* `Diffeomorph.tendsto_fixingSubgroup_toContMDiffMap_one`: as a diffeomorphism fixing `s` tends to
+  the identity, its underlying `C^n` map tends to the identity within the maps fixing `s`.
 
 ## References
 
@@ -116,25 +113,6 @@ theorem isEmbedding_subgroupOf_fixingSubgroup_toContMDiffMap (G : Subgroup (M �
       f.val.val.toContMDiffMap :=
   (isEmbedding_fixingSubgroup_toContMDiffMap s).comp .subtypeVal
 
-/-- The underlying `C^n` map of a diffeomorphism equal to the identity outside `K` depends
-continuously on it, as a map equal to the identity outside `K`. -/
-theorem tendsto_fixingSubgroup_compl_toContMDiffMap {K : Set M}
-    (f : fixingSubgroup (I := I) (n := n) Kᶜ) :
-    Tendsto (fun g : fixingSubgroup (I := I) (n := n) Kᶜ ↦
-        (g : M ≃ₘ^n⟮I, I⟯ M).toContMDiffMap) (𝓝 f)
-      (𝓝[{k | ∀ x ∉ K, k x = x}] (f : M ≃ₘ^n⟮I, I⟯ M).toContMDiffMap) :=
-  tendsto_nhdsWithin_iff.2 ⟨(isEmbedding_fixingSubgroup_toContMDiffMap Kᶜ).continuous.tendsto f,
-    .of_forall fun g _ hx ↦ apply_eq_of_mem_fixingSubgroup g.property hx⟩
-
-/-- As a diffeomorphism equal to the identity outside `K` tends to the identity, its underlying
-`C^n` map tends to the identity within the maps equal to the identity outside `K`. -/
-theorem tendsto_fixingSubgroup_compl_toContMDiffMap_one {K : Set M} :
-    Tendsto (fun g : fixingSubgroup (I := I) (n := n) Kᶜ ↦
-        (g : M ≃ₘ^n⟮I, I⟯ M).toContMDiffMap) (𝓝 1)
-      (𝓝[{k | ∀ x ∉ K, k x = x}] ContMDiffMap.id) := by
-  simpa only [Subgroup.coe_one, one_def, toContMDiffMap_refl] using
-    tendsto_fixingSubgroup_compl_toContMDiffMap (I := I) (n := n) (K := K) 1
-
 /-- As `k'` tends to `k` among the diffeomorphisms fixing `s`, the underlying `C^n` map of `k'`
 tends to that of `k` within the maps fixing `s` pointwise. -/
 theorem tendsto_fixingSubgroup_toContMDiffMap {s : Set M}
@@ -151,17 +129,14 @@ theorem tendsto_fixingSubgroup_toContMDiffMap {s : Set M}
     simpa only [Diffeomorph.coe_toContMDiffMap] using
       (mem_fixingSubgroup_iff.mp k'.property) x hx
 
-/-- An eventual property on the `C^n` maps fixing `s` pointwise transfers to the diffeomorphisms
-fixing `s` pointwise near the identity. -/
-theorem eventually_nhds_one_fixingSubgroup_of_eventually {s : Set M}
-    {P : C^n⟮I, M; I, M⟯ → Prop}
-    (h : ∀ᶠ k in 𝓝[{k : C^n⟮I, M; I, M⟯ | ∀ x ∈ s, k x = x}] ContMDiffMap.id, P k) :
-    ∀ᶠ k : fixingSubgroup (I := I) (n := n) s in 𝓝 1,
-      P (k : M ≃ₘ^n⟮I, I⟯ M).toContMDiffMap := by
-  have h' : ∀ᶠ k in 𝓝[{k : C^n⟮I, M; I, M⟯ | ∀ x ∈ s, k x = x}]
-      ((1 : fixingSubgroup (I := I) (n := n) s) : M ≃ₘ^n⟮I, I⟯ M).toContMDiffMap, P k := by
-    simpa only [Subgroup.coe_one, Diffeomorph.one_def, Diffeomorph.toContMDiffMap_refl] using h
-  exact (tendsto_fixingSubgroup_toContMDiffMap (I := I) (n := n) (s := s) 1).eventually h'
+/-- As a diffeomorphism fixing `s` tends to the identity, its underlying `C^n` map tends to the
+identity within the maps fixing `s` pointwise. -/
+theorem tendsto_fixingSubgroup_toContMDiffMap_one {s : Set M} :
+    Tendsto (fun g : fixingSubgroup (I := I) (n := n) s ↦
+        (g : M ≃ₘ^n⟮I, I⟯ M).toContMDiffMap) (𝓝 1)
+      (𝓝[{k | ∀ x ∈ s, k x = x}] ContMDiffMap.id) := by
+  simpa only [Subgroup.coe_one, one_def, toContMDiffMap_refl] using
+    tendsto_fixingSubgroup_toContMDiffMap (I := I) (n := n) (s := s) 1
 
 /-- A family of diffeomorphisms fixing `s` is continuous exactly when the underlying family of
 `C^n` maps is. -/

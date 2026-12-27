@@ -214,9 +214,10 @@ theorem eventually_nhds_zeroSupportedSection_of_eventually {K : Set M}
       (0 : ContMDiffSection I F n V).toContMDiffMap, P S) :
     ∀ᶠ S : SupportedSection (I := I) (n := n) (F := F) (V := V) K in
       𝓝 (zeroSupportedSection (I := I) (n := n) (F := F) (V := V) K), P S.val := by
-  simpa only [coe_zeroSupportedSection] using
-    (tendsto_supportedSection_val (I := I) (n := n) (F := F) (V := V) (K := K)
-      (zeroSupportedSection I F n V K)).eventually h
+  have ht := tendsto_supportedSection_val (I := I) (n := n) (F := F) (V := V) (K := K)
+    (zeroSupportedSection I F n V K)
+  rw [coe_zeroSupportedSection] at ht
+  exact ht.eventually h
 
 end Topology
 

@@ -7,12 +7,9 @@ module
 
 public import TauCeti.Geometry.Diffeomorphism.FixingSubgroup.CompactSupport
 public import TauCeti.Geometry.Symplectic.Lagrangian.Embedding.DiagonalChart
-public import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Topology
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Support.ContMDiffMap
 import TauCeti.Geometry.Diffeomorphism.Open
 import TauCeti.Geometry.Manifold.ContMDiffMap.Basic
-import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Comp
-import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.ManifoldFamily
 import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Opens
 import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Prod
 import TauCeti.Geometry.Manifold.VectorBundle.FiberScaling
@@ -1135,8 +1132,8 @@ private theorem eventually_diagonalChart_mem_supportedSections
       φ.diagonalChart (k : M ≃ₘ⟮I, I⟯ M).toContMDiffMap ∈
         ContMDiffSection.supportedSections I (E →L[ℝ] ℝ) ∞
           (fun x : M ↦ TangentSpace I x →L[ℝ] ℝ) K := by
-  refine eventually_nhds_one_fixingSubgroup_of_eventually (I := I) (n := ∞) (s := Kᶜ)
-    (P := fun m ↦ φ.diagonalChart m ∈
+  refine (tendsto_fixingSubgroup_toContMDiffMap_one (I := I) (n := ∞) (s := Kᶜ)).eventually
+    (p := fun m ↦ φ.diagonalChart m ∈
       ContMDiffSection.supportedSections I (E →L[ℝ] ℝ) ∞
         (fun x : M ↦ TangentSpace I x →L[ℝ] ℝ) K) ?_
   filter_upwards [φ.eventually_exists_symm_diagonalChart_eq_graph_of_isCompact hφ₀ hK]
@@ -1175,22 +1172,15 @@ theorem eventually_continuousAt_diagonalChartFixing
   have hcont : ∀ᶠ k : fixingSubgroup (I := I) (n := ∞) Kᶜ in 𝓝 1,
       ContinuousWithinAt φ.diagonalChart {k' : C^∞⟮I, M; I, M⟯ | ∀ x ∉ K, k' x = x}
         (k : M ≃ₘ⟮I, I⟯ M).toContMDiffMap :=
-    eventually_nhds_one_fixingSubgroup_of_eventually (I := I) (n := ∞) (s := Kᶜ)
+    (tendsto_fixingSubgroup_toContMDiffMap_one (I := I) (n := ∞) (s := Kᶜ)).eventually
       (φ.eventually_continuousWithinAt_diagonalChart_of_isCompact hφ₀ hK)
-  have hsupp : ∀ᶠ k : fixingSubgroup (I := I) (n := ∞) Kᶜ in 𝓝 1,
-      ∀ᶠ k' : fixingSubgroup (I := I) (n := ∞) Kᶜ in 𝓝 k,
-        φ.diagonalChart (k' : M ≃ₘ⟮I, I⟯ M).toContMDiffMap ∈
-          ContMDiffSection.supportedSections I (E →L[ℝ] ℝ) ∞
-            (fun x : M ↦ TangentSpace I x →L[ℝ] ℝ) K :=
-    (φ.eventually_diagonalChart_mem_supportedSections hφ₀ hK).eventually_nhds
-  filter_upwards [hcont, hsupp] with k hk_cont hk_supp
+  have heq_nhds : ∀ᶠ k : fixingSubgroup (I := I) (n := ∞) Kᶜ in 𝓝 1,
+      (fun k' : fixingSubgroup (I := I) (n := ∞) Kᶜ ↦ (φ.diagonalChartFixing K k').val) =ᶠ[𝓝 k]
+        (fun k' : fixingSubgroup (I := I) (n := ∞) Kᶜ ↦
+          φ.diagonalChart (k' : M ≃ₘ⟮I, I⟯ M).toContMDiffMap) :=
+    (φ.eventually_coe_diagonalChartFixing hφ₀ hK).eventually_nhds
+  filter_upwards [hcont, heq_nhds] with k hk_cont heq
   refine (Topology.IsInducing.subtypeVal.continuousAt_iff).2 ?_
-  have heq : (fun k' : fixingSubgroup (I := I) (n := ∞) Kᶜ ↦
-      (φ.diagonalChartFixing K k').val) =ᶠ[𝓝 k]
-      (fun k' : fixingSubgroup (I := I) (n := ∞) Kᶜ ↦
-        φ.diagonalChart (k' : M ≃ₘ⟮I, I⟯ M).toContMDiffMap) := by
-    filter_upwards [hk_supp] with k' hk'
-    exact φ.coe_diagonalChartFixing hk'
   have hamb : ContinuousAt (fun k' : fixingSubgroup (I := I) (n := ∞) Kᶜ ↦
       φ.diagonalChart (k' : M ≃ₘ⟮I, I⟯ M).toContMDiffMap) k :=
     hk_cont.tendsto.comp (tendsto_fixingSubgroup_toContMDiffMap (I := I) (n := ∞) (s := Kᶜ) k)
@@ -1276,7 +1266,7 @@ theorem eventually_diagonalChartSymmFixing_diagonalChartFixing
       (φ.diagonalChartSymm
           (φ.diagonalChart (k : M ≃ₘ⟮I, I⟯ M).toContMDiffMap)).toContMDiffMap =
         (k : M ≃ₘ⟮I, I⟯ M).toContMDiffMap :=
-    eventually_nhds_one_fixingSubgroup_of_eventually (I := I) (n := ∞) (s := Kᶜ)
+    (tendsto_fixingSubgroup_toContMDiffMap_one (I := I) (n := ∞) (s := Kᶜ)).eventually
       (φ.eventually_diagonalChartSymm_diagonalChart_of_isCompact hφ₀ hK)
   filter_upwards [hsymm, φ.eventually_coe_diagonalChartFixing hφ₀ hK] with k hk hval
   have hk' : φ.diagonalChartSymm (φ.diagonalChartFixing K k).val =
