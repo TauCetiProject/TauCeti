@@ -17,17 +17,17 @@ import TauCeti.Probability.RandomWalk.Group.NearestNeighbour
 /-!
 # Avez's lower bound and Kesten's criterion on the integers
 
-The nearest-neighbour walk on `ℤ` that steps to the right with probability `p` and to the left with
-probability `1 - p` has spectral radius `ρ = 2 √(p (1 - p))`, and Avez entropy `h = 0`.
+The simple random walk on `ℤ` has spectral radius `ρ = 1` and Avez entropy `h = 0`, so Avez's lower
+bound `2 log (1 / ρ) ≤ h`
+(`MeasureTheory.Measure.two_mul_log_inv_walkSpectralRadius_le_avezEntropy`) is the equality `0 = 0`.
 
-* For `p = 1 / 2` the walk is symmetric, `ρ = 1`, and Avez's lower bound `2 log (1 / ρ) ≤ h`
-  (`MeasureTheory.Measure.two_mul_log_inv_walkSpectralRadius_le_avezEntropy`) is the equality
-  `0 = 0`.
-* For `0 < p < 1` with `p ≠ 1 / 2`, `2 log (1 / ρ) > 0 = h`, so Avez's lower bound fails: its
-  symmetry hypothesis cannot be dropped.
+Two further walks test the hypotheses of Kesten's criterion
+(`TauCeti.walkSpectralRadius_eq_iff_hasFoelnerSets`): for a symmetric step function whose support
+generates the group, `ρ` is the total mass exactly when the group has Følner sets.
+
 * The walk that always steps to the right has `ρ = 0`, although its step generates `ℤ`, has total
-  mass one, and `ℤ` has Følner sets. So symmetry cannot be dropped from Kesten's criterion
-  (`TauCeti.walkSpectralRadius_eq_iff_hasFoelnerSets`) either.
+  mass one, and `ℤ` has Følner sets. So the symmetry of the step function cannot be dropped.
+* The walk with weight `1` at each of `1` and `-1` has total mass `2` and `ρ = 2`.
 
 The group `ℤ` is written multiplicatively, as `Multiplicative ℤ`, since random walks are defined on
 multiplicative monoids.
@@ -44,24 +44,15 @@ open MeasureTheory Measure ProbabilityTheory unitInterval
 
 namespace TauCeti.Examples.RandomWalk
 
-/-- **The spectral radius of the nearest-neighbour walk on `ℤ`** that steps to the right with
-probability `p` is `2 √(p (1 - p))`. -/
-theorem walkSpectralRadius_bernoulliMeasure_ofAdd_one (p : I) :
-    walkSpectralRadius (fun g ↦ (bernoulliMeasure (Multiplicative.ofAdd (1 : ℤ))
-      (Multiplicative.ofAdd (-1)) p).real {g}) = 2 * √(p * (1 - p)) := by
-  rw [← walkSpectralRadius_single_add_single_inv Int.not_isOfFinOrder_ofAdd_one p.property.1
-    (sub_nonneg.2 p.property.2)]
-  congr 1 with g
-  rw [Probability.measureReal_bernoulliMeasure_singleton, MonoidAlgebra.coeff_add,
-    MonoidAlgebra.coeff_single, MonoidAlgebra.coeff_single, ofAdd_neg]
-
 /-- The simple random walk on `ℤ` has spectral radius `1`. -/
 theorem walkSpectralRadius_bernoulliMeasure_half :
     walkSpectralRadius (fun g ↦ (bernoulliMeasure (Multiplicative.ofAdd (1 : ℤ))
       (Multiplicative.ofAdd (-1)) half).real {g}) = 1 := by
-  rw [walkSpectralRadius_bernoulliMeasure_ofAdd_one, coe_half,
-    show (1 / 2 * (1 - 1 / 2) : ℝ) = (1 / 2) ^ 2 by norm_num, Real.sqrt_sq (by norm_num)]
-  norm_num
+  rw [← mul_one_div_cancel (two_ne_zero (α := ℝ)),
+    ← walkSpectralRadius_single_add_single_inv Int.not_isOfFinOrder_ofAdd_one one_half_pos.le]
+  congr 1 with g
+  rw [Probability.measureReal_bernoulliMeasure_singleton, MonoidAlgebra.coeff_add,
+    MonoidAlgebra.coeff_single, MonoidAlgebra.coeff_single, ofAdd_neg, coe_half, sub_half]
 
 /-- For the simple random walk on `ℤ`, Avez's lower bound is an equality: both sides are `0`. -/
 example :
@@ -74,26 +65,6 @@ example :
     avezEntropy_eq_zero_of_integrable_abs _ (integrable_bernoulliMeasure _ _ _ _)]
   simp
 
-/-- **Avez's lower bound needs symmetry.** For the walk on `ℤ` that steps to the right with
-probability `p ≠ 1 / 2`, `0 < p < 1`, the Avez entropy is `0`, less than `2 log (1 / ρ)`. -/
-theorem avezEntropy_bernoulliMeasure_ofAdd_one_lt {p : I} (hp0 : 0 < (p : ℝ)) (hp1 : (p : ℝ) < 1)
-    (hp : (p : ℝ) ≠ 1 / 2) :
-    (bernoulliMeasure (Multiplicative.ofAdd (1 : ℤ)) (Multiplicative.ofAdd (-1)) p).avezEntropy <
-      ENNReal.ofReal (2 * Real.log (walkSpectralRadius fun g ↦
-        (bernoulliMeasure (Multiplicative.ofAdd (1 : ℤ)) (Multiplicative.ofAdd (-1)) p).real
-          {g})⁻¹) := by
-  rw [avezEntropy_eq_zero_of_integrable_abs _ (integrable_bernoulliMeasure _ _ _ _),
-    walkSpectralRadius_bernoulliMeasure_ofAdd_one, ENNReal.ofReal_pos]
-  have hpos : 0 < (p : ℝ) * (1 - p) := mul_pos hp0 (sub_pos.2 hp1)
-  -- `4 p (1 - p) = 1 - (2 p - 1)² < 1`
-  have hlt : 2 * √((p : ℝ) * (1 - p)) < 1 := by
-    have : √((p : ℝ) * (1 - p)) < 1 / 2 := by
-      rw [Real.sqrt_lt' (by norm_num)]
-      nlinarith [sq_pos_of_ne_zero (sub_ne_zero.2 hp)]
-    linarith
-  have hρ : 0 < 2 * √((p : ℝ) * (1 - p)) := mul_pos two_pos (Real.sqrt_pos.2 hpos)
-  exact mul_pos two_pos (Real.log_pos ((one_lt_inv₀ hρ).2 hlt))
-
 /-- **Kesten's criterion needs symmetry.** The step function of the walk on `ℤ` that always steps to
 the right is nonnegative, has sum `1`, and has generating support, and `ℤ` has Følner sets, but the
 walk never returns and its spectral radius is `0`. -/
@@ -102,25 +73,27 @@ example :
     (∀ g, 0 ≤ μ g) ∧ HasSum μ 1 ∧ Subgroup.closure (Function.support μ) = ⊤ ∧
       HasFoelnerSets (Multiplicative ℤ) ∧ walkSpectralRadius μ = 0 := by
   intro μ
-  refine ⟨fun g ↦ ?_, ?_, ?_, hasFoelnerSets_multiplicative_int, ?_⟩
-  · simp only [μ, MonoidAlgebra.coeff_single]
+  have h0 (g) : 0 ≤ μ g := by
+    simp only [μ, MonoidAlgebra.coeff_single]
     exact Finsupp.single_nonneg.2 zero_le_one g
+  refine ⟨h0, ?_, ?_, hasFoelnerSets_multiplicative_int, le_antisymm
+    (walkSpectralRadius_le_of_returnProb_le_mul_pow (K := 1) h0 le_rfl
+      ((Filter.eventually_ne_atTop 0).mono fun n hn ↦ ?_)) (walkSpectralRadius_nonneg h0)⟩
   · simpa only [μ, MonoidAlgebra.coeff_single, Finsupp.coe_single] using hasSum_pi_single _ _
   · simp only [μ, MonoidAlgebra.coeff_single, Finsupp.coe_single]
     rw [Pi.support_single_of_ne one_ne_zero, Int.closure_ofAdd_one]
-  · have hμ : μ = ⇑(MonoidAlgebra.single (Multiplicative.ofAdd (1 : ℤ)) (1 : ℝ) +
-        MonoidAlgebra.single (Multiplicative.ofAdd (1 : ℤ))⁻¹ (0 : ℝ)).coeff := by simp [μ]
-    rw [hμ, walkSpectralRadius_single_add_single_inv Int.not_isOfFinOrder_ofAdd_one zero_le_one
-      le_rfl]
-    simp
+  · -- after `n ≠ 0` steps the walk is at `n ≠ 0`
+    have hne : Multiplicative.ofAdd (1 : ℤ) ^ n ≠ 1 := fun h ↦
+      Int.not_isOfFinOrder_ofAdd_one (isOfFinOrder_iff_pow_eq_one.2 ⟨n, Nat.pos_of_ne_zero hn, h⟩)
+    rw [MonoidAlgebra.returnProb_coeff, MonoidAlgebra.single_pow, MonoidAlgebra.coeff_single,
+      Finsupp.single_eq_of_ne hne.symm, zero_pow hn, mul_zero]
 
 /-- The total mass matters: the walk on `ℤ` with weight `1` at each of `1` and `-1` has total mass
 `2` and spectral radius `2`. -/
 example :
     walkSpectralRadius ⇑(MonoidAlgebra.single (Multiplicative.ofAdd (1 : ℤ)) (1 : ℝ) +
       MonoidAlgebra.single (Multiplicative.ofAdd (1 : ℤ))⁻¹ (1 : ℝ)).coeff = 2 := by
-  rw [walkSpectralRadius_single_add_single_inv Int.not_isOfFinOrder_ofAdd_one zero_le_one
-    zero_le_one]
-  simp
+  rw [walkSpectralRadius_single_add_single_inv Int.not_isOfFinOrder_ofAdd_one zero_le_one,
+    mul_one]
 
 end TauCeti.Examples.RandomWalk
