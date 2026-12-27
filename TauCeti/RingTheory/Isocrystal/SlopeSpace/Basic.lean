@@ -52,6 +52,9 @@ of an affine group.
   semilinear endomorphism of an algebra multiply like the pieces of a grading by `ℚ`.
 * `LinearMap.iSup_slopeSpace_eq_top_of_injective`: if `σ` fixes `π` and the slope spaces of `Φ`
   span, then so do those of every subobject.
+* `LinearMap.map_slopeSpace_of_semiconj`: isomorphisms map slope spaces onto slope spaces.
+* `LinearMap.not_isOfFinOrder_of_iSupIndep_slopeSpace`: if the slope spaces with respect to a unit
+  `π` are independent, and `Φ` fixes a nonzero vector, then `π` has infinite order.
 
 The following assume that `σ` preserves a valuation `v` with `v π` neither `0` nor `1`.
 
@@ -147,6 +150,14 @@ theorem map_mem_slopeSpaceₛₗ (f : V →ₛₗ[τ] W') (hf : Semiconj f Φ Ψ
 theorem map_mem_slopeSpace {Ψ : W →ₛₗ[σ] W} (f : V →ₗ[L] W) (hf : Semiconj f Φ Ψ) {x : V}
     (hx : x ∈ Φ.slopeSpace π q) : f x ∈ Ψ.slopeSpace π q :=
   map_mem_slopeSpaceₛₗ f hf hx
+
+/-- A linear equivalence that intertwines `Φ` and `Ψ` maps the slope spaces of `Φ` onto those of
+`Ψ`. -/
+theorem map_slopeSpace_of_semiconj {Ψ : W →ₛₗ[σ] W} (e : V ≃ₗ[L] W) (he : Semiconj e Φ Ψ) (q : ℚ) :
+    (Φ.slopeSpace π q).map (e : V →ₗ[L] W) = Ψ.slopeSpace π q :=
+  le_antisymm (Submodule.map_le_iff_le_comap.2 fun _ hx ↦ map_mem_slopeSpace (e : V →ₗ[L] W) he hx)
+    fun y hy ↦ ⟨e.symm y, map_mem_slopeSpace (e.symm : W →ₗ[L] V)
+      (he.inverse_left e.left_inv e.right_inv) hy, e.apply_symm_apply y⟩
 
 /-- If `σ` fixes `π`, then `Φ` preserves its slope spaces. -/
 theorem apply_mem_slopeSpace (hσπ : σ π = π) {x : V} (hx : x ∈ Φ.slopeSpace π q) :
@@ -457,6 +468,18 @@ theorem HasNewtonSlopes.eq_of_antitone [Finite ι] [LinearOrder ι] (hv : ∀ x,
   hs'.eq_of_card_filter_eq ht' (hs.card_filter_eq hv hπ hvπ ht)
 
 end Independence
+
+/-- If the slope spaces of `Φ` with respect to a unit `π` are independent, and `Φ` fixes a nonzero
+vector, then `π` has infinite order. -/
+theorem not_isOfFinOrder_of_iSupIndep_slopeSpace {V : Type*} [AddCommMonoid V] [Module L V]
+    {Φ : V →ₛₗ[σ] V} {π : Lˣ} (h : iSupIndep (Φ.slopeSpace (π : L))) {x : V} (hx : Φ x = x)
+    (hx0 : x ≠ 0) : ¬IsOfFinOrder π := fun hπ ↦ by
+  obtain ⟨n, hn, hπn⟩ := isOfFinOrder_iff_pow_eq_one.1 hπ
+  -- If `π ^ n = 1`, then `x` has slope `0` and slope `1`.
+  refine hx0 (Submodule.disjoint_def.1 (h.pairwiseDisjoint (zero_ne_one (α := ℚ))) x
+    (mem_slopeSpace_zero_of_apply_eq hx)
+    (mem_slopeSpace_of_iterate_eq (r := n) (a := n) hn (by simp) ?_))
+  rw [iterate_fixed hx, zpow_natCast, ← Units.val_pow_eq_pow_val, hπn, Units.val_one, one_smul]
 
 /-- If `Φ` has Newton slopes, then its slope spaces span. -/
 theorem HasNewtonSlopes.iSup_slopeSpace_eq_top {ι : Type*} {s : ι → ℚ}
