@@ -18,8 +18,9 @@ the whole family `(Yᵢ)ᵢ`. This is how the past and the future increments of 
 independent coordinates, each with independent increments, are seen to be independent.
 
 For a finite family the proof compares laws: the joint law of the pairs is the product of the laws
-of the `Xᵢ` and the `Yᵢ`, and Mathlib's `MeasureTheory.measurePreserving_arrowProdEquivProdArrow`
-rearranges it into the product of the two coordinate laws. Mathlib's
+of the `Xᵢ` and the `Yᵢ`, which rearranges into the product of the two coordinate laws; this is
+Mathlib's `MeasureTheory.measurePreserving_arrowProdEquivProdArrow`, except that here the spaces in
+which `Xᵢ` and `Yᵢ` take their values may depend on `i`. Mathlib's
 `ProbabilityTheory.IndepFun.process_indepFun_process₀` reduces an arbitrary family to finite ones.
 
 Conversely, whenever a measurable equivalence `e : E ≃ᵐ (∀ i, α i)` over a finite index type
@@ -46,12 +47,32 @@ open MeasureTheory
 
 namespace ProbabilityTheory
 
-variable {Ω ι α β : Type*} [MeasurableSpace Ω] [MeasurableSpace α] [MeasurableSpace β]
-  {P : Measure Ω}
+variable {Ω ι : Type*} {α β : ι → Type*} [MeasurableSpace Ω] [∀ i, MeasurableSpace (α i)]
+  [∀ i, MeasurableSpace (β i)] {P : Measure Ω}
+
+/-- A finite product of binary products of measures rearranges into the binary product of the two
+finite products. -/
+private theorem map_pi_prod [Fintype ι] (μ : ∀ i, Measure (α i)) (ν : ∀ i, Measure (β i))
+    [∀ i, SigmaFinite (μ i)] [∀ i, SigmaFinite (ν i)] :
+    (Measure.pi fun i ↦ (μ i).prod (ν i)).map (fun x ↦ (fun i ↦ (x i).1, fun i ↦ (x i).2)) =
+      (Measure.pi μ).prod (Measure.pi ν) := by
+  have hμ := Measure.FiniteSpanningSetsIn.pi fun i ↦ (μ i).toFiniteSpanningSetsIn
+  have hν := Measure.FiniteSpanningSetsIn.pi fun i ↦ (ν i).toFiniteSpanningSetsIn
+  refine (Measure.FiniteSpanningSetsIn.ext (generateFrom_eq_prod generateFrom_pi generateFrom_pi
+    hμ.isCountablySpanning hν.isCountablySpanning).symm (isPiSystem_pi.prod isPiSystem_pi)
+      (hμ.prod hν) ?_).symm
+  rintro _ ⟨_, ⟨s, hs, rfl⟩, _, ⟨t, ht, rfl⟩, rfl⟩
+  have hpre : (fun x : ∀ i, α i × β i ↦ (fun i ↦ (x i).1, fun i ↦ (x i).2)) ⁻¹'
+      (Set.univ.pi s ×ˢ Set.univ.pi t) = Set.univ.pi fun i ↦ s i ×ˢ t i := by
+    ext
+    simp [Set.mem_pi, forall_and]
+  rw [Measure.map_apply (by fun_prop) ((MeasurableSet.univ_pi fun i ↦ hs i trivial).prod
+    (MeasurableSet.univ_pi fun i ↦ ht i trivial)), hpre]
+  simp_rw [Measure.prod_prod, Measure.pi_pi, Measure.prod_prod, Finset.prod_mul_distrib]
 
 /-- The case of a finite family, where the laws of the two halves are finite products. -/
-private theorem iIndepFun.indepFun_pi_of_indepFun_of_finite [Finite ι] {X : ι → Ω → α}
-    {Y : ι → Ω → β} (hX : ∀ i, AEMeasurable (X i) P) (hY : ∀ i, AEMeasurable (Y i) P)
+private theorem iIndepFun.indepFun_pi_of_indepFun_of_finite [Finite ι] {X : ∀ i, Ω → α i}
+    {Y : ∀ i, Ω → β i} (hX : ∀ i, AEMeasurable (X i) P) (hY : ∀ i, AEMeasurable (Y i) P)
     (h : iIndepFun (fun i ω ↦ (X i ω, Y i ω)) P) (hXY : ∀ i, IndepFun (X i) (Y i) P) :
     IndepFun (fun ω i ↦ X i ω) (fun ω i ↦ Y i ω) P := by
   have := Fintype.ofFinite ι
@@ -65,15 +86,14 @@ private theorem iIndepFun.indepFun_pi_of_indepFun_of_finite [Finite ι] {X : ι 
   rw [indepFun_iff_map_prod_eq_prod_map_map (by fun_prop) (by fun_prop),
     (h.comp (fun _ ↦ Prod.fst) fun _ ↦ measurable_fst).map_fun_eq_pi_map hX,
     (h.comp (fun _ ↦ Prod.snd) fun _ ↦ measurable_snd).map_fun_eq_pi_map hY,
-    ← (measurePreserving_arrowProdEquivProdArrow α β ι _ _).map_eq, ← hpair,
-    AEMeasurable.map_map_of_aemeasurable (MeasurableEquiv.measurable _).aemeasurable
+    ← map_pi_prod, ← hpair, AEMeasurable.map_map_of_aemeasurable (by fun_prop)
       (AEMeasurable.of_eval hZ)]
-  -- `arrowProdEquivProdArrow` sends a family of pairs to its two coordinate families
   rfl
 
 /-- If the pairs `(X i, Y i)` form an independent family and `X i` is independent of `Y i` for
-every `i`, then the family `(X i)ᵢ` is independent of the family `(Y i)ᵢ`. -/
-theorem iIndepFun.indepFun_pi_of_indepFun {X : ι → Ω → α} {Y : ι → Ω → β}
+every `i`, then the family `(X i)ᵢ` is independent of the family `(Y i)ᵢ`. The spaces in which
+`X i` and `Y i` take their values may depend on `i`. -/
+theorem iIndepFun.indepFun_pi_of_indepFun {X : ∀ i, Ω → α i} {Y : ∀ i, Ω → β i}
     (hX : ∀ i, AEMeasurable (X i) P) (hY : ∀ i, AEMeasurable (Y i) P)
     (h : iIndepFun (fun i ω ↦ (X i ω, Y i ω)) P) (hXY : ∀ i, IndepFun (X i) (Y i) P) :
     IndepFun (fun ω i ↦ X i ω) (fun ω i ↦ Y i ω) P := by

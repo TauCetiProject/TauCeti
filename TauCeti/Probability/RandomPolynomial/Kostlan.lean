@@ -96,6 +96,11 @@ theorem kostlanWeight_eq_factorial_div {m d : ℕ} (j : MultiIndex m d) :
   rw [eq_div_iff (by positivity), kostlanWeight_def, mul_comm]
   exact_mod_cast h
 
+/-- The Kostlan weight of the constant monomial is `1`. -/
+@[simp]
+theorem kostlanWeight_zero {m d : ℕ} : kostlanWeight (0 : MultiIndex m d) = 1 := by
+  simp [kostlanWeight_eq_factorial_div, d.factorial_ne_zero]
+
 /-- **The multinomial theorem** with the Kostlan weights:
 `∑ⱼ wⱼ x₁ ^ j₁ ⋯ xₘ ^ jₘ = (1 + x₁ + ⋯ + xₘ)^d`. -/
 theorem sum_kostlanWeight_mul_prod_pow {m d : ℕ} (x : Fin m → ℝ) :
