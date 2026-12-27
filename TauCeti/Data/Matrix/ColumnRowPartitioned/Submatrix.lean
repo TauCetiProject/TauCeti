@@ -42,8 +42,7 @@ theorem snocCol_submatrix_castSucc_succAbove (Y : Matrix m (Fin (n + 1)) R) (v :
     (snocCol Y v).submatrix id j.castSucc.succAbove =
       snocCol (Y.submatrix id j.succAbove) v := by
   ext i k
-  cases k using Fin.lastCases with
-  | last => simp [Fin.succAbove_of_le_castSucc, Fin.le_last]
-  | cast k => simp [Fin.castSucc_succAbove_castSucc]
+  cases k using Fin.lastCases <;>
+    simp [Fin.succAbove_of_le_castSucc, Fin.le_last, Fin.castSucc_succAbove_castSucc]
 
 end Matrix

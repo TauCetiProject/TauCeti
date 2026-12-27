@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.MilnorK.Basic
 import Mathlib.Tactic.NoncommRing
 import TauCeti.Algebra.BigOperators.Group.List.OfFn
+import TauCeti.Data.Fin.Tuple.Basic
 
 /-!
 # The exchange identity for Milnor symbols
@@ -50,10 +51,9 @@ private theorem symbol_ofFn_removeNth_snoc {n : ℕ} (i : Fin n) (f : Fin n → 
       omitSymbol i f * ofUnit x := by
   have h : ofUnit ∘ i.castSucc.removeNth (Fin.snoc f x : Fin (n + 1) → Fˣ) =
       i.castSucc.removeNth
-        (Fin.snoc (fun k ↦ ofUnit (f k)) (ofUnit x) : Fin (n + 1) → MilnorK F) := by
-    funext k
-    rw [Function.comp_apply, Fin.removeNth_apply, Fin.removeNth_apply]
-    exact congrFun (Fin.comp_snoc ofUnit f x) _
+        (Fin.snoc (fun k ↦ ofUnit (f k)) (ofUnit x) : Fin (n + 1) → MilnorK F) :=
+    (Fin.removeNth_comp ofUnit i.castSucc _).symm.trans
+      (congrArg i.castSucc.removeNth (Fin.comp_snoc ofUnit f x))
   rw [symbol_def, List.map_ofFn, h, List.prod_ofFn_removeNth, ← Fin.snoc_update,
     List.prod_ofFn_snoc, omitSymbol]
 
@@ -70,8 +70,8 @@ private theorem omitSymbol_last {n : ℕ} (f : Fin (n + 1) → Fˣ) :
   congr 2
 
 /-- Let `f` be a tuple with last entry `b e` and let `s` be the symbol of its other entries, the
-`i`-th one omitted. For `d = x - y` and `e = y - x`, the symbol of `f` with its `i`-th entry omitted,
-multiplied by `{x}`, is `s {d} {y} - s {x} ({b} + {y})`. -/
+`i`-th one omitted. For `d = x - y` and `e = y - x`, the symbol of `f` with its `i`-th entry
+omitted, multiplied by `{x}`, is `s {d} {y} - s {x} ({b} + {y})`. -/
 private theorem omitSymbol_castSucc_mul_ofUnit {n : ℕ} (i : Fin n) (f : Fin (n + 1) → Fˣ)
     {b x y d e : Fˣ} (hf : f (Fin.last n) = b * e) (hd : (x : F) - y = d) (he : (y : F) - x = e) :
     omitSymbol i.castSucc f * ofUnit x =

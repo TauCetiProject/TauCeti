@@ -302,7 +302,9 @@ theorem chainComplexInclusion_f (h : ∀ p, F.carrier p ⊆ F'.carrier p) (p : �
 instance mono_chainComplexInclusion_f (h : ∀ p, F.carrier p ⊆ F'.carrier p) (p : ℕ) :
     Mono ((chainComplexInclusion k h).f p) := by
   have hinj : Function.Injective (inclusionHom k h p).hom.toLinearMap := by
-    rw [inclusionHom, MulActionHom.toRepRes_hom_toLinearMap]
+    have hcoe : ⇑(MonoidAlgebra.mapDomainLinearMap k k (Set.inclusion (h p))) =
+        MonoidAlgebra.mapDomain (Set.inclusion (h p)) := funext fun x ↦ by ext; simp
+    rw [inclusionHom, MulActionHom.toRepRes_hom_toLinearMap, hcoe]
     exact MonoidAlgebra.mapDomain_injective (Set.inclusion_injective (h p))
   have : Mono (inclusionHom k h p) := (Rep.mono_iff_injective _).2 hinj
   rw [chainComplexInclusion_f]

@@ -312,7 +312,9 @@ theorem exists_smul_standardGeneralPosition_eq
   rw [ColumnSystem.coe_smul, hA] at hv
   simp only [MonoidHom.id_apply, ← Matrix.mul_assoc, Units.inv_mul, Matrix.one_mul,
     snocCol_one_mem_generalPositionSystem_carrier_iff] at hv
-  exact ⟨g, fun i ↦ (hv i).unit, Subtype.ext hA.symm⟩
+  refine ⟨g, fun i ↦ (hv i).unit, Subtype.ext ?_⟩
+  simpa only [ColumnSystem.coe_smul, MonoidHom.id_apply, coe_standardGeneralPosition,
+    IsUnit.unit_spec] using hA.symm
 
 /-- The coordinates of the last vector of an `(n + 1)`-tuple of vectors of `Rⁿ` in general position,
 in the basis formed by the first `n`. They are units. -/
@@ -400,7 +402,8 @@ private theorem snocCol_snocCol_submatrix_castSucc_castSucc (v l : Fin n → R) 
 private theorem isUnit_submatrix_snocCol_one (a : Fin n → Rˣ) (i : Fin n) :
     IsUnit ((snocCol 1 fun r ↦ (a r : R)).submatrix id i.castSucc.succAbove) :=
   mem_unimodularFrames_iff_isUnit.1
-    ((standardGeneralPosition a).property (by simp) _ Fin.succAbove_right_injective)
+    (snocCol_one_mem_generalPositionSystem_carrier_iff.2 (fun r ↦ (a r).isUnit) (by simp) _
+      Fin.succAbove_right_injective)
 
 private theorem coe_removeNth_snoc {a l : Fin n → Rˣ} {u : Fin n → Fin n → Rˣ}
     (hu : ∀ i k, k ≠ i → (u i k : R) = l k - l i) (i : Fin n) :
@@ -463,7 +466,7 @@ theorem exists_mem_generalPositionSystem_generalPositionCoord_face_eq (a l : Fin
   cases i using Fin.lastCases with
   | last =>
     rw [Fin.succAbove_last, snocCol_submatrix_castSucc]
-    exact (standardGeneralPosition a).property
+    exact snocCol_one_mem_generalPositionSystem_carrier_iff.2 fun r ↦ (a r).isUnit
   | cast i =>
     cases i using Fin.lastCases with
     | last =>
