@@ -12,7 +12,7 @@ public import TauCeti.Probability.RandomWalk.Group.Basic
 import TauCeti.Examples.Probability.RandomWalk.Group.FundamentalInequality
 import TauCeti.GroupTheory.SpecificGroups.Cyclic.Basic
 import TauCeti.Probability.Distributions.Bernoulli.Basic
-import TauCeti.Probability.RandomWalk.Group.NearestNeighbour
+import TauCeti.Probability.RandomWalk.Group.NearestNeighbor
 
 /-!
 # Avez's lower bound and Kesten's criterion on the integers
@@ -22,8 +22,9 @@ bound `2 log (1 / ρ) ≤ h`
 (`MeasureTheory.Measure.two_mul_log_inv_walkSpectralRadius_le_avezEntropy`) is the equality `0 = 0`.
 
 Two further walks test the hypotheses of Kesten's criterion
-(`TauCeti.walkSpectralRadius_eq_iff_hasFoelnerSets`): for a symmetric step function whose support
-generates the group, `ρ` is the total mass exactly when the group has Følner sets.
+(`TauCeti.walkSpectralRadius_eq_iff_hasFoelnerSets`): for a nonnegative symmetric step function
+with finite total mass whose support generates the group, `ρ` is the total mass exactly when the
+group has Følner sets.
 
 * The walk that always steps to the right has `ρ = 0`, although its step generates `ℤ`, has total
   mass one, and `ℤ` has Følner sets. So the symmetry of the step function cannot be dropped.
@@ -49,7 +50,7 @@ theorem walkSpectralRadius_bernoulliMeasure_half :
     walkSpectralRadius (fun g ↦ (bernoulliMeasure (Multiplicative.ofAdd (1 : ℤ))
       (Multiplicative.ofAdd (-1)) half).real {g}) = 1 := by
   rw [← mul_one_div_cancel (two_ne_zero (α := ℝ)),
-    ← walkSpectralRadius_single_add_single_inv Int.not_isOfFinOrder_ofAdd_one one_half_pos.le]
+    ← walkSpectralRadius_single_add_single_inv (Multiplicative.ofAdd (1 : ℤ)) one_half_pos.le]
   congr 1 with g
   rw [Probability.measureReal_bernoulliMeasure_singleton, MonoidAlgebra.coeff_add,
     MonoidAlgebra.coeff_single, MonoidAlgebra.coeff_single, ofAdd_neg, coe_half, sub_half]
@@ -93,7 +94,6 @@ example :
 example :
     walkSpectralRadius ⇑(MonoidAlgebra.single (Multiplicative.ofAdd (1 : ℤ)) (1 : ℝ) +
       MonoidAlgebra.single (Multiplicative.ofAdd (1 : ℤ))⁻¹ (1 : ℝ)).coeff = 2 := by
-  rw [walkSpectralRadius_single_add_single_inv Int.not_isOfFinOrder_ofAdd_one zero_le_one,
-    mul_one]
+  rw [walkSpectralRadius_single_add_single_inv _ zero_le_one, mul_one]
 
 end TauCeti.Examples.RandomWalk
