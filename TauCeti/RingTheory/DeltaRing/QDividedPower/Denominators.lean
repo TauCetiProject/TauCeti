@@ -468,9 +468,8 @@ theorem exists_delta_inv_pow_smul_eq (hE : IsDeltaMap p (algebraMap D E)) (hq : 
     ∃ y, delta p (((p : ℚ) ^ a)⁻¹ • algebraMap D E ((q - 1) ^ n * x)) =
       ((p : ℚ) ^ (p * a + 1))⁻¹ • algebraMap D E ((q - 1) ^ n * y) := by
   have h : (q - 1) ^ n ∣ p ^ ((p - 1) * a) * frobenius p D ((q - 1) ^ n * x) -
-      ((q - 1) ^ n * x) ^ p := by
-    rw [map_mul, map_pow, frobenius_sub_one_of_delta_eq_zero hq, mul_pow (qInteger q p)]
-    exact dvd_sub (((dvd_mul_left _ _).mul_right _).mul_left _)
+      ((q - 1) ^ n * x) ^ p :=
+    dvd_sub ((sub_one_pow_dvd_frobenius_of_delta_eq_zero hq (dvd_mul_right _ _)).mul_left _)
       ((dvd_mul_right _ _).trans (dvd_pow_self _ hp.out.ne_zero))
   obtain ⟨y, hy⟩ := h
   exact ⟨y, by rw [hE.delta_inv_pow_smul_map, hy]⟩
