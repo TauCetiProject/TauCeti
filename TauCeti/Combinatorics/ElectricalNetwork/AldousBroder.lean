@@ -9,7 +9,6 @@ public import TauCeti.Combinatorics.ElectricalNetwork.FirstEntranceTree
 public import TauCeti.Combinatorics.ElectricalNetwork.UniformSpanningTree
 import Mathlib.MeasureTheory.Integral.Indicator
 import TauCeti.Combinatorics.ElectricalNetwork.RootedTreeChain
-import TauCeti.Probability.MarkovChain.MarkovProperty
 
 /-!
 # The Aldous–Broder theorem
@@ -20,8 +19,9 @@ These edges form a spanning tree, the first-entrance tree `TauCeti.firstEntrance
 The **Aldous–Broder theorem** says that this tree has the law of the weighted uniform spanning tree
 `TauCeti.ElectricalNetwork.ust`: each spanning tree `T` occurs with probability `w(T) / Z`, where
 `w(T) = ∏_{e ∈ T} c e` and `Z` is the sum of these weights. The law does not depend on where the
-walk starts. For unit conductances the walk is the simple random walk on the graph and the tree is
-uniform among the spanning trees.
+walk starts. For the network `SimpleGraph.unitNetwork G` of a graph `G`, with conductance `1` on the
+edges and no loops, the walk is the simple random walk on `G` and the tree is uniform among the
+spanning trees of `G`.
 
 ## The proof
 
@@ -35,7 +35,7 @@ at any vertex `x`: let the walk go from `x` to `y`, and move the root of a tree 
 
 Once `ω` has visited every vertex by time `n`, moving the root of any spanning tree back along `ω`
 gives the first-entrance tree of `ω`, whatever `T` was
-(`TauCeti.treeStepBack_eq_firstEntranceTree`). The walk visits every vertex almost surely, so in the
+(`Finset.treeStepBack_eq_firstEntranceTree`). The walk visits every vertex almost surely, so in the
 limit `n → ∞` the identity becomes `Z P_x(first-entrance tree = T') = w(T')`.
 
 This argument looks at the walk from a fixed time back to its start, as in coupling from the past.
@@ -45,6 +45,10 @@ chain of rooted trees.
 ## Main results
 
 * `TauCeti.ElectricalNetwork.map_firstEntranceTree`: the **Aldous–Broder theorem**.
+* `TauCeti.ElectricalNetwork.map_firstEntranceTree_ne_ust`: it fails on every network that is not
+  preconnected.
+* `SimpleGraph.markovChainLaw_firstEntranceTree_unitNetwork`: the first-entrance tree of the simple
+  random walk is uniform among the spanning trees.
 
 ## References
 
@@ -100,31 +104,28 @@ moving the root back along the walk from `y` gives a spanning tree `S`, and
 `treeStep S y x = T'`. -/
 private theorem markovChainLaw_treeStepBack_succ {T : Finset (Sym2 V)}
     (hT : T ∈ N.graph.spanningTrees) (T' : Finset (Sym2 V)) (n : ℕ) (x : V) :
-    markovChainLaw (Measure.dirac x) N.walk {ω | treeStepBack T (n + 1) ω = T'} =
+    markovChainLaw (Measure.dirac x) N.walk {ω | T.treeStepBack (n + 1) ω = T'} =
       ∑ y, N.walk x {y} * ∑ S ∈ N.graph.spanningTrees with treeStep S y x = T',
-        markovChainLaw (Measure.dirac y) N.walk {ω | treeStepBack T n ω = S} := by
-  have hmeas (S : Finset (Sym2 V)) : MeasurableSet {ω : ℕ → V | treeStepBack T n ω = S} :=
-    measurable_treeStepBack T n (measurableSet_singleton S)
-  set E : Set (ℕ → V) := {ω | treeStep (treeStepBack T n ω) (ω 0) x = T'}
+        markovChainLaw (Measure.dirac y) N.walk {ω | T.treeStepBack n ω = S} := by
+  set E : Set (ℕ → V) := {ω | treeStep (T.treeStepBack n ω) (ω 0) x = T'}
   have hE : MeasurableSet E :=
     ((measurable_of_countable fun q : Finset (Sym2 V) × V => treeStep q.1 q.2 x).comp
       ((measurable_treeStepBack T n).prodMk (measurable_pi_apply 0)))
       (measurableSet_singleton T')
   -- Almost surely the walk starts at `x`, and the event is about the walk seen from time `1`.
-  have h₁ : markovChainLaw (Measure.dirac x) N.walk {ω | treeStepBack T (n + 1) ω = T'} =
+  have h₁ : markovChainLaw (Measure.dirac x) N.walk {ω | T.treeStepBack (n + 1) ω = T'} =
       markovChainLaw (Measure.dirac x) N.walk ((shift V)^[1] ⁻¹' E) := by
     refine measure_congr ?_
     filter_upwards [markovChainLaw_dirac_ae_apply_zero N.walk x] with ω hω
-    have hshift : (shift V)^[1] ω = fun k => ω (k + 1) :=
-      funext fun k => shift_iterate_apply 1 k ω
-    rw [Set.mem_preimage, hshift, treeStepBack_succ, hω, Set.mem_ofPred_eq]
+    rw [Set.mem_preimage, shift_iterate_eq_reindex 1, treeStepBack_succ, hω, Set.mem_ofPred_eq]
   rw [h₁, markovChainLaw_dirac_preimage_shift_iterate N.walk 1 hE, pow_one, lintegral_fintype]
   refine sum_congr rfl fun y _ => ?_
   rw [mul_comm]
   congr 1
   -- For the walk from `y`, split the event by the spanning tree reached.
-  rw [← measure_biUnion_finset (fun S _ S' _ h => Set.disjoint_left.2 fun ω h₁ h₂ =>
-    h (Set.mem_ofPred_eq.mp h₁ ▸ h₂)) fun S _ => hmeas S]
+  simp only [← Set.preimage_singleton]
+  rw [sum_measure_preimage_singleton _ fun S _ =>
+    measurable_treeStepBack T n (measurableSet_singleton S)]
   refine measure_congr ?_
   filter_upwards [markovChainLaw_dirac_ae_apply_zero N.walk y,
     N.walk.ae_forall_apply_singleton_ne_zero (Measure.dirac y)] with ω hω hstep
@@ -138,7 +139,7 @@ and move its root back along the walk from `x`, from time `n` to time `0`. Then 
 private theorem sum_mul_markovChainLaw_treeStepBack {T' : Finset (Sym2 V)}
     (hT' : T' ∈ N.graph.spanningTrees) (n : ℕ) (x : V) :
     ∑ T ∈ N.graph.spanningTrees, ENNReal.ofReal (∏ e ∈ T, N.edgeCond e) *
-        markovChainLaw (Measure.dirac x) N.walk {ω | treeStepBack T n ω = T'} =
+        markovChainLaw (Measure.dirac x) N.walk {ω | T.treeStepBack n ω = T'} =
       ENNReal.ofReal (∏ e ∈ T', N.edgeCond e) := by
   induction n generalizing T' x with
   | zero =>
@@ -155,14 +156,15 @@ private theorem sum_mul_markovChainLaw_treeStepBack {T' : Finset (Sym2 V)}
 /-- The law of the first-entrance tree of the walk from a vertex, multiplied out: the probability
 that it is the spanning tree `T'`, times the total weight of the spanning trees, is the weight of
 `T'`. -/
-private theorem sum_mul_markovChainLaw_firstEntranceTree (hN : N.graph.Preconnected)
-    {T' : Finset (Sym2 V)} (hT' : T' ∈ N.graph.spanningTrees) (x : V) :
+private theorem sum_mul_markovChainLaw_firstEntranceTree {T' : Finset (Sym2 V)}
+    (hT' : T' ∈ N.graph.spanningTrees) (x : V) :
     ENNReal.ofReal (∑ T ∈ N.graph.spanningTrees, ∏ e ∈ T, N.edgeCond e) *
         markovChainLaw (Measure.dirac x) N.walk {ω | firstEntranceTree ω = T'} =
       ENNReal.ofReal (∏ e ∈ T', N.edgeCond e) := by
-  -- Almost surely, `treeStepBack T n` is the first-entrance tree from the cover time on.
+  have hN : N.graph.Preconnected := (spanningTrees_nonempty_iff.1 ⟨_, hT'⟩).preconnected
+  -- Almost surely, `T.treeStepBack n` is the first-entrance tree from the cover time on.
   have hlim : ∀ T ∈ N.graph.spanningTrees, Tendsto
-      (fun n => markovChainLaw (Measure.dirac x) N.walk {ω | treeStepBack T n ω = T'}) atTop
+      (fun n => markovChainLaw (Measure.dirac x) N.walk {ω | T.treeStepBack n ω = T'}) atTop
       (𝓝 (markovChainLaw (Measure.dirac x) N.walk {ω | firstEntranceTree ω = T'})) := by
     intro T hT
     refine tendsto_measure_of_ae_tendsto_indicator_of_isFiniteMeasure _
@@ -198,16 +200,68 @@ theorem map_firstEntranceTree (hN : N.graph.Preconnected) (ν : Measure V)
     by_cases hT : T ∈ N.graph.spanningTrees
     · rw [N.ust_singleton_of_mem hT, ENNReal.ofReal_div_of_pos hZ, ENNReal.eq_div_iff
         (ENNReal.ofReal_pos.2 hZ).ne' ENNReal.ofReal_ne_top]
-      exact N.sum_mul_markovChainLaw_firstEntranceTree hN hT x
+      exact N.sum_mul_markovChainLaw_firstEntranceTree hT x
     · rw [N.ust_singleton_of_notMem hT]
       refine measure_mono_null (fun ω hω => ?_)
         (N.ae_firstEntranceTree_mem_spanningTrees hN (Measure.dirac x))
       exact fun h => hT (Set.mem_singleton_iff.1 hω ▸ h)
   -- The walk with initial law `ν` is the mixture over `ν` of the walks from the vertices.
-  ext s hs
-  rw [Measure.map_apply measurable_firstEntranceTree hs, Measure.markovChainLaw_eq_comp,
-    Measure.bind_apply (measurable_firstEntranceTree hs) (Kernel.aemeasurable _)]
-  simp only [Kernel.markovChainKernel_apply, ← Measure.map_apply measurable_firstEntranceTree hs,
-    hdirac, lintegral_const, measure_univ, mul_one]
+  rw [Measure.markovChainLaw_eq_comp,
+    Measure.map_bind (Kernel.aemeasurable _) measurable_firstEntranceTree.aemeasurable]
+  simp only [Kernel.markovChainKernel_apply, hdirac, Measure.bind_const, measure_univ, one_smul]
+
+omit [DecidableRel N.graph.Adj] in
+/-- On a preconnected network, the first-entrance tree of the walk is the edge set `T` with the
+probability that `T` has under the weighted uniform spanning tree. -/
+theorem markovChainLaw_firstEntranceTree_eq (hN : N.graph.Preconnected) (ν : Measure V)
+    [IsProbabilityMeasure ν] (T : Finset (Sym2 V)) :
+    markovChainLaw ν N.walk {ω | firstEntranceTree ω = T} = N.ust {T} := by
+  rw [← N.map_firstEntranceTree hN ν,
+    Measure.map_apply measurable_firstEntranceTree (measurableSet_singleton T),
+    Set.preimage_singleton]
+
+omit [DecidableRel N.graph.Adj] in
+/-- On a network that is not preconnected, the first-entrance tree of the walk does not have the law
+of the weighted uniform spanning tree: that is the zero measure, as there is no spanning tree. -/
+theorem map_firstEntranceTree_ne_ust (hN : ¬N.graph.Preconnected) (ν : Measure V)
+    [IsProbabilityMeasure ν] :
+    (markovChainLaw ν N.walk).map firstEntranceTree ≠ N.ust := by
+  rw [N.ust_eq_zero_of_not_connected fun h => hN h.preconnected]
+  exact IsProbabilityMeasure.ne_zero _
 
 end TauCeti.ElectricalNetwork
+
+namespace SimpleGraph
+
+variable {V : Type*} [Fintype V] [DecidableEq V] [MeasurableSpace V] [MeasurableSingletonClass V]
+  {G : SimpleGraph V} [DecidableRel G.Adj]
+
+/-- **The simple random walk draws a uniform spanning tree.** Each spanning tree of a graph is the
+first-entrance tree of the simple random walk with probability one over the number of spanning
+trees. -/
+theorem markovChainLaw_firstEntranceTree_unitNetwork {T : Finset (Sym2 V)}
+    (hT : T ∈ G.spanningTrees) (ν : Measure V) [IsProbabilityMeasure ν] :
+    markovChainLaw ν G.unitNetwork.walk {ω | TauCeti.firstEntranceTree ω = T} =
+      (G.numSpanningTrees : ℝ≥0∞)⁻¹ := by
+  classical
+  have hG : G.Preconnected := (spanningTrees_nonempty_iff.1 ⟨_, hT⟩).preconnected
+  have hS : G.unitNetwork.graph.spanningTrees = G.spanningTrees := by
+    ext; simp [subset_iff]
+  -- Every spanning tree has weight `1`, so the total weight is the number of spanning trees.
+  have hw : ∀ T ∈ G.spanningTrees, ∏ e ∈ T, G.unitNetwork.edgeCond e = 1 := by
+    refine fun T hT => prod_eq_one fun e he => ?_
+    have hadj := mem_edgeFinset.1 ((mem_spanningTrees.1 hT).1 he)
+    induction e using Sym2.ind with
+    | _ x y => simpa using hadj
+  have hZ : ∑ T ∈ G.unitNetwork.graph.spanningTrees, ∏ e ∈ T, G.unitNetwork.edgeCond e =
+      G.numSpanningTrees := by
+    simp [hS, sum_congr rfl hw, numSpanningTrees_def]
+  have hpos : (0 : ℝ) < G.numSpanningTrees := by
+    rw [numSpanningTrees_def]
+    exact_mod_cast card_pos.2 ⟨T, hT⟩
+  have hust : G.unitNetwork.ust {T} = ENNReal.ofReal (G.numSpanningTrees : ℝ)⁻¹ := by
+    rw [G.unitNetwork.ust_singleton_of_mem (hS ▸ hT), hZ, hw T hT, one_div]
+  rw [G.unitNetwork.markovChainLaw_firstEntranceTree_eq (by simpa using hG), hust,
+    ENNReal.ofReal_inv_of_pos hpos, ENNReal.ofReal_natCast]
+
+end SimpleGraph

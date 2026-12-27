@@ -354,7 +354,9 @@ omit [Fintype V] [DecidableEq V] in
 /-- Distinct vertices of an arborescence, other than the root, have distinct parent edges. -/
 private theorem IsArborescence.eq_of_mk_apply_eq (hp : IsArborescence r p) {u v : V} (hu : u ≠ r)
     (hv : v ≠ r) (h : s(u, p u) = s(v, p v)) : u = v := by
-  simpa using hp.parentEdgeEquiv.injective (a₁ := ⟨u, hu⟩) (a₂ := ⟨v, hv⟩) (Subtype.ext h)
+  have he : hp.parentEdgeEquiv ⟨u, hu⟩ = hp.parentEdgeEquiv ⟨v, hv⟩ :=
+    Subtype.ext (by simpa only [hp.parentEdgeEquiv_apply] using h)
+  exact congrArg Subtype.val (hp.parentEdgeEquiv.injective he)
 
 /-- In the tree of an arborescence, following parents from `p x` leads to the root without using the
 parent edge of `x`. -/
