@@ -126,16 +126,12 @@ theorem negativeBorelDividedF_smul_mem {μ : X} {m : M} (hm : m ∈ negativeBore
     (i : ι) (n : ℕ) :
     negativeBorelDividedF D R i n • m ∈ negativeBorelWeightSpace D R M (μ - n • D.root i) := by
   refine mem_negativeBorelWeightSpace_iff_toralBinomial.2 fun y c l => ?_
-  have h : negativeBorelToral D R (.inr (.inl (y, c, l))) * negativeBorelDividedF D R i n =
-      negativeBorelDividedF D R i n *
-        negativeBorelToral D R (.inr (.inl (y, c - n * D.pairing (D.root i) y, l))) :=
-    Subtype.ext (by simpa using specializedToralBinomial_mul_specializedDividedF D R y c l i n)
   have hpair : D.pairing (μ - n • D.root i) y + c =
       D.pairing μ y + (c - n * D.pairing (D.root i) y) := by
     simp
     ring
-  rw [← mul_smul, h, mul_smul, mem_jointWeightSpace.1 hm, smul_algebra_smul_comm,
-    specializedToralValue_inr_inl, hpair]
+  rw [← mul_smul, negativeBorelToral_mul_negativeBorelDividedF, mul_smul,
+    mem_jointWeightSpace.1 hm, smul_algebra_smul_comm, specializedToralValue_inr_inl, hpair]
 
 /-- Submodules of type-1 `B_R`-modules are type-1. -/
 theorem IsNegativeBorelTypeOne.of_injective {M' : Type*} [AddCommGroup M'] [Module R M']

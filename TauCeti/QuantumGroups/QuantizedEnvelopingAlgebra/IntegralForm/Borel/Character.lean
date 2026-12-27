@@ -372,10 +372,9 @@ private theorem apply_dividedF_eq_zero {χ : specializedNegativeBorel D k →ₐ
   let t (c : ℤ) : specializedNegativeBorel D k :=
     negativeBorelToral D k (.inr (.inl (D.coroot i, c, 2 * n)))
   have hrel : t (2 * n - N) * negativeBorelDividedF D k i n =
-      negativeBorelDividedF D k i n * t (-N) := Subtype.ext <| by
-    simp only [t, Subalgebra.coe_mul, coe_negativeBorelToral, coe_negativeBorelDividedF,
-      specializedToral_inr_inl, specializedToralBinomial_mul_specializedDividedF,
-      D.pairing_root_coroot_self, show (2 * n - N - n * 2 : ℤ) = -N by ring]
+      negativeBorelDividedF D k i n * t (-N) := by
+    rw [negativeBorelToral_mul_negativeBorelDividedF, D.pairing_root_coroot_self,
+      show (2 * n - N - n * 2 : ℤ) = -N by ring]
   have h1 : χ (t (2 * n - N)) = 1 := by
     rw [ht, show N + (2 * n - N) = ((2 * n : ℕ) : ℤ) by push_cast; ring,
       signedLaurentQuantumBinomial_natCast, laurentQuantumBinomial_self, map_one]

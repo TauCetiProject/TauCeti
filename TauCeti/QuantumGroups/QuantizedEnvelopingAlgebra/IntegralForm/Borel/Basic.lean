@@ -15,6 +15,8 @@ ring `k`, at any `q ∈ kˣ`. This file defines the subalgebra `B_k ⊆ U_k` gen
 powers `Fᵢ^(n)` and the toral generators `K_y`, `[K_y; c choose n]` and `[Kᵢ; 0 choose n]`.
 
 The generators of `B_k`, as elements of `B_k`, are `negativeBorelDividedF` and `negativeBorelToral`.
+The lemma `negativeBorelToral_mul_negativeBorelDividedF` is the commutation of `[K_y; c choose l]`
+with `Fᵢ^(n)` in `B_k`.
 
 ## Main definitions
 
@@ -103,6 +105,13 @@ theorem negativeBorelToral_inr_inl_zero (y : Y) (c : ℤ) :
 theorem negativeBorelToral_inr_inr_zero (i : ι) :
     negativeBorelToral D k (.inr (.inr (i, 0))) = 1 :=
   Subtype.ext (by simp)
+
+/-- `[K_y; c choose l] Fᵢ^(n) = Fᵢ^(n) [K_y; c - n⟨αᵢ, y⟩ choose l]` in `B_k`. -/
+theorem negativeBorelToral_mul_negativeBorelDividedF (y : Y) (c : ℤ) (l : ℕ) (i : ι) (n : ℕ) :
+    negativeBorelToral D k (.inr (.inl (y, c, l))) * negativeBorelDividedF D k i n =
+      negativeBorelDividedF D k i n *
+        negativeBorelToral D k (.inr (.inl (y, c - n * D.pairing (D.root i) y, l))) :=
+  Subtype.ext (by simpa using specializedToralBinomial_mul_specializedDividedF D k y c l i n)
 
 @[simp]
 theorem specializedK_mem_specializedNegativeBorel (y : Y) :

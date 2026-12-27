@@ -10,10 +10,9 @@ public import Mathlib.LinearAlgebra.Eigenspace.Basic
 public import Mathlib.Order.Filter.AtTopBot.Basic
 public import Mathlib.Order.Filter.Cofinite
 public import Mathlib.RingTheory.Finiteness.Defs
-import Mathlib.RingTheory.Finiteness.Basic
+import TauCeti.Algebra.Module.Submodule.Finite
 import TauCeti.Algebra.Module.Submodule.ISupRange
 import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Invariant
-import TauCeti.Order.CompactlyGenerated
 
 /-!
 # Weight modules with eventually vanishing sequences of operators
@@ -101,24 +100,7 @@ theorem _root_.LinearMap.map_mem_jointWeightSpace_iff {g : M →ₗ[A] M'} (hg :
 end JointWeightSpace
 
 variable {t : τ → A} {χ : X → τ → R} {e : σ → ℕ → A}
-  {M : Type*} [AddCommMonoid M] [Module R M] [Module A M]
-
-omit [Algebra R A] in
-/-- Let `M` be the sum of the images of maps `g i`, and let `u : α → A` be a family of elements. If
-every element of these images is killed by `u n` eventually along a filter, then so is every element
-of `M`. -/
-theorem eventually_smul_eq_zero_of_iSup_range_eq_top {κ α : Type*} {l : Filter α} {u : α → A}
-    {N : κ → Type*} [∀ i, AddCommMonoid (N i)] [∀ i, Module R (N i)] {g : ∀ i, N i →ₗ[R] M}
-    (hg : ⨆ i, LinearMap.range (g i) = ⊤) (h : ∀ i x, ∀ᶠ n in l, u n • g i x = 0) (m : M) :
-    ∀ᶠ n in l, u n • m = 0 := by
-  induction m using iSup_range_induction g hg with
-  | image i x => exact h i x
-  | zero => simp
-  | add x y hx hy =>
-    filter_upwards [hx, hy] with n hx hy
-    rw [smul_add, hx, hy, add_zero]
-
-variable [IsScalarTower R A M]
+  {M : Type*} [AddCommMonoid M] [Module R M] [Module A M] [IsScalarTower R A M]
   {M' : Type*} [AddCommMonoid M'] [Module R M'] [Module A M'] [IsScalarTower R A M']
 
 variable (t χ e M) in
@@ -253,8 +235,7 @@ theorem of_finite [Module.Finite R M]
   iSup_jointWeightSpace := h
   eventually_smul_eq_zero m j := by
     have hfin : {μ | jointWeightSpace t (χ μ) M ≠ ⊥}.Finite :=
-      (iSupIndep_jointWeightSpace t M hχ).finite_ne_bot_of_isCompactElement
-        (h ▸ (Submodule.fg_iff_compact _).1 Module.Finite.fg_top)
+      (iSupIndep_jointWeightSpace t M hχ).finite_ne_bot_of_fg (h ▸ Module.Finite.fg_top)
     refine eventually_smul_eq_zero_of_iSup_range_eq_top
       (g := fun μ => (jointWeightSpace t (χ μ) M).subtype)
       (by simpa only [Submodule.range_subtype] using h) (fun μ x => ?_) m
