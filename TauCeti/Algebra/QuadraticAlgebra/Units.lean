@@ -10,6 +10,7 @@ public import TauCeti.Algebra.QuadraticAlgebra.Basic
 import Mathlib.Tactic.NormNum
 import TauCeti.Algebra.QuadraticAlgebra.Discriminant
 import TauCeti.RingTheory.RootsOfUnity.Basic
+import TauCeti.RingTheory.RootsOfUnity.FourthAndSixth
 
 /-!
 # Units in quadratic algebras
@@ -18,8 +19,8 @@ import TauCeti.RingTheory.RootsOfUnity.Basic
 as a unit; `omegaUnit_coe_inv` computes its inverse as `star ω`.
 If `2 ≠ 0` in the base ring,
 `isPrimitiveRoot_omegaUnit_zero` and `isPrimitiveRoot_omegaUnit_one` give its orders
-at `b = 0` and `b = 1`, respectively, using the `IsPrimitiveRoot` API. The first uses
-`QuadraticAlgebra.neg_one_ne_one`: `-1 ≠ 1` in a quadratic algebra over such a ring.
+at `b = 0` and `b = 1`, respectively, using the `IsPrimitiveRoot` API. Also
+`QuadraticAlgebra.neg_one_ne_one`: `-1 ≠ 1` in a quadratic algebra over such a base.
 
 Over `ℤ`, the negative-discriminant unit classification gives
 `Units.exists_pow_omegaUnit_zero` and `Units.exists_pow_omegaUnit_one`: every unit of the
@@ -66,15 +67,8 @@ theorem omegaUnit_coe_inv (b : R) : (↑((omegaUnit b)⁻¹) : QuadraticAlgebra 
 /-- If `2 ≠ 0` in the base ring, the unit `ω` with `ω² = -1` has order four. -/
 theorem isPrimitiveRoot_omegaUnit_zero [NeZero (2 : R)] :
     IsPrimitiveRoot (omegaUnit (0 : R)) 4 := by
-  rw [← IsPrimitiveRoot.coe_units_iff, val_omegaUnit, IsPrimitiveRoot.iff_orderOf]
-  let w : QuadraticAlgebra R (-1) 0 := ω
-  have hsq : w ^ 2 = -1 := by simp [w, omega_pow_two_eq_add]
-  have hfour : w ^ 4 = 1 := by
-    calc
-      w ^ 4 = (w ^ 2) ^ 2 := pow_mul w 2 2
-      _ = 1 := by simp [hsq]
-  have hnot : ¬w ^ 2 = 1 := hsq ▸ neg_one_ne_one
-  exact orderOf_eq_prime_pow (p := 2) (n := 1) hnot hfour
+  rw [← IsPrimitiveRoot.coe_units_iff, val_omegaUnit]
+  exact isPrimitiveRoot_four_of_sq_eq_neg_one omega_sq_eq_neg_one_neg_one_zero
 
 /-- If `2 ≠ 0` in the base ring, the unit `ω` with `ω² = ω - 1` has order six. -/
 theorem isPrimitiveRoot_omegaUnit_one [NeZero (2 : R)] : IsPrimitiveRoot (omegaUnit (1 : R)) 6 := by
