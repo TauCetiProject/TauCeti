@@ -128,7 +128,6 @@ theorem Multiset.esymm_cons_zero {R : Type*} [CommSemiring R] (s : Multiset R) (
 
 /-- The positive-degree elementary symmetric functions of `n` zeros vanish:
 `e_{j+1}(0, …, 0) = 0`. -/
-@[simp]
 theorem Multiset.esymm_replicate_zero {R : Type*} [CommSemiring R] (n j : ℕ) :
     (Multiset.replicate n (0 : R)).esymm (j + 1) = 0 := by
   induction n with
@@ -158,7 +157,6 @@ theorem Multiset.esymm_eq_choose_count_one {R : Type*} [CommSemiring R] [Decidab
 
 /-- The elementary symmetric functions of `n` ones are the binomial coefficients:
 `eⱼ(1, …, 1) = (n choose j)`. -/
-@[simp]
 theorem Multiset.esymm_replicate_one {R : Type*} [CommSemiring R] (n j : ℕ) :
     (Multiset.replicate n (1 : R)).esymm j = n.choose j := by
   classical
@@ -207,6 +205,7 @@ theorem Multiset.esymm_map_mul {R : Type*} [CommSemiring R] (a : R) (s : Multise
 
 /-- The elementary symmetric functions of `n` copies of `a` are binomial multiples of powers of
 `a`: `eⱼ(a, …, a) = (n choose j) aʲ`. -/
+@[simp]
 theorem Multiset.esymm_replicate {R : Type*} [CommSemiring R] (n j : ℕ) (a : R) :
     (Multiset.replicate n a).esymm j = n.choose j * a ^ j := by
   rw [← mul_one a, ← Multiset.map_replicate (a * ·), Multiset.esymm_map_mul,
