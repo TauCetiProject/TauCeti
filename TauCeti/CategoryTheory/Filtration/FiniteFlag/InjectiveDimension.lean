@@ -47,6 +47,6 @@ theorem forall_hasInjectiveDimensionLT_iff_forall_of_hasFiniteFlag
     fun Y hY ↦ (hasProjectiveDimensionLT_op_iff Y.unop d).mpr (h Y.unop hY)
   apply (hasProjectiveDimensionLT_op_iff X d).mp
   exact (forall_hasProjectiveDimensionLT_iff_forall_of_hasFiniteFlag P.op d).mp hop
-    (op X) (hasFiniteFlag_abelian_op_iff.mpr hX)
+    (Opposite.op X) (hasFiniteFlag_abelian_op_iff.mpr hX)
 
 end TauCeti.ExactStructure
