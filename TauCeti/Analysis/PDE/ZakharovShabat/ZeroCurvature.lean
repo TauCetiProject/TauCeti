@@ -13,6 +13,7 @@ import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.Calculus.Deriv.Star
 import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
+import TauCeti.Analysis.PDE.Schrodinger.Semilinear.SechSoliton
 
 /-!
 # The zero-curvature form of the NLS and mKdV systems
@@ -126,11 +127,22 @@ the NLS and mKdV systems, for the values `q, r` of the potentials and the spectr
 def matrix (ζ q r : ℂ) : Matrix (Fin 2) (Fin 2) ℂ :=
   !![-I * ζ, q; r, I * ζ]
 
+/-- The defining formula `[[-iζ, q], [r, iζ]]` of the Zakharov–Shabat matrix. -/
+theorem matrix_def (ζ q r : ℂ) : matrix ζ q r = !![-I * ζ, q; r, I * ζ] :=
+  (rfl)
+
 /-- The time part `V = [[A, B], [C, -A]]` of the Lax pair of the NLS system at `x`, with
 `A = -2iζ² - iqr`, `B = 2ζq + iqₓ` and `C = 2ζr - irₓ`. -/
 def nlsMatrix (ζ : ℂ) (q r : 𝕜 → ℂ) (x : 𝕜) : Matrix (Fin 2) (Fin 2) ℂ :=
   !![-2 * I * ζ ^ 2 - I * q x * r x, 2 * ζ * q x + I * deriv q x;
     2 * ζ * r x - I * deriv r x, 2 * I * ζ ^ 2 + I * q x * r x]
+
+/-- The defining formula of the time part `V` of the Lax pair of the NLS system. -/
+theorem nlsMatrix_def (ζ : ℂ) (q r : 𝕜 → ℂ) (x : 𝕜) :
+    nlsMatrix ζ q r x =
+      !![-2 * I * ζ ^ 2 - I * q x * r x, 2 * ζ * q x + I * deriv q x;
+        2 * ζ * r x - I * deriv r x, 2 * I * ζ ^ 2 + I * q x * r x] :=
+  (rfl)
 
 /-- The time part `V = [[A, B], [C, -A]]` of the Lax pair of the mKdV system at `x`, with
 `A = -4iζ³ - 2iζqr + (qₓr - qrₓ)`, `B = 4ζ²q + 2iζqₓ - qₓₓ + 2q²r` and
@@ -141,11 +153,20 @@ def mkdvMatrix (ζ : ℂ) (q r : 𝕜 → ℂ) (x : 𝕜) : Matrix (Fin 2) (Fin 
     4 * ζ ^ 2 * r x - 2 * I * ζ * deriv r x - iteratedDeriv 2 r x + 2 * q x * r x ^ 2,
       4 * I * ζ ^ 3 + 2 * I * ζ * q x * r x - (deriv q x * r x - q x * deriv r x)]
 
+/-- The defining formula of the time part `V` of the Lax pair of the mKdV system. -/
+theorem mkdvMatrix_def (ζ : ℂ) (q r : 𝕜 → ℂ) (x : 𝕜) :
+    mkdvMatrix ζ q r x =
+      !![-4 * I * ζ ^ 3 - 2 * I * ζ * q x * r x + (deriv q x * r x - q x * deriv r x),
+          4 * ζ ^ 2 * q x + 2 * I * ζ * deriv q x - iteratedDeriv 2 q x + 2 * q x ^ 2 * r x;
+        4 * ζ ^ 2 * r x - 2 * I * ζ * deriv r x - iteratedDeriv 2 r x + 2 * q x * r x ^ 2,
+          4 * I * ζ ^ 3 + 2 * I * ζ * q x * r x - (deriv q x * r x - q x * deriv r x)] :=
+  (rfl)
+
 /-- The partial derivative in `t` of the Zakharov–Shabat matrix is `[[0, qₜ], [rₜ, 0]]`. -/
 theorem deriv_matrix_apply (ζ : ℂ) (q r : 𝕜 → 𝕜 → ℂ) (t x : 𝕜) (i j : Fin 2) :
     deriv (fun s ↦ matrix ζ (q s x) (r s x) i j) t =
       !![0, deriv (q · x) t; deriv (r · x) t, 0] i j := by
-  fin_cases i <;> fin_cases j <;> simp [matrix]
+  fin_cases i <;> fin_cases j <;> simp [matrix_def]
 
 /-- The **zero-curvature identity of the NLS system**: for the Zakharov–Shabat matrix `U` and the
 time part `V` of `TauCeti.ZakharovShabat.nlsMatrix`, `Uₜ - Vₓ + [U, V]` has diagonal entries `0`
@@ -165,11 +186,14 @@ theorem laxPairCurvature_nlsMatrix {q r : 𝕜 → 𝕜 → ℂ} {t x : 𝕜} (�
         I * deriv (q t) x * r t x + I * q t x * deriv (r t) x])]
   · ext i j
     fin_cases i <;> fin_cases j <;>
-      simp [matrix, nlsMatrix, Ring.lie_def, iteratedDeriv_succ] <;>
-      ring_nf <;> simp only [I_sq] <;> ring
+      simp [matrix_def, nlsMatrix_def, Ring.lie_def, iteratedDeriv_succ]
+    · ring
+    · linear_combination -2 * ζ * deriv (q t) x * I_sq
+    · linear_combination -2 * ζ * deriv (r t) x * I_sq
+    · ring
   · intro i j
     fin_cases i <;> fin_cases j <;>
-      simp only [nlsMatrix, of_apply, cons_val', empty_val', cons_val_fin_one]
+      simp only [nlsMatrix_def, of_apply, cons_val', empty_val', cons_val_fin_one]
     · exact (hqr.const_sub _).deriv
     · exact ((hq.hasDerivAt.const_mul _).add (hq₁.hasDerivAt.const_mul I)).deriv
     · exact ((hr.hasDerivAt.const_mul _).sub (hr₁.hasDerivAt.const_mul I)).deriv
@@ -206,11 +230,14 @@ theorem laxPairCurvature_mkdvMatrix {q r : 𝕜 → 𝕜 → ℂ} {t x : 𝕜} (
           (deriv (deriv (q t)) x * r t x - q t x * deriv (deriv (r t)) x)])]
   · ext i j
     fin_cases i <;> fin_cases j <;>
-      simp [matrix, mkdvMatrix, Ring.lie_def, iteratedDeriv_succ] <;>
-      ring_nf <;> simp only [I_sq] <;> ring
+      simp [matrix_def, mkdvMatrix_def, Ring.lie_def, iteratedDeriv_succ]
+    · ring
+    · linear_combination -4 * ζ ^ 2 * deriv (q t) x * I_sq
+    · linear_combination -4 * ζ ^ 2 * deriv (r t) x * I_sq
+    · ring
   · intro i j
     fin_cases i <;> fin_cases j <;>
-      simp only [mkdvMatrix, of_apply, cons_val', empty_val', cons_val_fin_one, Fin.zero_eta,
+      simp only [mkdvMatrix_def, of_apply, cons_val', empty_val', cons_val_fin_one, Fin.zero_eta,
         Fin.mk_one, cons_val_zero, cons_val_one]
     · exact hA.deriv.trans (by ring)
     · exact (((((hq.hasDerivAt.const_mul (4 * ζ ^ 2)).add
@@ -330,80 +357,21 @@ theorem laxPairCurvature_nlsMatrix_conj_eq_zero_iff {q : ℝ → ℝ → ℂ} {t
 
 /-! ### The sech soliton -/
 
-/-- A travelling wave `q = p(x - x₀ + 4ξt) e^{i(-2ξx + 4(η² - ξ²)t + φ₀)}` built from a real profile
-with `p'' = 4η²p - 2p³` solves the focusing cubic Schrödinger equation `iqₜ + qₓₓ = -2|q|²q`. -/
-private theorem focusing_nls_of_travelling_wave {p p' : ℝ → ℝ} {η ξ x₀ φ₀ : ℝ}
-    (hp : ∀ y, HasDerivAt p (p' y) y)
-    (hp' : ∀ y, HasDerivAt p' (4 * η ^ 2 * p y - 2 * p y ^ 3) y) {q : ℝ → ℝ → ℂ}
-    (hq : ∀ t x, q t x =
-      p (x - x₀ + 4 * ξ * t) * cexp ((-2 * ξ * x + 4 * (η ^ 2 - ξ ^ 2) * t + φ₀ : ℝ) * I))
-    (t x : ℝ) :
-    DifferentiableAt ℝ (q t) x ∧ DifferentiableAt ℝ (deriv (q t)) x ∧
-      I * deriv (q · x) t + iteratedDeriv 2 (q t) x = 2 * (-1 : ℝ) * ‖q t x‖ ^ 2 * q t x := by
-  -- The derivatives in `x` at time `t`.
-  have hE (x : ℝ) := ((((hasDerivAt_id' x).const_mul (-2 * ξ)).add_const
-    (4 * (η ^ 2 - ξ ^ 2) * t)).add_const φ₀).ofReal_comp.mul_const I |>.cexp
-  have hy (x : ℝ) := ((hasDerivAt_id' x).sub_const x₀).add_const (4 * ξ * t)
-  have hqx (x : ℝ) := ((hp _).comp x (hy x)).ofReal_comp.mul (hE x)
-  have hqt : q t = fun x ↦
-      p (x - x₀ + 4 * ξ * t) * cexp ((-2 * ξ * x + 4 * (η ^ 2 - ξ ^ 2) * t + φ₀ : ℝ) * I) :=
-    funext (hq t)
-  have hdq : deriv (q t) = fun x ↦ p' (x - x₀ + 4 * ξ * t) *
-      cexp ((-2 * ξ * x + 4 * (η ^ 2 - ξ ^ 2) * t + φ₀ : ℝ) * I) +
-      p (x - x₀ + 4 * ξ * t) * (cexp ((-2 * ξ * x + 4 * (η ^ 2 - ξ ^ 2) * t + φ₀ : ℝ) * I) *
-        ((-2 * ξ : ℝ) * I)) := by
-    rw [hqt]
-    exact funext fun x ↦ (hqx x).deriv.trans (by simp)
-  have hqxx := (((hp' _).comp x (hy x)).ofReal_comp.mul (hE x)).add
-    (((hp _).comp x (hy x)).ofReal_comp.mul ((hE x).mul_const ((-2 * ξ : ℝ) * I)))
-  -- The derivative in `t` at `x`.
-  have hqs := ((hp _).comp t (((hasDerivAt_id' t).const_mul (4 * ξ)).const_add
-    (x - x₀))).ofReal_comp.mul (((((hasDerivAt_id' t).const_mul (4 * (η ^ 2 - ξ ^ 2))).const_add
-      (-2 * ξ * x)).add_const φ₀).ofReal_comp.mul_const I |>.cexp)
-  simp only [Function.comp_def, Pi.mul_def, Pi.add_def] at hqs hqxx
-  refine ⟨hqt ▸ (hqx x).differentiableAt, hdq ▸ hqxx.differentiableAt, ?_⟩
-  have hqs' : (fun s ↦ q s x) = fun s ↦ p (x - x₀ + 4 * ξ * s) *
-      cexp ((-2 * ξ * x + 4 * (η ^ 2 - ξ ^ 2) * s + φ₀ : ℝ) * I) := funext fun s ↦ hq s x
-  rw [hqs', hqs.deriv, iteratedDeriv_succ, iteratedDeriv_one, hdq, hqxx.deriv, hq,
-    norm_mul, Complex.norm_exp_ofReal_mul_I, Complex.norm_real, Real.norm_eq_abs]
-  generalize cexp ((-2 * ξ * x + 4 * (η ^ 2 - ξ ^ 2) * t + φ₀ : ℝ) * I) = E
-  generalize p (x - x₀ + 4 * ξ * t) = P
-  simp only [mul_one, ← ofReal_pow, sq_abs]
-  push_cast
-  linear_combination 4 * η ^ 2 * P * E * I_sq
-
 /-- The **sech soliton** `q = 2η sech(2η(x - x₀ + 4ξt)) e^{i(-2ξx + 4(η² - ξ²)t + φ₀)}` of the
 focusing cubic Schrödinger equation `iqₜ + qₓₓ + 2|q|²q = 0` gives a zero-curvature pair: for the
 potentials `q` and `-conj q`, the curvature of the Lax pair of `TauCeti.ZakharovShabat.nlsMatrix`
-vanishes at every `(t, x)` and for every `ζ`. -/
+vanishes at every `(t, x)` and for every `ζ`. The equation itself is
+`TauCeti.NLS.focusing_of_sechSoliton`. -/
 theorem laxPairCurvature_nlsMatrix_sech_eq_zero (η ξ x₀ φ₀ : ℝ) {q : ℝ → ℝ → ℂ}
     (hq : ∀ t x, q t x = (2 * η / Real.cosh (2 * η * (x - x₀ + 4 * ξ * t)) : ℝ) *
       cexp ((-2 * ξ * x + 4 * (η ^ 2 - ξ ^ 2) * t + φ₀ : ℝ) * I)) (ζ : ℂ) (t x : ℝ) :
     laxPairCurvature (fun t x ↦ matrix ζ (q t x) (-conj (q t x)))
       (fun t ↦ nlsMatrix ζ (q t) (fun x ↦ -conj (q t x))) t x = 0 := by
-  -- The profile `p(y) = 2η sech(2ηy)` satisfies `p'' = 4η²p - 2p³`.
-  have hp (y : ℝ) : HasDerivAt (fun y ↦ 2 * η / Real.cosh (2 * η * y))
-      (-(4 * η ^ 2 * Real.sinh (2 * η * y) / Real.cosh (2 * η * y) ^ 2)) y :=
-    ((hasDerivAt_const y (2 * η)).div ((hasDerivAt_id' y).const_mul (2 * η)).cosh
-      (Real.cosh_pos _).ne').congr_deriv (by field_simp; ring)
-  have hp' (y : ℝ) : HasDerivAt (fun y ↦ -(4 * η ^ 2 * Real.sinh (2 * η * y) /
-      Real.cosh (2 * η * y) ^ 2))
-      (4 * η ^ 2 * (2 * η / Real.cosh (2 * η * y)) -
-        2 * (2 * η / Real.cosh (2 * η * y)) ^ 3) y := by
-    have hc := (Real.cosh_pos (2 * η * y)).ne'
-    have hcs := Real.cosh_sq_sub_sinh_sq (2 * η * y)
-    have h := (hasDerivAt_id' y).const_mul (2 * η)
-    refine (((h.sinh.const_mul (4 * η ^ 2)).div (h.cosh.pow 2)
-      (pow_ne_zero 2 hc)).neg).congr_deriv ?_
-    simp only [Pi.pow_apply]
-    generalize Real.cosh (2 * η * y) = c at hc hcs ⊢
-    generalize Real.sinh (2 * η * y) = s at hcs ⊢
-    field_simp
-    norm_num
-    linear_combination (-8 * η ^ 3 * c) * hcs
-  obtain ⟨h₀, h₁, h⟩ := focusing_nls_of_travelling_wave hp hp' hq t x
+  have h := NLS.focusing_of_sechSoliton hq t x
   simpa only [ofReal_neg, ofReal_one, neg_one_mul] using
-    (laxPairCurvature_nlsMatrix_conj_eq_zero_iff (-1) ζ h₀ h₁).2 h
+    (laxPairCurvature_nlsMatrix_conj_eq_zero_iff (-1) ζ
+      (NLS.differentiableAt_of_sechSoliton hq t x)
+      (NLS.differentiableAt_deriv_of_sechSoliton hq t x)).2 (by push_cast; linear_combination h)
 
 end ZakharovShabat
 
