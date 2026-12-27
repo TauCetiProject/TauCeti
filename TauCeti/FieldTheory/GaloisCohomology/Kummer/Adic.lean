@@ -164,8 +164,8 @@ theorem exists_continuousMonoidHom_padicInt_eq_one_iff [Fact ℓ.Prime]
   change c g = 1 ↔ _
   rw [Z1EquivOfSmulEqSelf_apply, ofAdd_eq_one, TateModule.ext_iff]
   refine forall_congr' fun n ↦ ?_
-  rw [Subtype.ext_iff, coe_proj_tateKummerCocycle, map_zero, AddSubgroup.coe_zero, sub_eq_zero,
-    ← Additive.toMul.injective.eq_iff, Units.ext_iff, AlgEquiv.coe_toMul_smul]
+  simp only [Subtype.ext_iff, coe_proj_tateKummerCocycle, map_zero, ZeroMemClass.coe_zero,
+    sub_eq_zero, Additive.ext_iff, Units.ext_iff, AlgEquiv.coe_toMul_smul]
 
 end TauCeti
 

@@ -27,6 +27,8 @@ fixed field of inertia is the maximal unramified extension of `K`.
 
 * `ValuationSubring.exists_isRoot_comap_fixedField_of_le_inertiaGroup`: Hensel's lemma over the
   fixed field, for approximate roots in `B`.
+* `ValuationSubring.henselianLocalRing_comap_fixedField_of_le_inertiaGroup`: the valuation ring of
+  the fixed field is henselian, if `B` is.
 * `ValuationSubring.isStrictlyHenselianLocalRing_comap_fixedField_of_le_inertiaGroup`: the valuation
   ring of the fixed field is strictly henselian.
 
@@ -85,6 +87,23 @@ theorem exists_isRoot_comap_fixedField_of_le_inertiaGroup [HenselianLocalRing B]
   rw [map_zero, ← eval_map_apply]
   exact hb
 
+/-- **The fixed field of inertia is henselian.** Let `B` be a henselian valuation subring of `L`,
+and `H` a subgroup of the inertia group of `B` in `Gal(L/K)`. Then the pullback of `B` to the fixed
+field of `H` is henselian. The pullback of `B` to `K` need not be henselian. -/
+theorem henselianLocalRing_comap_fixedField_of_le_inertiaGroup [HenselianLocalRing B]
+    {H : Subgroup (L ≃ₐ[K] L)} (hH : H ≤ B.inertiaGroup (L ≃ₐ[K] L)) :
+    HenselianLocalRing (B.comap (algebraMap (fixedField H) L)) where
+  is_henselian p _ a₀ h₀ h₁ := by
+    let f := (algebraMap (fixedField H) L).restrict (B.comap (algebraMap (fixedField H) L)) B
+      fun _ hx ↦ hx
+    have : IsLocalHom f := isLocalHom_restrict B _ rfl
+    obtain ⟨a, ha, haa₀⟩ := exists_isRoot_comap_fixedField_of_le_inertiaGroup hH (p := p)
+      (b₀ := f a₀) (by rw [eval₂_hom]; exact map_nonunit f _ h₀)
+      (by rw [eval₂_hom]; exact h₁.map f)
+    refine ⟨a, ha, ?_⟩
+    rw [← map_sub] at haa₀
+    exact (map_mem_nonunits_iff f _).1 haa₀
+
 /-- **The fixed field of inertia is strictly henselian.** Let `B` be a strictly henselian valuation
 subring of `L`, for instance any valuation subring of a separably closed field, and `H` a subgroup
 of the inertia group of `B` in `Gal(L/K)`. Then the pullback of `B` to the fixed field of `H` is
@@ -95,14 +114,8 @@ theorem isStrictlyHenselianLocalRing_comap_fixedField_of_le_inertiaGroup
     IsStrictlyHenselianLocalRing (B.comap (algebraMap (fixedField H) L)) := by
   let C := B.comap (algebraMap (fixedField H) L)
   let f : C →+* B := (algebraMap (fixedField H) L).restrict C B fun _ hx ↦ hx
-  have hfl : IsLocalHom f := isLocalHom_restrict B _ rfl
-  have hC : HenselianLocalRing C := ⟨fun p _ a₀ h₀ h₁ ↦ by
-    obtain ⟨a, ha, haa₀⟩ := exists_isRoot_comap_fixedField_of_le_inertiaGroup hH (p := p)
-      (b₀ := f a₀) (by rw [eval₂_hom]; exact map_nonunit f _ h₀)
-      (by rw [eval₂_hom]; exact h₁.map f)
-    refine ⟨a, ha, ?_⟩
-    rw [← map_sub] at haa₀
-    exact (map_mem_nonunits_iff f _).1 haa₀⟩
+  have : IsLocalHom f := isLocalHom_restrict B _ rfl
+  have := henselianLocalRing_comap_fixedField_of_le_inertiaGroup hH
   have := IsStrictlyHenselianLocalRing.isSepClosed_residueField (S := B)
   suffices IsSepClosed (ResidueField C) from .of_isSepClosed
   refine .of_exists_root _ fun q hq hirr hsep ↦ ?_

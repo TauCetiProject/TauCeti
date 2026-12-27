@@ -10,15 +10,16 @@ public import TauCeti.RepresentationTheory.Homological.ContCohomology.Cohomologi
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.LowDegree
 public import TauCeti.RingTheory.Henselian.Strict
 public import TauCeti.RingTheory.Valuation.Ramification.DecompositionGroup.Basic
+import Mathlib.RingTheory.Valuation.Discrete.IsDiscreteValuationRing
 import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Extension
 import TauCeti.FieldTheory.GaloisCohomology.Kummer.Adic
 import TauCeti.FieldTheory.GaloisCohomology.Kummer.CohomologicalDimension
 import TauCeti.RepresentationTheory.Homological.ContCohomology.CohomologicalDimension.ContinuousMulEquiv
 import TauCeti.RepresentationTheory.Homological.ContCohomology.CohomologicalDimension.Torsion
 import TauCeti.RepresentationTheory.Homological.ContCohomology.CohomologyComparison
-import TauCeti.RingTheory.DiscreteValuationRing.Valuation
 import TauCeti.RingTheory.Henselian.IntegrallyClosed
 import TauCeti.RingTheory.RootsOfUnity.Basic
+import TauCeti.RingTheory.Valuation.Discrete.Basic
 import TauCeti.RingTheory.Valuation.Ramification.DecompositionGroup.StrictHenselian
 import TauCeti.RingTheory.Valuation.Ramification.DecompositionGroup.Topology
 import TauCeti.RingTheory.Valuation.StrictlyHenselian
@@ -134,7 +135,8 @@ theorem cohomologicalDimensionAt_inertiaGroup_le_one_of_isDiscreteValuationRing
     [IsDiscreteValuationRing (B.comap (algebraMap K (SeparableClosure K)))]
     (hℓ : IsUnit (ℓ : B)) :
     cohomologicalDimensionAt.{u} ℓ (B.inertiaGroup (AbsoluteGaloisGroup K)) ≤ 1 := by
-  obtain ⟨ϖ, hϖ⟩ := (B.comap (algebraMap K (SeparableClosure K))).exists_forall_valuation_eq_zpow
+  obtain ⟨ϖ, hϖ⟩ := Valuation.IsRankOneDiscrete.exists_forall_eq_zpow
+    (B.comap (algebraMap K (SeparableClosure K))).valuation
   exact B.cohomologicalDimensionAt_inertiaGroup_le_one hℓ ϖ
     fun x hx ↦ ⟨1, one_ne_zero, by simpa using hϖ x hx⟩
 
@@ -182,7 +184,8 @@ theorem subsingleton_H2_inertiaGroup (B : ValuationSubring (SeparableClosure K))
     Subsingleton (H2 (B.inertiaGroup (AbsoluteGaloisGroup K)) M) := by
   have : LocallyCompactSpace (B.inertiaGroup (AbsoluteGaloisGroup K)) :=
     B.isClosed_inertiaGroup_algEquiv.isClosedEmbedding_subtypeVal.locallyCompactSpace
-  obtain ⟨ϖ, hϖ⟩ := (B.comap (algebraMap K (SeparableClosure K))).exists_forall_valuation_eq_zpow
+  obtain ⟨ϖ, hϖ⟩ := Valuation.IsRankOneDiscrete.exists_forall_eq_zpow
+    (B.comap (algebraMap K (SeparableClosure K))).valuation
   have := B.subsingleton_continuousCohomology_inertiaGroup ϖ
     (fun x hx ↦ ⟨1, one_ne_zero, by simpa using hϖ x hx⟩) hM one_lt_two
   exact (explicitH2AddEquivContinuousCohomology _ M).toEquiv.subsingleton
