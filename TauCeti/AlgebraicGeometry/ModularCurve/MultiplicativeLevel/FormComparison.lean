@@ -75,11 +75,6 @@ noncomputable section
 
 variable {K : Type u} [CommRing K] {N : ℕ} [NeZero N] {k : ℕ}
 
-/-- The elliptic curve of an equation over a `K`-algebra, as an object of `Ell/K`. -/
-local notation "ell(" W ")" => (EllObj.mk (Spec (CommRingCat.of _))
-  (Spec.map (CommRingCat.ofHom (algebraMap K _))) (WeierstrassCurve.toEllipticCurveGeom W) :
-    EllObj (Spec (CommRingCat.of K)))
-
 namespace MuMarkedWeierstrassCurve
 
 section Level
@@ -90,14 +85,15 @@ variable (K) in
 /-- The multiplicative level structure on the elliptic curve of a marked equation given by its
 marking. -/
 def level (X : MuMarkedWeierstrassCurve A N) :
-    (multiplicativeLevel (Spec (.of K)) N).obj (op ell(X.curve)) :=
-  (multiplicativeLevelEquiv ell(X.curve)).symm ⟨X.marking, X.isMonHom, X.isClosedImmersion⟩
+    (multiplicativeLevel (Spec (.of K)) N).obj (op (X.curve.toEllObjOver K)) :=
+  (multiplicativeLevelEquiv (X.curve.toEllObjOver K)).symm
+    ⟨X.marking, X.isMonHom, X.isClosedImmersion⟩
 
 /-- The marked equation given by an equation `W` and a multiplicative level structure on its
 elliptic curve. -/
 @[expose, simps curve marking]
 def ofLevel (W : WeierstrassCurve A) [W.IsElliptic]
-    (α : (multiplicativeLevel (Spec (.of K)) N).obj (op ell(W))) :
+    (α : (multiplicativeLevel (Spec (.of K)) N).obj (op (W.toEllObjOver K))) :
     MuMarkedWeierstrassCurve A N where
   curve := W
   marking := (multiplicativeLevelEquiv _ α).val
@@ -107,7 +103,7 @@ def ofLevel (W : WeierstrassCurve A) [W.IsElliptic]
 /-- The marking recovered from the level structure of a marked equation. -/
 @[simp]
 theorem multiplicativeLevelEquiv_level (X : MuMarkedWeierstrassCurve A N) :
-    (multiplicativeLevelEquiv ell(X.curve) (X.level K)).val = X.marking := by
+    (multiplicativeLevelEquiv (X.curve.toEllObjOver K) (X.level K)).val = X.marking := by
   simp [level]
 
 /-- A marked equation is recovered from its level structure. -/
@@ -118,8 +114,9 @@ theorem ofLevel_level (X : MuMarkedWeierstrassCurve A N) : ofLevel X.curve (X.le
 /-- A level structure is recovered from its marked equation. -/
 @[simp]
 theorem level_ofLevel (W : WeierstrassCurve A) [W.IsElliptic]
-    (α : (multiplicativeLevel (Spec (.of K)) N).obj (op ell(W))) : (ofLevel W α).level K = α :=
-  (multiplicativeLevelEquiv ell(W)).symm_apply_apply α
+    (α : (multiplicativeLevel (Spec (.of K)) N).obj (op (W.toEllObjOver K))) :
+    (ofLevel W α).level K = α :=
+  (multiplicativeLevelEquiv (W.toEllObjOver K)).symm_apply_apply α
 
 /-- A level structure on the curve of `W` is determined by its marked equation. -/
 theorem ofLevel_injective (W : WeierstrassCurve A) [W.IsElliptic] :
@@ -133,7 +130,7 @@ change of `(W, α)` along `φ`, followed by `C`. -/
 theorem ofLevel_map {A' : Type u} [CommRing A'] [Algebra K A'] {W : WeierstrassCurve A}
     [W.IsElliptic] {V : WeierstrassCurve A'} [V.IsElliptic] {φ : A →ₐ[K] A'}
     {C : VariableChange A'} (hC : C • W.map (φ : A →+* A') = V)
-    (α : (multiplicativeLevel (Spec (.of K)) N).obj (op ell(W))) :
+    (α : (multiplicativeLevel (Spec (.of K)) N).obj (op (W.toEllObjOver K))) :
     ofLevel V ((multiplicativeLevel (Spec (.of K)) N).map (equationArrow (φ : A →+* A') C hC
       (Spec.map_algHom_comp_map_algebraMap φ)).op α) = C • (ofLevel W α).map φ := by
   let f := equationArrow (φ : A →+* A') C hC (Spec.map_algHom_comp_map_algebraMap φ)
@@ -146,7 +143,7 @@ theorem ofLevel_map {A' : Type u} [CommRing A'] [Algebra K A'] {W : WeierstrassC
 /-- The diamond operators on level structures and on marked equations agree. -/
 @[simp]
 theorem ofLevel_multiplicativeLevelDiamondHom_app (W : WeierstrassCurve A) [W.IsElliptic]
-    (d : (ZMod N)ˣ) (α : (multiplicativeLevel (Spec (.of K)) N).obj (op ell(W))) :
+    (d : (ZMod N)ˣ) (α : (multiplicativeLevel (Spec (.of K)) N).obj (op (W.toEllObjOver K))) :
     ofLevel W ((multiplicativeLevelDiamondHom d).app _ α) = d • ofLevel W α :=
   ext_eqToHom rfl ((Category.comp_id _).trans
     (multiplicativeLevelEquiv_multiplicativeLevelDiamondHom_app d _ α))
@@ -167,19 +164,16 @@ namespace AlgebraicGeometry.ModuliProblem.weaklyHolomorphicForms
 
 open MuMarkedWeierstrassCurve
 
-/-- The coefficient of a form `F` at the pullback of a level structure along an arrow between
-equations. -/
-private theorem symm_apply_map_equationArrow
-    (F : (multiplicativeLevel (Spec (.of K)) N).weaklyHolomorphicForms k)
-    {A A' : Type u} [CommRing A] [Algebra K A] [CommRing A'] [Algebra K A'] {W : WeierstrassCurve A}
-    [W.IsElliptic] {V : WeierstrassCurve A'} [V.IsElliptic] {φ : A →ₐ[K] A'}
-    {C : VariableChange A'} (hC : C • W.map (φ : A →+* A') = V)
-    (α : (multiplicativeLevel (Spec (.of K)) N).obj (op ell(W))) :
-    (differentialPowerEquiv (R := K) V k).symm (F ell(V) ((multiplicativeLevel (Spec (.of K)) N).map
-      (equationArrow (φ : A →+* A') C hC (Spec.map_algHom_comp_map_algebraMap φ)).op α)) =
-        ↑(C.u ^ (-(k : ℤ))) * φ ((differentialPowerEquiv (R := K) W k).symm (F ell(W) α)) := by
-  rw [LinearEquiv.symm_apply_eq, ← pullbackDifferentialPower_equationArrow hC,
-    LinearEquiv.apply_symm_apply, apply_map]
+/-- The coefficient of `F(W, α)` with respect to `ω_W^{⊗k}`, as an element of `A`, is Katz's
+coefficient of `F` relative to the invariant differential `ω_W`. -/
+theorem differentialPowerEquiv_symm_apply_eq_coefficient {P : ModuliProblem (Spec (.of K))}
+    (F : P.weaklyHolomorphicForms k) {A : Type u} [CommRing A] [Algebra K A]
+    (W : WeierstrassCurve A) [W.IsElliptic] (α : P.obj (op (W.toEllObjOver K))) :
+    (W.differentialPowerEquiv K k).symm (F (W.toEllObjOver K) α) =
+      (Scheme.ΓSpecIso (.of A)).hom
+        (coefficient F α W.nonvanishingLocus_invariantDifferential) := by
+  rw [LinearEquiv.symm_apply_eq, differentialPowerEquiv_apply, Iso.hom_inv_id_apply,
+    coefficient_smul_tensorPowSection]
 
 /-- The coefficient of a form `F` at a marked equation `C • X.map φ` is `u⁻ᵏ` times the image of its
 coefficient at `X`. -/
@@ -188,14 +182,14 @@ private theorem symm_apply_smul_map
     {A A' : Type u} [CommRing A] [Algebra K A] [CommRing A'] [Algebra K A']
     (X : MuMarkedWeierstrassCurve A N) (φ : A →ₐ[K] A') (C : VariableChange A')
     {Y : MuMarkedWeierstrassCurve A' N} (hY : C • X.map (φ : A →+* A') = Y) :
-    (differentialPowerEquiv (R := K) Y.curve k).symm (F ell(Y.curve) (Y.level K)) =
+    (Y.curve.differentialPowerEquiv K k).symm (F (Y.curve.toEllObjOver K) (Y.level K)) =
       ↑(C.u ^ (-(k : ℤ))) *
-        φ ((differentialPowerEquiv (R := K) X.curve k).symm (F ell(X.curve) (X.level K))) := by
+        φ ((X.curve.differentialPowerEquiv K k).symm (F (X.curve.toEllObjOver K) (X.level K))) := by
   have hC : C • X.curve.map (φ : A →+* A') = Y.curve := by rw [← hY, smul_curve, map_curve]
   have h := ofLevel_map hC (X.level K)
   rw [ofLevel_level, hY] at h
-  rw [← symm_apply_map_equationArrow F hC,
-    ofLevel_injective Y.curve (h.trans (ofLevel_level Y).symm)]
+  rw [LinearEquiv.symm_apply_eq, ← ofLevel_injective Y.curve (h.trans (ofLevel_level Y).symm),
+    apply_map, ← pullbackDifferentialPower_equationArrow hC, LinearEquiv.apply_symm_apply]
 
 /-- The function of marked equations attached to a form `F`: its value on `(W, α)` is the
 coefficient of `F(W, α)` with respect to `ω_W^{⊗k}`. -/
@@ -203,7 +197,7 @@ private def toWeakArithmeticForms :
     (multiplicativeLevel (Spec (.of K)) N).weaklyHolomorphicForms k →ₗ[K]
       weakArithmeticForms K N k where
   toFun F := ⟨fun A X ↦
-      (differentialPowerEquiv (R := K) X.curve k).symm (F ell(X.curve) (X.level K)),
+      (X.curve.differentialPowerEquiv K k).symm (F (X.curve.toEllObjOver K) (X.level K)),
     mem_weakArithmeticForms.mpr {
       hasWeight A := TauCeti.WeierstrassCurve.hasWeight_iff.mpr fun C X ↦ by
         simpa using symm_apply_smul_map F X (.id K A) C (Y := C • X) (by simp)
@@ -212,16 +206,17 @@ private def toWeakArithmeticForms :
           symm_apply_smul_map F X φ 1 (Y := X.map (φ : _ →+* _)) (one_smul _ _) }⟩
   map_add' F G := Subtype.ext <| funext₂ fun A X ↦ map_add _ _ _
   map_smul' a F := Subtype.ext <| funext₂ fun A X ↦
-    (differentialPowerEquiv (R := K) X.curve k).symm.map_smul a (F ell(X.curve) (X.level K))
+    (X.curve.differentialPowerEquiv K k).symm.map_smul a (F (X.curve.toEllObjOver K) (X.level K))
 
 /-- The value of `F` on an equation, in terms of the function attached to `F`. -/
 private theorem apply_eq_toWeakArithmeticForms
     (F : (multiplicativeLevel (Spec (.of K)) N).weaklyHolomorphicForms k) (A : CommAlgCat.{u} K)
     (W : WeierstrassCurve A) [W.IsElliptic]
-    (α : (multiplicativeLevel (Spec (.of K)) N).obj (op ell(W))) :
-    F ell(W) α =
-      differentialPowerEquiv (R := K) W k ((toWeakArithmeticForms F).val A (ofLevel W α)) :=
-  ((LinearEquiv.apply_symm_apply _ _).trans (congrArg (F ell(W)) (level_ofLevel W α))).symm
+    (α : (multiplicativeLevel (Spec (.of K)) N).obj (op (W.toEllObjOver K))) :
+    F (W.toEllObjOver K) α =
+      W.differentialPowerEquiv K k ((toWeakArithmeticForms F).val A (ofLevel W α)) :=
+  ((LinearEquiv.apply_symm_apply _ _).trans
+    (congrArg (F (W.toEllObjOver K)) (level_ofLevel W α))).symm
 
 /-- A function of marked equations with the weight and base change laws is attached to a unique
 form. -/
@@ -231,11 +226,11 @@ private theorem existsUnique_toWeakArithmeticForms_eq (f : weakArithmeticForms K
   have hf := mem_weakArithmeticForms.mp f.property
   refine (existsUnique_congr fun F ↦ ⟨fun h A W hW α ↦ ?_, fun h ↦ ?_⟩).mpr
     (existsUnique_forall_weierstrass_apply_eq
-      (fun A W hW α ↦ differentialPowerEquiv (R := K) W k (f.val A (ofLevel W α)))
+      (fun A W hW α ↦ W.differentialPowerEquiv K k (f.val A (ofLevel W α)))
       fun A A' V W hV hW g α ↦ ?_)
   · rw [apply_eq_toWeakArithmeticForms, h]
   · refine Subtype.ext (funext₂ fun A X ↦ ?_)
-    refine (congrArg (differentialPowerEquiv (R := K) X.curve k).symm
+    refine (congrArg (X.curve.differentialPowerEquiv K k).symm
       (h A X.curve (X.level K))).trans ?_
     rw [LinearEquiv.symm_apply_apply, ofLevel_level]
   · -- an arrow between equations is a homomorphism of algebras and a change of variables
@@ -257,24 +252,24 @@ def weakArithmeticFormsEquiv :
   .ofBijective toWeakArithmeticForms
     ((Function.bijective_iff_existsUnique _).mpr existsUnique_toWeakArithmeticForms_eq)
 
-/-- The function attached to a form `F` sends a marked equation `(W, α)` to the coefficient of
-`F(W, α)` with respect to `ω_W^{⊗k}`. -/
+/-- The function attached to a form `F` sends a marked equation `(W, α)` to the coefficient of `F`
+at `α` relative to the invariant differential `ω_W`. -/
 @[simp]
 theorem weakArithmeticFormsEquiv_apply
     (F : (multiplicativeLevel (Spec (.of K)) N).weaklyHolomorphicForms k) (A : CommAlgCat.{u} K)
     (X : MuMarkedWeierstrassCurve A N) :
-    (weakArithmeticFormsEquiv K N k F).val A X =
-      (differentialPowerEquiv (R := K) X.curve k).symm (F ell(X.curve) (X.level K)) :=
-  (rfl)
+    (weakArithmeticFormsEquiv K N k F).val A X = (Scheme.ΓSpecIso (.of A)).hom
+      (coefficient F (X.level K) X.curve.nonvanishingLocus_invariantDifferential) :=
+  differentialPowerEquiv_symm_apply_eq_coefficient F X.curve (X.level K)
 
 /-- The form attached to a function `f` sends the curve of an equation `W` with a level structure
 `α` to `f(W, α) ω_W^{⊗k}`. -/
 @[simp]
 theorem weakArithmeticFormsEquiv_symm_apply (f : weakArithmeticForms K N k) (A : CommAlgCat.{u} K)
     (W : WeierstrassCurve A) [W.IsElliptic]
-    (α : (multiplicativeLevel (Spec (.of K)) N).obj (op ell(W))) :
-    (weakArithmeticFormsEquiv K N k).symm f ell(W) α =
-      differentialPowerEquiv (R := K) W k (f.val A (ofLevel W α)) := by
+    (α : (multiplicativeLevel (Spec (.of K)) N).obj (op (W.toEllObjOver K))) :
+    (weakArithmeticFormsEquiv K N k).symm f (W.toEllObjOver K) α =
+      W.differentialPowerEquiv K k (f.val A (ofLevel W α)) := by
   obtain ⟨F, rfl⟩ := (weakArithmeticFormsEquiv K N k).surjective f
   rw [LinearEquiv.symm_apply_apply]
   exact apply_eq_toWeakArithmeticForms F A W α
@@ -286,10 +281,10 @@ theorem weakArithmeticFormsEquiv_comap_multiplicativeLevelDiamondHom (d : (ZMod 
       weakArithmeticDiamond K N k d (weakArithmeticFormsEquiv K N k F) := by
   refine Subtype.ext (funext₂ fun A X ↦ ?_)
   rw [weakArithmeticDiamond_apply, weakArithmeticFormsEquiv_apply, weakArithmeticFormsEquiv_apply,
-    comap_apply]
+    coefficient_comap]
   -- `d • X` and `X` have the same curve, so only the level structures have to be compared
-  exact congrArg (fun α ↦ (differentialPowerEquiv (R := K) X.curve k).symm (F ell(X.curve) α))
-    (level_units_smul d X).symm
+  exact congrArg (fun α ↦ (Scheme.ΓSpecIso (.of A)).hom
+    (coefficient F α X.curve.nonvanishingLocus_invariantDifferential)) (level_units_smul d X).symm
 
 end AlgebraicGeometry.ModuliProblem.weaklyHolomorphicForms
 
@@ -313,7 +308,7 @@ theorem pullbackDifferentialPower_weakArithmeticFormsEquivYMu (f : weakArithmeti
     (A : CommAlgCat.{u} K) (X : MuMarkedWeierstrassCurve A N) :
     ((multiplicativeLevelRepresentableByYMu hN h4).homEquiv.symm
         (X.level K)).pullbackDifferentialPower k (weakArithmeticFormsEquivYMu hN h4 f) =
-      differentialPowerEquiv (R := K) X.curve k (f.val A X) := by
+      X.curve.differentialPowerEquiv K k (f.val A X) := by
   rw [weakArithmeticFormsEquivYMu, LinearEquiv.trans_apply,
     ← weaklyHolomorphicForms.apply_eq_pullbackDifferentialPower,
     weaklyHolomorphicForms.weakArithmeticFormsEquiv_symm_apply,

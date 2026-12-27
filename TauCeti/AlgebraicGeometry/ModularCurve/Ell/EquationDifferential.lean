@@ -15,7 +15,7 @@ public import TauCeti.AlgebraicGeometry.Scheme.SpecAlgHom
 
 Let `W` be an elliptic Weierstrass equation over an `R`-algebra `A`. Its invariant differential
 `ω_W` generates the line bundle `ω` of its elliptic curve, so the global sections of `ω^{⊗k}` are
-the multiples `a ω_W^{⊗k}` with `a ∈ A` (`EllObj.differentialPowerEquiv`).
+the multiples `a ω_W^{⊗k}` with `a ∈ A` (`WeierstrassCurve.differentialPowerEquiv`).
 
 Let `V` be an equation over an `R`-algebra `A'`. An arrow of `Ell/R` from the curve of `V` to that
 of `W` is given by a homomorphism `φ : A →ₐ[R] A'` and a change of variables `C = (u, r, s, t)` with
@@ -25,7 +25,7 @@ of a modular form of weight `k`.
 
 ## Main definitions
 
-* `TauCeti.AlgebraicGeometry.EllObj.differentialPowerEquiv`: the isomorphism `a ↦ a ω_W^{⊗k}`.
+* `WeierstrassCurve.differentialPowerEquiv`: the isomorphism `a ↦ a ω_W^{⊗k}`.
 
 ## Main results
 
@@ -45,9 +45,49 @@ open CategoryTheory AlgebraicGeometry WeierstrassCurve
 
 universe u
 
-namespace TauCeti.AlgebraicGeometry.EllObj
-
 noncomputable section
+
+namespace WeierstrassCurve
+
+variable (R : Type u) {A : Type u} [CommRing R] [CommRing A] [Algebra R A] (W : WeierstrassCurve A)
+  [W.IsElliptic]
+
+/-- **Trivialization of `ω^{⊗k}` by an equation.** For an elliptic equation `W` over an `R`-algebra
+`A`, the map `a ↦ a ω_W^{⊗k}` is an `R`-linear isomorphism from `A` to the global sections of
+`ω^{⊗k}` on the elliptic curve of `W`. -/
+def differentialPowerEquiv (k : ℕ) : A ≃ₗ[R] Γ((W.toEllObjOver R).differentialPower k, ⊤) :=
+  ((Scheme.ΓSpecIso (.of A)).symm.commRingCatIsoToRingEquiv.toAddEquiv.trans
+    (Scheme.Modules.smulTensorPowSectionEquiv
+      W.nonvanishingLocus_invariantDifferential k).toAddEquiv).toLinearEquiv fun r a ↦ by
+    have h : (Spec.map (CommRingCat.ofHom (algebraMap R A))).appTop
+        ((Scheme.ΓSpecIso (.of R)).inv r) = (Scheme.ΓSpecIso (.of A)).inv (algebraMap R A r) :=
+      congr($(Scheme.ΓSpecIso_inv_naturality (CommRingCat.ofHom (algebraMap R A))) r).symm
+    rw [Algebra.smul_def]
+    refine (congrArg _ (map_mul (Scheme.ΓSpecIso (.of A)).inv.hom _ _)).trans
+      ((map_smul (Scheme.Modules.smulTensorPowSectionEquiv
+        W.nonvanishingLocus_invariantDifferential k) _ _).trans ?_)
+    -- the base ring `R` acts through the pullback of functions along the structure morphism
+    rw [← h]
+    exact ((Scheme.Modules.base_smul_globalSections R _ _ r _).trans
+      (congrArg (· • _) (Scheme.Modules.baseRingToGlobalSections_apply R _ r))).symm
+
+/-- The section with coefficient `a` is `a ω_W^{⊗k}`. -/
+theorem differentialPowerEquiv_apply (k : ℕ) (a : A) :
+    W.differentialPowerEquiv R k a = (Scheme.ΓSpecIso (.of A)).inv a •
+      Scheme.Modules.tensorPowSection W.invariantDifferential k :=
+  Scheme.Modules.smulTensorPowSectionEquiv_apply _ _ _
+
+/-- The coefficient of a section of `ω^{⊗k}` with respect to `ω_W^{⊗k}`, as an element of `A`. -/
+theorem differentialPowerEquiv_symm_apply (k : ℕ)
+    (s : Γ((W.toEllObjOver R).differentialPower k, ⊤)) :
+    (W.differentialPowerEquiv R k).symm s = (Scheme.ΓSpecIso (.of A)).hom
+      ((Scheme.Modules.smulTensorPowSectionEquiv
+        W.nonvanishingLocus_invariantDifferential k).symm s) :=
+  (rfl)
+
+end WeierstrassCurve
+
+namespace TauCeti.AlgebraicGeometry.EllObj
 
 variable {A A' : Type u} [CommRing A] [CommRing A'] {W : WeierstrassCurve A} [W.IsElliptic]
   {V : WeierstrassCurve A'} [V.IsElliptic]
@@ -70,51 +110,15 @@ theorem smul_pullbackDifferential_equationArrow :
 
 end Differential
 
-section DifferentialPower
-
-variable (R : Type u) [CommRing R] [Algebra R A] [Algebra R A']
-
-/-- The elliptic curve of an equation over an `R`-algebra, as an object of `Ell/R`. -/
-local notation "ell(" W ")" => (EllObj.mk (Spec (CommRingCat.of _))
-  (Spec.map (CommRingCat.ofHom (algebraMap R _))) (WeierstrassCurve.toEllipticCurveGeom W) :
-    EllObj (Spec (CommRingCat.of R)))
-
-variable (W) in
-/-- **Trivialization of `ω^{⊗k}` by an equation.** For an elliptic equation `W` over an `R`-algebra
-`A`, the map `a ↦ a ω_W^{⊗k}` is an `R`-linear isomorphism from `A` to the global sections of
-`ω^{⊗k}` on the elliptic curve of `W`. -/
-def differentialPowerEquiv (k : ℕ) : A ≃ₗ[R] Γ((ell(W)).differentialPower k, ⊤) :=
-  ((Scheme.ΓSpecIso (.of A)).symm.commRingCatIsoToRingEquiv.toAddEquiv.trans
-    (Scheme.Modules.smulTensorPowSectionEquiv
-      W.nonvanishingLocus_invariantDifferential k).toAddEquiv).toLinearEquiv fun r a ↦ by
-    have h : (Spec.map (CommRingCat.ofHom (algebraMap R A))).appTop
-        ((Scheme.ΓSpecIso (.of R)).inv r) = (Scheme.ΓSpecIso (.of A)).inv (algebraMap R A r) :=
-      congr($(Scheme.ΓSpecIso_inv_naturality (CommRingCat.ofHom (algebraMap R A))) r).symm
-    rw [Algebra.smul_def]
-    refine (congrArg _ (map_mul (Scheme.ΓSpecIso (.of A)).inv.hom _ _)).trans
-      ((map_smul (Scheme.Modules.smulTensorPowSectionEquiv
-        W.nonvanishingLocus_invariantDifferential k) _ _).trans ?_)
-    -- the base ring `R` acts through the pullback of functions along the structure morphism
-    rw [← h]
-    exact ((Scheme.Modules.base_smul_globalSections R _ _ r _).trans
-      (congrArg (· • _) (Scheme.Modules.baseRingToGlobalSections_apply R _ r))).symm
-
-/-- The section with coefficient `a` is `a ω_W^{⊗k}`. -/
-theorem differentialPowerEquiv_apply (k : ℕ) (a : A) :
-    differentialPowerEquiv (R := R) W k a = (Scheme.ΓSpecIso (.of A)).inv a •
-      Scheme.Modules.tensorPowSection W.invariantDifferential k :=
-  Scheme.Modules.smulTensorPowSectionEquiv_apply _ _ _
-
-variable {R}
-
 /-- **The weight law.** The pullback of `a ω_W^{⊗k}` along the arrow given by `φ` and a change of
 variables `C = (u, r, s, t)` is `u⁻ᵏ φ(a) ω_V^{⊗k}`. -/
-theorem pullbackDifferentialPower_equationArrow {φ : A →ₐ[R] A'} {C : VariableChange A'}
+theorem pullbackDifferentialPower_equationArrow {R : Type u} [CommRing R] [Algebra R A]
+    [Algebra R A'] {φ : A →ₐ[R] A'} {C : VariableChange A'}
     (hC : C • W.map (φ : A →+* A') = V) (k : ℕ) (a : A) :
     (equationArrow (φ : A →+* A') C hC
       (Spec.map_algHom_comp_map_algebraMap φ)).pullbackDifferentialPower k
-        (differentialPowerEquiv (R := R) W k a) =
-      differentialPowerEquiv (R := R) V k (↑(C.u ^ (-(k : ℤ))) * φ a) := by
+        (W.differentialPowerEquiv R k a) =
+      V.differentialPowerEquiv R k (↑(C.u ^ (-(k : ℤ))) * φ a) := by
   rw [differentialPowerEquiv_apply, differentialPowerEquiv_apply,
     Hom.pullbackDifferentialPower_smul, Hom.pullbackDifferentialPower_tensorPowSection,
     ← smul_pullbackDifferential_equationArrow hC (Spec.map_algHom_comp_map_algebraMap φ),
@@ -123,11 +127,11 @@ theorem pullbackDifferentialPower_equationArrow {φ : A →ₐ[R] A'} {C : Varia
   have h : (Spec.map (CommRingCat.ofHom (φ : A →+* A'))).appTop ((Scheme.ΓSpecIso (.of A)).inv a) =
       (Scheme.ΓSpecIso (.of A')).inv (φ a) :=
     congr($(Scheme.ΓSpecIso_inv_naturality (CommRingCat.ofHom (φ : A →+* A'))) a).symm
-  rw [equationArrow_base, h, ← map_pow, ← map_mul, mul_right_comm, ← Units.val_pow_eq_pow_val,
-    ← Units.val_mul, ← zpow_natCast, ← zpow_add, neg_add_cancel, zpow_zero, Units.val_one, one_mul]
-
-end DifferentialPower
-
-end
+  have hu : (↑(C.u ^ (-(k : ℤ))) : A') * (C.u : A') ^ k = 1 := by
+    rw [← Units.val_pow_eq_pow_val, ← Units.val_mul]
+    simp
+  rw [equationArrow_base, h, ← map_pow, ← map_mul, mul_right_comm, hu, one_mul]
 
 end TauCeti.AlgebraicGeometry.EllObj
+
+end

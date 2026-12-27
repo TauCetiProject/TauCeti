@@ -65,6 +65,8 @@ an elliptic curve (`EllipticCurveGeom.ofArrows_baseMap_mem_fpqcTopology`).
 * `TauCeti.AlgebraicGeometry.PointedWeierstrassChart.variableChange_self`,
   `TauCeti.AlgebraicGeometry.PointedWeierstrassChart.variableChange_mul` and
   `TauCeti.AlgebraicGeometry.PointedWeierstrassChart.variableChange_comp`: the cocycle law.
+* `TauCeti.AlgebraicGeometry.PointedWeierstrassChart.variableChange_ofModelIso`: for two equations
+  of one curve over `Spec R` it is the change of variables between the equations.
 * `TauCeti.AlgebraicGeometry.PointedWeierstrassChart.ofArrows_baseMap_mem_fpqcTopology` and
   `TauCeti.AlgebraicGeometry.EllipticCurveGeom.ofArrows_baseMap_mem_fpqcTopology`: the bases of
   charts covering `S` form an fpqc covering family.
@@ -440,6 +442,49 @@ theorem variableChange_comp {Y' : Scheme.{u}} (g : Y' ⟶ Y) :
     ((c₁.toProjModel_projModelOver hP₁' _ hφ₁').trans
       (c₂.toProjModel_projModelOver hP₂' _ hφ₂').symm)
   exact (eq_variableChange c₁ c₂ _ hP₁' hP₂' hφ₁' hφ₂' ⟨h', hk⟩).symm
+
+/-- **The change of variables between two equations of one curve.** Let `X` over `Spec R` be
+identified with the projective models of the equations `W₁` and `W₂` by `e₁` and `e₂`, and let `C`
+with `C • W₂ = W₁` be the change of variables which carries `e₁` to `e₂`. Over a scheme `Y` with a
+morphism to `Spec R`, the change of variables between the two charts `ofModelIso` is `C`, with
+coefficients read as functions on `Y`. -/
+theorem variableChange_ofModelIso {R : Type u} [CommRing R] {X : Scheme.{u}} {π : X ⟶ Spec (.of R)}
+    {zero : Spec (.of R) ⟶ X} {W₁ W₂ : WeierstrassCurve R} [W₁.IsElliptic] [W₂.IsElliptic]
+    {e₁ : X ≅ W₁.projModel} (he₁ : e₁.hom ≫ W₁.projModelOver = π)
+    (h₁ : zero ≫ e₁.hom = W₁.projModelZero) {e₂ : X ≅ W₂.projModel}
+    (he₂ : e₂.hom ≫ W₂.projModelOver = π) (h₂ : zero ≫ e₂.hom = W₂.projModelZero)
+    {C : VariableChange R} (hC : C • W₂ = W₁)
+    (he : e₂.hom = e₁.hom ≫ eqToHom (congrArg projModel hC.symm) ≫
+      (W₂.projModelVariableChangeIso C).hom)
+    {f f' : Y ⟶ Spec (.of R)}
+    (h : f ≫ (ofModelIso W₁ e₁ he₁ h₁).baseMap = f' ≫ (ofModelIso W₂ e₂ he₂ h₂).baseMap)
+    {φ : R →+* Γ(Y, ⊤)}
+    (hφ : Y.toSpecΓ ≫ Spec.map (CommRingCat.ofHom φ) = f) :
+    variableChange (ofModelIso W₁ e₁ he₁ h₁) (ofModelIso W₂ e₂ he₂ h₂) h = C.map φ := by
+  obtain rfl : f = f' := (cancel_mono (𝟙 _)).mp h
+  have hP : IsPullback (pullback.fst π f) (pullback.snd π f) π (f ≫ 𝟙 _) := by
+    simpa using IsPullback.of_hasPullback π f
+  have hφ' : Y.toSpecΓ ≫ Spec.map (CommRingCat.ofHom φ) = f ≫ 𝟙 _ := by simpa using hφ
+  let m := (ofModelIso W₁ e₁ he₁ h₁).toProjModel hP φ hφ'
+  have hm : m ≫ W₁.projModelBaseChange φ = pullback.fst _ _ ≫ e₁.hom := by
+    rw [← cancel_mono e₁.inv]
+    simpa using
+      (ofModelIso W₁ e₁ he₁ h₁).toProjModel_projModelBaseChange_modelIso_inv_toTotal hP φ hφ'
+  have hW : C.map φ • W₂.map φ = W₁.map φ := by rw [map_variableChange, hC]
+  have h3 : m ≫ eqToHom (congrArg projModel hW.symm) ≫
+      ((W₂.map φ).projModelVariableChangeIso (C.map φ)).hom ≫ W₂.projModelBaseChange φ =
+        pullback.fst _ _ ≫ e₂.hom := by
+    subst hC
+    rw [projModelVariableChangeIso_hom_projModelBaseChange W₂ φ C, eqToHom_trans_assoc,
+      eqToHom_refl, Category.id_comp, reassoc_of% hm, he, eqToHom_refl, Category.id_comp]
+  refine (eq_variableChange _ _ h hP hP hφ' hφ' ⟨hW, ?_⟩).symm
+  refine ((ofModelIso W₂ e₂ he₂ h₂).eq_toProjModel hP φ hφ' ?_ ?_).symm
+  · simp only [Category.assoc, projModelVariableChangeIso_hom_projModelOver]
+    rw [eqToHom_projModelOver hW.symm]
+    exact (ofModelIso W₁ e₁ he₁ h₁).toProjModel_projModelOver hP φ hφ'
+  · have h4 := congr($h3 ≫ e₂.inv)
+    simp only [Category.assoc, Iso.hom_inv_id, Category.comp_id] at h4 ⊢
+    exact h4
 
 end VariableChangeOfCharts
 

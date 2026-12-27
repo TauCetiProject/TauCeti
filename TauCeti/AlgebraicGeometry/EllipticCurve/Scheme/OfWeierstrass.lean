@@ -42,6 +42,8 @@ itself: `toEllipticCurveGeomIso` is an isomorphism of group schemes over `Spec R
   `toEllipticCurveGeom W` with `W.projModel`.
 * `WeierstrassCurve.toEllipticCurveGeomOverIso W`: the same identification, as an isomorphism of
   objects of `Over (Spec R)`.
+* `WeierstrassCurve.toEllipticCurveGeomChart W`: the chart of `toEllipticCurveGeom W` over all of
+  `Spec R` with equation `W`.
 * `WeierstrassCurve.toEllipticCurveGeomBaseChangeIso W φ`: the identification of the total space of
   the base change of `toEllipticCurveGeom W` along `Spec φ` with `(W.map φ).projModel`.
 
@@ -138,28 +140,12 @@ theorem toEllipticCurveGeomOverIso_inv_left :
     (toEllipticCurveGeomOverIso W).inv.left = (toEllipticCurveGeomIso W).inv :=
   (rfl)
 
--- The pointed Weierstrass chart of `toEllipticCurveGeom W` over the whole base `Spec R`, whose
--- inclusion into the curve is the identity and whose isomorphism with the projective model of its
--- equation `W` is `toEllipticCurveGeomIso W`.
-private noncomputable def chart :
-    PointedWeierstrassChart (toEllipticCurveGeom W).structureMap (toEllipticCurveGeom W).zero where
-  base := Spec (.of R)
-  baseMap := 𝟙 _
-  baseMap_open := inferInstance
-  ring := .of R
-  baseIso := Iso.refl _
-  equation := W
-  equation_elliptic := inferInstance
-  pullbackCarrier := (toEllipticCurveGeom W).carrier
-  toTotal := 𝟙 _
-  toBase := (toEllipticCurveGeom W).structureMap
-  isPullback := .of_id_fst
-  modelIso := toEllipticCurveGeomIso W
-  modelIso_over := by simp
-  pulledZero := (toEllipticCurveGeom W).zero
-  pulledZero_toBase := by simp
-  pulledZero_toTotal := by simp
-  modelIso_zero := by simp
+/-- The pointed Weierstrass chart of `toEllipticCurveGeom W` over the whole base `Spec R` with
+equation `W`. Its identification with the projective model of `W` is
+`toEllipticCurveGeomIso W`. -/
+noncomputable abbrev toEllipticCurveGeomChart :
+    PointedWeierstrassChart (toEllipticCurveGeom W).structureMap (toEllipticCurveGeom W).zero :=
+  .ofModelIso W (toEllipticCurveGeomIso W) (by simp) (by simp)
 
 /-- Under `toEllipticCurveGeomIso`, the addition morphism of `toEllipticCurveGeom W` is the
 Bosma–Lenstra addition morphism of `W`. -/
@@ -168,11 +154,12 @@ theorem addition_toEllipticCurveGeomIso_hom :
     (toEllipticCurveGeom W).addition ≫ (toEllipticCurveGeomIso W).hom =
       pullback.map _ _ _ _ (toEllipticCurveGeomIso W).hom (toEllipticCurveGeomIso W).hom (𝟙 _)
         (by simp) (by simp) ≫ W.additionMorphism := by
-  -- on the chart `chart W` over the whole base, whose inclusion into the curve is the identity,
-  -- the addition morphism is the addition of `W` transported along `toEllipticCurveGeomIso W`
-  have h := (toEllipticCurveGeom W).pullbackMap_addition (chart W)
-  have h2 := (chart W).addition_modelIso_hom
-  dsimp only [chart] at h h2
+  -- on the chart `toEllipticCurveGeomChart W` over the whole base, whose inclusion into the curve
+  -- is the identity, the addition morphism is the addition of `W` transported along
+  -- `toEllipticCurveGeomIso W`
+  have h := (toEllipticCurveGeom W).pullbackMap_addition (toEllipticCurveGeomChart W)
+  have h2 := (toEllipticCurveGeomChart W).addition_modelIso_hom
+  dsimp only [toEllipticCurveGeomChart] at h h2
   simp only [pullback.map_id, Category.id_comp, Category.comp_id, Iso.refl_hom] at h h2
   rw [h]
   exact h2
@@ -183,11 +170,12 @@ negation morphism of the projective model of `W`. -/
 theorem neg_toEllipticCurveGeomIso_hom :
     (toEllipticCurveGeom W).neg ≫ (toEllipticCurveGeomIso W).hom =
       (toEllipticCurveGeomIso W).hom ≫ W.projModelNeg := by
-  -- on the chart `chart W` over the whole base, whose inclusion into the curve is the identity,
-  -- the negation morphism is the negation of `W` transported along `toEllipticCurveGeomIso W`
-  have h := (toEllipticCurveGeom W).toTotal_neg (chart W)
-  have h2 := (chart W).neg_modelIso_hom
-  dsimp only [chart] at h h2
+  -- on the chart `toEllipticCurveGeomChart W` over the whole base, whose inclusion into the curve
+  -- is the identity, the negation morphism is the negation of `W` transported along
+  -- `toEllipticCurveGeomIso W`
+  have h := (toEllipticCurveGeom W).toTotal_neg (toEllipticCurveGeomChart W)
+  have h2 := (toEllipticCurveGeomChart W).neg_modelIso_hom
+  dsimp only [toEllipticCurveGeomChart] at h h2
   simp only [Category.id_comp, Category.comp_id] at h h2
   rw [h]
   exact h2
@@ -212,11 +200,11 @@ function on `Spec R`. -/
 @[simp]
 theorem j_toEllipticCurveGeom :
     (toEllipticCurveGeom W).j = (Scheme.ΓSpecIso (.of R)).inv W.j := by
-  -- on the chart `chart W` over the whole base, whose inclusion into `Spec R` and identification
-  -- with `Spec R` are identities, the `j`-invariant is that of `W`
+  -- on the chart `toEllipticCurveGeomChart W` over the whole base, whose inclusion into `Spec R`
+  -- and identification with `Spec R` are identities, the `j`-invariant is that of `W`
   have h : Scheme.Hom.appTop (𝟙 (Spec (.of R))) (toEllipticCurveGeom W).j =
       Scheme.Hom.appTop (Iso.refl (Spec (.of R))).hom ((Scheme.ΓSpecIso (.of R)).inv W.j) :=
-    (toEllipticCurveGeom W).baseMap_appTop_j (chart W)
+    (toEllipticCurveGeom W).baseMap_appTop_j (toEllipticCurveGeomChart W)
   simpa using h
 
 /-! ### Base change along a ring homomorphism -/

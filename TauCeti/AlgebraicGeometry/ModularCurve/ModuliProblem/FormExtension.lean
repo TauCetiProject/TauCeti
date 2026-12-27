@@ -84,27 +84,23 @@ theorem existsUnique_forall_apply_eq {ι : Type*} (W : ι → EllObj (Spec (.of 
   · rw [← apply_map, hF]
     exact (ht X α ⟨i, f⟩).symm
 
-/-- The elliptic curve of an equation over an `R`-algebra, as an object of `Ell/R`. -/
-local notation "ell(" W ")" => (EllObj.mk (Spec (CommRingCat.of _))
-  (Spec.map (CommRingCat.ofHom (algebraMap R _))) (WeierstrassCurve.toEllipticCurveGeom W) :
-    EllObj (Spec (CommRingCat.of R)))
-
 /-- **Extension from Weierstrass equations.** A rule which assigns a section of `ω^{⊗k}` to every
 elliptic Weierstrass equation over an `R`-algebra, with a level structure on its elliptic curve, and
 which is compatible with all arrows of `Ell/R` between such curves, is the restriction of a unique
 form. -/
 theorem existsUnique_forall_weierstrass_apply_eq
     (s : ∀ (A : CommAlgCat.{u} R) (W : WeierstrassCurve A) [W.IsElliptic],
-      P.obj (op ell(W)) → Γ((ell(W)).differentialPower k, ⊤))
+      P.obj (op (W.toEllObjOver R)) → Γ((W.toEllObjOver R).differentialPower k, ⊤))
     (hs : ∀ (A A' : CommAlgCat.{u} R) (V : WeierstrassCurve A') (W : WeierstrassCurve A)
-      [V.IsElliptic] [W.IsElliptic] (f : ell(V) ⟶ ell(W)) (α : P.obj (op ell(W))),
+      [V.IsElliptic] [W.IsElliptic] (f : V.toEllObjOver R ⟶ W.toEllObjOver R)
+      (α : P.obj (op (W.toEllObjOver R))),
       s A' V (P.map f.op α) = f.pullbackDifferentialPower k (s A W α)) :
     ∃! F : P.weaklyHolomorphicForms k,
-      ∀ (A : CommAlgCat.{u} R) (W : WeierstrassCurve A) [W.IsElliptic] (α : P.obj (op ell(W))),
-        F ell(W) α = s A W α := by
+      ∀ (A : CommAlgCat.{u} R) (W : WeierstrassCurve A) [W.IsElliptic]
+        (α : P.obj (op (W.toEllObjOver R))), F (W.toEllObjOver R) α = s A W α := by
   let ι := Σ A : CommAlgCat.{u} R, {W : WeierstrassCurve A // W.IsElliptic}
   have hι (i : ι) : i.2.val.IsElliptic := i.2.property
-  have key := existsUnique_forall_apply_eq (P := P) (k := k) (fun i : ι ↦ ell(i.2.val))
+  have key := existsUnique_forall_apply_eq (P := P) (k := k) (fun i : ι ↦ i.2.val.toEllObjOver R)
     (fun X ↦ ?_) (fun i : ι ↦ s i.1 i.2.val) (fun i j : ι ↦ hs j.1 i.1 i.2.val j.2.val)
   · exact (existsUnique_congr fun F ↦
       ⟨fun h A W hW ↦ h ⟨A, W, hW⟩, fun h (i : ι) ↦ h i.1 i.2.val⟩).mp key
@@ -124,6 +120,7 @@ theorem existsUnique_forall_weierstrass_apply_eq
   let i : ι := ⟨.of R c.ring, c.equation, inferInstance⟩
   have hc : c.baseMap = c.baseIso.hom ≫ f.base := by rw [hf, Iso.hom_inv_id_assoc]
   rw [hc]
-  exact Sieve.downward_closed _ (Sieve.ofArrows_mk _ _ (⟨i, f⟩ : Σ i : ι, ell(i.2.val) ⟶ X)) _
+  exact Sieve.downward_closed _
+    (Sieve.ofArrows_mk _ _ (⟨i, f⟩ : Σ i : ι, i.2.val.toEllObjOver R ⟶ X)) _
 
 end TauCeti.AlgebraicGeometry.ModuliProblem.weaklyHolomorphicForms

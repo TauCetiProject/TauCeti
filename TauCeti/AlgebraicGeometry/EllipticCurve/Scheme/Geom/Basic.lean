@@ -34,6 +34,8 @@ affine opens `U` of `S` with Weierstrass curves over `Γ(S, U)` and the chosen p
 * `TauCeti.AlgebraicGeometry.PointedWeierstrassChart.ofIsPullback`: the pointed Weierstrass chart
   given by a projective Weierstrass model which is the base change of `π` along an open immersion
   `Spec R ⟶ S`.
+* `TauCeti.AlgebraicGeometry.PointedWeierstrassChart.ofModelIso`: the pointed Weierstrass chart over
+  all of `S = Spec R` given by an isomorphism of `X` with a projective Weierstrass model.
 * `TauCeti.AlgebraicGeometry.PointedWeierstrassChart.ofIsOpenImmersion`: a chart of the restriction
   of a pointed scheme to an open subscheme of the base, as a chart of the pointed scheme.
 * `TauCeti.AlgebraicGeometry.PointedWeierstrassChart.restrict c V`: the restriction of a chart to
@@ -328,6 +330,35 @@ noncomputable def ofIsPullback {R : Type u} [CommRing R] (g : Spec (.of R) ⟶ S
   pulledZero_toBase := W.projModelZero_projModelOver
   pulledZero_toTotal := hz
   modelIso_zero := by simp
+
+-- The definition is reducible since its base, ring and equation occur in the types of the maps to
+-- the projective model, for example in `toProjModel`.
+/-- The pointed Weierstrass chart over all of `Spec R` given by an elliptic Weierstrass curve `W`
+over `R` and an isomorphism `e` of `X` with the projective model of `W`, lying over `Spec R` and
+carrying `zero` to the zero section `[0 : 1 : 0]`. Its restriction of `X` is `X` itself, and its
+identification with the projective model is `e`. -/
+@[simps]
+noncomputable abbrev ofModelIso {R : Type u} [CommRing R] {X : Scheme.{u}} {π : X ⟶ Spec (.of R)}
+    {zero : Spec (.of R) ⟶ X} (W : WeierstrassCurve R) [W.IsElliptic] (e : X ≅ W.projModel)
+    (he : e.hom ≫ W.projModelOver = π) (h₀ : zero ≫ e.hom = W.projModelZero) :
+    PointedWeierstrassChart π zero where
+  base := Spec (.of R)
+  baseMap := 𝟙 _
+  baseMap_open := inferInstance
+  ring := .of R
+  baseIso := .refl _
+  equation := W
+  equation_elliptic := inferInstance
+  pullbackCarrier := X
+  toTotal := 𝟙 _
+  toBase := π
+  isPullback := .of_id_fst
+  modelIso := e
+  modelIso_over := by simp [he]
+  pulledZero := zero
+  pulledZero_toBase := by simp [← he, reassoc_of% h₀]
+  pulledZero_toTotal := by simp
+  modelIso_zero := by simp [h₀]
 
 /-- Let `π' : X' ⟶ S'` be the restriction of `π : X ⟶ S` along an open immersion `j : S' ⟶ S`, and
 let `zero'` be the restriction of `zero`. A pointed Weierstrass chart of `π'` is a pointed
