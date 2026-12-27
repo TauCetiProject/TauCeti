@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RepresentationTheory.Smooth.AugmentedIwasawaAlgebra.CosetCompletion
+public import TauCeti.RepresentationTheory.Smooth.AugmentedIwasawaAlgebra.Coset.Completion
 public import TauCeti.RepresentationTheory.Smooth.CompletedGroupAlgebra
 public import Mathlib.GroupTheory.Complement
 import TauCeti.Algebra.MonoidAlgebra.ComapDomain

@@ -290,8 +290,9 @@ theorem proj_mk (x : ∀ U : OpenSubgroup G, MonoidAlgebra A (G ⧸ (U : Subgrou
   (rfl)
 
 variable (A G) in
-/-- The group elements inside the completion: `g` goes to the family of the cosets `gU`. This is
-the analogue of `MonoidAlgebra.of`; its values are units, as it is a homomorphism from a group. -/
+/-- The canonical map from `G` to the completion: `g` goes to the family of the cosets `gU`. This is
+the analogue of `MonoidAlgebra.of`; its values are units, as it is a homomorphism from a group. It
+need not be injective, since the open subgroups of `G` need not separate its elements. -/
 noncomputable def of : G →* cosetCompletion A G where
   toFun := cosetFamilies.of
   map_one' := rfl

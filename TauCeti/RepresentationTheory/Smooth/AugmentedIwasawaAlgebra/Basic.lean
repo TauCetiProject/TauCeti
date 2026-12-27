@@ -11,13 +11,14 @@ public import TauCeti.RepresentationTheory.Smooth.AugmentedIwasawaAlgebra.Comple
 # The augmented Iwasawa algebra of a topological group
 
 The augmented Iwasawa algebra `A⟨G⟩` of a topological group `G` over a commutative ring `A`
-contains the group algebra `A[G]` and the completed group algebras `A[[U]]` of the compact open
-subgroups `U` of `G`, and acts on every smooth representation of `G` over `A`. It is usually
-defined, for a choice of `U`, as `A[G] ⊗_{A[U]} A[[U]]`, with a product built from double coset
-representatives. Here it is defined without a choice, as the subalgebra of compactly supported
-elements of the completion `lim_V A[G ⧸ V]` over all open subgroups `V`
-(`TauCeti.cosetCompletion`). The description as a tensor product, for every `U`, is
-`TauCeti.augmentedIwasawaAlgebra.tensorEquiv`.
+receives a canonical homomorphism from the group algebra `A[G]`, contains the completed group
+algebras `A[[U]]` of the compact open subgroups `U` of `G`, and acts on every smooth representation
+of `G` over `A`. The map from `A[G]` need not be injective: elements of `G` that lie in the same
+left cosets of all open subgroups have the same image. The algebra is usually defined, for a choice
+of `U`, as `A[G] ⊗_{A[U]} A[[U]]`, with a product built from double coset representatives. Here it
+is defined without a choice, as the subalgebra of compactly supported elements of the completion
+`lim_V A[G ⧸ V]` over all open subgroups `V` (`TauCeti.cosetCompletion`). The description as a
+tensor product, for every `U`, is `TauCeti.augmentedIwasawaAlgebra.tensorEquiv`.
 
 The action on a smooth representation is the unique extension of the action of `G` for which
 `A[[U]]` acts on each vector through a finite level, and conversely an `A⟨G⟩`-module with this
