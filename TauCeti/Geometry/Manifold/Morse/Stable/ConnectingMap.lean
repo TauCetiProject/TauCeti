@@ -12,6 +12,7 @@ import TauCeti.Geometry.Manifold.Flow.Complete
 import TauCeti.Geometry.Manifold.Flow.Parametric
 import TauCeti.Geometry.Manifold.MFDeriv.ModelChart
 import TauCeti.Geometry.Manifold.Morse.Stable.Diffeomorph
+import TauCeti.Geometry.Manifold.Morse.Stable.Frame
 import TauCeti.Geometry.Manifold.TangentCone.Diffeomorph
 
 /-!
@@ -47,7 +48,9 @@ facts about it.
   for all fields that are linear in them.
 
 Together they present the Morse–Smale condition, among fields which are linear in fixed charts at
-the critical points, as countably many open conditions.
+the critical points, as countably many open conditions. The tangent spaces of the two discs are
+read off the unstable frame and the normal coordinates of
+`TauCeti.Geometry.Manifold.Morse.Stable.Frame`.
 
 ## Main definitions
 
@@ -59,11 +62,8 @@ the critical points, as countably many open conditions.
 
 ## Main results
 
-* `TauCeti.IsAdaptedPseudoGradient.mem_unstableSet_iff_of_norm_coord_lt`: near a critical point, the
-  unstable manifold is the coordinate subspace of the negative weights.
-* `TauCeti.IsAdaptedPseudoGradient.span_mtangentConeAt_stableSet_of_norm_coord_lt`,
-  `TauCeti.IsAdaptedPseudoGradient.span_mtangentConeAt_unstableSet_toChart_symm_negativeExtend`: the
-  tangent spaces of the two discs.
+* `TauCeti.IsAdaptedPseudoGradient.hasFDerivAt_connectingMap`: the derivative of the connecting map,
+  by the chain rule.
 * `span_mtangentConeAt_flow_sup_eq_top_iff_surjective_fderiv_connectingMap` (in the namespace
   `TauCeti.IsAdaptedPseudoGradient`): at a zero of the connecting map, the unstable and stable
   manifolds are transverse exactly when its derivative is surjective.
@@ -90,64 +90,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {f f₀ f₁ : M → ℝ} {a b x : M}
 
 namespace MorseChart
-
-/-! ### The disc of the coordinates of negative weight -/
-
-section Disc
-
-variable (φ : MorseChart E f a)
-
-/-- A point of the disc of radius `ρ` belongs to the chart, if the coordinate cube of radius `ρ`
-does. -/
-theorem negativeExtend_mem_target {ρ : ℝ}
-    (hρ : ∀ z, ‖z‖ ≤ ρ → φ.coord.symm z ∈ φ.toChart.target) {c : {i // φ.weight i < 0} → ℝ}
-    (hc : ‖c‖ ≤ ρ) : φ.negativeExtend c ∈ φ.toChart.target := by
-  simpa using hρ (φ.coord (φ.negativeExtend c)) ((φ.norm_coord_negativeExtend c).trans_le hc)
-
-/-- A point of the disc belongs to the chart, if its coordinates satisfy the smallness condition
-under which the local stable and unstable sets are coordinate subspaces. -/
-private theorem negativeExtend_mem_target_of_norm_lt_div {r : ℝ}
-    (hrT : ∀ z, ‖z‖ < r → φ.coord.symm z ∈ φ.toChart.target) {c : {i // φ.weight i < 0} → ℝ}
-    (hc : ‖c‖ < r / (4 * (Module.finrank ℝ E + 1))) : φ.negativeExtend c ∈ φ.toChart.target := by
-  have hr : 0 < r := (div_pos_iff_of_pos_right (by positivity)).1 ((norm_nonneg c).trans_lt hc)
-  have hle : r / (4 * (Module.finrank ℝ E + 1)) ≤ r := div_le_self hr.le <| by
-    linarith [(Nat.cast_nonneg (Module.finrank ℝ E) : (0 : ℝ) ≤ _)]
-  exact φ.negativeExtend_mem_target (fun z hz ↦ hrT z (hz.trans_lt (hc.trans_le hle))) le_rfl
-
-/-- The parametrization of the disc of the coordinates of negative weight is smooth. -/
-theorem contMDiffAt_toChart_symm_negativeExtend {c : {i // φ.weight i < 0} → ℝ}
-    (hc : φ.negativeExtend c ∈ φ.toChart.target) :
-    ContMDiffAt 𝓘(ℝ, {i // φ.weight i < 0} → ℝ) 𝓘(ℝ, E) ∞
-      (fun c ↦ φ.toChart.symm (φ.negativeExtend c)) c := by
-  have := φ.finiteDimensional
-  exact ((contMDiffOn_symm_of_mem_maximalAtlas φ.mem_maximalAtlas).contMDiffAt
-    (φ.toChart.open_target.mem_nhds hc)).comp c
-      φ.negativeExtend.toContinuousLinearMap.contMDiff.contMDiffAt
-
-/-- Read in the chart, the derivative of the parametrization of the disc is `negativeExtend`. -/
-theorem mfderiv_toChart_mfderiv_toChart_symm_negativeExtend {c : {i // φ.weight i < 0} → ℝ}
-    (hc : φ.negativeExtend c ∈ φ.toChart.target) (d : {i // φ.weight i < 0} → ℝ) :
-    mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) φ.toChart (φ.toChart.symm (φ.negativeExtend c))
-      (mfderiv 𝓘(ℝ, {i // φ.weight i < 0} → ℝ) 𝓘(ℝ, E)
-        (fun c ↦ φ.toChart.symm (φ.negativeExtend c)) c d) = φ.negativeExtend d := by
-  have := φ.finiteDimensional
-  let A : E →L[ℝ] E :=
-    mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) φ.toChart (φ.toChart.symm (φ.negativeExtend c))
-  let B : ({i // φ.weight i < 0} → ℝ) →L[ℝ] E := mfderiv 𝓘(ℝ, {i // φ.weight i < 0} → ℝ) 𝓘(ℝ, E)
-    (fun c ↦ φ.toChart.symm (φ.negativeExtend c)) c
-  have hcomp : HasMFDerivAt 𝓘(ℝ, {i // φ.weight i < 0} → ℝ) 𝓘(ℝ, E) φ.negativeExtend c
-      (A.comp B) := by
-    refine ((φ.mdifferentiableAt_toChart (φ.toChart.map_target hc)).hasMFDerivAt.comp c
-      ((φ.contMDiffAt_toChart_symm_negativeExtend hc).mdifferentiableAt
-        (by simp)).hasMFDerivAt).congr_of_eventuallyEq ?_
-    filter_upwards [φ.negativeExtend.continuous_of_finiteDimensional.continuousAt.eventually_mem
-      (φ.toChart.open_target.mem_nhds hc)] with d hd
-    exact (φ.toChart.right_inv hd).symm
-  have hcomp' : HasFDerivAt φ.negativeExtend (A.comp B) c := hasMFDerivAt_iff_hasFDerivAt.1 hcomp
-  exact congrArg (fun L : ({i // φ.weight i < 0} → ℝ) →L[ℝ] E ↦ L d)
-    (hcomp'.unique φ.negativeExtend.toContinuousLinearMap.hasFDerivAt)
-
-end Disc
 
 /-! ### The connecting map -/
 
@@ -274,110 +216,14 @@ namespace IsAdaptedPseudoGradient
 variable [FiniteDimensional ℝ E] [IsManifold 𝓘(ℝ, E) ∞ M] [CompactSpace M] [T2Space M]
   {X : (x : M) → TangentSpace 𝓘(ℝ, E) x}
 
-/-! ### The local stable and unstable discs and their tangent spaces -/
+/-! ### Transversality read on the connecting map
 
-section LocalDiscs
-
-variable (hX : IsAdaptedPseudoGradient f X) (φ : MorseChart E f x)
-  (hφ : ∀ y ∈ φ.toChart.source, φ.coord (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) φ.toChart y (X y)) =
-    fun i ↦ -(φ.weight i * φ.coord (φ.toChart y) i))
-  {r : ℝ} (hrT : ∀ z, ‖z‖ < r → φ.coord.symm z ∈ φ.toChart.target)
-
-include hφ hrT
-
-/-- **The tangent spaces of the local stable manifold.** Let `X` be linear in the Morse chart `φ` at
-`x`. At a point of `W^s(x)` with small coordinates, the tangent space of `W^s(x)` is the stable
-subspace of `φ`, read through the derivative of the chart. -/
-theorem span_mtangentConeAt_stableSet_of_norm_coord_lt {y : M} (hy : y ∈ φ.toChart.source)
-    (hyr : ‖φ.coord (φ.toChart y)‖ < r / (4 * (Module.finrank ℝ E + 1)))
-    (hys : y ∈ hX.flow.stableSet x) :
-    Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (hX.flow.stableSet x) y) =
-      φ.stableSubspace.comap (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) φ.toChart y).toLinearMap := by
-  set D := φ.toChart.source ∩
-    φ.toChart ⁻¹' {v : E | ‖φ.coord v‖ < r / (4 * (Module.finrank ℝ E + 1))}
-  have hD : IsOpen D := φ.toChart.continuousOn.isOpen_inter_preimage φ.toChart.open_source
-    (isOpen_lt (continuous_norm.comp φ.continuous_coord) continuous_const)
-  have hs : IsSliceChart (φ.toChart.restr D) (φ.stableSubspace : Set E)
-      (hX.flow.stableSet x) := isSliceChart_iff.2 fun z hz ↦ by
-    rw [φ.toChart.restr_source' D hD] at hz
-    exact (hX.mem_stableSet_iff_of_norm_coord_lt φ hφ hrT hz.1 hz.2.2).trans
-      φ.mem_stableSubspace.symm
-  have h := hs.span_mtangentConeAt_eq_comap (n := ∞) (by simp)
-    (restr_mem_maximalAtlas _ φ.mem_maximalAtlas hD) φ.stableSubspace.isClosed_of_finiteDimensional
-    (by rw [φ.toChart.restr_source' D hD]; exact ⟨hy, hy, hyr⟩) hys
-  rwa [OpenPartialHomeomorph.restr_apply] at h
-
-variable (hf : IsMorse 𝓘(ℝ, E) f)
-
-include hf
-
-/-- **The local unstable set in a Morse chart, on an explicit cube.** Let `X` be linear in the
-Morse chart `φ` at `x`. A point with small coordinates lies in the unstable set `W^u(x)` exactly
-when its coordinates of positive weight vanish. -/
-theorem mem_unstableSet_iff_of_norm_coord_lt {y : M} (hy : y ∈ φ.toChart.source)
-    (hyr : ‖φ.coord (φ.toChart y)‖ < r / (4 * (Module.finrank ℝ E + 1))) :
-    y ∈ hX.flow.unstableSet x ↔ ∀ i, ¬φ.weight i < 0 → φ.coord (φ.toChart y) i = 0 := by
-  have hnd := hf.isManifoldNondegenerateCriticalPoint_of_mem_criticalPoints
-    (mem_criticalPoints_iff_mfderiv_eq_zero.2 φ.mfderiv_self)
-  rw [hX.unstableSet_eq_stableSet_neg hf, (hX.neg hf).mem_stableSet_iff_of_norm_coord_lt
-    (φ.neg hnd) (φ.coord_mfderiv_neg hφ hnd) (r := r) (by simpa using hrT) (by simpa using hy)
-    (by simpa using hyr), ← φ.mem_neg_stableSubspace_iff hnd, MorseBottChart.mem_stableSubspace,
-    φ.neg_toChart]
-
-variable {c : {i // φ.weight i < 0} → ℝ} (hc : ‖c‖ < r / (4 * (Module.finrank ℝ E + 1)))
-
-include hc
-
-/-- The points with small coordinates of negative weight and vanishing coordinates of positive
-weight lie in the unstable set. -/
-theorem toChart_symm_negativeExtend_mem_unstableSet :
-    φ.toChart.symm (φ.negativeExtend c) ∈ hX.flow.unstableSet x := by
-  have hcT := φ.negativeExtend_mem_target_of_norm_lt_div hrT hc
-  refine (hX.mem_unstableSet_iff_of_norm_coord_lt φ hφ hrT hf (φ.toChart.map_target hcT) ?_).2
-    fun i hi ↦ ?_
-  · rwa [φ.toChart.right_inv hcT, φ.norm_coord_negativeExtend]
-  · rw [φ.toChart.right_inv hcT, φ.coord_negativeExtend_of_not_weight_neg c hi]
-
-/-- **The tangent spaces of the local unstable manifold.** Let `X` be linear in the Morse chart `φ`
-at `x`. At a point of `W^u(x)` with small coordinates `c` of negative weight, the tangent space of
-`W^u(x)` is the range of the derivative of the parametrization
-`c ↦ φ.toChart.symm (φ.negativeExtend c)`. -/
-theorem span_mtangentConeAt_unstableSet_toChart_symm_negativeExtend :
-    Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (hX.flow.unstableSet x)
-        (φ.toChart.symm (φ.negativeExtend c))) =
-      LinearMap.range (mfderiv 𝓘(ℝ, {i // φ.weight i < 0} → ℝ) 𝓘(ℝ, E)
-        (fun c ↦ φ.toChart.symm (φ.negativeExtend c)) c).toLinearMap := by
-  have hnd := hf.isManifoldNondegenerateCriticalPoint_of_mem_criticalPoints
-    (mem_criticalPoints_iff_mfderiv_eq_zero.2 φ.mfderiv_self)
-  have hcT := φ.negativeExtend_mem_target_of_norm_lt_div hrT hc
-  have hyu := hX.toChart_symm_negativeExtend_mem_unstableSet φ hφ hrT hf hc
-  have hlin := φ.mfderiv_toChart_mfderiv_toChart_symm_negativeExtend hcT
-  set y := φ.toChart.symm (φ.negativeExtend c)
-  have hy : y ∈ φ.toChart.source := φ.toChart.map_target hcT
-  have hyr : ‖φ.coord (φ.toChart y)‖ < r / (4 * (Module.finrank ℝ E + 1)) := by
-    rwa [φ.toChart.right_inv hcT, φ.norm_coord_negativeExtend]
-  -- `W^u(x)` is the stable set of `-X`, which is linear in the negated chart.
-  have hspan : Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (hX.flow.unstableSet x) y) =
-      (φ.neg hnd).stableSubspace.comap (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) φ.toChart y).toLinearMap := by
-    rw [hX.unstableSet_eq_stableSet_neg hf] at hyu ⊢
-    have h := (hX.neg hf).span_mtangentConeAt_stableSet_of_norm_coord_lt
-      (φ.neg hnd) (φ.coord_mfderiv_neg hφ hnd) (r := r) (by simpa using hrT) (by simpa using hy)
-      (by simpa using hyr) hyu
-    rwa [φ.neg_toChart hnd] at h
-  have hinj := (isInvertible_mfderiv_chart φ.mem_maximalAtlas_one hy).injective
-  rw [hspan]
-  ext w
-  refine Iff.trans (φ.mem_neg_stableSubspace_iff hnd
-    (v := mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) φ.toChart y w)) ⟨fun hw ↦ ?_, ?_⟩
-  · exact ⟨φ.negativeCoord (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) φ.toChart y w),
-      hinj ((hlin _).trans (φ.negativeExtend_negativeCoord hw))⟩
-  · rintro ⟨d, rfl⟩ i hi
-    exact (congrArg (fun v ↦ φ.coord v i) (hlin d)).trans
-      (φ.coord_negativeExtend_of_not_weight_neg d hi)
-
-end LocalDiscs
-
-/-! ### Transversality read on the connecting map -/
+The derivative `mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) g y` of a map `g` between manifolds modelled on `E` is a
+linear map between tangent spaces `TangentSpace 𝓘(ℝ, E) y`, which are definitionally `E`. The
+statements and proofs below compose such derivatives with linear maps of the model spaces, such as
+`ψ.negativeCoord`, and compare them with `fderiv`, by retyping them as maps `E →L[ℝ] E`. `rw` and
+`simp` do not see through this retyping, so the proofs name the retyped maps with a type ascription
+(`let A : E →L[ℝ] E := ...`) and move equalities across it with `congrArg` or `Eq.trans`. -/
 
 section Connecting
 
@@ -402,32 +248,39 @@ theorem connectingMap_eq_zero_iff_mem_stableSet
     ← ψ.mem_stableSubspace_iff_negativeCoord_eq_zero, ψ.mem_stableSubspace,
     hX.mem_stableSet_iff_of_norm_coord_lt ψ hψ hsT hq hqs]
 
-/-- The derivative of the connecting map, by the chain rule. -/
-private theorem hasFDerivAt_connectingMap (hcT : φ.negativeExtend c ∈ φ.toChart.target)
+/-- **The derivative of the connecting map**, by the chain rule. At a point `c` of the disc whose
+trajectory is in the chart `ψ` at time `t`, it is the derivative `B` of the parametrization
+`c ↦ φ⁻¹ (φ.negativeExtend c)` of the disc, followed by the derivatives `D` of the time-`t` map of
+the flow and `A` of the chart `ψ`, and by the coordinates of negative weight.
+
+The three derivatives are maps between tangent spaces, which are definitionally the model spaces.
+They are passed as maps of the model spaces `A`, `D` and `B`, together with the equations `hA`,
+`hD` and `hB` (proved by `rfl`), because a statement composing the derivatives themselves would
+give `HasFDerivAt` the topology and addition of the tangent spaces instead of those of the model
+spaces, under which `HasFDerivAt.fderiv` cannot find the instance `ContinuousAdd`. -/
+theorem hasFDerivAt_connectingMap (hcT : φ.negativeExtend c ∈ φ.toChart.target)
     (hq : hX.flow t (φ.toChart.symm (φ.negativeExtend c)) ∈ ψ.toChart.source)
     {A D : E →L[ℝ] E} {B : ({i // φ.weight i < 0} → ℝ) →L[ℝ] E}
     (hA : A = mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) ψ.toChart
       (hX.flow t (φ.toChart.symm (φ.negativeExtend c))))
-    (hD : D = mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) (hX.flowDiffeomorph t)
-      (φ.toChart.symm (φ.negativeExtend c)))
+    (hD : D = mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) (hX.flow t) (φ.toChart.symm (φ.negativeExtend c)))
     (hB : B = mfderiv 𝓘(ℝ, {i // φ.weight i < 0} → ℝ) 𝓘(ℝ, E)
       (fun c ↦ φ.toChart.symm (φ.negativeExtend c)) c) :
     HasFDerivAt (φ.connectingMap ψ X t)
       (ψ.negativeCoord.toContinuousLinearMap.comp (A.comp (D.comp B))) c := by
   set γ : ({i // φ.weight i < 0} → ℝ) → M := fun c ↦ φ.toChart.symm (φ.negativeExtend c)
-  have hA' : HasMFDerivAt 𝓘(ℝ, E) 𝓘(ℝ, E) ψ.toChart (hX.flowDiffeomorph t (γ c)) A := by
-    rw [flowDiffeomorph_apply, hA]
-    exact (ψ.mdifferentiableAt_toChart hq).hasMFDerivAt
-  have hD' : HasMFDerivAt 𝓘(ℝ, E) 𝓘(ℝ, E) (hX.flowDiffeomorph t) (γ c) D :=
-    hD ▸ ((hX.flowDiffeomorph t).mdifferentiable (by simp) (γ c)).hasMFDerivAt
+  have hA' : HasMFDerivAt 𝓘(ℝ, E) 𝓘(ℝ, E) ψ.toChart (hX.flow t (γ c)) A :=
+    hA ▸ (ψ.mdifferentiableAt_toChart hq).hasMFDerivAt
+  have hD' : HasMFDerivAt 𝓘(ℝ, E) 𝓘(ℝ, E) (hX.flow t) (γ c) D :=
+    hD ▸ ((hX.contMDiff_flow_apply t).mdifferentiable (by simp) (γ c)).hasMFDerivAt
   have hB' : HasMFDerivAt 𝓘(ℝ, {i // φ.weight i < 0} → ℝ) 𝓘(ℝ, E) γ c B :=
     hB ▸ ((φ.contMDiffAt_toChart_symm_negativeExtend hcT).mdifferentiableAt
       (by simp)).hasMFDerivAt
-  have h : HasFDerivAt (ψ.toChart ∘ hX.flowDiffeomorph t ∘ γ) (A.comp (D.comp B)) c :=
+  -- The composite is a map between model spaces, for which `HasMFDerivAt` is `HasFDerivAt`.
+  have h : HasFDerivAt (ψ.toChart ∘ hX.flow t ∘ γ) (A.comp (D.comp B)) c :=
     hasMFDerivAt_iff_hasFDerivAt.1 (hA'.comp c (hD'.comp c hB'))
-  refine (ψ.negativeCoord.toContinuousLinearMap.hasFDerivAt.comp c h).congr_of_eventuallyEq
-    (.of_forall fun d ↦ ?_)
-  simp [MorseChart.connectingMap_apply, hX.flow_apply, γ]
+  exact (ψ.negativeCoord.toContinuousLinearMap.hasFDerivAt.comp c h).congr_of_eventuallyEq
+    (.of_forall fun d ↦ by simp [MorseChart.connectingMap_apply, hX.flow_apply, γ])
 
 variable (hφ : ∀ y ∈ φ.toChart.source, φ.coord (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) φ.toChart y (X y)) =
     fun i ↦ -(φ.weight i * φ.coord (φ.toChart y) i))
@@ -436,12 +289,11 @@ variable (hφ : ∀ y ∈ φ.toChart.source, φ.coord (mfderiv 𝓘(ℝ, E) 𝓘
 include hψ hsT hφ hrT hf
 
 /-- **Transversality is surjectivity of the derivative of the connecting map.** Let `X` be linear
-in the Morse charts `φ` at `a` and `ψ` at `b`. Let `c` be a small zero of the connecting map at time
-`t` whose trajectory is near `b` at that time. At the point reached at time `t`, the tangent spaces
-of `W^u(a)` and `W^s(b)` span the tangent space of `M` exactly when the derivative of the connecting
-map at `c` is surjective. -/
-theorem span_mtangentConeAt_flow_sup_eq_top_iff_surjective_fderiv_connectingMap
-    (hc : ‖c‖ < r / (4 * (Module.finrank ℝ E + 1)))
+in the Morse charts `φ` at `a` and `ψ` at `b`. Let `c` be a zero of the connecting map at time `t`
+in the disc of radius `r` in `φ`, whose trajectory is near `b` at that time. At the point reached at
+time `t`, the tangent spaces of `W^u(a)` and `W^s(b)` span the tangent space of `M` exactly when the
+derivative of the connecting map at `c` is surjective. -/
+theorem span_mtangentConeAt_flow_sup_eq_top_iff_surjective_fderiv_connectingMap (hc : ‖c‖ < r)
     (hq : hX.flow t (φ.toChart.symm (φ.negativeExtend c)) ∈ ψ.toChart.source)
     (hqs : ‖ψ.coord (ψ.toChart (hX.flow t (φ.toChart.symm (φ.negativeExtend c))))‖ <
       s / (4 * (Module.finrank ℝ E + 1)))
@@ -451,34 +303,46 @@ theorem span_mtangentConeAt_flow_sup_eq_top_iff_surjective_fderiv_connectingMap
       Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (hX.flow.stableSet b)
         (hX.flow t (φ.toChart.symm (φ.negativeExtend c)))) = ⊤ ↔
       Surjective (fderiv ℝ (φ.connectingMap ψ X t) c) := by
+  have hmem (τ : ℝ) (hτ : τ ≤ 0) :=
+    φ.coord_symm_linearFlow_coord_negativeExtend_mem_target hrT hc hτ
+  have hcT : φ.negativeExtend c ∈ φ.toChart.target := by simpa using hmem 0 le_rfl
+  have hys := (hX.connectingMap_eq_zero_iff_mem_stableSet φ ψ hψ hsT hq hqs).1 h0
   let A : E →L[ℝ] E :=
     mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) ψ.toChart (hX.flow t (φ.toChart.symm (φ.negativeExtend c)))
   let D : E →L[ℝ] E :=
-    mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) (hX.flowDiffeomorph t) (φ.toChart.symm (φ.negativeExtend c))
+    mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) (hX.flow t) (φ.toChart.symm (φ.negativeExtend c))
   let B : ({i // φ.weight i < 0} → ℝ) →L[ℝ] E := mfderiv 𝓘(ℝ, {i // φ.weight i < 0} → ℝ) 𝓘(ℝ, E)
     (fun c ↦ φ.toChart.symm (φ.negativeExtend c)) c
-  -- `W^s(b)` has the tangent space `ker (negativeCoord ∘ dψ)`.
+  -- `W^s(b)` has the tangent space `ker (negativeCoord ∘ dψ)`: the kernel of the normal coordinates
+  -- of `W^s(b)`, read at the time `0` of linear forward flow.
   have hs : Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (hX.flow.stableSet b)
       (hX.flow t (φ.toChart.symm (φ.negativeExtend c)))) =
-      LinearMap.ker (ψ.negativeCoord ∘ₗ A.toLinearMap) :=
-    (hX.span_mtangentConeAt_stableSet_of_norm_coord_lt ψ hψ hsT hq hqs
-      ((hX.connectingMap_eq_zero_iff_mem_stableSet φ ψ hψ hsT hq hqs).1 h0)).trans <| by
-        ext w
-        exact ψ.mem_stableSubspace_iff_negativeCoord_eq_zero
-  -- `W^u(a)` has the image under the flow of the tangent space of the disc.
+      LinearMap.ker (ψ.negativeCoord ∘ₗ A.toLinearMap) := by
+    have h0T := hX.zero_mem_linearForwardTimes_of_norm_coord_lt hψ hsT hq hqs hys
+    ext w
+    exact (hX.stableNormal_eq_zero_iff hψ hys w).symm.trans
+      (by rw [hX.stableNormal_apply_of_zero_mem hψ h0T w]; rfl)
+  -- `W^u(a)` has the image under the flow of the tangent space of the disc, which is the range of
+  -- the unstable frame, the derivative of the parametrization of the disc.
   have hu : Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (hX.flow.unstableSet a)
       (hX.flow t (φ.toChart.symm (φ.negativeExtend c)))) =
       LinearMap.range (D.toLinearMap ∘ₗ B.toLinearMap) := by
+    have hB : Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (hX.flow.unstableSet a)
+        (φ.toChart.symm (φ.negativeExtend c))) = LinearMap.range B.toLinearMap := by
+      refine SetLike.coe_injective ((hX.range_unstableFrame hφ hf
+        (hX.toChart_symm_negativeExtend_mem_unstableSet hφ hmem)).symm.trans ?_)
+      rw [hX.unstableFrame_toChart_symm_negativeExtend_eq_mfderiv hφ hmem]
+      exact (LinearMap.coe_range _).symm
     have h := (hX.flowDiffeomorph t).map_span_mtangentConeAt_preimage (by simp)
       (hX.flow.unstableSet a) (φ.toChart.symm (φ.negativeExtend c))
-    rw [preimage_flowDiffeomorph_unstableSet, flowDiffeomorph_apply,
-      hX.span_mtangentConeAt_unstableSet_toChart_symm_negativeExtend φ hφ hrT hf hc] at h
+    rw [preimage_flowDiffeomorph_unstableSet, show ⇑(hX.flowDiffeomorph t) = hX.flow t from
+      funext (hX.flowDiffeomorph_apply t), hB] at h
     exact h.symm.trans (LinearMap.range_comp _ _).symm
-  rw [(hX.hasFDerivAt_connectingMap φ ψ (φ.negativeExtend_mem_target_of_norm_lt_div hrT hc) hq
-    (A := A) (D := D) (B := B) rfl rfl rfl).fderiv]
+  rw [(hX.hasFDerivAt_connectingMap φ ψ hcT hq (A := A) (D := D) (B := B) rfl rfl rfl).fderiv]
   have hW : LinearMap.range (ψ.negativeCoord ∘ₗ A.toLinearMap) = ⊤ :=
     LinearMap.range_eq_top.2 (ψ.surjective_negativeCoord.comp
       (isInvertible_mfderiv_chart ψ.mem_maximalAtlas_one hq).surjective)
+  -- Substitute `hu` and `hs` as submodules of `E`; `rw` would have to see through the retyping.
   refine (iff_of_eq (congrArg₂ (fun S T : Submodule ℝ E ↦ S ⊔ T = ⊤) hu hs)).trans ?_
   rw [← LinearMap.map_eq_top_iff hW, ← LinearMap.range_comp]
   exact LinearMap.range_eq_top
@@ -522,6 +386,9 @@ theorem forall_isTransverseConnectingMap_iff {ρ σ : ℝ}
       ∀ y ∈ hX.flow.unstableSet a ∩ hX.flow.stableSet b,
         Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (hX.flow.unstableSet a) y) ⊔
           Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (hX.flow.stableSet b) y) = ⊤ := by
+  have hr : 0 < r := (div_pos_iff_of_pos_right (by positivity)).1 (hρ.trans hρr)
+  have hρr' : ρ < r := hρr.trans_le (div_le_self hr.le (by
+    linarith [(Nat.cast_nonneg (Module.finrank ℝ E) : (0 : ℝ) ≤ _)]))
   constructor
   · rintro h y ⟨hyu, hys⟩
     obtain ⟨n, m, c, hc, hcy, hq, hqσ⟩ :=
@@ -531,15 +398,16 @@ theorem forall_isTransverseConnectingMap_iff {ρ σ : ℝ}
     rw [← hcy] at hq hqσ hsb ⊢
     have h0 := (hX.connectingMap_eq_zero_iff_mem_stableSet φ ψ hψ hsT hq (hqσ.trans hσs)).2 hsb
     refine (hX.span_mtangentConeAt_flow_sup_eq_top_iff_surjective_fderiv_connectingMap φ ψ hψ hsT
-      hφ hrT hf (hc.trans hρr) hq (hqσ.trans hσs) h0).2 ?_
+      hφ hrT hf (hc.trans hρr') hq (hqσ.trans hσs) h0).2 ?_
     rw [← hX.flowOf_eq_flow] at hq hqσ
     exact h n c hc.le hq hqσ.le h0
   · intro h n c hc hq hqσ h0
     rw [hX.flowOf_eq_flow] at hq hqσ
     refine (hX.span_mtangentConeAt_flow_sup_eq_top_iff_surjective_fderiv_connectingMap φ ψ hψ hsT
-      hφ hrT hf (hc.trans_lt hρr) hq (hqσ.trans_lt hσs) h0).1 (h _ ⟨?_, ?_⟩)
+      hφ hrT hf (hc.trans_lt hρr') hq (hqσ.trans_lt hσs) h0).1 (h _ ⟨?_, ?_⟩)
     · exact (Flow.apply_mem_unstableSet_iff _ _).2
-        (hX.toChart_symm_negativeExtend_mem_unstableSet φ hφ hrT hf (hc.trans_lt hρr))
+        (hX.toChart_symm_negativeExtend_mem_unstableSet hφ fun τ hτ ↦
+          φ.coord_symm_linearFlow_coord_negativeExtend_mem_target hrT (hc.trans_lt hρr') hτ)
     · exact (hX.connectingMap_eq_zero_iff_mem_stableSet φ ψ hψ hsT hq (hqσ.trans_lt hσs)).1 h0
 
 end Connecting

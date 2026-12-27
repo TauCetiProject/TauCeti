@@ -206,15 +206,11 @@ theorem mem_stableSet_iff_of_norm_coord_lt (hX : IsAdaptedPseudoGradient f X)
     {y : M} (hy : y ∈ φ.toChart.source)
     (hyr : ‖φ.coord (φ.toChart y)‖ < r / (4 * (Module.finrank ℝ E + 1))) :
     y ∈ hX.flow.stableSet x ↔ ∀ i, φ.weight i < 0 → φ.coord (φ.toChart y) i = 0 := by
-  constructor
-  · refine fun h ↦ hX.isBottAdaptedPseudoGradient.forall_coord_eq_zero_of_forall_le_apply_flow
-      φ.toMorseBottChart hφ hrT hy hyr fun T ↦ ?_
-    rw [hX.isBottAdaptedPseudoGradient_flow]
-    exact hX.apply_le_of_mem_stableSet ((Flow.apply_mem_stableSet_iff _ _).2 h)
-  · have hr : 0 < r := (div_pos_iff_of_pos_right (by positivity)).1 ((norm_nonneg _).trans_lt hyr)
-    refine hX.mem_stableSet_of_forall_coord_eq_zero φ hφ hrT hy (hyr.trans_le ?_)
-    refine div_le_div_of_nonneg_left hr.le two_pos ?_
-    linarith [(Nat.cast_nonneg (Module.finrank ℝ E) : (0 : ℝ) ≤ _)]
+  rw [← hX.isBottAdaptedPseudoGradient_flow,
+    hX.isBottAdaptedPseudoGradient.mem_stableSet_iff_of_norm_coord_lt φ.toMorseBottChart hφ hrT hy
+      hyr φ.mem_source φ.toMorseBottChart.mfderiv_self]
+  -- There is no coordinate of weight `0`, so the condition on those coordinates is empty.
+  exact and_iff_left fun i hi ↦ absurd hi (φ.weight_ne_zero i)
 
 /-- **The local stable set in a Morse chart.** Let `X` be the linear field `z ↦ (-wᵢ zᵢ)ᵢ` in
 the Morse chart `φ`. On a small coordinate cube around `x`, a point lies in the stable set

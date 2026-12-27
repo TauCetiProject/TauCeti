@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Riemannian.Gradient.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Topology
-import TauCeti.Analysis.Calculus.BumpFunction.Basic
+import TauCeti.Analysis.Calculus.ContDiff.TimeReparametrization
 import TauCeti.Geometry.Manifold.ContMDiff.MFDeriv
 import TauCeti.Geometry.Manifold.Riemannian.Gradient.Variation
 import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.ChartSectionTopology
@@ -79,7 +79,8 @@ private theorem isOpen_setOf_forall_pos_and_inverse_mvfderiv (hf : ContMDiff I �
   -- Reparametrize the family so that every member is positive definite.
   have hO := isCompact_univ.isOpen_setOf_forall_mem_forall_bilinear_apply_self_pos
     (fun s x ↦ (v s x : TangentSpace I x →L[ℝ] TangentSpace I x →L[ℝ] ℝ)) hv.continuous
-  obtain ⟨θ, hθ, hθs, hθO⟩ := exists_contDiff_eventuallyEq_id_forall_mem (hO.mem_nhds hs₀.1)
+  obtain ⟨θ, hθ, hθO, hθs⟩ :=
+    exists_contDiff_timeMap_of_mem_interior (mem_interior_iff_mem_nhds.2 (hO.mem_nhds hs₀.1))
   have hdf := (hf.of_le (n := 2) (m := 1 + 1) (by norm_num)).contMDiff_totalSpaceMk_mvfderiv
   have hw := hv.comp (((hθ.contMDiff.of_le (n := ∞) (m := 1) (by simp)).comp
     contMDiff_fst).prodMk contMDiff_snd)
@@ -133,6 +134,10 @@ theorem isOpen_setOf_mgradient_of_forall_isOpen [I.Boundaryless] {k : ℕ∞} (h
         ContinuousLinearMap.ext fun v ↦ ContinuousLinearMap.ext fun w ↦
           g.toNondegenerateMetric_apply x v w
       rw [← g.inverse_mvfderiv_eq_mgradient f x, hx]
+  -- Unfold, in one step, membership in the preimage under `toSymmetricSection ∘ ofLE`, the
+  -- set-builder membership on both sides and the `letI` metric of the target set. Neither
+  -- `rw [Set.mem_preimage]` nor `simp only [Set.mem_preimage]` finds the preimage in this goal, so
+  -- the unfolding is done by `change`.
   change Q (g.ofLE _).toSymmetricSection ↔ P (Manifold.mgradient I f)
   simp only [Q, coe_toSymmetricSection_apply, ofLE_inner, hgrad]
   exact and_iff_right fun x _ ↦ g.pos x
