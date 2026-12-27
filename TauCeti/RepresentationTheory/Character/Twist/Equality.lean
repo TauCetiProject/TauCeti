@@ -25,7 +25,7 @@ variable {R G M : Type*} [CommSemiring R] [Group G] [AddCommMonoid M] [Module R 
   [FaithfulSMul R M]
 
 /-- On a faithful module, a twist of a group representation determines its character. -/
-theorem charTwist_injective (ρ : Representation R G M) :
+theorem charTwist_left_injective (ρ : Representation R G M) :
     Function.Injective fun χ : G →* Rˣ ↦ charTwist χ ρ := by
   intro χ ψ h
   refine MonoidHom.ext fun g ↦ Units.ext (ρ.apply_smul_left_injective g ?_)
@@ -57,6 +57,6 @@ theorem existsUnique_charTwist_of_forall_exists_smul {ρ σ : Representation R G
     refine MonoidHom.ext fun g ↦ ?_
     rw [charTwist_apply, MonoidHom.coe_toHomUnits]
     exact ha g
-  exact ⟨ψ.toHomUnits, he, fun χ hχ ↦ ρ.charTwist_injective (hχ.symm.trans he)⟩
+  exact ⟨ψ.toHomUnits, he, fun χ hχ ↦ ρ.charTwist_left_injective (hχ.symm.trans he)⟩
 
 end Representation

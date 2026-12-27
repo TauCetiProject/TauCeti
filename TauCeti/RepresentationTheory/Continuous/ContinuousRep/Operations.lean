@@ -399,7 +399,7 @@ theorem twist_injective {G : Type*} [Group G] [TopologicalSpace G] [FaithfulSMul
     (ρ : ContinuousRep G A M) : Function.Injective ρ.twist := by
   intro χ ψ h
   apply ContinuousMonoidHom.toMonoidHom_injective
-  apply ρ.toRepresentation.charTwist_injective
+  apply ρ.toRepresentation.charTwist_left_injective
   simpa only [toRepresentation_twist, ContinuousMonoidHom.coe_toMonoidHom] using
     congrArg toRepresentation h
 

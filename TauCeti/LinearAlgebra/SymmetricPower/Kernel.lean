@@ -93,8 +93,11 @@ theorem map_baseChange_eq_iff {R M N : Type*} [CommRing R] [AddCommGroup M] [Mod
   -- Compare both maps on products of generators from the original module.
   let e := SymmetricAlgebra.scalarTensorBialgEquiv (k := R) (K := S) (M := N)
   have hinj : Function.Injective (e ∘ Algebra.TensorProduct.includeRight (R := R) (A := S)
-      (B := SymmetricAlgebra R N)) :=
-    e.injective.comp (Module.FaithfullyFlat.tensorProduct_mk_injective (SymmetricAlgebra R N))
+      (B := SymmetricAlgebra R N)) := by
+    refine e.injective.comp ?_
+    intro x y h
+    apply Module.FaithfullyFlat.tensorProduct_mk_injective (A := R) (B := S)
+    simpa only [Algebra.TensorProduct.includeRight_apply, TensorProduct.mk_apply] using h
   have hcompare (m : Fin d → M) :
       map (f.baseChange S) (⨂ₛ[S] i, (1 : S) ⊗ₜ[R] m i) =
         map (g.baseChange S) (⨂ₛ[S] i, (1 : S) ⊗ₜ[R] m i) ↔
