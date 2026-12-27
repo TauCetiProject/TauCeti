@@ -16,7 +16,7 @@ import Mathlib.Tactic.NormNum
 /-!
 # Examples for the critical cyclicity and the cyclicity theorem
 
-Three two-index max-plus matrices over `ℝ` test the critical cyclicity and the cyclicity theorem
+Two-index max-plus matrices over `ℝ` test the critical cyclicity and the cyclicity theorem
 `Matrix.eventually_mpPow_add_criticalCyclicity`.
 
 * `vanDerWoudeOlsder = [[0, 1], [1, ε]]` is irreducible with maximum cycle mean `1`. Its pattern
@@ -27,9 +27,11 @@ Three two-index max-plus matrices over `ℝ` test the critical cyclicity and the
 * The swap `[[ε, 0], [0, ε]]` has maximum cycle mean `0` and critical cyclicity `2`, its powers
   repeat with period `2` from the start, and its square `mpOne` is not irreducible. So the
   cyclicity theorem applies although the graph of `A ^ σ` is not strongly connected.
-* `diagNegOneZero = [[-1, ε], [ε, 0]]` has maximum cycle mean `0` and critical cyclicity `1`, but
-  its powers `diag(-k, 0)` are not eventually periodic for any period and any shift: the
-  irreducibility hypothesis of the cyclicity theorem cannot be dropped.
+* The diagonal matrices `diagTwo a b = [[a, ε], [ε, b]]` have the cycle means `a` and `b` and
+  critical cyclicity `1`, but for `a ≠ b` their powers `diag(k * a, k * b)` are not eventually
+  periodic for any period and any shift. For `diag(-1, 0)`, Baccelli, Cohen, Olsder and Quadrat,
+  Example 3.110, this shows that the irreducibility hypothesis of the cyclicity theorem cannot be
+  dropped.
 
 ## References
 
@@ -243,78 +245,114 @@ theorem not_isIrreducible_mpPattern_mpPow_swap_two :
   rw [← mpPow_mul, mpPow_swap] at hk
   simp at hk
 
-/-! ### A reducible matrix whose powers are not eventually periodic -/
+/-! ### Two-index diagonal matrices -/
 
-/-- The diagonal matrix `[[-1, ε], [ε, 0]]` of Baccelli, Cohen, Olsder and Quadrat,
-Example 3.110. -/
-def diagNegOneZero : Matrix (Fin 2) (Fin 2) (WithBot ℝ) :=
-  !![((-1 : ℝ) : WithBot ℝ), ⊥; ⊥, 0]
+/-- The diagonal max-plus matrix `[[a, ε], [ε, b]]`. -/
+def diagTwo (a b : ℝ) : Matrix (Fin 2) (Fin 2) (WithBot ℝ) :=
+  !![(a : WithBot ℝ), ⊥; ⊥, (b : WithBot ℝ)]
 
-/-- Unfolds `diagNegOneZero`. -/
-theorem diagNegOneZero_def : diagNegOneZero = !![((-1 : ℝ) : WithBot ℝ), ⊥; ⊥, 0] :=
+/-- Unfolds `diagTwo`. -/
+theorem diagTwo_def (a b : ℝ) : diagTwo a b = !![(a : WithBot ℝ), ⊥; ⊥, (b : WithBot ℝ)] :=
   (rfl)
 
-/-- The powers of `diagNegOneZero` are `diag(-k, 0)`. -/
-theorem mpPow_diagNegOneZero (k : ℕ) :
-    mpPow diagNegOneZero k = !![((-k : ℝ) : WithBot ℝ), ⊥; ⊥, 0] := by
+/-- A closed walk of finite weight in `diagTwo a b` stays at its first index. -/
+private theorem eq_of_cycleWeight_diagTwo_ne_bot {a b : ℝ} {k : ℕ} {c : Fin (k + 1) → Fin 2}
+    (hc : (diagTwo a b).cycleWeight c ≠ ⊥) (t : Fin (k + 1)) : c t = c 0 := by
+  have hstep (s : Fin (k + 1)) : c (s + 1) = c s := by
+    have hs := (cycleWeight_ne_bot_iff _ c).mp hc s
+    by_contra hne
+    revert hs hne
+    generalize c s = u
+    generalize c (s + 1) = v
+    fin_cases u <;> fin_cases v <;> simp [diagTwo_def]
+  induction t using Fin.induction with
+  | zero => rfl
+  | succ s ih => rw [← Fin.coeSucc_eq_succ, hstep, ih]
+
+/-- The cycle means of `diagTwo a b` are its two loop weights. -/
+theorem cycleMeans_diagTwo (a b : ℝ) : (diagTwo a b).cycleMeans = {a, b} := by
+  ext μ
+  constructor
+  · intro hμ
+    obtain ⟨k, c, hc⟩ := (mem_cycleMeans_iff _ μ).mp hμ
+    have hconst := eq_of_cycleWeight_diagTwo_ne_bot (hc ▸ WithBot.coe_ne_bot)
+    have hweight : (diagTwo a b).cycleWeight c = (k + 1) • diagTwo a b (c 0) (c 0) := by
+      simp [cycleWeight_def, hconst]
+    have hdiag (i : Fin 2) : diagTwo a b i i = ↑(![a, b] i) := by
+      fin_cases i <;> simp [diagTwo_def]
+    rw [hweight, hdiag, ← WithBot.coe_nsmul, WithBot.coe_inj] at hc
+    rw [← nsmul_right_injective k.succ_ne_zero hc]
+    generalize c 0 = i
+    fin_cases i <;> simp
+  · rintro (rfl | rfl)
+    · exact mem_cycleMeans_of_apply_self_eq (i := 0) (by simp [diagTwo_def])
+    · exact mem_cycleMeans_of_apply_self_eq (i := 1) (by simp [diagTwo_def])
+
+/-- If `a ≤ b`, the maximum cycle mean of `diagTwo a b` is `b`, the weight of the loop at the
+second index. -/
+theorem isGreatest_cycleMeans_diagTwo {a b : ℝ} (hab : a ≤ b) :
+    IsGreatest (diagTwo a b).cycleMeans b := by
+  rw [cycleMeans_diagTwo]
+  exact ⟨by simp, by simp [upperBounds, hab]⟩
+
+/-- The powers of `diagTwo a b` are `diag(k * a, k * b)`. -/
+theorem mpPow_diagTwo (a b : ℝ) (k : ℕ) : mpPow (diagTwo a b) k = diagTwo (k * a) (k * b) := by
   induction k with
   | zero =>
     ext i j
-    fin_cases i <;> fin_cases j <;> simp
+    fin_cases i <;> fin_cases j <;> simp [diagTwo_def]
   | succ k ih =>
     rw [mpPow_succ, ih]
     ext i j
     fin_cases i <;> fin_cases j <;>
-      norm_num [mpMul_apply, diagNegOneZero_def, Finset.univ_fin2, ← WithBot.coe_add]
-    ring
+      simp [mpMul_apply, diagTwo_def, Finset.univ_fin2, add_one_mul, -WithBot.coe_mul,
+        ← WithBot.coe_add]
 
-/-- The pattern of finite entries of `diagNegOneZero` is not irreducible. -/
-theorem not_isIrreducible_mpPattern_diagNegOneZero : ¬diagNegOneZero.mpPattern.IsIrreducible := by
+/-- The pattern of finite entries of `diagTwo a b` is not irreducible: no power has a finite
+entry off the diagonal. -/
+theorem not_isIrreducible_mpPattern_diagTwo (a b : ℝ) :
+    ¬(diagTwo a b).mpPattern.IsIrreducible := by
   rw [isIrreducible_mpPattern_iff]
   intro h
   obtain ⟨k, -, hk⟩ := h 0 1
-  simp [mpPow_diagNegOneZero] at hk
+  rw [mpPow_diagTwo] at hk
+  simp [diagTwo_def] at hk
 
-/-- The maximum cycle mean of `diagNegOneZero` is `0`, the weight of the loop at the second
-index. -/
-theorem isGreatest_cycleMeans_diagNegOneZero : IsGreatest diagNegOneZero.cycleMeans 0 := by
-  refine ⟨mem_cycleMeans_of_apply_self_eq (i := 1) (by simp [diagNegOneZero_def]),
-    diagNegOneZero.mem_upperBounds_cycleMeans_of_mpPow_apply_self_le fun k i ↦ ?_⟩
-  rw [mpPow_diagNegOneZero]
-  fin_cases i
-  · simpa using WithBot.coe_le_coe.mpr (neg_nonpos.mpr (by positivity) : -((k : ℝ) + 1) ≤ 0)
-  · simp
-
-/-- The critical cyclicity of `diagNegOneZero` is `1`: a critical arc is a finite entry, hence a
+/-- The critical cyclicity of `diagTwo a b` is `1`: a critical arc is a finite entry, hence a
 loop. -/
-theorem criticalCyclicity_diagNegOneZero : diagNegOneZero.criticalCyclicity = 1 := by
+theorem criticalCyclicity_diagTwo (a b : ℝ) : (diagTwo a b).criticalCyclicity = 1 := by
   refine Nat.dvd_one.mp (criticalCyclicity_dvd_iff.mpr fun i hi ↦ ?_)
   obtain ⟨j, hij⟩ := isCriticalNode_iff.mp hi
   obtain rfl : i = j := by
     by_contra hne
-    exact hij.apply_ne_bot (by fin_cases i <;> fin_cases j <;> simp_all [diagNegOneZero_def])
+    exact hij.apply_ne_bot (by fin_cases i <;> fin_cases j <;> simp_all [diagTwo_def])
   rw [period_eq_one_of_pos (criticalPattern_apply_pos_iff.mpr hij)]
 
-/-- The powers of `diagNegOneZero` are not eventually periodic: for no period `p ≠ 0` and no
-shift `c` is `A ^ (k + p) = c + A ^ k` for all large `k`. -/
-theorem not_eventually_mpPow_diagNegOneZero_add {p : ℕ} (hp : p ≠ 0) (c : ℝ) :
-    ¬∀ᶠ k in atTop, mpPow diagNegOneZero (k + p) =
-      (mpPow diagNegOneZero k).map (· + (c : WithBot ℝ)) := by
+/-- If `a ≠ b`, the powers of `diagTwo a b` are not eventually periodic: for no period `p ≠ 0`
+and no shift `c` is `A ^ (k + p) = c + A ^ k` for all large `k`. -/
+theorem not_eventually_mpPow_diagTwo_add {a b : ℝ} (hab : a ≠ b) {p : ℕ} (hp : p ≠ 0) (c : ℝ) :
+    ¬∀ᶠ k in atTop, mpPow (diagTwo a b) (k + p) =
+      (mpPow (diagTwo a b) k).map (· + (c : WithBot ℝ)) := by
   intro h
   obtain ⟨k, hk⟩ := h.exists
+  rw [mpPow_diagTwo, mpPow_diagTwo] at hk
   have h00 := congrFun₂ hk 0 0
   have h11 := congrFun₂ hk 1 1
-  -- The entry `(1, 1)` forces `c = 0`, and then the entry `(0, 0)` forces `p = 0`.
-  simp [mpPow_diagNegOneZero, ← WithBot.coe_add] at h00 h11
-  exact hp (by exact_mod_cast (by linarith : (p : ℝ) = 0))
+  -- The two diagonal entries force `p * a = c = p * b`, so `p = 0` or `a = b`.
+  simp only [Nat.cast_add, diagTwo_def, of_apply, cons_val', cons_val_zero, cons_val_fin_one,
+    cons_val_one, map_apply, ← WithBot.coe_add, WithBot.coe_inj] at h00 h11
+  have hpab : (p : ℝ) * (a - b) = 0 := by linarith
+  rcases mul_eq_zero.mp hpab with h | h
+  · exact hp (by exact_mod_cast h)
+  · exact hab (sub_eq_zero.mp h)
 
-/-- The conclusion of the cyclicity theorem fails for `diagNegOneZero`, whose pattern is not
-irreducible: irreducibility cannot be dropped from
+/-- The conclusion of the cyclicity theorem fails for `diag(-1, 0)`, Baccelli, Cohen, Olsder and
+Quadrat, Example 3.110, whose pattern is not irreducible: irreducibility cannot be dropped from
 `Matrix.eventually_mpPow_add_criticalCyclicity`. -/
-example : ¬∀ᶠ k in atTop, mpPow diagNegOneZero (k + diagNegOneZero.criticalCyclicity) =
-    (mpPow diagNegOneZero k).map
-      (· + ((diagNegOneZero.criticalCyclicity • (0 : ℝ) : ℝ) : WithBot ℝ)) := by
-  rw [criticalCyclicity_diagNegOneZero]
-  exact not_eventually_mpPow_diagNegOneZero_add one_ne_zero _
+example : ¬∀ᶠ k in atTop, mpPow (diagTwo (-1) 0) (k + (diagTwo (-1) 0).criticalCyclicity) =
+    (mpPow (diagTwo (-1) 0) k).map
+      (· + (((diagTwo (-1) 0).criticalCyclicity • (0 : ℝ) : ℝ) : WithBot ℝ)) := by
+  rw [criticalCyclicity_diagTwo]
+  exact not_eventually_mpPow_diagTwo_add (by norm_num) one_ne_zero _
 
 end TauCeti.MaxPlus.Examples

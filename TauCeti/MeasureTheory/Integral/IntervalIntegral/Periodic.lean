@@ -109,6 +109,8 @@ domain for `θℤ`, so `θℤ` has covolume `θ`, and unfolding over `[t, t + θ
 * `Function.Periodic.intervalIntegral_add_int_mul_eq_add_of_even`: quasi-periodicity of the
   integral of an almost-everywhere even `T`-periodic function which is interval integrable on
   `[0, T/2]`.
+* `intervalIntegral.integral_comp_fract`: reading a function modulo `1` does not change its
+  integral over `[0, 1]`.
 * `intervalIntegral.integral_add_nsmul_eq_geom_sum_smul`: if `f (x + T) = c • f x`, the integral
   of `f` over `m` periods is `1 + c + ⋯ + c ^ (m - 1)` times its integral over one period.
 -/
@@ -565,6 +567,13 @@ theorem eq_zero_of_tendsto_average_zero {g : ℝ → ℝ} (hper : Periodic g T) 
     ((mul_eq_zero.1 hint).resolve_left (inv_ne_zero hT)) ⟨by linarith, by linarith⟩
 
 end Function.Periodic
+
+/-- **Reading a function modulo `1` keeps its integral over `[0, 1]`.** The functions
+`t ↦ g (Int.fract t)` and `g` agree on `[0, 1)`, hence almost everywhere on `[0, 1]`. -/
+theorem intervalIntegral.integral_comp_fract {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    (g : ℝ → E) : ∫ t in (0 : ℝ)..1, g (Int.fract t) = ∫ t in (0 : ℝ)..1, g t := by
+  simp only [intervalIntegral.integral_of_le zero_le_one, ← setIntegral_congr_set Ico_ae_eq_Ioc]
+  exact setIntegral_congr_fun measurableSet_Ico fun t ht ↦ by rw [Int.fract_eq_self.2 ht]
 
 /-- **Integrals of a function with a multiplier over several periods.** If `f (x + T) = c • f x`
 for every `x`, then the integral of `f` over the `m` periods `[t, t + m T]` is

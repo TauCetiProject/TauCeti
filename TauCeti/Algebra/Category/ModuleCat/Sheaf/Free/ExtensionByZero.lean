@@ -11,120 +11,134 @@ public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Free.Yoneda
 /-!
 # Extension by zero of free Yoneda module sheaves
 
-For a ring sheaf `R` on a site `(C, J)`, assume weak abelian sheafification and
-`WEqualsLocallyBijective` on the site and its slice over `U`. The adjunction identifies maps
-from the extension by zero of the free sheaf on `V : Over U` with sections at `V.left`.
-This gives `SheafOfModules.pullbackFreeYonedaNatIso`, natural in `V`.
+For a continuous functor of sites and a morphism of ring sheaves, the pullback of a free
+Yoneda module sheaf is free on the image object. The adjunction and the sections
+correspondence give `CategoryTheory.Sheaf.pullbackFreeYonedaNatIso`. The specialization
+`CategoryTheory.Sheaf.extensionByZeroFreeYonedaNatIso` uses the forgetful functor of a slice.
 -/
 
 public section
 
-open CategoryTheory
+open CategoryTheory SheafOfModules Opposite
 
-namespace SheafOfModules
+namespace CategoryTheory.Sheaf
 
 noncomputable section
 
 variable {C : Type u} [Category.{v} C] {J : GrothendieckTopology C}
-  (R : Sheaf J RingCat.{v}) (U : C)
+  {D : Type u'} [Category.{v} D] {K : GrothendieckTopology D}
+  {F : C ⥤ D} [Functor.IsContinuous F J K]
+  (R : Sheaf K RingCat.{v}) {S : Sheaf J RingCat.{v}}
+  (φ : S ⟶ (F.sheafPushforwardContinuous RingCat.{v} J K).obj R)
+  [(SheafOfModules.pushforward.{v} φ).IsRightAdjoint]
   [HasWeakSheafify J AddCommGrpCat.{v}] [J.WEqualsLocallyBijective AddCommGrpCat.{v}]
-  [HasWeakSheafify (J.over U) AddCommGrpCat.{v}]
-  [(J.over U).WEqualsLocallyBijective AddCommGrpCat.{v}]
+  [HasWeakSheafify K AddCommGrpCat.{v}] [K.WEqualsLocallyBijective AddCommGrpCat.{v}]
 
+/-- Both sources represent sections at the image of the representing object. -/
+def pullbackFreeYonedaHomEquiv (V : C) (M : SheafOfModules.{v} R) :
+    ((SheafOfModules.pullback.{v} φ).obj
+      ((freeYonedaFunctor S).obj V) ⟶ M) ≃
+      ((freeYonedaFunctor R).obj (F.obj V) ⟶ M) :=
+  ((pullbackPushforwardAdjunction.{v} φ).homEquiv _ M).trans
+    ((freeYonedaEquiv S V _).trans (freeYonedaEquiv R (F.obj V) M).symm)
 
-/-- Both sources represent sections at the underlying object of the slice object. -/
-def pullbackFreeYonedaHomEquiv (V : Over U) (M : SheafOfModules.{v} R) :
-    ((pullback.{v} (F := Over.forget U) (𝟙 (R.over U))).obj
-      ((freeYonedaFunctor (R.over U)).obj V) ⟶ M) ≃
-      ((freeYonedaFunctor R).obj V.left ⟶ M) :=
-  ((pullbackPushforwardAdjunction.{v} (F := Over.forget U) (𝟙 (R.over U))).homEquiv _ M).trans
-    ((freeYonedaEquiv (R.over U) V _).trans (freeYonedaEquiv R V.left M).symm)
+/-- The comparison preserves the section represented by the adjoint transpose. -/
+@[simp]
+lemma freeYonedaEquiv_pullbackFreeYonedaHomEquiv (V : C) (M : SheafOfModules.{v} R)
+    (f : (SheafOfModules.pullback.{v} φ).obj ((freeYonedaFunctor S).obj V) ⟶ M) :
+    freeYonedaEquiv R (F.obj V) M (pullbackFreeYonedaHomEquiv R φ V M f) =
+      freeYonedaEquiv S V _ ((pullbackPushforwardAdjunction.{v} φ).homEquiv _ M f) :=
+  Equiv.apply_symm_apply (freeYonedaEquiv R (F.obj V) M) _
 
 /-- The correspondence respects postcomposition. -/
 @[simp]
-lemma pullbackFreeYonedaHomEquiv_comp (V : Over U) {M N : SheafOfModules.{v} R}
-    (f : (pullback.{v} (F := Over.forget U) (𝟙 (R.over U))).obj
-      ((freeYonedaFunctor (R.over U)).obj V) ⟶ M)
+lemma pullbackFreeYonedaHomEquiv_comp (V : C) {M N : SheafOfModules.{v} R}
+    (f : (SheafOfModules.pullback.{v} φ).obj
+      ((freeYonedaFunctor S).obj V) ⟶ M)
     (g : M ⟶ N) :
-    pullbackFreeYonedaHomEquiv R U V N (f ≫ g) =
-      pullbackFreeYonedaHomEquiv R U V M f ≫ g := by
-  apply (freeYonedaEquiv R V.left N).injective
-  unfold pullbackFreeYonedaHomEquiv
-  rw [Equiv.trans_apply, Equiv.trans_apply]
-  rw [Adjunction.homEquiv_naturality_right, freeYonedaEquiv_comp]
-  refine (Equiv.apply_symm_apply (freeYonedaEquiv R V.left N) _).trans ?_
-  refine Eq.trans ?_ (congrArg (g.val.app (Opposite.op V.left))
-    (Equiv.apply_symm_apply (freeYonedaEquiv R V.left M) _).symm)
-  exact freeYonedaEquiv_comp (R.over U) _ _
+    pullbackFreeYonedaHomEquiv R φ V N (f ≫ g) =
+      pullbackFreeYonedaHomEquiv R φ V M f ≫ g := by
+  apply (freeYonedaEquiv R (F.obj V) N).injective
+  rewrite [freeYonedaEquiv_pullbackFreeYonedaHomEquiv, Adjunction.homEquiv_naturality_right,
+    freeYonedaEquiv_comp, freeYonedaEquiv_comp, freeYonedaEquiv_pullbackFreeYonedaHomEquiv]
+  exact PresheafOfModules.pushforward_map_app_apply (F := F) (R := R.obj) φ.hom g.val (op V) _
 
 /-- The inverse correspondence respects postcomposition. -/
 @[simp]
-lemma pullbackFreeYonedaHomEquiv_symm_comp (V : Over U) {M N : SheafOfModules.{v} R}
-    (f : (freeYonedaFunctor R).obj V.left ⟶ M) (g : M ⟶ N) :
-    (pullbackFreeYonedaHomEquiv R U V N).symm (f ≫ g) =
-      (pullbackFreeYonedaHomEquiv R U V M).symm f ≫ g := by
-  apply (pullbackFreeYonedaHomEquiv R U V N).injective
+lemma pullbackFreeYonedaHomEquiv_symm_comp (V : C) {M N : SheafOfModules.{v} R}
+    (f : (freeYonedaFunctor R).obj (F.obj V) ⟶ M) (g : M ⟶ N) :
+    (pullbackFreeYonedaHomEquiv R φ V N).symm (f ≫ g) =
+      (pullbackFreeYonedaHomEquiv R φ V M).symm f ≫ g := by
+  apply (pullbackFreeYonedaHomEquiv R φ V N).injective
   rw [pullbackFreeYonedaHomEquiv_comp, Equiv.apply_symm_apply, Equiv.apply_symm_apply]
 
-/-- The correspondence respects precomposition by maps of slice objects. -/
-lemma pullbackFreeYonedaHomEquiv_naturality {V W : Over U} (i : V ⟶ W)
+/-- The correspondence respects precomposition by maps of representing objects. -/
+lemma pullbackFreeYonedaHomEquiv_naturality {V W : C} (i : V ⟶ W)
     (M : SheafOfModules.{v} R)
-    (f : (pullback.{v} (F := Over.forget U) (𝟙 (R.over U))).obj
-      ((freeYonedaFunctor (R.over U)).obj W) ⟶ M) :
-    pullbackFreeYonedaHomEquiv R U V M
-      ((pullback.{v} (F := Over.forget U) (𝟙 (R.over U))).map
-        ((freeYonedaFunctor (R.over U)).map i) ≫ f) =
-      (freeYonedaFunctor R).map i.left ≫ pullbackFreeYonedaHomEquiv R U W M f := by
-  apply (freeYonedaEquiv R V.left M).injective
-  unfold pullbackFreeYonedaHomEquiv
-  rw [Equiv.trans_apply, Equiv.trans_apply]
-  rw [Adjunction.homEquiv_naturality_left, freeYonedaEquiv_naturality]
-  refine (Equiv.apply_symm_apply (freeYonedaEquiv R V.left M) _).trans ?_
-  refine Eq.trans ?_ (congrArg (M.val.map i.left.op)
-    (Equiv.apply_symm_apply (freeYonedaEquiv R W.left M) _).symm)
-  exact freeYonedaEquiv_naturality (R.over U) i _ _
+    (f : (SheafOfModules.pullback.{v} φ).obj
+      ((freeYonedaFunctor S).obj W) ⟶ M) :
+    pullbackFreeYonedaHomEquiv R φ V M
+      ((SheafOfModules.pullback.{v} φ).map
+        ((freeYonedaFunctor S).map i) ≫ f) =
+      (freeYonedaFunctor R).map (F.map i) ≫ pullbackFreeYonedaHomEquiv R φ W M f := by
+  apply (freeYonedaEquiv R (F.obj V) M).injective
+  rewrite [freeYonedaEquiv_pullbackFreeYonedaHomEquiv, Adjunction.homEquiv_naturality_left,
+    freeYonedaEquiv_naturality, freeYonedaEquiv_naturality,
+    freeYonedaEquiv_pullbackFreeYonedaHomEquiv]
+  exact PresheafOfModules.pushforward_obj_map_apply (F := F) (R := R.obj) φ.hom M.val i.op _
 
-/-- Extension by zero carries the free sheaf on a slice object to the free sheaf on its
-underlying object, naturally in the slice object. -/
+/-- Pullback carries the free sheaf represented by an object to the free sheaf represented
+by its image, naturally in the object. -/
 def pullbackFreeYonedaNatIso :
-    freeYonedaFunctor (R.over U) ⋙ pullback.{v} (F := Over.forget U) (𝟙 (R.over U)) ≅
-      Over.forget U ⋙ freeYonedaFunctor R :=
+    freeYonedaFunctor S ⋙ SheafOfModules.pullback.{v} φ ≅ F ⋙ freeYonedaFunctor R :=
   NatIso.ofComponents (fun V ↦
-    { hom := (pullbackFreeYonedaHomEquiv R U V _).symm (𝟙 _)
-      inv := pullbackFreeYonedaHomEquiv R U V _ (𝟙 _)
-      hom_inv_id := by
-        apply (pullbackFreeYonedaHomEquiv R U V _).injective
-        simp
-      inv_hom_id := by
-        apply (pullbackFreeYonedaHomEquiv R U V _).symm.injective
-        simp }) (by
+    Coyoneda.ext _ _ (fun f ↦ pullbackFreeYonedaHomEquiv R φ V _ f)
+      (fun f ↦ (pullbackFreeYonedaHomEquiv R φ V _).symm f)
+      (fun f ↦ Equiv.symm_apply_apply _ f) (fun f ↦ Equiv.apply_symm_apply _ f)
+      (pullbackFreeYonedaHomEquiv_symm_comp R φ V)) (by
     intro V W i
-    apply (pullbackFreeYonedaHomEquiv R U V _).injective
-    dsimp only [Functor.comp_obj, Functor.comp_map, Over.forget_obj, Over.forget_map]
-    rw [pullbackFreeYonedaHomEquiv_naturality, pullbackFreeYonedaHomEquiv_comp]
-    simp)
+    -- Coyoneda.ext computes its forward map at the identity by definition.
+    change (SheafOfModules.pullback.{v} φ).map ((freeYonedaFunctor S).map i) ≫
+        (pullbackFreeYonedaHomEquiv R φ W ((freeYonedaFunctor R).obj (F.obj W))).symm (𝟙 _) =
+      (pullbackFreeYonedaHomEquiv R φ V ((freeYonedaFunctor R).obj (F.obj V))).symm (𝟙 _) ≫
+        (freeYonedaFunctor R).map (F.map i)
+    apply (pullbackFreeYonedaHomEquiv R φ V ((freeYonedaFunctor R).obj (F.obj W))).injective
+    rw [pullbackFreeYonedaHomEquiv_naturality, pullbackFreeYonedaHomEquiv_comp,
+      Equiv.apply_symm_apply, Equiv.apply_symm_apply, Category.comp_id, Category.id_comp])
 
 /-- Precomposition with the forward map gives the inverse correspondence. -/
 @[reassoc]
-lemma pullbackFreeYonedaNatIso_hom_app_comp (V : Over U) {M : SheafOfModules.{v} R}
-    (f : (freeYonedaFunctor R).obj V.left ⟶ M) :
-    (pullbackFreeYonedaNatIso R U).hom.app V ≫ f =
-      (pullbackFreeYonedaHomEquiv R U V M).symm f := by
-  unfold pullbackFreeYonedaNatIso
-  dsimp only [NatIso.ofComponents, Functor.comp_obj, Over.forget_obj]
+lemma pullbackFreeYonedaNatIso_hom_app_comp (V : C) {M : SheafOfModules.{v} R}
+    (f : (freeYonedaFunctor R).obj (F.obj V) ⟶ M) :
+    (pullbackFreeYonedaNatIso R φ).hom.app V ≫ f =
+      (pullbackFreeYonedaHomEquiv R φ V M).symm f := by
+  -- Coyoneda.ext evaluates the inverse correspondence at the identity by definition.
+  change (pullbackFreeYonedaHomEquiv R φ V ((freeYonedaFunctor R).obj (F.obj V))).symm
+    (𝟙 _) ≫ f = _
   simp only [← pullbackFreeYonedaHomEquiv_symm_comp, Category.id_comp]
 
 /-- Precomposition with the inverse map gives the forward correspondence. -/
 @[reassoc]
-lemma pullbackFreeYonedaNatIso_inv_app_comp (V : Over U) {M : SheafOfModules.{v} R}
-    (f : (pullback.{v} (F := Over.forget U) (𝟙 (R.over U))).obj
-      ((freeYonedaFunctor (R.over U)).obj V) ⟶ M) :
-    (pullbackFreeYonedaNatIso R U).inv.app V ≫ f =
-      pullbackFreeYonedaHomEquiv R U V M f := by
-  unfold pullbackFreeYonedaNatIso
-  dsimp only [NatIso.ofComponents, Functor.comp_obj, Over.forget_obj]
+lemma pullbackFreeYonedaNatIso_inv_app_comp (V : C) {M : SheafOfModules.{v} R}
+    (f : (SheafOfModules.pullback.{v} φ).obj
+      ((freeYonedaFunctor S).obj V) ⟶ M) :
+    (pullbackFreeYonedaNatIso R φ).inv.app V ≫ f =
+      pullbackFreeYonedaHomEquiv R φ V M f := by
+  -- Coyoneda.ext evaluates the forward correspondence at the identity by definition.
+  change pullbackFreeYonedaHomEquiv R φ V
+    ((SheafOfModules.pullback.{v} φ).obj ((freeYonedaFunctor S).obj V)) (𝟙 _) ≫ f = _
   simp only [← pullbackFreeYonedaHomEquiv_comp, Category.id_comp]
+
+/-- Extension by zero sends the free sheaf on a slice object to the free sheaf on its
+underlying object, naturally in the slice object. -/
+def extensionByZeroFreeYonedaNatIso (U : D)
+    [HasWeakSheafify (K.over U) AddCommGrpCat.{v}]
+    [(K.over U).WEqualsLocallyBijective AddCommGrpCat.{v}] :
+    freeYonedaFunctor (R.over U) ⋙
+      SheafOfModules.pullback.{v} (F := Over.forget U) (𝟙 (R.over U)) ≅
+      Over.forget U ⋙ freeYonedaFunctor R :=
+  R.pullbackFreeYonedaNatIso (F := Over.forget U) (𝟙 (R.over U))
 
 end
 
-end SheafOfModules
+end CategoryTheory.Sheaf

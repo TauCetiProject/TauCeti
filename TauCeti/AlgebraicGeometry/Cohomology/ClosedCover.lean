@@ -46,7 +46,7 @@ This development is adapted from the QPainleve project
 
 ## References
 
-* [The Stacks Project, Tag 0B5Y](https://stacks.math.columbia.edu/tag/0B5Y),
+* [The Stacks Project, Lemma 33.44.17, Tag 0B5Y](https://stacks.math.columbia.edu/tag/0B5Y),
   whose proof reduces to the irreducible components in this way, and
   [Lemma 30.17.2, Tag 0B5V](https://stacks.math.columbia.edu/tag/0B5V), descent of ampleness
   along finite surjective morphisms, which contains the closed cover statement for the finite
