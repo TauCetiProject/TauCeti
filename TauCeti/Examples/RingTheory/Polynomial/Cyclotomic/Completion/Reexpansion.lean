@@ -13,6 +13,7 @@ import Mathlib.RingTheory.PowerSeries.WellKnown
 import TauCeti.RingTheory.Huber.Padic.Basic
 import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Factorial.Taylor
 import TauCeti.RingTheory.PowerSeries.Adic.Complete
+import TauCeti.RingTheory.PowerSeries.Geometric.Basic
 import TauCeti.RingTheory.RegularLocalRing.PowerSeries
 import TauCeti.RingTheory.RootsOfUnity.Closeness
 
@@ -23,6 +24,10 @@ Translation by `-2` sends the geometric series to the inverse of `3 - X`.
 The same shift takes the Taylor series of the integral Kontsevich element at
 `q = 1` to its Taylor series at `q = -1`. Its constant coefficient is three,
 as computed by the finite factorial projection.
+
+The element `(3 - 2q)⁻¹` of the order-one completion has the expansion `∑ 2 ^ n X ^ n` at one. The
+shift sends it to a series with constant coefficient `1/5`. An element of the integral completion at
+the orders one and two has an integral value at `-1`, so `(3 - 2q)⁻¹` does not come from there.
 -/
 
 public section
@@ -58,6 +63,29 @@ example : taylorAlgHom hasEval_neg_two (mk 1) * (C 3 - X) = 1 := by
     congr 1
     norm_num
   simpa only [map_mul, map_one, map_sub, taylorAlgHom_X, hshift] using h
+
+open _root_.PowerSeries in
+/-- The expansion at one of `3 - 2q` is `1 - 2 X`, with inverse `∑ 2 ^ n X ^ n`. -/
+example : taylorAt (Set.mem_singleton 1) (1 : ℤ_[2]) (by simp)
+    (fromPoly ℤ {1} (3 - 2 * Polynomial.X)) * mk (fun n ↦ 2 ^ n) = 1 := by
+  have hp : (3 - 2 * Polynomial.X : ℤ[X]).map (algebraMap ℤ ℤ_[2]) =
+      1 - .C 2 * (.X - .C 1) := by
+    simp only [Polynomial.map_sub, Polynomial.map_mul, Polynomial.map_ofNat, Polynomial.map_X,
+      map_one, map_ofNat]
+    ring
+  rw [mul_comm, taylorAt_fromPoly, hp, map_sub, Polynomial.taylor_mul,
+    Polynomial.taylor_X_sub_C, Polynomial.taylor_one, Polynomial.taylor_C]
+  simpa using powerSeries_mk_pow_mul_one_sub_C_mul_X_eq_one (2 : ℤ_[2])
+
+open _root_.PowerSeries in
+/-- The shift `X ↦ X - 2` sends the expansion `∑ 2 ^ n X ^ n` of `(3 - 2q)⁻¹` at one to a series
+with constant coefficient `1/5`. -/
+example : 5 * constantCoeff (taylorAlgHom hasEval_neg_two (mk fun n ↦ 2 ^ n)) = 1 := by
+  have h := congrArg (fun f ↦ constantCoeff (taylorAlgHom hasEval_neg_two f))
+    (powerSeries_mk_pow_mul_one_sub_C_mul_X_eq_one (2 : ℤ_[2]))
+  simp only [map_mul, map_sub, map_one, taylorAlgHom_C, taylorAlgHom_X, map_add,
+    constantCoeff_C, constantCoeff_X] at h
+  linear_combination h
 
 /-- The shift by one is excluded in the same topology. -/
 example : ¬PowerSeries.HasEval (1 : ℤ_[2]) := by

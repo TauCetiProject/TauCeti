@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.GroupTheory.FinitelyPresentedGroup
 public import Mathlib.GroupTheory.OrderOfElement
 public import TauCeti.GroupTheory.GraphOfGroups.Cyclic
 public import TauCeti.GroupTheory.GroupAction.ConjAct.Conjugators
@@ -25,7 +26,7 @@ The fibre of evaluation at `τ` over `x` consists of the conjugators from `x` to
 ## Main declarations
 
 * `TauCeti.TameGroup`: the group with the generators `TauCeti.TameGroup.τ` and
-  `TauCeti.TameGroup.arithFrob` and the tame relation.
+  `TauCeti.TameGroup.arithFrob` and the tame relation. It is finitely presented.
 * `TauCeti.TameGroup.lift`: the homomorphism with given values at the generators.
 * `TauCeti.TameGroup.arithFrob_pow_mul_τ_zpow`: the rule
   `arithFrob ^ j * τ ^ k = τ ^ (q ^ j * k) * arithFrob ^ j`.
@@ -62,6 +63,11 @@ variable (q : ℕ)
 
 instance : Group (TameGroup q) :=
   inferInstanceAs (Group (PresentedGroup {baumslagSolitarRelator (q : ℤ) 1}))
+
+/-- The tame group is finitely presented. -/
+instance : Group.IsFinitelyPresented (TameGroup q) :=
+  inferInstanceAs (Group.IsFinitelyPresented
+    (PresentedGroup {baumslagSolitarRelator (q : ℤ) 1}))
 
 /-- The generator `τ` of the tame group, which stands for a generator of tame inertia. -/
 def τ : TameGroup q :=

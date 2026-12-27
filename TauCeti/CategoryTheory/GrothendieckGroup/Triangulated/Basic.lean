@@ -60,7 +60,9 @@ The biproduct triangles are distinguished, so the class map is additive on bipro
   distinguished triangle of the ambient category with vertices in the subcategory gives the
   defining relation.
 * `TauCeti.TriangulatedK0.of_shift_one` and `TauCeti.TriangulatedK0.of_shift`: the class of a
-  shift, `[X⟦1⟧] = -[X]` and `[X⟦n⟧] = (-1)ⁿ[X]`; `AddMonoidHom.map_map_triangulatedK0_of_shift`:
+  shift, `[X⟦1⟧] = -[X]` and `[X⟦n⟧] = (-1)ⁿ[X]`;
+  `TauCeti.TriangulatedK0.of_shift_eq_of_iff_even`: if `2 • [X] ≠ 0`, then `[X⟦n⟧] = [X]` exactly
+  when `n` is even; `AddMonoidHom.map_map_triangulatedK0_of_shift`:
   its image `Z(v[X⟦n⟧]) = (-1)ⁿ Z(v[X])` under additive maps `v : K₀ →+ Λ` and `Z : Λ →+ M`, for
   any `Λ` with `[AddZero Λ]` and any `M` with `[SubtractionMonoid M]`.
 * `TauCeti.TriangulatedK0.of_surjective`: every element of triangulated `K₀` is the class of a
@@ -228,6 +230,16 @@ theorem of_shift (n : ℤ) (X : C) :
       rw [of_congr ((shiftFunctorAdd' C (-(n : ℤ) - 1) 1 (-(n : ℤ)) (by simp)).app X),
         Functor.comp_obj, of_shift_one]
     rw [hpred, Units.val_neg, neg_zsmul, ← ih, h, neg_neg]
+
+/-- **A shift preserves a class not killed by `2` exactly when it is even.** If `2 • [X] = 0` then
+every shift preserves `[X]`, since `[X⟦n⟧] = ±[X]`. -/
+theorem of_shift_eq_of_iff_even {n : ℤ} {X : C} (hX : 2 • (of X : TriangulatedK0 C) ≠ 0) :
+    (of (X⟦n⟧) : TriangulatedK0 C) = of X ↔ Even n := by
+  refine ⟨fun h ↦ ?_, fun h ↦ by simp [Int.negOnePow_even n h]⟩
+  by_contra hn
+  rw [of_shift, Int.negOnePow_odd n (Int.not_even_iff_odd.1 hn), Units.val_neg, Units.val_one,
+    neg_one_zsmul] at h
+  exact hX (isSelfNeg_iff_two_nsmul_eq_zero.1 (isSelfNeg_iff.2 h))
 
 /-- For additive maps `v : K₀ →+ Λ` and `Z : Λ →+ M`, a shift by `n` multiplies `Z(v[X])` by the
 sign `Int.negOnePow n`. `Λ` needs only `[AddZero Λ]`, a zero and an addition with no laws, and `M`

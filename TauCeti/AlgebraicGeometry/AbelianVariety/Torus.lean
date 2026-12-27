@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicGeometry.GroupScheme.Diagonalizable.Multiplicativ
 import Mathlib.AlgebraicGeometry.Morphisms.FlatDescent
 import TauCeti.AlgebraicGeometry.GroupScheme.Diagonalizable.LaurentTorus
 import TauCeti.AlgebraicGeometry.GroupScheme.Diagonalizable.Power
+import TauCeti.AlgebraicGeometry.Sites.Fppf.Covering
 import TauCeti.CategoryTheory.Monoidal.Cartesian.Mon
 import TauCeti.GroupTheory.Finiteness
 
@@ -126,10 +127,6 @@ theorem IsTorus.eq_one (hT : IsTorus T) {A : AbelianVariety K} (f : T.X ⟶ A.to
     [IsMonHom f] : f = 1 := by
   -- `T` splits over the residue field `L` of a point of a member of a trivialising fppf cover
   obtain ⟨𝒰, h𝒰⟩ := isTorus_iff.mp hT
-  -- `Scheme.fppfPrecoverage` is by definition the precoverage of
-  -- `@Flat ⊓ @LocallyOfFinitePresentation`, and instance search does not unfold it
-  have : Scheme.JointlySurjective Scheme.fppfPrecoverage.{u} := inferInstanceAs
-    (Scheme.JointlySurjective (Scheme.precoverage (@Flat ⊓ @LocallyOfFinitePresentation)))
   obtain ⟨i, u, -⟩ := 𝒰.exists_eq (IsLocalRing.closedPoint K)
   let L := (𝒰.X i).residueField u
   obtain ⟨φ, hφ⟩ := Spec.map_surjective ((𝒰.X i).fromSpecResidueField u ≫ 𝒰.f i)

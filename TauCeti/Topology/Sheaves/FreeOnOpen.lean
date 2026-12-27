@@ -39,6 +39,10 @@ sheaves of `Λ`-modules is locally finitely presentable.
   of open sets form a strong generator.
 * `TopCat.Sheaf.isStrongGenerator_freeOnOpen`: on a space with a basis of quasi-compact open sets,
   the free sheaves on the quasi-compact open sets form a strong generator.
+* `TopCat.Sheaf.ofObj_freeOnOpen_le_isFinitelyPresentable`: on a quasi-separated space with a basis
+  of quasi-compact open sets, these free sheaves are finitely presentable.
+* `TopCat.Sheaf.isLocallyFinitelyPresentable`: on such a space, the category of sheaves of modules
+  is locally finitely presentable.
 
 ## References
 
@@ -227,6 +231,30 @@ theorem isStrongGenerator_freeOnOpen :
   isStrongGenerator_freeOnOpen_of_isBasis Λ (B := Subtype.val) (by
     rw [Subtype.range_val_subtype]
     exact PrespectralSpace.isBasis_opens X)
+
+variable [QuasiSeparatedSpace X]
+
+/-- On a quasi-separated space with a basis of quasi-compact open sets, the free sheaves on the
+quasi-compact open sets are finitely presentable. -/
+lemma ofObj_freeOnOpen_le_isFinitelyPresentable :
+    (ObjectProperty.ofObj fun U : {U : Opens X // IsCompact (U : Set X)} ↦
+      (freeOnOpen Λ X).obj U.val) ≤
+        ObjectProperty.isFinitelyPresentable.{u} (X.Sheaf (ModuleCat.{u} Λ)) := by
+  rintro _ ⟨U⟩
+  exact isFinitelyPresentable_freeOnOpen Λ U.property
+    (isQuasiSeparated_univ.of_subset (Set.subset_univ _))
+
+/-- On a quasi-separated space with a basis of quasi-compact open sets, the category of sheaves of
+modules is locally finitely presentable. -/
+instance isLocallyFinitelyPresentable :
+    IsLocallyFinitelyPresentable.{u} (X.Sheaf (ModuleCat.{u} Λ)) := by
+  have : HasColimitsOfSize.{u, u} (X.Sheaf (ModuleCat.{u} Λ)) :=
+    ⟨fun K _ ↦ inferInstanceAs (HasColimitsOfShape K
+      (CategoryTheory.Sheaf (Opens.grothendieckTopology X) (ModuleCat.{u} Λ)))⟩
+  have h := ofObj_freeOnOpen_le_isFinitelyPresentable Λ (X := X)
+  rw [ObjectProperty.isFinitelyPresentable_eq_isCardinalPresentable] at h
+  exact (IsCardinalLocallyPresentable.iff_exists_isStrongGenerator _ _).2
+    ⟨_, inferInstance, isStrongGenerator_freeOnOpen Λ, h⟩
 
 end Prespectral
 

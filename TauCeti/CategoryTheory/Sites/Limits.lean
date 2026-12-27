@@ -27,7 +27,7 @@ on the underlying presheaves (Mathlib's `CategoryTheory.Sites.Limits`).
 Dually, `sheafCompose J F` preserves those colimits of shape `K` that are computed sectionwise
 and that `F` preserves (`CategoryTheory.Sheaf.preservesColimitsOfShape_sheafCompose`). If `F`
 preserves sheafification, it is enough that `F` preserves colimits of shape `K`
-(`CategoryTheory.Sheaf.preservesColimitsOfShape_sheafCompose_of_preservesSheafification`).
+(`CategoryTheory.Functor.preservesColimitsOfShape_sheafCompose_of_preservesSheafification`).
 
 Sheafifying sectionwise composition also preserves finite limits when the coefficient functor
 does (`CategoryTheory.Sheaf.preservesFiniteLimits_composeAndSheafify`), and so does the constant
@@ -147,7 +147,9 @@ variable {J} in
 /-- If `F` preserves sheafification and colimits of shape `K`, then the induced functor on sheaves
 preserves colimits of shape `K`. Unlike `preservesColimitsOfShape_sheafCompose`, this does not ask
 that colimits of sheaves be computed sectionwise. -/
-theorem preservesColimitsOfShape_sheafCompose_of_preservesSheafification {A B : Type*}
+theorem
+    _root_.CategoryTheory.Functor.preservesColimitsOfShape_sheafCompose_of_preservesSheafification
+    {A B : Type*}
     [Category* A] [Category* B] [HasWeakSheafify J A] [HasWeakSheafify J B] (F : A ⥤ B)
     [J.PreservesSheafification F] [J.HasSheafCompose F] (K : Type*) [Category* K]
     [HasColimitsOfShape K A] [PreservesColimitsOfShape K F] :

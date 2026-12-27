@@ -21,8 +21,6 @@ constructible sheaves, and the finitely presentable objects of the category of s
 
 * `TopCat.Sheaf.isConstructible_freeOnOpen`: the free sheaf on a constructible open set is
   constructible.
-* `TopCat.Sheaf.isLocallyFinitelyPresentable`: on a quasi-separated space with a basis of
-  quasi-compact open sets, the category of sheaves of modules is locally finitely presentable.
 * `TopCat.Sheaf.isFinitelyPresentable_le_isConstructible`: on a quasi-compact and quasi-separated
   space with a basis of quasi-compact open sets, finitely presentable sheaves are constructible.
 * `TopCat.Sheaf.ind_isConstructible`: on such a space, every sheaf of modules is a filtered colimit
@@ -66,37 +64,18 @@ theorem isConstructible_freeOnOpen {U : Opens X} (hU : Topology.IsConstructible 
   · exact Set.eq_univ_of_forall fun x ↦ Set.mem_iUnion.2 <| (em (x ∈ U)).elim
       (fun h ↦ ⟨0, h⟩) fun h ↦ ⟨1, h⟩
 
-private lemma hasColimitsOfSize : HasColimitsOfSize.{u, u} (X.Sheaf (ModuleCat.{u} Λ)) :=
-  ⟨fun K _ ↦ inferInstanceAs (HasColimitsOfShape K
-    (CategoryTheory.Sheaf (Opens.grothendieckTopology X) (ModuleCat.{u} Λ)))⟩
-
-variable [QuasiSeparatedSpace X] [PrespectralSpace X]
-
-private lemma ofObj_freeOnOpen_le : (ObjectProperty.ofObj fun U : {U : Opens X //
-    IsCompact (U : Set X)} ↦ (freeOnOpen Λ X).obj U.val) ≤
-      isCardinalPresentable (X.Sheaf (ModuleCat.{u} Λ)) Cardinal.aleph0.{u} := by
-  rintro _ ⟨U⟩
-  exact isFinitelyPresentable_freeOnOpen Λ U.property
-    (isQuasiSeparated_univ.of_subset (Set.subset_univ _))
-
-/-- On a quasi-separated space with a basis of quasi-compact open sets, the category of sheaves of
-modules is locally finitely presentable. -/
-instance isLocallyFinitelyPresentable :
-    IsLocallyFinitelyPresentable.{u} (X.Sheaf (ModuleCat.{u} Λ)) :=
-  have := hasColimitsOfSize Λ (X := X)
-  (IsCardinalLocallyPresentable.iff_exists_isStrongGenerator _ _).2
-    ⟨_, inferInstance, isStrongGenerator_freeOnOpen Λ, ofObj_freeOnOpen_le Λ⟩
-
-variable [CompactSpace X]
+variable [QuasiSeparatedSpace X] [PrespectralSpace X] [CompactSpace X]
 
 /-- On a quasi-compact and quasi-separated space with a basis of quasi-compact open sets, every
 finitely presentable sheaf of modules is constructible. -/
 theorem isFinitelyPresentable_le_isConstructible :
     ObjectProperty.isFinitelyPresentable.{u} (X.Sheaf (ModuleCat.{u} Λ)) ≤ IsConstructible := by
-  have := hasColimitsOfSize Λ (X := X)
-  rw [ObjectProperty.isFinitelyPresentable_eq_isCardinalPresentable]
+  have : HasColimitsOfSize.{u, u} (X.Sheaf (ModuleCat.{u} Λ)) :=
+    (isLocallyFinitelyPresentable Λ).toHasColimitsOfSize
+  have h := ofObj_freeOnOpen_le_isFinitelyPresentable Λ (X := X)
+  rw [ObjectProperty.isFinitelyPresentable_eq_isCardinalPresentable] at h ⊢
   refine (IsStrongGenerator.colimitsCardinalClosure_eq_isCardinalPresentable
-    (isStrongGenerator_freeOnOpen Λ) (ofObj_freeOnOpen_le Λ)).trans_le ?_
+    (isStrongGenerator_freeOnOpen Λ) h).trans_le ?_
   refine ObjectProperty.colimitsCardinalClosure_le _ _ (fun J _ hJ ↦ ?_) ?_
   · rw [hasCardinalLT_aleph0_iff, Arrow.finite_iff] at hJ
     obtain ⟨_⟩ := hJ

@@ -144,7 +144,7 @@ theorem preservesColimitsOfShape_sheafSections_moduleCat (Λ : Type u) [Ring Λ]
   have := preservesColimitsOfShape_sheafSections hU hU' K
   have := GrothendieckTopology.instPreservesSheafification (Opens.grothendieckTopology X)
     (forget₂ (ModuleCat.{u} Λ) AddCommGrpCat.{u})
-  have := Sheaf.preservesColimitsOfShape_sheafCompose_of_preservesSheafification
+  have := Functor.preservesColimitsOfShape_sheafCompose_of_preservesSheafification
     (J := Opens.grothendieckTopology X) (forget₂ (ModuleCat.{u} Λ) AddCommGrpCat.{u}) K
   -- the abelian group of sections of the underlying abelian sheaf is that of the module of sections
   have : PreservesColimitsOfShape K

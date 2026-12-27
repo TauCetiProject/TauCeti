@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Measure.WithDensity
+import TauCeti.MeasureTheory.Measure.WithDensity
 
 /-!
 # Sections and marginals of a weighted product measure
@@ -18,7 +19,10 @@ sections of `f` into conditional densities. Only the second reference measure mu
 
 * `MeasureTheory.lintegral_indicator_prodMk`: integrating `W.indicator f` along a vertical line
   integrates `f` over the vertical section of `W`.
+* `MeasureTheory.lintegral_prod_withDensity_left`: an integral for a product whose first factor has
+  a density is a weighted iterated integral.
 * `MeasureTheory.Measure.withDensity_prod_apply`, `MeasureTheory.Measure.fst_withDensity_prod`,
+  `MeasureTheory.Measure.snd_withDensity_prod`,
   `MeasureTheory.Measure.fst_withDensity_restrict_prod`,
   `MeasureTheory.Measure.aemeasurable_setLIntegral_prodMk_preimage`
 -/
@@ -40,6 +44,14 @@ theorem lintegral_indicator_prodMk {W : Set (α × β)} (hW : MeasurableSet W) (
   rw [← lintegral_indicator (measurable_prodMk_left hW)]
   exact lintegral_congr fun y ↦ (Set.indicator_comp_right (Prod.mk x) (g := f) (x := y)).symm
 
+/-- If the first factor of a product measure has a density `w`, then an integral for the product is
+an iterated integral, weighted by `w` in the first variable. -/
+theorem lintegral_prod_withDensity_left {w : α → ℝ≥0∞} (hw : AEMeasurable w μ)
+    (hf : AEMeasurable f ((μ.withDensity w).prod ν)) :
+    ∫⁻ p, f p ∂(μ.withDensity w).prod ν = ∫⁻ x, w x * ∫⁻ y, f (x, y) ∂ν ∂μ := by
+  rw [lintegral_prod _ hf, lintegral_withDensity_eq_lintegral_mul₀' hw hf.lintegral_prod_right']
+  simp only [Pi.mul_apply]
+
 namespace Measure
 
 /-- The mass assigned to a measurable set by a joint density is the integral of the
@@ -59,6 +71,17 @@ theorem fst_withDensity_prod (hf : AEMeasurable f (μ.prod ν)) :
     ← lintegral_indicator hs]
   refine lintegral_congr fun x ↦ ?_
   by_cases hx : x ∈ s <;> simp [Set.preimage, hx]
+
+/-- Integrating a joint density in the first variable gives a density for the second marginal,
+without a finiteness assumption on the joint law. -/
+theorem snd_withDensity_prod [SFinite μ] (hf : AEMeasurable f (μ.prod ν)) :
+    ((μ.prod ν).withDensity f).snd = ν.withDensity fun y ↦ ∫⁻ x, f (x, y) ∂μ := by
+  have hswap : ((μ.prod ν).withDensity f).map Prod.swap =
+      (ν.prod μ).withDensity fun z ↦ f z.swap := by
+    rw [← prod_swap (μ := μ) (ν := ν)]
+    exact MeasurableEquiv.map_withDensity MeasurableEquiv.prodComm (μ.prod ν) f
+  rw [← fst_map_swap, hswap, fst_withDensity_prod hf.prod_swap]
+  rfl
 
 /-- The first marginal of a joint density restricted to a measurable set `W` has as density the
 integral of the joint density over the vertical sections of `W`. -/

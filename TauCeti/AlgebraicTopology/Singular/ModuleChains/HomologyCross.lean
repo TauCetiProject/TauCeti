@@ -24,7 +24,9 @@ The construction uses `TopCat.singularHomologyCross` and its naturality, without
 cycle representatives. Its graded commutativity
 (`TopCat.singularHomologyCross_comp_map_leftUnitor_comp_map_braiding`) reads: the swap
 `A × B → B × A` sends `a × b` to `(-1)^(p q) b × a`
-(`TopCat.singularHomologyMap_prodSwap_singularHomologyCrossBilinear`).
+(`TopCat.singularHomologyMap_prodSwap_singularHomologyCrossBilinear`). It is associative,
+`(a × b) × c = a × (b × c)` under `(A × B) × C ≃ A × (B × C)`
+(`TopCat.singularHomologyMap_prodAssoc_singularHomologyCrossBilinear`).
 
 The projections of `X × Y` kill cross products with a class of positive degree in the other
 factor: `pr₂_* (a × b) = 0` when `a` has positive degree
@@ -60,7 +62,8 @@ and additive in the second factor (`TauCeti.singularHomologyCross_tmul_sub`).
 
 The cross product `a × r[y]` with the class of a point `y` weighted by `r` is `r` times the image of
 `a` under the inclusion `x ↦ (x, y)`
-(`TopCat.singularHomologyCrossBilinear_singularHomology₀Section`).
+(`TopCat.singularHomologyCrossBilinear_singularHomology₀Section`), and symmetrically for `r[x] × b`
+(`TopCat.singularHomologyCrossBilinear_singularHomology₀Section_left`).
 
 ## References
 
@@ -201,6 +204,83 @@ theorem singularHomologyMap_prodSwap_singularHomologyCrossBilinear {A B : Type w
   rw [singularHomologyCrossBilinear_apply, singularHomologyCrossBilinear_apply,
     ContinuousMap.singularHomologyMap_eq_singularHomologyFunctor_map]
   exact hswap
+
+section Assoc
+
+variable (X Y Z : TopCat.{w}) {p q r pq qr n : ℕ}
+  (hpq : p + q = pq) (hqr : q + r = qr) (hn : pq + r = n) (hn' : p + qr = n)
+
+/-- Associativity of the homology cross product, with the coefficients `k ⊗ k` identified with `k`
+after each product. -/
+private theorem singularHomologyCross_leftUnitor_assoc :
+    (singularHomologyCross X Y (𝟙_ (ModuleCat.{w} k)) (𝟙_ _) p q pq hpq ≫
+          ((singularHomologyFunctor (ModuleCat.{w} k) pq).map (λ_ (𝟙_ _)).hom).app (X ⊗ Y)) ▷
+          ((singularHomologyFunctor (ModuleCat.{w} k) r).obj (𝟙_ _)).obj Z ≫
+        singularHomologyCross (X ⊗ Y) Z (𝟙_ _) (𝟙_ _) pq r n hn ≫
+        ((singularHomologyFunctor (ModuleCat.{w} k) n).map (λ_ (𝟙_ _)).hom).app ((X ⊗ Y) ⊗ Z) ≫
+        ((singularHomologyFunctor (ModuleCat.{w} k) n).obj (𝟙_ _)).map (α_ X Y Z).hom =
+      (α_ _ _ _).hom ≫
+        ((singularHomologyFunctor (ModuleCat.{w} k) p).obj (𝟙_ _)).obj X ◁
+          (singularHomologyCross Y Z (𝟙_ (ModuleCat.{w} k)) (𝟙_ _) q r qr hqr ≫
+            ((singularHomologyFunctor (ModuleCat.{w} k) qr).map (λ_ (𝟙_ _)).hom).app (Y ⊗ Z)) ≫
+        singularHomologyCross X (Y ⊗ Z) (𝟙_ _) (𝟙_ _) p qr n hn' ≫
+        ((singularHomologyFunctor (ModuleCat.{w} k) n).map (λ_ (𝟙_ _)).hom).app
+          (X ⊗ (Y ⊗ Z)) := by
+  have h₁ := singularHomologyCross_coefficient_naturality (X ⊗ Y) Z
+    (λ_ (𝟙_ (ModuleCat.{w} k))).hom (𝟙 (𝟙_ (ModuleCat.{w} k))) pq r n hn
+  have h₂ := singularHomologyCross_coefficient_naturality X (Y ⊗ Z)
+    (𝟙 (𝟙_ (ModuleCat.{w} k))) (λ_ (𝟙_ (ModuleCat.{w} k))).hom p qr n hn'
+  rw [CategoryTheory.Functor.map_id, NatTrans.id_app, tensorHom_id, tensorHom_id] at h₁
+  rw [CategoryTheory.Functor.map_id, NatTrans.id_app, id_tensorHom, id_tensorHom] at h₂
+  have hc : (α_ (𝟙_ (ModuleCat.{w} k)) (𝟙_ _) (𝟙_ _)).hom ≫
+      𝟙_ (ModuleCat.{w} k) ◁ (λ_ (𝟙_ (ModuleCat.{w} k))).hom ≫ (λ_ (𝟙_ _)).hom =
+        (λ_ (𝟙_ (ModuleCat.{w} k))).hom ▷ 𝟙_ _ ≫ (λ_ (𝟙_ _)).hom := by
+    rw [triangle_assoc, unitors_equal]
+  rw [comp_whiskerRight, whiskerLeft_comp, Category.assoc, Category.assoc, reassoc_of% h₁,
+    reassoc_of% h₂, ← singularHomologyCross_assoc_assoc X Y Z _ _ _ p q r pq qr n hpq hqr hn hn',
+    NatTrans.naturality_assoc, NatTrans.naturality]
+  simp only [← NatTrans.comp_app_assoc, ← CategoryTheory.Functor.map_comp, hc]
+
+/-- **Associativity of the bilinear cross product**: the homeomorphism `(A × B) × C ≃ A × (B × C)`
+sends `(a × b) × c` to `a × (b × c)`, with no sign. -/
+theorem singularHomologyMap_prodAssoc_singularHomologyCrossBilinear {A B C : Type w}
+    [TopologicalSpace A] [TopologicalSpace B] [TopologicalSpace C]
+    (a : ((singularChains k).obj (of A)).homology p)
+    (b : ((singularChains k).obj (of B)).homology q)
+    (c : ((singularChains k).obj (of C)).homology r) :
+    ContinuousMap.singularHomologyMap k n ⟨Homeomorph.prodAssoc A B C, by fun_prop⟩
+        (singularHomologyCrossBilinear k (of (A × B)) (of C) pq r n hn
+          (singularHomologyCrossBilinear k (of A) (of B) p q pq hpq a b) c) =
+      singularHomologyCrossBilinear k (of A) (of (B × C)) p qr n hn' a
+        (singularHomologyCrossBilinear k (of B) (of C) q r qr hqr b c) := by
+  have h := ConcreteCategory.congr_hom
+    (singularHomologyCross_leftUnitor_assoc k (of A) (of B) (of C) hpq hqr hn hn')
+      ((a ⊗ₜ[k] b) ⊗ₜ[k] c)
+  rw [singularHomologyCrossBilinear_apply, singularHomologyCrossBilinear_apply,
+    singularHomologyCrossBilinear_apply, singularHomologyCrossBilinear_apply,
+    ContinuousMap.singularHomologyMap_eq_singularHomologyFunctor_map]
+  -- The associator of the cartesian structure of `TopCat` is by definition the homeomorphism.
+  exact h
+
+end Assoc
+
+/-- **The cross product with the class of a point in the first factor.** For a point `x` of `A`,
+`r ∈ k` and `b ∈ H_q(B; k)`, the cross product `r[x] × b` is `r` times the image of `b` under the
+inclusion `B → A × B`, `y ↦ (x, y)`. -/
+@[simp]
+theorem singularHomologyCrossBilinear_singularHomology₀Section_left {A B : Type w}
+    [TopologicalSpace A] [TopologicalSpace B] (q : ℕ) (x : A) (r : k)
+    (b : ((singularChains k).obj (of B)).homology q) :
+    singularHomologyCrossBilinear k (of A) (of B) 0 q q (zero_add q)
+        (singularHomology₀Section (ModuleCat.of k k) (X := of A) x r) b =
+      r • ContinuousMap.singularHomologyMap k q ⟨fun y ↦ (x, y), by fun_prop⟩ b := by
+  have h := singularHomologyMap_prodSwap_singularHomologyCrossBilinear k q 0 q (add_zero q) b
+    (singularHomology₀Section (ModuleCat.of k k) (X := of A) x r)
+  have hx : (ContinuousMap.prodSwap : C(B × A, A × B)).comp ⟨fun y ↦ (y, x), by fun_prop⟩ =
+      ⟨fun y ↦ (x, y), by fun_prop⟩ := ContinuousMap.ext fun _ ↦ rfl
+  rw [mul_zero, pow_zero, one_smul, singularHomologyCrossBilinear_singularHomology₀Section,
+    map_smul, ← ContinuousMap.singularHomologyMap_comp, hx] at h
+  exact h.symm
 
 /-- **The second projection kills cross products with positive-degree classes.** For
 `a ∈ Hₚ(A; k)` with `p ≠ 0` and any `b ∈ H_q(B; k)`, the image of `a × b` under the projection

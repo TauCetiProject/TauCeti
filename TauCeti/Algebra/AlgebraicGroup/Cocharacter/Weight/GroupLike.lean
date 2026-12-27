@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors, Richard Eager
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Cocharacter.Weight
+public import TauCeti.Algebra.Coalgebra.Comodule.Finite.GroupLikeLine
 public import TauCeti.Algebra.Coalgebra.Comodule.Trivial
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.GroupLike
 
@@ -16,7 +17,8 @@ Let `l` be a cocharacter with coordinate map `H →ₐc[R] LaurentPolynomial R`,
 group-like element of `H`. When `H` is the coordinate ring of an affine group, `g` is a character
 of the group. If `l` maps `g` to `Tⁿ`, the comodule with coaction `v ↦ v ⊗ g` has weight `n` only
 (`BialgHom.cocharacterWeightSpace_groupLike`), so its weight filtration is everything up to the
-step `n` and zero after it (`BialgHom.weightFiltration_groupLike`).
+step `n` and zero after it (`BialgHom.weightFiltration_groupLike`). The weights of the bundled
+comodule `GroupLike.line g` are stated separately (`BialgHom.cocharacterWeightSpace_line`).
 
 For `g = 1` this is the trivial representation, with `n = 0`
 (`BialgHom.cocharacterWeightSpace_trivial`, `BialgHom.weightFiltration_trivial`). In particular it
@@ -46,6 +48,19 @@ theorem cocharacterWeightSpace_groupLike (g : GroupLike R H) {n : ℤ}
   rw [cocharacterWeightSpace_def, weightSpace_groupLike V _ g (x := Multiplicative.ofAdd n)]
   · simp only [EmbeddingLike.apply_eq_iff_eq]
   · simp [hg, LaurentPolynomial.T, -LaurentPolynomial.single_eq_C_mul_T]
+
+/-- If `l` maps the group-like element `g` to `Tⁿ`, then the line of `g` has weight `n` only. -/
+theorem cocharacterWeightSpace_line (g : GroupLike R H) {n : ℤ}
+    (hg : l g = LaurentPolynomial.T n) (a : ℤ) :
+    l.cocharacterWeightSpace g.line a = if a = n then ⊤ else ⊥ :=
+  -- The line of `g` is by definition `R` with the comodule structure `Comodule.groupLike g`.
+  l.cocharacterWeightSpace_groupLike R g hg a
+
+/-- The line of the group-like element `1` has weight `0` only. -/
+@[simp]
+theorem cocharacterWeightSpace_line_one (a : ℤ) :
+    l.cocharacterWeightSpace (1 : GroupLike R H).line a = if a = 0 then ⊤ else ⊥ :=
+  l.cocharacterWeightSpace_line 1 (by simp) a
 
 /-- If `l` maps the group-like element `g` to `Tⁿ`, then the filtration of the comodule with
 coaction `v ↦ v ⊗ g` is everything up to the step `n` and zero after it. -/
