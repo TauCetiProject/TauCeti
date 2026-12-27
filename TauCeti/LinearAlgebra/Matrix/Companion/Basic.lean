@@ -22,16 +22,23 @@ combinations of `w, Φ w, …, Φ ^ (n - 1) w` (`LinearMap.sum_companion_mulVec_
 For a vector `q` of length `n`, `Matrix.rowCompanion q` is the `n × n` matrix with ones on the
 subdiagonal, first row `q`, and zeros elsewhere.
 
+For a vector `p` of length `n + 1`, `Matrix.equationCompanion p` is the matrix of the first-order
+system attached to a linear equation `∑ j ≤ n, pⱼ yⱼ = 0` that need not be monic: it has `pₙ` on the
+superdiagonal, last row `-p₀, …, -pₙ₋₁`, and zeros elsewhere.
+
 ## Main definitions
 
 * `Matrix.companion`: the companion matrix with a given last column.
 * `Matrix.rowCompanion`: the companion matrix with a given first row.
+* `Matrix.equationCompanion`: the companion matrix of a linear equation that need not be monic.
 
 ## Main results
 
 * `Matrix.companion_mulVec_apply_zero`, `Matrix.companion_mulVec_apply_succ`: the action on
   column vectors,
   `(x₀, …, xₙ) ↦ (a₀ xₙ, x₀ + a₁ xₙ, …, xₙ₋₁ + aₙ xₙ)`.
+* `Matrix.equationCompanion_mulVec_apply`: the action of the companion matrix of an equation on
+  column vectors.
 * `Matrix.det_companion_succ`: the determinant is `(-1) ^ n * a₀` in size `n + 1`.
 * `Matrix.exists_forall_castSucc_eq_commutator_companion`: every matrix agrees with a commutator
   with `Matrix.companion a` outside the last column.
@@ -133,6 +140,70 @@ theorem companion_mulVec_apply_succ (a x : Fin (n + 1) → R) (i : Fin n) :
   simp [mulVec, dotProduct, Fin.sum_univ_castSucc]
 
 end MulVec
+
+section Equation
+
+variable {R : Type*} {n : ℕ}
+
+section Entries
+
+variable [Zero R] [Neg R]
+
+/-- **The companion matrix of the equation `∑ j ≤ n, pⱼ yⱼ = 0`**, which need not be monic: the
+square matrix with `pₙ` on the superdiagonal, last row `-p₀, …, -pₙ₋₁`, and zeros elsewhere. If
+`pₙ = 1`, then it is the transpose of `Matrix.companion`
+(`Matrix.equationCompanion_eq_transpose_companion`). -/
+def equationCompanion (p : Fin (n + 1) → R) : Matrix (Fin n) (Fin n) R :=
+  of fun i j ↦ if (i : ℕ) + 1 = n then -p j.castSucc
+    else if (j : ℕ) = i + 1 then p (Fin.last n) else 0
+
+/-- The entries of the companion matrix of an equation. The comparisons are between natural numbers,
+so no index wraps around. -/
+protected theorem equationCompanion_apply (p : Fin (n + 1) → R) (i j : Fin n) :
+    equationCompanion p i j = if (i : ℕ) + 1 = n then -p j.castSucc
+      else if (j : ℕ) = i + 1 then p (Fin.last n) else 0 :=
+  (rfl)
+
+/-- The companion matrix of a monic equation is the transpose of the companion matrix whose last
+column consists of the negatives of the other coefficients. -/
+theorem equationCompanion_eq_transpose_companion [One R] {p : Fin (n + 1) → R}
+    (hp : p (Fin.last n) = 1) :
+    equationCompanion p = (companion fun i ↦ -p i.castSucc)ᵀ := by
+  ext i j
+  have := j.isLt
+  simp only [Matrix.equationCompanion_apply, transpose_apply, Matrix.companion_apply, hp]
+  split_ifs <;> first | rfl | omega
+
+/-- A map that preserves zero and negation, such as a ring homomorphism, carries the companion
+matrix of an equation to that of the image of the equation. -/
+@[simp]
+theorem map_equationCompanion {S : Type*} [Zero S] [Neg S] (f : R → S) (h₀ : f 0 = 0)
+    (hneg : ∀ a, f (-a) = -f a) (p : Fin (n + 1) → R) :
+    (equationCompanion p).map f = equationCompanion (f ∘ p) := by
+  ext i j
+  simp only [map_apply, Matrix.equationCompanion_apply, Function.comp_apply]
+  split_ifs <;> simp [h₀, hneg]
+
+end Entries
+
+/-- The product of the companion matrix of an equation and a column vector: all rows but the last
+pick out the next coordinate. -/
+theorem equationCompanion_mulVec_apply [NonUnitalNonAssocRing R] (p : Fin (n + 1) → R)
+    (x : Fin n → R) (i : Fin n) :
+    (equationCompanion p *ᵥ x) i =
+      if h : (i : ℕ) + 1 < n then p (Fin.last n) * x ⟨i + 1, h⟩
+      else -∑ j : Fin n, p j.castSucc * x j := by
+  simp only [mulVec, dotProduct]
+  by_cases h : (i : ℕ) + 1 < n
+  · rw [dite_eq_left h, Finset.sum_eq_single ⟨i + 1, h⟩]
+    · simp [Matrix.equationCompanion_apply, h.ne]
+    · intro j _ hj
+      simp [Matrix.equationCompanion_apply, h.ne,
+        show (j : ℕ) ≠ i + 1 from fun h ↦ hj (Fin.ext h)]
+    · simp
+  · simp [Matrix.equationCompanion_apply, show (i : ℕ) + 1 = n by omega]
+
+end Equation
 
 /-- The determinant of a companion matrix of positive size is, up to a sign determined by the size,
 the first entry of its last column. -/

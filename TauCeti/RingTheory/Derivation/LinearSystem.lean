@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Data.Matrix.ColumnRowPartitioned
 public import Mathlib.LinearAlgebra.Matrix.Kronecker
+public import TauCeti.LinearAlgebra.Matrix.Companion.Basic
 public import TauCeti.RingTheory.Derivation.Basic
 import Mathlib.LinearAlgebra.LinearIndependent.BaseChange
 import Mathlib.LinearAlgebra.Matrix.Rank
@@ -48,8 +49,8 @@ for arbitrary matrices and linear forms, and for rings `B`, such as rings of pow
 ## Main definitions
 
 * `Derivation.IsSystemSolution D φ q M Y`: the matrix `Y` over `B` solves `q Y' = M Y`.
-* `Derivation.equationCompanion p`: the matrix of the system attached to a scalar equation, which is
-  its companion matrix multiplied by the leading coefficient.
+
+The matrix of the system attached to a scalar equation is `Matrix.equationCompanion`.
 
 ## Main results
 
@@ -183,41 +184,29 @@ section Equation
 
 variable {A B S τ : Type*} [CommRing A] [CommRing B] [CommSemiring S] [Algebra S B] {n : ℕ}
 
-/-- The matrix `M` of the system `pₙ Y' = M Y` satisfied by the vectors `(y, y', …, y⁽ⁿ⁻¹⁾)` for
-the solutions `y` of the scalar equation `∑ j ≤ n, pⱼ y⁽ʲ⁾ = 0`. It is `pₙ` times the companion
-matrix of the monic equation: `pₙ` on the superdiagonal and last row `-p₀, …, -pₙ₋₁`. -/
-def equationCompanion (p : Fin (n + 1) → A) : Matrix (Fin n) (Fin n) A :=
-  Matrix.of fun i j ↦ if i.val + 1 = n then -p j.castSucc
-    else if j.val = i.val + 1 then p (Fin.last n) else 0
-
-/-- The entries of the matrix of a scalar equation. -/
-theorem equationCompanion_apply (p : Fin (n + 1) → A) (i j : Fin n) :
-    equationCompanion p i j = if i.val + 1 = n then -p j.castSucc
-      else if j.val = i.val + 1 then p (Fin.last n) else 0 :=
-  (rfl)
-
-/-- The rows of the system of a scalar equation: all but the last pick out the next coordinate. -/
-private theorem sum_map_equationCompanion_mul (φ : A →+* B) (p : Fin (n + 1) → A) (i : Fin n)
-    (y : Fin n → B) : ∑ j, φ (equationCompanion p i j) * y j =
-      if h : i.val + 1 < n then φ (p (Fin.last n)) * y ⟨i.val + 1, h⟩
-      else -∑ j : Fin n, φ (p j.castSucc) * y j := by
-  by_cases h : i.val + 1 < n
-  · rw [dite_eq_left h, Finset.sum_eq_single ⟨i.val + 1, h⟩]
-    · simp [equationCompanion_apply, h.ne]
-    · intro j _ hj
-      simp [equationCompanion_apply, h.ne, show j.val ≠ i.val + 1 from fun h ↦ hj (Fin.ext h)]
-    · simp
-  · simp [equationCompanion_apply, show i.val + 1 = n by omega]
-
 variable {D : Derivation S B B} {φ : A →+* B} {p : Fin (n + 1) → A}
 
-/-- The successive derivatives of solutions of a scalar equation solve its system. -/
+/-- The system of a scalar equation, row by row. -/
+private theorem isSystemSolution_equationCompanion_iff_forall {Y : Matrix (Fin n) τ B} :
+    IsSystemSolution D φ (p (Fin.last n)) (equationCompanion p) Y ↔
+      ∀ i t, φ (p (Fin.last n)) * D (Y i t) =
+        if h : i.val + 1 < n then φ (p (Fin.last n)) * Y ⟨i.val + 1, h⟩ t
+        else -∑ j : Fin n, φ (p j.castSucc) * Y j t := by
+  refine isSystemSolution_iff.trans (forall₂_congr fun i t ↦ ?_)
+  have h := equationCompanion_mulVec_apply (φ ∘ p) (Y.col t) i
+  simp only [← map_equationCompanion φ (map_zero φ) (map_neg φ), mulVec, dotProduct, map_apply, Matrix.col_apply,
+    Function.comp_apply] at h
+  rw [h]
+
+/-- The successive derivatives `(y, y', …, y⁽ⁿ⁻¹⁾)` of solutions `y` of a scalar equation
+`∑ j ≤ n, pⱼ y⁽ʲ⁾ = 0` solve its system `pₙ Y' = M Y`, where `M` is the companion matrix of the
+equation. -/
 theorem isSystemSolution_equationCompanion {y : τ → B}
     (hy : ∀ t, ∑ j, φ (p j) * D^[j] (y t) = 0) :
     IsSystemSolution D φ (p (Fin.last n)) (equationCompanion p)
       (Matrix.of fun (i : Fin n) t ↦ D^[i] (y t)) := by
-  refine isSystemSolution_iff.2 fun i t ↦ ?_
-  simp only [Matrix.of_apply, sum_map_equationCompanion_mul, ← Function.iterate_succ_apply']
+  refine isSystemSolution_equationCompanion_iff_forall.2 fun i t ↦ ?_
+  simp only [Matrix.of_apply, ← Function.iterate_succ_apply']
   split_ifs with hi
   · simp only [Nat.succ_eq_add_one]
   · have h := hy t
@@ -233,7 +222,7 @@ theorem isSystemSolution_equationCompanion_iff [NeZero n] {Y : Matrix (Fin n) τ
     IsSystemSolution D φ (p (Fin.last n)) (equationCompanion p) Y ↔
       (∀ i t, Y i t = D^[i] (Y 0 t)) ∧ ∀ t, ∑ j, φ (p j) * D^[j] (Y 0 t) = 0 := by
   refine ⟨fun h ↦ ?_, fun ⟨hY, h⟩ ↦ ?_⟩
-  · simp only [isSystemSolution_iff, sum_map_equationCompanion_mul] at h
+  · rw [isSystemSolution_equationCompanion_iff_forall] at h
     have hY (i : ℕ) (hi : i < n) (t : τ) : Y ⟨i, hi⟩ t = D^[i] (Y 0 t) := by
       induction i with
       | zero => simp

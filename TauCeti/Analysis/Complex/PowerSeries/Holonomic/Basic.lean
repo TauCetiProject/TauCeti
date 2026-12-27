@@ -197,7 +197,7 @@ theorem IsHolonomicOn.exists_isSystemSolution (hf : IsHolonomicOn k U f) :
       q • f = ∑ i, c i • y i () ∧ ∀ α ∈ U, ∃ Y : Matrix (Fin n) (Fin n) (meromorphicGerms ℂ α),
         Derivation.IsSystemSolution derivation (ofPolynomial k α) q M Y ∧ IsUnit Y.det := by
   obtain ⟨n, p, hp, hpf, hU⟩ := hf
-  refine ⟨n, p (Fin.last n), Derivation.equationCompanion p,
+  refine ⟨n, p (Fin.last n), Matrix.equationCompanion p,
     fun i ↦ if i.val = 0 then p (Fin.last n) else 0, _, hp,
     Derivation.isSystemSolution_equationCompanion (y := fun _ ↦ f)
       fun _ ↦ by simpa only [Algebra.smul_def] using hpf, ?_, fun α hα ↦ ?_⟩
