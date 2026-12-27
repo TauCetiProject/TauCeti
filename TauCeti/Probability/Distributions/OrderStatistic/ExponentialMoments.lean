@@ -108,7 +108,6 @@ theorem integrableExpSet_orderStatistic {Ω : Type*} [MeasurableSpace Ω] {P : M
     (hindep : iIndepFun X P) (hlaw : ∀ i, HasLaw (X i) (μ i) P) (k : Fin n) :
     integrableExpSet (fun ω => orderStatistic k fun i => X i ω) P =
       integrableExpSet id ((Measure.pi μ).map (orderStatistic k)) :=
-  ((hasLaw_map (measurable_orderStatistic k).aemeasurable).comp
-    (hindep.hasLaw_pi hlaw)).integrableExpSet_eq
+  (hindep.hasLaw_orderStatistic hlaw k).integrableExpSet_eq
 
 end ProbabilityTheory.iIndepFun
