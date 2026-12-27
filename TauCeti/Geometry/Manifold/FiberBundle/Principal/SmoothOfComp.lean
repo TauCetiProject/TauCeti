@@ -66,16 +66,13 @@ theorem contMDiff_fiberwiseMap_of_comp [Nonempty F] {f : ∀ b, P b → Q b}
     ContMDiff (IB.prod IH) (IB.prod IK) n (fiberwiseMap (F := H) (F' := K) g) := by
   have (b : B) := nonempty_fiber_of_nonempty F P b
   intro q₀
-  -- Near `q₀`, every point is `f (σ b) · h` for a local section `σ` of `P`.
+  -- Near `q₀`, every point is `f s · h` for the constant-coordinate local section `s` of `P`.
   let v : F := Classical.arbitrary F
-  let b₀ := ((homeomorph H Q).symm q₀).proj
-  let σ : ∀ b, P b := fun b ↦ (trivializationAt F P b₀).symm b v
-  have hσ : ContMDiffAt IB (IB.prod IF) n (fun b ↦ homeomorph F P ⟨b, σ b⟩) b₀ :=
-    ManifoldTotalSpace.contMDiffAt_totalSpaceMk_trivializationAt_symm b₀ v
-  have hs := hσ.comp q₀ (ManifoldTotalSpace.contMDiff_proj n H Q IB IH q₀)
-  have hfs := hf.contMDiffAt.comp q₀ hs
-  have hgfs := hgf.contMDiffAt.comp q₀ hs
-  simp only [Function.comp_def, fiberwiseMap_homeomorph] at hfs hgfs
+  rw [ManifoldTotalSpace.fiberwiseMap_eq] at hf hgf
+  have hπ := ManifoldTotalSpace.contMDiff_proj n H Q IB IH q₀
+  have hfs := ManifoldTotalSpace.contMDiffAt_section_comp v hf.contMDiffAt hπ
+  have hgfs := ManifoldTotalSpace.contMDiffAt_section_comp (φ := fun b ↦ g b ∘ f b) v
+    hgf.contMDiffAt hπ
   have hq : ContMDiffAt (IB.prod IH) (IB.prod IH) n
       (fun y : ManifoldTotalSpace H Q ↦ homeomorph H Q
         ⟨((homeomorph H Q).symm y).proj, ((homeomorph H Q).symm y).snd⟩) q₀ :=

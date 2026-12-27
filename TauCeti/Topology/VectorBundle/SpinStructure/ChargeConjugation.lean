@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Topology.VectorBundle.SpinStructure.FirstChernClass
 public import TauCeti.Topology.VectorBundle.Associated.Equiv
-public import TauCeti.Topology.VectorBundle.OrthonormalFrame.Lift.Fiber
 import TauCeti.Topology.VectorBundle.Associated.Extension
 import TauCeti.Topology.VectorBundle.Orientation.Complex.FiberwiseEquiv
 
@@ -217,8 +216,8 @@ frame bundle. -/
 @[simp]
 theorem frameFiber_chargeConjInl (s : SpinCStructure F V n) {x : X} (p : s.P x) :
     s.chargeConj.frameFiber x (s.chargeConjInl x p) = s.frameFiber x p :=
-  OrthonormalFrameBundle.Fiber.ext ((s.chargeConj.frame_frameFiber _).trans
-    ((s.frameAt_chargeConjInl p).trans (s.frame_frameFiber p).symm))
+  s.frameFiber_extend_inl χ hχ hπχ spinCGroup.norm_toLp_toSpecialOrthogonal_apply
+    spinCGroup.continuous_toSpecialOrthogonal_apply p
 
 /-- **The frame of `[p, h]`** in the charge conjugate of a `Spinᶜ` structure is the frame of `p`
 composed with the rotation of `h`. -/

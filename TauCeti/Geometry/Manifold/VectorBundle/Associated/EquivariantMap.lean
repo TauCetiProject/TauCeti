@@ -69,10 +69,9 @@ theorem contMDiffAt_comp_iff_of_apply_mk_eq_mk
   set w : B → F := fun y ↦ (trivializationAt F (AssociatedBundle G P F) x ⟨y, σ y⟩).2
   set h : B → H := fun y ↦
     (trivializationAt H Q x ⟨y, φ y ((trivializationAt G P x).symm y 1)⟩).2
-  have hh : ContMDiffAt IB IH n h x :=
-    (ManifoldTotalSpace.contMDiffAt_iff.1 (((hφ _).comp x
-      (ManifoldTotalSpace.contMDiffAt_totalSpaceMk_trivializationAt_symm x 1)).congr_of_eventuallyEq
-        (.of_forall fun y ↦ (fiberwiseMap_homeomorph φ _).symm))).2
+  rw [ManifoldTotalSpace.fiberwiseMap_eq] at hφ
+  have hh : ContMDiffAt IB IH n h x := (ManifoldTotalSpace.contMDiffAt_iff.1
+    (ManifoldTotalSpace.contMDiffAt_section_comp 1 hφ.contMDiffAt contMDiffAt_id)).2
   have hcoord : (fun y ↦ (trivializationAt F' (AssociatedBundle H Q F') x ⟨y, Ψ y (σ y)⟩).2) =ᶠ[𝓝 x]
       fun y ↦ h y • L (w y) := by
     filter_upwards [eventually_eq_mk_symm_one_trivializationAt_snd

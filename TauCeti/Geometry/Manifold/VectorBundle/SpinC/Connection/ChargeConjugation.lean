@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Extension
 public import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Equivariant
 public import TauCeti.Geometry.Manifold.VectorBundle.SpinC.Connection.Uniqueness
+public import TauCeti.Geometry.Manifold.VectorBundle.SpinC.SmoothConjugate
 public import TauCeti.Topology.VectorBundle.SpinStructure.ChargeConjugation
 
 /-!
@@ -55,7 +55,6 @@ for charge conjugation of the Dirac operators of spinors.
 
 ## Main results
 
-* `TauCeti.SpinCStructure.contMDiff_fiberwiseMap_chargeConjInl`: `p ↦ [p, 1]` is smooth.
 * `TauCeti.SpinCStructure.mpullback_fiberwiseMap_chargeConjInl_connectionForm`:
   `ι_χ^* ω' = dχ ∘ ω` for the conjugate determinant connection.
 * `TauCeti.SpinCStructure.covariantDerivative_halfSpinorBundleChargeConjEquiv`:
@@ -107,12 +106,6 @@ local notation "hQ" => QuadraticMap.Nondegenerate.ne_zero (nondegenerate_realCli
 /-- `Spinᶜ(n)`. -/
 local notation "SpinC" => spinCGroup (realCliffordForm n 0) hQ
 
-/-- Charge conjugation of `Spinᶜ(n)` as a homomorphism. -/
-local notation "χ" => MonoidHom.ofClass (spinCGroup.chargeConj (realCliffordForm n 0) hQ)
-
-/-- Charge conjugation is continuous. -/
-local notation "hχ" => spinCGroup.continuous_chargeConj (realCliffordForm n 0) hQ
-
 /-- The rotation part `π : Spinᶜ(n) → SO(n) ⊆ O(n)`. -/
 local notation "rot(" n ")" =>
   ContinuousMonoidHom.toMonoidHom (ContinuousMonoidHom.comp
@@ -137,19 +130,6 @@ local notation "dχ(" n ")" =>
 
 variable [NormedAddCommGroup F] [NormedSpace ℝ F] [FiberBundle F E] [VectorBundle ℝ F E]
   (s : SpinCStructure F E n)
-
-/-- **The canonical map to the charge conjugate is smooth.** The fibrewise map `p ↦ [p, 1]` from
-the principal bundle `P` of a smooth `Spinᶜ` structure to the principal bundle `P ×_χ Spinᶜ(n)` of
-its charge conjugate is smooth. -/
-theorem contMDiff_fiberwiseMap_chargeConjInl :
-    ContMDiff (IB.prod IC(n)) (IB.prod IC(n)) ∞
-      (fiberwiseMap (F := SpinC) (F' := SpinC) (E' := s.chargeConj.P)
-        s.chargeConjInl) := by
-  -- `ι_χ` is `p ↦ [p, 1]`, whose map of total spaces is smooth.
-  rw [show s.chargeConjInl = fun x p ↦ Extend.inl χ hχ p from
-    funext fun x ↦ funext (s.chargeConjInl_def x)]
-  exact (Extend.contMDiff_inl _ (contMDiff_realChargeConj n hQ)).congr
-    (congrFun (ManifoldTotalSpace.fiberwiseMap_eq _))
 
 -- Forms on the frame bundles need `IsManifold _ 1`, which instance search reaches from `∞` through
 -- `minSmoothness ℝ 1 = 1`.

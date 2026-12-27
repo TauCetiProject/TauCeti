@@ -9,7 +9,6 @@ public import TauCeti.Geometry.Manifold.FiberBundle.Principal
 public import Mathlib.Geometry.Manifold.Diffeomorph
 import Mathlib.Logic.Function.Conjugate
 import TauCeti.Geometry.Manifold.FiberBundle.Principal.SmoothOfComp
-import TauCeti.Topology.FiberBundle.Trivialization
 
 /-!
 # Equivariant equivalences of principal bundles

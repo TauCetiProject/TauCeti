@@ -39,7 +39,8 @@ of the Dirac operators of `s` and `s'`.
   `TauCeti.SpinCStructure.eq_detConnectionChargeConjEquiv`: the equation `ι'^* Ā = -ι^* A`
   characterizes `Ā`; `TauCeti.SpinCStructure.mpullback_detConnectionChargeConjEquiv_symm` is the
   same equation for the inverse.
-* `TauCeti.SpinCStructure.circleCurvature_detConnectionChargeConjEquiv`: `F_Ā = -F_A`.
+* `TauCeti.SpinCStructure.circleCurvature_detConnectionChargeConjEquiv`: `F_Ā = -F_A`, and
+  `TauCeti.SpinCStructure.circleCurvature_detConnectionChargeConjEquiv_symm` for the inverse.
 * `TauCeti.SpinCStructure.coe_detConnectionChargeConjEquiv_add_mpullback_proj`: the conjugate of
   `A + π^* a` is `Ā - π^* a`.
 
@@ -224,6 +225,14 @@ theorem circleCurvature_detConnectionChargeConjEquiv (A : s.DetConnection IB) :
       -A.isConnectionForm.circleCurvature :=
   A.isConnectionForm.circleCurvature_eq_neg_of_mpullback_eq_neg _
     (s.mpullback_conjDetInl_detConnectionChargeConjEquiv A)
+
+/-- **The inverse of conjugation negates the curvature**: `F_A = -F_Ā`. -/
+@[simp]
+theorem circleCurvature_detConnectionChargeConjEquiv_symm (A' : s.chargeConj.DetConnection IB) :
+    (s.detConnectionChargeConjEquiv.symm A').isConnectionForm.circleCurvature =
+      -A'.isConnectionForm.circleCurvature := by
+  conv_rhs => rw [← s.detConnectionChargeConjEquiv.apply_symm_apply A']
+  rw [circleCurvature_detConnectionChargeConjEquiv, neg_neg]
 
 /-- **Conjugation reverses translations**: the conjugate of `A + π^* a` is `Ā - π^* a`, for a
 `u(1)`-valued one-form `a` on the base. -/

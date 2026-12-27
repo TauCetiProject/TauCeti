@@ -9,7 +9,7 @@ public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.MonopoleMap
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Gauge.Commutative
 public import TauCeti.Geometry.Manifold.VectorBundle.SpinC.Connection.Determinant
 import TauCeti.Geometry.Lie.MaurerCartan.Circle
-import TauCeti.Geometry.Manifold.VectorBundle.Section.ComplexModule
+import TauCeti.Geometry.Manifold.VectorBundle.Scalar
 
 /-!
 # Smooth Seiberg–Witten configurations, the gauge action and the solution quotient
@@ -145,15 +145,11 @@ theorem coe_connection_smul (u : C^∞⟮IB, B; 𝓡 1, Circle⟯)
     (u • c).connection.val = c.connection.val +
       SmoothForm.mpullback _ (ManifoldTotalSpace.contMDiff_proj ∞ Circle _ IB (𝓡 1))
         (SmoothForm.mapCoeff realToCircleLieAlgebra ((-2 : ℝ) • u.circleLogDeriv)) := by
-  -- `realToCircleLieAlgebra` is the inverse of the coordinate `circleGroupLieAlgebraEquiv`.
-  have hξ : realToCircleLieAlgebra =
-      (circleGroupLieAlgebraEquiv.symm : ℝ →L[ℝ] EuclideanSpace ℝ (Fin 1)) :=
-    ContinuousLinearMap.ext fun t ↦
-      (realToCircleLieAlgebra_apply t).trans (circleGroupLieAlgebraEquiv_symm_apply t).symm
   rw [connection_smul, SubMulAction.val_smul,
     c.connection.isConnectionForm.gaugeGroup_smul_eq_add_mpullback_proj,
     ContMDiffMap.mpullback_leftMaurerCartanForm_circle, map_inv, MulEquiv.apply_symm_apply,
-    ContMDiffMap.circleLogDeriv_inv, pow_two, ContMDiffMap.circleLogDeriv_mul, hξ]
+    ContMDiffMap.circleLogDeriv_inv, pow_two, ContMDiffMap.circleLogDeriv_mul,
+    realToCircleLieAlgebra_eq_coe_circleGroupLieAlgebraEquiv_symm]
   -- It remains that `λ_{(u²)⁻¹} = -(λ_u + λ_u)` is `(-2) • λ_u`.
   congr 3
   rw [← two_smul ℝ, ← neg_smul]

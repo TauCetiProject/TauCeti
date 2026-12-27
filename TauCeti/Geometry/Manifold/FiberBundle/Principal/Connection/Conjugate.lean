@@ -8,7 +8,6 @@ module
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Pushforward
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Curvature.Central.Circle
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.TensorialForm.EquivariantMap
-import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Affine.Circle
 
 /-!
 # Conjugate connections on circle bundles
