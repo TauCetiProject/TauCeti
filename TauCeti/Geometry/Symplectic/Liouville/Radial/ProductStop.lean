@@ -198,6 +198,13 @@ theorem relativeLiouvilleSkeleton_productStop {c : ℝ} (hc : 0 < c) (s : Set E)
 
 open IdealContactBoundary
 
+/-- Every unit vector escapes under positive dilation. -/
+theorem sphere_mem_compl_liouvilleSkeleton {c : ℝ} (hc : 0 < c)
+    (x : Metric.sphere (0 : E) 1) :
+    (x : E) ∈ (liouvilleSkeleton (I := 𝓘(ℝ, E)) (fun y : E ↦ c • y))ᶜ := by
+  rw [mem_compl_iff, liouvilleSkeleton_dilation hc, mem_singleton_iff]
+  exact norm_ne_zero_iff.mp ((mem_sphere_zero_iff_norm.mp x.property).trans_ne one_ne_zero)
+
 /-- The unit sphere is a global section of the escaping dilation orbits. -/
 noncomputable def sphereHomeomorph {c : ℝ} (hc : 0 < c) :
     Metric.sphere (0 : E) 1 ≃ₜ
@@ -206,9 +213,7 @@ noncomputable def sphereHomeomorph {c : ℝ} (hc : 0 < c) :
   have hZ : liouvilleSkeleton Z = {0} := liouvilleSkeleton_dilation hc
   have hn (x : ↥(liouvilleSkeleton Z)ᶜ) : (x : E) ≠ 0 := by
     simpa only [mem_compl_iff, hZ, mem_singleton_iff] using x.property
-  have hs (x : Metric.sphere (0 : E) 1) : (x : E) ∈ (liouvilleSkeleton Z)ᶜ := by
-    rw [mem_compl_iff, hZ, mem_singleton_iff]
-    exact norm_ne_zero_iff.mp ((mem_sphere_zero_iff_norm.mp x.property).trans_ne one_ne_zero)
+  have hs := sphere_mem_compl_liouvilleSkeleton (E := E) hc
   let σ : C(Metric.sphere (0 : E) 1, ↥(liouvilleSkeleton Z)ᶜ) :=
     ⟨fun x ↦ ⟨x, hs x⟩, continuous_subtypeVal.subtype_mk hs⟩
   refine homeomorphOfSection σ (normalizeToSphere Subtype.val continuous_subtypeVal hn) ?_ ?_ ?_
@@ -226,6 +231,12 @@ noncomputable def sphereHomeomorph {c : ℝ} (hc : 0 < c) :
     simp only [flowOf_dilation, mul_div_cancel₀ _ hc.ne', Real.exp_neg,
       Real.exp_log (norm_pos_iff.mpr (hn x)), σ, ContinuousMap.coe_mk,
       coe_normalizeToSphere_apply, NormedSpace.normalize]
+
+/-- The unit direction represents its own dilation orbit on the ideal boundary. -/
+@[simp] theorem sphereHomeomorph_apply {c : ℝ} (hc : 0 < c) (x : Metric.sphere (0 : E) 1) :
+    sphereHomeomorph hc x = mk (Z := fun y : E ↦ c • y) (I := 𝓘(ℝ, E))
+      ⟨x, sphere_mem_compl_liouvilleSkeleton hc x⟩ := by
+  rw [sphereHomeomorph, homeomorphOfSection_apply, ContinuousMap.coe_mk]
 
 /-- The section representative of an escaping trajectory is its unit direction. -/
 @[simp] theorem coe_sphereHomeomorph_symm_mk {c : ℝ} (hc : 0 < c)
