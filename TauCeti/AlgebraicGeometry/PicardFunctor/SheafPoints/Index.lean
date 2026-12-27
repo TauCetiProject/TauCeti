@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.PicardFunctor.Period
+public import TauCeti.AlgebraicGeometry.PicardFunctor.Period.Cover
 public import TauCeti.AlgebraicGeometry.PicardFunctor.SheafPoints.Norm
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Degree.Curve
 
@@ -29,9 +29,14 @@ on `X` when `X` has no rational point. This file bounds the failure by the index
 * In particular, **for a curve of index one every `k`-rational divisor class is the class of a
   line bundle on `X`**
   (`TauCeti.AlgebraicGeometry.picardSheafPoints.ofLineBundleClass_surjective_of_curveIndex_eq_one`).
-  For example, on a hyperelliptic curve given as a double cover `π : X → ℙ¹` (such as
-  `y² + h(x) y = f(x)`), the fibre `π⁻¹(∞)` is a rational divisor of degree two, so a rational
-  divisor of odd degree makes every rational divisor class representable.
+* **On a cover of degree `n` of a curve of index one, such as `ℙ¹_k`, a rational divisor of
+  degree prime to `n` makes every `k`-rational divisor class the class of a line bundle on `X`**
+  (`picardSheafPoints.ofLineBundleClass_surjective_of_finrank_eq_of_coprime`),
+  since the cover then has index one. Here the degree is any element of `curveIndexSubgroup f`,
+  such as the degree of a difference of two effective Cartier divisors. For example, on a
+  hyperelliptic curve given as a double cover `π : X → ℙ¹` (such as `y² + h(x) y = f(x)`), the
+  fibres of `π` over rational points are rational divisors of degree two, so a rational divisor of
+  odd degree makes every rational divisor class representable.
 
 The bound is sharp in general: the pointless real conic has index two, and there `Pic(X) = 2ℤ`
 has index two in `Pic_{X/ℝ}(ℝ) = ℤ`.
@@ -87,6 +92,21 @@ theorem ofLineBundleClass_surjective_of_curveIndex_eq_one [IsProper f] [Relative
     [GeometricallyIntegral f] (h : curveIndex f = 1) :
     Function.Surjective (ofLineBundleClass f) := fun c ↦ by
   simpa [h] using curveIndex_smul_mem_range_ofLineBundleClass f c
+
+/-- **Rational divisor classes on a cover.** Let `X` be a proper geometrically integral curve over
+`k` with a finite flat morphism `π : X ⟶ Y` of constant rank `n` to a proper curve `Y` over `k` of
+index one, such as `ℙ¹_k`. If some `d ∈ curveIndexSubgroup f`, for instance the degree of a
+difference of two effective Cartier divisors on `X`, is prime to `n`, then every `k`-rational
+divisor class `c ∈ Pic_{X/k}(k)` is the class of a line bundle on `X`. For a hyperelliptic curve, a
+double cover of `ℙ¹_k`, a rational divisor of odd degree suffices. -/
+theorem ofLineBundleClass_surjective_of_finrank_eq_of_coprime [IsProper f]
+    [RelativeDimensionLE 1 f] [GeometricallyIntegral f] {Y : Scheme.{u}} (g : Y ⟶ Spec (.of k))
+    [IsProper g] [RelativeDimensionLE 1 g] (π : X ⟶ Y) [IsFinite π] [Flat π] (hπ : π ≫ g = f)
+    {n : ℕ} (hn : ∀ y, π.finrank y = n) (hg : curveIndex g = 1) {d : ℤ}
+    (h : d ∈ curveIndexSubgroup f) (hd : IsCoprime d n) :
+    Function.Surjective (ofLineBundleClass f) :=
+  ofLineBundleClass_surjective_of_curveIndex_eq_one f (Nat.dvd_one.mp
+    (hg ▸ curveIndex_dvd_curveIndex_of_finrank_eq_of_coprime f g π hπ hn h hd))
 
 end
 

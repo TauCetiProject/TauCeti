@@ -66,18 +66,21 @@ namespace IsPrimitiveRoot
 
 /-- **The prescribed cyclotomic character.** Let `ζ` be a primitive `(q ^ N - 1)`-th root of
 unity in an extension `E/K`. There is a character of `Aut(E/K)` taking every automorphism acting
-on `ζ` by the `q`-th power to `1 / N`.
+on `ζ` by the `q`-th power to `1 / N`. For `N = 0` this value is `0` by convention, and the zero
+character has it.
 
-At a finite place of residue cardinality `q`, this hypothesis is precisely the arithmetic
-Frobenius action on roots of unity. -/
+For `N > 0`, at a finite place of residue cardinality `q`, the condition `ζ ^ q = σ ζ` is
+precisely the arithmetic Frobenius action on roots of unity. -/
 theorem exists_character_autToPow_apply {K E : Type*} [CommRing K] [CommRing E] [IsDomain E]
     [Algebra K E]
-    {q N : ℕ} (hq : 1 < q) (hN : N ≠ 0) {ζ : E}
+    {q N : ℕ} (hq : 1 < q) {ζ : E}
     (hζ : IsPrimitiveRoot ζ (q ^ N - 1)) :
     ∃ χ : Additive (E ≃ₐ[K] E) →+ AddCircle (1 : ℚ),
       ∀ σ : E ≃ₐ[K] E,
         ζ ^ q = σ ζ →
           χ (.ofMul σ) = ((1 / N : ℚ) : AddCircle (1 : ℚ)) := by
+  rcases eq_or_ne N 0 with rfl | hN
+  · exact ⟨0, by simp⟩
   let _ : NeZero (q ^ N - 1) := ⟨by
     have : 1 < q ^ N := one_lt_pow₀ hq hN
     omega⟩

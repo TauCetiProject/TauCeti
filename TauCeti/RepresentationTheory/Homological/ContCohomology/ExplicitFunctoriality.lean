@@ -49,7 +49,8 @@ whether the image of a cocycle is a coboundary, and `explicitCoeff1_rightInverse
 a coefficient-map right inverse induces a right inverse on `H¹`.
 The lemmas `explicitCoeff1_eq_nsmul` and
 `explicitCoeff2_eq_nsmul` identify coefficient maps given by multiplication by a natural number,
-`explicitCoeff1_eq_zero` and `explicitCoeff2_eq_zero` those that vanish on the coefficients,
+`explicitCoeff1_eq_zero` and `explicitCoeff2_eq_zero` those that vanish on the coefficients, with
+`explicitCoeff1_zero` the simp form of the first,
 while `explicitCoeff2_eq_card_nsmul` records that the norm of a finite normal subgroup `N`, as a
 coefficient map, acts on `H²` as multiplication by `#N`.
 
@@ -946,6 +947,12 @@ theorem explicitCoeff1_eq_zero (f : M →+[G] N) (hf : Continuous f) (hf₀ : �
     congr 1
     ext g
     exact hf₀ _
+
+/-- The zero coefficient map induces zero on explicit `H¹`. -/
+@[simp]
+theorem explicitCoeff1_zero (hf : Continuous (0 : M →+[G] N)) :
+    explicitCoeff1 G M (0 : M →+[G] N) hf = 0 :=
+  explicitCoeff1_eq_zero G M _ hf fun _ ↦ rfl
 
 end Additive
 
