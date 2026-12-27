@@ -19,11 +19,15 @@ import TauCeti.Geometry.Manifold.VectorBundle.Section.ChartLocalization
 Let `f : X → Y` be a smooth map of manifolds without boundary modelled on finite-dimensional real
 inner product spaces, and let `T` be a continuous linear functional on the tests
 `TauCeti.BundleTest I G (Bundle.Trivial X G)`, the compactly supported smooth maps `X → G` for a
-finite-dimensional `G`: for `G = ℝ`, a distribution density on `X`. Such a functional is pushed
-forward along `f` with a compactly supported smooth cutoff `χ`, as
-`f_* (χ T) : s ↦ T (χ (s ∘ f))` (`TauCeti.BundleTest.cutoffPushforwardCLM`), and, when `f` is
-proper on the support of `T`, without a cutoff (`TauCeti.BundleTest.pushforward`). This file proves
-Hörmander's bound for their wave front sets (`TauCeti.BundleTest.waveFrontSet`):
+finite-dimensional `G`: for `G = ℝ`, a distribution density on `X`. Its values lie in a field `𝕜`
+between `ℝ` and `ℂ`, so that real and complex distribution densities are treated together; the
+complex case does not follow from the real one, since the wave front set of a real-valued functional
+is symmetric under `ξ ↦ -ξ` (`TauCeti.BundleTest.mk_neg_mem_waveFrontSet_iff`) and that of a
+complex-valued one need not be. Such a functional is pushed forward along `f` with a compactly
+supported smooth cutoff `χ`, as `f_* (χ T) : s ↦ T (χ (s ∘ f))`
+(`TauCeti.BundleTest.cutoffPushforwardCLM`), and, when `f` is proper on the support of `T`, without
+a cutoff (`TauCeti.BundleTest.pushforward`). This file proves Hörmander's bound for their wave front
+sets (`TauCeti.BundleTest.waveFrontSet`):
 
 `WF(f_* (χ T)) ⊆ {(f x, η) | x ∈ supp χ ∩ supp T, η ∘ D f(x) = 0 or (x, η ∘ D f(x)) ∈ WF(T)}`.
 
@@ -178,6 +182,7 @@ variable {E H X E' H' Y G : Type*}
   [TopologicalSpace H'] {J : ModelWithCorners ℝ E' H'}
   [TopologicalSpace Y] [ChartedSpace H' Y] [T2Space Y] [IsManifold J ∞ Y]
   [NormedAddCommGroup G] [NormedSpace ℝ G] [FiniteDimensional ℝ G]
+  {𝕜 : Type*} [NormedField 𝕜] [NormedAlgebra ℝ 𝕜] [NormedAlgebra 𝕜 ℂ] [IsScalarTower ℝ 𝕜 ℂ]
 
 section Chart
 
@@ -207,8 +212,8 @@ private theorem isMicrolocallySmoothAt_of_forall_chartComponent_eq {F : Type*}
     {t' : Trivialization F (π F V₂)} [MemTrivializationAtlas t']
     (hct : c.source ⊆ t.baseSet) (hct' : c'.source ⊆ t'.baseSet) {χ : C^∞⟮I, X; ℝ⟯}
     (hχc : tsupport χ ⊆ c.source ∩ f ⁻¹' c'.source) {χ' : 𝓓(f.chartPreimage c c', ℝ)}
-    (hχ'L : tsupport χ' ⊆ c '' tsupport χ) {T : BundleTest I F V₁ →L_c[ℝ] ℝ}
-    {S : BundleTest J F V₂ →L_c[ℝ] ℝ}
+    (hχ'L : tsupport χ' ⊆ c '' tsupport χ) {T : BundleTest I F V₁ →L_c[ℝ] 𝕜}
+    {S : BundleTest J F V₂ →L_c[ℝ] 𝕜}
     (hS : ∀ v, t'.chartComponent c' hc' hct' S v =
       Distribution.cutoffPushforwardCLM χ' (c' ∘ f ∘ c.symm) (f.contDiffOn_chartPreimage hcs hc')
         (restrictCLM (t.chartComponent c hc hct T v)))
@@ -255,7 +260,7 @@ include hcs in
 theorem chartComponent_cutoffPushforwardCLM_eq {χ : C^∞⟮I, X; ℝ⟯} (hχ : HasCompactSupport χ)
     (hχc : tsupport χ ⊆ c.source ∩ f ⁻¹' c'.source) {χ' : 𝓓(f.chartPreimage c c', ℝ)}
     (hχ' : ∀ z ∈ f.chartPreimage c c', χ' z = χ (c.symm z))
-    (T : BundleTest I G (Trivial X G) →L_c[ℝ] ℝ) (v : G) :
+    (T : BundleTest I G (Trivial X G) →L_c[ℝ] 𝕜) (v : G) :
     t'.chartComponent c' hc' hct' (cutoffPushforwardCLM χ hχ f T) v =
       Distribution.cutoffPushforwardCLM χ' (c' ∘ f ∘ c.symm) (f.contDiffOn_chartPreimage hcs hc')
         (restrictCLM (t.chartComponent c hc hct T v)) := by
@@ -303,7 +308,7 @@ components of `T` in `c` and the pulled-back frame `f*t'`. -/
 private theorem chartComponent_pullbackCutoffPushforwardCLM_eq {χ : C^∞⟮I, X; ℝ⟯}
     (hχ : HasCompactSupport χ) (hχc : tsupport χ ⊆ c.source ∩ f ⁻¹' c'.source)
     {χ' : 𝓓(f.chartPreimage c c', ℝ)} (hχ' : ∀ z ∈ f.chartPreimage c c', χ' z = χ (c.symm z))
-    (T : BundleTest I F ((ContinuousMap.ofClass f) *ᵖ V) →L_c[ℝ] ℝ) (v : F) :
+    (T : BundleTest I F ((ContinuousMap.ofClass f) *ᵖ V) →L_c[ℝ] 𝕜) (v : F) :
     t'.chartComponent c' hc' hct' (Pullback.cutoffPushforwardCLM χ hχ f T) v =
       Distribution.cutoffPushforwardCLM χ' (c' ∘ f ∘ c.symm) (f.contDiffOn_chartPreimage hcs hc')
         (restrictCLM ((t'.pullback (ContinuousMap.ofClass f)).chartComponent c hc hcf T v)) := by
@@ -359,14 +364,14 @@ variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimension
   {V' : X → Type*} [∀ x, AddCommGroup (V' x)] [∀ x, Module ℝ (V' x)]
   [∀ x, TopologicalSpace (V' x)] [TopologicalSpace (TotalSpace F' V')]
   [FiberBundle F' V'] [VectorBundle ℝ F' V'] [ContMDiffVectorBundle ∞ F' V' I]
-  {f : X → Y} {T : BundleTest I F' V' →L_c[ℝ] ℝ}
+  {f : X → Y} {T : BundleTest I F' V' →L_c[ℝ] 𝕜}
 
 /-- **The wave front bound from microlocal smoothness.** If a functional `S` on the tests over `Y`
 is microlocally smooth at `(y, η)` whenever, at every `x ∈ A` over `y`, the pullback `η ∘ D f(x)`
 is nonzero and `T` is microlocally smooth at it, then every covector `(y, η)` of the wave front set
 of `S` lies over a point `x ∈ A` at which `η ∘ D f(x) = 0` or `(x, η ∘ D f(x)) ∈ WF(T)`. -/
 private theorem waveFrontSet_subset_of_forall_isMicrolocallySmoothAt
-    {S : BundleTest J F V →L_c[ℝ] ℝ} {A : Set X}
+    {S : BundleTest J F V →L_c[ℝ] 𝕜} {A : Set X}
     (hS : ∀ y (η : TangentSpace J y →L[ℝ] ℝ), (∀ x ∈ A, f x = y →
       η ∘L mfderiv I J f x ≠ 0 ∧ IsMicrolocallySmoothAt T x (η ∘L mfderiv I J f x)) →
       IsMicrolocallySmoothAt S y η) :
@@ -384,7 +389,7 @@ private theorem waveFrontSet_subset_of_forall_isMicrolocallySmoothAt
 differential of `f` is surjective at every point of `A`: the pulled-back covectors of the nonzero
 covectors are then nonzero. -/
 private theorem waveFrontSet_subset_of_forall_isMicrolocallySmoothAt_of_surjective
-    {S : BundleTest J F V →L_c[ℝ] ℝ} {A : Set X}
+    {S : BundleTest J F V →L_c[ℝ] 𝕜} {A : Set X}
     (hS : ∀ y (η : TangentSpace J y →L[ℝ] ℝ), (∀ x ∈ A, f x = y →
       η ∘L mfderiv I J f x ≠ 0 ∧ IsMicrolocallySmoothAt T x (η ∘L mfderiv I J f x)) →
       IsMicrolocallySmoothAt S y η)
@@ -400,7 +405,7 @@ private theorem waveFrontSet_subset_of_forall_isMicrolocallySmoothAt_of_surjecti
 
 variable [I.Boundaryless] [J.Boundaryless]
   {Q : ∀ χ : C^∞⟮I, X; ℝ⟯, HasCompactSupport χ →
-    (BundleTest I F' V' →L_c[ℝ] ℝ) →L[ℝ] BundleTest J F V →L_c[ℝ] ℝ}
+    (BundleTest I F' V' →L_c[ℝ] 𝕜) →L[ℝ] BundleTest J F V →L_c[ℝ] 𝕜}
 
 omit [FiniteDimensional ℝ F'] [I.Boundaryless] in
 /-- **Microlocal smoothness of a pushforward from its pieces over charts.** Let `Q χ` be
@@ -457,7 +462,7 @@ the support of `T` over this neighbourhood. -/
 private theorem waveFrontSet_subset_of_forall_cutoff
     {P : ∀ χ : C^∞⟮I, X; ℝ⟯, HasCompactSupport χ → BundleTest J F V →L[ℝ] BundleTest I F' V'}
     (hQ : ∀ χ hχ s, Q χ hχ T s = T (P χ hχ s)) (hT : IsProperOnSupport ⇑T f)
-    {S : BundleTest J F V →L_c[ℝ] ℝ}
+    {S : BundleTest J F V →L_c[ℝ] 𝕜}
     (hS : ∀ s (χ : C^∞⟮I, X; ℝ⟯) (hχc : HasCompactSupport χ),
       (∀ᶠ x in 𝓝ˢ (dsupport ⇑T ∩ f ⁻¹' closure {y | s y ≠ 0}), χ x = 1) → S s = T (P χ hχc s))
     (hcut : ∀ (χ : C^∞⟮I, X; ℝ⟯) (hχ : HasCompactSupport χ) (y : Y)
@@ -494,7 +499,7 @@ variable [I.Boundaryless] [J.Boundaryless]
 
 section Scalar
 
-variable {f : C^∞⟮I, X; J, Y⟯} {T : BundleTest I G (Trivial X G) →L_c[ℝ] ℝ}
+variable {f : C^∞⟮I, X; J, Y⟯} {T : BundleTest I G (Trivial X G) →L_c[ℝ] 𝕜}
 
 /-- **Microlocal smoothness of a pushforward along a smooth map.** Let `χ` be a compactly
 supported smooth function on `X`, `y ∈ Y` and `η` a covector at `y`. If for every
@@ -524,7 +529,7 @@ Every covector `(y, η)` in the wave front set of the pushforward `f_* (χ T)` l
 `x ∈ supp χ ∩ supp T` with `f x = y`, at which either `η ∘ D f(x) = 0` or `(x, η ∘ D f(x))` lies
 in the wave front set of `T`. -/
 theorem waveFrontSet_cutoffPushforwardCLM_subset {χ : C^∞⟮I, X; ℝ⟯} (hχ : HasCompactSupport χ)
-    (f : C^∞⟮I, X; J, Y⟯) (T : BundleTest I G (Trivial X G) →L_c[ℝ] ℝ) :
+    (f : C^∞⟮I, X; J, Y⟯) (T : BundleTest I G (Trivial X G) →L_c[ℝ] 𝕜) :
     waveFrontSet J (cutoffPushforwardCLM χ hχ f T) ⊆
       {p | ∃ x ∈ tsupport χ ∩ dsupport T, f x = p.proj ∧ (p.snd ∘L mfderiv I J f x = 0 ∨
         TotalSpace.mk x (p.snd ∘L mfderiv I J f x) ∈ waveFrontSet I T)} :=
@@ -587,7 +592,7 @@ variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimension
   {V : Y → Type*} [∀ y, AddCommGroup (V y)] [∀ y, Module ℝ (V y)]
   [∀ y, TopologicalSpace (V y)] [TopologicalSpace (TotalSpace F V)]
   [FiberBundle F V] [VectorBundle ℝ F V] [ContMDiffVectorBundle ∞ F V J]
-  {f : C^∞⟮I, X; J, Y⟯} {T : BundleTest I F ((ContinuousMap.ofClass f) *ᵖ V) →L_c[ℝ] ℝ}
+  {f : C^∞⟮I, X; J, Y⟯} {T : BundleTest I F ((ContinuousMap.ofClass f) *ᵖ V) →L_c[ℝ] 𝕜}
 
 /-- **Microlocal smoothness of a pushforward of bundle-valued densities.** Let `T` be a functional
 on the tests of the pullback bundle `f*V`, `χ` a compactly supported smooth function on `X`,
@@ -625,7 +630,7 @@ every covector `(y, η)` in the wave front set of the pushforward `f_* (χ T)` l
 `x ∈ supp χ ∩ supp T` with `f x = y`, at which either `η ∘ D f(x) = 0` or `(x, η ∘ D f(x))` lies
 in the wave front set of `T`. -/
 theorem waveFrontSet_cutoffPushforwardCLM_subset {χ : C^∞⟮I, X; ℝ⟯} (hχ : HasCompactSupport χ)
-    (f : C^∞⟮I, X; J, Y⟯) (T : BundleTest I F ((ContinuousMap.ofClass f) *ᵖ V) →L_c[ℝ] ℝ) :
+    (f : C^∞⟮I, X; J, Y⟯) (T : BundleTest I F ((ContinuousMap.ofClass f) *ᵖ V) →L_c[ℝ] 𝕜) :
     waveFrontSet J (cutoffPushforwardCLM χ hχ f T) ⊆
       {p | ∃ x ∈ tsupport χ ∩ dsupport T, f x = p.proj ∧ (p.snd ∘L mfderiv I J f x = 0 ∨
         TotalSpace.mk x (p.snd ∘L mfderiv I J f x) ∈ waveFrontSet I T)} :=

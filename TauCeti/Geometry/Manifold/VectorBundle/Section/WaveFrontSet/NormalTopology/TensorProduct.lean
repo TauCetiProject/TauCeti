@@ -218,7 +218,8 @@ continuous linear map from `𝓓'_{Γ₁}(M)` to `𝓓'_{Γ₁ ⊠ Γ₂}(M × N
 covector of `Γ₂` at `y` (Brouder, Dang and Hélein, Theorem 4.6, on manifolds). -/
 def tensorProductRightCLM (v : ScalarWaveFrontSpace Γ₂) :
     ScalarWaveFrontSpace Γ₁ →L[ℝ] ScalarWaveFrontSpace (tensorCone Γ₁ Γ₂) :=
-  ⟨tensorProductₗ.flip v, BundleTest.ChartWaveFrontSpace.continuous_iff.2 fun α ↦
+  ⟨(tensorProductₗ (Γ₁ := Γ₁) (Γ₂ := Γ₂)).flip v,
+    BundleTest.ChartWaveFrontSpace.continuous_iff.2 fun α ↦
     ((chartTensorProductRightCLM hΓ₁ hcone₁ hΓ₁0 hΓ₂ hcone₂ hΓ₂0 α v).restrictScalars ℝ ∘L
       readingCLM α.1).continuous.congr
       fun u ↦ (readingCLM_tensorProductₗ_eq_right hΓ₁ hcone₁ hΓ₁0 hΓ₂ hcone₂ hΓ₂0 α u v).symm⟩

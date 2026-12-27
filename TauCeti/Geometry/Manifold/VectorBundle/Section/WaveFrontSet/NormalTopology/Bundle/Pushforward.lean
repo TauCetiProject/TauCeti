@@ -25,11 +25,11 @@ set `C` on which `f` is proper, lies in `f_* (Γ, C)`. This file proves that bot
 continuous for the normal topologies of Hörmander's spaces of bundle-valued distribution densities
 (`TauCeti.BundleTest.BundleDensityWaveFrontSpace`):
 
-`f_* (χ ·) : 𝓓'_Γ(X; f*V) →L[ℝ] 𝓓'_{f_* (Γ, supp χ)}(Y; V)`
+`f_* (χ ·) : 𝓓'_Γ(X; f*V) →L[𝕜] 𝓓'_{f_* (Γ, supp χ)}(Y; V)`
 
 (`TauCeti.BundleTest.BundleDensityWaveFrontSpace.cutoffPushforwardCLM`) and
 
-`f_* : {u ∈ 𝓓'_Γ(X; f*V) | supp u ⊆ C} →L[ℝ] 𝓓'_{f_* (Γ, C)}(Y; V)`
+`f_* : {u ∈ 𝓓'_Γ(X; f*V) | supp u ⊆ C} →L[𝕜] 𝓓'_{f_* (Γ, C)}(Y; V)`
 
 (`TauCeti.BundleTest.BundleDensityWaveFrontSpace.pushforwardCLM`), where `𝓓'_Γ(X; f*V)` denotes the
 functionals on the tests of `f*V` with wave front set in `Γ`. The target cones are fixed in
@@ -58,7 +58,7 @@ continuous. So every contraction of the pushforward is continuous, which is cont
 ## Main declarations
 
 * `TauCeti.BundleTest.BundleDensityWaveFrontSpace.cutoffPushforwardCLM`: the pushforward with a
-  cutoff, `𝓓'_Γ(X; f*V) →L[ℝ] 𝓓'_{f_* (Γ, supp χ)}(Y; V)`.
+  cutoff, `𝓓'_Γ(X; f*V) →L[𝕜] 𝓓'_{f_* (Γ, supp χ)}(Y; V)`.
 * `TauCeti.BundleTest.BundleDensityWaveFrontSpace.pushforwardCLM`: the pushforward along a map
   proper on a fixed support `C`, from the members of `𝓓'_Γ(X; f*V)` supported in `C` to
   `𝓓'_{f_* (Γ, C)}(Y; V)`.
@@ -91,6 +91,7 @@ variable {E H X E' H' Y : Type*}
   {V : Y → Type*} [∀ y, AddCommGroup (V y)] [∀ y, Module ℝ (V y)]
   [∀ y, TopologicalSpace (V y)] [TopologicalSpace (TotalSpace F V)]
   [FiberBundle F V] [VectorBundle ℝ F V] [ContMDiffVectorBundle ∞ F V J]
+  {𝕜 : Type*} [NormedField 𝕜] [NormedAlgebra ℝ 𝕜] [NormedAlgebra 𝕜 ℂ] [IsScalarTower ℝ 𝕜 ℂ]
 
 namespace TauCeti.BundleTest
 
@@ -113,15 +114,17 @@ front set in `f_* (Γ, supp χ)`, for the normal topologies, where `f_* (Γ, sup
 `ContMDiffMap.covectorPushforward`, which contains the wave front set of every such pushforward by
 Hörmander's bound (Hörmander, Theorem 8.2.13). -/
 def cutoffPushforwardCLM (χ : C^∞⟮I, X; ℝ⟯) (hχ : HasCompactSupport χ) (f : C^∞⟮I, X; J, Y⟯) :
-    BundleDensityWaveFrontSpace F ((ContinuousMap.ofClass f) *ᵖ V) Γ →L[ℝ]
-      BundleDensityWaveFrontSpace F V (f.covectorPushforward (tsupport χ) Γ) :=
-  let A : BundleDensityWaveFrontSpace F ((ContinuousMap.ofClass f) *ᵖ V) Γ →ₗ[ℝ]
-      BundleDensityWaveFrontSpace F V (f.covectorPushforward (tsupport χ) Γ) :=
+    BundleDensityWaveFrontSpace F ((ContinuousMap.ofClass f) *ᵖ V) 𝕜 Γ →L[𝕜]
+      BundleDensityWaveFrontSpace F V 𝕜 (f.covectorPushforward (tsupport χ) Γ) :=
+  let A : BundleDensityWaveFrontSpace F ((ContinuousMap.ofClass f) *ᵖ V) 𝕜 Γ →ₗ[𝕜]
+      BundleDensityWaveFrontSpace F V 𝕜 (f.covectorPushforward (tsupport χ) Γ) :=
     { toFun u := mk (Pullback.cutoffPushforwardCLM χ hχ f u.toFunctional)
         (Pullback.waveFrontSet_cutoffPushforwardCLM_subset_covectorPushforward hχ
           u.waveFrontSet_toFunctional_subset)
       map_add' u v := ext (by simp only [map_add, toFunctional_mk])
-      map_smul' a u := ext (by simp only [map_smul, toFunctional_mk, RingHom.id_apply]) }
+      map_smul' a u := ext (by
+        simp only [map_smul, Pullback.cutoffPushforwardCLM_smul, toFunctional_mk,
+          RingHom.id_apply]) }
   ⟨A, continuous_iff.2 fun s ↦
     (DensityWaveFrontSpace.cutoffPushforwardCLM hΓ hcone hΓ0 χ hχ f ∘L
       contractCLM (s.pullback f)).continuous.congr fun u ↦ ChartWaveFrontSpace.ext <| by
@@ -136,7 +139,7 @@ include hΓ hcone hΓ0 in
 /-- The pushforward `TauCeti.BundleTest.BundleDensityWaveFrontSpace.cutoffPushforwardCLM` is
 `TauCeti.BundleTest.Pullback.cutoffPushforwardCLM`. -/
 theorem toFunctional_cutoffPushforwardCLM (χ : C^∞⟮I, X; ℝ⟯) (hχ : HasCompactSupport χ)
-    (f : C^∞⟮I, X; J, Y⟯) (u : BundleDensityWaveFrontSpace F ((ContinuousMap.ofClass f) *ᵖ V) Γ) :
+    (f : C^∞⟮I, X; J, Y⟯) (u : BundleDensityWaveFrontSpace F ((ContinuousMap.ofClass f) *ᵖ V) 𝕜 Γ) :
     (cutoffPushforwardCLM hΓ hcone hΓ0 χ hχ f u).toFunctional =
       Pullback.cutoffPushforwardCLM χ hχ f u.toFunctional :=
   toFunctional_mk _ _
@@ -146,9 +149,9 @@ variable {C : Set X}
 /-- The contraction with the pulled-back section `f^*s` sends the members of `𝓓'_Γ(X; f*V)`
 supported in `C` to scalar distribution densities supported in `C`. -/
 private def contractSupportedInCLM (f : C^∞⟮I, X; J, Y⟯) (s : Cₛ^∞⟮J; F, V⟯) :
-    supportedIn F ((ContinuousMap.ofClass f) *ᵖ V) Γ C →L[ℝ]
-      ChartWaveFrontSpace.supportedIn (densityChartReadings I) Γ C :=
-  (contractCLM (s.pullback f) ∘L (supportedIn F ((ContinuousMap.ofClass f) *ᵖ V) Γ C).subtypeL)
+    supportedIn F ((ContinuousMap.ofClass f) *ᵖ V) 𝕜 Γ C →L[𝕜]
+      ChartWaveFrontSpace.supportedIn (densityChartReadings I 𝕜) Γ C :=
+  (contractCLM (s.pullback f) ∘L (supportedIn F ((ContinuousMap.ofClass f) *ᵖ V) 𝕜 Γ C).subtypeL)
     |>.codRestrict _ fun u ↦ ChartWaveFrontSpace.mem_supportedIn.2 <| by
       simpa only [ContinuousLinearMap.comp_apply, Submodule.subtypeL_apply,
         toFunctional_contractCLM] using
@@ -167,10 +170,10 @@ cone `ContMDiffMap.covectorPushforward` of the covectors `(f x, η)`, `x ∈ C`,
 such pushforward by Hörmander's bound (Hörmander, Theorem 8.2.13). -/
 def pushforwardCLM (f : C^∞⟮I, X; J, Y⟯)
     (hC : ∀ K : Set Y, IsCompact K → IsCompact (C ∩ f ⁻¹' K)) (hΓC : ∀ p ∈ Γ, p.proj ∈ C) :
-    supportedIn F ((ContinuousMap.ofClass f) *ᵖ V) Γ C →L[ℝ]
-      BundleDensityWaveFrontSpace F V (f.covectorPushforward C Γ) :=
-  let A : supportedIn F ((ContinuousMap.ofClass f) *ᵖ V) Γ C →ₗ[ℝ]
-      BundleDensityWaveFrontSpace F V (f.covectorPushforward C Γ) :=
+    supportedIn F ((ContinuousMap.ofClass f) *ᵖ V) 𝕜 Γ C →L[𝕜]
+      BundleDensityWaveFrontSpace F V 𝕜 (f.covectorPushforward C Γ) :=
+  let A : supportedIn F ((ContinuousMap.ofClass f) *ᵖ V) 𝕜 Γ C →ₗ[𝕜]
+      BundleDensityWaveFrontSpace F V 𝕜 (f.covectorPushforward C Γ) :=
     { toFun u := mk (Pullback.pushforward u.val.toFunctional
           (isProperOnSupport_of_dsupport_subset hC (mem_supportedIn.1 u.property)))
         (Pullback.waveFrontSet_pushforward_subset_covectorPushforward _
@@ -201,7 +204,7 @@ include hΓ hcone hΓ0 in
 `TauCeti.BundleTest.Pullback.pushforward`. -/
 theorem toFunctional_pushforwardCLM (f : C^∞⟮I, X; J, Y⟯)
     (hC : ∀ K : Set Y, IsCompact K → IsCompact (C ∩ f ⁻¹' K)) (hΓC : ∀ p ∈ Γ, p.proj ∈ C)
-    (u : supportedIn F ((ContinuousMap.ofClass f) *ᵖ V) Γ C) :
+    (u : supportedIn F ((ContinuousMap.ofClass f) *ᵖ V) 𝕜 Γ C) :
     (pushforwardCLM hΓ hcone hΓ0 f hC hΓC u).toFunctional =
       Pullback.pushforward u.val.toFunctional
         (isProperOnSupport_of_dsupport_subset hC (mem_supportedIn.1 u.property)) :=

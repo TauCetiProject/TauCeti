@@ -263,6 +263,15 @@ theorem cutoffPushforwardCLM_apply (χ : C^∞⟮I, X; ℝ⟯) (hχ : HasCompact
     cutoffPushforwardCLM χ hχ f T s = T (cutoffCompCLM χ hχ f s) :=
   (rfl)
 
+/-- The pushforward with a cutoff commutes with every scalar multiplication on the values, for
+instance by complex numbers for complex-valued functionals. -/
+theorem cutoffPushforwardCLM_smul {R : Type*} [Monoid R] [DistribMulAction R W]
+    [SMulCommClass ℝ R W] [ContinuousConstSMul R W] (χ : C^∞⟮I, X; ℝ⟯) (hχ : HasCompactSupport χ)
+    (f : C^∞⟮I, X; J, Y⟯) (c : R) (T : BundleTest I F ((ContinuousMap.ofClass f) *ᵖ V) →L_c[ℝ] W) :
+    cutoffPushforwardCLM χ hχ f (c • T) = c • cutoffPushforwardCLM χ hχ f T := by
+  ext s
+  rw [cutoffPushforwardCLM_apply, _root_.smul_apply, _root_.smul_apply, cutoffPushforwardCLM_apply]
+
 /-- **Independence of the cutoff.** If `T` vanishes on the tests supported in a set `O`, then
 cutoffs `χ` and `χ'` that agree off a closed subset of `O` give the same pushforward of `T`. In
 particular all cutoffs equal to `1` near the support of `T` give the same pushforward. -/
