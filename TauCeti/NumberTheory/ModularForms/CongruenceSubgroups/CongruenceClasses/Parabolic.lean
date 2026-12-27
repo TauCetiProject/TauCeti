@@ -17,14 +17,14 @@ import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Wohlfahrt
 # Parabolic congruence characters
 
 In the character formulation of Ihara's lemma, the compact curve imposes vanishing on
-cusp stabilizers. A congruence character killing all matrices of trace two vanishes on
-the principal subgroup at the original level by the strict form of Wohlfahrt's theorem.
-For `Γ₁(N)` this already forces the character to vanish, even with coefficients of
+cusp stabilizers. By the strict form of Wohlfahrt's theorem, a congruence character
+vanishes on `Γ(N)` if it kills the trace-two elements of `Γ(N)`. Killing the trace-two
+elements of `Γ₁(N)` forces it to vanish on `Γ₁(N)`, even with coefficients of
 characteristic dividing `N`. For `Γ₀(N)` the remaining characters factor through the
 diamond group `(ℤ/N)ˣ`. At cyclic level we also give the exact conditions on a diamond
 character to kill all matrices of absolute trace at most two.
 
-For a pair of characters killing trace-two elements and agreeing along the two
+For a pair of characters killing trace-two elements of `Γ₁(N)` and agreeing along the two
 degeneracy maps, it suffices to prove that the second character restricts to a
 congruence character on the principal subgroup.
 Under this condition both characters vanish at `Γ₁` level and they agree at `Γ₀` level.
@@ -47,10 +47,11 @@ variable {R A : Type*} [Semiring R] [AddCommMonoid A] [Module R A]
   {Γ : Subgroup SL(2, ℤ)} {N : ℕ}
 
 /-- A congruence character on a group containing `Γ(N)` vanishes on `Γ(N)` if it kills
-the trace-two elements. In particular there is no need to pass to a multiple of `N`. -/
+the trace-two elements of `Γ(N)`. In particular there is no need to pass to a multiple of `N`. -/
 theorem mem_congruenceClassesOfLevel_of_trace_eq_two (hΓ : Gamma N ≤ Γ)
     {ψ : Additive Γ →+ A} (hψ : ψ ∈ congruenceClasses Γ R A)
-    (htr : ∀ g : Γ, g.val.val.trace = 2 → ψ (Additive.ofMul g) = 0) :
+    (htr : ∀ g : Gamma N, g.val.val.trace = 2 →
+      ψ (Additive.ofMul (Subgroup.inclusion hΓ g)) = 0) :
     ψ ∈ congruenceClassesOfLevel Γ R A N := by
   by_cases hN : N = 0
   · simp only [hN, congruenceClassesOfLevel_zero, Submodule.mem_top]
@@ -64,8 +65,8 @@ theorem mem_congruenceClassesOfLevel_of_trace_eq_two (hΓ : Gamma N ≤ Γ)
   rw [mem_congruenceClassesOfLevel_iff_le_ker, ← Subgroup.map_subtype_le_map_subtype,
     Subgroup.map_subgroupOf_eq_of_le hΓ]
   refine hK.Gamma_le_iff_strictLevel_dvd.mpr (Subgroup.strictLevel_dvd_iff.mpr fun σ ↦ ?_)
-  have hg := Subgroup.strictLevel_dvd_iff.mp (strictLevel_dvd_of_Gamma_le hΓ) σ
-  refine ⟨⟨_, hg⟩, ?_, rfl⟩
+  have hg := (Gamma_normal N).conj_mem _ (T_pow_mem_Gamma N) σ
+  refine ⟨Subgroup.inclusion hΓ ⟨_, hg⟩, ?_, rfl⟩
   have ht := htr ⟨_, hg⟩ (by
     rw [SpecialLinearGroup.trace_mul_mul_inv, ← zpow_natCast, ModularGroup.coe_T_zpow]
     norm_num [trace_fin_two])
@@ -76,7 +77,8 @@ theorem eq_zero_of_mem_congruenceClasses_Gamma1_of_trace_eq_two {ψ : Additive (
     (hψ : ψ ∈ congruenceClasses (Gamma1 N) R A)
     (htr : ∀ g : Gamma1 N, g.val.val.trace = 2 → ψ (Additive.ofMul g) = 0) :
     ψ = 0 := by
-  have hlevel := mem_congruenceClassesOfLevel_of_trace_eq_two (Gamma_le_Gamma1 N) hψ htr
+  have hlevel := mem_congruenceClassesOfLevel_of_trace_eq_two (Gamma_le_Gamma1 N) hψ
+    (fun g hg ↦ htr (Subgroup.inclusion (Gamma_le_Gamma1 N) g) hg)
   refine AddMonoidHom.ext fun x ↦ ?_
   rw [← ofMul_toMul x, zero_apply]
   let g := x.toMul
@@ -90,11 +92,12 @@ theorem eq_zero_of_mem_congruenceClasses_Gamma1_of_trace_eq_two {ψ : Additive (
   simpa only [ofMul_mul, map_add, ht, zero_add] using
     mem_congruenceClassesOfLevel.mp hlevel (t * g) hg
 
-/-- A character of `Γ₀(N)` killing trace-two elements is congruence exactly when it
-comes from a unique character of the diamond group, via the lower-right entry. -/
+/-- A character of `Γ₀(N)` killing the trace-two elements of `Γ₁(N)` is congruence exactly
+when it comes from a unique character of the diamond group via the lower-right entry. -/
 theorem mem_congruenceClasses_Gamma0_iff_existsUnique_comp [NeZero N]
     {ψ : Additive (Gamma0 N) →+ A}
-    (htr : ∀ g : Gamma0 N, g.val.val.trace = 2 → ψ (Additive.ofMul g) = 0) :
+    (htr : ∀ g : Gamma1 N, g.val.val.trace = 2 →
+      ψ (Additive.ofMul (Subgroup.inclusion (Gamma1_le_Gamma0 N) g)) = 0) :
     ψ ∈ congruenceClasses (Gamma0 N) R A ↔
       ∃! χ : Additive (ZMod N)ˣ →+ A, χ.comp (Gamma0Map N).toHomUnits.toAdditive = ψ := by
   rw [AddMonoidHom.existsUnique_comp_eq_iff_ker_le _ _ Gamma0Map_toHomUnits_surjective]
@@ -104,8 +107,7 @@ theorem mem_congruenceClasses_Gamma0_iff_existsUnique_comp [NeZero N]
     have hg₁ := (mem_Gamma1_iff_toHomUnits_eq_one g.toMul).mpr (by
       simpa [AddMonoidHom.mem_ker, Units.ext_iff] using hg)
     have hzero := eq_zero_of_mem_congruenceClasses_Gamma1_of_trace_eq_two
-      (comp_inclusion_mem_congruenceClasses (Gamma1_le_Gamma0 N) hψ)
-      (fun x hx ↦ htr (Subgroup.inclusion (Gamma1_le_Gamma0 N) x) hx)
+      (comp_inclusion_mem_congruenceClasses (Gamma1_le_Gamma0 N) hψ) htr
     exact DFunLike.congr_fun hzero (Additive.ofMul ⟨_, hg₁⟩)
   · intro h
     refine mem_congruenceClasses.mpr ⟨N, NeZero.pos N, mem_congruenceClassesOfLevel.mpr
@@ -126,7 +128,7 @@ theorem mem_congruenceClasses_Gamma0_and_forall_abs_trace_le_two_iff [NeZero N]
   constructor
   · rintro ⟨hψ, ht⟩
     obtain ⟨χ, hχ, hu⟩ := (mem_congruenceClasses_Gamma0_iff_existsUnique_comp
-      (fun g hg ↦ ht g (by norm_num [hg]))).mp hψ
+      (fun g hg ↦ ht (Subgroup.inclusion (Gamma1_le_Gamma0 N) g) (by norm_num [hg]))).mp hψ
     refine ⟨χ, ⟨hχ, fun t h ↦ ?_⟩, fun χ' h' ↦ hu χ' h'.1⟩
     rw [← forall_trace_eq_apply_Gamma0Map_eq_zero_iff]
     intro g hg
@@ -137,8 +139,9 @@ theorem mem_congruenceClasses_Gamma0_and_forall_abs_trace_le_two_iff [NeZero N]
       rw [← hχ]
       exact (forall_trace_eq_apply_Gamma0Map_eq_zero_iff χ _).mpr (h _ hg) g rfl
     exact ⟨(mem_congruenceClasses_Gamma0_iff_existsUnique_comp
-      (fun g hg ↦ ht g (by norm_num [hg]))).mpr ⟨χ, hχ, fun _ he ↦
-        (AddMonoidHom.cancel_right Gamma0Map_toHomUnits_surjective).mp (he.trans hχ.symm)⟩, ht⟩
+      (fun g hg ↦ ht (Subgroup.inclusion (Gamma1_le_Gamma0 N) g) (by norm_num [hg]))).mpr
+        ⟨χ, hχ, fun _ he ↦
+          (AddMonoidHom.cancel_right Gamma0Map_toHomUnits_surjective).mp (he.trans hχ.symm)⟩, ht⟩
 
 /-! ## Agreement under the two degeneracy maps -/
 
@@ -150,13 +153,15 @@ to a congruence character on `Γ(N)`.
 For Ihara's lemma, take `Γ = Γ₁(N) ∩ Γ₀(p)` and `c` conjugation by `diag(p, 1)`
 for a prime `p` coprime to `N`. This applies at every coefficient prime. -/
 theorem eq_zero_and_eq_zero_iff_comp_inclusion_mem_congruenceClasses_Gamma
-    [NeZero N] (hΓ : Γ ≤ Gamma1 N) (hcong : IsCongruenceSubgroup Γ) (c : Γ →* Gamma1 N)
+    (hΓ : Γ ≤ Gamma1 N) (hcong : IsCongruenceSubgroup Γ) (c : Γ →* Gamma1 N)
     {ψ φ : Additive (Gamma1 N) →+ A}
     (hψ : ∀ g : Gamma1 N, g.val.val.trace = 2 → ψ (Additive.ofMul g) = 0)
     (hφ : ∀ g : Gamma1 N, g.val.val.trace = 2 → φ (Additive.ofMul g) = 0)
     (hagree : ψ.comp (Subgroup.inclusion hΓ).toAdditive = φ.comp c.toAdditive) :
     ψ = 0 ∧ φ = 0 ↔ φ.comp (Subgroup.inclusion (Gamma_le_Gamma1 N)).toAdditive ∈
       congruenceClasses (Gamma N) R A := by
+  have : NeZero N :=
+    ⟨isCongruenceSubgroup_Gamma1_iff.mp (isCongruenceSubgroup_trans _ _ hΓ hcong)⟩
   rw [comp_inclusion_mem_congruenceClasses_iff _ (Gamma_is_cong_sub N)]
   refine ⟨fun h ↦ h.2.symm ▸ zero_mem _, fun h ↦ ?_⟩
   have hzero := eq_zero_of_mem_congruenceClasses_Gamma1_of_trace_eq_two h hφ
@@ -165,15 +170,17 @@ theorem eq_zero_and_eq_zero_iff_comp_inclusion_mem_congruenceClasses_Gamma
   exact zero_mem _
 
 open TauCeti in
-/-- For characters of `Γ₀(M)` killing trace-two elements, assume the second character
-restricts to a congruence character on `Γ(M)`. Then agreement along the two degeneracy
-maps from `Γ₀(N)` means that the characters coincide. For abelian group coefficients,
-negating the second character gives the anti-diagonal kernel for the sum of pullbacks
-on these congruence characters. -/
+/-- For characters of `Γ₀(M)` killing the trace-two elements of `Γ₁(M)`, assume the second
+character restricts to a congruence character on `Γ(M)`. Then agreement along the two
+degeneracy maps from `Γ₀(N)` means that the characters coincide. For abelian group
+coefficients, negating the second character gives the anti-diagonal kernel for the sum of
+pullbacks on these congruence characters. -/
 theorem comp_inclusion_eq_comp_gamma0Degeneracy_iff {M d : ℕ} [NeZero N]
     (h : d * M ∣ N) {ψ φ : Additive (Gamma0 M) →+ A}
-    (hψ : ∀ g : Gamma0 M, g.val.val.trace = 2 → ψ (Additive.ofMul g) = 0)
-    (hφ : ∀ g : Gamma0 M, g.val.val.trace = 2 → φ (Additive.ofMul g) = 0)
+    (hψ : ∀ g : Gamma1 M, g.val.val.trace = 2 →
+      ψ (Additive.ofMul (Subgroup.inclusion (Gamma1_le_Gamma0 M) g)) = 0)
+    (hφ : ∀ g : Gamma1 M, g.val.val.trace = 2 →
+      φ (Additive.ofMul (Subgroup.inclusion (Gamma1_le_Gamma0 M) g)) = 0)
     (hcong : φ.comp (Subgroup.inclusion (Gamma_le_Gamma0 M)).toAdditive ∈
       congruenceClasses (Gamma M) R A) :
     ψ.comp (Subgroup.inclusion (Gamma0_le_Gamma0_of_dvd ((dvd_mul_left M d).trans h))).toAdditive =

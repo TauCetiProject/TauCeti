@@ -925,13 +925,10 @@ theorem CuspForm.diamondOpCusp_levelRaise {M d N : ℕ} [NeZero d]
     diamondOpCusp k u (CuspForm.levelRaise d (Gamma1_map_le_conjAct_scaleGL_of_dvd hdvd) f) =
       CuspForm.levelRaise d (Gamma1_map_le_conjAct_scaleGL_of_dvd hdvd)
         (diamondOpCusp k (ZMod.unitsMap ((Dvd.intro_left d rfl).trans hdvd) u) f) := by
-  obtain ⟨γ, hγ⟩ := Gamma0Map_toHomUnits_surjective u
-  refine DFunLike.coe_injective ?_
-  rw [coe_diamondOpCusp k u γ hγ, CuspForm.coe_levelRaise _ (diamondOpCusp _ _ _),
-    coe_diamondOpCusp k _ (gamma0Degeneracy hdvd γ)
-      (by rw [Gamma0Map_toHomUnits_gamma0Degeneracy, hγ]),
-    coe_gamma0Degeneracy, conjScaleGamma0_apply]
-  exact CuspForm.coe_levelRaise_slash _ f γ _
+  apply CuspForm.toModularFormₗ_injective
+  simp only [CuspForm.toModularFormₗ_eq_coe, ← diamondOp_coe_cuspForm,
+    CuspForm.coe_levelRaise_toModularForm]
+  exact ModularForm.diamondOp_levelRaise hdvd k u f
 
 /-- **The nebentypus of a raised function.** For `d * M ∣ N`, the slash by `diag(d, 1)` carries
 `functionCharSpace k χ` at level `M` into that of `χ ∘ (ZMod N)ˣ → (ZMod M)ˣ` at level `N`. -/
