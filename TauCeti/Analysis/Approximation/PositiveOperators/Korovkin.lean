@@ -32,10 +32,10 @@ The proof follows DeVore and Lorentz. Two points `y₁ ≠ y₂` give a positive
 bounds them by `ε + C Pᵧ` (`IsCompact.exists_abs_le_add_mul`); positivity of `Lₙ` transfers this
 bound to `Lₙ`, at the point `y` (`PositiveLinearMap.abs_apply_le_add_mul`).
 
-The classical cases follow with explicit `Pᵧ`: on a compact subset of a Euclidean space with the
+The classical cases follow from separating families: on a compact subset of a Euclidean space with
 test functions `1`, `xⱼ`, `‖x‖²` and `Pᵧ(x) = ‖x - y‖²`; on an interval `[a, b]` with `1`, `x`,
 `x²` and `Pᵧ(x) = (x - y)²`; and on the circle `Real.Angle` with `1`, `cos`, `sin` and
-`Pᵧ(x) = 1 - cos (x - y)`. In these cases no second point is needed, since on a space with at
+`Pᵧ(x) = 2 (1 - cos (x - y))`. No second point is needed, since on a space with at
 most one point convergence at `1` is enough. The forms on the interval and on the circle are stated
 as equivalences, the converse being immediate.
 
@@ -308,23 +308,22 @@ theorem tendsto_iff_tendsto_one_cos_sin {α : Type*} {l : Filter α}
       Tendsto (fun n ↦ L n ⟨Real.Angle.sin, Real.Angle.continuous_sin⟩) l
         (𝓝 ⟨Real.Angle.sin, Real.Angle.continuous_sin⟩) := by
   refine ⟨fun h ↦ ⟨h _, h _, h _⟩, fun ⟨h₁, hcos, hsin⟩ f ↦ ?_⟩
-  -- `Pᵧ(x) = 1 - cos y cos x - sin y sin x = 1 - cos (x - y)`.
-  have hP (x y : Real.Angle) : 1 * 1 + -Real.Angle.cos y * Real.Angle.cos x +
-      -Real.Angle.sin y * Real.Angle.sin x = 1 - Real.Angle.cos (x - y) := by
-    rw [sub_eq_add_neg x y, Real.Angle.cos_add, Real.Angle.cos_neg, Real.Angle.sin_neg]
-    ring
-  refine tendsto_of_forall_tendsto_test
-    ![1, ⟨Real.Angle.cos, Real.Angle.continuous_cos⟩, ⟨Real.Angle.sin, Real.Angle.continuous_sin⟩]
-    ![1, ⟨fun y ↦ -Real.Angle.cos y, Real.Angle.continuous_cos.neg⟩,
-      ⟨fun y ↦ -Real.Angle.sin y, Real.Angle.continuous_sin.neg⟩]
-    (fun x y ↦ ?_) (fun x y ↦ ?_) (fun i ↦ ?_) f
-  · simp only [Fin.sum_univ_three, Matrix.cons_val, one_apply, ContinuousMap.coe_mk, hP]
-    induction x - y using Real.Angle.induction_on with
-    | h θ => simpa [Real.Angle.cos_coe] using Real.cos_le_one θ
-  · simp only [Fin.sum_univ_three, Matrix.cons_val, one_apply, ContinuousMap.coe_mk, hP]
-    rw [sub_eq_zero, eq_comm, ← Real.Angle.cos_zero, Real.Angle.cos_eq_iff_eq_or_eq_neg, neg_zero,
-      or_self, sub_eq_zero]
-  · fin_cases i
-    exacts [h₁, hcos, hsin]
+  let φ : Fin 2 → C(Real.Angle, ℝ) :=
+    ![⟨Real.Angle.cos, Real.Angle.continuous_cos⟩, ⟨Real.Angle.sin, Real.Angle.continuous_sin⟩]
+  have hφ : ∀ x y, (∀ i, φ i x = φ i y) → x = y := by
+    intro x y
+    induction x using Real.Angle.induction_on
+    induction y using Real.Angle.induction_on
+    exact fun h ↦ Real.Angle.cos_sin_inj (h 0) (h 1)
+  have hs : ∑ i, φ i ^ 2 = 1 := by
+    rw [Fin.sum_univ_two]
+    ext x
+    exact Real.Angle.cos_sq_add_sin_sq x
+  refine (tendsto_iff_tendsto_one_and_tendsto_sum_sq φ hφ).2 ⟨h₁, ?_, ?_⟩ f
+  · intro i
+    fin_cases i
+    exacts [hcos, hsin]
+  · rw [hs]
+    exact h₁
 
 end TauCeti
