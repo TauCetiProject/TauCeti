@@ -87,6 +87,6 @@ theorem RandomBound.mul_betaRandom_sup_le_of_martingale {Ω : Type*} {m : Measur
   refine ((h.lp hp).mul_betaRandom_sup_le_mul_rademacherMoment hp x hx).trans ?_
   rw [ofReal_rademacherMoment_toLp hp hd, sq, mul_assoc]
   exact mul_le_mul_right ((rademacherELpNorm_comp_embedding_le p μ d e Fact.out).trans
-    (h.rademacherELpNorm_le_with_initial_value hf Fact.out hp hfn)) _
+    (h.rademacherELpNorm_le_with_initial_value hf.martingaleOnCover Fact.out hp n)) _
 
 end TauCeti.UMD

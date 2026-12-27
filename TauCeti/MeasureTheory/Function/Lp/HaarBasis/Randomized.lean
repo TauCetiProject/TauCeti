@@ -66,8 +66,8 @@ private theorem haarProjection_prefix_random_bound {upper : Bool} {C : ℝ≥0}
       filter_upwards [Lp.coeFn_fun_finsetSum Finset.univ x,
         eventually_all.mpr hx] with ω hs ht
       rw [hs, Finset.sum_congr rfl (fun i _ ↦ ht i), sum_jumpDiff]
-    have hb := hC.with_initial_value (martingale_condExp f F volume) Fact.out hp
-      (n := n) ((Lp.memLp f).condExp Fact.out)
+    have hb := hC.with_initial_value_of_martingaleOnCover
+      (martingale_condExp f F volume).martingaleOnCover Fact.out hp n
     dsimp only at hb
     rw [← hr, ← eLpNorm_congr_ae hsum] at hb
     cases upper <;> simp only [Bool.false_eq_true, ↓reduceIte] at hb ⊢ <;>

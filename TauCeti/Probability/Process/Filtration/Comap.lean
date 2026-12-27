@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Probability.Process.Filtration
+public import Mathlib.MeasureTheory.Measure.Prod
 import TauCeti.Dynamics.Ergodic.MeasurePreserving
 import TauCeti.MeasureTheory.MeasurableSpace.Comap
 
@@ -82,6 +83,29 @@ theorem measurable_snd_comap_sup [Preorder ι] {γ : Type*} {mγ : MeasurableSpa
     Measurable[(ℱ.comap measurable_fst ⊔ 𝒢.comap measurable_snd) i, 𝒢 i]
       (Prod.snd : Ω × γ → γ) :=
   Measurable.of_comap_le ((le_sup_right : _ ≤ ℱ.comap measurable_fst ⊔ 𝒢.comap measurable_snd) i)
+
+/-- A predictable family through time `n` admits representatives whose pullbacks to a
+product are strongly measurable at the corresponding levels of any filtration containing
+the original past. An almost sure norm bound persists for any auxiliary measure. -/
+theorem exists_predictable_pullback {E : Type*} [SeminormedAddCommGroup E]
+    (G : Filtration ℕ (inferInstance : MeasurableSpace (Ω × β))) (ν : Measure β)
+    {μ : Measure Ω} {F : Filtration ℕ m} {n : ℕ}
+    (hG : ∀ i : Fin (n + 1), (F (i.val - 1)).comap Prod.fst ≤ G i.val)
+    {v : ℕ → Ω → E} {C : ℝ} (hv : ∀ j ≤ n, AEStronglyMeasurable[F (j - 1)] (v j) μ)
+    (hb : ∀ j ≤ n, ∀ᵐ ω ∂μ, ‖v j ω‖ ≤ C) :
+    ∃ w : ℕ → Ω → E, (∀ j ≤ n, v j =ᵐ[μ] w j) ∧
+      (∀ i : Fin (n + 1), StronglyMeasurable[G i.val] (fun z : Ω × β ↦ w i z.1)) ∧
+      ∀ i : Fin (n + 1), ∀ᵐ z ∂μ.prod ν, ‖w i z.1‖ ≤ C := by
+  unfold AEStronglyMeasurable at hv
+  choose! w hm hw using hv
+  refine ⟨w, hw, ?_, ?_⟩
+  · intro i
+    exact ((hm i (Nat.le_of_lt_succ i.isLt)).comp_measurable (comap_measurable _)).mono (hG i)
+  · intro i
+    have hi := Nat.le_of_lt_succ i.isLt
+    refine Measure.quasiMeasurePreserving_fst.ae (p := fun ω ↦ ‖w i ω‖ ≤ C) ?_
+    filter_upwards [hw i hi, hb i hi] with ω he hω
+    rwa [← he]
 
 /-- **Pulled back levels form a pullback filtration.** Let `f : Ω → β` be measurable. If the levels
 `ℱ i`, `i ≤ N`, of a filtration on `Ω` are pulled back along `f`, then they are the levels up to

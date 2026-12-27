@@ -94,11 +94,8 @@ theorem CubeBound.eLpNorm_scalarTransform_predictable_le_of_martingaleOnCover
     (v : ℕ → Ω → 𝕜) (hv : ∀ j ≤ n, AEStronglyMeasurable[F (j - 1)] (v j) μ)
     (hB : ∀ j ≤ n, eLpNorm (v j) ∞ μ ≤ 1) :
     eLpNorm (scalarTransform v f n) p μ ≤ C * eLpNorm (f n) p μ := by
-  let w (j : ℕ) := if hj : j ≤ n then (hv j hj).mk (v j) else 0
-  have hw (j : ℕ) (hj : j ≤ n) : StronglyMeasurable[F (j - 1)] (w j) := by
-    simpa only [w, dite_eq_left hj] using (hv j hj).stronglyMeasurable_mk
-  have heq (j : ℕ) (hj : j ≤ n) : v j =ᵐ[μ] w j := by
-    simpa only [w, dite_eq_left hj] using (hv j hj).ae_eq_mk
+  unfold AEStronglyMeasurable at hv
+  choose! w hw heq using hv
   rw [eLpNorm_congr_ae (scalarTransform_congr_coeff_ae f heq)]
   rcases subsingleton_or_nontrivial E with hE | hE
   · simp [Subsingleton.elim (scalarTransform w f n) 0]

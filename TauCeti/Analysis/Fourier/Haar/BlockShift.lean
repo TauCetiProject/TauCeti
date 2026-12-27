@@ -338,7 +338,7 @@ theorem rademacherELpNorm_sum_Ico_haarBlockGenerator_smul_haarCoeff_le
     filter_upwards [he (i.val + 1), he i.val] with x hx hy
     rw [Finset.sum_Ico_eq_sub _ (hτ i.val.le_succ), hx, hy]
   have hu := hB.rademacherELpNorm_le_with_initial_value
-    (martingale_condExp f F volume) hp hp_top (n := N) (hf.condExp hp)
+    (martingale_condExp f F volume).martingaleOnCover hp hp_top N
   have hb := rademacherELpNorm_sum_Ico_haarBlockGenerator_smul_le (r := r) ha
     (fun i : Fin N ↦ τ i.val) (fun i ↦ τ (i.val + 1))
     (fun i ↦ hτ0.trans_le (hτ (Nat.zero_le _))) hblock hp hp_top

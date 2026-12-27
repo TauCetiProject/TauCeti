@@ -55,8 +55,8 @@ theorem RandomBound.martingaleTypeBound_of_rademacherMoment_le
   apply martingaleTypeBound_iff_fin.mpr
   intro N μ _ F f hf n
   have hr0 : 0 < r := lt_of_lt_of_le zero_lt_one hr
-  have ht := hA.with_initial_value hf (by simpa using hr) ENNReal.ofReal_ne_top
-    (n := n) MemLp.of_discrete
+  have ht := hA.with_initial_value_of_martingaleOnCover hf.martingaleOnCover
+    (by simpa using hr) ENNReal.ofReal_ne_top n
   have hR : rademacherELpNorm (fun (i : Fin (n + 1)) ω ↦ jumpDiff f i ω)
       (.ofReal r) μ ≤ T * eLpNorm (jumpNorm f n s) (.ofReal r) μ := by
     rw [rademacherELpNorm_eq_eLpNorm_eLpNorm _ _ _ (fun _ ↦ .of_discrete)]
@@ -83,8 +83,8 @@ theorem RandomBound.martingaleCotypeBound_of_norm_toLp_le_mul_rademacherMoment
   apply martingaleCotypeBound_iff_fin.mpr
   intro N μ _ F f hf n
   have hr0 : 0 < r := lt_of_lt_of_le zero_lt_one hr
-  have ht := hA.with_initial_value hf (by simpa using hr) ENNReal.ofReal_ne_top
-    (n := n) MemLp.of_discrete
+  have ht := hA.with_initial_value_of_martingaleOnCover hf.martingaleOnCover
+    (by simpa using hr) ENNReal.ofReal_ne_top n
   have hR : eLpNorm (jumpNorm f n s) (.ofReal r) μ ≤
       T * rademacherELpNorm (fun (i : Fin (n + 1)) ω ↦ jumpDiff f i ω) (.ofReal r) μ := by
     rw [rademacherELpNorm_eq_eLpNorm_eLpNorm _ _ _ (fun _ ↦ .of_discrete)]
