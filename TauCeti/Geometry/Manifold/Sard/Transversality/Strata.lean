@@ -224,9 +224,9 @@ theorem _root_.ContMDiff.isNullSet_setOf_exists_not_transverse_of_range_eq [Lind
   omega
 
 /-- **Generic slices of a family on a manifold over a region model are transverse.** Under the
-hypotheses of `ContMDiff.isNullSet_setOf_exists_not_transverse_of_range_eq`, the parameters `s`
-for which the restriction of the slice `F (·, s)` to every depth stratum of `M` is transverse to
-`g` are dense in `S`. -/
+hypotheses of `ContMDiff.isNullSet_setOf_exists_not_transverse_of_range_eq`, without a measurable
+structure on `ES`, the parameters `s` for which the restriction of the slice `F (·, s)` to every
+depth stratum of `M` is transverse to `g` are dense in `S`. -/
 theorem _root_.ContMDiff.dense_setOf_forall_transverse_of_range_eq [LindelofSpace M]
     (hF : ContMDiff (I.prod IS) IN n F)
     (hI : range I = {z | ∀ i ∈ T, 0 ≤ z i}) (hg : ContMDiff IZ IN n g)
