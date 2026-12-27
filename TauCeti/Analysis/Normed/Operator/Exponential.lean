@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.InnerProductSpace.Basic
 public import Mathlib.Analysis.SpecialFunctions.Exponential
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
+public import TauCeti.Analysis.Normed.Lp.ProdLp
 import Mathlib.Analysis.CStarAlgebra.Matrix
 import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.Calculus.FDeriv.CompCLM
@@ -45,7 +46,11 @@ space. The norm bounds for exponentials in a general normed algebra live in
   `ContinuousLinearMap.coe_expEquiv_symm` identifying it and its inverse with `exp B` and
   `exp (-B)`.
 * `ContinuousLinearMap.exp_apply_of_apply_eq_smul`: the exponential of an operator acts on an
-  eigenvector by the scalar exponential of the eigenvalue.
+  eigenvector by the scalar exponential of the eigenvalue, and
+  `ContinuousLinearMap.exp_smul_apply_of_apply_eq_smul`: if `A v = μ v`, then
+  `exp (t A) v = e ^ (μ t) v`.
+* `ContinuousLinearMap.exp_withLpProdMap`: the exponential of a block sum on an `L^p` product is
+  the block sum of the exponentials.
 * `ContinuousLinearMap.exp_apply_eq_cos_smul_add_sin_smul`: the exponential of a real operator
   acting on a pair of vectors `x, y` by `x ↦ a y`, `y ↦ -a x` rotates `x` by the angle `a`.
 * `ContinuousLinearMap.exp_pi_div_sqrt_smul_apply_eq_neg`: if `B x = a y` and `B y = -b x` with
@@ -72,6 +77,7 @@ space. The norm bounds for exponentials in a general normed algebra live in
 public section
 
 open NormedSpace Topology
+open scoped ENNReal
 
 namespace ContinuousLinearMap
 
@@ -144,6 +150,20 @@ theorem comp_exp_of_comp_eq {Y : Type*} [NormedAddCommGroup Y] [NormedSpace 𝕜
   have hB := (exp_series_hasSum_exp' (𝕂 := 𝕜) B).mapL ((compL 𝕜 X Y Y).flip ι)
   simp only [compL_apply, flip_apply, comp_smul, smul_comp, hpow] at hA hB
   exact hA.unique hB
+
+/-- The exponential of a block sum `A ⊕ B` on an `L^p` product is the block sum of the
+exponentials. -/
+theorem exp_withLpProdMap {Y : Type*} [NormedAddCommGroup Y] [NormedSpace 𝕜 Y] [CompleteSpace Y]
+    {p : ℝ≥0∞} [Fact (1 ≤ p)] (A : X →L[𝕜] X) (B : Y →L[𝕜] Y) :
+    exp (A.withLpProdMap p B) = (exp A).withLpProdMap p (exp B) := by
+  -- The two projections intertwine the block sum with its blocks.
+  have h₁ := comp_exp_of_comp_eq (WithLp.fstL p 𝕜 X Y) (A := A.withLpProdMap p B) (B := A)
+    (by ext; simp)
+  have h₂ := comp_exp_of_comp_eq (WithLp.sndL p 𝕜 X Y) (A := A.withLpProdMap p B) (B := B)
+    (by ext; simp)
+  ext v
+  exact WithLp.ofLp_injective p <| Prod.ext (by simpa using congr($h₁ v))
+    (by simpa using congr($h₂ v))
 
 /-- The exponential `exp B` of a continuous endomorphism of a Banach space, as a continuous linear
 automorphism with inverse `exp (-B)`. -/
@@ -245,6 +265,13 @@ end Matrix
 section Real
 
 variable {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X] [CompleteSpace X]
+
+/-- The linear flow of `A` acts on an eigenvector `v` with `A v = μ • v` by `e ^ (μ t)`. The
+statement also covers `v = 0`. -/
+theorem exp_smul_apply_of_apply_eq_smul {A : X →L[ℝ] X} {v : X} {μ : ℝ} (hv : A v = μ • v)
+    (t : ℝ) : exp (t • A) v = Real.exp (μ * t) • v := by
+  rw [Real.exp_eq_exp_ℝ]
+  exact (t • A).exp_apply_of_apply_eq_smul (by rw [smul_apply, hv, smul_smul, mul_comm])
 
 /-- **The exponential of an operator rotating a pair of vectors.** If `B x = a • y` and
 `B y = -(a • x)`, so that `B` acts on the span of `x` and `y` as `a` times a quarter turn, then

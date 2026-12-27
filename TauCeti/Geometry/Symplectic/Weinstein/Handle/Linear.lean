@@ -14,6 +14,7 @@ import TauCeti.Analysis.Calculus.Morse.SpectralSplitting
 import TauCeti.Analysis.InnerProductSpace.Calculus
 import TauCeti.Analysis.ODE.ExponentialDichotomy.StableSubspace
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
+import TauCeti.Topology.Algebra.Module.FiniteDimension
 
 /-!
 # Hyperbolic linear Liouville fields are Weinstein handles
@@ -52,18 +53,15 @@ theorem isWeinsteinHandleAt (h : ω.IsLinearLiouvilleField A) (hA : A.HasLyapuno
     IsWeinsteinHandleAt ω.constSmooth (ω.linearPrimitive A) (fun x : E ↦ A x) 0
       (finrank ℝ A.stableSubspace) := by
   obtain ⟨S, hS, c, hc, hcS⟩ := ContinuousLinearMap.hasLyapunovForm_iff.1 hA
-  -- `S ∘ A` is injective, and `A` is bijective, so `S` is injective.
-  have hSA : Function.Injective (S ∘ A) := (injective_iff_map_eq_zero (S ∘L A)).2 fun v hv ↦ by
-    have h0 := hcS v
-    rw [← ContinuousLinearMap.comp_apply, hv, inner_zero_left] at h0
-    exact norm_eq_zero.1 (sq_nonpos_iff _ |>.1 (nonpos_of_mul_nonpos_right h0 hc))
-  have hSinj : Function.Injective S := hSA.of_comp_right
-    ((A : E →ₗ[ℝ] E).surjective_of_injective hSA.of_comp)
+  obtain ⟨α, hα, hgap⟩ :=
+    ContinuousLinearMap.exists_pos_forall_mul_norm_le_norm_apply_of_forall_le_inner hS hc hcS
+  have hSinv : S.IsInvertible := (ContinuousLinearMap.isInvertible_iff_injective_of_finrank_eq
+    rfl).2 (ContinuousLinearMap.hasLyapunovForm_of_isSymmetric hS hα hgap).injective
   refine ⟨ω.isNondegenerate_constSmooth, h.mextDeriv_linearPrimitive,
     ω.constSmooth_interior_continuousLinearMap A, map_zero A, fun x ↦ ⟪S x, x⟫_ℝ / 2,
     ((S.contDiff.inner ℝ contDiff_id).div_const 2).contMDiff.contMDiffAt,
     isManifoldNondegenerateCriticalPoint_modelSpace_iff.2
-      (hS.isNondegenerateCriticalPoint_inner_apply_self_div_two hSinj), ?_,
+      (hS.isNondegenerateCriticalPoint_inner_apply_self_div_two hSinv), ?_,
     c / (‖A‖ ^ 2 + ‖S‖ ^ 2 + 1), by positivity, .of_forall fun x ↦ ?_⟩
   · rw [manifoldMorseIndex_modelSpace, hS.morseIndex_inner_apply_self_div_two,
       ContinuousLinearMap.finrank_stableSubspace_eq_finrank_pointSpectralSubspace_Iio hS hc hcS]

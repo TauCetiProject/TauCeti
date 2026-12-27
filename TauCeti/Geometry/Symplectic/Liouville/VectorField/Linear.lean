@@ -11,8 +11,14 @@ public import TauCeti.Geometry.Symplectic.Liouville.Radial.Basic
 public import TauCeti.Geometry.Symplectic.Liouville.VectorField.Basic
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import TauCeti.Analysis.Normed.Algebra.Exponential
+import TauCeti.Analysis.Normed.Module.WeakSpace.FiniteDimensional
 import TauCeti.Analysis.Normed.Operator.Exponential
 import TauCeti.Analysis.ODE.ExponentialDichotomy.StableSubspace
+import TauCeti.Geometry.Manifold.Flow.NormedSpace
+import TauCeti.Geometry.Manifold.VectorField.Regularity
+import TauCeti.Geometry.Symplectic.Duality
+import TauCeti.Geometry.Symplectic.Liouville.Scaling
+import TauCeti.Topology.Algebra.Module.WeakSpace.Basic
 
 /-!
 # Linear Liouville fields
@@ -105,15 +111,13 @@ theorem constSmooth_interior_continuousLinearMap (A : V →L[ℝ] V) :
       (ω.linearPrimitive A).val := by
   funext x
   ext v
-  have hv : v = ![v 0] := by
-    funext i
-    fin_cases i
-    rfl
+  have hv : v = ![v 0] := (FinVec.etaExpand_eq v).symm
   rw [hv, linearPrimitive_apply]
   exact (RoughForm.interior_apply _ _ x _).trans
     ((SmoothBundleForm.eval₂_apply _ _ _ _).symm.trans (ω.constSmooth_apply _ _ _))
 
 /-- The primitive of the field `x / 2` is the radial primitive `αₓ(v) = ω x v / 2`. -/
+@[simp]
 theorem linearPrimitive_two_inv_smul_id :
     ω.linearPrimitive ((2⁻¹ : ℝ) • ContinuousLinearMap.id ℝ V) = ω.radialPrimitive :=
   Subtype.ext <| (ω.constSmooth_interior_continuousLinearMap _).symm.trans
@@ -128,6 +132,7 @@ theorem IsIsotropic.linearPrimitive_apply_eq_zero {L : Submodule ℝ V} (hL : ω
 
 /-- The exterior derivative of the one-form `αₓ(v) = ω (A x) v` is the constant two-form
 `(v, w) ↦ ω (A v) w + ω v (A w)`. -/
+@[simp]
 theorem mextDeriv_linearPrimitive_apply (A : V →L[ℝ] V) (x : V)
     (v w : TangentSpace 𝓘(ℝ, V) x) :
     mextDeriv (ω.linearPrimitive A).val x ![v, w] = ω (A v) w + ω v (A w) := by
@@ -173,9 +178,7 @@ theorem mextDeriv_linearPrimitive_eq_iff :
   refine ⟨fun h v w ↦ ?_, fun h ↦ funext fun x ↦ ContinuousAlternatingMap.ext fun v ↦ ?_⟩
   · exact (ω.mextDeriv_linearPrimitive_apply A 0 v w).symm.trans
       ((congrArg (fun β ↦ β 0 ![v, w]) h).trans (hω 0 v w))
-  · have hv : v = ![v 0, v 1] := by
-      funext i
-      fin_cases i <;> rfl
+  · have hv : v = ![v 0, v 1] := (FinVec.etaExpand_eq v).symm
     rw [hv, mextDeriv_linearPrimitive_apply]
     exact (h _ _).trans (hω x _ _).symm
 
@@ -185,7 +188,7 @@ theorem isLiouvilleVectorField_iff_isLinearLiouvilleField :
     IsLiouvilleVectorField (I := 𝓘(ℝ, V)) ω.constSmooth.val (fun x : V ↦ A x) ↔
       ω.IsLinearLiouvilleField A := by
   rw [isLiouvilleVectorField_iff_mextDeriv_interior_eq (SmoothForm.mdifferentiable _)
-    ((contMDiff_vectorSpace_iff_contDiff.mpr (A.contDiff (n := 1))).mdifferentiable one_ne_zero)
+    ((A.contMDiff_vectorField 1).mdifferentiable one_ne_zero)
     ((SmoothForm.isClosed_def _).1 ω.isClosed_constSmooth),
     constSmooth_interior_continuousLinearMap, mextDeriv_linearPrimitive_eq_iff]
 
@@ -201,21 +204,20 @@ theorem mextDeriv_linearPrimitive (h : ω.IsLinearLiouvilleField A) :
 /-- **The flow of a linear Liouville field multiplies `ω` by `e ^ t`.** -/
 theorem apply_exp_smul_apply_exp_smul (h : ω.IsLinearLiouvilleField A) (t : ℝ) (v w : V) :
     ω (exp (t • A) v) (exp (t • A) w) = Real.exp t * ω v w := by
-  have hd (s : ℝ) : HasDerivAt
-      (fun s : ℝ ↦ Real.exp (-s) * ω (exp (s • A) v) (exp (s • A) w)) 0 s := by
-    have hv := A.hasDerivAt_exp_smul_apply s v
-    have hw := A.hasDerivAt_exp_smul_apply s w
-    rw [← A.apply_exp_smul_apply] at hv hw
-    refine ((HasDerivAt.exp (hasDerivAt_neg s)).mul
-      ((ω.toBilinForm.toContinuousBilinearMap.hasFDerivAt.comp_hasDerivAt s hv).clm_apply
-        hw)).congr_deriv ?_
-    simp only [LinearMap.toContinuousBilinearMap_apply, Function.comp_apply]
-    linear_combination Real.exp (-s) * h (exp (s • A) v) (exp (s • A) w)
-  have hc := is_const_of_deriv_eq_zero (fun s ↦ (hd s).differentiableAt) (fun s ↦ (hd s).deriv) t 0
-  simp only [zero_smul, exp_zero, neg_zero, Real.exp_zero, one_mul,
-    one_apply_eq_self] at hc
-  beta_reduce
-  rw [← hc, ← mul_assoc, ← Real.exp_add, add_neg_cancel, Real.exp_zero, one_mul]
+  have hscale := (isLiouvilleVectorField_iff_isLinearLiouvilleField.2 h
+    ).mpullback_flowOf_apply_eq_exp_smul (A.contMDiff_vectorField 1) (SmoothForm.mdifferentiable _)
+    (A.isCompleteVectorField.mem_flowDomain t 0)
+  have hflow : flowOf (I := 𝓘(ℝ, V)) (fun x : V ↦ A x) t = exp (t • A) :=
+    funext fun x ↦ A.flowOf_apply t x
+  rw [hflow] at hscale
+  -- Evaluate both sides on `v` and `w`, read as tangent vectors at the origin.
+  let v₀ : TangentSpace 𝓘(ℝ, V) (0 : V) := v
+  let w₀ : TangentSpace 𝓘(ℝ, V) (0 : V) := w
+  have hvw := congr($hscale ![v₀, w₀])
+  rw [mpullback_apply_pair, ← SmoothBundleForm.eval₂_apply,
+    eval₂_constSmooth_mfderiv_continuousLinearMap] at hvw
+  exact hvw.trans (congrArg (Real.exp t * ·)
+    ((SmoothBundleForm.eval₂_apply _ _ _ _).symm.trans (ω.constSmooth_apply 0 v w)))
 
 /-- The flow of a linear Liouville field moves across `ω` as `ω (exp (t • A) v) w =
 e ^ t * ω v (exp (-t • A) w)`. -/
@@ -283,15 +285,12 @@ theorem isCoisotropic_unstableSubspace (h : ω.IsLinearLiouvilleField A) :
       LinearMap.toContinuousBilinearMap_apply] using
         (Real.tendsto_exp_atBot.comp (tendsto_id.const_mul_atBot (sub_pos.2 hδ1))).mul
           (((ω.toBilinForm.toContinuousBilinearMap v).continuous.tendsto 0).comp hs')
-  -- The pairings with a basis embed `V` in a power of `ℝ`, so the orbit itself tends to `0`.
-  let b := finBasis ℝ V
-  let T : V →ₗ[ℝ] Fin (finrank ℝ V) → ℝ := LinearMap.pi fun i ↦ ω.toBilinForm.flip (b i)
-  have hT : LinearMap.ker T = ⊥ := LinearMap.ker_eq_bot'.2 fun x hx ↦
-    ω.toBilinForm.separatingLeft_iff_linear_nontrivial.1 ω.separatingLeft x <|
-      b.ext fun i ↦ congrFun hx i
-  refine (LinearMap.isClosedEmbedding_of_injective hT).isInducing.tendsto_nhds_iff.2 ?_
-  rw [map_zero]
-  exact tendsto_pi_nhds.2 fun i ↦ hlim (b i)
+  -- Every functional is a pairing with `ω`, so the orbit tends to `0` weakly, hence in norm.
+  have hweak : Tendsto (fun t : ℝ ↦ toWeakSpace ℝ V (exp (t • A) v)) atBot
+      (𝓝 (toWeakSpace ℝ V 0)) := tendsto_toWeakSpace_iff_forall_eval_tendsto.2 fun f ↦ by
+    simpa using hlim (ω.rightDualEquiv.symm f.toLinearMap)
+  simpa [Function.comp_def] using
+    ((toWeakSpaceContinuousLinearEquiv ℝ V).symm.continuous.tendsto _).comp hweak
 
 /-- The stable subspace of a linear Liouville field is Lagrangian when it has half the
 dimension. -/

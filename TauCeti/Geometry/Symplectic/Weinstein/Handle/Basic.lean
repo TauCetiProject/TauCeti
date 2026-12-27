@@ -17,14 +17,17 @@ import TauCeti.Geometry.Symplectic.Manifold.Flat
 Let `σ = dα` be an exact symplectic form on a manifold `M`, with Liouville field `Z`, `ι_Z σ = α`,
 and let `p` be a zero of `Z`. If `Z` is gradient-like near `p` for a function `φ` with a
 nondegenerate critical point of index `k` at `p`, then `(M, α)` is a **Weinstein `k`-handle** near
-`p` (`TauCeti.IsWeinsteinHandleAt`). The **core** of the handle is the stable set of `p`, of the
-points whose trajectory converges to `p` forward in time, and the **cocore** is the unstable set.
+`p` (`TauCeti.IsWeinsteinHandleAt`). In a neighbourhood `U` of `p`, the **core** of the handle is
+the local stable set of `p`, of the points whose trajectory stays in `U` forward in time and
+converges to `p` as `t → ∞`, and the **cocore** is the local unstable set, of the points whose
+trajectory stays in `U` backward in time and converges to `p` as `t → -∞`.
 
-The index is at most half the dimension (`TauCeti.IsWeinsteinHandleAt.two_mul_le_finrank`). The core
-and the cocore meet only at `p`, since `φ < φ p` on the rest of the core and `φ p < φ` on the rest
-of the cocore: near `p`, no trajectory but the constant one converges to `p` in both directions of
-time
-(`TauCeti.IsWeinsteinHandleAt.exists_mem_nhds_forall_isMIntegralCurve_eq`). Every zero of the
+On a Hausdorff manifold without boundary, the index is at most half the dimension
+(`TauCeti.IsWeinsteinHandleAt.two_mul_le_finrank`). For `U` small, the local core and cocore meet
+only at `p`, since `φ < φ p` on the rest of the core and `φ p < φ` on the rest of the cocore: no
+trajectory that stays in `U` for all time, but the constant one, converges to `p` in both directions
+of time (`TauCeti.IsWeinsteinHandleAt.exists_mem_nhds_forall_isMIntegralCurve_eq`). Trajectories
+that leave `U` and return are not excluded. Every zero of the
 Liouville field of a Weinstein manifold is such a handle
 (`TauCeti.IsWeinstein.isWeinsteinHandleAt`).
 
@@ -39,9 +42,10 @@ not assumed continuous. For a continuous metric the inequality also makes the ze
 
 * `TauCeti.IsWeinstein.isWeinsteinHandleAt`: the zeros of the Liouville field of a Weinstein
   manifold are Weinstein handles.
-* `TauCeti.IsWeinsteinHandleAt.two_mul_le_finrank`: the index is at most half the dimension.
-* `TauCeti.IsWeinsteinHandleAt.exists_mem_nhds_forall_isMIntegralCurve_eq`: near `p`, the core and
-  the cocore meet only at `p`.
+* `TauCeti.IsWeinsteinHandleAt.two_mul_le_finrank`: on a Hausdorff manifold without boundary, the
+  index is at most half the dimension.
+* `TauCeti.IsWeinsteinHandleAt.exists_mem_nhds_forall_isMIntegralCurve_eq`: in a small
+  neighbourhood of `p`, the local core and the local cocore meet only at `p`.
 
 ## References
 
@@ -101,10 +105,8 @@ namespace IsWeinsteinHandleAt
 
 /-- The Liouville field of a Weinstein handle is smooth. -/
 theorem contMDiff [FiniteDimensional ℝ E] (h : IsWeinsteinHandleAt σ α Z p k) :
-    ContMDiff I I.tangent ∞ (T% Z) := by
-  rw [h.isNondegenerate.interior_injective
-    (h.interior_eq.trans (h.isNondegenerate.interior_interiorEquiv_symm α).symm)]
-  exact (h.isNondegenerate.interiorEquiv.symm α).contMDiff
+    ContMDiff I I.tangent ∞ (T% Z) :=
+  h.isNondegenerate.contMDiff_of_interior_eq h.interior_eq
 
 /-- The Liouville field of a Weinstein handle is a Liouville vector field of its symplectic form,
 `L_Z σ = σ`. -/
@@ -114,7 +116,8 @@ theorem isLiouvilleVectorField [FiniteDimensional ℝ E] (h : IsWeinsteinHandleA
     (h.contMDiff.mdifferentiable (by simp)) (by rw [h.mextDeriv_eq, h.interior_eq])
   rwa [h.mextDeriv_eq] at this
 
-/-- **The index of a Weinstein handle is at most half the dimension.** -/
+/-- **The index of a Weinstein handle is at most half the dimension**, on a Hausdorff manifold
+without boundary. -/
 theorem two_mul_le_finrank [I.Boundaryless] [T2Space M] (h : IsWeinsteinHandleAt σ α Z p k) :
     2 * k ≤ finrank ℝ E := by
   obtain ⟨φ, hφ, hφp, rfl, δ, hδ, hle⟩ := h.exists_gradientLike
@@ -127,9 +130,9 @@ theorem two_mul_le_finrank [I.Boundaryless] [T2Space M] (h : IsWeinsteinHandleAt
     rw [finrank_of_not_finite hE] at this ⊢
     omega
 
-/-- **The core and the cocore of a Weinstein handle meet only at the zero.** The zero `p` has a
-neighbourhood `U` such that the only trajectory of the Liouville field in `U` which converges to `p`
-both forward and backward in time is the constant one. -/
+/-- **The local core and the local cocore of a Weinstein handle meet only at the zero.** The zero `p` has a
+neighbourhood `U` such that the only trajectory of the Liouville field which stays in `U` for all time
+and converges to `p` both forward and backward in time is the constant one. -/
 theorem exists_mem_nhds_forall_isMIntegralCurve_eq (h : IsWeinsteinHandleAt σ α Z p k) :
     ∃ U ∈ 𝓝 p, ∀ γ : ℝ → M, IsMIntegralCurve γ Z → (∀ t, γ t ∈ U) →
       Tendsto γ atTop (𝓝 p) → Tendsto γ atBot (𝓝 p) → ∀ t, γ t = p := by

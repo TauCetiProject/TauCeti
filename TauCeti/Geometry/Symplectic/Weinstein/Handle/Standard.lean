@@ -5,10 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Normed.Lp.ProdLp
 public import TauCeti.Geometry.Symplectic.Prod.Metric
 public import TauCeti.Geometry.Symplectic.Standard.L2
 public import TauCeti.Geometry.Symplectic.Weinstein.Handle.Linear
-import TauCeti.Analysis.ODE.ExponentialDichotomy.StableSubspace
+import TauCeti.Analysis.Normed.Operator.Exponential
 import TauCeti.Geometry.Manifold.Flow.NormedSpace
 
 /-!
@@ -30,6 +31,9 @@ unstable set, is the `(2 n - k)`-dimensional subspace `{x = 0}`, which is coisot
 transverse, and both are Lagrangian when `U = 0`. The field is gradient-like near the origin for a
 function with a nondegenerate critical point of index `k`, so the model is a Weinstein `k`-handle in
 the sense of `TauCeti.IsWeinsteinHandleAt`.
+
+The formulas for the flow, the core and the cocore, and the transversality of the two, hold for all
+real Hilbert spaces `V` and `U`.
 
 ## Main definitions
 
@@ -67,33 +71,20 @@ open scoped InnerProductSpace Manifold
 
 namespace TauCeti
 
-/-- Two points of the Euclidean product `(V × V) × U` with the same coordinates are equal. -/
-private theorem ext_model {V U : Type*} {v w : WithLp 2 (WithLp 2 (V × V) × U)}
-    (hx : v.fst.fst = w.fst.fst) (hy : v.fst.snd = w.fst.snd) (hu : v.snd = w.snd) : v = w :=
-  WithLp.ofLp_injective 2 (Prod.ext (WithLp.ofLp_injective 2 (Prod.ext hx hy)) hu)
-
-/-- A point of the Euclidean product `(V × V) × U` is the sum of its three coordinate parts. -/
-private theorem eq_add_add {V U : Type*} [NormedAddCommGroup V] [NormedAddCommGroup U]
-    (v : WithLp 2 (WithLp 2 (V × V) × U)) :
-    v = WithLp.toLp 2 (WithLp.toLp 2 (v.fst.fst, 0), 0) +
-      (WithLp.toLp 2 (WithLp.toLp 2 (0, v.fst.snd), 0) + WithLp.toLp 2 (0, v.snd)) :=
-  ext_model (by simp) (by simp) (by simp)
-
 variable (V U : Type*) [NormedAddCommGroup V] [InnerProductSpace ℝ V] [NormedAddCommGroup U]
   [InnerProductSpace ℝ U]
 
 /-- The space `(V × V) × U` of the standard Weinstein handle of index `dim V`, with the norm
-`‖x‖² + ‖y‖² + ‖u‖²` of the Euclidean product. -/
+`√(‖x‖² + ‖y‖² + ‖u‖²)` of the Euclidean product. -/
 abbrev WeinsteinHandleModel : Type _ := WithLp 2 (WithLp 2 (V × V) × U)
 
-/-- The linear field `(x, y, u) ↦ (-a x, (1 + a) y, u / 2)` of the standard Weinstein handle. -/
+/-- The linear field `(x, y, u) ↦ (-a x, (1 + a) y, u / 2)` of the standard Weinstein handle, a
+block sum of three multiples of the identity. -/
 noncomputable def weinsteinHandleField (a : ℝ) :
     WeinsteinHandleModel V U →L[ℝ] WeinsteinHandleModel V U :=
-  (WithLp.prodContinuousLinearEquiv 2 ℝ (WithLp 2 (V × V)) U).symm.toContinuousLinearMap ∘L
-    (((WithLp.prodContinuousLinearEquiv 2 ℝ V V).symm.toContinuousLinearMap ∘L
-      ((-a) • WithLp.fstL 2 ℝ V V).prod ((1 + a) • WithLp.sndL 2 ℝ V V) ∘L
-        WithLp.fstL 2 ℝ (WithLp 2 (V × V)) U).prod
-      ((2⁻¹ : ℝ) • WithLp.sndL 2 ℝ (WithLp 2 (V × V)) U))
+  (((-a) • ContinuousLinearMap.id ℝ V).withLpProdMap 2
+    ((1 + a) • ContinuousLinearMap.id ℝ V)).withLpProdMap 2
+      ((2⁻¹ : ℝ) • ContinuousLinearMap.id ℝ U)
 
 variable {V U} {a : ℝ}
 
@@ -101,8 +92,8 @@ variable {V U} {a : ℝ}
 @[simp]
 theorem weinsteinHandleField_apply (a : ℝ) (v : WeinsteinHandleModel V U) :
     weinsteinHandleField V U a v =
-      WithLp.toLp 2 (WithLp.toLp 2 (-a • v.fst.fst, (1 + a) • v.fst.snd), (2⁻¹ : ℝ) • v.snd) :=
-  (rfl)
+      WithLp.toLp 2 (WithLp.toLp 2 (-a • v.fst.fst, (1 + a) • v.fst.snd), (2⁻¹ : ℝ) • v.snd) := by
+  simp [weinsteinHandleField]
 
 /-- **The field of the standard Weinstein handle is a Liouville field** of the form
 `dx ∧ dy ⊕ τ`, for every linear symplectic form `τ` on `U`, since `-a + (1 + a) = 1` and
@@ -120,24 +111,27 @@ theorem isSymmetric_weinsteinHandleField (a : ℝ) :
     (weinsteinHandleField V U a : WeinsteinHandleModel V U →ₗ[ℝ] _).IsSymmetric := fun v w ↦ by
   simp [WithLp.prod_inner_apply, real_inner_smul_left, real_inner_smul_right]
 
-/-- The `x` directions are eigenvectors with eigenvalue `-a`. -/
-private theorem field_apply_x (a : ℝ) (x : V) :
-    weinsteinHandleField V U a (WithLp.toLp 2 (WithLp.toLp 2 (x, 0), 0)) =
-      (-a) • WithLp.toLp 2 (WithLp.toLp 2 (x, 0), 0) :=
-  ext_model (by simp) (by simp) (by simp)
+/-- For `a ≠ 0` and `a ≠ -1`, in particular for `a > 0`, the field of the standard Weinstein handle
+has a Lyapunov form, so it is hyperbolic. -/
+theorem hasLyapunovForm_weinsteinHandleField (ha : a ≠ 0) (ha' : a ≠ -1) :
+    (weinsteinHandleField V U a).HasLyapunovForm := by
+  have h1 : 1 + a ≠ 0 := fun h ↦ ha' (by linarith)
+  -- The field is bounded below by the smallest absolute value of its three factors.
+  set α := min (min |a| |1 + a|) 2⁻¹
+  have hα : 0 < α := lt_min (lt_min (abs_pos.2 ha) (abs_pos.2 h1)) (by norm_num)
+  have hx : α ≤ |a| := (min_le_left _ _).trans (min_le_left _ _)
+  have hy : α ≤ |1 + a| := (min_le_left _ _).trans (min_le_right _ _)
+  refine ContinuousLinearMap.hasLyapunovForm_of_isSymmetric (isSymmetric_weinsteinHandleField a) hα
+    fun v ↦ ?_
+  rw [← one_mul ‖weinsteinHandleField V U a v‖, weinsteinHandleField_apply]
+  refine WithLp.prod_mul_norm_le_mul_norm (WithLp.prod_mul_norm_le_mul_norm ?_ ?_) ?_
+  · simpa [norm_smul] using mul_le_mul_of_nonneg_right hx (norm_nonneg v.fst.fst)
+  · simpa [norm_smul] using mul_le_mul_of_nonneg_right hy (norm_nonneg v.fst.snd)
+  · simpa [norm_smul] using mul_le_mul_of_nonneg_right (min_le_right _ _) (norm_nonneg v.snd)
 
-/-- The `y` directions are eigenvectors with eigenvalue `1 + a`. -/
-private theorem field_apply_y (a : ℝ) (y : V) :
-    weinsteinHandleField V U a (WithLp.toLp 2 (WithLp.toLp 2 (0, y), 0)) =
-      (1 + a) • WithLp.toLp 2 (WithLp.toLp 2 (0, y), 0) :=
-  ext_model (by simp) (by simp) (by simp)
+section Complete
 
-/-- The `u` directions are eigenvectors with eigenvalue `1 / 2`. -/
-private theorem field_apply_u (a : ℝ) (u : U) :
-    weinsteinHandleField V U a (WithLp.toLp 2 (0, u)) = (2⁻¹ : ℝ) • WithLp.toLp 2 (0, u) :=
-  ext_model (by simp) (by simp) (by simp)
-
-variable [FiniteDimensional ℝ V] [FiniteDimensional ℝ U]
+variable [CompleteSpace V] [CompleteSpace U]
 
 /-- **The flow of the standard Weinstein handle** is
 `(x, y, u) ↦ (e ^ (-a t) x, e ^ ((1 + a) t) y, e ^ (t / 2) u)`. -/
@@ -145,84 +139,77 @@ theorem flowOf_weinsteinHandleField (a t : ℝ) (v : WeinsteinHandleModel V U) :
     flowOf (I := 𝓘(ℝ, WeinsteinHandleModel V U)) (fun w ↦ weinsteinHandleField V U a w) t v =
       WithLp.toLp 2 (WithLp.toLp 2 (Real.exp (-a * t) • v.fst.fst,
         Real.exp ((1 + a) * t) • v.fst.snd), Real.exp (2⁻¹ * t) • v.snd) := by
+  have hV (μ : ℝ) (x : V) :
+      NormedSpace.exp (t • μ • ContinuousLinearMap.id ℝ V) x = Real.exp (μ * t) • x :=
+    ContinuousLinearMap.exp_smul_apply_of_apply_eq_smul (by simp) t
+  have hU (u : U) :
+      NormedSpace.exp (t • (2⁻¹ : ℝ) • ContinuousLinearMap.id ℝ U) u = Real.exp (2⁻¹ * t) • u :=
+    ContinuousLinearMap.exp_smul_apply_of_apply_eq_smul (by simp) t
   rw [ContinuousLinearMap.flowOf_apply]
-  conv_lhs => rw [eq_add_add v]
-  rw [map_add, map_add, ContinuousLinearMap.exp_smul_apply_of_apply_eq_smul (field_apply_x a _),
-    ContinuousLinearMap.exp_smul_apply_of_apply_eq_smul (field_apply_y a _),
-    ContinuousLinearMap.exp_smul_apply_of_apply_eq_smul (field_apply_u a _)]
-  exact ext_model (by simp) (by simp) (by simp)
+  simp only [weinsteinHandleField, ← ContinuousLinearMap.withLpProdMap_smul,
+    ContinuousLinearMap.exp_withLpProdMap, ContinuousLinearMap.withLpProdMap_apply, hV, hU]
 
-/-- For `a ≠ 0` and `a ≠ -1`, in particular for `a > 0`, the field of the standard Weinstein handle
-has a Lyapunov form, so it is hyperbolic. -/
-theorem hasLyapunovForm_weinsteinHandleField (ha : a ≠ 0) (ha' : a ≠ -1) :
-    (weinsteinHandleField V U a).HasLyapunovForm := by
-  refine ContinuousLinearMap.hasLyapunovForm_of_isSymmetric_of_injective
-    (isSymmetric_weinsteinHandleField a) ((injective_iff_map_eq_zero _).2 fun v hv ↦ ?_)
-  have h1 : 1 + a ≠ 0 := fun h ↦ ha' (by linarith)
-  have hx := congr(($hv).fst.fst)
-  have hy := congr(($hv).fst.snd)
-  have hu := congr(($hv).snd)
-  simp only [weinsteinHandleField_apply, WithLp.toLp_fst, WithLp.toLp_snd, WithLp.zero_fst,
-    WithLp.zero_snd, smul_eq_zero, neg_eq_zero, ha, h1, inv_eq_zero, two_ne_zero,
-    false_or] at hx hy hu
-  exact ext_model hx hy hu
+/-- A point is stable for the field of the standard Weinstein handle exactly when each of its
+coordinates is `0` or is contracted. -/
+private theorem mem_stable_iff {v : WeinsteinHandleModel V U} :
+    v ∈ (weinsteinHandleField V U a).stableSubspace ↔
+      ((v.fst.fst = 0 ∨ 0 < a) ∧ (v.fst.snd = 0 ∨ 1 + a < 0)) ∧ v.snd = 0 := by
+  rw [weinsteinHandleField, ContinuousLinearMap.mem_stableSubspace_withLpProdMap,
+    ContinuousLinearMap.mem_stableSubspace_withLpProdMap,
+    ContinuousLinearMap.mem_stableSubspace_iff_of_apply_eq_smul (μ := -a) (by simp),
+    ContinuousLinearMap.mem_stableSubspace_iff_of_apply_eq_smul (μ := 1 + a) (by simp),
+    ContinuousLinearMap.mem_stableSubspace_iff_of_apply_eq_smul (μ := 2⁻¹) (by simp),
+    neg_lt_zero, or_iff_left (by norm_num : ¬(2⁻¹ : ℝ) < 0)]
+
+/-- A point is unstable for the field of the standard Weinstein handle exactly when each of its
+coordinates is `0` or is expanded. -/
+private theorem mem_unstable_iff {v : WeinsteinHandleModel V U} :
+    v ∈ (weinsteinHandleField V U a).unstableSubspace ↔
+      (v.fst.fst = 0 ∨ a < 0) ∧ (v.fst.snd = 0 ∨ 0 < 1 + a) := by
+  rw [weinsteinHandleField, ContinuousLinearMap.mem_unstableSubspace_withLpProdMap,
+    ContinuousLinearMap.mem_unstableSubspace_withLpProdMap,
+    ContinuousLinearMap.mem_unstableSubspace_iff_of_apply_eq_smul (μ := -a) (by simp),
+    ContinuousLinearMap.mem_unstableSubspace_iff_of_apply_eq_smul (μ := 1 + a) (by simp),
+    ContinuousLinearMap.mem_unstableSubspace_iff_of_apply_eq_smul (μ := 2⁻¹) (by simp),
+    neg_pos, or_iff_right_of_imp (fun _ ↦ by norm_num : v.snd = 0 → (0 : ℝ) < 2⁻¹),
+    and_iff_left (by norm_num)]
+
+/-- **The core of the standard Weinstein handle** is the subspace `{y = 0, u = 0}`. -/
+theorem mem_stableSubspace_weinsteinHandleField (ha : 0 < a) {v : WeinsteinHandleModel V U} :
+    v ∈ (weinsteinHandleField V U a).stableSubspace ↔ v.fst.snd = 0 ∧ v.snd = 0 := by
+  simp [mem_stable_iff, ha, (by linarith : ¬1 + a < 0), -ContinuousLinearMap.mem_stableSubspace]
+
+/-- **The cocore of the standard Weinstein handle** is the subspace `{x = 0}`. -/
+theorem mem_unstableSubspace_weinsteinHandleField (ha : 0 ≤ a) {v : WeinsteinHandleModel V U} :
+    v ∈ (weinsteinHandleField V U a).unstableSubspace ↔ v.fst.fst = 0 := by
+  simp [mem_unstable_iff, ha.not_gt, (by linarith : 0 < 1 + a),
+    -ContinuousLinearMap.mem_unstableSubspace]
 
 /-- **The core and the cocore of the standard Weinstein handle are transverse**: the model is the
 direct sum of the stable and the unstable subspace. -/
 theorem isCompl_stableSubspace_unstableSubspace_weinsteinHandleField (ha : a ≠ 0) (ha' : a ≠ -1) :
     IsCompl (weinsteinHandleField V U a).stableSubspace
-      (weinsteinHandleField V U a).unstableSubspace :=
-  (hasLyapunovForm_weinsteinHandleField ha ha').isCompl_stableSubspace_unstableSubspace
-
-/-- The point with coordinates `(x, 0, 0)` is stable for `a > 0`. -/
-private theorem x_mem_stableSubspace (ha : 0 < a) (x : V) :
-    WithLp.toLp 2 (WithLp.toLp 2 (x, 0), 0) ∈ (weinsteinHandleField V U a).stableSubspace := by
-  rcases eq_or_ne (WithLp.toLp 2 (WithLp.toLp 2 (x, 0), 0) : WeinsteinHandleModel V U) 0 with h | h
-  · exact h ▸ zero_mem _
-  · exact (ContinuousLinearMap.mem_stableSubspace_iff_of_apply_eq_smul (field_apply_x a x) h).2
-      (neg_lt_zero.2 ha)
-
-/-- The point with coordinates `(0, y, u)` is unstable for `a > -1`. -/
-private theorem yu_mem_unstableSubspace (ha : -1 < a) (y : V) (u : U) :
-    WithLp.toLp 2 (WithLp.toLp 2 (0, y), 0) + WithLp.toLp 2 (0, u) ∈
       (weinsteinHandleField V U a).unstableSubspace := by
-  have key {μ : ℝ} (hμ : 0 < μ) {v : WeinsteinHandleModel V U}
-      (hv : weinsteinHandleField V U a v = μ • v) :
-      v ∈ (weinsteinHandleField V U a).unstableSubspace := by
-    rcases eq_or_ne v 0 with rfl | h
-    · exact zero_mem _
-    · exact (ContinuousLinearMap.mem_unstableSubspace_iff_of_apply_eq_smul hv h).2 hμ
-  exact add_mem (key (by linarith) (field_apply_y a y)) (key (by positivity) (field_apply_u a u))
-
-/-- **The core of the standard Weinstein handle** is the subspace `{y = 0, u = 0}`. -/
-theorem mem_stableSubspace_weinsteinHandleField (ha : 0 < a) {v : WeinsteinHandleModel V U} :
-    v ∈ (weinsteinHandleField V U a).stableSubspace ↔ v.fst.snd = 0 ∧ v.snd = 0 := by
-  refine ⟨fun h ↦ ?_, fun ⟨hy, hu⟩ ↦ ?_⟩
-  · -- The `(y, u)` part of `v` is both stable and unstable.
-    have h0 := Submodule.disjoint_def.1
-      (isCompl_stableSubspace_unstableSubspace_weinsteinHandleField ha.ne'
-        (by linarith)).disjoint _
-      ((Submodule.add_mem_iff_right _ (x_mem_stableSubspace ha v.fst.fst)).1 (eq_add_add v ▸ h))
-      (yu_mem_unstableSubspace (by linarith) v.fst.snd v.snd)
-    exact ⟨by simpa using congr(($h0).fst.snd), by simpa using congr(($h0).snd)⟩
-  · rw [show v = WithLp.toLp 2 (WithLp.toLp 2 (v.fst.fst, 0), 0) from
-      ext_model (by simp) (by simpa) (by simpa)]
-    exact x_mem_stableSubspace ha _
-
-/-- **The cocore of the standard Weinstein handle** is the subspace `{x = 0}`. -/
-theorem mem_unstableSubspace_weinsteinHandleField (ha : 0 ≤ a) {v : WeinsteinHandleModel V U} :
-    v ∈ (weinsteinHandleField V U a).unstableSubspace ↔ v.fst.fst = 0 := by
-  have hv := yu_mem_unstableSubspace (a := a) (by linarith) v.fst.snd v.snd
-  refine ⟨fun h ↦ ?_, fun hx ↦ ?_⟩
-  · -- The `x` part of `v` is unstable, but its eigenvalue `-a` is not positive.
-    by_contra hx
-    have h0 : (WithLp.toLp 2 (WithLp.toLp 2 (v.fst.fst, 0), 0) : WeinsteinHandleModel V U) ≠ 0 :=
-      fun h ↦ hx (by simpa using congr(($h).fst.fst))
-    have := (ContinuousLinearMap.mem_unstableSubspace_iff_of_apply_eq_smul
-      (field_apply_x a v.fst.fst) h0).1 ((Submodule.add_mem_iff_left _ hv).1 (eq_add_add v ▸ h))
-    linarith
-  · convert hv
-    exact ext_model (by simpa) (by simp) (by simp)
+  refine ⟨Submodule.disjoint_def.2 fun v hs hu ↦ ?_,
+    Submodule.codisjoint_iff_exists_add_eq.2 fun v ↦ ?_⟩
+  · rw [mem_stable_iff] at hs
+    rw [mem_unstable_iff] at hu
+    have hx : v.fst.fst = 0 := hs.1.1.elim id fun h ↦ hu.1.resolve_right h.not_gt
+    have hy : v.fst.snd = 0 := hs.1.2.elim id fun h ↦ hu.2.resolve_right h.not_gt
+    exact WithLp.ofLp_injective 2 (Prod.ext (WithLp.ofLp_injective 2 (Prod.ext hx hy)) hs.2)
+  · -- Each coordinate goes to the summand which the sign of its eigenvalue selects.
+    rcases ha.lt_or_gt with h | h
+    · rcases ha'.lt_or_gt with h' | h'
+      · exact ⟨WithLp.toLp 2 (WithLp.toLp 2 (0, v.fst.snd), 0),
+          WithLp.toLp 2 (WithLp.toLp 2 (v.fst.fst, 0), v.snd),
+          mem_stable_iff.2 (by simp [(by linarith : 1 + a < 0)]), mem_unstable_iff.2 (by simp [h]),
+          by simp [WithLp.ext_iff, Prod.ext_iff]⟩
+      · exact ⟨0, v, zero_mem _,
+          mem_unstable_iff.2 (by simp [h, (by linarith : 0 < 1 + a)]), zero_add v⟩
+    · exact ⟨WithLp.toLp 2 (WithLp.toLp 2 (v.fst.fst, 0), 0),
+        WithLp.toLp 2 (WithLp.toLp 2 (0, v.fst.snd), v.snd),
+        mem_stable_iff.2 (by simp [h]), mem_unstable_iff.2 (by simp [(by linarith : 0 < 1 + a)]),
+        by simp [WithLp.ext_iff, Prod.ext_iff]⟩
 
 /-- **The core of the standard Weinstein handle**, the stable set of the origin for the flow, is
 `{y = 0, u = 0}`. -/
@@ -246,46 +233,53 @@ theorem tendsto_flowOf_weinsteinHandleField_atBot_iff (ha : 0 ≤ a)
 
 /-- The core of the standard Weinstein handle has dimension `dim V`. -/
 theorem finrank_stableSubspace_weinsteinHandleField (ha : 0 < a) :
-    finrank ℝ (weinsteinHandleField V U a).stableSubspace = finrank ℝ V :=
-  LinearEquiv.finrank_eq
-    { toFun v := v.val.fst.fst
-      map_add' _ _ := by simp
-      map_smul' _ _ := by simp
-      invFun x := ⟨_, x_mem_stableSubspace ha x⟩
-      left_inv v := by
-        obtain ⟨hy, hu⟩ := (mem_stableSubspace_weinsteinHandleField ha).1 v.property
-        exact Subtype.ext (ext_model (by simp) (by simp [hy]) (by simp [hu]))
-      right_inv _ := by simp }
+    finrank ℝ (weinsteinHandleField V U a).stableSubspace = finrank ℝ V := by
+  let ι : V →L[ℝ] WeinsteinHandleModel V U :=
+    WithLp.inlL2 ℝ (WithLp 2 (V × V)) U ∘L WithLp.inlL2 ℝ V V
+  have hι : (weinsteinHandleField V U a).stableSubspace = LinearMap.range (ι : V →ₗ[ℝ] _) := by
+    ext v
+    rw [mem_stableSubspace_weinsteinHandleField ha]
+    simp [ι, WithLp.ext_iff, Prod.ext_iff, eq_comm]
+  rw [hι, LinearMap.finrank_range_of_inj]
+  exact fun x y h ↦ by simpa [ι] using h
+
+end Complete
+
+section FiniteDimensional
+
+variable [FiniteDimensional ℝ V]
 
 variable (V U) in
 /-- The model of the standard Weinstein handle has dimension `2 dim V + dim U`. -/
-theorem finrank_weinsteinHandleModel :
+theorem finrank_weinsteinHandleModel [FiniteDimensional ℝ U] :
     finrank ℝ (WeinsteinHandleModel V U) = 2 * finrank ℝ V + finrank ℝ U := by
-  rw [(WithLp.linearEquiv 2 ℝ (WithLp 2 (V × V) × U)).finrank_eq, finrank_prod,
-    (WithLp.linearEquiv 2 ℝ (V × V)).finrank_eq, finrank_prod, two_mul]
+  simp only [WeinsteinHandleModel, WithLp.finrank_prod, two_mul]
 
 /-- The cocore of the standard Weinstein handle has dimension `dim V + dim U`. -/
-theorem finrank_unstableSubspace_weinsteinHandleField (ha : 0 ≤ a) :
+theorem finrank_unstableSubspace_weinsteinHandleField [FiniteDimensional ℝ U] (ha : 0 ≤ a) :
     finrank ℝ (weinsteinHandleField V U a).unstableSubspace = finrank ℝ V + finrank ℝ U := by
-  rw [← finrank_prod]
-  exact LinearEquiv.finrank_eq
-    { toFun v := (v.val.fst.snd, v.val.snd)
-      map_add' _ _ := by simp
-      map_smul' _ _ := by simp
-      invFun p := ⟨_, yu_mem_unstableSubspace (by linarith) p.1 p.2⟩
-      left_inv v := Subtype.ext (ext_model
-        (by simp [(mem_unstableSubspace_weinsteinHandleField ha).1 v.property]) (by simp) (by simp))
-      right_inv _ := by simp }
+  let π : WeinsteinHandleModel V U →L[ℝ] V :=
+    WithLp.fstL 2 ℝ V V ∘L WithLp.fstL 2 ℝ (WithLp 2 (V × V)) U
+  have hπ : (weinsteinHandleField V U a).unstableSubspace = LinearMap.ker (π : _ →ₗ[ℝ] V) := by
+    ext v
+    rw [mem_unstableSubspace_weinsteinHandleField ha]
+    simp [π]
+  have hsurj : Function.Surjective π :=
+    (WithLp.fstL_surjective ℝ V V).comp (WithLp.fstL_surjective ℝ (WithLp 2 (V × V)) U)
+  have h := LinearMap.finrank_range_add_finrank_ker (π : WeinsteinHandleModel V U →ₗ[ℝ] V)
+  rw [LinearMap.range_eq_top.2 hsurj, finrank_top, finrank_weinsteinHandleModel] at h
+  rw [hπ]
+  omega
 
 /-! ### The symplectic form -/
 
 /-- **The core of the standard Weinstein handle is isotropic.** -/
-theorem isIsotropic_stableSubspace_weinsteinHandleField (τ : SymplecticForm U) (a : ℝ) :
+theorem isIsotropic_stableSubspace_weinsteinHandleField [FiniteDimensional ℝ U] (τ : SymplecticForm U) (a : ℝ) :
     (stdSymplecticFormL2.prodL2 τ).IsIsotropic (weinsteinHandleField V U a).stableSubspace :=
   (isLinearLiouvilleField_weinsteinHandleField τ a).isIsotropic_stableSubspace
 
 /-- **The cocore of the standard Weinstein handle is coisotropic.** -/
-theorem isCoisotropic_unstableSubspace_weinsteinHandleField (τ : SymplecticForm U) (a : ℝ) :
+theorem isCoisotropic_unstableSubspace_weinsteinHandleField [FiniteDimensional ℝ U] (τ : SymplecticForm U) (a : ℝ) :
     (stdSymplecticFormL2.prodL2 τ).IsCoisotropic (weinsteinHandleField V U a).unstableSubspace :=
   (isLinearLiouvilleField_weinsteinHandleField τ a).isCoisotropic_unstableSubspace
 
@@ -309,12 +303,15 @@ theorem isLagrangian_unstableSubspace_weinsteinHandleField [Subsingleton U] (τ 
 
 /-- **The standard Weinstein handle is a Weinstein handle** of index `dim V` at the origin, for the
 flat metric. -/
-theorem isWeinsteinHandleAt_weinsteinHandleField (τ : SymplecticForm U) (ha : 0 < a) :
+theorem isWeinsteinHandleAt_weinsteinHandleField [FiniteDimensional ℝ U] (τ : SymplecticForm U)
+    (ha : 0 < a) :
     IsWeinsteinHandleAt (stdSymplecticFormL2.prodL2 τ).constSmooth
       ((stdSymplecticFormL2.prodL2 τ).linearPrimitive (weinsteinHandleField V U a))
       (fun v ↦ weinsteinHandleField V U a v) 0 (finrank ℝ V) :=
   finrank_stableSubspace_weinsteinHandleField (V := V) (U := U) ha ▸
     (isLinearLiouvilleField_weinsteinHandleField τ a).isWeinsteinHandleAt
       (hasLyapunovForm_weinsteinHandleField ha.ne' (by linarith))
+
+end FiniteDimensional
 
 end TauCeti

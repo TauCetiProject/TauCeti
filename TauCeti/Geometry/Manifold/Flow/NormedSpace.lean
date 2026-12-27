@@ -11,6 +11,7 @@ import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 import Mathlib.Analysis.Calculus.Deriv.Prod
 import TauCeti.Analysis.Normed.Operator.Exponential
+import TauCeti.Geometry.Manifold.VectorField.Regularity
 
 /-!
 # Translation, dilation, rotation and linear fields as maximal flows
@@ -106,15 +107,7 @@ section Linear
 
 open NormedSpace
 
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-
-/-- A bounded linear vector field `x ↦ A x` is a smooth tangent section, at every regularity. -/
-theorem _root_.ContinuousLinearMap.contMDiff_vectorField (A : E →L[ℝ] E) (n : WithTop ENat) :
-    ContMDiff 𝓘(ℝ, E) (𝓘(ℝ, E)).tangent n
-      (fun y : E ↦ (⟨y, A y⟩ : TangentBundle 𝓘(ℝ, E) E)) :=
-  contMDiff_vectorSpace_iff_contDiff.mpr A.contDiff
-
-variable [CompleteSpace E]
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
 
 /-- The curve `t ↦ exp (t • A) x` is an integral curve of the linear field `x ↦ A x`. -/
 theorem _root_.ContinuousLinearMap.isMIntegralCurve_exp_smul_apply (A : E →L[ℝ] E) (x : E) :

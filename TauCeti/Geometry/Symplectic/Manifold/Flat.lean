@@ -77,6 +77,8 @@ skew-adjoint everywhere without changing that value.
   dimensions, contraction identifies smooth vector fields with smooth one-forms. The vector field
   `(σ♭)⁻¹ α` vanishes exactly where `α` does
   (`TauCeti.SmoothTwoForm.IsNondegenerate.interiorEquiv_symm_apply_eq_zero_iff`).
+* `TauCeti.SmoothTwoForm.IsNondegenerate.contMDiff_of_interior_eq`: a vector field `Z` with
+  `ι_Z σ = α` for a smooth one-form `α` is smooth.
 * `TauCeti.SmoothTwoForm.flatComp`: the bilinear forms `σ(C ·, ·)` of a section of `End(TM)`.
 * `TauCeti.SmoothTwoForm.skewPartAt`: the `σ`-skew part of an endomorphism of a tangent space,
   smooth on the total space of `End(TM)`
@@ -405,6 +407,14 @@ theorem IsNondegenerate.interior_interiorEquiv_symm [FiniteDimensional ℝ E]
     (h : σ.IsNondegenerate) (α : SmoothForm I M ℝ 1) :
     RoughForm.interior (h.interiorEquiv.symm α) σ.val = α.val :=
   congrArg Subtype.val (h.interiorₗ_interiorEquiv_symm α)
+
+/-- A vector field whose contraction with a nondegenerate two-form is a smooth one-form is smooth:
+if `ι_Z σ = α`, then `Z = (σ♭)⁻¹ α`. -/
+theorem IsNondegenerate.contMDiff_of_interior_eq [FiniteDimensional ℝ E] (h : σ.IsNondegenerate)
+    {α : SmoothForm I M ℝ 1} {Z : (x : M) → TangentSpace I x}
+    (hZ : RoughForm.interior Z σ.val = α.val) : ContMDiff I I.tangent ∞ (T% Z) := by
+  rw [h.interior_injective (hZ.trans (h.interior_interiorEquiv_symm α).symm)]
+  exact (h.interiorEquiv.symm α).contMDiff
 
 /-- The vector field `(σ♭)⁻¹ α` vanishes exactly where `α` does. -/
 theorem IsNondegenerate.interiorEquiv_symm_apply_eq_zero_iff [FiniteDimensional ℝ E]

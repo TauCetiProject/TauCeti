@@ -12,7 +12,6 @@ public import TauCeti.Analysis.InnerProductSpace.FunctionalCalculusComparison
 public import TauCeti.Analysis.InnerProductSpace.PointSpectrum
 public import TauCeti.Analysis.InnerProductSpace.Symmetric.Signature
 import Mathlib.Analysis.InnerProductSpace.Calculus
-import TauCeti.Analysis.InnerProductSpace.Calculus
 -- Private: used only to turn the finite-dimensional algebraic splitting into a continuous
 -- projection; the public API exposes the resulting continuous linear map.
 import Mathlib.Analysis.Normed.Module.Complemented
@@ -78,10 +77,9 @@ remainder of the negative-gradient field, supplied by
   `TauCeti.IsNondegenerateCriticalPoint.stableProjection_eq_cfc_indicator_Ioi` and
   `TauCeti.IsNondegenerateCriticalPoint.unstableProjection_eq_cfc_indicator_Iio` state the same
   at a nondegenerate critical point.
-* `LinearMap.IsSymmetric.hessianOperator_inner_apply_self_div_two` and
-  `LinearMap.IsSymmetric.morseIndex_inner_apply_self_div_two`: the quadratic function
-  `y ↦ ⟪S y, y⟫ / 2` of a symmetric operator `S` has Hessian `S`, and its Morse index is the number
-  of negative eigenvalues of `S`.
+* `LinearMap.IsSymmetric.morseIndex_inner_apply_self_div_two`: the Morse index of the quadratic
+  function `y ↦ ⟪S y, y⟫ / 2` of a symmetric operator `S` is the number of negative eigenvalues
+  of `S`.
 
 ## References
 
@@ -636,27 +634,8 @@ namespace LinearMap.IsSymmetric
 
 open TauCeti
 
-variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] {S : E →L[ℝ] E}
-
-/-- The Hessian operator of the quadratic function `y ↦ ⟪S y, y⟫ / 2` of a symmetric operator `S` is
-`S`, at every point. -/
-theorem hessianOperator_inner_apply_self_div_two [CompleteSpace E]
-    (hS : (S : E →ₗ[ℝ] E).IsSymmetric) (x : E) :
-    hessianOperator (fun y : E ↦ ⟪S y, y⟫_ℝ / 2) x = S := by
-  rw [← fderiv_gradient, funext hS.gradient_inner_apply_self_div_two, S.fderiv]
-
-variable [FiniteDimensional ℝ E]
-
-/-- The origin is a nondegenerate critical point of the quadratic function `y ↦ ⟪S y, y⟫ / 2` of an
-injective symmetric operator `S`. -/
-theorem isNondegenerateCriticalPoint_inner_apply_self_div_two (hS : (S : E →ₗ[ℝ] E).IsSymmetric)
-    (hinj : Function.Injective S) :
-    IsNondegenerateCriticalPoint (fun y : E ↦ ⟪S y, y⟫_ℝ / 2) 0 := by
-  refine isNondegenerateCriticalPoint_iff_gradient.2
-    ⟨((S.contDiff.inner ℝ contDiff_id).div_const 2).contDiffAt, ?_, ?_⟩
-  · rw [hS.gradient_inner_apply_self_div_two, map_zero]
-  · rw [hS.hessianOperator_inner_apply_self_div_two]
-    exact ⟨(LinearEquiv.ofInjectiveEndo (S : E →ₗ[ℝ] E) hinj).toContinuousLinearEquiv, by ext; rfl⟩
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+  {S : E →L[ℝ] E}
 
 /-- The Morse index of the quadratic function `y ↦ ⟪S y, y⟫ / 2` of a symmetric operator `S` is the
 number of negative eigenvalues of `S`, counted with multiplicity, at every point. -/

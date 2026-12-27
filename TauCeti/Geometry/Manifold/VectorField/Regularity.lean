@@ -26,6 +26,8 @@ manifold differential of a function to tangent vectors whose base point varies.
 * `contMDiff_tangentBundle_mk_constBase`: smoothness of a varying model vector over a fixed point.
 * `contMDiff_tangentBundle_mk_modelSpace`: smoothness of a varying model vector over a varying
   point of the model space.
+* `ContinuousLinearMap.contMDiff_vectorField`: a bounded linear vector field on a normed space is
+  smooth.
 * `ContMDiff.contDiff_tangentBundle_mk_constBase`: a `C^n` function on the tangent bundle is `C^n`
   along each tangent fibre.
 * `TauCeti.mdifferentiableAt_mvfderiv_apply`: a directional derivative of a `C²` function
@@ -136,6 +138,13 @@ section TangentBundleInputs
 variable {E' : Type*} [NormedAddCommGroup E'] [NormedSpace 𝕜 E']
   {H' : Type*} [TopologicalSpace H'] {J : ModelWithCorners 𝕜 E' H'}
   {N : Type*} [TopologicalSpace N] [ChartedSpace H' N]
+
+omit [IsManifold I 1 M] in
+/-- A bounded linear vector field `x ↦ A x` on a normed space is `C^n`, for every `n`. -/
+theorem _root_.ContinuousLinearMap.contMDiff_vectorField (A : E →L[𝕜] E) (n : ℕ∞ω) :
+    ContMDiff 𝓘(𝕜, E) 𝓘(𝕜, E).tangent n
+      (fun y ↦ (⟨y, A y⟩ : TangentBundle 𝓘(𝕜, E) E)) :=
+  contMDiff_vectorSpace_iff_contDiff.2 A.contDiff
 
 /-- The zero tangent vector over a smoothly varying manifold point varies smoothly. -/
 theorem contMDiff_tangentBundle_mk_zero {f : N → M} (hf : ContMDiff J I n f) :
