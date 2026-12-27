@@ -8,7 +8,6 @@ module
 public import Mathlib.Algebra.Order.Group.End
 public import TauCeti.AlgebraicTopology.SimplicialSet.Nerve.Homology.ProperInterval
 public import TauCeti.AlgebraicTopology.TitsBuilding.SteinbergModule
-import Mathlib.AlgebraicTopology.SimplicialSet.Homology.Nondegenerate
 import Mathlib.RingTheory.SimpleModule.Rank
 
 /-!
@@ -173,13 +172,10 @@ infinite-dimensional, then `finrank K V = 0` and the theorem gives the vanishing
 theorem exactAt_augmentedChainComplex_nerve {k : ℕ} (hk : k ≠ finrank K V) :
     ((nerve (LayerPoset K V)).augmentedChainComplex R).ExactAt k := by
   obtain h | h := subsingleton_or_nontrivial V
-  · have : (nerve (LayerPoset K V)).HasDimensionLT 0 :=
-      (SSet.notNonempty_iff_hasDimensionLT_zero _).1
-        (mt nerveEquiv.nonempty_congr.1 (not_nonempty_iff.2 inferInstance))
-    obtain _ | n := k
+  · obtain _ | n := k
     · exact (hk finrank_zero_of_subsingleton.symm).elim
-    · rw [SSet.augmentedChainComplex_exactAt_succ_iff]
-      exact ⟨fun _ _ _ ↦ (SSet.isZero_homology_of_hasDimensionLT _ R n 0).eq_of_tgt _ _⟩
+    · exact SSet.augmentedChainComplex_exactAt_succ_of_not_nonempty _
+        (mt nerveEquiv.nonempty_congr.1 (not_nonempty_iff.2 inferInstance)) R n
   obtain _ | n := k
   · have : (nerve (LayerPoset K V)).Nonempty := nerveEquiv.nonempty_congr.2 inferInstance
     exact SSet.augmentedChainComplex_exactAt_zero _ R

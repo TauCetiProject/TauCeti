@@ -40,17 +40,16 @@ variable {C : Type u} [Category.{v} C] [HasCoproducts.{w} C] [Preadditive C]
 /-- Reduced homology in degree `0` is the kernel of the augmentation of `H₀`. -/
 private lemma isIso_homologyMap_augmentedChainComplexMap_one [IsIso (SSet.homologyMap f R 0)] :
     IsIso (HomologicalComplex.homologyMap (augmentedChainComplexMap f R) 1) := by
-  have hε : inv (SSet.homologyMap f R 0) ≫ X.homology₀ε R = Y.homology₀ε R := by
-    rw [IsIso.inv_comp_eq, homologyMap_homology₀ε]
-  obtain ⟨g, hg⟩ := KernelFork.IsLimit.lift' (X.augmentedHomologyιZeroIsKernel R)
-    (Y.augmentedHomologyι R 0 ≫ inv (SSet.homologyMap f R 0)) (by simp [hε])
-  rw [Fork.ι_ofι] at hg
-  have h := augmentedHomologyι_naturality f R 0
-  refine ⟨g, ?_, ?_⟩
-  · simp only [← cancel_mono (X.augmentedHomologyι R 0), Category.assoc, hg, reassoc_of% h,
-      IsIso.hom_inv_id, Category.comp_id, Category.id_comp]
-  · simp only [← cancel_mono (Y.augmentedHomologyι R 0), Category.assoc, h, reassoc_of% hg,
-      IsIso.inv_hom_id, Category.comp_id, Category.id_comp]
+  let φ : Arrow.mk (X.homology₀ε R) ≅ Arrow.mk (Y.homology₀ε R) :=
+    Arrow.isoMk (asIso (SSet.homologyMap f R 0)) (Iso.refl R) (by simp)
+  let e := KernelFork.mapIsoOfIsLimit (X.augmentedHomologyιZeroIsKernel R)
+    (Y.augmentedHomologyιZeroIsKernel R) φ
+  have he : HomologicalComplex.homologyMap (augmentedChainComplexMap f R) 1 = e.hom := by
+    rw [← cancel_mono (Y.augmentedHomologyι R 0), augmentedHomologyι_naturality]
+    simpa [e, φ] using (KernelFork.mapOfIsLimit_ι
+      (KernelFork.ofι _ (X.augmentedHomologyι_zero_homology₀ε R))
+      (Y.augmentedHomologyιZeroIsKernel R) φ.hom).symm
+  exact he ▸ e.isIso_hom
 
 /-- Reduced homology in degree `-1` is `R` for the empty simplicial set and zero otherwise. If `X`
 is empty and `Y` is not, then `R` is a retract of `H₀(Y; R)`, which is zero. -/

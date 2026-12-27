@@ -43,6 +43,8 @@ homology in degree `-1`, which vanishes unless `X` is empty, and is `R` when `X`
   point is a monomorphism on homology.
 * `SSet.augmentedChainComplex_exactAt_zero`, `SSet.isIso_augmentedHomologyZeroπ`: the homology in
   degree `0`, for a nonempty and for an empty simplicial set.
+* `SSet.augmentedChainComplex_exactAt_succ_of_not_nonempty`: the reduced homology of the empty
+  simplicial set vanishes in degrees `≥ 0`.
 
 The reduced singular homology of a topological space, `TauCeti.reducedSingularHomologyFunctor`, is
 defined as the kernel of the augmentation in degree zero and as singular homology in positive
@@ -475,6 +477,14 @@ lemma augmentedChainComplex_exactAt_zero (X : SSet.{w}) [hX : X.Nonempty] (R : C
   have : Epi (X.constCochain (𝟙 R)) := epi_of_epi_fac (X.ιChainComplex_constCochain (𝟙 R) x)
   exact .of_iso ((ChainComplex.augment_exactAt_zero_iff _ _ (X.d_comp_constCochain (𝟙 R))).2 this)
     (X.augmentedChainComplexIsoAugment R).symm
+
+omit [CategoryWithHomology C] in
+/-- The reduced homology of the empty simplicial set vanishes in all degrees except `-1`. -/
+lemma augmentedChainComplex_exactAt_succ_of_not_nonempty (X : SSet.{w}) (hX : ¬ X.Nonempty) (R : C)
+    (n : ℕ) : (X.augmentedChainComplex R).ExactAt (n + 1) :=
+  ShortComplex.exact_of_isZero_X₂ _ <| (IsZero.iff_id_eq_zero _).2 <|
+    augmentedChainComplex_hom_ext fun x ↦
+      (hX ⟨X.map (SimplexCategory.const ⦋0⦌ ⦋n⦌ 0).op x⟩).elim
 
 /-- The reduced homology of the empty simplicial set in degree `-1` is the coefficient object. -/
 lemma isIso_augmentedHomologyZeroπ (X : SSet.{w}) (hX : ¬ X.Nonempty) (R : C) :

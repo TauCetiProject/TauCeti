@@ -237,12 +237,4 @@ lemma equivBool_properInterval_apply [IsSimpleOrder α] [IsSimpleOrder β] (e : 
   rw [Bool.eq_iff_iff]
   simp
 
-lemma properInterval_mem_lowerPart_iff (e : α ≃o β) (I : ProperInterval α) :
-    e.properInterval I ∈ ProperInterval.lowerPart β ↔ I ∈ ProperInterval.lowerPart α := by
-  simp
-
-lemma properInterval_mem_upperPart_iff (e : α ≃o β) (I : ProperInterval α) :
-    e.properInterval I ∈ ProperInterval.upperPart β ↔ I ∈ ProperInterval.upperPart α := by
-  simp
-
 end OrderIso

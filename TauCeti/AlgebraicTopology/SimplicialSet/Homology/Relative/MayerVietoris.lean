@@ -332,16 +332,15 @@ lemma mayerVietorisδ_naturality (sqL' : IsPushout t'.left l'.left r'.left b'.le
     (hb : b ≫ φ₄ = φ₃ ≫ b') (n m : ℕ) (h : m + 1 = n := by lia) :
     mayerVietorisδ R sqL sqR n m h ≫ SSetPair.homologyMap φ₁ R m =
       SSetPair.homologyMap φ₄ R n ≫ mayerVietorisδ R sqL' sqR' n m h := by
-  let ψ : ShortComplex.mk _ _ (mayerVietoris_chainComplex_zero R t l r b
-        (MorphismProperty.Arrow.Hom.ext sqL.w sqR.w)) ⟶
-      ShortComplex.mk _ _ (mayerVietoris_chainComplex_zero R t' l' r' b'
-        (MorphismProperty.Arrow.Hom.ext sqL'.w sqR'.w)) :=
-    { τ₁ := chainComplexMap φ₁ R
-      τ₂ := biprod.map (chainComplexMap φ₂ R) (chainComplexMap φ₃ R)
-      τ₃ := chainComplexMap φ₄ R
-      comm₁₂ := by apply biprod.hom_ext <;> simp [← Functor.map_comp, ht, hl]
-      comm₂₃ := by apply biprod.hom_ext' <;> simp [← Functor.map_comp, hr, hb] }
-  exact HomologicalComplex.HomologySequence.δ_naturality ψ _ _ n m (by simpa)
+  -- The short complexes of `shortExact_mayerVietoris` are by definition those of the images of the
+  -- squares of pairs under the chain complex functor.
+  let F := (chainComplexFunctor C).obj R
+  let sq : CommSq t l r b := ⟨MorphismProperty.Arrow.Hom.ext sqL.w sqR.w⟩
+  let sq' : CommSq t' l' r' b' := ⟨MorphismProperty.Arrow.Hom.ext sqL'.w sqR'.w⟩
+  exact HomologicalComplex.HomologySequence.δ_naturality
+    ((sq.map F).shortComplexMap (sq'.map F) ((CommSq.mk ht).map F).w ((CommSq.mk hl).map F).w
+      ((CommSq.mk hr).map F).w ((CommSq.mk hb).map F).w)
+    (shortExact_mayerVietoris R sqL sqR) (shortExact_mayerVietoris R sqL' sqR') n m (by simpa)
 
 variable {R} in
 /-- **Naturality of the relative Mayer–Vietoris connecting morphism in the coefficients.** A
@@ -356,16 +355,11 @@ lemma mayerVietorisδ_coefficient_naturality {R' : C} (φ : R ⟶ R') (n m : ℕ
         mayerVietorisδ R' sqL sqR n m h := by
   -- The coefficient morphism acts on each term of the relative Mayer–Vietoris short exact
   -- sequence; the squares commute by naturality of `(chainComplexFunctor C).map φ` in the pairs.
-  let ψ : ShortComplex.mk _ _ (mayerVietoris_chainComplex_zero R t l r b
-        (MorphismProperty.Arrow.Hom.ext sqL.w sqR.w)) ⟶
-      ShortComplex.mk _ _ (mayerVietoris_chainComplex_zero R' t l r b
-        (MorphismProperty.Arrow.Hom.ext sqL.w sqR.w)) :=
-    { τ₁ := ((chainComplexFunctor C).map φ).app P₁
-      τ₂ := biprod.map (((chainComplexFunctor C).map φ).app P₂)
-        (((chainComplexFunctor C).map φ).app P₃)
-      τ₃ := ((chainComplexFunctor C).map φ).app P₄
-      comm₁₂ := by apply biprod.hom_ext <;> simp
-      comm₂₃ := by apply biprod.hom_ext' <;> simp }
-  exact HomologicalComplex.HomologySequence.δ_naturality ψ _ _ n m (by simpa)
+  let α := (chainComplexFunctor C).map φ
+  let sq : CommSq t l r b := ⟨MorphismProperty.Arrow.Hom.ext sqL.w sqR.w⟩
+  exact HomologicalComplex.HomologySequence.δ_naturality
+    ((sq.map _).shortComplexMap (sq.map _) (α.naturality t) (α.naturality l) (α.naturality r)
+      (α.naturality b))
+    (shortExact_mayerVietoris R sqL sqR) (shortExact_mayerVietoris R' sqL sqR) n m (by simpa)
 
 end SSetPair
