@@ -37,8 +37,8 @@ splines.
 
 * `ContDiffAt.X_sub_C_pow_dvd_sub`: if `f` is of class `C^r` at `y` and agrees with `p` on the
   left of `y` and with `q` on the right of `y`, then `(X - y) ^ (r + 1)` divides `q - p`.
-* `TauCeti.contDiffAt_iff_X_sub_C_pow_dvd_sub`: if `f` agrees with `p` on the left of `y` and with
-  `q` at `y` and on its right, then `f` is of class `C^r` at `y` if and only if
+* `Filter.EventuallyEq.contDiffAt_iff_X_sub_C_pow_dvd_sub`: if `f` agrees with `p` on the left of
+  `y` and with `q` at `y` and on its right, then `f` is of class `C^r` at `y` if and only if
   `(X - y) ^ (r + 1)` divides `q - p`.
 -/
 
@@ -99,13 +99,11 @@ theorem ContDiffAt.X_sub_C_pow_dvd_sub {f : ℝ → ℝ} {p q : ℝ[X]} {y : ℝ
     lt_rootMultiplicity_iff_isRoot_iterate_derivative h]
   exact isRoot_iterate_derivative_sub hf hp hq
 
-namespace TauCeti
-
 /-- **Smoothness of a piecewise polynomial function.** Let `f : ℝ → ℝ` agree with the polynomial
 `p` to the left of `y`, and with the polynomial `q` at `y` and to the right of `y`. Then `f` is of
 class `C^r` at `y` if and only if `(X - y) ^ (r + 1)` divides `q - p`. -/
-theorem contDiffAt_iff_X_sub_C_pow_dvd_sub {f : ℝ → ℝ} {p q : ℝ[X]} {y : ℝ} {r : ℕ}
-    (hp : f =ᶠ[𝓝[<] y] fun z => p.eval z) (hq : f =ᶠ[𝓝[≥] y] fun z => q.eval z) :
+theorem Filter.EventuallyEq.contDiffAt_iff_X_sub_C_pow_dvd_sub {f : ℝ → ℝ} {p q : ℝ[X]} {y : ℝ}
+    {r : ℕ} (hp : f =ᶠ[𝓝[<] y] fun z => p.eval z) (hq : f =ᶠ[𝓝[≥] y] fun z => q.eval z) :
     ContDiffAt ℝ r f y ↔ (X - C y) ^ (r + 1) ∣ q - p := by
   refine ⟨fun hf => hf.X_sub_C_pow_dvd_sub hp
     (hq.filter_mono (nhdsWithin_mono _ Ioi_subset_Ici_self)), fun ⟨g, hg⟩ => ?_⟩
@@ -113,7 +111,7 @@ theorem contDiffAt_iff_X_sub_C_pow_dvd_sub {f : ℝ → ℝ} {p q : ℝ[X]} {y :
     simpa only [coe_aeval_eq_eval] using p.contDiff_aeval (𝕜 := ℝ) r
   -- Near `y`, `f` is `p` plus a multiple of the truncated power `max (z - y) 0 ^ (r + 1)`.
   have h : ContDiff ℝ r fun z => p.eval z + max (z - y) 0 ^ (r + 1) * g.eval z :=
-    (hsmooth p).add (((contDiff_max_zero_pow r.lt_succ_self).comp
+    (hsmooth p).add (((TauCeti.contDiff_max_zero_pow r.lt_succ_self).comp
       (contDiff_id.sub contDiff_const)).mul (hsmooth g))
   refine h.contDiffAt.congr_of_eventuallyEq ?_
   rw [← nhdsLT_sup_nhdsGE, EventuallyEq, eventually_sup]
@@ -124,5 +122,3 @@ theorem contDiffAt_iff_X_sub_C_pow_dvd_sub {f : ℝ → ℝ} {p q : ℝ[X]} {y :
     have hgz := congrArg (eval z) hg
     simp only [eval_sub, eval_mul, eval_pow, eval_X, eval_C] at hgz
     rw [hz, max_eq_left (sub_nonneg.2 hzy), ← hgz, add_sub_cancel]
-
-end TauCeti

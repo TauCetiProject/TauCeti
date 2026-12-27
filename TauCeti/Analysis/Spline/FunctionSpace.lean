@@ -69,19 +69,11 @@ private noncomputable def pieceIndex {α : Type*} [Preorder α] {K : ℕ} (x : F
     (z : α) : Fin (K + 1) :=
   (Finset.univ.filter fun j : Fin (K + 1) => x j.castSucc ≤ z).sup id
 
-private theorem pieceIndex_eq_last {α : Type*} [Preorder α] {K : ℕ} {x : Fin (K + 2) → α}
-    {z : α} (hz : x (Fin.last K).castSucc ≤ z) : pieceIndex x z = Fin.last K := by
-  classical
-  exact (Fin.le_last _).antisymm
-    (Finset.le_sup (f := id) (Finset.mem_filter.2 ⟨Finset.mem_univ _, hz⟩))
-
-private theorem pieceIndex_eq {α : Type*} [Preorder α] {K : ℕ} {x : Fin (K + 2) → α}
-    (hx : Monotone x) {j : Fin (K + 1)} {z : α} (hz : z ∈ Ico (x j.castSucc) (x j.succ)) :
+private theorem pieceIndex_eq {α : Type*} [Preorder α] {K : ℕ} {x : Fin (K + 2) → α} {z : α}
+    {j : Fin (K + 1)} (hj : IsGreatest {i : Fin (K + 1) | x i.castSucc ≤ z} j) :
     pieceIndex x z = j := by
   classical
-  refine le_antisymm (Finset.sup_le fun i hi => ?_)
-    (Finset.le_sup (f := id) (Finset.mem_filter.2 ⟨Finset.mem_univ _, hz.1⟩))
-  exact Fin.castSucc_lt_succ_iff.1 (hx.reflect_lt ((Finset.mem_filter.1 hi).2.trans_lt hz.2))
+  exact Finset.isLUB_sup_id.unique (by simpa using hj.isLUB)
 
 variable {n K : ℕ} {mult : Fin K → ℕ}
 
@@ -89,27 +81,38 @@ section Semiring
 
 variable {R : Type*} [Semiring R]
 
-/-- The function on `[x 0, x (K + 1)]` with the polynomial pieces `s 0, …, s K`: for nondecreasing
-breakpoints its value at `z` is that of `s j` for `z ∈ [x j, x (j + 1))`
-(`TauCeti.splineEval_apply_of_mem_Ico`), and that of the last piece `s K` for `x K ≤ z`
+/-- The function on `[x 0, x (K + 1)]` with the polynomial pieces `s 0, …, s K`: its value at `z` is
+that of `s j` for the greatest `j ≤ K` with `x j ≤ z` (`TauCeti.splineEval_apply_of_isGreatest`).
+For nondecreasing breakpoints this is `s j` for `z ∈ [x j, x (j + 1))`
+(`TauCeti.splineEval_apply_of_mem_Ico`), and it is the last piece `s K` for `x K ≤ z`
 (`TauCeti.splineEval_apply_of_le`), in particular at the right end point `x (K + 1)`. -/
 noncomputable def splineEval [Preorder R] (x : Fin (K + 2) → R) :
     (Fin (K + 1) → R[X]) →ₗ[R] (Icc (x 0) (x (Fin.last (K + 1))) → R) :=
   LinearMap.pi fun z => Polynomial.leval (z : R) ∘ₗ LinearMap.proj (pieceIndex x z)
 
+/-- The function with the pieces `s` takes at `z` the value of `s j`, where `j` is the greatest
+index with `x j ≤ z`. Such an index exists for every `z` in `[x 0, x (K + 1)]`, so this determines
+the function for an arbitrary preorder, also at points not comparable with some breakpoints. -/
+theorem splineEval_apply_of_isGreatest [Preorder R] {x : Fin (K + 2) → R} (s : Fin (K + 1) → R[X])
+    {z : Icc (x 0) (x (Fin.last (K + 1)))} {j : Fin (K + 1)}
+    (hj : IsGreatest {i : Fin (K + 1) | x i.castSucc ≤ z} j) :
+    splineEval x s z = (s j).eval (z : R) := by
+  simp [splineEval, pieceIndex_eq hj]
+
 /-- On `[x j, x (j + 1))` the function with the pieces `s` is the polynomial function of `s j`. -/
 theorem splineEval_apply_of_mem_Ico [Preorder R] {x : Fin (K + 2) → R} (hx : Monotone x)
     (s : Fin (K + 1) → R[X]) {j : Fin (K + 1)}
     {z : Icc (x 0) (x (Fin.last (K + 1)))} (hz : (z : R) ∈ Ico (x j.castSucc) (x j.succ)) :
-    splineEval x s z = (s j).eval (z : R) := by
-  simp [splineEval, pieceIndex_eq hx hz]
+    splineEval x s z = (s j).eval (z : R) :=
+  splineEval_apply_of_isGreatest s
+    ⟨hz.1, fun _ hi => Fin.castSucc_lt_succ_iff.1 (hx.reflect_lt (hi.trans_lt hz.2))⟩
 
 /-- On `[x K, x (K + 1)]`, including the right end point, the function with the pieces `s` is the
 polynomial function of the last piece. -/
 theorem splineEval_apply_of_le [Preorder R] {x : Fin (K + 2) → R} (s : Fin (K + 1) → R[X])
     {z : Icc (x 0) (x (Fin.last (K + 1)))} (hz : x (Fin.last K).castSucc ≤ z) :
-    splineEval x s z = (s (Fin.last K)).eval (z : R) := by
-  simp [splineEval, pieceIndex_eq_last hz]
+    splineEval x s z = (s (Fin.last K)).eval (z : R) :=
+  splineEval_apply_of_isGreatest s ⟨hz, fun i _ => Fin.le_last i⟩
 
 /-- A function on `[x 0, x (K + 1)]` has the polynomial pieces `s` if and only if it is given by
 `s j` on `[x j, x (j + 1))` for every `j` and by the last piece at the right end point. -/
@@ -208,7 +211,7 @@ theorem domRestrict_mem_splineFunctionSpace_iff {x : Fin (K + 2) → ℝ} (hx : 
       (hi : mult i ≤ n) : ContDiffAt ℝ (n - mult i : ℕ) f (x i.succ.castSucc) ↔
         (X - C (x i.succ.castSucc)) ^ (n + 1 - mult i) ∣ s i.succ - s i.castSucc := by
     rw [Nat.sub_add_comm hi]
-    refine contDiffAt_iff_X_sub_C_pow_dvd_sub ?_ ?_
+    refine Filter.EventuallyEq.contDiffAt_iff_X_sub_C_pow_dvd_sub ?_ ?_
     · filter_upwards [Ioo_mem_nhdsLT (hx (Fin.castSucc_lt_castSucc_iff.2
         (Fin.castSucc_lt_succ (i := i))))] with z hz
       exact hs i.castSucc ⟨hz.1.le, by rw [Fin.succ_castSucc]; exact hz.2⟩

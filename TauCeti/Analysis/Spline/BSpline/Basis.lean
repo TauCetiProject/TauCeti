@@ -21,20 +21,18 @@ Let `t` be an extended partition for the breakpoints `x 0 < x 1 < ⋯ < x (K + 1
 and the interior multiplicities `mult i ≤ n + 1`, and put `a = x 0`, `b = x (K + 1)` and
 `N = n + 1 + ∑ i, mult i`. The theorem of Curry and Schoenberg (`TauCeti.curry_schoenberg`) says
 that the polynomial pieces of the B-splines `N_{0,n}, …, N_{N-1,n}` form a basis of the spline
-space. This file states it for functions on the closed interval `[a, b]`: the B-splines restricted
-to `[a, b]` form a basis of the spline functions of `TauCeti.splineFunctionSpace`, are nonnegative,
-and sum to `1`.
+space. This file states it for functions on the closed interval `[a, b]`: the functions equal to the
+B-splines on `[a, b)`, and at `b` to their limits from the left, form a basis of the spline
+functions of `TauCeti.splineFunctionSpace`, are nonnegative, and sum to `1`.
 
-The B-splines are continuous from the right, so the right end point `b` needs care. The `n + 1`
-right boundary knots are `t N, …, t (N + n)`, and all of them are at least `b`.
+The B-splines are continuous from the right, so their own values at `b` can differ from these
+limits. The `n + 1` right boundary knots are `t N, …, t (N + n)`, and all of them are at least `b`.
 
 * If the last one exceeds `b`, the basis functions are the restrictions of the B-splines to
   `[a, b]`.
 * If all of them equal `b`, every B-spline `N_{j,n}`, `j < N`, vanishes at `b`. The basis functions
   are then the restrictions of the B-splines, except that the last one takes at `b` its limit from
   the left, which is `1`.
-
-In both cases the value of a basis function at `b` is the limit from the left of its B-spline.
 
 ## Main definitions
 
