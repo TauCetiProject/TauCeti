@@ -7,7 +7,6 @@ module
 
 public import TauCeti.NumberTheory.Modular.Abelianization
 public import TauCeti.NumberTheory.ModularForms.DedekindEta.Power
-import TauCeti.NumberTheory.ModularForms.DedekindEta.Basic
 
 /-!
 # The characters of `SL(2, ℤ)`
