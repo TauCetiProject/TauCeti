@@ -38,7 +38,7 @@ local notation "S" => GeneralLinearGroup.scalar (Fin 2) (R := ℂ)
 /-- The crossed cocycle for the Hamilton inner form, with scalar restriction and
 the signed Weyl representative at the quaternionic generator. -/
 def quaternionCocycle : CrossedCocycle ((β).comp (toGalois : WeilGroupReal →* Gal(ℂ/ℝ))) :=
-  crossedCocycleOfJ β S J
+  MonoidHom.crossedCocycleOfJ β S J
     (by
       rw [glMapMulAut_conjAe_apply, map_transvectionWeylElement,
         transvectionWeylElement_fin_two_mul_self, GeneralLinearGroup.scalar_neg, map_one])
@@ -48,19 +48,19 @@ def quaternionCocycle : CrossedCocycle ((β).comp (toGalois : WeilGroupReal →*
         GeneralLinearGroup.scalar_commute, hz]
 
 @[simp]
-theorem quaternionCocycle_includeComplex (z : ℂˣ) :
+theorem _root_.Units.quaternionCocycle_includeComplex (z : ℂˣ) :
     quaternionCocycle (includeComplex z) = S z := by
-  exact crossedCocycleOfJ_includeComplex ..
+  exact MonoidHom.crossedCocycleOfJ_includeComplex ..
 
 @[simp]
 theorem quaternionCocycle_j : quaternionCocycle j = J := by
-  exact crossedCocycleOfJ_j ..
+  exact MonoidHom.crossedCocycleOfJ_j ..
 
 /-- Changing basis preserves the scalar restriction of the quaternionic cocycle. -/
 theorem _root_.Matrix.GeneralLinearGroup.smul_quaternionCocycle_includeComplex
     (P : GL (Fin 2) ℂ) (z : ℂˣ) :
     (P • quaternionCocycle) (includeComplex z) = S z := by
-  rw [CrossedCocycle.smul_apply, mul_inv_eq_iff_eq_mul, quaternionCocycle_includeComplex]
+  rw [CrossedCocycle.smul_apply, mul_inv_eq_iff_eq_mul, Units.quaternionCocycle_includeComplex]
   simpa using (GeneralLinearGroup.scalar_commute z P).symm
 
 /-- A change of basis from the quaternionic cocycle amounts to one matrix
@@ -106,7 +106,7 @@ theorem stabilizer_quaternionCocycle :
   rw [Quaternion.range_units_map_toComplexMatrix_eq_stabilizer]
   ext P
   rw [MulAction.mem_stabilizer_iff, eq_comm,
-    eq_smul_quaternionCocycle_iff quaternionCocycle_includeComplex, quaternionCocycle_j,
+    eq_smul_quaternionCocycle_iff Units.quaternionCocycle_includeComplex, quaternionCocycle_j,
     glMapMulAut_conjAe_apply, MonoidHom.mem_stabilizer_twistedConjAction_iff, mul_inv_eq_iff_eq_mul]
   exact eq_comm
 

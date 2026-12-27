@@ -123,7 +123,8 @@ variable (ν : ℂ ⊗[ℝ] H →ₐc[ℂ] LaurentPolynomial ℂ) (J : GaloisPoi
 /-- The algebraic 1-cocycle `(ν, x)` of `W_ℝ` with `x(j) = J`, for a cocharacter `ν` of `G_ℂ` and a
 point `J ∈ G(ℂ)` with `J σ(J) = ν(-1)` and `J σ(ν) J⁻¹ = ν`. -/
 noncomputable def algebraicCocycleOfJ : AlgebraicCocycle extension H :=
-  let c := crossedCocycleOfJ (MulDistribMulAction.toMulAut Gal(ℂ/ℝ) (GaloisPoints ℝ H ℂ))
+  let c := MonoidHom.crossedCocycleOfJ
+    (MulDistribMulAction.toMulAut Gal(ℂ/ℝ) (GaloisPoints ℝ H ℂ))
     (ofCocharacter ν) J hJ fun z ↦ by
       have hz : Complex.conjAe • z = star z := Units.ext (by simp)
       rw [← hz]
@@ -132,7 +133,7 @@ noncomputable def algebraicCocycleOfJ : AlgebraicCocycle extension H :=
     (c.map (MonoidHom.id _) fun w x ↦ by simp [extension_rightHom])
     fun z ↦ by
       rw [extension_inl, CrossedCocycle.map_apply, MonoidHom.id_apply]
-      exact crossedCocycleOfJ_includeComplex ..
+      exact MonoidHom.crossedCocycleOfJ_includeComplex ..
 
 @[simp]
 theorem newtonPoint_algebraicCocycleOfJ : (algebraicCocycleOfJ ν J hJ hν).newtonPoint = ν :=
@@ -143,7 +144,7 @@ theorem algebraicCocycleOfJ_apply_j :
     (algebraicCocycleOfJ ν J hJ hν).toCrossedCocycle j = J := by
   rw [algebraicCocycleOfJ, AlgebraicCocycle.toCrossedCocycle_ofCrossedCocycle]
   rw [CrossedCocycle.map_apply, MonoidHom.id_apply]
-  exact crossedCocycleOfJ_j ..
+  exact MonoidHom.crossedCocycleOfJ_j ..
 
 end OfJ
 

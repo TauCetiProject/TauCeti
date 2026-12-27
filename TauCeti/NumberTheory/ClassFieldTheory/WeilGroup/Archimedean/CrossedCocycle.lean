@@ -36,7 +36,7 @@ variable (β : Gal(ℂ/ℝ) →* MulAut H) (f : ℂˣ →* H) (J : H)
 
 /-- Extend a homomorphism on the complex subgroup by assigning `J` to `j`, using the
 square and conjugation relations in the semidirect product. -/
-noncomputable def crossedCocycleOfJ :
+noncomputable def _root_.MonoidHom.crossedCocycleOfJ :
     CrossedCocycle (β.comp (toGalois : WeilGroupReal →* Gal(ℂ/ℝ))) :=
   .ofSemidirectHom
     (lift (SemidirectProduct.inl.comp f) ⟨J, Complex.conjAe⟩
@@ -56,13 +56,14 @@ noncomputable def crossedCocycleOfJ :
     (hom_ext (by ext; simp) (by simp))
 
 @[simp]
-theorem crossedCocycleOfJ_includeComplex (z : ℂˣ) :
-    crossedCocycleOfJ β f J hJ hf (includeComplex z) = f z := by
-  simp [crossedCocycleOfJ]
+theorem _root_.MonoidHom.crossedCocycleOfJ_includeComplex (z : ℂˣ) :
+    MonoidHom.crossedCocycleOfJ β f J hJ hf (includeComplex z) = f z := by
+  simp [MonoidHom.crossedCocycleOfJ]
 
 @[simp]
-theorem crossedCocycleOfJ_j : crossedCocycleOfJ β f J hJ hf j = J := by
-  simp [crossedCocycleOfJ]
+theorem _root_.MonoidHom.crossedCocycleOfJ_j :
+    MonoidHom.crossedCocycleOfJ β f J hJ hf j = J := by
+  simp [MonoidHom.crossedCocycleOfJ]
 
 variable {β} (c : CrossedCocycle (β.comp (toGalois : WeilGroupReal →* Gal(ℂ/ℝ))))
 
@@ -78,12 +79,15 @@ theorem crossedCocycle_j_mul_conj_includeComplex (z : ℂˣ) :
   simpa using c.action_apply_inv_mul_mul j (includeComplex (star z))
 
 /-- Reconstruct a cocycle from its complex restriction and its value at the lift. -/
-theorem crossedCocycleOfJ_apply_j (hc : ∀ z, c (includeComplex z) = f z) :
-    crossedCocycleOfJ β f (c j) ((crossedCocycle_j_mul_conj c).trans (hc _))
+theorem _root_.MonoidHom.crossedCocycleOfJ_apply_j
+    (f : ℂˣ →* H) {β : Gal(ℂ/ℝ) →* MulAut H}
+    (c : CrossedCocycle (β.comp (toGalois : WeilGroupReal →* Gal(ℂ/ℝ))))
+    (hc : ∀ z, c (includeComplex z) = f z) :
+    MonoidHom.crossedCocycleOfJ β f (c j) ((crossedCocycle_j_mul_conj c).trans (hc _))
       (fun z ↦ by simpa only [hc] using crossedCocycle_j_mul_conj_includeComplex c z) = c := by
   apply crossedCocycle_ext
   · intro z
-    rw [crossedCocycleOfJ_includeComplex, hc]
-  · rw [crossedCocycleOfJ_j]
+    rw [MonoidHom.crossedCocycleOfJ_includeComplex, hc]
+  · rw [MonoidHom.crossedCocycleOfJ_j]
 
 end TauCeti.ClassFieldTheory.WeilGroupReal
