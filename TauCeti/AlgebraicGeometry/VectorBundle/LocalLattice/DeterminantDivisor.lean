@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Module.Lattice.LengthIndex
 public import TauCeti.AlgebraicGeometry.VectorBundle.LocalLattice.Basic
 public import TauCeti.AlgebraicGeometry.WeilDivisor.Scheme.Principal
+import TauCeti.AlgebraicGeometry.Modules.Stalk.Exact
 import TauCeti.AlgebraicGeometry.VectorBundle.LocalLattice.RegularLocus
 import TauCeti.AlgebraicGeometry.OrderOfVanishing.LengthIndex
 
@@ -86,6 +87,34 @@ theorem coeff_determinantDivisor_eq_length (p : CodimensionOnePoint X)
         (modifiedLattice g.symm p).comap (F.localLattice p).subtype)).toNat := by
   rw [coeff_determinantDivisor, Submodule.lengthIndex_of_le
     ((modifiedLattice_symm_le_iff g p).mpr hp)]
+
+/-- If a generic isomorphism extends to a map of bundles, its coefficient is the length of
+the stalk of the cokernel. As for `coeff_determinantDivisor_eq_length`, infinite length
+contributes zero. -/
+theorem coeff_determinantDivisor_eq_length_stalk_cokernel (φ : E ⟶ F)
+    (hg : g.hom = (genericFiber X).map φ) (p : CodimensionOnePoint X) :
+    WeilDivisor.coeff (determinantDivisor g) p =
+      (Module.length (X.presheaf.stalk (p : X))
+        ((Limits.cokernel φ.hom).presheaf.stalk p)).toNat := by
+  let e := X.stalkSubringEquiv p
+  have := RingHomInvPair.of_ringEquiv e
+  have := RingHomInvPair.of_ringEquiv_symm e
+  let f := LinearEquiv.ofInjective _ (F.stalkToGenericFiber_injective p)
+  rw [coeff_determinantDivisor_eq_length g p (by
+        rw [hg]
+        exact fun _ hv ↦ genericFiber_map_mem_localLattice φ p hv),
+      ← (φ.hom.cokernelStalkLinearEquiv p).length_eq, localLattice_def]
+  apply congrArg (fun n : ENat ↦ (n.toNat : ℤ))
+  suffices h : (φ.hom.stalkₗ p).range.map f.toLinearMap =
+      (modifiedLattice g.symm p).comap (LinearMap.range (F.stalkToGenericFiber p)).subtype by
+    let q := Submodule.Quotient.equiv _ _ f h
+    exact (LinearMap.length_eq_of_bijective q.toLinearMap q.bijective).symm
+  rw [modifiedLattice_symm, hg, localLattice_def]
+  ext ⟨v, hv⟩
+  simp only [Submodule.mem_map, LinearMap.mem_range, Submodule.mem_comap,
+    Submodule.subtype_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.ofInjective_apply,
+    Subtype.ext_iff, LinearMap.restrictScalars_apply, f]
+  simp [stalkToGenericFiber_naturality]
 
 include hg in
 /-- If the generic map preserves lattices in codimension one, its divisor is effective. -/

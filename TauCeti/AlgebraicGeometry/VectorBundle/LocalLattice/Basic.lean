@@ -124,6 +124,21 @@ theorem stalkToGenericFiber_injective (E : FiniteLocallyFreeSheaf X) (x : X) :
   have hs : s = 0 := sectionsToGenericFiber_injective E U (hm.trans (map_zero _).symm)
   rw [hs, map_zero]
 
+/-- A map of bundles is a monomorphism of sheaves exactly when it is injective on the
+generic fiber. This works because each source stalk embeds in that fiber. -/
+theorem genericFiber_map_injective_iff {E F : FiniteLocallyFreeSheaf X} (φ : E ⟶ F) :
+    Function.Injective ((genericFiber X).map φ).hom.hom ↔ Mono φ.hom := by
+  refine ⟨fun hφ ↦ ?_, fun _ ↦ genericFiber_map_injective φ⟩
+  apply (SheafOfModules.mono_iff_forall_injective_stalkMapCommRing φ.hom).mpr
+  intro x
+  rw [← Scheme.Modules.Hom.stalkₗ_eq_stalkMapCommRing φ.hom x]
+  change Function.Injective (φ.hom.stalkₗ x)
+  intro v w h
+  apply E.stalkToGenericFiber_injective x
+  apply hφ
+  exact (stalkToGenericFiber_naturality φ x v).symm.trans
+    ((congrArg (F.stalkToGenericFiber x) h).trans (stalkToGenericFiber_naturality φ x w))
+
 /-- The image of `stalkToGenericFiber E x` spans the generic fiber over `k(X)`. -/
 theorem span_range_stalkToGenericFiber_eq_top (E : FiniteLocallyFreeSheaf X) (x : X) :
     Submodule.span X.functionField (Set.range (stalkToGenericFiber E x)) = ⊤ := by
