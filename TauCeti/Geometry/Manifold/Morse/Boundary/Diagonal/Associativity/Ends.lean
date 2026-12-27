@@ -68,12 +68,15 @@ are counted with signs: there the points of the closure which are records of tre
 In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 
 * `truncTreeRecords`, `brokenTreeRecords`, `endTreeRecords`: the sets of the records of the trees of
-  lengths in `[-T, T]`, of the broken trees, and of the ends of the truncated tree slice.
+  lengths in `[-T, T]`, of the broken trees (`mem_brokenTreeRecords_iff`), and of the ends of the
+  truncated tree slice.
 
 ## Main results
 
 In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 
+* `tendsto_treeRecord`: along trees whose records tend to a point, the components of the records
+  tend to those of the point.
 * `IsMorseSmaleTree.closure_truncTreeRecords_subset`: the limits of records of trees of bounded
   length are records of trees or of broken trees.
 * `IsMorseSmaleTree.eventually_forall_mem_endTreeRecords_exists_homeomorph_Ico` and
@@ -194,6 +197,68 @@ theorem endTreeRecords_def (p q r s : M) (T : ℝ) :
           treeRecord hX₀ hX₁ hX₂ hX₃ hY hY' c₀ c₁ c₂ c₃ ''
             (hX₀.morseTreeSlice hX₁ hX₂ hX₃ hY hY' p q r s ∩ {y | y.1 = -T})) :=
   (rfl)
+
+/-- **The records of broken trees.** A record of a broken tree is the record of a rigid tree and a
+point, on the level `c₀` or `cᵢ`, of a trajectory between critical points of consecutive indices: a
+trajectory of `X₀` from `p` to the root of the tree, or a trajectory of `Xᵢ` from the end of its
+`i`-th leaf to `q`, `r` or `s`. -/
+theorem mem_brokenTreeRecords_iff {p q r s : M} {u : M × (ℝ × M) × M × M × M} :
+    u ∈ brokenTreeRecords hX₀ hX₁ hX₂ hX₃ hY hY' c₀ c₁ c₂ c₃ p q r s ↔
+      (∃ a y x, manifoldMorseIndex 𝓘(ℝ, E) f₀ p = manifoldMorseIndex 𝓘(ℝ, E) f₀ a + 1 ∧
+        manifoldMorseIndex 𝓘(ℝ, E) f₀ a + 1 = manifoldMorseIndex 𝓘(ℝ, E) f₁ q +
+          manifoldMorseIndex 𝓘(ℝ, E) f₂ r + manifoldMorseIndex 𝓘(ℝ, E) f₃ s ∧
+        y ∈ hX₀.flow.unstableSet p ∩ hX₀.flow.stableSet a ∧ f₀ y = c₀ ∧
+        x ∈ hX₀.morseTreeSlice hX₁ hX₂ hX₃ hY hY' a q r s ∧
+        rootRecord hX₁ hX₂ hX₃ hY hY' c₁ c₂ c₃ (y, x) = u) ∨
+      (∃ b x y, manifoldMorseIndex 𝓘(ℝ, E) f₀ p + 1 = manifoldMorseIndex 𝓘(ℝ, E) f₁ b +
+          manifoldMorseIndex 𝓘(ℝ, E) f₂ r + manifoldMorseIndex 𝓘(ℝ, E) f₃ s ∧
+        manifoldMorseIndex 𝓘(ℝ, E) f₁ b = manifoldMorseIndex 𝓘(ℝ, E) f₁ q + 1 ∧
+        x ∈ hX₀.morseTreeSlice hX₁ hX₂ hX₃ hY hY' p b r s ∧
+        y ∈ hX₁.flow.unstableSet b ∩ hX₁.flow.stableSet q ∧ f₁ y = c₁ ∧
+        firstLeafRecord hX₀ hX₂ hX₃ hY hY' c₀ c₂ c₃ (x, y) = u) ∨
+      (∃ c x y, manifoldMorseIndex 𝓘(ℝ, E) f₀ p + 1 = manifoldMorseIndex 𝓘(ℝ, E) f₁ q +
+          manifoldMorseIndex 𝓘(ℝ, E) f₂ c + manifoldMorseIndex 𝓘(ℝ, E) f₃ s ∧
+        manifoldMorseIndex 𝓘(ℝ, E) f₂ c = manifoldMorseIndex 𝓘(ℝ, E) f₂ r + 1 ∧
+        x ∈ hX₀.morseTreeSlice hX₁ hX₂ hX₃ hY hY' p q c s ∧
+        y ∈ hX₂.flow.unstableSet c ∩ hX₂.flow.stableSet r ∧ f₂ y = c₂ ∧
+        secondLeafRecord hX₀ hX₁ hX₃ hY hY' c₀ c₁ c₃ (x, y) = u) ∨
+      ∃ d x y, manifoldMorseIndex 𝓘(ℝ, E) f₀ p + 1 = manifoldMorseIndex 𝓘(ℝ, E) f₁ q +
+          manifoldMorseIndex 𝓘(ℝ, E) f₂ r + manifoldMorseIndex 𝓘(ℝ, E) f₃ d ∧
+        manifoldMorseIndex 𝓘(ℝ, E) f₃ d = manifoldMorseIndex 𝓘(ℝ, E) f₃ s + 1 ∧
+        x ∈ hX₀.morseTreeSlice hX₁ hX₂ hX₃ hY hY' p q r d ∧
+        y ∈ hX₃.flow.unstableSet d ∩ hX₃.flow.stableSet s ∧ f₃ y = c₃ ∧
+        thirdLeafRecord hX₀ hX₁ hX₂ hY hY' c₀ c₁ c₂ (x, y) = u := by
+  constructor
+  · rintro (((⟨⟨y, x⟩, ⟨a, h⟩, hu⟩ | ⟨⟨x, y⟩, ⟨b, h⟩, hu⟩) | ⟨⟨x, y⟩, ⟨b, h⟩, hu⟩) |
+      ⟨⟨x, y⟩, ⟨b, h⟩, hu⟩) <;> grind
+  · rintro (⟨a, y, x, h⟩ | ⟨b, x, y, h⟩ | ⟨b, x, y, h⟩ | ⟨b, x, y, h⟩)
+    · exact .inl (.inl (.inl ⟨(y, x), ⟨a, by tauto⟩, by tauto⟩))
+    · exact .inl (.inl (.inr ⟨(x, y), ⟨b, by tauto⟩, by tauto⟩))
+    · exact .inl (.inr ⟨(x, y), ⟨b, by tauto⟩, by tauto⟩)
+    · exact .inr ⟨(x, y), ⟨b, by tauto⟩, by tauto⟩
+
+variable {hX₀ hX₁ hX₂ hX₃ hY hY' c₀ c₁ c₂ c₃}
+
+/-- The tree of a record of a tree of the truncated slice lies on the slice. -/
+theorem snd_fst_mem_morseTreeSlice_of_mem_truncTreeRecords {p q r s : M} {T : ℝ}
+    {u : M × (ℝ × M) × M × M × M}
+    (hu : u ∈ truncTreeRecords hX₀ hX₁ hX₂ hX₃ hY hY' c₀ c₁ c₂ c₃ p q r s T) :
+    u.2.1 ∈ hX₀.morseTreeSlice hX₁ hX₂ hX₃ hY hY' p q r s := by
+  obtain ⟨y, hy, rfl⟩ := hu
+  rw [treeRecord_apply]
+  exact hy.1
+
+/-- **The components of the records of trees converge.** If a component `π` of the records is
+continuous at `u`, and `ρ` reads it off from the trees, then `ρ` tends to `π u` along the trees
+whose records tend to `u`. -/
+theorem tendsto_treeRecord {p q r s : M} {T : ℝ} {N : Type*} [TopologicalSpace N]
+    {u : M × (ℝ × M) × M × M × M} {π : M × (ℝ × M) × M × M × M → N} (hπ : ContinuousAt π u)
+    {ρ : ℝ × M → N} (hρ : ∀ x, π (treeRecord hX₀ hX₁ hX₂ hX₃ hY hY' c₀ c₁ c₂ c₃ x) = ρ x) :
+    Tendsto (fun v : M × (ℝ × M) × M × M × M ↦ ρ v.2.1)
+      (𝓝[truncTreeRecords hX₀ hX₁ hX₂ hX₃ hY hY' c₀ c₁ c₂ c₃ p q r s T] u) (𝓝 (π u)) := by
+  refine hπ.continuousWithinAt.tendsto.congr' (eventually_nhdsWithin_of_forall ?_)
+  rintro _ ⟨y, -, rfl⟩
+  rw [hρ, treeRecord_apply]
 
 end Records
 
@@ -377,43 +442,6 @@ end BrokenCount
 
 section Endpoints
 
-variable (hX₀ hX₁ hX₂ hX₃ hY hY') in
-/-- The components of the records of trees are continuous where the vertices lie on the unstable
-and stable manifolds. -/
-private theorem continuousOn_components (hf₁ : IsMorse 𝓘(ℝ, E) f₁) (hf₂ : IsMorse 𝓘(ℝ, E) f₂)
-    (hf₃ : IsMorse 𝓘(ℝ, E) f₃) (hc₀ : c₀ < f₀ p) (hc₁ : f₁ q < c₁) (hc₂ : f₂ r < c₂)
-    (hc₃ : f₃ s < c₃) :
-    ContinuousOn (fun y : ℝ × M ↦ hX₀.upperLevelPoint c₀ y.2) {y | y.2 ∈ hX₀.flow.unstableSet p} ∧
-      ContinuousOn (fun y ↦ hX₁.lowerLevelPoint c₁ (morseTreeFirstLeafStart hY y))
-        {y | morseTreeFirstLeafStart hY y ∈ hX₁.flow.stableSet q} ∧
-      ContinuousOn (fun y ↦ hX₂.lowerLevelPoint c₂ (morseTreeSecondLeafStart hY hY' y))
-        {y | morseTreeSecondLeafStart hY hY' y ∈ hX₂.flow.stableSet r} ∧
-      ContinuousOn (fun y ↦ hX₃.lowerLevelPoint c₃ (morseTreeThirdLeafStart hY' y))
-        {y | morseTreeThirdLeafStart hY' y ∈ hX₃.flow.stableSet s} :=
-  ⟨(hX₀.continuousOn_upperLevelPoint hc₀).comp continuous_snd.continuousOn fun _ h ↦ h,
-    (hX₁.continuousOn_lowerLevelPoint hf₁ hc₁).comp
-      (continuous_morseTreeFirstLeafStart hY).continuousOn
-      fun _ h ↦ h,
-    (hX₂.continuousOn_lowerLevelPoint hf₂ hc₂).comp
-      (continuous_morseTreeSecondLeafStart hY hY').continuousOn fun _ h ↦ h,
-    (hX₃.continuousOn_lowerLevelPoint hf₃ hc₃).comp
-      (continuous_morseTreeThirdLeafStart hY').continuousOn
-      fun _ h ↦ h⟩
-
-variable (hX₀ hX₁ hX₂ hX₃ hY hY') in
-/-- The record of a tree depends continuously on the tree. -/
-private theorem continuousOn_treeRecord (hf₁ : IsMorse 𝓘(ℝ, E) f₁) (hf₂ : IsMorse 𝓘(ℝ, E) f₂)
-    (hf₃ : IsMorse 𝓘(ℝ, E) f₃) (hc₀ : c₀ < f₀ p) (hc₁ : f₁ q < c₁) (hc₂ : f₂ r < c₂)
-    (hc₃ : f₃ s < c₃) : ContinuousOn (treeRecord hX₀ hX₁ hX₂ hX₃ hY hY' c₀ c₁ c₂ c₃)
-      (hX₀.morseTreeSlice hX₁ hX₂ hX₃ hY hY' p q r s) := by
-  obtain ⟨hU, hL₁, hL₂, hL₃⟩ := continuousOn_components hX₀ hX₁ hX₂ hX₃ hY hY' hf₁ hf₂ hf₃
-    hc₀ hc₁ hc₂ hc₃
-  have hm (z : ℝ × M) (hz : z ∈ hX₀.morseTreeSlice hX₁ hX₂ hX₃ hY hY' p q r s) :=
-    mem_unstableSet_and_mem_stableSet_of_mem_morseTreeSlice hY hY' hz
-  exact ((hU.mono fun z hz ↦ (hm z hz).1).prodMk (continuousOn_id.prodMk
-    ((hL₁.mono fun z hz ↦ (hm z hz).2.1).prodMk ((hL₂.mono fun z hz ↦ (hm z hz).2.2.1).prodMk
-      (hL₃.mono fun z hz ↦ (hm z hz).2.2.2))))).congr fun _ _ ↦ treeRecord_apply ..
-
 /-- **Trees broken at the root are endpoints of the compactified truncated tree slice.** -/
 private theorem exists_homeomorph_Ico_of_mem_rootPairs (h : IsMorseSmaleTree hX₀ hX₁ hX₂ hX₃ hY hY')
     (h₀ : hX₀.IsMorseSmale) (hf₀ : IsMorse 𝓘(ℝ, E) f₀) (hf₁ : IsMorse 𝓘(ℝ, E) f₁)
@@ -434,7 +462,7 @@ private theorem exists_homeomorph_Ico_of_mem_rootPairs (h : IsMorseSmaleTree hX�
   obtain ⟨a, hpa, haqrs, ha₁, ha₁c, hx⟩ := hw
   dsimp only at ha₁ ha₁c hx hT
   obtain ⟨hxa, hxq, hxr, hxs⟩ := mem_unstableSet_and_mem_stableSet_of_mem_morseTreeSlice hY hY' hx
-  obtain ⟨-, hL₁, hL₂, hL₃⟩ := continuousOn_components hX₀ hX₁ hX₂ hX₃ hY hY' hf₁ hf₂ hf₃
+  obtain ⟨-, hL₁, hL₂, hL₃⟩ := continuousOn_treeRecord_components hX₀ hX₁ hX₂ hX₃ hY hY' hf₁ hf₂ hf₃
     hc₀ hc₁ hc₂ hc₃
   -- Near `x`, the root vertices lie below the level `c₀`, and the lengths in `(-T, T)`.
   have hxc : f₀ x.2 < c₀ := (Flow.le_of_mem_unstableSet_of_antitone hxa hcont₀.continuousAt
@@ -545,7 +573,7 @@ private theorem exists_homeomorph_Ico_of_mem_firstLeafPairs
             closure (truncTreeRecords hX₀ hX₁ hX₂ hX₃ hY hY' c₀ c₁ c₂ c₃ p q r s T)) = ⟨_, hb⟩ := by
   obtain ⟨x, a₁⟩ := w
   obtain ⟨b, hrig, hb, hx, ha₁, ha₁c⟩ := hw
-  obtain ⟨hU, -, hL₂, hL₃⟩ := continuousOn_components hX₀ hX₁ hX₂ hX₃ hY hY' hf₁ hf₂ hf₃
+  obtain ⟨hU, -, hL₂, hL₃⟩ := continuousOn_treeRecord_components hX₀ hX₁ hX₂ hX₃ hY hY' hf₁ hf₂ hf₃
     hc₀ hc₁ hc₂ hc₃
   -- The other vertices lie on `W^u(p)` and on the stable manifolds of the other leaves.
   set D : Set (ℝ × M) := {y | y.2 ∈ hX₀.flow.unstableSet p ∧
@@ -590,7 +618,7 @@ private theorem exists_homeomorph_Ico_of_mem_secondLeafPairs
             closure (truncTreeRecords hX₀ hX₁ hX₂ hX₃ hY hY' c₀ c₁ c₂ c₃ p q r s T)) = ⟨_, hb⟩ := by
   obtain ⟨x, a₁⟩ := w
   obtain ⟨b, hrig, hb, hx, ha₁, ha₁c⟩ := hw
-  obtain ⟨hU, hL₁, -, hL₃⟩ := continuousOn_components hX₀ hX₁ hX₂ hX₃ hY hY' hf₁ hf₂ hf₃
+  obtain ⟨hU, hL₁, -, hL₃⟩ := continuousOn_treeRecord_components hX₀ hX₁ hX₂ hX₃ hY hY' hf₁ hf₂ hf₃
     hc₀ hc₁ hc₂ hc₃
   -- The other vertices lie on `W^u(p)` and on the stable manifolds of the other leaves.
   set D : Set (ℝ × M) := {y | y.2 ∈ hX₀.flow.unstableSet p ∧
@@ -635,7 +663,7 @@ private theorem exists_homeomorph_Ico_of_mem_thirdLeafPairs
             closure (truncTreeRecords hX₀ hX₁ hX₂ hX₃ hY hY' c₀ c₁ c₂ c₃ p q r s T)) = ⟨_, hb⟩ := by
   obtain ⟨x, a₁⟩ := w
   obtain ⟨b, hrig, hb, hx, ha₁, ha₁c⟩ := hw
-  obtain ⟨hU, hL₁, hL₂, -⟩ := continuousOn_components hX₀ hX₁ hX₂ hX₃ hY hY' hf₁ hf₂ hf₃
+  obtain ⟨hU, hL₁, hL₂, -⟩ := continuousOn_treeRecord_components hX₀ hX₁ hX₂ hX₃ hY hY' hf₁ hf₂ hf₃
     hc₀ hc₁ hc₂ hc₃
   -- The other vertices lie on `W^u(p)` and on the stable manifolds of the other leaves.
   set D : Set (ℝ × M) := {y | y.2 ∈ hX₀.flow.unstableSet p ∧

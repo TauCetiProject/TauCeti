@@ -204,40 +204,24 @@ theorem tendsto_and_eventually_mul_lt_iff_of_rootBroken {a : M} {φa : MorseChar
           ((ε : ℝ) * σ (w n) < ε * σ y ↔ G (w n) (w n) < G (w n) y) ∧
             ((ε : ℝ) * σ y < ε * σ (w n) ↔ G (w n) y < G (w n) (w n)) := by
   obtain rfl := funext hσ
-  have hcont : Continuous f₀ := hX₀.mdifferentiable.continuous
   obtain ⟨hpa', hac⟩ := hX₀.ne_and_apply_lt_of_manifoldMorseIndex_eq_add_one hgap hpa hy₀
-  obtain ⟨hy₁, hy₁c⟩ := hX₀.mapsTo_levelPoint hpa' hac hcp hy₀
-  have hxa := (mem_unstableSet_and_mem_stableSet_of_mem_morseTreeSlice hY hY' hx₀).1
-  have hxc : f₀ x₀.2 < c := (Flow.le_of_mem_unstableSet_of_antitone hxa hcont.continuousAt
-    (hX₀.antitone_flow _)).trans_lt hac
-  have hw₂ : Tendsto (fun n ↦ (w n).2) l (𝓝 x₀.2) := (continuous_snd.tendsto x₀).comp hw
-  have hev : ∀ᶠ n in l, f₀ (w n).2 < c :=
-    ((hcont.tendsto _).comp hw₂).eventually (gt_mem_nhds hxc)
   -- The orbits of the root vertices, followed backwards, reach the level `c` near `y₀`.
-  have hy' := hy.congr' (hev.mono fun n hn ↦ by rw [hX₀.upperLevelPoint_of_lt hn, levelPoint_def])
-  have hσ : Tendsto (fun n ↦ Flow.levelCrossingTime hX₀.flow f₀ c (w n).2) l atBot :=
-    tendsto_neg_atTop_iff.1 (hX₀.tendsto_atTop_of_tendsto_flow_of_mem_stableSet hy₁.2 hxa
-      (by rw [hy₁c]; exact hxc) hy' (by simpa only [Flow.map_neg_apply_map] using hw₂))
+  obtain ⟨hσ, hy', hev⟩ := hX₀.tendsto_levelCrossingTime_atBot_of_tendsto_upperLevelPoint hpa' hac
+    hcp (mem_unstableSet_and_mem_stableSet_of_mem_morseTreeSlice hY hY' hx₀).1 hy₀
+    ((continuous_snd.tendsto x₀).comp hw) hy
   refine ⟨hσ, ?_⟩
   have ht := h.fst_ne_zero_of_mem_morseTreeSlice hf₀ hind.le hx₀
   have hdir := eventually_basis_orientation_eq_morseTreeSliceOrientation_iff_of_rootBroken hφp hφa
-    hφq hφr hφs h₀ h hf₀ hpa hind hy₁ hx₀ o₀ oa o₁ o₂ o₃ hw hwl (tendsto_neg_atBot_atTop.comp hσ)
-    (by simpa only [comp_apply, neg_neg] using hy')
+    hφq hφr hφs h₀ h hf₀ hpa hind (hX₀.mapsTo_levelPoint hpa' hac hcp hy₀).1 hx₀ o₀ oa o₁ o₂ o₃ hw
+    hwl (tendsto_neg_atBot_atTop.comp hσ) (by simpa only [comp_apply, neg_neg] using hy')
   rw [levelPoint_def, trajectorySign_flow hφp hφa h₀ hf₀ hy₀] at hdir
   filter_upwards [hev, hwl, hdir, hw.eventually ((isOpen_ne_fun continuous_fst
     continuous_const).mem_nhds ht)] with n hnc hnS hnd hnt
-  -- Near `wₙ`, the root vertices of the trees lie on `W^u(p)` below the level `c`.
-  have hnear : ∀ᶠ y in 𝓝[hX₀.morseTreeSlice hX₁ hX₂ hX₃ hY hY' p q r s] (w n),
-      y.2 ∈ hX₀.flow.unstableSet p ∧ f₀ y.2 < c := by
-    filter_upwards [self_mem_nhdsWithin, nhdsWithin_le_nhds
-      (((hcont.comp continuous_snd).tendsto (w n)).eventually (gt_mem_nhds hnc))] with y hy hyc
-    exact ⟨(mem_unstableSet_and_mem_stableSet_of_mem_morseTreeSlice hY hY' hy).1, hyc⟩
-  refine ⟨(hX₀.continuousOn_levelCrossingTime_unstableSet hcp hgap _
-      ⟨(hnear.self_of_nhdsWithin hnS).1, hnc.trans hcp⟩).tendsto.comp (tendsto_nhdsWithin_iff.2
-        ⟨continuous_snd.continuousWithinAt, hnear.mono fun y hy ↦ ⟨hy.1, hy.2.trans hcp⟩⟩),
-    eventually_mul_levelCrossingTime_lt_iff hG hnS hnt hX₀ mdifferentiableAt_snd ?_
-      (hnear.mono fun y hy ↦
-        hX₀.strictAnti_flow_and_exists_flow_eq_of_mem_unstableSet hy.1 hcp hy.2) fun hC e ↦ ?_⟩
+  obtain ⟨hκ, hex⟩ := hX₀.continuousWithinAt_levelCrossingTime_and_eventually_of_mapsTo_unstableSet
+    hcp hgap continuous_snd.continuousWithinAt
+    (fun y hy ↦ (mem_unstableSet_and_mem_stableSet_of_mem_morseTreeSlice hY hY' hy).1) hnS hnc
+  refine ⟨hκ, eventually_mul_levelCrossingTime_lt_iff hG hnS hnt hX₀ mdifferentiableAt_snd ?_ hex
+    fun hC e ↦ ?_⟩
   · rw [hε]
     exact Int.isUnit_iff.1 ((Int.isUnit_iff.2 (trajectorySign_eq_one_or_eq_neg_one hφp hφa h₀ hf₀
       hy₀)).mul (Int.isUnit_iff.2 (h.morseTreeSign_eq_one_or_eq_neg_one hφa hφq hφr hφs hf₀

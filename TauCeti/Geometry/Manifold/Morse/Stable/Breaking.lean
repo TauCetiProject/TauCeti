@@ -63,7 +63,9 @@ ambient space.
 * `IsAdaptedPseudoGradient.tendsto_atTop_of_tendsto_flow_of_mem_stableSet`: the times taking points
   near `W^s(x)` to points near `W^u(x)` below them tend to `+∞`.
 * `IsAdaptedPseudoGradient.tendsto_levelCrossingTime_atTop_of_tendsto_lowerLevelPoint`: so do the
-  times at which points near a trajectory broken at a critical point cross a level below it.
+  times at which points near a trajectory broken at a critical point cross a level below it, while
+  those at which they cross a level above it tend to `-∞`
+  (`IsAdaptedPseudoGradient.tendsto_levelCrossingTime_atBot_of_tendsto_upperLevelPoint`).
 * `IsAdaptedPseudoGradient.exists_mem_closure_inter_unstableSet_of_mem_closure_inter_stableSet`
   and its time reversal: limits of trajectories break at a critical point.
 * `reflTransGen_of_mem_closure_unstableSet` and its time reversal
@@ -249,6 +251,29 @@ theorem tendsto_levelCrossingTime_atTop_of_tendsto_lowerLevelPoint {b r : M} (hb
   have hz' := hz.congr' (hev.mono fun n hn ↦ by rw [hX.lowerLevelPoint_of_lt hn, levelPoint_def])
   exact ⟨hX.tendsto_atTop_of_tendsto_flow_of_mem_stableSet hy₀ hz₁.1 (hz₁c.trans_lt hlt) hy hz',
     hz', hev⟩
+
+/-- **Crossing times near a broken trajectory diverge**, before the critical point. Let `yₙ` tend to
+a point `y₀` of `W^u(a)`, and let the upper level points of `yₙ` on a level `c` between `f a` and
+`f p` tend to the level point of a point `z₀` of a trajectory from `p ≠ a` to `a`. Then the orbits
+of `yₙ`, eventually starting below `c`, cross it at times tending to `-∞` and at points tending to
+the level point of `z₀`. -/
+theorem tendsto_levelCrossingTime_atBot_of_tendsto_upperLevelPoint {p a : M} (hpa : p ≠ a) {c : ℝ}
+    (hac : f a < c) (hcp : c < f p) {y₀ : M} (hy₀ : y₀ ∈ hX.flow.unstableSet a) {z₀ : M}
+    (hz₀ : z₀ ∈ hX.flow.unstableSet p ∩ hX.flow.stableSet a) {ι : Type*} {l : Filter ι}
+    {y : ι → M} (hy : Tendsto y l (𝓝 y₀))
+    (hz : Tendsto (fun n ↦ hX.upperLevelPoint c (y n)) l (𝓝 (hX.levelPoint c z₀))) :
+    Tendsto (fun n ↦ Flow.levelCrossingTime hX.flow f c (y n)) l atBot ∧
+      Tendsto (fun n ↦ hX.flow (Flow.levelCrossingTime hX.flow f c (y n)) (y n)) l
+        (𝓝 (hX.levelPoint c z₀)) ∧ ∀ᶠ n in l, f (y n) < c := by
+  have hcont : Continuous f := hX.mdifferentiable.continuous
+  obtain ⟨hz₁, hz₁c⟩ := hX.mapsTo_levelPoint hpa hac hcp hz₀
+  have hlt : f y₀ < c := (Flow.le_of_mem_unstableSet_of_antitone hy₀ hcont.continuousAt
+    (hX.antitone_flow _)).trans_lt hac
+  have hev : ∀ᶠ n in l, f (y n) < c := ((hcont.tendsto _).comp hy).eventually (gt_mem_nhds hlt)
+  have hz' := hz.congr' (hev.mono fun n hn ↦ by rw [hX.upperLevelPoint_of_lt hn, levelPoint_def])
+  -- The opposite times take the level points back to `yₙ`.
+  exact ⟨tendsto_neg_atTop_iff.1 (hX.tendsto_atTop_of_tendsto_flow_of_mem_stableSet hz₁.2 hy₀
+    (hlt.trans_eq hz₁c.symm) hz' (by simpa only [Flow.map_neg_apply_map] using hy)), hz', hev⟩
 
 /-- **Limits of trajectories break at a critical point.** Let `x` be a critical point of the Morse
 function `f`, and `S` a set invariant under the flow and disjoint from the stable manifold `W^s(x)`.

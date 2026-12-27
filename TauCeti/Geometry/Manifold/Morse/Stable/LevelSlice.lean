@@ -124,10 +124,11 @@ vector space.
   themselves away from the critical point
   (`TauCeti.IsAdaptedPseudoGradient.continuousOn_levelCrossingTime_unstableSet`,
   `TauCeti.IsAdaptedPseudoGradient.continuousOn_levelCrossingTime_stableSet`), and so do the
-  crossing times along maps into a stable manifold (see
-  `IsAdaptedPseudoGradient.continuousWithinAt_levelCrossingTime_and_eventually_of_mapsTo_stableSet`
-  in the namespace `TauCeti`). Upper level points along points tending to a regular point on the
-  level tend to that point
+  crossing times along maps into an unstable or a stable manifold (see
+  `continuousWithinAt_levelCrossingTime_and_eventually_of_mapsTo_unstableSet` and
+  `continuousWithinAt_levelCrossingTime_and_eventually_of_mapsTo_stableSet`
+  in the namespace `TauCeti.IsAdaptedPseudoGradient`). Upper level points along points tending to a
+  regular point on the level tend to that point
   (`TauCeti.IsAdaptedPseudoGradient.tendsto_upperLevelPoint_of_apply_eq`), and along points whose
   orbits pass near a trajectory crossing the level they tend to its crossing
   (`TauCeti.IsAdaptedPseudoGradient.tendsto_upperLevelPoint_of_tendsto_flow`). They are exchanged by
@@ -1245,6 +1246,26 @@ theorem continuousOn_levelCrossingTime_stableSet {r : M} {c : ℝ} (hrc : f r < 
     exact (hX.existsUnique_flow_eq_of_mem_unstableSet_inter_stableSet hxb hrc
       (hgap b (mem_criticalPoints_iff_mfderiv_eq_zero.2
         (hX.mfderiv_eq_zero_of_mem_unstableSet hxb.1)) (hI.1.trans hI.2))).exists
+
+/-- **Crossing times along a map into an unstable manifold.** Let `V` send a set `S` into `W^u(p)`,
+and `c < f p` a level above all lower critical values. At a point `x` of `S` with `V x` below `c`
+at which `V` is continuous within `S`, the crossing time of `c` from `V` is continuous along `S`,
+and near `x` in `S` the orbits from `V` cross `c` with `f` strictly decreasing along them. -/
+theorem continuousWithinAt_levelCrossingTime_and_eventually_of_mapsTo_unstableSet {p : M} {c : ℝ}
+    (hcp : c < f p) (hgap : ∀ x ∈ criticalPoints 𝓘(ℝ, E) f, f x < f p → f x < c) {W : Type*}
+    [TopologicalSpace W] {V : W → M} {S : Set W} {x : W} (hV : ContinuousWithinAt V S x)
+    (hS : MapsTo V S (hX.flow.unstableSet p)) (hx : x ∈ S) (hxc : f (V x) < c) :
+    ContinuousWithinAt (fun y ↦ Flow.levelCrossingTime hX.flow f c (V y)) S x ∧
+      ∀ᶠ y in 𝓝[S] x, (StrictAnti fun t ↦ f (hX.flow t (V y))) ∧ ∃ t, f (hX.flow t (V y)) = c := by
+  have hev : ∀ᶠ y in 𝓝[S] x, V y ∈ hX.flow.unstableSet p ∧ f (V y) < c := by
+    filter_upwards [self_mem_nhdsWithin,
+      (hX.mdifferentiable.continuous.continuousAt.comp_continuousWithinAt hV).eventually
+        (gt_mem_nhds hxc)] with y hy hyc
+    exact ⟨hS hy, hyc⟩
+  exact ⟨(hX.continuousOn_levelCrossingTime_unstableSet hcp hgap _
+      ⟨hS hx, hxc.trans hcp⟩).tendsto.comp (tendsto_nhdsWithin_iff.2
+        ⟨hV, hev.mono fun y hy ↦ ⟨hy.1, hy.2.trans hcp⟩⟩),
+    hev.mono fun y hy ↦ hX.strictAnti_flow_and_exists_flow_eq_of_mem_unstableSet hy.1 hcp hy.2⟩
 
 /-- **Crossing times along a map into a stable manifold.** Let `V` send a set `S` into `W^s(r)`,
 and `c > f r` a level below all higher critical values. At a point `x` of `S` with `V x` above `c`
