@@ -34,8 +34,8 @@ diffuse intensity, this sum has mean zero under `poissonConfigLaw Λ W` and char
 
 ## References
 
-* Yu. A. Kutoyants, *Statistical Inference for Spatial Poisson Processes*, Lecture Notes in
-  Statistics 134, Springer, 1998, Theorem 1.2 and the Lindeberg condition (1.21), p. 26.
+* G. Last and M. Penrose, *Lectures on the Poisson Process*, Cambridge University Press, 2018,
+  Theorem 3.9, for the Laplace functional underlying the characteristic function formula.
 -/
 
 public section
@@ -82,7 +82,8 @@ theorem poissonIntegral_add {Λ : Measure S} {W : Set S} {f g : S → E} (hf : I
   abel
 
 /-- The Poisson integral commutes with scalar multiplication of the function. -/
-theorem poissonIntegral_smul {𝕜 : Type*} [NontriviallyNormedField 𝕜] [NormedSpace 𝕜 E]
+@[simp]
+theorem poissonIntegral_smul {𝕜 : Type*} [NormedDivisionRing 𝕜] [Module 𝕜 E] [NormSMulClass 𝕜 E]
     [SMulCommClass ℝ 𝕜 E] (Λ : Measure S) (W : Set S) (c : 𝕜) (g : S → E) (x : Finset S) :
     poissonIntegral Λ W (c • g) x = c • poissonIntegral Λ W g x := by
   simp only [poissonIntegral_def, Pi.smul_apply, integral_smul, smul_sub, smul_sum]
@@ -139,9 +140,8 @@ theorem _root_.ContinuousLinearMap.map_poissonIntegral [CompleteSpace E] {F : Ty
   simp only [poissonIntegral_def, map_sub, map_sum, Function.comp_apply,
     L.integral_comp_comm hg]
 
-/-- **Mean zero.** On a window where the intensity is diffuse the Poisson integral has mean zero:
-Campbell's formula gives `∫_W g dΛ` for the mean of the sum. On a window of infinite mass the
-Poisson law is zero. -/
+/-- **Mean zero.** On a window where the intensity is diffuse, the Poisson integral has mean
+zero for every `g`, even when the window has infinite mass. -/
 @[simp]
 theorem integral_poissonIntegral [MeasurableEq S] {Λ : Measure S} {W : Set S}
     [NullSingletonClass (Λ.restrict W)] (g : S → E) :
@@ -153,6 +153,7 @@ theorem integral_poissonIntegral [MeasurableEq S] {Λ : Measure S} {W : Set S}
   by_cases hE : CompleteSpace E
   swap
   · exact integral_of_not_completeSpace hE
+  -- Campbell’s formula gives the window integral of g as the mean of the sum.
   by_cases hg : IntegrableOn g W Λ
   · rw [integral_sub ((integrable_sum_poissonConfigLaw_iff hW).2 hg) (integrable_const _)]
     simp [integral_sum_poissonConfigLaw hW]
@@ -205,13 +206,15 @@ private theorem poissonIntegral_secondMoment [InnerProductSpace ℝ E] [Complete
   rw [integral_sub hds hm, integral_add hd hs, he]
   simp [integral_inner hp, integral_sum_poissonConfigLaw hW]
 
-/-- The centred Poisson integral is an isometry in second moment for Hilbert-valued functions. -/
+/-- For a Hilbert-valued function `g` square integrable on a window of finite diffuse intensity,
+the second moment `∫ ‖poissonIntegral Λ W g x‖² d(poissonConfigLaw Λ W)` equals `∫_W ‖g‖² dΛ`. -/
 theorem integral_norm_poissonIntegral_sq [InnerProductSpace ℝ E] [CompleteSpace E]
     (hW : Λ W ≠ ∞) (hg : MemLp g 2 (Λ.restrict W)) :
     (∫ x, ‖poissonIntegral Λ W g x‖ ^ 2 ∂poissonConfigLaw Λ W) = ∫ u in W, ‖g u‖ ^ 2 ∂Λ :=
   (poissonIntegral_secondMoment hW hg).2
 
-/-- A square-integrable function on the window has a square-integrable Poisson integral. -/
+/-- On a window where the intensity is diffuse, a square-integrable function has a
+square-integrable Poisson integral. -/
 theorem _root_.MeasureTheory.MemLp.poissonIntegral [NormedSpace ℝ E]
     (hg : MemLp g 2 (Λ.restrict W)) :
     MemLp (poissonIntegral Λ W g) 2 (poissonConfigLaw Λ W) := by

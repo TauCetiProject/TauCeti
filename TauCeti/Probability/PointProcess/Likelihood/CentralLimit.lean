@@ -46,12 +46,13 @@ variable [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E]
 
 /-- **Lindeberg central limit theorem for Poisson integrals.** For windows on which the
 intensities are diffuse and the Poisson laws are probability measures (so the windows have finite
-mass), and measurable `f n` with identity covariance, the Lindeberg condition gives convergence in
-distribution of the Poisson integrals to the standard Gaussian. -/
+mass), suppose `f n` is a.e. strongly measurable on its window with identity covariance.
+The Lindeberg condition gives convergence in distribution of the Poisson integrals to the
+standard Gaussian. -/
 theorem tendstoInDistribution_poissonIntegral_stdGaussian [MeasurableEq S]
     (Λ : ℕ → Measure S) (W : ℕ → Set S) [∀ n, NullSingletonClass ((Λ n).restrict (W n))]
     [∀ n, IsProbabilityMeasure (poissonConfigLaw (Λ n) (W n))] (f : ℕ → S → E)
-    (hfm : ∀ n, Measurable (f n))
+    (hfm : ∀ n, AEStronglyMeasurable (f n) ((Λ n).restrict (W n)))
     (hcov : ∀ n (v : E), ∫ u in W n, ⟪v, f n u⟫ ^ 2 ∂Λ n = ‖v‖ ^ 2)
     (hL : ∀ ε > 0, Tendsto (fun n ↦ ∫⁻ u in W n ∩ {u | ε < ‖f n u‖}, ‖f n u‖ₑ ^ 2 ∂Λ n)
       atTop (𝓝 0)) :
@@ -60,18 +61,20 @@ theorem tendstoInDistribution_poissonIntegral_stdGaussian [MeasurableEq S]
   have hW (n : ℕ) : Λ n (W n) ≠ ∞ :=
     (isProbabilityMeasure_poissonConfigLaw_iff _ _).1 inferInstance
   have hf2 (n : ℕ) : MemLp (f n) 2 ((Λ n).restrict (W n)) :=
-    (hfm n).aestronglyMeasurable.memLp_two_of_integral_norm_inner_sq_eq (𝕜 := ℝ) fun v ↦ by
+    (hfm n).memLp_two_of_integral_norm_inner_sq_eq (𝕜 := ℝ) fun v ↦ by
       simpa using hcov n v
   have hi (n : ℕ) : IntegrableOn (f n) (W n) (Λ n) :=
     have : IsFiniteMeasure ((Λ n).restrict (W n)) := isFiniteMeasure_restrict.2 (hW n)
     (hf2 n).integrable one_le_two
   refine TendstoInDistribution.of_tendsto_charFun
-    (fun n ↦ (measurable_poissonIntegral (hfm n)).aemeasurable) aemeasurable_id fun t ↦ ?_
+    (fun n ↦ ((integrable_poissonIntegral_iff (hW n)).2 (hi n)).aemeasurable)
+    aemeasurable_id fun t ↦ ?_
   rw [Measure.map_id, charFun_stdGaussian]
   have hL' : ∀ ε > 0, Tendsto (fun n ↦ ∫⁻ u in {u | ε < ‖f n u‖}, ‖f n u‖ₑ ^ 2
       ∂(Λ n).restrict (W n)) atTop (𝓝 0) := fun ε hε ↦ by
-    simpa only [Measure.restrict_restrict (measurableSet_lt measurable_const (hfm _).norm),
-      Set.inter_comm] using hL ε hε
+    have hs (n : ℕ) : NullMeasurableSet {u | ε < ‖f n u‖} ((Λ n).restrict (W n)) :=
+      nullMeasurableSet_lt aemeasurable_const (hfm n).norm.aemeasurable
+    simpa only [Measure.restrict_restrict₀ (hs _), Set.inter_comm] using hL ε hε
   have hlim := tendsto_integral_cexp_sub_one_sub_of_lindeberg (V := ‖t‖ ^ 2)
     (.of_forall fun n ↦ (hf2 n).const_inner t) (by simp only [hcov, tendsto_const_nhds])
     fun ε hε ↦ tendsto_lintegral_inner_of_lindeberg hL' t hε
@@ -85,7 +88,8 @@ theorem tendstoInDistribution_poissonIntegral {ι : Type*} [Fintype ι] [Decidab
     [MeasurableEq S] (Λ : ℕ → Measure S) (W : ℕ → Set S)
     [∀ n, NullSingletonClass ((Λ n).restrict (W n))]
     [∀ n, IsProbabilityMeasure (poissonConfigLaw (Λ n) (W n))]
-    (f : ℕ → S → EuclideanSpace ℝ ι) (hfm : ∀ n, Measurable (f n))
+    (f : ℕ → S → EuclideanSpace ℝ ι)
+    (hfm : ∀ n, AEStronglyMeasurable (f n) ((Λ n).restrict (W n)))
     (hcov : ∀ n (v : EuclideanSpace ℝ ι), ∫ u in W n, ⟪v, f n u⟫ ^ 2 ∂Λ n = ‖v‖ ^ 2)
     (hL : ∀ ε > 0, Tendsto (fun n ↦ ∫⁻ u in W n ∩ {u | ε < ‖f n u‖}, ‖f n u‖ₑ ^ 2 ∂Λ n)
       atTop (𝓝 0)) :

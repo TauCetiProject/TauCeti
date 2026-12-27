@@ -142,8 +142,9 @@ private theorem integrable_and_integral_sum_erase_poissonConfigLaw [DecidableEq 
   · rw [Measure.integral_intensity hN.aemeasurable hg]
     simp_rw [hsum]
 
-/-- For `g` integrable against the product of intensity and Poisson law, the sum of `g` over a
-distinguished point and the rest of the configuration is integrable for the Poisson law. -/
+/-- Suppose `μ` is diffuse on `W` and `g` is integrable against `(μ|W) ⊗ poissonConfigLaw μ W`.
+Then the sum of `g` over a distinguished point and the remaining configuration is integrable
+for the Poisson law. -/
 theorem integrable_sum_erase_poissonConfigLaw [DecidableEq S]
     {g : S × Finset S → E} (hg : Integrable g ((μ.restrict W).prod (poissonConfigLaw μ W))) :
     Integrable (fun x : Finset S ↦ ∑ u ∈ x, g (u, x.erase u)) (poissonConfigLaw μ W) := by
@@ -153,8 +154,9 @@ theorem integrable_sum_erase_poissonConfigLaw [DecidableEq S]
     (integrable_and_integral_sum_erase_poissonConfigLaw (g := e ∘ g)
       (e.toContinuousLinearMap.integrable_comp hg)).1
 
-/-- **The Bochner Mecke identity.** Summing over a distinguished point and deleting it from
-the configuration amounts to integrating against the product of intensity and Poisson law. -/
+/-- **The Bochner Mecke identity.** Suppose `μ` is diffuse on `W` and `g` is integrable against
+`(μ|W) ⊗ poissonConfigLaw μ W`. The expected sum of `g(u, x.erase u)` over points `u` of `x` equals
+the integral of `g` against this product measure. -/
 theorem integral_sum_erase_poissonConfigLaw [DecidableEq S]
     {g : S × Finset S → E} (hg : Integrable g ((μ.restrict W).prod (poissonConfigLaw μ W))) :
     (∫ x, ∑ u ∈ x, g (u, x.erase u) ∂poissonConfigLaw μ W) =

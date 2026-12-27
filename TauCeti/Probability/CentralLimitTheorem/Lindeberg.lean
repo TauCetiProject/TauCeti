@@ -117,11 +117,12 @@ theorem MemLp.norm_charFun_sub_one_sub_le (hX : MemLp X 2 P) (h0 : P[X] = 0) (t 
   · have hs : NullMeasurableSet {ω | ε ≤ |X ω|} P :=
       nullMeasurableSet_le aemeasurable_const (by fun_prop)
     rw [integral_indicator₀ hs]
-    refine setIntegral_mono_set hX.integrable_sq.integrableOn
-      (ae_of_all _ fun ω ↦ sq_nonneg _) (ae_of_all _ fun ω hω ↦ ?_)
-    change |t| * ε < |t * X ω| at hω
-    rw [abs_mul] at hω
-    exact (lt_of_mul_lt_mul_left hω (abs_nonneg t)).le
+    have hsub : {ω | |t| * ε < |t * X ω|} ⊆ {ω | ε ≤ |X ω|} := by
+      intro ω hω
+      simp only [Set.mem_ofPred_eq, abs_mul] at hω ⊢
+      exact (lt_of_mul_lt_mul_left hω (abs_nonneg t)).le
+    exact setIntegral_mono_set hX.integrable_sq.integrableOn
+      (ae_of_all _ fun ω ↦ sq_nonneg _) (ae_of_all _ fun _ h ↦ hsub h)
 
 end MeasureTheory
 

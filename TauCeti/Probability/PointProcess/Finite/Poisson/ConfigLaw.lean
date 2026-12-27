@@ -272,15 +272,16 @@ theorem measurable_card_filter_mem [MeasurableEq S] {A : Set S} (hA : Measurable
   classical
   simpa using measurable_card_filter_mem (S := S) MeasurableSet.univ
 
-/-- If points are measurable, so are single configurations. Each tuple representing a fixed
-configuration takes values in that finite set, so there are only finitely many at each length. -/
+/-- If singletons are measurable in `S`, they are measurable for `configMeasurableSpace`.
+This instance is available in the scope `TauCeti.FiniteConfiguration`. -/
 theorem measurableSingletonClass_config [MeasurableSingletonClass S] :
     MeasurableSingletonClass (Finset S) := by
   refine ⟨fun x ↦ measurableSet_configMeasurableSpace_iff.2 fun n ↦ ?_⟩
+  -- Tuples representing x take values in x, so only finitely many occur at each length.
   have hf := Set.finite_range (fun t : Fin n → x ↦ fun i ↦ (t i : S))
   refine (hf.subset ?_).measurableSet
   intro t ht
-  change toConfig t = x at ht
+  rw [Set.mem_preimage, Set.mem_singleton_iff] at ht
   have hm (i : Fin n) : t i ∈ x := ht ▸ (mem_toConfig t _).2 ⟨i, rfl⟩
   exact ⟨fun i ↦ ⟨t i, hm i⟩, rfl⟩
 
