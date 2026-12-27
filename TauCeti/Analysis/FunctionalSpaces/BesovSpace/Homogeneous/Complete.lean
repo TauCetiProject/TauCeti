@@ -11,7 +11,6 @@ import TauCeti.Analysis.Distribution.TemperedDistribution.DyadicSymbol
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
 import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Homogeneous.Annulus
 import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Homogeneous.LowPass
-import TauCeti.Analysis.Normed.Lp.Basic
 import TauCeti.Analysis.Normed.Operator.OfTendsto
 import TauCeti.Analysis.SpecificLimits.DyadicSum
 import TauCeti.Topology.Algebra.InfiniteSum.Basic

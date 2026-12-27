@@ -70,6 +70,8 @@ derivatives are bounded independently of `R`, so its `(k, n)` seminorm is `O(R�
 * `ContDiffBump.lowPassSchwartz`: the low-pass symbol `φ (R⁻¹ ·)` of a `ContDiffBump`, as a
   complex Schwartz function, and `ContDiffBump.mul_lowPassSchwartz_of_support_subset`: it fixes
   every symbol supported in the closed ball of radius `R φ.rIn`.
+  `ContDiffBump.tsupport_lowPassSchwartz_sub_one_subset_compl_ball`: it equals `1` off a closed set
+  disjoint from the open ball of radius `R φ.rIn`.
 * `ContDiffBump.cutoffAt`: the translated and scaled cutoff `φ (s⁻¹ • (· - y))` as a complex
   Schwartz function (reducing to `ContDiffBump.lowPassSchwartz` at center `0`), with its
   translation/dilation covariance (`ContDiffBump.coe_cutoffAt_eq_comp`); for `0 < s`
@@ -490,6 +492,18 @@ theorem mul_lowPassSchwartz_of_support_subset {R : ℝ} (hR : 0 < R) {g : E → 
   rw [Pi.mul_apply, lowPassSchwartz_apply, φ.one_of_mem_closedBall, Complex.ofReal_one, mul_one]
   rw [mem_closedBall_zero_iff, norm_smul, norm_inv, Real.norm_of_nonneg hR.le, inv_mul_le_iff₀ hR]
   exact mem_closedBall_zero_iff.1 (hg hξ)
+
+/-- The low-pass symbol `φ (R⁻¹ ·)`, `R > 0`, equals `1` off a closed set disjoint from the open
+ball of radius `R φ.rIn`. -/
+theorem tsupport_lowPassSchwartz_sub_one_subset_compl_ball {R : ℝ} (hR : 0 < R) :
+    tsupport (⇑(φ.lowPassSchwartz hR.ne') - 1) ⊆ (ball 0 (R * φ.rIn))ᶜ := by
+  have h : ⇑(φ.lowPassSchwartz hR.ne') - 1 =
+      (fun t : ℝ ↦ -(t : ℂ)) ∘ fun ξ ↦ 1 - φ (R⁻¹ • (ξ - 0)) := by
+    ext ξ
+    simp
+  rw [h]
+  exact (tsupport_comp_subset (by simp) _).trans
+    (φ.tsupport_one_sub_comp_inv_smul_sub_subset_compl_ball hR 0)
 
 /-- The translated and scaled cutoff `u ↦ φ (s⁻¹ • (u - y))` at center `y` and nonzero scale `s`,
 as a complex Schwartz function taking real values in `[0, 1]`. -/

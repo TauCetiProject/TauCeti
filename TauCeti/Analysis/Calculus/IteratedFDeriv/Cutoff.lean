@@ -44,22 +44,6 @@ variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
 namespace TauCeti
 
-/-- Each derivative of order `l ≤ r` of a rescaled compactly supported `C^r` function costs a factor
-`ε⁻ˡ`, uniformly in the centre and the scale. -/
-private theorem exists_norm_iteratedFDeriv_comp_inv_smul_sub_le {χ : E → ℝ} {r : ℕ}
-    (hχ : ContDiff ℝ r χ) (hχc : HasCompactSupport χ) :
-    ∃ c, 0 ≤ c ∧ ∀ (y : E) (ε : ℝ), 0 < ε → ∀ l ≤ r, ∀ z,
-      ‖iteratedFDeriv ℝ l (fun z ↦ χ (ε⁻¹ • (z - y))) z‖ ≤ ε⁻¹ ^ l * c := by
-  choose! c hc using fun l (hl : l ≤ r) ↦
-    (hχ.continuous_iteratedFDeriv (by exact_mod_cast hl)).bounded_above_of_compact_support
-      (hχc.iteratedFDeriv l)
-  have hc0 : ∀ l ∈ Finset.range (r + 1), 0 ≤ c l := fun l hl ↦
-    (norm_nonneg _).trans (hc l (Nat.lt_succ_iff.mp (Finset.mem_range.mp hl)) 0)
-  refine ⟨∑ l ∈ Finset.range (r + 1), c l, Finset.sum_nonneg hc0, fun y ε hε l hl z ↦ ?_⟩
-  rw [inv_pow, le_inv_mul_iff₀ (pow_pos hε l)]
-  exact (pow_mul_norm_iteratedFDeriv_comp_inv_smul_sub_le χ hε le_rfl y (hc l hl) z).trans
-    (Finset.single_le_sum hc0 (Finset.mem_range.2 (Nat.lt_succ_of_le hl)))
-
 /-- Cut-offs of a function that is flat to order `r` at `y` are small in `C^r`. Let `χ` be a `C^r`
 function supported in the closed unit ball. There is a constant `C`, depending only on `χ` and `r`,
 such that if the derivatives of the `C^{r+1}` function `u` of order at most `r` vanish at `y` and

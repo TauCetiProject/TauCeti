@@ -12,7 +12,6 @@ import TauCeti.Analysis.Distribution.TemperedDistribution.LowFrequencySeries
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
 import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Annulus
 import TauCeti.Analysis.Normed.Lp.Reindex
-import TauCeti.Analysis.SpecialFunctions.Pow.Real
 
 /-!
 # Homogeneous reconstruction from pieces with spectra in dyadic annuli
@@ -132,10 +131,11 @@ private theorem exists_hasSum_sub_of_annulus (φ : ContDiffBump (0 : E)) (s : �
   -- The pieces of nonnegative index have a sum in the inhomogeneous space `B^s_{p,∞}`.
   obtain ⟨C, hC⟩ := BesovSpace.exists_hasSum_toDistr_and_norm_le_of_annulus (F := F) φ s ha b
   let w : lp (fun _ : ℕ ↦ ℝ) ∞ := ⟨fun _ ↦ B, memℓp_infty ⟨‖B‖, by rintro _ ⟨_, rfl⟩; rfl⟩⟩
+  have hw (j : ℕ) : w j = B := rfl
   obtain ⟨v₂, hv₂, -⟩ := hC (p := p) (fun j : ℕ ↦ u j) w
     (fun j ↦ by simpa only [zpow_natCast] using hb j)
     (fun j _ ↦ by simpa only [zpow_natCast] using ha' j)
-    fun j ↦ show _ ≤ B by simpa only [Int.cast_natCast] using hu j
+    fun j ↦ by simpa only [hw, Int.cast_natCast] using hu j
   refine ⟨Int.rec (fun _ ↦ 0) Q, ?_, _, (hv₂.int_rec hv₁).congr_fun ?_⟩
   · rintro (_ | k)
     · exact fun ψ _ ↦ by simp
@@ -189,21 +189,8 @@ theorem exists_hasSum_sub_toDistr_and_norm_le_of_annulus (s : ℝ) {a : ℝ} (ha
   obtain ⟨W, hW, hWn⟩ := lp.exists_eq_sum_Ico_add_and_norm_le w L
   have hle (k : ℤ) : 2 ^ (s * k) * ‖∑ i ∈ Finset.Ico (-(L : ℤ)) L, g k (k + i)‖ ≤ (K • W) k := by
     rw [FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, hW]
-    refine (mul_le_mul_of_nonneg_left (norm_sum_le _ _) (by positivity)).trans ?_
-    rw [Finset.mul_sum, Finset.mul_sum]
-    refine Finset.sum_le_sum fun i hi ↦ ?_
-    have hki : |(k : ℝ) - ((k + i : ℤ) : ℝ)| ≤ L := by
-      rw [Finset.mem_Ico] at hi
-      push_cast
-      rw [sub_add_cancel_left, abs_neg, abs_le]
-      exact ⟨by exact_mod_cast hi.1, by exact_mod_cast hi.2.le⟩
-    calc 2 ^ (s * k) * ‖g k (k + i)‖
-        ≤ 2 ^ (|s| * L) * 2 ^ (s * (k + i : ℤ)) * (max C₀ 0 * ‖u (k + i)‖) := by
-          gcongr
-          · exact Real.rpow_mul_le_rpow_abs_mul_mul_rpow_mul one_le_two s hki
-          · exact (hgn k (k + i)).trans (by gcongr; exact le_max_left _ _)
-      _ = K * (2 ^ (s * (k + i : ℤ)) * ‖u (k + i)‖) := by ring
-      _ ≤ K * w (k + i) := mul_le_mul_of_nonneg_left (huw _) hK
+    exact (two_rpow_mul_norm_sum_Ico_add_le s (hgn k) k L).trans
+      (mul_le_mul_of_nonneg_left (Finset.sum_le_sum fun i _ ↦ huw (k + i)) hK)
   obtain ⟨v, hv, hvn⟩ :=
     exists_toDistr_eq_and_norm_le_of_homogeneousLittlewoodPaleyBlock_eq _ _ hblock hle
   refine ⟨v, Q, hQ, hv ▸ hU, hvn.trans ?_⟩
