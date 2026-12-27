@@ -20,7 +20,8 @@ is a flat connection form on `P`, and this file compares the holonomy representa
 `π₁(B, b) →* G` of `f^* A'` and of `A'`, defined on homotopy classes of continuous loops through the
 leaf topologies (`TauCeti.PrincipalBundle.WithHorizontalLeafTopology.holonomy`).
 
-* **Leaf topologies.** `f` is continuous from the leaf topology of `f^* A'` to that of `A'`
+* **Leaf topologies.** Continuity of the source leaf projection suffices for continuity of
+  `f` from the leaf topology of `f^* A'` to that of `A'`, even without equivariance
   (`TauCeti.PrincipalBundle.WithHorizontalLeafTopology.continuous_mk_mpullback`). Near a point of
   `P`, take a horizontal local section `s` of `f^* A'` through it, over an open set `U`. Then
   `f ∘ s` is horizontal for `A'` on `U`, so it is continuous on `U` for the leaf topology of `A'`
@@ -44,8 +45,8 @@ representations of `f^* A'` at `x₀` and of `A'` at `f x₀` are equal
 
 All declarations are in the namespace `TauCeti.PrincipalBundle.WithHorizontalLeafTopology`.
 
-* `continuous_mk_mpullback`: a smooth equivariant map of total spaces is continuous from the leaf
-  topology of `f^* A'` to that of `A'`.
+* `continuous_mk_mpullback`: a smooth map of total spaces is continuous from the leaf topology
+  of `f^* A'` to that of `A'` when the source leaf projection is continuous.
 * `holonomy_mpullback`: the holonomy representation of `f^* A'` based at `x₀` is that of `A'` based
   at `f x₀`, composed with the map of fundamental groups induced by the base map.
 * `holonomy_mpullback_of_proj_eq`: for a map of bundles over the same base, the two holonomy
@@ -79,7 +80,7 @@ variable {B G : Type*}
   {HG : Type*} [TopologicalSpace HG] {IG : ModelWithCorners ℝ EG HG}
   [Group G] [TopologicalSpace G] [ChartedSpace HG G]
   {P : B → Type*} [TopologicalSpace (TotalSpace G P)] [∀ b, TopologicalSpace (P b)]
-  [FiberBundle G P] [∀ b, MulAction Gᵐᵒᵖ (P b)] [PrincipalBundle G P]
+  [FiberBundle G P]
   [IsManifold IB ∞ B] [LieGroup IG ∞ G] [ContMDiffFiberBundle ∞ G P IB IG]
   {B' : Type*} {EB' : Type*} [NormedAddCommGroup EB'] [NormedSpace ℝ EB']
   {HB' : Type*} [TopologicalSpace HB'] {IB' : ModelWithCorners ℝ EB' HB'}
@@ -87,24 +88,20 @@ variable {B G : Type*}
   {Q : B' → Type*} [TopologicalSpace (TotalSpace G Q)] [∀ b, TopologicalSpace (Q b)]
   [FiberBundle G Q] [∀ b, MulAction Gᵐᵒᵖ (Q b)] [PrincipalBundle G Q]
   [ContMDiffFiberBundle ∞ G Q IB' IG]
-  [FiniteDimensional ℝ EB] [FiniteDimensional ℝ EG] [IB.Boundaryless] [IG.Boundaryless]
-  {β : EG →L[ℝ] EG →L[ℝ] EG} {A' : SmoothForm (IB'.prod IG) (ManifoldTotalSpace G Q) EG 1}
+  {A' : SmoothForm (IB'.prod IG) (ManifoldTotalSpace G Q) EG 1}
   {f : ManifoldTotalSpace G P → ManifoldTotalSpace G Q}
 
-/-- **Smooth equivariant maps are continuous for the leaf topologies.** Let `f` be a smooth map
-between the total spaces of two principal `G`-bundles, equivariant for the right actions, and let
-`A'` be a flat connection form on the target. Then `f` is continuous from the total space with the
-leaf topology of the pullback `f^* A'` to the total space with the leaf topology of `A'`. -/
-theorem continuous_mk_mpullback (hA' : IsConnectionForm A') (hF : gaugeCurvature β A' = 0)
+/-- A smooth map is continuous from the leaf topology of the pullback form to the leaf
+topology of the target connection whenever the source leaf projection is continuous. -/
+theorem continuous_mk_mpullback (hA' : IsConnectionForm A')
     (hf : ContMDiff (IB.prod IG) (IB'.prod IG) ∞ f)
-    (hfg : ∀ (g : G) (x : ManifoldTotalSpace G P), f (op g • x) = op g • f x) :
+    (hp : Continuous (proj : WithHorizontalLeafTopology (SmoothForm.mpullback f hf A') → B)) :
     Continuous fun x : WithHorizontalLeafTopology (SmoothForm.mpullback f hf A') ↦
       (⟨f x.toTotalSpace⟩ : WithHorizontalLeafTopology A') := by
-  have hA := hA'.mpullback hf hfg
-  have hFA := gaugeCurvature_mpullback_eq_zero hf hF
   have hfd : MDifferentiable (IB.prod IG) (IB'.prod IG) f := hf.mdifferentiable (by simp)
   refine continuous_iff_continuousAt.2 fun x ↦ ?_
-  obtain ⟨s, U, hU, hs, b, hbU, hb⟩ := exists_isHorizontalSectionOn_mem_image_mk hA hFA x
+  obtain ⟨s, U, hU, hs, b, hbU, hb⟩ :=
+    exists_isHorizontalSectionOn_mem_image_mk_of_continuous_proj hp x
   -- For a horizontal local section `s` of `f^* A'`, the map `f ∘ s` is horizontal for `A'`.
   have hfs : ContinuousOn (fun y ↦ (⟨f (s y)⟩ : WithHorizontalLeafTopology A')) U :=
     continuousOn_mk_of_mfderiv_mem_horizontalDistribution hA' hU
@@ -114,22 +111,21 @@ theorem continuous_mk_mpullback (hA' : IsConnectionForm A') (hF : gaugeCurvature
         have hv := hs.mfderiv_mem y hy v
         rwa [mem_horizontalDistribution, SmoothForm.mpullback_apply_one,
           ← mem_horizontalDistribution] at hv)
-  have hproj : Continuous (proj : WithHorizontalLeafTopology (SmoothForm.mpullback f hf A') → B) :=
-    ((ManifoldTotalSpace.contMDiff_proj ∞ G P IB IG).continuous.comp
-      (continuous_toTotalSpace hA hFA)).congr fun y ↦ (proj_def y).symm
   have hxb : proj x = b := by rw [← hb, proj_mk, hs.proj_apply b hbU]
   -- On the image of `s`, a neighbourhood of `x`, the map is `f ∘ s` composed with the projection.
-  refine ((hfs.continuousAt (hU.mem_nhds (hxb ▸ hbU))).comp hproj.continuousAt).congr ?_
+  refine ((hfs.continuousAt (hU.mem_nhds (hxb ▸ hbU))).comp hp.continuousAt).congr ?_
   filter_upwards [(isOpen_image_mk hs hU).mem_nhds ⟨b, hbU, hb⟩]
   rintro _ ⟨y, hy, rfl⟩
   simp only [comp_apply, proj_mk, hs.proj_apply y hy]
 
+variable [∀ b, MulAction Gᵐᵒᵖ (P b)]
+
 /-- **Naturality of the holonomy representation.** Let `f` be a smooth map between the total spaces
 of two principal `G`-bundles, equivariant for the right actions and lying over a continuous map `h`
-of the bases, and let `A'` be a flat connection form on the target. The holonomy representation of
+of the bases, and let `A'` be a connection form on the target. The holonomy representation of
 the pullback `f^* A'` based at a point `x₀` over `b` is the holonomy representation of `A'` based
 at `f x₀`, composed with the map `π₁(B, b) →* π₁(B', h b)` induced by `h`. -/
-theorem holonomy_mpullback (hA' : IsConnectionForm A') (hF : gaugeCurvature β A' = 0)
+theorem holonomy_mpullback (hA' : IsConnectionForm A')
     (hf : ContMDiff (IB.prod IG) (IB'.prod IG) ∞ f)
     (hfg : ∀ (g : G) (x : ManifoldTotalSpace G P), f (op g • x) = op g • f x) {h : C(B, B')}
     (hfh : ∀ x, ManifoldTotalSpace.proj G Q (f x) = h (ManifoldTotalSpace.proj G P x))
@@ -145,7 +141,7 @@ theorem holonomy_mpullback (hA' : IsConnectionForm A') (hF : gaugeCurvature β A
   -- along its image.
   let F : C(WithHorizontalLeafTopology (SmoothForm.mpullback f hf A'),
       WithHorizontalLeafTopology A') :=
-    ⟨fun x ↦ ⟨f x.toTotalSpace⟩, continuous_mk_mpullback hA' hF hf hfg⟩
+    ⟨fun x ↦ ⟨f x.toTotalSpace⟩, continuous_mk_mpullback hA' hf hp.continuous⟩
   have hF' : proj ∘ F = h ∘ proj := funext fun x ↦ by
     simpa only [comp_apply, proj_def, F, ContinuousMap.coe_mk] using hfh x.toTotalSpace
   have hm := hp.isCoveringMap.coe_monodromy_mapOfEq hq.isCoveringMap hF' hb γ
@@ -158,7 +154,7 @@ theorem holonomy_mpullback (hA' : IsConnectionForm A') (hF : gaugeCurvature β A
 
 /-- **Naturality of the holonomy representation over a fixed base.** Let `f` be a smooth map
 between the total spaces of two principal `G`-bundles over the same base, equivariant for the right
-actions and preserving the fibres, and let `A'` be a flat connection form on the target. The
+actions and preserving the fibres, and let `A'` be a connection form on the target. The
 holonomy representation of the pullback `f^* A'` based at `x₀` is the holonomy representation of
 `A'` based at `f x₀`. -/
 theorem holonomy_mpullback_of_proj_eq {Q : B → Type*} [TopologicalSpace (TotalSpace G Q)]
@@ -166,7 +162,7 @@ theorem holonomy_mpullback_of_proj_eq {Q : B → Type*} [TopologicalSpace (Total
     [PrincipalBundle G Q] [ContMDiffFiberBundle ∞ G Q IB IG]
     {A' : SmoothForm (IB.prod IG) (ManifoldTotalSpace G Q) EG 1}
     {f : ManifoldTotalSpace G P → ManifoldTotalSpace G Q}
-    (hA' : IsConnectionForm A') (hF : gaugeCurvature β A' = 0)
+    (hA' : IsConnectionForm A')
     (hf : ContMDiff (IB.prod IG) (IB.prod IG) ∞ f)
     (hfg : ∀ (g : G) (x : ManifoldTotalSpace G P), f (op g • x) = op g • f x)
     (hfh : ∀ x, ManifoldTotalSpace.proj G Q (f x) = ManifoldTotalSpace.proj G P x)
@@ -175,7 +171,7 @@ theorem holonomy_mpullback_of_proj_eq {Q : B → Type*} [TopologicalSpace (Total
     (hq : IsQuotientCoveringMap (proj : WithHorizontalLeafTopology A' → B) Gᵐᵒᵖ)
     {b : B} {x₀ : ManifoldTotalSpace G P} (hx₀ : ManifoldTotalSpace.proj G P x₀ = b) :
     holonomy hp x₀ hx₀ = holonomy hq (f x₀) ((hfh x₀).trans hx₀) := by
-  rw [holonomy_mpullback hA' hF hf hfg (h := ContinuousMap.id B) hfh hp hq rfl hx₀]
+  rw [holonomy_mpullback hA' hf hfg (h := ContinuousMap.id B) hfh hp hq rfl hx₀]
   exact MonoidHom.ext fun γ ↦ congrArg (holonomy hq (f x₀) _) (FundamentalGroup.mapOfEq_id _ γ)
 
 end TauCeti.PrincipalBundle.WithHorizontalLeafTopology

@@ -561,7 +561,7 @@ theorem holonomy_flatConnection [IB.Boundaryless]
 
 variable [FiniteDimensional ℝ EG] [IB.Boundaryless] [IG.Boundaryless] {β : EG →L[ℝ] EG →L[ℝ] EG}
   {P : X → Type*} [TopologicalSpace (TotalSpace G P)] [∀ b, TopologicalSpace (P b)]
-  [FiberBundle G P] [∀ b, MulAction Gᵐᵒᵖ (P b)] [PrincipalBundle G P]
+  [FiberBundle G P] [∀ b, MulAction Gᵐᵒᵖ (P b)]
   [ContMDiffFiberBundle ∞ G P IB IG]
   {Ψ : ManifoldTotalSpace G P → ManifoldTotalSpace G (ρ.flatBundleCore isQuotientCoveringMap).Fiber}
 
@@ -582,8 +582,7 @@ theorem holonomy_mpullback_flatConnection (hβ : ∀ a b : GroupLieAlgebra IG G,
     WithHorizontalLeafTopology.holonomy hp y₀ hy₀ = ρ := by
   have hq := ρ.isQuotientCoveringMap_flatConnection isQuotientCoveringMap (IB := IB) (IG := IG) hβ
   rw [WithHorizontalLeafTopology.holonomy_mpullback_of_proj_eq
-    (ρ.isConnectionForm_flatConnection isQuotientCoveringMap)
-    (ρ.gaugeCurvature_flatConnection isQuotientCoveringMap hβ) hΨ hΨg hΨp hp hq hy₀]
+    (ρ.isConnectionForm_flatConnection isQuotientCoveringMap) hΨ hΨg hΨp hp hq hy₀]
   -- The base point `Ψ y₀` of the holonomy is `[e₀, 1]`, at which the holonomy is `ρ`.
   convert ρ.holonomy_flatConnection hq using 2
 
