@@ -10,6 +10,7 @@ import Mathlib.Topology.Compactness.NhdsKer
 import Mathlib.Topology.Sets.VietorisTopology
 import TauCeti.MeasureTheory.Measure.Continuity
 import TauCeti.Topology.Bases
+import TauCeti.Topology.Compactness.Lindelof
 
 /-!
 # Tightness of a family of measures and of its sequences
@@ -58,12 +59,10 @@ theorem isTightMeasureSet_iff_forall_seq {S : Set (Measure β)} :
   choose μ hμS U hUo hKU hμU using hex
   -- The compact sets with the Vietoris topology form a second-countable space, so countably many
   -- `K n` are such that every compact set is contained in some `U (K n)`.
-  obtain ⟨s, hs, hsU⟩ := TopologicalSpace.countable_cover_nhds fun K : Compacts β ↦
+  obtain ⟨K, hK⟩ := exists_seq_iUnion_eq_univ_of_mem_nhds fun K : Compacts β ↦
     (Compacts.isOpen_subsets_of_isOpen (hUo K)).mem_nhds (hKU K)
-  simp only [eq_univ_iff_forall, mem_iUnion₂, exists_prop, mem_ofPred_eq] at hsU
-  obtain ⟨K, rfl⟩ := hs.exists_eq_range ((hsU ⊥).imp fun _ hK ↦ hK.1)
   obtain ⟨L, hL, hμL⟩ := h (fun n ↦ μ (K n)) (fun n ↦ hμS _) η hη
-  obtain ⟨_, ⟨n, rfl⟩, hn⟩ := hsU ⟨L, hL⟩
+  obtain ⟨n, hn⟩ := iUnion_eq_univ_iff.1 hK ⟨L, hL⟩
   exact ((hμU (K n)).trans_le ((measure_mono (compl_subset_compl.2 hn)).trans (hμL n))).false
 
 /-- On a second-countable space, a family of measures indexed by an arbitrary type is tight if and
