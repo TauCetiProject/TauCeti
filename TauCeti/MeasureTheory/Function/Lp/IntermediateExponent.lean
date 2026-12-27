@@ -60,8 +60,7 @@ A cruder bound needs no interpolation parameter: `‖f‖_p ≤ max (‖f‖_{p�
 `‖f‖_{p₀} ^ (1 - θ) ‖f‖_{p₁} ^ θ` is at most the maximum. With `p₁ = ∞` this shows that for
 `0 < p ≤ q` a common bound for the `Lᵖ` seminorm and the essential supremum also bounds the `Lᵠ`
 seminorm (`MeasureTheory.eLpNorm_le_of_exponent_le`, with the real bound
-`MeasureTheory.eLpNorm_le_ofReal_of_exponent_le` and the unit bound
-`MeasureTheory.eLpNorm_le_one_of_exponent_le`).
+`MeasureTheory.eLpNorm_le_ofReal_of_exponent_le`).
 
 Dually, `Lᵖ ⊆ L^{p₀} + L^{p₁}` for `0 < p₀ ≤ p ≤ p₁`: every `f ∈ Lᵖ` is almost everywhere a sum
 `g + h` with `‖g‖_{p₀} ≤ ‖f‖_p` and `‖h‖_{p₁} ≤ ‖f‖_p`
@@ -295,12 +294,6 @@ theorem eLpNorm_le_ofReal_of_exponent_le {E : Type*} [SeminormedAddGroup E] {f :
   eLpNorm_le_of_exponent_le hp hpq hfp <| hfM.mono fun x hx => by
     rw [← ofReal_norm]
     exact ENNReal.ofReal_le_ofReal hx
-
-/-- For `0 < p ≤ q`, if both the `Lᵖ` seminorm and the essential supremum are at most one, then so
-is the `Lᵠ` seminorm. -/
-theorem eLpNorm_le_one_of_exponent_le {f : α → ε} {p q : ℝ≥0∞} (hp : 0 < p) (hpq : p ≤ q)
-    (hfp : eLpNorm f p μ ≤ 1) (hf1 : ∀ᵐ x ∂μ, ‖f x‖ₑ ≤ 1) : eLpNorm f q μ ≤ 1 :=
-  eLpNorm_le_of_exponent_le hp hpq hfp hf1
 
 section Split
 
