@@ -142,30 +142,32 @@ section Opens
 
 variable {B : Scheme.{u}} {X : Over B} (T : Over B)
 
-/-- The square exhibiting `T ×_B V` as the preimage of `V` in `T ×_B X`. -/
-private lemma isPullback_fiberProduct_map_app_overOpensι (V : X.left.Opens) :
-    IsPullback (((Over.fiberProduct B).map (Scheme.overOpensι X V)).app T)
-      (pullback.snd T.hom (V.ι ≫ X.hom)) (pullback.snd T.hom X.hom) V.ι := by
-  have h := isPullback_mapSnd_snd V.ι X.hom rfl T.hom
-  rw [pullback.mapSnd_def] at h
-  rw [Over.fiberProduct_map_app]
-  -- The two squares agree up to `Over.fiberProduct_obj_obj`, which holds by definition.
-  exact h
-
 /-- For an open subscheme `V` of `X`, the preimage of `V` in `T ×_B X` is `T ×_B V`. -/
 def preimageSndIso (V : X.left.Opens) :
     (pullback.snd T.hom X.hom ⁻¹ᵁ V).toScheme ≅ pullback T.hom (V.ι ≫ X.hom) :=
   (isPullback_morphismRestrict (pullback.snd T.hom X.hom) V).flip.isoIsPullback _ _
-    (isPullback_fiberProduct_map_app_overOpensι T V)
+    (isPullback_mapSnd_snd V.ι X.hom rfl T.hom)
 
 /-- The identification of the preimage of `V` with `T ×_B V` is compatible with the morphisms to
 `T ×_B X`. -/
+@[reassoc (attr := simp)]
+lemma preimageSndIso_hom_comp_map (V : X.left.Opens) :
+    (preimageSndIso T V).hom ≫
+        pullback.map T.hom (V.ι ≫ X.hom) T.hom X.hom (𝟙 _) V.ι (𝟙 _) (by simp) (by simp) =
+      (pullback.snd T.hom X.hom ⁻¹ᵁ V).ι := by
+  rw [← pullback.mapSnd_def T.hom X.hom (V.ι ≫ X.hom) V.ι rfl]
+  exact (isPullback_morphismRestrict (pullback.snd T.hom X.hom) V).flip.isoIsPullback_hom_fst _ _
+    (isPullback_mapSnd_snd V.ι X.hom rfl T.hom)
+
+/-- `preimageSndIso_hom_comp_map` in terms of `Over.fiberProduct`. This is not a `simp` lemma,
+because `simp` rewrites the second morphism to `pullback.map` first (`Over.fiberProduct_map_app`).
+-/
 @[reassoc]
 lemma preimageSndIso_hom_comp (V : X.left.Opens) :
     (preimageSndIso T V).hom ≫ ((Over.fiberProduct B).map (Scheme.overOpensι X V)).app T =
-      (pullback.snd T.hom X.hom ⁻¹ᵁ V).ι :=
-  (isPullback_morphismRestrict (pullback.snd T.hom X.hom) V).flip.isoIsPullback_hom_fst _ _
-    (isPullback_fiberProduct_map_app_overOpensι T V)
+      (pullback.snd T.hom X.hom ⁻¹ᵁ V).ι := by
+  rw [Over.fiberProduct_map_app]
+  exact preimageSndIso_hom_comp_map T V
 
 end Opens
 
