@@ -8,6 +8,7 @@ module
 import Mathlib.Tactic.FinCases
 import TauCeti.Combinatorics.SimpleGraph.CycleGraph
 public import TauCeti.Combinatorics.ElectricalNetwork.UniformSpanningTree
+public import TauCeti.Examples.Combinatorics.ElectricalNetwork.Flow
 public import TauCeti.Examples.Combinatorics.ElectricalNetwork.TransferCurrent
 
 /-!
@@ -41,7 +42,8 @@ open Finset MeasureTheory SimpleGraph
 
 namespace TauCeti.Examples.ElectricalNetworkUniformSpanningTree
 
-open TauCeti ElectricalNetwork ElectricalNetworkCommuteTime ElectricalNetworkTransferCurrent
+open TauCeti ElectricalNetwork ElectricalNetworkCommuteTime ElectricalNetworkFlow
+  ElectricalNetworkTransferCurrent
 
 /-! ### Unit cycles -/
 
@@ -310,24 +312,9 @@ theorem ust_pendantTriangle_notMem {x y : Fin 4} (hx : x ≠ 3) (hy : y ≠ 3) (
 
 /-! ### An isolated vertex -/
 
-/-- The unit edge `01` with an isolated vertex `2`. -/
-noncomputable def edgeIsolated : ElectricalNetwork (Fin 3) where
-  cond i j := ![![0, 1, 0], ![1, 0, 0], ![0, 0, 0]] i j
-  symm i j := by fin_cases i <;> fin_cases j <;> rfl
-  nonneg i j := by fin_cases i <;> fin_cases j <;> norm_num
-
-/-- The conductances of the edge with an isolated vertex. -/
-theorem edgeIsolated_cond (i j : Fin 3) :
-    edgeIsolated.cond i j = ![![0, 1, 0], ![1, 0, 0], ![0, 0, 0]] i j :=
-  (rfl)
-
-/-- On an edge with an isolated vertex there is no spanning tree, and the weighted uniform spanning
-tree is the zero measure. -/
-theorem ust_edgeIsolated : edgeIsolated.ust = 0 := by
-  refine edgeIsolated.ust_eq_zero_of_not_connected fun h => ?_
-  -- A walk from `2` to `0` would start with an edge at `2`.
-  obtain ⟨p⟩ := h.preconnected 2 0
-  cases p with | @cons _ x _ hx _
-  fin_cases x <;> simp [edgeIsolated_cond] at hx
+/-- On the unit edge `01` with an isolated vertex `2` there is no spanning tree, and the weighted
+uniform spanning tree is the zero measure. -/
+theorem ust_unitEdgeAndPoint : unitEdgeAndPoint.ust = 0 :=
+  unitEdgeAndPoint.ust_eq_zero_of_not_connected not_connected_unitEdgeAndPoint
 
 end TauCeti.Examples.ElectricalNetworkUniformSpanningTree

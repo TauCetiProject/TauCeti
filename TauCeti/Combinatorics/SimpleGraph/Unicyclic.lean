@@ -71,13 +71,10 @@ theorem spanningTrees_eq_image_erase [DecidableEq V] [DecidablePred G.IsBridge]
   constructor
   · intro hT
     -- A spanning tree has one edge fewer than `G`.
-    have hsub := (mem_spanningTrees.1 hT).1
-    obtain ⟨e, he⟩ : ∃ e, G.edgeFinset \ T = {e} := by
-      rw [← card_eq_one, card_sdiff_of_subset hsub, hcard, ← card_add_one_of_mem_spanningTrees hT,
-        Nat.add_sub_cancel_left]
-    have heG : e ∈ G.edgeFinset := (mem_sdiff.1 (he ▸ mem_singleton_self e)).1
-    have hTe : G.edgeFinset.erase e = T := by
-      rw [← sdiff_singleton_eq_erase, ← he, Finset.sdiff_sdiff_eq_self hsub]
+    obtain ⟨e, heT, he⟩ := exists_eq_insert_iff.2
+      ⟨(mem_spanningTrees.1 hT).1, (card_add_one_of_mem_spanningTrees hT).trans hcard.symm⟩
+    have heG : e ∈ G.edgeFinset := he ▸ mem_insert_self e T
+    have hTe : G.edgeFinset.erase e = T := by rw [← he, erase_insert heT]
     exact ⟨e, ⟨heG, (erase_edgeFinset_mem_spanningTrees_iff hG hcard (mem_edgeFinset.1 heG)).1
       (hTe ▸ hT)⟩, hTe⟩
   · rintro ⟨e, ⟨he, hb⟩, rfl⟩
