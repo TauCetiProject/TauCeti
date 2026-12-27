@@ -222,12 +222,30 @@ def ofObjectsCompToStrongTransIso : ofObjects G ≫ c.toStrongTrans ≅ c.hom :=
   -- The components are identities. Naturality in the fibres is `map_ofObjectsFunctor_map`, and
   -- compatibility with restriction is `ofObjects_comp_toStrongTrans_naturality_hom_app`, after
   -- the identities are absorbed.
-  StrongTrans.isoMk (fun _ ↦ Cat.Hom.isoMk (NatIso.ofComponents (fun _ ↦ Iso.refl _)
+  StrongTrans.isoOfNatIso (fun _ ↦ NatIso.ofComponents (fun _ ↦ Iso.refl _)
     (fun {_ _} φ ↦ (Category.comp_id _).trans
-      ((c.map_ofObjectsFunctor_map φ).trans (Category.id_comp _).symm))))
-    (fun f ↦ Cat.whiskerLeft_comp_eq_comp_whiskerRight _ _ _ _ fun x ↦
-      (Category.id_comp _).trans (Eq.symm ((congrArg (_ ≫ ·) ((H.map f).toFunctor.map_id _)).trans
-        ((Category.comp_id _).trans (c.ofObjects_comp_toStrongTrans_naturality_hom_app f x)))))
+      ((c.map_ofObjectsFunctor_map φ).trans (Category.id_comp _).symm)))
+    fun _ _ f x ↦ by
+      rw [StrongTrans.naturalityObjIso_hom, StrongTrans.naturalityObjIso_hom]
+      exact (Category.id_comp _).trans (Eq.symm
+        ((congrArg (_ ≫ ·) ((H.map f).toFunctor.map_id _)).trans
+          ((Category.comp_id _).trans (c.ofObjects_comp_toStrongTrans_naturality_hom_app f x))))
+
+/-- The components of `ofObjectsCompToStrongTransIso` are identities. -/
+@[simp]
+lemma ofObjectsCompToStrongTransIso_hom_as_app_toNatTrans_app
+    (x : (ofPresheaf.{w'} G.X).obj a) :
+    (c.ofObjectsCompToStrongTransIso.hom.as.app a).toNatTrans.app x =
+      𝟙 ((c.hom.app a).toFunctor.obj x) :=
+  NatTrans.congr_app (StrongTrans.isoOfNatIso_hom_as_app _ _ a) x
+
+/-- The components of the inverse of `ofObjectsCompToStrongTransIso` are identities. -/
+@[simp]
+lemma ofObjectsCompToStrongTransIso_inv_as_app_toNatTrans_app
+    (x : (ofPresheaf.{w'} G.X).obj a) :
+    (c.ofObjectsCompToStrongTransIso.inv.as.app a).toNatTrans.app x =
+      𝟙 ((c.hom.app a).toFunctor.obj x) :=
+  NatTrans.congr_app (StrongTrans.isoOfNatIso_inv_as_app _ _ a) x
 
 /-- The cocone of the strong transformation of a cocone `c` is isomorphic to `c`. -/
 def ofStrongTransToStrongTransIso : ofStrongTrans c.toStrongTrans ≅ c :=
@@ -235,10 +253,13 @@ def ofStrongTransToStrongTransIso : ofStrongTrans c.toStrongTrans ≅ c :=
   -- `c.toStrongTrans` (`cellApp_whiskerArrowIso_hom`), that is `c.map` of it
   -- (`toStrongTrans_app_toFunctor_map`), which is the cell of `c` at `r` (`map_def`,
   -- `arrowObjIso_hom_arr`, `arrowApp_rfl`).
-  isoMk c.ofObjectsCompToStrongTransIso (fun r ↦ (Category.comp_id _).trans
-    ((cellApp_whiskerArrowIso_hom _ r).trans ((c.toStrongTrans_app_toFunctor_map _).trans
-      ((c.map_def _).trans ((arrowApp_congr _ (arrowObjIso_hom_arr r) _ _).trans
-        ((arrowApp_rfl _ r).trans (Category.id_comp _).symm))))))
+  isoMk c.ofObjectsCompToStrongTransIso (fun r ↦
+    (congrArg (_ ≫ ·) (c.ofObjectsCompToStrongTransIso_hom_as_app_toNatTrans_app _)).trans <|
+      (Category.comp_id _).trans <| (cellApp_whiskerArrowIso_hom _ r).trans <|
+        (c.toStrongTrans_app_toFunctor_map _).trans <| (c.map_def _).trans <|
+          (arrowApp_congr _ (arrowObjIso_hom_arr r) _ _).trans <| (arrowApp_rfl _ r).trans <|
+            (Category.id_comp _).symm.trans (congrArg (· ≫ _)
+              (c.ofObjectsCompToStrongTransIso_hom_as_app_toNatTrans_app _)).symm)
 
 end
 

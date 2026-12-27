@@ -30,6 +30,8 @@ the inverses of the naturality isomorphisms, and morphisms of modules are the mo
 
 * `TauCeti.FunctorOfPoints.Module.toStrongTrans`, `TauCeti.FunctorOfPoints.Module.ofStrongTrans`:
   the strong transformation of a module and the module of a strong transformation.
+* `TauCeti.FunctorOfPoints.Module.toStrongTransOfStrongTransIso`: the strong transformation of the
+  module of a strong transformation `η` is isomorphic to `η`.
 * `TauCeti.FunctorOfPoints.Module.moduleEquivStrongTrans`: the equivalence between `Module F` and
   the category of strong transformations from `Pseudofunctor.ofPresheaf F` to
   `CommAlgCat.moduleFamily R`.
@@ -318,23 +320,51 @@ noncomputable def strongTransUnitIso :
       ((Category.id_comp _).trans ((ofStrongTransMap_app _ x).trans
         (toStrongTransMap_as_app_toNatTrans_app f _ _))).symm)
 
+/-- A strong transformation is recovered from its module: the components are identities. -/
+noncomputable def toStrongTransOfStrongTransIso
+    (η : Pseudofunctor.ofPresheaf.{u + 1} F ⟶ CommAlgCat.moduleFamily R) :
+    toStrongTrans (ofStrongTrans η) ≅ η :=
+  isoOfNatIso (fun _ ↦ IsDiscrete.natIso fun _ ↦ Iso.refl _) fun _ _ f x ↦ by
+    rw [naturalityObjIso_hom, naturalityObjIso_hom]
+    -- `erw`: the objects of the two modules agree only up to unfolding.
+    erw [Category.id_comp, CategoryTheory.Functor.map_id, Category.comp_id]
+    -- Both sides are the naturality isomorphism of `η`: the base change isomorphism of
+    -- `ofStrongTrans η` is by definition its inverse.
+    rfl
+
+@[simp]
+lemma toStrongTransOfStrongTransIso_hom_as_app_toNatTrans_app
+    (η : Pseudofunctor.ofPresheaf.{u + 1} F ⟶ CommAlgCat.moduleFamily R)
+    (X : LocallyDiscrete ((CommAlgCat.{u} R)ᵒᵖ)ᵒᵖ)
+    (x : (Pseudofunctor.ofPresheaf.{u + 1} F).obj X) :
+    ((toStrongTransOfStrongTransIso η).hom.as.app X).toNatTrans.app x =
+      𝟙 ((η.app X).toFunctor.obj x) := by
+  rw [toStrongTransOfStrongTransIso, isoOfNatIso_hom_as_app]
+  rfl
+
+@[simp]
+lemma toStrongTransOfStrongTransIso_inv_as_app_toNatTrans_app
+    (η : Pseudofunctor.ofPresheaf.{u + 1} F ⟶ CommAlgCat.moduleFamily R)
+    (X : LocallyDiscrete ((CommAlgCat.{u} R)ᵒᵖ)ᵒᵖ)
+    (x : (Pseudofunctor.ofPresheaf.{u + 1} F).obj X) :
+    ((toStrongTransOfStrongTransIso η).inv.as.app X).toNatTrans.app x =
+      𝟙 ((η.app X).toFunctor.obj x) := by
+  rw [toStrongTransOfStrongTransIso, isoOfNatIso_inv_as_app]
+  rfl
+
 variable (F) in
 /-- The counit isomorphism: a strong transformation is recovered from its module. -/
 noncomputable def strongTransCounitIso :
     ofStrongTransFunctor F ⋙ toStrongTransFunctor F ≅
       𝟭 (Pseudofunctor.ofPresheaf.{u + 1} F ⟶ CommAlgCat.moduleFamily R) :=
-  NatIso.ofComponents (fun η ↦ Pseudofunctor.StrongTrans.isoMk
-    (fun X ↦ Cat.Hom.isoMk (IsDiscrete.natIso fun _ ↦ Iso.refl _))
-    (fun f ↦ Cat.whiskerLeft_comp_eq_comp_whiskerRight _ _ _ _ fun x ↦ by
-      -- `erw`: the objects of the two modules agree only up to unfolding.
-      erw [Category.id_comp, CategoryTheory.Functor.map_id, Category.comp_id]
-      -- Both sides are the naturality isomorphism of `η`: the base change isomorphism of
-      -- `ofStrongTrans η` is by definition its inverse.
-      rfl))
-    (fun Γ ↦ Pseudofunctor.StrongTrans.homCategory.ext fun X ↦
+  NatIso.ofComponents toStrongTransOfStrongTransIso
+    (fun {η θ} Γ ↦ Pseudofunctor.StrongTrans.homCategory.ext fun X ↦
       Cat.Hom₂.ext (NatTrans.ext (funext fun x ↦
-        (Category.comp_id _).trans <| (toStrongTransMap_as_app_toNatTrans_app _ X x).trans
-          (Category.id_comp _).symm)))
+        (congrArg₂ (· ≫ ·) (toStrongTransMap_as_app_toNatTrans_app _ X x)
+          (toStrongTransOfStrongTransIso_hom_as_app_toNatTrans_app θ X x)).trans <|
+            (Category.comp_id _).trans <| (Category.id_comp _).symm.trans
+              (congrArg (· ≫ (Γ.as.app X).toNatTrans.app x)
+                (toStrongTransOfStrongTransIso_hom_as_app_toNatTrans_app η X x)).symm)))
 
 variable (F) in
 /-- Modules over `F` are equivalent to strong transformations from `F`, viewed as a pseudofunctor
@@ -361,7 +391,7 @@ lemma strongTransCounitIso_hom_app_as_app_toNatTrans_app
     (x : (Pseudofunctor.ofPresheaf.{u + 1} F).obj X) :
     (((strongTransCounitIso F).hom.app η).as.app X).toNatTrans.app x =
       𝟙 ((η.app X).toFunctor.obj x) :=
-  (rfl)
+  toStrongTransOfStrongTransIso_hom_as_app_toNatTrans_app η X x
 
 @[simp]
 lemma strongTransCounitIso_inv_app_as_app_toNatTrans_app
@@ -370,7 +400,7 @@ lemma strongTransCounitIso_inv_app_as_app_toNatTrans_app
     (x : (Pseudofunctor.ofPresheaf.{u + 1} F).obj X) :
     (((strongTransCounitIso F).inv.app η).as.app X).toNatTrans.app x =
       𝟙 ((η.app X).toFunctor.obj x) :=
-  (rfl)
+  toStrongTransOfStrongTransIso_inv_as_app_toNatTrans_app η X x
 
 @[simp]
 lemma moduleEquivStrongTrans_functor :

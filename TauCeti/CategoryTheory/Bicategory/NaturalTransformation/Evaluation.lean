@@ -71,13 +71,9 @@ isomorphisms between the component functors which are compatible with the natura
 def isoOfNatIso (app : ∀ a, (η.app a).toFunctor ≅ (θ.app a).toFunctor)
     (comm : ∀ ⦃a b : B⦄ (f : a ⟶ b) (x : F.obj a),
       (app b).hom.app ((F.map f).toFunctor.obj x) ≫ (θ.naturalityObjIso f x).hom =
-        (η.naturalityObjIso f x).hom ≫ (G.map f).toFunctor.map ((app a).hom.app x)) : η ≅ θ where
-  hom := homOfNatTrans (fun a ↦ (app a).hom) comm
-  inv := homOfNatTrans (fun a ↦ (app a).inv) fun a b f x ↦
-    (CommSq.horiz_inv (f := (app b).app _) (i := (G.map f).toFunctor.mapIso ((app a).app x))
-      ⟨comm f x⟩).w
-  hom_inv_id := by ext; simp
-  inv_hom_id := by ext; simp
+        (η.naturalityObjIso f x).hom ≫ (G.map f).toFunctor.map ((app a).hom.app x)) : η ≅ θ :=
+  isoMk (fun a ↦ Cat.Hom.isoMk (app a)) fun f ↦
+    (homOfNatTrans (fun a ↦ (app a).hom) comm).as.naturality f
 
 /-- The components of `isoOfNatIso` are the given natural isomorphisms. -/
 @[simp]
