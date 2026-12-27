@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.Padics.MahlerBasis.BinomialAnalytic
 
 import Mathlib.Data.Pi.Interval
+import TauCeti.Data.Fintype.BigOperators
 import TauCeti.Order.Filter.Cofinite.Basic
 import TauCeti.Topology.Order.Cofinite
 
@@ -89,15 +90,6 @@ variable {p : ℕ} [Fact p.Prime] {ι : Type*} [Fintype ι] [DecidableEq ι]
 
 namespace TauCeti.PadicInt
 
-/-! ### Weights -/
-
-omit [DecidableEq ι] in
-/-- The weight of a multi-index of `ι ⊕ ι` for the radius `Sum.elim ρ ρ` is the weight of the sum
-of its two halves for the radius `ρ`. -/
-private theorem prod_sumElim_pow (ρ : ι → ℝ) (γ : ι ⊕ ι → ℕ) :
-    ∏ k, Sum.elim ρ ρ k ^ γ k = ∏ i, ρ i ^ (γ ∘ Sum.inl + γ ∘ Sum.inr) i := by
-  simp [Fintype.prod_sum_type, ← prod_mul_distrib, pow_add]
-
 /-! ### Mahler coefficients of the antipode -/
 
 section Antipode
@@ -129,11 +121,16 @@ variable {𝕜 Λ : Type*} [CommSemiring 𝕜] [NormedRing Λ] [IsUltrametricDis
 
 /-- The function `(x, y) ↦ f (x + y)` on `ℤ_pᶥ × ℤ_pᶥ` is binomial-analytic of radius `ρ` in each
 factor exactly when `f` is binomial-analytic of radius `ρ`. -/
-theorem comp_sumAdd_mem_binomialAnalyticSubalgebra_iff {f : C(ι → ℤ_[p], Λ)} :
-    f.comp sumAdd ∈ binomialAnalyticSubalgebra p 𝕜 Λ (Sum.elim ρ ρ) (Sum.forall.2 ⟨hρ, hρ⟩) ↔
-      f ∈ binomialAnalyticSubalgebra p 𝕜 Λ ρ hρ := by
+-- Priority `high`: `simp` removes the precomposition before `mem_binomialAnalyticSubalgebra`
+-- unfolds the membership into coefficient conditions.
+@[simp high]
+theorem comp_sumAdd_mem_binomialAnalyticSubalgebra_iff {f : C(ι → ℤ_[p], Λ)}
+    {hρρ : ∀ k, 1 ≤ Sum.elim ρ ρ k} :
+    f.comp sumAdd ∈ binomialAnalyticSubalgebra p 𝕜 Λ (Sum.elim ρ ρ) hρρ ↔
+      f ∈ binomialAnalyticSubalgebra p 𝕜 Λ ρ fun i ↦
+        (hρρ (Sum.inl i)).trans_eq (Sum.elim_inl ..) := by
   simp only [mem_binomialAnalyticSubalgebra, ContinuousMap.coe_comp, mvMahlerCoeff_comp_sumAdd,
-    prod_sumElim_pow]
+    Fintype.prod_sumElim_pow]
   exact tendsto_comp_inl_add_comp_inr_cofinite_iff
     (u := fun α ↦ ‖mvMahlerCoeff f α‖ * ∏ i, ρ i ^ α i)
 
@@ -146,6 +143,9 @@ private theorem comp_neg_mem_binomialAnalyticSubalgebra {f : C(ι → ℤ_[p], �
     (fun _ _ h ↦ norm_mvMahlerCoeff_comp_neg_mul_prod_pow_le hρ f fun _ ↦ h _ le_self_add) hf
 
 /-- The function `x ↦ f (-x)` is binomial-analytic of radius `ρ` exactly when `f` is. -/
+-- Priority `high`: `simp` removes the precomposition before `mem_binomialAnalyticSubalgebra`
+-- unfolds the membership into coefficient conditions.
+@[simp high]
 theorem comp_neg_mem_binomialAnalyticSubalgebra_iff {f : C(ι → ℤ_[p], Λ)} :
     f.comp ⟨Neg.neg, continuous_neg⟩ ∈ binomialAnalyticSubalgebra p 𝕜 Λ ρ hρ ↔
       f ∈ binomialAnalyticSubalgebra p 𝕜 Λ ρ hρ :=
@@ -251,12 +251,16 @@ variable {R : Type*} [NormedRing R] [NormOneClass R] [IsUltrametricDist R]
 
 /-- The function `(x, y) ↦ f (x + y)` on `ℤ_pᶥ × ℤ_pᶥ` is integral binomial-analytic of radius `ρ`
 in each factor exactly when `f` is integral binomial-analytic of radius `ρ`. -/
-theorem comp_sumAdd_mem_integralBinomialAnalyticSubring_iff {f : C(ι → ℤ_[p], R)} :
-    f.comp sumAdd ∈
-        integralBinomialAnalyticSubring p R (Sum.elim ρ ρ) (Sum.forall.2 ⟨hρ, hρ⟩) ↔
-      f ∈ integralBinomialAnalyticSubring p R ρ hρ := by
+-- Priority `high`: `simp` removes the precomposition before `mem_integralBinomialAnalyticSubring`
+-- unfolds the membership into coefficient conditions.
+@[simp high]
+theorem comp_sumAdd_mem_integralBinomialAnalyticSubring_iff {f : C(ι → ℤ_[p], R)}
+    {hρρ : ∀ k, 1 ≤ Sum.elim ρ ρ k} :
+    f.comp sumAdd ∈ integralBinomialAnalyticSubring p R (Sum.elim ρ ρ) hρρ ↔
+      f ∈ integralBinomialAnalyticSubring p R ρ fun i ↦
+        (hρρ (Sum.inl i)).trans_eq (Sum.elim_inl ..) := by
   simp only [mem_integralBinomialAnalyticSubring, ContinuousMap.coe_comp,
-    mvMahlerCoeff_comp_sumAdd, prod_sumElim_pow]
+    mvMahlerCoeff_comp_sumAdd, Fintype.prod_sumElim_pow]
   exact and_congr ⟨fun h α ↦ by simpa using h (Sum.elim α 0), fun h γ ↦ h _⟩
     (tendsto_comp_inl_add_comp_inr_cofinite_iff
       (u := fun α ↦ ‖mvMahlerCoeff f α‖ * ∏ i, ρ i ^ α i))
@@ -272,6 +276,9 @@ private theorem comp_neg_mem_integralBinomialAnalyticSubring {f : C(ι → ℤ_[
         hf.2⟩
 
 /-- The function `x ↦ f (-x)` is integral binomial-analytic of radius `ρ` exactly when `f` is. -/
+-- Priority `high`: `simp` removes the precomposition before `mem_integralBinomialAnalyticSubring`
+-- unfolds the membership into coefficient conditions.
+@[simp high]
 theorem comp_neg_mem_integralBinomialAnalyticSubring_iff {f : C(ι → ℤ_[p], R)} :
     f.comp ⟨Neg.neg, continuous_neg⟩ ∈ integralBinomialAnalyticSubring p R ρ hρ ↔
       f ∈ integralBinomialAnalyticSubring p R ρ hρ :=
