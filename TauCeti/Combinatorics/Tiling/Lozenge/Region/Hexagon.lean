@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.Tiling.Lozenge.Region.Basic
+import TauCeti.Algebra.Order.Floor.Ring
 import TauCeti.Analysis.Convex.Star
 import TauCeti.Combinatorics.Tiling.Lozenge.Region.Topology
 import TauCeti.Combinatorics.Tiling.Lozenge.Tiling
@@ -150,16 +151,6 @@ theorem hexRegion_nonempty_iff : (hexRegion a b c).Nonempty ↔
 
 /-! ### Corners and sides -/
 
-/-- A real number of `[m, n]`, for integers `m < n`, lies in a unit interval `[x, x + 1] ⊆ [m, n]`
-with integer endpoints, and in its interior or left end unless `x + 1 = n`. -/
-private theorem exists_int_le_le_add_one {m n : ℤ} {t : ℝ} (hmn : m < n) (hm : m ≤ t)
-    (hn : t ≤ n) : ∃ x : ℤ, (m ≤ x ∧ x < n) ∧ (x ≤ t ∧ t ≤ x + 1) ∧ (t = x + 1 → x + 1 = n) := by
-  obtain rfl | h := hn.eq_or_lt
-  · exact ⟨n - 1, by omega, by simp, by simp⟩
-  · have hlt := Int.lt_floor_add_one t
-    exact ⟨⌊t⌋, ⟨Int.le_floor.2 hm, Int.floor_lt.2 h⟩, ⟨Int.floor_le t, hlt.le⟩,
-      fun ht => absurd ht hlt.ne⟩
-
 /-- A point of `ℝ²` lies in the union of the faces of a nonempty hexagon with sides
 `a, b, c, a, b, c` exactly when it satisfies the inequalities defining `hexVertices a b c`. -/
 theorem mem_regionUnion_hexRegion (h : (hexRegion a b c).Nonempty) {p : ℝ × ℝ} :
@@ -225,34 +216,32 @@ theorem regionVertices_hexRegion (h : (hexRegion a b c).Nonempty) :
   norm_cast at huf
   tauto
 
-/-- A convex set containing `v` and `v' = v + n • w` contains `q = v + t • w` for `0 ≤ t ≤ n`. -/
-private theorem mem_of_eq_add_smul {K : Set (ℝ × ℝ)} (hK : Convex ℝ K) {v v' q : ℝ × ℝ}
-    (hv : v ∈ K) (hv' : v' ∈ K) (w : ℝ × ℝ) (n t : ℝ) (ht : 0 ≤ t ∧ t ≤ n)
-    (h' : v' = v + n • w) (h : q = v + t • w) : q ∈ K :=
-  h ▸ (hK.starConvex hv).add_smul_mem_of_le (h' ▸ hv') ht.1 ht.2
-
 /-- A convex set containing the corners of the hexagon contains every point satisfying its
 inequalities. -/
 private theorem mem_of_corners_mem {K : Set (ℝ × ℝ)} (hK : Convex ℝ K) {a b c : ℝ} {p : ℝ × ℝ}
     (k₁ : (a - c, -c) ∈ K) (k₂ : (-c, -c) ∈ K) (k₃ : (-c, b - c) ∈ K) (k₄ : (0, b) ∈ K)
     (k₅ : (a, b) ∈ K) (k₆ : (a, 0) ∈ K) (h₁ : -c ≤ p.1 ∧ p.1 ≤ a) (h₂ : -c ≤ p.2 ∧ p.2 ≤ b)
     (h₃ : -b ≤ p.1 - p.2 ∧ p.1 - p.2 ≤ a) : p ∈ K := by
+  -- `K` contains the point `v + t • w` of the segment from `v` to `v + n • w`
+  have mem_of_eq_add_smul {v v' q : ℝ × ℝ} (hv : v ∈ K) (hv' : v' ∈ K) (w : ℝ × ℝ) (n t : ℝ)
+      (ht : 0 ≤ t ∧ t ≤ n) (h' : v' = v + n • w) (h : q = v + t • w) : q ∈ K :=
+    h ▸ (hK.starConvex hv).add_smul_mem_of_le (h' ▸ hv') ht.1 ht.2
   -- the ends `(l, p.2)` and `(r, p.2)` of the horizontal section through `p` lie on the sides
   have hl : ∃ l, l ≤ p.1 ∧ (l, p.2) ∈ K := by
     rcases le_total p.2 (b - c) with hy | hy
-    · exact ⟨-c, h₁.1, mem_of_eq_add_smul hK k₂ k₃ (0, 1) b (p.2 + c)
+    · exact ⟨-c, h₁.1, mem_of_eq_add_smul k₂ k₃ (0, 1) b (p.2 + c)
         ⟨by linarith, by linarith⟩ (by ext <;> simp; ring) (by ext <;> simp)⟩
-    · exact ⟨p.2 - b, by linarith, mem_of_eq_add_smul hK k₃ k₄ (1, 1) c (p.2 + c - b)
+    · exact ⟨p.2 - b, by linarith, mem_of_eq_add_smul k₃ k₄ (1, 1) c (p.2 + c - b)
         ⟨by linarith, by linarith⟩ (by ext <;> simp) (by ext <;> simp; ring)⟩
   have hr : ∃ r, p.1 ≤ r ∧ (r, p.2) ∈ K := by
     rcases le_total p.2 0 with hy | hy
-    · exact ⟨p.2 + a, by linarith, mem_of_eq_add_smul hK k₁ k₆ (1, 1) c (p.2 + c)
+    · exact ⟨p.2 + a, by linarith, mem_of_eq_add_smul k₁ k₆ (1, 1) c (p.2 + c)
         ⟨by linarith, by linarith⟩ (by ext <;> simp) (by ext <;> simp; ring)⟩
-    · exact ⟨a, h₁.2, mem_of_eq_add_smul hK k₆ k₅ (0, 1) b p.2
+    · exact ⟨a, h₁.2, mem_of_eq_add_smul k₆ k₅ (0, 1) b p.2
         ⟨by linarith, by linarith⟩ (by ext <;> simp) (by ext <;> simp)⟩
   obtain ⟨l, hl, hlK⟩ := hl
   obtain ⟨r, hr, hrK⟩ := hr
-  exact mem_of_eq_add_smul hK hlK hrK (1, 0) (r - l) (p.1 - l) ⟨by linarith, by linarith⟩
+  exact mem_of_eq_add_smul hlK hrK (1, 0) (r - l) (p.1 - l) ⟨by linarith, by linarith⟩
     (by ext <;> simp) (by ext <;> simp)
 
 /-- **The corners of the hexagon.** The union of the faces of a nonempty hexagon with sides
