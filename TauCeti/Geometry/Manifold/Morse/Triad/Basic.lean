@@ -153,15 +153,6 @@ theorem notMem_criticalPoints (hx : x ∈ I.boundary M) : x ∉ criticalPoints I
 theorem criticalPoints_subset_interior : criticalPoints I f ⊆ I.interior M :=
   I.compl_boundary (M := M) ▸ hf.disjoint_criticalPoints_boundary.subset_compl_right
 
-/-- If both ends lie in the boundary, every critical value of a triad function is strictly
-between `0` and `1`. -/
-theorem mapsTo_criticalPoints_Ioo (hV : V₀ ∪ V₁ ⊆ I.boundary M) :
-    MapsTo f (criticalPoints I f) (Ioo 0 1) := by
-  intro x hx
-  have h : x ∉ V₀ ∪ V₁ := fun h ↦ hf.notMem_criticalPoints (hV h) hx
-  exact ⟨(hf.nonneg x).lt_of_ne fun e ↦ h (.inl (hf.apply_eq_zero_iff.mp e.symm)),
-    (hf.le_one x).lt_of_ne fun e ↦ h (.inr (hf.apply_eq_one_iff.mp e))⟩
-
 /-- When both ends lie in the boundary, every value of a triad function at an interior point
 lies strictly between `0` and `1`. -/
 theorem mem_Ioo_of_mem_interior (hV : V₀ ∪ V₁ ⊆ I.boundary M) {x : M}
@@ -172,6 +163,12 @@ theorem mem_Ioo_of_mem_interior (hV : V₀ ∪ V₁ ⊆ I.boundary M) {x : M}
   have hx₁ : x ∉ V₁ := fun hx₁ ↦ hxb (hV (Or.inr hx₁))
   exact ⟨lt_of_le_of_ne (hf.nonneg _) fun h ↦ hx₀ (hf.apply_eq_zero_iff.1 h.symm),
     lt_of_le_of_ne (hf.le_one _) fun h ↦ hx₁ (hf.apply_eq_one_iff.1 h)⟩
+
+/-- If both ends lie in the boundary, every critical value of a triad function is strictly
+between `0` and `1`. -/
+theorem mapsTo_criticalPoints_Ioo (hV : V₀ ∪ V₁ ⊆ I.boundary M) :
+    MapsTo f (criticalPoints I f) (Ioo 0 1) :=
+  fun _ hx ↦ hf.mem_Ioo_of_mem_interior hV (hf.criticalPoints_subset_interior hx)
 
 variable [IsManifold I 1 M]
 
