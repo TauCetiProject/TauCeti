@@ -5,11 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Data.Fin.VecNotation
 public import Mathlib.Topology.Algebra.Ring.Real
 public import Mathlib.Topology.Order.Compact
 import Mathlib.Algebra.BigOperators.Fin
-import Mathlib.Tactic.FinCases
+import Mathlib.Order.Fin.Tuple
 import TauCeti.Algebra.BigOperators.Fin
 
 /-!
@@ -177,15 +176,12 @@ theorem exists_isMaxOn_pathWeight {f : Fin (n + 1) → ℝ → ℝ} (hxy : x ≤
     (jumpTimes_nonempty_iff.mpr hxy) (continuousOn_pathWeight hf)
   exact ⟨τ, hτ, hmax, value_eq_of_isMaxOn hτ hmax⟩
 
-/-- For two lines, the only free switching time ranges over the closed interval. -/
-@[simp] theorem two_mem_jumpTimes_iff {t : ℝ} :
-    ![x, t, y] ∈ jumpTimes 1 x y ↔ t ∈ Icc x y := by
-  refine ⟨fun h ↦ mem_Icc_of_mem_jumpTimes h 1, fun h ↦ ⟨rfl, rfl, ?_⟩⟩
-  rw [Fin.monotone_iff_le_succ]
-  intro i
-  fin_cases i
-  · exact h.1
-  · exact h.2
+/-- On two lines the weight is the sum of the increments on either side of the switch. -/
+theorem pathWeight_two (f : Fin 2 → ℝ → ℝ) (τ : Fin 3 → ℝ) :
+    pathWeight f τ = f 0 (τ 1) - f 0 (τ 0) + (f 1 (τ (Fin.last 2)) - f 1 (τ 1)) := by
+  rw [pathWeight_def, Fin.sum_univ_two, show (0 : Fin 2).succ = 1 from rfl,
+    show (0 : Fin 2).castSucc = 0 from rfl, show (1 : Fin 2).succ = Fin.last 2 from rfl,
+    show (1 : Fin 2).castSucc = 1 from rfl]
 
 /-- A switch maximizes the two-line weight precisely when it maximizes the difference
 of the upper and lower lines. The comparison is valid even for discontinuous lines. -/
@@ -195,14 +191,14 @@ theorem isMaxOn_pathWeight_two_iff (f : Fin 2 → ℝ → ℝ) (t : ℝ) :
   have compare (τ : Fin 3 → ℝ) (hτ : τ ∈ jumpTimes 1 x y) :
       pathWeight f τ ≤ pathWeight f ![x, t, y] ↔
         f 0 (τ 1) - f 1 (τ 1) ≤ f 0 t - f 1 t := by
-    rw [pathWeight_def, pathWeight_def, Fin.sum_univ_two, Fin.sum_univ_two]
-    change f 0 (τ 1) - f 0 (τ 0) + (f 1 (τ (Fin.last 2)) - f 1 (τ 1)) ≤
-      f 0 t - f 0 x + (f 1 y - f 1 t) ↔ _
-    rw [hτ.1, hτ.2.1]
+    rw [pathWeight_two, pathWeight_two, hτ.1, hτ.2.1]
+    simp only [Fin.isValue, Nat.reduceAdd, Matrix.cons_val_one, Matrix.cons_val_zero,
+      Fin.reduceLast, Matrix.cons_val]
     constructor <;> intro h <;> linarith
   constructor
   · intro h s hs
-    have hσ := two_mem_jumpTimes_iff.mpr hs
+    have hσ : ![x, s, y] ∈ jumpTimes 1 x y :=
+      mem_jumpTimes.mpr ⟨rfl, rfl, by simpa using hs⟩
     exact (compare _ hσ).mp (h hσ)
   · intro h τ hτ
     exact (compare τ hτ).mpr (h (mem_Icc_of_mem_jumpTimes hτ 1))
@@ -211,34 +207,34 @@ theorem isMaxOn_pathWeight_two_iff (f : Fin 2 → ℝ → ℝ) (t : ℝ) :
 theorem value_two_of_isMaxOn_sub (f : Fin 2 → ℝ → ℝ) {t : ℝ} (ht : t ∈ Icc x y)
     (h : IsMaxOn (fun s ↦ f 0 s - f 1 s) (Icc x y) t) :
     value f x y = f 0 t - f 0 x + (f 1 y - f 1 t) := by
-  rw [value_eq_of_isMaxOn (two_mem_jumpTimes_iff.mpr ht)
-    ((isMaxOn_pathWeight_two_iff f t).mpr h), pathWeight_def, Fin.sum_univ_two]
-  rfl
+  have hτ : ![x, t, y] ∈ jumpTimes 1 x y :=
+    mem_jumpTimes.mpr ⟨rfl, rfl, by simpa using ht⟩
+  rw [value_eq_of_isMaxOn hτ ((isMaxOn_pathWeight_two_iff f t).mpr h), pathWeight_two]
+  simp [show Fin.last 2 = (2 : Fin 3) from rfl]
 
 -- Equal slopes allow every switching time.
-example {t : ℝ} (ht : t ∈ Icc (0 : ℝ) 1) : value ![id, id] 0 1 = 1 := by
-  rw [value_two_of_isMaxOn_sub _ ht]
-  · change t - 0 + (1 - t) = 1
-    ring
+example (t : ℝ) : pathWeight ![id, id] ![0, t, 1] = 1 ∧ value ![id, id] 0 1 = 1 := by
+  constructor
+  · simp [pathWeight_two, show Fin.last 2 = (2 : Fin 3) from rfl]
+  rw [value_two_of_isMaxOn_sub _ (left_mem_Icc.mpr zero_le_one)]
+  · simp
   · intro s _
-    exact le_of_eq ((sub_self s).trans (sub_self t).symm)
+    simp
 
 -- Staying on the faster first line until time one is optimal.
 example : value ![fun s ↦ 2 * s, id] 0 1 = 2 := by
   rw [value_two_of_isMaxOn_sub _ (right_mem_Icc.mpr zero_le_one)]
-  · change 2 * 1 - 2 * 0 + (1 - 1 : ℝ) = 2
-    norm_num
+  · norm_num
   · intro s hs
-    change 2 * s - s ≤ 2 * 1 - 1
+    dsimp
     linarith [hs.2]
 
 -- A faster second line makes an immediate switch optimal.
 example : value ![id, fun s ↦ 2 * s] 0 1 = 2 := by
   rw [value_two_of_isMaxOn_sub _ (left_mem_Icc.mpr zero_le_one)]
-  · change 0 - 0 + (2 * 1 - 2 * 0 : ℝ) = 2
-    norm_num
+  · norm_num
   · intro s hs
-    change s - 2 * s ≤ 0 - 2 * 0
+    dsimp
     linarith [hs.1]
 
 /-- Adding an arbitrary constant to each line preserves every path weight. -/
