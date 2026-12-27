@@ -81,13 +81,6 @@ private theorem quantizeBilinearMap_apply (a : UniformSymbol n V W m)
     (u : 𝓢(CoordinateSpace n, V)) :
     quantizeBilinearMap n V W m a u = a.toSymbol.quantizeUniformCLM a.isUniform u := (rfl)
 
-/-- If `W` is not complete, every quantization vanishes, because the defining integrals do. -/
-private theorem quantizeUniformCLM_eq_zero (hW : ¬CompleteSpace W) (a : UniformSymbol n V W m) :
-    a.toSymbol.quantizeUniformCLM a.isUniform = 0 := by
-  ext u x
-  rw [Symbol.quantizeUniformCLM_apply, quantizeSchwartzValue_of_not_completeSpace hW]
-  simp
-
 /-- For a fixed Schwartz function `u`, the Schwartz function `Op(a) u` depends continuously on the
 uniform symbol `a`. -/
 theorem continuous_quantizeUniformCLM_apply (u : 𝓢(CoordinateSpace n, V)) :
@@ -102,7 +95,7 @@ theorem continuous_quantizeUniformCLM_apply (u : 𝓢(CoordinateSpace n, V)) :
         DFunLike.coe_injective fun a ↦ funext fun x ↦ by
           rw [LinearMap.flip_apply, quantizeBilinearMap_apply, Symbol.quantizeUniformCLM_apply]
     exact h.congr fun a ↦ by rw [LinearMap.flip_apply, quantizeBilinearMap_apply]
-  · simpa only [quantizeUniformCLM_eq_zero hW] using continuous_const
+  · simpa only [Symbol.quantizeUniformCLM_of_not_completeSpace hW] using continuous_const
 
 variable (n V W m) in
 /-- **The quantization is continuous in the symbol.** The map `a ↦ Op(a)` from the uniform symbols
@@ -116,8 +109,8 @@ def quantizeCLM :
     · have := (schwartz_withSeminorms ℂ (CoordinateSpace n) W).toPolynormableSpace
       exact (quantizeLinearMap n V W m).continuous_of_barrelledSpace fun u ↦
         (continuous_quantizeUniformCLM_apply u).congr fun a ↦ by rw [quantizeLinearMap_apply]
-    · exact continuous_const.congr fun a ↦
-        ((quantizeLinearMap_apply a).trans (quantizeUniformCLM_eq_zero hW a)).symm
+    · exact continuous_const.congr fun a ↦ ((quantizeLinearMap_apply a).trans
+        (Symbol.quantizeUniformCLM_of_not_completeSpace hW a.isUniform)).symm
 
 @[simp]
 theorem quantizeCLM_apply (a : UniformSymbol n V W m) :
@@ -136,7 +129,8 @@ theorem continuous_quantizeUniformCLM :
           continuous_quantizeUniformCLM_apply u)
         fun a ↦ (a.toSymbol.quantizeUniformCLM a.isUniform).continuous.congr fun u ↦
           (quantizeBilinearMap_apply a u).symm
-  · simpa only [quantizeUniformCLM_eq_zero hW, zero_apply] using continuous_const
+  · simpa only [Symbol.quantizeUniformCLM_of_not_completeSpace hW, zero_apply] using
+      continuous_const
 
 /-- **The seminorm estimate of the quantization.** Every Schwartz seminorm of `Op(a) u` is at most a
 constant times finitely many seminorms of the uniform symbol `a` and finitely many Schwartz
