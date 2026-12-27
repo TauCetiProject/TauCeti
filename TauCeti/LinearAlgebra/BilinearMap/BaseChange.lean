@@ -32,6 +32,8 @@ complexification `ℂ ⊗[ℝ] M` of a real bilinear map with values in a comple
   with swapping the sides (`LinearMap.flip_baseChange₂`), with precomposition
   (`LinearMap.baseChange₂_compl₁₂`) and with postcomposition (`LinearMap.baseChange₂_compr₂`), and
   agrees with Mathlib's when the sides are equal (`LinearMap.BilinMap.baseChange_eq_baseChange₂`).
+* `LinearMap.baseChange₂_tmul` and `LinearMap.baseChange₂_apply_tmul`: with one argument a pure
+  tensor, it is a multiple of the base change of a linear map.
 * `LinearMap.baseChange₂_add`, `LinearMap.baseChange₂_smul`, `LinearMap.baseChange₂_neg_apply`: it
   is linear in the bilinear map.
 * `LinearMap.baseChange₂_tensorMap`: linear maps which carry one bilinear map to another, tensored
@@ -123,6 +125,12 @@ theorem flip_baseChange₂ (p : M →ₗ[R] N →ₗ[R] L) :
   refine TensorProduct.AlgebraTensorModule.ext fun a m ↦ ?_
   simp [mul_comm]
 
+/-- With second argument `b ⊗ n`, the extension of scalars of `p` is `b` times that of the linear
+map `m ↦ p m n`. -/
+theorem baseChange₂_apply_tmul (p : M →ₗ[R] N →ₗ[R] L) (x : S ⊗[R] M) (b : S) (n : N) :
+    p.baseChange₂ S x (b ⊗ₜ n) = b • (p.flip n).baseChange S x := by
+  rw [← LinearMap.flip_apply, flip_baseChange₂, baseChange₂_tmul, LinearMap.smul_apply]
+
 variable {S} in
 /-- Let `f₁`, `f₂`, `f₃` be linear maps which carry a bilinear map `p` to a bilinear map `q`, and
 let `φ : S →ₐ[R] T` be an algebra map. Then `φ ⊗ f₁`, `φ ⊗ f₂`, `φ ⊗ f₃` carry the extension of
@@ -210,8 +218,7 @@ linear map `C.flip y`. -/
 theorem BilinMap.baseChange_tmul_one (C : BilinMap R M P) (S : Type*) [CommSemiring S]
     [Algebra R S] (y : M) (z : S ⊗[R] M) :
     BilinMap.baseChange S C z (1 ⊗ₜ y) = (C.flip y).baseChange S z := by
-  rw [baseChange_eq_baseChange₂, ← LinearMap.flip_apply, flip_baseChange₂, baseChange₂_tmul,
-    one_smul]
+  rw [baseChange_eq_baseChange₂, baseChange₂_apply_tmul, one_smul]
 
 /-- The base change of the multiplication of an `R`-algebra `B` is the multiplication of
 `S ⊗[R] B`. -/
@@ -269,9 +276,9 @@ theorem eq_zero_of_forall_baseChange₂_one_tmul_eq_zero [Module.Projective F B]
   apply (TensorProduct.comm F B V₁).injective
   rw [map_zero]
   refine TauCeti.tensor_eq_zero_of_forall_rTensor_eq_zero (fun v₂ ↦ Φ.flip v₂) hΦ _ fun v₂ ↦ ?_
-  rw [LinearMap.rTensor_def, TensorProduct.map_comm, ← LinearMap.lTensor_def,
-    ← LinearMap.baseChange_eq_lTensor, ← one_smul B ((Φ.flip v₂).baseChange B),
-    ← baseChange₂_tmul, ← flip_baseChange₂, LinearMap.flip_apply, hx v₂, map_zero]
+  have h : (Φ.flip v₂).lTensor B x = 0 := by
+    simpa only [baseChange₂_apply_tmul, one_smul, LinearMap.baseChange_eq_lTensor] using hx v₂
+  rw [LinearMap.rTensor_comm, h, map_zero]
 
 end ScalarExtension
 

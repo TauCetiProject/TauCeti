@@ -90,6 +90,7 @@ theorem Module.End.finite_adjoin_of_mapsTo [IsNoetherianRing R] {L : Submodule R
     (hspan : Submodule.span K (L : Set V) = ⊤) {s : Set (Module.End K V)}
     (hs : ∀ f ∈ s, Set.MapsTo f L L) : Module.Finite R (Algebra.adjoin R s) := by
   have hA (f : Module.End K V) (hf : f ∈ Algebra.adjoin R s) : Set.MapsTo f L L :=
+    -- An endomorphism `f` of `V` acts on `V` by `f • x = f x`, by definition.
     fun _ hx ↦ L.smul_mem_of_mem_adjoin hs hf hx
   obtain ⟨t, ht⟩ := hL
   have : Module.Finite R L := Module.Finite.iff_fg.mpr ⟨t, ht⟩
@@ -156,7 +157,7 @@ theorem Algebra.finite_adjoin_of_finite_of_smul_mem {R K A V : Type*} [CommRing 
     ((Algebra.lsmul R R V).comp (Algebra.adjoin R s).val).restrictEnd L
       fun a _ hv ↦ L.smul_mem_of_mem_adjoin h a.property hv
   have hφv (a : Algebra.adjoin R s) (v : L) : (φ a v : V) = (a : A) • (v : V) :=
-    AlgHom.coe_restrictEnd_apply _ L _ a v
+    (AlgHom.coe_restrictEnd_apply _ L _ a v).trans (by simp)
   have hφ : Function.Injective φ := by
     intro a b hab
     refine Subtype.ext <| FaithfulSMul.eq_of_smul_eq_smul (α := V) fun v ↦ ?_

@@ -180,7 +180,8 @@ theorem dualSubmodule_smul {A A' : Type*} [Monoid A] [DistribMulAction A V] [SMu
     {a : A} {a' : A'ˣ} (h : ∀ v w, B' v (a • w) = B (a' • v) w) (N : Submodule R V) :
     B'.dualSubmodule hσ (a • N) = a'⁻¹ • B.dualSubmodule hσ N := by
   rw [Submodule.pointwise_smul_def,
-    dualSubmodule_map B hσ B' (g := DistribSMul.toLinearMap R V (a' : A')) h N]
+    dualSubmodule_map B hσ B' (g := DistribSMul.toLinearMap R V (a' : A'))
+      (fun v w ↦ by simpa only [DistribSMul.toLinearMap_apply, Units.smul_def] using h v w) N]
   ext v
   rw [Units.smul_def, Submodule.mem_smul_pointwise_iff_exists, Submodule.mem_comap,
     DistribSMul.toLinearMap_apply]

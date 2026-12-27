@@ -92,9 +92,9 @@ theorem ELDatum.star_mem_order [InvolutiveStar B] [IsFractionRing O K] [Faithful
   -- The order `O_B` is the stabilizer of the dual lattice `Λ*`, and `a*` preserves `Λ*` because `a`
   -- preserves `Λ`.
   let Λ' : D.Lattice := ⟨_, dual_mem _ Λ.toSubmodule_mem⟩
-  refine Λ'.mem_order_iff.2 fun v hv w hw ↦ ?_
+  refine Λ'.mem_order_iff.2 fun v hv ↦ form.mem_dualSubmodule.2 fun w hw ↦ ?_
   rw [form_smul_left, star_star]
-  exact hv _ (Λ.smul_mem ha hw)
+  exact form.mem_dualSubmodule.1 hv _ (Λ.smul_mem ha hw)
 
 namespace PELDatum
 
