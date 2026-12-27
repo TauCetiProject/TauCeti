@@ -29,10 +29,9 @@ theorem almostConjugate_evenIntegers_mod_four :
   intro H N
   have hi : N.index = 4 := (AddSubgroup.index_toSubgroup _).trans (Int.index_zmultiples 4)
   have : N.FiniteIndex := ⟨by rw [hi]; decide⟩
-  have h : N ≤ H := by
-    intro x hx
-    rw [mem_toSubgroup, Int.mem_zmultiples_iff] at hx ⊢
-    exact dvd_trans (by decide : (2 : ℤ) ∣ 4) hx
+  have h : N ≤ H :=
+    AddSubgroup.toSubgroup.monotone
+      (Int.zmultiples_le_zmultiples_iff.mpr (by decide : (2 : ℤ) ∣ 4))
   have : H.FiniteIndex := finiteIndex_of_le h
   have e := AlmostConjugateOfFiniteIndex.refl H
   exact ⟨e, (almostConjugateOfFiniteIndex_iff_almostConjugate_map (le_inf h h)).mp e⟩
@@ -59,7 +58,7 @@ theorem not_almostConjugate_coordinate_parities :
     exact (by decide : ¬ (2 : ℤ) ∣ 1) hg₁
   have hK : g ∈ K := by
     refine mem_prod.mpr ⟨mem_top _, ?_⟩
-    change ofAdd (0 : ℤ) ∈ E
+    dsimp only [g]
     rw [ofAdd_zero]
     exact E.one_mem
   have zero : Nat.card (fixedBy ((Multiplicative ℤ × Multiplicative ℤ) ⧸ H) g) = 0 := by
@@ -76,9 +75,9 @@ theorem not_almostConjugate_coordinate_parities :
   have hN : N ≤ H ⊓ K := le_inf (prod_mono le_rfl le_top) (prod_mono le_top le_rfl)
   exact ⟨zero, two, ne, mt (almostConjugateOfFiniteIndex_iff_almostConjugate_map hN).mpr ne⟩
 
-/-- For a finite group, testing modulo the trivial subgroup gives precisely the original
+/- For a finite group, testing modulo the trivial subgroup gives precisely the original
 Gassmann relation. -/
-theorem almostConjugate_map_bot_iff {G : Type*} [Group G] [Finite G] (H K : Subgroup G) :
+example {G : Type*} [Group G] [Finite G] (H K : Subgroup G) :
     let q := mk' (⊥ : Subgroup G)
     (H.AlmostConjugateOfFiniteIndex K ↔ (H.map q).AlmostConjugate (K.map q)) ∧
       ((H.map q).AlmostConjugate (K.map q) ↔ H.AlmostConjugate K) := by

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Topology.Algebra.OpenSubgroup
 public import TauCeti.GroupTheory.AlmostConjugate.FiniteIndex
+import TauCeti.Topology.Algebra.Group.OpenSubgroup.FiniteIndex
 
 /-!
 # Testing almost conjugacy in a compact group
@@ -27,8 +28,7 @@ theorem almostConjugateOfFiniteIndex_iff_map_of_isOpen {H K N : Subgroup G} [N.N
     (hN : IsOpen (N : Set G)) (h : N ≤ H ⊓ K) :
     H.AlmostConjugateOfFiniteIndex K ↔
       (H.map (QuotientGroup.mk' N)).AlmostConjugate (K.map (QuotientGroup.mk' N)) := by
-  have : Finite (G ⧸ N) := N.quotient_finite_of_isOpen hN
-  have : N.FiniteIndex := finiteIndex_of_finite_quotient
+  have : N.FiniteIndex := OpenSubgroup.finiteIndex_toSubgroup ⟨N, hN⟩
   exact almostConjugateOfFiniteIndex_iff_almostConjugate_map h
 
 end Subgroup

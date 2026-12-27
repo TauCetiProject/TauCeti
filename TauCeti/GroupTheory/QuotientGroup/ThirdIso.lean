@@ -123,8 +123,8 @@ theorem quotientEquivQuotientMapOfLE_smul {H N : Subgroup G} [N.Normal] (h : N �
     quotientEquivQuotientMapOfLE h (g • x) =
       mk' N g • quotientEquivQuotientMapOfLE h x := by
   refine QuotientGroup.induction_on x fun y ↦ ?_
-  rw [MulAction.Quotient.smul_coe, smul_eq_mul, quotientEquivQuotientMapOfLE_mk,
-    quotientEquivQuotientMapOfLE_mk, mk'_apply, MulAction.Quotient.smul_coe, smul_eq_mul, mk_mul]
+  simp only [MulAction.Quotient.smul_coe, smul_eq_mul, quotientEquivQuotientMapOfLE_mk,
+    mk'_apply, mk_mul]
 
 end QuotientGroup
 
@@ -136,6 +136,8 @@ variable {G : Type*} [Group G] {H N : Subgroup G}
 
 /-- Quotienting by a normal subgroup contained in `H` preserves the number of fixed cosets
 of `H`, without any finiteness assumption. -/
+@[to_additive /-- Quotienting by a normal additive subgroup contained in `H` preserves the
+number of fixed cosets of `H`, without any finiteness assumption. -/]
 theorem natCard_fixedBy_map_mk' [N.Normal] (h : N ≤ H) (g : G) :
     Nat.card (fixedBy ((G ⧸ N) ⧸ H.map (mk' N)) (mk' N g)) =
       Nat.card (fixedBy (G ⧸ H) g) := by
