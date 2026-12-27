@@ -14,7 +14,6 @@ import TauCeti.GroupTheory.Finiteness
 import TauCeti.Probability.RandomWalk.Group.FundamentalInequality
 import TauCeti.Probability.RandomWalk.Group.KarlssonLedrappier
 import TauCeti.Probability.RandomWalk.Group.TailEntropy
-import TauCeti.Topology.MapClusterPt
 
 /-!
 # Zero speed, zero entropy and the Liouville property
@@ -66,7 +65,7 @@ every function is harmonic for it. Both are worked out in
 
 public section
 
-open MeasureTheory MeasureTheory.Measure ProbabilityTheory TauCeti.Probability Filter Topology
+open MeasureTheory MeasureTheory.Measure ProbabilityTheory TauCeti.Probability
 
 /-- **Zero entropy gives the Liouville property.** On a countable discrete left-cancellative monoid,
 if the random walk with step law `μ` is irreducible and the Avez entropy of `μ` is `0`, then every
@@ -133,16 +132,7 @@ theorem tfae_walkSpeed_pos_of_symmetric [MeasurableMul₂ G] (hsymm : ∀ g : G,
     have hmul (g h : G) : ℓ (g * h) ≤ ℓ g + ℓ h := by
       simp only [ℓ]
       exact_mod_cast P.wordLength_mul_le g h
-    have : μ.IsInvInvariant := ⟨ext_of_singleton fun g ↦ by
-      rw [Measure.inv_apply, Set.inv_singleton, hsymm]⟩
-    -- By Karlsson and Ledrappier `0` is a limit point of `E|Xₙ| / n`, which tends to the speed.
-    have hcl := mapClusterPt_zero_integral_div_of_liouville μ hmul (by simp [ℓ]) hint
-      fun u hub hu ↦ Kernel.hasLiouvilleProperty_iff.1 hL u .of_discrete hub
-        (Kernel.isHarmonic_iff.2 fun y ↦ by
-          rw [multiplicativeWalk_apply, integral_map (by fun_prop)
-            Measurable.of_discrete.aestronglyMeasurable, hu y])
-    have hlim := tendsto_integral_div_walkSpeed Measurable.of_discrete hℓ0 hmul hint
-    exact hl.ne (hlim.mapClusterPt_iff_eq.1 hcl)
+    exact hl.ne' (walkSpeed_eq_zero_of_hasLiouvilleProperty μ hsymm hmul (by simp [ℓ]) hint hL)
   tfae_finish
 
 end Group.Generators

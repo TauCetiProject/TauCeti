@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Measure.CharacteristicFunction.Basic
 public import Mathlib.MeasureTheory.Measure.ProbabilityMeasure
 public import Mathlib.Probability.Kernel.Composition.MeasureCompProd
 public import TauCeti.MeasureTheory.Group.Convolution.LIntegral
+import TauCeti.MeasureTheory.Group.TypeTags
 
 /-!
 # Convolution powers of measures
@@ -292,12 +293,8 @@ theorem map_toAdd_mconvolutionPower {M β : Type*} [MeasurableSpace M] [Monoid M
   induction n with
   | zero => simp [Measure.map_dirac' hf]
   | succ n ih =>
-    rw [mconvolutionPower_succ, convolutionPower_succ, ← ih, Measure.mconv, Measure.conv,
-      Measure.map_prod_map _ _ hf hf, Measure.map_map hf measurable_mul,
-      Measure.map_map measurable_add (hf.prodMap hf)]
-    congr 1
-    ext x
-    simp
+    rw [mconvolutionPower_succ, convolutionPower_succ, ← ih]
+    exact map_mconv_monoidHom f hf
 
 /-- Integration against a successor convolution power is iterated integration against the
 preceding power and one further copy of the measure. -/
