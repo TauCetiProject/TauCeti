@@ -324,12 +324,10 @@ theorem torsionFree_rank_iff_of_nonneg (hb : 0 ≤ b) :
     exact Submodule.isTorsionFree_iff_torsion_eq_bot.mpr
       (Submodule.subsingleton_iff_eq_bot.mp (FGModuleCat.isZero_iff_subsingleton.mp hz))
   · intro h
-    rintro N f ⟨_, hN⟩
-    have hr : Module.finrank k[X] N = 0 := by
-      by_contra hn
-      rw [slope_rank_of_finrank_ne_zero k hn] at hN
-      exact hN.not_ge (WithTop.coe_nonneg.mpr hb)
-    have ht : Module.IsTorsion k[X] N := Module.finrank_eq_zero_iff_isTorsion.mp hr
+    rintro N f ⟨hs, hN⟩
+    have ht : Module.IsTorsion k[X] N := (torsion_rank_iff_of_nonneg k hb).mp
+      (ObjectProperty.torsion_of_prop_of_lt (rank k).IsSemistable (rank k).slope
+        (b : WithTop ℝ) hs hN)
     refine FGModuleCat.hom_ext ?_
     rw [ObjectProperty.zero_hom, ModuleCat.hom_zero]
     exact LinearMap.ext fun x ↦ f.hom.hom.torsion_le_ker (@ht x)

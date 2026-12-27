@@ -491,18 +491,35 @@ lemma phase_factor_le (F : HNFiltration P φ E) {i j : ℕ} (hij : i ≤ j) (hj 
   · exact (F.phase_factor_lt hij hj).le
   · exact le_rfl
 
-end Preorder
-
-section LinearOrder
-
-/-- Cutting at phase `b` separates the initial factors of phase above `b` from those of
-phase at most `b`, as in `TauCeti.HNFiltration.exists_castSucc_lt_iff_lt_phase` for slicings. -/
-theorem exists_lt_iff_lt_phase_factor [LinearOrder T] (F : HNFiltration P φ E) (b : T) :
+/-- The factors of phase strictly above `b` form an initial segment, as in
+`TauCeti.HNFiltration.exists_castSucc_lt_iff_lt_phase` for slicings. -/
+theorem exists_lt_iff_lt_phase_factor (F : HNFiltration P φ E) (b : T) :
     ∃ k ≤ F.n, ∀ i < F.n, i < k ↔ b < φ (F.factor i) := by
   obtain ⟨k, hk⟩ := Fin.exists_forall_iff_val_lt
     (Q := fun i : Fin F.n ↦ b < φ (F.factor i))
     fun _ j hij h ↦ h.trans_le (F.phase_factor_le hij j.isLt)
   exact ⟨k, Nat.lt_succ_iff.mp k.isLt, fun i hi ↦ (hk ⟨i, hi⟩).symm⟩
+
+end Preorder
+
+section LinearOrder
+
+/-- If two extension-closed classes containing zero cover the semistable objects above and
+at or below `b`, respectively, cutting the filtration gives a step in the first class with
+quotient in the second. -/
+theorem exists_chain_of_phase [LinearOrder T] (F : HNFiltration P φ E) (b : T)
+    (Q R : ObjectProperty C) [Q.ContainsZero] [Q.IsClosedUnderExtensions]
+    [R.ContainsZero] [R.IsClosedUnderExtensions]
+    (hQ : ∀ Y, P Y → b < φ Y → Q Y) (hR : ∀ Y, P Y → φ Y ≤ b → R Y) :
+    ∃ k ≤ F.n, Q (F.chain k : C) ∧ R (cokernel (F.chain k).arrow) := by
+  obtain ⟨k, hk, h⟩ := F.exists_lt_iff_lt_phase_factor b
+  refine ⟨k, hk, F.prop_chain_of_forall_factor Q ?_,
+    F.prop_cokernel_arrow_of_forall_factor R ?_⟩
+  · intro i hi
+    have hin := hi.trans_le hk
+    exact hQ _ (F.isSemistable_factor i hin) ((h i hin).mp hi)
+  · intro i hi hin
+    exact hR _ (F.isSemistable_factor i hin) (le_of_not_gt fun hlt ↦ hi.not_gt ((h i hin).mpr hlt))
 
 /-- A nonzero map forces the last phase of the source to be at most the first phase of the
 target. -/
