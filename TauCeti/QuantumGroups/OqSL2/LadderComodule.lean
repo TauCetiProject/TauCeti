@@ -61,12 +61,12 @@ section Lift
 variable {X : Type*} [AddCommGroup X] [Module ℂ X] [Comodule ℂ (OqSL2 q) X]
 
 /-- **Recognizing `L_n⁺` inside a comodule.** At a generic parameter, a finite comodule of
-dimension `n + 1` whose paired action has a nonzero vector `v` of weight `qⁿ` killed by `E` and by
-`F^(n+1)` is `L_n⁺`: the highest-weight lift `v₀ ↦ v` is a linear isomorphism intertwining the
+dimension `n + 1` whose paired action has a nonzero vector `v` of weight `qⁿ` killed by `E`
+is `L_n⁺`: the highest-weight lift `v₀ ↦ v` is a linear isomorphism intertwining the
 ladder action with the paired action. -/
 theorem exists_ladderEquiv (hgen : IsGenericQuantumParameter q) (n : ℕ) {v : X} (hv : v ≠ 0)
     (hk : pairedAction hq β (k q) v = q ^ n • v) (he : pairedAction hq β (e q) v = 0)
-    (hf : pairedAction hq β (f q ^ (n + 1)) v = 0) (hdim : finrank ℂ X = n + 1) :
+    (hdim : finrank ℂ X = n + 1) :
     ∃ ψ : LadderModule q n 1 ≃ₗ[ℂ] X, ψ (LadderModule.vec q n 1 0) = v ∧
       ∀ x w, ψ (x • w) = pairedAction hq β x (ψ w) := by
   let := pairedActionModule hq β (M := X)
@@ -77,8 +77,8 @@ theorem exists_ladderEquiv (hgen : IsGenericQuantumParameter q) (n : ℕ) {v : X
     simpa only [Algebra.lsmul_apply, pairedActionModule_smul] using hk
   let ψ := LadderModule.liftEquiv hgen hv'
     (by simpa only [pairedActionModule_smul] using he)
-    (by simpa only [pairedActionModule_smul] using hf) hv hdim
-  exact ⟨ψ.restrictScalars ℂ, LadderModule.liftEquiv_vec_zero _ _ _ _ _ _,
+    hv hdim
+  exact ⟨ψ.restrictScalars ℂ, LadderModule.liftEquiv_vec_zero _ _ _ _ _,
     fun x w => by
       simpa only [LinearEquiv.restrictScalars_apply, pairedActionModule_smul]
         using ψ.map_smul x w⟩
@@ -192,21 +192,6 @@ private theorem pairedAction_e_highest_tmul :
     LadderModule.e_smul_vec, LadderModule.vec_eq_zero_of_neg (by norm_num), smul_zero, map_zero,
     TensorProduct.zero_tmul]
 
-/-- `v₀ ⊗ e₀` is killed by `F^(m+3)`. -/
-private theorem pairedAction_f_pow_highest_tmul :
-    pairedAction hq β (f q ^ (m + 2 + 1))
-      (ψM (LadderModule.vec q (m + 1) 1 0) ⊗ₜ[ℂ] (Pi.single 0 1 : Fin 2 → ℂ)) = 0 := by
-  rw [pairedAction_f_pow_tmul]
-  refine Finset.sum_eq_zero fun s _ => ?_
-  rcases Nat.lt_or_ge s 2 with hs2 | hs2
-  · have hF : pairedAction hq β (f q ^ (m + 2 + 1 - s)) (ψM (LadderModule.vec q (m + 1) 1 0)) =
-        0 := by
-      rw [← hψM, LadderModule.f_pow_smul_vec_zero, LadderModule.vec_eq_zero_of_lt (by omega),
-        smul_zero, map_zero]
-    rw [hF, TensorProduct.zero_tmul, smul_zero]
-  · rw [map_mul, mul_apply_eq_comp, pairedAction_kInv_pow_single_zero, map_smul,
-      pairedAction_f_pow_single_zero hq β hs2, smul_zero, TensorProduct.tmul_zero, smul_zero]
-
 end Highest
 
 /-- The kernel of a surjective contraction from `L_{m+1}⁺ ⊗ ℂ²` onto `L_m⁺ ⊗ ℂ` has dimension
@@ -260,7 +245,6 @@ theorem exists_ladderEquiv_ker_contraction {m : ℕ}
     (v := ⟨v, hvK⟩) (fun h => hvne (congrArg Subtype.val h))
     (Subtype.ext (by rw [hsub, pairedAction_k_highest_tmul hq β ψM hψM, SetLike.val_smul]))
     (Subtype.ext (by rw [hsub, pairedAction_e_highest_tmul hq β ψM hψM, ZeroMemClass.coe_zero]))
-    (Subtype.ext (by rw [hsub, pairedAction_f_pow_highest_tmul hq β ψM hψM, ZeroMemClass.coe_zero]))
     (finrank_ker_contraction hq β (quantumFactorial_ne_zero hgen m) ψN hψN ψM j hj)
   exact ⟨ψ, by rw [hψ0], hψ⟩
 
@@ -313,32 +297,8 @@ private theorem exists_fundamentalLadderEquiv :
       ψ (LadderModule.vec q 1 1 0) = Pi.single 0 1 ∧
         ∀ x w, ψ (x • w) = pairedAction hq β x (ψ w) :=
   exists_ladderEquiv hq β hgen 1 (by simp) (by rw [pairedAction_k_single_zero, pow_one])
-    (pairedAction_e_single_zero hq β) (pairedAction_f_pow_single_zero hq β le_rfl)
+    (pairedAction_e_single_zero hq β)
     (Module.finrank_fin_fun ℂ)
-
-private noncomputable def chosenFundamentalLadderEquiv :
-    LadderModule q 1 1 ≃ₗ[ℂ] (Fin 2 → ℂ) :=
-  (exists_fundamentalLadderEquiv (hq := hq) (β := β) (hgen := hgen)).choose
-
-private theorem chosenFundamentalLadderEquiv_vec_zero :
-    chosenFundamentalLadderEquiv (hq := hq) (β := β) (hgen := hgen)
-      (LadderModule.vec q 1 1 0) =
-      Pi.single 0 1 :=
-  (exists_fundamentalLadderEquiv (hq := hq) (β := β) (hgen := hgen)).choose_spec.1
-
-include hgen in
-private noncomputable def fundamentalLadderComodule : LadderComodule q hq β 1 :=
-  { carrier := Fin 2 → ℂ
-    equiv := chosenFundamentalLadderEquiv (hq := hq) (β := β) (hgen := hgen)
-    equiv_smul :=
-      (exists_fundamentalLadderEquiv (hq := hq) (β := β) (hgen := hgen)).choose_spec.2 }
-
-private theorem fundamentalLadderComodule_equiv_vec_zero :
-    (fundamentalLadderComodule (hq := hq) (β := β) (hgen := hgen)).equiv
-      (LadderModule.vec q 1 1 0) = Pi.single 0 1 := by
-  change chosenFundamentalLadderEquiv (hq := hq) (β := β) (hgen := hgen)
-    (LadderModule.vec q 1 1 0) = Pi.single 0 1
-  exact chosenFundamentalLadderEquiv_vec_zero (hq := hq) (β := β) (hgen := hgen)
 
 include hgen in
 private theorem exists_trivialLadderEquiv :
@@ -347,78 +307,50 @@ private theorem exists_trivialLadderEquiv :
         ∀ x w, ψ (x • w) = pairedAction hq β x (ψ w) :=
   exists_ladderEquiv hq β (X := ℂ) hgen 0 one_ne_zero
     (by simp [pairedAction_trivial]) (by simp [pairedAction_trivial])
-    (by simp [pairedAction_trivial]) (Module.finrank_self ℂ)
+    (Module.finrank_self ℂ)
 
-private noncomputable def chosenTrivialLadderEquiv : LadderModule q 0 1 ≃ₗ[ℂ] ℂ :=
-  (exists_trivialLadderEquiv (hq := hq) (β := β) (hgen := hgen)).choose
+/-- The base inclusion is the inverse left unitor at its concrete comodule type. -/
+private noncomputable def baseLadderInclusion :
+    Comodule.Hom ℂ (OqSL2 q) (Fin 2 → ℂ) (ℂ ⊗[ℂ] (Fin 2 → ℂ)) :=
+  (λ_ (FGComoduleCat.of (R := ℂ) (C := OqSL2 q) (Fin 2 → ℂ))).inv.hom
 
-private theorem chosenTrivialLadderEquiv_vec_zero :
-    chosenTrivialLadderEquiv (hq := hq) (β := β) (hgen := hgen)
-      (LadderModule.vec q 0 1 0) = 1 :=
-  (exists_trivialLadderEquiv (hq := hq) (β := β) (hgen := hgen)).choose_spec.1
+/-- The inverse left unitor tensors a fundamental vector with the scalar unit. -/
+private theorem baseLadderInclusion_apply (v : Fin 2 → ℂ) :
+    baseLadderInclusion (q := q) v = (1 : ℂ) ⊗ₜ[ℂ] v := by
+  rw [baseLadderInclusion, ← Comodule.Hom.coe_toLinearMap,
+    FGComoduleCat.leftUnitor_inv_toLinearMap]
+  rfl
 
 include hgen in
-private noncomputable def trivialLadderComodule : LadderComodule q hq β 0 :=
-  { carrier := ℂ
-    equiv := chosenTrivialLadderEquiv (hq := hq) (β := β) (hgen := hgen)
-    equiv_smul :=
-      (exists_trivialLadderEquiv (hq := hq) (β := β) (hgen := hgen)).choose_spec.2 }
-
-private theorem trivialLadderComodule_equiv_vec_zero :
-    (show ℂ from (trivialLadderComodule (hq := hq) (β := β) (hgen := hgen)).equiv
-      (LadderModule.vec q 0 1 0)) = 1 := by
-  change chosenTrivialLadderEquiv (hq := hq) (β := β) (hgen := hgen)
-    (LadderModule.vec q 0 1 0) = 1
-  exact chosenTrivialLadderEquiv_vec_zero (hq := hq) (β := β) (hgen := hgen)
-
-/-- The base pair is the trivial and fundamental comodules; its inclusion is the inverse
-left unitor already supplied by the finite comodule category. -/
-private noncomputable def baseLadderComodulePair : LadderComodulePair q hq β 0 where
-  low := trivialLadderComodule (hq := hq) (β := β) (hgen := hgen)
-  high := fundamentalLadderComodule (hq := hq) (β := β) (hgen := hgen)
-  incl := by
-    change Comodule.Hom ℂ (OqSL2 q) (Fin 2 → ℂ) (ℂ ⊗[ℂ] (Fin 2 → ℂ))
-    exact (λ_ (FGComoduleCat.of (R := ℂ) (C := OqSL2 q) (Fin 2 → ℂ))).inv.hom
-  incl_vec := by
-    change (id (λ_ (FGComoduleCat.of (R := ℂ) (C := OqSL2 q) (Fin 2 → ℂ))).inv.hom)
-        ((fundamentalLadderComodule (hq := hq) (β := β) (hgen := hgen)).equiv
-          (LadderModule.vec q 1 1 0)) =
-      (show ℂ from (trivialLadderComodule (hq := hq) (β := β) (hgen := hgen)).equiv
-        (LadderModule.vec q 0 1 0)) ⊗ₜ[ℂ] Pi.single 0 1
-    rw [fundamentalLadderComodule_equiv_vec_zero,
-      trivialLadderComodule_equiv_vec_zero]
-    change (show ℂ ⊗[ℂ] (Fin 2 → ℂ) from
-      (λ_ (FGComoduleCat.of (R := ℂ) (C := OqSL2 q) (Fin 2 → ℂ))).inv
-        (Pi.single 0 1 : Fin 2 → ℂ)) = (1 : ℂ) ⊗ₜ[ℂ] Pi.single 0 1
-    exact FGComoduleCat.leftUnitor_inv_apply (R := ℂ) (C := OqSL2 q)
-      (M := FGComoduleCat.of (R := ℂ) (C := OqSL2 q) (Fin 2 → ℂ))
-      (Pi.single 0 1 : Fin 2 → ℂ)
-
-/-- **The inductive step on pairs**: `(L_m⁺, L_{m+1}⁺) ↦ (L_{m+1}⁺, L_{m+2}⁺)`, with `L_{m+2}⁺` the
-kernel of the contraction. -/
-private noncomputable def LadderComodulePair.succ (P : LadderComodulePair q hq β m) :
-    LadderComodulePair q hq β (m + 1) :=
-  have h := exists_ladderEquiv_ker_contraction hq β hgen P.low.equiv P.low.equiv_smul
-    P.high.equiv P.high.equiv_smul P.incl P.incl_vec
-  { low := P.high
-    high :=
-      { carrier := Comodule.Hom.ker (contraction q P.incl)
-        equiv := h.choose
-        equiv_smul := h.choose_spec.2 }
-    incl := Subcomodule.subtype _
-    incl_vec := by
-      rw [Subcomodule.subtype_apply]
-      exact h.choose_spec.1 }
-
-/-- The pairs `(L_m⁺, L_{m+1}⁺)` built from the base pair by the inductive step. -/
-private noncomputable def ladderComodulePair : (m : ℕ) → LadderComodulePair q hq β m
-  | 0 => baseLadderComodulePair hq β hgen
-  | m + 1 => (ladderComodulePair m).succ hq β hgen
+/-- Consecutive realizations exist by induction on literal comodule-pair structures. -/
+private theorem nonempty_ladderComodulePair (m : ℕ) :
+    Nonempty (LadderComodulePair q hq β m) := by
+  induction m with
+  | zero =>
+    obtain ⟨ψN, hψN0, hψN⟩ := exists_trivialLadderEquiv hq β hgen
+    obtain ⟨ψM, hψM0, hψM⟩ := exists_fundamentalLadderEquiv hq β hgen
+    refine ⟨{ low := { carrier := ℂ, equiv := ψN, equiv_smul := hψN }
+              high := { carrier := Fin 2 → ℂ, equiv := ψM, equiv_smul := hψM }
+              incl := baseLadderInclusion (q := q)
+              incl_vec := ?_ }⟩
+    rw [baseLadderInclusion_apply, hψM0, hψN0]
+  | succ m ih =>
+    obtain ⟨P⟩ := ih
+    obtain ⟨ψ, hψ0, hψ⟩ := exists_ladderEquiv_ker_contraction hq β hgen
+      P.low.equiv P.low.equiv_smul P.high.equiv P.high.equiv_smul P.incl P.incl_vec
+    refine ⟨{ low := P.high
+              high := { carrier := Comodule.Hom.ker (contraction q P.incl)
+                        equiv := ψ, equiv_smul := hψ }
+              incl := Subcomodule.subtype _
+              incl_vec := ?_ }⟩
+    rw [Subcomodule.subtype_apply]
+    exact hψ0
 
 include hgen in
 /-- Every positive ladder module admits a finite comodule realization at a generic parameter. -/
-theorem nonempty_ladderComodule (m : ℕ) : Nonempty (LadderComodule q hq β m) :=
-  ⟨(ladderComodulePair hq β hgen m).low⟩
+theorem nonempty_ladderComodule (m : ℕ) : Nonempty (LadderComodule q hq β m) := by
+  obtain ⟨P⟩ := nonempty_ladderComodulePair hq β hgen m
+  exact ⟨P.low⟩
 
 variable {hq β}
 

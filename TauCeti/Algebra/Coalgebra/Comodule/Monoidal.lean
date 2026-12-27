@@ -73,23 +73,8 @@ multiplication is associative. The user-facing form is `α_`, characterized by
 `associator_hom_apply` below. -/
 noncomputable def tensorAssociator (M N P : ComoduleCat.{u, v, u} R C) :
     of R C ((M ⊗[R] N) ⊗[R] P) ≅ of R C (M ⊗[R] (N ⊗[R] P)) :=
-  isoOfLinearEquiv (R := R) (C := C) (TensorProduct.assoc R M N P) <| by
-    -- The goal names the coactions of bundled objects; the coaction lemmas below are stated
-    -- for the underlying modules, and the two agree definitionally.
-    have h : TensorProduct.map (TensorProduct.assoc R M N P).toLinearMap
-          (LinearMap.id : C →ₗ[R] C) ∘ₗ
-          Comodule.coact (R := R) (C := C) (M := (M ⊗[R] N) ⊗[R] P) =
-        Comodule.coact (R := R) (C := C) (M := M ⊗[R] (N ⊗[R] P)) ∘ₗ
-          (TensorProduct.assoc R M N P).toLinearMap := by
-      apply TensorProduct.ext_threefold
-      intro m n p
-      simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-        TensorProduct.assoc_tmul, Comodule.tensor_coact, Comodule.tensorCoact_tmul]
-      exact Comodule.tensorCombine_assoc (R := R) (C := C)
-        (Comodule.coact (R := R) (C := C) (M := M) m)
-        (Comodule.coact (R := R) (C := C) (M := N) n)
-        (Comodule.coact (R := R) (C := C) (M := P) p)
-    exact h
+  isoOfLinearEquiv (R := R) (C := C) (TensorProduct.assoc R M N P)
+    (Comodule.Hom.assoc (R := R) (C := C) M N P).map_coact
 
 /-- The left unitor on comodules: the equivalence
 `R ⊗ M ≃ M`, which intertwines the diagonal coactions because `1` is a left unit for the

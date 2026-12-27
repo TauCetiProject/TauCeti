@@ -11,6 +11,7 @@ public import TauCeti.QuantumGroups.QuantumInteger.Factorial
 public import TauCeti.QuantumGroups.UqSl2.Commutator
 public import TauCeti.QuantumGroups.UqSl2.QuantumTrace
 public import TauCeti.QuantumGroups.UqSl2.Weights
+import TauCeti.QuantumGroups.UqSl2.HighestWeight
 
 
 import Mathlib.Tactic
@@ -659,10 +660,13 @@ theorem lift_injective (hv0 : v ≠ 0) : Function.Injective (lift hq hv he hf) :
     rw [← lift_vec_zero hq hv he hf, h0, LinearMap.zero_apply]
 
 /-- At a generic parameter, a `UqSl2 q`-module of complex dimension `m + 1` with a nonzero
-vector `v` of weight `ε q^m` killed by `E` and `F^(m+1)` is isomorphic to `L_m^ε`, via `lift`. -/
+vector `v` of weight `ε q^m` killed by `E` is isomorphic to `L_m^ε`, via `lift`.
+The terminal lowering relation follows from the finite highest-weight theorem. -/
 noncomputable def liftEquiv (hv0 : v ≠ 0) (hdim : finrank ℂ V = m + 1) :
     LadderModule q m ε ≃ₗ[UqSl2 q] V := by
   letI : Module.Finite ℂ V := Module.finite_of_finrank_pos (by rw [hdim]; omega)
+  have hf : f q ^ (m + 1) • v = 0 :=
+    f_pow_succ_smul_eq_zero_of_highest_weight_vector hq hv he
   let φ := lift hq hv he hf
   have hinj := lift_injective hq hv he hf hv0
   have hsurj : Function.Surjective (φ.restrictScalars ℂ) :=
@@ -674,13 +678,15 @@ noncomputable def liftEquiv (hv0 : v ≠ 0) (hdim : finrank ℂ V = m + 1) :
 @[simp]
 theorem liftEquiv_apply (hv0 : v ≠ 0) (hdim : finrank ℂ V = m + 1)
     (x : LadderModule q m ε) :
-    liftEquiv hq hv he hf hv0 hdim x = lift hq hv he hf x := by
+    liftEquiv hq hv he hv0 hdim x = lift hq hv he (by
+      let : Module.Finite ℂ V := Module.finite_of_finrank_pos (by rw [hdim]; omega)
+      exact f_pow_succ_smul_eq_zero_of_highest_weight_vector hq hv he) x := by
   rw [liftEquiv]
   rfl
 
 /-- The recognition equivalence sends the highest ladder vector to the chosen vector. -/
 theorem liftEquiv_vec_zero (hv0 : v ≠ 0) (hdim : finrank ℂ V = m + 1) :
-    liftEquiv hq hv he hf hv0 hdim (vec q m ε 0) = v := by
+    liftEquiv hq hv he hv0 hdim (vec q m ε 0) = v := by
   rw [liftEquiv_apply, lift_vec_zero]
 
 include hq in

@@ -138,23 +138,6 @@ theorem pairedAction_kInv_single_one :
   rw [pairedAction_fundamentalComodule, Matrix.mulVecLin_apply,
     fundamentalRep_kInv_mulVec_single_one]
 
-/-- Powers of `K⁻¹` act on the highest fundamental vector by powers of `q⁻¹`. -/
-theorem pairedAction_kInv_pow_single_zero (t : ℕ) :
-    pairedAction hq β (kInv q ^ t) (Pi.single 0 1 : Fin 2 → ℂ) =
-      q⁻¹ ^ t • (Pi.single 0 1 : Fin 2 → ℂ) := by
-  induction t with
-  | zero => simp
-  | succ t ih =>
-    rw [pow_succ, map_mul, mul_apply_eq_comp, pairedAction_kInv_single_zero, map_smul, ih,
-      smul_smul, pow_succ, mul_comm]
-
-/-- Powers of `F` of degree at least two kill the highest fundamental vector. -/
-theorem pairedAction_f_pow_single_zero {s : ℕ} (hs : 2 ≤ s) :
-    pairedAction hq β (f q ^ s) (Pi.single 0 1 : Fin 2 → ℂ) = 0 := by
-  obtain ⟨t, rfl⟩ := Nat.exists_eq_add_of_le hs
-  rw [add_comm, pow_add, map_mul, mul_apply_eq_comp, sq, map_mul, mul_apply_eq_comp,
-    pairedAction_f_single_zero, map_smul, pairedAction_f_single_one, smul_zero, map_zero]
-
 end BasisVectors
 
 /-- For positive real `q`, normalized coordinates intertwine the positive fundamental ladder

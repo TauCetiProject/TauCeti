@@ -231,18 +231,6 @@ theorem pairedAction_kInv_tmul (x : M) (y : N) :
   rw [pairedAction_tensor]
   simp [Module.endTensorEndAlgHom_apply]
 
-/-- The paired action of `F^r` on a tensor product of comodules, from the `q`-binomial expansion
-`TauCeti.UqSl2.comul_f_pow`. -/
-theorem pairedAction_f_pow_tmul (r : ℕ) (x : M) (y : N) :
-    pairedAction hq β (f q ^ r) (x ⊗ₜ[ℂ] y) = ∑ s ∈ Finset.range (r + 1),
-      (q ^ (s * (r - s)) * quantumBinomial q r s) •
-        (pairedAction hq β (f q ^ (r - s)) x ⊗ₜ[ℂ]
-          pairedAction hq β (f q ^ s * kInv q ^ (r - s)) y) := by
-  rw [pairedAction_tensor, AlgHom.comp_apply, AlgHom.comp_apply, Bialgebra.comulAlgHom_apply,
-    comul_f_pow]
-  simp only [map_sum, map_smul, Algebra.TensorProduct.map_tmul, Module.endTensorEndAlgHom_apply,
-    LinearMap.sum_apply, LinearMap.smul_apply, TensorProduct.AlgebraTensorModule.map_tmul]
-
 end Tensor
 
 /-- On the trivial comodule, `x` acts by its counit `ε(x)`. -/
