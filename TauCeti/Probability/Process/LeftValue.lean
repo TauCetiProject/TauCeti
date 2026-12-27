@@ -12,8 +12,7 @@ public import Mathlib.Topology.Instances.ENNReal.Lemmas
 public import Mathlib.Topology.Order.LeftRightLim
 public import TauCeti.MeasureTheory.Measure.Stieltjes.Gaps
 import TauCeti.Basic.ENNReal.Real
-import TauCeti.Order.Filter.AtTopBot.CompleteLattice
-import TauCeti.Topology.Order.LeftRight
+import TauCeti.MeasureTheory.Constructions.BorelSpace.RightContinuous
 
 /-!
 # The left value of a process at a random time
@@ -208,39 +207,10 @@ time, for instance at a stopping time, is measurable. -/
 theorem measurable_leftValue (hA : ∀ t, Measurable (A t))
     (hA_rc : ∀ ω, IsRightContinuous (A · ω)) (hτ : Measurable τ) :
     Measurable (leftValue A τ) := by
-  cases isEmpty_or_nonempty ι
-  · simp [funext fun ω ↦ leftValue_def (A := A) (τ := τ) (ω := ω)]
-  -- `Y` is `A ∨ 0` strictly before `τ` and `0` from `τ` on, a right-continuous process
-  let Y (t : ι) (ω : Ω) : ℝ≥0∞ :=
-    {ω | (t : WithTop ι) < τ ω}.indicator (fun ω ↦ ENNReal.ofReal (A t ω)) ω
-  have hY (t : ι) : Measurable (Y t) :=
-    (hA t).ennreal_ofReal.indicator (measurableSet_lt measurable_const hτ)
-  have hY_rc (ω : Ω) (t : ι) : ContinuousWithinAt (Y · ω) (Ioi t) t := by
-    rcases lt_or_ge (t : WithTop ι) (τ ω) with ht | ht
-    · refine (ENNReal.continuous_ofReal.continuousAt.comp_continuousWithinAt
-        (hA_rc ω t)).congr_of_eventuallyEq ?_ (by simp [Y, ht])
-      filter_upwards [mem_nhdsWithin_of_mem_nhds
-        (WithTop.continuous_coe.continuousAt.preimage_mem_nhds (Iio_mem_nhds ht))] with s hs
-      exact indicator_of_mem (s := {ω | (s : WithTop ι) < τ ω}) hs _
-    · have h_zero {s : ι} (hs : t ≤ s) : Y s ω = 0 :=
-        indicator_of_notMem (s := {ω | (s : WithTop ι) < τ ω})
-          (not_lt.2 (ht.trans (WithTop.coe_le_coe.2 hs))) _
-      exact continuousWithinAt_const.congr (fun s hs ↦ h_zero (le_of_lt hs)) (h_zero le_rfl)
-  -- the supremum of `Y` is a countable supremum of running suprema, and each of them is a supremum
-  -- over a countable set
-  obtain ⟨u, -, -, hu⟩ := exists_seq_iSup_eq_iSup_biSup_le Y
-  choose S hS_count _ hS using fun n ↦
-    TopologicalSpace.exists_countable_subset_Iic_biSup_eq (α := ℝ≥0∞) (u n)
-  have h_eq : leftValue A τ = fun ω ↦ ⨆ n, ⨆ s ∈ S n, Y s ω := by
-    ext ω
-    have h_iSup : leftValue A τ ω = ⨆ t, Y t ω := by
-      rw [leftValue_def]
-      refine iSup_congr fun t ↦ ?_
-      by_cases ht : (t : WithTop ι) < τ ω <;> simp [Y, ht]
-    simp_rw [hS _ fun t _ ↦ hY_rc ω t]
-    simpa only [h_iSup, iSup_apply] using congrFun hu ω
-  rw [h_eq]
-  exact .iSup fun n ↦ .biSup _ (hS_count n) fun s _ ↦ hY s
+  simp_rw [funext fun ω ↦ leftValue_def (A := A) (τ := τ) (ω := ω)]
+  exact MeasureTheory.measurable_iSup_lt (fun t ↦ (hA t).ennreal_ofReal)
+    (fun ω t _ ↦ ENNReal.continuous_ofReal.continuousAt.comp_continuousWithinAt (hA_rc ω t))
+    fun _ ↦ measurableSet_lt measurable_const hτ
 
 end Measurability
 
