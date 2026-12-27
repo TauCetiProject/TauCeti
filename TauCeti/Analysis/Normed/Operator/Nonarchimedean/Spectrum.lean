@@ -233,9 +233,10 @@ open scoped BoundedContinuousFunction
 
 variable {I : Type*} [TopologicalSpace I] [DiscreteTopology I]
 
-/-- **Fredholm zeros of diagonal operators.** Over a complete ultrametric commutative Tate ring,
-let `d` tend to zero. The Fredholm series of `diag (d i)`, the infinite product of the factors
-`1 - d i T`, takes a unit value at `a` exactly when every factor `1 - a * d i` is a unit. -/
+/-- **Unit values of the Fredholm series of a diagonal operator.** Over a complete ultrametric
+commutative Tate ring, let `d` tend to zero. The Fredholm series of `diag (d i)`, the infinite
+product of the factors `1 - d i T`, takes a unit value at `a` exactly when every factor
+`1 - a * d i` is a unit. -/
 theorem isUnit_evalAt_charPowerSeries_diagonalCLM_iff {R : Type*} [NormedCommRing R]
     [IsUltrametricDist R] [CompleteSpace R] [TauCeti.NormedRing.IsTate R] {d : I →ᵇ R}
     (hd : Tendsto d cofinite (𝓝 0)) (a : R) :

@@ -23,7 +23,7 @@ the units of any seminormed ring (`NormedRing.continuousOn_inverse`).
 Along the cofinite filter the bound comes for free when the limit is a unit. If `g` tends to a
 unit `c` along the cofinite filter, then `g` is a unit as soon as every value is
 (`BoundedContinuousFunction.isUnit_iff_forall_isUnit_of_tendsto`). If instead `g` tends to zero
-along a nontrivial filter, then `g` is not a unit
+along a nontrivial filter and `‖1‖ = 1`, then `g` is not a unit
 (`BoundedContinuousFunction.not_isUnit_of_tendsto_zero`).
 
 These criteria decide which diagonal operators on null-sequence spaces are invertible, and hence

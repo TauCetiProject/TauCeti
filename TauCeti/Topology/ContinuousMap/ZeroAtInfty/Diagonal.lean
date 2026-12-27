@@ -239,6 +239,7 @@ theorem mem_closure_range_diagonalCLM_toBCF (d : C₀(I, R)) :
 family `d` is invertible exactly when `d` is a unit of the ring of bounded families: every entry
 is a unit and the inverses of the entries are uniformly bounded
 (`BoundedContinuousFunction.isUnit_iff_forall_isUnit_and_bddAbove`). -/
+@[simp]
 theorem isUnit_diagonalCLM_iff [TauCeti.NormedRing.IsTate R] {d : I →ᵇ R} :
     IsUnit (diagonalCLM d) ↔ IsUnit d := by
   classical
@@ -320,6 +321,7 @@ variable {K : Type*} [NontriviallyNormedField K]
 /-- **The spectrum of a diagonal operator.** Over a nontrivially normed field, the spectrum of the
 diagonal operator of a bounded family `d` on `C₀(I, K)` is the closure of the set of its
 entries. -/
+@[simp]
 theorem spectrum_diagonalCLM (d : I →ᵇ K) :
     spectrum K (diagonalCLM d) = closure (Set.range d) := by
   ext μ
