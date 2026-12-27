@@ -12,7 +12,6 @@ import TauCeti.RingTheory.HahnSeries.Addition
 import TauCeti.NumberTheory.ModularForms.QExpansion.Affine
 import TauCeti.NumberTheory.ModularForms.Cusps.Basic
 import TauCeti.NumberTheory.Modular.ConjugateTranslation
-import TauCeti.Analysis.Complex.UpperHalfPlane.MoebiusAction
 
 /-!
 # Laurent expansions of weak forms under a change of cusp representative and period
@@ -44,7 +43,6 @@ all choices.
 
 ## Main results
 
-* `TauCeti.conj_T_pow_mem_mul_mul_iff`: legal periods depend only on the cusp.
 * `TauCeti.IsWeakForm.laurentQExpansion_slash_mul_of_c_eq_zero`: the transport along a right
   factor fixing `∞`.
 * `TauCeti.IsWeakForm.exists_laurentQExpansion_slash_eq`: the transport between any two
@@ -79,7 +77,9 @@ variable {Γ : Subgroup SL(2, ℤ)} {k : ℤ} {f : ℍ → ℂ} {g : SL(2, ℤ)}
 
 /-! ### Legal periods
 
-Periodicity and meromorphy at a legal period are proved in `WeakForm.Basic`.
+The conjugated-translation membership lemmas are in `Modular.ConjugateTranslation`.
+Periodicity at a legal period is proved in `ModularForms.Cusps.Basic`, and cusp meromorphy
+is proved in `WeakForm.Basic`.
 -/
 
 namespace IsWeakForm

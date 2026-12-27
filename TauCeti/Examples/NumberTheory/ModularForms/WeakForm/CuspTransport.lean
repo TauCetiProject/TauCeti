@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.ModularForms.WeakForm.CuspTransport
-public import TauCeti.Analysis.Complex.Fuchsian.Arithmetic.Basic
 public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Cusp.Gamma1
 import TauCeti.NumberTheory.ModularForms.Degeneracy.ConjScale
 

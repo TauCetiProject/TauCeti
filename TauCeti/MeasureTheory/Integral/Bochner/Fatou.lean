@@ -28,6 +28,8 @@ at most `D`. No dominating function is needed, so integrability of the limit is 
 * `TauCeti.ae_liminf_ofReal_eq_zero_of_frequently_integral_lt`: nonnegative functions whose
   integrals are frequently arbitrarily small have lower limit zero almost everywhere. No limit of
   the functions is assumed.
+* `TauCeti.ae_frequently_lt_of_frequently_integral_lt`: hence, for each `ε > 0`, almost everywhere
+  the values are frequently smaller than `ε`.
 -/
 
 public section
@@ -140,5 +142,17 @@ theorem ae_liminf_ofReal_eq_zero_of_frequently_integral_lt (hF : ∀ᶠ i in l, 
     (le_antisymm ((lintegral_liminf_le' hm).trans_eq hlim.liminf_eq) zero_le)
   filter_upwards [hzero] with x hx
   exact le_antisymm ((liminf_le_liminf_of_le (hB.tendsto huB)).trans_eq hx) zero_le
+
+/-- If eventually nonnegative, integrable functions have integrals which are frequently smaller than
+any `δ > 0` along a countably generated filter, then for each `ε > 0`, at almost every point, their
+values are frequently smaller than `ε`. -/
+theorem ae_frequently_lt_of_frequently_integral_lt {α ι : Type*} {mα : MeasurableSpace α}
+    {μ : Measure α} {l : Filter ι} [l.IsCountablyGenerated] {F : ι → α → ℝ}
+    (hF : ∀ᶠ i in l, Integrable (F i) μ) (hF₀ : ∀ᶠ i in l, 0 ≤ᵐ[μ] F i)
+    (h : ∀ δ > 0, ∃ᶠ i in l, ∫ x, F i x ∂μ < δ) {ε : ℝ} (hε : 0 < ε) :
+    ∀ᵐ x ∂μ, ∃ᶠ i in l, F i x < ε := by
+  filter_upwards [ae_liminf_ofReal_eq_zero_of_frequently_integral_lt hF hF₀ h] with x hx
+  exact (frequently_lt_of_liminf_lt (by isBoundedDefault)
+    (hx.trans_lt (ENNReal.ofReal_pos.2 hε))).mono fun _ ↦ (ENNReal.ofReal_lt_ofReal_iff hε).1
 
 end TauCeti

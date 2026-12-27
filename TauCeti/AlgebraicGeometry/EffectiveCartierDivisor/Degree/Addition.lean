@@ -23,7 +23,7 @@ subtraction. Consequently addition is finite flat of degree `d + 1`.
 
 ## References
 
-* The Stacks Project, Tags 0B9I and 0B9J.
+* The Stacks Project, Tags 0B9G (adding a point), 0B9I and 0B9J (the universal divisor).
 -/
 
 public section
@@ -91,8 +91,14 @@ def effectiveCartierAddition
     (e : (relativeEffectiveCartierDegreeSubfunctor f d).toFunctor.RepresentableBy H)
     (e' : (relativeEffectiveCartierDegreeSubfunctor f (d + 1)).toFunctor.RepresentableBy H') :
     H ⊗ Over.mk f ⟶ H' :=
-  e.effectiveCartierSum
-    ((RepresentableBy.yoneda (Over.mk f)).ofIso (asIso (graphDivisorDegreeOne f))) e'
+  e.effectiveCartierSum (curveDegreeOneRepresentableBy f) e'
+
+/-- Adding a point is the sum with divisors of degree one, represented by the curve. -/
+theorem effectiveCartierAddition_def
+    (e : (relativeEffectiveCartierDegreeSubfunctor f d).toFunctor.RepresentableBy H)
+    (e' : (relativeEffectiveCartierDegreeSubfunctor f (d + 1)).toFunctor.RepresentableBy H') :
+    e.effectiveCartierAddition e' = e.effectiveCartierSum (curveDegreeOneRepresentableBy f) e' :=
+  (rfl)
 
 /-- On arbitrary test schemes, addition multiplies the ideal of the divisor by the graph ideal
 of the chosen point. -/
@@ -105,9 +111,8 @@ theorem homEquiv_lift_comp_effectiveCartierAddition_val
     Subtype.val (α := (relativeEffectiveCartierSubfunctor f).obj (op T))
       (e'.homEquiv (lift z x ≫ e.effectiveCartierAddition e')) =
       (e.homEquiv z).val * (graphDivisor f).app (op T) x := by
-  rw [effectiveCartierAddition, homEquiv_lift_comp_effectiveCartierSum_val]
-  simp only [RepresentableBy.ofIso_homEquiv_apply, RepresentableBy.coyoneda_homEquiv,
-    Equiv.refl_apply, asIso_hom]
+  rw [effectiveCartierAddition, homEquiv_lift_comp_effectiveCartierSum_val,
+    curveDegreeOneRepresentableBy_homEquiv]
   exact congrArg ((e.homEquiv z).val * ·) (graphDivisorDegreeOne_app_apply_val (f := f) x)
 
 variable (e : (relativeEffectiveCartierDegreeSubfunctor f d).toFunctor.RepresentableBy H)

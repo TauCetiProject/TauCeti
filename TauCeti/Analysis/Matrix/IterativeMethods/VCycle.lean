@@ -64,22 +64,13 @@ theorem IsSymmetricSmoother.posSemidef_sub_conjTranspose_smoother_pow_mul [AddLe
     (H.A (ℓ + 1) - (H.smoother (ℓ + 1) ^ m)ᴴ *
       (H.A (ℓ + 1) + (2 * m) • (H.A (ℓ + 1) * (W (ℓ + 1))⁻¹ * H.A (ℓ + 1))) *
         H.smoother (ℓ + 1) ^ m).PosSemidef := by
-  have hP := hW.conjTranspose_smoother_pow_mul m
-  set S := H.smoother (ℓ + 1) with hS
-  have hAS : H.A (ℓ + 1) * (W (ℓ + 1))⁻¹ * H.A (ℓ + 1) = H.A (ℓ + 1) * (1 - S) := by
-    rw [hS, smoother_def, hW.N_eq, sub_sub_cancel, Matrix.mul_assoc]
-  have hcomm : Commute (1 + (2 * m) • (1 - S)) (S ^ m) :=
-    (Commute.one_left _).add_left
-      (((Commute.one_left _).sub_left (Commute.self_pow S m)).smul_left (2 * m))
-  have h : (S ^ m)ᴴ * (H.A (ℓ + 1) + (2 * m) • (H.A (ℓ + 1) * (1 - S))) * S ^ m =
-      H.A (ℓ + 1) * S ^ (2 * m) * (1 + (2 * m) • (1 - S)) := by
-    calc
-      _ = (S ^ m)ᴴ * H.A (ℓ + 1) * ((1 + (2 * m) • (1 - S)) * S ^ m) := by
-        simp only [Matrix.mul_add, Matrix.add_mul, Matrix.mul_smul, Matrix.smul_mul,
-          Matrix.one_mul, Matrix.mul_assoc]
-      _ = H.A (ℓ + 1) * S ^ m * (S ^ m * (1 + (2 * m) • (1 - S))) := by rw [hP, hcomm.eq]
-      _ = _ := by simp only [two_mul, pow_add, Matrix.mul_assoc]
-  rw [hAS, h]
+  set S := H.smoother (ℓ + 1)
+  have hcomm : Commute (1 + (2 * m) • (1 - S)) S :=
+    (Commute.one_left _).add_left (((Commute.one_left _).sub_left (Commute.refl S)).smul_left _)
+  have h : H.A (ℓ + 1) + (2 * m) • (H.A (ℓ + 1) * (1 - S)) =
+      H.A (ℓ + 1) * (1 + (2 * m) • (1 - S)) := by
+    rw [Matrix.mul_add, Matrix.mul_one, Matrix.mul_smul]
+  rw [hW.mul_inv_weight_mul, h, hW.conjTranspose_smoother_pow_mul_mul hcomm m]
   exact hA.sub_mul_pow_mul_one_add_nsmul (hW.posSemidef_mul_smoother hA) (2 * m)
 
 /-- At a Galerkin level with a symmetric smoother, the recursion for the matrix `M_ℓ` of the
