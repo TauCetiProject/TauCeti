@@ -130,6 +130,28 @@ theorem normCoeff_one_apply (n : ℕ) :
   · rw [ite_eq_right hn, normCoeff_eq_sum_absNormFiber]
     simp [card_absNormFiber_eq_dedekindZetaCoeff K hn]
 
+section
+
+variable {K} {F : Type*} [Field F] [NumberField F]
+
+/-- A field isomorphism preserves the number of integral ideals of each absolute norm.
+The zero ideal contributes at norm zero, unlike the arithmetic function `normCoeff`. -/
+theorem _root_.RingEquiv.dedekindZetaCoeff_eq (e : K ≃+* F) (n : ℕ) :
+    dedekindZetaCoeff K n = dedekindZetaCoeff F n := by
+  by_cases hn : n = 0
+  · rw [hn, dedekindZetaCoeff_zero, dedekindZetaCoeff_zero]
+  have h := normCoeff_map K e 1 n
+  simp only [map_one, normCoeff_one_apply, ite_eq_right hn] at h
+  exact_mod_cast h.symm
+
+/-- Isomorphic number fields have identical Dedekind zeta series. -/
+theorem _root_.RingEquiv.dedekindZeta_eq (e : K ≃+* F) :
+    NumberField.dedekindZeta K = NumberField.dedekindZeta F := by
+  funext s
+  simp only [dedekindZeta_eq_LSeries_dedekindZetaCoeff, e.dedekindZetaCoeff_eq]
+
+end
+
 /-- The number of nonzero ideals of norm at most `x` is the partial sum of the coefficients
 `dedekindZetaCoeff K n` over `1 ≤ n ≤ x`. -/
 theorem card_idealsLE_eq_sum_Icc_dedekindZetaCoeff (x : ℝ) :
