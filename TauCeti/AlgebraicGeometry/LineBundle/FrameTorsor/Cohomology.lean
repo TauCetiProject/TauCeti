@@ -138,18 +138,6 @@ lemma lineBundleClassMulEquivFppfH1_mk {S : Scheme.{u}} (L : InvertibleSheaf S) 
   -- The additive equivalence induced by `functorH` applies `H.map` to the forward sheaf map.
   rfl
 
-/-- For an `S`-scheme `T`, the fppf cohomology of `T` with coefficients in the lift of `𝔾_m` of `S`
-is the cohomology of the big fppf site of `T` with coefficients in the lift of `𝔾_m` of `T`. -/
-def fppfCohomologyGmAddEquivH {S : Scheme.{u}} (T : Over S) (n : ℕ) :
-    fppfCohomology ((fppfSheafLift S).obj (Gm S)) T n ≃+
-      Sheaf.H.{u + 1} ((fppfSheafLift T.left).obj (Gm T.left)) n :=
-  -- the terminal `T`-scheme, regarded as an `S`-scheme, is `T`
-  let j : (Over.map T.hom).obj (Over.mk (𝟙 T.left)) ≅ T := Over.isoMk (Iso.refl _)
-  (fppfCohomology.restrictAddEquiv _ j n).trans <|
-    (fppfCohomology.baseEquiv _ T.hom (Over.mk (𝟙 T.left)) n).trans <|
-      (fppfCohomology.mapAddEquiv (fppfSheafLiftGmOverMapPullbackIso T.hom) _ n).trans <|
-        fppfCohomology.equivH _ n
-
 /-- For a scheme `T` over any base, the Picard group of `T` is `H¹_fppf(T, 𝔾_m)`. For `T` the base
 itself this is `lineBundleClassMulEquivFppfH1`. -/
 def lineBundleClassMulEquivFppfCohomology {S : Scheme.{u}} (T : Over S) :

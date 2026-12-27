@@ -62,7 +62,9 @@ lemma origin_ne_top : origin k ≠ ⊤ := by
   intro h
   have hX : (⊥ : PrimeSpectrum k[X]) ∈ PrimeSpectrum.zeroLocus {(X : k[X])} :=
     (Closeds.ext_iff.1 h).ge (Set.mem_univ _)
-  exact X_ne_zero (Set.singleton_subset_iff.1 hX : (X : k[X]) ∈ (⊥ : Ideal k[X]))
+  rw [PrimeSpectrum.mem_zeroLocus, PrimeSpectrum.asIdeal_bot, Set.singleton_subset_iff,
+    SetLike.mem_coe, Ideal.mem_bot] at hX
+  exact X_ne_zero hX
 
 variable {S : Scheme.{u}} (f : affineLine k ⟶ S)
 
@@ -152,8 +154,8 @@ noncomputable def coordinateClassHom :
 lemma coordinateClassHom_apply (n : ℤ) :
     coordinateClassHom k f n =
       fppfCohomologyWithSupport.unitsδ (Over.mk f) (origin k)
-        (Additive.ofMul (coordinate k f ^ n)) :=
-  (rfl)
+        (Additive.ofMul (coordinate k f ^ n)) := by
+  rw [coordinateClassHom, AddMonoidHom.comp_apply, zmultiplesHom_apply, ofMul_zpow]
 
 /-- The classes of the units `tⁿ` in `H¹_{0}(𝔸¹_k, 𝔾_m)` are pairwise distinct. -/
 theorem coordinateClassHom_injective : Function.Injective (coordinateClassHom k f) := by

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.AlgebraicGeometry.AffineScheme
 public import Mathlib.AlgebraicGeometry.Morphisms.Affine
+public import Mathlib.AlgebraicGeometry.Properties
 public import TauCeti.CategoryTheory.Limits.Lattice
 public import TauCeti.Topology.Sheaves.DisjointGluing
 import Mathlib.AlgebraicGeometry.Morphisms.QuasiSeparated
@@ -24,6 +25,9 @@ This file records general-purpose facts about open subsets of schemes.
 * `AlgebraicGeometry.Scheme.Opens.preirreducibleSpace` and
   `AlgebraicGeometry.Scheme.Opens.irreducibleSpace`: an open subscheme of a preirreducible scheme
   is preirreducible, and a nonempty open subscheme of an irreducible scheme is irreducible.
+* `AlgebraicGeometry.Scheme.Opens.ι_appTop_injective_of_dense` and
+  `AlgebraicGeometry.Scheme.Opens.ι_appTop_injective`: restriction of functions to an open is
+  injective for a dense open of a reduced scheme, and for a nonempty open of an integral scheme.
 * `AlgebraicGeometry.IsAffineOpen.presheaf_map_fromSpec_appIso_hom` identifies restriction of
   structure-sheaf sections along the affine chart `Spec Γ(X, U)`.
 * `AlgebraicGeometry.Scheme.Hom.disjoint_preimage` and
@@ -804,6 +808,24 @@ instance Scheme.Opens.preirreducibleSpace {X : Scheme.{u}} [PreirreducibleSpace 
 instance Scheme.Opens.irreducibleSpace {X : Scheme.{u}} [IrreducibleSpace X] (U : X.Opens)
     [Nonempty U] : IrreducibleSpace U :=
   U.ι.isOpenEmbedding.irreducibleSpace
+
+/-- Functions on a reduced scheme are determined by their restriction to a dense open. -/
+theorem Scheme.Opens.ι_appTop_injective_of_dense {X : Scheme.{u}} [IsReduced X] (U : X.Opens)
+    (hU : Dense (U : Set X)) : Function.Injective U.ι.appTop := by
+  refine (injective_iff_map_eq_zero U.ι.appTop.hom).2 fun s hs ↦ ?_
+  -- the open where `s` does not vanish misses the dense open `U`, so it is empty
+  refine eq_zero_of_basicOpen_eq_bot s (TopologicalSpace.Opens.ext ?_)
+  have h : U.ι ⁻¹ᵁ X.basicOpen s = ⊥ := by
+    rw [Scheme.preimage_basicOpen_top, hs, Scheme.basicOpen_zero]
+  by_contra hne
+  obtain ⟨x, hx, hxU⟩ := hU.inter_open_nonempty _ (X.basicOpen s).isOpen
+    (Set.ne_empty_iff_nonempty.1 hne)
+  exact (h.le (show (⟨x, hxU⟩ : U) ∈ U.ι ⁻¹ᵁ X.basicOpen s from hx)).elim
+
+/-- Functions on an integral scheme are determined by their restriction to a nonempty open. -/
+theorem Scheme.Opens.ι_appTop_injective {X : Scheme.{u}} [IsIntegral X] (U : X.Opens)
+    [hU : Nonempty U] : Function.Injective U.ι.appTop :=
+  U.ι_appTop_injective_of_dense (U.isOpen.dense (Set.nonempty_coe_sort.1 hU))
 
 variable {X Y : Scheme.{u}} (f : X ⟶ Y)
 

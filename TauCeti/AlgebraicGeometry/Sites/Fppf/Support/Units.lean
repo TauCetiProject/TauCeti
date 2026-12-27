@@ -16,13 +16,15 @@ Let `T` be an `S`-scheme and `Z` a closed subset of `T`. The long exact sequence
 `Γ(T, 𝒪_T)ˣ ⟶ Γ(T ∖ Z, 𝒪_T)ˣ ⟶ H¹_Z(T, 𝔾_m) ⟶ H¹(T, 𝔾_m)`.
 
 This file writes its connecting map on units. A unit on `T ∖ Z` has trivial class exactly when it
-extends to a unit on `T`, and every class comes from a unit when `H¹(T, 𝔾_m) = 0`.
+extends to a unit on `T`. A class comes from a unit exactly when its image in `H¹(T, 𝔾_m)` is zero,
+so every class does when `H¹(T, 𝔾_m) = 0`.
 
 ## Main declarations
 
 * `AlgebraicGeometry.Scheme.fppfCohomologyWithSupport.unitsδ`: the class in `H¹_Z(T, 𝔾_m)` of a unit
   on `T ∖ Z`;
 * `AlgebraicGeometry.Scheme.fppfCohomologyWithSupport.unitsδ_eq_zero_iff`: its kernel;
+* `AlgebraicGeometry.Scheme.fppfCohomologyWithSupport.exact_unitsδ_toFppfCohomology`: its image;
 * `AlgebraicGeometry.Scheme.fppfCohomologyWithSupport.unitsδ_surjective`: surjectivity when
   `H¹(T, 𝔾_m)` vanishes.
 -/
@@ -66,25 +68,30 @@ theorem unitsδ_eq_zero_iff {u : Γ((overOpens T Z.compl).left, ⊤)ˣ} :
   constructor
   · rintro ⟨x, hx⟩
     rw [AddEquiv.eq_symm_apply, fppfCohomology.zeroEquiv_restrict, fppfSheafLift_Gm_map_apply,
-      EmbeddingLike.apply_eq_iff_eq] at hx
-    exact ⟨_, congrArg (fun y ↦ y.down.toMul) hx⟩
+      EmbeddingLike.apply_eq_iff_eq, ULift.up_inj, EmbeddingLike.apply_eq_iff_eq] at hx
+    exact ⟨_, hx⟩
   · rintro ⟨v, rfl⟩
     refine ⟨(fppfCohomology.zeroEquiv _ T).symm
       (fppfSheafLiftGmObjEquiv S T (ULift.up (Additive.ofMul v))), ?_⟩
     rw [AddEquiv.eq_symm_apply, fppfCohomology.zeroEquiv_restrict, AddEquiv.apply_symm_apply,
-      fppfSheafLift_Gm_map_apply, AddEquiv.symm_apply_apply]
-    rfl
+      fppfSheafLift_Gm_map_apply, AddEquiv.symm_apply_apply, toMul_ofMul]
+
+variable (T Z) in
+/-- A class in `H¹_Z(T, 𝔾_m)` is the class of a unit on `T ∖ Z` exactly when its image in
+`H¹(T, 𝔾_m)` is zero. -/
+theorem exact_unitsδ_toFppfCohomology :
+    Function.Exact (unitsδ T Z) (toFppfCohomology ((fppfSheafLift S).obj (Gm S)) T Z 1) :=
+  fun x ↦ by
+    rw [exact_δ_toFppfCohomology _ T Z (add_zero 1) x]
+    -- `unitsδ` is `δ` composed with this identification of units with degree-zero classes
+    let e := (AddEquiv.ulift.symm.trans (fppfSheafLiftGmObjEquiv S (overOpens T Z.compl))).trans
+      (fppfCohomology.zeroEquiv ((fppfSheafLift S).obj (Gm S)) (overOpens T Z.compl)).symm
+    exact e.surjective.exists (p := fun y ↦ δ _ T Z (add_zero 1) y = x)
 
 /-- If `H¹(T, 𝔾_m) = 0`, every class in `H¹_Z(T, 𝔾_m)` is the class of a unit on `T ∖ Z`. -/
 theorem unitsδ_surjective
     [Subsingleton (fppfCohomology ((fppfSheafLift S).obj (Gm S)) T 1)] :
-    Function.Surjective (unitsδ T Z) := fun x ↦ by
-  obtain ⟨y, rfl⟩ := (exact_δ_toFppfCohomology _ T Z (add_zero 1) x).1 (Subsingleton.elim _ _)
-  let a := (fppfSheafLiftGmObjEquiv S (overOpens T Z.compl)).symm (fppfCohomology.zeroEquiv _ _ y)
-  refine ⟨a.down, ?_⟩
-  rw [unitsδ_apply]
-  -- `ULift.up a.down` is `a`
-  exact congrArg _ (((fppfCohomology.zeroEquiv _ _).symm_apply_eq).2
-    ((fppfSheafLiftGmObjEquiv S _).apply_symm_apply _))
+    Function.Surjective (unitsδ T Z) := fun x ↦
+  (exact_unitsδ_toFppfCohomology T Z x).1 (Subsingleton.elim _ _)
 
 end AlgebraicGeometry.Scheme.fppfCohomologyWithSupport

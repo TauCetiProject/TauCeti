@@ -49,7 +49,10 @@ where `ℤ_T` is the free abelian fppf sheaf on `T`, and proves its basic proper
   `fppfCohomology.exact_δ_map`;
 * `AlgebraicGeometry.Scheme.fppfCohomology.equivOverH` and `fppfCohomology.equivH`: the comparison
   with `CategoryTheory.Sheaf.H`;
-* `AlgebraicGeometry.Scheme.fppfCohomology.baseEquiv`: independence of the base.
+* `AlgebraicGeometry.Scheme.fppfCohomology.baseEquiv`: independence of the base;
+* `AlgebraicGeometry.Scheme.fppfCohomology.equivHOfIso`: the comparison of `Hⁿ_fppf(T, F)` with
+  `CategoryTheory.Sheaf.H` on the big fppf site of `T`, with the special case
+  `AlgebraicGeometry.Scheme.fppfCohomologyGmAddEquivH` of `𝔾_m`.
 -/
 
 public section
@@ -489,8 +492,44 @@ lemma baseEquiv_δ {E : ShortComplex (Sheaf (fppfTopology.over S) AddCommGrpCat.
 
 end base
 
+/-- Let `T` be an `S`-scheme and `G` a sheaf on the big fppf site of `T` isomorphic to the
+restriction of `F`. The group `Hⁿ_fppf(T, F)` is Mathlib's cohomology of `G`. -/
+def equivHOfIso {T : Over S} {G : Sheaf (fppfTopology.over T.left) AddCommGrpCat.{u + 1}}
+    (e : (fppfTopology.overMapPullback AddCommGrpCat.{u + 1} T.hom).obj F ≅ G) (n : ℕ) :
+    fppfCohomology F T n ≃+ Sheaf.H.{u + 1} G n :=
+  -- the terminal `T`-scheme, regarded as an `S`-scheme, is `T`
+  let j : (Over.map T.hom).obj (Over.mk (𝟙 T.left)) ≅ T := Over.isoMk (Iso.refl _)
+  (restrictAddEquiv F j n).trans <|
+    (baseEquiv F T.hom (Over.mk (𝟙 T.left)) n).trans <|
+      (mapAddEquiv e _ n).trans <| equivH _ n
+
+/-- The comparison restricts a class to the terminal `T`-scheme, changes the base to `T` and
+applies the isomorphism of coefficients. -/
+lemma equivHOfIso_apply {T : Over S} {G : Sheaf (fppfTopology.over T.left) AddCommGrpCat.{u + 1}}
+    (e : (fppfTopology.overMapPullback AddCommGrpCat.{u + 1} T.hom).obj F ≅ G) {n : ℕ}
+    (x : fppfCohomology F T n) :
+    equivHOfIso e n x =
+      equivH G n (map e.hom _ n (baseEquiv F T.hom (Over.mk (𝟙 T.left)) n
+        (restrict F (Over.isoMk (Iso.refl _) :
+          (Over.map T.hom).obj (Over.mk (𝟙 T.left)) ≅ T).hom n x))) :=
+  (rfl)
+
 end
 
 end fppfCohomology
+
+/-- For an `S`-scheme `T`, the fppf cohomology of `T` with coefficients in the lift of `𝔾_m` of `S`
+is the cohomology of the big fppf site of `T` with coefficients in the lift of `𝔾_m` of `T`. -/
+noncomputable def fppfCohomologyGmAddEquivH (T : Over S) (n : ℕ) :
+    fppfCohomology ((fppfSheafLift S).obj (Gm S)) T n ≃+
+      Sheaf.H.{u + 1} ((fppfSheafLift T.left).obj (Gm T.left)) n :=
+  fppfCohomology.equivHOfIso (fppfSheafLiftGmOverMapPullbackIso T.hom) n
+
+/-- The comparison for `𝔾_m` is `fppfCohomology.equivHOfIso` for the restriction of `𝔾_m`. -/
+lemma fppfCohomologyGmAddEquivH_apply {T : Over S} {n : ℕ}
+    (x : fppfCohomology ((fppfSheafLift S).obj (Gm S)) T n) :
+    fppfCohomologyGmAddEquivH T n x =
+      fppfCohomology.equivHOfIso (fppfSheafLiftGmOverMapPullbackIso T.hom) n x :=
+  (rfl)
 
 end AlgebraicGeometry.Scheme
