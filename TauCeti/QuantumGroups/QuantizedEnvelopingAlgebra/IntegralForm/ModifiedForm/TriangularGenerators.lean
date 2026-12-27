@@ -282,22 +282,6 @@ private theorem negative_mul_positive_sub (i : ι) (a b : ℕ) (μ : X) :
 
 end Shift
 
-section Idempotent
-
-variable {B : Type*} [NonUnitalSemiring B] {e e' x : B}
-
-private theorem mul_idem_mul (h : x * e = x) (y : B) : x * (e * y) = x * y := by
-  rw [← mul_assoc, h]
-
-private theorem mul_mul_eq_zero (h : x * e = x) (he : e * e' = 0) (y : B) : x * (e' * y) = 0 := by
-  rw [← mul_idem_mul h, ← mul_assoc e, he, zero_mul, mul_zero]
-
-private theorem mul_mul_idem_mul (h : x * e' = x) (y : B) :
-    e * (x * y) = (e * x) * (e' * y) := by
-  rw [mul_assoc, mul_idem_mul h]
-
-end Idempotent
-
 variable {B : Type*} [NonUnitalSemiring B] [Module R B] [IsScalarTower R B B] [SMulCommClass R B B]
   [DecidableEq X] (rel : ModifiedFormRelations D R B)
 
@@ -356,23 +340,21 @@ private theorem exists_toModifiedFormRelations_eq :
     negPos := np
     posNeg_one_one := fun μ => by rw [hpn1, hnp1, positive_one, negative_one]
     posNeg_mul_posNeg_self := fun μ u u' => by
-      simpa only [hpn1, hpn, positive_one] using mul_idem_mul (rel.positive_mul_idem μ u) _
+      simp only [hpn1, hpn, positive_one, ← mul_assoc, positive_mul_idem]
     posNeg_mul_posNeg_of_ne := fun {μ ν} h u u' => by
-      simpa only [hpn1, hpn, positive_one] using
-        mul_mul_eq_zero (rel.positive_mul_idem μ u) (rel.idem_mul_idem_of_ne h) _
+      simp only [hpn1, hpn, positive_one, ← mul_assoc, rel.positive_mul_idem_of_ne h, zero_mul]
     negPos_mul_negPos_self := fun μ u u' => by
-      simpa only [hnp1, hnp, negative_one] using mul_idem_mul (rel.negative_mul_idem μ u) _
+      simp only [hnp1, hnp, negative_one, ← mul_assoc, negative_mul_idem]
     negPos_mul_negPos_of_ne := fun {μ ν} h u u' => by
-      simpa only [hnp1, hnp, negative_one] using
-        mul_mul_eq_zero (rel.negative_mul_idem μ u) (rel.idem_mul_idem_of_ne h) _
+      simp only [hnp1, hnp, negative_one, ← mul_assoc, rel.negative_mul_idem_of_ne h, zero_mul]
     posNeg_mul_dividedE := fun μ u i n => by simp only [hpn1, positive_mul]
     posNeg_dividedF_mul := fun μ i n u => by
-      simpa only [hpn, positive_one, hNmul, hN] using
-        mul_mul_idem_mul (rel.negative_mul_idem (μ + n • D.root i) _) _
+      simp only [hpn, positive_one, hNmul, hN]
+      rw [mul_assoc, ← mul_assoc _ (rel.idem _), negative_mul_idem]
     negPos_mul_dividedF := fun μ u i n => by simp only [hnp1, negative_mul]
     negPos_dividedE_mul := fun μ i n u => by
-      simpa only [hnp, negative_one, hPmul, hP] using
-        mul_mul_idem_mul (rel.positive_mul_idem (μ - n • D.root i) _) _
+      simp only [hnp, negative_one, hPmul, hP]
+      rw [mul_assoc, ← mul_assoc _ (rel.idem _), positive_mul_idem]
     posNeg_dividedE_dividedF_of_ne := fun {i j} h a b μ => by
       have h' := rel.positive_mul_negative_of_ne h a b (μ + b • D.root j)
       rw [add_sub_cancel_right] at h'
@@ -417,6 +399,36 @@ theorem equiv_apply (rel : ModifiedFormTriangularRelations D R B) :
 theorem toModifiedFormRelations_equiv_symm (rel : ModifiedFormRelations D R B) :
     ((equiv D R B).symm rel).toModifiedFormRelations = rel :=
   (equiv D R B).apply_symm_apply rel
+
+@[simp]
+theorem equiv_symm_posNeg_one (rel : ModifiedFormRelations D R B) (μ : X)
+    (u : PositiveBaseChange D R) : ((equiv D R B).symm rel).posNeg μ u 1 = rel.positive μ u := by
+  rw [← toModifiedFormRelations_positive, toModifiedFormRelations_equiv_symm]
+
+@[simp]
+theorem equiv_symm_negPos_one (rel : ModifiedFormRelations D R B) (μ : X)
+    (u : NegativeBaseChange D R) : ((equiv D R B).symm rel).negPos μ u 1 = rel.negative μ u := by
+  rw [← toModifiedFormRelations_negative, toModifiedFormRelations_equiv_symm]
+
+/-- `u 1_μ Fᵢ^(n)` is the product of `u 1_μ` and `Fᵢ^(n) 1_(μ+nαᵢ)`. -/
+@[simp]
+theorem equiv_symm_posNeg_dividedF (rel : ModifiedFormRelations D R B) (μ : X)
+    (u : PositiveBaseChange D R) (i : ι) (n : ℕ) :
+    ((equiv D R B).symm rel).posNeg μ u (negativeDividedF D R i n) =
+      rel.positive μ u * rel.negative (μ + n • D.root i) (negativeDividedF D R i n) := by
+  have h := ((equiv D R B).symm rel).negPos_dividedF_one (μ + n • D.root i) i n
+  rw [add_sub_cancel_right, equiv_symm_negPos_one] at h
+  rw [← posNeg_mul_posNeg_self, ← h, equiv_symm_posNeg_one]
+
+/-- `u 1_μ Eᵢ^(n)` is the product of `u 1_μ` and `Eᵢ^(n) 1_(μ-nαᵢ)`. -/
+@[simp]
+theorem equiv_symm_negPos_dividedE (rel : ModifiedFormRelations D R B) (μ : X)
+    (u : NegativeBaseChange D R) (i : ι) (n : ℕ) :
+    ((equiv D R B).symm rel).negPos μ u (positiveDividedE D R i n) =
+      rel.negative μ u * rel.positive (μ - n • D.root i) (positiveDividedE D R i n) := by
+  have h := ((equiv D R B).symm rel).posNeg_dividedE_one (μ - n • D.root i) i n
+  rw [sub_add_cancel, equiv_symm_posNeg_one] at h
+  rw [← negPos_mul_negPos_self, ← h, equiv_symm_negPos_one]
 
 variable [DecidableEq X]
 
@@ -504,15 +516,13 @@ theorem toModifiedFormRelations_modifiedFormTriangularRelations :
 theorem modifiedFormTriangularRelations_posNeg_one (μ : X) (u : PositiveBaseChange D R) :
     (modifiedFormTriangularRelations D R).posNeg μ u 1 =
       positiveToForm D R R u • ModifiedForm.idem D R μ := by
-  rw [← ModifiedFormTriangularRelations.toModifiedFormRelations_positive,
-    toModifiedFormRelations_modifiedFormTriangularRelations, modifiedFormRelations_positive]
+  simp [modifiedFormTriangularRelations]
 
 @[simp]
 theorem modifiedFormTriangularRelations_negPos_one (μ : X) (u : NegativeBaseChange D R) :
     (modifiedFormTriangularRelations D R).negPos μ u 1 =
       negativeToForm D R R u • ModifiedForm.idem D R μ := by
-  rw [← ModifiedFormTriangularRelations.toModifiedFormRelations_negative,
-    toModifiedFormRelations_modifiedFormTriangularRelations, modifiedFormRelations_negative]
+  simp [modifiedFormTriangularRelations]
 
 /-- In the modified form, `u 1_μ v` is the product of `u 1_μ` and `v 1_(μ-ν)`, for `u` in the
 positive half and `v` of degree `ν` in the negative half. -/
@@ -542,8 +552,7 @@ theorem modifiedFormTriangularRelations_posNeg_dividedF (μ : X) (u : PositiveBa
     (n : ℕ) : (modifiedFormTriangularRelations D R).posNeg μ u (negativeDividedF D R i n) =
       (positiveToForm D R R u • ModifiedForm.idem D R μ) *
         (specializedDividedF D R i n • ModifiedForm.idem D R (μ + n • D.root i)) := by
-  rw [modifiedFormTriangularRelations_posNeg_of_mem μ u (negativeDividedF_mem_negativeGrading i n),
-    sub_neg_eq_add, negativeToForm_negativeDividedF]
+  simp [modifiedFormTriangularRelations]
 
 /-- In the modified form, `u 1_μ Eᵢ^(n)` is the product of `u 1_μ` and `Eᵢ^(n) 1_(μ-nαᵢ)`. -/
 @[simp]
@@ -551,7 +560,6 @@ theorem modifiedFormTriangularRelations_negPos_dividedE (μ : X) (u : NegativeBa
     (n : ℕ) : (modifiedFormTriangularRelations D R).negPos μ u (positiveDividedE D R i n) =
       (negativeToForm D R R u • ModifiedForm.idem D R μ) *
         (specializedDividedE D R i n • ModifiedForm.idem D R (μ - n • D.root i)) := by
-  rw [modifiedFormTriangularRelations_negPos_of_mem μ u (positiveDividedE_mem_positiveGrading i n),
-    positiveToForm_positiveDividedE]
+  simp [modifiedFormTriangularRelations]
 
 end TauCeti.QuantizedEnvelopingAlgebra

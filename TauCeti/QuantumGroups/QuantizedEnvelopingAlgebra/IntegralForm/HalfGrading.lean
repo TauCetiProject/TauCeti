@@ -17,7 +17,8 @@ import TauCeti.RingTheory.GradedAlgebra.Basic
 For a commutative `ℤ[v, v⁻¹]`-algebra `R`, this file grades the halves `R ⊗ U_A⁺` and `R ⊗ U_A⁻` by
 the weight lattice `X`: `Eᵢ^(n)` has degree `nαᵢ` and `Fᵢ^(n)` has degree `-nαᵢ`. The gradings are
 defined from the grading of `U_A⁺` and the Chevalley involution, not from the grading of `U_R`, so
-they do not need that the maps from the halves to `U_R` are injective. These maps preserve degrees.
+they do not need that the maps from the halves to `U_R` are injective. These maps preserve degrees,
+and so do the maps to `U_S` for an `R`-algebra `S`.
 
 ## Main definitions
 
@@ -30,8 +31,8 @@ they do not need that the maps from the halves to `U_R` are injective. These map
   `TauCeti.QuantizedEnvelopingAlgebra.negativeDividedF_mem_negativeGrading`: the degrees of the
   generators.
 * `TauCeti.QuantizedEnvelopingAlgebra.positiveToForm_mem_specializedGrading`,
-  `TauCeti.QuantizedEnvelopingAlgebra.negativeToForm_mem_specializedGrading`: the maps to `U_R`
-  preserve degrees.
+  `TauCeti.QuantizedEnvelopingAlgebra.negativeToForm_mem_specializedGrading`: the maps to `U_S`
+  preserve degrees, for an `R`-algebra `S`.
 
 ## References
 
@@ -116,25 +117,30 @@ theorem negativeDividedF_mem_negativeGrading (i : ι) (n : ℕ) :
   rw [← positiveEquivNegative_positiveDividedE, positiveEquivNegative_mem_negativeGrading]
   exact positiveDividedE_mem_positiveGrading i n
 
-/-- The map `R ⊗ U_A⁺ → U_R` preserves degrees. -/
+variable (S : Type*) [CommRing S] [Algebra ℤ[T;T⁻¹] S] [Algebra R S] [IsScalarTower ℤ[T;T⁻¹] R S]
+
+/-- The map `R ⊗ U_A⁺ → U_S` preserves degrees, for an `R`-algebra `S`. -/
 theorem positiveToForm_mem_specializedGrading {ν : X} {u : PositiveBaseChange D R}
     (hu : u ∈ (positiveGrading D R).piece ν) :
-    positiveToForm D R R u ∈ (specializedGrading D R).piece ν :=
-  (positiveToForm D R R).map_mem_of_adjoin_range_eq_top (deg := fun p : ι × ℕ => p.2 • D.root p.1)
-    (adjoin_range_positiveDividedE D R) (fun p => positiveDividedE_mem_positiveGrading p.1 p.2)
-    (fun p => by
-      rw [positiveToForm_positiveDividedE]
-      exact specializedDividedE_mem_specializedGrading p.1 p.2) hu
+    positiveToForm D R S u ∈ (specializedGrading D S).piece ν := by
+  rw [← InternalGrading.mem_restrictScalars_piece (S := R)]
+  refine (positiveToForm D R S).map_mem_of_adjoin_range_eq_top
+    (ℬ := ((specializedGrading D S).restrictScalars R).piece)
+    (deg := fun p : ι × ℕ => p.2 • D.root p.1) (adjoin_range_positiveDividedE D R)
+    (fun p => positiveDividedE_mem_positiveGrading p.1 p.2) (fun p => ?_) hu
+  rw [positiveToForm_positiveDividedE, InternalGrading.mem_restrictScalars_piece]
+  exact specializedDividedE_mem_specializedGrading p.1 p.2
 
-/-- The map `R ⊗ U_A⁻ → U_R` preserves degrees. -/
+/-- The map `R ⊗ U_A⁻ → U_S` preserves degrees, for an `R`-algebra `S`. -/
 theorem negativeToForm_mem_specializedGrading {ν : X} {u : NegativeBaseChange D R}
     (hu : u ∈ (negativeGrading D R).piece ν) :
-    negativeToForm D R R u ∈ (specializedGrading D R).piece ν :=
-  (negativeToForm D R R).map_mem_of_adjoin_range_eq_top
-    (deg := fun p : ι × ℕ => -(p.2 • D.root p.1))
-    (adjoin_range_negativeDividedF D R) (fun p => negativeDividedF_mem_negativeGrading p.1 p.2)
-    (fun p => by
-      rw [negativeToForm_negativeDividedF]
-      exact specializedDividedF_mem_specializedGrading p.1 p.2) hu
+    negativeToForm D R S u ∈ (specializedGrading D S).piece ν := by
+  rw [← InternalGrading.mem_restrictScalars_piece (S := R)]
+  refine (negativeToForm D R S).map_mem_of_adjoin_range_eq_top
+    (ℬ := ((specializedGrading D S).restrictScalars R).piece)
+    (deg := fun p : ι × ℕ => -(p.2 • D.root p.1)) (adjoin_range_negativeDividedF D R)
+    (fun p => negativeDividedF_mem_negativeGrading p.1 p.2) (fun p => ?_) hu
+  rw [negativeToForm_negativeDividedF, InternalGrading.mem_restrictScalars_piece]
+  exact specializedDividedF_mem_specializedGrading p.1 p.2
 
 end TauCeti.QuantizedEnvelopingAlgebra

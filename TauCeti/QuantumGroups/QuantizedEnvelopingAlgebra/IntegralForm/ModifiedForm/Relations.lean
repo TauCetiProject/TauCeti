@@ -8,7 +8,6 @@ module
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.ModifiedForm.Basic
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.PositiveBaseChange
 import TauCeti.Algebra.Algebra.Subalgebra.Generators
-import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.DividedPowerCommutation
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.ModifiedForm.Commutation
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Weight.DividedPower
 import TauCeti.QuantumGroups.QuantumInteger.Laurent.Vandermonde
@@ -100,6 +99,19 @@ structure ModifiedFormRelations where
 
 namespace ModifiedFormRelations
 
+/-- If `L 1` is idempotent, then `L u * L 1 = L u` for all `u`. This has to be checked only if the
+algebra has a generator; otherwise it consists of the multiples of `1`. -/
+private theorem apply_mul_apply_one {S A M κ : Type*} [CommSemiring S] [Semiring A] [Algebra S A]
+    [NonUnitalNonAssocSemiring M] [Module S M] [IsScalarTower S M M] {a : κ → A}
+    (ha : Algebra.adjoin S (Set.range a) = ⊤) {L : A →ₗ[S] M} (h1 : L 1 * L 1 = L 1)
+    (h : κ → ∀ u, L u * L 1 = L u) (u : A) : L u * L 1 = L u := by
+  rcases isEmpty_or_nonempty κ with hκ | ⟨⟨k⟩⟩
+  · obtain ⟨r, rfl⟩ := Algebra.mem_bot.1 (show u ∈ (⊥ : Subalgebra S A) by
+      rw [← Algebra.adjoin_range_of_isEmpty S a, ha]
+      exact Algebra.mem_top)
+    rw [Algebra.algebraMap_eq_smul_one, map_smul, smul_mul_assoc, h1]
+  · exact h k u
+
 attribute [simp] idem_mul_idem_self positive_one negative_one
 
 variable {D R B} (rel : ModifiedFormRelations D R B)
@@ -122,33 +134,34 @@ theorem idem_mul_negative (μ : X) (i : ι) (n : ℕ) :
 @[simp]
 theorem positive_mul_idem [IsScalarTower R B B] (μ : X) (u : PositiveBaseChange D R) :
     rel.positive μ u * rel.idem μ = rel.positive μ u := by
-  rcases isEmpty_or_nonempty ι with hι | ⟨⟨i⟩⟩
-  · have hu : u ∈ (⊥ : Subalgebra R (PositiveBaseChange D R)) := by
-      rw [← Algebra.adjoin_range_of_isEmpty R fun p : ι × ℕ => positiveDividedE D R p.1 p.2,
-        adjoin_range_positiveDividedE]
-      exact Algebra.mem_top
-    obtain ⟨r, rfl⟩ := Algebra.mem_bot.1 hu
-    rw [Algebra.algebraMap_eq_smul_one, map_smul, rel.positive_one, smul_mul_assoc,
-      rel.idem_mul_idem_self]
-  · have h := rel.positive_mul μ u i 0
-    rw [positiveDividedE_zero, mul_one, zero_smul, add_zero, rel.positive_one] at h
-    exact h.symm
+  rw [← rel.positive_one]
+  refine apply_mul_apply_one (adjoin_range_positiveDividedE D R) (by simp) (fun p u => ?_) u
+  simpa using (rel.positive_mul μ u p.1 0).symm
 
 /-- `u 1_μ` has right weight `μ`, for `u` in the negative half. -/
 @[simp]
 theorem negative_mul_idem [IsScalarTower R B B] (μ : X) (u : NegativeBaseChange D R) :
     rel.negative μ u * rel.idem μ = rel.negative μ u := by
-  rcases isEmpty_or_nonempty ι with hι | ⟨⟨i⟩⟩
-  · have hu : u ∈ (⊥ : Subalgebra R (NegativeBaseChange D R)) := by
-      rw [← Algebra.adjoin_range_of_isEmpty R fun p : ι × ℕ => negativeDividedF D R p.1 p.2,
-        adjoin_range_negativeDividedF]
-      exact Algebra.mem_top
-    obtain ⟨r, rfl⟩ := Algebra.mem_bot.1 hu
-    rw [Algebra.algebraMap_eq_smul_one, map_smul, rel.negative_one, smul_mul_assoc,
-      rel.idem_mul_idem_self]
-  · have h := rel.negative_mul μ u i 0
-    rw [negativeDividedF_zero, mul_one, zero_smul, sub_zero, rel.negative_one] at h
-    exact h.symm
+  rw [← rel.negative_one]
+  refine apply_mul_apply_one (adjoin_range_negativeDividedF D R) (by simp) (fun p u => ?_) u
+  simpa using (rel.negative_mul μ u p.1 0).symm
+
+section Orthogonal
+
+variable {B : Type*} [NonUnitalSemiring B] [Module R B] [IsScalarTower R B B]
+  (rel : ModifiedFormRelations D R B)
+
+/-- `(u 1_μ) 1_ν = 0` for `μ ≠ ν` and `u` in the positive half. -/
+theorem positive_mul_idem_of_ne {μ ν : X} (h : μ ≠ ν) (u : PositiveBaseChange D R) :
+    rel.positive μ u * rel.idem ν = 0 := by
+  rw [← rel.positive_mul_idem, mul_assoc, rel.idem_mul_idem_of_ne h, mul_zero]
+
+/-- `(u 1_μ) 1_ν = 0` for `μ ≠ ν` and `u` in the negative half. -/
+theorem negative_mul_idem_of_ne {μ ν : X} (h : μ ≠ ν) (u : NegativeBaseChange D R) :
+    rel.negative μ u * rel.idem ν = 0 := by
+  rw [← rel.negative_mul_idem, mul_assoc, rel.idem_mul_idem_of_ne h, mul_zero]
+
+end Orthogonal
 
 /-- `Fᵢ^(a) Eᵢ^(b) 1_μ = ∑_{t ≤ min a b} [-⟨μ, hᵢ⟩ + a - b choose t] Eᵢ^(b-t) Fᵢ^(a-t) 1_μ`, with
 the binomial in `vᵢ`, for every family that satisfies the relations of the modified form. The
