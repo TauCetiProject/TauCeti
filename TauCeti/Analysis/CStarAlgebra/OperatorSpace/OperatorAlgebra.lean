@@ -215,10 +215,12 @@ theorem mem_map {x : H →L[ℂ] H} : x ∈ map π hπ B hB ↔ ∃ b ∈ B, π 
 
 /-- An element of `A` lies in `B` exactly when its image under the faithful representation `π` lies
 in the operator algebra of `B`. -/
+@[simp high]
 theorem apply_mem_map_iff {a : A} : π a ∈ map π hπ B hB ↔ a ∈ B := by
   simp [hπ.eq_iff]
 
 /-- The operator algebra of `B` is self-adjoint exactly when `B` is. -/
+@[simp]
 theorem isSelfAdjoint_map_iff : IsSelfAdjoint (map π hπ B hB) ↔ IsSelfAdjoint B := by
   simp only [isSelfAdjoint_iff, NonUnitalSubalgebra.isSelfAdjoint_iff, mem_map,
     forall_exists_index, and_imp, forall_apply_eq_imp_iff₂, ← map_star, hπ.eq_iff,
@@ -255,6 +257,7 @@ theorem toMap_surjective : Function.Surjective (toMap π hπ B hB) := by
 
 /-- A closed subalgebra of a C⋆-algebra is completely isometric to its operator algebra in every
 faithful representation. -/
+@[simp, grind .]
 theorem isCompleteIsometry_toMap [PartialOrder A] [StarOrderedRing A] :
     (toMap π hπ B hB).IsCompleteIsometry := by
   rw [← (isCompleteIsometry_subtypeₗᵢ (map π hπ B hB)).isCompleteIsometry_comp_iff,

@@ -60,8 +60,7 @@ theorem norm_boundary (f : discAlgebra c R) : ‖boundary c R f‖ = ‖f‖ := 
   · rw [boundary_apply]
     exact ContinuousMap.norm_coe_le_norm (f : C(closedBall c R, ℂ)) _
   have h := DiffContOnCl.norm_le_iSup_norm_sphere_of_mem_closedBall
-    ⟨differentiableOn_extend f, (continuousOn_extend f).mono closure_ball_subset_closedBall⟩
-    z.property
+    (.mk_ball (differentiableOn_extend f) (continuousOn_extend f)) z.property
   rw [extend_apply f z] at h
   refine h.trans_eq ?_
   rw [ContinuousMap.norm_eq_iSup_norm]
