@@ -40,8 +40,8 @@ cutoff.
 
 ## Main declarations
 
-* `TauCeti.PrincipalPartsOfVectorValuedModularForms.gaugeCoeff_add_intCast`: an integral shift of
-  the exponent reindexes the coefficients.
+* `TauCeti.UpperHalfPlane.gaugeCoeff_add_intCast`: an integral shift of the exponent reindexes the
+  coefficients at every positive width (defined in `QExpansion.Gauge`).
 * `IsVectorWeakForm.meromorphicAt_cuspFunction_gaugeComponent` (in the same namespace): the
   gauged components of a weak form are meromorphic at the cusp.
 * `TauCeti.PrincipalPartsOfVectorValuedModularForms.IsVectorWeakForm.hasSum_gaugeCoeff`: the
@@ -74,42 +74,6 @@ namespace TauCeti.PrincipalPartsOfVectorValuedModularForms
 
 variable {ι : Type*}
 
-/-! ### Gauged components and coefficients -/
-
-/-- Taking the gauged `j`-th component, as a linear map. -/
-def gaugeComponentLinearMap (η : ι → ℂ) (j : ι) : (ℍ → ι → ℂ) →ₗ[ℂ] (ℍ → ℂ) where
-  toFun F := gaugeComponent 1 η F j
-  map_add' F G := gaugeComponent_add 1 η F G j
-  map_smul' c F := gaugeComponent_smul 1 η c F j
-
-@[simp]
-theorem gaugeComponentLinearMap_apply (η : ι → ℂ) (j : ι) (F : ℍ → ι → ℂ) :
-    gaugeComponentLinearMap η j F = gaugeComponent 1 η F j := (rfl)
-
-/-- Shifting the exponent of every component by an integer is a further integral gauge. -/
-theorem gaugeComponent_add_intCast (η : ι → ℂ) (m : ι → ℤ) (F : ℍ → ι → ℂ) (j : ι) :
-    gaugeComponent 1 (η + fun i ↦ (m i : ℂ)) F j =
-      exponentGauge 1 (m j) (gaugeComponent 1 η F j) := by
-  rw [gaugeComponent_def, gaugeComponent_def, exponentGauge_exponentGauge, Pi.add_apply,
-    add_comm]
-
-/-- **Integral gauge shifts.** Shifting the exponent by an integral vector `m` reindexes the
-coefficients: the coefficient at `n` in the gauge `η + m` is the coefficient at `n + m_j` in the
-gauge `η`. -/
-theorem gaugeCoeff_add_intCast {η : ι → ℂ} {F : ℍ → ι → ℂ} {j : ι}
-    (hF : MeromorphicAt (cuspFunction 1 (gaugeComponent 1 η F j)) 0) (m : ι → ℤ) (n : ℤ) :
-    gaugeCoeff 1 (η + fun i ↦ (m i : ℂ)) F j n = gaugeCoeff 1 η F j (n + m j) := by
-  rw [gaugeCoeff_def, gaugeComponent_add_intCast,
-    laurentQExpansion_coeff_exponentGauge_intCast one_pos hF, gaugeCoeff_def]
-
-/-- In the gauge `0` the coefficients of a constant function are its value in degree zero and
-`0` elsewhere. -/
-theorem gaugeCoeff_zero_const (v : ι → ℂ) (j : ι) (n : ℤ) :
-    gaugeCoeff 1 0 (fun _ ↦ v) j n = if n = 0 then v j else 0 := by
-  rw [gaugeCoeff_def, gaugeComponent_def, Pi.zero_apply, exponentGauge_zero_exponent,
-    laurentQExpansion_const, HahnSeries.C_apply, HahnSeries.coeff_single]
-  split_ifs <;> rfl
-
 /-- The inclusive principal part `P_η F`: in component `j`, the coefficient of degree `n` is
 `a_F(-n)`, for every `n ≥ 0`, the constant term included. -/
 def gaugePrincipalPart (η : ι → ℂ) (F : ℍ → ι → ℂ) : ι → ℕ →₀ ℂ :=
@@ -132,7 +96,7 @@ theorem gaugePrincipalPart_zero_const (v : ι → ℂ) :
     gaugePrincipalPart 0 (fun _ ↦ v) = fun j ↦ Finsupp.single 0 (v j) := by
   funext j
   ext n
-  rw [gaugePrincipalPart_apply, gaugeCoeff_zero_const, Finsupp.single_apply]
+  rw [gaugePrincipalPart_apply, gaugeCoeff_zero_const 1, Finsupp.single_apply]
   by_cases hn : n = 0 <;> simp [hn]
 
 /-- In the gauge `-1` a constant function has zero principal part. -/
@@ -143,7 +107,8 @@ theorem gaugePrincipalPart_neg_one_const (v : ι → ℂ) :
   have hc : MeromorphicAt (cuspFunction 1 (gaugeComponent 1 0 (fun _ ↦ v) j)) 0 := by
     simp [gaugeComponent_def, cuspFunction_const]
   have hη : (0 + fun _ ↦ ((-1 : ℤ) : ℂ)) = (-1 : ι → ℂ) := funext fun _ ↦ by simp
-  rw [gaugePrincipalPart_apply, ← hη, gaugeCoeff_add_intCast hc, gaugeCoeff_zero_const]
+  rw [gaugePrincipalPart_apply, ← hη, gaugeCoeff_add_intCast one_pos hc,
+    gaugeCoeff_zero_const 1]
   simp only [Pi.zero_apply, FunLike.coe_zero, ite_eq_right_iff]
   exact fun h ↦ absurd h (by omega)
 
@@ -461,10 +426,11 @@ each component, the scalar map `principalMap` on the gauged components of weak f
 def gaugePrincipalMap (k : ℤ) (ρ : SL(2, ℤ) →* GL ι ℂ) (η : ι → ℂ) (hη : IsExponent ρ η) :
     vectorWeakForms k ρ →ₗ[ℂ] (ι → ℕ →₀ ℂ) :=
   LinearMap.pi fun j ↦
-    principalMap 1 ((vectorWeakForms k ρ).map (gaugeComponentLinearMap η j)) (by
+    principalMap 1 ((vectorWeakForms k ρ).map (gaugeComponentLinearMap 1 η j)) (by
       rintro ⟨_, F, hF, rfl⟩
-      exact hF.meromorphicAt_cuspFunction_gaugeComponent hη j) ∘ₗ
-    (gaugeComponentLinearMap η j).submoduleMap (vectorWeakForms k ρ)
+      simpa only [gaugeComponentLinearMap_apply] using
+        hF.meromorphicAt_cuspFunction_gaugeComponent hη j) ∘ₗ
+    (gaugeComponentLinearMap 1 η j).submoduleMap (vectorWeakForms k ρ)
 
 /-- `P_η` is the inclusive principal part `gaugePrincipalPart η` of the underlying function. -/
 @[simp]
@@ -487,7 +453,7 @@ theorem gaugePrincipalMap_add_intCast_apply {k : ℤ} {ρ : SL(2, ℤ) →* GL �
     (hη : IsExponent ρ η) (m : ι → ℤ) (F : vectorWeakForms k ρ) (j : ι) (n : ℕ) :
     gaugePrincipalMap k ρ _ (hη.add_intCast m) F j n = gaugeCoeff 1 η F j (m j - n) := by
   rw [gaugePrincipalMap_apply,
-    gaugeCoeff_add_intCast (F.property.meromorphicAt_cuspFunction_gaugeComponent hη j) m,
+    gaugeCoeff_add_intCast one_pos (F.property.meromorphicAt_cuspFunction_gaugeComponent hη j) m,
     neg_add_eq_sub]
 
 /-- The space `M^η_k(ρ)` of weak forms whose coefficients in the gauge `η` vanish in every
@@ -520,7 +486,8 @@ theorem ker_gaugePrincipalMap {k : ℤ} {ρ : SL(2, ℤ) →* GL ι ℂ} {η : �
     funext
     simp
   have hshift (j : ι) (n : ℤ) : gaugeCoeff 1 (η + 1) F j n = gaugeCoeff 1 η F j (n + 1) := by
-    rw [← h1, gaugeCoeff_add_intCast (F.property.meromorphicAt_cuspFunction_gaugeComponent hη j),
+    rw [← h1, gaugeCoeff_add_intCast one_pos
+      (F.property.meromorphicAt_cuspFunction_gaugeComponent hη j),
       Pi.one_apply]
   have hker : F ∈ LinearMap.ker (gaugePrincipalMap k ρ η hη) ↔
       ∀ j, ∀ n ≤ 0, gaugeCoeff 1 η F j n = 0 := by
