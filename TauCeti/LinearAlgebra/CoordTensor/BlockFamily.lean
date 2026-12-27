@@ -38,8 +38,8 @@ For the entry size `e_v(T) = log₂ max_x v(T_x)` the law is the maximum: with a
 entry size of the sum is the largest entry size of a member
 (`TauCeti.CoordTensor.IsBlockFamily.entrySize_sum_eq_sup`).
 
-The terms `c j · ⊗_s e_j` of a diagonal tensor form a block family
-(`TauCeti.CoordTensor.isBlockFamily_diagonal`), and multiplying the members of a block family
+The terms `c j · ⊗_s e_j` of a diagonal tensor (`TauCeti.CoordTensor.diagonal`) form a block
+family (`TauCeti.CoordTensor.isBlockFamily_diagonal`), and multiplying the members of a block family
 termwise by any family of one format, on either side of the Kronecker product, gives a block family
 (`TauCeti.CoordTensor.IsBlockFamily.mul_left`, `TauCeti.CoordTensor.IsBlockFamily.mul_right`).
 Together these tag arbitrary tensors `T i` by `⊗_s e_i` on an extra leg at every site, which turns
@@ -48,6 +48,7 @@ any finite family into a block family.
 ## Main definitions
 
 * `TauCeti.CoordTensor.IsBlockFamily`: block families of coordinate arrays of one format.
+* `TauCeti.CoordTensor.diagonal`: the diagonal tensor of a format with a given diagonal.
 
 ## Main results
 
@@ -139,15 +140,15 @@ theorem IsBlockFamily.eq_zero_of_dim_le_one (h : IsBlockFamily f) {s : ι} (hs :
   have : Subsingleton (Fin (d s)) := Fin.subsingleton_iff_le_one.2 hs
   exact h.apply_ne hij hx hy s (Subsingleton.elim _ _)
 
-/-- The terms `c j · ⊗_s e_j` of the diagonal tensor with diagonal `c`, which has dimension `q` at
-every site, form a block family. -/
+/-- The terms `c j · ⊗_s e_j` of a diagonal tensor with diagonal `c`, placed in any format `d`,
+form a block family: the term `j` lives at the index tuple `(j, …, j)`. -/
 theorem isBlockFamily_diagonal [Fintype ι] {q : ℕ} (c : Fin q → K) :
-    IsBlockFamily (d := fun _ : ι => q) fun j x => if ∀ s, x s = j then c j else 0 := by
+    IsBlockFamily (d := d) fun (j : Fin q) x => if ∀ s, (x s : ℕ) = j then c j else 0 := by
   refine isBlockFamily_iff.2 fun i j hij x y hx hy s hxy => ?_
   rw [Ne, ite_eq_right_iff, not_forall] at hx hy
   obtain ⟨hx, -⟩ := hx
   obtain ⟨hy, -⟩ := hy
-  exact hij ((hx s).symm.trans (hxy.trans (hy s)))
+  exact hij (Fin.ext ((hx s).symm.trans ((congrArg Fin.val hxy).trans (hy s))))
 
 end Zero
 
@@ -195,6 +196,32 @@ theorem IsBlockFamily.sum_eq_zero_iff [Nonempty ι] (h : IsBlockFamily f) :
   refine ⟨fun hs i => funext fun x => ?_, fun hf => Finset.sum_eq_zero fun i _ => hf i⟩
   by_contra hx
   exact hx ((h.sum_apply hx).symm.trans (congrFun hs x))
+
+variable (d) in
+/-- The diagonal tensor of format `d` with diagonal `c : Fin q → K`: the sum of the terms
+`c j · ⊗_s e_j`, so its coordinate at the index tuple `(j, …, j)` is `c j`, and it vanishes off
+these tuples. The terms with `j ≥ d s` at some site `s` vanish. For `d = fun _ => q` this is the
+diagonal tensor `D(c)` with one index of dimension `q` at every site. -/
+def diagonal [Fintype ι] {q : ℕ} (c : Fin q → K) : CoordTensor K ι where
+  dim := d
+  coeff := ∑ j : Fin q, fun x => if ∀ s, (x s : ℕ) = (j : ℕ) then c j else 0
+
+/-- A diagonal tensor is the sum of its terms `c j · ⊗_s e_j`, in the format `d`. -/
+theorem diagonal_def [Fintype ι] {q : ℕ} (c : Fin q → K) :
+    diagonal d c = ⟨d, ∑ j : Fin q, fun x => if ∀ s, (x s : ℕ) = (j : ℕ) then c j else 0⟩ :=
+  (rfl)
+
+/-- The format of a diagonal tensor. -/
+@[simp]
+theorem dim_diagonal [Fintype ι] {q : ℕ} (c : Fin q → K) : (diagonal d c).dim = d :=
+  (rfl)
+
+/-- The coordinates of a diagonal tensor. -/
+theorem coeff_diagonal [Fintype ι] {q : ℕ} (c : Fin q → K)
+    (x : ∀ s, Fin ((diagonal d c).dim s)) :
+    (diagonal d c).coeff x = ∑ j : Fin q, if ∀ s, (x s : ℕ) = (j : ℕ) then c j else 0 := by
+  simp only [diagonal]
+  exact Finset.sum_apply x Finset.univ _
 
 end AddCommMonoid
 
