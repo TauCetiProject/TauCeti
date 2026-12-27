@@ -72,9 +72,9 @@ theorem exists_isPullback_isFinite (hc : IsLimit c) (i₀ : I) [CompactSpace (D.
   obtain ⟨j₂, a₂, hfin⟩ := hc.exists_isFinite_pullback_snd r (by
     rw [← sq.isoPullback_inv_snd]
     infer_instance)
-  refine ⟨j₂, a₂ ≫ a₁, _, pullback.snd r (D.map a₂), hfin, inferInstance,
-    pullback.lift b (α ≫ c.π.app j₂) (by simp [sq.w]), ?_⟩
-  exact .of_right (by simpa using sq) (by simp) (IsPullback.of_hasPullback r (D.map a₂))
+  rw [← c.w a₂] at sq
+  exact ⟨j₂, a₂ ≫ a₁, _, pullback.snd r (D.map a₂), hfin, inferInstance, _,
+    sq.of_right' (IsPullback.of_hasPullback r (D.map a₂))⟩
 
 /-- **Finite morphisms descend along cofiltered limits, keeping an étale locus.** Let
 `S = lim Dⱼ` be a cofiltered limit of schemes with affine transition maps, let `Y` be a
@@ -108,7 +108,7 @@ theorem exists_isPullback_isFinite_etale_pullback_snd (hc : IsLimit c) {i : I} {
   let p := pullback.snd β₁ (m j₁)
   have hm (j : Over i) : (c.pullbackOver (u ≫ q)).π.app j ≫ m j =
       mS ≫ (c.pullbackOver q).π.app j := by
-    apply pullback.hom_ext <;> simp [m, mS]
+    simp only [m, mS, Cone.pullbackOver, pullback.map_comp, Category.comp_id, Category.id_comp]
   have hp : Etale (pullback.snd p ((c.pullbackOver (u ≫ q)).π.app j₁)) := by
     have h₁ := (IsPullback.of_hasPullback p ((c.pullbackOver (u ≫ q)).π.app j₁)).paste_horiz
       (IsPullback.of_hasPullback β₁ (m j₁))
@@ -127,7 +127,7 @@ theorem exists_isPullback_isFinite_etale_pullback_snd (hc : IsLimit c) {i : I} {
   refine ⟨j₂.left, j₂.hom, _, β₂, inferInstance, inferInstance, ?_, _,
     sq₁.of_right' (IsPullback.of_hasPullback β₁ ((D.pullbackOver q).map a₂))⟩
   have hmap : m j₂ ≫ (D.pullbackOver q).map a₂ = (D.pullbackOver (u ≫ q)).map a₂ ≫ m j₁ := by
-    apply pullback.hom_ext <;> simp [m]
+    simp only [m, Functor.pullbackOver, pullback.map_comp, Category.comp_id, Category.id_comp]
   have : MorphismProperty.RespectsIso @Etale.{u} :=
     MorphismProperty.IsStableUnderBaseChange.respectsIso
   exact MorphismProperty.pullback_snd_pullback_snd β₁ ((D.pullbackOver q).map a₂)

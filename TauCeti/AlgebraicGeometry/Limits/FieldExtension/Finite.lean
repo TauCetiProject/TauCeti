@@ -15,7 +15,8 @@ import TauCeti.FieldTheory.IntermediateField.FG
 
 Let `L / K` be a field extension, `E₀` an intermediate field finitely generated over `K`, and `Y` a
 quasi-compact quasi-separated scheme over `E₀`, such as the projective line. Let `u : U ⟶ Y` be
-quasi-compact, for instance the inclusion of the complement of finitely many rational points. A
+quasi-compact, for instance, when `Y` is the projective line, the inclusion of the complement of
+finitely many rational points. A
 finite morphism of finite presentation `f : X ⟶ Y_L` to the base change of `Y` to `L`, étale over
 `U_L`, is the base change of a finite morphism of finite presentation `X' ⟶ Y_E`, étale over
 `U_E`, for an intermediate field `E ⊇ E₀` finitely generated over `K`
@@ -87,11 +88,11 @@ theorem Scheme.Hom.exists_fg_isPullback_isFinite_etale_pullback_snd {E₀ : Inte
         (Spec.algebraMap E L) (𝟙 Y) (𝟙 _)
         (by rw [Category.comp_id, Spec.algebraMap_comp_map_inclusion]) (by simp)) := by
   -- The finitely generated intermediate fields form a directed family exhausting `L`.
-  let F : {E : IntermediateField K L // E.FG} →o IntermediateField K L :=
-    ⟨Subtype.val, fun _ _ h ↦ h⟩
+  let F := OrderHom.Subtype.val fun E : IntermediateField K L ↦ E.FG
   have hF : ⨆ E, F E = ⊤ := eq_top_iff.mpr fun x _ ↦
-    le_iSup F ⟨IntermediateField.adjoin K {x}, ⟨{x}, by simp⟩⟩
-      (IntermediateField.subset_adjoin K _ rfl)
+    le_iSup F ⟨IntermediateField.adjoin K {x},
+      IntermediateField.fg_adjoin_of_finite (Set.finite_singleton x)⟩
+      (IntermediateField.mem_adjoin_simple_self K x)
   -- `Spec L` is the limit of their spectra; `Y` lies over the member `Spec E₀`.
   let i₀ : {E : IntermediateField K L // E.FG}ᵒᵖ := op ⟨E₀, hE₀⟩
   let c := intermediateFieldSpecCone F
@@ -137,11 +138,7 @@ theorem _root_.CategoryTheory.IsPullback.exists_isPullback_isFinite_etale_pullba
         (Spec.algebraMap E₂ L) (𝟙 Y) (𝟙 _)
         (by rw [Category.comp_id, Spec.algebraMap_comp_map_inclusion]) (by simp)) := by
   -- `Spec E₂ ⟶ Spec E₀` factors through `Spec E₂ ⟶ Spec E₁`.
-  have hι : Spec.map (CommRingCat.ofHom (IntermediateField.inclusion h₂).toRingHom) ≫
-      Spec.map (CommRingCat.ofHom (IntermediateField.inclusion h₁).toRingHom) =
-        Spec.map (CommRingCat.ofHom (IntermediateField.inclusion (h₁.trans h₂)).toRingHom) := by
-    rw [← Spec.map_comp, ← CommRingCat.ofHom_comp]
-    rfl
+  have hι := Spec.map_inclusion_comp_map_inclusion h₁ h₂
   -- The base change maps `Z_E₂ ⟶ Z_E₁`, for `Z` over `Spec E₀`.
   let m {Z : Scheme.{u}} (r : Z ⟶ Spec (.of E₀)) := pullback.map
     (Spec.map (CommRingCat.ofHom (IntermediateField.inclusion (h₁.trans h₂)).toRingHom)) r
@@ -156,17 +153,13 @@ theorem _root_.CategoryTheory.IsPullback.exists_isPullback_isFinite_etale_pullba
         (Spec.map (CommRingCat.ofHom (IntermediateField.inclusion h₁).toRingHom)) q
         (Spec.algebraMap E₁ L) (𝟙 Y) (𝟙 _)
         (by rw [Category.comp_id, Spec.algebraMap_comp_map_inclusion]) (by simp) := by
-    apply pullback.hom_ext <;>
-      simp only [m, Category.assoc, pullback.lift_fst, pullback.lift_fst_assoc, pullback.lift_snd,
-        Category.comp_id, Spec.algebraMap_comp_map_inclusion]
+    simp only [m, pullback.map_comp, Category.comp_id, Spec.algebraMap_comp_map_inclusion]
   rw [← hm] at sq
   refine ⟨_, pullback.snd g (m q), inferInstance, inferInstance, ?_, _,
     sq.of_right' (IsPullback.of_hasPullback g (m q))⟩
   -- Over `U`, the base change of `g` along `U_E₂ ⟶ Y_E₂ ⟶ Y_E₁` is that along `U_E₂ ⟶ U_E₁ ⟶ Y_E₁`.
   refine MorphismProperty.pullback_snd_pullback_snd g (m q) _ _ (m (u ≫ q)) ?_ hg
-  apply pullback.hom_ext <;>
-    simp only [m, Category.assoc, pullback.lift_fst, pullback.lift_fst_assoc, pullback.lift_snd,
-      pullback.lift_snd_assoc, Category.comp_id]
+  simp only [m, pullback.map_comp, Category.id_comp, Category.comp_id]
 
 /-- **Finitely many finite covers descend to a finitely generated subfield.** Let `L / K` be a
 field extension and `E₀` an intermediate field finitely generated over `K`. Take finitely many
