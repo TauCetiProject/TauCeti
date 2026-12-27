@@ -8,6 +8,7 @@ module
 public import TauCeti.RepresentationTheory.GroupAlgebra.CharIdempotent
 public import TauCeti.RingTheory.Idempotents.SquareRootOne
 import TauCeti.Data.ZMod.Two
+import TauCeti.SetTheory.Cardinal.Finite
 
 /-!
 # Character idempotents of a group of order two
@@ -44,8 +45,7 @@ theorem _root_.MonoidHom.charIdempotent_eq_halfOneAdd_of_card_eq_two {H : Type*}
     charIdempotent χ = halfOneAdd O (single σ (χ σ : O)) := by
   have hσσ : σ * σ = 1 := by rw [← pow_two, ← hH, pow_card_eq_one']
   have hχ : (χ σ)⁻¹ = χ σ := inv_eq_of_mul_eq_one_right (map_mul_eq_one χ hσσ)
-  rw [charIdempotent_eq_sum, hH, Fintype.sum_eq_add 1 σ hσ.symm fun x hx ↦
-    (hx.2 (((Nat.card_eq_two_iff' 1).mp hH).unique hx.1 hσ)).elim]
+  rw [charIdempotent_eq_sum, hH, Fintype.sum_eq_add_of_natCard_le_two hH.le hσ.symm]
   simp [← one_def, halfOneAdd_def, Ring.inverse_invertible, hχ]
 
 /-- The character idempotent of `χ : C₂ →* Oˣ`, for `C₂ = Multiplicative (ZMod 2)` with generator
