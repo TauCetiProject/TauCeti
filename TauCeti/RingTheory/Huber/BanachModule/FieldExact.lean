@@ -18,6 +18,7 @@ import TauCeti.Analysis.Normed.Operator.RingOpNorm.OpenMapping
 import TauCeti.RingTheory.Huber.BanachModule.BaseChange
 import TauCeti.RingTheory.Huber.BanachModule.ProductNorm
 import TauCeti.RingTheory.Huber.BanachModule.ZeroAtInfty
+import TauCeti.Topology.ContinuousMap.ZeroAtInfty.Discrete
 import TauCeti.Topology.LiftTendstoCofinite
 import TauCeti.Topology.MetricSpace.Ultra.Completion
 
@@ -161,13 +162,13 @@ omit [CompleteSpace K] in
 /-- An element of `W ⊗̂ C₀(S, K)` is in the range of `g ⊗̂ C₀(S, K)` if its coordinates lift to a
 null family in `V`. -/
 private theorem mem_range_map_of_coordEquiv (g : V →L[K] W) (y : CompletedTensor K W C₀(S, K))
-    (c : S → V) (hc : Tendsto c (cocompact S) (𝓝 0)) (h : ∀ i, g (c i) = coordEquiv K W S y i) :
+    (c : S → V) (hc : Tendsto c cofinite (𝓝 0)) (h : ∀ i, g (c i) = coordEquiv K W S y i) :
     y ∈ range (map g (.id K C₀(S, K))) := by
-  refine ⟨(coordEquiv K V S).symm ⟨⟨c, continuous_of_discreteTopology⟩, hc⟩,
+  refine ⟨(coordEquiv K V S).symm (ZeroAtInftyContinuousMap.mkOfDiscrete c hc),
     (coordEquiv K W S).injective ?_⟩
   ext i
-  rw [coordEquiv_map_apply, ContinuousLinearEquiv.apply_symm_apply, ← h]
-  rfl
+  rw [coordEquiv_map_apply, ContinuousLinearEquiv.apply_symm_apply,
+    ZeroAtInftyContinuousMap.coe_mkOfDiscrete, h]
 
 end Coordinates
 
@@ -198,7 +199,7 @@ theorem ker_map_of_field (f : V →L[K] W) :
         hy, map_zero, map_zero] at h
       exact UniformSpace.Completion.coe_injective W (by simpa using h.symm)
     obtain ⟨y', rfl⟩ := mem_range_map_of_coordEquiv f.ker.subtypeL y (fun i ↦ ⟨_, hc i⟩)
-      (tendsto_subtype_rng.2 (coordEquiv K V S y).zero_at_infty') fun _ ↦ rfl
+      (tendsto_subtype_rng.2 (coordEquiv K V S y).tendsto_cofinite) fun _ ↦ rfl
     exact ⟨map (.id K _) j y', map_id_map_comm _ _ _⟩
   · rintro _ ⟨z, rfl⟩
     have h : (map f (.id K X)).comp (map f.ker.subtypeL (.id K X)) = 0 :=
@@ -219,11 +220,10 @@ theorem map_id_surjective {q : V →L[K] W} (hq : Function.Surjective q) :
     Function.Surjective (map q (.id K X)) := by
   intro z
   obtain ⟨S, j, -, y, rfl⟩ := exists_isClosedEmbedding_mem_range_id_map z
-  have hlim := (coordEquiv K W S y).zero_at_infty'
-  rw [cocompact_eq_cofinite] at hlim
   obtain ⟨c, hqc, hc⟩ := exists_lift_tendsto_cofinite_nhds q
-    (by simpa only [map_zero] using (q.isOpenMap hq).nhds_le 0) _ (fun _ ↦ hq _) hlim
-  obtain ⟨y', rfl⟩ := mem_range_map_of_coordEquiv q y c (by rwa [cocompact_eq_cofinite]) hqc
+    (by simpa only [map_zero] using (q.isOpenMap hq).nhds_le 0) _ (fun _ ↦ hq _)
+    (coordEquiv K W S y).tendsto_cofinite
+  obtain ⟨y', rfl⟩ := mem_range_map_of_coordEquiv q y c hc hqc
   exact ⟨map (.id K V) j y', map_id_map_comm _ _ _⟩
 
 omit [CompleteSpace W] in
