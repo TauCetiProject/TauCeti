@@ -5,21 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Calculus.FDeriv.Basic
-public import Mathlib.Analysis.SpecialFunctions.Exp
-public import Mathlib.Order.Filter.AtTopBot.Basic
-import Mathlib.Analysis.Calculus.Deriv.Mul
-import Mathlib.Analysis.SpecialFunctions.ExpDeriv
-import TauCeti.Analysis.Calculus.LineDeriv.Basic
-import TauCeti.Analysis.ODE.ScalarLinear
+public import TauCeti.Analysis.Calculus.LineDeriv.Eigenfunction
 
 /-!
-# Eigenfunctions of differentiation along a constant direction
+# Eigenfunctions of a Fréchet derivative in a fixed direction
 
-For a differentiable map between real normed spaces the equation `Df(x) v = c • f(x)`
-amounts to exponential scaling under translations by `t • v`. Consequently a positive
-eigenvalue rules out even a bounded subsequence along each forward ray unless the map
-vanishes. No completeness assumption on either space is needed.
+For differentiable functions the value of the Fréchet derivative on a vector is the
+line derivative in that direction. This gives exponential scaling and the vanishing
+criterion for an eigenfunction with positive eigenvalue.
 -/
 
 public section
@@ -36,22 +29,10 @@ law for translations. The direction and the eigenvalue may both be zero. -/
 theorem fderiv_apply_eq_smul_iff (hf : Differentiable ℝ f) (v : E) (c : ℝ) :
     (∀ x, fderiv ℝ f x v = c • f x) ↔
       ∀ x (t : ℝ), f (x + t • v) = Real.exp (c * t) • f x := by
-  have hd (x : E) (t : ℝ) :
-      HasDerivAt (fun s : ℝ ↦ f (x + s • v)) (fderiv ℝ f (x + t • v) v) t :=
-    ((hf _).hasFDerivAt.hasLineDerivAt v).hasDerivAt_add_smul
-  constructor
-  · intro h x t
-    have hsol (s : ℝ) : HasDerivAt (fun r : ℝ ↦ f (x + r • v)) (c • f (x + s • v)) s := by
-      rw [← h]
-      exact hd x s
-    simpa using TauCeti.eq_exp_smul_of_hasDerivWithinAt_smul
-      (v := fun r : ℝ ↦ f (x + r • v)) (c := c) (s := 0) (t := t)
-      (fun s _ ↦ (hsol s).hasDerivWithinAt)
-  · intro h x
-    have hl := hd x 0
-    have hr := (((hasDerivAt_id' (0 : ℝ)).const_mul c).exp.smul_const (f x))
-    rw [show (fun s : ℝ ↦ f (x + s • v)) = _ from funext (h x)] at hl
-    simpa using hl.unique hr
+  refine Iff.trans ?_ (TauCeti.forall_hasLineDerivAt_smul_iff (f := f) v c)
+  refine forall_congr' fun x ↦ ?_
+  have h := (hf x).hasFDerivAt.hasLineDerivAt v
+  exact ⟨fun e ↦ e ▸ h, h.unique⟩
 
 /-- A positive directional eigenvalue forces a differentiable map to vanish if its norm
 returns below some bound arbitrarily far out on each forward ray. The bound may vary
@@ -61,16 +42,9 @@ theorem eq_zero_of_fderiv_apply_eq_smul_of_frequently_le
     (hd : ∀ x, fderiv ℝ f x v = c • f x)
     (hb : ∀ x, ∃ C : ℝ, ∃ᶠ t : ℝ in atTop, ‖f (x + t • v)‖ ≤ C) :
     f = 0 := by
-  funext x
-  rw [Pi.zero_apply]
-  by_contra hn
-  obtain ⟨C, hC⟩ := hb x
-  have hlim : Tendsto (fun t : ℝ ↦ ‖f (x + t • v)‖) atTop atTop := by
-    simp only [(hf.fderiv_apply_eq_smul_iff v c).mp hd, norm_smul,
-      Real.norm_of_nonneg (Real.exp_nonneg _)]
-    exact (Real.tendsto_exp_atTop.comp (tendsto_id.const_mul_atTop hc)).atTop_mul_const
-      (norm_pos_iff.mpr hn)
-  obtain ⟨t, hle, hgt⟩ := (hC.and_eventually (hlim.eventually (eventually_gt_atTop C))).exists
-  exact hgt.not_ge hle
+  refine TauCeti.eq_zero_of_hasLineDerivAt_smul_of_frequently_le hc ?_ hb
+  intro x
+  rw [← hd]
+  exact (hf x).hasFDerivAt.hasLineDerivAt v
 
 end Differentiable
