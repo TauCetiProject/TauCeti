@@ -35,6 +35,9 @@ the coordinates along an orthonormal basis turns the coordinate predicate into t
 * `TauCeti.Probability.IsFilteredPreBrownian.isFilteredPreBrownianReal_norm_inv_mul_inner`: for
   `u ≠ 0`, the normalized projection `‖u‖⁻¹ ⟪u, W⟫` is a pre-Brownian motion relative to `ℱ`.
 * `TauCeti.Probability.IsFilteredPreBrownianVector`: the coordinate predicate.
+* `TauCeti.Probability.IsFilteredPreBrownian.isFilteredPreBrownianVector_of_orthonormal`: in a
+  separable space, the inner products with an orthonormal family form a vector pre-Brownian motion
+  relative to `ℱ`.
 * `TauCeti.Probability.IsFilteredPreBrownianVector.isFilteredPreBrownianReal`: each coordinate
   is a pre-Brownian motion relative to `ℱ`.
 * `TauCeti.Probability.IsFilteredPreBrownianVector.precomp`: restricting to a subfamily of
@@ -106,6 +109,22 @@ structure IsFilteredPreBrownianVector (ℱ : Filtration ℝ≥0 mΩ) (B : ι →
   /-- The vector increment `(B i t - B i s)ᵢ` is independent of `ℱ s`. -/
   indep_sub ⦃s t : ℝ≥0⦄ : s ≤ t →
     Indep (.comap (fun ω i ↦ B i t ω - B i s ω) inferInstance) (ℱ s) P
+
+/-- In a separable space, the inner products of a pre-Brownian motion relative to `ℱ` with an
+orthonormal family, finite or infinite, form a vector pre-Brownian motion relative to `ℱ`. -/
+theorem IsFilteredPreBrownian.isFilteredPreBrownianVector_of_orthonormal
+    [NormedAddCommGroup E] [InnerProductSpace ℝ E] [SecondCountableTopology E] [MeasurableSpace E]
+    [BorelSpace E] {W : ℝ≥0 → Ω → E} (hW : IsFilteredPreBrownian ℱ W P) {v : ι → E}
+    (hv : Orthonormal ℝ v) : IsFilteredPreBrownianVector ℱ (fun i t ω ↦ ⟪v i, W t ω⟫) P where
+  toIsPreBrownianVector := hW.toIsPreBrownian.isPreBrownianVector_of_orthonormal hv
+  adapted i t := (by fun_prop : Measurable fun x : E ↦ ⟪v i, x⟫).comp (hW.adapted t)
+  indep_sub s t hst := by
+    refine indep_of_indep_of_le_left (hW.indep_sub hst) ?_
+    have hfun : (fun ω i ↦ ⟪v i, W t ω⟫ - ⟪v i, W s ω⟫) =
+        (fun x i ↦ ⟪v i, x⟫) ∘ (W t - W s) := by
+      ext ω i
+      simp [inner_sub_right]
+    exact MeasurableSpace.comap_le_comap_of_eq_comp (fun (x : E) i ↦ ⟪v i, x⟫) (by fun_prop) hfun
 
 namespace IsFilteredPreBrownianVector
 
