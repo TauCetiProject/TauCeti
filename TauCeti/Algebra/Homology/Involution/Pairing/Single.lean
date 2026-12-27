@@ -45,11 +45,6 @@ namespace TauCeti.ModuleWithInvolution
 variable {R : Type u} [Ring R] {M : Type v} [AddCommGroup M] [Module R M]
   (J : ModuleWithInvolution R M) {P Q P' Q' : ModuleCat.{v} R}
 
-private lemma eq_zero_of_single_X {p : ℤ} (hp : p ≠ 0)
-    (x : ((single (ModuleCat.{v} R) (down ℤ) 0).obj P).X p) : x = 0 :=
-  have := ModuleCat.subsingleton_of_isZero (isZero_single_obj_X (down ℤ) 0 P p hp)
-  Subsingleton.elim _ _
-
 /-- Pairings of degree `n ≠ 0` of the complexes with `P` and `Q` in degree `0` vanish. -/
 lemma isZero_pairingComplex_single_X {n : ℤ} (hn : n ≠ 0) :
     IsZero ((J.pairingComplex ((single (ModuleCat.{v} R) (down ℤ) 0).obj P)
@@ -58,8 +53,11 @@ lemma isZero_pairingComplex_single_X {n : ℤ} (hn : n ≠ 0) :
       ((single (ModuleCat.{v} R) (down ℤ) 0).obj Q)).X n) := by
     refine ⟨fun f g ↦ pairingComplex_X_ext fun p q h x y ↦ ?_⟩
     by_cases hp : p = 0
-    · rw [eq_zero_of_single_X (by omega) y, map_zero, map_zero]
-    · rw [eq_zero_of_single_X hp x, map_zero, map_zero]
+    · have := ModuleCat.subsingleton_of_isZero
+        (isZero_single_obj_X (down ℤ) 0 Q q (by omega))
+      rw [Subsingleton.elim y 0, map_zero, map_zero]
+    · have := ModuleCat.subsingleton_of_isZero (isZero_single_obj_X (down ℤ) 0 P p hp)
+      rw [Subsingleton.elim x 0, map_zero, map_zero]
   exact AddCommGrpCat.isZero_of_subsingleton _
 
 /-- The complex of pairings of the complexes with `P` and `Q` in degree `0` has no nonzero
@@ -86,7 +84,8 @@ lemma pairingComplex_single_X_zero_ext
     · subst hp
       obtain rfl : q = 0 := by omega
       exact hfg x y
-    · rw [eq_zero_of_single_X hp x, map_zero, map_zero]
+    · have := ModuleCat.subsingleton_of_isZero (isZero_single_obj_X (down ℤ) 0 P p hp)
+      rw [Subsingleton.elim x 0, map_zero, map_zero]
 
 variable (P Q) in
 /-- Forms `P → DQ` are the pairings of degree `0` of the complexes with `P` and `Q` in degree `0`.

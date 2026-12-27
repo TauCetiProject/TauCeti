@@ -66,8 +66,9 @@ bilinear forms. The symmetrization of the class of `b` is the class of the symme
   pulling back the quadratic structure of `b` along a linear map pulls back `b`.
 * `TauCeti.ModuleWithInvolution.homologyMap_symmetrization_singleQuadraticFormClass`: the
   symmetrization of the quadratic structure of `b` is given by `b + bᵗ`.
-* `TauCeti.ModuleWithInvolution.not_surjective_homologyMap_symmetrization`: symmetrization is not
-  surjective when `1` is not of the form `a + a`.
+* `TauCeti.ModuleWithInvolution.not_surjective_homologyMap_symmetrization`: for a commutative ring
+  `S` with the identity involution, symmetrization is not surjective on zero-dimensional structures
+  on the module `S` when `1` is not of the form `a + a`.
 
 ## References
 
@@ -274,7 +275,7 @@ abbrev symmetrization : J.quadraticPairingComplex K ⟶ J.symmetricPairingComple
     (J.pairingTranspose_comp_pairingTranspose K K)
 
 /-- Symmetrization commutes with pulling back along a chain map. -/
-@[reassoc]
+@[reassoc (attr := simp)]
 theorem quadraticPairingComplexMap_comp_symmetrization (φ : K' ⟶ K) :
     J.quadraticPairingComplexMap φ ≫ J.symmetrization K' =
       J.symmetrization K ≫ J.symmetricPairingComplexMap φ := by
@@ -450,6 +451,7 @@ theorem singleQuadraticFormClass_eq_zero_iff (b : P →ₗ[R] J.FormDual P) :
 
 /-- **The symmetrization of the quadratic structure of a form `b`** is the symmetric structure of
 the symmetric form `b + bᵗ`. -/
+@[simp]
 theorem homologyMap_symmetrization_singleQuadraticFormClass (b : P →ₗ[R] J.FormDual P) :
     (homologyMap (J.symmetrization ((single (ModuleCat.{v} R) (down ℤ) 0).obj P)) 0).hom
         (J.singleQuadraticFormClass b) =
@@ -488,10 +490,10 @@ theorem homologyMap_symmetrization_singleQuadraticFormClass (b : P →ₗ[R] J.F
 
 end Single
 
-/-- **Not every symmetric structure is a symmetrization.** Let `S` be a commutative ring in which
-`1` is not of the form `a + a`, for instance `ℤ` or `𝔽₂`. Then symmetrization is not surjective on
-zero-dimensional structures on the module `S`: the class of the form `⟨1⟩`, `(x, y) ↦ x y`, has a
-nonzero Wu class. -/
+/-- **Not every symmetric structure is a symmetrization.** Let `S` be a commutative ring, with the
+identity involution, in which `1` is not of the form `a + a`, for instance `ℤ` or `𝔽₂`. Then
+symmetrization is not surjective on zero-dimensional structures on the module `S`: the class of the
+form `⟨1⟩`, `(x, y) ↦ x y`, has a nonzero Wu class. -/
 theorem not_surjective_homologyMap_symmetrization {S : Type u} [CommRing S] (h : ¬Even (1 : S)) :
     ¬Function.Surjective (homologyMap ((trivial S S).symmetrization
       ((single (ModuleCat.{u} S) (down ℤ) 0).obj (.of S S))) 0).hom := by

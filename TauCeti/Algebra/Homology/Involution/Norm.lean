@@ -29,6 +29,8 @@ from quadratic to symmetric structures.
 
 ## Main results
 
+* `ChainComplex.homotopyOrbitsIncl_zero_homotopyOrbitsNorm_f`,
+  `ChainComplex.homotopyOrbitsIncl_succ_homotopyOrbitsNorm_f`: the norm map on the summands.
 * `ChainComplex.homotopyOrbitsNorm_comp_homotopyFixedPointsπ`: the norm map lifts the transfer.
 * `ChainComplex.homotopyOrbitsι_comp_homotopyOrbitsTransfer`: on `X` the transfer is `1 + T`.
 * `ChainComplex.homotopyOrbitsMap_comp_homotopyOrbitsNorm`: the norm map is natural.
@@ -165,6 +167,19 @@ lemma homotopyOrbitsNorm_f_coeff_succ (n : ℤ) (s : ℕ) :
     (X.homotopyOrbitsNorm T hT).f n ≫ X.homotopyFixedPointsCoeff T hT n (s + 1) = 0 := by
   simp [homotopyOrbitsNorm_f]
 
+/-- The norm map sends `x ⊗ e₀` to the element with coefficients `(x + T x, 0, 0, …)`. -/
+@[reassoc (attr := simp)]
+lemma homotopyOrbitsIncl_zero_homotopyOrbitsNorm_f {p n : ℤ} (h : p + (0 : ℕ) = n) :
+    X.homotopyOrbitsIncl T hT 0 h ≫ (X.homotopyOrbitsNorm T hT).f n =
+      (𝟙 _ + T.f p) ≫ (X.XIsoOfEq (by simpa using h)).hom ≫ X.homotopyFixedPointsι T hT n := by
+  simp [homotopyOrbitsNorm_f]
+
+/-- The norm map sends `x ⊗ e_{s + 1}` to `0`. -/
+@[reassoc (attr := simp)]
+lemma homotopyOrbitsIncl_succ_homotopyOrbitsNorm_f (s : ℕ) {p n : ℤ} (h : p + (s + 1 : ℕ) = n) :
+    X.homotopyOrbitsIncl T hT (s + 1) h ≫ (X.homotopyOrbitsNorm T hT).f n = 0 := by
+  simp [homotopyOrbitsNorm_f]
+
 /-- The norm map lifts the transfer along `X^{hC₂} ⟶ X`. -/
 @[reassoc (attr := simp)]
 lemma homotopyOrbitsNorm_comp_homotopyFixedPointsπ :
@@ -173,7 +188,7 @@ lemma homotopyOrbitsNorm_comp_homotopyFixedPointsπ :
   simp
 
 /-- The norm map is natural. -/
-@[reassoc]
+@[reassoc (attr := simp)]
 lemma homotopyOrbitsMap_comp_homotopyOrbitsNorm (f : X ⟶ Y) (hf : T ≫ f = f ≫ T') :
     homotopyOrbitsMap hT hT' f hf ≫ Y.homotopyOrbitsNorm T' hT' =
       X.homotopyOrbitsNorm T hT ≫ homotopyFixedPointsMap hT hT' f hf := by
