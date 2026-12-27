@@ -69,14 +69,12 @@ private lemma bernsteinLevyKhintchineDerivativeMeasure_singleton_zero
   rw [bernsteinLevyKhintchineDerivativeMeasure, _root_.add_apply, hjump]
   simp
 
-/-- The Levy--Khintchine exponent of a measure with integrable truncated coordinate is
-continuous on the nonnegative half-line. -/
-private lemma continuousOn_bernsteinLevyKhintchineExponent {μ : Measure ℝ≥0}
-    (hμ : Integrable (fun x : ℝ≥0 => min 1 (x : ℝ)) μ) (a b : ℝ) :
+/-- The Levy--Khintchine exponent is continuous on the nonnegative half-line. -/
+private lemma continuousOn_bernsteinLevyKhintchineExponent (a b : ℝ) (μ : Measure ℝ≥0) :
     ContinuousOn (bernsteinLevyKhintchineExponent a b μ) (Ici 0) := by
   rw [funext (bernsteinLevyKhintchineExponent_apply a b μ)]
   exact (Continuous.continuousOn (by fun_prop)).add
-    (continuousOn_bernsteinLevyJumpExponent hμ)
+    (continuousOn_bernsteinLevyJumpExponent μ)
 
 /-- **Uniqueness of Levy--Khintchine triplets.** If two triplets give the same function on the
 positive half-line, then their killing coefficients, drift coefficients, and Levy measures
@@ -90,8 +88,8 @@ theorem eq_of_eqOn_bernsteinLevyKhintchineExponent
     a = a' ∧ b = b' ∧ μ = ν := by
   have ha : a = a' := by
     have heqIci := heq.of_subset_closure
-      (continuousOn_bernsteinLevyKhintchineExponent hμ.integrable_min_one a b)
-      (continuousOn_bernsteinLevyKhintchineExponent hν.integrable_min_one a' b')
+      (continuousOn_bernsteinLevyKhintchineExponent a b μ)
+      (continuousOn_bernsteinLevyKhintchineExponent a' b' ν)
       Ioi_subset_Ici_self (by rw [closure_Ioi])
     simpa only [bernsteinLevyKhintchineExponent_zero] using heqIci (mem_Ici.mpr le_rfl)
   have hderiv := heq.deriv isOpen_Ioi
