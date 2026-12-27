@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.Quasicategory.Limit.Basic
 public import TauCeti.AlgebraicTopology.Quasicategory.Slice
-import TauCeti.AlgebraicTopology.Quasicategory.Final.Colimit
+import TauCeti.AlgebraicTopology.Quasicategory.Limit.Edge
 
 /-!
 # The pointwise cones for right Kan extensions

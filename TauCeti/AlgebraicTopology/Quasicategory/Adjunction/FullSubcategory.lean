@@ -9,7 +9,7 @@ public import TauCeti.AlgebraicTopology.Quasicategory.CategoricalEquivalence
 public import TauCeti.AlgebraicTopology.Quasicategory.FullSubcategory
 public import TauCeti.AlgebraicTopology.Quasicategory.RightKanExtension.Comma
 import TauCeti.AlgebraicTopology.Quasicategory.Adjunction.Triangle
-import TauCeti.AlgebraicTopology.Quasicategory.Final.Colimit
+import TauCeti.AlgebraicTopology.Quasicategory.Limit.Edge
 import TauCeti.AlgebraicTopology.Quasicategory.RightKanExtension.Homotopy
 import TauCeti.AlgebraicTopology.Quasicategory.RightKanExtension.IdVertex
 
@@ -42,16 +42,6 @@ namespace SSet
 namespace QCat
 
 open SSet.Homotopy
-
-/-- Composing with the class of a constant homotopy `J` does not change the class of `H`. The
-endpoint `g` is only propositionally equal to `f`, so the statement compares underlying maps. -/
-private lemma homotopyClass₂_comp_eq_of_h_eq {X Y : QCat.{u}} {f g : X ⟶ Y} (hg : g = f)
-    (H : Homotopy f.hom g.hom) (J : Homotopy g.hom f.hom) (hJ : J.h = fst _ _ ≫ f.hom)
-    (K : Homotopy f.hom f.hom) (hK : H.h = K.h) :
-    homotopyClass₂ H ≫ homotopyClass₂ J = homotopyClass₂ K := by
-  subst hg
-  obtain rfl : H = K := RelativeMorphism.Homotopy.ext hK
-  rw [homotopyClass₂_eq_id J hJ, Category.comp_id]
 
 /-- **Left adjoints of inclusions of full subcategories.** Let `P` be a predicate on the vertices of
 a quasicategory `C` and `ι : A ⟶ C` the inclusion of the full subcategory on it. If the comma

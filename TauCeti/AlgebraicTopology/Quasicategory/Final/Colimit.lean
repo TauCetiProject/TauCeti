@@ -34,16 +34,8 @@ section of the trivial fibration given by `s`, and of the trivial fibration give
 fibrations induce weak homotopy equivalences on fibres, and they preserve and reflect initial
 vertices.
 
-For instance, if `x` is a terminal vertex of any simplicial set `L`, a cocone under a diagram on `L`
-is a colimit cocone exactly when its edge at `x` is an equivalence
-(`SSet.IsTerminalVertex.isColimit_iff_isEquivalence_edge`), and dually for limit cones and initial
-vertices (`SSet.IsInitialVertex.isLimit_iff_isEquivalence_edge`). In particular, such diagrams have
-colimit cocones (`SSet.IsTerminalVertex.exists_isColimit`) and limit cones
-(`SSet.IsInitialVertex.exists_isLimit`), respectively, and every map of quasicategories preserves
-these cones (`SSet.IsTerminalVertex.isColimit_map`, `SSet.IsInitialVertex.isLimit_map`).
-
-Let moreover `L` be a quasicategory and `f : K ⟶ L` be final. Then every cocone under `f` with cone
-point `x` is a colimit cocone (`SSet.IsTerminalVertex.isColimit_of_isFinal`), and it remains one
+Let `x` be a terminal vertex of `L`. Then every cocone under a final map `f : K ⟶ L` with cone point
+`x` is a colimit cocone (`SSet.IsTerminalVertex.isColimit_of_isFinal`), and it remains one
 after applying any map `X : L ⟶ C` to a quasicategory
 (`SSet.IsTerminalVertex.isColimit_map_of_isFinal`). Such cocones
 exist, so that `X x` is a colimit of `f ≫ X` (`SSet.IsTerminalVertex.exists_isColimit_of_isFinal`).
@@ -71,7 +63,7 @@ open CategoryTheory Limits MorphismProperty Simplicial
 
 namespace SSet
 
-variable {K L C D : SSet.{u}} {f : K ⟶ L}
+variable {K L C : SSet.{u}} {f : K ⟶ L}
 
 /-- A final map into a quasicategory is a right anodyne map followed by a retraction of a right
 anodyne map. -/
@@ -229,33 +221,6 @@ namespace IsTerminalVertex
 
 variable [Quasicategory C] {x : L _⦋0⦌}
 
-/-- For a terminal vertex `x` of a simplicial set `L`, a cocone under a diagram `p : L ⟶ C` in a
-quasicategory is a colimit cocone exactly when its edge at `x` is an equivalence. -/
-theorem isColimit_iff_isEquivalence_edge (hx : L.IsTerminalVertex x) {p : L ⟶ C}
-    (c : (coslice p) _⦋0⦌) : coslice.IsColimit p c ↔ (coslice.edge c x).IsEquivalence := by
-  -- Restriction to `x` is a trivial fibration, since the inclusion of `x` is right anodyne.
-  have hj := coslice.rlp_map_of_rightAnodyneExtensions p hx.rightAnodyneExtensions_const
-  rw [coslice.isColimit_iff, ← isInitialVertex_app_iff_of_rlp_monomorphisms hj,
-    ← coslice.isColimit_iff, coslice.isColimit_map_const_iff_isEquivalence_edge]
-
-/-- A diagram in a quasicategory on a simplicial set with a terminal vertex has a colimit cocone. -/
-theorem exists_isColimit (hx : L.IsTerminalVertex x) (p : L ⟶ C) :
-    ∃ c, coslice.IsColimit p c := by
-  have hj := coslice.rlp_map_of_rightAnodyneExtensions p hx.rightAnodyneExtensions_const
-  simp only [coslice.isColimit_iff]
-  rw [exists_isInitialVertex_iff_of_rlp hj, const_comp]
-  simpa only [coslice.isColimit_iff] using coslice.exists_isColimit_const (p.app _ x)
-
-/-- Colimits indexed by a simplicial set `L` with a terminal vertex are absolute: every map
-`H : C ⟶ D` of quasicategories sends a colimit cocone under a diagram `p : L ⟶ C` to a colimit
-cocone under `p ≫ H`. -/
-theorem isColimit_map [Quasicategory D] (hx : L.IsTerminalVertex x) {p : L ⟶ C}
-    {c : (coslice p) _⦋0⦌} (hc : coslice.IsColimit p c) (H : C ⟶ D) {r : L ⟶ D}
-    (h : 𝟙 L ≫ p ≫ H = r) : coslice.IsColimit r ((coslice.map (𝟙 L) H h).app _ c) :=
-  (hx.isColimit_iff_isEquivalence_edge _).2
-    ((Edge.isEquivalence_iff_of_edge_eq (coslice.edge_map_app (𝟙 L) H h c x)).2
-      (((hx.isColimit_iff_isEquivalence_edge c).1 hc).map H))
-
 /-- The image under a map `X : L ⟶ C` of quasicategories of a cocone under the identity of `L` with
 terminal cone point is a colimit cocone. -/
 private lemma isColimit_map_id [Quasicategory L] (hx : L.IsTerminalVertex x)
@@ -317,38 +282,6 @@ end IsTerminalVertex
 namespace IsInitialVertex
 
 variable [Quasicategory C] {x : L _⦋0⦌}
-
-/-- For an initial vertex `x` of a simplicial set `L`, a cone over a diagram `p : L ⟶ C` in a
-quasicategory is a limit cone exactly when its edge at `x` is an equivalence. -/
-theorem isLimit_iff_isEquivalence_edge (hx : L.IsInitialVertex x) {p : L ⟶ C} (c : (slice p) _⦋0⦌) :
-    slice.IsLimit p c ↔ (slice.edge c x).IsEquivalence := by
-  -- Restriction to `x` is a trivial fibration, since the inclusion of `x` is left anodyne.
-  have hj := slice.rlp_map_of_leftAnodyneExtensions p hx.leftAnodyneExtensions_const
-  rw [slice.isLimit_iff, ← isTerminalVertex_app_iff_of_rlp_monomorphisms hj,
-    ← slice.isLimit_iff, slice.isLimit_map_const_iff_isEquivalence_edge]
-
-/-- A diagram in a quasicategory on a simplicial set with an initial vertex has a limit cone. -/
-theorem exists_isLimit (hx : L.IsInitialVertex x) (p : L ⟶ C) : ∃ c, slice.IsLimit p c := by
-  have hj := slice.rlp_map_of_leftAnodyneExtensions p hx.leftAnodyneExtensions_const
-  have := isSplitEpi_of_rlp_monomorphisms hj
-  have hsurj := surjective_of_epi ((slice.map (const x : Δ[0] ⟶ L) (𝟙 C) (by simp) :
-    slice p ⟶ slice ((const x : Δ[0] ⟶ L) ≫ p)).app (Opposite.op ⦋0⦌))
-  obtain ⟨c, hc⟩ : ∃ c, slice.IsLimit ((const x : Δ[0] ⟶ L) ≫ p) c := by
-    rw [const_comp]
-    exact slice.exists_isLimit_const _
-  obtain ⟨d, rfl⟩ := hsurj c
-  rw [slice.isLimit_iff, isTerminalVertex_app_iff_of_rlp_monomorphisms hj] at hc
-  exact ⟨d, (slice.isLimit_iff d).2 hc⟩
-
-/-- Limits indexed by a simplicial set `L` with an initial vertex are absolute, dually to
-`SSet.IsTerminalVertex.isColimit_map`: every map `H : C ⟶ D` of quasicategories sends a limit cone
-over a diagram `p : L ⟶ C` to a limit cone over `p ≫ H`. -/
-theorem isLimit_map [Quasicategory D] (hx : L.IsInitialVertex x) {p : L ⟶ C}
-    {c : (slice p) _⦋0⦌} (hc : slice.IsLimit p c) (H : C ⟶ D) {r : L ⟶ D}
-    (h : 𝟙 L ≫ p ≫ H = r) : slice.IsLimit r ((slice.map (𝟙 L) H h).app _ c) :=
-  (hx.isLimit_iff_isEquivalence_edge _).2
-    ((Edge.isEquivalence_iff_of_edge_eq (slice.edge_map_app (𝟙 L) H h c x)).2
-      (((hx.isLimit_iff_isEquivalence_edge c).1 hc).map H))
 
 /-- The image under a map `X : L ⟶ C` of quasicategories of a cone over the identity of `L` with
 initial cone point is a limit cone. -/
