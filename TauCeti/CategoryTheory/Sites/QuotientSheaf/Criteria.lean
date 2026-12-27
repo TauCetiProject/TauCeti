@@ -94,12 +94,13 @@ theorem quotientSheaf.mono_map_iff (h : IsEquivalenceRelation t s)
       (quotientSheaf.map.{w} J a r hs ht).hom.app (op T')
         ((J.uliftYoneda.{w}.map y ≫ quotientSheaf.π.{w} J s t).hom.app (op T') ⟨𝟙 T'⟩)
     rw [app_uliftYoneda_map_comp, app_uliftYoneda_map_comp, hx, hy]
-    exact (NatTrans.naturality_apply _ f.op z).trans
-      ((congrArg _ hz).trans (NatTrans.naturality_apply _ f.op z').symm)
+    have nat := NatTrans.naturality_apply (quotientSheaf.map.{w} J a r hs ht).hom f.op
+    exact (nat z).trans ((congrArg (fun y ↦ (quotientSheaf.{w} J s' t').obj.map f.op y) hz).trans
+      (nat z').symm)
   obtain ⟨e, hex, hey⟩ := (quotientSheaf.uliftYoneda_map_π_eq_iff.{w} (J := J) h').1 hxy
   obtain ⟨e₀, rfl, rfl⟩ := H x y e hex hey
-  have := congrArg (fun φ ↦ φ.hom.app (op T') (ULift.up (𝟙 T')))
-    (quotientSheaf.uliftYoneda_map_π_eq_of_factor.{w} (J := J) (s := s) (t := t) e₀ rfl rfl)
+  have := congrArg (fun φ : J.uliftYoneda.{w}.obj T' ⟶ quotientSheaf.{w} J s t ↦ φ.hom.app (op T') (ULift.up (𝟙 T')))
+    (quotientSheaf.uliftYoneda_map_π_eq_of_factor.{w} (J := J) (s' := s) (t' := t) e₀ rfl rfl)
   simpa only [app_uliftYoneda_map_comp, ULift.up_down] using this
 
 /-- **Epimorphisms of quotient sheaves.** For an equivalence relation `(t', s')` on `V`, the induced
