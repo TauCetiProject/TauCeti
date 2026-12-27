@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Integral.IntervalAverage
 public import Mathlib.MeasureTheory.Measure.Support
 import Mathlib.Topology.UrysohnsLemma
+import TauCeti.MeasureTheory.Integral.Bochner.Support
 
 /-!
 # Cluster points from limits of time averages
@@ -41,12 +42,14 @@ theorem mapClusterPt_of_tendsto_intervalAverage
   obtain ⟨f, hf, hz, hk, hb⟩ := exists_continuous_one_zero_of_isCompact
     (isCompact_singleton (x := y)) isClosed_closure (disjoint_singleton_left.mpr hs)
   have hp : 0 < ∫ y, f y ∂μ := by
-    apply (integral_pos_iff_support_of_nonneg (fun z ↦ (hb z).1)
-      (f.continuous.integrable_of_hasCompactSupport hk)).mpr
-    apply (Measure.mem_support_iff_forall _).mp hy
-    have he : f y = 1 := hf (mem_singleton y)
-    exact (isOpen_ne_fun f.continuous continuous_const).mem_nhds
-      (show f y ≠ 0 by rw [he]; exact one_ne_zero)
+    refine integral_pos_of_mem_support_map measurable_id IsClosedMap.id f.continuous
+      (f.continuous.integrable_of_hasCompactSupport hk)
+      (Eventually.of_forall fun z ↦ (hb z).1) (a := y) ?_ ?_
+    · rwa [Measure.map_id]
+    · intro z hz'
+      rw [id_eq] at hz'
+      rw [hz', hf (mem_singleton y)]
+      exact zero_lt_one
   have ht : Tendsto (fun T : ℝ ↦ ⨍ t in (0 : ℝ)..T, f (q t)) atTop (𝓝 0) := by
     let c := ∫ t in Ioc (0 : ℝ) s, f (q t)
     have hc : Tendsto (fun T : ℝ ↦ c / T) atTop (𝓝 0) := tendsto_const_nhds.div_atTop tendsto_id

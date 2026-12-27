@@ -65,23 +65,6 @@ variable {n N : ℕ} {Q : QuasilinearSystem n N}
   {D O : Set (ℝ × EuclideanSpace ℝ (Fin n))}
   {U₁ U₂ : ℝ × EuclideanSpace ℝ (Fin n) → EuclideanSpace ℝ (Fin N)}
 
-/-- A set `K` inside two half-space domains `D` and `O` over the time `t₀`, whose events at the time
-`t₀` lie above an open set `S`, lies in an open set `W` whose events at times `≥ t₀` lie in `D` and
-in `O`, and above `S` at the time `t₀`. -/
-private theorem exists_isOpen_superset {E : Type*} [TopologicalSpace E] {D O K : Set (ℝ × E)}
-    {S : Set E} (hD : IsHalfSpaceDomain t₀ D) (hO : IsHalfSpaceDomain t₀ O) (hS : IsOpen S)
-    (hK : K ⊆ D ∩ O) (hKS : ∀ q ∈ K, q.1 = t₀ → q.2 ∈ S) :
-    ∃ W, IsOpen W ∧ K ⊆ W ∧ ∀ z ∈ W, t₀ ≤ z.1 → z ∈ D ∧ z ∈ O ∧ (z.1 = t₀ → z.2 ∈ S) := by
-  obtain ⟨WD, hWD, rfl⟩ := isHalfSpaceDomain_def.1 hD
-  obtain ⟨WO, hWO, rfl⟩ := isHalfSpaceDomain_def.1 hO
-  refine ⟨WD ∩ WO ∩ ({q | q.1 ≠ t₀} ∪ Prod.snd ⁻¹' S), (hWD.inter hWO).inter
-    ((isOpen_ne_fun continuous_fst continuous_const).union (hS.preimage continuous_snd)),
-    fun q hq ↦ ⟨⟨(hK hq).1.1, (hK hq).2.1⟩, ?_⟩, fun z hz ht ↦
-    ⟨⟨hz.1.1, ht, mem_univ _⟩, ⟨hz.1.2, ht, mem_univ _⟩, fun h ↦ hz.2.resolve_left (· h)⟩⟩
-  by_cases hq₀ : q.1 = t₀
-  · exact .inr (hKS q hq hq₀)
-  · exact .inl hq₀
-
 /-- **A uniform time step.** Let the cone field `κ'` be continuous on a compact set `C`, and let
 the points of `H` within the distance `r > 0` of a point of `A ⊆ H` lie in `C`. Then there is a time
 step `h > 0` such that, for `q ∈ A`, `s ≤ h` and `(c, w) = κ' q`, the points `z ∈ H` with
@@ -264,7 +247,7 @@ theorem eqOn_causalPast (hκ : ContinuousOn κ Q.domain)
   have hSt : {t₀} ×ˢ S ⊆ {t₀} ×ˢ univ := prod_mono Subset.rfl (subset_univ S)
   have hK : IsCompact K := isCompact_causalPast hD.isLocallyClosed hD.subset hκ₁ hSt hp
   -- An open set `W ⊇ K` whose events at times `≥ t₀` lie in `D ∩ O`, above `S` at the time `t₀`.
-  obtain ⟨W, hW, hKW, hWDO⟩ := exists_isOpen_superset hD hO hS
+  obtain ⟨W, hW, hKW, hWDO⟩ := (hD.inter hO).exists_isOpen_superset hS
     (fun q hq ↦ ⟨causalPast_subset hq, hpO hq⟩) fun q hq hq₀ ↦
       (causalPast_inter_singleton_prod_subset hD.subset hSt hp ⟨hq, hq₀, mem_univ _⟩).2
   obtain ⟨r, hr, hrW⟩ := hK.exists_cthickening_subset_open hW hKW
@@ -277,7 +260,7 @@ theorem eqOn_causalPast (hκ : ContinuousOn κ Q.domain)
     (isOpen_thickening.mem_nhdsSet.2 (self_subset_thickening (half_pos hr) K))
   set Kε := causalPast (fun q ↦ (κ ∘ U₁) q + (ε, 0)) D p
   have hKεH : Kε ⊆ Ici t₀ ×ˢ univ := fun q hq ↦ hD.subset (causalPast_subset hq)
-  obtain ⟨h, hh, hnear⟩ := exists_pos_forall_near hC (hκ₁.mono fun z hz ↦ (hCW z hz).1)
+  obtain ⟨h, hh, hnear⟩ := exists_pos_forall_near hC (hκ₁.mono fun z hz ↦ (hCW z hz).1.1)
     (half_pos hr) hε hKεH fun q hq z hz hzq ↦ by
       obtain ⟨k, hk, hqk⟩ := mem_thickening_iff.1 (hKε hq)
       exact ⟨mem_cthickening_of_dist_le z k _ _ hk (by linarith [dist_triangle z q k]), hz⟩
@@ -288,11 +271,11 @@ theorem eqOn_causalPast (hκ : ContinuousOn κ Q.domain)
     · obtain ⟨hqC, -⟩ := hnear q hq 0 hh.le q (hKεH hq) (by simp) (by simp)
       obtain ⟨t, y⟩ := q
       obtain rfl : t = t₀ := hq₀
-      obtain ⟨-, hqO, hqS⟩ := hCW _ hqC
+      obtain ⟨⟨-, hqO⟩, hqS⟩ := hCW _ hqC
       exact hdata y (hqS rfl) hqO
     obtain ⟨t, y⟩ := q
     refine eq_of_forall_mem_causalPast_add hκdom h₁ h₂ hW
-      (fun z hz hzt ↦ ⟨(hWDO z hz hzt).1, (hWDO z hz hzt).2.1⟩) hε hτ hτq (causalPast_subset hq)
+      (fun z hz hzt ↦ (hWDO z hz hzt).1) hε hτ hτq (causalPast_subset hq)
       (fun z hz₁ hz₂ ↦ ?_) fun x hx ↦ ih _ (causalPast_subset_causalPast hq hx) le_rfl
     have hz₁' : |z.1 - t| ≤ t - τ := abs_le.2 ⟨by linarith [hz₁.1], by linarith [hz₁.2]⟩
     obtain ⟨hzC, hzκ⟩ := hnear _ hq (t - τ) hqτ z ⟨hτ.trans hz₁.1, mem_univ _⟩ hz₁' hz₂

@@ -5,6 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.FieldTheory.Galois.Infinite
+public import Mathlib.Topology.Algebra.OpenSubgroup
 public import TauCeti.FieldTheory.Galois.FixedField
 import TauCeti.FieldTheory.Galois.ClosedSubgroup
 import TauCeti.FieldTheory.Galois.FiniteIndex
@@ -23,6 +25,9 @@ is Galois, and also if `M` is algebraically closed and `K` is perfect, as for `�
 open subgroup, the fixed field of that subgroup is a number field. This says nothing about whether
 the object descends to it.
 
+For a Galois extension `M / K` and an open normal subgroup `U` of `Gal(M/K)`, the fixed field of
+`U` is finite Galois over `K` with group the finite quotient `Gal(M/K) ⧸ U`.
+
 ## Main results
 
 * `IntermediateField.fixingSubgroup_fixedField_of_isOpen`: an open subgroup is recovered from its
@@ -37,6 +42,8 @@ the object descends to it.
   `IntermediateField.finrank_fixedField_ker_eq_prime`: the field cut out by a character with open
   kernel has degree the order of its image, so `p` for a nontrivial character of exponent `p` into
   a group with exactly `p` elements killed by `p`.
+* `InfiniteGalois.quotientOpenNormalSubgroupEquiv`: for `M / K` Galois, the quotient by an open
+  normal subgroup is the Galois group of its fixed field.
 
 ## Provenance
 
@@ -125,3 +132,33 @@ theorem finrank_fixedField_ker_eq_prime {C : Type*} [CommGroup C] {p : ℕ}
   rwa [Subgroup.card_eq_one, MonoidHom.range_eq_bot_iff] at h
 
 end IntermediateField
+
+namespace InfiniteGalois
+
+variable {K M : Type*} [Field K] [Field M] [Algebra K M] [IsGalois K M]
+
+/-- **The Galois group of the fixed field of an open normal subgroup** `U` of `Gal(M/K)`, for a
+Galois extension `M / K`, is the finite quotient `Gal(M/K) ⧸ U`. This is
+`InfiniteGalois.normalAutEquivQuotient` for `U`, which is closed since it is open. -/
+noncomputable def quotientOpenNormalSubgroupEquiv (U : OpenNormalSubgroup Gal(M/K)) :
+    Gal(M/K) ⧸ U.toSubgroup ≃* Gal(IntermediateField.fixedField U.toSubgroup/K) :=
+  normalAutEquivQuotient ⟨U.toSubgroup, U.toOpenSubgroup.isClosed⟩
+
+/-- The class of `σ` in `Gal(M/K) ⧸ U` is sent to the restriction of `σ` to the fixed field
+of `U`. -/
+theorem quotientOpenNormalSubgroupEquiv_apply (U : OpenNormalSubgroup Gal(M/K))
+    (σ : Gal(M/K)) :
+    quotientOpenNormalSubgroupEquiv U σ =
+      AlgEquiv.restrictNormalHom (IntermediateField.fixedField U.toSubgroup) σ :=
+  normalAutEquivQuotient_apply _ σ
+
+/-- The class of `σ` in `Gal(M/K) ⧸ U` acts on the fixed field of `U` as `σ` does. -/
+@[simp]
+theorem coe_quotientOpenNormalSubgroupEquiv_apply (U : OpenNormalSubgroup Gal(M/K))
+    (σ : Gal(M/K)) (x : IntermediateField.fixedField U.toSubgroup) :
+    ((quotientOpenNormalSubgroupEquiv U σ x : IntermediateField.fixedField U.toSubgroup) : M) =
+      σ x := by
+  rw [quotientOpenNormalSubgroupEquiv_apply]
+  exact AlgEquiv.restrictNormal_commutes σ _ x
+
+end InfiniteGalois

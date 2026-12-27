@@ -44,7 +44,8 @@ theorem Equidistributes.exists_omegaLimit_eq_orbit
   refine ⟨H, hc, hh, ⟨ho, μ, hp, hμ, hi⟩, hu, Subset.antisymm ?_ ?_⟩
   · intro y hy
     rw [mem_omegaLimit_singleton_iff_mapClusterPt] at hy
-    exact ho.mem_of_mapClusterPt hy (Eventually.of_forall fun t ↦ ⟨⟨_, hu t⟩, rfl⟩)
+    exact ho.mem_of_mapClusterPt hy
+      (Eventually.of_forall fun t ↦ ⟨⟨_, hu t⟩, Subgroup.mk_smul (u t) (hu t) x⟩)
   have : SMulInvariantMeasure H X μ := SMulInvariantMeasure.of_measurePreserving hi
   obtain ⟨z, hz⟩ := Set.nonempty_coe_sort.mp (inferInstance : Nonempty μ.support)
   have hzx := Measure.support_subset_of_isClosed ho (μ := μ) hμ hz
