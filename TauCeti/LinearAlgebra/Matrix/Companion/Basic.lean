@@ -164,6 +164,20 @@ protected theorem equationCompanion_apply (p : Fin (n + 1) → R) (i j : Fin n) 
       else if (j : ℕ) = i + 1 then p (Fin.last n) else 0 :=
   (rfl)
 
+/-- The last row of the companion matrix of an equation consists of the negatives of the
+coefficients before the leading one. -/
+@[simp]
+theorem equationCompanion_apply_last (p : Fin (n + 2) → R) (j : Fin (n + 1)) :
+    equationCompanion p (Fin.last n) j = -p j.castSucc := by
+  simp [Matrix.equationCompanion_apply]
+
+/-- Above the last row, the companion matrix of an equation has the leading coefficient on the
+superdiagonal and zeros elsewhere. -/
+@[simp]
+theorem equationCompanion_apply_castSucc (p : Fin (n + 2) → R) (i : Fin n) (j : Fin (n + 1)) :
+    equationCompanion p i.castSucc j = if i.succ = j then p (Fin.last (n + 1)) else 0 := by
+  simp [Matrix.equationCompanion_apply, i.isLt.ne, Fin.ext_iff, eq_comm]
+
 /-- The companion matrix of a monic equation is the transpose of the companion matrix whose last
 column consists of the negatives of the other coefficients. -/
 theorem equationCompanion_eq_transpose_companion [One R] {p : Fin (n + 1) → R}
@@ -186,22 +200,37 @@ theorem map_equationCompanion {S : Type*} [Zero S] [Neg S] (f : R → S) (h₀ :
 
 end Entries
 
-/-- The product of the companion matrix of an equation and a column vector: all rows but the last
-pick out the next coordinate. -/
-theorem equationCompanion_mulVec_apply [NonUnitalNonAssocRing R] (p : Fin (n + 1) → R)
-    (x : Fin n → R) (i : Fin n) :
+section MulVec
+
+variable [NonUnitalNonAssocRing R]
+
+/-- The coordinates before the last of the product of the companion matrix of an equation and a
+column vector `x` are the products `pₙ xᵢ₊₁`. -/
+@[simp]
+theorem equationCompanion_mulVec_apply_castSucc (p : Fin (n + 2) → R) (x : Fin (n + 1) → R)
+    (i : Fin n) : (equationCompanion p *ᵥ x) i.castSucc = p (Fin.last (n + 1)) * x i.succ := by
+  simp [mulVec, dotProduct]
+
+/-- The last coordinate of the product of the companion matrix of an equation and a column vector
+`x` is `-∑ j < n, pⱼ xⱼ`. -/
+@[simp]
+theorem equationCompanion_mulVec_apply_last (p : Fin (n + 2) → R) (x : Fin (n + 1) → R) :
+    (equationCompanion p *ᵥ x) (Fin.last n) = -∑ j, p j.castSucc * x j := by
+  simp [mulVec, dotProduct]
+
+/-- The product of the companion matrix of an equation and a column vector `x`: the coordinate of
+index `i` is `pₙ xᵢ₊₁` if `i + 1 < n`, and the last coordinate is `-∑ j < n, pⱼ xⱼ`. -/
+theorem equationCompanion_mulVec_apply (p : Fin (n + 1) → R) (x : Fin n → R) (i : Fin n) :
     (equationCompanion p *ᵥ x) i =
       if h : (i : ℕ) + 1 < n then p (Fin.last n) * x ⟨i + 1, h⟩
       else -∑ j : Fin n, p j.castSucc * x j := by
-  simp only [mulVec, dotProduct]
-  by_cases h : (i : ℕ) + 1 < n
-  · rw [dite_eq_left h, Finset.sum_eq_single ⟨i + 1, h⟩]
-    · simp [Matrix.equationCompanion_apply, h.ne]
-    · intro j _ hj
-      simp [Matrix.equationCompanion_apply, h.ne,
-        show (j : ℕ) ≠ i + 1 from fun h ↦ hj (Fin.ext h)]
-    · simp
-  · simp [Matrix.equationCompanion_apply, show (i : ℕ) + 1 = n by omega]
+  obtain _ | n := n
+  · exact i.elim0
+  · induction i using Fin.lastCases with
+    | last => simp
+    | cast i => simp [← Fin.succ_mk]
+
+end MulVec
 
 end Equation
 

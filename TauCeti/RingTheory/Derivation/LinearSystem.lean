@@ -194,8 +194,8 @@ private theorem isSystemSolution_equationCompanion_iff_forall {Y : Matrix (Fin n
         else -∑ j : Fin n, φ (p j.castSucc) * Y j t := by
   refine isSystemSolution_iff.trans (forall₂_congr fun i t ↦ ?_)
   have h := equationCompanion_mulVec_apply (φ ∘ p) (Y.col t) i
-  simp only [← map_equationCompanion φ (map_zero φ) (map_neg φ), mulVec, dotProduct, map_apply, Matrix.col_apply,
-    Function.comp_apply] at h
+  simp only [← map_equationCompanion φ (map_zero φ) (map_neg φ), mulVec, dotProduct,
+    map_apply, Matrix.col_apply, Function.comp_apply] at h
   rw [h]
 
 /-- The successive derivatives `(y, y', …, y⁽ⁿ⁻¹⁾)` of solutions `y` of a scalar equation
