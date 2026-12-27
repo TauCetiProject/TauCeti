@@ -77,20 +77,22 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
 
 /-- **The Hermitian part of the curvature from its anti-self-dual part.** Let `c` be a skew-adjoint
 Clifford multiplication, `c(v)² = -⟪v, v⟫`, and `J` a skew-adjoint complex structure on the fibre
-of `V` at `x`, and let `r ≥ 0`. Let the two-form `G` satisfy
+of `V` at `x`, and let `r ≥ 0`. Let `ω` be the Kähler form of an orthogonal almost complex
+structure `j`, which need not be compatible with the orientation, and let the two-form `G` satisfy
 `G + ⋆G = (r / 4) σ_χ - (r / 4) ω + η` at `x`, with `|η(u, w)| ≤ Z |u| |w|`. If
 `|G⁻| ≤ (r / (4 √2)) (1 - |χ|²) + C` at `x`, then `G(v, j v) ≤ (C / √2 + Z / 2) |v|²` for every
 tangent vector `v` at `x`. The bound does not involve `r` or `χ`: the contributions of size `r` of
 `G⁺` and `G⁻` cancel. -/
 theorem apply_vecCons_self_apply_le_of_sqrt_alternatingFormInner_antiSelfDualPart_le
-    (hjo : j.IsCompatibleOrientation o) {G η : SmoothForm I M ℝ 2} {x : M}
+    (hj : ∀ (x : M) (u w : TangentSpace I x), ⟪j x u, j x w⟫ = ⟪u, w⟫)
+    {G η : SmoothForm I M ℝ 2} {x : M}
     (hskew : ∀ (v : TangentSpace I x) (s t : V x), ⟪c x v s, t⟫ = -⟪s, c x v t⟫)
     (hcl : ∀ (v : TangentSpace I x) (s : V x), c x v (c x v s) = -⟪v, v⟫ • s)
     (hJskew : ∀ s t : V x, ⟪J x s, t⟫ = -⟪s, J x t⟫) (hJJ : ∀ s : V x, J x (J x s) = -s)
     {r C Z : ℝ} (hr : 0 ≤ r)
     (hF : ∀ u w : TangentSpace I x, (G + SmoothForm.hodgeStar o rfl G).val x ![u, w] =
       r / 4 * cliffordTwoForm c J χ x u w -
-        r / 4 * (j.kahlerTwoForm hjo.inner_apply_apply).val x ![u, w] + η.val x ![u, w])
+        r / 4 * (j.kahlerTwoForm hj).val x ![u, w] + η.val x ![u, w])
     (hη : ∀ u w : TangentSpace I x, |η.val x ![u, w]| ≤ Z * ‖u‖ * ‖w‖)
     (hG : √(alternatingFormInner (TangentSpace I x) 2
         ((SmoothForm.antiSelfDualPart o G).val x) ((SmoothForm.antiSelfDualPart o G).val x)) ≤
@@ -98,8 +100,8 @@ theorem apply_vecCons_self_apply_le_of_sqrt_alternatingFormInner_antiSelfDualPar
     G.val x ![v, j x v] ≤ (C / √2 + Z / 2) * ‖v‖ ^ 2 := by
   have hdim : finrank ℝ (TangentSpace I x) = 4 := (o.fact_finrank_tangentSpace x).out
   have : Fact (finrank ℝ (TangentSpace I x) = 4) := ⟨hdim⟩
-  have hjv := hjo.norm_apply x v
-  have hω : (j.kahlerTwoForm hjo.inner_apply_apply).val x ![v, j x v] = ‖v‖ ^ 2 := by
+  have hjv := j.norm_apply hj x v
+  have hω : (j.kahlerTwoForm hj).val x ![v, j x v] = ‖v‖ ^ 2 := by
     rw [SmoothAlmostComplexStructure.kahlerTwoForm_apply_two, real_inner_self_eq_norm_sq, hjv]
   have hψ := congrFun (RoughForm.hodgeStar_antiSelfDualPart o even_two G.val) x
   rw [← SmoothForm.coe_antiSelfDualPart, RoughForm.hodgeStar_apply, Pi.neg_apply] at hψ
