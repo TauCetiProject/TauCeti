@@ -36,6 +36,8 @@ facts that make the Skorokhod space of càdlàg paths workable.
 * `IsCadlag.finite_setOf_dist_leftLim_gt`: before any horizon `T`, only finitely many times
   carry a jump `dist (f.leftLim t) (f t)` larger than a given `ε > 0`, so the jumps before `T`
   are bounded (`IsCadlag.exists_forall_dist_leftLim_le`);
+  `IsCadlag.finite_setOf_edist_leftLim_gt`: the same finiteness for `edist`, for paths valued in a
+  pseudo-emetric space;
   `IsCadlag.finite_setOf_dist_leftLim_ge`: if `f` has a limit at infinity, only finitely many
   times in all carry a jump of size at least `ε > 0`;
   `IsCadlag.countable_setOf_dist_leftLim_pos`: the jump times form a countable set.
@@ -241,6 +243,27 @@ theorem countable_setOf_dist_leftLim_pos (hf : IsCadlag f) :
   exact mem_iUnion.2 ⟨k, n, by simp only [hn, WithTop.untopA, WithTop.untopD_coe]⟩
 
 end Jumps
+
+section EMetricFinite
+
+variable {X E : Type*} [ConditionallyCompleteLinearOrderBot X] [TopologicalSpace X]
+  [OrderTopology X] [PseudoEMetricSpace E] {f : X → E}
+
+/-- Before any horizon `T`, a càdlàg path has only finitely many jumps larger than `ε > 0`, in
+extended distance. -/
+theorem finite_setOf_edist_leftLim_gt (hf : IsCadlag f) {ε : ℝ≥0∞} (hε : 0 < ε) (T : X) :
+    {t | t ≤ T ∧ ε < edist (f.leftLim t) (f t)}.Finite := by
+  obtain ⟨δ, -, hδ, hδε⟩ := ENNReal.lt_iff_exists_real_btwn.1 (lt_min hε one_pos)
+  have hδ0 := ENNReal.ofReal_pos.1 hδ
+  have hδ1 := ENNReal.ofReal_le_one.1 (hδε.le.trans (min_le_right _ _))
+  let := TauCeti.PseudoEMetricSpace.truncatedPseudoMetricSpace E
+  refine (hf.finite_setOf_dist_leftLim_gt (half_pos hδ0) T).subset fun t ht ↦ ⟨ht.1, ?_⟩
+  by_contra! hle
+  have hlt := TauCeti.PseudoEMetricSpace.edist_lt_ofReal_of_truncatedPseudoMetricSpace_dist_lt hδ1
+    (hle.trans_lt (half_lt_self hδ0))
+  exact ht.2.not_gt (hlt.trans_le (hδε.le.trans (min_le_left _ _)))
+
+end EMetricFinite
 
 section JumpSupport
 
