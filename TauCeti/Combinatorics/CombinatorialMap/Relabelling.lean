@@ -43,6 +43,9 @@ symmetry**. The type of darts can be infinite in this statement.
 
 ## Main statements
 
+* `TauCeti.CombinatorialMap.natCard_vertexDegree_transport` and
+  `TauCeti.CombinatorialMap.natCard_vertexDegree_smul` show that relabelling preserves the number
+  of vertices of each degree.
 * `TauCeti.CombinatorialMap.natCard_faceDegree_transport` and
   `TauCeti.CombinatorialMap.natCard_faceDegree_smul` show that relabelling preserves the number
   of faces of each degree.
@@ -223,6 +226,18 @@ theorem faceDegree_transport (d : D') :
   exact Perm.minimalPeriod_eq_of_forall_sameCycle_iff e.symm fun _ ↦
     Perm.sameCycle_permCongr_iff _ e
 
+/-- Relabelling preserves the number of vertices of each degree. -/
+@[simp↓]
+theorem natCard_vertexDegree_transport (j : ℕ) :
+    Nat.card {v : (M.transport e).Vertex // (M.transport e).vertexDegree v.out = j} =
+      Nat.card {v : M.Vertex // M.vertexDegree v.out = j} := by
+  symm
+  apply Nat.card_congr
+  refine (M.transportVertexEquiv e).subtypeEquiv fun v ↦ ?_
+  obtain ⟨d, rfl⟩ := M.vertexOf_surjective v
+  simp only [transportVertexEquiv_vertexOf, vertexDegree_out_vertexOf, vertexDegree_transport,
+    Equiv.symm_apply_apply]
+
 /-- Relabelling preserves the number of faces of each degree. -/
 @[simp↓]
 theorem natCard_faceDegree_transport (j : ℕ) :
@@ -384,6 +399,13 @@ theorem edgeOf_smul_eq_iff {d d' : D} :
 theorem faceOf_smul_eq_iff {d d' : D} :
     (τ • M).faceOf d = (τ • M).faceOf d' ↔ M.faceOf (τ.symm d) = M.faceOf (τ.symm d') :=
   M.faceOf_transport_eq_iff τ
+
+/-- Permuting the darts preserves the number of vertices of each degree. -/
+@[simp↓]
+theorem natCard_vertexDegree_smul (j : ℕ) :
+    Nat.card {v : (τ • M).Vertex // (τ • M).vertexDegree v.out = j} =
+      Nat.card {v : M.Vertex // M.vertexDegree v.out = j} :=
+  M.natCard_vertexDegree_transport τ j
 
 /-- Permuting the darts preserves the number of faces of each degree. -/
 @[simp↓]
