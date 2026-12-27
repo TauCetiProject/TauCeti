@@ -18,6 +18,11 @@ values of `flowOf` outside the maximal flow domain.
 On a Liouville completion, this boundary determines a cylindrical set up to
 modification on a compact set. It is the quotient image of the cylindrical part outside
 any compact set witnessing cylindricality.
+
+## References
+
+* S. Ganatra, J. Pardon, V. Shende, *Covariantly functorial wrapped Floer theory on Liouville
+  sectors*, Publ. Math. IHÉS 131 (2020), Section 2.2.
 -/
 
 public section
@@ -168,7 +173,7 @@ omit hc in
 /-- For a point off the skeleton, membership of `flowOf` in a cylindrical set eventually
 agrees with membership at a fixed time. After finite forward blowup both values of `flowOf`
 can be taken to be the starting point. -/
-theorem IsCylindricalAtInfinity.exists_eventually_mem_flowOf_iff
+theorem IsCylindricalAtInfinity.exists_eventually_flowOf_mem_iff
     (hs : IsCylindricalAtInfinity Z s) (x : ↥(liouvilleSkeleton Z)ᶜ) :
     ∃ a : ℝ, ∀ᶠ t in atTop, flowOf Z t x ∈ s ↔ flowOf Z a x ∈ s := by
   by_cases hd : ∀ t : ℝ, 0 ≤ t → (t, (x : M)) ∈ flowDomain Z
@@ -191,11 +196,12 @@ theorem IsCylindricalAtInfinity.exists_eventually_mem_flowOf_iff
 
 /-- For a complete field, membership in a cylindrical set stabilizes to membership of the
 direction in the boundary at infinity. -/
-theorem eventually_mem_iff_of_isCylindricalAtInfinity (hs : IsCylindricalAtInfinity Z s)
+theorem IsCylindricalAtInfinity.eventually_flowOf_mem_iff
+    (hs : IsCylindricalAtInfinity Z s)
     (x : ↥(liouvilleSkeleton Z)ᶜ) :
     ∀ᶠ t in atTop, flowOf Z t x ∈ s ↔
       IdealContactBoundary.mk x ∈ liouvilleBoundaryAtInfinity Z s := by
-  obtain ⟨a, he⟩ := hs.exists_eventually_mem_flowOf_iff hZ x
+  obtain ⟨a, he⟩ := hs.exists_eventually_flowOf_mem_iff hZ x
   rw [mk_mem_liouvilleBoundaryAtInfinity_iff hZ hc,
     eventually_congr he, eventually_const]
   exact he
@@ -207,7 +213,7 @@ theorem liouvilleBoundaryAtInfinity_compl (hs : IsCylindricalAtInfinity Z s) :
   ext q
   obtain ⟨x, rfl⟩ := IdealContactBoundary.mk_surjective q
   rw [mk_mem_liouvilleBoundaryAtInfinity_iff hZ hc]
-  exact (eventually_congr ((eventually_mem_iff_of_isCylindricalAtInfinity hZ hc hs x).mono
+  exact (eventually_congr ((hs.eventually_flowOf_mem_iff hZ hc x).mono
     fun _ ht ↦ not_congr ht)).trans eventually_const
 
 omit hc in
@@ -220,7 +226,7 @@ theorem liouvilleBoundaryAtInfinity_union (hs : IsCylindricalAtInfinity Z s) :
     (liouvilleBoundaryAtInfinity_mono subset_union_right))
   intro q hq
   obtain ⟨x, hx, rfl⟩ := mem_liouvilleBoundaryAtInfinity_iff.mp hq
-  obtain ⟨a, he⟩ := hs.exists_eventually_mem_flowOf_iff hZ x
+  obtain ⟨a, he⟩ := hs.exists_eventually_flowOf_mem_iff hZ x
   by_cases ha : flowOf Z a x ∈ s
   · exact Or.inl (mem_liouvilleBoundaryAtInfinity_iff.mpr
       ⟨x, he.mono fun _ ht ↦ ht.mpr ha, rfl⟩)
@@ -247,8 +253,8 @@ theorem liouvilleBoundaryAtInfinity_eq_iff
     ext q
     obtain ⟨x, rfl⟩ := IdealContactBoundary.mk_surjective q
     obtain ⟨b, hb⟩ := eventually_atTop.mp
-      ((eventually_mem_iff_of_isCylindricalAtInfinity hZ hc hs x).and
-        (eventually_mem_iff_of_isCylindricalAtInfinity hZ hc hu x))
+      ((hs.eventually_flowOf_mem_iff hZ hc x).and
+        (hu.eventually_flowOf_mem_iff hZ hc x))
     have hcont := (hc.isMIntegralCurve_flowOf hZ x).continuous
     obtain ⟨t, ht, hx⟩ :=
       hcont.continuousOn.exists_flowOf_notMem_of_notMem_liouvilleSkeleton b x.property hk
