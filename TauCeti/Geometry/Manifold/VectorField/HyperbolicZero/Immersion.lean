@@ -12,6 +12,7 @@ public import TauCeti.Geometry.Manifold.VectorField.Chart.Derivative
 import TauCeti.Analysis.ODE.ExponentialDichotomy
 import TauCeti.Analysis.ODE.ExponentialDichotomy.Hyperbolic
 import TauCeti.Analysis.ODE.LyapunovPerron.Global
+import TauCeti.Dynamics.Flow.Stable
 import TauCeti.Geometry.Manifold.Immersion.Differential
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Slice
 import TauCeti.Geometry.Manifold.VectorField.Chart.IntegralCurve
@@ -314,10 +315,8 @@ private theorem apply_flowOfLipschitz_eq_flowOf
     (t : ℝ) : F (flowOfLipschitz W hW t (S v 0)) = flowOf V t (F v) := by
   have hV1 := hV.of_le (show (1 : WithTop ℕ∞) ≤ n by exact_mod_cast hn)
   set z := flowOfLipschitz W hW t (S v 0)
-  have hz : S z 0 = z := hSz z <| by
-    simpa only [z, ← Flow.map_add, Function.comp_def, id] using
-      (tendsto_flowOfLipschitz_apply_zero hW hS0 hS v).comp
-        (tendsto_atTop_add_const_right atTop t tendsto_id)
+  have hz : S z 0 = z := hSz z <| Flow.mem_stableSet.1 <| (Flow.apply_mem_stableSet_iff _ t).2 <|
+    Flow.mem_stableSet.2 (tendsto_flowOfLipschitz_apply_zero hW hS0 hS v)
   obtain ⟨T₁, hT₁⟩ := eventually_atTop.1 ((hS0 v).eventually (ball_mem_nhds 0 hr))
   obtain ⟨T₂, hT₂⟩ := eventually_atTop.1 ((hS0 z).eventually (ball_mem_nhds 0 hr))
   -- Compare the two points after a time `T` from which on both orbits of `W` stay in the ball.
