@@ -23,10 +23,10 @@ images are taken along the maps `G_c/G_a ⟶ G_c/G_b` of quotients for `a ≤ b 
 (`CochainComplex.cokernelMapOfLE`).
 
 The proof uses the criterion `CochainComplex.spectralSequence_page_d_eq_zero_iff`: the differential
-`d_r` vanishes if the connecting map `H^n(G_{q+1}/G_q) ⟶ H^{n+1}(G_q/G_{q-r+1})` vanishes on the image
-of `H^n(G_{q+1}/G_{q-r+2})`. For `r ≥ 3` that image comes from `H^n(G_{q+1}/G_{q-1})`, so it consists of
-first-page cycles, which lift to `H^n(G_{q+1}/G_a)`. By naturality the connecting map factors through
-the one to `H^{n+1}(G_q/G_a)`, which vanishes on such lifts by exactness.
+`d_r` vanishes if the connecting map `H^n(G_{q+1}/G_q) ⟶ H^{n+1}(G_q/G_{q-r+1})` vanishes on the
+image of `H^n(G_{q+1}/G_{q-r+2})`. For `r ≥ 3` that image comes from `H^n(G_{q+1}/G_{q-1})`, so it
+consists of first-page cycles, which lift to `H^n(G_{q+1}/G_a)`. By naturality the connecting map
+factors through the one to `H^{n+1}(G_q/G_a)`, which vanishes on such lifts by exactness.
 
 For a filtered space, the hypothesis says that the classes of `H_n(X_{q+1}, X_q)` coming from
 `H_n(X_{q+1}, X_{q-1})` come from `H_n(X_{q+1}, X_a)`. This is how the higher differentials of the
@@ -71,7 +71,8 @@ private lemma homologyMap_cokernelMap_comp_δ_eq_zero (q a n : ℤ) (ha : a ≤ 
   have hS := TauCeti.cokernelCompSequence_shortExact (G.map (eIntHomOfLE ha))
     (G.map (eIntHomOfLE h₁))
   refine h (hS.δ n (n + 1) rfl) ?_
-  rw [cokernelMapOfLE_eq_cokernelIsoOfEq_inv_comp_g, HomologicalComplex.homologyMap_comp, Category.assoc, hS.comp_δ n (n + 1) rfl, comp_zero]
+  rw [cokernelMapOfLE_eq_cokernelIsoOfEq_inv_comp_g, HomologicalComplex.homologyMap_comp,
+    Category.assoc, hS.comp_δ n (n + 1) rfl, comp_zero]
 
 /-- **Liftable first-page cycles have vanishing higher differentials.** Let `r ≥ 3` and
 `a ≤ q - r + 1`. Suppose that every morphism out of `H^n(G_{q+1}/G_q)`, `n = p + q`, which vanishes
