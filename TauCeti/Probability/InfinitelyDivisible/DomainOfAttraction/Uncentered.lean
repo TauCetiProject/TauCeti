@@ -210,7 +210,8 @@ theorem IsInDomainOfAttraction.exists_tendstoInDistribution_stableScale {μ ρ :
     exact ⟨s, hs, m, rfl⟩
   have hstable := isStableLawWithIndex_stableMeasure ⟨zero_lt_one.trans hα, hα'.2⟩
     (by simp : |(1 : ℝ)| ≤ 1) (stableScale_pos hα') (stableLocation α)
-  have hr : (0 : ℝ) < stableScale α / s := div_pos (coe_stableScale_pos hα') hs
+  have hr : (0 : ℝ) < stableScale α / s :=
+    div_pos (coe_stableScale_pos hα') (NNReal.coe_pos.2 hs)
   have := hstable.isProbabilityMeasure
   -- Center at the mean, and dilate.
   obtain ⟨a, ha, hconv⟩ := h.exists_tendstoInDistribution_sub_mul_integral hρ hα

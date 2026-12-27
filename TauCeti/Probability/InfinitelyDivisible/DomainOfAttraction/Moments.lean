@@ -366,7 +366,8 @@ theorem tendsto_norming_div_natCast_of_integrable (hindep : iIndepFun X P)
   obtain ⟨C, hC⟩ : ∃ C, ∃ᶠ n : ℕ in atTop, n / a n ∈ Metric.closedBall (0 : ℝ) C := by
     simp only [tendsto_atTop, not_forall, not_eventually, not_le] at hnot
     obtain ⟨C, hC⟩ := hnot
-    exact ⟨C, hC.mono fun n hn ↦ mem_closedBall_zero_iff.2 hn.le⟩
+    refine ⟨C, hC.mono fun n hn ↦ ?_⟩
+    simpa only [mem_closedBall_zero_iff, Real.norm_eq_abs] using hn.le
   obtain ⟨c, -, φ, hφ, hc⟩ := tendsto_subseq_of_frequently_bounded Metric.isBounded_closedBall hC
   refine hν (isDegenerate_of_forall_norm_charFun_eq_one ν fun t ↦ ?_)
   have h1 := (hindep.tendsto_norm_charFun_pow_prod_nhds hident hlln (c * t)).comp
