@@ -112,9 +112,12 @@ theorem _root_.IsPrimitiveRoot.norm_dedekindPhase {ζ : ℂ} {m : ℕ} (hζ : Is
     refine sum_congr rfl fun r _ ↦ ?_
     simp only [mul_re, natCast_re, natCast_im, log_re, zero_mul, sub_zero]
   have hm' : (0 : ℝ) < m := by exact_mod_cast Nat.pos_of_ne_zero hm
-  rw [dedekindPhase_def, norm_mul, norm_inv, norm_real, Real.norm_of_nonneg (Real.sqrt_nonneg _),
-    norm_exp, div_natCast_re, hre, show (m : ℝ) * Real.log m / 2 / m = Real.log m / 2 by
-      field_simp, Real.exp_half, Real.exp_log hm', inv_mul_cancel₀ (Real.sqrt_pos.2 hm').ne']
+  simp only [dedekindPhase_def, norm_mul, norm_inv, norm_real, norm_exp, div_natCast_re, hre,
+    Real.norm_eq_abs, abs_of_nonneg (Real.sqrt_nonneg _)]
+  -- `exp (m log m / 2 / m) = exp (log m / 2) = √m` cancels the normalisation.
+  rw [show (m : ℝ) * Real.log m / 2 / m = Real.log m / 2 by field_simp, Real.exp_half,
+    Real.exp_log hm']
+  exact inv_mul_cancel₀ (Real.sqrt_pos.2 hm').ne'
 
 /-- For `m ≠ 0` the Dedekind phase of every `ζ` is not zero. -/
 theorem dedekindPhase_ne_zero {m : ℕ} (hm : m ≠ 0) (ζ : ℂ) : dedekindPhase m ζ ≠ 0 := by
@@ -219,6 +222,16 @@ private theorem exp_mul_exp_pi_mul_I_eq {a u : ℤ} {m : ℕ} {ε : ℝ} (s : �
   linear_combination (π ^ 2 * (m : ℂ)⁻¹ * (ε : ℂ)⁻¹ / 6 - ε * (m : ℂ)⁻¹ * π * (π : ℂ)⁻¹ / 24) *
     I_sq + (ε * (m : ℂ)⁻¹ / 24) * hπ
 
+/-- The field identity closing `tprod_one_sub_exp_mul_pow_eq`: from Dedekind's functional
+equation `A' P' = E (R c₄) (B P)` and the relation `A' X = e_R (E c₄ B)` between the exponentials,
+`P = X⁻¹ (R⁻¹ e_R) P'`. -/
+private theorem eq_inv_mul_mul_of_mul_eq {A' X R eR E c₄ B P P' : ℂ} (hA' : A' ≠ 0) (hX : X ≠ 0)
+    (hR : R ≠ 0) (h : A' * P' = E * (R * c₄) * (B * P)) (hkey : A' * X = eR * (E * c₄ * B)) :
+    P = X⁻¹ * (R⁻¹ * eR) * P' := by
+  rw [show P' = _ / A' from eq_div_of_mul_eq hA' ((mul_comm _ _).trans h)]
+  field_simp
+  linear_combination P * hkey
+
 /-- **The Euler product near a root of unity.** Let `a u ≡ 1 mod m`, `ε > 0` and
 `ζ = exp (2π i a / m)`. Then `q = ζ exp (-ε / m)` satisfies
 `(q; q)_∞ = χ⁻¹ (2π / ε)^(1/2) exp (ε / (24 m) - π² / (6 m ε)) (q'; q')_∞`, where `χ` is the
@@ -261,21 +274,9 @@ theorem tprod_one_sub_exp_mul_pow_eq {a u : ℤ} {m : ℕ} (hau : a * u ≡ 1 [Z
   generalize ∏' n : ℕ, (1 - (cexp (-(2 * π * I * u / m)) *
     (Real.exp (-(4 * π ^ 2 / (m * ε))) : ℂ)) ^ (n + 1)) = P' at h ⊢
   push_cast
-  have hkey := exp_mul_exp_pi_mul_I_eq (a := a) (u := u) (m := m) (ε := ε) (dedekindSum a m : ℂ)
-  have hr : (√(ε / (2 * π)) : ℂ) ≠ 0 := ofReal_ne_zero.2 (Real.sqrt_pos.2 (by positivity)).ne'
-  have hX := exp_ne_zero (π * I * dedekindSum a m)
-  have hA' := exp_ne_zero (2 * π * I * (-u / m + 2 * π / (m * ε) * I) / 24)
-  -- Only the relations `h` and `hkey` between the exponentials are needed from here on.
-  generalize cexp (π * I * dedekindSum a m) = X at h hkey hX ⊢
-  generalize cexp (2 * π * I * (-u / m + 2 * π / (m * ε) * I) / 24) = A' at h hkey hA' ⊢
-  generalize cexp (ε / (24 * m) - π ^ 2 / (6 * m * ε)) = eR at hkey ⊢
-  generalize (√(ε / (2 * π)) : ℂ) = R at h hr ⊢
-  generalize cexp (π * I * ((-u + -a) / (12 * m) - -(dedekindSum a m : ℂ) - 1 / 4)) = E at h hkey
-  generalize cexp (π * I / 4) = c₄ at h hkey
-  generalize cexp (2 * π * I * (a / m + ε / (2 * π * m) * I) / 24) = B at h hkey
-  rw [show P' = _ / A' from eq_div_of_mul_eq hA' ((mul_comm _ _).trans h)]
-  field_simp
-  linear_combination P * hkey
+  exact eq_inv_mul_mul_of_mul_eq (exp_ne_zero _) (exp_ne_zero _)
+    (ofReal_ne_zero.2 (Real.sqrt_pos.2 (by positivity)).ne') h
+    (exp_mul_exp_pi_mul_I_eq (a := a) (u := u) (m := m) (ε := ε) (dedekindSum a m : ℂ))
 
 /-- **The normalised Euler product near a primitive root of unity**, with an explicit error. Let
 `ζ` be a primitive `m`-th root of unity and `δ = exp (-4π² / (m ε)) < 1/2`, which forces `m ≠ 0`
