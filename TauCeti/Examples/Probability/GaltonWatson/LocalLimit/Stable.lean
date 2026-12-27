@@ -155,7 +155,10 @@ theorem offspringSpan_stableOffspring (hα : α ∈ Set.Ioo 1 2) :
     offspringSpan_dvd (by simpa [stableOffspring_singleton] using hk)
   simpa using Nat.dvd_sub (hdvd h3) (hdvd h2)
 
-/-- The expansion of the generating function of `stableOffspring α` at `1`, with no error term. -/
+/-- For `1 < α ≤ 2`, the generating function of `stableOffspring α` is
+`w + (1 - w) ^ α / α + o(|1 - w| ^ α)` as `w → 1` on the unit circle. This is the hypothesis of
+`MeasureTheory.Measure.tendsto_bgwLaw_vertexCount_of_isLittleO`, with `c = 1 / α`. The error is in
+fact `0`, by `integral_pow_stableOffspring`. -/
 theorem isLittleO_integral_pow_stableOffspring (hα : α ∈ Set.Ioc 1 2) :
     (fun w : ℂ ↦ ∫ k, w ^ k ∂stableOffspring α - w - (1 / α : ℝ) * (1 - w) ^ (α : ℂ))
       =o[𝓝[Metric.sphere 0 1] 1] fun w ↦ ‖1 - w‖ ^ α := by
