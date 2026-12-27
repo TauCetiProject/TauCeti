@@ -63,8 +63,9 @@ section Period
 
 variable {E : Type*} [Field E] {n : ℕ} {ζ x w : E}
 
-/-- The quotient `∏ k < m, (1 - ζ ^ k * x) / w ^ m` by which `D_ζ(ζ ^ m * x)` differs from `D_ζ(x)`,
-up to an `n`-th power. The numerator is the finite q-Pochhammer product `(x; ζ)_m`. -/
+/-- The quotient `(∏ k < m, (1 - ζ ^ k * x)) / w ^ m`, whose `n`-th power is the ratio
+`D_ζ(ζ ^ m * x) / D_ζ(x)` when `w ^ n = 1 - x ^ n ≠ 0`. The numerator is the finite
+q-Pochhammer product `(x; ζ)_m`. -/
 private noncomputable def kummerPeriod (ζ x w : E) (m : ℕ) : E :=
   qPochhammer x ζ m / w ^ m
 
@@ -93,10 +94,11 @@ private theorem kummerPeriod_mul_right (c : E) (m : ℕ) :
 
 /-- The cocycle identity of `kummerPeriod`, for exponents in `ℤ/n`: moving `x` by `ζ ^ k` and `w` by
 `ζ ^ m` in the second factor turns the product into the value at `k + l`, up to `ζ ^ (-(m * l))`. -/
-private theorem kummerPeriod_val_mul [NeZero n] (hζ : IsPrimitiveRoot ζ n)
+private theorem kummerPeriod_val_mul (hζ : IsPrimitiveRoot ζ n)
     (hw : w ^ n = 1 - x ^ n) (hw0 : w ≠ 0) (k l m : ZMod n) :
     kummerPeriod ζ x w k.val * kummerPeriod ζ (ζ ^ k.val * x) (ζ ^ m.val * w) l.val =
       kummerPeriod ζ x w (k + l).val * ζ ^ (-(m * l)).val := by
+  have : NeZero n := ⟨by rintro rfl; simp at hw⟩
   have h : ζ ^ (-(m * l)).val * (ζ ^ m.val) ^ l.val = 1 := by
     rw [← pow_mul, ← pow_add, hζ.pow_eq_one_iff_dvd, ← ZMod.natCast_eq_zero_iff]
     simp
@@ -145,9 +147,13 @@ theorem isConnectingCocycle_kummerValue (hζ : IsPrimitiveRoot ζ n) {x w : E} (
     hs.comp fun k : ZMod n ↦ Units.mk0 _ (hk k),
     (kummerValue_eq_powerClassHom_mk0 hDx hD1).symm, fun σ ↦ Units.ext ?_,
     fun σ τ ↦ Units.ext ?_⟩
-  · simp [map_cyclicDilog, hsx, cyclicDilog_pow_mul hζE hw hw0, div_mul_eq_mul_div]
-  · simpa [-map_neg, map_kummerPeriod, hsx, htw, hζ.coe_toMul_rootHom, hs'] using
-      kummerPeriod_val_mul hζE hw hw0 (s σ) (s τ) (t σ)
+  · simp only [AlgEquiv.smul_units_def, Units.coe_map, MonoidHom.coe_ofClass, Units.val_mul,
+      Units.val_pow_eq_pow_val, Units.val_mk0, map_div₀, map_cyclicDilog, AlgEquiv.commutes,
+      map_one, hsx, cyclicDilog_pow_mul hζE hw hw0, div_mul_eq_mul_div]
+  · simp only [AlgEquiv.smul_units_def, Units.coe_map, MonoidHom.coe_ofClass, Units.val_mul,
+      Units.val_mk0, map_kummerPeriod, AlgEquiv.commutes, hsx, htw, hs', hζ.coe_toMul_rootHom,
+      map_pow]
+    exact kummerPeriod_val_mul hζE hw hw0 (s σ) (s τ) (t σ)
 
 /-- **The connecting cocycle of a Kummer value, at odd order.** In the situation of
 `TauCeti.isConnectingCocycle_kummerValue`, let `n` be odd and `t` locally constant too. Then the

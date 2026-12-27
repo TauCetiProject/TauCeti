@@ -235,6 +235,13 @@ theorem powerClassMap_comp {P : Type*} [CommGroup P] (f : G →* H) (f' : H →*
   ext g
   simp
 
+/-- A power class of `H` coming from `G` maps to a power class of `P` coming from `G`. -/
+theorem powerClassMap_mem_range_comp {P : Type*} [CommGroup P] {f : G →* H} (f' : H →* P)
+    {x : powerClassQuotient H n} (hx : x ∈ (powerClassMap n f).range) :
+    powerClassMap n f' x ∈ (powerClassMap n (f'.comp f)).range := by
+  obtain ⟨y, rfl⟩ := hx
+  exact ⟨y, by rw [powerClassMap_comp, MonoidHom.comp_apply]⟩
+
 end TauCeti
 
 namespace Function.MulExact

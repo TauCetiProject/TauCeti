@@ -65,8 +65,10 @@ The multiplicative counterpart of `κ σ a` for a fixed root, with values in the
   `IsPrimitiveRoot.isConnectingCocycle_inv_kummerExteriorPairing_neg`: the cocycles
   `ζ ^ (⟨σ, τ⟩(ω) / 2)` arising from power classes are additive in `ω`.
 * `IsPrimitiveRoot.mem_range_of_isConnectingCocycle_kummerExteriorPairing`,
+  `IsPrimitiveRoot.kummerExteriorPairing_eq_zero_of_mem_range`,
   `IsPrimitiveRoot.mem_range_iff_of_isConnectingCocycle_kummerExteriorPairing`: descent when the
-  pairings vanish, and the converse for commutative `Gal(E/L)`.
+  pairings vanish, the converse for commuting automorphisms, and the equivalence for commutative
+  `Gal(E/L)`.
 
 ## References
 
@@ -317,6 +319,21 @@ theorem mem_range_of_isConnectingCocycle_kummerExteriorPairing [IsGalois L E]
   simp only [hω, mul_zero, map_zero, toMul_zero] at h
   exact isConnectingCocycle_one_iff.1 h
 
+/-- **Descent forces the pairing to vanish.** Let `n` be odd and suppose that the cocycle
+`(σ, τ) ↦ ζ ^ (⟨σ, τ⟩(ω) / 2)` arises from a power class `x`. If `x` is the class of an element of
+`Lˣ`, then `ω` pairs to zero with all commuting automorphisms `σ` and `τ`. -/
+theorem kummerExteriorPairing_eq_zero_of_mem_range (hn : Odd n) {x : powerClassQuotient Eˣ n}
+    {ω : ⋀[ℤ]^2 (Additive Fˣ)}
+    (h : IsConnectingCocycle n x
+      fun σ τ ↦ (hζ.rootHom (2⁻¹ * hζ.kummerExteriorPairing hE σ τ ω)).toMul)
+    (hx : x ∈ (powerClassMap n (Units.map (algebraMap L E : L →* E))).range) {σ τ : Gal(E/L)}
+    (hστ : Commute σ τ) : hζ.kummerExteriorPairing hE σ τ ω = 0 := by
+  have : HasEnoughRootsOfUnity L n := ⟨⟨ζ, coe_units_iff.2 hζ⟩, inferInstance⟩
+  have hc := hζ.rootHom_injective (toMul.injective (h.apply_comm hx hστ))
+  rw [kummerExteriorPairing_swap hζ hE σ τ] at hc
+  have h2 : (2 : ZMod n) * 2⁻¹ = 1 := ZMod.mul_inv_of_unit _ (ZMod.isUnit_two_iff.2 hn)
+  linear_combination hc - hζ.kummerExteriorPairing hE σ τ ω * h2
+
 /-- **Descent criterion for the cup-product cocycle.** Let `n` be odd, `E/L` Galois with
 commutative group, and suppose that the cocycle `(σ, τ) ↦ ζ ^ (⟨σ, τ⟩(ω) / 2)` arises from a power
 class `x`. Then `x` is the class of an element of `Lˣ` exactly when `ω` pairs to zero with all
@@ -327,13 +344,9 @@ theorem mem_range_iff_of_isConnectingCocycle_kummerExteriorPairing [IsGalois L E
     (h : IsConnectingCocycle n x
       fun σ τ ↦ (hζ.rootHom (2⁻¹ * hζ.kummerExteriorPairing hE σ τ ω)).toMul) :
     x ∈ (powerClassMap n (Units.map (algebraMap L E : L →* E))).range ↔
-      ∀ σ τ, hζ.kummerExteriorPairing hE σ τ ω = 0 := by
-  have : HasEnoughRootsOfUnity L n := ⟨⟨ζ, coe_units_iff.2 hζ⟩, inferInstance⟩
-  refine ⟨fun hx σ τ ↦ ?_, mem_range_of_isConnectingCocycle_kummerExteriorPairing hζ hE h⟩
-  have hc := hζ.rootHom_injective (toMul.injective (h.apply_comm hx σ τ))
-  rw [kummerExteriorPairing_swap hζ hE σ τ] at hc
-  have h2 : (2 : ZMod n) * 2⁻¹ = 1 := ZMod.mul_inv_of_unit _ (ZMod.isUnit_two_iff.2 hn)
-  linear_combination hc - hζ.kummerExteriorPairing hE σ τ ω * h2
+      ∀ σ τ, hζ.kummerExteriorPairing hE σ τ ω = 0 :=
+  ⟨fun hx σ τ ↦ kummerExteriorPairing_eq_zero_of_mem_range hζ hE hn h hx (mul_comm' σ τ),
+    mem_range_of_isConnectingCocycle_kummerExteriorPairing hζ hE h⟩
 
 end kummerExponent
 

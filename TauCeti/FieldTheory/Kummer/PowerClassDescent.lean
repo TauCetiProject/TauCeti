@@ -34,9 +34,9 @@ This file works with the cocycles themselves: `TauCeti.IsConnectingCocycle n x c
 arises from `x` in this way, for a locally constant `v`.
 
 By Hilbert 90 the class `x` comes from `Lˣ` exactly when the constant cocycle `1` arises from it
-(`TauCeti.isConnectingCocycle_one_iff`). If the Galois group is commutative, there is an obstruction
-which can be read off from any cocycle: if `x` comes from `Lˣ`, every `c` arising from `x` is
-symmetric (`TauCeti.IsConnectingCocycle.apply_comm`).
+(`TauCeti.isConnectingCocycle_one_iff`). If `L` contains the `n`-th roots of unity, there is an
+obstruction which can be read off from any cocycle: if `x` comes from `Lˣ`, every `c` arising from
+`x` satisfies `c σ τ = c τ σ` for commuting `σ` and `τ` (`TauCeti.IsConnectingCocycle.apply_comm`).
 
 ## Main definitions
 
@@ -55,14 +55,12 @@ symmetric (`TauCeti.IsConnectingCocycle.apply_comm`).
   subextension `K` inflates to a cocycle arising from its image in `Eˣ`.
 * `TauCeti.IsConnectingCocycle.mul_coboundary`: changing `v` by a function with values in the `n`-th
   roots of unity of `L`.
-* `TauCeti.IsConnectingCocycle.exists_eq_mul_coboundary`: two cocycles arising from the same power
-  class differ by such a change.
-* `TauCeti.powerClassMap_mem_range_of_mem_range`: power classes coming from `L` still do after
-  extending the field.
+* `TauCeti.IsConnectingCocycle.exists_eq_mul_coboundary`: if `E/L` is algebraic and `L` contains the
+  `n`-th roots of unity, two cocycles arising from the same power class differ by such a change.
 * `TauCeti.isConnectingCocycle_one_iff`: the cocycle `1` arises from `x` exactly when `x` is the
   class of an element of `Lˣ`.
-* `TauCeti.IsConnectingCocycle.apply_comm`: if the Galois group is commutative, the cocycles arising
-  from the class of an element of `Lˣ` are symmetric.
+* `TauCeti.IsConnectingCocycle.apply_comm`: if `L` contains the `n`-th roots of unity, the cocycles
+  arising from the class of an element of `Lˣ` are symmetric on commuting automorphisms.
 
 ## References
 
@@ -95,21 +93,6 @@ theorem isConnectingCocycle_iff {x : powerClassQuotient Eˣ n} {c : Gal(E/L) →
         (∀ σ, σ • u = u * v σ ^ n) ∧
         ∀ σ τ, v σ * σ • v τ = v (σ * τ) * Units.map (algebraMap L E : L →* E) (c σ τ) :=
   Iff.rfl
-
-/-- For a tower `L → K → E`, a power class of `K` coming from `L` maps to a power class of `E`
-coming from `L`. -/
-theorem powerClassMap_mem_range_of_mem_range {L K E : Type*} [CommSemiring L] [CommSemiring K]
-    [CommSemiring E] [Algebra L K] [Algebra K E] [Algebra L E] [IsScalarTower L K E]
-    {x : powerClassQuotient Kˣ n}
-    (hx : x ∈ (powerClassMap n (Units.map (algebraMap L K : L →* K))).range) :
-    powerClassMap n (Units.map (algebraMap K E : K →* E)) x ∈
-      (powerClassMap n (Units.map (algebraMap L E : L →* E))).range := by
-  obtain ⟨y, rfl⟩ := hx
-  refine ⟨y, ?_⟩
-  rw [← MonoidHom.comp_apply, ← powerClassMap_comp, ← Units.map_comp,
-    IsScalarTower.algebraMap_eq L K E]
-  -- The monoid homomorphism underlying a composite of ring homomorphisms is the composite.
-  rfl
 
 namespace IsConnectingCocycle
 
@@ -233,9 +216,9 @@ private theorem exists_eq_mul_coboundary_aux [NeZero n] [HasEnoughRootsOfUnity L
     rw [← mul_div_assoc, ← mul_div_assoc, eq_div_iff_mul_eq']
     simp only [mul_comm, mul_left_comm, mul_assoc]
 
-/-- **Uniqueness of the connecting cocycle up to coboundaries.** If `L` contains the `n`-th roots of
-unity, two cocycles arising from the same power class differ by the coboundary of a locally constant
-function with values in the `n`-th roots of unity of `L`. -/
+/-- **Uniqueness of the connecting cocycle up to coboundaries.** If `E/L` is algebraic and `L`
+contains the `n`-th roots of unity, two cocycles arising from the same power class differ by the
+coboundary of a locally constant function with values in the `n`-th roots of unity of `L`. -/
 theorem exists_eq_mul_coboundary [Algebra.IsIntegral L E] [NeZero n]
     [HasEnoughRootsOfUnity L n] (hc : IsConnectingCocycle n x c) (hd : IsConnectingCocycle n x d) :
     ∃ w : Gal(E/L) → Lˣ, IsLocallyConstant w ∧ (∀ σ, w σ ^ n = 1) ∧
@@ -249,15 +232,14 @@ theorem exists_eq_mul_coboundary [Algebra.IsIntegral L E] [NeZero n]
   have hcomp : Units.map (algebraMap L E : L →* E) ∘ w = v * fun σ ↦ σ • h := funext hwv
   exact hcomp ▸ hv.mul hh
 
-/-- **The symmetry obstruction to descent.** Let `L` contain the `n`-th roots of unity and let
-`Gal(E/L)` be commutative. If the power class `x` is the class of an element of `Lˣ`, every cocycle
-arising from `x` is symmetric. -/
-theorem apply_comm [NeZero n] [HasEnoughRootsOfUnity L n] [IsMulCommutative Gal(E/L)]
-    (hc : IsConnectingCocycle n x c)
-    (hx : x ∈ (powerClassMap n (Units.map (algebraMap L E : L →* E))).range) (σ τ : Gal(E/L)) :
-    c σ τ = c τ σ := by
+/-- **The symmetry obstruction to descent.** Let `L` contain the `n`-th roots of unity. If the power
+class `x` is the class of an element of `Lˣ`, every cocycle arising from `x` is symmetric on
+commuting automorphisms `σ` and `τ`. -/
+theorem apply_comm [NeZero n] [HasEnoughRootsOfUnity L n] (hc : IsConnectingCocycle n x c)
+    (hx : x ∈ (powerClassMap n (Units.map (algebraMap L E : L →* E))).range) {σ τ : Gal(E/L)}
+    (hστ : Commute σ τ) : c σ τ = c τ σ := by
   obtain ⟨w, -, -, -, -, -, hw⟩ := exists_eq_mul_coboundary_aux hc (one_of_mem_range hx)
-  rw [hw, hw, mul_comm' σ τ, mul_comm (w σ), Pi.one_apply, Pi.one_apply, Pi.one_apply, Pi.one_apply]
+  rw [hw, hw, hστ.eq, mul_comm (w σ), Pi.one_apply, Pi.one_apply, Pi.one_apply, Pi.one_apply]
 
 /-- **Inflation.** Let `K` be an intermediate field of `E/L`, normal over `L`. A cocycle arising
 from a power class of `Kˣ` gives, composed with restriction to `K`, a cocycle arising from the image
