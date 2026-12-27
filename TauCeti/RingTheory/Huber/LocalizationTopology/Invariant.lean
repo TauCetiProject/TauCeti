@@ -214,14 +214,21 @@ variable {A : Type*} [CommRing A] [TopologicalSpace A] [IsTopologicalRing A]
   (P' : PairOfDefinition (FixedPoints.subring A G))
   (hden' : P'.HasDenominatorPower T s (Localization.Away s))
 
+/-- The base change `Aᴳ⟨T/s⟩ → A⟨T/s⟩` of the inclusion of invariants `Aᴳ → A`. -/
+private def ratLocInclusionMap :
+    ratLoc P' T s hden' →+* ratLoc P (T.map (Function.Embedding.subtype _)) s hden :=
+  P'.completionLocMap T s _ hden' P (algebraMap (FixedPoints.subring A G) A)
+    (continuous_algebraMap _ A).continuousAt _ (s : A) _ hden
+    (Algebra.algebraMap_ofSubsemiring_apply _ s) fun t ht ↦ by
+      rw [Algebra.algebraMap_ofSubsemiring_apply]
+      exact Finset.mem_map_of_mem _ ht
+
 /-- The base change `Aᴳ⟨T/s⟩ → A⟨T/s⟩` of the inclusion of invariants lands in the invariants. -/
-private theorem completionLocMap_algebraMap_mem_fixedPoints (x : ratLoc P' T s hden') :
-    P'.completionLocMap T s _ hden' P (algebraMap (FixedPoints.subring A G) A)
-        continuous_subtypeVal.continuousAt _ (s : A) _ hden rfl
-        (fun _ ↦ Finset.mem_map_of_mem (Function.Embedding.subtype _)) x ∈
+private theorem ratLocInclusionMap_mem_fixedPoints (x : ratLoc P' T s hden') :
+    ratLocInclusionMap P T s hden P' hden' x ∈
       FixedPoints.subring (ratLoc P (T.map (Function.Embedding.subtype _)) s hden) G := by
   intro g
-  rw [smul_ratLoc_eq_completionLocMap]
+  rw [smul_ratLoc_eq_completionLocMap, ratLocInclusionMap]
   refine (RingHom.congr_fun (P'.completionLocMap_comp_completionLocMap T s _ hden' P _ _ _ (s : A)
     _ hden _ _ P _ _ _ (s : A) _ hden _ _) x).trans ?_
   congr 2
@@ -235,18 +242,18 @@ and any pair of definition `P'` for which `(T, s)` satisfies the standing hypoth
 def ratLocFixedPointsHom :
     ratLoc P' T s hden' →+*
       FixedPoints.subring (ratLoc P (T.map (Function.Embedding.subtype _)) s hden) G :=
-  (P'.completionLocMap T s _ hden' P (algebraMap (FixedPoints.subring A G) A)
-      continuous_subtypeVal.continuousAt _ (s : A) _ hden rfl
-      (fun _ ↦ Finset.mem_map_of_mem (Function.Embedding.subtype _))).codRestrict _
-    (completionLocMap_algebraMap_mem_fixedPoints P T s hden P' hden')
+  (ratLocInclusionMap P T s hden P' hden').codRestrict _
+    (ratLocInclusionMap_mem_fixedPoints P T s hden P' hden')
 
 /-- In `A⟨T/s⟩`, the comparison map is the base change of the inclusion `Aᴳ → A`. -/
 theorem coe_ratLocFixedPointsHom (x : ratLoc P' T s hden') :
     (ratLocFixedPointsHom P T s hden P' hden' x :
         ratLoc P (T.map (Function.Embedding.subtype _)) s hden) =
       P'.completionLocMap T s _ hden' P (algebraMap (FixedPoints.subring A G) A)
-        continuous_subtypeVal.continuousAt _ (s : A) _ hden rfl
-        (fun _ ↦ Finset.mem_map_of_mem (Function.Embedding.subtype _)) x :=
+        (continuous_algebraMap _ A).continuousAt _ (s : A) _ hden
+        (Algebra.algebraMap_ofSubsemiring_apply _ s) (fun t ht ↦ by
+          rw [Algebra.algebraMap_ofSubsemiring_apply]
+          exact Finset.mem_map_of_mem _ ht) x :=
   (rfl)
 
 /-- The comparison map extends the inclusion of invariants into `A⟨T/s⟩`. -/
@@ -286,13 +293,12 @@ theorem eq_ratLocFixedPointsHom_of_continuous
       (c (algebraMap _ _ a) : ratLoc P (T.map (Function.Embedding.subtype _)) s hden) =
         algebraMap A _ (a : A)) :
     c = ratLocFixedPointsHom P T s hden P' hden' := by
-  have key := P'.eq_completionLocMap T s _ hden' P (algebraMap (FixedPoints.subring A G) A)
-    continuous_subtypeVal.continuousAt _ (s : A) _ hden rfl
-    (fun _ ↦ Finset.mem_map_of_mem (Function.Embedding.subtype _))
+  refine RingHom.ext fun x ↦ Subtype.ext ?_
+  rw [coe_ratLocFixedPointsHom]
+  refine RingHom.congr_fun (P'.eq_completionLocMap T s _ hden' P _ _ _ (s : A) _ hden _ _
     ((FixedPoints.subring _ G).subtype.comp c) (continuous_subtypeVal.comp hc)
-    (RingHom.ext fun a ↦ ?_)
-  · exact RingHom.ext fun x ↦ Subtype.ext (RingHom.congr_fun key x)
-  · simpa only [RingHom.comp_apply, Subring.coe_subtype, algebraMap_ratLoc,
+    (RingHom.ext fun a ↦ ?_)) x
+  simpa only [RingHom.comp_apply, Subring.coe_subtype, algebraMap_ratLoc,
       Algebra.algebraMap_ofSubring] using h a
 
 end Comparison
@@ -351,9 +357,7 @@ theorem ratLocInvariantPairHom_comp_toCompletionLocHom :
           simpa only [toRingHom_toCompletionLocHom, algebraMap_ratLoc] using
             (smul_algebraMap_ratLoc P T s hden g a).symm := by
   refine Pair.Hom.ext (RingHom.ext fun a ↦ Subtype.ext ?_)
-  rw [Pair.Hom.toRingHom_comp, RingHom.comp_apply, toRingHom_toCompletionLocHom,
-    toRingHom_ratLocInvariantPairHom, ← algebraMap_ratLoc, coe_ratLocFixedPointsHom_algebraMap,
-    invariantPair.coe_map_apply, toRingHom_toCompletionLocHom, algebraMap_ratLoc]
+  simp [toRingHom_toCompletionLocHom, invariantPair.coe_map_apply, ← algebraMap_ratLoc]
 
 end PairComparison
 
