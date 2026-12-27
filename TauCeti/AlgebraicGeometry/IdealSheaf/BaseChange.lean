@@ -354,8 +354,7 @@ theorem _root_.CategoryTheory.IsPullback.ker_eq_comap_of_comp_eq_id {X' S' : Sch
     {f : X ⟶ S} {pX : X' ⟶ X} {f' : X' ⟶ S'} {t : S' ⟶ S} (H : IsPullback pX f' f t) {x : S ⟶ X}
     [IsClosedImmersion x] (hx : x ≫ f = 𝟙 S) {x' : S' ⟶ X'} (hx' : x' ≫ f' = 𝟙 S')
     (hcomm : x' ≫ pX = t ≫ x) : x'.ker = x.ker.comap pX :=
-  ker_eq_comap_of_isPullback x
-    (IsPullback.of_right (by rw [hx', hx]; exact .id_horiz t) hcomm H.flip)
+  ker_eq_comap_of_isPullback x (H.of_sections hx hx' hcomm)
 
 section PullbackSubschemeSection
 

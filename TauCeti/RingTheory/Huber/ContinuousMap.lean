@@ -13,9 +13,9 @@ import TauCeti.RingTheory.IntegralClosure.IntegrallyClosed
 /-!
 # Huber pairs of continuous functions
 
-Let `X` be compact and locally compact. For a Huber pair `(A, A⁺)` with `C(X, A)` a Huber
-ring, `Pair.continuousMap` gives the pair whose integral elements take values in `A⁺`.
-In particular, this applies to Tate pairs and the powers of the profinite group of a
+Let `X` be compact and `(A, A⁺)` a Huber pair. If `C(X, A)` is a topological ring and
+a Huber ring, `Pair.continuousMap` gives the pair whose integral elements take values in
+`A⁺`. In particular, this applies to Tate pairs and the powers of the profinite group of a
 completed torsor tower.
 
 * `isBounded_continuousMap_of_forall_isCompact` gives a boundedness criterion for families
@@ -25,8 +25,8 @@ completed torsor tower.
 * `IsPowerBounded.continuousMap_apply` and `IsUniform.continuousMap` give preservation of
   power-boundedness by evaluation and of uniformity by continuous maps for the same targets.
 * `isPowerBounded_continuousMap_iff` gives the converse for Huber rings on any source.
-* `IsTateRing.continuousMap` gives a Tate ring for compact locally compact sources and
-  Tate targets.
+* `IsTateRing.continuousMap` makes `C(X, A)` a Tate ring when `X` is compact, `A` is a
+  Tate ring and `C(X, A)` is a topological ring.
 * `Pair.mem_continuousMap_plus` tests membership in the plus ring pointwise.
 
 ## References
@@ -56,11 +56,9 @@ theorem isBounded_continuousMap_of_forall_isCompact {M : Type*} [MonoidWithZero 
   obtain ⟨T, hT, hST⟩ := hS K hK
   obtain ⟨W, hW, hmul⟩ := isBounded_iff.mp hT V hV
   refine ⟨_, hb.mem_of_mem (i := (K, W)) ⟨hK, hW⟩, ?_⟩
-  rintro _ ⟨g, hg, f, hf, rfl⟩
+  refine Set.mul_subset_iff.mpr fun g hg f hf ↦ ?_
   apply hsub
-  intro x hx
-  rw [mul_apply]
-  exact hmul (Set.mul_mem_mul (hg hx) (hST f hf hx))
+  exact (Set.MapsTo.mul hg (hST f hf)).mono_right hmul
 
 /-- Continuous maps taking values in a bounded set form a bounded set in the compact-open
 topology, for any topological space `X`. -/
@@ -79,7 +77,7 @@ theorem IsPowerBounded.continuousMap_apply {R : Type*} [MonoidWithZero R] [Topol
   intro V hV
   have hc : Continuous (ContinuousMap.const X : R → C(X, R)) := ContinuousMap.continuous_const'
   refine mem_of_superset (hc.continuousAt.preimage_mem_nhds (by simpa using hV)) ?_
-  exact fun a ha ↦ ⟨ContinuousMap.const X a, ha, by simp [e]⟩
+  exact Set.preimage_subset_image_of_inverse (fun a ↦ by simp [e]) V
 
 /-- Continuous maps into a uniform monoid with zero and continuous multiplication form a
 uniform monoid with zero. Here uniform means the power-bounded elements form a bounded set. -/
@@ -90,13 +88,14 @@ instance IsUniform.continuousMap {R : Type*} [MonoidWithZero R] [TopologicalSpac
 
 variable {A : Type*} [CommRing A] [TopologicalSpace A] [IsTopologicalRing A]
 
-/-- Continuous maps from a compact, locally compact space to a Tate ring form a Tate ring. -/
-instance IsTateRing.continuousMap [CompactSpace X] [LocallyCompactSpace X] [IsTateRing A] :
+/-- If `X` is compact, `A` is a Tate ring and `C(X, A)` is a topological ring, then
+`C(X, A)` is a Tate ring. -/
+instance IsTateRing.continuousMap [CompactSpace X] [IsTopologicalRing C(X, A)] [IsTateRing A] :
     IsTateRing C(X, A) := by
   obtain ⟨⟨S, ho, hb⟩, a, ha⟩ := isTateRing_iff_exists_isOpen_isBounded.mp ‹IsTateRing A›
   refine IsTateRing.of_isOpen_isBounded _ (ContinuousMap.isOpen_iInf_comap_evalRingHom ho) ?_
     (IsPseudoUniformizer.map (ContinuousMap.continuous_constRingHom (X := X)) ha)
-  exact hb.continuousMap.subset fun _ hf ↦ ContinuousMap.mem_iInf_comap_evalRingHom.mp hf
+  exact hb.continuousMap.subset fun _ hf ↦ Subring.mem_iInf.mp hf
 
 /-- A continuous map into a Huber ring is power-bounded if and only if each value is
 power-bounded. The source is arbitrary. -/
@@ -116,10 +115,8 @@ theorem isPowerBounded_continuousMap_iff [IsHuberRing A]
   obtain ⟨t, ht⟩ := hK.elim_finite_subcover U hU fun x _ ↦
     Set.mem_iUnion.mpr ⟨x, by simp [U]⟩
   classical
-  have hp : ∀ a ∈ t.image f, IsPowerBounded a := by
-    intro a ha
-    obtain ⟨x, _, rfl⟩ := Finset.mem_image.mp ha
-    exact hf x
+  have hp : ∀ a ∈ t.image f, IsPowerBounded a :=
+    Finset.forall_mem_image.mpr fun x _ ↦ hf x
   let Q := P.adjoin (t.image f) hp
   let R := Q.ringOfDefinition
   refine ⟨R, Q.isBounded_ringOfDefinition, ?_⟩
@@ -132,10 +129,10 @@ theorem isPowerBounded_continuousMap_iff [IsHuberRing A]
     P.mem_adjoin_of_mem (t.image f) hp (Finset.mem_image_of_mem f hy)
   simpa only [sub_add_cancel] using R.add_mem h₁ h₂
 
-/-- For a compact, locally compact space `X` and a Huber pair `(A, A⁺)` with `C(X, A)` a
-Huber ring, the function pair has the continuous maps valued in `A⁺` as integral elements. -/
+/-- For compact `X` and a Huber pair `(A, A⁺)`, assume `C(X, A)` is a topological ring and
+a Huber ring. The integral elements of the function pair are the maps valued in `A⁺`. -/
 def Pair.continuousMap [IsHuberRing A] (P : Pair A) (X : Type*)
-    [TopologicalSpace X] [CompactSpace X] [LocallyCompactSpace X] [IsHuberRing C(X, A)] :
+    [TopologicalSpace X] [CompactSpace X] [IsTopologicalRing C(X, A)] [IsHuberRing C(X, A)] :
     Pair C(X, A) where
   plus := ⨅ x : X, P.plus.comap (FunLike.evalRingHom C(X, A) x)
   isRingOfIntegralElements := by
@@ -146,14 +143,13 @@ def Pair.continuousMap [IsHuberRing A] (P : Pair A) (X : Type*)
         Subring.integralClosure_subring_le_iff.mpr (iInf_le _ x) hf
     · exact fun f hf ↦ mem_powerBoundedSubring.mpr
         (isPowerBounded_continuousMap_iff.mpr fun x ↦
-          mem_powerBoundedSubring.mp (P.isRingOfIntegralElements.le_powerBoundedSubring
-            (ContinuousMap.mem_iInf_comap_evalRingHom.mp hf x)))
+          P.isRingOfIntegralElements.isPowerBounded_of_mem (Subring.mem_iInf.mp hf x))
 
 /-- Membership in the ring of integral elements is pointwise. -/
 @[simp]
-theorem Pair.mem_continuousMap_plus [CompactSpace X] [LocallyCompactSpace X]
+theorem Pair.mem_continuousMap_plus [CompactSpace X] [IsTopologicalRing C(X, A)]
     [IsHuberRing A] [IsHuberRing C(X, A)]
     (P : Pair A) {f : C(X, A)} : f ∈ (P.continuousMap X).plus ↔ ∀ x, f x ∈ P.plus :=
-  ContinuousMap.mem_iInf_comap_evalRingHom
+  Subring.mem_iInf (S := fun x : X ↦ P.plus.comap (FunLike.evalRingHom C(X, A) x))
 
 end TauCeti.Huber
