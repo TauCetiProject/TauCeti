@@ -98,7 +98,7 @@ their local primitives.
 * `TauCeti.exists_mul_logLaurentDerivative_eq`: in characteristic zero every power series has a
   logarithm.
 * `TauCeti.snd_eq_order_of_mul_logLaurentDerivative_eq`: the logarithmic coefficient of a
-  logarithm of `φ` is the order of `φ`.
+  logarithm of a nonzero Laurent series is its order.
 * `TauCeti.logLaurentDerivative_logLaurentSubst`: the chain rule `d(φ*F) = dF (φ) dφ`.
 * `TauCeti.logLaurentIndex_logLaurentSubst`: `B(φ*F, φ*G) = n B(F, G)` for `φ` of order `n`.
 
@@ -451,6 +451,14 @@ theorem algebraMap_trace_logLaurentIndex_eq_sum_embeddings {K L : Type*} [Field 
 
 end CoefficientTrace
 
+/-- The logarithmic coefficient of a logarithm of a nonzero Laurent series `f` is the order of `f`.
+The coefficients lie in any ring without zero divisors. -/
+theorem snd_eq_order_of_mul_logLaurentDerivative_eq {R : Type*} [Ring R] [NoZeroDivisors R]
+    {f : R⸨X⸩} (hf : f ≠ 0) {Λ : R⸨X⸩ × R}
+    (hΛ : f * logLaurentDerivative R Λ = LaurentSeries.derivative R f) : Λ.2 = (f.order : R) := by
+  rw [← coeff_neg_one_logLaurentDerivative (R := R) Λ]
+  exact LaurentSeries.coeff_neg_one_of_mul_eq_derivative hf hΛ
+
 section Substitution
 
 variable {K : Type*} [Field K] {φ : K⟦X⟧} (hφ : PowerSeries.constantCoeff φ = 0) (hφ₀ : φ ≠ 0)
@@ -508,19 +516,6 @@ theorem logLaurentDerivative_logLaurentSubst {Λ : K⸨X⸩ × K}
       inv_mul_cancel_left₀ hφ', HahnSeries.C_mul_eq_smul]
   rw [logLaurentSubst_apply, map_add, map_smul, hlaurent, logLaurentDerivative_apply F, map_add,
     add_mul, hlog]
-
-/-- The logarithmic coefficient of a logarithm of `φ` is the order of `φ`. -/
-theorem snd_eq_order_of_mul_logLaurentDerivative_eq (hφ : PowerSeries.constantCoeff φ = 0)
-    (hφ₀ : φ ≠ 0) {Λ : K⸨X⸩ × K}
-    (hΛ : (φ : K⸨X⸩) * logLaurentDerivative K Λ = LaurentSeries.derivative K (φ : K⸨X⸩)) :
-    Λ.2 = (φ.order.toNat : K) := by
-  have h := logLaurentDerivative_logLaurentSubst (hφ := hφ) (hφ₀ := hφ₀) hΛ
-    ((0 : K⸨X⸩), (1 : K))
-  rw [logLaurentSubst_zero_mk_one, logLaurentDerivative_zero_mk] at h
-  have h' := congrArg (fun w : K⸨X⸩ ↦ w.coeff (-1)) h
-  simp only [coeff_neg_one_logLaurentDerivative] at h'
-  rw [h', LaurentSeries.coeff_neg_one_substAlgHom_mul_derivative_eq_nsmul, coeff_single_same,
-    nsmul_eq_mul, mul_one]
 
 /-- In characteristic zero every power series `φ` has a logarithm: some germ `Λ` with one
 logarithmic term satisfies `φ dΛ = dφ`. -/

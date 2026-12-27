@@ -13,10 +13,10 @@ public import TauCeti.RepresentationTheory.Quiver.Zigzag.Projective.LinearResolu
 # The linear-resolution obstruction for finite ADE zigzag algebras
 
 For a finite simple graph without isolated vertices, finite-dimensionality of the preprojective
-algebra of an orientation forces a negative coefficient in the inverse graded Cartan matrix of
-the zigzag algebra. A linear projective resolution of every graded vertex simple would make all
-these coefficients nonnegative. Hence at least one vertex simple has no linear graded projective
-resolution.
+algebra of an orientation forces a negative coefficient in the inverse `C(-X)⁻¹` of the graded
+Cartan matrix `C(X)` of the zigzag algebra evaluated at `-X`. A linear projective resolution of
+every graded vertex simple would make all these coefficients nonnegative. Hence at least one vertex
+simple has no linear graded projective resolution.
 
 Applied to any finite graph on at least two vertices isomorphic to a valid Dynkin diagram, this
 proves the non-Koszul half of the finite-ADE classification in the resolution-theoretic form: not
