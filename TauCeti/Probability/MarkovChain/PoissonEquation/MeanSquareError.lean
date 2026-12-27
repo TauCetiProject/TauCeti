@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Probability.MarkovChain.AsymptoticVariance
 public import TauCeti.Probability.MarkovChain.Mixing
-public import TauCeti.Probability.Process.MarkovChain
+public import TauCeti.Probability.Process.Markov.Chain
 import TauCeti.MeasureTheory.Function.LpSeminorm.LpNorm
 import TauCeti.MeasureTheory.Measure.TotalVariation.Integral
 import TauCeti.Probability.MarkovChain.MartingaleIncrement

@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.Complex.Order
 public import Mathlib.Order.Sum.Order
 public import TauCeti.Algebra.TypeAHeckeAlgebra.AtomicModel.Basic
-public import TauCeti.Algebra.TypeAHeckeAlgebra.Star
+public import TauCeti.Algebra.TypeAHeckeAlgebra.Star.Basic
 import Mathlib.Analysis.SpecificLimits.Basic
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.Ring.Units

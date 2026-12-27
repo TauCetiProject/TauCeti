@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Group.FundamentalDomain
 public import Mathlib.MeasureTheory.Group.ModularCharacter
 public import Mathlib.MeasureTheory.Integral.Bochner.SumMeasure
 public import Mathlib.Topology.Algebra.ProperAction.Basic
+public import TauCeti.MeasureTheory.Constructions.BorelSpace.Basic
 public import TauCeti.MeasureTheory.Group.OrbitCutoff.Basic
 public import TauCeti.MeasureTheory.Integral.Bochner.SumMeasure
 public import TauCeti.MeasureTheory.Measure.Count.Topology
@@ -25,8 +26,9 @@ A proper action of a group `H` on a σ-compact Hausdorff space has an orbit cuto
 right invariant measure on `H` that is finite on compact sets
 (`MeasureTheory.hasOrbitCutoff_of_properSMul`). This applies to a closed subgroup of a σ-compact,
 second countable Hausdorff topological group acting by left multiplication
-(`MeasureTheory.Subgroup.hasOrbitCutoff_of_isClosed`). In particular a discrete subgroup `Γ` of a
-σ-compact Hausdorff topological group `G`, with counting measure, acting on `G` by left
+(`MeasureTheory.Subgroup.hasOrbitCutoff_of_isClosed`), and to a subgroup of a countable group with
+counting measure (`MeasureTheory.Subgroup.hasOrbitCutoff_count`). In particular a discrete subgroup
+`Γ` of a σ-compact Hausdorff topological group `G`, with counting measure, acting on `G` by left
 multiplication has one, and `Γ.cutoffMeasure μ` computes integrals over `Γ \ G` for a left Haar
 measure `μ`: `∫_{Γ\G} ∑_{γ ∈ Γ} f (γ g) dg = ∫_G f dμ` (`Subgroup.integral_cutoffMeasure_tsum`),
 with right-translation invariance for bi-invariant `μ`
@@ -177,6 +179,12 @@ second countable Hausdorff topological group `G` and `ν` a nonzero s-finite rig
 measure on `H`, finite on compact sets. Then the action of `H` on `G` by left multiplication has
 an orbit cutoff for `ν`: a measurable `β : G → ℝ≥0∞` with `∫⁻ h, β (h • g) ∂ν = 1` for every `g`.
 The action is proper, as `H` is closed. -/
+@[to_additive _root_.MeasureTheory.AddSubgroup.hasAddOrbitCutoff_of_isClosed /-- **Closed additive
+subgroups act with additive orbit cutoffs.** Let `H` be a closed additive subgroup of a σ-compact,
+second countable Hausdorff topological additive group `G` and `ν` a nonzero s-finite right invariant
+measure on `H`, finite on compact sets. Then the additive action of `H` on `G` by left addition has
+an additive orbit cutoff for `ν`: a measurable `β : G → ℝ≥0∞` with `∫⁻ h, β (h +ᵥ g) ∂ν = 1` for
+every `g`. The additive action is proper, as `H` is closed. -/]
 theorem hasOrbitCutoff_of_isClosed {G : Type*} [Group G] [TopologicalSpace G]
     [IsTopologicalGroup G] [T2Space G] [SigmaCompactSpace G] [SecondCountableTopology G]
     [MeasurableSpace G] [OpensMeasurableSpace G] {H : Subgroup G} [IsClosed (H : Set G)]
@@ -189,6 +197,20 @@ theorem hasOrbitCutoff_of_isClosed {G : Type*} [Group G] [TopologicalSpace G]
     exact hasOrbitCutoff_of_properSMul
   obtain ⟨β, hβ, hβ_one⟩ := hb.exists_isOrbitCutoff
   exact ⟨β, hβ.mono OpensMeasurableSpace.borel_le le_rfl, hβ_one⟩
+
+/-- **Subgroups of a countable group act with orbit cutoffs.** The action of a subgroup of a
+countable group by left multiplication has an orbit cutoff for counting measure. No topology on the
+group is needed. -/
+@[to_additive _root_.MeasureTheory.AddSubgroup.hasAddOrbitCutoff_count /-- **Subgroups of a
+countable additive group act with orbit cutoffs.** The additive action of a subgroup of a countable
+additive group by left addition has an additive orbit cutoff for counting measure. No topology on
+the group is needed. -/]
+instance hasOrbitCutoff_count {G : Type*} [Group G] [Countable G] [MeasurableSpace G]
+    [MeasurableSingletonClass G] (H : Subgroup G) : HasOrbitCutoff (count : Measure H) G := by
+  let _ : TopologicalSpace G := ⊥
+  have : DiscreteTopology G := ⟨rfl⟩
+  have : IsClosed (H : Set G) := isClosed_discrete _
+  exact hasOrbitCutoff_of_isClosed _
 
 end Subgroup
 
