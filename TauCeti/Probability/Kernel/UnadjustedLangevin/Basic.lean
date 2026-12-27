@@ -236,7 +236,7 @@ theorem memLp_ulaKernel (g : E → E) (h : ℝ) (x : E) {p : ℝ≥0∞} (hp : p
     exact (memLp_const _).add ((IsGaussian.memLp_id _ p hp).const_smul _)
   rcases eq_or_ne h 0 with rfl | hh
   · rw [ulaKernel_zero_right, Kernel.id_apply]
-    exact memLp_dirac enorm_lt_top
+    exact memLp_dirac eNorm_lt_top
   · rw [ulaKernel_of_not_measurable hg hh, _root_.zero_apply]
     exact memLp_measure_zero
 
