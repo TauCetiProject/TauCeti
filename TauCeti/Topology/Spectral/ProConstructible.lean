@@ -488,19 +488,13 @@ theorem _root_.IsSpectralMap.isEmbedding_of_generalizingMap [QuasiSober X]
     IsEmbedding f := by
   refine ⟨isInducing_iff_nhds.mpr fun x ↦ le_antisymm
     (Filter.tendsto_iff_comap.mp (hf.continuous.tendsto x)) ?_, hi⟩
-  intro s hs
-  obtain ⟨V, hVs, hVo, hxV⟩ := mem_nhds_iff.mp hs
+  refine le_nhds_iff.mpr fun V hxV hVo ↦ ?_
+  rw [Filter.mem_comap_iff_compl, ← mem_interior_iff_mem_nhds, interior_compl, Set.mem_compl_iff,
+    hVo.isClosed_compl.isProConstructible.closure_image_eq_setOfPred_specializes hf]
   -- A specialization from the image of the complement would lift to a point in V.
-  have hx : f x ∉ closure (f '' Vᶜ) := by
-    rw [hVo.isClosed_compl.isProConstructible.closure_image_eq_setOfPred_specializes hf]
-    rintro ⟨z, hz, hzx⟩
-    obtain ⟨w, hw, he⟩ := hg hzx
-    exact hz (hi he ▸ hw.mem_open hVo hxV)
-  refine Filter.mem_comap.mpr ⟨(closure (f '' Vᶜ))ᶜ, isClosed_closure.isOpen_compl.mem_nhds hx, ?_⟩
-  intro z hz
-  apply hVs
-  by_contra hn
-  exact hz (subset_closure ⟨z, hn, rfl⟩)
+  rintro ⟨z, hz, hzx⟩
+  obtain ⟨w, hw, he⟩ := hg hzx
+  exact hz (hi he ▸ hw.mem_open hVo hxV)
 
 /-- In a quasi-sober, quasi-separated prespectral space, a compact subset `K` and a disjoint closed
 subset `F` that is stable under generalization can be separated by disjoint open subsets. Ambient
