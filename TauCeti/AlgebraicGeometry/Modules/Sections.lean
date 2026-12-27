@@ -70,7 +70,9 @@ which is injective on sections near the generic point, out of a module whose res
 opens containing the generic point are injective, is a monomorphism
 (`Scheme.Modules.Hom.mono_of_injective_app_of_genericPoint_mem`). Conversely, on every scheme a
 monomorphism is injective on sections (`Scheme.Modules.Hom.app_injective_of_mono`), and sections
-over every open are left exact (`Scheme.Modules.exact_app_of_mono`).
+over every open are left exact (`Scheme.Modules.exact_app_of_mono`). The sections killed by
+`f - 𝟙 M`, for an endomorphism `f` of `M`, are the sections fixed by `f`
+(`Scheme.Modules.Hom.sub_id_app_apply_eq_zero_iff`).
 -/
 
 public section
@@ -698,6 +700,14 @@ theorem exact_app_of_mono {S : ShortComplex X.Modules} (hS : S.Exact) [Mono S.f]
   -- modules.
   exact (ShortComplex.ShortExact.moduleCat_exact_iff_function_exact _).1
     (hS.map_of_mono_of_preservesKernel T ‹_› inferInstance)
+
+/-- The sections killed by an endomorphism `f` minus the identity are the sections fixed by `f`. -/
+theorem Hom.sub_id_app_apply_eq_zero_iff {M : X.Modules} (f : M ⟶ M) (U : X.Opens) (s : Γ(M, U)) :
+    (f - 𝟙 M).app U s = 0 ↔ f.app U s = s := by
+  have h : (f - 𝟙 M).app U s = f.app U s - s := by
+    rw [Hom.sub_app, Hom.id_app]
+    exact congr($(AddCommGrpCat.hom_sub (f.app U) (𝟙 _)) s)
+  rw [h, sub_eq_zero]
 
 end AffineExt
 

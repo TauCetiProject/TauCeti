@@ -9,11 +9,12 @@ public import Mathlib.AlgebraicGeometry.Morphisms.Proper
 public import Mathlib.FieldTheory.IsSepClosed
 public import TauCeti.AlgebraicGeometry.Frobenius.Partial.Basic
 public import TauCeti.AlgebraicGeometry.Modules.Pullback.Endomorphism
+import Mathlib.CategoryTheory.Adjunction.FullyFaithful
 import TauCeti.AlgebraicGeometry.Cohomology.Proper.Basic
 import TauCeti.AlgebraicGeometry.Frobenius.Partial.Fixed
+import TauCeti.AlgebraicGeometry.Modules.Pullback.Flat
 import TauCeti.AlgebraicGeometry.Modules.Pullback.FlatBaseChange
 import TauCeti.AlgebraicGeometry.Modules.AffineRestriction
-import TauCeti.AlgebraicGeometry.Modules.Linear
 import TauCeti.AlgebraicGeometry.Modules.PseudoCoherent.Noetherian
 import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Exact
 import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.FilteredColimit
@@ -155,15 +156,14 @@ private theorem shortComplex_f_app_apply (E : X.Modules) (U : X.Opens) (t : Γ(E
   refine (pullbackPushforwardAdjunction_homEquiv_app_apply g _ U t).trans ?_
   rw [Hom.id_app, ConcreteCategory.id_apply]
 
-private theorem mono_shortComplex_f [Nontrivial Ω] (E : X.Modules) [E.IsQuasicoherent] :
+private theorem mono_shortComplex_f [Nontrivial Ω] (E : X.Modules) :
     Mono (shortComplex ha H E).f := by
-  have : IsAffineHom g := MorphismProperty.of_isPullback H.flip inferInstance
-  have := isQuasicoherent_pushforward ((pullback g).obj E) g
-  refine Hom.mono_of_forall_injective_app _ (V := fun U : X.affineOpens ↦ U.val)
-    (fun U ↦ U.property) (iSup_affineOpens_eq_top X) fun U ↦ ?_
-  have h := g.pullbackSections_injective_of_isPullback E H U.property.isCompact
-    U.property.isQuasiSeparated
-  rwa [← funext fun t ↦ shortComplex_f_app_apply ha H E U.val t] at h
+  have : Flat g := MorphismProperty.of_isPullback H.flip inferInstance
+  have : Surjective g := MorphismProperty.of_isPullback H.flip inferInstance
+  -- The first map is the unit of the adjunction, and pullback along `g` is faithful.
+  dsimp only [shortComplex]
+  rw [Adjunction.homEquiv_id]
+  infer_instance
 
 /-- For `E` quasi-coherent and `Ω` with connected spectrum, the complex
 `E ⟶ g_* g^* E ⟶ g_* g^* E` is exact: the partial Frobenius fixes only `E`. -/

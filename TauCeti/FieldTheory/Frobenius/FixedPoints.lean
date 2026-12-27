@@ -79,6 +79,8 @@ Over a separably closed field:
   `LinearMap.le_span_fixedPoints_of_linearIndependent`: on a space of any dimension, if the map
   preserves linear independence, then the span of its fixed vectors contains every
   finite-dimensional stable subspace.
+* `LinearMap.IsLocallyFinite.span_fixedPoints_eq_top_of_linearIndependent_iterateFrobenius`: if the
+  map is also locally finite, then the fixed vectors span the space.
 * `LinearMap.IsLocallyFinite.isBaseChange_fixedPoints_of_linearIndependent`: over a finite field
   with `q` elements, a space with a locally finite `q`-Frobenius-semilinear map that preserves
   linear independence is the base change of the subspace of fixed vectors.
@@ -313,6 +315,19 @@ theorem le_span_fixedPoints_of_linearIndependent_iterateFrobenius (hf : f ≠ 0)
   rintro _ ⟨x, hx, rfl⟩
   rw [mem_fixedPoints, IsFixedPt, subtype_apply, ← hF'_apply, hx.eq]
 
+/-- **The fixed vectors of a locally finite map span, over a separably closed field.** Let `k` be
+separably closed of characteristic `p`. On a space of any dimension, the fixed vectors of a locally
+finite `σ`-semilinear map that preserves linear independence, for the Frobenius `σ x = x ^ p ^ f`
+with `f ≠ 0`, span the space. -/
+theorem IsLocallyFinite.span_fixedPoints_eq_top_of_linearIndependent_iterateFrobenius
+    {F : V →ₛₗ[_root_.iterateFrobenius k p f] V} (hloc : F.IsLocallyFinite) (hf : f ≠ 0)
+    (hF : ∀ ⦃n : ℕ⦄ (v : Fin n → V), LinearIndependent k v → LinearIndependent k (F ∘ v)) :
+    span k (fixedPoints F) = ⊤ := by
+  refine eq_top_iff.2 fun v _ ↦ ?_
+  obtain ⟨W, hW, hWF, hv⟩ := isLocallyFinite_iff.1 hloc v
+  have : FiniteDimensional k W := Module.Finite.iff_fg.2 hW
+  exact le_span_fixedPoints_of_linearIndependent_iterateFrobenius hf hF hWF hv
+
 /-- The version of `le_span_fixedPoints_of_linearIndependent_iterateFrobenius` for the Frobenius of
 a finite field `K` with `q` elements: if `F` is an endomorphism of a vector space over a separably
 closed extension `Ω` of `K` that is semilinear over `c ↦ c ^ q` and preserves linear independence,
@@ -399,11 +414,9 @@ injective semilinear map is locally finite. Local finiteness cannot be dropped: 
 theorem IsLocallyFinite.span_fixedPoints_eq_top_of_injective_iterateFrobenius
     {F : V →ₛₗ[_root_.iterateFrobenius k p f] V} (hloc : F.IsLocallyFinite) (hf : f ≠ 0)
     (hF : Injective F) :
-    span k (fixedPoints F) = ⊤ := by
-  refine eq_top_iff.2 fun v _ ↦ ?_
-  obtain ⟨W, hW, hWF, hv⟩ := isLocallyFinite_iff.1 hloc v
-  have : FiniteDimensional k W := Module.Finite.iff_fg.2 hW
-  exact le_span_fixedPoints_of_injective_iterateFrobenius hf hF hWF hv
+    span k (fixedPoints F) = ⊤ :=
+  hloc.span_fixedPoints_eq_top_of_linearIndependent_iterateFrobenius hf fun _ _ ↦
+    linearIndependent_comp_of_injective_of_forall_eq_pow (_root_.iterateFrobenius_def p f) hF
 
 /-- **Lang's lemma.** Over an algebraically closed field `k` of characteristic `p`, a
 finite-dimensional space with an injective `σ`-semilinear map `F`, for the Frobenius
