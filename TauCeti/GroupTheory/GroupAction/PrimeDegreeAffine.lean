@@ -183,7 +183,8 @@ theorem exists_eq_mul_add_of_sub_mem {T : Finset (ZMod p)} (hT : T.Nonempty)
   have hQ := sum_taylor_pow_sub_eq (T := T) (f := f) (w := w) (by omega) fun x ↦ by
     simp only [hf]
     exact sum_pow_add_eq hπ hπT x w
-  obtain ⟨k, hk1, hkT, hk⟩ := exists_sum_pow_ne_zero h0 hT
+  obtain ⟨u, hu⟩ := hT
+  obtain ⟨k, hk1, hkT, hk⟩ := exists_sum_pow_ne_zero hu (fun h ↦ h0 (h ▸ hu))
   exact hk (sum_pow_eq_zero_of_sum_taylor_pow_sub_eq (by omega) (by omega) hQ hk1 (by omega))
 
 end Muller

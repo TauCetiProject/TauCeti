@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Algebra.Polynomial.HasseDeriv
 public import Mathlib.Algebra.Polynomial.Taylor
-import Mathlib.LinearAlgebra.Vandermonde
+import TauCeti.LinearAlgebra.Vandermonde
 
 /-!
 # Shifts of a polynomial summed over a finite set, and power sums
@@ -18,7 +18,7 @@ For a finite set `T` in a ring, the power sums `S(k) = ∑_{u ∈ T} u ^ k` dete
 power sums vanish in low degrees, the first comparison has an explicit coefficient and, over a
 commutative ring, the second has none in high degrees. These are the
 computations in P. Müller's polynomial proof of Burnside's theorem on permutation groups of
-prime degree. In a domain, every nonempty finite set of nonzero elements has
+prime degree. In a domain, every finite set containing a nonzero element has
 a nonvanishing power sum `S(k)` with `1 ≤ k ≤ |T|`.
 
 The statements are adapted from B. Braams, `lean-POLY`
@@ -34,7 +34,7 @@ The statements are adapted from B. Braams, `lean-POLY`
 * `Polynomial.coeff_sum_add_C_pow_sub_eq_zero`: if `S(k) = 0` for `1 ≤ k < r` and
   `deg f · (w - k) < j` for `r ≤ k ≤ w`, the coefficient of `X ^ j` in
   `∑_{u ∈ T} (f + u) ^ w - |T| f ^ w` vanishes.
-* `Finset.exists_sum_pow_ne_zero`: a nonempty set `T` of nonzero elements of a domain has
+* `Finset.exists_sum_pow_ne_zero`: a set `T` in a domain containing a nonzero element has
   `S(k) ≠ 0` for some `1 ≤ k ≤ |T|`.
 
 ## References
@@ -115,24 +115,13 @@ end Polynomial
 
 namespace Finset
 
-/-- A nonempty finite set `T` of nonzero elements of a domain has a nonvanishing power sum
+/-- A finite set `T` in a domain containing a nonzero element has a nonvanishing power sum
 `∑_{u ∈ T} u ^ k` with `1 ≤ k ≤ |T|`. -/
 theorem exists_sum_pow_ne_zero {R : Type*} [CommRing R] [IsDomain R] {T : Finset R}
-    (h0 : (0 : R) ∉ T) (hT : T.Nonempty) :
+    {u : R} (hu : u ∈ T) (hu0 : u ≠ 0) :
     ∃ k, 1 ≤ k ∧ k ≤ #T ∧ ∑ u ∈ T, u ^ k ≠ 0 := by
-  by_contra! h
-  -- The power sums are the entries of the enumeration vector times its Vandermonde matrix.
-  let f : Fin #T → R := fun j ↦ T.equivFin.symm j
-  have hf : Function.Injective f := Subtype.val_injective.comp T.equivFin.symm.injective
-  have hz : f = 0 := by
-    apply Matrix.eq_zero_of_forall_pow_sum_mul_pow_eq_zero hf
-    intro i
-    simp_rw [← pow_succ']
-    rw [T.equivFin.symm.sum_comp (fun u : T ↦ (u : R) ^ (i.val + 1)),
-      sum_coe_sort T (fun u ↦ u ^ (i.val + 1))]
-    exact h _ (Nat.succ_pos _) i.isLt
-  let j : Fin #T := ⟨0, card_pos.mpr hT⟩
-  have hj : f j ∈ T := (T.equivFin.symm j).property
-  exact h0 (by simpa [hz] using hj)
+  obtain ⟨k, hk, h⟩ := TauCeti.exists_lt_card_sum_mul_pow_ne_zero
+    (s := T) (θ := id) (w := id) Function.injective_id.injOn ⟨u, hu, hu0⟩
+  exact ⟨k + 1, Nat.succ_pos _, hk, by simpa [pow_succ'] using h⟩
 
 end Finset
