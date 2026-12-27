@@ -206,12 +206,10 @@ theorem measurable_gaussWeierstrass (ν : Measure E) :
     exact h.stronglyMeasurable.integral_prod_right'.measurable
   · convert measurable_const (a := (0 : ℝ)) using 2 with p
     by_contra h
-    have hint := not_imp_comm.1 integral_undef h
-    simp only [heatKernel_apply] at h hint
-    -- the constant factor of the kernel is not zero, so an exponential is integrable
-    have hne : (4 * π * p.1) ^ (-(Module.finrank ℝ E : ℝ) / 2) ≠ 0 := fun h₀ ↦ h (by simp [h₀])
+    simp only [heatKernel_apply, integral_const_mul] at h
+    -- the integral of the exponential factor is not zero, so this factor is integrable
     have := Measure.sigmaFinite_of_integrable_exp
-      ((integrable_const_mul_iff (isUnit_iff_ne_zero.2 hne) _).1 hint)
+      (Integrable.of_integral_ne_zero (right_ne_zero_of_mul h))
     exact hν inferInstance
 
 end Measurability
