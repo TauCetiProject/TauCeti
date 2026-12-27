@@ -29,7 +29,8 @@ these hypotheses.
 
 ## Main results
 
-* `TauCeti.MultiplicativeType.exists_eq_pointOfCocharacter_neg_one_mul`: every pair comes from a
+* `TauCeti.MultiplicativeType.exists_eq_mul_pointOfCocharacter_neg_one_mul_inv`:
+  every pair comes from a
   cocharacter.
 * `TauCeti.MultiplicativeType.exists_eq_sub_cocharacterAut_iff`: two cocharacters give equivalent
   pairs exactly when their difference is `l - σ l` for a cocharacter `l`.
@@ -131,7 +132,7 @@ variable [Module.Free ℤ (Additive (CharacterGroup ℝ ℂ H))]
 /-- **Every pair comes from a cocharacter.** Let `T` be a torus over `ℝ`, `ν` a cocharacter over `ℂ`
 that is invariant under complex conjugation `σ`, and `b ∈ T(ℂ)` with `b · σ(b) = ν(-1)`. Then there
 are a cocharacter `μ` with `ν = μ + σ μ` and a point `g ∈ T(ℂ)` with `b = g · μ(-1) · σ(g)⁻¹`. -/
-theorem exists_eq_pointOfCocharacter_neg_one_mul {ν : CocharacterGroup ℝ ℂ H}
+theorem exists_eq_mul_pointOfCocharacter_neg_one_mul_inv {ν : CocharacterGroup ℝ ℂ H}
     (hν : cocharacterAut H conjAe ν = ν) {b : WithConv (H →ₐ[ℝ] ℂ)}
     (hb : b * AlgHom.mapValue (conjAe : ℂ →ₐ[ℝ] ℂ) b =
       pointOfCocharacter hsplit (-1) (.ofAdd ν)) :
