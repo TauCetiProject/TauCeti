@@ -48,7 +48,10 @@ equals the closure in `B^s_{p,∞}` of any higher-regularity space `B^{s'}_{p,q}
 the Schwartz functions consists of the classes of the continuous functions vanishing at infinity,
 and the second condition is not automatic: the constant function `1` has `Δⱼ 1 = 0` for `j ≥ 1`,
 but its block `Δ₀ 1 = 1` does not vanish at infinity, so `1 ∉ c^s` in positive dimension
-(`TauCeti.BesovSpace.one_notMem_littleBesov`).
+(`TauCeti.BesovSpace.one_notMem_littleBesov`). It is automatic again for a distribution that lies in
+some `b^t_{p,∞}`, with `t` arbitrarily low, such as a compactly supported one: then the decay
+characterises `b^s_{p,∞}` for every `1 ≤ p ≤ ∞`
+(`TemperedDistribution.MemLittleBesov.memLittleBesov_iff_tendsto_of_isDyadicPartition`).
 
 Because `b^s_{p,∞}` is the closure of compactly supported smooth functions for *all* `1 ≤ p ≤ ∞`
 (including `p = ∞`), any continuous semilinear operator between spaces `B^s_{p,∞}` (possibly over
@@ -329,21 +332,33 @@ theorem mem_littleBesov_iff_tendsto (hp : p ≠ ∞) {u : BesovSpace F φ s p �
 dyadic partition `ψ` and `1 ≤ p ≤ ∞`, `2^{js} ‖ψⱼ(D) u‖_p → 0` for `u ∈ b^s_{p,∞}`. -/
 theorem tendsto_norm_weightedDyadicBlocks_of_mem_littleBesov {ψ : ℕ → E → ℝ}
     (hψ : IsDyadicPartition ψ) {u : BesovSpace F φ s p ∞} (hu : u ∈ littleBesov F φ s p) :
-    Tendsto (fun j ↦ ‖weightedDyadicBlocks hψ u j‖) atTop (𝓝 0) := by
-  refine
-    (tendsto_norm_weightedDyadicBlocks_iff φ.isDyadicPartition_inhomogeneousLittlewoodPaley hψ).1 ?_
-  simpa only [weightedDyadicBlocks_inhomogeneousLittlewoodPaley, norm_weightedBlocks_apply] using
-    tendsto_rpow_mul_norm_block_of_mem_littleBesov hu
+    Tendsto (fun j ↦ ‖weightedDyadicBlocks hψ u j‖) atTop (𝓝 0) :=
+  (tendsto_norm_weightedDyadicBlocks_iff_tendsto_norm_block hψ).2
+    (tendsto_rpow_mul_norm_block_of_mem_littleBesov hu)
 
 /-- **For `p < ∞`, every dyadic partition cuts out the little Besov space:** `u ∈ b^s_{p,∞}` exactly
 when `2^{js} ‖ψⱼ(D) u‖_p → 0`, for any smooth dyadic partition `ψ`. -/
 theorem mem_littleBesov_iff_tendsto_norm_weightedDyadicBlocks (hp : p ≠ ∞) {ψ : ℕ → E → ℝ}
     (hψ : IsDyadicPartition ψ) {u : BesovSpace F φ s p ∞} :
+    u ∈ littleBesov F φ s p ↔ Tendsto (fun j ↦ ‖weightedDyadicBlocks hψ u j‖) atTop (𝓝 0) :=
+  (mem_littleBesov_iff_tendsto hp).trans
+    (tendsto_norm_weightedDyadicBlocks_iff_tendsto_norm_block hψ).symm
+
+/-- **Decay of the blocks when some order is known.** Let `1 ≤ p ≤ ∞` and let `u ∈ B^s_{p,∞}` lie in
+`b^t_{p,∞}` for some real `t`, which may be far below `s`. Then `u ∈ b^s_{p,∞}` exactly when
+`2^{js} ‖ψⱼ(D) u‖_p → 0`, for any smooth dyadic partition `ψ`. For `p < ∞` no order `t` has to be
+known (`TauCeti.BesovSpace.mem_littleBesov_iff_tendsto_norm_weightedDyadicBlocks`), but at `p = ∞`
+the constant function `1` satisfies the decay and does not lie in any `b^t_{∞,∞}` in positive
+dimension. -/
+theorem mem_littleBesov_iff_tendsto_norm_weightedDyadicBlocks_of_toDistr_eq {ψ : ℕ → E → ℝ}
+    (hψ : IsDyadicPartition ψ) {t : ℝ} {u : BesovSpace F φ s p ∞} {v : BesovSpace F φ t p ∞}
+    (hv : v ∈ littleBesov F φ t p) (hvu : v.toDistr = u.toDistr) :
     u ∈ littleBesov F φ s p ↔ Tendsto (fun j ↦ ‖weightedDyadicBlocks hψ u j‖) atTop (𝓝 0) := by
   refine ⟨tendsto_norm_weightedDyadicBlocks_of_mem_littleBesov hψ, fun h ↦
-    (mem_littleBesov_iff_tendsto hp).2 ?_⟩
-  simpa only [weightedDyadicBlocks_inhomogeneousLittlewoodPaley, norm_weightedBlocks_apply] using
-    (tendsto_norm_weightedDyadicBlocks_iff hψ φ.isDyadicPartition_inhomogeneousLittlewoodPaley).1 h
+    mem_littleBesov_of_tendsto
+      ((tendsto_norm_weightedDyadicBlocks_iff_tendsto_norm_block hψ).1 h) fun j ↦ ?_⟩
+  rw [block_eq_of_toDistr_eq hvu.symm j]
+  exact block_mem_closure_of_mem_littleBesov hv j
 
 /-- For every `1 ≤ p ≤ ∞` and `u ∈ b^s_{p,∞}(E, F)`, the dyadic partial sums `S_N u` converge to
 `u` in the `B^s_{p,∞}` norm as `N → ∞`. -/
@@ -798,6 +813,31 @@ theorem memLittleBesov_iff_tendsto (hp : p ≠ ∞) {u : 𝓢'(E, F)} :
   rw [memLittleBesov_iff, ← hcoe]
   exact exists_congr fun f ↦ and_congr_right fun _ ↦ and_iff_left fun j ↦ hdense (f j)
 
+/-- **Little Besov regularity through any dyadic partition, when some order is known.** Let
+`1 ≤ p ≤ ∞` and let `u` lie in `b^t_{p,∞}` for some real `t`. For every smooth dyadic partition `ψ`,
+`u ∈ b^s_{p,∞}` exactly when the blocks `ψⱼ(D) u` are `Lᵖ` functions `fⱼ` with
+`2^{js} ‖fⱼ‖_p → 0`. -/
+theorem MemLittleBesov.memLittleBesov_iff_tendsto_of_isDyadicPartition {ψ : ℕ → E → ℝ} {t : ℝ}
+    {u : 𝓢'(E, F)} (hu : u.MemLittleBesov φ t p) (hψ : TauCeti.IsDyadicPartition ψ) :
+    u.MemLittleBesov φ s p ↔ ∃ f : ℕ → Lp F p (volume : Measure E),
+      (∀ j, TemperedDistribution.fourierMultiplierCLM F (fun ξ ↦ (ψ j ξ : ℂ)) u = f j) ∧
+        Tendsto (fun j : ℕ ↦ (2 : ℝ) ^ (s * j) * ‖f j‖) atTop (𝓝 0) := by
+  obtain ⟨v, hv, hvu⟩ := hu
+  constructor
+  · rintro ⟨w, hw, rfl⟩
+    obtain ⟨f, hf, -⟩ := (memBesov_iff_of_isDyadicPartition hψ).1 w.memBesov_toDistr
+    refine ⟨f, hf, ?_⟩
+    simpa only [TauCeti.BesovSpace.norm_weightedDyadicBlocks_apply_of_eq hψ (hf _)] using
+      TauCeti.BesovSpace.tendsto_norm_weightedDyadicBlocks_of_mem_littleBesov hψ hw
+  · rintro ⟨f, hf, hdecay⟩
+    have hs : u.MemBesov φ s p ∞ := (memBesov_iff_of_isDyadicPartition hψ).2
+      ⟨f, hf, memℓp_infty hdecay.norm.bddAbove_range⟩
+    refine hs.toBesovSpace_mem_littleBesov_iff.1 <|
+      (TauCeti.BesovSpace.mem_littleBesov_iff_tendsto_norm_weightedDyadicBlocks_of_toDistr_eq
+        hψ hv (hvu.trans hs.toDistr_toBesovSpace.symm)).2 ?_
+    simpa only [TauCeti.BesovSpace.norm_weightedDyadicBlocks_apply_of_eq hψ
+      ((congrArg _ hs.toDistr_toBesovSpace).trans (hf _))] using hdecay
+
 @[simp]
 theorem MemLittleBesov.zero : (0 : 𝓢'(E, F)).MemLittleBesov φ s p :=
   ⟨0, Submodule.zero_mem _, TauCeti.BesovSpace.toDistr_zero⟩
@@ -959,6 +999,21 @@ fine index `q` (including `q = ∞`), `B^s_{p,q} ⊆ b^{s'}_{p,∞}`. -/
 theorem MemBesov.memLittleBesov_of_lt (hp : p ≠ ∞) {u : 𝓢'(E, F)} {s' : ℝ} {q : ℝ≥0∞}
     (hu : u.MemBesov φ s p q) (hs : s' < s) : u.MemLittleBesov φ s' p :=
   (hu.of_lt hs one_ne_zero).memLittleBesov_of_ne_top hp ENNReal.one_ne_top
+
+/-- **For `1 ≤ p < ∞`, every dyadic partition cuts out `b^s_{p,∞}`:** for a smooth dyadic partition
+`ψ`, `u ∈ b^s_{p,∞}` exactly when the blocks `ψⱼ(D) u` are `Lᵖ` functions `fⱼ` with
+`2^{js} ‖fⱼ‖_p → 0`. -/
+theorem memLittleBesov_iff_tendsto_of_isDyadicPartition (hp : p ≠ ∞) {ψ : ℕ → E → ℝ}
+    (hψ : TauCeti.IsDyadicPartition ψ) {u : 𝓢'(E, F)} :
+    u.MemLittleBesov φ s p ↔ ∃ f : ℕ → Lp F p (volume : Measure E),
+      (∀ j, TemperedDistribution.fourierMultiplierCLM F (fun ξ ↦ (ψ j ξ : ℂ)) u = f j) ∧
+        Tendsto (fun j : ℕ ↦ (2 : ℝ) ^ (s * j) * ‖f j‖) atTop (𝓝 0) := by
+  refine ⟨fun hu ↦ (hu.memLittleBesov_iff_tendsto_of_isDyadicPartition hψ).1 hu, fun h ↦ ?_⟩
+  obtain ⟨f, hf, hdecay⟩ := h
+  have hs : u.MemBesov φ s p ∞ := (memBesov_iff_of_isDyadicPartition hψ).2
+    ⟨f, hf, memℓp_infty hdecay.norm.bddAbove_range⟩
+  exact ((hs.memLittleBesov_of_lt hp (sub_one_lt s)).memLittleBesov_iff_tendsto_of_isDyadicPartition
+    hψ).2 ⟨f, hf, hdecay⟩
 
 /-- **`B^s_{p,q} ⊆ c^{s - d/p}` for `p, q < ∞`.** For `1 ≤ p < ∞`, every `B^s_{p,q}` with
 `q < ∞` lies in the little Hölder–Zygmund space `b^{s - d/p}_{∞,∞}`, where `d = dim E`: it lies in
