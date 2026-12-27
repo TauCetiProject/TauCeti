@@ -12,14 +12,16 @@ import Mathlib.LinearAlgebra.Vandermonde
 # Butcher's simplifying assumptions
 
 Butcher's simplifying assumptions are polynomial conditions on a Butcher tableau `(A, b, c)`
-which reduce the number of order conditions that have to be checked by hand, and which the
-collocation methods satisfy. They are indexed from zero:
+that reduce the number of order conditions to check by hand. An `s`-stage collocation method
+with distinct nodes satisfies `B(s)` and `C(s)`. We index the monomials from zero.
 
 * `B(p)`: `∑ i, b i * c i ^ q = 1 / (q + 1)` for `q < p`, so the quadrature rule with nodes `c`
   and weights `b` integrates `τ ^ q` over `[0, 1]` exactly;
 * `C(η)`: `∑ j, A i j * c j ^ q = c i ^ (q + 1) / (q + 1)` for every stage `i` and `q < η`, so
   the quadrature rule with nodes `c` and weights `A i` integrates `τ ^ q` over `[0, c i]`
-  exactly.
+  exactly;
+* `D(ζ)`: `∑ i, b i * c i ^ q * A i j = b j * (1 - c j ^ (q + 1)) / (q + 1)` for every
+  column `j` and `q < ζ`. The right-hand side is `b j * ∫ x in c j..1, x ^ q`.
 
 `B(1)` is the consistency condition `∑ i, b i = 1`, and `C(1)` is the row-sum condition
 `c i = ∑ j, A i j`. With distinct nodes, `B(s)` determines the weights and `C(s)` determines the
@@ -29,6 +31,7 @@ matrix of an `s`-stage tableau, by the invertibility of the Vandermonde matrix o
 
 * `TauCeti.ButcherTableau.SimplifyingB`: the condition `B(p)`.
 * `TauCeti.ButcherTableau.SimplifyingC`: the condition `C(η)`.
+* `TauCeti.ButcherTableau.SimplifyingD`: the condition `D(ζ)`.
 
 ## Main results
 
@@ -69,6 +72,12 @@ weights `A i` is exact on polynomials of degree `< η` over `[0, c i]`. -/
 def SimplifyingC (η : ℕ) : Prop :=
   ∀ q < η, ∀ i, ∑ j, T.A i j * T.c j ^ q = T.c i ^ (q + 1) / (q + 1)
 
+/-- Butcher's simplifying assumption **`D(ζ)`** requires
+`∑ i, b i * c i ^ q * A i j = b j * (1 - c j ^ (q + 1)) / (q + 1)` for every column `j` and
+every `q < ζ`. The weighted column sum thus equals `b j * ∫ x in c j..1, x ^ q`. -/
+def SimplifyingD (ζ : ℕ) : Prop :=
+  ∀ q < ζ, ∀ j, ∑ i, T.b i * T.c i ^ q * T.A i j = T.b j * (1 - T.c j ^ (q + 1)) / (q + 1)
+
 variable {T}
 
 theorem simplifyingB_iff {p : ℕ} :
@@ -79,6 +88,11 @@ theorem simplifyingC_iff {η : ℕ} :
     T.SimplifyingC η ↔ ∀ q < η, ∀ i, ∑ j, T.A i j * T.c j ^ q = T.c i ^ (q + 1) / (q + 1) :=
   Iff.rfl
 
+theorem simplifyingD_iff {ζ : ℕ} :
+    T.SimplifyingD ζ ↔
+      ∀ q < ζ, ∀ j, ∑ i, T.b i * T.c i ^ q * T.A i j = T.b j * (1 - T.c j ^ (q + 1)) / (q + 1) :=
+  Iff.rfl
+
 theorem SimplifyingB.mono {p p' : ℕ} (hB : T.SimplifyingB p) (hp : p' ≤ p) :
     T.SimplifyingB p' :=
   fun q hq ↦ hB q (hq.trans_le hp)
@@ -86,6 +100,10 @@ theorem SimplifyingB.mono {p p' : ℕ} (hB : T.SimplifyingB p) (hp : p' ≤ p) :
 theorem SimplifyingC.mono {η η' : ℕ} (hC : T.SimplifyingC η) (hη : η' ≤ η) :
     T.SimplifyingC η' :=
   fun q hq ↦ hC q (hq.trans_le hη)
+
+theorem SimplifyingD.mono {ζ ζ' : ℕ} (hD : T.SimplifyingD ζ) (hζ : ζ' ≤ ζ) :
+    T.SimplifyingD ζ' :=
+  fun q hq ↦ hD q (hq.trans_le hζ)
 
 variable (T) in
 @[simp]
@@ -95,6 +113,10 @@ variable (T) in
 @[simp]
 theorem simplifyingC_zero : T.SimplifyingC 0 := fun _ hq ↦ absurd hq (Nat.not_lt_zero _)
 
+variable (T) in
+@[simp]
+theorem simplifyingD_zero : T.SimplifyingD 0 := fun _ hq ↦ absurd hq (Nat.not_lt_zero _)
+
 /-- `B(1)` is the consistency condition `∑ i, b i = 1`. -/
 theorem simplifyingB_one_iff : T.SimplifyingB 1 ↔ ∑ i, T.b i = 1 := by
   simp [simplifyingB_iff]
@@ -102,6 +124,11 @@ theorem simplifyingB_one_iff : T.SimplifyingB 1 ↔ ∑ i, T.b i = 1 := by
 /-- `C(1)` is the row-sum condition `c i = ∑ j, A i j`. -/
 theorem simplifyingC_one_iff : T.SimplifyingC 1 ↔ ∀ i, T.c i = ∑ j, T.A i j := by
   simp [simplifyingC_iff, eq_comm]
+
+/-- `D(1)` is the column condition `∑ i, b i * A i j = b j * (1 - c j)` for every `j`. -/
+theorem simplifyingD_one_iff :
+    T.SimplifyingD 1 ↔ ∀ j, ∑ i, T.b i * T.A i j = T.b j * (1 - T.c j) := by
+  simp [simplifyingD_iff]
 
 /-- With distinct nodes, `B(s)` determines the weights of an `s`-stage tableau: two tableaux with
 the same injective nodes which both satisfy `B(s)` have the same weights. -/

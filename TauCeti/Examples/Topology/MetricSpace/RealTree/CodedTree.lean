@@ -188,9 +188,9 @@ example :
     refine mem_uIcc_of_le ?_ ?_ <;> rw [← Subtype.coe_le_coe] <;> norm_num
   have hgr : twoTents half = 0 := by norm_num [twoTents_apply, walk_apply]
   have hmr : twoTents half = codingMin twoTents quarter (σ quarter) :=
-    le_antisymm ((le_codingMin_iff _).2 fun s _ ↦ by
+    ((isMinOn_iff.2 fun s _ ↦ by
       rw [hgr, twoTents_apply]
-      exact abs_nonneg _) (codingMin_le _ hr)
+      exact abs_nonneg _).codingMin_eq hr).symm
   have hroot : CodedTree.proj twoTents half = CodedTree.root twoTents := by
     rw [CodedTree.root_def, CodedTree.proj_eq_proj_iff, codingDist_twoTents]
     norm_num [walk_apply]
