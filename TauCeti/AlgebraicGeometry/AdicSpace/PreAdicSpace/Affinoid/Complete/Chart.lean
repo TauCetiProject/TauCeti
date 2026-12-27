@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicGeometry.AdicSpace.PreAdicSpace.ChartLocally
 public import TauCeti.RingTheory.Huber.LocalizationTopology.BaseChange
 public import TauCeti.RingTheory.Huber.TopologicallyFiniteType.Pair.Basic
 
+import TauCeti.AlgebraicGeometry.AdicSpace.PreAdicSpace.Affinoid.Complete.Basic
 import TauCeti.AlgebraicGeometry.AdicSpace.Spa.Localization.UniversalProperty.Pair
 import TauCeti.RingTheory.Huber.LocalizationTopology.FiniteType
 
@@ -37,7 +38,8 @@ target of any chart-local morphism of adic spaces with a complete Hausdorff affi
 * `TauCeti.AdicSpace.exists_openImmersion_over_rationalLocalization_of_chartLocally` and
   `TauCeti.AdicSpace.chartLocally_comp`: when `Q` is stable under composition, holds for rational
   localisations and cancels on the right, chart-locally `Q` morphisms of adic spaces admit charts
-  over rational localisations of any target chart and are stable under composition.
+  over rational localisations of any target chart and are stable under composition. Under the same
+  conditions, `TauCeti.AdicSpace.chartLocally_of_comp`: if `f ≫ g` is chart-locally `Q`, so is `f`.
 
 ## References
 
@@ -424,6 +426,35 @@ theorem chartLocally_comp {X Y Z : AdicSpace.{u}} {f : X ⟶ Y} {g : Y ⟶ Z}
     hQcomp (hQcomp hψ (hQloc CY TB sB hTB)) hβ, c₀, hc₀, by
       rw [ObjectProperty.FullSubcategory.comp_hom]
       exact CZ.pairComap_comp_rationalLocalization_sq CY hTB CX ψ β hsq_g hsq_f⟩
+
+/-- **Right-cancellation of chart-local morphisms of adic spaces**: if `Q` is stable under
+composition, satisfied by the canonical maps to rational localisations of complete affinoid charts,
+and cancels on the right into complete Hausdorff Huber pairs, then `f : X ⟶ Y` is chart-locally `Q`
+as soon as a composite `f ≫ g` is. Nothing is assumed on `g : Y ⟶ Z`. -/
+theorem chartLocally_of_comp {X Y Z : AdicSpace.{u}} {f : X ⟶ Y} {g : Y ⟶ Z}
+    (hfg : chartLocally Q (f ≫ g).hom) : chartLocally Q f.hom := by
+  refine chartLocally_of_forall_openImmersion_sq fun x ↦ ?_
+  obtain ⟨CZ, CX, χ, hχ, c₀, hc₀, hsq_fg⟩ :=
+    exists_complete_openImmersion_chart_of_chartLocally Q (fun _ h ↦ hQc h) hfg x
+  have hfxO : f.hom.base x ∈ (⟨g.hom.base ⁻¹' Set.range CZ.hom.base,
+      CZ.hom.isOpenEmbedding.isOpen_range.preimage
+        g.hom.base.hom.continuous_toFun⟩ : Opens Y.obj) :=
+    ⟨(CZ.pairComap CX χ).base c₀,
+      CZ.pairComap_comp_hom_base_comp CX χ (f := f.hom) (g := g.hom) hsq_fg hc₀⟩
+  obtain ⟨W, hW, hfxW, hWO⟩ :=
+    Opens.isBasis_iff_nbhd.mp (isBasis_affinoidOpens Y.property.isLocallyAffinoid) hfxO
+  obtain ⟨B, _, _, _, _, _, _, _, T, P', hP', hsheafB, ⟨eW⟩⟩ :=
+    Y.property.isSheafy.exists_complete_isSheaf_of_mem_affinoidOpens hW
+  let CY := ofRestrictIso T P' hP' hsheafB eW
+  obtain ⟨ψ, hsq_g, -⟩ := CZ.existsUnique_pairHom_of_range_subset CY g.hom <| by
+    rintro _ ⟨b, rfl⟩
+    rw [PreAdicSpace.comp_base_apply, ofRestrictIso_hom_base_apply T P' hP' hsheafB eW b]
+    exact hWO (eW.inv.base b).property
+  obtain ⟨TC, sC, hTC, φ, c₁, hc₁, hsq_f, hφψ⟩ := exists_rationalLocalization_lift_sq (f := f.hom)
+    (g := g.hom) CZ CY CX ψ χ (ofRestrictIso_hom_base T P' hP' hsheafB eW hfxW) hc₀ hsq_g hsq_fg
+  exact ⟨CY, CX.rationalLocalization TC sC hTC, φ,
+    hQc (hφψ ▸ hQcomp hχ (hQloc CX TC sC hTC)),
+    c₁, hc₁, hsq_f⟩
 
 end OpenImmersionCharts
 

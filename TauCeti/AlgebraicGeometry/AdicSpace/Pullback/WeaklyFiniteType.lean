@@ -112,6 +112,8 @@ morphism induced by the affinoid pullback square lies over `x` and `y`. The lift
   `TauCeti.AdicSpace.IsLocallyNoetherian.of_isPullback_of_locallyOfWeaklyFiniteType`,
   `TauCeti.AdicSpace.IsLocallyHuberStandard.of_isPullback_of_locallyOfWeaklyFiniteType`: permanence
   of local sheafiness and finiteness properties on fibre products.
+* `TauCeti.AdicSpace.surjective_hom_base_of_isPullback`: base change along adic morphisms preserves
+  surjectivity on points of morphisms locally of weakly finite type.
 * `TauCeti.AdicSpace.exists_pullback_point`: every pair of points of `X` and `Y` with a common image
   in `S` lifts to a point of the fibre product.
 
@@ -1188,6 +1190,17 @@ theorem exists_pullback_point {p : Z ⟶ X} {q : Z ⟶ Y} {f : X ⟶ S} {g : Y �
   · rw [← comp_hom_base_apply, hs.lift_fst, comp_hom_base_apply, hz₀x]
   · rw [← comp_hom_base_apply, hs.lift_snd, comp_hom_base_apply, hz₀y]
 
+
+/-- **Surjectivity is stable under adic base change**: in a pullback square `IsPullback p q f g` in
+`AdicSpace` with `f : X ⟶ S` locally of weakly finite type and surjective on points, `g : Y ⟶ S`
+adic and `Y` locally stably sheafy, the base change `q : Z ⟶ Y` is surjective on points. -/
+theorem surjective_hom_base_of_isPullback {p : Z ⟶ X} {q : Z ⟶ Y} {f : X ⟶ S} {g : Y ⟶ S}
+    (hs : IsPullback p q f g) (hf : LocallyOfWeaklyFiniteType f) (hg : IsAdic g)
+    (hY : Y.IsLocallyStablySheafy) (hsurj : Function.Surjective f.hom.base) :
+    Function.Surjective q.hom.base := fun y ↦
+  have ⟨x, hx⟩ := hsurj (g.hom.base y)
+  have ⟨z, _, hz⟩ := exists_pullback_point hs hf hg hY x y hx
+  ⟨z, hz⟩
 
 end Points
 
