@@ -353,7 +353,8 @@ private theorem exponentSumKer_eq_ker_pow_two (hn3 : 3 < n) {g : ℕ} (hg : 2 �
     have hmem₁ : χ (freeProPGen 2 n 3) ^ 2 ∈ unitsPrincipal 2 (g + 1) := by
       simpa using pow_pow_mem_unitsPrincipal (by omega) ((hmem g).2 le_rfl) 1
     have hnmem : χ (freeProPGen 2 n 3) ^ 2 ∉ unitsPrincipal 2 (g + 1 + 1) := by
-      simpa using pow_pow_notMem_unitsPrincipal (by omega) (fun _ ↦ hg) ((hmem g).2 le_rfl)
+      simpa using pow_pow_notMem_unitsPrincipal
+        (fun _ ↦ unitsPrincipal_antitone 2 hg ((hmem g).2 le_rfl))
         (fun h ↦ by have := (hmem _).1 h; omega) 1
     exact not_isOfFinOrder_of_mem_unitsPrincipal (by omega) (fun _ ↦ by omega) hmem₁
       fun h ↦ hnmem (h ▸ one_mem _)

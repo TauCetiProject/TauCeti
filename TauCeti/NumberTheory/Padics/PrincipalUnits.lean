@@ -391,13 +391,30 @@ theorem pow_pow_mem_unitsPrincipal {f : ℕ} (hf : 0 < f) {u : ℤ_[p]ˣ}
   rw [Units.val_pow_eq_pow_val, sub_eq_iff_eq_add'.mp hx, hy, add_sub_cancel_left]
   exact Dvd.intro (x + y) (by rw [pow_add]; ring)
 
-/-- For `u` of exact level `f`, that is `u ≡ 1 mod p^f` but `u ≢ 1 mod p^(f+1)`, the power
-`u ^ (p ^ k)` is not `≡ 1 mod p^(f+k+1)`, provided `f ≥ 1`, and `f ≥ 2` when `p = 2`; together
-with `pow_pow_mem_unitsPrincipal`, it has exact level `f + k`. This is where the level
-restriction enters: `(1 + p^f x)^(p^k) = 1 + p^(f+k) (x + p y)` needs `p^(f+2) ∣ p^(fp)`. -/
-theorem pow_pow_notMem_unitsPrincipal {f : ℕ} (hf : 0 < f) (hf₂ : p = 2 → 2 ≤ f) {u : ℤ_[p]ˣ}
-    (hu : u ∈ unitsPrincipal p f) (hu' : u ∉ unitsPrincipal p (f + 1)) (k : ℕ) :
+/-- If `u ≢ 1 mod p^(f+1)`, then `u ^ (p ^ k) ≢ 1 mod p^(f+k+1)`, provided `u ≡ 1 mod 4` when
+`p = 2`. If moreover `f ≥ 1` and `u ≡ 1 mod p^f`, so that `u` has exact level `f`, then
+`u ^ (p ^ k)` has exact level `f + k`, by `pow_pow_mem_unitsPrincipal`.
+
+It is enough to treat the exact level `f` of `u`. For `f = 0` the claim holds because
+`u ^ (p ^ k) ≡ u mod p`. For `f ≥ 1` this is where the restriction at `p = 2` enters:
+`(1 + p^f x)^(p^k) = 1 + p^(f+k) (x + p y)` needs `p^(f+2) ∣ p^(fp)`. -/
+theorem pow_pow_notMem_unitsPrincipal {f : ℕ} {u : ℤ_[p]ˣ} (hu₂ : p = 2 → u ∈ unitsPrincipal p 2)
+    (hu' : u ∉ unitsPrincipal p (f + 1)) (k : ℕ) :
     u ^ p ^ k ∉ unitsPrincipal p (f + k + 1) := by
+  -- replace `f` by the exact level of `u`
+  obtain ⟨g, hu, hg'⟩ := exists_mem_unitsPrincipal_and_notMem_succ
+    fun h : u = 1 ↦ hu' (h ▸ one_mem _)
+  have hgf : g ≤ f := not_lt.mp fun h ↦ hu' (unitsPrincipal_antitone p h hu)
+  have hf₂ : p = 2 → 2 ≤ g := fun h ↦ not_lt.mp fun hlt ↦
+    hg' (unitsPrincipal_antitone p (by omega) (hu₂ h))
+  refine fun h ↦ absurd (unitsPrincipal_antitone p (by omega : g + k + 1 ≤ f + k + 1) h) ?_
+  clear h hgf hu' hu₂ f
+  rename' g => f, hg' => hu'
+  rcases Nat.eq_zero_or_pos f with rfl | hf
+  · -- modulo `p`, the `p ^ k`-th power map is the identity
+    refine fun h ↦ hu' (mem_unitsPrincipal_one_iff_toZMod.mpr ?_)
+    simpa using mem_unitsPrincipal_one_iff_toZMod.mp
+      (unitsPrincipal_antitone p (show 1 ≤ 0 + k + 1 by omega) h)
   rw [mem_unitsPrincipal_iff] at hu hu' ⊢
   obtain ⟨x, hx⟩ := hu
   have hfp : f + 2 ≤ f * p := by
@@ -442,7 +459,7 @@ theorem exists_zpow_inv_mul_mem_unitsPrincipal {f : ℕ} (hf : 0 < f) (hf₂ : p
     refine orderOf_eq_prime_pow ?_ ?_
     · rw [← QuotientGroup.mk_pow, QuotientGroup.eq_one_iff, Subgroup.mem_subgroupOf,
         Subgroup.coe_pow]
-      exact pow_pow_notMem_unitsPrincipal hf hf₂ hu hu' k
+      exact pow_pow_notMem_unitsPrincipal (fun h ↦ unitsPrincipal_antitone p (hf₂ h) hu) hu' k
     · rw [← QuotientGroup.mk_pow, QuotientGroup.eq_one_iff, Subgroup.mem_subgroupOf,
         Subgroup.coe_pow]
       exact pow_pow_mem_unitsPrincipal hf hu (k + 1)
@@ -545,7 +562,8 @@ theorem map_powMonoidHom_unitsPrincipal {f : ℕ} (hf : 0 < f) (hf₂ : p = 2 �
     MonoidHom.map_zpowers, powMonoidHom_apply]
   exact topologicalClosure_zpowers_eq_unitsPrincipal (by omega) (fun _ ↦ by omega)
     (by simpa only [pow_one] using pow_pow_mem_unitsPrincipal hf hu 1)
-    (by simpa only [pow_one] using pow_pow_notMem_unitsPrincipal hf hf₂ hu hu' 1)
+    (by simpa only [pow_one] using
+      pow_pow_notMem_unitsPrincipal (fun h ↦ unitsPrincipal_antitone p (hf₂ h) hu) hu' 1)
 
 /-- `(U^(f))^(pⁿ) = U^(f+n)`: the `pⁿ`-th powers of the principal units of level `f` are exactly
 the principal units of level `f + n`, for `f ≥ 1`, and `f ≥ 2` when `p = 2`. -/
