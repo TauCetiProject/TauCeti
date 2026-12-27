@@ -18,17 +18,19 @@ homogeneous state `u ∈ V_d` and any `v`, Zhu's products satisfy
 modulo `O(V)`. Hence the commutator of two classes in Zhu's algebra `A(V) = V / O(V)` is the
 class of the residue product `Res_z ((1 + z)^{wt u - 1} Y(u,z) v)`.
 
-The proof follows Zhu and Dong–Li–Mason. Modulo `O(V)` the translation operator acts on a state
-of weight `w` as `-w`, since `(L(-1) + L(0)) x ∈ O(V)`; so the divided power
-`x₍₋ₛ₋₁₎|0⟩ = T^{(s)} x` is congruent to `(-w choose s) x`. Feeding this into skew symmetry
-`v₍ₙ₎ u = ∑ₛ (-1)^{n+s+1} T^{(s)} (u₍ₙ₊ₛ₎ v)` expresses `v * u` through the modes of `u` on `v`,
-and the Chu–Vandermonde identity collapses the coefficients to `(d - 1 choose j)`. Weights may
-be negative; lower truncation keeps every sum finite.
+The proof follows Zhu and Dong–Li–Mason. The input
+`TauCeti.VertexOperatorAlgebraAxioms.ncoeff_field_apply_vacuum_sub_mem_zhuCircleSpan` from
+`TauCeti.Algebra.Vertex.Zhu.Products` says that modulo `O(V)` the divided power
+`x₍₋ₛ₋₁₎|0⟩ = T^{(s)} x` is congruent to `(-w choose s) x` for a state of weight `w`. Feeding this
+into skew symmetry `v₍ₙ₎ u = ∑ₛ (-1)^{n+s+1} T^{(s)} (u₍ₙ₊ₛ₎ v)` expresses `v * u` through the
+modes of `u` on `v`, and the Chu–Vandermonde identity collapses the coefficients to
+`(d - 1 choose j)`. Weights may be negative; lower truncation keeps every sum finite.
 
 ## Main results
 
-* `TauCeti.VertexOperatorAlgebraAxioms.ncoeff_field_apply_vacuum_sub_mem_zhuCircleSpan`:
-  `x₍₋ₛ₋₁₎|0⟩ - (-w choose s) x ∈ O(V)` for `x ∈ V_w`.
+* `TauCeti.VertexOperatorAlgebraAxioms.ncoeff_field_apply_sub_sum_mem_zhuCircleSpan`: skew
+  symmetry modulo `O(V)`,
+  `v₍ₙ₎ u ≡ ∑_{s < M} (-1)^{n+s+1} (n + s + 1 - d - e choose s) u₍ₙ₊ₛ₎ v`.
 * `TauCeti.VertexOperatorAlgebraAxioms.zhuStar_sub_zhuStar_sub_zhuResidueProduct_mem_zhuCircleSpan`:
   `u * v - v * u - Res_z ((1 + z)^{wt u - 1} Y(u,z) v) ∈ O(V)`.
 * `TauCeti.VertexOperatorAlgebraAxioms.ZhuAlgebra.mk_mul_mk_sub_mk_mul_mk`: the commutator
