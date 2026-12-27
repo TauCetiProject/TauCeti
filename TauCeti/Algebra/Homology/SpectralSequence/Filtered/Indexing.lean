@@ -182,15 +182,13 @@ noncomputable def decreasingFiltrationSpectralSequenceFirstPageXIso (p q : ℤ) 
       (by dsimp; lia) (p + q) (by dsimp; lia) ≪≫
     (HomologicalComplex.homologyFunctor C _ (p + q)).mapIso (decreasingFiltrationGradedIso F hF p)
 
-/-- If the graded piece `F p ⧸ F (p + 1)` vanishes in total degree `p + q`, then the entry at
+/-- If the cohomology of `F p ⧸ F (p + 1)` vanishes in degree `p + q`, then the entry at
 `(p, q)` vanishes on the first page and every later page. -/
 lemma isZero_decreasingFiltrationSpectralSequence_page_X {r p q : ℤ} (hr : 1 ≤ r)
-    (h : IsZero ((cokernel (Subobject.ofLE (F (p + 1)) (F p) (hF (by lia)))).X (p + q))) :
+    (h : IsZero ((cokernel (Subobject.ofLE (F (p + 1)) (F p) (hF (by lia)))).homology (p + q))) :
     IsZero (((decreasingFiltrationSpectralSequence F hF).page r).X (p, q)) := by
   refine (decreasingFiltrationSpectralSequence F hF).isZero_page_X_of_le le_rfl ?_ r hr
-  refine IsZero.of_iso ?_ (decreasingFiltrationSpectralSequenceFirstPageXIso F hF p q)
-  apply HomologicalComplex.ExactAt.isZero_homology
-  exact HomologicalComplex.ExactAt.of_isZero h
+  exact h.of_iso (decreasingFiltrationSpectralSequenceFirstPageXIso F hF p q)
 
 /-- `CochainComplex.decreasingFiltrationSpectralSequenceFirstPageXIso` is the identification
 `CochainComplex.decreasingFiltrationSpectralSequencePageXIso` with page `2` of the spectral sequence
