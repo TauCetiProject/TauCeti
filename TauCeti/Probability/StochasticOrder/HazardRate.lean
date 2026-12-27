@@ -44,9 +44,8 @@ among probability laws. It is not transitive through the zero measure: `δ_1 ≤
 * Transitivity of the hazard rate, reversed hazard rate and
   mean residual life orders through a middle law with positive survival (respectively
   distribution) function.
-* `TauCeti.LikelihoodRatioLE.trans_of_ne_zero`: `μ ≤lr ν` and `ν ≤lr ρ` imply `μ ≤lr ρ` for
-  finite `ν ≠ 0`.
-* `TauCeti.LikelihoodRatioLE.trans`: transitivity through a probability law `ν`.
+* `TauCeti.LikelihoodRatioLE.trans`: `μ ≤lr ν` and `ν ≤lr ρ` imply `μ ≤lr ρ` for
+  finite `ν ≠ 0`, in particular for any probability law `ν`.
 
 ## Implementation notes
 
@@ -203,8 +202,8 @@ private theorem LikelihoodRatioLE.eq_zero_of_measureReal_eq_zero [IsFiniteMeasur
     have := likelihoodRatioLE_def.1 h₁ _ t hT ht fun x hx y hy ↦ mem_iInter₂.1 hx y hy
     rw [hνt, mul_zero] at this
     nlinarith [measureReal_nonneg (μ := ν) (s := ⋂ y ∈ t, Iic y)]
-  have hνs : ν.real s = 0 := le_antisymm (hνT ▸ measureReal_mono fun x hx ↦
-    mem_iInter₂.2 fun y hy ↦ hst x hx y hy) measureReal_nonneg
+  have hνs : ν.real s = 0 := measureReal_mono_null
+    (fun x hx ↦ mem_iInter₂.2 fun y hy ↦ hst x hx y hy) hνT
   have hνS : ν.real (⋂ x ∈ s, Ici x) = 0 := by
     have := likelihoodRatioLE_def.1 h₂ s _ hs hS fun x hx y hy ↦ mem_iInter₂.1 hy x hx
     rw [hνs, zero_mul] at this
@@ -217,15 +216,14 @@ private theorem LikelihoodRatioLE.eq_zero_of_measureReal_eq_zero [IsFiniteMeasur
       obtain ⟨x, hx, hzx⟩ := hz
       exact Or.inl (mem_iInter₂.2 fun y hy ↦ hzx.le.trans (hst x hx y hy))
   refine Measure.measure_univ_eq_zero.1 ((measureReal_eq_zero_iff).1 ?_)
-  refine le_antisymm ?_ measureReal_nonneg
   rw [← hcover]
-  exact (measureReal_union_le _ _).trans (by rw [hνT, hνS, add_zero])
+  exact measureReal_union_null hνT hνS
 
 /-- **Transitivity of the likelihood ratio order** through a finite nonzero middle measure `ν`.
 Neither condition on `ν` can be dropped: `δ_1 ≤lr 0 ≤lr δ_0`, but not `δ_1 ≤lr δ_0`, and the same
 holds with `∞ • δ_0`, all of whose real-valued masses vanish, in place of `0`. -/
-theorem LikelihoodRatioLE.trans_of_ne_zero [IsFiniteMeasure ν] (h₁ : LikelihoodRatioLE μ ν)
-    (h₂ : LikelihoodRatioLE ν ρ) (hν : ν ≠ 0) : LikelihoodRatioLE μ ρ := by
+theorem LikelihoodRatioLE.trans [IsFiniteMeasure ν] [NeZero ν]
+    (h₁ : LikelihoodRatioLE μ ν) (h₂ : LikelihoodRatioLE ν ρ) : LikelihoodRatioLE μ ρ := by
   rw [likelihoodRatioLE_def]
   intro s t hs ht hst
   have e₁ := likelihoodRatioLE_def.1 h₁ s t hs ht hst
@@ -239,7 +237,7 @@ theorem LikelihoodRatioLE.trans_of_ne_zero [IsFiniteMeasure ν] (h₁ : Likeliho
   rcases hνs.eq_or_lt with hνs0 | hνs0 <;> rcases hνt.eq_or_lt with hνt0 | hνt0
   · -- `ν(s) = ν(t) = 0`: then `μ(t) = 0` or `ρ(s) = 0`, as `ν ≠ 0`.
     by_contra hlt
-    exact hν (h₁.eq_zero_of_measureReal_eq_zero h₂ hs ht hst hνt0.symm
+    exact NeZero.ne ν (h₁.eq_zero_of_measureReal_eq_zero h₂ hs ht hst hνt0.symm
       (by nlinarith) (by nlinarith))
   · -- `ν(s) = 0 < ν(t)`: then `ρ(s) = 0` by `ν ≤lr ρ`.
     have : ρ.real s = 0 := by nlinarith
@@ -251,13 +249,6 @@ theorem LikelihoodRatioLE.trans_of_ne_zero [IsFiniteMeasure ν] (h₁ : Likeliho
     positivity
   · refine le_of_mul_le_mul_left ?_ (mul_pos hνs0 hνt0)
     nlinarith [mul_le_mul e₁ e₂ (mul_nonneg hνt hρs) (mul_nonneg hμs hνt)]
-
-/-- **Transitivity of the likelihood ratio order** through a probability law: `μ ≤lr ν` and
-`ν ≤lr ρ` imply `μ ≤lr ρ`. In particular the order is transitive among probability laws, for
-instance among laws with densities positive on a common interval. -/
-theorem LikelihoodRatioLE.trans [IsProbabilityMeasure ν] (h₁ : LikelihoodRatioLE μ ν)
-    (h₂ : LikelihoodRatioLE ν ρ) : LikelihoodRatioLE μ ρ :=
-  h₁.trans_of_ne_zero h₂ (IsProbabilityMeasure.ne_zero ν)
 
 /-! ### Implications -/
 
