@@ -537,6 +537,15 @@ theorem exists_isPoleBound [Finite ι] (q : ι → LaurentSeries R) : ∃ N, IsP
   exact ⟨N, isPoleBound_iff.2 fun i j hj ↦
     HahnSeries.coeff_eq_zero_of_lt_order (by have := hN i; omega)⟩
 
+/-- The tuple with the monomial `r X ^ m` in the component `i` and zero elsewhere has its poles
+bounded by every `N` with `-N ≤ m`. -/
+theorem isPoleBound_single [DecidableEq ι] (i : ι) {m : ℤ} (r : R) {N : ℕ} (h : -(N : ℤ) ≤ m) :
+    IsPoleBound (Pi.single i (HahnSeries.single m r)) N :=
+  isPoleBound_iff.2 fun i' j hj ↦ by
+    obtain rfl | hi := eq_or_ne i' i
+    · rw [Pi.single_eq_same, HahnSeries.coeff_single_of_ne (by omega)]
+    · rw [Pi.single_eq_of_ne hi, HahnSeries.coeff_zero]
+
 /-- Applying a zero-preserving map to the coefficients preserves pole bounds. -/
 theorem IsPoleBound.map {S F : Type*} [Zero S] [FunLike F R S] [ZeroHomClass F R S]
     {q : ι → LaurentSeries R} {N : ℕ} (hN : IsPoleBound q N) (f : F) :

@@ -6,13 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Lie.Current.Derivation
+public import TauCeti.RingTheory.LaurentSeries.CoordinateAlgebra.FirstOrder
 public import TauCeti.RingTheory.Poisson.LaurentCoordinateAlgebra
 public import TauCeti.RingTheory.Poisson.LiePoisson
-public import Mathlib.Algebra.DualNumber
-import TauCeti.Algebra.DualNumber.Map
 import TauCeti.Algebra.Lie.Current.ContinuousCohomology
 import TauCeti.LinearAlgebra.Dual.Basis
-import TauCeti.RingTheory.Derivation.TrivSqZeroExt
 
 /-!
 # The affine Poisson bracket on formal connections
@@ -369,15 +367,10 @@ theorem continuous_evalConnection [TopologicalSpace k] (A : currentAlgebra k L) 
 /-- Evaluation at the first-order deformation `d + (A + ε B) dt` of the connection `d + A dt`, with
 values in the dual numbers: the character with `q_(i,j) ↦ κ(A_j, b i) + ε κ(B_j, b i)`. -/
 def evalFirstOrder (A B : currentAlgebra k L) : LaurentCoordinateAlgebra ι k →ₐ[k] DualNumber k :=
-  eval (fun i ↦ (connectionCoordinates b κ A i).map (inlHom k k) +
-      (connectionCoordinates b κ B i).map (inrHom k k)) <| by
-    obtain ⟨M, hM⟩ := exists_mem_orderSubmodule_neg A
-    obtain ⟨N, hN⟩ := exists_mem_orderSubmodule_neg B
-    have hA := ((isPoleBound_connectionCoordinates b κ hM).mono (le_max_left M N)).map (inlHom k k)
-    have hB := ((isPoleBound_connectionCoordinates b κ hN).mono (le_max_right M N)).map (inrHom k k)
-    exact ⟨max M N, isPoleBound_iff.2 fun i j hj ↦ by
-      rw [HahnSeries.coeff_add, isPoleBound_iff.1 hA i j hj, isPoleBound_iff.1 hB i j hj,
-        add_zero]⟩
+  LaurentCoordinateAlgebra.evalFirstOrder (connectionCoordinates b κ A)
+    (connectionCoordinates b κ B)
+    ((exists_mem_orderSubmodule_neg A).imp fun _ ↦ isPoleBound_connectionCoordinates b κ)
+    ((exists_mem_orderSubmodule_neg B).imp fun _ ↦ isPoleBound_connectionCoordinates b κ)
 
 @[simp]
 theorem evalFirstOrder_coord (A B : currentAlgebra k L) (i : ι) (j : ℤ) :
@@ -390,16 +383,12 @@ connection `d + A dt`. -/
 @[simp]
 theorem fst_evalFirstOrder (A B : currentAlgebra k L) (f : LaurentCoordinateAlgebra ι k) :
     (evalFirstOrder b κ A B f).fst = evalConnection b κ A f := by
-  rw [← fstHom_apply k k k, evalFirstOrder, ← AlgHom.comp_apply,
-    ← LaurentCoordinateAlgebra.eval_map, evalConnection]
-  congr 2
-  ext i j
-  simp
+  rw [evalFirstOrder, LaurentCoordinateAlgebra.fst_evalFirstOrder, evalConnection]
 
 /-- Evaluation at a first-order deformation is continuous, for any topology on the dual numbers. -/
 theorem continuous_evalFirstOrder [TopologicalSpace (DualNumber k)]
     (A B : currentAlgebra k L) : Continuous (evalFirstOrder b κ A B) :=
-  continuous_eval _
+  LaurentCoordinateAlgebra.continuous_evalFirstOrder ..
 
 variable {κ} in
 /-- **Connections are the continuous characters.** If `κ` identifies `L` with its dual, then
@@ -491,35 +480,11 @@ theorem evalFirstOrder_vectorFieldDerivation_add_lie (A x : currentAlgebra k L)
     evalFirstOrder b κ A (vectorFieldDerivation k L 1 x + ⁅A, x⁆) f =
       inl (evalConnection b κ A f) +
         inr (evalConnection b κ A (affinePoisson b hκ hκs (hamiltonian b x) f)) := by
-  let _ : TopologicalSpace k := ⊥
-  have : DiscreteTopology k := ⟨rfl⟩
-  let _ : TopologicalSpace (DualNumber k) := ⊥
-  have : DiscreteTopology (DualNumber k) := ⟨rfl⟩
-  have hx (i : ι) (j : ℤ) :
-      evalConnection b κ A (affinePoisson b hκ hκs (hamiltonian b x) (coord i j)) =
-        κ (coeff k L j (vectorFieldDerivation k L 1 x + ⁅A, x⁆)) (b i) := by
-    rw [← hamiltonian_single_tmul b, evalConnection_affinePoisson_hamiltonian_hamiltonian,
-      residueProductPairing_single_tmul_right, one_mul, sub_sub_cancel]
-  -- Both sides are continuous characters, so it suffices to compare them on the coordinates.
-  let ψ : LaurentCoordinateAlgebra ι k →ₐ[k] DualNumber k :=
-    (evalConnection b κ A).dualNumberMap.comp <|
-      (affinePoisson b hκ hκs (hamiltonian b x)).liftTrivSqZeroExt (AlgHom.id k _)
-        (fun _ _ ↦ by rw [AlgHom.id_apply]) fun _ _ ↦ by rw [AlgHom.id_apply, op_smul_eq_smul]
-  have hψ_apply (f : LaurentCoordinateAlgebra ι k) : ψ f = inl (evalConnection b κ A f) +
-      inr (evalConnection b κ A (affinePoisson b hκ hκs (hamiltonian b x) f)) := by
-    ext <;> simp [ψ]
-  have hψ : Continuous ψ := by
-    rw [_root_.funext hψ_apply]
-    exact (continuous_of_discreteTopology
-      (f := fun p : k × k ↦ (inl p.1 + inr p.2 : DualNumber k))).comp
-        ((continuous_evalConnection b κ A).prodMk ((continuous_evalConnection b κ A).comp
-          ((continuous_affinePoisson b hκ hκs).comp (.prodMk_right (hamiltonian b x)))))
-  refine (DFunLike.congr_fun (ContinuousAlgHom.ext_on dense_adjoin_range_coord
-    (f := ⟨evalFirstOrder b κ A _, continuous_evalFirstOrder b κ A _⟩) (g := ⟨ψ, hψ⟩) ?_) f).trans
-    (hψ_apply f)
-  rintro _ ⟨p, rfl⟩
-  simp only [ContinuousAlgHom.coe_mk', evalFirstOrder_coord, ← hx, ← evalConnection_coord b,
-    hψ_apply]
+  refine evalFirstOrder_eq_of_derivation _ _ (affinePoisson b hκ hκs (hamiltonian b x))
+    ((continuous_affinePoisson b hκ hκs).comp (.prodMk_right _)) (fun i j ↦ ?_) f
+  rw [← evalConnection, coeff_connectionCoordinates, ← hamiltonian_single_tmul b,
+    evalConnection_affinePoisson_hamiltonian_hamiltonian, residueProductPairing_single_tmul_right,
+    one_mul, sub_sub_cancel]
 
 end Connection
 
