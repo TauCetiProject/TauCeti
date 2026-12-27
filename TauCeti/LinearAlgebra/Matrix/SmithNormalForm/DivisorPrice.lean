@@ -77,8 +77,9 @@ tensor is the value of `divisorPrice` at its flattening across the cut.
 ## References
 
 * OpenAI, *Adelic comparison for tensors and Hodge filtrations*, December 11, 2026 edition, in the
-  repository [openai/math](https://github.com/openai/math); not peer reviewed. Section A1 states
-  the value of a local price at a matrix through its elementary divisors.
+  repository [openai/math](https://github.com/openai/math); not peer reviewed. The paragraph
+  before Theorem A.1, p. 6, gives the geometric value of a matrix, and the paragraph after it, p. 7,
+  the value of the matrix `diag(1, p ^ m)` at a finite place. That paper uses natural logarithms.
 -/
 
 public section
