@@ -165,14 +165,12 @@ theorem of_mul_map_eq_map_mul_of (g : Γ →* Δ) (hg : Continuous g) (d : Δ)
   let U := V.comap f hf ⊓ V.comap g hg
   obtain ⟨y, hy, he⟩ := exists_mem_span_range_of_proj_eq R Γ x U
   have hy' : of R Δ d * map R f hf y = map R g hg y * of R Δ d := by
-    clear he
-    induction hy using Submodule.span_induction with
-    | mem z hz =>
-      obtain ⟨a, rfl⟩ := hz
-      rw [map_of, map_of, ← map_mul, ← map_mul, h]
-    | zero => simp
-    | add a b _ _ ha hb => rw [map_add, map_add, mul_add, add_mul, ha, hb]
-    | smul r a _ ha => rw [map_smul, map_smul, mul_smul_comm, smul_mul_assoc, ha]
+    refine LinearMap.eqOn_span
+      (f := (LinearMap.mulLeft R (of R Δ d)).comp (map R f hf).toLinearMap)
+      (g := (LinearMap.mulRight R (of R Δ d)).comp (map R g hg).toLinearMap) ?_ hy
+    rintro _ ⟨a, rfl⟩
+    simp only [LinearMap.comp_apply, LinearMap.mulLeft_apply, LinearMap.mulRight_apply,
+      AlgHom.toLinearMap_apply, map_of, ← map_mul, h]
   have hf' : U.toSubgroup ≤ V.toSubgroup.comap f := fun _ ha ↦
     OpenNormalSubgroup.mem_comap.mp ha.1
   have hg' : U.toSubgroup ≤ V.toSubgroup.comap g := fun _ ha ↦

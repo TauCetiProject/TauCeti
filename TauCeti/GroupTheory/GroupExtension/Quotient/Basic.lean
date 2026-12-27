@@ -207,6 +207,14 @@ theorem mk_quotientExtension (σ : N.quotientExtension.Section) (q : G ⧸ N) :
   simpa only [Subgroup.quotientExtension_rightHom, QuotientGroup.mk'_apply] using
     σ.rightHom_section q
 
+/-- The range of a section of a normal quotient is a right transversal. -/
+theorem isComplement_range_quotientExtension (σ : N.quotientExtension.Section) :
+    Subgroup.IsComplement (N : Set G) (Set.range σ) := by
+  have h := Subgroup.isComplement_range_left σ.mk_quotientExtension
+  refine Subgroup.isComplement_iff_existsUnique_mul_inv_mem.mpr fun g ↦ ?_
+  exact (existsUnique_congr fun _ ↦ (inferInstance : N.Normal).mem_comm_iff).mp
+    (Subgroup.isComplement_iff_existsUnique_inv_mul_mem.mp h g)
+
 end GroupExtension.Section
 
 namespace Subgroup

@@ -175,6 +175,13 @@ theorem mapAddMonoidHom_comp (g : S →+ T) (f : R →+ S) :
     mapAddMonoidHom Γ (g.comp f) = (mapAddMonoidHom Γ g).comp (mapAddMonoidHom Γ f) :=
   AddMonoidHom.ext fun x ↦ ext fun U ↦ by simp
 
+/-- Additive coefficient change commutes with pushforward along a continuous group homomorphism. -/
+theorem mapAddMonoidHom_map {Δ : Type*} [Group Δ] [TopologicalSpace Δ] (φ : R →+ S)
+    (f : Γ →* Δ) (hf : Continuous f) (x : completedGroupAlgebra R Γ) :
+    mapAddMonoidHom Δ φ (map R f hf x) = map S f hf (mapAddMonoidHom Γ φ x) :=
+  ext fun V ↦ by rw [proj_mapAddMonoidHom, proj_map, proj_map, proj_mapAddMonoidHom,
+    MonoidAlgebra.map_mapDomain]
+
 /-- Additive coefficient change along an injective additive homomorphism is injective. -/
 theorem mapAddMonoidHom_injective {f : R →+ S} (hf : Function.Injective f) :
     Function.Injective (mapAddMonoidHom Γ f) := fun x y h ↦
@@ -254,9 +261,8 @@ theorem mapRingHom_comp (g : S →+* T) (f : R →+* S) :
 /-- Coefficient change commutes with pushforward along a continuous group homomorphism. -/
 theorem mapRingHom_map {Δ : Type*} [Group Δ] [TopologicalSpace Δ] (φ : R →+* S)
     (f : Γ →* Δ) (hf : Continuous f) (x : completedGroupAlgebra R Γ) :
-    mapRingHom Δ φ (map R f hf x) = map S f hf (mapRingHom Γ φ x) := by
-  exact ext fun V ↦ by rw [proj_mapRingHom, proj_map, proj_map, proj_mapRingHom,
-    MonoidAlgebra.mapRingHom_mapDomain]
+    mapRingHom Δ φ (map R f hf x) = map S f hf (mapRingHom Γ φ x) :=
+  mapAddMonoidHom_map φ.toAddMonoidHom f hf x
 
 /-- Coefficient change along an injective ring homomorphism is injective. -/
 theorem mapRingHom_injective {f : R →+* S} (hf : Function.Injective f) :

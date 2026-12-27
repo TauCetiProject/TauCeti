@@ -85,12 +85,7 @@ variable (hH : IsOpen (H : Set Γ)) [H.FiniteIndex]
 
 include hH in
 private theorem crossedProductHom_bijective : Function.Bijective (crossedProductHom R s hs) := by
-  have hT : Subgroup.IsComplement (H : Set Γ) (Set.range s) := by
-    refine Subgroup.isComplement_iff_existsUnique_mul_inv_mem.mpr fun g ↦ ?_
-    simp only [SetLike.mem_coe, ← div_eq_mul_inv, ← QuotientGroup.eq_iff_div_mem]
-    refine ⟨⟨s g, Set.mem_range_self _⟩, (s.mk_quotientExtension _).symm, ?_⟩
-    rintro ⟨_, q, rfl⟩ hq
-    exact Subtype.ext (congrArg s (hq.trans (s.mk_quotientExtension q)).symm)
+  have hT := s.isComplement_range_quotientExtension
   let e := Equiv.ofInjective s (Function.LeftInverse.injective s.mk_quotientExtension)
   let _ := (map R H.subtype H.continuous_subtype).toRingHom.toModule
   let E := (basis (crossedSystem R s hs)).equiv (basisRightTransversal R hH hT) e
@@ -102,7 +97,7 @@ private theorem crossedProductHom_bijective : Function.Bijective (crossedProduct
   | smul_basis q d =>
     rw [map_smul E, Module.Basis.equiv_apply, basisRightTransversal_apply,
       crossedProductHom, lift_smul_basis, RingHom.toModule_smul]
-    rfl
+    simp only [e, Equiv.ofInjective_apply, AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom]
 
 /-- The completed group algebra is the crossed product by the finite quotient. The map
 includes the subgroup algebra and sends the basis element at `q` to the chosen lift `s q`. -/
@@ -129,15 +124,15 @@ theorem crossedProductEquiv_smul_basis (q : Γ ⧸ H) (x : completedGroupAlgebra
 
 open scoped TensorProduct
 
-/-- Under finite free extension of coefficients, a homogeneous term retains its coset lift
+/-- Under extension of coefficients, a homogeneous term retains its coset lift
 and its subgroup coefficient undergoes the same scalar extension. -/
-theorem baseChangeEquiv_crossedProductEquiv_smul_basis {S : Type*} [CommRing S] [Algebra R S]
-    [Module.Free R S] [Module.Finite R S] (a : S) (q : Γ ⧸ H) (x : completedGroupAlgebra R H) :
-    baseChangeEquiv R S Γ (a ⊗ₜ[R] crossedProductEquiv R s hs hH
+theorem baseChange_crossedProductEquiv_smul_basis {S : Type*} [CommRing S] [Algebra R S]
+    (a : S) (q : Γ ⧸ H) (x : completedGroupAlgebra R H) :
+    baseChange R S Γ (a ⊗ₜ[R] crossedProductEquiv R s hs hH
       (x • basis (crossedSystem R s hs) q)) =
     crossedProductEquiv S s hs hH
-      (baseChangeEquiv R S H (a ⊗ₜ[R] x) • basis (crossedSystem S s hs) q) := by
-  simp only [crossedProductEquiv_smul_basis, baseChangeEquiv_tmul, map_mul, mapRingHom_map,
+      (baseChange R S H (a ⊗ₜ[R] x) • basis (crossedSystem S s hs) q) := by
+  simp only [crossedProductEquiv_smul_basis, baseChange_tmul, map_mul, mapRingHom_map,
     mapRingHom_of, map_smul, smul_mul_assoc]
 
 end TauCeti.completedGroupAlgebra
