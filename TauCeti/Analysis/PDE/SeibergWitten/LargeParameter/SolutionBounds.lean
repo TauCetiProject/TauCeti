@@ -124,7 +124,10 @@ symplectic form), the `Ω`-component integrates to zero over the manifold
 ## Main results
 
 * `TauCeti.SeibergWitten.norm_roughLaplacian_add_smul_add_smul_le_of_diracOperator_eq_zero`:
-  Taubes's vector equation at a point, as a bound on `∇'*∇'χ + (r / 4) (|χ|² - 1) χ + (r / 2) β`.
+  Taubes's vector equation at a point, as a bound on `∇'*∇'χ + (r / 4) (|χ|² - 1) χ + (r / 2) β`,
+  and with a uniform constant for solutions on all of `M`
+  (`TauCeti.SeibergWitten.`
+  `norm_roughLaplacian_add_smul_add_smul_le_mul_norm_of_diracOperator_eq_zero`).
 * `TauCeti.SeibergWitten.norm_sq_le_one_add_div_of_diracOperator_eq_zero`: `|χ|² ≤ 1 + O(r⁻¹)`,
   and so `|χ|² ≤ 2` and `|P χ|² ≤ 2` once `r ≥ C² + 8 C`
   (`TauCeti.SeibergWitten.norm_sq_le_two_of_diracOperator_eq_zero`,
@@ -332,15 +335,17 @@ theorem nonneg_of_two_mul_finrank_mul_add_add_le (x : M) {C : ℝ}
   positivity
 
 omit [IsContMDiffRiemannianBundle I ∞ F V] hcov hP hPadj hPP hPJ hP₁ hP₂ in
-/-- **The vector equation everywhere.** Under the hypotheses of this section,
+/-- **The vector equation for a solution, with a uniform constant.** Let `χ` solve the Dirac
+equation of the twisted connection `∇' = ∇ + θ ⊗ J` everywhere, and the curvature equation in a
+Clifford frame at every point. If the Clifford contraction of the curvature of `∇` is bounded by `K`
+and `|η| ≤ K_η`, then
 `|∇'*∇'χ + (r / 4) (|χ|² - 1) χ + (r / 2) (χ - P χ)| ≤ (K + (√2 / 2) K_η) |χ|` at every point. -/
-private theorem forall_norm_roughLaplacian_add_smul_add_smul_le :
+theorem norm_roughLaplacian_add_smul_add_smul_le_mul_norm_of_diracOperator_eq_zero (y : M) :
     haveI := contMDiffCovariantDerivative_addOneForm_smulRightOneForm
       (inferInstance : ContMDiffCovariantDerivative cov ∞) θ hJs
-    ∀ y, ‖(cov.addOneForm (smulRightOneForm θ J)).roughLaplacian (leviCivitaConnection I M) σ y +
+    ‖(cov.addOneForm (smulRightOneForm θ J)).roughLaplacian (leviCivitaConnection I M) σ y +
         (r / 4 * (‖σ y‖ ^ 2 - 1)) • σ y + (r / 2) • (σ y - P y (σ y))‖ ≤
       (K + √2 / 2 * Kη) * ‖σ y‖ := by
-  intro y
   have hJ := covariantDerivative_clm_apply_of_hom_eq_zero cov cov
     ((hJs y).mdifferentiableAt (by simp)) ((hσ y).mdifferentiableAt (by simp)) (hJp y)
   refine (norm_roughLaplacian_add_smul_add_smul_le_of_diracOperator_eq_zero o hQ hkl hρ h₂ cov θ
@@ -405,8 +410,8 @@ private theorem projected_inequalities_innerCovariantDerivative {C : ℝ}
     exact add_neg_cancel _
   have hR' (y : M) : ‖R y‖ ≤ (K + √2 / 2 * Kη) * ‖P y (σ y) + (σ y - P y (σ y))‖ := by
     rw [norm_neg, add_sub_cancel]
-    exact forall_norm_roughLaplacian_add_smul_add_smul_le o hQ hkl hρ h₂ θ hJs hJp hcl hcd hJc hcomp
-      τ κ hκc hκJ hG hσ hχ₀ hF hPκ hR hη hD y
+    exact norm_roughLaplacian_add_smul_add_smul_le_mul_norm_of_diracOperator_eq_zero o hQ hkl hρ h₂
+      θ hJs hJp hcl hcd hJc hcomp τ κ hκc hκJ hG hσ hχ₀ hF hPκ hR hη hD y
   -- The constants are nonnegative.
   have hK := nonneg_of_norm_sum_curvatureTensor_le o h₂ κ hR x
   have hKη : 0 ≤ Kη := (norm_nonneg _).trans (hη x)

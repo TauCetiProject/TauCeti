@@ -324,22 +324,14 @@ theorem sqrt_alternatingFormInner_self_le_add_antiSelfDualPart (x : M) {Z : ℝ}
           ((SmoothForm.antiSelfDualPart o G).val x)
           ((SmoothForm.antiSelfDualPart o G).val x)) := by
   have hdim : finrank ℝ (TangentSpace I x) = 4 := (o.fact_finrank_tangentSpace x).out
-  have hJn := norm_apply_of_skew_of_sq_neg_id (hJskew x) (hJJ x)
-  have hcn (v : TangentSpace I x) (s : V x) : ‖c x v s‖ = ‖v‖ * ‖s‖ := by
-    rw [← sq_eq_sq₀ (norm_nonneg _) (by positivity), ← real_inner_self_eq_norm_sq, hskew, hcl,
-      inner_smul_right, real_inner_self_eq_norm_sq, real_inner_self_eq_norm_sq]
-    ring
   have hplus (u w : TangentSpace I x) : |(SmoothForm.selfDualPart o G).val x ![u, w]| ≤
       (1 / 2 * (r / 4 * ‖χ x‖ ^ 2 + Z)) * ‖u‖ * ‖w‖ := by
     have hval : (SmoothForm.selfDualPart o G).val x ![u, w] =
         1 / 2 * (r / 4 * cliffordTwoForm c J χ x u w + ζ.val x ![u, w]) := by
       rw [← hF, SmoothForm.coe_selfDualPart, RoughForm.selfDualPart_apply, Submodule.coe_add,
         SmoothForm.coe_hodgeStar, Pi.smul_apply, smul_apply, smul_eq_mul, one_div]
-    have hσ : |cliffordTwoForm c J χ x u w| ≤ ‖χ x‖ ^ 2 * ‖u‖ * ‖w‖ := by
-      rw [cliffordTwoForm_apply]
-      refine (abs_real_inner_le_norm _ _).trans_eq ?_
-      rw [hcn, hcn, hJn]
-      ring
+    have hσ : |cliffordTwoForm c J χ x u w| ≤ ‖χ x‖ ^ 2 * ‖u‖ * ‖w‖ :=
+      abs_cliffordTwoForm_apply_le (hskew x) (hcl x) (hJskew x) (hJJ x) u w
     rw [hval, abs_mul, abs_of_pos one_half_pos]
     refine (mul_le_mul_of_nonneg_left ((abs_add_le _ _).trans
       (add_le_add_left (abs_mul _ _).le _)) one_half_pos.le).trans ?_
