@@ -101,7 +101,8 @@ theorem CoversMaximal.injective_exact_surjective_iff_baseChange (hcover : Covers
     have := Module.finitePresentation_of_projective R M₂
     have : Module.Finite R g.ker := .of_fg (Module.FinitePresentation.fg_ker g hg)
     have := g.projective_ker_of_surjective hg
-    have hmem : ∀ x, f x ∈ g.ker := fun x => LinearMap.congr_fun hgf x
+    have hmem : ∀ x, f x ∈ g.ker := fun x =>
+      LinearMap.mem_ker.mpr (by simpa using LinearMap.congr_fun hgf x)
     -- `f` corestricted to the kernel of `g` is surjective. That kernel is projective and both base
     -- changes of `f` are injective, so the corestriction is injective.
     have hf' := hcover.surjective_of_surjective_baseChange
@@ -113,11 +114,12 @@ theorem CoversMaximal.injective_exact_surjective_iff_baseChange (hcover : Covers
         rwa [← LinearMap.coe_comp, ← LinearMap.baseChange_comp, LinearMap.subtype_comp_codRestrict]
       · refine Function.Injective.of_comp (f := g.ker.subtype.baseChange R₂) ?_
         rwa [← LinearMap.coe_comp, ← LinearMap.baseChange_comp, LinearMap.subtype_comp_codRestrict]
-    refine ⟨fun x y h => hf'_inj (Subtype.ext h), fun x => ⟨fun hx => ?_, ?_⟩, hg⟩
-    · obtain ⟨y, hy⟩ := hf' ⟨x, hx⟩
-      exact ⟨y, congrArg Subtype.val hy⟩
+    refine ⟨fun x y h => hf'_inj (Subtype.ext ?_), fun x => ⟨fun hx => ?_, ?_⟩, hg⟩
+    · simpa only [LinearMap.codRestrict_apply] using h
+    · obtain ⟨y, hy⟩ := hf' ⟨x, LinearMap.mem_ker.mpr hx⟩
+      exact ⟨y, by simpa only [LinearMap.codRestrict_apply] using congrArg Subtype.val hy⟩
     · rintro ⟨y, rfl⟩
-      exact hmem y
+      exact LinearMap.mem_ker.mp (hmem y)
 
 end ExactSquare
 end TauCeti

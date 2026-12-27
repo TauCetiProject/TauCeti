@@ -50,8 +50,9 @@ where flatness of the cokernel is its torsion-freeness.
   inclusion of the kernel stays injective after every extension of scalars.
 * `LinearMap.subsingleton_tensorProduct_ker`: if moreover the extended surjection is injective, the
   extension of its kernel vanishes.
-* `LinearMap.surjective_baseChange_codRestrict_ker`: if `L → M → N` becomes exact in the middle
-  after extension of scalars, the extension of `L` maps onto the extension of the kernel of `M → N`.
+* `LinearMap.surjective_baseChange_codRestrict_ker`: for a surjection `M → N` onto a flat module and
+  a map `L → M` landing in its kernel, if `L → M → N` becomes exact in the middle after extension
+  of scalars, then the extension of `L` maps onto the extension of the kernel of `M → N`.
 * `LinearMap.finite_tensorProduct_ker`: over a flat coefficient algebra, the scalar extension of
   the kernel of a surjection is finite if the extended source is finite and the extended target is
   finitely presented.
@@ -149,9 +150,9 @@ extension of its kernel vanishes. -/
 theorem subsingleton_tensorProduct_ker [Module.Flat R N] {f : M →ₗ[R] N}
     (hf : Function.Surjective f) (hA : Function.Injective (f.baseChange A)) :
     Subsingleton (A ⊗[R] ker f) := by
-  refine subsingleton_of_forall_eq 0 fun y ↦ injective_baseChange_subtype_ker_of_flat A hf (hA ?_)
-  simp only [map_zero, ← comp_apply, ← baseChange_comp, f.comp_ker_subtype, baseChange_zero,
-    LinearMap.zero_apply]
+  rw [baseChange_eq_lTensor] at hA
+  have := Submodule.subsingleton_iff_eq_bot.mpr (ker_eq_bot.mpr hA)
+  exact (f.kerLTensorEquivOfSurjective hf A).symm.toEquiv.subsingleton
 
 variable {A} in
 /-- Let `g : L → M` land in the kernel of a surjection `f : M → N` onto a flat module. If the
