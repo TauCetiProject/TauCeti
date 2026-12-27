@@ -222,6 +222,8 @@ theorem IsWeakArithmeticForm.exists_apply_tateMarkedCurve_eq_mapRingHom
     ∃ γ : SL(2, ℤ), f (.of K L⸨X⸩) (tateMarkedCurve hξ N u hu) =
       HahnSeries.mapRingHom (algebraMap K L) (f (.of K K⸨X⸩) (cuspTateMarkedCurve hζ γ)) := by
   obtain ⟨γ, he⟩ := exists_tateMarkedCurve_eq_map (algebraMap K L) hζ hξ hu
+  -- `HahnSeries.mapAlgHom` is for `HahnSeries.instAlgebra`, which is not by definition the algebra
+  -- structure `HahnSeries.powerSeriesAlgebra` which `K⸨X⸩` and `L⸨X⸩` carry here
   let φ : K⸨X⸩ →ₐ[K] L⸨X⸩ :=
     { toRingHom := HahnSeries.mapRingHom (algebraMap K L)
       commutes' := fun a ↦ by simp [algebraMap_eq_C_comp] }

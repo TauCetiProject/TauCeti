@@ -207,21 +207,21 @@ private theorem IsWeakArithmeticForm.exists_eval_eq_slash_analyticAvatar
     (hf : IsWeakArithmeticForm k f) (M : ℕ) [NeZero M] (γ : SL(2, ℤ)) {b : ℤ}
     (hb : M * γ 1 0 = N * b) :
     ∃ F : periodicCuspMeromorphicSubalgebra M, F.val = analyticAvatar k f ∣[k] γ ∧
-      ∀ hu, periodicCuspMeromorphicSubalgebra.laurentQExpansionAlgHom M F =
+      periodicCuspMeromorphicSubalgebra.laurentQExpansionAlgHom M F =
         f (.of ℂ ℂ⸨X⸩) (tateMarkedCurve
           ((Complex.isPrimitiveRoot_exp N (NeZero.ne N)).isPrimitiveSection.pullback
             (Spec.map (CommRingCat.ofHom (algebraMap ℂ ℂ⸨X⸩)))) M
           (tateCuspParameter (Complex.isPrimitiveRoot_exp N (NeZero.ne N)).toRootsOfUnity
-            (γ 1 1) b) hu) := by
+            (γ 1 1) b) (orderOf_mk_tateCuspParameter_row _ γ hb)) := by
   obtain ⟨X, hXz, hXΦ⟩ := exists_map_eval_eq_and_map_laurentQExpansionAlgHom_eq (N := N) M γ hb
-  refine ⟨f (.of ℂ (periodicCuspMeromorphicSubalgebra M)) X, funext fun z ↦ ?_, fun hu ↦ ?_⟩
+  refine ⟨f (.of ℂ (periodicCuspMeromorphicSubalgebra M)) X, funext fun z ↦ ?_, ?_⟩
   · have h := hf.apply_map (A := .of ℂ (periodicCuspMeromorphicSubalgebra M)) (B := .of ℂ ℂ)
       (periodicCuspMeromorphicSubalgebra.eval z) X
     rw [periodicCuspMeromorphicSubalgebra.eval_apply, hXz,
       (hf.hasWeight (.of ℂ ℂ)).apply_smul] at h
     rw [← h, hf.slash_analyticAvatar_apply, Units.val_zpow_eq_zpow_val,
       coe_complexTateVariableChange_u]
-  · rw [← hXΦ hu]
+  · rw [← hXΦ]
     exact (hf.apply_map (A := .of ℂ (periodicCuspMeromorphicSubalgebra M)) (B := .of ℂ ℂ⸨X⸩)
       (periodicCuspMeromorphicSubalgebra.laurentQExpansionAlgHom M) X).symm
 
@@ -232,15 +232,15 @@ the marking which carries `exp (2 π i / N)` to the point of `exp (2 π i d / N)
 and `b = c` these are the expansions at all cusps. -/
 theorem IsWeakArithmeticForm.laurentQExpansion_slash_analyticAvatar
     (hf : IsWeakArithmeticForm k f) (M : ℕ) [NeZero M] (γ : SL(2, ℤ)) {b : ℤ}
-    (hb : M * γ 1 0 = N * b) (hu) :
+    (hb : M * γ 1 0 = N * b) :
     laurentQExpansion M (analyticAvatar k f ∣[k] γ) =
       f (.of ℂ ℂ⸨X⸩) (tateMarkedCurve
         ((Complex.isPrimitiveRoot_exp N (NeZero.ne N)).isPrimitiveSection.pullback
           (Spec.map (CommRingCat.ofHom (algebraMap ℂ ℂ⸨X⸩)))) M
         (tateCuspParameter (Complex.isPrimitiveRoot_exp N (NeZero.ne N)).toRootsOfUnity
-          (γ 1 1) b) hu) := by
+          (γ 1 1) b) (orderOf_mk_tateCuspParameter_row _ γ hb)) := by
   obtain ⟨F, hF, hΦ⟩ := hf.exists_eval_eq_slash_analyticAvatar M γ hb
-  rw [← hF, ← hΦ hu, periodicCuspMeromorphicSubalgebra.laurentQExpansionAlgHom_apply]
+  rw [← hF, ← hΦ, periodicCuspMeromorphicSubalgebra.laurentQExpansionAlgHom_apply]
 
 /-- **The analytic avatar of a weak arithmetic modular form is a weak form.** For every `N ≥ 1` and
 `k ∈ ℤ`, the avatar of a weak arithmetic modular form of weight `k` on `Γ₁(N)` over `ℂ` is

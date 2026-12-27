@@ -210,15 +210,15 @@ theorem exists_map_eval_eq_and_map_laurentQExpansionAlgHom_eq (γ : SL(2, ℤ)) 
         complexTateVariableChange •
           ofPoint (Complex.isPrimitiveRoot_exp N (NeZero.ne N)).isPrimitiveSection
             ⟨_, mk_weierstrassPoint_denom_div_mem_exactOrder γ z⟩) ∧
-      ∀ hu, X.map (laurentQExpansionAlgHom M : periodicCuspMeromorphicSubalgebra M →+* ℂ⸨X⸩) =
+      X.map (laurentQExpansionAlgHom M : periodicCuspMeromorphicSubalgebra M →+* ℂ⸨X⸩) =
         tateMarkedCurve ((Complex.isPrimitiveRoot_exp N (NeZero.ne N)).isPrimitiveSection.pullback
           (Spec.map (CommRingCat.ofHom (algebraMap ℂ ℂ⸨X⸩)))) M
           (tateCuspParameter (Complex.isPrimitiveRoot_exp N (NeZero.ne N)).toRootsOfUnity
-            (γ 1 1) b) hu := by
+            (γ 1 1) b) (orderOf_mk_tateCuspParameter_row _ γ hb) := by
   classical
   obtain ⟨W, hell, hWz, hWΦ⟩ := exists_weierstrassCurve_map_eval_eq M
   obtain rfl | hN := eq_or_ne N 1
-  · refine ⟨ofCurve W, fun z ↦ eq_of_curve_eq ?_, fun hu ↦ eq_of_curve_eq ?_⟩
+  · refine ⟨ofCurve W, fun z ↦ eq_of_curve_eq ?_, eq_of_curve_eq ?_⟩
     · rw [map_curve, ofCurve_curve, smul_curve, ofPoint_curve, hWz]
       exact (complexTateVariableChange_smul_weierstrassCurve z rfl).symm
     · rw [map_curve, ofCurve_curve, tateMarkedCurve_curve_eq_tateCurveAt, hWΦ]
@@ -243,13 +243,14 @@ theorem exists_map_eval_eq_and_map_laurentQExpansionAlgHom_eq (γ : SL(2, ℤ)) 
     exact ⟨hns z, ((PointedWeierstrassCurve.mem_exactOrder_iff _).mp (hP z)).2⟩
   have hζ := (Complex.isPrimitiveRoot_exp N (NeZero.ne N)).isPrimitiveSection
   refine ⟨ofSection (hζ.pullback (Spec.map (CommRingCat.ofHom
-    (algebraMap ℂ (periodicCuspMeromorphicSubalgebra M))))) _ _ hord, fun z ↦ ?_, fun hu ↦ ?_⟩
+    (algebraMap ℂ (periodicCuspMeromorphicSubalgebra M))))) _ _ hord, fun z ↦ ?_, ?_⟩
   · rw [hfib z]
     refine map_ofSection_affineSection hζ _ hE hord _ ?_ (hWz' z) (hxy z).1 (hxy z).2 _ _
     rw [GroupScheme.muSectionPullback_algebraMap]
     simp
   · obtain ⟨h, hP', he⟩ := exists_tateMarkedCurve_eq_ofPoint (hζ.pullback
-      (Spec.map (CommRingCat.ofHom (algebraMap ℂ ℂ⸨X⸩)))) M hu hN
+      (Spec.map (CommRingCat.ofHom (algebraMap ℂ ℂ⸨X⸩)))) M
+      (orderOf_mk_tateCuspParameter_row _ γ hb) hN
     rw [he]
     exact map_ofSection_affineSection _ _ hE hord _
       (GroupScheme.muSectionPullback_algebraMap _ (laurentQExpansionAlgHom M)) hWΦ hxΦ hyΦ h hP'

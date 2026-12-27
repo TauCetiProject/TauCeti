@@ -195,6 +195,7 @@ theorem muPointsMulEquiv_muSectionPullback
   Subtype.ext <| Units.ext <| by simp [muPointsMulEquiv_apply]
 
 /-- The section of a root of unity `ζ` becomes the one of `φ ζ` by base change along `φ`. -/
+@[simp]
 theorem muSectionPullback_muPointsMulEquiv_symm (ζ : rootsOfUnity N R) :
     muSectionPullback N (Spec.map (CommRingCat.ofHom φ)) ((muPointsMulEquiv R N).symm ζ) =
       (muPointsMulEquiv S N).symm (restrictRootsOfUnity φ N ζ) := by

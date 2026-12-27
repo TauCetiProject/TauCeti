@@ -58,8 +58,6 @@ theorem laurentQExpansion_analyticAvatar (hf : IsWeakArithmeticForm k f) :
   rw [canonicalTateMarkedCurveOfRoot_def]
   simpa only [Nat.cast_one, SlashAction.slash_one, Matrix.SpecialLinearGroup.coe_one,
     Matrix.one_apply_eq] using hf.laurentQExpansion_slash_analyticAvatar 1 1 (b := 0) (by simp)
-      (by simpa using
-        orderOf_mk_tateCuspParameter_one_zero (Complex.isPrimitiveRoot_exp N (NeZero.ne N)))
 
 /-- **The expansions of the avatar at the cusps.** The Laurent expansion in `exp (2 π i z / N)` of
 the translate of the avatar by `γ ∈ SL₂(ℤ)` is the value of `f` at the marked Tate curve over
@@ -70,7 +68,7 @@ theorem laurentQExpansion_slash_analyticAvatar_eq_cuspTateMarkedCurve
     laurentQExpansion N (analyticAvatar k f ∣[k] γ) =
       f (.of ℂ ℂ⸨X⸩) (cuspTateMarkedCurve (Complex.isPrimitiveRoot_exp N (NeZero.ne N)) γ) := by
   rw [cuspTateMarkedCurve_def]
-  exact hf.laurentQExpansion_slash_analyticAvatar N γ rfl _
+  exact hf.laurentQExpansion_slash_analyticAvatar N γ rfl
 
 /-- **Arithmetic modular forms over `ℂ` are holomorphic modular forms.** A weak arithmetic modular
 form of weight `k` on `Γ₁(N)` over `ℂ` is an arithmetic modular form exactly when its avatar is a

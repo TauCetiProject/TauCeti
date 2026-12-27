@@ -393,10 +393,15 @@ theorem diagonalizableSpecIso_inv_left_fst :
           (FGCommGrpCat.of (Multiplicative M))).symm := by
   let : Algebra (ULift.{u} ℤ) R :=
     ((Int.castRingHom R).comp ULift.ringEquiv.toRingHom).toAlgebra
+  rw [diagonalizableSpecIso, diagonalizableFst]
   refine eqToIso_ofSpecZSpecIso_inv_left_fst R _ (DiagonalizableGroup.groupScheme_def _ _)
     (DiagonalizableGroup.groupScheme_def _ _) (DiagonalizableGroup.groupScheme_X_left _ _)
     (DiagonalizableGroup.groupScheme_X_left _ _) fun x ↦ ?_
-  exact (MonoidAlgebra.scalarTensorBialgEquiv_tmul _ _ _ _).trans (one_smul _ _)
+  rw [Algebra.TensorProduct.includeRight_apply,
+    DiagonalizableGroup.baseChangeCoordinateHopfAlgebraIso_hom_apply,
+    MonoidAlgebra.scalarTensorBialgEquiv_tmul, one_smul]
+  -- the algebra structure of `R` is defined by the homomorphism `ULift ℤ → R` of the statement
+  rfl
 
 end Spec
 
