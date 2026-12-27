@@ -195,6 +195,17 @@ theorem convex_setOf_isLozengeGibbs :
 instance : MeasurableConstVAdd (ℤ × ℤ) (TriEdge → Bool) :=
   measurableConstVAdd_of_vadd_apply vadd_config_apply
 
+/-- Under a translation-invariant measure, a family of edges and its translates have the same joint
+statistics. -/
+theorem _root_.MeasureTheory.Measure.measure_setOf_forall_vadd_eq
+    (μ : Measure (TriEdge → Bool)) [VAddInvariantMeasure (ℤ × ℤ) (TriEdge → Bool) μ] (c : ℤ × ℤ)
+    {κ : Sort*} (e : κ → TriEdge) (σ : κ → Bool) :
+    μ {ω | ∀ i, ω (c +ᵥ e i) = σ i} = μ {ω | ∀ i, ω (e i) = σ i} := by
+  rw [← measure_preimage_vadd μ (-c) {ω | ∀ i, ω (e i) = σ i}]
+  congr 1
+  ext ω
+  simp
+
 /-- The translations act on configurations on the edges of `hexGraph` by
 `(g • ω) e = ω (g⁻¹ • e)`. -/
 abbrev hexGraphConfigMulAction : MulAction (Multiplicative (ℤ × ℤ)) (hexGraph.edgeSet → Bool) :=

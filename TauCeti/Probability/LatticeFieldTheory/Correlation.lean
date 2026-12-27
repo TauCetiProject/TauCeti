@@ -168,10 +168,8 @@ theorem integral_comp_perm_gibbsMeasure [NormedSpace ℝ E] {J : Sym2 V → ℝ}
 total degree `∑_x A(x)` is odd. -/
 theorem integral_prod_pow_gibbsMeasure_eq_zero [SigmaFinite ρ] [ρ.IsNegInvariant]
     (J : Sym2 V → ℝ) {A : V → ℕ} (hA : Odd (∑ x, A x)) :
-    ∫ φ, ∏ x, φ x ^ A x ∂gibbsMeasure J ρ = 0 := by
-  refine integral_eq_zero_of_odd (ae_of_all _ fun φ ↦ ?_)
-  simp_rw [Pi.neg_apply, neg_pow (φ _), prod_mul_distrib, prod_pow_eq_pow_sum, hA.neg_one_pow,
-    neg_one_mul]
+    ∫ φ, ∏ x, φ x ^ A x ∂gibbsMeasure J ρ = 0 :=
+  integral_prod_pow_eq_zero_of_odd hA
 
 /-- For an even single-site measure, every spin has mean zero under every Gibbs measure. -/
 @[simp]

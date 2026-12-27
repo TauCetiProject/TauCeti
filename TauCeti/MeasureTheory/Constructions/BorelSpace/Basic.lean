@@ -51,6 +51,7 @@ second-countable space, under a continuous action of a σ-compact space `G`, is 
 ## Main results
 
 * `IsSigmaCompact.measurableSet`
+* `ContinuousOn.measurable_indicator`
 * `ContinuousOn.measurableSet_preimage_inter`
 * `ContinuousOn.measurableSet_setOf_mem_and_comp_mem`
 * `IsOpen.measurableSet_setOf_smul`
@@ -92,6 +93,15 @@ theorem IsSigmaCompact.measurableSet {X : Type*} [TopologicalSpace X] [T2Space X
   obtain ⟨K, hK, hk⟩ := hs
   rw [← hk]
   exact MeasurableSet.iUnion fun n ↦ (hK n).measurableSet
+
+/-- A function that is continuous on a measurable set, extended by zero, is measurable. -/
+theorem ContinuousOn.measurable_indicator {X Y : Type*} [TopologicalSpace X] [MeasurableSpace X]
+    [OpensMeasurableSpace X] [TopologicalSpace Y] [MeasurableSpace Y] [BorelSpace Y] [Zero Y]
+    {f : X → Y} {s : Set X} (hf : ContinuousOn f s) (hs : MeasurableSet s) :
+    Measurable (s.indicator f) := by
+  classical
+  rw [← Set.piecewise_eq_indicator]
+  exact hf.measurable_piecewise continuousOn_const hs
 
 /-- The preimage of a measurable set under a map continuous on a measurable carrier is
 measurable after intersecting with that carrier. -/

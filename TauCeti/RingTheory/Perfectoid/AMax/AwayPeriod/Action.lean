@@ -101,6 +101,16 @@ theorem mapMonoidHom_algebraMap (g : G) (x : BMaxPlus p ε) :
   let := BMaxPlus.mulSemiringAction hG
   rw [mapMonoidHom, TauCeti.IsLocalization.localizationRingEnd_algebraMap, BMaxPlus.smul_def]
 
+/-- On `W(S)` the action on `B_max` is the action on Witt vectors. -/
+@[simp]
+theorem mapMonoidHom_algebraMap_wittVector (g : G) (a : WittVector p S) :
+    mapMonoidHom hG ht g (algebraMap (WittVector p S) (BMaxAwayPeriod p ε) a) =
+      algebraMap (WittVector p S) (BMaxAwayPeriod p ε) (g • a) := by
+  rw [IsScalarTower.algebraMap_apply (WittVector p S) (BMaxPlus p ε) (BMaxAwayPeriod p ε),
+    IsScalarTower.algebraMap_apply (WittVector p S) (AMax p ε) (BMaxPlus p ε),
+    mapMonoidHom_algebraMap, BMaxPlus.mapMonoidHom_algebraMap, AMax.mapMonoidHom_algebraMap,
+    ← IsScalarTower.algebraMap_apply, ← IsScalarTower.algebraMap_apply]
+
 /-- An action of `G` on `B_max` by ring endomorphisms extending the action on `B⁺_max` is
 `mapMonoidHom`. -/
 theorem mapMonoidHom_unique (ρ : G →* (BMaxAwayPeriod p ε →+* BMaxAwayPeriod p ε))
