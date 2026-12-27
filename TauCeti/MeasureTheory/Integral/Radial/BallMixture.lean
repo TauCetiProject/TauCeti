@@ -34,9 +34,9 @@ mass, the radii can be taken to be real numbers.
 
 ## Main statements
 
-* `TauCeti.exists_antitone_lintegral_mul_eq_lintegral_setLIntegral_eball`: the formula for every
+* `AntitoneOn.exists_antitone_lintegral_mul_eq_lintegral_setLIntegral_eball`: the formula for every
   radially decreasing weight, with radii in `[0, ∞]` that are nonincreasing in the level.
-* `TauCeti.exists_measurable_lintegral_mul_eq_lintegral_setLIntegral_ball`: the formula for a
+* `AntitoneOn.exists_measurable_lintegral_mul_eq_lintegral_setLIntegral_ball`: the formula for a
   weight of finite mass, with real radii.
 
 ## References
@@ -52,7 +52,7 @@ public section
 open MeasureTheory Metric Set
 open scoped ENNReal
 
-namespace TauCeti
+namespace AntitoneOn
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpace E] [BorelSpace E]
   [FiniteDimensional ℝ E] {μ : Measure E} [μ.IsAddHaarMeasure] {ρ : ℝ → ℝ≥0∞}
@@ -75,7 +75,7 @@ theorem exists_antitone_lintegral_mul_eq_lintegral_setLIntegral_eball
       obtain ⟨s, hs, hys⟩ := lt_sSup_iff.1 (mem_eball.1 hy)
       exact hs (mem_eball.2 hys)
     have hle (y : E) (hy : y ∈ A t) : edist y 0 ≤ r t := le_sSup fun z hz =>
-      mem_superlevel_of_norm_le hρ t y hy z (by
+      TauCeti.mem_superlevel_of_norm_le hρ t y hy z (by
         simpa only [mem_eball, edist_zero_right, eNorm_le_iff_norm_le] using (mem_eball.1 hz).le)
     -- The difference lies in the sphere of radius `r t`, which is null unless `E` is trivial.
     refine ae_eq_set.2 ⟨?_, by rw [sdiff_eq_empty.2 hsub, measure_empty]⟩
@@ -94,7 +94,7 @@ theorem exists_antitone_lintegral_mul_eq_lintegral_setLIntegral_eball
     hρ.dual_right.measurable_comp (α := ℝ≥0∞ᵒᵈ) continuous_norm.measurable fun y => norm_nonneg y
   have hA : Antitone A := fun s t hst y hy => (ENNReal.ofReal_le_ofReal hst).trans hy
   refine ⟨r, fun s t hst => sSup_le_sSup fun u hu => Subset.trans hu (hA hst), fun g hg => ?_⟩
-  rw [lintegral_mul_eq_lintegral_setLIntegral_ofReal_le μ hm.aemeasurable hg]
+  rw [TauCeti.lintegral_mul_eq_lintegral_setLIntegral_ofReal_le μ hm.aemeasurable hg]
   exact lintegral_congr fun t => setLIntegral_congr (hball t)
 
 /-- **A radially decreasing weight of finite mass is a mixture of balls of finite radius.** If `ρ`
@@ -110,7 +110,7 @@ theorem exists_measurable_lintegral_mul_eq_lintegral_setLIntegral_ball
     ∃ r : ℝ → ℝ, Measurable r ∧ (∀ t, 0 ≤ r t) ∧ ∀ g : E → ℝ≥0∞, AEMeasurable g μ →
       ∫⁻ y, ρ ‖y‖ * g y ∂μ = ∫⁻ t in Ioi 0, ∫⁻ y in ball 0 (r t), g y ∂μ := by
   obtain ⟨R, hR, hmix⟩ :=
-    exists_antitone_lintegral_mul_eq_lintegral_setLIntegral_eball (μ := μ) hρ
+    hρ.exists_antitone_lintegral_mul_eq_lintegral_setLIntegral_eball (μ := μ)
   rcases subsingleton_or_nontrivial E with hE | hE
   · -- On the zero space every ball of positive radius is the whole space, so cap the radii at `1`.
     refine ⟨fun t => (min (R t) 1).toReal, (hR.measurable.min measurable_const).ennreal_toReal,
@@ -134,4 +134,4 @@ theorem exists_measurable_lintegral_mul_eq_lintegral_setLIntegral_ball
     exact ht.ne rfl
   rw [← eball_ofReal, ENNReal.ofReal_toReal htop]
 
-end TauCeti
+end AntitoneOn
