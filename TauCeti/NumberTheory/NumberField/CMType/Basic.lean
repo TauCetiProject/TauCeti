@@ -72,6 +72,8 @@ complex. In particular `ℚ` has no CM type.
 * `TauCeti.CMType.exists_induced_algebraMap_eq_iff`: the fibre criterion, a CM type on `E` is
   induced from the subextension `F` exactly when membership depends only on the restriction
   to `F`.
+* `TauCeti.CMType.exists_induced_top_eq`: every CM type is induced from itself, through the top
+  subfield.
 * `TauCeti.CMType.instStarCompCommutePi`: a finite product of rings with `StarCompCommute`, such
   as a finite product of CM fields, has it.
 * `TauCeti.CMType.instStarCompCommuteProd`: a binary product of rings with `StarCompCommute` has
@@ -460,17 +462,15 @@ instance instStarCompCommuteOfIsCMField {K : Type*} [Field K] [CharZero K]
 
 /-- A finite product of rings on whose complex embeddings every endomorphism of `ℂ` commutes with
 complex conjugation has the same property, since every complex embedding of the product factors
-through a projection (`AlgHom.exists_eq_comp_piEvalAlgHom`). In particular this holds for a
+through a projection (`RingHom.exists_comp_evalRingHom_eq`). In particular this holds for a
 finite product of CM fields. -/
 instance instStarCompCommutePi {ι : Type*} [Finite ι] (F : ι → Type*) [∀ i, CommRing (F i)]
     [∀ i, StarCompCommute (F i)] : StarCompCommute (∀ i, F i) where
   star_comp σ φ := by
-    obtain ⟨i, ψ, h⟩ := AlgHom.exists_eq_comp_piEvalAlgHom φ.toNatAlgHom
-    obtain rfl : φ = (ψ : F i →+* ℂ).comp (Pi.evalRingHom F i) := RingHom.ext fun x ↦ by
-      simpa using (AlgHom.congr_fun h x).trans (AlgHom.comp_apply ψ (Pi.evalAlgHom ℕ F i) x)
+    obtain ⟨i, ψ, rfl⟩ := φ.exists_comp_evalRingHom_eq
     ext x
     simpa [RingHom.star_apply, RingHom.comp_apply] using
-      RingHom.congr_fun (StarCompCommute.star_comp σ (ψ : F i →+* ℂ)) (x i)
+      RingHom.congr_fun (StarCompCommute.star_comp σ ψ) (x i)
 
 /-- If conjugation commutes with the action on the complex embeddings of both factors, it also
 commutes with the action on the embeddings of their product. -/
@@ -589,6 +589,13 @@ theorem exists_induced_algebraMap_eq_iff (Φ : CMType E) :
       simp only [Set.mem_ofPred_eq, key this, Φ.star_mem_iff]
     · ext φ
       exact key (ComplexEmbedding.lift_comp_algebraMap E _)
+
+/-- Every CM type is induced from itself, through the top subfield. -/
+theorem exists_induced_top_eq [Algebra ℚ E] (Φ : CMType E) :
+    ∃ Φ₀ : CMType (⊤ : IntermediateField ℚ E), Φ₀.induced (algebraMap _ E) = Φ := by
+  refine (exists_induced_algebraMap_eq_iff Φ).2 fun φ ψ h ↦ ?_
+  have : φ = ψ := RingHom.ext fun y ↦ h ⟨y, IntermediateField.mem_top⟩
+  rw [this]
 
 end CMType
 

@@ -1,0 +1,153 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Analysis.Sobolev.Conformal.BandChart.Gluing.Constraint
+public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.W1p
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.Restriction
+
+/-!
+# Gluing a cylinder operator with a one-dimensional kernel into an end, with one constraint
+
+Let `D` be a first-order operator on the pair of pants `S = ℂ ∖ {0, 1}`, realized from
+`W^{1,p}_0(S, V)` to `Lᵖ(S, W)` of the cylindrical metric, and `D_N` a first-order operator on the
+cylinder `ℝ × S¹`, whose coefficient fields match at the end `q` of `S`. Gluing the cylinder into
+the end along a neck of length `2R` gives operators `D'` on `S`, with right inverses bounded
+independently of `R` when `D` and `D_N` have right inverses
+(`TauCeti.Floer.exists_forall_ge_exists_rightInverse_jetOperator_endGluing_w1p`).
+
+Suppose now that `D` is invertible and that the kernel of `D_N` is a line, as for a rigid regular
+pair of pants and a regular Floer cylinder of index one. Then `D'` is onto but not injective, and
+this file completes it by one scalar condition. For a point `z₀` of the cylinder and a functional
+`l` on `V`, the **end constraint** of a section `ξ` is the number `l (ξ (φ'_q(z₀ + (2R, 0))))`
+(`TauCeti.Floer.endConstraint`), where `φ'_q` is the positive end chart: the point is where the
+glued cylinder has its point `z₀`. If `l` does not vanish at `z₀` on the kernel of `D_N`, then for
+`2 < p < ∞` the operator `(D', end constraint)` onto `Lᵖ(S, W) × ℝ` has an inverse bounded
+independently of `R`
+(`TauCeti.Floer.exists_forall_ge_exists_inverse_jetOperator_prod_endConstraint`).
+
+This is the gluing theorem with one constraint of any conformal band chart
+(`TauCeti.ConformalBandChart.exists_forall_ge_exists_inverse_jetOperator_prod_endConstraint`), for
+the band chart of the end `q` and the far-end transfer `TauCeti.Floer.farEndTransferW1p`.
+
+## References
+
+* D. McDuff and D. Salamon, *J-holomorphic curves and symplectic topology*, 2nd ed., AMS
+  Colloquium Publications 52 (2012), Chapter 10, on uniform right inverses along long necks.
+* M. Schwarz, *Cohomology operations from S¹-cobordisms in Floer homology*, PhD thesis,
+  ETH Zürich (1995), on gluing Floer cylinders to the ends of the pair of pants.
+-/
+
+public section
+
+open Set Function Filter MeasureTheory TauCeti.ThricePuncturedSphere
+open TauCeti.StripSobolev (stripMeasure)
+open scoped ENNReal
+
+namespace TauCeti.Floer
+
+variable {V W : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [CompleteSpace V]
+  [NormedAddCommGroup W] [NormedSpace ℝ W] {p : ℝ≥0∞} [Fact (1 ≤ p)]
+
+/-- **The end constraint.** For a point `z₀` of the cylinder (in band coordinates), a functional
+`l` on `V` and a gluing parameter `R`, the linear condition `ξ ↦ l (ξ (φ'_q(z₀ + (2R, 0))))`
+on `W^{1,p}_0(S, V)`, read through the continuous representative, where `φ'_q` is the positive end
+chart of the end `q`: at this point of the end a map pre-glued from a cylinder `v` has the value
+`v z₀`. It is the end constraint `TauCeti.ConformalBandChart.endConstraint` of the band chart of
+the end. -/
+noncomputable def endConstraint (q : Puncture) (p : ℝ≥0∞) [Fact (1 ≤ p)] (z₀ : ℝ × ℝ)
+    (l : V →L[ℝ] ℝ) (R : ℝ) :
+    ConformalSobolev.W1p V thricePuncturedSphereReal cylindricalWeight p →L[ℝ] ℝ :=
+  (positiveEndBandChart q).endConstraint hasBoundedGeometry_cylindricalWeight p z₀ l R
+
+/-- The end constraint is that of the band chart of the end `q`. -/
+theorem endConstraint_def (q : Puncture) (z₀ : ℝ × ℝ) (l : V →L[ℝ] ℝ) (R : ℝ) :
+    endConstraint q p z₀ l R =
+      (positiveEndBandChart q).endConstraint hasBoundedGeometry_cylindricalWeight p z₀ l R :=
+  (rfl)
+
+/-- The end constraint reads the continuous representative at `φ'_q(z₀ + (2R, 0))`. -/
+@[simp]
+theorem endConstraint_apply (q : Puncture) (z₀ : ℝ × ℝ) (l : V →L[ℝ] ℝ) (R : ℝ)
+    (ξ : ConformalSobolev.W1p V thricePuncturedSphereReal cylindricalWeight p) :
+    endConstraint q p z₀ l R ξ =
+      l (ConformalSobolev.continuousValue p hasBoundedGeometry_cylindricalWeight ξ
+        (positiveEndChart q (z₀ + (2 * R, 0)))) := by
+  rw [endConstraint_def, ConformalBandChart.endConstraint_apply, positiveEndBandChart_chart]
+
+/-- **Gluing a cylinder operator with a one-dimensional kernel into an end, with one constraint.**
+Let `2 < p < ∞`, and let the operators `D` on `S`, with coefficient field `M`, and `D_N` on the
+cylinder match at the end `q` and have right inverses `Q₁` and `Q₂`, as in
+`TauCeti.Floer.exists_forall_ge_exists_rightInverse_jetOperator_endGluing_w1p`. Suppose that `D` is
+injective, that the kernel of `D_N` is one-dimensional, and that `l (y z₀) ≠ 0` for some `y` in it.
+
+Then for every bound `B` there are `δ > 0`, `R₀` and `C` such that for every `R ≥ R₀` and every
+operator `D'` on `S` whose coefficient field is glued from `M` and `N` along a neck of length `2R`
+with error `δ`, and bounded by `B`, the operator `(D', ℓ_R) : W^{1,p}_0(S, V) → Lᵖ(S, W) × ℝ`, where
+`ℓ_R` is the end constraint `TauCeti.Floer.endConstraint` of `l` at `z₀`, has a two-sided inverse of
+norm at most `C`. -/
+theorem exists_forall_ge_exists_inverse_jetOperator_prod_endConstraint [CompleteSpace W]
+    (q : Puncture) (hp : 2 < p) (hpt : p ≠ ∞) {M : ℝ × ℝ → V × V × V →L[ℝ] W}
+    {N : ℝ × ℝ → V × V × V →L[ℝ] W} {G : ℝ → V × V × V →L[ℝ] W}
+    (hMG : TendstoUniformlyOn (fun s t ↦ (M (positiveEndChart q (s, t))).comp
+      ((positiveEndBandChart q).areaTransferCoeff p cylindricalWeight (fun _ ↦ 1) (s, t))) G atTop
+        (Icc 0 1))
+    (hNG : TendstoUniformlyOn (Function.curry N) G atBot (Icc 0 1))
+    {Q₁ : Lp W p (ConformalSobolev.areaMeasure thricePuncturedSphereReal cylindricalWeight) →L[ℝ]
+      ConformalSobolev.W1p V thricePuncturedSphereReal cylindricalWeight p}
+    (hQ₁ : ((jetOperator p
+      (ConformalSobolev.areaMeasure thricePuncturedSphereReal cylindricalWeight) M).comp
+        (ConformalSobolev.W1p V thricePuncturedSphereReal cylindricalWeight p).subtypeL).comp Q₁ =
+          ContinuousLinearMap.id ℝ _)
+    (hinj : ((jetOperator p
+      (ConformalSobolev.areaMeasure thricePuncturedSphereReal cylindricalWeight) M).comp
+        (ConformalSobolev.W1p V thricePuncturedSphereReal cylindricalWeight p).subtypeL).ker = ⊥)
+    {Q₂ : Lp W p stripMeasure →L[ℝ] CylinderSobolev.W1p V p}
+    (hQ₂ : ((jetOperator p stripMeasure N).comp (CylinderSobolev.W1p V p).subtypeL).comp Q₂ =
+      ContinuousLinearMap.id ℝ _)
+    (hker : Module.finrank ℝ
+      ((jetOperator p stripMeasure N).comp (CylinderSobolev.W1p V p).subtypeL).ker = 1)
+    {y : CylinderSobolev.W1p V p}
+    (hy : jetOperator p stripMeasure N (y : Lp (V × V × V) p stripMeasure) = 0)
+    {z₀ : ℝ × ℝ} {l : V →L[ℝ] ℝ} (hl : l (CylinderSobolev.continuousValue p y z₀) ≠ 0) (B : ℝ) :
+    ∃ δ > 0, ∃ R₀ C : ℝ, ∀ R ≥ R₀, ∀ M' : ℝ × ℝ → V × V × V →L[ℝ] W,
+      MemLp M' ∞ (ConformalSobolev.areaMeasure thricePuncturedSphereReal cylindricalWeight) →
+      (∀ᵐ z ∂(ConformalSobolev.areaMeasure thricePuncturedSphereReal cylindricalWeight),
+        ‖M' z‖ ≤ B) →
+      (∀ᵐ z ∂(ConformalSobolev.areaMeasure thricePuncturedSphereReal cylindricalWeight),
+        (positiveEndCoord q z).1 < R → ‖M' z - M z‖ ≤ δ) →
+      (∀ᵐ ζ ∂stripMeasure, R ≤ ζ.1 →
+        ‖(M' (positiveEndChart q ζ)).comp
+            ((positiveEndBandChart q).areaTransferCoeff p cylindricalWeight (fun _ ↦ 1) ζ) -
+          N (ζ.1 - 2 * R, ζ.2)‖ ≤ δ) →
+      ∃ S : Lp W p (ConformalSobolev.areaMeasure thricePuncturedSphereReal cylindricalWeight) ×
+          ℝ →L[ℝ] ConformalSobolev.W1p V thricePuncturedSphereReal cylindricalWeight p,
+        (((jetOperator p
+          (ConformalSobolev.areaMeasure thricePuncturedSphereReal cylindricalWeight) M').comp
+            (ConformalSobolev.W1p V thricePuncturedSphereReal cylindricalWeight p).subtypeL).prod
+              (endConstraint q p z₀ l R)).comp S = ContinuousLinearMap.id ℝ _ ∧
+        S.comp (((jetOperator p
+          (ConformalSobolev.areaMeasure thricePuncturedSphereReal cylindricalWeight) M').comp
+            (ConformalSobolev.W1p V thricePuncturedSphereReal cylindricalWeight p).subtypeL).prod
+              (endConstraint q p z₀ l R)) = ContinuousLinearMap.id ℝ _ ∧
+        ‖S‖ ≤ C := by
+  obtain ⟨τ, -, hτ⟩ := exists_forall_norm_transferCoeff_endCutoff_le (V := V) q
+  simpa only [endConstraint_def, positiveEndBandChart_chart, positiveEndBandChart_bandCoord,
+    endBandCoord_apply] using
+    (positiveEndBandChart q).exists_forall_ge_exists_inverse_jetOperator_prod_endConstraint
+      hasBoundedGeometry_cylindricalWeight hp hpt (contDiff_positiveEndBandChart_chart q)
+      (fun K hK hKc ↦ exists_forall_le_fst_positiveEndBandChart_chart_notMem q hK hKc)
+      (coe_farEndTransferW1p q hp.le hpt)
+      (fun y ζ hζ ↦ by
+        rw [positiveEndBandChart_chart, continuousValue_farEndTransferW1p_positiveEndChart q hp hpt
+          y (one_add_one_eq_two.symm.trans_le hζ)])
+      (fun ζ _ ↦ one_le_positiveEndBandChart_scale_mul_sqrt_cylindricalWeight q ζ)
+      (memLp_areaTransferCoeff_endCutoff q hp.le le_rfl)
+      (fun ζ ↦ (norm_areaTransferCoeff_positiveEndBandChart_le q hp.le _ ζ).trans (hτ 1 le_rfl ζ))
+      (fun _ hζ ↦ areaTransferCoeff_endCutoff_of_add_one_le hζ)
+      (by rwa [positiveEndBandChart_chart]) hNG hQ₁ hinj hQ₂ hker hy hl B
+
+end TauCeti.Floer

@@ -8,11 +8,11 @@ module
 public import Mathlib.Data.Nat.Choose.Central
 public import Mathlib.Analysis.Real.Sqrt
 public import Mathlib.Data.Nat.Factorial.DoubleFactorial
-import Mathlib.Data.Nat.Choose.Vandermonde
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.NormNum
 import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
+import TauCeti.Data.Nat.Choose.Vandermonde
 import TauCeti.Data.Nat.Factorial.DoubleFactorial
 
 /-!
@@ -27,6 +27,7 @@ In the other direction, `(4 ^ n) ^ 2 ≤ 4 n C(2n,n) ^ 2`, that is `4 ^ n ≤ 2 
 `2n` fair signs sum to `0`, is at least `1 / (2 √n)`. Since `(2n)! = 2 ^ n n! (2n - 1)‼`, the
 weaker bound `4 ^ n ≤ 2 n C(2n,n)` also reads `2 ^ n n! ≤ 2 n (2n - 1)‼` for the odd double
 factorial `(2n - 1)‼ = 1 · 3 ⋯ (2n - 1)`.
+The bound `C(2k+1, k) ≤ 4 ^ k` gives `(2k+3)! ≤ (2k+3) (2 · 4 ^ k) (k+1)! ^ 2`.
 
 ## References
 
@@ -113,6 +114,13 @@ theorem centralBinom_succ_eq_two_mul_choose (n : ℕ) :
     (n + 1).centralBinom = 2 * (2 * n + 1).choose n := by
   rw [centralBinom, mul_add_one, choose_succ_succ', choose_symm_half, ← two_mul]
 
+/-- The factorial of `2k + 3 = 2(k + 1) + 1` is at most `(2k + 3) (2 · 4 ^ k) (k + 1)! ^ 2`. -/
+theorem factorial_two_mul_add_three_le (k : ℕ) :
+    (2 * (k + 1) + 1)! ≤ (2 * k + 3) * (2 * 4 ^ k) * ((k + 1)! * (k + 1)!) := by
+  rw [factorial_succ, ← centralBinom_mul_factorial_mul_factorial,
+    centralBinom_succ_eq_two_mul_choose, mul_assoc _ (k + 1)!, ← mul_assoc]
+  grw [choose_middle_le_pow k, mul_add_one 2 k]
+
 /-- The largest binomial coefficient in row `k`, times `√(k+1)`, is at most `2^k`. -/
 theorem choose_middle_mul_sqrt_le_two_pow (k : ℕ) :
     (k.choose (k / 2) : ℝ) * √(k + 1) ≤ 2 ^ k := by
@@ -133,10 +141,7 @@ theorem choose_middle_mul_sqrt_le_two_pow (k : ℕ) :
 theorem choose_middle_mul_choose_middle_le (a b : ℕ) :
     a.choose (a / 2) * b.choose (b / 2) ≤ (a + b).choose ((a + b) / 2) :=
   calc a.choose (a / 2) * b.choose (b / 2)
-    _ ≤ (a + b).choose (a / 2 + b / 2) := by
-      rw [add_choose_eq]
-      exact Finset.single_le_sum_of_canonicallyOrdered
-        (f := fun ij : ℕ × ℕ ↦ a.choose ij.1 * b.choose ij.2) (i := (a / 2, b / 2)) (by simp)
+    _ ≤ (a + b).choose (a / 2 + b / 2) := choose_mul_choose_le_add_choose a b (a / 2) (b / 2)
     _ ≤ (a + b).choose ((a + b) / 2) := choose_le_middle _ _
 
 /-- A finite product of middle binomial coefficients is bounded by the middle

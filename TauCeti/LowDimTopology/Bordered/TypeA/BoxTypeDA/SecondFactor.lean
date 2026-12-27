@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Homology.AInfinity.Module.Right.Hom.Ungraded.ConeHom
+public import TauCeti.Algebra.Homology.AInfinity.Module.Right.Hom.Ungraded.Restrict
 public import TauCeti.LowDimTopology.Bordered.TypeA.BoxTypeDA.Cone
 public import TauCeti.LowDimTopology.Bordered.TypeA.BoxTypeDA.Tensor
 public import TauCeti.LowDimTopology.Bordered.TypeDA.Equivalence
@@ -256,8 +257,9 @@ private theorem sumArrowLequivProdArrow_typeABoxAct_cone (hM : ∃ K, ∀ k, K �
 off-diagonal components (`TauCeti.TypeDAHom.typeABoxMap`) of the block triangular `A∞` module
 `M ⊠ cone f`. -/
 noncomputable def typeABoxHom [CharP R 2] (hM : ∃ K, ∀ k, K ≤ k → Mm.act k = 0) :
-    UngradedAInfinityRightModuleHom (P.typeABoxModule Mm hM) (P'.typeABoxModule Mm hM) :=
-  UngradedAInfinityRightModuleHom.ofCone (f.cone.typeABoxModule Mm hM)
+    UngradedAInfinityRightModuleHom (P.typeABoxModule Mm (Or.inr hM))
+      (P'.typeABoxModule Mm (Or.inr hM)) :=
+  UngradedAInfinityRightModuleHom.ofCone (f.cone.typeABoxModule Mm (Or.inr hM))
     (LinearEquiv.sumArrowLequivProdArrow Y Y' R M) (f.typeABoxMap Mm)
     (fun n a ψ => by
       simpa only [TypeDAStructure.typeABoxModule_act] using
@@ -426,7 +428,8 @@ theorem typeABoxMap_mem_typeABoxTensor (f : TypeDAHom P P') {K : ℕ}
     (hK : ∀ k, K ≤ k → Mm.act k = 0) (n : ℕ) (a : Fin n → A) {φ : Y → M}
     (hφ : φ ∈ P.typeABoxTensor Mm) : f.typeABoxMap Mm n a φ ∈ P'.typeABoxTensor Mm := by
   rw [mem_typeABoxTensor_iff] at hφ
-  have h := typeABoxAct_mem_typeABoxTensor (P := f.cone) hMu hdι hK n a (ψ := Sum.elim φ 0)
+  have h := typeABoxAct_mem_typeABoxTensor (P := f.cone) hMu hdι (Or.inr ⟨_, hK⟩) n a
+    (ψ := Sum.elim φ 0)
     ((mem_typeABoxTensor_iff _ _).2 (by rintro (y | y) <;> simp [hφ]))
   rw [mem_typeABoxTensor_iff] at h ⊢
   intro y
@@ -479,8 +482,8 @@ homomorphism `f : P → P'` of type `DA` bimodules, from `M ⊠_I P` to `M ⊠_I
 from some arity on, over idempotents `ιB s` that are cycles: the restriction of `M ⊠ f`
 (`TauCeti.TypeDAHom.typeABoxHom`). -/
 noncomputable def typeABoxTensorHom (f : TypeDAHom P P') :
-    UngradedAInfinityRightModuleHom (P.typeABoxTensorModule hMu hdι hM)
-      (P'.typeABoxTensorModule hMu hdι hM) :=
+    UngradedAInfinityRightModuleHom (P.typeABoxTensorModule hMu hdι (Or.inr hM))
+      (P'.typeABoxTensorModule hMu hdι (Or.inr hM)) :=
   (f.typeABoxHom Mm hM).restrict
     (fun n a ψ => by rw [coe_typeABoxTensorModule_act_apply, typeABoxModule_act])
     (fun n a ψ => by rw [coe_typeABoxTensorModule_act_apply, typeABoxModule_act])
@@ -499,9 +502,9 @@ theorem coe_typeABoxTensorHom_map_apply (f : TypeDAHom P P') (n : ℕ) (a : Fin 
 are block triangular, with off-diagonal components those of `M ⊠_I f`. -/
 private theorem typeABoxTensorConeEquiv_act (f : TypeDAHom P P') (n : ℕ) (a : Fin n → A)
     (ψ : f.cone.typeABoxTensor Mm) :
-    typeABoxTensorConeEquiv f ((f.cone.typeABoxTensorModule hMu hdι hM).act n a ψ) =
-      ((P.typeABoxTensorModule hMu hdι hM).act n a (typeABoxTensorConeEquiv f ψ).1,
-        (P'.typeABoxTensorModule hMu hdι hM).act n a (typeABoxTensorConeEquiv f ψ).2 +
+    typeABoxTensorConeEquiv f ((f.cone.typeABoxTensorModule hMu hdι (Or.inr hM)).act n a ψ) =
+      ((P.typeABoxTensorModule hMu hdι (Or.inr hM)).act n a (typeABoxTensorConeEquiv f ψ).1,
+        (P'.typeABoxTensorModule hMu hdι (Or.inr hM)).act n a (typeABoxTensorConeEquiv f ψ).2 +
           (f.typeABoxTensorHom hMu hdι hM).map n a (typeABoxTensorConeEquiv f ψ).1) :=
   Prod.ext (Subtype.ext (funext fun y => by
       simp [f.typeABoxAct_cone_apply_inl Mm hM.choose_spec]))
@@ -531,7 +534,7 @@ vectors of `M ⊠_I P`. -/
 @[simp]
 theorem typeABoxTensorHom_id (hι : ∀ s, IsIdempotentElem (ιB s)) :
     (id P hι hdι).typeABoxTensorHom hMu hdι hM =
-      UngradedAInfinityRightModuleHom.id (P.typeABoxTensorModule hMu hdι hM) := by
+      UngradedAInfinityRightModuleHom.id (P.typeABoxTensorModule hMu hdι (Or.inr hM)) := by
   refine UngradedAInfinityRightModuleHom.ext <| funext fun n => MultilinearMap.ext fun a =>
     LinearMap.ext fun ψ => Subtype.ext <| funext fun y => ?_
   rw [coe_typeABoxTensorHom_map_apply, typeABoxMap_id_apply P Mm hι hdι hMu hM]
@@ -581,7 +584,7 @@ those of `M ⊠_I id`, the identity (`TauCeti.TypeDAHom.typeABoxTensorHom_id`), 
 noncomputable def typeABoxTensorHomotopy :
     (f.typeABoxTensorHom hMu hdι hM).Homotopy (g.typeABoxTensorHom hMu hdι hM) :=
   UngradedAInfinityRightModuleHom.Homotopy.ofConeHom
-    ((f + g).cone.typeABoxTensorModule hMu hdι hM) (typeABoxTensorConeEquiv (f + g))
+    ((f + g).cone.typeABoxTensorModule hMu hdι (Or.inr hM)) (typeABoxTensorConeEquiv (f + g))
     (fun n a ψ => by
       rw [typeABoxTensorConeEquiv_act, typeABoxTensorHom_add,
         UngradedAInfinityRightModuleHom.add_map, _root_.add_apply])
@@ -672,9 +675,9 @@ noncomputable def typeABoxTensorHomCompHomotopy :
     ((g.typeABoxTensorHom hMu hdι hM).comp (f.typeABoxTensorHom hMu hdι hM)).Homotopy
       ((g.comp f hdB).typeABoxTensorHom hMu hdι hM) :=
   (UngradedAInfinityRightModuleHom.Homotopy.ofConeHomCorner (f.typeABoxTensorHom hMu hdι hM)
-    ((id P'' hι hdι).typeABoxTensorHom hMu hdι hM) (f.cone.typeABoxTensorModule hMu hdι hM)
+    ((id P'' hι hdι).typeABoxTensorHom hMu hdι hM) (f.cone.typeABoxTensorModule hMu hdι (Or.inr hM))
     (typeABoxTensorConeEquiv f) (typeABoxTensorConeEquiv_act hMu hdι hM f)
-    ((id P'' hι hdι).cone.typeABoxTensorModule hMu hdι hM)
+    ((id P'' hι hdι).cone.typeABoxTensorModule hMu hdι (Or.inr hM))
     (typeABoxTensorConeEquiv (id P'' hι hdι)) (typeABoxTensorConeEquiv_act hMu hdι hM _)
     ((compConeHom hdB hι hdι g f).typeABoxTensorHom hMu hdι hM)
     ((g.comp f hdB).typeABoxTensorHom hMu hdι hM) (g.typeABoxTensorHom hMu hdι hM)
@@ -709,7 +712,7 @@ equivalence from `P` to `P'` induces one from `M ⊠_I P` to `M ⊠_I P'`. -/
 theorem nonempty_homotopy_comp_typeABoxTensorHom_id {g : TypeDAHom P' P}
     (H : (g.comp f hdB).Homotopy (id P hι hdι)) :
     Nonempty (((g.typeABoxTensorHom hMu hdι hM).comp (f.typeABoxTensorHom hMu hdι hM)).Homotopy
-      (UngradedAInfinityRightModuleHom.id (P.typeABoxTensorModule hMu hdι hM))) := by
+      (UngradedAInfinityRightModuleHom.id (P.typeABoxTensorModule hMu hdι (Or.inr hM)))) := by
   have H' := typeABoxTensorHomotopy hMu hdι hM hι H
   rw [typeABoxTensorHom_id hMu hdι hM hι] at H'
   exact ⟨(typeABoxTensorHomCompHomotopy hMu hdι hM hι hdB f g).trans H'⟩

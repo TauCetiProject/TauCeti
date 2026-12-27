@@ -6,7 +6,7 @@ Authors: Axel Delaval, Zhiyuan Zhang, Leheng Chen
 module
 
 public import TauCeti.Geometry.Manifold.Diffeomorph.OpenSubset
-public import TauCeti.Topology.Sets.Opens.Prod
+public import TauCeti.Geometry.Manifold.Diffeomorph.Prod
 
 /-!
 # Real interval reparametrizations
@@ -15,10 +15,17 @@ An increasing real diffeomorphism taking one pair of endpoints to another restri
 product-strip diffeomorphism. Its forward and inverse maps keep the manifold coordinate and
 apply the real coordinate change in the interval direction. `TauCeti.prodIooOpens` records the
 open strip, and `Diffeomorph.prodIoo` restricts the coordinate change to it.
+`Diffeomorph.prodIooOpens` specializes the general open product identification to an open
+real interval. The differentials of this identification and its inverse act as the identity
+on tangent vectors.
+
+See [Lean evaluation submissions](https://github.com/frenzymath/lean-eval-submissions)
+and [Poincaré Conjecture](https://github.com/frenzymath/PoincareConjecture).
 -/
 
 public section
 
+open Set TopologicalSpace Manifold
 open scoped Manifold ContDiff
 
 namespace Diffeomorph
@@ -26,6 +33,53 @@ namespace Diffeomorph
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
   {M : Type*} [TopologicalSpace M] [ChartedSpace H M] {n : ℕ∞ω}
+
+/-- The product with an open real interval is diffeomorphic to the strip in the ambient
+product manifold. -/
+noncomputable def prodIooOpens (a b : ℝ) :
+    (M × Opens.mk (Ioo a b) isOpen_Ioo) ≃ₘ^n⟮I.prod 𝓘(ℝ), I.prod 𝓘(ℝ)⟯
+      TauCeti.prodIooOpens M a b :=
+  prodOpens ⟨Ioo a b, isOpen_Ioo⟩
+
+/-- The open product diffeomorphism specializes to the canonical strip diffeomorphism. -/
+theorem prodOpens_Ioo (a b : ℝ) :
+    prodOpens (I := I) (J := 𝓘(ℝ)) (M := M) (n := n) ⟨Ioo a b, isOpen_Ioo⟩ =
+      prodIooOpens a b := (rfl)
+
+/-- The canonical strip diffeomorphism retains both ambient coordinates. -/
+@[simp]
+theorem prodIooOpens_apply_coe {a b : ℝ} (p : M × Opens.mk (Ioo a b) isOpen_Ioo) :
+    (prodIooOpens (I := I) (n := n) a b p : M × ℝ) = (p.1, p.2.val) :=
+  prodOpens_apply_coe (I := I) (J := 𝓘(ℝ)) (n := n) (V := ⟨Ioo a b, isOpen_Ioo⟩) p
+
+/-- The inverse of the canonical strip diffeomorphism retains the first ambient coordinate. -/
+@[simp]
+theorem prodIooOpens_symm_apply_fst {a b : ℝ} (p : TauCeti.prodIooOpens M a b) :
+    ((prodIooOpens (I := I) (n := n) a b).symm p).1 = p.val.1 :=
+  prodOpens_symm_apply_fst (I := I) (J := 𝓘(ℝ)) (n := n) (V := ⟨Ioo a b, isOpen_Ioo⟩) p
+
+/-- The inverse of the canonical strip diffeomorphism retains the real coordinate. -/
+@[simp]
+theorem prodIooOpens_symm_apply_snd_coe {a b : ℝ} (p : TauCeti.prodIooOpens M a b) :
+    (((prodIooOpens (I := I) (n := n) a b).symm p).2 : ℝ) = p.val.2 :=
+  prodOpens_symm_apply_snd_coe (I := I) (J := 𝓘(ℝ)) (n := n) (V := ⟨Ioo a b, isOpen_Ioo⟩) p
+
+-- Compute the differential before simplifying the coercions of the strip maps.
+/-- The differential of the strip identification is the identity on the common model space. -/
+@[simp↓]
+theorem mfderiv_prodIooOpens_apply (a b : ℝ) (p : M × Opens.mk (Ioo a b) isOpen_Ioo)
+    (u : TangentSpace (I.prod 𝓘(ℝ)) p) :
+    mfderiv (I.prod 𝓘(ℝ)) (I.prod 𝓘(ℝ)) (prodIooOpens (I := I) (n := n) a b) p u = u :=
+  mfderiv_prodOpens_apply (I := I) (J := 𝓘(ℝ)) (n := n) ⟨Ioo a b, isOpen_Ioo⟩ p u
+
+/-- The differential of the inverse strip identification is the identity on the common model
+space. -/
+@[simp↓]
+theorem mfderiv_prodIooOpens_symm_apply (a b : ℝ) (p : TauCeti.prodIooOpens M a b)
+    (u : TangentSpace (I.prod 𝓘(ℝ)) p) :
+    mfderiv (I.prod 𝓘(ℝ)) (I.prod 𝓘(ℝ)) (prodIooOpens (I := I) (n := n) a b).symm p u =
+      u :=
+  mfderiv_prodOpens_symm_apply (I := I) (J := 𝓘(ℝ)) (n := n) ⟨Ioo a b, isOpen_Ioo⟩ p u
 
 /-- Restrict an increasing real diffeomorphism to the product strips determined by two
 corresponding pairs of endpoints. -/

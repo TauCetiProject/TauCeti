@@ -9,11 +9,11 @@ public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Cocharacter
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Representability
 public import TauCeti.Algebra.AlgebraicGroup.Representation.Faithful.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.Basic
+import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.Regular
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.Opposite
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.WeightFiltration.Unipotent
 import TauCeti.Algebra.Coalgebra.Comodule.PointSeparation
 import TauCeti.Algebra.DirectSum.Internal
-import TauCeti.Algebra.Polynomial.Laurent.Polynomial
 import TauCeti.RingTheory.OrzechProperty
 
 /-!
@@ -73,10 +73,12 @@ separates points.
   `TauCeti.Comodule.IsFaithful.parabolicDefiningHopfIdeal_eq_of_forall_weightFiltration_eq`: in a
   faithful representation, the weight spaces determine the cocharacter, and the weight filtration
   determines the dynamic parabolic.
+* `BialgHom.eq_of_forall_cocharacterWeightSpace_self_eq`: the weight spaces in the regular
+  representation determine the cocharacter.
 * `BialgHom.eq_of_forall_weightFiltration_cocharacter_eq`: in a faithful representation, the weight
   filtration determines a cocharacter of a closed diagonalizable subgroup.
-* `BialgHom.mem_unipotent_iff_endOfPoint_sub_mem_baseChange_weightFiltration_of_sup_antipode_eq_top`:
-  the criterion for the unipotent subgroup, for a representation as in the first item.
+* `mem_unipotent_iff_endOfPoint_sub_mem_baseChange_weightFiltration_of_sup_antipode_eq_top`, in
+  `BialgHom`: the criterion for the unipotent subgroup, for a representation as in the first item.
 * `TauCeti.Comodule.IsFaithful.mem_unipotent_iff_endOfPoint_sub_mem_baseChange_weightFiltration`:
   the same for a faithful representation.
 
@@ -130,13 +132,10 @@ theorem mem_parabolic_iff_map_baseChange_weightFiltration_eq
   refine ⟨l.map_endOfPoint_baseChange_weightFiltration_of_mem_parabolic V, fun hg ↦ ?_⟩
   simp only [Comodule.map_endOfPoint_eq_iff_mapsTo] at hg
   have hle : ⊤ ≤ (conjugate A l g).ofConv.polynomialSubalgebra := by
-    rw [← hV, sup_le_iff, Subalgebra.map_le]
-    refine ⟨l.matrixCoefficientSubalgebra_le_polynomialSubalgebra fun a ↦ (hg a).1, fun x hx ↦ ?_⟩
-    -- The conjugate of `g⁻¹` is the inverse of that of `g`, its composite with the antipode.
-    have h := l.matrixCoefficientSubalgebra_le_polynomialSubalgebra (fun a ↦ (hg a).2) hx
-    rw [AlgHom.mem_polynomialSubalgebra, map_inv] at h
-    simpa only [Subalgebra.mem_comap, AlgHom.mem_polynomialSubalgebra,
-      HopfAlgebra.antipodeAlgHom_apply, WithConv.algHom_inv_apply] using h
+    rw [← hV, sup_le_iff, Subalgebra.map_le, comap_antipodeAlgHom_polynomialSubalgebra]
+    rw [← map_inv]
+    exact ⟨l.matrixCoefficientSubalgebra_le_polynomialSubalgebra fun a ↦ (hg a).1,
+      l.matrixCoefficientSubalgebra_le_polynomialSubalgebra fun a ↦ (hg a).2⟩
   rw [mem_parabolic_iff_forall_coeff_conjugate_eq_zero]
   exact fun h ↦ AlgHom.mem_polynomialSubalgebra.mp (hle Algebra.mem_top)
 
@@ -354,6 +353,18 @@ theorem parabolicDefiningHopfIdeal_eq_of_forall_weightFiltration_eq
 end TauCeti.Comodule.IsFaithful
 
 namespace BialgHom
+
+/-- **A cocharacter is determined by its weight spaces in the regular representation.** The regular
+representation need not be finite, so this holds without a finiteness hypothesis on the group. -/
+theorem eq_of_forall_cocharacterWeightSpace_self_eq {R H : Type*} [CommSemiring R] [Semiring H]
+    [HopfAlgebra R H] {l l' : H →ₐc[R] LaurentPolynomial R}
+    (h : ∀ n, l.cocharacterWeightSpace H n = l'.cocharacterWeightSpace H n) : l = l' := by
+  ext1 x
+  apply (AddMonoidAlgebra.toMultiplicativeBialgEquiv R R ℤ).injective
+  simpa using DFunLike.congr_fun (DiagonalizableGroup.eq_of_forall_weightSpace_self_eq
+    (π := ((AddMonoidAlgebra.toMultiplicativeBialgEquiv R R ℤ).toBialgHom.comp l).toCoalgHom)
+    (π' := ((AddMonoidAlgebra.toMultiplicativeBialgEquiv R R ℤ).toBialgHom.comp l').toCoalgHom)
+    fun n ↦ by simpa only [cocharacterWeightSpace_def, ofAdd_toAdd] using h n.toAdd) x
 
 universe u
 

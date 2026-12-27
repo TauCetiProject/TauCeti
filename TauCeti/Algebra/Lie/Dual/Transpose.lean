@@ -174,6 +174,12 @@ theorem toLinearMap_dualEval :
     (dualEval R L M : M →ₗ[R] Dual R (Dual R M)) = Module.Dual.eval R M :=
   (rfl)
 
+/-- The action on the double dual moves evaluation at `m` to evaluation at `⁅x, m⁆`. -/
+@[simp]
+theorem lie_eval (x : L) (m : M) :
+    ⁅x, Module.Dual.eval R M m⁆ = Module.Dual.eval R M ⁅x, m⁆ :=
+  ((dualEval R L M).map_lie x m).symm
+
 /-- **A reflexive Lie module is equivalent to its double dual**, by evaluation. -/
 noncomputable def evalEquiv [Module.IsReflexive R M] : M ≃ₗ⁅R,L⁆ Dual R (Dual R M) where
   __ := dualEval R L M

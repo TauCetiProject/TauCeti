@@ -31,7 +31,8 @@ The complex embeddings of `K` can be counted in the same way after the choice of
   `e(v ∣ p) f(v ∣ p)`.
 * `RingHom.ncard_setOf_padicPrime_comp_eq`: the same number for the embeddings
   `φ : K →+* C` into an algebraically closed field `C` such that `ι ∘ φ` induces `v`, where `ι` is
-  an embedding of `C` into `Ω`.
+  an embedding of `C` into `Ω`. If `v` does not lie over `p`, there are no such embeddings
+  (`RingHom.setOf_padicPrime_comp_eq_eq_empty`).
 
 ## References
 
@@ -55,14 +56,8 @@ attribute [local instance] IsDedekindDomain.HeightOneSpectrum.finitePadicExtensi
 theorem ncard_setOf_padicPrime_eq_natCard_algHom [hv : v.asIdeal.LiesOver
     ((Rat.HeightOneSpectrum.primesEquiv (R := 𝓞 ℚ)).symm ⟨p, Fact.out⟩).asIdeal] :
     {σ : K →+* Ω | σ.padicPrime p = v}.ncard = Nat.card (v.adicCompletion K →ₐ[ℚ_[p]] Ω) := by
-  obtain ⟨e, he⟩ := exists_equiv_sigma_adicCompletion K p Ω
-  let w : {w : HeightOneSpectrum (𝓞 K) // w.asIdeal.LiesOver
-    ((Rat.HeightOneSpectrum.primesEquiv (R := 𝓞 ℚ)).symm ⟨p, Fact.out⟩).asIdeal} := ⟨v, hv⟩
-  have key (σ : K →+* Ω) : σ.padicPrime p = v ↔ (e σ).1 = w := by
-    rw [← (he σ).1]
-    exact ⟨fun h ↦ Subtype.ext h, fun h ↦ congrArg Subtype.val h⟩
   rw [← Nat.card_coe_set_eq]
-  exact Nat.card_congr ((e.subtypeEquiv (q := fun z ↦ z.1 = w) key).trans (Equiv.sigmaSubtype w))
+  exact Nat.card_congr (adicCompletionEmbeddingEquiv (p := p) Ω v).symm
 
 variable [IsAlgClosed Ω] {v}
 
@@ -103,5 +98,14 @@ theorem _root_.RingHom.ncard_setOf_padicPrime_comp_eq {C : Type*} [Field C] [IsA
   rw [← TauCeti.NumberField.ncard_setOf_padicPrime_eq Ω hv]
   exact Set.ncard_preimage_of_injective_subset_range (s := {σ : K →+* Ω | σ.padicPrime p = v})
     hι.1 fun σ _ ↦ hι.2 σ
+
+omit [IsAlgClosed Ω] in
+/-- Let `v` be a finite place of `K` that does not lie over `p`, and let `ι` be a ring homomorphism
+from `C` to a normed field over `ℚ_[p]`. Then no ring homomorphism `φ : K →+* C` is such that
+`ι ∘ φ` induces `v`. -/
+theorem _root_.RingHom.setOf_padicPrime_comp_eq_eq_empty {C : Type*} [Semiring C] (ι : C →+* Ω)
+    (hv : (p : 𝓞 K) ∉ v.asIdeal) : {φ : K →+* C | (ι.comp φ).padicPrime p = v} = ∅ :=
+  Set.eq_empty_of_forall_notMem fun φ (hφ : (ι.comp φ).padicPrime p = v) ↦
+    hv (hφ ▸ (ι.comp φ).natCast_p_mem_padicPrime p)
 
 end TauCeti.NumberField

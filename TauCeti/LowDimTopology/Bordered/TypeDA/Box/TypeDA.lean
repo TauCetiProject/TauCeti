@@ -371,7 +371,7 @@ theorem boxTypeDACoeff_stasheff (hdB : IsUngradedDGAlgebra dB)
   have hB := hdB.isUngradedDGRightModule
   ext p₀ q₀
   have h := congrFun (congrFun ((Q.typeABoxModule (P.boxModule hB)
-    (P.exists_forall_ge_boxModule_act_eq_zero hB hP)).stasheff n c
+    (Or.inr (P.exists_forall_ge_boxModule_act_eq_zero hB hP))).stasheff n c
     (fun z y => Pi.single (M := fun _ : Y × Z => B) p₀ 1 (y, z))) q₀.2) q₀.1
   simp only [typeABoxModule_act, Pi.add_apply, Pi.zero_apply] at h
   -- The differential and product terms only involve the operations on the unit row.
@@ -626,8 +626,8 @@ from some arity on: the operations of the type `A` module `(M ⊠ P) ⊠ Q` are 
 theorem typeABoxModule_boxModule_act_apply (hdB : IsUngradedDGAlgebra dB)
     (hM : IsUngradedDGRightModule dB dM) (hP : ∃ K, ∀ k, K ≤ k → P.coeff k = 0) (n : ℕ)
     (c : Fin n → C) (ψ : Z → Y → M) (z : Z) (y : Y) :
-    (Q.typeABoxModule (P.boxModule hM) (P.exists_forall_ge_boxModule_act_eq_zero hM hP)).act
-        n c ψ z y =
+    (Q.typeABoxModule (P.boxModule hM)
+        (Or.inr (P.exists_forall_ge_boxModule_act_eq_zero hM hP))).act n c ψ z y =
       ((P.boxTypeDA Q hdB hP).boxModule hM).act n c (fun p => ψ p.2 p.1) (y, z) := by
   rw [typeABoxModule_act, P.typeABoxAct_boxModule_apply Q hdB hM hP, boxModule_act_apply,
     Pi.add_apply, boxTypeDA_coeff]
@@ -655,7 +655,8 @@ theorem typeABoxDifferential_boxModule_boxTypeDA (hdB : IsUngradedDGAlgebra dB)
     (φ : X → Y × Z → M) (x : X) (y : Y) (z : Z) :
     N.typeABoxDifferential ((P.boxTypeDA Q hdB hP).boxModule hM) φ x (y, z) =
       N.typeABoxDifferential (Q.typeABoxModule (P.boxModule hM)
-        (P.exists_forall_ge_boxModule_act_eq_zero hM hP)) (fun u z y => φ u (y, z)) x z y := by
+        (Or.inr (P.exists_forall_ge_boxModule_act_eq_zero hM hP)))
+          (fun u z y => φ u (y, z)) x z y := by
   -- The identification of the row vectors, `ψ ↦ fun u (y, z) => ψ u z y`; `he` and `he'` unfold
   -- it and its inverse.
   let e : (X → Z → Y → M) ≃ₗ[R] X → Y × Z → M :=
@@ -667,7 +668,8 @@ theorem typeABoxDifferential_boxModule_boxTypeDA (hdB : IsUngradedDGAlgebra dB)
     simp [e]
   have hact (n : ℕ) : ((P.boxTypeDA Q hdB hP).boxModule hM).matrixAct X n (fun _ => N.coeff) =
       LinearEquiv.arrowCongr e e ((Q.typeABoxModule (P.boxModule hM)
-        (P.exists_forall_ge_boxModule_act_eq_zero hM hP)).matrixAct X n fun _ => N.coeff) := by
+        (Or.inr (P.exists_forall_ge_boxModule_act_eq_zero hM hP))).matrixAct X n
+          fun _ => N.coeff) := by
     refine LinearMap.ext fun ψ => funext fun u => funext fun p => ?_
     rw [LinearEquiv.arrowCongr_apply, he, he', UngradedAInfinityRightModule.matrixAct_apply,
       UngradedAInfinityRightModule.matrixAct_apply]
@@ -678,7 +680,7 @@ theorem typeABoxDifferential_boxModule_boxTypeDA (hdB : IsUngradedDGAlgebra dB)
     · simp only [Pi.zero_apply]
   have key : N.typeABoxDifferential ((P.boxTypeDA Q hdB hP).boxModule hM) =
       LinearEquiv.arrowCongr e e (N.typeABoxDifferential (Q.typeABoxModule (P.boxModule hM)
-        (P.exists_forall_ge_boxModule_act_eq_zero hM hP))) := by
+        (Or.inr (P.exists_forall_ge_boxModule_act_eq_zero hM hP)))) := by
     simp only [TypeDStructure.typeABoxDifferential_def]
     exact UngradedAInfinityRightModule.twistedDifferential_eq_arrowCongr _ _ e
       (by simpa only [UngradedAInfinityRightModule.matrix_act] using hact)

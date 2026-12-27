@@ -41,7 +41,11 @@ The Laplace transforms need no condition on the paths. If `X` is a Lévy process
 
 `Φ_T(s) = (b - ∫_{(0, 1]} x dν) s + ∫ (1 - e^{-s x}) dν`
 
-is the Laplace exponent `TauCeti.laplaceExponent` of the triplet.
+is the Laplace exponent `TauCeti.laplaceExponent` of the triplet. The hypothesis `X 1 ≥ 0` cannot be
+dropped: Brownian motion has the triplet `(0, 1, 0)`, for which `Φ_T = 0`, while
+`E e^{-s B_t} = e^{s² t / 2}`. Nor can `s ≥ 0`: if `X 1` is exponential of mean `1`, then
+`e^{2 X 1}` is not integrable, so at `s = -2`, `t = 1` the left side is the Bochner integral `0`,
+while the right side is positive.
 
 ## Main results
 
@@ -51,10 +55,16 @@ is the Laplace exponent `TauCeti.laplaceExponent` of the triplet.
   for `s ≤ t`.
 * `TauCeti.IsLevyProcessInLaw.forall_ae_le_iff`: a Lévy process in law satisfies `X s ≤ X t`
   almost surely for each pair `s ≤ t` if and only if the triplet satisfies the four conditions.
+* `TauCeti.IsLevyProcessInLaw.forall_ae_le_iff_map_eval_Iio_zero_eq_zero`: a Lévy process in law
+  satisfies `X s ≤ X t` almost surely for each pair `s ≤ t` if and only if the law of `X t` does
+  not charge `(-∞, 0)`, for any one time `t ≠ 0`.
 * `TauCeti.IsLevyProcess.ae_monotone`: under the four conditions, almost every path of a Lévy
   process is nondecreasing.
 * `TauCeti.IsLevyProcess.ae_monotone_iff`: almost every path of a Lévy process is nondecreasing if
   and only if the triplet satisfies the four conditions.
+* `TauCeti.IsLevyProcess.ae_monotone_iff_map_eval_Iio_zero_eq_zero`: almost every path of a Lévy
+  process is nondecreasing if and only if the law of `X t` does not charge `(-∞, 0)`, for any one
+  time `t ≠ 0`.
 * `TauCeti.IsLevyProcessInLaw.integral_exp_neg`: if `X 1 ≥ 0` almost surely, then
   `E e^{-s X_t} = exp (-t Φ_T(s))` for all `s, t ≥ 0`.
 
@@ -67,7 +77,7 @@ is the Laplace exponent `TauCeti.laplaceExponent` of the triplet.
 public section
 
 open MeasureTheory ProbabilityTheory Set
-open scoped NNReal
+open scoped NNReal ENNReal
 
 variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} {X : ℝ≥0 → Ω → ℝ}
   {T : LevyTriplet}
@@ -87,8 +97,7 @@ theorem IsLevyProcessInLaw.map_eval_Iio_zero_eq_zero (hX : IsLevyProcessInLaw X 
     exact Measure.ae_smul_measure hν t
   · rw [LevyTriplet.smul_levyMeasure]
     exact hint.smul_measure_nnreal
-  · rw [LevyTriplet.smul_drift, LevyTriplet.smul_levyMeasure, Measure.restrict_smul,
-      integral_smul_nnreal_measure, NNReal.smul_def, smul_eq_mul, ← mul_sub]
+  · rw [LevyTriplet.smul_drift_sub_integral]
     exact mul_nonneg t.coe_nonneg hb
 
 /-- Under the four subordinator conditions on the triplet `(b, σ², ν)` of the law of `X 1`
@@ -145,6 +154,42 @@ theorem IsLevyProcess.ae_monotone_iff (hX : IsLevyProcess X P)
       0 ≤ T.drift - ∫ x in Ioc 0 1, x ∂T.levyMeasure :=
   ⟨fun h ↦ (hX.forall_ae_le_iff hT).1 fun _ _ hst ↦ h.mono fun _ hω ↦ hω hst,
     fun ⟨hσ, hν, hint, hb⟩ ↦ hX.ae_monotone hT hσ hν hint hb⟩
+
+/-- **Subordinators, by the sign of one value.** A Lévy process in law satisfies `X r ≤ X s`
+almost surely for each pair of times `r ≤ s` if and only if the law of `X t` does not charge
+`(-∞, 0)`, for any one time `t ≠ 0`. -/
+theorem IsLevyProcessInLaw.forall_ae_le_iff_map_eval_Iio_zero_eq_zero
+    (hX : IsLevyProcessInLaw X P) {t : ℝ≥0} (ht : t ≠ 0) :
+    (∀ r s, r ≤ s → ∀ᵐ ω ∂P, X r ω ≤ X s ω) ↔ P.map (X t) (Iio 0) = 0 := by
+  obtain ⟨T, hT⟩ := hX.exists_hasLevyTriplet
+  refine ⟨fun h ↦ ?_, fun h0 ↦ (hX.forall_ae_le_iff hT).2 ?_⟩
+  · obtain ⟨hσ, hν, hint, hb⟩ := (hX.forall_ae_le_iff hT).1 h
+    exact hX.map_eval_Iio_zero_eq_zero hT hσ hν hint hb t
+  · rcases (hX.hasLevyTriplet_map hT t).measure_Iio_zero_eq_zero_iff.1 h0 with ⟨hσ, hν, hint, hb⟩
+    have htpos : (0 : ℝ) < (t : ℝ) := NNReal.coe_pos.2 (pos_iff_ne_zero.2 ht)
+    have ht0 : (t : ℝ≥0∞) ≠ 0 := by exact_mod_cast ht
+    have htinf : (t : ℝ≥0∞) ≠ ∞ := ENNReal.coe_ne_top
+    refine ⟨?_, ?_, ?_, ?_⟩
+    · rw [LevyTriplet.smul_gaussVar, mul_eq_zero] at hσ
+      exact hσ.resolve_left ht
+    · rw [LevyTriplet.smul_levyMeasure] at hν
+      exact (Measure.ae_smul_measure_iff ht).1 hν
+    · rw [LevyTriplet.smul_levyMeasure] at hint
+      have hint' : Integrable (fun x ↦ min 1 x) ((t : ℝ≥0∞) • T.levyMeasure) := by
+        simpa using hint
+      exact (integrable_smul_measure ht0 htinf).1 hint'
+    · rw [LevyTriplet.smul_drift_sub_integral] at hb
+      exact (mul_nonneg_iff_of_pos_left htpos).1 hb
+
+/-- **Subordinators, by the sign of one value.** Almost every path of a Lévy process is
+nondecreasing if and only if the law of `X t` does not charge `(-∞, 0)`, for any one time
+`t ≠ 0`. -/
+theorem IsLevyProcess.ae_monotone_iff_map_eval_Iio_zero_eq_zero (hX : IsLevyProcess X P)
+    {t : ℝ≥0} (ht : t ≠ 0) :
+    (∀ᵐ ω ∂P, Monotone fun s ↦ X s ω) ↔ P.map (X t) (Iio 0) = 0 := by
+  obtain ⟨T, hT⟩ := hX.exists_hasLevyTriplet
+  rw [hX.ae_monotone_iff hT, ← hX.forall_ae_le_iff hT,
+    hX.forall_ae_le_iff_map_eval_Iio_zero_eq_zero ht]
 
 /-- **The Laplace transform of a subordinator.** Let `X` be a Lévy process in law and `T` the
 triplet of the law of `X 1`. If `X 1 ≥ 0` almost surely, then `E e^{-s X_t} = exp (-t Φ_T(s))` for

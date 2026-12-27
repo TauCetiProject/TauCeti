@@ -24,8 +24,12 @@ pulled-back section is the preimage of the original orbit (`orbit_pullback`), an
 when `f` is universally open the same holds for the orbit closure and boundary
 (`orbitClosure_pullback`, `orbitBoundary_pullback`).
 
+For the two-sided action `g • y = f₁ g * y * (f₂ g)⁻¹` of `G` on a group scheme through two
+homomorphisms, the orbit of `a` is the image of `g ↦ (f₁ g)⁻¹ * a * f₂ g` (`orbit_twoSided`).
+
 Translation by any section of `G` preserves all
-three sets, and moving the base section by the action gives the same orbit.
+three sets, and moving the base section by the action gives the same orbit
+(`orbit_smul`) and the same orbit closure (`orbitClosure_smul`).
 The translation homeomorphisms assemble into an action of the sections of `G`
 on the underlying space of `X`, under which the orbit is invariant.
 Equivariant morphisms carry orbit images onto orbit images. Lifts of ambient
@@ -38,8 +42,12 @@ Over a field, two geometric orbits of rational points that meet are equal
 The orbit morphism is locally of finite type when `G` is (`locallyOfFiniteType_orbitMap`). The
 other statements need no finite-type, smoothness, reducedness or connectedness assumption.
 These statements supply the invariant sets on which local closedness and
-orbit-dimension arguments can be made with additional geometric hypotheses;
-no subscheme structure or comparison with rational-point orbits is asserted here.
+orbit-dimension arguments can be made with additional geometric hypotheses.
+If every point of `G` lies on one of a family of sections, as for a constant group
+scheme, the orbit of `x` is the union of the translates of `x` by these sections
+(`orbit_eq_iUnion`); if `G` has only one point, the orbit is the image of `x`
+(`orbit_eq_range_of_subsingleton`). No subscheme structure on the orbit, and no other
+comparison with rational-point orbits, is asserted here.
 
 The morphism identities come from `TauCeti.orbitMap` and
 `TauCeti.translation`, using Mathlib's native internal actions.
@@ -99,6 +107,27 @@ theorem left_apply_mem_orbit (x : 𝟙_ (Over S) ⟶ X) (a : (𝟙_ (Over S)).le
     x.left a ∈ orbit G x := by
   simpa using smul_left_apply_mem_orbit G x 1 a
 
+/-- If every point of the acting monoid scheme lies on one of the sections `s i`, for instance if it
+is a constant group scheme, then the geometric orbit of `x` is the union of the translates
+`s i • x`. -/
+theorem orbit_eq_iUnion {I : Type*} (s : I → (𝟙_ (Over S) ⟶ G))
+    (hs : ∀ g : G.left, ∃ (i : I) (a : S), (s i).left a = g) (x : 𝟙_ (Over S) ⟶ X) :
+    orbit G x = ⋃ i, Set.range (s i • x).left := by
+  refine Set.Subset.antisymm ?_ (Set.iUnion_subset fun i ↦ Set.range_subset_iff.mpr fun a ↦
+    smul_left_apply_mem_orbit G x (s i) a)
+  rintro _ ⟨g, rfl⟩
+  obtain ⟨i, a, rfl⟩ := hs g
+  exact Set.mem_iUnion.mpr
+    ⟨i, a, by rw [← left_comp_orbitMap_left]; exact Scheme.Hom.comp_apply _ _ _⟩
+
+/-- If the acting monoid scheme has only one point, for instance if it is an infinitesimal group
+scheme over a field, then the orbit of every section is its image, although the section need not be
+fixed. -/
+theorem orbit_eq_range_of_subsingleton [Subsingleton G.left] (x : 𝟙_ (Over S) ⟶ X) :
+    orbit G x = Set.range x.left := by
+  rw [orbit_eq_iUnion G (fun _ : Unit ↦ 1) (fun g ↦ ⟨(), G.hom g, Subsingleton.elim _ _⟩) x,
+    Set.iUnion_const, one_smul]
+
 /-- The closure of the full geometric orbit image. -/
 def orbitClosure (x : 𝟙_ (Over S) ⟶ X) : Set X.left := closure (orbit G x)
 
@@ -142,6 +171,13 @@ theorem image_orbit (x : 𝟙_ (Over S) ⟶ X) (f : X ⟶ Y) [IsModHom G f] :
   simpa only [orbit, Over.comp_left, Scheme.Hom.comp_base, TopCat.coe_comp,
     Set.range_comp] using congrArg (fun k : G.left ⟶ Y.left ↦ Set.range k) h
 
+/-- Under an equivariant morphism whose underlying map is a closed embedding, for example an
+equivariant closed immersion, an orbit is closed exactly when its image orbit is closed. -/
+theorem isClosed_orbit_comp_iff (x : 𝟙_ (Over S) ⟶ X) (f : X ⟶ Y) [IsModHom G f]
+    (hf : Topology.IsClosedEmbedding f.left) :
+    IsClosed (orbit G (x ≫ f)) ↔ IsClosed (orbit G x) := by
+  rw [← image_orbit, hf.isClosed_iff_image_isClosed]
+
 /-- Base change along any morphism of base schemes takes the geometric orbit of a section to the
 preimage of the original orbit under the first projection. -/
 @[simp]
@@ -181,6 +217,19 @@ theorem orbitBoundary_pullback {S' : Scheme.{u}} (f : S' ⟶ S) [UniversallyOpen
     orbitClosure_pullback, orbit_pullback]
 
 end Monoid
+
+/-- The orbit of a section `a` under the two-sided action `g • y = f₁ g * y * (f₂ g)⁻¹` through two
+homomorphisms `f₁ f₂ : K ⟶ H` of group schemes is the image of `g ↦ (f₁ g)⁻¹ * a * f₂ g`. -/
+theorem orbit_twoSided {K H : Over S} [GrpObj K] [GrpObj H] (f₁ f₂ : K ⟶ H) [IsMonHom f₁]
+    [IsMonHom f₂] (a : 𝟙_ (Over S) ⟶ H) :
+    letI := ModObj.twoSided f₁ f₂
+    orbit K a = Set.range (f₁⁻¹ * (toUnit K ≫ a) * f₂).left := by
+  let := ModObj.twoSided f₁ f₂
+  have hι (f : K ⟶ H) [IsMonHom f] : ι[K] ≫ f = f⁻¹ := by rw [GrpObj.inv_hom, Hom.inv_def]
+  have h : ι[K] ≫ orbitMap K a = f₁⁻¹ * (toUnit K ≫ a) * f₂ := by
+    rw [comp_orbitMap, ModObj.smul_twoSided, hι, hι, inv_inv]
+  rw [orbit_def]
+  exact (range_eq_range_of_surjective _ _ ι[K].left (congrArg (fun f ↦ f.left) h)).symm
 
 variable [GrpObj G] [ModObj G X]
 
@@ -232,6 +281,12 @@ theorem orbit_smul (g : 𝟙_ (Over S) ⟶ G) (x : 𝟙_ (Over S) ⟶ X) :
   simpa only [orbit, Over.comp_left, Scheme.Hom.comp_base, TopCat.coe_comp,
     Set.range_comp, hs.range_eq, Set.image_univ] using
       congrArg (fun f : G.left ⟶ X.left ↦ Set.range f) h
+
+/-- Moving the base section by a group section leaves its orbit closure unchanged. -/
+@[simp]
+theorem orbitClosure_smul (g : 𝟙_ (Over S) ⟶ G) (x : 𝟙_ (Over S) ⟶ X) :
+    orbitClosure G (g • x) = orbitClosure G x := by
+  rw [orbitClosure_def, orbit_smul, orbitClosure_def]
 
 section Translation
 

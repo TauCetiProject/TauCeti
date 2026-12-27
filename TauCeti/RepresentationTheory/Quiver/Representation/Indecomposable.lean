@@ -16,24 +16,29 @@ public import TauCeti.RepresentationTheory.Quiver.Representation.Projective.Acyc
 Three representations are attached to a vertex `i` of a quiver `Q`: the simple `Sᵢ`, the projective
 `Pᵢ` and the injective `Iᵢ`. The names `TauCeti.indecProjRep` and `TauCeti.indecInjRep` record the
 expectation that the last two are indecomposable, but neither file proves it. This file does, for
-an **acyclic** quiver, and it needs no Krull-Schmidt theory to do so: over an acyclic quiver the
-trivial path is the only closed path at `i`, so `Pᵢ` and `Iᵢ` are *bricks*, their endomorphism
-spaces are one-dimensional, and `TauCeti.indecomposable_of_finrank_end_eq_one` applies.
+an **acyclic** quiver, and for `Pᵢ` more generally if there are finitely many paths from `i` to `i`.
+It needs no Krull-Schmidt theory to do so: in both cases the trivial path is the only closed path at
+`i`, so the representation is a *brick*, its endomorphism space is one-dimensional, and
+`TauCeti.indecomposable_of_finrank_end_eq_one` applies.
 
 The same path count makes the list irredundant: `Pᵢ ≅ Pⱼ` forces paths `i → j` and `j → i`, which
 over an acyclic quiver forces `i = j`, and dually for the injectives. So over an acyclic quiver the
 vertices index the projectives and the injectives without repetition, the property that lets them
 label the rows and columns of a Cartan matrix.
 
-Acyclicity is genuinely needed. Over the loop quiver, `Pᵢ` is the regular representation of
-`k[X]`, whose endomorphism algebra is `k[X]` itself; the statements below therefore carry
-`Quiver.IsAcyclic Q` rather than being unconditional. What is *not* needed is any finiteness
-assumption on `Q`, nor an algebraically closed base field.
+This argument needs a hypothesis on closed paths. Over the loop quiver, `Pᵢ` is the regular
+representation of `k[X]`, whose endomorphism algebra is `k[X]` itself, so `Pᵢ` is not a brick. The
+statements below therefore carry `Quiver.IsAcyclic Q` rather than being unconditional, except
+`TauCeti.indecomposable_indecProjRep`, which asks only for finitely many paths from `i` to `i`: the
+trivial path is then the only one. What is *not* needed is that `Q` has finitely many vertices or
+arrows, nor an algebraically closed base field.
 
 ## Main results
 
 * `TauCeti.finrank_end_indecInjRep_of_isAcyclic`: `dim End(Iᵢ) = 1` over an acyclic quiver, the
   injective counterpart of `TauCeti.finrank_end_indecProjRep_of_isAcyclic`.
+* `TauCeti.indecomposable_indecProjRep`: `Pᵢ` is indecomposable if there are finitely many paths
+  from `i` to `i`.
 * `TauCeti.indecomposable_indecProjRep_of_isAcyclic` and
   `TauCeti.indecomposable_indecInjRep_of_isAcyclic`: `Pᵢ` and `Iᵢ` are indecomposable over an
   acyclic quiver.
@@ -98,12 +103,21 @@ theorem finrank_end_indecInjRep_of_isAcyclic (h : Quiver.IsAcyclic Q) (i : Q) :
     Module.finrank k (indecInjRep k Q i ⟶ indecInjRep k Q i) = 1 := by
   rw [finrank_hom_indecInjRep_indecInjRep, h.card_path_self]
 
-/-- **The vertex projective `Pᵢ` of an acyclic quiver is indecomposable.** Its endomorphism space
-is spanned by the identity, so it admits no nontrivial idempotent and hence no nontrivial
-decomposition. -/
+/-- **The vertex projective `Pᵢ` is indecomposable if there are finitely many paths from `i` to
+`i`.** The trivial path is then the only one, so the endomorphism space of `Pᵢ` is spanned by the
+identity, and `Pᵢ` admits no nontrivial idempotent and hence no nontrivial decomposition. -/
+theorem indecomposable_indecProjRep (i : Q) [Finite (Quiver.Path i i)] :
+    Indecomposable (indecProjRep k Q i) :=
+  indecomposable_of_finrank_end_eq_one (k := k) <| by
+    rw [finrank_hom_indecProjRep_indecProjRep]
+    exact Nat.card_eq_one_iff_exists.mpr ⟨.nil, Quiver.Path.eq_nil_of_finite⟩
+
+/-- **The vertex projective `Pᵢ` of an acyclic quiver is indecomposable.** This is
+`TauCeti.indecomposable_indecProjRep`, as the trivial path is the only one from `i` to `i`. -/
 theorem indecomposable_indecProjRep_of_isAcyclic (h : Quiver.IsAcyclic Q) (i : Q) :
     Indecomposable (indecProjRep k Q i) :=
-  indecomposable_of_finrank_end_eq_one (finrank_end_indecProjRep_of_isAcyclic h i)
+  have : Finite (Quiver.Path i i) := Nat.finite_of_card_ne_zero (by simp [h.card_path_self i])
+  indecomposable_indecProjRep i
 
 /-- **The vertex injective `Iᵢ` of an acyclic quiver is indecomposable**, by the same brick
 argument as for `Pᵢ`. -/
@@ -120,11 +134,9 @@ theorem not_nonempty_indecProjRep_iso_of_isAcyclic (h : Quiver.IsAcyclic Q) {i j
   rintro ⟨e⟩
   have hd := congrFun (dimVector_eq_of_iso e)
   have hji : Nat.card (Quiver.Path j i) = 1 := by
-    have h' := hd i
-    rwa [dimVector_indecProjRep, dimVector_indecProjRep, h.card_path_self i, eq_comm] at h'
+    simpa [h.card_path_self i] using (hd i).symm
   have hij' : Nat.card (Quiver.Path i j) = 1 := by
-    have h' := hd j
-    rwa [dimVector_indecProjRep, dimVector_indecProjRep, h.card_path_self j] at h'
+    simpa [h.card_path_self j] using hd j
   exact hij (eq_of_card_path_eq_one h hij' hji)
 
 /-- **The vertex injectives of an acyclic quiver at distinct vertices are not isomorphic**, by the
@@ -134,11 +146,9 @@ theorem not_nonempty_indecInjRep_iso_of_isAcyclic (h : Quiver.IsAcyclic Q) {i j 
   rintro ⟨e⟩
   have hd := congrFun (dimVector_eq_of_iso e)
   have hij' : Nat.card (Quiver.Path i j) = 1 := by
-    have h' := hd i
-    rwa [dimVector_indecInjRep, dimVector_indecInjRep, h.card_path_self i, eq_comm] at h'
+    simpa [h.card_path_self i] using (hd i).symm
   have hji : Nat.card (Quiver.Path j i) = 1 := by
-    have h' := hd j
-    rwa [dimVector_indecInjRep, dimVector_indecInjRep, h.card_path_self j] at h'
+    simpa [h.card_path_self j] using hd j
   exact hij (eq_of_card_path_eq_one h hij' hji)
 
 end TauCeti
