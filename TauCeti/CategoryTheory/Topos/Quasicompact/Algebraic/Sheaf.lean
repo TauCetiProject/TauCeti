@@ -47,6 +47,8 @@ theorem isQuasiseparated_iff_of_cover (hJ : IsAlgebraic (Sheaf J (Type w)))
     (hs : ∀ i, IsQuasiseparated (G i)) :
     IsQuasiseparated F ↔ ∀ i j, IsQuasicompact (pullback (π i) (π j)) :=
   ⟨fun hF i j ↦ (isQuasiseparated_iff F).1 hF (π i) (π j) _ _ (.of_hasPullback _ _) (hc i) (hc j),
-    isQuasiseparated_of_cover hJ.exists_isQuasicompact_cover π hs⟩
+    isQuasiseparated_of_cover (fun X ↦
+      let ⟨_, U, p, hU, hp⟩ := hJ.exists_isQuasicompact_isQuasiseparated_cover X
+      ⟨_, U, p, fun k ↦ (hU k).1, hp⟩) π hs⟩
 
 end TauCeti.Topos

@@ -210,15 +210,6 @@ theorem IsQuasicompact.exists_finite_cover_lift [HasSheafify J (Type w)]
     effectiveEpiFamily_iff_jointly_epi.2 fun W m m' hm ↦
       effectiveEpiFamily_iff_jointly_epi.1 hs W m m' (e.forall_congr_right.1 hm)⟩
 
-/-- Refining one leg of a fibre product through a quasiseparated object preserves quasicompactness:
-if `G ×_F Z` and `U` are quasicompact and `G` is quasiseparated, then `U ×_F Z` is quasicompact for
-every `m : U ⟶ G`, because it is the fibre product of `U` and `G ×_F Z` over `G`. -/
-private theorem isQuasicompact_of_isPullback_comp {E : Type*} [Category* E] {F G Z P U W : E}
-    {a : G ⟶ F} {g : Z ⟶ F} {p : P ⟶ G} {q : P ⟶ Z} (sq : IsPullback p q a g)
-    (hG : IsQuasiseparated G) (hP : IsQuasicompact P) (hU : IsQuasicompact U) {m : U ⟶ G}
-    {fst : W ⟶ U} {snd : W ⟶ Z} (t : IsPullback fst snd (m ≫ a) g) : IsQuasicompact W :=
-  (isQuasiseparated_iff G).1 hG m p _ _ (.of_bot' t sq) hU hP
-
 /-- Let every sheaf be covered by quasicompact sheaves, and let `π i : G i ⟶ F` be an effective
 epimorphic family of sheaves with quasiseparated sources. If all the fibre products `G i ×_F G j`
 are quasicompact, then `F` is quasiseparated. -/
@@ -238,9 +229,9 @@ theorem isQuasiseparated_of_cover [HasSheafify J (Type w)] [J.WEqualsLocallyBije
       ((IsPullback.of_hasPullback (u a) fst).paste_vert sq).flip
     rw [← hm, ← hn] at t
     have hA : IsQuasicompact (pullback (m a ≫ π (i a)) (π (j b))) :=
-      isQuasicompact_of_isPullback_comp (.of_hasPullback (π (i a)) (π (j b))) (hG _) (h _ _)
+      (hG _).isQuasicompact_of_isPullback_comp (.of_hasPullback (π (i a)) (π (j b))) (h _ _)
         (hU a) (.of_hasPullback _ _)
-    exact isQuasicompact_of_isPullback_comp (IsPullback.of_hasPullback _ _).flip (hG _) hA (hV b) t
+    exact (hG _).isQuasicompact_of_isPullback_comp (IsPullback.of_hasPullback _ _).flip hA (hV b) t
   -- These parts cover `W`, by base change of the covers of `Y` and `Z`.
   let r (x : Σ _, _) := pullback.snd (v x.2) (pullback.snd (u x.1) fst ≫ snd) ≫
     pullback.snd (u x.1) fst
