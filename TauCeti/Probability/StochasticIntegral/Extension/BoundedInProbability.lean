@@ -9,7 +9,6 @@ public import TauCeti.MeasureTheory.Function.ConvergenceInMeasure.InProbability
 public import TauCeti.Probability.StochasticIntegral.Extension.Basic
 import TauCeti.Probability.Process.SimpleProcess.Density
 import TauCeti.Probability.Process.SimpleProcess.MapTime
-import TauCeti.Probability.Process.SimpleProcess.NormalForm
 
 /-!
 # Extensions of the elementary integral are bounded in probability
@@ -106,19 +105,16 @@ theorem exists_forall_measure_le_iSup_eNorm_le (hI : IsElementaryIntegralExtensi
   have h_lim := hI.tendsto_iSup_measure_le_iSup_eNorm hΦ
     (r := fun n t ω ↦ ((n : ℝ) + 1)⁻¹ * ‖Φ t ω‖)
     (fun n t ω ↦ mul_le_of_le_one_left (norm_nonneg _) (inv_le_one_of_one_le₀ (by simp)))
-    (fun t ω ↦ by simpa using (tendsto_inv_atTop_zero.comp
-      (tendsto_atTop_add_const_right _ (1 : ℝ) tendsto_natCast_atTop_atTop)).mul_const ‖Φ t ω‖)
+    (fun t ω ↦ by
+      simpa [one_div] using tendsto_one_div_add_atTop_nhds_zero_nat.mul_const ‖Φ t ω‖)
     T one_pos
   obtain ⟨n, hn⟩ := (ENNReal.tendsto_nhds_zero.1 h_lim ε hε).exists
   refine ⟨n + 1, fun V hV hVΦ ↦ le_trans (measure_mono_ae ?_) ((le_iSup₂_of_le
     (((n : ℝ) + 1)⁻¹ • V) ⟨hI.smul_mem _ hV, fun t ω ↦ ?_⟩ le_rfl).trans hn)⟩
-  · filter_upwards [hI.smul ((n : ℝ) + 1)⁻¹ hV] with ω hω (h : _ ≤ _)
+  · filter_upwards [hI.smul ((n : ℝ) + 1)⁻¹ hV] with ω hω h
     have hc : ‖((n : ℝ) + 1)⁻¹‖ₑ = ((n + 1 : ℝ≥0) : ℝ≥0∞)⁻¹ := by
-      rw [← ENNReal.coe_inv (by positivity), eNorm_eq_nnNorm]
-      congr 1
-      ext
-      simp [abs_of_nonneg (by positivity : (0 : ℝ) ≤ n + 1)]
-    change 1 ≤ _
+      rw [eNorm_inv (by positivity), ← Nat.cast_add_one, Real.eNorm_natCast]
+      simp
     simp only [hω, Pi.smul_apply, eNorm_smul, ← ENNReal.mul_iSup, hc]
     calc (1 : ℝ≥0∞) = ((n + 1 : ℝ≥0) : ℝ≥0∞)⁻¹ * (n + 1 : ℝ≥0) :=
           (ENNReal.inv_mul_cancel (by positivity) ENNReal.coe_ne_top).symm
@@ -135,34 +131,21 @@ theorem exists_forall_measure_le_iSup_eNorm_integral_le
     (hI : IsElementaryIntegralExtension B X 𝓕 P I S) (c : ℝ) (T : ι) {ε : ℝ≥0∞} (hε : 0 < ε) :
     ∃ C : ℝ≥0, ∀ V : SimpleProcess E 𝓕, (∀ t ω, ‖V t ω‖ ≤ c) →
       P {ω | C ≤ ⨆ t ≤ T, ‖(V ●[B] X) t ω‖ₑ} ≤ ε := by
-  rcases subsingleton_or_nontrivial E with hE | hE
-  · refine ⟨1, fun V _ ↦ ?_⟩
-    have hV : (V ●[B] X) = 0 := by
-      rw [SimpleProcess.integral_congr_coe (W := (0 : SimpleProcess E 𝓕)) (Subsingleton.elim _ _),
-        SimpleProcess.integral_zero_left]
-    simp [hV]
-  obtain ⟨e, he⟩ := exists_norm_eq E (le_max_left 0 c)
-  obtain ⟨W, hW⟩ := 𝓕.exists_simpleProcess_eq_indicator_Iic_prod_univ T e
+  obtain ⟨W, hW⟩ := 𝓕.exists_simpleProcess_forall_norm_le (E := E) T c
   obtain ⟨C, hC⟩ := hI.exists_forall_measure_le_iSup_eNorm_le (hI.mem_simple W) T hε
   refine ⟨C, fun V hV ↦ ?_⟩
   -- up to time `T`, the elementary integral is that of `V` with its intervals truncated at `T`
   have hφ : Monotone (min · T) := fun _ _ h ↦ min_le_min_right T h
-  have hφ_le ⦃s t : ι⦄ (h : min s T < min t T) : s ≤ min s T := by
-    rcases le_total s T with hs | hs
-    · simp [hs]
-    · exact absurd h (by simp [hs])
+  have hφ_le ⦃s t : ι⦄ (h : min s T < min t T) : s ≤ min s T :=
+    le_min le_rfl (min_lt_min_left_iff.1 h).2.le
   set V' : SimpleProcess E 𝓕 := V.mapTime (min · T) hφ
-  have hV'W (t : ι) (ω : Ω) : ‖V' t ω‖ ≤ ‖W t ω‖ := by
-    rw [show W t ω = Function.uncurry ⇑W (t, ω) from rfl, hW]
-    rcases le_or_gt t T with ht | ht
-    · simpa [ht, he] using Or.inr (V.norm_mapTime_apply_le hφ hφ_le (hV · ω) t)
-    · have : V' t ω = 0 := by
-        rw [V.mapTime_apply_of_ne_bot hφ hφ_le (bot_le.trans_lt ht).ne']
-        exact Finset.sum_eq_zero fun p _ ↦ indicator_of_notMem
-          (fun h ↦ (h.2.trans (min_le_right _ _)).not_gt ht) _
-      simp [this]
+  have hV'W : ∀ t ω, ‖V' t ω‖ ≤ ‖W t ω‖ := by
+    refine hW V' (fun t ω ↦ V.norm_mapTime_apply_le hφ hφ_le (hV · ω) t) fun t ω ht ↦ ?_
+    rw [V.mapTime_apply_of_ne_bot hφ hφ_le (bot_le.trans_lt ht).ne']
+    exact Finset.sum_eq_zero fun p _ ↦ indicator_of_notMem
+      (fun h ↦ (h.2.trans (min_le_right _ _)).not_gt ht) _
   refine le_trans (measure_mono_ae ?_) (hC V' (hI.mem_simple V') hV'W)
-  filter_upwards [hI.simple V'] with ω hω (h : _ ≤ _)
+  filter_upwards [hI.simple V'] with ω hω h
   refine h.trans (iSup₂_mono fun t ht ↦ le_of_eq ?_)
   rw [hω t, V.integral_mapTime_apply hφ hφ_le, SimpleProcess.integral_apply]
   simp only [min_assoc, min_eq_right ht]

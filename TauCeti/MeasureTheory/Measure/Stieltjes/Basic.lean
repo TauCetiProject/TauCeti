@@ -70,9 +70,8 @@ def cumulativeStieltjes : StieltjesFunction ℝ where
   toFun t := μ.real (Iic t)
   mono' _ _ hab := measureReal_mono (Iic_subset_Iic.mpr hab) (hμ _)
   right_continuous' t := by
-    have hlim := tendsto_measure_Iic_nhdsGT (μ := μ) ⟨t + 1, lt_add_one t, hμ _⟩
     rw [← continuousWithinAt_Ioi_iff_Ici]
-    exact (ENNReal.tendsto_toReal (hμ t)).comp hlim
+    exact tendsto_measureReal_Iic_nhdsGT ⟨t + 1, lt_add_one t, hμ _⟩
 
 @[simp]
 theorem cumulativeStieltjes_apply (t : ℝ) : μ.cumulativeStieltjes hμ t = μ.real (Iic t) :=

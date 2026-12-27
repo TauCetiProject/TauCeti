@@ -129,12 +129,6 @@ theorem enorm_harmonicPath_sub_sq (a b : ℝ≥0) (hab : a ≤ b) :
 theorem hasOrthogonalIncrements_harmonicPath : HasOrthogonalIncrements harmonicPath :=
   .of_enorm_sub_sq_eq_measure enorm_harmonicPath_sub_sq
 
-/-- The distribution function of the measure is right-continuous. -/
-theorem isRightContinuous_measureReal_harmonicPathMeasure :
-    IsRightContinuous fun t ↦ harmonicPathMeasure.real (Iic t) := fun t ↦
-  (ENNReal.tendsto_toReal (measure_ne_top _ _)).comp
-    (tendsto_measure_Iic_nhdsGT ⟨t + 1, lt_add_one t, measure_ne_top _ _⟩)
-
 /-- The squared norms of the increments of the path are the increments of the distribution function
 of the measure. -/
 theorem norm_harmonicPath_sub_sq {a b : ℝ≥0} (hab : a ≤ b) :
@@ -145,7 +139,8 @@ theorem norm_harmonicPath_sub_sq {a b : ℝ≥0} (hab : a ≤ b) :
 
 /-- The path is càdlàg. -/
 theorem isCadlag_harmonicPath : IsCadlag harmonicPath :=
-  isCadlag_of_norm_sub_sq_le isRightContinuous_measureReal_harmonicPathMeasure
+  isCadlag_of_norm_sub_sq_le
+    (fun t ↦ tendsto_measureReal_Iic_nhdsGT ⟨t + 1, lt_add_one t, measure_ne_top _ _⟩)
     fun _ _ hab ↦ (norm_harmonicPath_sub_sq hab).le
 
 variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {𝓕 : Filtration ℝ≥0 mΩ}

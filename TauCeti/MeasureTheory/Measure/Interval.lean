@@ -35,7 +35,8 @@ longer windows linearly in their length, and so makes the measure locally finite
   `μ (-∞, x) → μ (-∞, a]` and `μ (-∞, x] → μ (-∞, a]` as `x → a⁺`, provided some `μ (-∞, r)`,
   respectively `μ (-∞, r]`, with `r > a` is finite;
   `MeasureTheory.tendsto_measureReal_Iio_nhdsGT` is the real-valued form of the first for a finite
-  measure, and `MeasureTheory.tendsto_measureReal_Ioi_nhdsLT` is its order dual.
+  measure, and `MeasureTheory.tendsto_measureReal_Ioi_nhdsLT` is its order dual;
+  `MeasureTheory.tendsto_measureReal_Iic_nhdsGT` is the real-valued form of the second.
 * `MeasureTheory.tendsto_measure_Ioc_nhdsLT`: `μ (x, a] → μ {a}` as `x → a⁻`, provided some
   `μ (r, a]` with `r < a` is finite.
 * `MeasureTheory.Measure.continuousWithinAt_Iio_measure_Iic`: the cumulative function of an
@@ -258,6 +259,14 @@ theorem tendsto_measure_Iic_nhdsGT (hf : ∃ r > a, μ (Iic r) ≠ ∞) :
   rw [← h]
   exact tendsto_measure_biInter_gt (fun _ _ => measurableSet_Iic.nullMeasurableSet)
     (fun _ _ _ hij => Iic_subset_Iic.2 hij) hf
+
+/-- If some `μ (-∞, r]` with `r > a` is finite, then the real mass of `(-∞, x]` is a
+right-continuous function of `x` at `a`. -/
+theorem tendsto_measureReal_Iic_nhdsGT (hf : ∃ r > a, μ (Iic r) ≠ ∞) :
+    Tendsto (fun x => μ.real (Iic x)) (𝓝[>] a) (𝓝 (μ.real (Iic a))) := by
+  obtain ⟨r, hr, hμr⟩ := hf
+  exact (ENNReal.tendsto_toReal (measure_ne_top_of_subset (Iic_subset_Iic.2 hr.le) hμr)).comp
+    (tendsto_measure_Iic_nhdsGT ⟨r, hr, hμr⟩)
 
 /-- For a finite measure, the real mass of `(-∞, x)` tends to the real mass of `(-∞, a]` as
 `x → a⁺`. -/

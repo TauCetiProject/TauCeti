@@ -9,16 +9,18 @@ public import TauCeti.MeasureTheory.Function.ConvergenceInMeasure.InProbability
 public import TauCeti.Probability.Process.SimpleProcess.HarmonicPath
 public import TauCeti.Probability.StochasticIntegral.ControlProcess.Basic
 public import TauCeti.Probability.StochasticIntegral.Extension.Basic
+import TauCeti.MeasureTheory.Measure.Interval
 import TauCeti.Probability.StochasticIntegral.ControlProcess.BoundedInProbability
 import TauCeti.Probability.StochasticIntegral.ControlProcess.OrthogonalIncrements
 import TauCeti.Probability.StochasticIntegral.Extension.BoundedInProbability
 
 /-!
-# A path in `ℓ²` which integrates real processes but not dual ones
+# A path in `ℓ²` with a control process for the real integrands but not for the dual ones
 
 Let `x = TauCeti.harmonicPath` be the path `x t = ∑_{n : 1 / (n + 1) ≤ t} (n + 1)⁻¹ e_n` in `ℓ²`,
-seen as a deterministic process. This file shows that the integrands decide whether `x` can be
-integrated.
+seen as a deterministic process. This file shows that `x` has a control process for the real
+integrands and none for the integrands with values in the dual of `ℓ²`, and that for the latter the
+elementary integral has no extension.
 
 * For the real integrands, `x` has a control process, because its increments over disjoint intervals
   are orthogonal and `∑ n, (n + 1)⁻²` converges.
@@ -32,7 +34,8 @@ real integrands does not provide one for the dual integrands.
 
 ## Main statements
 
-* `TauCeti.isControlProcess_lsmul_harmonicPath`: a control process for the real integrands.
+* `MeasureTheory.Filtration.isControlProcess_lsmul_harmonicPath`: a control process for the real
+  integrands.
 * `TauCeti.not_isBoundedInProbabilityAlong_integralEval_harmonicPath`: for the dual integrands, the
   path is not a good integrator.
 * `TauCeti.not_isControlProcess_id_harmonicPath`: it has no control process.
@@ -63,12 +66,14 @@ variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {𝓕 : Filtration ℝ≥0 mΩ}
 
 /-- **The path has a control process for the real integrands**: the process
 `1 + ∑_{n : 1 / (n + 1) ≤ t} (n + 1)⁻²`. -/
-theorem isControlProcess_lsmul_harmonicPath (𝓕 : Filtration ℝ≥0 mΩ) (P : Measure Ω) :
+theorem _root_.MeasureTheory.Filtration.isControlProcess_lsmul_harmonicPath
+    (𝓕 : Filtration ℝ≥0 mΩ) (P : Measure Ω) :
     (ContinuousLinearMap.lsmul ℝ ℝ).IsControlProcess (fun t _ ↦ harmonicPath t)
       (fun t _ ↦ 1 + harmonicPathMeasure.real (Iic t)) 𝓕 P :=
   Adapted.isControlProcess_lsmul_one_add_of_norm_sub_sq_eq
     (A := fun t _ ↦ harmonicPathMeasure.real (Iic t)) (fun _ ↦ measurable_const)
-    (fun _ _ ↦ measureReal_nonneg) (fun _ ↦ isRightContinuous_measureReal_harmonicPathMeasure)
+    (fun _ _ ↦ measureReal_nonneg)
+    (fun _ t ↦ tendsto_measureReal_Iic_nhdsGT ⟨t + 1, lt_add_one t, measure_ne_top _ _⟩)
     fun _ _ _ ↦ norm_harmonicPath_sub_sq
 
 /-- **The path is not a good integrator for the dual integrands**: the elementary integrals at time
