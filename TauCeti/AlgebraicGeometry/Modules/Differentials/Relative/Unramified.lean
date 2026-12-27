@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Modules.Differentials.Relative.Affine
+import TauCeti.AlgebraicGeometry.Modules.Sections
 
 /-!
 # Relative differentials and formally unramified morphisms
@@ -51,13 +52,11 @@ unramified. -/
 theorem universalDerivation_d_mul_eq_smul_iff :
     (∀ (U : X.Opens) (a b : Γ(X, U)), f.universalDerivation.d (X := op U) (a * b) =
       a • f.universalDerivation.d (X := op U) b) ↔ FormallyUnramified f := by
-  rw [← f.isZero_relativeDifferentials_iff, IsZero.iff_id_eq_zero]
-  refine ⟨fun h ↦ f.relativeDifferentials_hom_ext fun U a ↦ ?_, fun h U a b ↦ ?_⟩
-  · have ha : f.universalDerivation.d a = 0 := by
-      simpa using h U.unop a 1
-    rw [ha, map_zero, map_zero]
-  · have hz (s : Γ(f.relativeDifferentials, U)) : s = 0 := by
-      simpa using congr(($h).app U s)
-    exact (hz _).trans (hz _).symm
+  rw [← f.isZero_relativeDifferentials_iff]
+  refine ⟨fun h ↦ (IsZero.iff_id_eq_zero _).mpr <| f.relativeDifferentials_hom_ext fun U a ↦ ?_,
+    fun h U _ _ ↦ ((Modules.isZero_iff_subsingleton_sections _).mp h U).elim _ _⟩
+  have ha : f.universalDerivation.d a = 0 := by
+    simpa using h U.unop a 1
+  rw [ha, map_zero, map_zero]
 
 end AlgebraicGeometry.Scheme.Hom
