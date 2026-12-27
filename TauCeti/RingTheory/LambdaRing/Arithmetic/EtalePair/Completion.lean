@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Category.Ring.PadicCompletion
-public import TauCeti.RingTheory.Etale.FrobeniusLift
+public import TauCeti.RingTheory.Etale.FrobeniusLift.Basic
 public import TauCeti.RingTheory.LambdaRing.Arithmetic.EtalePair.Basic
 
 /-!

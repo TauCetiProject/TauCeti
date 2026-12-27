@@ -77,6 +77,12 @@ theorem IsWeilPolynomial.isIntegral_of_mem_aroots {q : ℕ} {P : ℤ[X]}
     (hP : IsWeilPolynomial q P) {z : ℂ} (hz : z ∈ P.aroots ℂ) : IsIntegral ℤ z :=
   ⟨P, hP.monic, (mem_aroots.mp hz).2⟩
 
+/-- A complex root `z` of a Weil `q`-polynomial satisfies `star z * z = q`. -/
+theorem IsWeilPolynomial.star_mul_self_of_mem_aroots {q : ℕ} {P : ℤ[X]}
+    (hP : IsWeilPolynomial q P) {z : ℂ} (hz : z ∈ P.aroots ℂ) : star z * z = q := by
+  rw [Complex.star_def, Complex.conj_mul', hP.norm_eq_of_mem_aroots hz]
+  exact_mod_cast Real.sq_sqrt q.cast_nonneg
+
 /-- If `1 ≤ q`, every complex root of a Weil `q`-polynomial is nonzero. -/
 theorem IsWeilPolynomial.ne_zero_of_mem_aroots {q : ℕ} {P : ℤ[X]}
     (hP : IsWeilPolynomial q P) (hq : 1 ≤ q) {z : ℂ} (hz : z ∈ P.aroots ℂ) : z ≠ 0 := by
