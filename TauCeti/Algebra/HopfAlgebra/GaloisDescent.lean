@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.Bialgebra.SemilinearAut
 public import TauCeti.Algebra.HopfAlgebra.Form
-public import TauCeti.FieldTheory.Galois.AlgebraDescent
+public import TauCeti.FieldTheory.Galois.Algebra.Descent
 import Mathlib.FieldTheory.Galois.Infinite
 
 /-!
