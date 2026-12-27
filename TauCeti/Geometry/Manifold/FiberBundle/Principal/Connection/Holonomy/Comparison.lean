@@ -13,7 +13,7 @@ import TauCeti.Geometry.Manifold.MFDeriv.Curve
 # Connections with conjugate holonomies are isomorphic
 
 Let `P → B` and `P' → B` be smooth principal `G`-bundles over the same connected
-finite-dimensional base without boundary, with connection forms `A` on `P` and `A'` on `P'`, and
+Banach base without boundary, with connection forms `A` on `P` and `A'` on `P'`, and
 fix points `x₀` of `P` and `x₀'` of `P'` over the same point `b₀` of the base. A smooth map
 `Φ : P' → P` over the identity of `B` which commutes with the right actions, pulls `A` back to `A'`
 and sends `x₀'` to `x₀ · g` changes the holonomy by conjugation:
@@ -250,7 +250,7 @@ private theorem holonomyComparison_holonomyComparison (y : ManifoldTotalSpace G 
       (fun t ht ↦ (h₁ t ht).trans (proj_holonomyComparison hA hA' hx y).symm) hdef.symm,
     inv_mul_cancel_left, hk]
 
-variable [IB.Boundaryless] [FiniteDimensional ℝ EB]
+variable [BoundarylessManifold IB B] [CompleteSpace EB]
 
 /-- **The comparison map is smooth.** Near `y₀`, write `y = σ'(π y) · h(y)`, where `σ'(b)` is the
 `A'`-transport of `y₀` along the chart segment from `π y₀` to `b`; then `Φ(y) = σ(π y) · h(y)`,
@@ -336,7 +336,7 @@ private theorem mfderiv_holonomyComparison_mem {x : ManifoldTotalSpace G P'}
 
 omit hhol in
 /-- **Connections with conjugate holonomies are isomorphic.** Let `A` and `A'` be connection forms
-on principal `G`-bundles `P` and `P'` over a connected finite-dimensional base without boundary, let
+on principal `G`-bundles `P` and `P'` over a connected Banach base without boundary, let
 `x₀` and `x₀'` be points of `P` and `P'` over the same point of the base, and let `g ∈ G`. If, for
 every `C²` loop `γ` at that point, the holonomy of `A'` based at `x₀'` is the conjugate
 `g⁻¹ hol^A_(x₀)(γ) g` of the holonomy of `A` based at `x₀`, then there is a diffeomorphism
@@ -369,7 +369,7 @@ theorem IsConnectionForm.exists_diffeomorph_mpullback_eq_of_holonomy_eq
       hA'.apply_rightFundamentalVectorField]
 
 omit hA' hhol in
-/-- **Isomorphisms of bundles with connections and holonomy.** Over a connected finite-dimensional
+/-- **Isomorphisms of bundles with connections and holonomy.** Over a connected Banach
 base without boundary, connection forms `A` on `P` and `A'` on `P'` are related by a diffeomorphism
 `Φ : P' → P` over the identity of the base, commuting with the right actions, with
 `Φ x₀' = x₀ · g` and `Φ^* A = A'`, exactly when, for every `C²` loop `γ` at the common base point

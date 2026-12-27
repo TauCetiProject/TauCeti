@@ -33,7 +33,7 @@ under parallel transport along every `C²` path
 equivariant for a right action `φ` of `G` on `F`, `c (k h) = φ h (c k)`, then so is `s`:
 `s(y · h) = φ h (s y)` (`TauCeti.PrincipalBundle.IsConnectionForm.horizontalExtension_op_smul`).
 
-Over a finite-dimensional base without boundary, `s` is `C^n` whenever `c` is, for every `n ≤ ∞`
+Over a Banach base without boundary, `s` is `C^n` whenever `c` is, for every `n ≤ ∞`
 (`TauCeti.PrincipalBundle.IsConnectionForm.contMDiff_horizontalExtension`); it need not be analytic
 when `c` is, since the connection need not be. Near any point `y₀`,
 transporting `y₀` along smooth paths gives a local section `σ`, smooth at the base point of `y₀`
@@ -253,7 +253,7 @@ theorem horizontalExtension_horizontalLift {y : ManifoldTotalSpace G P} {γ : �
     (fun _ hτ ↦ (comp_smoothTransition_of_nonpos γ s t hτ).trans hy.symm)
     (fun _ hτ ↦ comp_smoothTransition_of_one_le γ s t hτ)
 
-variable [IB.Boundaryless] [FiniteDimensional ℝ EB]
+variable [BoundarylessManifold IB B] [CompleteSpace EB]
   {EF : Type*} [NormedAddCommGroup EF] [NormedSpace ℝ EF]
   {HF : Type*} [TopologicalSpace HF] {IF : ModelWithCorners ℝ EF HF}
   [TopologicalSpace F] [ChartedSpace HF F]

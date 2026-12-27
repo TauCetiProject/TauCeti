@@ -511,11 +511,11 @@ end Moduli
 namespace IsConnectionForm
 
 variable [CompleteSpace EG] [T2Space G] [PreconnectedSpace B]
-  [FiniteDimensional ℝ EB] [IB.Boundaryless]
+  [BoundarylessManifold IB B] [CompleteSpace EB]
   {A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1}
 
 /-- **The holonomies of `C²` loops and the holonomy representation have the same centralizer.**
-Over a connected finite-dimensional base without boundary, an element of `G` commutes with every
+Over a connected Banach base without boundary, an element of `G` commutes with every
 holonomy of a flat connection form `A` along a `C²` loop based at `x₀` exactly when it commutes with
 every value of the holonomy representation `π₁(B, b) →* G` based at `x₀`. -/
 theorem centralizer_holonomySet_eq_centralizer_range_holonomy (hA : IsConnectionForm A)
@@ -538,7 +538,7 @@ theorem centralizer_holonomySet_eq_centralizer_range_holonomy (hA : IsConnection
   exact eq_mul_inv_iff_mul_eq.1 h
 
 /-- **The stabilizer of a flat connection is the centralizer of its holonomy representation.**
-Over a connected finite-dimensional base without boundary, the values at `x₀` of the gauge
+Over a connected Banach base without boundary, the values at `x₀` of the gauge
 transformations fixing a flat connection form `A` are exactly the elements of `G` commuting with
 the image of the holonomy representation `π₁(B, b) →* G` based at `x₀`. -/
 theorem range_evalGaugeStabilizer_eq_centralizer_range_holonomy (hA : IsConnectionForm A)
