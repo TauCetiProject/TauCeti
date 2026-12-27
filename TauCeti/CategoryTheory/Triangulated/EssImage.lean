@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Limits.FullSubcategory
+public import Mathlib.CategoryTheory.Triangulated.Adjunction
 public import TauCeti.CategoryTheory.ObjectProperty.ColimitsOfShape
 public import TauCeti.CategoryTheory.ObjectProperty.Retract
 public import TauCeti.CategoryTheory.Triangulated.LocalizingClosure
@@ -39,10 +40,14 @@ classifying stack. The criteria here concern the step from generation to essenti
 * `CategoryTheory.Functor.essImage_eq_localizingClosure_map`: under the same hypotheses, the
   essential image is the localizing closure of the image of a class that generates `C`.
 
+* `CategoryTheory.Functor.exists_triangulatedEquivalence_localizingClosure`: a fully faithful
+  such functor induces a triangulated equivalence onto the localizing closure of a class `G`
+  if `G` lies in the essential image and the images of the source generators lie in that closure.
+
 ## References
 
 * [L. Fargues, P. Scholze, *Geometrization of the local Langlands correspondence*,
-  Propositions VII.6.5 and VIII.5.20](https://arxiv.org/abs/2102.13459)
+  Propositions VII.6.5, VII.6.6 and VIII.5.20](https://arxiv.org/abs/2102.13459)
 -/
 
 public section
@@ -103,6 +108,46 @@ theorem essImage_eq_localizingClosure_map [HasCoproducts.{w} C] [F.Full]
     {P : ObjectProperty C} (h : P.localizingClosure = ⊤) :
     F.essImage = (P.map F).localizingClosure := by
   rw [← F.map_localizingClosure, h, ObjectProperty.map_top]
+
+/-- Let `B` generate `C` under shifts, cones and coproducts. If each object of `G` lies in
+the essential image of `F` and each image of an object of `B` lies in the localizing closure
+of `G`, then `F` induces a triangulated equivalence onto that closure.
+
+This is the generation step in Fargues–Scholze, Proposition VII.6.6. On the atlas, `B`
+consists of the étale generators and `G` of the smooth lisse generators. The geometric
+membership and generation statements are hypotheses here. -/
+theorem exists_triangulatedEquivalence_localizingClosure [HasCoproducts.{w} C]
+    [F.Full] [F.Faithful] {B : ObjectProperty C} {G : ObjectProperty D}
+    (hB : B.localizingClosure = ⊤) (hG : G ≤ F.essImage)
+    (hBG : ∀ X, B X → G.localizingClosure (F.obj X)) :
+    ∃ e : C ≌ G.localizingClosure.FullSubcategory,
+      Nonempty (e.functor ⋙ G.localizingClosure.ι ≅ F) ∧
+      ∃ (s : e.functor.CommShift ℤ) (t : e.inverse.CommShift ℤ),
+        letI := s
+        letI := t
+        e.IsTriangulated := by
+  have heq : F.essImage = G.localizingClosure := by
+    apply le_antisymm
+    · rw [F.essImage_eq_localizingClosure_map hB]
+      apply ObjectProperty.localizingClosure_le
+      rw [ObjectProperty.map_le_iff]
+      exact hBG
+    · exact ObjectProperty.localizingClosure_le hG
+  have hF (X : C) : G.localizingClosure (F.obj X) :=
+    heq ▸ F.obj_mem_essImage X
+  have : (G.localizingClosure.lift F hF).EssSurj := ⟨fun Y ↦ by
+    have hY : F.essImage Y.obj := heq.symm ▸ Y.property
+    obtain ⟨X, ⟨i⟩⟩ := hY
+    exact ⟨X, ⟨G.localizingClosure.ι.preimageIso i⟩⟩⟩
+  have : (G.localizingClosure.lift F hF).IsEquivalence := {}
+  refine ⟨(G.localizingClosure.lift F hF).asEquivalence,
+    ⟨G.localizingClosure.liftCompιIso F hF⟩, ?_⟩
+  let : (G.localizingClosure.lift F hF).asEquivalence.functor.CommShift ℤ :=
+    ObjectProperty.commShiftLift _ _ _
+  let := (G.localizingClosure.lift F hF).asEquivalence.commShiftInverse ℤ
+  have := (G.localizingClosure.lift F hF).asEquivalence.commShift_of_functor ℤ
+  refine ⟨inferInstance, inferInstance, Equivalence.IsTriangulated.mk' _ ?_⟩
+  exact ObjectProperty.isTriangulated_lift _ _ _
 
 end Map
 
