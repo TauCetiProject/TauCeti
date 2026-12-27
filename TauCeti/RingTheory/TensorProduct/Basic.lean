@@ -46,7 +46,9 @@ The ring homomorphism `a ↦ a ⊗ₜ 1` has three forms in Mathlib. The lemmas
 `TauCeti.Algebra.TensorProduct.algebraMap_eq_includeLeftRingHom` rewrite the underlying ring
 homomorphism of `includeLeft` and the structure map of `A ⊗[R] B` over `A` to
 `includeLeftRingHom`. The base change of `includeLeft` is again the map `z ↦ z ⊗ₜ 1`
-(`TensorProduct.assoc_symm_map_id_includeLeft`).
+(`TensorProduct.assoc_symm_map_id_includeLeft`). If `R → A` is surjective, a map which is an
+`R`-algebra homomorphism on the tensors `1 ⊗ b` fixes the image of this structure map
+(`Algebra.TensorProduct.apply_algebraMap_of_one_tmul`).
 -/
 
 public section
@@ -157,6 +159,17 @@ theorem subsingleton_of_natCast_eq_zero {R A B : Type*} [CommSemiring R] [Semiri
   subsingleton_of_zero_eq_one <| by
     simpa [Algebra.TensorProduct.natCast_def, h0, one_def] using
       natCast_mul_tmul_natCast_inv (R := R) (B := B) hp (1 : A)
+
+/-- Let `R → A` be surjective. A map `A ⊗[R] B → A ⊗[R] C` which is given by an `R`-algebra
+homomorphism `f` on the tensors `1 ⊗ b` fixes the coefficients in `A`. -/
+theorem apply_algebraMap_of_one_tmul {R A B C F : Type*} [CommSemiring R] [CommSemiring A]
+    [Semiring B] [Semiring C] [Algebra R A] [Algebra R B] [Algebra R C] [FunLike F B C]
+    [AlgHomClass F R B C] (hA : Function.Surjective (algebraMap R A)) {e : A ⊗[R] B → A ⊗[R] C}
+    {f : F} (he : ∀ b, e ((1 : A) ⊗ₜ[R] b) = 1 ⊗ₜ[R] f b) (a : A) :
+    e (algebraMap A (A ⊗[R] B) a) = algebraMap A (A ⊗[R] C) a := by
+  obtain ⟨r, rfl⟩ := hA a
+  rw [← IsScalarTower.algebraMap_apply, ← IsScalarTower.algebraMap_apply, algebraMap_apply',
+    algebraMap_apply', he, AlgHomClass.commutes]
 
 end Algebra.TensorProduct
 
