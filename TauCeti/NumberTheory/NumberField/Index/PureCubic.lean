@@ -102,12 +102,9 @@ theorem not_dvd_index_of_pow_eq_of_dvd (hθ : θ.val ^ n = m) (hm : Squarefree m
   have hpZ := Nat.prime_iff_prime_int.mp hp.out
   obtain ⟨k, rfl⟩ := hpm
   have hu : ¬ IsUnit ((p : ℤ) * k) := fun h ↦ hpZ.not_isUnit (isUnit_of_mul_isUnit_left h)
-  have hn : 0 < n := by
-    have h := minpoly.natDegree_pos θ.val.isIntegral
-    rwa [minpoly_int_eq_X_pow_sub_C hθ hm hu, natDegree_X_pow_sub_C] at h
   apply θ.not_dvd_index_of_forall_eq_one_or_not_dvd_map (φ := fun _ : Unit ↦ (X : (ZMod p)[X]))
     (Φ := fun _ ↦ X) (e := fun _ ↦ n) (H := -C k) (fun _ ↦ irreducible_X) (fun _ ↦ monic_X)
-    (fun _ _ _ ↦ Subsingleton.elim ..) (fun _ ↦ hn) (fun _ ↦ by simp)
+    (fun _ _ _ ↦ Subsingleton.elim ..) (fun _ ↦ by simp)
   · rw [minpoly_int_eq_X_pow_sub_C hθ hm hu]
     simp
   · refine fun _ ↦ Or.inr fun hX ↦ ?_
