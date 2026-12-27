@@ -8,9 +8,10 @@ module
 public import TauCeti.NumberTheory.LSeries.RiemannZeta.RiemannHypothesis
 import TauCeti.NumberTheory.LSeries.RiemannZeta.Bounds
 import TauCeti.Analysis.Complex.Annulus.ThreeCircles
+import TauCeti.Analysis.Complex.Basic
 import TauCeti.Analysis.Complex.BorelCaratheodory
 import TauCeti.Analysis.Complex.BranchLogRoot
-import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
+import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
 import Mathlib.NumberTheory.LSeries.Nonvanishing
 
 /-!
@@ -53,31 +54,15 @@ private theorem abs_log_norm_riemannZeta_le_of_five_fourths_le_re {z : ℂ}
   exact Real.log_le_log (inv_pos.mpr hp)
     ((inv_norm_riemannZeta_lt_one_add_one_div_sub_one h₁).le.trans hm)
 
-private theorem analyticOnNhd_riemannZeta_closedBall_of_le_one {c : ℂ} {R : ℝ}
-    (hc : 2 ≤ |c.im|) (hR : R ≤ 1) :
-    AnalyticOnNhd ℂ riemannZeta (closedBall c R) := by
-  apply (differentiableOn_riemannZeta.analyticOnNhd isOpen_compl_singleton).mono
-  intro w hw
-  rintro (rfl : w = 1)
-  have h : |(1 - c).im| ≤ 1 :=
-    (abs_im_le_norm _).trans ((mem_closedBall_iff_norm.mp hw).trans hR)
-  simp at h
-  linarith
-
-private theorem re_center_sub_le_of_mem_closedBall {z c : ℂ} {R : ℝ}
-    (hz : z ∈ closedBall c R) : c.re - R ≤ z.re := by
-  have h := (abs_re_le_norm (z - c)).trans (mem_closedBall_iff_norm.mp hz)
-  rw [sub_re, abs_le] at h
-  linarith
-
 private theorem exists_log_riemannZeta_on_disc {σ R : ℝ} {c : ℂ}
     (hσ : ZeroFreeRightOf σ riemannZeta) (hc : 2 ≤ |c.im|) (hR : R ≤ 1)
     (hσR : σ < c.re - R) :
     ∃ L : ℂ → ℂ, AnalyticOnNhd ℂ L (closedBall c R) ∧
       ∀ w ∈ closedBall c R, (L w).re = Real.log ‖riemannZeta w‖ := by
-  have ha := analyticOnNhd_riemannZeta_closedBall_of_le_one hc hR
+  have ha := analyticOnNhd_riemannZeta_closedBall (show R < |c.im| by linarith)
   have hn (w : ℂ) (hw : w ∈ closedBall c R) : riemannZeta w ≠ 0 :=
-    zeroFreeRightOf_riemannZeta_iff.mp hσ w (hσR.trans_le (re_center_sub_le_of_mem_closedBall hw))
+    zeroFreeRightOf_riemannZeta_iff.mp hσ w
+      (hσR.trans_le (Complex.re_mem_Icc_of_norm_sub_le w (mem_closedBall_iff_norm.mp hw)).1)
   by_cases h : 0 ≤ R
   · obtain ⟨L, hL, -, he⟩ := ha.exists_eqOn_exp_comp_closedBall hn
       (Complex.exp_log (hn c (mem_closedBall_self h)))
@@ -99,7 +84,8 @@ private theorem log_riemannZeta_disc_bounds {t R : ℝ} (ht : 2 ≤ |t|) (hR : R
   rw [← he _ (mem_closedBall_self (by linarith))] at hl
   constructor
   · intro w hw
-    have hm := re_center_sub_le_of_mem_closedBall (ball_subset_closedBall hw)
+    have hm := (Complex.re_mem_Icc_of_norm_sub_le w
+      (mem_closedBall_iff_norm.mp (ball_subset_closedBall hw))).1
     have hu := (abs_le.mp (abs_log_norm_riemannZeta_le_of_five_fourths_le_re
       (show 5 / 4 ≤ w.re by linarith))).2
     rw [he _ (closedBall_subset_closedBall h₀ (ball_subset_closedBall hw))]
@@ -210,35 +196,31 @@ theorem exists_abs_log_norm_riemannZeta_le_of_zeroFreeRightOf
     exact (abs_log_norm_riemannZeta_le_of_five_fourths_le_re he).trans
       (le_add_of_nonneg_right (by positivity))
   have hw : z ∈ closedBall (3 / 2 + z.im * I) r := by
-    rw [mem_closedBall_iff_norm,
-      show z - (3 / 2 + z.im * I) = ((z.re - 3 / 2 : ℝ) : ℂ) by
-        push_cast; linear_combination -(Complex.re_add_im z),
-      norm_real, Real.norm_eq_abs, abs_of_nonpos (by linarith)]
-    dsimp only [r, d]
-    linarith [min_le_left δ (1 / 4)]
+    have hc : (3 / 2 + z.im * I : ℂ).re = 3 / 2 := by norm_num
+    rw [mem_closedBall, Complex.dist_of_im_eq (by simp), Real.dist_eq, hc, abs_le]
+    constructor
+    · dsimp only [r, d]
+      linarith [min_le_left δ (1 / 4)]
+    · linarith
   have h := abs_log_norm_riemannZeta_le_of_mem_disc hσ ht hr hru.le huR hR hs hw
   dsimp only [C]
   rw [mul_assoc, ← Real.mul_rpow (div_nonneg (by positivity) (sub_nonneg.mpr huR.le))
     (Real.log_nonneg (one_lt_two.le.trans ht))]
   exact h
 
-
 private theorem exists_rpow_le_affine {θ C ε : ℝ} (hθ : 0 < θ) (hθ₁ : θ < 1)
     (hC : 0 < C) (hε : 0 < ε) :
     ∃ D : ℝ, ∀ x : ℝ, 0 ≤ x → C * x ^ θ ≤ D + x * ε := by
-  have ht : Tendsto (fun x : ℝ ↦ C * x ^ (-(1 - θ))) atTop (𝓝 0) := by
-    simpa using (tendsto_rpow_neg_atTop (sub_pos.mpr hθ₁)).const_mul C
   obtain ⟨A, hA⟩ := eventually_atTop.mp
-    ((ht.eventually_lt_const hε).and (eventually_gt_atTop (0 : ℝ)))
+    ((eventually_const_mul_rpow_le_rpow hθ₁ (C / ε)).and (eventually_ge_atTop (0 : ℝ)))
   refine ⟨C * A ^ θ, fun x hx ↦ ?_⟩
   rcases le_total x A with h | h
   · exact le_add_of_le_of_nonneg
       (mul_le_mul_of_nonneg_left (Real.rpow_le_rpow hx h hθ.le) hC.le) (mul_nonneg hx hε.le)
-  have hp := (hA A le_rfl).2
+  have h₀ := (hA A le_rfl).2
   apply le_add_of_nonneg_of_le (by positivity)
-  have hm := mul_le_mul_of_nonneg_right (hA x h).1.le hx
-  rw [mul_assoc, ← Real.rpow_add_one (hp.trans_le h).ne',
-    show -(1 - θ) + 1 = θ by ring, mul_comm ε] at hm
+  have hm := (hA x h).1
+  rw [Real.rpow_one, div_mul_eq_mul_div, div_le_iff₀ hε] at hm
   exact hm
 
 /-- **Interior Lindelöf bounds.** At a fixed positive distance to the right of a
@@ -279,30 +261,22 @@ private theorem riemannZeta_boundary_disc {σ t : ℝ} (hσ₀ : 1 / 2 ≤ σ) (
     (ht : 2 ≤ |t|) {w : ℂ}
     (hw : w ∈ closedBall (↑(σ + 1 / 4 : ℝ) + t * I) (1 / 2)) :
     abs (|w.im| - |t|) ≤ 1 / 2 ∧ ‖riemannZeta w‖ ≤ 9 * |t| := by
-  let c : ℂ := ↑(σ + 1 / 4 : ℝ) + t * I
-  have hc : c.re = σ + 1 / 4 := by simp [c]
-  have hci : c.im = t := by simp [c]
-  have hwc : ‖w - c‖ ≤ 1 / 2 := mem_closedBall_iff_norm.mp hw
-  have hwi := (abs_im_le_norm (w - c)).trans hwc
-  rw [sub_im, hci] at hwi
+  have hwi : |w.im - t| ≤ 1 / 2 := by
+    simpa using RCLike.abs_im_sub_le_of_mem_closedBall hw
   have h := (abs_abs_sub_abs_le _ _).trans hwi
   refine ⟨h, ?_⟩
-  have hm : c.re - 1 / 2 ≤ w.re := re_center_sub_le_of_mem_closedBall hw
+  have hm : σ + 1 / 4 - 1 / 2 ≤ w.re := by
+    simpa using (Complex.re_mem_Icc_of_norm_sub_le w (mem_closedBall_iff_norm.mp hw)).1
   have hw₀ : 0 < w.re := by linarith
-  have hp : 1 ≤ ‖w - 1‖ := by
-    apply le_trans _ (abs_im_le_norm _)
-    rw [sub_im, one_im, sub_zero]
-    linarith [abs_le.mp h]
-  have hcw : ‖c‖ ≤ σ + 1 / 4 + |t| := by
-    refine (norm_add_le _ _).trans ?_
-    rw [norm_real, Real.norm_eq_abs, abs_of_nonneg (by linarith : 0 ≤ σ + 1 / 4),
-      norm_mul, norm_I, mul_one, norm_real, Real.norm_eq_abs]
+  have hp : 1 ≤ ‖w - 1‖ := Complex.one_le_norm_sub_one (by linarith [abs_le.mp h])
+  have hcw : ‖w‖ ≤ |σ + 1 / 4| + |t| + 1 / 2 := by
+    simpa using RCLike.norm_le_abs_re_add_abs_im_add_of_mem_closedBall hw
+  rw [abs_of_nonneg (by linarith : 0 ≤ σ + 1 / 4)] at hcw
   have hn : ‖w‖ / w.re ≤ 4 * ‖w‖ := by
     rw [div_le_iff₀ hw₀, mul_comm (4 : ℝ), mul_assoc]
     exact le_mul_of_one_le_right (norm_nonneg _) (by linarith)
   exact (norm_riemannZeta_le_of_re_pos hw₀).trans (by
-    linarith [norm_le_norm_sub_add w c, inv_le_one_of_one_le₀ hp])
-
+    linarith [inv_le_one_of_one_le₀ hp])
 
 private theorem exists_norm_riemannZeta_le_of_mem_inner_circle
     {σ : ℝ} (hσ₀ : 1 / 2 ≤ σ) (hσ₁ : σ ≤ 1) (hσ : ZeroFreeRightOf σ riemannZeta)
@@ -371,17 +345,17 @@ theorem exists_norm_riemannZeta_le_of_zeroFreeRightOf
       (Real.rpow_le_rpow_of_exponent_le hb (by linarith)) (by positivity) (by positivity)
   let c : ℂ := ↑(σ + 1 / 4 : ℝ) + z.im * I
   have hc : c.re = σ + 1 / 4 := by simp [c]
-  have hd := analyticOnNhd_riemannZeta_closedBall_of_le_one
-    (c := c) (by simpa [c] using ht) (show (1 : ℝ) / 2 ≤ 1 by norm_num)
+  have hd := analyticOnNhd_riemannZeta_closedBall (c := c)
+    (show 1 / 2 < |c.im| by simpa [c] using (show 1 / 2 < |z.im| by linarith))
   have hi (w : ℂ) (hw : w ∈ sphere c r) : ‖riemannZeta w‖ ≤ A * |z.im| ^ (ε / 2) :=
-    ha _ ht w (hc ▸ re_center_sub_le_of_mem_closedBall (sphere_subset_closedBall hw)) (Or.inr hw)
+    ha _ ht w (by
+      rw [← hc]
+      exact (Complex.re_mem_Icc_of_norm_sub_le w
+        (mem_closedBall_iff_norm.mp (sphere_subset_closedBall hw))).1) (Or.inr hw)
   have ho (w : ℂ) (hw : w ∈ sphere c (1 / 2)) : ‖riemannZeta w‖ ≤ 9 * |z.im| :=
     (riemannZeta_boundary_disc hσ₀ hσ₁ ht (sphere_subset_closedBall hw)).2
   have hw : z ∈ closedBall c (1 / 4) := by
-    rw [mem_closedBall_iff_norm,
-      show z - c = ((z.re - (σ + 1 / 4) : ℝ) : ℂ) by
-        dsimp [c]; push_cast; linear_combination -(Complex.re_add_im z),
-      norm_real, Real.norm_eq_abs, abs_le]
+    rw [mem_closedBall, Complex.dist_of_im_eq (by simp [c]), Real.dist_eq, hc, abs_le]
     constructor <;> linarith
   refine (Complex.norm_le_rpow_mul_rpow_of_diffContOnCl_ball hr hr₁.le (by norm_num)
     (hd.differentiableOn.diffContOnCl_ball le_rfl) hi ho hw).trans ?_
