@@ -180,10 +180,9 @@ private theorem ruleExtension_single_nonneg_and {K : Set Plane} (hK : sierpinski
     have hq : midpoint ℝ (corner (i + 1)) (corner (i + 2)) ∈ K := by
       simpa using hK.wordMap_image_subset [i + 1]
         (Set.mem_image_of_mem _ (corner_mem_of_isAttractor hK (i + 2)))
-    rw [← hj]
-    refine ((sierpinskiIFS.lipschitzWith_wordMap _).dist_le_mul _ _).trans ?_
-    exact mul_le_mul (le_of_eq (by simp)) (Metric.dist_le_diam_of_mem hK.isCompact.isBounded
-      (corner_mem_of_isAttractor hK j) hq) dist_nonneg (by positivity)
+    rw [← hj, dist_wordMap, List.length_ofFn, div_eq_inv_mul, ← one_div, ← one_div_pow]
+    gcongr
+    exact Metric.dist_le_diam_of_mem hK.isCompact.isBounded (corner_mem_of_isAttractor hK j) hq
 
 /-- The scaled level Laplacian `(3/2) 5^m ∑_(y ∼_m x) (u(y) - u(x))` that defines `Δu`, extended by
 `0` off the vertices of level `m`. -/
