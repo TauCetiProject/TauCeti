@@ -92,19 +92,13 @@ abbrev complexConjBaseChangeLeft : R ⊗[ℚ] E →ₐ[R] R ⊗[ℚ] E :=
 
 variable {E R}
 
-/-- Applying the conjugation `id ⊗ ι_E` of `R ⊗_ℚ E` twice gives back the element. -/
+/-- `id ⊗ ι_E` is an involution of `R ⊗_ℚ E`. -/
 @[simp]
 theorem complexConjBaseChangeLeft_apply_apply (x : R ⊗[ℚ] E) :
     complexConjBaseChangeLeft E R (complexConjBaseChangeLeft E R x) = x := by
   induction x using TensorProduct.inductionOn with
   | tmul r e => simp
   | add x y hx hy => rw [map_add, map_add, hx, hy]
-
-variable (E R) in
-/-- The conjugation `id ⊗ ι_E` of `R ⊗_ℚ E` is an involution. -/
-theorem involutive_complexConjBaseChangeLeft :
-    Function.Involutive (complexConjBaseChangeLeft E R) :=
-  complexConjBaseChangeLeft_apply_apply
 
 /-- Exchanging the factors of `E ⊗_ℚ R` turns `ι_E ⊗ id` into `id ⊗ ι_E`. -/
 theorem comm_complexConjBaseChange (x : E ⊗[ℚ] R) :

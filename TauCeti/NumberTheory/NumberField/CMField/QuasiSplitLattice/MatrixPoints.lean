@@ -112,8 +112,8 @@ theorem mem_unitarySimilitudeMatrices_iff {p : GL (Fin (n + n)) (R ⊗[ℚ] F) �
       (p.1 : Matrix _ _ (R ⊗[ℚ] F))ᵀ * JAntidiag n (R ⊗[ℚ] F) *
         (p.1 : Matrix _ _ (R ⊗[ℚ] F)).map (complexConjBaseChangeLeft F R) =
           (p.2 : R) • JAntidiag n (R ⊗[ℚ] F) :=
-  mem_similitudeGroupOf_iff_transpose_mul_mul_map (involutive_complexConjBaseChangeLeft F R)
-    (JAntidiag_map _)
+  mem_similitudeGroupOf_iff_transpose_mul_mul_map
+    (complexConjBaseChangeLeft_apply_apply (E := F) (R := R)) (JAntidiag_map _)
 
 /-- The pair `(g, 1)` is a unitary similitude exactly when `g` is unitary. -/
 theorem mk_one_mem_unitarySimilitudeMatrices_iff {g : GL (Fin (n + n)) (R ⊗[ℚ] F)} :
