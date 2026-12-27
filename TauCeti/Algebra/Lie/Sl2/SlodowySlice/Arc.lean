@@ -73,7 +73,22 @@ theorem map_restrictAffine_injOn_currentInvariants [FiniteDimensional K L]
       (currentInvariants (lieModuleDerivation K L (Dual K L))) :=
   map_injOn_currentInvariants t.isGenericallyTransversal_restrictAffine
 
+omit [CharZero K] in
+/-- The values of the inclusion of the invariants are killed by the coadjoint action. -/
+private theorem lieModuleDerivation_val_lieInvariants (x : L) (p : lieInvariants K L (Dual K L)) :
+    lieModuleDerivation K L (Dual K L) x ((lieInvariants K L (Dual K L)).val p) = 0 := by
+  rw [Subalgebra.val_apply, mem_lieInvariants.1 p.property x]
+
 variable [IsKilling K L]
+
+/-- As an algebra map, the isomorphism of Kostant's slice theorem is the composite of the inclusion
+of the invariants and the restriction to the slice. -/
+private theorem coe_lieInvariantsEquivSlodowySlice (t : IsSl2Triple h e f)
+    (he : IsCentralizerRegular K e) :
+    (t.lieInvariantsEquivSlodowySlice he : _ →ₐ[K] _) =
+      (restrictAffine e (LinearMap.ker (ad K L f))).comp (lieInvariants K L (Dual K L)).val := by
+  ext p
+  simp
 
 /-- Kostant's slice theorem, for the composite of the inclusion of the invariants and the
 restriction to the slice. -/
@@ -81,9 +96,8 @@ private theorem bijective_restrictAffine_comp_val (t : IsSl2Triple h e f)
     (he : IsCentralizerRegular K e) :
     Function.Bijective ((restrictAffine e (LinearMap.ker (ad K L f))).comp
       (lieInvariants K L (Dual K L)).val) := by
-  convert (t.lieInvariantsEquivSlodowySlice he).bijective using 1
-  ext p
-  simp
+  rw [← t.coe_lieInvariantsEquivSlodowySlice he]
+  exact (t.lieInvariantsEquivSlodowySlice he).bijective
 
 /-- **The invariants on arcs come from the arcs of the adjoint quotient**: if `L` has an `sl₂`
 triple `(h, e, f)` with `e` regular, then the functions on the arc space of `L` invariant under the
@@ -93,7 +107,7 @@ theorem currentInvariants_eq_range_map (t : IsSl2Triple h e f) (he : IsCentraliz
       (HasseSchmidtAlgebra.map (lieInvariants K L (Dual K L)).val : ArcAlgebra K _ →ₐ[K] _).range :=
   have : FiniteDimensional K L := TauCeti.finite_of_isKilling
   ArcAlgebra.currentInvariants_eq_range_map t.isGenericallyTransversal_restrictAffine
-    (fun x p ↦ mem_lieInvariants.1 p.property x) (t.bijective_restrictAffine_comp_val he).surjective
+    lieModuleDerivation_val_lieInvariants (t.bijective_restrictAffine_comp_val he).surjective
 
 /-- A function on the arcs of the adjoint quotient is determined by the function that it induces on
 the arcs of `L`: if `L` has an `sl₂` triple `(h, e, f)` with `e` regular, then the inclusion of the
@@ -109,17 +123,11 @@ formal currents on the arc space of `L` to the functions on the arc space of the
 def currentInvariantsEquivSlodowySlice (t : IsSl2Triple h e f) (he : IsCentralizerRegular K e) :
     currentInvariants (lieModuleDerivation K L (Dual K L)) ≃ₐ[K]
       ArcAlgebra K (_root_.SymmetricAlgebra K (Dual K (LinearMap.ker (ad K L f)))) :=
-  AlgEquiv.ofBijective
-    ((HasseSchmidtAlgebra.map (restrictAffine e (LinearMap.ker (ad K L f)))).comp
-      (currentInvariants _).val)
-    ⟨fun G H hGH ↦
-        have : FiniteDimensional K L := TauCeti.finite_of_isKilling
-        Subtype.ext (t.map_restrictAffine_injOn_currentInvariants G.property H.property hGH),
-      fun Q ↦ by
-        obtain ⟨P, rfl⟩ := HasseSchmidtAlgebra.map_surjective (n := ⊤)
-          (t.bijective_restrictAffine_comp_val he).surjective Q
-        exact ⟨⟨_, (t.currentInvariants_eq_range_map he).ge ⟨P, rfl⟩⟩, by
-          simp [HasseSchmidtAlgebra.map_comp]⟩⟩
+  have : FiniteDimensional K L := TauCeti.finite_of_isKilling
+  (currentInvariantsEquiv t.isGenericallyTransversal_restrictAffine
+      (lieInvariants K L (Dual K L)).val lieModuleDerivation_val_lieInvariants
+      (t.bijective_restrictAffine_comp_val he)).symm.trans
+    (HasseSchmidtAlgebra.mapEquiv ⊤ (t.lieInvariantsEquivSlodowySlice he))
 
 /-- The isomorphism `IsSl2Triple.currentInvariantsEquivSlodowySlice` is restriction to the arcs of
 the slice. -/
@@ -129,8 +137,13 @@ theorem currentInvariantsEquivSlodowySlice_apply (t : IsSl2Triple h e f)
     (G : currentInvariants (lieModuleDerivation K L (Dual K L))) :
     t.currentInvariantsEquivSlodowySlice he G =
       HasseSchmidtAlgebra.map (restrictAffine e (LinearMap.ker (ad K L f)))
-        (G : ArcAlgebra K (_root_.SymmetricAlgebra K (Dual K L))) :=
-  (rfl)
+        (G : ArcAlgebra K (_root_.SymmetricAlgebra K (Dual K L))) := by
+  have : FiniteDimensional K L := TauCeti.finite_of_isKilling
+  obtain ⟨F, rfl⟩ := (currentInvariantsEquiv t.isGenericallyTransversal_restrictAffine
+    (lieInvariants K L (Dual K L)).val lieModuleDerivation_val_lieInvariants
+    (t.bijective_restrictAffine_comp_val he)).surjective G
+  simp [currentInvariantsEquivSlodowySlice, coe_lieInvariantsEquivSlodowySlice,
+    HasseSchmidtAlgebra.map_comp]
 
 /-- The inverse of `IsSl2Triple.currentInvariantsEquivSlodowySlice` extends a function on the arcs
 of the slice to an invariant function on the arcs of `L`. -/

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.PowerSeries.Derivative
 public import TauCeti.RingTheory.JetAlgebra.Derivation
+import Mathlib.Data.Nat.Factorial.NatCast
 import TauCeti.RingTheory.Derivation.TwistedLeibniz
 
 /-!
@@ -69,12 +70,11 @@ vector field on the arc space which generates the translations of the parameter.
 def differential : Derivation R (ArcAlgebra R A) (ArcAlgebra R A) :=
   mkDerivation (fun k ↦ (k + 1) • universalDerivation R A ⊤ (k + 1)) fun k a b ↦ by
     -- This is the Leibniz rule for the derivative of the product of two arcs.
-    have h := coeff_derivative_homEquiv_id (R := R) (a * b) k
-    rw [map_mul, Derivation.leibniz, smul_eq_mul, smul_eq_mul, map_add,
-      mul_comm (homEquiv _ _ _ _ b), PowerSeries.coeff_mul, PowerSeries.coeff_mul,
-      ← sum_add_distrib] at h
-    simp only [coeff_derivative_homEquiv_id, coeff_homEquiv_apply, AlgHom.id_apply] at h
-    simpa using h.symm
+    let γ := homEquiv R A (ArcAlgebra R A) (AlgHom.id R _)
+    have h : coeff k (d⁄dX (γ (a * b))) = coeff k (γ a * d⁄dX (γ b) + d⁄dX (γ a) * γ b) := by
+      simp [mul_comm]
+    rw [coeff_derivative_homEquiv_id] at h
+    simpa [γ, PowerSeries.coeff_mul, coeff_derivative_homEquiv_id, sum_add_distrib] using h
 
 /-- The value of `∂` at a jet coordinate: `∂ a⁽ᵏ⁾ = (k + 1) a⁽ᵏ⁺¹⁾`. -/
 @[simp]
@@ -89,7 +89,7 @@ theorem differential_iterate_jetCoord_zero (a : A) (k : ℕ) :
   | zero => simp
   | succ k ih =>
     rw [Function.iterate_succ_apply', ih, map_nsmul, differential_jetCoord, smul_smul,
-      Nat.factorial_succ, mul_comm]
+      Nat.factorial_succ, mul_comm k.factorial]
 
 /-- **Naturality**: the maps of arc algebras induced by algebra maps commute with `∂`. -/
 theorem map_differential {A' : Type*} [CommRing A'] [Algebra R A'] (φ : A →ₐ[R] A')
@@ -115,10 +115,14 @@ theorem lie_differential_derivation (f : R⟦X⟧) (D : Derivation R A A) :
   have h₂ : derivation f D (differential R A (jetCoord R ⊤ a k)) =
       coeff k (d⁄dX (F f * γ (D a))) := by
     rw [differential_jetCoord, map_nsmul, derivation_jetCoord_eq_coeff,
-      PowerSeries.coeff_derivative, nsmul_eq_mul, mul_comm, Nat.cast_succ]
+      PowerSeries.coeff_derivative]
+    simp [F, γ, mul_comm]
   have hF : d⁄dX (F f) = F (d⁄dX f) := by ext n; simp [F, PowerSeries.coeff_derivative]
-  rw [Derivation.commutator_apply, h₁, h₂, neg_apply, derivation_jetCoord_eq_coeff,
-    Derivation.leibniz, hF, smul_eq_mul, smul_eq_mul, map_add, sub_add_cancel_left, mul_comm (γ _)]
+  have h₃ : derivation (d⁄dX f) D (jetCoord R ⊤ a k) = coeff k (γ (D a) * d⁄dX (F f)) := by
+    rw [derivation_jetCoord_eq_coeff, hF, mul_comm]
+  simp only [Derivation.commutator_apply, neg_apply, h₁, h₂, h₃, Derivation.leibniz, smul_eq_mul,
+    map_add]
+  ring
 
 section Currents
 
@@ -143,11 +147,9 @@ theorem adjoin_range_iterate_differential [Algebra ℚ R] {ι : Type*} (P : ι �
   refine le_antisymm (Algebra.adjoin_le (Set.range_subset_iff.2 fun p ↦ ?_))
     (Algebra.adjoin_le (Set.range_subset_iff.2 fun p ↦ ?_))
   · exact nsmul_mem (Algebra.subset_adjoin (Set.mem_range_self p)) _
-  · have h : jetCoord R ⊤ (P p.1) p.2 = algebraMap ℚ R (p.2.factorial : ℚ)⁻¹ •
-        p.2.factorial • jetCoord R ⊤ (P p.1) p.2 := by
-      rw [← Nat.cast_smul_eq_nsmul R, smul_smul, ← map_natCast (algebraMap ℚ R), ← map_mul,
-        inv_mul_cancel₀ (Nat.cast_ne_zero.2 p.2.factorial_ne_zero), map_one, one_smul]
-    rw [SetLike.mem_coe, h]
-    exact Subalgebra.smul_mem _ (Algebra.subset_adjoin (Set.mem_range_self p)) _
+  · rw [SetLike.mem_coe, ← Subalgebra.mem_toSubmodule, ← Submodule.smul_mem_iff_of_isUnit _
+      (IsUnit.natCast_factorial_of_algebra ℚ p.2), Nat.cast_smul_eq_nsmul,
+      Subalgebra.mem_toSubmodule]
+    exact Algebra.subset_adjoin (Set.mem_range_self p)
 
 end TauCeti.ArcAlgebra

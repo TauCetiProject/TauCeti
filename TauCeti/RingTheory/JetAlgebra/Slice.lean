@@ -401,7 +401,8 @@ variable {R L M : Type*} [CommRing R] [LieRing L] [LieAlgebra R L] [AddCommGroup
 
 /-- **An affine subspace transversal at one point is generically transversal.** Let a Lie algebra
 `L` act on a finitely generated projective module `M`, and let `x` be a point of the affine subspace
-`e + V` with `⁅L, x⁆ + V = M`. Then `e + V` is a generically transversal slice for the action of `L`
+`e + V` with `⁅L, x⁆ + V = M`. Suppose that the arc algebra of the polynomial functions `S(V*)` on
+the subspace has no zero divisors, for instance that `R` is a field. Then `e + V` is a generically transversal slice for the action of `L`
 on the polynomial functions `S(M*)`. -/
 theorem isGenericallyTransversal_restrictAffine [Module.Projective R M] [Module.Finite R M]
     [NoZeroDivisors (ArcAlgebra R (_root_.SymmetricAlgebra R (Dual R V)))]
@@ -414,7 +415,10 @@ theorem isGenericallyTransversal_restrictAffine [Module.Projective R M] [Module.
   refine ⟨_, sub_mem
     (derivation_comp_mem_sliceTangentSpan _ _ (pderiv (Dual.eval R V ⟨_, hy⟩)))
     (comp_action_mem_sliceTangentSpan _ _ y), LinearMap.ext fun ψ ↦ ?_⟩
-  simp
+  simp only [LinearMap.comp_apply, LinearMap.sub_apply, AlgHom.coe_toLinearMap, Derivation.coeFn_coe,
+    restrictAffine_ι, lieModuleDerivation_ι, pderiv_ι, lift_ι_apply, Dual.eval_apply,
+    Dual.lie_apply, Submodule.dualRestrict_apply, evalEquiv_apply, Derivation.map_algebraMap,
+    AlgHom.commutes, Algebra.algebraMap_self, RingHom.id_apply, map_add, map_sub, map_neg, add_zero]
   abel
 
 end Affine
