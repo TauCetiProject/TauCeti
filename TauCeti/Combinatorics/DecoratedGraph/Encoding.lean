@@ -8,6 +8,7 @@ module
 public import TauCeti.Combinatorics.DecoratedGraph.Basic
 public import Mathlib.ModelTheory.Basic
 import TauCeti.Data.ZMod.Cast
+import TauCeti.Data.ZMod.Countable
 
 /-!
 # Decorated graphs as relational first-order structures
@@ -88,7 +89,6 @@ instance : (language ℓ).IsRelational := fun _ => inferInstanceAs (IsEmpty Empt
 
 /-- The language of decorated graphs is countable. -/
 instance : Countable (language ℓ).Symbols := by
-  have (k : ℕ) : Countable (ZMod k) := ZMod.intCast_surjective.countable
   have hR : Countable (Σ n, (language ℓ).Relations n) := by
     let f : (Σ n, Rel ℓ n) → Fin 5 × Σ n, ZMod (ℓ ^ n)
       | ⟨_, .level n⟩ => (0, ⟨n, 0⟩)
