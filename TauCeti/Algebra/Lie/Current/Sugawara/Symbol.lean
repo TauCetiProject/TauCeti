@@ -205,8 +205,10 @@ theorem orderExtensionArcEquiv_symbol_mem_currentInvariants {N n : ℕ} (z : Z)
   intro m x
   refine LieCharacter.map_mkQ_lieModuleDerivation_pbwSymbol_eq_zero (orderCharacter Φ hΦ hΦs a N)
     (f := (toCompletedEnveloping Φ hΦ hΦs a).comp (CentralQuotient.mk (centralElement c) a))
-    (I := completedOrderLeftIdeal Φ hΦ hΦs a N) (a := z) ?_ ?_ ?_ w hw
-  · exact fun _ ↦ toCompletedEnveloping_mk_mem_completedOrderLeftIdeal_iff.1
+    (I := completedOrderLeftIdeal Φ hΦ hΦs a N) (a := z) ?_ ?_ ?_ w
+    (by rwa [AlgHom.comp_apply])
+  · intro u hu
+    rwa [AlgHom.comp_apply, toCompletedEnveloping_mk_mem_completedOrderLeftIdeal_iff] at hu
   · intro y hy
     have := mul_toCompletedEnveloping_envelopingι_mem_completedOrderLeftIdeal
       (single_tmul_mem_orderSubmodule K L (Int.natCast_nonneg m) 1 x) hy

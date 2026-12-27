@@ -66,11 +66,11 @@ theorem algebraicIndependent_jetCoord_symmetricCasimir [NeZero (2 : K)] [Nontriv
     SymmetricAlgebra.lift ((LinearMap.toSpanSingleton K (PowerSeries F) f) ∘ₗ killingForm K L v)
   refine .of_comp ((ArcAlgebra.homEquiv K _ F).symm γ) ?_
   have hcas : γ (symmetricCasimir K L) = killingForm K L v v • f ^ 2 := by
-    have h := LinearMap.sum_apply_smul_apply_dualBasis (killingForm K L)
-      (LieAlgebra.IsKilling.killingForm_nondegenerate K L) (Module.finBasis K L) v v
-    rw [symmetricCasimir_eq_sum (Module.finBasis K L), ← h, Finset.sum_smul, map_sum]
-    refine Finset.sum_congr rfl fun i _ ↦ ?_
-    simp [γ, pow_two, smul_smul, killingDualBasis, mul_comm]
+    rw [AlgHom.apply_eq_pow_mul_of_forall_ι_eq
+      ((Algebra.ofId K (PowerSeries F)).comp (SymmetricAlgebra.lift (killingForm K L v))) γ f
+      (fun m ↦ by simp [γ, Algebra.ofId_apply, Algebra.smul_def, mul_comm])
+      (symmetricCasimir_mem_homogeneousSubmodule K L), AlgHom.comp_apply,
+      lift_killingForm_symmetricCasimir, Algebra.ofId_apply, Algebra.smul_def, mul_comm]
   convert hf using 1
   ext k
   simp [hcas, ← Algebra.smul_def]

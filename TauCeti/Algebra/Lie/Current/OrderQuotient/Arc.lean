@@ -95,7 +95,7 @@ private theorem orderJet_single_tmul_of_lt {N m : ℤ} (h : m < N) (x : L) :
     simp only [LaurentSeries.coeff_trunc, HahnSeries.coeff_single, AddMonoidAlgebra.basis_apply,
       AddMonoidAlgebra.coeff_single, Finsupp.single_apply]
     split_ifs <;> first | rfl | omega
-  refine (Submodule.liftQ_apply _ _ _).trans ?_
+  rw [orderJet, Submodule.mkQ_apply, Submodule.liftQ_apply]
   simp [htrunc, Module.Basis.constr_basis, -AddMonoidAlgebra.basis_apply]
 
 /-- **The symmetric algebra of the currents modulo those of order at least `N` is the arc algebra of
@@ -149,13 +149,14 @@ theorem orderQuotientArcEquiv_lieModuleDerivation (N : ℤ) (x : L) (n : ℕ)
   let F := (orderQuotientArcEquiv R L N).toAlgHom.comp
     (SymmetricAlgebra.map R (orderSubmodule R L N).mkQ)
   -- both sides satisfy the Leibniz rule over `F`, so generators suffice
-  refine LinearMap.congr_fun
-    (f := F.toLinearMap ∘ₗ (SymmetricAlgebra.lieModuleDerivation R (currentAlgebra R L)
-      (currentAlgebra R L) (HahnSeries.single (n : ℤ) (1 : R) ⊗ₜ[R] x)).toLinearMap)
-    (g := (ArcAlgebra.derivation (X ^ n)
-      (SymmetricAlgebra.lieModuleDerivation R L L x)).toLinearMap ∘ₗ F.toLinearMap)
-    (eq_of_twistedLeibniz_of_adjoin_eq_top F F (by simp [mul_comm]) (by simp [mul_comm])
-      (SymmetricAlgebra.adjoin_range_ι _ _) (Set.forall_mem_range.2 fun u ↦ ?_)) s
+  suffices h : F.toLinearMap ∘ₗ (SymmetricAlgebra.lieModuleDerivation R (currentAlgebra R L)
+      (currentAlgebra R L) (HahnSeries.single (n : ℤ) (1 : R) ⊗ₜ[R] x)).toLinearMap =
+      (ArcAlgebra.derivation (X ^ n)
+        (SymmetricAlgebra.lieModuleDerivation R L L x)).toLinearMap ∘ₗ F.toLinearMap by
+    simpa only [LinearMap.comp_apply, AlgHom.toLinearMap_apply, Derivation.coeFn_coe, F,
+      AlgHom.comp_apply, AlgEquiv.coe_toAlgHom] using LinearMap.congr_fun h s
+  refine eq_of_twistedLeibniz_of_adjoin_eq_top F F (by simp [mul_comm]) (by simp [mul_comm])
+    (SymmetricAlgebra.adjoin_range_ι _ _) (Set.forall_mem_range.2 fun u ↦ ?_)
   suffices h : ∀ u : currentAlgebra R L, orderQuotientArcEquiv R L N (SymmetricAlgebra.ι R _
       ((orderSubmodule R L N).mkQ ⁅HahnSeries.single (n : ℤ) (1 : R) ⊗ₜ[R] x, u⁆)) =
         ArcAlgebra.derivation (X ^ n) (SymmetricAlgebra.lieModuleDerivation R L L x)
@@ -176,17 +177,21 @@ theorem orderQuotientArcEquiv_lieModuleDerivation (N : ℤ) (x : L) (n : ℕ)
     have hbr : ad (HahnSeries.single m (1 : R) ⊗ₜ[R] y) =
         HahnSeries.single (n + m) (1 : R) ⊗ₜ[R] ⁅x, y⁆ := by
       simp [ad, LieAlgebra.ExtendScalars.bracket_tmul, HahnSeries.single_mul_single]
-    simp only [LinearMap.comp_apply, AlgEquiv.toLinearMap_apply]
+    simp only [LinearMap.comp_apply, AlgEquiv.toLinearMap_apply, Derivation.coeFn_coe]
     rw [Submodule.mkQ_apply, Submodule.mapQ_apply, hbr, ← Submodule.mkQ_apply,
-      ← Submodule.mkQ_apply, orderQuotientArcEquiv_ι hm]
-    refine Eq.trans ?_ (ArcAlgebra.derivation_X_pow_jetCoord ..).symm
+      ← Submodule.mkQ_apply, orderQuotientArcEquiv_ι hm,
+      ArcAlgebra.derivation_X_pow_jetCoord]
     split_ifs with hn
     · rw [orderQuotientArcEquiv_ι (by omega), SymmetricAlgebra.lieModuleDerivation_ι]
       congr 1
       omega
     · rw [Submodule.mkQ_apply, (Submodule.Quotient.mk_eq_zero _).2
         (single_tmul_mem_orderSubmodule R L (by omega) 1 _), map_zero, map_zero]
-  exact fun u ↦ LinearMap.congr_fun key ((orderSubmodule R L N).mkQ u)
+  intro u
+  have h := LinearMap.congr_fun key ((orderSubmodule R L N).mkQ u)
+  simp only [LinearMap.comp_apply, AlgEquiv.toLinearMap_apply, Derivation.coeFn_coe] at h
+  rwa [Submodule.mkQ_apply, Submodule.mapQ_apply, LieModule.toEnd_apply_apply,
+    ← Submodule.mkQ_apply, ← Submodule.mkQ_apply] at h
 
 end Current
 
@@ -221,9 +226,8 @@ theorem orderExtensionArcEquiv_map_mkQ (N : ℕ) (s : SymmetricAlgebra R E) :
         (SymmetricAlgebra.map R (ofTwoCocycle.proj c).toLinearMap s)) := by
   rw [orderExtensionArcEquiv, AlgEquiv.trans_apply, SymmetricAlgebra.mapEquiv_apply]
   congr 1
-  refine DFunLike.congr_fun (f := ((SymmetricAlgebra.map R _).comp (SymmetricAlgebra.map R _)))
-    (g := (SymmetricAlgebra.map R _).comp (SymmetricAlgebra.map R _))
-    (SymmetricAlgebra.algHom_ext (LinearMap.ext fun v ↦ ?_)) s
+  simp only [← AlgHom.comp_apply]
+  refine DFunLike.congr_fun (SymmetricAlgebra.algHom_ext (LinearMap.ext fun v ↦ ?_)) s
   simp
 
 /-- The class of the mode `x tᵐ`, for `m < N` and any central coordinate, goes to the jet coordinate

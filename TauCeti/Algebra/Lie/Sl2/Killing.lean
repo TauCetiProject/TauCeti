@@ -19,10 +19,11 @@ import TauCeti.Algebra.Lie.SpecialLinear.Killing
 
 The Killing form of `sl (Fin 2) R` is four times the trace form of the standard representation, so
 on the standard basis `e = E₀₁`, `f = E₁₀`, `h = E₀₀ - E₁₁` its nonzero values are `κ(e, f) = 4` and
-`κ(h, h) = 8`. Over a field of characteristic zero the basis dual to `(e, f, h)` is therefore
-`(f / 4, e / 4, h / 8)`; this fixes the normalization of the Casimir element of `sl₂`. On the
-diagonal Cartan, the Killing form identifies `h` with the weight `8`, so in the coordinate
-`t = λ(h)` the invariant form on weights is `⟨s, t⟩ = s t / 8`.
+`κ(h, h) = 8`. Over a field for which the Killing form is nondegenerate, the basis dual to
+`(e, f, h)` is therefore `(f / 4, e / 4, h / 8)`; this fixes the normalization of the Casimir
+element of `sl₂`. In characteristic zero the Killing form identifies `h`, on the diagonal Cartan,
+with the weight `8`, so in the coordinate `t = λ(h)` the invariant form on weights is
+`⟨s, t⟩ = s t / 8`.
 
 ## Main results
 

@@ -123,24 +123,25 @@ private theorem exists_sub_sugawaraCenterHom_mem (h : (2 * a) • Φ = killingFo
     (orderCharacter Φ hΦ hΦs a N)
     (f := (toCompletedEnveloping Φ hΦ hΦs a).comp (CentralQuotient.mk (centralElement c) a))
     (I := completedOrderLeftIdeal Φ hΦ hΦs a N)
-    (fun _ ↦ toCompletedEnveloping_mk_mem_completedOrderLeftIdeal_iff.2)
+    (fun _ hu ↦ by
+      rwa [AlgHom.comp_apply, toCompletedEnveloping_mk_mem_completedOrderLeftIdeal_iff])
     (fun k : ℕ ↦ sugawaraCenterHom h (LaurentCoordinateAlgebra.coord () (k - 2 * N)))
-    (fun _ ↦ 2) w (fun k ↦ ?_) (fun n z v hv ↦ ?_) z (u := u) hb
+    (fun _ ↦ 2) w (fun k ↦ ?_) (fun n z v hv ↦ ?_) z (u := u) (by rwa [AlgHom.comp_apply])
   · obtain ⟨p, hp⟩ := key
     refine ⟨MvPolynomial.aeval (fun k : ℕ ↦ LaurentCoordinateAlgebra.coord () (k - 2 * N)) p, ?_⟩
     rw [mem_centerOrderIdeal_iff_coe_mem, ← AlgHom.comp_apply, MvPolynomial.comp_aeval]
     exact hp
   · have hk : -((k : ℤ) - 2 * N) - 2 = 2 * N - 2 - k := by ring
-    rw [coe_sugawaraCenterHom_coord, hk]
+    rw [coe_sugawaraCenterHom_coord, hk, AlgHom.comp_apply]
     exact hw k
-  · have hinv := hL (orderExtensionArcEquiv_symbol_mem_currentInvariants z v hv)
+  · rw [AlgHom.comp_apply] at hv
+    have hinv := hL (orderExtensionArcEquiv_symbol_mem_currentInvariants z v hv)
     have hrange : Set.range (jetCoord K ⊤ (symmetricCasimir K L)) =
         (orderExtensionArcEquiv Φ hΦ hΦs N : _ →ₐ[K] _) '' Set.range fun k ↦
           SymmetricAlgebra.map K (B N).toSubmodule.mkQ (pbwSymbol K E 2 (w k)) := by
       rw [← Set.range_comp]
       refine congrArg Set.range (funext fun k ↦ ?_)
-      refine Eq.trans ?_ (hsymb k).symm
-      rw [sub_sub_cancel, Int.toNat_natCast]
+      rw [Function.comp_apply, AlgEquiv.coe_toAlgHom, hsymb, sub_sub_cancel, Int.toNat_natCast]
     rw [hrange, ← AlgHom.map_adjoin] at hinv
     obtain ⟨y, hy, hyv⟩ := hinv
     exact (orderExtensionArcEquiv Φ hΦ hΦs N).injective hyv ▸ hy
@@ -225,9 +226,11 @@ theorem slTwoSugawaraMode_mem_center [IsKilling K (sl (Fin 2) K)] (n : ℤ) :
 
 variable [CharZero K]
 
-/-- **The Feigin--Frenkel theorem for `sl₂`**: at the critical level every element of the center of
-the completed enveloping algebra is a convergent series of polynomials in the Segal--Sugawara
-modes. -/
+/-- **The Feigin--Frenkel theorem for `sl₂`**: at the critical level the homomorphism
+`TauCeti.CurrentAlgebra.sugawaraCenterHom`, `q_j ↦ S_{-j-2}` for the modes
+`TauCeti.CurrentAlgebra.sugawaraMode`, is a bijection from the coordinate algebra of Laurent series
+onto the center of the completed enveloping algebra. So the Segal--Sugawara modes generate the
+center topologically, without relations. -/
 theorem sugawaraCenterHom_slTwo_bijective :
     Function.Bijective (sugawaraCenterHom (hΦ := hΦ) (hΦs := hΦs) h) :=
   ⟨sugawaraCenterHom_injective h, sugawaraCenterHom_surjective_of_currentInvariants_le h
@@ -328,8 +331,7 @@ theorem slTwoCentralCharacterEquiv_apply_apply (q : LaurentSeries R) (z : Z) :
     (slTwoCentralCharacterEquiv h R q).val z =
       LaurentCoordinateAlgebra.eval (fun _ ↦ q) (LaurentCoordinateAlgebra.exists_isPoleBound _)
         (slTwoFeiginFrenkelEquiv h z) := by
-  -- the two families over the one-element index type agree
-  have hq : (uniqueElim q : Unit → LaurentSeries R) = fun _ ↦ q := funext fun _ ↦ rfl
+  have hq : (uniqueElim q : Unit → LaurentSeries R) = fun _ ↦ q := funext (uniqueElim_const q)
   simp [slTwoCentralCharacterEquiv, AlgEquiv.arrowCongr, hq]
 
 /-- The central character attached to `q` sends `Sₙ` to the coefficient of `q` in degree

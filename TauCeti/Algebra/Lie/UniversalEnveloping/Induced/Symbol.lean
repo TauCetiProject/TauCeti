@@ -12,7 +12,6 @@ public import TauCeti.LinearAlgebra.SymmetricAlgebra.Functoriality
 import TauCeti.Algebra.MvPolynomial.Monomial
 import TauCeti.Data.Multiset.Sort
 import TauCeti.LinearAlgebra.SymmetricAlgebra.BasisComparison
-import TauCeti.LinearAlgebra.SymmetricAlgebra.GradedMap
 import TauCeti.RingTheory.MvPolynomial.Initial.Weight
 
 /-!
@@ -36,8 +35,8 @@ whose symbols are.
 Symbols also bound the central elements from above. The symbol of a central element is annihilated
 by the derivations extending `ad x`, for every `x` such that right multiplication by `f (ι x)`
 preserves `I`. If the symbols obtained in this way are polynomials in the symbols of some central
-elements `z i`, then by induction on the filtration degree every central element agrees modulo `I`
-with a polynomial in the `z i`.
+elements `z i`, then by induction on the filtration degree every central element that agrees modulo
+`I` with the image of an element of `U(L)` agrees modulo `I` with a polynomial in the `z i`.
 
 ## Main results
 
@@ -47,8 +46,10 @@ with a polynomial in the `z i`.
   elements with algebraically independent symbols do not lie in the left ideal.
 * `LieAlgebra.LieCharacter.map_mkQ_lieModuleDerivation_pbwSymbol_eq_zero`: symbols of central
   elements are invariant.
-* `LieAlgebra.LieCharacter.exists_sub_aeval_mem_of_forall_mem_adjoin`: central elements whose
-  symbols generate the possible symbols generate the central elements modulo the left ideal.
+* `LieAlgebra.LieCharacter.exists_sub_aeval_mem_of_forall_mem_adjoin`: if the symbols of the
+  central elements `z i` generate the possible symbols, every central element that agrees modulo the
+  left ideal with the image of an element of `U(L)` agrees modulo it with a polynomial in the
+  `z i`.
 
 ## References
 
@@ -169,8 +170,7 @@ theorem map_mkQ_pbwSymbol_eq_zero_iff {d : ℕ} (u : pbwFiltration K L d) :
   let p := e (SymmetricAlgebra.map K B.toSubmodule.mkQ (pbwSymbol K L d u))
   have hp : p.IsHomogeneous d := by
     refine (SymmetricAlgebra.equivMvPolynomial_isHomogeneous_iff K _ b d _).2 ?_
-    simpa using (SymmetricAlgebra.gradedMap K B.toSubmodule.mkQ).map_mem
-      (pbwSymbol_mem_homogeneousSubmodule u)
+    exact map_mem_homogeneousSubmodule _ (pbwSymbol_mem_homogeneousSubmodule u)
   have hdeg (α) (hα : α ∈ p.support) : α.degree = d :=
     not_imp_comm.1 hp.coeff_eq_zero (MvPolynomial.mem_support_iff.1 hα)
   -- the ordered words in `v` with the same coefficients
@@ -363,9 +363,8 @@ private theorem exists_sub_aeval_sub_mem (hI : ∀ u ∈ J, f u ∈ I) (z : σ �
   -- only the component of weight `n` of `p` contributes, since symbols are homogeneous
   have hmap {n : ℕ} (v : pbwFiltration K L n) :
       SymmetricAlgebra.map K B.toSubmodule.mkQ (pbwSymbol K L n v) ∈
-        homogeneousSubmodule K (L ⧸ B.toSubmodule) n := by
-    simpa using (SymmetricAlgebra.gradedMap K B.toSubmodule.mkQ).map_mem
-      (pbwSymbol_mem_homogeneousSubmodule v)
+        homogeneousSubmodule K (L ⧸ B.toSubmodule) n :=
+    map_mem_homogeneousSubmodule _ (pbwSymbol_mem_homogeneousSubmodule v)
   set q := MvPolynomial.weightedHomogeneousComponent d n p
   have hq : q.IsWeightedHomogeneous d n :=
     MvPolynomial.weightedHomogeneousComponent_isWeightedHomogeneous n p
