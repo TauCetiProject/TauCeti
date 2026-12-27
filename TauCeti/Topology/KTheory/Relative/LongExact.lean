@@ -8,6 +8,7 @@ module
 public import TauCeti.Topology.KTheory.Relative.Connecting
 public import TauCeti.Topology.KTheory.Relative.Cube
 
+import TauCeti.Data.Set.Function
 import TauCeti.Topology.KTheory.Relative.Excision
 
 /-!
@@ -81,12 +82,17 @@ theorem exact_mapOfSubset_pullback (n : ℕ) (hY : IsClosed Y) (hZ : IsClosed Z)
   rw [pullback_def 𝕜 n (.subtypeVal Y) (Set.mapsTo_preimage Subtype.val Z)]
   refine exact_mapOfSubset_pullback_of_bijOn (isClosed_relativeCubeBoundary hZ)
     (relativeCubeBoundary_mono hZY) ((ContinuousMap.subtypeVal Y).prodMap (.id _))
-      (mapsTo_prodMap_relativeCubeBoundary (Set.mapsTo_preimage _ Z))
-        ⟨fun p hp ↦ ?_, (Subtype.val_injective.prodMap Function.injective_id).injOn, fun p hp ↦ ?_⟩
-  · exact ⟨mem_relativeCubeBoundary.2 (.inl p.1.property), by simpa using hp⟩
-  · have hpY : p.1 ∈ Y := (mem_relativeCubeBoundary.1 hp.1).resolve_right fun h ↦
-      hp.2 (mem_relativeCubeBoundary.2 (.inr h))
-    exact ⟨(⟨p.1, hpY⟩, p.2), by simpa using hp.2, rfl⟩
+      (mapsTo_prodMap_relativeCubeBoundary (Set.mapsTo_preimage _ Z)) ?_
+  have hpre : (ContinuousMap.subtypeVal Y).prodMap (.id (Fin n → unitInterval)) ⁻¹'
+      (relativeCubeBoundary n Y \ relativeCubeBoundary n Z) =
+        (relativeCubeBoundary n (ContinuousMap.subtypeVal Y ⁻¹' Z))ᶜ := by
+    ext p
+    simp
+  rw [← hpre, Set.bijOn_preimage_iff]
+  refine ⟨(Subtype.val_injective.prodMap Function.injective_id).injOn, fun p hp ↦ ?_⟩
+  have hpY : p.1 ∈ Y := (mem_relativeCubeBoundary.1 hp.1).resolve_right fun h ↦
+    hp.2 (mem_relativeCubeBoundary.2 (.inr h))
+  exact ⟨(⟨p.1, hpY⟩, p.2), rfl⟩
 
 /-- Excision: for `B = Y × [0, 1]ⁿ ∪ X × ∂[0, 1]ⁿ`, pullback along `Y × [0, 1]ⁿ⁺¹ → B × [0, 1]`
 identifies the source of the connecting map of `X × [0, 1]ⁿ` with `K⁻⁽ⁿ⁺¹⁾(Y, Z)`. -/

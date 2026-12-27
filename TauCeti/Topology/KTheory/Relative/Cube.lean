@@ -107,6 +107,13 @@ theorem zeroEquiv_apply (z : RelativeTopologicalKNeg 𝕜 0 X Y) :
       mapsTo_prodUnique_symm_relativeCubeBoundary z :=
   pullbackAddEquiv_apply _ _ z
 
+/-- The inverse `K(X, Y) ≃ K⁻⁰(X, Y)` is pullback along the projection `(x, c) ↦ x`. -/
+theorem zeroEquiv_symm_apply (z : RelativeTopologicalKZero 𝕜 X Y) :
+    (zeroEquiv 𝕜 Y).symm z = RelativeTopologicalKZero.pullback 𝕜
+      (Homeomorph.prodUnique X (Fin 0 → unitInterval)).toContinuousMap
+      mapsTo_prodUnique_relativeCubeBoundary z :=
+  pullbackAddEquiv_symm_apply _ _ z
+
 /-- The identification `K⁻⁰(X, Y) ≃ K(X, Y)` is natural for maps of pairs. -/
 @[simp]
 theorem zeroEquiv_pullback (f : C(X, X')) (hf : Set.MapsTo f Y Y')

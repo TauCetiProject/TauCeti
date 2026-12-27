@@ -10,6 +10,8 @@ public import TauCeti.Topology.Homotopy.Cube.Concatenation
 public import TauCeti.Topology.Homotopy.RelativeCylinder
 public import TauCeti.Topology.MetricSpace.Isometry.Basic
 
+import TauCeti.Data.Set.Function
+
 /-!
 # The boundary of a relative cube
 
@@ -87,6 +89,13 @@ theorem mapsTo_prodUnique_symm_relativeCubeBoundary [TopologicalSpace X] :
     Set.MapsTo (Homeomorph.prodUnique X (Fin 0 → unitInterval)).symm.toContinuousMap Y
       (relativeCubeBoundary 0 Y) :=
   fun _ ↦ prodUnique_symm_mem_relativeCubeBoundary_iff.2
+
+/-- The projection of `X × [0, 1]⁰` to `X` is a map of pairs. -/
+theorem mapsTo_prodUnique_relativeCubeBoundary [TopologicalSpace X] :
+    Set.MapsTo (Homeomorph.prodUnique X (Fin 0 → unitInterval)).toContinuousMap
+      (relativeCubeBoundary 0 Y) Y :=
+  fun p hp ↦ prodUnique_symm_mem_relativeCubeBoundary_iff.1 <|
+    ((Homeomorph.prodUnique X (Fin 0 → unitInterval)).symm_apply_apply p).symm ▸ hp
 
 end Cube
 
@@ -168,16 +177,19 @@ is a bijection. -/
 theorem bijOn_cubeSplitLastSubset {Z : Set X} :
     Set.BijOn (cubeSplitLastSubset n Y) (relativeCubeBoundary (n + 1) (Subtype.val ⁻¹' Z))ᶜ
       (relativeCylinderBoundary (Subtype.val ⁻¹' relativeCubeBoundary n Z))ᶜ := by
-  refine ⟨fun _ h h' ↦ h (cubeSplitLastSubset_mem_relativeCylinderBoundary_iff.1 h'),
-    fun p _ q _ h ↦ ?_, ?_⟩
+  have hpre : cubeSplitLastSubset n Y ⁻¹'
+      (relativeCylinderBoundary (Subtype.val ⁻¹' relativeCubeBoundary n Z))ᶜ =
+        (relativeCubeBoundary (n + 1) (Subtype.val ⁻¹' Z))ᶜ :=
+    Set.ext fun _ ↦ not_congr cubeSplitLastSubset_mem_relativeCylinderBoundary_iff
+  rw [← hpre, Set.bijOn_preimage_iff]
+  refine ⟨fun p _ q _ h ↦ ?_, ?_⟩
   · refine (Subtype.val_injective.prodMap Function.injective_id) <|
       (cubeSplitLast X n).injective ?_
     simpa using congrArg (subsetCylinderInclusion _) h
   · rintro ⟨⟨⟨x, c⟩, hx⟩, t⟩ h
     have hxY : x ∈ Y := (mem_relativeCubeBoundary.1 hx).resolve_right fun h' ↦
       h (by simp [h'])
-    have hp : cubeSplitLastSubset n Y (⟨x, hxY⟩, Fin.snoc c t) = (⟨(x, c), hx⟩, t) := by simp
-    exact ⟨_, fun h' ↦ h (hp ▸ mapsTo_cubeSplitLastSubset h'), hp⟩
+    exact ⟨(⟨x, hxY⟩, Fin.snoc c t), by simp⟩
 
 end SplitLast
 

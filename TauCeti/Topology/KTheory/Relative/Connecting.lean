@@ -9,6 +9,7 @@ public import TauCeti.Topology.KTheory.Relative.Homotopy
 public import TauCeti.Topology.KTheory.Relative.Triple
 public import TauCeti.Topology.Homotopy.RelativeCylinder
 
+import TauCeti.Data.Set.Function
 import TauCeti.Topology.VectorBundle.FiniteRank.Atlas.ClosedExtension
 
 /-!
@@ -211,12 +212,14 @@ private theorem pullback_subsetCylinderInclusion_injective (hY : IsClosed Y) (hZ
     exacts [.inl h, .inr h.1, .inr (hZY h)]
   have hbij : Set.BijOn (subsetCylinderInclusion Y) (relativeCylinderBoundary (Subtype.val ⁻¹' Z))ᶜ
       (P \ coneBoundary Y Z) := by
-    refine ⟨fun p hp ↦ ⟨.inr p.1.property, fun h ↦
-        hp (subsetCylinderInclusion_mem_coneBoundary_iff.1 h)⟩,
-      (Subtype.val_injective.prodMap Function.injective_id).injOn, fun p hp ↦ ?_⟩
+    have hpre : subsetCylinderInclusion Y ⁻¹' (P \ coneBoundary Y Z) =
+        (relativeCylinderBoundary (Subtype.val ⁻¹' Z))ᶜ := by
+      ext p
+      simp [P]
+    rw [← hpre, Set.bijOn_preimage_iff]
+    refine ⟨(Subtype.val_injective.prodMap Function.injective_id).injOn, fun p hp ↦ ?_⟩
     have hpY : p.1 ∈ Y := hp.1.resolve_left fun h ↦ hp.2 (mem_coneBoundary.2 (.inl h))
-    exact ⟨(⟨p.1, hpY⟩, p.2), fun h ↦ hp.2 (mapsTo_subsetCylinderInclusion_coneBoundary h),
-      subsetCylinderInclusion_apply _⟩
+    exact ⟨(⟨p.1, hpY⟩, p.2), subsetCylinderInclusion_apply _⟩
   obtain ⟨w, rfl⟩ := (exact_mapOfSubset_pullback_of_bijOn (isClosed_coneBoundary hY hZ) hBP
     (subsetCylinderInclusion Y) mapsTo_subsetCylinderInclusion_coneBoundary hbij z).1 hz
   have : Subsingleton (RelativeTopologicalKZero 𝕜 (X × unitInterval) P) :=
@@ -331,11 +334,14 @@ theorem exact_connecting_mapOfSubset (hY : IsClosed Y) (hZ : IsClosed Z) (hZY : 
     -- `a` in `K(X, Z)`.
     have hk : Set.MapsTo (cylinderEnd X 0) Z C := fun _ h ↦ .inr h
     have hbij : Set.BijOn (cylinderEnd X 0) Zᶜ (B \ C) := by
-      refine ⟨fun x hx ↦ ⟨mem_coneBoundary.2 (.inl rfl), fun h ↦
-        hx (h.resolve_left fun h' ↦ zero_ne_one h'.2)⟩, fun x _ y _ h ↦ congrArg Prod.fst h, ?_⟩
+      have hpre : cylinderEnd X 0 ⁻¹' (B \ C) = Zᶜ := by
+        ext x
+        simp [B, C]
+      rw [← hpre, Set.bijOn_preimage_iff]
+      refine ⟨fun x _ y _ h ↦ congrArg Prod.fst h, ?_⟩
       rintro ⟨x, t⟩ ⟨hp, h⟩
       obtain (rfl : t = 0) | hx := mem_coneBoundary.1 hp
-      exacts [⟨x, fun h' ↦ h (.inr h'), rfl⟩, absurd hx h]
+      exacts [⟨x, cylinderEnd_apply 0 x⟩, absurd hx h]
     -- The composite `fst ∘ cylinderEnd X t` is literally the identity, for `t = 0` here and for
     -- `t = 1` at the end.
     obtain ⟨v, hv⟩ := (exact_mapOfSubset_pullback_of_bijOn (𝕜 := 𝕜) hC hCB (cylinderEnd X 0) hk
@@ -378,15 +384,15 @@ theorem exact_pullback_subsetCylinderInclusion_connecting (hY : IsClosed Y) (hZ 
     rw [connecting_pullback_subsetCylinderInclusion] at hw
     have := compactSpace_relativeCylinderBoundary hZ
     have hbij : Set.BijOn (cylinderEnd X 1) Yᶜ (P \ B) := by
-      refine ⟨fun x hx ↦ ⟨mk_one_mem_relativeCylinderBoundary x, fun h ↦ hx ?_⟩,
-        fun x _ y _ h ↦ congrArg Prod.fst h, ?_⟩
-      · rcases mem_coneBoundary.1 h with h | h | h
-        exacts [absurd h one_ne_zero, h.1, hZY h]
-      · rintro ⟨x, t⟩ ⟨hp, h⟩
-        obtain hx | (rfl : t = 1) | hx := mem_relativeCylinderBoundary.1 hp
-        exacts [absurd (mem_coneBoundary.2 (.inl hx)) h,
-          ⟨x, fun h' ↦ h (mapsTo_cylinderEnd_one_coneBoundary h'), rfl⟩,
-          absurd (mem_coneBoundary.2 (.inr (.inr hx))) h]
+      have hpre : cylinderEnd X 1 ⁻¹' (P \ B) = Yᶜ := by
+        ext x
+        simpa [P, B] using fun hx h ↦ hx (hZY h)
+      rw [← hpre, Set.bijOn_preimage_iff]
+      refine ⟨fun x _ y _ h ↦ congrArg Prod.fst h, ?_⟩
+      rintro ⟨x, t⟩ ⟨hp, h⟩
+      obtain hx | (rfl : t = 1) | hx := mem_relativeCylinderBoundary.1 hp
+      exacts [absurd (mem_coneBoundary.2 (.inl hx)) h, ⟨x, cylinderEnd_apply 1 x⟩,
+        absurd (mem_coneBoundary.2 (.inr (.inr hx))) h]
     obtain ⟨u, rfl⟩ := (exact_mapOfSubset_pullback_of_bijOn hB hBP (cylinderEnd X 1)
       mapsTo_cylinderEnd_one_coneBoundary hbij v).1 hw
     exact ⟨u, (pullback_mapOfSubset _ _ _ u).symm⟩
