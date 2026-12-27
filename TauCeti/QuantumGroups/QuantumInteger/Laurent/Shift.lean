@@ -23,11 +23,10 @@ independent after any specialization `v ↦ q`, including roots of unity.
 
 ## Main results
 
-* `TauCeti.eq_zero_of_sum_mul_algebraMap_laurentQuantumBinomial_eq_zero`: for elements `uₖ` of a
-  commutative `ℤ[v, v⁻¹]`-algebra that are not zero divisors, a linear relation between the
-  functions `n ↦ uₖⁿ [n choose k]_v`, `k < M`, that holds for all large `n` is trivial.
-* `TauCeti.eq_zero_of_sum_algebraMap_laurentQuantumBinomial_smul_eq_zero`: the same for relations
-  with coefficients in a module in which no `uₖ` kills a nonzero element.
+* `TauCeti.eq_zero_of_sum_algebraMap_laurentQuantumBinomial_smul_eq_zero`: let `uₖ` be elements of a
+  commutative `ℤ[v, v⁻¹]`-algebra, and let `Q` be a module over it in which no `uₖ` kills a nonzero
+  element. A linear relation between the functions `n ↦ uₖⁿ [n choose k]_v`, `k < M`, with
+  coefficients in `Q`, that holds for all large `n` is trivial.
 * `TauCeti.eq_zero_of_algebraMap_laurentQuantumBinomial_smul_eq_zero`: the case of one term, that
   `y = 0` if `[n choose a]_v • y = 0` for all large `n`.
 * `TauCeti.span_laurentQuantumBinomial_row_eq_top`: for units `uₖ`, the rows
@@ -51,7 +50,7 @@ namespace TauCeti
 
 open Finset LaurentPolynomial
 open Polynomial (X aeval)
-open scoped Polynomial nonZeroDivisors
+open scoped Polynomial
 
 variable {R : Type*} [CommRing R] [Algebra ℤ[T;T⁻¹] R]
 
@@ -138,18 +137,6 @@ theorem eq_zero_of_sum_algebraMap_laurentQuantumBinomial_smul_eq_zero {M n₀ : 
       · simp [b, laurentQuantumBinomial_eq_zero_of_lt hj]
 
 end Module
-
-/-- The functions `n ↦ uₖⁿ [n choose k]`, for elements `uₖ` of a commutative `ℤ[v, v⁻¹]`-algebra
-that are not zero divisors, are independent for large `n`: a linear relation between those with
-`k < M` that holds for all large `n` is trivial. For instance the `uₖ` may be `1`, or units. The
-condition is needed: if `a uₖ = 0`, then `a uₖⁿ [n choose k] = 0` for all `n ≥ 1`. -/
-theorem eq_zero_of_sum_mul_algebraMap_laurentQuantumBinomial_eq_zero {M n₀ : ℕ} {φ u : ℕ → R}
-    (hu : ∀ k < M, u k ∈ R⁰) (h : ∀ n, n₀ ≤ n → ∑ k ∈ range M, φ k * (u k ^ n *
-      algebraMap ℤ[T;T⁻¹] R (laurentQuantumBinomial n k)) = 0)
-    {k : ℕ} (hk : k < M) : φ k = 0 :=
-  eq_zero_of_sum_algebraMap_laurentQuantumBinomial_smul_eq_zero
-    (fun k hk => (isRegular_iff_mem_nonZeroDivisors.2 (hu k hk)).left.isSMulRegular)
-    (fun n hn => by simpa only [smul_eq_mul, mul_comm (φ _)] using h n hn) hk
 
 /-- For units `uₖ` of `R`, the rows `(uₖⁿ [n choose k])ₖ`, `k < M`, with `n ≥ n₀` span `R^M`. This
 is dual to the independence of the functions `n ↦ uₖⁿ [n choose k]`. For elements that are not units

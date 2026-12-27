@@ -8,6 +8,7 @@ module
 public import TauCeti.QuantumGroups.QuantumInteger.Laurent.Binomial
 public import Mathlib.Algebra.Module.LinearMap.End
 
+import TauCeti.Algebra.Ring.Parity
 import TauCeti.QuantumGroups.QuantumInteger.Laurent.Shift
 import TauCeti.QuantumGroups.QuantumInteger.Laurent.Vandermonde
 
@@ -196,9 +197,9 @@ private theorem dividedPowerComponent_eq_sum (hg : ∀ n, M ≤ n → g n = 0) {
     signedLaurentQuantumBinomial_natCast, ← laurentQuantumBinomial_symm (Nat.le_add_left t a),
     Nat.add_sub_cancel]
   congr 1
-  have h1 : ((-1 : ℤ[T;T⁻¹]) ^ s) * (-1) ^ s = 1 := by rw [← mul_pow]; simp
   rw [pow_add]
-  linear_combination (-(-1) ^ t * laurentQuantumBinomial (a + t) a : ℤ[T;T⁻¹]) * h1
+  linear_combination (-(-1) ^ t * laurentQuantumBinomial (a + t) a : ℤ[T;T⁻¹]) *
+    neg_one_pow_mul_neg_one_pow (α := ℤ[T;T⁻¹]) s
 
 variable (hF : ∀ i j, F i * F j = laurentQuantumBinomial (i + j) i • F (i + j))
 
@@ -262,9 +263,9 @@ theorem dividedPowerComponent_eq_sum_loweringResidue (hg : ∀ n, M ≤ n → g 
   · congr 1
     rw [show (i * (a + r - i + 1) : ℤ) = i * ((a + r : ℕ) - a + 1) + i * (a - i) by
       push_cast; ring, T_add]
-    have h1 : ((-1 : ℤ[T;T⁻¹]) ^ i) * (-1) ^ i = 1 := by rw [← mul_pow]; simp
     linear_combination (T (i * ((a + r : ℕ) - a + 1)) * T (i * (a - i)) *
-      laurentQuantumBinomial (a + r - i) (a - i) : ℤ[T;T⁻¹]) * h1
+      laurentQuantumBinomial (a + r - i) (a - i) : ℤ[T;T⁻¹]) *
+        neg_one_pow_mul_neg_one_pow (α := ℤ[T;T⁻¹]) i
 
 /-- `F₀` fixes the residues, which are sums of elements in the images of the `F_s`. -/
 private theorem apply_zero_loweringResidue (c : ℤ) :
@@ -372,7 +373,7 @@ theorem exists_loweringResidue_eq
     exact LinearMap.mem_range_self _ _
   · refine ((hu k).pow k).smul_left_cancel.1 ?_
     rw [pow_smul_loweringResidue_eq_apply hx hg hL, ← ha k hk, ← map_smul, ← hl k (by omega)]
-    rfl
+    simp only [u, Algebra.algebraMap_self_apply]
 
 end Surjective
 
