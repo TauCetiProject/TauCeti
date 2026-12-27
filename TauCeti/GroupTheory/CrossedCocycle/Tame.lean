@@ -19,7 +19,8 @@ import TauCeti.GroupTheory.PresentedGroup
 The discrete tame group is the group with generators `τ` and `F` and the relation
 `F * τ * F⁻¹ = τ ^ q`. Let it act on a group `H`. The crossed cocycles are the pairs `(x, y)` of
 values at `τ` and `F` with `y * F x = N x * τ ^ q y`, where `N x = x * τ x * ⋯ * τ ^ (q - 1) x` is
-the twisted norm of length `q`. A gauge transformation is determined by its effect on these pairs.
+the twisted norm of length `q`. Gauge equivalence on the two generators is the general statement
+`TauCeti.CrossedCocycle.smul_eq_iff_forall_presentedGroup_of`.
 
 Let `τ` act trivially, and let `F` act by an automorphism `θ`. Then the crossed cocycles are the
 pairs `(x, y)` with `y * θ x = x ^ q * y`. If `H` is commutative, the relation is `θ x = x ^ q`,
@@ -33,8 +34,6 @@ The proof uses the description of the crossed cocycles on a presented group,
 
 * `TauCeti.CrossedCocycle.tameEquivTwistedNorm`: crossed cocycles on the discrete tame group, for an
   arbitrary action.
-* `TauCeti.CrossedCocycle.smul_eq_iff_of_baumslagSolitarRelator`: gauge equivalence on the values at
-  the two generators.
 * `TauCeti.CrossedCocycle.tameEquiv`: the case where `τ` acts trivially.
 * `TauCeti.CrossedCocycle.tameEquivOfComm`: the case of a commutative coefficient group.
 
@@ -106,15 +105,6 @@ theorem tameEquivTwistedNorm_symm_apply_of_true (z : {z : H × H // z.2 * α (.o
       (α (.of false) : H →* H).twistedNorm q z.1 * (α (.of false) ^ q) z.2}) :
     (tameEquivTwistedNorm α).symm z (.of true) = z.val.2 :=
   (congrArg Prod.snd (coe_tameEquivTwistedNorm_apply _)).symm.trans (by rw [Equiv.apply_symm_apply])
-
-/-- **Gauge equivalence on the discrete tame group.** An element `h` carries the crossed cocycle `c`
-to `c'` if and only if it does so for the values at the two generators `τ = PresentedGroup.of false`
-and `F = PresentedGroup.of true`. -/
-theorem smul_eq_iff_of_baumslagSolitarRelator (h : H) (c c' : CrossedCocycle α) :
-    h • c = c' ↔ h * c (.of false) * (α (.of false) h)⁻¹ = c' (.of false) ∧
-      h * c (.of true) * (α (.of true) h)⁻¹ = c' (.of true) := by
-  rw [← (tameEquivTwistedNorm α).apply_eq_iff_eq, Subtype.ext_iff, coe_tameEquivTwistedNorm_apply,
-    coe_tameEquivTwistedNorm_apply, Prod.mk_inj, smul_apply, smul_apply]
 
 end General
 
