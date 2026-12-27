@@ -36,6 +36,10 @@ by `j`, each reindexed over `i + j = k`. It is the step that turns a recursion
 derivation `D` acts on one factor at a time, into a recursion for the degree-`k` terms of a
 double product, as in generating-function arguments.
 
+A product over `i + j = k` splits into its two ends `i < m` and `j < n`, which are disjoint when
+`m + n ≤ k + 1`, and the middle. For a convolution this separates the terms in which one of the
+two indices is small.
+
 The sum over all antidiagonals `i + j = k` with `k < N` is the sum over the triangle `i < N`,
 `j < N - i`, so that the inner sum can be evaluated for each fixed `i`. A sum over a rectangle
 `i < N`, `j < K` is the sum over the antidiagonals below any `L ≤ min N K` plus the terms with
@@ -59,6 +63,8 @@ equations of a formal inverse, the first part is `e`.
   as a sum over `k ≤ n / 2`.
 * `Finset.Nat.natCast_add_one_smul_sum_antidiagonal_succ`: the weighted split of a sum over
   `i + j = k + 1`.
+* `Finset.Nat.prod_antidiagonal_eq_prod_range_mul_prod_Ico_mul_prod_range`: the split of a product
+  over `i + j = k` into the ends `i < m` and `j < n` and the middle.
 * `Finset.Nat.sum_range_sum_antidiagonal`: the sum over the antidiagonals below `N` as a sum over a
   triangle.
 * `Finset.Nat.sum_range_sum_range_sub_eq`: the sum over a triangle when the antidiagonal sums
@@ -133,6 +139,28 @@ theorem prod_Ioo_eq_prod_antidiagonal [CommMonoid M] (f : ℕ → ℕ → M) {a 
   refine prod_congr (by congr 1; omega) fun i hi ↦ ?_
   rw [mem_range] at hi
   congr 1 <;> omega
+
+/-- **The two ends and the middle of an antidiagonal.** If `m + n ≤ k + 1`, the ends `i < m` and
+`j < n` of the antidiagonal `i + j = k` are disjoint, and a product over `i + j = k` splits into
+the products over the two ends and over the middle `m ≤ i < k + 1 - n`. -/
+@[to_additive /-- **The two ends and the middle of an antidiagonal.** If `m + n ≤ k + 1`, the ends
+`i < m` and `j < n` of the antidiagonal `i + j = k` are disjoint, and a sum over `i + j = k` splits
+into the sums over the two ends and over the middle `m ≤ i < k + 1 - n`. -/]
+theorem prod_antidiagonal_eq_prod_range_mul_prod_Ico_mul_prod_range [CommMonoid M] {k m n : ℕ}
+    (h : m + n ≤ k + 1) (f : ℕ × ℕ → M) :
+    ∏ p ∈ antidiagonal k, f p =
+      (∏ i ∈ range m, f (i, k - i)) * (∏ i ∈ Ico m (k + 1 - n), f (i, k - i)) *
+        ∏ j ∈ range n, f (k - j, j) := by
+  rw [prod_antidiagonal_eq_prod_range_succ_mk,
+    ← prod_range_mul_prod_Ico (fun i ↦ f (i, k - i)) (by omega : k + 1 - n ≤ k + 1),
+    ← prod_range_mul_prod_Ico (fun i ↦ f (i, k - i)) (by omega : m ≤ k + 1 - n)]
+  congr 1
+  -- The reflection `i = k - j` maps `range n` onto the last block `Ico (k + 1 - n) (k + 1)`.
+  have hreflect := prod_Ico_reflect (fun i ↦ f (i, k - i)) 0 (by omega : n ≤ k + 1)
+  rw [Nat.Ico_zero_eq_range, Nat.sub_zero] at hreflect
+  rw [← hreflect]
+  refine prod_congr rfl fun j hj ↦ ?_
+  rw [Nat.sub_sub_self (by grind)]
 
 /-- **A sum over `i + j = n k` whose terms vanish unless `n ∣ i`** is the sum over `i + j = k` of
 the terms at `(n i, n j)`. -/
