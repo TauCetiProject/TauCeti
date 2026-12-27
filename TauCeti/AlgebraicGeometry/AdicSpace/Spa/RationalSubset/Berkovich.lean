@@ -9,6 +9,9 @@ public import TauCeti.AlgebraicGeometry.AdicSpace.Spa.Berkovich
 public import TauCeti.AlgebraicGeometry.AdicSpace.Spa.RationalSubset.Basis
 public import TauCeti.Analysis.Normed.Ring.BerkovichSpectrum.Rational
 
+import TauCeti.Algebra.Group.Units.Hom
+import Mathlib.Analysis.SpecialFunctions.Pow.Real
+
 /-!
 # Traces of rational subsets of the adic spectrum on the Berkovich spectrum
 
@@ -51,6 +54,10 @@ the `T`-adic norm.
 * `TauCeti.Spectrum.exists_finite_spaRationalFamily_refinement_of_isCompact`: under the same
   hypothesis, the interiors of the traces of finitely many members of `spaRationalFamily A⁺` cover a
   compact set, subordinate to a given open cover.
+
+* `TauCeti.Spectrum.exists_mem_spaRationalFamily_preimage_toSpa_eq_setOf_apply_le_and_le_apply`:
+  for a unit with constant positive value `c`, both weak bounds at a rational power of `c`
+  give closed rational traces with the strict loci open in their interiors.
 
 ## References
 
@@ -119,6 +126,61 @@ theorem isClosed_preimage_toSpa_of_mem_spaRationalFamily {ϖ : A} (hϖ : Huber.I
     ⟨V, hV, rfl⟩).isClosed
 
 variable {u : A} {c : ℝ}
+
+/-- If a unit takes the constant positive value `c` on the Berkovich spectrum, both weak bounds
+on `x a` at `c ^ (m / n)`, with `m` integral and `n` a nonzero natural number, define closed
+traces of rational subsets of `Spa(A, A⁺)`. Each strict bound defines an open subset of the
+interior of the corresponding trace. -/
+theorem exists_mem_spaRationalFamily_preimage_toSpa_eq_setOf_apply_le_and_le_apply
+    (z : Aˣ) (hc : 0 < c) (hz : ∀ x : Spectrum A, x z = c) (a : A) (m : ℤ)
+    {n : ℕ} (hn : n ≠ 0) :
+    (∃ V ∈ ValuationSpectrum.spaRationalFamily Aplus,
+      (fun x ↦ toSpa x (h x)) ⁻¹' V = {x | x a ≤ c ^ ((m : ℝ) / n)} ∧
+      IsClosed ((fun x ↦ toSpa x (h x)) ⁻¹' V) ∧
+      IsOpen {x : Spectrum A | x a < c ^ ((m : ℝ) / n)} ∧
+      {x : Spectrum A | x a < c ^ ((m : ℝ) / n)} ⊆ interior ((fun x ↦ toSpa x (h x)) ⁻¹' V)) ∧
+    (∃ V ∈ ValuationSpectrum.spaRationalFamily Aplus,
+      (fun x ↦ toSpa x (h x)) ⁻¹' V = {x | c ^ ((m : ℝ) / n) ≤ x a} ∧
+      IsClosed ((fun x ↦ toSpa x (h x)) ⁻¹' V) ∧
+      IsOpen {x : Spectrum A | c ^ ((m : ℝ) / n) < x a} ∧
+      {x : Spectrum A | c ^ ((m : ℝ) / n) < x a} ⊆ interior ((fun x ↦ toSpa x (h x)) ⁻¹' V)) := by
+  have hp := Real.rpow_pos_of_pos hc ((m : ℝ) / n)
+  have he (x : Spectrum A) : x ↑(z ^ m) = (c ^ ((m : ℝ) / n)) ^ n := by
+    rw [map_units_zpow, hz, ← Real.rpow_mul_natCast hc.le,
+      div_mul_cancel₀ _ (Nat.cast_ne_zero.mpr hn), Real.rpow_intCast]
+  have hu := (z ^ m).isUnit
+  have h₁ : IsRationalSubset (rationalSubset {a ^ n} ↑(z ^ m)) :=
+    isRationalSubset_of_isUnit_mem (finite_singleton (a ^ n)) (mem_insert _ _) hu
+  have h₂ : IsRationalSubset (rationalSubset {↑(z ^ m)} (a ^ n)) :=
+    isRationalSubset_of_isUnit_mem (finite_singleton (↑(z ^ m) : A))
+      (mem_insert_of_mem (a ^ n) (mem_singleton _)) hu
+  obtain ⟨V, hV, eV⟩ := h₁.exists_mem_spaRationalFamily_preimage_toSpa_eq (h := h)
+  obtain ⟨W, hW, eW⟩ := h₂.exists_mem_spaRationalFamily_preimage_toSpa_eq (h := h)
+  constructor
+  · have ho := isOpen_lt (continuous_eval a) (continuous_const (y := c ^ ((m : ℝ) / n)))
+    refine ⟨V, hV, eV.trans ?_, eV.symm ▸ h₁.isClosed, ho, ho.subset_interior_iff.mpr ?_⟩
+    · ext x
+      rw [mem_rationalSubset_iff, forall_mem_singleton, map_pow, he,
+        and_iff_left (pow_ne_zero n hp.ne'), pow_le_pow_iff_left₀ (apply_nonneg x a) hp.le hn,
+        mem_ofPred_eq]
+    · rw [eV]
+      intro x hx
+      apply mem_of_mem_nhds
+      apply rationalSubset_singleton_mem_nhds
+      rw [map_pow, he]
+      exact (pow_lt_pow_iff_left₀ (apply_nonneg x a) hp.le hn).mpr hx
+  · have ho := isOpen_lt (continuous_const (y := c ^ ((m : ℝ) / n))) (continuous_eval a)
+    refine ⟨W, hW, eW.trans ?_, eW.symm ▸ h₂.isClosed, ho, ho.subset_interior_iff.mpr ?_⟩
+    · ext x
+      rw [mem_rationalSubset_iff, forall_mem_singleton, map_pow, he,
+        pow_le_pow_iff_left₀ hp.le (apply_nonneg x a) hn, mem_ofPred_eq]
+      exact and_iff_left_iff_imp.mpr fun hx ↦ pow_ne_zero n (hp.trans_le hx).ne'
+    · rw [eW]
+      intro x hx
+      apply mem_of_mem_nhds
+      apply rationalSubset_singleton_mem_nhds
+      rw [map_pow, he]
+      exact (pow_lt_pow_iff_left₀ hp.le (apply_nonneg x a) hn).mpr hx
 
 /-- **Rational subsets of the adic spectrum encircle every Berkovich point.** If a unit has the same
 value `c < 1` at every point of `M(A)`, the traces of members of `spaRationalFamily A⁺` that are
