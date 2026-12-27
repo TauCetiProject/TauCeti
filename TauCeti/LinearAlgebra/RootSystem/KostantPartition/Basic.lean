@@ -175,6 +175,14 @@ roots. -/
     kostantPartition P b ν = 0 ↔ ¬ ∃ c, IsKostantPartition P b ν c := by
   rw [← kostantPartition_pos_iff, Nat.pos_iff_ne_zero, not_ne_iff]
 
+/-- An element at which the Kostant partition function does not vanish lies in the positive root
+cone. -/
+theorem mem_posRootCone_of_kostantPartition_ne_zero {ν : M} (h : kostantPartition P b ν ≠ 0) :
+    ν ∈ posRootCone P b := by
+  obtain ⟨c, -, rfl⟩ := (kostantPartition_pos_iff P b ν).mp (Nat.pos_of_ne_zero h)
+  exact sum_mem fun i hi ↦
+    nsmul_mem (root_mem_posRootCone_of_mem_posRoots P b ((mem_posRootsFinset P b i).mp hi)) _
+
 /-! ## The two smallest values -/
 
 /-- The zero multiplicity function is the unique Kostant partition of zero. -/
