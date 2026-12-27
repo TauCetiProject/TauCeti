@@ -34,7 +34,7 @@ the candidate for the counit. This file gives criteria for `f` to be a left adjo
 * `RightLift.IsKan.isLeftAdjoint_iff_forall_comp`: given the same additional Kan lift `s`, it can be
   tested on the composites `l i ≫ f`, for left adjoints `l i` such that postcomposition with their
   right adjoints jointly reflects isomorphisms between endomorphisms of `a`.
-* `CategoryTheory.Adjunction.bicategory_isLeftAdjoint_iff_isIso_homEquiv`: if postcomposition with
+* `CategoryTheory.Adjunction.bicategoryIsLeftAdjoint_iff_isIso_homEquiv`: if postcomposition with
   `f` has right adjoint functors on `b ⟶ b` and on `a ⟶ b`, these adjunctions give the two Kan
   lifts, and the comparison is a transpose under the second adjunction.
 
@@ -207,7 +207,7 @@ theorem IsKan.isLeftAdjoint_tfae_desc (H : t.IsKan) {s : RightLift f (f ≫ 𝟙
 /-- Let `Gb` and `Ga` be right adjoints of postcomposition with `f : a ⟶ b` on `b ⟶ b` and on
 `a ⟶ b`, and let `ε : Gb (𝟙 b) ≫ f ⟶ 𝟙 b` be the counit at `𝟙 b`. Then `f` is a left adjoint in the
 bicategory if and only if the transpose `f ≫ Gb (𝟙 b) ⟶ Ga f` of `f ◁ ε` is an isomorphism. -/
-theorem _root_.CategoryTheory.Adjunction.bicategory_isLeftAdjoint_iff_isIso_homEquiv
+theorem _root_.CategoryTheory.Adjunction.bicategoryIsLeftAdjoint_iff_isIso_homEquiv
     {Gb : (b ⟶ b) ⥤ (b ⟶ a)} {Ga : (a ⟶ b) ⥤ (a ⟶ a)}
     (adjb : CategoryTheory.Adjunction (postcomp b f) Gb)
     (adja : CategoryTheory.Adjunction (postcomp a f) Ga) :
