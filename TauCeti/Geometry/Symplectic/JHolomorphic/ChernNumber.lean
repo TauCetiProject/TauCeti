@@ -44,6 +44,8 @@ smooth map of `φ` (`TauCeti.realContMDiffMap`).
 * `TauCeti.curveUnmarkedVirtualDimension_comp_diffeomorph` and
   `TauCeti.curveUnmarkedVirtualDimension_comp_left`: invariance under source biholomorphisms and
   pseudoholomorphic local diffeomorphisms of the target.
+* `TauCeti.curveUnmarkedVirtualDimension_comp_finiteHolomorphicMap`:
+  `d₀(u ∘ φ) = deg φ · d₀(u) - (m - 3) R(φ)`, with `R(φ)` the ramification degree.
 
 ## Implementation notes
 
@@ -210,6 +212,18 @@ theorem curveUnmarkedVirtualDimension_comp_diffeomorph (ψ : T ≃ₘ⟮𝓘(ℂ
       curveUnmarkedVirtualDimension G J u := by
   rw [curveUnmarkedVirtualDimension_def, curveUnmarkedVirtualDimension_def,
     curveChernNumber_comp_diffeomorph, ψ.toHomeomorph.toHomotopyEquiv.genus_eq]
+
+/-- **The virtual dimension of a multiple cover**: `d₀(u ∘ φ) = deg φ · d₀(u) - (m - 3) R(φ)` for a
+finite holomorphic map `φ` of closed connected Riemann surfaces onto the domain of `u`, with
+ramification degree `R(φ)`. -/
+theorem curveUnmarkedVirtualDimension_comp_finiteHolomorphicMap [PreconnectedSpace S]
+    [ConnectedSpace T] (φ : FiniteHolomorphicMap T S) (u : C^∞⟮𝓘(ℝ, ℂ), S; I, N⟯) :
+    curveUnmarkedVirtualDimension G J (u.comp (realContMDiffMap φ φ.holomorphic)) =
+      RiemannSurface.degree φ * curveUnmarkedVirtualDimension G J u -
+        (finrank ℂ G - 3) * ramificationDegree φ := by
+  rw [curveUnmarkedVirtualDimension, curveUnmarkedVirtualDimension,
+    curveChernNumber_comp_finiteHolomorphicMap,
+    φ.unmarkedVirtualDimension_eq_degree_mul_unmarkedVirtualDimension_sub]
 
 variable {J}
 
