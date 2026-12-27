@@ -42,24 +42,18 @@ noncomputable def support : Set X.toSchPseudofunctor.pointSet :=
 /-- The support is the image of the inclusion on points. -/
 theorem support_def : Z.support = Set.range (pointSetMap Z.ι) := (rfl)
 
+/-- A point belongs to the support exactly when it lifts to the substack. -/
+theorem mem_support_iff {p : X.toSchPseudofunctor.pointSet} :
+    p ∈ Z.support ↔ ∃ q, pointSetMap Z.ι q = p := by
+  rw [support_def, Set.mem_range]
+
 /-- A field-valued object represents a point of the support exactly when it belongs
 to the substack after some field extension. -/
 theorem toPoint_mem_support_iff (x : X.toSchPseudofunctor.FieldValuedObject) :
     x.toPoint ∈ Z.support ↔
       ∃ (L : Type u) (_ : Field L) (i : x.K →+* L), Z.prop _ (x.restrict i) := by
-  rw [support_def]
-  constructor
-  · rintro ⟨p, hp⟩
-    obtain ⟨y, rfl⟩ := FieldValuedObject.toPoint_surjective _ p
-    rw [pointSetMap_toPoint, FieldValuedObject.toPoint_eq_iff,
-      FieldValuedObject.related_iff] at hp
-    obtain ⟨L, _, i, j, ⟨e⟩⟩ := hp
-    have hy := (Z.essImage_ι_app_iff (y.map Z.ι).obj).mp ⟨y.obj, ⟨Iso.refl _⟩⟩
-    exact ⟨L, inferInstance, j, (Z.prop _).prop_of_iso e
-      (Z.map_obj hy (Spec.map (CommRingCat.ofHom i)).op.toLoc)⟩
-  · rintro ⟨L, _, i, hi⟩
-    rw [← x.pointOfObject_moduliClass_restrict i, pointOfObject_moduliClass]
-    exact toPoint_mem_range_pointSetMap_of_essImage Z.ι _ ((Z.essImage_ι_app_iff _).mpr hi)
+  rw [support_def, toPoint_mem_range_pointSetMap_iff_exists_essImage]
+  exact exists_congr fun _ ↦ exists_congr fun _ ↦ exists_congr fun _ ↦ Z.essImage_ι_app_iff _
 
 /-- If the inclusion is representable by algebraic spaces, membership is detected
 over the original field. This applies in particular to locally closed substacks. -/
@@ -78,15 +72,6 @@ theorem support_mono : Monotone (support (X := X)) := by
     rw [toPoint_mem_support_iff, toPoint_mem_support_iff]
     rintro ⟨L, _, i, hi⟩
     exact ⟨L, inferInstance, i, le_iff.mp h _ hi⟩
-
-@[simp]
-theorem support_top : (⊤ : Substack X).support = Set.univ := by
-  apply Set.eq_univ_of_forall
-  intro p
-  induction p using pointSetInductionOn with
-  | _ x =>
-    rw [toPoint_mem_support_iff]
-    exact ⟨x.K, inferInstance, RingHom.id _, top_prop _⟩
 
 /-- Support commutes with arbitrary base change. -/
 @[simp]
@@ -108,10 +93,8 @@ theorem surjective_pointSetMap_iff_of_comp_ι_iso {S : SchPseudofunctor.{u}}
     (e : g ≫ Z.ι ≅ f) :
     Function.Surjective (pointSetMap g) ↔ Set.range (pointSetMap f) = Z.support := by
   rw [← pointSetMap_eq_of_iso e, pointSetMap_comp, Set.range_comp, support_def,
-    ← Set.range_eq_univ]
-  exact ⟨fun h ↦ by rw [h, Set.image_univ], fun h ↦
-    Z.isFiberwiseFullyFaithful_ι.pointSetMap_injective.image_injective
-      (h.trans (Set.image_univ.symm))⟩
+    ← Set.range_eq_univ, ← Set.image_univ (f := pointSetMap Z.ι),
+    Set.image_eq_image Z.isFiberwiseFullyFaithful_ι.pointSetMap_injective]
 
 /-- The support of the range substack is the image on points. -/
 @[simp]
@@ -123,6 +106,12 @@ theorem support_range (f : Y.Hom X) (hf : f.IsFiberwiseFullyFaithful) :
   have he := pointSetMap_eq_of_iso e
   rw [pointSetMap_comp, pointSetMap_id] at he
   exact Function.RightInverse.surjective (g := pointSetMap g) (congrFun he)
+
+@[simp]
+theorem support_top : (⊤ : Substack X).support = Set.univ := by
+  rw [← range_id, support_range]
+  -- The categorical identity in pointSetMap_id is the StrongTrans.id used by range_id.
+  exact (congrArg Set.range (pointSetMap_id X.toSchPseudofunctor)).trans Set.range_id
 
 /-- For a morphism restricted to a substack, the image of its support is precisely
 the support of a proposed image substack iff the induced map is surjective on points. -/
