@@ -40,8 +40,6 @@ of the conclusion.
 
 ## Main results
 
-* `Submodule.iSup_inf_restrictedRootSpace_of_iSup_eq_top`: a subspace normalized by `𝔞` is the sum
-  of its intersections with the restricted root spaces.
 * `LieEquiv.IsReductiveCartanInvolution.exists_eq_positiveRestrictedRootSubalgebra`: every
   `𝔞`-stable Lie subalgebra complementing `𝔨 + 𝔞` is the sum of the restricted root spaces positive
   at a regular element.
@@ -54,17 +52,6 @@ of the conclusion.
 public section
 
 open Module LieAlgebra
-
-/-- **Decomposition of an `ad 𝔞`-stable subspace**: if the restricted root spaces of `𝔞` span the
-Lie algebra, a subspace stable under `ad 𝔞` is the sum of its intersections with them. -/
-theorem Submodule.iSup_inf_restrictedRootSpace_of_iSup_eq_top {K L : Type*} [Field K] [LieRing L]
-    [LieAlgebra K L] {𝔞 : Submodule K L} (hspan : ⨆ μ : Dual K 𝔞, 𝔞.restrictedRootSpace μ = ⊤)
-    (p : Submodule K L) (hp : ∀ H ∈ 𝔞, ∀ x ∈ p, ⁅H, x⁆ ∈ p) :
-    ⨆ μ : Dual K 𝔞, p ⊓ 𝔞.restrictedRootSpace μ = p := by
-  simp only [restrictedRootSpace_eq_iInf] at hspan ⊢
-  have h := inf_iSup_iInf_eigenspace (f := fun H : 𝔞 ↦ ad K L H) p
-    (fun H x hx ↦ hp H H.property x hx) (fun (μ : Dual K 𝔞) H ↦ μ H)
-  rw [← h, hspan, inf_top_eq]
 
 namespace LieEquiv.IsReductiveCartanInvolution
 
