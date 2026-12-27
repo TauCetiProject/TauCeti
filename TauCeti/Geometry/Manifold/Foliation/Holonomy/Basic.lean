@@ -111,6 +111,7 @@ theorem IsSliding.germ_eq_of_eventually_snd_eq {γ' : ℝ → M} (hs : F.IsSlidi
     (hφ : F.IsFoliationChart φ) (hm : m ≠ 0) (hγ : γ 1 = γ' 1) (hφ₁ : γ 1 ∈ φ.source)
     (he : ∀ᶠ z in 𝓝 z₀, (φ (Γ z 1)).2 = (φ (Δ z 1)).2) :
     (h : Germ (𝓝 z₀) N₁) = (g : Germ (𝓝 z₀) N₁) := by
+  have := hι.finiteDimensional hm' (h z₀)
   refine hφ.germ_eq_of_eventually_snd_eq hm hι hm'
     ((hs.continuousOn hι.isSmoothEmbedding.isEmbedding.isInducing).continuousAt
       (hs.isOpen.mem_nhds hs.mem))

@@ -252,14 +252,13 @@ theorem IsFoliationChart.exists_mem_nhds_injOn_snd_comp [FiniteDimensional ℝ G
 `z₀` with `h z₀ = g z₀` and `ι (h z₀)` in the chart source. If, for all points near `z₀`,
 `ι (h z)` and `ι (g z)` lie in the same plaque of `φ`, then `h` and `g` have the same germ at
 `z₀`: the transverse coordinate of `φ` is injective on `ι` near `h z₀`. -/
-theorem IsFoliationChart.germ_eq_of_eventually_snd_eq [FiniteDimensional ℝ E]
+theorem IsFoliationChart.germ_eq_of_eventually_snd_eq [FiniteDimensional ℝ G]
     {N₀ : Type*} [TopologicalSpace N₀] {z₀ : N₀} {h g : N₀ → N}
     (hφ : F.IsFoliationChart φ) (hm : m ≠ 0)
     (hι : F.IsTransversal J m' ι) (hm' : m' ≠ 0) (hh : ContinuousAt h z₀)
     (hg : ContinuousAt g z₀) (hbase : h z₀ = g z₀) (hφ₁ : ι (h z₀) ∈ φ.source)
     (he : ∀ᶠ z in 𝓝 z₀, (φ (ι (h z))).2 = (φ (ι (g z))).2) :
     (h : Germ (𝓝 z₀) N) = (g : Germ (𝓝 z₀) N) := by
-  have := hι.finiteDimensional hm' (h z₀)
   obtain ⟨W, hW, hinj⟩ := hφ.exists_mem_nhds_injOn_snd_comp hι hm hm' hφ₁
   refine Filter.Germ.coe_eq.2 ?_
   filter_upwards [he, hh hW, hg (hbase ▸ hW)] with z he hhz hgz

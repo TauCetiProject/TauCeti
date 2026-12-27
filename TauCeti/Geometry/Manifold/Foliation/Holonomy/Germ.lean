@@ -351,6 +351,7 @@ theorem holonomyGerm_const_eq_of_snd_eq [FiniteDimensional ℝ E] [I.Boundaryles
   obtain ⟨U, Γ, h, hs, rfl, he⟩ :=
     exists_isSliding_holonomyGerm_eq hn (isLeafwisePath_const F _) h₀ rfl hι₁ hx hz₁
   rw [he]
+  have := hι₁.finiteDimensional one_ne_zero (h z₀)
   refine hφ.germ_eq_of_eventually_snd_eq hm hι₁ one_ne_zero
     ((hs.continuousOn hι₁.isSmoothEmbedding.isEmbedding.isInducing).continuousAt
       (hs.isOpen.mem_nhds hs.mem)) hp hp₀.symm (hx ▸ hxφ) ?_
