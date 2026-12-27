@@ -396,6 +396,13 @@ lemma IsSmoothDiscrete.continuousSMul {X : TopRep R G} (hX : IsSmoothDiscrete R 
   haveI := hX.discreteTopology
   (isSmoothDiscrete_iff_continuousSMul X).1 hX
 
+/-- The action map `(g, v) ↦ g • v` of a smooth discrete representation is jointly continuous. -/
+lemma IsSmoothDiscrete.continuous_ρ {X : TopRep R G} (hX : IsSmoothDiscrete R X) :
+    Continuous fun gv : G × X.V ↦ X.ρ gv.1 gv.2 := by
+  let := TopRep.distribMulAction X
+  have := hX.continuousSMul
+  exact continuous_smul
+
 /-- Between **smooth discrete** representations, every linear map has jointly continuous
 conjugates `(v, x) ↦ x • φ (x⁻¹ • v)`, so continuity conditions on conjugated linear maps, such as
 those of `TopRep.ResolutionContraction`, hold automatically on complexes of smooth discrete
