@@ -38,7 +38,7 @@ variable {K L : Type*} [Field K] [NumberField K] [Field L] [NumberField L]
 /-- The logarithmic root discriminant grows by at most the sum of the log norms of the
 allowed ramified primes divided by the absolute base degree, plus the logarithm of the
 least common multiple of the positive integers up to the relative degree. -/
-theorem log_rootDiscr_le_of_isUnramifiedIn_of_not_mem [Algebra K L]
+theorem _root_.Finset.log_rootDiscr_le_of_forall_notMem_isUnramifiedIn [Algebra K L]
     (S : Finset (HeightOneSpectrum (𝓞 K)))
     (hS : ∀ v : HeightOneSpectrum (𝓞 K), v ∉ S → Algebra.IsUnramifiedIn (𝓞 L) v.asIdeal) :
     log (rootDiscr L) ≤ log (rootDiscr K) +
@@ -77,7 +77,7 @@ theorem log_abs_discr_div_finrank_le_sum_log_add_of_isUnramifiedIn
       Algebra.IsUnramifiedIn (𝓞 L) (Ideal.span {(p : ℤ)})) :
     log |(discr L : ℝ)| / finrank ℚ L ≤
       (∑ p ∈ m.primeFactors, log p) + 6 * (finrank ℚ L : ℝ) := by
-  have hrel := log_rootDiscr_le_of_isUnramifiedIn_of_not_mem (ramifiedSupport ℚ L)
+  have hrel := (ramifiedSupport ℚ L).log_rootDiscr_le_of_forall_notMem_isUnramifiedIn
     (L := L) fun v hv P _ _ ↦ isUnramifiedAway_ramifiedSupport v hv P
   simp only [rootDiscr_rat, log_one, Module.finrank_self, Nat.cast_one, div_one, zero_add] at hrel
   rw [rootDiscr_def, Int.cast_abs, log_rpow (abs_pos.mpr (Int.cast_ne_zero.mpr (discr_ne_zero L))),
