@@ -133,27 +133,15 @@ private theorem leadingCoeff_pos {r s t u v : ℝ} (h : (r, s, t, u, v) ≠ 0) :
 all vanish, the level energies of `r a^2 + s a b + t b^2 + u a + v b` tend to infinity. -/
 theorem tendsto_energy_quadratic {r s t u v : ℝ} (h : (r, s, t, u, v) ≠ 0) :
     Tendsto (fun m ↦ energy m (quadratic r s t u v)) atTop atTop := by
-  have hA := leadingCoeff_pos h
-  have h₂ : Tendsto (fun m : ℕ ↦ (1 / 2 : ℝ) ^ m) atTop (𝓝 0) :=
-    tendsto_pow_atTop_nhds_zero_of_lt_one (by norm_num) (by norm_num)
-  have h₄ : Tendsto (fun m : ℕ ↦ (1 / 4 : ℝ) ^ m) atTop (𝓝 0) :=
-    tendsto_pow_atTop_nhds_zero_of_lt_one (by norm_num) (by norm_num)
-  have h₅ : Tendsto (fun m : ℕ ↦ (5 / 4 : ℝ) ^ m) atTop atTop :=
+  have h₄ : Tendsto (fun m : ℕ ↦ (5 / 4 : ℝ) ^ m) atTop atTop :=
     tendsto_pow_atTop_atTop_of_one_lt (by norm_num)
-  simp only [energy_quadratic]
-  generalize 40 * r ^ 2 + 16 * s ^ 2 + 40 * t ^ 2 - 4 * r * s - 16 * r * t - 4 * s * t +
-    54 * u ^ 2 + 54 * v ^ 2 - 54 * u * v + 72 * r * u + 18 * s * u - 36 * t * u - 36 * r * v +
-    18 * s * v + 72 * t * v = A at hA ⊢
-  generalize 2 * (4 * r ^ 2 - 2 * s ^ 2 + 4 * t ^ 2 - r * s - 4 * r * t - s * t + 6 * r * u -
-    3 * s * u - 3 * t * u - 3 * r * v - 3 * s * v + 6 * t * v) / 9 = C
-  generalize 2 * (5 * r ^ 2 + 2 * s ^ 2 + 5 * t ^ 2 - 5 * r * s + 7 * r * t - 5 * s * t) / 27 = B
-  have hlim : Tendsto (fun m : ℕ ↦ A / 27 + C * (1 / 2) ^ m - B * (1 / 4) ^ m) atTop
-      (𝓝 (A / 27)) := by
-    simpa using ((h₂.const_mul C).const_add (A / 27)).sub (h₄.const_mul B)
-  refine (h₅.atTop_mul_pos (div_pos hA (by norm_num)) hlim).congr fun m ↦ ?_
-  rw [show (5 / 8 : ℝ) = 5 / 4 * (1 / 2) by norm_num,
-    show (5 / 16 : ℝ) = 5 / 4 * (1 / 4) by norm_num, mul_pow, mul_pow]
-  ring
+  have h₈ : Tendsto (fun m : ℕ ↦ (5 / 8 : ℝ) ^ m) atTop (𝓝 0) :=
+    tendsto_pow_atTop_nhds_zero_of_lt_one (by norm_num) (by norm_num)
+  have h₁₆ : Tendsto (fun m : ℕ ↦ (5 / 16 : ℝ) ^ m) atTop (𝓝 0) :=
+    tendsto_pow_atTop_nhds_zero_of_lt_one (by norm_num) (by norm_num)
+  simp only [energy_quadratic, sub_eq_add_neg _ (_ * (5 / 16 : ℝ) ^ _)]
+  exact ((h₄.const_mul_atTop (div_pos (leadingCoeff_pos h) (by norm_num))).atTop_add
+    (h₈.const_mul _)).atTop_add (h₁₆.const_mul _).neg
 
 /-- **A nonconstant quadratic function has infinite energy.** The function
 `r a^2 + s a b + t b^2 + u a + v b` has infinite energy unless all its coefficients vanish. -/

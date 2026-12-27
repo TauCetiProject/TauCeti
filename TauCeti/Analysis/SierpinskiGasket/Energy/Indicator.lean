@@ -43,20 +43,23 @@ namespace TauCeti.SierpinskiGasket
 
 variable {m : ℕ} {x : Plane}
 
-/-- The level-`m` energy of a multiple of the indicator of a vertex `x` of level `m` is `(5/3)^m`
-times the number of neighbours of `x`, times the square of the factor. -/
-theorem energy_single (hx : x ∈ vertices m) (t : ℝ) :
+/-- The level-`m` energy of a multiple of the indicator of a point `x` is `(5/3)^m` times the
+number of neighbours of `x`, times the square of the factor. Both sides vanish when `x` is not a
+vertex of level `m`. -/
+theorem energy_single (m : ℕ) (x : Plane) (t : ℝ) :
     energy m (Pi.single x t) = (5 / 3) ^ m * (neighbors m x).card * t ^ 2 := by
   classical
   have h : energy m (Pi.single x 1) = (5 / 3) ^ m * (neighbors m x).card := by
-    rw [← energyForm_self, energyForm_single_left_of_mem hx, levelNetwork_laplacian_mulVec_apply,
-      ← degree_levelGraph ⟨x, hx⟩, ← SimpleGraph.card_neighborFinset_eq_degree,
-      Finset.card_eq_sum_ones, Nat.cast_sum]
-    congr 1
-    refine Finset.sum_congr (by ext; simp) fun y hy ↦ ?_
-    have hy : s(x, y.val) ∈ edges m := by simpa using hy
-    have hne : y.val ≠ x := fun h ↦ mk_self_notMem_edges m x (h ▸ hy)
-    simp [hne]
+    by_cases hx : x ∈ vertices m
+    · have hs : (fun y : vertices m ↦ (Pi.single x 1 : Plane → ℝ) y) = Pi.single ⟨x, hx⟩ 1 :=
+        Function.update_comp_eq_of_injective' (0 : Plane → ℝ) Subtype.val_injective ⟨x, hx⟩ 1
+      rw [← energyForm_self, energyForm_single_left_of_mem hx, hs, Matrix.mulVec_single_one,
+        Matrix.col_apply, levelNetwork_laplacian, Matrix.smul_apply,
+        SimpleGraph.lapMatrix_apply_self, degree_levelGraph, smul_eq_mul]
+    · have hn : neighbors m x = ∅ :=
+        Finset.eq_empty_of_forall_notMem fun _ hy ↦ hx (mem_vertices_of_mem_neighbors hy)
+      rw [← energyForm_self, energyForm_single_left_of_notMem hx, hn, Finset.card_empty,
+        Nat.cast_zero, mul_zero]
   rw [show (Pi.single x t : Plane → ℝ) = t • Pi.single x 1 by simp [← Pi.single_smul'],
     energy_smul, h]
   ring
@@ -66,7 +69,7 @@ theorem energy_single (hx : x ∈ vertices m) (t : ℝ) :
 @[simp]
 theorem energy_single_corner (m : ℕ) (i : Fin 3) (t : ℝ) :
     energy m (Pi.single (corner i) t) = 2 * (5 / 3) ^ m * t ^ 2 := by
-  rw [energy_single (corner_mem_vertices m i), card_neighbors_corner]
+  rw [energy_single, card_neighbors_corner]
   push_cast
   ring
 
@@ -74,7 +77,7 @@ theorem energy_single_corner (m : ℕ) (i : Fin 3) (t : ℝ) :
 corners is `4 (5/3)^m t^2`. -/
 theorem energy_single_of_notMem_vertices_zero (hx : x ∈ vertices m) (hx₀ : x ∉ vertices 0)
     (t : ℝ) : energy m (Pi.single x t) = 4 * (5 / 3) ^ m * t ^ 2 := by
-  rw [energy_single hx, card_neighbors_of_notMem_vertices_zero hx hx₀]
+  rw [energy_single, card_neighbors_of_notMem_vertices_zero hx hx₀]
   push_cast
   ring
 
@@ -91,7 +94,7 @@ theorem tendsto_energy_single (hx : x ∈ vertexSet) {t : ℝ} (ht : t ≠ 0) :
       simp [card_neighbors_corner]
     · rw [card_neighbors_of_notMem_vertices_zero (monotone_vertices hm hn) hx₀]
       norm_num
-  simp only [energy_single (monotone_vertices hm hn), mul_assoc]
+  simp only [energy_single, mul_assoc]
   gcongr
 
 /-- **The indicator of a vertex has infinite energy.** -/
@@ -144,12 +147,8 @@ theorem energy_succ_add_single_of_rule {v : Plane → ℝ}
   have h0 : energyForm (m + 1) (Pi.single x t) v = 0 := by
     rw [hs, map_smul, LinearMap.smul_apply, energyForm_succ_of_rule hv,
       energyForm_single_left_of_notMem hx, smul_zero]
-  have h0' : energyForm (m + 1) v (Pi.single x t) = 0 := by rw [energyForm_comm, h0]
-  have hv' : energyForm (m + 1) v v = energy m v := by
-    rw [energyForm_succ_of_rule hv, energyForm_self]
-  rw [← energyForm_self, map_add, map_add, LinearMap.add_apply, LinearMap.add_apply, h0, h0', hv',
-    energyForm_self, energy_single_of_notMem_vertices_zero hx₁
-      fun h ↦ hx (monotone_vertices (Nat.zero_le m) h)]
+  rw [energy_add, ← energyForm_eq_sum_edges, energyForm_comm, h0, (energy_succ_eq_iff m v).2 hv,
+    energy_single_of_notMem_vertices_zero hx₁ fun h ↦ hx (monotone_vertices (Nat.zero_le m) h)]
   ring
 
 end TauCeti.SierpinskiGasket
