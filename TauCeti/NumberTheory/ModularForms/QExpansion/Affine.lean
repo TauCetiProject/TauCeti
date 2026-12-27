@@ -178,7 +178,7 @@ theorem periodic_of_laurentQExpansion_pnat_mul_eq_expand (hh : 0 < h) (hfhol : M
   -- translation by `h` multiplies `q` by a `d`-th root of unity
   · rw [laurentQExpansion_vadd hd hfper hf, ha]
     refine LaurentSeries.rescale_expand_of_pow_eq_one (Units.ext ?_) a
-    rw [Units.val_pow_eq_pow_val, Units.val_mk0, Units.val_one, Periodic.qParam,
+    simp only [Units.val_pow_eq_pow_val, Units.val_mk0, Units.val_one, Periodic.qParam,
       ← Complex.exp_natCast_mul, Complex.exp_eq_one_iff]
     refine ⟨1, ?_⟩
     have := hh.ne'

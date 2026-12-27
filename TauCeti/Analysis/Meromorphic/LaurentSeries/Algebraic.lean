@@ -80,8 +80,8 @@ private theorem splits_map_pullbackPow_of_order_nonneg {q : (meromorphicGerms �
     simp only [Q, TauCeti.Polynomial.map_monicOfCoeff, ← hgq, Subring.subtype_apply, coe_mk,
       Germ.coe_coeRingHom]
   have hQm : Q.Monic := TauCeti.Polynomial.monic_monicOfCoeff _
-  have hF (y : ℂ) : Q.map (Pi.evalRingHom _ y) = monicOfCoeff fun i : Fin d ↦ g i y :=
-    TauCeti.Polynomial.map_monicOfCoeff _ _
+  have hF (y : ℂ) : Q.map (Pi.evalRingHom _ y) = monicOfCoeff fun i : Fin d ↦ g i y := by
+    simp only [Q, TauCeti.Polynomial.map_monicOfCoeff, Pi.evalRingHom_apply]
   have hdisc := eventually_discr_ne_zero hq hsep hQm hQq
   obtain ⟨R, hR, hball⟩ : ∃ R > 0, ∀ y ∈ ball (0 : ℂ) R,
       (∀ i : Fin d, AnalyticAt ℂ (g i) y) ∧ (y ≠ 0 → Q.discr y ≠ 0) :=
@@ -161,9 +161,10 @@ theorem mem_range_laurentSeries_of_isRoot {p : (meromorphicGerms ℂ 0)[X]} (hp 
     refine hn.mem_range_of_isRoot ((Polynomial.map_ne_zero_iff (RingHom.injective _)).mpr hp) ?_
     have hcomp : (laurentSeries (𝕜 := ℂ) 0).toRingHom.comp (pullbackPow n).toRingHom =
         (LaurentSeries.expand ℂ n).toRingHom.comp (laurentSeries 0).toRingHom :=
-      RingHom.ext fun φ ↦ laurentSeries_pullbackPow n φ
+      RingHom.ext fun φ ↦ by simpa using laurentSeries_pullbackPow n φ
     rw [Polynomial.map_map, hcomp, ← Polynomial.map_map]
-    exact hψ.map (f := (LaurentSeries.expand ℂ n).toRingHom)
+    simpa only [AlgHom.toRingHom_eq_coe, RingHom.coe_coe] using
+      hψ.map (f := (LaurentSeries.expand ℂ n).toRingHom)
   -- and so do its coefficients of index divisible by `n`
   refine ⟨contract n φ 0, ?_⟩
   ext k

@@ -87,7 +87,7 @@ theorem IsWeakForm.exists_monic_map_aeval_j_eq_prod [Γ.FiniteIndex] (hf : IsWea
   -- translation by `SL₂(ℤ)` permutes them, so the coefficients of `Q` have level one
   have hinv (γ : SL(2, ℤ)) (i : ℕ) : Q.coeff i ∣[(0 : ℤ)] γ = Q.coeff i := by
     let κ : (ℍ → ℂ) →+* (ℍ → ℂ) := RingHom.pi fun τ ↦ Pi.evalRingHom (fun _ ↦ ℂ) (γ • τ)
-    have hκ (g : ℍ → ℂ) : κ g = g ∣[(0 : ℤ)] γ := (ModularForm.SL_slash_zero g γ).symm
+    have hκ (g : ℍ → ℂ) : κ g = g ∣[(0 : ℤ)] γ := by ext; simp [κ, ModularForm.SL_slash_zero]
     have hκinj : Injective κ := fun g g' h ↦ by
       simpa [hκ, ← SlashAction.slash_mul] using congrArg (· ∣[(0 : ℤ)] γ⁻¹) h
     have hκS : S.image κ = S := by
@@ -106,7 +106,7 @@ theorem IsWeakForm.exists_monic_map_aeval_j_eq_prod [Γ.FiniteIndex] (hf : IsWea
       (fun γ τ ↦ by simpa using hT.apply_smul (Subgroup.mem_top γ) τ)
       (hT.meromorphicAt_cuspFunction (by
         exact_mod_cast hT.periodic_of_strictLevel_dvd (n := 1) (by simp))) (by simp)
-    exact ⟨P, funext fun τ ↦ (congrFun (aeval_pi_apply j P) τ).trans (hP τ)⟩
+    exact ⟨P, funext fun τ ↦ by simp [hP]⟩
   obtain ⟨P, hPQ, -, hP⟩ := lifts_and_natDegree_eq_and_monic
     ((lifts_iff_coeff_lifts _).mpr hj) (monic_prod_of_monic _ _ fun g _ ↦ monic_X_sub_C g)
   exact ⟨S, P, hS.mpr ⟨1, SlashAction.slash_one _ _⟩,

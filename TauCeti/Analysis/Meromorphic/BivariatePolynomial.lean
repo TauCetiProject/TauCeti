@@ -75,7 +75,8 @@ theorem coe_aevalAeval_mk (P : 𝕜[X][Y]) {f g : 𝕜 → 𝕜} (hf : Meromorph
   have h : ((aevalAeval (mk f hf) (mk g hg) P : meromorphicGerms 𝕜 a) : Germ (𝓝[≠] a) 𝕜) =
       ((P.map (aeval (mk f hf)).toRingHom).map (Subring.subtype _)).eval (g : Germ (𝓝[≠] a) 𝕜) := by
     rw [← coe_mk g hg, aevalAeval_eq_eval₂, ← eval_map]
-    exact (eval_map_apply (meromorphicGerms 𝕜 a).subtype (mk g hg)).symm
+    simpa only [Subring.subtype_apply] using
+      (eval_map_apply (meromorphicGerms 𝕜 a).subtype (mk g hg)).symm
   rw [h, map_subtype_map_aeval_mk, eval_map, ← RingHom.comp_id (Germ.coeRingHom _),
     Germ.eval₂_coeRingHom_comp_coe]
   simp only [RingHom.comp_id, map_evalRingHom_map_aeval, map_evalRingHom_eval]
@@ -188,15 +189,15 @@ theorem exists_laurentSeries_mk_eq_of_aevalAeval_eq_zero {P : ℂ[X][Y]} {f : �
     (h : aevalAeval (laurentSeries 0 (mk f hf)) φ P = 0) :
     ∃ (ψ : ℂ → ℂ) (hψ : MeromorphicAt ψ 0), laurentSeries 0 (mk ψ hψ) = φ ∧
       ∀ᶠ w in 𝓝[≠] 0, P.evalEval (f w) (ψ w) = 0 := by
-  obtain ⟨χ, rfl⟩ := mem_range_laurentSeries_of_isRoot (ψ := φ) hP (by
+  obtain ⟨χ, hχ⟩ := mem_range_laurentSeries_of_isRoot (ψ := φ) hP (by
       rw [IsRoot, eval_map, eval₂_map]
       refine Eq.trans ?_ h
       rw [aevalAeval_eq_eval₂]
       congr 1
       ext <;> simp)
   obtain ⟨ψ, hψ, rfl⟩ := exists_mk χ
-  refine ⟨ψ, hψ, rfl, (aevalAeval_mk_eq_zero_iff hf hψ).mp (laurentSeries_injective (a := 0) ?_)⟩
-  rw [map_zero, ← aevalAeval_algHom_apply]
-  exact h
+  rw [AlgHom.toRingHom_eq_coe, RingHom.coe_coe] at hχ
+  refine ⟨ψ, hψ, hχ, (aevalAeval_mk_eq_zero_iff hf hψ).mp (laurentSeries_injective (a := 0) ?_)⟩
+  rw [map_zero, ← aevalAeval_algHom_apply, hχ, h]
 
 end TauCeti.meromorphicGerms

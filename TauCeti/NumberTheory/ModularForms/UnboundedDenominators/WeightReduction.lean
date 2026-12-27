@@ -247,9 +247,11 @@ theorem mapRingHom_laurentQExpansion_weightReductionForm_zpow (φ : ℂ →+* �
     HahnSeries.mapRingHom φ
         (TauCeti.UpperHalfPlane.laurentQExpansion ((N : ℕ) * 24) (weightReductionForm ^ k)) =
       TauCeti.UpperHalfPlane.laurentQExpansion ((N : ℕ) * 24) (weightReductionForm ^ k) := by
-  rw [laurentQExpansion_weightReductionForm_zpow, map_mul, HahnSeries.mapRingHom_single, map_one,
-    LaurentSeries.mapRingHom_expand, HahnSeries.mapRingHom_apply, HahnSeries.map_ofPowerSeries,
-    PowerSeries.map_map_intCastRingHom]
+  have h : HahnSeries.mapRingHom φ
+      (((weightReductionSeries ^ k : ℤ⟦X⟧ˣ) : ℤ⟦X⟧).map (Int.castRingHom ℂ) : ℂ⸨X⸩) =
+        (((weightReductionSeries ^ k : ℤ⟦X⟧ˣ) : ℤ⟦X⟧).map (Int.castRingHom ℂ) : ℂ⸨X⸩) :=
+    HahnSeries.mapRingHom_ofPowerSeries_eq_ofPowerSeries_iff.mpr (by simp)
+  simp [laurentQExpansion_weightReductionForm_zpow, LaurentSeries.mapRingHom_expand, h]
 
 /-! ### Multiplication by `h₀ ^ k` -/
 

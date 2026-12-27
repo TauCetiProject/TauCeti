@@ -185,8 +185,8 @@ private theorem IsWeakForm.exists_of_weight_zero {Γ : Subgroup SL(2, ℤ)} [Γ.
     refine UpperHalfPlane.aevalAeval_laurentQExpansion_eq_zero_of_forall hjm hfm P fun τ ↦ ?_
     have := congrArg (Polynomial.eval f) hPS
     rw [eval_map, ← aevalAeval_eq_eval₂, eval_prod, Finset.prod_eq_zero hfS (by simp)] at this
-    exact (aevalAeval_algHom_apply (Pi.evalAlgHom ℂ (fun _ : ℍ ↦ ℂ) τ) j f P).trans
-      (by rw [this, map_zero])
+    simpa only [this, map_zero, Pi.evalAlgHom_apply] using
+      aevalAeval_algHom_apply (Pi.evalAlgHom ℂ (fun _ : ℍ ↦ ℂ) τ) j f P
   have hrelσ := Polynomial.map_aevalAeval_eq_aevalAeval_map (φ := (σ : ℂ →+* ℂ))
     (HahnSeries.mapRingHom (σ : ℂ →+* ℂ)) (by ext; simp [LaurentSeries.algebraMap_apply])
     (UpperHalfPlane.laurentQExpansion (h : ℕ) j) (UpperHalfPlane.laurentQExpansion (h : ℕ) f) P
