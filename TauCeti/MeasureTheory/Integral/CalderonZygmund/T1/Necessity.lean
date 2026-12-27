@@ -252,7 +252,9 @@ private theorem exists_ae_apply_add_integral_eq (h : HasStandardKernel T K C δ)
         (congrArg (· - ∫ y, K x₀ y • w y) (integral_add hF hi)))
     by_cases hy2 : y ∈ ball x₀ (2 * r)
     · simp [hy, hy2, hη y hy2]
-    · simp [hy, hy2]; ring
+    · simp only [indicator_of_mem (mem_compl hy2), indicator_of_notMem hy2, hy,
+        Pi.add_apply, smul_eq_mul, mul_one, sub_zero]
+      ring
   rw [hbx hx, key, ← hwx hx2, hTx, Pi.sub_apply]
   ring
 
