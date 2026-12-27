@@ -8,7 +8,6 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.BinaryForm.Basic
 public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.DiagonalTorus.RankOne.WeightSpace
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.HighestWeight
-import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.BinaryForm.Dual
 import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.BinaryForm.Simple.Basic
 import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.BinaryForm.WeightSpace
 import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.DiagonalTorus.Coroot
@@ -34,7 +33,7 @@ This file constructs morphisms to `R_d` and from `R_d*` for a representation `V`
 * If the ring is a field and no weight of `V` is larger than `d`, then each vector `v` of weight `d`
   of `V` is the image of `δ_{xᵈ}` under a morphism `R_d* → V`
   (`exists_hom_dual_binaryForms_apply_eq`). There is only one such morphism
-  (`dual_binaryForms_hom_ext`).
+  (`dual_binaryForms_hom_ext`, over every commutative ring).
 
 For the first statement, the upper unipotent subgroup fixes the functional `φ`, because `d` is the
 largest weight of `V*`. So `g ↦ φ(g⁻¹ v)` is a polynomial in the first column of `g`, for every
@@ -51,7 +50,10 @@ All of the following are in the namespace `TauCeti.SpecialLinear`.
 * `binaryForms_hom_ext`: a morphism to `R_d` is determined by the coefficients of `xᵈ` of its
   values. This holds over every commutative ring.
 * `exists_hom_dual_binaryForms_apply_eq`: the morphism `R_d* → V` of a vector of largest weight.
-* `dual_binaryForms_hom_ext`: a morphism out of `R_d*` is determined by its value at `δ_{xᵈ}`.
+* `dual_binaryForms_hom_ext`: a morphism out of `R_d*` is determined by its value at `δ_{xᵈ}`,
+  over every commutative ring.
+* `exists_coactComponent_lcoeff_comp_subtype_eq`: the functional `δ_{xᵈ}` generates `R_d*`,
+  over every commutative ring.
 
 ## References
 
@@ -69,6 +71,93 @@ namespace TauCeti.SpecialLinear
 universe u v
 
 attribute [local instance] standardComodule polynomialComodule Comodule.dual
+
+/-! ### The binary forms as functions of the first column -/
+
+section Column
+
+variable {R : Type u} [CommRing R]
+
+variable (R) in
+/-- The map which sends a binary form `f` of degree `d` to the function `f(a, c)` of the first
+column `(a, c)` of the generic matrix of `SL₂` has a linear left inverse, over every commutative
+ring. -/
+theorem exists_linearMap_columnOrbitHom_eq (d : ℕ) :
+    ∃ r : coordinateHopfAlgebra R 2 →ₗ[R] binaryForms R d, ∀ f : binaryForms R d,
+      r (letI := Comodule.leftRegular R (coordinateHopfAlgebra R 2)
+        columnOrbitHom R 2 0 (f : MvPolynomial (Fin 2) R)) = f := by
+  -- Restrict to the points `[1, 0; T, 1]`: the first column is `(1, T)`.
+  let g : Matrix.SpecialLinearGroup (Fin 2) (Polynomial R) := ⟨!![1, 0; Polynomial.X, 1], by simp⟩
+  let q := ((pointsMulEquiv (R := R) (A := Polynomial R) 2).symm g).ofConv
+  -- The linear map `R[T] → R_d` which sends `Tʲ` to `xᵈ⁻ʲ yʲ` for `j ≤ d` and to zero otherwise.
+  let p : Polynomial R →ₗ[R] binaryForms R d := ∑ j ∈ Finset.range (d + 1),
+    (Polynomial.lcoeff R j).smulRight (binaryFormsMonomial R d j)
+  have hq (i : Fin 2) : q ((GeneralLinear.genericMatrix R 2).map (coordinateMap R 2).hom i 0) =
+      g.val i 0 := by
+    rw [← coe_pointsMulEquiv_apply, MulEquiv.apply_symm_apply]
+  let _ := Comodule.leftRegular R (coordinateHopfAlgebra R 2)
+  refine ⟨p ∘ₗ q.toLinearMap, fun f ↦ ?_⟩
+  suffices h : p ∘ₗ q.toLinearMap ∘ₗ (columnOrbitHom R 2 0).toLinearMap ∘ₗ
+      SMulMemClass.subtype (binaryForms R d) = LinearMap.id from LinearMap.congr_fun h f
+  refine (binaryFormsMonomialBasis R d).ext fun i ↦ ?_
+  have hi : d - (i : ℕ) ≤ d := Nat.sub_le _ _
+  have hX : q (columnOrbitHom R 2 0 (polynomialMonomial R d (d - i))) =
+      Polynomial.X ^ (d - (i : ℕ)) := by
+    rw [columnOrbitHom_apply, polynomialMonomial_of_le hi, map_mul, map_pow, map_pow,
+      MvPolynomial.aeval_X, MvPolynomial.aeval_X, map_mul, map_pow, map_pow, hq, hq]
+    simp [g]
+  rw [binaryFormsMonomialBasis_apply]
+  simp only [LinearMap.comp_apply, LinearMap.id_apply, SMulMemClass.subtype_apply,
+    coe_binaryFormsMonomial, AlgHom.toLinearMap_apply, Comodule.Hom.coe_toLinearMap, hX]
+  simp only [p, LinearMap.sum_apply, LinearMap.smulRight_apply, Polynomial.lcoeff_apply,
+    Polynomial.coeff_X_pow]
+  rw [Finset.sum_eq_single (d - (i : ℕ))]
+  · simp
+  · intro j _ hj; simp [hj]
+  · intro h; exact absurd (Finset.mem_range.mpr (Nat.lt_succ_of_le hi)) h
+
+/-- **The matrix coefficients of the functional `δ_{xᵈ}`.** The function `g ↦ δ_{xᵈ}(g⁻¹ f)` is the
+value of the binary form `f` at the first column of `g`. -/
+theorem antipode_matrixCoefficient_lcoeff_comp_subtype {d : ℕ} (f : binaryForms R d) :
+    HopfAlgebra.antipode R (Comodule.matrixCoefficient (C := coordinateHopfAlgebra R 2)
+      ((MvPolynomial.lcoeff R (Finsupp.single 0 d)).comp (SMulMemClass.subtype (binaryForms R d)))
+        f) =
+      letI := Comodule.leftRegular R (coordinateHopfAlgebra R 2)
+      columnOrbitHom R 2 0 (f : MvPolynomial (Fin 2) R) := by
+  let F : Comodule.Hom R (coordinateHopfAlgebra R 2) (binaryForms R d)
+      (coordinateHopfAlgebra R 2) :=
+    letI := Comodule.leftRegular R (coordinateHopfAlgebra R 2)
+    ((columnOrbitHom R 2 0).comp (binaryForms R d).subtype).antipodeOfLeftRegular
+  have hF (v : binaryForms R d) : F v = HopfAlgebra.antipode R
+      (letI := Comodule.leftRegular R (coordinateHopfAlgebra R 2)
+       columnOrbitHom R 2 0 (v : MvPolynomial (Fin 2) R)) := by
+    rw [Comodule.Hom.antipodeOfLeftRegular_apply]
+    let _ := Comodule.leftRegular R (coordinateHopfAlgebra R 2)
+    rw [Comodule.Hom.comp_apply, Subcomodule.subtype_apply]
+  have hε : (MvPolynomial.lcoeff R (Finsupp.single 0 d)).comp
+      (SMulMemClass.subtype (binaryForms R d)) =
+        (Coalgebra.counit (R := R) (A := coordinateHopfAlgebra R 2)).comp F.toLinearMap := by
+    refine LinearMap.ext fun v ↦ ?_
+    rw [LinearMap.comp_apply, LinearMap.comp_apply, Comodule.Hom.coe_toLinearMap, hF,
+      HopfAlgebra.counit_antipode, counit_columnOrbitHom]
+    refine (MvPolynomial.eval_single_one_eq_coeff fun n hn ↦ ?_).symm
+    simpa using (mem_binaryForms.mp v.property).add_eq_of_mem_support hn
+  rw [hε, Comodule.matrixCoefficient_counit_comp, hF, HopfAlgebra.antipode_antipode]
+
+/-- **The functional `δ_{xᵈ}` generates the dual binary forms** over every commutative ring: every
+functional on the binary forms of degree `d` is a component of the coaction of `δ_{xᵈ}`. Over a
+field, `TauCeti.SpecialLinear.eq_top_of_lcoeff_comp_subtype_mem` states this for
+subrepresentations. -/
+theorem exists_coactComponent_lcoeff_comp_subtype_eq {d : ℕ} (φ : Dual R (binaryForms R d)) :
+    ∃ ℓ : coordinateHopfAlgebra R 2 →ₗ[R] R, Comodule.coactComponent ℓ
+      ((MvPolynomial.lcoeff R (Finsupp.single 0 d)).comp (SMulMemClass.subtype (binaryForms R d))) =
+        φ := by
+  obtain ⟨r, hr⟩ := exists_linearMap_columnOrbitHom_eq R d
+  refine ⟨φ ∘ₗ r, LinearMap.ext fun f ↦ ?_⟩
+  rw [LinearMap.coactComponent_dual_apply, ← LinearMap.apply_matrixCoefficient,
+    LinearMap.comp_apply, antipode_matrixCoefficient_lcoeff_comp_subtype, LinearMap.comp_apply, hr]
+
+end Column
 
 /-! ### Functionals of largest weight -/
 
@@ -115,33 +204,12 @@ theorem binaryForms_hom_ext {R : Type u} [CommRing R] {V : Type*} [AddCommMonoid
     {f g : Comodule.Hom R (coordinateHopfAlgebra R 2) V (binaryForms R d)}
     (h : ∀ v, (f v : MvPolynomial (Fin 2) R).coeff (Finsupp.single 0 d) =
       (g v : MvPolynomial (Fin 2) R).coeff (Finsupp.single 0 d)) : f = g := by
-  -- The function `g ↦ (p v)(g⁻¹ e₀)` for a morphism `p : V → R_d`.
-  let F (p : Comodule.Hom R (coordinateHopfAlgebra R 2) V (binaryForms R d)) :
-      Comodule.Hom R (coordinateHopfAlgebra R 2) V (coordinateHopfAlgebra R 2) :=
-    letI := Comodule.leftRegular R (coordinateHopfAlgebra R 2)
-    ((columnOrbitHom R 2 0).comp ((binaryForms R d).subtype.comp p)).antipodeOfLeftRegular
-  have hF (p : Comodule.Hom R (coordinateHopfAlgebra R 2) V (binaryForms R d)) (v : V) :
-      F p v = HopfAlgebra.antipode R
-        (letI := Comodule.leftRegular R (coordinateHopfAlgebra R 2)
-         columnOrbitHom R 2 0 (p v : MvPolynomial (Fin 2) R)) := by
-    rw [Comodule.Hom.antipodeOfLeftRegular_apply]
-    let _ := Comodule.leftRegular R (coordinateHopfAlgebra R 2)
-    rw [Comodule.Hom.comp_apply, Comodule.Hom.comp_apply, Subcomodule.subtype_apply]
-  -- Its value at the identity is the coefficient of `xᵈ` in `p v`.
-  have hε (p : Comodule.Hom R (coordinateHopfAlgebra R 2) V (binaryForms R d)) (v : V) :
-      Coalgebra.counit (R := R) (F p v) =
-        (p v : MvPolynomial (Fin 2) R).coeff (Finsupp.single 0 d) := by
-    rw [hF, HopfAlgebra.counit_antipode, counit_columnOrbitHom]
-    refine MvPolynomial.eval_single_one_eq_coeff fun n hn ↦ ?_
-    simpa using (mem_binaryForms.mp (p v).property).add_eq_of_mem_support hn
-  refine Comodule.Hom.ext fun v ↦ Subtype.ext (columnOrbitHom_two_zero_injective
-    (Function.Involutive.injective (HopfAlgebra.antipode_antipode (R := R)) ?_))
-  rw [← hF, ← hF, ← Comodule.matrixCoefficient_counit_comp (F f),
-    ← Comodule.matrixCoefficient_counit_comp (F g)]
-  congr 1
-  refine LinearMap.ext fun w ↦ ?_
-  rw [LinearMap.comp_apply, LinearMap.comp_apply, Comodule.Hom.coe_toLinearMap,
-    Comodule.Hom.coe_toLinearMap, hε, hε, h w]
+  refine Comodule.Hom.ext fun v ↦ Subtype.ext (columnOrbitHom_two_zero_injective ?_)
+  rw [← antipode_matrixCoefficient_lcoeff_comp_subtype,
+    ← antipode_matrixCoefficient_lcoeff_comp_subtype,
+    Comodule.matrixCoefficient_map, Comodule.matrixCoefficient_map]
+  congr 2
+  exact LinearMap.ext h
 
 /-- **Morphisms to the binary forms.** Let `V` be a representation of `SL₂` over a commutative ring,
 finitely generated and projective as a module, such that no weight of its dual is larger than `d`.
@@ -189,19 +257,16 @@ variable {k : Type u} [Field k] {V : Type v} [AddCommGroup V] [Module k V]
   [Comodule k (coordinateHopfAlgebra k 2) V]
 
 /-- **Morphisms out of the dual binary forms** are determined by their values at the functional
-`δ_{xᵈ}` which reads off the coefficient of `xᵈ`. -/
-theorem dual_binaryForms_hom_ext {W : Type*} [AddCommMonoid W] [Module k W]
-    [Comodule k (coordinateHopfAlgebra k 2) W] {d : ℕ}
-    {f g : Comodule.Hom k (coordinateHopfAlgebra k 2) (Dual k (binaryForms k d)) W}
-    (h : f ((MvPolynomial.lcoeff k (Finsupp.single 0 d)).comp
-        (SMulMemClass.subtype (binaryForms k d))) =
-      g ((MvPolynomial.lcoeff k (Finsupp.single 0 d)).comp
-        (SMulMemClass.subtype (binaryForms k d)))) : f = g := by
-  have htop := eq_top_of_lcoeff_comp_subtype_mem
-    (Subcomodule.self_mem_cyclic (k := k) (C := coordinateHopfAlgebra k 2)
-      ((MvPolynomial.lcoeff k (Finsupp.single 0 d)).comp (SMulMemClass.subtype (binaryForms k d))))
+`δ_{xᵈ}` which reads off the coefficient of `xᵈ`. This holds over every commutative ring. -/
+theorem dual_binaryForms_hom_ext {R : Type u} [CommRing R] {W : Type*} [AddCommMonoid W]
+    [Module R W] [Comodule R (coordinateHopfAlgebra R 2) W] {d : ℕ}
+    {f g : Comodule.Hom R (coordinateHopfAlgebra R 2) (Dual R (binaryForms R d)) W}
+    (h : f ((MvPolynomial.lcoeff R (Finsupp.single 0 d)).comp
+        (SMulMemClass.subtype (binaryForms R d))) =
+      g ((MvPolynomial.lcoeff R (Finsupp.single 0 d)).comp
+        (SMulMemClass.subtype (binaryForms R d)))) : f = g := by
   refine Comodule.Hom.ext fun φ ↦ ?_
-  obtain ⟨ψ, rfl⟩ := Subcomodule.mem_cyclic.mp (htop ▸ Subcomodule.mem_top φ)
+  obtain ⟨ψ, rfl⟩ := exists_coactComponent_lcoeff_comp_subtype_eq φ
   rw [Comodule.Hom.map_coactComponent, Comodule.Hom.map_coactComponent, h]
 
 /-- **Morphisms from the dual binary forms.** Let `V` be a representation of `SL₂` such that no
