@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.ContMDiffMap.Basic
-public import TauCeti.Geometry.Manifold.Multivector.Poisson
+public import TauCeti.Geometry.Manifold.Multivector.Poisson.Basic
 public import TauCeti.Geometry.Manifold.VectorField.Constant
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 

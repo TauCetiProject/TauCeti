@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Examples.Geometry.Manifold.Multivector.Bivector
-public import TauCeti.Geometry.Manifold.Multivector.PoissonMap
+public import TauCeti.Geometry.Manifold.Multivector.Poisson.Map
 
 /-!
 # Examples: Poisson maps between planes

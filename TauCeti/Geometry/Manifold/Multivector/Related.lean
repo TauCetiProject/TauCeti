@@ -24,7 +24,7 @@ same degree on `N` are *`φ`-related*, `TauCeti.MultivectorField.IsRelated φ P 
 their pullbacks along `dφ_x`. In degree one, for finite-dimensional manifolds, this is the usual
 relation `dφ_x (X x) = Y (φ x)` of vector fields
 (`TauCeti.MultivectorField.isRelated_degreeOneEquiv_symm_iff`). In degree two it is the pointwise
-condition for `φ` to be a Poisson map, see `TauCeti.Geometry.Manifold.Multivector.PoissonMap`.
+condition for `φ` to be a Poisson map, see `TauCeti.Geometry.Manifold.Multivector.Poisson.Map`.
 
 A multivector field cannot be pushed forward along a general smooth map, but along a local
 diffeomorphism `φ` it can be pulled back: `TauCeti.MultivectorField.mpullback Q φ hφ` is the unique
