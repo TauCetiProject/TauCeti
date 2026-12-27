@@ -213,8 +213,8 @@ eigenspaces. -/
 noncomputable def CoverFundamental.rawDeckPrimaryDecomposition (F : CoverFundamental R A) :
     (Π₀ μ : ℂ, F.rawDeckEnd.maxGenEigenspace μ) ≃ₗ[ℂ] (Fin d → ℂ) :=
   F.iSupIndep_rawDeckPrimarySpace.linearEquiv F.iSup_rawDeckPrimarySpace_eq_top
-/-- A vector already lying in one primary space has exactly one nonzero coordinate under the
-actual primary decomposition. -/
+/-- A vector `v` in the primary space at `μ` has primary decomposition supported on `{μ}`.
+If `v ≠ 0`, its only nonzero coordinate is at `μ`. -/
 theorem CoverFundamental.rawDeckPrimaryDecomposition_symm_apply_of_mem
     (F : CoverFundamental R A) {μ : ℂ} {v : Fin d → ℂ}
     (hv : v ∈ F.rawDeckEnd.maxGenEigenspace μ) :
