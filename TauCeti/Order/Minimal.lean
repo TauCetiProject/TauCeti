@@ -5,16 +5,16 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Order.Cover
+public import Mathlib.Order.Atoms
 public import Mathlib.Order.Minimal
 
 /-!
 # Covers at which a strictly monotone function is minimal
 
-If `f` is a strictly monotone function with values in a well-founded order, then the elements
-greater than `s` at which `f` is minimal are the covers of `s` at which `f` is minimal. Dually, the
-elements less than `s` at which `f` is maximal are the elements covered by `s` at which `f` is
-maximal.
+If `f` is a strictly monotone function on a strongly atomic order, then the elements greater than
+`s` at which `f` is minimal are the covers of `s` at which `f` is minimal. Dually, on a strongly
+coatomic order, the elements less than `s` at which `f` is maximal are the elements covered by `s`
+at which `f` is maximal.
 
 ## Main results
 
@@ -23,9 +23,9 @@ maximal.
 
 ## References
 
-* The proof of `StrictMono.minimalFor_covBy_iff` generalizes that of
-  `EnumerativeCombinatorics.exists_cover_le` in AxiomMath/EnumerativeCombinatorics (Colin Defant,
-  Apache-2.0), `EnumerativeCombinatorics/Poset/Promotion/PromotionWord.lean` at commit
+* `StrictMono.minimalFor_covBy_iff` generalizes `EnumerativeCombinatorics.exists_cover_le` in
+  AxiomMath/EnumerativeCombinatorics (Colin Defant, Apache-2.0),
+  `EnumerativeCombinatorics/Poset/Promotion/PromotionWord.lean` at commit
   `21382f1a5df31de0b713e59fd2bd0f8318cd6bfa`, which finds, below an element greater than `t`, a
   cover of `t` with at most the same label in a linear extension.
 -/
@@ -41,16 +41,17 @@ then `s` covers `t`. -/]
 theorem StrictMono.covBy_of_minimalFor (hf : StrictMono f) (ht : MinimalFor (s < ·) f t) : s ⋖ t :=
   ⟨ht.prop, fun _ hsu hut => ht.not_lt hsu (hf hut)⟩
 
-/-- A strictly monotone function is minimal at `t` among the covers of `s` exactly when it is
-minimal at `t` among all elements greater than `s`. -/
-@[to_dual /-- A strictly monotone function is maximal at `t` among the elements covered by `s`
-exactly when it is maximal at `t` among all elements less than `s`. -/]
-theorem StrictMono.minimalFor_covBy_iff [WellFoundedLT β] (hf : StrictMono f) :
+/-- A strictly monotone function on a strongly atomic order is minimal at `t` among the covers of
+`s` exactly when it is minimal at `t` among all elements greater than `s`. -/
+@[to_dual /-- A strictly monotone function on a strongly coatomic order is maximal at `t` among the
+elements covered by `s` exactly when it is maximal at `t` among all elements less than `s`. -/]
+theorem StrictMono.minimalFor_covBy_iff [IsStronglyAtomic α] (hf : StrictMono f) :
     MinimalFor (s ⋖ ·) f t ↔ MinimalFor (s < ·) f t := by
   refine ⟨fun ht => ⟨ht.prop.lt, fun u hsu hut => ?_⟩, fun ht =>
     ht.anti (fun _ hu => hu.lt) (hf.covBy_of_minimalFor ht)⟩
-  -- among the elements greater than `s`, one with minimal value below that of `u` is a cover
-  obtain ⟨v, ⟨hsv, hvu⟩, hv⟩ := exists_minimalFor_of_wellFoundedLT (fun v => s < v ∧ f v ≤ f u) f
-    ⟨u, hsu, le_rfl⟩
-  have hcov : s ⋖ v := hf.covBy_of_minimalFor ⟨hsv, fun x hsx hxv => hv ⟨hsx, hxv.trans hvu⟩ hxv⟩
-  exact (ht.2 hcov (hvu.trans hut)).trans hvu
+  obtain ⟨v, hsv, hvu⟩ := exists_covBy_le_of_lt hsu
+  by_cases huv : u ≤ v
+  · -- `u` is equivalent to the cover `v`, so it is a cover itself
+    exact ht.2 ⟨hsu, fun _ hsx hxu => hsv.2 hsx (hxu.trans_le huv)⟩ hut
+  · have hfvu : f v < f u := hf (hvu.lt_of_not_ge huv)
+    exact (ht.2 hsv (hfvu.le.trans hut)).trans hfvu.le

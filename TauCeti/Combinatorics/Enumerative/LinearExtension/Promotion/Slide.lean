@@ -46,7 +46,7 @@ As for the `τ_i`, everything is stated for a preorder `P`.
   from AxiomMath/EnumerativeCombinatorics (Colin Defant, Apache-2.0),
   `EnumerativeCombinatorics/Poset/Promotion/PromotionWord.lean` at commit
   `21382f1a5df31de0b713e59fd2bd0f8318cd6bfa`:
-  `EnumerativeCombinatorics.exists_cover_le` (here in the proof of
+  `EnumerativeCombinatorics.exists_cover_le` (generalized by
   `StrictMono.minimalFor_covBy_iff`),
   `EnumerativeCombinatorics.tauSwap_promoteUpTo_of_incomparable`,
   `EnumerativeCombinatorics.tauSwap_promoteUpTo_of_lt` and
@@ -80,6 +80,7 @@ structure IsPromotionChain (w : LinExt P n) (c : List P) : Prop where
 private theorem exists_isChain_cons (w : LinExt P n) (s : P) :
     ∃ c, (s :: c).IsChain (fun s t => MinimalFor (s ⋖ ·) w.val.symm t) ∧
       ∀ t ∈ (s :: c).getLast?, IsMax t := by
+  have : WellFoundedLT P := w.property.wellFoundedLT
   have : WellFoundedGT P := w.property.wellFoundedGT
   induction s using WellFoundedGT.induction with
   | ind s ih =>
@@ -219,6 +220,7 @@ private theorem symm_val_promotion_of_isChain {s : P} {c : List P}
     omega
   | cons t c ih =>
     obtain ⟨hst, hc⟩ := List.isChain_cons_cons.1 hc
+    have : WellFoundedLT P := w.property.wellFoundedLT
     have ht := w.property.minimalFor_covBy_iff.1 hst
     have hpos : (w.val.symm s : ℕ) < w.val.symm t := w.property ht.prop
     obtain ⟨m, hm⟩ := Nat.exists_eq_add_one_of_ne_zero (Nat.ne_zero_of_lt hpos)
