@@ -166,32 +166,23 @@ theorem traceDual_sup : traceDual (I ⊔ J) = traceDual I ⊓ traceDual J := by
 theorem traceDual_smul (β : ℍ[F,c₁,c₂,c₃]ˣ) (I : Submodule R ℍ[F,c₁,c₂,c₃]) :
     traceDual ((β : ℍ[F,c₁,c₂,c₃]) • I) =
       MulOpposite.op (↑β⁻¹ : ℍ[F,c₁,c₂,c₃]) • traceDual I := by
-  ext x
-  -- `x ∈ (β I)^♯ ↔ x β ∈ I^♯`, and `x = (x β) β⁻¹`
-  have h : x ∈ traceDual ((β : ℍ[F,c₁,c₂,c₃]) • I) ↔ x * β ∈ traceDual I := by
-    simp only [traceDual, LinearMap.BilinForm.mem_dualSubmodule, mem_smul_pointwise_iff_exists,
-      smul_eq_mul, reducedTraceForm_apply, forall_exists_index, and_imp,
-      forall_apply_eq_imp_iff₂, mul_assoc]
-  rw [h, mem_smul_pointwise_iff_exists]
-  refine ⟨fun hx ↦ ⟨x * β, hx, by simp [MulOpposite.smul_eq_mul_unop, mul_assoc]⟩, ?_⟩
-  rintro ⟨y, hy, rfl⟩
-  simpa [MulOpposite.smul_eq_mul_unop, mul_assoc] using hy
+  -- The adjoint of left multiplication by `β` is right multiplication by `β`.
+  simpa [traceDual, Units.smul_def, ← map_inv, ← MulOpposite.op_inv] using
+    LinearMap.BilinForm.dualSubmodule_units_smul (a := β) (a' := Units.opEquiv.symm (.op β))
+      (B := reducedTraceForm c₁ c₂ c₃) (B' := reducedTraceForm c₁ c₂ c₃)
+      (fun x y ↦ by simp [Units.smul_def, reducedTraceForm_apply, mul_assoc]) I
 
 /-- **Trace duality and right translation.** For a unit `β`, `(I β)^♯ = β⁻¹ I^♯`. -/
 theorem traceDual_op_smul (β : ℍ[F,c₁,c₂,c₃]ˣ) (I : Submodule R ℍ[F,c₁,c₂,c₃]) :
     traceDual (MulOpposite.op (β : ℍ[F,c₁,c₂,c₃]) • I) =
       (↑β⁻¹ : ℍ[F,c₁,c₂,c₃]) • traceDual I := by
-  ext x
-  -- `x ∈ (I β)^♯ ↔ β x ∈ I^♯`, as `trd (x y β) = trd (β x y)`, and `x = β⁻¹ (β x)`
-  have h : x ∈ traceDual (MulOpposite.op (β : ℍ[F,c₁,c₂,c₃]) • I) ↔ ↑β * x ∈ traceDual I := by
-    simp only [traceDual, LinearMap.BilinForm.mem_dualSubmodule, mem_smul_pointwise_iff_exists,
-      MulOpposite.smul_eq_mul_unop, MulOpposite.unop_op, reducedTraceForm_apply,
-      forall_exists_index, and_imp, forall_apply_eq_imp_iff₂, ← mul_assoc]
-    exact forall₂_congr fun y _ ↦ by rw [reducedTrace_mul_comm, mul_assoc]
-  rw [h, mem_smul_pointwise_iff_exists]
-  refine ⟨fun hx ↦ ⟨β * x, hx, by simp [← mul_assoc]⟩, ?_⟩
-  rintro ⟨y, hy, rfl⟩
-  simpa [← mul_assoc] using hy
+  -- The adjoint of right multiplication by `β` is left multiplication by `β`.
+  simpa [traceDual, Units.smul_def] using
+    LinearMap.BilinForm.dualSubmodule_units_smul (a := Units.opEquiv.symm (.op β)) (a' := β)
+      (B := reducedTraceForm c₁ c₂ c₃) (B' := reducedTraceForm c₁ c₂ c₃)
+      (fun x y ↦ by
+        simp [Units.smul_def, reducedTraceForm_apply, ← mul_assoc,
+          reducedTrace_mul_comm c₁ c₂ c₃ _ (β : ℍ[F,c₁,c₂,c₃])]) I
 
 /-- **The left order of a trace dual.** An element `x` multiplies `I^♯` into itself from the left
 exactly when `I x ⊆ (I^♯)^♯`. When trace duality is an involution, the left order of `I^♯` is

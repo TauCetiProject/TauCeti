@@ -7,7 +7,6 @@ module
 
 public import TauCeti.AlgebraicGeometry.LocalModel.ModuleChain.Datum
 public import TauCeti.LinearAlgebra.BilinearForm.Dual.Lattice
-import TauCeti.Algebra.Module.Submodule.Pointwise
 import TauCeti.LinearAlgebra.SesquilinearForm.Dual.Lattice
 
 /-!
@@ -154,11 +153,14 @@ theorem le_dual_dual (Λ : D.Lattice) : Λ ≤ D.dual (D.dual Λ) := by
   exact D.mem_dual.1 hw v hv
 
 /-- The dual of `b Λ` is `(b*)⁻¹ Λ*`. -/
+@[simp]
 theorem dual_smul (b : D.normalizer) (Λ : D.Lattice) :
-    D.dual (b • Λ) = (star b)⁻¹ • D.dual Λ :=
-  ELDatum.Lattice.ext <|
-    LinearMap.BilinForm.dualSubmodule_units_smul (a' := star (b : Bˣ))
-      (fun v w ↦ by simp [Units.smul_def, D.form_smul_right]) Λ.toSubmodule
+    D.dual (b • Λ) = (star b)⁻¹ • D.dual Λ := by
+  apply ELDatum.Lattice.ext
+  rw [toSubmodule_dual, ELDatum.Lattice.toSubmodule_smul, ELDatum.Lattice.toSubmodule_smul,
+    Subgroup.coe_inv, coe_star_normalizer, toSubmodule_dual]
+  exact LinearMap.BilinForm.dualSubmodule_units_smul
+    (fun v w ↦ by simp [Units.smul_def, D.form_smul_right]) Λ.toSubmodule
 
 /-- If multiplication by `b` maps `Λ` into `Λ'`, then multiplication by `b*` maps `Λ'*` into
 `Λ*`. -/

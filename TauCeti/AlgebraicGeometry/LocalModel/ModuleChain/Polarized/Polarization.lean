@@ -82,6 +82,8 @@ structure Polarization (D : PELDatum O K B V) {R : Type u} [CommRing R] [Algebra
 
 namespace Polarization
 
+attribute [simp] pairing_transition_le_dual_dual
+
 variable {D : PELDatum O K B V} {R : Type u} [CommRing R] [Algebra O R]
   {P : ELDatum.PeriodicSystem.{u, w} D.toELDatum R}
   {Q : ELDatum.PeriodicSystem.{u, w'} D.toELDatum R}
@@ -107,6 +109,18 @@ noncomputable def duality (Λ : D.Lattice) : P.obj Λ ≃ₗ[R] P.obj (D.dual Λ
 theorem duality_apply (Λ : D.Lattice) (m : P.obj Λ) : ψ.duality Λ m = ψ.pairing Λ m :=
   (rfl)
 
+/-- The inverse of the duality isomorphism sends a linear map `f : M_{Λ*} → L` to the element of
+`M_Λ` whose pairing with `M_{Λ*}` is `f`. -/
+@[simp]
+theorem pairing_duality_symm (Λ : D.Lattice) (f : P.obj (D.dual Λ) →ₗ[R] L) :
+    ψ.pairing Λ ((ψ.duality Λ).symm f) = f := by
+  rw [← duality_apply, LinearEquiv.apply_symm_apply]
+
+@[simp]
+theorem duality_symm_pairing (Λ : D.Lattice) (m : P.obj Λ) :
+    (ψ.duality Λ).symm (ψ.pairing Λ m) = m := by
+  rw [← duality_apply, LinearEquiv.symm_apply_apply]
+
 /-- The transition maps `M_Λ → M_{Λ'}` and `M_{Λ'*} → M_{Λ*}` are adjoint. -/
 theorem pairing_transition {Λ Λ' : D.Lattice} (h : Λ ≤ Λ') (m : P.obj Λ)
     (n : P.obj (D.dual Λ')) :
@@ -122,6 +136,7 @@ theorem pairing_periodicity (b : D.normalizer) (Λ : D.Lattice) (m : P.obj Λ)
   rw [P.periodicity_apply, ψ.pairing_map]
 
 /-- The pairings are invariant under the maps lying over `b` and `(b*)⁻¹`. -/
+@[simp]
 theorem pairing_map_map_inv_star (b : D.normalizer) {Λ Λ' : D.Lattice} (h : b • Λ ≤ Λ')
     (h' : (star b)⁻¹ • D.dual Λ ≤ D.dual Λ') (m : P.obj Λ) (n : P.obj (D.dual Λ)) :
     ψ.pairing Λ' (P.map b h m) (P.map (star b)⁻¹ h' n) = ψ.pairing Λ m n := by
@@ -160,6 +175,7 @@ values in `L'`. For `L = L'` this rescales the polarization. -/
 @[expose, simps]
 def congrLine (ψ : D.Polarization P L) (e : L ≃ₗ[R] L') : D.Polarization P L' where
   pairing Λ := (ψ.pairing Λ).compr₂ e
+  -- The underlying function of `(ψ.pairing Λ).compr₂ e` is this composite by definition.
   bijective_pairing Λ :=
     (LinearEquiv.congrRight (M := P.obj (D.dual Λ)) e).bijective.comp (ψ.bijective_pairing Λ)
   pairing_action Λ a m n := by simp [ψ.pairing_action]
@@ -171,6 +187,7 @@ def congrLine (ψ : D.Polarization P L) (e : L ≃ₗ[R] L') : D.Polarization P 
 def congr (ψ : D.Polarization P L) (e : P.Iso Q) : D.Polarization Q L where
   pairing Λ := (ψ.pairing Λ).compl₁₂ (e.symm.equiv Λ).toLinearMap
     (e.symm.equiv (D.dual Λ)).toLinearMap
+  -- The underlying function of the pairing is this composite by definition of `compl₁₂`.
   bijective_pairing Λ :=
     ((e.equiv (D.dual Λ)).toLinearEquiv.arrowCongr (.refl R L)).bijective.comp <|
       (ψ.bijective_pairing Λ).comp (e.symm.equiv Λ).bijective
@@ -196,21 +213,31 @@ noncomputable def baseChange (ψ : D.Polarization P L) (S : Type v) [CommRing S]
   pairing_action Λ a := by
     simp only [ELDatum.PeriodicSystem.baseChange_action]
     exact LinearMap.baseChange₂_baseChange_left S (ψ.pairing_action Λ a)
-  pairing_map b _ _ h := LinearMap.baseChange₂_baseChange_left S (ψ.pairing_map b h)
+  pairing_map b _ _ h := by
+    simp only [ELDatum.PeriodicSystem.baseChange_map]
+    exact LinearMap.baseChange₂_baseChange_left S (ψ.pairing_map b h)
   pairing_transition_le_dual_dual Λ m n := by
-    -- The sign is moved to the transition map, whose negative is adjoint to the identity.
+    -- The transition map is adjoint to the identity, for the swapped pairing and `-ψ.pairing Λ`.
     have h (x : S ⊗[R] P.obj Λ) (y : S ⊗[R] P.obj (D.dual Λ)) :
         (ψ.pairing (D.dual Λ)).baseChange₂ S y
           ((P.transition (D.le_dual_dual Λ)).toLinearMap.baseChange S x) =
             -(ψ.pairing Λ).baseChange₂ S x y := by
       have := LinearMap.baseChange₂_baseChange_left S (p := (ψ.pairing (D.dual Λ)).flip)
-        (q := ψ.pairing Λ) (f := -(P.transition (D.le_dual_dual Λ)).toLinearMap) (g := .id)
-        (fun m n ↦ by simp [ψ.pairing_transition_le_dual_dual]) x y
-      simpa only [← LinearMap.flip_baseChange₂, LinearMap.baseChange_neg, LinearMap.baseChange_id,
-        LinearMap.flip_apply, LinearMap.neg_apply, map_neg, LinearMap.id_apply,
-        neg_eq_iff_eq_neg] using this
+        (q := -ψ.pairing Λ) (f := (P.transition (D.le_dual_dual Λ)).toLinearMap) (g := .id)
+        (fun m n ↦ by simp) x y
+      simpa [← LinearMap.flip_baseChange₂] using this
+    -- The modules of `P.baseChange S` are `S ⊗[R] P.obj Λ` by definition (`baseChange_obj`), so the
+    -- equations are composed and not rewritten.
     exact (congrArg _ (LinearMap.congr_fun
       (P.toLinearMap_baseChange_transition S (D.le_dual_dual Λ)) m)).trans (h m n)
+
+/-- The extension of scalars of a polarization on pure tensors. -/
+theorem baseChange_pairing_tmul_tmul (ψ : D.Polarization P L) (S : Type v) [CommRing S]
+    [Algebra O S] [Algebra R S] [IsScalarTower O R S] (Λ : D.Lattice) (a b : S) (m : P.obj Λ)
+    (n : P.obj (D.dual Λ)) :
+    (ψ.baseChange S).pairing Λ (a ⊗ₜ[R] m) (b ⊗ₜ[R] n) = (a * b) ⊗ₜ[R] ψ.pairing Λ m n :=
+  -- The tensors lie in the modules of `P.baseChange S` by definition (`baseChange_obj`).
+  LinearMap.baseChange₂_tmul_tmul ..
 
 end BaseChange
 

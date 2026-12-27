@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.BilinearForm.DualLattice
 public import Mathlib.LinearAlgebra.Matrix.BilinearForm
 public import TauCeti.Algebra.Module.Lattice
 import TauCeti.Algebra.Module.LocalizedModule.Submodule
+import TauCeti.LinearAlgebra.SesquilinearForm.Dual.Submodule
 
 /-!
 # Dual submodules of lattices
@@ -66,19 +67,26 @@ theorem dualSubmodule_anti (B : LinearMap.BilinForm K V) :
     Antitone (B.dualSubmodule (R := R)) :=
   fun _ _ h _ hx y hy => hx y (h hy)
 
-/-- **Duals of scaled submodules.** Let `a` and `a'` be units of a monoid acting on `V` such that
+/-- **Duals of scaled submodules.** Let `a` and `a'` be units of two monoids acting on `V`, such that
 `B' v (a • w) = B (a' • v) w`. The dual of `a • N` for `B'` is `a'⁻¹` times the dual of `N` for `B`.
-For `B' = B` the units are adjoint to each other. -/
-theorem dualSubmodule_units_smul {A : Type*} [Monoid A] [DistribMulAction A V] [SMulCommClass A R V]
-    {B B' : LinearMap.BilinForm K V} {a a' : Aˣ} (h : ∀ v w, B' v (a • w) = B (a' • v) w)
-    (N : Submodule R V) : B'.dualSubmodule (a • N) = a'⁻¹ • B.dualSubmodule N := by
+For `B' = B` this says that `a` and `a'` are adjoint to each other. The monoids can differ, as for
+left and right multiplication on an algebra. -/
+theorem dualSubmodule_units_smul {A A' : Type*} [Monoid A] [DistribMulAction A V]
+    [SMulCommClass A R V] [Monoid A'] [DistribMulAction A' V] [SMulCommClass A' R V]
+    {B B' : LinearMap.BilinForm K V} {a : Aˣ} {a' : A'ˣ}
+    (h : ∀ v w, B' v (a • w) = B (a' • v) w) (N : Submodule R V) :
+    B'.dualSubmodule (a • N) = a'⁻¹ • B.dualSubmodule N := by
+  have hσ (r : R) : RingHom.id K (algebraMap R K r) ∈ (1 : Submodule R K) :=
+    Submodule.mem_one.2 ⟨r, rfl⟩
+  rw [← dualSubmodule_eq_bilinFormDualSubmodule _ hσ, ← dualSubmodule_eq_bilinFormDualSubmodule _ hσ,
+    Units.smul_def, Submodule.pointwise_smul_def,
+    dualSubmodule_map B hσ B' (g := DistribSMul.toLinearMap R V (a' : A')) h N]
   ext v
-  simp only [Units.smul_def, mem_dualSubmodule, Submodule.mem_smul_pointwise_iff_exists,
-    forall_exists_index, and_imp, forall_apply_eq_imp_iff₂] at h ⊢
-  simp only [h]
-  exact ⟨fun hv ↦ ⟨(a' : A) • v, hv, by simp [smul_smul]⟩, by
-    rintro ⟨w, hw, rfl⟩
-    simpa [smul_smul] using hw⟩
+  rw [Units.smul_def, Submodule.mem_smul_pointwise_iff_exists, Submodule.mem_comap,
+    DistribSMul.toLinearMap_apply]
+  refine ⟨fun hv ↦ ⟨(a' : A') • v, hv, by simp [smul_smul]⟩, ?_⟩
+  rintro ⟨w, hw, rfl⟩
+  simpa [smul_smul] using hw
 
 /-- The dual of a submodule for `-B` is its dual for `B`, the submodule `1` of integral scalars
 being closed under negation. -/

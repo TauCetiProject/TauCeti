@@ -71,7 +71,7 @@ theorem dualCarrier_smul {n : ℤ} (hn : n ≠ 0) (L : IntegralLattice V) :
     (n • L).dualCarrier =
       (Units.mk0 (n : ℚ) (Int.cast_ne_zero.mpr hn))⁻¹ • L.dualCarrier := by
   simpa [dualCarrier] using LinearMap.BilinForm.dualSubmodule_units_smul (B := L.form)
-    (B' := (n • L).form) (a := 1) (a' := .mk0 (n : ℚ) (Int.cast_ne_zero.mpr hn))
+    (B' := (n • L).form) (a := (1 : ℚˣ)) (a' := .mk0 (n : ℚ) (Int.cast_ne_zero.mpr hn))
     (fun x y ↦ by simp [Units.smul_def]) L.carrier
 
 /-- Multiplication by a nonzero integer identifies the dual carrier of the scaled form with the

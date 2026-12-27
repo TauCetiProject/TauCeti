@@ -32,6 +32,8 @@ complexification `ℂ ⊗[ℝ] M` of a real bilinear map with values in a comple
   with swapping the sides (`LinearMap.flip_baseChange₂`), with precomposition
   (`LinearMap.baseChange₂_compl₁₂`) and with postcomposition (`LinearMap.baseChange₂_compr₂`), and
   agrees with Mathlib's when the sides are equal (`LinearMap.BilinMap.baseChange_eq_baseChange₂`).
+* `LinearMap.baseChange₂_add`, `LinearMap.baseChange₂_smul`, `LinearMap.baseChange₂_neg_apply`: it
+  is linear in the bilinear map.
 * `LinearMap.baseChange₂_tensorMap`: linear maps which carry one bilinear map to another, tensored
   with a map of algebras, carry the scalar extension of the first to that of the second.
 * `LinearMap.baseChange₂_baseChange_left`: adjoint linear maps remain adjoint after base change.
@@ -85,6 +87,33 @@ map `p m`. -/
 theorem baseChange₂_tmul (p : M →ₗ[R] N →ₗ[R] L) (a : S) (m : M) :
     p.baseChange₂ S (a ⊗ₜ m) = a • (p m).baseChange S := by
   simp [baseChange₂]
+
+@[simp]
+theorem baseChange₂_zero : (0 : M →ₗ[R] N →ₗ[R] L).baseChange₂ S = 0 := by
+  simp [baseChange₂]
+
+@[simp]
+theorem baseChange₂_add (p q : M →ₗ[R] N →ₗ[R] L) :
+    (p + q).baseChange₂ S = p.baseChange₂ S + q.baseChange₂ S := by
+  refine TensorProduct.AlgebraTensorModule.ext fun a m ↦ ?_
+  simp [baseChange₂_tmul, LinearMap.baseChange_add]
+
+@[simp]
+theorem baseChange₂_smul (r : R) (p : M →ₗ[R] N →ₗ[R] L) :
+    (r • p).baseChange₂ S = r • p.baseChange₂ S := by
+  refine TensorProduct.AlgebraTensorModule.ext fun a m ↦ ?_
+  simp [baseChange₂_tmul, LinearMap.baseChange_smul, smul_comm a r]
+
+/-- Extending scalars commutes with negation. This is stated for the linear map with a fixed first
+argument, because Lean finds no `Neg` instance on the bilinear maps with values in `S ⊗[R] L`. -/
+@[simp]
+theorem baseChange₂_neg_apply {R M N L : Type*} [CommRing R] [AddCommGroup M] [Module R M]
+    [AddCommGroup N] [Module R N] [AddCommGroup L] [Module R L] (S : Type*) [CommRing S]
+    [Algebra R S] (p : M →ₗ[R] N →ₗ[R] L) (x : S ⊗[R] M) :
+    (-p).baseChange₂ S x = -p.baseChange₂ S x := by
+  refine LinearMap.ext fun y ↦ ?_
+  rw [LinearMap.neg_apply, eq_neg_iff_add_eq_zero, ← LinearMap.add_apply, ← LinearMap.add_apply,
+    ← baseChange₂_add, neg_add_cancel, baseChange₂_zero, LinearMap.zero_apply, LinearMap.zero_apply]
 
 /-- Extending scalars commutes with swapping the two sides of a bilinear map. -/
 theorem flip_baseChange₂ (p : M →ₗ[R] N →ₗ[R] L) :

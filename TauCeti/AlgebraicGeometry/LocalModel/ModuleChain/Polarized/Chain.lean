@@ -67,7 +67,7 @@ section LatticePolarization
 private theorem toSubmodule_le_dualSubmodule_dual (Λ : D.Lattice) :
     Λ.toSubmodule ≤ D.form.dualSubmodule (D.dual Λ).toSubmodule := by
   rw [← toSubmodule_dual]
-  exact D.le_dual_dual Λ
+  exact ELDatum.Lattice.toSubmodule_le_toSubmodule.2 (D.le_dual_dual Λ)
 
 /-- The pairing `Λ × Λ* → O` given by the form of a PEL datum. -/
 noncomputable def latticePairing [FaithfulSMul O K] (Λ : D.Lattice) :
@@ -286,7 +286,8 @@ theorem standard_pairing_tmul_tmul (Λ : D.Lattice) (r s : R) (v : Λ.toSubmodul
       D.latticePairing Λ v w • (r * s) :=
   -- The pairing is the extension of scalars of `D.latticePairing Λ` followed by `R ⊗[O] O ≃ R`. The
   -- tensors lie in the modules of the standard chain by definition only, so nothing is rewritten.
-  (congrArg (AlgebraTensorModule.rid O R R) (LinearMap.baseChange₂_tmul_tmul ..)).trans
+  (congrArg (AlgebraTensorModule.rid O R R)
+    (D.latticePolarization.baseChange_pairing_tmul_tmul R Λ r s v w)).trans
     (AlgebraTensorModule.rid_tmul ..)
 
 variable (D R) in
