@@ -68,8 +68,13 @@ on `W` fixes every pair, and bijective because both groups have order `720`
 * `TauCeti.EvenSubset.matrix_swap_zero_one`,
   `TauCeti.EvenSubset.matrix_swap_zero_one_mul_swap_two_three_mul_swap_four_five`,
   `TauCeti.EvenSubset.matrix_cycleRange_four`: the values on `(12)`, `(12)(34)(56)` and `(12345)`.
+* `TauCeti.EvenSubset.matrix_swap_zero_one_mul_swap_two_three`,
+  `TauCeti.EvenSubset.matrix_swap_zero_one_mul_swap_two_four_mul_swap_three_five`: the values
+  `I₄ + E₁₄ + E₂₃` and `I₄ + E₁₂ + E₃₄` on the involutions `(12)(34)` and `(12)(35)(46)`.
 * `TauCeti.EvenSubset.matrix_swap`: transpositions act by symplectic transvections.
 * `TauCeti.EvenSubset.permMulEquivSymplecticGroup`: the isomorphism `S₆ ≃* Sp₄(𝔽₂)`.
+* `TauCeti.EvenSubset.exists_matrix_eq_iff`: the matrices `TauCeti.EvenSubset.matrix σ` are exactly
+  the matrices preserving `TauCeti.EvenSubset.form`.
 
 ## References
 
@@ -323,6 +328,17 @@ theorem matrix_cycleRange_four :
     matrix (Fin.cycleRange 4) = !![0, 0, 1, 1; 1, 1, 0, 0; 1, 1, 1, 0; 1, 0, 1, 1] := by
   decide +kernel
 
+/-- The double transposition `(12)(34)` acts by `I₄ + E₁₄ + E₂₃`. -/
+theorem matrix_swap_zero_one_mul_swap_two_three :
+    matrix (swap 0 1 * swap 2 3) = !![1, 0, 0, 1; 0, 1, 1, 0; 0, 0, 1, 0; 0, 0, 0, 1] := by
+  decide +kernel
+
+/-- The triple transposition `(12)(35)(46)` acts by `I₄ + E₁₂ + E₃₄`. -/
+theorem matrix_swap_zero_one_mul_swap_two_four_mul_swap_three_five :
+    matrix (swap 0 1 * swap 2 4 * swap 3 5) =
+      !![1, 1, 0, 0; 0, 1, 0, 0; 0, 0, 1, 1; 0, 0, 0, 1] := by
+  decide +kernel
+
 /-- The reordering `e₁, e₂, e₄, e₃` of the basis of `W` as the standard symplectic index
 `inl 0, inl 1, inr 0, inr 1` of `Matrix.J (Fin 2)`. -/
 def symplecticIndex : Fin 4 ≃ Fin 2 ⊕ Fin 2 :=
@@ -351,12 +367,14 @@ theorem reindex_form : reindex symplecticIndex symplecticIndex form = J (Fin 2) 
   rcases a with a | a <;> rcases b with b | b <;> fin_cases a <;> fin_cases b <;> decide +kernel
 
 /-- In the reordered basis the matrices `TauCeti.EvenSubset.matrix σ` are symplectic. -/
+private theorem form_eq_reindex_J :
+    form = reindex symplecticIndex.symm symplecticIndex.symm (J (Fin 2) (ZMod 2)) := by
+  rw [← reindex_form, ← reindex_symm, Equiv.symm_apply_apply]
+
 theorem reindex_matrix_mem (σ : Perm (Fin 6)) :
     reindex symplecticIndex symplecticIndex (matrix σ) ∈ symplecticGroup (Fin 2) (ZMod 2) := by
-  have hform : form = reindex symplecticIndex.symm symplecticIndex.symm (J (Fin 2) (ZMod 2)) := by
-    rw [← reindex_form, ← reindex_symm, Equiv.symm_apply_apply]
   have := transpose_matrix_mul_form_mul_matrix σ
-  rw [hform, transpose_mul_reindex_J_mul_eq_iff, Equiv.symm_symm] at this
+  rw [form_eq_reindex_J, transpose_mul_reindex_J_mul_eq_iff, Equiv.symm_symm] at this
   exact this
 
 /-- The action of `S₆` on `W` as a homomorphism to Mathlib's `Sp₄(𝔽₂)`. -/
@@ -386,5 +404,16 @@ theorem coe_permMulEquivSymplecticGroup_apply (σ : Perm (Fin 6)) :
     (permMulEquivSymplecticGroup σ : Matrix (Fin 2 ⊕ Fin 2) (Fin 2 ⊕ Fin 2) (ZMod 2)) =
       reindex symplecticIndex symplecticIndex (matrix σ) :=
   (rfl)
+
+/-- **The image of `S₆` is the isometry group of the form.** A matrix is
+`TauCeti.EvenSubset.matrix σ` for some permutation `σ` exactly when it preserves
+`TauCeti.EvenSubset.form`. -/
+theorem exists_matrix_eq_iff {A : Matrix (Fin 4) (Fin 4) (ZMod 2)} :
+    (∃ σ, matrix σ = A) ↔ Aᵀ * form * A = form := by
+  refine ⟨fun ⟨σ, hσ⟩ ↦ hσ ▸ transpose_matrix_mul_form_mul_matrix σ, fun hA ↦ ?_⟩
+  rw [form_eq_reindex_J, transpose_mul_reindex_J_mul_eq_iff, Equiv.symm_symm] at hA
+  refine ⟨permMulEquivSymplecticGroup.symm ⟨_, hA⟩,
+    (reindex symplecticIndex symplecticIndex).injective ?_⟩
+  rw [← coe_permMulEquivSymplecticGroup_apply, MulEquiv.apply_symm_apply]
 
 end TauCeti.EvenSubset
