@@ -20,13 +20,16 @@ import TauCeti.Algebra.Lie.Chevalley.Lift
 Let `D` and `D'` be Cartan data with the same index type, identified with finite root data `P` and
 `P'` with bases, and let `φ : D → D'` be a morphism: a map `Y → Y'` of coweight lattices that
 preserves the simple coroots and the pairings with the simple roots, between data with the same
-symmetrizer. An example is the map of cocharacter lattices of a central isogeny. Over a commutative
+symmetrizer. An example is the map of cocharacter lattices of a central isogeny. Assume that the
+source lattice `Y` is finitely generated; nothing is assumed on `Y'`. Over a commutative
 `ℚ`-algebra `K`, `φ` induces a homomorphism from the Chevalley Lie algebra of `P` to that of `P'`.
 It sends the Cartan vector of `y` to that of `φ y`, and the root vectors of `αᵢ` and `-αᵢ` to those
 of `αᵢ'` and `-αᵢ'`. The tables of Chevalley constants on the two sides are arbitrary. The images of
 the root vectors of the other roots depend on the two tables and are not computed here.
 
-The homomorphism is constructed over `ℚ` from generators and relations, and extended to `K`.
+The homomorphism is constructed over `ℚ` from generators and relations, and extended to `K`. It
+respects composition with a morphism `D' → D''` if the intermediate lattice `Y'` is finitely
+generated too, so that the homomorphism of that morphism is defined.
 
 ## Main definitions
 
@@ -139,7 +142,8 @@ private theorem ratMap_comp [Module.Finite ℤ Y'] :
 /-- **The homomorphism of Chevalley Lie algebras over a `ℚ`-algebra `K` of a morphism of Cartan
 data**: it sends the Cartan vector of `y` to that of `φ y`, and the root vectors of the simple roots
 and their negatives to the root vectors with the same indices. The two Cartan data are identified
-with finite root data with bases, and the tables of Chevalley constants are arbitrary. -/
+with finite root data with bases, and the tables of Chevalley constants are arbitrary. The source
+cocharacter lattice `Y` is assumed to be finitely generated, the target lattice `Y'` is not. -/
 noncomputable def chevalleyMap : K ⊗[ℤ] ChevalleyLieAlgebra c →ₗ⁅K⁆ K ⊗[ℤ] ChevalleyLieAlgebra c' :=
   (TauCeti.LieAlgebra.ExtendScalars.cancelBaseChange ℤ ℚ K _).toLieHom.comp
     (((φ.ratMap σ σ' c c').baseChange K).comp
@@ -180,7 +184,8 @@ theorem chevalleyMap_id : (Hom.id D).chevalleyMap σ σ c c K = LieHom.id :=
   LieHom.ext fun x ↦ by simp [chevalleyMap_apply]
 
 /-- The homomorphism of a composite is the composite of the homomorphisms, for every table of
-constants in the middle. -/
+constants in the middle. The source lattice `Y` and the intermediate lattice `Y'` are assumed to be
+finitely generated. -/
 theorem chevalleyMap_comp [Module.Finite ℤ Y'] :
     (ψ.comp φ).chevalleyMap σ σ'' c c'' K =
       (ψ.chevalleyMap σ' σ'' c' c'' K).comp (φ.chevalleyMap σ σ' c c' K) :=

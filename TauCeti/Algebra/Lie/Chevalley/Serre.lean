@@ -16,8 +16,10 @@ import TauCeti.Algebra.Lie.Killing.Basic
 
 Let `P` be a finite root datum with base `b`, and `c` a table of Chevalley constants. The simple
 coroots and the root vectors of the simple roots and of their negatives satisfy Serre's relations in
-`A ⊗ ChevalleyLieAlgebra c`, over every commutative ring `A`. Over `ℚ` they hold in every Lie
-algebra basis; they descend to `ℤ` and extend from there to `A`.
+`A ⊗ ChevalleyLieAlgebra c`, over every commutative ring `A`. The cocharacter lattice need not be
+finitely generated. Over `ℚ` these vectors form a `LieAlgebra.Basis` of the derived ideal, which is
+finite-dimensional, so they satisfy the relations (`TauCeti.isSerreSystem_lieBasis`); the relations
+descend to `ℤ` and extend from there to `A`.
 
 Let `P` be a finite root datum with finitely generated cocharacter lattice, `b` a base of `P` and
 `c` a table of Chevalley constants. Over a field `K` of characteristic zero, the derived ideal of
@@ -77,7 +79,8 @@ private theorem isSerreSystem_root_int :
 
 /-- **Serre's relations in the Chevalley Lie algebra.** Over every commutative ring `A`, the simple
 coroots and the root vectors of the simple roots and their negatives satisfy Serre's relations for
-the transposed Cartan matrix of the base. -/
+the transposed Cartan matrix of the base. The root datum is finite, and its cocharacter lattice need
+not be finitely generated. -/
 theorem isSerreSystem_root (A : Type*) [CommRing A] :
     IsSerreSystem A b.cartanMatrixᵀ
       (fun i ↦ 1 ⊗ₜ[ℤ] ChevalleyLieAlgebra.cartan c (P.coroot i))

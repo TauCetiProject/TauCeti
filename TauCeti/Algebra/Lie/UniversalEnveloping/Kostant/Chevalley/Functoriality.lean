@@ -14,11 +14,13 @@ import TauCeti.Algebra.Lie.UniversalEnveloping.Kostant.Chevalley.SimpleGenerator
 # Kostant forms over the full cocharacter lattice are functorial in the Cartan datum
 
 Let `φ : D → D'` be a morphism of Cartan data identified with finite root data with bases, for
-instance the map of cocharacter lattices of a central isogeny. The induced map of rational
-enveloping algebras of the Chevalley Lie algebras restricts to a homomorphism of bialgebras over `ℤ`
-from the Kostant form of all root vectors and the full lattice `Y` to that of all root vectors and
-the full lattice `Y'`. It preserves the divided powers of the root vectors of the simple roots and
-their negatives, and sends `binom(H_y, n)` to `binom(H_(φ y), n)`.
+instance the map of cocharacter lattices of a central isogeny. Assume that the source lattice `Y` is
+finitely generated, and choose bases of `Y` and `Y'`; the basis of `Y'` may be infinite. The induced
+map of rational enveloping algebras of the Chevalley Lie algebras restricts to a homomorphism of
+bialgebras over `ℤ` from the Kostant form of all root vectors and the full lattice `Y` to that of
+all root vectors and the full lattice `Y'`. It preserves the divided powers of the root vectors of
+the simple roots and their negatives, and sends `binom(H_y, n)` to `binom(H_(φ y), n)`. It respects
+composition with a morphism `D' → D''` if the intermediate lattice `Y'` is finitely generated too.
 
 The map need not be surjective. For `SL₂ → PGL₂` the lattice `Y = ℤ h` is a subgroup of index two in
 `Y' = ℤ ω`, with `h = 2 ω`, and `H_ω` is not in the image.
@@ -73,7 +75,7 @@ local notation "E[" c "]" => (fun k ↦ (1 : ℚ) ⊗ₜ[ℤ] ChevalleyLieAlgebr
 local notation "H[" c ", " bY "]" => (fun j ↦ (1 : ℚ) ⊗ₜ[ℤ] ChevalleyLieAlgebra.cartan c (bY j))
 
 /-- The images of the root vectors and of the Cartan vectors generate a Kostant form contained in
-the Kostant form of the target. -/
+the Kostant form of the target. The source lattice `Y` is assumed to be finitely generated. -/
 theorem kostantForm_chevalleyMap_le :
     UniversalEnvelopingAlgebra.kostantForm (fun k ↦ φ.chevalleyMap σ σ' c c' ℚ (E[c] k))
         (fun j ↦ φ.chevalleyMap σ σ' c c' ℚ (H[c, bY] j)) ≤
@@ -90,7 +92,8 @@ theorem kostantForm_chevalleyMap_le :
       (φ.toLinearMap (bY j)) n
 
 /-- **The homomorphism of Kostant forms of a morphism of Cartan data**, over the full cocharacter
-lattices, as a homomorphism of bialgebras over `ℤ`. -/
+lattices, as a homomorphism of bialgebras over `ℤ`. The source lattice `Y` is assumed to be finitely
+generated, and the lattices have the bases `bY` and `bY'`, of which `bY'` may be infinite. -/
 noncomputable def kostantFormMap :
     UniversalEnvelopingAlgebra.kostantForm E[c] H[c, bY] →ₐc[ℤ]
       UniversalEnvelopingAlgebra.kostantForm E[c'] H[c', bY'] :=
@@ -160,7 +163,8 @@ theorem kostantFormMap_id :
       AlgHom.id_apply, BialgHom.id_apply]
 
 /-- The homomorphism of a composite is the composite of the homomorphisms, for every table of
-constants and every basis of the lattice in the middle. -/
+constants and every basis of the lattice in the middle. The source lattice `Y` and the intermediate
+lattice `Y'` are assumed to be finitely generated. -/
 theorem kostantFormMap_comp [Module.Finite ℤ Y'] :
     (ψ.comp φ).kostantFormMap σ σ'' c c'' bY bY'' =
       (ψ.kostantFormMap σ' σ'' c' c'' bY' bY'').comp (φ.kostantFormMap σ σ' c c' bY bY') :=
