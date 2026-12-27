@@ -48,20 +48,28 @@ theorem baseChangePointsMulEquiv_mem_centralizerPointsSubgroup_iff (π : H →�
     AlgHom.baseChangePointsMulEquiv (k := R) (K := S) g ∈
         centralizerPointsSubgroup (Bialgebra.TensorProduct.map (.id S S) π) (.of S A) ↔
       g ∈ centralizerPointsSubgroup π (.of R A) := by
+  -- `e` identifies the value algebras `A ⊗[S] (S ⊗[R] C)` and `A ⊗[R] C` of the universal points.
   let e := Algebra.TensorProduct.cancelBaseChange R S S A C
-  rw [CommHopfAlgCat.mem_quotientPointsSubgroup_iff_toIdeal_le_ker,
-    CommHopfAlgCat.mem_quotientPointsSubgroup_iff_toIdeal_le_ker, AlgHom.toRingHom_eq_coe,
-    AlgHom.toRingHom_eq_coe,
-    centralizerHopfIdeal_le_ker_iff_commute_of_injective _ _ e.toAlgHom e.injective,
-    centralizerHopfIdeal_le_ker_iff_commute_of_injective π g (.id R _) Function.injective_id,
-    ← commute_map_iff (AlgHom.baseChangePointsMulEquiv (k := R) (K := S) (A := H)).injective,
-    AlgHom.id_comp, AlgHom.id_comp, BialgHom.baseChangePointsMulEquiv_mapDomain,
-    AlgHom.mapValue_baseChangePointsMulEquiv]
-  refine iff_of_eq (congrArg₂ _ (congrArg _ (congrArg (AlgHom.mapValue · g) ?_)) (congrArg _ ?_))
-  · ext
+  have hleft : (e.toAlgHom.comp Algebra.TensorProduct.includeLeft).restrictScalars R =
+      Algebra.TensorProduct.includeLeft := by
+    ext
     simp [e, Algebra.TensorProduct.one_def]
-  · ext
+  have hright : toConv (e.toAlgHom.comp Algebra.TensorProduct.includeRight) =
+      AlgHom.baseChangePointsMulEquiv (k := R) (K := S)
+        (toConv (Algebra.TensorProduct.includeRight : C →ₐ[R] A ⊗[R] C)) := by
+    ext
     simp [e]
+  -- Both sides say that `g` commutes with the universal point.
+  rw [CommHopfAlgCat.mem_quotientPointsSubgroup_iff_toIdeal_le_ker,
+    CommHopfAlgCat.mem_quotientPointsSubgroup_iff_toIdeal_le_ker]
+  simp only [AlgHom.toRingHom_eq_coe]
+  rw [centralizerHopfIdeal_le_ker_iff_commute_of_injective _ _ e.toAlgHom e.injective,
+    centralizerHopfIdeal_le_ker_iff_commute_of_injective π g (.id R _) Function.injective_id]
+  simp only [AlgHom.id_comp]
+  -- Base change of points is natural in the value algebra and in the group.
+  rw [hright, ← BialgHom.baseChangePointsMulEquiv_mapDomain,
+    AlgHom.mapValue_baseChangePointsMulEquiv, hleft]
+  exact commute_map_iff (AlgHom.baseChangePointsMulEquiv (k := R) (K := S) (A := H)).injective
 
 /-- **Formation of the centralizer commutes with base change.** The base change to `S` of the
 centralizer of `L → G` is the centralizer of `L_S → G_S`. -/

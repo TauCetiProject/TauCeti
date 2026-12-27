@@ -25,9 +25,9 @@ number. If a nonzero multiple of `ν` is a cocharacter `l : 𝔾ₘ → G`, then
 centralizer of `l`, that is, the dynamic Levi subgroup of `l`. If `G` is of finite type, then such a
 multiple always exists.
 
-Over a field this shows that `Z_G(ν)` is geometrically connected if `G` is smooth and geometrically
-connected. In characteristic zero, `Z_G(ν)` is linearly reductive if `G` is, since `D` is
-diagonalizable. So `Z_G(ν)` is reductive if `G` is reductive.
+Let `G` be of finite type over a field. Then this shows that `Z_G(ν)` is geometrically connected if
+`G` is smooth and geometrically connected. In characteristic zero, `Z_G(ν)` is linearly reductive if
+`G` is, since `D` is diagonalizable. So `Z_G(ν)` is reductive if `G` is reductive.
 
 ## Main results
 

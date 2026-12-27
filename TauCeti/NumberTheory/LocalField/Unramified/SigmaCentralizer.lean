@@ -10,11 +10,13 @@ public import TauCeti.Algebra.AlgebraicGroup.Hopf.TwistedCentralizer
 public import TauCeti.Algebra.AlgebraicGroup.SigmaCentralizer.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.SigmaCentralizer.Decent
 public import TauCeti.Algebra.AlgebraicGroup.SigmaCentralizer.Representable
+public import TauCeti.Algebra.AlgebraicGroup.SlopeProtorus.Newton.BasicClass
 public import TauCeti.Algebra.AlgebraicGroup.SlopeProtorus.Newton.MorphismCentralizer
 public import TauCeti.NumberTheory.LocalField.Unramified.Frobenius
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.Levi.PointCentralizer
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Iso
 import TauCeti.Algebra.AlgebraicGroup.Smooth.BaseChange
+import TauCeti.NumberTheory.LocalField.FiniteExtension.IntermediateField
 import TauCeti.RingTheory.TensorProduct.Maps
 
 /-!
@@ -59,6 +61,9 @@ type, `J_b` and `G` become isomorphic over `Breve E` if and only if `b` is basic
   `Breve E` of `J_b` with the centralizer of `ν_b`, described on points by
   `mapDomain_mkQuotient_comp_frobeniusCentralizerBaseChangeIso_inv` and, in the other direction, by
   `mapValue_productMap_frobeniusCentralizerPointsMulEquiv_mapDomain_hom` in the same namespace.
+* `TauCeti.MaxUnramifiedCompletion.exists_baseChange_sigmaCentralizer_iso_mkQuotient_comp_inv_eq`:
+  the same for `sigmaCentralizer b`, compatibly with the closed embeddings of both groups into
+  `G_{Breve E}`.
 * `TauCeti.MaxUnramifiedCompletion.nonempty_baseChange_frobeniusCentralizer_iso_iff_isBasic`: `J_b`
   and `G` are isomorphic over `Breve E` if and only if the class of `b` is basic.
 
@@ -483,6 +488,63 @@ theorem mapValue_productMap_frobeniusCentralizerPointsMulEquiv_mapDomain_hom {A 
   unfold frobeniusCentralizerBaseChangeIso
   exact (CommHopfAlgCat.coe_sigmaCentralizerBaseChangePointsMulEquiv ..).symm.trans
     (CommHopfAlgCat.coe_sigmaCentralizerBaseChangePointsMulEquiv_mapDomain_hom (T := Breve E) ..)
+
+omit [ValuativeRel unr[E, r]] [TopologicalSpace unr[E, r]] [IsNonarchimedeanLocalField unr[E, r]]
+  [ValuativeExtension E unr[E, r]] in
+include hπ hϖ in
+/-- **Over `Breve E`, the `σ`-centralizer of a decent point is the centralizer of the Newton
+morphism, as a closed subgroup of `G_{Breve E}`.** Let `ϖ` be a uniformizer of `E`, and let
+`b ∈ G(Breve E)` be decent for `ϖ`. There is an isomorphism `e` from the base change to `Breve E` of
+the `σ`-centralizer of `b` to the centralizer of `ν_b` that is compatible with the closed embeddings
+of both groups into `G_{Breve E}`. The embedding of the `σ`-centralizer is
+`TauCeti.CommHopfAlgCat.toBaseChangeTwistedCentralizer`. The compatibility determines `e`, because
+the coordinate map of the other embedding is surjective. -/
+theorem exists_baseChange_sigmaCentralizer_iso_mkQuotient_comp_inv_eq
+    {b : WithConv (H →ₐ[E] Breve E)}
+    (h : IsDecentPoint (frobenius E) (Units.map (algebraMap E (Breve E) : E →* Breve E) ϖ) b r l) :
+    ∃ e : CommHopfAlgCat.baseChange (K := Breve E) (sigmaCentralizer b) ≅ newtonHomCentralizer b,
+      _root_.CommHopfAlgCat.mkQuotient (.of (Breve E) (Breve E ⊗[E] H)) _ ≫ e.inv =
+        CommHopfAlgCat.toBaseChangeTwistedCentralizer
+          (σ := (frobenius E : Breve E →ₐ[E] Breve E)) (fun _ ↦ frobenius_eq_self_iff.1) b := by
+  have hv : valuation E ϖ ≠ 1 := hϖ ▸ hπ.isUniformizer_valuation.val_lt_one.ne
+  have : NeZero r := ⟨h.pos.ne'⟩
+  let := finiteIntermediateFieldValuativeRel E (AlgebraicClosure E) unr[E, r]
+  let := finiteIntermediateFieldTopology E (AlgebraicClosure E) unr[E, r]
+  have := finiteIntermediateField_isNonarchimedeanLocalField E (AlgebraicClosure E) unr[E, r]
+  have := finiteIntermediateField_valuativeExtension E (AlgebraicClosure E) unr[E, r]
+  obtain ⟨b₀, -, rfl, -⟩ := exists_isDecentPoint_mapValue_eq h hv
+  let i := sigmaCentralizerIsoFrobeniusCentralizer h hv
+  let e := (CommHopfAlgCat.baseChangeFunctor (K := Breve E)).mapIso i ≪≫
+    frobeniusCentralizerBaseChangeIso hπ hϖ h
+  have he : _root_.CommHopfAlgCat.mkQuotient (.of (Breve E) (Breve E ⊗[E] H)) _ ≫ e.inv =
+      (_root_.CommHopfAlgCat.mkQuotient (.of (Breve E) (Breve E ⊗[E] H)) _ ≫
+        (frobeniusCentralizerBaseChangeIso hπ hϖ h).inv) ≫
+          CommHopfAlgCat.baseChangeMap (K := Breve E) i.inv := by
+    rw [Iso.trans_inv, Functor.mapIso_inv, CommHopfAlgCat.baseChangeFunctor_map, Category.assoc]
+  -- On points, the left side is the embedding of the `σ`-centralizer into `G_{Breve E}`.
+  have key {A : Type u} [CommRing A] [Algebra E A] [Algebra (Breve E) A]
+      [IsScalarTower E (Breve E) A] (y : WithConv (CommHopfAlgCat.baseChange (K := Breve E)
+        (sigmaCentralizer (AlgHom.mapValue (unramifiedExtensionEmbedding E r) b₀)) →ₐ[Breve E] A)) :
+      BialgHom.mapDomain
+          (_root_.CommHopfAlgCat.mkQuotient (.of (Breve E) (Breve E ⊗[E] H)) _ ≫ e.inv).hom y =
+        AlgHom.baseChangePointsMulEquiv (k := E) (K := Breve E)
+          (AlgHom.mapValue (Algebra.TensorProduct.productMap (.id E A)
+              (IsScalarTower.toAlgHom E (Breve E) A))
+            (sigmaCentralizerPointsMulEquiv _ A
+              ((AlgHom.baseChangePointsMulEquiv (k := E)).symm y))) := by
+    rw [he, _root_.CommHopfAlgCat.hom_comp, BialgHom.mapDomain_comp, MonoidHom.comp_apply,
+      mapDomain_mkQuotient_comp_frobeniusCentralizerBaseChangeIso_inv,
+      CommHopfAlgCat.hom_baseChangeMap, BialgHom.baseChangePointsMulEquiv_symm_mapDomain,
+      BialgHom.mapDomain_apply,
+      frobeniusCentralizerPointsMulEquiv_comp_sigmaCentralizerIsoFrobeniusCentralizer_inv]
+  refine ⟨e, _root_.CommHopfAlgCat.hom_ext <| BialgHom.ext fun x ↦ ?_⟩
+  -- Evaluate at the universal point of the `σ`-centralizer over `Breve E`.
+  have huniv := key (toConv (.id (Breve E) _))
+  rw [sigmaCentralizerPointsMulEquiv_def] at huniv
+  replace huniv :=
+    huniv.trans (CommHopfAlgCat.mapDomain_toBaseChangeTwistedCentralizer _ _ _).symm
+  exact (BialgHom.mapDomain_apply_apply ..).symm.trans <|
+    congr(($huniv).ofConv x).trans (BialgHom.mapDomain_apply_apply ..)
 
 include hπ hϖ h in
 /-- **`J_b` is a form of `G` exactly when `b` is basic.** Let `G` be of finite type, let `ϖ` be a

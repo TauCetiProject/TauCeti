@@ -52,9 +52,9 @@ type.
   of `S` in a closed subgroup `N` are the elements of `N(R)` that centralize `S`.
 * `TauCeti.HopfIdeal.mem_lieSubalgebra_pointCentralizer_iff`: its Lie algebra is the space of the
   vectors fixed by the adjoint action of `S`.
-* `TauCeti.HopfIdeal.pointCentralizer_image_mapDomain`: over a field `k`, the centralizer of `L → G`
-  is the centralizer of the image of any subset of `L(k)` that separates the functions on `L`.
-* `TauCeti.HopfIdeal.pointCentralizer_range_mapDomain`: over an algebraically closed field `k`, the
+* `BialgHom.pointCentralizer_image_mapDomain`: over a field `k`, the centralizer of `L → G` is the
+  centralizer of the image of any subset of `L(k)` that separates the functions on `L`.
+* `BialgHom.pointCentralizer_range_mapDomain`: over an algebraically closed field `k`, the
   centralizer of `L → G` is the centralizer of the image of `L(k)`, for `L` reduced of finite type.
 
 ## References
@@ -148,7 +148,11 @@ theorem mem_lieSubalgebra_pointCentralizer_iff (S : Set (WithConv (H →ₐ[R] R
   simp only [Subtype.forall, derivationComp_pointConjugationBialgEquiv,
     Derivation.adjointRepresentation_apply, Derivation.mapValue_ofId_eq_pointInCounitAlgebra]
 
-section Separating
+end TauCeti.HopfIdeal
+
+namespace BialgHom
+
+open TauCeti TauCeti.HopfIdeal
 
 variable {k H C : Type*} [Field k] [CommRing H] [_root_.HopfAlgebra k H] [CommRing C]
   [Bialgebra k C]
@@ -204,6 +208,4 @@ theorem pointCentralizer_range_mapDomain [IsAlgClosed k] [Algebra.FiniteType k C
     eq_of_forall_algHom_apply_eq (k := k) (K := k) fun t ↦
       (hc (toConv t) (Set.mem_univ _)).trans (map_zero t).symm
 
-end Separating
-
-end TauCeti.HopfIdeal
+end BialgHom

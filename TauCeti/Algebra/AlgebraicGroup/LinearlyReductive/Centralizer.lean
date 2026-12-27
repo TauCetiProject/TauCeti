@@ -45,7 +45,8 @@ the reductive group `N°` with central Lie algebra, and it is trivial.
 
 The formation of centralizers commutes with extension of the base field, and linear reductivity can
 be tested after such an extension. So over any field of characteristic zero the scheme-theoretic
-centralizer of a homomorphism `L → G` between linearly reductive groups is linearly reductive.
+centralizer of a homomorphism `L → G` between linearly reductive groups, with `G` of finite type, is
+linearly reductive.
 
 ## Main results
 
@@ -54,8 +55,8 @@ centralizer of a homomorphism `L → G` between linearly reductive groups is lin
 * `TauCeti.HopfIdeal.linearlyReductive_quotient_sup_pointCentralizer_of_linearlyReductive`: the case
   where `Γ` consists of the rational points of a linearly reductive closed subgroup.
 * `TauCeti.linearlyReductiveCommHopfAlgProperty.quotient_centralizerHopfIdeal`: over any field of
-  characteristic zero, the centralizer of a homomorphism `L → G` of linearly reductive groups is
-  linearly reductive. Here `L` need not be of finite type.
+  characteristic zero, the centralizer of a homomorphism `L → G` of linearly reductive groups with
+  `G` of finite type is linearly reductive. Here `L` need not be of finite type.
 
 ## References
 
@@ -203,7 +204,7 @@ private theorem quotient_centralizerHopfIdeal_of_isAlgClosed [IsAlgClosed k]
     HopfIdeal.isNormal_bot hbot (K := HopfIdeal.ker f.hom)
       (.of_injective (CommHopfAlgCat.imageι f) hι hC)
   rwa [bot_sup_eq, ← _root_.CommHopfAlgCat.range_mapDomain_mkQuotient,
-    HopfIdeal.pointCentralizer_range_mapDomain, ← hcen] at h
+    BialgHom.pointCentralizer_range_mapDomain, ← hcen] at h
 
 /-- **The centralizer of a homomorphism of linearly reductive groups is linearly reductive.** Over a
 field of characteristic zero, let `G` be a linearly reductive affine group of finite type and

@@ -10,7 +10,6 @@ public import TauCeti.NumberTheory.LocalField.Unramified.SigmaCentralizer
 import TauCeti.Algebra.AlgebraicGroup.Connected.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.Reductive.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.SlopeProtorus.Centralizer
-import TauCeti.NumberTheory.LocalField.FiniteExtension.IntermediateField
 
 /-!
 # The algebraic `σ`-centralizer is reductive
@@ -23,7 +22,9 @@ be decent for a uniformizer of `E`. The functor
 
 is represented by an affine group over `E`, the `σ`-centralizer
 `TauCeti.MaxUnramifiedCompletion.sigmaCentralizer`. Over `Breve E` it becomes isomorphic to the
-centralizer `M_b` of the Newton morphism `ν_b`. So `J_b` is reductive if and only if `M_b` is.
+centralizer `M_b` of the Newton morphism `ν_b`
+(`TauCeti.MaxUnramifiedCompletion.exists_baseChange_sigmaCentralizer_iso_mkQuotient_comp_inv_eq`).
+So `J_b` is reductive if and only if `M_b` is.
 
 If `E` has characteristic zero and `G` is reductive, then `M_b` is reductive
 (`TauCeti.MaxUnramifiedCompletion.reductive_newtonHomCentralizer`). Hence `J_b` is a reductive group
@@ -32,8 +33,6 @@ reductive if and only if `G` is.
 
 ## Main results
 
-* `TauCeti.MaxUnramifiedCompletion.nonempty_baseChange_sigmaCentralizer_iso`: over `Breve E`, the
-  groups `J_b` and `M_b` are isomorphic.
 * `TauCeti.MaxUnramifiedCompletion.geometricallyConnected_sigmaCentralizer`: `J_b` is geometrically
   connected if `G` is smooth and geometrically connected.
 * `TauCeti.MaxUnramifiedCompletion.reductive_sigmaCentralizer_iff`: `J_b` is reductive if and only
@@ -60,9 +59,6 @@ namespace TauCeti.MaxUnramifiedCompletion
 
 universe u
 
-/-- The unramified extension `E_r` of `E` of degree `r`. -/
-local notation "unr[" E ", " r "]" => unramifiedExtension E (AlgebraicClosure E) r
-
 variable {E H : Type u} [Field E] [ValuativeRel E] [TopologicalSpace E]
   [IsNonarchimedeanLocalField E] [CommRing H] [HopfAlgebra E H] [Algebra.FiniteType E H]
 
@@ -73,32 +69,13 @@ variable {r : ℕ} {ϖ : Eˣ} {l : Breve E ⊗[E] H →ₐc[Breve E] LaurentPoly
 include hπ hϖ h
 
 omit [Algebra.FiniteType E H] in
-/-- **Over `Breve E`, the group `J_b` is the centralizer of the Newton morphism.** Let `ϖ` be a
-uniformizer of `E`, and let `b ∈ G(Breve E)` be decent for `ϖ`. The base change to `Breve E` of the
-`σ`-centralizer of `b` is isomorphic to the centralizer in `G_{Breve E}` of the Newton morphism
-`ν_b`. For the image `b` of a point `b₀` over a finite unramified extension, the isomorphism is
-`frobeniusCentralizerBaseChangeIso`, composed with `sigmaCentralizerIsoFrobeniusCentralizer`. -/
-theorem nonempty_baseChange_sigmaCentralizer_iso :
-    Nonempty (CommHopfAlgCat.baseChange (K := Breve E) (sigmaCentralizer b) ≅
-      newtonHomCentralizer b) := by
-  have hv : valuation E ϖ ≠ 1 := hϖ ▸ hπ.isUniformizer_valuation.val_lt_one.ne
-  have : NeZero r := ⟨h.pos.ne'⟩
-  let := finiteIntermediateFieldValuativeRel E (AlgebraicClosure E) unr[E, r]
-  let := finiteIntermediateFieldTopology E (AlgebraicClosure E) unr[E, r]
-  have := finiteIntermediateField_isNonarchimedeanLocalField E (AlgebraicClosure E) unr[E, r]
-  have := finiteIntermediateField_valuativeExtension E (AlgebraicClosure E) unr[E, r]
-  obtain ⟨b₀, -, rfl, -⟩ := exists_isDecentPoint_mapValue_eq h hv
-  exact ⟨(CommHopfAlgCat.baseChangeFunctor (K := Breve E)).mapIso
-    (sigmaCentralizerIsoFrobeniusCentralizer h hv) ≪≫ frobeniusCentralizerBaseChangeIso hπ hϖ h⟩
-
-omit [Algebra.FiniteType E H] in
 /-- **`J_b` is connected if `G` is.** Let `G` be smooth and geometrically connected, let `ϖ` be a
 uniformizer of `E`, and let `b ∈ G(Breve E)` be decent for `ϖ`. Then the `σ`-centralizer of `b` is
 geometrically connected. -/
 theorem geometricallyConnected_sigmaCentralizer [Algebra.Smooth E H]
     (hG : geometricallyConnectedCommHopfAlgProperty E (.of E H)) :
     geometricallyConnectedCommHopfAlgProperty E (sigmaCentralizer b) := by
-  obtain ⟨e⟩ := nonempty_baseChange_sigmaCentralizer_iso hπ hϖ h
+  obtain ⟨e, -⟩ := exists_baseChange_sigmaCentralizer_iso_mkQuotient_comp_inv_eq hπ hϖ h
   refine .of_baseChange E (Breve E) _ ?_
   refine (geometricallyConnectedCommHopfAlgProperty (Breve E)).prop_of_iso e.symm ?_
   have : Algebra.Smooth (Breve E) (FiniteTypeCommHopfAlgCat.of (Breve E) (Breve E ⊗[E] H)) :=
@@ -113,7 +90,7 @@ over `E` if and only if the centralizer of the Newton morphism `ν_b` is a reduc
 theorem reductive_sigmaCentralizer_iff :
     reductiveCommHopfAlgProperty E (.of E (sigmaCentralizer b)) ↔
       reductiveCommHopfAlgProperty (Breve E) (.of (Breve E) (newtonHomCentralizer b)) := by
-  obtain ⟨e⟩ := nonempty_baseChange_sigmaCentralizer_iso hπ hϖ h
+  obtain ⟨e, -⟩ := exists_baseChange_sigmaCentralizer_iso_mkQuotient_comp_inv_eq hπ hϖ h
   rw [← reductiveCommHopfAlgProperty.baseChange_iff (K := Breve E)]
   exact (reductiveCommHopfAlgProperty (Breve E)).prop_iff_of_iso (InducedCategory.isoMk e)
 

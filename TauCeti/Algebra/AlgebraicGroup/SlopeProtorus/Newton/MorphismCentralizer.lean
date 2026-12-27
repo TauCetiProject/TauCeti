@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Centralizer.Basic
-public import TauCeti.Algebra.AlgebraicGroup.SlopeProtorus.Newton.BasicClass
+public import TauCeti.Algebra.AlgebraicGroup.SlopeProtorus.Newton.Existence
 
 /-!
 # The centralizer of the Newton morphism
@@ -14,16 +14,12 @@ public import TauCeti.Algebra.AlgebraicGroup.SlopeProtorus.Newton.BasicClass
 Let `E` be a nonarchimedean local field, `Breve E` the completion of its maximal unramified
 extension, and `G` an affine group over `E`. This file defines the centralizer `M_b` in
 `G_{Breve E}` of the Newton morphism `ν_b` of a point `b ∈ G(Breve E)`. The class of `b` is basic if
-and only if `M_b` is all of `G_{Breve E}`.
+and only if `M_b` is all of `G_{Breve E}`
+(`TauCeti.MaxUnramifiedCompletion.KottwitzSet.isBasic_mk_iff_centralizerHopfIdeal_eq_bot`).
 
 ## Main definitions
 
 * `TauCeti.MaxUnramifiedCompletion.newtonHomCentralizer`: the group `M_b`.
-
-## Main results
-
-* `TauCeti.MaxUnramifiedCompletion.KottwitzSet.isBasic_mk_iff_centralizerHopfIdeal_eq_bot`: the
-  class of `b` is basic if and only if the ideal of `M_b` is zero.
 
 ## References
 
@@ -48,14 +44,5 @@ noncomputable abbrev newtonHomCentralizer (b : WithConv (H →ₐ[E] Breve E)) :
     _root_.CommHopfAlgCat.{max u v} (Breve E) :=
   _root_.CommHopfAlgCat.quotient (.of (Breve E) (Breve E ⊗[E] H))
     (BialgHom.centralizerHopfIdeal (R := Breve E) (H := Breve E ⊗[E] H) (newtonHom b))
-
-/-- The class of `b` is basic if and only if the centralizer of the Newton morphism `ν_b` is all of
-`G_{Breve E}`, that is, its ideal is zero. -/
-theorem KottwitzSet.isBasic_mk_iff_centralizerHopfIdeal_eq_bot {b : WithConv (H →ₐ[E] Breve E)} :
-    IsBasic (.mk _ b : KottwitzSet E H) ↔
-      BialgHom.centralizerHopfIdeal (R := Breve E) (H := Breve E ⊗[E] H) (newtonHom b) = ⊥ :=
-  isBasic_mk_iff.trans
-    (BialgHom.centralizerHopfIdeal_eq_bot_iff_isCentralPoint (R := Breve E)
-      (H := Breve E ⊗[E] H) _).symm
 
 end TauCeti.MaxUnramifiedCompletion
