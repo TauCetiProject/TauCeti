@@ -24,8 +24,8 @@ file records what that action depends on and how it transforms.
   `Module (R⟦X⟧ ⧸ (X ^ (m + 1)))`. The jet must be taken modulo `X ^ (m + 1)`, not `X ^ m`,
   because the window keeps the degree-`0` coefficient.
 * **Rescaling.** For a unit `u`, `X ↦ u X` preserves every lattice and induces
-  `latticeQuotientRescale V u`, imported from `Module.Rescale`, multiplies the coefficient in
-  degree `k` by `uᵏ`. It is semilinear for the jet action along `PowerSeries.rescale u`, and
+  `latticeQuotientRescale V u`, imported from `Module.Rescale`. This equivalence multiplies
+  the coefficient in degree `k` by `uᵏ`. It is semilinear along `PowerSeries.rescale u`, and
   multiplicative in `u`.
 * **Expansion.** `X ↦ Xᵈ` sends the window `[a, b)` to `[d a, b')` whenever `b' ≤ d b`, inducing
   `latticeQuotientExpand`. It is semilinear along `PowerSeries.expand d`.
