@@ -73,8 +73,6 @@ the closure of `H`.
 
 * `FixedPoints.mem_subfield` and `FixedPoints.coe_subfield`: the elements of the fixed subfield of
   an action
-* `FixedPoints.perfectField_subfield`: the fixed subfield of an action on a perfect field is
-  perfect
 * `Subgroup.fixedField_inf` and `Subgroup.fixedField_sup`
 * `Subgroup.fixedField_iInf` and `Subgroup.fixedField_iSup`
 * `Subgroup.fixedField_sup_eq_top_iff`
@@ -165,21 +163,6 @@ theorem mem_subfield {x : F} : x ∈ FixedPoints.subfield G F ↔ ∀ g : G, g �
 @[simp, norm_cast]
 theorem coe_subfield : (FixedPoints.subfield G F : Set F) = MulAction.fixedPoints G F :=
   (rfl)
-
-/-- The fixed subfield of an action by ring endomorphisms on a perfect field is perfect. -/
-instance perfectField_subfield [PerfectField F] : PerfectField (FixedPoints.subfield G F) := by
-  obtain ⟨p, _⟩ := ExpChar.exists (FixedPoints.subfield G F)
-  have : ExpChar F p :=
-    expChar_of_injective_algebraMap (algebraMap (FixedPoints.subfield G F) F).injective p
-  have : PerfectRing F p := PerfectField.toPerfectRing p
-  -- The `p`-th root of a fixed element is fixed, as Frobenius is injective.
-  have : PerfectRing (FixedPoints.subfield G F) p := PerfectRing.ofSurjective _ p fun x ↦ by
-    obtain ⟨y, hy⟩ := surjective_frobenius F p x
-    have hfix : y ∈ FixedPoints.subfield G F := mem_subfield.2 fun g ↦ frobenius_inj F p <| by
-      rw [frobenius_def, frobenius_def, ← smul_pow', ← frobenius_def, hy]
-      exact mem_subfield.1 x.property g
-    exact ⟨⟨y, hfix⟩, Subtype.ext hy⟩
-  exact PerfectRing.toPerfectField _ p
 
 end FixedPoints
 

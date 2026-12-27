@@ -11,6 +11,7 @@ public import Mathlib.Topology.Algebra.ContinuousMonoidHom
 
 import Mathlib.FieldTheory.Galois.Profinite
 import Mathlib.Topology.Algebra.OpenSubgroup
+import TauCeti.FieldTheory.Galois.FiniteOrbit
 import TauCeti.FieldTheory.Galois.IsGaloisGroup
 import TauCeti.GroupTheory.GroupAction.Effective
 import TauCeti.Topology.Algebra.GroupAction.Discrete
@@ -20,11 +21,10 @@ import TauCeti.Topology.Algebra.GroupAction.Discrete
 
 This file axiomatizes an abstract profinite group `Γ` acting on a Galois field extension `Ω / K`
 as its Galois group with open point stabilizers (`TauCeti.IsProfiniteGaloisGroup Γ K Ω`), unifying
-`Gal(Ω/K)` (`IsProfiniteGaloisGroup.of_isGalois`), faithful actions
-with open stabilizers on a field over its fixed field
-(`IsProfiniteGaloisGroup.of_isOpen_stabilizer`) and its closed subgroups `H` acting over their
-  fixed
-fields `FixedPoints.intermediateField H` (`IsProfiniteGaloisGroup.of_isClosed`).
+`Gal(Ω/K)` (`IsProfiniteGaloisGroup.of_isGalois`), profinite groups acting faithfully with open
+stabilizers on a field, over its fixed subfield (`IsProfiniteGaloisGroup.of_isOpen_stabilizer`), and
+the closed subgroups `H` of `Γ` acting over their fixed fields `FixedPoints.intermediateField H`
+(`IsProfiniteGaloisGroup.of_isClosed`).
 
 Every orbit map `g ↦ g • x` of a group with separately continuous multiplication and open
 stabilizer is locally constant. A map between such groups compatible with an injective map of
@@ -51,6 +51,8 @@ subgroup of the larger base field `L`, with index `[L : K]`, and it is an open e
   extension `Ω / K` as its Galois group with open stabilizers.
 * `TauCeti.IsProfiniteGaloisGroup.of_isGalois`: `Gal(Ω/K)` with its Krull topology satisfies
   `IsProfiniteGaloisGroup`.
+* `TauCeti.IsProfiniteGaloisGroup.of_isOpen_stabilizer`: a profinite group acting faithfully with
+  open stabilizers on a field satisfies `IsProfiniteGaloisGroup` over the fixed subfield.
 * `TauCeti.IsProfiniteGaloisGroup.of_isClosed`: a closed subgroup `H` of `Γ` satisfies
   `IsProfiniteGaloisGroup` over its fixed field `FixedPoints.intermediateField H`.
 * `TauCeti.IsProfiniteGaloisGroup.continuous_toAlgAut`,
@@ -131,45 +133,11 @@ theorem of_isOpen_stabilizer (Γ Ω : Type*) [Group Γ] [TopologicalSpace Γ] [I
   have : IsGaloisGroup Γ (FixedPoints.subfield Γ Ω) Ω :=
     { faithful := inferInstance
       commutes := inferInstance
-      isInvariant := ⟨fun x hx ↦ ⟨⟨x, hx⟩, rfl⟩⟩ }
-  -- Every element is a root of the separable split polynomial of its finite orbit.
-  have key (x : Ω) : IsSeparable (FixedPoints.subfield Γ Ω) x ∧
-      ((minpoly (FixedPoints.subfield Γ Ω) x).map
-        (algebraMap (FixedPoints.subfield Γ Ω) Ω)).Splits := by
+      isInvariant := inferInstance }
+  -- The orbits are finite, because the stabilizers are open in a compact group.
+  have : IsGalois (FixedPoints.subfield Γ Ω) Ω := FixedPoints.isGalois_subfield fun x ↦ by
     have : Finite (Γ ⧸ stabilizer Γ x) := Subgroup.quotient_finite_of_isOpen _ (h x)
-    have hfin : (orbit Γ x).Finite :=
-      Set.finite_coe_iff.mp (Finite.of_equiv _ (orbitEquivQuotientStabilizer Γ x).symm)
-    set p : Polynomial Ω := ∏ y ∈ hfin.toFinset, (Polynomial.X - Polynomial.C y) with hp
-    have hinv (g : Γ) : p.map (toRingHom Γ Ω g) = p := by
-      simp only [hp, Polynomial.map_prod, Polynomial.map_sub, Polynomial.map_X, Polynomial.map_C]
-      refine Finset.prod_nbij' (g • ·) (g⁻¹ • ·) (fun y hy ↦ ?_) (fun y hy ↦ ?_)
-        (fun y _ ↦ inv_smul_smul g y) (fun y _ ↦ smul_inv_smul g y) fun y _ ↦ rfl
-      all_goals
-        rw [Set.Finite.mem_toFinset] at hy ⊢
-        exact mem_orbit_of_mem_orbit _ hy
-    have hlift : p ∈ Polynomial.lifts (algebraMap (FixedPoints.subfield Γ Ω) Ω) := by
-      refine (Polynomial.lifts_iff_coeff_lifts p).2 fun n ↦ ⟨⟨p.coeff n, fun g ↦ ?_⟩, rfl⟩
-      have := congrArg (fun q : Polynomial Ω ↦ q.coeff n) (hinv g)
-      simpa only [Polynomial.coeff_map, toRingHom_apply] using this
-    obtain ⟨q, hq⟩ := (Polynomial.mem_lifts p).1 hlift
-    have hsep : q.Separable := by
-      rw [← Polynomial.separable_map (algebraMap (FixedPoints.subfield Γ Ω) Ω), hq, hp,
-        Polynomial.separable_prod_X_sub_C_iff']
-      exact fun _ _ _ _ e ↦ e
-    have hroot : Polynomial.aeval x q = 0 := by
-      rw [← Polynomial.eval_map_algebraMap, hq, hp, Polynomial.eval_prod]
-      exact Finset.prod_eq_zero (hfin.mem_toFinset.2 (mem_orbit_self x)) (by simp)
-    have hdvd := minpoly.dvd (FixedPoints.subfield Γ Ω) x hroot
-    refine ⟨hsep.of_dvd hdvd, Polynomial.Splits.of_dvd ?_ ?_ (Polynomial.map_dvd _ hdvd)⟩
-    · rw [hq]
-      exact Polynomial.Splits.prod fun y _ ↦ Polynomial.Splits.X_sub_C y
-    · exact
-      (Polynomial.map_ne_zero_iff (algebraMap (FixedPoints.subfield Γ Ω) Ω).injective).2
-        hsep.ne_zero
-  have : Algebra.IsSeparable (FixedPoints.subfield Γ Ω) Ω := ⟨fun x ↦ (key x).1⟩
-  have : Normal (FixedPoints.subfield Γ Ω) Ω :=
-    normal_iff.2 fun x ↦ ⟨(key x).1.isIntegral, (key x).2⟩
-  have : IsGalois (FixedPoints.subfield Γ Ω) Ω := ⟨⟩
+    exact Set.finite_coe_iff.mp (Finite.of_equiv _ (orbitEquivQuotientStabilizer Γ x).symm)
   exact { isOpen_stabilizer := h }
 
 section Basic

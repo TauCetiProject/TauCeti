@@ -10,6 +10,7 @@ public import Mathlib.FieldTheory.Relrank
 public import TauCeti.FieldTheory.Galois.FixedField
 
 import TauCeti.FieldTheory.Galois.Basic
+import TauCeti.FieldTheory.Galois.FiniteOrbit
 import TauCeti.FieldTheory.Normal.Embeddings
 
 /-!
@@ -22,7 +23,8 @@ separable, its roots are the orbit, and its degree is the index of the stabilize
 In particular, whenever `M` is algebraic over `M^U`, the extension `M / M^U` is Galois
 (`IntermediateField.isGalois_fixedField_of_isAlgebraic`). This is Artin's description of the
 minimal polynomial over the fixed field of a finite group, with finiteness of the group replaced by
-finiteness of a single orbit.
+finiteness of a single orbit. These statements are the case of the fixed field in
+`TauCeti.FieldTheory.Galois.FiniteOrbit`, which treats every group acting on a field.
 
 For subgroups `V ≤ U` with `[U : V]` finite, every element of `M^V` has stabilizer containing
 `V`, so its degree over `M^U` divides `[U : V]`. By the primitive element theorem `M^V / M^U` is
@@ -37,6 +39,8 @@ of moduli are shown to be finite over `ℚ`: the stabilizer of an object in a fi
 
 ## Main results
 
+* `IntermediateField.smulCommClass_fixedField` and `IntermediateField.isInvariant_fixedField`: `U`
+  acts linearly over `M^U`, and `M^U` is its field of invariants.
 * `IntermediateField.isIntegral_fixedField_iff_finite_orbit`: `x` is integral over `M^U` exactly
   when its `U`-orbit is finite.
 * `IntermediateField.map_minpoly_fixedField_eq_prod_orbit`: the minimal polynomial of `x` over
@@ -68,10 +72,6 @@ of moduli are shown to be finite over `ℚ`: the stabilizer of an object in a fi
   proof bounds degrees by orbit polynomials and concludes with a primitive element.
 * B. Köck, *Belyi's theorem revisited*, Beiträge zur Algebra und Geometrie 45 (2004), (1.6) Lemma,
   for subgroups of finite index in `Aut(ℂ)`.
-* The minimal-polynomial argument follows the shape of
-  `TauCeti.FiniteField.map_minpoly_eq_prod_orbit` in
-  `TauCeti/FieldTheory/Finite/Minpoly/Orbit.lean`, which treats the Frobenius orbit over a finite
-  base field.
 -/
 
 public section
@@ -84,66 +84,31 @@ variable {K M : Type*} [Field K] [Field M] [Algebra K M]
 
 section Orbit
 
-variable (U : Subgroup (M ≃ₐ[K] M))
+variable {U : Subgroup (M ≃ₐ[K] M)} {x : M}
 
--- Every element of `U` fixes the fixed field of `U`.
-private theorem mem_fixingSubgroup_fixedField (u : U) :
-    (u : M ≃ₐ[K] M) ∈ (fixedField U).fixingSubgroup :=
-  (le_fixedField_iff_le_fixingSubgroup _ _).mp le_rfl u.property
+/-- The action of `U` is linear over the fixed field of `U`. -/
+instance smulCommClass_fixedField (U : Subgroup (M ≃ₐ[K] M)) :
+    SMulCommClass U (fixedField U) M where
+  smul_comm u a y := by
+    rw [Algebra.smul_def, Algebra.smul_def, smul_mul']
+    exact congrArg (· * u • y) (a.property u)
 
--- The elements of `U` permute the roots of a polynomial with coefficients in `fixedField U`.
-private theorem aeval_smul_eq_zero {p : (fixedField U)[X]} {x : M} (hp : aeval x p = 0) (u : U) :
-    aeval (u • x) p = 0 := by
-  have h := aeval_algHom_apply
-    (fixingSubgroupEquiv (fixedField U) ⟨u, mem_fixingSubgroup_fixedField U u⟩).toAlgHom x p
-  simpa [hp, Subgroup.smul_def, AlgEquiv.smul_def] using h
-
-variable {U} {x : M}
-
-private theorem orbit_subset_rootSet_minpoly (hx : IsIntegral (fixedField U) x) :
-    orbit U x ⊆ (minpoly (fixedField U) x).rootSet M := by
-  rintro _ ⟨u, rfl⟩
-  exact mem_rootSet.mpr ⟨minpoly.ne_zero hx, aeval_smul_eq_zero U (minpoly.aeval _ x) u⟩
-
--- The product of `X - y` over a finite `U`-orbit is fixed by `U`, so it has a monic lift to
--- `fixedField U` of the same degree.
-private theorem exists_monic_map_eq_prod_orbit (hx : (orbit U x).Finite) :
-    ∃ q : (fixedField U)[X], q.map (algebraMap (fixedField U) M) = ∏ y ∈ hx.toFinset, (X - C y) ∧
-      q.Monic := by
-  classical
-  set s := hx.toFinset
-  have hs : ∀ y, y ∈ s ↔ y ∈ orbit U x := fun y ↦ Set.Finite.mem_toFinset hx
-  have hinv (u : U) : (∏ y ∈ s, (X - C y)).map (MulSemiringAction.toRingHom U M u) =
-      ∏ y ∈ s, (X - C y) := by
-    rw [Polynomial.map_prod]
-    simp_rw [Polynomial.map_sub, map_X, map_C, MulSemiringAction.toRingHom_apply]
-    refine Finset.prod_nbij' (u • ·) (u⁻¹ • ·) (fun y hy ↦ ?_) (fun y hy ↦ ?_)
-      (fun y _ ↦ inv_smul_smul u y) (fun y _ ↦ smul_inv_smul u y) fun y _ ↦ rfl
-    · exact (hs _).mpr (mem_orbit_of_mem_orbit (α := M) u ((hs y).mp hy))
-    · exact (hs _).mpr (mem_orbit_of_mem_orbit (α := M) u⁻¹ ((hs y).mp hy))
-  have hlifts : ∏ y ∈ s, (X - C y) ∈ lifts (algebraMap (fixedField U) M) := by
-    refine (lifts_iff_coeff_lifts _).mpr fun n ↦
-      ⟨⟨(∏ y ∈ s, (X - C y)).coeff n, (mem_fixedField_iff _ _).mpr fun u hu ↦ ?_⟩, rfl⟩
-    simpa [coeff_map] using congrArg (fun p : M[X] ↦ p.coeff n) (hinv ⟨u, hu⟩)
-  obtain ⟨q, hq, -, hmonic⟩ := lifts_and_natDegree_eq_and_monic hlifts
-    (monic_prod_of_monic _ _ fun y _ ↦ monic_X_sub_C y)
-  exact ⟨q, hq, hmonic⟩
+/-- The fixed field of `U` is the field of invariants of `U`. -/
+instance isInvariant_fixedField (U : Subgroup (M ≃ₐ[K] M)) :
+    Algebra.IsInvariant (fixedField U) M U where
+  isInvariant x hx := ⟨⟨x, hx⟩, rfl⟩
 
 /-- **An element with a finite orbit is integral over the fixed field**: it is a root of the
 product of `X - y` over its orbit, whose coefficients are fixed by `U`. -/
 theorem isIntegral_fixedField_of_finite_orbit (hx : (orbit U x).Finite) :
-    IsIntegral (fixedField U) x := by
-  classical
-  obtain ⟨q, hq, hmonic⟩ := exists_monic_map_eq_prod_orbit hx
-  refine ⟨q, hmonic, ?_⟩
-  rw [← eval_map, hq, eval_prod]
-  exact Finset.prod_eq_zero (hx.mem_toFinset.mpr (mem_orbit_self x)) (by simp)
+    IsIntegral (fixedField U) x :=
+  Algebra.IsInvariant.isIntegral_of_finite_orbit (G := U) _ hx
 
 /-- An element integral over the fixed field of `U` has a finite `U`-orbit, contained in the roots
 of its minimal polynomial. -/
 theorem finite_orbit_of_isIntegral_fixedField (hx : IsIntegral (fixedField U) x) :
     (orbit U x).Finite :=
-  ((minpoly (fixedField U) x).rootSet M).toFinite.subset (orbit_subset_rootSet_minpoly hx)
+  hx.finite_orbit U
 
 /-- **An element is integral over the fixed field of a group of automorphisms exactly when its
 orbit is finite.** -/
@@ -157,66 +122,27 @@ the product of `X - y` over that orbit. -/
 theorem map_minpoly_fixedField_eq_prod_orbit (hx : (orbit U x).Finite) :
     (minpoly (fixedField U) x).map (algebraMap (fixedField U) M) =
       ∏ y ∈ hx.toFinset, (X - C y) := by
-  classical
-  obtain ⟨q, hq, _⟩ := exists_monic_map_eq_prod_orbit hx
-  have hint := isIntegral_fixedField_of_finite_orbit hx
-  have hmonic : ((minpoly (fixedField U) x).map (algebraMap (fixedField U) M)).Monic :=
-    (minpoly.monic hint).map _
-  -- the minimal polynomial divides the lift of the orbit product
-  have hqx : aeval x q = 0 := by
-    rw [aeval_def, ← eval_map, hq, eval_prod]
-    exact Finset.prod_eq_zero (hx.mem_toFinset.mpr (mem_orbit_self x)) (by simp)
-  have h₁ : (minpoly (fixedField U) x).map (algebraMap (fixedField U) M) ∣
-      ∏ y ∈ hx.toFinset, (X - C y) :=
-    hq ▸ Polynomial.map_dvd _ (minpoly.dvd _ x hqx)
-  -- and each element of the orbit is a simple factor of the minimal polynomial
-  have h₂ : ∏ y ∈ hx.toFinset, (X - C y) ∣
-      (minpoly (fixedField U) x).map (algebraMap (fixedField U) M) := by
-    rw [Finset.prod_eq_multiset_prod, Multiset.prod_X_sub_C_dvd_iff_le_roots hmonic.ne_zero,
-      Finset.val_le_iff_val_subset]
-    intro y hy
-    rw [mem_roots hmonic.ne_zero, IsRoot.def, eval_map, ← aeval_def]
-    exact (mem_rootSet.mp (orbit_subset_rootSet_minpoly hint (hx.mem_toFinset.mp hy))).2
-  exact eq_of_monic_of_associated hmonic (monic_prod_of_monic _ _ fun y _ ↦ monic_X_sub_C y)
-    (associated_of_dvd_dvd h₁ h₂)
+  have h := Algebra.IsInvariant.map_minpoly_eq_prod_orbit (fixedField U) (G := U) (x := x) hx
+  exact h
 
 /-- **The orbit of an integral element is the root set of its minimal polynomial** over the fixed
 field. -/
 theorem orbit_eq_rootSet_minpoly_fixedField (hx : IsIntegral (fixedField U) x) :
-    orbit U x = (minpoly (fixedField U) x).rootSet M := by
-  classical
-  have hfin := finite_orbit_of_isIntegral_fixedField hx
-  refine (orbit_subset_rootSet_minpoly hx).antisymm fun y hy ↦ ?_
-  have h := (mem_rootSet.mp hy).2
-  rw [aeval_def, ← eval_map, map_minpoly_fixedField_eq_prod_orbit hfin, eval_prod,
-    Finset.prod_eq_zero_iff] at h
-  obtain ⟨z, hz, hyz⟩ := h
-  rw [eval_sub, eval_X, eval_C, sub_eq_zero] at hyz
-  exact hyz ▸ hfin.mem_toFinset.mp hz
+    orbit U x = (minpoly (fixedField U) x).rootSet M :=
+  Algebra.IsInvariant.orbit_eq_rootSet_minpoly _ U hx
 
 variable (U x) in
 /-- **The degree over the fixed field is the index of the stabilizer.** When the orbit is
 infinite both sides are `0`: the element is then not integral over the fixed field. -/
 theorem natDegree_minpoly_fixedField_eq_index_stabilizer :
-    (minpoly (fixedField U) x).natDegree = (stabilizer U x).index := by
-  classical
-  rw [index_stabilizer]
-  by_cases hx : (orbit U x).Finite
-  · rw [← natDegree_map (algebraMap (fixedField U) M), map_minpoly_fixedField_eq_prod_orbit hx,
-      natDegree_prod _ _ fun y _ ↦ X_sub_C_ne_zero y, Set.ncard_eq_toFinset_card _ hx]
-    simp
-  · rw [minpoly.eq_zero (mt finite_orbit_of_isIntegral_fixedField hx), natDegree_zero,
-      Set.Infinite.ncard hx]
+    (minpoly (fixedField U) x).natDegree = (stabilizer U x).index :=
+  Algebra.IsInvariant.natDegree_minpoly_eq_index_stabilizer _ U x
 
 /-- **Elements integral over a fixed field are separable over it**, whatever the
 characteristic: the minimal polynomial is a product of distinct linear factors. -/
 theorem isSeparable_fixedField_of_isIntegral (hx : IsIntegral (fixedField U) x) :
-    IsSeparable (fixedField U) x := by
-  classical
-  have hfin := finite_orbit_of_isIntegral_fixedField hx
-  rw [IsSeparable, ← separable_map (algebraMap (fixedField U) M),
-    map_minpoly_fixedField_eq_prod_orbit hfin]
-  exact separable_prod_X_sub_C_iff'.mpr fun _ _ _ _ h ↦ h
+    IsSeparable (fixedField U) x :=
+  Algebra.IsInvariant.isSeparable_of_isIntegral _ U hx
 
 variable (U) in
 /-- **Infinite Artin's theorem**: if `M` is algebraic over the fixed field `M^U` of a subgroup `U`
@@ -224,23 +150,19 @@ of `Aut_K(M)` (in particular whenever `M / K` is algebraic), then `M / M^U` is G
 element of `M` is integral over `M^U`, so its `U`-orbit is finite and its minimal polynomial over
 `M^U` splits as the separable product of `X - y` over that orbit. -/
 instance (priority := low) isGalois_fixedField_of_isAlgebraic
-    [Algebra.IsAlgebraic (fixedField U) M] : IsGalois (fixedField U) M where
-  to_normal :=
-    { isAlgebraic := Algebra.IsAlgebraic.isAlgebraic
-      splits' x := by
-        classical
-        have hfin := finite_orbit_of_isIntegral_fixedField
-          (U := U) (Algebra.IsIntegral.isIntegral x)
-        rw [map_minpoly_fixedField_eq_prod_orbit hfin]
-        exact Splits.prod fun y _ ↦ Splits.X_sub_C y }
-  to_isSeparable :=
-    ⟨fun x ↦ isSeparable_fixedField_of_isIntegral (Algebra.IsIntegral.isIntegral x)⟩
+    [Algebra.IsAlgebraic (fixedField U) M] : IsGalois (fixedField U) M :=
+  Algebra.IsInvariant.isGalois_of_isAlgebraic _ U
 
 end Orbit
 
 section FiniteIndex
 
 variable {U V : Subgroup (M ≃ₐ[K] M)}
+
+-- Every element of `U` fixes the fixed field of `U`.
+private theorem mem_fixingSubgroup_fixedField (U : Subgroup (M ≃ₐ[K] M)) (u : U) :
+    (u : M ≃ₐ[K] M) ∈ (fixedField U).fixingSubgroup :=
+  (le_fixedField_iff_le_fixingSubgroup _ _).mp le_rfl u.property
 
 -- The stabilizer in `U` of an element of `M^V` contains `V ∩ U`.
 private theorem subgroupOf_le_stabilizer {y : M} (hy : y ∈ fixedField V) :

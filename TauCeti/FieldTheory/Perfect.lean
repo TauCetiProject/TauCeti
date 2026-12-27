@@ -6,7 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.CharP.Algebra
+public import Mathlib.FieldTheory.Fixed
 public import Mathlib.FieldTheory.Perfect
+
+import TauCeti.RingTheory.Perfect.Action
 
 /-!
 # Perfect fraction fields, simple roots and imperfect fields
@@ -24,6 +27,8 @@ field containing a `p`-th root `θ` of `t`. This is how counterexamples that nee
 built.
 
 * `IsFractionRing.perfectRing`: the fraction field of a perfect ring is perfect.
+* `FixedPoints.perfectField_subfield`: the fixed subfield of an action on a perfect field is
+  perfect.
 * `Irreducible.nodup_aroots`: an irreducible polynomial over a perfect field has no repeated roots.
 * `TauCeti.prime_and_exists_forall_pow_ne_of_not_perfectField`: `p` is prime and some `t : k` is
   not a `p`-th power.
@@ -43,6 +48,17 @@ theorem IsFractionRing.perfectRing (R : Type*) {K : Type*} [CommRing R] [Field K
     refine ⟨algebraMap R K ((frobeniusEquiv R p).symm a) /
       algebraMap R K ((frobeniusEquiv R p).symm b), ?_⟩
     simp only [frobenius_def, div_pow, ← map_pow (algebraMap R K), frobeniusEquiv_symm_pow_p]
+
+/-- **The fixed subfield of an action by ring endomorphisms on a perfect field is perfect.** -/
+instance FixedPoints.perfectField_subfield {G F : Type*} [Monoid G] [Field F]
+    [MulSemiringAction G F] [PerfectField F] : PerfectField (FixedPoints.subfield G F) := by
+  obtain ⟨p, _⟩ := ExpChar.exists (FixedPoints.subfield G F)
+  have : ExpChar F p :=
+    expChar_of_injective_algebraMap (algebraMap (FixedPoints.subfield G F) F).injective p
+  have : PerfectRing F p := PerfectField.toPerfectRing p
+  have : PerfectRing (FixedPoints.subfield G F) p :=
+    inferInstanceAs (PerfectRing (FixedPoints.subring F G) p)
+  exact PerfectRing.toPerfectField _ p
 
 /-- An irreducible polynomial over a perfect field has no repeated roots in any domain over that
 field. -/
