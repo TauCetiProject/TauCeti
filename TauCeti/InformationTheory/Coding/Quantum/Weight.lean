@@ -34,8 +34,8 @@ the Hamming weights of `a` and `b`: on one qubit, `X(1) Z(1)` has weight `1`.
 * `TauCeti.exists_pauliOp_eq_smul_mul_of_pauliWeight_le_add`: a Pauli operator of weight at most
   `t₁ + t₂` is, up to a sign, the product of one of weight at most `t₁` and one of weight at most
   `t₂`.
-* `TauCeti.card_pauliWeight_le_eq_sum`: on `n` qubits there are `∑_{j ≤ t} (n choose j) 3^j` Pauli labels
-  `(a, b)` of weight at most `t`.
+* `TauCeti.card_pauliWeight_le_eq_sum`: on `n` qubits there are `∑_{j ≤ t} (n choose j) 3^j`
+  Pauli labels `(a, b)` of weight at most `t`.
 
 ## References
 
