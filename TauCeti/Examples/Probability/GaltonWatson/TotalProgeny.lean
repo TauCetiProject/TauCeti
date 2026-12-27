@@ -23,8 +23,8 @@ of a Galton–Watson process, and of the duality principle.
 * Binomial offspring: `k P(T = k)` is a binomial mass for `k ≥ 1`.
 * The offspring law `δ₁`: almost surely, the process never dies out and `T = ⊤`.
 * Geometric offspring and binary splitting: the total progeny with geometric offspring in terms of
-  binomial coefficients, and the equality of its probabilities at `j + 1` with those of binary
-  splitting at `2 j + 1`.
+  binomial coefficients, and, for `a < 1`, the equality of its probabilities at `j + 1` for success
+  probability `1 - a` with those of binary splitting with probability `a` at `2 j + 1`.
 
 ## References
 
@@ -139,7 +139,7 @@ example (h : IsGaltonWatson (dirac 1) Z μ) :
     μ.real {ω | totalProgeny (fun n ↦ Z n ω) = ⊤} = 1 := by
   rw [h.measureReal_totalProgeny_eq_top, extinctionProb_dirac_one, sub_zero]
 
-/-- With geometric offspring `ν {k} = (1 - r) r ^ k`, for `k ≥ 1`,
+/-- With geometric offspring `ν {k} = (1 - r) r ^ k`, `r < 1`, for `k ≥ 1`,
 `P(T = k) = (1 / k) C(2 k - 2, k - 1) (1 - r) ^ k r ^ (k - 1)`. -/
 example {r : I} (hr : r ≠ 1) (h : IsGaltonWatson (geometricMeasure (σ r)) Z μ) {k : ℕ}
     (hk : 1 ≤ k) :
@@ -154,9 +154,10 @@ example {r : I} (hr : r ≠ 1) (h : IsGaltonWatson (geometricMeasure (σ r)) Z �
   field_simp
   ring
 
-/-- The total progeny is `j + 1` with geometric offspring of success probability `1 - a` with the
-same probability as it is `2 j + 1` for binary splitting with probability `a`. Informally, a finite
-family tree with `2 j + 1` vertices, each with two children or none, has `j + 1` childless ones. -/
+/-- For `a < 1`, the total progeny is `j + 1` with geometric offspring of success probability
+`1 - a` with the same probability as it is `2 j + 1` for binary splitting with probability `a`.
+Informally, a finite family tree with `2 j + 1` vertices, each with two children or none, has
+`j + 1` childless ones. -/
 example {Ω' : Type*} [MeasurableSpace Ω'] {Z' : ℕ → Ω' → ℕ} {μ' : Measure Ω'} {a : I}
     (ha : a ≠ 1) (h : IsGaltonWatson (geometricMeasure (σ a)) Z μ)
     (h' : IsGaltonWatson (bernoulliMeasure 2 0 a) Z' μ') (j : ℕ) :

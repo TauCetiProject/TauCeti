@@ -24,12 +24,12 @@ the Fuss–Catalan numbers `Nat.fussCatalan d j`.
   children with probability `a` and none otherwise:
   `P(T = d j + 1) = fussCatalan d j a ^ j (1 - a) ^ ((d - 1) j + 1)`, and the other finite values
   have probability `0`. For **binary splitting**, `d = 2`, this is
-  `P(T = 2 j + 1) = Cⱼ a ^ j (1 - a) ^ (j + 1)`, and `T` is almost surely not even.
+  `P(T = 2 j + 1) = Cⱼ a ^ j (1 - a) ^ (j + 1)`, and `T` is almost surely odd or infinite.
 
-For `a = 1 - p`, geometric offspring gives `T = j + 1` the probability that binary splitting gives
-`T = 2 j + 1`. Informally, a finite family tree with `2 j + 1` vertices in which every individual
-has two children or none has `j + 1` childless individuals; this interpretation is not formalized
-here.
+For `p ≠ 0` and `a = 1 - p`, geometric offspring gives `T = j + 1` the probability that binary
+splitting gives `T = 2 j + 1`. Informally, a finite family tree with `2 j + 1` vertices in which
+every individual has two children or none has `j + 1` childless individuals; this interpretation is
+not formalized here.
 
 The splitting law is written as Mathlib's `bernoulliMeasure d 0 a`. The extinction probability of
 binary splitting is `MeasureTheory.Measure.extinctionProb_bernoulliMeasure_two_zero`, and its dual
@@ -44,8 +44,9 @@ is `MeasureTheory.Measure.IsGaltonWatson.cond_extinct_bernoulliMeasure_two_zero`
   have probability `0`, by
   `IsGaltonWatson.measure_totalProgeny_eq_zero_of_not_modEq_of_bernoulliMeasure`.
 * `MeasureTheory.Measure.IsGaltonWatson.measure_totalProgeny_eq_of_bernoulliMeasure_two_zero`:
-  the total progeny of binary splitting at the odd numbers. The even numbers have probability `0`,
-  by `IsGaltonWatson.measure_totalProgeny_eq_zero_of_even_of_bernoulliMeasure_two_zero`.
+  the total progeny of binary splitting at the odd numbers. The finite even numbers have
+  probability `0`, by
+  `IsGaltonWatson.measure_totalProgeny_eq_zero_of_even_of_bernoulliMeasure_two_zero`.
 
 ## References
 
