@@ -114,40 +114,38 @@ theorem induction_on {motive : GridDiagram n → GridDiagram n → Prop}
     (trans : ∀ {H H' H'' : GridDiagram n}, CommutationMovesTo H H' → CommutationMovesTo H' H'' →
       motive H H' → motive H' H'' → motive H H'') :
     motive G G' := by
+  let r (H H' : GridDiagram n) : Prop :=
+    H' = H.relabelRows (finRotate n) ∨ H' = H.relabelColumns (finRotate n) ∨ IsCommutation H H'
   -- A cyclic permutation has finite order, so repeating it leads back to the start.
   have back (f : Equiv.Perm (Fin n) → GridDiagram n → GridDiagram n) (hf₁ : ∀ H, f 1 H = H)
-      (hf : ∀ σ τ H, f σ (f τ H) = f (σ * τ) H)
-      (hr : ∀ H, CommutationMovesTo H (f (finRotate n) H))
-      (hm : ∀ H, motive H (f (finRotate n) H)) (H : GridDiagram n) :
-      motive (f (finRotate n) H) H := by
-    have iter (k : ℕ) : CommutationMovesTo (f (finRotate n) H) (f (finRotate n ^ (k + 2)) H) ∧
-        motive (f (finRotate n) H) (f (finRotate n ^ (k + 2)) H) := by
+      (hf : ∀ σ τ H, f σ (f τ H) = f (σ * τ) H) (hr : ∀ H, r H (f (finRotate n) H))
+      (H : GridDiagram n) : Relation.TransGen r (f (finRotate n) H) H := by
+    have iter (k : ℕ) :
+        Relation.TransGen r (f (finRotate n) H) (f (finRotate n ^ (k + 2)) H) := by
       induction k with
-      | zero => rw [pow_two, ← hf]; exact ⟨hr _, hm _⟩
-      | succ k ih =>
-        rw [pow_succ', ← hf]
-        exact ⟨.trans _ _ _ ih.1 (hr _), trans ih.1 (hr _) ih.2 (hm _)⟩
+      | zero => rw [pow_two, ← hf]; exact .single (hr _)
+      | succ k ih => rw [pow_succ', ← hf]; exact ih.tail (hr _)
+    have h := iter (2 * orderOf (finRotate n) - 2)
     have hpos := orderOf_pos (finRotate n)
-    have h := (iter (2 * orderOf (finRotate n) - 2)).2
     rwa [Nat.sub_add_cancel (by omega), pow_mul', pow_orderOf_eq_one, one_pow, hf₁] at h
-  have aux {A B : GridDiagram n} (h : CommutationMovesTo A B) : motive A B ∧ motive B A := by
-    have back_rows := back (fun σ H ↦ H.relabelRows σ) (fun _ ↦ rfl) (fun _ _ _ ↦ rfl)
-      (fun _ ↦ .rel _ _ (.inl rfl)) rows
-    induction h with
-    | rel H _ h =>
-      rcases h with rfl | rfl | h
-      · exact ⟨rows H, back_rows H⟩
-      · exact ⟨columns H, back (fun σ H ↦ H.relabelColumns σ) (fun _ ↦ rfl) (fun _ _ _ ↦ rfl)
-          (fun _ ↦ .rel _ _ (.inr (.inl rfl))) columns H⟩
-      · exact ⟨comm h, comm (isCommutation_comm.mp h)⟩
-    | refl H =>
-      have hr : CommutationMovesTo H (H.relabelRows (finRotate n)) := .rel _ _ (.inl rfl)
-      have := trans hr (.symm _ _ hr) (rows H) (back_rows H)
-      exact ⟨this, this⟩
-    | symm _ _ _ ih => exact ih.symm
-    | trans _ _ _ h h' ih ih' =>
-      exact ⟨trans h h' ih.1 ih'.1, trans (.symm _ _ h') (.symm _ _ h) ih'.2 ih.2⟩
-  exact (aux h).1
+  have back_rows := back (fun σ H ↦ H.relabelRows σ) (fun _ ↦ rfl) (fun _ _ _ ↦ rfl)
+    fun _ ↦ .inl rfl
+  have hsymm {A B} (h : Relation.TransGen r A B) : Relation.TransGen r B A := by
+    refine Relation.TransGen.trans_induction_on (motive := fun {A B} _ ↦ Relation.TransGen r B A)
+      h (fun {A _} h ↦ ?_) fun _ _ ih ih' ↦ ih'.trans ih
+    rcases h with rfl | rfl | h
+    · exact back_rows A
+    · exact back (fun σ H ↦ H.relabelColumns σ) (fun _ ↦ rfl) (fun _ _ _ ↦ rfl)
+        (fun _ ↦ .inr (.inl rfl)) A
+    · exact .single (.inr (.inr (isCommutation_comm.mp h)))
+  have : IsEquiv _ (Relation.TransGen r) :=
+    { refl := fun H ↦ .head (.inl rfl) (back_rows H)
+      symm := fun _ _ ↦ hsymm }
+  have h : Relation.TransGen r G G' := Relation.eqvGen_le (r := r) (fun _ _ ↦ .single) _ _ h
+  refine h.trans_induction_on (motive := fun {A B} _ ↦ motive A B) (fun {A _} h ↦ ?_) fun h h' ↦
+    trans (Relation.transGen_le_eqvGen _ _ _ h) (Relation.transGen_le_eqvGen _ _ _ h')
+  rcases h with rfl | rfl | h
+  exacts [rows A, columns A, comm h]
 
 /-- Every grid diagram is connected to itself. -/
 @[refl]

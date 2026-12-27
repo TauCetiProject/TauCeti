@@ -96,17 +96,16 @@ theorem MovesTo.induction_on {n m : ℕ} {G : GridDiagram n} {G' : GridDiagram m
     (rel : ∀ {A B}, IsMove A B → motive A B)
     (trans : ∀ {A B C}, MovesTo A.2 B.2 → MovesTo B.2 C.2 →
       motive A B → motive B C → motive A C) : motive ⟨n, G⟩ ⟨m, G'⟩ := by
-  have aux {A B} (h : Relation.EqvGen IsMove A B) : motive A B ∧ motive B A := by
-    induction h with
-    | rel _ _ h => exact ⟨rel h, rel h.symm⟩
-    | refl A =>
-      have h : IsMove A ⟨A.1, A.2.relabelRows (finRotate A.1)⟩ := .cyclicRows (.inl rfl)
-      have := trans (.rel _ _ h) (.rel _ _ h.symm) (rel h) (rel h.symm)
-      exact ⟨this, this⟩
-    | symm _ _ _ ih => exact ih.symm
-    | trans _ _ _ h h' ih ih' =>
-      exact ⟨trans h h' ih.1 ih'.1, trans (.symm _ _ h') (.symm _ _ h) ih'.2 ih.2⟩
-  exact (aux h).1
+  -- A row rotation followed by its reverse shows that chains of moves are reflexive.
+  have hrow (A : Σ n, GridDiagram n) : IsMove A ⟨A.1, A.2.relabelRows (finRotate A.1)⟩ :=
+    .cyclicRows (.inl rfl)
+  have : Std.Symm IsMove := ⟨fun _ _ ↦ IsMove.symm⟩
+  have : IsEquiv _ (Relation.TransGen IsMove) :=
+    { refl := fun A ↦ .tail (.single (hrow A)) (hrow A).symm }
+  have h : Relation.TransGen IsMove ⟨n, G⟩ ⟨m, G'⟩ :=
+    Relation.eqvGen_le (fun _ _ ↦ .single) _ _ h
+  exact h.trans_induction_on (motive := fun {A B} _ ↦ motive A B) rel fun h h' ↦
+    trans (Relation.transGen_le_eqvGen _ _ _ h) (Relation.transGen_le_eqvGen _ _ _ h')
 
 /-- Every grid diagram is related to itself by the empty sequence of moves. -/
 @[refl]
