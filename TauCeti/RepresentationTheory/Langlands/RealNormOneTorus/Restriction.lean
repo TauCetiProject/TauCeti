@@ -73,4 +73,62 @@ theorem isConj_iff_restriction_eq :
   obtain ⟨a, ha⟩ := TauCeti.IsAlgClosed.exists_sq_eq_units ((ψ j).left / (φ j).left)
   exact ⟨fun ⟨_, h, _⟩ ↦ h, fun h ↦ ⟨a, h, ha⟩⟩
 
+/-- A splitting restricts trivially to the real units. Each negative real unit is the
+square of an element of the other Weil coset, whose lift acts by inversion. -/
+theorem left_includeComplex_real (x : ℝˣ) :
+    (φ (includeComplex (Units.map (algebraMap ℝ ℂ : ℝ →* ℂ) x))).left = 1 := by
+  let ι := Units.map (algebraMap ℝ ℂ : ℝ →* ℂ)
+  have neg (y : ℝˣ) (hy : (y : ℝ) < 0) : (φ (includeComplex (ι y))).left = 1 := by
+    obtain ⟨w, rfl⟩ := norm_surjective y
+    rw [← sq_eq_norm_of_notMem_range_includeComplex (coe_norm_neg_iff.mp hy), map_pow, sq]
+    simp [right_splitting, toGalois_eq_conjAe_iff.mpr hy]
+  rcases lt_or_gt_of_ne x.ne_zero with hx | hx
+  · exact neg x hx
+  have h := neg (-x) (by simpa using hx)
+  rw [show -x = (-1 : ℝˣ) * x by simp, map_mul, map_mul, map_mul, mul_left,
+    neg (-1) (by simp), right_splitting] at h
+  simpa [ι] using h
+
+/-- A complex Weil character occurs as the restriction of a continuous splitting of
+the real norm-one torus L-group exactly when it is continuous and trivial on real units.
+The extension can be normalized to have trivial dual coordinate at the generator. -/
+theorem exists_continuous_splitting_iff (χ : WeilGroupComplex →* ℂˣ) :
+    (∃ ψ : (toGroupExtension (galoisAction.comp toGalois.toMonoidHom)).Splitting,
+      Continuous ψ ∧ ∀ z, (ψ (includeComplex z)).left = χ z) ↔
+    Continuous χ ∧ ∀ x : ℝˣ, χ (Units.map (algebraMap ℝ ℂ : ℝ →* ℂ) x) = 1 := by
+  constructor
+  · rintro ⟨ψ, hc, he⟩
+    refine ⟨?_, fun x ↦ (he _).symm.trans (left_includeComplex_real ψ x)⟩
+    exact (continuous_left.comp (hc.comp isOpenEmbedding_includeComplex.continuous)).congr he
+  rintro ⟨hc, hr⟩
+  have hs (z : WeilGroupComplex) : χ (star z) = (χ z)⁻¹ := by
+    rw [eq_inv_iff_mul_eq_one, ← map_mul]
+    convert hr (norm (includeComplex z)) using 2
+    ext
+    simp [Complex.normSq_eq_conj_mul_self]
+  have hm : χ (-1) = 1 := by simpa using hr (-1)
+  let f : WeilGroupComplex →* WeilLGroup :=
+    { toFun := fun z ↦ ⟨χ z, includeComplex z⟩
+      map_one' := by ext <;> simp
+      map_mul' := by intros; apply SemidirectProduct.ext <;> simp }
+  have hj : (inr j : WeilLGroup) ^ 2 = f (-1) := by
+    apply SemidirectProduct.ext <;> simp [f, sq, hm, j_mul_j]
+  have hswap (z : WeilGroupComplex) : (inr j : WeilLGroup) * f z = f (star z) * inr j := by
+    apply SemidirectProduct.ext <;> simp [f, hs, includeComplex_mul_j]
+  let g := WeilGroupReal.lift f (inr j) hj hswap
+  have hg : rightHom.comp g = MonoidHom.id _ := by
+    apply WeilGroupReal.hom_ext
+    · apply MonoidHom.ext
+      intro z
+      simp [g, f]
+    · simp [g]
+  refine ⟨{ toMonoidHom := g, rightInverse_rightHom := DFunLike.congr_fun hg }, ?_, ?_⟩
+  · change Continuous g
+    rw [continuous_iff_continuous_comp_includeComplex, show g.comp includeComplex = f from
+      lift_comp_includeComplex]
+    exact hc.semidirectProduct_mk isOpenEmbedding_includeComplex.continuous
+  · intro z
+    change (g (includeComplex z)).left = χ z
+    simp [g, f]
+
 end TauCeti.Langlands.RealNormOneTorus
