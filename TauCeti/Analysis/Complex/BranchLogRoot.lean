@@ -85,6 +85,8 @@ vanishes identically near `z₀`, of order `⊤`, is its own `n`-th root.
 
 * `Complex.logBranch` — the public logarithm branch based at a prescribed exponential lift,
   with analyticity on the rotated slit plane and a normalized inverse on the centred strip.
+  `Complex.logBranch_zero` recovers the principal logarithm, and
+  `Complex.continuousAt_logBranch_prod` gives joint continuity on the rotated slit plane.
 
 * `TauCeti.exists_differentiableOn_eqOn_exp_comp` — a holomorphic branch of `log ∘ g`.
 * `IsSimplyConnected.exists_continuousOn_differentiableOn_eqOn_exp_comp` — on a simply connected,
@@ -131,6 +133,18 @@ noncomputable def logBranch (a v : ℂ) : ℂ := a + log (v / exp a)
 
 /-- The pointwise formula for the based logarithm branch. -/
 theorem logBranch_def (a v : ℂ) : logBranch a v = a + log (v / exp a) := (rfl)
+
+/-- The branch based at zero is the principal logarithm. -/
+@[simp] theorem logBranch_zero : logBranch 0 = log := by
+  funext v
+  simp [logBranch_def]
+
+/-- The based logarithm is jointly continuous where the rotated argument is in the slit plane. -/
+theorem continuousAt_logBranch_prod {a v : ℂ} (h : v / exp a ∈ slitPlane) :
+    ContinuousAt (fun p : ℂ × ℂ ↦ logBranch p.1 p.2) (a, v) := by
+  have hquot : ContinuousAt (fun p : ℂ × ℂ ↦ p.2 / exp p.1) (a, v) :=
+    (continuous_snd.div (continuous_exp.comp continuous_fst) fun p ↦ exp_ne_zero p.1).continuousAt
+  exact continuous_fst.continuousAt.add (hquot.clog h)
 
 /-- The based branch is analytic wherever its rotated argument misses the branch cut. -/
 theorem analyticAt_logBranch {a v : ℂ} (h : v / exp a ∈ slitPlane) :

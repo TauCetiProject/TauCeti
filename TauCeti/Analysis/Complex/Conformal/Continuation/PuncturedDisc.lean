@@ -123,7 +123,8 @@ theorem IsAnalyticContinuationAlong.eventuallyEq_comp_log_add_intCast_of_loop
   have hprincipal : Complex.logBranch (ℓ 0) =ᶠ[𝓝 (r : ℂ)] Complex.log := by
     filter_upwards [eventually_ne_nhds (by exact_mod_cast hr.ne' : (r : ℂ) ≠ 0)] with q hq
     rw [hℓ0]
-    simpa [Complex.logBranch_def] using Complex.logBranch_ofReal_add (Real.log r) 0 hq
+    simpa only [add_zero, Complex.logBranch_zero] using
+      Complex.logBranch_ofReal_add (Real.log r) 0 hq
   have h0 : γ 0 = (r : ℂ) := by
     rw [← hexp 0, hℓ0, ← Complex.ofReal_exp, Real.exp_log hr]
   have hg0' : g 0 =ᶠ[𝓝 (γ 0)] fun q ↦

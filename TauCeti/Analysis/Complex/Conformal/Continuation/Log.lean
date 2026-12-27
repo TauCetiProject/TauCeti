@@ -9,7 +9,6 @@ public import Mathlib.Analysis.SpecialFunctions.Complex.CircleMap
 public import Mathlib.Analysis.SpecialFunctions.Complex.Log
 public import TauCeti.Analysis.Complex.Conformal.Continuation.Basic
 public import TauCeti.Analysis.Complex.BranchLogRoot
-import Mathlib.Analysis.SpecialFunctions.Complex.Analytic
 import TauCeti.Analysis.SpecialFunctions.Exp.Periodic
 
 /-!
@@ -72,19 +71,16 @@ theorem isAnalyticContinuationAlong_logBranch {X : Type*} [TopologicalSpace X]
       (fun t ↦ Complex.exp (L t)) univ := by
   have hslit (t : X) : Complex.exp (L t) / Complex.exp (L t) ∈ Complex.slitPlane := by
     simpa only [div_self (Complex.exp_ne_zero _)] using Complex.one_mem_slitPlane
-  have hcpt : ∀ t : X, ContinuousAt (fun p : X × ℂ ↦ Complex.logBranch (L p.1) p.2)
-      (t, Complex.exp (L t)) := fun t ↦ by
-    have hc : ContinuousAt (fun p : X × ℂ ↦ p.2 / Complex.exp (L p.1)) (t, Complex.exp (L t)) :=
-      (continuous_snd.div (Complex.continuous_exp.comp (hL.comp continuous_fst))
-        fun p ↦ Complex.exp_ne_zero _).continuousAt
-    simpa only [Complex.logBranch_def, Pi.add_def, Function.comp_def] using
-      ((hL.comp continuous_fst).continuousAt).add (hc.clog (hslit t))
+  have hcpt (t : X) : ContinuousAt (fun p : X × ℂ ↦ Complex.logBranch (L p.1) p.2)
+      (t, Complex.exp (L t)) :=
+    (Complex.continuousAt_logBranch_prod (hslit t)).comp₂_of_eq
+      (hL.comp continuous_fst).continuousAt continuous_snd.continuousAt rfl
   refine ⟨(Complex.continuous_exp.comp hL).continuousOn, fun t _ ↦ ?_, fun t _ ↦ ?_⟩
   · exact Complex.analyticAt_logBranch (hslit t)
   · have hcont2 : ContinuousAt (fun p : X × ℂ ↦ Complex.logBranch (L t) p.2)
         (t, Complex.exp (L t)) :=
-      by simpa only [Complex.logBranch_def, Pi.add_def, Function.comp_def] using
-        continuousAt_const.add (((continuous_snd.div_const _).continuousAt).clog (hslit t))
+      (Complex.analyticAt_logBranch (hslit t)).continuousAt.comp_of_eq
+        continuous_snd.continuousAt rfl
     have hlt : ∀ᶠ p : X × ℂ in 𝓝 (t, Complex.exp (L t)),
         ‖Complex.logBranch (L p.1) p.2 - Complex.logBranch (L t) p.2‖ < 1 := by
       have := Metric.tendsto_nhds.mp ((hcpt t).sub hcont2) 1 zero_lt_one
@@ -133,9 +129,9 @@ theorem exists_isAnalyticContinuationAlong_log_circleMap {r : ℝ} (hr : 0 < r) 
     exact (Complex.logBranch_ofReal_add (Real.log r)
       (2 * Real.pi * Complex.I * n * (t : ℂ)) hz).symm
   · ext z
-    simp [Complex.logBranch_def]
+    simp
   · intro z
-    simpa [Complex.logBranch_def, mul_assoc, mul_comm, mul_left_comm] using
+    simpa [mul_assoc, mul_comm, mul_left_comm] using
       Complex.logBranch_add_int_mul_two_pi_mul_I 0 z n
 
 end TauCeti
