@@ -6,8 +6,8 @@ Authors: Paul Lezeau, OpenAI Codex
 module
 
 public import TauCeti.AlgebraicGeometry.IdealSheaf.OfIdealTop
+import TauCeti.Algebra.Algebra.Hom
 public import TauCeti.RingTheory.Pullback
-public import Mathlib.AlgebraicGeometry.Scheme
 
 /-!
 # Affine contraction of a clutched branch
@@ -150,20 +150,6 @@ theorem SpecMap_pullbackFst_comp_affineBranchContraction :
       (AlgHom.pullbackFst_comp_branchContractionAlgHom εA εB)
   rw [h, CommRingCat.ofHom_id, Spec.map_id]
 
-/-- The affine contraction restricted to the second branch factors through the augmentation. -/
-@[reassoc (attr := simp)]
-theorem SpecMap_pullbackSnd_comp_affineBranchContraction :
-    Spec.map (CommRingCat.ofHom (εA.pullbackSnd εB : εA.pullback εB →+* B)) ≫
-      affineBranchContraction εA εB =
-      Spec.map (CommRingCat.ofHom (algebraMap R B)) ≫
-        Spec.map (CommRingCat.ofHom (εA : A →+* R)) := by
-  rw [affineBranchContraction, ← Spec.map_comp, ← Spec.map_comp, ← CommRingCat.ofHom_comp,
-    ← CommRingCat.ofHom_comp]
-  congr 2
-  ext a
-  exact congrArg (fun f : A →ₐ[R] B => f a)
-    (AlgHom.pullbackSnd_comp_branchContractionAlgHom εA εB)
-
 /-- The contracted branch is the base change of the contraction along the augmentation locus. -/
 theorem isPullback_affineBranchContraction :
     IsPullback
@@ -171,9 +157,7 @@ theorem isPullback_affineBranchContraction :
       (Spec.map (CommRingCat.ofHom (algebraMap R B)))
       (affineBranchContraction εA εB)
       (Spec.map (CommRingCat.ofHom (εA : A →+* R))) := by
-  have hεA : Function.Surjective (εA : A →+* R) := by
-    intro r
-    exact ⟨algebraMap R A r, by simp⟩
+  have hεA : Function.Surjective (εA : A →+* R) := εA.augmentation_surjective
   have hsq :
       CommRingCat.ofHom (AlgHom.branchContractionAlgHom εA εB : A →+* εA.pullback εB) ≫
           CommRingCat.ofHom (εA.pullbackSnd εB : εA.pullback εB →+* B) =
@@ -186,10 +170,18 @@ theorem isPullback_affineBranchContraction :
     (CommRingCat.ofHom (algebraMap R B))
     (CommRingCat.ofHom (AlgHom.branchContractionAlgHom εA εB : A →+* εA.pullback εB))
     (CommRingCat.ofHom (εA : A →+* R))
-    (RingHom.surjective_pullbackSnd_of_surjective
-      (εA : A →+* R) (εB : B →+* R) hεA)
+    (AlgHom.surjective_pullbackSnd_of_surjective εA εB hεA)
     hεA hsq
     (AlgHom.map_branchContractionAlgHom_ker εA εB)
+
+/-- The affine contraction restricted to the second branch factors through the augmentation. -/
+@[reassoc (attr := simp)]
+theorem SpecMap_pullbackSnd_comp_affineBranchContraction :
+    Spec.map (CommRingCat.ofHom (εA.pullbackSnd εB : εA.pullback εB →+* B)) ≫
+      affineBranchContraction εA εB =
+      Spec.map (CommRingCat.ofHom (algebraMap R B)) ≫
+        Spec.map (CommRingCat.ofHom (εA : A →+* R)) :=
+  (isPullback_affineBranchContraction εA εB).w
 
 end Schemes
 
