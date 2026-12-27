@@ -86,16 +86,6 @@ theorem _root_.AlgebraicGeometry.Scheme.Modules.ihomObjEquiv_doubleDualMap_apply
   have h₁ := (SheafOfModules.ihom_ev_app_tmul (R := X.sheaf) D (𝟙_ _) W φ₁
     ((doubleDualMap M).app W m₁)).symm
   have h₂ := SheafOfModules.ihom_ev_app_tmul (R := X.sheaf) M (𝟙_ _) W m₁ φ₁
-  have hbraid : (β_ D M).hom.app W (Scheme.Modules.tmulRight D m₁ φ₁) =
-      Scheme.Modules.tmulRight M φ₁ m₁ := by
-    rw [Scheme.Modules.tmulRight_apply, Scheme.Modules.tmulRight_apply]
-    let S := Scheme.Modules.sectionsFunctor W
-    have h := congrArg (fun k : S.obj D ⊗ S.obj M ⟶ S.obj (M ⊗ D) ↦ k (φ₁ ⊗ₜ m₁))
-      (Functor.LaxBraided.braided (F := S) D M)
-    have hswap : (β_ (S.obj D) (S.obj M)).hom (φ₁ ⊗ₜ m₁) = m₁ ⊗ₜ φ₁ :=
-      ModuleCat.MonoidalCategory.braiding_hom_apply (M := S.obj D) (N := S.obj M) φ₁ m₁
-    simp only [ConcreteCategory.comp_apply, hswap] at h
-    exact h
   calc
     _ = evD.app W (Scheme.Modules.tmulRight D ((doubleDualMap M).app W m₁) φ₁) := by
       rw [Scheme.Modules.tmulRight_apply]
@@ -106,7 +96,8 @@ theorem _root_.AlgebraicGeometry.Scheme.Modules.ihomObjEquiv_doubleDualMap_apply
       simpa only [Scheme.Modules.Hom.comp_app, ConcreteCategory.comp_apply] using
         congrArg (fun k : D ⊗ M ⟶ 𝟙_ X.Modules ↦
           k.app W (Scheme.Modules.tmulRight D m₁ φ₁)) (whiskerLeft_doubleDualMap_comp_ev M)
-    _ = ev.app W (Scheme.Modules.tmulRight M φ₁ m₁) := congrArg (ev.app W) hbraid
+    _ = ev.app W (Scheme.Modules.tmulRight M φ₁ m₁) := by
+      rw [Scheme.Modules.braiding_hom_app_tmulRight]
     _ = _ := by
       rw [Scheme.Modules.tmulRight_apply]
       exact h₂

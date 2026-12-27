@@ -27,6 +27,7 @@ import TauCeti.Analysis.Calculus.TangentCone.Basic
 import TauCeti.Analysis.RCLike.OperatorNorm
 import TauCeti.MeasureTheory.Constructions.HaarToSphere
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
+import TauCeti.MeasureTheory.Integral.EnergyConcentration
 
 /-!
 # Integrability of the applied derivative and of derivative energy densities
@@ -52,7 +53,10 @@ the squared norm of the derivative is integrable.
 
 For a map which is `C¹` up to the boundary of a closed ball in a finite-dimensional real space,
 every continuous function of its derivative is integrable on the open ball, for any measure finite
-on compact sets, since the derivative extends continuously to the closed ball.
+on compact sets, since the derivative extends continuously to the closed ball. For a map which is
+`C¹` on a punctured ball, a pointwise bound `‖dv(e)‖² ≤ A g + B` in a fixed direction `e`, by a
+function `g` integrable on the ball, makes `‖dv(e)‖²` integrable on the ball for any measure finite
+on compact sets for which points are null, since the puncture is then a null set.
 
 On a Euclidean product `ℝ × V`, the derivative of such a function in a fixed direction is also
 integrable on the product of a half-line with `V`. On any product `X × Y`, the derivatives in the
@@ -83,6 +87,9 @@ have integrable squared norm for any measure finite on compact sets.
   integrability of `‖fderiv ℝ u z 1‖ ^ 2` under a Cauchy--Riemann equation.
 * `TauCeti.integrableOn_ball_comp_fderiv_of_contDiffOn`: for a map that is `C¹` on a closed ball,
   continuous functions of its derivative are integrable on the open ball.
+* `TauCeti.integrableOn_sq_norm_fderiv_apply_ball_of_le_mul_add`: for a map that is `C¹` on a
+  punctured ball, the squared norm of its derivative in a fixed direction is integrable on the ball
+  if it is bounded by `A g + B` for a function `g` integrable on the ball.
 * `ContinuousLinearEquiv.integrable_norm_fderiv_comp_sq_iff`: integrability of
   `‖fderiv (u ∘ e)‖ ^ 2` for a measure-preserving continuous linear equivalence `e` is that of
   `‖fderiv u‖ ^ 2`.
@@ -321,6 +328,32 @@ theorem integrableOn_ball_comp_fderiv_of_contDiffOn {μ : Measure H} [IsFiniteMe
   rw [Function.comp_apply, fderivWithin_of_mem_nhds (Metric.closedBall_mem_nhds_of_mem hz)]
 
 end ClosedBall
+
+section PuncturedBall
+
+open Metric
+
+/-- **Finite energy from a pointwise bound.** If `v` is `C¹` on the punctured ball
+`B_R(w₀) \ {w₀}` of a proper real normed space, with `‖dv(e)‖² ≤ A g + B` there for a fixed
+direction `e` and a function `g` integrable on the ball, then `‖dv(e)‖²` is integrable on the ball,
+for any measure finite on compact sets for which points are null. -/
+theorem integrableOn_sq_norm_fderiv_apply_ball_of_le_mul_add {H W : Type*} [NormedAddCommGroup H]
+    [NormedSpace ℝ H] [ProperSpace H] [MeasurableSpace H] [OpensMeasurableSpace H]
+    {μ : Measure H} [IsFiniteMeasureOnCompacts μ] [NullSingletonClass μ] [NormedAddCommGroup W]
+    [NormedSpace ℝ W] {v : H → W} {g : H → ℝ} {w₀ : H} {R A B : ℝ} (e : H)
+    (hv : ContDiffOn ℝ 1 v (ball w₀ R \ {w₀})) (hg : IntegrableOn g (ball w₀ R) μ)
+    (hvg : ∀ w ∈ ball w₀ R \ {w₀}, ‖fderiv ℝ v w e‖ ^ 2 ≤ A * g w + B) :
+    IntegrableOn (fun w ↦ ‖fderiv ℝ v w e‖ ^ 2) (ball w₀ R) μ := by
+  have hS : IsOpen (ball w₀ R \ {w₀}) := isOpen_ball.sdiff isClosed_singleton
+  -- The puncture is a null set, so integrability on the punctured ball suffices.
+  exact (integrableOn_of_le_mul_add hS.measurableSet
+    ((measure_mono sdiff_subset).trans_lt measure_ball_lt_top).ne
+    ((((hv.continuousOn_fderiv_of_isOpen hS le_rfl).clm_apply continuousOn_const).norm.pow
+      2).aestronglyMeasurable hS.measurableSet)
+    (hg.mono_set sdiff_subset) (fun _ _ ↦ sq_nonneg _) hvg).congr_set_ae
+      (sdiff_null_ae_eq_self (measure_singleton _)).symm
+
+end PuncturedBall
 
 section CompContinuousLinearEquiv
 

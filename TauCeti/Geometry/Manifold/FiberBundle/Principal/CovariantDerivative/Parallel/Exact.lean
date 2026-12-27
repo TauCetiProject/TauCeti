@@ -13,18 +13,17 @@ import TauCeti.Geometry.Manifold.DifferentialForm.Poincare
 # Local exactness of the covariant derivative on one-forms
 
 Let `A` be a connection form on a smooth principal `G`-bundle `P → B` whose curvature takes values
-fixed by the adjoint action, for instance a flat connection, and let `κ` be a symmetric
-nondegenerate bilinear form on the Lie algebra `𝔤` invariant under the adjoint action. The twisted
-de Rham complex `d_A` of tensorial forms of type `Ad` is then locally exact in degree one: a
-tensorial one-form `a` with `d_A a = 0` is, over a neighbourhood of any point of the base, `d_A η`
-for a section `η` of the adjoint bundle `ad P`
-(`TauCeti.PrincipalBundle.exists_eventually_adCovariantDeriv_val_eq`).
+in the centre of the Lie algebra `𝔤`, for instance a flat connection, and let `κ` be a symmetric
+nondegenerate bilinear form on `𝔤` invariant under the adjoint action. The twisted de Rham complex
+`d_A` of tensorial forms of type `Ad` is then locally exact in degree one: a tensorial one-form `a`
+with `d_A a = 0` is, over a neighbourhood of any point of the base, `d_A η` for a section `η` of the
+adjoint bundle `ad P` (`TauCeti.PrincipalBundle.exists_eventually_adCovariantDeriv_val_eq`).
 
 In a local parallel frame `v ↦ ζ_v` of `ad P`
-(`TauCeti.PrincipalBundle.IsConnectionForm.exists_parallelFrame_of_forall_adjoint`), `a` is
-`Σ_j (π^* α_j) ζ_{e_j}` for the real one-forms `α_j = κ(a, ζ_{e'_j})`, where `e'` is the `κ`-dual
-basis of a basis `e`. These are closed, since the frame is parallel, so they have local primitives
-`h_j` by the Poincaré lemma, and `η = Σ_j (π^* h_j) ζ_{e_j}`
+(`TauCeti.PrincipalBundle.IsConnectionForm.exists_parallelFrame_of_apply_gaugeCurvature_eq_zero`),
+`a` is `Σ_j (π^* α_j) ζ_{e_j}` for the real one-forms `α_j = κ(a, ζ_{e'_j})`, where `e'` is the
+`κ`-dual basis of a basis `e`. These are closed, since the frame is parallel, so they have local
+primitives `h_j` by the Poincaré lemma, and `η = Σ_j (π^* h_j) ζ_{e_j}`
 (`TauCeti.PrincipalBundle.gaugeCovariantDeriv_baseFormSMul_apply`).
 
 ## Main results
@@ -69,23 +68,22 @@ variable {B G : Type*}
   {A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1}
 
 include hκ in
-/-- **Local primitives for the covariant derivative.** Let the curvature of `A` take values fixed
-by the adjoint action. A tensorial one-form `a` with `d_A a = 0` is `d_A η` over a neighbourhood of
+/-- **Local primitives for the covariant derivative.** Let the curvature of `A` take central values,
+`[F_A(v, w), z] = 0`. A tensorial one-form `a` with `d_A a = 0` is `d_A η` over a neighbourhood of
 any point of the base, for a section `η` of `ad P`. In a parallel frame `ζ_v` near the point,
 `a = Σ_j (π^* α_j) ζ_{e_j}` for the real one-forms `α_j = κ(a, ζ_{e'_j})`, where `e'` is the
 `κ`-dual basis of `e`. They are closed near the point, and `η = Σ_j (π^* h_j) ζ_{e_j}` for local
 primitives `h_j`. -/
 theorem exists_eventually_adCovariantDeriv_val_eq (hκs : ∀ u v, κ u v = κ v u)
     (hκ' : ∀ u, (∀ z, κ u z = 0) → u = 0) (hA : IsConnectionForm A)
-    (hF : ∀ (g : G) x v, Lie.adjointContinuousLinearMap (I := IG) g
-      ((gaugeCurvature β A).val x v) = (gaugeCurvature β A).val x v)
+    (hF : ∀ x v z, β ((gaugeCurvature β A).val x v) z = 0)
     {a : adTensorialForms G P IB IG 1} (ha : a ∈ LinearMap.ker (adCovariantExtDeriv hβ hA))
     (b₀ : B) :
     ∃ η : adTensorialForms G P IB IG 0, ∀ᶠ b in 𝓝 b₀, ∀ x, proj G P x = b →
       (adCovariantDeriv hβ hA η : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1).val x =
         (a : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1).val x := by
   obtain ⟨U, hU, hbU, -, Z, hframe, hpar⟩ :=
-    hA.exists_parallelFrame_of_forall_adjoint hβ hF (b₀ := b₀) univ_mem
+    hA.exists_parallelFrame_of_apply_gaugeCurvature_eq_zero hβ hF (b₀ := b₀) univ_mem
   have hN : κ.toBilinForm.Nondegenerate := .ofSeparatingLeft hκ'
   set e := Module.finBasis ℝ EG
   set e' := κ.toBilinForm.dualBasis hN e with he'

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.MeasureTheory.Rectifiable.AreaFormula
-public import TauCeti.Geometry.MeasureTheory.Rectifiable.Coarea
+public import TauCeti.Geometry.MeasureTheory.Rectifiable.Coarea.Basic
 import TauCeti.Analysis.Calculus.Rademacher
 import TauCeti.MeasureTheory.Function.AreaFormula.Lipschitz
 import TauCeti.MeasureTheory.Function.Coarea.Lipschitz

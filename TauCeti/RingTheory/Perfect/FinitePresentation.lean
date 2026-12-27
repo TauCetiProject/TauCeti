@@ -85,7 +85,7 @@ theorem of_isPRadical {A₀ : Type w} [CommRing A₀] {g₀ : B →+* A₀} (hg�
     (φ : A₀ →+* A) [IsPRadical φ p] : (φ.comp g₀).PerfectlyFinitePresentation p := by
   algebraize [g₀]
   obtain ⟨n, I, e, hI⟩ := Algebra.FinitePresentation.iff.mp ‹Algebra.FinitePresentation B A₀›
-  have : IsPRadical (e : (MvPolynomial (Fin n) B ⧸ I) →+* A₀) p := .of_bijective e.bijective
+  have : IsPRadical (e : (MvPolynomial (Fin n) B ⧸ I) →+* A₀) p := .of_bijective p e.bijective
   refine ⟨_, inferInstance, algebraMap B (MvPolynomial (Fin n) B ⧸ I),
     φ.comp (e : (MvPolynomial (Fin n) B ⧸ I) →+* A₀),
     finitePresentation_algebraMap.mpr (.quotient hI), .trans _ _ p, ?_⟩
@@ -116,7 +116,7 @@ target. -/
 theorem respectsIso (p : ℕ) :
     RespectsIso fun {_ _ : Type u} _ _ f ↦ f.PerfectlyFinitePresentation p :=
   ⟨fun _ e hf ↦
-    have : IsPRadical e.toRingHom p := .of_bijective e.bijective
+    have : IsPRadical e.toRingHom p := .of_bijective p e.bijective
     hf.comp_isPRadical e.toRingHom,
   fun _ e hf ↦ hf.comp_finitePresentation (.of_surjective _ e.surjective <| by
     simpa using! Submodule.fg_bot)⟩
@@ -206,7 +206,8 @@ theorem perfectlyFinitePresentation_iff_exists_colimitPerfection [Fact p.Prime]
     exact ⟨A₀, _, hA₀, g₀, TauCeti.ColimitPerfection.equivOfIsPRadical hA₀ φ, hg₀,
       RingHom.ext fun x ↦ TauCeti.ColimitPerfection.equivOfIsPRadical_of φ (g₀ x)⟩
   · rintro ⟨A₀, _, hA₀, g₀, e, hg₀, rfl⟩
-    have : IsPRadical (e : TauCeti.ColimitPerfection A₀ p hA₀ →+* A) p := .of_bijective e.bijective
+    have : IsPRadical (e : TauCeti.ColimitPerfection A₀ p hA₀ →+* A) p :=
+      .of_bijective p e.bijective
     exact (PerfectlyFinitePresentation.of_isPRadical hg₀ _).comp_isPRadical _
 
 end RingHom

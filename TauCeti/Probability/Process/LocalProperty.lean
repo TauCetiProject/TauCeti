@@ -11,6 +11,8 @@ public import Mathlib.MeasureTheory.Measure.WithDensityFinite
 public import TauCeti.Probability.Process.Progressive
 public import TauCeti.Probability.Process.StopIndicator
 public import TauCeti.Probability.Process.Stopping
+import TauCeti.Algebra.Notation.Indicator
+import Mathlib.Topology.Metrizable.Urysohn
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
 import TauCeti.MeasureTheory.OuterMeasure.BorelCantelli
 
@@ -48,8 +50,19 @@ locally every property which holds for all the bounded processes `1_{‖f‖ ≤
 On a complete filtration, random times almost surely equal to `⊤` form a localizing sequence
 (`ProbabilityTheory.isLocalizingSequence_of_ae_eq_top`).
 
+Deterministic times increasing to infinity form a localizing sequence
+(`ProbabilityTheory.isLocalizingSequence_coe`). Joint strong measurability of a process is stable
+under stopping (`MeasureTheory.Filtration.isStable_stronglyMeasurable_uncurry`).
+
 For strongly progressive processes with almost-surely continuous or right-continuous paths,
 adding these regularity requirements to any local property does not change locality.
+
+Stopping an adapted process with right-continuous paths gives an adapted process
+(`MeasureTheory.StronglyAdapted.stopIndicator`). If moreover the paths are nondecreasing and the
+process is integrable at every time, then so is the stopped process
+(`MeasureTheory.StronglyAdapted.integrable_stopIndicator_of_monotone`), so these processes form a
+stable class
+(`MeasureTheory.Filtration.isStable_stronglyAdapted_monotone_isRightContinuous_integrable`).
 
 Enlarging a filtration preserves its localizing sequences. The stopping-time property
 transports to the larger filtration, while monotonicity and divergence are unchanged.
@@ -126,6 +139,13 @@ same authors. The proofs of these two results were written for this file from th
 
 * I. Karatzas and S. E. Shreve, *Brownian Motion and Stochastic Calculus*, second edition,
   Chapter 1, §5, for local martingales and their localization.
+
+## Provenance
+
+`MeasureTheory.Filtration.isStable_stronglyMeasurable_uncurry` is adapted from brownian-motion
+(https://github.com/RemyDegenne/brownian-motion), commit
+`3d15729500be9c7306cd6afa050b24e05d0d98f5`, Apache 2.0, Copyright (c) 2025 Rémy Degenne: file
+`BrownianMotion/StochasticIntegral/ClassD.lean`.
 -/
 
 public section
@@ -152,6 +172,16 @@ theorem IsLocalizingSequence.mono_ac {ι Ω : Type*} [Preorder ι]
     (hτ : IsLocalizingSequence ℱ τ P) (hQP : Q ≪ P) :
     IsLocalizingSequence ℱ τ Q :=
   ⟨hτ.toIsPreLocalizingSequence.mono_ac hQP, hQP.ae_le hτ.mono⟩
+
+/-- Deterministic times increasing beyond every bound form a localizing sequence for every
+filtration, on a time index without greatest element. -/
+theorem isLocalizingSequence_coe {ι Ω : Type*} [LinearOrder ι] [NoMaxOrder ι]
+    [TopologicalSpace ι] [OrderTopology ι] {mΩ : MeasurableSpace Ω} (ℱ : Filtration ι mΩ)
+    (P : Measure Ω) {v : ℕ → ι} (hv : Monotone v) (hv_top : Tendsto v atTop atTop) :
+    IsLocalizingSequence ℱ (fun n _ ↦ (v n : WithTop ι)) P where
+  isStoppingTime n := isStoppingTime_const ℱ (v n)
+  tendsto_top := .of_forall fun _ ↦ WithTop.tendsto_coe_atTop.comp hv_top
+  mono := .of_forall fun _ _ _ hmn ↦ WithTop.coe_le_coe.2 (hv hmn)
 
 /-- Cutting a localizing sequence off at the initial time outside increasing initial-measurable
 events which eventually contain almost every sample point preserves localization. -/
@@ -376,7 +406,8 @@ private theorem IsPreLocalizingSequence.isPrelocalizingSequence_inf_extraction_o
     have hG (k : ℕ) : MeasurableSet (G n k) :=
       measurableSet_le ((hτ.isStoppingTime n).measurable'.min measurable_const)
         ((hσ n).isStoppingTime k).measurable'
-    have hlim := tendsto_measure_compl_of_ae_eventually_mem hG <| (hσ n).tendsto_top.mono
+    have hlim := tendsto_measure_compl_of_ae_eventually_mem
+      (.of_forall fun k ↦ (hG k).nullMeasurableSet) <| (hσ n).tendsto_top.mono
       fun ω hω ↦ (hω.eventually (hTle n)).mono fun k hk ↦ inf_le_right.trans hk
     exact (hlim.eventually_lt_const (ENNReal.pow_pos (by norm_num) n)).mono fun _ ↦ le_of_lt
   obtain ⟨nk, hnk, hP⟩ := extraction_forall_of_eventually hsmall
@@ -431,7 +462,8 @@ theorem IsPreLocalizingSequence.tendsto_measure_le [Preorder ι] [OrderTopology 
     (hτ : IsPreLocalizingSequence ℱ τ P) (T : ι) :
     Tendsto (fun n ↦ P {ω | τ n ω ≤ T}) atTop (𝓝 0) := by
   simpa only [compl_compl] using tendsto_measure_compl_of_ae_eventually_mem
-    (G := fun n ↦ {ω | τ n ω ≤ T}ᶜ) (fun n ↦ (ℱ.le T _ (hτ.isStoppingTime n T)).compl)
+    (G := fun n ↦ {ω | τ n ω ≤ T}ᶜ)
+    (.of_forall fun n ↦ (ℱ.le T _ (hτ.isStoppingTime n T)).compl.nullMeasurableSet)
     (hτ.tendsto_top.mono fun ω hω ↦
       (hω.eventually (lt_mem_nhds (WithTop.coe_lt_top T))).mono fun n hn ↦ not_le_of_gt hn)
 
@@ -602,6 +634,18 @@ theorem isStable_isStronglyProgressive
   rw [stoppedProcess_indicator_comm']
   exact (hp.stoppedProcess hτ).indicator (fun t ↦ ℱ.mono bot_le _ (hτ.measurableSet_gt ⊥))
 
+/-- Joint strong measurability is stable under native indicator-stopping. -/
+theorem isStable_stronglyMeasurable_uncurry
+    {ι Ω E : Type*} [LinearOrder ι] [OrderBot ι]
+    [TopologicalSpace ι] [OrderTopology ι] [SecondCountableTopology ι]
+    [MeasurableSpace ι] [BorelSpace ι]
+    {mΩ : MeasurableSpace Ω} [TopologicalSpace E] [Zero E] (ℱ : Filtration ι mΩ) :
+    IsStable ℱ (fun X : ι → Ω → E ↦ StronglyMeasurable (Function.uncurry X)) := by
+  intro X hX τ hτ
+  refine StronglyMeasurable.uncurry_stoppedProcess ?_ hτ.measurable'
+  rw [Set.uncurry_indicator]
+  exact hX.indicator (measurable_snd (ℱ.le ⊥ _ (hτ.measurableSet_gt ⊥)))
+
 /-- Almost-sure path continuity is stable under native indicator-stopping. -/
 theorem isStable_ae_continuous
     {ι Ω E : Type*} [LinearOrder ι] [OrderBot ι]
@@ -618,11 +662,55 @@ theorem isStable_ae_isRightContinuous
     {mΩ : MeasurableSpace Ω} [TopologicalSpace E] [Zero E]
     (ℱ : Filtration ι mΩ) (P : Measure Ω) :
     IsStable ℱ (fun X : ι → Ω → E ↦ ∀ᵐ ω ∂P, _root_.IsRightContinuous (X · ω)) :=
-  isStable_ae_path continuous_const.isRightContinuous fun _ _ _ hf ↦
-    hf.comp_monotone (monotone_id.min monotone_const)
-      (continuous_id.min continuous_const).isRightContinuous
+  isStable_iff_stopIndicator.2 fun _ hX _ _ ↦ hX.mono fun _ hω ↦ hω.stopIndicator
 
 end MeasureTheory.Filtration
+
+namespace MeasureTheory
+
+variable {ι Ω : Type*} [LinearOrder ι] [OrderBot ι] [TopologicalSpace ι] [OrderTopology ι]
+  [SecondCountableTopology ι] {mΩ : MeasurableSpace Ω} {𝓕 : Filtration ι mΩ} {τ : Ω → WithTop ι}
+
+/-- If `X` is adapted with right-continuous paths, then `stopIndicator τ X` is adapted, for every
+stopping time `τ`. -/
+protected theorem StronglyAdapted.stopIndicator {E : Type*} [TopologicalSpace E]
+    [PseudoMetrizableSpace E] [Zero E] {X : ι → Ω → E} (hX : StronglyAdapted 𝓕 X)
+    (hX_rc : ∀ ω, _root_.IsRightContinuous (X · ω)) (hτ : IsStoppingTime 𝓕 τ) :
+    StronglyAdapted 𝓕 (stopIndicator τ X) := by
+  borelize ι
+  exact (ProbabilityTheory.isStable_iff_stopIndicator.1 𝓕.isStable_isStronglyProgressive X
+    (hX.isStronglyProgressive_of_isRightContinuous hX_rc) τ hτ).stronglyAdapted
+
+/-- Stopping an adapted process with nondecreasing right-continuous paths which is integrable at
+every time gives a process which is integrable at every time. -/
+theorem StronglyAdapted.integrable_stopIndicator_of_monotone {P : Measure Ω} {A : ι → Ω → ℝ}
+    (hA : StronglyAdapted 𝓕 A) (hA_mono : ∀ ω, Monotone (A · ω))
+    (hA_rc : ∀ ω, _root_.IsRightContinuous (A · ω)) (hA_int : ∀ t, Integrable (A t) P)
+    (hτ : IsStoppingTime 𝓕 τ) (t : ι) :
+    Integrable (stopIndicator τ A t) P := by
+  borelize ι
+  have hm := ((hA.isStronglyProgressive_of_isRightContinuous hA_rc).stoppedProcess
+    hτ).stronglyAdapted t
+  rw [stopIndicator_eq_indicator]
+  refine (integrable_of_le_of_le (hm.mono (𝓕.le t)).aestronglyMeasurable
+    (ae_of_all _ fun ω ↦ ?_) (ae_of_all _ fun ω ↦ ?_) (hA_int ⊥) (hA_int t)).indicator
+    (𝓕.le _ _ (hτ.measurableSet_gt ⊥))
+  · simpa using (hA_mono ω).stoppedProcess (τ := τ) (bot_le (a := t))
+  · exact hA_mono ω (WithTop.untopA_le (min_le_left _ _))
+
+/-- The adapted processes with nondecreasing right-continuous paths which are integrable at every
+time form a stable class. -/
+theorem Filtration.isStable_stronglyAdapted_monotone_isRightContinuous_integrable
+    (𝓕 : Filtration ι mΩ) (P : Measure Ω) :
+    ProbabilityTheory.IsStable 𝓕 fun A : ι → Ω → ℝ ↦ StronglyAdapted 𝓕 A ∧
+      (∀ ω, Monotone (A · ω)) ∧ (∀ ω, _root_.IsRightContinuous (A · ω)) ∧
+        ∀ t, Integrable (A t) P :=
+  ProbabilityTheory.isStable_iff_stopIndicator.2 fun _ ⟨hA, hA_mono, hA_rc, hA_int⟩ _ hτ ↦
+    ⟨hA.stopIndicator hA_rc hτ, fun ω ↦ (hA_mono ω).stopIndicator,
+      fun ω ↦ (hA_rc ω).stopIndicator,
+      hA.integrable_stopIndicator_of_monotone hA_mono hA_rc hA_int hτ⟩
+
+end MeasureTheory
 
 namespace MeasureTheory.IsStronglyProgressive
 

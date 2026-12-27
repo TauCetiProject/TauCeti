@@ -37,6 +37,7 @@ Composition preserves étaleness also when the three rings live in different uni
   sense of `CategoryTheory.MorphismProperty.ind`, are stable under composition.
 * `RingHom.Etale.comp`: the composite of two étale ring homomorphisms, in arbitrary universes, is
   étale.
+* `RingHom.Etale.formallyEtale`: étale ring homomorphisms are formally étale.
 
 ## References
 
@@ -104,5 +105,11 @@ theorem Etale.comp {f : R →+* S} {g : S →+* T} (hg : g.Etale) (hf : f.Etale)
   exact Algebra.Etale.comp R S T
 
 end Comp
+
+/-- An étale ring homomorphism is formally étale. -/
+theorem Etale.formallyEtale {R S : Type*} [CommRing R] [CommRing S] {f : R →+* S}
+    (hf : f.Etale) : f.FormallyEtale := by
+  algebraize [f]
+  exact Algebra.Etale.formallyEtale
 
 end RingHom

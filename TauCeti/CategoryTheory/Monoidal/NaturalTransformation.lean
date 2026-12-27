@@ -37,7 +37,8 @@ follows (`CategoryTheory.NatTrans.IsMonoidal.of_tensor`).
 For strong monoidal functors, compatibility with the oplax comparisons suffices
 (`CategoryTheory.NatTrans.IsMonoidal.of_oplax`), and conversely a monoidal natural transformation
 between strong monoidal functors commutes with them
-(`CategoryTheory.NatTrans.IsMonoidal.δ_comp_tensorHom_app`). Such a transformation is also
+(`CategoryTheory.NatTrans.IsMonoidal.δ_comp_tensorHom_app` and
+`CategoryTheory.NatTrans.IsMonoidal.app_comp_η`). Such a transformation is also
 compatible with the images of morphisms into and out of the unit, such as an evaluation or a
 coevaluation (`CategoryTheory.NatTrans.tensorHom_app_comp_μ_map_comp_η` and
 `CategoryTheory.NatTrans.ε_map_comp_δ_comp_tensorHom_app`). Monoidality can be checked after
@@ -166,6 +167,14 @@ theorem δ_comp_tensorHom_app {F G : C ⥤ D} [F.Monoidal] [G.Monoidal] (τ : F 
   rw [← cancel_epi (μ F X Y), Functor.Monoidal.μ_δ_assoc, IsMonoidal.tensor_assoc,
     Functor.Monoidal.μ_δ, Category.comp_id]
 
+open Functor.OplaxMonoidal in
+/-- A monoidal natural transformation between strong monoidal functors commutes with the oplax
+unit comparisons `η`. -/
+@[reassoc (attr := simp)]
+theorem app_comp_η {F G : C ⥤ D} [F.Monoidal] [G.Monoidal] (τ : F ⟶ G) [τ.IsMonoidal] :
+    τ.app (𝟙_ C) ≫ η G = η F := by
+  rw [← cancel_epi (ε F), IsMonoidal.unit_assoc, Functor.Monoidal.ε_η, Functor.Monoidal.ε_η]
+
 /-- **The unit condition follows from the tensor condition.** A natural transformation `τ` between
 lax monoidal functors that is an epimorphism at the tensor unit and compatible with the
 tensorators is monoidal. -/
@@ -286,9 +295,7 @@ the image under `F` of an exact pairing to that of its image under `G`. -/
 theorem tensorHom_app_comp_μ_map_comp_η (τ : F ⟶ G) [τ.IsMonoidal] {X Y : C}
     (f : X ⊗ Y ⟶ 𝟙_ C) :
     (τ.app X ⊗ₘ τ.app Y) ≫ μ G X Y ≫ G.map f ≫ η G = μ F X Y ≫ F.map f ≫ η F := by
-  have hη : τ.app (𝟙_ C) ≫ η G = η F := by
-    rw [← cancel_epi (ε F), IsMonoidal.unit_assoc, ε_η, ε_η]
-  rw [← IsMonoidal.tensor_assoc, ← τ.naturality_assoc, hη]
+  rw [← IsMonoidal.tensor_assoc, ← τ.naturality_assoc, IsMonoidal.app_comp_η]
 
 /-- A monoidal natural transformation `τ : F ⟶ G` between strong monoidal functors is compatible
 with the images of a morphism `g : 𝟙_ C ⟶ X ⊗ Y` out of the unit, such as a coevaluation:

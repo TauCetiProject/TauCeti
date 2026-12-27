@@ -5,7 +5,7 @@ Authors: Giada Franz, The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.Riemannian.Surface.LogCutoff.Profile
+public import TauCeti.Analysis.Calculus.BumpFunction.LogCutoffProfile
 import TauCeti.Analysis.SpecialFunctions.Log.Limits
 
 /-!

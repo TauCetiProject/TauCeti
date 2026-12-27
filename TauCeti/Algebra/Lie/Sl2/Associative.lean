@@ -168,26 +168,22 @@ attribute [local instance 100] LieRing.ofAssociativeRing
 
 variable {A : Type*} [Ring A] {m d : A}
 
-/-- The Weyl relation `d m = m d + 1`, multiplied on the right. -/
-theorem mul_mul_of_weyl (hdm : d * m = m * d + 1) (x : A) : d * (m * x) = m * (d * x) + x := by
-  rw [← mul_assoc, hdm, add_mul, one_mul, mul_assoc]
-
 /-- In a ring with `d m = m d + 1`, the elements `h = 2 m d`, `e = m`, `f = -m d²` satisfy the
 `sl₂` relations. -/
 theorem weyl_sl2_relations (hdm : d * m = m * d + 1) :
     ⁅m, -(m * d * d)⁆ = 2 * (m * d) ∧ ⁅2 * (m * d), m⁆ = 2 • m ∧
       ⁅2 * (m * d), -(m * d * d)⁆ = -(2 • -(m * d * d)) := by
   refine ⟨?_, ?_, ?_⟩ <;>
-  · simp only [Ring.lie_def, mul_assoc, mul_mul_of_weyl hdm, hdm, mul_add, add_mul, mul_neg,
-      neg_mul, mul_one, two_mul, two_nsmul]
+  · simp only [Ring.lie_def, mul_assoc, mul_mul_eq_mul_mul_add_mul hdm, hdm, mul_add, add_mul,
+      mul_neg, neg_mul, mul_one, one_mul, two_mul, two_nsmul]
     abel
 
 /-- In a ring with `d m = m d + 1`, the elements `h = 2 m d`, `e = m`, `f = -m d²` satisfy
 `h² + 2 h + 4 f e = 0`. -/
 theorem weyl_sq_add_two_mul_add_four_mul_eq_zero (hdm : d * m = m * d + 1) :
     2 * (m * d) * (2 * (m * d)) + 2 * (2 * (m * d)) + 4 * (-(m * d * d) * m) = 0 := by
-  simp only [mul_assoc, mul_mul_of_weyl hdm, hdm, mul_add, add_mul, mul_neg, neg_mul, mul_one,
-    two_mul, show (4 : A) = 2 + 2 by norm_num]
+  simp only [mul_assoc, mul_mul_eq_mul_mul_add_mul hdm, hdm, mul_add, add_mul, mul_neg, neg_mul,
+    mul_one, one_mul, two_mul, show (4 : A) = 2 + 2 by norm_num]
   abel
 
 /-- In a nontrivial ring in which `2` is left regular, the elements `h = 2 m d`, `e = m`,

@@ -25,7 +25,8 @@ file packages it, and inclusions between subgroups, for the subspace topology. I
 provides inverse conjugation `n ↦ g⁻¹ * n * g` on a normal subgroup, together with its evaluation,
 identity, and composition laws, and the continuous lift through a quotient by a normal subgroup.
 Mathlib's `QuotientTopGroup.mk` is the quotient projection; this file adds its evaluation
-(`QuotientTopGroup.mk_apply`, with its additive form `QuotientTopAddGroup.mk_apply`), and
+(`QuotientTopGroup.mk_apply`) and its kernel (`QuotientTopGroup.ker_mk`), with their additive forms
+`QuotientTopAddGroup.mk_apply` and `QuotientTopAddGroup.ker_mk`, and
 `Subgroup.quotientContinuousMonoidHomEquiv` identifies continuous homomorphisms out of the
 quotient with those whose kernels contain the normal subgroup.
 Named compatibility proofs describe subgroup inclusions and composition of scalar/coefficient maps
@@ -409,6 +410,15 @@ theorem _root_.Subgroup.inverseConjugationHom_mul [SeparatelyContinuousMul G] (N
   ext n
   simp [_root_.Subgroup.inverseConjugationHom_apply, mul_assoc]
 
+/-- Inverse conjugation `g⁻¹ * n * g` on a normal subgroup of a topological group is jointly
+continuous in `g` and `n`. -/
+theorem _root_.Subgroup.continuous_uncurry_inverseConjugationHom [IsTopologicalGroup G]
+    (N : Subgroup G) [N.Normal] :
+    Continuous fun p : G × N => _root_.Subgroup.inverseConjugationHom N p.1 p.2 := by
+  refine continuous_induced_rng.2 ?_
+  simp only [Function.comp_def, _root_.Subgroup.inverseConjugationHom_apply]
+  fun_prop
+
 /-- The conjugation compatible-pair identity on coefficients. -/
 theorem _root_.Subgroup.inverseConjugationHom_smul [SeparatelyContinuousMul G]
     {M : Type*} [AddMonoid M] [DistribMulAction G M] (N : Subgroup G) [N.Normal]
@@ -430,6 +440,14 @@ variable {G : Type*} [Group G] [TopologicalSpace G]
 @[to_additive (attr := simp) QuotientTopAddGroup.mk_apply]
 theorem mk_apply (N : Subgroup G) [N.Normal] (g : G) : mk N g = (g : G ⧸ N) :=
   (rfl)
+
+/-- The kernel of the continuous projection `QuotientTopGroup.mk N : G →ₜ* G ⧸ N` is `N`. This is
+`QuotientGroup.ker_mk'` for the bundled continuous homomorphism. -/
+@[to_additive QuotientTopAddGroup.ker_mk
+/-- The kernel of the continuous projection `QuotientTopAddGroup.mk N : G →ₜ+ G ⧸ N` is `N`. This is
+`QuotientAddGroup.ker_mk'` for the bundled continuous homomorphism. -/]
+theorem ker_mk (N : Subgroup G) [N.Normal] : (mk N : G →* G ⧸ N).ker = N := by
+  rw [coe_mk, QuotientGroup.ker_mk']
 
 end QuotientTopGroup
 

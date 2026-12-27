@@ -37,6 +37,7 @@ values there.
 
 Near `0`, the product `‖x‖ * R` is eventually less than any positive bound. Eventual bounds
 `‖g i‖ < r` for every `r > s` pass to `f` along a filter on which `‖f i - g i‖ → 0`.
+If `‖f a b - ξ b‖ + ‖g a b‖ → 0` uniformly in `b`, then `f a b → ξ b` for every `b`.
 
 A sum `z + a` with `‖a‖ < ‖z‖` is nonzero. A point `x = n • y` has `‖x‖ / n ≤ ‖y‖`.
 
@@ -87,9 +88,13 @@ nonzero bounded function into a normed additive group attains a peak (`TauCeti.e
 * `TauCeti.eventually_norm_mul_lt` -- eventually near `0`, `‖x‖ * R < ρ` for any `ρ > 0`.
 * `Filter.Tendsto.eventually_norm_lt_of_eventually_norm_lt` -- eventual bounds `‖g i‖ < r` for
   all `r > s` pass to `f` when `‖f i - g i‖ → 0`.
+* `TauCeti.tendsto_of_forall_eventually_norm_sub_add_norm_le` -- `f a b → ξ b` for every `b`
+  when `‖f a b - ξ b‖ + ‖g a b‖ → 0` uniformly in `b`.
 * `TauCeti.add_ne_zero_of_norm_lt` -- `z + a ≠ 0` when `‖a‖ < ‖z‖`.
 * `TauCeti.norm_div_le_of_nsmul_eq` -- `‖x‖ / n ≤ ‖y‖` when `n • y = x`.
 * `TauCeti.sum_norm_sq_pos` -- `0 < ∑ i, ‖v i‖ ^ 2` for a nonzero finite family `v`.
+* `TauCeti.ne_zero_of_strictAnti_norm_of_not_isMax` -- in a family with strictly decreasing norms,
+  only a term at a maximal index can vanish.
 * `TauCeti.ne_zero_of_strictAnti_norm` -- the terms of a family with strictly decreasing norms,
   indexed without a maximum, are nonzero.
 * `TauCeti.nonneg_of_forall_norm_lt` -- a constant bound on `‖f x‖` over a ball of positive radius
@@ -280,6 +285,16 @@ theorem _root_.Filter.Tendsto.eventually_norm_lt_of_eventually_norm_lt {ι : Typ
     hfg.eventually_lt_const (by linarith : (0 : ℝ) < (r - s) / 2)] with i hgi hfgi
   exact (norm_le_norm_sub_add (f i) (g i)).trans_lt ((add_lt_add hfgi hgi).trans_eq (by ring))
 
+/-- If `‖f a b - ξ b‖ + ‖g a b‖` tends to zero along `l` uniformly in `b`, then `f a b` tends to
+`ξ b` for every `b`, whatever the error term `g`. -/
+theorem tendsto_of_forall_eventually_norm_sub_add_norm_le {α β V W : Type*}
+    [SeminormedAddCommGroup V] [SeminormedAddGroup W] {l : Filter α} {f : α → β → V}
+    {g : α → β → W} {ξ : β → V} (h : ∀ ε > 0, ∀ᶠ a in l, ∀ b, ‖f a b - ξ b‖ + ‖g a b‖ ≤ ε)
+    (b : β) : Tendsto (fun a ↦ f a b) l (𝓝 (ξ b)) :=
+  Metric.tendsto_nhds.2 fun ε hε ↦ (h (ε / 2) (half_pos hε)).mono fun a ha ↦ by
+    rw [dist_eq_norm]
+    linarith [ha b, norm_nonneg (g a b)]
+
 /-- A sum `z + a` with `‖a‖ < ‖z‖` is nonzero. -/
 theorem add_ne_zero_of_norm_lt {E : Type*} [SeminormedAddGroup E] {a z : E} (h : ‖a‖ < ‖z‖) :
     z + a ≠ 0 :=
@@ -301,12 +316,18 @@ theorem sum_norm_sq_pos {ι E : Type*} [Fintype ι] [NormedAddGroup E] {v : ι �
   exact Finset.sum_pos' (fun j _ ↦ by positivity)
     ⟨i, Finset.mem_univ _, pow_pos (norm_pos_iff.2 hi) 2⟩
 
+/-- If the norms of a family `d` decrease strictly, every term `d i` at an index `i` that is not
+maximal is nonzero: its norm exceeds the nonnegative norm of a later term. -/
+theorem ne_zero_of_strictAnti_norm_of_not_isMax {ι E : Type*} [Preorder ι] [SeminormedAddGroup E]
+    {d : ι → E} (hdec : StrictAnti fun i ↦ ‖d i‖) {i : ι} (hi : ¬ IsMax i) : d i ≠ 0 :=
+  have ⟨_, hj⟩ := not_isMax_iff.1 hi
+  ne_zero_of_norm_ne_zero ((norm_nonneg _).trans_lt (hdec hj)).ne'
+
 /-- If the norms of a family `d` indexed by an order without maximum decrease strictly, every
-term of `d` is nonzero: its norm exceeds the nonnegative norm of a later term. -/
+term of `d` is nonzero. -/
 theorem ne_zero_of_strictAnti_norm {ι E : Type*} [Preorder ι] [NoMaxOrder ι]
     [SeminormedAddGroup E] {d : ι → E} (hdec : StrictAnti fun i ↦ ‖d i‖) (i : ι) : d i ≠ 0 :=
-  have ⟨_, hj⟩ := exists_gt i
-  ne_zero_of_norm_ne_zero ((norm_nonneg _).trans_lt (hdec hj)).ne'
+  ne_zero_of_strictAnti_norm_of_not_isMax hdec (not_isMax i)
 
 /-- Families of vectors joined by a chain of related indices are uniformly close, if the vectors at
 related indices are: if `‖a k j - a k i‖ₑ ≤ D * G k` for related `i j` and all `k`, then the

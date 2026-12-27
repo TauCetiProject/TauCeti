@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.AlgebraicGeometry.Morphisms.UnderlyingMap
 public import Mathlib.AlgebraicGeometry.Pullbacks
+public import TauCeti.AlgebraicGeometry.BaseChangeSection
 public import TauCeti.AlgebraicGeometry.Frobenius.Iterate
 public import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Section
 import TauCeti.AlgebraicGeometry.Scheme.Opens
@@ -32,8 +34,15 @@ factor. The two partial Frobenius maps commute and their composite is the `q`-po
   functions coming from `X`.
 * `AlgebraicGeometry.Scheme.partialFrobenius_paste_vert`: the partial Frobenius maps of `W ×_k Y`
   and `X ×_k Y` are compatible for a morphism `W ⟶ X`.
+* `AlgebraicGeometry.Scheme.partialFrobenius_naturality`: the partial Frobenius maps commute with
+  the morphisms of products induced by morphisms of the two factors. The case of
+  `S' ×_k X ⟶ S ×_k X` is `AlgebraicGeometry.Scheme.partialFrobenius_comp_baseChangeMap`.
 * `AlgebraicGeometry.Scheme.partialFrobenius_comp_partialFrobenius_flip`: the composite of the two
   partial Frobenius maps is the `q`-power Frobenius of the product.
+* `AlgebraicGeometry.Scheme.partialFrobenius_flip_apply_partialFrobenius_apply`: the two partial
+  Frobenius maps are inverse to each other on points.
+* `AlgebraicGeometry.Scheme.partialFrobenius_flip_preimage_eq_self_iff`: the two partial Frobenius
+  maps have the same stable sets of points.
 
 ## References
 
@@ -99,6 +108,27 @@ theorem partialFrobenius_paste_vert {W : Scheme.{u}} (w : W ⟶ X) :
       Limits.pullback.mapSnd w fst fst (partialFrobenius h ha) (partialFrobenius_fst h ha) := by
   apply ((IsPullback.of_hasPullback w fst).paste_vert h).hom_ext <;> simp
 
+/-- The partial Frobenius maps of `P' = X' ×_k Y'` and `P = X ×_k Y` commute with a morphism
+`φ : P' ⟶ P` that lies over morphisms `u : X' ⟶ X` and `v : Y' ⟶ Y`. -/
+@[reassoc]
+theorem partialFrobenius_naturality {P' X' Y' : Scheme.{u}} {fst' : P' ⟶ X'} {snd' : P' ⟶ Y'}
+    {f' : X' ⟶ Spec (.of k)} {g' : Y' ⟶ Spec (.of k)} (h' : IsPullback fst' snd' f' g')
+    {φ : P' ⟶ P} {u : X' ⟶ X} {v : Y' ⟶ Y} (hu : φ ≫ fst = fst' ≫ u) (hv : φ ≫ snd = snd' ≫ v) :
+    partialFrobenius h' ha ≫ φ = φ ≫ partialFrobenius h ha := by
+  apply h.hom_ext
+  · rw [Category.assoc, Category.assoc, partialFrobenius_fst, hu, partialFrobenius_fst_assoc]
+  · rw [Category.assoc, Category.assoc, partialFrobenius_snd, hv, partialFrobenius_snd_assoc,
+      reassoc_of% hv, qPowerFrobenius_naturality]
+
+open TauCeti.AlgebraicGeometry in
+/-- The partial Frobenius maps `Frob × id_X` of `S' ×_k X` and `S ×_k X` commute with `φ × id_X`,
+for a morphism `φ : S' ⟶ S` over `k`. -/
+@[reassoc]
+theorem partialFrobenius_comp_baseChangeMap {S' S : Over (Spec (.of k))} (φ : S' ⟶ S) :
+    partialFrobenius (IsPullback.of_hasPullback S'.hom f).flip ha ≫ baseChangeMap f φ =
+      baseChangeMap f φ ≫ partialFrobenius (IsPullback.of_hasPullback S.hom f).flip ha :=
+  partialFrobenius_naturality _ ha _ (u := 𝟙 X) (by simp) (baseChangeMap_fst f φ)
+
 /-- The composite of the partial Frobenius maps in the two factors is the `q`-power Frobenius of
 the product. -/
 @[reassoc]
@@ -108,6 +138,29 @@ theorem partialFrobenius_comp_partialFrobenius_flip :
   · rw [Category.assoc, partialFrobenius_snd, partialFrobenius_fst_assoc,
       qPowerFrobenius_naturality]
   · rw [Category.assoc, partialFrobenius_fst, partialFrobenius_snd, qPowerFrobenius_naturality]
+
+/-- The two partial Frobenius maps are inverse to each other on points. -/
+@[simp]
+theorem partialFrobenius_flip_apply_partialFrobenius_apply (x : P) :
+    partialFrobenius h.flip ha (partialFrobenius h ha x) = x := by
+  rw [← Hom.comp_apply, partialFrobenius_comp_partialFrobenius_flip, qPowerFrobenius_eq_iterated,
+    iterateFrobenius_apply]
+
+/-- The partial Frobenius is surjective, with the other partial Frobenius as inverse on points. -/
+instance surjective_partialFrobenius : Surjective (partialFrobenius h ha) :=
+  ⟨fun x ↦ ⟨partialFrobenius h.flip ha x,
+    partialFrobenius_flip_apply_partialFrobenius_apply h.flip ha x⟩⟩
+
+/-- A set of points is stable under one partial Frobenius if and only if it is stable under the
+other. -/
+theorem partialFrobenius_flip_preimage_eq_self_iff {W : Set P} :
+    partialFrobenius h.flip ha ⁻¹' W = W ↔ partialFrobenius h ha ⁻¹' W = W := by
+  have hl : Function.LeftInverse (partialFrobenius h.flip ha) (partialFrobenius h ha) :=
+    partialFrobenius_flip_apply_partialFrobenius_apply h ha
+  have hr : Function.LeftInverse (partialFrobenius h ha) (partialFrobenius h.flip ha) :=
+    partialFrobenius_flip_apply_partialFrobenius_apply h.flip ha
+  exact ⟨fun hW ↦ (congrArg _ hW).symm.trans (hl.preimage_preimage W),
+    fun hW ↦ (congrArg _ hW).symm.trans (hr.preimage_preimage W)⟩
 
 /-- The partial Frobenius maps in the two factors commute. -/
 @[reassoc]

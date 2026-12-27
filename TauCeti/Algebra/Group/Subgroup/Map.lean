@@ -69,6 +69,9 @@ uses it rather than repeating the composition of `MulEquiv.subgroupMap` with
 * `Subgroup.normalCore_inf_eq_bot_of_disjoint_map_conj`,
   `AddSubgroup.normalCore_inf_eq_bot_of_disjoint_map_addConj`: if `U` is disjoint from a
   `w`-conjugate of `B`, then the normal core of `B` meets `U` trivially.
+* `Subgroup.exists_inclusion_eq_and_inclusion_eq`,
+  `AddSubgroup.exists_inclusion_eq_and_inclusion_eq`: elements of `K` and `H` with the same image
+  in `G` come from one element of `H ⊓ K`.
 * `Subgroup.mul_mul_injective_of_disjoint`: the coordinates `u n b` are unique when `U`
   meets `n B n⁻¹` trivially.
 * `Subgroup.map_conj_map_conj`: successive conjugations of a subgroup compose to one
@@ -786,3 +789,17 @@ theorem map_eq_of_map_le_of_map_le_map_pow (f : A →* B) (g : B →* A) {n : �
   exact ⟨a, ha, (mul_inv_eq_one.mp (congrArg Subtype.val hd)).symm⟩
 
 end MonoidHom
+
+namespace Subgroup
+
+/-- An element of `K` and an element of `H` with the same image in `G` come from one element of
+`H ⊓ K`. -/
+@[to_additive /-- An element of `K` and an element of `H` with the same image in `G` come from one
+element of `H ⊓ K`. -/]
+theorem exists_inclusion_eq_and_inclusion_eq {G : Type*} [Group G] {H K : Subgroup G} (k : K)
+    (h : H)
+    (hkh : (k : G) = h) :
+    ∃ x : ↥(H ⊓ K), inclusion inf_le_right x = k ∧ inclusion inf_le_left x = h :=
+  ⟨⟨k, hkh ▸ h.property, k.property⟩, rfl, Subtype.ext hkh⟩
+
+end Subgroup

@@ -5,12 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.GroupTheory.Subgroup.Centralizer
 public import Mathlib.LinearAlgebra.GeneralLinearGroup.Basic
 public import Mathlib.RepresentationTheory.Intertwining
 public import TauCeti.Algebra.Group.Subgroup.Normalizer
 public import TauCeti.RepresentationTheory.AsGroupHom
 public import TauCeti.RepresentationTheory.Irreducible.Absolute
+import TauCeti.RepresentationTheory.Irreducible
 
 /-!
 # The normalizer of a faithful representation
@@ -57,6 +59,9 @@ the Monster, the group of shape `2^{1+24}.Co₁` is obtained in this way from th
 * `Representation.centralizer_range_asGroupHom_of_span_range_eq_top`: the centralizer of the image
   of a representation whose operators span the endomorphisms is the centre of the group of
   invertible endomorphisms.
+* `Representation.IsIrreducible.centralizer_range_asGroupHom`: Schur's lemma as the statement that,
+  over an algebraically closed field, the centralizer of the image of a finite-dimensional
+  irreducible representation is the centre of the general linear group.
 * `Representation.apply_normalizerHom_apply`, `Representation.apply_normalizerHom_apply_mul`,
   `Representation.normalizerHom_eq_iff`: the automorphism `α` induced by `T` satisfies
   `ρ (α g) = T ρ(g) T⁻¹`, and it is the one with `ρ (α g) T = T ρ(g)`.
@@ -96,6 +101,15 @@ theorem centralizer_range_asGroupHom_of_span_range_eq_top
     rw [← asGroupHom_apply]
     exact Commute.units_val (Subgroup.mem_centralizer_iff.mp hT (ρ.asGroupHom g) ⟨g, rfl⟩)
   exact Subgroup.mem_center_iff.mpr fun S ↦ (hcomm S).units_of_val.eq
+
+/-- **Schur's lemma for the image.** Over an algebraically closed field, the centralizer of the
+image of a finite-dimensional irreducible representation is the centre of the general linear
+group. -/
+theorem IsIrreducible.centralizer_range_asGroupHom {k V : Type*} [Field k] [IsAlgClosed k]
+    [AddCommGroup V] [Module k V] [FiniteDimensional k V] {ρ : Representation k G V}
+    (h : ρ.IsIrreducible) :
+    Subgroup.centralizer (ρ.asGroupHom.range : Set (V →ₗ[k] V)ˣ) = Subgroup.center (V →ₗ[k] V)ˣ :=
+  ρ.centralizer_range_asGroupHom_of_span_range_eq_top (span_range_eq_top_of_isIrreducible h)
 
 /-- An invertible endomorphism that intertwines `ρ` with `ρ ∘ α`, for an automorphism `α` of
 `G`, normalizes the image of `ρ`. -/
