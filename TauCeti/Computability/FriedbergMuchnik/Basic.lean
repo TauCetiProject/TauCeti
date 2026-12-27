@@ -246,12 +246,8 @@ theorem zero_mem_eval_of_mem_set {k s₀ : ℕ}
     (hno : ∀ s ≥ s₀, ∀ i < k, action s ≠ some i) (hx : witness k s₀ ∈ set (side k)) :
     0 ∈ Code.eval (set (monitoredSide k)).oracle (ofNat Code (k / 2)) (witness k s₀) := by
   set x := witness k s₀
-  obtain ⟨j, -, hj_enum⟩ := mem_set_iff_enumeratedBy.mp hx
-  obtain ⟨s₁, hact₁, hw₁⟩ := mem_enumeratedBy.mp hj_enum
-  have hjk : j = k := not_ne_iff.mp fun hjk =>
-    have hxj : x ∈ j.pairColumn := hw₁ ▸ witness_mem_pairColumn j s₁
-    Set.disjoint_left.mp (Nat.disjoint_pairColumn hjk) hxj (witness_mem_pairColumn k s₀)
-  subst j
+  obtain ⟨s₁, hact₁, hw₁ : witness k s₁ = x⟩ := mem_enumeratedBy.mp
+    ((mem_set_side_iff_mem_enumeratedBy (witness_mem_pairColumn k s₀)).mp hx)
   obtain ⟨d, hd₁⟩ := action_eq_some_iff.mp hact₁
   obtain ⟨hreq₁, -⟩ := attention_eq_some_iff.mp hd₁
   have hno_after : ∀ t ≥ s₁ + 1, ∀ i < k, action t ≠ some i := by
