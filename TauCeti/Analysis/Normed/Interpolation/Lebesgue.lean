@@ -37,6 +37,8 @@ exponents `1` and `∞` the couple has the same decompositions as `TauCeti.Compa
 so the embedding of its sum space into `L¹ + L^∞` is a surjective isometry
 (`TauCeti.CompatibleCouple.lebesgue_one_top_sumSpaceEmbed_surjective`,
 `TauCeti.CompatibleCouple.norm_lebesgue_one_top_sumSpaceEmbed`).
+For equal exponents the norm of the sum space bounds the `Lᵖ` norm
+(`TauCeti.CompatibleCouple.eLpNorm_toAEEqFun_lebesgue_self_le`).
 Any almost everywhere splitting `f₀ + f₁` of a function representing an element `v` of the sum
 bounds the `K`-functional: `K(t, v) ≤ ‖f₀‖_{p₀} + t ‖f₁‖_{p₁}` for `t > 0`
 (`TauCeti.CompatibleCouple.ofReal_kFunctional_lebesgue_le_eLpNorm_add_mul`). For finite exponents
@@ -234,6 +236,23 @@ theorem norm_lebesgue_one_top_sumSpaceEmbed (v : (lebesgue 𝕜 E μ 1 ∞).SumS
   · rw [← (lebesgue 𝕜 E μ 1 ∞).sumSpaceEmbed_injective
       ((lebesgue_one_top_sumSpaceEmbed_fstToSum_add_sndToSum g h).trans hgh)]
     exact norm_fstToSum_add_sndToSum_le _ g h
+
+/-- For equal exponents, a function of the sum space `Lᵖ + Lᵖ` has `Lᵖ` norm at most its norm in the
+sum space. -/
+theorem eLpNorm_toAEEqFun_lebesgue_self_le {p : ℝ≥0∞} [Fact (1 ≤ p)]
+    (v : (lebesgue 𝕜 E μ p p).SumSpace) :
+    eLpNorm (L1AddLinfty.toAEEqFun 𝕜 ((lebesgue 𝕜 E μ p p).sumSpaceEmbed v)) p μ ≤
+      ENNReal.ofReal ‖v‖ := by
+  have h (f₀ f₁ : Lp E p μ) : (lebesgue 𝕜 E μ p p).sumSpaceEmbed
+      ((lebesgue 𝕜 E μ p p).fstToSum f₀ + (lebesgue 𝕜 E μ p p).sndToSum f₁) =
+        L1AddLinfty.ofLp (f₀ + f₁) := by
+    simp
+  obtain ⟨f₀, f₁, rfl⟩ := (lebesgue 𝕜 E μ p p).exists_fstToSum_add_sndToSum_eq v
+  rw [h, L1AddLinfty.toAEEqFun_ofLp, ← Lp.eNorm_def, ← ofReal_norm]
+  refine ENNReal.ofReal_le_ofReal
+    ((lebesgue 𝕜 E μ p p).le_norm_sumSpace_iff.2 fun g₀ g₁ hg ↦ ?_)
+  have hfg : g₀ + g₁ = f₀ + f₁ := L1AddLinfty.ofLp_injective (𝕜 := 𝕜) (by rw [← h, ← h, hg])
+  exact hfg ▸ norm_add_le g₀ g₁
 
 /-- Any almost everywhere splitting `f₀ + f₁ = f` of a function `f` representing an element `v` of
 `L^{p₀} + L^{p₁}` bounds the `K`-functional at `t > 0` by `‖f₀‖_{p₀} + t ‖f₁‖_{p₁}`. -/
