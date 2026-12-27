@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Data.Nat.Choose.Sum
 import Mathlib.Algebra.BigOperators.Fin
+import Mathlib.Algebra.Ring.GeomSum
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.BigOperators.Ring.Finset
 import TauCeti.Data.Nat.Choose.Sum
@@ -33,6 +34,7 @@ sums `∑ᵢ t ^ mᵢ q ^ nᵢ` for two such elements `t` and `q`.
   `TauCeti.geom_sum_one_add_eq_add_choose_mul_add_sq_mul`.
 * `Commute.pow_dvd_add_pow_sub_sum`: `x ^ n` divides
   `(x + y) ^ m - ∑_{k < n} C(m, k) x ^ k y ^ (m - k)` when `x` and `y` commute.
+* `TauCeti.sq_dvd_pow_sub`: if `q ≡ 1 + x h` modulo `h²`, then `q ^ m ≡ 1 + m x h` modulo `h²`.
 * `TauCeti.pow_three_dvd_pow_sub`: if `q ≡ 1 + x h + y h²` modulo `h³`, then
   `q ^ m ≡ 1 + m x h + (m y + C(m, 2) x²) h²` modulo `h³`.
 * `TauCeti.pow_three_dvd_sum_pow_mul_pow_sub`: the second-order expansion of `∑ᵢ t ^ mᵢ q ^ nᵢ`.
@@ -124,6 +126,14 @@ theorem geom_sum_one_add_eq_add_choose_mul_add_sq_mul {A : Type*} [Semiring A] (
   have h := geom_sum_one_add_eq_sum_add_pow_mul x r 2
   rw [sum_range_succ, sum_range_one, Nat.choose_one_right, pow_zero, pow_one, mul_one] at h
   exact h
+
+/-- **The first-order expansion of a power**: in a commutative ring, if `q ≡ 1 + x h` modulo `h²`,
+then `q ^ m ≡ 1 + m x h` modulo `h²`. -/
+theorem sq_dvd_pow_sub {R : Type*} [CommRing R] {h q x : R} (hq : h ^ 2 ∣ q - (1 + x * h))
+    (m : ℕ) : h ^ 2 ∣ q ^ m - (1 + m * x * h) := by
+  obtain ⟨r, hr⟩ := hq.trans (sub_dvd_pow_sub_pow q (1 + x * h) m)
+  exact ⟨r + x ^ 2 * ∑ i ∈ Ico 2 (m + 1), (m.choose i : R) * (x * h) ^ (i - 2), by
+    linear_combination hr + one_add_pow_eq_one_add_mul_add_sq_mul (x * h) m⟩
 
 /-- **The second-order expansion of a power**: in a commutative ring, if `q ≡ 1 + x h + y h²`
 modulo `h³`, then `q ^ m ≡ 1 + m x h + (m y + C(m, 2) x²) h²` modulo `h³`. -/

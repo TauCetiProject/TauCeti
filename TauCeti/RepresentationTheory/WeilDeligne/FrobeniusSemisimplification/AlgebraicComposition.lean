@@ -37,6 +37,7 @@ public section
 namespace TauCeti.WeilDeligneParameter
 
 open GeneralLinear LinearMap.GeneralLinearGroup
+open GroupWeilDeligneParameter (ofLinear ofLinear_algebraicComp_r)
 
 universe u
 
@@ -73,13 +74,14 @@ variable {V : Type*} [AddCommGroup V] [Module E V] {n : ℕ} (D : WeilDelignePar
 /-- **Frobenius semisimplification commutes with algebraic representations of `GL(V)`.** -/
 theorem frobeniusSemisimplification_algebraicComp [CharZero E] [FiniteDimensional E V]
     (hI : (D.r '' (deg.ker : Set W)).Finite)
-    (h : ((D.algebraicComp b M).r '' (deg.ker : Set W)).Finite) :
-    (D.algebraicComp b M).frobeniusSemisimplification h =
-      (D.frobeniusSemisimplification hI).algebraicComp b M := by
+    (h : (((ofLinear D b).algebraicComp M).r '' (deg.ker : Set W)).Finite) :
+    ((ofLinear D b).algebraicComp M).frobeniusSemisimplification h =
+      (ofLinear (D.frobeniusSemisimplification hI) b).algebraicComp M := by
   refine WeilDeligneParameter.ext_toHomUnits (fun w ↦ ?_) (by simp)
-  have hr (D' : WeilDeligneParameter E W V deg q) : (D'.algebraicComp b M).r.toHomUnits w =
-      (matrixAction M).toHomUnits (D'.matrixHom b w) :=
-    Units.ext (algebraicComp_r D' b M w)
+  have hr (D' : WeilDeligneParameter E W V deg q) :
+      ((ofLinear D' b).algebraicComp M).r.toHomUnits w =
+        (matrixAction M).toHomUnits (D'.matrixHom b w) :=
+    Units.ext (ofLinear_algebraicComp_r D' b M w)
   rw [toHomUnits_frobeniusSemisimplification_r, hr, hr, matrixHom_frobeniusSemisimplification,
     toHomUnits_matrixAction_semisimplePart]
 

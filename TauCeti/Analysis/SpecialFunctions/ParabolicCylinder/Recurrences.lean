@@ -27,7 +27,8 @@ identities hold for all complex `a` and `z`.
   multiple of a solution with the shifted parameter once they agree to first order at `0`;
 * `TauCeti.parabolicCylinderU_recurrence`, `TauCeti.deriv_parabolicCylinderU`,
   `TauCeti.deriv_parabolicCylinderU_eq_mul_sub`, `TauCeti.two_mul_deriv_parabolicCylinderU`:
-  the recurrences DLMF 12.8.1–12.8.4 of `U`;
+  the recurrences DLMF 12.8.1–12.8.4 of `U`, and `TauCeti.parabolicCylinderU_eq_add_two`:
+  12.8.1 solved for the function of lowest parameter;
 * `TauCeti.parabolicCylinderV_recurrence`, `TauCeti.deriv_parabolicCylinderV_eq_mul_add`,
   `TauCeti.deriv_parabolicCylinderV`, `TauCeti.two_mul_deriv_parabolicCylinderV`: the
   recurrences DLMF 12.8.5–12.8.8 of `V`;
@@ -169,6 +170,15 @@ theorem parabolicCylinderU_recurrence (a z : ℂ) :
     z * parabolicCylinderU a z - parabolicCylinderU (a - 1) z +
       (a + 1 / 2) * parabolicCylinderU (a + 1) z = 0 := by
   linear_combination deriv_parabolicCylinderU a z - deriv_parabolicCylinderU_eq_mul_sub a z
+
+/-- The recurrence DLMF 12.8.1 at `a + 1`, solved for `U(a, z)`:
+`U(a, z) = z U(a + 1, z) + (a + 3/2) U(a + 2, z)`, for all complex `a` and `z`. -/
+theorem parabolicCylinderU_eq_add_two (a z : ℂ) : parabolicCylinderU a z =
+    z * parabolicCylinderU (a + 1) z + (a + 3 / 2) * parabolicCylinderU (a + 2) z := by
+  have h := parabolicCylinderU_recurrence (a + 1) z
+  rw [add_sub_cancel_right, show a + 1 + 1 / 2 = a + 3 / 2 by ring,
+    show a + 1 + 1 = a + 2 by ring] at h
+  linear_combination -h
 
 /-- **DLMF 12.8.4**: `2 U′(a, z) = −U(a − 1, z) − (a + ½) U(a + 1, z)`, for all complex `a`
 and `z`. -/

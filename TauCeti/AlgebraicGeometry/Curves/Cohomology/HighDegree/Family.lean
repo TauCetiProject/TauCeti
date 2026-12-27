@@ -123,7 +123,7 @@ private theorem cohomology_of_highDegree_closedFibers
   exact ⟨subsingleton_cohomology_of_forall_subsingleton_cohomology_fiber L.obj hFlat hFin hFiber,
     hFin 0, projective_cohomology_zero_of_forall_subsingleton_cohomology_one_fiber
       L.obj hFlat hFin hFiber, fun A _ _ Y _ j hY ↦
-      bijective_cohomologyBaseChange_zero_of_forall_subsingleton_cohomology_one_fiber
+      bijective_cohomologyBaseChange_of_forall_subsingleton_cohomology_succ_fiber
         L.obj hFlat hFin hFiber hY⟩
 
 namespace InvertibleSheaf
@@ -188,11 +188,12 @@ theorem
   have : Flat (X ↘ Spec (.of R)) := MorphismProperty.of_isPullback hX inferInstance
   have : ConnectedSpace C :=
     GeometricallyConnected.connectedSpace_of_subsingleton (C ↘ Spec (.of k))
-  obtain ⟨U, V, hU, hV, hUV⟩ := hX.exists_two_affine_opens_of_curve_baseChange
-  have : X.IsSeparated := Scheme.IsSeparated.of_isSeparated (X ↘ Spec (.of R))
+  have := Scheme.IsCurveOver.of_smooth_of_connected k C
+  have := SmoothOfRelativeDimension.smooth 1 (C ↘ Spec (.of k))
+  have := isDiscreteValuationRing_stalk_of_smooth k (X := C)
+  obtain ⟨U, V, hU, hV, hInter, hUV⟩ := hX.exists_two_affine_opens_inf_of_isCurveOver
   have := finite_cohomology_of_isProper R L.obj 0
   have := finite_cohomology_of_isProper R L.obj 1
-  have hInter := hU.inf hV
   have hFlat (T : X.Opens) (hT : IsAffineOpen T) :
       Module.Flat R (((sectionsBasePresheafFunctor R).obj L.obj).obj (op T)) :=
     flat_sections_of_flat_stalk R L.obj hT fun x ↦ L.obj.flat_stalk_over_base R x

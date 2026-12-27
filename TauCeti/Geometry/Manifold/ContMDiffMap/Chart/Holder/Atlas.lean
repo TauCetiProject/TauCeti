@@ -13,13 +13,15 @@ import TauCeti.Analysis.Holder.FaaDiBruno
 /-!
 # Independence of the Hölder spaces `C^{k,α}(M)` from the atlas
 
-Let `M` be a boundaryless `C^{k+1}` manifold over `ℝ` or `ℂ` and `α ≤ 1`. If the `k`th coordinate
-derivatives of a vector-valued `C^k` map are `α`-Hölder on a family of coordinate sets whose
-relative interiors cover `M`, then its `k`th coordinate derivative in any chart is `α`-Hölder on
-every compact subset of the chart target (`ContMDiffMap.MemChartHolder.of_cover`). Near a point,
-this is the Hölder chain rule `TauCeti.exists_holderOnWith_iteratedFDerivWithin_comp` for the
-transition map, which is `C^{k+1}`; the local Hölder bounds combine on a compact set by a Lebesgue
-number argument (`IsCompact.exists_holderOnWith_thickening_and_norm_le`).
+Let `M` be a `C^{k+1}` manifold over `ℝ` or `ℂ`, possibly with boundary and corners, and let
+`α ≤ 1`. If the `k`th coordinate derivatives of a vector-valued `C^k` map are `α`-Hölder on a family
+of coordinate sets whose relative interiors cover `M`, then its `k`th coordinate derivative in any
+chart is `α`-Hölder on every compact subset of the chart target
+(`ContMDiffMap.MemChartHolder.of_cover`). Near a point, this is the Hölder chain rule
+`TauCeti.exists_holderOnWith_iteratedFDerivWithin_comp_of_contDiffOn_succ_of_convex` for the
+transition map, which is `C^{k+1}`, on a ball of the convex range of the model with corners. The
+local Hölder bounds combine on a compact set by a Lebesgue number argument
+(`IsCompact.exists_holderOnWith_thickening_and_norm_le`).
 
 Consequently, two compact chart atlases `A` and `B` of `M` define the same Hölder space: a `C^k`
 map belongs to `A.CkHolderSpace k α F` exactly when it belongs to `B.CkHolderSpace k α F`
@@ -46,7 +48,7 @@ namespace ContMDiffMap
 
 variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] [IsRCLikeNormedField 𝕜]
   {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
-  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners 𝕜 E H} [I.Boundaryless]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners 𝕜 E H}
   {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
   {F : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F]
   {n : WithTop ℕ∞} {k : ℕ} {α : ℝ≥0} [IsManifold I n M] [IsManifold I (k + 1) M]
@@ -64,11 +66,12 @@ theorem exists_holderOnWith_chartIteratedFDeriv_ball (hα : α ≤ 1) {hk : k �
     ∃ r > 0, ∃ L : ℝ≥0,
       HolderOnWith L α (chartIteratedFDeriv f x k hk) (Metric.ball z₀ r) := by
   let := IsRCLikeNormedField.rclike 𝕜
+  let : NormedSpace ℝ E := .restrictScalars ℝ 𝕜 E
+  have : IsScalarTower ℝ 𝕜 E := .restrictScalars ℝ 𝕜 E
   set τ := (extChartAt I x).symm ≫ extChartAt I y with hτ
   have hsrc : τ.source = (extChartAt I x).target ∩ (extChartAt I x).symm ⁻¹'
       (extChartAt I y).source := by
     rw [hτ, PartialEquiv.trans_source, PartialEquiv.symm_source]
-  have hsopen : IsOpen τ.source := I.isOpen_extendCoordChange_source
   have hz₀s : (z₀ : E) ∈ τ.source := by
     rw [hsrc]
     exact ⟨z₀.property, hz₀⟩
@@ -76,41 +79,38 @@ theorem exists_holderOnWith_chartIteratedFDeriv_ball (hα : α ≤ 1) {hk : k �
     have h := τ.map_source hz
     rw [hτ, PartialEquiv.trans_target] at h
     exact h.1
-  -- The Hölder bound in the chart at `y`, on the image of `K` in the model space.
-  have hC := (memChartHolder_iff.mp hf).holderWith
-  rw [← chartHolderNorm_def] at hC
-  have hH : HolderOnWith (chartHolderNorm y K k hk α f) α
-      (iteratedFDerivWithin 𝕜 k (f ∘ (extChartAt I y).symm) (extChartAt I y).target)
-      (Subtype.val '' K) := by
-    rintro _ ⟨p, hp, rfl⟩ _ ⟨q, hq, rfl⟩
-    simpa only [ContinuousMap.restrict_apply, chartIteratedFDeriv_self_target_apply,
-      Subtype.edist_eq] using hC ⟨p, hp⟩ ⟨q, hq⟩
-  have hK' : Subtype.val '' K ∈ 𝓝 (τ z₀) := by
+  have hK' : Subtype.val '' K ∈ 𝓝[(extChartAt I y).target] (τ z₀) := by
     rw [hτ, PartialEquiv.trans_apply]
-    exact (isOpen_extChartAt_target y).isOpenEmbedding_subtypeVal.image_mem_nhds.mpr
-      (mem_interior_iff_mem_nhds.mp hK)
-  obtain ⟨r, hr, L, hL⟩ := TauCeti.exists_holderOnWith_iteratedFDerivWithin_comp hα
-    (hsopen.mem_nhds hz₀s) (isOpen_extChartAt_target y).uniqueDiffOn
-    (I.contDiffOn_extendCoordChange (n := k + 1) (chart_mem_maximalAtlas x)
-      (chart_mem_maximalAtlas y))
-    ((contDiffOn_comp_extend_symm f (chart_mem_maximalAtlas y)).of_le (by exact_mod_cast hk))
-    hst (mem_nhdsWithin_of_mem_nhds hK') hH
-  -- On a ball inside the chart overlap, the derivative in the chart at `x` is that of the
-  -- composite with the transition map.
-  obtain ⟨r₀, hr₀, hr₀s⟩ := Metric.isOpen_iff.mp hsopen _ hz₀s
+    exact mem_nhds_subtype_iff_nhdsWithin.1 (mem_interior_iff_mem_nhds.mp hK)
+  -- The chart overlap is a relative neighbourhood of `z₀` in the range of `I`, so it contains the
+  -- points of a ball around `z₀` in the range. These form a convex set of unique differentiability.
+  obtain ⟨r₀, hr₀, hr₀s⟩ := Metric.mem_nhdsWithin_iff.mp
+    (I.extendCoordChange_source_mem_nhdsWithin hz₀s)
+  set s : Set E := range I ∩ Metric.ball (z₀ : E) r₀
+  have hsτ : s ⊆ τ.source := fun z hz ↦ hr₀s ⟨hz.2, hz.1⟩
+  have hzr : (z₀ : E) ∈ range I := extChartAt_target_subset_range x z₀.property
+  obtain ⟨r, hr, L, hL⟩ :=
+    TauCeti.exists_holderOnWith_iteratedFDerivWithin_comp_of_contDiffOn_succ_of_convex hα
+      (I.convex_range.inter (convex_ball _ _)) ⟨hzr, Metric.mem_ball_self hr₀⟩
+      (I.uniqueDiffOn.inter Metric.isOpen_ball) (uniqueDiffOn_extChartAt_target y)
+      ((I.contDiffOn_extendCoordChange (n := k + 1) (chart_mem_maximalAtlas x)
+        (chart_mem_maximalAtlas y)).mono hsτ)
+      ((contDiffOn_comp_extend_symm f (chart_mem_maximalAtlas y)).of_le (by exact_mod_cast hk))
+      (hst.mono_left hsτ) hK' hf.holderOnWith_image
   refine ⟨min r r₀, lt_min hr hr₀, L, fun p hp q hq ↦ ?_⟩
-  have hp' : (p : E) ∈ Metric.ball (z₀ : E) (min r r₀) := by
-    simpa only [Metric.mem_ball, Subtype.dist_eq] using hp
-  have hq' : (q : E) ∈ Metric.ball (z₀ : E) (min r r₀) := by
-    simpa only [Metric.mem_ball, Subtype.dist_eq] using hq
-  have hps := hr₀s (Metric.ball_subset_ball (min_le_right _ _) hp')
-  have hqs := hr₀s (Metric.ball_subset_ball (min_le_right _ _) hq')
-  rw [hsrc] at hps hqs
-  rw [chartIteratedFDeriv_eq_iteratedFDerivWithin_coordChange f x y k hk p hps.2,
-    chartIteratedFDeriv_eq_iteratedFDerivWithin_coordChange f x y k hk q hqs.2,
-    Subtype.edist_eq]
-  exact hL _ (Metric.ball_subset_ball (min_le_left _ _) hp') _
-    (Metric.ball_subset_ball (min_le_left _ _) hq')
+  have hmem (p : (extChartAt I x).target) (hp : p ∈ Metric.ball z₀ (min r r₀)) :
+      (p : E) ∈ s ∩ Metric.ball (z₀ : E) r := by
+    have hp' : (p : E) ∈ Metric.ball (z₀ : E) (min r r₀) := by
+      simpa only [Metric.mem_ball, Subtype.dist_eq] using hp
+    exact ⟨⟨extChartAt_target_subset_range x p.property,
+      Metric.ball_subset_ball (min_le_right _ _) hp'⟩,
+      Metric.ball_subset_ball (min_le_left _ _) hp'⟩
+  -- On the ball, the derivative in the chart at `x` is that of the composite with the transition
+  -- map, within `s`.
+  have hder := chartIteratedFDeriv_eq_iteratedFDerivWithin_coordChange_inter_open f x y k hk
+    Metric.isOpen_ball hsτ
+  rw [hder p (hmem p hp).1.2, hder q (hmem q hq).1.2, Subtype.edist_eq]
+  exact hL _ (hmem p hp) _ (hmem q hq)
 
 /-- **Hölder derivatives in every chart.** If the `k`th coordinate derivatives of `f` are
 `α`-Hölder on coordinate sets whose relative interiors cover `M`, then the `k`th coordinate
@@ -137,7 +137,7 @@ namespace CompactChartAtlas
 
 variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] [IsRCLikeNormedField 𝕜]
   {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
-  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners 𝕜 E H} [I.Boundaryless]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners 𝕜 E H}
   {M : Type*} [TopologicalSpace M] [ChartedSpace H M] (A B : CompactChartAtlas I M)
   {n : WithTop ℕ∞} {k : ℕ} {α : ℝ≥0} {F : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F]
   [IsManifold I (k + 1) M]

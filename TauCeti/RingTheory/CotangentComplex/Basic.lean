@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Homology.DerivedCategory.FullyFaithful
+public import Mathlib.Algebra.Homology.DerivedCategory.TStructure
+public import Mathlib.RingTheory.Unramified.Basic
 public import TauCeti.Algebra.Category.CommAlgCat.PolynomialResolution.Square
 public import TauCeti.Algebra.Homology.ModuleCat.DerivedCategory.RestrictScalars
 public import TauCeti.Algebra.Homology.ModuleCat.KFlat.BaseChange
@@ -37,6 +39,10 @@ retains all the negative cohomology of `L_(B/A)`; no truncation is applied.
 
 ## Main results
 
+* `Algebra.CotangentComplex.isLE_zero`: `L_(B/A)` is connective, that is `≤ 0` for the canonical
+  t-structure.
+* `Algebra.CotangentComplex.isLE_neg_one`: if `B` is formally unramified over `A`, for instance a
+  quotient of `A`, then `L_(B/A)` lies in degrees `≤ -1`.
 * `Algebra.CotangentComplex.isIso_toKaehler_iff_quasiIso`: `toKaehler` is an isomorphism exactly
   when the differential model is a resolution of `Ω_(B/A)`.
 * `Algebra.CotangentComplex.homologyπ_comp_homologyZeroIso_hom` and
@@ -328,6 +334,10 @@ lemma isZero_homology_of_pos {n : ℤ} (hn : 0 < n) :
   (((model A B).exactAt_of_isLE 0 n hn).isZero_homology).of_iso
     ((DerivedCategory.homologyFunctorFactors _ n).app (model A B))
 
+/-- The cotangent complex is connective: it lies in degrees `≤ 0` for the canonical t-structure. -/
+instance isLE_zero : (CotangentComplex A B).IsLE 0 :=
+  inferInstanceAs ((DerivedCategory.Q.obj (model A B)).IsLE 0)
+
 /-! ### Degree zero -/
 
 /-- The morphism from the cotangent complex `L_(B/A)` to `Ω_(B/A)` in degree zero. On the
@@ -391,6 +401,15 @@ lemma isZero_homology_zero_of_surjective (h : Function.Surjective (algebraMap A 
       (CotangentComplex A B)) := by
   have : Subsingleton Ω[B⁄A] := KaehlerDifferential.subsingleton_of_surjective A B h
   exact (ModuleCat.isZero_of_subsingleton _).of_iso (homologyZeroIso A B)
+
+/-- If `B` is formally unramified over `A`, for instance a quotient of `A`, then the cotangent
+complex `L_(B/A)` lies in degrees `≤ -1`: it is connective and its cohomology in degree zero is
+`Ω_(B/A) = 0`. -/
+instance isLE_neg_one [FormallyUnramified A B] : (CotangentComplex A B).IsLE (-1) := by
+  refine (DerivedCategory.isLE_iff _ _).2 fun n hn ↦ ?_
+  obtain hn | rfl := (Int.add_one_le_iff.2 hn).lt_or_eq
+  · exact isZero_homology_of_pos A B hn
+  · exact (ModuleCat.isZero_of_subsingleton (ModuleCat.of B Ω[B⁄A])).of_iso (homologyZeroIso A B)
 
 /-! ### Functoriality -/
 
