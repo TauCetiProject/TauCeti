@@ -86,7 +86,7 @@ private theorem sum_finpartition_prod_factorial_mul_coeff_subst_aux {f g : R⟦X
           ∑ Q : Finpartition (univ : Finset (Fin j)) with #Q.parts = k,
             ∏ B ∈ Q.parts, ((#B)! : R) * coeff #B f := by
   have hfg : constantCoeff (f.subst g) = 0 := by
-    simpa [hf] using coeff_subst_eq_sum_range f hg 0
+    rw [constantCoeff_subst_of_constantCoeff_zero' hg, hf, map_zero]
   have hk : IsUnit (k ! : R) :=
     .of_mul_eq_one _ (Nat.natCast_factorial_mul_algebraMap_one_div (K := ℚ) k)
   refine hk.mul_left_cancel ?_
@@ -122,14 +122,6 @@ section CommRing
 
 variable [CommRing R]
 
-/-- Every power series over a commutative ring `R` with constant coefficient `0` is the image of a
-power series over `ℤ[xᵣ : r ∈ R]` with constant coefficient `0`. -/
-private theorem exists_map_aeval_eq {u : R⟦X⟧} (hu : constantCoeff u = 0) :
-    ∃ U : (MvPolynomial R ℤ)⟦X⟧, constantCoeff U = 0 ∧
-      map (MvPolynomial.aeval (id : R → R)).toRingHom U = u := by
-  obtain ⟨v, rfl⟩ := X_dvd_iff.2 hu
-  exact ⟨X * mk fun n => .X (coeff n v), by simp, by ext (_ | n) <;> simp [coeff_succ_X_mul]⟩
-
 /-- **The Bell matrix of a composite** (Comtet, Theorem 3.7A). Over a commutative ring, let `g` be a
 power series with `g(0) = 0`. Then the sum, over the partitions of a finite set `s` into `k` blocks,
 of the products of the exponential coefficients `(#B)! [X^#B] f(g)` over the blocks `B` is
@@ -149,16 +141,16 @@ theorem sum_finpartition_prod_factorial_mul_coeff_subst (f : R⟦X⟧) {g : R⟦
       simp [coeff_C, hm]
     have hcoeff' (m : ℕ) (hm : m ≠ 0) :
         coeff m (f.subst g) = coeff m ((f - C (constantCoeff f)).subst g) := by
-      rw [coeff_subst_eq_sum_range f hg, coeff_subst_eq_sum_range _ hg]
-      refine sum_congr rfl fun j _ => ?_
-      rcases eq_or_ne j 0 with rfl | hj
-      · simp [coeff_one, hm]
-      · rw [hcoeff j hj]
+      -- `subst_C` is stated with `MvPowerSeries.C`, which `PowerSeries.C` unfolds to.
+      have hC : (C (constantCoeff f)).subst g = C (constantCoeff f) := subst_C _
+      simp [subst_sub (.of_constantCoeff_zero' hg), hC, coeff_C, hm]
     rw [sum_finpartition_prod_factorial_mul_coeff_congr hcoeff', this _ (by simp)]
     simp_rw [sum_finpartition_prod_factorial_mul_coeff_congr hcoeff]
   -- Lift `f` and `g` to integral polynomials as coefficients, and embed these in rational ones.
-  obtain ⟨F, hF, rfl⟩ := exists_map_aeval_eq hf
-  obtain ⟨G, hG, rfl⟩ := exists_map_aeval_eq hg
+  have hπ : Function.Surjective (MvPolynomial.aeval (R := ℤ) (id : R → R)).toRingHom :=
+    fun r => ⟨.X r, by simp⟩
+  obtain ⟨F, hF, rfl⟩ := exists_constantCoeff_eq_and_map_eq hπ f (r := 0) (by simp [hf])
+  obtain ⟨G, hG, rfl⟩ := exists_constantCoeff_eq_and_map_eq hπ g (r := 0) (by simp [hg])
   let ι := MvPolynomial.map (σ := R) (Int.castRingHom ℚ)
   have hι : Function.Injective ι := MvPolynomial.map_injective _ Int.cast_injective
   -- `map_subst` is stated with `MvPowerSeries.map`, which `PowerSeries.map` unfolds to.

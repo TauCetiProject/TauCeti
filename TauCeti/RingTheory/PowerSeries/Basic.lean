@@ -44,6 +44,8 @@ coefficients `map f` acts on the constant coefficient.
   inclusion of constants.
 * `PowerSeries.constantCoeff_map`: a change of coefficients `map f` acts on the constant
   coefficient by `f`, as `MvPowerSeries.constantCoeff_map` does for multivariate power series.
+* `PowerSeries.exists_constantCoeff_eq_and_map_eq`: a power series lifts along a surjective change
+  of coefficients, with a prescribed lift of its constant coefficient.
 * `PowerSeries.mk_mul_one_sub_X_eq`: if `b d + a (d + 1) = a d + c (d + 1)` for all integers `d`
   and `a`, `b` vanish at `d₀ - 1`, then the series of `a`, `b`, `c` from degree `d₀` satisfy
   `(1 - X) H_a = H_c - X H_b`.
@@ -227,6 +229,17 @@ theorem constantCoeff_map (f : R →+* S) (φ : R⟦X⟧) :
 theorem map_smul_eq_smul_map (f : R →+* S) (r : R) (φ : R⟦X⟧) :
     map f (r • φ) = f r • map f φ := by
   simp only [smul_eq_C_mul, map_mul, map_C]
+
+/-- A power series lifts along a surjective change of coefficients `f`, with any prescribed
+preimage `r` of its constant coefficient as the constant coefficient of the lift. -/
+theorem exists_constantCoeff_eq_and_map_eq {f : R →+* S} (hf : Function.Surjective f)
+    (φ : S⟦X⟧) {r : R} (hr : f r = constantCoeff φ) :
+    ∃ ψ : R⟦X⟧, constantCoeff ψ = r ∧ map f ψ = φ := by
+  choose a ha using fun n ↦ hf (coeff n φ)
+  refine ⟨mk fun n ↦ if n = 0 then r else a n, by simp, ext fun n ↦ ?_⟩
+  rcases eq_or_ne n 0 with rfl | hn
+  · simp [hr]
+  · simp [hn, ha]
 
 end Map
 
