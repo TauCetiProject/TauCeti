@@ -8,10 +8,11 @@ module
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.CharacterProjection
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.DotAction.LinkageClass
 public import TauCeti.QuantumGroups.RootOfUnity.TranslationLattice
-import TauCeti.LinearAlgebra.RootSystem.Weyl.CorootForm
+import TauCeti.LinearAlgebra.RootSystem.FundamentalDomain
 import TauCeti.LinearAlgebra.RootSystem.Weyl.DotAction.BaseChange
 import TauCeti.QuantumGroups.RootOfUnity.AffineWeyl.LinkageClass
 import TauCeti.QuantumGroups.RootOfUnity.Alcove.Translation
+import TauCeti.QuantumGroups.RootOfUnity.LevelPairing.BaseChange
 
 /-!
 # Translation of a Weyl character off a wall
@@ -25,21 +26,25 @@ the lattice `RootPairing.levelLattice`). Its walls are the hyperplanes `⟨· + 
 Let `x` be a weight on no wall, and let `μ` be a weight in the closure of the alcove of `x` which
 lies on exactly one wall. Let `s` be the reflection in that wall, and `pr` the projection to the
 weights linked to `x` (`RootPairing.weylCharacterProj`). For a Weyl-invariant `f ∈ ℤ[M]` whose
-weights have norm at most that of `x - μ`, this file proves
+weights `v` satisfy `q(v) ≤ q(x - μ)`, this file proves
 
 `pr (χ(μ) f) = [e^(x - μ)] f · (χ(x) + χ(s ⬝ x))`.
 
-The norm is the canonical one of the level-`ℓ` pairing, `|v|² = ∑_β (⟨v, β^∨⟩ / ℓ_β)²`. An example
-of such an `f` is the sum of the `e^y` over the Weyl orbit of `x - μ`. The character of the Weyl
-module whose highest weight is conjugate to `x - μ` is another one, since its weights lie in the
-convex hull of this orbit; then the formula describes the translation of the Weyl module of `μ` to
-the linkage class of `x`. That example is not proved here, and there are no modules in this file.
-The root datum need not be irreducible, and the weights need not be dominant.
+Here `q(v) = ∑_β (⟨v, β^∨⟩ / ℓ_β)²` is the quadratic form of the canonical form of the level-`ℓ`
+pairing. It is positive semidefinite, and it vanishes at the weights orthogonal to all coroots, so
+it can be degenerate. The root datum need not be irreducible. The formula is an identity in `ℤ[M]`,
+and the weights `x`, `μ` and `s ⬝ x` in it need not be dominant.
+
+An example of such an `f` is the sum of the `e^y` over the Weyl orbit of `x - μ`. The character of
+the Weyl module whose highest weight is conjugate to `x - μ` is another one, since its weights lie
+in the convex hull of this orbit. For this `f` and for dominant `μ`, `χ(μ)` is the character of the
+Weyl module of `μ`, and the formula describes the translation of this module to the linkage class of
+`x`. That example is not proved here, and there are no modules in this file.
 
 ## Main results
 
-* `RootPairing.IsSymmetrizer.add_mem_linkageClass_levelLattice_iff`: for `v` of norm at most that of
-  `x - μ`, the weight `μ + v` is linked to `x` exactly when it is `x` or `s ⬝ x`.
+* `RootPairing.IsSymmetrizer.add_mem_linkageClass_levelLattice_iff`: if `q(v) ≤ q(x - μ)`,
+  the weight `μ + v` is linked to `x` exactly when it is `x` or `s ⬝ x`.
 * `RootPairing.IsSymmetrizer.weylCharacterProj_weylCharacter_mul`: the formula above.
 * `RootPairing.IsSymmetrizer.weylCharacterProj_weylCharacter_mul_weightOrbitSum`: its case for the
   orbit sum of `x - μ`.
@@ -62,32 +67,7 @@ variable {ι M N : Type*} [AddCommGroup M] [AddCommGroup N] {P : RootPairing ι 
   [P.IsReduced] [Module.Finite ℤ N] {d : ι → ℕ} (hd : P.IsSymmetrizer d) {ℓ : ℕ} [NeZero ℓ]
   {b : P.Base} {x μ : M}
 
-/-- The norm of `1 ⊗ v` for the canonical form of the level-`ℓ` pairing. -/
-private theorem corootForm_levelPairing_baseChange_one_tmul [Fintype ι] [Module.Free ℤ N]
-    (hd' : (P.baseChange ℚ).IsSymmetrizer d) (v : M) :
-    ((P.baseChange ℚ).levelPairing hd' ℓ).CorootForm (1 ⊗ₜ v) (1 ⊗ₜ v) =
-      ∑ i, ((P.coroot' i v : ℚ) / rootLevel d ℓ i) ^ 2 := by
-  simp only [corootForm_apply_apply, root'_levelPairing_eq_div, baseChange_coroot'_tmul, one_mul,
-    eq_intCast, sq]
-
 include hd
-
-/-- The norm `∑_β (⟨v, β^∨⟩ / ℓ_β)²` is invariant under the Weyl group. -/
-private theorem sum_sq_coroot'_smul_div_rootLevel [Fintype ι] (w : P.weylGroup) (v : M) :
-    ∑ i, ((P.coroot' i (w • v) : ℚ) / rootLevel d ℓ i) ^ 2 =
-      ∑ i, ((P.coroot' i v : ℚ) / rootLevel d ℓ i) ^ 2 := by
-  have : Module.IsReflexive ℤ N := .of_isPerfPair P.flip.toLinearMap
-  have : Module.Free ℤ N := inferInstance
-  have hd' := (isSymmetrizer_baseChange_iff P ℚ).mpr hd
-  have hw : Equiv.weightHom (P.baseChange ℚ) (weylGroupTensorEquiv P ℚ w) ∈
-      Subgroup.closure (Set.range ((P.baseChange ℚ).levelPairing hd' ℓ).coreflection) := by
-    rw [funext ((P.baseChange ℚ).coreflection_levelPairing hd' ℓ), ← range_weylGroup_weightHom]
-    exact ⟨_, rfl⟩
-  have h := ((P.baseChange ℚ).levelPairing hd' ℓ)
-    |>.corootForm_apply_apply_of_mem_closure_range_coreflection hw (1 ⊗ₜ v) (1 ⊗ₜ v)
-  rwa [Equiv.weightHom_apply_eq_smul, ← Subgroup.smul_def, weylGroupTensorEquiv_smul_tmul,
-    corootForm_levelPairing_baseChange_one_tmul,
-    corootForm_levelPairing_baseChange_one_tmul] at h
 
 section Wall
 
@@ -102,9 +82,10 @@ include hx hμ hn hj
 /-- **The weights linked to `x` that are near a wall of its alcove.** Let `x` be a weight on no wall
 `⟨· + ρ, βᵢ^∨⟩ = m ℓ_i`, where `⟨ρ, βᵢ^∨⟩` is the height of `βᵢ^∨`, and let `μ` be a weight such
 that no wall separates `μ` from `x`. Suppose that `μ` lies on the wall `⟨· + ρ, βⱼ^∨⟩ = n ℓ_j`, and
-on the walls of no roots other than `±βⱼ`. Let `v` be a weight whose norm
-`∑ᵢ (⟨v, βᵢ^∨⟩ / ℓ_i)²` is at most that of `x - μ`. Then `μ + v` is linked to `x` exactly when it is
-`x` or `s ⬝ x = x - (⟨x + ρ, βⱼ^∨⟩ - n ℓ_j) βⱼ`, for the reflection `s` in that wall. -/
+on the walls of no roots other than `±βⱼ`. Let `v` be a weight with `q(v) ≤ q(x - μ)`, for the
+positive semidefinite quadratic form `q(v) = ∑ᵢ (⟨v, βᵢ^∨⟩ / ℓ_i)²`, which can be degenerate. Then
+`μ + v` is linked to `x` exactly when it is `x` or
+`s ⬝ x = x - (⟨x + ρ, βⱼ^∨⟩ - n ℓ_j) βⱼ`, for the reflection `s` in that wall. -/
 theorem add_mem_linkageClass_levelLattice_iff [Fintype ι] {v : M}
     (hv : ∑ i, ((P.coroot' i v : ℚ) / rootLevel d ℓ i) ^ 2 ≤
       ∑ i, ((P.coroot' i (x - μ) : ℚ) / rootLevel d ℓ i) ^ 2) :
@@ -126,8 +107,8 @@ theorem add_mem_linkageClass_levelLattice_iff [Fintype ι] {v : M}
     (fun i m h ↦ by
       rw [baseChange_reflectionPerm]
       exact hj i m (by rw [hval] at h; exact_mod_cast h))
-    (by rwa [← tmul_sub, corootForm_levelPairing_baseChange_one_tmul,
-      corootForm_levelPairing_baseChange_one_tmul])
+    (by simpa only [← tmul_sub, corootForm_levelPairing_baseChange_one_tmul, algebraMap_int_eq,
+      eq_intCast] using hv)
   have hs : (1 : ℚ) ⊗ₜ[ℤ] x - (((P.coroot' j x + b.flip.height j : ℤ) : ℚ) -
       n * rootLevel d ℓ j) • (P.baseChange ℚ).root j =
         1 ⊗ₜ (x - (P.coroot' j x + b.flip.height j - n * rootLevel d ℓ j) • P.root j) := by
@@ -144,9 +125,10 @@ variable [Fintype P.weylGroup]
 `⟨· + ρ, βᵢ^∨⟩ = m ℓ_i`, where `⟨ρ, βᵢ^∨⟩` is the height of `βᵢ^∨`, and let `μ` be a weight such
 that no wall separates `μ` from `x`. Suppose that `μ` lies on the wall `⟨· + ρ, βⱼ^∨⟩ = n ℓ_j`, and
 on the walls of no roots other than `±βⱼ`. Let `f` be a Weyl-invariant element all of whose weights
-have norm `∑ᵢ (⟨v, βᵢ^∨⟩ / ℓ_i)²` at most that of `x - μ`. Then the projection of `χ(μ) f` to the
-weights linked to `x` is `[e^(x - μ)] f · (χ(x) + χ(s ⬝ x))`, for the reflection `s` in that
-wall. -/
+`v` satisfy `q(v) ≤ q(x - μ)`, for the positive semidefinite quadratic form
+`q(v) = ∑ᵢ (⟨v, βᵢ^∨⟩ / ℓ_i)²`, which can be degenerate. Then the projection of `χ(μ) f` to the
+weights linked to `x` is `[e^(x - μ)] f · (χ(x) + χ(s ⬝ x))`, for the reflection `s` in that wall.
+The weights `x` and `μ` need not be dominant. -/
 theorem weylCharacterProj_weylCharacter_mul [Fintype ι] {f : AddMonoidAlgebra ℤ M}
     (hf : IsWeylInvariant P f)
     (hfv : ∀ v ∈ f.coeff.support, ∑ i, ((P.coroot' i v : ℚ) / rootLevel d ℓ i) ^ 2 ≤
@@ -161,10 +143,10 @@ theorem weylCharacterProj_weylCharacter_mul [Fintype ι] {f : AddMonoidAlgebra �
   have hrefl : x - c • P.root j - μ = weylGroup.ofIdx P j • (x - μ) := by
     rw [weylGroup.ofIdx_smul, Equiv.reflection_smul, reflection_apply, hcj, sub_right_comm]
   have hne : x - μ ≠ x - c • P.root j - μ := fun h ↦ by
-    have h1 := congrArg (P.coroot' j) h
-    rw [sub_right_comm, map_sub _ (x - μ), map_smul, root_coroot'_eq_pairing, pairing_same,
-      smul_eq_mul, hcj] at h1
-    exact hx j n (by linarith)
+    rw [hrefl] at h
+    have h0 := ofIdx_smul_eq_self_iff.mp h.symm
+    rw [hcj, hc] at h0
+    exact sub_ne_zero.mpr (hx j n) h0
   have hiff {v : M} (hv : v ∈ f.coeff.support) :
       μ + v ∈ linkageClass P b (P.levelLattice d ℓ) x ↔ v = x - μ ∨ v = x - c • P.root j - μ := by
     rw [hd.add_mem_linkageClass_levelLattice_iff hx hμ hn hj (hfv v hv), ← hc]
@@ -199,7 +181,9 @@ theorem weylCharacterProj_weylCharacter_mul_weightOrbitSum [Finite ι] :
     fun v hv ↦ ?_, coeff_weightOrbitSum_of_mem (self_mem_weylWeightOrbit _), one_smul]
   obtain ⟨w, rfl⟩ : ∃ w : P.weylGroup, w • (x - μ) = v := by
     simpa [coeff_weightOrbitSum] using hv
-  exact (hd.sum_sq_coroot'_smul_div_rootLevel w _).le
+  have hw := hd.sum_sq_coroot'_smul_div_rootLevel (K := ℚ) (ℓ := ℓ) w (x - μ)
+  simp only [algebraMap_int_eq, eq_intCast] at hw
+  exact hw.le
 
 end Wall
 
