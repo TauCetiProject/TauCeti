@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Sites.Grothendieck
-public import Mathlib.CategoryTheory.Limits.Shapes.Products
+public import TauCeti.CategoryTheory.Sites.Sieves.Basic
 import Mathlib.Topology.Category.TopCat.Limits.Basic
 
 /-!
@@ -43,18 +43,6 @@ open CategoryTheory CategoryTheory.Limits
 universe w v u
 
 variable {C : Type u} [Category.{v} C]
-
-namespace TauCeti.CategoryTheory
-
-/-- If a family generates the maximal sieve and its coproduct exists, its coproduct map
-is split epi. -/
-theorem isSplitEpi_sigmaDesc_of_ofArrows_eq_top {X : C} {I : Type w} {U : I → C}
-    [HasCoproduct U] (f : ∀ i, U i ⟶ X) (h : Sieve.ofArrows U f = ⊤) :
-    IsSplitEpi (Sigma.desc f) := by
-  obtain ⟨i, g, hg⟩ := Sieve.ofArrows.exists (Sieve.id_mem_iff_eq_top.mpr h)
-  exact IsSplitEpi.mk' ⟨g ≫ Sigma.ι U i, by rw [Category.assoc, Sigma.ι_comp_desc, hg]⟩
-
-end TauCeti.CategoryTheory
 
 namespace CategoryTheory.GrothendieckTopology
 
@@ -117,8 +105,10 @@ theorem CoversSplit.of_iso {J : GrothendieckTopology C} {X Y : C} (e : X ≅ Y)
   have hp := J.pullback_stable e.hom hf
   rw [Sieve.pullback_ofArrows_of_iso] at hp
   obtain ⟨s, hs⟩ := (coversSplit_iff_lifting J X).mp h (fun i ↦ f i ≫ e.inv) hp e.inv
-  have hd : Sigma.desc f ≫ e.inv = Sigma.desc (fun i ↦ f i ≫ e.inv) :=
-    (colimit.desc_extend (Cofan.mk Y f) e.inv).symm
+  have hd : Sigma.desc f ≫ e.inv = Sigma.desc (fun i ↦ f i ≫ e.inv) := by
+    apply Sigma.hom_ext
+    intro i
+    rw [Sigma.ι_comp_desc_assoc, Sigma.ι_comp_desc]
   exact ⟨s, by rw [← cancel_mono e.inv, Category.assoc, hd, hs, Category.id_comp]⟩
 
 /-- Isomorphic objects have equivalent cover splitting conditions. -/
