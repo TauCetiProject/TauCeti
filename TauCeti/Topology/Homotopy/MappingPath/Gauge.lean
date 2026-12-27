@@ -34,16 +34,6 @@ namespace TauCeti.MappingPathFiber.Lift
 variable {X B K : Type*} [TopologicalSpace X] [TopologicalSpace B] [TopologicalSpace K]
   {f : C(B, K)} {k : K} {c : C(X, B)}
 
-/-- A classifier loop fixes a lift class exactly when its image is homotopic to the
-stationary homotopy relative to its ends. In particular this test is independent of the
-choice of lift, even for targets without a group structure. -/
-theorem transportAlong_homotopic_self_iff (l : Lift f k c) (H : c.Homotopy c) :
-    (l.transportAlong H).Homotopic l ↔
-      ((Homotopy.refl f).comp H).Homotopic (.refl (f.comp c)) := by
-  rw [← Homotopy.refl_comp_refl, ← transportAlong_homotopic_transportAlong_iff l]
-  exact ⟨fun ha ↦ ha.trans l.homotopic_transportAlong_refl.symm,
-    fun ha ↦ ha.trans l.homotopic_transportAlong_refl⟩
-
 /-- On the positively parametrized circle, the difference from the transported lift back
 to `l` represents the image under `f` of the classifier on `X × S¹`. The basepoint can
 move during this homotopy. -/
@@ -53,18 +43,19 @@ theorem homotopic_loopFamilyCircleMap_difference_transportAlong (l : Lift f k c)
       (Path.continuous_uncurry_iff.mpr (difference _ _).continuous)).Homotopic
       (f.comp (loopFamilyCircleMap H.evalAt H.continuous_uncurry_evalAt)) := by
   -- The difference travels back along the old nullhomotopy, around fH, then out again.
-  let χ (x : X) := (l.path x).symm
+  let χ := (liftEquivHomotopy f k c l).symm.evalAt
   let γ (x : X) := (H.evalAt x).map f.continuous
-  have hχ : Continuous ↿χ := by
-    apply Path.symm_continuous_family
-    simp only [Function.HasUncurry.uncurry, path_apply]
-    fun_prop
+  have hχ : Continuous ↿χ := (liftEquivHomotopy f k c l).symm.continuous_uncurry_evalAt
   have hγ : Continuous ↿γ :=
     f.continuous.comp H.continuous_uncurry_evalAt
   convert homotopic_loopFamilyCircleMap_trans_symm χ hχ γ hγ using 1
   · apply ext_circleLoop
     intro x t
-    simp [χ, γ, Path.trans_symm]
+    rw [loopFamilyCircleMap_apply_circleLoop, loopFamilyCircleMap_apply_circleLoop]
+    simp only [χ, γ, difference_apply, path_transportAlong, Path.trans_symm, Path.symm_symm,
+      Homotopy.evalAt_symm, evalAt_liftEquivHomotopy, const_apply, comp_apply]
+    -- The track endpoints (const X k) x and (f.comp c) x agree with k and f (c x) by definition.
+    rfl
   · apply ext_circleLoop
     intro x t
     simp [γ]

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Topology.MappingSpace.Sphere.LoopFamily
-public import Mathlib.Topology.Algebra.Group.Basic
+import TauCeti.Topology.Homotopy.Path
 
 /-!
 # Detecting homotopy of based loop families on the circle
@@ -54,17 +54,12 @@ theorem TauCeti.homotopic_loopFamilyCircleMap_iff [Group K] [IsTopologicalGroup 
   have he : circleLoop (fun _ ↦ 1) = circleLoop (fun _ ↦ 0) := by
     rw [(circleLoop_eq_east_iff _).mpr (by simp [Cube.boundary_fin_one_iff]),
       (circleLoop_eq_east_iff _).mpr (by simp [Cube.boundary_fin_one_iff])]
-  refine ⟨{ toFun p := {
-              toFun t := F p t * (F p 0)⁻¹ * k
-              continuous_toFun := by unfold F; fun_prop
-              source' := by simp
-              target' := by simp [F, he] }
-            continuous_toFun := Path.continuous_uncurry_iff.mp ?_
+  refine ⟨{ toContinuousMap := Path.continuousFamily (fun p t ↦ F p t * (F p 0)⁻¹ * k)
+              (by simp only [Function.HasUncurry.uncurry, F]; fun_prop)
+              (by simp) (by simp [F, he])
             map_zero_left := ?_
             map_one_left := ?_ }⟩
-  · simp only [Function.HasUncurry.uncurry, Path.coe_mk', ContinuousMap.coe_mk, F]
-    fun_prop
   all_goals
     intro x
     ext t
-    simp [F, Path.coe_mk']
+    simp [F]
