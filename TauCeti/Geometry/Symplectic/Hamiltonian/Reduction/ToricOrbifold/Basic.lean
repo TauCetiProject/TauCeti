@@ -8,11 +8,15 @@ module
 public import TauCeti.Geometry.Lie.Subgroup.Embedded
 public import TauCeti.Geometry.Manifold.GroupAction.Slice.Cover
 public import TauCeti.Geometry.Symplectic.Hamiltonian.EquivariantMomentMap.Basic
+public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Critical
 public import TauCeti.Geometry.Symplectic.Manifold.SliceChart
+public import TauCeti.Topology.Algebra.ProperAction.Cocompact
 
 import TauCeti.Geometry.Lie.Adjoint.Representation.Coadjoint.Map
 import TauCeti.Geometry.Lie.Subgroup.NormalQuotient
 import TauCeti.Geometry.Lie.Subgroup.Stabilizer
+import TauCeti.Geometry.Manifold.ContMDiff.FiniteDimension
+import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 
 /-!
 # Presentations of symplectic toric orbifolds
@@ -46,11 +50,15 @@ for allowing an extension `G`:
 
 All declarations are in the namespace `TauCeti.SmoothTwoForm.IsToricOrbifoldPresentation`.
 
-* `apply_smul_eq`, `contMDiff_apply`: `μ` is invariant under `G`, so it descends to `P / K`, and its
-  components are smooth.
+* `apply_smul_eq`, `contMDiff_apply`, `contMDiff_toContinuousLinearMap`: `μ` is invariant under
+  `G`, so it descends to `P / K`, and it is smooth.
 * `ker_bilinFormAt`: the null directions of `σ` are exactly the directions `ξ_P(x)`, `dπ ξ = 0`.
+* `mem_criticalPoints_iff`: the component `⟨μ, τ⟩` is critical at `x` exactly when `τ` is the
+  image of an element of the isotropy algebra `𝔤_x`.
+* `properSMul`: if `T` is compact, `G` acts properly.
 * `ker_bilinFormAt_eq_orbitTangent`, `isotropy_ker_eq_bot`: `K` acts locally freely, and its orbit
   directions are the null directions of `σ`.
+* `injOn_groupLieAlgebraMap_isotropy`: `dπ` is injective on the isotropy algebras of `G`.
 * `isSymplectic_mpullback_of_isLocalDiffeomorph_smul`: `σ` restricts to a symplectic form on every
   manifold of slices for `K`.
 * `exists_isLocalDiffeomorph_smul_sigma_and_isSymplectic`: `P / K` is swept out by countably many
@@ -179,7 +187,64 @@ theorem ker_bilinFormAt (h : σ.IsToricOrbifoldPresentation I π μ) (x : P) :
   rw [SmoothForm.bilinFormAt_apply, InfinitesimalAction.eval_apply, hm]
   simp [mvfderiv_const]
 
+omit [LieGroup IT ∞ T] in
+/-- The moment map of a toric orbifold presentation, read in the continuous dual of `𝔱`, is
+smooth. -/
+theorem contMDiff_toContinuousLinearMap (h : σ.IsToricOrbifoldPresentation I π μ) :
+    ContMDiff IP 𝓘(ℝ, StrongDual ℝ ET) ∞
+      fun x ↦ (LinearMap.toContinuousLinearMap (μ x) : StrongDual ℝ ET) :=
+  -- The evaluations of `LinearMap.toContinuousLinearMap (μ x)` are the components of `μ x`.
+  fun _ ↦ contMDiffAt_clm_apply.2 fun τ ↦ (h.contMDiff_apply τ).contMDiffAt
+
+omit [FiniteDimensional ℝ ET] [LieGroup IT ∞ T] in
+/-- **Critical points of the components of the moment map.** The component `y ↦ ⟨μ y, τ⟩` of the
+moment map of a toric orbifold presentation is critical at `x` exactly when `τ = dπ ξ` for an
+element `ξ` of the isotropy algebra `𝔤_x`. If `τ = dπ ξ`, the component is critical at `x` exactly
+when `ξ_P(x)` is a null vector of `σ`, so an orbit direction of the kernel of `π`. -/
+theorem mem_criticalPoints_iff (h : σ.IsToricOrbifoldPresentation I π μ) {x : P}
+    {τ : GroupLieAlgebra IT T} :
+    x ∈ criticalPoints IP (fun y ↦ μ y τ) ↔
+      ∃ ξ ∈ (InfinitesimalAction.fundamental I G IP P).isotropy x,
+        π.groupLieAlgebraMap I IT ξ = τ := by
+  have hμ := h.isEquivariantMomentMap.toIsMomentMap
+  constructor
+  · obtain ⟨ξ, rfl⟩ := h.surjective_groupLieAlgebraMap τ
+    intro hτ
+    have hξ := (hμ.mem_criticalPoints_iff_mem_ker ξ).1 hτ
+    rw [h.ker_bilinFormAt] at hξ
+    -- `ξ_P(x) = η_P(x)` with `dπ η = 0`, so `ξ - η` is isotropic with the same image as `ξ`.
+    obtain ⟨η, hη, hηx⟩ := hξ
+    rw [InfinitesimalAction.eval_apply] at hηx
+    refine ⟨ξ - η, ?_, (map_sub _ ξ η).trans (sub_eq_self.2 (LinearMap.mem_ker.1 hη))⟩
+    rw [InfinitesimalAction.mem_isotropy_iff, map_sub]
+    exact sub_eq_zero.2 hηx.symm
+  · rintro ⟨ξ, hξ, rfl⟩
+    exact hμ.mem_criticalPoints_of_eq_zero ((InfinitesimalAction.mem_isotropy_iff _ _).1 hξ)
+
 /-! ### The action of the kernel -/
+
+omit [FiniteDimensional ℝ ET] in
+/-- The kernel of the homomorphism to the torus is closed. -/
+theorem isClosed_ker (h : σ.IsToricOrbifoldPresentation I π μ) : IsClosed (π.ker : Set G) := by
+  have : T2Space T := IT.t2Space_of_lieGroup ∞
+  exact (⟨π, h.contMDiff_hom.continuous⟩ : G →ₜ* T).isClosed_ker
+
+/-- **The extension of the torus acts properly.** If the torus `T` of a toric orbifold presentation
+is compact, `G` acts properly on `P`, since its cocompact subgroup `K` does. In particular the
+stabilizers of the points of `P` in `G` are compact. -/
+theorem properSMul [I.Boundaryless] [CompactSpace T] (h : σ.IsToricOrbifoldPresentation I π μ) :
+    ProperSMul G P := by
+  have : IsTopologicalGroup G := topologicalGroup_of_lieGroup I ∞
+  have : LocallyCompactSpace G := Manifold.locallyCompact_of_finiteDimensional I
+  have : ContinuousSMul G P := ContMDiffSMul.continuousSMul (I := I) (I' := IP) ∞
+  have := h.properSMul_ker
+  -- `G ⧸ K` is diffeomorphic to `T`, so compact.
+  let φ : ContMDiffMonoidMorphism I IT ∞ G T := ⟨π, h.contMDiff_hom⟩
+  let _ := Subgroup.quotientChartedSpaceOfIsClosed I h.isClosed_ker
+  have := (Subgroup.quotientKerDiffeomorph I h.isClosed_ker φ rfl h.surjective_hom
+    (φ.surjective_lieMap_of_surjective_groupLieAlgebraMap
+      h.surjective_groupLieAlgebraMap)).toHomeomorph.symm.compactSpace
+  exact .of_compactSpace_quotient π.ker
 
 section Kernel
 
@@ -227,6 +292,39 @@ theorem isotropy_ker_eq_bot [BoundarylessManifold IP P] [T2Space P]
   have : T2Space π.ker := 𝓘(ℝ, F).t2Space_of_lieGroup ∞
   have := h.finite_stabilizer_ker x
   exact Lie.discreteTopology_stabilizer_iff_isotropy_eq_bot.1 inferInstance
+
+omit d in
+/-- **The torus sees the isotropy algebras.** The differential of `π` is injective on the isotropy
+algebra `𝔤_x` of every point `x` of a toric orbifold presentation, because the kernel of `π` acts
+locally freely. -/
+theorem injOn_groupLieAlgebraMap_isotropy [IP.Boundaryless]
+    (h : σ.IsToricOrbifoldPresentation I π μ) (x : P) :
+    InjOn (π.groupLieAlgebraMap I IT)
+      ((InfinitesimalAction.fundamental I G IP P).isotropy x) := by
+  have : T2Space G := I.t2Space_of_lieGroup ∞
+  have := h.properSMul_ker
+  have : T2Space P := t2Space_of_properSMul_of_t1Group (G := π.ker)
+  let d := Lie.EmbeddedLieSubgroupData.ofIsClosed (I := I) h.isClosed_ker
+  let _ := d.chartedSpace
+  have := d.lieGroup
+  have := d.finiteDimensional
+  have := d.contMDiffSMul (I'' := IP) (M := P)
+  let φ : ContMDiffMonoidMorphism I IT ∞ G T := ⟨π, h.contMDiff_hom⟩
+  intro ξ hξ ξ' hξ' hξξ'
+  -- The difference is the image of an element `η` of the Lie algebra of the kernel.
+  have hker := Subgroup.ker_groupLieAlgebraMap_eq_range_groupLieAlgebraMap_subtype
+    (N := π.ker) φ rfl h.surjective_hom
+      (φ.surjective_lieMap_of_surjective_groupLieAlgebraMap h.surjective_groupLieAlgebraMap) d
+  obtain ⟨η, hη⟩ := hker.le
+    (LinearMap.mem_ker.2 ((map_sub _ ξ ξ').trans (sub_eq_zero.2 hξξ')))
+  -- As `η` is isotropic at `x`, it vanishes.
+  have hηx : η ∈ (InfinitesimalAction.fundamental 𝓘(ℝ, _) π.ker IP P).isotropy x :=
+    (π.ker.subtype.groupLieAlgebraMap_mem_isotropy_fundamental_iff
+      (d.contMDiff_subtypeVal.mdifferentiableAt (by simp)) fun _ _ ↦ rfl).1
+        (by have hx := sub_mem hξ hξ'; rwa [← hη] at hx)
+  rw [h.isotropy_ker_eq_bot d, LieSubalgebra.mem_bot] at hηx
+  rw [hηx, map_zero] at hη
+  exact sub_eq_zero.1 hη.symm
 
 /-- **The form of a toric orbifold presentation is symplectic on every manifold of slices.** Let
 `s : X → P` be a map from a boundaryless manifold whose slice map `(k, x) ↦ k • s x` is a local
