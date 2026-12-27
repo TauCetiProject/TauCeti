@@ -43,9 +43,9 @@ as `w` tends to `w₀`:
   `B(z₀, r)`
   (`TauCeti.PositiveCohomologyAssignment.eventually_exists_mem_ball_of_localCharge_ne_zero`).
   By `TauCeti.PositiveCohomologyAssignment.localCharge_pos`, this applies when `σ_{w₀}` extends to
-  a map `ℂ → Y` that is `J`-holomorphic on the unit disc, and `σ_{w₀}` is not constant near `z₀`.
-* **Counting.** If moreover the leaf `σ_w` is `J`-holomorphic and constant near none of the
-  finitely many points of `σ_w⁻¹(Z)`, it meets `Z` inside `B(z₀, r)` in at most as many points as
+  a map `ℂ → Y` that is `J`-holomorphic on the unit disc.
+* **Counting.** If moreover the leaf `σ_w` is `J`-holomorphic and `σ_w⁻¹(Z)` is finite, it meets
+  `Z` inside `B(z₀, r)` in at most as many points as
   the local charge of `σ_{w₀}` at `z₀`
   (`TauCeti.PositiveCohomologyAssignment.eventually_card_le_localCharge`).
 
@@ -207,9 +207,9 @@ theorem eventually_exists_mem_ball_of_localCharge_ne_zero [LocallyPathConnectedS
 open Classical in
 /-- **Counting bound near a charged point.** Under the hypotheses of
 `eventually_exists_charge_comp_subdisc_eq_localCharge`, let `v w : ℂ → Y` extend the leaf over `w`.
-For every `w` near `w₀` such that `v w` is `J`-holomorphic on the unit disc, the leaf over `w`
-meets `Z` in a finite set `s`, and the leaf is constant near no point of `s`, the leaf meets `Z`
-inside `B(z₀, r)` in at most as many points as the local charge at `z₀` of the leaf over `w₀`. -/
+For every `w` near `w₀` such that `v w` is `J`-holomorphic on the unit disc and the leaf over `w`
+meets `Z` in a finite set, the leaf meets `Z` inside `B(z₀, r)` in at most as many points as the
+local charge at `z₀` of the leaf over `w₀`. -/
 theorem eventually_card_le_localCharge [LocallyPathConnectedSpace P] (hZ : IsClosed Z) {K : Set 𝔻}
     (hK : IsCompact K) {w₀ : P} (hKZ : ∀ᶠ w in 𝓝 w₀, ∀ z, u (w, z) ∈ Z → z ∈ K) {z₀ : 𝔻}
     {r R : ℝ} (hc : ‖(z₀ : ℂ)‖ + r ≤ 1) (hr : 0 < r) (hrR : r < R)
@@ -219,17 +219,14 @@ theorem eventually_card_le_localCharge [LocallyPathConnectedSpace P] (hZ : IsClo
       IsPseudoholomorphicOn (AlmostComplexStructure.ofComplexModule ℂ).constSmooth J (v w)
         (ball 0 1) →
       ∀ s : Finset 𝔻, (∀ z, u (w, z) ∈ Z ↔ z ∈ s) →
-      (∀ z ∈ s, ∀ ε > 0, ∃ z' : 𝔻, dist (z' : ℂ) z < ε ∧ u (w, z') ≠ u (w, z)) →
       ((s.filter fun z : 𝔻 ↦ (z : ℂ) ∈ ball (z₀ : ℂ) r).card : ℤ) ≤
         A.localCharge (u.curry w₀) z₀ := by
   filter_upwards [A.eventually_sum_localCharge_eq u hZ hK hKZ hc hr hrR hiso] with
-    w hw hhol s hs hnc
+    w hw hhol s hs
   rw [← hw s hs, Finset.card_eq_sum_ones, Nat.cast_sum, Nat.cast_one]
   refine Finset.sum_le_sum fun z hz ↦ ?_
   have hzs := (Finset.mem_filter.1 hz).1
-  obtain ⟨R', hR', hiso'⟩ := z.exists_pos_forall_mem_ball_eq s
-  have hpos := A.localCharge_pos (σ := u.curry w) (v w) (hv w) hhol ((hs z).2 hzs) hR'
-    (fun z' hz' ↦ hiso' z' ((hs z').1 hz')) (hnc z hzs)
+  have hpos := A.localCharge_pos_of_finite (σ := u.curry w) s hs (v w) (hv w) hhol ((hs z).2 hzs)
   omega
 
 end TauCeti.PositiveCohomologyAssignment

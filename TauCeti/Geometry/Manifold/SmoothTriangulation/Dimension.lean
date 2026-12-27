@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.SmoothTriangulation.Basic
 public import TauCeti.AlgebraicTopology.SimplicialComplex.Dimension
 public import TauCeti.InformationTheory.Coding.Elementary.Basic
+import TauCeti.Analysis.Convex.StdSimplex.Directions
 
 /-!
 # Smooth triangulations have no simplices above the dimension of the manifold
@@ -44,11 +45,8 @@ theorem IsSimplexImmersion.card_le {σ : Finset ι} {g : StandardSimplex σ → 
   · simp
   obtain ⟨F, -, -, hF'⟩ := isSimplexImmersion_iff.mp h
   obtain ⟨F', -, hinj⟩ := hF' (Convexity.StdSimplex.single (⟨a₀, ha₀⟩ : σ))
-  have hS : Injective ((F' : (σ → ℝ) →ₗ[ℝ] E).domRestrict (singleParityCheckCode ℝ σ)) := by
-    refine (injective_iff_map_eq_zero _).mpr fun v hv ↦ Subtype.ext (hinj v ?_ ?_)
-    · exact (mem_singleParityCheckCode ℝ σ).mp v.property
-    · simpa using hv
-  have := LinearMap.finrank_le_finrank_of_injective hS
+  have := LinearMap.finrank_le_finrank_of_injective
+    (injective_comp_subtypeL_singleParityCheckCode hinj)
   rw [finrank_singleParityCheckCode, Fintype.card_coe] at this
   omega
 

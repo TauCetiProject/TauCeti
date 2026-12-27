@@ -10,15 +10,17 @@ public import Mathlib.Analysis.SpecialFunctions.Complex.LogBounds
 /-!
 # The limit of `(1 + gᵢ)^Nᵢ` along a filter
 
-Mathlib's `Complex.tendsto_one_add_pow_exp_of_tendsto` states that `(1 + g n)^n → exp t` when
-`n g(n) → t`. Here the exponent `N i` is any natural number tending to infinity along a filter,
-and `g i` need not be a function of `N i`. This is the form needed for triangular arrays, where
-the exponent is the number of summands in a row and `1 + g i` depends on the row.
+Mathlib's `Complex.tendsto_one_add_pow_exp_of_tendsto` and its real version state that
+`(1 + g n)^n → exp t` when `n g(n) → t`. Here the exponent `N i` is any natural number tending to
+infinity along a filter, and `g i` need not be a function of `N i`. This is the form needed for
+triangular arrays, where the exponent is the number of summands in a row and `1 + g i` depends on
+the row.
 
 ## Main results
 
 * `Complex.tendsto_one_add_pow_exp_of_tendsto_mul`: if `N i → ∞` and `N i * g i → t`, then
-  `(1 + g i)^N i → exp t`.
+  `(1 + g i)^N i → exp t`;
+* `Real.tendsto_one_add_pow_exp_of_tendsto_mul`: the same in `ℝ`.
 -/
 
 public section
@@ -49,3 +51,12 @@ theorem Complex.tendsto_one_add_pow_exp_of_tendsto_mul {ι : Type*} {l : Filter 
   have h1 : 1 + g i ≠ 0 := fun h ↦ hi (by linear_combination h)
   rw [Function.comp_apply, show (N i : ℂ) * (log (1 + g i) - g i) + N i * g i =
     N i * log (1 + g i) by ring, exp_natCast_mul, exp_log h1]
+
+/-- If the natural numbers `N i` tend to infinity along a filter and `N i * g i → t` in `ℝ`, then
+`(1 + g i) ^ N i → exp t`. -/
+theorem Real.tendsto_one_add_pow_exp_of_tendsto_mul {ι : Type*} {l : Filter ι} {N : ι → ℕ}
+    {g : ι → ℝ} {t : ℝ} (hN : Tendsto N l atTop) (hg : Tendsto (fun i ↦ N i * g i) l (𝓝 t)) :
+    Tendsto (fun i ↦ (1 + g i) ^ N i) l (𝓝 (exp t)) := by
+  rw [← tendsto_ofReal_iff] at hg ⊢
+  push_cast at hg ⊢
+  exact Complex.tendsto_one_add_pow_exp_of_tendsto_mul hN hg

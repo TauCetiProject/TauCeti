@@ -135,7 +135,8 @@ theorem isBrownianGibbs_map_wienerMeasure [Subsingleton ι] (θ : ℝ) :
     .of_bound (hG.comp_measurable ((hends.mono hle le_rfl).prodMk hbridge)).aestronglyMeasurable C
       (ae_of_all _ fun ω ↦ hC _)
   have hcond := Probability.condExp_comp_prodMk_ae_eq_integral_of_indep hle hends
-    hbridge (indep_standardBrownianBridgePathOn_exteriorEvents θ hkl a s) hG hint
+    hbridge (indep_standardBrownianBridgePathOn_exteriorEvents θ hkl a s)
+    hG.aestronglyMeasurable hint
   simp only [restrictBlock_brownianLine θ]
   refine hcond.trans (ae_of_all _ fun ω ↦ ?_)
   have hlaw := (hasLaw_bridgeEnsemble a (a + s) θ (fun _ : Icc k l ↦ √θ * ω a)

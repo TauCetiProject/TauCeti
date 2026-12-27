@@ -12,6 +12,7 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.Isotrop
 public import TauCeti.LinearAlgebra.PerfectPairing.Basis
 import TauCeti.LinearAlgebra.Matrix.Alternating.Basic
 import TauCeti.LinearAlgebra.Matrix.BilinearForm
+import TauCeti.LinearAlgebra.Matrix.SymplecticMultiplier
 
 /-!
 # The antidiagonal symplectic form
@@ -408,32 +409,21 @@ theorem GLSymplecticFin.mem_iff_JAntidiag {M : GL (Fin (m + m)) R} :
 /-- **A diagonal matrix scales the antidiagonal form by `c`** exactly when its entries at `u_i`
 and `f_i` multiply to `c` for every `i`: `diag(x) Q diag(x)ᵀ = c Q` if and only if
 `x(u_i) x(f_i) = c`. The entries `x` and the scalar `c` need not be units. For `m = 2`,
-`diag(x₁, x₂, x₃, x₄)` scales `Q` by `c` exactly when `x₁x₄ = x₂x₃ = c`. -/
+`diag(x₁, x₂, x₃, x₄)` scales `Q` by `c` exactly when `x₁x₄ = x₂x₃ = c`. This is
+`Matrix.diagonal_mul_J_mul_transpose_eq_smul_iff` read through the reindexing along
+`antidiagEquiv`, which carries `-J` to `Q`. -/
 theorem diagonal_mul_JAntidiag_mul_transpose_eq_smul_iff {x : Fin (m + m) → R} {c : R} :
     diagonal x * JAntidiag m R * (diagonal x)ᵀ = c • JAntidiag m R ↔
       ∀ i : Fin m, x (i.castAdd m) * x (i.rev.addNat m) = c := by
-  simp only [diagonal_transpose, ← Matrix.ext_iff, mul_diagonal, diagonal_mul, Matrix.smul_apply,
-    smul_eq_mul]
-  refine ⟨fun h i ↦ by simpa using h (i.castAdd m) (i.rev.addNat m), fun h i j ↦ ?_⟩
-  induction i using Fin.addCases with
-  | left i =>
-    induction j using Fin.addCases with
-    | left j => simp
-    | right j =>
-      rw [Fin.natAdd_eq_addNat, JAntidiag_castAdd_addNat]
-      split_ifs with hij
-      · rw [hij, ← h j.rev, Fin.rev_rev]
-        ring
-      · simp
-  | right i =>
-    induction j using Fin.addCases with
-    | left j =>
-      rw [Fin.natAdd_eq_addNat, JAntidiag_addNat_castAdd]
-      split_ifs with hij
-      · rw [← h j, ← hij]
-        ring
-      · simp
-    | right j => simp [Fin.natAdd_eq_addNat]
+  have hx : diagonal x = (diagonal (x ∘ antidiagEquiv m)).submatrix (antidiagEquiv m).symm
+      (antidiagEquiv m).symm := by
+    rw [submatrix_diagonal_equiv, Function.comp_assoc, Equiv.self_comp_symm, Function.comp_id]
+  rw [hx, JAntidiag_eq_submatrix, transpose_submatrix, submatrix_mul_equiv, submatrix_mul_equiv]
+  -- `c • X.submatrix e e` is `(c • X).submatrix e e` by `Matrix.submatrix_smul`, which is `rfl`.
+  refine ((submatrix_injective (antidiagEquiv m).symm.surjective
+    (antidiagEquiv m).symm.surjective).eq_iff (b := c • -J (Fin m) R)).trans ?_
+  rw [mul_neg, neg_mul, smul_neg, neg_inj, Matrix.diagonal_mul_J_mul_transpose_eq_smul_iff]
+  simp
 
 /-! ### Block diagonal matrices scaling the form -/
 
