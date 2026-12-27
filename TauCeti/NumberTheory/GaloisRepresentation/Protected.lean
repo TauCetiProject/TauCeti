@@ -137,6 +137,13 @@ variable {ρ : Field.absoluteGaloisGroup K →* GL n k}
   (h : ρ.IsProtectedAt (inertiaSubgroup K)) (hc : IsLocallyConstant ρ)
   (hp : p.Coprime (ringChar 𝓀[K])) (hn : Fintype.card n ≤ p)
 
+include h hc hp in
+/-- Away from the residue characteristic, a locally constant protected representation is trivial
+on wild inertia. -/
+theorem wildInertiaSubgroup_le_ker : wildInertiaSubgroup K ≤ ρ.ker :=
+  wildInertiaSubgroup_le_ker_of_pow_eq_one hc (hp.pow_left (Fintype.card n))
+    (h.pow_eq_one (Nat.lt_pow_self (Fact.out : p.Prime).one_lt).le)
+
 include h hc hp hn
 
 /-- Away from the residue characteristic, the inertia image of a locally constant

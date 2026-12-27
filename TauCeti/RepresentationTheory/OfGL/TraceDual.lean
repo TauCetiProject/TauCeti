@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.Trace.Defs
 public import TauCeti.Algebra.Lie.GeneralLinear.TraceForm
 public import TauCeti.RepresentationTheory.OfGL
 import Mathlib.FieldTheory.Finite.Trace
+import TauCeti.Algebra.CharP.LinearMaps
 import TauCeti.Algebra.Lie.SpecialLinear.TraceForm
 import TauCeti.Algebra.Module.ZMod.Dual
 import TauCeti.LinearAlgebra.BilinearForm.Transfer
@@ -124,7 +125,7 @@ theorem adZeroTraceDual_bijective [Fact p.Prime] [Finite k] (hn : (Fintype.card 
       _ fun Y ↦ ?_
     change adZeroTraceDual p (X - X') Y = 0
     rw [map_sub, sub_apply, hXX', sub_self]
-  · rw [natCard_addMonoidHom_zmod fun X ↦ Subtype.ext (by simp [← Nat.cast_smul_eq_nsmul k, hp])]
+  · rw [natCard_addMonoidHom_zmod (Module.nsmul_eq_zero_of_natCast_eq_zero hp)]
 
 end Field
 

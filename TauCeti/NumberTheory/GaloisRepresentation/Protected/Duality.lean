@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.GaloisRepresentation.AdZeroDual
 public import TauCeti.NumberTheory.GaloisRepresentation.Protected.Tangent
 import Mathlib.Algebra.Algebra.ZMod
+import TauCeti.Algebra.CharP.LinearMaps
 import TauCeti.GroupTheory.OrderOfElement.Cauchy
 import TauCeti.NumberTheory.ClassFieldTheory.Local.EulerCharacteristic.Theorem
 
@@ -75,7 +76,8 @@ omit [Fact p.Prime] [TopologicalSpace M] [DiscreteTopology M]
 /-- `M ≅ ad⁰ ρ` is killed by the characteristic `p` of `k`. -/
 private theorem nsmul_eq_zero (e : M ≃+ LinearMap.ker (traceLinearMap (Fin 2) k k)) (m : M) :
     p • m = 0 := by
-  rw [← e.map_eq_zero_iff, map_nsmul, ← Nat.cast_smul_eq_nsmul k, CharP.cast_eq_zero, zero_smul]
+  rw [← e.map_eq_zero_iff, map_nsmul]
+  exact Module.nsmul_eq_zero_of_natCast_eq_zero (CharP.cast_eq_zero k p) _
 
 include h hc hp h2 hψ
 
@@ -103,11 +105,9 @@ theorem firstOrderMatrix_sub_one_sq_eq_zero_iff_forall_dualityMap1_eq_zero
   have := charP_residueField K ℓ
   have hℓp : ¬ ℓ ∣ p := (Nat.Prime.coprime_iff_not_dvd Fact.out).1 (ringChar.eq 𝓀[K] ℓ ▸ hp.symm)
   -- A protected `ρ` is trivial on wild inertia and sends `τ` to a conjugate of `U`.
-  have hw : wildInertiaSubgroup K ≤ ρ.ker := wildInertiaSubgroup_le_ker_of_pow_eq_one hc hp
-    fun σ hσ ↦ by
-      simpa using h.pow_eq_one (r := 1) (by simpa using (Fact.out : p.Prime).two_le) σ hσ
-  exact TauCeti.firstOrderMatrix_sub_one_sq_eq_zero_iff_forall_dualityMap1_eq_zero ℓ hψ hw
-    (Ne.isUnit h2) hτ (h.map_inertiaSubgroup_eq_zpowers_and_isConj hc hp
+  exact TauCeti.firstOrderMatrix_sub_one_sq_eq_zero_iff_forall_dualityMap1_eq_zero ℓ hψ
+    (h.wildInertiaSubgroup_le_ker hc hp) (Ne.isUnit h2) hτ
+    (h.map_inertiaSubgroup_eq_zpowers_and_isConj hc hp
       (topologicalClosure_zpowers_inertiaPadicTameCharacter_eq_top hp hτ)).2
     (AddGroup.not_dvd_natCard_of_nsmul_eq_zero Fact.out hℓp (nsmul_eq_zero ψ)) (nsmul_eq_zero ψ)
     d hd c

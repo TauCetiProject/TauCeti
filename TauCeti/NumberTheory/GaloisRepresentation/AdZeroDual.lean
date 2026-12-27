@@ -9,6 +9,7 @@ public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Basic
 public import TauCeti.FieldTheory.GaloisCohomology.Coefficients
 public import TauCeti.RepresentationTheory.OfGL.TraceDual
 public import TauCeti.Topology.Algebra.GroupAction.InternalHom.Basic
+import TauCeti.Algebra.Group.Hom.Instances
 
 /-!
 # The Kummer self-duality of `ad⁰ ρ` when `μ_p ⊂ K`
@@ -97,14 +98,14 @@ and a matrix size `n` nonzero in `k`, the trace-form Kummer duality `M → Hom(M
 bijective. -/
 theorem adZeroKummerDual_bijective [Fact p.Prime] [Finite k] (hn : (Fintype.card n : k) ≠ 0) :
     Function.Bijective (adZeroKummerDual hψ hζ) := by
-  obtain ⟨hinj, hsurj⟩ := adZeroTraceDual_bijective (n := n) (k := k) p hn
-  refine ⟨fun m m' h ↦ ψ.injective (hinj (AddMonoidHom.ext fun Y ↦ ?_)), fun f ↦ ?_⟩
-  · obtain ⟨m'', rfl⟩ := ψ.surjective Y
-    simpa using congrArg (fun f ↦ hζ.kummerCoeffTrivialization.symm (f.toAddMonoidHom m'')) h
-  · obtain ⟨X, hX⟩ := hsurj ((hζ.kummerCoeffTrivialization.symm.toAddEquiv.toAddMonoidHom.comp
-      f.toAddMonoidHom).comp ψ.symm.toAddMonoidHom)
-    refine ⟨ψ.symm X, InternalHom.ext (AddMonoidHom.ext fun m' ↦ ?_)⟩
-    simp [hX]
+  -- Read through `ψ` and `ZMod p ≃ μ_p`, the pairing is the perfect trace form on `ad⁰`.
+  have h : Function.Bijective ((InternalHom.toAddMonoidHomAddEquiv (AbsoluteGaloisGroup K) M
+      (KummerCoeff K p)).toAddMonoidHom.comp (adZeroKummerDual hψ hζ).toAddMonoidHom) :=
+    AddMonoidHom.bijective_of_bijective_pairing (adZeroTraceDual p) _ ψ.toAddMonoidHom
+      ψ.toAddMonoidHom hζ.kummerCoeffTrivialization.toAddEquiv.toAddMonoidHom ψ.bijective
+      ψ.bijective hζ.kummerCoeffTrivialization.bijective (adZeroTraceDual_bijective p hn)
+      fun m m' ↦ by simp
+  exact (Function.Bijective.of_comp_iff' (InternalHom.toAddMonoidHomAddEquiv _ _ _).bijective _).1 h
 
 end Field
 
