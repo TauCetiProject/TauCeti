@@ -168,12 +168,18 @@ theorem monodromyFiltration_le_iff (hN : IsNilpotent N) {a : ℤ} {B : Subobject
     Module.End.monodromyFiltration_le_iff]
   simp
 
-/-- For `N` nilpotent, each term `ker N ^ (i + 1) ⊓ im N ^ j` lies in the step `i - j` of the
+/-- For `N` nilpotent, the term `ker N ^ (i + 1) ⊓ im N ^ j` lies in every step `a ≥ i - j` of the
 monodromy filtration. -/
 theorem kernelSubobject_pow_inf_imageSubobject_pow_le_monodromyFiltration (hN : IsNilpotent N)
-    {i j : ℕ} {a : ℤ} (h : (i : ℤ) - j = a) :
-    kernelSubobject (N ^ (i + 1)).asHom ⊓ imageSubobject (N ^ j).asHom ≤ N.monodromyFiltration a :=
-  (monodromyFiltration_le_iff hN).1 le_rfl i j h
+    {i j : ℕ} {a : ℤ} (h : (i : ℤ) - j ≤ a) :
+    kernelSubobject (N ^ (i + 1)).asHom ⊓ imageSubobject (N ^ j).asHom ≤
+      N.monodromyFiltration a := by
+  obtain ⟨R, _, F, _, _, _, _⟩ := Abelian.freyd_mitchell C
+  rw [← F.mapSubobject_le_iff_le, ← OrderIso.le_iff_le (F.obj X).subobjectModule,
+    subobjectModule_mapSubobject_monodromyFiltration N F hN]
+  -- `imageSubobject` abbreviates a `Subobject.mk`, so `mapSubobject_mk` would hide the image.
+  simpa [F.mapSubobject_inf, F.mapSubobject_imageSubobject, -Functor.mapSubobject_mk] using
+    Module.End.ker_pow_inf_range_pow_le_monodromyFiltration _ h
 
 /-- For a nilpotent endomorphism, the kernel-image filtration shifted to `c` is a monodromy
 filtration centred at `c`. -/
