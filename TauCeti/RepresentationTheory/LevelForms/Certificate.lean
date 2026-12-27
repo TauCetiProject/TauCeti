@@ -13,9 +13,11 @@ public import TauCeti.RepresentationTheory.LevelForms.Hecke
 Let `G` be a group, `Γ` and `J` subgroups of `G`, `Δ` a submonoid containing `J`, and `M` a module
 with a right action `m ∣ δ` of `Δ`. The Hecke operator `T_η f = ∑ₜ f ∣ xₜ` of a double coset
 `D = J η J = ⊔ₜ J xₜ` on the level forms `S_Γ(J, M)` (`Representation.levelFormsHecke`) is, through
-evaluation at representatives `c i` of `Γ \ G / J` (`Representation.levelFormsEquivPi`), an
-operator on a finite product of copies of `M`. This file computes that operator as an explicit
-block matrix of slash operators, from a finite amount of group-theoretic data.
+evaluation at representatives `c q` of `Γ \ G / J` (`Representation.levelFormsEquivPi`), an
+operator on the product over `q ∈ Γ \ G / J` of the invariants in `M` of the stabilizers
+`J ∩ (c q)⁻¹ Γ (c q)`. This file computes that operator as a block operator of slash operators,
+from group-theoretic factorisation data; it is a finite block matrix when the class set and the
+coset decomposition of `D` are finite.
 
 A **Hecke certificate** (`HeckeCoset.Certificate`) for `D` relative to a family `c : ι → G`
 consists of
@@ -41,8 +43,8 @@ certificate exists for every right coset decomposition of `D`
 (`HeckeCoset.Certificate.ofRightCosets`). The block operator then restricts, on the product of the
 invariants of the stabilizers `J ∩ (c q)⁻¹ Γ (c q)`, to the Hecke operator transported along
 evaluation (`HeckeCoset.Certificate.coe_conj_levelFormsHecke_apply`). So two certificates give the
-same operator there (`HeckeCoset.Certificate.blockOperator_eq_blockOperator`). They need not
-agree on all of `M ^ ι`: when the stabilizer of `c j` acts nontrivially, the level factors
+same operator there (`HeckeCoset.Certificate.blockOperator_apply_eq_blockOperator_apply`). They
+need not agree on all of `ι → M`: when the stabilizer of `c j` acts nontrivially, the level factors
 `u(i, t)` are only determined up to it, and so are the entries `B i j` off the invariants.
 
 ## Main definitions
@@ -65,8 +67,8 @@ agree on all of `M ^ ι`: when the stabilizer of `c j` acts nontrivially, the le
   the block matrix.
 * `HeckeCoset.Certificate.coe_conj_levelFormsHecke_apply`: the transport identity on the product
   of stabilizer invariants.
-* `HeckeCoset.Certificate.blockOperator_eq_blockOperator`,
-  `HeckeCoset.Certificate.blockOperator_mem_invariants`: independence of the certificate, and
+* `HeckeCoset.Certificate.blockOperator_apply_eq_blockOperator_apply`,
+  `HeckeCoset.Certificate.blockOperator_apply_mem_invariants`: independence of the certificate, and
   preservation of the stabilizer invariants.
 
 ## References
@@ -97,7 +99,7 @@ structure Certificate (D : HeckeCoset Δ J J) (Γ : Subgroup G) {ι : Type*} (c 
   /-- The double coset `D` is the union of the right cosets `J xₜ`. -/
   doubleCoset_rep_eq_iUnion : doubleCoset (D.rep : G) J J = ⋃ t, op (rep t : G) • (J : Set G)
   /-- The right cosets `J xₜ` are pairwise distinct. -/
-  injective_rightCoset : Function.Injective fun t ↦ op (rep t : G) • (J : Set G)
+  rightCoset_rep_injective : Function.Injective fun t ↦ op (rep t : G) • (J : Set G)
   /-- The index `σ(i, t)` of the representative through which `c i * xₜ⁻¹` factors. -/
   index : ι → τ → ι
   /-- The level factor `u(i, t)` of the factorisation of `c i * xₜ⁻¹`. -/
@@ -145,7 +147,7 @@ noncomputable def ofRightCosets {c : DoubleCoset.Quotient (Γ : Set G) J → G}
     (hinj : Function.Injective fun t ↦ op (a t : G) • (J : Set G)) : D.Certificate Γ c τ where
   rep := a
   doubleCoset_rep_eq_iUnion := hcover
-  injective_rightCoset := hinj
+  rightCoset_rep_injective := hinj
   index q t := DoubleCoset.mk Γ J (c q * (a t : G)⁻¹)
   level q t := (Γ.exists_eq_mul_doubleCosetRep_mul hc (c q * (a t : G)⁻¹)).choose.2
   exists_mem_eq _ _ := ⟨_, (Γ.exists_eq_mul_doubleCosetRep_mul hc _).choose.1.property,
@@ -236,7 +238,7 @@ theorem levelFormsHecke_apply_eq_sum [Fintype τ] (C : D.Certificate Γ c τ)
       ∑ t, ρ (op (C.levelMulRep (IsHeckeTriple.left_le J) i t))
         ((f : G → M) (c (C.index i t))) := by
   rw [coe_levelFormsHecke_eq_sum_of_rightCosets ρ Γ D C.rep C.doubleCoset_rep_eq_iUnion
-    C.injective_rightCoset f, Finset.sum_apply]
+    C.rightCoset_rep_injective f, Finset.sum_apply]
   refine Finset.sum_congr rfl fun t _ ↦ ?_
   obtain ⟨d, hd, h⟩ := C.exists_mem_eq i t
   rw [levelSlash_apply, unop_op, h, levelForms_apply_mul_right f, levelForms_apply_mul_left f hd,
@@ -279,7 +281,7 @@ include hc in
 /-- **Independence of the certificate.** Two certificates of `D` relative to the same
 representatives `c q` of `Γ \ G / J` have the same block operator on vectors whose coordinates
 are invariant under the stabilizers `J ∩ (c q)⁻¹ Γ (c q)`. -/
-theorem blockOperator_eq_blockOperator {τ' : Type*} [Fintype τ] [Fintype τ']
+theorem blockOperator_apply_eq_blockOperator_apply {τ' : Type*} [Fintype τ] [Fintype τ']
     (C : D.Certificate Γ c τ) (C' : D.Certificate Γ c τ')
     (m : levelFormsPi (restrictLevel ρ (IsHeckeTriple.left_le (H₁ := J) J)) Γ c) :
     C.blockOperator ρ (IsHeckeTriple.left_le J) (fun q ↦ (m q : M)) =
@@ -291,7 +293,7 @@ include hc in
 /-- **The block operator preserves the stabilizer invariants.** On vectors whose coordinates are
 invariant under the stabilizers `J ∩ (c q)⁻¹ Γ (c q)`, the block operator of a certificate again
 has invariant coordinates. -/
-theorem blockOperator_mem_invariants [Fintype τ] (C : D.Certificate Γ c τ)
+theorem blockOperator_apply_mem_invariants [Fintype τ] (C : D.Certificate Γ c τ)
     (m : levelFormsPi (restrictLevel ρ (IsHeckeTriple.left_le (H₁ := J) J)) Γ c)
     (q : DoubleCoset.Quotient (Γ : Set G) J) :
     C.blockOperator ρ (IsHeckeTriple.left_le J) (fun p ↦ (m p : M)) q ∈
