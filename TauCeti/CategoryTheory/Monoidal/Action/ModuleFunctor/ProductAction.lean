@@ -172,15 +172,21 @@ instance productAction : MonoidalLeftAction (C × ModuleFunctor R C M M) M where
   actionAssocIso_hom_naturality f g h :=
     by exact productAction_actionAssocIso_hom_naturality f.1 f.2 g.1 g.2 h
   actionUnitIso_hom_naturality f := actionUnitIso_hom_naturality f
-  whiskerLeft_actionHomLeft x _ _ f m :=
-    by exact productAction_whiskerLeft_actionHomLeft x.1 x.2 f.1 f.2 m
-  whiskerRight_actionHomLeft x f m :=
-    by exact productAction_whiskerRight_actionHomLeft x.1 x.2 f.1 f.2 m
+  -- The product projections reduce to the component whiskerings at default transparency.
+  whiskerLeft_actionHomLeft x _ _ f m := by
+    erw [whiskerLeft_val]
+    exact productAction_whiskerLeft_actionHomLeft x.1 x.2 f.1 f.2 m
+  whiskerRight_actionHomLeft x f m := by
+    erw [whiskerRight_val]
+    exact productAction_whiskerRight_actionHomLeft x.1 x.2 f.1 f.2 m
   associator_actionHom x y z m := by
     exact productAction_associator_actionHom x.1 y.1 z.1 x.2 y.2 z.2 m
+  -- Use the component unitors through their public value lemmas.
   leftUnitor_actionHom x m := by
+    erw [leftUnitor_hom_val]
     exact productAction_leftUnitor_actionHom x.1 (x.2.toFunctor.obj m)
   rightUnitor_actionHom x m := by
+    erw [rightUnitor_hom_val]
     exact productAction_rightUnitor_actionHom x.1 x.2.toFunctor m
 
 variable {R C M}
