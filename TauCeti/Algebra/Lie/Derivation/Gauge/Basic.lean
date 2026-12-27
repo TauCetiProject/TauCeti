@@ -33,7 +33,7 @@ algebra this is the gauge action `Derivation.matrixGauge` of the unipotent matri
 The operators `(A, c) ↦ (⁅x, A⁆ - c • D x, 0)` form a representation of `L` on `L × K`
 (`LieDerivation.gaugeRepresentation`), which records the infinitesimal gauge action as a linear one,
 and its exponential carries `(A, 1)` to `(D.expGauge x A, 1)`. So `exp (-x)` inverts the gauge
-transformation by `exp x`.
+transformation by `exp x`, and the gauge transformations by commuting exponentials compose.
 
 ## Main definitions
 
@@ -48,9 +48,14 @@ transformation by `exp x`.
   `LieDerivation.expGauge_eq_sum_of_pow_apply_eq_zero`, at any length that kills `⁅x, A⁆ - D x`.
 * `LieDerivation.expGauge_neg_expGauge` and `LieDerivation.expGauge_expGauge_neg`: `exp (-x)`
   inverts the gauge transformation by `exp x`.
+* `LieDerivation.expGauge_add_of_lie_eq_zero`: the exponentials of commuting elements compose.
 * `LieDerivation.zero_expGauge`: for `D = 0` the gauge transformation is `exp (ad x)`.
 * `LinearMap.map_expGauge_add`: affine maps intertwining gauge transformations.
 * `LieHom.map_expGauge`: naturality in the Lie algebra with derivation.
+* `Derivation.map_expGauge_of_isNilpotent`: in the extension of scalars `B ⊗ 𝔤` to a differential
+  algebra `B`, naturality in `B`.
+* `Derivation.expGauge_smul_of_sq_eq_zero`: the gauge transformation by the exponential of `c x` for
+  a horizontal `c ∈ B` with `c ^ 2 = 0` is the infinitesimal one.
 * `Derivation.expGauge_smul_one_tmul`: in the extension of scalars `B ⊗ 𝔤` to a differential
   algebra, the gauge transformation by a multiple of an element `x` with `[[x, f], x] = 2 x`, for
   example a simple root vector.
@@ -257,6 +262,25 @@ theorem expGauge_neg_expGauge (x A : L) : D.expGauge (-x) (D.expGauge x A) = A :
 theorem expGauge_expGauge_neg (x A : L) : D.expGauge x (D.expGauge (-x) A) = A := by
   simpa using D.expGauge_neg_expGauge (-x) A
 
+/-- **Gauge transformations by commuting exponentials compose**: if `x` and `y` commute, then
+`exp (x + y)` acts on connections as `exp x` after `exp y`. -/
+theorem expGauge_add_of_lie_eq_zero {x y : L} (h : ⁅x, y⁆ = 0)
+    (hx : IsNilpotent (LieAlgebra.ad K L x)) (hy : IsNilpotent (LieAlgebra.ad K L y)) (A : L) :
+    D.expGauge (x + y) A = D.expGauge x (D.expGauge y A) := by
+  let : Module ℚ L := Module.compHom L (algebraMap ℚ K)
+  have hc : Commute (LieAlgebra.ad K L x) (LieAlgebra.ad K L y) := by
+    rw [commute_iff_lie_eq, ← LieHom.map_lie, h, map_zero]
+  have hc' : Commute (D.gaugeRepresentation x) (D.gaugeRepresentation y) := by
+    rw [commute_iff_lie_eq, ← LieHom.map_lie, h, map_zero]
+  have hxy : IsNilpotent (LieAlgebra.ad K L (x + y)) := by
+    rw [map_add]
+    exact hc.isNilpotent_add hx hy
+  have h₁ := D.exp_gaugeRepresentation_apply hxy A
+  rw [map_add, IsNilpotent.exp_add_of_commute hc' (D.isNilpotent_gaugeRepresentation hx)
+    (D.isNilpotent_gaugeRepresentation hy), mul_apply_eq_comp,
+    D.exp_gaugeRepresentation_apply hy, D.exp_gaugeRepresentation_apply hx] at h₁
+  exact (Prod.ext_iff.1 h₁).1.symm
+
 end Representation
 
 end Definition
@@ -322,6 +346,76 @@ open scoped TensorProduct
 
 variable {K 𝔤 B : Type*} [CommRing K] [Algebra ℚ K] [LieRing 𝔤] [LieAlgebra K 𝔤] [CommRing B]
   [Algebra K B]
+
+variable {B' : Type*} [CommRing B'] [Algebra K B']
+
+omit [Algebra ℚ K] in
+/-- If `x ∈ B ⊗ 𝔤` is `ad`-nilpotent, then so is every multiple of its image in `B' ⊗ 𝔤` under a
+homomorphism `g : B → B'` of coefficient algebras. -/
+theorem _root_.LieAlgebra.ExtendScalars.isNilpotent_ad_smul_map (g : B →ₐ[K] B') {x : B ⊗[K] 𝔤}
+    (hx : IsNilpotent (ad K (B ⊗[K] 𝔤) x)) (c : B') :
+    IsNilpotent (ad K (B' ⊗[K] 𝔤) (c • ExtendScalars.map g LieHom.id x)) := by
+  obtain ⟨N, hN⟩ := hx
+  have h (n : ℕ) (b : B') (u : B ⊗[K] 𝔤) :
+      (ad K (B' ⊗[K] 𝔤) (c • ExtendScalars.map g LieHom.id x) ^ n)
+        (b • ExtendScalars.map g LieHom.id u) =
+          (c ^ n * b) • ExtendScalars.map g LieHom.id ((ad K (B ⊗[K] 𝔤) x ^ n) u) := by
+    induction n with
+    | zero => simp
+    | succ n ih =>
+      rw [pow_succ', mul_apply_eq_comp, ih, ad_apply, smul_lie, lie_smul, smul_smul,
+        ← LieHom.map_lie, pow_succ' (ad K (B ⊗[K] 𝔤) x), mul_apply_eq_comp, ad_apply, pow_succ',
+        mul_assoc]
+  refine ⟨N, LinearMap.ext fun z ↦ ?_⟩
+  -- The multiples of the elements of the image span `B' ⊗ 𝔤`.
+  induction z with
+  | add z w hz hw => simpa using congr($hz + $hw)
+  | tmul b y =>
+    have hb : b ⊗ₜ[K] y = b • ExtendScalars.map g LieHom.id (1 ⊗ₜ[K] y) := by
+      simp [TensorProduct.smul_tmul']
+    rw [hb, h, hN, LinearMap.zero_apply, map_zero, smul_zero, LinearMap.zero_apply]
+
+omit [Algebra ℚ K] in
+/-- The derivations of the scalar extensions of `𝔤` which come from the coefficients are natural in
+the differential algebra. -/
+theorem _root_.Lie.Derivation.ofDerivation_map {δ : Derivation K B B} {δ' : Derivation K B' B'}
+    (g : B →ₐ[K] B') (hg : ∀ b, δ' (g b) = g (δ b)) (x : B ⊗[K] 𝔤) :
+    Lie.Derivation.ofDerivation 𝔤 δ' (ExtendScalars.map g LieHom.id x) =
+      ExtendScalars.map g LieHom.id (Lie.Derivation.ofDerivation 𝔤 δ x) := by
+  induction x with
+  | add x y hx hy => simp only [map_add, hx, hy]
+  | tmul b y => simp [hg]
+
+/-- **Gauge transformations are natural in the differential algebra.** A homomorphism `g : B → B'`
+of `K`-algebras with derivations carries the gauge transform of `A` by the exponential of an
+`ad`-nilpotent `x` to the gauge transform of the image of `A` by the exponential of the image of
+`x`. -/
+theorem map_expGauge_of_isNilpotent {δ : Derivation K B B} {δ' : Derivation K B' B'}
+    (g : B →ₐ[K] B') (hg : ∀ b, δ' (g b) = g (δ b)) {x : B ⊗[K] 𝔤}
+    (hx : IsNilpotent (ad K (B ⊗[K] 𝔤) x)) (A : B ⊗[K] 𝔤) :
+    ExtendScalars.map g LieHom.id ((Lie.Derivation.ofDerivation 𝔤 δ).expGauge x A) =
+      (Lie.Derivation.ofDerivation 𝔤 δ').expGauge (ExtendScalars.map g LieHom.id x)
+        (ExtendScalars.map g LieHom.id A) :=
+  LieHom.map_expGauge _ (Lie.Derivation.ofDerivation_map g hg x) hx
+    (by simpa using ExtendScalars.isNilpotent_ad_smul_map g hx 1) A
+
+/-- **First-order gauge transformations.** For a horizontal element `c` of the differential algebra
+with `c ^ 2 = 0`, the exponential of `c x` changes the connection `δ + A` by `c (⁅x, A⁆ - δ x)`. -/
+theorem expGauge_smul_of_sq_eq_zero {δ : Derivation K B B} {c : B} (hδ : δ c = 0) (hc : c ^ 2 = 0)
+    (x A : B ⊗[K] 𝔤) :
+    (Lie.Derivation.ofDerivation 𝔤 δ).expGauge (c • x) A =
+      A + c • (⁅x, A⁆ - Lie.Derivation.ofDerivation 𝔤 δ x) := by
+  have had (y : B ⊗[K] 𝔤) : ⁅c • x, c • y⁆ = 0 := by
+    rw [smul_lie, lie_smul, smul_smul, ← sq, hc, zero_smul]
+  have h : ⁅c • x, A⁆ - Lie.Derivation.ofDerivation 𝔤 δ (c • x) =
+      c • (⁅x, A⁆ - Lie.Derivation.ofDerivation 𝔤 δ x) := by
+    rw [Lie.Derivation.ofDerivation_leibniz, hδ, zero_smul, add_zero, smul_lie, smul_sub]
+  have hnil : IsNilpotent (ad K (B ⊗[K] 𝔤) (c • x)) := ⟨2, LinearMap.ext fun y ↦ by
+    rw [sq, mul_apply_eq_comp, ad_apply, ad_apply, smul_lie c x y, had, LinearMap.zero_apply]⟩
+  rw [LieDerivation.expGauge_eq_sum_of_pow_apply_eq_zero _ (N := 1) hnil
+      (by rw [pow_one, h, ad_apply, had]),
+    Finset.sum_range_one, h]
+  simp
 
 /-- **The gauge transformation by a multiple of a root vector.** Let `x` and `f` satisfy
 `⁅⁅x, f⁆, x⁆ = 2 x`, as the elements `e` and `f` of an `sl₂` triple do, or a suitably scaled simple

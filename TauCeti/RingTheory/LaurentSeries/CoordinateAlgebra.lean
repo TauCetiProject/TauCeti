@@ -11,6 +11,7 @@ public import Mathlib.RingTheory.LaurentSeries
 public import TauCeti.Algebra.MvPolynomial.Rename
 public import Mathlib.Topology.Algebra.Algebra
 public import TauCeti.RingTheory.TowerLimit.Topology
+import Mathlib.Algebra.MvPolynomial.Funext
 import TauCeti.RingTheory.HahnSeries.Map
 import TauCeti.RingTheory.MvPolynomial.Ideal
 
@@ -94,6 +95,9 @@ the character of this algebra attached to that oper.
   continuous characters.
 * `TauCeti.LaurentCoordinateAlgebra.lift`: the continuous homomorphism to a complete linearly
   topologized algebra with prescribed values on the coordinates.
+* `TauCeti.LaurentCoordinateAlgebra.genericTuple`: the generic tuple over the stage `A_N`.
+* `TauCeti.LaurentCoordinateAlgebra.pullback`: the homomorphism of coordinate algebras attached to a
+  map of tuples, given by its values at the generic tuples.
 
 ## Main results
 
@@ -129,7 +133,12 @@ the character of this algebra attached to that oper.
 * `TauCeti.LaurentCoordinateAlgebra.lift_sub_aeval_proj_mem`: modulo a closed ideal containing the
   prescribed values of low index, the lift is a polynomial substitution in a single stage.
 * `TauCeti.LaurentCoordinateAlgebra.algHom_ext_of_continuous`: continuous homomorphisms are
-  determined by their values on the coordinates.
+  determined by their values on the coordinates, and
+  `TauCeti.LaurentCoordinateAlgebra.sub_mem_of_forall_coord_sub_mem` is the version modulo a closed
+  ideal.
+* `TauCeti.LaurentCoordinateAlgebra.ext_of_forall_eval_eq`: over an infinite domain, an element is
+  determined by its values.
+* `TauCeti.LaurentCoordinateAlgebra.eval_pullback`: the values of a pullback.
 
 ## References
 
@@ -852,6 +861,20 @@ theorem algHom_ext_of_continuous {S : Type*} [Semiring S] [Algebra k S] [Topolog
     (((hψ.tendsto x).comp (tendsto_stageLift_proj x)).congr fun N ↦ ?_)
   exact (AlgHom.congr_fun (hstage N) _).symm
 
+/-- Two continuous algebra homomorphisms from the coordinate algebra which agree on the coordinates
+modulo a closed ideal agree modulo this ideal. -/
+theorem sub_mem_of_forall_coord_sub_mem {S : Type*} [CommRing S] [Algebra k S] [TopologicalSpace S]
+    [ContinuousSub S] {I : Ideal S} (hI : IsClosed (I : Set S))
+    {φ ψ : LaurentCoordinateAlgebra ι k →ₐ[k] S} (hφ : Continuous φ) (hψ : Continuous ψ)
+    (h : ∀ i j, φ (coord i j) - ψ (coord i j) ∈ I) (x : LaurentCoordinateAlgebra ι k) :
+    φ x - ψ x ∈ I := by
+  have hstage (N : ℕ) : ((Ideal.Quotient.mkₐ k I).comp φ).comp (stageLift N) =
+      ((Ideal.Quotient.mkₐ k I).comp ψ).comp (stageLift N) :=
+    algHom_ext fun p ↦ by simpa [Ideal.Quotient.eq] using h p.val.1 p.val.2
+  refine hI.mem_of_tendsto (((hφ.sub hψ).tendsto x).comp (tendsto_stageLift_proj x))
+    (.of_forall fun N ↦ ?_)
+  simpa [Ideal.Quotient.eq] using AlgHom.congr_fun (hstage N) (proj N x)
+
 /-- Evaluation at a tuple of Laurent series with bounded poles is continuous, for any topology on
 the coefficient algebra. -/
 theorem continuous_eval {R : Type*} [CommRing R] [Algebra k R] [tR : TopologicalSpace R]
@@ -898,6 +921,99 @@ theorem coeff_continuousCharacterEquiv_symm_apply [Finite ι] {R : Type*} [CommR
     (χ : {χ : LaurentCoordinateAlgebra ι k →ₐ[k] R // Continuous χ}) (i : ι) (j : ℤ) :
     ((continuousCharacterEquiv R).symm χ i).coeff j = χ.val (coord i j) := by
   simp [continuousCharacterEquiv]
+
+/-- **Functions are determined by their values.** Over an infinite domain `k`, two elements of the
+coordinate algebra with the same value at every tuple of Laurent series over `k` with bounded poles
+are equal. -/
+theorem ext_of_forall_eval_eq [IsDomain k] [Infinite k] {x y : LaurentCoordinateAlgebra ι k}
+    (h : ∀ (q : ι → LaurentSeries k) (hq : ∃ N, IsPoleBound q N), eval q hq x = eval q hq y) :
+    x = y := by
+  refine LaurentCoordinateAlgebra.ext fun N ↦ MvPolynomial.funext fun v ↦ ?_
+  -- The point `v` of the stage `N` is the tuple with the coefficients `v`.
+  let q (i : ι) : LaurentSeries k := HahnSeries.ofSuppBddBelow
+    (fun j ↦ if hj : -(N : ℤ) ≤ j then v ⟨(i, j), hj⟩ else 0)
+    (bddBelow_def.2 ⟨-(N : ℤ), fun j hj ↦ not_lt.1 fun h ↦ hj (dite_eq_right (not_le.2 h))⟩)
+  have hq : IsPoleBound q N := isPoleBound_iff.2 fun i j hj ↦ by simp [q, not_le.2 hj]
+  have hv : stageEval (k := k) q N = aeval v := algHom_ext fun p ↦ by simp [q, p.property]
+  simpa [eval_eq_comp ⟨N, hq⟩ hq, hv, aeval_eq_eval] using h q ⟨N, hq⟩
+
+/-! ### Pullback along maps of tuples -/
+
+section Pullback
+
+variable (ι k) in
+/-- **The generic tuple** of Laurent series with poles of order at most `N`: the tuple over the
+stage `A_N` whose `i`-th member has the variables `q_(i,j)`, `j ≥ -N`, as coefficients. Every tuple
+with poles bounded by `N` is its image under a unique homomorphism from `A_N`, the evaluation
+(`TauCeti.LaurentCoordinateAlgebra.map_stageEval_genericTuple`). -/
+def genericTuple (N : ℕ) (i : ι) : LaurentSeries (Stage ι k N) :=
+  HahnSeries.ofSuppBddBelow (fun j ↦ proj N (coord i j)) <|
+    bddBelow_def.2 ⟨-(N : ℤ), fun _ hj ↦ not_lt.1 fun h ↦ hj (proj_coord_of_lt i h)⟩
+
+@[simp]
+theorem coeff_genericTuple (N : ℕ) (i : ι) (j : ℤ) :
+    (genericTuple ι k N i).coeff j = proj N (coord i j) := by
+  rw [genericTuple, HahnSeries.coeff_ofSuppBddBelow]
+
+variable (ι k) in
+/-- The poles of the generic tuple over the stage `N` are bounded by `N`. -/
+theorem isPoleBound_genericTuple (N : ℕ) : IsPoleBound (genericTuple ι k N) N :=
+  isPoleBound_iff.2 fun i j hj ↦ by rw [coeff_genericTuple, proj_coord_of_lt i hj]
+
+/-- The generic tuples over the stages are compatible with the restrictions. -/
+@[simp]
+theorem map_stageRestrict_genericTuple {N M : ℕ} (h : N ≤ M) (i : ι) :
+    (genericTuple ι k M i).map (stageRestrict (k := k) h) = genericTuple ι k N i := by
+  ext j : 2
+  rw [HahnSeries.map_coeff, coeff_genericTuple, coeff_genericTuple, stageRestrict_proj]
+
+/-- Evaluation at a tuple with poles bounded by `N` carries the generic tuple to it. -/
+theorem map_stageEval_genericTuple {R : Type*} [CommRing R] [Algebra k R]
+    {q : ι → LaurentSeries R} {N : ℕ} (hN : IsPoleBound q N) (i : ι) :
+    (genericTuple ι k N i).map (stageEval (k := k) q N) = q i := by
+  ext j
+  rw [HahnSeries.map_coeff, coeff_genericTuple, ← eval_coord (k := k) ⟨N, hN⟩,
+    eval_eq_comp _ hN, AlgHom.comp_apply]
+
+variable {κ : Type*} [Finite κ] (η : ∀ N, κ → LaurentSeries (Stage ι k N))
+  (hη : ∀ N j, (η (N + 1) j).map (stageRestrict (k := k) N.le_succ) = η N j)
+
+/-- **Pullback of functions along a map of tuples.** A compatible family of `κ`-tuples of Laurent
+series over the stages of the `ι`-tuples is a map from the ind-affine space of `ι`-tuples to that of
+`κ`-tuples: its value at a tuple `q` with poles bounded by `N` is the image of `η N` under
+evaluation at `q`. This is the homomorphism `f ↦ f ∘ η` of coordinate algebras
+(`TauCeti.LaurentCoordinateAlgebra.eval_pullback`). A map of tuples which is defined over every
+`k`-algebra and natural is given by its values at the generic tuples. -/
+def pullback : LaurentCoordinateAlgebra κ k →ₐ[k] LaurentCoordinateAlgebra ι k :=
+  (AlgHom.pi fun N ↦ eval (η N) (exists_isPoleBound (η N))).codRestrict
+    (compatibleSubalgebra ι k) fun x ↦ mem_compatibleSubalgebra.2 fun N ↦ by
+      rw [AlgHom.pi_apply, AlgHom.pi_apply, ← AlgHom.comp_apply, ← eval_map]
+      simp only [hη]
+
+/-- The image of `f ∘ η` in the stage `N` is the value of `f` at the tuple `η N`. -/
+@[simp]
+theorem proj_pullback (N : ℕ) (x : LaurentCoordinateAlgebra κ k) :
+    proj N (pullback η hη x) = eval (η N) (exists_isPoleBound (η N)) x :=
+  (rfl)
+
+/-- **The values of the pullback**: the value of `f ∘ η` at a tuple `q` with poles bounded by `N` is
+the value of `f` at the image of `η N` under evaluation at `q`. -/
+theorem eval_pullback {R : Type*} [CommRing R] [Algebra k R] {q : ι → LaurentSeries R}
+    (hq : ∃ N, IsPoleBound q N) {N : ℕ} (hN : IsPoleBound q N) (x : LaurentCoordinateAlgebra κ k) :
+    eval q hq (pullback η hη x) =
+      eval (fun j ↦ (η N j).map (stageEval (k := k) q N)) (exists_isPoleBound _) x := by
+  rw [eval_eq_comp hq hN, AlgHom.comp_apply, proj_pullback, ← AlgHom.comp_apply, ← eval_map]
+
+/-- Pullback along a map of tuples is continuous. -/
+theorem continuous_pullback : Continuous (pullback η hη) := by
+  refine continuous_of_continuousAt_zero _ ?_
+  rw [ContinuousAt, map_zero, hasBasis_nhds_zero.tendsto_right_iff]
+  intro N _
+  obtain ⟨M, hM⟩ := exists_isPoleBound (η N)
+  filter_upwards [hasBasis_nhds_zero.mem_of_mem (i := M) trivial] with x hx
+  exact (proj_pullback η hη N x).trans (eval_eq_zero_of_proj_eq_zero _ hM hx)
+
+end Pullback
 
 end LaurentCoordinateAlgebra
 

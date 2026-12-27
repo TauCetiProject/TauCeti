@@ -513,17 +513,9 @@ theorem map_expGauge_of_mem_baseChange {M N : ℤ} (hM : F.layer M = ⊤) (hN : 
     (a : B ⊗[K] 𝔤) :
     LieAlgebra.ExtendScalars.map g LieHom.id ((Lie.Derivation.ofDerivation 𝔤 δ).expGauge x a) =
       (Lie.Derivation.ofDerivation 𝔤 δ').expGauge (LieAlgebra.ExtendScalars.map g LieHom.id x)
-        (LieAlgebra.ExtendScalars.map g LieHom.id a) := by
-  have hgx : LieAlgebra.ExtendScalars.map g LieHom.id x ∈ (F.layer d).baseChange B' :=
-    LieAlgebra.ExtendScalars.map_mem_baseChange g (fun _ h ↦ h) hx
-  have hcomm (y : B ⊗[K] 𝔤) : Lie.Derivation.ofDerivation 𝔤 δ'
-        (LieAlgebra.ExtendScalars.map g LieHom.id y) =
-      LieAlgebra.ExtendScalars.map g LieHom.id (Lie.Derivation.ofDerivation 𝔤 δ y) := by
-    induction y with
-    | add y z hy hz => simp only [map_add, hy, hz]
-    | tmul b z => simp [hg]
-  exact LieHom.map_expGauge _ (hcomm x) (F.isNilpotent_ad_of_mem_baseChange_layer hd hx hM hN)
-    (F.isNilpotent_ad_of_mem_baseChange_layer hd hgx hM hN) a
+        (LieAlgebra.ExtendScalars.map g LieHom.id a) :=
+  Derivation.map_expGauge_of_isNilpotent g hg
+    (F.isNilpotent_ad_of_mem_baseChange_layer hd hx hM hN) a
 
 end BaseChange
 
