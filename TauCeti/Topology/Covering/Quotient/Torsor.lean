@@ -95,6 +95,8 @@ theorem sectionTorsor_map_apply {U V : Opens X} (i : V ⟶ U)
       (hp.sectionTorsorObjEquiv U s).val (Set.inclusion i.le x) :=
   (rfl)
 
+-- Keep the sheaf-object type of `g` so Lean can infer the action in `g • s`.
+-- The `show` unfolds its carrier to `LocallyConstant U G` so we can evaluate `g` at `x`.
 /-- Translation of a section is pointwise. -/
 @[simp]
 theorem sectionTorsor_smul_apply {U : Opens X}
