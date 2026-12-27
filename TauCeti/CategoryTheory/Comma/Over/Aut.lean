@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.Action.Basic
 public import Mathlib.CategoryTheory.Comma.Over.Basic
 public import Mathlib.CategoryTheory.Endomorphism
 
@@ -13,7 +14,8 @@ public import Mathlib.CategoryTheory.Endomorphism
 
 Let `f : X ⟶ S` be a morphism and `G` a group. A family of endomorphisms `φ g : X ⟶ X` over `S` with
 `φ 1 = 𝟙 X` and `φ (g * h) = φ g ≫ φ h` is a right action of `G` on `X` over `S`. This file packages
-it as a homomorphism from `G` to the opposite of the group of automorphisms of `X` over `S`.
+it as a homomorphism from `G` to the opposite of the group of automorphisms of `X` over `S`, by
+viewing it as an action of `Gᵐᵒᵖ` on `Over.mk f` and applying Mathlib's `Action.ρAut`.
 
 ## Main definitions
 
@@ -31,16 +33,14 @@ variable {C : Type*} [Category* C] {G : Type*} [Group G] {X S : C}
 automorphisms of `X` over `S`. The inverse of `φ g` is `φ g⁻¹`. -/
 def toAutMkOp (f : X ⟶ S) (φ : G → (X ⟶ X)) (map_one : φ 1 = 𝟙 X)
     (map_mul : ∀ g h, φ (g * h) = φ g ≫ φ h) (comp_hom : ∀ g, φ g ≫ f = f) :
-    G →* (Aut (Over.mk f))ᵐᵒᵖ where
-  toFun g := .op <| .of <| Over.isoMk (f := Over.mk f) (g := Over.mk f)
-    { hom := φ g
-      inv := φ g⁻¹
-      hom_inv_id := by rw [← map_mul, mul_inv_cancel, map_one]; rfl
-      inv_hom_id := by rw [← map_mul, inv_mul_cancel, map_one]; rfl }
-    (comp_hom g)
-  map_one' := MulOpposite.unop_injective (Aut.ext (Iso.ext (Over.OverMorphism.ext map_one)))
-  map_mul' g h :=
-    MulOpposite.unop_injective (Aut.ext (Iso.ext (Over.OverMorphism.ext (map_mul g h))))
+    G →* (Aut (Over.mk f))ᵐᵒᵖ :=
+  let A : Action (Over S) Gᵐᵒᵖ :=
+    { V := Over.mk f
+      ρ :=
+        { toFun g := .of (Over.homMk (φ g.unop) (comp_hom g.unop))
+          map_one' := End.ext (Over.OverMorphism.ext map_one)
+          map_mul' g h := End.ext (Over.OverMorphism.ext (map_mul h.unop g.unop)) } }
+  (MonoidHom.op A.ρAut).comp (MulEquiv.opOp G).toMonoidHom
 
 /-- The automorphism `toAutMkOp f φ _ _ _ g` has underlying morphism `φ g`. -/
 @[simp]
