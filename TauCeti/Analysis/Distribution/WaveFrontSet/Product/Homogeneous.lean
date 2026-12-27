@@ -116,7 +116,7 @@ theorem NoOppositeCovectorsOn.integral_toSphere_mul_eq_zero {u v : E → ℂ}
       TestFunction.coe_monoCLM_of_le le_rfl le_top]
   refine (exists_isHomogeneous_restrictCLM_eq_ofFun_iff (n := ⊤)
     (f := fun x ↦ u x * v x) le_top
-    (TauCeti.locallyIntegrable_norm_smul_of_continuousOn (hu.continuousOn.mul hv) huv)
+    ((hu.continuousOn.mul hv).locallyIntegrable_norm_smul_of_smul_eq_rpow_smul huv)
     huv hΩ').1 ⟨S.product T hall, ?_, hst ▸ hS.product hT hall⟩
   have hres := restrictCLM_product (U := Ω') le_top hall
   simp only [hSu, hTv] at hres

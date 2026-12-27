@@ -202,8 +202,8 @@ theorem not_exists_isHomogeneous_restrictCLM_eq_ofFun_norm_rpow [Nontrivial E]
     rw [norm_smul, Real.norm_of_nonneg hr.le, Real.mul_rpow hr.le (norm_nonneg x), smul_eq_mul]
   have hc : ContinuousOn (fun x : E ↦ ‖x‖ ^ (-finrank ℝ E : ℝ)) {0}ᶜ :=
     continuous_norm.continuousOn.rpow_const fun x hx ↦ .inl (norm_ne_zero_iff.2 hx)
-  have h := hTs.integral_toSphere_eq_zero (locallyIntegrable_norm_smul_of_continuousOn hc hf) hf
-    hΩ' hT
+  have h := hTs.integral_toSphere_eq_zero
+    (hc.locallyIntegrable_norm_smul_of_smul_eq_rpow_smul hf) hf hΩ' hT
   exact absurd h (by simpa using (μ.toSphere_real_univ_pos).ne')
 
 end Distribution

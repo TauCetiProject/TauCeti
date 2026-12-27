@@ -92,10 +92,10 @@ at most `|x - Re e| ^ s`.
 * `TauCeti.locallyIntegrable_norm_sub_rpow`: local integrability after translation.
 * `ContinuousOn.locallyIntegrable_of_isBoundedUnder_norm_rpow_mul_norm`: local integrability
   from a power bound near zero and continuity away from zero.
-* `TauCeti.locallyIntegrable_of_continuousOn_of_smul_eq_rpow_smul`: a function continuous away
-  from zero and homogeneous of degree `s > -d` is locally integrable, and
-  `TauCeti.locallyIntegrable_norm_smul_of_continuousOn`: so is `‖x‖ f` for `f` homogeneous of
-  degree `-d`.
+* `ContinuousOn.locallyIntegrable_of_smul_eq_rpow_smul`: a function continuous away from zero
+  and homogeneous of degree `s > -d` is locally integrable, and
+  `ContinuousOn.locallyIntegrable_norm_smul_of_smul_eq_rpow_smul`: so is `‖x‖ f` for `f`
+  homogeneous of degree `-d`.
 * `TauCeti.integrable_norm_rpow_smul`: for `s > -d`, `‖x‖ ^ s ψ(x)` is integrable for every
   continuous compactly supported `ψ`; `TauCeti.integrable_div_norm_pow`: so is `g(x) / ‖x‖ ^ m`
   for a natural number `m < d` and a continuous compactly supported real `g`.
@@ -540,9 +540,9 @@ theorem _root_.ContinuousOn.locallyIntegrable_of_isBoundedUnder_norm_rpow_mul_no
 open Filter in
 /-- **Local integrability of homogeneous functions.** A function continuous away from the origin of
 a space of dimension `d` and homogeneous of degree `s > -d` is locally integrable. -/
-theorem locallyIntegrable_of_continuousOn_of_smul_eq_rpow_smul {F : Type*} [NormedAddCommGroup F]
-    [NormedSpace ℝ F] {μ : Measure E} [μ.IsAddHaarMeasure] {f : E → F} {s : ℝ}
-    (hs : -(Module.finrank ℝ E : ℝ) < s) (hfc : ContinuousOn f {0}ᶜ)
+theorem _root_.ContinuousOn.locallyIntegrable_of_smul_eq_rpow_smul {F : Type*}
+    [NormedAddCommGroup F] [NormedSpace ℝ F] {μ : Measure E} [μ.IsAddHaarMeasure] {f : E → F}
+    {s : ℝ} (hfc : ContinuousOn f {0}ᶜ) (hs : -(Module.finrank ℝ E : ℝ) < s)
     (hf : ∀ r : ℝ, 0 < r → ∀ x ≠ 0, f (r • x) = r ^ s • f x) : LocallyIntegrable f μ := by
   obtain ⟨C, hC⟩ := (isCompact_sphere (0 : E) 1).exists_bound_of_continuousOn
     (hfc.mono fun x hx ↦ ne_zero_of_mem_unit_sphere ⟨x, hx⟩)
@@ -558,13 +558,13 @@ theorem locallyIntegrable_of_continuousOn_of_smul_eq_rpow_smul {F : Type*} [Norm
 
 /-- A function homogeneous of degree `-d`, continuous away from the origin of a space of dimension
 `d`, becomes locally integrable after multiplication by the norm. -/
-theorem locallyIntegrable_norm_smul_of_continuousOn {F : Type*} [NormedAddCommGroup F]
-    [NormedSpace ℝ F] {μ : Measure E} [μ.IsAddHaarMeasure] {f : E → F}
+theorem _root_.ContinuousOn.locallyIntegrable_norm_smul_of_smul_eq_rpow_smul {F : Type*}
+    [NormedAddCommGroup F] [NormedSpace ℝ F] {μ : Measure E} [μ.IsAddHaarMeasure] {f : E → F}
     (hfc : ContinuousOn f {0}ᶜ)
     (hf : ∀ r : ℝ, 0 < r → ∀ x ≠ 0, f (r • x) = r ^ (-Module.finrank ℝ E : ℝ) • f x) :
     LocallyIntegrable (fun x ↦ ‖x‖ • f x) μ := by
-  refine locallyIntegrable_of_continuousOn_of_smul_eq_rpow_smul (s := 1 - Module.finrank ℝ E)
-    (by linarith) (ContinuousOn.smul (by fun_prop) hfc) fun r hr x hx ↦ ?_
+  refine ContinuousOn.locallyIntegrable_of_smul_eq_rpow_smul (s := 1 - Module.finrank ℝ E)
+    (ContinuousOn.smul (by fun_prop) hfc) (by linarith) fun r hr x hx ↦ ?_
   rw [hf r hr x hx, norm_smul, Real.norm_of_nonneg hr.le, smul_smul, smul_smul, sub_eq_add_neg,
     Real.rpow_add hr, Real.rpow_one]
   congr 1

@@ -34,8 +34,8 @@ property is `Distribution.existsUnique_gluing`.
 * `Distribution.complexPairing_restrictCLM`: the pairing of `T|_{Ω'}` with a complex test function.
 * `Distribution.exists_opens_le_mem_restrictCLM_eq_zero_of_notMem_dsupport`: a distribution
   restricts to zero on a neighbourhood of each point outside its support.
-* `Distribution.restrictCLM_eq_restrictCLM_iff`: two distributions agree on an open set if and only
-  if the support of their difference does not meet it.
+* `Distribution.restrictCLM_eq_restrictCLM_iff_disjoint_dsupport`: two distributions agree on
+  an open set if and only if the support of their difference does not meet it.
 * `Distribution.restrictCLM_eq_restrictCLM_iff_dsupport_sub_subset`: two distributions agree away
   from a closed set `A` if and only if their difference is supported in `A`.
 
@@ -157,7 +157,7 @@ theorem exists_opens_le_mem_restrictCLM_eq_zero_of_notMem_dsupport {T : 𝓓'^{n
 
 /-- Two distributions on `Ω` agree on an open subset `Ω'` if and only if the support of their
 difference does not meet `Ω'`. -/
-theorem restrictCLM_eq_restrictCLM_iff {S T : 𝓓'^{n}(Ω, F)} (hΩ' : Ω' ≤ Ω) :
+theorem restrictCLM_eq_restrictCLM_iff_disjoint_dsupport {S T : 𝓓'^{n}(Ω, F)} (hΩ' : Ω' ≤ Ω) :
     (restrictCLM S : 𝓓'^{n}(Ω', F)) = restrictCLM T ↔ Disjoint (Ω' : Set E) (dsupport (S - T)) := by
   have hcomp : (restrictCLM S : 𝓓'^{n}(Ω', F)) = restrictCLM T ↔
       (S - T) ∘L (TestFunction.monoCLM ℝ : 𝓓^{n}(Ω', ℝ) →L[ℝ] 𝓓^{n}(Ω, ℝ)) = 0 := by
@@ -185,7 +185,7 @@ theorem restrictCLM_eq_restrictCLM_iff_dsupport_sub_subset {S T : 𝓓'^{n}(Ω, 
     (hA : IsClosed A) (hΩ' : (Ω' : Set E) = (Ω : Set E) \ A) :
     (restrictCLM S : 𝓓'^{n}(Ω', F)) = restrictCLM T ↔ dsupport (S - T) ⊆ A := by
   have hle : Ω' ≤ Ω := fun x hx ↦ (hΩ'.subset hx).1
-  rw [restrictCLM_eq_restrictCLM_iff hle]
+  rw [restrictCLM_eq_restrictCLM_iff_disjoint_dsupport hle]
   refine ⟨fun h ↦ ?_, fun h ↦ disjoint_left.2 fun x hx hxs ↦ (hΩ'.subset hx).2 (h hxs)⟩
   -- A test function on `Ω` supported off `A` is supported in `Ω'`.
   have hvan : IsVanishingOn (S - T) Aᶜ := fun φ hφ ↦
