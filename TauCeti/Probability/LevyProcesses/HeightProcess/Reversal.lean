@@ -29,8 +29,8 @@ fixed time `t`, so the identity holds almost surely, for every `ε` at once
 the law of the path stopped at `t` (`TauCeti.IsLevyProcessInLaw.map_reverseAt`), and
 `supApprox ε · t` reads the path on `[0, t]` only, the height approximation at `t` has the law of
 the approximation of the local time at the supremum at `t`
-(`TauCeti.IsLevyProcessInLaw.identDistrib_heightApprox_supApprox`). This is how the height at a
-fixed time inherits the law of the local time at the supremum.
+(`TauCeti.IsLevyProcessInLaw.identDistrib_heightApprox_supApprox`): for each `ε`, the two
+occupation approximations at `t` have the same law.
 
 ## References
 
@@ -52,7 +52,7 @@ approximation of the local time at the supremum of the path reversed at `t`. -/
 theorem heightApprox_eq_supApprox_reverseAt {x : Cadlag ℝ} {t : ℝ≥0}
     (ht : leftLim x t ≤ x t) (ε : ℝ) :
     heightApprox ε x t = supApprox ε (reverseAt t x) t := by
-  rw [heightApprox_def, supApprox_def]
+  rw [heightApprox_def, supApprox_def, occupationApprox_def, occupationApprox_def]
   congr 2
   have hreflect := (volume.measurePreserving_sub_left (t : ℝ)).measure_preimage_emb
     (Homeomorph.subLeft (t : ℝ)).measurableEmbedding
@@ -69,7 +69,7 @@ theorem heightApprox_eq_supApprox_reverseAt {x : Cadlag ℝ} {t : ℝ≥0}
     rw [NNReal.sub_def, Real.coe_toNNReal _ hs₀]
   rw [he, runningSup_reverseAt_sub_reverseAt ht hp hlt,
     hc.continuousWithinAt.leftLim_eq,
-    max_eq_left (sub_nonneg.2 (x.pathInf_le le_rfl hlt.le)), sub_lt_iff_lt_add']
+    max_eq_left (sub_nonneg.2 (x.pathInf_le le_rfl hlt.le))]
 
 namespace IsLevyProcessInLaw
 
