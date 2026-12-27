@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Order.BigOperators.Ring.Finset
 public import Mathlib.GroupTheory.SpecificGroups.Cyclic
 public import TauCeti.Data.ZMod.Count
 public import TauCeti.GroupTheory.OrderOfElement.Basic
+public import TauCeti.Data.Nat.Totient.DivisorPhi
 
 /-!
 # Counting the elements of a cyclic group by a condition on their order
@@ -38,6 +39,10 @@ alone.
 * `IsCyclic.le_card_filter_dvd_orderOf`, and its additive counterpart: the uniform lower bound
   `(1 - 2 ^ -r) ^ #f.primeFactors` for the proportion of elements of order divisible by `f`, when
   `f ^ r ∣ #α`.
+* `IsCyclic.sum_comp_orderOf`: a sum of `F (orderOf τ)` over the group is `∑ φ d • F d` over the
+  divisors `d` of the group order.
+* `IsCyclic.sum_inv_orderOf`: the inverse orders of the elements of a cyclic group of order `n` sum
+  to `Nat.divisorPhi n = ∑_{d ∣ n} φ(d) / d`.
 
 ## The elements of order divisible by `f`, in closed form
 
@@ -313,3 +318,22 @@ theorem le_card_filter_dvd_orderOf {r : ℕ} (hr : 1 ≤ r) (hfr : f ^ r ∣ Fin
     linarith
 
 end IsCyclic
+
+/-- **Summing a function of the order over a cyclic group.** In a finite cyclic group, a sum of
+`F (orderOf τ)` over the elements `τ` is the sum of `φ d • F d` over the divisors `d` of the group
+order, since exactly `φ d` elements have order `d`. -/
+theorem IsCyclic.sum_comp_orderOf {M : Type*} [AddCommMonoid M] (F : ℕ → M) :
+    ∑ τ : α, F (orderOf τ) = ∑ d ∈ (Fintype.card α).divisors, φ d • F d := by
+  classical
+  rw [← Finset.sum_fiberwise_of_maps_to (g := orderOf) (t := (Fintype.card α).divisors)
+    fun τ _ ↦ Nat.mem_divisors.2 ⟨orderOf_dvd_card, Fintype.card_ne_zero⟩]
+  refine sum_congr rfl fun d hd ↦ ?_
+  rw [sum_congr rfl fun τ hτ ↦ congrArg F (mem_filter.1 hτ).2, sum_const,
+    IsCyclic.card_orderOf_eq_totient (Nat.mem_divisors.1 hd).1]
+
+/-- **The inverse orders in a cyclic group sum to `Φ`.** In a cyclic group of order `n`, the sum of
+`1 / orderOf τ` over the elements `τ` is `Nat.divisorPhi n = ∑_{d ∣ n} φ(d) / d`. -/
+theorem IsCyclic.sum_inv_orderOf :
+    ∑ τ : α, (orderOf τ : ℚ)⁻¹ = Nat.divisorPhi (Fintype.card α) := by
+  rw [IsCyclic.sum_comp_orderOf (fun d ↦ (d : ℚ)⁻¹), Nat.divisorPhi_def]
+  simp [div_eq_mul_inv]
