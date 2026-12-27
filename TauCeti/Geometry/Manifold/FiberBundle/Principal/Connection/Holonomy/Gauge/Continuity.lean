@@ -10,12 +10,13 @@ public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Gauge.FlatModuli.T
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Topology
 public import TauCeti.Topology.Algebra.PointwiseTopology.Basic
 import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Holonomy.Continuity
-import TauCeti.Geometry.Manifold.SmoothApprox.Basic
+import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Holonomy.UniversalCover
+import TauCeti.Geometry.Manifold.Topology
 
 /-!
 # The holonomy maps of the moduli spaces of flat connections are continuous
 
-Let `P → B` be a smooth principal `G`-bundle over a Hausdorff base without boundary, and let `x₀` be
+Let `P → B` be a smooth principal `G`-bundle over a base without boundary, and let `x₀` be
 a point of `P` over `b`. The holonomy at `x₀` descends to maps
 
 `framedFlatModuli x₀ → Hom(π₁(B, b), G)` and `flatModuli → Hom(π₁(B, b), G) / G`
@@ -35,9 +36,10 @@ topology (`TauCeti.PrincipalBundle.flatConnectionFormsFrameTopology`,
 `TauCeti.PrincipalBundle.continuous_flatModuliHolonomy_frameTopology`), and so is every finer one.
 
 By definition of the topologies this reduces to the continuity of `A ↦ hol_(x₀)(A)(c)` for each
-class `c` in `π₁(B, b)`. The class `c` contains a smooth loop
-(`FundamentalGroup.exists_contMDiff_ofCurve_eq`), along which the holonomy is given by
-parallel transport and is continuous in the connection
+class `c` in `π₁(B, b)`. Project a `C³` curve in the universal cover from the constant path to
+its translate by `c⁻¹`. The resulting loop computes the holonomy at `c` for every connection
+(`TauCeti.PrincipalBundle.WithHorizontalLeafTopology.holonomy_proj_eq`), so we can use
+continuity of holonomy along a fixed loop
 (`TauCeti.PrincipalBundle.continuous_holonomy_of_continuous_apply`).
 
 The Lie group `G` is Hausdorff, so `Hom(π₁(B, b), G)` is Hausdorff too. The framed holonomy map
@@ -87,10 +89,6 @@ variable {B G : Type*}
   [IsManifold IB ∞ B] [LieGroup IG ∞ G] [ContMDiffFiberBundle ∞ G P IB IG]
   {β : EG →L[ℝ] EG →L[ℝ] EG} {b : B} {x₀ : ManifoldTotalSpace G P}
 
-section Holonomy
-
-variable [T2Space B]
-
 /-- **The holonomy representation depends continuously on the flat connection.** Let `A x` be flat
 connection forms, indexed by a topological space, whose values on tangent vectors are jointly
 continuous in `x` and the vector. Then the holonomy representation `π₁(B, b) →* G` of `A x` is
@@ -104,10 +102,20 @@ theorem continuous_flatHolonomy_of_continuous_apply
     Continuous fun x ↦ flatHolonomy hβ x₀ hx₀ (A x) := by
   have : CompleteSpace EG := FiniteDimensional.completeSpace ℝ EG
   refine PointwiseTopology.continuous_iff.2 fun c ↦ ?_
-  obtain ⟨γ, hγ, h₀, h₁, rfl⟩ := FundamentalGroup.exists_contMDiff_ofCurve_eq IB 3 c
-  simp only [flatHolonomy_ofCurve hβ hx₀ _ (hγ.mdifferentiable (by simp)) h₀ h₁]
-  exact continuous_holonomy_of_continuous_apply
-    (fun x ↦ ((mem_flatConnectionForms_iff hβ).1 (A x).property).1) hc hγ
+  have := IB.locallyPathConnectedSpace_of_chartedSpace B
+  have := IB.semilocallySimplyConnectedSpace B
+  obtain ⟨C, hC, h₀, h₁⟩ := exists_contMDiff_curve (I := IB) (n := 3)
+    (UniversalCover.basepointLift b : UniversalCover b)
+    (c⁻¹ • (UniversalCover.basepointLift b : UniversalCover b))
+  have hγ : ContMDiff 𝓘(ℝ, ℝ) IB 3 (UniversalCover.proj ∘ C) :=
+    (UniversalCover.contMDiff_proj b).comp hC
+  refine (continuous_holonomy_of_continuous_apply (s := 0) (t := 1) (p₀ := x₀)
+    (fun x ↦ ((mem_flatConnectionForms_iff hβ).1 (A x).property).1) hc hγ).congr fun x ↦ ?_
+  obtain ⟨hA, hF⟩ := (mem_flatConnectionForms_iff hβ).1 (A x).property
+  have hp := WithHorizontalLeafTopology.isQuotientCoveringMap_proj hA hF
+  rw [flatHolonomy_eq_holonomy hβ hx₀ (A x) hp]
+  exact WithHorizontalLeafTopology.holonomy_proj_eq hp x₀ hx₀ hA
+    (hC.mdifferentiable (by simp)) (h₀ 0 le_rfl) (h₁ 1 le_rfl)
 
 section Topology
 
@@ -150,8 +158,6 @@ theorem t2Space_framedFlatModuli [PreconnectedSpace B] (x₀ : ManifoldTotalSpac
 
 end Topology
 
-end Holonomy
-
 section FrameTopology
 
 variable (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆) {ι : Type*}
@@ -160,8 +166,6 @@ variable (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆) {ι : Type*
       TangentSpace (IB.prod IG) x [⋀^Fin 1]→L[ℝ] Trivial (ManifoldTotalSpace G P) EG x))
   [∀ i, MemTrivializationAtlas (e i)]
   (U : ι → Opens (ManifoldTotalSpace G P)) (hU : ∀ i, (U i : Set _) ⊆ (e i).baseSet)
-
-variable [T2Space B]
 
 /-- **The holonomy map of the framed moduli space is continuous for the `C^∞` topology** on the flat
 connection forms, given by frames `e i` over open sets `U i` covering the total space. -/

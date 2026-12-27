@@ -218,6 +218,20 @@ theorem universalCoverLift_comp_eq_horizontalLift {C : ℝ → UniversalCover b�
     (hsd.comp hC) ((isHorizontalMap_iff.2 (mfderiv_universalCoverLift_mem hp x₀ hx₀)).comp
       hC fun _ ↦ hsd _) (fun t ↦ proj_universalCoverLift hp x₀ hx₀ _) s
 
+include hA in
+/-- **A projected path to a deck translate computes holonomy.** A differentiable curve in the
+universal cover from the constant path to its translate by `γ⁻¹` projects to a loop whose holonomy
+is the value of the holonomy representation at `γ`. -/
+theorem holonomy_proj_eq {γ : FundamentalGroup B b₀} {C : ℝ → UniversalCover b₀}
+    (hC : MDifferentiable 𝓘(ℝ, ℝ) IB C) {s t : ℝ} (hs : C s = basepointLift b₀)
+    (ht : C t = γ⁻¹ • (basepointLift b₀ : UniversalCover b₀)) :
+    PrincipalBundle.holonomy A (UniversalCover.proj ∘ C) s t x₀ = holonomy hp x₀ hx₀ γ := by
+  apply holonomy_eq_of_horizontalLift_eq
+  have he := congrFun (universalCoverLift_comp_eq_horizontalLift hp x₀ hx₀ hA hC s) t
+  rw [comp_apply, hs, ht, universalCoverLift_basepointLift,
+    universalCoverLift_smul_basepointLift, map_inv, inv_inv] at he
+  exact he.symm
+
 end Smooth
 
 omit [LocallyPathConnectedSpace B] [SemilocallySimplyConnectedSpace B] in
@@ -242,13 +256,8 @@ theorem holonomySet_eq_range_holonomy [PrincipalBundle G P] (hA : IsConnectionFo
   have h₀' : (UniversalCover.proj ∘ C) 0 = b := by rw [comp_apply, h₀ 0 le_rfl, proj_basepointLift]
   have h₁' : (UniversalCover.proj ∘ C) 1 = b := by
     rw [comp_apply, h₁ 1 le_rfl, UniversalCover.proj_smul, proj_basepointLift]
-  refine mem_holonomySet.2 ⟨_, 0, 1, hc, h₀'.trans hx₀.symm, h₁'.trans h₀'.symm, ?_⟩
-  rw [PrincipalBundle.holonomy_eq_iff (h₁'.trans h₀'.symm)]
-  have he := congrFun (universalCoverLift_comp_eq_horizontalLift hp x₀ hx₀ hA
-    (hC.mdifferentiable two_ne_zero) 0) 1
-  rw [comp_apply, h₀ 0 le_rfl, h₁ 1 le_rfl, universalCoverLift_basepointLift,
-    universalCoverLift_smul_basepointLift, map_inv, inv_inv] at he
-  exact he.symm
+  exact mem_holonomySet.2 ⟨_, 0, 1, hc, h₀'.trans hx₀.symm, h₁'.trans h₀'.symm,
+    holonomy_proj_eq hp x₀ hx₀ hA (hC.mdifferentiable two_ne_zero) (h₀ 0 le_rfl) (h₁ 1 le_rfl)⟩
 
 end WithHorizontalLeafTopology
 

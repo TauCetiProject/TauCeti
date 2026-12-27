@@ -12,7 +12,7 @@ import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Holonomy.Conti
 /-!
 # The holonomy maps of the flat moduli spaces for the weak Whitney topology
 
-Let `P → B` be a smooth principal `G`-bundle over a finite-dimensional Hausdorff manifold without
+Let `P → B` be a smooth principal `G`-bundle over a finite-dimensional manifold without
 boundary. The connection forms on `P` carry the weak Whitney topology, the topology of uniform
 convergence of all derivatives on compact sets. Let `x₀` be a point of `P` over `b`.
 
@@ -38,8 +38,8 @@ are continuous for the quotient topologies. Over a connected base they are injec
 (`TauCeti.PrincipalBundle.framedFlatModuliHolonomy_injective`,
 `TauCeti.PrincipalBundle.flatModuliHolonomy_injective`). Therefore the framed moduli space is
 Hausdorff, and so is the unbased moduli space when `G` is compact, because then the space of
-conjugacy classes of representations is Hausdorff. Over a compact connected base the inverse maps,
-from the images of the holonomy maps to the moduli spaces, are continuous too
+conjugacy classes of representations is Hausdorff. Over a compact connected Hausdorff base,
+the inverse maps from the images of the holonomy maps to the moduli spaces are continuous too
 (`TauCeti.PrincipalBundle.isOpenEmbedding_framedFlatModuliHolonomy`,
 `TauCeti.PrincipalBundle.isOpenEmbedding_flatModuliHolonomy`).
 
@@ -134,8 +134,6 @@ theorem continuous_flatConnectionForms_apply_weakWhitney
       (q.1 : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1).val q.2.proj ![q.2.snd] := by
   have := FiniteDimensional.proper_real (EB × EG)
   exact SmoothForm.continuous_eval_weakWhitney.comp (continuous_subtypeVal.prodMap continuous_id)
-
-variable [T2Space B]
 
 /-- **The holonomy representation depends continuously on the flat connection**, for the weak
 Whitney topology on connections and pointwise convergence on `Hom(π₁(B, b), G)`. -/
