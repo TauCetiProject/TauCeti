@@ -19,6 +19,9 @@ import Mathlib.Order.Interval.Finset.Nat
 import Mathlib.Tactic.GCongr
 import Mathlib.Tactic.Ring
 import TauCeti.Combinatorics.Hall.Threshold
+import TauCeti.Data.Int.DivMod
+import TauCeti.Data.Int.Interval
+import TauCeti.Data.Set.Card
 import TauCeti.Order.WithBot
 import TauCeti.SetTheory.Cardinal.Finite
 
@@ -80,6 +83,10 @@ extended semi-module for exactly the rearrangements of the type `TauCeti.semiMod
   `TauCeti.IsNormalizedSemiModule.exists_extendedSemiModule_isCyclic_iff`.
 * `TauCeti.ExtendedSemiModule.finite_chartIndices`: for `m` coprime to `h`, the chart index set of
   every extended semi-module is finite.
+* `TauCeti.ExtendedSemiModule.exists_Ici_subset`: the semi-module of an extended semi-module
+  contains a half-line, for arbitrary `m` and `h`.
+* `TauCeti.ExtendedSemiModule.exists_finite_forall_encard_eq_imp_eq`: an extended semi-module is
+  determined by the numbers of `a ≥ c` with `φ a < n`, for finitely many pairs `(c, n)`.
 * `TauCeti.finite_extendedSemiModule`: for `m` coprime to `h`, there are only finitely many
   extended semi-modules for `μ`.
 
@@ -478,23 +485,59 @@ theorem φ_sub_h_add_one (hc : Set.Ici (a - h) ⊆ E.A) : E.φ (a - h) + 1 = E.�
     E.φ_eq_semiModuleJump _ ((Set.Ici_subset_Ici.mpr (by omega)).trans hc), hjump]
   norm_cast
 
+/-- Every `a ∈ A` with `φ a < n` is `b + k h` with `b` in the residue basis and `k < n`. -/
+private theorem setOf_mem_φ_lt_subset_image (n : ℕ) :
+    {a | a ∈ E.A ∧ E.φ a < n} ⊆
+      (fun p : ℤ × ℕ => p.1 + p.2 * h) '' (residueBasis h E.A ×ˢ Set.Iio n) := by
+  rintro _ ⟨ha, hlt⟩
+  obtain ⟨b, hb, k, rfl⟩ :=
+    exists_mem_residueBasis_add_mul_eq E.h_pos E.isNormalizedSemiModule.bddBelow ha
+  obtain ⟨n₀, hn₀⟩ := E.exists_φ_eq_coe (residueBasis_subset hb)
+  have hle := E.φ_add_le_φ_add_mul b k
+  rw [hn₀, ← Nat.cast_add] at hle
+  have : n₀ + k < n := by exact_mod_cast hle.trans_lt hlt
+  exact ⟨(b, k), ⟨hb, Set.mem_Iio.mpr (by omega)⟩, rfl⟩
+
 /-- For each `x`, only finitely many `a ∈ A` have `φ a < x`. -/
 theorem finite_setOf_mem_φ_lt (x : WithBot ℕ) : {a | a ∈ E.A ∧ E.φ a < x}.Finite := by
-  -- Every element of `A` is `b + k h` with `b` in the finite residue basis, and there `φ` is at
-  -- least `k`.
-  have hA := E.isNormalizedSemiModule.toIsSemiModule
   induction x using WithBot.recBotCoe with
   | bot => simp
   | coe n =>
-    refine (((finite_residueBasis hA.add_h_mem).prod (Set.finite_Iio n)).image
-      fun p : ℤ × ℕ => p.1 + p.2 * h).subset ?_
-    rintro _ ⟨ha, hlt⟩
-    obtain ⟨b, hb, k, rfl⟩ := exists_mem_residueBasis_add_mul_eq E.h_pos hA.bddBelow ha
-    obtain ⟨n₀, hn₀⟩ := E.exists_φ_eq_coe (residueBasis_subset hb)
-    have hle := E.φ_add_le_φ_add_mul b k
-    rw [hn₀, ← Nat.cast_add, Nat.cast_withBot] at hle
-    have : n₀ + k < n := WithBot.coe_lt_coe.mp (hle.trans_lt hlt)
-    exact ⟨(b, k), ⟨hb, Set.mem_Iio.mpr (by omega)⟩, rfl⟩
+    exact (((finite_residueBasis E.isNormalizedSemiModule.add_h_mem).prod
+      (Set.finite_Iio n)).image _).subset (E.setOf_mem_φ_lt_subset_image n)
+
+/-- The semi-module of an extended semi-module contains a half-line `[c, ∞)`, even if `m` is not
+coprime to `h`: the decomposition into `h` sequences forces `A` to meet every residue class modulo
+`h`. -/
+theorem exists_Ici_subset : ∃ c : ℤ, Set.Ici c ⊆ E.A := by
+  have hA := E.isNormalizedSemiModule.toIsSemiModule
+  have hh : (0 : ℤ) < h := by exact_mod_cast E.h_pos
+  have hfin := finite_residueBasis hA.add_h_mem
+  -- There are `∑ i, (n - μ i)` elements with `φ a < n = 1 + ∑ i, μ i`, and at most `n` in each
+  -- residue class, so every residue class meets `A`.
+  have hcard : h ≤ (residueBasis h E.A).ncard := by
+    obtain ⟨seq, hseq⟩ := E.exists_isSequenceDecomposition
+    set n := 1 + ∑ i, μ i
+    have hle := (hseq.encard_setOf_lt n).symm.trans_le
+      ((Set.encard_le_encard (E.setOf_mem_φ_lt_subset_image n)).trans (Set.encard_image_le _ _))
+    rw [← Nat.cast_sum, ← (hfin.prod (Set.finite_Iio n)).cast_ncard_eq, Nat.cast_le,
+      Set.ncard_prod, Set.ncard_Iio, Nat.card_Iio] at hle
+    have hsum : h * n ≤ ∑ i, (n - μ i) + ∑ i, μ i := by
+      rw [← Finset.sum_add_distrib]
+      simpa using Finset.card_nsmul_le_sum Finset.univ (fun i ↦ n - μ i + μ i) n
+        fun i _ ↦ by omega
+    by_contra! hlt
+    have := Nat.mul_le_mul_right n (Nat.succ_le_of_lt hlt)
+    rw [Nat.succ_mul] at this
+    omega
+  have himage : (· % (h : ℤ)) '' residueBasis h E.A = Set.Ico 0 (h : ℤ) := by
+    refine Set.eq_of_subset_of_ncard_le (Int.mapsTo_emod_Ico hh _).image_subset ?_
+    rwa [(injOn_emod_residueBasis hA.add_h_mem).ncard_image, Set.ncard_Ico, Int.card_Ico,
+      sub_zero, Int.toNat_natCast]
+  obtain ⟨c, hc⟩ := hfin.bddAbove
+  refine ⟨c, fun a ha ↦ ?_⟩
+  obtain ⟨b, hb, hba⟩ := himage.superset ⟨Int.emod_nonneg a hh.ne', Int.emod_lt_of_pos a hh⟩
+  exact mem_of_le_of_modEq hA.add_h_mem (residueBasis_subset hb) ((hc hb).trans ha) hba
 
 /-! ### Cyclic extended semi-modules -/
 
@@ -710,14 +753,13 @@ theorem IsNormalizedSemiModule.exists_extendedSemiModule_isCyclic_iff
 
 namespace ExtendedSemiModule
 
-/-- For a semi-module `A` with `m` coprime to `h`, only finitely many functions `φ` are `⊥` exactly
-off `A`, bounded on `A` by the jump, and equal to the jump on every half-line in `A`. -/
-private theorem finite_setOf_φ (hA : IsSemiModule m h A) (hmh : m.Coprime h) :
+/-- For a semi-module `A` that contains a half-line, only finitely many functions `φ` are `⊥`
+exactly off `A`, bounded on `A` by the jump, and equal to the jump on every half-line in `A`. -/
+private theorem finite_setOf_φ (hA : IsSemiModule m h A) (hc : Set.Ici c ⊆ A) :
     {φ : ℤ → WithBot ℕ | (∀ a, φ a = ⊥ ↔ a ∉ A) ∧ (∀ a ∈ A, φ a ≤ semiModuleJump m h A a) ∧
       ∀ a, Set.Ici a ⊆ A → φ a = semiModuleJump m h A a}.Finite := by
   -- Such a `φ` is determined by its values on the finite window between a lower bound of `A` and
   -- the start of a half-line in `A`, where each value is at most the jump.
-  obtain ⟨c, hc⟩ := hA.exists_Ici_subset hmh
   obtain ⟨L, hL⟩ := hA.bddBelow
   have : Finite (Set.Ico L c) := (Set.finite_Ico L c).to_subtype
   refine Set.Finite.of_finite_image (f := fun φ (a : Set.Ico L c) => φ a)
@@ -748,12 +790,118 @@ theorem finite_extendedSemiModule (hmh : m.Coprime h) : Finite (ExtendedSemiModu
     infer_instance
   have hfin : (Set.range (ExtendedSemiModule.φ (m := m) (μ := μ))).Finite :=
     ((finite_setOf_isNormalizedSemiModule hh hmh).biUnion fun A hA =>
-      ExtendedSemiModule.finite_setOf_φ hA.toIsSemiModule hmh).subset <| by
+      have ⟨_, hc⟩ := hA.exists_Ici_subset hmh
+      ExtendedSemiModule.finite_setOf_φ hA.toIsSemiModule hc).subset <| by
       rintro _ ⟨E, rfl⟩
       exact Set.mem_biUnion E.isNormalizedSemiModule
         ⟨E.φ_eq_bot_iff, E.φ_le_semiModuleJump, E.φ_eq_semiModuleJump⟩
   have := hfin.to_subtype
   exact Finite.of_injective (Set.rangeFactorization _)
     fun E E' hEE' => ExtendedSemiModule.ext (congrArg Subtype.val hEE')
+
+namespace ExtendedSemiModule
+
+/-- There are finitely many integers in every half-line `[c, ∞)` at which `φ`, translated by any
+fixed `d`, is less than `n`. -/
+theorem finite_setOf_φ_sub_lt_inter_Ici (E : ExtendedSemiModule m h μ) (d c : ℤ) (n : WithBot ℕ) :
+    ({a | E.φ (a - d) < n} ∩ Set.Ici c).Finite := by
+  obtain ⟨c₀, hc₀⟩ := E.exists_Ici_subset
+  refine (((E.finite_setOf_mem_φ_lt n).image (· + d)).union
+    (Set.finite_Ico c (c₀ + d))).subset fun a ha ↦ ?_
+  by_cases hac : a < c₀ + d
+  · exact .inr ⟨ha.2, hac⟩
+  · exact .inl ⟨a - d, ⟨hc₀ (Set.mem_Ici.mpr (by omega)), ha.1⟩, sub_add_cancel a d⟩
+
+/-- An extended semi-module is determined by the numbers of integers `a ≥ c` at which `φ`,
+translated by any fixed `d`, is less than `n`. -/
+private theorem eq_of_forall_encard_eq {E E' : ExtendedSemiModule m h μ} (d : ℤ)
+    (H : ∀ (c : ℤ) (n : ℕ), ({a | E'.φ (a - d) < n} ∩ Set.Ici c).encard =
+      ({a | E.φ (a - d) < n} ∩ Set.Ici c).encard) : E' = E := by
+  refine ExtendedSemiModule.ext (funext fun a ↦ eq_of_forall_le_iff fun n ↦ ?_)
+  induction n with
+  | bot => simp
+  | coe n =>
+    have hset := Set.eq_of_forall_encard_inter_Ici_eq
+      (E.finite_setOf_φ_sub_lt_inter_Ici d · n) fun c ↦ (H c n).symm
+    rw [← Nat.cast_withBot]
+    simpa using (Set.ext_iff.mp hset (a + d)).not.symm
+
+/-- If the semi-module of `E` contains `[c₀, ∞)`, then the numbers of integers `a ≥ c` with
+`φ (a - d) = ⊥`, for finitely many `c`, determine it. -/
+private theorem A_eq_of_forall_encard_eq {E E' : ExtendedSemiModule m h μ} {c₀ L : ℤ}
+    (hc₀ : Set.Ici c₀ ⊆ E.A) (hL : L ∈ lowerBounds E.A) (d : ℤ)
+    (H : ∀ c ∈ Set.Icc (L - h + d) (max (L - h) c₀ + d),
+      ({a | E'.φ (a - d) < (0 : ℕ)} ∩ Set.Ici c).encard =
+        ({a | E.φ (a - d) < (0 : ℕ)} ∩ Set.Ici c).encard) : E'.A = E.A := by
+  have hmem (E : ExtendedSemiModule m h μ) (a : ℤ) : E.φ (a - d) < (0 : ℕ) ↔ a - d ∉ E.A := by
+    rw [← E.φ_eq_bot_iff]
+    induction E.φ (a - d) with
+    | bot => simp
+    | coe n => simp [← Nat.cast_withBot]
+  -- Above `max (L - h) c₀ + d` both sets are empty.
+  have hempty (c : ℤ) (hc : max (L - h) c₀ + d ≤ c) :
+      {a | E.φ (a - d) < (0 : ℕ)} ∩ Set.Ici c = ∅ := by
+    refine Set.eq_empty_of_forall_notMem fun a ha ↦ (hmem E a).mp ha.1 (hc₀ ?_)
+    have := Set.mem_Ici.mp ha.2
+    exact Set.mem_Ici.mpr (by omega)
+  have hempty' (c : ℤ) (hc : max (L - h) c₀ + d ≤ c) :
+      {a | E'.φ (a - d) < (0 : ℕ)} ∩ Set.Ici c = ∅ := by
+    have := H _ ⟨by omega, le_rfl⟩
+    rw [hempty _ le_rfl, Set.encard_empty, Set.encard_eq_zero] at this
+    exact Set.eq_empty_of_subset (Set.inter_subset_inter_right _ (Set.Ici_subset_Ici.mpr hc)) this
+  -- So the two sets agree from `L - h + d` on.
+  have hset := Set.eq_of_forall_encard_inter_Ici_eq
+    (S := {a | E.φ (a - d) < (0 : ℕ)} ∩ Set.Ici (L - h + d))
+    (T := {a | E'.φ (a - d) < (0 : ℕ)} ∩ Set.Ici (L - h + d))
+    (fun c ↦ ((E.finite_setOf_φ_sub_lt_inter_Ici d c _).subset
+      (Set.inter_subset_inter_left _ Set.inter_subset_left))) fun c ↦ by
+    rw [Set.inter_assoc, Set.inter_assoc, Set.Ici_inter_Ici]
+    rcases le_total (max (L - h) c₀ + d) (max (L - h + d) c) with hc | hc
+    · rw [hempty _ hc, hempty' _ hc]
+    · exact (H _ ⟨le_sup_left, hc⟩).symm
+  have hiff (a : ℤ) (ha : L - h ≤ a) : a ∈ E'.A ↔ a ∈ E.A := by
+    have := Set.ext_iff.mp hset (a + d)
+    simp only [Set.mem_inter_iff, Set.mem_ofPred_eq, hmem, add_sub_cancel_right, Set.mem_Ici,
+      add_le_add_iff_right, ha, and_true] at this
+    exact (not_iff_not.mp this).symm
+  ext a
+  rcases le_or_gt (L - h) a with ha | ha
+  · exact hiff a ha
+  · have hL' : L - h + h ∈ lowerBounds E'.A := mem_lowerBounds_of_forall_notMem_Ico E.h_pos
+      E'.isNormalizedSemiModule.add_h_mem fun b hb hbE ↦ by
+        have := hL ((hiff b hb.1).mp hbE)
+        have := hb.2
+        omega
+    exact ⟨fun haE ↦ absurd (hL' haE) (by omega), fun haE ↦ absurd (hL haE) (by omega)⟩
+
+/-- **Finitely many counts determine an extended semi-module.** There are finitely many pairs
+`(c, n)` such that `E` is the only extended semi-module for `μ` with its numbers of integers `a ≥ c`
+at which `φ`, translated by any fixed `d`, is less than `n`. -/
+theorem exists_finite_forall_encard_eq_imp_eq (E : ExtendedSemiModule m h μ) (d : ℤ) :
+    ∃ I : Set (ℤ × ℕ), I.Finite ∧ ∀ E' : ExtendedSemiModule m h μ,
+      (∀ i ∈ I, ({a | E'.φ (a - d) < i.2} ∩ Set.Ici i.1).encard =
+        ({a | E.φ (a - d) < i.2} ∩ Set.Ici i.1).encard) → E' = E := by
+  obtain ⟨L, hL⟩ := E.isNormalizedSemiModule.bddBelow
+  obtain ⟨c₀, hc₀⟩ := E.exists_Ici_subset
+  -- Finitely many extended semi-modules have the same semi-module as `E`, and one count
+  -- distinguishes each of the others from `E`.
+  have hfin : {E' : ExtendedSemiModule m h μ | E'.A = E.A ∧ E' ≠ E}.Finite := by
+    refine Set.Finite.of_finite_image ((finite_setOf_φ E.isNormalizedSemiModule.toIsSemiModule
+      hc₀).subset ?_) fun E₁ _ E₂ _ h ↦ ExtendedSemiModule.ext h
+    rintro _ ⟨E', ⟨hA, -⟩, rfl⟩
+    exact hA ▸ ⟨E'.φ_eq_bot_iff, E'.φ_le_semiModuleJump, E'.φ_eq_semiModuleJump⟩
+  have hne (E' : ExtendedSemiModule m h μ) (hE' : E' ≠ E) : ∃ i : ℤ × ℕ,
+      ({a | E'.φ (a - d) < i.2} ∩ Set.Ici i.1).encard ≠
+        ({a | E.φ (a - d) < i.2} ∩ Set.Ici i.1).encard := by
+    by_contra! H
+    exact hE' (eq_of_forall_encard_eq d fun c n ↦ H (c, n))
+  choose! i hi using hne
+  refine ⟨Set.Icc (L - h + d) (max (L - h) c₀ + d) ×ˢ {0} ∪ i '' {E' | E'.A = E.A ∧ E' ≠ E},
+    ((Set.finite_Icc _ _).prod (Set.finite_singleton 0)).union (hfin.image i), fun E' H ↦ ?_⟩
+  have hA := A_eq_of_forall_encard_eq hc₀ hL d fun c hc ↦ H (c, 0) (.inl ⟨hc, rfl⟩)
+  by_contra hE'
+  exact hi E' hE' (H _ (.inr ⟨E', ⟨hA, hE'⟩, rfl⟩))
+
+end ExtendedSemiModule
 
 end TauCeti
