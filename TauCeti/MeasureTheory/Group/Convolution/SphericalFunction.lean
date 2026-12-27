@@ -247,6 +247,30 @@ theorem mconvolution_eq_smul (hK : IsCompact (K : Set G)) (hφ : K.IsSphericalFu
     _ = (μ.sphericalTransform φ f • φ) x := by
       rw [Pi.smul_apply, smul_eq_mul, Measure.sphericalTransform_def]
 
+/-- Associativity of convolution at a point for continuous compactly supported `f` and `h` and
+continuous `ψ`: the Fubini swap needs only compact support of the triple integrand. -/
+private theorem mconvolution_assoc_apply_of_hasCompactSupport {f h ψ : G → 𝕜} (hf : Continuous f)
+    (h'f : HasCompactSupport f) (hh : Continuous h) (h'h : HasCompactSupport h)
+    (hψ : Continuous ψ) (x : G) :
+    ((f ⋆ₘ[μ] h) ⋆ₘ[μ] ψ) x = (f ⋆ₘ[μ] (h ⋆ₘ[μ] ψ)) x := by
+  -- Translating by `y⁻¹`: `(h ⋆ₘ[μ] ψ) (y⁻¹ * x) = ∫ z, h (y⁻¹ * z) * ψ (z⁻¹ * x) ∂μ`.
+  have hin (y : G) : (h ⋆ₘ[μ] ψ) (y⁻¹ * x) = ∫ z, h (y⁻¹ * z) * ψ (z⁻¹ * x) ∂μ :=
+    (congrFun (mconvolution_comp_mul_left (f := h) (g := ψ) (μ := μ) y⁻¹) x).trans
+      (mconvolution_def x)
+  -- The integrand `(z, y) ↦ f y * h (y⁻¹ * z) * ψ (z⁻¹ * x)` is continuous with compact support.
+  have hc : Continuous (Function.uncurry fun z y : G ↦ f y * h (y⁻¹ * z) * ψ (z⁻¹ * x)) := by
+    fun_prop
+  have hs : HasCompactSupport (Function.uncurry fun z y : G ↦ f y * h (y⁻¹ * z) * ψ (z⁻¹ * x)) :=
+    TauCeti.hasCompactSupport_uncurry_of_inv_mul_mem h'f h'h fun _ _ hne ↦
+      TauCeti.mem_tsupport_and_inv_mul_mem_tsupport hne (by intro h0; simp [h0])
+        (by intro h0; simp [h0])
+  calc ((f ⋆ₘ[μ] h) ⋆ₘ[μ] ψ) x = ∫ z, ∫ y, f y * h (y⁻¹ * z) * ψ (z⁻¹ * x) ∂μ ∂μ := by
+        simp only [mconvolution_def, ← integral_mul_const]
+    _ = ∫ y, ∫ z, f y * h (y⁻¹ * z) * ψ (z⁻¹ * x) ∂μ ∂μ :=
+      integral_integral_swap_of_hasCompactSupport hc hs
+    _ = (f ⋆ₘ[μ] (h ⋆ₘ[μ] ψ)) x := by
+      simp only [mconvolution_def (f := f), hin, mul_assoc, integral_const_mul]
+
 /-- **Multiplicativity of the spherical transform.** For compact `K`, a spherical function `φ`, a
 left invariant measure `μ` that is finite on compact sets, and continuous compactly supported
 functions `f` and `h` with `h` invariant under left translation by `K`,
@@ -257,26 +281,10 @@ theorem sphericalTransform_mconvolution (hK : IsCompact (K : Set G))
     (hφ : K.IsSphericalFunction ν φ) {f h : G → 𝕜} (hf : Continuous f) (h'f : HasCompactSupport f)
     (hh : Continuous h) (h'h : HasCompactSupport h) (hhK : ∀ k ∈ K, ∀ y, h (k * y) = h y) :
     μ.sphericalTransform φ (f ⋆ₘ[μ] h) = μ.sphericalTransform φ f * μ.sphericalTransform φ h := by
-  -- The inner integral is the convolution `h ⋆ₘ[μ] φ` at `y⁻¹`.
-  have hin (y : G) :
-      ∫ x, h (y⁻¹ * x) * φ x⁻¹ ∂μ = μ.sphericalTransform φ h * φ y⁻¹ := by
-    have := congrFun (mconvolution_comp_mul_left (f := h) (g := φ) (μ := μ) y⁻¹) 1
-    rw [mul_one, hφ.mconvolution_eq_smul hK hh h'h hhK, mconvolution_def] at this
-    simpa using this.symm
-  -- The integrand `(x, y) ↦ f y * h (y⁻¹ * x) * φ x⁻¹` is continuous with compact support.
-  have hc : Continuous (Function.uncurry fun x y : G ↦ f y * h (y⁻¹ * x) * φ x⁻¹) := by
-    have := hφ.continuous
-    fun_prop
-  have hs : HasCompactSupport (Function.uncurry fun x y : G ↦ f y * h (y⁻¹ * x) * φ x⁻¹) :=
-    TauCeti.hasCompactSupport_uncurry_of_inv_mul_mem h'f h'h fun _ _ hne ↦
-      TauCeti.mem_tsupport_and_inv_mul_mem_tsupport hne (by intro h0; simp [h0])
-        (by intro h0; simp [h0])
-  simp only [Measure.sphericalTransform_def, mconvolution_def, ← integral_mul_const]
-  rw [integral_integral_swap_of_hasCompactSupport hc hs]
-  simp only [mul_assoc, integral_const_mul, hin]
-  refine integral_congr_ae (.of_forall fun y ↦ ?_)
-  simp only [Measure.sphericalTransform_def]
-  ring
+  rw [Measure.sphericalTransform_eq_mconvolution_one,
+    mconvolution_assoc_apply_of_hasCompactSupport hf h'f hh h'h hφ.continuous,
+    hφ.mconvolution_eq_smul hK hh h'h hhK, mconvolution_smul, Pi.smul_apply, smul_eq_mul,
+    ← Measure.sphericalTransform_eq_mconvolution_one, mul_comm]
 
 end Subgroup.IsSphericalFunction
 
