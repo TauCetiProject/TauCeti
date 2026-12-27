@@ -283,7 +283,7 @@ variable {p : ℝ≥0∞}
 coefficient field is `k` times the rotation of `J_e(t, v)` (`TauCeti.Floer.PSSPlane.endRotation`)
 composed with that of `D_v`, for `k ≠ 0`: `Q_v` preceded by multiplication by `k⁻¹` times the
 inverse rotation. -/
-theorem exists_jetOperator_smul_endRotation_comp_floerJetCoeff_comp_eq_id
+private theorem exists_jetOperator_smul_endRotation_comp_floerJetCoeff_comp_eq_id
     [Fact (1 ≤ p)] (ω : SymplecticForm V) {Hv : ℝ × ℝ → V → ℝ} (hHv : ContDiff ℝ 2 (uncurry Hv))
     {Je : ℝ → V → AlmostComplexStructure V}
     (hJe : ContDiff ℝ 1 fun p : ℝ × V ↦ (Je p.1 p.2).toLinearMap.toContinuousLinearMap)
