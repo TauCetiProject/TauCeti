@@ -9,7 +9,7 @@ public import Mathlib.AlgebraicGeometry.Morphisms.Smooth
 public import TauCeti.AlgebraicGeometry.FiniteEtale.Equivariant
 public import TauCeti.AlgebraicGeometry.FiniteEtale.Galois.Category
 public import TauCeti.AlgebraicGeometry.Frobenius.Partial.Basic
-public import TauCeti.AlgebraicGeometry.Normalization.Normal
+public import TauCeti.AlgebraicGeometry.Scheme.Normal
 import TauCeti.AlgebraicGeometry.FiniteEtale.ConnectedProduct
 import TauCeti.AlgebraicGeometry.FiniteEtale.Galois.Connected
 import TauCeti.AlgebraicGeometry.FiniteEtale.PartialFrobenius
@@ -17,9 +17,9 @@ import TauCeti.AlgebraicGeometry.Frobenius.Partial.Invariant
 import TauCeti.AlgebraicGeometry.Morphisms.Dominant
 import TauCeti.AlgebraicGeometry.Morphisms.FormallyUnramified.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.FpqcCover
+import TauCeti.AlgebraicGeometry.Morphisms.LocallyQuasiFinite
 import TauCeti.AlgebraicGeometry.Morphisms.Unramified.Basic
 import TauCeti.AlgebraicGeometry.Normalization.GenericPoints
-import TauCeti.AlgebraicGeometry.RationalPoint.Geometric
 import TauCeti.AlgebraicGeometry.ResidueField
 
 /-!
@@ -421,7 +421,7 @@ theorem exists_isGalois_forall_exists_isPullback [ConnectedSpace X] [Smooth f] [
   choose b hbz hb using fun i ↦ z.exists_comp_eq_and_apply_eq_of_isAlgClosed (c := c') (x := i)
     (t := default) (Subsingleton.elim _ _)
   have : Finite ↥(Limits.pullback Y.fromGenericPointScheme V.obj.hom) :=
-    Set.finite_univ_iff.mp <| Set.finite_univ.preimage' fun e _ ↦ z.finite_preimage_singleton e
+    Set.finite_univ_iff.mp (z.finite_preimage Set.finite_univ)
   have hbf (i) : Flat (b i) :=
     MorphismProperty.of_postcomp (W := @Flat) (W' := @Unramified) _ z inferInstance
       (by rw [hbz]; infer_instance)

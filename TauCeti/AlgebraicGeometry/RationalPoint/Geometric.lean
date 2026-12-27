@@ -19,9 +19,9 @@ algebraically closed field over `K`. A *geometric point* of `X` with values in `
 `Spec Ω ⟶ X` over `Spec K`.
 
 The residue field of every point `x` of `X` is a finite extension of `K`, so it embeds into `Ω`
-over `K`, and `x` is the image of a geometric point. The same holds over any base: a geometric
-point of the target of a locally quasi-finite morphism lifts through every point over its image
-(`Scheme.Hom.exists_comp_eq_and_apply_eq_of_isAlgClosed`). Like `Spec K`, the scheme `X` is
+over `K`, and `x` is the image of a geometric point
+(`Scheme.Hom.exists_comp_eq_and_apply_eq_of_isAlgClosed`, for any locally quasi-finite morphism in
+`TauCeti.AlgebraicGeometry.Morphisms.LocallyQuasiFinite`). Like `Spec K`, the scheme `X` is
 locally Artinian (`IsLocallyArtinian.of_locallyQuasiFinite`), so it is discrete.
 
 Together these read connectedness off geometric points: when `f` has a section `s`, the scheme `X`
@@ -41,8 +41,6 @@ fixing the image of `κ(y)`, a finite extension of `K`
 
 ## Main results
 
-* `AlgebraicGeometry.Scheme.Hom.exists_comp_eq_and_apply_eq_of_isAlgClosed`: a geometric point of
-  a scheme `S` lifts to a scheme locally quasi-finite over `S`, through every point over its image.
 * `AlgebraicGeometry.Scheme.Hom.connectedSpace_iff_forall_eq_comp_of_isAlgClosed`: a scheme
   locally quasi-finite over `K` with a section `s` is connected if and only if every geometric
   point with values in `Ω` factors through `s`.
@@ -114,29 +112,6 @@ theorem exists_finiteDimensional_forall_mem_fixingSubgroup_SpecMap_comp_eq
   congr 2
   ext a
   exact (IntermediateField.mem_fixingSubgroup_iff _ _).mp hσ _ ⟨a, rfl⟩
-
-/-- **Geometric points lift along locally quasi-finite morphisms.** Let `f : X ⟶ S` be locally
-quasi-finite and `c : Spec Ω ⟶ S` a morphism, with `Ω` an algebraically closed field. Every point
-`x` of `X` over the image of `c` is the image of a lift `Spec Ω ⟶ X` of `c`. -/
-theorem exists_comp_eq_and_apply_eq_of_isAlgClosed {X S : Scheme.{u}} (f : X ⟶ S)
-    [LocallyQuasiFinite f] {Ω : Type u} [Field Ω] [IsAlgClosed Ω] {c : Spec (.of Ω) ⟶ S} {x : X}
-    {t : Spec (.of Ω)} (hx : f x = c t) :
-    ∃ b : Spec (.of Ω) ⟶ X, b ≫ f = c ∧ ∀ t', b t' = x := by
-  -- `c` is an embedding `j` into `Ω` of the residue field at a point of `S`, which is `f x`
-  obtain ⟨⟨y, j⟩, rfl⟩ := (SpecToEquivOfField Ω S).symm.surjective c
-  rw [SpecToEquivOfField_symm_apply] at hx ⊢
-  rw [Hom.comp_apply, fromSpecResidueField_apply] at hx
-  subst hx
-  -- `κ(x)` is finite over `κ(f x)`, so it embeds into `Ω` over `κ(f x)` along `j`
-  let := (f.residueFieldMap x).hom.toAlgebra
-  let := j.hom.toAlgebra
-  let ψ : X.residueField x →ₐ[S.residueField (f x)] Ω := IsAlgClosed.lift
-  refine ⟨Spec.map (CommRingCat.ofHom ψ.toRingHom) ≫ X.fromSpecResidueField x, ?_,
-    fun _ ↦ X.fromSpecResidueField_apply x _⟩
-  rw [Category.assoc, ← Hom.SpecMap_residueFieldMap_fromSpecResidueField, ← Spec.map_comp_assoc]
-  congr 2
-  ext a
-  exact ψ.commutes a
 
 variable {K Ω : Type u} [Field K] [Field Ω] [IsAlgClosed Ω] [Algebra K Ω] {X : Scheme.{u}}
   (f : X ⟶ Spec (.of K)) [LocallyQuasiFinite f]
