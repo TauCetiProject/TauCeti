@@ -127,18 +127,8 @@ theorem koszulFiltration_inf_exteriorPower_eq_bot (N : Submodule R M) {p n : ℕ
 
 /-- The Koszul filtration splits by exterior degree: `K^p = ⨆ n, K^p ⊓ ⋀[R]^n M`. -/
 theorem koszulFiltration_eq_iSup_inf_exteriorPower (N : Submodule R M) (p : ℕ) :
-    N.koszulFiltration p = ⨆ n : ℕ, N.koszulFiltration p ⊓ ⋀[R]^n M := by
-  refine (DirectSum.IsInternal.iSup_inf_eq_of_component_mem
-    (DirectSum.Decomposition.isInternal (fun k ↦ ⋀[R]^k M))
-    (N.koszulFiltration p) fun x hx n ↦ ?_).symm
-  let e := LinearEquiv.ofBijective (DirectSum.coeLinearMap (fun k ↦ ⋀[R]^k M))
-    (DirectSum.Decomposition.isInternal (fun k ↦ ⋀[R]^k M))
-  have hcomp : e.symm x = DirectSum.decompose (fun k ↦ ⋀[R]^k M) x := by
-    apply e.injective
-    rw [LinearEquiv.apply_symm_apply]
-    exact (DirectSum.Decomposition.left_inv (ℳ := fun k ↦ ⋀[R]^k M) x).symm
-  rw [hcomp]
-  exact isHomogeneous_koszulFiltration N p n hx
+    N.koszulFiltration p = ⨆ n : ℕ, N.koszulFiltration p ⊓ ⋀[R]^n M :=
+  (isHomogeneous_koszulFiltration N p).iSup_inf_eq.symm
 
 /-- Every element of `N.koszulFiltration p` lies in the span of exterior powers of degree `≥ p`. -/
 theorem koszulFiltration_le_iSup_exteriorPower (N : Submodule R M) (p : ℕ) :

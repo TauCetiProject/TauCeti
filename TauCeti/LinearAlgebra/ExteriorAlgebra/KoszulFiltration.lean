@@ -6,14 +6,15 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.ExteriorAlgebra.Contraction
+import TauCeti.LinearAlgebra.ExteriorPower.Basic
 
 /-!
 # The Koszul filtration on exterior algebras
 
 For a commutative ring `R`, an `R`-module `M`, and an `R`-submodule `N ≤ M`, the **Koszul
 filtration** on `ExteriorAlgebra R M` is the decreasing filtration `K^p` of `R`-submodules defined
-recursively by `K^0 = ⊤` and `K^{p+1} = (span R (ι R '' N)) * K^p`, equivalently
-`K^p = (span R (ι R '' N)) ^ p * ⊤` (`Submodule.koszulFiltration_eq_pow_mul_top`).
+recursively by `K^0 = ⊤` and `K^{p+1} = ι(N) * K^p`, where `ι(N) = N.map (ι R)`, equivalently
+`K^p = ι(N) ^ p * ⊤` (`Submodule.koszulFiltration_eq_pow_mul_top`).
 
 Using graded commutation (`ExteriorAlgebra.ι_mul_eq_involute_mul`), each `K^p` is a
 two-sided `R`-submodule (ideal) of `ExteriorAlgebra R M`, closed under `CliffordAlgebra.involute`,
@@ -32,7 +33,7 @@ the extension filtration `Submodule.exteriorPowerFiltration` on `⋀[R]^n M`; se
 
 * `Submodule.koszulFiltration_one`,
   `Submodule.koszulFiltration_eq_pow_mul_top`: closed-form descriptions
-  `K^1 = span(ι '' N) * ⊤` and `K^p = span(ι '' N)^p * ⊤`.
+  `K^1 = ι(N) * ⊤` and `K^p = ι(N) ^ p * ⊤`.
 * `Submodule.koszulFiltration_succ_le_iff`,
   `Submodule.koszulFiltration_succ_induction`: submodule inclusion and generator
   induction principles for `K^{p+1}`.
@@ -73,37 +74,35 @@ section General
 variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M]
 
 /-- The decreasing Koszul filtration `K^p` on `ExteriorAlgebra R M` associated to a submodule
-`N : Submodule R M`, defined recursively by `K^0 = ⊤` and `K^{p+1} = span(ι '' N) * K^p`. -/
+`N : Submodule R M`, defined recursively by `K^0 = ⊤` and `K^{p+1} = ι(N) * K^p`. -/
 def koszulFiltration (N : Submodule R M) : ℕ → Submodule R (_root_.ExteriorAlgebra R M)
   | 0 => ⊤
-  | p + 1 => Submodule.span R (_root_.ExteriorAlgebra.ι R '' (N : Set M)) * N.koszulFiltration p
+  | p + 1 => N.map (_root_.ExteriorAlgebra.ι R) * N.koszulFiltration p
 
 /-- The zeroth step of the Koszul filtration is `⊤`. -/
 @[simp]
 theorem koszulFiltration_zero (N : Submodule R M) :
     N.koszulFiltration 0 = ⊤ := (rfl)
 
-/-- The `(p + 1)`-st step of the Koszul filtration is `span(ι '' N) * K^p`. -/
+/-- The `(p + 1)`-st step of the Koszul filtration is `ι(N) * K^p`. -/
 theorem koszulFiltration_succ (N : Submodule R M) (p : ℕ) :
     N.koszulFiltration (p + 1) =
-      Submodule.span R (_root_.ExteriorAlgebra.ι R '' (N : Set M)) * N.koszulFiltration p := (rfl)
+      N.map (_root_.ExteriorAlgebra.ι R) * N.koszulFiltration p := (rfl)
 
-/-- The first step of the Koszul filtration is `span(ι '' N) * ⊤`. -/
+/-- The first step of the Koszul filtration is `ι(N) * ⊤`. -/
 theorem koszulFiltration_one (N : Submodule R M) :
-    N.koszulFiltration 1 = Submodule.span R (_root_.ExteriorAlgebra.ι R '' (N : Set M)) * ⊤ :=
-  (rfl)
+    N.koszulFiltration 1 = N.map (_root_.ExteriorAlgebra.ι R) * ⊤ := (rfl)
 
-/-- Closed form of the Koszul filtration: `K^p = span(ι '' N) ^ p * ⊤`. -/
+/-- Closed form of the Koszul filtration: `K^p = ι(N) ^ p * ⊤`. -/
 theorem koszulFiltration_eq_pow_mul_top (N : Submodule R M) (p : ℕ) :
-    N.koszulFiltration p =
-      Submodule.span R (_root_.ExteriorAlgebra.ι R '' (N : Set M)) ^ p * ⊤ := by
+    N.koszulFiltration p = (N.map (_root_.ExteriorAlgebra.ι R)) ^ p * ⊤ := by
   induction p with
   | zero => simp
   | succ p ih => rw [koszulFiltration_succ, ih, pow_succ', mul_assoc]
 
-/-- The degree-one span `span R (ι R '' N)` is contained in `N.koszulFiltration 1`. -/
-theorem span_ι_le_koszulFiltration_one (N : Submodule R M) :
-    Submodule.span R (_root_.ExteriorAlgebra.ι R '' (N : Set M)) ≤ N.koszulFiltration 1 := by
+/-- The image of `N` under `ι R` is contained in `N.koszulFiltration 1`. -/
+theorem map_ι_le_koszulFiltration_one (N : Submodule R M) :
+    N.map (_root_.ExteriorAlgebra.ι R) ≤ N.koszulFiltration 1 := by
   intro a ha
   rw [koszulFiltration_one]
   simpa only [mul_one] using Submodule.mul_mem_mul ha
@@ -112,13 +111,13 @@ theorem span_ι_le_koszulFiltration_one (N : Submodule R M) :
 /-- Every element `ι R v` with `v ∈ N` lies in `N.koszulFiltration 1`. -/
 theorem ι_mem_koszulFiltration_one {N : Submodule R M} {v : M} (hv : v ∈ N) :
     _root_.ExteriorAlgebra.ι R v ∈ N.koszulFiltration 1 :=
-  span_ι_le_koszulFiltration_one N (Submodule.subset_span (Set.mem_image_of_mem _ hv))
+  map_ι_le_koszulFiltration_one N (Submodule.mem_map_of_mem hv)
 
 /-- Left multiplication by `ι R v` (`v ∈ N`) raises the Koszul filtration degree by `1`. -/
 theorem ι_mul_mem_koszulFiltration_succ {N : Submodule R M} {p : ℕ} {v : M}
     {x : _root_.ExteriorAlgebra R M} (hv : v ∈ N) (hx : x ∈ N.koszulFiltration p) :
     _root_.ExteriorAlgebra.ι R v * x ∈ N.koszulFiltration (p + 1) :=
-  Submodule.mul_mem_mul (Submodule.subset_span (Set.mem_image_of_mem _ hv)) hx
+  Submodule.mul_mem_mul (Submodule.mem_map_of_mem hv) hx
 
 /-- Submodule inclusion criterion for `N.koszulFiltration (p + 1)`: `K^{p + 1} ≤ L` if and only if
 every product `ι R v * b` (`v ∈ N`, `b ∈ K^p`) lies in `L`. -/
@@ -128,13 +127,8 @@ theorem koszulFiltration_succ_le_iff {N : Submodule R M} {p : ℕ}
       ∀ v ∈ N, ∀ b ∈ N.koszulFiltration p, _root_.ExteriorAlgebra.ι R v * b ∈ L := by
   refine ⟨fun h v hv b hb ↦ h (ι_mul_mem_koszulFiltration_succ hv hb), fun h ↦ ?_⟩
   rw [koszulFiltration_succ, Submodule.mul_le]
-  intro a ha b hb
-  have hle : Submodule.span R (_root_.ExteriorAlgebra.ι R '' (N : Set M)) ≤
-      L.comap (LinearMap.mulRight R b) := by
-    rw [Submodule.span_le]
-    rintro _ ⟨v, hv, rfl⟩
-    simpa only [SetLike.mem_coe, Submodule.mem_comap, LinearMap.mulRight_apply] using h v hv b hb
-  simpa only [Submodule.mem_comap, LinearMap.mulRight_apply] using hle ha
+  rintro _ ⟨v, hv, rfl⟩ b hb
+  exact h v hv b hb
 
 /-- A linear map `g` carries `N.koszulFiltration (p + 1)` into `L` if and only if it carries every
 product `ι R v * b` (`v ∈ N`, `b ∈ K^p`) into `L`. -/
@@ -222,8 +216,7 @@ theorem koszulFiltration_mono {N₁ N₂ : Submodule R M} (h : N₁ ≤ N₂) (p
   | zero => exact le_rfl
   | succ p ih =>
     rw [koszulFiltration_succ, koszulFiltration_succ]
-    exact Submodule.mul_le.mpr fun _ ha _ hb ↦
-      Submodule.mul_mem_mul (Submodule.span_mono (Set.image_mono h) ha) (ih hb)
+    exact mul_le_mul' (Submodule.map_mono h) ih
 
 /-- For the zero submodule `⊥`, every positive step `koszulFiltration ⊥ (p + 1)` is `⊥`. -/
 @[simp]
@@ -291,12 +284,7 @@ theorem koszulFiltration_range {M' : Type*} [AddCommGroup M'] [Module R M'] (f :
     (p : ℕ) :
     (LinearMap.range f).koszulFiltration p =
       (⋀[R]^p M').map (_root_.ExteriorAlgebra.map f).toLinearMap * ⊤ := by
-  have h : Submodule.span R (_root_.ExteriorAlgebra.ι R '' (LinearMap.range f : Set M)) =
-      (LinearMap.range (_root_.ExteriorAlgebra.ι R (M := M'))).map
-        (_root_.ExteriorAlgebra.map f).toLinearMap := by
-    rw [Submodule.span_image, Submodule.span_eq]
-    exact (_root_.ExteriorAlgebra.ι_range_map_map f).symm
-  rw [koszulFiltration_eq_pow_mul_top, h, ← Submodule.map_pow]
+  rw [koszulFiltration_eq_pow_mul_top, TauCeti.ExteriorAlgebra.exteriorPower_map_map]
 
 /-- For `N = range f`, the Koszul filtration step `K^p = f(⋀ᵖ M') · ⋀ M` lies in a submodule `L`
 if and only if every product `f a * b` with `a ∈ ⋀ᵖ M'` does. -/
