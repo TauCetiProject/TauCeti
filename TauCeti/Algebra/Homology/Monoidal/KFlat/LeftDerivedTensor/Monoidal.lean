@@ -121,6 +121,11 @@ def derivedTensorKFlatIso :
     (((whiskeringLeft₂ _).obj (KFlat.toDerivedCategory C)).obj (KFlat.toDerivedCategory C)).obj
         (derivedTensor C) ≅
       curriedTensor (KFlat C) ⋙ (whiskeringRight _ _ _).obj (KFlat.toDerivedCategory C) :=
+  -- Both naturality proofs are the naturality of the counit on complexes. By definition of
+  -- `KFlat.toDerivedCategory` and of the tensor product of a full subcategory, the functors here
+  -- have the same values and maps as those on complexes. The components are isomorphisms between
+  -- values of the latter, so `simp` and `rw` do not match them, and the last steps unfold these
+  -- definitions.
   NatIso.ofComponents
     (fun K ↦ NatIso.ofComponents
       (fun L ↦ derivedTensorKFlatLeftIso K.obj L.obj)
@@ -169,7 +174,10 @@ theorem derivedTensorIsoCurriedTensor_braiding (X Y : DerivedCategory C) :
   Localization.Monoidal.isoCurriedTensor_braiding _ _ (derivedTensorKFlatIso C)
     (derivedTensorBraiding C).hom
     (fun K L ↦ by
-      rw [derivedTensorKFlatIso_hom_app_app, derivedTensorKFlatIso_hom_app_app]
+      rw [derivedTensorKFlatIso_hom_app_app, derivedTensorKFlatIso_hom_app_app,
+        KFlat.toDerivedCategory_map]
+      -- The braiding of K-flat complexes is that of complexes, by definition of the braiding on a
+      -- full subcategory.
       exact derivedTensorBraiding_hom_app_app_comp_counit K.obj L.obj) X Y
 
 /-- The isomorphism `derivedTensorIsoCurriedTensor` takes the left unitor of the derived tensor

@@ -266,8 +266,12 @@ theorem curry_eq {L M N : (derivedCompleteAt.{w} S).FullSubcategory} (f : L ⊗ 
     MonoidalClosed.curry f = (completedDerivedTensorAtHomAdj S L.obj).homEquiv M N
       (((derivedCompleteAtTensorIsoCurriedTensor S).hom.app M).app L ≫ (β_ M L).hom ≫ f) := by
   rw [← MonoidalClosed.homEquiv_apply_eq]
+  -- By definition of `instMonoidalClosed`, the adjunction of the internal Hom is
+  -- `completedDerivedTensorAtHomAdj` transported along the isomorphism of left adjoints
+  -- `M ⊗̂ L ≅ M ⊗ L ≅ L ⊗ M`.
   refine (Adjunction.homEquiv_ofNatIsoLeft_apply ..).trans (congrArg _ ?_)
   rw [SymmetricCategory.braiding_swap_eq_inv_braiding L M]
+  -- The components of a composite isomorphism of functors are the composites of the components.
   exact Category.assoc ..
 
 end derivedCompleteAt

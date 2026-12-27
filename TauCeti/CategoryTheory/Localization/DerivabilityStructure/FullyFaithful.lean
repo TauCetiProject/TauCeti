@@ -24,8 +24,8 @@ Guitart exact squares (`CategoryTheory.TwoSquare.GuitartExact.full_right`,
 ## Main results
 
 * `LocalizerMorphism.isLocalizedEquivalence_of_isLeftDerivabilityStructure_of_fullyFaithful` and
-  `LocalizerMorphism.isLocalizedEquivalence_of_isRightDerivabilityStructure_of_fullyFaithful`: the two
-  equivalences of localized categories.
+  `LocalizerMorphism.isLocalizedEquivalence_of_isRightDerivabilityStructure_of_fullyFaithful`:
+  the two equivalences of localized categories.
 
 ## References
 
