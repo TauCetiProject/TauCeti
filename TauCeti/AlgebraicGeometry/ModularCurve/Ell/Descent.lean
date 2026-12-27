@@ -54,20 +54,6 @@ spaces. -/
 theorem isFpqcCover_total (p : Y ⟶ X) [IsFpqcCover p.base] : IsFpqcCover p.total :=
   MorphismProperty.of_isPullback (P := @IsFpqcCover) p.isPullback.flip ‹_›
 
-/-- Two points of the total space of `Y` with the same image under `p : Y ⟶ X` are the images of one
-point of the total space of an object `W`, under two arrows with the same composite with `p`. -/
-private theorem exists_total_comp_eq (p : Y ⟶ X) {T : Scheme.{u}} (g₁ g₂ : T ⟶ Y.curve.carrier)
-    (h : g₁ ≫ p.total = g₂ ≫ p.total) :
-    ∃ (W : EllObj B) (y : T ⟶ W.curve.carrier) (k₁ k₂ : W ⟶ Y),
-      y ≫ k₁.total = g₁ ∧ y ≫ k₂.total = g₂ ∧ k₁ ≫ p = k₂ ≫ p := by
-  obtain ⟨W, e, k₁, k₂, h₁, h₂, hk⟩ := exists_comp_eq_comp p p (g₁ ≫ Y.curve.structureMap)
-    (g₂ ≫ Y.curve.structureMap) (by
-      rw [Category.assoc, Category.assoc, ← p.total_structureMap, reassoc_of% h])
-  have hy₁ := k₁.isPullback.lift_fst g₁ e.hom h₁.symm
-  refine ⟨W, k₁.isPullback.lift g₁ e.hom h₁.symm, k₁, k₂, hy₁, p.isPullback.hom_ext ?_ ?_, hk⟩
-  · rw [Category.assoc, ← comp_total, ← hk, comp_total, reassoc_of% hy₁, h]
-  · rw [Category.assoc, k₂.total_structureMap, IsPullback.lift_snd_assoc, h₂]
-
 /-- **Descent of arrows of `Ell/B`.** An arrow `p : Y ⟶ X` of `Ell/B` whose morphism of bases is an
 fpqc cover is an effective epimorphism of `Ell/B`: an arrow `Y ⟶ Z` which coequalizes all pairs
 of arrows coequalized by `p` factors uniquely through `p`. -/
@@ -81,7 +67,8 @@ theorem effectiveEpi_of_isFpqcCover_base (p : Y ⟶ X) [IsFpqcCover p.base] : Ef
       rw [Category.assoc, Category.assoc, ← comp_base, ← comp_base, hk _ _ hk']
     have ht {T : Scheme.{u}} (g₁ g₂ : T ⟶ Y.curve.carrier) (h : g₁ ≫ p.total = g₂ ≫ p.total) :
         g₁ ≫ k.total = g₂ ≫ k.total := by
-      obtain ⟨W, y, k₁, k₂, rfl, rfl, hk'⟩ := exists_total_comp_eq p g₁ g₂ h
+      obtain ⟨W, k₁, k₂, hk', H⟩ := exists_isPullback_total p p
+      obtain ⟨y, rfl, rfl⟩ := H.exists_lift g₁ g₂ h
       rw [Category.assoc, Category.assoc, ← comp_total, ← comp_total, hk _ _ hk']
     have hb' : p.base ≫ EffectiveEpi.desc p.base k.base hb = k.base := EffectiveEpi.fac _ _ _
     have ht' : p.total ≫ EffectiveEpi.desc p.total k.total ht = k.total := EffectiveEpi.fac _ _ _

@@ -28,7 +28,8 @@ proportional to `exp (ε u(D, r) / (2 Δu))` for a utility `u`.
 * `TauCeti.isDifferentiallyPrivate_laplaceMechanism`: for `ε ≥ 0` and a query whose `ℓ¹`
   sensitivity over neighbouring data sets is at most `Δ`, the Laplace mechanism with scale `Δ / ε`
   is `ε`-differentially private (Dwork–Roth, *The algorithmic foundations of differential
-  privacy*, 2014, Thm 3.6, p. 32); the general form
+  privacy*, 2014, Thm 3.6, p. 32); for `ε = 0` or `Δ ≤ 0` the scale is not positive and the
+  statement is trivial. The general form
   `TauCeti.isDifferentiallyPrivate_laplaceMechanism_of_le` asks
   `(∑ j, |f D j - f D' j|) / b ≤ ε`.
 * `TauCeti.isDifferentiallyPrivate_exponentialMechanism`: for `ε ≥ 0` and a utility of
@@ -132,7 +133,8 @@ theorem isDifferentiallyPrivate_laplaceMechanism_of_le [DecidableEq X]
 
 /-- **Laplace mechanism** (Dwork–Roth, Thm 3.6). For `ε ≥ 0` and a query whose `ℓ¹` sensitivity
 over neighbouring data sets is at most `Δ`, the Laplace mechanism with scale `Δ / ε` is
-`ε`-differentially private. -/
+`ε`-differentially private. For `ε = 0` or `Δ ≤ 0` the scale is not positive, the mechanism is the
+zero measure when `ι` is nonempty, and the statement is trivial. -/
 theorem isDifferentiallyPrivate_laplaceMechanism [DecidableEq X] (f : (Fin n → X) → ι → ℝ)
     (Δ ε : ℝ) (hε : 0 ≤ ε)
     (hsens : ∀ D D', hammingDist D D' ≤ 1 → ∑ j, |f D j - f D' j| ≤ Δ) :

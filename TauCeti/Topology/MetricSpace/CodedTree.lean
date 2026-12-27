@@ -14,6 +14,8 @@ public import TauCeti.Topology.MetricSpace.Length
 import Mathlib.Algebra.Order.Group.CompleteLattice
 import Mathlib.MeasureTheory.Constructions.Polish.Basic
 import TauCeti.MeasureTheory.Constructions.UnitInterval.OpenPos
+import TauCeti.Order.Monotone.Unimodal
+import TauCeti.Topology.MetricSpace.Bounded
 import TauCeti.Topology.MetricSpace.GromovHausdorff.Correspondence
 import TauCeti.Topology.MetricSpace.Length.Dyadic
 import TauCeti.Topology.Order.IntermediateValue
@@ -55,6 +57,8 @@ For two coding functions, `|d_g(s, t) - d_h(s, t)| ≤ 4 ‖g - h‖`, so the co
 ## Main statements
 
 * `TauCeti.le_codingMin_iff`: `c ≤ m_g(s, t)` exactly when `c ≤ g` between `s` and `t`.
+* `IsMinOn.codingMin_eq`: `m_g(s, t) = g r` when `g` is smallest between `s` and `t` at
+  the time `r`.
 * `TauCeti.codingMin_eq_min_of_mem_uIcc`: `m_g(s, u) = min (m_g(s, t), m_g(t, u))` for `t` between
   `s` and `u`.
 * `TauCeti.min_codingMin_add_codingMin_le`: the four-point inequality
@@ -64,6 +68,8 @@ For two coding functions, `|d_g(s, t) - d_h(s, t)| ≤ 4 ‖g - h‖`, so the co
 * `TauCeti.codingDist_nonneg`, `TauCeti.codingDist_triangle`: `d_g ≥ 0` and the triangle
   inequality for `d_g`.
 * `TauCeti.exists_codingDist_eq_half`: midpoints for `d_g`.
+* `MonotoneOn.codingDist_eq_abs_sub_of_antitoneOn`: `d_g(s, t) = |g s - g t|` for `s` and `t` in
+  an interval on which `g` goes up and then down.
 * `TauCeti.codingDist_smul`: `d_{a g} = a d_g` for `a ≥ 0`.
 * `TauCeti.codingMin_interpolate`: the minima of a piecewise linear function between grid points.
 * `TauCeti.codingDist_interpolate_of_mem_Icc`: `d_g` on a grid interval of a piecewise linear
@@ -79,6 +85,8 @@ For two coding functions, `|d_g(s, t) - d_h(s, t)| ≤ 4 ‖g - h‖`, so the co
 * `TauCeti.CodedTree.dist_root_proj`: when `g` is smallest at `0`, the distance from the root to
   `p_g(s)` is `g s - g 0`; so the largest distance to the root is `max g - g 0`
   (`TauCeti.CodedTree.iSup_dist_root`).
+* `TauCeti.CodedTree.diam_univ`: the diameter of `T_g` is the largest value of `d_g(s, t)`, and it
+  is attained at some `s ≤ t` (`TauCeti.CodedTree.exists_le_codingDist_eq_diam`).
 * `TauCeti.CodedTree.instIsGeodesicSpace`: `T_g` is a geodesic space.
 * `TauCeti.CodedTree.isOpenPosMeasure_mass`: the mass measure charges every nonempty open set, so
   its support is all of `T_g` (`MeasureTheory.Measure.support_eq_univ`).
@@ -162,6 +170,11 @@ theorem le_codingMin_iff (g : C(I, ℝ)) {s t : I} {c : ℝ} :
   obtain ⟨r, hr, hgr⟩ := exists_mem_uIcc_eq_codingMin g s t
   exact hgr ▸ h r hr
 
+/-- If `g` attains its minimum between `s` and `t` at `r`, then `m_g(s, t) = g r`. -/
+theorem _root_.IsMinOn.codingMin_eq {g : C(I, ℝ)} {s t r : I} (h : IsMinOn g (uIcc s t) r)
+    (hr : r ∈ uIcc s t) : codingMin g s t = g r :=
+  le_antisymm (codingMin_le g hr) ((le_codingMin_iff g).2 (isMinOn_iff.1 h))
+
 /-- The minimum over a larger interval is smaller. -/
 theorem codingMin_le_codingMin (g : C(I, ℝ)) {s t s' t' : I} (h : uIcc s t ⊆ uIcc s' t') :
     codingMin g s' t' ≤ codingMin g s t :=
@@ -188,7 +201,7 @@ theorem exists_mem_uIcc_apply_eq_and_codingMin_eq (g : C(I, ℝ)) {s r : I} {a :
   suffices ∃ u ∈ uIcc s r, g u = a ∧ ∀ v ∈ uIcc s u, a ≤ g v by
     obtain ⟨u, hu, hgu, hle⟩ := this
     exact ⟨u, hu, hgu,
-      le_antisymm (hgu ▸ codingMin_le g right_mem_uIcc) ((le_codingMin_iff g).2 hle)⟩
+      ((isMinOn_iff.2 fun v hv ↦ hgu.trans_le (hle v hv)).codingMin_eq right_mem_uIcc).trans hgu⟩
   rcases le_total s r with hsr | hrs
   · -- walking from `s` up to `r`, take the first time at which `g` reaches `a`
     obtain ⟨u, hu, hgu, hle⟩ := g.continuous.continuousOn.exists_first_eq_of_le_of_le hsr hs hr
@@ -353,6 +366,19 @@ theorem codingDist_eq_abs_sub_iff (g : C(I, ℝ)) {s t : I} :
   · rw [min_eq_right h, abs_of_nonneg (sub_nonneg.2 h)]
     constructor <;> intro <;> linarith
 
+/-- If `g` is monotone on `[a, m]` and antitone on `[m, b]`, then `d_g(s, t) = |g s - g t|` for all
+`s, t ∈ [a, b]`. -/
+theorem _root_.MonotoneOn.codingDist_eq_abs_sub_of_antitoneOn {g : C(I, ℝ)} {a m b s t : I}
+    (hmono : MonotoneOn g (Icc a m)) (hanti : AntitoneOn g (Icc m b)) (hs : s ∈ Icc a b)
+    (ht : t ∈ Icc a b) : codingDist g s t = |g s - g t| := by
+  refine (codingDist_eq_abs_sub_iff g).2 fun r hr ↦ ?_
+  rcases mem_uIcc.1 hr with h | h
+  · exact (hmono.mono (Icc_subset_Icc_left hs.1)).inf_le_of_antitoneOn
+      (hanti.mono (Icc_subset_Icc_right ht.2)) h
+  · rw [min_comm]
+    exact (hmono.mono (Icc_subset_Icc_left ht.1)).inf_le_of_antitoneOn
+      (hanti.mono (Icc_subset_Icc_right hs.2)) h
+
 open scoped Pointwise in
 /-- `m_{a g} = a m_g` for `a ≥ 0`. -/
 theorem codingMin_smul {a : ℝ} (ha : 0 ≤ a) (g : C(I, ℝ)) (s t : I) :
@@ -399,12 +425,11 @@ theorem codingMin_interpolate {n j k : ℕ} {f : ℕ → ℝ} {m : ℝ} (h : IsL
       have hr := natCast_mul_projIcc_div hin
       refine ⟨_, mem_uIcc_of_le ?_ ?_, hr⟩ <;>
         exact Subtype.coe_le_coe.1 (le_of_mul_le_mul_left (by linarith) hn')
-  refine le_antisymm ?_ ((le_codingMin_iff _).2 fun u hu ↦ ?_)
-  · rw [← interpolate_apply_of_mul_eq f hri]
-    exact codingMin_le _ hr
-  · rcases mem_uIcc.1 hu with ⟨h₁, h₂⟩ | ⟨h₁, h₂⟩ <;>
-      exact le_interpolate_apply hle' (by linarith [hmono h₁, hmono h₂])
-        (by linarith [hmono h₁, hmono h₂])
+  rw [← interpolate_apply_of_mul_eq f hri] at hle' ⊢
+  refine (isMinOn_iff.2 fun u hu ↦ ?_).codingMin_eq hr
+  rcases mem_uIcc.1 hu with ⟨h₁, h₂⟩ | ⟨h₁, h₂⟩ <;>
+    exact le_interpolate_apply hle' (by linarith [hmono h₁, hmono h₂])
+      (by linarith [hmono h₁, hmono h₂])
 
 /-- For the linear interpolation of `f 0, …, f n`, the distance `d_g` between two times in the same
 grid interval `[k / n, (k + 1) / n]`: the interpolation has slope `n (f (k + 1) - f k)` there. -/
@@ -478,9 +503,8 @@ theorem dist_proj (g : C(I, ℝ)) (s t : I) : dist (proj g s) (proj g t) = codin
 excursion (`g ≥ 0` and `g 0 = 0`) this is `g s`. -/
 theorem dist_root_proj {g : C(I, ℝ)} (h : ∀ u, g 0 ≤ g u) (s : I) :
     dist (root g) (proj g s) = g s - g 0 := by
-  have hm : codingMin g 0 s = g 0 :=
-    le_antisymm (codingMin_le g left_mem_uIcc) ((le_codingMin_iff g).2 fun r _ ↦ h r)
-  rw [root_def, dist_proj, codingDist_def, hm]
+  rw [root_def, dist_proj, codingDist_def,
+    (isMinOn_iff.2 fun r _ ↦ h r).codingMin_eq left_mem_uIcc]
   ring
 
 /-- Every point of `T_g` is the image of a point of `[0, 1]`. -/
@@ -573,6 +597,35 @@ theorem continuous_proj (g : C(I, ℝ)) : Continuous (proj g) := by
 /-- `T_g` is compact, as a continuous image of `[0, 1]`. -/
 instance (g : C(I, ℝ)) : CompactSpace (CodedTree g) :=
   Function.Surjective.compactSpace (continuous_proj g) (surjective_proj g)
+
+/-- No value of `d_g` exceeds the diameter of `T_g`. -/
+theorem codingDist_le_diam (g : C(I, ℝ)) (s t : I) :
+    codingDist g s t ≤ Metric.diam (univ : Set (CodedTree g)) := by
+  rw [← dist_proj]
+  exact Metric.dist_le_diam_of_mem (Bornology.IsBounded.all _) (mem_univ _) (mem_univ _)
+
+/-- The diameter of `T_g` is the value of `d_g` at some pair of times `s ≤ t`. -/
+theorem exists_le_codingDist_eq_diam (g : C(I, ℝ)) :
+    ∃ s t, s ≤ t ∧ codingDist g s t = Metric.diam (univ : Set (CodedTree g)) := by
+  obtain ⟨x, -, y, -, h⟩ :=
+    (isCompact_univ (X := CodedTree g)).exists_mem_diam_eq_dist univ_nonempty
+  obtain ⟨s, rfl⟩ := surjective_proj g x
+  obtain ⟨t, rfl⟩ := surjective_proj g y
+  rw [dist_proj] at h
+  rcases le_total s t with hst | hts
+  · exact ⟨s, t, hst, h.symm⟩
+  · exact ⟨t, s, hts, by rw [codingDist_comm, h]⟩
+
+/-- **The diameter of a coded tree** is the largest value of
+`d_g(s, t) = g s + g t - 2 m_g(s, t)`. The maximum is attained, at times `s ≤ t`
+(`TauCeti.CodedTree.exists_le_codingDist_eq_diam`). -/
+theorem diam_univ (g : C(I, ℝ)) :
+    Metric.diam (univ : Set (CodedTree g)) = ⨆ p : I × I, codingDist g p.1 p.2 := by
+  obtain ⟨s, t, -, h⟩ := exists_le_codingDist_eq_diam g
+  have hg : IsGreatest (range fun p : I × I ↦ codingDist g p.1 p.2)
+      (Metric.diam (univ : Set (CodedTree g))) :=
+    ⟨⟨(s, t), h⟩, forall_mem_range.2 fun p ↦ codingDist_le_diam g p.1 p.2⟩
+  exact hg.isLUB.iSup_eq.symm
 
 /-- `T_g` is a geodesic space: any two of its points are joined by a geodesic segment. -/
 instance instIsGeodesicSpace (g : C(I, ℝ)) : IsGeodesicSpace (CodedTree g) :=

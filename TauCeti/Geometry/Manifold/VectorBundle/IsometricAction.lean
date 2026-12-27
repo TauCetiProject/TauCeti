@@ -43,6 +43,8 @@ here is the one in which the averages of operators over a compact group take the
   the fibre maps are `C^n` in trivializations.
 * `TauCeti.IsometricBundleAction.IsContMDiff.contMDiff_apply_section`: `(g, x) ↦ (g · s)(x)` is
   `C^n` for a `C^n` section `s`.
+* `TauCeti.IsometricBundleAction.IsContMDiff.contMDiff_mk_linearIsometryEquiv_symm`:
+  `(g, v) ↦ g⁻¹ • v` is `C^n` on `G × TotalSpace F E`.
 * `TauCeti.IsometricBundleAction.isContMDiff_trivial`,
   `TauCeti.IsometricBundleAction.IsContMDiff.prod` and
   `TauCeti.IsometricBundleAction.IsContMDiff.hermitianSum`: smoothness of the actions on trivial
@@ -132,6 +134,25 @@ theorem IsContMDiff.contMDiff_apply_section [IsScalarTower ℝ 𝕜 F] [FiniteDi
   contMDiff_totalSpaceMk_apply_of_forall_contMDiffOn
     (A := fun q : G × M ↦ (Φ q.1 q.2).toContinuousLinearMap) (isContMDiff_iff.1 h)
     contMDiff_snd (hs.comp hsmul)
+
+/-- **A smooth action is smooth on the total space.** If the isometric action `Φ` is `C^n`, then so
+is the map `(g, v) ↦ g⁻¹ • v` on `G × TotalSpace F E`, which sends a vector `v` over `x` to
+`(Φ g x)⁻¹ v` over `g⁻¹ • x`. -/
+theorem IsContMDiff.contMDiff_mk_linearIsometryEquiv_symm [IsScalarTower ℝ 𝕜 F]
+    [FiniteDimensional 𝕜 F] [LieGroup IG n G] [ContMDiffSMul IG I n G M]
+    (h : Φ.IsContMDiff IG I n) :
+    ContMDiff (IG.prod (I.prod 𝓘(ℝ, F))) (I.prod 𝓘(ℝ, F)) n
+      fun q : G × TotalSpace F E ↦ TotalSpace.mk' F (q.1⁻¹ • q.2.proj)
+        ((Φ.linearIsometryEquiv q.1 q.2.proj).symm q.2.snd) := by
+  have hproj : ContMDiff (IG.prod (I.prod 𝓘(ℝ, F))) (IG.prod I) n
+      fun q : G × TotalSpace F E ↦ (q.1, q.2.proj) :=
+    contMDiff_fst.prodMk ((contMDiff_proj E).comp contMDiff_snd)
+  exact contMDiff_totalSpaceMk_apply_of_forall_contMDiffOn
+    (A := fun q : G × TotalSpace F E ↦
+      (Φ.linearIsometryEquiv q.1 q.2.proj).symm.toLinearIsometry.toContinuousLinearMap)
+    (fun t _ t' _ w ↦ (h.contMDiffOn_linearIsometryEquiv_symm t t' w).comp hproj.contMDiffOn
+      fun _ hq ↦ hq.symm)
+    ((contMDiff_inv_smul (G := G) (M := M) IG I n).comp hproj) contMDiff_snd
 
 /-- A `C^n` isometric action moves continuous sections continuously: for a continuous section `s`,
 the moved section `(g, x) ↦ Φ g x (s (g⁻¹ • x))` is jointly continuous. -/

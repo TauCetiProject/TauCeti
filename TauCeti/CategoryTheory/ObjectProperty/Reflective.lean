@@ -196,6 +196,18 @@ theorem rightAdjointObjIsDefined_ι_iff :
   exact ⟨fun ⟨Y, f, h⟩ ↦ ⟨Y.obj, f, Y.property, (hcolocal Y f).1 h⟩,
     fun ⟨Y, f, hY, h⟩ ↦ ⟨⟨Y, hY⟩, f, (hcolocal ⟨Y, hY⟩ f).2 h⟩⟩
 
+/-- A nonempty full subcategory consisting entirely of terminal objects is reflective.
+In particular this applies to a trivial right orthogonal, regardless of whether the
+original subcategory admits decomposition triangles. -/
+theorem isRightAdjoint_ι_of_isTerminal [P.Nonempty]
+    (h : ∀ Y, P Y → IsTerminal Y) : P.ι.IsRightAdjoint := by
+  rw [Functor.isRightAdjoint_iff_leftAdjointObjIsDefined_eq_top, eq_top_iff]
+  obtain ⟨Z, hZ⟩ := P.exists_prop_of_nonempty
+  intro X _
+  refine (P.leftAdjointObjIsDefined_ι_iff).2 ⟨Z, (h Z hZ).from X, hZ, fun Y hY ↦ ?_⟩
+  let : ∀ W : C, Unique (W ⟶ Y) := isTerminalEquivUnique _ Y (h Y hY)
+  exact Unique.bijective
+
 end Partial
 
 section Inf

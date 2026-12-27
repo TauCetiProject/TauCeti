@@ -8,6 +8,8 @@ module
 public import TauCeti.RingTheory.Ideal.TensorProduct
 public import TauCeti.LinearAlgebra.TensorProduct.Quotient
 public import Mathlib.LinearAlgebra.TensorProduct.Pi
+import TauCeti.RingTheory.Flat.Ideal
+import TauCeti.RingTheory.Ideal.Extended
 
 /-!
 # Annihilators under flat scalar extension
@@ -24,6 +26,8 @@ flat scalar extension preserves the annihilator of a finite cokernel, and of a f
 The cyclic statement also gives a pointwise descent criterion: an element which vanishes over flat
 algebras whose spectra jointly cover the maximal ideals of `R` is zero
 (`TauCeti.eq_zero_of_forall_exists_flat_one_tmul_eq_zero`).
+For a finitely generated ideal `I` of `R` and a flat, possibly noncommutative algebra `S`, the
+annihilator of `I S` is the extension of that of `I` (`Ideal.FG.annihilator_map_of_flat`).
 
 These formulas identify the scheme theoretic support of a finite module after flat
 base change. The main result is Stacks Project, Lemma 10.40.4,
@@ -116,6 +120,24 @@ theorem eq_zero_of_forall_exists_flat_one_tmul_eq_zero {m : M}
   exact hr (hle ((Ideal.mem_torsionOf_iff m r).2 hrm))
 
 end TauCeti
+
+/-- **Flat extension of scalars preserves annihilators of finitely generated ideals.** Let `S` be a
+flat, possibly noncommutative `R`-algebra and `I` a finitely generated ideal of `R`. Then the
+annihilator of the extended ideal `I S` is the extension of the annihilator of `I`. -/
+theorem Ideal.FG.annihilator_map_of_flat {R S : Type*} [CommRing R] [Ring S] [Algebra R S]
+    [Module.Flat R S] {I : Ideal R} (hI : I.FG) :
+    (I.map (algebraMap R S)).annihilator = I.annihilator.map (algebraMap R S) := by
+  -- Both sides turn a finite sum of ideals into an intersection, so `I` may be taken principal.
+  obtain ⟨n, g, rfl⟩ := Submodule.fg_iff_exists_fin_generating_family.mp hI
+  rw [Submodule.span_range_eq_iSup, Ideal.map_iSup, Submodule.annihilator_iSup,
+    Submodule.annihilator_iSup, Module.Flat.map_algebraMap_iInf]
+  refine iInf_congr fun i ↦ Ideal.ext fun x ↦ ?_
+  rw [Ideal.mem_map_algebraMap_iff, ← Module.Flat.torsionBy_eq_annihilator_smul_top,
+    Submodule.mem_torsionBy_iff, Algebra.smul_def, Algebra.commutes, Ideal.submodule_span_eq,
+    Ideal.map_span, Set.image_singleton, Submodule.mem_annihilator]
+  refine ⟨fun h ↦ h _ (Ideal.mem_span_singleton_self _), fun h y hy ↦ ?_⟩
+  obtain ⟨a, rfl⟩ := Ideal.mem_span_singleton'.mp hy
+  rw [smul_eq_mul, ← Algebra.commutes, ← mul_assoc, h, zero_mul]
 
 namespace LinearMap
 
