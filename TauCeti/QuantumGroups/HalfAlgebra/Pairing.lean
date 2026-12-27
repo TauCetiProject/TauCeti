@@ -66,8 +66,8 @@ ring, it also proves that the common kernel of the `Lᵢ` modulo `J` consists of
 The form is defined through the algebra map `θᵢ ↦ Lᵢ` from `T` to the opposite of the
 endomorphism algebra of `T`, followed by the constant term, so linearity in both arguments and the
 recursion `B(θᵢ y, z) = B(y, Lᵢ z)` hold by construction. The effect of transposing `χ`, and so
-symmetry, is then proved from the adjunction `B(L'ᵢ x, y) = B(x, θᵢ y)`, where `L'ᵢ` is the left
-skew derivative for the transpose of `χ`, by induction on words.
+symmetry, then follows from the adjunction `B(L'ᵢ x, y) = B(x, θᵢ y)`, where `L'ᵢ` is the left skew
+derivative for the transpose of `χ`, and the uniqueness of the form.
 
 ## References
 
@@ -213,12 +213,10 @@ theorem freePairing_mul_ι_left {i : I} (hχ : ∀ j, χ i j = χ j i) (y z : Fr
 /-- **Transposing the braiding exchanges the arguments of the form**: if `χ' i j = χ j i` for all
 `i` and `j`, then `B'(x, z) = B(z, x)` for the forms `B'` and `B` of `χ'` and `χ`. -/
 theorem freePairing_swap {χ' : I → I → R} (h : ∀ i j, χ' i j = χ j i) (x z : FreeAlgebra R I) :
-    freePairing χ' x z = freePairing χ z x := by
-  induction x using FreeAlgebra.induction_ι_mul generalizing z with
-  | one => simp
-  | smul r a ha => simp [ha]
-  | add a b ha hb => simp [ha, hb]
-  | ι_mul i a ha => rw [freePairing_ι_mul_left, ha, freePairing_freeRemove_left_of_swap χ (h i)]
+    freePairing χ' x z = freePairing χ z x :=
+  (LinearMap.congr_fun₂ ((eq_freePairing_iff χ' (B := (freePairing χ).flip)).2
+    ⟨freePairing_one_right χ, fun i y z ↦
+      (freePairing_freeRemove_left_of_swap χ (h i) z y).symm⟩) x z).symm
 
 /-- **The form is symmetric** when `χ` is. -/
 theorem isSymm_freePairing (hχ : ∀ i j, χ i j = χ j i) : (freePairing χ).IsSymm :=
