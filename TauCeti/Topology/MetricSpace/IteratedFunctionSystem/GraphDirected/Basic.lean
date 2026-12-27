@@ -75,6 +75,18 @@ variable {V ι X : Type*} [MetricSpace X]
 /-- A graph-directed system is used as the family of the maps of its iterated function system. -/
 instance : CoeFun (GraphIFS V ι X) fun _ => ι → X → X := ⟨fun G ↦ ⇑G.toIFS⟩
 
+/-- Two graph-directed systems with the same maps, the same ratios, and the same source and target
+of each edge are equal. -/
+@[ext]
+theorem ext {G G' : GraphIFS V ι X} (h : ∀ e, G e = G' e) (hr : ∀ e, G.ratio e = G'.ratio e)
+    (hs : ∀ e, G.src e = G'.src e) (ht : ∀ e, G.tgt e = G'.tgt e) : G = G' := by
+  cases G
+  cases G'
+  congr
+  · exact IFS.ext h hr
+  · exact funext hs
+  · exact funext ht
+
 /-- An attractor of `G` is a family of nonempty compact sets `K v`, one for each vertex, with
 `K v = ⋃ {G e '' K (tgt e) | src e = v}` for every vertex `v`. -/
 def IsAttractor (G : GraphIFS V ι X) (K : V → Set X) : Prop :=
