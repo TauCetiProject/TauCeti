@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Capping.Bubble.Tree
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Capping.LimitOrbit
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Plumbing.Compactness.Levels
+import TauCeti.Geometry.Manifold.ExtChartAt.ClosedBall
 import TauCeti.Geometry.Symplectic.Floer.Chart
 import TauCeti.Geometry.Symplectic.Floer.Compactness.RemovableSingularity.Discrete
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.OffFinset
@@ -536,19 +537,55 @@ private theorem
   exact ⟨N, σ, hσ, htop, hb, hheavy, hlight, γ, Zq, w, μ, hγN, hγ, hw,
     tendstoUniformly_and_tendsto_positiveEndChart_capping he.continuous hpt (hend q hq) hbase⟩
 
-omit [FiniteDimensional ℝ E] [I.Boundaryless] [IsManifold I (⊤ : ℕ∞) M] [CompactSpace M] in
-/-- Local uniform convergence of the derivatives of maps read in the chart of `M` at `α`, on the
-part of a set `S` where the limit `v` lies in the domain of the chart, passes to every limit `w`
-with the germ of `v` at the points of `S`. -/
-private theorem tendstoLocallyUniformlyOn_fderiv_extChartAt_comp_congr {ι : Type*} {l : Filter ι}
-    {u : ι → ℝ × ℝ → M} {v w : ℝ × ℝ → M} {S : Set (ℝ × ℝ)} (hwv : ∀ y ∈ S, w =ᶠ[𝓝 y] v) {α : M}
-    (h : TendstoLocallyUniformlyOn (fun n ↦ fderiv ℝ (extChartAt I α ∘ u n))
-      (fderiv ℝ (extChartAt I α ∘ v)) l (S ∩ v ⁻¹' (extChartAt I α).source)) :
-    TendstoLocallyUniformlyOn (fun n ↦ fderiv ℝ (extChartAt I α ∘ u n))
-      (fderiv ℝ (extChartAt I α ∘ w)) l (S ∩ w ⁻¹' (extChartAt I α).source) :=
-  (h.mono fun y (hy : y ∈ S ∩ w ⁻¹' _) ↦
-    ⟨hy.1, by simpa only [mem_preimage, (hwv y hy.1).eq_of_nhds] using hy.2⟩).congr_right
-    fun y hy ↦ ((hwv y hy.1).fun_comp (extChartAt I α)).fderiv_eq.symm
+omit [NormedSpace ℝ F] [FiniteDimensional ℝ F] in
+/-- **The limit of the capping family extends over its bubbling points.** Let `v` be a `C¹` solution
+of the Floer equation of the member `K_{L₀}`, `L₀ > 4`, of the capping family and of tamed
+structures `J`, `C³` in the charts of `M` over `S₀ = ℂ ∖ {0}`, off a finite set `Z ⊆ S₀`, of
+integrable energy density, and the limit there of maps `u n`, with masses `m z` at the points of
+`Z`, the limits of energies `g z ε` near `z`. Then the `u n` converge off `Z` to a `C³` solution
+`v'` on all of `S₀` with the germs of `v` off `Z`, of integrable energy density, with the same
+masses and the same energy bound. -/
+private theorem exists_contMDiffOn_limit_capping (hω : ω.IsNondegenerate)
+    (hHb : ∀ r, Periodic (Hb r) 1)
+    (hHbs : ∀ r, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 4 (uncurry (Hb r))) {L₀ : ℝ} (hL₀ : 4 < L₀)
+    {S : Set (ℝ × ℝ)} (hS : S = {z | equivRealProdCLM.symm z ≠ 0}) {Ks Kt : ℝ × ℝ → M → ℝ}
+    (hKs : Ks = fun z x ↦ plumbedPerturbation (Pi.single inf (Hb one)) Hb one L₀
+      (equivRealProdCLM.symm z) x 1)
+    (hKt : Kt = fun z x ↦ plumbedPerturbation (Pi.single inf (Hb one)) Hb one L₀
+      (equivRealProdCLM.symm z) x Complex.I)
+    {J : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
+    (hJ : ∀ α, ContDiffOn ℝ 3 (almostComplexInChartAt I α J) (S ×ˢ (extChartAt I α).target))
+    (hJt : ∀ z ∈ S, ∀ x, (hω.symplecticFormAt x).Tames (J z x))
+    (he : Continuous e) (he_inj : Injective e)
+    {Z : Finset (ℝ × ℝ)} {v : ℝ × ℝ → M} {u : ℕ → ℝ × ℝ → M} {g : ℝ × ℝ → ℝ → ℕ → ℝ}
+    {m : ℝ × ℝ → ℝ} {E₀ : ℝ}
+    (hZ : ↑Z ⊆ S) (hv : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 v (S \ ↑Z))
+    (hvfl : ∀ y ∈ S \ ↑Z, IsComplexLinearMap (AlmostComplexStructure.product ℝ)
+      (J y (v y)) (ω.perturbedMFDeriv Ks Kt v y).toLinearMap)
+    (hint : IntegrableOn (ω.floerEnergyDensity Ks Kt v) (S \ ↑Z))
+    (hconv : TendstoLocallyUniformlyOn (fun n ↦ e ∘ u n) (e ∘ v) atTop (S \ ↑Z))
+    (hpt : ∀ z ∈ S \ ↑Z, Tendsto (fun n ↦ u n z) atTop (𝓝 (v z)))
+    (hm : ∀ z ∈ Z, ∀ᶠ ε in 𝓝[>] 0, Tendsto (g z ε) atTop
+      (𝓝 (m z + ∫ y in ball z ε \ {z}, ω.floerEnergyDensity Ks Kt v y)))
+    (hmE : (∫ y in S \ ↑Z, ω.floerEnergyDensity Ks Kt v y) + ∑ z ∈ Z, m z ≤ E₀) :
+    ∃ v' : ℝ × ℝ → M, (∀ y ∈ S \ ↑Z, v' =ᶠ[𝓝 y] v) ∧
+      ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 3 v' S ∧
+      TendstoLocallyUniformlyOn (fun n ↦ e ∘ u n) (e ∘ v') atTop (S \ ↑Z) ∧
+      (∀ z ∈ S \ ↑Z, Tendsto (fun n ↦ u n z) atTop (𝓝 (v' z))) ∧
+      (∀ y ∈ S, IsComplexLinearMap (AlmostComplexStructure.product ℝ)
+        (J y (v' y)) (ω.perturbedMFDeriv Ks Kt v' y).toLinearMap) ∧
+      IntegrableOn (ω.floerEnergyDensity Ks Kt v') S ∧
+      (∀ z ∈ Z, ∀ᶠ ε in 𝓝[>] 0, Tendsto (g z ε) atTop
+        (𝓝 (m z + ∫ y in ball z ε, ω.floerEnergyDensity Ks Kt v' y))) ∧
+      (∫ y in S, ω.floerEnergyDensity Ks Kt v' y) + ∑ z ∈ Z, m z ≤ E₀ := by
+  subst hS hKs hKt
+  have := T2Space.of_injective_continuous he_inj he
+  have hX (w : ℂ) (α : M) := contDiffOn_hamiltonianVectorFieldInChartAt_of_uncurry (p := L₀)
+    (contDiffOn_hamiltonianVectorFieldInChartAt_capping (n := 3) hω hHb hHbs w α) (S :=
+      {z | equivRealProdCLM.symm z ≠ 0} ×ˢ (extChartAt I α).target) fun q h ↦ ⟨⟨hL₀, h.1⟩, h.2⟩
+  exact hω.exists_contMDiffOn_limit_of_finite_energy_of_finite (ℓ := 3) le_rfl
+    (isOpen_ne_fun equivRealProdCLM.symm.continuous continuous_const) hJ (hX 1) (hX Complex.I) hJt
+    hZ hv hvfl hint hconv hpt hm hmE
 
 /-- **Solutions of the capping family converge to a broken configuration.** Let `ω` be a
 nondegenerate two-form on a closed smooth manifold `M`, and let `K_L` be the datum obtained by
@@ -731,15 +768,10 @@ theorem exists_pos_forall_exists_strictMono_levels_and_tendsto_positiveEndChart_
       (fun k ↦ hu _) (fun k ↦ hfl _) (fun k t ↦ (hx₀ _ t).1) (fun k t ↦ (hx₀ _ t).2)
       (fun k ↦ hAr _) fun k ↦ hA _
   -- The limit extends across the bubbling points to a solution `v'` on all of `S₀`.
-  have := T2Space.of_injective_continuous he_inj he.continuous
-  have hX (w : ℂ) (α : M) := contDiffOn_hamiltonianVectorFieldInChartAt_of_uncurry (p := L₀)
-    (contDiffOn_hamiltonianVectorFieldInChartAt_capping (n := 3) hω hHb hHbs w α) (S :=
-      {z | equivRealProdCLM.symm z ≠ 0} ×ˢ (extChartAt I α).target) fun q h ↦ ⟨⟨hC₄ hL₀, h.1⟩, h.2⟩
   obtain ⟨v', hv'v, hv', hconv', hpt', hv'fl, hint_v', hm', hmE'⟩ :=
-    hω.exists_contMDiffOn_limit_of_finite_energy_of_finite (ℓ := 3) le_rfl
-      (isOpen_ne_fun equivRealProdCLM.symm.continuous continuous_const) (fun α ↦
-        contDiffOn_almostComplexInChartAt_of_uncurry (hJ α) fun q hq ↦ ⟨hCW ⟨hL₀, hq.1⟩, hq.2⟩)
-      (hX 1) (hX Complex.I) (hJt L₀ hL₀) hZ hv hvfl hint_v hconv hpt hm hmE
+    exists_contMDiffOn_limit_capping hω hHb hHbs (hC₄ hL₀) rfl rfl rfl (fun α ↦
+      contDiffOn_almostComplexInChartAt_of_uncurry (hJ α) fun q hq ↦ ⟨hCW ⟨hL₀, hq.1⟩, hq.2⟩)
+      (hJt L₀ hL₀) he.continuous he_inj hZ hv hvfl hint_v hconv hpt hm hmE
   -- Each chain starts at the end orbit of `v`, which is that of `v'` since the end leaves `Z`.
   refine ⟨φ ∘ ψ, hφ.comp hψ, L₀, hL₀, hLψ, Z, v', m, hZ, hconc, hv', hconv', hpt',
     fun α ↦ tendstoLocallyUniformlyOn_fderiv_extChartAt_comp_congr hv'v (hdconv α), hv'fl,
@@ -945,15 +977,10 @@ theorem exists_pos_forall_exists_strictMono_levels_and_isBubbleTree_capping
       (fun k ↦ hu _) (fun k ↦ hfl _) (fun k t ↦ (hx₀ _ t).1) (fun k t ↦ (hx₀ _ t).2)
       (fun k ↦ hAr _) fun k ↦ hA _
   -- The limit extends across the bubbling points to a solution `v'` on all of `S₀`.
-  have := T2Space.of_injective_continuous he_inj he.continuous
-  have hX (w : ℂ) (α : M) := contDiffOn_hamiltonianVectorFieldInChartAt_of_uncurry (p := L₀)
-    (contDiffOn_hamiltonianVectorFieldInChartAt_capping (n := 3) hω hHb hHbs w α) (S :=
-      {z | equivRealProdCLM.symm z ≠ 0} ×ˢ (extChartAt I α).target) fun q h ↦ ⟨⟨hC₄ hL₀, h.1⟩, h.2⟩
   obtain ⟨v', hv'v, hv', hconv', hpt', hv'fl, hint_v', hm', hmE'⟩ :=
-    hω.exists_contMDiffOn_limit_of_finite_energy_of_finite (ℓ := 3) le_rfl
-      (isOpen_ne_fun equivRealProdCLM.symm.continuous continuous_const) (fun α ↦
-        contDiffOn_almostComplexInChartAt_of_uncurry (hJ α) fun q hq ↦ ⟨hCW ⟨hL₀, hq.1⟩, hq.2⟩)
-      (hX 1) (hX Complex.I) (hJtC L₀ hL₀) hZ hv hvfl hint_v hconv hpt hm hmE
+    exists_contMDiffOn_limit_capping hω hHb hHbs (hC₄ hL₀) rfl rfl rfl (fun α ↦
+      contDiffOn_almostComplexInChartAt_of_uncurry (hJ α) fun q hq ↦ ⟨hCW ⟨hL₀, hq.1⟩, hq.2⟩)
+      (hJtC L₀ hL₀) he.continuous he_inj hZ hv hvfl hint_v hconv hpt hm hmE
   -- The limit `v'` converges along each whole end `q ≠ 1` to an orbit of `Hb q`, as the slice
   -- `L = L₀` of the structures is `C³` in charts and uniformly tame over compact parts of `S`.
   have hJL₀ (α : M) : ContDiffOn ℝ 3 (almostComplexInChartAt I α (J L₀))

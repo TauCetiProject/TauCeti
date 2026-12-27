@@ -775,6 +775,53 @@ private theorem exists_forall_levels_and_isBubbleTree_of_tendsto_exchange
         (hH inf) (hHs inf) (hnd inf) hJc₀ (hJe' c₀ hc₀) (hJq inf).1 he he_inj hde hv hvfl hint_v
         hcψ hconv fun g hg y hy hgy ↦ hbase strictMono_id hg hy hgy⟩
 
+omit [NormedSpace ℝ F] [FiniteDimensional ℝ F] in
+/-- **The limit of the input-exchange family extends over its bubbling points.** Let `v` be a `C¹`
+solution of the Floer equation of the member `K_{c₀}` of the input-exchange family and of tamed
+structures `J`, `C³` in the charts of `M` over `S = ℂ ∖ {0, 1}`, off a finite set `Z ⊆ S`, of
+integrable energy density, and the limit there of maps `u n`, with masses `m z` at the points of
+`Z`, the limits of energies `g z ε` near `z`. Then the `u n` converge off `Z` to a `C³` solution
+`v'` on all of `S`, of integrable energy density, with the same masses and the same energy bound. -/
+private theorem exists_contMDiffOn_limit_exchange (hω : ω.IsNondegenerate)
+    (hH : ∀ q, Periodic (H q) 1)
+    (hHs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 4 (uncurry (H q))) {c₀ : ℝ}
+    {S : Set (ℝ × ℝ)} (hS : S = thricePuncturedSphereReal) {Ks Kt : ℝ × ℝ → M → ℝ}
+    (hKs : Ks = fun z x ↦ exchangePerturbation H c₀ (equivRealProdCLM.symm z) x 1)
+    (hKt : Kt = fun z x ↦ exchangePerturbation H c₀ (equivRealProdCLM.symm z) x Complex.I)
+    {J : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
+    (hJ : ∀ α, ContDiffOn ℝ 3 (almostComplexInChartAt I α J) (S ×ˢ (extChartAt I α).target))
+    (hJt : ∀ z ∈ S, ∀ x, (hω.symplecticFormAt x).Tames (J z x))
+    (he : Continuous e) (he_inj : Injective e)
+    {Z : Finset (ℝ × ℝ)} {v : ℝ × ℝ → M} {u : ℕ → ℝ × ℝ → M} {g : ℝ × ℝ → ℝ → ℕ → ℝ}
+    {m : ℝ × ℝ → ℝ} {E₀ : ℝ}
+    (hZ : ↑Z ⊆ S) (hv : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 v (S \ ↑Z))
+    (hvfl : ∀ y ∈ S \ ↑Z, IsComplexLinearMap (AlmostComplexStructure.product ℝ)
+      (J y (v y)) (ω.perturbedMFDeriv Ks Kt v y).toLinearMap)
+    (hint : IntegrableOn (ω.floerEnergyDensity Ks Kt v) (S \ ↑Z))
+    (hconv : TendstoLocallyUniformlyOn (fun n ↦ e ∘ u n) (e ∘ v) atTop (S \ ↑Z))
+    (hpt : ∀ z ∈ S \ ↑Z, Tendsto (fun n ↦ u n z) atTop (𝓝 (v z)))
+    (hm : ∀ z ∈ Z, ∀ᶠ ε in 𝓝[>] 0, Tendsto (g z ε) atTop
+      (𝓝 (m z + ∫ y in ball z ε \ {z}, ω.floerEnergyDensity Ks Kt v y)))
+    (hmE : (∫ y in S \ ↑Z, ω.floerEnergyDensity Ks Kt v y) + ∑ z ∈ Z, m z ≤ E₀) :
+    ∃ v' : ℝ × ℝ → M,
+      ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 3 v' S ∧
+      TendstoLocallyUniformlyOn (fun n ↦ e ∘ u n) (e ∘ v') atTop (S \ ↑Z) ∧
+      (∀ z ∈ S \ ↑Z, Tendsto (fun n ↦ u n z) atTop (𝓝 (v' z))) ∧
+      (∀ y ∈ S, IsComplexLinearMap (AlmostComplexStructure.product ℝ)
+        (J y (v' y)) (ω.perturbedMFDeriv Ks Kt v' y).toLinearMap) ∧
+      IntegrableOn (ω.floerEnergyDensity Ks Kt v') S ∧
+      (∀ z ∈ Z, ∀ᶠ ε in 𝓝[>] 0, Tendsto (g z ε) atTop
+        (𝓝 (m z + ∫ y in ball z ε, ω.floerEnergyDensity Ks Kt v' y))) ∧
+      (∫ y in S, ω.floerEnergyDensity Ks Kt v' y) + ∑ z ∈ Z, m z ≤ E₀ := by
+  subst hS hKs hKt
+  have := T2Space.of_injective_continuous he_inj he
+  have hX (w : ℂ) (α : M) := contDiffOn_hamiltonianVectorFieldInChartAt_of_uncurry (p := c₀)
+    (hω.contDiffOn_hamiltonianVectorFieldInChartAt_exchangePerturbation (n := 3) hH hHs w α)
+    (S := thricePuncturedSphereReal ×ˢ (extChartAt I α).target) fun q h ↦ ⟨⟨trivial, h.1⟩, h.2⟩
+  obtain ⟨v', -, h⟩ := hω.exists_contMDiffOn_limit_of_finite_energy_of_finite (ℓ := 3) le_rfl
+    isOpen_thricePuncturedSphereReal hJ (hX 1) (hX Complex.I) hJt hZ hv hvfl hint hconv hpt hm hmE
+  exact ⟨v', h⟩
+
 /-- **Solutions of the input-exchange family converge to a broken configuration.** Let `ω` be a
 nondegenerate two-form on a closed smooth manifold `M`, let the Hamiltonians `H_q` be `C⁴`, of
 period one and bounded by `B_q`, with every one-periodic orbit of every `H_q` and of the reversed
@@ -968,15 +1015,10 @@ theorem exists_pos_forall_exists_strictMono_levels_and_tendsto_endChart_exchange
       (fun k ↦ hu _) (fun k ↦ hfl _) (fun k ↦ (hen _).1) (fun k ↦ (hen _).2.1) (fun k ↦ harea _)
       fun k ↦ htop _
   -- The limit extends across the bubbling points to a solution `v'` on all of `S`.
-  have := T2Space.of_injective_continuous he_inj he.continuous
-  have hX (w : ℂ) (α : M) := contDiffOn_hamiltonianVectorFieldInChartAt_of_uncurry (p := c₀)
-    (hω.contDiffOn_hamiltonianVectorFieldInChartAt_exchangePerturbation (n := 3) hH hHs w α)
-    (S := thricePuncturedSphereReal ×ˢ (extChartAt I α).target) fun q h ↦ ⟨⟨trivial, h.1⟩, h.2⟩
-  obtain ⟨v', -, hv', hconv', hpt', hv'fl, hint_v', -, -⟩ :=
-    hω.exists_contMDiffOn_limit_of_finite_energy_of_finite (ℓ := 3) le_rfl
-      isOpen_thricePuncturedSphereReal (fun α ↦ contDiffOn_almostComplexInChartAt_of_uncurry (hJ α)
-        fun q hq ↦ ⟨hCW ⟨hc₀, hq.1⟩, hq.2⟩) (hX 1) (hX Complex.I) (hJt c₀ hc₀) hZ hv hvfl hint_v
-      hconv hpt hm hmE
+  obtain ⟨v', hv', hconv', hpt', hv'fl, hint_v', -, -⟩ :=
+    exists_contMDiffOn_limit_exchange hω hH hHs rfl rfl rfl (fun α ↦
+      contDiffOn_almostComplexInChartAt_of_uncurry (hJ α) fun q hq ↦ ⟨hCW ⟨hc₀, hq.1⟩, hq.2⟩)
+      (hJt c₀ hc₀) he.continuous he_inj hZ hv hvfl hint_v hconv hpt hm hmE
   -- Each chain starts at the end orbit of `v'`.
   exact ⟨φ ∘ ψ, hφ.comp hψ, c₀, hc₀, hcψ, Z, v', hZ,
     card_mul_le_of_setIntegral_floerEnergyDensity_add_sum_le hω
@@ -1205,15 +1247,10 @@ theorem exists_pos_forall_exists_strictMono_levels_and_isBubbleTree_exchange
     (hJc _ (isCompact_singleton.prod hD) ((prod_mono (singleton_subset_iff.2 hc₀) hDS).trans hCW)
       fun q hq ↦ hDS hq.2).imp fun _ h ↦ And.intro h.1 fun z hz ↦ h.2 (c₀, z) ⟨rfl, hz⟩
   -- The limit extends across the bubbling points to a solution `v'` on all of `S`.
-  have := T2Space.of_injective_continuous he_inj he.continuous
-  have hX (w : ℂ) (α : M) := contDiffOn_hamiltonianVectorFieldInChartAt_of_uncurry (p := c₀)
-    (hω.contDiffOn_hamiltonianVectorFieldInChartAt_exchangePerturbation (n := 3) hH hHs w α)
-    (S := thricePuncturedSphereReal ×ˢ (extChartAt I α).target) fun q h ↦ ⟨⟨trivial, h.1⟩, h.2⟩
-  obtain ⟨v', -, hv', hconv', hpt', hv'fl, hint_v', hm', hmE'⟩ :=
-    hω.exists_contMDiffOn_limit_of_finite_energy_of_finite (ℓ := 3) le_rfl
-      isOpen_thricePuncturedSphereReal (fun α ↦ contDiffOn_almostComplexInChartAt_of_uncurry (hJ α)
-        fun q hq ↦ ⟨hCW ⟨hc₀, hq.1⟩, hq.2⟩) (hX 1) (hX Complex.I) (hJtC c₀ hc₀) hZ hv hvfl hint_v
-      hconv hpt hm hmE
+  obtain ⟨v', hv', hconv', hpt', hv'fl, hint_v', hm', hmE'⟩ :=
+    exists_contMDiffOn_limit_exchange hω hH hHs rfl rfl rfl (fun α ↦
+      contDiffOn_almostComplexInChartAt_of_uncurry (hJ α) fun q hq ↦ ⟨hCW ⟨hc₀, hq.1⟩, hq.2⟩)
+      (hJtC c₀ hc₀) he.continuous he_inj hZ hv hvfl hint_v hconv hpt hm hmE
   -- Each chain starts at the end orbit of `v'`.
   exact ⟨φ ∘ ψ, hφ.comp hψ, c₀, hc₀, hcψ, Z, v', m, hZ, hcard, hv', hconv', hpt', hv'fl, hint_v',
     hδm, hm', hmE', htree, hends hψ hc₀ hcψ hJc₀ ((hv'.mono sdiff_subset).of_le (by norm_num))

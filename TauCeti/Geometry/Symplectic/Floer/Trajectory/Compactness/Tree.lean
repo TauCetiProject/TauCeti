@@ -643,8 +643,9 @@ theorem exists_pos_forall_exists_isBubbleTree_subseq_off_finset_comp_add_cylindr
 
 /-- **A chain of levels read at heights along a half-cylinder, with a bubble tree at every bubbling
 point of every level.** Let `ω`, `H`, `J` and `e` be as in
-`exists_pos_forall_exists_isBubbleTree_subseq_off_finset_comp_add_cylindrical`. There is a threshold
-`δ > 0` with the following property. Let `uₖ` be smooth maps of period one in `t` solving the Floer
+`exists_pos_forall_exists_isBubbleTree_subseq_off_finset_comp_add_cylindrical`, except that `H` is
+`C⁴` and the structures `J_t` are `C³` in the charts of `M`. There is a threshold `δ > 0` with the
+following property. Let `uₖ` be smooth maps of period one in `t` solving the Floer
 equation of `H_t dt` and `J_t` on the half-cylinder `s ≥ a`, with energy at most `E₀` there, and let
 levels `v i`, running from orbits `γ i` to `γ (i + 1)`, be the limits of the cylinders read at
 heights `σ i k → ∞`, off the translates of finite sets `Z i`, as the levels breaking off the
