@@ -48,8 +48,10 @@ scalars `P`, `Q`, `R` are the coefficients evaluated at `t` and `P ≠ 0`, this 
   `TauCeti.wronskian_mul_eq_add_of_iteratedDeriv_eq_mul`: for three solutions,
   `𝒲{g, h} f = 𝒲{f, h} g + 𝒲{g, f} h` with the Wronskians `𝒲{u, w} = u w' - u' w` taken at any one
   point, for derivatives given by functions and for `C²` solutions.
-* `TauCeti.exists_eqOn_of_wronskian_ne_zero`: two solutions with nonzero Wronskian span all
-  solutions.
+* `TauCeti.exists_eqOn_of_wronskian_ne_zero`,
+  `TauCeti.exists_eqOn_of_deriv_deriv_eq_mul_of_wronskian_ne_zero`: two solutions with nonzero
+  Wronskian span all solutions, for derivatives given by functions and for a solution of the
+  equation written with `deriv`.
 * `TauCeti.wronskian_eq_one_of_hasDerivAt`: the Wronskian of the fundamental pair is one.
 * `HasDerivAt.mul_wronskian`: Lagrange's identity `(p (f g' - f' g))' = f (p g')' - (p f')' g` at a
   point, for arbitrary twice differentiable `f` and `g`.
@@ -195,6 +197,22 @@ theorem exists_eqOn_of_wronskian_ne_zero {F : Type*} [NormedField F] [NormedAlge
   dsimp only
   rw [div_mul_eq_mul_div, div_mul_eq_mul_div, ← add_div, eq_div_iff hW, mul_comm]
   exact wronskian_mul_eq_add_of_hasDerivAt hs hs' hf hf' hg hg' hh hh' hx ha
+
+/-- **Two solutions of `w'' = q w` with nonzero Wronskian span all solutions**, for a solution `f`
+of the equation written with `deriv`. Only differentiability of `f` and `deriv f` on the set is
+assumed, and no regularity of `q`. -/
+theorem exists_eqOn_of_deriv_deriv_eq_mul_of_wronskian_ne_zero {F : Type*} [NormedField F]
+    [NormedAlgebra 𝕜 F] {q f g g' h h' : 𝕜 → F} (hs : IsOpen s) (hs' : IsPreconnected s)
+    (hf : DifferentiableOn 𝕜 f s) (hf' : DifferentiableOn 𝕜 (deriv f) s)
+    (hfq : ∀ t ∈ s, deriv (deriv f) t = q t * f t)
+    (hg : ∀ t ∈ s, HasDerivAt g (g' t) t) (hg' : ∀ t ∈ s, HasDerivAt g' (q t * g t) t)
+    (hh : ∀ t ∈ s, HasDerivAt h (h' t) t) (hh' : ∀ t ∈ s, HasDerivAt h' (q t * h t) t)
+    {a : 𝕜} (ha : a ∈ s) (hW : g a * h' a - g' a * h a ≠ 0) :
+    ∃ A B : F, EqOn f (fun x ↦ A * g x + B * h x) s :=
+  exists_eqOn_of_wronskian_ne_zero hs hs'
+    (fun _ ht ↦ (hf.differentiableAt (hs.mem_nhds ht)).hasDerivAt)
+    (fun t ht ↦ hfq t ht ▸ (hf'.differentiableAt (hs.mem_nhds ht)).hasDerivAt)
+    hg hg' hh hh' ha hW
 
 /-- **The Wronskian of `C²` solutions is constant.** For two solutions `u`, `w` of `w'' = q w`,
 `C²` on a preconnected open set `s`, the Wronskian `u w' - u' w` takes the same value at any two

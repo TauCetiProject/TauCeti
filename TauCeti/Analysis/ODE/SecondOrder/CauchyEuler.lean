@@ -54,24 +54,6 @@ variable {g : ℝ → ℂ} {ν : ℂ} {a lam : ℝ}
 
 /-! ### The general solution -/
 
-/-- Two solutions on `(0, ∞)` whose Wronskian at `1` is nonzero span the solutions `g` of an
-equation written with `deriv`. -/
-private theorem exists_eqOn_of_hasDerivAt {q φ φ' ψ ψ' : ℝ → ℂ}
-    (hg : DifferentiableOn ℝ g (Ioi 0)) (hg' : DifferentiableOn ℝ (deriv g) (Ioi 0))
-    (hode : ∀ y : ℝ, 0 < y → deriv (deriv g) y = q y * g y)
-    (hφ : ∀ y ∈ Ioi (0 : ℝ), HasDerivAt φ (φ' y) y)
-    (hφ' : ∀ y ∈ Ioi (0 : ℝ), HasDerivAt φ' (q y * φ y) y)
-    (hψ : ∀ y ∈ Ioi (0 : ℝ), HasDerivAt ψ (ψ' y) y)
-    (hψ' : ∀ y ∈ Ioi (0 : ℝ), HasDerivAt ψ' (q y * ψ y) y)
-    (hW : φ 1 * ψ' 1 - φ' 1 * ψ 1 ≠ 0) :
-    ∃ A B : ℂ, EqOn g (fun y ↦ A * φ y + B * ψ y) (Ioi 0) := by
-  have hG (y : ℝ) (hy : y ∈ Ioi (0 : ℝ)) : HasDerivAt g (deriv g y) y :=
-    ((hg y hy).differentiableAt (Ioi_mem_nhds hy)).hasDerivAt
-  have hG' (y : ℝ) (hy : y ∈ Ioi (0 : ℝ)) : HasDerivAt (deriv g) (q y * g y) y :=
-    hode y hy ▸ ((hg' y hy).differentiableAt (Ioi_mem_nhds hy)).hasDerivAt
-  exact exists_eqOn_of_wronskian_ne_zero isOpen_Ioi isPreconnected_Ioi hG hG' hφ hφ' hψ hψ'
-    (mem_Ioi.mpr one_pos) hW
-
 /-- The power `y^{1/2 + ν}` solves `g'' = (ν² - 1/4) / y² · g`. -/
 private theorem hasDerivAt_ofReal_cpow_one_half_add (ν : ℂ) {y : ℝ} (hy : y ∈ Ioi (0 : ℝ)) :
     HasDerivAt (fun x : ℝ ↦ (x : ℂ) ^ (1 / 2 + ν)) ((1 / 2 + ν) * (y : ℂ) ^ (ν - 1 / 2)) y ∧
@@ -93,10 +75,12 @@ theorem exists_eqOn_cpow_add_cpow_of_deriv_deriv_eq (hν : ν ≠ 0)
     (hg : DifferentiableOn ℝ g (Ioi 0)) (hg' : DifferentiableOn ℝ (deriv g) (Ioi 0))
     (hode : ∀ y : ℝ, 0 < y → deriv (deriv g) y = (ν ^ 2 - 1 / 4) / y ^ 2 * g y) :
     ∃ A B : ℂ, EqOn g (fun y ↦ A * (y : ℂ) ^ (1 / 2 + ν) + B * (y : ℂ) ^ (1 / 2 - ν)) (Ioi 0) := by
-  refine exists_eqOn_of_hasDerivAt hg hg' hode
+  refine exists_eqOn_of_deriv_deriv_eq_mul_of_wronskian_ne_zero isOpen_Ioi isPreconnected_Ioi
+    hg hg' hode
     (fun y hy ↦ (hasDerivAt_ofReal_cpow_one_half_add ν hy).1)
     (fun y hy ↦ (hasDerivAt_ofReal_cpow_one_half_add ν hy).2)
-    (ψ' := fun y ↦ (1 / 2 - ν) * (y : ℂ) ^ (-ν - 1 / 2)) (fun y hy ↦ ?_) (fun y hy ↦ ?_) ?_
+    (h' := fun y ↦ (1 / 2 - ν) * (y : ℂ) ^ (-ν - 1 / 2)) (fun y hy ↦ ?_) (fun y hy ↦ ?_)
+    (mem_Ioi.mpr one_pos) ?_
   · simpa only [← sub_eq_add_neg] using (hasDerivAt_ofReal_cpow_one_half_add (-ν) hy).1
   · simpa only [← sub_eq_add_neg, neg_sq] using (hasDerivAt_ofReal_cpow_one_half_add (-ν) hy).2
   · rw [ofReal_one, one_cpow, one_cpow, one_cpow, one_cpow]
@@ -126,12 +110,13 @@ theorem exists_eqOn_sqrt_add_sqrt_mul_log_of_deriv_deriv_eq
     ((hφ' hy).fun_mul ((Real.hasDerivAt_log hy.ne').add_const 2)).congr_deriv (by
       field_simp
       ring)
-  have h := exists_eqOn_of_hasDerivAt hg hg' (q := fun y ↦ -(1 / 4) / y ^ 2) hode
+  have h := exists_eqOn_of_deriv_deriv_eq_mul_of_wronskian_ne_zero isOpen_Ioi isPreconnected_Ioi
+    hg hg' (q := fun y : ℝ ↦ (-(1 / 4) / y ^ 2 : ℂ)) hode
     (fun y hy ↦ (hs hy).ofReal_comp)
     (fun y hy ↦ (hφ' hy).ofReal_comp.congr_deriv (by push_cast; rfl))
     (fun y hy ↦ (hψ hy).ofReal_comp)
     (fun y hy ↦ (hψ' hy).ofReal_comp.congr_deriv (by push_cast; rfl))
-    (by simp)
+    (mem_Ioi.mpr one_pos) (by simp)
   simpa only [ofReal_mul] using h
 
 /-! ### Solutions that are square-integrable at infinity -/
@@ -155,39 +140,6 @@ private theorem integrableOn_norm_sq_of_comp_exp {k : ℝ → ℂ}
   simp only [smul_eq_mul, hk, norm_mul, norm_real, Real.norm_eq_abs, mul_pow, sq_abs, hx]
   field_simp
 
-/-- An affine function that is square-integrable at infinity vanishes. -/
-private theorem eq_zero_of_integrableOn_norm_sq_add_mul {A B : ℂ}
-    (hint : IntegrableOn (fun x : ℝ ↦ ‖A + B * x‖ ^ 2) (Ioi a)) : A = 0 ∧ B = 0 := by
-  by_cases hB : B = 0
-  · subst hB
-    refine ⟨by_contra fun hA ↦ ?_, rfl⟩
-    exact MeasureTheory.not_integrableOn_Ioi_of_eventually_le_norm (ε := ‖A‖ ^ 2) (by positivity) _
-      (.of_forall fun x ↦ by simp) hint
-  · refine absurd hint (MeasureTheory.not_integrableOn_Ioi_of_eventually_le_norm one_pos _ ?_)
-    have ht : Tendsto (fun x : ℝ ↦ ‖B‖ * x - ‖A‖) atTop atTop :=
-      tendsto_atTop_add_const_right _ _ (tendsto_id.const_mul_atTop (norm_pos_iff.mpr hB))
-    filter_upwards [ht.eventually_ge_atTop 1, eventually_ge_atTop 0] with x hx hx0
-    have h := norm_sub_le (A + B * x) A
-    rw [add_sub_cancel_left, norm_mul, norm_real, Real.norm_of_nonneg hx0] at h
-    rw [Real.norm_of_nonneg (by positivity)]
-    exact one_le_pow₀ (by linarith)
-
-/-- A combination of `e^{irx}` and `e^{-irx}`, `r > 0`, that is square-integrable at infinity
-vanishes. -/
-private theorem eq_zero_of_integrableOn_norm_sq_exp_add_exp {A B : ℂ} {r : ℝ} (hr : 0 < r)
-    (hint : IntegrableOn (fun x : ℝ ↦ ‖A * cexp (r * x * I) + B * cexp (-(r * x * I))‖ ^ 2) (Ioi a))
-    (x : ℝ) : A * cexp (r * x * I) + B * cexp (-(r * x * I)) = 0 := by
-  have hper : Function.Periodic
-      (fun x : ℝ ↦ ‖A * cexp (r * x * I) + B * cexp (-(r * x * I))‖ ^ 2) (2 * Real.pi / r) := by
-    intro x
-    have hx : (r : ℂ) * ((x + 2 * Real.pi / r : ℝ) : ℂ) * I = r * x * I + 2 * Real.pi * I := by
-      have : (r : ℂ) ≠ 0 := ofReal_ne_zero.mpr hr.ne'
-      push_cast
-      field_simp
-    simp only [hx, neg_add, Complex.exp_add, Complex.exp_neg (2 * Real.pi * I),
-      exp_two_pi_mul_I, inv_one, mul_one]
-  simpa using congrFun (hper.eq_zero_of_integrableOn_Ioi (by positivity) (by fun_prop) hint) x
-
 /-- **Oscillating solutions of the Cauchy–Euler equation are not square-integrable.** For
 `λ ≥ 1/4`, a solution of `g'' = -λ / y² · g` on `(0, ∞)` with `∫^∞ |g(y)|² y⁻² dy < ∞` vanishes. -/
 theorem eqOn_zero_of_deriv_deriv_eq_of_integrableOn (hlam : 1 / 4 ≤ lam)
@@ -206,8 +158,9 @@ theorem eqOn_zero_of_deriv_deriv_eq_of_integrableOn (hlam : 1 / 4 ≤ lam)
       rw [hAB (Real.exp_pos x)]
       simp only [Real.log_exp, Real.exp_half]
       ring
-    obtain ⟨rfl, rfl⟩ := eq_zero_of_integrableOn_norm_sq_add_mul
-      (integrableOn_norm_sq_of_comp_exp hk hint)
+    obtain ⟨rfl, rfl⟩ := MeasureTheory.eq_zero_and_eq_zero_of_integrableOn_Ioi_norm_add_smul_rpow
+      (A := A) (B := B) zero_le_two (by
+        simpa [mul_comm] using integrableOn_norm_sq_of_comp_exp hk hint)
     exact ⟨_, hk, by simp⟩
   · set r := √(lam - 1 / 4)
     have hr : 0 < r := Real.sqrt_pos.mpr (sub_pos.mpr hlam)
@@ -229,8 +182,10 @@ theorem eqOn_zero_of_deriv_deriv_eq_of_integrableOn (hlam : 1 / 4 ≤ lam)
         ← Complex.exp_add]
       push_cast
       ring_nf
-    exact ⟨_, hk, eq_zero_of_integrableOn_norm_sq_exp_add_exp hr
-      (integrableOn_norm_sq_of_comp_exp hk hint)⟩
+    obtain ⟨rfl, rfl⟩ := eq_zero_and_eq_zero_of_integrableOn_Ioi_norm_exp_smul_add_exp_smul_rpow
+      (A := A) (B := B) (r := r) (s := -r) zero_le_two (by linarith) (by
+        simpa [mul_comm] using integrableOn_norm_sq_of_comp_exp hk hint)
+    exact ⟨_, hk, by simp⟩
 
 /-- **Square-integrable solutions of the Cauchy–Euler equation with real exponents.** For
 `λ < 1/4`, a solution of `g'' = -λ / y² · g` on `(0, ∞)` with `∫^∞ |g(y)|² y⁻² dy < ∞` is a multiple

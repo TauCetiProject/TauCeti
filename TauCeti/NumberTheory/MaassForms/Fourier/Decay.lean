@@ -32,9 +32,6 @@ its Fourier modes are bounded uniformly in the height. The mode of frequency `ν
 proportional to `1/|ν|` gives the **trivial bound** `|a(ν)| ≤ C √(|ν|/w)`, that is
 `|a(n)| ≤ C √|n|` at `∞`.
 
-By the expansion at `∞`, a Maass form is determined by its coefficients and its constant term there,
-and a Maass cusp form by its coefficients.
-
 ## Main results
 
 * `TauCeti.MaassForms.IsMaassForm.isBigO_sub_constantTerm_atImInfty`,
@@ -48,10 +45,6 @@ and a Maass cusp form by its coefficients.
   `TauCeti.MaassForms.IsMaassCuspForm.memLp`: a cusp form is bounded, and `Lᵖ` on the quotient.
 * `TauCeti.MaassForms.IsMaassCuspForm.exists_norm_fourierCoefficientAt_le`,
   `TauCeti.MaassForms.IsMaassCuspForm.exists_norm_fourierCoefficient_le`: the trivial bound.
-* `TauCeti.MaassForms.IsMaassForm.eq_of_fourierCoefficient_eq_of_constantTerm_eq`: the coefficients
-  and the constant term at `∞` determine a Maass form.
-* `TauCeti.MaassForms.IsMaassCuspForm.eq_of_fourierCoefficient_eq`,
-  `TauCeti.MaassForms.injOn_fourierCoefficient`: the coefficients at `∞` determine a cusp form.
 
 ## References
 
@@ -307,35 +300,5 @@ theorem IsMaassCuspForm.exists_norm_fourierCoefficient_le [NeZero N]
   refine ⟨C, fun n ↦ ?_⟩
   simpa [cuspWidthGamma0_one] using
     hC 1 n ((isRegularCusp_one_right χ).exp_two_pi_mul_I_mul_intCast_eq_cuspMultiplier n)
-
-/-! ### The coefficients determine the form -/
-
-/-- **A Maass form is determined by its Fourier coefficients and its constant term at `∞`**, among
-the Maass forms of the same eigenvalue, of any level and nebentypus. -/
-theorem IsMaassForm.eq_of_fourierCoefficient_eq_of_constantTerm_eq [NeZero N] {M : ℕ} [NeZero M]
-    {χ' : DirichletCharacter ℂ M} (hf : IsMaassForm N χ lam f) (hg : IsMaassForm M χ' lam g)
-    (h : fourierCoefficient f = fourierCoefficient g)
-    (h₀ : ∀ y : ℝ, 0 < y → constantTerm N 1 f y = constantTerm M 1 g y) : f = g := by
-  funext z
-  have hfz := hf.hasSum_fourierCoefficient z.re z.im_pos
-  have hgz := hg.hasSum_fourierCoefficient z.re z.im_pos
-  rw [← h, ← h₀ z.im z.im_pos] at hgz
-  simpa [pt_def, UpperHalfPlane.re_add_im] using hfz.unique hgz
-
-/-- **A Maass cusp form is determined by its Fourier coefficients at `∞`**, among the Maass cusp
-forms of the same eigenvalue, of any level and nebentypus. -/
-theorem IsMaassCuspForm.eq_of_fourierCoefficient_eq [NeZero N] {M : ℕ} [NeZero M]
-    {χ' : DirichletCharacter ℂ M} (hf : IsMaassCuspForm N χ lam f) (hg : IsMaassCuspForm M χ' lam g)
-    (h : fourierCoefficient f = fourierCoefficient g) : f = g :=
-  hf.toIsMaassForm.eq_of_fourierCoefficient_eq_of_constantTerm_eq hg.toIsMaassForm h fun y hy ↦ by
-    rw [hf.constantTerm_eq_zero (isRegularCusp_one_right χ) hy,
-      hg.constantTerm_eq_zero (isRegularCusp_one_right χ') hy]
-
-variable (N χ lam) in
-/-- **The Fourier coefficients at `∞` are injective on `S(N, χ, λ)`.** -/
-theorem injOn_fourierCoefficient [NeZero N] :
-    InjOn fourierCoefficient (maassCuspSpace N χ lam : Set (ℍ → ℂ)) :=
-  fun _ hf _ hg h ↦ (mem_maassCuspSpace.mp hf).eq_of_fourierCoefficient_eq
-    (mem_maassCuspSpace.mp hg) h
 
 end TauCeti.MaassForms
