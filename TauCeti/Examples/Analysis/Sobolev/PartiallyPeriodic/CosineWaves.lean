@@ -9,7 +9,6 @@ public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 import TauCeti.Analysis.Sobolev.PartiallyPeriodic.IntegrationByParts
 import TauCeti.Analysis.Sobolev.PartiallyPeriodic.OfWeakDeriv
-import TauCeti.Analysis.Sobolev.WeakDeriv.LinearSurjection
 import TauCeti.MeasureTheory.Group.FundamentalDomain.Strip
 import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv

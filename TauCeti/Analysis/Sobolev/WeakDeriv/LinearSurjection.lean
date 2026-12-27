@@ -49,8 +49,6 @@ weak derivatives are transported along linear equivalences
   a smooth compactly supported weight commutes with weak derivatives in the first factor, which
   recovers weak derivatives of `u` from those of `(x₁, x₂) ↦ β x₂ • u x₁`.
 * `TauCeti.HasWeakFDerivOn.comp_surjective`: the weak chain rule for `u ∘ A` on `A⁻¹ V`.
-* `TauCeti.hasWeakLineDerivOn_comp_of_hasDerivAt`: the weak derivatives of `f ∘ L`, for a `C¹`
-  function `f` of a real variable and a continuous linear form `L`, which may be zero.
 -/
 
 public section
@@ -211,28 +209,5 @@ theorem HasWeakFDerivOn.comp_surjective {V : Opens E'} {u : E' → F} {U : E' �
     simp
 
 end Surjective
-
-/-! ### Functions of one linear coordinate -/
-
-section Coordinate
-
-variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-  [MeasurableSpace E] [BorelSpace E] [NormedAddCommGroup F] [NormedSpace ℝ F] [CompleteSpace F]
-  {μ : Measure E} [μ.IsAddHaarMeasure] {Ω : Opens E} {v : E}
-
-/-- **The weak derivative of a function of one linear coordinate.** For a continuous linear form `L`
-and a `C¹` function `f` of a real variable with derivative `f'`, the function `f ∘ L` has the weak
-derivative `L v • f' ∘ L` in the direction `v`, on every open set. -/
-theorem hasWeakLineDerivOn_comp_of_hasDerivAt (L : E →L[ℝ] ℝ) {f f' : ℝ → F}
-    (hf' : Continuous f') (h : ∀ t, HasDerivAt f (f' t) t) :
-    HasWeakLineDerivOn μ Ω (fun x ↦ f (L x)) (fun x ↦ L v • f' (L x)) v := by
-  have hf : Continuous f := continuous_iff_continuousAt.2 fun t ↦ (h t).continuousAt
-  refine hasWeakLineDerivOn_of_hasLineDerivAt
-    ((hf.comp L.continuous).locallyIntegrable.locallyIntegrableOn _)
-    (((hf'.comp L.continuous).const_smul _).locallyIntegrable.locallyIntegrableOn _) fun x _ ↦ ?_
-  simpa [Function.comp_def] using
-    ((h (L x)).hasFDerivAt.comp x L.hasFDerivAt).hasLineDerivAt v
-
-end Coordinate
 
 end TauCeti

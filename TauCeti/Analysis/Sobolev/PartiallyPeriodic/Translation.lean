@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.Sobolev.PartiallyPeriodic.Localization
 public import TauCeti.Analysis.Sobolev.PartiallyPeriodic.OfWeakDeriv
-import TauCeti.Analysis.Normed.Group.ENormSq
+import TauCeti.Analysis.Normed.Group.ENorm
 import TauCeti.Analysis.Sobolev.Translation
 import TauCeti.Analysis.Sobolev.W1p.Density
 import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
@@ -15,7 +15,7 @@ import TauCeti.MeasureTheory.Function.Lp.Translation
 import TauCeti.MeasureTheory.Group.FundamentalDomain.Discrete
 import TauCeti.MeasureTheory.Group.FundamentalDomain.Trivial
 import TauCeti.MeasureTheory.Group.FundamentalDomain.Unfolding
-import TauCeti.Topology.Algebra.InfiniteSum.SubgroupTranslate
+import TauCeti.Topology.Algebra.InfiniteSum.Subgroup.Translate
 
 /-!
 # Continuity of translations in partially periodic Sobolev spaces
