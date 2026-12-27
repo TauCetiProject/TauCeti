@@ -358,8 +358,9 @@ private theorem rpow_lintegral_ofReal_min_rpow_le_of_convex (hpstar : pstar ≠ 
   -- `(4Cγ ∫ W^{γ - 1} |∇u|)^s`, Hölder's inequality bounds the integral by
   -- `‖W‖_{L^{p⋆}}^{p⋆/p'} ‖∇u‖_{Lᵖ}`, and since `W` is bounded the common factor cancels.
   have hp0 : p ≠ 0 := (zero_lt_one.trans_le (Fact.out : (1 : ℝ≥0∞) ≤ p)).ne'
-  have hp : p ≠ ∞ := ne_top_of_inv_add_inv_eq_inv hexp
-  have hreal := toReal_inv_add_inv_eq_inv hp0 hexp
+  have hp : p ≠ ∞ := ENNReal.ne_top_of_inv_add_inv_eq_inv (ENNReal.natCast_ne_top _) hexp
+  have hreal := ENNReal.toReal_inv_add_inv_eq_inv hp0 hexp
+  rw [ENNReal.toReal_natCast] at hreal
   have hn2 := two_le_of_inv_add_inv_eq_inv hpstar hexp
   set n := finrank ℝ E
   set P := p.toReal
@@ -419,7 +420,8 @@ private theorem eLpNorm_max_sub_le_of_convex (hpstar : pstar ≠ ∞)
         ‖W1p.gradient u‖ₑ := by
   have hp0 : p ≠ 0 := (zero_lt_one.trans_le (Fact.out : (1 : ℝ≥0∞) ≤ p)).ne'
   have hpstar0 : pstar ≠ 0 := (zero_lt_one.trans_le (one_le_of_inv_add_eq_inv hexp)).ne'
-  have hreal := toReal_inv_add_inv_eq_inv hp0 hexp
+  have hreal := ENNReal.toReal_inv_add_inv_eq_inv hp0 hexp
+  rw [ENNReal.toReal_natCast] at hreal
   have hQ0 : 0 < pstar.toReal := ENNReal.toReal_pos hpstar0 hpstar
   have hmeas : Measurable (W1p.value u : E → ℝ) := (Lp.stronglyMeasurable _).measurable
   rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal hpstar0 hpstar
@@ -831,9 +833,10 @@ theorem W1p.inv_add_inv_finrank_eq_inv_of_forall_eLpNorm_value_sub_setAverage_le
   -- Rewrite `n / q + 1 = n / p` as `1/q + 1/n = 1/p`.
   have hn : 0 < n := by rw [hn_def]; exact_mod_cast Module.finrank_pos
   have hp0 : p ≠ 0 := (one_pos.trans_le (Fact.out : (1 : ℝ≥0∞) ≤ p)).ne'
-  refine inv_add_inv_eq_inv_of_toReal_inv_add_inv_eq_inv hq hp0 Module.finrank_pos.ne' ?_
+  refine ENNReal.inv_add_inv_eq_inv_of_toReal_inv_add_inv_eq_inv hq
+    (Nat.cast_ne_zero.2 Module.finrank_pos.ne') hp0 ?_
   have h' : n * q.toReal⁻¹ + 1 = n * p.toReal⁻¹ := by simp only [← div_eq_mul_inv]; linarith
-  rw [← hn_def]
+  rw [ENNReal.toReal_natCast, ← hn_def]
   generalize q.toReal⁻¹ = a, p.toReal⁻¹ = b at h' ⊢
   field_simp
   linarith
@@ -978,9 +981,8 @@ theorem W1p.inv_add_inv_finrank_eq_inv_of_forall_ball_eLpNorm_value_sub_setAvera
   -- Back in `ℝ≥0∞`: `1 / q + 1 / n = 1 / p`.
   have hp0 : p ≠ 0 := (lt_of_lt_of_le zero_lt_one (Fact.out : 1 ≤ p)).ne'
   have hn' : (finrank ℝ E : ℝ≥0∞) ≠ 0 := by exact_mod_cast (finrank_pos (R := ℝ) (M := E)).ne'
-  rw [← ENNReal.toReal_eq_toReal_iff' (by simp [hq, hn']) (by simp [hp0])]
-  simp only [ne_eq, ENNReal.inv_eq_top, hq, hn', not_false_eq_true, ENNReal.toReal_add,
-    ENNReal.toReal_inv, ENNReal.toReal_natCast]
+  refine ENNReal.inv_add_inv_eq_inv_of_toReal_inv_add_inv_eq_inv hq hn' hp0 ?_
+  rw [ENNReal.toReal_natCast]
   linear_combination n⁻¹ * hθ + (p.toReal⁻¹ - q.toReal⁻¹) * inv_mul_cancel₀ hn
 
 /-- **The Sobolev–Poincaré inequality holds uniformly on balls exactly at the Sobolev exponent.**
