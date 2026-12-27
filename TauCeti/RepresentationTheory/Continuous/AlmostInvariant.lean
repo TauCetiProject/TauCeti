@@ -18,16 +18,18 @@ import TauCeti.RepresentationTheory.RelativeNorm
 A representation has almost invariant vectors if every finite set of group elements moves some
 unit vector by arbitrarily little. Restriction along a homomorphism preserves this condition, and
 almost invariant vectors yield a directed net of unit vectors whose displacements tend to `0` at
-every element of the monoid. Its failure is characterized by a finite quadratic lower bound on
-orbit displacements. For finite groups it is equivalent to the existence of a nonzero invariant
-vector, without unitarity or completeness assumptions. Almost invariant vectors also have
-arbitrarily small total squared displacement on any finite set.
+every element of the monoid. For normed representations over `ℝ` or `ℂ`, its failure is
+characterized by a finite quadratic lower bound on orbit displacements, and for finite groups the
+condition is equivalent to the existence of a nonzero invariant vector, without unitarity or
+completeness assumptions. Almost invariant vectors also have arbitrarily small total squared
+displacement on any finite set.
 
-The quantitative averaging lemma works for a subgroup `S` of finite index: averaging the translates
-of an `S`-invariant vector over the coset representatives of `S` gives a vector invariant under the
-whole group, and it is close to the original vector when those representatives move it little. This
-is the averaging step in the finite-index transfer of relative property (T); for a finite group,
-taking `S = ⊥`, it produces an invariant vector close to a vector whose entire orbit is close to it.
+The quantitative averaging lemma, again over `ℝ` or `ℂ`, works for a subgroup `S` of finite index:
+averaging the translates of an `S`-invariant vector over the coset representatives of `S` gives a
+vector invariant under the whole group, and it is close to the original vector when those
+representatives move it little. This is the averaging step in the finite-index transfer of relative
+property (T); for a finite group, taking `S = ⊥`, it produces an invariant vector close to a vector
+whose entire orbit is close to it.
 
 The definition follows Anantharaman–Popa, *An Introduction to II₁ Factors*, Definition 14.1.1.
 The average over coset representatives is `Representation.relNorm`, divided by the index.
@@ -119,15 +121,16 @@ section NormedSpace
 variable {𝕜 G V : Type*} [RCLike 𝕜] [Monoid G] [NormedAddCommGroup V]
   [NormedSpace 𝕜 V] {ρ : ContRepresentation 𝕜 G V}
 
-/-- A nonzero invariant vector can be normalized to witness almost invariant vectors. -/
+/-- Over `ℝ` or `ℂ`, a nonzero invariant vector can be normalized to witness almost invariant
+vectors. -/
 theorem hasAlmostInvariantVectors_of_invariant {v : V} (hv : v ≠ 0)
     (hfixed : v ∈ ρ.invariants) : ρ.HasAlmostInvariantVectors :=
   hasAlmostInvariantVectors_of_invariant_unit (norm_smul_inv_norm hv)
     (ρ.invariants.smul_mem (‖v‖⁻¹ : 𝕜) hfixed)
 
 /-- Failure of almost invariant vectors is equivalent to a uniform finite quadratic lower
-bound on orbit displacements. This applies to normed representations, without unitarity or
-completeness assumptions. -/
+bound on orbit displacements. This applies to normed representations over `ℝ` or `ℂ`, without
+unitarity or completeness assumptions. -/
 theorem not_hasAlmostInvariantVectors_iff (ρ : ContRepresentation 𝕜 G V) :
     ¬ρ.HasAlmostInvariantVectors ↔
       ∃ (F : Finset G) (c : ℝ), 0 < c ∧
@@ -164,7 +167,8 @@ section FiniteIndex
 
 variable {𝕜 G V : Type*} [RCLike 𝕜] [Group G] [NormedAddCommGroup V] [NormedSpace 𝕜 V]
 
-/-- Let `v` be fixed by a subgroup `S` of finite index. If each chosen representative of the
+/-- In a normed representation over `ℝ` or `ℂ`, let `v` be fixed by a subgroup `S` of finite index.
+If each chosen representative of the
 cosets of `S` moves `v` by less than `ε`, then averaging the translates of `v` over these
 representatives produces a vector fixed by the whole group within `ε` of `v`. -/
 theorem exists_invariant_norm_sub_lt_of_finiteIndex (ρ : ContRepresentation 𝕜 G V)
@@ -196,8 +200,9 @@ section Finite
 variable {𝕜 G V : Type*} [RCLike 𝕜] [Group G] [Finite G] [NormedAddCommGroup V]
   [NormedSpace 𝕜 V]
 
-/-- If every group element moves a vector by less than `ε`, averaging produces an invariant
-vector within `ε` of it. This does not require the representation to be unitary. -/
+/-- In a normed representation of a finite group over `ℝ` or `ℂ`, if every group element moves a
+vector by less than `ε`, averaging produces an invariant vector within `ε` of it. This does not
+require the representation to be unitary. -/
 theorem exists_invariant_norm_sub_lt (ρ : ContRepresentation 𝕜 G V) {v : V} {ε : ℝ}
     (hv : ∀ g, ‖ρ g v - v‖ < ε) :
     ∃ w : V, w ∈ ρ.invariants ∧ ‖w - v‖ < ε :=
@@ -206,7 +211,7 @@ theorem exists_invariant_norm_sub_lt (ρ : ContRepresentation 𝕜 G V) {v : V} 
     (fun ⟨_, hs⟩ ↦ by simp [Subgroup.mem_bot.mp hs]) fun q ↦ hv q.out
 
 /-- For a finite group, almost invariant vectors give a nonzero invariant vector even in an
-incomplete normed representation. -/
+incomplete normed representation over `ℝ` or `ℂ`. -/
 theorem HasAlmostInvariantVectors.exists_invariant_ne_zero
     {ρ : ContRepresentation 𝕜 G V} (hρ : ρ.HasAlmostInvariantVectors) :
     ∃ v : V, v ≠ 0 ∧ v ∈ ρ.invariants := by
@@ -218,8 +223,8 @@ theorem HasAlmostInvariantVectors.exists_invariant_ne_zero
   intro hzero
   simp [hzero, hv] at hclose
 
-/-- For finite groups, having almost invariant vectors is exactly having a nonzero invariant
-vector. Neither unitarity nor completeness is needed. -/
+/-- For normed representations of finite groups over `ℝ` or `ℂ`, having almost invariant vectors is
+exactly having a nonzero invariant vector. Neither unitarity nor completeness is needed. -/
 theorem hasAlmostInvariantVectors_iff_exists_invariant_ne_zero
     (ρ : ContRepresentation 𝕜 G V) :
     ρ.HasAlmostInvariantVectors ↔ ∃ v : V, v ≠ 0 ∧ v ∈ ρ.invariants :=

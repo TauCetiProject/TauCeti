@@ -26,8 +26,9 @@ namespace `TauCeti.IsAdaptedPseudoGradient`).
 The existence theorem for representing parametrized chain systems of fundamental classes
 (`TauCeti.ParametrizedChainSystem.exists_isRepresenting_of_subsingleton_units`), whose
 push-forwards are these chain homotopies, asks for the whole boundary `∂H(x, r)` to be a manifold
-of dimension `ind x - ind r`. This file supplies the charts away from the corners, as
-`TauCeti.Geometry.Manifold.Morse.Stable.Continuation.Chart` does for the continuation spaces.
+of dimension `ind x - ind r`. This file supplies the charts away from the corners; for the
+continuation spaces the whole boundary is charted in
+`TauCeti.Geometry.Manifold.Morse.Stable.Continuation.Corner`.
 
 The boundary is the union of four kinds of faces: the continuation spaces `N₀(x, r)` and `N₁(x, r)`
 along `Φ 0` and `Φ 1` placed at the two ends of the homotopy, the faces `L₀(x, z) × H(z, r)` at the

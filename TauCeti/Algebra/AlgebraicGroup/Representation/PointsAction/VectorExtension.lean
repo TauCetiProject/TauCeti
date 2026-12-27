@@ -10,6 +10,7 @@ public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Exact
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Yoneda
 public import TauCeti.Algebra.Coalgebra.Comodule.Cohomology.Points
 public import TauCeti.GroupTheory.GroupExtension.Gauge
+import TauCeti.GroupTheory.GroupExtension.Basic
 
 /-!
 # Regular factor sets of vector extensions
@@ -424,15 +425,13 @@ theorem exists_mapDomain_mul_eq_of_comp_eq_id {s t : E →ₐ[R] D}
   -- The difference at the universal point `id : D → D` lies in the kernel; its tensor
   -- coordinates are the cochain.
   let S := h.vectorPointsExtension s hs (CommAlgCat.of R D)
-  have hmem : toConv t * (toConv s)⁻¹ ∈ S.inl.range := by
-    rw [S.range_inl_eq_ker_rightHom, MonoidHom.mem_ker, map_mul, map_inv]
-    simp [S, hs, ht]
-  obtain ⟨x, hx⟩ := hmem
+  obtain ⟨x, hx⟩ := S.exists_eq_inl_mul_of_rightHom_eq (e := toConv t)
+    (e' := toConv s) (by simp [S, hs, ht])
   refine ⟨TensorProduct.comm R D (Module.Dual R P) x.toAdd,
     (forall_mapDomain_mul_eq_iff _).mpr ?_⟩
   rw [Comodule.pointCochain_comm, AlgHom.toLinearMap_id, LinearMap.rTensor_id,
     LinearMap.id_apply, ofAdd_toAdd,
-    ← h.vectorPointsExtension_inl s hs, hx, inv_mul_cancel_right]
+    ← h.vectorPointsExtension_inl s hs, hx]
 
 include h in
 /-- Every regular one-cochain `a` with values in the kernel translates a regular section `s` of a
