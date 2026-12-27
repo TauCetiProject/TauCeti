@@ -11,6 +11,10 @@ import Mathlib.Algebra.MvPolynomial.Coeff
 import TauCeti.Algebra.Group.Coprime
 import TauCeti.NumberTheory.NumericalSemigroup.TwoGenerator
 import TauCeti.RingTheory.MvPolynomial.ToricIdeal.Basic
+public import Mathlib.RingTheory.TensorProduct.Basic
+public import Mathlib.RingTheory.Nilpotent.Lemmas
+public import TauCeti.RingTheory.Nilpotent.Reduced
+import TauCeti.RingTheory.Ideal.Quotient.Nilpotent
 
 /-!
 # The cusps `y ^ a = x ^ b` and their normalization squares
@@ -186,5 +190,52 @@ subalgebra, but `X` does not. -/
 example : (Algebra.adjoin R {(X : R[X]) ^ 2, X ^ 3}).toSubring.conductor =
     Ideal.span {(X : R[X]) ^ 2} :=
   conductor_toSubring_adjoin_X_pow_pair (by decide)
+
+/-- The parameter of the polynomial cusp does not belong to its coordinate algebra. -/
+theorem X_not_mem_adjoin_X_sq_X_cube {S : Type*} [CommSemiring S] [Nontrivial S] :
+    (X : S[X]) ∉ Algebra.adjoin S {(X : S[X]) ^ 2, X ^ 3} := by
+  rw [← semigroupSubalgebra_closure_pair]
+  intro h
+  have h₁ : 1 ∈ AddSubmonoid.closure ({2, 3} : Set ℕ) :=
+    X_pow_mem_semigroupSubalgebra_iff.mp (by simpa only [pow_one] using h)
+  have hn (n : ℕ) (hn : n ∈ AddSubmonoid.closure ({2, 3} : Set ℕ)) : n = 0 ∨ 2 ≤ n := by
+    induction hn using AddSubmonoid.closure_induction with
+    | mem n hn =>
+      simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hn
+      omega
+    | zero => exact Or.inl rfl
+    | add x y _ _ hx hy => omega
+  have := hn 1 h₁
+  omega
+
+open scoped TensorProduct
+
+/-- For the polynomial cusp, the two maps from the parameter ring to the reduced tensor square
+coincide. This is the algebraic calculation for the overlap in DiamondsAndVStacks D6.9. -/
+theorem cusp_includeLeft_eq_includeRight (R : Type*) [CommRing R] :
+    let A := Algebra.adjoin R {(X : R[X]) ^ 2, X ^ 3}
+    let q := Ideal.Quotient.mk (nilradical (R[X] ⊗[A] R[X]))
+    q.comp Algebra.TensorProduct.includeLeftRingHom =
+      q.comp Algebra.TensorProduct.includeRight.toRingHom := by
+  intro A q
+  let := TauCeti.isReduced_quotient_nilradical (R[X] ⊗[A] R[X])
+  have agree (x : A) :
+      (q.comp Algebra.TensorProduct.includeLeftRingHom) (x : R[X]) =
+        (q.comp Algebra.TensorProduct.includeRight.toRingHom) (x : R[X]) := by
+    have h := DFunLike.congr_fun
+      (Algebra.TensorProduct.includeLeftRingHom_comp_algebraMap (R := A) (A := R[X])
+        (B := R[X])) x
+    rw [RingHom.comp_apply, RingHom.comp_apply, Subalgebra.algebraMap_def,
+      Algebra.algebraMap_self_apply] at h
+    exact congrArg q h
+  apply Polynomial.ringHom_ext
+  · intro r
+    rw [← Polynomial.algebraMap_eq]
+    exact agree ⟨_, A.algebraMap_mem r⟩
+  apply TauCeti.eq_of_sq_eq_sq_of_pow_three_eq
+  · rw [← map_pow, ← map_pow]
+    exact agree ⟨_, Algebra.subset_adjoin (Set.mem_insert _ _)⟩
+  · rw [← map_pow, ← map_pow]
+    exact agree ⟨_, Algebra.subset_adjoin (Set.mem_insert_of_mem _ (Set.mem_singleton _))⟩
 
 end Polynomial
