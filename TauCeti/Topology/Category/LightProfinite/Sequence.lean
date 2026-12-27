@@ -133,6 +133,21 @@ lemma inftyPoint_comp_natShift : inftyPoint.{u} ≫ natShift = inftyPoint := by
   ext x
   rfl
 
+/-- The shift never reaches the first point. -/
+@[simp]
+lemma natShift_ne_sequencePoint_zero (c : liftedSequence.{u}) : natShift c ≠ sequencePoint 0 := by
+  induction c using liftedSequence_cases with
+  | hpoint n => simp
+  | hinfty => simp
+
+/-- The shift only reaches infinity from infinity. -/
+@[simp]
+lemma natShift_eq_sequenceInfty_iff {c : liftedSequence.{u}} :
+    natShift c = sequenceInfty ↔ c = sequenceInfty := by
+  induction c using liftedSequence_cases with
+  | hpoint n => simp
+  | hinfty => simp
+
 section SequenceHead
 
 open MonoidalCategory CartesianMonoidalCategory
@@ -144,6 +159,12 @@ noncomputable def sequenceHead (X : LightProfinite.{u}) : X ⟶ liftedSequence �
 @[simp]
 lemma sequenceHead_apply {X : LightProfinite.{u}} (x : X) :
     sequenceHead X x = LightProfinite.prodMk (sequencePoint 0) x := (rfl)
+
+/-- The first point of the convergent sequence, followed by the projection to `X`, is the
+identity. -/
+@[reassoc (attr := simp)]
+lemma sequenceHead_comp_snd (X : LightProfinite.{u}) : sequenceHead X ≫ snd _ _ = 𝟙 X :=
+  lift_snd _ _
 
 /-- The first point of the convergent sequence is natural in the parameter space. -/
 @[reassoc]

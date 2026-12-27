@@ -156,4 +156,20 @@ lemma sequenceApprox_prodMk_sequenceInfty (s : S) :
     S.sequenceApprox (prodMk sequenceInfty s) = s :=
   S.sequenceApproxFun_prodMk_sequenceInfty s
 
+/-- At the first point of the convergent sequence, `S.sequenceApprox` is the `0`th
+approximation. -/
+@[reassoc (attr := simp)]
+lemma sequenceHead_comp_sequenceApprox : sequenceHead S ≫ S.sequenceApprox = S.approx 0 :=
+  ConcreteCategory.hom_ext _ _ fun s ↦ by
+    rw [ConcreteCategory.comp_apply, sequenceHead_apply, sequenceApprox_prodMk_sequencePoint]
+
+/-- At the limit point of the convergent sequence, `S.sequenceApprox` is the identity. -/
+@[reassoc (attr := simp)]
+lemma inftyPoint_whiskerRight_comp_sequenceApprox :
+    inftyPoint ▷ S ≫ S.sequenceApprox = snd _ _ :=
+  ConcreteCategory.hom_ext _ _ fun p ↦ by
+    induction p using prodMk_induction with | h c s
+    rw [ConcreteCategory.comp_apply, whiskerRight_prodMk, inftyPoint_apply,
+      sequenceApprox_prodMk_sequenceInfty, snd_prodMk]
+
 end LightProfinite
