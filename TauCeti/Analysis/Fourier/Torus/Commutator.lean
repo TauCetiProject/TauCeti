@@ -75,14 +75,6 @@ variable {d : Type*} [Fintype d] {F : Type*} [NormedAddCommGroup F] [NormedSpace
 
 /-! ### Averages of translates over `ℝᵈ` -/
 
-/-- The map `(x, y) ↦ x - π y` from `𝕋ᵈ × ℝᵈ` to the torus is quasi-measure-preserving. -/
-private theorem quasiMeasurePreserving_sub_proj :
-    QuasiMeasurePreserving (fun z : UnitAddTorus d × EuclideanSpace ℝ d ↦ z.1 - proj z.2)
-      (volume.prod volume) volume :=
-  .prod_of_left
-    (measurable_fst.sub (proj.continuous_toFun.measurable.comp measurable_snd)).aemeasurable
-    (.of_forall fun y ↦ (measurePreserving_sub_right volume (proj y)).quasiMeasurePreserving)
-
 /-- For integrable `κ` on `ℝᵈ` and `f` on the torus, `(x, y) ↦ κ(y) f(x - π y)` is integrable on
 `𝕋ᵈ × ℝᵈ`. -/
 theorem integrable_prod_smul_sub_proj (hκ : Integrable κ) {f : UnitAddTorus d → F}

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Fourier.Torus.Projection
 public import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Torus
+import TauCeti.Analysis.Distribution.SchwartzSpace.Basic
 import TauCeti.Analysis.Fourier.LittlewoodPaley.Kernel
 import TauCeti.Analysis.Fourier.Torus.Commutator
 import TauCeti.MeasureTheory.Measure.Haar.UnitAddTorus
@@ -71,14 +72,14 @@ theorem exists_eLpNorm_littlewoodPaleyBlockLp_mul_sub_mul_le
         eLpNorm (fun x ↦ littlewoodPaleyBlockLp φ p j (mFourierCoeff fun y ↦ a y * g y) x -
             a x * littlewoodPaleyBlockLp φ p j (mFourierCoeff g) x) p volume ≤
           C * (2 ^ j)⁻¹ * K * eLpNorm g p volume := by
-  obtain ⟨C, hC⟩ := φ.exists_integral_norm_pow_mul_norm_fourierInv_inhomogeneousLittlewoodPaley_le 1
-  simp only [pow_one] at hC
+  obtain ⟨C, hC⟩ :=
+    φ.exists_ofReal_integral_norm_mul_norm_fourierInv_inhomogeneousLittlewoodPaley_le
   refine ⟨C, fun {p} hp j a K ha g hg ↦ ?_⟩
   -- The kernel `κ = 𝓕⁻ ψⱼ` of `Δⱼ` is a Schwartz function on `ℝᵈ` with `𝓕 κ = ψⱼ`.
   set κ : 𝓢(EuclideanSpace ℝ d, ℂ) := 𝓕⁻ (φ.inhomogeneousLittlewoodPaleySchwartz j)
   have hκ : (κ : EuclideanSpace ℝ d → ℂ) =
-      𝓕⁻ (fun ξ ↦ (φ.inhomogeneousLittlewoodPaley j ξ : ℂ)) := by
-    rw [SchwartzMap.fourierInv_coe, φ.coe_inhomogeneousLittlewoodPaleySchwartz]
+      𝓕⁻ (fun ξ ↦ (φ.inhomogeneousLittlewoodPaley j ξ : ℂ)) :=
+    φ.coe_fourierInv_inhomogeneousLittlewoodPaleySchwartz j
   have hκ' (ξ : EuclideanSpace ℝ d) :
       𝓕 (κ : EuclideanSpace ℝ d → ℂ) ξ = φ.inhomogeneousLittlewoodPaley j ξ := by
     rw [← SchwartzMap.fourier_coe, FourierTransform.fourier_fourierInv_eq,
@@ -94,18 +95,11 @@ theorem exists_eLpNorm_littlewoodPaleyBlockLp_mul_sub_mul_le
     (fun n ↦ by simp [hκ']) hp.out
   rw [volume_eq_pi_haarAddCircle] at h
   refine h.trans ?_
-  -- The first moment of the kernel of `Δⱼ` is at most `2^{-j} C`.
-  have hmoment : ∫⁻ y, ‖y‖ₑ * ‖κ y‖ₑ ≤ ENNReal.ofReal ((2 ^ j)⁻¹ * C) := by
-    have hint : Integrable (fun y ↦ ‖y‖ * ‖κ y‖) volume := by
-      simpa only [pow_one] using κ.integrable_pow_mul volume 1
-    refine Eq.trans_le ?_ (ENNReal.ofReal_le_ofReal (hC j))
-    rw [← hκ, ofReal_integral_eq_lintegral_ofReal hint (.of_forall fun y ↦ by positivity)]
-    simp only [ENNReal.ofReal_mul (norm_nonneg _), ofReal_norm]
-  calc K * (∫⁻ y, ‖y‖ₑ * ‖κ y‖ₑ) * eLpNorm g p volume
-      ≤ K * ENNReal.ofReal ((2 ^ j)⁻¹ * C) * eLpNorm g p volume := by gcongr
-    _ = C * (2 ^ j)⁻¹ * K * eLpNorm g p volume := by
-        rw [ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_inv_of_pos (by positivity),
-          ENNReal.ofReal_pow zero_le_two, ENNReal.ofReal_ofNat, ENNReal.ofReal_coe_nnreal]
-        ring
+  -- The first moment of the kernel of `Δⱼ` is at most `C 2^{-j}`.
+  rw [← κ.ofReal_integral_norm_mul_norm_eq_lintegral_enorm_mul_enorm, hκ]
+  calc K * ENNReal.ofReal (∫ y, ‖y‖ *
+        ‖𝓕⁻ (fun ξ ↦ (φ.inhomogeneousLittlewoodPaley j ξ : ℂ)) y‖) * eLpNorm g p volume
+      ≤ K * (C * (2 ^ j)⁻¹) * eLpNorm g p volume := by gcongr; exact hC j
+    _ = C * (2 ^ j)⁻¹ * K * eLpNorm g p volume := by ring
 
 end TauCeti.UnitAddTorus
