@@ -634,7 +634,9 @@ theorem Hom.mapQuotient_comp_quotientHom (f : Hom S T) (h : I ≤ J.comap f.toRi
 @[simp]
 theorem Hom.mapQuotient_id :
     (Hom.id S).mapQuotient (I := I) (J := I) (by simp) = Hom.id (S.quotient I) :=
-  Hom.ext (Ideal.Quotient.ringHom_ext (RingHom.ext fun _ ↦ rfl))
+  Hom.ext (Ideal.Quotient.ringHom_ext (RingHom.ext fun _ ↦ by
+    simp only [Hom.toRingHom_mapQuotient, Hom.toRingHom_id, RingHom.comp_apply,
+      Ideal.quotientMap_mk, RingHom.id_apply]))
 
 /-- Passing to quotient pairs preserves composition. -/
 theorem Hom.mapQuotient_comp_mapQuotient (f : Hom S T) (g : Hom T U)
@@ -643,7 +645,9 @@ theorem Hom.mapQuotient_comp_mapQuotient (f : Hom S T) (g : Hom T U)
       (g.comp f).mapQuotient (J := K) (fun _ ha => by
         rw [Ideal.mem_comap, Hom.toRingHom_comp, RingHom.comp_apply]
         exact hg (hf ha)) :=
-  Hom.ext (Ideal.Quotient.ringHom_ext (RingHom.ext fun _ ↦ rfl))
+  Hom.ext (Ideal.Quotient.ringHom_ext (RingHom.ext fun _ ↦ by
+    simp only [Hom.toRingHom_mapQuotient, Hom.toRingHom_comp, RingHom.comp_apply,
+      Ideal.quotientMap_mk]))
 
 end QuotientMaps
 
