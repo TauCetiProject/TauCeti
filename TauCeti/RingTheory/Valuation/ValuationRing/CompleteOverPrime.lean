@@ -13,7 +13,6 @@ public import TauCeti.RingTheory.IntegralClosure.AbsolutelyIntegrallyClosed
 import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 import Mathlib.Order.Filter.Ultrafilter.Basic
 import Mathlib.RingTheory.AdicCompletion.Algebra
-import Mathlib.RingTheory.AdicCompletion.LocalRing
 import Mathlib.RingTheory.LocalRing.MaximalIdeal.Basic
 import Mathlib.RingTheory.Localization.Away.Basic
 import Mathlib.RingTheory.Valuation.LocalSubring

@@ -11,6 +11,7 @@ import TauCeti.Algebra.CharP.Lemmas
 import TauCeti.RingTheory.AdicCompletion.Algebra
 import TauCeti.RingTheory.AdicCompletion.Perfect
 import TauCeti.RingTheory.AdicCompletion.ValuationRing
+import TauCeti.RingTheory.LocalRing.ResidueField.Ideal
 import TauCeti.RingTheory.Perfectoid.Integral.RelativeTilting
 import TauCeti.RingTheory.Perfectoid.Integral.Valuation.Ring
 import TauCeti.RingTheory.Valuation.Integral.Basic
@@ -131,10 +132,11 @@ theorem exists_valuation_preTilt_isEquiv (hξ : RingHom.ker (fontaineTheta R p) 
     exact (Valuation.valuationSubring.integers wK).dvd_iff_le
   -- every nonzero element of `V` divides an element of `R♭` with nonzero value
   have hV (z : V) (hz : z ≠ 0) : ∃ x, w x ≠ 0 ∧ z ∣ g x := by
-    obtain ⟨x, y, hy, hxy⟩ := w.exists_mul_algebraMap_residueField_eq rfl z
+    obtain ⟨x, y, hy, hxy⟩ := Ideal.ResidueField.exists_mul_algebraMap_eq w.supp z
     refine ⟨x, fun hx ↦ hz ?_, ⟨g y, Subtype.ext hxy.symm⟩⟩
     have h0 : wK z * w y = 0 := by rw [← hf y, ← map_mul, hxy, hf, hx]
-    exact Subtype.ext (wK.zero_iff.mp ((mul_eq_zero.mp h0).resolve_right hy))
+    exact Subtype.ext <| wK.zero_iff.mp <|
+      (mul_eq_zero.mp h0).resolve_right (mt (w.mem_supp_iff y).mpr hy)
   let t := g (ξ.coeff 0)
   have ht (z : V) (hz : z ≠ 0) : ∃ n, z ∣ t ^ n ∧ ¬t ^ n ∣ z := by
     obtain ⟨x, hx, hzx⟩ := hV z hz
