@@ -94,8 +94,6 @@ Over an algebraically closed field:
   `LinearMap.exists_basis_isFixedPt_of_injective_iterateFrobenius`: the fixed vectors of an
   injective map on a finite-dimensional space span the space, and there is a basis of fixed
   vectors.
-* `LinearMap.linearIndependent_comp_of_injective_of_forall_eq_pow`: an injective map semilinear over
-  a power map preserves linear independence.
 * `LinearMap.le_span_fixedPoints_of_injective_iterateFrobenius`,
   `LinearMap.le_span_fixedPoints_of_injective`: on a space of any dimension, the span of the fixed
   vectors of an injective map contains every finite-dimensional stable subspace.
@@ -382,17 +380,6 @@ theorem span_fixedPoints_eq_top_of_injective_iterateFrobenius [FiniteDimensional
     ⟨(bijective_iterateFrobenius k p f).surjective⟩
   exact span_fixedPoints_eq_top_of_span_range_eq_top_iterateFrobenius hf
     (by rw [(surjective_of_injectiveₛₗ hF).range_eq, span_univ])
-
-/-- An injective map that is semilinear over a power map `c ↦ c ^ q` of an algebraically closed
-field preserves linear independence. -/
-theorem linearIndependent_comp_of_injective_of_forall_eq_pow {Ω V V' ι : Type*} [Field Ω]
-    [IsAlgClosed Ω] [AddCommGroup V] [Module Ω V] [AddCommGroup V'] [Module Ω V'] {q : ℕ}
-    {σ : Ω →+* Ω} (hσ : ∀ c, σ c = c ^ q) {F : V →ₛₗ[σ] V'} (hF : Injective F) {v : ι → V}
-    (hv : LinearIndependent Ω v) : LinearIndependent Ω (F ∘ v) := by
-  -- if `q = 0`, then `σ 0 = 0 ^ 0 = 1`
-  have hq : 0 < q := Nat.pos_of_ne_zero fun h ↦ by simpa [h] using hσ 0
-  exact hv.map_of_surjective_injectiveₛ σ F.toAddMonoidHom
-    (fun c ↦ (IsAlgClosed.exists_pow_nat_eq c hq).imp fun z hz ↦ (hσ z).trans hz) hF F.map_smulₛₗ
 
 /-- **The fixed vectors span the finite-dimensional stable subspaces.** Let `F` be an injective
 `σ`-semilinear map on a space of any dimension over an algebraically closed field `k` of

@@ -17,9 +17,11 @@ import TauCeti.AlgebraicGeometry.Modules.PseudoCoherent.Noetherian
 import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Exact
 import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.FilteredColimit
 import TauCeti.AlgebraicGeometry.Noetherian
+import TauCeti.FieldTheory.Finite.Frobenius
 import TauCeti.FieldTheory.Frobenius.FixedPoints
 import TauCeti.RingTheory.PartialFrobenius.Fixed
 import TauCeti.RingTheory.TensorProduct.IsBaseChange
+import TauCeti.SetTheory.Cardinal.Finite
 
 /-!
 # Descent of sheaves of modules along the partial Frobenius
@@ -70,15 +72,6 @@ namespace AlgebraicGeometry.Scheme.Modules
 
 variable {p : ℕ} [Fact p.Prime] {K : Type u} [Field K] [CharP K p] {a : ℕ}
   (ha : Nat.card K = p ^ a) {P X : Scheme.{u}} [X.Over (Spec (.of K))] {g : P ⟶ X}
-
-omit [CharP K p] in
-include ha in
-/-- The `q`-power map of a `K`-algebra is a ring homomorphism. -/
-private theorem exists_ringHom_forall_apply_eq_pow_natCard (Ω : Type*) [CommRing Ω] [Algebra K Ω] :
-    ∃ σ : Ω →+* Ω, ∀ c, σ c = c ^ Nat.card K := by
-  have : Finite K := Nat.finite_of_card_ne_zero (ha ▸ pow_ne_zero _ (Fact.out : p.Prime).ne_zero)
-  have := Fintype.ofFinite K
-  exact ⟨(FiniteField.frobeniusAlgHom K Ω).toRingHom, fun c ↦ by simp⟩
 
 section Semilinear
 
@@ -132,7 +125,8 @@ private theorem pushforwardEnd_pullbackCompIsoOfEq_app_eq_self_iff_of_isAffineOp
   have : IsScalarTower K Ω Γ((pullback g).obj E, g ⁻¹ᵁ U) := .of_algebraMap_smul fun _ _ ↦ rfl
   have e : g ⁻¹ᵁ U ≤ partialFrobenius H ha ⁻¹ᵁ g ⁻¹ᵁ U := by
     rw [← Hom.comp_preimage, partialFrobenius_fst]
-  obtain ⟨σ, hσ⟩ := exists_ringHom_forall_apply_eq_pow_natCard ha Ω
+  have : Finite K := TauCeti.finite_of_natCard_eq_pow (Fact.out : p.Prime).ne_zero ha
+  obtain ⟨σ, hσ⟩ := TauCeti.FiniteField.exists_ringHom_forall_apply_eq_pow_natCard K Ω
   have h := TauCeti.PartialFrobenius.apply_eq_self_iff_mem_range_of_isBaseChange
     (g.isBaseChange_pullbackSections E U H hU) hσ (sectionsEnd ha H _ hσ U) (fun t ↦ by
       have ht := pullbackCompIsoOfEq_hom_app_pullbackSectionsLE (partialFrobenius_fst H ha) E U
@@ -344,7 +338,8 @@ private theorem bijective_app_of_forall_mem_range_iff [IsProper (X ↘ Spec (.of
     (hfix : ∀ s, (pushforwardEnd (partialFrobenius_fst H ha) ψ).app U s = s ↔
       s ∈ Set.range (((pullbackPushforwardAdjunction g).homEquiv E M α).app U)) :
     Function.Bijective (α.app (g ⁻¹ᵁ U)) := by
-  obtain ⟨σ, hσ⟩ := exists_ringHom_forall_apply_eq_pow_natCard ha Ω
+  have : Finite K := TauCeti.finite_of_natCard_eq_pow (Fact.out : p.Prime).ne_zero ha
+  obtain ⟨σ, hσ⟩ := TauCeti.FiniteField.exists_ringHom_forall_apply_eq_pow_natCard K Ω
   let : Algebra K Γ(X, U) := X.algebraOfOver K U
   let : Algebra Ω Γ(P, g ⁻¹ᵁ U) := P.algebraOfOver Ω (g ⁻¹ᵁ U)
   let : Module K Γ(E, U) := sectionsBaseModule K E U
