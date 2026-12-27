@@ -30,9 +30,9 @@ the explicit low-degree complex of
 Discreteness of the coefficients is used twice, once at each of the two ends of the sequence.
 Discreteness of `C` gives surjectivity on cochains: a continuous cochain into `C` is locally
 constant, so composing it with *any* set-theoretic section of `B → C` is still continuous
-(`TauCeti.exists_continuous_lift`). Discreteness of `B` gives exactness in the middle: every
-function out of `B` is continuous, so the retraction onto the image of `incl` is continuous, and a
-continuous cochain into `B` that the projection kills retracts to a *continuous* cochain into `A`
+(`TauCeti.exists_continuous_lift`). Discreteness of `A` and `B` gives exactness in the middle: it
+makes `incl` a topological embedding, so a continuous cochain into `B` that the projection kills
+comes from a *continuous* cochain into `A`
 (`TauCeti.ContCohomology.DiscreteShortExact.exists_continuous_incl_comp_eq`, whence
 `C1_map_incl_eq_inf_ker`). Cocycle conditions descend along `incl` because an injection into a
 discrete space reflects continuity; these are the general
@@ -135,9 +135,9 @@ universe u vA vB vC vN w
 
 Discreteness of the three modules is what makes the continuous cochain sequences exact:
 discreteness of `C` makes arbitrary set-theoretic lifts of continuous cochains continuous, and
-discreteness of `B` makes the retraction onto the image of the inclusion continuous, which is
-what retracts a continuous cochain killed by the projection. Continuity of the two maps is a
-further consequence of it, not data. -/
+discreteness of `A` and `B` makes the inclusion a topological embedding, so that a continuous
+cochain killed by the projection comes from a continuous cochain into `A`. Continuity of the two
+maps is a further consequence of it, not data. -/
 @[ext]
 structure DiscreteShortExact (G : Type u) [Monoid G]
     (A : Type vA) [AddCommGroup A] [TopologicalSpace A] [DiscreteTopology A]
@@ -444,25 +444,6 @@ theorem dual_projDistribMulActionHom :
 
 end Dual
 
-section Retract
-
-variable {G : Type u} [Monoid G]
-  {A : Type vA} [AddCommGroup A] [TopologicalSpace A] [DiscreteTopology A] [DistribMulAction G A]
-  {B : Type vB} [AddCommGroup B] [TopologicalSpace B] [DiscreteTopology B] [DistribMulAction G B]
-  {C : Type vC} [AddCommGroup C] [TopologicalSpace C] [DiscreteTopology C] [DistribMulAction G C]
-  (S : DiscreteShortExact G A B C)
-
-/-- The retraction of the inclusion onto its image. It is a right inverse of `S.incl` on the kernel
-of `S.proj` (`incl_retract`), which is the only place its value is used: it is what turns a cochain
-into `B` killed by the projection into a cochain into `A`. -/
-private noncomputable def retract : B → A := Function.invFun S.incl
-
-/-- On the kernel of the projection the retraction is a genuine section of the inclusion. -/
-private theorem incl_retract {b : B} (hb : S.proj b = 0) : S.incl (S.retract b) = b :=
-  Function.invFun_eq (S.exists_incl_eq hb)
-
-end Retract
-
 section Cochains
 
 variable {G : Type u} [Monoid G]
@@ -474,11 +455,11 @@ variable {G : Type u} [Monoid G]
 variable [TopologicalSpace X]
 
 /-- A continuous cochain into `B` killed by the projection comes from a continuous cochain into
-`A`, obtained by retracting the cochain pointwise. -/
+`A`. This is `TauCeti.ContCohomology.TopologicalShortExact.exists_continuous_incl_comp_eq` for the
+sequence of topological modules `S.toTopological`. -/
 theorem exists_continuous_incl_comp_eq {φ : X → B} (hφ : Continuous φ)
-    (hzero : ∀ x, S.proj (φ x) = 0) : ∃ a : X → A, Continuous a ∧ ∀ x, S.incl (a x) = φ x :=
-  ⟨fun x => S.retract (φ x), (continuous_of_discreteTopology (f := S.retract)).comp hφ,
-    fun x => S.incl_retract (hzero x)⟩
+    (hzero : ∀ x, S.proj (φ x) = 0) : ∃ a : X → A, Continuous a ∧ ∀ x, S.incl (a x) = φ x := by
+  simpa using S.toTopological.exists_continuous_incl_comp_eq hφ (by simpa using hzero)
 
 variable (X) in
 /-- Exactness of `0 → C¹(X, A) → C¹(X, B) → C¹(X, C) → 0` at the middle node: a continuous cochain
@@ -543,6 +524,15 @@ variable {G : Type u} [Monoid G]
   {B : Type vB} [AddCommGroup B] [TopologicalSpace B] [DiscreteTopology B] [DistribMulAction G B]
   {C : Type vC} [AddCommGroup C] [TopologicalSpace C] [DiscreteTopology C] [DistribMulAction G C]
   (S : DiscreteShortExact G A B C)
+
+/-- The retraction of the inclusion onto its image. It is a right inverse of `S.incl` on the kernel
+of `S.proj` (`incl_retract`), which is the only place its value is used: it is what turns `d⁰ b`
+into a cochain with values in `A`. -/
+private noncomputable def retract : B → A := Function.invFun S.incl
+
+/-- On the kernel of the projection the retraction is a genuine section of the inclusion. -/
+private theorem incl_retract {b : B} (hb : S.proj b = 0) : S.incl (S.retract b) = b :=
+  Function.invFun_eq (S.exists_incl_eq hb)
 
 /-- The `1`-cochain attached to an element `b : B` whose image in `C` is invariant: the retraction
 of `d⁰ b`, which is killed by the projection exactly because that image is invariant. -/

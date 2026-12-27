@@ -8,7 +8,7 @@ module
 public import TauCeti.FieldTheory.GaloisCohomology.Kummer.Basic
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Coefficients.TensorPower
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Cup.Product.Basic
-import TauCeti.RingTheory.RootsOfUnity.Basic
+import TauCeti.RingTheory.RootsOfUnity.ZMod
 
 /-!
 # Cup products of roots of unity with Kummer classes
@@ -94,6 +94,7 @@ theorem _root_.IsPrimitiveRoot.rootKummerCup_bijective {ζ : K} (hζ : IsPrimiti
     rw [rootKummerCup_tmul, explicitCup01_apply, toMul_ofMul]
   refine ⟨(injective_iff_map_eq_zero _).2 fun t ht ↦ ?_, fun y ↦ ?_⟩
   · obtain ⟨a, rfl⟩ := hζ.exists_toRootsOfUnity_tmul_eq t
+    obtain ⟨a, rfl⟩ := Additive.ofMul.surjective a
     rw [hcup, map_eq_zero_iff _ hcoeff.injective, toAdd_eq_zero, kummerMap_eq_one_iff] at ht
     obtain ⟨b, rfl⟩ := ht
     have hξn : ξ ^ n = 1 := rootsOfUnity.pow_eq_one ξ

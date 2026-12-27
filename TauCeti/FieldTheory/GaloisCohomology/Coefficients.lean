@@ -694,11 +694,9 @@ theorem _root_.IsPrimitiveRoot.mem_zmultiples_kummerCoeff {g : KummerCoeff K n}
     (hg : ((g.toMul : (SeparableClosure K)ˣ) : SeparableClosure K) =
       algebraMap K (SeparableClosure K) ζ) (x : KummerCoeff K n) :
     x ∈ AddSubgroup.zmultiples g := by
-  obtain ⟨r, rfl⟩ := hζ.kummerCoeffTrivialization.surjective x
-  obtain ⟨k, rfl⟩ := ZMod.intCast_surjective r
-  refine AddSubgroup.mem_zmultiples_iff.2 ⟨k, KummerCoeff.ext ?_⟩
-  rw [hζ.coe_toMul_kummerCoeffTrivialization_intCast, ← hg]
-  simp
+  have h : IsPrimitiveRoot (g.toMul : (SeparableClosure K)ˣ) n := IsPrimitiveRoot.coe_units_iff.1
+    (hg ▸ hζ.map_of_injective (algebraMap K (SeparableClosure K)).injective)
+  exact h.mem_zmultiples_ofMul_of_isCyclic x
 
 /-- For a unit `u` of `ℤ/n` represented by `k`, the trivialization of `μₙ` attached to `ζ ^ k` is
 `u` times the one attached to `ζ`. -/

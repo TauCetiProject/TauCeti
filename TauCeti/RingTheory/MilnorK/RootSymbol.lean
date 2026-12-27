@@ -7,7 +7,7 @@ module
 
 public import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
 public import TauCeti.RingTheory.MilnorK.SteinbergPairing
-import TauCeti.RingTheory.RootsOfUnity.Basic
+import TauCeti.RingTheory.RootsOfUnity.ZMod
 
 /-!
 # The root-symbol map
@@ -86,17 +86,17 @@ theorem map_rootSymbol {S : Type*} [CommSemiring S] (f : R →+* S)
 
 section PrimitiveRoot
 
-variable {R : Type*} [CommRing R] [IsDomain R] {n : ℕ} [NeZero n] {ζ : R}
+variable [NeZero n] [IsCyclic (rootsOfUnity n R)] {ζ : R}
 
 /-- **The image of the root-symbol map in the presence of a primitive root** `ζ` consists of the
-symbols `{ζ, a}`. -/
+symbols `{ζ, a}`, if `μₙ(R)` is cyclic, as it is for a domain. -/
 theorem _root_.IsPrimitiveRoot.mem_range_rootSymbol_iff (hζ : IsPrimitiveRoot ζ n)
     {x : SymbolGroup R} :
     x ∈ (rootSymbol R n).range ↔ ∃ a : Rˣ, symbol (hζ.toRootsOfUnity : Rˣ) a = x := by
   constructor
   · rintro ⟨t, rfl⟩
     obtain ⟨a, rfl⟩ := hζ.exists_toRootsOfUnity_tmul_eq t
-    exact ⟨a, by simp⟩
+    exact ⟨a.toMul, by simp⟩
   · rintro ⟨a, rfl⟩
     exact ⟨.ofMul hζ.toRootsOfUnity ⊗ₜ .ofMul a, by simp⟩
 

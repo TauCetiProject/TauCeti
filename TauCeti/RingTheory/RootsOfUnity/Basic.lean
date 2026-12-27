@@ -11,7 +11,6 @@ import Mathlib.RingTheory.RootsOfUnity.CyclotomicUnits
 import TauCeti.Algebra.Group.Hom.Instances
 import TauCeti.GroupTheory.OrderOfElement.Cauchy
 import TauCeti.GroupTheory.SpecificGroups.Cyclic.Range
-import TauCeti.LinearAlgebra.TensorProduct.Cyclic
 
 /-!
 # Basic results on roots of unity
@@ -90,8 +89,6 @@ Finally, for `n ∣ m` it records the power map from the `m`-th to the `n`-th ro
   order `n` is a primitive `2n`-th root of unity.
 * `IsPrimitiveRoot.toRootsOfUnity_zpow_surjective`: in a domain, every `n`-th root of unity is an
   integer power of a given primitive one.
-* `IsPrimitiveRoot.exists_toRootsOfUnity_tmul_eq`: in a domain with a primitive `n`-th root of unity
-  `ζ`, every element of `μₙ(R) ⊗ Rˣ` is of the form `ζ ⊗ a`.
 * `IsPrimitiveRoot.sq_eq_neg_one`: a primitive fourth root of unity squares to `-1`.
 * `IsPrimitiveRoot.one_add_add_sq`: a primitive cube root of unity is a root of `1 + X + X²`.
 * `HasEnoughRootsOfUnity.of_injective`: a domain receiving an injective homomorphism from a
@@ -384,19 +381,6 @@ theorem _root_.IsPrimitiveRoot.toRootsOfUnity_zpow_surjective [IsDomain R] {ζ :
     IsPrimitiveRoot.coe_units_iff.1 (by rwa [IsPrimitiveRoot.val_toRootsOfUnity_coe])
   obtain ⟨k, hk⟩ := Subgroup.mem_zpowers_iff.1 (h.zpowers_eq.ge ξ.property)
   exact ⟨k, Subtype.ext ((Subgroup.coe_zpow _ _ _).trans hk)⟩
-
-open scoped TensorProduct in
-/-- If `ζ` is a primitive `n`-th root of unity of a domain `R`, then every element of `μₙ(R) ⊗ Rˣ`
-is of the form `ζ ⊗ a`. -/
-theorem _root_.IsPrimitiveRoot.exists_toRootsOfUnity_tmul_eq [IsDomain R] {ζ : R} {n : ℕ}
-    [NeZero n] (hζ : IsPrimitiveRoot ζ n) (t : Additive (rootsOfUnity n R) ⊗[ℤ] Additive Rˣ) :
-    ∃ a : Rˣ, .ofMul hζ.toRootsOfUnity ⊗ₜ .ofMul a = t := by
-  have hgen : Submodule.span ℤ {Additive.ofMul hζ.toRootsOfUnity} = ⊤ :=
-    (Submodule.span_singleton_eq_top_iff _ _).2 fun ξ ↦
-      (hζ.toRootsOfUnity_zpow_surjective ξ.toMul).imp fun k (hk : _ ^ k = _) ↦ by
-        rw [← ofMul_zpow, hk, ofMul_toMul]
-  obtain ⟨a, rfl⟩ := TensorProduct.exists_eq_tmul_of_span_singleton_eq_top_left hgen t
-  exact ⟨a.toMul, by rw [ofMul_toMul]⟩
 
 /-- In a commutative ring without zero divisors, a primitive fourth root of unity is a square root
 of `-1`: its square is a primitive square root of unity. -/

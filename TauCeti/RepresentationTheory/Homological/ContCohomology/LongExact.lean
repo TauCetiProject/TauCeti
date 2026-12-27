@@ -26,8 +26,8 @@ multiplication on `G`.
 
 The arguments are the ordinary diagram chases, run on continuous cochains. The three nodes touching
 `H²` are the discrete case of the exact sequence for topological coefficients in
-`TopologicalShortExact.lean`. For the others the retraction input is in `ShortExact.lean`: a
-continuous cochain into `B` killed by the projection retracts to a continuous cochain into `A`.
+`TopologicalShortExact.lean`. For the others the lifting input is in `ShortExact.lean`: a
+continuous cochain into `B` killed by the projection comes from a continuous cochain into `A`.
 Once a chase has produced a cochain, the cocycle descent of `LowDegree.lean`,
 `mem_Z1_of_injective_comp_mem_Z1` applied to the inclusion, puts it back into the continuous
 cocycles.
