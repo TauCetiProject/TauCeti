@@ -60,9 +60,7 @@ measure are unique up to a constant.
   (`ProbabilityTheory.Kernel.isHarmonic_measureReal_of_measurableSet_invariants`).
 * Consequently, for a kernel irreducible with respect to the counting measure, the invariant
   σ-algebra is trivial for `ℙₒ` exactly when `κ` has the Liouville property
-  (`ProbabilityTheory.Kernel.hasLiouvilleProperty_iff_invariants_trivial`). In particular, a trivial
-  tail σ-algebra gives the Liouville property
-  (`ProbabilityTheory.Kernel.hasLiouvilleProperty_of_pathTail_trivial`). The Liouville property
+  (`ProbabilityTheory.Kernel.hasLiouvilleProperty_iff_invariants_trivial`). The Liouville property
   always makes the invariant σ-algebra trivial, for every initial probability measure
   (`ProbabilityTheory.Kernel.invariants_trivial_of_hasLiouvilleProperty`); irreducibility is needed
   for the converse, as the identity kernel shows: its invariant σ-algebra is trivial
@@ -458,17 +456,6 @@ theorem hasLiouvilleProperty_iff_invariants_trivial [IsIrreducible Measure.count
         markovChainLaw (Measure.dirac o) κ A = 0 ∨ markovChainLaw (Measure.dirac o) κ A = 1 :=
   ⟨fun hκ _ hA => invariants_trivial_of_hasLiouvilleProperty hκ (Measure.dirac o) hA,
     hasLiouvilleProperty_of_invariants_trivial o⟩
-
-/-- **A trivial tail σ-algebra gives the Liouville property.** If the Markov kernel `κ` is
-irreducible with respect to the counting measure and every tail event has probability `0` or `1` for
-the chain started at `o`, then every bounded measurable harmonic function of `κ` is constant. No
-laziness is needed for this implication. -/
-theorem hasLiouvilleProperty_of_pathTail_trivial [IsIrreducible Measure.count κ] (o : α)
-    (htriv : ∀ A, MeasurableSet[pathTail α] A →
-      markovChainLaw (Measure.dirac o) κ A = 0 ∨ markovChainLaw (Measure.dirac o) κ A = 1) :
-    κ.HasLiouvilleProperty :=
-  hasLiouvilleProperty_of_invariants_trivial o fun A hA =>
-    htriv A (invariants_shift_le_pathTail A hA)
 
 omit [IsMarkovKernel κ] in
 /-- **The chain of the identity kernel is trivial.** It stays at its starting point, so from every

@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.MeasureTheory.Group.Convolution
 public import Mathlib.MeasureTheory.Group.Measure
 public import Mathlib.Dynamics.Ergodic.Action.Basic
 
@@ -17,7 +16,7 @@ the algebraic and topological structure of `α` along that renaming, but not the
 structure, so an additive group carrying a Haar measure is not usable as a *multiplicative* group
 with a Haar measure. This file supplies the missing transport: the measurable space, the Borel
 property, measurability of multiplication, measure-theoretic size conditions, and left invariance.
-These transports give the `IsHaarMeasure` instance. Convolution of measures is transported as well.
+These transports give the `IsHaarMeasure` instance.
 
 Everything here is definitional — `Multiplicative α` and `α` are the same type, with the same
 topology and the same σ-algebra — so each instance is the corresponding instance on `α`, and
@@ -53,12 +52,10 @@ omitted until something asks for them.
   `TauCeti.ergodicVAdd_iff_ergodicSMul_multiplicative`: a measure is invariant, respectively
   ergodic, under the additive action of `α` exactly when it is under the action of
   `Multiplicative α`.
-* `MeasureTheory.Measure.map_toAdd_mconv`: `Multiplicative.toAdd` carries the multiplicative
-  convolution of measures on `Multiplicative α` to their additive convolution on `α`.
 
 ## Tags
 
-multiplicative, type tag, Haar measure, measurable space, ergodic, convolution
+multiplicative, type tag, Haar measure, measurable space, ergodic
 -/
 
 public section
@@ -166,18 +163,3 @@ theorem ergodicVAdd_iff_ergodicSMul_multiplicative {β : Type*} [VAdd α β] [Me
     fun h _ hs hinv => h hs fun c => hinv c.toAdd⟩
 
 end TauCeti
-
-namespace MeasureTheory.Measure
-
-/-- Reading `Multiplicative α` as `α` carries multiplicative convolution to additive convolution. -/
-theorem map_toAdd_mconv {α : Type*} [MeasurableSpace α] [AddMonoid α] [MeasurableAdd₂ α]
-    (μ ν : Measure (Multiplicative α)) [SFinite ν] :
-    (μ ∗ₘ ν).map Multiplicative.toAdd =
-      μ.map Multiplicative.toAdd ∗ ν.map Multiplicative.toAdd := by
-  -- The σ-algebra of `Multiplicative α` is by definition that of `α`.
-  have htoAdd : Measurable (Multiplicative.toAdd : Multiplicative α → α) := measurable_toAdd
-  rw [mconv, conv, map_prod_map _ _ htoAdd htoAdd, map_map htoAdd measurable_mul,
-    map_map measurable_add (htoAdd.prodMap htoAdd)]
-  simp only [Function.comp_def, Prod.map_fst, Prod.map_snd, toAdd_mul]
-
-end MeasureTheory.Measure

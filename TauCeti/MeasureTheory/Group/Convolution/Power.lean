@@ -10,7 +10,6 @@ public import Mathlib.MeasureTheory.Measure.CharacteristicFunction.Basic
 public import Mathlib.MeasureTheory.Measure.ProbabilityMeasure
 public import Mathlib.Probability.Kernel.Composition.MeasureCompProd
 public import TauCeti.MeasureTheory.Group.Convolution.LIntegral
-import TauCeti.MeasureTheory.Group.TypeTags
 
 /-!
 # Convolution powers of measures
@@ -23,7 +22,8 @@ Both powers preserve s-finiteness, finiteness, probability, and being zero or a 
 The algebraic laws include
 `mconvolutionPower_one`, `mconvolutionPower_add`, `mconvolutionPower_succ'`,
 `mconvolutionPower_dirac`, `mconvolutionPower_smul` and `mconvolutionPower_mconv` and their additive
-counterparts. The masses of sets are supermultiplicative along convolution powers
+counterparts. The type tag `Additive` carries multiplicative powers to additive ones
+(`map_ofMul_mconvolutionPower`). The masses of sets are supermultiplicative along convolution powers
 (`mconvolutionPower_apply_mul_mconvolutionPower_apply_le`, `apply_pow_le_mconvolutionPower`), in
 particular the masses of points
 (`mconvolutionPower_apply_singleton_mul_mconvolutionPower_apply_singleton_le`,
@@ -66,6 +66,21 @@ theorem mconvolutionPower_zero (μ : Measure α) : μ.mconvolutionPower 0 = Meas
   /-- The successor additive convolution power appends one copy of the measure on the right. -/]
 theorem mconvolutionPower_succ (μ : Measure α) (n : ℕ) :
     μ.mconvolutionPower (n + 1) = μ.mconvolutionPower n ∗ₘ μ := (rfl)
+
+/-- The type tag `Additive.ofMul` carries the multiplicative convolution powers of a measure to the
+additive convolution powers of its pushforward. Theorems on additive convolution powers thus apply
+to products in a monoid, which need not be commutative. -/
+theorem map_ofMul_mconvolutionPower (μ : Measure α) (n : ℕ) :
+    (μ.mconvolutionPower n).map Additive.ofMul = (μ.map Additive.ofMul).convolutionPower n := by
+  -- `Additive α` is `α` with the same σ-algebra, and its addition is the multiplication of `α`. So
+  -- `Additive.ofMul` is the identity map, and the two recursions agree by definition.
+  have hid (ν : Measure α) : ν.map Additive.ofMul = (show Measure (Additive α) from ν) :=
+    Measure.map_id
+  rw [hid, hid]
+  induction n with
+  | zero => rfl
+  | succ n ih =>
+    exact congrArg (fun ν : Measure (Additive α) ↦ ν ∗ (show Measure (Additive α) from μ)) ih
 
 /-- A successor convolution power vanishes when its measure is not s-finite. -/
 @[to_additive convolutionPower_succ_of_not_sfinite
@@ -281,28 +296,6 @@ theorem map_convolutionPower {β : Type*} [MeasurableSpace β] [AddMonoid β]
   | succ n ih =>
       rw [convolutionPower_succ, convolutionPower_succ,
         map_conv_addMonoidHom f hf, ih]
-
-/-- A measurable map `f` from a multiplicative monoid to an additive one with
-`f (x * y) = f x + f y`, given as a homomorphism to `Multiplicative β`, transports multiplicative
-convolution powers to the additive convolution powers of the pushforward measure. -/
-theorem map_toAdd_mconvolutionPower {M β : Type*} [MeasurableSpace M] [Monoid M]
-    [MeasurableMul₂ M] [MeasurableSpace β] [AddMonoid β] [MeasurableAdd₂ β] (μ : Measure M)
-    [SFinite μ] (f : M →* Multiplicative β) (hf : Measurable fun x ↦ (f x).toAdd) (n : ℕ) :
-    (μ.mconvolutionPower n).map (fun x ↦ (f x).toAdd) =
-      (μ.map fun x ↦ (f x).toAdd).convolutionPower n := by
-  -- The σ-algebra of `Multiplicative β` is by definition that of `β`.
-  have htoAdd : Measurable (Multiplicative.toAdd : Multiplicative β → β) := measurable_toAdd
-  have hofAdd : Measurable (Multiplicative.ofAdd : β → Multiplicative β) := measurable_ofAdd
-  have hf' : Measurable f := by
-    simpa only [Function.comp_def, ofAdd_toAdd] using hofAdd.comp hf
-  have hcomp (ν : Measure M) :
-      ν.map (fun x ↦ (f x).toAdd) = (ν.map f).map Multiplicative.toAdd :=
-    (map_map htoAdd hf').symm
-  induction n with
-  | zero => simp [Measure.map_dirac' hf]
-  | succ n ih =>
-    rw [mconvolutionPower_succ, convolutionPower_succ, ← ih, hcomp, hcomp, hcomp,
-      map_mconv_monoidHom f hf', map_toAdd_mconv]
 
 /-- Integration against a successor convolution power is iterated integration against the
 preceding power and one further copy of the measure. -/

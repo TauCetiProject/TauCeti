@@ -11,9 +11,9 @@ public import TauCeti.Probability.MarkovChain.RandomWalk
 public import TauCeti.Probability.RandomWalk.Group.AvezEntropy
 public import TauCeti.Probability.RandomWalk.Group.Speed
 import TauCeti.GroupTheory.Finiteness
-import TauCeti.Probability.RandomWalk.Group.FundamentalInequality
+import TauCeti.InformationTheory.PartitionEntropy.WordLength
 import TauCeti.Probability.RandomWalk.Group.KarlssonLedrappier
-import TauCeti.Probability.RandomWalk.Group.TailEntropy
+import TauCeti.Probability.RandomWalk.Group.Liouville
 
 /-!
 # Zero speed, zero entropy and the Liouville property
@@ -27,13 +27,13 @@ random walk `(Xₙ)` on `G`. Four conditions express that the walk does not spre
 * its tail σ-algebra is trivial: every tail event has probability `0` or `1`;
 * it has the Liouville property: every bounded harmonic function is constant.
 
-Each condition implies the next. The fundamental inequality `h ≤ l v`, with `v` the volume growth
-exponent of `P`, gives `h = 0` when `l = 0`; the entropy criterion for the tail says that the tail
-is trivial when `h = 0`; and for an irreducible chain a trivial tail makes bounded harmonic
-functions constant. If the step law is symmetric, `μ {g⁻¹} = μ {g}`, then the theorem of Karlsson
-and Ledrappier closes the circle: a symmetric walk with the Liouville property has speed `0`. So for
-symmetric walks the four conditions are equivalent, and so are their negations, among them positive
-speed and the existence of a nonconstant bounded harmonic function.
+The last three are equivalent by the theorem of Kaimanovich, Vershik and Derriennic
+(`TauCeti.Probability.RandomWalk.Group.Liouville`), since a finite first moment gives the step law
+finite entropy. The fundamental inequality `h ≤ l v`, with `v` the volume growth exponent of `P`,
+gives `h = 0` when `l = 0`. If the step law is symmetric, `μ {g⁻¹} = μ {g}`, then the theorem of
+Karlsson and Ledrappier closes the circle: a symmetric walk with the Liouville property has speed
+`0`. So for symmetric walks the four conditions are equivalent, and so are their negations, among
+them positive speed and the existence of a nonconstant bounded harmonic function.
 
 Symmetry and irreducibility are both needed for the equivalence. On `ℤ` the nearest-neighbour walk
 that steps to the right with probability `p`, where `0 < p < 1` and `p ≠ 1 / 2`, has the Liouville
@@ -43,11 +43,6 @@ every function is harmonic for it. Both are worked out in
 
 ## Main results
 
-* `MeasureTheory.Measure.hasLiouvilleProperty_of_isIrreducible_of_avezEntropy_eq_zero`: on a
-  countable left-cancellative monoid, an irreducible walk with Avez entropy `0` has the Liouville
-  property.
-* `Group.Generators.hasLiouvilleProperty_of_walkSpeed_eq_zero`: an irreducible walk with finite
-  first moment and speed `0` has the Liouville property.
 * `Group.Generators.tfae_walkSpeed_pos_of_symmetric`: for a symmetric irreducible walk with finite
   first moment, positive speed, positive Avez entropy, a nontrivial tail and the failure of the
   Liouville property are equivalent.
@@ -67,35 +62,11 @@ public section
 
 open MeasureTheory MeasureTheory.Measure ProbabilityTheory TauCeti.Probability
 
-/-- **Zero entropy gives the Liouville property.** On a countable discrete left-cancellative monoid,
-if the random walk with step law `μ` is irreducible and the Avez entropy of `μ` is `0`, then every
-bounded harmonic function of the walk is constant. No moment assumption is made. -/
-theorem MeasureTheory.Measure.hasLiouvilleProperty_of_isIrreducible_of_avezEntropy_eq_zero
-    {M : Type*} [Monoid M] [IsLeftCancelMul M] [Countable M] [MeasurableSpace M]
-    [MeasurableSingletonClass M] (μ : Measure M) [IsProbabilityMeasure μ]
-    [(multiplicativeWalk μ).IsIrreducible count] (h : μ.avezEntropy = 0) :
-    (multiplicativeWalk μ).HasLiouvilleProperty :=
-  Kernel.hasLiouvilleProperty_of_pathTail_trivial 1 fun _ hA ↦
-    markovChainLaw_eq_zero_or_one_of_avezEntropy_eq_zero μ 1 h hA
-
 namespace Group.Generators
 
 variable {G ι : Type*} [Group G] [Finite ι] (P : Group.Generators G ι)
   [MeasurableSpace G] [MeasurableSingletonClass G]
   (μ : Measure G) [IsProbabilityMeasure μ] [(multiplicativeWalk μ).IsIrreducible count]
-
-/-- **Zero speed gives the Liouville property.** Let `P` be a finite generating family of a group
-and `μ` a step law whose word length is integrable. If the random walk with step law `μ` is
-irreducible and its speed for the word length is `0`, then every bounded harmonic function of the
-walk is constant. -/
-theorem hasLiouvilleProperty_of_walkSpeed_eq_zero
-    (hint : Integrable (fun g ↦ (P.wordLength g : ℝ)) μ)
-    (hl : μ.walkSpeed (fun g ↦ (P.wordLength g : ℝ)) = 0) :
-    (multiplicativeWalk μ).HasLiouvilleProperty := by
-  have : IsMulFG G := P.fg
-  have : Countable G := IsMulFG.countable G
-  exact hasLiouvilleProperty_of_isIrreducible_of_avezEntropy_eq_zero μ
-    (P.avezEntropy_eq_zero_of_walkSpeed_eq_zero μ hint hl)
 
 /-- **Speed, entropy, tail and bounded harmonic functions of a symmetric random walk.** Let `P` be a
 finite generating family of a group and `μ` a symmetric step law, `μ {g⁻¹} = μ {g}`, whose word
@@ -114,25 +85,19 @@ theorem tfae_walkSpeed_pos_of_symmetric [MeasurableMul₂ G] (hsymm : ∀ g : G,
         ¬ (multiplicativeWalk μ).HasLiouvilleProperty] := by
   have : IsMulFG G := P.fg
   have : Countable G := IsMulFG.countable G
-  set ℓ : G → ℝ := fun g ↦ (P.wordLength g : ℝ)
-  have hℓ0 (g : G) : 0 ≤ ℓ g := Nat.cast_nonneg _
-  -- Each implication is the contrapositive of one between the four degenerate conditions.
-  tfae_have 2 → 1 := fun h ↦ (walkSpeed_nonneg hℓ0).lt_of_ne' fun hl ↦
+  have hH := P.countablePartitionEntropy_ne_top_of_integrable_wordLength μ hint
+  tfae_have 2 → 1 := fun h ↦ (walkSpeed_nonneg fun _ ↦ Nat.cast_nonneg _).lt_of_ne' fun hl ↦
     h.ne' (P.avezEntropy_eq_zero_of_walkSpeed_eq_zero μ hint hl)
-  tfae_have 3 → 2 := by
-    rintro ⟨A, hA, h0, h1⟩
-    exact pos_iff_ne_zero.2 fun h ↦
-      (markovChainLaw_eq_zero_or_one_of_avezEntropy_eq_zero μ x h hA).elim h0 h1
-  tfae_have 4 → 3 := by
-    contrapose!
-    exact fun h ↦ Kernel.hasLiouvilleProperty_of_pathTail_trivial x fun A hA ↦
-      or_iff_not_imp_left.2 (h A hA)
-  tfae_have 1 → 4 := by
-    intro hl hL
-    have hmul (g h : G) : ℓ (g * h) ≤ ℓ g + ℓ h := by
-      simp only [ℓ]
-      exact_mod_cast P.wordLength_mul_le g h
-    exact hl.ne' (walkSpeed_eq_zero_of_hasLiouvilleProperty μ hsymm hmul (by simp [ℓ]) hint hL)
+  tfae_have 2 ↔ 3 := by
+    rw [pos_iff_ne_zero, ne_eq,
+      ← forall_pathTail_markovChainLaw_eq_zero_or_one_iff_avezEntropy_eq_zero μ x hH]
+    simp only [not_forall, not_or, exists_prop, ne_eq]
+  tfae_have 2 ↔ 4 := by
+    rw [pos_iff_ne_zero, ne_eq,
+      hasLiouvilleProperty_multiplicativeWalk_iff_avezEntropy_eq_zero μ hH]
+  tfae_have 1 → 4 := fun hl hL ↦ hl.ne' <|
+    walkSpeed_eq_zero_of_hasLiouvilleProperty μ hsymm
+      (fun g h ↦ by exact_mod_cast P.wordLength_mul_le g h) (by simp) hint hL
   tfae_finish
 
 end Group.Generators

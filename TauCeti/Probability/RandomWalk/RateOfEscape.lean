@@ -133,19 +133,22 @@ theorem walkSpeed_norm_eq_norm_integral (hφm : Measurable φ)
     rw [integral_undef fun h ↦ hint ((integrable_norm_iff hφm.aestronglyMeasurable).1 h)] at hle
     rw [integral_undef hint, norm_zero]
     exact hle.antisymm (walkSpeed_nonneg fun _ ↦ norm_nonneg _)
-  have h := tendsto_integral_norm_convolutionPower_div (μ.map φ)
-    ((integrable_map_measure aestronglyMeasurable_id hφm.aemeasurable).2 hint)
-  have hmean : ∫ x, x ∂μ.map φ = ∫ x, φ x ∂μ :=
-    integral_map hφm.aemeasurable aestronglyMeasurable_id
-  rw [hmean] at h
-  refine tendsto_nhds_unique (tendsto_integral_div_walkSpeed hφm.norm (fun _ ↦ norm_nonneg _)
-    (fun x y ↦ hφ x y ▸ norm_add_le _ _) hint.norm) (h.congr fun n ↦ ?_)
-  let f : M →* Multiplicative E :=
-    .mk' (fun x ↦ Multiplicative.ofAdd (φ x)) fun x y ↦ by rw [hφ, ofAdd_add]
-  have hf (x : M) : (f x).toAdd = φ x := by simp [f]
-  have hmap : (μ.mconvolutionPower n).map φ = (μ.map φ).convolutionPower n := by
-    simpa only [hf] using map_toAdd_mconvolutionPower μ f (by simpa only [hf] using hφm) n
-  rw [← hmap, integral_map hφm.aemeasurable measurable_norm.aestronglyMeasurable]
+  -- Read in `Additive M`, the walk is a sum of independent steps and `φ` is a homomorphism.
+  have : MeasurableAdd₂ (Additive M) := ⟨measurable_mul (M := M)⟩
+  have hofMul := measurable_ofMul (α := M)
+  have : IsProbabilityMeasure (μ.map Additive.ofMul) :=
+    (isProbabilityMeasure_map_iff hofMul.aemeasurable).2 ‹_›
+  let f : Additive M →+ E := .mk' (fun a ↦ φ a.toMul) fun a b ↦ by rw [toMul_add, hφ]
+  have hfφ (x : M) : f (Additive.ofMul x) = φ x := by simp [f]
+  have hf : Measurable f := hφm.comp measurable_toMul
+  have h := tendsto_integral_norm_addMonoidHom_convolutionPower_div (μ.map Additive.ofMul) f hf
+    ((integrable_map_measure hf.aestronglyMeasurable hofMul.aemeasurable).2 <| by
+      simpa only [Function.comp_def, hfφ] using hint)
+  simp_rw [← map_ofMul_mconvolutionPower,
+    integral_map hofMul.aemeasurable hf.norm.aestronglyMeasurable,
+    integral_map hofMul.aemeasurable hf.aestronglyMeasurable, hfφ] at h
+  exact tendsto_nhds_unique (tendsto_integral_div_walkSpeed hφm.norm (fun _ ↦ norm_nonneg _)
+    (fun x y ↦ hφ x y ▸ norm_add_le _ _) hint.norm) h
 
 /-- **The drift along an additive map bounds the speed from below.** Let `φ` be a measurable map
 into a separable real Banach space with `φ (x * y) = φ x + φ y` and `‖φ ·‖ ≤ ℓ`, for a measurable

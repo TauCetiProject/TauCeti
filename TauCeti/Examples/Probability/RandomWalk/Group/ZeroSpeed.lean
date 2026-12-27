@@ -5,13 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Probability.Distributions.Bernoulli
 public import TauCeti.Examples.Probability.RandomWalk.Group.FundamentalInequality
+public import TauCeti.Probability.MarkovChain.Examples.IntegerWalk.Basic
 public import TauCeti.Probability.MarkovChain.Harmonic
 public import TauCeti.Probability.MarkovChain.RandomWalk
 import TauCeti.Algebra.Group.TypeTags.Countable
 import TauCeti.Probability.MarkovChain.Examples.IntegerWalk.Communication
-import TauCeti.Probability.RandomWalk.Group.ZeroSpeed
+import TauCeti.Probability.RandomWalk.Group.Liouville
 import TauCeti.Probability.RandomWalk.RateOfEscape
 
 /-!
@@ -31,6 +31,8 @@ symmetry nor irreducibility can be dropped.
   irreducible, has the Liouville property and has positive speed
   (`TauCeti.Examples.RandomWalk.isIrreducible_hasLiouvilleProperty_and_walkSpeed_pos_biasedStep`).
   So zero speed is sufficient for the Liouville property, but not necessary.
+  Its kernel is `TauCeti.Probability.integerWalk p`
+  (`TauCeti.Examples.RandomWalk.multiplicativeWalk_biasedStep`).
 * The walk that never moves, whose step law is the point mass at `1`, is symmetric and has speed
   `0` for every word length, but on a nontrivial group it does not have the Liouville property
   (`TauCeti.Examples.RandomWalk.walkSpeed_dirac_one_eq_zero_and_not_hasLiouvilleProperty`).
@@ -56,7 +58,7 @@ including walks with drift. -/
 theorem hasLiouvilleProperty_of_integrable_abs [(multiplicativeWalk μ).IsIrreducible count]
     (hint : Integrable (fun g ↦ |(g.toAdd : ℝ)|) μ) :
     (multiplicativeWalk μ).HasLiouvilleProperty :=
-  hasLiouvilleProperty_of_isIrreducible_of_avezEntropy_eq_zero μ
+  hasLiouvilleProperty_multiplicativeWalk_of_avezEntropy_eq_zero μ
     (avezEntropy_eq_zero_of_integrable_abs μ hint)
 
 /-- **The speed on `ℤ` is the drift.** The speed of a random walk on `ℤ`, for the word length `|·|`,
@@ -100,7 +102,7 @@ theorem walkSpeed_biasedStep (p : I) :
 /-- The random walk with step law `biasedStep p` is the nearest-neighbour walk
 `TauCeti.Probability.integerWalk p` on `ℤ`. The equation reads a kernel on `Multiplicative ℤ` as a
 kernel on `ℤ`: the two types, and their σ-algebras, agree by definition. -/
-private theorem multiplicativeWalk_biasedStep (p : I) :
+theorem multiplicativeWalk_biasedStep (p : I) :
     multiplicativeWalk (biasedStep p) = TauCeti.Probability.integerWalk p := by
   refine Kernel.ext fun x ↦ ?_
   have hright : x * Multiplicative.ofAdd 1 = Multiplicative.ofAdd (x.toAdd + 1) := by
