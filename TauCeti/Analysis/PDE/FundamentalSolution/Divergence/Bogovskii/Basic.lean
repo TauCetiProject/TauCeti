@@ -187,11 +187,6 @@ section Kernel
 private def segmentKernel (a b : E → ℝ) (x : E) (p : E × ℝ) : E :=
   (a p.1 * b (p.1 + p.2 • (x - p.1)) * p.2 ^ (finrank ℝ E - 1)) • (x - p.1)
 
-private theorem bogovskiiNearField_eq_integral_segmentKernel (μ : Measure E) (a b : E → ℝ) (x : E) :
-    bogovskiiNearField μ a b x =
-      ∫ p, segmentKernel a b x p ∂(μ.prod (volume.restrict (Icc (1 : ℝ) 2))) :=
-  rfl
-
 omit [MeasurableSpace E] in
 private theorem segmentKernel_eq_zero {a : E → ℝ} (b : E → ℝ) (x : E) {y : E}
     (hy : y ∉ tsupport a) (s : ℝ) : segmentKernel a b x (y, s) = 0 := by
@@ -470,12 +465,10 @@ private theorem fderiv_nearField_apply {a b : E → ℝ} (ha : ContDiff ℝ 1 a)
   have h₃ := hint.apply_continuousLinearMap v
   rw [(hasFDerivAt_bogovskiiNearField μ ha hac hb x).fderiv]
   change (∫ p, segmentKernelDeriv a b x p ∂(μ.prod (volume.restrict (Icc (1 : ℝ) 2)))) v = _
-  rw [ContinuousLinearMap.integral_apply hint,
-    bogovskiiNearField_eq_integral_segmentKernel, bogovskiiNearField_eq_integral_segmentKernel,
-    ← integral_add h₁ h₂, ← sub_eq_zero, ← integral_sub h₃ (h₁.fun_add h₂),
-    integral_prod_symm (fun p ↦ segmentKernelDeriv a b x p v -
-      (segmentKernel (fun y ↦ fderiv ℝ a y v) b x p + segmentKernel a (fun y ↦ fderiv ℝ b y v) x p))
-      (h₃.sub (h₁.add h₂))]
+  rw [ContinuousLinearMap.integral_apply hint, bogovskiiNearField_def, bogovskiiNearField_def]
+  unfold segmentKernel at h₁ h₂
+  rw [← integral_add h₁ h₂, ← sub_eq_zero, ← integral_sub h₃ (h₁.fun_add h₂)]
+  refine (integral_prod_symm _ (h₃.sub (h₁.add h₂))).trans ?_
   refine integral_eq_zero_of_ae (.of_forall fun s ↦ ?_)
   -- the integrand is minus the derivative along `v` of a compactly supported field in `y`
   let u : E → E := fun y ↦ (s ^ (finrank ℝ E - 1) * (a y * b (y + s • (x - y)))) • (x - y)
@@ -491,9 +484,9 @@ private theorem fderiv_nearField_apply {a b : E → ℝ} (ha : ContDiff ℝ 1 a)
   have hud := (((ha.differentiable one_ne_zero y).hasFDerivAt.mul hby).const_mul
     (s ^ (finrank ℝ E - 1))).smul hy
   have hud' : fderiv ℝ u y = _ := hud.fderiv
-  simp only [hud', segmentKernelDeriv, segmentKernel, smul_add, add_apply, smul_apply,
+  simp only [hud', segmentKernelDeriv, smul_add, add_apply, smul_apply,
     ContinuousLinearMap.id_apply, ContinuousLinearMap.smulRight_apply, smul_eq_mul, Pi.mul_apply,
-    Function.comp_apply, Pi.add_apply, id_eq, Pi.smul_apply, smul_neg,
+    Function.comp_apply, Pi.add_apply, Pi.sub_apply, id_eq, Pi.smul_apply, smul_neg,
     ContinuousLinearMap.comp_add, ContinuousLinearMap.comp_id, ContinuousLinearMap.comp_neg,
     ContinuousLinearMap.comp_smulₛₗ, RingHom.id_apply, neg_apply, neg_add_rev, neg_neg]
   module
@@ -503,19 +496,23 @@ private theorem nearField_add_left {a₁ a₂ b : E → ℝ} (ha₁ : Continuous
     (hb : Continuous b) (x : E) :
     bogovskiiNearField μ (a₁ + a₂) b x =
       bogovskiiNearField μ a₁ b x + bogovskiiNearField μ a₂ b x := by
-  simp only [bogovskiiNearField_eq_integral_segmentKernel]
-  rw [← integral_add (integrable_segmentKernel_near ha₁ hac₁ hb x)
-    (integrable_segmentKernel_near ha₂ hac₂ hb x)]
-  simp only [segmentKernel, Pi.add_apply, add_mul, add_smul]
+  have h₁ := integrable_segmentKernel_near (μ := μ) ha₁ hac₁ hb x
+  have h₂ := integrable_segmentKernel_near (μ := μ) ha₂ hac₂ hb x
+  unfold segmentKernel at h₁ h₂
+  simp only [bogovskiiNearField_def]
+  rw [← integral_add h₁ h₂]
+  simp only [Pi.add_apply, add_mul, add_smul]
 
 private theorem nearField_add_right {a b₁ b₂ : E → ℝ} (ha : Continuous a)
     (hac : HasCompactSupport a) (hb₁ : Continuous b₁) (hb₂ : Continuous b₂) (x : E) :
     bogovskiiNearField μ a (b₁ + b₂) x =
       bogovskiiNearField μ a b₁ x + bogovskiiNearField μ a b₂ x := by
-  simp only [bogovskiiNearField_eq_integral_segmentKernel]
-  rw [← integral_add (integrable_segmentKernel_near ha hac hb₁ x)
-    (integrable_segmentKernel_near ha hac hb₂ x)]
-  simp only [segmentKernel, Pi.add_apply, mul_add, add_mul, add_smul]
+  have h₁ := integrable_segmentKernel_near (μ := μ) ha hac hb₁ x
+  have h₂ := integrable_segmentKernel_near (μ := μ) ha hac hb₂ x
+  unfold segmentKernel at h₁ h₂
+  simp only [bogovskiiNearField_def]
+  rw [← integral_add h₁ h₂]
+  simp only [Pi.add_apply, mul_add, add_mul, add_smul]
 
 end Kernel
 
