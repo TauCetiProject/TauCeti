@@ -157,9 +157,10 @@ theorem monoidHom_ext_of_isUniformizer {M : Type*} [Monoid M] {f g : Kˣ →* M}
   -- `x = (x π ^ (1 - n)) · π ^ (n - 1)` with `n = v(x)`, and `x π ^ (1 - n)` is a uniformizer.
   set n := (normalizedValuation K x).toAdd
   have hxπ : IsUniformizer K (x * π ^ (1 - n)) := by
-    rw [isUniformizer_def, map_mul, map_zpow, (isUniformizer_def π).1 hπ, ← ofAdd_zsmul,
-      ← ofAdd_toAdd (normalizedValuation K x), ← ofAdd_add, smul_eq_mul, mul_one]
-    congr 1
+    rw [isUniformizer_def, map_mul, map_zpow, (isUniformizer_def π).1 hπ]
+    -- Compare valuations on the additive side, where the claim is `n + (1 - n) = 1`.
+    apply Multiplicative.toAdd.injective
+    simp only [toAdd_mul, toAdd_zpow, toAdd_ofAdd, smul_eq_mul, mul_one]
     omega
   have hx : x * π ^ (1 - n) * π ^ (n - 1) = x := by
     rw [mul_assoc, ← zpow_add, show 1 - n + (n - 1) = 0 by omega, zpow_zero, mul_one]

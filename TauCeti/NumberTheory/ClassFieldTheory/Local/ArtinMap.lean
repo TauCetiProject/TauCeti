@@ -233,18 +233,6 @@ theorem mem_normGroup_iff_restrictNormalHom_eq_one_of_mk_eq_artinMap (L : Type*)
   rw [← localArtinMap_eq_zero_iff K L ι, artinMap_restrict K L ι x σ hσ, ofMul_eq_zero,
     ← map_one Group.Abelianization.of, Group.Abelianization.of_injective.eq_iff]
 
-omit [ValuativeRel K] [TopologicalSpace K] [IsNonarchimedeanLocalField K] in
-/-- For a finite Galois extension `M` of `K` inside the algebraic closure, restricting the image of
-`σ` in `AbsoluteGaloisGroup K` along the inclusion of `M` in the separable closure is restricting
-`σ` to `M`. -/
-private theorem restrictNormalHom_inclusion_absoluteGaloisGroupRestrictEquiv
-    (M : IntermediateField K (AlgebraicClosure K)) [IsGalois K M]
-    (σ : Gal(AlgebraicClosure K/K)) :
-    (IntermediateField.inclusion (le_separableClosure K (AlgebraicClosure K) M)).restrictNormalHom
-        (absoluteGaloisGroupRestrictEquiv K σ) = AlgEquiv.restrictNormalHom M σ := by
-  rw [absoluteGaloisGroupRestrictEquiv_apply K σ]
-  exact IntermediateField.restrictNormalHom_inclusion _ σ
-
 /-- **An Artin symbol that fixes a finite Galois extension comes from a norm.** If
 `σ ∈ Gal(AlgebraicClosure K/K)` represents the absolute Artin symbol of `x ∈ Kˣ` and fixes
 pointwise a finite Galois extension `M` of `K` inside the algebraic closure, then `x` is a norm
