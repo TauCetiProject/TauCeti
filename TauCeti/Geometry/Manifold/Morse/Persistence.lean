@@ -10,8 +10,8 @@ public import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Strong
 public import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Topology
 public import TauCeti.Geometry.Manifold.Morse.CriticalPoints
 public import TauCeti.Geometry.Manifold.Morse.Hessian
-import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Curry
 import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Differential
+import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.ManifoldFamily
 import TauCeti.Geometry.Manifold.ExtChartAt
 import TauCeti.Topology.Sets.Compacts
 
