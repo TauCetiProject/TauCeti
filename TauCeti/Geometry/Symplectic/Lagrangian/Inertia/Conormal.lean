@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Lagrangian.Inertia.Leray
-import TauCeti.LinearAlgebra.QuadraticForm.Signature
+import TauCeti.LinearAlgebra.Dimension.Prod
 
 /-!
 # Inertia index at a conormal
@@ -15,6 +15,12 @@ Split the cotangent space into tangent and normal coordinate blocks. In the tang
 a positive quadratic test gives a negative definite Leray form for the convention dξ ∧ dx.
 In the normal block the fibre and the conormal coincide. Their intersection accounts for
 the entire dimension correction in the microstalk shift.
+
+## References
+
+* S. Guillermou, *Sheaves and symplectic geometry of cotangent bundles*, arXiv:1905.07341,
+  Example 1.4.5 (the conormal test).
+* M. Kashiwara, P. Schapira, *Sheaves on manifolds*, Section A.3 (the inertia index).
 -/
 
 public section
@@ -27,28 +33,10 @@ variable {V W : Type*} [AddCommGroup V] [Module ℝ V] [FiniteDimensional ℝ V]
   [AddCommGroup W] [Module ℝ W] [FiniteDimensional ℝ W]
   {σ : SymplecticForm V} {F H T : Submodule ℝ V}
 
-/-- A positive vertical displacement from the horizontal space to the test graph gives
-the minimum inertia index. Positivity is measured by pairing the displacement first. -/
-theorem inertiaIndex_eq_neg_finrank_of_positive_graph (hF : σ.IsIsotropic F)
-    (hT : σ.IsIsotropic T) (h : IsCompl F T)
-    (hp : ∀ y : H, y ≠ 0 → 0 < σ (lerayGraphMap h H y) y) :
-    σ.inertiaIndex F H T = -(finrank ℝ H : ℤ) := by
-  let Q := σ.toBilinForm.lerayGraphForm h H
-  have hQ : (-Q).PosDef := by
-    intro y hy
-    change 0 < -(σ.toBilinForm.lerayGraphForm h H y)
-    rw [LinearMap.BilinForm.lerayGraphForm_apply]
-    change 0 < -(⅟(2 : ℝ) * σ y (lerayGraphMap h H y))
-    rw [← σ.neg_eq _ y, mul_neg, neg_neg]
-    exact mul_pos (by norm_num) (hp y hy)
-  have he := (QuadraticForm.posDef_iff_sigPos_sub_sigNeg_eq_finrank (-Q)).mp hQ
-  rw [sigPos_neg, sigNeg_neg] at he
-  rw [σ.inertiaIndex_eq_signature_lerayGraphForm hF hT h, ← he, neg_sub]
-
 /-- The numerator of the microstalk shift vanishes for a split conormal with a positive
 tangential test. The normal test subspace is arbitrary since the first two normal entries
 are equal. The dimension of the conormal models the base dimension. -/
-theorem inertiaIndex_conormal_add_finrank_sub_finrank_inf (hF : σ.IsIsotropic F)
+theorem inertiaIndex_prod_add_finrank_sub_finrank_inf_eq_zero (hF : σ.IsIsotropic F)
     (hT : σ.IsIsotropic T) (h : IsCompl F T)
     (hp : ∀ y : H, y ≠ 0 → 0 < σ (lerayGraphMap h H y) y)
     (ω : SymplecticForm W) (N U : Submodule ℝ W) :
@@ -61,10 +49,9 @@ theorem inertiaIndex_conormal_add_finrank_sub_finrank_inf (hF : σ.IsIsotropic F
     exact hpos.ne' (mem_orthogonal_iff.mp (isIsotropic_iff_le.mp hF hy) _
       (lerayGraphMap h H ⟨y, hy'⟩).property)
   rw [inertiaIndex_prod, inertiaIndex_self_left,
-    inertiaIndex_eq_neg_finrank_of_positive_graph hF hT h hp,
+    inertiaIndex_eq_neg_finrank_of_lerayGraphMap_pos hF hT h hp,
     Submodule.prod_inf_prod, hd.eq_bot, inf_idem,
-    (H.prodEquiv N).finrank_eq, ((⊥ : Submodule ℝ V).prodEquiv N).finrank_eq,
-    finrank_prod, finrank_prod, finrank_bot]
+    Submodule.finrank_prod, Submodule.finrank_prod, finrank_bot]
   omega
 
 end TauCeti.SymplecticForm
