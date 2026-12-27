@@ -164,6 +164,7 @@ open scoped CommRingObj in
 /-- **The contraction commutes with base change.** The projection
 `Spec_Y (⨁ₙ g^* Aₙ) ⟶ Spec_X (⨁ₙ Aₙ)` sends `a • t` to the image of `t` scaled by the image of `a`
 under the projection `𝔸¹_Y ⟶ 𝔸¹_X`. -/
+@[simp]
 theorem map_smul_comp_gradedRelativeSpecPullbackFst {T : Over Y}
     (a : T ⟶ 𝔸(PUnit.{u + 1}; Y).asOver Y)
     (t : T ⟶ (MorphismProperty.Over.forget _ _ Y).obj ((relativeSpec Y).obj

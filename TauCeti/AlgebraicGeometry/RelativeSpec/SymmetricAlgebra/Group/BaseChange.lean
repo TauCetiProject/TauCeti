@@ -7,8 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.GradedAlgebra.SymmetricAlgebra.GradedPullback
 public import TauCeti.AlgebraicGeometry.RelativeSpec.Contraction.BaseChange
-public import TauCeti.AlgebraicGeometry.RelativeSpec.SymmetricAlgebra.Grading
-public import TauCeti.AlgebraicGeometry.RelativeSpec.SymmetricAlgebra.Group
+public import TauCeti.AlgebraicGeometry.RelativeSpec.SymmetricAlgebra.Module
 
 /-!
 # Base change of the group scheme of a symmetric algebra
@@ -20,11 +19,8 @@ that the projection `𝕍(g^* F) ⟶ 𝕍(F)` is additive on points, for the gro
 
 ## Main declarations
 
-* `TauCeti.AlgebraicGeometry.isPullback_relativeSpecSymmetricAlgebraPullbackFst`,
-  `TauCeti.AlgebraicGeometry.bijective_map_comp_relativeSpecSymmetricAlgebraPullbackFst`: the
-  projection `relativeSpecSymmetricAlgebraPullbackFst g F` is a base change, on schemes and on
-  points.
-* `TauCeti.AlgebraicGeometry.map_add_comp_relativeSpecSymmetricAlgebraPullbackFst`: it is additive.
+* `TauCeti.AlgebraicGeometry.map_add_comp_relativeSpecSymmetricAlgebraPullbackFst`: the projection
+  `relativeSpecSymmetricAlgebraPullbackFst g F` is additive.
 * `TauCeti.AlgebraicGeometry.map_smul_comp_relativeSpecSymmetricAlgebraPullbackFst`: it is
   equivariant for the contractions.
 
@@ -49,24 +45,9 @@ noncomputable section
 
 variable {X Y : Scheme.{u}} (g : Y ⟶ X) (F : QuasicoherentSheaf X)
 
-/-- `𝕍(g^* F)` is the base change of `𝕍(F)`. -/
-lemma isPullback_relativeSpecSymmetricAlgebraPullbackFst :
-    IsPullback (relativeSpecSymmetricAlgebraPullbackFst g F).left
-      ((symmetricAlgebra Y).obj ((QuasicoherentSheaf.pullback g).obj F)).obj.relativeSpecToBase
-      ((symmetricAlgebra X).obj F).obj.relativeSpecToBase g := by
-  rw [relativeSpecSymmetricAlgebraPullbackFst_def]
-  exact isPullback_relativeSpecOverMap g _
-
-/-- The points of `𝕍(g^* F)` over `T ⟶ Y` are the points of `𝕍(F)` over `T ⟶ Y ⟶ X`. -/
-lemma bijective_map_comp_relativeSpecSymmetricAlgebraPullbackFst (T : Over Y) :
-    Function.Bijective fun t : T ⟶ (MorphismProperty.Over.forget _ _ Y).obj ((relativeSpec Y).obj
-        (op ((symmetricAlgebra Y).obj ((QuasicoherentSheaf.pullback g).obj F)))) ↦
-      (Over.map g).map t ≫ relativeSpecSymmetricAlgebraPullbackFst g F := by
-  rw [relativeSpecSymmetricAlgebraPullbackFst_def]
-  exact bijective_map_comp_relativeSpecOverMap g _ T
-
 /-- **The group structure commutes with base change.** The projection `𝕍(g^* F) ⟶ 𝕍(F)` is additive
 on points. -/
+@[simp]
 theorem map_add_comp_relativeSpecSymmetricAlgebraPullbackFst {T : Over Y}
     (a b : T ⟶ (MorphismProperty.Over.forget _ _ Y).obj ((relativeSpec Y).obj
       (op ((symmetricAlgebra Y).obj ((QuasicoherentSheaf.pullback g).obj F))))) :
@@ -94,6 +75,7 @@ open scoped CommRingObj in
 /-- **The contraction of a linear scheme commutes with base change.** The projection
 `𝕍(g^* F) ⟶ 𝕍(F)` sends `c • e` to the image of `e` scaled by the image of `c` under the projection
 `𝔸¹_Y ⟶ 𝔸¹_X`. -/
+@[simp]
 theorem map_smul_comp_relativeSpecSymmetricAlgebraPullbackFst {T : Over Y}
     (c : T ⟶ 𝔸(PUnit.{u + 1}; Y).asOver Y)
     (e : T ⟶ (MorphismProperty.Over.forget _ _ Y).obj ((relativeSpec Y).obj

@@ -65,6 +65,7 @@ variable {A : QuasicoherentAlgebra X} {B : QuasicoherentAlgebra Y}
   (b : (QuasicoherentAlgebra.pullback g).obj A ⟶ B)
 
 /-- The underlying morphism of schemes of `relativeSpecOverMap`. -/
+@[simp]
 lemma relativeSpecOverMap_left : (relativeSpecOverMap b).left =
     CommMon.relativeSpecMap b.hom ≫ relativeSpecPullbackFst A g :=
   (rfl)

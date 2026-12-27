@@ -60,6 +60,8 @@ functional on `(q ≫ f)^* F ≅ q^* f^* F`
   (`relativeSpecSymmetricAlgebraHomEquiv_map_comp_relativeSpecSymmetricAlgebraPullbackFst`) and on
   linear functionals
   (`relativeSpecSymmetricAlgebraPullbackHomEquiv_map_comp_relativeSpecSymmetricAlgebraPullbackFst`).
+  It is a base change on schemes (`isPullback_relativeSpecSymmetricAlgebraPullbackFst`) and on
+  points (`bijective_map_comp_relativeSpecSymmetricAlgebraPullbackFst`).
 
 ## References
 
@@ -69,7 +71,7 @@ functional on `(q ≫ f)^* F ≅ q^* f^* F`
 
 public section
 
-open CategoryTheory MonoidalCategory Opposite
+open CategoryTheory Limits MonoidalCategory Opposite
 
 namespace TauCeti.AlgebraicGeometry
 
@@ -339,6 +341,23 @@ lemma relativeSpecSymmetricAlgebraPullbackFst_left :
       CommMon.relativeSpecMap (pullbackSymmetricAlgebraIso f F).hom.hom ≫
         relativeSpecPullbackFst ((symmetricAlgebra X).obj F) f :=
   relativeSpecOverMap_left f _
+
+/-- `Spec_Y (Sym (f^* F))` is the base change of `Spec_X (Sym F)`. -/
+lemma isPullback_relativeSpecSymmetricAlgebraPullbackFst :
+    IsPullback (relativeSpecSymmetricAlgebraPullbackFst f F).left
+      ((symmetricAlgebra Y).obj ((QuasicoherentSheaf.pullback f).obj F)).obj.relativeSpecToBase
+      ((symmetricAlgebra X).obj F).obj.relativeSpecToBase f := by
+  rw [relativeSpecSymmetricAlgebraPullbackFst_def]
+  exact isPullback_relativeSpecOverMap f _
+
+/-- The points of `Spec_Y (Sym (f^* F))` over `T ⟶ Y` are the points of `Spec_X (Sym F)` over
+`T ⟶ Y ⟶ X`. -/
+lemma bijective_map_comp_relativeSpecSymmetricAlgebraPullbackFst (T : Over Y) :
+    Function.Bijective fun t : T ⟶ (MorphismProperty.Over.forget _ _ Y).obj ((relativeSpec Y).obj
+        (op ((symmetricAlgebra Y).obj ((QuasicoherentSheaf.pullback f).obj F)))) ↦
+      (Over.map f).map t ≫ relativeSpecSymmetricAlgebraPullbackFst f F := by
+  rw [relativeSpecSymmetricAlgebraPullbackFst_def]
+  exact bijective_map_comp_relativeSpecOverMap f _ T
 
 /-- The isomorphism `relativeSpecSymmetricAlgebraBaseChangeIso` followed by the first projection of
 the fibre product `Y ×_X Spec_X (Sym F)` is the projection

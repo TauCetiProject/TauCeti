@@ -127,6 +127,8 @@ lemma ofObjectsCompToPrecompIso_hom_as_app_toNatTrans_app_arr {a : LocallyDiscre
   -- the remaining factor is the inverse of the unit of `E` at `y`
   have h₃ := E.whiskerRightIso_eqToIso_trans_unit_symm_hom_as_app_toNatTrans_app hE a y
   rw [ofObjectsCompToPrecompIso]
+  -- composites, whiskerings, associators and unitors of modifications are computed componentwise by
+  -- definition, so the component on the left is the left-hand side of `h₂`
   refine (congrArg Fiber.Hom.arr h₂).trans ?_
   refine (toPseudofunctor_comp_arr_of_left (G := G) _ ((congrArg Fiber.Hom.arr
     ((congrArg (E.inv.app a).toFunctor.map h₁).trans (eqToHom_map _ _))).trans
@@ -226,6 +228,8 @@ lemma πCompMapAlongIso_hom_as_app_toNatTrans_app {a : LocallyDiscrete Dᵒᵖ}
         ((unit J G).app (P.op.toPseudofunctor.obj a)).toFunctor.map
           (((ofObjectsCompToPrecompIso P F).hom.as.app a).toNatTrans.app x) := by
   rw [πCompMapAlongIso_def]
+  -- composites, whiskerings and associators of modifications are computed componentwise by
+  -- definition, so the component on the left is the left-hand side of the lemma in `Cat`
   exact Cat.whiskerLeft_comp_whiskerRight_app ((unitCompMapAlongIso J K P F).hom.as.app a)
     ((ofObjectsCompToPrecompIso P F).hom.as.app a) x
 

@@ -8,6 +8,7 @@ module
 public import TauCeti.CategoryTheory.Monoidal.Cartesian.Action
 public import TauCeti.CategoryTheory.Monoidal.Cartesian.Mod
 public import TauCeti.CategoryTheory.Monoidal.Cartesian.SMulVAddDistrib
+public import TauCeti.CategoryTheory.Yoneda
 
 /-!
 # Actions which are compatible along a functor
@@ -132,13 +133,41 @@ private def pointsHom (h1 : ∀ {T : D}, P.map (1 : T ⟶ G') ≫ p = 1)
   map_one' := h1
   map_mul' := hp
 
-/-- If the points of `X'` over `T` are the points of `X` over `P.obj T`, then `X'` represents the
-restriction along `P` of the presheaf represented by `X`. -/
-private noncomputable def representableByOfBijective
-    (hq : ∀ T : D, Function.Bijective fun x : T ⟶ X' ↦ P.map x ≫ q) :
-    (P.op ⋙ yoneda.obj X).RepresentableBy X' where
-  homEquiv {T} := Equiv.ofBijective (fun x : T ⟶ X' ↦ P.map x ≫ q) (hq T)
-  homEquiv_comp f x := show P.map (f ≫ x) ≫ q = P.map f ≫ P.map x ≫ q by simp
+/-- The points of `G'` over `T` act on the points of `X` over `P.obj T` through `pointsHom`. -/
+@[to_additive (attr := implicit_reducible) AddModObj.pointsAddAction
+/-- The points of `G'` over `T` act on the points of `X` over `P.obj T` through `pointsHom`. -/]
+private def pointsMulAction (h1 : ∀ {T : D}, P.map (1 : T ⟶ G') ≫ p = 1)
+    (hp : ∀ {T : D} (a b : T ⟶ G'), P.map (a * b) ≫ p = (P.map a ≫ p) * (P.map b ≫ p)) (T : D) :
+    MulAction (T ⟶ G') ((P.op ⋙ yoneda.obj X).obj (op T)) :=
+  -- the sections of `P.op ⋙ yoneda.obj X` over `T` are the morphisms `P.obj T ⟶ X` by definition
+  MulAction.compHom (P.obj T ⟶ X) (pointsHom h1 hp T)
+
+/-- A point `a` of `G'` acts by `pointsMulAction` as the point `P.map a ≫ p` of `G`, by unfolding
+`MulAction.compHom` and `pointsHom`. -/
+@[to_additive AddModObj.pointsAddAction_vadd
+/-- A point `a` of `G'` acts by `pointsAddAction` as the point `P.map a ≫ p` of `G`, by unfolding
+`AddAction.compHom` and `pointsHom`. -/]
+private lemma pointsMulAction_smul (h1 : ∀ {T : D}, P.map (1 : T ⟶ G') ≫ p = 1)
+    (hp : ∀ {T : D} (a b : T ⟶ G'), P.map (a * b) ≫ p = (P.map a ≫ p) * (P.map b ≫ p)) {T : D}
+    (a : T ⟶ G') (x : (P.op ⋙ yoneda.obj X).obj (op T)) :
+    letI := pointsMulAction (X := X) h1 hp T
+    a • x = HSMul.hSMul (β := P.obj T ⟶ X) (P.map a ≫ p) x :=
+  rfl
+
+/-- The action `pointsMulAction` is natural in `T`. -/
+@[to_additive AddModObj.map_pointsAddAction_vadd
+/-- The action `pointsAddAction` is natural in `T`. -/]
+private lemma map_pointsMulAction_smul (h1 : ∀ {T : D}, P.map (1 : T ⟶ G') ≫ p = 1)
+    (hp : ∀ {T : D} (a b : T ⟶ G'), P.map (a * b) ≫ p = (P.map a ≫ p) * (P.map b ≫ p)) :
+    letI (T : D) := pointsMulAction (X := X) h1 hp T
+    ∀ ⦃T T' : D⦄ (f : T' ⟶ T) (a : T ⟶ G') (x : (P.op ⋙ yoneda.obj X).obj (op T)),
+      (P.op ⋙ yoneda.obj X).map f.op (a • x) =
+        (f ≫ a) • (P.op ⋙ yoneda.obj X).map f.op x := by
+  intro T T' f a (x : P.obj T ⟶ X)
+  rw [pointsMulAction_smul, pointsMulAction_smul]
+  -- the presheaf `P.op ⋙ yoneda.obj X` sends `f` to precomposition with `P.map f` by definition
+  change P.map f ≫ ((P.map a ≫ p) • x) = (P.map (f ≫ a) ≫ p) • (P.map f ≫ x)
+  simp [Hom.smul_def, comp_lift_assoc]
 
 /-- **The pulled-back action.** If `p : P.obj G' ⟶ G` is unital and multiplicative on points and the
 points of `X'` over `T` are the points of `X` over `P.obj T`, through `q : P.obj X' ⟶ X`, then the
@@ -154,13 +183,9 @@ object, the first hypothesis follows from the second (`map_zero_comp_of_map_add_
 noncomputable def ofBijective (h1 : ∀ {T : D}, P.map (1 : T ⟶ G') ≫ p = 1)
     (hp : ∀ {T : D} (a b : T ⟶ G'), P.map (a * b) ≫ p = (P.map a ≫ p) * (P.map b ≫ p))
     (hq : ∀ T : D, Function.Bijective fun x : T ⟶ X' ↦ P.map x ≫ q) : ModObj G' X' :=
-  letI (T : D) : MulAction (T ⟶ G') ((P.op ⋙ yoneda.obj X).obj (op T)) :=
-    MulAction.compHom (P.obj T ⟶ X) (pointsHom h1 hp T)
-  TauCeti.ModObj.ofRepresentableBy G'
-    (fun T T' f m (x : P.obj T ⟶ X) ↦
-      show P.map f ≫ ((P.map m ≫ p) • x) = (P.map (f ≫ m) ≫ p) • (P.map f ≫ x) by
-        simp [Hom.smul_def, comp_lift_assoc])
-    (representableByOfBijective hq)
+  letI (T : D) := pointsMulAction (X := X) h1 hp T
+  TauCeti.ModObj.ofRepresentableBy G' (map_pointsMulAction_smul h1 hp)
+    (.ofBijectiveMapComp q hq)
 
 /-- The morphisms `p` and `q` are compatible with the action of `G` on `X` and the pulled-back
 action `ofBijective h1 hp hq` of `G'` on `X'`. -/
@@ -174,10 +199,13 @@ lemma isCompatibleAlong_ofBijective (h1 : ∀ {T : D}, P.map (1 : T ⟶ G') ≫ 
     IsCompatibleAlong p q :=
   letI := ofBijective h1 hp hq
   { map_mul := hp
-    map_smul a x :=
-      letI (T : D) : MulAction (T ⟶ G') ((P.op ⋙ yoneda.obj X).obj (op T)) :=
-        MulAction.compHom (P.obj T ⟶ X) (pointsHom h1 hp T)
-      TauCeti.ModObj.homEquiv_smul_ofRepresentableBy _ (representableByOfBijective hq) a x }
+    map_smul a x := by
+      let (T : D) := pointsMulAction (X := X) h1 hp T
+      have h := TauCeti.ModObj.homEquiv_smul_ofRepresentableBy (map_pointsMulAction_smul h1 hp)
+        (Functor.RepresentableBy.ofBijectiveMapComp q hq) a x
+      rw [Functor.RepresentableBy.ofBijectiveMapComp_homEquiv_apply,
+        Functor.RepresentableBy.ofBijectiveMapComp_homEquiv_apply] at h
+      exact h.trans (pointsMulAction_smul h1 hp a (P.map x ≫ q)) }
 
 end OfBijective
 
