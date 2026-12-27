@@ -66,7 +66,7 @@ one-parameter automorphism groups of C⋆-algebras.
   `t ↦ Γ (-t)`; for a path of period `d` it satisfies `Γ∨ t * Γ d = Γ (d - t)`
   (`TauCeti.dysonSeriesLeft_neg_comp_neg_mul_of_periodic`).
 * `TauCeti.exists_isInvertible_hasDerivAt_clm_Icc`: an invertible fundamental solution on a
-  closed interval, initialized at any included time.
+  closed interval, initialized at any time.
 * `TauCeti.dysonSeriesLeft_mul_sub_mul_mul_eq`: rotating the left equation by a path `J` of
   square roots of `-1` conjugates its series by `J`. For a loop `J` of bounded operators, the
   rotated return map then has the same `det (1 - ·)`
@@ -713,17 +713,20 @@ theorem dysonSeriesLeft_mul_sub_mul_mul_eq {J D : ℝ → B} (hJ : ∀ t, HasDer
 variable {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X] [CompleteSpace X]
 
 /-- A continuous linear equation on a closed interval admits an everywhere invertible
-fundamental solution starting at any included time. The original coefficient equation holds
-at every time of the interval, including its endpoints. -/
-theorem exists_isInvertible_hasDerivAt_clm_Icc {a b t₀ : ℝ}
-    (ht₀ : t₀ ∈ Icc a b) (A : ℝ → X →L[ℝ] X) (hA : ContinuousOn A (Icc a b)) :
+fundamental solution equal to `1` at any prescribed time, inside the interval or not. The original
+coefficient equation holds at every time of the interval, including its endpoints. -/
+theorem exists_isInvertible_hasDerivAt_clm_Icc {a b : ℝ} (t₀ : ℝ) (A : ℝ → X →L[ℝ] X)
+    (hA : ContinuousOn A (Icc a b)) :
     ∃ P : ℝ → X →L[ℝ] X,
       P t₀ = 1 ∧ (∀ t ∈ Icc a b, HasDerivAt P (A t * P t) t) ∧
         ∀ t, (P t).IsInvertible := by
-  let B : ℝ → X →L[ℝ] X := fun t ↦ A (projIcc a b (ht₀.1.trans ht₀.2) (t + t₀))
+  rcases lt_or_ge b a with hab | hab
+  · exact ⟨fun _ ↦ 1, rfl, by simp [Icc_eq_empty_of_lt hab], fun _ ↦
+      ContinuousLinearMap.isInvertible_equiv (f := .refl ℝ X)⟩
+  let B : ℝ → X →L[ℝ] X := fun t ↦ A (projIcc a b hab (t + t₀))
   have hB : Continuous B :=
     (hA.comp_continuous (continuous_subtypeVal.comp continuous_projIcc)
-      (fun _ ↦ (projIcc a b (ht₀.1.trans ht₀.2) _).property)).comp
+      (fun _ ↦ (projIcc a b hab _).property)).comp
         (continuous_id.add continuous_const)
   refine ⟨fun t ↦ dysonSeriesLeft B (t - t₀), by simp, ?_, ?_⟩
   · intro t ht
