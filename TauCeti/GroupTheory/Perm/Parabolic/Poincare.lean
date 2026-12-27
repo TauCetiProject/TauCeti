@@ -57,18 +57,15 @@ private theorem sum_pow_card_inversions_mul_standardize_eq_mul_sum {R : Type*} [
     ← (minimalCosetRepProdFinSumPermEquiv k l).sum_comp, Fintype.sum_prod_type]
   refine sum_congr rfl fun u _ ↦ sum_congr rfl fun ⟨σ, τ⟩ _ ↦ ?_
   obtain ⟨hl, hr⟩ := isMinimalCosetRep_blockParabolicSet_iff.1 u.property
-  have hstd {m : ℕ} {v : Fin m → Fin (k + l)} (hv : StrictMono v) (ρ : Equiv.Perm (Fin m)) :
-      Tuple.standardize (v ∘ ρ) = ρ :=
-    (Tuple.standardize_comp_eq_self_iff hv.monotone).2 fun a b hab h ↦
-      absurd (hv.injective h) hab.ne
   have hσ : ⇑(u.val * Equiv.Perm.finSumPerm σ τ) ∘ Fin.castAdd l =
       (fun i ↦ u.val (Fin.castAdd l i)) ∘ σ := by
     ext; simp
   have hτ : ⇑(u.val * Equiv.Perm.finSumPerm σ τ) ∘ Fin.natAdd k =
       (fun j ↦ u.val (Fin.natAdd k j)) ∘ τ := by
     ext; simp
-  rw [minimalCosetRepProdFinSumPermEquiv_apply, hσ, hτ, hstd hl, hstd hr]
-  simp only [inversions_univ, ← permCoxeterSystem_length_eq_card_inversion,
+  rw [minimalCosetRepProdFinSumPermEquiv_apply, hσ, hτ, Tuple.standardize_comp_of_strictMono hl,
+    Tuple.standardize_comp_of_strictMono hr]
+  simp only [Tuple.standardize_coe, inversions_univ, ← permCoxeterSystem_length_eq_card_inversion,
     (permCoxeterSystem (k + l)).length_mul_of_isMinimalCosetRep u.property
       (Equiv.Perm.finSumPerm_mem_parabolic_blockParabolicSet σ τ),
     Equiv.Perm.permCoxeterSystem_length_finSumPerm, pow_add]

@@ -57,7 +57,8 @@ first for `j - 1`, so the alternating sum telescopes, and only the identity perm
   (`TauCeti.sum_neg_one_pow_div_mul_choose_mul_betaDescent`).
 * `TauCeti.mk_aeval_periodicDescentPoly_div_qFactorial`: Stanley's identity of power series, with
   the cases of an indeterminate (`TauCeti.mk_algebraMap_periodicDescentPoly_div_qFactorial`) and of
-  `q = 1` (`TauCeti.egf_neg_one_pow_div_mul_betaDescent`).
+  `q = 1` (`TauCeti.egf_neg_one_pow_div_mul_betaDescent`), the latter also over every `ℚ`-algebra,
+  as a product (`TauCeti.egf_neg_one_pow_div_mul_betaDescent_mul_egf`).
 
 ## References
 
@@ -347,32 +348,48 @@ theorem mk_algebraMap_periodicDescentPoly_div_qFactorial (K : Type*) [CommRing K
   let : Algebra ℤ (RatFunc K) := Ring.toIntAlgebra _
   have haeval (p : ℤ[X]) :
       algebraMap K[X] (RatFunc K) (p.map (Int.castRingHom K)) = aeval RatFunc.X p := by
-    rw [← RatFunc.aeval_X_left_eq_algebraMap, aeval_def, eval₂_map, aeval_def]
-    exact congrArg (eval₂ · _ _) (Subsingleton.elim _ _)
+    rw [← RatFunc.aeval_X_left_eq_algebraMap, ← algebraMap_int_eq, aeval_map_algebraMap]
   simp only [haeval]
   refine mk_aeval_periodicDescentPoly_div_qFactorial (K := RatFunc K) (fun n ↦ ?_) k
   rw [← RatFunc.algebraMap_X, ← map_qFactorial (algebraMap K[X] (RatFunc K))]
   exact RatFunc.algebraMap_ne_zero (qFactorial_X_ne_zero n)
 
-/-- **The signed exponential generating function of the periodic descent classes**:
-`∑_(n ≥ 1) (-1)^⌊(n-1)/k⌋ β_n xⁿ/n! = (e^x - 1) (∑_(n ≥ 0) x^(kn)/(kn)!)⁻¹`, where `β_n` is the
+/-- **The signed exponential generating function of the periodic descent classes**: over every
+`ℚ`-algebra,
+`(∑_(n ≥ 1) (-1)^⌊(n-1)/k⌋ β_n xⁿ/n!) (∑_(n ≥ 0) x^(kn)/(kn)!) = e^x - 1`, where `β_n` is the
 number of permutations of `Fin n` whose descent positions, counted from `1`, are the multiples of
-`k` in `{1, …, n - 1}`. For `k = 0` the last series is `1`. -/
+`k` in `{1, …, n - 1}`. For `k = 0` the second series is `1`. -/
+theorem egf_neg_one_pow_div_mul_betaDescent_mul_egf (A : Type*) [Ring A] [Algebra ℚ A] (k : ℕ) :
+    egf (fun n ↦ if n = 0 then (0 : A) else (-1) ^ ((n - 1) / k) *
+        betaDescent n {i ∈ Icc 1 (n - 1) | k ∣ i}) * egf (fun n ↦ if k ∣ n then (1 : A) else 0) =
+      PowerSeries.exp A - 1 := by
+  -- Over `ℚ` this is the case `q = 1` of the identity for a general `q`.
+  have h : egf (fun n ↦ if n = 0 then (0 : ℚ) else (-1) ^ ((n - 1) / k) *
+        betaDescent n {i ∈ Icc 1 (n - 1) | k ∣ i}) * egf (fun n ↦ if k ∣ n then (1 : ℚ) else 0) =
+      PowerSeries.exp ℚ - 1 := by
+    have h := mk_aeval_periodicDescentPoly_div_qFactorial (K := ℚ) (q := 1)
+      (fun n ↦ by simpa using n.factorial_ne_zero) k
+    rw [PowerSeries.eq_mul_inv_iff_mul_eq (by simp)] at h
+    simp only [qFactorial_base_one, aeval_one_periodicDescentPoly] at h
+    have hexp : PowerSeries.exp ℚ - 1 =
+        PowerSeries.mk fun n ↦ if n = 0 then (0 : ℚ) else (n.factorial : ℚ)⁻¹ := by
+      ext n
+      cases n <;> simp [PowerSeries.coeff_exp, PowerSeries.coeff_one]
+    have hegf (a : ℕ → ℚ) : egf a = PowerSeries.mk fun n ↦ a n / n.factorial := by
+      ext n
+      simp [div_eq_inv_mul]
+    simpa only [hexp, hegf, ite_div, zero_div, one_div] using h
+  simpa [apply_ite (algebraMap ℚ A)] using
+    congrArg (PowerSeries.map (algebraMap ℚ A)) h
+
+/-- The identity `TauCeti.egf_neg_one_pow_div_mul_betaDescent_mul_egf` over a field, solved for the
+signed generating function of the periodic descent classes:
+`∑_(n ≥ 1) (-1)^⌊(n-1)/k⌋ β_n xⁿ/n! = (e^x - 1) (∑_(n ≥ 0) x^(kn)/(kn)!)⁻¹`. -/
 theorem egf_neg_one_pow_div_mul_betaDescent {K : Type*} [Field K] [Algebra ℚ K] (k : ℕ) :
     egf (fun n ↦ if n = 0 then (0 : K) else (-1) ^ ((n - 1) / k) *
         betaDescent n {i ∈ Icc 1 (n - 1) | k ∣ i}) =
       (PowerSeries.exp K - 1) * (egf fun n ↦ if k ∣ n then (1 : K) else 0)⁻¹ := by
-  have : CharZero K := algebraRat.charZero K
-  have h := mk_aeval_periodicDescentPoly_div_qFactorial (K := K) (q := 1)
-    (fun n ↦ by simpa using n.factorial_ne_zero) k
-  simp only [qFactorial_base_one, aeval_one_periodicDescentPoly] at h
-  have hexp : PowerSeries.exp K - 1 =
-      PowerSeries.mk fun n ↦ if n = 0 then (0 : K) else (n.factorial : K)⁻¹ := by
-    ext n
-    cases n <;> simp [PowerSeries.coeff_exp, PowerSeries.coeff_one]
-  have hegf (a : ℕ → K) : egf a = PowerSeries.mk fun n ↦ a n / n.factorial := by
-    ext n
-    simp [div_eq_inv_mul]
-  simpa only [hexp, hegf, ite_div, zero_div, one_div] using h
+  rw [PowerSeries.eq_mul_inv_iff_mul_eq (by simp)]
+  exact egf_neg_one_pow_div_mul_betaDescent_mul_egf K k
 
 end TauCeti
