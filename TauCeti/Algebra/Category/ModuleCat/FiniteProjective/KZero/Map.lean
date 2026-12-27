@@ -154,7 +154,7 @@ private theorem map_kZeroEquiv_of_mk_fin {n : ℕ} (f : R →+* S) {e : Matrix (
       (LinearEquiv.ofEq _ _ (by rw [hmap])))
 
 -- Not `@[simp]`: the simp normal form of `Algebra.GrothendieckAddGroup.of x` is
--- `AddLocalization.addMonoidOf ⊤ x`, as for `Algebra.GrothendieckAddGroup.lift_apply_of`.
+-- `AddLocalization.addMonoidOf ⊤ x`, as for `Algebra.GrothendieckAddGroup.lift_of`.
 /-- **`K₀(f)` on idempotent matrices.** For an idempotent matrix `e` over `R`, `K₀(f)` sends the
 class `[eRⁿ]` of the image of `e` acting on column vectors to the class `[f(e)Sⁿ]` of the image of
 the matrix `f(e)`; in terms of the idempotent monoid, it applies `f` to the entries of `e`. -/
