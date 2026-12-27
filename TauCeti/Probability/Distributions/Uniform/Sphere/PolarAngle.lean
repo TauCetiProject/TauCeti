@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Probability.Distributions.Beta
 public import TauCeti.Probability.Distributions.Uniform.Sphere.Basic
+import TauCeti.Analysis.SpecialFunctions.Beta.Basic
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 import TauCeti.Probability.Distributions.Beta.Symmetric
@@ -121,6 +122,15 @@ theorem polarConstant_three : polarConstant 3 = 1 / 2 := by
     show (((3 : ℕ) : ℝ) - 1) / 2 = 1 by norm_num, Gamma_one, Real.Gamma_three_halves]
   field_simp
 
+/-- **The polar-angle density has total mass one.** For `n ≥ 2`,
+`c_n ∫_{-1}^{1} (1 - t²)^{(n-3)/2} dt = 1`, with `c_n = polarConstant n`. -/
+theorem polarConstant_mul_integral_one_sub_sq_rpow {n : ℕ} (hn : 2 ≤ n) :
+    polarConstant n * ∫ t in Ioo (-1 : ℝ) 1, (1 - t ^ 2) ^ (((n : ℝ) - 3) / 2) = 1 := by
+  have hn' : (2 : ℝ) ≤ n := by exact_mod_cast hn
+  have ha : 0 < ((n : ℝ) - 1) / 2 := by linarith
+  rw [polarConstant_eq_inv_beta, show ((n : ℝ) - 3) / 2 = ((n : ℝ) - 1) / 2 - 1 by ring,
+    integral_Ioo_one_sub_sq_rpow ha, inv_mul_cancel₀ (beta_pos (by norm_num) ha).ne']
+
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E]
 
@@ -188,16 +198,5 @@ theorem integrable_comp_inner_uniformSphereMeasure_iff {F : Type*} [NormedAddCom
       (ae_restrict_Ioo_polarDensity_nonneg hd), IntegrableOn]
   simp only [← smul_smul]
   exact integrable_smul_iff (polarConstant_pos hd).ne' _
-
-/-- **The polar-angle density has total mass one.** For `n ≥ 2`,
-`c_n ∫_{-1}^{1} (1 - t²)^{(n-3)/2} dt = 1`, with `c_n = polarConstant n`. -/
-theorem polarConstant_mul_integral_one_sub_sq_rpow {n : ℕ} (hn : 2 ≤ n) :
-    polarConstant n * ∫ t in Ioo (-1 : ℝ) 1, (1 - t ^ 2) ^ (((n : ℝ) - 3) / 2) = 1 := by
-  have : Nontrivial (Fin n) := Fin.nontrivial_iff_two_le.mpr hn
-  have h := integral_comp_inner_uniformSphereMeasure (E := EuclideanSpace ℝ (Fin n))
-    (by simpa using hn) (η := EuclideanSpace.single ⟨0, by omega⟩ 1) (by simp)
-    (f := fun _ ↦ (1 : ℝ)) aestronglyMeasurable_const
-  simpa only [finrank_euclideanSpace, Fintype.card_fin, smul_eq_mul, mul_one, integral_const,
-    probReal_univ] using h.symm
 
 end TauCeti.Probability
