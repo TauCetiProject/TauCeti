@@ -51,6 +51,8 @@ moments are dominated by those of a measure for which it is finite.
   moments at every rate;
 * `TauCeti.isFiniteMeasure_of_integrable_exp_mul` — a statistic bounded below with an integrable
   exponential at a nonnegative rate lives on a finite measure;
+* `MeasureTheory.MemLp.isFiniteMeasure_of_integrable_exp_mul` — so does a statistic in `L^p`,
+  `p ≠ 0`, with an integrable exponential at some rate;
 * `TauCeti.integrableExpSet_eq_univ_of_integrable_exp_mul_sq` and
   `TauCeti.mgf_le_exp_mul_integral_exp_mul_sq` — a square-exponential moment `∫ e^{a X²}`,
   `a > 0`, of an a.e.-measurable `X` gives exponential moments at every rate, with
@@ -165,6 +167,27 @@ theorem isFiniteMeasure_of_integrable_exp_mul {b t : ℝ} (hb : ∀ᵐ ω ∂μ,
       rw [Real.norm_of_nonneg (Real.exp_pos _).le]
       exact Real.exp_le_exp.mpr (by gcongr))
   exact (integrable_const_iff_isFiniteMeasure (Real.exp_pos _).ne').mp hc
+
+/-- A statistic in `L^p`, `p ≠ 0`, with an integrable exponential at some rate `t` lives on a finite
+measure: outside a set of finite measure `|X|` is bounded, so the exponential is bounded below. -/
+theorem _root_.MeasureTheory.MemLp.isFiniteMeasure_of_integrable_exp_mul {p : ENNReal} {t : ℝ}
+    (hX : MemLp X p μ) (hp : p ≠ 0) (hexp : Integrable (fun ω ↦ Real.exp (t * X ω)) μ) :
+    IsFiniteMeasure μ where
+  measure_univ_lt_top := by
+    obtain ⟨C, hC⟩ : ∃ C : NNReal, μ {ω | C < ‖X ω‖₊} < ⊤ := by
+      rcases eq_or_ne p ⊤ with rfl | hp'
+      · refine ⟨(eLpNorm X ⊤ μ).toNNReal,
+          (measure_eq_zero_iff_ae_notMem.2 ?_).trans_lt ENNReal.zero_lt_top⟩
+        filter_upwards [ae_le_eLpNormEssSup (f := X) (μ := μ)] with ω h
+        rw [← eLpNorm_exponent_top hX.aestronglyMeasurable] at h
+        exact not_lt.2 (ENNReal.le_toNNReal_of_coe_le h hX.eLpNorm_lt_top.ne)
+      · exact ⟨1, (measure_mono fun _ ↦ le_of_lt).trans_lt (hX.meas_ge_lt_top hp hp' one_ne_zero)⟩
+    refine (measure_mono fun ω _ ↦ ?_).trans_lt ((measure_union_le _ _).trans_lt
+      (ENNReal.add_lt_top.2 ⟨hC, hexp.measure_norm_ge_lt_top (Real.exp_pos (-(|t| * C)))⟩))
+    rcases lt_or_ge C ‖X ω‖₊ with h | h
+    · exact .inl h
+    · refine .inr ((Real.exp_le_exp.2 (neg_le_of_abs_le ?_)).trans (Real.le_norm_self _))
+      exact (abs_mul t (X ω)).trans_le (mul_le_mul_of_nonneg_left h (abs_nonneg t))
 
 /-- **A square-exponential moment gives exponential moments at every rate.** If `X` is
 a.e.-measurable and `exp (a * X ^ 2)` is integrable for some `a > 0`, then so is `exp (t * X)`

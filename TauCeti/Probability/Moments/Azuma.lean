@@ -9,8 +9,8 @@ public import Mathlib.Probability.Moments.SubGaussian
 import Mathlib.Probability.Distributions.Bernoulli
 import TauCeti.Analysis.SpecialFunctions.Exp.Chord
 import TauCeti.MeasureTheory.Function.ConditionalExpectation
-import TauCeti.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.MeasureTheory.Measure.Tail
+import TauCeti.Probability.Moments.IntegrableExpMul
 
 /-!
 # Azuma-Hoeffding inequality
@@ -20,6 +20,7 @@ differences, on an arbitrary probability space. A conditional form of Hoeffding'
 conditional exponential moment of each bounded, conditionally centered increment, using a chord
 bound and the two-point law rather than regular conditional distributions. Induction on the
 partial sums then shows that the sum is sub-Gaussian, and the Chernoff bound gives the tail.
+The interval containing an increment may depend on the past: only its width has to be constant.
 Only `hasCondSubgaussianMGF_of_mem_Icc_of_condExp_eq_zero`, whose conclusion is Mathlib's kernel
 predicate, needs a standard Borel space.
 
@@ -30,6 +31,11 @@ predicate, needs a standard Borel space.
   exponential moment at most `exp ((C / 2) ^ 2 * t ^ 2 / 2)`;
 * `TauCeti.Probability.hasCondSubgaussianMGF_of_mem_Icc_of_condExp_eq_zero` — conditional
   Hoeffding's lemma for an arbitrary interval;
+* `TauCeti.Probability.condExp_exp_mul_le` — the same bound on the conditional exponential moment
+  without a standard Borel space, for an interval of constant width whose ends are known
+  conditionally;
+* `TauCeti.Probability.hasSubgaussianMGF_sum_range_of_predictable_mem_Icc` — the sum of martingale
+  differences with values in predictable intervals of constant widths is sub-Gaussian;
 * `TauCeti.Probability.measureReal_sum_range_ge_le_of_mem_Icc_martingale_differences` — the
   one-sided Azuma-Hoeffding inequality with interval bounds;
 * `TauCeti.Probability.measureReal_sum_range_ge_le_of_bounded_martingale_differences` — the
@@ -45,6 +51,12 @@ predicate, needs a standard Borel space.
   (1967), 357-367.
 * C. McDiarmid, *On the method of bounded differences*, in *Surveys in Combinatorics*, 1989,
   London Math. Soc. Lecture Note Ser. 141, Cambridge Univ. Press (1989), 148-188.
+* R. van Handel, *Probability in High Dimension*, lecture notes, Princeton University, Lemma 3.7
+  and Corollary 3.9 (intervals depending on the past).
+* The statements for predictable intervals are adapted from LML
+  (https://github.com/anhhuyalex/LML at commit 3e9c56282aa894f8ba05cd008cd6d399a2104501,
+  Apache 2.0), file
+  `LeanMachineLearning/ForMathlib/Probability/Moments/SubGaussian/AzumaPredictable.lean`.
 -/
 
 public section
@@ -187,78 +199,169 @@ theorem _root_.Real.chord_exp_mul_le_exp (a b t : ℝ) :
     positivity
   · exact chord_exp_mul_le_exp_of_lt hab t
 
-/-- Conditional Hoeffding's lemma without regular conditional distributions: the conditional
-exponential moment of a conditionally centered random variable with values in `[a, b]`. -/
-theorem condExp_exp_mul_le [IsProbabilityMeasure μ] {m : MeasurableSpace Ω} (hm : m ≤ mΩ)
-    {X : Ω → ℝ} {a b : ℝ} (hX : AEMeasurable X μ) (hbound : ∀ᵐ ω ∂μ, X ω ∈ Set.Icc a b)
-    (hmean : μ[X | m] =ᵐ[μ] 0) (t : ℝ) :
-    μ[fun ω ↦ exp (t * X ω) | m] ≤ᵐ[μ] fun _ ↦ exp ((‖b - a‖₊ / 2) ^ 2 * t ^ 2 / 2) := by
-  have hX_int : Integrable X μ := Integrable.of_mem_Icc a b hX hbound
-  have hint : Integrable (fun ω ↦ exp (t * X ω)) μ :=
-    integrable_exp_mul_of_mem_Icc hX hbound
-  have hzero : ∫ ω, X ω ∂μ = 0 := by
-    rw [← integral_condExp hm, integral_congr_ae hmean]; simp
-  obtain ⟨ha, hb⟩ := nonpos_nonneg_of_mem_Icc_of_integral_eq_zero (mΩ := mΩ) hX_int hbound hzero
-  rcases (ha.trans hb).eq_or_lt with hab | hab
-  · have hX0 : ∀ᵐ ω ∂μ, exp (t * X ω) = 1 := by
-      filter_upwards [hbound] with ω hω
-      have : X ω = 0 := by linarith [hω.1, hω.2]
-      simp [this]
-    refine (condExp_congr_ae hX0).trans_le ?_
-    rw [condExp_const hm, hab]
-    exact Filter.Eventually.of_forall fun ω ↦ by simp
-  · have hint2 : Integrable (fun ω ↦ (b * exp (t * a) - a * exp (t * b)) / (b - a) +
-        (exp (t * b) - exp (t * a)) / (b - a) * X ω) μ :=
-      (integrable_const _).add (hX_int.const_mul _)
-    have h1 := condExp_mono (m := m) hint hint2
-      (hbound.mono fun ω hω => exp_mul_le_add_mul hab hω t)
-    have h2 := condExp_add (m := m)
-      (integrable_const ((b * exp (t * a) - a * exp (t * b)) / (b - a)))
-      (hX_int.const_mul ((exp (t * b) - exp (t * a)) / (b - a)))
-    have h3 := condExp_smul (m := m) (μ := μ) ((exp (t * b) - exp (t * a)) / (b - a)) X
-    rw [condExp_const hm] at h2
-    filter_upwards [h1, h2, h3, hmean] with ω h1 h2 h3 h4
-    have h3' : μ[fun x ↦ (exp (t * b) - exp (t * a)) / (b - a) * X x | m] ω =
-        (exp (t * b) - exp (t * a)) / (b - a) * μ[X | m] ω := h3
-    refine h1.trans ((le_of_eq (h2.trans ?_)).trans (chord_exp_mul_le_exp a b t))
-    rw [Pi.add_apply, h3', h4]
-    simp
+/-- The exponential of `t * x` is at most `exp (|t| * c)` when `|x| ≤ c`. -/
+private theorem exp_mul_le_exp_abs_mul {x c : ℝ} (hx : |x| ≤ c) (t : ℝ) :
+    exp (t * x) ≤ exp (|t| * c) :=
+  exp_le_exp.2 <| (le_abs_self _).trans <|
+    (abs_mul t x).trans_le (mul_le_mul_of_nonneg_left hx (abs_nonneg t))
 
-/-- A conditionally centered bounded increment adds its Hoeffding variance proxy to a
-sub-Gaussian `m`-measurable random variable. -/
-theorem hasSubgaussianMGF_add_of_condExp_eq_zero [IsProbabilityMeasure μ] {m : MeasurableSpace Ω}
-    (hm : m ≤ mΩ) {S X : Ω → ℝ} {c : ℝ≥0} {a b : ℝ} (hS : HasSubgaussianMGF S c μ)
-    (hSm : AEStronglyMeasurable[m] S μ) (hX : AEMeasurable X μ)
-    (hbound : ∀ᵐ ω ∂μ, X ω ∈ Set.Icc a b) (hmean : μ[X | m] =ᵐ[μ] 0) :
-    HasSubgaussianMGF (fun ω ↦ S ω + X ω) (c + (‖b - a‖₊ / 2) ^ 2) μ := by
+/-- A conditionally centered variable with values in `[A, A + c]`, where `A` is known conditionally,
+satisfies `-c ≤ A ≤ 0`. -/
+private theorem ae_mem_Icc_neg_zero_of_condExp_eq_zero [IsFiniteMeasure μ] {m : MeasurableSpace Ω}
+    (hm : m ≤ mΩ) {X A : Ω → ℝ} {c : ℝ} (hX : Integrable X μ) (hA : AEStronglyMeasurable[m] A μ)
+    (hbound : ∀ᵐ ω ∂μ, X ω ∈ Set.Icc (A ω) (A ω + c)) (hmean : μ[X | m] =ᵐ[μ] 0) :
+    ∀ᵐ ω ∂μ, A ω ∈ Set.Icc (-c) 0 := by
+  have hAint : Integrable A μ := by
+    refine (hX.norm.add (integrable_const |c|)).mono' (hA.mono hm) (hbound.mono fun ω hω ↦ ?_)
+    rw [Pi.add_apply, Real.norm_eq_abs, Real.norm_eq_abs, abs_le]
+    constructor <;>
+      linarith [hω.1, hω.2, le_abs_self c, neg_abs_le c, le_abs_self (X ω), neg_abs_le (X ω)]
+  have hAc : Integrable (A + fun _ ↦ c) μ := hAint.add (integrable_const c)
+  filter_upwards [hmean, condExp_mono (m := m) hAint hX (hbound.mono fun _ h ↦ h.1),
+    condExp_mono (m := m) hX hAc (hbound.mono fun _ h ↦ h.2),
+    condExp_of_aestronglyMeasurable' hm hA hAint,
+    condExp_of_aestronglyMeasurable' hm (hA.add aestronglyMeasurable_const) hAc]
+    with ω h0 h1 h2 h3 h4
+  rw [h3, h0] at h1
+  rw [h4, h0, Pi.add_apply] at h2
+  exact ⟨neg_le_iff_add_nonneg.2 h2, h1⟩
+
+/-- The bound of `condExp_exp_mul_le` for a finite measure, a sub-σ-algebra and an integrable
+exponential. -/
+private theorem condExp_exp_mul_le_of_isFiniteMeasure [IsFiniteMeasure μ] {m : MeasurableSpace Ω}
+    (hm : m ≤ mΩ) {X A : Ω → ℝ} {c : ℝ} (hX : Integrable X μ) (hA : AEStronglyMeasurable[m] A μ)
+    (hbound : ∀ᵐ ω ∂μ, X ω ∈ Set.Icc (A ω) (A ω + c)) (hmean : μ[X | m] =ᵐ[μ] 0) {t : ℝ}
+    (hexp : Integrable (fun ω ↦ exp (t * X ω)) μ) :
+    μ[fun ω ↦ exp (t * X ω) | m] ≤ᵐ[μ] fun _ ↦ exp ((‖c‖₊ / 2) ^ 2 * t ^ 2 / 2) := by
+  have hA0 := ae_mem_Icc_neg_zero_of_condExp_eq_zero (mΩ := mΩ) hm hX hA hbound hmean
+  rcases le_or_gt c 0 with hc | hc
+  · have hX0 : ∀ᵐ ω ∂μ, exp (t * X ω) = 1 := by
+      filter_upwards [hbound, hA0] with ω hω h0
+      rw [exp_eq_one_iff, mul_eq_zero]
+      exact Or.inr (by linarith [hω.1, hω.2, h0.1, h0.2])
+    refine (condExp_congr_ae hX0).trans_le ?_
+    rw [condExp_const hm]
+    exact .of_forall fun _ ↦ one_le_exp (by positivity)
+  -- The chord of `x ↦ exp (t * x)` over `[A, A + c]` is `p + s * x`, with `p` and `s` bounded and
+  -- known conditionally.
+  let p : Ω → ℝ := fun ω ↦ ((A ω + c) * exp (t * A ω) - A ω * exp (t * (A ω + c))) / c
+  let s : Ω → ℝ := fun ω ↦ (exp (t * (A ω + c)) - exp (t * A ω)) / c
+  have hs : AEStronglyMeasurable[m] s μ :=
+    (show Continuous fun a : ℝ ↦ (exp (t * (a + c)) - exp (t * a)) / c by fun_prop)
+      |>.comp_aestronglyMeasurable hA
+  have hp : AEStronglyMeasurable[m] p μ :=
+    (show Continuous fun a : ℝ ↦ ((a + c) * exp (t * a) - a * exp (t * (a + c))) / c by fun_prop)
+      |>.comp_aestronglyMeasurable hA
+  have hsb : ∀ᵐ ω ∂μ, ‖s ω‖ ≤ exp (|t| * c) / c := by
+    filter_upwards [hA0] with ω h
+    have h1 := exp_mul_le_exp_abs_mul (x := A ω) (abs_le.2 ⟨h.1, h.2.trans hc.le⟩) t
+    have h2 := exp_mul_le_exp_abs_mul (x := A ω + c) (c := c)
+      (abs_le.2 ⟨by linarith [h.1], by linarith [h.2]⟩) t
+    rw [Real.norm_eq_abs, abs_div, abs_of_pos hc]
+    exact div_le_div_of_nonneg_right (abs_le.2 ⟨by linarith [exp_pos (t * (A ω + c))],
+      by linarith [exp_pos (t * A ω)]⟩) hc.le
+  have hpb : ∀ᵐ ω ∂μ, ‖p ω‖ ≤ exp ((‖c‖₊ / 2) ^ 2 * t ^ 2 / 2) := by
+    filter_upwards [hA0] with ω h
+    have h1 : 0 ≤ p ω := div_nonneg (sub_nonneg.2 <|
+      (mul_nonpos_of_nonpos_of_nonneg h.2 (exp_pos _).le).trans
+        (mul_nonneg (by linarith [h.1]) (exp_pos _).le)) hc.le
+    rw [Real.norm_of_nonneg h1]
+    simpa only [add_sub_cancel_left] using chord_exp_mul_le_exp (A ω) (A ω + c) t
+  have hpint : Integrable p μ := .of_bound (hp.mono hm) _ hpb
+  have hsX : Integrable (s * X) μ := hX.bdd_mul (hs.mono hm) hsb
+  have hchord : (fun ω ↦ exp (t * X ω)) ≤ᵐ[μ] p + s * X := by
+    filter_upwards [hbound] with ω hω
+    have h := exp_mul_le_add_mul (lt_add_of_pos_right (A ω) hc) hω t
+    rw [add_sub_cancel_left] at h
+    exact h
+  filter_upwards [condExp_mono (m := m) hexp (hpint.add hsX) hchord, condExp_add hpint hsX m,
+    condExp_of_aestronglyMeasurable' hm hp hpint,
+    condExp_mul_of_aestronglyMeasurable_left hs hsX hX, hmean, hpb] with ω h1 h2 h3 h4 h5 h6
+  simp only [h2, h3, h4, h5, Pi.add_apply, Pi.mul_apply, Pi.zero_apply, mul_zero, add_zero] at h1
+  exact h1.trans ((le_abs_self _).trans h6)
+
+/-- **Conditional Hoeffding's lemma on a predictable interval**, without regular conditional
+distributions: the conditional exponential moment of a conditionally centered random variable with
+values in `[A, A + c]`, where the end `A` is known conditionally and the width `c` is constant. No
+finiteness of `μ` is assumed: unless `μ` is finite, `exp (t X)` is not integrable and the left side
+is `0`. -/
+theorem condExp_exp_mul_le {m : MeasurableSpace Ω} {X A : Ω → ℝ} {c : ℝ} (hX : Integrable X μ)
+    (hA : AEStronglyMeasurable[m] A μ) (hbound : ∀ᵐ ω ∂μ, X ω ∈ Set.Icc (A ω) (A ω + c))
+    (hmean : μ[X | m] =ᵐ[μ] 0) (t : ℝ) :
+    μ[fun ω ↦ exp (t * X ω) | m] ≤ᵐ[μ] fun _ ↦ exp ((‖c‖₊ / 2) ^ 2 * t ^ 2 / 2) := by
+  -- Unless `m ≤ mΩ` and `exp (t X)` is integrable, the left side is `0`.
+  by_cases hm : m ≤ mΩ; swap
+  · rw [condExp_of_not_le hm]; exact .of_forall fun _ ↦ (exp_pos _).le
+  by_cases hexp : Integrable (fun ω ↦ exp (t * X ω)) μ; swap
+  · rw [condExp_of_not_integrable hexp]; exact .of_forall fun _ ↦ (exp_pos _).le
+  have := (memLp_one_iff_integrable.2 hX).isFiniteMeasure_of_integrable_exp_mul one_ne_zero
+    hexp
+  exact condExp_exp_mul_le_of_isFiniteMeasure (mΩ := mΩ) hm hX hA hbound hmean hexp
+
+/-- A conditionally centered increment on a predictable interval of width `c` adds `(c / 2) ^ 2` to
+the variance proxy of a sub-Gaussian `m`-measurable random variable. -/
+theorem hasSubgaussianMGF_add_of_condExp_eq_zero {m : MeasurableSpace Ω}
+    (hm : m ≤ mΩ) {S X A : Ω → ℝ} {v : ℝ≥0} {c : ℝ} (hS : HasSubgaussianMGF S v μ)
+    (hSm : AEStronglyMeasurable[m] S μ) (hX : Integrable X μ) (hA : AEStronglyMeasurable[m] A μ)
+    (hbound : ∀ᵐ ω ∂μ, X ω ∈ Set.Icc (A ω) (A ω + c)) (hmean : μ[X | m] =ᵐ[μ] 0) :
+    HasSubgaussianMGF (fun ω ↦ S ω + X ω) (v + (‖c‖₊ / 2) ^ 2) μ := by
+  have : IsFiniteMeasure μ :=
+    (integrable_const_iff.1 (by simpa using hS.integrable_exp_mul 0)).resolve_left
+      (one_ne_zero (α := ℝ))
+  have hXc : ∀ᵐ ω ∂μ, X ω ∈ Set.Icc (-c) c := by
+    filter_upwards [hbound, ae_mem_Icc_neg_zero_of_condExp_eq_zero (mΩ := mΩ) hm hX hA hbound hmean]
+      with ω hω h
+    exact ⟨h.1.trans hω.1, hω.2.trans (by linarith [h.2])⟩
   have hZ (t : ℝ) : AEStronglyMeasurable[m] (fun ω ↦ exp (t * S ω)) μ :=
     Real.continuous_exp.comp_aestronglyMeasurable (hSm.const_mul t)
   have hWint (t : ℝ) : Integrable (fun ω ↦ exp (t * X ω)) μ :=
-    integrable_exp_mul_of_mem_Icc hX hbound
+    integrable_exp_mul_of_mem_Icc hX.aemeasurable hXc
   have hZW (t : ℝ) : Integrable (fun ω ↦ exp (t * S ω) * exp (t * X ω)) μ := by
-    refine (hS.integrable_exp_mul t).mul_bdd (c := exp (|t| * (|a| + |b|)))
-      (hX.const_mul t).exp.aestronglyMeasurable ?_
-    filter_upwards [hbound] with ω hω
-    rw [Real.norm_eq_abs, abs_of_pos (exp_pos _), exp_le_exp]
-    calc t * X ω ≤ |t * X ω| := le_abs_self _
-      _ = |t| * |X ω| := abs_mul _ _
-      _ ≤ |t| * (|a| + |b|) := by
-        gcongr
-        exact abs_le.2 ⟨by linarith [neg_abs_le a, abs_nonneg b, hω.1],
-          by linarith [le_abs_self b, abs_nonneg a, hω.2]⟩
+    refine (hS.integrable_exp_mul t).mul_bdd (c := exp (|t| * c)) (hWint t).aestronglyMeasurable ?_
+    filter_upwards [hXc] with ω hω
+    rw [Real.norm_eq_abs, abs_of_pos (exp_pos _)]
+    exact exp_mul_le_exp_abs_mul (abs_le.2 hω) t
   refine ⟨fun t ↦ ?_, fun t ↦ ?_⟩
   · simpa [mul_add, exp_add] using hZW t
   · have hmul : mgf (fun ω ↦ S ω + X ω) μ t = ∫ ω, exp (t * S ω) * exp (t * X ω) ∂μ := by
       simp [mgf, mul_add, exp_add]
     rw [hmul]
-    calc _ ≤ exp ((‖b - a‖₊ / 2) ^ 2 * t ^ 2 / 2) * ∫ ω, exp (t * S ω) ∂μ :=
+    calc _ ≤ exp ((‖c‖₊ / 2) ^ 2 * t ^ 2 / 2) * ∫ ω, exp (t * S ω) ∂μ :=
           integral_mul_le_of_condExp_le hm (hZ t) (hS.integrable_exp_mul t) (hWint t) (hZW t) <| by
-            filter_upwards [condExp_exp_mul_le (mΩ := mΩ) hm hX hbound hmean t] with ω hω
+            filter_upwards [condExp_exp_mul_le (mΩ := mΩ) hX hA hbound hmean t] with ω hω
             rw [mul_comm _ (exp (t * S ω))]
             exact mul_le_mul_of_nonneg_left hω (exp_pos _).le
-      _ ≤ exp ((‖b - a‖₊ / 2) ^ 2 * t ^ 2 / 2) * exp (c * t ^ 2 / 2) :=
+      _ ≤ exp ((‖c‖₊ / 2) ^ 2 * t ^ 2 / 2) * exp (v * t ^ 2 / 2) :=
           mul_le_mul_of_nonneg_left (hS.mgf_le t) (exp_pos _).le
       _ = _ := by rw [← exp_add]; push_cast; ring_nf
+
+/-- **Azuma-Hoeffding inequality with predictable intervals.** Let `Y i` be known at time `i + 1`,
+have conditional mean zero at time `i`, and lie in `[A i, A i + c i]`, where the end `A i` is known
+at time `i` and the width `c i` is constant. Then `∑ i < n, Y i` is sub-Gaussian with the sum of the
+Hoeffding variance proxies `(c i / 2) ^ 2`. -/
+theorem hasSubgaussianMGF_sum_range_of_predictable_mem_Icc [IsZeroOrProbabilityMeasure μ]
+    {ℱ : Filtration ℕ mΩ} {Y A : ℕ → Ω → ℝ} {c : ℕ → ℝ} (n : ℕ)
+    (hY : ∀ i < n - 1, AEStronglyMeasurable[ℱ (i + 1)] (Y i) μ) (hint : ∀ i < n, Integrable (Y i) μ)
+    (hA : ∀ i < n, AEStronglyMeasurable[ℱ i] (A i) μ)
+    (hbound : ∀ i < n, ∀ᵐ ω ∂μ, Y i ω ∈ Set.Icc (A i ω) (A i ω + c i))
+    (hmean : ∀ i < n, μ[Y i | ℱ i] =ᵐ[μ] 0) :
+    HasSubgaussianMGF (fun ω ↦ ∑ i ∈ Finset.range n, Y i ω)
+      (∑ i ∈ Finset.range n, (‖c i‖₊ / 2) ^ 2) μ := by
+  induction n with
+  | zero => simp
+  | succ n hn =>
+    have hS := hn (fun i hi ↦ hY i (by lia)) (fun i hi ↦ hint i (by lia))
+      (fun i hi ↦ hA i (by lia)) (fun i hi ↦ hbound i (by lia)) fun i hi ↦ hmean i (by lia)
+    have hSm : AEStronglyMeasurable[ℱ n] (fun ω ↦ ∑ i ∈ Finset.range n, Y i ω) μ := by
+      rw [← Finset.sum_fn]
+      refine Finset.sum_induction _ (AEStronglyMeasurable[ℱ n] · μ) (fun _ _ ↦ .add)
+        aestronglyMeasurable_zero fun i hi ↦ ?_
+      have hi := Finset.mem_range.1 hi
+      exact (hY i (by lia)).mono (ℱ.mono hi)
+    simp_rw [Finset.sum_range_succ _ n]
+    exact hasSubgaussianMGF_add_of_condExp_eq_zero (mΩ := mΩ) (ℱ.le n) hS hSm
+      (hint n n.lt_succ_self) (hA n n.lt_succ_self) (hbound n n.lt_succ_self)
+      (hmean n n.lt_succ_self)
 
 /-- A sum of conditionally centered bounded increments is sub-Gaussian with the sum of the
 Hoeffding variance proxies. -/
@@ -268,31 +371,32 @@ theorem hasSubgaussianMGF_sum_range_of_mem_Icc [IsProbabilityMeasure μ] {ℱ : 
     (hmean0 : ∫ ω, Y 0 ω ∂μ = 0) (hmean : ∀ i < n - 1, μ[Y (i + 1) | ℱ i] =ᵐ[μ] 0) :
     HasSubgaussianMGF (fun ω ↦ ∑ i ∈ Finset.range n, Y i ω)
       (∑ i ∈ Finset.range n, (‖b i - a i‖₊ / 2) ^ 2) μ := by
-  induction n with
-  | zero => simp
-  | succ n hn =>
-    cases n with
+  -- Shift the filtration by one step and start it at the trivial σ-algebra.
+  let 𝒢 : Filtration ℕ mΩ :=
+    { seq := fun i ↦ Nat.casesOn i ⊥ ℱ
+      mono' := monotone_nat_of_le_succ fun i ↦ by
+        cases i with
+        | zero => exact bot_le
+        | succ i => exact ℱ.mono i.le_succ
+      le' := fun i ↦ by
+        cases i with
+        | zero => exact bot_le
+        | succ i => exact ℱ.le i }
+  refine hasSubgaussianMGF_sum_range_of_predictable_mem_Icc (ℱ := 𝒢) (A := fun i _ ↦ a i)
+    (c := fun i ↦ b i - a i) n (fun i _ ↦ (h_adapted i).aestronglyMeasurable)
+    (fun i hi ↦ .of_mem_Icc (a i) (b i) ((h_adapted i).mono (ℱ.le i)).measurable.aemeasurable
+      (hbound i hi)) (fun _ _ ↦ aestronglyMeasurable_const) (fun i hi ↦ ?_) fun i hi ↦ ?_
+  · simpa only [add_sub_cancel] using hbound i hi
+  · cases i with
     | zero =>
-      simpa using hasSubgaussianMGF_of_mem_Icc_of_integral_eq_zero
-        ((h_adapted 0).mono (ℱ.le 0)).measurable.aemeasurable (hbound 0 (by lia)) hmean0
-    | succ n =>
-      have hS := hn (fun i hi ↦ hbound i (by lia)) (fun i hi ↦ hmean i (by lia))
-      have hSm : StronglyMeasurable[ℱ n] fun ω ↦ ∑ i ∈ Finset.range (n + 1), Y i ω :=
-        Finset.stronglyMeasurable_fun_sum _ fun i hi ↦
-          (h_adapted i).mono (ℱ.mono (by simpa [Nat.lt_succ_iff] using hi))
-      simp_rw [Finset.sum_range_succ _ (n + 1)]
-      exact hasSubgaussianMGF_add_of_condExp_eq_zero (mΩ := mΩ) (ℱ.le n) hS hSm.aestronglyMeasurable
-        ((h_adapted (n + 1)).mono (ℱ.le (n + 1))).measurable.aemeasurable (hbound (n + 1) (by lia))
-        (hmean n (by lia))
+      refine .of_eq ?_
+      exact (condExp_bot (Y 0)).trans (funext fun _ ↦ hmean0)
+    | succ i => exact hmean i (by lia)
 
 /-- **Azuma-Hoeffding inequality for interval-bounded martingale differences.** Let `Y i` be a
 strongly adapted sequence with conditionally centered increments in `[a i, b i]` almost surely.
 Then the upper tail is bounded using Hoeffding's variance proxy
-`∑ i < n, ((‖b i - a i‖₊ / 2) ^ 2)`.
-
-The hypothesis `StandardBorelSpace Ω` is not needed for the classical inequality; it is inherited
-from Mathlib's `HasCondSubgaussianMGF`, which is defined through the conditional expectation kernel
-`condExpKernel`, and from `measure_sum_ge_le_of_hasCondSubgaussianMGF`. -/
+`∑ i < n, ((‖b i - a i‖₊ / 2) ^ 2)`. -/
 theorem measureReal_sum_range_ge_le_of_mem_Icc_martingale_differences
     [IsProbabilityMeasure μ] {ℱ : Filtration ℕ mΩ}
     {Y : ℕ → Ω → ℝ} {a b : ℕ → ℝ}
