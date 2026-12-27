@@ -9,11 +9,10 @@ public import Mathlib.FieldTheory.RatFunc.AsPolynomial
 public import Mathlib.FieldTheory.RatFunc.IntermediateField
 public import Mathlib.FieldTheory.Separable
 public import TauCeti.RingTheory.Algebraic.Basic
-import Mathlib.RingTheory.Localization.Algebra
 import TauCeti.FieldTheory.IntermediateField.Adjoin.Basic
 import TauCeti.FieldTheory.RatFunc.Automorphism
+import TauCeti.FieldTheory.RatFunc.Basic
 import TauCeti.FieldTheory.Separable.SimpleRoot
-import TauCeti.RingTheory.Localization.FractionRing
 
 /-!
 # The rational function field as a base for a transcendental element
@@ -94,8 +93,6 @@ characteristic.
   when `q′ ≠ 0`.
 * `TauCeti.isFractionRing_polynomial_aeval`: if `x` is transcendental over `k` and `k⟮x⟯ = ⊤`, then
   `F` is the fraction field of `k[X]` acting through `X ↦ x`.
-* `TauCeti.isFractionRing_polynomial_ratFunc`: if `K` is a fraction field of `R`, then `K(X)` is a
-  fraction field of `R[X]`.
 * `Transcendental.isFractionRing_adjoin_simple`: if `K` is a fraction field of `R` and `y` is
   transcendental over `K`, then `K(y)` is a fraction field of `R[X]` by evaluation at `y`.
 * `TauCeti.transcendental_ratFunc_X_sub_inv`: `X - X⁻¹` is transcendental.
@@ -549,17 +546,6 @@ theorem isFractionRing_polynomial_aeval (hx : Transcendental k x) (hxtop : k⟮x
     ((IntermediateField.equivOfEq hxtop).trans IntermediateField.topEquiv)
   refine IsLocalization.isLocalization_of_algEquiv _ (.ofCommutes e.toRingEquiv fun p ↦ ?_)
   simp [e, RingHom.algebraMap_toAlgebra]
-
-attribute [local instance] Polynomial.algebra in
-/-- If `K` is a fraction field of `R`, then `K(X)` is a fraction field of `R[X]`. -/
-theorem isFractionRing_polynomial_ratFunc (R K : Type*) [CommRing R] [Field K] [Algebra R K]
-    [IsFractionRing R K] : IsFractionRing R[X] (RatFunc K) := by
-  have := (IsFractionRing.injective R K).isDomain (algebraMap R K)
-  -- `K[X]` is the localization of `R[X]` at the nonzero constants.
-  have := Polynomial.isLocalization (nonZeroDivisors R) K
-  exact TauCeti.IsFractionRing.of_isLocalization_of_isFractionRing
-    ((nonZeroDivisors R).map Polynomial.C) K[X] _
-    (map_le_nonZeroDivisors_of_injective Polynomial.C Polynomial.C_injective le_rfl)
 
 open Polynomial in
 /-- **A simple transcendental extension of a fraction field is a fraction field of a polynomial

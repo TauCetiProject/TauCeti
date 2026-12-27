@@ -9,6 +9,7 @@ public import Mathlib.NumberTheory.RatFunc.Ostrowski
 public import TauCeti.FieldTheory.FunctionField.Place.Adic
 public import TauCeti.FieldTheory.FunctionField.Place.Equiv
 public import TauCeti.RingTheory.Polynomial.HeightOneSpectrum
+public import TauCeti.RingTheory.Valuation.Discrete.UnitPart
 
 /-!
 # The places of the rational function field
@@ -432,6 +433,23 @@ theorem adicOfIrreducibleResidueFieldEquivQuotient_residue {q : k[X]} (hq : Irre
       (by rw [hx, integers_def]; exact hr)]
     exact congrArg _ (Subtype.ext hx.symm)
   simpa [adicOfIrreducibleResidueFieldEquivQuotient, AlgEquiv.symm_apply_eq] using key
+
+/-- The reduced unit part at the place of an irreducible polynomial `q` of a polynomial `r` of order
+zero there is the class of `r` modulo `q`, relative to any `t` of order one. -/
+theorem adicOfIrreducibleResidueFieldEquivQuotient_unitPartResidue {q : k[X]} (hq : Irreducible q)
+    {t : (RatFunc k)ˣ} (ht : (adicOfIrreducible hq).valuation.ord (t : RatFunc k) = 1)
+    {r : k[X]} {u : (RatFunc k)ˣ} (hu : algebraMap k[X] (RatFunc k) r = u)
+    (hord : (adicOfIrreducible hq).valuation.ord (u : RatFunc k) = 0) :
+    adicOfIrreducibleResidueFieldEquivQuotient hq
+        ((adicOfIrreducible hq).valuation.unitPartResidue t ht u : IsLocalRing.ResidueField _) =
+      Ideal.Quotient.mk _ r := by
+  rw [Valuation.unitPartResidue_of_ord_eq_zero _ _ _ hord,
+    ValuationSubring.coe_unitGroupToResidueFieldUnits_apply, ← IsLocalRing.residue_def,
+    ← adicOfIrreducibleResidueFieldEquivQuotient_residue hq r (by
+      rw [Valuation.mem_valuationSubring_iff_ord_nonneg, hu, hord])]
+  congr 2
+  ext
+  simp [hu]
 
 /-! ### The classification -/
 

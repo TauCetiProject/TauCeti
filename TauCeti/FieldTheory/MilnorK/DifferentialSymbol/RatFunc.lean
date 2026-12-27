@@ -16,7 +16,6 @@ import Mathlib.Algebra.Field.ZMod
 import Mathlib.Algebra.MvPolynomial.Equiv
 import TauCeti.FieldTheory.FunctionField.Place.RatFunc.Order
 import TauCeti.FieldTheory.Frobenius.Range
-import TauCeti.FieldTheory.RatFunc.Transcendental
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.Basic
 import TauCeti.RingTheory.MilnorK.BassTate
 import TauCeti.RingTheory.Smooth.Field
