@@ -46,6 +46,8 @@ point with trivial stable set, and a strict minimum is a fixed point with trivia
   `Flow.le_of_mem_closure_stableSet_of_antitone` and
   `Flow.le_of_mem_closure_unstableSet_of_antitone`: the same bounds on the closures, for a
   continuous function.
+* `Flow.lt_of_mem_closure_stableSet` and `Flow.lt_of_mem_closure_unstableSet`: for a continuous
+  strict Lyapunov function the closure bounds are strict away from rest points.
 * `Flow.fixed_of_antitone_of_strictMax` and `Flow.fixed_of_antitone_of_strictMin`: a strict
   maximum or minimum of a function antitone along orbits is a fixed point.
 * `Flow.stableSet_eq_singleton_of_antitone` and `Flow.unstableSet_eq_singleton_of_antitone`:
@@ -110,6 +112,31 @@ theorem le_of_mem_closure_unstableSet_of_antitone (hg : Continuous g)
     (hy : y ∈ closure (φ.unstableSet x)) : g y ≤ g x :=
   ((isClosed_le hg continuous_const).closure_subset_iff.2 fun z hz ↦
     le_of_mem_unstableSet_of_antitone hz hg.continuousAt (hanti z hz)) hy
+
+/-- A strict Lyapunov function is strictly larger than its limiting level on the closure
+of the stable set away from rest points. -/
+theorem lt_of_mem_closure_stableSet {f : α → ℝ} (hf : Continuous f)
+    (hlt : ∀ y t, 0 < t → φ t y ≠ y → f (φ t y) < f y)
+    (hy : y ∈ closure (φ.stableSet x)) (hne : ¬ ∀ t, φ t y = y) :
+    f x < f y := by
+  have hm : ∃ t > 0, φ t y ≠ y := by
+    by_contra! h
+    exact hne (apply_eq_self_of_forall_pos h)
+  obtain ⟨t, ht, hty⟩ := hm
+  have hy' := (φ.isInvariant_stableSet x t).closure (φ.continuous_toFun t) hy
+  exact (le_of_mem_closure_stableSet_of_antitone hf
+    (fun z _ ↦ antitone_apply_of_lt hlt z) hy').trans_lt (hlt y t ht hty)
+
+/-- A strict Lyapunov function is strictly smaller than its limiting level on the closure
+of the unstable set away from rest points. -/
+theorem lt_of_mem_closure_unstableSet {f : α → ℝ} (hf : Continuous f)
+    (hlt : ∀ y t, 0 < t → φ t y ≠ y → f (φ t y) < f y)
+    (hy : y ∈ closure (φ.unstableSet x)) (hne : ¬ ∀ t, φ t y = y) :
+    f y < f x := by
+  rw [← stableSet_reverse] at hy
+  exact neg_lt_neg_iff.mp (lt_of_mem_closure_stableSet (f := -f) hf.neg
+    (lt_reverse_neg hlt) hy fun hfix ↦ hne fun t ↦ by
+      simpa only [reverse_apply, neg_neg] using hfix (-t))
 
 /-- **A Lyapunov function attains its infimum along an orbit at the cluster points.** If `g` is
 antitone along the orbit of `y` and continuous at a cluster point `x` of the forward orbit, then
