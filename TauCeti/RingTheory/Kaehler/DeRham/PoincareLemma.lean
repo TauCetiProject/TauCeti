@@ -6,10 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Homology.DG.Algebra.Augmentation
-public import TauCeti.RingTheory.Kaehler.DeRham.Polynomial
+public import TauCeti.RingTheory.Kaehler.DeRham.Polynomial.Basic
 import Mathlib.Algebra.MvPolynomial.Derivation
 import TauCeti.RingTheory.Kaehler.DeRham.LieDerivative
-import TauCeti.RingTheory.Kaehler.DeRham.PolynomialLieDerivative
+import TauCeti.RingTheory.Kaehler.DeRham.Polynomial.LieDerivative
 
 /-!
 # The algebraic Poincaré lemma for polynomial algebras

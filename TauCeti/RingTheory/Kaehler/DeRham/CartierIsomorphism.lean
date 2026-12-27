@@ -12,8 +12,8 @@ public import Mathlib.RingTheory.MvPolynomial.Basic
 import Mathlib.FieldTheory.Finite.Basic
 import TauCeti.LinearAlgebra.ExteriorAlgebra.Contraction
 import TauCeti.RingTheory.Kaehler.DeRham.LieDerivative
-import TauCeti.RingTheory.Kaehler.DeRham.Polynomial
-import TauCeti.RingTheory.Kaehler.DeRham.PolynomialLieDerivative
+import TauCeti.RingTheory.Kaehler.DeRham.Polynomial.Basic
+import TauCeti.RingTheory.Kaehler.DeRham.Polynomial.LieDerivative
 
 /-!
 # The Cartier isomorphism for polynomial algebras
