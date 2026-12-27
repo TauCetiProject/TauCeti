@@ -230,8 +230,8 @@ theorem padic_subspace_theorem (hn : 2 ≤ n)
     (fun p ↦ (inGeneralPosition_iff_linearIndependent (Fintype.card_fin n)).mpr (hL p)) C hδ
   exact ⟨U, hU, fun x h ↦ hcov x (fun _ ↦ Or.inl rfl) (by simpa using h)⟩
 
-/-- **Schmidt's Subspace Theorem in general position**. For `r ≥ n` algebraic linear forms
-in `n ≥ 2` variables, every `n` of them independent, the integer vectors satisfying the
+/-- **Schmidt's Subspace Theorem in general position**. Take `r ≥ n` algebraic linear forms
+in `n ≥ 2` variables, every `n` of them independent. For `δ > 0`, the integer vectors satisfying the
 product inequality of exponent `r - n - δ` lie in finitely many proper rational subspaces. -/
 theorem subspace_theorem_general_position {r : ℕ} (hn : 2 ≤ n) (hr : n ≤ r)
     (L : Fin r → Fin n → ℂ) (halg : ∀ i j, IsAlgebraic ℚ (L i j)) (hL : InGeneralPosition L)
@@ -256,11 +256,11 @@ theorem subspace_theorem_general_position {r : ℕ} (hn : 2 ≤ n) (hr : n ≤ r
   rw [prod_empty, mul_one, ← Fin.prod_univ_eq_prod_range]
   have he (i : Fin r) : v.val (F i fun j ↦ (x j : E)) = ‖L i ⬝ᵥ (fun j ↦ (x j : ℂ))‖ := by
     rw [heval, ← InfinitePlace.coe_apply, InfinitePlace.apply, ← hB]
-    simp [dotProduct]
+    simp only [RingHom.map_dotProduct, Function.comp_def, map_intCast]
   simpa only [he, norm_prod] using hx
 
-/-- **Schmidt's Subspace Theorem**. For `n ≥ 2` independent algebraic linear forms,
-the integer vectors with product of absolute values at most `C * ‖x‖ ^ (-δ)` lie in
+/-- **Schmidt's Subspace Theorem**. Take `n ≥ 2` independent algebraic linear forms.
+For `δ > 0`, the integer vectors with product of absolute values at most `C * ‖x‖ ^ (-δ)` lie in
 finitely many proper rational subspaces. -/
 theorem subspace_theorem (hn : 2 ≤ n) (L : Fin n → Fin n → ℂ)
     (halg : ∀ i j, IsAlgebraic ℚ (L i j)) (hL : LinearIndependent ℂ L)
