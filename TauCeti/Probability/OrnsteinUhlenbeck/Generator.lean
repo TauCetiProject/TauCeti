@@ -37,6 +37,8 @@ derivatives alone. On twice differentiable functions `L` is linear.
   twice differentiable functions.
 * `ContDiff.continuous_ouGenerator`: `L f` is continuous for `f` of class `C²`.
 * `TauCeti.Probability.measurable_ouGenerator`: `L f` is measurable for every `f`.
+* `TauCeti.Probability.exists_bounds_of_hasCompactSupport`: a `C²` function of compact support is
+  bounded together with `Df`, `D²f` and `L f`.
 * `TauCeti.Probability.norm_ouGenerator_le`: `L f` grows at most polynomially when `Df` and `D²f`
   do.
 
@@ -172,5 +174,28 @@ theorem norm_ouGenerator_le {f : EuclideanSpace ℝ ι → ℝ} {C₁ C₂ : ℝ
     _ ≤ Fintype.card ι * (C₂ * (1 + ‖y‖) ^ max m₂ (m₁ + 1)) +
         C₁ * (1 + ‖y‖) ^ max m₂ (m₁ + 1) := by gcongr
     _ = _ := by ring
+
+/-- A `C²` function of compact support is bounded together with its first two derivatives and its
+image under the generator. -/
+theorem exists_bounds_of_hasCompactSupport {f : EuclideanSpace ℝ ι → ℝ}
+    (hf : ContDiff ℝ 2 f) (hfc : HasCompactSupport f) :
+    ∃ C, ∀ x, |f x| ≤ C ∧ ‖fderiv ℝ f x‖ ≤ C ∧ ‖iteratedFDeriv ℝ 2 f x‖ ≤ C ∧
+      |ouGenerator f x| ≤ C := by
+  have hLc : HasCompactSupport (ouGenerator f) := by
+    refine .intro hfc fun x hx ↦ ?_
+    rw [ouGenerator_eq_laplacian_sub_fderiv, laplacian_of_notMem_tsupport hx,
+      fderiv_of_notMem_tsupport ℝ hx]
+    simp
+  obtain ⟨C₀, hC₀⟩ := hfc.exists_bound_of_continuous hf.continuous
+  obtain ⟨C₁, hC₁⟩ :=
+    (hfc.fderiv ℝ).exists_bound_of_continuous (hf.continuous_fderiv two_ne_zero)
+  obtain ⟨C₂, hC₂⟩ :=
+    (hfc.iteratedFDeriv 2).exists_bound_of_continuous (hf.continuous_iteratedFDeriv le_rfl)
+  obtain ⟨C₃, hC₃⟩ := hLc.exists_bound_of_continuous hf.continuous_ouGenerator
+  refine ⟨max (max C₀ C₁) (max C₂ C₃), fun x ↦ ⟨?_, ?_, ?_, ?_⟩⟩
+  · exact (hC₀ x).trans ((le_max_left _ _).trans (le_max_left _ _))
+  · exact (hC₁ x).trans ((le_max_right _ _).trans (le_max_left _ _))
+  · exact (hC₂ x).trans ((le_max_left _ _).trans (le_max_right _ _))
+  · exact (hC₃ x).trans ((le_max_right _ _).trans (le_max_right _ _))
 
 end TauCeti.Probability

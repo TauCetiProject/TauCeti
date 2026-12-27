@@ -139,29 +139,6 @@ private theorem integral_exp_mul_add_ouGenerator_le {G : EuclideanSpace ℝ ι �
         rw [integral_add (hi.const_mul _) hL, integral_const_mul, hparts]
         linarith
 
-/-- A `C²` function of compact support is bounded together with its first two derivatives and its
-image under the generator. -/
-private theorem exists_bounds_of_hasCompactSupport {f : EuclideanSpace ℝ ι → ℝ}
-    (hf : ContDiff ℝ 2 f) (hfc : HasCompactSupport f) :
-    ∃ C, ∀ x, |f x| ≤ C ∧ ‖fderiv ℝ f x‖ ≤ C ∧ ‖iteratedFDeriv ℝ 2 f x‖ ≤ C ∧
-      |ouGenerator f x| ≤ C := by
-  have hLc : HasCompactSupport (ouGenerator f) := by
-    refine .intro hfc fun x hx ↦ ?_
-    rw [ouGenerator_eq_laplacian_sub_fderiv, laplacian_of_notMem_tsupport hx,
-      fderiv_of_notMem_tsupport ℝ hx]
-    simp
-  obtain ⟨C₀, hC₀⟩ := hfc.exists_bound_of_continuous hf.continuous
-  obtain ⟨C₁, hC₁⟩ :=
-    (hfc.fderiv ℝ).exists_bound_of_continuous (hf.continuous_fderiv two_ne_zero)
-  obtain ⟨C₂, hC₂⟩ :=
-    (hfc.iteratedFDeriv 2).exists_bound_of_continuous (hf.continuous_iteratedFDeriv le_rfl)
-  obtain ⟨C₃, hC₃⟩ := hLc.exists_bound_of_continuous hf.continuous_ouGenerator
-  refine ⟨max (max C₀ C₁) (max C₂ C₃), fun x ↦ ⟨?_, ?_, ?_, ?_⟩⟩
-  · exact (hC₀ x).trans ((le_max_left _ _).trans (le_max_left _ _))
-  · exact (hC₁ x).trans ((le_max_right _ _).trans (le_max_left _ _))
-  · exact (hC₂ x).trans ((le_max_left _ _).trans (le_max_right _ _))
-  · exact (hC₃ x).trans ((le_max_right _ _).trans (le_max_right _ _))
-
 /-- The solution `e^(2s) P_s f` of `∂ₛ G = 2 G + L G` with initial value `f`. -/
 private noncomputable def growingFlow (f : EuclideanSpace ℝ ι → ℝ) (s : ℝ)
     (x : EuclideanSpace ℝ ι) : ℝ :=

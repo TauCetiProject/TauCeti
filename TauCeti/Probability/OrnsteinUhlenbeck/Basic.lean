@@ -300,6 +300,7 @@ theorem ouSemigroup_mono {t : ℝ} {f g : EuclideanSpace ℝ ι → ℝ} {x : Eu
 
 /-- The Ornstein–Uhlenbeck semigroup maps strongly measurable functions to strongly measurable
 functions. -/
+@[fun_prop]
 theorem _root_.MeasureTheory.StronglyMeasurable.ouSemigroup {f : EuclideanSpace ℝ ι → ℝ}
     (hf : StronglyMeasurable f) (t : ℝ) : StronglyMeasurable (ouSemigroup t f) := by
   rw [funext (ouSemigroup_def t f)]

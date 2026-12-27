@@ -13,7 +13,6 @@ import Mathlib.Analysis.Calculus.ParametricIntegral
 import Mathlib.Analysis.Normed.Lp.SmoothApprox
 import Mathlib.Analysis.SpecialFunctions.Sqrt
 import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
-import Mathlib.Probability.Kernel.MeasurableIntegral
 import Mathlib.Probability.Kernel.Composition.IntegralCompProd
 import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Basic
@@ -246,13 +245,6 @@ private theorem IsTest.ouSemigroup_mem_Icc (hf : IsTest f a b C) (s : ℝ) (x : 
     ouSemigroup s f x ∈ Icc a b :=
   TauCeti.Probability.ouSemigroup_mem_Icc hf.contDiff.continuous.aemeasurable hf.mem_Icc
 
-private theorem IsTest.abs_ouSemigroup_ouGenerator_le (hf : IsTest f a b C)
-    (s : ℝ) (x : EuclideanSpace ℝ ι) :
-    |ouSemigroup s (ouGenerator f) x| ≤ C := by
-  rw [ouSemigroup_def]
-  simpa using norm_integral_le_of_norm_le_const (μ := ouKernel s x)
-    (f := ouGenerator f) (ae_of_all _ hf.abs_ouGenerator_le)
-
 private theorem IsTest.continuous_ouSemigroup (hf : IsTest f a b C) (s : ℝ) :
     Continuous (ouSemigroup s f) :=
   (differentiable_ouSemigroup hf.differentiable (m := 0) (C := C)
@@ -350,7 +342,7 @@ private theorem IsTest.hasDerivAt_powerFlow (hf : IsTest f a b C)
       exact mul_le_mul (by linarith) (hf.abs_log_ouSemigroup_le r x) (norm_nonneg _) (by linarith)
     · rw [norm_mul, Real.norm_of_nonneg (by linarith), norm_div, Real.norm_of_nonneg hu0.le]
       refine mul_le_mul hqQ ?_ (by positivity) (by linarith)
-      exact div_le_div₀ hC (hf.abs_ouSemigroup_ouGenerator_le r x) ha hu.1
+      exact div_le_div₀ hC (abs_ouSemigroup_le hf.abs_ouGenerator_le r x) ha hu.1
 
 /-- The case `Real.exp r`, `r ≤ 0`, of `TauCeti.norm_smul_le_of_norm_le_one`. The space is a
 variable, because the instance search for the space of bilinear forms, where this is used, does not
@@ -402,7 +394,7 @@ private theorem IsTest.nelsonExponent_mul_integral_le (hf : IsTest f a b C) (hp 
       (ae_of_all _ (hf.abs_log_ouSemigroup_le s))
   have hLi : Integrable (ouSemigroup s (ouGenerator f)) γ :=
     .of_bound ((measurable_ouGenerator f).stronglyMeasurable.ouSemigroup s).aestronglyMeasurable C
-      (ae_of_all _ (hf.abs_ouSemigroup_ouGenerator_le s))
+      (ae_of_all _ (abs_ouSemigroup_le hf.abs_ouGenerator_le s))
   have hi (r : ℝ) {v : EuclideanSpace ℝ ι → ℝ} (hv : Integrable v γ) :
       Integrable (fun x ↦ u x ^ r * v x) γ :=
     hv.rpow_mul (hf.continuous_ouSemigroup s).aemeasurable hf.pos
@@ -486,29 +478,17 @@ function. -/
 private theorem exists_isTest {f : EuclideanSpace ℝ ι → ℝ} (hf : ContDiff ℝ 2 f) {ε : ℝ}
     (hε : 0 < ε) (hle : ∀ x, ε ≤ f x) (hfc : HasCompactSupport fun x ↦ f x - ε) :
     ∃ b C, IsTest f ε b C := by
-  -- `f - ε` has compact support and the derivatives of `f`.
+  obtain ⟨C, hC⟩ := exists_bounds_of_hasCompactSupport (hf.sub contDiff_const) hfc
+  -- `f - ε` has the derivatives of `f`, and `L f = L (f - ε)`.
   have hD : fderiv ℝ (fun x ↦ f x - ε) = fderiv ℝ f := funext fun x ↦ fderiv_sub_const ε
-  have hDc : HasCompactSupport (fderiv ℝ f) := by
-    rw [← hD]
-    exact hfc.fderiv ℝ
-  have hD2c : HasCompactSupport (iteratedFDeriv ℝ 2 f) := .intro hDc fun x hx ↦ by
-    rw [← norm_eq_zero, ← norm_fderiv_fderiv, fderiv_of_notMem_tsupport ℝ hx]
-    exact norm_zero (E := EuclideanSpace ℝ ι →L[ℝ] EuclideanSpace ℝ ι →L[ℝ] ℝ)
-  have hLc : HasCompactSupport (ouGenerator f) := by
-    classical
-    refine .intro hDc fun x hx ↦ ?_
-    rw [ouGenerator_eq_sum, fderiv_of_notMem_tsupport ℝ hx, image_eq_zero_of_notMem_tsupport hx]
-    simp
-  obtain ⟨b, hb⟩ := hfc.exists_bound_of_continuous (hf.continuous.sub continuous_const)
-  obtain ⟨C₁, hC₁⟩ := hDc.exists_bound_of_continuous (hf.continuous_fderiv two_ne_zero)
-  obtain ⟨C₂, hC₂⟩ := hD2c.exists_bound_of_continuous (hf.continuous_iteratedFDeriv le_rfl)
-  obtain ⟨C₃, hC₃⟩ := hLc.exists_bound_of_continuous hf.continuous_ouGenerator
-  refine ⟨ε + b, max C₁ (max C₂ C₃), hf, hε, fun x ↦ ⟨hle x, ?_⟩, fun x ↦ ?_, fun x ↦ ?_,
-    fun x ↦ ?_⟩
-  · linarith [(Real.le_norm_self _).trans (hb x)]
-  · exact (hC₁ x).trans (le_max_left _ _)
-  · exact (hC₂ x).trans ((le_max_left _ _).trans (le_max_right _ _))
-  · exact (hC₃ x).trans ((le_max_right _ _).trans (le_max_right _ _))
+  have hL (x) : ouGenerator (fun x ↦ f x - ε) x = ouGenerator f x :=
+    (ouGenerator_sub (g := fun _ ↦ ε) hf.contDiffAt contDiffAt_const).trans
+      (by rw [ouGenerator_const, Pi.zero_apply, sub_zero])
+  refine ⟨ε + C, C, hf, hε, fun x ↦ ⟨hle x, ?_⟩, fun x ↦ ?_, fun x ↦ ?_, fun x ↦ ?_⟩
+  · linarith [(le_abs_self _).trans (hC x).1]
+  · simpa only [hD] using (hC x).2.1
+  · simpa only [← norm_fderiv_fderiv, hD] using (hC x).2.2.1
+  · simpa only [hL] using (hC x).2.2.2
 
 /-- Nelson's inequality for smooth functions with compact support, from the one for
 `√(g² + ε²)`. -/
