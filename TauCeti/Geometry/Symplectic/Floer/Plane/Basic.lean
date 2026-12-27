@@ -58,7 +58,9 @@ Given a period-one Hamiltonian `H`, the perturbation `TauCeti.Floer.PSSPlane.per
   continuation datum `β(ε s - 1) H(t) dt` at every point of the cylinder;
 * `TauCeti.Floer.PSSPlane.perturbation_cylindricalEndLift_of_two_le` and
   `TauCeti.Floer.PSSPlane.perturbation_eq_smul_endAngularForm`: on the part `ε s ≥ 2` of the end
-  it is `H(t) dt`, so it agrees there with the Floer datum of the end;
+  it is `H(t) dt`, so it agrees there with the Floer datum of the end, and with every other
+  perturbation which is `H(t) dt` there
+  (`TauCeti.Floer.PSSPlane.eq_perturbation_of_forall_eq_smul_endAngularForm`);
 * `TauCeti.Floer.PSSPlane.endComponent_one` and `TauCeti.Floer.PSSPlane.endComponent_I`: its
   components in end coordinates are `K_s = 0` and `K_t = β(ε s - 1) H(t)`.
 * `TauCeti.Floer.PSSPlane.perturbation_negative`: the perturbation of the negative plane given
@@ -587,6 +589,19 @@ the end, the perturbation is the angular form scaled by `H` at the angular coord
 theorem perturbation_eq_smul_endAngularForm {w : ℂ} (hw : 2 ≤ p.endSign * (p.endCoord w).re)
     (x : M) : p.perturbation H w x = H (p.endCoord w).im x • p.endAngularForm w := by
   rw [perturbation_def, smoothTransition.one_of_one_le (by linarith), one_mul]
+
+/-- A perturbation which is `H(t) dt` beyond the height `T₀` of the end agrees, at the points of the
+end of height at least `T₀` and `2`, with the perturbation of the PSS plane given by `H`. -/
+theorem eq_perturbation_of_forall_eq_smul_endAngularForm {K : ℂ → M → ℂ →L[ℝ] ℝ} {T₀ : ℝ}
+    (hKH : ∀ w x, w ≠ 0 → T₀ ≤ p.endSign * (p.endCoord w).re →
+      K w x = H (p.endCoord w).im x • p.endAngularForm w) {w : ℂ}
+    (hw : max T₀ 2 ≤ p.endSign * (p.endCoord w).re) : K w = p.perturbation H w := by
+  have h0 : w ≠ 0 := by
+    rintro rfl
+    have h2 := (le_max_right T₀ 2).trans hw
+    norm_num [endCoord_def] at h2
+  exact funext fun x ↦ (hKH w x h0 ((le_max_left _ _).trans hw)).trans
+    (perturbation_eq_smul_endAngularForm ((le_max_right _ _).trans hw) x).symm
 
 /-- The perturbation is supported outside the closed pole disc: where it is nonzero,
 `exp (2π) < ‖w‖`. -/
