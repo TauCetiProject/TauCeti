@@ -57,14 +57,16 @@ theorem QuasiFiniteAt.exists_isOpenImmersion_isFinite_of_henselianLocalRing {f :
   rw [← quasiFiniteAt_comp_iff_of_isOpenImmersion, ← hφ] at hqf
   rw [← Scheme.Hom.comp_apply, ← hφ, Spec.map_apply] at hx
   algebraize [φ.hom]
-  have : y.asIdeal.IsPrime := y.isPrime
-  have : Algebra.QuasiFiniteAt A y.asIdeal := (quasiFiniteAt_spec_iff y).mp hqf
-  have hy : y.asIdeal.comap φ.hom = maximalIdeal A := by
-    refine (PrimeSpectrum.comap_asIdeal φ.hom y).symm.trans ?_
-    rw [hx, closedPoint]
-  have : y.asIdeal.LiesOver (maximalIdeal A) := ⟨hy.symm⟩
+  let z : PrimeSpectrum B := y
+  have : Algebra.QuasiFiniteAt A z.asIdeal := (quasiFiniteAt_spec_iff z).mp hqf
+  have : z.asIdeal.LiesOver (maximalIdeal A) := by
+    -- The ideal of the closed point is the maximal ideal by definition.
+    change z.asIdeal.LiesOver (closedPoint A).asIdeal
+    have hz : PrimeSpectrum.comap φ.hom z = closedPoint A := hx
+    rw [← hz]
+    exact inferInstanceAs (z.asIdeal.LiesOver (PrimeSpectrum.comap (algebraMap A B) z).asIdeal)
   obtain ⟨e, -, hey, hfin⟩ :=
-    y.asIdeal.exists_isIdempotentElem_notMem_finite_away (A := A)
+    z.asIdeal.exists_isIdempotentElem_notMem_finite_away (A := A)
   refine ⟨.of (Localization.Away e),
     Spec.map (CommRingCat.ofHom (algebraMap B (Localization.Away e))) ≫ j, inferInstance, ?_, ?_⟩
   · rw [Category.assoc, ← hφ, ← Spec.map_comp, IsFinite.SpecMap_iff]

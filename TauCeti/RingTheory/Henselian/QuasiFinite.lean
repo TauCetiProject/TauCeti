@@ -57,13 +57,11 @@ theorem exists_isIdempotentElem_notMem_finite_away {A : Type u} {B : Type v} [Co
   have : IsScalarTower A R B := .of_algebraMap_eq fun a ↦ by simp [RingHom.algebraMap_toAlgebra]
   let ψ : R ⊗[A] B →ₐ[R] B := AlgHom.liftEquiv A R B B (AlgHom.id A B)
   have hψ (b : B) : ψ (1 ⊗ₜ b) = b := by simp [ψ]
-  have hψτ (r : R) : ψ (r ⊗ₜ 1) = algebraMap A B (τ r) := by
-    simp [ψ, Algebra.smul_def, RingHom.algebraMap_toAlgebra]
   refine ⟨ψ e, he.map ψ, fun hmem ↦ heP' ?_, ?_⟩
   · -- `P'` is the preimage of `q` under `ψ`: both lie over `P` and restrict to `q` on `B`.
-    have : (q.comap ψ.toRingHom).LiesOver P := ⟨by
-      ext r
-      simp [← hτ, q.over_def (maximalIdeal A), hψτ]⟩
+    have : (maximalIdeal A).LiesOver P := ⟨hτ.symm⟩
+    have : q.LiesOver P := LiesOver.trans q (maximalIdeal A) P
+    have : (q.comap ψ.toRingHom).LiesOver P := comap_liesOver q P ψ
     have hP' : P' = q.comap ψ.toRingHom :=
       eq_of_comap_eq_comap_of_bijective_residueFieldMap hbij _ _ <| by
         rw [hP'q]
