@@ -70,6 +70,8 @@ is bounded on `x ≥ 0`; for every real `σ` it is bounded on every half-line `x
 * `TauCeti.exp_neg_le_rpow_iff`: `exp (-t) ≤ y ^ ε ↔ exp (-(t / ε)) ≤ y` for `0 ≤ y`, `0 < ε`.
 * `TauCeti.abs_log_sub_le_iff`: `|log x - y| ≤ C ↔ exp (-C) * exp y ≤ x ∧ x ≤ exp C * exp y` for
   `0 < x`.
+* `TauCeti.abs_log_div_le_iff`: `|log (y / x)| ≤ C ↔ exp (-C) * x ≤ y ∧ y ≤ exp C * x` for
+  `0 < x` and `0 < y`.
 * `TauCeti.exp_neg_le_factorial_div_pow`: `exp (-y) ≤ n! / yⁿ` for `0 < y`.
 * `TauCeti.pow_le_factorial_mul_exp_one_pow`: `nⁿ ≤ n! eⁿ` for every natural `n`.
 * `TauCeti.two_mul_sub_one_pow_le_factorial_mul_two_mul_exp_one_pow`: `(2n - 1)ⁿ ≤ n! (2e)ⁿ` for
@@ -472,6 +474,12 @@ theorem abs_log_sub_le_iff {x y C : ℝ} (hx : 0 < x) :
     |log x - y| ≤ C ↔ exp (-C) * exp y ≤ x ∧ x ≤ exp C * exp y := by
   rw [abs_le, sub_le_iff_le_add, le_sub_iff_add_le, ← exp_add, ← exp_add,
     le_log_iff_exp_le hx, log_le_iff_le_exp hx]
+
+/-- For `0 < x` and `0 < y`, the bound `|log (y / x)| ≤ C` is equivalent to the multiplicative
+bounds `exp (-C) * x ≤ y` and `y ≤ exp C * x`. -/
+theorem abs_log_div_le_iff {x y C : ℝ} (hx : 0 < x) (hy : 0 < y) :
+    |log (y / x)| ≤ C ↔ exp (-C) * x ≤ y ∧ y ≤ exp C * x := by
+  rw [log_div hy.ne' hx.ne', abs_log_sub_le_iff hy, exp_log hx]
 
 /-- For `0 < y`, `exp (-y) ≤ n! / yⁿ`: the exponential decays faster than every power. -/
 theorem exp_neg_le_factorial_div_pow {y : ℝ} (hy : 0 < y) (n : ℕ) :
