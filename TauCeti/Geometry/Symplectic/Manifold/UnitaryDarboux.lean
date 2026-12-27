@@ -174,7 +174,8 @@ local notation "op(" J ")" => LinearMap.toContinuousLinearMap (AlmostComplexStru
 variable (form J J₀ e S) in
 /-- The partial diffeomorphism `e` is a Darboux chart for `form`, pulling back the constant form
 `⟪J₀ ·, ·⟫`, and `S` is a smooth field of linear maps over its target that is a **unitary coframe**:
-each `S x` preserves the constant form, and `S (e y) ∘ de_y` carries `J` to `J₀`. -/
+each `S x` is a linear symplectomorphism of the constant form, and `S (e y) ∘ de_y` carries `J`
+to `J₀`. -/
 structure IsUnitaryDarbouxChart : Prop where
   /-- The chart pulls the constant form `⟪J₀ ·, ·⟫` back to `form`. -/
   eval₂_eq : ∀ y ∈ e.source, ∀ v w : TangentSpace I y,
@@ -183,6 +184,8 @@ structure IsUnitaryDarbouxChart : Prop where
   contDiffOn_coframe : ContDiffOn ℝ ∞ S e.target
   /-- The coframe is symplectic. -/
   inner_coframe : ∀ x ∈ e.target, ∀ u v, ⟪J₀ (S x u), S x v⟫ = ⟪J₀ u, v⟫
+  /-- The coframe is surjective, so it is invertible since it preserves a nondegenerate form. -/
+  surjective_coframe : ∀ x ∈ e.target, Function.Surjective (S x)
   /-- The coframe carries `J` to `J₀`. -/
   coframe_mvfderiv : ∀ y ∈ e.source, ∀ v : TangentSpace I y,
     S (e y) (mvfderiv I e y (J y v)) = J₀ (S (e y) (mvfderiv I e y v))
@@ -394,7 +397,8 @@ private theorem isUnitaryDarbouxChart_recentre (hJ₀ : ∀ v w, ⟪J₀ v, J₀
     rw [hT]
     exact (hK.compatible a ha).transport_unitaryFrameEquiv_symm hg
       (hT ▸ hK.compatible _ (mem_recentre_target.1 hx))
-  refine ⟨fun y hy v w ↦ ?_, .inverse_unitaryFrame ?_ hc, fun x hx u v ↦ ?_, fun y hy v ↦ ?_⟩
+  refine ⟨fun y hy v w ↦ ?_, .inverse_unitaryFrame ?_ hc, fun x hx u v ↦ ?_, fun x hx ↦ ?_,
+    fun y hy v ↦ ?_⟩
   · rw [recentre_source] at hy
     have h := (hK.compatible a ha).apply_unitaryFrameEquiv_symm_unitaryFrameEquiv_symm hg
       (mvfderiv I e y v) (mvfderiv I e y w)
@@ -411,6 +415,8 @@ private theorem isUnitaryDarbouxChart_recentre (hJ₀ : ∀ v w, ⟪J₀ v, J₀
   · have h := (hc x hx).apply_unitaryFrameEquiv_symm_unitaryFrameEquiv_symm hg u v
     rwa [AlmostComplexStructure.symplecticForm_apply, AlmostComplexStructure.symplecticForm_apply,
       ← ContinuousLinearEquiv.coe_coe, ← (hc x hx).inverse_unitaryFrame] at h
+  · rw [(hc x hx).inverse_unitaryFrame]
+    exact (hc x hx).unitaryFrameEquiv.symm.surjective
   · have hx := (recentre e a T).map_source hy
     have h := (hc _ hx).unitaryFrameEquiv_symm_apply_apply hg (mvfderiv I (recentre e a T) y v)
     rw [← ContinuousLinearEquiv.coe_coe, ← (hc _ hx).inverse_unitaryFrame] at h
