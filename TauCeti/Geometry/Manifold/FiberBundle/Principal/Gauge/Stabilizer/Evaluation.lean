@@ -186,7 +186,7 @@ end IsConnectionForm
 
 /-! ### Invariance under parallel transport and based gauge transformations -/
 
-variable [CompleteSpace EG] [T2Space G] [BoundarylessManifold IG G]
+variable [CompleteSpace EG] [T2Space G]
 
 namespace IsConnectionForm
 

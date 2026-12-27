@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Lie.RightInvariantVectorField
 public import TauCeti.Geometry.Manifold.Flow.TimeDependent.Complete
 public import TauCeti.Geometry.Manifold.Flow.TimeDependent.Parametric
 import TauCeti.Geometry.Lie.FundamentalVectorField
+import TauCeti.Geometry.Lie.Interior
 import TauCeti.Geometry.Manifold.Flow.TimeDependent.Related
 import Mathlib.Geometry.Manifold.BumpFunction
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
@@ -195,7 +196,7 @@ end ContDiffOn
 
 namespace ContDiff
 
-variable [BoundarylessManifold I G] [CompleteSpace E] (ha : ContDiff ℝ 1 a)
+variable [CompleteSpace E] (ha : ContDiff ℝ 1 a)
 include ha
 
 /-- **The group equation has global solutions.** For a `C¹` curve `a` in the Lie algebra of a Lie
@@ -208,6 +209,7 @@ theorem isCompleteVectorField_timeDependentSuspensionField_mulRightInvariantVect
   set X : ℝ → (x : G) → TangentSpace I x := fun u x ↦ mulRightInvariantVectorField (a u) x
   have hX := contMDiff_mulRightInvariantVectorField_comp (I := I) (G := G) (n := 2)
     (by norm_num) ha
+  have : BoundarylessManifold I G := ContMDiffMul.boundarylessManifold
   have hopen := isOpen_timeDependentFlowDomain (X := X) hX
   -- From every initial time `s`, the flow from `1` reaches every time `t`: the times it reaches
   -- form a nonempty closed and open subset of `ℝ`.
@@ -271,11 +273,12 @@ namespace TauCeti
 /-- **Smooth dependence of the right evolution on the times.** For a `C^n` curve `a` in the Lie
 algebra, `1 ≤ n`, of a Lie group modelled on a complete space without boundary whose multiplication
 is `C^(n + 1)`, the right evolution `(s, t) ↦ rightEvolution I G a s t` is jointly `C^n`. -/
-theorem contMDiff_rightEvolution [CompleteSpace E] [T2Space G] [BoundarylessManifold I G]
+theorem contMDiff_rightEvolution [CompleteSpace E] [T2Space G]
     {n : ℕ∞} (hn : 1 ≤ n) [ContMDiffMul I (n + 1) G] {a : ℝ → E} (ha : ContDiff ℝ n a) :
     ContMDiff (𝓘(ℝ, ℝ).prod 𝓘(ℝ, ℝ)) I n fun p : ℝ × ℝ ↦ rightEvolution I G a p.1 p.2 := by
   have hn₁ : ((1 : ℕ∞) : ℕ∞ω) + 1 ≤ (n : ℕ∞ω) + 1 := by gcongr
   have : ContMDiffMul I 2 G := ContMDiffMul.of_le hn₁
+  have : BoundarylessManifold I G := ContMDiffMul.boundarylessManifold
   have : IsManifold I n G := IsManifold.of_le (n := n + 1) le_self_add
   have hX := contMDiff_mulRightInvariantVectorField_comp (I := I) (G := G) le_rfl ha
   have hflow := contMDiff_timeDependentFlowOf
@@ -287,7 +290,7 @@ theorem contMDiff_rightEvolution [CompleteSpace E] [T2Space G] [BoundarylessMani
 in the Lie algebra, indexed by the points `c` of a complete normed space `F` and jointly `C^n` in
 `c` and the time, `1 ≤ n`, on a Lie group modelled on a complete space without boundary whose
 multiplication is `C^(n + 1)`. Then `(c, s, t) ↦ rightEvolution I G (a c) s t` is jointly `C^n`. -/
-theorem contMDiff_rightEvolution_param [CompleteSpace E] [T2Space G] [BoundarylessManifold I G]
+theorem contMDiff_rightEvolution_param [CompleteSpace E] [T2Space G]
     {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [CompleteSpace F]
     {n : ℕ∞} (hn : 1 ≤ n) [ContMDiffMul I (n + 1) G] {a : F → ℝ → E}
     (ha : ContDiff ℝ n fun p : F × ℝ ↦ a p.1 p.2) :
@@ -295,6 +298,7 @@ theorem contMDiff_rightEvolution_param [CompleteSpace E] [T2Space G] [Boundaryle
       fun p : F × ℝ × ℝ ↦ rightEvolution I G (a p.1) p.2.1 p.2.2 := by
   have hn₁ : ((1 : ℕ∞) : ℕ∞ω) + 1 ≤ (n : ℕ∞ω) + 1 := by gcongr
   have : ContMDiffMul I 2 G := ContMDiffMul.of_le hn₁
+  have : BoundarylessManifold I G := ContMDiffMul.boundarylessManifold
   have : IsManifold I n G := IsManifold.of_le (n := n + 1) le_self_add
   -- The family of time-dependent fields `(c, t, g) ↦ (a c t)^R g` is jointly `C^n`.
   have hX : ContMDiff (𝓘(ℝ, F).prod (𝓘(ℝ, ℝ).prod I)) I.tangent n
@@ -322,12 +326,13 @@ variable [FiniteDimensional ℝ E] [ContMDiffMul I ∞ G]
 `g' = dR_g (a t)`, `g s = 1`, is in `U` at time `t` as soon as the integral of `‖a‖` between `s`
 and `t` is less than `δ`. The bound `δ` depends neither on the times `s` and `t` nor on the `C¹`
 coefficient `a`. -/
-theorem exists_pos_forall_rightEvolution_mem [T2Space G] [BoundarylessManifold I G]
+theorem exists_pos_forall_rightEvolution_mem [T2Space G]
     {U : Set G} (hU : U ∈ 𝓝 1) :
     ∃ δ > 0, ∀ a : ℝ → E, ContDiff ℝ 1 a → ∀ s t : ℝ,
       |∫ u in s..t, ‖a u‖| < δ → rightEvolution I G a s t ∈ U := by
   have : ContMDiffMul I 2 G := ContMDiffMul.of_le (n := ∞) (by norm_num)
   have : ContMDiffMul I 1 G := ContMDiffMul.of_le (n := ∞) (by simp)
+  have : BoundarylessManifold I G := ContMDiffMul.boundarylessManifold
   -- Follow a bump function `f` at `1` with support in `U` along the evolution.
   obtain ⟨f, -, hfU⟩ := (SmoothBumpFunction.nhds_basis_support (I := I) hU).mem_iff.1 hU
   obtain ⟨C, hC₀, hC⟩ := exists_forall_norm_mvfderiv_mulRightInvariantVectorField_le

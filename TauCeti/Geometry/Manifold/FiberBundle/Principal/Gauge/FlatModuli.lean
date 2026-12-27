@@ -101,7 +101,7 @@ variable [PrincipalBundle G P] [IsManifold IB ∞ B] [ContMDiffFiberBundle ∞ G
 
 namespace IsConnectionForm
 
-variable [CompleteSpace EG] [T2Space G] [BoundarylessManifold IG G] [PreconnectedSpace B]
+variable [CompleteSpace EG] [T2Space G] [PreconnectedSpace B]
   {A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1}
 
 /-- **The based gauge group acts freely on connection forms**: over a preconnected base, a gauge
@@ -179,7 +179,7 @@ theorem stabilizer_quotientGroup_framedFlatModuli_mk
   rw [Subgroup.stabilizer_quotientGroup_orbitRelQuotient_mk, SubMulAction.stabilizer_of_subMul,
     stabilizer_eq_gaugeStabilizer]
 
-variable [CompleteSpace EG] [T2Space G] [BoundarylessManifold IG G] [PreconnectedSpace B]
+variable [CompleteSpace EG] [T2Space G] [PreconnectedSpace B]
 
 omit [FiniteDimensional ℝ EG] [IB.Boundaryless] [IG.Boundaryless] in
 /-- The quotient map `𝒢 → 𝒢 / 𝒢_{x₀}` is injective on the stabilizer of a connection form, since

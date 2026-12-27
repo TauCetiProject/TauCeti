@@ -92,7 +92,7 @@ variable {B G : Type*}
 
 section Path
 
-variable [BoundarylessManifold IG G] {γ : ℝ → B} {s t : ℝ} {p : ManifoldTotalSpace G P}
+variable {γ : ℝ → B} {s t : ℝ} {p : ManifoldTotalSpace G P}
 
 /-- **Parallel transport along a `C³` path is continuous on the space of connections**, for the weak
 Whitney topology. -/

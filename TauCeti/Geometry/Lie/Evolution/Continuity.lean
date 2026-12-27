@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Lie.Adjoint.Basic
 public import TauCeti.Geometry.Lie.Evolution
 import TauCeti.Geometry.Lie.Adjoint.Smooth
+import TauCeti.Geometry.Lie.Basic
 import TauCeti.Geometry.Lie.MaurerCartan
 
 /-!
@@ -247,7 +248,7 @@ theorem hasMFDerivAt_inv_mul_of_hasMFDerivAt_mulRightInvariantVectorField {γ₁
   refine hF.hasMFDerivAt.congr_mfderiv (ContinuousLinearMap.ext_ring ?_)
   exact hw.trans (one_smul ℝ _).symm
 
-variable [CompleteSpace E] [T2Space G] [BoundarylessManifold I G]
+variable [CompleteSpace E]
 
 /-- **The right evolution depends continuously on its coefficient.** If `C¹` curves `a i` in the
 Lie algebra converge to a `C¹` curve `a₀` uniformly on the interval between `s` and `t`, then their
@@ -257,6 +258,7 @@ theorem tendsto_rightEvolution {ι : Type*} {l : Filter ι} {a : ι → ℝ → 
     (ha : ∀ᶠ i in l, ContDiff ℝ 1 (a i)) (ha₀ : ContDiff ℝ 1 a₀)
     (h : TendstoUniformlyOn a a₀ l (uIcc s t)) :
     Tendsto (fun i ↦ rightEvolution I G (a i) s t) l (𝓝 (rightEvolution I G a₀ s t)) := by
+  have : T2Space G := I.t2Space_of_lieGroup ∞
   have : ContMDiffMul I 2 G := ContMDiffMul.of_le (n := ∞) (by norm_num)
   have : LieGroup I 2 G := LieGroup.of_le (n := ∞) (by norm_num)
   have : IsTopologicalGroup G := topologicalGroup_of_lieGroup I 2

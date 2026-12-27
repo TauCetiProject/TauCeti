@@ -119,7 +119,7 @@ variable {B G : Type*}
   [TopologicalSpace B] [ChartedSpace HB B]
   {EG : Type*} [NormedAddCommGroup EG] [NormedSpace ℝ EG] [CompleteSpace EG]
   {HG : Type*} [TopologicalSpace HG] {IG : ModelWithCorners ℝ EG HG}
-  [Group G] [TopologicalSpace G] [ChartedSpace HG G] [T2Space G] [BoundarylessManifold IG G]
+  [Group G] [TopologicalSpace G] [ChartedSpace HG G] [T2Space G]
   {P : B → Type*} [TopologicalSpace (TotalSpace G P)] [∀ b, TopologicalSpace (P b)]
   [FiberBundle G P] [∀ b, MulAction Gᵐᵒᵖ (P b)] [PrincipalBundle G P]
   [IsManifold IB ∞ B] [LieGroup IG ∞ G] [ContMDiffFiberBundle ∞ G P IB IG]
@@ -137,7 +137,7 @@ def holonomy (A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1) (γ : �
     (p : ManifoldTotalSpace G P) : G :=
   if h : ∃ g : G, horizontalLift A γ s p t = op g • p then h.choose else 1
 
-omit [CompleteSpace EG] [T2Space G] [BoundarylessManifold IG G] in
+omit [CompleteSpace EG] [T2Space G] in
 /-- If parallel transport of `p` along `γ` from `s` to `t` is `p · g`, then the holonomy is `g`.
 This holds with no hypothesis on `A` or `γ`, since the right action is free. -/
 theorem holonomy_eq_of_horizontalLift_eq {A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1}
@@ -146,7 +146,7 @@ theorem holonomy_eq_of_horizontalLift_eq {A : SmoothForm (IB.prod IG) (ManifoldT
   have he : ∃ g : G, horizontalLift A γ s p t = op g • p := ⟨g, h⟩
   rw [holonomy, dite_eq_left he, ← op_smul_eq_op_smul_iff (x := p), ← he.choose_spec, h]
 
-omit [CompleteSpace EG] [T2Space G] [BoundarylessManifold IG G] [PrincipalBundle G P] in
+omit [CompleteSpace EG] [T2Space G] [PrincipalBundle G P] in
 /-- The set of **based holonomies** of `A` at a point `x₀` of the total space: the holonomies
 `hol_(x₀)(γ)` (`TauCeti.PrincipalBundle.holonomy`) of `A` along the `C²` loops `γ` of the base at
 the base point of `x₀`, from any time `s` to any time `t` with `γ t = γ s`. For a connection form
@@ -157,7 +157,7 @@ def holonomySet (A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1)
   {h | ∃ (γ : ℝ → B) (s t : ℝ), ContMDiff 𝓘(ℝ, ℝ) IB 2 γ ∧ γ s = proj G P x₀ ∧
       γ t = γ s ∧ holonomy A γ s t x₀ = h}
 
-omit [CompleteSpace EG] [T2Space G] [BoundarylessManifold IG G] [PrincipalBundle G P] in
+omit [CompleteSpace EG] [T2Space G] [PrincipalBundle G P] in
 /-- An element of `G` is a based holonomy of `A` at `x₀` when it is the holonomy based at `x₀` of
 a `C²` loop at the base point of `x₀`. -/
 @[simp]
@@ -356,7 +356,7 @@ section Hom
 
 variable {H : Type*} {EH : Type*} [NormedAddCommGroup EH] [NormedSpace ℝ EH] [CompleteSpace EH]
   {HH : Type*} [TopologicalSpace HH] {IH : ModelWithCorners ℝ EH HH}
-  [Group H] [TopologicalSpace H] [ChartedSpace HH H] [T2Space H] [BoundarylessManifold IH H]
+  [Group H] [TopologicalSpace H] [ChartedSpace HH H] [T2Space H]
   [LieGroup IH ∞ H]
   {Q : B' → Type*} [TopologicalSpace (TotalSpace H Q)] [∀ b, TopologicalSpace (Q b)]
   [FiberBundle H Q] [∀ b, MulAction Hᵐᵒᵖ (Q b)] [PrincipalBundle H Q]
@@ -414,7 +414,7 @@ variable {Q : B' → Type*} [TopologicalSpace (TotalSpace G Q)] [∀ b, Topologi
   {A' : SmoothForm (IB'.prod IG) (ManifoldTotalSpace G Q) EG 1}
   {f : ManifoldTotalSpace G P → ManifoldTotalSpace G Q} {h : B → B'}
 
-omit [CompleteSpace EG] [T2Space G] [BoundarylessManifold IG G] [∀ b, MulAction Gᵐᵒᵖ (P b)]
+omit [CompleteSpace EG] [T2Space G] [∀ b, MulAction Gᵐᵒᵖ (P b)]
   [PrincipalBundle G P] [∀ b, MulAction Gᵐᵒᵖ (Q b)] [PrincipalBundle G Q] in
 /-- A smooth map `f` of total spaces carries the horizontal vectors of the pulled back form
 `f^* A'` to horizontal vectors of `A'`. -/
