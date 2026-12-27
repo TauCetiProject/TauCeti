@@ -80,8 +80,8 @@ for `Fin n`.
 * `Matrix.IsHermitian.isTridiagonal_of_isUpperHessenberg`,
   `Matrix.IsSymm.isTridiagonal_of_isUpperHessenberg`: a Hermitian or symmetric upper Hessenberg
   matrix is tridiagonal.
-* `Matrix.IsUpperHessenberg.eq_zero_of_vecMul_eq_smul`: if the subdiagonal entries are right
-  regular, a left eigenvector `v M = θ v` with `v 0 = 0` vanishes.
+* `Matrix.IsUpperHessenberg.apply_eq_zero_of_mul_eq_mul`: the first column of a Hessenberg
+  intertwiner bounds its lower bandwidth when the required subdiagonal entries are nonzero.
 * `Matrix.IsUpperHessenberg.isUpperTriangular_of_mul_eq_mul`: an intertwiner `K * W = W * H` of
   upper Hessenberg matrices whose first column vanishes below the diagonal is upper triangular,
   if the subdiagonal entries of `H` other than the last one are nonzero.
@@ -260,43 +260,6 @@ theorem IsUpperHessenberg.pow_apply_zero [CommSemiring R]
     · rw [hH.pow_apply_eq_zero (by simpa using h), mul_zero]
 
 end Powers
-
-/-- **Vanishing of a solution of `v M = θ v` with zero first entry.** If the subdiagonal entries
-of the upper Hessenberg matrix `M` are right regular, then `v 0 = 0` forces `v = 0`. The entry of
-`v M` at column `j` is `v (j + 1) M (j + 1) j` plus terms in `v 0, …, v j`.
-
-Over a ring, applying this result to the difference of two solutions for the same `θ` shows
-that each solution is determined by its first entry. -/
-theorem IsUpperHessenberg.eq_zero_of_vecMul_eq_smul [NonUnitalNonAssocSemiring R] {n : ℕ}
-    {M : Matrix (Fin (n + 1)) (Fin (n + 1)) R} (hM : M.IsUpperHessenberg)
-    (hsub : ∀ j : Fin n, IsRightRegular (M j.succ j.castSucc)) {v : Fin (n + 1) → R} {θ : R}
-    (hv : v ᵥ* M = θ • v) (h0 : v 0 = 0) : v = 0 := by
-  suffices h : ∀ k : ℕ, ∀ j : Fin (n + 1), (j : ℕ) ≤ k → v j = 0 from
-    funext fun j ↦ h j j le_rfl
-  intro k
-  induction k with
-  | zero => exact fun j hj ↦ (show j = 0 from Fin.ext (by rw [Fin.val_zero]; omega)) ▸ h0
-  | succ k ih =>
-    intro j hj
-    obtain hjk | hjk := Nat.lt_or_ge j (k + 1)
-    · exact ih j (by omega)
-    let i : Fin n := ⟨k, by omega⟩
-    rw [show j = i.succ from Fin.ext (by simp only [i, Fin.val_succ]; omega)]
-    -- The entry of `v M` at column `k` is `v (k + 1) M (k + 1) k`, since `v l = 0` for `l ≤ k`
-    -- and `M` vanishes below the subdiagonal.
-    have h := congrFun hv i.castSucc
-    rw [Pi.smul_apply, ih _ (by simp [i]), smul_zero, vecMul, dotProduct,
-      Finset.sum_eq_single i.succ] at h
-    · exact hsub i (h.trans (zero_mul _).symm)
-    · intro l _ hl
-      have := Fin.val_ne_iff.2 hl
-      obtain hlk | hlk := Nat.lt_or_ge l (k + 1)
-      · rw [ih l (by omega), zero_mul]
-      · have hl' : (i.castSucc : ℕ) + 1 < l := by
-          simp only [i, Fin.val_castSucc, Fin.val_succ] at this ⊢
-          omega
-        rw [isUpperHessenberg_fin_iff.1 hM _ _ hl', mul_zero]
-    · exact fun h ↦ absurd (Finset.mem_univ _) h
 
 /-! ### Unreduced Hessenberg matrices -/
 
@@ -592,6 +555,38 @@ theorem isTridiagonal_fin_iff [Zero R] {n : ℕ} {M : Matrix (Fin n) (Fin n) R} 
   simp only [transpose_apply]
   exact and_congr_right fun _ ↦ forall_comm
 
+/-- If the first column of a Hessenberg intertwiner `W` vanishes below row `r`, column `j`
+vanishes below row `j + r`. Only subdiagonal entries of `H` in rows `a` with `a + r < n`
+need to be nonzero, since the bound on later columns is vacuous. -/
+theorem IsUpperHessenberg.apply_eq_zero_of_mul_eq_mul [NonUnitalNonAssocSemiring R]
+    [NoZeroDivisors R] {n r : ℕ} {K W H : Matrix (Fin (n + 1)) (Fin (n + 1)) R}
+    (hK : K.IsUpperHessenberg) (hH : H.IsUpperHessenberg) (hKW : K * W = W * H)
+    (hW : ∀ i : Fin (n + 1), r < i.val → W i 0 = 0)
+    (hsub : ∀ i j : Fin (n + 1), i.val = j.val + 1 → i.val + r < n → H i j ≠ 0)
+    {i j : Fin (n + 1)} (hij : j.val + r < i.val) : W i j = 0 := by
+  rw [isUpperHessenberg_fin_iff] at hK hH
+  induction j using WellFoundedLT.induction generalizing i with
+  | ind j ih =>
+    cases j using Fin.cases with
+    | zero => exact hW i (by simpa using hij)
+    | succ k =>
+      have hk : k.succ.val = k.castSucc.val + 1 := rfl
+      -- In column k of K W every summand vanishes by the bound on earlier columns.
+      have hz : (K * W) i k.castSucc = 0 := by
+        rw [Matrix.mul_apply]
+        refine Finset.sum_eq_zero fun a _ ↦ ?_
+        by_cases ha : a.val + 1 < i.val
+        · rw [hK i a ha, zero_mul]
+        · rw [ih k.castSucc k.castSucc_lt_succ (i := a) (by omega), mul_zero]
+      -- In W H the only remaining term has a nonzero subdiagonal factor.
+      rw [hKW, Matrix.mul_apply, Finset.sum_eq_single k.succ] at hz
+      · exact (mul_eq_zero.mp hz).resolve_right (hsub k.succ k.castSucc rfl (by omega))
+      · intro a _ ha
+        rcases lt_or_gt_of_ne ha with hlt | hgt
+        · rw [ih a hlt (i := i) (by omega), zero_mul]
+        · rw [hH a k.castSucc (by omega), mul_zero]
+      · simp
+
 /-- **Hessenberg intertwiners are upper triangular.** Let `K` and `H` be upper Hessenberg of order
 `n + 1` over a semiring without zero divisors, which need not be associative or have a unit, and
 let `K * W = W * H`. If the first column of `W` vanishes below the diagonal and the subdiagonal
@@ -603,34 +598,8 @@ theorem IsUpperHessenberg.isUpperTriangular_of_mul_eq_mul [NonUnitalNonAssocSemi
     (hW : ∀ i, i ≠ 0 → W i 0 = 0)
     (hsub : ∀ i j : Fin (n + 1), i.val = j.val + 1 → i.val < n → H i j ≠ 0) :
     W.IsUpperTriangular := by
-  rw [isUpperHessenberg_fin_iff] at hK hH
-  -- Induction on the column index: the columns `c` with `c ≤ j` vanish below the diagonal.
-  suffices h : ∀ j : ℕ, ∀ c : Fin (n + 1), c.val ≤ j → ∀ i, c < i → W i c = 0 from
-    fun i c hci ↦ h c.val c le_rfl i hci
-  intro j
-  induction j with
-  | zero =>
-    intro c hc i hci
-    obtain rfl : c = 0 := Fin.ext (Nat.le_zero.1 hc)
-    exact hW i hci.ne'
-  | succ j ih =>
-    intro c hc i hci
-    rcases Nat.lt_or_ge j c.val with hjc | hjc
-    · -- the new column `c = d + 1`, read off from column `d` of `K * W = W * H`
-      have hcn : c.val < n := by have := i.isLt; simp only [Fin.lt_def] at hci; omega
-      obtain ⟨d, hd⟩ : ∃ d : Fin (n + 1), d.val = j := ⟨⟨j, by omega⟩, rfl⟩
-      have hl : (K * W) i d = 0 := by
-        refine (Matrix.mul_apply ..).trans (Finset.sum_eq_zero fun a _ ↦ ?_)
-        rcases lt_or_ge d a with had | had
-        · rw [ih d hd.le a had, mul_zero]
-        · rw [hK i a (by simp only [Fin.lt_def, Fin.le_def] at hci had ⊢; omega), zero_mul]
-      have hr : (W * H) i d = W i c * H c d := by
-        refine (Matrix.mul_apply ..).trans (Finset.sum_eq_single c (fun a _ hac ↦ ?_) (by simp))
-        rcases lt_or_gt_of_ne hac with hac | hac
-        · rw [ih a (by simp only [Fin.lt_def] at hac; omega) i (hac.trans hci), zero_mul]
-        · rw [hH a d (by simp only [Fin.lt_def] at hac; omega), mul_zero]
-      rw [hKW, hr] at hl
-      exact (mul_eq_zero.1 hl).resolve_right (hsub c d (by omega) hcn)
-    · exact ih c hjc i hci
+  intro i j hji
+  exact hK.apply_eq_zero_of_mul_eq_mul (r := 0) hH hKW
+    (fun a ha ↦ hW a (Fin.ne_of_gt ha)) hsub hji
 
 end Matrix

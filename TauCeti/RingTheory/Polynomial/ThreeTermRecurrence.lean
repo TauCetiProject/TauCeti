@@ -9,7 +9,7 @@ public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 public import Mathlib.RingTheory.Polynomial.Chebyshev
 public import TauCeti.RingTheory.Polynomial.Hermite.Derivative
 import TauCeti.LinearAlgebra.Matrix.CornerMinor
-import TauCeti.LinearAlgebra.Matrix.Hessenberg.Basic
+import TauCeti.LinearAlgebra.Matrix.Hessenberg.LeftEigenvector
 
 /-!
 # Polynomials of a three-term recurrence
@@ -76,9 +76,8 @@ theory of orthogonal polynomials, of Jacobi matrices and of J-fractions.
   of `J_n v` for `v` the restriction to `Fin n` of a sequence `w` with `w n = 0`.
 * `TauCeti.jacobiMatrix_mulVec_eq_smul_sub_single`: the truncated eigenvector relation
   `J_{n+1} v = x v - aₙ wₙ₊₁ eₙ` for `v = (w₀, …, wₙ)` and a solution `w` of the recurrence at `x`.
-* `TauCeti.eq_zero_of_jacobiMatrix_mulVec_eq_zero`: over a domain, a vector in the kernel of
-  `J_{n+1}` with vanishing first coordinate is zero when `a₀, …, a_{n-1}` do not vanish, so an
-  eigenvector of `J_{n+1}` is determined by its first coordinate.
+* `TauCeti.eq_zero_of_jacobiMatrix_mulVec_eq_smul`: if the superdiagonal entries are regular,
+  a solution of `J v = θ v` with vanishing first coordinate is zero.
 * `Polynomial.C_two_pow_mul_monicThreeTerm_eq_chebyshev_U`,
   `Polynomial.C_two_pow_mul_monicThreeTerm_eq_chebyshev_T` and
   `Polynomial.monicThreeTerm_natCast_eq_map_hermite`: the constant recurrence `α = 0`,
@@ -713,22 +712,19 @@ theorem jacobiMatrix_mulVec_eq_smul_sub_single {w : ℕ → R} {x : R} {n : ℕ}
         ↓reduceIte, mul_zero, add_zero]
       linear_combination -h₁ i (by omega)
 
-variable [IsDomain R]
-
-/-- **An eigenvector of a Jacobi matrix is determined by its first coordinate.** If the entries
-`a₀, …, a_{n-1}` above the diagonal of `J_{n+1}` do not vanish, a vector `v` with
-`J_{n+1} v = 0` and `v₀ = 0` is zero: for `k < n`, row `k` of `J_{n+1} v = 0` expresses
-`a_k v_{k+1}` through `v_k` and `v_{k-1}`. -/
-theorem eq_zero_of_jacobiMatrix_mulVec_eq_zero {n : ℕ} (ha : ∀ i < n, a i ≠ 0)
-    {v : Fin (n + 1) → R} (hv : jacobiMatrix a b c (n + 1) *ᵥ v = 0) (h₀ : v 0 = 0) : v = 0 := by
+/-- If the superdiagonal entries of a Jacobi matrix are regular, a solution of
+`J v = θ v` with vanishing first coordinate is zero. -/
+theorem eq_zero_of_jacobiMatrix_mulVec_eq_smul {n : ℕ} (ha : ∀ i < n, IsRegular (a i))
+    {v : Fin (n + 1) → R} {θ : R} (hv : jacobiMatrix a b c (n + 1) *ᵥ v = θ • v)
+    (h₀ : v 0 = 0) : v = 0 := by
   have hJ : (jacobiMatrix a b c (n + 1))ᵀ.IsUpperHessenberg := by
     rw [Matrix.isUpperHessenberg_fin_iff]
     exact fun _ _ h ↦ jacobiMatrix_apply_eq_zero _ _ _ (Or.inl h)
-  refine hJ.eq_zero_of_vecMul_eq_smul (θ := 0) ?_ ?_ h₀
+  refine hJ.eq_zero_of_vecMul_eq_smul (μ := θ) ?_ ?_ h₀
   · intro j
     rw [Matrix.transpose_apply, jacobiMatrix_apply_superdiag _ _ _ rfl]
-    exact (IsRegular.of_ne_zero (ha j j.isLt)).right
-  · rw [Matrix.vecMul_transpose, hv, zero_smul]
+    exact fun _ hx ↦ (ha j j.isLt).right (hx.trans (zero_mul _).symm)
+  · rw [Matrix.vecMul_transpose, hv]
 
 end Eigenvector
 

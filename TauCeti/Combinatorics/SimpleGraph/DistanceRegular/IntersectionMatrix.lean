@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Combinatorics.SimpleGraph.DistanceRegular.AssociationScheme
 import TauCeti.Algebra.Regular.NatCast
-import TauCeti.LinearAlgebra.Matrix.Hessenberg.Basic
+import TauCeti.LinearAlgebra.Matrix.Hessenberg.LeftEigenvector
 
 /-!
 # The intersection matrix of a distance-regular graph
@@ -46,8 +46,8 @@ spectrum of a distance-regular graph to the eigenvalues of `T`.
 * `SimpleGraph.IsDistanceRegular.sphereCount_mul_intersectionMatrix_apply`: on a distance-regular
   graph, `k_i T_(ij) = k_j T_(ji)`, so the sphere sizes symmetrize `T`.
 * `SimpleGraph.IsDistanceRegular.adjMatrix_mul_distAdjMatrix_eq_sum`: `A A_j = ∑_i T_(ij) A_i`.
-* `SimpleGraph.IsDistanceRegular.sphereCount_mul_vecMul_intersectionMatrix_eq_smul`: if
-  `T u = θ u`, then `ℓ_j = k_j u_j` satisfies `ℓ T = θ ℓ`.
+* `SimpleGraph.IsDistanceRegular.sphereCount_mul_vecMul_intersectionMatrix_eq_smul`: on a
+  distance-regular graph, if `T u = θ u`, then `ℓ_j = k_j u_j` satisfies `ℓ T = θ ℓ`.
 
 ## References
 
@@ -113,7 +113,8 @@ theorem eq_zero_of_vecMul_intersectionMatrix_eq_smul [NonAssocSemiring R] [IsAdd
     (Matrix.isUpperHessenberg_fin_iff.2 fun i j h ↦ intersectionMatrix_apply_eq_zero (.inr h))
     (fun j ↦ ?_) hv h0
   rw [intersectionMatrix_apply_of_add_one_eq (i := j.succ) (j := j.castSucc) (by simp)]
-  exact (isRegular_natCast_of_ne_zero (intersectionC_pos (by simp) (by simp)).ne').right
+  have h := intersectionC_pos (G := G) (i := j.succ) (by simp) (by simp)
+  exact fun _ hx ↦ (isRegular_natCast_of_ne_zero h.ne').right (hx.trans (zero_mul _).symm)
 
 namespace IsDistanceRegular
 
@@ -148,7 +149,8 @@ theorem adjMatrix_mul_distAdjMatrix_eq_sum [NonAssocSemiring R] (j : Fin (G.diam
     (fun i ↦ G.intersectionMatrix R i j), intersectionMatrix_apply,
     val_distRel_of_ediam_ne_top hG.ediam_ne_top]
 
-/-- If `T u = θ u` for the intersection matrix `T`, then `ℓ_j = k_j u_j` satisfies `ℓ T = θ ℓ`:
+/-- On a distance-regular graph, if `T u = θ u` for the intersection matrix `T`, then
+`ℓ_j = k_j u_j` satisfies `ℓ T = θ ℓ`:
 weighting by the sphere sizes turns solutions of the right eigenvector equation of `T` into
 solutions of the left one (the weighted vector `ℓ` vanishes when `u` does). -/
 theorem sphereCount_mul_vecMul_intersectionMatrix_eq_smul [NonAssocSemiring R]

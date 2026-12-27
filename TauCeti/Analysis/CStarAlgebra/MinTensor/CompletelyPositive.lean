@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.CStarAlgebra.MinTensor.Comm
 public import TauCeti.Analysis.CStarAlgebra.MinTensor.Product
 public import TauCeti.Analysis.CStarAlgebra.Stinespring.Basic
-import TauCeti.Analysis.Normed.Operator.Dense
+import TauCeti.Analysis.Normed.Operator.Dense.Basic
 
 /-!
 # Tensoring completely positive maps on the minimal tensor product

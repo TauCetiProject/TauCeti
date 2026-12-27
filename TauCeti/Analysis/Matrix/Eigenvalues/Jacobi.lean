@@ -31,7 +31,7 @@ equation) are shown to have real simple eigenvalues.
 ## Main results
 
 * `TauCeti.finrank_eigenspace_jacobiMatrix_le_one`: the eigenspaces of such a Jacobi matrix have
-  dimension at most one (by `TauCeti.eq_zero_of_jacobiMatrix_mulVec_eq_zero`).
+  dimension at most one (by `TauCeti.eq_zero_of_jacobiMatrix_mulVec_eq_smul`).
 * `TauCeti.hasEigenvector_jacobiMatrix_of_recurrence`: a solution `w` of the three-term recurrence
   at `x` with `w (n + 1) = 0` and `w 0 ≠ 0` gives an eigenvector `(w₀, …, wₙ)` of `J_{n+1}`.
 * `TauCeti.isHermitian_jacobiMatrix_sqrt`, `TauCeti.charpoly_jacobiMatrix_sqrt`: the real Jacobi
@@ -81,9 +81,8 @@ theorem finrank_eigenspace_jacobiMatrix_le_one {K : Type*} [Field K] (a b c : �
     intro v hv
     have hmem : (jacobiMatrix a b c (n + 1)).mulVecLin v = μ • (v : Fin (n + 1) → K) :=
       End.mem_eigenspace_iff.1 v.property
-    refine Subtype.ext (eq_zero_of_jacobiMatrix_mulVec_eq_zero a (fun k ↦ b k - μ) c ha ?_ hv)
-    rw [← jacobiMatrix_sub_smul_one, Matrix.sub_mulVec, ← Matrix.mulVecLin_apply, hmem,
-      Matrix.smul_mulVec, Matrix.one_mulVec, sub_self]
+    exact Subtype.ext (eq_zero_of_jacobiMatrix_mulVec_eq_smul a b c
+      (fun i hi ↦ IsRegular.of_ne_zero (ha i hi)) hmem hv)
   simpa using LinearMap.finrank_le_finrank_of_injective hf
 
 /-- **A solution of the recurrence vanishing at `n + 1` is an eigenvector** (compare Gautschi,

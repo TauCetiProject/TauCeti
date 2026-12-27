@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.TensorProduct.Basis
+public import Mathlib.RingTheory.Finiteness.Projective
 public import Mathlib.Topology.Continuous
 
 /-!
@@ -27,6 +28,8 @@ families of maps `X → N` with coefficients in `R`, and it involves no topology
   `f : R → R'` and a continuous linear map `g : N → N'`.
 * `TauCeti.IsCoefficientwiseContinuous.of_basis`: if `R` is finite and free over `k`, a map is
   coefficientwise continuous as soon as its coordinates in a basis of `R` are continuous.
+* `TauCeti.IsCoefficientwiseContinuous.of_forall_dual`: if `R` is finite and projective over `k`, it
+  is enough that the composites with `f ⊗ N`, for all linear forms `f` on `R`, are continuous.
 -/
 
 public section
@@ -112,6 +115,22 @@ theorem of_basis {ι : Type*} [Finite ι] (b : Module.Basis ι k R) {σ : X → 
   convert sum Finset.univ fun i _ => tmul (b i) (h i) using 2 with x
   rw [← Finsupp.sum_fintype _ (fun i n => b i ⊗ₜ[k] n) fun _ => TensorProduct.tmul_zero _ _,
     ← TensorProduct.equivFinsuppOfBasisLeft_symm_apply, LinearEquiv.symm_apply_apply]
+
+/-- If `R` is finite and projective over `k`, a map to `R ⊗[k] N` is coefficientwise continuous as
+soon as its images under all linear forms on `R` are continuous. -/
+theorem of_forall_dual [Module.Finite k R] [Module.Projective k R] {σ : X → R ⊗[k] N}
+    (h : ∀ f : Module.Dual k R, Continuous fun x => TensorProduct.lid k N (f.rTensor N (σ x))) :
+    IsCoefficientwiseContinuous σ := by
+  -- `R` is a direct summand of a finite free module.
+  obtain ⟨n, f, g, -, -, hfg⟩ := Module.Finite.exists_comp_eq_id_of_projective k R
+  have hg : IsCoefficientwiseContinuous fun x => g.rTensor N (σ x) :=
+    .of_basis (Pi.basisFun k (Fin n)) fun i => by
+      simpa only [LinearMap.rTensor_comp_apply] using h ((Pi.basisFun k (Fin n)).coord i ∘ₗ g)
+  have hfg' (z : R ⊗[k] N) : f.rTensor N (g.rTensor N z) = z := by
+    simpa only [LinearMap.rTensor_comp_apply, LinearMap.rTensor_id_apply] using
+      congrArg (LinearMap.rTensor N · z) hfg
+  simp only [LinearMap.rTensor_def N f] at hfg'
+  simpa only [hfg'] using hg.map f (g := LinearMap.id) continuous_id
 
 end IsCoefficientwiseContinuous
 

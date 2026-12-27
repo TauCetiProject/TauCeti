@@ -15,6 +15,7 @@ public import TauCeti.Algebra.Group.Prod
 public import TauCeti.Algebra.Group.Hom.TwistedNorm.Basic
 import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 import Mathlib.Algebra.BigOperators.Ring.Finset
+import Mathlib.GroupTheory.OrderOfElement
 import TauCeti.GroupTheory.SemidirectProduct.Action
 
 /-!
@@ -45,6 +46,8 @@ normality of `H` in the ambient group (`SemidirectProduct.mulEquivSup`).
 * `SemidirectProduct.inr_mul_inl_pow`: when `a` fixes `t`, powers of `inr a * inl t` are computed
   coordinatewise; `SemidirectProduct.inr_mul_inl_pow_of_pow_eq_one`: if moreover `t ^ n = 1`, the
   `n`-th power is `inr (a ^ n)`.
+* `SemidirectProduct.exists_pow_eq_pow_and_pow_eq`: for `|N|` and `|Q|` coprime, a power map of
+  `N ⋊ Q` agreeing with prescribed power maps on `N` and on `Q` (Chinese remainder theorem).
 * `TauCeti.inl_mul_inr_pow`: the powers of `inl n * inr g` are given by the twisted norms of `n`
   under `φ g`.
 * `SemidirectProduct.pow_left`, `SemidirectProduct.pow_right`: the coordinates of a power; the first
@@ -56,6 +59,10 @@ normality of `H` in the ambient group (`SemidirectProduct.mulEquivSup`).
 * `TauCeti.inl_mul_inl_mul_inr_mul_inv`: conjugating `inl a * inr g` by `inl x` replaces
   `a` by `x * a * (φ g x)⁻¹`; `TauCeti.inl_mul_inl_mul_inr_mul_inv_eq_of_eq` reads it backwards.
 * `SemidirectProduct.conj_inl_mk`: the conjugate of `(n, s)` by `g` in `N`, in coordinates.
+* `SemidirectProduct.conj_inl_left` and `SemidirectProduct.conj_inl_right`: the two coordinates of
+  the conjugate of an element by `g` in `N`.
+* `SemidirectProduct.conj_inl_left_of_one`: the coordinate in `N` of such a conjugate, when the
+  action is trivial.
 * `SemidirectProduct.inl_left_of_right_eq_one`: recover an element with trivial acting coordinate.
 * `SemidirectProduct.commute_inr_iff`: commuting with `inr a` in coordinates.
 * `SemidirectProduct.inl_mem_center_iff`: `inl n` is central exactly when `n` is central in the
@@ -212,6 +219,22 @@ theorem inr_mul_inl_pow_of_pow_eq_one {N Q : Type*} [Group N] [Group Q] {φ : Q 
     {a : Q} {t : N} (ht : φ a t = t) {n : ℕ} (htn : t ^ n = 1) :
     (inr a * inl t : N ⋊[φ] Q) ^ n = inr (a ^ n) := by
   rw [inr_mul_inl_pow ht, htn, map_one, mul_one]
+
+/-- **Chinese remainder for power maps of `N ⋊ Q`.** For `|N|` and `|Q|` coprime, `i` coprime to
+`|N|` and `j` coprime to `|Q|`, there is a power `j'` coprime to `|N ⋊ Q|` that agrees with `i` on
+`N` and with `j` on `Q`. -/
+theorem exists_pow_eq_pow_and_pow_eq {N Q : Type*} [Group N] [Group Q] {φ : Q →* MulAut N}
+    (hcop : (Nat.card N).Coprime (Nat.card Q)) {i j : ℕ} (hi : i.Coprime (Nat.card N))
+    (hj : j.Coprime (Nat.card Q)) :
+    ∃ j' : ℕ, j'.Coprime (Nat.card (N ⋊[φ] Q)) ∧ (∀ g : N, g ^ j' = g ^ i) ∧
+      ∀ s : Q, s ^ j' = s ^ j := by
+  obtain ⟨j', h₁, h₂⟩ := Nat.chineseRemainder hcop i j
+  rw [card]
+  refine ⟨j', Nat.Coprime.mul_right ?_ ?_, fun g => ?_, fun s => ?_⟩
+  · rwa [Nat.Coprime, h₁.gcd_eq]
+  · rwa [Nat.Coprime, h₂.gcd_eq]
+  · rw [← pow_mod_natCard, h₁, pow_mod_natCard]
+  · rw [← pow_mod_natCard, h₂, pow_mod_natCard]
 
 /-- An element with trivial acting coordinate is the inclusion of its normal coordinate. -/
 theorem inl_left_of_right_eq_one {N Q : Type*} [Group N] [Group Q] {φ : Q →* MulAut N}
@@ -880,6 +903,23 @@ namespace SemidirectProduct
 theorem conj_inl_mk {N Q : Type*} [Group N] [Group Q] {φ : Q →* MulAut N} (g n : N) (s : Q) :
     MulAut.conj (inl g) (⟨n, s⟩ : N ⋊[φ] Q) = ⟨g * n * φ s g⁻¹, s⟩ := by
   ext <;> simp
+
+/-- Conjugation by an element of `N` does not change the coordinate in `Q`. -/
+theorem conj_inl_right {N Q : Type*} [Group N] [Group Q] {φ : Q →* MulAut N} (g : N)
+    (y : N ⋊[φ] Q) : (MulAut.conj (inl g) y).right = y.right := by
+  simp
+
+/-- The coordinate in `N` of the conjugate of `y` by an element `g` of `N`. -/
+theorem conj_inl_left {N Q : Type*} [Group N] [Group Q] {φ : Q →* MulAut N} (g : N)
+    (y : N ⋊[φ] Q) : (MulAut.conj (inl g) y).left = g * y.left * φ y.right g⁻¹ := by
+  simp
+
+/-- When the action is trivial, conjugation by an element of `N` conjugates the coordinate in
+`N`. -/
+theorem conj_inl_left_of_one {N Q : Type*} [Group N] [Group Q] (g : N)
+    (y : N ⋊[(1 : Q →* MulAut N)] Q) :
+    (MulAut.conj (inl g) y).left = g * y.left * g⁻¹ := by
+  simp
 
 /-- The first coordinate of `x ^ n` is the twisted norm `a * φ g a * ⋯ * (φ g)^(n - 1) a` for
 `x = (a, g)`. -/

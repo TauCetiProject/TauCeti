@@ -47,6 +47,9 @@ The content `YoungDiagram.cellContent` of a cell is defined in
   addable cell lengthens its row and its column by one and leaves the others unchanged.
 * `YoungDiagram.isAddable_iff_rowLen`: the cell `(i, j)` is addable exactly when `j` is the
   length of row `i` and, unless `i = 0`, row `i` is shorter than row `i - 1`.
+* `YoungDiagram.addables_eq_insert_image_corners`,
+  `YoungDiagram.card_addables_eq_card_corners_add_one`: besides the end of the first row, the
+  addable cells sit just below the corners, so there is one more addable cell than corners.
 * `YoungDiagram.IsAddable.isCorner_addCell` and `YoungDiagram.IsCorner.isAddable_erase`, with
   `YoungDiagram.IsAddable.erase_addCell` and `YoungDiagram.IsCorner.addCell_erase`: adding an
   addable cell and removing a corner are mutually inverse.
@@ -315,6 +318,56 @@ theorem addCell_erase (h : IsCorner μ c) : addCell (erase μ c) c = μ := by
   · simp [hd]
 
 end IsCorner
+
+/-! ### Addable cells and corners -/
+
+/-- The end of the row just below a corner is addable: row `c.1 + 1` is strictly shorter than the
+row of the corner `c`. -/
+theorem IsCorner.isAddable_rowLen_succ (h : IsCorner μ c) :
+    IsAddable μ (c.1 + 1, μ.rowLen (c.1 + 1)) := by
+  refine isAddable_iff_rowLen.mpr ⟨rfl, fun i hi ↦ ?_⟩
+  obtain rfl : c.1 = i := by omega
+  have hbelow := h.below_notMem
+  rw [mem_iff_lt_rowLen] at hbelow
+  rw [h.rowLen_eq_snd_add_one]
+  omega
+
+/-- If the cell `(i + 1, j)` is addable, then row `i + 1` is strictly shorter than row `i`, so the
+last cell of row `i` is a corner. -/
+theorem IsAddable.isCorner_rowLen_sub_one {i j : ℕ} (h : IsAddable μ (i + 1, j)) :
+    IsCorner μ (i, μ.rowLen i - 1) := by
+  obtain ⟨rfl, hlt⟩ := isAddable_iff_rowLen.mp h
+  have hi := hlt i rfl
+  refine (isCorner_def _ _).mpr ⟨?_, ?_, ?_⟩ <;> simp only [mem_iff_lt_rowLen] <;> omega
+
+/-- **Addable cells from corners.** The addable cells of `μ` are the end of the first row and, for
+each corner, the end of the row just below it. -/
+theorem addables_eq_insert_image_corners (μ : YoungDiagram) :
+    μ.addables =
+      insert (0, μ.rowLen 0) (μ.corners.image fun c ↦ (c.1 + 1, μ.rowLen (c.1 + 1))) := by
+  ext ⟨i, j⟩
+  simp only [mem_addables, Finset.mem_insert, Finset.mem_image, mem_corners, Prod.mk.injEq]
+  cases i with
+  | zero => simp [isAddable_iff_rowLen]
+  | succ i =>
+    refine ⟨fun h ↦ .inr ⟨_, h.isCorner_rowLen_sub_one, rfl, (isAddable_iff_rowLen.mp h).1.symm⟩,
+      ?_⟩
+    rintro (⟨h, -⟩ | ⟨c, hc, hci, rfl⟩)
+    · omega
+    · rw [← hci]
+      exact hc.isAddable_rowLen_succ
+
+/-- **A diagram has one more addable cell than it has corners.** Since a cover in Young's lattice
+adds an addable cell or, read downwards, erases a corner, `μ` is covered by one more diagram than
+it covers. -/
+theorem card_addables_eq_card_corners_add_one (μ : YoungDiagram) :
+    μ.addables.card = μ.corners.card + 1 := by
+  rw [addables_eq_insert_image_corners, Finset.card_insert_of_notMem (by simp),
+    Finset.card_image_of_injOn]
+  intro c hc d hd hcd
+  simp only [Prod.mk.injEq, add_left_inj] at hcd
+  exact (mem_corners.mp (Finset.mem_coe.mp hc)).eq_of_fst_eq
+    (mem_corners.mp (Finset.mem_coe.mp hd)) hcd.1
 
 @[simp]
 theorem addCell_transpose (μ : YoungDiagram) (c : ℕ × ℕ) :
