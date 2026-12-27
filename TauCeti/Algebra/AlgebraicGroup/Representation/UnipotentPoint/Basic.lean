@@ -7,9 +7,12 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.Basic
 public import TauCeti.LinearAlgebra.GeneralLinearGroup.Unipotent
+import TauCeti.Algebra.Coalgebra.Comodule.Transport
 import TauCeti.Algebra.Coalgebra.Subcomodule.PointsAction
+import TauCeti.LinearAlgebra.Eigenspace.Transport
 import TauCeti.LinearAlgebra.GeneralLinearGroup.Basic
 import TauCeti.LinearAlgebra.GeneralLinearGroup.Intertwining
+import Mathlib.RingTheory.Finiteness.Small
 
 /-!
 # Unipotent points of an affine group
@@ -39,9 +42,13 @@ bialgebra morphisms, and hence invariant under bialgebra isomorphisms.
   comodule.
 * `TauCeti.HopfAlgebra.isUnipotentPoint_iff_forall_isNilpotent_endOfPoint_sub_one`: the equivalent
   nilpotence formulation using the underlying comodule action endomorphisms.
+* `TauCeti.HopfAlgebra.IsUnipotentPoint.isNilpotent_endOfPoint_sub_one`: a unipotent point acts
+  unipotently on every finitely generated comodule, in every universe.
 * `TauCeti.HopfAlgebra.IsUnipotentPoint.exists_pow_endOfPoint_sub_one_apply_eq_zero`: over a
   projective Hopf algebra, a unipotent point acts locally unipotently on the scalar extension of
-  every comodule.
+  every comodule. For a base-valued point over a field, the generalized eigenspace for the
+  eigenvalue `1` is therefore the whole comodule
+  (`TauCeti.HopfAlgebra.IsUnipotentPoint.maxGenEigenspace_basePointsRepresentation_one_eq_top`).
 * `TauCeti.HopfAlgebra.IsUnipotentPoint.inv`, `.mul_of_commute`, `.pow`, and `.zpow`: closure under
   inversion, commuting products, and natural or integer powers.
 * `TauCeti.HopfAlgebra.isUnipotentPoint_inv_iff`: a point is unipotent exactly when its inverse is.
@@ -104,18 +111,49 @@ theorem isUnipotentPoint_iff_forall_isNilpotent_endOfPoint_sub_one
   rw [GeneralLinearGroup.isUnipotent_ofLinearEquiv_iff,
     Comodule.pointsAction_toLinearMap]
 
+/-- **A unipotent point acts unipotently on every finitely generated comodule**, also when the
+comodule is not in the universe of the base ring. -/
+theorem IsUnipotentPoint.isNilpotent_endOfPoint_sub_one {g : WithConv (H →ₐ[k] K)}
+    (hg : IsUnipotentPoint g) (M : Type w) [AddCommMonoid M] [Module k M] [Module.Finite k M]
+    [Comodule k H M] : _root_.IsNilpotent (Comodule.endOfPoint M g.ofConv - 1) := by
+  -- Transport the coaction to a copy of `M` in the universe of `k`.
+  have : Small.{u} M := Module.Finite.small k M
+  let e : M ≃ₗ[k] Shrink.{u} M := (Shrink.linearEquiv k M).symm
+  let : Comodule k H (Shrink.{u} M) := Comodule.Transport e
+  have : Module.Finite k (Shrink.{u} M) := .equiv e
+  have hn := (isUnipotentPoint_iff_forall_isNilpotent_endOfPoint_sub_one g).1 hg
+    (FGComoduleCat.of (R := k) (C := H) (Shrink.{u} M))
+  refine Comodule.isNilpotent_endOfPoint_sub_one_of_injective (Comodule.transportToHom e)
+    g.ofConv ?_ hn
+  rw [Comodule.transportToHom_toLinearMap]
+  exact (e.baseChange k K M (Shrink.{u} M)).injective
+
 open scoped TensorProduct in
 /-- A unipotent point of a Hopf algebra that is projective as a module acts locally unipotently
 on the scalar extension of every comodule: the comodule is the union of its finitely generated
 subcomodules, on each of which the point acts unipotently. -/
 theorem IsUnipotentPoint.exists_pow_endOfPoint_sub_one_apply_eq_zero [Module.Projective k H]
-    {g : WithConv (H →ₐ[k] K)} (hg : IsUnipotentPoint g) (M : Type u) [AddCommMonoid M]
+    {g : WithConv (H →ₐ[k] K)} (hg : IsUnipotentPoint g) (M : Type w) [AddCommMonoid M]
     [Module k M] [Comodule k H M] (z : K ⊗[k] M) :
     ∃ n : ℕ, ((Comodule.endOfPoint M g.ofConv - 1) ^ n) z = 0 :=
   Comodule.exists_pow_endOfPoint_sub_one_apply_eq_zero_of_forall_finite g.ofConv (fun N _ ↦
     have : Module.Finite k N := Module.Finite.equiv N.toSubmoduleEquiv.symm
-    (isUnipotentPoint_iff_forall_isNilpotent_endOfPoint_sub_one g).1 hg
-      (FGComoduleCat.of (R := k) (C := H) N)) z
+    hg.isNilpotent_endOfPoint_sub_one N) z
+
+/-- The maximal generalized eigenspace of a unipotent base-valued point for the eigenvalue `1` is
+the whole comodule. -/
+theorem IsUnipotentPoint.maxGenEigenspace_basePointsRepresentation_one_eq_top {k : Type u}
+    [CommRing k] [_root_.HopfAlgebra k H] [Module.Projective k H] {g : WithConv (H →ₐ[k] k)}
+    (hg : IsUnipotentPoint g) (M : Type u) [AddCommGroup M] [Module k M] [Comodule k H M] :
+    (Comodule.basePointsRepresentation (R := k) (H := H) M g).maxGenEigenspace 1 = ⊤ := by
+  refine eq_top_iff.mpr fun m _ ↦ ?_
+  rw [Module.End.maxGenEigenspace, genEigenspace_eq_comap_of_intertwine
+    (e := (TensorProduct.lid k M).symm.toLinearMap) (g := Comodule.endOfPoint M g.ofConv)
+    (TensorProduct.lid k M).symm.injective (fun x ↦ (LinearEquiv.symm_apply_eq _).mpr (by
+      rw [LinearEquiv.coe_toLinearMap, Comodule.lid_endOfPoint, LinearEquiv.apply_symm_apply])),
+    Submodule.mem_comap]
+  refine (Module.End.mem_maxGenEigenspace _ _ _).mpr ?_
+  simpa using hg.exists_pow_endOfPoint_sub_one_apply_eq_zero M ((TensorProduct.lid k M).symm m)
 
 /-- Precomposing a unipotent point with a bialgebra morphism gives a unipotent point. -/
 theorem IsUnipotentPoint.mapDomain {H' : Type w} [Semiring H'] [_root_.HopfAlgebra k H']
@@ -214,10 +252,10 @@ theorem isUnipotentPoint_conj_iff (g h : WithConv (H →ₐ[k] K)) :
 /-- A unipotent point acts on every finitely generated comodule through an endomorphism `ρ x`
 with `ρ x - 1` nilpotent. -/
 theorem IsUnipotentPoint.isNilpotent_pointsRepresentation_sub_one {x : WithConv (H →ₐ[k] K)}
-    (hx : IsUnipotentPoint x) (M : FGComoduleCat.{u, v, u} k H) :
+    (hx : IsUnipotentPoint x) (M : FGComoduleCat.{u, v, w} k H) :
     _root_.IsNilpotent (Comodule.pointsRepresentation (R := k) (H := H) (A := K) M x - 1) := by
   rw [Comodule.pointsRepresentation_apply]
-  exact (isUnipotentPoint_iff_forall_isNilpotent_endOfPoint_sub_one x).mp hx M
+  exact hx.isNilpotent_endOfPoint_sub_one M
 
 end HopfAlgebra
 

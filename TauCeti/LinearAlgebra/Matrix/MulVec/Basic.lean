@@ -63,7 +63,9 @@ every power of `A` acts trivially on the quotient `Rⁿ / (1 - A) Rⁿ`.
 Casting the entries of an integer matrix and of an integer vector into a ring commutes with both
 matrix-vector and vector-matrix multiplication. Consequently, by Cramer's rule, if an integer
 square matrix `B` has determinant `±1`, the solution of `B z = v` for an integer vector `v` over
-any commutative ring is the integer vector `B⁻¹ v`.
+any commutative ring is the integer vector `B⁻¹ v`. The powers of the linear map of the cast of an
+integer matrix `A` act on cast integer vectors through the powers of `A`, and when `det A = ±1`
+the linear maps of the casts of `A` and of `A⁻¹` compose to the identity.
 
 A matrix invariant under row and column reindexing sends vectors invariant under the column
 permutation to vectors invariant under the row map.
@@ -91,12 +93,18 @@ An entrywise ring isomorphism `σ : R₁ ≃+* R₂` intertwines `M.mulVecLin` w
   vector in two multiplications.
 * `Matrix.forall_mem_of_mulVec_eq_smul`: recover coordinates in an additive and multiplicative
   subset using a scaled left inverse with entries in that subset.
+* `Matrix.mul_mem_of_mul_eq_smul_of_mulVec_mem`: if `B * A = h • 1` and the entries of `B` and
+  `A *ᵥ x` lie in `S`, so do those of `h • x`.
 * `Matrix.mulVec_apply_eq_mul_of_forall_ne_eq_zero`: if row `i` of `A` vanishes off the diagonal,
   then `(A *ᵥ v) i = A i i * v i`.
+* `Matrix.mulVec_apply_eq_mul_of_eq_zero_of_lt`: if row `j` of `M` vanishes before `b` and `v`
+  vanishes after `b`, then `(M *ᵥ v) j = M j b * v b`.
 * `Matrix.image_diagonal_mulVec_univ_pi`: a diagonal matrix scales each factor of a product set
   by the corresponding diagonal entry.
 * `Matrix.submatrix_mulVec_apply`: reindexing the rows of `A` by `e` reindexes the entries of
   `A *ᵥ v` by `e`.
+* `Matrix.fun_mulVec_apply_eq_sum`: coordinate `i` of `A *ᵥ v x`, as a function of `x`, is
+  `∑ j, A i j • fun x ↦ v x j`.
 * `Matrix.mulVec_snoc_zero`: `A *ᵥ Fin.snoc v 0` is the product of `v` with the submatrix of `A`
   omitting its last column.
 * `Matrix.mulVec_comp_of_submatrix_eq`: multiplying an `e₂`-invariant vector by an
@@ -132,6 +140,10 @@ An entrywise ring isomorphism `σ : R₁ ≃+* R₂` intertwines `M.mulVecLin` w
   with matrix-vector and vector-matrix multiplication.
 * `Matrix.map_intCast_mulVec_eq_intCast_iff`: Cramer's rule for an integer square matrix with
   unit determinant and an integer right-hand side.
+* `Matrix.pow_mulVecLin_map_intCast_apply`: the `k`-th power of the linear map of the cast of an
+  integer matrix `A` sends the cast of an integer vector `v` to the cast of `Aᵏ v`.
+* `Matrix.mulVecLin_map_intCast_mul_mulVecLin_map_intCast_nonsing_inv`: for `det A = ±1`, the
+  linear maps of the casts of `A` and `A⁻¹` compose to the identity.
 * `Matrix.toLinProd_apply`: explicit coordinate formula for `Matrix.toLinProd M q`.
 * `Matrix.toLinProd_finTwoArrowEquiv`: transport of `Matrix.toLinProd` along
   `finTwoArrowEquiv`.
@@ -151,6 +163,11 @@ An entrywise ring isomorphism `σ : R₁ ≃+* R₂` intertwines `M.mulVecLin` w
 Apache 2.0, Copyright 2026 Anthropic, PBC), file `src/Lib/PadicHodge/Kisin/PeriodMatrixFrame.lean`
 (`New.Lift.Chart.map_mulVec_comp_eq_zero_of_eq_mul_smul`), generalized to arbitrary semirings and
 rectangular matrices.
+
+`Matrix.mulVec_apply_eq_mul_of_eq_zero_of_lt` is
+`New.mulVec_apply_eq_mul_of_eq_zero_of_lt` in `src/New/Spanning/Unfolding/SquareExpansion.lean` of
+https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
+Copyright 2026 Anthropic, PBC), which descends from https://github.com/lsernau/grh-lean.
 -/
 
 public section
@@ -209,6 +226,17 @@ theorem forall_mem_of_mulVec_eq_smul {R : Type*} [Fintype m] [DecidableEq n] [Se
   rw [hi]
   exact mulVec_apply_mem hB hy i
 
+/-- Let `B * A = h • 1`. If the entries of `B` and of `A *ᵥ x` lie in `S`, then so do the entries
+of `h • x`, since `h • x = B *ᵥ (A *ᵥ x)`. For a uniformizer `h`, this says that `h x` is integral
+when `A x` is, for an integral `A` dividing `h`. -/
+theorem mul_mem_of_mul_eq_smul_of_mulVec_mem {R : Type*} [Fintype m] [DecidableEq n] [Semiring R]
+    (B : Matrix n m R) {A : Matrix m n R} {h : R} (hBA : B * A = h • 1) {σ : Type*} [SetLike σ R]
+    [AddSubmonoidClass σ R] [MulMemClass σ R] {S : σ} (hB : ∀ i j, B i j ∈ S) {x : n → R}
+    (hx : ∀ j, (A *ᵥ x) j ∈ S) (i : n) : h * x i ∈ S := by
+  have h₁ := congrFun (mulVec_mulVec_eq_smul_of_mul_eq_smul hBA x) i
+  rw [Pi.smul_apply, smul_eq_mul] at h₁
+  exact h₁ ▸ mulVec_apply_mem hB hx i
+
 section NonUnitalNonAssocSemiring
 
 variable {R : Type*} [NonUnitalNonAssocSemiring R]
@@ -219,6 +247,17 @@ theorem mulVec_apply_eq_mul_of_forall_ne_eq_zero {A : Matrix n n R} {i : n}
     (h : ∀ j ≠ i, A i j = 0) (v : n → R) : (A *ᵥ v) i = A i i * v i := by
   simp only [mulVec, dotProduct]
   exact Fintype.sum_eq_single i fun j hj ↦ by rw [h j hj, zero_mul]
+
+/-- If row `j` of `M` vanishes before `b` and `v` vanishes after `b`, then only `M j b * v b`
+contributes to coordinate `j` of `M *ᵥ v`. -/
+theorem mulVec_apply_eq_mul_of_eq_zero_of_lt [LinearOrder n] {M : Matrix m n R} {v : n → R}
+    {j : m} {b : n} (hM : ∀ a < b, M j a = 0) (hv : ∀ a, b < a → v a = 0) :
+    (M *ᵥ v) j = M j b * v b := by
+  simp only [mulVec, dotProduct]
+  refine Fintype.sum_eq_single b fun a ha ↦ ?_
+  obtain h | h := ha.lt_or_gt
+  · rw [hM a h, zero_mul]
+  · rw [hv a h, mul_zero]
 
 /-- Multiplying an `e₂`-invariant vector by an `(e₁, e₂)`-invariant matrix yields an `e₁`-invariant
 vector. -/
@@ -233,6 +272,14 @@ theorem submatrix_mulVec_apply {l o p : Type*} [Fintype p] (A : Matrix m o R) (e
     (f : p → o) (v : p → R) (i : l) :
     (A.submatrix e f *ᵥ v) i = (A.submatrix id f *ᵥ v) (e i) :=
   (rfl)
+
+/-- **Row expansion of a family of products.** For a family of vectors `v x`, coordinate `i` of
+`A *ᵥ v x`, as a function of `x`, is the combination of the coordinate functions of `v` by row `i`
+of `A`. -/
+theorem fun_mulVec_apply_eq_sum {α : Type*} (A : Matrix m n R) (v : α → n → R) (i : m) :
+    (fun x ↦ (A *ᵥ v x) i) = ∑ j, A i j • fun x ↦ v x j := by
+  funext x
+  simp only [mulVec_apply_eq_sum, Finset.sum_apply, Pi.smul_apply, smul_eq_mul]
 
 /-- The image of a Cartesian product under a diagonal matrix is the product of the scaled sets. -/
 theorem image_diagonal_mulVec_univ_pi [DecidableEq n] (d : n → R) (s : n → Set R) :
@@ -408,6 +455,24 @@ theorem map_intCast_vecMul [Fintype m] (v : m → ℤ) (A : Matrix m n ℤ) :
     (fun i => (v i : R)) ᵥ* A.map (Int.cast : ℤ → R) = fun j => ((v ᵥ* A) j : R) :=
   -- `RingHom.map_vecMul` for `Int.castRingHom R`, whose coercion is `Int.cast`.
   funext fun j => ((Int.castRingHom R).map_vecMul A v j).symm
+
+/-- The powers of the linear map of the entrywise cast of an integer matrix `A` act on cast integer
+vectors through the powers of `A`. -/
+theorem pow_mulVecLin_map_intCast_apply [DecidableEq n] {K : Type*} [CommRing K]
+    (A : Matrix n n ℤ) (k : ℕ) (v : n → ℤ) :
+    ((A.map (Int.cast : ℤ → K)).mulVecLin ^ k) (fun j => (v j : K)) =
+      fun i => ((A ^ k *ᵥ v) i : K) := by
+  rw [← mulVecLin_pow, mulVecLin_apply, ← Int.coe_castRingHom, ← RingHom.mapMatrix_apply,
+    ← map_pow, RingHom.mapMatrix_apply, Int.coe_castRingHom, map_intCast_mulVec]
+
+/-- For `det A = ±1`, the linear maps of the entrywise casts of an integer matrix `A` and of its
+inverse compose to the identity. -/
+theorem mulVecLin_map_intCast_mul_mulVecLin_map_intCast_nonsing_inv [DecidableEq n] {K : Type*}
+    [CommRing K] {A : Matrix n n ℤ} (hA : IsUnit A.det) :
+    (A.map (Int.cast : ℤ → K)).mulVecLin * (A⁻¹.map (Int.cast : ℤ → K)).mulVecLin = 1 := by
+  rw [Module.End.mul_eq_comp, ← mulVecLin_mul, ← Int.coe_castRingHom, ← Matrix.map_mul,
+    A.mul_nonsing_inv hA, Matrix.map_one _ (map_zero _) (map_one _), mulVecLin_one,
+    Module.End.one_eq_id]
 
 end IntCast
 

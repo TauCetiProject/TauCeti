@@ -19,7 +19,11 @@ For `E = ℚ(a)`, where `a = i √(3 + √2)` and `b = i √(3 - √2)`, the fou
 exactly two reflex fields: `ℚ(a + b)` and `ℚ(a - b)`. Their intersection is `ℚ(√7)`.
 Consequently the reflexive closure, defined using the intersection of *all* reflex fields,
 is `E ⋅ ℚ(√7) = ℚ(a,b)`, the degree-eight normal closure of `E`.
-Its real elements form the biquadratic field `ℚ(√2,√7)`.
+Its real elements form the biquadratic field `ℚ(√2,√7)`
+(`mem_reflexiveClosure_and_im_eq_zero_iff`), the maximal real subfield `E⁺_rflx` of the reflexive
+closure, of degree four over `ℚ` (`finrank_rat_maximalRealSubfield_reflexiveClosure`) and two over
+the maximal real subfield `E⁺ = ℚ(√2)` of `E`
+(`finrank_maximalRealSubfield_E_maximalRealSubfield_reflexiveClosure`).
 
 The second type `Ψ` chooses the images `a` and `-b` of the generator. Classifying all four
 types ensures that intersecting these two reflex fields really computes the intersection
@@ -198,6 +202,30 @@ theorem reflexiveClosure_E_eq_normalClosure :
   rw [show b = -(Real.sqrt 7 : ℝ) / a from (eq_div_iff ha0).mpr (by rw [mul_comm, a_mul_b])]
   exact div_mem (neg_mem ((le_sup_right : ℚ⟮((Real.sqrt 7 : ℝ) : ℂ)⟯ ≤ _)
     (mem_adjoin_simple_self ℚ _))) ((le_sup_left : E ≤ _) (mem_adjoin_simple_self ℚ a))
+
+/-- The reflexive closure of `E` has degree eight. -/
+theorem finrank_reflexiveClosure_E :
+    finrank ℚ (NumberField.reflexiveClosure E (E.val : E →+* ℂ)) = 8 := by
+  rw [reflexiveClosure_E_eq_normalClosure, finrank_normalClosure_E]
+
+/-- The maximal real subfield `E⁺_rflx = ℚ(√2, √7)` of the reflexive closure has degree four. -/
+theorem finrank_rat_maximalRealSubfield_reflexiveClosure :
+    finrank ℚ (NumberField.maximalRealSubfield
+      (NumberField.reflexiveClosure E (E.val : E →+* ℂ))) = 4 := by
+  have := NumberField.IsCMField.finrank_eq_two_mul_finrank_maximalRealSubfield
+    (NumberField.reflexiveClosure E (E.val : E →+* ℂ))
+  rw [finrank_reflexiveClosure_E] at this
+  omega
+
+/-- **`[E⁺_rflx : E⁺] = 2`**: the maximal real subfield `ℚ(√2, √7)` of the reflexive closure is
+a quadratic extension of the maximal real subfield `E⁺ = ℚ(√2)` of `E`. -/
+theorem finrank_maximalRealSubfield_E_maximalRealSubfield_reflexiveClosure :
+    finrank (NumberField.maximalRealSubfield E) (NumberField.maximalRealSubfield
+      (NumberField.reflexiveClosure E (E.val : E →+* ℂ))) = 2 := by
+  have h := finrank_mul_finrank ℚ (NumberField.maximalRealSubfield E)
+    (NumberField.maximalRealSubfield (NumberField.reflexiveClosure E (E.val : E →+* ℂ)))
+  rw [finrank_rat_maximalRealSubfield_reflexiveClosure, finrank_rat_maximalRealSubfield_E] at h
+  omega
 
 /-- The real biquadratic field `ℚ(√2,√7)` has degree four. -/
 theorem finrank_adjoin_sqrt_two_sup_adjoin_sqrt_seven :

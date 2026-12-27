@@ -41,6 +41,18 @@ frames are orthonormal at the infinite places and integral at the finite places
   `TauCeti.IsotropicSplitting.conjTranspose_mul_adelicFramesAt_snd`: the frames seen from any `g`
   and scaled by any `t` have the Gram matrix `diag((0 1; 1 0), diag(s₀))` at the infinite places
   and `diag((0 1; 1 0), 1)` at the finite places.
+* `TauCeti.IsotropicSplitting.IsAdapted.diagonal_mul_adelicFramesAt_fst`: at an adapted point the
+  frames `F` at the infinite places satisfy `diag(s) F = F diag((0 1; 1 0), diag(s₀))`.
+* `TauCeti.IsotropicSplitting.IsBaseAdapted.diagonal_mul_infiniteSplitting_k`,
+  `TauCeti.IsotropicSplitting.IsBaseAdapted.infiniteSplitting_lCoord_mul_diagonal`: for a
+  base-adapted splitting `diag(s) k = l` and `lCoord diag(s) = kCoord`.
+* `TauCeti.IsotropicSplitting.IsBaseAdapted.conjTranspose_fromCols_infiniteSplitting_mul_self`,
+  `TauCeti.IsotropicSplitting.IsBaseAdapted.fromCols_infiniteSplitting_mul_conjTranspose_self`,
+  `TauCeti.IsotropicSplitting.IsBaseAdapted.diagonal_mul_fromCols_infiniteSplitting`,
+  `TauCeti.IsotropicSplitting.IsBaseAdapted.conjTranspose_fromCols_infiniteSplitting`: for a
+  base-adapted splitting the matrix `F` of the frames `(l, k, ι)` at the infinite places is
+  unitary, satisfies `diag(s) F = F diag((0 1; 1 0), diag(s₀))`, and `Fᴴ` is the matrix of the
+  coordinates.
 * `TauCeti.IsotropicSplitting.exists_isAdapted`: **adapted points exist.** For every `t ∈ GL_p(𝔸)`
   there are `γ ∈ G(s)` adapted to `t` and a bijection `e : (p ⊕ p) ⊕ n₀ ≃ n` carrying the signs
   `s` to the signs of `H_p ⊕ V₀`, under which the matrix of `γ` is the frames scaled by `t`
@@ -57,6 +69,11 @@ Ported from `New.Space.Splitting.frameAt`, `New.Space.Splitting.gram_frameAt`,
 `src/Lib/Weil/MixedModel/IsotropicSplitting.lean` of leanprover-community/riemann-hypothesis at
 `bc0e48a9c6` (Apache 2.0; descended from https://github.com/lsernau/grh-lean), where the adele
 ring is a single ring; here the archimedean and finite components are treated separately.
+`TauCeti.IsotropicSplitting.IsAdapted.adelicFramesAt_fst_mul_conjTranspose_self` and
+`TauCeti.IsotropicSplitting.IsAdapted.diagonal_mul_adelicFramesAt_fst` are ported from
+`New.frameAt_real_mul_conjTranspose` and `New.signMatrix_mul_frameAt_real` in
+`src/Lib/SiegelWeil/Tower/TestVector.lean` of the same repository and commit, where the point is
+`1`.
 `TauCeti.IsotropicSplitting.IsAdapted.mul_of_mem_maxCompact` is ported from
 `New.Space.Splitting.IsAdapted.mul_of_mem_maxCompact` in
 `src/Lib/Adelic/Witt/IwasawaDecomposition.lean` of grh-lean
@@ -178,6 +195,137 @@ theorem conjTranspose_mul_mul_adelicFramesAt_fst (g : adelicUnitaryGroup E s)
   refine D.infiniteSplitting.conjTranspose_mul_mul_frameScaling ?_ t.1
   rw [← star_eq_conjTranspose]
   exact mem_unitaryGroupOf_iff.1 (g⁻¹).property.1
+
+section Signs
+
+variable {D} {g : adelicUnitaryGroup E s} {t : GL p (InfiniteAdeleRing E) × GL p 𝔸ᶠ[E]}
+
+/-- At an adapted point the rows of the frames at the infinite places are orthonormal. -/
+theorem IsAdapted.adelicFramesAt_fst_mul_conjTranspose_self (hg : D.IsAdapted g t) :
+    (D.adelicFramesAt g t).1 * (D.adelicFramesAt g t).1ᴴ = 1 := by
+  have h_card : Fintype.card ((p ⊕ p) ⊕ n₀) = Fintype.card n := by
+    rw [D.card_eq, Fintype.card_sum, Fintype.card_sum]
+    ring
+  exact (mul_eq_one_comm_of_equiv (Fintype.equivOfCardEq h_card)).1
+    (isAdapted_iff.1 hg).conjTranspose_mul_self
+
+/-- Let `g` be adapted to `t`. At the infinite places the matrix of the signs of `V` exchanges the
+blocks `F_l` and `F_k` of the frames `F` seen from `g` and scaled by `t`, and acts on the core block
+through the signs of `V₀`: `diag(s) F = F diag((0 1; 1 0), diag(s₀))`. -/
+theorem IsAdapted.diagonal_mul_adelicFramesAt_fst (hg : D.IsAdapted g t) :
+    diagonal (fun i ↦ ((s i : ℤ) : InfiniteAdeleRing E)) * (D.adelicFramesAt g t).1 =
+      (D.adelicFramesAt g t).1 * fromBlocks (JD p _) 0 0
+        (diagonal fun i ↦ ((s₀ i : ℤ) : InfiniteAdeleRing E)) := by
+  rw [← D.conjTranspose_mul_mul_adelicFramesAt_fst g t, Matrix.mul_assoc _ᴴ, ← Matrix.mul_assoc,
+    hg.adelicFramesAt_fst_mul_conjTranspose_self, Matrix.one_mul]
+
+/-- At an adapted point the matrix of the signs sends the block `F_l` of the frames at the infinite
+places to `F_k`. -/
+theorem IsAdapted.diagonal_mul_adelicFramesAt_fst_submatrix_inl_inl (hg : D.IsAdapted g t) :
+    diagonal (fun i ↦ ((s i : ℤ) : InfiniteAdeleRing E)) *
+        (D.adelicFramesAt g t).1.submatrix id (Sum.inl ∘ Sum.inl) =
+      (D.adelicFramesAt g t).1.submatrix id (Sum.inl ∘ Sum.inr) := by
+  have h := hg.diagonal_mul_adelicFramesAt_fst
+  rw [mul_fromBlocks_JD] at h
+  generalize (D.adelicFramesAt g t).1 = M at h ⊢
+  ext i j
+  simpa using congrFun₂ h i (.inl (.inl j))
+
+/-- At an adapted point the matrix of the signs sends the block `F_k` of the frames at the infinite
+places to `F_l`. -/
+theorem IsAdapted.diagonal_mul_adelicFramesAt_fst_submatrix_inl_inr (hg : D.IsAdapted g t) :
+    diagonal (fun i ↦ ((s i : ℤ) : InfiniteAdeleRing E)) *
+        (D.adelicFramesAt g t).1.submatrix id (Sum.inl ∘ Sum.inr) =
+      (D.adelicFramesAt g t).1.submatrix id (Sum.inl ∘ Sum.inl) := by
+  have h := hg.diagonal_mul_adelicFramesAt_fst
+  rw [mul_fromBlocks_JD] at h
+  generalize (D.adelicFramesAt g t).1 = M at h ⊢
+  ext i j
+  simpa using congrFun₂ h i (.inl (.inr j))
+
+/-- At an adapted point the matrix of the signs acts on the core block `F_ι` of the frames at the
+infinite places through the signs of `V₀`: `diag(s) F_ι = F_ι diag(s₀)`. -/
+theorem IsAdapted.diagonal_mul_adelicFramesAt_fst_submatrix_inr (hg : D.IsAdapted g t) :
+    diagonal (fun i ↦ ((s i : ℤ) : InfiniteAdeleRing E)) *
+        (D.adelicFramesAt g t).1.submatrix id Sum.inr =
+      (D.adelicFramesAt g t).1.submatrix id Sum.inr *
+        diagonal (fun i ↦ ((s₀ i : ℤ) : InfiniteAdeleRing E)) := by
+  have h := hg.diagonal_mul_adelicFramesAt_fst
+  rw [mul_fromBlocks_JD] at h
+  generalize (D.adelicFramesAt g t).1 = M at h ⊢
+  ext i j
+  simpa using congrFun₂ h i (.inr j)
+
+/-- For a base-adapted splitting, the matrix of the signs exchanges the frames `l` and `k` at the
+infinite places: `diag(s) k = l`. -/
+theorem IsBaseAdapted.diagonal_mul_infiniteSplitting_k (hD : IsBaseAdapted V V₀ D) :
+    diagonal (fun i ↦ ((s i : ℤ) : InfiniteAdeleRing E)) * D.infiniteSplitting.k =
+      D.infiniteSplitting.l := by
+  have h := (D.isAdapted_one_one_iff.2 hD).diagonal_mul_adelicFramesAt_fst_submatrix_inl_inr
+  rw [adelicFramesAt_one_one, adelicFrames_fst_eq_fromCols_infiniteSplitting] at h
+  ext i j
+  simpa only [diagonal_mul, submatrix_apply, Function.comp_apply, id, fromCols_apply_inl,
+    fromCols_apply_inr] using congrFun₂ h i j
+
+/-- For a base-adapted splitting, the matrix of the signs exchanges the coordinates along `l` and
+`k` at the infinite places: `lCoord diag(s) = kCoord`. -/
+theorem IsBaseAdapted.infiniteSplitting_lCoord_mul_diagonal (hD : IsBaseAdapted V V₀ D) :
+    D.infiniteSplitting.lCoord * diagonal (fun i ↦ ((s i : ℤ) : InfiniteAdeleRing E)) =
+      D.infiniteSplitting.kCoord := by
+  rw [kCoord_def, ← hD.diagonal_mul_infiniteSplitting_k, conjTranspose_mul,
+    D.infiniteSplitting.isHermitian.eq, lCoord_def]
+
+/-- The frames `(l, k, ι)` of a base-adapted splitting at the infinite places have orthonormal
+columns. -/
+theorem IsBaseAdapted.conjTranspose_fromCols_infiniteSplitting_mul_self
+    (hD : IsBaseAdapted V V₀ D) :
+    (fromCols (fromCols D.infiniteSplitting.l D.infiniteSplitting.k) D.infiniteSplitting.ι)ᴴ *
+      fromCols (fromCols D.infiniteSplitting.l D.infiniteSplitting.k)
+        D.infiniteSplitting.ι = 1 := by
+  rw [← adelicFrames_fst_eq_fromCols_infiniteSplitting]
+  exact (isBaseAdapted_iff.1 hD).conjTranspose_mul_self
+
+/-- The frames `(l, k, ι)` of a base-adapted splitting at the infinite places have orthonormal
+rows. -/
+theorem IsBaseAdapted.fromCols_infiniteSplitting_mul_conjTranspose_self
+    (hD : IsBaseAdapted V V₀ D) :
+    fromCols (fromCols D.infiniteSplitting.l D.infiniteSplitting.k) D.infiniteSplitting.ι *
+      (fromCols (fromCols D.infiniteSplitting.l D.infiniteSplitting.k)
+        D.infiniteSplitting.ι)ᴴ = 1 := by
+  rw [← adelicFrames_fst_eq_fromCols_infiniteSplitting, ← adelicFramesAt_one_one]
+  exact (D.isAdapted_one_one_iff.2 hD).adelicFramesAt_fst_mul_conjTranspose_self
+
+/-- For a base-adapted splitting, the matrix of the signs of `V` acts on the frames `F = (l, k, ι)`
+at the infinite places by `diag(s) F = F diag((0 1; 1 0), diag(s₀))`. -/
+theorem IsBaseAdapted.diagonal_mul_fromCols_infiniteSplitting (hD : IsBaseAdapted V V₀ D) :
+    diagonal (fun i ↦ ((s i : ℤ) : InfiniteAdeleRing E)) *
+        fromCols (fromCols D.infiniteSplitting.l D.infiniteSplitting.k) D.infiniteSplitting.ι =
+      fromCols (fromCols D.infiniteSplitting.l D.infiniteSplitting.k) D.infiniteSplitting.ι *
+        fromBlocks (JD p _) 0 0 (diagonal fun i ↦ ((s₀ i : ℤ) : InfiniteAdeleRing E)) := by
+  rw [← adelicFrames_fst_eq_fromCols_infiniteSplitting, ← adelicFramesAt_one_one]
+  exact (D.isAdapted_one_one_iff.2 hD).diagonal_mul_adelicFramesAt_fst
+
+/-- For a base-adapted splitting, the conjugate transpose of the frames `(l, k, ι)` at the infinite
+places is the matrix of the coordinates `(lCoord, kCoord, ιCoord)`. -/
+theorem IsBaseAdapted.conjTranspose_fromCols_infiniteSplitting (hD : IsBaseAdapted V V₀ D) :
+    (fromCols (fromCols D.infiniteSplitting.l D.infiniteSplitting.k) D.infiniteSplitting.ι)ᴴ =
+      fromRows (fromRows D.infiniteSplitting.lCoord D.infiniteSplitting.kCoord)
+        D.infiniteSplitting.ιCoord := by
+  have h_dual : fromRows (fromRows D.infiniteSplitting.lCoord D.infiniteSplitting.kCoord)
+      D.infiniteSplitting.ιCoord *
+        fromCols (fromCols D.infiniteSplitting.l D.infiniteSplitting.k)
+          D.infiniteSplitting.ι = 1 := by
+    rw [fromRows_mul_fromCols, fromRows_mul_fromCols, fromRows_mul, Matrix.mul_fromCols]
+    simp only [lCoord_mul_l, lCoord_mul_k, lCoord_mul_ι, kCoord_mul_l, kCoord_mul_k, kCoord_mul_ι,
+      ιCoord_mul_l, ιCoord_mul_k, ιCoord_mul_ι, fromRows_zero, fromCols_zero, fromBlocks_one]
+  have h_unit := hD.fromCols_infiniteSplitting_mul_conjTranspose_self
+  generalize fromCols (fromCols D.infiniteSplitting.l D.infiniteSplitting.k)
+    D.infiniteSplitting.ι = F at h_dual h_unit ⊢
+  generalize fromRows (fromRows D.infiniteSplitting.lCoord D.infiniteSplitting.kCoord)
+    D.infiniteSplitting.ιCoord = K at h_dual ⊢
+  rw [← Matrix.one_mul Fᴴ, ← h_dual, Matrix.mul_assoc, h_unit, Matrix.mul_one]
+
+end Signs
 
 /-- At the finite places, the frames of `D` seen from any `g` and scaled by any `t` have the Gram
 matrix `diag((0 1; 1 0), 1)`. -/

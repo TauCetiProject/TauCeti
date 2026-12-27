@@ -36,6 +36,9 @@ The main statements are:
 
 * `TauCeti.RBounded.familyBound_le_iff`: a finite constant bounds `familyBound` exactly when it
   passes every finite test, provided the input moments are finite.
+* `TauCeti.RBounded.familyBound_range_eq_iSup_finset`: the bound of an indexed family is the
+  supremum of the bounds of its finite subfamilies, for every coefficient law and pair of
+  moments.
 * `TauCeti.RBounded.eNorm_le_familyBound` and `TauCeti.RBounded.familyBound_singleton`: testing
   one coefficient gives `‖T‖ₑ ≤ familyBound ν p p S` for `T ∈ S` whenever the scalar `p`-moment of
   `ν` is finite and nonzero, and a single operator has equal-moment bound exactly `‖T‖ₑ`.
@@ -98,15 +101,44 @@ theorem div_le_familyBound {k : ℕ} {T : Fin k → X →L[𝕜] Y} (hT : ∀ i,
   rw [familyBound_def]
   exact le_iSup_of_le k <| le_iSup_of_le T <| le_iSup_of_le hT <| le_iSup_of_le x le_rfl
 
+/-- In a finite test only the operators acting on nonzero vectors need to belong to the family:
+the operators acting on zero vectors are arbitrary. -/
+theorem div_le_familyBound_of_ne_zero {k : ℕ} {T : Fin k → X →L[𝕜] Y} {x : Fin k → X}
+    (hT : ∀ i, x i ≠ 0 → T i ∈ S) :
+    lawNorm ν p (fun i ↦ T i (x i)) / lawNorm ν q x ≤ familyBound ν p q S := by
+  classical
+  rcases S.eq_empty_or_nonempty with rfl | ⟨U, hU⟩
+  · have hTx : (fun i ↦ T i (x i)) = 0 := funext fun i ↦ by
+      rw [not_imp_comm.1 (hT i) (Set.notMem_empty _), map_zero, Pi.zero_apply]
+    rw [hTx, lawNorm_zero, ENNReal.zero_div]
+    exact zero_le
+  have hTx : (fun i ↦ (if x i = 0 then U else T i) (x i)) = fun i ↦ T i (x i) :=
+    funext fun i ↦ by split_ifs with h <;> simp [h]
+  simpa only [hTx] using div_le_familyBound (ν := ν) (p := p) (q := q)
+    (T := fun i ↦ if x i = 0 then U else T i)
+    (fun i ↦ by split_ifs with h; exacts [hU, hT i h]) x
+
+/-- A constant passing every finite test with finite input moment bounds `familyBound`: a test
+with infinite input moment has ratio `0`. Infinite constants and vanishing input norms are
+allowed. -/
+theorem familyBound_le_of_forall_of_ne_top {C : ℝ≥0∞}
+    (h : ∀ (k : ℕ) (T : Fin k → X →L[𝕜] Y), (∀ i, T i ∈ S) → ∀ x : Fin k → X,
+      lawNorm ν q x ≠ ∞ → lawNorm ν p (fun i ↦ T i (x i)) ≤ C * lawNorm ν q x) :
+    familyBound ν p q S ≤ C := by
+  rw [familyBound_def]
+  refine iSup_le fun k ↦ iSup_le fun T ↦ iSup_le fun hT ↦ iSup_le fun x ↦ ?_
+  rcases eq_or_ne (lawNorm ν q x) ∞ with hx | hx
+  · rw [hx, ENNReal.div_top]
+    exact zero_le
+  exact ENNReal.div_le_of_le_mul (h k T hT x hx)
+
 /-- A constant passing every finite test bounds `familyBound`. Infinite constants and
 vanishing input norms are allowed. -/
 theorem familyBound_le_of_forall {C : ℝ≥0∞}
     (h : ∀ (k : ℕ) (T : Fin k → X →L[𝕜] Y), (∀ i, T i ∈ S) → ∀ x : Fin k → X,
       lawNorm ν p (fun i ↦ T i (x i)) ≤ C * lawNorm ν q x) :
-    familyBound ν p q S ≤ C := by
-  rw [familyBound_def]
-  exact iSup_le fun k ↦ iSup_le fun T ↦ iSup_le fun hT ↦ iSup_le fun x ↦
-    ENNReal.div_le_of_le_mul (h k T hT x)
+    familyBound ν p q S ≤ C :=
+  familyBound_le_of_forall_of_ne_top fun k T hT x _ ↦ h k T hT x
 
 /-- A finite `familyBound` is an admissible constant in every finite test with finite input
 moment. -/
@@ -132,6 +164,19 @@ theorem familyBound_mono (h : S ⊆ S') : familyBound ν p q S ≤ familyBound �
   rw [familyBound_def]
   exact iSup_le fun _ ↦ iSup_le fun _ ↦ iSup_le fun hT ↦ iSup_le fun x ↦
     div_le_familyBound (fun i ↦ h (hT i)) x
+
+/-- The bound of an indexed operator family is the supremum of the bounds of its finite
+subfamilies. The coefficient law and both moments are arbitrary, and tests may repeat operators. -/
+theorem familyBound_range_eq_iSup_finset {ι : Type*} (f : ι → X →L[𝕜] Y) :
+    familyBound ν p q (Set.range f) =
+      ⨆ s : Finset ι, familyBound ν p q (f '' (s : Set ι)) := by
+  classical
+  refine le_antisymm ?_ (iSup_le fun s ↦ familyBound_mono (Set.image_subset_range _ _))
+  rw [familyBound_def]
+  refine iSup_le fun k ↦ iSup_le fun T ↦ iSup_le fun hT ↦ iSup_le fun x ↦ ?_
+  choose σ hσ using hT
+  exact le_iSup_of_le (Finset.univ.image σ)
+    (div_le_familyBound (S := f '' _) (fun j ↦ ⟨σ j, by simp, hσ j⟩) x)
 
 /-- The empty family has `familyBound` zero: only the empty tuple can be tested. -/
 @[simp]

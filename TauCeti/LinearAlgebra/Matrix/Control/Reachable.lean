@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
 public import Mathlib.LinearAlgebra.Matrix.Rank
+import TauCeti.LinearAlgebra.Matrix.RowCol
 
 /-!
 # The reachable subspace and the Kalman rank condition
@@ -27,8 +28,11 @@ rank `N`.
 
 * `Matrix.reachableSubspace A B`: the supremum over `k : ℕ` of the column spaces of `A ^ k * B`.
 * `Matrix.IsControllable A B`: the reachable subspace is `⊤`.
-* `Matrix.ctrbMatrix A B`: the controllability matrix, whose column `(k, j)` is column `j` of
-  `A ^ k * B`, for `k < Fintype.card n`.
+* `Matrix.extendedCtrbMatrix A B t`: the extended controllability matrix
+  `[B, A B, …, A ^ (t - 1) B]` with `t` block columns, whose column `(k, j)` is column `j` of
+  `A ^ k * B`, for `k < t`.
+* `Matrix.ctrbMatrix A B`: the controllability matrix, the extended controllability matrix with
+  `Fintype.card n` block columns.
 
 ## Main results
 
@@ -36,8 +40,11 @@ rank `N`.
   containing the columns of `B`.
 * `Matrix.reachableSubspace_eq_iSup_fin_card`: the powers `A ^ k` with `k < Fintype.card n`
   already span the reachable subspace.
-* `Matrix.range_mulVecLin_ctrbMatrix`: the column space of the controllability matrix is the
-  reachable subspace.
+* `Matrix.range_mulVecLin_extendedCtrbMatrix`: with at least `Fintype.card n` block columns, the
+  column space of the extended controllability matrix is the reachable subspace; in particular
+  (`Matrix.range_mulVecLin_ctrbMatrix`) so is that of the controllability matrix.
+* `Matrix.rank_extendedCtrbMatrix`: with at least `Fintype.card n` block columns, the rank of the
+  extended controllability matrix is the dimension of the reachable subspace.
 * `Matrix.isControllable_iff_rank_ctrbMatrix`: the Kalman rank condition.
 * `Matrix.reachableSubspace_replicateCol`: for a single input `b`, the reachable subspace is the
   span of the vectors `A ^ j b` with `j < Fintype.card n`.
@@ -55,6 +62,36 @@ open Polynomial Module
 namespace Matrix
 
 variable {R K : Type*} {n m : Type*} [Fintype n] [DecidableEq n] [Fintype m]
+
+section Semiring
+
+variable [Semiring R]
+
+omit [Fintype m] in
+/-- The extended controllability matrix `[B, A B, …, A ^ (t - 1) B]` of `(A, B)` with `t` block
+columns: its column `(k, j)` is column `j` of `A ^ k * B`. With `t = Fintype.card n` it is
+`Matrix.ctrbMatrix A B` (`Matrix.extendedCtrbMatrix_card`). The transpose of
+`extendedCtrbMatrix Aᵀ Cᵀ s` stacks `C, C A, …, C A ^ (s - 1)`. -/
+def extendedCtrbMatrix (A : Matrix n n R) (B : Matrix n m R) (t : ℕ) : Matrix n (Fin t × m) R :=
+  of fun i kj => (A ^ (kj.1 : ℕ) * B) i kj.2
+
+omit [Fintype m] in
+@[simp]
+theorem extendedCtrbMatrix_apply (A : Matrix n n R) (B : Matrix n m R) (t : ℕ) (i : n)
+    (k : Fin t) (j : m) : extendedCtrbMatrix A B t i (k, j) = (A ^ (k : ℕ) * B) i j :=
+  (rfl)
+
+omit [Fintype m] in
+/-- Mapping the entries of the extended controllability matrix along a ring homomorphism gives
+the extended controllability matrix of the mapped state and input matrices. -/
+@[simp]
+theorem extendedCtrbMatrix_map {S : Type*} [Semiring S] (f : R →+* S) (A : Matrix n n R)
+    (B : Matrix n m R) (t : ℕ) :
+    (extendedCtrbMatrix A B t).map f = extendedCtrbMatrix (A.map f) (B.map f) t := by
+  ext i ⟨k, j⟩
+  simp only [extendedCtrbMatrix_apply, Matrix.map_apply, ← Matrix.map_pow, ← Matrix.map_mul]
+
+end Semiring
 
 section CommSemiring
 
@@ -78,24 +115,39 @@ theorem isControllable_iff : IsControllable A B ↔ reachableSubspace A B = ⊤ 
 
 /-- The controllability matrix `[B, A B, …, A ^ (N - 1) B]` of `(A, B)`, with
 `N = Fintype.card n` and columns indexed by pairs `(k, j)`: its column `(k, j)` is column `j` of
-`A ^ k * B`. -/
+`A ^ k * B`. It is the extended controllability matrix with `N` block columns. -/
 def ctrbMatrix : Matrix n (Fin (Fintype.card n) × m) R :=
-  of fun i kj => (A ^ (kj.1 : ℕ) * B) i kj.2
+  extendedCtrbMatrix A B (Fintype.card n)
+
+omit [Fintype m] in
+/-- With `Fintype.card n` block columns, the extended controllability matrix is the
+controllability matrix. -/
+theorem extendedCtrbMatrix_card : extendedCtrbMatrix A B (Fintype.card n) = ctrbMatrix A B :=
+  (rfl)
 
 omit [Fintype m] in
 @[simp]
 theorem ctrbMatrix_apply (i : n) (k : Fin (Fintype.card n)) (j : m) :
     ctrbMatrix A B i (k, j) = (A ^ (k : ℕ) * B) i j :=
-  (rfl)
+  extendedCtrbMatrix_apply A B _ i k j
 
 omit [Fintype m] in
 /-- Mapping the entries of the controllability matrix along a ring homomorphism gives the
 controllability matrix of the mapped state and input matrices. -/
 @[simp]
 theorem ctrbMatrix_map {S : Type*} [CommSemiring S] (f : R →+* S) :
-    (ctrbMatrix A B).map f = ctrbMatrix (A.map f) (B.map f) := by
-  ext i ⟨k, j⟩
-  simp only [ctrbMatrix_apply, Matrix.map_apply, ← Matrix.map_pow, ← Matrix.map_mul]
+    (ctrbMatrix A B).map f = ctrbMatrix (A.map f) (B.map f) :=
+  extendedCtrbMatrix_map f A B _
+
+omit [Fintype m] in
+/-- The entry `(k, i), j` of the transpose of the extended controllability matrix of `(Aᵀ, Cᵀ)`
+is the corresponding entry of `C * A ^ k`. It is a pre-simp lemma, so that `simp` uses it before
+`transpose_apply` unfolds the transpose. -/
+@[simp↓]
+theorem transpose_extendedCtrbMatrix_apply {p : Type*} (A : Matrix n n R) (C : Matrix p n R)
+    (s : ℕ) (k : Fin s) (i : p) (j : n) :
+    (extendedCtrbMatrix Aᵀ Cᵀ s)ᵀ (k, i) j = (C * A ^ (k : ℕ)) i j := by
+  simp [← transpose_pow, ← transpose_mul]
 
 omit [Fintype m] in
 /-- The entry `(k, i), j` of the transposed controllability matrix is the corresponding entry of
@@ -104,8 +156,17 @@ unfolds the transpose. -/
 @[simp↓]
 theorem transpose_ctrbMatrix_apply {p : Type*} (A : Matrix n n R) (C : Matrix p n R)
     (k : Fin (Fintype.card n)) (i : p) (j : n) :
-    (ctrbMatrix Aᵀ Cᵀ)ᵀ (k, i) j = (C * A ^ (k : ℕ)) i j := by
-  simp [ctrbMatrix_apply, ← transpose_pow, ← transpose_mul]
+    (ctrbMatrix Aᵀ Cᵀ)ᵀ (k, i) j = (C * A ^ (k : ℕ)) i j :=
+  transpose_extendedCtrbMatrix_apply A C _ k i j
+
+omit [Fintype m] in
+/-- Application of the transpose of the extended controllability matrix of `(Aᵀ, Cᵀ)` agrees with
+the free output `(C * A ^ k) *ᵥ x`. -/
+@[simp]
+theorem transpose_extendedCtrbMatrix_mulVec {p : Type*} (A : Matrix n n R) (C : Matrix p n R)
+    (s : ℕ) (x : n → R) (k : Fin s) (i : p) :
+    ((extendedCtrbMatrix Aᵀ Cᵀ s)ᵀ *ᵥ x) (k, i) = ((C * A ^ (k : ℕ)) *ᵥ x) i := by
+  simp only [mulVec, dotProduct, transpose_extendedCtrbMatrix_apply]
 
 omit [Fintype m] in
 /-- Application of the transpose of the controllability matrix of `(Aᵀ, Cᵀ)` agrees with the
@@ -113,8 +174,8 @@ free output `(C * A ^ k) *ᵥ x`. -/
 @[simp]
 theorem transpose_ctrbMatrix_mulVec {p : Type*} (A : Matrix n n R) (C : Matrix p n R)
     (x : n → R) (k : Fin (Fintype.card n)) (i : p) :
-    ((ctrbMatrix Aᵀ Cᵀ)ᵀ *ᵥ x) (k, i) = ((C * A ^ (k : ℕ)) *ᵥ x) i := by
-  simp only [mulVec, dotProduct, transpose_ctrbMatrix_apply]
+    ((ctrbMatrix Aᵀ Cᵀ)ᵀ *ᵥ x) (k, i) = ((C * A ^ (k : ℕ)) *ᵥ x) i :=
+  transpose_extendedCtrbMatrix_mulVec A C _ x k i
 
 variable {A B}
 
@@ -127,6 +188,27 @@ theorem range_mulVecLin_pow_mul_le_reachableSubspace (k : ℕ) :
 theorem pow_mul_mulVec_mem_reachableSubspace (k : ℕ) (v : m → R) :
     (A ^ k * B) *ᵥ v ∈ reachableSubspace A B :=
   range_mulVecLin_pow_mul_le_reachableSubspace k ⟨v, rfl⟩
+
+/-- The column space of the extended controllability matrix with `t` block columns is spanned by
+the columns of `A ^ k * B` with `k < t`. -/
+theorem range_mulVecLin_extendedCtrbMatrix_eq_iSup (t : ℕ) :
+    LinearMap.range (extendedCtrbMatrix A B t).mulVecLin =
+      ⨆ k : Fin t, LinearMap.range (A ^ (k : ℕ) * B).mulVecLin := by
+  have hcols : Set.range (extendedCtrbMatrix A B t).col = ⋃ k : Fin t,
+      Set.range (A ^ (k : ℕ) * B).col := by
+    ext x
+    simp only [Set.mem_range, Set.mem_iUnion, Prod.exists]
+    refine exists_congr fun k => exists_congr fun j => ?_
+    rw [funext_iff, funext_iff]
+    simp
+  rw [range_mulVecLin, hcols, Submodule.span_iUnion]
+  simp only [range_mulVecLin]
+
+/-- The column space of every extended controllability matrix lies in the reachable subspace. -/
+theorem range_mulVecLin_extendedCtrbMatrix_le_reachableSubspace (t : ℕ) :
+    LinearMap.range (extendedCtrbMatrix A B t).mulVecLin ≤ reachableSubspace A B := by
+  rw [range_mulVecLin_extendedCtrbMatrix_eq_iSup]
+  exact iSup_le fun k => range_mulVecLin_pow_mul_le_reachableSubspace (k : ℕ)
 
 /-- The columns of `B` lie in the reachable subspace. -/
 theorem mulVec_mem_reachableSubspace (v : m → R) : B *ᵥ v ∈ reachableSubspace A B := by
@@ -196,22 +278,28 @@ theorem reachableSubspace_eq_iSup_fin_card :
     (iSup_le fun k => by rintro _ ⟨v, rfl⟩; exact pow_mul_mulVec_mem_iSup_fin_card A B k v)
     (iSup_le fun k => range_mulVecLin_pow_mul_le_reachableSubspace (k : ℕ))
 
+/-- With at least `Fintype.card n` block columns, the column space of the extended
+controllability matrix is the reachable subspace. -/
+theorem range_mulVecLin_extendedCtrbMatrix {t : ℕ} (ht : Fintype.card n ≤ t) :
+    LinearMap.range (extendedCtrbMatrix A B t).mulVecLin = reachableSubspace A B := by
+  refine le_antisymm (range_mulVecLin_extendedCtrbMatrix_le_reachableSubspace t) ?_
+  rw [reachableSubspace_eq_iSup_fin_card, range_mulVecLin_extendedCtrbMatrix_eq_iSup]
+  exact iSup_le fun k => le_iSup_of_le (Fin.castLE ht k) le_rfl
+
 /-- The column space of the controllability matrix is the reachable subspace. -/
 theorem range_mulVecLin_ctrbMatrix :
-    LinearMap.range (ctrbMatrix A B).mulVecLin = reachableSubspace A B := by
-  have hcols : Set.range (ctrbMatrix A B).col = ⋃ k : Fin (Fintype.card n),
-      Set.range (A ^ (k : ℕ) * B).col := by
-    ext x
-    simp only [Set.mem_range, Set.mem_iUnion, Prod.exists]
-    refine exists_congr fun k => exists_congr fun j => ?_
-    rw [funext_iff, funext_iff]
-    simp
-  rw [reachableSubspace_eq_iSup_fin_card, range_mulVecLin, hcols, Submodule.span_iUnion]
-  simp only [range_mulVecLin]
+    LinearMap.range (ctrbMatrix A B).mulVecLin = reachableSubspace A B :=
+  range_mulVecLin_extendedCtrbMatrix A B le_rfl
+
+/-- With at least `Fintype.card n` block columns, the rank of the extended controllability matrix
+is the dimension of the reachable subspace. -/
+theorem rank_extendedCtrbMatrix {t : ℕ} (ht : Fintype.card n ≤ t) :
+    (extendedCtrbMatrix A B t).rank = finrank R (reachableSubspace A B) := by
+  rw [← finrank_range_mulVecLin, range_mulVecLin_extendedCtrbMatrix A B ht]
 
 /-- The rank of the controllability matrix is the dimension of the reachable subspace. -/
-theorem rank_ctrbMatrix : (ctrbMatrix A B).rank = finrank R (reachableSubspace A B) := by
-  rw [← finrank_range_mulVecLin, range_mulVecLin_ctrbMatrix]
+theorem rank_ctrbMatrix : (ctrbMatrix A B).rank = finrank R (reachableSubspace A B) :=
+  rank_extendedCtrbMatrix A B le_rfl
 
 /-- The reachable subspace of a single-input pair `(A, b)` is the span of the vectors `A ^ j b`
 with `j < Fintype.card n`. -/
@@ -220,11 +308,7 @@ theorem reachableSubspace_replicateCol (b : n → R) :
       Submodule.span R (Set.range fun j : Fin (Fintype.card n) => A ^ (j : ℕ) *ᵥ b) := by
   rw [reachableSubspace_eq_iSup_fin_card, Submodule.span_range_eq_iSup]
   refine iSup_congr fun j => ?_
-  rw [← replicateCol_mulVec, range_mulVecLin]
-  congr 1
-  ext x
-  -- The column `(replicateCol Unit w).col ()` is `w` by definition of `col` and `replicateCol`.
-  exact ⟨fun ⟨_, hy⟩ => hy.symm, fun hx => ⟨(), hx.symm⟩⟩
+  rw [← replicateCol_mulVec, range_mulVecLin_replicateCol]
 
 end CommRing
 

@@ -22,6 +22,8 @@ form in which boundary charts of domains are modelled on `WithLp 2 (ℝ × E)`.
   `(a, x) ↦ (x₀, …, xₙ₋₁, a)`.
 * `EuclideanSpace.snocLinearIsometryEquiv_apply_last`,
   `EuclideanSpace.snocLinearIsometryEquiv_apply_castSucc`: its coordinates.
+* `EuclideanSpace.inner_single_last_snocLinearIsometryEquiv`: its inner product with the last
+  basis vector.
 * `EuclideanSpace.snocLinearIsometryEquiv_symm_apply_fst`,
   `EuclideanSpace.snocLinearIsometryEquiv_symm_apply_snd`: the two components of its inverse.
 -/
@@ -73,6 +75,13 @@ second component of `w`. -/
 theorem snocLinearIsometryEquiv_apply_castSucc (w : WithLp 2 (𝕜 × EuclideanSpace 𝕜 (Fin n)))
     (i : Fin n) : snocLinearIsometryEquiv n w i.castSucc = w.snd i := by
   simp [snocLinearIsometryEquiv]
+
+/-- The inner product of the last standard basis vector with
+`EuclideanSpace.snocLinearIsometryEquiv n w` is the first component of `w`. -/
+theorem inner_single_last_snocLinearIsometryEquiv (w : WithLp 2 (𝕜 × EuclideanSpace 𝕜 (Fin n))) :
+    inner 𝕜 (single (Fin.last n) (1 : 𝕜)) (snocLinearIsometryEquiv n w) = w.fst := by
+  rw [inner_single_left, snocLinearIsometryEquiv_apply_last]
+  simp
 
 /-- The first component of the inverse of `EuclideanSpace.snocLinearIsometryEquiv` is the last
 coordinate. -/

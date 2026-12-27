@@ -253,6 +253,14 @@ theorem properComplexGaussianPDF_one (m z : ι → ℂ) :
       ENNReal.ofReal (exp (-(∑ i, ‖z i - m i‖ ^ 2)) / π ^ Fintype.card ι) := by
   simp only [properComplexGaussianPDF_eq_ofReal, properComplexGaussianPDFReal_one]
 
+/-- The unit-covariance density is the product over the coordinates of the scalar densities
+`π⁻¹ exp(-‖z i - m i‖²)`. -/
+theorem properComplexGaussianPDF_one_eq_prod (m z : ι → ℂ) :
+    properComplexGaussianPDF m 1 z = ∏ i, ENNReal.ofReal (exp (-‖z i - m i‖ ^ 2) / π) := by
+  rw [properComplexGaussianPDF_one, ← ENNReal.ofReal_prod_of_nonneg fun _ _ ↦ by positivity,
+    Finset.prod_div_distrib, ← exp_sum, Finset.sum_neg_distrib, Finset.prod_const,
+    Finset.card_univ]
+
 /-- The scalar standard proper complex Gaussian has density `π⁻¹ exp(-‖z‖²)` with respect
 to planar Lebesgue measure. -/
 theorem properComplexGaussianScalar_eq_withDensity :

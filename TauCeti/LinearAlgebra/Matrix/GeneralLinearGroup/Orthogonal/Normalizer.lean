@@ -17,6 +17,8 @@ public import Mathlib.Topology.Algebra.Constructions
 public import Mathlib.Topology.Algebra.Ring.Real
 public import Mathlib.Topology.Instances.Matrix
 import Mathlib.Topology.Algebra.Module.FiniteDimension
+import TauCeti.Algebra.Group.Action.MulDistribMulAction
+import TauCeti.GroupTheory.GroupAction.ConjAct
 import TauCeti.LinearAlgebra.FiniteDimensional.Stabilizer
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Unitary
 import TauCeti.Topology.Algebra.UnitaryGroup
@@ -65,7 +67,12 @@ is `TauCeti.unitaryNormalizerPosDiagonal`.
 
 * `Subgroup.mem_orthogonalCentralizer`, `Subgroup.mem_orthogonalNormalizer`: membership in terms of
   commuting matrices and of `k * H * kᵀ ∈ 𝔞`.
+* `Subgroup.orthogonalCentralizer_smul`, `Subgroup.orthogonalNormalizer_smul`: conjugation by an
+  orthogonal `k` normalizing `G` carries `Z_K(s)` to `Z_K(k * s * k⁻¹)` and `N_K(𝔞)` to
+  `N_K(k * 𝔞 * k⁻¹)`.
 * `Subgroup.smul_eq_of_mem_orthogonalNormalizer`: an element of `N_K(𝔞)` carries `𝔞` onto itself.
+* `Subgroup.inv_mul_mul_mem_of_mem_orthogonalNormalizer`: `k⁻¹ * H * k ∈ 𝔞` for `k ∈ N_K(𝔞)` and
+  `H ∈ 𝔞`.
 * `Subgroup.orthogonalCentralizer_le_orthogonalNormalizer`: `M ≤ N_K(𝔞)`.
 * `Subgroup.ker_orthogonalNormalizerRepresentation`: the kernel of the action on `𝔞` is `M`.
 * `Subgroup.orthogonalWeylRepresentation_injective`: `N_K(𝔞) / M` acts faithfully on `𝔞`.
@@ -133,6 +140,13 @@ theorem smul_eq_of_mem_orthogonalNormalizer (hk : k ∈ G.orthogonalNormalizer �
     ConjAct.toConjAct k • 𝔞 = 𝔞 :=
   MulAction.mem_stabilizer_iff.1 (mem_comap.1 (mem_inf.1 hk).2)
 
+/-- An element `k` of `N_K(𝔞)` also satisfies `k⁻¹ * H * k ∈ 𝔞` for every `H ∈ 𝔞`. -/
+theorem inv_mul_mul_mem_of_mem_orthogonalNormalizer (hk : k ∈ G.orthogonalNormalizer 𝔞)
+    {H : Matrix m m ℝ} (hH : H ∈ 𝔞) : ((k⁻¹ : GL m ℝ) : Matrix m m ℝ) * H * k ∈ 𝔞 := by
+  have h := Submodule.smul_mem_pointwise_smul H (ConjAct.toConjAct k⁻¹) 𝔞 hH
+  rw [smul_eq_of_mem_orthogonalNormalizer (inv_mem hk)] at h
+  simpa [ConjAct.units_smul_def] using h
+
 /-- `M = Z_K(s)` lies in the orthogonal part `K = G ⊓ unitarySubgroup (GL m ℝ)` of `G`. -/
 theorem orthogonalCentralizer_le (G : Subgroup (GL m ℝ)) (s : Set (Matrix m m ℝ)) :
     G.orthogonalCentralizer s ≤ G ⊓ unitarySubgroup (GL m ℝ) :=
@@ -157,6 +171,35 @@ theorem orthogonalCentralizer_singleton_zero (G : Subgroup (GL m ℝ)) :
     G.orthogonalCentralizer {0} = G ⊓ unitarySubgroup (GL m ℝ) := by
   ext k
   simp [mem_orthogonalCentralizer]
+
+/-- **Transport of `M = Z_K(s)`**: for an orthogonal `k` in the normalizer of `G`, the group
+`Z_K(k * s * k⁻¹)` is the conjugate of `Z_K(s)` by `k`. -/
+theorem orthogonalCentralizer_smul (hk : k ∈ normalizer (G : Set (GL m ℝ)))
+    (hu : k ∈ unitarySubgroup (GL m ℝ)) :
+    G.orthogonalCentralizer (ConjAct.toConjAct k • s) =
+      ConjAct.toConjAct k • G.orthogonalCentralizer s := by
+  ext g
+  rw [mem_conjAct_smul_iff, mem_orthogonalCentralizer, mem_orthogonalCentralizer,
+    ← mem_normalizer_iff''.1 hk, mul_mem_cancel_right hu, mul_mem_cancel_left (inv_mem hu)]
+  refine and_congr_right fun _ ↦ and_congr_right fun _ ↦ ?_
+  rw [← Set.image_smul, Set.forall_mem_image]
+  refine forall₂_congr fun H _ ↦ ?_
+  have h : (g : Matrix m m ℝ) =
+      ConjAct.toConjAct k • ((k⁻¹ * g * k : GL m ℝ) : Matrix m m ℝ) := by
+    simp [ConjAct.units_smul_def, mul_assoc]
+  rw [h, TauCeti.commute_smul_smul_iff]
+
+/-- **Transport of `N_K(𝔞)`**: for an orthogonal `k` in the normalizer of `G`, the group
+`N_K(k * 𝔞 * k⁻¹)` is the conjugate of `N_K(𝔞)` by `k`. -/
+theorem orthogonalNormalizer_smul (hk : k ∈ normalizer (G : Set (GL m ℝ)))
+    (hu : k ∈ unitarySubgroup (GL m ℝ)) :
+    G.orthogonalNormalizer (ConjAct.toConjAct k • 𝔞) =
+      ConjAct.toConjAct k • G.orthogonalNormalizer 𝔞 := by
+  ext g
+  simp only [mem_conjAct_smul_iff, orthogonalNormalizer, mem_inf, mem_comap,
+    MulEquiv.coe_toMonoidHom, MulAction.mem_stabilizer_iff, ← mem_normalizer_iff''.1 hk,
+    mul_mem_cancel_right hu, mul_mem_cancel_left (inv_mem hu), map_mul, map_inv, mul_smul,
+    inv_smul_eq_iff]
 
 /-- For `𝔞 = 0`, `N_K(𝔞)` is the whole orthogonal part `K` of `G`. -/
 @[simp]

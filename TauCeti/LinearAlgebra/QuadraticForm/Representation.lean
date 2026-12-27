@@ -26,7 +26,10 @@ and unit-scaling equivariance (`mem_unitValueSet_smul_iff`) together with the in
 and gives the criterion that, for a form with trivial radical,
 representing a unit is equivalent to isotropy after adjoining the one-dimensional form with that
 unit as its negative coefficient. A nondegenerate form has trivial radical by Mathlib's
-`radical_eq_bot` theorem. A form over a field with trivial radical pairs every nonzero isotropic
+`radical_eq_bot` theorem. Over any commutative ring, a form with an isotropic vector whose polar
+pairing with some vector is a unit represents every scalar
+(`QuadraticMap.represents_of_apply_eq_zero_of_isUnit_polar`).
+A form over a field with trivial radical pairs every nonzero isotropic
 vector with an isotropic partner of polar pairing one, so an isotropic form with trivial radical
 contains such a pair, and then every vector outside the kernel of the polar form, isotropic or
 not, has an isotropic partner of polar pairing one
@@ -53,8 +56,9 @@ orthogonal to the whole family,
 `QuadraticMap.exists_hyperbolic_partners` gives mutually orthogonal isotropic partners.
 
 An injective isometry identifies its source with the restriction of the target to its image.
-In equal finite dimensions over a field, `QuadraticMap.IsRepresentedBy.equivalent_of_finrank_eq`
-upgrades representation to equivalence via `LinearEquiv.ofInjectiveOfFinrankEq`. Over a field
+Representation can only go up in rank (`QuadraticMap.IsRepresentedBy.finrank_le`). In equal finite
+dimensions over a field, `QuadraticMap.IsRepresentedBy.equivalent_of_finrank_eq` upgrades
+representation to equivalence via `LinearEquiv.ofInjectiveOfFinrankEq`. Over a field
 in which `2` is invertible a finite-dimensional regular form splits off along any
 isometry as an orthogonal summand, with regular complement when the ambient form is regular.
 Representation is compatible with orthogonal sums, a zero orthogonal summand of the ambient form
@@ -102,6 +106,15 @@ theorem IsRepresentedBy.equivalent_of_finrank_eq
   refine ⟨IsometryEquiv.mk (LinearEquiv.ofInjectiveOfFinrankEq f hf hdim) fun x ↦ ?_⟩
   simpa only [LinearMap.toFun_eq_coe, ← LinearEquiv.coe_toLinearMap,
     LinearEquiv.coe_ofInjectiveOfFinrankEq] using hmap x
+
+/-- If a quadratic map is represented by a map on a finite module, over a ring with the strong rank
+condition (for instance a field), then the rank of its module is at most that of the other one. -/
+theorem IsRepresentedBy.finrank_le {M' : Type*} [AddCommMonoid M'] [Module R M']
+    [StrongRankCondition R] [Module.Finite R M'] {Q : QuadraticMap R M N}
+    {Q' : QuadraticMap R M' N} (h : Q.IsRepresentedBy Q') :
+    Module.finrank R M ≤ Module.finrank R M' :=
+  let ⟨f, hf⟩ := h
+  LinearMap.finrank_le_finrank_of_injective (f := f.toLinearMap) hf
 
 /-- The restriction of a quadratic map to a submodule is represented by the ambient map. -/
 theorem restrict_isRepresentedBy (Q : QuadraticMap R M N)
@@ -400,6 +413,15 @@ theorem isRepresentedBy_smul_sq_iff {R V : Type*} [CommRing R] [IsDomain R] [Add
     ⟨LinearMap.toSpanSingleton R V x, fun t ↦ by simp [QuadraticMap.map_smul, hx, mul_comm]⟩
   exact ⟨f, f.injective_of_radical_eq_bot (nondegenerate_smul_sq ha).radical_eq_bot⟩
 
+/-- A quadratic form with an isotropic vector `x` whose polar pairing with some vector `y` is a
+unit represents every scalar: if `b_Q(x, y) = u`, then `Q((c - Q(y)) u⁻¹ x + y) = c`. -/
+theorem represents_of_apply_eq_zero_of_isUnit_polar {R V : Type*} [CommRing R] [AddCommGroup V]
+    [Module R V] (Q : QuadraticForm R V) {x y : V} (hx : Q x = 0) (hxy : IsUnit (polar Q x y))
+    (c : R) : Represents Q c := by
+  obtain ⟨u, hu⟩ := hxy
+  exact ⟨((c - Q y) * ↑u⁻¹) • x + y, by
+    simp [QuadraticMap.map_add, QuadraticMap.map_smul, polar_smul_left, hx, ← hu, mul_assoc]⟩
+
 variable {K V : Type*} [Field K] [AddCommGroup V] [Module K V]
 
 /-- **A finite-dimensional regular form splits off along an isometry.** Over a field in which `2`
@@ -649,9 +671,8 @@ theorem represents_of_radical_eq_bot_of_not_anisotropic
     (Q : QuadraticForm K V)
     (hQ : Q.radical = ⊥) (hiso : ¬Q.Anisotropic) (a : K) :
     Represents Q a := by
-  obtain ⟨x, y, -, hxQ, hyQ, hxy⟩ := exists_isotropic_pair_of_radical_eq_bot hQ hiso
-  exact ⟨a • x + y, by simp [QuadraticMap.map_add, Q.map_smul, polar_smul_left, hxQ, hyQ,
-    hxy, smul_eq_mul]⟩
+  obtain ⟨x, y, -, hxQ, -, hxy⟩ := exists_isotropic_pair_of_radical_eq_bot hQ hiso
+  exact represents_of_apply_eq_zero_of_isUnit_polar Q hxQ (hxy ▸ isUnit_one) a
 
 /-- A nondegenerate quadratic form with a nonzero isotropic vector represents every scalar. -/
 theorem represents_of_nondegenerate_of_not_anisotropic

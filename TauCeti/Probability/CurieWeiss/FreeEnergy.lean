@@ -303,9 +303,11 @@ theorem tanh_mul_spontaneousMagnetization (β : ℝ) :
 theorem spontaneousMagnetization_lt_one (β : ℝ) : spontaneousMagnetization β < 1 :=
   tanh_mul_spontaneousMagnetization β ▸ tanh_lt_one _
 
-/-- Every nonnegative solution of the mean-field equation is at most `m*(β)`. -/
-theorem le_spontaneousMagnetization {β m : ℝ} (hm₀ : 0 ≤ m) (hm : tanh (β * m) = m) :
-    m ≤ spontaneousMagnetization β :=
-  (isGreatest_spontaneousMagnetization β).2 ⟨⟨hm₀, hm ▸ (tanh_lt_one _).le⟩, hm⟩
+/-- Every real solution of the mean-field equation is at most `m*(β)`. -/
+theorem le_spontaneousMagnetization {β m : ℝ} (hm : tanh (β * m) = m) :
+    m ≤ spontaneousMagnetization β := by
+  rcases le_total 0 m with hm₀ | hm₀
+  · exact (isGreatest_spontaneousMagnetization β).2 ⟨⟨hm₀, hm ▸ (tanh_lt_one _).le⟩, hm⟩
+  · exact hm₀.trans (spontaneousMagnetization_nonneg β)
 
 end TauCeti.CurieWeiss

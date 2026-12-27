@@ -27,6 +27,8 @@ of `f` along `V j`. Iterating along a word `w = [j₁, …, jₙ]` in `ι` gives
 * `ContMDiff.frameDeriv`, `ContMDiff.frameDerivWord`, `ContMDiffOn.frameDeriv`,
   `ContMDiffOn.frameDerivWord`: frame derivatives of smooth functions along smooth vector fields
   are smooth, globally or on an open set.
+* `TauCeti.frameDerivWord_append`, `TauCeti.frameDerivWord_map`: iterated derivatives along a
+  concatenated word and along the image of a word.
 * `TauCeti.fderiv_comp_extChartAt_symm_mpullback_eq_frameDeriv`: read in a chart, the frame
   derivative is the derivative along the inverse-chart pullback of the vector field.
 -/
@@ -80,6 +82,18 @@ theorem frameDerivWord_append (V : ι → Π x : M, TangentSpace I x) (w v : Lis
   induction w with
   | nil => rfl
   | cons j w ih => rw [List.cons_append, frameDerivWord_cons, frameDerivWord_cons, ih]
+
+/-- Differentiating along the image of a word under `b` is differentiating along the word for the
+reindexed family of vector fields `V ∘ b`. -/
+theorem frameDerivWord_map {ι' : Type*} (V : ι → Π x : M, TangentSpace I x) (b : ι' → ι)
+    (w : List ι') (f : M → F) :
+    frameDerivWord I V (w.map b) f = frameDerivWord I (fun j ↦ V (b j)) w f := by
+  induction w with
+  | nil => simp
+  | cons j w ih =>
+    funext x
+    rw [List.map_cons, frameDerivWord_cons, frameDerivWord_cons, ih, frameDeriv_apply,
+      frameDeriv_apply]
 
 variable [IsManifold I ∞ M]
 

@@ -10,6 +10,7 @@ import Mathlib.Algebra.Order.Star.Real
 public import TauCeti.Analysis.SpecialFunctions.Softmax.Attention
 import TauCeti.Algebra.BigOperators.Module
 import TauCeti.Analysis.Matrix.VecMulRows
+import TauCeti.Data.Matrix.Mul
 
 /-!
 # Self-attention and the covariance form of its derivative
@@ -55,6 +56,10 @@ Theorem 3.1).
   the weighted mean and of self-attention, in covariance form.
 * `TauCeti.not_lipschitzWith_selfAttention`: with at least two tokens, `A ≠ 0` and `B ≠ 0`,
   self-attention is not `K`-Lipschitz for the sup norm, whatever `K`.
+* `TauCeti.exists_lipschitzWith_selfAttention_iff`,
+  `TauCeti.exists_lipschitzWith_attention_vecMul_iff`: for any norms on the input and output,
+  self-attention is Lipschitz exactly when there is at most one token, the score form vanishes
+  or the value matrix vanishes. In all three cases it is linear.
 
 ## References
 
@@ -144,6 +149,19 @@ theorem sum_selfAttentionProbs : ∑ j, selfAttentionProbs A X i j = 1 := by
 /-- The weighted mean of the tokens is `Σ_j P_ij x_j`. -/
 theorem attentionMean_def : attentionMean A X i = ∑ j, selfAttentionProbs A X i j • X j := by
   rw [attentionMean.eq_def]
+
+/-- With a single token the attention mean is the token itself, regardless of the scores. -/
+@[simp]
+theorem attentionMean_of_subsingleton [Subsingleton n] : attentionMean A X i = X i := by
+  have h := sum_selfAttentionProbs A X i
+  rw [Fintype.sum_subsingleton _ i] at h
+  rw [attentionMean_def, Fintype.sum_subsingleton _ i, h, one_smul]
+
+/-- With zero score form every attention mean is the arithmetic mean of the tokens. -/
+@[simp]
+theorem attentionMean_zero :
+    attentionMean 0 X i = (Fintype.card n : ℝ)⁻¹ • ∑ j, X j := by
+  rw [attentionMean_def, selfAttentionProbs_zero, Finset.smul_sum]
 
 /-- The entries of the weighted mean: `μ_ic = Σ_j P_ij x_jc`. -/
 theorem attentionMean_apply (c : d) :
@@ -376,5 +394,71 @@ theorem not_lipschitzWith_selfAttention [Fintype e] (hn : 2 ≤ Fintype.card n)
       inv_mul_cancel₀ hs, one_smul]
   rw [← h]
   exact not_lipschitzWith_attention_vecMul hn hQK hB K
+
+/-! ### The Lipschitz cases for arbitrary norms -/
+
+section Lipschitz
+
+variable [Finite e] {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+  [NormedAddCommGroup F] [NormedSpace ℝ F]
+
+/-- **Lipschitz criterion for dot-product self-attention.** The linear coordinates `u` and `v`
+allow any norms on the input and output token arrays. A global Lipschitz constant exists exactly
+when there is at most one token, the score form is zero, or the value matrix is zero. -/
+theorem exists_lipschitzWith_selfAttention_iff (A : Matrix d d ℝ) (B : Matrix d e ℝ)
+    (u : E ≃ₗ[ℝ] (n → d → ℝ)) (v : (n → e → ℝ) ≃ₗ[ℝ] F) :
+    (∃ K, LipschitzWith K (fun x ↦ v (selfAttention A B (u x)))) ↔
+      Subsingleton n ∨ A = 0 ∨ B = 0 := by
+  cases nonempty_fintype e
+  have := u.symm.finiteDimensional
+  have := v.finiteDimensional
+  constructor
+  · rintro ⟨K, hK⟩
+    by_contra! h
+    obtain ⟨hn, hA, hB⟩ := h
+    -- Pull a putative bound back to the sup norms on both arrays.
+    have hL := v.symm.toContinuousLinearEquiv.lipschitzWith.comp
+      (hK.comp u.symm.toContinuousLinearEquiv.lipschitzWith)
+    simp only [LinearEquiv.coe_toContinuousLinearEquiv', Function.comp_def,
+      LinearEquiv.apply_symm_apply, LinearEquiv.symm_apply_apply] at hL
+    exact not_lipschitzWith_selfAttention (Fintype.one_lt_card_iff_nontrivial.mpr hn) hA hB _ hL
+  · intro h
+    -- In each exceptional case the result is unchanged by setting the score form to zero.
+    have heq : selfAttention (n := n) A B = selfAttention 0 B := by
+      rcases h with hn | rfl | rfl
+      · funext X i
+        simp [selfAttention_def]
+      · rfl
+      · funext X
+        simp
+    let avg : (n → d → ℝ) →L[ℝ] n → d → ℝ := ContinuousLinearMap.pi fun _ ↦
+      (Fintype.card n : ℝ)⁻¹ • ∑ j : n, ContinuousLinearMap.proj j
+    have hlin : selfAttention (n := n) 0 B = vecMulRowsCLM B ∘ avg := by
+      funext X i
+      simp [avg, selfAttention_def]
+    rw [heq, hlin]
+    have hL := v.toContinuousLinearEquiv.lipschitzWith.comp
+      (((vecMulRowsCLM B).lipschitzWith.comp avg.lipschitzWith).comp
+        u.toContinuousLinearEquiv.lipschitzWith)
+    exact ⟨_, by simpa only [LinearEquiv.coe_toContinuousLinearEquiv', Function.comp_def] using hL⟩
+
+/-- **Lipschitz criterion for scaled dot-product self-attention.** With at least two tokens and
+nonzero value matrix, it is the product `WQ * WKᵀ` that must vanish, not necessarily either
+factor. This holds for arbitrary norms, including when the key dimension is zero. -/
+theorem exists_lipschitzWith_attention_vecMul_iff {k : Type*} [Fintype k]
+    (WQ WK : Matrix d k ℝ) (WV : Matrix d e ℝ)
+    (u : E ≃ₗ[ℝ] (n → d → ℝ)) (v : (n → e → ℝ) ≃ₗ[ℝ] F) :
+    (∃ K, LipschitzWith K (fun x ↦ v (attention (fun i ↦ u x i ᵥ* WQ)
+      (fun i ↦ u x i ᵥ* WK) (fun i ↦ u x i ᵥ* WV)))) ↔
+      Subsingleton n ∨ WQ * WKᵀ = 0 ∨ WV = 0 := by
+  simp_rw [attention_vecMul_eq_selfAttention]
+  rw [exists_lipschitzWith_selfAttention_iff]
+  by_cases h : WQ * WKᵀ = 0
+  · simp [h]
+  have : Nonempty k := nonempty_of_mul_ne_zero h
+  have hs : √(Fintype.card k : ℝ) ≠ 0 := Real.sqrt_ne_zero'.2 (by exact_mod_cast Fintype.card_pos)
+  rw [smul_eq_zero_iff_right (inv_ne_zero hs)]
+
+end Lipschitz
 
 end TauCeti

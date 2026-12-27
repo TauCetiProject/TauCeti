@@ -30,6 +30,8 @@ analytic tail `logDeriv g` contributes no residue, so only the simple-pole princ
 
 * `TauCeti.Contour.residue_logDeriv_eq_meromorphicOrderAt` — `residue (logDeriv f) z₀ = n` when
   `meromorphicOrderAt f z₀ = n`: the residue of `f'/f` is the order of `f` at `z₀`.
+* `TauCeti.Contour.residue_logDeriv_mul_eq_meromorphicOrderAt_mul` — weighting `f'/f` by a
+  function `G` analytic at `z₀` gives the residue `n · G z₀`.
 * `TauCeti.Contour.sum_mul_residue_logDeriv` — summed over a finite `S` with weights vanishing at
   the points of `S` outside `U`, the residues of `f'/f` give the order count: the step from a
   residue theorem for `logDeriv f` to an argument principle.
@@ -80,6 +82,15 @@ theorem residue_logDeriv_eq_meromorphicOrderAt {f : ℂ → ℂ} {z₀ : ℂ} {n
     residue_add hA.eventually_differentiableAt hB.eventually_differentiableAt,
     residue_const_mul_sub_inv,
     residue_eq_zero_of_analyticAt hlogg_an, add_zero]
+
+/-- **Weighting the logarithmic derivative by an analytic function.** If `f` is meromorphic at `z₀`
+of order `n` and `G` is analytic at `z₀`, then the residue of `(f'/f) G` at `z₀` is `n · G z₀`. -/
+theorem residue_logDeriv_mul_eq_meromorphicOrderAt_mul {f G : ℂ → ℂ} {z₀ : ℂ} {n : ℤ}
+    (hf : MeromorphicAt f z₀) (hn : meromorphicOrderAt f z₀ = (n : WithTop ℤ))
+    (hG : AnalyticAt ℂ G z₀) :
+    residue (fun z ↦ logDeriv f z * G z) z₀ = n * G z₀ := by
+  rw [residue_mul_of_neg_one_le hf.logDeriv (neg_one_le_meromorphicOrderAt_logDeriv hf) hG,
+    residue_logDeriv_eq_meromorphicOrderAt hf hn]
 
 /-- **The residues of the logarithmic derivative count the orders.** Let `f` be meromorphic of
 order `ord s` at each point `s` of a finite `S` lying in `U`, and let the weights `w` vanish at the

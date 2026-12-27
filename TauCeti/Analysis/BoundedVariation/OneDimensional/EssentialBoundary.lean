@@ -109,48 +109,20 @@ private theorem perimeter_ball_congr {ε : ℝ} {t : Set ℝ}
 /-- **At most the centre on the essential boundary, perimeter at most one.** If no point of
 `B(x, ε)` other than `x` lies in the essential boundary of a null-measurable set `s ⊆ ℝ`, then
 `P(s; B(x, ε)) ≤ 1`: on the ball, `s` is almost everywhere `∅`, everything, or a half-line ending
-at `x`. -/
+at `x` (`TauCeti.Real.exists_ae_mem_iff_of_forall_mem_ball`). -/
 theorem perimeter_ball_le_one (hs : NullMeasurableSet s) {ε : ℝ}
     (h : ∀ y ∈ ball x ε, y ∈ essentialBoundary volume s → y = x) :
     perimeter volume ⟨ball x ε, isOpen_ball⟩ s ≤ 1 := by
-  have hball : ∀ {y}, y ∈ ball x ε ↔ x - ε < y ∧ y < x + ε := by
-    intro y; rw [Real.ball_eq_Ioo, mem_Ioo]
-  have hL := measure_inter_Ioo_eq_zero_or_measure_Ioo_sdiff_eq_zero hs
-    (a := x - ε) (b := x) fun y hy hyb =>
-      hy.2.ne (h y (hball.2 ⟨hy.1, by linarith [hy.1, hy.2]⟩) hyb)
-  have hR := measure_inter_Ioo_eq_zero_or_measure_Ioo_sdiff_eq_zero hs
-    (a := x) (b := x + ε) fun y hy hyb =>
-      hy.1.ne' (h y (hball.2 ⟨by linarith [hy.1, hy.2], hy.2⟩) hyb)
-  simp only [measure_eq_zero_iff_ae_notMem, mem_inter_iff, Set.mem_sdiff, mem_Ioo, not_and,
-    not_not] at hL hR
-  rcases hL with hL | hL <;> rcases hR with hR | hR
-  · rw [perimeter_ball_congr (t := ∅) ?_, perimeter_empty]
-    · exact zero_le
-    filter_upwards [hL, hR] with y hL hR hyB hyx
-    simp only [mem_empty_iff_false, iff_false]
-    intro hys
-    rcases hyx.lt_or_gt with hlt | hgt
-    · exact hL hys (hball.1 hyB).1 hlt
-    · exact hR hys hgt (hball.1 hyB).2
-  · rw [perimeter_ball_congr (t := Ioi x) ?_, perimeter_Ioi]
-    · exact indicator_apply_le' (fun _ => le_rfl) fun _ => zero_le
-    filter_upwards [hL, hR] with y hL hR hyB hyx
-    rcases hyx.lt_or_gt with hlt | hgt
-    · exact iff_of_false (fun hys => hL hys (hball.1 hyB).1 hlt) (by simpa using hlt.le)
-    · exact iff_of_true (hR ⟨hgt, (hball.1 hyB).2⟩) hgt
-  · rw [perimeter_ball_congr (t := Iio x) ?_, perimeter_Iio]
-    · exact indicator_apply_le' (fun _ => le_rfl) fun _ => zero_le
-    filter_upwards [hL, hR] with y hL hR hyB hyx
-    rcases hyx.lt_or_gt with hlt | hgt
-    · exact iff_of_true (hL ⟨(hball.1 hyB).1, hlt⟩) hlt
-    · exact iff_of_false (fun hys => hR hys hgt (hball.1 hyB).2) (by simpa using hgt.le)
-  · rw [perimeter_ball_congr (t := univ) ?_, perimeter_univ]
-    · exact zero_le
-    filter_upwards [hL, hR] with y hL hR hyB hyx
-    simp only [mem_univ, iff_true]
-    rcases hyx.lt_or_gt with hlt | hgt
-    · exact hL ⟨(hball.1 hyB).1, hlt⟩
-    · exact hR ⟨hgt, (hball.1 hyB).2⟩
+  obtain ⟨t, ht, hst⟩ := exists_ae_mem_iff_of_forall_mem_ball hs h
+  rw [perimeter_ball_congr hst]
+  simp only [mem_insert_iff, mem_singleton_iff] at ht
+  rcases ht with rfl | rfl | rfl | rfl
+  · simp
+  · rw [perimeter_Ioi]
+    exact indicator_apply_le' (fun _ => le_rfl) fun _ => zero_le
+  · rw [perimeter_Iio]
+    exact indicator_apply_le' (fun _ => le_rfl) fun _ => zero_le
+  · simp
 
 /-- **The perimeter in a ball with at most its centre on the essential boundary.** If no point of
 `B(x, ε)` other than `x` lies in `∂ᵉs`, then `P(s; B(x, ε))` is at most `1` if `x ∈ ∂ᵉs` and is

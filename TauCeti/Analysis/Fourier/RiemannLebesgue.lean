@@ -45,6 +45,8 @@ simple-pole factor `1 / (σ + i t - 1)` for `σ > 1`.
 
 * `TauCeti.continuous_cpow_mul_I`, `TauCeti.norm_cpow_mul_I`: the factor `x ^ (t * I)` is
   continuous in `t` and has modulus `1`.
+* `TauCeti.integrable_mul_cpow_mul_I`: the kernel `psi t * x ^ (t I)` is integrable when
+  `psi` is.
 * `TauCeti.integrable_inv_sub_one_mul_mul_cpow`: the simple-pole integrand
   `1 / (σ + t I - 1) * psi t * x ^ (t I)` is integrable when `psi` is.
 -/
@@ -97,6 +99,13 @@ theorem continuous_cpow_mul_I {x : ℝ} (hx : 0 < x) : Continuous fun t : ℝ �
 theorem norm_cpow_mul_I {x : ℝ} (hx : 0 < x) (t : ℝ) : ‖(x : ℂ) ^ (t * I)‖ = 1 := by
   rw [Complex.norm_cpow_eq_rpow_re_of_pos hx]
   simp
+
+/-- The kernel `t ↦ psi t * x ^ (t * I)` is integrable once `psi` is, since `x ^ (t * I)` has
+modulus `1`. -/
+theorem integrable_mul_cpow_mul_I {psi : ℝ → ℂ} {x : ℝ} (hpsi : Integrable psi) (hx : 0 < x) :
+    Integrable fun t : ℝ ↦ psi t * x ^ (t * I) :=
+  hpsi.mul_bdd (continuous_cpow_mul_I hx).aestronglyMeasurable
+    (.of_forall fun t ↦ (norm_cpow_mul_I hx t).le)
 
 /-- The simple-pole integrand `1 / (s - 1) * psi * x ^ (i t)` on the line `Re s = sigma > 1` is
 integrable once `psi` is: the pole factor is bounded by `(sigma - 1)⁻¹`. -/

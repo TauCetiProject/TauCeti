@@ -193,28 +193,6 @@ theorem preimageInclusion_comp_ofHom_restrictPreimageMap {E'' : Type u} [Topolog
       TopCat.ofHom (TauCeti.restrictPreimageMap {y} hf) ≫ q.preimageInclusion hy :=
   TopCat.ext fun _ ↦ Subtype.ext <| by simp
 
-/-- The fibre `p⁻¹(y)` is the fibre over `y` of the restriction `p⁻¹(Y) → Y`. -/
-def preimageSingletonHomeomorphFiber (p : C(E', B')) (hy : y ∈ Y) :
-    (p ⁻¹' {y}) ≃ₜ (p.restrictPreimage Y ⁻¹' {⟨y, hy⟩}) where
-  toFun e := ⟨⟨e.val, Set.mem_preimage.2 ((Set.mem_singleton_iff.1 e.property).symm ▸ hy)⟩,
-    Subtype.ext e.property⟩
-  invFun e := ⟨e.val.val, congrArg Subtype.val e.property⟩
-  left_inv _ := rfl
-  right_inv _ := rfl
-  continuous_toFun := by fun_prop
-  continuous_invFun := by fun_prop
-
-@[simp]
-theorem coe_coe_preimageSingletonHomeomorphFiber_apply (p : C(E', B')) (hy : y ∈ Y)
-    (e : p ⁻¹' {y}) : ((p.preimageSingletonHomeomorphFiber hy e).val : E') = e :=
-  (rfl)
-
-@[simp]
-theorem coe_preimageSingletonHomeomorphFiber_symm_apply (p : C(E', B')) (hy : y ∈ Y)
-    (e : p.restrictPreimage Y ⁻¹' {⟨y, hy⟩}) :
-    ((p.preimageSingletonHomeomorphFiber hy).symm e : E') = e.val.val :=
-  (rfl)
-
 /-- The inclusion `p⁻¹(y) → p⁻¹(Y)` is the fibre inclusion of the restriction `p⁻¹(Y) → Y`, up to
 `ContinuousMap.preimageSingletonHomeomorphFiber`. -/
 theorem preimageInclusion_eq (p : C(E', B')) (hy : y ∈ Y) :

@@ -9,6 +9,7 @@ public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import Mathlib.Data.Matrix.Basic
 public import Mathlib.Algebra.Algebra.Subalgebra.Matrix
 public import Mathlib.LinearAlgebra.Matrix.Block
+public import Mathlib.LinearAlgebra.Matrix.Kronecker
 public import Mathlib.LinearAlgebra.Matrix.Trace
 public import Mathlib.RingTheory.Nilpotent.Defs
 public import TauCeti.LinearAlgebra.Matrix.LDU
@@ -48,6 +49,10 @@ because they shift weights differently. No commutator formula is used.
 * `Matrix.RaisesDegree.inv_sub_one`,
   `Matrix.RaisesDegree.commutator_sub_one`, and `Matrix.RaisesDegree.mul_sub_add_sub_one`:
   inverse, commutator, and first-order product laws for matrices congruent to `1`.
+* `Matrix.RaisesDegree.transpose`, `Matrix.RaisesDegree.conjTranspose`: the transposes raise the
+  opposite degree `-deg`.
+* `Matrix.RaisesDegree.kronecker`, `Matrix.RaisesDegree.kronecker_sub_one`: the Kronecker product
+  `X ⊗ Y` for the degree `(i, j) ↦ deg i + deg' j`.
 * `Matrix.blockUnitriangular_iff_raisesDegree_sub_one`: equivalence between block
   unitriangularity and `RaisesDegree (fun i ↦ -μ i) 1 (M - 1)`.
 * `Matrix.RaisesDegree.eq_zero_of_lt`: a matrix raising the degree by more than
@@ -155,6 +160,15 @@ theorem RaisesDegree.sub [SubNegZeroMonoid A] {X Y : Matrix η η A} (hX : Raise
   · exact hY r s fun hY0 ↦ h (by simp [hXrs, hY0])
   · exact hX r s hXrs
 
+/-- If `X` raises the degree `deg` by at least `d`, then its transpose `Xᵀ` raises the opposite
+degree `-deg` by at least `d`. -/
+theorem RaisesDegree.transpose [Zero A] {X : Matrix η η A} (hX : RaisesDegree deg d X) :
+    RaisesDegree (-deg) d Xᵀ := by
+  intro r s h
+  have := hX s r h
+  simp only [Pi.neg_apply]
+  omega
+
 /-- If `X` raises the degree `deg` by at least `d`, then its conjugate transpose `Xᴴ` raises the
 opposite degree `-deg` by at least `d`. -/
 theorem RaisesDegree.conjTranspose [AddMonoid A] [StarAddMonoid A] {X : Matrix η η A}
@@ -169,6 +183,13 @@ raises the degree by at least `0` itself. -/
 theorem RaisesDegree.of_sub_one [AddGroupWithOne A] [DecidableEq η] {Y : Matrix η η A}
     (hY : RaisesDegree deg 0 (Y - 1)) : RaisesDegree deg 0 Y := by
   simpa using hY.add (raisesDegree_one deg le_rfl)
+
+/-- If `X` differs from the identity by a matrix that raises the degree by at least `d`, the entries
+of `X` where the degree does not rise enough are those of the identity. -/
+theorem RaisesDegree.apply_eq_one_apply_of_sub_one [AddGroupWithOne A] [DecidableEq η]
+    {X : Matrix η η A} (hX : RaisesDegree deg d (X - 1)) {r s : η} (hrs : deg r < deg s + d) :
+    X r s = (1 : Matrix η η A) r s :=
+  sub_eq_zero.1 (hX.apply_eq_zero hrs)
 
 /-- Matrices raising the degree by at least `d` are closed under left scalar multiplication. -/
 theorem RaisesDegree.smul [MulZeroClass A] {X : Matrix η η A} (hX : RaisesDegree deg d X) (c : A) :
@@ -342,6 +363,41 @@ theorem RaisesDegree.inv_sub_one [CommRing A] [Fintype η] [DecidableEq η]
   rw [inv_one, Matrix.mul_one, ← neg_sub X 1, Matrix.mul_neg] at heq
   rw [heq]
   simpa only [zero_add] using (((hX.mono hd'.le).of_sub_one.inv).mul hX).neg
+
+/-- If `X - 1` raises the degree `deg` by at least `d`, then `Xᵀ - 1` raises the opposite degree
+`-deg` by at least `d`. -/
+theorem RaisesDegree.transpose_sub_one [AddGroupWithOne A] [DecidableEq η] {X : Matrix η η A}
+    (hX : RaisesDegree deg d (X - 1)) : RaisesDegree (-deg) d (Xᵀ - 1) := by
+  simpa only [transpose_sub, transpose_one] using hX.transpose
+
+open scoped Kronecker in
+/-- If `X` raises `deg` by at least `d` and `Y` raises `deg'` by at least `d'`, then the Kronecker
+product `X ⊗ Y` raises the degree `(i, j) ↦ deg i + deg' j` by at least `d + d'`. -/
+theorem RaisesDegree.kronecker {κ : Type*} [MulZeroClass A] {deg' : κ → ℤ} {X : Matrix η η A}
+    {Y : Matrix κ κ A} (hX : RaisesDegree deg d X) (hY : RaisesDegree deg' d' Y) :
+    RaisesDegree (fun r : η × κ ↦ deg r.1 + deg' r.2) (d + d') (X ⊗ₖ Y) := by
+  refine raisesDegree_iff.2 fun r s h ↦ ?_
+  rw [kroneckerMap_apply] at h
+  have h₁ := raisesDegree_iff.1 hX r.1 s.1 (left_ne_zero_of_mul h)
+  have h₂ := raisesDegree_iff.1 hY r.2 s.2 (right_ne_zero_of_mul h)
+  linarith
+
+open scoped Kronecker in
+/-- If `X - 1` and `Y - 1` raise the degrees `deg` and `deg'` by at least `d ≥ 0`, then `X ⊗ Y - 1`
+raises the degree `(i, j) ↦ deg i + deg' j` by at least `d`. -/
+theorem RaisesDegree.kronecker_sub_one {κ : Type*} [NonAssocRing A] [DecidableEq η]
+    [DecidableEq κ] {deg' : κ → ℤ} {X : Matrix η η A} {Y : Matrix κ κ A}
+    (hX : RaisesDegree deg d (X - 1)) (hY : RaisesDegree deg' d (Y - 1)) (hd : 0 ≤ d) :
+    RaisesDegree (fun r : η × κ ↦ deg r.1 + deg' r.2) d (X ⊗ₖ Y - 1) := by
+  have hX' : X ⊗ₖ Y = (X - 1) ⊗ₖ Y + 1 ⊗ₖ Y := by rw [← add_kronecker, sub_add_cancel]
+  have hY' : (1 : Matrix η η A) ⊗ₖ Y = 1 ⊗ₖ (Y - 1) + 1 := by
+    rw [← one_kronecker_one, ← kronecker_add, sub_add_cancel]
+  rw [hX', hY', ← add_assoc, add_sub_cancel_right]
+  have h₁ := hX.kronecker (hY.mono hd).of_sub_one
+  have h₂ := (raisesDegree_one deg le_rfl).kronecker hY
+  rw [add_zero] at h₁
+  rw [zero_add] at h₂
+  exact h₁.add h₂
 
 /-- If `X - 1` raises the degree by `d > 0` and `Y - 1` by `d' > 0`, then their group commutator
 `X * Y * X⁻¹ * Y⁻¹` differs from `1` by a matrix raising the degree by `d + d'`. -/

@@ -10,7 +10,7 @@ public import TauCeti.LinearAlgebra.BilinearForm.ExteriorSquare
 public import TauCeti.LinearAlgebra.CliffordAlgebra.CliffordExteriorSquare
 public import Mathlib.LinearAlgebra.QuadraticForm.Radical
 public import TauCeti.LinearAlgebra.QuadraticForm.SkewAdjoint
-import TauCeti.LinearAlgebra.CliffordAlgebra.Vectors
+import TauCeti.LinearAlgebra.CliffordAlgebra.Vectors.Basic
 import TauCeti.LinearAlgebra.QuadraticForm.Basic
 
 /-!

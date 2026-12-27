@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Order.Group.Cone
+public import Mathlib.Geometry.Convex.Cone.Pointed
 public import TauCeti.LinearAlgebra.Finsupp.LinearCombination
 public import TauCeti.LinearAlgebra.LinearIndependent.NatSpan
 public import TauCeti.LinearAlgebra.Matrix.Cartan.Realization.Lattice
+import TauCeti.Geometry.Convex.Cone.Face.Simplicial
 
 /-!
 # The root lattice, the positive root cone and dominance
@@ -49,6 +51,11 @@ generated for a finite index set, and consists of the elements of `Q₊` that li
 * `TauCeti.CartanRealization.linearIndependent_nat_root`: the simple roots are independent over
   `ℕ`, so `Q₊` is the natural span of an independent family.
 * `TauCeti.CartanRealization.isPointed_posRootCone`: `Q₊ ∩ (-Q₊) = 0`.
+* `TauCeti.CartanRealization.posRootCone_le_root_hull`: over an ordered field `Q₊` lies in the cone
+  spanned by the simple roots.
+* `TauCeti.CartanRealization.eq_zero_of_mem_root_hull_of_neg_mem`: that cone is salient.
+* `TauCeti.CartanRealization.finite_setOf_mem_posRootCone_sub_mem`: only finitely many elements
+  of `Q₊` lie below a given weight.
 * `TauCeti.CartanRealization.isAddFG_posRootCone`: for a finite index set `Q₊` is finitely
   generated.
 * `TauCeti.CartanRealization.height_eq_sum`: `ht(∑ᵢ nᵢ αᵢ) = ∑ᵢ nᵢ`.
@@ -144,6 +151,31 @@ instance isAddFG_posRootCone [Finite I] : IsAddFG R.posRootCone.toAddSubmonoid :
   rw [posRootCone_def, Submodule.span_nat_eq_addSubmonoidClosure]
   infer_instance
 
+section Hull
+
+variable [PartialOrder K] [IsOrderedRing K]
+
+local notation "Δ" => PointedCone.hull K (Set.range R.root)
+
+/-- The positive root monoid `Q₊` lies in the cone spanned by the simple roots. -/
+theorem posRootCone_le_root_hull :
+    R.posRootCone ≤ (Δ : Submodule (Nonneg K) (Dual K H)).restrictScalars ℕ :=
+  R.posRootCone_def ▸ Submodule.span_le.mpr (PointedCone.subset_hull (R := K))
+
+/-- The cone spanned by the simple roots is salient. -/
+theorem eq_zero_of_mem_root_hull_of_neg_mem {β : Dual K H}
+    (hβ : β ∈ Δ) (hneg : -β ∈ Δ) : β = 0 := by
+  by_contra hn
+  exact PointedCone.salient_hull_range R.root_linearIndependent β hβ hn hneg
+
+/-- If `c • β` and `-(c • β)` both lie in the cone spanned by the simple roots and `β ≠ 0`,
+then `c = 0`. -/
+theorem eq_zero_of_smul_mem_root_hull_of_neg_mem {β : Dual K H} (hβ : β ≠ 0) {c : K}
+    (hpos : c • β ∈ Δ) (hneg : -(c • β) ∈ Δ) : c = 0 :=
+  (smul_eq_zero.mp (R.eq_zero_of_mem_root_hull_of_neg_mem hpos hneg)).resolve_right hβ
+
+end Hull
+
 section Restrict
 
 variable (M : Submodule K H) (hc : R.corootSpan ≤ M) (hs : M ⊔ R.cartanCenter = ⊤)
@@ -204,6 +236,14 @@ theorem linearIndependent_nat_root : LinearIndependent ℕ R.root :=
 /-- **The positive root cone is pointed**: `Q₊ ∩ (-Q₊) = 0`, even for a singular matrix. -/
 theorem isPointed_posRootCone : R.posRootCone.toAddSubmonoid.IsPointed :=
   fun _ h h' ↦ R.linearIndependent_nat_root.eq_zero_of_mem_natSpan_of_neg_mem h h'
+
+/-- An element of `Q₊` has only finitely many elements of `Q₊` below it; a weight outside `Q₊`
+has none. -/
+theorem finite_setOf_mem_posRootCone_sub_mem (ν : Dual K H) :
+    {α | α ∈ R.posRootCone ∧ ν - α ∈ R.posRootCone}.Finite :=
+  ((R.linearIndependent_nat_root.finite_pairs_sub_mem_natSpan ν 0 0).image Prod.fst).subset
+    fun α ⟨hα, hνα⟩ ↦ ⟨(α, -α), ⟨R.posRootCone_def ▸ hνα, by simpa [posRootCone_def] using hα,
+      add_neg_cancel α⟩, rfl⟩
 
 /-- The **height** `ht(∑ᵢ nᵢ αᵢ) = ∑ᵢ nᵢ` of an element of the positive root cone, the sum of its
 unique natural coordinates in the simple roots. -/

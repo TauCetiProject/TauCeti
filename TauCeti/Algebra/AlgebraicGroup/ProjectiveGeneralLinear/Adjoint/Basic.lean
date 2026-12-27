@@ -5,7 +5,7 @@ Authors: Codex
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.ProjectiveGeneralLinear.Center
+public import TauCeti.Algebra.AlgebraicGroup.ProjectiveGeneralLinear.Center.Basic
 public import TauCeti.Algebra.AlgebraicGroup.ProjectiveGeneralLinear.Semisimple
 public import TauCeti.Algebra.AlgebraicGroup.Adjoint.Basic
 

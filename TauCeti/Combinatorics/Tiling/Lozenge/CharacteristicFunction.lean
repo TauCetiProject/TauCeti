@@ -11,7 +11,10 @@ public import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 public import Mathlib.LinearAlgebra.LinearIndependent.Basic
+import Mathlib.MeasureTheory.Integral.CircleIntegral
+import Mathlib.MeasureTheory.Measure.Haar.Unique
 public import TauCeti.Analysis.SpecialFunctions.Complex.Exp.NegOfRealMulI
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.Arccos
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.TwoMulIntMulPi
 
 /-!
@@ -24,8 +27,9 @@ strict triangle inequalities hold (`TauCeti.IsLiquidWeights`); liquid weights ar
 `G_w(d) = (4π²)⁻¹ ∫∫_{[0,2π]²} e^{i(d₁θ + d₂φ)} / P_w(θ, φ) dθ dφ` (`TauCeti.lozengeKernel`),
 the formula by which the references define the infinite inverse Kasteleyn kernel. It is a Bochner
 integral, so it is defined for all `w` and equals `0` when `1 / P_w` is not integrable on the
-torus. This file does not prove the identities making `G_w` an inverse of the Kasteleyn matrix,
-nor the integrability of `1 / P_w` for liquid weights, where `P_w` has zeros.
+torus. Its values are real (`TauCeti.lozengeKernel_im`). This file does not prove the identities
+making `G_w` an inverse of the Kasteleyn matrix, nor the integrability of `1 / P_w` for liquid
+weights, where `P_w` has zeros.
 
 The main result locates the zeros of `P_w` for liquid `w`
 (`TauCeti.lozengeCharFun_eq_zero_iff`): modulo `2π` in each variable they are exactly
@@ -42,6 +46,11 @@ invertible there: its determinant is `w₁ w₂ sin(θ + φ)`, and at a zero
 Equivalently, the real derivative of `(θ, φ) ↦ P_w(θ, φ)` (`TauCeti.hasFDerivAt_lozengeCharFun`),
 which sends `(a, b)` to `a (i w₂ e^{iθ}) + b (−i w₁ e^{−iφ})`, is injective at every zero
 (`TauCeti.IsLiquidWeights.exists_hasFDerivAt_injective`).
+
+For estimates near the zeros, `P_w` is bounded by `|w₁| + |w₂| + |w₃|`
+(`TauCeti.norm_lozengeCharFun_le`) and Lipschitz (`TauCeti.norm_lozengeCharFun_sub_le`), and
+`|P_w(θ, φ)|` is at least a multiple of `|cos θ − cos θ₀|`, whatever `φ`
+(`TauCeti.mul_abs_cos_sub_cos_le_mul_norm_lozengeCharFun`).
 
 ## References
 
@@ -152,6 +161,134 @@ theorem lozengeCharFun_im (w₁ w₂ w₃ θ φ : ℝ) :
     exp_ofReal_mul_I_im, exp_neg_ofReal_mul_I_im]
   ring
 
+open scoped ComplexConjugate in
+/-- Reflecting both angles in `π` conjugates `P_w`, since the weights are real. -/
+theorem lozengeCharFun_two_pi_sub (w₁ w₂ w₃ θ φ : ℝ) :
+    lozengeCharFun w₁ w₂ w₃ (2 * Real.pi - θ) (2 * Real.pi - φ) =
+      conj (lozengeCharFun w₁ w₂ w₃ θ φ) := by
+  apply Complex.ext
+  · simp [Real.cos_two_pi_sub]
+  · simp [Real.sin_two_pi_sub]
+    ring
+
+open scoped ComplexConjugate in
+/-- **The kernel `G_w` is real**: `G_w(d)` is its own complex conjugate, for all real weights,
+because the reflection `(θ, φ) ↦ (2π − θ, 2π − φ)` of the torus conjugates the integrand. -/
+@[simp]
+theorem conj_lozengeKernel (w₁ w₂ w₃ : ℝ) (d : ℤ × ℤ) :
+    conj (lozengeKernel w₁ w₂ w₃ d) = lozengeKernel w₁ w₂ w₃ d := by
+  let F : ℝ × ℝ → ℂ := fun p =>
+    exp ((d.1 * p.1 + d.2 * p.2 : ℝ) * I) / lozengeCharFun w₁ w₂ w₃ p.1 p.2
+  let r : ℝ × ℝ → ℝ × ℝ := Prod.map (2 * Real.pi - ·) (2 * Real.pi - ·)
+  have hF (p : ℝ × ℝ) : F (r p) = conj (F p) := by
+    simp only [F, r, Prod.map_fst, Prod.map_snd, lozengeCharFun_two_pi_sub, map_div₀]
+    congr 1
+    have h : (d.1 * (2 * Real.pi - p.1) + d.2 * (2 * Real.pi - p.2) : ℝ) =
+        ((d.1 + d.2 : ℤ) : ℝ) * (2 * Real.pi) - (d.1 * p.1 + d.2 * p.2) := by
+      push_cast
+      ring
+    rw [h]
+    apply Complex.ext
+    · rw [exp_ofReal_mul_I_re, Real.cos_int_mul_two_pi_sub, conj_re, exp_ofReal_mul_I_re]
+    · rw [exp_ofReal_mul_I_im, Real.sin_int_mul_two_pi_sub, conj_im, exp_ofReal_mul_I_im]
+  have hr : MeasurePreserving r :=
+    (Measure.measurePreserving_sub_left volume _).prod (Measure.measurePreserving_sub_left volume _)
+  have hr' : MeasurableEmbedding r :=
+    ((MeasurableEquiv.subLeft (2 * Real.pi)).prodCongr
+      (MeasurableEquiv.subLeft (2 * Real.pi))).measurableEmbedding
+  -- The reflection exchanges the half-open squares `(0, 2π]²` and `[0, 2π)²`.
+  have hpre : r ⁻¹' (Ioc 0 (2 * Real.pi) ×ˢ Ioc 0 (2 * Real.pi)) =
+      Ico 0 (2 * Real.pi) ×ˢ Ico 0 (2 * Real.pi) := by
+    ext p
+    simp only [r, mem_preimage, mem_prod, Prod.map_fst, Prod.map_snd, mem_Ioc, mem_Ico, sub_pos,
+      sub_le_self_iff]
+    tauto
+  have hset : (Ico 0 (2 * Real.pi) ×ˢ Ico 0 (2 * Real.pi) : Set (ℝ × ℝ)) =ᵐ[volume]
+      Ioc 0 (2 * Real.pi) ×ˢ Ioc 0 (2 * Real.pi) :=
+    Measure.set_prod_ae_eq Ico_ae_eq_Ioc Ico_ae_eq_Ioc
+  have hint := hr.setIntegral_preimage_emb hr' F (Ioc 0 (2 * Real.pi) ×ˢ Ioc 0 (2 * Real.pi))
+  rw [hpre, setIntegral_congr_set hset] at hint
+  simp only [hF, integral_conj] at hint
+  simp only [lozengeKernel_def, real_smul, map_mul, conj_ofReal]
+  exact congrArg _ hint
+
+/-- The values of the kernel `G_w` are real numbers. -/
+@[simp]
+theorem lozengeKernel_im (w₁ w₂ w₃ : ℝ) (d : ℤ × ℤ) : (lozengeKernel w₁ w₂ w₃ d).im = 0 :=
+  conj_eq_iff_im.1 (conj_lozengeKernel w₁ w₂ w₃ d)
+
+/-- The kernel `G_w` is the coercion of its real part. -/
+@[simp]
+theorem ofReal_re_lozengeKernel (w₁ w₂ w₃ : ℝ) (d : ℤ × ℤ) :
+    ((lozengeKernel w₁ w₂ w₃ d).re : ℂ) = lozengeKernel w₁ w₂ w₃ d :=
+  conj_eq_iff_re.1 (conj_lozengeKernel w₁ w₂ w₃ d)
+
+/-- `|P_w| ≤ |w₁| + |w₂| + |w₃|`. -/
+theorem norm_lozengeCharFun_le (w₁ w₂ w₃ θ φ : ℝ) :
+    ‖lozengeCharFun w₁ w₂ w₃ θ φ‖ ≤ |w₁| + |w₂| + |w₃| := by
+  rw [lozengeCharFun_def]
+  refine norm_add₃_le.trans_eq ?_
+  simp only [norm_mul, norm_real, Real.norm_eq_abs, norm_exp_ofReal_mul_I,
+    norm_exp_neg_ofReal_mul_I]
+  ring
+
+/-- `P_w` is Lipschitz in each angle:
+`|P_w(θ, φ) − P_w(θ', φ')| ≤ |w₂| |θ − θ'| + |w₁| |φ − φ'|`. -/
+theorem norm_lozengeCharFun_sub_le (w₁ w₂ w₃ θ φ θ' φ' : ℝ) :
+    ‖lozengeCharFun w₁ w₂ w₃ θ φ - lozengeCharFun w₁ w₂ w₃ θ' φ'‖ ≤
+      |w₂| * |θ - θ'| + |w₁| * |φ - φ'| := by
+  have h : lozengeCharFun w₁ w₂ w₃ θ φ - lozengeCharFun w₁ w₂ w₃ θ' φ' =
+      (circleMap 0 w₂ θ - circleMap 0 w₂ θ') + (circleMap 0 w₁ (-φ) - circleMap 0 w₁ (-φ')) := by
+    simp only [lozengeCharFun_def, circleMap, ofReal_neg, neg_mul]
+    ring
+  have h₂ := (lipschitzWith_circleMap 0 w₂).dist_le_mul θ θ'
+  have h₁ := (lipschitzWith_circleMap 0 w₁).dist_le_mul (-φ) (-φ')
+  rw [dist_neg_neg] at h₁
+  simp only [dist_eq_norm, Real.coe_nnabs, Real.norm_eq_abs] at h₁ h₂
+  rw [h]
+  exact (norm_add_le _ _).trans (add_le_add h₂ h₁)
+
+/-- `|P_w(θ, φ)|` controls the distance from `w₁²` of `|w₃ + w₂ e^{iθ}|²`, whatever `φ`: by the
+reverse triangle inequality `|P_w(θ, φ)| ≥ ||w₃ + w₂ e^{iθ}| − |w₁||`. -/
+theorem abs_add_sub_sq_le_mul_norm_lozengeCharFun (w₁ w₂ w₃ θ φ : ℝ) :
+    |w₂ ^ 2 + w₃ ^ 2 + 2 * w₂ * w₃ * Real.cos θ - w₁ ^ 2| ≤
+      (|w₁| + |w₂| + |w₃|) * ‖lozengeCharFun w₁ w₂ w₃ θ φ‖ := by
+  set A : ℂ := w₃ + w₂ * exp (θ * I)
+  set B : ℂ := w₁ * exp (-(φ * I))
+  have hA : ‖A‖ ^ 2 = w₂ ^ 2 + w₃ ^ 2 + 2 * w₂ * w₃ * Real.cos θ := by
+    rw [Complex.sq_norm, normSq_apply]
+    simp only [A, add_re, add_im, mul_re, mul_im, ofReal_re, ofReal_im, exp_ofReal_mul_I_re,
+      exp_ofReal_mul_I_im]
+    linear_combination w₂ ^ 2 * Real.sin_sq_add_cos_sq θ
+  have hB : ‖B‖ = |w₁| := by simp [B]
+  have hA' : ‖A‖ ≤ |w₂| + |w₃| := (norm_add_le _ _).trans_eq (by simp [add_comm])
+  have hP : |‖A‖ - ‖B‖| ≤ ‖lozengeCharFun w₁ w₂ w₃ θ φ‖ := by
+    rw [lozengeCharFun_def]
+    simpa [B] using abs_norm_sub_norm_le A (-B)
+  rw [← hA, ← sq_abs w₁, ← hB, sq_sub_sq, abs_mul, abs_of_nonneg (by positivity)]
+  exact mul_le_mul (by linarith) hP (abs_nonneg _) (by positivity)
+
+/-- **A lower bound for `P_w` in terms of `θ` alone.** For all weights and every `φ`,
+`2 |w₂ w₃| |cos θ − cos θ₀| ≤ (|w₁| + |w₂| + |w₃|) |P_w(θ, φ)|`. -/
+theorem mul_abs_cos_sub_cos_le_mul_norm_lozengeCharFun (w₁ w₂ w₃ θ φ : ℝ) :
+    2 * |w₂ * w₃| * |Real.cos θ - Real.cos (lozengeZeroAngleFst w₁ w₂ w₃)| ≤
+      (|w₁| + |w₂| + |w₃|) * ‖lozengeCharFun w₁ w₂ w₃ θ φ‖ := by
+  rcases eq_or_ne (w₂ * w₃) 0 with h0 | h0
+  · rw [h0, abs_zero, mul_zero, zero_mul]
+    positivity
+  set X := (w₁ ^ 2 - w₂ ^ 2 - w₃ ^ 2) / (2 * w₂ * w₃) with hX
+  -- `cos θ₀` is `X` clamped to `[−1, 1]`, so it is at least as close to `cos θ` as `X` is.
+  have hclamp : |Real.cos θ - Real.cos (lozengeZeroAngleFst w₁ w₂ w₃)| ≤ |Real.cos θ - X| := by
+    rw [lozengeZeroAngleFst_def, ← hX]
+    exact Real.abs_sub_cos_arccos_le ⟨Real.neg_one_le_cos θ, Real.cos_le_one θ⟩
+  refine (mul_le_mul_of_nonneg_left hclamp (by positivity)).trans
+    (le_of_eq_of_le ?_ (abs_add_sub_sq_le_mul_norm_lozengeCharFun w₁ w₂ w₃ θ φ))
+  have hd : 2 * w₂ * w₃ * X = w₁ ^ 2 - w₂ ^ 2 - w₃ ^ 2 :=
+    mul_div_cancel₀ _ (by rw [mul_assoc]; exact mul_ne_zero two_ne_zero h0)
+  rw [← abs_two (α := ℝ), ← abs_mul, ← abs_mul, abs_two]
+  congr 1
+  linear_combination -hd
+
 /-- `P_w(θ, φ) = 0` if and only if `w₃ + w₂ cos θ + w₁ cos φ = 0` and `w₂ sin θ = w₁ sin φ`. -/
 theorem lozengeCharFun_eq_zero_iff_re_im {w₁ w₂ w₃ θ φ : ℝ} :
     lozengeCharFun w₁ w₂ w₃ θ φ = 0 ↔
@@ -173,6 +310,11 @@ theorem pos_snd (h : IsLiquidWeights w₁ w₂ w₃) : 0 < w₂ := by
 /-- Liquid weights are positive: `w₃ > 0`. -/
 theorem pos_thd (h : IsLiquidWeights w₁ w₂ w₃) : 0 < w₃ := by
   obtain ⟨_, _, _⟩ := h; linarith
+
+/-- Liquid weights are positive, for weights indexed by the direction of an edge. -/
+theorem pos {w : Fin 3 → ℝ} (h : IsLiquidWeights (w 0) (w 1) (w 2)) (j : Fin 3) : 0 < w j := by
+  fin_cases j
+  exacts [h.pos_fst, h.pos_snd, h.pos_thd]
 
 /-- Liquidity is symmetric in the first two weights. -/
 theorem swap (h : IsLiquidWeights w₁ w₂ w₃) : IsLiquidWeights w₂ w₁ w₃ := by
@@ -196,6 +338,12 @@ theorem div_mem_Ioo (h : IsLiquidWeights w₁ w₂ w₃) :
 theorem lozengeZeroAngleFst_mem_Ioo (h : IsLiquidWeights w₁ w₂ w₃) :
     lozengeZeroAngleFst w₁ w₂ w₃ ∈ Ioo 0 Real.pi :=
   ⟨Real.arccos_pos.2 h.div_mem_Ioo.2, Real.arccos_lt_pi.2 h.div_mem_Ioo.1⟩
+
+/-- For liquid weights `θ₀ ∉ πℤ`. -/
+theorem lozengeZeroAngleFst_ne_pi_mul (h : IsLiquidWeights w₁ w₂ w₃) (k : ℤ) :
+    lozengeZeroAngleFst w₁ w₂ w₃ ≠ Real.pi * k := by
+  rw [mul_comm]
+  exact (Real.sin_ne_zero_iff.1 (Real.sin_pos_of_mem_Ioo h.lozengeZeroAngleFst_mem_Ioo).ne' k).symm
 
 /-- For liquid weights `φ₀ ∈ (0, π)`. -/
 theorem lozengeZeroAngleSnd_mem_Ioo (h : IsLiquidWeights w₁ w₂ w₃) :

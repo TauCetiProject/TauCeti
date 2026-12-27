@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.Manifold
 public import Mathlib.Topology.UniformSpace.LocallyUniformConvergence
+public import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.Bound
 import TauCeti.Analysis.Calculus.Equicontinuity
 import TauCeti.Analysis.Calculus.FDeriv.CircleMap
 import TauCeti.Analysis.Complex.EquivRealProd
@@ -50,6 +51,10 @@ respect to `e`: `c ‖d e v‖² ≤ ω(v, J v)` for a constant `c > 0`.
   which is small on the collars of bounded modulus of a neck. The energy density is nonnegative
   where the structures are uniformly tame with respect to `e`
   (`TauCeti.SmoothTwoForm.IsNondegenerate.floerEnergyDensity_nonneg_of_mul_sq_le`).
+* **The energy density bounds every two-form.** If `M` is compact and a retract of an open subset
+  of `F` through `e`, then for a continuous two-form `φ` on `M` the integrand
+  `‖φ(∂ₛu, ∂ₜu)‖` is at most `A (ρ + 1)` for a constant `A` depending on `φ`, `c` and `B`
+  (`TauCeti.SmoothTwoForm.IsNondegenerate.exists_forall_norm_apply_mfderiv_le_floerEnergyDensity`).
 * **Compactness where the energy density is bounded.** A sequence of solutions on an open set
   `Ω` of the domain with values in a compact set `K ⊆ M`, on which `e` is injective, and with
   energy densities bounded on every compact subset of `Ω`, has a subsequence converging locally
@@ -433,5 +438,51 @@ theorem IsNondegenerate.exists_strictMono_tendstoLocallyUniformly_comp (hω : ω
     fun z ↦ hpt z (mem_univ z)⟩
   convert hg using 1
   exact funext fun z ↦ hev (mem_univ z)
+
+/-! ### Two-forms along Floer solutions -/
+
+section TwoForm
+
+variable {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G] {φ : RoughForm I M G 2} {R : F → M}
+  {V : Set F}
+
+/-- **The energy density bounds every two-form along a Floer solution.** Let `ω` be a nondegenerate
+two-form on a compact manifold `M` which is a retract of an open subset `V` of a normed space `F`,
+through `e : M → V` and `R : V → M` of class `C¹` with `R ∘ e = id`, and let `φ` be a continuous
+two-form on `M`. For `c > 0` and `B` there is a constant `A ≥ 0` such that
+`‖φ(∂_s u, ∂_t u)‖ ≤ A (ρ + 1)` at every point `z` where `u` solves the Floer equation
+`(du - X_K)^{0,1} = 0` for a structure `J` with `c ‖d e v‖² ≤ ω(v, J v)` and data `K` whose
+Hamiltonian vector fields have pushforwards by `e` at most `B`; here `ρ` is the energy density of
+`u` at `z`. -/
+theorem IsNondegenerate.exists_forall_norm_apply_mfderiv_le_floerEnergyDensity [CompactSpace M]
+    (hω : ω.IsNondegenerate) (hφ : IsSmoothForm I 0 φ) (he : ContMDiff I 𝓘(ℝ, F) 1 e)
+    (hV : IsOpen V) (heV : ∀ x, e x ∈ V) (hR : ContMDiffOn 𝓘(ℝ, F) I 1 R V)
+    (hRe : ∀ x, R (e x) = x) {c : ℝ} (hc : 0 < c) (B : ℝ) :
+    ∃ A, 0 ≤ A ∧ ∀ ⦃u : ℝ × ℝ → M⦄ ⦃z : ℝ × ℝ⦄ ⦃Ks Kt : ℝ × ℝ → M → ℝ⦄
+      ⦃J : AlmostComplexStructure (TangentSpace I (u z))⦄, MDifferentiableAt 𝓘(ℝ, ℝ × ℝ) I u z →
+      (∀ v, c * ‖mvfderiv I e (u z) v‖ ^ 2 ≤ hω.symplecticFormAt (u z) v (J v)) →
+      ‖mvfderiv I e (u z) (ω.hamiltonianVectorField (Ks z) (u z))‖ ≤ B →
+      ‖mvfderiv I e (u z) (ω.hamiltonianVectorField (Kt z) (u z))‖ ≤ B →
+      IsComplexLinearMap (AlmostComplexStructure.product ℝ) J
+        (ω.perturbedMFDeriv Ks Kt u z).toLinearMap →
+      ‖φ (u z) ![mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (1, 0), mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (0, 1)]‖ ≤
+        A * (ω.floerEnergyDensity Ks Kt u z + 1) := by
+  have : IsManifold I 1 M := IsManifold.of_le (n := (⊤ : ℕ∞)) (by simp)
+  obtain ⟨A, hA₀, hA⟩ := hφ.exists_forall_norm_apply_mfderiv_le_sq he hV heV hR hRe
+  refine ⟨A * (8 * (c⁻¹ + B ^ 2)), by positivity, fun u z Ks Kt J hu hJ hBs hBt hfl ↦ ?_⟩
+  have hρ := hω.floerEnergyDensity_nonneg_of_mul_sq_le hc.le hJ hfl
+  have hd := hω.norm_fderiv_comp_le hc (he.mdifferentiableAt one_ne_zero) hu hJ hBs hBt hfl
+  set ρ := ω.floerEnergyDensity Ks Kt u z
+  refine (hA u z hu).trans ?_
+  rw [mul_assoc]
+  gcongr
+  calc ‖fderiv ℝ (e ∘ u) z‖ ^ 2 ≤ (2 * (√(ρ / c) + B)) ^ 2 := by gcongr
+    _ ≤ 8 * (√(ρ / c) ^ 2 + B ^ 2) := by nlinarith [sq_nonneg (√(ρ / c) - B)]
+    _ = 8 * (c⁻¹ * ρ + B ^ 2) := by rw [Real.sq_sqrt (by positivity)]; ring
+    _ ≤ 8 * (c⁻¹ + B ^ 2) * (ρ + 1) := by
+      have h₁ : 0 ≤ c⁻¹ := by positivity
+      nlinarith [mul_nonneg (sq_nonneg B) hρ]
+
+end TwoForm
 
 end TauCeti.SmoothTwoForm

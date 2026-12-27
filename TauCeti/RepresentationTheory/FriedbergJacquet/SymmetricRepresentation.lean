@@ -32,7 +32,8 @@ contractions to the self-adjoint endomorphisms of `W₁` and of `W₂`.
   skew-adjoint endomorphism, the identity of `W` for instance, lies in its `(-1)`-eigenspace.
 * **The signed contractions.** `r₁(X) = -X X^τ` and `r₂(X) = -X^τ X` are self-adjoint
   endomorphisms of `W₁` and `W₂`; `r₁` is `U(W₁)`-equivariant and `U(W₂)`-invariant, `r₂` the
-  reverse, and `r₂(X) = r₁(X^τ)`. The characteristic polynomials of `r₁(X)` and `r₂(X)` agree up
+  reverse, and `r₂(X) = r₁(X^τ)`. Between spaces of the same dimension, a map whose contraction
+  is surjective is invertible. The characteristic polynomials of `r₁(X)` and `r₂(X)` agree up
   to a power of `X`, and are equal when `W₁` and `W₂` have the same dimension. Between standard
   hermitian spaces `r₁(A) = -A Aᴴ` and `r₂(A) = -Aᴴ A`, with `Aᴴ` the conjugate transpose.
 
@@ -197,6 +198,17 @@ theorem leftContraction_apply (X : V₂ →ₗ[K] V₁) (v : V₁) :
 theorem rightContraction_apply (X : V₂ →ₗ[K] V₁) (v : V₂) :
     rightContraction H₁ H₂ X v = -signedHermitianHomAdjoint H₂ H₁ X (X v) :=
   (rfl)
+
+/-- When `W₁` and `W₂` have the same dimension, a map `X : W₂ → W₁` whose contraction
+`r₁(X) = -X X^τ` is surjective is invertible. -/
+theorem bijective_of_surjective_leftContraction (h : finrank K V₁ = finrank K V₂)
+    {X : V₂ →ₗ[K] V₁} (hX : Function.Surjective (leftContraction H₁ H₂ X)) :
+    Function.Bijective X := by
+  have hsurj : Function.Surjective X := fun v ↦ by
+    obtain ⟨w, hw⟩ := hX v
+    exact ⟨-signedHermitianHomAdjoint H₂ H₁ X w, by simpa using hw⟩
+  have := Module.Finite.of_surjective X hsurj
+  exact ⟨(LinearMap.injective_iff_surjective_of_finrank_eq_finrank h.symm).2 hsurj, hsurj⟩
 
 @[simp]
 theorem leftContraction_zero : leftContraction H₁ H₂ 0 = 0 := by

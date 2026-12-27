@@ -331,6 +331,28 @@ theorem _root_.Subgroup.exists_smul_eq_of_card_stabilizer_ne_one {z : ℍ}
     exacts [Or.inr ⟨γ, rfl, rfl⟩, absurd rfl hz]
   exact absurd (Γ.card_stabilizer_map_eq_one_of_orbit_ne hI hρ) hz
 
+/-- If neither elliptic generator has a conjugate in `Γ`, the effective action of `Γ`
+has trivial stabilizers on the upper half-plane. -/
+theorem _root_.Subgroup.stabilizer_map_eq_bot
+    (h₂ : ∀ γ : SL(2, ℤ), γ * S * γ⁻¹ ∉ Γ)
+    (h₃ : ∀ γ : SL(2, ℤ), γ * (T⁻¹ * S) * γ⁻¹ ∉ Γ) (z : ℍ) :
+    stabilizer (Γ.map sl2zToPSL2R) z = ⊥ := by
+  rw [← Subgroup.card_eq_one]
+  by_contra hcard
+  rcases Γ.exists_smul_eq_of_card_stabilizer_ne_one hcard with
+    ⟨γ, rfl, htwo⟩ | ⟨γ, rfl, hthree⟩
+  · rw [Γ.card_stabilizer_map_smul_I, ite_eq_right (h₂ γ)] at htwo
+    omega
+  · rw [Γ.card_stabilizer_map_smul_ρ, ite_eq_right (h₃ γ)] at hthree
+    omega
+
+/-- If neither elliptic generator has a conjugate in `Γ`, its effective action is free. -/
+theorem _root_.Subgroup.isCancelSMul_map
+    (h₂ : ∀ γ : SL(2, ℤ), γ * S * γ⁻¹ ∉ Γ)
+    (h₃ : ∀ γ : SL(2, ℤ), γ * (T⁻¹ * S) * γ⁻¹ ∉ Γ) :
+    IsCancelSMul (Γ.map sl2zToPSL2R) ℍ :=
+  isCancelSMul_iff_stabilizer_eq_bot.mpr (Γ.stabilizer_map_eq_bot h₂ h₃)
+
 /-- **No elliptic points of order two.** If no conjugate of `S` lies in `Γ`, then no orbit of the
 effective image of `Γ` has a stabilizer of order `2`. -/
 theorem _root_.Subgroup.card_orderTwoElliptic_map_eq_zero (h : ∀ γ : SL(2, ℤ), γ * S * γ⁻¹ ∉ Γ) :

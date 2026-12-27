@@ -11,9 +11,10 @@ public import TauCeti.RingTheory.LocalRing.RamificationGroup.BaseChange
 public import TauCeti.RingTheory.TensorProduct.LocalRing
 public import TauCeti.RingTheory.RamificationInertia.DiscreteValuationRing
 import Mathlib.RingTheory.Flat.Stability
+import Mathlib.RingTheory.Invariant.Basic
 import Mathlib.RingTheory.IsTensorProduct
 import TauCeti.RingTheory.Ideal.GoingUp
-import TauCeti.RingTheory.IsGaloisGroup.IntegralClosure
+import TauCeti.RingTheory.Invariant.Finite
 import TauCeti.RingTheory.RegularLocalRing.Basic
 import TauCeti.RingTheory.RegularLocalRing.Flat
 
@@ -127,7 +128,7 @@ theorem exists_isGaloisGroup_ramificationGroup_eq {R : Type*} {A : Type u} {B : 
         ∀ i : ℤ, IsLocalRing.ramificationGroup G C i = IsLocalRing.ramificationGroup G B i := by
   have := Algebra.IsInvariant.isIntegral R B G
   have := faithfulSMul_of_isIntegral (R := R) (S := B)
-  have := IsGaloisGroup.moduleFinite_of_isIntegrallyClosed G R B
+  have := Algebra.IsInvariant.moduleFinite R B G
   have := faithfullyFlat_of_map_maximalIdeal_eq hm
   obtain ⟨hdom, hdvr⟩ := exists_isDiscreteValuationRing_tensorProduct hres hm
   have he := map_maximalIdeal_eq_of_isLocalRing hres hm

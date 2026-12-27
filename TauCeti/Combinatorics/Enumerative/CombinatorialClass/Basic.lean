@@ -33,6 +33,10 @@ function is `∑ count(n) xⁿ`, a power series over any semiring.
 
 ## Main results
 
+* `TauCeti.CombinatorialClass.ogf_eq_X_pow_mul`: an equivalence that raises every size by `m`
+  multiplies the ordinary generating function by `x ^ m`;
+  `TauCeti.CombinatorialClass.powerSeriesMk_natCard_eq_X_pow_mul` is the same rule for two types
+  with size functions that are not bundled as classes.
 * `TauCeti.CombinatorialClass.ogf_sum_and_ogf_prod`: for classes with finite sizes, the sum and
   the product have finite sizes, and `(A + B)(x) = A(x) + B(x)`, `(A × B)(x) = A(x) B(x)`.
 * `TauCeti.CombinatorialClass.ogf_seq`: if `A` has finite sizes and no object of size `0`, then
@@ -46,6 +50,12 @@ function is `∑ count(n) xⁿ`, a power series over any semiring.
 
 The definitions and the sequence construction are adapted from B. Braams, `lean-COMB`,
 `COMB/GeneratingFunctions/Unlabelled.lean` (<https://github.com/bjbraams/lean-COMB>).
+
+The rule `TauCeti.CombinatorialClass.ogf_eq_X_pow_mul` generalizes the argument of
+`X_pow_rowIndexSum_mul_weakRPPGenFun` in C. Defant (AxiomProver),
+`EnumerativeCombinatorics/PlanePartition/ReversePlanePartition.lean`, repository
+AxiomMath/EnumerativeCombinatorics, commit `21382f1a5df31de0b713e59fd2bd0f8318cd6bfa`
+(Apache 2.0).
 -/
 
 public section
@@ -164,6 +174,30 @@ theorem FiniteSizes.congr (hA : A.FiniteSizes) (e : A.Carrier ≃ B.Carrier)
 theorem ogf_congr (e : A.Carrier ≃ B.Carrier) (he : ∀ a, B.size (e a) = A.size a)
     (R : Type*) [Semiring R] : A.ogf R = B.ogf R := by
   simp only [ogf_def, count_congr e he]
+
+/-- An equivalence that raises every size by `m` multiplies the ordinary generating function by
+`x ^ m`, over any semiring and even for infinite size classes. -/
+theorem ogf_eq_X_pow_mul (e : A.Carrier ≃ B.Carrier) (m : ℕ)
+    (he : ∀ a, B.size (e a) = A.size a + m) (R : Type*) [Semiring R] :
+    B.ogf R = X ^ m * A.ogf R := by
+  ext n
+  rw [coeff_X_pow_mul', coeff_ogf, coeff_ogf, count_def, count_def]
+  split_ifs with h
+  · exact congrArg Nat.cast (Nat.card_congr
+      (e.subtypeEquiv fun a => by rw [he, eq_tsub_iff_add_eq_of_le h])).symm
+  · have : IsEmpty {b : B.Carrier // B.size b = n} := ⟨fun b => h <| by
+      rw [← b.property, ← e.apply_symm_apply b.val, he]
+      exact Nat.le_add_left m _⟩
+    rw [Nat.card_of_isEmpty, Nat.cast_zero]
+
+/-- The rule `ogf_eq_X_pow_mul` for unbundled size functions `f` and `g`: if an equivalence `e`
+satisfies `g (e a) = f a + m` for all `a`, then the power series counting by `g` is `x ^ m` times
+the power series counting by `f`. -/
+theorem powerSeriesMk_natCard_eq_X_pow_mul {α : Type u} {β : Type v} {f : α → ℕ} {g : β → ℕ}
+    (e : α ≃ β) (m : ℕ) (he : ∀ a, g (e a) = f a + m) (R : Type*) [Semiring R] :
+    PowerSeries.mk (fun n => (Nat.card {b // g b = n} : R)) =
+      X ^ m * PowerSeries.mk fun n => (Nat.card {a // f a = n} : R) := by
+  simpa only [ogf_def, count_def] using ogf_eq_X_pow_mul (A := ⟨α, f⟩) (B := ⟨β, g⟩) e m he R
 
 end Congr
 

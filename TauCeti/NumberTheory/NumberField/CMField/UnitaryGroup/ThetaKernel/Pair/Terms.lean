@@ -42,6 +42,8 @@ terms has moderate growth in `h`: `∑_ξ |θ_ξ(f; g, h)| ≤ C ‖f‖ ht_T(h)
 
 ## Main results
 
+* `TauCeti.IsotropicSplitting.thetaTerm_pairWeilRep`:
+  `θ_ξ(ω_{a,b}(g′, h′) f; g, h) = θ_ξ(f; g g′, h h′)`.
 * `TauCeti.IsotropicSplitting.hasSum_thetaTerm`: `θ(ω_{a,b}(g, h) f) = ∑_ξ θ_ξ(f; g, h)`.
 * `TauCeti.IsotropicSplitting.HasIntegrableTerms.summable_norm_integral`: for data with integrable
   terms, `∑_ξ |∫ θ_ξ(f; g, h) y(h) dν(h)| < ∞`.
@@ -104,6 +106,14 @@ theorem thetaTerm_def (f : W.spaceOfData (pairSigns s' s)) (g : adelicUnitaryGro
         ((T.frame.2⁻¹ : GL n' _) : Matrix n' n' _) * ξ.map (algebraMap E _))
       (W.pairWeilRep s s' a b h₄ h₇ (g, h) f)) :=
   (rfl)
+
+/-- Moving the datum by the Weil representation translates the arguments of the terms:
+`θ_ξ(ω_{a,b}(g′, h′) f; g, h) = θ_ξ(f; g g′, h h′)`. -/
+theorem thetaTerm_pairWeilRep (f : W.spaceOfData (pairSigns s' s))
+    (g g' : adelicUnitaryGroup E s) (ξ : Matrix n' p E) (h h' : adelicUnitaryGroup E s') :
+    D.thetaTerm T W μ θ θ₀ a b h₄ h₇ (W.pairWeilRep s s' a b h₄ h₇ (g', h') f) g ξ h =
+      D.thetaTerm T W μ θ θ₀ a b h₄ h₇ f (g * g') ξ (h * h') := by
+  rw [thetaTerm_def, thetaTerm_def, ← Prod.mk_mul_mk, map_mul, mul_apply_eq_comp]
 
 /-- Each term is continuous in the second variable. -/
 @[fun_prop]
