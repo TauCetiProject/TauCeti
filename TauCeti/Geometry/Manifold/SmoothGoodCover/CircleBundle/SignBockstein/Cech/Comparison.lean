@@ -5,7 +5,7 @@ Authors: Jin-Cheng Guu
 -/
 module
 
-public import TauCeti.Geometry.Manifold.SmoothGoodCover.CircleBundle.SignBockstein.Basic
+public import TauCeti.Geometry.Manifold.SmoothGoodCover.CircleBundle.SignBockstein.MarkedCover
 import Mathlib.Tactic.NormNum
 import Mathlib.Tactic.Ring
 

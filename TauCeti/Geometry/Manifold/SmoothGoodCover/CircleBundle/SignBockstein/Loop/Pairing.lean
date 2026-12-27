@@ -5,7 +5,7 @@ Authors: Jin-Cheng Guu
 -/
 module
 
-public import TauCeti.Geometry.Manifold.SmoothGoodCover.CircleBundle.SignBockstein.LoopHomology
+public import TauCeti.Geometry.Manifold.SmoothGoodCover.CircleBundle.SignBockstein.Loop.Homology
 
 /-!
 # The original marked class on the original loop

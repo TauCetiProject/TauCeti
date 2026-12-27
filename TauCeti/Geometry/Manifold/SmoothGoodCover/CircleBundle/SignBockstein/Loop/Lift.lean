@@ -5,7 +5,7 @@ Authors: Jin-Cheng Guu
 -/
 module
 
-public import TauCeti.Geometry.Manifold.SmoothGoodCover.CircleBundle.SignBockstein.LoopPairing
+public import TauCeti.Geometry.Manifold.SmoothGoodCover.CircleBundle.SignBockstein.Loop.Pairing
 
 /-!
 # Actual path lifting along the original cyclic cover subdivision

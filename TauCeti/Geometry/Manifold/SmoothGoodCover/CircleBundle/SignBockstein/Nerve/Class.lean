@@ -5,7 +5,7 @@ Authors: Jin-Cheng Guu
 -/
 module
 
-public import TauCeti.Geometry.Manifold.SmoothGoodCover.CircleBundle.SignBockstein.NerveValues
+public import TauCeti.Geometry.Manifold.SmoothGoodCover.CircleBundle.SignBockstein.Nerve.Values
 
 /-!
 # Reading the actual marked nerve class

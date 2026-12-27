@@ -5,7 +5,7 @@ Authors: Jin-Cheng Guu
 -/
 module
 
-public import TauCeti.Geometry.Manifold.SmoothGoodCover.CircleBundle.SignBockstein.CechSingularCoefficients
+public import TauCeti.Geometry.Manifold.SmoothGoodCover.CircleBundle.SignBockstein.Cech.SingularCoefficients
 public import TauCeti.Topology.VectorBundle.Orientation.Complex.FiberwiseEquiv
 
 /-!
