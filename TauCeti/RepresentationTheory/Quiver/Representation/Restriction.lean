@@ -278,30 +278,32 @@ open LinearMap.GeneralLinearGroup
 
 /-- Restriction to the subrepresentation commutes with the action of `g ∈ G_V`. -/
 theorem invariantRestrict_smul (g : ∀ i, LinearMap.GeneralLinearGroup k (V i)) (x : invariant W) :
-    invariantRestrict (fun i ↦ (W i).map (toLinearEquiv (g i) : V i →ₗ[k] V i))
+    invariantRestrict (fun i ↦ (W i).map (g i : V i →ₗ[k] V i))
         ⟨g • x.val, (smul_mem_invariant_iff g W).2 x.property⟩ =
       congr (fun i ↦ (toLinearEquiv (g i)).submoduleMap (W i)) (invariantRestrict W x) := by
-  simpa only [smul_eq_congr] using invariantRestrict_congr (fun i ↦ toLinearEquiv (g i)) W x
+  simp only [smul_eq_congr]
+  exact invariantRestrict_congr (fun i ↦ toLinearEquiv (g i)) W x
 
 /-- The quotient representation commutes with the action of `g ∈ G_V`. -/
 theorem invariantQuotient_smul (g : ∀ i, LinearMap.GeneralLinearGroup k (V i)) (x : invariant W) :
-    invariantQuotient (fun i ↦ (W i).map (toLinearEquiv (g i) : V i →ₗ[k] V i))
+    invariantQuotient (fun i ↦ (W i).map (g i : V i →ₗ[k] V i))
         ⟨g • x.val, (smul_mem_invariant_iff g W).2 x.property⟩ =
       congr (fun i ↦ Submodule.Quotient.equiv (W i) _ (toLinearEquiv (g i)) rfl)
         (invariantQuotient W x) := by
-  simpa only [smul_eq_congr] using invariantQuotient_congr (fun i ↦ toLinearEquiv (g i)) W x
+  simp only [smul_eq_congr]
+  exact invariantQuotient_congr (fun i ↦ toLinearEquiv (g i)) W x
 
 /-- **`G_V`-equivariance of `κ`**: `κ (g • x)` is `κ x` transported along `g`, restricted to `W`
 and induced on `V / W`. -/
 theorem invariantRestrictProdQuotient_smul (g : ∀ i, LinearMap.GeneralLinearGroup k (V i))
     (x : invariant W) :
-    invariantRestrictProdQuotient (fun i ↦ (W i).map (toLinearEquiv (g i) : V i →ₗ[k] V i))
+    invariantRestrictProdQuotient (fun i ↦ (W i).map (g i : V i →ₗ[k] V i))
         ⟨g • x.val, (smul_mem_invariant_iff g W).2 x.property⟩ =
       Prod.map (congr fun i ↦ (toLinearEquiv (g i)).submoduleMap (W i))
         (congr fun i ↦ Submodule.Quotient.equiv (W i) _ (toLinearEquiv (g i)) rfl)
         (invariantRestrictProdQuotient W x) := by
-  simpa only [smul_eq_congr] using
-    invariantRestrictProdQuotient_congr (fun i ↦ toLinearEquiv (g i)) W x
+  simp only [smul_eq_congr]
+  exact invariantRestrictProdQuotient_congr (fun i ↦ toLinearEquiv (g i)) W x
 
 end Congr
 
