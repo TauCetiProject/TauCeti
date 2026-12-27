@@ -64,11 +64,10 @@ theorem curvature_baseChange_one_tmul (m : M) :
     (c.baseChange d' φ hφ).curvature hD' (1 ⊗ₜ m) =
       TensorProduct.map (TensorProduct.mkSemilinear A B)
         (ExteriorAlgebra.semilinearMapLinear (φ ∘ₛₗ TensorProduct.mkSemilinear A B))
-        (c.curvature hD m) :=
-  by
-    simpa only [TensorProduct.mkSemilinear_apply] using
-      ((isSemilinearHorizontal_mkSemilinear c d' φ hφ).map_curvature hD hD'
-        (hD.apply_semilinearMap hD' (by simpa using hφ) (by simpa using hι)) m).symm
+        (c.curvature hD m) := by
+  simpa only [TensorProduct.mkSemilinear_apply] using
+    ((isSemilinearHorizontal_mkSemilinear c d' φ hφ).map_curvature hD hD'
+      (hD.apply_semilinearMap hD' (by simpa using hφ) (by simpa using hι)) m).symm
 
 include hι in
 /-- **The pullback of an integrable connection is integrable.** -/
