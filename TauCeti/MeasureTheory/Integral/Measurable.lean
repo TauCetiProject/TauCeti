@@ -76,27 +76,22 @@ theorem Measurable.indicator_lintegral_measure {α β : Type*} [MeasurableSpace 
     (hS : ∀ n, MeasurableSet (S n)) (hcover : ⋃ n, S n = univ) :
     Measurable ({p : α × Measure β | ∀ n, p.2 (S n) ≠ ∞}.indicator
       fun p ↦ ∫⁻ y, f p.1 y ∂p.2) := by
-  -- On each piece of the disjointed cover the integral is a multiple of an integral against a
-  -- finite kernel.
-  have hD (n : ℕ) : MeasurableSet (disjointed S n) := .disjointed hS n
-  let κ (n : ℕ) : Kernel (α × Measure β) β :=
-    ⟨fun p ↦ p.2.restrict (disjointed S n),
-      (Measure.measurable_restrict (hD n)).comp measurable_snd⟩
+  classical
+  have hG : MeasurableSet {p : α × Measure β | ∀ n, p.2 (S n) ≠ ∞} :=
+    measurable_snd (Measure.measurableSet_setOf_forall_ne_top hS)
+  let κ : Kernel (α × Measure β) β := Kernel.piecewise hG ⟨Prod.snd, measurable_snd⟩ 0
+  have : IsSFiniteKernel κ := by
+    refine κ.isSFiniteKernel_of_iUnion_eq_univ hS hcover fun p n ↦ ?_
+    rw [Kernel.piecewise_apply']
+    split
+    · rename_i hp
+      exact hp n
+    · simp
   have hf' : Measurable (uncurry fun (p : α × Measure β) y ↦ f p.1 y) :=
     hf.comp (by fun_prop : Measurable fun q : (α × Measure β) × β ↦ (q.1.1, q.2))
-  have hF : Measurable fun p : α × Measure β ↦
-      ∑' n, (1 + κ n p univ) * ∫⁻ y, f p.1 y ∂(κ n).normalize p :=
-    .tsum fun n ↦ (measurable_const.add ((κ n).measurable_coe .univ)).mul
-      hf'.lintegral_kernel_prod_right
-  convert hF.indicator (measurable_snd (Measure.measurableSet_setOf_forall_ne_top hS)) using 1
-  refine indicator_congr fun p hp ↦ ?_
-  have hint : ∫⁻ y, f p.1 y ∂p.2 = ∑' n, ∫⁻ y, f p.1 y ∂κ n p := by
-    rw [← setLIntegral_univ, ← hcover, ← iUnion_disjointed,
-      lintegral_iUnion hD (disjoint_disjointed S)]
-    simp only [κ, Kernel.coe_mk]
-  rw [hint]
-  refine tsum_congr fun n ↦ (κ n).lintegral_eq_mul_normalize ?_ (f p.1)
-  simpa [κ] using measure_ne_top_of_subset (disjointed_subset S n) (hp n)
+  convert hf'.lintegral_kernel_prod_right (κ := κ) using 1
+  funext p
+  simp [κ, Kernel.lintegral_piecewise, indicator_apply]
 
 /-- Integrating a jointly strongly measurable function against a measurable family of measures
 with almost everywhere finite slices gives an almost everywhere strongly measurable function.
