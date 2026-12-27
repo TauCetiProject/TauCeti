@@ -25,7 +25,7 @@ public import TauCeti.RingTheory.Valuation.Microbial
 # Analytic points and the analytic locus of `Spa(A, A⁺)`
 
 **Wedhorn, *Adic Spaces* (arXiv:1910.05934v1), Definition 7.39, Remark 7.40(1), (2), (3), (5),
-Remark 7.42(2), Lemma 7.46(1), and Proposition 7.49.**
+Remark 7.42(2), and Lemma 7.46(1).**
 
 This file formalizes the analytic locus of the adic spectrum `Spa(A, A⁺)`.
 
@@ -91,7 +91,7 @@ This file formalizes the analytic locus of the adic spectrum `Spa(A, A⁺)`.
 ## References
 
 * T. Wedhorn, *Adic Spaces*, arXiv:1910.05934v1, Definition 7.39, Remark 7.40(1), (2), (3), (5),
-  Remark 7.42(2), Lemma 7.46(1), and Proposition 7.49.
+  Remark 7.42(2), and Lemma 7.46(1).
 -/
 
 public section
@@ -433,7 +433,7 @@ theorem rationalSubset_subset_spaAnalytic_of_mem_extendedIdealOfDefinition
 open scoped Classical in
 /-- **A finite rational cover of the analytic locus.** If `T` generates the extended ideal of
 definition, then the rational subsets `R(T/t)`, for `t ∈ T`, cover exactly the analytic locus.
-This is the cover in Wedhorn Proposition 7.49(2). -/
+This is the cover in the proof of Wedhorn Remark 7.40(2). -/
 theorem spaAnalytic_eq_biUnion_rationalSubset_of_span_eq_extendedIdealOfDefinition
     (P : PairOfDefinition A) (Aplus : Subring A) (T : Finset A)
     (hspan : Ideal.span (T : Set A) = P.extendedIdealOfDefinition) :
@@ -467,7 +467,7 @@ theorem spaAnalytic_eq_biUnion_rationalSubset_of_span_eq_extendedIdealOfDefiniti
 open scoped Classical in
 /-- **The finite standard rational cover of the analytic locus.** If `G` generates an ideal of
 definition, then the rational subsets `R(G/g)`, for `g ∈ G`, cover exactly the analytic locus.
-This is the cover in Wedhorn Proposition 7.49(2). -/
+This is the cover in the proof of Wedhorn Remark 7.40(2). -/
 theorem spaAnalytic_eq_biUnion_rationalSubset (P : PairOfDefinition A) (Aplus : Subring A)
     (G : Finset P.ringOfDefinition)
     (hG : Ideal.span (G : Set P.ringOfDefinition) = P.idealOfDefinition) :
