@@ -14,6 +14,8 @@ import Mathlib.NumberTheory.Padics.PadicIntegers
 import TauCeti.FieldTheory.Kummer.Capelli
 import TauCeti.FieldTheory.Minpoly.Lifts
 import TauCeti.RingTheory.Polynomial.Cyclotomic.PrimePow
+import TauCeti.RingTheory.RootsOfUnity.Basic
+import TauCeti.RingTheory.RootsOfUnity.FourthAndSixth
 
 /-!
 # Irreducibility of the cyclotomic polynomial from the degree of a cyclotomic extension
@@ -33,11 +35,16 @@ irreducible over `K`. That converse and Mathlib's forward direction give the equ
   `Φ_n` is irreducible over `K`.
 * `IsCyclotomicExtension.irreducible_cyclotomic_iff_finrank_eq_totient`: `Φ_n` is irreducible over
   `K` if and only if `[L : K] = φ n`.
-* `IsCyclotomicExtension.ne_zero_of_forall_not_isPrimitiveRoot`: if a `p`-th cyclotomic extension
-  has no primitive `p ^ (a + 1)`-th root of unity, then `a ≠ 0`.
+* `IsCyclotomicExtension.le_of_forall_not_isPrimitiveRoot`: if a `p ^ k`-th cyclotomic extension
+  has no primitive `p ^ (a + 1)`-th root of unity, then `k ≤ a`.
 * `IsCyclotomicExtension.finrank_prime_pow_eq_pow_sub`: a `p ^ ν`-th cyclotomic extension of a
   field whose `p`-power roots of unity have maximal order `p ^ a` has degree `p ^ (ν - a)`, where
   `a ≥ 1`, and `a ≥ 2` if `p = 2`.
+* `IsCyclotomicExtension.finrank_prime_pow_eq_finrank_mul_pow_sub`: a `p ^ ν`-th cyclotomic
+  extension of `F` has degree `[E : F] * p ^ (ν - a)`, where `E = F(μ_{p ^ k})` and `p ^ a` is the
+  maximal order of its `p`-power roots of unity.
+* `IsCyclotomicExtension.finrank_four_eq_one_iff`, `IsCyclotomicExtension.finrank_four_eq_two`: a
+  fourth cyclotomic extension of `F` has degree `1` if `-1` is a square in `F`, and `2` otherwise.
 * `irreducible_cyclotomic_of_coprime_finrank`: irreducibility is preserved by a base change
   whose `finrank` is coprime to `φ n`.
 * `irreducible_cyclotomic_of_fieldRange_inf_adjoin_eq_bot`: irreducibility over `F` is preserved
@@ -124,18 +131,25 @@ theorem irreducible_cyclotomic_iff_finrank_eq_totient :
     Irreducible (cyclotomic n K) ↔ Module.finrank K L = n.totient :=
   ⟨IsCyclotomicExtension.finrank L, fun h ↦ irreducible_cyclotomic_of_totient_le_finrank K L h.ge⟩
 
+/-- A `p ^ k`-th cyclotomic extension `B` of `A` contains a primitive `p ^ k`-th root of unity, so
+if it has no primitive `p ^ (a + 1)`-th root of unity, then `k ≤ a`. -/
+theorem le_of_forall_not_isPrimitiveRoot {p k : ℕ} (A : Type*) {B : Type*} [CommRing A]
+    [CommRing B] [Nontrivial B] [Algebra A B] [IsCyclotomicExtension {p ^ k} A B] {a : ℕ}
+    (hmax : ∀ ξ : B, ¬ IsPrimitiveRoot ξ (p ^ (a + 1))) : k ≤ a := by
+  by_contra! hak
+  rcases eq_or_ne p 0 with rfl | hp
+  · exact hmax 0 (by simpa using IsPrimitiveRoot.zero)
+  · obtain ⟨ξ, hξ⟩ := exists_isPrimitiveRoot A B (Set.mem_singleton (p ^ k)) (pow_ne_zero k hp)
+    exact hmax _ (hξ.pow (pow_pos (Nat.pos_of_ne_zero hp) k) (pow_sub_mul_pow p hak).symm)
+
 /-- A `p`-th cyclotomic extension `B` of `A` contains a primitive `p`-th root of unity, so if it has
 no primitive `p ^ (a + 1)`-th root of unity, then `a ≠ 0`. This is the hypothesis `a ≠ 0` of
 `finrank_prime_pow_eq_pow_sub` for the base field `B`. -/
 theorem ne_zero_of_forall_not_isPrimitiveRoot {p : ℕ} (A : Type*) {B : Type*} [CommRing A]
     [CommRing B] [Nontrivial B] [Algebra A B] [IsCyclotomicExtension {p} A B] {a : ℕ}
-    (hmax : ∀ ξ : B, ¬ IsPrimitiveRoot ξ (p ^ (a + 1))) : a ≠ 0 := by
-  rintro rfl
-  rw [zero_add, pow_one] at hmax
-  rcases eq_or_ne p 0 with rfl | hp
-  · exact hmax 0 .zero
-  · obtain ⟨ξ, hξ⟩ := exists_isPrimitiveRoot A B (Set.mem_singleton p) hp
-    exact hmax ξ hξ
+    (hmax : ∀ ξ : B, ¬ IsPrimitiveRoot ξ (p ^ (a + 1))) : a ≠ 0 :=
+  have : IsCyclotomicExtension {p ^ 1} A B := by rwa [pow_one]
+  Nat.one_le_iff_ne_zero.1 (le_of_forall_not_isPrimitiveRoot A hmax)
 
 /-- **Degrees in the `p`-power cyclotomic tower.** Let `p` be a prime and `K` a field with a
 primitive `p ^ a`-th but no primitive `p ^ (a + 1)`-th root of unity, where `a ≥ 1`, and `a ≥ 2` if
@@ -166,6 +180,59 @@ theorem finrank_prime_pow_eq_pow_sub {p : ℕ} (hp : p.Prime) {a ν : ℕ} {K : 
         (monic_X_pow_sub_C _ (pow_ne_zero _ hp.ne_zero)), natDegree_X_pow_sub_C,
       Nat.add_sub_cancel_left]
     rw [map_sub, map_pow, aeval_X, aeval_C, ← hk, sub_eq_zero, ← pow_mul, ← pow_mul, mul_comm]
+
+/-- **Degrees in the `p`-power cyclotomic tower over `F(μ_{p ^ k})`.** Let `p` be a prime, `k ≥ 1`,
+and `k ≥ 2` if `p = 2`, and let `E` be a `p ^ k`-th cyclotomic extension of a field `F`, with a
+primitive `p ^ a`-th but no primitive `p ^ (a + 1)`-th root of unity. For `ν ≥ k`, a `p ^ ν`-th
+cyclotomic extension of `F` has degree `[E : F] * p ^ (ν - a)`. -/
+theorem finrank_prime_pow_eq_finrank_mul_pow_sub {p : ℕ} (hp : p.Prime) {k a ν : ℕ} (hk : k ≠ 0)
+    (hk2 : p = 2 → k ≠ 1) (hkν : k ≤ ν) {F : Type*} [Field F] {E : Type*} [Field E] [Algebra F E]
+    [IsCyclotomicExtension {p ^ k} F E] {ζ : E} (hζ : IsPrimitiveRoot ζ (p ^ a))
+    (hmax : ∀ ξ : E, ¬ IsPrimitiveRoot ξ (p ^ (a + 1)))
+    (L : Type*) [Field L] [Algebra F L] [IsCyclotomicExtension {p ^ ν} F L] :
+    Module.finrank F L = Module.finrank F E * p ^ (ν - a) := by
+  have hka : k ≤ a := le_of_forall_not_isPrimitiveRoot F hmax
+  have : NeZero p := ⟨hp.ne_zero⟩
+  have : NeZero ((p ^ ν : ℕ) : E) := by
+    have h := IsCyclotomicExtension.neZero (p ^ k) F E
+    rw [Nat.cast_pow] at h ⊢
+    have : NeZero (p : E) := ⟨fun h0 ↦ h.out (by rw [h0, zero_pow hk])⟩
+    infer_instance
+  -- The field `E(μ_{p ^ ν})` is a `p ^ ν`-th cyclotomic extension of `F`.
+  let M := CyclotomicField (p ^ ν) E
+  have : IsCyclotomicExtension {p ^ ν} E M := CyclotomicField.isCyclotomicExtension _ _
+  have : IsCyclotomicExtension {p ^ ν} F M := by
+    have := IsCyclotomicExtension.trans {p ^ k} {p ^ ν} F E M (algebraMap E M).injective
+    rwa [Set.union_comm, ← IsCyclotomicExtension.iff_union_of_dvd] at this
+    exact ⟨_, rfl, NeZero.ne _, pow_dvd_pow p hkν⟩
+  rw [(algEquiv {p ^ ν} F L M).toLinearEquiv.finrank_eq, ← Module.finrank_mul_finrank F E M,
+    finrank_prime_pow_eq_pow_sub (ν := ν) hp hζ (by omega) (by grind) hmax M]
+
+/-- The fourth roots of unity lie in `F` exactly when `-1` is a square there: a fourth cyclotomic
+extension of `F` has degree `1` exactly when `-1` is a square in `F`. -/
+theorem finrank_four_eq_one_iff (F E : Type*) [Field F] [Field E] [Algebra F E]
+    [IsCyclotomicExtension {4} F E] : Module.finrank F E = 1 ↔ IsSquare (-1 : F) := by
+  have hζ := zeta_spec 4 F E
+  refine ⟨fun h ↦ ?_, fun ⟨s, hs⟩ ↦ ?_⟩
+  · obtain ⟨s, hs⟩ := (Algebra.finrank_eq_one_iff_bijective_algebraMap.1 h).2 (zeta 4 F E)
+    refine ⟨s, (algebraMap F E).injective ?_⟩
+    rw [map_mul, hs, ← sq, hζ.sq_eq_neg_one, map_neg, map_one]
+  · have h2 : NeZero (2 : F) := by
+      have := IsCyclotomicExtension.neZero' 4 F E
+      exact ⟨fun h ↦ this.out (by push_cast; linear_combination 2 * h)⟩
+    have hs4 : IsPrimitiveRoot s 4 :=
+      TauCeti.isPrimitiveRoot_four_of_sq_eq_neg_one (by rw [sq, ← hs])
+    rw [(hs4.map_of_injective (algebraMap F E).injective).finrank_eq_natDegree_minpoly,
+      minpoly.eq_X_sub_C, natDegree_X_sub_C]
+
+/-- If `-1` is not a square in `F`, a fourth cyclotomic extension of `F` is quadratic. -/
+theorem finrank_four_eq_two {F : Type*} [Field F] (h : ¬ IsSquare (-1 : F)) (E : Type*) [Field E]
+    [Algebra F E] [IsCyclotomicExtension {4} F E] : Module.finrank F E = 2 := by
+  have : FiniteDimensional F E := finiteDimensional {4} F E
+  have hle : Module.finrank F E ≤ 2 := finrank_le_totient (n := 4) F E
+  have hpos : 0 < Module.finrank F E := Module.finrank_pos
+  have hne := mt (finrank_four_eq_one_iff F E).1 h
+  omega
 
 end IsCyclotomicExtension
 

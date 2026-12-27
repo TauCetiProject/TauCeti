@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.Cyclotomic.Basic
+public import Mathlib.NumberTheory.Padics.PadicVal.Basic
 public import TauCeti.NumberTheory.Cyclotomic.CyclotomicCharacter
 public import TauCeti.NumberTheory.Cyclotomic.WInvariant.Basic
 import TauCeti.NumberTheory.Cyclotomic.Aut
@@ -40,6 +41,8 @@ all roots of unity of `K`, and `F(μ_n)` is any `n`-th cyclotomic extension of `
   divisors of `w_i(F)`, and of the order of the `ℓ`-primary part.
 * `TauCeti.WInvariant.natCard_primary_eq_pow`: the order of the `ℓ`-primary part is the largest
   power `ℓ ^ N` such that `W_i(F)` contains the `ℓ ^ N`-th roots of unity.
+* `TauCeti.WInvariant.natCard_primary_eq_pow_add_padicValInt`: the order in terms of the valuation
+  of `i`, when `W_i(F)` contains the `ℓ ^ (c + m)`-th roots of unity exactly for `ℓ ^ m ∣ i`.
 * `TauCeti.WInvariant.primary_eq_bot_iff`: the `ℓ`-primary part is trivial exactly when
   `[F(μ_ℓ) : F]` does not divide `i`.
 * `TauCeti.WInvariant.infinite_primary`: the `ℓ`-primary part is infinite when `[F(μ_ℓ) : F]`
@@ -216,6 +219,19 @@ theorem natCard_primary_eq_pow [Fact ℓ.Prime] {N : ℕ}
       pow_succ, Nat.mul_div_cancel _ (NeZero.pos ℓ)]
   rw [← natCard_map_primary, le_antisymm (map_primary_le_torsionBy h')
     ((torsionBy_le_map_primary_iff N).2 h), ← hord', natCard_torsionBy_addOrderOf]
+
+/-- Let `i ≠ 0` and let `ℓ ^ v` be the exact power of `ℓ` dividing `i`. If, for all `m ≥ v`, the
+group `W_i(F)` contains the `ℓ ^ (c + m)`-th roots of unity exactly when `ℓ ^ m` divides `i`, then
+its `ℓ`-primary part has order `ℓ ^ (c + v)`. -/
+theorem natCard_primary_eq_pow_add_padicValInt [Fact ℓ.Prime] {c : ℕ} (hi : i ≠ 0)
+    (h : ∀ m, padicValInt ℓ i ≤ m → (Submodule.torsionBy ℤ _ ((ℓ ^ (c + m) : ℕ) : ℤ) ≤
+      WInvariant F K i ↔ ((ℓ ^ m : ℕ) : ℤ) ∣ i)) :
+    Nat.card (primary F K i ℓ) = ℓ ^ (c + padicValInt ℓ i) := by
+  have hval (m : ℕ) : ((ℓ ^ m : ℕ) : ℤ) ∣ i ↔ m ≤ padicValInt ℓ i := by
+    rw [Nat.cast_pow]
+    exact (padicValInt_dvd_iff m i).trans (or_iff_right hi)
+  exact natCard_primary_eq_pow ((h _ le_rfl).2 ((hval _).2 le_rfl)) fun h' ↦
+    Nat.not_succ_le_self _ ((hval _).1 ((h (_ + 1) (Nat.le_succ _)).1 h'))
 
 /-- **When the `ℓ`-primary part vanishes.** Let `ℓ` be a prime and `E` an `ℓ`-th cyclotomic
 extension of `F`. The `ℓ`-primary part of `W_i(F)` is trivial exactly when `[E : F]` does not divide

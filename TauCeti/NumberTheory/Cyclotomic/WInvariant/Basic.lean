@@ -278,4 +278,22 @@ theorem wInvariant_eq_prod_primary [Finite (WInvariant F K i)] :
   exact Finset.prod_congr rfl fun ℓ hℓ ↦
     (WInvariant.natCard_primary F K i (Nat.prime_of_mem_primeFactors hℓ)).symm
 
+variable {F K i} in
+/-- **`w_i(F)` from finitely many primary parts.** When `W_i(F)` is finite, `w_i(F)` is the product
+of the orders of the `ℓ`-primary parts over any finite set `S` of primes containing all `ℓ` with
+nontrivial `ℓ`-primary part. -/
+theorem wInvariant_eq_prod_primary_of_forall_notMem [Finite (WInvariant F K i)] {S : Finset ℕ}
+    (hS : ∀ ℓ ∈ S, ℓ.Prime) (h : ∀ ℓ, ℓ.Prime → ℓ ∉ S → WInvariant.primary F K i ℓ = ⊥) :
+    wInvariant F K i = ∏ ℓ ∈ S, Nat.card (WInvariant.primary F K i ℓ) := by
+  rw [wInvariant_eq_prod_primary]
+  refine Finset.prod_subset (fun ℓ hℓ ↦ ?_) fun ℓ hℓ hn ↦ ?_
+  · -- For a prime divisor `ℓ` of `w_i(F)`, the `ℓ`-primary part is not trivial.
+    have hp := Nat.prime_of_mem_primeFactors hℓ
+    by_contra hn
+    have hcard := WInvariant.natCard_primary F K i hp
+    rw [h ℓ hp hn, Nat.card_unique, eq_comm, Nat.pow_eq_one] at hcard
+    exact hcard.elim hp.ne_one (Finsupp.mem_support_iff.1 (by simpa using hℓ))
+  · rw [WInvariant.natCard_primary F K i (hS ℓ hℓ),
+      Finsupp.notMem_support_iff.1 (by simpa using hn), pow_zero]
+
 end TauCeti

@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.NumberField.Units.Basic
-public import Mathlib.NumberTheory.Padics.PadicVal.Basic
 public import TauCeti.NumberTheory.Cyclotomic.WInvariant.Exponent
 import Mathlib.NumberTheory.NumberField.Cyclotomic.Basic
 import TauCeti.NumberTheory.Cyclotomic.Aut
@@ -65,22 +64,18 @@ theorem torsionBy_prime_pow_le_iff (hℓ : ℓ ≠ 2) (E : Type*) [Field E] [Alg
     Submodule.torsionBy ℤ _ ((ℓ ^ ν : ℕ) : ℤ) ≤ WInvariant F K i ↔
       ((Module.finrank F E * ℓ ^ (ν - a) : ℕ) : ℤ) ∣ i := by
   have hp : ℓ.Prime := Fact.out
-  -- The field `L = E(μ_{ℓ^ν})` is the `ℓ ^ ν`-th cyclotomic extension of `F`.
-  have : NeZero ((ℓ ^ ν : ℕ) : E) := by
-    have := IsCyclotomicExtension.neZero ℓ F E
+  have : IsCyclotomicExtension {ℓ ^ 1} F E := by rwa [pow_one]
+  have : NeZero ((ℓ ^ ν : ℕ) : F) := by
+    have := IsCyclotomicExtension.neZero' ℓ F E
     rw [Nat.cast_pow]
     infer_instance
-  let L := CyclotomicField (ℓ ^ ν) E
-  have : IsCyclotomicExtension {ℓ ^ ν} E L := CyclotomicField.isCyclotomicExtension _ _
-  have : IsCyclotomicExtension {ℓ ^ ν} F L := by
-    have := IsCyclotomicExtension.trans {ℓ} {ℓ ^ ν} F E L (algebraMap E L).injective
-    rwa [Set.union_comm, ← IsCyclotomicExtension.iff_union_of_dvd] at this
-    exact ⟨_, rfl, NeZero.ne _, dvd_pow_self ℓ hν⟩
+  have : IsCyclotomicExtension {ℓ ^ ν} F (CyclotomicField (ℓ ^ ν) F) :=
+    CyclotomicField.isCyclotomicExtension _ _
   have : IsCyclic (ZMod (ℓ ^ ν))ˣ := ZMod.isCyclic_units_of_prime_pow ℓ hp hℓ ν
-  have := IsCyclotomicExtension.isCyclic_aut (n := ℓ ^ ν) F L
-  rw [torsionBy_le_iff_finrank_dvd L, ← Module.finrank_mul_finrank F E L,
-    IsCyclotomicExtension.finrank_prime_pow_eq_pow_sub (ν := ν) hp hζ
-      (IsCyclotomicExtension.ne_zero_of_forall_not_isPrimitiveRoot F hmax) (absurd · hℓ) hmax L]
+  have := IsCyclotomicExtension.isCyclic_aut (n := ℓ ^ ν) F (CyclotomicField (ℓ ^ ν) F)
+  rw [torsionBy_le_iff_finrank_dvd (CyclotomicField (ℓ ^ ν) F),
+    IsCyclotomicExtension.finrank_prime_pow_eq_finrank_mul_pow_sub (ν := ν) hp one_ne_zero
+      (absurd · hℓ) (Nat.one_le_iff_ne_zero.2 hν) hζ hmax]
 
 /-- **The odd primary parts of `W_i(F)`.** Let `ℓ` be an odd prime and `E` an `ℓ`-th cyclotomic
 extension of `F` with a primitive `ℓ ^ a`-th but no primitive `ℓ ^ (a + 1)`-th root of unity. For
@@ -94,23 +89,15 @@ theorem natCard_primary_of_odd [∀ n, HasEnoughRootsOfUnity K (ℓ ^ n)] (hℓ 
       if (Module.finrank F E : ℤ) ∣ i then ℓ ^ (a + padicValInt ℓ i) else 1 := by
   have hp : ℓ.Prime := Fact.out
   split_ifs with h
-  · have key (m : ℕ) : Submodule.torsionBy ℤ _ ((ℓ ^ (a + m) : ℕ) : ℤ) ≤ WInvariant F K i ↔
-        m ≤ padicValInt ℓ i := by
-      -- The degree `[E : F]` divides `ℓ - 1`, so it is prime to `ℓ`.
-      have hcop : (Module.finrank F E).Coprime ℓ := by
-        have hdvd := IsCyclotomicExtension.finrank_dvd_totient (n := ℓ) F E
-        rw [Nat.totient_prime hp] at hdvd
-        exact ((Nat.coprime_self_sub_left hp.one_le).2 (Nat.coprime_one_left ℓ)).coprime_dvd_left
-          hdvd
-      have ha : a ≠ 0 := IsCyclotomicExtension.ne_zero_of_forall_not_isPrimitiveRoot F hmax
-      have hval : ((ℓ ^ m : ℕ) : ℤ) ∣ i ↔ m ≤ padicValInt ℓ i := by
-        rw [Nat.cast_pow]
-        exact (padicValInt_dvd_iff m i).trans (or_iff_right hi)
-      rw [torsionBy_prime_pow_le_iff hℓ E hζ hmax (by omega), Nat.add_sub_cancel_left,
-        Nat.cast_mul, ← hval]
-      exact ⟨(dvd_mul_left _ _).trans, (hcop.pow_right m).isCoprime.mul_dvd h⟩
-    exact natCard_primary_eq_pow ((key _).2 le_rfl) fun h' ↦
-      Nat.not_succ_le_self _ ((key (_ + 1)).1 h')
+  · -- The degree `[E : F]` divides `ℓ - 1`, so it is prime to `ℓ`.
+    have hcop : (Module.finrank F E).Coprime ℓ := by
+      have hdvd := IsCyclotomicExtension.finrank_dvd_totient (n := ℓ) F E
+      rw [Nat.totient_prime hp] at hdvd
+      exact ((Nat.coprime_self_sub_left hp.one_le).2 (Nat.coprime_one_left ℓ)).coprime_dvd_left hdvd
+    have ha : a ≠ 0 := IsCyclotomicExtension.ne_zero_of_forall_not_isPrimitiveRoot F hmax
+    refine natCard_primary_eq_pow_add_padicValInt hi fun m _ ↦ ?_
+    rw [torsionBy_prime_pow_le_iff hℓ E hζ hmax (by omega), Nat.add_sub_cancel_left, Nat.cast_mul]
+    exact ⟨(dvd_mul_left _ _).trans, (hcop.pow_right m).isCoprime.mul_dvd h⟩
   · have : HasEnoughRootsOfUnity K ℓ := by simpa using ‹∀ n, HasEnoughRootsOfUnity K (ℓ ^ n)› 1
     rw [(primary_eq_bot_iff E).2 h, Nat.card_unique]
 
@@ -122,14 +109,11 @@ theorem natCard_primary_of_numberField [NumberField F] [∀ n, HasEnoughRootsOfU
     (hℓ : ℓ ≠ 2) (E : Type*) [Field E] [Algebra F E] [IsCyclotomicExtension {ℓ} F E] (hi : i ≠ 0) :
     Nat.card (primary F K i ℓ) = if (Module.finrank F E : ℤ) ∣ i then
       ℓ ^ ((torsionOrder E).factorization ℓ + padicValInt ℓ i) else 1 := by
-  have hp : ℓ.Prime := Fact.out
   have : NumberField E := IsCyclotomicExtension.numberField {ℓ} F E
-  obtain ⟨ζ, hζ⟩ := NumberField.Units.exists_isPrimitiveRoot_torsionOrder (K := E)
-  obtain ⟨m, hm⟩ := Nat.ordProj_dvd (torsionOrder E) ℓ
-  refine natCard_primary_of_odd hℓ E (hζ.pow (torsionOrder_pos E) (hm.trans (mul_comm _ _)))
-    (fun ξ hξ ↦ ?_) hi
-  exact Nat.pow_succ_factorization_not_dvd (torsionOrder_ne_zero E) hp
-    (NumberField.Units.dvd_torsionOrder_of_isPrimitiveRoot hξ)
+  have key {m : ℕ} := NumberField.Units.exists_isPrimitiveRoot_pow_iff_le_factorization (K := E)
+    (Fact.out : ℓ.Prime) (m := m)
+  obtain ⟨ζ, hζ⟩ := key.2 le_rfl
+  exact natCard_primary_of_odd hℓ E hζ (fun ξ hξ ↦ Nat.not_succ_le_self _ (key.1 ⟨ξ, hξ⟩)) hi
 
 /-- **The odd primary parts of `w_i(ℚ)`.** For an odd prime `ℓ` and `i ≠ 0`, the `ℓ`-primary part of
 `W_i(ℚ)` has order `ℓ ^ (1 + v_ℓ(i))` if `ℓ - 1` divides `i`, and is trivial otherwise. -/
