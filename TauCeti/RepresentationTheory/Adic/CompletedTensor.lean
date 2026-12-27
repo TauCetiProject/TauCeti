@@ -88,8 +88,9 @@ variable {X : Type*} [AddCommGroup X] [Module A X]
 
 theorem completedTensor_apply (ρ : Representation A G V) (I : Ideal A) (g : G)
     (x : AdicCompletion I (V ⊗[A] X)) :
-    ρ.completedTensor I X g x = AdicCompletion.map I ((ρ g).rTensor X) x :=
-  adicCompletion_apply _ I g x
+    ρ.completedTensor I X g x = AdicCompletion.map I ((ρ g).rTensor X) x := by
+  rw [completedTensor, adicCompletion_apply, tprod_apply, isTrivial_def (trivial A G X),
+    LinearMap.rTensor_def]
 
 /-- The action on the completed tensor product sends `v ⊗ x` to `ρ g v ⊗ x`. -/
 @[simp]
@@ -113,11 +114,15 @@ noncomputable def completedTensorLinearMapEquiv (ρ : Representation A G V) [Mod
     [IsArtinian A (QuotSMulTop ϖ X)] (hX : IsSMulRegular X ϖ) :
     (ρ.completedTensor (Ideal.span {ϖ}) (M →ₗ[A] X)).Equiv
       ((trivial A G M).linHom (ρ.completedTensor (Ideal.span {ϖ}) X)) :=
-  .mk (AdicCompletion.tensorHomEquivHomTensor M V hX) fun g ↦
+  .mk ((AdicCompletion.tensorHomEquivHomTensor M V hX).restrictScalars A) fun g ↦
     LinearMap.ext fun x ↦ LinearMap.ext fun m ↦ by
+      have hid : LinearMap.compRight A (LinearMap.id : X →ₗ[A] X) =
+          (LinearMap.id : (M →ₗ[A] X) →ₗ[A] M →ₗ[A] X) :=
+        LinearMap.ext fun f ↦ by
+          rw [LinearMap.compRight_apply, LinearMap.id_comp, LinearMap.id_apply]
       have hmap : (ρ g).rTensor (M →ₗ[A] X) =
-          TensorProduct.map (ρ g) (LinearMap.compRight A (LinearMap.id : X →ₗ[A] X)) :=
-        rfl
+          TensorProduct.map (ρ g) (LinearMap.compRight A (LinearMap.id : X →ₗ[A] X)) := by
+        rw [hid, LinearMap.rTensor_def]
       simp [completedTensor_apply, hmap, AdicCompletion.tensorHomToHomTensor_map,
         ← LinearMap.rTensor_def]
 

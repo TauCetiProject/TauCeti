@@ -20,7 +20,6 @@ import TauCeti.RingTheory.Artinian.LinearMap
 import TauCeti.RingTheory.Artinian.LocalRing
 import TauCeti.RingTheory.Artinian.QuotSMulTop
 import TauCeti.RingTheory.MatlisDuality.Socle
-import TauCeti.RingTheory.QuotSMulTop
 import TauCeti.RingTheory.Regular.LinearMap
 
 /-!
@@ -30,11 +29,15 @@ Let `A` be a local ring with maximal ideal `𝔪` and let `ϖ : A` be the image 
 coefficient discrete valuation ring `O`. Emerton calls an `A`-module `X` *cofinitely generated*
 when it is `ϖ`-adically complete and separated, `ϖ`-torsion-free, every element of `X ⧸ ϖ X` is
 killed by a power of `𝔪`, and the socle `(X ⧸ ϖ X)[𝔪]` is finite-dimensional over the residue field
-(`TauCeti.IsCofinitelyGenerated`). For `A` complete, Noetherian and `O`-torsion-free, these are the
-continuous `O`-linear duals of the finitely generated `O`-torsion-free `A`-modules `D`, that is, the
-modules of `O`-linear maps `D → O` that are continuous for the `𝔪`-adic topology on `D` and the
-`ϖ`-adic topology on `O`; this explains the name. They are the coefficient modules of completed
-tensor products with orthonormalizable admissible representations.
+(`TauCeti.IsCofinitelyGenerated`). They are the coefficient modules of completed tensor products
+with orthonormalizable admissible representations.
+
+The name comes from Emerton's coefficient setting, where `O` is complete with finite residue field,
+and `A` is a complete Noetherian local `O`-algebra with finite residue field that is
+`O`-torsion-free. There the cofinitely generated modules are the continuous `O`-linear duals of the
+finitely generated `O`-torsion-free `A`-modules `D`, that is, the modules of `O`-linear maps `D → O`
+that are continuous for the `𝔪`-adic topology on `D` and the `ϖ`-adic topology on `O`. The results
+of this file do not assume this setting and do not use the duality.
 
 Over a Noetherian ring the last two conditions say together that `X ⧸ ϖ X` is Artinian
 (`TauCeti.isCofinitelyGenerated_iff_isAdicComplete_and_isSMulRegular_and_isArtinian_quotSMulTop`).
@@ -126,16 +129,9 @@ instance linearMap (M : Type*) [AddCommGroup M] [Module A M] [Module.Finite A M]
   have hX := h.isSMulRegular
   have := h.isAdicComplete
   have := isArtinian_quotSMulTop ϖ X
-  have := QuotSMulTop.isArtinian_quotient_pow_smul_top ϖ X
   refine (isCofinitelyGenerated_iff_isAdicComplete_and_isSMulRegular_and_isArtinian_quotSMulTop
     ϖ _).2 ⟨?_, ?_, ?_⟩
-  · -- The map to the completion followed by the comparison map is composition with `X ≃ X̂`.
-    have hcomp := AdicCompletion.bijective_homToHomAdicCompletion (M := M) hX
-      (IsAdicComplete.exists_forall_exists_mkQ_comp_eq (Ideal.span {ϖ}) M)
-    refine AdicCompletion.of_bijective_iff.1 ((Function.Bijective.of_comp_iff' hcomp _).1 ?_)
-    convert ((AdicCompletion.ofLinearEquiv (Ideal.span {ϖ}) X).congrRight
-      (M := M)).bijective using 1
-    exact funext fun f ↦ AdicCompletion.homToHomAdicCompletion_of _ f
+  · exact hX.isAdicComplete_linearMap M
   · exact hX.linearMap
   · -- Since `ϖ` is regular on `X`, the reduction of `Hom(M, X)` embeds into `Hom(M, X ⧸ ϖ X)`.
     have := isArtinian_linearMap_of_finite (R := A) (S := A) (E := QuotSMulTop ϖ X) M

@@ -17,15 +17,17 @@ import TauCeti.RingTheory.Regular.LinearMap.Divisibility
 
 Let `I` be an ideal of a commutative ring `R` and `M`, `N` two `R`-modules. An element of the
 `I`-adic completion of `Hom(M, N)` can be evaluated at the elements of `M`, which gives a map
-`AdicCompletion I (M →ₗ[R] N) →ₗ[R] (M →ₗ[R] AdicCompletion I N)`
-(`AdicCompletion.homToHomAdicCompletion`). It need not be bijective, even for a finitely generated
-module `M`, because the submodule `Iⁿ • Hom(M, N)` may be smaller than the module of maps with
-values in `Iⁿ • N`, and because a map `M → N ⧸ Iⁿ • N` need not lift to `N`.
+`AdicCompletion I (M →ₗ[R] N) → (M →ₗ[R] AdicCompletion I N)`
+(`AdicCompletion.homToHomAdicCompletion`), linear over `AdicCompletion I R`. It need not be
+bijective, even for a finitely generated module `M`, because the submodule `Iⁿ • Hom(M, N)` may be
+smaller than the module of maps with values in `Iⁿ • N`, and because a map `M → N ⧸ Iⁿ • N` need not
+lift to `N`.
 
 For a principal ideal `I = (r)` and `r` regular on `N` the first problem disappears, and the
-comparison map is injective. It is surjective as soon as, for every `n`, the maps
-`M → N ⧸ Iⁿ • N` which lift to `N ⧸ Iᵏ • N`, for a suitable `k ≥ n`, all lift to `N`
-(`AdicCompletion.bijective_homToHomAdicCompletion`). This lifting property holds when `M` is
+comparison map is injective. In particular `Hom(M, N)` is `I`-adically complete if `N` is
+(`IsSMulRegular.isAdicComplete_linearMap`). The comparison map is surjective as soon as, for every
+`n`, the maps `M → N ⧸ Iⁿ • N` which lift to `N ⧸ Iᵏ • N`, for a suitable `k ≥ n`, all lift to `N`
+(`IsSMulRegular.bijective_homToHomAdicCompletion`). This lifting property holds when `M` is
 finitely generated, `N` is `I`-adically complete and the quotients `N ⧸ Iⁿ • N` are Artinian
 (`IsAdicComplete.exists_forall_exists_mkQ_comp_eq`): the modules `Hom(M, N ⧸ Iⁿ • N)` are then
 Artinian, so they form a Mittag-Leffler tower, with inverse limit `Hom(M, N)`.
@@ -36,9 +38,11 @@ Artinian, so they form a Mittag-Leffler tower, with inverse limit `Hom(M, N)`.
 
 ## Main results
 
-* `AdicCompletion.injective_homToHomAdicCompletion`,
-  `AdicCompletion.bijective_homToHomAdicCompletion`: injectivity for a regular element, and
+* `IsSMulRegular.injective_homToHomAdicCompletion`,
+  `IsSMulRegular.bijective_homToHomAdicCompletion`: injectivity for a regular element, and
   bijectivity under the lifting property.
+* `IsSMulRegular.isAdicComplete_linearMap`: `Hom(M, N)` is `(r)`-adically complete if `N` is, for
+  `r` regular on `N`.
 * `IsAdicComplete.exists_forall_exists_mkQ_comp_eq`: the lifting property for complete modules
   with Artinian reductions.
 
@@ -59,14 +63,15 @@ namespace AdicCompletion
 
 variable (I : Ideal R) (M N : Type*) [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
 
-/-- The map `AdicCompletion I (M →ₗ[R] N) →ₗ[R] (M →ₗ[R] AdicCompletion I N)` evaluating an element
-of the completion of `Hom(M, N)` at the elements of `M`. It sends the image of `f : M →ₗ[R] N` to
-`m ↦ f m` (`AdicCompletion.homToHomAdicCompletion_of`). -/
+/-- The map `AdicCompletion I (M →ₗ[R] N) → (M →ₗ[R] AdicCompletion I N)` evaluating an element of
+the completion of `Hom(M, N)` at the elements of `M`. It is linear over `AdicCompletion I R`, and it
+sends the image of `f : M →ₗ[R] N` to `m ↦ f m` (`AdicCompletion.homToHomAdicCompletion_of`). -/
 noncomputable def homToHomAdicCompletion :
-    AdicCompletion I (M →ₗ[R] N) →ₗ[R] M →ₗ[R] AdicCompletion I N :=
-  LinearMap.flip <|
+    AdicCompletion I (M →ₗ[R] N) →ₗ[AdicCompletion I R] M →ₗ[R] AdicCompletion I N where
+  __ := LinearMap.flip <|
     (LinearMap.restrictScalarsₗ R (AdicCompletion I R) (AdicCompletion I (M →ₗ[R] N))
       (AdicCompletion I N) R) ∘ₗ map I ∘ₗ LinearMap.applyₗ
+  map_smul' a x := LinearMap.ext fun m ↦ map_smul (map I (LinearMap.applyₗ m)) a x
 
 variable {M N}
 
@@ -99,7 +104,7 @@ theorem homToHomAdicCompletion_map_compRight {N' : Type*} [AddCommGroup N'] [Mod
   refine LinearMap.ext fun m ↦ ?_
   rw [LinearMap.comp_apply, LinearMap.restrictScalars_apply, homToHomAdicCompletion_apply,
     homToHomAdicCompletion_apply, map_comp_apply, map_comp_apply]
-  rfl
+  congr 2
 
 /-- The comparison map is natural in the source. -/
 theorem homToHomAdicCompletion_map_lcomp {M' : Type*} [AddCommGroup M'] [Module R M']
@@ -109,11 +114,15 @@ theorem homToHomAdicCompletion_map_lcomp {M' : Type*} [AddCommGroup M'] [Module 
   refine LinearMap.ext fun m ↦ ?_
   rw [LinearMap.comp_apply, homToHomAdicCompletion_apply, homToHomAdicCompletion_apply,
     map_comp_apply]
-  rfl
+  congr 2
 
-section Principal
+end AdicCompletion
 
-variable {r : R}
+namespace IsSMulRegular
+
+open AdicCompletion
+
+variable {M N : Type*} [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N] {r : R}
 
 /-- `IsSMulRegular.linearMap_mem_smul_top_iff` for the powers of the ideal `(r)`. -/
 private theorem mem_span_singleton_pow_smul_top_iff (hN : IsSMulRegular N r) {n : ℕ}
@@ -129,9 +138,21 @@ theorem injective_homToHomAdicCompletion (hN : IsSMulRegular N r) :
   refine (injective_iff_map_eq_zero _).2 fun x hx ↦ AdicCompletion.ext fun n ↦ ?_
   obtain ⟨f, hf⟩ := Submodule.Quotient.mk_surjective _ (x.val n)
   rw [← hf, val_zero_apply, Submodule.Quotient.mk_eq_zero]
-  refine (mem_span_singleton_pow_smul_top_iff hN).2 fun m ↦ ?_
+  refine hN.mem_span_singleton_pow_smul_top_iff.2 fun m ↦ ?_
   rw [← Submodule.Quotient.mk_eq_zero, ← homToHomAdicCompletion_apply_val _ hf.symm, hx,
     LinearMap.zero_apply, val_zero_apply]
+
+variable (M) in
+/-- **Linear maps into a complete module form a complete module**, along an element `r` regular on
+the target. No finiteness hypothesis on `M` is needed. -/
+theorem isAdicComplete_linearMap (hN : IsSMulRegular N r) [IsAdicComplete (Ideal.span {r}) N] :
+    IsAdicComplete (Ideal.span {r}) (M →ₗ[R] N) := by
+  -- The map to the completion followed by the comparison map is composition with `N ≃ N̂`.
+  have hcomp : homToHomAdicCompletion (Ideal.span {r}) M N ∘ of (Ideal.span {r}) (M →ₗ[R] N) =
+      (ofLinearEquiv (Ideal.span {r}) N).congrRight (M := M) :=
+    funext fun f ↦ LinearMap.ext fun m ↦ by simp
+  exact of_bijective_iff.1 (.of_comp_left
+    (hcomp ▸ LinearEquiv.bijective _) hN.injective_homToHomAdicCompletion)
 
 /-- **Completion commutes with `Hom(M, -)`** along an element `r` regular on `N`, under the
 following lifting property: for every `n` there is `k ≥ n` such that for each linear map
@@ -140,23 +161,21 @@ theorem bijective_homToHomAdicCompletion (hN : IsSMulRegular N r)
     (hlift : ∀ n, ∃ k, ∃ h : n ≤ k, ∀ φ : M →ₗ[R] N ⧸ (Ideal.span {r} ^ k • ⊤ : Submodule R N),
       ∃ ψ : M →ₗ[R] N, mkQ _ ∘ₗ ψ = factorPow (Ideal.span {r}) N h ∘ₗ φ) :
     Function.Bijective (homToHomAdicCompletion (Ideal.span {r}) M N) := by
-  refine ⟨injective_homToHomAdicCompletion hN, fun Φ ↦ ?_⟩
+  refine ⟨hN.injective_homToHomAdicCompletion, fun Φ ↦ ?_⟩
   choose k hk hlift using hlift
   choose ψ hψ using fun n ↦ hlift n (eval _ N (k n) ∘ₗ Φ)
   have hψ' (n : ℕ) (m : M) : Submodule.Quotient.mk (ψ n m) = (Φ m).val n :=
     (LinearMap.congr_fun (hψ n) m).trans (transitionMap_comp_eval_apply _ _ (hk n) (Φ m))
   refine ⟨mk _ _ (AdicCauchySequence.mk _ _ ψ fun n ↦ ?_), LinearMap.ext fun m ↦ ?_⟩
   · -- `ψₙ` and `ψₙ₊₁` agree modulo `rⁿ`, since both are lifts of `Φ`.
-    refine SModEq.sub_mem.2 ((mem_span_singleton_pow_smul_top_iff hN).2 fun m ↦ ?_)
+    refine SModEq.sub_mem.2 (hN.mem_span_singleton_pow_smul_top_iff.2 fun m ↦ ?_)
     rw [LinearMap.sub_apply, ← Submodule.Quotient.eq, hψ',
       ← transitionMap_comp_eval_apply _ _ n.le_succ, ← hψ' (n + 1)]
     rfl
   · exact AdicCompletion.ext fun n ↦
       (homToHomAdicCompletion_apply_val _ (f := ψ n) rfl m).trans (hψ' n m)
 
-end Principal
-
-end AdicCompletion
+end IsSMulRegular
 
 namespace IsAdicComplete
 

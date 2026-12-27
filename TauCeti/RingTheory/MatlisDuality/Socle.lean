@@ -64,11 +64,11 @@ theorem isArtinian_iff_primaryComponent_eq_top_and_finite_socle [IsNoetherianRin
     obtain ⟨n, g, hg⟩ := IsArtinian.exists_injective_linearMap_pi (R := R) (E := E)
       (M := torsionBySet R M (maximalIdeal R))
       fun _ hm ↦ exists_apply_ne_zero_of_injective hι.injective hm
-    obtain ⟨f, hf⟩ := Module.Injective.extension_property R (Fin n → E) _ _
-      (torsionBySet R M (maximalIdeal R)).subtype (injective_subtype _) g
-    refine isArtinian_of_injective f ((injective_iff_disjoint_torsionBySet_ker h).2 ?_)
-    refine disjoint_def.2 fun x hx hfx ↦ ?_
-    have hgx : g ⟨x, hx⟩ = 0 := by rw [← hf]; exact hfx
-    exact congrArg Subtype.val ((injective_iff_map_eq_zero g).1 hg _ hgx)
+    have hess : IsEssential
+        (LinearMap.range (torsionBySet R M (maximalIdeal R : Set R)).subtype) := by
+      rw [range_subtype]
+      exact isEssential_torsionBySet_of_primaryComponent_eq_top h
+    obtain ⟨f, -, hf⟩ := hess.exists_injective (injective_subtype _) hg
+    exact isArtinian_of_injective f hf
 
 end TauCeti
