@@ -25,8 +25,9 @@ everywhere, and the constants `K` with `g ≤ K f` almost everywhere form a clos
 A property holding almost everywhere holds at every point of positive mass
 (`Filter.Eventually.self_of_ae_of_measure_singleton_ne_zero`), and almost every point lies in
 none of the null sets of a countable family (`TauCeti.ae_forall_notMem_of_measure_eq_zero`). A
-property that weakens as a parameter `ε` grows and holds almost everywhere for each `0 < ε < 1`
-holds almost everywhere for all `ε > 0` at once (`TauCeti.ae_forall_pos_of_forall_mem_Ioo`).
+property that weakens as a parameter `ε` grows and holds almost everywhere for parameters `ε > a`
+arbitrarily close to `a` holds almost everywhere for all `ε > a` at once
+(`TauCeti.ae_forall_gt_of_frequently_nhdsGT`).
 -/
 
 public section
@@ -54,21 +55,17 @@ theorem ae_forall_notMem_of_measure_eq_zero {κ : Type*} [Countable κ] (B : κ 
   · filter_upwards [measure_eq_zero_iff_ae_notMem.1 h] with a ha _ using ha
   · exact .of_forall fun a h' ↦ absurd h' h
 
-/-- A property `p a ε` that only weakens as `ε` grows and holds almost everywhere for each
-`0 < ε < 1` holds almost everywhere for all `ε > 0` at once. -/
-theorem ae_forall_pos_of_forall_mem_Ioo {p : α → ℝ → Prop}
-    (hmono : ∀ a ε ε', ε ≤ ε' → p a ε → p a ε') (h : ∀ ε ∈ Set.Ioo (0 : ℝ) 1, ∀ᵐ a ∂μ, p a ε) :
-    ∀ᵐ a ∂μ, ∀ ε > 0, p a ε := by
-  have hk (k : ℕ) : ∀ᵐ a ∂μ, p a (1 / ((k : ℝ) + 2)) := by
-    refine h _ ⟨by positivity, ?_⟩
-    rw [div_lt_one (by positivity)]
-    linarith [k.cast_nonneg (α := ℝ)]
-  filter_upwards [ae_all_iff.2 hk] with a ha ε hε
-  obtain ⟨k, hkε⟩ := exists_nat_one_div_lt hε
-  refine hmono a _ _ ?_ (ha k)
-  calc 1 / ((k : ℝ) + 2) ≤ 1 / ((k : ℝ) + 1) :=
-        one_div_le_one_div_of_le (by positivity) (by linarith)
-    _ ≤ ε := hkε.le
+/-- Let `p x ε` be a property that only weakens as `ε` grows. If it holds for almost every `x` for
+parameters `ε > a` arbitrarily close to `a`, then for almost every `x` it holds for all `ε > a` at
+once. -/
+theorem ae_forall_gt_of_frequently_nhdsGT {β : Type*} [LinearOrder β] [TopologicalSpace β]
+    [ClosedIciTopology β] {a : β} [(𝓝[>] a).IsCountablyGenerated] {p : α → β → Prop}
+    (hmono : ∀ x, Monotone (p x)) (h : ∃ᶠ ε in 𝓝[>] a, ∀ᵐ x ∂μ, p x ε) :
+    ∀ᵐ x ∂μ, ∀ ε > a, p x ε := by
+  obtain ⟨u, hu, hp⟩ := exists_seq_forall_of_frequently h
+  filter_upwards [ae_all_iff.2 hp] with x hx ε hε
+  obtain ⟨n, hn⟩ := (hu.eventually (Ioo_mem_nhdsGT hε)).exists
+  exact hmono x hn.2.le (hx n)
 
 /-- Almost everywhere inequalities between two families of functions pass to their almost
 everywhere limits along a countably generated filter when the order relation is closed.
