@@ -55,15 +55,6 @@ universe u
 
 namespace TauCeti.Ring.IsCohenMacaulay
 
-/-- Cancellation of `+ 1` in `WithBot ℕ∞` against a natural number. -/
-private theorem natCast_le_of_add_one_le_add_one {k : ℕ} {x : WithBot ℕ∞}
-    (h : (k : WithBot ℕ∞) + 1 ≤ x + 1) : (k : WithBot ℕ∞) ≤ x := by
-  induction x using WithBot.recBotCoe with
-  | bot => simp at h
-  | coe m =>
-    have h' : (k : ℕ∞) + 1 ≤ m + 1 := by exact_mod_cast h
-    exact_mod_cast (ENat.add_le_add_iff_right ENat.one_ne_top).mp h'
-
 /-- **Hartshorne's connectedness theorem.** The spectrum of a Cohen–Macaulay local ring `A` is
 connected in codimension one: its connectedness dimension is at least `dim A - 1`. -/
 theorem ringKrullDim_le_ringConnectednessDim_add_one (A : Type u) [CommRing A] [IsLocalRing A]
@@ -108,10 +99,11 @@ theorem ringKrullDim_le_ringConnectednessDim_add_one (A : Type u) [CommRing A] [
         ring
       rw [IsLocalization.AtPrime.ringKrullDim_eq_height p,
         WithTop.add_right_cancel ENat.one_ne_top h']
-      rfl
+      norm_cast
     have hk := ih (k + 1) (by omega) (Localization.AtPrime p) hdimp
     rw [hdimp, Nat.cast_add, Nat.cast_one] at hk
-    exact natCast_le_of_add_one_le_add_one hk
+    exact (WithBot.add_le_add_iff_right' WithBot.coe_ne_bot
+      (WithBot.coe_injective.ne ENat.one_ne_top)).mp hk
   calc ((k + 2 : ℕ) : WithBot ℕ∞) = (k : WithBot ℕ∞) + 1 + 1 := by push_cast; ring
     _ ≤ ringConnectednessDim A + 1 := add_le_add (add_one_le_ringConnectednessDim h₁ h) le_rfl
 
@@ -131,6 +123,7 @@ theorem exists_sup_le_and_ringKrullDim_quotient_eq (A : Type u) [CommRing A] [Is
   rcases d with _ | k
   · exact ringConnectednessDim_nonneg
   · rw [Nat.cast_add, Nat.cast_one] at h
-    exact natCast_le_of_add_one_le_add_one h
+    exact (WithBot.add_le_add_iff_right' WithBot.coe_ne_bot
+      (WithBot.coe_injective.ne ENat.one_ne_top)).mp h
 
 end TauCeti.Ring.IsCohenMacaulay

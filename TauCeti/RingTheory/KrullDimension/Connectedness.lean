@@ -76,8 +76,9 @@ irreducible closed subset of dimension exactly `n`
 * `TauCeti.one_le_ringConnectednessDim_iff`: for a local ring with finitely many minimal primes,
   `1 ≤ c(R)` if and only if the punctured spectrum is connected.
 * `TauCeti.ringConnectednessDim_nonneg`: a local ring has `0 ≤ c(R)`.
-* `TauCeti.ringConnectednessDim_le_ringKrullDim_quotient_map`: a partition localizes at every
-  prime containing the intersection of its two sides.
+* `TauCeti.ringConnectednessDim_le_ringKrullDim_quotient_map`: `c(R_p) ≤ dim (R_p ⧸ J R_p)` for
+  every prime `p ⊇ J = ⋂ C + ⋂ Cᶜ`, that is every point of the intersection `V(J)` of the two
+  unions of components of a partition `C`, `Cᶜ` of the minimal primes.
 * `TauCeti.add_one_le_ringConnectednessDim`: the localization step `c(R) ≥ n + 1` for a
   Noetherian ring with `c(R) ≥ 1` and `c(R_p) ≥ n` at the primes `p` with `dim (R ⧸ p) = 1`.
 * `TauCeti.exists_sup_le_and_ringKrullDim_quotient_eq`: the component form of `c(R) ≥ n`.
@@ -277,16 +278,17 @@ theorem ringConnectednessDim_nonneg [IsLocalRing R] : 0 ≤ ringConnectednessDim
 /-- **Localizing a partition of the components.** Suppose `R` has finitely many minimal primes,
 let `C` be a set of minimal primes and `J = ⋂ C + ⋂ Cᶜ`, where `Cᶜ` is the set of minimal primes
 outside `C`, so that `V(J)` is the intersection of the two unions of components. Let `p` be a prime
-containing `J`. Then the minimal primes of the localization `S = R_p` lying over `C` and those lying
-over `Cᶜ` are a partition of the minimal primes of `S` into two nonempty sets. Hence the
-connectedness dimension of `S` is at most the dimension of `S ⧸ J S`. -/
+containing `J`. Then the connectedness dimension of the localization `S = R_p` is at most the
+dimension of `S ⧸ J S`. -/
 theorem ringConnectednessDim_le_ringKrullDim_quotient_map (hM : (minimalPrimes R).Finite)
     {C : Set (Ideal R)} (hC : C ⊆ minimalPrimes R) (p : Ideal R) [p.IsPrime]
     (hp : sInf C ⊔ sInf (minimalPrimes R \ C) ≤ p) (S : Type*) [CommRing S] [Algebra R S]
     [IsLocalization.AtPrime S p] :
     ringConnectednessDim S ≤
       ringKrullDim (S ⧸ (sInf C ⊔ sInf (minimalPrimes R \ C)).map (algebraMap R S)) := by
-  -- The minimal primes of `S` are the primes lying over minimal primes of `R`.
+  -- The minimal primes of `S` lying over `C` and those lying over `Cᶜ` partition the minimal
+  -- primes of `S` into two nonempty sets. The minimal primes of `S` are the primes lying over
+  -- minimal primes of `R`.
   have hS : minimalPrimes S = Ideal.comap (algebraMap R S) ⁻¹' minimalPrimes R := by
     simpa only [Ideal.map_bot] using
       IsLocalization.minimalPrimes_map p.primeCompl S (⊥ : Ideal R)
@@ -323,10 +325,7 @@ theorem ringConnectednessDim_le_ringKrullDim_quotient_map (hM : (minimalPrimes R
 /-- **The localization step.** Let `R` be a Noetherian ring with `1 ≤ c(R)`; for a local ring this
 says that the punctured spectrum is connected (`TauCeti.one_le_ringConnectednessDim_iff`). If the
 localization of `R` at every prime `p` with `dim (R ⧸ p) = 1` has connectedness dimension at least
-`n`, then `c(R) ≥ n + 1`. The two sides of a partition of the components of `Spec R` meet in a
-closed subset `V(J)` of positive dimension, which contains such a prime `p`; the partition
-localizes to a nontrivial partition at `p`, and since `p` is not maximal, a maximal ideal above `p`
-lengthens every chain of primes of `R_p` containing `J`.
+`n`, then `c(R) ≥ n + 1`.
 
 This is the inductive step in the proof that the components of `Spec (A ⧸ (f₁, …, f_r))` meet
 in dimension `d - r - 1` for a Cohen–Macaulay local ring `A` of dimension `d`. -/
@@ -346,7 +345,11 @@ theorem add_one_le_ringConnectednessDim [IsNoetherianRing R] {n : WithBot ℕ∞
       _ = p.asIdeal.height + ringKrullDim (R ⧸ p.asIdeal) := by
           rw [IsLocalization.AtPrime.ringKrullDim_eq_height p.asIdeal, hp, Nat.cast_one]
       _ ≤ ringKrullDim R := p.asIdeal.height_add_ringKrullDim_quotient_le
-  · set J := sInf C ⊔ sInf (minimalPrimes R \ C)
+  · -- The two sides of the partition meet in a closed subset `V(J)` of positive dimension, which
+    -- contains a prime `p` with `dim (R ⧸ p) = 1`. The partition localizes to a nontrivial
+    -- partition at `p`, and since `p` is not maximal, a maximal ideal above `p` lengthens every
+    -- chain of primes of `R_p` containing `J`.
+    set J := sInf C ⊔ sInf (minimalPrimes R \ C)
     obtain ⟨p, hJp, hp⟩ := PrimeSpectrum.exists_le_and_ringKrullDim_quotient_eq (n := 1)
       (I := J) (by exact_mod_cast h₁.2 C hC hC₁ hC₂)
     have hpm : ¬p.asIdeal.IsMaximal := fun hpm ↦ by
