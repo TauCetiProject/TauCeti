@@ -17,7 +17,7 @@ Let `M` be free of rank two over a commutative ring `R`, with a basis `b`. The d
 pairing `TensorPower.symmetricDeterminantPairingEquiv` identifies the symmetric tensors of
 degree `n` with the linear maps from `Sym[R]^n M` to `Sym[R]^n(⋀[R]^2 M)`. The basis
 trivialises the determinant line `⋀[R]^2 M` (`Module.Basis.exteriorPowerTopEquiv`), hence its
-symmetric powers (`SymmetricPower.equivOfEquiv`), and when every binomial coefficient
+symmetric powers (`SymmetricPower.equivBaseRingOfEquiv`), and when every binomial coefficient
 `n.choose i` is a unit the natural map from symmetric tensors to the symmetric power is bijective
 (`TensorPower.symmetricTensorsToSymmetricPower_bijective_iff_isUnit_choose`). Composing the three
 gives an `R`-linear equivalence
@@ -78,14 +78,15 @@ noncomputable def symmetricPowerEquivDual (b : Basis (Fin 2) R M)
   (LinearEquiv.ofBijective (symmetricTensorsToSymmetricPower R M n)
       ((symmetricTensorsToSymmetricPower_bijective_iff_isUnit_choose b).2 h)).symm ≪≫ₗ
     symmetricDeterminantPairingEquiv ⟨b⟩ ≪≫ₗ
-    LinearEquiv.congrRight (SymmetricPower.equivOfEquiv b.exteriorPowerTopEquiv n)
+    LinearEquiv.congrRight (SymmetricPower.equivBaseRingOfEquiv b.exteriorPowerTopEquiv n)
 
 /-- The self-duality pairs the class of a symmetric tensor `x` with `y` by the determinant
 pairing of `x` and `y`, read in the trivialisation of `Sym[R]^n(⋀[R]^2 M)`. -/
 theorem symmetricPowerEquivDual_symmetricTensorsToSymmetricPower (b : Basis (Fin 2) R M)
     (h : ∀ i ≤ n, IsUnit (n.choose i : R)) (x : symmetricTensors R M n) (y : Sym[R]^n M) :
     b.symmetricPowerEquivDual h (symmetricTensorsToSymmetricPower R M n x) y =
-      SymmetricPower.equivOfEquiv b.exteriorPowerTopEquiv n (symmetricDeterminantPairing x y) := by
+      SymmetricPower.equivBaseRingOfEquiv b.exteriorPowerTopEquiv n
+        (symmetricDeterminantPairing x y) := by
   simp only [symmetricPowerEquivDual, LinearEquiv.trans_apply,
     LinearEquiv.ofBijective_symm_apply_apply, symmetricDeterminantPairingEquiv_apply,
     LinearEquiv.congrRight_apply_apply]
@@ -101,7 +102,7 @@ theorem symmetricPowerEquivDual_tprod_const (b : Basis (Fin 2) R M)
       ⟨PiTensorProduct.tprod R fun _ ↦ v, tprod_const_mem_symmetricTensors v⟩ := by
     rw [symmetricTensorsToSymmetricPower_apply, SymmetricPower.mk_tprod]
   rw [hv, symmetricPowerEquivDual_symmetricTensorsToSymmetricPower,
-    symmetricDeterminantPairing_tprod_const, SymmetricPower.equivOfEquiv_tprod]
+    symmetricDeterminantPairing_tprod_const, SymmetricPower.equivBaseRingOfEquiv_tprod]
   simp only [b.exteriorPowerTopEquiv_apply_ιMulti]
 
 /-- **The self-duality is equivariant up to the determinant.** For every endomorphism `f` of
@@ -115,6 +116,6 @@ theorem symmetricPowerEquivDual_map_map (b : Basis (Fin 2) R M)
   rw [← symmetricTensorsToSymmetricPower_mapSymmetricTensors,
     symmetricPowerEquivDual_symmetricTensorsToSymmetricPower,
     symmetricPowerEquivDual_symmetricTensorsToSymmetricPower, symmetricDeterminantPairing_map,
-    SymmetricPower.equivOfEquiv_map _ (b.exteriorPowerTopEquiv_map f)]
+    SymmetricPower.equivBaseRingOfEquiv_map _ (b.exteriorPowerTopEquiv_map f)]
 
 end Module.Basis

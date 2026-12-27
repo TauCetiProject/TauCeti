@@ -133,10 +133,10 @@ private theorem bijective_smul_tprod_complementary_wedges (b : Basis (Fin 2) R M
       r • (⨂ₛ[R] i, exteriorPower.ιMulti R 2 ![b (w i), b (w i).rev])) := by
   classical
   let d := exteriorPower.ιMulti R 2 ![b 0, b 1]
-  let e := (SymmetricPower.equivOfEquiv b.exteriorPowerTopEquiv n).symm
+  let e := (SymmetricPower.equivBaseRingOfEquiv b.exteriorPowerTopEquiv n).symm
   have he : e 1 = (⨂ₛ[R] (_ : Fin n), d) := by
     have hb : ![b 0, b 1] = ⇑b := funext fun i ↦ by fin_cases i <;> rfl
-    rw [LinearEquiv.symm_apply_eq, SymmetricPower.equivOfEquiv_tprod]
+    rw [LinearEquiv.symm_apply_eq, SymmetricPower.equivBaseRingOfEquiv_tprod]
     simp [d, hb, Basis.det_self]
   let s : Fin n → Rˣ := fun i ↦ if w i = 0 then 1 else -1
   have hw (i : Fin n) :
