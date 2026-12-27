@@ -21,6 +21,10 @@ Let `l` be a cocharacter of an affine monoid over a commutative semiring. Its ge
 vector, taking the coefficient of `Tʲ` after applying `l(T)` to `a Tᵏ ⊗ v` gives
 `a ⊗ pⱼ₋ₖ(v)`, where `pⱼ₋ₖ` is the weight projection
 (`BialgHom.rTensor_coeff_endOfPoint_genericPoint_tmul`).
+If each weight space of `l` on a representation lies in the weight space of `l'` of the same weight,
+then the generic points of `l` and `l'` act in the same way on it
+(`BialgHom.endOfPoint_genericPoint_eq_of_forall_cocharacterWeightSpace_le`).
+
 The opposite cocharacter `l⁻¹` has the same weight spaces with the opposite weights
 (`BialgHom.cocharacterWeightSpace_oppositeCocharacter`).
 
@@ -107,6 +111,22 @@ theorem endOfPoint_genericPoint_tmul_of_mem_cocharacterWeightSpace
       (a * LaurentPolynomial.T n) ⊗ₜ[R] v := by
   rw [genericPoint_ofConv, l.endOfPoint_tmul_of_mem_cocharacterWeightSpace _ a hv,
     LaurentPolynomial.mapAlgHom_T]
+
+/-- If every weight space of `l` on a representation lies in the weight space of `l'` of the same
+weight, then the generic points of `l` and `l'` act in the same way on this representation. -/
+theorem endOfPoint_genericPoint_eq_of_forall_cocharacterWeightSpace_le
+    {l l' : H →ₐc[R] LaurentPolynomial R} (A : Type*) [CommSemiring A] [Algebra R A]
+    (h : ∀ n, l.cocharacterWeightSpace V n ≤ l'.cocharacterWeightSpace V n) :
+    Comodule.endOfPoint V (genericPoint A l).ofConv =
+      Comodule.endOfPoint V (genericPoint A l').ofConv := by
+  refine LinearMap.ext_one_tmul fun v ↦ ?_
+  have hv : v ∈ ⨆ n, l.cocharacterWeightSpace V n := by simp
+  induction hv using Submodule.iSup_induction' with
+  | zero => simp
+  | add v w _ _ hv hw => simp only [TensorProduct.tmul_add, map_add, hv, hw]
+  | mem n v hv =>
+    rw [l.endOfPoint_genericPoint_tmul_of_mem_cocharacterWeightSpace 1 hv,
+      l'.endOfPoint_genericPoint_tmul_of_mem_cocharacterWeightSpace 1 (h n hv)]
 
 /-- **The coefficients of the action of the generic point.** For a vector `v`, the coefficient of
 `Tʲ` in `l(T) · (a Tᵏ ⊗ v)` is `a ⊗ p(v)`, with `p` the projection onto the weight space of weight

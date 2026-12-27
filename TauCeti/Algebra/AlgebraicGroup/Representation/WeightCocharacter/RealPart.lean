@@ -16,7 +16,6 @@ import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Normalizer.Weight.Mult
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.Points
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.WeightFiltration.Comparison
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.WeightFiltration.Conjugation
-import TauCeti.Algebra.AlgebraicGroup.Representation.Faithful.Image
 import TauCeti.Algebra.AlgebraicGroup.Representation.WeightCocharacter.Global
 import TauCeti.Algebra.AlgebraicGroup.Smooth.CharZero
 import TauCeti.NumberTheory.WeilNumber.Embedding
@@ -136,12 +135,11 @@ theorem cocharacterWeightSpace_cocharacter_eq_weightPart (hπ : Function.Surject
 /-- **Twice the real part of a mixed point is its weight cocharacter.** Let `s` be mixed with real
 part `ν` along a closed diagonalizable subgroup `D(X)`, and let `ψ` be the cocharacter `2 ν` of
 `D(X)`. Then the weight cocharacter of `s` is the cocharacter `ψ`, seen in the whole group. -/
-theorem weightCocharacter_eq [Algebra.FiniteType k H] (hπ : Function.Surjective π)
+theorem weightCocharacter_eq (hπ : Function.Surjective π)
     (h : HasRealPart ι q π s ν) (hs : IsMixedPoint q s) {ψ : X →* Multiplicative ℤ}
-    (hψ : ∀ χ, 2 * ν (.ofMul χ) = pairing χ ψ) : hs.weightCocharacter = π.cocharacter ψ := by
-  obtain ⟨V, hV⟩ := Comodule.exists_isFaithful (k := k) (H := H)
-  exact (hs.eq_weightCocharacter hV fun i ↦
-    (h.cocharacterWeightSpace_cocharacter_eq_weightPart hπ hs hψ V i).le).symm
+    (hψ : ∀ χ, 2 * ν (.ofMul χ) = pairing χ ψ) : hs.weightCocharacter = π.cocharacter ψ :=
+  (hs.eq_weightCocharacter_of_forall fun M i ↦
+    (h.cocharacterWeightSpace_cocharacter_eq_weightPart hπ hs hψ M i).le).symm
 
 omit [IsAlgClosed k] in
 /-- **The weight multiplicities of the real part are those of the point.** The multiplicity of `i`
@@ -185,7 +183,6 @@ private theorem isGeometric_and_exists_weightFiltration_eq {w a₀ b₀ : ℤ} {
       (∀ a, (l.comp f).oppositeCocharacter.weightFiltration V a = F (-a - w)) ∧
       ∀ (U : Type u) [AddCommGroup U] [Module k U] [Comodule k K U] [FiniteDimensional k U] (i : ℤ),
         realWeightMultiplicity U π ν i = finrank k (l.cocharacterWeightSpace U i) := by
-  have := hV.finiteType
   have hπf : Function.Surjective (π.comp f) := by
     rw [BialgHom.coe_comp]
     exact hπ.comp hf

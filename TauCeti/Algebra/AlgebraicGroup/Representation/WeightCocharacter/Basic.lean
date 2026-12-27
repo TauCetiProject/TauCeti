@@ -8,13 +8,12 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Conjugation
 public import TauCeti.Algebra.AlgebraicGroup.Representation.JordanDecomposition.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Representation.JordanDecomposition.Cocharacter
+public import TauCeti.Algebra.AlgebraicGroup.Representation.JordanDecomposition.Eigenvalue
 public import TauCeti.Algebra.AlgebraicGroup.Representation.MixedPoint
 public import TauCeti.NumberTheory.WeilNumber.Mixed
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.WeightFiltration.Conjugation
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.WeightFiltration.Faithful
-import TauCeti.Algebra.AlgebraicGroup.Representation.JordanDecomposition.Eigenvalue
 import TauCeti.LinearAlgebra.Eigenspace.Decomposition
-import TauCeti.LinearAlgebra.GeneralLinearGroup.Basic
 import TauCeti.NumberTheory.WeilNumber.Power
 import Mathlib.LinearAlgebra.Eigenspace.Triangularizable
 
@@ -50,8 +49,9 @@ field.
   the weight parts of `γ`.
 * `TauCeti.HopfAlgebra.IsMixedPoint.count_weightMultiset_eq_finrank`: its weight multiplicities are
   those of `γ`.
-* `TauCeti.HopfAlgebra.IsMixedPoint.eq_weightCocharacter`: it is determined by its weight spaces on
-  one faithful representation.
+* `TauCeti.HopfAlgebra.IsMixedPoint.eq_weightCocharacter_of_forall` and
+  `TauCeti.HopfAlgebra.IsMixedPoint.eq_weightCocharacter`: it is determined by its weight spaces on
+  all finite-dimensional representations, or on one faithful representation.
 * `TauCeti.HopfAlgebra.IsMixedPoint.weightCocharacter_mapDomain`,
   `TauCeti.HopfAlgebra.IsMixedPoint.weightCocharacter_mul_mul_inv`,
   `TauCeti.HopfAlgebra.IsMixedPoint.weightCocharacter_inv`,
@@ -94,22 +94,6 @@ variable {k H V : Type u} [Field k] [Algebra ℚ k] [CommRing H]
   [_root_.HopfAlgebra k H] [AddCommGroup V] [Module k V] [Comodule k H V] {q : ℝ}
   {γ : WithConv (H →ₐ[k] k)}
 
-omit [Algebra ℚ k] in
-/-- A point is mixed exactly when its semisimple part is: on every representation, the two have the
-same characteristic polynomial. -/
-@[simp]
-theorem isMixedPoint_semisimplePart_iff {K : Type u} [Field K] [PerfectField K] [Algebra k K]
-    [Algebra ℚ K] {g : WithConv (H →ₐ[k] K)} :
-    IsMixedPoint q (Point.semisimplePart k H K g) ↔ IsMixedPoint q g := by
-  have h (M : Type u) [AddCommGroup M] [Module k M] [Comodule k H M] [Module.Finite k M] :
-      IsMixed q (Comodule.endOfPoint M (Point.semisimplePart k H K g).ofConv) ↔
-        IsMixed q (Comodule.endOfPoint M g.ofConv) := by
-    refine isMixed_iff_of_charpoly_eq ?_
-    rw [Point.endOfPoint_semisimplePart k H K g (FGComoduleCat.of (R := k) (C := H) M),
-      LinearMap.GeneralLinearGroup.charpoly_semisimplePart,
-      LinearMap.GeneralLinearGroup.val_ofLinearEquiv, Comodule.pointsAction_toLinearMap]
-  simp only [isMixedPoint_def, h]
-
 namespace IsMixedPoint
 
 /-- The weight of the eigenvalues of a mixed point, as a homomorphism from its eigenvalue group to
@@ -134,6 +118,10 @@ on every finite-dimensional representation is the part of weight `n` of `γ`
 (`TauCeti.HopfAlgebra.IsMixedPoint.cocharacterWeightSpace_weightCocharacter`). -/
 noncomputable def weightCocharacter (hγ : IsMixedPoint q γ) : H →ₐc[k] LaurentPolynomial k :=
   eigenvalueCocharacter γ hγ.weightHom
+
+/-- The weight cocharacter is the cocharacter defined by the weights of the eigenvalues of `γ`. -/
+theorem weightCocharacter_def (hγ : IsMixedPoint q γ) :
+    hγ.weightCocharacter = eigenvalueCocharacter γ hγ.weightHom := (rfl)
 
 /-- **The weight spaces of the weight cocharacter are the weight parts of `γ`.** -/
 @[simp]
@@ -175,16 +163,25 @@ theorem eq_weightCocharacter (hγ : IsMixedPoint q γ) [FiniteDimensional k V]
   refine hV.eq_of_forall_cocharacterWeightSpace_eq fun n ↦ ?_
   rw [cocharacterWeightSpace_weightCocharacter, cocharacterWeightSpace_eq_weightPart_of_forall_le h]
 
-variable [Algebra.FiniteType k H]
+/-- **Characterization of the weight cocharacter.** A cocharacter whose weight-`n` vectors in every
+finite-dimensional representation have weight `n` for `γ`, for all `n`, is the weight cocharacter of
+`γ`. If `G` has a faithful representation, it is enough to test that one
+(`TauCeti.HopfAlgebra.IsMixedPoint.eq_weightCocharacter`). -/
+theorem eq_weightCocharacter_of_forall (hγ : IsMixedPoint q γ) {l : H →ₐc[k] LaurentPolynomial k}
+    (h : ∀ (M : FGComoduleCat.{u, u, u} k H) (n : ℤ), l.cocharacterWeightSpace M n ≤
+      weightPart q n (Comodule.basePointsRepresentation (R := k) (H := H) M γ)) :
+    l = hγ.weightCocharacter :=
+  eq_of_forall_cocharacterWeightSpace_le fun M n ↦ by
+    rw [cocharacterWeightSpace_weightCocharacter]
+    exact h M n
 
 /-- The weight cocharacter is compatible with morphisms of affine groups: the weight cocharacter of
 the image of a point is the image of its weight cocharacter. -/
 theorem weightCocharacter_mapDomain {H' : Type u} [CommRing H'] [_root_.HopfAlgebra k H']
     {γ : WithConv (H' →ₐ[k] k)} (hγ : IsMixedPoint q γ) (φ : H →ₐc[k] H') :
     (hγ.mapDomain φ).weightCocharacter = hγ.weightCocharacter.comp φ := by
-  obtain ⟨V, hV⟩ := Comodule.exists_isFaithful (k := k) (H := H)
-  let _ : Comodule k H' V := Comodule.Corestrict φ.toCoalgHom
-  refine (eq_weightCocharacter _ hV fun n ↦ ?_).symm
+  refine (eq_weightCocharacter_of_forall _ fun M n ↦ ?_).symm
+  let _ : Comodule k H' M := Comodule.Corestrict φ.toCoalgHom
   rw [← cocharacterWeightSpace_corestrict, cocharacterWeightSpace_weightCocharacter,
     Comodule.basePointsRepresentation_corestrict]
 
@@ -193,8 +190,7 @@ cocharacter of `γ`. -/
 theorem weightCocharacter_mul_mul_inv (hγ : IsMixedPoint q γ) (x : WithConv (H →ₐ[k] k)) :
     (isMixedPoint_conj_iff (x := x).mpr hγ).weightCocharacter =
       hγ.weightCocharacter.conjCocharacter x := by
-  obtain ⟨V, hV⟩ := Comodule.exists_isFaithful (k := k) (H := H)
-  refine (eq_weightCocharacter _ hV fun n ↦ ?_).symm
+  refine (eq_weightCocharacter_of_forall _ fun M n ↦ ?_).symm
   rw [← map_cocharacterWeightSpace_basePointsRepresentation,
     cocharacterWeightSpace_weightCocharacter]
   refine LinearMap.map_weightPart_le _ ?_
@@ -212,19 +208,17 @@ theorem mem_levi_weightCocharacter (hγ : IsMixedPoint q γ) {x : WithConv (H �
 @[simp]
 theorem weightCocharacter_inv (hγ : IsMixedPoint q γ) :
     hγ.inv.weightCocharacter = hγ.weightCocharacter.oppositeCocharacter := by
-  obtain ⟨V, hV⟩ := Comodule.exists_isFaithful (k := k) (H := H)
-  refine (eq_weightCocharacter _ hV fun n ↦ ?_).symm
+  refine (eq_weightCocharacter_of_forall _ fun M n ↦ ?_).symm
   rw [cocharacterWeightSpace_oppositeCocharacter, cocharacterWeightSpace_weightCocharacter,
-    weightPart_of_mul_eq_one (G := Comodule.basePointsRepresentation V γ⁻¹)
-      (F := Comodule.basePointsRepresentation V γ) (by rw [← map_mul, inv_mul_cancel, map_one])]
+    weightPart_of_mul_eq_one (G := Comodule.basePointsRepresentation M γ⁻¹)
+      (F := Comodule.basePointsRepresentation M γ) (by rw [← map_mul, inv_mul_cancel, map_one])]
 
 /-- **Invariance under extension of the residue field.** The weight cocharacter of `γ ^ r` relative
 to `q ^ r` is that of `γ` relative to `q`. -/
 theorem weightCocharacter_pow_pow (hγ : IsMixedPoint q γ) {r : ℕ} (hr : r ≠ 0) :
     ((isMixedPoint_pow_iff hr (zero_le_one.trans hγ.one_lt.le)).mpr hγ).weightCocharacter =
       hγ.weightCocharacter := by
-  obtain ⟨V, hV⟩ := Comodule.exists_isFaithful (k := k) (H := H)
-  refine (eq_weightCocharacter _ hV fun n ↦ ?_).symm
+  refine (eq_weightCocharacter_of_forall _ fun M n ↦ ?_).symm
   rw [cocharacterWeightSpace_weightCocharacter, map_pow,
     weightPart_pow hr (zero_le_one.trans hγ.one_lt.le)]
 
@@ -232,8 +226,7 @@ theorem weightCocharacter_pow_pow (hγ : IsMixedPoint q γ) {r : ℕ} (hr : r �
 @[simp]
 theorem weightCocharacter_semisimplePart (hγ : IsMixedPoint q γ) :
     (isMixedPoint_semisimplePart_iff.mpr hγ).weightCocharacter = hγ.weightCocharacter := by
-  obtain ⟨V, hV⟩ := Comodule.exists_isFaithful (k := k) (H := H)
-  refine (eq_weightCocharacter _ hV fun n ↦ ?_).symm
+  refine (eq_weightCocharacter_of_forall _ fun M n ↦ ?_).symm
   rw [cocharacterWeightSpace_weightCocharacter,
     weightPart_eq_iSup_maxGenEigenspace (IsAlgClosed.splits _),
     weightPart_eq_iSup_maxGenEigenspace (IsAlgClosed.splits _)]

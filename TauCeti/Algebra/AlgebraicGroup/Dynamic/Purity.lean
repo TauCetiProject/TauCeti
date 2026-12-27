@@ -18,7 +18,6 @@ public import TauCeti.NumberTheory.WeilNumber.IotaWeight
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.Semisimple
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.WeightFiltration.Faithful
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.WeightFiltration.Subcomodule
-import TauCeti.Algebra.AlgebraicGroup.Representation.Faithful.Image
 import TauCeti.Algebra.AlgebraicGroup.Representation.JordanDecomposition.Cocharacter
 import TauCeti.Algebra.AlgebraicGroup.Representation.MixedPoint
 import TauCeti.Algebra.AlgebraicGroup.Representation.NeatPoint.CyclicClosure

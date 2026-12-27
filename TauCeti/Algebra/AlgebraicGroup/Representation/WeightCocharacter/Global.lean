@@ -11,7 +11,6 @@ public import TauCeti.NumberTheory.WeilNumber.GradedPure
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.WeightFiltration.Comparison
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.WeightFiltration.Faithful
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.WeightFiltration.Stabilizer
-import TauCeti.Algebra.AlgebraicGroup.Representation.Faithful.Image
 
 /-!
 # Global weight patterns
@@ -109,9 +108,11 @@ theorem mapsTo_biSup_weightPart_of_isGradedPure {g : WithConv (H →ₐ[k] k)}
     Set.MapsTo (Comodule.basePointsRepresentation (R := k) (H := H) M g)
       ↑(⨆ n ≤ a, weightPart q n (Comodule.basePointsRepresentation (R := k) (H := H) M γ))
       ↑(⨆ n ≤ a, weightPart q n (Comodule.basePointsRepresentation (R := k) (H := H) M γ)) := by
-  rcases le_or_gt q 1 with hq | hq
-  · simp [weightPart_of_le_one hq, Set.MapsTo]
-  have hγ := h.isMixedPoint_of_isFaithful_of_monotone hV hq hF ha₀ hb₀
+  rcases subsingleton_or_nontrivial V with hV₀ | hV₀
+  · -- The group has only one point, and the identity preserves everything.
+    have := hV.subsingleton_points k
+    simp [Subsingleton.elim g 1, Set.MapsTo]
+  have hγ := h.isMixedPoint_of_isFaithful_of_nontrivial hV hF ha₀ hb₀
   have hP : g ∈ parabolic k hγ.weightCocharacter.oppositeCocharacter := by
     rw [hV.mem_parabolic_iff_mapsTo_basePointsRepresentation_weightFiltration]
     intro b

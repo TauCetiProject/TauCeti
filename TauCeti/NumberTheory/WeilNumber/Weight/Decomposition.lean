@@ -326,10 +326,6 @@ theorem weightPart_eq_bot_iff :
   classical
   rw [← Submodule.finrank_eq_zero, finrank_weightPart, Multiset.countP_eq_zero]
 
-/-- For `q ≤ 1` there are no Weil `q`-numbers, so all weight parts are zero. -/
-theorem weightPart_of_le_one (hq : q ≤ 1) : weightPart q n F = ⊥ :=
-  weightPart_eq_bot_iff.2 fun _ _ hα ↦ hq.not_gt hα.one_lt
-
 /-- If `F` is pure of weight `m`, its weight-`n` part is zero for every `n ≠ m`. -/
 theorem weightPart_eq_bot_of_isPure (hF : IsPure q m F) (h : n ≠ m) : weightPart q n F = ⊥ :=
   weightPart_eq_bot_iff.2 fun _ hα hαn ↦ h (hαn.unique (hF.isWeilNumber_of_mem_aroots hα))

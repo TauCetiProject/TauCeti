@@ -11,6 +11,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Representation.Faithful.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.Basic
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.Opposite
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.WeightFiltration.Unipotent
+import TauCeti.Algebra.Coalgebra.Comodule.Finite.MatrixCoefficient
 import TauCeti.Algebra.Coalgebra.Comodule.PointSeparation
 import TauCeti.Algebra.DirectSum.Internal
 import TauCeti.RingTheory.OrzechProperty
@@ -72,6 +73,8 @@ separates points.
   `TauCeti.Comodule.IsFaithful.parabolicDefiningHopfIdeal_eq_of_forall_weightFiltration_eq`: in a
   faithful representation, the weight spaces determine the cocharacter, and the weight filtration
   determines the dynamic parabolic.
+* `BialgHom.eq_of_forall_cocharacterWeightSpace_le`: the weight spaces in all finite representations
+  determine the cocharacter, if `H` is projective over the base.
 * `BialgHom.eq_of_forall_weightFiltration_cocharacter_eq`: in a faithful representation, the weight
   filtration determines a cocharacter of a closed diagonalizable subgroup.
 * `mem_unipotent_iff_endOfPoint_sub_mem_baseChange_weightFiltration_of_sup_antipode_eq_top`, in
@@ -321,15 +324,7 @@ theorem eq_of_forall_cocharacterWeightSpace_eq (hV : IsFaithful (k := R) (H := H
   refine genericPoint_injective (pointsAction_injective_of_isFaithful hV
     (LinearEquiv.toLinearMap_injective ?_))
   rw [pointsAction_toLinearMap, pointsAction_toLinearMap]
-  refine TensorProduct.AlgebraTensorModule.curry_injective
-    (LinearMap.ext_ring (LinearMap.ext fun v ↦ ?_))
-  have hv : v ∈ ⨆ n, l.cocharacterWeightSpace V n := by simp
-  induction hv using Submodule.iSup_induction' with
-  | zero => simp
-  | add v w _ _ hv hw => simp only [map_add, hv, hw]
-  | mem n v hv =>
-    simp [l.endOfPoint_genericPoint_tmul_of_mem_cocharacterWeightSpace 1 hv,
-      l'.endOfPoint_genericPoint_tmul_of_mem_cocharacterWeightSpace 1 (h n ▸ hv)]
+  exact BialgHom.endOfPoint_genericPoint_eq_of_forall_cocharacterWeightSpace_le R fun n ↦ (h n).le
 
 /-- **The dynamic parabolic is determined by the weight filtration of a faithful representation.**
 If two cocharacters define the same filtration on such a representation, their dynamic parabolics
@@ -351,7 +346,21 @@ end TauCeti.Comodule.IsFaithful
 
 namespace BialgHom
 
-universe u
+universe u v
+
+/-- **A cocharacter is determined by its weight spaces in the finite representations.** Let `H` be
+projective over `R`, for example over a field. If on every finite representation each weight space
+of `l` lies in the weight space of `l'` of the same weight, then `l = l'`. No faithful
+representation is needed. -/
+theorem eq_of_forall_cocharacterWeightSpace_le {R : Type u} {H : Type v} [CommSemiring R]
+    [Semiring H] [Bialgebra R H] [Module.Projective R H] {l l' : H →ₐc[R] LaurentPolynomial R}
+    (h : ∀ (M : FGComoduleCat.{u, v, v} R H) (n : ℤ),
+      l.cocharacterWeightSpace M n ≤ l'.cocharacterWeightSpace M n) : l = l' := by
+  refine genericPoint_injective (WithConv.ofConv_injective (AlgHom.ext fun x ↦ ?_))
+  obtain ⟨M, φ, m, rfl⟩ := FGComoduleCat.exists_matrixCoefficient_eq (K := R) x
+  exact Comodule.eqOn_matrixCoefficientSubalgebra_of_endOfPoint_eq _ _
+    (endOfPoint_genericPoint_eq_of_forall_cocharacterWeightSpace_le R (h M))
+    (Comodule.matrixCoefficient_mem_subalgebra φ m)
 
 variable {R H V : Type u} {X : Type*} [CommRing R] [Nontrivial R] [CommRing H] [HopfAlgebra R H]
   [CommGroup X] [AddCommMonoid V] [Module R V] [Comodule R H V]
