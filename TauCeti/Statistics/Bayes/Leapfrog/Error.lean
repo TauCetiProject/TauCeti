@@ -267,11 +267,14 @@ theorem leapfrogErrorBound_def (L M V h : ℝ) (n : ℕ) :
 theorem leapfrogErrorBound_zero_right (L M V h : ℝ) : leapfrogErrorBound L M V h 0 = 0 := by
   simp [leapfrogErrorBound_def]
 
-theorem leapfrogErrorBound_nonneg {L M V : ℝ} (hL : 0 ≤ L) (hM : 0 ≤ M) (hV : 0 ≤ V) (h : ℝ)
-    (n : ℕ) : 0 ≤ leapfrogErrorBound L M V h n := by
+/-- The error bound is nonnegative. No sign of `L` is needed, since for `L ≤ 0` the bound is `0`. -/
+theorem leapfrogErrorBound_nonneg {M V : ℝ} (L : ℝ) (hM : 0 ≤ M) (hV : 0 ≤ V) (h : ℝ) (n : ℕ) :
+    0 ≤ leapfrogErrorBound L M V h n := by
   rw [leapfrogErrorBound_def]
-  have : 0 ≤ Real.exp (√L * n * |h|) - 1 := sub_nonneg.2 (Real.one_le_exp (by positivity))
-  positivity
+  rcases le_total L 0 with hL | hL
+  · simp [Real.sqrt_eq_zero_of_nonpos hL]
+  · have : 0 ≤ Real.exp (√L * n * |h|) - 1 := sub_nonneg.2 (Real.one_le_exp (by positivity))
+    positivity
 
 /-- The growth factor of one step is at most `exp θ`. -/
 private theorem one_add_sq_div_two_add_mul_sqrt_le_exp {θ : ℝ} (hθ : 0 ≤ θ) :
