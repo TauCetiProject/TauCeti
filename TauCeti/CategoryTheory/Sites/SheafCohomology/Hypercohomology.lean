@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Algebra.Category.Grp.Ulift
 public import TauCeti.CategoryTheory.Sites.GlobalSections
-public import TauCeti.Algebra.Homology.HomotopyCategory.HomComplex.Basic
+public import TauCeti.Algebra.Homology.Adjunction
 public import TauCeti.CategoryTheory.Sites.Limits
 public import TauCeti.Algebra.Homology.DerivedCategory.Ext.Coyoneda
 public import TauCeti.Algebra.Homology.DerivedCategory.RightDerivedFunctor.Adjunction
