@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.InnerConjugation
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.CartanInvolution.Subgroup
 public import TauCeti.Algebra.AlgebraicGroup.Symplectic.Basic
 import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.PointsIso
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.Cartan
 
 /-!
 # The Cartan involution of the symplectic group
@@ -98,19 +99,6 @@ theorem coe_pointsMulEquiv_comp_inverseTransposeCoordinateIso
   exact congrArg _ (ofConv_injective (AlgHom.ext fun x ↦
     congrArg φ (GeneralLinear.inverseTransposeQuotientIso_hom_mk _ _ x)))
 
-/-- Conjugation by `-Jₘ` is inverse transpose on symplectic matrices. -/
-private theorem mul_mul_inv_eq_inverseTranspose {a g : GL (Fin (m + m)) A}
-    (ha : a.val = -JFin m A) (hg : g ∈ GLSymplecticFin m A) :
-    a * g * a⁻¹ = Matrix.GeneralLinearGroup.inverseTranspose g := by
-  rw [mul_inv_eq_iff_eq_mul]
-  refine Units.ext ?_
-  have hinv : (g⁻¹.val)ᵀ * g.valᵀ = 1 := by
-    rw [← Matrix.transpose_mul, Units.mul_inv, Matrix.transpose_one]
-  rw [Units.val_mul, Units.val_mul, Matrix.GeneralLinearGroup.coe_inverseTranspose, ha,
-    Matrix.neg_mul, Matrix.mul_neg, neg_inj]
-  nth_rw 2 [← GLSymplecticFin.mem_iff'.1 hg]
-  rw [← Matrix.mul_assoc, ← Matrix.mul_assoc, hinv, Matrix.one_mul]
-
 /-- **On `Sp₂ₘ`, inner conjugation by `-Jₘ` is inverse transpose**: `J g J⁻¹ = (g⁻¹)ᵀ` for every
 symplectic matrix `g`. -/
 theorem innerConjugationIso_eq_inverseTransposeCoordinateIso
@@ -125,8 +113,8 @@ theorem innerConjugationIso_eq_inverseTransposeCoordinateIso
   refine (congrArg (fun y ↦ (pointsMulEquiv R m (A := A) y).val)
     (HopfAlgebra.comp_pointConjugationAlgHom j x)).trans ?_
   rw [map_mul, map_mul, map_inv, Subgroup.coe_mul, Subgroup.coe_mul, Subgroup.coe_inv]
-  refine mul_mul_inv_eq_inverseTranspose ?_ (Subtype.property _)
-  rw [pointsMulEquiv_mapValue, GLSymplecticFin.coe_map]
+  refine GLSymplecticFin.mul_mul_inv_eq_inverseTranspose (c := -1) ?_ (Subtype.property _)
+  rw [neg_one_smul, pointsMulEquiv_mapValue, GLSymplecticFin.coe_map]
   ext i k
   rw [Matrix.GeneralLinearGroup.map_apply]
   refine (congrArg _ (congrFun (congrFun hj i) k)).trans ?_

@@ -9,9 +9,6 @@ public import TauCeti.Algebra.AlgebraicGroup.Symplectic.Similitude.BlockScalar
 public import TauCeti.Algebra.AlgebraicGroup.Symplectic.Similitude.Reductive
 public import TauCeti.Geometry.Shimura.ShimuraData.GL2
 import Mathlib.Analysis.Complex.Polynomial.Basic
-import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.PointsIso
-import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.BaseChange
-import TauCeti.Algebra.AlgebraicGroup.Symplectic.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.Symplectic.CartanInvolution
 import TauCeti.Algebra.AlgebraicGroup.Symplectic.Similitude.CenterQuotient
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.Center
@@ -63,6 +60,10 @@ public section
 noncomputable section
 
 open CategoryTheory Matrix WithConv TauCeti.DeligneTorus
+open TauCeti.SymplecticSimilitude (symplecticCenterQuotientBaseChangeMap
+  baseChangePointsMulEquiv_symm_mapDomain_symplecticCenterQuotientBaseChangeMap
+  mapDomain_symplecticCenterQuotientBaseChangeMap_eq_one_iff
+  mapDomain_symplecticCenterQuotientBaseChangeMap_surjective)
 open scoped TensorProduct LaurentPolynomial
 
 namespace TauCeti.Shimura
@@ -85,16 +86,15 @@ theorem siegelHom_def :
 
 /-- **The similitude of a point of the Siegel homomorphism** is `(h(s) ⊗ 1, det h(s))`, for the
 matrix `h(s)` of the standard homomorphism. -/
-theorem pointsMulEquiv_baseChangePointsMulEquiv_symm_siegelHom {A : Type} [CommRing A]
+theorem pointsMulEquiv_baseChangePointsMulEquiv_symm_siegelHom {A : Type*} [CommRing A]
     [Algebra ℝ A] [Algebra ℚ A] (s : WithConv (S →ₐ[ℝ] A)) :
     SymplecticSimilitude.pointsMulEquiv ℚ m A ((AlgHom.baseChangePointsMulEquiv (k := ℚ) (K := ℝ)
       (A := SymplecticSimilitude.coordinateHopfAlgebra ℚ m) (R := A)).symm
         (BialgHom.mapDomain (siegelHom m).hom s)) =
       SymplecticSimilitude.blockScalarPoints ℚ m A (standardMatrix A s) := by
   rw [← pointsMulEquiv_baseChangePointsMulEquiv_symm_standardHomRat,
-    ← SymplecticSimilitude.pointsMulEquiv_mapDomain_blockScalarMap, siegelHom,
-    _root_.CommHopfAlgCat.hom_comp, BialgHom.mapDomain_comp, MonoidHom.comp_apply,
-    CommHopfAlgCat.hom_baseChangeMap, BialgHom.baseChangePointsMulEquiv_symm_mapDomain]
+    ← SymplecticSimilitude.pointsMulEquiv_mapDomain_blockScalarMap, siegelHom_def,
+    CommHopfAlgCat.baseChangePointsMulEquiv_symm_mapDomain_baseChangeMap_comp]
 
 /-- **The real points of the Siegel homomorphism**: `h(a + b i) = a - b J`. -/
 theorem coe_pointsMulEquiv_siegelHom_real (s : WithConv (S →ₐ[ℝ] ℝ)) :
@@ -123,20 +123,6 @@ theorem isNontrivialOnRationalQuotients_siegelHom :
 
 /-! ### Axiom SV1 -/
 
-/-- The matrix `M ⊗ 1` of size `2m`, in the block order of `TauCeti.JFin`. -/
-private def blockScalarMatrix (M : Matrix (Fin 2) (Fin 2) ℂ) :
-    Matrix (Fin (m + m)) (Fin (m + m)) ℂ :=
-  (fromBlocks (M 0 0 • 1) (M 0 1 • 1) (M 1 0 • 1) (M 1 1 • 1)).submatrix
-    finSumFinEquiv.symm finSumFinEquiv.symm
-
-private theorem blockScalarMatrix_smul_add_smul (a b : ℂ) (P Q : Matrix (Fin 2) (Fin 2) ℂ) :
-    blockScalarMatrix m (a • P + b • Q) =
-      a • blockScalarMatrix m P + b • blockScalarMatrix m Q := by
-  ext i j
-  simp only [blockScalarMatrix, submatrix_apply, Matrix.add_apply, Matrix.smul_apply]
-  rcases finSumFinEquiv.symm i with i | i <;> rcases finSumFinEquiv.symm j with j | j <;>
-    simp [add_mul, mul_assoc]
-
 /-- **Axiom SV1 for the composite `S → GSp₂ₘ → GL₂ₘ`**, which acts on `ℂ²ᵐ` through the two
 characters `z₁` and `z₂`. -/
 private theorem hasShimuraAdjointHodgeTypes_inl_comp_siegelHom :
@@ -146,20 +132,21 @@ private theorem hasShimuraAdjointHodgeTypes_inl_comp_siegelHom :
   rw [← HasShimuraAdjointHodgeTypes.iso_hom_comp_iff
     (GeneralLinear.coordinateHopfAlgebraBaseChangeIso ℚ ℝ (m + m)).symm]
   refine hasShimuraAdjointHodgeTypes_of_eq_smul_add_smul
-    (blockScalarMatrix m !![1 / 2, -Complex.I / 2; Complex.I / 2, 1 / 2])
-    (blockScalarMatrix m !![1 / 2, Complex.I / 2; -Complex.I / 2, 1 / 2]) fun s ↦ ?_
-  rw [← blockScalarMatrix_smul_add_smul, ← coe_standardMatrix_complex, Iso.symm_hom,
+    (GSp.blockScalarMatrixFin m !![1 / 2, -Complex.I / 2; Complex.I / 2, 1 / 2])
+    (GSp.blockScalarMatrixFin m !![1 / 2, Complex.I / 2; -Complex.I / 2, 1 / 2]) fun s ↦ ?_
+  rw [← map_smul (GSp.blockScalarMatrixFin m), ← map_smul (GSp.blockScalarMatrixFin m), ← map_add,
+    ← coe_standardMatrix_complex, Iso.symm_hom,
     _root_.CommHopfAlgCat.hom_comp, BialgHom.mapDomain_comp, MonoidHom.comp_apply,
-    ← GeneralLinear.pointsMulEquiv_baseChangePointsMulEquiv_symm, _root_.CommHopfAlgCat.hom_comp,
-    BialgHom.mapDomain_comp, MonoidHom.comp_apply, CommHopfAlgCat.hom_baseChangeMap,
-    BialgHom.baseChangePointsMulEquiv_symm_mapDomain, BialgHom.mapDomain_apply]
+    ← GeneralLinear.pointsMulEquiv_baseChangePointsMulEquiv_symm,
+    CommHopfAlgCat.baseChangePointsMulEquiv_symm_mapDomain_baseChangeMap_comp,
+    BialgHom.mapDomain_apply]
   have hfst := ConstantFormSimilitude.pointsMulEquiv_matrixProjection ℚ (m + m) (JFin m ℚ)
     (CommAlgCat.of ℚ ℂ) ((AlgHom.baseChangePointsMulEquiv (k := ℚ) (K := ℝ)).symm
       (BialgHom.mapDomain (siegelHom m).hom s))
   rw [CommHopfAlgCat.Hom.mapPointsFunctor_app_apply] at hfst
   refine (congrArg Units.val hfst).trans ?_
   rw [pointsMulEquiv_baseChangePointsMulEquiv_symm_siegelHom,
-    SymplecticSimilitude.coe_blockScalarPoints, GSp.coe_blockScalarFin, blockScalarMatrix]
+    SymplecticSimilitude.coe_blockScalarPoints, GSp.coe_blockScalarFin_eq_blockScalarMatrixFin]
 
 /-- **Axiom SV1 for the Siegel homomorphism**: only the Hodge types `(-1, 1)`, `(0, 0)` and
 `(1, -1)` occur in `𝔤𝔰𝔭₂ₘ`. -/
@@ -188,53 +175,9 @@ theorem hasShimuraAdjointHodgeTypes_siegelHom : HasShimuraAdjointHodgeTypes (sie
 /-! ### Axiom SV2 -/
 
 /-- The homomorphism `Sp₂ₘ → (GSp₂ₘ / Z)_ℝ` over `ℝ`, in coordinates. -/
-private def symplecticAdjointMap :
-    CommHopfAlgCat.baseChange (K := ℝ)
-        (FiniteTypeCommHopfAlgCat.of ℚ
-          (SymplecticSimilitude.coordinateHopfAlgebra ℚ m)).centerQuotient.obj ⟶
-      Symplectic.coordinateHopfAlgebra ℝ m :=
-  CommHopfAlgCat.baseChangeMap (SymplecticSimilitude.symplecticCenterQuotientMap ℚ m) ≫
-    (Symplectic.coordinateHopfAlgebraBaseChangeIso ℚ ℝ m).hom
+local notation "adjointMap" m:max => symplecticCenterQuotientBaseChangeMap ℚ m ℝ
 
 variable {m}
-
-private theorem symm_mapDomain_symplecticAdjointMap {A : Type} [CommRing A] [Algebra ℝ A]
-    [Algebra ℚ A] (q : WithConv (Symplectic.coordinateHopfAlgebra ℝ m →ₐ[ℝ] A)) :
-    (AlgHom.baseChangePointsMulEquiv (k := ℚ) (K := ℝ) (R := A)).symm
-        (BialgHom.mapDomain (symplecticAdjointMap m).hom q) =
-      BialgHom.mapDomain (SymplecticSimilitude.symplecticCenterQuotientMap ℚ m).hom
-        ((AlgHom.baseChangePointsMulEquiv (k := ℚ) (K := ℝ) (R := A)).symm
-          (BialgHom.mapDomain
-            (Symplectic.coordinateHopfAlgebraBaseChangeIso ℚ ℝ m).hom.hom q)) := by
-  rw [symplecticAdjointMap, _root_.CommHopfAlgCat.hom_comp, BialgHom.mapDomain_comp,
-    MonoidHom.comp_apply, CommHopfAlgCat.hom_baseChangeMap,
-    BialgHom.baseChangePointsMulEquiv_symm_mapDomain]
-
-private theorem mapDomain_symplecticAdjointMap_eq_one_iff {A : Type} [CommRing A] [Algebra ℝ A]
-    [Algebra ℚ A] {q : WithConv (Symplectic.coordinateHopfAlgebra ℝ m →ₐ[ℝ] A)} :
-    BialgHom.mapDomain (symplecticAdjointMap m).hom q = 1 ↔
-      Symplectic.pointsMulEquiv ℝ m (A := A) q ∈ Subgroup.center (GLSymplecticFin m A) := by
-  rw [← MulEquiv.map_eq_one_iff (AlgHom.baseChangePointsMulEquiv (k := ℚ) (K := ℝ) (R := A)).symm,
-    symm_mapDomain_symplecticAdjointMap,
-    SymplecticSimilitude.mapDomain_symplecticCenterQuotientMap_eq_one_iff,
-    Symplectic.pointsMulEquiv_baseChangePointsMulEquiv_symm]
-
-private theorem mapDomain_symplecticAdjointMap_surjective :
-    Function.Surjective (BialgHom.mapDomain (A := ℂ) (symplecticAdjointMap m).hom) := by
-  intro p
-  let e := AlgHom.baseChangePointsMulEquiv (k := ℚ) (K := ℝ) (R := ℂ)
-    (A := (FiniteTypeCommHopfAlgCat.of ℚ
-          (SymplecticSimilitude.coordinateHopfAlgebra ℚ m)).centerQuotient.obj)
-  obtain ⟨q, hq⟩ :=
-    SymplecticSimilitude.mapDomain_symplecticCenterQuotientMap_surjective (m := m) ℂ (e.symm p)
-  let i := Symplectic.coordinateHopfAlgebraBaseChangeIso ℚ ℝ m
-  let q' := AlgHom.baseChangePointsMulEquiv (k := ℚ) (K := ℝ) (R := ℂ) q
-  have hi : BialgHom.mapDomain i.hom.hom (BialgHom.mapDomain i.inv.hom q') = q' := by
-    rw [BialgHom.mapDomain_apply, BialgHom.mapDomain_apply]
-    exact CommHopfAlgCat.toConv_comp_inv_comp_hom i (A := CommAlgCat.of ℝ ℂ) q'
-  refine ⟨BialgHom.mapDomain i.inv.hom q', e.symm.injective ?_⟩
-  exact (symm_mapDomain_symplecticAdjointMap _).trans ((congrArg _ ((congrArg _ hi).trans
-    (MulEquiv.symm_apply_apply _ q))).trans hq)
 
 /-- The matrix of `h(i)` is symplectic. -/
 private theorem blockScalarFin_standardMatrix_mem :
@@ -260,12 +203,11 @@ private theorem mapDomain_centerQuotientι_comp_siegelHom :
     BialgHom.mapDomain (CommHopfAlgCat.baseChangeMap (K := ℝ) (FiniteTypeCommHopfAlgCat.of ℚ
         (SymplecticSimilitude.coordinateHopfAlgebra ℚ m)).centerQuotientι ≫ siegelHom m).hom
           imaginaryUnitPoint =
-      BialgHom.mapDomain (symplecticAdjointMap m).hom (negJPoint m) := by
+      BialgHom.mapDomain (adjointMap m).hom (negJPoint m) := by
   apply (AlgHom.baseChangePointsMulEquiv (k := ℚ) (K := ℝ) (R := ℝ)).symm.injective
-  rw [symm_mapDomain_symplecticAdjointMap,
-    SymplecticSimilitude.mapDomain_symplecticCenterQuotientMap, _root_.CommHopfAlgCat.hom_comp,
-    BialgHom.mapDomain_comp, MonoidHom.comp_apply, CommHopfAlgCat.hom_baseChangeMap,
-    BialgHom.baseChangePointsMulEquiv_symm_mapDomain]
+  rw [baseChangePointsMulEquiv_symm_mapDomain_symplecticCenterQuotientBaseChangeMap,
+    SymplecticSimilitude.mapDomain_symplecticCenterQuotientMap,
+    CommHopfAlgCat.baseChangePointsMulEquiv_symm_mapDomain_baseChangeMap_comp]
   refine congrArg _ ((SymplecticSimilitude.pointsMulEquiv ℚ m ℝ).injective (Subtype.ext ?_))
   rw [pointsMulEquiv_baseChangePointsMulEquiv_symm_siegelHom,
     SymplecticSimilitude.coe_blockScalarPoints,
@@ -279,26 +221,27 @@ private theorem mapDomain_centerQuotientι_comp_siegelHom :
 `h(i)` is unitary. -/
 private theorem mem_unitaryGroup_of_comp_mem_twistedRealPoints
     (q : WithConv (Symplectic.coordinateHopfAlgebra ℝ m →ₐ[ℝ] ℂ))
-    (hq : q.ofConv.comp (symplecticAdjointMap m).hom.toAlgHom ∈
+    (hq : q.ofConv.comp (adjointMap m).hom.toAlgHom ∈
       twistedRealPoints (CommHopfAlgCat.innerConjugationIso _
-        ((symplecticAdjointMap m).mapPointsFunctor.app (CommAlgCat.of ℝ ℝ) (negJPoint m)))) :
+        ((adjointMap m).mapPointsFunctor.app (CommAlgCat.of ℝ ℝ) (negJPoint m)))) :
     ((Symplectic.pointsMulEquiv ℝ m (A := ℂ) q : GL (Fin (m + m)) ℂ) :
       Matrix (Fin (m + m)) (Fin (m + m)) ℂ) ∈ Matrix.unitaryGroup (Fin (m + m)) ℂ := by
   let θ := (Symplectic.inverseTransposeCoordinateIso ℝ m).hom
-  have hcomm := (symplecticAdjointMap m).innerConjugationIso_hom_comp (negJPoint m)
+  have hcomm := (adjointMap m).innerConjugationIso_hom_comp (negJPoint m)
   rw [Symplectic.innerConjugationIso_eq_inverseTransposeCoordinateIso
     coe_pointsMulEquiv_negJPoint] at hcomm
   rw [mem_twistedRealPoints_iff_comp_eq] at hq
   -- The points `θ(q)` and `conj q` of `Sp₂ₘ` have the same image in the adjoint group.
-  have hpt : BialgHom.mapDomain (symplecticAdjointMap m).hom
+  have hpt : BialgHom.mapDomain (adjointMap m).hom
         (toConv (q.ofConv.comp θ.hom.toAlgHom)) =
-      BialgHom.mapDomain (symplecticAdjointMap m).hom
+      BialgHom.mapDomain (adjointMap m).hom
         (AlgHom.mapValue (Complex.conjAe : ℂ →ₐ[ℝ] ℂ) q) := by
     refine ofConv_injective (AlgHom.ext fun x ↦ ?_)
     rw [BialgHom.mapDomain_apply_apply, BialgHom.mapDomain_apply_apply, AlgHom.mapValue_apply]
     exact (congrArg q.ofConv (ConcreteCategory.congr_hom hcomm x).symm).trans
       (DFunLike.congr_fun hq x)
-  rw [← inv_mul_eq_one, ← map_inv, ← map_mul, mapDomain_symplecticAdjointMap_eq_one_iff,
+  rw [← inv_mul_eq_one, ← map_inv, ← map_mul,
+    mapDomain_symplecticCenterQuotientBaseChangeMap_eq_one_iff ℚ,
     GLSymplecticFin.mem_center_iff] at hpt
   obtain ⟨c, hc, -⟩ := hpt
   -- The matrix `g` of `q` satisfies `gᵀ (conj g) = c`; transpose this identity.
@@ -327,27 +270,28 @@ theorem isCartanInvolutionAtI_siegelHom :
   have hi : (CommHopfAlgCat.baseChangeMap (K := ℝ) (FiniteTypeCommHopfAlgCat.of ℚ
       (SymplecticSimilitude.coordinateHopfAlgebra ℚ m)).centerQuotientι ≫
         siegelHom m).mapPointsFunctor.app (CommAlgCat.of ℝ ℝ) imaginaryUnitPoint =
-      (symplecticAdjointMap m).mapPointsFunctor.app (CommAlgCat.of ℝ ℝ) (negJPoint m) := by
+      (adjointMap m).mapPointsFunctor.app (CommAlgCat.of ℝ ℝ) (negJPoint m) := by
     rw [CommHopfAlgCat.Hom.mapPointsFunctor_app_apply,
       CommHopfAlgCat.Hom.mapPointsFunctor_app_apply,
       ← BialgHom.mapDomain_apply, ← BialgHom.mapDomain_apply]
     exact mapDomain_centerQuotientι_comp_siegelHom
   rw [IsCartanInvolutionAtI.iff_innerConjugationIso, hi]
-  refine hψ.of_forall_exists_comp_eq (symplecticAdjointMap m)
-    ((symplecticAdjointMap m).innerConjugationIso_hom_comp _) ?_ fun p hp ↦ ?_
+  refine hψ.of_forall_exists_comp_eq (adjointMap m)
+    ((adjointMap m).innerConjugationIso_hom_comp _) ?_ fun p hp ↦ ?_
   · -- `(-J)² = -1` is central, so its image in the adjoint group is trivial.
-    have hJ : (symplecticAdjointMap m).mapPointsFunctor.app (CommAlgCat.of ℝ ℝ)
+    have hJ : (adjointMap m).mapPointsFunctor.app (CommAlgCat.of ℝ ℝ)
         (negJPoint m * negJPoint m) = 1 := by
       rw [CommHopfAlgCat.Hom.mapPointsFunctor_app_apply, ← BialgHom.mapDomain_apply]
-      refine mapDomain_symplecticAdjointMap_eq_one_iff.2 ((GLSymplecticFin.mem_center_iff _).2
-        ⟨-1, ?_, by norm_num⟩)
+      refine (mapDomain_symplecticCenterQuotientBaseChangeMap_eq_one_iff ℚ).2
+        ((GLSymplecticFin.mem_center_iff _).2 ⟨-1, ?_, by norm_num⟩)
       rw [map_mul, Subgroup.coe_mul, Units.val_mul, coe_pointsMulEquiv_negJPoint, Matrix.neg_mul,
         Matrix.mul_neg, neg_neg, JFin_mul_self, map_neg, map_one]
     exact (congrArg Iso.hom (CommHopfAlgCat.innerConjugationIso_mul _ _ _)).symm.trans
       ((congrArg (fun x ↦ (CommHopfAlgCat.innerConjugationIso _ x).hom)
         ((map_mul _ _ _).symm.trans hJ)).trans
           (congrArg Iso.hom (CommHopfAlgCat.innerConjugationIso_one _)))
-  · obtain ⟨q, hq⟩ := mapDomain_symplecticAdjointMap_surjective (toConv p)
+  · obtain ⟨q, hq⟩ :=
+      mapDomain_symplecticCenterQuotientBaseChangeMap_surjective (k := ℚ) ℂ (toConv p)
     obtain rfl := toConv_injective ((BialgHom.mapDomain_apply _ q).symm.trans hq)
     refine ⟨q.ofConv, ?_, rfl⟩
     rw [Symplectic.innerConjugationIso_eq_inverseTransposeCoordinateIso
@@ -400,6 +344,14 @@ def ofGL2 : gl2 ⟶ siegel m where
 @[simp]
 theorem ofGL2_comap : (ofGL2 m).comap = SymplecticSimilitude.blockScalarMap ℚ m :=
   (rfl)
+
+/-- The morphism `ofGL2` sends the standard homomorphism to the Siegel homomorphism. -/
+@[simp]
+theorem ofGL2_mapPoint : (ofGL2 m).mapPoint gl2.point = point m := by
+  refine Subtype.ext ?_
+  rw [Hom.coe_mapPoint, ofGL2_comap, gl2.coe_point, coe_point, siegelHom_def]
+  -- The groups of the two data are `GL₂` and `GSp₂ₘ` by definition (`gl2_G` and `siegel_G`).
+  exact congrArg (· ≫ standardHomRat) (CommHopfAlgCat.baseChangeFunctor_map _)
 
 /-- **In genus one the Siegel datum is the datum of the modular curves**: the morphism `ofGL2` is an
 isomorphism for `m = 1`. -/

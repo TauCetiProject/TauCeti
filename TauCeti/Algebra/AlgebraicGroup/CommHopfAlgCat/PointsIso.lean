@@ -29,7 +29,8 @@ generic point `H →ₐ[R] H`.
 ## Main declarations
 
 * `TauCeti.CommHopfAlgCat.homOfPoints`: the morphism with a given effect on points, and
-  `TauCeti.CommHopfAlgCat.apply_comp_homOfPoints`: its effect on points.
+  `TauCeti.CommHopfAlgCat.apply_comp_homOfPoints_self`: its effect on points;
+  `TauCeti.CommHopfAlgCat.apply_comp_homOfPoints` is the version for value algebras in any universe.
 * `TauCeti.CommHopfAlgCat.isoOfPoints`: the isomorphism.
 * `TauCeti.CommHopfAlgCat.apply_comp_isoOfPoints_hom` and
   `TauCeti.CommHopfAlgCat.apply_comp_isoOfPoints_hom_self`: precomposition with it matches the
@@ -97,6 +98,13 @@ theorem apply_comp_homOfPoints {A : CommAlgCat.{w} R} {G : Type*}
   rw [← CommHopfAlgCat.Hom.mapPointsFunctor_app_apply, homOfPoints,
     mapPointsFunctor_homOfPointsMap_app]
   exact (hED (CommAlgCat.of R H) x.ofConv _ _ hy).symm.trans (congrArg E hx)
+
+/-- **`homOfPoints` has the given effect on points**: precomposition with it sends a point `x` of
+`H` to the point of `K` whose image in `P A` is `e A x`. -/
+theorem apply_comp_homOfPoints_self (A : CommAlgCat.{u} R)
+    (x : HopfAlgebra.points (R := R) (H := H) A) :
+    d A (toConv (x.ofConv.comp ((homOfPoints P e d h).hom : K →ₐ[R] H))) = e A x :=
+  apply_comp_homOfPoints P e d h (e A) (d A) (fun _ φ x y hy ↦ h (CommAlgCat.ofHom φ) x y hy) x
 
 end Hom
 

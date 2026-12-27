@@ -5,13 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.Symplectic.Similitude
 public import TauCeti.Algebra.AlgebraicGroup.Symplectic.Similitude.RankOne
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.Similitude.BlockScalar
 import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.PointsIso
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Separation
 import TauCeti.Algebra.AlgebraicGroup.Symplectic.Similitude.ShortExact
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.Simple
-import TauCeti.RingTheory.FiniteType.PointSeparation
 import TauCeti.RingTheory.Smooth.GeometricallyReduced
 
 /-!
@@ -20,9 +19,11 @@ import TauCeti.RingTheory.Smooth.GeometricallyReduced
 The homomorphism of affine groups `GL₂ → GSp₂ₘ`, `g ↦ (g ⊗ 1, det g)`, is the action of `GL₂` on the
 first factor of the symplectic space `R² ⊗ Rᵐ`. For `m = 1` it is the isomorphism `GL₂ ≅ GSp₂`.
 
-Over an infinite field `K` a normal subgroup of `GSp₂ₘ(K)` containing the image of `GL₂(K)` is the
-whole group: `Sp₂ₘ(K)` is simple modulo its center, and the multiplier of `diag(1, c) ⊗ 1` is `c`.
-So a homomorphism from `GSp₂ₘ` over a field is trivial once it is trivial on the image of `GL₂`.
+Let `K` be a field for which `Sp₂ₘ(K)` is perfect, for example an infinite field. Then a normal
+subgroup of `GSp₂ₘ(K)` containing the image of `GL₂(K)` is the whole group. For `m = 0` the
+multiplier identifies `GSp₂ₘ(K)` with `Kˣ`, and the multiplier of `diag(1, c) ⊗ 1` is `c`. For
+`m > 0` one uses moreover that `Sp₂ₘ(K)` is simple modulo its center. So a homomorphism from `GSp₂ₘ`
+over a field is trivial once it is trivial on the image of `GL₂`.
 
 ## Main definitions
 
@@ -33,7 +34,7 @@ So a homomorphism from `GSp₂ₘ` over a field is trivial once it is trivial on
 
 * `TauCeti.SymplecticSimilitude.pointsMulEquiv_mapDomain_blockScalarMap`: its action on points.
 * `TauCeti.SymplecticSimilitude.eq_top_of_normal_of_blockScalarPoints_mem`: the image of `GL₂(K)`
-  generates `GSp₂ₘ(K)` as a normal subgroup.
+  generates `GSp₂ₘ(K)` as a normal subgroup, if `Sp₂ₘ(K)` is perfect.
 * `TauCeti.SymplecticSimilitude.eq_unit_comp_counit_of_comp_blockScalarMap`: a homomorphism from
   `GSp₂ₘ` which is trivial on `GL₂` is trivial.
 * `TauCeti.SymplecticSimilitude.blockScalarMap_one`: the case `m = 1`.
@@ -93,14 +94,21 @@ theorem pointsSubgroupMap_blockScalarPoints {B : Type*} [CommRing B] [Algebra R 
   · simpa [GeneralLinearGroup.val_det_apply] using (φ : A →+* B).map_det g.val
 
 /-- **A normal subgroup of `GSp₂ₘ(K)` containing the block-scalar similitudes is everything**, over
-an infinite field `K`. -/
-theorem eq_top_of_normal_of_blockScalarPoints_mem {K : Type w} [Field K] [Infinite K] [Algebra R K]
-    (N : Subgroup (pointsSubgroup R m K)) [N.Normal] (hN : ∀ g, blockScalarPoints R m K g ∈ N) :
-    N = ⊤ := by
-  let ι : GLSymplecticFin m K →* pointsSubgroup R m K :=
-    ((MonoidHom.inl _ _).comp (GLSymplecticFin m K).subtype).codRestrict _ fun h ↦
-      mk_one_mem_pointsSubgroup h.property
-  -- The symplectic group is simple modulo its center, and `[[1, 1], [0, 1]] ⊗ 1` is not central.
+a field `K` for which `Sp₂ₘ(K)` is perfect. This holds when `K` has at least four elements
+(`TauCeti.GLSymplecticFin.commutator_eq_top_of_four_le_enatCard`). -/
+theorem eq_top_of_normal_of_blockScalarPoints_mem {K : Type w} [Field K] [Algebra R K]
+    (hperfect : commutator (GLSymplecticFin m K) = ⊤) (N : Subgroup (pointsSubgroup R m K))
+    [N.Normal] (hN : ∀ g, blockScalarPoints R m K g ∈ N) : N = ⊤ := by
+  -- The inclusion `h ↦ (h, 1)` of the symplectic group.
+  obtain ⟨ι, hι⟩ : ∃ ι : GLSymplecticFin m K →* pointsSubgroup R m K,
+      ∀ h, (ι h : GL (Fin (m + m)) K × Kˣ) = ((h : GL (Fin (m + m)) K), 1) :=
+    ⟨((MonoidHom.inl _ _).comp (GLSymplecticFin m K).subtype).codRestrict _ fun h ↦ by
+        rw [MonoidHom.comp_apply, Subgroup.subtype_apply, MonoidHom.inl_apply]
+        exact mk_one_mem_pointsSubgroup h.property,
+      fun h ↦ by simp only [MonoidHom.codRestrict_apply, MonoidHom.comp_apply,
+        Subgroup.subtype_apply, MonoidHom.inl_apply]⟩
+  -- For `m > 0` the symplectic group is simple modulo its center, and `[[1, 1], [0, 1]] ⊗ 1` is not
+  -- central. For `m = 0` it is trivial.
   have hSp : N.comap ι = ⊤ := by
     by_contra hne
     rcases eq_or_ne m 0 with rfl | hm
@@ -109,15 +117,13 @@ theorem eq_top_of_normal_of_blockScalarPoints_mem {K : Type w} [Field K] [Infini
     let u : GL (Fin 2) K := GeneralLinearGroup.mkOfDetNeZero !![1, 1; 0, 1] (by simp)
     have hdet : GeneralLinearGroup.det u = 1 := Units.ext (by
       simp [u, GeneralLinearGroup.val_det_apply, GeneralLinearGroup.mkOfDetNeZero])
-    have hmem : (⟨GSp.blockScalarFin m u, ((mem_ker_multiplierPoints_iff
-        (blockScalarPoints R m K u)).1 (by simp [hdet])).1⟩ : GLSymplecticFin m K) ∈
-          N.comap ι := by
-      rw [Subgroup.mem_comap]
-      convert hN u using 1
-      exact Subtype.ext (Prod.ext rfl hdet.symm)
+    have huSp : GSp.blockScalarFin m u ∈ GLSymplecticFin m K :=
+      ((mem_ker_multiplierPoints_iff (blockScalarPoints R m K u)).1 (by simp [hdet])).1
+    have hu : ι ⟨_, huSp⟩ = blockScalarPoints R m K u :=
+      Subtype.ext (by rw [hι, coe_blockScalarPoints, hdet])
+    have hmem : ⟨_, huSp⟩ ∈ N.comap ι := Subgroup.mem_comap.2 (hu ▸ hN u)
     obtain ⟨c, hc, -⟩ := (GLSymplecticFin.mem_center_iff _).1
-      (GLSymplecticFin.le_center_of_normal_of_ne_top GLSymplecticFin.commutator_eq_top_of_infinite _
-        hne hmem)
+      (GLSymplecticFin.le_center_of_normal_of_ne_top hperfect _ hne hmem)
     have i : Fin m := ⟨0, Nat.pos_of_ne_zero hm⟩
     have hij := congrFun (congrFun hc (finSumFinEquiv (.inl i))) (finSumFinEquiv (.inr i))
     rw [GSp.coe_blockScalarFin, Matrix.scalar_apply,
@@ -132,8 +138,8 @@ theorem eq_top_of_normal_of_blockScalarPoints_mem {K : Type w} [Field K] [Infini
   have hker := (mem_ker_multiplierPoints_iff (p * σ⁻¹)).1
     (by rw [MonoidHom.mem_ker, map_mul, map_inv, hσ, mul_inv_cancel])
   have hp : ι ⟨_, hker.1⟩ ∈ N := Subgroup.mem_comap.1 (hSp ▸ Subgroup.mem_top _)
-  have hι : ι ⟨_, hker.1⟩ = p * σ⁻¹ := Subtype.ext (Prod.ext rfl hker.2.symm)
-  exact (N.mul_mem_cancel_right (N.inv_mem (hN _))).1 (hι ▸ hp)
+  have hpσ : ι ⟨_, hker.1⟩ = p * σ⁻¹ := Subtype.ext ((hι _).trans (Prod.ext rfl hker.2.symm))
+  exact (N.mul_mem_cancel_right (N.inv_mem (hN _))).1 (hpσ ▸ hp)
 
 end Points
 
@@ -187,20 +193,18 @@ theorem eq_unit_comp_counit_of_comp_blockScalarMap {k : Type u} [Field k]
   let F : pointsSubgroup k m K →* WithConv (Q →ₐ[k] K) :=
     (BialgHom.mapDomain f.hom).comp (pointsMulEquiv k m K).symm.toMonoidHom
   have hF : F.ker = ⊤ := by
-    refine eq_top_of_normal_of_blockScalarPoints_mem _ fun g ↦ ?_
+    refine eq_top_of_normal_of_blockScalarPoints_mem
+      GLSymplecticFin.commutator_eq_top_of_infinite _ fun g ↦ ?_
     obtain ⟨q, rfl⟩ := (GeneralLinear.pointsMulEquiv (R := k) 2).surjective g
-    rw [MonoidHom.mem_ker, ← pointsMulEquiv_mapDomain_blockScalarMap]
-    refine ofConv_injective (AlgHom.ext fun x ↦ ?_)
-    have hx := congrArg (fun φ ↦ q.ofConv (φ.hom x)) h
-    simpa [F, AlgHom.convOne_apply, BialgHom.mapDomain_apply_apply] using hx
+    rw [MonoidHom.mem_ker, ← pointsMulEquiv_mapDomain_blockScalarMap, MonoidHom.comp_apply,
+      MulEquiv.coe_toMonoidHom, MulEquiv.symm_apply_apply, ← MonoidHom.comp_apply,
+      ← BialgHom.mapDomain_comp, ← _root_.CommHopfAlgCat.hom_comp, h,
+      _root_.CommHopfAlgCat.hom_ofHom, BialgHom.mapDomain_unitBialgHom_comp_counitBialgHom]
   have := isReduced_of_smooth k (coordinateHopfAlgebra k m)
-  refine _root_.CommHopfAlgCat.hom_ext (BialgHom.coe_toAlgHom_injective (AlgHom.ext fun x ↦ ?_))
-  refine eq_of_forall_algHom_apply_eq (k := k) (K := K) fun p ↦ ?_
-  have hp : F (pointsMulEquiv k m K (toConv p)) = 1 := by
-    rw [← MonoidHom.mem_ker, hF]
-    exact Subgroup.mem_top _
-  have hx := DFunLike.congr_fun (congrArg ofConv hp) x
-  simpa [F, AlgHom.convOne_apply, BialgHom.mapDomain_apply_apply] using hx
+  refine _root_.CommHopfAlgCat.hom_ext
+    (BialgHom.eq_unit_comp_counit_of_forall_mapDomain_eq_one K fun p ↦ ?_)
+  have hp : F (pointsMulEquiv k m K p) = 1 := MonoidHom.mem_ker.1 (hF ▸ Subgroup.mem_top _)
+  rwa [MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, MulEquiv.symm_apply_apply] at hp
 
 /-- For `m = 1` the block-scalar homomorphism is the isomorphism `GL₂ ≅ GSp₂`. -/
 theorem blockScalarMap_one : blockScalarMap R 1 = (coordinateIsoGLTwo R).hom := by

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Center.RepresentableQuotient
+public import TauCeti.Algebra.AlgebraicGroup.Symplectic.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.Symplectic.Similitude.ShortExact
 import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.DominantPoints
 import TauCeti.Algebra.AlgebraicGroup.ConstantForm.Similitude.ScalarIsogeny
@@ -19,10 +20,15 @@ a symplectic matrix. So the composite `Sp₂ₘ → GSp₂ₘ → GSp₂ₘ / Z`
 by the center is surjective on points over algebraically closed fields, and its kernel is the center
 of `Sp₂ₘ`. This is used to transfer properties of `Sp₂ₘ` to the adjoint group of `GSp₂ₘ`.
 
+Since the formation of `Sp₂ₘ` commutes with change of the base, the same holds for the homomorphism
+from `Sp₂ₘ` over an extension `K` of `k` to the scalar extension of `GSp₂ₘ / Z`.
+
 ## Main definitions
 
 * `TauCeti.SymplecticSimilitude.symplecticCenterQuotientMap`: the homomorphism
   `Sp₂ₘ → GSp₂ₘ / Z`, in coordinates.
+* `TauCeti.SymplecticSimilitude.symplecticCenterQuotientBaseChangeMap`: the homomorphism
+  `Sp₂ₘ → (GSp₂ₘ / Z)_K` over an extension `K` of the base field.
 
 ## Main results
 
@@ -30,6 +36,9 @@ of `Sp₂ₘ`. This is used to transfer properties of `Sp₂ₘ` to the adjoint 
   points is the center of `Sp₂ₘ`.
 * `TauCeti.SymplecticSimilitude.mapDomain_symplecticCenterQuotientMap_surjective`: it is surjective
   on points over algebraically closed fields.
+* `TauCeti.SymplecticSimilitude.mapDomain_symplecticCenterQuotientBaseChangeMap_eq_one_iff` and
+  `TauCeti.SymplecticSimilitude.mapDomain_symplecticCenterQuotientBaseChangeMap_surjective`: the
+  same statements after base change.
 
 ## References
 
@@ -44,7 +53,7 @@ namespace TauCeti.SymplecticSimilitude
 
 open ConstantFormSimilitude (kernelInclusionCoordinateMap)
 
-universe u
+universe u v
 
 variable (k : Type u) [Field k] (m : ℕ)
 
@@ -68,7 +77,7 @@ variable {k m}
 
 /-- On points `symplecticCenterQuotientMap` is the inclusion `Sp₂ₘ → GSp₂ₘ` followed by the quotient
 by the center. -/
-theorem mapDomain_symplecticCenterQuotientMap {A : Type u} [CommRing A] [Algebra k A]
+theorem mapDomain_symplecticCenterQuotientMap {A : Type*} [CommRing A] [Algebra k A]
     (q : WithConv (Symplectic.coordinateHopfAlgebra k m →ₐ[k] A)) :
     BialgHom.mapDomain (symplecticCenterQuotientMap k m).hom q =
       BialgHom.mapDomain
@@ -78,7 +87,7 @@ theorem mapDomain_symplecticCenterQuotientMap {A : Type u} [CommRing A] [Algebra
     MonoidHom.comp_apply]
 
 /-- **The kernel of `Sp₂ₘ → GSp₂ₘ / Z` on points is the center of `Sp₂ₘ`.** -/
-theorem mapDomain_symplecticCenterQuotientMap_eq_one_iff {A : Type u} [CommRing A] [Algebra k A]
+theorem mapDomain_symplecticCenterQuotientMap_eq_one_iff {A : Type*} [CommRing A] [Algebra k A]
     {q : WithConv (Symplectic.coordinateHopfAlgebra k m →ₐ[k] A)} :
     BialgHom.mapDomain (symplecticCenterQuotientMap k m).hom q = 1 ↔
       Symplectic.pointsMulEquiv k m (A := A) q ∈ Subgroup.center (GLSymplecticFin m A) := by
@@ -86,13 +95,11 @@ theorem mapDomain_symplecticCenterQuotientMap_eq_one_iff {A : Type u} [CommRing 
     FiniteTypeCommHopfAlgCat.mapDomain_centerQuotientι_eq_one_iff]
   refine ⟨fun hq ↦ Subgroup.mem_center_iff.2 fun h ↦ ?_, fun hq ↦ ?_⟩
   · obtain ⟨h, rfl⟩ := (Symplectic.pointsMulEquiv k m (A := A)).surjective h
-    have hc := (hq.commute (BialgHom.mapDomain
-      (kernelInclusionCoordinateMap k (m + m) (JFin m k)).hom h)).map (pointsMulEquiv k m A)
-    have hc' := congrArg (fun p : pointsSubgroup k m A ↦ (p : GL (Fin (m + m)) A × Aˣ).1) hc.eq
-    have hfst (p : WithConv (Symplectic.coordinateHopfAlgebra k m →ₐ[k] A)) :=
-      congrArg Prod.fst (coe_pointsMulEquiv_mapDomain_kernelInclusionCoordinateMap p)
-    exact Subtype.ext ((congrArg₂ (· * ·) (hfst h) (hfst q)).symm.trans
-      (hc'.symm.trans (congrArg₂ (· * ·) (hfst q) (hfst h))))
+    -- The inclusion of `Sp₂ₘ` is injective on points, so it reflects commutation.
+    have hc : Commute h q := .of_map (BialgHom.mapDomain_injective_of_surjective _
+      (ConstantFormSimilitude.kernelInclusionCoordinateMap_surjective k (m + m) (JFin m k)))
+        (hq.commute _).symm
+    exact (hc.map (Symplectic.pointsMulEquiv k m (A := A))).eq
   · obtain ⟨c, hc, hc2⟩ := (GLSymplecticFin.mem_center_iff _).1 hq
     refine ConstantFormSimilitude.isCentralPoint_of_pointsMulEquiv_fst_eq_scalar
       (c := Units.mkOfMulEqOne c c (by rw [← sq, hc2])) ?_
@@ -101,7 +108,7 @@ theorem mapDomain_symplecticCenterQuotientMap_eq_one_iff {A : Type u} [CommRing 
 
 /-- **`Sp₂ₘ → GSp₂ₘ / Z` is surjective on points over algebraically closed fields**: a similitude
 becomes symplectic after division by a square root of its multiplier. -/
-theorem mapDomain_symplecticCenterQuotientMap_surjective (L : Type u) [Field L] [IsAlgClosed L]
+theorem mapDomain_symplecticCenterQuotientMap_surjective (L : Type*) [Field L] [IsAlgClosed L]
     [Algebra k L] :
     Function.Surjective (BialgHom.mapDomain (A := L) (symplecticCenterQuotientMap k m).hom) := by
   let G := FiniteTypeCommHopfAlgCat.of k (coordinateHopfAlgebra k m)
@@ -130,5 +137,75 @@ theorem mapDomain_symplecticCenterQuotientMap_surjective (L : Type u) [Field L] 
   refine ⟨q, ?_⟩
   rw [mapDomain_symplecticCenterQuotientMap, hg, map_mul,
     G.mapDomain_centerQuotientι_eq_one_iff.2 hz, one_mul]
+
+/-! ### Base change -/
+
+section BaseChange
+
+variable (k) (K : Type max u v) [CommRing K] [Algebra k K] (m)
+
+/-- **The homomorphism `Sp₂ₘ → (GSp₂ₘ / Z)_K`** over a `k`-algebra `K`, in coordinates: the scalar
+extension of `symplecticCenterQuotientMap`, read on `Sp₂ₘ` over `K`. -/
+noncomputable def symplecticCenterQuotientBaseChangeMap :
+    CommHopfAlgCat.baseChange (K := K)
+        (FiniteTypeCommHopfAlgCat.of k (coordinateHopfAlgebra k m)).centerQuotient.obj ⟶
+      Symplectic.coordinateHopfAlgebra K m :=
+  CommHopfAlgCat.baseChangeMap (symplecticCenterQuotientMap k m) ≫
+    (Symplectic.coordinateHopfAlgebraBaseChangeIso k K m).hom
+
+/-- `symplecticCenterQuotientBaseChangeMap` is the scalar extension of
+`symplecticCenterQuotientMap`, composed with the base-change isomorphism of `Sp₂ₘ`. -/
+theorem symplecticCenterQuotientBaseChangeMap_def :
+    symplecticCenterQuotientBaseChangeMap k m K =
+      CommHopfAlgCat.baseChangeMap (symplecticCenterQuotientMap k m) ≫
+        (Symplectic.coordinateHopfAlgebraBaseChangeIso k K m).hom :=
+  (rfl)
+
+variable {k K m} {A : Type*} [CommRing A] [Algebra K A] [Algebra k A] [IsScalarTower k K A]
+
+/-- The point of `GSp₂ₘ / Z` over `k` underlying the image of a point of `Sp₂ₘ` over `K` is the
+image of the underlying point of `Sp₂ₘ` over `k`. -/
+theorem baseChangePointsMulEquiv_symm_mapDomain_symplecticCenterQuotientBaseChangeMap
+    (q : WithConv (Symplectic.coordinateHopfAlgebra K m →ₐ[K] A)) :
+    (AlgHom.baseChangePointsMulEquiv (k := k) (K := K) (R := A)).symm
+        (BialgHom.mapDomain (symplecticCenterQuotientBaseChangeMap k m K).hom q) =
+      BialgHom.mapDomain (symplecticCenterQuotientMap k m).hom
+        ((AlgHom.baseChangePointsMulEquiv (k := k) (K := K) (R := A)).symm
+          (BialgHom.mapDomain
+            (Symplectic.coordinateHopfAlgebraBaseChangeIso k K m).hom.hom q)) := by
+  rw [symplecticCenterQuotientBaseChangeMap_def,
+    CommHopfAlgCat.baseChangePointsMulEquiv_symm_mapDomain_baseChangeMap_comp]
+
+variable (k) in
+/-- **The kernel of `Sp₂ₘ → (GSp₂ₘ / Z)_K` on points is the center of `Sp₂ₘ`.** -/
+theorem mapDomain_symplecticCenterQuotientBaseChangeMap_eq_one_iff
+    {q : WithConv (Symplectic.coordinateHopfAlgebra K m →ₐ[K] A)} :
+    BialgHom.mapDomain (symplecticCenterQuotientBaseChangeMap k m K).hom q = 1 ↔
+      Symplectic.pointsMulEquiv K m (A := A) q ∈ Subgroup.center (GLSymplecticFin m A) := by
+  rw [← MulEquiv.map_eq_one_iff (AlgHom.baseChangePointsMulEquiv (k := k) (K := K) (R := A)).symm,
+    baseChangePointsMulEquiv_symm_mapDomain_symplecticCenterQuotientBaseChangeMap,
+    mapDomain_symplecticCenterQuotientMap_eq_one_iff,
+    Symplectic.pointsMulEquiv_baseChangePointsMulEquiv_symm]
+
+/-- **`Sp₂ₘ → (GSp₂ₘ / Z)_K` is surjective on points over algebraically closed fields.** -/
+theorem mapDomain_symplecticCenterQuotientBaseChangeMap_surjective (L : Type*) [Field L]
+    [IsAlgClosed L] [Algebra K L] [Algebra k L] [IsScalarTower k K L] :
+    Function.Surjective
+      (BialgHom.mapDomain (A := L) (symplecticCenterQuotientBaseChangeMap k m K).hom) := by
+  intro p
+  let e := AlgHom.baseChangePointsMulEquiv (k := k) (K := K) (R := L)
+    (A := (FiniteTypeCommHopfAlgCat.of k (coordinateHopfAlgebra k m)).centerQuotient.obj)
+  obtain ⟨q, hq⟩ := mapDomain_symplecticCenterQuotientMap_surjective (m := m) L (e.symm p)
+  -- Read the point `q` of `Sp₂ₘ` over `k` as a point `q'` over `K`.
+  let i := Symplectic.coordinateHopfAlgebraBaseChangeIso k K m
+  let q' := AlgHom.baseChangePointsMulEquiv (k := k) (K := K) (R := L) q
+  have hi : BialgHom.mapDomain i.hom.hom (BialgHom.mapDomain i.inv.hom q') = q' := by
+    rw [BialgHom.mapDomain_apply, BialgHom.mapDomain_apply]
+    exact CommHopfAlgCat.toConv_comp_inv_comp_hom i (A := CommAlgCat.of K L) q'
+  refine ⟨BialgHom.mapDomain i.inv.hom q', e.symm.injective ?_⟩
+  rw [baseChangePointsMulEquiv_symm_mapDomain_symplecticCenterQuotientBaseChangeMap, hi,
+    MulEquiv.symm_apply_apply, hq]
+
+end BaseChange
 
 end TauCeti.SymplecticSimilitude

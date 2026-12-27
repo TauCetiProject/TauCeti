@@ -10,13 +10,12 @@ public import TauCeti.Algebra.AlgebraicGroup.DeligneTorus.StandardHom
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Reductive.Basic
 public import TauCeti.Geometry.Shimura.ShimuraData.Pure
 import Mathlib.Analysis.Complex.Polynomial.Basic
-import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.BaseChange
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Separation
 import TauCeti.Algebra.AlgebraicGroup.ProjectiveGeneralLinear.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.ProjectiveGeneralLinear.CartanInvolution
 import TauCeti.Algebra.AlgebraicGroup.ProjectiveGeneralLinear.Center.Quotient
 import TauCeti.Geometry.Shimura.ShimuraData.GeneralLinearHodge
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Normal
-import TauCeti.RingTheory.FiniteType.PointSeparation
 
 /-!
 # The pure Shimura datum of `GL₂`
@@ -203,19 +202,16 @@ theorem eq_unit_comp_counit_of_comp_standardHomRat {Q : _root_.CommHopfAlgCat.{0
     (BialgHom.mapDomain f.hom).comp (GeneralLinear.pointsMulEquiv 2).symm.toMonoidHom
   -- The kernel on complex points contains `h(S(ℂ))`, so it is everything.
   have hF : F.ker = ⊤ := eq_top_of_forall_standardMatrix_mem fun s ↦ by
-    rw [MonoidHom.mem_ker, ← pointsMulEquiv_baseChangePointsMulEquiv_symm_standardHomRat]
-    refine ofConv_injective (AlgHom.ext fun x ↦ ?_)
-    have hx := congrArg (fun φ ↦ s.ofConv (φ.hom (1 ⊗ₜ[ℚ] x))) h
-    simpa [F, AlgHom.convOne_apply, BialgHom.mapDomain_apply_apply,
-      AlgHom.baseChangePointsMulEquiv_symm_apply, CommHopfAlgCat.baseChangeMap_apply_tmul] using hx
-  -- A function on `GL₂` is determined by its values at the complex points.
-  refine _root_.CommHopfAlgCat.hom_ext (BialgHom.coe_toAlgHom_injective (AlgHom.ext fun x ↦ ?_))
-  refine eq_of_forall_algHom_apply_eq (k := ℚ) (K := ℂ) fun p ↦ ?_
-  have hp : F (GeneralLinear.pointsMulEquiv 2 (toConv p)) = 1 := by
-    rw [← MonoidHom.mem_ker, hF]
-    exact Subgroup.mem_top _
-  have hx := DFunLike.congr_fun (congrArg ofConv hp) x
-  simpa [F, AlgHom.convOne_apply, BialgHom.mapDomain_apply_apply] using hx
+    rw [MonoidHom.mem_ker, ← pointsMulEquiv_baseChangePointsMulEquiv_symm_standardHomRat,
+      MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, MulEquiv.symm_apply_apply,
+      ← CommHopfAlgCat.baseChangePointsMulEquiv_symm_mapDomain_baseChangeMap_comp, h,
+      _root_.CommHopfAlgCat.hom_ofHom, BialgHom.mapDomain_unitBialgHom_comp_counitBialgHom, map_one]
+  -- A homomorphism from `GL₂` is determined by its effect on the complex points.
+  refine _root_.CommHopfAlgCat.hom_ext
+    (BialgHom.eq_unit_comp_counit_of_forall_mapDomain_eq_one ℂ fun p ↦ ?_)
+  have hp : F (GeneralLinear.pointsMulEquiv 2 p) = 1 :=
+    MonoidHom.mem_ker.1 (hF ▸ Subgroup.mem_top _)
+  rwa [MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, MulEquiv.symm_apply_apply] at hp
 
 /-- The rational nontriviality condition for the standard homomorphism. -/
 theorem isNontrivialOnRationalQuotients_standardHomRat :

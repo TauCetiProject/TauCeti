@@ -23,7 +23,7 @@ open CategoryTheory
 
 universe v
 
-namespace GrpCat
+namespace TauCeti.GrpCat
 
 /-- A family of homomorphisms from the groups `F X` to groups `P X` that are identified with the
 groups `G X` gives a natural transformation `F ⟶ G`, if each arrow preserves the matching of
@@ -98,4 +98,4 @@ theorem isoOfPoints_inv_app {C : Type*} [Category* C] {F G : C ⥤ GrpCat.{v}}
   -- The inverse component is the multiplicative equivalence `(d X).trans (e X).symm`.
   exact (e X).apply_symm_apply (d X y)
 
-end GrpCat
+end TauCeti.GrpCat
