@@ -5,9 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.PowerSeries.Substitution
-public import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Map
-public import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Taylor.Basic
+public import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Naturality
 
 import TauCeti.Data.Nat.GCD
 
@@ -35,6 +33,9 @@ at `ζ ^ a`, which is a root of `Φ_(m / gcd(m, a))`; any order `n ∈ S` with `
 used to evaluate. The Taylor expansion of `x(q ^ a)` at `ζ`, a power series in `X = q - ζ`, is the
 expansion of `x` at `ζ ^ a` with `(ζ + X) ^ a - ζ ^ a` substituted for its variable. This series
 has no constant term, so the substitution is Mathlib's algebraic `PowerSeries.subst`.
+
+Integer exponents, and the involution `q ↦ q⁻¹`, are in
+`TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Expand.Int`.
 
 ## Main definitions
 
@@ -117,35 +118,23 @@ theorem expand_comp_fromPoly :
 theorem continuous_expand : Continuous (expand R a h) :=
   continuous_liftAlgHom _
 
-/-- An algebra map extending `q ↦ q ^ a` sends an element represented by `p` modulo an index `f`
-for `S` to the class of `p(q ^ a)` modulo every index `g` for `T` dividing `f(q ^ a)`. -/
-private theorem proj_eq_mk_of_comp_fromPoly_eq {ψ : CycloCompletion R S →ₐ[R] CycloCompletion R T}
-    (hψ : ψ.comp (fromPoly R S) = (fromPoly R T).comp (Polynomial.expand R a))
-    {g : cycloIndex R T} {f : cycloIndex R S} (hgf : (g : R[X]) ∣ Polynomial.expand R a f)
-    {x : CycloCompletion R S} {p : R[X]} (hx : proj f x = AdjoinRoot.mk (f : R[X]) p) :
-    proj g (ψ x) = AdjoinRoot.mk (g : R[X]) (Polynomial.expand R a p) := by
-  obtain ⟨c, hc⟩ := (proj_eq_zero_iff_dvd f (x - fromPoly R S p)).mp (by simp [hx])
-  rw [sub_eq_iff_eq_add'.mp hc, map_add, map_mul, ← AlgHom.comp_apply, ← AlgHom.comp_apply, hψ]
-  simp [AdjoinRoot.mk_eq_zero.mpr hgf]
-
 /-- Modulo an index `g` for `T` dividing `f(q ^ a)` for an index `f` for `S`, the power map sends
 an element represented by `p` modulo `f` to the class of `p(q ^ a)`. -/
 theorem proj_expand_of_proj_eq_mk {g : cycloIndex R T} {f : cycloIndex R S}
     (hgf : (g : R[X]) ∣ Polynomial.expand R a f) {x : CycloCompletion R S} {p : R[X]}
     (hx : proj f x = AdjoinRoot.mk (f : R[X]) p) :
-    proj g (expand R a h x) = AdjoinRoot.mk (g : R[X]) (Polynomial.expand R a p) :=
-  proj_eq_mk_of_comp_fromPoly_eq (expand_comp_fromPoly h) hgf hx
+    proj g (expand R a h x) = AdjoinRoot.mk (g : R[X]) (Polynomial.expand R a p) := by
+  obtain ⟨c, hc⟩ := (proj_eq_zero_iff_dvd f (x - fromPoly R S p)).mp (by simp [hx])
+  rw [sub_eq_iff_eq_add'.mp hc, map_add, map_mul, expand_fromPoly, expand_fromPoly]
+  simp [AdjoinRoot.mk_eq_zero.mpr hgf]
 
 /-- The power map is the only `R`-algebra map `R[q]^S → R[q]^T` extending `q ↦ q ^ a`; continuity
 is not assumed. -/
 theorem eq_expand {φ : CycloCompletion R S →ₐ[R] CycloCompletion R T}
     (hcomp : φ.comp (fromPoly R S) = (fromPoly R T).comp (Polynomial.expand R a)) :
-    φ = expand R a h := by
-  ext x g
-  obtain ⟨f, hf, hgf⟩ := exists_dvd_expand_of_mem_cycloIndex h g.property
-  obtain ⟨p, hp⟩ := AdjoinRoot.mk_surjective (proj (⟨f, hf⟩ : cycloIndex R S) x)
-  rw [proj_eq_mk_of_comp_fromPoly_eq hcomp (f := ⟨f, hf⟩) hgf hp.symm,
-    proj_expand_of_proj_eq_mk h (f := ⟨f, hf⟩) hgf hp.symm]
+    φ = expand R a h :=
+  (algHom_ext_of_continuous_left (continuous_expand h) (by
+    simpa using (AlgHom.congr_fun hcomp X).symm)).symm
 
 end Basic
 
@@ -219,10 +208,9 @@ variable {B : Type*} [Semiring B] [Algebra R B] {m n : ℕ} (h : ∀ m ∈ T, 0 
 at `ζ ^ a`, computed at any order `n ∈ S` with `Φ_n(ζ ^ a) = 0`. For positive `m` the order
 `n = m / gcd(m, a)` always qualifies (`TauCeti.aeval_pow_cyclotomic_div_gcd_eq_zero`). -/
 theorem evalRoot_expand (x : CycloCompletion R S) :
-    evalRoot hm ζ hζ (expand R a h x) = evalRoot hn (ζ ^ a) hζa x := by
-  obtain ⟨p, c, -, rfl⟩ :=
-    exists_eq_fromPoly_add_mul (⟨cyclotomic n R, cyclotomic_mem_cycloIndex hn⟩ : cycloIndex R S) x
-  simp [hζa]
+    evalRoot hm ζ hζ (expand R a h x) = evalRoot hn (ζ ^ a) hζa x :=
+  AlgHom.congr_fun
+    (algHom_eq_evalRoot ((evalRoot hm ζ hζ).comp (expand R a h)) hn (by simp) hζa) x
 
 end Eval
 
@@ -232,7 +220,6 @@ variable {B : Type*} [CommRing B] [Algebra R B] {m n : ℕ}
   (h : ∀ m ∈ T, 0 < m → m / m.gcd a ∈ S) (hm : m ∈ T) {ζ : B}
   (hζ : aeval ζ (cyclotomic m R) = 0) (hn : n ∈ S) (hζa : aeval (ζ ^ a) (cyclotomic n R) = 0)
 
-open PowerSeries.WithPiTopology in
 /-- The Taylor equation: the Taylor expansion of `x(q ^ a)` at a root `ζ` of `Φ_m` is the Taylor
 expansion of `x` at `ζ ^ a`, computed at any order `n ∈ S` with `Φ_n(ζ ^ a) = 0`, with
 `(ζ + X) ^ a - ζ ^ a` substituted for its variable. -/
@@ -240,26 +227,8 @@ theorem taylorAt_expand (x : CycloCompletion R S) :
     taylorAt hm ζ hζ (expand R a h x) =
       PowerSeries.subst ((PowerSeries.X + PowerSeries.C ζ) ^ a - PowerSeries.C ζ ^ a)
         (taylorAt hn (ζ ^ a) hζa x) := by
-  -- With the discrete uniformity on `B`, substitution is continuous for the coefficientwise
-  -- topology on `B⟦X⟧`, so both sides are determined by their values on polynomials.
-  let _ : UniformSpace B := ⊥
-  have hs : PowerSeries.HasSubst
-      ((PowerSeries.X + PowerSeries.C ζ) ^ a - PowerSeries.C ζ ^ a : B⟦X⟧) :=
-    PowerSeries.HasSubst.of_constantCoeff_zero' (by simp)
-  have hcont : Continuous (PowerSeries.subst (R := B) (S := B)
-      ((PowerSeries.X + PowerSeries.C ζ) ^ a - PowerSeries.C ζ ^ a : B⟦X⟧)) :=
-    MvPowerSeries.continuous_subst hs.const
-  refine congrFun ((denseRange_fromPoly R S).equalizer
-    ((continuous_taylorAt hm ζ hζ).comp (continuous_expand h))
-    (hcont.comp (continuous_taylorAt hn (ζ ^ a) hζa)) (funext fun p ↦ ?_)) x
-  have key : ((Polynomial.coeToPowerSeries.algHom B).comp (Polynomial.taylorAlgHom ζ)).comp
-      (Polynomial.expand B a) = (Polynomial.aeval
-        ((PowerSeries.X + PowerSeries.C ζ) ^ a - PowerSeries.C ζ ^ a : B⟦X⟧)).comp
-        (Polynomial.taylorAlgHom (ζ ^ a)) := by
-    refine Polynomial.algHom_ext ?_
-    simp [Polynomial.coeToPowerSeries.algHom_apply]
-  simpa [Polynomial.map_expand, PowerSeries.subst_coe hs] using
-    AlgHom.congr_fun key (p.map (algebraMap R B))
+  simpa using algHom_apply_eq_subst_taylorAt ((taylorAt hm ζ hζ).comp (expand R a h)) hn
+    (η := ζ ^ a) (by simp) hζa x
 
 end Taylor
 
