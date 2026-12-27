@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Distribution.TestFunction.Banach
 public import TauCeti.Analysis.Sobolev.ContinuousW1p.Superposition
 public import TauCeti.Geometry.Symplectic.JHolomorphic.Linearization
+import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.Sobolev.WeakDeriv.DifferentiableAt
 
 /-!
@@ -323,19 +324,15 @@ theorem coeFn_fderiv_cauchyRiemannSection_right (j : E →L[ℝ] E) {J : F → F
   -- The section of `J` is the section of the family `(a, y) ↦ J y` at the parameter `0`.
   have hJ' (x) : ContDiffAt ℝ 1 (fun y : ℝ × F ↦ J y.2) (0, prev _ u x) :=
     (hJ x).comp (0, prev _ u x) contDiffAt_snd
-  have hd := ((contDiffAt_cauchyRiemannSection (P := ℝ) (a := 0) 1 j hJ').differentiableAt
-    one_ne_zero).hasFDerivAt
-  have hs (z) : fderiv ℝ (fun y : ℝ × F ↦ J y.2) (0, prev _ u z) =
-      (fderiv ℝ J (prev _ u z)).comp (ContinuousLinearMap.snd ℝ ℝ F) :=
-    HasFDerivAt.fderiv (f := fun y : ℝ × F ↦ J y.2)
-      (((hJ z).differentiableAt one_ne_zero).hasFDerivAt.comp (0, prev _ u z) hasFDerivAt_snd)
-  have key : HasFDerivAt (cauchyRiemannSection (μ := μ) (Ω := Ω) (p := p) j J) _ u :=
-    hd.comp u (hasFDerivAt_prodMk_right (0 : ℝ) u)
-  rw [key.fderiv]
+  have key : fderiv ℝ (cauchyRiemannSection (μ := μ) (Ω := Ω) (p := p) j J) u = _ :=
+    fderiv_slice_right ((contDiffAt_cauchyRiemannSection (P := ℝ) (a := 0) 1 j hJ').differentiableAt
+      one_ne_zero)
+  rw [key]
   filter_upwards [coeFn_fderiv_cauchyRiemannSection j hJ' 0 ξ,
     ae_restrict_mem Ω.isOpen.measurableSet] with x h hx
   simp only [extendZero_of_mem _ (subset_closure hx)] at h ⊢
-  rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.inr_apply, h, hs]
+  rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.inr_apply, h,
+    ← Function.comp_def J Prod.snd, fderiv_comp_snd]
   simp
 
 /-- The derivative of the Cauchy–Riemann section of one structure is the classical linearization
@@ -393,13 +390,11 @@ theorem coeFn_fderiv_cauchyRiemannSection_add_mk_zero (hk : k ≠ 0) (j : E →L
   -- The variation `(Y, 0)` moves only the field, and `(Y, y) ↦ Y y` is linear in `Y`.
   have hY (z) : fderiv ℝ (fun r : NormedContDiffMapSupportedIn F (F →L[ℝ] F) k K × F ↦
       J₀ r.2 + r.1 r.2) (q.1, prev _ q.2 z) (Y, 0) = Y (prev _ q.2 z) := by
-    have h₁ := ((hJ₀ z).differentiableAt one_ne_zero).hasFDerivAt.comp
-      (q.1, prev _ q.2 z) hasFDerivAt_snd
-    have h₂ := (hE.differentiable (by exact_mod_cast hk) (q.1, prev _ q.2 z)).hasFDerivAt
-    have h : HasFDerivAt (fun r : NormedContDiffMapSupportedIn F (F →L[ℝ] F) k K × F ↦
-        J₀ r.2 + r.1 r.2) _ (q.1, prev _ q.2 z) := h₁.add h₂
-    rw [h.fderiv, add_apply, ← h₂.fderiv,
-      NormedContDiffMapSupportedIn.fderiv_eval_apply hk]
+    have h₁ : DifferentiableAt ℝ (fun r : NormedContDiffMapSupportedIn F (F →L[ℝ] F) k K × F ↦
+        J₀ r.2) (q.1, prev _ q.2 z) :=
+      ((hJ₀ z).differentiableAt one_ne_zero).comp (q.1, prev _ q.2 z) differentiableAt_snd
+    rw [fderiv_fun_add h₁ (hE.differentiable (by exact_mod_cast hk) _), add_apply,
+      fderiv_comp_snd_apply_mk_zero, NormedContDiffMapSupportedIn.fderiv_eval_apply hk]
     simp
   filter_upwards [coeFn_fderiv_cauchyRiemannSection j hJ Y 0,
     Lp.coeFn_zero (E →L[ℝ] F) p (μ.restrict (Ω : Set E)), ae_restrict_mem Ω.isOpen.measurableSet]

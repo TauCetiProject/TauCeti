@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Normed.Module.Multilinear.SecondCountable
 public import Mathlib.Topology.ContinuousMap.SecondCountableSpace
 import TauCeti.Analysis.Calculus.BumpFunction.DerivativeApproximation
 import TauCeti.Analysis.Calculus.ContDiff.OperatorFamily
+import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Homothety
 import TauCeti.Analysis.Distribution.TestFunction.Convergence
 
@@ -349,21 +350,15 @@ in the direction `(g, v)` is `g x + Df(x) v`. -/
 theorem fderiv_eval_apply (hℓ : ℓ ≠ 0) (f g : NormedContDiffMapSupportedIn E F ℓ K) (x v : E) :
     fderiv ℝ (fun p : NormedContDiffMapSupportedIn E F ℓ K × E ↦ p.1 p.2) (f, x) (g, v) =
       g x + fderiv ℝ f x v := by
-  have hℓ' : (ℓ : ℕ∞ω) ≠ 0 := by exact_mod_cast hℓ
-  rw [← (contDiff_eval.differentiable hℓ' (f, x)).lineDeriv_eq_fderiv]
-  refine HasLineDerivAt.lineDeriv ?_
-  -- Along the line through `(f, x)` in the direction `(g, v)` the map is
-  -- `t ↦ f (x + t • v) + t • g (x + t • v)`.
-  have hline : HasDerivAt (fun t : ℝ ↦ x + t • v) v 0 := by
-    simpa using ((hasDerivAt_id (0 : ℝ)).smul_const v).const_add x
-  have hf : HasDerivAt (fun t : ℝ ↦ f (x + t • v)) (fderiv ℝ f x v) 0 :=
-    (f.contDiff.differentiable hℓ' x).hasFDerivAt.comp_hasDerivAt_of_eq 0 hline (by simp)
-  have hg : HasDerivAt (fun t : ℝ ↦ g (x + t • v)) (fderiv ℝ g x v) 0 :=
-    (g.contDiff.differentiable hℓ' x).hasFDerivAt.comp_hasDerivAt_of_eq 0 hline (by simp)
-  have h := hf.add ((hasDerivAt_id (0 : ℝ)).smul hg)
-  simp only [id, zero_smul, one_smul, zero_add, add_zero] at h
-  rw [HasLineDerivAt, add_comm (g x)]
-  exact h.congr_of_eventuallyEq (.of_forall fun t ↦ by simp)
+  -- The slice in `f` is evaluation at `x`, a continuous linear map.
+  let L : NormedContDiffMapSupportedIn E F ℓ K →L[ℝ] F :=
+    (BoundedContinuousFunction.evalCLM ℝ x).comp
+      ((ContDiffMapSupportedIn.toBoundedContinuousFunctionCLM ℝ).comp
+        (continuousLinearEquiv ℝ E F ℓ K).toContinuousLinearMap)
+  have hL (h : NormedContDiffMapSupportedIn E F ℓ K) : h x = L h := by simp [L]
+  rw [fderiv_apply_eq_fderiv_slice_left_add_fderiv_slice_right
+    (contDiff_eval.differentiable (by exact_mod_cast hℓ) (f, x))]
+  simp only [hL, L.fderiv]
 
 section Jet
 
