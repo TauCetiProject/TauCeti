@@ -11,7 +11,10 @@ import TauCeti.MeasureTheory.Measure.AtomlessStandardBorel.PositiveInterval
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 
 /-!
-# Transfer of the Grothendieck property from a Lebesgue interval
+# The Grothendieck property of real weak Lᵖ spaces
+
+For 1 < p and a σ-finite measure μ, real weak Lᵖ over μ is Grothendieck if real weak Lᵖ
+over the positive Lebesgue interval of mass μ univ is Grothendieck.
 
 The standard Borel reduction preserves total mass. Multiplication by a probability
 interval removes point masses, so a single Lebesgue interval of the original mass
