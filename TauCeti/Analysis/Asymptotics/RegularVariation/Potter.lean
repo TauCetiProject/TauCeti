@@ -16,9 +16,32 @@ For a measurable regularly varying function, ratios at two large arguments are c
 by powers of the argument ratio, even when that ratio leaves every compact subset of the
 positive half-line. This gives polynomial control of norming sequences in local limit theorems.
 
-We prove Potter's bounds (Bingham, Goldie and Teugels, *Regular Variation*, Theorem 1.5.6(iii))
-by chaining the additive uniform convergence theorem over unit intervals in logarithmic
-coordinates.
+We prove Potter's bounds by chaining the additive uniform convergence theorem over unit intervals in
+logarithmic coordinates. They hold on a late half-line `[x₀, ∞)` with any constant `C > 1`. They
+also hold on a prescribed half-line `[x₁, ∞)`, `x₁ > 0`, with some constant `C`, if `log (U x)` is
+bounded on `[x₁, M]` for every `M`: for `U > 0` this says that `U` is bounded away from `0` and `∞`
+on these intervals.
+
+## Main results
+
+Let `U` be measurable and regularly varying with index `ρ`.
+
+* `TauCeti.IsRegularlyVarying.potter_bound`: for `ε > 0` and `C > 1`,
+  `U y / U x ≤ C max ((y / x) ^ (ρ + ε)) ((y / x) ^ (ρ - ε))` for all large `x` and `y`.
+* `TauCeti.IsRegularlyVarying.potter_bound_of_abs_log_le`: if `x₁ > 0` and `log (U x)` is bounded on
+  `[x₁, M]` for every `M`, then for `ε > 0` some `C > 0` satisfies the same bound for `|U y / U x|`
+  and all `x, y ≥ x₁`.
+* `TauCeti.IsRegularlyVarying.eventually_rpow_le_and_le_rpow`: for `ε > 0`,
+  `x ^ (ρ - ε) ≤ U x ≤ x ^ (ρ + ε)` for all large `x`.
+* `TauCeti.IsRegularlyVarying.tendsto_atTop`, `TauCeti.IsRegularlyVarying.tendsto_nhds_zero`: `U`
+  tends to `∞` if `ρ > 0`, and to `0` if `ρ < 0`.
+
+## References
+
+* N. H. Bingham, C. M. Goldie and J. L. Teugels, *Regular Variation*, Encyclopedia of
+  Mathematics and its Applications 27, Cambridge University Press, 1987, Theorem 1.5.6: part (iii)
+  for the bound with a prescribed constant, and part (ii), which treats slowly varying functions,
+  for the bound on a prescribed half-line.
 -/
 
 public section
@@ -30,7 +53,7 @@ namespace TauCeti
 /-- Additive Potter bound. If every fixed increment of a measurable function tends to zero,
 then on a sufficiently late half-line its oscillation between any two points is bounded by
 an affine function of their distance with arbitrarily small positive slope and intercept. -/
-theorem exists_abs_sub_le_of_tendsto_add_sub {f : ℝ → ℝ} (hf : Measurable f)
+theorem _root_.Measurable.exists_abs_sub_le_of_tendsto_add_sub {f : ℝ → ℝ} (hf : Measurable f)
     (hlim : ∀ u, Tendsto (fun y ↦ f (y + u) - f y) atTop (𝓝 0))
     {ε δ : ℝ} (hε : 0 < ε) (hδ : 0 < δ) :
     ∃ T : ℝ, ∀ x y : ℝ, T ≤ x → T ≤ y → |f y - f x| ≤ δ + ε * |y - x| := by
@@ -60,6 +83,32 @@ theorem exists_abs_sub_le_of_tendsto_add_sub {f : ℝ → ℝ} (hf : Measurable 
     refine (abs_sub_le _ (f (x + 1)) _).trans ?_
     linarith [(lt_min_iff.mp (step x 1 hx ⟨zero_le_one, le_rfl⟩)).1]
 
+/-- Additive Potter bound on a prescribed half-line. If every fixed increment of a measurable
+function tends to zero, and the function is bounded on `[T₀, T]` for every `T`, then on `[T₀, ∞)`
+its oscillation between any two points is bounded by an affine function of their distance with
+arbitrarily small positive slope. -/
+theorem _root_.Measurable.exists_abs_sub_le_of_tendsto_add_sub_of_abs_le {f : ℝ → ℝ}
+    (hf : Measurable f)
+    (hlim : ∀ u, Tendsto (fun y ↦ f (y + u) - f y) atTop (𝓝 0)) {T₀ : ℝ}
+    (hbdd : ∀ T, ∃ B, ∀ x ∈ Set.Icc T₀ T, |f x| ≤ B) {ε : ℝ} (hε : 0 < ε) :
+    ∃ K : ℝ, ∀ x y : ℝ, T₀ ≤ x → T₀ ≤ y → |f y - f x| ≤ K + ε * |y - x| := by
+  obtain ⟨T, hT⟩ := hf.exists_abs_sub_le_of_tendsto_add_sub hlim hε one_pos
+  obtain ⟨B, hB⟩ := hbdd T
+  -- Moving a point of `[T₀, ∞)` up to `[T, ∞)` changes `f` by at most `2 |B|`.
+  have hmove (x : ℝ) (hx : T₀ ≤ x) : |f (max x T) - f x| ≤ 2 * |B| := by
+    rcases le_total x T with h | h
+    · rw [max_eq_right h]
+      linarith [abs_sub (f T) (f x), hB T ⟨hx.trans h, le_rfl⟩, hB x ⟨hx, h⟩, le_abs_self B]
+    · simp [max_eq_left h]
+  refine ⟨4 * |B| + 1, fun x y hx hy ↦ ?_⟩
+  have hfar := hT _ _ (le_max_right x T) (le_max_right y T)
+  have hdist : ε * |max y T - max x T| ≤ ε * |y - x| :=
+    mul_le_mul_of_nonneg_left (abs_max_sub_max_le_abs y x T) hε.le
+  have hy' := hmove y hy
+  rw [abs_sub_comm] at hy'
+  linarith [abs_sub_le (f y) (f (max y T)) (f x), abs_sub_le (f (max y T)) (f (max x T)) (f x),
+    hmove x hx]
+
 variable {ρ : ℝ} {U : ℝ → ℝ}
 
 /-- Potter's bound in logarithmic coordinates controls both signs of the error after
@@ -68,10 +117,37 @@ theorem IsRegularlyVarying.exists_abs_log_exp_sub_le (h : IsRegularlyVarying ρ 
     (hU : Measurable U) {ε δ : ℝ} (hε : 0 < ε) (hδ : 0 < δ) :
     ∃ T : ℝ, ∀ x y : ℝ, T ≤ x → T ≤ y →
       |(log (U (exp y)) - ρ * y) - (log (U (exp x)) - ρ * x)| ≤ δ + ε * |y - x| :=
-  exists_abs_sub_le_of_tendsto_add_sub
+  Measurable.exists_abs_sub_le_of_tendsto_add_sub
     (f := fun t ↦ log (U (exp t)) - ρ * t)
     ((measurable_log.comp (hU.comp measurable_exp)).sub (measurable_const_mul ρ))
     h.tendsto_log_exp_add_sub hε hδ
+
+/-- The passage from logarithmic to multiplicative coordinates in Potter's bounds. The values `u`
+and `v` may have any sign, or be zero, as `log 0 = 0` and `log (-u) = log u`. -/
+private theorem abs_div_le_mul_max_rpow_of_abs_log_sub_le {u v x y ε C : ℝ} (hx : 0 < x)
+    (hy : 0 < y) (hC : 0 < C)
+    (h : |(log v - ρ * log y) - (log u - ρ * log x)| ≤ log C + ε * |log y - log x|) :
+    |v / u| ≤ C * max ((y / x) ^ (ρ + ε)) ((y / x) ^ (ρ - ε)) := by
+  have hlog : log v - log u ≤ log C +
+      max ((log y - log x) * (ρ + ε)) ((log y - log x) * (ρ - ε)) := by
+    have hs := (le_abs_self _).trans h
+    rcases le_total (log x) (log y) with hxy | hyx
+    · rw [abs_of_nonneg (sub_nonneg.mpr hxy)] at hs
+      linarith [le_max_left ((log y - log x) * (ρ + ε)) ((log y - log x) * (ρ - ε))]
+    · rw [abs_of_nonpos (sub_nonpos.mpr hyx)] at hs
+      linarith [le_max_right ((log y - log x) * (ρ + ε)) ((log y - log x) * (ρ - ε))]
+  calc
+    |v / u| ≤ exp (log v - log u) := by
+      rcases eq_or_ne v 0 with rfl | hv
+      · simp [exp_nonneg]
+      rcases eq_or_ne u 0 with rfl | hu
+      · simp [exp_nonneg]
+      rw [← log_div hv hu, exp_log_eq_abs (div_ne_zero hv hu)]
+    _ ≤ exp (log C + max ((log y - log x) * (ρ + ε)) ((log y - log x) * (ρ - ε))) :=
+      exp_le_exp.mpr hlog
+    _ = C * max ((y / x) ^ (ρ + ε)) ((y / x) ^ (ρ - ε)) := by
+      simp only [exp_add, exp_log hC, exp_monotone.map_max, rpow_def_of_pos (div_pos hy hx),
+        log_div hy.ne' hx.ne']
 
 /-- **Potter's bounds** for measurable regularly varying functions, with any prescribed
 constant greater than one. The threshold is common to both arguments and both powers. -/
@@ -79,35 +155,46 @@ theorem IsRegularlyVarying.potter_bound (h : IsRegularlyVarying ρ U) (hU : Meas
     {ε C : ℝ} (hε : 0 < ε) (hC : 1 < C) :
     ∃ x₀ : ℝ, 0 < x₀ ∧ (∀ x ≥ x₀, 0 < U x) ∧ ∀ x y : ℝ, x₀ ≤ x → x₀ ≤ y →
       U y / U x ≤ C * max ((y / x) ^ (ρ + ε)) ((y / x) ^ (ρ - ε)) := by
-  have hC' : 0 < C := zero_lt_one.trans hC
   obtain ⟨T, hT⟩ := h.exists_abs_log_exp_sub_le hU hε (log_pos hC)
   obtain ⟨A, hA⟩ := eventually_atTop.1 h.eventually_pos
   refine ⟨max A (exp T), lt_max_of_lt_right (exp_pos _),
-    fun x hx ↦ hA x ((le_max_left _ _).trans hx), ?_⟩
-  intro x y hx hy
-  obtain ⟨hxA, hxT⟩ := max_le_iff.mp hx
-  obtain ⟨hyA, hyT⟩ := max_le_iff.mp hy
-  have hx' := (exp_pos _).trans_le hxT
-  have hy' := (exp_pos _).trans_le hyT
-  have hUx := hA x hxA
-  have hUy := hA y hyA
-  have hs := (le_abs_self _).trans (hT (log x) (log y)
-    ((le_log_iff_exp_le hx').mpr hxT) ((le_log_iff_exp_le hy').mpr hyT))
-  simp only [exp_log hx', exp_log hy'] at hs
-  have hlog : log (U y) - log (U x) ≤ log C +
-      max ((log y - log x) * (ρ + ε)) ((log y - log x) * (ρ - ε)) := by
-    rcases le_total (log x) (log y) with hxy | hyx
-    · rw [abs_of_nonneg (sub_nonneg.mpr hxy)] at hs
-      linarith [le_max_left ((log y - log x) * (ρ + ε)) ((log y - log x) * (ρ - ε))]
-    · rw [abs_of_nonpos (sub_nonpos.mpr hyx)] at hs
-      linarith [le_max_right ((log y - log x) * (ρ + ε)) ((log y - log x) * (ρ - ε))]
-  calc
-    U y / U x = exp (log (U y) - log (U x)) := by rw [exp_sub, exp_log hUy, exp_log hUx]
-    _ ≤ exp (log C + max ((log y - log x) * (ρ + ε)) ((log y - log x) * (ρ - ε))) :=
-      exp_le_exp.mpr hlog
-    _ = C * max ((y / x) ^ (ρ + ε)) ((y / x) ^ (ρ - ε)) := by
-      simp only [exp_add, exp_log hC', exp_monotone.map_max, rpow_def_of_pos (div_pos hy' hx'),
-        log_div hy'.ne' hx'.ne']
+    fun x hx ↦ hA x ((le_max_left _ _).trans hx), fun x y hx hy ↦ ?_⟩
+  have hx' := (exp_pos T).trans_le ((le_max_right _ _).trans hx)
+  have hy' := (exp_pos T).trans_le ((le_max_right _ _).trans hy)
+  have hs := hT (log x) (log y) ((le_log_iff_exp_le hx').2 ((le_max_right _ _).trans hx))
+    ((le_log_iff_exp_le hy').2 ((le_max_right _ _).trans hy))
+  rw [exp_log hx', exp_log hy'] at hs
+  exact (le_abs_self _).trans
+    (abs_div_le_mul_max_rpow_of_abs_log_sub_le hx' hy' (one_pos.trans hC) hs)
+
+/-- **Potter's bounds on a prescribed half-line.** Let `U` be measurable and regularly varying with
+index `ρ`, let `x₁ > 0`, and suppose that `log (U x)` is bounded on `[x₁, M]` for every `M`. Then,
+for every `ε > 0`, some constant `C > 0` satisfies
+`|U y / U x| ≤ C max ((y / x) ^ (ρ + ε)) ((y / x) ^ (ρ - ε))` for all `x, y ≥ x₁`. Positivity of `U`
+is not assumed; the hypothesis ignores the zeros of `U`, as `log 0 = 0`, and so does the conclusion,
+as division by `0` gives `0`. -/
+theorem IsRegularlyVarying.potter_bound_of_abs_log_le (h : IsRegularlyVarying ρ U)
+    (hU : Measurable U) {x₁ : ℝ} (hx₁ : 0 < x₁)
+    (hbdd : ∀ M, ∃ B, ∀ x ∈ Set.Icc x₁ M, |log (U x)| ≤ B) {ε : ℝ} (hε : 0 < ε) :
+    ∃ C > 0, ∀ x y : ℝ, x₁ ≤ x → x₁ ≤ y →
+      |U y / U x| ≤ C * max ((y / x) ^ (ρ + ε)) ((y / x) ^ (ρ - ε)) := by
+  have hbdd' (T : ℝ) : ∃ B, ∀ t ∈ Set.Icc (log x₁) T, |log (U (exp t)) - ρ * t| ≤ B := by
+    obtain ⟨B, hB⟩ := hbdd (exp T)
+    obtain ⟨D, hD⟩ := isCompact_Icc.exists_bound_of_continuousOn
+      (continuous_const_mul ρ).continuousOn (s := Set.Icc (log x₁) T)
+    exact ⟨B + D, fun t ht ↦ (abs_sub _ _).trans (add_le_add
+      (hB _ ⟨(log_le_iff_le_exp hx₁).1 ht.1, exp_le_exp.2 ht.2⟩)
+      (by simpa only [Real.norm_eq_abs] using hD t ht))⟩
+  obtain ⟨K, hK⟩ := Measurable.exists_abs_sub_le_of_tendsto_add_sub_of_abs_le
+    (f := fun t ↦ log (U (exp t)) - ρ * t)
+    ((measurable_log.comp (hU.comp measurable_exp)).sub (measurable_const_mul ρ))
+    h.tendsto_log_exp_add_sub hbdd' hε
+  refine ⟨exp K, exp_pos K, fun x y hx hy ↦ ?_⟩
+  have hx' := hx₁.trans_le hx
+  have hy' := hx₁.trans_le hy
+  have hs := hK (log x) (log y) (log_le_log hx₁ hx) (log_le_log hx₁ hy)
+  rw [exp_log hx', exp_log hy'] at hs
+  exact abs_div_le_mul_max_rpow_of_abs_log_sub_le hx' hy' (exp_pos K) (by rwa [log_exp])
 
 /-- A measurable regularly varying function eventually lies between the powers of index
 `ρ - ε` and `ρ + ε`. At index zero this gives subpolynomial growth and decay. -/

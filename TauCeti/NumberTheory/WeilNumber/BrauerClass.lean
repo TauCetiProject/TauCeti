@@ -5,14 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.ClassFieldTheory.Global.Brauer.Index
+public import TauCeti.NumberTheory.ClassFieldTheory.Global.Brauer.Period
 public import TauCeti.NumberTheory.WeilNumber.TateInvariant
 import TauCeti.Algebra.AddCircle
 import TauCeti.NumberTheory.ClassFieldTheory.Global.Brauer.Exactness
 import TauCeti.NumberTheory.NumberField.PrimeIdeal
 
 /-!
-# The Brauer class and the division algebra of a Weil number
+# The Brauer class of a Weil number
 
 Let `π` be an algebraic integer of a number field `K` that is a Weil `p ^ a`-number of weight `1`.
 There is exactly one Brauer class of `K` whose invariant is Tate's invariant `f(v) ord_v(π) / a` at
@@ -23,6 +23,10 @@ class of a number field is determined by its local invariants (the Hasse princip
 For `K = ℚ(π)`, this class is the one of the endomorphism algebra of a simple abelian variety with
 Frobenius `π` over the field with `p ^ a` elements. The order `e` of the class determines the
 dimension `e [K : ℚ] / 2` of the variety. Abelian varieties do not occur in this file.
+
+The central division algebra over `K` with this class, unique up to isomorphism, is given by
+`TauCeti.ClassFieldTheory.exists_divisionAlgebra_of_br (hπ.brauerClass hp)`. Its dimension is the
+square of the order of the class.
 
 If `K` has a real place, then `π ^ 2 = p ^ a`, and the class has order `2`. For example,
 for `p = 2`, `a = 2` and `π = 2` in `ℚ`, it is the class of the quaternion algebra ramified at `2`
@@ -37,8 +41,6 @@ and infinity.
 * `TauCeti.IsWeilNumber.finiteInvAt_brauerClass` and `infiniteInvAt_brauerClass_of_isReal`: the
   local invariants.
 * `TauCeti.IsWeilNumber.eq_brauerClass`: a class with these invariants is the class of `π`.
-* `TauCeti.IsWeilNumber.exists_divisionAlgebra`: a central division algebra with this class. Its
-  dimension is the square of the order of the class. It is unique up to isomorphism.
 * `TauCeti.IsWeilNumber.addOrderOf_brauerClass_of_isReal`: the class has order `2` if `K` has a real
   place.
 
@@ -119,19 +121,6 @@ theorem eq_brauerClass {x : Br K}
   refine br_ext_of_finiteInvAt_of_infiniteInvAt (fun v ↦ ?_) fun w hw ↦ ?_
   · rw [hfin, finiteInvAt_brauerClass]
   · rw [hreal w hw, hπ.infiniteInvAt_brauerClass_of_isReal hp hw]
-
-/-- **The division algebra of a Weil number.** There is a central division algebra over `K` with the
-class of `π`. Its dimension is the square of the order of the class. Each central division algebra
-over `K` with the class of `π` is isomorphic to it. -/
-theorem exists_divisionAlgebra :
-    ∃ (D : Type) (_ : DivisionRing D) (_ : Algebra K D) (_ : Algebra.IsCentral K D)
-      (_ : FiniteDimensional K D),
-      brauerGroupEquivBr K (.ofMul (BrauerGroup.mk (CSA.of K D))) = hπ.brauerClass hp ∧
-      Module.finrank K D = addOrderOf (hπ.brauerClass hp) ^ 2 ∧
-      ∀ (E : Type) [DivisionRing E] [Algebra K E] [Algebra.IsCentral K E] [FiniteDimensional K E],
-        brauerGroupEquivBr K (.ofMul (BrauerGroup.mk (CSA.of K E))) = hπ.brauerClass hp →
-          Nonempty (E ≃ₐ[K] D) :=
-  exists_divisionAlgebra_of_br _
 
 /-- **Real Weil numbers.** If `K` has a real place, the class of `π` has order `2`. -/
 theorem addOrderOf_brauerClass_of_isReal {w : InfinitePlace K} (hw : w.IsReal) :
