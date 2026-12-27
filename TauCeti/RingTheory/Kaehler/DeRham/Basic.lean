@@ -748,18 +748,6 @@ theorem map_involute (f : A →ₐ[R] B) (x : ExteriorAlgebra A Ω[A⁄R]) :
       CliffordAlgebra.involute (Q := (0 : QuadraticForm B Ω[B⁄R])) (map f x) := by
   rw [map_eq_semilinearMap, map_eq_semilinearMap, ExteriorAlgebra.semilinearMap_involute]
 
-/-- For a tower `R → A → B → C`, `map (IsScalarTower.toAlgHom R B C)` after
-`map (IsScalarTower.toAlgHom R A B)` equals `map (IsScalarTower.toAlgHom R A C)`. -/
-theorem map_toAlgHom_map_toAlgHom [Algebra A B] [Algebra A C] [Algebra B C]
-    [IsScalarTower R A B] [IsScalarTower R A C] [IsScalarTower R B C] [IsScalarTower A B C]
-    (x : ExteriorAlgebra A Ω[A⁄R]) :
-    map (IsScalarTower.toAlgHom R B C) (map (IsScalarTower.toAlgHom R A B) x) =
-      map (IsScalarTower.toAlgHom R A C) x := by
-  have hcomp : (IsScalarTower.toAlgHom R B C).comp (IsScalarTower.toAlgHom R A B) =
-      IsScalarTower.toAlgHom R A C :=
-    AlgHom.ext fun a ↦ (IsScalarTower.algebraMap_apply A B C a).symm
-  rw [← hcomp, map_comp, TauCeti.DGAlgHom.comp_apply]
-
 end Functoriality
 
 end TauCeti.KaehlerDeRham

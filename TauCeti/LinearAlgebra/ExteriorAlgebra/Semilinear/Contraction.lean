@@ -9,6 +9,8 @@ public import Mathlib.LinearAlgebra.CliffordAlgebra.Contraction
 public import TauCeti.LinearAlgebra.ExteriorAlgebra.Semilinear.Basic
 import TauCeti.LinearAlgebra.CliffordAlgebra.Contraction
 import TauCeti.LinearAlgebra.CliffordAlgebra.Functoriality
+import TauCeti.LinearAlgebra.ExteriorAlgebra.Contraction
+import TauCeti.LinearAlgebra.ExteriorPower.Basic
 
 /-!
 # Semilinear contraction on exterior algebras
@@ -33,13 +35,15 @@ semilinearContraction φ y + semilinearContraction φ x * semilinearMap (snd ∘
   `ExteriorAlgebra.semilinearContraction_ι`,
   `ExteriorAlgebra.semilinearContraction_ι_mul`,
   `ExteriorAlgebra.semilinearContraction_mul`,
+  `ExteriorAlgebra.involute_semilinearContraction`,
+  `ExteriorAlgebra.semilinearContraction_mem_exteriorPower`,
   `ExteriorAlgebra.semilinearContraction_eq_semilinearMap_contractLeft`,
   `ExteriorAlgebra.semilinearContraction_eq_zero_of_fst_eq_zero`,
   `ExteriorAlgebra.semilinearContraction_inr_comp`,
   `ExteriorAlgebra.semilinearContraction_inr`,
   `ExteriorAlgebra.semilinearContraction_map`,
   `ExteriorAlgebra.semilinearContraction_map_smul`: semilinear contraction on exterior algebras,
-  its graded Leibniz rule, vanishing when the scalar component is zero, precomposition with
+  its graded Leibniz rule, parity, lowering of the exterior degree by one, vanishing when the scalar component is zero, precomposition with
   `ExteriorAlgebra.map`, and weight-1 scaling equivariance.
 
 ## Provenance
@@ -135,6 +139,23 @@ theorem semilinearContraction_mul (φ : M →ₛₗ[a] R' × M') (x y : Exterior
   simp only [semilinearContraction_apply, map_mul, contractLeft_mul, map_add,
     ExteriorAlgebra.map_involute, map_semilinearMap]
   rw [add_comm]
+
+/-- Semilinear contraction anticommutes with the grade involution. -/
+@[simp]
+theorem involute_semilinearContraction (φ : M →ₛₗ[a] R' × M') (x : ExteriorAlgebra R M) :
+    involute (Q := (0 : QuadraticForm R' M')) (semilinearContraction φ x) =
+      -semilinearContraction φ (involute (Q := (0 : QuadraticForm R M)) x) := by
+  rw [semilinearContraction_apply, semilinearContraction_apply, semilinearMap_involute,
+    ← ExteriorAlgebra.map_involute, involute_contractLeft, map_neg]
+
+/-- Semilinear contraction lowers the exterior degree by one. -/
+theorem semilinearContraction_mem_exteriorPower (φ : M →ₛₗ[a] R' × M') {n : ℕ}
+    {x : ExteriorAlgebra R M} (hx : x ∈ ⋀[R]^(n + 1) M) :
+    semilinearContraction φ x ∈ ⋀[R']^n M' := by
+  rw [semilinearContraction_apply]
+  exact LinearMap.exteriorAlgebra_map_mem_exteriorPower _
+    (TauCeti.ExteriorAlgebra.contractLeft_mem_exteriorPower _
+      (semilinearMap_mem_exteriorPower φ hx))
 
 /-- If the scalar component is the image of a functional on the source, contract
 by this functional before applying the semilinear map on the vector component. -/
